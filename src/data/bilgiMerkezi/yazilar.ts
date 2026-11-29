@@ -295,7 +295,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
     // BLG-79: R3.4 üslup düzeltmesi; yalnız silme, daraltma ve özne değişikliği, yeni iddia yok.
     // BLG-79: yapı düzeltmesi (Sınırlar başlığı, üretici kalıbı, teklif başlığı, SI karşılığı); yeni iddia yok.
     // BLG-82: okur gözüyle yeniden düzenleme (R3.5); yeni iddia yok
-    guncellemeTarihi: '2026-11-17',
+    guncellemeTarihi: '2026-11-29',
     tarihGizli: true,
     urunler: [
       'vh:aile/nicotra-gebhardt-at-cift-emisli-radyal-fanlar',
@@ -404,7 +404,7 @@ Aksiyel fanlar:
 - Çatı havalandırması: pervane tipi fanlar çatı havalandırma uygulamalarında sık kullanılır [1].
 - Kanallı HVAC ve egzoz: tüp tipi fanlar kanallı HVAC tesisatına uygundur ve kanal kayıplarını yenecek basıncı üretebildiği için egzoz uygulamalarında sık kullanılır [1].
 - Kazan egzozu: kılavuz kanatlı fanlar, kazan egzozunda indüklenmiş çekiş gibi orta ve yüksek basınçlı işlerde kullanılır [1].
-- Sanayi havalandırması: katalogda uzun gövdeli kanallı aksiyel fanlar yer alır; kanatları fan durdurulmuşken ayarlanabilir [3].
+- Sanayi havalandırması: Vortice'nin Industrial Ventilation kataloğunda uzun gövdeli kanallı aksiyel fanlar yer alır; kanatları fan durdurulmuşken ayarlanabilir [3].
 - Otopark: aksiyel fanlı itme tipi jet fanlar kullanılır [4].
 
 Radyal fanlar:
@@ -424,7 +424,7 @@ Fan debisi, fanın ya da sistemin birim zamanda geçirdiği hava hacmidir; ABD E
 
 ## Fan eğrisi nasıl okunur?
 
-Fan eğrisi, fanın ürettiği basıncın ve gereken gücün fanın geçirebildiği hava debisi aralığı boyunca çizildiği grafiktir [1]. Kayışlı bir radyal fan kataloğunda eğriler, fanın toplam basınç artışını debinin fonksiyonu olarak çift logaritmik bir diyagramda gösterir; bu diyagramda sistem direnç eğrileri düz çizgi olarak görünür [2]. Eğri üzerindeki uygulama sınırları, kararlı ve yüksek verimli çalışmanın beklenebileceği önerilen aralığı gösterir [2]. Diyagramdaki verim değeri yalnız en yüksek fan devrinde geçerlidir; devir düştükçe verim de düşer [2].
+Fan eğrisi, fanın ürettiği basıncın ve gereken gücün fanın geçirebildiği hava debisi aralığı boyunca çizildiği grafiktir [1]. Nicotra Gebhardt'ın kayışlı radyal fan kataloğunda (Centrifugal Fans AT) eğriler, fanın toplam basınç artışını debinin fonksiyonu olarak çift logaritmik bir diyagramda gösterir; bu diyagramda sistem direnç eğrileri düz çizgi olarak görünür [2]. Eğri üzerindeki uygulama sınırları, kararlı ve yüksek verimli çalışmanın beklenebileceği önerilen aralığı gösterir [2]. Diyagramdaki verim değeri yalnız en yüksek fan devrinde geçerlidir; devir düştükçe verim de düşer [2].
 
 Sistem eğrisi, bir sistemin basınç–debi karakteristiğinin grafik gösterimidir; sistemin bileşenlerindeki kayıpların toplanmasıyla hesaplanır [1]. Kılavuza göre:
 
@@ -436,7 +436,7 @@ Aksiyel fanların şiddetli bir tutunma kaybı bölgesi vardır; tutunma kaybı 
 
 ## Toplam basınç artışı ile statik basınç artışı nasıl ilişkilidir?
 
-Kayışlı bir santrifüj fan kataloğunda eğriler fanın toplam basınç artışını gösterir [2]. Çıkıştaki dinamik basınç, fan çıkışındaki flanşlı kesit alanına göre alınır [2]. Statik basınç artışı şöyle bulunur:
+Nicotra Gebhardt'ın kayışlı santrifüj fan kataloğunda eğriler fanın toplam basınç artışını gösterir [2]. Çıkıştaki dinamik basınç, fan çıkışındaki flanşlı kesit alanına göre alınır [2]. Statik basınç artışı şöyle bulunur:
 
 - Fan çıkışına kanal takılıysa toplam basınç artışından çıkıştaki dinamik basınç çıkarılır [2].
 - Kanal yoksa (serbest çıkış) dinamik basınç, serbest çıkış için verilen bir düzeltme katsayısıyla çarpılarak çıkarılır [2].
@@ -463,11 +463,11 @@ Tipe bağlıdır. Kanat profilli geriye eğik radyal fanlarda verim %85'in üzer
 
 ### Aksiyel fan kanala takılır mı?
 
-Evet; tüp tipi aksiyel fanlar kanallı HVAC tesisatına uygundur [1]. Sanayi havalandırma kataloğunda uzun gövdeli kanallı aksiyel fanlar bulunur; kanatları fan durdurulmuşken ayarlanabilir [3].
+Evet; tüp tipi aksiyel fanlar kanallı HVAC tesisatına uygundur [1]. Vortice'nin Industrial Ventilation kataloğunda uzun gövdeli kanallı aksiyel fanlar bulunur; kanatları fan durdurulmuşken ayarlanabilir [3].
 
 ### Fan eğrisindeki verim her devirde geçerli mi?
 
-Kayışlı bir radyal fan kataloğunda diyagramdaki verim değeri yalnız en yüksek fan devrinde geçerlidir; devir düştükçe verim de düşer [2].
+Nicotra Gebhardt'ın kayışlı radyal fan kataloğunda diyagramdaki verim değeri yalnız en yüksek fan devrinde geçerlidir; devir düştükçe verim de düşer [2].
 
 ### Fazla büyük fan seçmenin zararı ne?
 
@@ -748,7 +748,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
     // Güncelleme tarihi 2026-11-16 (BLG-78): yazıdan yazıya bağlantı metinleri hedef yazının başlığıyla birebir yapıldı.
     // BLG-79: R3.4 üslup düzeltmesi; yalnız silme, daraltma ve özne değişikliği, yeni iddia yok.
     // BLG-82: okur gözüyle yeniden düzenleme (R3.5); yeni iddia yok; [3] için baskı yılı kaydı (BLG-84)
-    guncellemeTarihi: '2026-11-26',
+    guncellemeTarihi: '2026-11-29',
     tarihGizli: true,
     urunler: [
       'vh:aile/vortice-lineo-kanal-fanlari',
@@ -767,8 +767,8 @@ Kanal fanları (kanal tipi fanlar), havalandırma sistemlerinde kullanılan ve k
 
 Kısaca:
 
-- Kullanım: tüp tipi aksiyel fan egzoz uygulamalarında sık kullanılır [1]; kataloga göre plastik reçine gövdeli bir seri asma tavana ya da çatı arasına monte edilir [4].
-- Kesit: bir firmanın bilgi sayfasına göre dikdörtgen kanal tipi fan sıkışık alanlarda daha iyi yer kullanımı sağlar [2].
+- Kullanım: tüp tipi aksiyel fan egzoz uygulamalarında sık kullanılır [1]; Vortice kataloğuna göre plastik reçine gövdeli bir seri asma tavana ya da çatı arasına monte edilir [4].
+- Kesit: Avens'in bilgi yazısına göre dikdörtgen kanal tipi fan sıkışık alanlarda daha iyi yer kullanımı sağlar [2].
 - Seçim: hava debisi, sıcaklık, basınç, hava akımının özellikleri ve sistem yerleşimi gibi çalışma koşullarının bilinmesiyle başlar [1].
 - Fan boyutu: gereğinden büyük seçilen fan, verimin en yüksek olduğu noktada çalışmaz [1].
 
@@ -779,7 +779,7 @@ Fan seçimi, hava debisi, sıcaklık, basınç, hava akımının özellikleri ve
 - **Debi ve basınç.** Fan, sistemin debi ve basınç gereksinimleri hesaplanarak seçilir [1].
 - **Sistem kayıpları.** Sistem eğrisi, damper, kanal, filtre ve dirsek gibi her bileşenin kaybı toplanarak hesaplanır; bileşenlerin etkileşiminden doğan performans değişimine sistem etkisi denir [1].
 - **Fan boyutu.** Gereğinden büyük seçilen fan, verimin en yüksek olduğu noktada çalışmaz, ağır durumlarda kararsız çalışabilir, fazla akış enerjisi üretir ve gürültüyü artırır [1].
-- **Kesit ve montaj alanı.** 2016 baskılı üretici kataloğunda anlatılan karma akışlı kanal fanı serisi standart yuvarlak kesitli borulara, özel montaj aksesuarlarıyla dikdörtgen hava kanallarına da takılabilir [3]; bir firmanın bilgi sayfasına göre dikdörtgen kanal tipi fan sıkışık alanlarda daha iyi yer kullanımı sağlar [2].
+- **Kesit ve montaj alanı.** Vortice'nin 2016 baskılı kataloğunda anlatılan karma akışlı kanal fanı serisi standart yuvarlak kesitli borulara, özel montaj aksesuarlarıyla dikdörtgen hava kanallarına da takılabilir [3]; Avens'in bilgi yazısına göre dikdörtgen kanal tipi fan sıkışık alanlarda daha iyi yer kullanımı sağlar [2].
 
 İlgili rehberler: [Sessiz kanal fanı nasıl seçilir? dB(A) ve ses gücü](vh:yazi/sessiz-fan-secimi), [Fan çeşitleri nelerdir? Aksiyel, radyal ve karma akışlı fanlar](vh:yazi/fan-cesitleri).
 
@@ -792,11 +792,11 @@ DOE rehberi fanları iki ana türe ayırır: santrifüj ve aksiyel [1].
 
 Aksiyel fanın silindirli türü tüp tipi aksiyel fandır: DOE rehberi bunu bir silindirin içine yerleştirilmiş pervane tipi fan olarak tanımlar ve hava akışı özelliklerini iyileştirdiği için pervane tipi fandan daha yüksek basınç ve daha iyi verim sağladığını yazar [1]. Tüp tipi aksiyel fanlar orta basınçlı, yüksek debili uygulamalarda kullanılır [1]. Egzoz uygulamalarında sık kullanılır, çünkü kanal kayıplarını yenmeye yetecek basıncı oluşturur [1].
 
-Çıkışına kılavuz kanatlar eklenmiş tüp tipi aksiyel fana kılavuz kanatlı (vaneaxial) aksiyel fan denir [1]. Katalogda karma akışlı çark, helisel fanların yüksek debisini santrifüj fanların yüksek basıncıyla birleştiren çark olarak anlatılır [4].
+Çıkışına kılavuz kanatlar eklenmiş tüp tipi aksiyel fana kılavuz kanatlı (vaneaxial) aksiyel fan denir [1]. Vortice'nin 2026 kataloğunda karma akışlı çark, helisel fanların yüksek debisini santrifüj fanların yüksek basıncıyla birleştiren çark olarak anlatılır [4].
 
 ## Kanal fanı çeşitleri nelerdir?
 
-Kanal fanları iki ölçüte göre ayrılır: kesite göre yuvarlak ve dikdörtgen [2]; fan türü olarak santrifüj ve aksiyel (tüp tipi, kılavuz kanatlı) [1] ve üretici anlatımıyla karma akışlı [4].
+Kanal fanları iki ölçüte göre ayrılır: kesite göre yuvarlak ve dikdörtgen [2]; fan türü olarak santrifüj ve aksiyel (tüp tipi, kılavuz kanatlı) [1] ve 2026 baskılı kanal fanı kataloğuna göre karma akışlı [4].
 
 | Tür | Çalışma ilkesi |
 |---|---|
@@ -804,19 +804,19 @@ Kanal fanları iki ölçüte göre ayrılır: kesite göre yuvarlak ve dikdörtg
 | Aksiyel | Havayı fanın ekseni boyunca hareket ettirir [1] |
 | Tüp tipi aksiyel | Silindir içindeki pervane tipi fandır; orta basınç ve yüksek debili uygulamalara uygundur [1] |
 | Kılavuz kanatlı aksiyel | Tüp tipi aksiyel fana çıkış kanatları eklenmiş türdür [1] |
-| Karma akışlı (üretici anlatımı) | Yüksek debiyi santrifüj fanın yüksek basıncıyla birleştirir [4] |
+| Karma akışlı (2026 baskılı katalog) | Yüksek debiyi santrifüj fanın yüksek basıncıyla birleştirir [4] |
 
 ## Yuvarlak ve dikdörtgen kesit farkı nedir?
 
-Fark, fanın bağlandığı kanalın kesitindedir. Bir firmanın bilgi sayfası yuvarlak kanal tipi fanı yuvarlak bir kanala entegre fan, dikdörtgen kanal tipi fanı ise dikdörtgen kesitli kanallara entegre fan olarak tanımlar [2]. Aynı sayfa dikdörtgen kesitli olanı büyük hava hacimlerini taşımak için tasarlanmış ve sıkışık alanlarda daha iyi yer kullanımı sağlayan fan olarak anlatır [2].
+Fark, fanın bağlandığı kanalın kesitindedir. Avens'in bilgi yazısı yuvarlak kanal tipi fanı yuvarlak bir kanala entegre fan, dikdörtgen kanal tipi fanı ise dikdörtgen kesitli kanallara entegre fan olarak tanımlar [2]. Aynı yazı dikdörtgen kesitli olanı büyük hava hacimlerini taşımak için tasarlanmış ve sıkışık alanlarda daha iyi yer kullanımı sağlayan fan olarak anlatır [2].
 
-Aynı serinin 2016 baskılı üretici kataloğunda anlatılan karma akışlı kanal fanı serisi, standart yuvarlak kesitli borulara takılabildiği gibi özel montaj aksesuarlarıyla dikdörtgen hava kanallarına da takılabilir [3].
+Aynı serinin 2016 baskılı Vortice kataloğunda anlatılan karma akışlı kanal fanı serisi, standart yuvarlak kesitli borulara takılabildiği gibi özel montaj aksesuarlarıyla dikdörtgen hava kanallarına da takılabilir [3].
 
 ## Kanal tipi fan nerede kullanılır? Kullanım alanları
 
 Kanal fanlarının kullanım alanları kaynaklarda yerleşime göre anlatılır: kanal hattının içinde ve kanal sisteminin ucunda [4]; uygulama olarak egzoz da anılır [1].
 
-Kanal içi için katalogda plastik reçine gövdeli bir seri asma tavana ya da çatı arasına monte edilen kanal fanı olarak sunulur ve konut, ticari ve endüstriyel mekânlar için uygun görülür; boyalı sac çelik gövdeli bir seri de asma tavan ve çatı arası kurulumu için tanımlanır [4]. Dış mekâna kurulmak üzere tasarlanmış boyalı sac çelik gövdeli kanal fanları da aynı katalogda yer alır [4]. Aynı katalog kanal sisteminin ucuna takılan türleri de listeler: çelik sac duvar tipi fanlar ve çatı tipi fanlar [4].
+Kanal içi için Vortice'nin 2026 kataloğunda plastik reçine gövdeli bir seri asma tavana ya da çatı arasına monte edilen kanal fanı olarak sunulur ve konut, ticari ve endüstriyel mekânlar için uygun görülür; boyalı sac çelik gövdeli bir seri de asma tavan ve çatı arası kurulumu için tanımlanır [4]. Dış mekâna kurulmak üzere tasarlanmış boyalı sac çelik gövdeli kanal fanları da aynı katalogda yer alır [4]. Aynı katalog kanal sisteminin ucuna takılan türleri de listeler: çelik sac duvar tipi fanlar ve çatı tipi fanlar [4].
 
 | Yerleşim | Anlatılan kullanım |
 |---|---|
@@ -832,23 +832,23 @@ Kanal içi için katalogda plastik reçine gövdeli bir seri asma tavana ya da �
 
 ### Kanal tipi fan asma tavanda kullanılabilir mi?
 
-Üretici kataloğuna göre evet: plastik reçine gövdeli ve boyalı sac çelik gövdeli kanal fanı serileri asma tavana ya da çatı arasına monte edilen fanlar olarak tanımlanır [4].
+2026 baskılı kanal fanı kataloğuna göre evet: plastik reçine gövdeli ve boyalı sac çelik gövdeli kanal fanı serileri asma tavana ya da çatı arasına monte edilen fanlar olarak tanımlanır [4].
 
 ### Kanal tipi fan dikdörtgen kanala takılabilir mi?
 
-2016 baskılı üretici kataloğuna göre evet: karma akışlı kanal fanı serisi özel montaj aksesuarlarıyla dikdörtgen hava kanallarına takılabilir [3].
+2016 baskılı kanal fanı kataloğuna göre evet: karma akışlı kanal fanı serisi özel montaj aksesuarlarıyla dikdörtgen hava kanallarına takılabilir [3].
 
 ### Kanal tipi fan dışarıya ya da çatıya monte edilebilir mi?
 
-Üretici kataloğuna göre dış mekâna kurulmak üzere tasarlanmış boyalı sac çelik gövdeli kanal fanları vardır; çatı tipi fanlar ise kanal sisteminin ucuna takılan ayrı bir türdür [4].
+2026 baskılı kanal fanı kataloğuna göre dış mekâna kurulmak üzere tasarlanmış boyalı sac çelik gövdeli kanal fanları vardır; çatı tipi fanlar ise kanal sisteminin ucuna takılan ayrı bir türdür [4].
 
 ### Kanal tipi fan yatay mı dikey mi monte edilir?
 
-Katalogda karma akışlı kanal fanı serisi yatay ya da dikey kanallı montaj için tasarlanmıştır; başka bir seri yatay, dikey ya da eğimli monte edilebilir [4].
+2026 baskılı kanal fanı kataloğunda karma akışlı kanal fanı serisi yatay ya da dikey kanallı montaj için tasarlanmıştır; başka bir seri yatay, dikey ya da eğimli monte edilebilir [4].
 
 ### Birden fazla kanal tipi fan seri ya da paralel bağlanabilir mi?
 
-2016 baskılı katalogda karma akışlı kanal fanı serisi için paralel ve seri bağlantı düzenleri gösterilir; paralel bağlantıda debinin, seri bağlantıda basıncın iki katına çıktığı belirtilir [3].
+2016 baskılı kanal fanı kataloğunda karma akışlı kanal fanı serisi için paralel ve seri bağlantı düzenleri gösterilir; paralel bağlantıda debinin, seri bağlantıda basıncın iki katına çıktığı belirtilir [3].
 
 ### Tüp tipi aksiyel fan ile kılavuz kanatlı aksiyel fan arasındaki fark nedir?
 
@@ -867,6 +867,7 @@ VentHub'un [kanal tipi fanlar kategorisinde](vh:kategori/duct-fans) şu aileler 
 - [LINEO Quiet sessiz kanal fanları](vh:aile/vortice-lineo-quiet-sessiz-kanal-fanlari)
 - [Radon serisi kanal fanları](vh:aile/vortice-radon-serisi-kanal-fanlari)
 - [VORT Commercial In-Line dikdörtgen kanal fanları](vh:aile/vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari)
+- [VORT Commercial In-Line yuvarlak kanal fanları](vh:aile/vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari)
 
 ## Teklif için hangi bilgiler gerekir?
 
