@@ -61,7 +61,7 @@ describe('liste kartı — güncelleme tarihi', () => {
     const beklenen: Array<[string, string, string]> = [
       ['frekans-konvertoru', '2026-11-17', '17 Kasım 2026'],
       // BLG-91 (26 Kasım): çatı yazısının yeni başlığına giden bağlantı metni.
-      ['fan-cesitleri', '2026-11-26', '26 Kasım 2026'],
+      ['fan-cesitleri', '2026-11-29', '29 Kasım 2026'],
       ['radyal-aksiyel-fan-secimi', '2026-11-29', '29 Kasım 2026'],
       ['kanal-tipi-fan-nedir', '2026-11-29', '29 Kasım 2026'],
       // BLG-81 R5.5 (26 Kasım): sayfa altı kategori kartı kanal tipi fanlara döndü.

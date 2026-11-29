@@ -1307,7 +1307,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
     // BLG-79: yapı düzeltmesi (Sınırlar başlığı, üretici kalıbı, teklif başlığı, SI karşılığı); yeni iddia yok.
     // Gemini dil incelemesi ve doğrulama sonrası okur gözüyle yeniden düzenlendi (BLG-82)
     // BLG-96 (26 Kasım): hücreli aspiratör yazısının yeni başlığına giden bağlantı metni (aynı gün ikinci değişiklik).
-    guncellemeTarihi: '2026-11-26',
+    guncellemeTarihi: '2026-11-29',
     tarihGizli: true,
     // 18 Kasım (BLG-86): Kaynak 5 Birleşik Krallık sitesi yerine EUR-Lex özgün metnine çevrildi (tanımlar ölçüldü: aksiyel, santrifüj, karma akışlı, çapraz akışlı aynı); gövde değişmedi.
     urunler: ['vh:aile/vortice-lineo-kanal-fanlari', 'vh:aile/vortice-aksiyel-endustriyel-fanlar'],
@@ -1332,7 +1332,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         kartOzeti: "Fan türlerini akış yoluna göre bu rehberde karşılaştırın.",
         govde: `# Fan çeşitleri nelerdir? Aksiyel, radyal ve karma akışlı fanlar
 
-Havalandırmada kullanılan fanlar, havanın fandan geçerken izlediği yola göre başlıca aksiyel, radyal (santrifüj), karma akışlı ve çapraz akışlı olarak ayrılır [1]. ABD Enerji Bakanlığı kılavuzu iki ana tür sayar: aksiyel ve santrifüj [2]; Avrupa Birliği'nin (AB) 2024/1834 sayılı fan tüzüğüne göre fan aksiyel, santrifüj, çapraz akışlı, karma akışlı ya da jet olabilir (madde 2(1)) [1]. Hangi türün seçileceği hava özelliklerine, debiye, basınca ve sistem yerleşimine bağlıdır [2].
+Havalandırmada kullanılan fanlar, havanın çarktan geçerken izlediği yola göre başlıca aksiyel, radyal (santrifüj), karma akışlı ve çapraz akışlı olarak ayrılır [1][4]. ABD Enerji Bakanlığı kılavuzu iki ana tür sayar: aksiyel ve santrifüj [2]; Avrupa Birliği'nin (AB) 2024/1834 sayılı fan tüzüğüne göre fan aksiyel, santrifüj, çapraz akışlı, karma akışlı ya da jet olabilir (madde 2(1)) [1]. Hangi türün seçileceği hava özelliklerine, debiye, basınca ve sistem yerleşimine bağlıdır [2].
 
 Kısaca:
 
@@ -1368,7 +1368,7 @@ Karma akışlı fan, çarktan geçen gaz yolu santrifüj ve aksiyel tiplerin gaz
 
 ## Fan seçimine nereden başlanır?
 
-ABD Enerji Bakanlığı kılavuzu fan seçimine hava özellikleri, debi, basınç ve sistem yerleşimini bilerek başlanmasını söyler [2]. Aynı kılavuzda fanın uygulamadaki işi, yani gereken debi ve basınç, belirleyici girdi olarak anılır [2]. VentHub kategori sayfaları kendi seçim sorularını verir; örneğin kanal tipi fanda seçimi kanal çapı veya kesiti, gereken debi, gürültü hassasiyeti ve hattın radon gibi özel bir tahliye görevi olup olmadığı belirler [4].
+ABD Enerji Bakanlığı kılavuzu fan seçimine hava özellikleri, debi, basınç ve sistem yerleşimini bilerek başlanmasını söyler [2]. Aynı kılavuza göre bu koşullar aksiyel mi santrifüj mü fan gerektiğini belirler [2]. VentHub kategori sayfaları kendi seçim sorularını verir; örneğin kanal tipi fanda seçimi kanal çapı veya kesiti, gereken debi, gürültü hassasiyeti ve hattın radon gibi özel bir tahliye görevi olup olmadığı belirler [4].
 
 ## VentHub'da hangi fan kategorileri ve serileri var? Endüstriyel fan çeşitleri dahil
 
