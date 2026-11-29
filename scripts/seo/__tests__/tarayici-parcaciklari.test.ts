@@ -135,6 +135,26 @@ describe('gsc tablo kapısı', () => {
     expect((await baglam.window.__iste('https://a/x', false)).sonuc).toBe('ISTENDI')
   })
 
+  // INV-DIZIN-ESKI-ONAY-1 (SEO-156): önceki adresin onay metni sayfada kalmışken tıklanmaz ve ISTENDI yazılmaz.
+  it.each([false, true])('eski onay metni görünürken tıklamaz, kilidi bırakır, kaydet satırı üretmez (zorla: %s)', async (zorla) => {
+    const { baglam, tiklamalar } = sahteSayfa()
+    const normalGovde = Object.getOwnPropertyDescriptor(baglam.document, 'body')!.get!
+    let eskiOnay = true
+    Object.defineProperty(baglam.document, 'body', {
+      configurable: true,
+      get() {
+        const { innerText } = normalGovde.call(baglam.document)
+        return { innerText: eskiOnay ? `${innerText} Dizine eklenmesi istendi` : innerText }
+      },
+    })
+    vm.runInNewContext(gscParcacigi(['https://a/']), baglam)
+    expect(await baglam.window.__iste('https://a/', false, { zorla })).toEqual({ url: 'https://a/', durum: 'ESKI ONAY' })
+    expect(tiklamalar).toEqual([])
+    eskiOnay = false // sayfa yeniden yüklendi
+    expect((await baglam.window.__iste('https://a/', false, { zorla })).sonuc).toBe('ISTENDI')
+    expect(tiklamalar).toEqual(['https://a/'])
+  })
+
   // INV-DIZIN-KAYDET-1 (SEO-127): ISTENDI sonucu hazır kayıt satırını taşır; kayıtsız eylem yapılmamış sayılır (D7 madde 2).
   it('ISTENDI sonucu kaydet alanı taşır; satır dizin-takip --kaydet çözümleyicisinden hatasız geçer', async () => {
     const { baglam } = sahteSayfa()

@@ -22,8 +22,9 @@
  * kanıt o adresin onay saatini taşır (SEO-152: tek adres de kanıtsız yazılmaz).
  * Listede olmayan adres {durum:'TABLODA YOK'} ile, aynı oturumda ikinci kez istenen adres {durum:'TEKRAR RED'} ile
  * reddedilir; tıklama yapılmaz. Adres kapıdan geçtiği AN kilitlenir (eşzamanlı ikinci çağrı ve ZAMAN ASIMI ile belirsiz
- * kalan isteğin tekrarı da reddedilir); kilit yalnız tıklama olmadıysa (GIRIS YOK, DUGME YOK) ya da açık `HATA:`
+ * kalan isteğin tekrarı da reddedilir); kilit yalnız tıklama olmadıysa (GIRIS YOK, DUGME YOK, ESKI ONAY) ya da açık `HATA:`
  * sonucunda (kota, hata kutusu) kalkar. Liste en çok
+ * ESKI ONAY (SEO-156): önceki adresin "Dizine eklenmesi istendi" metni sayfada dururken tıklanmaz; onay o adresin sanılır. Sayfayı yeniden yükle, parçacığı yeniden ver.
  * IZINLI_TAVAN adres (çıkış 2). Bilerek tekrar: tarayıcıda __iste(adres, ilk, {zorla:true}); CLI'da `gsc --zorla`
  * listesiz parçacık üretir ama yine her çağrıda {zorla:true} ister. --kalan, --izinli ve --zorla yoksa gsc çıkış 2 verir.
  * `kaydet` yalnız adres güvenli karakterlerden oluşuyorsa (kabuğa kopyalanırken komut enjekte olmaz) eklenir; değilse alan yoktur, kayıt elle yazılır.
@@ -81,7 +82,7 @@ window.__iste = async function(url, ilk, secenek){
   const r = await govde(url, ilk);
   if(r.sonuc==='ISTENDI') r.saat = new Date().toISOString();
   if(r.sonuc==='ISTENDI' && /^https:\\/\\/[A-Za-z0-9._~\\/%-]+$/.test(url)) r.kaydet = 'node scripts/seo/dizin-takip.mjs --kaydet google istek ' + url + ' --kanit \\'' + JSON.stringify({url: url, sonuc: 'ISTENDI', saat: r.saat}) + '\\'' + (zorla ? ' --neden "<zorla gerekcesi>"' : '');
-  const tiklanmadi = r.durum==='GIRIS YOK' || r.durum==='DUGME YOK';
+  const tiklanmadi = r.durum==='GIRIS YOK' || r.durum==='DUGME YOK' || r.durum==='ESKI ONAY';
   if(kilitBende && (tiklanmadi || String(r.sonuc||'').indexOf('HATA:')===0)) window.__gonderildi.delete(url);
   return r;
 };
@@ -105,6 +106,7 @@ const GSC_GOVDE = `
     if(s && sayfadaTam(document.body.innerText, url)) break;
   }
   if(!s || !sayfadaTam(document.body.innerText, url)) return {url, durum:'DUGME YOK'};
+  if(/Dizine eklenmesi istendi/.test(document.body.innerText)) return {url, durum:'ESKI ONAY'};
   const once=document.body.innerText; const i0=once.indexOf('URL Denetimi');
   const durum=once.slice(i0+30,i0+130).replace(/\\n/g,' ');
   s.scrollIntoView({block:'center'});
