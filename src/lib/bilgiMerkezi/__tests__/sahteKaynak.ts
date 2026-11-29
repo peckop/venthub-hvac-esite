@@ -30,6 +30,8 @@ export function sahteKaynak(ek: Partial<BilgiMerkeziKaynagi> = {}): BilgiMerkezi
     ['vortice-lineo-kanal-fanlari', 'Vortice Lineo Kanal Fanları'],
     // BLG-22 (31 Ekim 2026): yuvarlak aile REC-397 ile arşivlendi; rehber aynı serinin aktif dikdörtgen ailesine bağlanır.
     ['vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari', 'Vortice VORT Commercial In-Line Dikdörtgen Kanal Fanları'],
+    // BLG-85 (29 Kasım 2026): yuvarlak aile 17 Kasım'da yeniden yayına alındı (OPS-315, REC-397 geri alındı); canlı 200, kendine canonical.
+    ['vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari', 'Vortice VORT Commercial In-Line Yuvarlak Kanal Fanları'],
     ['vortice-radon-serisi-kanal-fanlari', 'Vortice Radon Serisi Kanal Fanları'],
     // BLG-39 (4 Kasım 2026): kanal tipi fan rehberi beşinci aile olarak Avens dikdörtgen kanal ailesine bağlanır; ölçüm: 200, canonical kendisi, noindex yok.
     ['avens-dikdortgen-kanal-tipi-radyal-fanlar', 'AVenS Dikdörtgen Kanal Tipi Radyal Fanlar'],
