@@ -44,7 +44,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statS
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { anahtarDosyasiYolu, anahtarOku, depoIcindeMi, oku as bingOku } from './bing-webmaster-oku.mjs'
+import { adresKur, anahtarDosyasiYolu, anahtarOku, depoIcindeMi, maskele, urlBilgiOzet, yanitCoz } from './bing-webmaster-oku.mjs'
 import { satirCikar } from './gsc-url-denetim.mjs'
 
 export const SITE = 'https://venthub.com.tr'
@@ -396,7 +396,7 @@ export function tabloUret({ kapsam, hareketler, olcum, simdi = Date.now(), degis
       const hareket = sonHareket(hareketler, motor, adres)
       const sonTarama = motor === 'yandex' ? yandexSonTarama(hareketler, adres) : o.sonTarama ?? null
       const k = karar({ motor, lastmod, degisen: dg, sonTarama, sonHareket: hareket, noindex: !!o.noindex, simdi, olculemedi: !!o.hata, hataMetni: o.hata ? String(o.hata).slice(0, 80) : '', dizinde: o.dizinde ?? null, kapsam: o.kapsam ?? '', otomatikIstekDisi: OTOMATIK_GOOGLE_ISTEK_DISI.has(adres) })
-      satir[motor] = { ...k, sonTarama: typeof sonTarama === 'number' ? new Date(sonTarama).toISOString() : sonTarama, sonHareket: hareket === null ? null : new Date(hareket).toISOString() }
+      satir[motor] = { ...k, sonTarama: typeof sonTarama === 'number' ? new Date(sonTarama).toISOString() : sonTarama, sonHareket: hareket === null ? null : new Date(hareket).toISOString(), ...(o.olcumSaati && { olcumSaati: o.olcumSaati }), ...(o.yenidenKullanildi && { yenidenKullanildi: true }) }
     }
     satir.gorunme = gorunmeOzeti(hareketler, adres, lastmod)
     return satir
@@ -410,7 +410,8 @@ const gunYaz = (iso) => (iso ? String(iso).slice(5, 10) : '-')
 export function markdownYaz(tablo, simdi = Date.now()) {
   const hucre = (m) => {
     const t = m.durum === 'TAMAM' ? ` (${gunYaz(m.sonTarama ?? m.sonHareket)})` : m.durum === 'BEKLE' || m.durum === 'TEKRAR' ? ` (${gunYaz(m.sonHareket)})` : ''
-    return `${m.durum}${t}`
+    // SEO-157: yeniden kullanılan okuma o anki koşuda ölçülmüş sanılmasın.
+    return `${m.durum}${t}${m.yenidenKullanildi ? ` [ölçüm ${String(m.olcumSaati).slice(11, 16)}Z, yeniden kullanıldı]` : ''}`
   }
   // SEO-109: görünme = canlı arama sonucu (sıra değil, çıkıp çıkmama). "ilk" = ilk görünme günü + lastmod'dan gün farkı.
   const gorunmeHucre = (g) => {
@@ -425,6 +426,8 @@ export function markdownYaz(tablo, simdi = Date.now()) {
     const l = tablo.filter((s) => s[motor].durum === 'YAP' || s[motor].durum === 'TEKRAR').map((s) => kisa(s.adres))
     if (l.length) yapilacak.push(`${motor}: ${l.join(', ')}`)
   }
+  const eskiOkuma = tablo.filter((s) => s.bing?.yenidenKullanildi).length
+  if (eskiOkuma) satirlar.push('', `BING: ${eskiOkuma} adres önceki okumadan (bu koşuda ölçülmedi; ölçüm saati hücrede)`)
   satirlar.push('', yapilacak.length ? `YAPILACAK → ${yapilacak.join(' · ')}` : 'YAPILACAK → yok')
   return satirlar.join('\n')
 }
@@ -579,21 +582,145 @@ async function googleOlc(adresler) {
 /** Bing GetUrlInfo adresler arası bekleme (ms): ilk geçiş, sonra iki yavaşlayan yeniden deneme (SEO-102). */
 export const BING_ARALIK_MS = [1000, 2000, 3500]
 
-async function bingOlc(adresler) {
-  const k = anahtarOku(anahtarDosyasiYolu())
-  if (k.hata) return Object.fromEntries(adresler.map((a) => [a, { hata: k.hata }]))
-  const cevir = (s) => Object.fromEntries((s.urlBilgi ?? []).map((u) => [u.adres, u.durum === 'TAMAM' ? { sonTarama: u.sonTarama } : { hata: u.neden ?? u.durum }]))
-  // SEO-102: tam site haritası (101 adres) varsayılan 200 ms aralıkla 61 adreste ThrottleHost verdi; ilk geçiş yavaş okur.
-  const ilk = cevir(await bingOku({ anahtar: k.anahtar, siteUrl: `${SITE}/`, urlBilgi: adresler, gun: 30, bekleMs: BING_ARALIK_MS[0] }))
-  // Hız sınırına karşı yalnız başarısızlar, her turda daha yavaş, en çok iki kez daha denenir (sessiz geçmez: yine başarısızsa OLCULEMEDI kalır).
-  for (const aralik of BING_ARALIK_MS.slice(1)) {
-    const basarisiz = adresler.filter((a) => !ilk[a] || ilk[a].hata)
-    if (!basarisiz.length) break
-    await new Promise((r) => setTimeout(r, 3000))
-    const sonraki = cevir(await bingOku({ anahtar: k.anahtar, siteUrl: `${SITE}/`, urlBilgi: basarisiz, gun: 30, bekleMs: aralik }))
-    for (const a of basarisiz) ilk[a] = sonraki[a] ?? { hata: 'Bing yanıtı yok' }
+/** SEO-157: art arda bu kadar ThrottleHost gelince uzun beklenip tek yoklama yapılır; yoklama da düşerse tur kesilir. */
+export const BING_THROTTLE_SINIRI = 5
+const BING_YOKLAMA_BEKLE_MS = 60000
+/** Bir koşudaki en çok uzun bekleme (sınır dolmuş günde koşu dakikalarca uzamasın). */
+const BING_YOKLAMA_EN_COK = 3
+
+/**
+ * Bing son tarama okuması (yalnız GetUrlInfo). SEO-157: GetUrlInfo'nun site başına biriken bir sınırı var; o günün başarılı okuması (`onceki`)
+ * yeniden sorulmaz, sınır dolunca tur kesilir. Kesilen/sorulmayan adres `hata` taşır (OLCULEMEDI), taranmadı SAYILMAZ.
+ * @param {string[]} adresler
+ * @param {{ anahtar?: string, onceki?: Record<string, any>, fetchFn?: (adres: string, init?: object) => Promise<{ status: number, text: () => Promise<string> }>,
+ *   bekle?: (ms: number) => Promise<any>, saat?: () => number, okundu?: (adres: string, kayit: object) => void }} [p]
+ * @returns {Promise<Record<string, any>>}
+ */
+export async function bingOlc(adresler, { anahtar, onceki = {}, fetchFn = fetch, bekle = (ms) => new Promise((r) => setTimeout(r, ms)), saat = Date.now, okundu = () => {} } = {}) {
+  /** @type {Record<string, any>} */
+  const sonuc = {}
+  for (const a of adresler) if (onceki[a] && !onceki[a].hata) sonuc[a] = { ...onceki[a], yenidenKullanildi: true }
+  if (!anahtar) {
+    const k = anahtarOku(anahtarDosyasiYolu())
+    if (k.hata) { for (const a of adresler) sonuc[a] ??= { hata: k.hata }; return sonuc }
+    anahtar = k.anahtar
   }
-  return ilk
+  let ardisik = 0
+  let yoklama = 0
+  let kesildi = ''
+  // SEO-102: ilk geçiş yavaş okur; yalnız başarısızlar, her turda daha yavaş, en çok iki kez daha denenir (yine başarısızsa OLCULEMEDI kalır).
+  for (const [tur, aralik] of BING_ARALIK_MS.entries()) {
+    const sorulacak = adresler.filter((a) => !sonuc[a] || sonuc[a].hata)
+    if (!sorulacak.length || kesildi) break
+    if (tur > 0) await bekle(3000)
+    for (const a of sorulacak) {
+      const yoklamaMi = ardisik >= BING_THROTTLE_SINIRI
+      if (yoklamaMi) {
+        if (yoklama >= BING_YOKLAMA_EN_COK) { kesildi = 'ThrottleHost; tur kesildi'; break }
+        yoklama++
+        await bekle(BING_YOKLAMA_BEKLE_MS)
+      } else await bekle(aralik)
+      let y
+      try {
+        const r = await fetchFn(adresKur('GetUrlInfo', { anahtar, siteUrl: `${SITE}/`, url: a }), { headers: { accept: 'application/json' } })
+        y = yanitCoz(r.status, await r.text(), anahtar)
+      } catch (e) { y = { durum: 'AG-HATASI', mesaj: maskele(e?.cause?.code || e?.message || e, anahtar).slice(0, 80) } }
+      const u = urlBilgiOzet(a, y)
+      if (u.durum === 'TAMAM') {
+        ardisik = 0
+        sonuc[a] = { sonTarama: u.sonTarama, olcumSaati: new Date(saat()).toISOString() }
+        okundu(a, sonuc[a])
+        continue
+      }
+      sonuc[a] = { hata: u.neden ?? u.durum }
+      if (u.durum === 'ANAHTAR-GECERSIZ' || u.durum === 'YETKI-YOK') { kesildi = u.durum; break }
+      if (!/Throttle/i.test(String(u.neden ?? ''))) { ardisik = 0; continue }
+      if (yoklamaMi) { kesildi = 'ThrottleHost; tur kesildi'; break }
+      ardisik++
+    }
+  }
+  for (const a of adresler) sonuc[a] ??= { hata: kesildi ? `${kesildi}, adres sorulmadı` : 'Bing yanıtı yok' }
+  return sonuc
+}
+
+const bingOkumaYolu = (klasor, simdi) => join(resolve(klasor), `bing-okuma-${new Date(simdi).toISOString().slice(0, 10)}.json`)
+
+/**
+ * O günün (UTC, görüntü dosyasıyla aynı gün) başarılı Bing okumaları. Saatsiz ya da başka güne ait kayıt kullanılmaz ve sayılır.
+ * @param {string} klasor
+ * @param {number} [simdi]
+ * @returns {{ kayit: Record<string, any>, uyari: string }}
+ */
+export function bingOkumaOku(klasor, simdi = Date.now()) {
+  const yol = bingOkumaYolu(klasor, simdi)
+  if (!existsSync(yol)) return { kayit: {}, uyari: '' }
+  let j
+  try { j = JSON.parse(readFileSync(yol, 'utf8')) } catch { j = null }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return { kayit: {}, uyari: `bing okuma dosyası bozuk, kullanılmadı: ${yol}` }
+  const bugun = new Date(simdi).toISOString().slice(0, 10)
+  /** @type {Record<string, any>} */
+  const kayit = {}
+  let atlanan = 0
+  for (const [a, v] of Object.entries(j)) {
+    if (v && !v.hata && 'sonTarama' in v && tarihAl(v.olcumSaati) !== null && String(v.olcumSaati).slice(0, 10) === bugun) kayit[a] = { sonTarama: v.sonTarama, olcumSaati: v.olcumSaati }
+    else atlanan++
+  }
+  return { kayit, uyari: atlanan ? `bing okuma dosyasında ${atlanan} geçersiz kayıt kullanılmadı` : '' }
+}
+
+/**
+ * Başarılı okumaları günün dosyasına ekler (var olanı silmez; hatalı kayıt yazılmaz).
+ * @param {string} klasor
+ * @param {Record<string, any>} yeni
+ * @param {number} [simdi]
+ */
+export function bingOkumaYaz(klasor, yeni, simdi = Date.now()) {
+  const temiz = Object.fromEntries(Object.entries(yeni).filter(([, v]) => v && !v.hata).map(([a, v]) => [a, { sonTarama: v.sonTarama, olcumSaati: v.olcumSaati }]))
+  mkdirSync(resolve(klasor), { recursive: true })
+  writeFileSync(bingOkumaYolu(klasor, simdi), JSON.stringify({ ...bingOkumaOku(klasor, simdi).kayit, ...temiz }, null, 1))
+}
+
+/**
+ * SEO-157: Bing yalnız tablo (--durum) ve --kalan bing için okunur; başka motorun listesi Bing sınırını harcamaz.
+ * @param {{ adresler: string[], kalan?: string|null, google: (a: string[]) => Promise<any>, bing: (a: string[]) => Promise<any> }} p
+ */
+export async function olcumAl({ adresler, kalan = null, google, bing }) {
+  const bingOkunsun = !kalan || kalan === 'bing'
+  return {
+    google: await google(adresler),
+    bing: bingOkunsun ? await bing(adresler) : Object.fromEntries(adresler.map((a) => [a, { hata: `--kalan ${kalan} koşusunda Bing sorulmadı` }])),
+    yandex: {}, indexnow: {},
+  }
+}
+
+/**
+ * Günlük görüntünün üzerine yazmadan önce: eski görüntüde ölçülmüş bir değer yeni tabloda yoksa/OLCULEMEDI ise (ya da eski dosya bozuksa)
+ * eskinin birebir kopyası `yedek/goruntu-…` adıyla saklanır. Eski KARAR yeni tabloya taşınmaz (aradaki istek onu geçersiz kılmış olabilir).
+ * @param {string} yol
+ * @param {Array<any>} tablo
+ * @returns {string|null} kopya yolu
+ */
+export function goruntuKoru(yol, tablo) {
+  if (!existsSync(yol)) return null
+  const metin = readFileSync(yol, 'utf8')
+  let kayip = true
+  let damga = new Date(statSync(yol).mtimeMs).toISOString()
+  try {
+    const eski = JSON.parse(metin)
+    const yeni = new Map(tablo.map((s) => [s.adres, s]))
+    kayip = eski.tablo.some((s) => ['google', 'bing'].some((m) => {
+      const olculdu = s[m] && s[m].durum !== 'OLCULEMEDI'
+      const y = yeni.get(s.adres)?.[m]
+      return olculdu && (!y || y.durum === 'OLCULEMEDI')
+    }))
+    if (tarihAl(eski.alinma) !== null) damga = eski.alinma
+  } catch { /* bozuk eski dosya: kopyası saklanır */ }
+  if (!kayip) return null
+  const klasor = join(dirname(yol), 'yedek')
+  mkdirSync(klasor, { recursive: true })
+  const kopya = join(klasor, `goruntu-${damga.replace(/[:.]/g, '')}.json`)
+  writeFileSync(kopya, metin)
+  return kopya
 }
 
 /**
@@ -734,7 +861,16 @@ async function calistir() {
   }
   const degisenSonuc = existsSync(degisenYol) ? degisenCoz(readFileSync(degisenYol, 'utf8')) : { kayitlar: new Map(), atlanan: 0 }
   const adresler = kapsam.map((k) => k.adres)
-  const olcum = { google: await googleOlc(adresler), bing: await bingOlc(adresler), yandex: {}, indexnow: {} }
+  const olcum = await olcumAl({
+    adresler, kalan: arg.includes('--kalan') ? deger('--kalan') : null, google: googleOlc,
+    bing: (l) => {
+      const o = bingOkumaOku(cikti, simdi)
+      if (o.uyari) console.error(`UYARI: ${o.uyari}`)
+      // Okundukça yazılır: uzun koşu yarıda kesilse de harcanan okuma kaybolmaz. Yazma hatası ölçümü düşürmez ama sessiz de kalmaz.
+      const okundu = (a, v) => { try { bingOkumaYaz(cikti, { [a]: v }, tarihAl(v.olcumSaati) ?? simdi) } catch (e) { console.error(`UYARI: bing okuması yazılamadı: ${e.message}`) } }
+      return bingOlc(l, { onceki: o.kayit, okundu })
+    },
+  })
   const tablo = tabloUret({ kapsam, hareketler, olcum, simdi, degisen: degisenBirlestir(degisenSonuc.kayitlar, degisenDefterden(hareketler)) })
   // SEO-118: --kalan <motor> [--sinir N] yalnız o motorun YAP/TEKRAR adreslerini satır satır basar (günlük tur listesi; elle liste yok).
   if (arg.includes('--kalan')) {
@@ -757,7 +893,10 @@ async function calistir() {
   const olculemedi = tablo.filter((s) => s.google.durum === 'OLCULEMEDI' || s.bing.durum === 'OLCULEMEDI').length
   if (cikti) {
     mkdirSync(resolve(cikti), { recursive: true })
-    writeFileSync(join(resolve(cikti), `dizin-takip-${new Date(simdi).toISOString().slice(0, 10)}.json`), JSON.stringify({ alinma: new Date(simdi).toISOString(), gun, atlanan, tablo }, null, 1))
+    const goruntuYolu = join(resolve(cikti), `dizin-takip-${new Date(simdi).toISOString().slice(0, 10)}.json`)
+    const korunan = goruntuKoru(goruntuYolu, tablo)
+    if (korunan) console.error(`UYARI: önceki görüntüde bu koşuda olmayan ölçüm vardı; kopyası: ${korunan}`)
+    writeFileSync(goruntuYolu,JSON.stringify({ alinma: new Date(simdi).toISOString(), gun, atlanan, tablo }, null, 1))
   }
   if (olculemedi) { console.error(`UYARI: ${olculemedi} adreste Google/Bing durumu okunamadı (OLCULEMEDI)`); process.exit(1) }
 }
