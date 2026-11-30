@@ -492,6 +492,12 @@ ve debiye bağlıdır; kesit bilinmeden yapılan dönüşüm uydurmadır.
 |---|---|
 | `max_total_pressure_pa` | Eğrinin verdiği **toplam** basınç (p_F) |
 | `max_static_pressure_pa` | **Statik** basınç (p_sF) — yalnız kaynak açıkça statik diyorsa |
+| `max_pressure_pa` | Basınç türü **belirtilmemiş** en yüksek basınç: kaynak ne statik ne toplam diyor |
+
+Türü yazmayan başlık ("max pressure", "basınç", "pressione", birim sütunu) `max_pressure_pa`'ya
+gider; statik alana yalnız "static pressure", "pressione statica" ya da "statik basınç" yazan kaynak
+girer. **Ölçüm (2026-11-30, KTL-112):** statik alanda duran 744 üründen 534'ünün kaynak sayfasında
+tür yazmıyordu.
 
 ### ATEX: işaretleme KODU ile kurulum BÖLGESİ aynı alana girmez
 
