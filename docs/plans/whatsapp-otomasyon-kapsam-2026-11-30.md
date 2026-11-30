@@ -17,29 +17,59 @@ Kart: OPS-489. Tarih: 2026-11-30. Sahibi: OPS. Durum: TASLAK, kurulum yok; her a
 | Panel (ERP) | Design Venthub New'de çiziliyor; veritabanı ve gönderim katmanı yok |
 | Barındırma | Veritabanı Frankfurt, site Amsterdam. Verinin Türkiye'ye taşınması hedef, henüz yapılmadı |
 
-## 2. Dış öneride düzeltilen noktalar
+## 2. İki barındırma senaryosu
 
-1. **"Sunucu yerli, veri yurt dışına çıkmaz" doğru değil.** İşletmenin kendi sunucusuna kurulan sürüm (On-Premises API) 23 Ekim 2025'te kapandı; yalnız Meta'nın bulutu (Cloud API) var. Mesaj Meta'nın sunucularından geçer. Aracı firmanın veri tutmaması bunu değiştirmez.
-2. **Türkiye, Meta'nın yerel saklama ülkeleri arasında bulunamadı** (ikincil listelerde Hindistan, AB, İngiltere, Brezilya ve başkaları var; Meta'nın kendi listesi okunmadı). Yerel saklama açılsa bile içerik işlenirken ülke dışında kısa süre durabilir.
-3. **KVKK m.9 uygulanır:** telefon, ad ve içerik yurt dışına aktarılır. Sürekli aktarımın yolu standart sözleşme ve 5 iş günü içinde bildirimdir; Meta'nın bu metni imzalayıp imzalamadığı bilinmiyor. Avukat sorusudur.
-4. **Müşterinin başlattığı sohbet artık sınırsız ücretsiz değil:** 1 Ekim 2026'dan beri numara başına ayda 1.000 serbest cevap ücretsiz, üstü ücretli (Meta fiyat sayfası). Pencere içindeki bilgilendirme şablonunun ücreti kaynaklarda çelişkili.
-5. **Genel amaçlı yapay zekâ sohbeti yasak:** Meta koşulları (15 Ocak 2026) işletmenin kendi işine bağlı bota izin veriyor, her şeye cevap veren asistana vermiyor. Ürün asistanı yalnız kendi katalog ve işlerimizle sınırlı kalır.
-6. **Cihaz seçimi ("debi hesaplayıp en uygun fanı öner")** URN-171 notundaki sınıra çarpar: sayı ve "uygun" yargısı modele bırakılmaz, hesap mühendisliktir. Yerine süzgeç ve teklif formuna yönlendirme olur.
-7. **Fatura, ekstre ve bakiyeyi sohbete dosya olarak koymak** en hassas kişisel ve ticari veriyi Meta'dan geçirir. Yerine süreli, girişli panel bağlantısı gönderilir.
-8. **Numaradan gelen mesaj kimlik kanıtı değildir.** Bakiye, iskontolu fiyat ve sipariş için cari kartındaki yetkili numara eşleşmesi ve panelde bir kez doğrulama gerekir; iskontolu fiyat gösterme ayrı karardır.
+Karar ekseni barındırmadır. Hedef A'dır; B, bugünkü durumla erken başlamanın sınırını gösterir.
 
-## 3. Önerilen sıra
+| Konu | A · Veri Türkiye'deki sunucuda (hedef) | B · Veri yurt dışında (bugünkü hâl) |
+|---|---|---|
+| Cari, belge, ekstre, stok, mesaj geçmişi | Türkiye'de durur | Frankfurt'ta durur; ayrıca m.9 aktarımıdır |
+| WhatsApp iletisinin yolu | Meta bulutundan geçer (değişmez) | Meta bulutundan geçer |
+| Meta'ya giden veri | Telefon, ad, kısa metin, süreli bağlantı | Aynısı |
+| Belge, tutar, ekstre | Müşteri bağlantıya girince bizim sunucudan açılır | Aynı yol kullanılabilir, ama belge yurt dışı sunucudan açılır |
+| KVKK yükü | Yalnız Meta'ya giden dar veri için hukuki dayanak ve aydınlatma | Meta + barındırma + veritabanı + kayıtlar; her işleyen için ayrı |
+| Gelen mesajın saklanması | Webhook Türkiye'deki sunucuya iner, geçmiş orada tutulur | Geçmiş yurt dışında tutulur |
+| Yapay zekâ asistanı | Model Türkiye'de çalışırsa serbest metin Meta dışında yurt dışına çıkmaz; yurt dışı model API'si kullanılırsa ayrı aktarımdır | Her durumda yurt dışına çıkar |
+| Başlanabilecek aşamalar | 0-5'in tamamı, sırayla | 0; diğerleri için önerimiz yok |
 
-| Aşama | Ne | Önkoşul | Veri | Değer / risk |
-|---|---|---|---|---|
-| 0 | Panelden "WhatsApp'ta paylaş": belge bağlantılı hazır metin, kullanıcı kendi telefonundan gönderir | Yok (TSR-81 ile aynı yüzey) | API yok; gönderenin kendi WhatsApp'ı | Yüksek / düşük. Şirket ve API beklemeyen tek aşama |
-| 1 | Tek yönlü bilgilendirme: teklif hazır, sipariş alındı, sevk edildi, teslim edildi, servis kaydı açıldı | Şirket, numara, Meta işletme doğrulaması, KVKK hükmü, panel veritabanı | ad, telefon, belge no, süreli bağlantı; tutar ve dosya yok | Yüksek / orta |
-| 2 | Gelen kutusu: müşteri yazınca cari kartının görüşme akışına düşer, kişi panelden cevaplar | Aşama 1, crm-standard tek defter | mesaj içeriği | Yüksek / orta |
-| 3 | Kimliği doğrulanmış bayi self servisi: stok (var/yok), sipariş durumu, servis durumu; tekrar sipariş yalnız taslak açar | Aşama 2, yetkili numara eşleşmesi, RLS kapsamlı uç | belge durumu | Orta / yüksek |
-| 4 | Ürün asistanı (URN-171 kuralları), süzgeç ve teklif formuna yönlendirme | URN-171 onayı | serbest metin maskelenir | Orta / yüksek |
-| 5 | Pazarlama: stok geldi, sepet hatırlatma, kampanya | Gerçek satış, izin kaydı, İYS | izinli kişi | Düşük (ölçülmüş talep ve satış yok) / yüksek |
+**Yerel sunucu neyi çözer:** asıl ticari veri, belge ve mesaj geçmişi Türkiye'de kalır; self servis ve asistan makul hâle gelir. **Neyi çözmez:** WhatsApp'ın taşıma yolu Meta'dır. İşletmenin kendi sunucusuna kurulan sürüm (On-Premises API) 23 Ekim 2025'te kapandı; aracı firmanın veri tutmaması da bunu değiştirmez. Bu yüzden iki senaryoda da kural aynıdır: **mesaj haber verir, belge bağlantıda durur.**
 
-Yapılmasını önermediklerimiz: iskontolu net fiyatı sohbette yazmak, ekstre ve e-Fatura dosyası göndermek, banka hareketinden insan onayı olmadan "ödemeniz alındı" demek (yanlış eşleşme), sohbet içinde kesin sipariş ve ödeme. Memnuniyet anketi ve montaj kılavuzu Aşama 1'e bağlantı olarak sonra eklenebilir.
+## 3. Dış öneriler: ne alınır, nasıl
+
+| Öneri | Hüküm | Nasıl |
+|---|---|---|
+| Sipariş, ödeme, sevkiyat bildirimi | Alınır (A) | Metin kısa; e-Fatura ve irsaliye süreli bağlantıyla. Ödeme bildirimi ancak kişi eşleştirmeyi onaylayınca gider |
+| Teslim sonrası montaj kılavuzu, anket | Alınır (A), sonra | Kılavuz bağlantısı; anket için ayrı izin sorusu ölçülmedi |
+| Bayi stok sorgusu | Alınır (A) | Kimliği doğrulanmış cari; "var / az / yok" ve adet kararı ayrıca Recep'in |
+| Bayiye özel net fiyat | Bağlantıyla | Fiyat sohbete yazılmaz, girişli sayfada görünür |
+| Bakiye ve ekstre | Bağlantıyla | Sohbete dosya ya da tutar konmaz |
+| Tekrar sipariş | Alınır (A) | Yalnız taslak açar, onay panelde ya da girişli sayfada |
+| Kapasite hesaplayıp cihaz önerme | Alınmaz | Hesap mühendisliktir (URN-171); süzgeç ve teklif formuna yönlendirme |
+| Arıza ve garanti kaydı | Alınır (A) | Seri no ile kayıt açılır, servis numarası döner; self servisin en değerli adayı |
+| Terk edilmiş sepet, stok alarmı | Sonra | "Gelince haber ver" kişinin kendi isteğidir, kampanyadan önce gelir; sepet hatırlatma pazarlama izni ister |
+| Yerli sunucuda çalışan model | Araştırılır | Türkiye'de model barındırma ölçümü `docs/olcum/yapay-zeka-kullanimi.md` |
+
+Ek sınırlar: numaradan gelen mesaj kimlik kanıtı değildir (yetkili numara eşleşmesi ve panelde bir kez doğrulama). Genel amaçlı yapay zekâ sohbeti Meta koşullarında yasak (15 Ocak 2026); işimizle sınırlı bot serbest. 1 Ekim 2026'dan beri numara başına ayda 1.000 serbest cevap ücretsiz, üstü ücretli. Türkiye, Meta'nın yerel saklama ülkeleri arasında bulunamadı (Meta'nın kendi listesi okunmadı).
+
+## 3a. Ön hazırlık ve aşama sırası
+
+Önce ön koşullar (bu sırayla):
+
+1. Şirket ve işletme numarası.
+2. Veritabanı, site ve dosyalar Türkiye'deki sunucuda (senaryo A).
+3. Panelin veritabanı, gönderim kuyruğu ve cari kartında yetkili numara.
+4. Avukat hükmü: Meta'ya giden dar veri için dayanak, aydınlatma metni, İYS.
+5. Meta işletme doğrulaması, numara kaydı, şablon onayları.
+
+| Aşama | Ne | Başlama şartı | Değer / risk |
+|---|---|---|---|
+| 0 | Panelden "WhatsApp'ta paylaş": bağlantılı hazır metin, kullanıcı kendi telefonundan gönderir (TSR-81) | Yok; iki senaryoda da | Yüksek / düşük |
+| 1 | Tek yönlü bilgilendirme: teklif hazır, sipariş alındı, sevk edildi, teslim edildi, servis kaydı açıldı | Ön koşul 1-5 | Yüksek / orta |
+| 2 | Gelen kutusu: mesaj cari kartının görüşme akışına düşer, kişi panelden cevaplar | Aşama 1 oturdu | Yüksek / orta |
+| 3 | Servis ve garanti kaydı, sipariş ve sevkiyat durumu sorgusu | Aşama 2, doğrulanmış numara | Yüksek / orta |
+| 4 | Bayi self servisi: stok, ekstre ve fiyat bağlantısı, taslak tekrar sipariş | Aşama 3, kiracı kapsamlı uç ve güvenlik denetimi | Orta / yüksek |
+| 5 | Stok gelince haber ver; ürün asistanı (URN-171) | Aşama 4, asistan için URN-171 onayı | Orta / yüksek |
+| 6 | Pazarlama: sepet hatırlatma, kampanya | Gerçek satış, ayrı izin, İYS | Düşük / yüksek |
 
 ## 4. Mimari ilkeler
 
