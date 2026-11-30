@@ -1,6 +1,6 @@
 # Ölçüm defteri: PIM / UnoPIM
 
-Sahibi: OPS · Son doğrulama: 2026-11-09 (KATALOG, yalnız kayıttan; yeniden ölçüm yok. Güncel durum "Ölçüm 2026-11-05…08" bölümüdür; 11-04 bölümü o günün tablosudur, 09-29 ve 11-02 satırları tarihçedir) · Kaynak: Recep 09-29 "önceki ve şimdiki ölçümleri bir md'de birleştir"
+Sahibi: OPS · Son doğrulama: 2026-11-30 (KATALOG, KTL-99; güncel durum "Ölçüm 2026-11-30" bölümüdür, "Ölçüm 2026-11-05…08" yazım tarihçesidir; 11-04 bölümü o günün tablosudur, 09-29 ve 11-02 satırları tarihçedir) · Kaynak: Recep 09-29 "önceki ve şimdiki ölçümleri bir md'de birleştir"
 Son ölçüm: 2026-09-29 (OPS, Sonnet). Önceki: REC-357 (In Review), karar 36 EVET (09-22), 81/82 EVET.
 
 | Konu | Bulgu |
@@ -51,6 +51,18 @@ Bu bölüm 2026-11-09'da yeniden ölçülmeden, KATALOG durum kaydından ve kart
 | Fark kontrolü | `tasarim-unopim-fark.mjs` 1165 üründe fark 0 (KTL-83, PR 2279 11-06'da birleşti; 11-07 yazımlarından sonra da 0). |
 | Kardeş iş (11-08) | KTL-84 mükerrer çıktı ve kapandı: 11-04…11-07 işleri KTL-82 kapsamında zaten yapılmıştı. Yeniden başlatmadan önce bu defter ve KTL-82 notu okunur. |
 | Ölçülmedi (bu bölümde) | 11-09'da canlı UnoPIM'den yeniden sayım yapılmadı; sayılar yazım günlerindeki geri okumalardır. |
+
+## Ölçüm 2026-11-30 (KATALOG, KTL-99; yerel UnoPIM salt okuma, hiçbir yere yazım yok)
+Girdi: Design İçerik 28 Kasım dışa aktarımı (94 seri veri dosyası) ve 30 Kasım UnoPIM dökümü. Dosyalar depo dışındadır; fark listesinin sha256 başı `bbd493b9ad9fec70`.
+| Konu | Bulgu |
+|---|---|
+| Veri | UnoPIM 1268 ürün (veritabanında son değişiklik 26 Kasım). 21 Kasım'da 103 ürün açıldı ve 117 teknik değer yazıldı (KTL-99); 26 Kasım'da görseller (KTL-103, KTL-105) ve AVE-20150 değerleri (KTL-107) yazıldı. |
+| Model | Design veri modeli 1262; ikisinde de olan 1215; UnoPIM'de olmayan 47 (Heatmaster 21, SEAT/JET 13, CA WE D 6, Nicotra 5, VRT-10917, VRT-30145). UnoPIM'de olup Design veri dosyası olmayan 53 (47'si veri dosyasız serilerde, 6'sı Design dizininde yok: `SEA-51201003`, `VRT-253100106XN`, `VRT-41228`…`VRT-41231`; son dördü kapalı duruyor). |
+| Teknik değer | 4767 alan çifti: aynı 3982, farklı 152 (122 model), UnoPIM'de alan boş 513 (357 model), model UnoPIM'de yok 120 (44 model). Farklının 14'ünde, boşun 167'sinde aynı değer UnoPIM'de başka alanda durur. |
+| Karşılaştırma dışı | Tek değerli debi 745 (yalnız en düşük debidir); hedef alanı olmayan ses ölçüm noktası basıncı 79; UnoPIM'de dolu, Design model verisinde kaynağı olmayan 189 alan (113 model; 72 akımın 32'sinde dosyanın ek bölümünde akım etiketi var). |
+| Doğrulama | Bağımsız yeniden sayım aynı sayıları verdi. Elle seçilmiş 24 farklı satırın kaynak dizini kontrolü: Design doğru 7, iki değer de kaynakta (anlam ya da belge farkı) 15, dizinde bulunamayan 2 (örneklem oranlanamaz). |
+| Eksik belge | Kaynak dizininde yok: Vortice Ventilazione Industriale novità 164034; TIRACAMINO TC 10 M teknik föyü. |
+| Ölçülmedi | Ad, açıklama, görsel, marka, kategori, ses gücü (LwA), eğri bölümleri; canlı site ve canlı veritabanı. |
 
 ## Hüküm (09-29)
 441 ürün, tek kanal → ayrı PIM zorunlu değil; asıl acı veri disiplini. UnoPIM YEREL TEZGÂH olarak devam, yazma kolu açılmaz. 4 hafta koşulu (~10-27): 24 boş ürün + 2 hafta fark 0 + challenger 5 koşulu; sağlanmazsa Supabase tabloları.
