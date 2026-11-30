@@ -66,6 +66,7 @@ updates:
         exclude-patterns:
           - '@sentry/nextjs'
           - 'axe-core'
+          - '@axe-core/playwright'
     ignore:
       # ALT-220 (23 Kasım): @types/node majoru ÇALIŞMA ZAMANINDA kalır. engines node 24.x, CI node 24;
       # 26 tipi 24'te olmayan API'yi derletir (#2663). KALDIRMA ŞARTI: runtime Node 26'ya çıktığı gün.
@@ -145,6 +146,12 @@ updates:
       # KALDIRMA ŞARTI: yeni axe sürümünde "karar verilemedi" sayısı tabana (21) sığdığı ya da düğümün nedeni
       # ölçülüp taban bilinçli yeniden belirlendiği (Recep kararı) gün.
       - dependency-name: 'axe-core'
+        versions: ['>=4.14.1']
+      # ALT-236 (30 Kasım): yukarıdaki satır tek başına yetmedi. `@axe-core/playwright` 4.14.1, axe-core 4.14.1'i
+      # kendi bağımlılığı olarak getirir ve admin-smoke'taki taramayı O sürüm koşar (#2722: 22 > 21; axe'sız aynı
+      # altı paket #2723'te 21). İki satır birlikte durur.
+      # KALDIRMA ŞARTI: yukarıdaki `axe-core` satırıyla aynı; ikisi aynı gün silinir.
+      - dependency-name: '@axe-core/playwright'
         versions: ['>=4.14.1']
       # (Sentry ana sürüm ertelemesi — karar 17 — ALT-46'da kaldırıldı: @sentry/nextjs 11.9.0 kuruldu,
       # kaldırma şartı oluştu. Bot bundan sonra @sentry/* ana sürümlerini normal PR olarak açar.)
