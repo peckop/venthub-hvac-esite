@@ -6,7 +6,10 @@ import { describe, it, expect } from 'vitest'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BING_THROTTLE_SINIRI, bingOkumaOku, bingOkumaYaz, bingOlc, goruntuKoru, markdownYaz, olcumAl, tabloUret } from '../dizin-takip.mjs'
+import { BING_DAKIKA_SINIRI, BING_SURE_SINIRI_MS, bingKosuYaz, bingOkumaOku, bingOkumaYaz, bingOlc, goruntuKoru, markdownYaz, olcumAl, tabloUret } from '../dizin-takip.mjs'
+
+type Yanit = { status: number; text: () => Promise<string> }
+type Kosu = { basla: string; cagri: number; okunan: number; ret: number; retSaatleri: string[]; okunmayan: string[]; kesildi: string }
 
 const SITE = 'https://venthub.com.tr'
 const ADRESLER = Array.from({ length: 20 }, (_, i) => `${SITE}/tr/sayfa-${String(i).padStart(2, '0')}`)
@@ -106,34 +109,139 @@ describe('madde 2 · günün başarılı okuması yeniden kullanılır, ölçüm
 })
 
 describe('madde 3 · ardışık ThrottleHost turu keser, ölçülemedi yazılır', () => {
-  it('sınır + 1 yoklama çağrısından sonra durur; hepsi ölçülemedi, hiçbiri taranmadı sayılmaz', async () => {
-    const f = sahte(throttle)
-    const r = await bingOlc(ADRESLER, { anahtar: ANAHTAR, fetchFn: f.fetchFn, bekle: f.bekle, saat: () => OGLE })
-    expect(f.cagrilar).toHaveLength(BING_THROTTLE_SINIRI + 1)
-    expect(Math.max(...f.beklemeler)).toBeGreaterThanOrEqual(60000)
-    for (const a of ADRESLER) expect(r[a].hata).toBeTruthy()
+  /** Sanal saat: bekleme ve ağ süresi saati ilerletir. `sunucuSaati` sunucunun dakika sınırını bizimkinden kaydırır. */
+  function sanal(yanit: (t: number, sira: number) => Yanit, { basla = OGLE, agMs = 700 } = {}) {
+    let t = basla
+    const cagrilar: { t: number; adres: string }[] = []
+    const kosular: Kosu[] = []
+    return {
+      cagrilar, kosular,
+      p: {
+        anahtar: ANAHTAR, saat: () => t, bekle: async (ms: number) => { t += ms }, bitti: (k: Kosu) => { kosular.push(k) },
+        fetchFn: async (u: string) => {
+          const r = yanit(t, cagrilar.length)
+          cagrilar.push({ t, adres: new URL(u).searchParams.get('url') ?? '' })
+          t += agMs
+          return r
+        },
+      },
+      sure: () => t - basla,
+    }
+  }
+  /** 30 Kasım gözlemi: sunucunun saat dakikasında en çok 10 başarılı okuma (tek koşuluk gözlem, kanıt değil). */
+  const dakikada10 = (kaymaMs = 0) => {
+    const sayim = new Map<number, number>()
+    return (t: number) => {
+      const d = Math.floor((t + kaymaMs) / 60000)
+      const n = sayim.get(d) ?? 0
+      if (n >= 10) return throttle()
+      sayim.set(d, n + 1)
+      return iyi()
+    }
+  }
+  const COK = Array.from({ length: 111 }, (_, i) => `${SITE}/tr/s-${i}`)
+
+  for (const basla of [OGLE, OGLE + 37_000]) {
+    it(`dakikada 10 veren sunucu, 111 adres (başlangıç :${(basla / 1000) % 60}): hepsi okunur, ret 0, 20 dk altında`, async () => {
+      const s = sanal(dakikada10(), { basla })
+      const r = await bingOlc(COK, s.p)
+      for (const a of COK) expect(r[a].sonTarama).toBe(TARANMA)
+      expect(s.kosular).toHaveLength(1)
+      expect(s.kosular[0]).toMatchObject({ cagri: 111, okunan: 111, ret: 0, retSaatleri: [], okunmayan: [], kesildi: '' })
+      const dk = new Map<number, number>()
+      for (const c of s.cagrilar) dk.set(Math.floor(c.t / 60000), (dk.get(Math.floor(c.t / 60000)) ?? 0) + 1)
+      expect(Math.max(...dk.values())).toBe(BING_DAKIKA_SINIRI)
+      expect(s.sure()).toBeLessThan(BING_SURE_SINIRI_MS)
+    })
+  }
+  for (const kayma of [1500, -1500, 30_000]) {
+    it(`sunucu saati ${kayma} ms kaymışsa da hepsi okunur`, async () => {
+      const s = sanal(dakikada10(kayma))
+      const r = await bingOlc(COK, s.p)
+      expect(COK.filter((a) => r[a].hata)).toEqual([])
+      expect(s.kosular[0].cagri).toBe(111 + s.kosular[0].ret)
+    })
+  }
+  it('art arda iki yeni dakikanın ilk çağrısı reddedilirse kesilir: 3 çağrı; hepsi ölçülemedi, hiçbiri taranmadı sayılmaz', async () => {
+    const s = sanal(throttle)
+    const r = await bingOlc(ADRESLER, s.p)
+    expect(s.cagrilar).toHaveLength(3)
+    expect(new Set(s.cagrilar.map((c) => Math.floor(c.t / 60000))).size).toBe(3)
+    expect(s.kosular[0]).toMatchObject({ cagri: 3, okunan: 0, ret: 3, okunmayan: ADRESLER })
+    expect(s.kosular[0].retSaatleri).toEqual(s.cagrilar.map((c) => new Date(c.t + 700).toISOString()))
+    expect(s.kosular[0].kesildi).toContain('iki yeni dakikada')
     expect(r[ADRESLER[19]].hata).toContain('sorulmadı')
     const t = tabloUret({ kapsam: ADRESLER.map((adres) => ({ adres, lastmod: null })), hareketler: [], olcum: { google: {}, bing: r }, simdi: OGLE })
-    for (const s of t) expect(s.bing.durum).toBe('OLCULEMEDI')
+    for (const x of t) expect(x.bing.durum).toBe('OLCULEMEDI')
   })
-  it('kısa patlama: yoklama başarılıysa tur sürer, düşenler yeniden denenir', async () => {
-    const f = sahte((i) => (i < BING_THROTTLE_SINIRI ? throttle() : iyi()))
-    const r = await bingOlc(ADRESLER, { anahtar: ANAHTAR, fetchFn: f.fetchFn, bekle: f.bekle, saat: () => OGLE })
-    expect(f.cagrilar).toHaveLength(ADRESLER.length + BING_THROTTLE_SINIRI)
+  it('tek yeni dakikada ret kesmez (arada okuma varsa sayaç sıfırlanır); reddedilen adres yeniden sorulur', async () => {
+    const s = sanal((_t, i) => ([0, 1, 5, 6].includes(i) ? throttle() : iyi()))
+    const r = await bingOlc(ADRESLER, s.p)
+    expect(s.kosular[0]).toMatchObject({ cagri: ADRESLER.length + 4, okunan: ADRESLER.length, ret: 4, kesildi: '' })
     for (const a of ADRESLER) expect(r[a].sonTarama).toBe(TARANMA)
   })
+  it('her dakika tek okuma veren sunucu: süre sınırında durur, okunmayan adresler açıkça yazılır', async () => {
+    const son = new Map<number, number>()
+    const s = sanal((t) => { const d = Math.floor(t / 60000); const n = son.get(d) ?? 0; son.set(d, n + 1); return n ? throttle() : iyi() })
+    const r = await bingOlc(COK, s.p)
+    expect(s.sure()).toBeLessThanOrEqual(BING_SURE_SINIRI_MS)
+    const k = s.kosular[0]
+    expect(k.kesildi).toContain('süre doldu (20 dk)')
+    expect(k.okunmayan.length + k.okunan).toBe(COK.length)
+    expect(k.okunmayan).toEqual(COK.filter((a) => r[a].hata))
+    expect(k.okunmayan.length).toBeGreaterThan(80)
+    expect(k.ret).toBeGreaterThan(0)
+  })
   it('kesilen turda önceden okunan iyi değerler kalır ve okundukça yazılır', async () => {
-    const f = sahte((i) => (i < 3 ? iyi() : throttle()))
+    const s = sanal((_t, i) => (i < 3 ? iyi() : throttle()))
     const yazilan: string[] = []
-    const r = await bingOlc(ADRESLER, { anahtar: ANAHTAR, fetchFn: f.fetchFn, bekle: f.bekle, saat: () => OGLE, okundu: (a: string) => { yazilan.push(a) } })
-    expect(f.cagrilar).toHaveLength(3 + BING_THROTTLE_SINIRI + 1)
+    const r = await bingOlc(ADRESLER, { ...s.p, okundu: (a: string) => { yazilan.push(a) } })
+    expect(s.cagrilar).toHaveLength(6)
     expect(yazilan).toEqual(ADRESLER.slice(0, 3))
     for (const a of ADRESLER.slice(0, 3)) expect(r[a].sonTarama).toBe(TARANMA)
   })
-  it('ThrottleHost dışı hata turu kesmez; art arda sayacı sıfırlar', async () => {
-    const f = sahte((i) => (i % 2 ? http500() : throttle()))
-    await bingOlc(ADRESLER, { anahtar: ANAHTAR, fetchFn: f.fetchFn, bekle: f.bekle, saat: () => OGLE })
-    expect(f.cagrilar).toHaveLength(ADRESLER.length * 3)
+  it('ThrottleHost dışı hata turu kesmez, ret sayılmaz; adres başına en çok 3 deneme', async () => {
+    const s = sanal(http500)
+    const r = await bingOlc(ADRESLER, s.p)
+    expect(s.kosular[0]).toMatchObject({ cagri: ADRESLER.length * 3, okunan: 0, ret: 0, kesildi: '', okunmayan: ADRESLER })
+    expect(r[A].hata).toBeTruthy()
+  })
+  it('çağrı zaman aşımı sinyali taşır (asılı istek süre sınırını delmesin)', async () => {
+    const s = sanal(iyi)
+    let sinyal: unknown
+    await bingOlc([A], { ...s.p, fetchFn: async (_u: string, i?: { signal?: unknown }) => { sinyal = i?.signal; return iyi() } })
+    expect(sinyal).toBeInstanceOf(AbortSignal)
+  })
+  it('her çağrı zaman aşımına kadar asılı kalsa da 20 dk aşılmaz', async () => {
+    const s = sanal(() => { throw new Error('unreachable') })
+    let t = OGLE
+    const kosular: Kosu[] = []
+    await bingOlc(COK, {
+      ...s.p, saat: () => t, bekle: async (ms: number) => { t += ms }, bitti: (k: Kosu) => { kosular.push(k) },
+      fetchFn: async () => { t += 30_000; throw new Error('TimeoutError') },
+    })
+    expect(t - OGLE).toBeLessThanOrEqual(BING_SURE_SINIRI_MS)
+    expect(t - OGLE).toBeGreaterThan(BING_SURE_SINIRI_MS - 120_000)
+    expect(kosular[0]).toMatchObject({ okunan: 0, okunmayan: COK })
+    expect(kosular[0].kesildi).toContain('süre doldu')
+  })
+  it('koşu özeti: ret sayısı ayrı, okunmayan adresler tek tek yazılır; satır günün dosyasına eklenir', async () => {
+    const s = sanal(throttle)
+    await bingOlc(ADRESLER, s.p)
+    klasorle((k) => {
+      const metin = bingKosuYaz(k, s.kosular[0])
+      expect(metin).toContain('3 ret (ThrottleHost)')
+      for (const a of ADRESLER) expect(metin).toContain(a.replace(`${SITE}/tr`, ''))
+      bingKosuYaz(k, s.kosular[0])
+      const satirlar = readFileSync(join(k, 'bing-kosu-2026-11-29.jsonl'), 'utf8').trim().split('\n')
+      expect(satirlar).toHaveLength(2)
+      expect(JSON.parse(satirlar[0])).toMatchObject({ ret: 3, okunmayan: ADRESLER })
+    })
+  })
+  it('hepsi yeniden kullanıldıysa koşu özeti yazılmaz', async () => {
+    const s = sanal(iyi)
+    await bingOlc([A], { ...s.p, onceki: { [A]: { sonTarama: TARANMA, olcumSaati: new Date(SABAH).toISOString() } } })
+    expect(s.kosular).toHaveLength(0)
   })
   it('geçersiz anahtar ilk çağrıda durur; anahtar hata metnine sızmaz', async () => {
     const f = sahte(() => ({ status: 400, text: async () => JSON.stringify({ ErrorCode: 3, Message: `bad ${ANAHTAR}` }) }))
