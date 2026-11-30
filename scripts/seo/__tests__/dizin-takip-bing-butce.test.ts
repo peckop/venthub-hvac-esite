@@ -212,6 +212,19 @@ describe('madde 3 · ardışık ThrottleHost turu keser, ölçülemedi yazılır
     await bingOlc([A], { ...s.p, fetchFn: async (_u: string, i?: { signal?: unknown }) => { sinyal = i?.signal; return iyi() } })
     expect(sinyal).toBeInstanceOf(AbortSignal)
   })
+  it('her çağrı zaman aşımına kadar asılı kalsa da 20 dk aşılmaz', async () => {
+    const s = sanal(() => { throw new Error('unreachable') })
+    let t = OGLE
+    const kosular: Kosu[] = []
+    await bingOlc(COK, {
+      ...s.p, saat: () => t, bekle: async (ms: number) => { t += ms }, bitti: (k: Kosu) => { kosular.push(k) },
+      fetchFn: async () => { t += 30_000; throw new Error('TimeoutError') },
+    })
+    expect(t - OGLE).toBeLessThanOrEqual(BING_SURE_SINIRI_MS)
+    expect(t - OGLE).toBeGreaterThan(BING_SURE_SINIRI_MS - 120_000)
+    expect(kosular[0]).toMatchObject({ okunan: 0, okunmayan: COK })
+    expect(kosular[0].kesildi).toContain('süre doldu')
+  })
   it('koşu özeti: ret sayısı ayrı, okunmayan adresler tek tek yazılır; satır günün dosyasına eklenir', async () => {
     const s = sanal(throttle)
     await bingOlc(ADRESLER, s.p)
