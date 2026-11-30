@@ -297,6 +297,25 @@ Kurallar:
 Veri gecisi: `scripts/db/product-data/t138-model-split.mjs` (dry-run varsayilan, envanterli,
 geri alinabilir) + plan `docs/plans/t138-model-katmani-plani-2026-08-21.md`.
 
+### 11.5.1 Seri kodu etikettir, anahtar değildir (KTL-113, OPS hükmü 14 Eylül 2026)
+
+`product_families.series_code` (paket kolonu `seri_kodu`) gösterim etiketidir ve **tekil değildir**: ölçümde
+LINEO, CIL ve RADON kodlarının her biri iki ayrı ailede geçti. Aile eşlemesi **aile adresiyle** (`aile_slug`)
+yapılır; hiçbir yükleyici ya da fark betiği seri koduyla aile eşleştirmez.
+
+### 11.5.2 Fiyat kaynağı: iki sistemdeki alan adları (KTL-113)
+
+Aynı belgeden (AVenS fiyat listesi 2026) okunan kaynak bilgisinin adları:
+
+| Katalog paketi (`fiyatlar.csv`) | UnoPIM özelliği |
+|---|---|
+| `fiyat_kaynak_sayfa` | `list_price_source_page` |
+| (kolon yok; belge adı betikte sabit, `FIYAT_BELGESI`) | `list_price_source_doc` |
+| `kaynak_fiyat_eur` | `list_price_eur` |
+
+İki sistemdeki **değerlerin eşitliği ölçülmedi**; bu tablo yalnız ad eşlemesidir. `kaynak_fiyat_eur`
+paket betiğinde alış maliyeti sayılır ve paket dışına verilmez (`scripts/icerik-hatti/katalog-paket-uret.mjs`).
+
 ## 11.6 BİRİM SÖZLEŞMESİ — `technical_specs` (T140-VH, 2026-08-21)
 
 **Kural: alan adı birimi TAAHHÜT eder.** `technical_specs` anahtarı bir SI birim soneki
@@ -365,6 +384,10 @@ büyüklük bulunurdu ve karşılaştırma sessizce anlamsızlaşırdı.
 **Kural:** yeni yazımlarda ölçüt ada girer — `noise_lpa_3m_db`. Mesafe de ada girer, çünkü
 ses basıncı mesafeye bağlıdır. Eski `noise_level_db_a` alanı **legacy**'dir; taşınana kadar
 "ölçütü belirsiz" sayılır ve yeni marka verisi oraya yazılmaz.
+
+Ses **gücü** başlıkları (`LwA`, "sound power level") katalog etiket sözlüğünde
+(`scripts/icerik-hatti/alan-etiket-sozlugu.json`) hiçbir ses alanına eşlenmez (KTL-113): eşlenirse güç
+değeri basınç alanının kanıtı sayılır.
 
 ### Gerilim: bir alan bir bilgi
 
