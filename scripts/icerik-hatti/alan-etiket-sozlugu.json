@@ -35,7 +35,8 @@
     "max_delivery_m3h":         { "birim": "m³/h",  "etiketler": ["max airflow", "hava debisi", "debi", "delivery", "airflow", "portata", "m3/h", "m³/h"] },
     "nominal_delivery_m3h":     { "birim": "m³/h",  "etiketler": ["nominal airflow", "anma debisi", "nominal delivery"] },
     "max_delivery_ls":          { "birim": "l/s",   "etiketler": ["l/s", "max airflow", "delivery"] },
-    "max_static_pressure_pa":   { "birim": "Pa",    "etiketler": ["max pressure", "basınç", "basinc", "static pressure", "pressione", "pa", "mmh2o"] },
+    "max_static_pressure_pa":   { "birim": "Pa",    "etiketler": ["static pressure", "pressione statica", "statik basınç", "statik basinc"] },
+    "max_pressure_pa":          { "birim": "Pa",    "etiketler": ["max pressure", "basınç", "basinc", "pressione", "pa", "mmh2o"] },
     "nominal_static_pressure_pa": { "birim": "Pa",  "etiketler": ["nominal pressure", "anma basıncı", "static pressure"] },
     "noise_level_db_a":         { "birim": "dB(A)", "etiketler": ["noise", "gürültü", "gurultu", "db(a)", "db", "rumore"] },
     "noise_lpa_3m_db":          { "birim": "dB",    "etiketler": ["lpa", "l pa", "sound pressure", "ses basıncı", "db"] },
@@ -78,7 +79,7 @@
     "m3/h": ["max_delivery_m3h", "min_delivery_m3h"],
     "m³/h": ["max_delivery_m3h", "min_delivery_m3h"],
     "max airflow": ["max_delivery_m3h", "max_delivery_ls"],
-    "pa": ["max_static_pressure_pa", "min_static_pressure_pa", "max_total_pressure_pa"],
+    "pa": ["max_pressure_pa", "min_static_pressure_pa", "max_total_pressure_pa"],
     "static pressure": ["max_static_pressure_pa", "nominal_static_pressure_pa", "min_static_pressure_pa"],
     "v ~": ["voltage_v", "voltage_alt_v"],
     "voltage": ["voltage_v", "voltage_alt_v"]
