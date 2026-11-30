@@ -579,24 +579,31 @@ async function googleOlc(adresler) {
   return sonuc
 }
 
-/** Bing GetUrlInfo adresler arası bekleme (ms): ilk geçiş, sonra iki yavaşlayan yeniden deneme (SEO-102). */
+/** Bing GetUrlInfo adresler arası bekleme (ms): ilk deneme, sonra ThrottleHost dışı hatada iki yavaşlayan yeniden deneme (SEO-102). */
 export const BING_ARALIK_MS = [1000, 2000, 3500]
 
-/** SEO-157: art arda bu kadar ThrottleHost gelince uzun beklenip tek yoklama yapılır; yoklama da düşerse tur kesilir. */
-export const BING_THROTTLE_SINIRI = 5
-const BING_YOKLAMA_BEKLE_MS = 60000
-/** Bir koşudaki en çok uzun bekleme (sınır dolmuş günde koşu dakikalarca uzamasın). */
-const BING_YOKLAMA_EN_COK = 3
+/**
+ * SEO-157: 30 Kasım'ın TEK koşusunda (78 çağrı) başarılı GetUrlInfo her saat dakikasında en çok 10 kaldı, ret yeni dakikada kalktı. Tek koşuluk
+ * gözlemdir, belgesi yok. Bir çağrılık payla dakikada en çok 9 çağrı yapılır.
+ */
+export const BING_DAKIKA_SINIRI = 9
+/** Dakika sunucunun saatine göredir; küçük saat farkı için yeni dakikadan sonra beklenen pay. */
+const BING_DAKIKA_PAYI_MS = 2000
+/** Bir Bing okumasının toplam süre sınırı; dolunca okunmayan adresler açıkça yazılır. */
+export const BING_SURE_SINIRI_MS = 20 * 60000
+const BING_CAGRI_ZAMAN_ASIMI_MS = 30000
 
 /**
- * Bing son tarama okuması (yalnız GetUrlInfo). SEO-157: GetUrlInfo'nun site başına biriken bir sınırı var; o günün başarılı okuması (`onceki`)
- * yeniden sorulmaz, sınır dolunca tur kesilir. Kesilen/sorulmayan adres `hata` taşır (OLCULEMEDI), taranmadı SAYILMAZ.
+ * Bing son tarama okuması (yalnız GetUrlInfo). Günün başarılı okuması (`onceki`) yeniden sorulmaz. Dakikada en çok BING_DAKIKA_SINIRI çağrı;
+ * sınırda ya da ThrottleHost gelince yeni dakika beklenir, reddedilen adres sıranın sonuna döner. Art arda iki yeni dakikanın ilk çağrısı da
+ * reddedilirse ya da süre dolarsa tur kesilir. Kesilen/sorulmayan adres `hata` taşır (OLCULEMEDI), taranmadı SAYILMAZ.
  * @param {string[]} adresler
- * @param {{ anahtar?: string, onceki?: Record<string, any>, fetchFn?: (adres: string, init?: object) => Promise<{ status: number, text: () => Promise<string> }>,
- *   bekle?: (ms: number) => Promise<any>, saat?: () => number, okundu?: (adres: string, kayit: object) => void }} [p]
+ * @param {{ anahtar?: string, onceki?: Record<string, any>, fetchFn?: (adres: string, init?: any) => Promise<{ status: number, text: () => Promise<string> }>,
+ *   bekle?: (ms: number) => Promise<any>, saat?: () => number, okundu?: (adres: string, kayit: object) => void, bitti?: (kosu: any) => void }} [p]
+ *   bitti: koşu özeti (çağrı, okunan, ret sayısı ve saatleri, okunmayan adresler, kesilme sebebi); çağrı yapılmadıysa çağrılmaz.
  * @returns {Promise<Record<string, any>>}
  */
-export async function bingOlc(adresler, { anahtar, onceki = {}, fetchFn = fetch, bekle = (ms) => new Promise((r) => setTimeout(r, ms)), saat = Date.now, okundu = () => {} } = {}) {
+export async function bingOlc(adresler, { anahtar, onceki = {}, fetchFn = fetch, bekle = (ms) => new Promise((r) => setTimeout(r, ms)), saat = Date.now, okundu = () => {}, bitti = () => {} } = {}) {
   /** @type {Record<string, any>} */
   const sonuc = {}
   for (const a of adresler) if (onceki[a] && !onceki[a].hata) sonuc[a] = { ...onceki[a], yenidenKullanildi: true }
@@ -605,42 +612,91 @@ export async function bingOlc(adresler, { anahtar, onceki = {}, fetchFn = fetch,
     if (k.hata) { for (const a of adresler) sonuc[a] ??= { hata: k.hata }; return sonuc }
     anahtar = k.anahtar
   }
-  let ardisik = 0
-  let yoklama = 0
+  const basla = saat()
+  const dakikaNo = () => Math.floor(saat() / 60000)
+  const kuyruk = adresler.filter((a) => !sonuc[a])
+  /** ThrottleHost dışı hata sayısı; adres başına en çok BING_ARALIK_MS.length deneme (SEO-102). @type {Map<string, number>} */
+  const deneme = new Map()
+  const retSaatleri = []
+  let cagri = 0
+  let okunan = 0
+  let dakika = dakikaNo()
+  let dakikadaCagri = 0
+  let retSonrasi = false
+  let yeniDakikadaRet = 0
   let kesildi = ''
-  // SEO-102: ilk geçiş yavaş okur; yalnız başarısızlar, her turda daha yavaş, en çok iki kez daha denenir (yine başarısızsa OLCULEMEDI kalır).
-  for (const [tur, aralik] of BING_ARALIK_MS.entries()) {
-    const sorulacak = adresler.filter((a) => !sonuc[a] || sonuc[a].hata)
-    if (!sorulacak.length || kesildi) break
-    if (tur > 0) await bekle(3000)
-    for (const a of sorulacak) {
-      const yoklamaMi = ardisik >= BING_THROTTLE_SINIRI
-      if (yoklamaMi) {
-        if (yoklama >= BING_YOKLAMA_EN_COK) { kesildi = 'ThrottleHost; tur kesildi'; break }
-        yoklama++
-        await bekle(BING_YOKLAMA_BEKLE_MS)
-      } else await bekle(aralik)
-      let y
-      try {
-        const r = await fetchFn(adresKur('GetUrlInfo', { anahtar, siteUrl: `${SITE}/`, url: a }), { headers: { accept: 'application/json' } })
-        y = yanitCoz(r.status, await r.text(), anahtar)
-      } catch (e) { y = { durum: 'AG-HATASI', mesaj: maskele(e?.cause?.code || e?.message || e, anahtar).slice(0, 80) } }
-      const u = urlBilgiOzet(a, y)
-      if (u.durum === 'TAMAM') {
-        ardisik = 0
-        sonuc[a] = { sonTarama: u.sonTarama, olcumSaati: new Date(saat()).toISOString() }
-        okundu(a, sonuc[a])
-        continue
-      }
-      sonuc[a] = { hata: u.neden ?? u.durum }
-      if (u.durum === 'ANAHTAR-GECERSIZ' || u.durum === 'YETKI-YOK') { kesildi = u.durum; break }
-      if (!/Throttle/i.test(String(u.neden ?? ''))) { ardisik = 0; continue }
-      if (yoklamaMi) { kesildi = 'ThrottleHost; tur kesildi'; break }
-      ardisik++
+  const sureMetni = `süre doldu (${BING_SURE_SINIRI_MS / 60000} dk)`
+  const sureDolarMi = (ms) => saat() - basla + ms + BING_CAGRI_ZAMAN_ASIMI_MS > BING_SURE_SINIRI_MS
+  const yeniDakika = async () => {
+    const ms = (dakikaNo() + 1) * 60000 - saat() + BING_DAKIKA_PAYI_MS
+    if (sureDolarMi(ms)) { kesildi = sureMetni; return false }
+    await bekle(ms)
+    dakika = dakikaNo()
+    dakikadaCagri = 0
+    return true
+  }
+  while (kuyruk.length) {
+    const aralik = BING_ARALIK_MS[deneme.get(kuyruk[0]) ?? 0]
+    if (sureDolarMi(aralik)) { kesildi = sureMetni; break }
+    await bekle(aralik)
+    if (dakikaNo() !== dakika) { dakika = dakikaNo(); dakikadaCagri = 0 }
+    if (dakikadaCagri >= BING_DAKIKA_SINIRI && !(await yeniDakika())) break
+    const a = kuyruk.shift()
+    cagri++
+    dakikadaCagri++
+    let y
+    try {
+      const r = await fetchFn(adresKur('GetUrlInfo', { anahtar, siteUrl: `${SITE}/`, url: a }), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(BING_CAGRI_ZAMAN_ASIMI_MS) })
+      y = yanitCoz(r.status, await r.text(), anahtar)
+    } catch (e) { y = { durum: 'AG-HATASI', mesaj: maskele(e?.cause?.code || e?.message || e, anahtar).slice(0, 80) } }
+    const u = urlBilgiOzet(a, y)
+    const yeniDakikaninIlki = retSonrasi
+    retSonrasi = false
+    if (u.durum === 'TAMAM') {
+      yeniDakikadaRet = 0
+      okunan++
+      sonuc[a] = { sonTarama: u.sonTarama, olcumSaati: new Date(saat()).toISOString() }
+      okundu(a, sonuc[a])
+      continue
     }
+    sonuc[a] = { hata: u.neden ?? u.durum }
+    if (u.durum === 'ANAHTAR-GECERSIZ' || u.durum === 'YETKI-YOK') { kesildi = u.durum; break }
+    if (/Throttle/i.test(String(u.neden ?? ''))) {
+      retSaatleri.push(new Date(saat()).toISOString())
+      kuyruk.push(a)
+      yeniDakikadaRet = yeniDakikaninIlki ? yeniDakikadaRet + 1 : 0
+      if (yeniDakikadaRet >= 2) { kesildi = 'ThrottleHost; art arda iki yeni dakikada ret'; break }
+      if (!(await yeniDakika())) break
+      retSonrasi = true
+      continue
+    }
+    yeniDakikadaRet = 0
+    const n = (deneme.get(a) ?? 0) + 1
+    deneme.set(a, n)
+    if (n < BING_ARALIK_MS.length) kuyruk.push(a)
   }
   for (const a of adresler) sonuc[a] ??= { hata: kesildi ? `${kesildi}, adres sorulmadı` : 'Bing yanıtı yok' }
+  if (cagri) {
+    bitti({
+      basla: new Date(basla).toISOString(), bitis: new Date(saat()).toISOString(), adres: adresler.length,
+      yenidenKullanilan: adresler.filter((a) => sonuc[a].yenidenKullanildi).length, cagri, okunan, ret: retSaatleri.length, retSaatleri, kesildi,
+      okunmayan: adresler.filter((a) => sonuc[a].hata),
+    })
+  }
   return sonuc
+}
+
+/**
+ * Bing koşu özeti: günlük `bing-kosu-<gün>.jsonl` satırı (depo dışı) ve ekran metni. Okunmayan adresler tek tek yazılır.
+ * @param {string} klasor
+ * @param {any} k
+ * @returns {string}
+ */
+export function bingKosuYaz(klasor, k) {
+  mkdirSync(resolve(klasor), { recursive: true })
+  appendFileSync(join(resolve(klasor), `bing-kosu-${k.basla.slice(0, 10)}.jsonl`), `${JSON.stringify(k)}\n`)
+  const ozet = `BING KOŞUSU: ${k.cagri} çağrı · ${k.okunan} okundu · ${k.ret} ret (ThrottleHost) · ${k.yenidenKullanilan} yeniden kullanıldı · ${k.okunmayan.length} okunmadı${k.kesildi ? ` · kesildi: ${k.kesildi}` : ''}`
+  return k.okunmayan.length ? `${ozet}\nBING OKUNMAYAN (ölçülemedi, taranmadı DEĞİL): ${k.okunmayan.map(kisa).join(', ')}` : ozet
 }
 
 const bingOkumaYolu = (klasor, simdi) => join(resolve(klasor), `bing-okuma-${new Date(simdi).toISOString().slice(0, 10)}.json`)
@@ -868,7 +924,8 @@ async function calistir() {
       if (o.uyari) console.error(`UYARI: ${o.uyari}`)
       // Okundukça yazılır: uzun koşu yarıda kesilse de harcanan okuma kaybolmaz. Yazma hatası ölçümü düşürmez ama sessiz de kalmaz.
       const okundu = (a, v) => { try { bingOkumaYaz(cikti, { [a]: v }, tarihAl(v.olcumSaati) ?? simdi) } catch (e) { console.error(`UYARI: bing okuması yazılamadı: ${e.message}`) } }
-      return bingOlc(l, { onceki: o.kayit, okundu })
+      const bitti = (k) => { try { console.error(bingKosuYaz(cikti, k)) } catch (e) { console.error(`UYARI: bing koşu özeti yazılamadı: ${e.message}`) } }
+      return bingOlc(l, { onceki: o.kayit, okundu, bitti })
     },
   })
   const tablo = tabloUret({ kapsam, hareketler, olcum, simdi, degisen: degisenBirlestir(degisenSonuc.kayitlar, degisenDefterden(hareketler)) })
