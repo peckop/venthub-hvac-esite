@@ -117,13 +117,26 @@ function oldur(mesaj) {
  * `export const Constants` bloğu AYRI bir gövdedir (aynı şema adlarını tekrar eder) ve
  * ayrıştırma orada DURUR; yoksa enum değerleri iki kez sayılır ve karşılaştırma yine
  * doğru çalışır ama sağlık eşikleri yanıltıcı şişer.
+ *
+ * ⭐HESAPLANAN ALAN KOLON DEĞİLDİR (ALT-238, 2026-12-01). Barındırılan tip üreticisi (supabase/sdk#243)
+ * tek argümanı tablo satırı olan işlevleri artık o tablonun `Row`'una da yazıyor ve yanına
+ * `ComputedFields: "a" | "b"` koyuyor. Şema değişmeden kapı "2 yeni kolon" diye kırmızı verdi; CLI sürümü
+ * etkisiz (2.101.0 ve 3.4.0 çıktısı bayt bayt aynı, biçim sunucudan geliyor). Bu adlar kolon yüzeyinden
+ * düşer, çünkü aynı nesne zaten `fonksiyon:` olarak ölçülüyor.
+ * ⛔DAR: düşme yalnız AYNI tablonun `ComputedFields` listesinde olan VE aynı çıktıda aynı şemada aynı adlı
+ * FONKSİYONU bulunan ad içindir. Biri eksikse ad kolon sayılır ve kırmızı kalır.
  */
 export function yuzeyCikar(metin) {
   const yuzey = new Set()
+  const hesaplanan = []
+  let hesapIci = false
   let sema = ''
   let bolum = ''
   let varlik = ''
   let rowIci = false
+  const hesapTopla = (parca) => {
+    for (const h of parca.matchAll(/"([A-Za-z_]\w*)"/g)) hesaplanan.push([sema, varlik, h[1]])
+  }
 
   for (const satir of String(metin).split(/\r?\n/)) {
     if (/^export const Constants/.test(satir)) break
@@ -166,6 +179,12 @@ export function yuzeyCikar(metin) {
       yuzey.add((bolum === 'Tables' ? 'tablo:' : 'gorunum:') + sema + '.' + varlik)
       continue
     }
+    // `ComputedFields`: tek satır (`never` ya da birleşim) ya da alt satırlara bölünmüş birleşim.
+    if ((m = /^ {8}ComputedFields:(.*)$/.exec(satir))) { hesapIci = true; hesapTopla(m[1]); continue }
+    if (hesapIci) {
+      if (/^ {10}\| "/.test(satir)) { hesapTopla(satir); continue }
+      hesapIci = false
+    }
     if (/^ {8}Row: \{$/.test(satir)) { rowIci = true; continue }
     if (rowIci) {
       if (/^ {8}\}$/.test(satir)) { rowIci = false; continue }
@@ -173,6 +192,9 @@ export function yuzeyCikar(metin) {
         yuzey.add('kolon:' + sema + '.' + varlik + '.' + m[1])
       }
     }
+  }
+  for (const [s, v, ad] of hesaplanan) {
+    if (yuzey.has('fonksiyon:' + s + '.' + ad)) yuzey.delete('kolon:' + s + '.' + v + '.' + ad)
   }
   return yuzey
 }

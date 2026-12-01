@@ -147,6 +147,7 @@ describe('INV-TIP-DRIFT-1 · kapı CI’a BAĞLI ve doğru kimlikle koşuyor', (
  * Uçtan uca canlı ölçüm PR gövdesinde (defter okundu, 4 kalem açıklandı; migration dosyası çıkarılınca çıkış 1).
  */
 type TipDriftModulu = {
+  yuzeyCikar(metin: string): Set<string>
   migrationNesneleri(metinler: string[]): Set<string>
   fazlaAyir(fazla: string[], nesneler: Set<string>): { aciklanan: string[]; kalan: string[] }
   bekleyenDosyalar(dosyalar: string[], kayitli: Set<string> | null): string[] | null
@@ -203,5 +204,110 @@ describe('INV-TIP-DRIFT-1 · bekleyen migration istisnası dar (ALT-159)', () =>
     expect(k).toMatch(/migration defteri okunamadi/)
     expect(k).toMatch(/select name from public\._migration_ledger/)
     expect(k, 'defter sorgusu salt okuma olmalı').not.toMatch(/(insert|update|delete)\s+(into|from)?\s*public\._migration_ledger/i)
+  })
+})
+
+/**
+ * ALT-238 (2026-12-01): HESAPLANAN ALAN KOLON SAYILMAZ. Barındırılan üretici (supabase/sdk#243) tablo satırı
+ * alan işlevleri `Row` içine de yazmaya başladı; şema değişmeden kapı iki "yeni kolon" ile kırmızı verdi.
+ */
+describe('INV-TIP-DRIFT-1 · hesaplanan alan kolon sayılmaz, istisna dar (ALT-238)', () => {
+  let m: TipDriftModulu
+  beforeAll(async () => {
+    m = (await import(pathToFileURL(path.join(KOK, BETIK)).href)) as TipDriftModulu
+  })
+
+  const FONK = '      vitrin_fiyati: {\n        Args: { p: string }\n        Returns: number\n      }'
+  /** Üretilmiş dosyanın girintisini birebir taşıyan iki tablolu örnek (`urun` ve `kategori`). */
+  const uret = (o: { urunRow?: string[]; hesap?: string; kategoriRow?: string[]; fonksiyon?: string }): string =>
+    [
+      'export type Database = {',
+      '  public: {',
+      '    Tables: {',
+      '      urun: {',
+      '        Row: {',
+      '          id: string',
+      ...(o.urunRow ?? []).map((k) => `          ${k}: number | null`),
+      '        }',
+      ...(o.hesap === undefined ? [] : [`        ComputedFields:${o.hesap}`]),
+      '        Insert: {',
+      '          id?: string',
+      '        }',
+      '        Relationships: []',
+      '      }',
+      '      kategori: {',
+      '        Row: {',
+      '          id: string',
+      ...(o.kategoriRow ?? []).map((k) => `          ${k}: number | null`),
+      '        }',
+      '        ComputedFields: never',
+      '        Insert: {',
+      '          id?: string',
+      '        }',
+      '      }',
+      '    }',
+      '    Views: {',
+      '      [_ in never]: never',
+      '    }',
+      '    Functions: {',
+      o.fonksiyon ?? FONK,
+      '    }',
+      '  }',
+      '}',
+    ].join('\n')
+  const fark = (a: string, b: string): string[] => {
+    const x = m.yuzeyCikar(a)
+    return [...m.yuzeyCikar(b)].filter((k) => !x.has(k)).sort()
+  }
+  const ESKI = (): string => uret({})
+
+  it('eski biçim ile yeni biçim aynı yüzeyi verir (iki yönde de fark yok)', () => {
+    const yeni = uret({ urunRow: ['vitrin_fiyati'], hesap: ' "vitrin_fiyati"' })
+    expect(fark(ESKI(), yeni)).toEqual([])
+    expect(fark(yeni, ESKI())).toEqual([])
+    expect(m.yuzeyCikar(yeni).has('kolon:public.urun.id'), 'evren boş: kolon ayrıştırılmadı').toBe(true)
+    expect(m.yuzeyCikar(yeni).has('kolon:public.kategori.id')).toBe(true)
+    expect(m.yuzeyCikar(yeni).has('fonksiyon:public.vitrin_fiyati')).toBe(true)
+  })
+
+  it('alt satırlara bölünmüş birleşim de okunur', () => {
+    const iki = FONK + '\n' + FONK.replace('vitrin_fiyati', 'kdv_dahil')
+    const eski = uret({ fonksiyon: iki })
+    const yeni = uret({
+      urunRow: ['vitrin_fiyati', 'kdv_dahil'],
+      hesap: '\n          | "vitrin_fiyati"\n          | "kdv_dahil"',
+      fonksiyon: iki,
+    })
+    expect(fark(eski, yeni)).toEqual([])
+  })
+
+  it('SABOTAJ: ComputedFields listesinde OLMAYAN yeni kolon KIRMIZI kalır', () => {
+    const yeni = uret({ urunRow: ['vitrin_fiyati', 'gercek_kolon'], hesap: ' "vitrin_fiyati"' })
+    expect(fark(ESKI(), yeni)).toEqual(['kolon:public.urun.gercek_kolon'])
+  })
+
+  it('SABOTAJ: adı listede ama FONKSİYONU yoksa kolon sayılır', () => {
+    const yeni = uret({ urunRow: ['hayalet'], hesap: ' "hayalet"' })
+    expect(fark(ESKI(), yeni)).toEqual(['kolon:public.urun.hayalet'])
+  })
+
+  it('SABOTAJ: fonksiyonu var ama listede yoksa kolon sayılır (never ya da satır yok)', () => {
+    for (const hesap of [' never', undefined]) {
+      expect(fark(ESKI(), uret({ urunRow: ['vitrin_fiyati'], hesap }))).toEqual(['kolon:public.urun.vitrin_fiyati'])
+    }
+  })
+
+  it('SABOTAJ: bir tablonun listesi BAŞKA tablonun aynı adlı kolonunu düşürmez', () => {
+    const yeni = uret({ urunRow: ['vitrin_fiyati'], hesap: ' "vitrin_fiyati"', kategoriRow: ['vitrin_fiyati'] })
+    expect(fark(ESKI(), yeni)).toEqual(['kolon:public.kategori.vitrin_fiyati'])
+  })
+
+  it('SABOTAJ: yeni hesaplanan alan işlevi sessizce geçmez, fonksiyon farkı olarak KIRMIZI', () => {
+    const yeni = uret({
+      urunRow: ['vitrin_fiyati', 'kdv_dahil'],
+      hesap: ' "vitrin_fiyati" | "kdv_dahil"',
+      fonksiyon: FONK + '\n' + FONK.replace('vitrin_fiyati', 'kdv_dahil'),
+    })
+    expect(fark(ESKI(), yeni)).toEqual(['fonksiyon:public.kdv_dahil'])
   })
 })
