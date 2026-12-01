@@ -147,7 +147,9 @@ describe('INV-TIP-DRIFT-1 · kapı CI’a BAĞLI ve doğru kimlikle koşuyor', (
  * Uçtan uca canlı ölçüm PR gövdesinde (defter okundu, 4 kalem açıklandı; migration dosyası çıkarılınca çıkış 1).
  */
 type TipDriftModulu = {
-  yuzeyCikar(metin: string): Set<string>
+  yuzeyCikar(metin: string, liste?: string[]): Set<string>
+  listeKaybi(canli: Set<string>, liste?: string[]): string[]
+  HESAPLANAN_LISTE: string[]
   migrationNesneleri(metinler: string[]): Set<string>
   fazlaAyir(fazla: string[], nesneler: Set<string>): { aciklanan: string[]; kalan: string[] }
   bekleyenDosyalar(dosyalar: string[], kayitli: Set<string> | null): string[] | null
@@ -208,171 +210,171 @@ describe('INV-TIP-DRIFT-1 · bekleyen migration istisnası dar (ALT-159)', () =>
 })
 
 /**
- * ALT-238 (2026-12-01): HESAPLANAN ALAN KOLON SAYILMAZ. Barındırılan üretici (supabase/sdk#243) tablo satırı
- * alan işlevleri `Row` içine de yazmaya başladı; şema değişmeden kapı iki "yeni kolon" ile kırmızı verdi.
+ * ALT-238 (2026-12-01): HESAPLANAN ALAN AÇIK LİSTESİ. Barındırılan üretici (supabase/sdk#243) satır argümanlı
+ * işlevleri `Row` içine de yazmaya başladı. Muafiyet genel kural değil: yalnız listedeki tablo + ad çifti kolon
+ * yerine `hesaplanan:` olarak ölçülür, kaybı kırmızıdır, liste dışı her ad eskisi gibi kolondur.
  */
-describe('INV-TIP-DRIFT-1 · hesaplanan alan kolon sayılmaz, istisna dar (ALT-238)', () => {
+describe('INV-TIP-DRIFT-1 · hesaplanan alan açık listeyle ölçülür (ALT-238)', () => {
   let m: TipDriftModulu
   beforeAll(async () => {
     m = (await import(pathToFileURL(path.join(KOK, BETIK)).href)) as TipDriftModulu
   })
 
-  const FONK = '      vitrin_fiyati: {\n        Args: { p: string }\n        Returns: number\n      }'
-  /** Üretilmiş dosyanın girintisini birebir taşıyan iki tablolu örnek (`urun` ve `kategori`). */
-  const uret = (o: { urunRow?: string[]; hesap?: string; kategoriRow?: string[]; fonksiyon?: string }): string =>
+  type Bicim = 'eski' | 'yeni'
+  type Iliski = { ad: string; kolonlar?: string[]; hesap?: string }
+  const LISTE = ['public.urun.fiyat', 'public.urun.vergi']
+  const satir = (b: Bicim, t: string, sema = 'public', tur = 'Tables') => {
+    const kok = 'Database["' + sema + '"]["' + tur + '"]["' + t + '"]'
+    return b === 'eski'
+      ? '{ p: ' + kok + '["Row"] }'
+      : '{\n          p: Omit<\n            ' + kok + '["Row"],\n            ' + kok + '["ComputedFields"]\n          >\n        }'
+  }
+  const islev = (ad: string, args: string) => '      ' + ad + ': {\n        Args: ' + args + '\n        Returns: number\n      }'
+  /** Aşırı yüklü: satır argümanlı sürüm + kimlik argümanlı sürüm (canlıdaki ilk adın biçimi). */
+  const asiri = (ad: string, args: string) =>
+    '      ' + ad + ':\n        | {\n            Args: ' + args + '\n            Returns: number\n          }\n        | { Args: { p_id: string }; Returns: number }'
+  const kimlikli = (ad: string) => islev(ad, '{ p_id: string }')
+  const iliski = (b: Bicim, x: Iliski) =>
+    [
+      '      ' + x.ad + ': {',
+      '        Row: {',
+      '          id: string',
+      ...(x.kolonlar ?? []).map((k) => '          ' + k + ': number | null'),
+      '        }',
+      ...(b === 'yeni' ? ['        ComputedFields: ' + (x.hesap ?? 'never')] : []),
+      '        Insert: {',
+      '          id?: string',
+      '        }',
+      '      }',
+    ].join('\n')
+  const uret = (
+    b: Bicim,
+    o: { urun?: Omit<Iliski, 'ad'>; kategori?: Omit<Iliski, 'ad'>; vitrin?: Omit<Iliski, 'ad'>; islevler?: string[]; sema?: string },
+  ) =>
     [
       'export type Database = {',
-      '  public: {',
+      '  ' + (o.sema ?? 'public') + ': {',
       '    Tables: {',
-      '      urun: {',
-      '        Row: {',
-      '          id: string',
-      ...(o.urunRow ?? []).map((k) => `          ${k}: number | null`),
-      '        }',
-      ...(o.hesap === undefined ? [] : [`        ComputedFields:${o.hesap}`]),
-      '        Insert: {',
-      '          id?: string',
-      '        }',
-      '        Relationships: []',
-      '      }',
-      '      kategori: {',
-      '        Row: {',
-      '          id: string',
-      ...(o.kategoriRow ?? []).map((k) => `          ${k}: number | null`),
-      '        }',
-      '        ComputedFields: never',
-      '        Insert: {',
-      '          id?: string',
-      '        }',
-      '      }',
+      iliski(b, { ad: 'urun', ...o.urun }),
+      iliski(b, { ad: 'kategori', ...o.kategori }),
       '    }',
       '    Views: {',
-      '      [_ in never]: never',
+      iliski(b, { ad: 'vitrin', ...o.vitrin }),
       '    }',
       '    Functions: {',
-      o.fonksiyon ?? FONK,
+      ...(o.islevler ?? [asiri('fiyat', satir(b, 'urun')), islev('vergi', satir(b, 'urun'))]),
       '    }',
       '  }',
       '}',
     ].join('\n')
-  const fark = (a: string, b: string): string[] => {
-    const x = m.yuzeyCikar(a)
-    return [...m.yuzeyCikar(b)].filter((k) => !x.has(k)).sort()
+  const fark = (a: string, b: string, liste = LISTE): string[] => {
+    const x = m.yuzeyCikar(a, liste)
+    const y = m.yuzeyCikar(b, liste)
+    return [...[...y].filter((k) => !x.has(k)).map((k) => '+' + k), ...[...x].filter((k) => !y.has(k)).map((k) => '-' + k)].sort()
   }
-  const ESKI = (): string => uret({})
+  const ESKI = () => uret('eski', {})
+  const IKI = { kolonlar: ['fiyat', 'vergi'], hesap: '"fiyat" | "vergi"' }
+  const YENI = () => uret('yeni', { urun: IKI })
 
-  it('eski biçim ile yeni biçim aynı yüzeyi verir (iki yönde de fark yok)', () => {
-    const yeni = uret({ urunRow: ['vitrin_fiyati'], hesap: ' "vitrin_fiyati"' })
-    expect(fark(ESKI(), yeni)).toEqual([])
-    expect(fark(yeni, ESKI())).toEqual([])
-    expect(m.yuzeyCikar(yeni).has('kolon:public.urun.id'), 'evren boş: kolon ayrıştırılmadı').toBe(true)
-    expect(m.yuzeyCikar(yeni).has('kolon:public.kategori.id')).toBe(true)
-    expect(m.yuzeyCikar(yeni).has('fonksiyon:public.vitrin_fiyati')).toBe(true)
+  it('liste yalnız ölçülen iki çifttir', () => {
+    expect(m.HESAPLANAN_LISTE).toEqual(['public.products.display_price', 'public.products.display_price_tax_included'])
   })
 
-  it('alt satırlara bölünmüş birleşim de okunur', () => {
-    const iki = FONK + '\n' + FONK.replace('vitrin_fiyati', 'kdv_dahil')
-    const eski = uret({ fonksiyon: iki })
-    const yeni = uret({
-      urunRow: ['vitrin_fiyati', 'kdv_dahil'],
-      hesap: '\n          | "vitrin_fiyati"\n          | "kdv_dahil"',
-      fonksiyon: iki,
-    })
-    expect(fark(eski, yeni)).toEqual([])
-  })
-
-  it('SABOTAJ: ComputedFields listesinde OLMAYAN yeni kolon KIRMIZI kalır', () => {
-    const yeni = uret({ urunRow: ['vitrin_fiyati', 'gercek_kolon'], hesap: ' "vitrin_fiyati"' })
-    expect(fark(ESKI(), yeni)).toEqual(['kolon:public.urun.gercek_kolon'])
-  })
-
-  it('SABOTAJ: adı listede ama FONKSİYONU yoksa kolon sayılır', () => {
-    const yeni = uret({ urunRow: ['hayalet'], hesap: ' "hayalet"' })
-    expect(fark(ESKI(), yeni)).toEqual(['kolon:public.urun.hayalet'])
-  })
-
-  it('SABOTAJ: fonksiyonu var ama listede yoksa kolon sayılır (never ya da satır yok)', () => {
-    for (const hesap of [' never', undefined]) {
-      expect(fark(ESKI(), uret({ urunRow: ['vitrin_fiyati'], hesap }))).toEqual(['kolon:public.urun.vitrin_fiyati'])
+  it('eski ve yeni biçim aynı yüzeyi verir; listedeki adlar hesaplanan olarak ÖLÇÜLÜR', () => {
+    expect(fark(ESKI(), YENI())).toEqual([])
+    for (const b of [ESKI(), YENI()]) {
+      const y = m.yuzeyCikar(b, LISTE)
+      expect([...y].filter((k) => k.startsWith('hesaplanan:'))).toEqual(LISTE.map((k) => 'hesaplanan:' + k))
+      expect(y.has('kolon:public.urun.id'), 'evren boş').toBe(true)
+      expect(y.has('fonksiyon:public.fiyat')).toBe(true)
+      expect(m.listeKaybi(y, LISTE)).toEqual([])
     }
   })
 
-  it('SABOTAJ: bir tablonun listesi BAŞKA tablonun aynı adlı kolonunu düşürmez', () => {
-    const yeni = uret({ urunRow: ['vitrin_fiyati'], hesap: ' "vitrin_fiyati"', kategoriRow: ['vitrin_fiyati'] })
-    expect(fark(ESKI(), yeni)).toEqual(['kolon:public.kategori.vitrin_fiyati'])
+  it('alt satırlara bölünmüş birleşim de okunur', () => {
+    const yeni = uret('yeni', { urun: { kolonlar: ['fiyat', 'vergi'], hesap: '\n          | "fiyat"\n          | "vergi"' } })
+    expect(fark(ESKI(), yeni)).toEqual([])
   })
 
-  it('SABOTAJ: yeni hesaplanan alan işlevi sessizce geçmez, fonksiyon farkı olarak KIRMIZI', () => {
-    const yeni = uret({
-      urunRow: ['vitrin_fiyati', 'kdv_dahil'],
-      hesap: ' "vitrin_fiyati" | "kdv_dahil"',
-      fonksiyon: FONK + '\n' + FONK.replace('vitrin_fiyati', 'kdv_dahil'),
-    })
-    expect(fark(ESKI(), yeni)).toEqual(['fonksiyon:public.kdv_dahil'])
+  it('SABOTAJ: satır argümanlı sürüm düşer, aynı adlı işlev kalır → KIRMIZI (eski ve yeni biçimde)', () => {
+    const kalan = { urun: { kolonlar: ['vergi'], hesap: '"vergi"' }, islevler: [kimlikli('fiyat'), islev('vergi', satir('yeni', 'urun'))] }
+    const dustu = uret('yeni', kalan)
+    expect(fark(ESKI(), dustu)).toEqual(['-hesaplanan:public.urun.fiyat'])
+    expect(fark(YENI(), dustu)).toEqual(['-hesaplanan:public.urun.fiyat'])
+    expect(fark(dustu, YENI())).toEqual(['+hesaplanan:public.urun.fiyat'])
+    const eskiDustu = uret('eski', { islevler: [kimlikli('fiyat'), islev('vergi', satir('eski', 'urun'))] })
+    expect(fark(ESKI(), eskiDustu)).toEqual(['-hesaplanan:public.urun.fiyat'])
+    expect(m.listeKaybi(m.yuzeyCikar(dustu, LISTE), LISTE)).toEqual(['public.urun.fiyat'])
   })
 
-  /** İki şemalı örnek: `app.urun` hesaplanan alan listeler; işlevin hangi şemada durduğu parametredir. */
-  const ikiSema = (fonksiyonSemasi: 'app' | 'public', kolonlu: boolean): string => {
-    const sema = (ad: string, tablolu: boolean): string[] => [
-      `  ${ad}: {`,
-      '    Tables: {',
-      ...(tablolu
-        ? [
-            '      urun: {',
-            '        Row: {',
-            '          id: string',
-            ...(kolonlu ? ['          vitrin_fiyati: number | null'] : []),
-            '        }',
-            `        ComputedFields: ${kolonlu ? '"vitrin_fiyati"' : 'never'}`,
-            '      }',
-          ]
-        : ['      [_ in never]: never']),
-      '    }',
-      '    Functions: {',
-      ...(fonksiyonSemasi === ad ? [FONK] : ['      [_ in never]: never']),
-      '    }',
-      '  }',
-    ]
-    return ['export type Database = {', ...sema('app', true), ...sema('public', false), '}'].join('\n')
-  }
-
-  it('public dışı şemada da aynı şemadaki işlevle düşer', () => {
-    expect(m.yuzeyCikar(ikiSema('app', true)).has('kolon:app.urun.id'), 'evren boş').toBe(true)
-    expect(fark(ikiSema('app', false), ikiSema('app', true))).toEqual([])
+  it('SABOTAJ: tipler tazelense bile listedeki adın kaybı listeKaybi ile KIRMIZI', () => {
+    const dustu = uret('yeni', { islevler: [] })
+    expect(fark(dustu, dustu)).toEqual([])
+    expect(m.listeKaybi(m.yuzeyCikar(dustu, LISTE), LISTE)).toEqual(LISTE)
   })
 
-  it('SABOTAJ: işlev BAŞKA şemadaysa kolon sayılır', () => {
-    expect(fark(ikiSema('public', false), ikiSema('public', true))).toEqual(['kolon:app.urun.vitrin_fiyati'])
+  it('SABOTAJ: liste DIŞI hesaplanan ad, işlevi ve ComputedFields kaydı olsa da kolon sayılır', () => {
+    const islevler = [asiri('fiyat', satir('yeni', 'urun')), islev('vergi', satir('yeni', 'urun')), islev('stok', satir('yeni', 'urun'))]
+    const yeni = uret('yeni', { urun: { kolonlar: ['fiyat', 'vergi', 'stok'], hesap: '"fiyat" | "vergi" | "stok"' }, islevler })
+    expect(fark(ESKI(), yeni)).toEqual(['+fonksiyon:public.stok', '+kolon:public.urun.stok'])
+    const stoksuz = uret('yeni', { urun: IKI, islevler })
+    expect(fark(yeni, stoksuz)).toEqual(['-kolon:public.urun.stok'])
   })
 
-  /** Görünüm (Views) örneği; üretici hesaplanan alanı görünüme de yazar. */
-  const gorunumlu = (kolon: string | null): string =>
-    [
-      'export type Database = {',
-      '  public: {',
-      '    Tables: {',
-      '      [_ in never]: never',
-      '    }',
-      '    Views: {',
-      '      vitrin: {',
-      '        Row: {',
-      '          id: string | null',
-      ...(kolon ? [`          ${kolon}: number | null`] : []),
-      '        }',
-      `        ComputedFields: ${kolon ? `"${kolon}"` : 'never'}`,
-      '        Relationships: []',
-      '      }',
-      '    }',
-      '    Functions: {',
-      FONK,
-      '    }',
-      '  }',
-      '}',
-    ].join('\n')
+  it('SABOTAJ: listedeki ad GERÇEK kolon olursa (ComputedFields listesinde değil) KIRMIZI', () => {
+    const yeni = uret('yeni', { urun: { kolonlar: ['fiyat', 'vergi'], hesap: '"vergi"' } })
+    for (const c of [ESKI(), YENI()]) expect(fark(c, yeni)).toEqual(['+kolon:public.urun.fiyat', '-hesaplanan:public.urun.fiyat'])
+  })
 
-  it('görünümde de düşer; işlevi yoksa kolon sayılır', () => {
-    expect(m.yuzeyCikar(gorunumlu(null)).has('kolon:public.vitrin.id'), 'evren boş').toBe(true)
-    expect(fark(gorunumlu(null), gorunumlu('vitrin_fiyati'))).toEqual([])
-    expect(fark(gorunumlu(null), gorunumlu('hayalet'))).toEqual(['kolon:public.vitrin.hayalet'])
+  it('SABOTAJ: listedeki ad Row ya da ComputedFields dışına düşerse KIRMIZI', () => {
+    const rowsuz = uret('yeni', { urun: { kolonlar: ['vergi'], hesap: '"fiyat" | "vergi"' } })
+    const ikisiz = uret('yeni', { urun: { kolonlar: ['vergi'], hesap: '"vergi"' } })
+    for (const y of [rowsuz, ikisiz]) expect(fark(YENI(), y)).toEqual(['-hesaplanan:public.urun.fiyat'])
+  })
+
+  it('SABOTAJ: ikinci argüman ya da isteğe bağlı argüman satır sürümü sayılmaz', () => {
+    const kok = 'Database["public"]["Tables"]["urun"]["Row"]'
+    for (const args of ['{ p: ' + kok + '; x: string }', '{ p?: ' + kok + ' }']) {
+      const b = uret('eski', { islevler: [islev('fiyat', args), islev('vergi', satir('eski', 'urun'))] })
+      expect(fark(ESKI(), b)).toEqual(['-hesaplanan:public.urun.fiyat'])
+    }
+  })
+
+  it('SABOTAJ: satır BAŞKA tablonunsa ya da dönüş tipindeyse sayılmaz', () => {
+    const kok = 'Database["public"]["Tables"]["urun"]["Row"]'
+    const donus = '      fiyat: {\n        Args: { p_id: string }\n        Returns: ' + kok + '\n      }'
+    for (const f of [islev('fiyat', satir('eski', 'kategori')), donus]) {
+      const b = uret('eski', { islevler: [f, islev('vergi', satir('eski', 'urun'))] })
+      expect(fark(ESKI(), b)).toEqual(['-hesaplanan:public.urun.fiyat'])
+    }
+  })
+
+  it('SABOTAJ: BAŞKA tablonun ve görünümün aynı adlı kolonu listeden yararlanmaz', () => {
+    const x = { kolonlar: ['fiyat'], hesap: '"fiyat"' }
+    expect(fark(ESKI(), uret('yeni', { urun: IKI, kategori: x }))).toEqual(['+kolon:public.kategori.fiyat'])
+    expect(fark(ESKI(), uret('yeni', { urun: IKI, vitrin: x }))).toEqual(['+kolon:public.vitrin.fiyat'])
+  })
+
+  it('görünüm çifti listedeyse görünümde de ölçülür, kaybı KIRMIZI', () => {
+    const l = ['public.vitrin.fiyat']
+    const e = uret('eski', { islevler: [islev('fiyat', satir('eski', 'vitrin', 'public', 'Views'))] })
+    const y = uret('yeni', { vitrin: { kolonlar: ['fiyat'], hesap: '"fiyat"' }, islevler: [islev('fiyat', satir('yeni', 'vitrin', 'public', 'Views'))] })
+    expect(fark(e, y, l)).toEqual([])
+    expect(fark(e, uret('yeni', { islevler: [kimlikli('fiyat')] }), l)).toEqual(['-hesaplanan:public.vitrin.fiyat'])
+  })
+
+  it('public dışı şema: çift kendi şemasıyla eşleşir, başka şemanın satırı sayılmaz', () => {
+    const l = ['app.urun.fiyat']
+    const x = { kolonlar: ['fiyat'], hesap: '"fiyat"' }
+    const app = (b: Bicim, s: string) => uret(b, { sema: 'app', urun: b === 'yeni' ? x : {}, islevler: [islev('fiyat', satir(b, 'urun', s))] })
+    expect(fark(app('eski', 'app'), app('yeni', 'app'), l)).toEqual([])
+    expect(m.yuzeyCikar(app('yeni', 'app'), l).has('hesaplanan:app.urun.fiyat')).toBe(true)
+    expect(m.yuzeyCikar(app('yeni', 'public'), l).has('kolon:app.urun.fiyat')).toBe(true)
+    expect(m.yuzeyCikar(app('yeni', 'app'), ['public.urun.fiyat']).has('kolon:app.urun.fiyat')).toBe(true)
+  })
+
+  it('commit\'li gerçek tip dosyası listedeki iki çifti taşır (vakum bekçisi)', () => {
+    const y = m.yuzeyCikar(oku('src/types/database.types.ts'))
+    expect(m.listeKaybi(y)).toEqual([])
   })
 })
