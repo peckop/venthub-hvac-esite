@@ -1,6 +1,6 @@
 # Ölçüm defteri: KVKK yurt dışı aktarım ve veri yerleşimi
 
-Sahibi: OPS · Son doğrulama: 2026-11-26 · Kart: OPS-394, OPS-398 (ALT-225, ALT-228)
+Sahibi: OPS · Son doğrulama: 2026-12-01 · Kart: OPS-394, OPS-398 (ALT-225, ALT-228)
 Son ölçüm: 2026-11-25 (OPS araştırmacısı; resmî sayfalar ham indirildi). Sağlayıcı ölçümü ve veri haritası: 2026-11-26 (ALTYAPI, aşağıda). Hukuki son söz avukat/mali müşavir.
 
 ## Kural (KVKK m.9, 7499 s. Kanun)
@@ -224,3 +224,19 @@ Cumhurbaşkanlığı Bilgi ve İletişim Güvenliği Rehberi v1.1 (Mart 2026, s.
 
 Hüküm: kurumsalın ölçülen artısı veri merkezi belgesi (Tier III, üç aşama) ve ISO listesi; fiyat, SLA, NVMe, veri işleyen sözleşmesi ve Docker'da İlkbyte'ın önünde olduğu kanıtlanamadı. Teklif iletisinde sorulacak sekiz başlık: tek kalem aylık toplam, ürün SLA'sı ve tazminat, imzalanabilir veri işleyen sözleşmesi ve yurt dışı trafik taahhüdü, veri merkezi ve belge numaraları, disk/vCPU/root/Docker, yedek ve felaket kurtarma, şirket kurulmadan açılış ve fesih, destek süreleri.
 Ölçülmedi: kurumsal 16 GB fiyatı, SLA ve sözleşme metinleri, belge numaraları, Docker izni, Bulutistan konumu.
+
+## Firma yazışmaları, son durum (2026-12-01, OPS-428)
+Kaynak: 28 Kasım-1 Aralık e-posta yazışmaları (özet; kişi adı ve telefon yazılmadı).
+
+| Firma | Son ileti | Durum |
+|---|---|---|
+| Bulutistan | 30 Kasım: Capacity ve Welcome formu istendi; dolu Capacity formu ve dokuz soru gönderildi. 1 Aralık: görüşmek için telefon numarası istendi | Fiyat ve sorulara yazılı cevap yok; Welcome formu (unvan, VKN) şirket kuruluşunu bekler |
+| Radore | 1 Aralık: aynı dokuz soruya ikinci bir satış yetkilisinden yazılı cevap | Cevap tamam; fiyatlar 26 Kasım ile aynı |
+| Turkcell | 28 Kasım: VKN istendi, kuruluş beklendiği yazıldı | Şirket kuruluşunu bekler |
+| İlkbyte / Netinternet | 27 Kasım cevabından sonra yeni ileti yok | Değişmedi |
+
+Radore'nin 1 Aralık cevabında yeni olanlar: 100 Mbit hız garantili ve paylaşımsız, trafik sınırsız, kurulum ücretsiz; yedek şifreli ve ayrı donanımda, İstanbul ya da Ankara seçilebilir; yurt dışından gelen saldırı trafiği yurt dışında temizlenir (26 Kasım cevabında yazmıyordu); ISO 27001 kapsamı bulut dahil bütün hizmetler. DDoS koruması yine ayrı ücretli.
+
+Çelişki: ileti dört paketin asgari şartları karşıladığını yazıyor, kendi maddeleri karşılamadığını gösteriyor. Veri işleyen sözleşmesi yalnız yönetilen hizmette ve 12 ay taahhütle (self-servis pakette yok); port 100 Mbit, aradığımız 200 Mbit üstü için en az 500 Mbit yükseltmesi 4.950 TL/ay.
+
+Hüküm (2026-12-01): değişmedi. Veri işleyen sözleşmesi verdiği için ana sunucu önerisi İlkbyte; Bulutistan fiyatı gelmeden kurumsal bulut kıyaslanamaz. Şirket kurulmadan imza ve sipariş yok.
