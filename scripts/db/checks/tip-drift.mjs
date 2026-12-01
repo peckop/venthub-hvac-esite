@@ -112,18 +112,61 @@ function oldur(mesaj) {
 }
 
 /**
+ * ⭐HESAPLANAN ALAN AÇIK LİSTESİ (ALT-238, 2026-12-01). Barındırılan tip üreticisi (supabase/sdk#243) tek
+ * argümanı tablo satırı olan işlevleri artık o tablonun `Row`'una da yazıyor ve yanına
+ * `ComputedFields: "a" | "b"` koyuyor; şema değişmeden kapı "2 yeni kolon" diye kırmızı verdi.
+ *
+ * Yalnız BU listedeki `<sema>.<tablo>.<ad>` kolon yerine `hesaplanan:` yüzeyi olarak ölçülür. Liste dışı
+ * hiçbir ad bu yoldan geçmez. `hesaplanan:` şartı: aynı şemada, tek zorunlu argümanı o tablonun satırı olan
+ * sürüm var VE (yeni biçimde) ad hem `Row`'da hem `ComputedFields`'ta. Eski biçimde `ComputedFields` yok;
+ * orada satır argümanlı sürüm yeter. Böylece iki biçim karşılaştırılır ve kayıp iki biçimde de KIRMIZI.
+ * ⛔Listeye ad eklemek kapının kolon ölçümünü değiştirir; ayrı karar ister.
+ */
+export const HESAPLANAN_LISTE = ['public.products.display_price', 'public.products.display_price_tax_included']
+
+/**
+ * Bir fonksiyonun metninden, TEK ve zorunlu argümanı kendi şemasındaki bir ilişkinin satırı olan sürümlerin
+ * ilişki adları. İki biçim: `p: …["Row"]` ve `p: Omit<…["Row"], …["ComputedFields"]>`.
+ */
+function satirArgumanlari(sema, govde) {
+  const bulunan = []
+  for (const m of govde.matchAll(/Args: \{([^{}]*)\}[\s;]*Returns:/g)) {
+    const ic = m[1].trim()
+    const alanlar = [...ic.matchAll(/(\w+)(\??):/g)]
+    if (alanlar.length !== 1) continue
+    const tip = /^\w+: (?:Omit<\s*)?Database\["(\w+)"\]\["(?:Tables|Views)"\]\["(\w+)"\]\["Row"\]/.exec(ic)
+    if (tip && tip[1] === sema) bulunan.push(tip[2])
+  }
+  return bulunan
+}
+
+/** Listede olup canlıda artık hesaplanan alan olmayan adlar: boş değilse kapı KIRMIZI. */
+export function listeKaybi(canli, liste = HESAPLANAN_LISTE) {
+  return liste.filter((k) => !canli.has('hesaplanan:' + k))
+}
+
+/**
  * Şema yüzeyini çıkar. Girintiye dayalı, çünkü üretilen dosyanın biçimi kararlı:
  *   `  <sema>: {` → `    Tables: {` → `      <ad>: {` → `        Row: {` → `          <kolon>:`
  * `export const Constants` bloğu AYRI bir gövdedir (aynı şema adlarını tekrar eder) ve
  * ayrıştırma orada DURUR; yoksa enum değerleri iki kez sayılır ve karşılaştırma yine
  * doğru çalışır ama sağlık eşikleri yanıltıcı şişer.
+ *
+ * Hesaplanan alan için bkz. `HESAPLANAN_LISTE`.
  */
-export function yuzeyCikar(metin) {
+export function yuzeyCikar(metin, liste = HESAPLANAN_LISTE) {
   const yuzey = new Set()
+  const hesaplanan = new Set()
+  const govdeler = []
+  let yeniBicim = false
+  let hesapIci = false
   let sema = ''
   let bolum = ''
   let varlik = ''
   let rowIci = false
+  const hesapTopla = (parca) => {
+    for (const h of parca.matchAll(/"([A-Za-z_]\w*)"/g)) hesaplanan.add(sema + '.' + varlik + '.' + h[1])
+  }
 
   for (const satir of String(metin).split(/\r?\n/)) {
     if (/^export const Constants/.test(satir)) break
@@ -151,7 +194,11 @@ export function yuzeyCikar(metin) {
       // Ad YETERLİ: kaydın saha kanıtı "fonksiyon hiç yok" sınıfıydı. Aşırı yüklü
       // (overload) fonksiyonlar aynı ada düşer, bu bilinçli — imza karşılaştırması
       // biçim gürültüsüne açıktır ve bu kapının amacı VARLIK ölçmek.
-      if ((m = /^ {6}([A-Za-z_]\w*):/.exec(satir))) yuzey.add('fonksiyon:' + sema + '.' + m[1])
+      if ((m = /^ {6}([A-Za-z_]\w*):/.exec(satir))) {
+        yuzey.add('fonksiyon:' + sema + '.' + m[1])
+        govdeler.push({ sema, ad: m[1], metin: '' })
+      }
+      if (govdeler.length) govdeler[govdeler.length - 1].metin += satir + '\n'
       continue
     }
     if (bolum === 'CompositeTypes') {
@@ -166,12 +213,30 @@ export function yuzeyCikar(metin) {
       yuzey.add((bolum === 'Tables' ? 'tablo:' : 'gorunum:') + sema + '.' + varlik)
       continue
     }
+    // `ComputedFields`: tek satır (`never` ya da birleşim) ya da alt satırlara bölünmüş birleşim.
+    if ((m = /^ {8}ComputedFields:(.*)$/.exec(satir))) { yeniBicim = true; hesapIci = true; hesapTopla(m[1]); continue }
+    if (hesapIci) {
+      if (/^ {10}\| "/.test(satir)) { hesapTopla(satir); continue }
+      hesapIci = false
+    }
     if (/^ {8}Row: \{$/.test(satir)) { rowIci = true; continue }
     if (rowIci) {
       if (/^ {8}\}$/.test(satir)) { rowIci = false; continue }
       if ((m = /^ {10}([A-Za-z_]\w*)\??:/.exec(satir))) {
         yuzey.add('kolon:' + sema + '.' + varlik + '.' + m[1])
       }
+    }
+  }
+  const satirli = new Set()
+  for (const g of govdeler) {
+    for (const iliski of satirArgumanlari(g.sema, g.metin)) satirli.add(g.sema + '.' + iliski + '.' + g.ad)
+  }
+  for (const k of liste) {
+    if (!satirli.has(k)) continue
+    if (!yeniBicim) { yuzey.add('hesaplanan:' + k); continue }
+    if (hesaplanan.has(k) && yuzey.has('kolon:' + k)) {
+      yuzey.delete('kolon:' + k)
+      yuzey.add('hesaplanan:' + k)
     }
   }
   return yuzey
@@ -355,7 +420,8 @@ async function ana() {
     process.exit(1)
   }
 
-  if (eksik.length === 0 && fazla.length === 0) {
+  const kayip = listeKaybi(canli)
+  if (eksik.length === 0 && fazla.length === 0 && kayip.length === 0) {
     console.log(
       '[tip-drift] INV-TIP-DRIFT-1 YESIL — sema yuzeyi SENKRON (bicim/surum farki olcut DEGIL)' +
       (taban.length ? '; ' + taban.length + ' kalem BILINEN BORC tabanda (bunlar HALA DRIFT, onarimi bekliyor).' : '.') +
@@ -374,6 +440,11 @@ async function ana() {
     console.error('  TIPLERDE VAR, CANLIDA YOK (' + fazla.length + '):')
     for (const k of fazla.slice(0, 40)) console.error('    - ' + k)
     if (fazla.length > 40) console.error('    ... ' + (fazla.length - 40) + ' kalem daha')
+  }
+  if (kayip.length) {
+    console.error('  LISTEDEKI HESAPLANAN ALAN CANLIDA YOK (' + kayip.length + '):')
+    for (const k of kayip) console.error('    ! ' + k)
+    console.error('  NICIN: ad kayboldu, kolona dondu ya da satir argumanli surumu dustu. Bilerek yapildiysa HESAPLANAN_LISTE duzeltilir.')
   }
   console.error('  ONARIM: pnpm supabase:gen  (tip dosyasini SAHIBI tazeler — bu betik onu YAZMAZ)')
   process.exit(1)
