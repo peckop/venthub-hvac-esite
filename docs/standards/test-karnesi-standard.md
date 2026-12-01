@@ -196,6 +196,8 @@ PR başlığı ya da gövdesi düzenlenince (`pull_request` türü `edited`) ko�
   commit'inin ikinci ebeveyni PR başı değilse TAM. (B4) iz taşıyan tam koşulardan herhangi biri başarısızsa TAM. (B5) biten koşunun
   işleri bir kez okunur; bekleme turu yalnız koşu listesini sorgular (GITHUB_TOKEN bütçesi saatte 1000 istek).
 - `edited` ayrı `concurrency` grubundadır: koşan TAM koşuyu iptal etmez.
+- **Önbellek ıskasında ayna da kurulum yapar (ALT-241)**: kurulum yalnız pnpm önbelleği isabet ettiyse atlanır; ıskada kurulum atlanırsa
+  `setup-node` iş sonunda var olmayan depoyu kaydetmeye çalışıp işi kırmızı yapar (kilit değişen PR, 1-2 Aralık 2026). Öteki ağır adımlar yine atlanır.
 - **Güven sınırı.** İş akışı dosyasını (`ci.yml`) değiştiren bir PR bu korumaları da değiştirebilir; onu mekanik bir kapı değil kod
   incelemesi yakalar. `CODEOWNERS` bugün boş: `.github/workflows/`, `scripts/ci/` ve `vitest.config.ts` için sahip atanması OPS'a
   önerilmiştir (depo yönetişimi, bu cetvelin kararı değil).

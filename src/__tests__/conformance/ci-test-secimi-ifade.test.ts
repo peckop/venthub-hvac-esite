@@ -21,8 +21,9 @@ const IFADE = {
   kurulum: "steps.sec.outputs.bos != 'true'",
   test: "steps.sec.outputs.bos != 'true' && steps.dagit.outputs.kos != 'false'",
   kapi: "steps.ayna.outputs.atla != 'true' && steps.hizli.outputs.belge != 'true'",
-  kurulumHizli: "steps.ayna.outputs.atla != 'true' && (steps.hizli.outputs.belge != 'true' || steps.node.outputs.cache-hit != 'true')",
+  kurulumHizli: "steps.node.outputs.cache-hit != 'true' || (steps.ayna.outputs.atla != 'true' && steps.hizli.outputs.belge != 'true')",
   hizli: "github.event_name == 'pull_request' && github.event.action != 'edited' && steps.sinif.outputs.sinif == 'belge'",
+  kurulumHizliEski: "steps.ayna.outputs.atla != 'true' && (steps.hizli.outputs.belge != 'true' || steps.node.outputs.cache-hit != 'true')",
   eski: "(steps.sec.outputs.tam != 'false' || steps.sec.outputs.secilen-sayisi != '0')",
 }
 
@@ -86,8 +87,9 @@ const baglam = (kayit: Record<string, string | undefined>): Baglam => Object.fro
 
 describe('INV-CI-SECIM-1 (ifade) · `if:` ifadelerinin GERÇEK doğruluk tablosu', () => {
   it('kanarya: ifadeler ci.yml’de AYNEN bulunur (kopya kaymaz) ve değerlendirici bilinen sonuçları verir', () => {
-    for (const [ad, ifade] of Object.entries(IFADE)) if (ad !== 'eski') expect(CI, ad).toContain(`if: ${ifade}`)
+    for (const [ad, ifade] of Object.entries(IFADE)) if (ad !== 'eski' && ad !== 'kurulumHizliEski') expect(CI, ad).toContain(`if: ${ifade}`)
     expect(CI).not.toContain(`if: ${IFADE.eski}`)
+    expect(CI).not.toContain(`if: ${IFADE.kurulumHizliEski}`)
     expect(ifadeDegerlendir("a.b == 'x'", { 'a.b': 'X' }), 'dizge karşılaştırması büyük/küçük harf duyarsız').toBe(true)
     expect(ifadeDegerlendir("a.b != '0'", {}), 'null ve 0 sayıya çevrilince eşit: `!=` yanlış').toBe(false)
     expect(ifadeDegerlendir("a.b != 'true'", {}), "null → 0, 'true' → NaN: eşit değil").toBe(true)
@@ -127,14 +129,32 @@ describe('INV-CI-SECIM-1 (ifade) · `if:` ifadelerinin GERÇEK doğruluk tablosu
     expect(kosar('true', 'true')).toBe(false)
   })
 
-  it('`ci` kurulumu hızlı yolda YALNIZ pnpm önbelleği İSABET ettiyse atlanır; ıskada, çıktı yokken ya da başka değerde KOŞAR (setup-node kayıt adımı var olmayan depoyla işi kırmızı yapmasın)', () => {
+  it('`ci` kurulumu hızlı yolda ve aynada YALNIZ pnpm önbelleği İSABET ettiyse atlanır; ıskada, çıktı yokken ya da başka değerde KOŞAR (setup-node kayıt adımı var olmayan depoyla işi kırmızı yapmasın)', () => {
     const kosar = (ayna: string | undefined, belge: string | undefined, isabet: string | undefined): boolean =>
       ifadeDegerlendir(IFADE.kurulumHizli, baglam({ 'steps.ayna.outputs.atla': ayna, 'steps.hizli.outputs.belge': belge, 'steps.node.outputs.cache-hit': isabet }))
     expect(kosar(undefined, 'true', 'true'), 'belge + önbellek isabeti: kurulum atlanır (kazanç)').toBe(false)
     for (const isabet of [undefined, '', 'false', '0', 'evet']) expect(kosar(undefined, 'true', isabet), `belge + isabet=${String(isabet)}: kurulum KOŞAR`).toBe(true)
     for (const belge of [undefined, '', 'false', 'evet']) for (const isabet of [undefined, 'true', 'false']) expect(kosar(undefined, belge, isabet), `belge=${String(belge)} isabet=${String(isabet)}`).toBe(true)
-    expect(kosar('true', 'true', 'false'), 'ayna atlatıyorsa (edited) kurulum atlanır: eski davranış').toBe(false)
-    expect(kosar('true', undefined, undefined)).toBe(false)
+    for (const belge of [undefined, 'false', 'true']) {
+      expect(kosar('true', belge, 'true'), `ayna + önbellek isabeti (belge=${String(belge)}): kurulum atlanır (kazanç)`).toBe(false)
+      for (const isabet of [undefined, '', 'false', '0', 'evet']) expect(kosar('true', belge, isabet), `ayna + isabet=${String(isabet)}: kurulum KOŞAR (ALT-241)`).toBe(true)
+    }
+  })
+
+  it('ALT-241 kapı gevşetmez: ESKİ kurulum koşulunun koştuğu HER girdide yenisi de koşar; fark yalnız ayna + önbellek ıskasıdır', () => {
+    const D = [undefined, '', 'false', 'true', 'evet', '0']
+    let fark = 0
+    for (const ayna of D) for (const belge of D) for (const isabet of D) {
+      const b = baglam({ 'steps.ayna.outputs.atla': ayna, 'steps.hizli.outputs.belge': belge, 'steps.node.outputs.cache-hit': isabet })
+      const [eski, yeni] = [ifadeDegerlendir(IFADE.kurulumHizliEski, b), ifadeDegerlendir(IFADE.kurulumHizli, b)]
+      const yer = `ayna=${String(ayna)} belge=${String(belge)} isabet=${String(isabet)}`
+      if (eski) expect(yeni, yer).toBe(true)
+      if (eski !== yeni) {
+        fark++
+        expect(ayna === 'true' && isabet !== 'true', yer).toBe(true)
+      }
+    }
+    expect(fark, 'kol boşa koşmasın: 6 belge değeri × 5 ıska değeri').toBe(30)
   })
 
   it('hızlı yol adımı yalnız shard olayında (`edited` hariç pull_request) ve `belge` sınıfında açılır; push, elle koşum, edited ve başka sınıf açmaz', () => {

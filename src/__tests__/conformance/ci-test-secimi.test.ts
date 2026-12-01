@@ -33,8 +33,8 @@ const KURULUM = "steps.sec.outputs.bos != 'true'"
 /** Eski (terk edilen) koşul biçimi: ifade doğruluk tablosu, neden bırakıldığını ÇALIŞTIRARAK gösterir. */
 const ESKI_KURULUM = "(steps.sec.outputs.tam != 'false' || steps.sec.outputs.secilen-sayisi != '0')"
 const KOSUL_HIZLI = "if: steps.ayna.outputs.atla != 'true' && steps.hizli.outputs.belge != 'true'"
-/** `ci` kurulumu: hızlı yolda YALNIZ pnpm önbelleği isabet ettiyse atlanır (`setup-node` `cache-hit`); ıskada kurulum koşar ve kaydedilen önbellek gerçek olur. Çıktı yoksa KOŞAR. */
-const KOSUL_KURULUM_HIZLI = "if: steps.ayna.outputs.atla != 'true' && (steps.hizli.outputs.belge != 'true' || steps.node.outputs.cache-hit != 'true')"
+/** `ci` kurulumu: hızlı yolda ve aynada (ALT-241) YALNIZ pnpm önbelleği isabet ettiyse atlanır (`setup-node` `cache-hit`); ıskada kurulum koşar ve kaydedilen önbellek gerçek olur. Çıktı yoksa KOŞAR. */
+const KOSUL_KURULUM_HIZLI = "if: steps.node.outputs.cache-hit != 'true' || (steps.ayna.outputs.atla != 'true' && steps.hizli.outputs.belge != 'true')"
 const HIZLI_ADI = 'Hızlı yol (yalnız .md/.txt/.csv belgesi; kod kapıları atlanır)'
 const HIZLI_KOSULU = `if: ${SHARD_OLAYI} && steps.sinif.outputs.sinif == 'belge'`
 const HIZLI_ATLANANLAR = [
@@ -498,6 +498,7 @@ const BOZULMALAR: readonly Bozulma[] = [
   { ad: 'Lint koşulu hızlı yolun çıktısını POZİTİF okur (`belge == true` iken değil, çıktı yoksa ATLANIR)', boz: (c) => sd(c, ciAdim(c, 'Lint (arka planda başlat)'), /^if: /, "if: steps.ayna.outputs.atla != 'true' && steps.hizli.outputs.belge == 'false'"), beklenen: '"Lint (arka planda başlat)" koşulu TAM' },
   { ad: 'Type check hızlı yolu okumaz (belge PR\'ında tsc koşar: kazanç sıfır)', boz: (c) => sd(c, ciAdim(c, 'Type check'), /^if: /, "if: steps.ayna.outputs.atla != 'true'"), beklenen: '"Type check" koşulu TAM' },
   { ad: '`ci` kurulum koşulu önbellek ıskasını yok sayar (yalnız hızlı yol çıktısına bakar: ıskada kurulum atlanır, setup-node kayıt adımı var olmayan depoyla işi kırmızı yapar)', boz: (c) => sd(c, ciAdim(c, 'Install dependencies'), /^if: /, KOSUL_HIZLI), beklenen: '"Install dependencies" koşulu TAM' },
+  { ad: '`ci` kurulum koşulu önbellek ıskasını yalnız AYNADA yok sayar (ALT-241)', boz: (c) => sd(c, ciAdim(c, 'Install dependencies'), /^if: /, "if: steps.ayna.outputs.atla != 'true' && (steps.hizli.outputs.belge != 'true' || steps.node.outputs.cache-hit != 'true')"), beklenen: '"Install dependencies" koşulu TAM' },
   { ad: '`ci` Setup Node kimliği düşer (`cache-hit` okunamaz: hızlı yolda kurulum hiç atlanmaz, kazanç sıfır)', boz: (c) => sd(c, ciAdim(c, 'Setup Node'), 'id: node', null), beklenen: '`id: node` olmalı' },
   { ad: 'Secret guard hızlı yolu okur (belge PR\'ında gizli bilgi taraması atlanır)', boz: (c) => sd(c, ciAdim(c, 'Secret guard (hardcoded DB connection string)'), /^if: /, KOSUL_HIZLI), beklenen: '"Secret guard (hardcoded DB connection string)" hızlı yol çıktısını okuyor' },
   { ad: "Döküm kapısı hızlı yolu okur (belge PR'ında `.csv` dökümü ve kişisel veri taraması atlanır)", boz: (c) => metinDegistir(c, ciAdim(c, DOKUM_ADI), 'run: node scripts/security/depo-dokum-kapisi.cjs', `if: steps.hizli.outputs.belge != 'true'\n        run: node scripts/security/depo-dokum-kapisi.cjs`), beklenen: `"${DOKUM_ADI}" hızlı yol çıktısını okuyor` },
