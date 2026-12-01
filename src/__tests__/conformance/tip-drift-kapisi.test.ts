@@ -310,4 +310,69 @@ describe('INV-TIP-DRIFT-1 · hesaplanan alan kolon sayılmaz, istisna dar (ALT-2
     })
     expect(fark(ESKI(), yeni)).toEqual(['fonksiyon:public.kdv_dahil'])
   })
+
+  /** İki şemalı örnek: `app.urun` hesaplanan alan listeler; işlevin hangi şemada durduğu parametredir. */
+  const ikiSema = (fonksiyonSemasi: 'app' | 'public', kolonlu: boolean): string => {
+    const sema = (ad: string, tablolu: boolean): string[] => [
+      `  ${ad}: {`,
+      '    Tables: {',
+      ...(tablolu
+        ? [
+            '      urun: {',
+            '        Row: {',
+            '          id: string',
+            ...(kolonlu ? ['          vitrin_fiyati: number | null'] : []),
+            '        }',
+            `        ComputedFields: ${kolonlu ? '"vitrin_fiyati"' : 'never'}`,
+            '      }',
+          ]
+        : ['      [_ in never]: never']),
+      '    }',
+      '    Functions: {',
+      ...(fonksiyonSemasi === ad ? [FONK] : ['      [_ in never]: never']),
+      '    }',
+      '  }',
+    ]
+    return ['export type Database = {', ...sema('app', true), ...sema('public', false), '}'].join('\n')
+  }
+
+  it('public dışı şemada da aynı şemadaki işlevle düşer', () => {
+    expect(m.yuzeyCikar(ikiSema('app', true)).has('kolon:app.urun.id'), 'evren boş').toBe(true)
+    expect(fark(ikiSema('app', false), ikiSema('app', true))).toEqual([])
+  })
+
+  it('SABOTAJ: işlev BAŞKA şemadaysa kolon sayılır', () => {
+    expect(fark(ikiSema('public', false), ikiSema('public', true))).toEqual(['kolon:app.urun.vitrin_fiyati'])
+  })
+
+  /** Görünüm (Views) örneği; üretici hesaplanan alanı görünüme de yazar. */
+  const gorunumlu = (kolon: string | null): string =>
+    [
+      'export type Database = {',
+      '  public: {',
+      '    Tables: {',
+      '      [_ in never]: never',
+      '    }',
+      '    Views: {',
+      '      vitrin: {',
+      '        Row: {',
+      '          id: string | null',
+      ...(kolon ? [`          ${kolon}: number | null`] : []),
+      '        }',
+      `        ComputedFields: ${kolon ? `"${kolon}"` : 'never'}`,
+      '        Relationships: []',
+      '      }',
+      '    }',
+      '    Functions: {',
+      FONK,
+      '    }',
+      '  }',
+      '}',
+    ].join('\n')
+
+  it('görünümde de düşer; işlevi yoksa kolon sayılır', () => {
+    expect(m.yuzeyCikar(gorunumlu(null)).has('kolon:public.vitrin.id'), 'evren boş').toBe(true)
+    expect(fark(gorunumlu(null), gorunumlu('vitrin_fiyati'))).toEqual([])
+    expect(fark(gorunumlu(null), gorunumlu('hayalet'))).toEqual(['kolon:public.vitrin.hayalet'])
+  })
 })
