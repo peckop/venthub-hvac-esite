@@ -377,4 +377,20 @@ describe('INV-TIP-DRIFT-1 · hesaplanan alan açık listeyle ölçülür (ALT-23
     const y = m.yuzeyCikar(oku('src/types/database.types.ts'))
     expect(m.listeKaybi(y)).toEqual([])
   })
+
+  /** Akış kolu: `ana()` ağ ister; çağrı yeri ve çıkışlar kaynak metninden sınanır (çürütücü: exit(0) mutantı yeşildi). */
+  it('ana akış: kayıp canlıdan ölçülür, yeşil yalnız üç küme de boşken verilir, sonrası çıkış 1', () => {
+    const kaynak = oku(BETIK).replace(/\r\n/g, '\n')
+    const i = kaynak.indexOf('  const kayip = listeKaybi(canli)\n')
+    expect(i, 'listeKaybi çağrısı yok').toBeGreaterThan(0)
+    const son = kaynak.slice(i, kaynak.indexOf('\n}\n', i))
+    const kapi = '  if (eksik.length === 0 && fazla.length === 0 && kayip.length === 0) {'
+    expect(son.split(kapi).length - 1, 'yeşil koşulu değişti').toBe(1)
+    expect(kaynak.slice(i).match(/listeKaybi\(/g)).toHaveLength(1)
+    const cikislar = son.match(/process\.exit\(\d\)/g)
+    expect(cikislar, 'kayıp çağrısından sonra tek yeşil, sonra tek kırmızı çıkış').toEqual(['process.exit(0)', 'process.exit(1)'])
+    const yesil = son.slice(son.indexOf(kapi), son.indexOf('process.exit(0)'))
+    expect(yesil, 'yeşil çıkış koşul bloğunun dışında').not.toContain('\n  }')
+    expect(son.trimEnd().endsWith('process.exit(1)')).toBe(true)
+  })
 })

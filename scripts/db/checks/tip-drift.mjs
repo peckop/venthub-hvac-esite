@@ -421,14 +421,7 @@ async function ana() {
   }
 
   const kayip = listeKaybi(canli)
-  if (kayip.length) {
-    console.error('[tip-drift] INV-TIP-DRIFT-1 KIRMIZI — LISTEDEKI HESAPLANAN ALAN CANLIDA YOK (' + kayip.length + '):')
-    for (const k of kayip) console.error('    ! ' + k)
-    console.error('  NICIN: ad kayboldu, kolona dondu ya da satir argumanli surumu dustu. Bilerek yapildiysa HESAPLANAN_LISTE duzeltilir.')
-    process.exit(1)
-  }
-
-  if (eksik.length === 0 && fazla.length === 0) {
+  if (eksik.length === 0 && fazla.length === 0 && kayip.length === 0) {
     console.log(
       '[tip-drift] INV-TIP-DRIFT-1 YESIL — sema yuzeyi SENKRON (bicim/surum farki olcut DEGIL)' +
       (taban.length ? '; ' + taban.length + ' kalem BILINEN BORC tabanda (bunlar HALA DRIFT, onarimi bekliyor).' : '.') +
@@ -447,6 +440,11 @@ async function ana() {
     console.error('  TIPLERDE VAR, CANLIDA YOK (' + fazla.length + '):')
     for (const k of fazla.slice(0, 40)) console.error('    - ' + k)
     if (fazla.length > 40) console.error('    ... ' + (fazla.length - 40) + ' kalem daha')
+  }
+  if (kayip.length) {
+    console.error('  LISTEDEKI HESAPLANAN ALAN CANLIDA YOK (' + kayip.length + '):')
+    for (const k of kayip) console.error('    ! ' + k)
+    console.error('  NICIN: ad kayboldu, kolona dondu ya da satir argumanli surumu dustu. Bilerek yapildiysa HESAPLANAN_LISTE duzeltilir.')
   }
   console.error('  ONARIM: pnpm supabase:gen  (tip dosyasini SAHIBI tazeler — bu betik onu YAZMAZ)')
   process.exit(1)
