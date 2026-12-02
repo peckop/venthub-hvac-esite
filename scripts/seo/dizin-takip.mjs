@@ -88,6 +88,9 @@ export function tarihAl(deger) {
 
 const TR_SAAT_FARKI_MS = 3 * 3600 * 1000
 
+/** SEO-158: değişim kaydının (degisim) aynı yayın turundaki istekten en çok bu kadar sonra yazılması "aynı tur" sayılır (OPS kararı 2 Aralık). */
+export const AYNI_TUR_MS = 10 * 60 * 1000
+
 /** lastmod yalnız tarih mi (saat bilgisi yok ya da tam gece yarısı 00:00:00 UTC)? Gün içi sıra bilinmez. */
 export function yalnizTarihMi(deger) {
   const s = String(deger ?? '').trim()
@@ -311,7 +314,11 @@ export function karar({ motor, lastmod = null, degisen = null, sonTarama = null,
   const ad = degisenEsas ? 'değişim (kod yayını)' : 'lastmod'
   // Yalnız-tarih lastmod gün başına (00:00Z) düşer; o günün TR saatiyle ilk 3 saati önceki günün 21:00Z-24:00Z'sine denk gelir.
   // Bu aralıkta atılmış istek lastmod gününün değişikliğinden önce sayılmaz (SEO-98: 7 Kasım 22:49Z isteği 8 Kasım lastmod'una YAP dedirtiyordu).
-  const hareketDegisim = degisim !== null && !degisenEsas && yalnizTarihMi(lastmod) ? degisim - TR_SAAT_FARKI_MS : degisim
+  // SEO-158: kod yayını değişim kaydı aynı turda istekten SONRA yazılabiliyor (29 Kasım: 0,3 sn ve ~4 dk); kayıttan en çok
+  // AYNI_TUR_MS önce atılan istek/bildirim değişim sonrası sayılır. Tarama karşılaştırması ve lastmod kaynaklı karar etkilenmez.
+  const hareketDegisim = degisim === null ? null
+    : degisenEsas ? degisim - AYNI_TUR_MS
+      : yalnizTarihMi(lastmod) ? degisim - TR_SAAT_FARKI_MS : degisim
   const tarama = typeof sonTarama === 'number' ? sonTarama : tarihAl(sonTarama)
   const baslangic = tarihAl(KAYIT_BASLANGICI[motor])
   const kayitOncesi = baslangic !== null && degisim !== null && degisim < baslangic

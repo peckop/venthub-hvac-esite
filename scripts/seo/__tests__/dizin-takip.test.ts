@@ -123,6 +123,47 @@ describe('karar: kayıt başlangıcı ve hata metni', () => {
   })
 })
 
+// INV-DIZIN-AYNI-TUR-1 (SEO-158, D7 madde 21): yayın turunda değişim kaydı istekten SONRA yazılabiliyor
+// (29 Kasım: fan çeşitleri 0,3 sn, kanal/radyal ~4 dk); istek değişimden en çok 10 dk önceyse aynı tur sayılır.
+describe('karar: aynı tur değişim kaydı (SEO-158)', () => {
+  const lm = '2026-11-29T00:00:00.000Z'
+  const simdi = ms('2026-12-02T03:40:00.000Z')
+  it('29 Kasım fan çeşitleri: değişim kaydı bildirimden 0,3 sn sonra → IndexNow ve Yandex YAP değil', () => {
+    const degisen = '2026-11-29T09:11:58.915Z'
+    expect(karar({ motor: 'indexnow', lastmod: lm, degisen, sonHareket: ms('2026-11-29T09:11:58.608Z'), simdi }).durum).toBe('TAMAM')
+    expect(karar({ motor: 'yandex', lastmod: lm, degisen, sonHareket: ms('2026-11-29T09:11:58.813Z'), simdi }).durum).toBe('BEKLE')
+  })
+  it('29 Kasım kanal tipi/radyal: bildirim değişim kaydından 3 dk 48 sn önce → IndexNow TAMAM', () => {
+    expect(karar({ motor: 'indexnow', lastmod: lm, degisen: '2026-11-29T08:25:03.632Z', sonHareket: ms('2026-11-29T08:21:15.843Z'), simdi }).durum).toBe('TAMAM')
+  })
+  it('10 dakika sınır dahil; 10 dk 1 sn önceki istek değişimden önce sayılır (YAP)', () => {
+    const degisen = '2026-11-29T09:00:00.000Z'
+    expect(karar({ motor: 'indexnow', lastmod: lm, degisen, sonHareket: ms('2026-11-29T08:50:00.000Z'), simdi }).durum).toBe('TAMAM')
+    expect(karar({ motor: 'indexnow', lastmod: lm, degisen, sonHareket: ms('2026-11-29T08:49:59.000Z'), simdi }).durum).toBe('YAP')
+    expect(karar({ motor: 'bing', lastmod: lm, degisen, sonTarama: null, sonHareket: ms('2026-11-29T08:49:00.000Z'), simdi }).durum).toBe('YAP')
+  })
+  it('lastmod kaynaklı kararda tolerans yok: saatli lastmod 1 dk sonrasındaki değişimi istek kurtarmaz', () => {
+    expect(karar({ motor: 'indexnow', lastmod: '2026-11-29T09:00:00.000Z', sonHareket: ms('2026-11-29T08:59:00.000Z'), simdi }).durum).toBe('YAP')
+  })
+  it('Yandex 22 saat penceresi içinde: 5 dk önceki istek aynı tur (BEKLE, eşik), 11 dk önceki istek pencere BEKLE, 23 saat sonra YAP', () => {
+    const degisen = '2026-11-29T09:00:00.000Z'
+    const yakin = ms('2026-11-29T10:00:00.000Z')
+    expect(karar({ motor: 'yandex', lastmod: lm, degisen, sonHareket: ms('2026-11-29T08:55:00.000Z'), simdi: yakin }).neden).toContain('eşik')
+    expect(karar({ motor: 'yandex', lastmod: lm, degisen, sonHareket: ms('2026-11-29T08:49:00.000Z'), simdi: yakin }).neden).toContain('pencere')
+    expect(karar({ motor: 'yandex', lastmod: lm, degisen, sonHareket: ms('2026-11-29T08:49:00.000Z'), simdi: ms('2026-11-30T07:50:00.000Z') }).durum).toBe('YAP')
+  })
+  it('Google tek istek ve dizinde değil: 5 dk önceki istek BEKLE, 11 dk önceki YAP', () => {
+    const degisen = '2026-11-29T09:00:00.000Z'
+    expect(karar({ motor: 'google', lastmod: lm, degisen, sonTarama: null, sonHareket: ms('2026-11-29T08:55:00.000Z'), simdi }).durum).toBe('BEKLE')
+    expect(karar({ motor: 'google', lastmod: lm, degisen, sonTarama: '2026-11-20T00:00:00Z', dizinde: false, sonHareket: ms('2026-11-29T08:55:00.000Z'), simdi }).durum).toBe('BEKLE')
+    expect(karar({ motor: 'google', lastmod: lm, degisen, sonTarama: '2026-11-20T00:00:00Z', dizinde: false, sonHareket: ms('2026-11-29T08:49:00.000Z'), simdi }).durum).toBe('YAP')
+  })
+  it('tarama karşılaştırması değişmez: değişimden 1 dk önceki tarama TAMAM sayılmaz', () => {
+    const k = karar({ motor: 'bing', lastmod: lm, degisen: '2026-11-29T09:00:00.000Z', sonTarama: '2026-11-29T08:59:00.000Z', sonHareket: null, simdi })
+    expect(k.durum).toBe('YAP')
+  })
+})
+
 describe('defter', () => {
   it('geçerli satırlar okunur, bozuk ve yabancı adresli satırlar SAYILIR (sessiz yutma yok)', () => {
     const metin = [
