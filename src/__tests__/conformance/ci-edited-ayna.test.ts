@@ -127,8 +127,8 @@ else
 fi`
 /** Hızlı yolla atlanabilen kod kapıları: ayna koşulu VE hızlı yol çıktısı `true` DEĞİL (çıktı yok/başka değerse KOŞAR: koşul yalnız DARALTMA yönünde). */
 const KOSUL_HIZLI = "if: steps.ayna.outputs.atla != 'true' && steps.hizli.outputs.belge != 'true'"
-/** Kurulum hızlı yolda YALNIZ pnpm önbelleği isabet ettiyse (`setup-node` `cache-hit`) atlanır: ıskada `setup-node`'un kayıt adımı var olmayan depoyu kaydetmeye çalışıp işi kırmızı yapar. Çıktı yoksa KOŞAR. */
-const KOSUL_KURULUM_HIZLI = "if: steps.ayna.outputs.atla != 'true' && (steps.hizli.outputs.belge != 'true' || steps.node.outputs.cache-hit != 'true')"
+/** Kurulum hızlı yolda ve aynada (ALT-241) YALNIZ pnpm önbelleği isabet ettiyse (`setup-node` `cache-hit`) atlanır: ıskada `setup-node`'un kayıt adımı var olmayan depoyu kaydetmeye çalışıp işi kırmızı yapar. Çıktı yoksa KOŞAR. */
+const KOSUL_KURULUM_HIZLI = "if: steps.node.outputs.cache-hit != 'true' || (steps.ayna.outputs.atla != 'true' && steps.hizli.outputs.belge != 'true')"
 
 // ── ALT-80 · LINT, BUILD İLE PARALEL: iki adım (başlat, bekle). Kapı bekleme adımıdır; başlatma adımı hep 0 döner ──────────────────────────
 /** Lint'i arka planda başlatan adım (`scripts/ci/arka-plan.sh baslat`): hızlı yol çıktısını okur (belge PR'ında koşmaz), hep 0 döner. */
@@ -1295,6 +1295,7 @@ const BOZULMALAR: readonly Bozulma[] = [
   { ad: "Test koşuluna `|| always()` kuyruğu (alt-dize durur)", boz: (c) => adimAnahtariniYaz(c, 'Test', 'if', `${KOSUL} || always()`), beklenen: ['AĞIR adım "Test" atlama koşulu TAM eşit değil'] },
   { ad: "Type check koşuluna `&& github.event_name != 'pull_request'` (PR'da hiç koşmaz)", boz: (c) => adimAnahtariniYaz(c, 'Type check', 'if', `${KOSUL} && github.event_name != 'pull_request'`), beklenen: ['AĞIR adım "Type check" atlama koşulu TAM eşit değil'] },
   { ad: 'Install dependencies koşulu başka adımın çıktısına bakar', boz: (c) => adimAnahtariniYaz(c, 'Install dependencies', 'if', "if: steps.mergeref.outputs.atla != 'true'"), beklenen: ['AĞIR adım "Install dependencies" atlama koşulu TAM eşit değil'] },
+  { ad: 'Install dependencies koşulu aynada önbellek ıskasını yok sayar (ALT-241: setup-node kayıt adımı var olmayan depoyla ayna koşusunu kırmızı yapar)', boz: (c) => adimAnahtariniYaz(c, 'Install dependencies', 'if', `${KOSUL} && (steps.hizli.outputs.belge != 'true' || steps.node.outputs.cache-hit != 'true')`), beklenen: ['AĞIR adım "Install dependencies" atlama koşulu TAM eşit değil'] },
   { ad: 'Build adımına ikinci `if:` satırı', boz: (c) => adimaAnahtarEkle(c, 'Build (blocking)', "if: github.event_name != 'pull_request'"), beklenen: ['AĞIR adım "Build (blocking)" atlama koşulu TAM eşit değil'] },
   { ad: 'Build koşulu silinir', boz: (c) => adimAnahtariniYaz(c, 'Build (blocking)', 'if', null), beklenen: ['AĞIR adım "Build (blocking)" atlama koşulu taşımıyor'] },
   // ── ALT-38c: Build'in sınıf koşulu YALNIZ daraltma yönünde, TAM eşitlikle sabit ─────────────────────────────────────────
