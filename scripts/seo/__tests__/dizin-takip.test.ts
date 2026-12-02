@@ -145,6 +145,19 @@ describe('karar: aynı tur değişim kaydı (SEO-158)', () => {
   it('lastmod kaynaklı kararda tolerans yok: saatli lastmod 1 dk sonrasındaki değişimi istek kurtarmaz', () => {
     expect(karar({ motor: 'indexnow', lastmod: '2026-11-29T09:00:00.000Z', sonHareket: ms('2026-11-29T08:59:00.000Z'), simdi }).durum).toBe('YAP')
   })
+  it('Yandex 22 saat penceresi içinde: 5 dk önceki istek aynı tur (BEKLE, eşik), 11 dk önceki istek pencere BEKLE, 23 saat sonra YAP', () => {
+    const degisen = '2026-11-29T09:00:00.000Z'
+    const yakin = ms('2026-11-29T10:00:00.000Z')
+    expect(karar({ motor: 'yandex', lastmod: lm, degisen, sonHareket: ms('2026-11-29T08:55:00.000Z'), simdi: yakin }).neden).toContain('eşik')
+    expect(karar({ motor: 'yandex', lastmod: lm, degisen, sonHareket: ms('2026-11-29T08:49:00.000Z'), simdi: yakin }).neden).toContain('pencere')
+    expect(karar({ motor: 'yandex', lastmod: lm, degisen, sonHareket: ms('2026-11-29T08:49:00.000Z'), simdi: ms('2026-11-30T07:50:00.000Z') }).durum).toBe('YAP')
+  })
+  it('Google tek istek ve dizinde değil: 5 dk önceki istek BEKLE, 11 dk önceki YAP', () => {
+    const degisen = '2026-11-29T09:00:00.000Z'
+    expect(karar({ motor: 'google', lastmod: lm, degisen, sonTarama: null, sonHareket: ms('2026-11-29T08:55:00.000Z'), simdi }).durum).toBe('BEKLE')
+    expect(karar({ motor: 'google', lastmod: lm, degisen, sonTarama: '2026-11-20T00:00:00Z', dizinde: false, sonHareket: ms('2026-11-29T08:55:00.000Z'), simdi }).durum).toBe('BEKLE')
+    expect(karar({ motor: 'google', lastmod: lm, degisen, sonTarama: '2026-11-20T00:00:00Z', dizinde: false, sonHareket: ms('2026-11-29T08:49:00.000Z'), simdi }).durum).toBe('YAP')
+  })
   it('tarama karşılaştırması değişmez: değişimden 1 dk önceki tarama TAMAM sayılmaz', () => {
     const k = karar({ motor: 'bing', lastmod: lm, degisen: '2026-11-29T09:00:00.000Z', sonTarama: '2026-11-29T08:59:00.000Z', sonHareket: null, simdi })
     expect(k.durum).toBe('YAP')
