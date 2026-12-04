@@ -34,6 +34,7 @@ type Uretici = {
   uretPencere: (s: Setler, roller: Roller) => Record<string, string>
   PENCERE_DEPARTMANLARI: string[]
   TUR_MODEL: Record<string, string>
+  ISTISNA_MODEL: Record<string, string>
   KULLANICI_DUZEYI: Set<string>
   AD_CAKISMASI: Set<string>
   SETLER_YOLU: string
@@ -56,6 +57,8 @@ const KARAR_314_MODEL: Record<string, string> = {
   curutucu: 'sonnet',
   dogrulayici: 'sonnet',
 }
+/** HRT-145 (OPS kararı 2026-12-04): tek istisna, elle yazılı (üreticiden okunmaz). Dosya adı → model. */
+const ISTISNA_DOSYA_MODEL: Record<string, string> = { 'muhasebe-arastirmaci.md': 'sonnet' }
 const ornek = (tur: string): Satir => {
   const s = setler.setler.find((x) => x.uret && x.tur === tur && x.adiylaCagir.length > 0) ?? setler.setler.find((x) => x.uret && x.tur === tur)
   if (!s) throw new Error(`örnek satır yok: ${tur}`)
@@ -371,7 +374,7 @@ describe('INV-AJAN-TANIM-1 — model kaydı (karar 314): üretici sabiti = diskt
     const farkli: string[] = []
     for (const ad of dosyalar) {
       const tur = turOku(ad)
-      const beklenen = tur ? uretici.TUR_MODEL[tur] : undefined
+      const beklenen = ISTISNA_DOSYA_MODEL[ad] ?? (tur ? uretici.TUR_MODEL[tur] : undefined)
       if (!tur || diskModel(ad) !== beklenen) farkli.push(`${ad}: ${diskModel(ad) ?? 'model yok'} ≠ ${beklenen ?? '?'}`)
     }
     expect(farkli, `node scripts/belge/ajan-tanimi-uret.cjs --yaz (${farkli.join('; ')})`).toEqual([])
@@ -380,7 +383,14 @@ describe('INV-AJAN-TANIM-1 — model kaydı (karar 314): üretici sabiti = diskt
   it('her araştırmacı dosyası claude-haiku-5-5, her öteki üretilmiş tür sonnet (tabloyla sabitlenmiş, üreticiden okunmaz)', () => {
     const dosyalar = Object.keys(uretici.uret(setler))
     expect(dosyalar.filter((a) => a.endsWith('-arastirmaci.md')).length).toBeGreaterThanOrEqual(14)
-    for (const ad of dosyalar) expect(diskModel(ad), ad).toBe(KARAR_314_MODEL[turOku(ad) ?? '?'])
+    for (const ad of dosyalar) expect(diskModel(ad), ad).toBe(ISTISNA_DOSYA_MODEL[ad] ?? KARAR_314_MODEL[turOku(ad) ?? '?'])
+  })
+
+  it('model istisnası tek ve sabit: yalnız MUHASEBE araştırmacısı sonnet (HRT-145, OPS kararı); cetvelde de yazılı', () => {
+    expect(uretici.ISTISNA_MODEL).toEqual({ 'MUHASEBE/arastirmaci': 'sonnet' })
+    expect(diskModel('muhasebe-arastirmaci.md')).toBe('sonnet')
+    const cetvel = fs.readFileSync(path.join(kok, 'docs', 'standards', 'execution-method-standard.md'), 'utf8')
+    expect(cetvel).toContain('MUHASEBE araştırmacısı `sonnet`')
   })
 
   it('üretilmeyen tanımlar değişmedi: denetim-opus ve security-reviewer opus KALIR', () => {

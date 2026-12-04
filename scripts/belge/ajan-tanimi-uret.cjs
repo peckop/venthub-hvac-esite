@@ -44,6 +44,12 @@ const AJAN_DIZINI = path.join('.claude', 'agents')
  */
 const TUR_MODEL = { arastirmaci: 'claude-haiku-5-5', uygulayici: 'sonnet', curutucu: 'sonnet', dogrulayici: 'sonnet' }
 
+/**
+ * DEPARTMAN-TÜR MODEL İSTİSNASI (HRT-145, OPS kararı 2026-12-04): muhasebe hükmü hata affetmediği için MUHASEBE araştırmacısı
+ * Haiku yerine Sonnet. Anahtar = `DEPT/tur`; yeni istisna OPS kararı ister, kapıdaki elle yazılı listeye ve cetvel §10.3'e de girer.
+ */
+const ISTISNA_MODEL = { 'MUHASEBE/arastirmaci': 'sonnet' }
+
 /** Çalışan türü → Türkçe ad ve görev cümlesi (execution-method §10.3 tablosundan). */
 const TURLER = {
   arastirmaci: { ad: 'araştırmacı', gorev: 'Salt-okuma çalışırsın: kaynağı bulur, ölçer, taslak çıkarırsın; sonucu RAPORUNDA açana döndürürsün (dosya yazmazsın, Bash ile de yazma).' },
@@ -70,6 +76,7 @@ const EK_GOVDE = {
     '- Her hükme kaynak adresi, madde ya da sayfa, yayım tarihi, erişim tarihi ve güven yaz. Metinde birebir yoksa yazma; ölçemediğin tutar, oran ya da had için ÖLÇÜLEMEDİ yaz.',
     '- Tebliğin sonraki değişikliklerini okumadan "yürürlükte" deme; yıllık tutarı yıl etiketiyle yaz.',
     '- Çıktın mali müşavir görüşü değildir.',
+    '- Her kaynakta yürürlük durumunu, son değiştiren metni ve dayanak kanun maddesini yaz (ölçemediğine ÖLÇÜLEMEDİ). Çelişkide üst norm ve sonraki tarihli metin esastır, çelişkiyi bildir; özelge yalnız muhatabını bağlar.',
   ],
   'MUHASEBE/dogrulayici': [
     'Bu alan hata affetmez (docs/roller/MUHASEBE-kurallar.md):',
@@ -77,6 +84,7 @@ const EK_GOVDE = {
     '- Kaynak adresi, madde ya da sayfa, yayım tarihi, erişim tarihi ve güven eksikse hüküm DESTEKSİZ sayılır; ölçülemeyen sayı ÖLÇÜLEMEDİ kalır.',
     '- Okuman uyuşmazsa hüküm verme: ÇELİŞİYOR yaz; müdür konuyu OPS\'a götürür.',
     '- Değişiklik zinciri okunmamış "yürürlükte" iddiasını onaylama.',
+    '- Yürürlük, son değişiklik ve dayanak kanun maddesini de yeniden ölç; üst norm ya da sonraki tarihli metinle çelişkiyi ÇELİŞİYOR yaz. Özelge genel hüküm dayanağı sayılmaz.',
   ],
   'OPS/curutucu': [
     'Çürütme disiplini (HRT-86, YTN-24 madde 11):',
@@ -113,7 +121,7 @@ function tanim(satir) {
     '---',
     `name: ${dosyaAdi(satir.dept, satir.tur)}`,
     `description: ${aciklama(satir.dept, satir.tur)}`,
-    `model: ${TUR_MODEL[satir.tur]}`,
+    `model: ${ISTISNA_MODEL[`${String(satir.dept).toUpperCase()}/${satir.tur}`] || TUR_MODEL[satir.tur]}`,
     // Ajan hafızası KULLANICI kapsamında: ~/.claude/agent-memory/<ad>/MEMORY.md (depo dışı; depo PUBLIC, worktree'ler arası bölünmez).
     // `project`/`local` hafızayı depoya yazar. Yazmayan türlerde disallowedTools yazmayı kapalı tutar (hafıza yetkisi onu açmaz; 10-09 ölçüldü).
     'memory: user',
@@ -306,6 +314,7 @@ module.exports = {
   dosyaAdi,
   TURLER,
   TUR_MODEL,
+  ISTISNA_MODEL,
   YAZMAYAN,
   KULLANICI_DUZEYI,
   AD_CAKISMASI,

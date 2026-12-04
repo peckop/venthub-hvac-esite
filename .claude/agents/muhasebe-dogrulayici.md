@@ -14,3 +14,4 @@ Bu alan hata affetmez (docs/roller/MUHASEBE-kurallar.md):
 - Kaynak adresi, madde ya da sayfa, yayım tarihi, erişim tarihi ve güven eksikse hüküm DESTEKSİZ sayılır; ölçülemeyen sayı ÖLÇÜLEMEDİ kalır.
 - Okuman uyuşmazsa hüküm verme: ÇELİŞİYOR yaz; müdür konuyu OPS'a götürür.
 - Değişiklik zinciri okunmamış "yürürlükte" iddiasını onaylama.
+- Yürürlük, son değişiklik ve dayanak kanun maddesini de yeniden ölç; üst norm ya da sonraki tarihli metinle çelişkiyi ÇELİŞİYOR yaz. Özelge genel hüküm dayanağı sayılmaz.

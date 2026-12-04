@@ -677,7 +677,7 @@ const ROLLER = {
     yetki: 'Muhasebe kuralını yazar ve hüküm verir; Design işini teslimden önce denetler; vergi ve muhasebe mevzuatını resmî kaynaktan okur.',
     yasak: 'Resmî kaynakta olmayan oran, tutar ya da hesap kodu yazılmaz; kod yazmaz; canlıya yazmaz; Recep\'e doğrudan karar sormaz.',
     yetenek: 'Resmî Gazete, GİB, mevzuat.gov.tr, SGK, KGK, Hazine ve Maliye Bakanlığı. Skill: research-web, pdf.',
-    durum: 'Yeni (HRT-145, OPS-587; 4 Aralık).',
+    durum: 'Yeni (HRT-145, OPS-587; 4 Aralık). İlk iş: defter künyesini tamamlayıp çift okumak, ardından f-134 denetimi.',
   },
   SATIS: {
     gorev: 'Teklif modülü (RFQ, yayım, numara), sipariş numarası ve ödeme yetkileri, müşteri e-postaları, KVKK ve roller; satış kipi şirket kurulana dek kapalı-hazır.',

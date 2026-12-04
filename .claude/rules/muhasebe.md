@@ -13,3 +13,4 @@ paths:
 4. Değişiklik zincirinin tamamı okunmadan "yürürlükte" denmez.
 5. Kalıcı bilgi `docs/muhasebe/` altındaki defterde yaşar.
 6. Çıktı mali müşavir görüşü değildir, seçim OPS'a gider.
+7. Yürürlük ve mevzuat ilişkisi her kaynak için ayrıca yazılır.

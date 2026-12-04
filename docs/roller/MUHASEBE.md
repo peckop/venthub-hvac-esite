@@ -29,7 +29,7 @@ Resmî Gazete, GİB, mevzuat.gov.tr, SGK, KGK, Hazine ve Maliye Bakanlığı. Sk
 - Gerekçeli özet: `docs/roller/MUHASEBE-kurallar.md` (K = tam listedeki madde no; tam metin: `docs/standards/gelistirme-kurallari-tam-liste.md`).
 
 ## Durum
-Yeni (HRT-145, OPS-587; 4 Aralık).
+Yeni (HRT-145, OPS-587; 4 Aralık). İlk iş: defter künyesini tamamlayıp çift okumak, ardından f-134 denetimi.
 
 ## Recep kapıları (önce onay)
 1. Migration içeren dalın master'a merge'ü (prod veritabanına otomatik uygulanır).
