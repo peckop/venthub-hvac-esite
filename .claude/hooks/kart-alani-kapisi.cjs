@@ -51,6 +51,7 @@ const ONEK = {
   EDG: 'EDGE',
   YTN: 'YETENEK',
   TKP: 'TAKIP',
+  MHS: 'MUHASEBE',
   OPS: 'OPS',
   // ARC-269: haritada olup tabloda eksik üç departman. Panoda I18N kartları "I18-n" (pano açıklaması), standart DIL der: ikisi de çözülür.
   I18: 'I18N',

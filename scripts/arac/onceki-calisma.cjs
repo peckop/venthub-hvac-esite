@@ -74,7 +74,7 @@ const RAKAM_SONRASI = '(?![\\p{L}\\p{N}])'
 /** Her yazımda (rec300, REC-300, rec 300) kimlik sayılan önekler. */
 const SERBEST_ONEKLER = ['REC', 'VULN']
 /** Tire ile ya da BÜYÜK harfle kimlik sayılan önekler (Kanban numaralarında ölçüldü). */
-const BILINEN_ONEKLER = ['ARC', 'HRT', 'YTN', 'URN', 'ALT', 'ADM', 'KTL', 'SEO', 'EDG', 'OPS']
+const BILINEN_ONEKLER = ['ARC', 'HRT', 'YTN', 'URN', 'ALT', 'ADM', 'KTL', 'SEO', 'EDG', 'OPS', 'MHS']
 /** BÜYÜK harfli `XXX-12` kalıbı olup kimlik OLMAYAN kısaltmalar (UTF-8, ISO-9001, SHA-256 ...). */
 const KIMLIK_DEGIL = new Set(['UTF', 'ISO', 'SHA', 'RFC', 'TLS', 'SSL', 'MD', 'WCAG', 'HTTP', 'IPV', 'AES', 'RSA', 'ASCII', 'IEEE', 'DIN', 'EN', 'TS'])
 
