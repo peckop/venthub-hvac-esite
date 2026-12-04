@@ -367,6 +367,7 @@ Bunlar departman penceresinin (müdürün) kendi aracıdır; `Skill` aracıyla a
 | ce-uygunluk-dosyasi (6,4K) | MEVZUAT | Firma ürünü için CE uygunluk dosyası taslağı (YTN-26, MVZ-2): girdi özeti, rejim doğrulaması, beyan taslağı, risk çerçevesi, eksik belge listesi. MEVZUAT'ın uygulayıcısı yok; iş müdür penceresinde yürür, çalışana ön yüklenmez. `pdf` girdi (araştırmacıda ön yüklü), `docx` çıktı tarafı (depo dışı kullanıcı skill'i). |
 
 | dizin-takip (6,8K) | GEO-SEO | Yayın sonrası dizin isteği (YTN-41, SEO-84): adres × motor karar tablosu, kota ve kayıt disiplini; müdür çalıştırır, GEO-SEO uygulayıcı adıyla çağırır (YTN-59), ön yüklenmez. |
+| design-pencere (9,1K) | OPS | OPS'un Claude Design sohbetini Chrome'dan yönetmesi (YTN-67, OPS-588): sekme, rapor okuma, gönderme, donma, Resume, yeni sohbet devri, yasaklar. Müdür çalıştırır, ön yüklenmez. |
 | seo-olcum (4,2K) | GEO-SEO | Arama görünürlüğü ölçümü (YTN-41): SERP, sıra, Trends, rakip kıyası Y2.4; ölçmeden hüküm yok. Müdür çalıştırır, GEO-SEO araştırmacı adıyla çağırır (YTN-59), ön yüklenmez. |
 Hiçbir departmana bağlanmayanlar (eski not): docker-deploy, plugin-author, audit-log (bu depoda skill klasörü yok); alınamayan: auto-review (çalıştıracak ana program yok).
 
