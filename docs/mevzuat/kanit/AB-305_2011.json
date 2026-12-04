@@ -28,6 +28,23 @@
       "sha256_normalizasyon": "betik/stil atılmış, etiketler soyulmuş, boşluk tekil, NFC; OJ dosya adı başlığı metinde kalır",
       "alinti": "",
       "alinti_dogrulandi": false
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32024R3110",
+      "son_url": "http://publications.europa.eu/resource/cellar/a860ee13-bce2-11ef-91ed-01aa75ed71a1.0006.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-04",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs)",
+      "durum_satiri": "",
+      "bayt": 1034423,
+      "sha256_ilk12": "f56498578b32",
+      "sha256_metin_ilk12": "24508c1c925d",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "Regulation (EU) No 305/2011 is repealed with effect from 8 January 2026",
+      "alinti_dogrulandi": true
     }
   ]
 }

@@ -52,6 +52,23 @@
       "sha256_normalizasyon": "betik/stil atılmış, etiketler soyulmuş, boşluk tekil, NFC; OJ dosya adı başlığı metinde kalır",
       "alinti": "",
       "alinti_dogrulandi": false
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32014R1253",
+      "son_url": "http://publications.europa.eu/resource/cellar/a65efd48-747b-11e4-b593-01aa75ed71a1.0006.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-04",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs)",
+      "durum_satiri": "",
+      "bayt": 265929,
+      "sha256_ilk12": "66c72da8d27d",
+      "sha256_metin_ilk12": "b233ad4e6b17",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "are exclusively specified as operating for emergency use, for short periods of time",
+      "alinti_dogrulandi": true
     }
   ]
 }

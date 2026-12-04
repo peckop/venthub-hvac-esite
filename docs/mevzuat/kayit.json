@@ -292,15 +292,22 @@
       ],
       "durum": "gecis-doneminde",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-327_2011.json",
-      "resmi_kaynak_sayisi": 2,
-      "etkilenen_aileler": [],
+      "resmi_kaynak_sayisi": 3,
+      "etkilenen_aileler": [
+        {
+          "slug": "vortice-vort-heatmaster-slimroof-smoke",
+          "etki": "belirsiz",
+          "neden": "Çift kullanım muafiyet vermez; ancak 120°C sürekli çalışma sürümlerinde \"100°C üzeri için özel tasarım\" istisnası tartışmalı (80°C sürümler kapsamda)."
+        }
+      ],
       "urun_sayfasi_sartlari": [],
       "acik_sorular": [
         "robots.txt curl ile çekilemedi (eur-lex.europa.eu ana domain AWS WAF JS-challenge döndürüyor, x-amzn-waf-action: challenge, HTTP 202 boş gövde) — gerçek tarayıcı oturumu (Kernel) ile erişildi; robots.txt sonradan tarayıcıdan okundu: /legal-content/*/TXT/DOC/ ve /TXT/SIG/ (indirme formatları) disallow, kullanılan /legal-content/EN/ALL/ ve /EN/TXT/?uri= yolları disallow DEĞİL.",
         "Alıntılar curl+grep yerine gerçek tarayıcı DOM metninde JS indexOf ile doğrulandı (WAF engeli nedeniyle curl kullanılamadı); metod sapması olarak not edildi.",
-        "8 Kasım 2026: 2027-07-24 ve 2037-07-24 tarihleri (AB) 2025/2481 Md 1(4) ham metninden doğrulandı."
+        "8 Kasım 2026: 2027-07-24 ve 2037-07-24 tarihleri (AB) 2025/2481 Md 1(4) ham metninden doğrulandı.",
+        "4 Aralık 2026 (MVZ-20): bu kalemin aile listesi eksik; yalnız duman ve plug fan ailelerine bakıldı."
       ],
-      "son_kontrol": "2026-11-08",
+      "son_kontrol": "2026-12-04",
       "eksen": "B",
       "yerine_gelen": "AB-2024/1834"
     },
@@ -357,7 +364,7 @@
       ],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2024_1834.json",
-      "resmi_kaynak_sayisi": 4,
+      "resmi_kaynak_sayisi": 5,
       "etkilenen_aileler": [
         {
           "slug": "vortice-lineo",
@@ -487,7 +494,7 @@
         {
           "slug": "vortice-vort-heatmaster-slimroof-roof",
           "etki": "kapsamda",
-          "neden": "Standart çatı tipi fan (duman/F-sınıfı versiyonu değil), standart kapsam"
+          "neden": "Standart çatı tipi fan, aile kapsamda; ancak Slimroof 155/190/220 M modellerinin motoru (55/90/75 W) 125 W eşiğinin altında, model bazında bakılmalı."
         },
         {
           "slug": "vortice-radon-range-roof",
@@ -526,8 +533,8 @@
         },
         {
           "slug": "vortice-vort-heatmaster-slimroof-smoke",
-          "etki": "kapsam-disi",
-          "neden": "Duman tahliye fanı; Md.1.3(b) 'acil durum, 300°C ve üzeri sıcaklıkta 1 saat+ kısa süreli çalışma' tanımına uyan F300/F400 sertifikalı modeller için istisna geçerli — sertifikaya göre değişebileceğinden açık_sorular'da da işaretlendi"
+          "etki": "kapsamda",
+          "neden": "Fan hem günlük havalandırma hem yangında duman tahliyesi yaptığı için \"yalnız acil kullanım\" istisnasına girmez (üretici kataloğu: çift kullanımlı). Md.1(3)(b), tanım 28."
         },
         {
           "slug": "avens-siginak-havalandirma-uniteleri",
@@ -616,7 +623,7 @@
       "acik_sorular": [
         "2025/2481'in Ek I/II/III/IV üzerindeki tam değişiklik metni (madde ekleme/çıkarma/değiştirme listesi EUR-Lex ilişki tablosunda görüldü ama madde madde tam metni bu araştırmada okunmadı) — ürün bilgi şartı formüllerinde (Ek IV tablo 3, Ek II nokta 3) küçük farklar olabilir, bir sonraki turda konsolide Ek metinleri okunmalı",
         "Hava perdesi (vortice-hava-perdesi, vortice-h-ad-elektrikli) ve tekil oda ünitelerindeki (vortice-vort-mono) fan motorlarının gerçek elektrik giriş gücünün 125W eşiğinin altında kalıp kalmadığı ürün bazında doğrulanmalı — eşik altındaysa o SKU kapsam dışı kalır",
-        "'Duman Egzoz Fanları' (vortice-vort-heatmaster-slimroof-smoke) ailesindeki her SKU'nun gerçekten 300°C/1 saat+ F-sınıfı sertifikaya sahip olup olmadığı teyit edilmeli; sertifikasız/düşük sınıf varyantlar istisna kapsamına girmeyebilir",
+        "4 Aralık 2026 (MVZ-20): duman ailesi çift kullanımlı olduğu için acil durum istisnası uygulanmadı. Yalnız acil kullanım için pazarlanan bir model çıkarsa o model ayrıca değerlendirilir; 120°C sürümler için sıcaklık istisnası yorum gerektiriyor.",
         "'Şömine ve Baca Fanları' (vortice-vort-industrial-ventilation-roof) için taşınan gazın çalışma sıcaklığının 100°C'yi aşıp aşmadığı ürün bazında kontrol edilmeli (aşıyorsa Md.1.3(e) istisnası)",
         "BLOG'un 'konut fanları hariç tutuldu' iddiası bu araştırmada DOĞRULANAMADI: Madde 1'de yalnız (i) ≤3kW çamaşır kurutma makinesine entegre fan ve (ii) <280W mutfak davlumbazına entegre fan gibi DAR istisnalar var; genel 'konut/ev tipi banyo-tuvalet fanı' kategorisi için blanket bir istisna YOK — VentHub'ın sattığı banyo/tuvalet fanları (Bravo, Punto Evo, Quadro Evo vb.) tüzüğün TAM kapsamında",
         "6 Kasım 2026 ölçümü: pencere içinde düzeltme R(05) 2026-10-29 var, içeriği okunmadı; bu yüzden son_kontrol yenilenmedi. → 8 Kasım 2026: R(05) okundu ve iliski_notlari'na işlendi (Ek III 6.1 yoğunluk yazımı).",
@@ -624,7 +631,7 @@
         "8 Kasım 2026: TR SGM-2026/2 metni \"(AB) 2025/2481 sayılı Komisyon Tüzüğü\" ile yapılan değişikliği esas aldığını yazıyor; 2025/2481 kayıtta yok, Yayın Ofisi'nden okunmalı.",
         "8 Kasım 2026: (AB) 2025/2481 ham çekildi ve kayda alındı (AB-2025/2481); Md 9(1) ve Md 10 değişikliği, 2027 ve 2037 tarihleri tüzük metninden doğrulandı. Ek IV ayrıntısı okunmadı."
       ],
-      "son_kontrol": "2026-11-08",
+      "son_kontrol": "2026-12-04",
       "eksen": "B"
     },
     {
@@ -839,8 +846,8 @@
         },
         {
           "slug": "vortice-vort-heatmaster-slimroof-smoke",
-          "etki": "kapsam-disi",
-          "neden": "2024/1834'ü değiştiren tüzük; Duman tahliye fanı; Md.1.3(b) 'acil durum, 300°C ve üzeri sıcaklıkta 1 saat+ kısa süreli çalışma' tanımına uyan F300/F400 sertifikalı modeller için istisna geçerli — sertifikaya göre değişebileceğinden açık_sorular'da da işaretlendi"
+          "etki": "kapsamda",
+          "neden": "2024/1834'ü değiştiren tüzük; Fan hem günlük havalandırma hem yangında duman tahliyesi yaptığı için \"yalnız acil kullanım\" istisnasına girmez (üretici kataloğu: çift kullanımlı)."
         },
         {
           "slug": "avens-siginak-havalandirma-uniteleri",
@@ -946,15 +953,27 @@
       ],
       "durum": "gecis-doneminde",
       "kaynaklar_kanit": "docs/mevzuat/kanit/TR-SVGM-2019_15.json",
-      "resmi_kaynak_sayisi": 4,
-      "etkilenen_aileler": [],
+      "resmi_kaynak_sayisi": 5,
+      "etkilenen_aileler": [
+        {
+          "slug": "vortice-vort-heatmaster-slimroof-smoke",
+          "etki": "belirsiz",
+          "neden": "Çift kullanım muafiyet vermez; ancak 120°C sürekli çalışma sürümlerinde \"100°C üzeri için özel tasarım\" istisnası tartışmalı (80°C sürümler kapsamda)."
+        },
+        {
+          "slug": "avens-plug-fanlar",
+          "etki": "kapsamda",
+          "neden": "60°C'lik plug fan, hiçbir istisnaya girmiyor; üreticinin \"gelecek ErP şartlarına hazır\" ifadesi uygunluk beyanı değildir (kapsam ayrı, uygunluk belirsiz)."
+        }
+      ],
       "urun_sayfasi_sartlari": [],
       "acik_sorular": [
         "Ek I/II/III içeriği (verim hedefleri) bu kayıtta ayrıca okunmadı; değerlerin 327/2011 Annex I ikinci aşamasıyla aynı olduğu varsayılmaz, okunmalı.",
         "6 Kasım 2026: Resmî Gazete ve mevzuat.gov.tr ağ düzeyinde yanıt vermedi (zaman aşımı); ham çekim ve son altı hafta değişiklik taraması yapılamadı, son_kontrol yenilenmedi.",
-        "8 Kasım 2026 keşif okuması (okuyucu aracı/WebFetch; M3.3 gereği kanıt değil, sha256 yok, bu makineden Resmî Gazete ve mevzuat.gov.tr HTTPS zaman aşımı veriyor): Md 10 alıntısı birebir. SGM-2026/2 (mevzuat.gov.tr MevzuatNo=45014) Md 11 bu tebliği yürürlükten kaldırıyor; Md 12(1)(b) gereği kaldırma 24/7/2027'de yürürlüğe giriyor; Geçici Md 1(1) Ek I-III'ün entegre fanlar için 24/7/2028, yedek parça fanlar için 24/7/2037'ye kadar uygulanmaya devam ettiğini yazıyor. Durum `gecis-doneminde` yapıldı (kaynak: SGM-2026/2 kanıtındaki mevcut alıntılar)."
+        "8 Kasım 2026 keşif okuması (okuyucu aracı/WebFetch; M3.3 gereği kanıt değil, sha256 yok, bu makineden Resmî Gazete ve mevzuat.gov.tr HTTPS zaman aşımı veriyor): Md 10 alıntısı birebir. SGM-2026/2 (mevzuat.gov.tr MevzuatNo=45014) Md 11 bu tebliği yürürlükten kaldırıyor; Md 12(1)(b) gereği kaldırma 24/7/2027'de yürürlüğe giriyor; Geçici Md 1(1) Ek I-III'ün entegre fanlar için 24/7/2028, yedek parça fanlar için 24/7/2037'ye kadar uygulanmaya devam ettiğini yazıyor. Durum `gecis-doneminde` yapıldı (kaynak: SGM-2026/2 kanıtındaki mevcut alıntılar).",
+        "4 Aralık 2026 (MVZ-20): bu kalemin aile listesi eksik; yalnız duman ve plug fan ailelerine bakıldı."
       ],
-      "son_kontrol": "2026-11-08",
+      "son_kontrol": "2026-12-04",
       "eksen": "B"
     },
     {
@@ -1887,7 +1906,7 @@
         "erp",
         "enerji-etiketi"
       ],
-      "kapsam": "Havalandırma ünitelerinin (VU) piyasaya arzı/hizmete sunulması için çevreye duyarlı tasarım (ecodesign) şartlarını belirler. Kapsam dışı: tek yönlü ünitelerde hava akımı başına <30W elektrik giriş gücü (bilgi şartları hariç); çift yönlü (BVU) ünitelerde fan başına <30W toplam elektrik giriş gücü (bilgi şartları hariç); sadece gövdeye sahip aksiyel/santrifüj fanlar (327/2011 kapsamı); patlayıcı ortamda çalışanlar; acil/yangın güvenliği amaçlı kısa süreli çalışanlar (305/2011 temel şartlarına uygun); 100°C üzeri/-65°C motor sıcaklığı sınırları dışı çalışanlar; mutfak davlumbazları (66/2014 kapsamı). RVU (konut tipi, azami debi ≤250 m3/h veya 250-1000 m3/h arası ve konut kullanımı beyanlı) / NRVU (konut dışı) ayrımı yapılır. Çift yönlü ünitelerde (BVU) ısı geri kazanım sistemi (HRS) ve termal bypass tesisatı zorunludur; filtreli ünitelerde görsel filtre değişim uyarı sinyali şarttır.",
+      "kapsam": "Havalandırma ünitelerinin (VU) piyasaya arzı/hizmete sunulması için çevreye duyarlı tasarım (ecodesign) şartlarını belirler. Kapsam dışı: tek yönlü ünitelerde hava akımı başına <30W elektrik giriş gücü (bilgi şartları hariç); çift yönlü (BVU) ünitelerde fan başına <30W toplam elektrik giriş gücü (bilgi şartları hariç); sadece gövdeye sahip aksiyel/santrifüj fanlar (327/2011 kapsamı); patlayıcı ortamda çalışanlar; acil/yangın güvenliği amaçlı kısa süreli çalışanlar (305/2011 temel şartlarına uygun); yalnız taşınan hava 100°C üzerinde, motor ortamı 65°C üzerinde ya da -40°C altında çalışmak üzere belirtilenler; yalnız zehirli, çok aşındırıcı, yanıcı ya da aşındırıcı maddeli ortam için belirtilenler; ısı pompalı üniteler; mutfak davlumbazları (66/2014 kapsamı). RVU (konut tipi, azami debi ≤250 m3/h veya 250-1000 m3/h arası ve konut kullanımı beyanlı) / NRVU (konut dışı) ayrımı yapılır. Çift yönlü ünitelerde (BVU) ısı geri kazanım sistemi (HRS) ve termal bypass tesisatı zorunludur; filtreli ünitelerde görsel filtre değişim uyarı sinyali şarttır.",
       "tarihler": {
         "kabul": "2014-07-07",
         "yayim": "2014-11-25 (OJ L 337/8)",
@@ -1915,7 +1934,7 @@
       "durum": "gecis-doneminde",
       "durum_notu": "yururlukte (ESPR (EU) 2024/1781 çerçevesinde havalandırma üniteleri özelinde eski Ecodesign Direktifi hükümleri 31 Aralık 2026'ya kadar geçiş rejimiyle uygulanmaya devam ediyor — bkz. EU-2024/1781 kalemi)",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-1253_2014.json",
-      "resmi_kaynak_sayisi": 4,
+      "resmi_kaynak_sayisi": 5,
       "etkilenen_aileler": [
         {
           "slug": "vortice-isi-geri-kazanim",
@@ -1935,12 +1954,12 @@
         {
           "slug": "vortice-vort-heatmaster-slimroof-smoke",
           "etki": "kapsamda",
-          "neden": "Duman egzoz fanı — Md.1(2)(e) istisnası: acil/yangın güvenliği amaçlı kısa süreli çalışma, Regulation 305/2011 temel şartlarına uygun ünitler kapsam dışı (istisna kapsamında olduğu ayrıca doğrulanmalı)."
+          "neden": "Fan hem günlük havalandırma hem yangında duman tahliyesi yaptığı için \"yalnız acil kullanım\" istisnasına girmez (üretici kataloğu: çift kullanımlı). Md.1(2)(e), tanım 34."
         },
         {
           "slug": "avens-siginak-havalandirma-uniteleri",
           "etki": "kapsamda",
-          "neden": "Sığınak havalandırma üniteleri muhtemelen acil durum/özel amaç istisnası (Md.1(2)(d)/(e)) kapsamına girebilir — model bazında doğrulama gerekir."
+          "neden": "1253/2014 Md.1(2)'de askerî ya da sığınak istisnası yok; acil kullanım istisnası (e) \"yalnız\" şartına bağlıdır, model bazında doğrulama gerekir."
         },
         {
           "slug": "vortice-vort-commercial-in-line-circular",
@@ -1961,6 +1980,11 @@
           "slug": "vortice-lineo-quiet",
           "etki": "belirsiz",
           "neden": "Lineo ile aynı; model bazında 1254 verisi kaynak dizininde yok."
+        },
+        {
+          "slug": "vortice-vort-heatmaster-slimroof-roof",
+          "etki": "kapsamda",
+          "neden": "Çatı fanı havalandırma ünitesi sayılır (Komisyon soru-cevap metni, bağlayıcı değil); Slimroof motorlarında en küçük güç 55 W, 30 W istisnasının üstünde."
         }
       ],
       "urun_sayfasi_sartlari": [
@@ -1972,7 +1996,7 @@
         "6 Kasım 2026 ölçümü: 2020/1000 değişikliği Yayın Ofisi'nde var, kayıtta yalnız 2016/2282 yazılı; metni okunmadı. Komisyon revizyon sayfası gövdesi hâlâ \"May 2025\" diyor (dateModified 2026-03-09): sapma şüphesi sürüyor.",
         "7 Kasım 2026 (MVZ-5): 2020/1000 yalnızca bazı dil sürümlerinde Md 1(2)(g) hatasını düzeltiyor (metin okundu); esaslı değişiklik değil."
       ],
-      "son_kontrol": "2026-11-06",
+      "son_kontrol": "2026-12-04",
       "eksen": "E"
     },
     {
@@ -2128,6 +2152,16 @@
           "slug": "vortice-lineo-quiet",
           "etki": "belirsiz",
           "neden": "Lineo ile aynı; model bazında 1254 verisi kaynak dizininde yok."
+        },
+        {
+          "slug": "vortice-vort-heatmaster-slimroof-smoke",
+          "etki": "kapsamda",
+          "neden": "Normal havalandırmada da kullanılan çatı fanı havalandırma ünitesidir; yalnız acil kullanım istisnası çift kullanımlı üniteye uygulanmaz."
+        },
+        {
+          "slug": "vortice-vort-heatmaster-slimroof-roof",
+          "etki": "kapsamda",
+          "neden": "Çatı fanı havalandırma ünitesi sayılır (Komisyon soru-cevap metni, bağlayıcı değil); Slimroof motorlarında en küçük güç 55 W, 30 W istisnasının üstünde."
         }
       ],
       "urun_sayfasi_sartlari": [],
@@ -2313,275 +2347,278 @@
       "konu": [
         "makine"
       ],
-      "kapsam": "Makine ve ilgili ürünlerin (kısmen tamamlanmış makine dahil) piyasaya arzı için sağlık/güvenlik şartlarını düzenler; 2006/42/EC Makine Direktifi'nin yerini alır. Fanlar (Ek I kapsamındaki makineler) dahildir.",
+      "kapsam": "Makine ve ilgili ürünlerin (kısmen tamamlanmış makine dahil) piyasaya arzı için sağlık/güvenlik şartlarını düzenler; 2006/42/EC Makine Direktifi'nin yerini alır. Fanlar, makine tanımına girdiği ölçüde dahildir.",
       "tarihler": {
         "kabul": "2023-06-14",
         "yayim": "2023-06-29 (OJ)",
-        "yururluk": "2023-06-29 civarı (tüzük olarak yayımla yürürlüğe girer)",
+        "yururluk": "2023-07-19 (Md 54: yayımdan sonraki 20. gün; yayım 2023-06-29)",
         "uygulama_asamalari": [
           {
-            "tarih": "2027-01-14",
-            "ne": "Tüzük uygulamaya girer (Md 54: \"It shall apply from 14 January 2027\") ve 2006/42/AT aynı gün yürürlükten kalkar (Md 51(2)). Önceki kayıt 2027-01-20 yazıyordu (Komisyon sayfası ifadesi); Yayın Ofisi'nin birincil metni 14 Ocak 2027 der. Türkiye'deki yeni yönetmelik ayrı tarihlidir: 20 Ocak 2027 (bkz. TR-YON-MAKINE-2023/1230). Not: aynı metinde Md 54 başka bazı maddeler için daha erken tarihler verir; ayrıntı birincil metindedir."
+            "tarih": "2027-01-20",
+            "ne": "Tüzük uygulamaya girer (Md 54) ve 2006/42/AT yürürlükten kalkar (Md 51(2)); düzeltme metni R(01) (OJ L 169, 4.7.2023) ilk metindeki 14 Ocak 2027 tarihini 20 Ocak 2027 yaptı. Türkiye'deki yönetmeliğin tarihiyle aynı gün. Aynı düzeltme başka maddelerin tarihlerini de değiştirdi."
           }
         ]
       },
       "yerini_aldigi": [
         "AB-2006/42"
       ],
-      "degistirenler": [],
+      "degistirenler": [
+        "AB-2024/2748",
+        "AB-2026/1744"
+      ],
       "karsilik": [
         "TR-YON-MAKINE-2006/42",
         "TR-YON-MAKINE-2023/1230"
       ],
       "iliski_notlari": [],
       "durum": "gecis-doneminde",
-      "durum_notu": "yururlukte (uygulaması 2027-01-14'te başlayacak; geçiş döneminde)",
+      "durum_notu": "yururlukte (uygulaması 2027-01-20'de başlayacak; geçiş döneminde)",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2023_1230.json",
-      "resmi_kaynak_sayisi": 3,
+      "resmi_kaynak_sayisi": 4,
       "etkilenen_aileler": [
         {
           "slug": "vortice-h-ad-elektrikli",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-lineo",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-hucreli-hf-s",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "jet-serisi",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-dikdortgen-kanal-radyal",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vorticent-cms-atex",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "seat-serisi",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "danfoss-fc102",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-nimax",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-isi-geri-kazanim",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vort-industrial-ventilation-axial",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-hucreli-aspiratorler",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vort-heatmaster-slimroof-smoke",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vort-qbk-sal-kc-evo",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-enkelfan-ec-plug",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-deumido-range",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-qe-b-kasa",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "seat-atex-ptc-sensor",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-bvu-ls",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vortice-bravo-s",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vort-commercial-in-line-circular",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-radon-range-circular",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vort-quadro-evo",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-punto-evo-flexo",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vort-commercial-in-line-rectangular",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-elektrikli-isiticilar",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-lineo-quiet",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-hiz-anahtarlari",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-plug-fanlar",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-hava-perdesi",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vort-e-atex",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-siginak-havalandirma-uniteleri",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "nicotra-gebhardt-rdh",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-sulu-batarya",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "storm-serisi",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-nimus",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vort-heatmaster-slimroof-roof",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-radon-range-roof",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vort-industrial-ventilation-roof",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "danfoss-fc51",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vort-mono",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "nicotra-gebhardt-at",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "avens-isi-geri-kazanim",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "nicotra-gebhardt-dd",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "nicotra-gebhardt-adh",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "vortice-vort-nordik-hvls",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         },
         {
           "slug": "danfoss-fc101",
           "etki": "kapsamda",
-          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri Ek I kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
+          "neden": "Makine Tüzüğü yatay bir çerçevedir; hareketli parçası olan ve enerjiyle tahrik edilen tüm fan/vantilatör/ısıtıcı/frekans konvertörü ürünleri tüzük kapsamında 'makine' veya 'ilgili ürün' sayılır, CE işaretlemesinin temel dayanağıdır."
         }
       ],
       "urun_sayfasi_sartlari": [],
       "acik_sorular": [
         "Dijital kullanım kılavuzu/uygunluk beyanı izni (madde bazlı) yalnız EC özet sayfasından doğrulandı ('clarifies conditions under which the instructions for use and the declaration of conformity can be provided in a digital format... mandatory as of 20 January 2027'); EUR-Lex madde numarası (muhtemelen Md. 10) birincil metinden teyit edilemedi.",
         "Kurumsal yapıya ilişkin diğer fark maddeleri (AI destekli güvenlik fonksiyonları, siber güvenlik) yalnız EC özetinden; birebir tüzük maddesi alıntısı yok.",
-        "AB uygulama tarihi 14 Ocak 2027, TR yönetmeliğinin tarihi 20 Ocak 2027: iki kalem ayrı tutulmalı; arada 6 gün fark var. Komisyon sayfasındaki \"20 January 2027\" ifadesi birincil metinle çelişiyor."
+        "4 Aralık 2026 (MVZ-20): kayıtta duran 14 Ocak 2027 yanlıştı (düzeltme metni okunmamıştı); AB ve TR uygulama tarihi aynı: 20 Ocak 2027."
       ],
-      "son_kontrol": "2026-11-06",
+      "son_kontrol": "2026-12-04",
       "eksen": "F"
     },
     {
@@ -2617,7 +2654,7 @@
       "iliski_notlari": [],
       "durum": "gecis-doneminde",
       "kaynaklar_kanit": "docs/mevzuat/kanit/TR-YON-MAKINE-2006_42.json",
-      "resmi_kaynak_sayisi": 1,
+      "resmi_kaynak_sayisi": 2,
       "etkilenen_aileler": [
         {
           "slug": "vortice-h-ad-elektrikli",
@@ -2860,7 +2897,7 @@
         "Yeni TR yönetmeliği RG 16.10.2026/33402'de yayımlandı (bkz. TR-YON-MAKINE-2023/1230); \"BULUNAMADI\" notu 6 Kasım 2026'da çözüldü.",
         "TR uyumlaştırılmış standart listesi tebliği (TS EN 60204-1, TS EN ISO 12100 yayın yılları) hâlâ birincil kaynakta bulunamadı."
       ],
-      "son_kontrol": "2026-11-06",
+      "son_kontrol": "2026-12-04",
       "eksen": "F",
       "durum_notu": "yururlukte; 20/1/2027'de yeni Makine Emniyeti Yönetmeliği Md 51(1)(b) ile yürürlükten kalkar (çalışan okuması, bağımsız doğrulama bekliyor)"
     },
@@ -2897,7 +2934,7 @@
       "durum": "gecis-doneminde",
       "durum_notu": "yayımlandı; Md 1-3 vb. 16.10.2026'da yürürlükte, kalan hükümler 20/1/2027",
       "kaynaklar_kanit": "docs/mevzuat/kanit/TR-YON-MAKINE-2023_1230.json",
-      "resmi_kaynak_sayisi": 3,
+      "resmi_kaynak_sayisi": 4,
       "etkilenen_aileler": [
         {
           "slug": "vortice-h-ad-elektrikli",
@@ -3143,7 +3180,7 @@
         "Bu yönetmeliğe bağlı TR uyumlaştırılmış standart listesi tebliği bulunamadı.",
         "8 Kasım 2026 bağımsız okuma: Resmî Gazete sayfa metninde yayım tarihi/sayı (16.10.2026, 33402), Md 51(1)(a)(b), Md 51(2), Geçici Md 1(1), Md 52(1)(a)(b) ve Md 53 birebir doğrulandı; kayıttaki tarih ve madde numaraları tutuyor. Ek-3 1.5.1 ve Ek-5 Kısım A hâlâ yalnız çalışan okuması (ekler görsel PDF)."
       ],
-      "son_kontrol": "2026-11-08",
+      "son_kontrol": "2026-12-04",
       "eksen": "F"
     },
     {
@@ -3160,20 +3197,35 @@
         "kabul": "",
         "yayim": "2011 (ilk yayım)",
         "yururluk": "2011",
-        "uygulama_asamalari": []
+        "uygulama_asamalari": [
+          {
+            "tarih": "2026-01-08",
+            "ne": "2024/3110 Md 94: 305/2011 yürürlükten kalkar; Md 2, 4-9, 11-18, 27-28, 36-40, 47-49, 52-53, 55, 60-64 ile Ek III ve V hariç."
+          },
+          {
+            "tarih": "2040-01-08",
+            "ne": "Hariç tutulan maddeler ve ekler de yürürlükten kalkar."
+          }
+        ]
       },
       "yerini_aldigi": [],
-      "degistirenler": [],
+      "degistirenler": [
+        "AB-568/2014",
+        "AB-574/2014",
+        "AB-2019/1020",
+        "AB-2024/2769",
+        "AB-2024/2748"
+      ],
       "karsilik": [
         "TR-YON-YAPI-305/2011"
       ],
       "iliski_notlari": [
-        "EU-2024/3110 (kademeli olarak; 2011 tüzüğü 2039'da tamamen kaldırılacak)"
+        "EU-2024/3110 (Md 94: 2026-01-08'de kısmi, 2040-01-08'de tam yürürlükten kaldırma)"
       ],
       "durum": "gecis-doneminde",
-      "durum_notu": "yururlukte (2039'da tamamen yürürlükten kalkacak, geçiş sürecinde)",
+      "durum_notu": "yururlukte (kısmen: 2024/3110 Md 94 ile 2026-01-08'de yürürlükten kalktı; sayılan maddeler ile Ek III ve V 2040-01-08'e kadar sürüyor)",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-305_2011.json",
-      "resmi_kaynak_sayisi": 2,
+      "resmi_kaynak_sayisi": 3,
       "etkilenen_aileler": [
         {
           "slug": "vortice-vort-heatmaster-slimroof-smoke",
@@ -3186,7 +3238,7 @@
         "6 Kasım 2026: Komisyon CPR sayfası alıntısı birebir, Yayın Ofisi 2024/3110'un 305/2011'i yürürlükten kaldırdığını gösteriyor; kanıt adresi (sha256) kayda geçirilmedi, son_kontrol yenilenmedi.",
         "7 Kasım 2026 (MVZ-5): Yayın Ofisi ham metni çekildi, sha256 tabanı kanıta yazıldı, son_kontrol yenilendi."
       ],
-      "son_kontrol": "2026-11-07",
+      "son_kontrol": "2026-12-04",
       "eksen": "F"
     },
     {
@@ -4139,5 +4191,5 @@
       "etki": "EN 12101-3'ün CPR altındaki resmi uyumlaştırılmış-standart statüsü ve F200/F300/F400/F600 sınıflarının tam tanımı CEN'in kendi kataloğundan doğrulanamadı; yalnız ikincil sanayi kataloğu siteleri (standards.iteh.ai, genorma.com — resmi değil) kullanıldı."
     }
   ],
-  "guncellendi": "2026-11-09"
+  "guncellendi": "2026-12-04"
 }

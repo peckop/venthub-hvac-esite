@@ -47,6 +47,23 @@
       "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: windows-1254 çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
       "alinti": "b) 3/3/2009 tarihli ve 27158 sayılı Resmî Gazete’de yayımlanan Makina Emniyeti Yönetmeliği (2006/42/AT).",
       "alinti_dogrulandi": true
+    },
+    {
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/10/20261016-12.htm",
+      "son_url": "https://www.resmigazete.gov.tr/eskiler/2026/10/20261016-12.htm",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-04",
+      "yayinci": "www.resmigazete.gov.tr",
+      "resmi": true,
+      "yontem": "Node fetch, User-Agent VentHub-mevzuat/1.0; ölçüm 2026-12-04",
+      "durum_satiri": "",
+      "bayt": 181474,
+      "sha256_ilk12": "652ed355e003",
+      "sha256_metin_ilk12": "cb5bc6323476",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "b) 3/3/2009 tarihli ve 27158 sayılı Resmî Gazete’de yayımlanan Makina Emniyeti Yönetmeliği (2006/42/AT).",
+      "alinti_dogrulandi": true
     }
   ]
 }
