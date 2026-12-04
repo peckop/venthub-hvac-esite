@@ -85,7 +85,14 @@ const OTURUMA_GIREN = new Set(['name', 'description', 'argument-hint'])
  * 28 KB (28 672 bayt) = bugünkü toplam + ~0,39 KB baş payı. Tetik sınavı docs/audits/skills-eval-2026-11-20-ytn58*.
  * ✅Recep onayı 20 Kasım 2026 (oturumda, tavan engelse artırılsın), YTN-58.
  */
-const BUTCE_BAYT = 28 * 1024
+/**
+ * ⭐BÜTÇE 28 → 28,5 KB (YTN-67, ölçüm 2026-12-04). design-pencere (OPS'un Claude Design sohbetini yönetme kılavuzu, OPS-588)
+ * oturum listesine ekledi: 28 886 bayt (214 bayt aşım). Yeni skill olmadan boşluk yalnız ~8 bayttı, yani açıklama kısaltarak
+ * sığmıyordu; YTN-42 yolu: ölçülmüş aşımda tavan artar, başka skill'in tetik cümleleri kısaltılmaz.
+ * 28,5 KB (29 184 bayt) = bugünkü toplam + ~0,29 KB baş payı. Tetik sınavı docs/audits/skills-eval-*-ytn67*.
+ * ✅Dayanak: Recep'in 6 Kasım YTN-42 kararı (OPS 4 Aralık'ta bu karara dayanarak onayladı), YTN-67.
+ */
+const BUTCE_BAYT = 28.5 * 1024
 
 /** Tek bir açıklamanın tavanı. Yeni skill'ler için geçerli; bugünkü aşanlar aşağıda ADIYLA. */
 const ACIKLAMA_TAVANI = 300

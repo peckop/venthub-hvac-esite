@@ -1908,6 +1908,13 @@
  ],
  "mudurCekirdegi": [
   {
+   "ad": "design-pencere",
+   "departmanlar": [
+    "OPS"
+   ],
+   "ne": "OPS'un Claude Design sohbetini Chrome'dan yönetmesi: sekme, rapor okuma, gönderme ve doğrulama, donma, Resume, yeni sohbet devri, yasaklar. Yalnız ana pencerede koşar (alt ajanda DesignSync yok), çalışana ön yüklenmez."
+  },
+  {
    "ad": "wrongstack-kanban",
    "departmanlar": "HEPSI",
    "ne": "Kart açma, havuzdan iş alma, kanıt komutuyla Done müdürün işi (karar 219); çalışan başka pencereye yazmaz (§10.4)."
@@ -2099,5 +2106,5 @@
    "ne": "Arama görünürlüğü ölçümü: SERP, sıra, arama talebi (Trends), rakip sayfa kıyası (Y2.4); ölçmeden hüküm vermez. Müdür çalıştırır, çalışana ön yüklenmez."
   }
  ],
- "guncelleme": "2026-10-03 (YTN-11): WrongStack skill bağlama kararı + mudurCekirdegi; kb alanları diskten yenilendi; 2026-10-13 (BLG-11): rehber-yayin müdür çekirdeğine (BLOG, GEO-SEO); 2026-10-19 (HRT-61): blog-uygulayici, geo-seo-uygulayici ve yetenek-arastirmaci tanımları üretilecek (uret: true; onYukle dolduruldu, adiylaCagir'dan ön yüke taşınanlarla); 2026-10-26 (YTN-21 madde 6): incremental-implementation yeni skill, uygulayıcı setlerinde adıyla çağır; 2026-11-01 (YTN-24): write-seo-geo-content GEO-SEO araştırmacı ve çürütücü setlerinde adıyla çağır (E-E-A-T farkı ve anlamsal boşluk denetimi); 2026-11-03 (YTN-26): ce-uygunluk-dosyasi yeni skill, MEVZUAT müdür çekirdeğinde; 2026-11-03 (YTN-27): calisma-kopyasi-sil yeni skill, müdür çekirdeği (HEPSI); 2026-11-06 (YTN-41): dizin-takip ve seo-olcum yeni skill, GEO-SEO müdür çekirdeğinde"
+ "guncelleme": "2026-10-03 (YTN-11): WrongStack skill bağlama kararı + mudurCekirdegi; kb alanları diskten yenilendi; 2026-10-13 (BLG-11): rehber-yayin müdür çekirdeğine (BLOG, GEO-SEO); 2026-10-19 (HRT-61): blog-uygulayici, geo-seo-uygulayici ve yetenek-arastirmaci tanımları üretilecek (uret: true; onYukle dolduruldu, adiylaCagir'dan ön yüke taşınanlarla); 2026-10-26 (YTN-21 madde 6): incremental-implementation yeni skill, uygulayıcı setlerinde adıyla çağır; 2026-11-01 (YTN-24): write-seo-geo-content GEO-SEO araştırmacı ve çürütücü setlerinde adıyla çağır (E-E-A-T farkı ve anlamsal boşluk denetimi); 2026-11-03 (YTN-26): ce-uygunluk-dosyasi yeni skill, MEVZUAT müdür çekirdeğinde; 2026-11-03 (YTN-27): calisma-kopyasi-sil yeni skill, müdür çekirdeği (HEPSI); 2026-11-06 (YTN-41): dizin-takip ve seo-olcum yeni skill, GEO-SEO müdür çekirdeğinde; 2026-12-04 (YTN-67, OPS-588): design-pencere yeni skill, OPS müdür çekirdeğinde"
 }

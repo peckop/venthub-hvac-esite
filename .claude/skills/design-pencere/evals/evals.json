@@ -1,0 +1,26 @@
+{
+  "should_trigger": [
+    "Design'a bu paketi yaz ve gönder",
+    "Design ne yaptı, son raporunu oku",
+    "Design dondu, sekme cevap vermiyor",
+    "design sohbeti dolmus, yeni sohbet acalim",
+    "Venthub New sekmesinde Resume çıktı mı bak",
+    "tasarım sohbetine bu ekran görüntüsünü ve isteğimi ilet",
+    "Design bitirdi mi, sizden beklenen bölümünde ne istiyor",
+    "design'ı boşta bırakma sıradaki işi ver",
+    "dizayna mesaj at, d-34 paketini gönder",
+    "Claude Design devir notunu yazdırıp karşılaştır",
+    "Design'daki IS-TAKIP dosyasını oku",
+    "design bosta mi kontrol et"
+  ],
+  "should_not_trigger": [
+    "kiracı panelini Chrome ile gez, Teklifler düğmelerinin ne yaptığını ölç ve raporla",
+    "önizleme sitesinin ekranlarını görsel tutarlılık açısından 1-5 puanla",
+    "canlı vitrini tarayıcıda test et, kırık link ve konsol hatası ara",
+    "ana sayfa için yeni bir tasarım konsepti öner, renk paleti çıkar",
+    "bu React bileşeninin Tailwind sınıflarını tokens.js'e çevir",
+    "PR açıklamasını yaz ve gönder",
+    "mailbox'a kapalı pencereye mesaj bırak",
+    "bu planı uygulamadan önce çürüt"
+  ]
+}
