@@ -41,6 +41,8 @@ const TABLO = Object.freeze([
   Object.freeze(['EDGE', 'Edge']),
   Object.freeze(['I18N', 'I18N']),
   Object.freeze(['MEVZUAT', 'Mevzuat']),
+  // HRT-145 (OPS-587): MUHASEBE departmanı.
+  Object.freeze(['MUHASEBE', 'Muhasebe']),
   // HRT-35 (karar 322, OPS-93, 2026-10-09): TAKİP departmanı etkin. MÜHENDİSLİK planlı ve kapalıdır (karar 315, ad kesinleşmedi): tabloya girmez.
   Object.freeze(['TAKIP', 'Takip']),
   // HRT-62 (karar 372, OPS-150, 2026-10-15): 3D departmanı (Claude Design 3D modelleri, R3F parça fabrikası) etkin.

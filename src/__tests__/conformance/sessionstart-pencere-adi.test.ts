@@ -161,6 +161,7 @@ const TABLO: ReadonlyArray<readonly [string, string]> = [
   ['EDGE', 'Edge'],
   ['I18N', 'I18N'],
   ['MEVZUAT', 'Mevzuat'],
+  ['MUHASEBE', 'Muhasebe'],
   // HRT-35 (10-09, karar 322): TAKİP etkin. MÜHENDİSLİK planlı/kapalı, tabloda yok.
   ['TAKIP', 'Takip'],
   // HRT-62 (10-15, karar 372): 3D departmanı etkin.
@@ -588,7 +589,7 @@ describe('INV-SESSIONSTART-AD-7 · scripts/board/pencere-adlari.cjs tek kaynakt�
     PENCERE_ADLARI: Map<string, string>
   }
 
-  it('dışa aktarılan TABLO beklenen on sekiz satırın aynısıdır (sıra dahil)', () => {
+  it('dışa aktarılan TABLO beklenen on dokuz satırın aynısıdır (sıra dahil)', () => {
     expect(modul.TABLO.map(([k, v]) => [k, v])).toEqual(TABLO.map(([k, v]) => [k, v]))
     expect(modul.PENCERE_ADLARI.size).toBe(TABLO.length)
   })

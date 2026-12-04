@@ -122,6 +122,8 @@ const BEKLENEN_ROLLER = [
   'TAKIP',
   // HRT-62 (karar 372, OPS-150): 3D ürün modelleri ve R3F parça fabrikası URUN'dan ayrıldı.
   '3D',
+  // HRT-145 (OPS-587): muhasebe kurallarının sahibi.
+  'MUHASEBE',
 ]
 
 describe('INV-ROL-1 — rol kartı üreticisi ayırt edici', () => {
@@ -319,7 +321,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
   const uretilen = uretici.uret()
   const kuralMetinleri = uretici.uretKurallar()
 
-  it('beklenen 18 rolün hepsi var, fazlası yok', () => {
+  it('beklenen 19 rolün hepsi var, fazlası yok', () => {
     expect(Object.keys(uretilen).sort()).toEqual([...BEKLENEN_ROLLER].sort())
   })
 
@@ -768,7 +770,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
     const diskMetni = (ad: string): string =>
       fs.readFileSync(path.join(KOK, 'docs', 'roller', uretici.kuralDosyaAdi(ad)), 'utf8').replace(/\r\n/g, '\n')
     const veri = uretici.isKurallariOku(KOK)
-    expect(Object.keys(veri).sort(), 'ilk paketin altı departmanı').toEqual(['ALTYAPI', 'ARAC', 'BLOG', 'GEO-SEO', 'HARITA', 'KATALOG', 'MEVZUAT', 'TASARIM', 'URUN', 'YETENEK'])
+    expect(Object.keys(veri).sort(), 'ilk paketin altı departmanı').toEqual(['ALTYAPI', 'ARAC', 'BLOG', 'GEO-SEO', 'HARITA', 'KATALOG', 'MEVZUAT', 'MUHASEBE', 'TASARIM', 'URUN', 'YETENEK'])
     for (const [ad, metin] of Object.entries(kuralMetinleri)) {
       for (const [m, etiket] of [[metin, `${ad} (üretilen)`], [diskMetni(ad), `${ad} (disk)`]] as Array<[string, string]>) {
         if (veri[ad]) {
@@ -799,7 +801,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
 
   it('HRT-71: yol kapsamlı işaretçi kural dosyaları üreticiyle diskte bire bir, paths taşır, 2 KB altında, sahipsiz dosya yok', () => {
     const uretilen = uretici.uretYolKurallari()
-    expect(Object.keys(uretilen).sort(), 'yollar alanı olan dokuz rol').toEqual(['altyapi.md', 'arac.md', 'geo-seo.md', 'harita.md', 'katalog.md', 'mevzuat.md', 'tasarim.md', 'urun.md', 'yetenek.md'])
+    expect(Object.keys(uretilen).sort(), 'yollar alanı olan on rol').toEqual(['altyapi.md', 'arac.md', 'geo-seo.md', 'harita.md', 'katalog.md', 'mevzuat.md', 'muhasebe.md', 'tasarim.md', 'urun.md', 'yetenek.md'])
     const dizin = path.join(KOK, '.claude', 'rules')
     for (const [dosya, metin] of Object.entries(uretilen)) {
       const disk = fs.readFileSync(path.join(dizin, dosya), 'utf8').replace(/\r\n/g, '\n')
@@ -1053,7 +1055,7 @@ describe('INV-ROL-1 — Departman haritası (HRT-29, OPS-27 eki)', () => {
     }
   })
 
-  it('kısa özet ≤ 2 KB, 18 etkin departmanı ve her satırda açılış harfini (M ya da M/T) taşır', () => {
+  it('kısa özet ≤ 2 KB, 19 etkin departmanı ve her satırda açılış harfini (M ya da M/T) taşır', () => {
     expect(Buffer.byteLength(ozet, 'utf8')).toBeLessThanOrEqual(uretici.HARITA_OZET_SINIRI)
     for (const ad of roller) {
       const satir = ozet.split('\n').find((l) => l.startsWith(`${ad} · `))
@@ -1298,7 +1300,7 @@ describe('INV-ROL-1 — 5N1K kapısı, taslak muafiyeti ve filo tüzüğü (HRT-
     return uretici.altiAlanSorunlari(k, v, roller, varMi, t).join('\n')
   }
 
-  it('gerçek depoda her rol ya altı alanı doldurmuş ya da nedeniyle taslak listesinde; iki küme ayrık ve 18 rolü tamamlar', () => {
+  it('gerçek depoda her rol ya altı alanı doldurmuş ya da nedeniyle taslak listesinde; iki küme ayrık ve 19 rolü tamamlar', () => {
     expect(uretici.altiAlanSorunlari(kartlar, uretici.GOREVLER, roller, varMi)).toEqual([])
     const veri = Object.keys(uretici.GOREVLER)
     const taslak = Object.keys(uretici.TASLAK_ROLLERI)

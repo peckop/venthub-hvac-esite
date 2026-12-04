@@ -11,7 +11,7 @@
 'use strict'
 const { execFileSync } = require('node:child_process')
 
-const ROLLER = ['3D', 'ADMIN', 'ALTYAPI', 'ARAC', 'BLOG', 'EDGE', 'GEO-SEO', 'HARITA', 'I18N', 'KATALOG', 'MARKA', 'MEVZUAT', 'OPS', 'SATIS', 'TAKIP', 'TASARIM', 'URUN', 'YETENEK']
+const ROLLER = ['3D', 'ADMIN', 'ALTYAPI', 'ARAC', 'BLOG', 'EDGE', 'GEO-SEO', 'HARITA', 'I18N', 'KATALOG', 'MARKA', 'MEVZUAT', 'MUHASEBE', 'OPS', 'SATIS', 'TAKIP', 'TASARIM', 'URUN', 'YETENEK']
 
 /** "HARİTA" → "HARITA", "ÜRÜN" → "URUN" (Türkçe harfler ASCII'ye iner, büyük harf). */
 function rolAdi(oge) {
