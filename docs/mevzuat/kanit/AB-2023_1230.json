@@ -40,6 +40,23 @@
       "sha256_normalizasyon": "etiketler soyulmuş, boşluk tekil; NFC uygulanmadı",
       "alinti": "",
       "alinti_dogrulandi": false
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32023R1230R%2801%29",
+      "son_url": "http://publications.europa.eu/resource/cellar/b7f32d9e-1a05-11ee-806b-01aa75ed71a1.0006.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-04",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs)",
+      "durum_satiri": "",
+      "bayt": 12878,
+      "sha256_ilk12": "8ccfcc43b3a8",
+      "sha256_metin_ilk12": "22d188b2b4fd",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "‘ 14 January 2027 ’, read: ‘ 20 January 2027 ’",
+      "alinti_dogrulandi": true
     }
   ]
 }

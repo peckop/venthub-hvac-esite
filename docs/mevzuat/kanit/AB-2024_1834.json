@@ -54,6 +54,23 @@
       "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
       "alinti": "On page 23, in Annex III, point 6.1, last paragraph",
       "alinti_dogrulandi": true
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32024R1834",
+      "son_url": "http://publications.europa.eu/resource/cellar/807693ee-39a0-11ef-87a1-01aa75ed71a1.0006.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-04",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs)",
+      "durum_satiri": "",
+      "bayt": 521201,
+      "sha256_ilk12": "3117e2a3a197",
+      "sha256_metin_ilk12": "ef5e20374605",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "for emergency use only, with regard to fire safety requirements",
+      "alinti_dogrulandi": true
     }
   ]
 }
