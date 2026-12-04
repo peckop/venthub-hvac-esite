@@ -161,6 +161,7 @@ const TABLO: ReadonlyArray<readonly [string, string]> = [
   ['EDGE', 'Edge'],
   ['I18N', 'I18N'],
   ['MEVZUAT', 'Mevzuat'],
+  ['MUHASEBE', 'Muhasebe'],
   // HRT-35 (10-09, karar 322): TAKİP etkin. MÜHENDİSLİK planlı/kapalı, tabloda yok.
   ['TAKIP', 'Takip'],
   // HRT-62 (10-15, karar 372): 3D departmanı etkin.

@@ -354,6 +354,8 @@ function isKurallariBolumu(ad, veri = IS_KURALLARI) {
   if (!r) return []
   return [
     '## Departmana özgü iş kuralları (OPS-168)',
+    // İsteğe bağlı giriş vurgusu (HRT-145): maddeler numarasız bir uyarı satırından sonra gelir.
+    ...(r.vurgu ? [r.vurgu, ''] : []),
     ...r.kurallar.map((k, i) => `${i + 1}. ${k}`),
     ...(r.sonaAlinan ? ['', `Genel kurallardan sona alınan: ${r.sonaAlinan}`] : []),
     '',
@@ -661,12 +663,21 @@ const ROLLER = {
   // doğrulayıcı atıfları yeniden ölçtü (8 düzeltme kalemi, kartlara düzeltilmiş hâliyle yazıldı). Ölçülmeyen "ölçülmedi" der.
   MEVZUAT: {
     gorev: 'Teknik mevzuat ve standart kaydı: ürünlerimize dokunan AB tüzük/direktif, TR yönetmelik/tebliğ ve EN/ISO/IEC hükümlerini kanıtlı tutmak; KATALOG, BLOG ve SATIS\'a ürün ailesi × hüküm paketi vermek. Ayrıca firma ürünü için CE uygunluk dosyası: beyan taslağı, risk çerçevesi, eksik belge listesi, kurum talebine cevabın ekleri; imza üreticide ya da Recep\'tedir.',
-    gorevDegil: 'ürün sayfası ve veri yazımı (KATALOG); KVKK, mesafeli satış, fatura (OPS); dış yazışma göndermek, taslak mail ya da yanıt yazmak (Recep); beyan imzalamak, test raporu ya da risk sonucu uydurmak.',
+    gorevDegil: 'ürün sayfası ve veri yazımı (KATALOG); KVKK, mesafeli satış (OPS); fatura (MUHASEBE); dış yazışma göndermek, taslak mail ya da yanıt yazmak (Recep); beyan imzalamak, test raporu ya da risk sonucu uydurmak.',
     dosyalar: 'docs/standards/mevzuat-kaydi-standard.md (cetvel sahibi MEVZUAT), docs/mevzuat/kayit.json (kalem sayısı kaydın kendisindedir), docs/mevzuat/kanit/**,docs/mevzuat/ce-dosyasi-sablonlari/ (firmasız şablonlar); firma dosyaları depo dışında ~/mevzuat-calisma/<is-adi>/.',
     yetki: 'Kayda kalem ekler ve günceller; aile bazlı "kapsamda / kapsam dışı / belirsiz" hükmü verir; BLOG yazısındaki mevzuat cümlelerini kontrol eder (R5.1); kayıt değişince ilgili departmana bildirir; "ilk anlatan" konu önerir, sırayı Recep belirler.',
-    yasak: 'Standart gövdesinden cümle/tablo/sayı kopyalamaz; tarih tahmin etmez (null yazar); kanıtsız hüküm vermez; ürün sayfasını KATALOG değiştirir, canlı veriye yazılmaz; "ErP Uyumlu" ifadesi yalnız M6.0 kuralıyla; KVKK, mesafeli satış ve fatura kapsam dışıdır (OPS).',
+    yasak: 'Standart gövdesinden cümle/tablo/sayı kopyalamaz; tarih tahmin etmez (null yazar); kanıtsız hüküm vermez; ürün sayfasını KATALOG değiştirir, canlı veriye yazılmaz; "ErP Uyumlu" ifadesi yalnız M6.0 kuralıyla; KVKK, mesafeli satış ve fatura kapsam dışıdır.',
     yetenek: 'Yayın Ofisi CELEX + SPARQL (EUR-Lex\'e curl kapalı); Resmî Gazete, mevzuat.gov.tr; kaynak dizini; docs/mevzuat/kayit.json. Skill: ce-uygunluk-dosyasi. NotebookLM emekli (karar 419).',
     durum: 'Açık (pencere 3 Kasım\'da açıldı, OPS-210).',
+  },
+  MUHASEBE: {
+    gorev: 'ERP panelinin muhasebe kurallarının sahibi: hesap planı (Tek Düzen, 7/A ve 7/B), kayıt mantığı (borç/alacak, masraf fişi, bordro, dekont), KDV, kanunen kabul edilmeyen giderler, stopaj, dönem sonu, maliyet, e-fatura/e-defter. Design\'ın muhasebeye dokunan her işini teslimden önce kurala karşı denetler, OPS\'a raporlar.',
+    gorevDegil: 'ürün/teknik mevzuat (MEVZUAT); kod yazımı; canlı yazım; Recep\'e doğrudan karar sorusu (OPS üzerinden).',
+    dosyalar: 'docs/muhasebe/**; ortak okuma: docs/olcum/e-fatura-muhasebe-erp.md (sahip OPS).',
+    yetki: 'Muhasebe kuralını yazar ve hüküm verir; Design işini teslimden önce denetler; vergi ve muhasebe mevzuatını resmî kaynaktan okur.',
+    yasak: 'Resmî kaynakta olmayan oran, tutar ya da hesap kodu yazılmaz; kod yazmaz; canlıya yazmaz; Recep\'e doğrudan karar sormaz.',
+    yetenek: 'Resmî Gazete, GİB, mevzuat.gov.tr, SGK, KGK, Hazine ve Maliye Bakanlığı. Skill: research-web, pdf.',
+    durum: 'Yeni (HRT-145, OPS-587; 4 Aralık).',
   },
   SATIS: {
     gorev: 'Teklif modülü (RFQ, yayım, numara), sipariş numarası ve ödeme yetkileri, müşteri e-postaları, KVKK ve roller; satış kipi şirket kurulana dek kapalı-hazır.',
@@ -936,6 +947,7 @@ const TASLAK_ROLLERI = {
   I18N: 'pencere kapalı; sahibi ilk açılışta Amaç, Ne zaman ve Nasıl alanlarını yazar',
   MARKA: 'departman kapalı (iş dondurma); açılışta sahibi Amaç, Ne zaman ve Nasıl alanlarını yazar',
   SATIS: 'pencere kapalı; sahibi ilk açılışta Amaç, Ne zaman ve Nasıl alanlarını yazar',
+  MUHASEBE: 'yeni departman (HRT-145); sahibi ilk açılışta Amaç, Ne zaman ve Nasıl alanlarını yazar',
 }
 
 /** Nasıl alanı geçerli mi: docs/standards altında gerçekten var olan en az bir cetvel adı ya da "cetvel yok — yazımı kapsamda". */
@@ -1241,19 +1253,20 @@ const HARITA_KISA = {
   ARAC: ['Kanca, WrongStack, araç envanteri', 'hooks, scripts/board, tools'],
   ALTYAPI: ['CI, bağımlılık, güvenlik denetimi', 'package.json, .github/workflows'],
   HARITA: ['Belge ve hafıza düzeni, rol kartları', 'CLAUDE.md, docs/README, scripts/belge, docs/roller'],
-  URUN: ['Vitrin: ürün, kategori, marka, arama sonucu, adresler','components/products, views/category, next.config'],
+  URUN: ['Vitrin: ürün, kategori, marka, arama, adresler','components/products, views/category, next.config'],
   ADMIN: ['Yönetici paneli ekranları', 'views/admin, components/admin, app/admin'],
   KATALOG: ['Ürün verisi hattı: PDF, CSV, fiyat','scripts/icerik-hatti, scripts/db/product-data'],
-  'GEO-SEO': ['Arama ve yapay zekâ görünürlüğü ölçümü', 'scripts/seo, docs/audits/geo-*'],
+  'GEO-SEO': ['Arama ve yapay zekâ görünürlüğü', 'scripts/seo, docs/audits/geo-*'],
   BLOG: ['Rehber yazıları', 'rehber-yazisi-standard, taslaklar'],
   MARKA: ['Marka kimliği: logo, palet, yazı tipi', 'Design-MARKA proje çıktıları'],
   MEVZUAT: ['Mevzuat ve standart kaydı (kanıtlı)', 'docs/mevzuat/**, mevzuat-kaydi-standard'],
-  SATIS: ['Teklif (RFQ), ödeme yetkisi, KVKK, e-postalar', '*quote*, quoteService'],
+  MUHASEBE: ['Muhasebe kuralı', 'docs/muhasebe/**'],
+  SATIS: ['Teklif, ödeme yetkisi, KVKK, e-posta', '*quote*, quoteService'],
   TASARIM: ['Design ↔ site köprüsü: token, yazı tipi, bileşen', 'src/design-system, tailwind.config'],
-  EDGE: ['Supabase Edge Function katmanı ve deploy', 'supabase/functions, scripts/edge'],
+  EDGE: ['Edge Function katmanı ve deploy', 'supabase/functions, scripts/edge'],
   I18N: ['TR/EN sözlükler ve i18n kapıları', 'src/i18n, i18n-*.test.ts'],
-  YETENEK: ['Skill\'leri departmana bağlama ve ölçme', 'docs/audits/skill-*, .claude/skills'],
-  TAKIP: ['Sürüm/güncelleme takibi, günlük rapor', 'docs/audits/takip-*'],
+  YETENEK: ['Skill bağlama ve ölçme', 'docs/audits/skill-*, .claude/skills'],
+  TAKIP: ['Güncelleme takibi, günlük rapor', 'docs/audits/takip-*'],
   '3D': ['3D ürün modelleri, R3F bileşenleri', 'products/3d, 3d-webgl-standard'],
 }
 

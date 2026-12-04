@@ -30,7 +30,7 @@
 | **5 Arşiv** | Ölü, birleştirilmiş, eski kayıt | `arsiv/` | OPS | hiçbir pencere otomatik okumaz |
 
 `<ROL>` değerleri `docs/roller/` kartlarındaki adlardır: OPS, ARAC, ALTYAPI, HARITA, URUN, ADMIN, KATALOG, GEO-SEO,
-BLOG, MARKA, MEVZUAT, SATIS, TASARIM, EDGE, I18N, YETENEK (ASCII, büyük harf; tek kaynak `scripts/belge/rol-karti-uret.cjs`
+BLOG, MARKA, MEVZUAT, MUHASEBE, SATIS, TASARIM, EDGE, I18N, YETENEK (ASCII, büyük harf; tek kaynak `scripts/belge/rol-karti-uret.cjs`
 içindeki `ROLLER`). Pencerenin görünen adını Recep verir (`scripts/board/pencere-adlari.cjs`); görünen ad rol değildir.
 
 **Ders etiketi (HRT-36, Recep emri 2026-10-09).** Katman 4'e giden her ders anında `wrongstack-sage remember` ile yazılır: `audience.roles=[<rol>]` (rol kimliği küçük harf, mevcut kayıtlarda `altyapi`, `urun`, `geo-seo`) ve etiketler `[rol, ders]`. Rol etiketi olmayan kayıt role özel enjekte edilmez, genel proje hafızasına düşer ve departman bazında sayılamaz. Etiket öneridir, kanca zorlamaz; gün sonu raporunda "sage'e bugün N ders" yazılır, sayım etiketten yapılır. Ölçüm gerekçesi (OPS, 10-09): son 7 günde 5 kayıt, hiçbirinde departman etiketi yok. Satır her rol kartında `rol-karti-uret.cjs` ortak bloğundan gelir.

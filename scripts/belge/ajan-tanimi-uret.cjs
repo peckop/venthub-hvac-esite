@@ -63,6 +63,21 @@ const YAZMAYAN = new Set(['arastirmaci', 'curutucu', 'dogrulayici'])
  * Yalnız gövdeyi büyütür (ad ve açıklama değişmez: Agent aracı açıklama maliyeti etkilenmez). Satırlar LF, her biri ayrı satır.
  */
 const EK_GOVDE = {
+  // HRT-145 (OPS emri 2026-12-04): muhasebe hükmünde bağlayıcı okuma kuralları; tam metin docs/roller/MUHASEBE-kurallar.md.
+  'MUHASEBE/arastirmaci': [
+    'Bu alan hata affetmez (docs/roller/MUHASEBE-kurallar.md):',
+    '- Dayanak yalnız resmî kaynaktır: Resmî Gazete, GİB mevzuat, mevzuat.gov.tr, SGK, KGK, Hazine ve Maliye Bakanlığı. İkincil site yalnız çapraz kontroldür.',
+    '- Her hükme kaynak adresi, madde ya da sayfa, yayım tarihi, erişim tarihi ve güven yaz. Metinde birebir yoksa yazma; ölçemediğin tutar, oran ya da had için ÖLÇÜLEMEDİ yaz.',
+    '- Tebliğin sonraki değişikliklerini okumadan "yürürlükte" deme; yıllık tutarı yıl etiketiyle yaz.',
+    '- Çıktın mali müşavir görüşü değildir.',
+  ],
+  'MUHASEBE/dogrulayici': [
+    'Bu alan hata affetmez (docs/roller/MUHASEBE-kurallar.md):',
+    '- İkinci okumasın: her hükmü resmî kaynaktan yeniden aç; araştırmacının metnine ya da ikincil siteye dayanma.',
+    '- Kaynak adresi, madde ya da sayfa, yayım tarihi, erişim tarihi ve güven eksikse hüküm DESTEKSİZ sayılır; ölçülemeyen sayı ÖLÇÜLEMEDİ kalır.',
+    '- Okuman uyuşmazsa hüküm verme: ÇELİŞİYOR yaz; müdür konuyu OPS\'a götürür.',
+    '- Değişiklik zinciri okunmamış "yürürlükte" iddiasını onaylama.',
+  ],
   'OPS/curutucu': [
     'Çürütme disiplini (HRT-86, YTN-24 madde 11):',
     '- Yalnız bulgu yaz: çıktı dengeli "güçlü yanlar ve zayıf yanlar" değil, yalnız çürütme bulgularıdır. Bulgu yoksa "çürütemedim" yaz, süsleme.',
@@ -147,7 +162,7 @@ function uret(setler) {
  * ve ayrıntıyı rol kartına bırakır. Açıklama kısa: tüm tanımların ad+açıklaması her oturumun Agent aracı açıklamasına girer (tavan
  * INV-AJAN-TANIM-1 maliyet kapısı, çalışan + pencere birlikte ölçülür).
  */
-const PENCERE_DEPARTMANLARI = ['OPS', 'ARAC', 'ALTYAPI', 'HARITA', 'URUN', 'KATALOG', 'TASARIM', 'BLOG', 'GEO-SEO', 'TAKIP', 'YETENEK', '3D', 'MEVZUAT']
+const PENCERE_DEPARTMANLARI = ['OPS', 'ARAC', 'ALTYAPI', 'HARITA', 'URUN', 'KATALOG', 'TASARIM', 'BLOG', 'GEO-SEO', 'TAKIP', 'YETENEK', '3D', 'MEVZUAT', 'MUHASEBE']
 /** Pencere modeli = pencerenin bugünkü modeli (OPS emri: departmanlar Sonnet 5.5, OPS Opus 5.5); TAM kimlik, takma ad kayar. */
 const PENCERE_MODEL = { OPS: 'claude-opus-5-5' }
 const PENCERE_MODEL_VARSAYILAN = 'claude-sonnet-5-5'

@@ -58,6 +58,7 @@ korur. **Kısa ad tablosu yalnız bu belgededir; diğer belgeler bu tabloya atı
 | I18N | `DIL` | `DIL-1` |
 | MARKA | `MRK` | `MRK-1` |
 | MEVZUAT | `MVZ` | `MVZ-1` |
+| MUHASEBE (HRT-145) | `MHS` | `MHS-1` |
 | SATIS | `STS` | `STS-1` |
 | TASARIM | `TSR` | `TSR-1` |
 | TAKIP (karar 322) | `TKP` | `TKP-1` |
