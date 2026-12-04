@@ -1,6 +1,6 @@
 ---
 name: design-pencere
-description: 'OPS''un Claude Design (Venthub New) sohbetini Chrome''dan yönetir: sekme, rapor okuma, mesaj gönderme, donma, Resume, yeni sohbet devri. Tetik: "Design''a yaz", "Design ne yaptı", "Design dondu".'
+description: 'OPS''un Claude Design sohbetini Chrome''dan yönetir: mesaj, rapor okuma, donma, Resume, devir notu, IS-TAKIP, boştaysa iş verme. Görsel puanlama değil. Tetik: "Design''a yaz", "Design ne yaptı", "Design dondu", "Design boşta".'
 category: orchestration
 metadata:
   kaynak: "OPS hafızasındaki design-* notları ve design-yeni-sohbet-kapisi kancası (OPS-588, YTN-67)"
