@@ -59,7 +59,7 @@ const PENCERE = /-pencere\.md$/
  * departman düşüren PR kapıyı da kendiliğinden yeşil tutardı (totoloji). Kapalı departmanlar (ADMIN, EDGE, I18N, MARKA,
  * SATIS) pencere açıldığında hem buraya hem üretici listesine eklenir; ikisi ayrışırsa aşağıdaki "üreticiyle bağ" kolu kırmızı verir.
  */
-const ACIK_DEPARTMANLAR = ['OPS', 'ARAC', 'ALTYAPI', 'HARITA', 'URUN', 'KATALOG', 'TASARIM', 'BLOG', 'GEO-SEO', 'TAKIP', 'YETENEK', '3D', 'MEVZUAT'] as const
+const ACIK_DEPARTMANLAR = ['OPS', 'ARAC', 'ALTYAPI', 'HARITA', 'URUN', 'KATALOG', 'TASARIM', 'BLOG', 'GEO-SEO', 'TAKIP', 'YETENEK', '3D', 'MEVZUAT', 'MUHASEBE'] as const
 /** Pencere modeli: pencerenin bugünkü modeli (OPS Opus 5.5, öteki departmanlar Sonnet 5.5); TAM kimlik, takma ad kayar. */
 const PENCERE_MODEL: Record<string, string> = { OPS: 'claude-opus-5-5' }
 const PENCERE_MODEL_VARSAYILAN = 'claude-sonnet-5-5'
@@ -388,7 +388,7 @@ describe('INV-HAZIR-OZELLIK-1 — departman müdür pencere tanımları (HRT-49)
     }
   })
 
-  it('model sabit ve beklenen: OPS claude-opus-5-5, öteki on iki departman claude-sonnet-5-5 (takma ad değil tam kimlik)', () => {
+  it('model sabit ve beklenen: OPS claude-opus-5-5, öteki on üç departman claude-sonnet-5-5 (takma ad değil tam kimlik)', () => {
     const modeller = Object.fromEntries(ACIK_DEPARTMANLAR.map((d) => [d, alan(ajanFm(`${d.toLowerCase()}-pencere.md`), 'model')]))
     expect(modeller).toEqual({
       OPS: 'claude-opus-5-5',
@@ -404,6 +404,7 @@ describe('INV-HAZIR-OZELLIK-1 — departman müdür pencere tanımları (HRT-49)
       YETENEK: 'claude-sonnet-5-5',
       '3D': 'claude-sonnet-5-5',
       MEVZUAT: 'claude-sonnet-5-5',
+      MUHASEBE: 'claude-sonnet-5-5',
     })
   })
 

@@ -214,7 +214,7 @@ function baslikSerit(govde) {
  */
 const BILINEN_SERITLER = new Set([
   'OPS', 'ALTYAPI', 'HARİTA', 'HARITA', 'ARAÇ', 'ARAC', 'URUN', 'ÜRÜN', 'ADMIN', 'KATALOG', 'EDGE', 'I18N',
-  'SATIS', 'SATIŞ', 'MEVZUAT', 'TASARIM', 'BLOG', 'GEO-SEO', 'YETENEK', 'SEO',
+  'SATIS', 'SATIŞ', 'MEVZUAT', 'MUHASEBE', 'TASARIM', 'BLOG', 'GEO-SEO', 'YETENEK', 'SEO',
 ])
 
 function bilinenSerit(ad) {

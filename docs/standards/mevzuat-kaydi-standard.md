@@ -24,8 +24,13 @@
 Konu ekseni: çevreye duyarlı tasarım (ErP) ve enerji etiketi, patlayıcı ortam (ATEX), CE ve uygunluk,
 EMC ve alçak gerilim, makine emniyeti, yangın ve duman tahliyesi, F-gaz, yapı ürünleri.
 
-**Kapsam dışı:** hukuki ticaret metinleri (KVKK, mesafeli satış, e-ticaret, fatura). Onlar
-`legal-compliance-standard.md`'nin alanıdır ve şirket kuruluşuna bağlı bekleyen konudur.
+**Kapsam dışı:**
+
+- Hukuki ticaret metinleri (KVKK, mesafeli satış, e-ticaret): `legal-compliance-standard.md`'nin
+  alanıdır ve şirket kuruluşuna bağlı bekleyen konudur.
+- Fatura, vergi ve muhasebe mevzuatı (hesap planı, belge düzeni, KDV, kanunen kabul edilmeyen
+  gider, e-fatura/e-defter): MUHASEBE departmanının alanıdır (`docs/roller/MUHASEBE.md`,
+  4 Aralık 2026). Sitedeki yasal metinlerin fatura taahhüdü `legal-compliance-standard.md`'de kalır.
 
 ---
 
@@ -221,6 +226,8 @@ Dayanak: uygunluk model bazında beyan edilir (1253/2014 ve 1254/2014 bilgi şar
 
 ## Ölçüm geçmişi
 
+- 2026-12-04 — M0: fatura, vergi ve muhasebe mevzuatı MUHASEBE alanı olarak ayrıldı (OPS-587; MVZ-24).
+  Kaydın kapsamı değişmedi (bu metinler zaten kapsam dışıydı).
 - 2026-11-13 — v1.0: taslak ibaresi kalktı, yürürlük satırı eklendi (Recep onayı 13 Kasım, OPS-274).
   İçerik kuralları değişmedi; kayıt o gün 52 kalem.
 - 2026-09-25 — v0.1 taslak. Tohum: altı eksende (motor, fan, ATEX, EMC/alçak gerilim, havalandırma

@@ -125,6 +125,19 @@
         "**Çıktı depo dışında olduğundan kart kanıtı elle verilir.** Kanban `file_exists` kanıtı mutlak yolu kabul etmez (ARC-93, kanban-kanit-yolu-kapisi): karta manuel kontrol ve `ls -l` çıktısı notu düşülür, kart Review'da OPS'a raporlanır. Olay: MVZ-1 dersi (MEVZUAT, 3 Kasım 2026): çıktı depo dışındaydı. Kapanış kanıtı genel olarak: otomatik doğrulama yoksa damga + mesaj karta yazılır (öneri, OPS 13 Kasım; MEVZUAT olay kaydını sonra ekler)."
       ]
     },
+    "MUHASEBE": {
+      "yollar": ["docs/muhasebe/**"],
+      "vurgu": "**BAĞLAYICI: bu alan hata affetmez.** Aşağıdaki maddelerin her biri her hükümde uygulanır. Dayanak: HRT-145 (OPS emri, 4 Aralık 2026).",
+      "kurallar": [
+        "**Kaynak sırası: yalnız resmî kaynak dayanak olur, ikincil site olmaz.** Resmî Gazete (resmigazete.gov.tr), GİB mevzuat (gib.gov.tr/mevzuat), mevzuat.gov.tr, SGK mevzuat (sgk.gov.tr), KGK (kgk.gov.tr), Hazine ve Maliye Bakanlığı. İkincil siteler (muhasebetr, alomaliye, TÜRMOB yayınları, dergipark) yalnız çapraz kontrol içindir; tek başına dayanak olamaz.",
+        "**Her hüküm künyesiyle yazılır, ölçülemeyen sayı yazılmaz.** Künye: kaynak adresi, madde ya da sayfa, yayım tarihi, erişim tarihi, güven. Resmî metinde birebir yoksa hüküm yazılmaz; tutar, oran ya da had resmî kaynaktan ölçülemediyse `ÖLÇÜLEMEDİ` yazılır, tahmin rakam gömülmez.",
+        "**Çift okuma zorunludur, uyuşmazsa hüküm verilmez.** Araştırmacı bulur, işi yapmamış doğrulayıcı resmî kaynaktan ikinci kez okur; iki okuma uyuşmazsa hüküm verilmez, konu OPS'a gider.",
+        "**Değişiklik zincirinin tamamı okunmadan \"yürürlükte\" denmez.** Bir tebliğin sonraki değişiklikleri (sıra numaraları) okunmadan yürürlükte hükmü verilmez. Yıllık tutarlar yıl etiketiyle tutulur.",
+        "**Kalıcı bilgi `docs/muhasebe/` altındaki defterde yaşar.** Konu başına satır: hüküm, kaynak, tarih, güven, son kontrol (`docs/muhasebe/defter.md`). Her denetim raporu defter satırına bağlanır; defterin tazelik süresi 35 gündür. Yıllık tutarlar ayrıca her Ocak başında ve yeniden değerleme ilanında (Resmî Gazete) süreye bakılmadan yeniden kontrol edilir.",
+        "**Çıktı mali müşavir görüşü değildir, seçim OPS'a gider.** Her defter ve rapor bu notu taşır; şirkete özel seçim gerektiren konu (7/A ya da 7/B, had) OPS'a karar sorusu olarak gider, MUHASEBE seçmez.",
+        "**Yürürlük ve mevzuat ilişkisi her kaynak için ayrıca yazılır.** Yürürlükte mi (yürürlük tarihi, yürürlükten kaldırıldı mı, geçici madde ya da geçiş süresi) ve hangi metin onu değiştirdi ya da kaldırdı (değişiklik zinciri, en son hâli). Mevzuatlar arası ilişki: üst norm (Anayasa > kanun > Cumhurbaşkanı kararı ve yönetmelik > tebliğ > sirküler ve özelge), özel-genel ve sonraki-önceki ilişkisi, aynı konuyu düzenleyen kanunların birbirine atfı (örnek: VUK, GVK, KVK, KDV Kanunu, SGK 5510), tebliğin dayandığı kanun maddesi. Çelişkide üst norm ve sonraki tarihli metin esas alınır; çelişki deftere yazılır ve OPS'a bildirilir. Özelge yalnız muhatabını bağlar, genel hüküm sayılmaz."
+      ]
+    },
     "YETENEK": {
       "yollar": [".claude/skills/**", "docs/audits/skill-*", "docs/audits/skills-*"],
       "kurallar": [
