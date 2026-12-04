@@ -3,7 +3,7 @@
 > Üretilmiştir (`scripts/belge/rol-karti-uret.cjs`); elle düzenleme. Yürürlükte — REC-433 Recep onayı 2026-09-29.
 
 ## Görev
-ERP panelinin muhasebe kurallarının sahibi: hesap planı (Tek Düzen, 7/A ve 7/B), kayıt mantığı (borç/alacak, masraf fişi, bordro, dekont), KDV, kanunen kabul edilmeyen giderler, stopaj, dönem sonu, maliyet, e-fatura/e-defter. Design'ın muhasebeye dokunan her işini teslimden önce kurala karşı denetler, OPS'a raporlar.
+ERP panelinin muhasebe kurallarının sahibi: hesap planı (Tek Düzen, 7/A ve 7/B), kayıt mantığı (borç/alacak, fatura, masraf fişi, bordro, dekont), KDV, kanunen kabul edilmeyen giderler, stopaj, dönem sonu, maliyet, e-fatura/e-defter. Design'ın muhasebeye dokunan her işini teslimden önce kurala karşı denetler, OPS'a raporlar.
 Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "görev dışı: <satır>" yaz): ürün/teknik mevzuat (MEVZUAT); kod yazımı; canlı yazım; Recep'e doğrudan karar sorusu (OPS üzerinden).
 
 ## Yönetim (karar 201)

@@ -589,7 +589,7 @@ describe('INV-SESSIONSTART-AD-7 · scripts/board/pencere-adlari.cjs tek kaynakt�
     PENCERE_ADLARI: Map<string, string>
   }
 
-  it('dışa aktarılan TABLO beklenen on sekiz satırın aynısıdır (sıra dahil)', () => {
+  it('dışa aktarılan TABLO beklenen on dokuz satırın aynısıdır (sıra dahil)', () => {
     expect(modul.TABLO.map(([k, v]) => [k, v])).toEqual(TABLO.map(([k, v]) => [k, v]))
     expect(modul.PENCERE_ADLARI.size).toBe(TABLO.length)
   })
