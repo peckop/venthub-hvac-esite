@@ -120,7 +120,7 @@ const k = (t) => (t >= 1_000_000 ? (t / 1_000_000).toFixed(1).replace('.0', '') 
  * ve "Yarım iş" satırının ilk 120 karakteri alınır (keyfi dosya metni istem satırına taşınmaz).
  */
 const HAZIR_YAS_DK = 60
-const KART_DESENI = /\b(?:ARC|OPS|REC|ALT|URN|KTL|HRT|SEO|BLG|YTN|TSR|ADM|EDG|I18|STS)-\d{1,4}\b/g
+const KART_DESENI = /\b(?:ARC|OPS|REC|ALT|URN|KTL|HRT|SEO|BLG|YTN|TSR|ADM|EDG|I18|STS|MHS)-\d{1,4}\b/g
 const KART_SATIRI = /^\s*[-*]\s*(?:ŞU AN BEKLEYEN|BEKLEYEN|AÇIK|ACIK|SIRADA|YARIM İŞ|Yarım iş|Yarim is)/i
 // filo-ortak.md "Yarım iş: yok — <kısa>" satırını madde işaretsiz yazmayı da öğretir; işaret isteğe bağlı (ARC-131 ek PR).
 const YARIM_SATIRI = /^\s*(?:[-*]\s*)?(?:YARIM İŞ|Yarım iş|Yarim is)\s*:/i

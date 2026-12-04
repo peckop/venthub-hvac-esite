@@ -302,7 +302,7 @@ describe('INV-KARTSIZ-KAPI-8: başka pencereye giden mesaj (SendMessage) aynı k
   })
 
   it('bilinen kart ön ekleri listesi sabit: yeni departman eklenince bilinçli güncellenir', () => {
-    expect(kanca.ONEKLER).toEqual(['OPS', 'ARC', 'HRT', 'URN', 'YTN', 'REC', 'ALT', 'ADM', 'KTL', 'SEO', 'EDG', 'BLG', 'TSR', 'DIL', 'MRK', 'MVZ', 'STS', 'TKP', 'I18', '3D'])
+    expect(kanca.ONEKLER).toEqual(['OPS', 'ARC', 'HRT', 'URN', 'YTN', 'REC', 'ALT', 'ADM', 'KTL', 'SEO', 'EDG', 'BLG', 'TSR', 'DIL', 'MRK', 'MVZ', 'STS', 'TKP', 'MHS', 'I18', '3D'])
   })
 
   it('ARC-271: kart-alani-kapisi ONEK tablosundaki her önek bu listede de var (iki liste ayrışmaz)', () => {
@@ -401,7 +401,7 @@ describe('INV-KARTSIZ-KAPI-9: Recep output style karar biçimleri (karar maddesi
   })
 
   it('TSR/DIL/MRK/MVZ/STS kartları da tanınır (TASARIM kartı «bilinmeyen kart» diye bloklanmaz)', () => {
-    for (const k of ['TSR-6', 'DIL-3', 'MRK-1', 'MVZ-2', 'STS-4']) {
+    for (const k of ['TSR-6', 'DIL-3', 'MRK-1', 'MVZ-2', 'STS-4', 'MHS-1']) {
       const r = kanca.degerlendir('Senden istenen: kararı ver (kart ' + k + ').', hepsiGecerli)
       expect(r.durum, k).toBe('temiz')
       expect(r.kartlar, k).toEqual([k])
