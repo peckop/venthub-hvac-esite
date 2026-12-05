@@ -22,16 +22,16 @@ Amaç ve Nasıl: `docs/roller/TASARIM-gorevler.md`.
 - tasarim-yuzey-gozlem
 
 ## Dosyalar
-`src/design-system/**`, `src/components/ds/**`, `src/index.css`, `tailwind.config.js`, `src/app/layout.tsx` (yazı tipi + `data-gorunum` + `body` sınıfı), `docs/plans/tasarim-kod-plani-v2*`; Design Venthub New `surec/` deneme istek ve rapor dosyaları (depo dışı). Cetvel: marka token eşlemesi; storefront-design URUN'da.
+`src/design-system/**`, `src/components/ds/**`, `src/index.css`, `tailwind.config.js`, `src/app/layout.tsx` (yazı tipi + `data-gorunum` + `body` sınıfı), `docs/plans/tasarim-kod-plani-v2*`; Design Venthub New `surec/` istek/rapor dosyaları (depo dışı). Ek: `panel-gezinme`, `site-yolculuk-denetimi` tuzakları; `skill-departman-setleri` `kb`. Cetvel: marka token eşlemesi.
 
 ## Yetki
-Faz 2a (token köprüsü), Faz 2b ve Faz 3 (DS bileşenleri) kodu; Faz 1 ve 4 için yalnız ölçüm. Design önerisini "öneri" diye kaydeder, karar saymaz.
+Faz 2a (token köprüsü), Faz 2b ve Faz 3 (DS bileşenleri) kodu; Faz 1 ve 4 için yalnız ölçüm. Design önerisi "öneri"dir, karar sayılmaz.
 
 ## Yasak ve sınır
 Adres şemasını değiştirmez (karar 118); Faz 2b ve K36 karar 271 kapsamında, bayrak arkasında merge edilir; canlı AÇILIŞ Recep önizleme kabulüyle (Cuma); yeni renk kaynağı açmaz.
 
 ## Yetenek ve araç
-venthub-tasarim-dili, design-dna (yalnız Faz 1-2), Playwright, plan-challenger, typography, accessibility; claude-in-chrome ve DesignSync (OPS ve TASARIM penceresi; izin değil).
+venthub-tasarim-dili, design-dna (yalnız Faz 1-2), plan-challenger, typography, accessibility; claude-in-chrome, DesignSync (OPS ve TASARIM; izin değil).
 
 ## Kurallar (5)
 - K1 Plan önce; K2 Tip güvenliği; K10 Design token; K12 focus-visible; K13 Typography prose.
