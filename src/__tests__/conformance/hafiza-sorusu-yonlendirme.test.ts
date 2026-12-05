@@ -64,9 +64,9 @@ describe('INV-HAFIZA-SORUSU: hafıza sorusu ADRESE yönlendirilir, cevap ÜRETİ
       it(`"${s}" → yönlendirme`, () => {
         const c = kancayiKostur(s)
         expect(c, 'kanca sessiz kaldı — hafıza sorusu bağlamdan cevaplanır').toContain('HAFIZA SORUSU ALGILANDI')
-        expect(c, 'takip defterinin adresi verilmemiş').toContain('a5f382a4')
-        // ⭐Sıra söylenmeli: defter → Linear → kod. "Deftere bak" tek başına yetmez,
-        // çünkü defter snapshot'tır ve drift eder; hangi kaynağın kazandığı yazılı olmalı.
+        for (const adres of ['Kanban', 'memory_search', 'docs/olcum']) expect(c, `adres verilmemiş: ${adres}`).toContain(adres)
+        expect(c, 'emekli deftere yönlendiriyor (karar 419)').not.toContain('notebooklm')
+        // ⭐Sıra söylenmeli; not ve belge drift eder, hangi kaynağın kazandığı yazılı olmalı.
         expect(c, 'çelişki hâlinde hangi kaynağın kazandığı yazılmamış').toMatch(/KOD\/KAYIT kazanır|kod\/kayıt kazanır/i)
       })
     }

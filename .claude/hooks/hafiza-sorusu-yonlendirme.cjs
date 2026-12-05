@@ -6,7 +6,7 @@
  *
  * NİÇİN VAR — ölçülmüş vaka sınıfı (2026-09-04'ten beri tekrar ediyor):
  * Recep "bunu konuşmuş muyduk / ne karar vermiştik / neden böyle" diye sorduğunda doğru
- * davranış ÖNCE ÖLÇMEK'tir: proje takip defterine sormak, sonra Linear/kodla doğrulamak.
+ * davranış ÖNCE ÖLÇMEK'tir: Kanban ve hafızaya bakmak, sonra kodla doğrulamak.
  * Yapılan ise sık sık BAĞLAMDAN CEVAP VERMEK oldu — ve bağlam compact'le kırpıldığı için
  * cevap eksik çıktı. 2026-09-04'te aynı gün ÜÇ kez oldu (sepet, multitenant, admin aç-kapa);
  * bilgi dört yerde dağınıktı ve hiçbiri hatırlanan yer değildi.
@@ -102,17 +102,8 @@ function olcumDefterleri(istem, girdi) {
 }
 
 /**
- * DEFTER KİMLİKLERİ — SSOT hafıza kaydı `proje-takip-defteri-nlm.md`.
- * İki defter BİLEREK ayrı: takip defteri "ne konuştuk/niçin", kod hafızası "koddan üretilmiş
- * master'lar". Soru türü hangisine gideceğini belirler; ikisini karıştırmak yanlış kaynaktan
- * doğru görünen cevap üretir.
- */
-const DEFTER_TAKIP = 'a5f382a4-b4e7-450c-84e0-9b7c082e2502'
-const DEFTER_KOD = '235043eb-970f-4a52-9f39-1d02b2621e9c'
-
-/**
  * Kalıplar — hepsi çok kelimeli ve soru/geçmiş niteliği taşıyor.
- * `sinif` alanı hangi adresin önce geldiğini söyler: KARAR → takip defteri, KOD → kod hafızası.
+ * `sinif` alanı hangi adresin önce geldiğini söyler: KARAR → Kanban/hafıza/defter, KOD → CodeGraph (karar 419: NotebookLM defterleri emekli).
  */
 const KALIPLAR = [
   { re: /konu[sş]mu[sş]\s*(muydu|muyduk|mudur)/i, sinif: 'KARAR' },
@@ -199,7 +190,7 @@ if (yeniDefterler.length > 0) {
 if (defter.kayip.length > 0) {
   defterSatirlari.push(
     'ÖLÇÜM DEFTERİ ADI EŞLEŞTİ AMA DOSYA BULUNAMADI: ' + defter.kayip.join(', ') +
-      ' (docs/olcum/ ve memory/olcum/ arandı) — konu daha önce ölçülmüş olabilir, Linear ve hafızada ara',
+      ' (docs/olcum/ ve memory/olcum/ arandı) — konu daha önce ölçülmüş olabilir, Kanban ve hafızada ara',
   )
 }
 
@@ -232,15 +223,14 @@ satirlar.push('aynı gün üç kez bağlamdan cevaplandı ve üçü de eksikti.'
 
 if (kodMu) {
   satirlar.push('SINIF: KOD/YAPI sorusu → önce CodeGraph (AST, ~1sn taze, kesin), grep\'ten ÖNCE.')
-  satirlar.push('  kod hafızası defteri (mimari/niçin): notebooklm ask --notebook ' + DEFTER_KOD)
 } else {
-  satirlar.push('SINIF: KARAR/GEÇMİŞ sorusu → sıra ŞU: (1) defter, (2) Linear, (3) kod/dosya.')
-  satirlar.push('  1) notebooklm ask --notebook ' + DEFTER_TAKIP + ' "<soru>"')
-  satirlar.push('     (takip defteri = "ne konuştuk / niçin"; kod hafızası AYRI: ' + DEFTER_KOD + ')')
-  satirlar.push('  2) Linear: ilgili REC kaydı + "Kararlar" belgesi — defter bayat olabilir.')
-  satirlar.push('  3) Çelişirse KOD/KAYIT kazanır; defter snapshot\'tır, drift eder.')
+  satirlar.push('SINIF: KARAR/GEÇMİŞ sorusu → sıra ŞU: (1) Kanban, (2) sage, (3) ölçüm defteri/belge.')
+  satirlar.push('  1) Kanban: ilgili kart, notları ve karar numarası')
+  satirlar.push('  2) sage: memory_search (konu kelimeleriyle)')
+  satirlar.push('  3) docs/olcum/, docs/audits/, docs/plans/ ve git geçmişi; eski karar yoksa Linear Kararlar arşivi')
   satirlar.push('  4) Transkript araması: ~/.claude/projects/<proje>/*.jsonl içinde anahtar kelime')
   satirlar.push('     (kanca aramayı KENDİ YAPMAZ: ağ/IO gecikmesi her isteme binmesin).')
+  satirlar.push('  Çelişirse KOD/KAYIT kazanır; not ve belge drift eder.')
 }
 
 satirlar.push('⚠CEVABINDA KAYNAK SÖYLE: "defterde şöyle yazıyor" ile "hatırlıyorum" ayrı şeylerdir.')
