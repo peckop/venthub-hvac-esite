@@ -271,6 +271,20 @@ describe('INV-PENCERE-KOPYASI-FF-1 pencere çalışma kopyası güncelleme', { t
     expect(pencereIleriSar(path.join(wt, 'alt')).durum).toBe('ilerlendi')
   })
 
+  it('ARC-351 · yalnız satır sonu yüzünden "M" görünen dosya (diff boş) engel DEĞİL: indeks tazelenir, ileri sarılır', () => {
+    const { wt } = gerideKopya(1)
+    const z = path.join(wt, 'z.txt')
+    fs.rmSync(z)
+    execFileSync('git', ['-c', 'core.autocrlf=true', 'checkout', '--', 'z.txt'], { cwd: wt, stdio: 'ignore' }) // CRLF çıkar, boyutu indekse yazılır
+    expect(fs.readFileSync(z, 'utf8')).toBe('ilgisiz\r\n')
+    fs.writeFileSync(z, 'ilgisiz\n')
+    g(wt, 'config', 'core.autocrlf', 'false')
+    fs.writeFileSync(path.join(wt, 'izlenmeyen.txt'), 'x') // add -u bunu sahnelememeli
+    expect(g(wt, 'status', '--porcelain', '--untracked-files=no'), 'düzenek hayalet değişikliği kurmalı').toContain('z.txt')
+    expect(pencereIleriSar(wt).durum).toBe('ilerlendi')
+    expect(g(wt, 'status', '--porcelain')).toBe('?? izlenmeyen.txt')
+  })
+
   it('(c) KİRLİ izlenen dosya: dokunulmaz (ilgisiz dosya da olsa), yerel değişiklik korunur, sebep yazılır', () => {
     const { wt } = gerideKopya(1)
     fs.writeFileSync(path.join(wt, 'z.txt'), 'pencerenin-yarim-isi\n')
@@ -278,6 +292,7 @@ describe('INV-PENCERE-KOPYASI-FF-1 pencere çalışma kopyası güncelleme', { t
     const s = pencereIleriSar(wt, 'origin/master', {}, PR_BIRLESMIS, SIMDI)
     expect(s.durum).toBe('engelli')
     expect(s.sebep).toMatch(/agac temiz degil \(1 izlenen dosya: .*z\.txt/)
+    expect(g(wt, 'diff', '--cached', '--name-only'), 'yarım iş sahnelenmemeli (ARC-351)').toBe('')
     expect(g(wt, 'rev-parse', 'HEAD')).toBe(once)
     expect(fs.readFileSync(path.join(wt, 'z.txt'), 'utf8')).toBe('pencerenin-yarim-isi\n')
     expect(pencereSatiri(s)).toMatch(/^⚠PENCERE KOPYASI 1 commit GERIDE ve guncellenemedi/)
