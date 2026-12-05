@@ -678,3 +678,26 @@ describe('REC-280 · hafıza indeksi bekçisi UYARI olarak kalıyor ve AYIRT ED�
     expect(/MEMORY_(YUMUSAK_)?ESIK_BAYT\s*=\s*(16384|15800)/.test(s), 'eski yanlış eşik (16384/15800) sabit olarak kalmış').toBe(false)
   })
 })
+
+/** ARC-350: pencere ajanlarının indeksi (`agent-memory/<ajan>/MEMORY.md`) de bekçinin kapsamındadır. */
+describe('INV-HAFIZA-INDEKS · ajan hafızası indeksi', () => {
+  const ajanIndeksi = (): { idx: string; transcript: string } => {
+    const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'ajan-indeks-'))
+    const dizin = path.join(kok, 'agent-memory', 'ops-pencere')
+    fs.mkdirSync(dizin, { recursive: true })
+    const transcript = path.join(kok, 'sahte.jsonl')
+    fs.writeFileSync(transcript, '{}\n', 'utf8')
+    return { idx: path.join(dizin, 'MEMORY.md'), transcript }
+  }
+
+  it('sert eşiği aşan yazım ENGELLENİR ve hangi ajan olduğu söylenir; yumuşak eşik uyarır, küçük yazım susar', () => {
+    const { idx, transcript } = ajanIndeksi()
+    const sert = kos(transcript, { file_path: idx, content: '- satir dolgu metni\n'.repeat(201) })
+    expect(sert.kod).toBe(2)
+    expect(sert.cikti).toContain('Ajan MEMORY.md (ops-pencere)')
+    const yumusak = kos(transcript, { file_path: idx, content: '- satir dolgu metni\n'.repeat(170) })
+    expect(yumusak.kod).toBe(0)
+    expect(yumusak.cikti).toMatch(/YUMUSAK ESIK 160 satir/)
+    expect(kos(transcript, { file_path: idx, content: '- tek satir\n' }).cikti).toBe('')
+  })
+})

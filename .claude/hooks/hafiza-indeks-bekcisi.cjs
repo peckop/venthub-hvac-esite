@@ -61,6 +61,9 @@
  * Tanıma yalnız yola bakar (`memory/departman/<ROL>/MEMORY.md`, harf duyarsız: NTFS); `docs/departman/...`
  * ya da `memory/departman/<ROL>/alt/MEMORY.md` gibi başka yerler susar.
  *
+ * ⭐AJAN HAFIZASI (ARC-350): `.../agent-memory/<ajan>/MEMORY.md` (ve `agent-memory-local`) da tanınır; pencere ajanlarının
+ * indeksi budur ve kapsam dışıydı. Eşikler ana indeksle AYNI; "katlanmış mı" araması ajanın kendi dizininde.
+ *
  * ⛔MUTLAK YOL YAZILMAZ (cetvel §24 — depo 2026-08-15'ten beri PUBLIC, kullanıcı adı taşıyan
  * yol kimlik sızdırır): dizin, yazılan dosyanın kendi yolundan türetilir, gövdeye gömülmez.
  *
@@ -121,7 +124,7 @@ function stdinOku() {
 }
 
 /**
- * Hedef hangi tür hafıza indeksi? `'ana'` (`.../memory/MEMORY.md`), `'departman'`
+ * Hedef hangi tür hafıza indeksi? `'ana'` (`.../memory/MEMORY.md`), `'ajan'` (`.../agent-memory/<ajan>/MEMORY.md`), `'departman'`
  * (`.../memory/departman/<ROL>/MEMORY.md`) ya da `null` (indeks değil → kanca susar).
  * Yalnız ad değil klasör de doğrulanır: ad ölçütü tek başına depodaki ya da bir test klasöründeki
  * başka bir `MEMORY.md`'yi de yakalardı.
@@ -135,6 +138,7 @@ function indeksTuru(filePath) {
   if (path.posix.basename(p) === 'MEMORY.md' && path.posix.basename(path.posix.dirname(p)) === 'memory') return 'ana'
   const s = path.posix.normalize(p).split('/')
   const n = s.length
+  if (n >= 3 && s[n - 1].toLowerCase() === 'memory.md' && /^agent-memory(-local)?$/i.test(s[n - 3])) return 'ajan'
   if (
     n >= 4 &&
     s[n - 1].toLowerCase() === 'memory.md' &&
@@ -242,7 +246,11 @@ function main() {
   const hedef = path.resolve(String(filePath))
   const memoryDir = path.dirname(hedef) // departmanda: departman/<ROL>/ (katlanmış satırın yaşadığı yer)
   const indeksAdi = path.basename(hedef)
-  const ad = departman ? 'Departman MEMORY.md (' + path.basename(memoryDir) + ')' : 'MEMORY.md'
+  const ad = departman
+    ? 'Departman MEMORY.md (' + path.basename(memoryDir) + ')'
+    : tur === 'ajan'
+      ? 'Ajan MEMORY.md (' + path.basename(memoryDir) + ')'
+      : 'MEMORY.md'
   const katlaYeri = departman
     ? 'konu dosyalarina (departman/<ROL>/<konu>.md) bolum olarak tasi, indekste yalniz isaretci birak'
     : 'dizin-*.md dosyalarina bolum olarak tasi, indekste yalniz isaretci birak'
@@ -298,7 +306,7 @@ function main() {
     }
   } else if (bayt >= YUMUSAK_BAYT || satir >= YUMUSAK_SATIR) {
     uyarilar.push(
-      'MEMORY.md yazimdan sonra ' + satir + ' satir / ' + bayt + ' bayt: YUMUSAK ESIK ' +
+      ad + ' yazimdan sonra ' + satir + ' satir / ' + bayt + ' bayt: YUMUSAK ESIK ' +
         YUMUSAK_SATIR + ' satir / ' + YUMUSAK_BAYT + ' bayt asildi. ⛔SATIR EKLEME — once KATLA: ' +
         'eski ders satirlarini dizin-*.md dosyalarina bolum olarak tasi, indekste yalniz isaretci ' +
         'birak. SERT esik ' + SERT_SATIR + ' satir / ' + SERT_BAYT + ' bayt ve orada yazim ' +
