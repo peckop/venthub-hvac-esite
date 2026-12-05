@@ -8,18 +8,18 @@
  * hiçbir oturuma yüklenmedi; kimse görmedi. Üç şerit ayrı ayrı kısalttı (16199 · 16482 ·
  * 14021) ve **son yazan öncekini EZDİ**: KATALOG'un 16199 yazımı üzerine yazıldı.
  *
- * ⭐GERÇEK KIRPMA SINIRI (HARİTA ölçtü, REC-433 1.9, 2026-09-29): 200 SATIR YA DA ~25.000 BAYT,
- * hangisi önce dolarsa. Eski "16384 bayt" yanlış ölçümdü ve yanlış güven verdi (satır sınırı hiç
+ * ⭐GERÇEK KIRPMA SINIRI (HARİTA ölçtü, REC-433 1.9, 2026-09-29): 200 SATIR YA DA 25.000 KARAKTER,
+ * hangisi önce dolarsa (ARC-350, Claude Code 2.1.334 ikilisinden: kırpılmış metnin `length`i; "24.4KB" = 25000/1024). Eski "16384 bayt" yanlış ölçümdü ve yanlış güven verdi (satır sınırı hiç
  * izlenmiyordu). Kırpma modele "Only part of it was loaded" notuyla bildirilir, KULLANICIYA
  * görünmez — bu yüzden taşmayı önceden görmek ve durdurmak tek çare.
  *
  * Üç kol, üç ayrı kusura karşılık gelir:
- *   KOL A — TAŞMA GÖRÜNMÜYOR. YUMUŞAK eşik (160 satır / 20 KB): yazımdan ÖNCE "satır ekleme,
+ *   KOL A — TAŞMA GÖRÜNMÜYOR. YUMUŞAK eşik (160 satır / 20.000 karakter): yazımdan ÖNCE "satır ekleme,
  *           önce katla" der. Ölçülen, YAZIMDAN SONRAKİ dosyadır (Write içeriği, Edit/MultiEdit
  *           uygulanmış hâli) — mevcut dosya değil.
  *   KOL B — KAYIP YAZIM GÖRÜNMÜYOR. KATALOG'un cümlesiyle: *"uyarı kolu taşmayı görür, KAYIP
  *           YAZIMI GÖRMEZ."* Diskteki satırların yeni içerikte kaybolup kaybolmadığını ölçer.
- *   KOL C — UYARI YETMEDİ. SERT eşik (200 satır / 25 KB): yazım sonrası dosya sınırı aşıyorsa
+ *   KOL C — UYARI YETMEDİ. SERT eşik (200 satır / 25.000 karakter): yazım sonrası dosya sınırı aşıyorsa
  *           ve yazım dosyayı KÜÇÜLTMİYORSA yazımı ENGELLER (çıkış 2, sebep modele gider).
  *
  * ⭐KOL B'NİN AYIRT EDİCİ NOKTASI — KATLAMA İLE KAYBI KARIŞTIRMAMAK:
@@ -54,7 +54,7 @@
  * olarak kullanır: yoksa bekçiden geçen bir indeks enjeksiyonda görünmeden kırpılırdı.
  *   - Departman YUMUŞAK eşiği: 60 satır / 8 KB — AŞILINCA (>) UYARIR, ENGEL DEĞİL (60 satırın
  *     kendisi enjeksiyona sığar; kesilen ilk satır 61. satırdır).
- *   - SERT eşik ana indeksle AYNI (200 satır / 25 KB) ve engel dalı TEKTİR (KOL C).
+ *   - SERT eşik ana indeksle sayıca AYNI (200 satır / 25.000; departmanda birim bayt) ve engel dalı TEKTİR (KOL C).
  *   - KOL B'nin "katlanmış mı" araması departmanın KENDİ dizininde yapılır (konu dosyaları
  *     `departman/<ROL>/<konu>.md`); ana hafıza dizininde aranmaz.
  *   - ANA `memory/MEMORY.md` davranışı DEĞİŞMEZ (regresyon testi).
@@ -86,20 +86,20 @@ try {
 }
 
 /**
- * Eşikler — HARİTA'nın ölçtüğü gerçek kırpma sınırı (200 satır YA DA ~25.000 bayt) ve Ops'un
- * kararı (REC-433 1.9): yumuşak 160 satır / 20 KB, sert 200 satır / 25 KB.
- * Bayt sınırı "~" ile ölçüldü (tam değeri bilinmiyor); sert eşik bu yüzden AŞILINCA (>) tetiklenir
- * ve yumuşak eşik ona 5 KB / 40 satır pay bırakır.
+ * Eşikler — gerçek kırpma sınırı 200 satır YA DA 25.000 karakter (ARC-350) ve Ops'un kararı
+ * (REC-433 1.9): yumuşak 160 satır / 20.000, sert 200 satır / 25.000. Claude sınırı AŞILINCA keser,
+ * sert eşik de aşılınca (>) tetiklenir. Birim: ana ve ajan indeksinde karakter; departman indeksi
+ * Claude tarafından yüklenmez, ev hedefi olarak bayt ölçülmeye devam eder.
  */
-const YUMUSAK_BAYT = 20000
+const YUMUSAK_BOY = 20000
 const YUMUSAK_SATIR = 160
-const SERT_BAYT = 25000
+const SERT_BOY = 25000
 const SERT_SATIR = 200
 
 /**
  * DEPARTMAN indeksi yumuşak eşiği = SessionStart enjeksiyonunun üst sınırı (şartname §7).
  * Ana indeksin `>=` ölçütünden FARKLI olarak AŞILINCA (>) uyarır: 60 satır enjeksiyona sığar.
- * Sert eşik (SERT_*) ana indeksle ortaktır.
+ * Sert eşik (SERT_*) sayıca ana indeksle ortaktır; departmanda birim bayttır.
  */
 const DEPARTMAN_YUMUSAK_BAYT = 8000
 const DEPARTMAN_YUMUSAK_SATIR = 60
@@ -261,23 +261,26 @@ function main() {
   } catch {
     mevcut = '' // dosya yok: ilk yazım; kayıp kolu için taban yok, eşikler yine ölçülür
   }
-  const mevcutBayt = Buffer.byteLength(mevcut, 'utf8')
+  // Claude indeksi kırpılmış metnin karakter uzunluğuyla keser; departmanda ev hedefi bayttır.
+  const boy = departman ? (m) => Buffer.byteLength(m, 'utf8') : (m) => m.trim().length
+  const birim = departman ? ' bayt' : ' karakter'
+  const mevcutBoy = boy(mevcut)
   const mevcutSatir = satirSayisi(mevcut)
 
   // Yazımdan SONRAKİ hâl; hesaplanamazsa mevcut dosya ölçülür (eski davranış, yalnız uyarı).
   const sonuc = sonucIcerik(ti, mevcut)
   const olculen = sonuc === null ? mevcut : sonuc
-  const bayt = Buffer.byteLength(olculen, 'utf8')
+  const olculenBoy = boy(olculen)
   const satir = satirSayisi(olculen)
 
   // ---- KOL C: SERT eşik. Engel yalnız yazımın sonucu biliniyorsa ve dosyayı KÜÇÜLTMÜYORSA.
   if (sonuc !== null) {
-    const baytAsti = bayt > SERT_BAYT && bayt >= mevcutBayt
+    const boyAsti = olculenBoy > SERT_BOY && olculenBoy >= mevcutBoy
     const satirAsti = satir > SERT_SATIR && satir >= mevcutSatir
-    if (baytAsti || satirAsti) {
+    if (boyAsti || satirAsti) {
       yaz(
-        '[hafiza-indeks] ⛔YAZIM ENGELLENDI: ' + ad + ' bu yazimdan sonra ' + satir + ' satir / ' + bayt +
-          ' bayt olur; SERT esik ' + SERT_SATIR + ' satir / ' + SERT_BAYT + ' bayt. Bu sinirin ustu ' +
+        '[hafiza-indeks] ⛔YAZIM ENGELLENDI: ' + ad + ' bu yazimdan sonra ' + satir + ' satir / ' + olculenBoy +
+          birim + ' olur; SERT esik ' + SERT_SATIR + ' satir / ' + SERT_BOY + birim + '. Bu sinirin ustu ' +
           'SESSIZCE kirpilir: alt satirlar hicbir oturuma yuklenmez ve kullanici bunu GORMEZ.',
       )
       yaz(
@@ -295,21 +298,21 @@ function main() {
   // ---- KOL A: yumuşak eşik (yazımdan ÖNCE, yazımın SONUCU ölçülür)
   if (departman) {
     // Departman: eşik SessionStart enjeksiyonunun üst sınırı; aşılınca (>) kesilir.
-    if (bayt > DEPARTMAN_YUMUSAK_BAYT || satir > DEPARTMAN_YUMUSAK_SATIR) {
+    if (olculenBoy > DEPARTMAN_YUMUSAK_BAYT || satir > DEPARTMAN_YUMUSAK_SATIR) {
       uyarilar.push(
-        ad + ' yazimdan sonra ' + satir + ' satir / ' + bayt + ' bayt: YUMUSAK ESIK ' +
+        ad + ' yazimdan sonra ' + satir + ' satir / ' + olculenBoy + ' bayt: YUMUSAK ESIK ' +
           DEPARTMAN_YUMUSAK_SATIR + ' satir / ' + DEPARTMAN_YUMUSAK_BAYT + ' bayt asildi (SessionStart ' +
           'enjeksiyonunun ust siniri: asan kisim acilista SESSIZCE kesilir). ⛔SATIR EKLEME — once ' +
-          'KATLA: eski satirlari ' + katlaYeri + '. SERT esik ' + SERT_SATIR + ' satir / ' + SERT_BAYT +
+          'KATLA: eski satirlari ' + katlaYeri + '. SERT esik ' + SERT_SATIR + ' satir / ' + SERT_BOY +
           ' bayt ve orada yazim ENGELLENIR.',
       )
     }
-  } else if (bayt >= YUMUSAK_BAYT || satir >= YUMUSAK_SATIR) {
+  } else if (olculenBoy >= YUMUSAK_BOY || satir >= YUMUSAK_SATIR) {
     uyarilar.push(
-      ad + ' yazimdan sonra ' + satir + ' satir / ' + bayt + ' bayt: YUMUSAK ESIK ' +
-        YUMUSAK_SATIR + ' satir / ' + YUMUSAK_BAYT + ' bayt asildi. ⛔SATIR EKLEME — once KATLA: ' +
+      ad + ' yazimdan sonra ' + satir + ' satir / ' + olculenBoy + ' karakter: YUMUSAK ESIK ' +
+        YUMUSAK_SATIR + ' satir / ' + YUMUSAK_BOY + ' karakter asildi. ⛔SATIR EKLEME — once KATLA: ' +
         'eski ders satirlarini dizin-*.md dosyalarina bolum olarak tasi, indekste yalniz isaretci ' +
-        'birak. SERT esik ' + SERT_SATIR + ' satir / ' + SERT_BAYT + ' bayt ve orada yazim ' +
+        'birak. SERT esik ' + SERT_SATIR + ' satir / ' + SERT_BOY + ' karakter ve orada yazim ' +
         'ENGELLENIR; ustu SESSIZCE kirpilir (2026-09-07: alt dersler hicbir oturuma yuklenmedi).',
     )
   }
