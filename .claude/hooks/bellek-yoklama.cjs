@@ -172,6 +172,15 @@ function satir(ob, simdi, yasiyor = pidYasiyor) {
   return '⚠BELLEK: ' + parca.join(' · ') + ' (' + yasDk + ' dk once olculdu)'
 }
 
+/**
+ * Ağır komut başlatmamak için dar mı? (ARC-343 / OPS-592): boş bellek az YA DA yaşayan tek büyük süreç. Ölçüm yok,
+ * bayat (60 dk) ya da büyük süreç ölmüşse false: ölçemeyen kapı işi atlatmaz.
+ */
+function dar(ob, simdi, yasiyor = pidYasiyor) {
+  if (!ob || typeof ob.ts !== 'number' || (simdi - ob.ts) / 60000 > BAYAT_DK || oluVar(ob, yasiyor)) return false
+  return (typeof ob.bosMb === 'number' && ob.bosMb < ESIK_BOS_MB) || (ob.surecler || []).some((s) => s.mb >= ESIK_SUREC_MB)
+}
+
 function oku() {
   try {
     return JSON.parse(fs.readFileSync(onbellekYolu(), 'utf8'))
@@ -255,6 +264,7 @@ if (require.main === module && process.argv.includes('--tazele')) {
 
 module.exports = {
   satir,
+  dar,
   ipucu,
   oku,
   oluVar,

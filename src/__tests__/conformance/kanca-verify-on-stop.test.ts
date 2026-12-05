@@ -1,5 +1,7 @@
 // @vitest-environment node
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -64,5 +66,47 @@ describe('INV-VERIFY-STOP-1 · tur sonu test kolu', () => {
     expect(s).toMatch(/parcalar\.push\(konumUyarisi\)/)
     expect(s).toMatch(/parcalar\.push\(testOzeti\)/)
     expect(s).toMatch(/systemMessage:\s*parcalar\.join/)
+  })
+})
+
+/**
+ * INV-VERIFY-STOP-2 · ARC-343: bellek darken tam tsc atlanır, eslint kalır. Gerçek süreç; `pnpm` sahte (çağrıları günlüğe yazar).
+ */
+describe('INV-VERIFY-STOP-2 · bellek darken tsc atlanır', { timeout: 60_000 }, () => {
+  function kostur(ob: Record<string, unknown>): { cikti: string; cagrilar: string } {
+    const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-bellek-'))
+    const sid = 'vb-' + path.basename(kok)
+    const gunluk = path.join(kok, 'pnpm.log')
+    fs.writeFileSync(path.join(kok, 'pnpm.cmd'), '@echo %*>>"' + gunluk + '"\r\n')
+    fs.writeFileSync(path.join(kok, 'pnpm'), '#!/bin/sh\necho "$@" >> "' + gunluk + '"\n', { mode: 0o755 })
+    fs.writeFileSync(path.join(kok, 'x.cjs'), 'module.exports = 1\n')
+    fs.writeFileSync(path.join(kok, 'bellek.json'), JSON.stringify(ob))
+    const acc = path.join(os.tmpdir(), 'venthub-edited-' + sid + '.txt')
+    fs.writeFileSync(acc, path.join(kok, 'x.cjs') + '\n')
+    const yolAdi = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH'
+    const r = spawnSync(process.execPath, [KANCA], {
+      cwd: kok,
+      input: JSON.stringify({ session_id: sid }),
+      encoding: 'utf8',
+      env: { ...process.env, [yolAdi]: kok + path.delimiter + process.env[yolAdi], VENTHUB_BELLEK_ONBELLEK: path.join(kok, 'bellek.json'), VENTHUB_BOARD_DIR: kok },
+    })
+    const sonuc = { cikti: r.stdout, cagrilar: fs.existsSync(gunluk) ? fs.readFileSync(gunluk, 'utf8') : '' }
+    fs.rmSync(kok, { recursive: true, force: true })
+    return sonuc
+  }
+
+  it('boş bellek 2 GB altında: tsc çağrılmaz, satır basılır, eslint koşar', () => {
+    const r = kostur({ ts: Date.now(), bosMb: 500, surecler: [] })
+    expect(r.cagrilar).toContain('eslint')
+    expect(r.cagrilar).not.toContain('tsc')
+    expect(r.cikti).toContain('tsc atlandı: bellek')
+  })
+
+  it('bellek yeterli: tsc koşar, atlama satırı yok; bayat ölçüm de atlatmaz', () => {
+    for (const ob of [{ ts: Date.now(), bosMb: 20000, surecler: [] }, { ts: Date.now() - 3 * 3600_000, bosMb: 500, surecler: [] }]) {
+      const r = kostur(ob)
+      expect(r.cagrilar).toContain('tsc')
+      expect(r.cikti).not.toContain('tsc atlandı')
+    }
   })
 })

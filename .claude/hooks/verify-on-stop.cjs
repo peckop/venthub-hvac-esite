@@ -164,11 +164,19 @@ if (uniq.length === 0) cikis(0);
 spawnSync('pnpm', ['exec', 'eslint', '--fix', ...uniq], { shell: true, stdio: 'ignore' });
 
 // 2) tsc --noEmit --pretty false (8GB; parse edilebilir tek-satır hata çıktısı)
-const tsc = spawnSync('pnpm', ['exec', 'tsc', '--noEmit', '--pretty', 'false'], {
-  shell: true,
-  encoding: 'utf8',
-  env: Object.assign({}, process.env, { NODE_OPTIONS: '--max-old-space-size=8192' }),
-});
+// ARC-343 (OPS-592): bellek darken tam tsc ATLANIR (ağır komut kuralı); eslint ve ilgili test kolu aynen koşar.
+let bellekDar = false;
+try {
+  const by = require(path.join(__dirname, 'bellek-yoklama.cjs'));
+  bellekDar = by.dar(by.oku(), Date.now());
+} catch { /* ölçülemedi: bugünkü davranış */ }
+const tsc = bellekDar
+  ? { stdout: '', stderr: '' }
+  : spawnSync('pnpm', ['exec', 'tsc', '--noEmit', '--pretty', 'false'], {
+    shell: true,
+    encoding: 'utf8',
+    env: Object.assign({}, process.env, { NODE_OPTIONS: '--max-old-space-size=8192' }),
+  });
 
 const out = ((tsc.stdout || '') + (tsc.stderr || '')).toString();
 const editedRel = new Set(uniq.map((f) => path.relative(repoRoot, f).replace(/\\/g, '/')));
@@ -257,6 +265,7 @@ try {
 
 const parcalar = [];
 if (konumUyarisi) parcalar.push(konumUyarisi);
+if (bellekDar) parcalar.push('tsc atlandı: bellek');
 if (typeErrors.length > 0) {
   parcalar.push(
     `⚠️ verify-on-stop: bu turda düzenlenen dosyalarda tip hatası var:\n` +
