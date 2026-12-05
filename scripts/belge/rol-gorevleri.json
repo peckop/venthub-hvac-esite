@@ -117,7 +117,7 @@
           "tetikAyrinti": ".claude/hooks/belge-satiri.cjs her mesajda önbelleği okur, 6 saatten eskiyse ölçümü arka planda başlatır ve eşik aşılınca ⚠BELGE satırını basar (REC-400 D2; kanca kurulumu ARAÇ'ın)",
           "bagli": "evet",
           "cikti": "⚠BELGE satırı her mesajda (eşik üstündeyse); bayat ya da kırık belge için HARİTA kartı",
-          "esik": "Çekirdek belge 14 gün, kod haritası 7 gün, kırık yol 1, hafıza indeksi 160 satır ya da 20.000 bayt (yumuşak), önbellek 24 saat (belge-yonetimi-standard.md eşik tablosu)"
+          "esik": "Çekirdek belge 14 gün, kod haritası 7 gün, kırık yol 1, hafıza indeksi 160 satır ya da 20.000 karakter (yumuşak), önbellek 24 saat (belge-yonetimi-standard.md eşik tablosu)"
         },
         {
           "gorev": "Rol kartları, kurallar dosyaları ve açılış özetinin üreticiyle birebir kalması ve bayt sınırlarının aşılmaması",
