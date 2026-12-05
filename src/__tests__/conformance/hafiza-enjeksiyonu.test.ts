@@ -227,8 +227,8 @@ describe('INV-HAFIZA-ENJEKSIYONU-1 · kisa istem / komut arama YAPMAZ', () => {
 
 describe('INV-HAFIZA-ENJEKSIYONU-1b · ARC-342: durum/rapor sozcukleri konu eslesmesi sayilmaz', () => {
   it('yalniz jenerik sozcukleri paylasan ders BASILMAZ; gercek konu sozcugu paylasan basilir', async () => {
-    const jenerikDers = 'Recep karar tablosu: kart durumu sorumlu sirada bitti diye rapor edilir.'
-    const istem = 'kart durumu tablosu: sorumlu kim, sirada ne, rapor bitti mi'
+    const jenerikDers = 'Recep karar: kart sorumlu sirada beklemede bitti diye rapor edilir.'
+    const istem = 'kart sorumlu sirada beklemede rapor bitti mi migration'
     const kos = async (metin: string, ist: string) => {
       const f = sahtePort([ders('01JENERIK', metin)])
       return M.konuEnjekte({ girdi: { prompt: ist, session_id: 'oturum-jenerik' }, portAc: f.portAc, daemonCanli: () => true, pano: geciciDizin('jenerik') })

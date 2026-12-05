@@ -239,7 +239,7 @@ const JENERIK_BELIRTEC = new Set(
   (
     'beklemede recep sorumlu durum onerim sirada bitti suruyor kirmizi onayinda baslamadi tablo ' +
     'senden istenen istemiyor kart karar departman pencere kanban rapor ozet sonuc ders ' +
-    'dosya kanit olculdu olculmedi yapildi yapilacak arac araclar durumu sorusu nasil'
+    'dosya kanit olculdu olculmedi yapildi yapilacak'
   ).split(' '),
 )
 /** Kullanım eşleşmesi için en az ortak AYIRT EDİCİ belirteç (OPS: ≥3). */
@@ -419,8 +419,7 @@ async function konuEnjekte({
     const istem = sorguMetni(girdi && girdi.prompt)
     if (!istemUygunMu(istem)) return ''
     if (!daemonCanli()) return ''
-    // ARC-342: durum tablosu ve rapor sözcükleri (JENERIK_BELIRTEC) her istemde geçer; konu eşleşmesi sayılmaz.
-    const terimler = icerikTerimleri(istem).filter((t) => ayirtEdiciMi(t.kat))
+    const terimler = icerikTerimleri(istem)
     if (terimler.length < ASGARI_ORTAK_TERIM) return ''
 
     const port = await portAc()
@@ -443,6 +442,8 @@ async function konuEnjekte({
     const gorulen = new Set(okunan.satirlar.filter((s) => s.nesil === okunan.guncelNesil).map((s) => s.id))
 
     const gerekli = gerekliOrtakTerim(terimler.length)
+    // ARC-342: durum tablosu ve rapor sözcükleri (JENERIK_BELIRTEC) her istemde geçer; ders YALNIZ onlarla eşleşiyorsa basılmaz.
+    const konuTerimleri = terimler.filter((t) => ayirtEdiciMi(t.kat))
     const adaylar = []
     const uzunlar = []
     for (const m of sonuc) {
@@ -452,6 +453,7 @@ async function konuEnjekte({
       const metin = tekSatir(m.text)
       if (!metin) continue
       if (ortakTerimSayisi(terimler, metin) < gerekli) continue
+      if (ortakTerimSayisi(konuTerimleri, metin) < 1) continue
       if (metin.length > DERS_BASINA_KARAKTER) {
         uzunlar.push({ id: m.id, metin }) // güvenlik tavanı: kırpılmaz, BASILMAZ, başlığı+sayısı nota gider
         continue
