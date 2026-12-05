@@ -118,22 +118,38 @@ function ileriSar(agac, uzak = 'origin/master') {
  *   (a) ağaç temiz ve dal ff edilebiliyorsa (origin'de olmayan commit yok) → `merge --ff-only origin/master`;
  *   (b) ağaç temiz, dalın kendi commit'leri var ama dalın PR'ı BİRLEŞMİŞ (gh: --state merged dolu) ya da `git cherry`
  *       boş (commit'lerin hepsi master'da) → eski dala DOKUNULMAZ, origin/master'dan yeni dal: `switch -c <rol>/pencere-<tarih>`;
- *   (c) aksi hâlde (kirli izlenen dosya, ayrık HEAD, birleşmemiş kendi commit) → DOKUNULMAZ, tek satır uyarı.
- * Merge fallback YOK: açık PR dalına master birleştirmek PR farkını değiştirir. Stash/reset/checkout YOK. Ağ yok
+ *   (c) ağaç temiz, birleşmemiş kendi commit'i var, dal PENCERE DALI (`<rol>/pencere-<tarih>`), AÇIK PR'ı yok (gh ölçtü)
+ *       ve süren bir birleştirme yok → origin/master dala birleştirilir; çakışırsa `merge --abort` ve uyarı (ARC-341);
+ *   (d) aksi hâlde (kirli izlenen dosya, ayrık HEAD, iş/PR dalında birleşmemiş commit) → DOKUNULMAZ, tek satır uyarı.
+ * İş/PR dalına merge YOK: açık PR dalına master birleştirmek PR farkını değiştirir. Stash/reset/checkout YOK. Ağ yok
  * (origin/master bütün worktree'lerde ortak ref); gh cevapsızsa yalnız `git cherry`e bakılır. Vana: VENTHUB_PENCERE_FF=0.
  * `prBirlesmis` testte yerine konur: (dal) → true | false | null (ölçülemedi).
- * @returns {{durum:'guncel'|'ilerlendi'|'yeni-dal'|'engelli'|'olcemedi'|'kapali', geride?:number, sebep?:string, dal?:string, yeniDal?:string}}
+ * @returns {{durum:'guncel'|'ilerlendi'|'birlesti'|'yeni-dal'|'engelli'|'olcemedi'|'kapali', geride?:number, sebep?:string, dal?:string, yeniDal?:string}}
  */
 const PR_DEPO = 'peckop/venthub-hvac-esite'
-function prBirlesmisGh(dal) {
+const PENCERE_DALI = /^[a-z0-9-]+\/pencere-\d{4}-\d{2}-\d{2}(-\d+)?$/
+function prVarGh(dal, durum) {
   try {
-    const cikti = execFileSync('gh', ['pr', 'list', '--repo', PR_DEPO, '--head', dal, '--state', 'merged', '--json', 'number', '--jq', 'length'], {
+    const cikti = execFileSync('gh', ['pr', 'list', '--repo', PR_DEPO, '--head', dal, '--state', durum, '--json', 'number', '--jq', 'length'], {
       encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
     }).trim()
     const n = Number(cikti)
     return Number.isFinite(n) ? n > 0 : null
   } catch {
     return null
+  }
+}
+
+const prBirlesmisGh = (dal) => prVarGh(dal, 'merged')
+const prAcikGh = (dal) => prVarGh(dal, 'open')
+
+/** Süren (commit'lenmemiş) birleştirme var mı? Varsa dokunulmaz: `merge --abort` kullanıcının çözümünü silerdi. */
+function birlestirmeSuruyor(agac) {
+  try {
+    git(agac, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'])
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -161,7 +177,7 @@ function yeniDalAdi(agac, dal, simdi) {
   return null
 }
 
-function pencereIleriSar(cwd, uzak = 'origin/master', env = process.env, prBirlesmis = prBirlesmisGh, simdi = new Date()) {
+function pencereIleriSar(cwd, uzak = 'origin/master', env = process.env, prBirlesmis = prBirlesmisGh, simdi = new Date(), prAcik = prAcikGh) {
   if (env.VENTHUB_PENCERE_FF === '0') return { durum: 'kapali' }
   let o
   try {
@@ -186,6 +202,20 @@ function pencereIleriSar(cwd, uzak = 'origin/master', env = process.env, prBirle
   // (b) kendi commit'leri var: yalnız dalın işi bitmişse (PR birleşmiş ya da commit'ler master'da) yeni dal
   const cherry = cherryFarki(o.agac, uzak)
   const pr = cherry === 0 ? true : prBirlesmis(o.dal)
+  if (!(pr === true || cherry === 0) && PENCERE_DALI.test(o.dal)) {
+    if (birlestirmeSuruyor(o.agac)) return { durum: 'engelli', ...baz, sebep: 'suren bir birlestirme var (MERGE_HEAD); dokunulmadi' }
+    const acik = prAcik(o.dal)
+    if (acik !== false) {
+      return { durum: 'engelli', ...baz, sebep: "'" + o.dal + "' " + (acik ? 'dalinda acik PR var' : 'icin acik PR olculemedi') + '; birlestirilmedi' }
+    }
+    try {
+      git(o.agac, ['merge', '--no-edit', uzak], 60000)
+    } catch (e) {
+      try { git(o.agac, ['merge', '--abort']) } catch { /* merge hiç başlamadıysa abort edilecek şey yok */ }
+      return { durum: 'engelli', ...baz, sebep: 'birlestirme reddedildi: ' + String((e && (e.stdout || e.stderr || e.message)) || e).trim().slice(0, 120) }
+    }
+    return { durum: 'birlesti', ...baz }
+  }
   if (!(pr === true || cherry === 0)) {
     return { durum: 'engelli', ...baz, sebep: "'" + o.dal + "' dalinda master'da olmayan " + o.ileride + ' commit var' + (pr === null ? ' (PR durumu olculemedi)' : ' ve PR i birlesmemis') }
   }
@@ -204,6 +234,9 @@ function pencereSatiri(s) {
   if (!s || s.durum === 'guncel' || s.durum === 'kapali') return ''
   if (s.durum === 'ilerlendi') {
     return 'PENCERE KOPYASI ' + s.geride + ' commit ileri sarildi (' + s.dal + '): kancalar/kurallar guncel; settings.json degistiyse pencereyi yeniden ac.\n'
+  }
+  if (s.durum === 'birlesti') {
+    return 'PENCERE KOPYASI ' + s.geride + ' commit geride idi, origin/master pencere dalina birlestirildi (' + s.dal + '): kancalar/kurallar guncel; settings.json degistiyse pencereyi yeniden ac.\n'
   }
   if (s.durum === 'yeni-dal') {
     return "PENCERE KOPYASI: '" + s.dal + "' dalinin isi bitmis (PR birlesmis); eski dala dokunulmadi, origin/master'dan yeni dal '" + s.yeniDal + "' acildi (" + s.geride + ' commit geride idi): kancalar/kurallar guncel.\n'

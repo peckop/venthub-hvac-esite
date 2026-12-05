@@ -217,24 +217,32 @@ describe('INV-ANA-AGAC-TAZE-1 ana ağaç tazeliği', { timeout: GIT_SURE }, () =
  * ⭐NİÇİN: kancalar/kurallar pencerenin çalışma kopyasından koşar; kopyalar master'ın 2-121 commit gerisindeydi ve
  * #2324'teki yeni COMPACT YAKIN metni pencerelere hiç ulaşmadı. Sıra: (a) temiz + ff edilebilir → ff-only; (b) temiz,
  * dalın PR'ı birleşmiş (ya da commit'leri master'da) → eski dala dokunmadan origin/master'dan yeni dal; (c) aksi hâlde
- * (kirli, ayrık HEAD, birleşmemiş kendi commit) dokunma + uyarı. Merge fallback YOK (açık PR farkını değiştirir).
+ * (kirli, ayrık HEAD, iş dalında birleşmemiş kendi commit) dokunma + uyarı. İş/PR dalına merge YOK; yalnız pencere
+ * dalına (`<rol>/pencere-<tarih>`) origin/master birleştirilir, çakışırsa geri alınır (ARC-341).
  * Durum üretilir: bare origin + ana ağaç + geride bırakılmış worktree. Makinenin gerçek deposuna dokunulmaz.
  */
 type PencereSonuc = { durum: string; geride?: number; sebep?: string; dal?: string; yeniDal?: string }
 const pencereIleriSar = (tazelik as unknown as {
-  pencereIleriSar: (cwd: string, uzak?: string, env?: Record<string, string>, pr?: (dal: string) => boolean | null, simdi?: Date) => PencereSonuc
+  pencereIleriSar: (cwd: string, uzak?: string, env?: Record<string, string>, pr?: (dal: string) => boolean | null, simdi?: Date, prAcik?: (dal: string) => boolean | null) => PencereSonuc
 }).pencereIleriSar
 const pencereSatiri = (tazelik as unknown as { pencereSatiri: (s: PencereSonuc | null) => string }).pencereSatiri
 const SIMDI = new Date(2026, 10, 7, 12, 0, 0)
 const PR_BIRLESMIS = (): boolean | null => true
 const PR_ACIK = (): boolean | null => false
 const PR_YOK = (): boolean | null => null
+const ACIK_PR_YOK = (): boolean | null => false
 
 /** wt: 'serit' dalı, kurulum sonrası N commit geriye alınmış (HEAD~N); origin/master N commit önde. */
 function gerideKopya(n: number): { wt: string; ana: string } {
   const k = kurulum(n)
   g(k.wt, 'reset', '-q', '--hard', `HEAD~${n}`)
   return { wt: k.wt, ana: k.ana }
+}
+
+/** Birleştirme commit'i için kimlik: test ortamında global git ayarı yok, gerçek makinede var. */
+function kimlikVer(wt: string): void {
+  g(wt, 'config', 'user.name', 't')
+  g(wt, 'config', 'user.email', 't@t')
 }
 
 /** Pencerenin dalına origin'de olmayan bir yerel commit ekler (PR'ı birleşmiş/birleşmemiş dal benzetimi). */
@@ -353,6 +361,86 @@ describe('INV-PENCERE-KOPYASI-FF-1 pencere çalışma kopyası güncelleme', { t
     expect(g(wt, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('serit')
   })
 
+  it('(ARC-341) pencere dalında birleşmemiş commit: origin/master birleştirilir, yerel commit korunur, kopya güncel', () => {
+    const { wt } = gerideKopya(2)
+    g(wt, 'branch', '-m', 'serit', 'ops/pencere-2026-11-20-2')
+    kimlikVer(wt)
+    const yerel = yerelCommit(wt)
+    const s = pencereIleriSar(wt, 'origin/master', {}, PR_ACIK, SIMDI, ACIK_PR_YOK)
+    expect(s).toMatchObject({ durum: 'birlesti', geride: 2, dal: 'ops/pencere-2026-11-20-2' })
+    expect(tazelik.olc(wt).geride).toBe(0)
+    expect(g(wt, 'rev-parse', 'HEAD^1')).toBe(yerel)
+    expect(pencereSatiri(s)).toContain('pencere dalina birlestirildi')
+  })
+
+  it('(ARC-341) ⛔ çakışan pencere dalı: birleştirme geri alınır, HEAD aynı, ağaç temiz, uyarı', () => {
+    const { wt } = gerideKopya(1)
+    g(wt, 'branch', '-m', 'serit', 'ops/pencere-2026-11-20')
+    kimlikVer(wt)
+    const once = yerelCommit(wt, 'a.txt')
+    const s = pencereIleriSar(wt, 'origin/master', {}, PR_ACIK, SIMDI, ACIK_PR_YOK)
+    expect(s.durum).toBe('engelli')
+    expect(s.sebep).toMatch(/birlestirme reddedildi[\s\S]*(CONFLICT|Auto-merging)/)
+    expect(g(wt, 'rev-parse', 'HEAD')).toBe(once)
+    // temizlik modülün kendi git ayarıyla ölçülür (testin autocrlf=false'u Windows'ta sahte fark gösterir); MERGE_HEAD kalmamalı
+    expect(tazelik.olc(wt).kirli).toEqual([])
+    expect(() => g(wt, 'rev-parse', '--verify', '--quiet', 'MERGE_HEAD')).toThrow()
+    expect(pencereSatiri(s)).toMatch(/^⚠PENCERE KOPYASI/)
+  })
+
+  it.each([
+    ['açık PR', (): boolean | null => true, /dalinda acik PR var/],
+    ['gh cevapsız', (): boolean | null => null, /acik PR olculemedi/],
+  ])('(ARC-341) pencere dalında %s: birleştirilmez', (_ad, prAcik, sebep) => {
+    const { wt } = gerideKopya(1)
+    g(wt, 'branch', '-m', 'serit', 'ops/pencere-2026-11-20')
+    kimlikVer(wt)
+    const once = yerelCommit(wt)
+    const s = pencereIleriSar(wt, 'origin/master', {}, PR_ACIK, SIMDI, prAcik)
+    expect(s.sebep).toMatch(sebep)
+    expect(g(wt, 'rev-parse', 'HEAD')).toBe(once)
+  })
+
+  it.each(['arac/pencere-kopya-x', 'fix/pencere-notu', 'ops/pencere-2026-11-20-ek'])(
+    '(ARC-341) pencere dalı biçiminde OLMAYAN %s birleştirilmez',
+    (dal) => {
+      const { wt } = gerideKopya(1)
+      g(wt, 'branch', '-m', 'serit', dal)
+      kimlikVer(wt)
+      const once = yerelCommit(wt)
+      expect(pencereIleriSar(wt, 'origin/master', {}, PR_ACIK, SIMDI, ACIK_PR_YOK).durum).toBe('engelli')
+      expect(g(wt, 'rev-parse', 'HEAD')).toBe(once)
+    },
+  )
+
+  it('(ARC-341) PR\'ı BİRLEŞMİŞ pencere dalı birleştirilmez, yeni dal açılır', () => {
+    const { wt } = gerideKopya(1)
+    g(wt, 'branch', '-m', 'serit', 'ops/pencere-2026-11-01')
+    yerelCommit(wt)
+    expect(pencereIleriSar(wt, 'origin/master', {}, PR_BIRLESMIS, SIMDI, ACIK_PR_YOK).durum).toBe('yeni-dal')
+  })
+
+  it('(ARC-341) ⛔ süren birleştirme silinmez: MERGE_HEAD ve HEAD yerinde kalır', () => {
+    const { wt } = gerideKopya(1)
+    g(wt, 'branch', '-m', 'serit', 'ops/pencere-2026-11-20')
+    kimlikVer(wt)
+    // yan dalla çakıştır, "bizimki" ile çöz, commit atma: porcelain boş görünür ama MERGE_HEAD durur
+    g(wt, 'checkout', '-q', '-b', 'yan')
+    yerelCommit(wt, 'c.txt')
+    g(wt, 'checkout', '-q', 'ops/pencere-2026-11-20')
+    fs.writeFileSync(path.join(wt, 'c.txt'), 'bizimki\n')
+    g(wt, 'add', 'c.txt')
+    g(wt, 'commit', '-q', '-m', 'bizim')
+    expect(() => g(wt, 'merge', 'yan')).toThrow()
+    g(wt, 'checkout', '--ours', 'c.txt')
+    g(wt, 'add', 'c.txt')
+    const once = g(wt, 'rev-parse', 'HEAD')
+    const s = pencereIleriSar(wt, 'origin/master', {}, PR_ACIK, SIMDI, ACIK_PR_YOK)
+    expect(s.sebep).toMatch(/suren bir birlestirme var/)
+    expect(g(wt, 'rev-parse', 'HEAD')).toBe(once)
+    expect(g(wt, 'rev-parse', '--verify', 'MERGE_HEAD')).toBeTruthy()
+  })
+
   it('(c) ayrık HEAD: dokunulmaz', () => {
     const { wt } = gerideKopya(1)
     g(wt, 'checkout', '-q', '--detach')
@@ -380,6 +468,10 @@ describe('INV-PENCERE-KOPYASI-FF-1 pencere çalışma kopyası güncelleme', { t
     const modul = fs.readFileSync(path.join(KOK, 'scripts', 'hijyen', 'ana-agac-tazelik.cjs'), 'utf8')
     expect(modul).toContain("env.VENTHUB_PENCERE_FF === '0'")
     expect(modul, 'reset/stash/checkout/force/rebase/push yok; merge yalnız --ff-only').not.toMatch(/'reset'|'stash'|'checkout'|'--force'|'rebase'|'push'/)
-    expect(modul.match(/'merge'/g)?.length, 'merge yalnız ff-only çağrılarında').toBe(modul.match(/'merge', '--ff-only'/g)?.length)
+    expect(modul.match(/'merge'/g)?.length, 'merge: ff-only, pencere dalı birleştirmesi ve onun geri alınması').toBe(
+      modul.match(/'merge', '(--ff-only|--no-edit|--abort)'/g)?.length,
+    )
+    expect(modul.match(/'merge', '--no-edit'/g)?.length, 'ff olmayan birleştirme tek yerde').toBe(1)
+    expect(modul).toContain('PENCERE_DALI.test(o.dal)')
   })
 })
