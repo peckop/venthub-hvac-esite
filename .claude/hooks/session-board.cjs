@@ -504,7 +504,7 @@ if (source === 'compact' || source === 'clear') {
 }
 /**
  * Durum dosyasının SON bloğu. compact'ta oturum kimliğiyle bulunur; startup/clear'da kimlik YENİDİR (ARC-344, OPS-593),
- * dosya `ipucu` ile ajan anahtarından (rol adı) bulunur. "Bulunamadı" uyarısı yalnız compact'ta basılır.
+ * dosya `ipucu` ile ajan anahtarından (rol adı) bulunur. Dosya yoksa üç açılışta da SÖYLENİR (sessizlik "blok basılmadı" sanıldı).
  */
 function durumBolumu(ipucu) {
   try {
@@ -525,6 +525,10 @@ function durumBolumu(ipucu) {
       bolum('durum', 2,
         '⚠DURUM DOSYAN BULUNAMADI — compact oncesi yazilmamis demektir. Ne kaybettigini ' +
         'bilmiyorsun; ilerlemeden once panoyu ve son PR/commit durumunu OLC.\n')
+    } else {
+      bolum('durum', 2,
+        `⚠DURUM DOSYAN YOK: bu rolun hafiza dizininde durum dosyasi bulunamadi; basilacak blok yok. ` +
+        `Ana hafiza dizinine ${ipucu.slug}-serit-durumu.md yaz (son blok '## ' basligiyla).\n`)
     }
   } catch (e) {
     // Kanca oturumu bloklamaz ama sessiz de gecmez: sebep bilinmeli.
@@ -682,7 +686,7 @@ try {
   }
   // ARC-344: temizlik (clear) ve yeni açılışta da son blok basılır; kimlik devrinden SONRA, yalnız departman penceresinde.
   if (agentRolu && (source === 'startup' || source === 'clear')) {
-    durumBolumu({ cwd: input.cwd, agentType: input.agent_type })
+    durumBolumu({ cwd: input.cwd, agentType: input.agent_type, slug: pencereKimligi.rolSlug(agentRolu) })
   }
   // compact/clear girdisinde session_title YOK (belge: yalnız startup/resume/fork); pid kaydındaki ad (`~/.claude/sessions`)
   // her açılış türünde okunur. Rol ipucudur, ad taahhüdü değil; claim'li pencere bunu kullanmaz (yukarıdaki `mine.lane`).
