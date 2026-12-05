@@ -162,6 +162,13 @@ describe('INV-KANCA-GONDERIM-1 · gerçek süreç ve kayıt', () => {
     expect(JSON.parse(b.stdout).systemMessage).toContain('karisilmadi')
   })
 
+  it('süreç: SessionStart çıktısı SessionStart olayı adıyla döner (başka adla bağlama girmez)', () => {
+    pano = fs.mkdtempSync(path.join(gecici, 'pano-'))
+    surec(emir())
+    const r = surec({ ...OPS, hook_event_name: 'SessionStart', source: 'compact' })
+    expect(JSON.parse(r.stdout).hookSpecificOutput.hookEventName).toBe('SessionStart')
+  })
+
   it('süreç: başka yazar kilidi tutarken defterin üstüne yazılmaz (paralel gönderim satır ezmesin)', () => {
     pano = fs.mkdtempSync(path.join(gecici, 'pano-'))
     fs.writeFileSync(path.join(pano, 'ops-acik-gonderimler.json.kilit'), '')
