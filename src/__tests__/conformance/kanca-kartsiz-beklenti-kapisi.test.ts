@@ -244,7 +244,7 @@ describe('INV-KARTSIZ-KAPI-6: süreç — çıkış kodları', () => {
     expect(r.stderr).toContain('KARTSIZ')
     expect(r.stderr).toContain('Kartsız: <sebep>')
     // ARC-347: ilk engel koşulun tamamını söyler (satır şartı + izinli gerekçe listesi).
-    for (const parca of ['RECEP YETKİSİ: <gerekçe>', 'canlı yazım', 'dış kişiye Recep adına yazışma']) expect(r.stderr).toContain(parca)
+    for (const parca of ['RECEP YETKİSİ: <gerekçe>', 'canlı yazım', 'dış kişiye Recep adına yazışma', 'OPS\'a SendMessage']) expect(r.stderr).toContain(parca)
   })
 
   it('geçerli kartlı istek → exit 0', () => {
