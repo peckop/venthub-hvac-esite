@@ -300,7 +300,7 @@ describe('REC-280 · hafıza indeksi bekçisi UYARI olarak kalıyor ve AYIRT ED�
     expect(r.cikti.trim(), 'boşluk farkı kayıp sayıldı — kol her dokunuşta yalancı uyarı basar').toBe('')
   })
 
-  it('YUMUŞAK EŞİK (bayt): 20000 üstünde UYARIR, altında SUSAR — ve YAZIMIN SONUCU ölçülür (ikinci ayırt edici çift)', () => {
+  it('YUMUŞAK EŞİK (karakter): 20000 üstünde UYARIR, altında SUSAR — ve YAZIMIN SONUCU ölçülür (ikinci ayırt edici çift)', () => {
     const { idx, transcript, ham } = fiksturKur()
 
     const altinda = kos(transcript, { file_path: idx, content: `${ham}- [Yeni](y.md) — eklendi\n` })
@@ -308,7 +308,7 @@ describe('REC-280 · hafıza indeksi bekçisi UYARI olarak kalıyor ve AYIRT ED�
 
     const buyuk = `${ham}- [Dolgu](d.md) — ${'x'.repeat(17500)}\n`
     fs.writeFileSync(idx, buyuk, 'utf8')
-    expect(fs.statSync(idx).size, 'fikstür yumuşak eşiği aşmıyor; kol boş koşar').toBeGreaterThanOrEqual(20000)
+    expect(buyuk.trim().length, 'fikstür yumuşak eşiği aşmıyor; kol boş koşar').toBeGreaterThanOrEqual(20000)
     const ustunde = kos(transcript, { file_path: idx, content: `${buyuk}- [Yeni](y.md) — eklendi\n` })
     expect(ustunde.kod, 'yumuşak eşik yazımı engelledi — engel yalnız sert eşikte').toBe(0)
     expect(ustunde.cikti, 'yumuşak eşik uyarısı yok — taşma yine ancak OTOPSİDE görülür').toMatch(/YUMUSAK ESIK/)
@@ -339,13 +339,23 @@ describe('REC-280 · hafıza indeksi bekçisi UYARI olarak kalıyor ve AYIRT ED�
       expect(sinirda.kod, '200 satır (sınırın kendisi) engellendi — sınır dahil değil').toBe(0)
     })
 
-    it('⭐BAYT sert eşiği: 25.000 baytı aşan sonuç ENGELLENİR, altı GEÇER', () => {
+    it('⭐KARAKTER sert eşiği: 25.000 karakteri aşan sonuç ENGELLENİR, altı GEÇER', () => {
       const { idx, transcript, ham } = fiksturKur()
-      const buyuk = `${ham}- [Dolgu](d.md) — ${'x'.repeat(22500)}\n` // ~25,4 KB
-      expect(Buffer.byteLength(buyuk)).toBeGreaterThan(25000)
-      expect(kos(transcript, { file_path: idx, content: buyuk }).kod, 'bayt sert eşiği aşıldı ama yazım geçti').toBe(2)
-      const altinda = `${ham}- [Dolgu](d.md) — ${'x'.repeat(19000)}\n` // ~22,7 KB: yumuşakta uyarır, engellemez
+      const buyuk = `${ham}- [Dolgu](d.md) — ${'x'.repeat(23500)}\n`
+      expect(buyuk.trim().length).toBeGreaterThan(25000)
+      expect(kos(transcript, { file_path: idx, content: buyuk }).kod, 'karakter sert eşiği aşıldı ama yazım geçti').toBe(2)
+      const altinda = `${ham}- [Dolgu](d.md) — ${'x'.repeat(19000)}\n` // yumuşakta uyarır, engellemez
       expect(kos(transcript, { file_path: idx, content: altinda }).kod).toBe(0)
+    })
+
+    it('ARC-350 · birim KARAKTER: baytı 25.000 üstü ama karakteri altı olan Türkçe indeks GEÇER', () => {
+      const { idx, transcript, ham } = fiksturKur()
+      const turkce = `${ham}- [Dolgu](d.md) — ${'ş'.repeat(15000)}\n`
+      expect(Buffer.byteLength(turkce)).toBeGreaterThan(25000)
+      expect(turkce.trim().length).toBeLessThan(25000)
+      const r = kos(transcript, { file_path: idx, content: turkce })
+      expect(r.kod, 'bayt sayılıyor: Claude bu dosyayı kesmez').toBe(0)
+      expect(r.cikti).not.toMatch(/YAZIM ENGELLENDI/)
     })
 
     it('⭐KÜÇÜLTEN yazım ENGELLENMEZ: zaten sert eşiğin üstündeki dosyada katlama adımı geçer (kapı kilitlenmez)', () => {
@@ -546,7 +556,7 @@ describe('REC-280 · hafıza indeksi bekçisi UYARI olarak kalıyor ve AYIRT ED�
       const uyari = kos(f.transcript, { file_path: f.anaIdx, content: anaSatirlari(160) })
       expect(yumusakUyari(uyari), 'ana indeks 160. satırda (>=) uyarmadı').toBe(true)
       expect(uyari.cikti, 'ana indeks uyarısı departman diliyle konuşuyor').not.toMatch(/Departman|enjeksiyon/)
-      expect(uyari.cikti).toMatch(/YUMUSAK ESIK 160 satir \/ 20000 bayt/)
+      expect(uyari.cikti).toMatch(/YUMUSAK ESIK 160 satir \/ 20000 karakter/)
       expect(kos(f.transcript, { file_path: f.anaIdx, content: anaSatirlari(201) }).kod).toBe(2)
       expect(kos(f.transcript, { file_path: f.anaIdx, content: anaSatirlari(200) }).kod).toBe(0)
     })
@@ -648,7 +658,7 @@ describe('REC-280 · hafıza indeksi bekçisi UYARI olarak kalıyor ve AYIRT ED�
         { ad: 'departman satır ölçütü > yerine >=', eski: 'satir > DEPARTMAN_YUMUSAK_SATIR', yeni: 'satir >= DEPARTMAN_YUMUSAK_SATIR', dusen: ['d60Sessiz'] },
         { ad: 'departman tanınmıyor (klasör adı bozuk)', eski: "s[n - 3].toLowerCase() === 'departman'", yeni: "s[n - 3].toLowerCase() === 'departmanX'", dusen: ['d61Uyarir', 'd201Engel', 'dBaytUyarir'] },
         { ad: 'departmana sert eşik uygulanmıyor', eski: 'if (sonuc !== null) {', yeni: 'if (sonuc !== null && !departman) {', dusen: ['d201Engel'] },
-        { ad: 'ana indeks departman eşiğini kullanıyor (sızıntı)', eski: '} else if (bayt >= YUMUSAK_BAYT || satir >= YUMUSAK_SATIR) {', yeni: '} else if (bayt >= DEPARTMAN_YUMUSAK_BAYT || satir >= DEPARTMAN_YUMUSAK_SATIR) {', dusen: ['ana61Sessiz', 'anaBayt8100Sessiz'] },
+        { ad: 'ana indeks departman eşiğini kullanıyor (sızıntı)', eski: '} else if (olculenBoy >= YUMUSAK_BOY || satir >= YUMUSAK_SATIR) {', yeni: '} else if (olculenBoy >= DEPARTMAN_YUMUSAK_BAYT || satir >= DEPARTMAN_YUMUSAK_SATIR) {', dusen: ['ana61Sessiz', 'anaBayt8100Sessiz'] },
         { ad: 'ana yumuşak eşik bozuldu (160 → 1600)', eski: 'const YUMUSAK_SATIR = 160', yeni: 'const YUMUSAK_SATIR = 1600', dusen: ['ana160Uyarir'] },
         { ad: 'ana sert eşik bozuldu (200 → 2000)', eski: 'const SERT_SATIR = 200', yeni: 'const SERT_SATIR = 2000', dusen: ['d201Engel', 'ana201Engel'] },
         { ad: 'katlanmış arama departman yerine ana dizinde', eski: 'katlanmisMi(s, memoryDir, indeksAdi)', yeni: 'katlanmisMi(s, path.dirname(path.dirname(memoryDir)), indeksAdi)', dusen: ['dKatlanmisSessiz', 'dYanlisYerKatlamaUyarir'] },
@@ -668,14 +678,15 @@ describe('REC-280 · hafıza indeksi bekçisi UYARI olarak kalıyor ve AYIRT ED�
 
   it('PRECOMPACT İKİ EŞİK taşır ve ikisi FARKLI şey söyler (aynı sayıya iki anlam yüklenmez)', () => {
     const s = oku(PRECOMPACT)
-    expect(s, 'sert bayt eşiği yanlış (gerçek sınır ~25.000)').toMatch(/MEMORY_ESIK_BAYT = 25000/)
+    expect(s, 'sert karakter eşiği yanlış (gerçek sınır 25.000)').toMatch(/MEMORY_ESIK_KARAKTER = 25000/)
     expect(s, 'sert satır eşiği yok (gerçek sınır 200 satır)').toMatch(/MEMORY_ESIK_SATIR = 200/)
-    expect(s, 'yumuşak bayt eşiği yanlış').toMatch(/MEMORY_YUMUSAK_ESIK_BAYT = 20000/)
+    expect(s, 'yumuşak karakter eşiği yanlış').toMatch(/MEMORY_YUMUSAK_ESIK_KARAKTER = 20000/)
+    expect(s, 'compact kapısı bayt sayıyor (ARC-350)').toMatch(/const boy = govde\.trim\(\)\.length/)
     expect(s, 'yumuşak satır eşiği yok').toMatch(/MEMORY_YUMUSAK_ESIK_SATIR = 160/)
     expect(s, 'sert eşik metni yumuşak eşikle aynı şeyi söylüyor — okuyan aciliyeti ayırt edemez').toMatch(/OTOPSI/)
     expect(s).toMatch(/YUMUSAK esik/)
     // Yorum sıyırmadan (şema-güvensiz sıyırıcı yasak, INV-SCRUB-1): eşik ATAMALARI aranır, yorum metni değil.
-    expect(/MEMORY_(YUMUSAK_)?ESIK_BAYT\s*=\s*(16384|15800)/.test(s), 'eski yanlış eşik (16384/15800) sabit olarak kalmış').toBe(false)
+    expect(/MEMORY_(YUMUSAK_)?ESIK_(BAYT|KARAKTER)\s*=\s*(16384|15800)/.test(s), 'eski yanlış eşik (16384/15800) sabit olarak kalmış').toBe(false)
   })
 })
 

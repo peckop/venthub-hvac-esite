@@ -254,11 +254,11 @@ describe('INV-COMPACT-1 — PreCompact durum kapısı', () => {
   it('EŞİK SAYIYLA YAZILI: bayatlık ve MEMORY.md eşikleri kodda sabit olarak durur', () => {
     // OPS hükmü: "bayatlık eşiği cetvelde SAYIYLA yazılı olacak". Sayı sihirli kalırsa
     // sonraki değiştiren neyi neden değiştirdiğini bilemez.
-    const m = require_(KAPI) as { BAYAT_ESIK_DK?: number; MEMORY_ESIK_BAYT?: number }
+    const m = require_(KAPI) as { BAYAT_ESIK_DK?: number; MEMORY_ESIK_KARAKTER?: number }
     expect(typeof m.BAYAT_ESIK_DK, 'eşik export edilmeli — cetvel ile kod aynı sayıyı göstermeli').toBe('number')
     expect(m.BAYAT_ESIK_DK).toBe(60)
-    // REC-433 1.9: gerçek kırpma sınırı 200 satır YA DA ~25.000 bayt (eski 16384 yanlış ölçümdü).
-    expect(m.MEMORY_ESIK_BAYT).toBe(25000)
+    // REC-433 1.9: gerçek kırpma sınırı 200 satır YA DA 25.000 karakter (ARC-350; eski 16384 bayt yanlış ölçümdü).
+    expect(m.MEMORY_ESIK_KARAKTER).toBe(25000)
   })
 })
 
