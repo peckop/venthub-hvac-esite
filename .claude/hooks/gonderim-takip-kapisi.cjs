@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+'use strict'
+/**
+ * GÖNDERİM TAKİP KAPISI — ARC-340 (OPS emri, 5 Aralık 2026).
+ *
+ * NİÇİN: OPS Design'a ya da bir departmana iş gönderiyor, araya giren soruyu cevaplayıp turu kapatıyor ve gönderilen işin
+ * bitişi izlenmiyor (aynı gün üç kez; hafıza dersi yetmedi).
+ *
+ * NE YAPAR (yalnız OPS penceresi: agent_type "ops-pencere", agent_id yok):
+ *  · PostToolUse: Design mesajı (javascript_tool ile `insertText` + "(f-N) OPS" imzası) ve departmana giden emir
+ *    (SendMessage, "OPS" ile başlayan, emir gibi okunan) deftere AÇIK satır olarak yazılır.
+ *  · Stop: açık satırın 10 dakikadan yeni ölçümü yoksa tur kapanmaz (exit 2). Döngü koruması: bir turda en çok 3 blok.
+ *  · Komutlar: `liste` · `ac "<kime>" "<ne>"` · `sur <id> "<ölçülmüş durum>"` · `kapat <id> "<kanıt>"`.
+ *
+ * Defter depo dışında (pano dizini; depo herkese açık). Fail-open: okunamayan defter ya da bozuk girdi turu tutmaz, stderr'e yazar.
+ * Vana: VENTHUB_GONDERIM_KAPISI_KAPAT=1.
+ * SINIR: Design'a insertText dışında bir yolla yazılan mesaj ve emir fiili taşımayan departman mesajı yakalanmaz; `ac` ile elle açılır.
+ */
+const fs = require('node:fs')
+const path = require('node:path')
+
+const DOSYA_ADI = 'ops-acik-gonderimler.json'
+const TAZE_MS = 10 * 60 * 1000
+const EN_COK_BLOK = 3
+const BITEN_SAKLAMA_MS = 7 * 24 * 3600 * 1000
+const EN_AZ_METIN = 10
+const GOSTERILEN = 5
+const DESIGN_IMZASI = /\(f-(\d{1,5})\)\s*OPS\b/
+
+function defterYolu() {
+  return path.join(
+    require(path.join(__dirname, '..', '..', 'scripts', 'hijyen', 'sage-enjeksiyon-defteri.cjs')).panoDizini(),
+    DOSYA_ADI,
+  )
+}
+
+/** Dosya yoksa boş defter; bozuksa FIRLATIR (çağıran görünür biçimde karışmaz, üstüne de yazmaz). */
+function oku(yol) {
+  let ham
+  try {
+    ham = fs.readFileSync(yol, 'utf8')
+  } catch (e) {
+    if (e && e.code === 'ENOENT') return { sira: 0, satirlar: [], blok: 0 }
+    throw e
+  }
+  const j = JSON.parse(ham)
+  if (!j || !Array.isArray(j.satirlar)) throw new Error('defter bicimi bozuk')
+  return j
+}
+
+function yaz(yol, d, simdi) {
+  d.satirlar = d.satirlar.filter((s) => s.durum === 'acik' || simdi - (s.bitis || 0) < BITEN_SAKLAMA_MS)
+  fs.mkdirSync(path.dirname(yol), { recursive: true })
+  fs.writeFileSync(yol + '.tmp', JSON.stringify(d, null, 1))
+  fs.renameSync(yol + '.tmp', yol)
+}
+
+const tekSatir = (s, n = 90) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n)
+const saat = (ms) => new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })
+
+/** Aynı anahtarlı açık satır varsa yenisi açılmaz: yeniden gönderim eski ölçümü düşürür. */
+function ac(d, { kime, ne, anahtar }, simdi) {
+  const var_ = anahtar && d.satirlar.find((s) => s.durum === 'acik' && s.anahtar === anahtar)
+  if (var_) {
+    var_.olcum = null
+    var_.saat = simdi
+    return var_
+  }
+  d.sira = (d.sira || 0) + 1
+  const satir = { id: 'g' + d.sira, kime: tekSatir(kime, 40), ne: tekSatir(ne), anahtar: anahtar || null, saat: simdi, durum: 'acik', olcum: null }
+  d.satirlar.push(satir)
+  return satir
+}
+
+/** Araç çağrısından gönderim: { kime, ne, anahtar } ya da null. SAF. */
+function gonderimBul(girdi) {
+  const arac = String(girdi.tool_name || '')
+  const t = girdi.tool_input || {}
+  if (arac === 'SendMessage') {
+    const metin = typeof t.message === 'string' ? t.message : ''
+    const emir = require('./kartsiz-emir-uyarisi.cjs')
+    if (!emir.emirMi(metin)) return null
+    const kart = (metin.match(emir.KART_NO) || [])[0]
+    return { kime: t.to, ne: metin, anahtar: `${t.to}|${kart || tekSatir(metin, 60)}` }
+  }
+  const betikler = /browser_batch$/.test(arac)
+    ? (Array.isArray(t.actions) ? t.actions : []).filter((a) => a && a.name === 'javascript_tool').map((a) => a.input && a.input.text)
+    : /javascript_tool$/.test(arac)
+      ? [t.text]
+      : []
+  for (const b of betikler) {
+    const m = typeof b === 'string' && b.includes('insertText') && b.match(DESIGN_IMZASI)
+    if (m) return { kime: 'Design', ne: `Design mesajı f-${m[1]}`, anahtar: `design|f-${m[1]}` }
+  }
+  return null
+}
+
+/** Turu tutan satırlar: açık ve son 10 dakikada ölçülmemiş. SAF. */
+function bekleyenler(d, simdi) {
+  return d.satirlar.filter((s) => s.durum === 'acik' && !(s.olcum && simdi - s.olcum.saat < TAZE_MS))
+}
+
+function engelMetni(liste) {
+  const k = 'node .claude/hooks/gonderim-takip-kapisi.cjs'
+  return [
+    '[gonderim-takip-kapisi] KIRMIZI: gönderdiğin iş açık, tur kapanamaz.',
+    ...liste.slice(0, GOSTERILEN).map((s) => `  açık gönderim ${s.id}: ${s.ne} · kime: ${s.kime} · saat ${saat(s.saat)}`),
+    ...(liste.length > GOSTERILEN ? [`  … +${liste.length - GOSTERILEN} satır daha (${k} liste)`] : []),
+    'Durumunu ŞİMDİ ölç. Bittiyse sıradaki adımı başlat ve kapat:',
+    `  ${k} kapat <id> "<kanıt>"`,
+    'Sürüyorsa tur içinde izle ya da ölçtüğünü kaydet ve çıkan "sürüyor:" satırını Recep\'e yaz (10 dk geçerli):',
+    `  ${k} sur <id> "<ölçülmüş durum>"`,
+  ].join('\n')
+}
+
+/** Kanca yolu. Döner: { kod, hata }. */
+function kanca(girdi, yol, simdi) {
+  // OPS penceresi = ana oturum (canli-yazim-kapisi ile aynı ölçüt; alt ajan agent_id taşır).
+  if (girdi.agent_type !== 'ops-pencere' || girdi.agent_id) return { kod: 0 }
+  if (girdi.hook_event_name === 'Stop') {
+    const d = oku(yol)
+    const liste = bekleyenler(d, simdi)
+    const blok = girdi.stop_hook_active ? d.blok || 0 : 0
+    if (!liste.length) return { kod: 0 }
+    if (blok >= EN_COK_BLOK) {
+      return { kod: 0, hata: `[gonderim-takip-kapisi] ${EN_COK_BLOK} kez bloklandi, tur gecti; ${liste.length} gonderim HALA acik` }
+    }
+    d.blok = blok + 1
+    yaz(yol, d, simdi)
+    return { kod: 2, hata: engelMetni(liste) }
+  }
+  const g = gonderimBul(girdi)
+  if (!g) return { kod: 0 }
+  const d = oku(yol)
+  const satir = ac(d, g, simdi)
+  yaz(yol, d, simdi)
+  return {
+    kod: 0,
+    cikti: `GÖNDERİM DEFTERİ: ${satir.id} açıldı (${satir.kime}). Bitişini bu turda izle; bitince: node .claude/hooks/gonderim-takip-kapisi.cjs kapat ${satir.id} "<kanıt>"`,
+  }
+}
+
+/** Komut yolu. Döner: { kod, metin }. */
+function komut(argv, yol, simdi) {
+  const [eylem, a, b] = argv
+  const d = oku(yol)
+  if (eylem === 'liste') {
+    const acik = d.satirlar.filter((s) => s.durum === 'acik')
+    return { kod: 0, metin: acik.map((s) => `${s.id} · ${s.kime} · ${saat(s.saat)} · ${s.ne}${s.olcum ? ` · son ölçüm ${saat(s.olcum.saat)}: ${s.olcum.metin}` : ''}`).join('\n') || 'açık gönderim yok' }
+  }
+  if (eylem === 'ac' && a && b) {
+    const s = ac(d, { kime: a, ne: b }, simdi)
+    yaz(yol, d, simdi)
+    return { kod: 0, metin: `${s.id} açıldı` }
+  }
+  if (eylem === 'sur' || eylem === 'kapat') {
+    const s = d.satirlar.find((x) => x.id === a && x.durum === 'acik')
+    if (!s) return { kod: 1, metin: `açık satır yok: ${a}` }
+    const metin = tekSatir(b, 200)
+    if (metin.length < EN_AZ_METIN) return { kod: 1, metin: `en az ${EN_AZ_METIN} karakter ölçülmüş durum/kanıt yaz` }
+    if (eylem === 'sur') s.olcum = { metin, saat: simdi }
+    else Object.assign(s, { durum: 'bitti', bitis: simdi, kanit: metin })
+    yaz(yol, d, simdi)
+    return { kod: 0, metin: eylem === 'sur' ? `sürüyor: ${s.ne} (${s.kime}) — ${metin}, ${saat(simdi)}` : `${s.id} kapandı` }
+  }
+  return { kod: 1, metin: 'kullanım: liste | ac "<kime>" "<ne>" | sur <id> "<durum>" | kapat <id> "<kanıt>"' }
+}
+
+function calistir() {
+  const argv = process.argv.slice(2)
+  if (argv.length) {
+    const r = komut(argv, defterYolu(), Date.now())
+    process.stdout.write(r.metin + '\n')
+    return r.kod
+  }
+  if (process.env.VENTHUB_GONDERIM_KAPISI_KAPAT === '1') return 0
+  const girdi = JSON.parse(fs.readFileSync(0, 'utf8') || '{}')
+  const r = kanca(girdi, defterYolu(), Date.now())
+  if (r.hata) process.stderr.write(r.hata + '\n')
+  if (r.cikti) {
+    fs.writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: r.cikti } }) + '\n')
+  }
+  return r.kod
+}
+
+if (require.main === module) {
+  let kod = 0
+  try {
+    kod = calistir()
+  } catch (e) {
+    process.stderr.write(`[gonderim-takip-kapisi] calisamadi, karisilmadi: ${(e && e.message) || e}\n`)
+    kod = process.argv.length > 2 ? 1 : 0
+  }
+  process.exitCode = kod
+}
+
+module.exports = { gonderimBul, bekleyenler, kanca, komut, oku, TAZE_MS, EN_COK_BLOK }
