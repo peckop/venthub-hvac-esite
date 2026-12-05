@@ -80,11 +80,22 @@ function siniflandir(metin) {
   if (typeof metin !== 'string' || !metin.trim()) return 'emir-degil'
   if (!OPS_BASI.test(metin)) return 'gonderen-degil'
   if (KART_NO.test(metin)) return 'kartli'
+  return emirMi(metin) ? 'emir' : 'emir-degil'
+}
+
+/** "OPS" ile başlayan ve emir gibi okunan mesaj (kart numarasına bakmaz; gonderim-takip-kapisi de kullanır, ARC-340). */
+function emirMi(metin) {
+  if (typeof metin !== 'string' || !OPS_BASI.test(metin)) return false
   const kucuk = metin.toLocaleLowerCase('tr')
   const acikEmir = /(?<![a-zçğıöşüâîû])emri(?![a-zçğıöşüâîû])|(?<![a-zçğıöşüâîû])emir:/.test(kucuk)
-  if (acikEmir) return 'emir'
-  if (EMIR_DISI.some((k) => kucuk.includes(k))) return 'emir-degil'
-  return FIIL_KALIBI.test(kucuk) ? 'emir' : 'emir-degil'
+  if (acikEmir) return true
+  if (EMIR_DISI.some((k) => kucuk.includes(k))) return false
+  return FIIL_KALIBI.test(kucuk)
+}
+
+/** "OPS" ile başlayan mesajda emir fiili var mı (onay/bilgi süzgeci uygulanmaz). */
+function emirFiiliVar(metin) {
+  return typeof metin === 'string' && OPS_BASI.test(metin) && FIIL_KALIBI.test(metin.toLocaleLowerCase('tr'))
 }
 
 const UYARI =
@@ -124,4 +135,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { siniflandir, KART_NO, UYARI }
+module.exports = { siniflandir, emirMi, emirFiiliVar, KART_NO, UYARI }
