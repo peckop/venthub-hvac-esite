@@ -469,6 +469,9 @@ function engelMetni(sorunlar, kaynak) {
     "[kartsiz-beklenti-kapisi] KIRMIZI: Recep'ten istenen şey KARTSIZ (" + kaynak + '). ' +
     sorunlar.join(' · ') + '. ' +
     "Şimdi: Kanban'da (kendi panonda) kartı aç (atanan Sen ya da etiket recep-bekliyor; karardıysa karar-bekliyor). " +
+    // ARC-347: koşulun tamamı İLK engelde yazılır; eskiden RECEP YETKİSİ şartı ancak ikinci denemede öğreniliyordu.
+    'Recep\'e bağlı kartın açıklamasında "RECEP YETKİSİ: <gerekçe>" satırı ŞART; izinli gerekçeler: ' + YETKI_GEREKCELERI + '. ' +
+    'Kartı yalnız gerçekten Recep kararıysa ona bağla; departman penceresiysen karar sorusunu OPS\'a SendMessage ile ver. ' +
     'Mesajı YENİDEN YAZMA (Recep aynı cevabı iki kez görmesin): yalnız TEK KISA SATIR yaz — "(kart OPS-61)" gibi kart numarası ' +
     '(kanca Kanban\'dan doğrular) ya da gerçekten kart gerekmiyorsa "Kartsız: <sebep>" (sebep kayda düşer).' +
     (sorunlar.some((s) => s.includes('RECEP YETKİSİ'))

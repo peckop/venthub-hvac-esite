@@ -243,6 +243,8 @@ describe('INV-KARTSIZ-KAPI-6: süreç — çıkış kodları', () => {
     expect(r.kod).toBe(2)
     expect(r.stderr).toContain('KARTSIZ')
     expect(r.stderr).toContain('Kartsız: <sebep>')
+    // ARC-347: ilk engel koşulun tamamını söyler (satır şartı + izinli gerekçe listesi).
+    for (const parca of ['RECEP YETKİSİ: <gerekçe>', 'canlı yazım', 'dış kişiye Recep adına yazışma', 'OPS\'a SendMessage']) expect(r.stderr).toContain(parca)
   })
 
   it('geçerli kartlı istek → exit 0', () => {
@@ -612,7 +614,9 @@ describe('INV-KARTSIZ-KAPI-11 (ARC-95): süreç — gerçek Kanban betiği çağ
   it('Recep\'e bağlı olmayan kart (OPS-71) → birinci denetimin mesajıyla exit 2, YETKİ mesajı yok', () => {
     const r = calistir(istek('OPS-71'))
     expect(r.kod).toBe(2)
-    expect(r.stderr).not.toContain('RECEP YETKİSİ: <gerekçe>')
+    // ARC-347: genel koşul her engelde yazılır; olmaması gereken YETKİ SORUNU paragrafıdır.
+    expect(r.stderr).not.toContain('RECEP YETKİSİ sorunu')
+    expect(r.stderr).not.toContain('zaten verilmiş')
   })
 
   it('--detay okuması çökerse tur GEÇER ve durum dosyası uyarır (kapı ölçemedi)', () => {
