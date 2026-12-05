@@ -292,6 +292,7 @@ describe('INV-PENCERE-KOPYASI-FF-1 pencere çalışma kopyası güncelleme', { t
     const s = pencereIleriSar(wt, 'origin/master', {}, PR_BIRLESMIS, SIMDI)
     expect(s.durum).toBe('engelli')
     expect(s.sebep).toMatch(/agac temiz degil \(1 izlenen dosya: .*z\.txt/)
+    expect(g(wt, 'diff', '--cached', '--name-only'), 'yarım iş sahnelenmemeli (ARC-351)').toBe('')
     expect(g(wt, 'rev-parse', 'HEAD')).toBe(once)
     expect(fs.readFileSync(path.join(wt, 'z.txt'), 'utf8')).toBe('pencerenin-yarim-isi\n')
     expect(pencereSatiri(s)).toMatch(/^⚠PENCERE KOPYASI 1 commit GERIDE ve guncellenemedi/)
