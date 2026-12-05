@@ -25,7 +25,8 @@ const EN_COK_BLOK = 3
 const BITEN_SAKLAMA_MS = 7 * 24 * 3600 * 1000
 const EN_AZ_METIN = 10
 const GOSTERILEN = 5
-const DESIGN_IMZASI = /\(f-(\d{1,5})\)\s*OPS\b/
+// Canlıda harf ekli ("f-96b") ve "OPS" bitişik olmayan imzalar da kullanılıyor (denetçi ölçümü, ARC-340).
+const DESIGN_IMZASI = /\(f-(\d{1,5}[a-z]?)\)/
 
 function defterYolu() {
   return path.join(
@@ -51,8 +52,37 @@ function oku(yol) {
 function yaz(yol, d, simdi) {
   d.satirlar = d.satirlar.filter((s) => s.durum === 'acik' || simdi - (s.bitis || 0) < BITEN_SAKLAMA_MS)
   fs.mkdirSync(path.dirname(yol), { recursive: true })
-  fs.writeFileSync(yol + '.tmp', JSON.stringify(d, null, 1))
-  fs.renameSync(yol + '.tmp', yol)
+  const gecici = `${yol}.${process.pid}.tmp`
+  fs.writeFileSync(gecici, JSON.stringify(d, null, 1))
+  fs.renameSync(gecici, yol)
+}
+
+/** Paralel PostToolUse süreçleri satır ezmesin: tek yazar. 10 sn'den eski kilit artık sayılır. */
+function kilitle(yol, is) {
+  const kilit = yol + '.kilit'
+  fs.mkdirSync(path.dirname(yol), { recursive: true })
+  for (let i = 0; i < 150; i++) {
+    let fd
+    try {
+      fd = fs.openSync(kilit, 'wx')
+    } catch (e) {
+      if (e.code !== 'EEXIST' && e.code !== 'EPERM') throw e
+      try {
+        if (Date.now() - fs.statSync(kilit).mtimeMs > 10000) fs.rmSync(kilit, { force: true })
+      } catch {
+        /* kilit bu arada kalktı */
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)
+      continue
+    }
+    try {
+      return is()
+    } finally {
+      fs.closeSync(fd)
+      fs.rmSync(kilit, { force: true })
+    }
+  }
+  throw new Error('defter kilidi alınamadı')
 }
 
 const tekSatir = (s, n = 90) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n)
@@ -60,10 +90,12 @@ const saat = (ms) => new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit',
 
 /** Aynı anahtarlı açık satır varsa yenisi açılmaz: yeniden gönderim eski ölçümü düşürür. */
 function ac(d, { kime, ne, anahtar }, simdi) {
+  d.blok = 0 // yeni gönderim: önceki turun blok sayacı onu geçirmesin
   const var_ = anahtar && d.satirlar.find((s) => s.durum === 'acik' && s.anahtar === anahtar)
   if (var_) {
     var_.olcum = null
     var_.saat = simdi
+    var_.ne = tekSatir(ne)
     return var_
   }
   d.sira = (d.sira || 0) + 1
@@ -79,8 +111,9 @@ function gonderimBul(girdi) {
   if (arac === 'SendMessage') {
     const metin = typeof t.message === 'string' ? t.message : ''
     const emir = require('./kartsiz-emir-uyarisi.cjs')
-    if (!emir.emirMi(metin)) return null
     const kart = (metin.match(emir.KART_NO) || [])[0]
+    // Kart numaralı + emir fiilli mesaj "onay" sözcüğü geçse de gönderimdir ("… yayını onayladı; #12 birleştir").
+    if (!emir.emirMi(metin) && !(kart && emir.emirFiiliVar(metin))) return null
     return { kime: t.to, ne: metin, anahtar: `${t.to}|${kart || tekSatir(metin, 60)}` }
   }
   const betikler = /browser_batch$/.test(arac)
@@ -113,10 +146,12 @@ function engelMetni(liste) {
   ].join('\n')
 }
 
+// OPS penceresi = ana oturum (canli-yazim-kapisi ile aynı ölçüt; alt ajan agent_id taşır).
+const opsMu = (girdi) => girdi.agent_type === 'ops-pencere' && !girdi.agent_id
+
 /** Kanca yolu. Döner: { kod, hata }. */
 function kanca(girdi, yol, simdi) {
-  // OPS penceresi = ana oturum (canli-yazim-kapisi ile aynı ölçüt; alt ajan agent_id taşır).
-  if (girdi.agent_type !== 'ops-pencere' || girdi.agent_id) return { kod: 0 }
+  if (!opsMu(girdi)) return { kod: 0 }
   if (girdi.hook_event_name === 'Stop') {
     const d = oku(yol)
     const liste = bekleyenler(d, simdi)
@@ -169,14 +204,24 @@ function komut(argv, yol, simdi) {
 function calistir() {
   const argv = process.argv.slice(2)
   if (argv.length) {
-    const r = komut(argv, defterYolu(), Date.now())
+    const yol = defterYolu()
+    const r = kilitle(yol, () => komut(argv, yol, Date.now()))
     process.stdout.write(r.metin + '\n')
     return r.kod
   }
   if (process.env.VENTHUB_GONDERIM_KAPISI_KAPAT === '1') return 0
   const girdi = JSON.parse(fs.readFileSync(0, 'utf8') || '{}')
-  const r = kanca(girdi, defterYolu(), Date.now())
+  if (!opsMu(girdi)) return 0
+  let r
+  try {
+    const yol = defterYolu()
+    r = kilitle(yol, () => kanca(girdi, yol, Date.now()))
+  } catch (e) {
+    r = { kod: 0, hata: `[gonderim-takip-kapisi] calisamadi, karisilmadi: ${(e && e.message) || e}` }
+  }
   if (r.hata) process.stderr.write(r.hata + '\n')
+  // Çıkış 0'da stderr görünmez: uyarı systemMessage ile de verilir.
+  if (r.kod === 0 && r.hata) fs.writeSync(1, JSON.stringify({ systemMessage: r.hata }) + '\n')
   if (r.cikti) {
     fs.writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: r.cikti } }) + '\n')
   }

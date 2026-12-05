@@ -580,7 +580,7 @@
         ]
       },
       {
-        "matcher": "SendMessage|mcp__claude-in-chrome__javascript_tool|mcp__claude-in-chrome__browser_batch",
+        "matcher": "SendMessage|mcp__claude-in-chrome__javascript_tool|mcp__claude-in-chrome__browser_batch|mcp__Claude_Browser__javascript_tool|mcp__Claude_Browser__browser_batch",
         "hooks": [
           {
             "type": "command",

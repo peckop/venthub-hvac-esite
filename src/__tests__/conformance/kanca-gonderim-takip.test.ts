@@ -1,7 +1,7 @@
 /**
  * INV-KANCA-GONDERIM-1 · ARC-340: OPS'un gönderdiği iş kapanmadan (ya da 10 dk'dan yeni ölçülmeden) tur kapanamaz.
  */
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import os from 'node:os'
@@ -52,6 +52,11 @@ describe('INV-KANCA-GONDERIM-1 · yakalama', () => {
       k.gonderimBul({ tool_name: 'mcp__claude-in-chrome__browser_batch', tool_input: { actions: [{ name: 'javascript_tool', input: { text: JS } }] } })?.kime,
     ).toBe('Design')
     expect(k.gonderimBul(emir({ tool_input: { to: 'ARAÇ', message: 'OPS: onay, uygun.' } }))).toBeNull()
+    expect(k.gonderimBul(emir({ tool_input: { to: 'BLOG', message: 'OPS: Recep BLG-62 yayınını onayladı; #12 birleştir.' } }))?.anahtar).toBe('BLOG|BLG-62')
+    for (const imza of ['(f-96b) OPS: Sırana al', '(f-48) Ben OPS']) {
+      const text = `document.execCommand('insertText', false, '${imza}')`
+      expect(k.gonderimBul({ tool_name: 'mcp__claude-in-chrome__javascript_tool', tool_input: { text } })?.kime).toBe('Design')
+    }
     expect(k.gonderimBul({ tool_name: 'mcp__claude-in-chrome__javascript_tool', tool_input: { text: "document.body.innerText.includes('(f-135) OPS')" } })).toBeNull()
     expect(k.gonderimBul({ tool_name: 'Bash', tool_input: { command: JS } })).toBeNull()
   })
@@ -88,6 +93,14 @@ describe('INV-KANCA-GONDERIM-1 · Stop', () => {
     expect(k.kanca(dur(), yol, T).kod).toBe(2)
   })
 
+  it('önceki turun blok sayacı yeni gönderimi geçirmez', () => {
+    k.kanca(emir(), yol, T)
+    for (let i = 0; i < k.EN_COK_BLOK; i++) k.kanca(dur({ stop_hook_active: i > 0 }), yol, T)
+    k.komut(['kapat', 'g1', 'sonuç okundu, kapandı'], yol, T)
+    k.kanca(emir({ tool_input: { to: 'BLOG', message: 'OPS emri: BLG-1 yaz.' } }), yol, T)
+    expect(k.kanca(dur({ stop_hook_active: true }), yol, T).kod).toBe(2)
+  })
+
   it('sabotaj: OPS olmayan pencere ve OPS alt ajanı ne satır açar ne tutulur', () => {
     for (const kim of [{ agent_type: 'arac-pencere' }, { agent_type: 'ops-pencere', agent_id: 'a1' }]) {
       k.kanca(emir(kim), yol, T)
@@ -106,17 +119,44 @@ describe('INV-KANCA-GONDERIM-1 · Stop', () => {
 })
 
 describe('INV-KANCA-GONDERIM-1 · gerçek süreç ve kayıt', () => {
-  it('süreç: bozuk girdi turu tutmaz ve sessiz kalmaz; vana kapatır', () => {
+  const surec = (girdi: Girdi, env: Record<string, string> = {}) =>
+    spawnSync(process.execPath, [KANCA], { input: JSON.stringify(girdi), encoding: 'utf8', env: { ...process.env, VENTHUB_BOARD_DIR: pano, ...env } })
+  let pano = ''
+
+  it('süreç: PostToolUse satır açar, Stop çıkış 2 verir; vana aynı girdide 0 verir; bozuk defter görünür uyarı', () => {
+    pano = fs.mkdtempSync(path.join(gecici, 'pano-'))
+    expect(surec(emir()).stdout).toContain('GÖNDERİM DEFTERİ')
+    const r = surec(dur())
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('KIRMIZI')
+    expect(surec(dur(), { VENTHUB_GONDERIM_KAPISI_KAPAT: '1' }).status).toBe(0)
+    fs.writeFileSync(path.join(pano, 'ops-acik-gonderimler.json'), '{bozuk')
+    const b = surec(dur())
+    expect(b.status).toBe(0)
+    expect(JSON.parse(b.stdout).systemMessage).toContain('karisilmadi')
+  })
+
+  it('süreç: başka yazar kilidi tutarken defterin üstüne yazılmaz (paralel gönderim satır ezmesin)', () => {
+    pano = fs.mkdtempSync(path.join(gecici, 'pano-'))
+    fs.writeFileSync(path.join(pano, 'ops-acik-gonderimler.json.kilit'), '')
+    const r = surec(emir())
+    expect(r.stdout).toContain('kilidi alınamadı')
+    expect(fs.existsSync(path.join(pano, 'ops-acik-gonderimler.json'))).toBe(false)
+  })
+
+  it('süreç: bozuk girdi turu tutmaz ve sessiz kalmaz', () => {
     const r = spawnSync(process.execPath, [KANCA], { input: '{bozuk', encoding: 'utf8' })
     expect(r.status).toBe(0)
     expect(r.stderr).toContain('karisilmadi')
-    expect(() => execFileSync(process.execPath, [KANCA], { input: '{bozuk', env: { ...process.env, VENTHUB_GONDERIM_KAPISI_KAPAT: '1' } })).not.toThrow()
   })
 
   it('settings.json: Stop ve PostToolUse kaydı var', () => {
     const h = JSON.parse(fs.readFileSync(path.join(KOK, '.claude', 'settings.json'), 'utf8')).hooks
-    const kayitli = (olay: string) => JSON.stringify(h[olay]).includes('gonderim-takip-kapisi.cjs')
-    expect(kayitli('Stop')).toBe(true)
-    expect(kayitli('PostToolUse')).toBe(true)
+    type Kayit = { matcher: string; hooks: { command: string }[] }
+    const matcher = (olay: string) => (h[olay] as Kayit[]).find((m) => m.hooks.some((x) => x.command.includes('gonderim-takip-kapisi.cjs')))?.matcher
+    expect(matcher('Stop')).toBe('*')
+    expect(matcher('PostToolUse')).toBe(
+      'SendMessage|mcp__claude-in-chrome__javascript_tool|mcp__claude-in-chrome__browser_batch|mcp__Claude_Browser__javascript_tool|mcp__Claude_Browser__browser_batch',
+    )
   })
 })

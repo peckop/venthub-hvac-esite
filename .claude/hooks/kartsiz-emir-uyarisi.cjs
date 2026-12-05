@@ -93,6 +93,11 @@ function emirMi(metin) {
   return FIIL_KALIBI.test(kucuk)
 }
 
+/** "OPS" ile başlayan mesajda emir fiili var mı (onay/bilgi süzgeci uygulanmaz). */
+function emirFiiliVar(metin) {
+  return typeof metin === 'string' && OPS_BASI.test(metin) && FIIL_KALIBI.test(metin.toLocaleLowerCase('tr'))
+}
+
 const UYARI =
   'KARTSIZ EMİR: bu mesaj bir iş emri gibi okunuyor ama pano kart numarası yok. Emri göndermeden önce Kanban\'da ' +
   'kartı aç ve numarasını (ör. ARC-NN) mesaja yaz; kartı açan müdürdür ama numarasız emir kabul edilmiş sayılmaz ' +
@@ -130,4 +135,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { siniflandir, emirMi, KART_NO, UYARI }
+module.exports = { siniflandir, emirMi, emirFiiliVar, KART_NO, UYARI }
