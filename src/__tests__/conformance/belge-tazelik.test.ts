@@ -67,8 +67,11 @@ describe('INV-BELGE-1 · hafıza indeksi satır/karakter (ARC-350: 200 satır YA
     expect(B.hafizaDurumu({ satir: 126, karakter: 15746 })).toBe('tamam')
     expect(B.hafizaDurumu({ satir: 160, karakter: 1000 })).toBe('yumusak')
     expect(B.hafizaDurumu({ satir: 10, karakter: 20000 })).toBe('yumusak')
-    expect(B.hafizaDurumu({ satir: 200, karakter: 1000 })).toBe('sert')
-    expect(B.hafizaDurumu({ satir: 10, karakter: 25000 })).toBe('sert')
+    // Sert sınır dahil değil (hafiza-indeks-bekcisi `>` ile engeller): tam sınır geçer, bir üstü sert.
+    expect(B.hafizaDurumu({ satir: 200, karakter: 1000 })).toBe('yumusak')
+    expect(B.hafizaDurumu({ satir: 10, karakter: 25000 })).toBe('yumusak')
+    expect(B.hafizaDurumu({ satir: 201, karakter: 1000 })).toBe('sert')
+    expect(B.hafizaDurumu({ satir: 10, karakter: 25001 })).toBe('sert')
     expect(B.hafizaDurumu({ satir: 10, karakter: 16615 })).toBe('tamam') // eski 16384 inancı artık sert değil
     // 13.000 "ş" = 26.000 bayt ama 13.000 karakter: bayt ölçülseydi sert olurdu.
     expect(B.hafizaDurumu(B.hafizaSay('ş'.repeat(13000)))).toBe('tamam')

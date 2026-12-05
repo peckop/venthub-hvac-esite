@@ -97,7 +97,7 @@ Taramadaki yanlışların kaynağı buydu; bu yüzden en çok bu kural önemlidi
 |---|---|---|
 | Çekirdek belge (`CLAUDE.md`, `docs/README.md`, `CONTEXT.md`, `docs/DURUM-TAKIP.md`) | son doğrulama yaşı (alan yoksa vekil: son commit tarihi; satırda "vekil" yazılır) | 14 gün |
 | Tek giriş haritası + `CLAUDE.md` | gösterdiği yollardan olmayan | ≥1 |
-| Hafıza indeksi (`MEMORY.md`, ana ve ajan) | satır / 200 **ya da** karakter / 25.000 (kırpılmış metnin uzunluğu, bayt değil; hangisi önce dolarsa; ARC-350). Departman indeksinin ev hedefi 8.000 **bayt** aynen (OPS-193) | ≥160 satır ya da ≥20.000 karakter (yumuşak); ≥200 satır ya da ≥25.000 karakter sert engel (hafiza-indeks-bekcisi) |
+| Hafıza indeksi (`MEMORY.md`, ana ve ajan) | satır / 200 **ya da** karakter / 25.000 (kırpılmış metnin uzunluğu, bayt değil; hangisi önce dolarsa; ARC-350). Departman indeksinin ev hedefi 8.000 **bayt** aynen (OPS-193). `belge-tazelik.cjs` yalnız ana indeksi ölçer; ajan ve departman indeksini kanca ölçer | ≥160 satır ya da ≥20.000 karakter (yumuşak); 200 satırın ya da 25.000 karakterin **üstü** sert engel (sınır dahil değil; hafiza-indeks-bekcisi) |
 | Kod haritaları (graphify, WrongStack dizini) | son üretimden bu yana gün | 7 gün |
 | Koruma kancaları | son 24 saatte açık kalan (fail-open) çağrı | ≥1 |
 

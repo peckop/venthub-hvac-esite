@@ -236,9 +236,9 @@ function hafizaSay(metin) {
   return { satir: govde.split('\n').length, karakter: metin.trim().length }
 }
 
-/** 'tamam' | 'yumusak' | 'sert' — satır ya da karakter, hangisi önce dolarsa. */
+/** 'tamam' | 'yumusak' | 'sert' — satır ya da karakter, hangisi önce dolarsa. Sert sınır DAHİL DEĞİL (kanca `>` ile engeller). */
 function hafizaDurumu({ satir, karakter }, esik = HAFIZA_ESIK) {
-  if (satir >= esik.sertSatir || karakter >= esik.sertKarakter) return 'sert'
+  if (satir > esik.sertSatir || karakter > esik.sertKarakter) return 'sert'
   if (satir >= esik.yumusakSatir || karakter >= esik.yumusakKarakter) return 'yumusak'
   return 'tamam'
 }
