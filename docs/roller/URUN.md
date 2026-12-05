@@ -31,7 +31,7 @@ Vitrin kodu ve yönlendirme; yayın sonrası canlı ölçüm (merge sonrası "in
 Adres şeması değişikliği tek başına Recep'e sorulur (paketlenmez); canlı veri yazımı Recep kapısıdır. Genel arka ofis modülünü (stok, satınalma, CRM, teknik servis) genişletmek = önce OPS'a sor (karar 181).
 
 ## Yetenek ve araç
-rendering-cache cetveli, i18n-conventions, Playwright ölçümü.
+rendering-cache cetveli, i18n-conventions, tarayıcı ölçümü.
 
 ## Kurallar (16)
 - K1 Plan önce; K2 Tip güvenliği; K7 i18n; K9 MVVM/Gateway; K10 Design token; K11 content-auto; K12 focus-visible; K13 Typography prose; K14 Suspense sınırı; K15 Önbellek anahtarı: dil; K16 ISR + webhook; K17 Hreflang; K21 React Compiler (geçiş, uyarı); K22 React.cache (geçiş, katı); K27 Feature flag / RSC; K28 Önbellek anahtarı: tenant.
