@@ -8,7 +8,7 @@
 
 | Katman | v1.0 (2026-08-20 → 09-14) | **v2.0 — YÜRÜRLÜKTE** |
 |---|---|---|
-| Haberleşme | pano notu + gözcü (Monitor) okur | **`SendMessage` doğrudan; iş bitince `notify_when_idle`** |
+| Haberleşme | pano notu + gözcü (Monitor) okur | **`SendMessage` doğrudan; iş bitince sonucu işi veren pencereye gönderen kendisi yazar** (`notify_when_idle` masaüstü oturumlarında abonelik kurmuyor; açılış FİLO satırı PR 2756, ARC-348) |
 | Emir | pano notu / sıralı emir | **Kanban kartı** (karar 219) — Recep sözü **önce karta** (tırnak + pencere + saat), sonra şeride emir |
 | Pano | not kutusu **ve** canlılık | **yalnız `claim` (dosya sahipliği) + canlılık** |
 | Uyanma | cron + tur-sonu `ScheduleWakeup` | eski üçlü **EMEKLİ** · uyandırma = mesaj. ⚠**Karar 53 (2026-09-19):** cron / zamanlayıcı / loop genel olarak yasak **değil** — dönemsel bir karardı; gerekiyorsa **önce Recep'le konuşulur** |
@@ -469,7 +469,7 @@ bir yargı olur, oysa alanın varlığı bir ölçümdür. Kapı bu dördünü a
 | eşik | değer | ölçüm tabanı |
 |---|---|---|
 | durum dosyası bayatlık | **60 dakika** | 2026-08-28: aktif beş şeridin dosyaları 1/9/17/27/35/39/46 dk yaşındaydı; bir sonraki değer 356 dk (kapanmış gün). 60, en eski aktif dosyaya pay bırakır ve kapanmış günü ayırt eder. 30 seçilseydi o gün AUTH yanlış alarm alırdı. |
-| `MEMORY.md` boyut | **200 satır YA DA ~25.000 bayt** (hangisi önce dolarsa); yumuşak 160 satır / 20.000 bayt | 2026-09-29 REC-433 1.9 yeniden ölçümü: 48 KB/250 satır 129. satırda, 7 KB/600 satır 200. satırda kesildi; model bağlamına "Only part of it was loaded" notu düşüyor. Eski "16384" değeri doğrulanmadı. Sınırın ötesi sessizce düşer (kullanıcıya görünmez). |
+| `MEMORY.md` boyut (ana ve ajan indeksi) | **200 satır YA DA 25.000 karakter** (hangisi önce dolarsa); yumuşak 160 satır / 20.000 karakter. Departman indeksinin 8.000 baytlık ev hedefi (OPS-193) ayrıdır, Claude sınırı değildir | 2026-12-05 ARC-350: birim karakter (Claude Code 2.1.334 kırpılmış metnin `length` değerini ölçer; "24.4KB" = 25000/1024). 2026-09-29 REC-433 1.9 yeniden ölçümü: 48 KB/250 satır 129. satırda, 7 KB/600 satır 200. satırda kesildi; model bağlamına "Only part of it was loaded" notu düşüyor. Eski "16384" değeri doğrulanmadı. Sınırın ötesi sessizce düşer (kullanıcıya görünmez). |
 
 Eşikler koddan **export edilir** ve conformance testi cetveldeki sayıyla eşleştiğini ölçer;
 sihirli sayı bırakmak, sonraki değiştirenin neyi neden değiştirdiğini bilememesi demektir.

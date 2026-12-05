@@ -200,8 +200,8 @@ konuşan bir kolda tekrar riski zaten düşüktür; gerekirse ölçümle eklenir
 | Nasıl ölçüldüğü, yan yana sayılar | **`docs/audits/`** | ölçüm kaydı uzundur, derse sığmaz |
 
 Kural: bir ders **iki** yere yazılmaz. sage'e yazılan bir ders MEMORY.md'ye satır eklemez;
-gerekirse dizin dosyasına katlanır (indeks **200 satırda ya da ~25.000 baytta**, hangisi önce dolarsa,
-sessizce kırpılır; yumuşak eşik 160 satır / 20.000 bayt — aşağıdaki bölüm).
+gerekirse dizin dosyasına katlanır (indeks **200 satırda ya da 25.000 karakterde**, hangisi önce dolarsa,
+sessizce kırpılır; yumuşak eşik 160 satır / 20.000 karakter — aşağıdaki bölüm).
 
 ---
 
@@ -476,14 +476,20 @@ görmedi.
 > BAYT**, hangisi önce dolarsa. Yukarıdaki "16384 bayt / ölçü bayttır, satır değil" eski
 > ölçümdü ve **yanlıştı**: satır sınırı hiç izlenmiyordu. Kırpma modele "Only part of it was
 > loaded" notuyla bildirilir, kullanıcıya görünmez.
+>
+> **DÜZELTME 2 (2026-12-05, ARAÇ ölçtü, ARC-350):** birim **karakterdir**, bayt değil. Claude Code 2.1.334
+> kırpılmış (`trim`) indeks metninin `length` değerini 25.000 ile, satır sayısını 200 ile karşılaştırır; aynı işlev ana ve
+> ajan indeksinde (`agent-memory/<ajan>/MEMORY.md`) koşar. Uyarıdaki "24.4KB" = 25000/1024. Türkçe metinde bayt sayısı
+> karakterden büyüktür (örnek: 27.961 bayt = 25.477 karakter), bu yüzden bayt ölçüsü gerçek kesme noktasından önce
+> engelliyordu. Bekçi ve compact kapısı PR 2759 ile karaktere geçti.
 
 **İKİ EŞİK, İKİ AD.** Aynı sayıya iki anlam yüklemek, ikisinden birinin sessizce yanlış
 olması demektir:
 
 | eşik | değer | ne der |
 |---|---|---|
-| **yumuşak** | **160 satır / 20.000 bayt** | *"satır EKLEME, önce katla"* — sınıra 40 satır / 5 KB pay var; UYARIR, engellemez |
-| **sert** | **200 satır / 25.000 bayt** | *"taşma OLUR"* — yazımın SONUCU sınırı aşıyorsa yazım **ENGELLENİR** (bekçi, çıkış 2); compact kancası ise haber verir (otopsi) |
+| **yumuşak** | **160 satır / 20.000 karakter** | *"satır EKLEME, önce katla"* — sınıra 40 satır / 5.000 karakter pay var; UYARIR, engellemez |
+| **sert** | **200 satır / 25.000 karakter** | *"taşma OLUR"* — yazımın SONUCU sınırı aşıyorsa yazım **ENGELLENİR** (bekçi, çıkış 2); compact kancası ise haber verir (otopsi) |
 
 Sert eşik tek başına yetmezdi (ancak taşma **olduktan sonra** yanar); uyarı tek başına da
 yetmedi (filo aynı gün üç kez kırpmayı görmedi). Bu yüzden bekçi (`hafiza-indeks-bekcisi.cjs`)
@@ -558,12 +564,13 @@ cwd'ye güvenen bir kapı en çok ihtiyaç duyulan yerde kör olur (2026-08-28 �
 Bekçi `.../memory/departman/<ROL>/MEMORY.md` dosyalarını da tanır (yalnız bu yol biçimi; harf duyarsız, `..` giderilmiş;
 `docs/departman/...`, `departman/<ROL>/alt/MEMORY.md`, konu dosyaları SUSAR). Departman indeksi Claude'un yerleşik yoluyla
 yüklenmez, `SessionStart` kancası onu rol kartıyla enjekte eder ve enjeksiyon **60 satır / 8 KB**'ta keser; bekçi aynı sayıyı
-**YUMUŞAK** eşik yapar, yoksa bekçiden geçen indeks açılışta görünmeden kırpılırdı.
+**YUMUŞAK** eşik yapar, yoksa bekçiden geçen indeks açılışta görünmeden kırpılırdı. Bu 8.000 baytlık sınır bizim ev hedefimizdir
+(OPS-193), Claude Code'un kırpma sınırı değildir; birimi bayt kalır.
 
-| | ana `memory/MEMORY.md` | `departman/<ROL>/MEMORY.md` |
+| | ana `memory/MEMORY.md` ve ajan `agent-memory/<ajan>/MEMORY.md` | `departman/<ROL>/MEMORY.md` |
 |---|---|---|
-| yumuşak (UYARIR, engel değil) | 160 satır / 20.000 bayt (`>=`) | 60 satır / 8.000 bayt (**aşılınca** `>`: 60 satır enjeksiyona sığar) |
-| sert (ENGELLER, çıkış 2) | 200 satır / 25.000 bayt | **aynı** 200 / 25.000 (engel dalı tektir) |
+| yumuşak (UYARIR, engel değil) | 160 satır / 20.000 karakter (`>=`) | 60 satır / 8.000 bayt (**aşılınca** `>`: 60 satır enjeksiyona sığar) |
+| sert (ENGELLER, çıkış 2) | 200 satır / 25.000 karakter | 200 satır / 25.000 **bayt** (engel dalı tektir; sayı aynı, birim departmanda bayt kaldı) |
 | katlanmış satır aranan yer | hafıza dizini (`dizin-*.md`) | departmanın kendi dizini (`departman/<ROL>/<konu>.md`) |
 
 Ana `MEMORY.md` davranışı değişmedi (regresyon testi). **Ortak aday işlevi bu değişiklikte YAZILMADI:** bekçi hedefi yazılan
