@@ -124,6 +124,33 @@ describe('INV-KARTSIZ-KAPI-3: kalıp yok ya da "yok" → geçer', () => {
   })
 })
 
+describe('INV-KARTSIZ-KAPI-3b: ARC-342 dar kalıplar (koşullu kendi sözüm, "bir şey beklemiyorum")', () => {
+  it('yanlış alarm veren iki biçim temiz', () => {
+    expect(kanca.maddeleriCikar('**Senden beklenen:**\n- Kararın gereken bir şey çıkarsa sorarım.')).toHaveLength(0)
+    expect(kanca.maddeleriCikar('**Senden istenen:**\nSenden bir şey beklemiyorum.')).toHaveLength(0)
+    expect(kanca.maddeleriCikar('Senin kararın gereken bir konu olursa haber veririm.')).toHaveLength(0)
+  })
+
+  it('⛔SABOTAJ: aynı satırda ardından istek gelirse ya da gerçek istek ise KIRMIZI kalır', () => {
+    expect(kanca.maddeleriCikar('**Senden istenen:**\n- Bir şey çıkarsa sorarım, şimdi onayını ver.')).toHaveLength(1)
+    expect(kanca.maddeleriCikar('**Senden istenen:**\n- Bir şey çıkarsa sorarım. Bu pencerede evet demen yeterli.')).toHaveLength(1)
+    expect(kanca.maddeleriCikar('**Senden istenen:**\n- Senden bir şey beklemiyorum ama fiyatı onayla.')).toHaveLength(1)
+    expect(kanca.maddeleriCikar('**Senden istenen:**\n- Design penceresinde kabul et.')).toHaveLength(1)
+  })
+
+  it.each([
+    'Migration için evet demeni bekliyorum, gerekirse sorarım',
+    'Senin onayın gerekiyor, sorun çıkarsa haber veririm',
+    'Onayına sunuyorum: menü yeri, değişiklik gerekirse yazarım',
+    'Bu pencerede evet demen yeterli, sorun olursa yazarım',
+    '**Senden istenen:**\n- Fiyat listesini bu akşam gönder, eksik olursa yazarım',
+    '**Senden istenen:**\n- Fiyat listesini gönder,\n  eksik olursa yazarım',
+    '**Senden istenen:**\n- listeyi gönder eksik olursa yazarım',
+  ])('⛔SABOTAJ (denetçi): koşullu sözle biten gerçek istek elenmez: %s', (metin) => {
+    expect(kanca.maddeleriCikar(metin)).toHaveLength(1)
+  })
+})
+
 describe('INV-KARTSIZ-KAPI-4: Kanban okunamaz → geçer (uyarıyla), kart no hiç yoksa yine bloklar', () => {
   it('kart no var, Kanban okunamıyor → olculemedi (blok DEĞİL)', () => {
     const k = kanca.degerlendir('Senden istenen: bak (kart OPS-61).', okunamaz)

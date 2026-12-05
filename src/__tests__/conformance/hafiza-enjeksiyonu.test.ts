@@ -225,6 +225,20 @@ describe('INV-HAFIZA-ENJEKSIYONU-1 · kisa istem / komut arama YAPMAZ', () => {
   })
 })
 
+describe('INV-HAFIZA-ENJEKSIYONU-1b · ARC-342: durum/rapor sozcukleri konu eslesmesi sayilmaz', () => {
+  it('yalniz jenerik sozcukleri paylasan ders BASILMAZ; gercek konu sozcugu paylasan basilir', async () => {
+    const jenerikDers = 'Recep karar: kart sorumlu sirada beklemede bitti diye rapor edilir.'
+    const istem = 'kart sorumlu sirada beklemede rapor bitti mi migration'
+    const kos = async (metin: string, ist: string) => {
+      const f = sahtePort([ders('01JENERIK', metin)])
+      return M.konuEnjekte({ girdi: { prompt: ist, session_id: 'oturum-jenerik' }, portAc: f.portAc, daemonCanli: () => true, pano: geciciDizin('jenerik') })
+    }
+    expect(await kos(jenerikDers, istem)).toBe('')
+    // ⭐AYIRT EDEN ÇİFT: aynı düzenek gerçek konu sözcüklerinde basar
+    expect(await kos(MIGRATION_DERSI, MIGRATION_ISTEMI)).toContain(BASLIK)
+  })
+})
+
 describe("INV-HAFIZA-ENJEKSIYONU-2 · ders varsa metin ID'siz basilir, ID deftere yazilir", () => {
   it('cikti ders metnini icerir, ID ICERMEZ; defter satiri {id, metin<=200, kaynak:konu, t} tasir', async () => {
     const uzunDers = MIGRATION_DERSI + ' ' + 'ek bilgi '.repeat(40)

@@ -22,11 +22,21 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 const KOK = process.cwd()
 const KANCA = path.join(KOK, '.claude', 'hooks', 'hafiza-sorusu-yonlendirme.cjs')
 
+// ARC-342: defter satırı oturumda bir kez basılır; her koşum kendi boş pano dizininde (gerçek panoya yazılmaz).
+const PANOLAR: string[] = []
+afterAll(() => PANOLAR.forEach((p) => fs.rmSync(p, { recursive: true, force: true })))
+function yeniPano(): string {
+  const p = fs.mkdtempSync(path.join(os.tmpdir(), 'hafiza-sorusu-pano-'))
+  PANOLAR.push(p)
+  return p
+}
+
 function kancayiKostur(prompt: string): string {
   const cikti = execFileSync(process.execPath, [KANCA], {
     input: JSON.stringify({ session_id: 'aaaaaaaa-1111-4111-8111-111111111111', prompt }),
     encoding: 'utf8',
     stdio: ['pipe', 'pipe', 'pipe'],
+    env: { ...process.env, VENTHUB_BOARD_DIR: yeniPano() },
   })
   if (!cikti.trim()) return ''
   const j = JSON.parse(cikti) as { hookSpecificOutput?: { additionalContext?: string } }
@@ -146,7 +156,7 @@ describe('INV-HAFIZA-SORUSU: ölçüm defteri eşlemesi', () => {
     fs.rmSync(kok, { recursive: true, force: true })
   })
 
-  function kostur(prompt: string): string {
+  function kostur(prompt: string, pano = yeniPano()): string {
     const cikti = execFileSync(process.execPath, [KANCA], {
       input: JSON.stringify({
         session_id: 'aaaaaaaa-1111-4111-8111-111111111111',
@@ -155,7 +165,7 @@ describe('INV-HAFIZA-SORUSU: ölçüm defteri eşlemesi', () => {
       }),
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, CLAUDE_PROJECT_DIR: depo },
+      env: { ...process.env, CLAUDE_PROJECT_DIR: depo, VENTHUB_BOARD_DIR: pano },
     })
     if (!cikti.trim()) return ''
     const j = JSON.parse(cikti) as { hookSpecificOutput?: { additionalContext?: string } }
@@ -223,6 +233,26 @@ describe('INV-HAFIZA-SORUSU: ölçüm defteri eşlemesi', () => {
         expect(kostur(s), 'kanca gündelik cümlede öttü').toBe('')
       })
     }
+  })
+
+  it('ARC-342: aynı oturumda aynı defter satırı bir kez; compact nesli artınca ve defter değişince yeniden', () => {
+    const pano = yeniPano()
+    expect(kostur('ERP kuralım mı', pano)).toContain('e-fatura-muhasebe-erp.md')
+    expect(kostur('e-fatura zorunlu mu bize', pano)).toBe('')
+    fs.writeFileSync(path.join(pano, '.sage-dersi-nesil-aaaaaaaa-1111-4111-8111-'), '1')
+    expect(kostur('ERP kuralım mı', pano)).toContain('ÖLÇÜM DEFTERİ VAR')
+    expect(kostur('ERP kuralım mı', pano)).toBe('')
+    const defterYolu = [path.join(depo, 'docs', 'olcum'), path.join(proje, 'memory', 'olcum')]
+      .map((d) => path.join(d, 'e-fatura-muhasebe-erp.md'))
+      .find((y) => fs.existsSync(y)) as string
+    fs.utimesSync(defterYolu, new Date(), new Date(Date.now() + 60_000))
+    expect(kostur('ERP kuralım mı', pano)).toContain('ÖLÇÜM DEFTERİ VAR')
+  })
+
+  it('ARC-342: alt ajan raporu ve sistem bildirimi taranmaz', () => {
+    expect(kostur('<agent-message from="x">e-fatura raporu</agent-message>')).toBe('')
+    expect(kostur('Another Claude session sent a message:\n<agent-message from="x">e-fatura</agent-message>')).toBe('')
+    expect(kostur('[SYSTEM NOTIFICATION - NOT USER INPUT]\ne-fatura')).toBe('')
   })
 
   it('makine mesajı taranmaz: oturumlar arası mesajdaki e-fatura sözü ölçüm defterini tetiklemez', () => {

@@ -78,6 +78,9 @@ const BASLIK = /^\s*(?:#{1,6}\s*)?(?:[*_]{1,2})?\s*senden\s+(?:istenen|beklenen)
 // Tek satırlık kalıplar: kendisi bir istektir, aynı satırda kart no gerekir.
 const SATIR_KALIBI = /(onay[ıi]na sunuyorum|\bevet de\b)/i
 const OLUMSUZ = /\b(yok|istemiyor|gerekmiyor|beklenmiyor|bekleyen yok|bir şey yok|bir sey yok)\b/i
+// ARC-342: beklenti OLMAYAN iki SABİT cümle, yalnız satırın TAMAMI buysa elenir; serbest metin alınmaz (denetçi: serbest
+// parça virgülle bağlanan gerçek isteği de yutuyordu). (1) "senden bir şey beklemiyorum"; (2) "kararın gereken bir şey çıkarsa sorarım".
+const BEKLENTI_DEGIL = /^\s*(?:[-*•]\s+)?(?:senden\s+(?:şu an\s+|şimdi\s+)?(?:bir|hiçbir)\s+(?:şey|beklentim)\s+(?:beklemiyorum|yok)|(?:senin\s+)?(?:kararın|onayın)\s+(?:gereken|gerektiren)\s+bir\s+(?:şey|konu)\s+(?:çıkarsa|olursa)\s+(?:sana\s+)?(?:sorarım|haber veririm|yazarım))[\s.)*_]*$/i
 // Giriş satırı: iki nokta ile biten ya da yalnız parantezli not ("(iki adım):") bir istek değil, ardından gelenleri bağlar.
 const GIRIS = /(?::\s*$|^\s*\([^)]*\)\s*:?\s*$)/
 // Muaf: compact hazırlığı Recep output style'ında kendi kalıbı olan ritüeldir (elle /compact; Recep'in kendi isteği), kart gerektirmez.
@@ -191,7 +194,7 @@ function maddeleriCikar(metin) {
     else if (KARAR_MADDESI.test(satir) && KARAR_KELIMESI.test(tirnaksiz(satir)) && !BITMIS.test(satir) && !MUAF.test(satir)) maddeler.push({ metin: satir.trim() })
     else if (ISTEK_IFADESI.test(tirnaksiz(satir)) && !OLUMSUZ.test(satir) && !BITMIS.test(satir) && !MUAF.test(satir)) maddeler.push({ metin: satir.trim() })
   }
-  return maddeler
+  return maddeler.filter((m) => !BEKLENTI_DEGIL.test(m.metin))
 }
 
 /**
