@@ -9,7 +9,7 @@
 > **Üstünlük sırası:** Recep sözü ve CLAUDE.md Mutlak Kurallar > bu tüzük > cetveller. Tüzükle çelişen cetvel sahibine kart
 > olarak bildirilir ve SAHİBİ düzeltir; tüzük başkasının cetvelini değiştirmez.
 > **Durum:** v0.1. Taslak OPS çürütmesinden geçti. Tetiği kurulmamış görevler "bağlı: hayır" yazılır.
-> **Son doğrulama:** 2026-10-16 (HARİTA: bağımsız doğrulayıcı; beş Recep kapısı `docs/roller/OPS.md`'ye, atıflar ve yollar gerçek dosyalara karşı ölçüldü).
+> **Son doğrulama:** 2026-10-16 (HARİTA: bağımsız doğrulayıcı; beş Recep kapısı `docs/roller/OPS.md`'ye, atıflar ve yollar gerçek dosyalara karşı ölçüldü); Madde 4.2 listesi 2026-12-05 (HARİTA: MUHASEBE izleri origin/master'a karşı).
 >
 > **Kaynak/cetvel:** `execution-method-standard.md` §10.1 (organ ve rol tablosu), `fleet-mechanism-standard.md` §17 madde 4 ve
 > §18 (onay yolu, izin), `is-kayit-duzeni-standard.md` §2 ve RECEP YETKİSİ, `duzenli-gorevler-standard.md`,
@@ -98,8 +98,11 @@ tek tek açılır; biri kabul edilmeden sonraki açılmaz, elinde yarım işi ol
 Ek (Geo-SEO kabul notu, 13 Ekim): dış oturum isteyen departmanda (Search Console, Bing) kabule oturum ölçümü eklenir: ilgili
 sitede oturumun açık olduğu ölçülür ve sonuç karta yazılır.
 
-**4.2 Departman açma listesi (tek liste).** Yeni departman açan iş, aşağıdaki yedi yeri aynı PR'da günceller; liste HRT-62'nin
-(3D açılışı) farkından çıkarıldı, `rol-gorevleri.json` satırı sonradan (HRT-66) eklendi. TAKIP'te çalışan seti satırı yoktur
+**4.2 Departman açma listesi (tek liste).** Yeni departman açan iş, aşağıdaki yerleri günceller; liste HRT-62'nin
+(3D açılışı) farkından çıkarıldı, `rol-gorevleri.json` satırı sonradan (HRT-66), kart öneki satırları MUHASEBE açılışından
+(HRT-148) eklendi. **Sıra:** kanca önek tabloları ARAÇ'ın ayrı PR'ıdır ve departman PR'ından ÖNCE birleşir; tersi olursa
+departman PR'ı `kanca-once-elindeki-is.test.ts` "önek tablosunda olmayan departman" ile kırmızı verir. Kalan yerler departman
+PR'ında birlikte güncellenir. TAKIP'te çalışan seti satırı yoktur
 (yalnız pencere tanımı); bu istisna kapıda `SET_SATIRI_YOK` ile yazılıdır. `ROLLER` girdisi ayrıca `yasak`, `yetenek` ve
 `HARITA_KISA` (açılış özeti, 2048 B tavanı) alanlarını taşır; kural satırlarının rol listeleri de ona bağlıdır. Tek kaynak `ROLLER` sabitidir (`scripts/belge/rol-karti-uret.cjs`); gerisi ondan türer ya da
 onunla karşılaştırılır. Kapı: `src/__tests__/conformance/rol-kartlari.test.ts` "departman açma tek liste".
@@ -113,6 +116,11 @@ onunla karşılaştırılır. Kapı: `src/__tests__/conformance/rol-kartlari.tes
 | `scripts/belge/cetvel-sahipligi.json` | Devredilen cetveller | `rol-karti-uret.cjs --kontrol` |
 | `scripts/board/pencere-adlari.cjs` | Görünen pencere adı | `departman-ac-kapat.test.ts` (INV-DEPARTMAN-AC-9) |
 | Elle tutulan test listeleri | `hazir-ozellik-kurulumu.test.ts` (`ACIK_DEPARTMANLAR`, model tablosu), `sessionstart-pencere-adi.test.ts`, `sessionstart-tavan.test.ts`, `departman-ac-kapat.test.ts`, `rol-kartlari.test.ts` (`BEKLENEN_ROLLER`) | Bağımsız çapraz kontroldür; bilerek elle yazılıdır ve yeni departmanda kırmızı verir |
+| `docs/standards/is-kayit-duzeni-standard.md` (kart öneki tablosu) | Departman, önek, örnek numara | Önek başka departmanla çakışmaz |
+| Kanca önek tabloları (ARAÇ, önce birleşir): `.claude/hooks/kart-alani-kapisi.cjs` (`ONEK`), `kartsiz-beklenti-kapisi.cjs` (`ONEKLER`), `kartsiz-emir-uyarisi.cjs` (`KART_NO`), `baglam-doluluk.cjs` (`KART_DESENI`) | Kart öneki | `kanca-once-elindeki-is.test.ts` yalnız `ONEK` tablosunu ölçer; öbür üçü elle |
+| `scripts/arac/onceki-calisma.cjs` (`BILINEN_ONEKLER`), `scripts/board/linear-yeni-yorum.cjs` (şerit adları) | Kart öneki ve departman adı (ARAÇ) | Elle |
+| `scripts/belge/dosya-alani-olc.cjs` (`ROLLER`) | Departman adı | Elle |
+| `docs/standards/hafiza-yazma-duzeni-standard.md` (departman adları listesi) | Departman adı (ASCII, büyük harf) | Elle |
 
 ## Madde 5 — Vekâlet: pencere kapalıyken
 
