@@ -517,6 +517,15 @@ describe('REC-280 · hafıza indeksi bekçisi UYARI olarak kalıyor ve AYIRT ED�
       expect(sessiz(kos(f.transcript, { file_path: f.idx, content: kucuk })), '8 KB altında uyarı — gürültü').toBe(true)
     })
 
+    it('ARC-350 · departman BAYT kalır: baytı 8000 üstü, karakteri altı olan Türkçe indeks UYARIR', () => {
+      const f = depFiksturu()
+      const turkce = `${dep(30)}- [Dolgu](d.md) — ${'ş'.repeat(5000)}
+`
+      expect(turkce.trim().length).toBeLessThan(8000)
+      expect(Buffer.byteLength(turkce)).toBeGreaterThan(8000)
+      expect(yumusakUyari(kos(f.transcript, { file_path: f.idx, content: turkce })), 'departman karakter sayıyor: enjeksiyon bayt sınırında keser').toBe(true)
+    })
+
     it('⭐YAZIMIN SONUCU ölçülür: mevcut 60 satırlık indekse satır ekleyen Edit uyarır, satır sayısını değiştirmeyen Edit susar', () => {
       const f = depFiksturu()
       fs.writeFileSync(f.idx, dep(60), 'utf8')

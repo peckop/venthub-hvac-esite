@@ -14,12 +14,12 @@
  * görünmez — bu yüzden taşmayı önceden görmek ve durdurmak tek çare.
  *
  * Üç kol, üç ayrı kusura karşılık gelir:
- *   KOL A — TAŞMA GÖRÜNMÜYOR. YUMUŞAK eşik (160 satır / 20 KB): yazımdan ÖNCE "satır ekleme,
+ *   KOL A — TAŞMA GÖRÜNMÜYOR. YUMUŞAK eşik (160 satır / 20.000 karakter): yazımdan ÖNCE "satır ekleme,
  *           önce katla" der. Ölçülen, YAZIMDAN SONRAKİ dosyadır (Write içeriği, Edit/MultiEdit
  *           uygulanmış hâli) — mevcut dosya değil.
  *   KOL B — KAYIP YAZIM GÖRÜNMÜYOR. KATALOG'un cümlesiyle: *"uyarı kolu taşmayı görür, KAYIP
  *           YAZIMI GÖRMEZ."* Diskteki satırların yeni içerikte kaybolup kaybolmadığını ölçer.
- *   KOL C — UYARI YETMEDİ. SERT eşik (200 satır / 25 KB): yazım sonrası dosya sınırı aşıyorsa
+ *   KOL C — UYARI YETMEDİ. SERT eşik (200 satır / 25.000 karakter): yazım sonrası dosya sınırı aşıyorsa
  *           ve yazım dosyayı KÜÇÜLTMİYORSA yazımı ENGELLER (çıkış 2, sebep modele gider).
  *
  * ⭐KOL B'NİN AYIRT EDİCİ NOKTASI — KATLAMA İLE KAYBI KARIŞTIRMAMAK:
@@ -54,7 +54,7 @@
  * olarak kullanır: yoksa bekçiden geçen bir indeks enjeksiyonda görünmeden kırpılırdı.
  *   - Departman YUMUŞAK eşiği: 60 satır / 8 KB — AŞILINCA (>) UYARIR, ENGEL DEĞİL (60 satırın
  *     kendisi enjeksiyona sığar; kesilen ilk satır 61. satırdır).
- *   - SERT eşik ana indeksle AYNI (200 satır / 25 KB) ve engel dalı TEKTİR (KOL C).
+ *   - SERT eşik ana indeksle sayıca AYNI (200 satır / 25.000; departmanda birim bayt) ve engel dalı TEKTİR (KOL C).
  *   - KOL B'nin "katlanmış mı" araması departmanın KENDİ dizininde yapılır (konu dosyaları
  *     `departman/<ROL>/<konu>.md`); ana hafıza dizininde aranmaz.
  *   - ANA `memory/MEMORY.md` davranışı DEĞİŞMEZ (regresyon testi).

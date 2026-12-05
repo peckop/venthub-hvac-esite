@@ -637,7 +637,7 @@ try {
         'dersler hicbir oturuma yuklenmez. HEMEN katla; olcu karakter YA DA satir, hangisi once dolarsa.',
     )
   } else if (boy >= MEMORY_YUMUSAK_ESIK_KARAKTER || satir >= MEMORY_YUMUSAK_ESIK_SATIR) {
-    // ⭐YUMUŞAK eşik: taşmadan ÖNCE söyler; sert eşiğe hâlâ pay var (5 KB / 40 satır).
+    // ⭐YUMUŞAK eşik: taşmadan ÖNCE söyler; sert eşiğe hâlâ pay var (5.000 karakter / 40 satır).
     uyarilar.push(
       'MEMORY.md ' + ol + ' — YUMUSAK esik ' + MEMORY_YUMUSAK_ESIK_KARAKTER + ' karakter / ' +
         MEMORY_YUMUSAK_ESIK_SATIR + ' satir asildi, sert esige ' + (MEMORY_ESIK_KARAKTER - boy) + ' karakter / ' +
