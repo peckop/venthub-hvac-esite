@@ -475,7 +475,7 @@ if (source === 'resume') {
     // KARAR 53 (2026-09-19): "gozcu/cron KURULMAZ" GENEL YASAK DEGILDI — kota sikisikken
     // alinmis donemsel bir karardi ve genelleme olarak gecmisti. Emekli olan ESKI UCLU.
     'RESUME ACILISI — makine geri dondu. Eski gozcu uclusu EMEKLI (REC-328); filo dogrudan ' +
-    'mesajla calisir. Zamanlayici / cron / loop gerekiyorsa ONCE Recep ile konus (karar 53).\n' +
+    'mesajla calisir. Zamanlayici / cron / loop gerekiyorsa ONCE Recep ile konus (karar 53). Istisna: acik gonderim gozcusu (Recep 5 Aralik); baska yeni periyodik is icin yine once Recep.\n' +
     (lider
       ? '⭐LIDERSIN: uyandirma refleksi — ListAgents ile canli peer oturumlarini listele ve ' +
         'uyuyan her birine SendMessage at: "makine dondu, hangi isteydin, serit talebini tazele". ' +
@@ -722,7 +722,7 @@ try {
   bolum('filo', 4,
     'FILO ILETISIMI: dogrudan mesaj (SendMessage) + is bitince notify_when_idle; kapali pencereye ' +
     'mailbox_manage send (alici = TAM oturum kimligi, kisa 8 hane SESSIZCE duser). Pano = claim + canlilik, ' +
-    'NOT KUTUSU DEGIL. Emir = Kanban karti (Linear emekli, karar 324). Zamanlayici/cron/loop ONCE Recep ile (karar 53). ' +
+    'NOT KUTUSU DEGIL. Emir = Kanban karti (Linear emekli, karar 324). Zamanlayici/cron/loop ONCE Recep ile (karar 53; istisna: acik gonderim gozcusu). ' +
     'Kutuya sir ve Recep onayi yazilmaz. Ayrinti: docs/standards/fleet-mechanism-standard.md\n' +
     'OPS ADRESI: SendMessage to="OPS" (ciplak ad; ListAgents [ref] ve local_ kimligi hafizaya YAZILMAZ, her resume\'de degisir)\n',
     'FILO: SendMessage + notify_when_idle; OPS ADRESI: to="OPS" (ciplak ad); ayrinti fleet-mechanism-standard.md\n')

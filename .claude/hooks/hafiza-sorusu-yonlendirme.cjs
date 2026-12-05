@@ -149,6 +149,29 @@ function stdinOku() {
   }
 }
 
+/**
+ * ARC-342: aynı defter satırı oturumda bir kez (ölçüm: tek oturumda yüzlerce tekrar). Anahtar yol + değişiklik zamanı;
+ * compact nesli artınca yeniden basılır. Kimlik yoksa ya da kayıt okunamaz/yazılamazsa hepsi döner (fail-open).
+ */
+function ilkKezOlanlar(yollar, oturum) {
+  if (!oturum || !yollar.length) return yollar
+  try {
+    const d = require(path.join(__dirname, '..', '..', 'scripts', 'hijyen', 'sage-enjeksiyon-defteri.cjs'))
+    const pano = d.panoDizini()
+    const iz = path.join(pano, `.defter-satiri-${d.oturumKisa(oturum)}-${d.nesil(oturum, pano)}`)
+    const gorulen = new Set(fs.existsSync(iz) ? fs.readFileSync(iz, 'utf8').split('\n') : [])
+    const anahtar = (y) => `${y}|${fs.statSync(y).mtimeMs}`
+    const yeni = yollar.filter((y) => !gorulen.has(anahtar(y)))
+    if (yeni.length) {
+      fs.mkdirSync(pano, { recursive: true })
+      fs.appendFileSync(iz, yeni.map(anahtar).join('\n') + '\n')
+    }
+    return yeni
+  } catch {
+    return yollar
+  }
+}
+
 let girdi = {}
 try {
   girdi = JSON.parse(stdinOku() || '{}')
@@ -162,14 +185,15 @@ if (!istem) process.exit(0)
 // Makine mesajları taranmaz: alt ajan bildirimi (<task-notification>) ve başka oturumdan gelen
 // mesaj (<cross-session-message>) Recep'in sorusu değildir; raporların içindeki "neden böyle",
 // "önce karar" gibi ifadeler yanlış alarm üretiyordu (2026-09-25).
-if (/^\s*<(task-notification|cross-session-message)\b/.test(istem)) process.exit(0)
+if (/^\s*(?:Another Claude session sent a message[^\n]*\n\s*)?<(task-notification|cross-session-message|agent-message)\b|^\s*\[SYSTEM NOTIFICATION/.test(istem)) process.exit(0)
 
 const eslesen = KALIPLAR.filter((k) => k.re.test(istem))
 const defter = olcumDefterleri(istem, girdi)
 const defterSatirlari = []
-if (defter.bulunan.length > 0) {
+const yeniDefterler = ilkKezOlanlar(defter.bulunan, girdi.session_id)
+if (yeniDefterler.length > 0) {
   defterSatirlari.push(
-    'ÖLÇÜM DEFTERİ VAR: ' + defter.bulunan.join(', ') + ' — önce oku, yeniden ölçme yalnız tetikleyici oluşunca',
+    'ÖLÇÜM DEFTERİ VAR: ' + yeniDefterler.join(', ') + ' — önce oku, yeniden ölçme yalnız tetikleyici oluşunca',
   )
 }
 if (defter.kayip.length > 0) {
