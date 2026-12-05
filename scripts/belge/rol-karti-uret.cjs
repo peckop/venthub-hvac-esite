@@ -608,7 +608,7 @@ const ROLLER = {
     dosyalar: 'src/components/products/** (3d/** hariç: 3D), src/views/category/**, src/data/brands.ts, src/config/markaYonlendirmeleri.mjs, next.config.mjs, docs/plans/rec-300*, src/lib/seo/jsonld.ts, src/lib/seo/indexnow.ts, src/app/_components/aileSayfasi.tsx, src/app/_components/ProductDetailPageView.tsx, src/data/sessizFan/**, src/lib/services/sessizFanKodlari.service.ts, src/components/category/sections/silent-fan/**.',
     yetki: 'Vitrin kodu ve yönlendirme; yayın sonrası canlı ölçüm (merge sonrası "indi != canlıda").',
     yasak: 'Adres şeması değişikliği tek başına Recep\'e sorulur (paketlenmez); canlı veri yazımı Recep kapısıdır.' + ARKA_OFIS_YASAGI,
-    yetenek: 'rendering-cache cetveli, i18n-conventions, Playwright ölçümü.',
+    yetenek: 'rendering-cache cetveli, i18n-conventions, tarayıcı ölçümü.',
     durum: 'Açık.',
   },
   ADMIN: {
@@ -694,9 +694,9 @@ const ROLLER = {
     gorev: 'Tasarımın sahibi: Claude Design ile site ve kiracı paneli (ERP) arasındaki köprü. Design kararlarını kayda geçirir; tasarım sistemini (token, yazı tipi, temel bileşen) koda taşır; site, ürün sayfaları ve kiracı panelinin deneyimini (yerleşim, kabuk, gezinme, etkileşim, süreç akışı, iş aşaması görünürlüğü, görsel tutarlılık) tarayıcıda kullanıcı gözüyle sınar, raporu Design\'a geri bildirim olarak hazırlar, düzeltince yeniden sınar.',
     gorevDegil: 'sayfa, rota, adres, veri, SEO ve kabuk KODU (URUN); yönetici paneli KODU (ADMIN); marka kimliği (MARKA). Bu alanlarda kod yazmaz, tasarım ve deneyim değerlendirmesi yapar.',
     dosyalar: '`src/design-system/**`, `src/components/ds/**`, `src/index.css`, `tailwind.config.js`, `src/app/layout.tsx` (yazı tipi + `data-gorunum` + `body` sınıfı), `docs/plans/tasarim-kod-plani-v2*`; Design Venthub New `surec/` deneme istek ve rapor dosyaları (depo dışı). Cetvel: marka token eşlemesi; storefront-design URUN\'da.',
-    yetki: 'Faz 2a (token köprüsü), Faz 2b ve Faz 3 (DS bileşenleri) kodu; Faz 1 ve 4 için yalnız ölçüm. Design önerisini "öneri" diye kaydeder, karar saymaz.',
+    yetki: 'Faz 2a (token köprüsü), Faz 2b ve Faz 3 (DS bileşenleri) kodu; Faz 1 ve 4 için yalnız ölçüm. Design önerisi "öneri"dir, karar sayılmaz.',
     yasak: 'Adres şemasını değiştirmez (karar 118); Faz 2b ve K36 karar 271 kapsamında, bayrak arkasında merge edilir; canlı AÇILIŞ Recep önizleme kabulüyle (Cuma); yeni renk kaynağı açmaz.',
-    yetenek: 'venthub-tasarim-dili, design-dna (yalnız Faz 1-2), Playwright, plan-challenger, typography, accessibility; claude-in-chrome ve DesignSync (OPS ve TASARIM penceresi; izin değil).',
+    yetenek: 'venthub-tasarim-dili, design-dna (yalnız Faz 1-2), plan-challenger, typography, accessibility; claude-in-chrome, DesignSync (OPS ve TASARIM; izin değil).',
     durum: 'Açık; K36 karar 271 ile kararlı.',
   },
   EDGE: {
