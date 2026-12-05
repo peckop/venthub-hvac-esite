@@ -1,7 +1,7 @@
 # Muhasebe mevzuatı defteri
 
 > **Sahibi:** MUHASEBE departmanı.
-> **Son doğrulama:** 2026-12-04 (aktarım tarihi; MUHASEBE satırları henüz kendisi okumadı).
+> **Son doğrulama:** 2026-12-05 (çift okuma, MHS-1; her bölümün başındaki not ve satırdaki güven değeri geçerlidir).
 > **Tazelik süresi:** 35 gün (OPS onayı, HRT-145). "Son kontrol" tarihi daha eski satır bayattır, yeniden okunmadan
 > kullanılmaz. Yıllık tutarlar yıl etiketiyle tutulur ve her Ocak başında ve yeniden değerleme ilanında (Resmî Gazete)
 > süreye bakılmadan yeniden kontrol edilir.
@@ -9,63 +9,122 @@
 
 Bağlayıcı yazım kuralları: `docs/roller/MUHASEBE-kurallar.md`. Her denetim raporu dayandığı satırın numarasını (MD-nn) yazar.
 
-## İlk dolumun sınırı
+## Çift okumanın sınırı
 
-Satırlar MEVZUAT departmanının 4 Aralık 2026 okumasından (MVZ-18) aktarıldı. Aktarım ikinci okuma sayılmaz; bu defteri
-yazan resmî kaynağı açmadı. Aktarılan satırların çoğunda yayım tarihi, bazılarında kaynak adresi ya da madde eksiktir.
-Eksik alan tamamlanana ve hüküm resmî metinde birebir okunana kadar satır kesin dayanak sayılmaz.
+İlk dolum MEVZUAT'ın 4 Aralık 2026 okumasından (MVZ-18) aktarılmıştı. 5 Aralık 2026'da (MHS-1) her bölüm iki bağımsız
+okuyucuya ayrı ayrı resmî kaynaktan okutuldu, iki okuma satır satır karşılaştırıldı. Uyuşan satır `ÇİFT` oldu;
+uyuşmayan ya da kaynakta çelişkili satıra hüküm yazılmadı (`ÖLÇÜLEMEDİ`) ve OPS'a bildirildi. Yalnız bir okuyucunun
+okuyabildiği satır `TEK` kaldı. Okuma notları depo dışında tutulur; kanıt özeti MHS-1 kartındadır.
 
-**Güven değerleri:** `ÇİFT` = kaynak raporda iki ayrı okuma (sınır varsa yanında yazar) · `TEK` = henüz çift okunmadı ·
-`ÖLÇÜLEMEDİ` = resmî kaynaktan ölçülemedi, tutar yazılmaz.
+Sınırlar: MSUGT Sıra 11 gövdesi, KDV GUT tevkifat oranları (K-8) ve 4207 sayılı Kanun md.4 tek okumadır. VUK GT 598
+(1.1.2027) ve GT 590-597 zinciri ölçülmedi. 2027 binek tutarlarını içeren tebliğ 5 Aralık 2026 itibarıyla RG'de bulunamadı.
+
+**Güven değerleri:** `ÇİFT` = iki bağımsız okuma uyuştu · `TEK` = yalnız bir okuma · `ÖLÇÜLEMEDİ` = resmî kaynaktan
+ölçülemedi ya da kaynak çelişkili; tutar ve hüküm yazılmaz.
 
 ## Yürürlük ve mevzuat ilişkisi
 
 Her satır ayrıca üç alan taşır: `yürürlük: evet/hayır` · `son değişiklik: <metin, tarih>` · `dayanak: <kanun md.>`.
-Ölçülmeyen alan `ÖLÇÜLEMEDİ` yazılır, tahmin edilmez. İlk dolumda yürürlük ve son değişiklik hiçbir satırda ölçülmedi;
-dayanak yalnız kaynak hücresinde kanun maddesi yazılı satırlarda ondan aktarıldı (ayrıca doğrulanmadı).
+Ölçülmeyen alan `ÖLÇÜLEMEDİ` yazılır, tahmin edilmez. Çift okumada üç alan da işlenmiş metin ve değiştiren kanunun RG kaydıyla ölçüldü.
 
 Üst norm sırası: Anayasa > kanun > Cumhurbaşkanı kararı ve yönetmelik > tebliğ > sirküler ve özelge. Çelişkide üst norm
 ve sonraki tarihli metin esas alınır; çelişki bu deftere yazılır ve OPS'a bildirilir. Özelge yalnız muhatabını bağlar.
 
-**Yazılı çelişkiler:** henüz taranmadı.
+**Yazılı çelişkiler:**
+
+- MD-26 (tütün ve alkol reklam gideri): KVK 11/1-ı metni %50 der ve Cumhurbaşkanına oranı değiştirme yetkisi verir; GVK
+  41/7 işlenmiş metinde oran "(0)" görünür; GİB 2026 beyan rehberi "tamamı" der; 4207 sayılı Kanun md.4/(11) reklam
+  giderinin gider gösterilemeyeceğini söyler (tek okuma). Hüküm yazılmadı, OPS'a bildirildi.
+- VUK GT 588'in yayım tarihi: mevzuat.gov.tr VUK dipnotu 30.12.2025 yazar; Resmî Gazete başlığı 31.12.2025, sayı 33124
+  5. mükerrer. Resmî Gazete esas alındı.
+- MD-28 ile MSUGT Sıra 6: vergi kanunlarında kıdem tazminatı karşılığı için açık hüküm yoktur; MSUGT Sıra 6 (1996)
+  kıdem karşılığını ve senet reeskontunu ihtiyari sayar (DS-8). Sonraki durumu ölçülmedi.
+- MSUGT Sıra 1 s.110'da 791/792 adları kendi içinde çelişiktir; Sıra 2 md.28 düzeltmiştir (MD-05).
 
 ## Kaynaklar
 
-| Kod | Kaynak ve adres | Yayım tarihi |
+| Kod | Kaynak ve adres | Yayım |
 |---|---|---|
-| S1 | MSUGT Sıra No 1: https://www.resmigazete.gov.tr/arsiv/21447_1.pdf | 26.12.1992 (RG 21447 mükerrer) |
-| S3 | MSUGT Sıra No 3: https://gib.gov.tr/mevzuat/kanun/434/teblig/8179 (Sıra 2: aynı yol `8180`, Sıra 10: `8172`) | raporda yok |
-| KGK | KGK duyurusu 2024-51: https://www.kgk.gov.tr/Portalv2Uploads/files/Duyurular/v2/Diger/Duyuru%20-%2051.pdf | Kurul Kararı 29.07.2024; duyuru tarihi raporda yok |
-| GVK | https://www.mevzuat.gov.tr/MevzuatMetin/1.4.193.pdf | raporda yok |
-| VUK | https://www.mevzuat.gov.tr/MevzuatMetin/1.4.213.pdf | raporda yok |
-| KVK | https://www.mevzuat.gov.tr/MevzuatMetin/1.5.5520.pdf | raporda yok |
-| KDVK | https://www.mevzuat.gov.tr/MevzuatMetin/1.5.3065.pdf | raporda yok |
-| GİDV | 6802 sayılı Gider Vergileri Kanunu: https://www.mevzuat.gov.tr/MevzuatMetin/1.3.6802.pdf | raporda yok |
-| MTVK | https://www.mevzuat.gov.tr/MevzuatMetin/1.5.197.pdf | raporda yok |
-| 5510 | https://www.mevzuat.gov.tr/MevzuatMetin/1.5.5510.pdf | raporda yok |
-| GT332 | GVK Genel Tebliği 332: https://www.resmigazete.gov.tr/eskiler/2025/12/20251231M5-30.pdf | 31.12.2025 |
-| CBK3490 | https://www.resmigazete.gov.tr/eskiler/2021/02/20210204-11.pdf | 04.02.2021 |
-| VGT575 | VUK Genel Tebliği 575: https://www.resmigazete.gov.tr/eskiler/2024/11/20241130-10.htm | 30.11.2024 |
-| GT328 | GVK Genel Tebliği 328: https://www.resmigazete.gov.tr/eskiler/2024/10/20241017-5.htm | 17.10.2024 |
-
-VUK Genel Tebliği 588 (https://www.resmigazete.gov.tr/eskiler/2025/12/20251231M5-31.pdf, 31.12.2025) raporda kaynak
-olarak anılır, hiçbir hükme bağlanmamıştır. DVK, VUK GT 459 ve 509, MSUGT Sıra 7 ve 9 için adres raporda yoktur.
+| S1 | MSUGT Sıra 1: https://www.resmigazete.gov.tr/arsiv/21447_1.pdf | RG 26.12.1992/21447 mük. |
+| S2-S15 | MSUGT Sıra 2-15 (GİB tebliğ listesi, VUK grubu; RG tarihleri "Hesap planı" bölümünde) | 1993-2008 |
+| KGK | KGK duyurusu 2024-51: https://www.kgk.gov.tr/Portalv2Uploads/files/Duyurular/v2/Diger/Duyuru%20-%2051.pdf | Kurul Kararı 29.07.2024; duyuru 30.07.2024 |
+| GVK | 193 sayılı Kanun: https://www.mevzuat.gov.tr/MevzuatMetin/1.4.193.pdf | RG 06.01.1961/10700 |
+| VUK | 213 sayılı Kanun: https://www.mevzuat.gov.tr/MevzuatMetin/1.4.213.pdf | RG 10.01.1961/10703 |
+| KVK | 5520 sayılı Kanun: https://www.mevzuat.gov.tr/MevzuatMetin/1.5.5520.pdf | RG 21.06.2006/26205 |
+| KDVK | 3065 sayılı Kanun: https://www.mevzuat.gov.tr/MevzuatMetin/1.5.3065.pdf | RG 02.11.1984/18563 |
+| GİDV | 6802 sayılı Kanun: https://www.mevzuat.gov.tr/MevzuatMetin/1.3.6802.pdf | RG 23.07.1956/9362 |
+| MTVK | 197 sayılı Kanun: https://www.mevzuat.gov.tr/MevzuatMetin/1.5.197.pdf | RG 23.02.1963/11342 |
+| 5510 | 5510 sayılı Kanun: https://www.mevzuat.gov.tr/MevzuatMetin/1.5.5510.pdf | RG 16.06.2006/26200 |
+| DVK | 488 sayılı Damga Vergisi Kanunu | RG 11.07.1964/11751 |
+| 4207 | 4207 sayılı Kanun md.4/(11) (5727 md.5 ile) | RG 19.01.2008/26761 |
+| 7571 | VUK Geçici 37'yi ekleyen 7571 sayılı Kanun md.34 | RG 25.12.2025/33118 |
+| GT332 | GVK Genel Tebliği 332: https://www.resmigazete.gov.tr/eskiler/2025/12/20251231M5-30.pdf | RG 31.12.2025/33124 5. mük. |
+| VGT588 | VUK Genel Tebliği 588: https://www.resmigazete.gov.tr/eskiler/2025/12/20251231M5-31.pdf | RG 31.12.2025/33124 5. mük. (mevzuat.gov.tr dipnotu 30.12.2025) |
+| VGT589 | VUK Genel Tebliği 589 (e-Arşiv) | RG 31.12.2025/33124 5. mük. |
+| VGT598 | VUK Genel Tebliği 598 (GT 509'u değiştirir, yürürlük 1.1.2027) | RG 24.11.2026/33440 |
+| VGT599 | VUK Genel Tebliği 599 (2026 yeniden değerleme oranı %27,83) | RG 24.11.2026/33440 |
+| VGT459 | VUK Genel Tebliği 459 | RG 24.12.2015/29572 |
+| VGT575 | VUK Genel Tebliği 575: https://www.resmigazete.gov.tr/eskiler/2024/11/20241130-10.htm | RG 30.11.2024/32738 |
+| GT328 | GVK Genel Tebliği 328: https://www.resmigazete.gov.tr/eskiler/2024/10/20241017-5.htm | RG 17.10.2024/32695 |
+| CBK3490 | https://www.resmigazete.gov.tr/eskiler/2021/02/20210204-11.pdf | RG 04.02.2021/31385 |
+| CBK7346 | KDV oranları (%20, %10, %1) | RG 07.07.2023/32241, yürürlük 10.07.2023 |
+| KDVGUT | KDV Genel Uygulama Tebliği | RG 26.04.2014/28983 |
 
 ## Hesap planı ve kayıt
 
-Erişim tarihi bütün satırlarda 2026-12-04.
+Çift okuma 5 Aralık 2026 (MHS-1). MSUGT zinciri (RG; GİB grup 88, 15 tebliğ, GİB 15'ini de güncel işaretliyor):
+Sıra 1 26.12.1992/21447 mük. · 2 16.12.1993/21790 · 3 18.09.1994/22055 · 4 18.03.1995/22231 · 5 20.04.1995/22264 ·
+6 07.03.1996/22573 · 7 21.12.1996/22854 · 8 28.04.1998/23326 · 9 27.12.1998/23566 · 10 19.12.2000/24265 ·
+11 31.07.2003/25185 (finansal kiralama; gövdesi yalnız birinci okuyucuca okundu) · 12 05.05.2004/25453 · 13 06.10.2004/25605 ·
+14 28.12.2004/25684 · 15 26.12.2008/27092. Sıra 16 ve üstü bulunamadı (yokluk kanıtı değil). Dayanak: VUK md.175 ve mük.257.
+Ana metin: https://www.resmigazete.gov.tr/arsiv/21447_1.pdf (taranmış; 7. grup s.101-110 iki okuyucu tarafından ayrı ayrı görüntüden okundu).
 
 | No | Hüküm | Kaynak, madde | Güven | Son kontrol | Yürürlük | Son değişiklik | Dayanak kanun md. |
 |---|---|---|---|---|---|---|---|
-| MD-01 | Sıra No 1 ve hesap planı yürürlükte görünüyor. GİB grubunda 15 tebliğ sayıldı, sonuncusu 26.12.2008/27092; liste dışında tebliğ olmadığı kanıtlanmadı. Değişiklik zincirinin tamamı okunmadığı için "yürürlükte" kesin hükmü verilmez. | S1, S3; GİB liste adresi raporda yok | ÇİFT (sınırlı) | 2026-12-04 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: ÖLÇÜLEMEDİ | dayanak: ÖLÇÜLEMEDİ |
-| MD-02 | 7. grubu değiştiren tebliğler: Sıra 2 (7/A ve 7/B girişleri, 770, 791, 792, 798), Sıra 3 (kim hangisini uygular), Sıra 7, 9, 10 (hadler). | S3 | TEK | 2026-12-04 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: ÖLÇÜLEMEDİ | dayanak: ÖLÇÜLEMEDİ |
-| MD-03 | Seçim kuralı: haddi aşan üretim ve hizmet işletmesinde 7/A zorunlu; ticaret işletmeleri (büyüklükten bağımsız) ve had altındaki üretim/hizmet işletmeleri 7/A ya da 7/B seçebilir. 1992 ilk metnindeki ticaret işletmesine ilişkin 7/B hükmü değişmiştir. | S3 | ÇİFT | 2026-12-04 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: ÖLÇÜLEMEDİ | dayanak: ÖLÇÜLEMEDİ |
-| MD-04 | 2026 yılı 7/A haddinin resmî tutarı: ÖLÇÜLEMEDİ. Panele sayı gömülmez. | resmî kaynak bulunamadı | ÖLÇÜLEMEDİ | 2026-12-04 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: ÖLÇÜLEMEDİ | dayanak: ÖLÇÜLEMEDİ |
-| MD-05 | 7/B gider çeşidi hesapları: 790 İlk Madde ve Malzeme · 791 İşçi Ücret ve Giderleri · 792 Memur Ücret ve Giderleri · 793 Dışarıdan Sağlanan Fayda ve Hizmetler · 794 Çeşitli Giderler · 795 Vergi, Resim ve Harçlar · 796 Amortismanlar ve Tükenme Payları · 797 Finansman Giderleri. 1992 metni 791/792 adlarında kendi içinde çelişik; Sıra 2 adları esas alındı. | S1, S3 (Sıra 2) | ÇİFT | 2026-12-04 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: ÖLÇÜLEMEDİ | dayanak: ÖLÇÜLEMEDİ |
-| MD-06 | 798 yansıtma, 799 üretim maliyet hesabıdır; gider türü olarak seçtirilmez. | S1, S3; madde raporda yok | TEK | 2026-12-04 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: ÖLÇÜLEMEDİ | dayanak: ÖLÇÜLEMEDİ |
-| MD-07 | 790-797 eşlemesi yalnız 7/B kullanan için geçerli. 7/A kullanan gideri fonksiyon hesaplarına yazar: 710, 720, 730, 740, 750, 760, 770, 780. | S1, S3; madde raporda yok | TEK | 2026-12-04 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: ÖLÇÜLEMEDİ | dayanak: ÖLÇÜLEMEDİ |
-| MD-08 | KGK hesap planı taslak değildir (29.07.2024 Kurul Kararı); kullanımı ihtiyari; kapsamı TFRS ya da BOBİ FRS uygulayan, finansal kuruluş olmayanlar; MSUGT'u kaldırmaz. | KGK | ÇİFT | 2026-12-04 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: ÖLÇÜLEMEDİ | dayanak: ÖLÇÜLEMEDİ |
-| MD-09 | KGK hesap planının Resmî Gazete'de yayımlandığına dair kayıt görülmedi (arşiv taranmadı). | KGK | TEK | 2026-12-04 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: ÖLÇÜLEMEDİ | dayanak: ÖLÇÜLEMEDİ |
+| MD-01 | MSUGT Sıra 1 RG'de yayımlandı, 1.1.1994'ten itibaren zorunlu. Değiştiren 14 tebliğ yukarıda; seri sonu Sıra 15 (TL-Kuruş). | S1 s.1; S2 giriş | ÇİFT | 2026-12-05 | yürürlük: evet (Sıra 11 gövdesi tek okuma; Sıra 16+ bulunamadı) | son değişiklik: 7. grup metnine Sıra 3 (1994), hadde Sıra 10 (2000), plana Sıra 12 (2004), seriye Sıra 15 (2008) | dayanak: VUK 175, mük.257 |
+| MD-02 | 7. grubu değiştirenler: Sıra 2 (md.24 7/A giriş, 25 76 grubu açıklaması, 26 770 son cümlesi, 27 7/B giriş, 28 791/792 adları, 29 798 kapanış), Sıra 3 (7/A-7/B seçim kuralı), Sıra 7, 9, 10 (had rakamı; Sıra 10 ayrıca yıllık artırma formülü). Sıra 5, 6, 8 yalnız ek mali tablo hadleridir. | S2 RG 21790 s.13; S3 s.20; S7 s.9; S9 s.109; S10 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: Sıra 10 | dayanak: VUK 175, mük.257 |
+| MD-03 | Seçim kuralı: bir önceki yıl aktif toplamı VEYA net satışları haddi aşan üretim ve hizmet işletmelerinde 7/A zorunlu. Ticaret işletmeleri (büyüklükten bağımsız) ve haddin altındaki üretim/hizmet işletmeleri 7/A ya da 7/B seçebilir. Had artışıyla 7/B imkânı doğan işletme dönem sonuna kadar 7/A'ya devam eder. | S3 B, C | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: kural metni Sıra 3; rakamlar Sıra 7, 9, 10 | dayanak: VUK 175 |
+| MD-04 | 7/A haddinin 2026 (ve 2027) resmî tutarı hiçbir resmî kaynakta yok; panele sayı gömülmez. Resmî olan formüldür: taban 2000 yılı aktif 300 milyar / net satış 600 milyar (eski) lira, her yıl bir önceki yılın yeniden değerleme oranıyla artırılır, yuvarlama kuralı Sıra 10 md.3'te. Oranlar: 2025 için %25,49 (VUK GT 585), 2026 için %27,83 (VUK GT 599, RG 24.11.2026/33440). Türetilmiş rakam resmî tutar sayılmaz. | S10 md.2-3; VUK GT 599 | ÇİFT | 2026-12-05 | yürürlük: evet (formül); tutar ÖLÇÜLEMEDİ | son değişiklik: Sıra 10 | dayanak: VUK 175; oran VUK mük.298/B |
+| MD-05 | 7/B gider çeşidi hesapları (resmî adlar): 790 İlk Madde ve Malzeme Giderleri · 791 İşçi Ücret ve Giderleri · 792 Memur Ücret ve Giderleri · 793 Dışarıdan Sağlanan Fayda ve Hizmetler · 794 Çeşitli Giderler · 795 Vergi, Resim ve Harçlar · 796 Amortismanlar ve Tükenme Payları · 797 Finansman Giderleri. 1992 metni s.110'da 791/792 adlarında kendi içinde çelişik; Sıra 2 md.28 düzeltti. | S1 s.108-110; S2 md.28 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: Sıra 2 md.28 | dayanak: VUK 175, mük.257 |
+| MD-06 | 798 Gider Çeşitleri Yansıtma Hesapları ve 799 Üretim Maliyet Hesabı dönem sonunda çalışır; 798 ile 790-797 dönem sonunda karşılaştırılarak kapatılır. "Gider türü olarak seçtirilmez" metinde yazmaz, işleyişten çıkan yorumdur. | S1 s.110; S2 md.29 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: Sıra 2 md.29 | dayanak: VUK 175 |
+| MD-07 | 790-797 yalnız 7/B'de kullanılır ("7/B seçeneğinde işletmeler 79 No.lu gruptaki maliyet hesaplarını kullanır"). 7/A'da giderler fonksiyon hesaplarına yazılır (710, 720, 730, 740, 750, 760, 770, 780; her grupta yansıtma ve fark hesapları da var) ve çeşit esası ile gider yerleri yardımcı defterlerde ayrıca izlenir. | S1 s.101-110 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: Sıra 2 (1993) | dayanak: VUK 175 |
+| MD-08 | KGK "Finansal Raporlama Standartlarına Uygun Hesap Planı": 29.7.2024 Kurul Kararı, duyuru 30.7.2024 sayı 2024-51; taslak değil; kullanımı ihtiyari; kapsam: finansal kuruluşlar dışındaki, bilanço esasına göre defter tutan ve TFRS ya da BOBİ FRS uygulayan işletmeler. "MSUGT'u kaldırmaz" duyuruda açık cümle değildir; duyuru MSUGT'u yasal zorunluluk olarak anlatır (çıkarım). | KGK duyuru 2024-51 | ÇİFT | 2026-12-05 | yürürlük: ÖLÇÜLEMEDİ (duyuru, mevzuat değil) | son değişiklik: ÖLÇÜLEMEDİ | dayanak: 660 sayılı KHK md.9/1 (b), (h) (tek okuma) |
+| MD-09 | KGK hesap planının RG'de yayımlandığına dair kayıt bulunamadı (birinci okuyucu RG 25.07–31.08.2024 dizinlerini taradı; ikinci okuyucu taramadı). | KGK; RG dizinleri | TEK | 2026-12-05 | yürürlük: — | son değişiklik: — | dayanak: — |
+
+### Gider çeşidi tanımları (f-134 denetiminin dayanağı)
+
+MSUGT Sıra 1 s.108-109, "Gider Çeşitleri" sınıf 0-7; iki okuyucu görüntüden birebir aynı okudu. 790-797'nin ayrı başlıklı
+tanımı yoktur, sınıf metni hesap adlarıyla eşleşir.
+
+| No | Hesap | Metinde açıkça sayılanlar |
+|---|---|---|
+| HP-790 | 790 | tüketilen her türlü direkt ilk madde ve malzeme, endirekt malzeme, üretimle ilgili dışarıya yaptırılan işler |
+| HP-791 | 791 | işçi ücretleri, fazla mesai, ikramiye, izin ücreti, SGK işveren primi, sosyal yardımlar |
+| HP-792 | 792 | aylıklı yönetici, memur, büro personeli |
+| HP-793 | 793 | elektrik, su, gaz, bakım ve onarım, haberleşme, nakliye ve diğer dışarıdan sağlanan fayda ve hizmetler |
+| HP-794 | 794 | **sigorta giderleri, kira giderleri, yolluk giderleri**, dava-icra-noter, iştirak payı ve aidat, çeşitli giderler |
+| HP-795 | 795 | gider niteliğindeki vergi, resim ve harçlar |
+| HP-796 | 796 | amortisman ve tükenme payları |
+| HP-797 | 797 | borçlanmaların faiz, komisyon ve kur farkları |
+| HP-7A | 760, 770, 780 | 760: mal ve hizmetin alıcıya teslimine kadar pazarlama-satış-dağıtım giderleri; 770: yönetim, büro, hukuk, personel, muhasebe-mali işler; 780: borçlanmalarla ilgili faiz, kur farkı, komisyon |
+
+Metinde adıyla **sayılmayan** kalemler: akaryakıt, kırtasiye, temsil-ağırlama, reklam, banka masrafı ("komisyon" yalnız
+borçlanma bağlamında 797/780'de). Bunların hesabı yorumla belirlenir; panel varsayılanı mali müşavir onayıyla kesinleşir.
+
+## Dönem sonu
+
+Çift okuma 5 Aralık 2026. VUK işlenmiş metni (https://www.mevzuat.gov.tr/MevzuatMetin/1.4.213.pdf) en az 24.11.2026'ya kadar işlenmiştir.
+
+| No | Hüküm | Kaynak, madde | Güven | Son kontrol | Yürürlük | Son değişiklik | Dayanak kanun md. |
+|---|---|---|---|---|---|---|---|
+| DS-1 | Envanter: bilanço günündeki mevcut, alacak ve borçlar sayılır, ölçülür, tartılır, değerlenir ve envanter defterine yazılır. | VUK 185-188 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: ilk metin | dayanak: VUK 185-188 |
+| DS-2 | Değerleme: vergi matrahıyla ilgili iktisadi kıymetlerin takdir ve tespiti; ölçüler md.258 vd. | VUK 258-290 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: md.263 ve 274/A 7524 (2024); md.261 7338 (2021) | dayanak: VUK 258 vd. |
+| DS-3 | Reeskont: vadesi gelmemiş senetli alacaklar değerleme gününün kıymetine indirgenebilir (ihtiyari); alacak senedini indirgeyen borç senedini de indirgemek zorundadır. | VUK 281, 285 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: 5228 md.59 (2004); 285 ek fıkra 3239 md.22 (1985) | dayanak: VUK 281, 285 |
+| DS-4 | Amortisman: Bakanlığın ilan ettiği oranlarla itfa; 12.000 TL'ye (2026) kadar demirbaş doğrudan gider (MD-37). | VUK 313-321 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: md.315 5024 md.3 (2003); 7338 (2021) | dayanak: VUK 313-321 |
+| DS-5 | Şüpheli alacak karşılığı: dava veya icra safhasındaki ve şartları taşıyan alacaklar için ayrılabilir; protestolu ya da yazılı istemli küçük alacaklar için 2026 tutarı 25.000 TL. | VUK 323; VUK GT 588 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: 7338 md.35 (2021); tutar GT 588 | dayanak: VUK 323 |
+| DS-6 | Enflasyon düzeltmesi: 2025 hesap dönemi (geçici vergi dönemleri dahil), 2026 ve 2027 hesap dönemlerinde şartlara bakılmaksızın yapılmaz; Cumhurbaşkanı üç döneme kadar uzatabilir (uzatan karar bulunamadı). Münhasıran altın-gümüş alım satımı ve imali yapanlar hariç. | VUK Geçici 37 (7571 md.34) | ÇİFT | 2026-12-05 | yürürlük: evet (RG 25.12.2025/33118, yayımında) | son değişiklik: 7571 md.34 | dayanak: VUK mük.298, Geçici 37 |
+| DS-7 | Önceki dönem: 31.12.2023 tarihli mali tablolar şartlara bakılmaksızın düzeltildi (Geçici 33). | VUK Geçici 33 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: 7491 md.17 (2023), 7529 md.12 (2024) | dayanak: VUK Geçici 33 |
+| DS-8 | MSUGT Sıra 6 (1996): muhasebe standartları yürürlüğe girene kadar ileri tarihli çekler ile senetlerin reeskontu ve kıdem tazminatı karşılığı ayrılması ihtiyaridir. Sonraki durumu (TMS/TFRS ilişkisi) ölçülmedi. | MSUGT Sıra 6 (RG 07.03.1996/22573 s.37) | ÇİFT | 2026-12-05 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: ÖLÇÜLEMEDİ | dayanak: VUK 175 |
 
 ## Kanunen kabul edilmeyen giderler (KKEG)
 
@@ -99,7 +158,7 @@ sonraki değişiklik taraması tam değildir; "yürürlük: evet" o tarihe kadar
 | MD-25 | Bağış: makbuz karşılığı, kurum kazancının %5'ine kadar (GVK'de beyan edilen gelirin %5'i, kalkınmada öncelikli yörede %10) beyannamede indirilir. Spor sponsorluğu (3289, 3813): amatörde tamamı, profesyonelde %50. Oranlar kanunda sabittir, yıla bağlı değildir. Okul, sağlık tesisi, kültür-sanat, Kızılay, Darülaceze gibi bağışlarda ayrı oranlar var (10/1 diğer bentler). "Kayıtta KKEG, beyannamede indirim" kanun cümlesi değildir, uygulama sonucudur. | KVK 10/1-b, c; GVK 89/4, 89/8 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: KVK 10 7578 md.20 (RG 1.5.2026/33240) ve 7582 md.7 (RG 4.6.2026/33270), b ve c değişmedi | dayanak: KVK 10/1-b, c; GVK 89/4, 8 |
 | MD-26 | Alkol ve tütün reklam giderleri: **hüküm verilmez, kaynaklar çelişiyor.** KVK 11/1-ı metni %50 der ve oranı 0-100 arası belirleme yetkisini Cumhurbaşkanına verir; mevzuat.gov.tr GVK 41/7'yi "(0)" diye işler (90/1081 sayılı kararname); GİB KV Beyan Rehberi 2026 "tamamı" der. Birinci okuyucu ayrıca 4207 md.4/(11)'i (5727 ile, yürürlük 19.5.2008) okudu: GVK 41/1-7'deki reklam giderleri gider gösterilemez; bu tek okumadır. Alkol için yargı kararı okunmadı. OPS'a çelişki olarak bildirildi. | KVK 11/1-ı; GVK 41/7; 4207 md.4/(11) | ÖLÇÜLEMEDİ (çelişki) | 2026-12-05 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: KVK 11/1-ı KHK 700 md.173 (ibare); 4207 md.4 5727 md.5 | dayanak: KVK 11/1-ı; 4207 md.4/(11) |
 | MD-27 | Hakkında reklam yasağı uygulananlara verilen reklam giderleri (11/1-j) ve her türlü şans ve bahis oyunlarına ait ilan ve reklam giderleri (11/1-k) KKEG. | KVK 11/1-j, k; GVK 41/11, 41/12 | ÇİFT | 2026-12-05 | yürürlük: evet ((j) 15.4.2022, (k) 17.4.2026) | son değişiklik: (j) 7394 md.24 (RG 15.4.2022/31810); (k) 7577 md.11 (RG 17.4.2026/33227) | dayanak: KVK 11/1-j, k |
-| MD-28 | VUK 288 yalnız karşılığın tanımıdır, VUK 323 şüpheli alacak karşılığına izin verir; "karşılık kanun izin vermedikçe KKEG" ilke cümlesi bu maddelerde yazılı değildir. Açık KKEG hükmü KVK 11/1-ç'dedir (yedek akçeler). Kıdem tazminatı karşılığına ilişkin açık hüküm VUK, GVK ve KVK metninde yoktur. | VUK 288, 323; KVK 11/1-ç | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: VUK 323 7338 md.35 (RG 26.10.2021) | dayanak: VUK 288, 323; KVK 11/1-ç |
+| MD-28 | VUK 288 yalnız karşılığın tanımıdır, VUK 323 şüpheli alacak karşılığına izin verir; "karşılık kanun izin vermedikçe KKEG" ilke cümlesi bu maddelerde yazılı değildir. Açık KKEG hükmü KVK 11/1-ç'dedir (yedek akçeler). Kıdem tazminatı karşılığına ilişkin açık hüküm VUK, GVK ve KVK metninde yoktur. Vergi kanunları dışında MSUGT Sıra 6 kıdem karşılığını ihtiyari sayar (DS-8). | VUK 288, 323; KVK 11/1-ç | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: VUK 323 7338 md.35 (RG 26.10.2021) | dayanak: VUK 288, 323; KVK 11/1-ç |
 | MD-29 | Gelir vergisinde teşebbüs sahibinin (eş ve çocukları dahil) çekişleri, ücreti, sermaye ve cari hesap faizi ile ilişkili kişilerle emsale aykırı farklar KKEG (GVK 41/1-1…5). Kurumlarda öz sermaye faizi, örtülü sermaye üzerinden faiz, kur farkı ve benzeri giderler, transfer fiyatlandırmasıyla örtülü dağıtılan kazanç KKEG (KVK 11/1-a, b, c; 12, 13). Sermaye şirketi ortağına ödenen ücret bu bentlerle kendiliğinden KKEG olmaz. | GVK 41/1-5; KVK 11/1-a, b, c, 12, 13 | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: GVK 41/1-5 5615 md.3 (2007); KVK 13/2 6728 md.59 (2016) | dayanak: GVK 41; KVK 11/1-a, b, c |
 | MD-30 | Sendika aidatı: bir aylık tutarı işyerinde işçilere ödenen çıplak ücretin bir günlük toplamını aşamaz (40/8). İşveren BES katkısı: ödeme ayındaki ücretin %15'ini ve yıllık asgari ücretin yıllık tutarını aşamaz (40/9; Cumhurbaşkanı oranı ve haddi değiştirebilir, değiştiren karar görülmedi). Aşan kısım KKEG. Asgari ücretin 2026 TL tutarı: ÖLÇÜLEMEDİ. | GVK 40/8, 40/9 | ÇİFT | 2026-12-05 | yürürlük: evet (40/9 6327 ile 1.1.2013) | son değişiklik: 40/8 3239 md.48 (1985); 40/9 6327 md.4 (2012) | dayanak: GVK 40/8, 40/9 |
 
@@ -175,10 +234,14 @@ koşullu hesaplanan, kayıtta KKEG ve beyannamede indirim, ödenene kadar KKEG. 
 
 ## Karar ya da uzman görüşü bekleyen sorular (OPS üzerinden)
 
-1. Şirket türü ve büyüklüğüne göre 7/A mı 7/B mi; resmî had tutarı.
-2. Kıdem, izin ve diğer karşılıklar KKEG mi işlenecek?
-3. Temsil ve ağırlamada hangi iç belge ve gerekçe istenecek?
-4. Finansman gider kısıtlaması gider bazında mı, dönem sonunda toplu mu işlenecek?
-5. SGK gecikme zammı ve sonradan ödenen prim nasıl işlenecek?
-6. Binek KKEG'ine düşen KDV hangi hesaba yazılacak?
-7. VUK 228 giderleri için şirket içi tutar sınırı ne olacak?
+1. Şirket 7/A mı 7/B mi kullanacak (MD-03)? Resmî had tutarı yayımlanmadığından seçim, önceki yıl aktif ve net satış
+   rakamıyla formül (MD-04) üzerinden yapılır; şirket ticaret işletmesiyse büyüklükten bağımsız seçebilir.
+2. Kıdem, izin ve diğer karşılıklar nasıl işlenecek (MD-28, DS-8)?
+3. Temsil ve ağırlamada hangi iç belge ve gerekçe istenecek (MD-23)?
+4. Finansman gider kısıtlaması gider bazında mı, dönem sonunda toplu mu işlenecek (MD-18)?
+5. SGK gecikme zammı ve sonradan ödenen prim nasıl işlenecek (MD-22, MD-24)?
+6. Binek KKEG'ine düşen KDV hangi hesaba yazılacak (MD-14, K-5)?
+7. VUK 228 giderleri için şirket içi tutar sınırı ne olacak (MD-40)?
+8. Tütün ve alkol reklam gideri (MD-26): kaynaklar çelişkili; mali müşavir görüşü gerekir.
+9. Metinde adıyla sayılmayan giderlerin (akaryakıt, kırtasiye, temsil, reklam, banka masrafı) 7/B hesabı mali müşavir
+   onayıyla kesinleşir (HP tablosu).
