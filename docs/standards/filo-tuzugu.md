@@ -101,8 +101,8 @@ sitede oturumun açık olduğu ölçülür ve sonuç karta yazılır.
 **4.2 Departman açma listesi (tek liste).** Yeni departman açan iş, aşağıdaki yerleri günceller; liste HRT-62'nin
 (3D açılışı) farkından çıkarıldı, `rol-gorevleri.json` satırı sonradan (HRT-66), kart öneki satırları MUHASEBE açılışından
 (HRT-148) eklendi. **Sıra:** kanca önek tabloları ARAÇ'ın ayrı PR'ıdır ve departman PR'ından ÖNCE birleşir; tersi olursa
-departman PR'ı `kanca-once-elindeki-is.test.ts` "önek tablosunda olmayan departman" ile kırmızı verir. Kalan yerler departman
-PR'ında birlikte güncellenir. TAKIP'te çalışan seti satırı yoktur
+departman PR'ı `kanca-once-elindeki-is.test.ts` "önek tablosunda olmayan departman" ile kırmızı verir. "(ARAÇ)" etiketli
+satırlar bu ARAÇ PR'ına, kalan yerler departman PR'ına girer. TAKIP'te çalışan seti satırı yoktur
 (yalnız pencere tanımı); bu istisna kapıda `SET_SATIRI_YOK` ile yazılıdır. `ROLLER` girdisi ayrıca `yasak`, `yetenek` ve
 `HARITA_KISA` (açılış özeti, 2048 B tavanı) alanlarını taşır; kural satırlarının rol listeleri de ona bağlıdır. Tek kaynak `ROLLER` sabitidir (`scripts/belge/rol-karti-uret.cjs`); gerisi ondan türer ya da
 onunla karşılaştırılır. Kapı: `src/__tests__/conformance/rol-kartlari.test.ts` "departman açma tek liste".
@@ -116,8 +116,8 @@ onunla karşılaştırılır. Kapı: `src/__tests__/conformance/rol-kartlari.tes
 | `scripts/belge/cetvel-sahipligi.json` | Devredilen cetveller | `rol-karti-uret.cjs --kontrol` |
 | `scripts/board/pencere-adlari.cjs` | Görünen pencere adı | `departman-ac-kapat.test.ts` (INV-DEPARTMAN-AC-9) |
 | Elle tutulan test listeleri | `hazir-ozellik-kurulumu.test.ts` (`ACIK_DEPARTMANLAR`, model tablosu), `sessionstart-pencere-adi.test.ts`, `sessionstart-tavan.test.ts`, `departman-ac-kapat.test.ts`, `rol-kartlari.test.ts` (`BEKLENEN_ROLLER`) | Bağımsız çapraz kontroldür; bilerek elle yazılıdır ve yeni departmanda kırmızı verir |
-| `docs/standards/is-kayit-duzeni-standard.md` (kart öneki tablosu) | Departman, önek, örnek numara | Önek başka departmanla çakışmaz |
-| Kanca önek tabloları (ARAÇ, önce birleşir): `.claude/hooks/kart-alani-kapisi.cjs` (`ONEK`), `kartsiz-beklenti-kapisi.cjs` (`ONEKLER`), `kartsiz-emir-uyarisi.cjs` (`KART_NO`), `baglam-doluluk.cjs` (`KART_DESENI`) | Kart öneki | `kanca-once-elindeki-is.test.ts` yalnız `ONEK` tablosunu ölçer; öbür üçü elle |
+| `docs/standards/is-kayit-duzeni-standard.md` (kart öneki tablosu) | Departman, önek, örnek numara | Elle (önek başka departmanla çakışmaz) |
+| Kanca önek tabloları (ARAÇ, önce birleşir): `.claude/hooks/kart-alani-kapisi.cjs` (`ONEK`), `kartsiz-beklenti-kapisi.cjs` (`ONEKLER`), `kartsiz-emir-uyarisi.cjs` (`KART_NO`), `baglam-doluluk.cjs` (`KART_DESENI`) | Kart öneki; `kanca-kartsiz-beklenti-kapisi.test.ts` içindeki sabit `ONEKLER` listesi de güncellenir | `ONEK`: `kanca-once-elindeki-is.test.ts`; `ONEKLER`: `kanca-kartsiz-beklenti-kapisi.test.ts`; `KART_NO`: `kanca-kartsiz-emir-uyarisi.test.ts`; `KART_DESENI` elle |
 | `scripts/arac/onceki-calisma.cjs` (`BILINEN_ONEKLER`), `scripts/board/linear-yeni-yorum.cjs` (şerit adları) | Kart öneki ve departman adı (ARAÇ) | Elle |
 | `scripts/belge/dosya-alani-olc.cjs` (`ROLLER`) | Departman adı | Elle |
 | `docs/standards/hafiza-yazma-duzeni-standard.md` (departman adları listesi) | Departman adı (ASCII, büyük harf) | Elle |
