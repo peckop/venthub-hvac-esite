@@ -9,7 +9,7 @@
 > günlükleriydi ve indeksle aynı yerde duruyordu. Recep: "herkes kafasına göre mi her istediği dosyaya yazacak?"
 > **Sahibi:** HARİTA (düzeni kurar, testle teslim eder, kapanır; kancayı ARAÇ kurar; ortak çekirdeğin içeriğini OPS yazar).
 > **Kayıt:** REC-530 (çatı), REC-531 (bu cetvel). Model Recep'in onayıyla 2026-09-30 (OPS iletti); teknik kararlar OPS.
-> **Son doğrulama:** 2026-09-30 (Claude Code belge sayfaları iki araştırmacı ve işi yapmamış bir doğrulayıcıyla okundu;
+> **Son doğrulama:** 2026-12-05 (yalnız §7 eşik birimi, hafiza-indeks-bekcisi'ne karşı; tam okuma 2026-09-30: Claude Code belge sayfaları iki araştırmacı ve işi yapmamış bir doğrulayıcıyla okundu;
 > `lane-guard.cjs`, `bash-write-guard.cjs`, `bash-write-audit.cjs`, `precompact-durum-kapisi.cjs`, `board.cjs`
 > kodu iki ayrı bağımsız okuyucuyla ve kaynaktan karşılaştırıldı; ARAÇ'ın uygulayıcı okuması 17 kritik madde buldu, v0.4 onları işledi; v0.4'ü okuyan dördüncü bağımsız okuyucu 7 engelleyici buldu, v0.5 onları işledi; v0.5'i doğrulayan beşinci okuyucu 2 engelleyici + 4 orta buldu, v0.6 onları işledi; v0.6'yı doğrulayan 2 engelleyici + 5 orta buldu, v0.7 işledi; v0.7'yi doğrulayan SON okuma (OPS kuralı) 1 engelleyici + 4 orta buldu, v0.8 hepsini işler).
 > **Kanca KURULU DEĞİL** (§10); bu cetvel şartnamedir. **Statü: v0.9, uygulamayla doğrulanacak** (OPS kararı 2026-10-01: v0.4, v0.5, v0.6 her turda en az 2 engelleyici (7, 2, 2; v0.7'de 1)
@@ -320,14 +320,14 @@ Bu tabloya "tamam, kilitlendi" yazılmaz; her satır ya denenmiş ya da açık d
 
 ## §7 Okuma
 
-Claude Code `MEMORY.md`'nin ilk 200 satırını ya da 25 KB'ını (hangisi önce) her oturum başında yükler; konu dosyalarını istek üzerine okur.
-Bu yüzden ortak çekirdek küçük kalır (mevcut yumuşak eşik 160 satır / 20 KB, `hafiza-indeks-bekcisi.cjs`). Departman hafızası Claude'un
+Claude Code `MEMORY.md`'nin ilk 200 satırını ya da 25.000 karakterini (hangisi önce; bayt değil, ARC-350) her oturum başında yükler; konu dosyalarını istek üzerine okur.
+Bu yüzden ortak çekirdek küçük kalır (mevcut yumuşak eşik 160 satır / 20.000 karakter, `hafiza-indeks-bekcisi.cjs`). Departman hafızası Claude'un
 yerleşik yoluyla **yüklenmez** (proje başına tek hafıza dizini vardır ve aynı klasörde açılan pencereler onu paylaşır); açılışta
 `SessionStart` kancası pencerenin `departman/<ROL>/MEMORY.md` indeksini rol kartıyla birlikte enjekte eder ve enjeksiyonun **üst
 sınırı** vardır (öneri 60 satır / 8 KB; aşarsa kesilir ve kesildiği yazılır). `hafiza-indeks-bekcisi.cjs` yalnız dizin adı `memory` olan
 `MEMORY.md`'yi tanıdığından kapsamı `departman/*/MEMORY.md`'ye genişletilir ve departman indeksi için eşik enjeksiyon üst sınırıyla **aynıdır**
 (60 satır / 8 KB; yoksa bekçiden geçen bir indeks enjeksiyonda sessizce kırpılırdı). **Bu eşik YUMUŞAKTIR** (bekçi uyarır, engellemez; enjeksiyon kırpar);
-sert eşik ana indeksin mevcut 200 satır / 25 KB sınırıdır. `src/__tests__/conformance/hafiza-indeks-bekcisi-kilidi.test.ts` bugün bekçi kaynağında
+sert eşik ana indeksin mevcut 200 satır / 25.000 sınırıdır (üstü; ana indekste karakter, departman indeksinde bayt). `src/__tests__/conformance/hafiza-indeks-bekcisi-kilidi.test.ts` bugün bekçi kaynağında
 `projeDiziniBul` ve `os.homedir()` kullanımını yasaklıyor (`:99`; kırılacak tek onay budur) ve `exit(2)`'nin tam bir yerde olmasını istiyor (`:84`; bekçiye yeni `exit(2)` eklenmediği, eşik de yumuşak kaldığı
 sürece **kırılmaz**; eşik sert olsaydı kırılırdı); ortak aday işlevi `:99`'u kırar. Bu test **bilinçli güncellenir** (yeni ortak işlev serbest; mutlak **kullanıcı yolu** yasağı kalır; testte gerekçe satırı yazılır). Bekçi hedefi bugün
 `dirname === 'memory'` ile tanır; departman için `.../departman/<ROL>/MEMORY.md` biçimi ve "katlanmış mı" araması **departman dizininde** yapılır (kökte değil).
