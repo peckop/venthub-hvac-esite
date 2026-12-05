@@ -177,6 +177,21 @@ function yeniDalAdi(agac, dal, simdi) {
   return null
 }
 
+/**
+ * ARC-351: dosya yalnız satır sonu (CRLF→LF) yüzünden yeniden yazılırsa indeksteki boyut bayatlar; git içeriğe bakmadan
+ * "M" der ama diff BOŞTUR. Bu durumda add -u hiçbir şey sahnelemez, yalnız indeks kaydını tazeler. Katalog kopyası
+ * 58 böyle dosya yüzünden 268 commit geride kalmıştı. Gerçek ya da sahnelenmiş tek değişiklik varsa dokunulmaz.
+ */
+function hayaletTazele(agac) {
+  try {
+    if (git(agac, ['diff', '--name-only']) || git(agac, ['diff', '--cached', '--name-only'])) return false
+    git(agac, ['add', '-u'])
+    return true
+  } catch {
+    return false
+  }
+}
+
 function pencereIleriSar(cwd, uzak = 'origin/master', env = process.env, prBirlesmis = prBirlesmisGh, simdi = new Date(), prAcik = prAcikGh) {
   if (env.VENTHUB_PENCERE_FF === '0') return { durum: 'kapali' }
   let o
@@ -188,6 +203,7 @@ function pencereIleriSar(cwd, uzak = 'origin/master', env = process.env, prBirle
   const baz = { geride: o.geride, dal: o.dal }
   if (o.geride === 0) return { durum: 'guncel', ...baz }
   if (o.dal === 'HEAD') return { durum: 'engelli', ...baz, sebep: 'ayrik HEAD (dal yok)' }
+  if (o.kirli.length && hayaletTazele(o.agac)) o = olc(o.agac, uzak)
   if (o.kirli.length) {
     return { durum: 'engelli', ...baz, sebep: 'agac temiz degil (' + o.kirli.length + ' izlenen dosya: ' + o.kirli.slice(0, 3).join(', ') + ')' }
   }
