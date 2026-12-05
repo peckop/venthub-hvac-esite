@@ -19,7 +19,7 @@ Amaç ve Nasıl: `docs/roller/YETENEK-gorevler.md`.
 - 2 görev, tetiğe bağlı 2: `docs/roller/YETENEK-gorevler.md`.
 
 ## Dosyalar
-`docs/audits/skill-*`, `docs/audits/skills-*`, `.claude/skills/**`; skill PR'ında skill-yuku-butcesi ve diff-review-taban testleri, envanterde skill satırı (tavan: Recep kararı). Kartlardaki skill listesinin içeriği YETENEK'ten gelir.
+`docs/audits/skill-*`, `docs/audits/skills-*`, `.claude/skills/**`; skill PR'ında skill-yuku-butcesi ve diff-review-taban testleri, envanterde skill satırı (tavan: Recep kararı). Rol kartlarındaki skill listesinin içeriği YETENEK'ten gelir, kartı üretici yazar.
 
 ## Yetki
 Skill atama haritasını ve emirlerdeki YÖNTEM satırı skill adlarını önerir; skill kusurlarını (bayat yol/araç adı, yanlış çıktı yeri, kural çelişkisi) kaynağıyla kaydeder, `.claude/skills/**` düzeltmesini ayrı PR'la yapar; haftalık kullanım ölçümü (atanmış ama kullanılmayan kırmızı); amaca bağlanamayan skill'i kapatır (silmez).
