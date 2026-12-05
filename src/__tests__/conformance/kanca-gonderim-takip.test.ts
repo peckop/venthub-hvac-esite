@@ -118,6 +118,32 @@ describe('INV-KANCA-GONDERIM-1 · Stop', () => {
   })
 })
 
+describe('INV-KANCA-GONDERIM-2 · compact/resume dönüşü (ARC-341)', () => {
+  const acilis = (ek: Girdi = {}) => ({ ...OPS, hook_event_name: 'SessionStart', source: 'compact', ...ek })
+
+  it('açık satırların TAMAMI ve gözcü satırı basılır; kapalı satır, açılış (startup) ve başka pencere sessiz', () => {
+    expect(k.kanca(acilis(), yol, T).cikti).toBeUndefined()
+    for (let i = 1; i <= 8; i++) k.komut(['ac', 'ARAÇ', `is numarasi ${i}`], yol, T)
+    k.komut(['kapat', 'g1', 'sonuç okundu, kapandı'], yol, T)
+    const m = k.kanca(acilis(), yol, T).cikti as string
+    expect(m).toContain('AÇIK GÖNDERİMLER (7)')
+    for (let i = 2; i <= 8; i++) expect(m).toContain(`is numarasi ${i}`)
+    expect(m).not.toContain('is numarasi 1\n')
+    expect(m).toContain('GÖZCÜ')
+    expect(k.kanca(acilis({ source: 'resume' }), yol, T).cikti).toBeDefined()
+    expect(k.kanca(acilis({ source: 'startup' }), yol, T).cikti).toBeUndefined()
+    expect(k.kanca(acilis({ agent_type: 'arac-pencere' }), yol, T).cikti).toBeUndefined()
+  })
+
+  it('çıktı sınırı aşılırsa kalan sayı söylenir (sessiz kırpma yok)', () => {
+    for (let i = 1; i <= 120; i++) k.komut(['ac', 'ARAÇ', `uzun is ${i} ${'a'.repeat(80)}`], yol, T)
+    const m = k.kanca(acilis(), yol, T).cikti as string
+    expect(m.length).toBeLessThan(10_000)
+    expect(m).toMatch(/\+\d+ satır sığmadı/)
+    expect(m).toContain('GÖZCÜ')
+  })
+})
+
 describe('INV-KANCA-GONDERIM-1 · gerçek süreç ve kayıt', () => {
   const surec = (girdi: Girdi, env: Record<string, string> = {}) =>
     spawnSync(process.execPath, [KANCA], { input: JSON.stringify(girdi), encoding: 'utf8', env: { ...process.env, VENTHUB_BOARD_DIR: pano, ...env } })
@@ -134,6 +160,13 @@ describe('INV-KANCA-GONDERIM-1 · gerçek süreç ve kayıt', () => {
     const b = surec(dur())
     expect(b.status).toBe(0)
     expect(JSON.parse(b.stdout).systemMessage).toContain('karisilmadi')
+  })
+
+  it('süreç: SessionStart çıktısı SessionStart olayı adıyla döner (başka adla bağlama girmez)', () => {
+    pano = fs.mkdtempSync(path.join(gecici, 'pano-'))
+    surec(emir())
+    const r = surec({ ...OPS, hook_event_name: 'SessionStart', source: 'compact' })
+    expect(JSON.parse(r.stdout).hookSpecificOutput.hookEventName).toBe('SessionStart')
   })
 
   it('süreç: başka yazar kilidi tutarken defterin üstüne yazılmaz (paralel gönderim satır ezmesin)', () => {
@@ -155,6 +188,7 @@ describe('INV-KANCA-GONDERIM-1 · gerçek süreç ve kayıt', () => {
     type Kayit = { matcher: string; hooks: { command: string }[] }
     const matcher = (olay: string) => (h[olay] as Kayit[]).find((m) => m.hooks.some((x) => x.command.includes('gonderim-takip-kapisi.cjs')))?.matcher
     expect(matcher('Stop')).toBe('*')
+    expect(matcher('SessionStart')).toBe('*')
     expect(matcher('PostToolUse')).toBe(
       'SendMessage|mcp__claude-in-chrome__javascript_tool|mcp__claude-in-chrome__browser_batch|mcp__Claude_Browser__javascript_tool|mcp__Claude_Browser__browser_batch',
     )

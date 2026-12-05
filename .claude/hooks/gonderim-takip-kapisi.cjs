@@ -9,6 +9,8 @@
  * NE YAPAR (yalnız OPS penceresi: agent_type "ops-pencere", agent_id yok):
  *  · PostToolUse: Design mesajı (javascript_tool ile `insertText` + "(f-N) OPS" imzası) ve departmana giden emir
  *    (SendMessage, "OPS" ile başlayan, emir gibi okunan) deftere AÇIK satır olarak yazılır.
+ *  · SessionStart (compact/resume, ARC-341): açık satırların tamamı + gözcü hatırlatması ayrı bir çıktı olarak basılır
+ *    (kendi tavanı vardır; session-board'un durum bloğu kırpmasına takılmaz).
  *  · Stop: açık satırın 10 dakikadan yeni ölçümü yoksa tur kapanmaz (exit 2). Döngü koruması: bir turda en çok 3 blok.
  *  · Komutlar: `liste` · `ac "<kime>" "<ne>"` · `sur <id> "<ölçülmüş durum>"` · `kapat <id> "<kanıt>"`.
  *
@@ -25,6 +27,7 @@ const EN_COK_BLOK = 3
 const BITEN_SAKLAMA_MS = 7 * 24 * 3600 * 1000
 const EN_AZ_METIN = 10
 const GOSTERILEN = 5
+const ACILIS_TAVAN = 9000
 // Canlıda harf ekli ("f-96b") ve "OPS" bitişik olmayan imzalar da kullanılıyor (denetçi ölçümü, ARC-340).
 const DESIGN_IMZASI = /\(f-(\d{1,5}[a-z]?)\)/
 
@@ -149,9 +152,37 @@ function engelMetni(liste) {
 // OPS penceresi = ana oturum (canli-yazim-kapisi ile aynı ölçüt; alt ajan agent_id taşır).
 const opsMu = (girdi) => girdi.agent_type === 'ops-pencere' && !girdi.agent_id
 
+/** Compact/resume dönüşü metni: açık satırlar kırpılmadan; çıktı sınırına sığmayanlar sayıyla bildirilir. SAF. */
+function acilisMetni(d) {
+  const acik = d.satirlar.filter((s) => s.durum === 'acik')
+  if (!acik.length) return ''
+  const son = [
+    "GÖZCÜ: açık gönderim var; CronList'e bak, yoksa kur.",
+    'Kapat: node .claude/hooks/gonderim-takip-kapisi.cjs kapat <id> "<kanıt>"',
+  ]
+  const satirlar = [`AÇIK GÖNDERİMLER (${acik.length}):`]
+  let boy = son.join('\n').length + satirlar[0].length
+  for (const [i, s] of acik.entries()) {
+    const olcum = s.olcum ? ` · son ölçüm ${saat(s.olcum.saat)}: ${s.olcum.metin}` : ''
+    const satir = `  ${s.id} · ${s.kime} · ${saat(s.saat)} · ${s.ne}${olcum}`
+    boy += satir.length + 1
+    if (boy > ACILIS_TAVAN) {
+      satirlar.push(`  … +${acik.length - i} satır sığmadı: node .claude/hooks/gonderim-takip-kapisi.cjs liste`)
+      break
+    }
+    satirlar.push(satir)
+  }
+  return [...satirlar, ...son].join('\n')
+}
+
 /** Kanca yolu. Döner: { kod, hata }. */
 function kanca(girdi, yol, simdi) {
   if (!opsMu(girdi)) return { kod: 0 }
+  if (girdi.hook_event_name === 'SessionStart') {
+    if (girdi.source !== 'compact' && girdi.source !== 'resume') return { kod: 0 }
+    const metin = acilisMetni(oku(yol))
+    return metin ? { kod: 0, cikti: metin } : { kod: 0 }
+  }
   if (girdi.hook_event_name === 'Stop') {
     const d = oku(yol)
     const liste = bekleyenler(d, simdi)
@@ -223,7 +254,7 @@ function calistir() {
   // Çıkış 0'da stderr görünmez: uyarı systemMessage ile de verilir.
   if (r.kod === 0 && r.hata) fs.writeSync(1, JSON.stringify({ systemMessage: r.hata }) + '\n')
   if (r.cikti) {
-    fs.writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: r.cikti } }) + '\n')
+    fs.writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: girdi.hook_event_name, additionalContext: r.cikti } }) + '\n')
   }
   return r.kod
 }
