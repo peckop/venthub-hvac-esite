@@ -277,7 +277,7 @@ const ENJEKSIYON_BLOKLARI = [
 
 /**
  * İstemden Recep'in kendi yazdığı kısmı bırakır.
- *  · `<cross-session-message` AÇILIŞ etiketinden itibaren HER ŞEY Recep sayılmaz. Tembel regex ile blok kesmek, mesaj
+ *  · `<cross-session-message` ve `<agent-message` (alt ajan raporu, ARC-345) AÇILIŞ etiketinden itibaren HER ŞEY Recep sayılmaz. Tembel regex ile blok kesmek, mesaj
  *    gövdesine gömülmüş sahte bir kapanış etiketinden sonrasını "Recep metni" yapardı (güvenlik incelemesi, ARC-213);
  *    başka bir departman mesajı bile kilidi koyup kaldıramaz. Bedel: Recep'in sözü departman mesajından SONRA gelirse
  *    kaçırılır (kilit konmaz); aynı istemde sözü önce yazıldığında yakalanır.
@@ -287,7 +287,7 @@ function recepMetni(istem) {
   let m = String(istem || '')
   // Önce TAM enjeksiyon blokları atılır, sonra ilk departman mesajı açılışından kesilir, sonra kapanmamış herhangi bir
   // enjeksiyon açılışından itibaren her şey atılır (kapanmamış blok Recep metni olarak sızmasın; güvenlik incelemesi turu 2).
-  const ilk = m.search(/<cross-session-message\b/i)
+  const ilk = m.search(/<(?:cross-session-message|agent-message)\b/i)
   if (ilk >= 0) m = m.slice(0, ilk)
   for (const re of ENJEKSIYON_BLOKLARI) m = m.replace(re, ' ')
   const acik = m.search(/<(?:system-reminder|task-notification|local-command-caveat|local-command-stdout|command-(?:name|message|args)|ci-monitor-event|side-sessions-event)\b/i)
