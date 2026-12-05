@@ -531,10 +531,10 @@ describe('HRT-29 · rol OPS ise açılışta departman haritası kısa özeti ge
  */
 describe('INV-SESSIONSTART-DURUM-ROL-1 · startup/clear de durum dosyasının son bloğunu basar', () => {
   const YENI_SID = '0dfe070e-0000-4000-8000-tavan0000002'
-  function kostur(source: string, agent: string): string {
+  function kostur(source: string, agent: string, dosyaVar = true): string {
     const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-sstart-rol-'))
     fs.mkdirSync(path.join(kok, 'memory'))
-    fs.writeFileSync(
+    if (dosyaVar) fs.writeFileSync(
       path.join(kok, 'memory', 'arac-serit-durumu.md'),
       ['---', 'name: durum', 'originSessionId: eski-kimlik', '---', '## eski blok', 'ESKI-SATIR', '', '## SON BLOK', 'ROL-SATIRI', ''].join('\n'),
     )
@@ -561,6 +561,16 @@ describe('INV-SESSIONSTART-DURUM-ROL-1 · startup/clear de durum dosyasının so
       60_000,
     )
   }
+
+  it(
+    'rol penceresinde durum dosyası YOKSA sessiz kalınmaz: yazılacak dosya adı söylenir',
+    () => {
+      expect(kostur('startup', 'arac-pencere', false)).toContain('DURUM DOSYAN YOK')
+      expect(kostur('startup', 'arac-pencere', false)).toContain('arac-serit-durumu.md')
+      expect(kostur('startup', '', false)).not.toContain('DURUM DOSYAN YOK')
+    },
+    60_000,
+  )
 
   it(
     'rolsüz pencerede ve resume açılışında blok basılmaz',
