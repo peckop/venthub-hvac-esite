@@ -32,6 +32,7 @@ interface Yoklama {
   satir: (ob: Onbellek | null, simdi: number, yasiyor?: (pid: number) => boolean) => string | null
   ipucu: (komut: string) => string
   pidYasiyor: (pid: number) => boolean
+  dar: (ob: Onbellek | null, simdi: number, yasiyor?: (pid: number) => boolean) => boolean
 }
 
 /** Fikstür süreçleri gerçek değil; canlılığı test açıkça söyler. */
@@ -140,5 +141,15 @@ describe('INV-BELLEK-YOKLAMA-1: bellek satırı eşikli ve ayırt edici', () => 
     const k = fs.readFileSync(path.resolve(process.cwd(), '.claude', 'hooks', 'defter-tazelik-satiri.cjs'), 'utf8')
     expect(k).toMatch(/require\(path\.join\(__dirname, 'bellek-yoklama\.cjs'\)\)/)
     expect(k).toMatch(/gerekirseTazele\(/)
+  })
+})
+
+describe('ARC-343 takibi: dar() süreç ve ölü pid kolları', () => {
+  const ob = { ts: SIMDI, bosMb: 8000, surecler: [surec(3100)] }
+
+  it('3 GB üstü YAŞAYAN süreç darlıktır; süreç ölmüşse ölçüm geçersizdir', () => {
+    expect(by.dar(ob, SIMDI, HEPSI_YASIYOR)).toBe(true)
+    expect(by.dar(ob, SIMDI, () => false)).toBe(false)
+    expect(by.dar({ ...ob, surecler: [surec(2900)] }, SIMDI, HEPSI_YASIYOR)).toBe(false)
   })
 })

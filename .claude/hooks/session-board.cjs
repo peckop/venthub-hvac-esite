@@ -502,15 +502,15 @@ if (source === 'compact' || source === 'clear') {
     /* sıfırlanamadıysa süre dolunca yenilenir */
   }
 }
-if (source === 'compact') {
-  bolum('compact-kol', 1,
-    '⭐COMPACT DONUSU — baglamin kirpildi. ILK GORUNUR SATIRIN "bana ulasan son girdin: <ozet>" ' +
-    'olacak (gecis aninda yazilan mesaj YUTULABILIR; teslimati garanti edemeyiz ama kaybi 1 turda ' +
-    'TESPIT ettirebiliriz). Durum dosyanin son blogu asagida — okumadan is baslatma.\n')
+/**
+ * Durum dosyasının SON bloğu. compact'ta oturum kimliğiyle bulunur; startup/clear'da kimlik YENİDİR (ARC-344, OPS-593),
+ * dosya `ipucu` ile ajan anahtarından (rol adı) bulunur. "Bulunamadı" uyarısı yalnız compact'ta basılır.
+ */
+function durumBolumu(ipucu) {
   try {
     const kapi = require(path.join(__dirname, 'precompact-durum-kapisi.cjs'))
     // transcript_path verilir: proje dizini sid taramasına değil, oturumun kendi kaydına dayanır (döküm koluyla aynı çözümleme).
-    const d = kapi.durumDosyasiBul(sid, input.transcript_path)
+    const d = kapi.durumDosyasiBul(sid, input.transcript_path, ipucu)
     if (d) {
       const yasDk = Math.round((Date.now() - d.mt) / 60000)
       const baslik = `DURUM DOSYAN: ${d.ad} (${yasDk} dk once guncellenmis)\n`
@@ -521,7 +521,7 @@ if (source === 'compact') {
         baslik + `(son blok tavan yuzunden yok — okumadan is baslatma: ${d.tam})\n`,
         // Toplam tavan aşılırsa toptan işaretçi değil, taşma payı kadar daral (baş + son parça yine kalır).
         (n) => durumMetni(Math.max(1200, Math.min(sonBlok.length, DURUM_TAVAN) - (durumTam.length - n))))
-    } else {
+    } else if (source === 'compact') {
       bolum('durum', 2,
         '⚠DURUM DOSYAN BULUNAMADI — compact oncesi yazilmamis demektir. Ne kaybettigini ' +
         'bilmiyorsun; ilerlemeden once panoyu ve son PR/commit durumunu OLC.\n')
@@ -530,6 +530,13 @@ if (source === 'compact') {
     // Kanca oturumu bloklamaz ama sessiz de gecmez: sebep bilinmeli.
     bolum('durum', 2, `⚠durum dosyasi enjeksiyonu basarisiz (${(e && (e.code || e.message)) || 'bilinmeyen'}) — ELLE oku.\n`)
   }
+}
+if (source === 'compact') {
+  bolum('compact-kol', 1,
+    '⭐COMPACT DONUSU — baglamin kirpildi. ILK GORUNUR SATIRIN "bana ulasan son girdin: <ozet>" ' +
+    'olacak (gecis aninda yazilan mesaj YUTULABILIR; teslimati garanti edemeyiz ama kaybi 1 turda ' +
+    'TESPIT ettirebiliriz). Durum dosyanin son blogu asagida — okumadan is baslatma.\n')
+  durumBolumu()
   // SON KONUŞMA DÖKÜMÜ (Ops 09-28): Recep'in son mesajları AYNEN — özet onları değiştirmiş olabilir.
   // Kısa biçim (REC-433): yalnız Recep mesajları, mesaj başına ve toplam tavanlı; cevaplar dosyada.
   try {
@@ -672,6 +679,10 @@ try {
     } catch (e) {
       process.stderr.write(`[session-board] kimlik devri atlandi (${(e && (e.code || e.message)) || 'bilinmeyen'}) — oturum acilisi etkilenmedi.\n`)
     }
+  }
+  // ARC-344: temizlik (clear) ve yeni açılışta da son blok basılır; kimlik devrinden SONRA, yalnız departman penceresinde.
+  if (agentRolu && (source === 'startup' || source === 'clear')) {
+    durumBolumu({ cwd: input.cwd, agentType: input.agent_type })
   }
   // compact/clear girdisinde session_title YOK (belge: yalnız startup/resume/fork); pid kaydındaki ad (`~/.claude/sessions`)
   // her açılış türünde okunur. Rol ipucudur, ad taahhüdü değil; claim'li pencere bunu kullanmaz (yukarıdaki `mine.lane`).

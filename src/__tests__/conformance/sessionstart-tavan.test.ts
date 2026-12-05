@@ -524,3 +524,50 @@ describe('HRT-29 · rol OPS ise açılışta departman haritası kısa özeti ge
     expect(ek).not.toContain('GEO-SEO · ')
   }, 60_000)
 })
+
+/**
+ * INV-SESSIONSTART-DURUM-ROL-1 · ARC-344: temizlik/yeni açılışta oturum kimliği YENİDİR; son blok rol adıyla bulunur.
+ * Hermetik: ana proje dizini, cwd ve pano geçici dizine çekilir (kimlik devri gerçek durum dosyasına dokunmasın).
+ */
+describe('INV-SESSIONSTART-DURUM-ROL-1 · startup/clear de durum dosyasının son bloğunu basar', () => {
+  const YENI_SID = '0dfe070e-0000-4000-8000-tavan0000002'
+  function kostur(source: string, agent: string): string {
+    const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-sstart-rol-'))
+    fs.mkdirSync(path.join(kok, 'memory'))
+    fs.writeFileSync(
+      path.join(kok, 'memory', 'arac-serit-durumu.md'),
+      ['---', 'name: durum', 'originSessionId: eski-kimlik', '---', '## eski blok', 'ESKI-SATIR', '', '## SON BLOK', 'ROL-SATIRI', ''].join('\n'),
+    )
+    const yol = path.join(kok, YENI_SID + '.jsonl')
+    fs.writeFileSync(yol, '')
+    const { ek } = calistir(
+      source,
+      { VENTHUB_PENCERE_AGENT: agent, VENTHUB_ANA_PROJE_DIZINI: kok, CLAUDE_PROJECT_DIR: kok, VENTHUB_BOARD_DIR: kok },
+      { session_id: YENI_SID, transcript_path: yol, cwd: kok },
+    )
+    fs.rmSync(kok, { recursive: true, force: true })
+    return ek
+  }
+
+  for (const source of ['startup', 'clear']) {
+    it(
+      `${source}: rol penceresinde yalnız SON blok görünür, tavan aşılmaz`,
+      () => {
+        const ek = kostur(source, 'arac-pencere')
+        expect(ek).toContain('ROL-SATIRI')
+        expect(ek).not.toContain('ESKI-SATIR')
+        expect(ek.length).toBeLessThanOrEqual(MUTLAK_TAVAN)
+      },
+      60_000,
+    )
+  }
+
+  it(
+    'rolsüz pencerede ve resume açılışında blok basılmaz',
+    () => {
+      expect(kostur('startup', '')).not.toContain('ROL-SATIRI')
+      expect(kostur('resume', 'arac-pencere')).not.toContain('ROL-SATIRI')
+    },
+    60_000,
+  )
+})
