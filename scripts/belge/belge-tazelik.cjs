@@ -18,9 +18,9 @@
  *   3. Cetvel başlık bloğu — docs/standards/*.md içinde `Sahibi` ve `Son doğrulama` alanı (B7.2).
  *   4. Kod haritası yaşı — graphify-out/graph.json değiştirilme zamanı (üretilmiş, .gitignore).
  *
- *   5. Hafıza indeksi (`MEMORY.md`) satır ve bayt — depo dışı; yol VENTHUB_MEMORY_INDEX ortam
+ *   5. Hafıza indeksi (`MEMORY.md`) satır ve karakter — depo dışı; yol VENTHUB_MEMORY_INDEX ortam
  *      değişkeninden, yoksa Claude Code proje klasöründen (~/.claude/projects/<yol-adı>/memory) bulunur.
- *      Sınırlar 2026-09-29'da ölçüldü (REC-433 1.9): 200 satır YA DA ~25.000 bayt; yumuşak 160 / 20.000.
+ *      Sınırlar (ARC-350): 200 satır YA DA 25.000 karakter; yumuşak 160 / 20.000. Karakter = kırpılmış metnin length değeri.
  *      Yol bulunamazsa sayı UYDURULMAZ: `olculmedi`de kalır.
  *
  * ÖLÇÜLMEYENLER (v1, bilerek): kanca fail-open sayısı. Çıktıda OLCULMEDI olarak görünür — ölçülemedi,
@@ -226,20 +226,20 @@ function tabanOku(kok) {
   }
 }
 
-/** REC-433 1.9 ölçümü + ARAÇ hafiza-indeks-bekcisi (#1521) ile aynı eşikler. */
-const HAFIZA_ESIK = { yumusakSatir: 160, yumusakBayt: 20000, sertSatir: 200, sertBayt: 25000 }
+/** ARAÇ hafiza-indeks-bekcisi (ARC-350, #2757 ve #2759) ile aynı eşik ve sayaç: karakter = kırpılmış metnin length değeri (Claude Code), bayt değil. */
+const HAFIZA_ESIK = { yumusakSatir: 160, yumusakKarakter: 20000, sertSatir: 200, sertKarakter: 25000 }
 
 /** Satır sayımı: sondaki satır sonu sayılmaz, boş dosya 0 (#1521 ile aynı). */
 function hafizaSay(metin) {
-  if (typeof metin !== 'string' || metin.length === 0) return { satir: 0, bayt: 0 }
+  if (typeof metin !== 'string' || metin.length === 0) return { satir: 0, karakter: 0 }
   const govde = metin.endsWith('\n') ? metin.slice(0, -1) : metin
-  return { satir: govde.split('\n').length, bayt: Buffer.byteLength(metin) }
+  return { satir: govde.split('\n').length, karakter: metin.trim().length }
 }
 
-/** 'tamam' | 'yumusak' | 'sert' — satır ya da bayt, hangisi önce dolarsa. */
-function hafizaDurumu({ satir, bayt }, esik = HAFIZA_ESIK) {
-  if (satir >= esik.sertSatir || bayt >= esik.sertBayt) return 'sert'
-  if (satir >= esik.yumusakSatir || bayt >= esik.yumusakBayt) return 'yumusak'
+/** 'tamam' | 'yumusak' | 'sert' — satır ya da karakter, hangisi önce dolarsa. Sert sınır DAHİL DEĞİL (kanca `>` ile engeller). */
+function hafizaDurumu({ satir, karakter }, esik = HAFIZA_ESIK) {
+  if (satir > esik.sertSatir || karakter > esik.sertKarakter) return 'sert'
+  if (satir >= esik.yumusakSatir || karakter >= esik.yumusakKarakter) return 'yumusak'
   return 'tamam'
 }
 
@@ -303,7 +303,7 @@ function olc(kok = depoKoku(), simdi = Date.now()) {
     grafGun: grafYasi(kok, simdi),
     hafizaIndeksi: hafiza,
     belgelerDefteri: belgelerDefteri(simdi),
-    olculmedi: [...(hafiza ? [] : ['MEMORY.md satır/bayt']), 'kanca fail-open'],
+    olculmedi: [...(hafiza ? [] : ['MEMORY.md satır/karakter']), 'kanca fail-open'],
   }
 }
 

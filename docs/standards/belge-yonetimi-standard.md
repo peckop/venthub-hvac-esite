@@ -8,7 +8,7 @@
 > taramasında 163 bulgunun %56'sı YANLIŞ çıktı, yanlışların çoğu belgelerin kendi tarihçe bantlarından;
 > 09-25'te hafızada yazılı bir ders doğru anda gelmediği için hata tekrarlandı. Hiçbiri kırmızı vermedi.
 > **Sahibi:** HARİTA oturumu (REC-400). Kanca kurulumu/altyapısı ARAÇ'ın; tasarım ve eşikler bu cetvelin.
-> **Son doğrulama:** 2026-09-27.
+> **Son doğrulama:** 2026-12-05 (HARİTA; yalnız hafıza indeksi ölçü satırı, hafiza-indeks-bekcisi sayacına karşı).
 > **Kayıt:** REC-400. **İlgili cetveller:** `companion-doc-standard.md` (kod yanı belgeler — bu cetvel onlara
 > DOKUNMAZ) · `uretilmis-artefakt-standard.md` (üretilen dosya elle düzenlenmez) · `proje-takip-defteri-standard.md`
 > (defter eşitleme, açılış satırı §5.1) · `hafiza-kancalari-standard.md` (soğuk okuyucu sınavı §3, sage §6,
@@ -97,7 +97,7 @@ Taramadaki yanlışların kaynağı buydu; bu yüzden en çok bu kural önemlidi
 |---|---|---|
 | Çekirdek belge (`CLAUDE.md`, `docs/README.md`, `CONTEXT.md`, `docs/DURUM-TAKIP.md`) | son doğrulama yaşı (alan yoksa vekil: son commit tarihi; satırda "vekil" yazılır) | 14 gün |
 | Tek giriş haritası + `CLAUDE.md` | gösterdiği yollardan olmayan | ≥1 |
-| Hafıza indeksi (`MEMORY.md`) | satır / 200 **ya da** bayt / ~25.000 (hangisi önce dolarsa; 2026-09-29 ölçüldü, REC-433 1.9) | ≥160 satır ya da ≥20.000 bayt (yumuşak); ≥200 satır ya da ≥25.000 bayt sert engel (hafiza-indeks-bekcisi) |
+| Hafıza indeksi (`MEMORY.md`, ana ve ajan) | satır / 200 **ya da** karakter / 25.000 (kırpılmış metnin uzunluğu, bayt değil; hangisi önce dolarsa; ARC-350). Departman indeksinin ev hedefi 8.000 **bayt** aynen (OPS-193). `belge-tazelik.cjs` yalnız ana indeksi ölçer; ajan ve departman indeksini kanca ölçer | ≥160 satır ya da ≥20.000 karakter (yumuşak); 200 satırın ya da 25.000 karakterin **üstü** sert engel (sınır dahil değil; hafiza-indeks-bekcisi) |
 | Kod haritaları (graphify, WrongStack dizini) | son üretimden bu yana gün | 7 gün |
 | Koruma kancaları | son 24 saatte açık kalan (fail-open) çağrı | ≥1 |
 
