@@ -175,6 +175,14 @@ const PENCERE_DEPARTMANLARI = ['OPS', 'ARAC', 'ALTYAPI', 'HARITA', 'URUN', 'KATA
 const PENCERE_MODEL = { OPS: 'claude-opus-5-5' }
 const PENCERE_MODEL_VARSAYILAN = 'claude-sonnet-5-5'
 const CALISAN_TUR_SIRASI = ['arastirmaci', 'curutucu', 'dogrulayici', 'uygulayici']
+/**
+ * AÇILIŞ İSTEMİ (HRT-151, OPS-602): `initialPrompt` ajan ana oturum olarak açılınca (`agent` ayarı ya da `--agent`) ilk kullanıcı turu
+ * olarak kendiliğinden gönderilir ve kullanıcının yazdığı istemin önüne eklenir (code.claude.com/docs/en/sub-agents, 6 Aralık okundu).
+ * Alt ajan çağrısında, sürdürmede (resume) ve compact sonrasında davranışı belgede yok; masaüstü Code sekmesinde de açık yazılı değil.
+ * Bu yüzden önce pilot: yalnız listedeki pencerelere yazılır; yeni açılan pencerede ilk turun geldiği ölçülünce liste tüm pencerelere açılır.
+ */
+const ACILIS_ISTEMI_PILOT = ['OPS', 'HARITA']
+const ACILIS_ISTEMI = 'Açılış: önce durum dosyanı oku, sonra Kanban panondaki açık kartlarına bak; ardından sırası belli işe geç.'
 
 function pencereDosyaAdi(dept) {
   return `${String(dept).toLowerCase()}-pencere`
@@ -201,6 +209,7 @@ function pencereTanimi(dept, rol, calisanlar) {
     // Ajan hafızası KULLANICI kapsamında (depo PUBLIC; project/local hafızayı depoya yazar). Araç kısıtı yok: müdür yazar.
     'memory: user',
   ]
+  if (ACILIS_ISTEMI_PILOT.includes(dept)) f.push(`initialPrompt: "${ACILIS_ISTEMI}"`)
   // Pilot (YTN-47, OPS onaylı): ön yüklenecek skill'ler rol verisinden gelir (ROLLER[dept].pencereSkills).
   if ((rol.pencereSkills || []).length) {
     f.push('skills:')
