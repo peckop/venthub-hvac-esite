@@ -63,6 +63,13 @@ const AD_CAKISMASI = new Set(['supabase', 'scrape'])
 
 /** Yazmayan türler. */
 const YAZMAYAN = new Set(['arastirmaci', 'curutucu', 'dogrulayici'])
+/**
+ * TALİMAT DOSYASI YÜKLEMEME (HRT-152, OPS-603): `omitClaudeMd: true` alt ajanı kullanıcı, proje ve yerel CLAUDE.md olmadan başlatır;
+ * yönetilen politika dosyaları ve çalıştığı alt dizinin CLAUDE.md'si ile eşleşen yol kapsamlı kurallar yine yüklenir; ana oturum
+ * ajanında yok sayılır (code.claude.com/docs/en/sub-agents, 6 Aralık okundu; Claude Code v2.1.271+). Görev metninin yettiği ARAÇ
+ * ölçümüyle doğrulanınca liste diğer okuma ajanlarına açılır. Yalnız YAZMAYAN türlere konur; uygulayıcı kapsam dışı (sorunlar() denetler).
+ */
+const CLAUDE_MD_YUKLEME_PILOT = new Set(['HARITA/arastirmaci', 'HARITA/dogrulayici'])
 
 /**
  * DEPARTMAN-TÜR EK GÖVDESİ (HRT-82, YTN-23 karar 416): belirli bir çalışan türüne departmana özgü kontrol eklenir; anahtar `DEPT/tur`.
@@ -127,6 +134,11 @@ function tanim(satir) {
     'memory: user',
   ]
   if (YAZMAYAN.has(satir.tur)) f.push('disallowedTools: Edit, Write, NotebookEdit')
+  const anahtar = `${String(satir.dept).toUpperCase()}/${satir.tur}`
+  if (CLAUDE_MD_YUKLEME_PILOT.has(anahtar)) {
+    if (!YAZMAYAN.has(satir.tur)) throw new Error(`${anahtar}: omitClaudeMd yalnız okuma ajanına konur (uygulayıcı kapsam dışı)`)
+    f.push('omitClaudeMd: true')
+  }
   const skills = (satir.onYukle || []).map((o) => o.ad)
   if (skills.length) {
     f.push('skills:')
@@ -320,6 +332,7 @@ function main() {
 }
 
 module.exports = {
+  CLAUDE_MD_YUKLEME_PILOT,
   ACILIS_ISTEMI,
   ACILIS_ISTEMI_PILOT,
   uret,

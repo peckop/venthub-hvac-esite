@@ -4,6 +4,7 @@ description: HARITA departmanının araştırmacı çalışanı. Müdür konu ba
 model: claude-haiku-5-5
 memory: user
 disallowedTools: Edit, Write, NotebookEdit
+omitClaudeMd: true
 skills:
   - codegraph
 ---

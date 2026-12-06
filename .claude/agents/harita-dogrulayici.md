@@ -4,6 +4,7 @@ description: HARITA departmanının doğrulayıcı çalışanı. Müdür konu ba
 model: sonnet
 memory: user
 disallowedTools: Edit, Write, NotebookEdit
+omitClaudeMd: true
 skills:
   - verify-before-done
 ---

@@ -136,6 +136,14 @@ describe('INV-AJAN-TANIM-1 — departman pencere tanımları', () => {
     expect(() => uretici.uretPencere(setler, eksik)).toThrow(/ROLLER içinde/)
   })
 
+  it('HRT-152 pilot: omitClaudeMd yalnız HARITA araştırmacı ve doğrulayıcıda; uygulayıcıda ve pencerelerde yok', () => {
+    const onBolum = (t: string): string => t.replace(/\r\n/g, '\n').split('---')[1] ?? ''
+    const cikti = { ...uretici.uret(setler), ...pencere }
+    const isaretli = Object.keys(cikti).filter((f) => onBolum(cikti[f]).split('\n').includes('omitClaudeMd: true'))
+    expect(isaretli.sort()).toEqual(['harita-arastirmaci.md', 'harita-dogrulayici.md'])
+    for (const f of isaretli) expect(onBolum(cikti[f]), f).toContain('disallowedTools: Edit, Write, NotebookEdit')
+  })
+
   it('HRT-151 pilot: açılış istemi (initialPrompt) yalnız OPS ve HARITA pencere ön bölümünde, çalışan tanımlarında yok', () => {
     const onBolum = (t: string): string => t.replace(/\r\n/g, '\n').split('---')[1] ?? ''
     const istem = (uretici as unknown as { ACILIS_ISTEMI: string }).ACILIS_ISTEMI
