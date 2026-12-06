@@ -135,6 +135,18 @@ describe('INV-AJAN-TANIM-1 — departman pencere tanımları', () => {
     delete eksik[uretici.PENCERE_DEPARTMANLARI[0]]
     expect(() => uretici.uretPencere(setler, eksik)).toThrow(/ROLLER içinde/)
   })
+
+  it('HRT-151 pilot: açılış istemi (initialPrompt) yalnız OPS ve HARITA pencere ön bölümünde, çalışan tanımlarında yok', () => {
+    const onBolum = (t: string): string => t.replace(/\r\n/g, '\n').split('---')[1] ?? ''
+    const istem = (uretici as unknown as { ACILIS_ISTEMI: string }).ACILIS_ISTEMI
+    expect(istem).toMatch(/^Açılış: durum dosyanın yalnız SON bloğunu oku/)
+    expect(istem, 'YAML çift tırnak içinde kaçışsız gömülür').not.toMatch(/["\\\r\n]/)
+    const satir = `initialPrompt: "${istem}"`
+    const istemli = Object.keys(pencere).filter((f) => onBolum(pencere[f]).split('\n').includes(satir))
+    expect(istemli.sort()).toEqual(['harita-pencere.md', 'ops-pencere.md'])
+    for (const f of Object.keys(pencere)) if (!istemli.includes(f)) expect(onBolum(pencere[f]), f).not.toContain('initialPrompt')
+    for (const [f, t] of Object.entries(uretici.uret(setler))) expect(onBolum(t), f).not.toContain('initialPrompt')
+  })
 })
 
 describe('INV-AJAN-TANIM-1 — tanımın içeriği', () => {
