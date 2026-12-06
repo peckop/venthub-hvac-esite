@@ -499,6 +499,14 @@
           },
           {
             "type": "command",
+            "if": "Edit(src/**)",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/duzenleme-ani-lint.cjs\"",
+            "asyncRewake": true,
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "if": "Write(src/**)",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/duzenleme-ani-lint.cjs\"",
             "asyncRewake": true,
             "timeout": 60
@@ -515,16 +523,26 @@
           },
           {
             "type": "command",
+            "if": "Bash(gh pr *)",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/merge-sonrasi-ileri-sar.cjs\"",
             "statusMessage": "merge-sonrasi-ileri-sar"
           },
           {
             "type": "command",
+            "if": "Bash(gh pr *)",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/pr-birlesti-kart.cjs\"",
             "statusMessage": "pr-birlesti-kart"
           },
           {
             "type": "command",
+            "if": "Bash(git push*)",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/ci-uyandirici.cjs\"",
+            "asyncRewake": true,
+            "timeout": 2700
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh pr create*)",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/ci-uyandirici.cjs\"",
             "asyncRewake": true,
             "timeout": 2700
@@ -536,6 +554,7 @@
         "hooks": [
           {
             "type": "command",
+            "if": "Bash(*)",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/eylem-defteri.cjs\"",
             "statusMessage": "eylem-defteri"
           }
