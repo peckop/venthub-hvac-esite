@@ -182,7 +182,10 @@ const CALISAN_TUR_SIRASI = ['arastirmaci', 'curutucu', 'dogrulayici', 'uygulayic
  * Bu yüzden önce pilot: yalnız listedeki pencerelere yazılır; yeni açılan pencerede ilk turun geldiği ölçülünce liste tüm pencerelere açılır.
  */
 const ACILIS_ISTEMI_PILOT = ['OPS', 'HARITA']
-const ACILIS_ISTEMI = 'Açılış: önce durum dosyanı oku, sonra Kanban panondaki açık kartlarına bak; ardından sırası belli işe geç.'
+const ACILIS_ISTEMI =
+  "Açılış: durum dosyanın yalnız SON bloğunu oku (kanca açılışta basar, dosyayı baştan okuma), sonra Kanban panondaki açık kartlarına bak. Bu turda Recep'in mesajı varsa önce ona cevap ver; yoksa sırası belli işe geç."
+// YAML çift tırnak içine ham gömülür: tırnak, ters bölü ya da satır sonu ön bölümü bozar (HRT-151 denetçi U4).
+if (/["\\\r\n]/.test(ACILIS_ISTEMI)) throw new Error('ACILIS_ISTEMI: istemde tırnak, ters bölü ya da satır sonu olamaz (YAML çift tırnak)')
 
 function pencereDosyaAdi(dept) {
   return `${String(dept).toLowerCase()}-pencere`
@@ -317,6 +320,8 @@ function main() {
 }
 
 module.exports = {
+  ACILIS_ISTEMI,
+  ACILIS_ISTEMI_PILOT,
   uret,
   tanim,
   sorunlar,
