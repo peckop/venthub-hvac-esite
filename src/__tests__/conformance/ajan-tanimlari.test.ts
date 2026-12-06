@@ -142,6 +142,15 @@ describe('INV-AJAN-TANIM-1 — departman pencere tanımları', () => {
     const isaretli = Object.keys(cikti).filter((f) => onBolum(cikti[f]).split('\n').includes('omitClaudeMd: true'))
     expect(isaretli.sort()).toEqual(['harita-arastirmaci.md', 'harita-dogrulayici.md'])
     for (const f of isaretli) expect(onBolum(cikti[f]), f).toContain('disallowedTools: Edit, Write, NotebookEdit')
+    const ek = uretici as unknown as { CLAUDE_MD_SIGORTA: string[]; pilotDenetle: (k: Iterable<string>) => void }
+    // Talimat dosyası düşünce çalışan kuralları gövdede kalır (sigorta); işaretsiz tanımda sigorta satırı yok.
+    for (const f of isaretli) for (const s of ek.CLAUDE_MD_SIGORTA) expect(cikti[f].replace(/\r\n/g, '\n'), f).toContain(s)
+    expect(cikti['harita-curutucu.md']).not.toContain(ek.CLAUDE_MD_SIGORTA[0])
+    expect(ek.CLAUDE_MD_SIGORTA[0]).toContain('açık PR dalına push yok')
+    // Hata yolu: uygulayıcı (üretilmese bile) ve yanlış biçimli anahtar reddedilir.
+    expect(() => ek.pilotDenetle(['HARITA/uygulayici'])).toThrow(/yalnız okuma ajanına/)
+    expect(() => ek.pilotDenetle(['harita/dogrulayici'])).toThrow(/DEPT\/tur biçiminde/)
+    expect(() => ek.pilotDenetle(['HARITA/arastirmaci', 'GEO-SEO/curutucu'])).not.toThrow()
   })
 
   it('HRT-151 pilot: açılış istemi (initialPrompt) yalnız OPS ve HARITA pencere ön bölümünde, çalışan tanımlarında yok', () => {
