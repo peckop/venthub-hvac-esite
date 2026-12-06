@@ -746,6 +746,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
         expect(m, etiket).toContain('--onay')
         expect(m, etiket).toContain('bir denetçi alt ajan tam farkı okur; engelleyici bulgu yoksa ARAÇ birleştirir')
         expect(m, etiket).toContain('--agac=<ağaç> --merge')
+        expect(m, etiket).toContain('`.github/workflows/**` değiştiren PR hariç, orada `--merge` kırmızı verir')
         expect(m, etiket).toContain('doğrudan çağrılmaz')
         expect(m, etiket).toContain('karar 98, 224')
         if (ad === 'OPS') {
