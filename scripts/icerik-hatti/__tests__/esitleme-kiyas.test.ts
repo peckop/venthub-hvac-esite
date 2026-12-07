@@ -6,6 +6,7 @@
  *   2. sha'sı değişen, listeden düşen ya da durumu EŞİT olmayan seri yeniden ölçülür.
  *   3. Tabloda olmayan yeni veri dosyası listelenir.
  *   4. Defterdeki gerçek tablo okunabiliyor ve her satırın sekiz sütunu var.
+ *   5. KARARLA KAPALI EŞİT gibi davranır; sha değişirse yine ölçülür (KTL-119).
  */
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -29,11 +30,15 @@ describe('esitleme-kiyas', () => {
     satir('acik', 'acik-veri-2026-10-16.json', SHA_A.slice(0, 16), 'AÇIK: fark 1'),
     satir('dusen', 'dusen-veri-2026-10-16.json', SHA_A.slice(0, 16), 'EŞİT'),
     satir('olculmedi', '—', '—', 'ÖLÇÜLMEDİ (Design veri dosyası yok)'),
+    satir('kararla', 'kararla-veri-2026-11-18.json', SHA_A.slice(0, 16), 'KARARLA KAPALI: 50 Hz'),
+    satir('kararla-degisen', 'kararla-degisen-veri-2026-11-18.json', SHA_A.slice(0, 16), 'KARARLA KAPALI: 50 Hz'),
   ]))
   const liste = [
     { path: 'project/esit-veri-2026-10-16.json', size: 1, sha256: SHA_A },
     { path: 'project/degisen-veri-2026-10-16.json', size: 1, sha256: SHA_B },
     { path: 'project/acik-veri-2026-10-16.json', size: 1, sha256: SHA_A },
+    { path: 'project/kararla-veri-2026-11-18.json', size: 1, sha256: SHA_A },
+    { path: 'project/kararla-degisen-veri-2026-11-18.json', size: 1, sha256: SHA_B },
     { path: 'project/yeni-veri-2026-12-01.json', size: 1, sha256: SHA_A },
     { path: 'project/veri/aile/esit.tr.json', size: 1, sha256: SHA_B },
   ]
@@ -46,6 +51,10 @@ describe('esitleme-kiyas', () => {
   })
   it('tabloda olmayan yeni veri dosyası listelenir, veri dışı dosya listelenmez', () => {
     expect(s.filter((x) => x.seri === '(yeni)').map((x) => x.sebep)).toEqual(['tabloda olmayan veri dosyası: yeni-veri-2026-12-01.json'])
+  })
+  it('KARARLA KAPALI ve sha aynı seri ölçülmez (EŞİT gibi; KTL-119)', () => { expect(seriler).not.toContain('kararla') })
+  it('KARARLA KAPALI ama sha değişen seri yeniden ölçülür', () => {
+    expect(s.find((x) => x.seri === 'kararla-degisen')?.sebep).toMatch(/^sha değişti/)
   })
   it('işaret yoksa hata verir', () => { expect(() => tabloOku('tablo yok')).toThrow() })
   it('defterdeki gerçek tablo okunur, her satırın durumu dolu', () => {

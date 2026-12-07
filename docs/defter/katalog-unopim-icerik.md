@@ -11,7 +11,7 @@ komutu (`--kontrol`) bu sayfadaki özet bloğunu canlıyla kıyaslar, sayı sapm
 geri okuma + hedef dışı karşılaştırma). Ham ayrıntı (ürün SKU listeleri) depoya girmez, aşağıda yolu ve sha256'sı yazılıdır (cetvel D5).
 Eski ölçüm ve işlem tarihçesi: `docs/olcum/pim-unopim.md` ("Ölçüm 2026-11-05…08" bölümü).
 
-**Eşitleme kuralı (KTL-114, 2026-12-07):** Design İçerik ↔ UnoPIM karşılaştırması her seferinde baştan yapılmaz, 2.6 "Eşitleme kaydı" tablosundan başlar. Yalnız sha256'sı tablodakinden farklı olan Design veri dosyaları, durumu EŞİT olmayan satırlar ve tabloda olmayan yeni veri dosyaları yeniden ölçülür; EŞİT ve sha'sı değişmemiş seri yeniden ölçülmez. Listeyi `node scripts/icerik-hatti/esitleme-kiyas.mjs <dosya-listesi.json>` verir (girdi: Design İçerik'in güncel dosya listesi `[{path, size, sha256}]`).
+**Eşitleme kuralı (KTL-114, 2026-12-07):** Design İçerik ↔ UnoPIM karşılaştırması her seferinde baştan yapılmaz, 2.6 "Eşitleme kaydı" tablosundan başlar. Yalnız sha256'sı tablodakinden farklı olan Design veri dosyaları, durumu kapalı olmayan satırlar ve tabloda olmayan yeni veri dosyaları yeniden ölçülür; kapalı (EŞİT ya da KARARLA KAPALI) ve sha'sı değişmemiş seri yeniden ölçülmez. KARARLA KAPALI: fark var ama OPS kararıyla yazım ya da Design düzeltmesi gerekmiyor; karar ve dayanağı satırda yazılır (KTL-119). Listeyi `node scripts/icerik-hatti/esitleme-kiyas.mjs <dosya-listesi.json>` verir (girdi: Design İçerik'in güncel dosya listesi `[{path, size, sha256}]`).
 
 ## 1 Ne yaptık
 
@@ -314,7 +314,7 @@ Durumlar: **EŞİT** (açık fark, açılmamış model ve boş alan yok; yeniden
 | vortice-vario-i | vario-i-veri-2026-10-16.json | 35d50d20c2f710d8 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-vort-commercial-in-line-circular | in-line-yuvarlak-veri-2026-10-16.json | b1d20d3ea3f6f634 | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-vort-commercial-in-line-rectangular | — | — | — | — | — | — | ÖLÇÜLMEDİ (Design veri dosyası yok) |
-| vortice-vort-industrial-ventilation-roof | tiracamino-veri-2026-11-18.json | f25e28b429960f78 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: fark 2 — karar yok: KTL-109 soru listesi |
+| vortice-vort-industrial-ventilation-roof | tiracamino-veri-2026-11-18.json | f25e28b429960f78 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı; 2026-12-07 karar (KTL-119) | — | 0 / 0 | — (yazım gerekmedi) | KARARLA KAPALI: 50 Hz (UnoPIM 120 W, 750 m³/h; Design'ın 50 Hz sütunu ve fiyat listesi s.29 ile aynı). Not: güç için basılı kanıt kaynak dizininde yok, dayanak Design'ın 50 Hz değeri; TC 10 M föyü bulunursa dizine eklenir |
 | vortice-vort-mono | vort-mono-veri-2026-10-16.json | 8566d45f880fb4f6 | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-vort-nordik-hvls | nordik-hvls-veri-2026-10-16.json | 1c4a8468589c588d | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-vort-press | vort-press-veri-2026-10-16.json | 9a3261f1aee82f21 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
