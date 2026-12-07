@@ -108,6 +108,11 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
     const gorev = '<scheduled-task name="sabah-ozeti" file="C:\\x\\SKILL.md">\nThis is an automated run of a scheduled task.\n</scheduled-task>\n\n217 evet, dokunma.'
     expect(defter.siniflandir(gorev)).toMatchObject({ recep: false, sebep: 'zamanlanmis-gorev' })
     expect(defter.siniflandir('217 evet, dokunma.').recep).toBe(true)
+    // Gerçek biçim: görev metni bloğun içinde, istem kapanış etiketiyle biter.
+    expect(defter.siniflandir('<scheduled-task name="x" file="y">\nGörev: 217 evet, dokunma.\n</scheduled-task>').recep).toBe(false)
+    expect(defter.siniflandir('  ' + gorev).recep).toBe(false)
+    // Etiketi metnin ortasında anan Recep sözü düşmez.
+    expect(defter.siniflandir('217 evet <scheduled-task name="x">y</scheduled-task>').recep).toBe(true)
   })
 
   it('sistem bloğu, yerel komut çıktısı ve yapıştırılmış içerik tek başına YAKALANMAZ', () => {

@@ -289,6 +289,8 @@ function recepMetni(istem) {
   let m = String(istem || '')
   // ARC-360: zamanlanmış görev istemi `<scheduled-task name=...>` ile başlar (söz defterinde ölçüldü, 7 Aralık); görev
   // talimatındaki "dokunma" her Pazartesi kilit koyuyordu. Bütünüyle Recep sözü değildir.
+  // Bedel: etiketle başlayan istemde bloktan SONRA yazılan metin de düşer (103 gerçek örnekte 0 kez oluştu; kapanış
+  // etiketine kadar kesmek ARC-213'teki sahte kapanış açığını geri getirirdi).
   if (ZAMANLANMIS_GOREV.test(m)) return ''
   // Önce TAM enjeksiyon blokları atılır, sonra ilk departman mesajı açılışından kesilir, sonra kapanmamış herhangi bir
   // enjeksiyon açılışından itibaren her şey atılır (kapanmamış blok Recep metni olarak sızmasın; güvenlik incelemesi turu 2).

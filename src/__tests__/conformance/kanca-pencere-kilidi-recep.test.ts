@@ -88,6 +88,8 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · Recep sözü ayrıştırma', () => {
     expect(m.recepMetni(gorev)).toBe('')
     expect(m.recepSozu(gorev)).toEqual({ tip: null, ifade: '' })
     expect(m.recepSozu('  ' + gorev).tip).toBeNull()
+    // Gerçek biçim: görev metni bloğun içinde, istem kapanış etiketiyle biter.
+    expect(m.recepSozu('<scheduled-task name="x" file="y">\nGörev: kokpit ayarlarına dokunma.\n</scheduled-task>').tip).toBeNull()
     // Karşı kol: aynı talimat cümlesi Recep'ten gelirse kilit konur (kapı vacuous değil).
     expect(m.recepSozu('Sen OPS değilsin; OPS kimlik dosyasına ve kokpit ayarlarına dokunma.').tip).toBe('koy')
     // Etiket metnin ortasındaysa istem zamanlanmış görev değildir: Recep sözü korunur.
