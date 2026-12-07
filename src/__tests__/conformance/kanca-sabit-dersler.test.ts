@@ -147,6 +147,15 @@ describe('INV-KANCA-SABIT-DERS-1 · ders sorgusu zarftan değil metinden', () =>
     expect(t).not.toContain('local_')
     expect(t).not.toContain('cross-session-message')
   })
+  it('ARC-361: scheduled-task etiketi ve harness önsözü atılır, görev gövdesi sorgu olur', () => {
+    const t = sm(
+      '<scheduled-task name="sabah-ozeti" file="C:\\Users\\x\\.claude\\scheduled-tasks\\sabah-ozeti\\SKILL.md">\n' +
+        'This is an automated run of a scheduled task. The user is not present to answer questions.\n' +
+        'When in doubt, producing a report of what you found is the correct output.\n\n' +
+        'VentHub sabah özeti görevisin; yalnız okuma yaparsın.\n</scheduled-task>',
+    )
+    expect(t).toBe('VentHub sabah özeti görevisin; yalnız okuma yaparsın.')
+  })
   it('system-reminder blokları atılır; yalnız onlardan oluşan istem sorgu üretmez', () => {
     expect(sm('<system-reminder>harness notu uzun uzun</system-reminder>\nkartı kapat')).toBe('kartı kapat')
     expect(sm('<system-reminder>yalnız harness</system-reminder>')).toBe('')

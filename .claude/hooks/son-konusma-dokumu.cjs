@@ -65,6 +65,7 @@ const SISTEM_ONEKLERI = [
   '<agent-message',
   '<ci-monitor-event',
   '<side-sessions-event',
+  '<scheduled-task name=', // ARC-361: zamanlanmış görev istemi Recep sözü değil (OPS dökümlerinin 32'sinde Recep turu sayılıyordu)
   '[SYSTEM NOTIFICATION',
   '[Subagent hand-back]',
   'Another Claude session sent a message',

@@ -98,6 +98,12 @@ describe('INV-HAFIZA-SORUSU: hafıza sorusu ADRESE yönlendirilir, cevap ÜRETİ
     expect(kancayiKostur('<cross-session-message from="x">OPS: daha önce konuşmuştuk</cross-session-message>')).toBe('')
   })
 
+  it('ARC-361: zamanlanmış görev istemi Recep sorusu değil, kalıp içerse de SESSİZ; aynı metin düz istemde uyarı üretir', () => {
+    const govde = 'bunu konuşmuş muyduk, neden böyle yaptık'
+    expect(kancayiKostur(govde), 'kontrol: gövde tek başına kalıba uymalı').not.toBe('')
+    expect(kancayiKostur(`<scheduled-task name="sabah-ozeti" file="C:\\x\\SKILL.md">\n${govde}\n</scheduled-task>`)).toBe('')
+  })
+
   it('KOD sorusu ayrı sınıf: CodeGraph önce, takip defteri DEĞİL', () => {
     const c = kancayiKostur('bu fonksiyonu hangi dosya çağırıyor')
     expect(c).toContain('KOD/YAPI')

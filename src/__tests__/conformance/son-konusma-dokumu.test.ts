@@ -116,6 +116,15 @@ describe('INV-SON-KONUSMA-1 · tur ayrıştırma', () => {
     expect(t).toEqual([{ recep: 'gerçek soru', zaman: 't1', cevap: 'gerçek cevap' }])
   })
 
+  it('ARC-361: zamanlanmış görev istemi (<scheduled-task) Recep turu sayılmaz; etiketi anan gerçek cümle sayılır', () => {
+    const t = dk.turlar([
+      recep('<scheduled-task name="sabah-ozeti" file="C:\\x\\SKILL.md">\nThis is an automated run of a scheduled task.\n\nbir şeye dokunma', 't1'),
+      cevap('görev cevabı', 'a1'),
+      recep('<scheduled-task etiketi neden döküme girdi?', 't2'),
+    ])
+    expect(t.map((x) => x.recep)).toEqual(['<scheduled-task etiketi neden döküme girdi?'])
+  })
+
   it('ARC-77 duyarlılık: Recep\'in "Tool loaded" geçen gerçek cümlesi sayılır (yalnız tam eşleşme sistemdir)', () => {
     const t = dk.turlar([recep('Tool loaded. satırları neden geliyor?', 't1')])
     expect(t).toHaveLength(1)
