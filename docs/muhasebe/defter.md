@@ -264,11 +264,11 @@ koşullu hesaplanan, kayıtta KKEG ve beyannamede indirim, ödenene kadar KKEG. 
 2. Kıdem, izin ve diğer karşılıklar nasıl işlenecek (MD-28, DS-8)?
 3. Temsil ve ağırlamada hangi iç belge ve gerekçe istenecek (MD-23)?
 4. Finansman gider kısıtlaması gider bazında mı, dönem sonunda toplu mu işlenecek (MD-18)?
-5. IADE uygulama yanıtına 8 günlük sınır uygulanır mı (B-23)? Entegrasyon Kılavuzu yanıtları 8 güne bağlar, Senaryo
-   IADE'yi defter kaydından sonra çıkan nedene bağlar; iki okuma da bağdaştıran hüküm bulamadı.
 5. SGK gecikme zammı ve sonradan ödenen prim nasıl işlenecek (MD-22, MD-24)?
 6. Binek KKEG'ine düşen KDV hangi hesaba yazılacak (MD-14, K-5)?
 7. VUK 228 giderleri için şirket içi tutar sınırı ne olacak (MD-40)?
 8. Tütün ve alkol reklam gideri (MD-26): kaynaklar çelişkili; mali müşavir görüşü gerekir.
 9. Metinde adıyla sayılmayan giderlerin (akaryakıt, kırtasiye, temsil, reklam, banka masrafı) 7/B hesabı mali müşavir
    onayıyla kesinleşir (HP tablosu).
+10. IADE uygulama yanıtına 8 günlük sınır uygulanır mı (B-23)? Entegrasyon Kılavuzu yanıtları 8 güne bağlar, Senaryo
+    IADE'yi defter kaydından sonra çıkan nedene bağlar; iki okuma da bağdaştıran hüküm bulamadı.
