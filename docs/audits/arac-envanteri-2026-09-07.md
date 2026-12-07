@@ -1305,7 +1305,7 @@ Bizim için sonuç: bilgisayar kapalıyken çalışması gereken denetim (sahips
 | Kanca | 2.1.299 · 14 Ekim | UserPromptSubmit kancaları skill ve slash komutu açılmadan önce koşar; bloklarsa gömülü kabuk komutları da durur | İZLE (yerelde yok) |
 | Ajan | 2.1.296 · 9 Ekim | `--debug` tanımsız ajan frontmatter alanlarını ve yazım hatalarını bildirir | AL (ajan dosyası kalite kontrolü) |
 | Ajan | 2.1.251 · 28 Ağustos | `CLAUDE_CODE_SUBAGENT_MODEL` artık yalnız VARSAYILAN; ajan tanımındaki `model:` ve spawn'daki açık model onu geçer | Ajan dosyalarının `model:` alanı kontrol edilecek |
-| Ajan | 2.1.271 · 14 Eylül | Frontmatter `omitClaudeMd` (CLAUDE.md olmadan çalışan alt ajan) | İZLE (salt-okuma ajanda kural kaybı riski) |
+| Ajan | 2.1.271 · 14 Eylül | Frontmatter `omitClaudeMd` (CLAUDE.md olmadan çalışan alt ajan) | PİLOTTA (ARC-359, 7 Aralık, CLI 2.1.323): HRT-152 pilotunda çalışıyor. Alt ajan CLAUDE.md ve `.claude/rules/` dosyalarını görmüyor, ajan hafızası kalıyor; belirteç yaklaşık %24 düşüyor (76k'ya karşı 101k). Yaygınlaştırma doğruluk kıyasına bağlı. Ajan tanımı değişikliği yalnız taze süreçte ölçülür. Ölçüm `docs/audits/omitclaudemd-pilot-2026-12-07.md` |
 | Ajan | 2.1.296 · 9 Ekim | Frontmatter `autoCompactWindow`; `CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL` | İZLE |
 | Zamanlama | 2.1.243 · 24 Ağustos | `/usage` içinde Loops dökümü (loop başına çalıştırma ve token) | AL (kota kontrolü) |
 | Zamanlama | 2.1.285/288 · 29 Eylül/2 Ekim | Arka plan Bash komutlarına zaman sınırı (varsayılan 30 dk, en çok 2 saat; yalnız gözetimsiz oturumlarda) | İZLE |
