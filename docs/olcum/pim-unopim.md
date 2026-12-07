@@ -1,6 +1,6 @@
 # Ölçüm defteri: PIM / UnoPIM
 
-Sahibi: OPS · Son doğrulama: 2026-11-30 (KATALOG, KTL-99; güncel durum "Ölçüm 2026-11-30" bölümüdür, "Ölçüm 2026-11-05…08" yazım tarihçesidir; 11-04 bölümü o günün tablosudur, 09-29 ve 11-02 satırları tarihçedir) · Kaynak: Recep 09-29 "önceki ve şimdiki ölçümleri bir md'de birleştir"
+Sahibi: OPS · Son doğrulama: 2026-11-30 (KATALOG, KTL-99; güncel durum "Ölçüm 2026-11-30" bölümü ve onun ardından gelen "Yazım 2026-11-30" ekidir (KTL-109, 2026-12-07), "Ölçüm 2026-11-05…08" yazım tarihçesidir; 11-04 bölümü o günün tablosudur, 09-29 ve 11-02 satırları tarihçedir) · Kaynak: Recep 09-29 "önceki ve şimdiki ölçümleri bir md'de birleştir"
 Son ölçüm: 2026-09-29 (OPS, Sonnet). Önceki: REC-357 (In Review), karar 36 EVET (09-22), 81/82 EVET.
 
 | Konu | Bulgu |
@@ -63,6 +63,16 @@ Girdi: Design İçerik 28 Kasım dışa aktarımı (94 seri veri dosyası) ve 30
 | Doğrulama | Bağımsız yeniden sayım aynı sayıları verdi. Elle seçilmiş 24 farklı satırın kaynak dizini kontrolü: Design doğru 7, iki değer de kaynakta (anlam ya da belge farkı) 15, dizinde bulunamayan 2 (örneklem oranlanamaz). |
 | Eksik belge | Kaynak dizininde yok: Vortice Ventilazione Industriale novità 164034; TIRACAMINO TC 10 M teknik föyü. |
 | Ölçülmedi | Ad, açıklama, görsel, marka, kategori, ses gücü (LwA), eğri bölümleri; canlı site ve canlı veritabanı. |
+
+## Yazım 2026-11-30 (KTL-109 iki paket, OPS-485 basınç ve RECT; yerel UnoPIM, canlı veritabanına yazım yok)
+Paketleri KATALOG hazırladı, OPS koştu. Her pakette yazım öncesi eski değer kontrolü, tam yedek, ürün başına geri okuma ve hedef dışı alan denetimi vardı. Yalnız Design İçerik dosyasında aynen duran ve kaynak dizinindeki tablo satırına karşı doğrulanmış değer girdi.
+| Paket | Ne yazıldı | Sonuç |
+|---|---|---|
+| KTL-109 birinci | Nominal güç 68 (Nicotra DD 46, Nimus 14, Nimax 8), Lineo en yüksek devir 10, VRT-17180/17181 debi, güç, akım ve devir düzeltmesi 8 | 80 ürün, 86 alan; hedef dışı fark 0; yedek 2026-11-30T08:09:32Z; KATALOG'un bağımsız geri okuması 86/86 |
+| KTL-109 ikinci | Önce 6 aileye 7 özellik eklendi (Lineo ve MPC HP en düşük debi, MPC HP en düşük statik basınç, hava perdesi ve AVenS ısı geri kazanım devir, JET ve SEAT nominal güç); sonra 41 yeni değer, 9 düzeltme, 4 silme | Aile özelliği 7/7; 34 ürün, 54 alan; hedef dışı fark 0; yedek 2026-11-30T08:20:04Z; geri okuma 7/7 ve 54/54 |
+| OPS-485 basınç | Statik ya da toplam olduğu kaynakta yazmayan basınç `max_static_pressure_pa` alanından yeni `max_pressure_pa` alanına taşındı (534 ürün); üç SEAT ürününde değer `max_total_pressure_pa` alanına geçti | 54 aile, 537 ürün, geri okuma 1074/1074, hedef dışı 0 |
+| OPS-485 RECT | `VRT-CA-IL-*-ES-RECT` 5 üründe kaynağı olmayan basınç, ses, devir, eğri ve ağırlık değerleri kaldırıldı | 5 ürün, 23 değişiklik |
+Bu yazımlardan sonra 30 Kasım karşılaştırmasında açık kalanlar: farklı 152 satırın 13'ü yazıldı, 27'sine basınç ya da RECT paketi dokundu, 112'si açık; UnoPIM'de boş 513 alanın 29'u yazıldı, 484'ü açık. Açık kalemlerin karar soruları 7 Aralık'ta OPS'a verildi (KTL-109). Bu ek UnoPIM yeniden okunmadan, paket dosyaları ve 30 Kasım fark listesi eşleştirilerek yazıldı.
 
 ## Hüküm (09-29)
 441 ürün, tek kanal → ayrı PIM zorunlu değil; asıl acı veri disiplini. UnoPIM YEREL TEZGÂH olarak devam, yazma kolu açılmaz. 4 hafta koşulu (~10-27): 24 boş ürün + 2 hafta fark 0 + challenger 5 koşulu; sağlanmazsa Supabase tabloları.
