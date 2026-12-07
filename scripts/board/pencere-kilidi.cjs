@@ -263,6 +263,8 @@ function gelenKaydet(roller, simdi = Date.now(), dosya = gelenDosyasi()) {
   }
 }
 
+const ZAMANLANMIS_GOREV = /^\s*<scheduled-task\b/i
+
 // Recep'in OLMAYAN metin blokları: kanca/araç/yardımcı enjeksiyonları. Bunlar Recep sözü sayılmaz.
 const ENJEKSIYON_BLOKLARI = [
   /<system-reminder[\s\S]*?<\/system-reminder[^>]*>/gi,
@@ -285,6 +287,9 @@ const ENJEKSIYON_BLOKLARI = [
  */
 function recepMetni(istem) {
   let m = String(istem || '')
+  // ARC-360: zamanlanmış görev istemi `<scheduled-task name=...>` ile başlar (söz defterinde ölçüldü, 7 Aralık); görev
+  // talimatındaki "dokunma" her Pazartesi kilit koyuyordu. Bütünüyle Recep sözü değildir.
+  if (ZAMANLANMIS_GOREV.test(m)) return ''
   // Önce TAM enjeksiyon blokları atılır, sonra ilk departman mesajı açılışından kesilir, sonra kapanmamış herhangi bir
   // enjeksiyon açılışından itibaren her şey atılır (kapanmamış blok Recep metni olarak sızmasın; güvenlik incelemesi turu 2).
   const ilk = m.search(/<(?:cross-session-message|agent-message)\b/i)

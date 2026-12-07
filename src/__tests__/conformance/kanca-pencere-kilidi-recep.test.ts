@@ -82,6 +82,18 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · Recep sözü ayrıştırma', () => {
     expect(m.recepSozu(`dokunma ${rapor('x')}`).tip).toBe('koy')
   })
 
+  it('ARC-360: zamanlanmış görev istemi Recep sözü değildir; aynı sözcük etiketsizse kilit koyar', () => {
+    const gorev =
+      '<scheduled-task name="pazartesi-plan-gozden-gecirme" file="C:\\x\\SKILL.md">\nThis is an automated run of a scheduled task. The user is not present.\n</scheduled-task>\n\nSen OPS değilsin; OPS kimlik dosyasına ve kokpit ayarlarına dokunma.'
+    expect(m.recepMetni(gorev)).toBe('')
+    expect(m.recepSozu(gorev)).toEqual({ tip: null, ifade: '' })
+    expect(m.recepSozu('  ' + gorev).tip).toBeNull()
+    // Karşı kol: aynı talimat cümlesi Recep'ten gelirse kilit konur (kapı vacuous değil).
+    expect(m.recepSozu('Sen OPS değilsin; OPS kimlik dosyasına ve kokpit ayarlarına dokunma.').tip).toBe('koy')
+    // Etiket metnin ortasındaysa istem zamanlanmış görev değildir: Recep sözü korunur.
+    expect(m.recepSozu('dokunma <scheduled-task name="x">y</scheduled-task>').tip).toBe('koy')
+  })
+
   it('yasak ifadeleri kilit koyar (büyük/küçük harf ve Türkçe harf farksız)', () => {
     for (const s of ['Yola çıkacağım, bugün başka pencere açma', 'ŞİMDİ DEĞİL', 'dokunma', 'bu iş başlamasın', 'yola çıkıyorum', 'PENCERE AÇMA']) {
       expect(m.recepSozu(s).tip, s).toBe('koy')

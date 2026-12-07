@@ -114,6 +114,8 @@ function siniflandir(prompt) {
   // yazdığı görev metnidir ("Background (from the session that started this one): ... Task: ...") ve etiketsiz gelir.
   // Recep sözü DEĞİLDİR; kayda girmez, okumada da süzülür (gecerliKayit bu işlevi kullanır → eski kayıtlar silinmeden gizlenir).
   if (BASLANGIC_BRIEF.test(prompt)) return { recep: false, soz: '', sebep: 'baslangic-brief' }
+  // ARC-360 (ölçüldü 7 Aralık, defterde 3 kayıt): zamanlanmış görev istemi `<scheduled-task name=...>` ile başlar; görev metnidir.
+  if (/^\s*<scheduled-task\b/i.test(prompt)) return { recep: false, soz: '', sebep: 'zamanlanmis-gorev' }
   let m = prompt.replace(/\r\n?/g, '\n')
   for (const k of DIS_BLOKLAR) m = m.replace(k, ' ')
   m = m.replace(ACIK_DIS_BLOK, ' ')

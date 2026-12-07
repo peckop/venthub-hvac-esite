@@ -104,6 +104,12 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
     expect(defter.siniflandir('<ci-monitor-event>217 evet</ci-monitor-event>').recep).toBe(false)
   })
 
+  it('ARC-360: zamanlanmış görev istemi YAKALANMAZ; etiketsiz aynı metin yakalanır', () => {
+    const gorev = '<scheduled-task name="sabah-ozeti" file="C:\\x\\SKILL.md">\nThis is an automated run of a scheduled task.\n</scheduled-task>\n\n217 evet, dokunma.'
+    expect(defter.siniflandir(gorev)).toMatchObject({ recep: false, sebep: 'zamanlanmis-gorev' })
+    expect(defter.siniflandir('217 evet, dokunma.').recep).toBe(true)
+  })
+
   it('sistem bloğu, yerel komut çıktısı ve yapıştırılmış içerik tek başına YAKALANMAZ', () => {
     expect(defter.siniflandir('<system-reminder>kural 217 evet</system-reminder>').recep).toBe(false)
     expect(defter.siniflandir('<command-name>/model</command-name><command-message>model</command-message><command-args>x</command-args>').recep).toBe(false)
