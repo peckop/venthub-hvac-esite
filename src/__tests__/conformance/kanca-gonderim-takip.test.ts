@@ -79,6 +79,14 @@ describe('INV-KANCA-GONDERIM-1 · yakalama', () => {
       "document.querySelector('button[aria-label=\"Mesaj gönder\"]').click(); await new Promise(r=>setTimeout(r,4000)); var b=document.body.innerText; JSON.stringify({imza:b.split('(s-6) OPS').length-1})"
     expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: okuma } })).toBeNull()
     expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: tiklama } })).toBeNull()
+    // "insertText" sözcüğünü yalnız anan okuma da açmaz (denetçi A1).
+    expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: `// insertText ile yazılmıştı\n${okuma}` } })).toBeNull()
+  })
+  it('ARC-369: yeni sohbet harfi de yakalanır; çok imzalı yazmada en büyük numara gönderimdir', () => {
+    expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: yazma('(m-3)') } })?.anahtar).toBe('design|m-3')
+    // Gerçek biçim (2 Aralık): önce eski imzayla sohbet doğrulanır, sonra yeni imza yazılır.
+    const koruma = "if(!t0.includes('(f-41) Üç ekran')){'YANLIS SOHBET'} else { var m=`(f-44) Ben OPS iş`; document.execCommand('insertText',false,m) }"
+    expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: koruma } })?.anahtar).toBe('design|f-44')
   })
 })
 
@@ -103,6 +111,22 @@ describe('INV-KANCA-GONDERIM-3 · Design sohbeti satırı (ARC-369)', () => {
     expect(dur3.kod).toBe(2)
     expect(dur3.hata).toContain('Design i-sohbeti')
     expect(dur3.hata).toContain('sıradaki imzalı işi gönder')
+  })
+  it('sınırlar: sayı kıyası sayısaldır (i-9 → i-10 kapatır); aynı numara yeniden gönderim satırı yeniler; ek harfli aynı numara kapatmaz', () => {
+    k.kanca(tasarim('(i-9)'), yol, T)
+    expect(k.kanca(tasarim('(i-10)'), yol, T).cikti).toContain('eski satırı kapandı: g1')
+    expect(k.kanca(tasarim('(i-10)'), yol, T + 1000).cikti).toContain('g2 açıldı')
+    k.kanca(tasarim('(f-96)'), yol, T)
+    k.kanca(tasarim('(f-96b)'), yol, T)
+    const liste = k.komut(['liste'], yol, T).metin
+    expect(liste).toMatch(/f-96$/m)
+    expect(liste).toContain('f-96b')
+    expect(liste.split('\n')).toHaveLength(3)
+    expect(k.kanca(tasarim('(f-97)'), yol, T).cikti).toMatch(/kapandı: g3, g4/)
+  })
+  it('Design satırı yokken Stop metnine Design satırı eklenmez', () => {
+    k.kanca(emir(), yol, T)
+    expect(k.kanca(dur(), yol, T).hata).not.toContain('Design işi bittiyse')
   })
   it('bitti ama sıradaki iş yok: satır elle "kapat <id> <neden boşta>" olmadan turu tutar; sur 10 dk geçirir', () => {
     k.kanca(tasarim('(f-140)'), yol, T)

@@ -7,7 +7,7 @@
  * bitişi izlenmiyor (aynı gün üç kez; hafıza dersi yetmedi).
  *
  * NE YAPAR (yalnız OPS penceresi: agent_type "ops-pencere", agent_id yok):
- *  · PostToolUse: Design mesajı (javascript_tool ile `insertText` + "(f-N) OPS" imzası) ve departmana giden emir
+ *  · PostToolUse: Design mesajı (javascript_tool ile `execCommand('insertText'` + "(<harf>-N)" imzası, ör. f/s/i) ve departmana giden emir
  *    (SendMessage, "OPS" ile başlayan, emir gibi okunan) deftere AÇIK satır olarak yazılır.
  *  · SessionStart (compact/resume, ARC-341): açık satırların tamamı + gözcü hatırlatması ayrı bir çıktı olarak basılır
  *    (kendi tavanı vardır; session-board'un durum bloğu kırpmasına takılmaz).
@@ -34,8 +34,11 @@ const GOSTERILEN = 5
 const ACILIS_TAVAN = 9000
 // Canlıda harf ekli ("f-96b") ve "OPS" bitişik olmayan imzalar da kullanılıyor (denetçi ölçümü, ARC-340).
 // ARC-369: yalnız "f" tanınıyordu; "i" ve "s" sohbetlerine yapılan 13 yazma deftere girmedi (OPS kaydı, 7 Aralık).
-const DESIGN_IMZASI = /\(([isf])-(\d{1,5})([a-z]?)\)/
-const DESIGN_ANAHTAR = /^design\|([isf])-(\d{1,5})/
+// Harf sabit listede tutulmaz: yeni sohbet harfi (f 1 Ara, s 6 Ara, i 7 Ara) aynı kaçağı yeniden üretirdi (denetçi).
+const DESIGN_IMZASI = /\(([a-z])-(\d{1,5})([a-z]?)\)/g
+const DESIGN_ANAHTAR = /^design\|([a-z])-(\d{1,5})/
+// Yazma ölçütü gerçek çağrı biçimi: "insertText" sözcüğünü anan okuma betiği satır açmaz (kayıtta 165/165 yazma bu biçimde).
+const YAZMA = /execCommand\(\s*['"`]insertText['"`]/
 
 function defterYolu() {
   return path.join(
@@ -131,7 +134,10 @@ function gonderimBul(girdi) {
       ? [t]
       : []
   for (const { text: b, tabId } of betikler) {
-    const m = typeof b === 'string' && b.includes('insertText') && b.match(DESIGN_IMZASI)
+    if (typeof b !== 'string' || !YAZMA.test(b)) continue
+    // Çağrıda birden çok imza olabilir ("(f-41) değilse YANLIS SOHBET, değilse (f-44) yaz"): en büyük numara gönderimdir
+    // (kayıttaki 16 çok-imzalı yazmada ilk eşleşme 1 kez yanlış, en büyük numara 0 kez).
+    const m = [...b.matchAll(DESIGN_IMZASI)].sort((x, y) => Number(y[2]) - Number(x[2]))[0]
     if (!m) continue
     const imza = `${m[1]}-${m[2]}${m[3]}`
     const sekme = tabId || t.tabId
@@ -166,7 +172,9 @@ function engelMetni(liste) {
     ...liste.slice(0, GOSTERILEN).map((s) => `  açık gönderim ${s.id}: ${s.ne} · kime: ${s.kime} · saat ${saat(s.saat)}`),
     ...(liste.length > GOSTERILEN ? [`  … +${liste.length - GOSTERILEN} satır daha (${k} liste)`] : []),
     'Durumunu ŞİMDİ ölç. Bittiyse sıradaki adımı başlat ve kapat:',
-    '  Design işi bittiyse sohbete sıradaki imzalı işi gönder (eski satır kendiliğinden kapanır); iş yoksa boş kalma nedenini yaz:',
+    ...(liste.some((s) => DESIGN_ANAHTAR.test(s.anahtar || ''))
+      ? ['  Design işi bittiyse sohbete sıradaki imzalı işi gönder (eski satır kendiliğinden kapanır); iş yoksa boş kalma nedenini yaz:']
+      : []),
     `  ${k} kapat <id> "<kanıt>"`,
     'Sürüyorsa tur içinde izle ya da ölçtüğünü kaydet ve çıkan "sürüyor:" satırını Recep\'e yaz (10 dk geçerli):',
     `  ${k} sur <id> "<ölçülmüş durum>"`,
