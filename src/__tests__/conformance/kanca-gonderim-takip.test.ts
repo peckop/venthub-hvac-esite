@@ -50,15 +50,95 @@ describe('INV-KANCA-GONDERIM-1 · yakalama', () => {
     }
     expect(
       k.gonderimBul({ tool_name: 'mcp__claude-in-chrome__browser_batch', tool_input: { actions: [{ name: 'javascript_tool', input: { text: JS } }] } })?.kime,
-    ).toBe('Design')
+    ).toMatch(/^Design f-sohbeti/)
     expect(k.gonderimBul(emir({ tool_input: { to: 'ARAÇ', message: 'OPS: onay, uygun.' } }))).toBeNull()
     expect(k.gonderimBul(emir({ tool_input: { to: 'BLOG', message: 'OPS: Recep BLG-62 yayınını onayladı; #12 birleştir.' } }))?.anahtar).toBe('BLOG|BLG-62')
     for (const imza of ['(f-96b) OPS: Sırana al', '(f-48) Ben OPS']) {
       const text = `document.execCommand('insertText', false, '${imza}')`
-      expect(k.gonderimBul({ tool_name: 'mcp__claude-in-chrome__javascript_tool', tool_input: { text } })?.kime).toBe('Design')
+      expect(k.gonderimBul({ tool_name: 'mcp__claude-in-chrome__javascript_tool', tool_input: { text } })?.kime).toMatch(/^Design f-sohbeti/)
     }
     expect(k.gonderimBul({ tool_name: 'mcp__claude-in-chrome__javascript_tool', tool_input: { text: "document.body.innerText.includes('(f-135) OPS')" } })).toBeNull()
     expect(k.gonderimBul({ tool_name: 'Bash', tool_input: { command: JS } })).toBeNull()
+  })
+
+  // ARC-369: OPS kaydındaki gerçek biçimler (7 Aralık). Yazma + imza satır açar; imzayı yalnız okuyan çağrı açmaz.
+  const JS_ARAC = 'mcp__claude-in-chrome__javascript_tool'
+  const yazma = (imza: string) =>
+    `var k=document.querySelectorAll('[contenteditable="true"]')[0]; var m=\`${imza} OPS — (i-1) raporu okundu\`; k.focus(); document.execCommand('insertText',false,m); document.querySelector('button[aria-label="Mesaj gönder"]').click();`
+  it('ARC-369: i ve s sohbetlerine yazma da gönderimdir; sohbet ve sekme kime alanında', () => {
+    const i = k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: yazma('(i-2)'), tabId: 217521384 } })
+    expect(i?.anahtar).toBe('design|i-2')
+    expect(i?.kime).toBe('Design i-sohbeti · sekme 217521384')
+    expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: yazma('(s-8)') } })?.anahtar).toBe('design|s-8')
+    const batch = k.gonderimBul({ tool_name: 'mcp__Claude_Browser__browser_batch', tool_input: { actions: [{ name: 'javascript_tool', input: { text: yazma('(s-9)'), tabId: 5 } }] } })
+    expect(batch?.kime).toBe('Design s-sohbeti · sekme 5')
+  })
+  it('ARC-369 yanlış pozitif: imzayı arayan okuma ve imzayı sayan gönder tıklaması satır AÇMAZ', () => {
+    const okuma = "var b=document.body.innerText; var i=b.lastIndexOf('(s-8) OPS'); window.__c=b.slice(i).slice(0,3000); JSON.stringify({i})"
+    const tiklama =
+      "document.querySelector('button[aria-label=\"Mesaj gönder\"]').click(); await new Promise(r=>setTimeout(r,4000)); var b=document.body.innerText; JSON.stringify({imza:b.split('(s-6) OPS').length-1})"
+    expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: okuma } })).toBeNull()
+    expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: tiklama } })).toBeNull()
+    // "insertText" sözcüğünü yalnız anan okuma da açmaz (denetçi A1).
+    expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: `// insertText ile yazılmıştı\n${okuma}` } })).toBeNull()
+  })
+  it('ARC-369: yeni sohbet harfi de yakalanır; çok imzalı yazmada en büyük numara gönderimdir', () => {
+    expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: yazma('(m-3)') } })?.anahtar).toBe('design|m-3')
+    // Gerçek biçim (2 Aralık): önce eski imzayla sohbet doğrulanır, sonra yeni imza yazılır.
+    const koruma = "if(!t0.includes('(f-41) Üç ekran')){'YANLIS SOHBET'} else { var m=`(f-44) Ben OPS iş`; document.execCommand('insertText',false,m) }"
+    expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: koruma } })?.anahtar).toBe('design|f-44')
+    // Başka sohbetin imzasını anan gönderim kendi sohbetinde kalır.
+    const capraz = "document.execCommand('insertText',false,'(i-6) OPS — (f-139) raporuna göre')"
+    expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: capraz } })?.anahtar).toBe('design|i-6')
+  })
+})
+
+describe('INV-KANCA-GONDERIM-3 · Design sohbeti satırı (ARC-369)', () => {
+  const tasarim = (imza: string) => ({
+    ...OPS,
+    hook_event_name: 'PostToolUse',
+    tool_name: 'mcp__claude-in-chrome__javascript_tool',
+    tool_input: { text: `document.execCommand('insertText', false, '${imza} OPS — iş')` },
+  })
+  it('aynı sohbete büyük numaralı gönderim eskiyi kapatır; başka sohbet ve küçük numara kapatmaz; kalan satır turu tutar', () => {
+    k.kanca(tasarim('(i-2)'), yol, T)
+    k.kanca(tasarim('(s-8)'), yol, T)
+    const r = k.kanca(tasarim('(i-3)'), yol, T + 1000)
+    expect(r.cikti).toContain('eski satırı kapandı: g1')
+    expect(k.komut(['liste'], yol, T).metin).not.toContain('i-2')
+    k.kanca(tasarim('(i-1)'), yol, T + 2000) // geç kalan küçük numara i-3'ü kapatmaz
+    const liste = k.komut(['liste'], yol, T).metin
+    expect(liste).toContain('s-8')
+    expect(liste).toContain('i-3')
+    const dur3 = k.kanca(dur(), yol, T + 3000)
+    expect(dur3.kod).toBe(2)
+    expect(dur3.hata).toContain('Design i-sohbeti')
+    expect(dur3.hata).toContain('sıradaki imzalı işi gönder')
+  })
+  it('sınırlar: sayı kıyası sayısaldır (i-9 → i-10 kapatır); aynı numara yeniden gönderim satırı yeniler; ek harfli aynı numara kapatmaz', () => {
+    k.kanca(tasarim('(i-9)'), yol, T)
+    expect(k.kanca(tasarim('(i-10)'), yol, T).cikti).toContain('eski satırı kapandı: g1')
+    expect(k.kanca(tasarim('(i-10)'), yol, T + 1000).cikti).toContain('g2 açıldı')
+    k.kanca(tasarim('(f-96)'), yol, T)
+    k.kanca(tasarim('(f-96b)'), yol, T)
+    const liste = k.komut(['liste'], yol, T).metin
+    expect(liste).toMatch(/f-96$/m)
+    expect(liste).toContain('f-96b')
+    expect(liste.split('\n')).toHaveLength(3)
+    expect(k.kanca(tasarim('(f-97)'), yol, T).cikti).toMatch(/kapandı: g3, g4/)
+  })
+  it('Design satırı yokken Stop metnine Design satırı eklenmez', () => {
+    k.kanca(emir(), yol, T)
+    expect(k.kanca(dur(), yol, T).hata).not.toContain('Design işi bittiyse')
+  })
+  it('bitti ama sıradaki iş yok: satır elle "kapat <id> <neden boşta>" olmadan turu tutar; sur 10 dk geçirir', () => {
+    k.kanca(tasarim('(f-140)'), yol, T)
+    expect(k.kanca(dur(), yol, T + 1000).kod).toBe(2)
+    k.komut(['sur', 'g1', 'Design f-140 sürüyor, rapor bekleniyor'], yol, T + 1000)
+    expect(k.kanca(dur(), yol, T + 2000).kod).toBe(0)
+    expect(k.kanca(dur(), yol, T + 1000 + k.TAZE_MS).kod).toBe(2)
+    expect(k.komut(['kapat', 'g1', 'f-140 bitti; sırada iş yok, OPS-700 Recep kararını bekliyor'], yol, T + k.TAZE_MS * 2).kod).toBe(0)
+    expect(k.kanca(dur(), yol, T + k.TAZE_MS * 3).kod).toBe(0)
   })
 })
 
