@@ -35,6 +35,19 @@ Bu defter yeni koşum DEĞİL, dağınık ölçümlerin tek yerde toplanmasıdı
 
 **Ölçülmedi (yeniden ölçme sırası):** değişiklik yapan kopyanın dal ve yol olarak kalması, gerçek kurulum süresi (kurulum yapılmadı), kancaların kopyada çalışması, `baseRef` ayarı.
 
+### 2a. Dar yeniden ölçüm, 6 Aralık 2026 (ARC-355, OPS-601)
+
+Tetik 5. bölümdeki sürüm yükselişidir: masaüstü 2.1.335. Sürüm notlarında 2.1.334 için "worktree başlangıç dalı" düzeltmesi geçiyordu. Ölçüm, Agent çağrısında `isolation: worktree` verilerek yapıldı; ajan tanım dosyasına dokunulmadı.
+
+| # | Ölçülen | Sonuç |
+|---|---|---|
+| 10 | Taban (madde 3 yeniden) | Kopya `origin/master` ucundan (77d8fb61f) açıldı. Pencere dalındaki yerel işaret commit'i kopyada yoktu. Madde 3 aynen geçerli; 2.1.334 düzeltmesi bunu değiştirmemiş. |
+| 11 | `node_modules` (madde 4 yeniden) | Yok. Madde 4 geçerli. |
+| 12 | İzlenen dosyada değişiklik | Ajan bittikten sonra kopya ve dalı yerinde kaldı; elle silindi. 1 Kasım'daki "ölçülmedi" satırının ilk maddesi böylece kapandı. |
+| 13 | Yalnız `.gitignore` kapsamındaki dosya | Git değişiklik görmediği için ajan bitince kopya, dal ve dosya otomatik silindi. Ignore edilen yola yazılan çıktı kaybolur. |
+
+**Hüküm (6 Aralık):** yayma yok. Kopya müdürün dalını görmüyor, kopyada test koşmuyor (karar 88) ve kopya şerit kimliği alamıyor. Konuya iki koşul birlikte sağlanınca yeniden bakılır: kopya açık daldan açılabilmeli (`baseRef` ya da benzeri bir ayarla) ve kopyada test kurulumu çözülmüş olmalı. O zamana kadar yalnız master tabanlı, test gerektirmeyen ve tek seferlik okuma ya da analiz işinde, çağrı başına kullanılabilir; çıktı ignore edilen bir yola yazılmamalıdır.
+
 ## 3. Ekip (agent teams) bayrağı ölçümleri
 
 | # | Ölçülen | Sonuç | Kaynak |
