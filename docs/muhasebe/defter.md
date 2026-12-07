@@ -227,6 +227,21 @@ GT 509 değişiklik zinciri: 515 (RG 10.1.2020/31004), 526 (9.2.2021/31390), 535
 | K-7 | Tevkifatın dayanağı: Bakanlık işlemin taraflarını verginin ödenmesinden sorumlu tutabilir ("tevkifat" kelimesi kanunda geçmez). Uygulama KDV Genel Uygulama Tebliği I/C-2.1'dedir: kapsama alınan işlemlerde zorunlu, kapsam dışında yapılamaz. | KDVK 9/1; KDV GUT I/C-2.1 (RG 26.4.2014/28983) | ÇİFT | 2026-12-05 | yürürlük: evet | son değişiklik: KDVK 9 7061 md.41 (2017); GUT bölüm zinciri tam taranmadı | dayanak: KDVK 9/1 |
 | K-8 | Kısmi tevkifat oranları (yapım 4/10, temizlik ve işgücü 9/10, bakım-onarım 7/10, yemek 5/10, yük taşıma 2/10, reklam 3/10, diğer hizmetler 5/10 vb.) yalnız birinci okuyucu tarafından ham metinden okundu. Panele oran gömülmeden önce ikinci okuma gerekir. | KDV GUT I/C-2.1.3 | TEK | 2026-12-05 | yürürlük: ÖLÇÜLEMEDİ | son değişiklik: ÖLÇÜLEMEDİ | dayanak: KDVK 9/1 |
 
+## Rakip kıyas kayıtları
+
+Rakip ürünün tanıtım sayfası mevzuat kaynağı değildir; bu bölüm hüküm üretmez, yalnız hangi özelliğin bizde eksik
+olduğunu kaydeder. Sayfalarda geçen mevzuat iddiaları ancak bu defterdeki ya da `docs/olcum/e-fatura-muhasebe-erp.md`
+içindeki resmî kaynakla uyuşursa anılır.
+
+| Kod | Ürün | Okuma | Kapsam | Sonuç |
+|---|---|---|---|---|
+| RK-1 | Faturika (faturika.com, Disket Teknoloji Ltd. Şti.) | 2026-12-07, tek okuma, 47 açık sayfa, özetleyici araçla; giriş, deneme ve form yok (MHS-3) | 52 özellik × Design'daki ön muhasebe ekranları ve 4 Kasım modül planı | 6 özellik bizde yok ve gerekli: gelen e-fatura kutusu (kabul/ret), banka ekstresi içe alma ve eşleştirme, müşavirin programına özel aktarım dosyası, KDV beyannamesi ön hazırlığı, kâr-zarar ve proje kârlılığı, tekrarlayan fatura. 9 satır "ekran var, özellik ölçülmedi". Fiyat 2026-12-07: 399 TL/ay ya da 3.999 TL/yıl + KDV; e-belge belge başına 0,99-2,49 TL + KDV. |
+
+RK-1'de anılan mevzuat iddiaları ve bizdeki karşılığı: Ba/Bs'nin kaldırılması (565 Sıra No.lu VUK Genel Tebliği,
+RG 25.09.2024/32673), ticari faturada 8 günlük ret ve e-Arşiv'de 8 günlük iptal süresi (GİB İptal Kılavuzu v1.2,
+e-Arşiv İptal Kılavuzu v1.1), e-Fatura ve e-Arşiv eşikleri (509 Sıra No.lu VUK Genel Tebliği). Kaynak kayıtları
+`docs/olcum/e-fatura-muhasebe-erp.md` içindedir; bu defterde ayrıca çift okunmadı.
+
 ## Panel için yorum (hüküm değil)
 
 KKEG tek bir evet/hayır işaretiyle tutulamaz. Gereken davranışlar: tam, oranlı, tavanı aşan (yıla göre parametre),
