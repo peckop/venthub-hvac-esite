@@ -65,11 +65,14 @@ function parcala(segment) {
  * Komutu segmentlere böler. Heredoc varsa BÖLMEZ: heredoc gövdesindeki `;` ve `|` kabuk ayracı
  * değildir; bölmek yanlış segment üretir ve yanlış karar doğurur.
  */
-function segmentle(komut) {
+function segmentle(komut, bolucu = ayracBol) {
   const k = String(komut)
   if (k.includes('<<')) return { segmentler: [k], heredoc: true }
-  return { segmentler: ayracBol(k).filter((s) => s.trim()), heredoc: false }
+  return { segmentler: bolucu(k).filter((s) => s.trim()), heredoc: false }
 }
+
+/** Eski (ARC-349 öncesi) düz bölme: tırnağa bakmaz. Yalnız ikinci geçişte, gizlenen yazma olmasın diye. */
+const duzBol = (k) => k.split(/&&|\|\||[;\n|]/)
 
 /**
  * `&&`, `||`, `;`, `|` ve satır sonunda böler; tırnak içindekiler AYRAÇ DEĞİLDİR (ARC-349, 7 Aralık ölçümü).
@@ -143,12 +146,26 @@ function yonlendirmeHedefleri(tokenlar) {
  *   cozulemeyen : yazma var ama hedef çıkarılamadı — çağıran taraf FAIL-CLOSED davranmalı
  */
 function yazmaHedefleri(komut) {
+  // İKİ GEÇİŞ (ARC-349 güvenlik incelemesi): tırnak bilen bölme, kapanmamış tırnak (ör. yorumdaki `don't`) ya da
+  // `$'..'` yüzünden eski düz bölmenin gördüğü bir yazmayı GİZLEYEBİLİR. Yazma ve hedef iki geçişin BİRLEŞİMİDİR;
+  // ret (cozulemeyen) yalnız tırnak bilen geçişten gelir. Böylece yeni bölme yalnız yanlış reddi kaldırır, yazma gizlemez.
+  const yeni = tekGecis(komut, ayracBol)
+  const eski = tekGecis(komut, duzBol)
+  return {
+    yazmaVar: yeni.yazmaVar || eski.yazmaVar,
+    hedefler: [...new Set([...yeni.hedefler, ...eski.hedefler])],
+    cozulemeyen: yeni.cozulemeyen,
+    sebepler: [...new Set([...yeni.sebepler, ...eski.sebepler.filter((s) => !/cikarilamadi|govdesinde/.test(s))])],
+  }
+}
+
+function tekGecis(komut, bolucu) {
   const hedefler = []
   const cozulemeyen = []
   const sebepler = []
   let yazmaVar = false
 
-  const { segmentler, heredoc } = segmentle(komut)
+  const { segmentler, heredoc } = segmentle(komut, bolucu)
 
   for (const segment of segmentler) {
     const tokenlar = parcala(segment)

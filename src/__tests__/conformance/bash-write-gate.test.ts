@@ -120,6 +120,11 @@ describe('INV-BASH-WRITE-1 · Bash yazma hedefi çıkarımı', () => {
     expect(yazmaHedefleri('echo "a|b" >> notlar.md').hedefler).toEqual(['notlar.md'])
   })
 
+  it('ARC-349 İKİ GEÇİŞ: kapanmamış tırnak (yorumdaki kesme işareti) yazmayı GİZLEYEMEZ', () => {
+    // Güvenlik incelemesi: tek geçişte `'` sonraki satırı tırnak içi sayar, `>` görünmezdi; düz geçiş birleşimi yakalar.
+    expect(yazmaHedefleri("# don't touch\necho x > src/lib/x.ts").hedefler).toContain('src/lib/x.ts')
+  })
+
   it('ARC-349 TIRNAK DIŞINDA ayraçlar yine böler (kompozit hedef kaybolmaz)', () => {
     expect(yazmaHedefleri("cat a.md; sed -i 's/x/y/' src/a.ts").hedefler).toEqual(['src/a.ts'])
     expect(yazmaHedefleri('ls | tee liste.txt').hedefler).toEqual(['liste.txt'])
