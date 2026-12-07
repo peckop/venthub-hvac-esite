@@ -195,6 +195,17 @@ Design-İÇERİK `veri/seri-veri-dizin-2026-11-02.json` her modele UnoPIM koduyl
 | Design'da kaynağı olmayan fotoğrafsız ürün | 18 (Design 11-07) → UnoPIM'de görselsiz 5 | 13'ü sonradan üretici/Supabase görseliyle UnoPIM'de görselli (VRT-12103, -10914, -10925, -10926, -10927, -11291, -11293, -11177, -11903, -12108, -25095, -25096, SEA-61102010); kalan 5: VRT-HP-1400, VRT-HP-1400-D, AVE-13050, AVE-13051, SEA-810105 |
 | Ölçülmedi | Boşluğun "kaynakta değer var, yazılmamış" mı "kaynakta zaten yok" mu olduğu 271 aile×alan için ayrıştırılmadı | Ayrıştırma kaynak dizini + Design kontrolüyle yapılır (3. bölüm) |
 
+### 2.4b Eş kod eşlemesi (fiyat listesi kodu ↔ Design kodu)
+
+UnoPIM'de ürün fiyat listesi koduyla açılır; Design İçerik'in eski kodu yalnız burada tutulur, UnoPIM alanına yazılmaz (OPS kararı 2026-12-07: `product_number` ürünün kendi numarasıdır, eş kod taşımaz). Design İçerik bu ürünlerde fiyat listesi kodunu kullanacak (KTL-114 Design notu).
+
+| UnoPIM / fiyat listesi kodu | Design İçerik kodu | Ürün | Kaynak |
+|---|---|---|---|
+| NIC-11936 | NIC-AT-12-12 | Nicotra AT 12/12 | AVenS 2026 fiyat listesi s.53 |
+| NIC-11937 | NIC-AT-15-11 | Nicotra AT 15/11 | AVenS 2026 fiyat listesi s.53 |
+| NIC-11940 | NIC-AT-18-18 | Nicotra AT 18/18 | AVenS 2026 fiyat listesi s.53 |
+| NIC-11903 | NIC-6M0669 | Nicotra DD 9/9 420 W (motor art. no 6M0669) | AVenS 2026 fiyat listesi s.52 |
+
 ### 2.5 Üretici soruları (kayıtta, iletilmeye hazır; gönderilmedi)
 
 Sahip kararı (OPS-627, 2026-12-07): üreticiye şimdilik yazılmaz; sorular burada iletilmeye hazır biçimde tutulur. Kaynak sayfaları kaynak dizininden okundu (`venthub-pdf-ingestor/kaynak-dizini/sayfalar.jsonl`). Yeni soru çıkınca bu tabloya satır eklenir.
