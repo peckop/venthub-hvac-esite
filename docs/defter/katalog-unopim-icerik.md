@@ -359,6 +359,7 @@ Durumlar: **EŞİT** (açık fark, açılmamış model ve boş alan yok; yeniden
 | 156 ailede tamamen boş alanın sınıflanması (ailede uygulanmaz mı, tanım fazlası mı, kaynakta var mı): SAHİBİ Design-İÇERİK; KATALOG yalnız ölçümü yeniden koşar | Tanım fazlası alan, boş görünüp yanlış eksik sayısı üretir | Orta | Design-İÇERİK (KATALOG başlatmaz) |
 | Design teknik değerleri değişince anlık görüntüleri tazele, fark betiğini ve bu ölçümü yeniden koş, defteri güncelle | Recep Design'da teknik özellikleri yeniden kontrol ettiriyor (9 Kasım) | Yüksek | — |
 | Ölçümü kaynak değişikliği tetiğine bağla (UnoPIM damgası ya da Design anlık görüntü sha değişince açılışta ölç); Docker yerel olduğu için zamanlayıcı ayrı karardır | `olcum` komutu Docker kapalıyken 2 (ölçülemedi) verir; kör günlük koşu istenmiyor | Orta | ALTYAPI / OPS |
+| İkinci gerilim akımı ve düşük hız akımı için alan açılıp açılmayacağı (örnek: `voltage_alt_v` ile eşli ikinci akım alanı, iki hızlı motorda düşük hız akımı ve gücü). Bugün akım `voltage_v` ile aynı gerilimin sütunundan tek değer, iki hızlıda yüksek hız yazılır (product-schema-standard "Akım"; OPS onayı 2026-12-07) | Heatmaster'da 36 Design değeri bu yüzden UnoPIM'e girmiyor: 230 V sütunu 20, 690 V sütunu 2, düşük hız 14 (KTL-124). Karar bütün ürünlerin alan modelini değiştirir; bugün ihtiyaç yok | Düşük | — (ayrı karar, OPS) |
 
 ## 4 Kararlar
 
