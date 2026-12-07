@@ -280,6 +280,10 @@ function sorguMetni(istem) {
   if (/^<(task-notification|ci-monitor-event|side-sessions-event)\b/.test(t)) return ''
   const zarf = t.match(/^<(cross-session-message|agent-message)\b[^>]*>([\s\S]*?)(?:<\/\1>|$)/)
   if (zarf) t = zarf[2].trim()
+  // ARC-361: zamanlanmış görevde etiket (name=, file= yolu) ve harness önsözü 12 sorgu teriminin 12'sini
+  // dolduruyordu (10 benzersiz istemde 120/120); görev gövdesi derse hiç ulaşmıyordu. Etiket ve önsöz atılır.
+  const zg = t.match(/^<scheduled-task\b[^>]*>([\s\S]*?)(?:<\/scheduled-task>|$)/)
+  if (zg) t = zg[1].trim().replace(/^This is an automated run of a scheduled task\.[\s\S]*?(?:\n\s*\n|$)/, '').trim()
   return t
 }
 

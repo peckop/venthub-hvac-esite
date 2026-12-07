@@ -175,8 +175,9 @@ if (!istem) process.exit(0)
 
 // Makine mesajları taranmaz: alt ajan bildirimi (<task-notification>) ve başka oturumdan gelen
 // mesaj (<cross-session-message>) Recep'in sorusu değildir; raporların içindeki "neden böyle",
-// "önce karar" gibi ifadeler yanlış alarm üretiyordu (2026-09-25).
-if (/^\s*(?:Another Claude session sent a message[^\n]*\n\s*)?<(task-notification|cross-session-message|agent-message)\b|^\s*\[SYSTEM NOTIFICATION/.test(istem)) process.exit(0)
+// "önce karar" gibi ifadeler yanlış alarm üretiyordu (2026-09-25). Zamanlanmış görev istemi de
+// Recep sorusu değildir (ARC-361: 10 benzersiz istemin 1'i alakasız defter satırı üretiyordu).
+if (/^\s*(?:Another Claude session sent a message[^\n]*\n\s*)?<(task-notification|cross-session-message|agent-message|scheduled-task)\b|^\s*\[SYSTEM NOTIFICATION/.test(istem)) process.exit(0)
 
 const eslesen = KALIPLAR.filter((k) => k.re.test(istem))
 const defter = olcumDefterleri(istem, girdi)
