@@ -1,8 +1,7 @@
 # `omitClaudeMd` pilotu ölçümü (HRT-152) — 7 Aralık 2026
 
-Kart: ARC-359 (OPS emri, 6 Aralık). Pilot: HRT-152, PR 2773 (9600908cd); alan `harita-arastirmaci` ve `harita-dogrulayici` tanımlarında `omitClaudeMd: true`.
-Ortam: Claude Code CLI 2.1.323 (native), masaüstü uygulamasında koşan ARAÇ penceresinden açılan arka plan alt ajanları.
-Defter: ölçüldü (bu belge). Tek koşum; eğilim değildir.
+Kart: ARC-359 (OPS emri, 6 Aralık). Pilot: HRT-152, PR 2773 (9600908cd, 6 Aralık 18:35 UTC). Alan `harita-arastirmaci` ve `harita-dogrulayici` tanımlarında `omitClaudeMd: true`.
+Ortam: Claude Code CLI 2.1.323 (native). Defter: ölçüldü (bu belge). Her sonda tek koşumdur, eğilim değildir.
 
 ## Yöntem
 
@@ -11,34 +10,46 @@ Aynı departmandan, ikisi de salt okuma iki ajan karşılaştırıldı:
 - Alanlı ajan: `harita-arastirmaci` (`omitClaudeMd: true`).
 - Alansız ajan: `harita-curutucu` (alan yok).
 
-Her ikisi `name` verilmeden açıldı ve aynı görevi aldı.
+İkisi de `name` verilmeden açıldı ve aynı görevi aldı. Ajan hiçbir araç kullanmadan, yalnız bağlamındaki metinle şu sorulara cevap verdi:
 
-- **Sonda 1:** Ajan önce hiçbir araç kullanmadan bağlamında ne olduğunu söyledi, sonra aynı okuma görevini yaptı (`execution-method-standard.md` §10.3).
-- **Sonda 2:** Ajan hiçbir araç kullanmadı. Yalnız bağlam soruldu: CLAUDE.md'de yalnız orada geçen bir ayrıntı (`deno check` bayrağı), o metnin bağlama hangi çerçeveyle geldiği, ajan hafızası bölümü ve `.claude/CLAUDE.md`.
+- CLAUDE.md'ye özgü bir ayrıntı (`deno check` bayrağı).
+- `.claude/CLAUDE.md` (graphify) bağlamda mı.
+- `.claude/rules/filo-ortak.md` içindeki compact eşiği.
+- Ajan hafızası (`## MEMORY.md`) bölümünün ilk satırı.
 
-## Bulgular
+**Geçerli ölçüm, taze süreçte yapıldı.** Sonda, her seferinde yeni bir `claude -p` sürecinden açılan alt ajanla koşuldu.
 
-| Soru | Alanlı (`harita-arastirmaci`) | Alansız (`harita-curutucu`) |
+## Bulgular (taze süreç)
+
+| Soru | Alanlı | Alansız |
 |---|---|---|
-| Proje CLAUDE.md bağlamda mı | **Evet**: "Contents of …\CLAUDE.md (project instructions, checked into the codebase):" çerçevesi birebir | Evet, aynı çerçeve |
-| CLAUDE.md'ye özgü ayrıntı (`--node-modules-dir=none`) | Doğru | Doğru |
-| `.claude/CLAUDE.md` (graphify) | Evet | Evet |
-| `.claude/rules/filo-ortak.md` | Evet | Evet |
-| Ajan hafızası (`## MEMORY.md`) | Evet (sonda 2'de birebir ilk iki satır); sonda 1'de yanlış okundu | Evet |
-| Rol kartı (Görev satırı) | Yok, yalnız departman adı ve hafızadaki alan listesi | Aynı |
-| §10.3 okuma görevi | Doğru: başlık, kural, satır numaralı üç olgu | Doğru |
-| Belirteç, sonda 2 (araçsız) | 118.903 | 126.041 |
-| Belirteç, sonda 1 (araçlı) | 140.295 (3 araç) | 155.267 (4 araç; bağlama ayrıca bir skill gövdesi girdi) |
+| Proje CLAUDE.md (`deno check` bayrağı) | **Yok** | Var, doğru |
+| `.claude/CLAUDE.md` (graphify) | **Yok** | Var |
+| `.claude/rules/filo-ortak.md` (compact eşiği) | **Yok** | Var, doğru (500k) |
+| Ajan hafızası (`## MEMORY.md`) | Var, birebir ilk satır | Var |
+| Arka planda açılınca CLAUDE.md | Yok (ayrı sondada) | — |
+| Belirteç (araçsız, ön plan) | **76.416** | 100.658 |
+
+Alan, Agent aracıyla açılan alt ajanda ön planda da arka planda da kullanıcı ve proje CLAUDE.md dosyalarını ve `.claude/rules/` kural dosyalarını düşürüyor. Ajan tanımının hafıza bölümü ise kalıyor. Bu ölçümde tasarruf alt ajan başına yaklaşık 24.000 belirteç (%24).
+
+Resmi belge (code.claude.com/docs/en/sub-agents) alanın kullanıcı, proje ve yerel CLAUDE.md'yi düşürdüğünü yazıyor. `.claude/rules/` için açık bir hüküm vermiyor; bu ölçümde onların da düştüğü görüldü.
+
+## Geçersiz sayılan ilk ölçüm ve dersi
+
+İlk iki sonda, 13 Ekim'den beri açık olan ARAÇ penceresinden arka planda açılan alt ajanlarla koşuldu. İkisinde de alanlı ajan CLAUDE.md'yi gördü; araçsız sondada belirteç 118.903'e karşı 126.041 çıktı ve "alan etkisiz" hükmü verildi. Bu hüküm yanlıştı. OPS'un itirazı üzerine taze süreçte yinelenince alan çalıştı. Kontrol ajanı CLAUDE.md'yi gördü, alanlı ajan görmedi; arka planda açılan alanlı ajan da görmedi.
+
+Sebep: uzun süredir açık oturum, PR 2773 ile değişen ajan tanımını almamıştı. Resmi belge tanımların diskten izlendiğini ve yeniden başlatma gerekmediğini yazıyor, ama bu oturumda öyle olmadı. Ders: ajan tanımı değişikliğinin etkisi, değişiklikten sonra açılmış taze bir süreçte ölçülür.
 
 ## Hüküm
 
-**`omitClaudeMd` bu sürümde CLAUDE.md'yi düşürmüyor.** Alanı taşıyan ajanın bağlamına proje CLAUDE.md'si ve `.claude/CLAUDE.md` alansız ajandakiyle aynı çerçeveyle geliyor. Alan, pilotun hedeflediği belirteç tasarrufunu sağlamıyor; kural kaybı riski de gerçekleşmiyor.
+**Pilotta kal; yaygınlaştırma kararı kural kaybının bedeline bağlı.**
 
-Araçsız sondada alanlı ajan yaklaşık 7.100 belirteç daha az harcadı. Farkın kaynağı ölçülmedi. Çıktı uzunluğu ve ajan tanımı farkı (rol metni, hafıza dosyası) adaylardır. Tek koşum olduğu için bu fark alana bağlanamaz.
-
-**Öneri: geri al.** Alan etkisiz ama tanımda duruyor ve tanım üreticisinde (`scripts/belge/ajan-tanimi-uret.cjs`) bir pilot kolu ile bir conformance testi (`ajan-tanimlari.test.ts`) taşıyor. Okuyanı "bu ajan CLAUDE.md görmüyor" diye yanıltır. Geri alma PR'ını HARİTA açar (emir). Alan, CLI sürüm notlarında davranış değişikliği görülürse yeniden ölçülür.
+- Kazanç gerçek: alt ajan başına yaklaşık %24 daha az giriş belirteci.
+- Bedel de gerçek: alanlı ajan CLAUDE.md'nin mutlak kurallarını ve `filo-ortak.md`'yi görmüyor. Örnek: katalog PDF'i için önce kaynak dizini kuralı, belge haritası, sır yazmama kuralı.
+- Salt okuma ajan yazmadığı için kural kaybının zararı sınırlı. Ama yanlış kaynaktan okuma riski kalıyor. Ajanın ihtiyaç duyduğu kural, görev metninde ya da ajan hafızasında taşınmalı.
+- Yaygınlaştırmadan önce, alanlı ve alansız ajanla aynı gerçek okuma işinin doğruluğu birkaç kez kıyaslanmalı. Bu ölçüm yalnız bağlamı ve belirteci ölçtü, doğruluğu ölçmedi.
 
 Ölçülmeyenler:
 
-- Alan, ön planda (foreground) açılan ya da ana pencere olarak başlatılan ajanda farklı davranıyor olabilir.
-- Belgelerde alanın yalnız belirli CLAUDE.md katmanlarını (kullanıcı, proje, yerel) düşürdüğü yazıyor olabilir; resmi belge okunmadı.
+- Doğruluk farkı: gerçek görevde alanlı ajanın kural kaybından yanlış yaptığı bir örnek arandı mı? Hayır.
+- Alt dizin CLAUDE.md'leri ve yol kapsamlı kurallar: belgeye göre ajan o dizinde çalışınca yükleniyor; ölçülmedi.
