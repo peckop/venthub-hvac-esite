@@ -423,6 +423,9 @@ anlamsızlaşır.
 - ⚠**Legacy borç (ölçüldü, bu cetvel değişikliğinin getirdiği değil):** SEAT'te **39**,
   STORM'da **29** `max_absorbed_power_w` değeri kaynağın *"Motor Power (kW)"* sütunundan
   geliyor — doğru karşılığı `rated_power_w`. Alan adı göçü listesine yazıldı.
+  AVenS hücreli aspiratörlerde de aynı borç var (ölçüldü 2026-12-07, KTL-115): HF/FW'de **6**,
+  HF/S'de **7** üründe `max_absorbed_power_w` değeri model adındaki motor gücü (fiyat listesi s.28,
+  ör. "1,1KW"). Değerler Design ile eşit; yalnız alan adı yanlış. Toplu çözüm ayrı karardır.
 
 ### Akım: "anma akımı" ile "en yüksek akım" ayrı alanlardır (REC-172, 2026-09-23)
 
