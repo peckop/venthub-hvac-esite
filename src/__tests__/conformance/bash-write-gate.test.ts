@@ -142,6 +142,8 @@ describe('INV-BASH-WRITE-1 · Bash yazma hedefi çıkarımı', () => {
     expect(reddedilirMi("sed -i 's/a/b/;s/c/d/' C:/tmp/x.md && v=$(date)")).toBe(true)
     // Güvenlik incelemesi 6: kaçışlı boşluktan sonraki `#` yorum değildir; yorum sanmak `;` sonrasını yutuyordu.
     expect(reddedilirMi('ls 2>/dev/null; echo a\\ # ; node -e require(0).writeFileSync(p,1)')).toBe(true)
+    // Güvenlik incelemesi 7: `\`+satır sonu satır devamıdır; ardındaki `#` hâlâ kelime başındaysa yorumdur.
+    expect(reddedilirMi("ls 2>/dev/null \\\n# it's\nnode -e require(0).writeFileSync(p,1) # it's")).toBe(true)
     // `&` sonrası kelime başıdır: `#` yorumdur, içindeki kesme işareti tırnak açmaz.
     expect(reddedilirMi("ls 2>/dev/null &# it's\nnode -e require(0).writeFileSync(p,1) # it's")).toBe(true)
     // Kelime içi `#` yorum değildir: tırnaklı sed kazancı korunur.

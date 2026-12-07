@@ -101,6 +101,12 @@ function ayracBol(k) {
       continue
     }
     if (ch === '\\' && i + 1 < k.length) {
+      // `\` + satır sonu satır devamıdır: ikisi de düşer, kelime başı durumu korunur (güvenlik incelemesi 7).
+      if (k[i + 1] === '\n') {
+        i++
+        kelimeBasi = basta
+        continue
+      }
       cari += ch + k[++i]
       continue
     }
