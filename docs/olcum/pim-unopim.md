@@ -74,6 +74,13 @@ Paketleri KATALOG hazırladı, OPS koştu. Her pakette yazım öncesi eski değe
 | OPS-485 RECT | `VRT-CA-IL-*-ES-RECT` 5 üründe kaynağı olmayan basınç, ses, devir, eğri ve ağırlık değerleri kaldırıldı | 5 ürün, 23 değişiklik |
 Bu yazımlardan sonra 30 Kasım karşılaştırmasında açık kalanlar: farklı 152 satırın 13'ü yazıldı, 27'sine basınç ya da RECT paketi dokundu, 112'si açık; UnoPIM'de boş 513 alanın 29'u yazıldı, 484'ü açık. Açık kalemlerin karar soruları 7 Aralık'ta OPS'a verildi (KTL-109). Bu ek UnoPIM yeniden okunmadan, paket dosyaları ve 30 Kasım fark listesi eşleştirilerek yazıldı.
 
+## Yazım 2026-12-07 (KTL-122 / OPS-637, KTL-124 / OPS-638; Heatmaster F400 42 ürün; yerel UnoPIM, canlı veritabanına yazım yok)
+Paketleri KATALOG hazırladı, OPS sahibin sözüyle koştu. Kalıp aynı: yazım öncesi eski değer kontrolü, tam yedek, ürün başına geri okuma, hedef dışı alan denetimi. Ham çıktılar depo dışında (`C:/tmp/ops632/yazim/ops637-*.txt`, `ops638-*.txt`).
+| Paket | Ne yazıldı | Sonuç |
+|---|---|---|
+| KTL-122 (plan `92eb8f4e`) | Kısa ve uzun açıklama TR/EN, Design İçerik seri kaydından (`26bf110c`, sürüm aa5e) `seriMetni` ile birebir; 21 kardeşte eski metin değişti, 21 ikizde boş alan doldu. Kaynak satırı yalnız Vortice Torrette 2026 EN (194503). Dur koşulları (sürümle çelişen tek sıcaklık, "21 kod", "istek üzerine", 194500/İtalyanca) 0 | 42 ürün, 168 alan; hedef dışı fark 0; yedek 20261207T121539Z; geri okuma 168/168 |
+| KTL-124 (plan `e72aa3a6`) | Çekilen akım `absorbed_current_a` 42 (`voltage_v` ile aynı gerilimin sütunu: T 400 V, M 230 V; iki hızlı T4/8 yüksek hız) ve eksik `voltage_v` 32; önce iki aileye birer özellik (f400 ailesine `voltage_v`, slimroof ailesine `absorbed_current_a`). Design İçerik i-8 78 değerin 78'i 194503 s.6–7 ile eşit; 36'sı kural gereği yazılmadı (230 V sütunu 20, 690 V 2, düşük hız 14) | Aile özelliği 2/2; 42 ürün, 74 alan; silme 0; hedef dışı fark 0; yedek 20261207T121827Z; geri okuma 74/74. İkinci yazımdan sonra açıklamalar yeniden okundu: 168/168 |
+
 ## Hüküm (09-29)
 441 ürün, tek kanal → ayrı PIM zorunlu değil; asıl acı veri disiplini. UnoPIM YEREL TEZGÂH olarak devam, yazma kolu açılmaz. 4 hafta koşulu (~10-27): 24 boş ürün + 2 hafta fark 0 + challenger 5 koşulu; sağlanmazsa Supabase tabloları.
 ## Ölçülmedi
