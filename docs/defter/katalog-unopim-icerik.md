@@ -223,7 +223,7 @@ Sahip kararı (OPS-627, 2026-12-07): üreticiye şimdilik yazılmaz; sorular bur
 
 ### 2.6 Eşitleme kaydı (Design İçerik ↔ UnoPIM, seri başına)
 
-Design İçerik kaynağı: taşınan proje, sürüm 1796468334-e48a (dosya listesi 2026-12-07, OPS-632). Karşılaştırma: 2026-11-30 KTL-99 fark listesi (28 Kasım dışa aktarımı) ve 2026-12-07 taşınan içerikle yeniden ölçüm (değişen 18 dosyanın paketi etkileyen sayıları aynı çıktı). Yazım paketi: KTL-114 (`yaz.cjs c` değer düzeltmesi, `yaz-ac.cjs` kapalı ve fiyatsız açılış; depo dışı `C:/tmp/ktl109c/`, parmak izi sütunda).
+Design İçerik kaynağı: taşınan proje, sürüm 1796468334-e48a (dosya listesi 2026-12-07, OPS-632). Karşılaştırma: 2026-11-30 KTL-99 fark listesi (28 Kasım dışa aktarımı) ve 2026-12-07 taşınan içerikle yeniden ölçüm (değişen 18 dosyanın paketi etkileyen sayıları aynı çıktı). Yazım paketi: KTL-114; değer paketi 2026-12-07 12:00-12:06 yazıldı (OPS, sahip onayı; yedek 20261207T090004Z; 82 ürün, 120 alan, okuma 120/120), açılış paketi yazım bekliyor (`yaz.cjs c` değer düzeltmesi, `yaz-ac.cjs` kapalı ve fiyatsız açılış; depo dışı `C:/tmp/ktl109c/`, parmak izi sütunda).
 
 Durumlar: **EŞİT** (açık fark, açılmamış model ve boş alan yok; yeniden ölçülmez) · **YAZIM BEKLİYOR** (paket hazır, koşulmadı; doğrulama sütunu yazım sonrası okuma sonucuyla dolar) · **AÇIK** (sebebi ve kaydı yazılı; boş alan Design İçerik'in doldurma işidir) · **ÖLÇÜLMEDİ** (Design'da veri dosyası yok). Eski ses alanı (`noise_level_db_a`) temizliği site yeni alanı okuyunca ayrı iştir; bu tabloda açık sayılmaz.
 
@@ -240,21 +240,21 @@ Durumlar: **EŞİT** (açık fark, açılmamış model ve boş alan yok; yeniden
 | avens-isi-geri-kazanim | avens-isi-geri-kazanim-veri-2026-11-01.json | 1ec3eedfc9c19204 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: boş alan 8 (Design İçerik doldurur) |
 | avens-nimax | avens-nimax-veri-2026-10-16.json | 65cba1ce2c87f01a | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: boş alan 43 (Design İçerik doldurur) |
 | avens-nimus | avens-nimus-veri-2026-10-16.json | 7d388b44ce7f7440 | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: boş alan 57 (Design İçerik doldurur) — Design notu (KTL-114 §3) |
-| avens-plug-fanlar | avens-plug-fanlar-veri-2026-10-16.json | c14c874f321725c6 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 | 2 / 14 | yazım bekliyor | YAZIM BEKLİYOR |
+| avens-plug-fanlar | avens-plug-fanlar-veri-2026-10-16.json | c14c874f321725c6 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 2 / 14 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | EŞİT |
 | avens-qe-b-kasa | qe-b-kasa-veri-2026-11-01.json | 2eb5be0146d85c1f | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | avens-siginak-havalandirma-uniteleri | — | — | — | — | — | — | ÖLÇÜLMEDİ (Design veri dosyası yok) |
 | avens-sulu-batarya | — | — | — | — | — | — | ÖLÇÜLMEDİ (Design veri dosyası yok) |
 | danfoss-fc101 | danfoss-fc101-veri-2026-10-16.json | 4964a7fd5ae3008f | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: boş alan 16 (Design İçerik doldurur) |
 | danfoss-fc102 | danfoss-fc102-veri-2026-10-16.json | 4f1fd18af9509d96 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: boş alan 17 (Design İçerik doldurur) |
 | danfoss-fc51 | danfoss-fc51-veri-2026-10-16.json | c5d43c305030eea9 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: boş alan 2 (Design İçerik doldurur) |
-| jet-serisi | jet-serisi-veri-2026-10-16.json | e4a149d2dc3ae981 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz-ac.cjs · ac-plan 18afb8e8 | 0 / 0 · açılış 3 | yazım bekliyor | YAZIM BEKLİYOR · AÇIK: boş alan 21 (Design İçerik doldurur) |
+| jet-serisi | jet-serisi-veri-2026-10-16.json | e4a149d2dc3ae981 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz-ac.cjs · ac-plan 18afb8e8 | 0 / 0 · açılış 3 | açılış yazım bekliyor | YAZIM BEKLİYOR · AÇIK: boş alan 21 (Design İçerik doldurur) |
 | nicotra-gebhardt-adh | nicotra-gebhardt-adh-veri-2026-10-16.json | 8839636d732faeab | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: boş alan 16 (Design İçerik doldurur) |
-| nicotra-gebhardt-at | nicotra-gebhardt-at-veri-2026-10-16.json | 1610bd89f7a6545b | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz-ac.cjs · ac-plan 18afb8e8 | 0 / 0 · açılış 3 | yazım bekliyor | YAZIM BEKLİYOR |
-| nicotra-gebhardt-dd | nicotra-gebhardt-dd-veri-2026-10-16.json | 8fd6f407d79910bc | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz-ac.cjs · ac-plan 18afb8e8 | 0 / 0 · açılış 1 | yazım bekliyor | YAZIM BEKLİYOR · AÇIK: açılmamış model 1, boş alan 49 (Design İçerik doldurur) — engelli açılış KTL-118 (6106E7) |
+| nicotra-gebhardt-at | nicotra-gebhardt-at-veri-2026-10-16.json | 1610bd89f7a6545b | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz-ac.cjs · ac-plan 18afb8e8 | 0 / 0 · açılış 3 | açılış yazım bekliyor | YAZIM BEKLİYOR |
+| nicotra-gebhardt-dd | nicotra-gebhardt-dd-veri-2026-10-16.json | 8fd6f407d79910bc | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz-ac.cjs · ac-plan 18afb8e8 | 0 / 0 · açılış 1 | açılış yazım bekliyor | YAZIM BEKLİYOR · AÇIK: açılmamış model 1, boş alan 49 (Design İçerik doldurur) — engelli açılış KTL-118 (6106E7) |
 | nicotra-gebhardt-rdh | nicotra-gebhardt-rdh-veri-2026-10-16.json | 98ad32ccec950304 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: boş alan 6 (Design İçerik doldurur) |
 | seat-atex-ptc-sensor | — | — | — | — | — | — | ÖLÇÜLMEDİ (Design veri dosyası yok) |
-| seat-serisi | seat-serisi-veri-2026-10-16.json | 6196d07cc6760395 | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz-ac.cjs · ac-plan 18afb8e8 | 0 / 0 · açılış 5 | yazım bekliyor | YAZIM BEKLİYOR · AÇIK: açılmamış model 5, boş alan 42 (Design İçerik doldurur) — engelli açılış KTL-117 (SEAT EC 5) |
-| storm-serisi | storm-serisi-veri-2026-10-16.json | 5576eff239e7c15d | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 | 5 / 1 | yazım bekliyor | YAZIM BEKLİYOR · AÇIK: fark 1, boş alan 13 (Design İçerik doldurur) — Design notu (KTL-114 §4) |
+| seat-serisi | seat-serisi-veri-2026-10-16.json | 6196d07cc6760395 | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz-ac.cjs · ac-plan 18afb8e8 | 0 / 0 · açılış 5 | açılış yazım bekliyor | YAZIM BEKLİYOR · AÇIK: açılmamış model 5, boş alan 42 (Design İçerik doldurur) — engelli açılış KTL-117 (SEAT EC 5) |
+| storm-serisi | storm-serisi-veri-2026-10-16.json | 5576eff239e7c15d | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 5 / 1 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | AÇIK: fark 1, boş alan 13 (Design İçerik doldurur) — Design notu (KTL-114 §4) |
 | vortice-ariett | ariett-veri-2026-10-16.json | 5a9ee19ca16a54e0 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-bravo-s | vortice-bravo-s-veri-2026-11-10.json | 2fd362fca6daee79 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-c-atex | c-atex-veri-2026-10-16.json | da032bc5ff687213 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
@@ -268,25 +268,25 @@ Durumlar: **EŞİT** (açık fark, açılmamış model ve boş alan yok; yeniden
 | vortice-ca-we-d | ca-we-d-veri-2026-11-10.json | 2b24cf4d43884cb0 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: açılmamış model 6 — engelli açılış KTL-116 |
 | vortice-deumido-range | deumido-ng-veri-2026-11-01.json | 3e7d876333ca75a8 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-e-atex | e-atex-veri-2026-10-16.json | 39cf26fcb82df6d1 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
-| vortice-h-ad-elektrikli | air-door-veri-2026-10-16.json | f025bf116a96d736 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 | 4 / 0 | yazım bekliyor | YAZIM BEKLİYOR |
+| vortice-h-ad-elektrikli | air-door-veri-2026-10-16.json | f025bf116a96d736 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 4 / 0 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | EŞİT |
 | vortice-hava-perdesi | air-door-veri-2026-10-16.json | f025bf116a96d736 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-heatmaster-f400 | heatmaster-f400-veri-2026-10-16.json | 66109f26a8033ad5 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: açılmamış model 21, boş alan 21 (Design İçerik doldurur) — engelli açılış KTL-115 |
 | vortice-hri-dh | hri-dh-veri-2026-10-16.json | d7c8e00b9ea84fd6 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-hri-flat | hri-flat-veri-2026-10-16.json | b49466552177bf09 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: açılmamış model 1, boş alan 6 (Design İçerik doldurur) — üretici sorusu (defter 2.5) |
-| vortice-isi-geri-kazanim | vort-hr-veri-2026-10-16.json | d47095e999437bde | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz.cjs c · plan b3d04d60 | 5 / 0 | yazım bekliyor | YAZIM BEKLİYOR |
+| vortice-isi-geri-kazanim | vort-hr-veri-2026-10-16.json | d47095e999437bde | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 5 / 0 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | EŞİT |
 | vortice-jet-a | jet-a-veri-2026-10-16.json | 651168cbd484a548 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-jet-a-f400 | jet-a-f400-veri-2026-10-16.json | c98973470dc30969 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-jet-r | jet-r-veri-2026-10-16.json | ae9c20fbbde85f7f | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-jet-r-f400 | jet-r-f400-veri-2026-10-16.json | ec52ddfb8eef664e | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-k-range | k-range-veri-2026-10-16.json | f512332be7dba884 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
-| vortice-lineo | lineo-veri-2026-10-16.json | c299ae7eeefc9a0b | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz.cjs c · plan b3d04d60 | 3 / 0 | yazım bekliyor | YAZIM BEKLİYOR · AÇIK: boş alan 33 (Design İçerik doldurur) |
-| vortice-lineo-es | lineo-es-veri-2026-10-16.json | 269b2da9d6d1b038 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 | 16 / 0 | yazım bekliyor | YAZIM BEKLİYOR |
-| vortice-lineo-quiet | lineo-quiet-veri-2026-10-15.json | 4ebd76180704ab19 | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz.cjs c · plan b3d04d60 | 13 / 0 | yazım bekliyor | YAZIM BEKLİYOR |
-| vortice-lineo-quiet-es | lineo-quiet-es-veri-2026-11-02.json | af467a75af83652a | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz.cjs c · plan b3d04d60 | 12 / 0 | yazım bekliyor | YAZIM BEKLİYOR |
+| vortice-lineo | lineo-veri-2026-10-16.json | c299ae7eeefc9a0b | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 3 / 0 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | AÇIK: boş alan 33 (Design İçerik doldurur) |
+| vortice-lineo-es | lineo-es-veri-2026-10-16.json | 269b2da9d6d1b038 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 16 / 0 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | EŞİT |
+| vortice-lineo-quiet | lineo-quiet-veri-2026-10-15.json | 4ebd76180704ab19 | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 13 / 0 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | EŞİT |
+| vortice-lineo-quiet-es | lineo-quiet-es-veri-2026-11-02.json | af467a75af83652a | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 12 / 0 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | EŞİT |
 | vortice-mpc-ed | mpc-ed-veri-2026-10-16.json | e98395e8f0e2ee45 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-mpc-ed-f400 | mpc-ed-f400-veri-2026-10-16.json | 715f8037e86680e4 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-mpc-hp | mpc-hp-veri-2026-10-16.json | f5401a2d992b1a9e | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
-| vortice-notus | notus-veri-2026-10-16.json | 0b007665c6ff24c9 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 | 4 / 0 | yazım bekliyor | YAZIM BEKLİYOR |
+| vortice-notus | notus-veri-2026-10-16.json | 0b007665c6ff24c9 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 4 / 0 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | EŞİT |
 | vortice-penta | penta-veri-2026-10-16.json | ec4729cbedf57b36 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-phantom | phantom-veri-2026-10-16.json | 955e1d5ecf5dbdee | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-platt | platt-veri-2026-10-16.json | 4919233880d4673d | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
@@ -300,8 +300,8 @@ Durumlar: **EŞİT** (açık fark, açılmamış model ve boş alan yok; yeniden
 | vortice-punto-ghost | punto-ghost-veri-2026-10-16.json | 2de194fde89700a8 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-qbk-he-comfort | qbk-he-comfort-veri-2026-10-16.json | 9096d5a25eafa7c1 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-qbk-he-sal | qbk-he-sal-veri-2026-10-16.json | 6f8acc05f1c5eeef | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
-| vortice-radon-range-circular | radon-veri-2026-11-01.json | 4580eb9c1051eb1a | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 | 9 / 0 | yazım bekliyor | YAZIM BEKLİYOR |
-| vortice-radon-range-roof | radon-veri-2026-11-01.json | 4580eb9c1051eb1a | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 | 5 / 0 | yazım bekliyor | YAZIM BEKLİYOR |
+| vortice-radon-range-circular | radon-veri-2026-11-01.json | 4580eb9c1051eb1a | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 9 / 0 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | EŞİT |
+| vortice-radon-range-roof | radon-veri-2026-11-01.json | 4580eb9c1051eb1a | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 5 / 0 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | EŞİT |
 | vortice-sanikit | sanikit-veri-2026-10-16.json | 62efafdeaa8031e9 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-slimroof-es | slimroof-es-veri-2026-10-16.json | 96e736186bcdd9bd | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | AÇIK: boş alan 10 (Design İçerik doldurur) |
 | vortice-torrette-rf-eu | torrette-rf-eu-veri-2026-10-16.json | 53db7f1b185fddba | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
@@ -319,7 +319,7 @@ Durumlar: **EŞİT** (açık fark, açılmamış model ve boş alan yok; yeniden
 | vortice-vort-press | vort-press-veri-2026-10-16.json | 9a3261f1aee82f21 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-vort-qbk-sal-kc-evo | qbk-sal-kc-evo-veri-2026-10-16.json | afb162e27b6a544b | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-vort-quadro | vort-quadro-veri-2026-10-16.json | 620db8c859fdccb3 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
-| vortice-vort-quadro-evo | quadro-evo-veri-2026-10-15.json | f6163eb702b40e37 | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz.cjs c · plan b3d04d60 | 23 / 0 | yazım bekliyor | YAZIM BEKLİYOR |
+| vortice-vort-quadro-evo | quadro-evo-veri-2026-10-15.json | f6163eb702b40e37 | 2026-11-30 (KTL-99), 2026-12-07 (OPS-632) | yaz.cjs c · plan b3d04d60 · yazıldı 2026-12-07 | 23 / 0 | oku c: 120/120 alan, aile 11/11 (2026-12-07) | EŞİT |
 | vortice-vort-quadro-i | vort-quadro-i-veri-2026-10-16.json | 19a88f6a84057f76 | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-vortice-bravo-s | bravo-s-veri-2026-11-01.json | 9597ea197d42c96b | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
 | vortice-vorticel-a-e | vorticel-a-e-veri-2026-10-16.json | aaf6c224f1b1ad5a | 2026-11-30 (KTL-99); sha 2026-12-07 aynı | — | 0 / 0 | — (yazım gerekmedi) | EŞİT |
