@@ -22,6 +22,7 @@ Bu defter depoya girebilen **özettir**: sayı, tarih, sha256. Ham adres×motor 
 
 | Tarih | İş | Neden | Sonuç | Kart |
 |---|---|---|---|---|
+| 2026-12-07 | Hücreli aspiratör ve asit fanı yazıları URL denetimiyle okundu: ikisi de Google dizininde (PASS; son tarama 26 ve 23 Kasım). Site haritasının 107 adresinden 106'sı dizinde | Kart başlığı 15 Kasım okumasında kalmıştı ("dizine girmiyor"); bugünkü durum ölçülmeden tekrarlanıyordu | İşlem defterine iki `olcum` satırı (`--kart SEO-111`); ham çıktı depo dışı `url-denetim-2026-12-07` | SEO-111 |
 | 2026-11-26 | Etki defteri: değişiklik başına tek satır (kart, PR, hipotez, önce, 3/7/14/28. gün vadeleri, çakışma, hüküm), geriye dönük doldurma, adres başına zaman çizgisi | Bir değişikliğin etkisi hatırlamaya bağlıydı; çakışan değişiklikler birbirine karışıyordu | `dizin-takip.mjs --etki-doldur` ve `--etki`, `dizin-etki.mjs`, `dizin-etki-doldur.mjs`, `etki-son-kosu.mjs`, D8.1 | SEO-147 |
 | 2026-11-21 | Google kalan sırası önce hiç istek almamış adres; Bilgi Merkezi liste sayfası otomatik istek dışı | Kota yaklaşık 11 iken daha önce istek almış adresler sırayı karıştırıyordu, liste sayfası her yeni yazıda yeniden YAP oluyordu | `kalanListe` sırası, `OTOMATIK_GOOGLE_ISTEK_DISI`, D7 madde 15; değişim başına bir istek kuralı aynı | SEO-134 |
 | 2026-11-09 | Bing durum ölçümü tam kapsamda yavaş okur; OLCULEMEDI 61 → 7 | Tam kapsam Bing hız sınırına takılıyordu | `BING_ARALIK_MS` [1000, 2000, 3500] | SEO-102 |
@@ -39,15 +40,15 @@ Bu defter depoya girebilen **özettir**: sayı, tarih, sha256. Ham adres×motor 
 <!-- OZET:BASLA -->
 ```json
 {
-  "anlikGoruntu": "dizin-takip-2026-11-26.json",
-  "gun": "2026-11-26",
-  "sha256": "ac08842d5da408e5b661f8d384837c81625ee53bc0672f5b047a57c7b07777f4",
-  "adresSayisi": 110,
+  "anlikGoruntu": "dizin-takip-2026-12-07.json",
+  "gun": "2026-12-07",
+  "sha256": "0bdcae6cd1441a8b1bc5d96eafa9d3d7b9ee03b32c3fa66b820bb9e678d9f529",
+  "adresSayisi": 111,
   "kapsam": {
     "about": 1,
     "bilgi-merkezi": 19,
     "brands": 7,
-    "category": 30,
+    "category": 31,
     "contact": 1,
     "diger": 2,
     "products": 49,
@@ -55,45 +56,43 @@ Bu defter depoya girebilen **özettir**: sayı, tarih, sha256. Ham adres×motor 
   },
   "kararlar": {
     "google": {
-      "TAMAM": 57,
-      "BEKLE": 13,
+      "TAMAM": 85,
+      "BEKLE": 5,
       "TEKRAR": 0,
-      "YAP": 40,
+      "YAP": 21,
       "ATLA": 0,
       "ESKI": 0,
       "OLCULEMEDI": 0
     },
     "bing": {
-      "TAMAM": 0,
+      "TAMAM": 80,
       "BEKLE": 0,
-      "TEKRAR": 0,
-      "YAP": 0,
+      "TEKRAR": 29,
+      "YAP": 2,
       "ATLA": 0,
       "ESKI": 0,
-      "OLCULEMEDI": 110
+      "OLCULEMEDI": 0
     },
     "indexnow": {
-      "TAMAM": 101,
+      "TAMAM": 108,
       "BEKLE": 0,
       "TEKRAR": 0,
-      "YAP": 9,
+      "YAP": 3,
       "ATLA": 0,
       "ESKI": 0,
       "OLCULEMEDI": 0
     },
     "yandex": {
       "TAMAM": 0,
-      "BEKLE": 6,
-      "TEKRAR": 27,
-      "YAP": 77,
+      "BEKLE": 0,
+      "TEKRAR": 33,
+      "YAP": 78,
       "ATLA": 0,
       "ESKI": 0,
       "OLCULEMEDI": 0
     }
   },
-  "olculemeyen": {
-    "bing: ThrottleHost": 110
-  }
+  "olculemeyen": {}
 }
 ```
 <!-- OZET:BITIS -->
