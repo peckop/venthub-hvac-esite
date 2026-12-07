@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
@@ -103,6 +104,45 @@ describe('INV-BASH-WRITE-1 · Bash yazma hedefi çıkarımı', () => {
     // Bölünürse gövde parçaları komut sanılır ve karar yanlış zeminde verilir.
     const komut = ['cat <<TXT > notlar.md', 'a; b | c', 'TXT'].join('\n')
     expect(yazmaHedefleri(komut).hedefler).toContain('notlar.md')
+  })
+
+  it('ARC-349 TIRNAK İÇİ AYRAÇ DEĞİL: tırnaklı ; ve | taşıyan sed hedefi çıkarılır, reddedilmez', () => {
+    // Eski düz bölme `s/a/b/; s/c/d/` içinde bölüyordu → "sed -i hedefi çıkarılamadı" (10 günde 336 gerçek komut).
+    for (const k of ["sed -i 's/a/b/; s/c/d/' C:/tmp/x.md", "sed -i 's/a\\|b/c/' C:/tmp/x.md", 'sed -i "s/a/b/;s/c/d/" C:/tmp/x.md']) {
+      expect(reddedilirMi(k), k).toBe(false)
+      expect(yazmaHedefleri(k).hedefler, k).toEqual(['C:/tmp/x.md'])
+    }
+  })
+
+  it('ARC-349 DELİK KAPANDI: tırnakta ; ya da | olan echo yönlendirmesi görülür', () => {
+    // Eski: bölünen parçada tırnak kapanmadığı için `>` tırnak içinde sanılıyor, yazmaVar=false → kapı hiç koşmuyordu.
+    expect(yazmaHedefleri("echo 'a;b' > src/lib/x.ts")).toMatchObject({ yazmaVar: true, hedefler: ['src/lib/x.ts'] })
+    expect(yazmaHedefleri('echo "a|b" >> notlar.md').hedefler).toEqual(['notlar.md'])
+  })
+
+  it('ARC-349 TIRNAK DIŞINDA ayraçlar yine böler (kompozit hedef kaybolmaz)', () => {
+    expect(yazmaHedefleri("cat a.md; sed -i 's/x/y/' src/a.ts").hedefler).toEqual(['src/a.ts'])
+    expect(yazmaHedefleri('ls | tee liste.txt').hedefler).toEqual(['liste.txt'])
+    expect(yazmaHedefleri("grep 'a;b' x.md || echo yok > sonuc.txt").hedefler).toEqual(['sonuc.txt'])
+  })
+
+  it('ARC-349 KAPSAM DIŞI, eski davranış: çok satırlı yorumlayıcı gövdesinde imza yalnız ilk satırda aranır', () => {
+    // Bu kural ayrı karardır; tırnak bilen bölme onu sessizce sıkılaştırmasın (aksi 10 günde 1528 yeni ret).
+    expect(reddedilirMi('python -c "\nopen(yol, \'w\').write(x)\n"')).toBe(false)
+    expect(reddedilirMi('python -c "open(yol, \'w\').write(x)"')).toBe(true)
+  })
+
+  it('ARC-349 GERÇEK KANCA SÜRECİ: depo dışı tırnaklı sed GEÇER, korunan dosyaya tırnaklı echo RED', () => {
+    const kapi = (komut: string) =>
+      spawnSync(process.execPath, [path.resolve(__dirname, '../../../.claude/hooks/bash-write-guard.cjs')], {
+        input: JSON.stringify({ session_id: 'test-sid', tool_name: 'Bash', tool_input: { command: komut }, cwd: process.cwd() }),
+        encoding: 'utf8',
+        timeout: 20_000,
+      })
+    expect(kapi("sed -i 's/a/b/; s/c/d/' C:/tmp/arc349-yok.md").status).toBe(0)
+    const red = kapi("echo 'a;b' > eslint.config.cjs")
+    expect(red.status).toBe(2)
+    expect(red.stderr).toContain('BLOKLANDI')
   })
 
   it('KAPI AYIRT EDİCİ: aynı dosya, okuma GEÇER — yazma YAKALANIR', () => {

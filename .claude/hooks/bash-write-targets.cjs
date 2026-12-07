@@ -68,7 +68,55 @@ function parcala(segment) {
 function segmentle(komut) {
   const k = String(komut)
   if (k.includes('<<')) return { segmentler: [k], heredoc: true }
-  return { segmentler: k.split(/&&|\|\||[;\n|]/).filter((s) => s.trim()), heredoc: false }
+  return { segmentler: ayracBol(k).filter((s) => s.trim()), heredoc: false }
+}
+
+/**
+ * `&&`, `||`, `;`, `|` ve satır sonunda böler; tırnak içindekiler AYRAÇ DEĞİLDİR (ARC-349, 7 Aralık ölçümü).
+ * Eski düz `split` tırnak içinde de bölüyordu: `sed -i 's/a/b/; s/c/d/' dosya` "hedef çıkarılamadı" diye
+ * reddediliyordu, `echo 'a;b' > dosya` ise yazma olarak hiç görülmüyordu (bölünen parçada tırnak kapanmadığı için).
+ * Tırnak dışında `\` sonraki karakteri kaçırır; tek tırnak içinde kaçış yoktur (bash gibi).
+ */
+function ayracBol(k) {
+  const parcalar = []
+  let cari = ''
+  let tirnak = null
+  for (let i = 0; i < k.length; i++) {
+    const ch = k[i]
+    if (tirnak) {
+      if (ch === '\\' && tirnak === '"' && i + 1 < k.length) {
+        cari += ch + k[++i]
+        continue
+      }
+      if (ch === tirnak) tirnak = null
+      cari += ch
+      continue
+    }
+    if (ch === '\\' && i + 1 < k.length) {
+      cari += ch + k[++i]
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      tirnak = ch
+      cari += ch
+      continue
+    }
+    const iki = k.slice(i, i + 2)
+    if (iki === '&&' || iki === '||') {
+      parcalar.push(cari)
+      cari = ''
+      i++
+      continue
+    }
+    if (ch === ';' || ch === '|' || ch === '\n') {
+      parcalar.push(cari)
+      cari = ''
+      continue
+    }
+    cari += ch
+  }
+  parcalar.push(cari)
+  return parcalar
 }
 
 const bayrakMi = (t) => t.startsWith('-')
@@ -159,7 +207,10 @@ function yazmaHedefleri(komut) {
       }
     } else if (/^(node|python|python3|perl|ruby|pwsh|powershell)$/.test(komutAdi)) {
       const satirIci = digerleri.some((t) => t === '-e' || t === '-c' || t === '-Command')
-      if ((satirIci || heredoc) && YAZMA_IMZASI.test(segment)) {
+      // ARC-349 KAPSAM DIŞI, eski davranış korunur: imza, eski düz bölmenin gördüğü İLK parçada aranır. Tırnak bilen
+      // bölme çok satırlı gövdeyi tek segment yapar; doğrudan bakmak 10 günde 1528 yeni ret doğururdu (sıkılaştırma, ayrı karar).
+      const imzaAlani = heredoc ? segment : segment.split(/&&|\|\||[;\n|]/)[0]
+      if ((satirIci || heredoc) && YAZMA_IMZASI.test(imzaAlani)) {
         // Gövdedeki yol çoğu zaman değişken/ifadedir — statik çıkarım YAPILAMAZ, TAHMİN EDİLMEZ.
         cozulemedi('yorumlayici govdesinde yazma')
       }
