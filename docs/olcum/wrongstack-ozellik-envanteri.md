@@ -1,6 +1,6 @@
 # Ölçüm defteri: WrongStack tam özellik envanteri — "ne var, bizde ne durumda, almalı mıyız yazmalı mıyız"
 
-Sahibi: ARAÇ · Son doğrulama: 2026-09-30 · Kaynak: Recep 09-29 (Ops aracılığıyla) "WrongStack'in tamamı lazım: hangi özellik var, hangisi yapılıyor, kalanlar ne, eksik mi, almamız mı yazmamız mı lazım; hatırlatma ve başka özellikler belki var" · Kayıt: REC-391
+Sahibi: ARAÇ · Son doğrulama: 2026-12-07 (1.8.1 kıyası, ARC-365; önceki 2026-09-30) · Kaynak: sahibin 29 Eylül isteği (OPS aracılığıyla): tam özellik envanteri, hangi özelliğin alınacağı ya da yazılacağı, hatırlatma özellikleri · Kayıt: REC-391
 
 **Kural (README ile aynı):** WrongStack açılınca ÖNCE bu defter okunur. Yeniden ölçüm yalnız "Yeniden ölçme tetikleyicisi" oluştuysa ya da "ölçülmedi" satırı için yapılır; yapılınca AYNI deftere tarihli eklenir.
 
@@ -418,3 +418,29 @@ Sahibi: ARAÇ · Kayıt: ARC-109 · Sürüm: bizde **1.1.0** (12 Ekim 13:51, ARC
 | ARC-24 (sürüm takibi kör) | Kısmen: hedef "1.0.26'da kal" geçersiz; günlük kontrol kalemi açık | Açık kalsın, yalnız günlük kontrol kalemiyle |
 
 **Ölçülmedi (adıyla):** `cli` ve `plugins` paketleri 1.1.0 (kurulu değil); K2 `update_task` assignee sessizce yok sayılıyor (1.1.0'da kod yolu bulunamadı); K6 boşta kapanmanın çalışma kanıtı; vector-memory (Türkçe gömme); ARC-107'deki 18 kartın canlı sayımı (kopya sayımı 10-09).
+
+## 2026-12-07 · 1.7.0 → 1.8.1 kıyası (ARC-365)
+
+**Sürümler (ölçüldü):** Bizdeki dört MCP sunucusu `v1.7.0` (ARC-307, 14 Kasım, GitHub etiketinden derlendi). En yeni etiket `v1.8.1` (6 Aralık 18:53Z). Ana dalın CHANGELOG'unda `[1.8.2] — 2026-12-07` var, ama etiketi yok. npm'de dört paket de **1.1.11**'de kaldı; `@wrongstack/kanban-mcp@1.8.1` E404 veriyor. Yükseltme yine kaynaktan derlemeyle olur.
+
+**Kaynak:** CHANGELOG.md, 1.7.0–1.8.1 aralığı. Sürüm gövdeleri yalnız "Full Changelog" bağlantısı. Dört paketin `src/` farkı `git/trees` ile okundu. Okuyan: salt okuma araştırmacı; eşleme ARAÇ'ın.
+
+| Modül | Bizde | Güncel | Değişen | Bize kazancı | Bedel / risk | Öneri |
+|---|---|---|---|---|---|---|
+| kanban-mcp (+ kanban çekirdeği) | 1.7.0 | 1.8.1 | `kanban://workbench` kaynağı; `--session-id` bayrağı; file_matches'te "X should contain Y" fiil sıyırma (1.8.1); 2^31-1 ms üstü zaman aşımı sınırı (1.7.4); IPC protokolü 9 → 11 (1.7.33) | Küçük. K2 (`update_task` assignee) DÜZELMEDİ; komut kapısı (`command-security.ts`) bayt bayt aynı, yani boru, `node` ve `pnpm` yine geçmiyor. Yazma dönüşü yine tüm panoyu döndürüyor, yerel yamamız gerekli | Orta-yüksek: protokol 11, daemon ve istemcinin aynı sürümde olmasını zorunlu kılıyor (bütün pencereler kapanmalı). Yerel yama `adapter.ts`'in `host:` bloğunda çakışır | **Bekle** |
+| mailbox-mcp | 1.7.0 | 1.8.1 | watch olayları kapsama göre süzülüyor; abort sızıntısı düzeltildi | Yok. M3 (kısa kimlik sessiz düşüyor) DÜZELMEDİ | Orta: adreslenmemiş olaylar artık düşüyor | **Bekle** |
+| sage-mcp | 1.7.0 | 1.8.1 | `sage://project/brief` kaynağı; spawn env bayrağı (varsayılan aynı); boşta zamanlayıcı parçalı | Yok (K6 için not yok; Türkçe alan terimi ve hijyen notlarda yok, kod değişmiş ama okunmadı) | Düşük | **Bekle** |
+| codebase-index-mcp | 1.7.0 | 1.8.1 | stdio süreçte gömme modeli artık açılışta yüklenmiyor (yalnız http ya da `WRONGSTACK_MCP_EAGER_EMBED=1`); `codebase://repo-map` | **Olası:** açılış belleği düşer; bellek darlığımızda anlamlı. ÖLÇÜLMEDİ. 240 sn bekçisi ve yavaşlık için not yok | Düşük; ilk sorgu gecikmesi ölçülmedi | **Bekle** (ölçmeye değer) |
+| 1.1.0 uyarlaması skill'ler | 1.1.0 | 1.8.1 | Depo içi 7 skill dosyası değişti; değişiklik WrongStack'in kendi yollarına ve Bun sürüm metnine özgü | Yok (bizimkiler uyarlama; 1.1.0 ile birebir kıyas yapılmadı) | — | **Alma** |
+| loom (yeni, 1.8.0) | — | 1.8.1 | Ajan boru hattı motoru, `wstack loom` | Workflow ve maestro ile örtüşüyor; MCP değil, WrongStack ajan hattı ister | Kurulum + öğrenme | **Alma** |
+| toolflow (yeni, 1.8.1) | — | 1.8.1 | ToolFlow v2 | MCP değil; ihtiyacı yok | — | **Alma** |
+| browser-tools (yeni, 1.7.15) | — | 1.8.1 | `browser_*` araçları | Claude Browser ve Claude in Chrome ile tam örtüşüyor | — | **Alma** |
+| Tribunal `/tribunal` (1.7.34) | — | 1.8.1 | Kod inceleme komutu (chimera bulgu deposu) | `/code-review`, chimera ve denetçi alt ajanla örtüşüyor | — | **Alma** |
+
+**Ortak bedel:** derleme `bun@1.4.5` istiyor (engines ≥1.4.3); makinedeki Bun 1.4.2. Bu durum 1.7.0 için de geçerliydi. Node 24.22.1 uygun. Çalışma zamanı bağımlılıkları değişmedi.
+
+**Süreç bulgusu:** haftalık `wrongstack-etiket-kontrol.yml` (ARC-24) 9, 16, 23 ve 30 Kasım'da tasarım gereği kırmızı yandı ("yeni etiket, taban v1.7.0"). Dört hafta boyunca kart açılmadı; `etiket-taban.json` hâlâ v1.7.0 diyor.
+
+**Ölçülmedi (adıyla):** codebase-index-mcp 1.8.1'in gerçek bellek farkı; sage `domain-term-candidates.ts` ve `project-server-hygiene.ts` değişikliklerinin içeriği; K6'nın MCP paketlerinde davranışı; skill'lerin 1.1.0 ile birebir farkı.
+
+**Yeniden ölçme tetikleyicisi:** K2, M3 ya da kanban yazma dönüşü notlarda düzeltilmiş görünürse; ya da npm'de 1.7+ yayımlanırsa.
