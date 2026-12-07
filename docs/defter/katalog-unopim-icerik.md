@@ -195,6 +195,19 @@ Design-İÇERİK `veri/seri-veri-dizin-2026-11-02.json` her modele UnoPIM koduyl
 | Design'da kaynağı olmayan fotoğrafsız ürün | 18 (Design 11-07) → UnoPIM'de görselsiz 5 | 13'ü sonradan üretici/Supabase görseliyle UnoPIM'de görselli (VRT-12103, -10914, -10925, -10926, -10927, -11291, -11293, -11177, -11903, -12108, -25095, -25096, SEA-61102010); kalan 5: VRT-HP-1400, VRT-HP-1400-D, AVE-13050, AVE-13051, SEA-810105 |
 | Ölçülmedi | Boşluğun "kaynakta değer var, yazılmamış" mı "kaynakta zaten yok" mu olduğu 271 aile×alan için ayrıştırılmadı | Ayrıştırma kaynak dizini + Design kontrolüyle yapılır (3. bölüm) |
 
+### 2.5 Üretici soruları (kayıtta, iletilmeye hazır; gönderilmedi)
+
+Sahip kararı (OPS-627, 2026-12-07): üreticiye şimdilik yazılmaz; sorular burada iletilmeye hazır biçimde tutulur. Kaynak sayfaları kaynak dizininden okundu (`venthub-pdf-ingestor/kaynak-dizini/sayfalar.jsonl`). Yeni soru çıkınca bu tabloya satır eklenir.
+
+| Ürün kodu | Soru | Katalog ve sayfa | Bizdeki geçici durum |
+|---|---|---|---|
+| VRT-41154 (Vorticel E) | 41154 kodu iki satıra basılmış: E 454 T (Lp 66,0 dB(A)) ve E 504 T (Lp 61,5 dB(A)). Kod hangi modele ait, öteki modelin kodu nedir? | Vortice Industrial Ventilation (`industrial_Ventilation.pdf`) s.5 teknik tablo; s.11 aksesuar uyum listesinde de 41154 | UnoPIM'de 61,5 duruyor; KTL-114 paketlerinin dışında, dokunulmadı |
+| VRT-10917 (VORT HRI 350 FLAT IoT) | 350 FLAT satırının değerleri 200 FLAT (10916) satırıyla birebir aynı (Ø125, 176 m³/h, 125 W, 430 Pa, 32,8 dB(A)); ölçüler (s.71) ve çap farklı. 10917'nin doğru teknik değerleri nedir? | Vortice MEV IoT (188510) s.70; aynı tablo Radon broşürü EN s.70 | UnoPIM değeri değiştirilmedi; KTL-114 paketlerinin dışında |
+| SEA-52152010, 52153010, 52202010, 52203010, 52252010 (SEAT EC) | Motor gücü 0,45 kW mı 0,6 kW mı? | SEAT broşürü 2024-11 s.8: 0,45 kW; aynı broşür s.11 ve SEAT 15 teknik föyü (03-2024) s.2: 0,6 kW | 5 model UnoPIM'de açılmadı (KTL-117) |
+| VRT-15315 (Heatmaster F400 400 T4 0,55 kW 80 °C) ve kardeşi 15263 | Tablo 7.870 m³/h basıyor (aynı sayı bir alttaki 450 T4 satırında da var); eğri ve aynı motorlu 400 M4 / 400 T4/8 satırları 5.340 m³/h. Doğru en yüksek debi hangisi? | Vortice Torrette 2026 EN (194503) s.6; Roof Fans (189882) s.6 | Design ve site 5.340; 21 model açılmadı (KTL-115) |
+| VRT-16091, 16092, 16093 (CA WE D) | Güç iki baskıda farklı: 3 hız 12/24/50 W (16093'te 12/57/50) ile 60–80 W aralığı. Hangisi geçerli, 16093 orta hız 57 W doğru mu? | Vortice In-Line Fans (191875) s.75; Commercial Ventilation In Line s.54 | 6 model açılmadı (KTL-116) |
+| SEA-61103110 (STORM 10, 220 V) | Fiyat listesi bu kod için 1.400 d/dk ve 2,70 kg veriyor; broşürde kod geçmiyor, en yakın satır dış rotorlu 61102010RE (1.200 d/dk, 2,75 kg). 61103110'un broşürdeki karşılığı hangisi? | AVenS 2026 fiyat listesi s.42; SEAT broşürü 2024-11 s.22 | UnoPIM devir 1.400 kaldı; KTL-114'ten çıkarıldı, Design notuna yazıldı |
+
 ## 3 Sırada ve yapılabilecekler
 
 <!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:katalog-unopim-icerik etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs katalog-unopim-icerik --yaz · Üretildi: 2026-11-10 -->
@@ -219,4 +232,5 @@ Design-İÇERİK `veri/seri-veri-dizin-2026-11-02.json` her modele UnoPIM koduyl
 | 2026-11-09 | UnoPIM ürün içeriği yaşayan defterle izlenir; sahip KATALOG | OPS-258 çerçevesi, KTL-86 |
 | 2026-11-09 | Ölçüm kör günlük koşmaz; tetik kaynak değişikliği (UnoPIM damgası, Design anlık görüntü sha); kaynak değişmediyse son sonuç geçerli | OPS iletti (Recep düzeltmesi), KTL-86 |
 | 2026-11-10 | Eksiklik analizi ve değer düzeltmesi Design-İÇERİK'indir; KATALOG katalog/föy hazırlar, ölçümü ve fark betiğini Design değişince koşar | OPS iletti, 14 Ekim kuralı, KTL-88 |
+| 2026-12-07 | Üreticiye soru şimdilik gönderilmez; sorular 2.5 tablosunda iletilmeye hazır tutulur | OPS-627 (sahip kararı, OPS iletti), KTL-114 |
 | 2026-11-09 | Design tarafı sayısı güncel Design dosyasından alınır (adres dizini toplamı), eski anlık görüntüden değil | OPS iletti, KTL-86 |
