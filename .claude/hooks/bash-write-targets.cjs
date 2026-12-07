@@ -134,7 +134,8 @@ function ayracBol(k) {
       kelimeBasi = true
       continue
     }
-    kelimeBasi = /[\s&()<>]/.test(ch)
+    // Yalnız boşluk ve sekme: bash NBSP, \r, \f, \v'yi kelime ayıracı saymaz (denetçi, 399e8aa7b).
+    kelimeBasi = /[ \t&()<>]/.test(ch)
     cari += ch
   }
   parcalar.push(cari)
