@@ -1,6 +1,6 @@
 # Ölçüm defteri: WrongStack tam özellik envanteri — "ne var, bizde ne durumda, almalı mıyız yazmalı mıyız"
 
-Sahibi: ARAÇ · Son doğrulama: 2026-12-07 (1.8.1 kıyası, ARC-365; önceki 2026-09-30) · Kaynak: Recep 09-29 (Ops aracılığıyla) "WrongStack'in tamamı lazım: hangi özellik var, hangisi yapılıyor, kalanlar ne, eksik mi, almamız mı yazmamız mı lazım; hatırlatma ve başka özellikler belki var" · Kayıt: REC-391
+Sahibi: ARAÇ · Son doğrulama: 2026-12-07 (1.8.1 kıyası, ARC-365; önceki 2026-09-30) · Kaynak: sahibin 29 Eylül isteği (OPS aracılığıyla): tam özellik envanteri, hangi özelliğin alınacağı ya da yazılacağı, hatırlatma özellikleri · Kayıt: REC-391
 
 **Kural (README ile aynı):** WrongStack açılınca ÖNCE bu defter okunur. Yeniden ölçüm yalnız "Yeniden ölçme tetikleyicisi" oluştuysa ya da "ölçülmedi" satırı için yapılır; yapılınca AYNI deftere tarihli eklenir.
 
