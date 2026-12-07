@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
@@ -103,6 +104,91 @@ describe('INV-BASH-WRITE-1 · Bash yazma hedefi çıkarımı', () => {
     // Bölünürse gövde parçaları komut sanılır ve karar yanlış zeminde verilir.
     const komut = ['cat <<TXT > notlar.md', 'a; b | c', 'TXT'].join('\n')
     expect(yazmaHedefleri(komut).hedefler).toContain('notlar.md')
+  })
+
+  it('ARC-349 TIRNAK İÇİ AYRAÇ DEĞİL: tırnaklı ; ve | taşıyan sed hedefi çıkarılır, reddedilmez', () => {
+    // Eski düz bölme `s/a/b/; s/c/d/` içinde bölüyordu → "sed -i hedefi çıkarılamadı" (10 günde 336 gerçek komut).
+    for (const k of ["sed -i 's/a/b/; s/c/d/' C:/tmp/x.md", "sed -i 's/a\\|b/c/' C:/tmp/x.md", 'sed -i "s/a/b/;s/c/d/" C:/tmp/x.md']) {
+      expect(reddedilirMi(k), k).toBe(false)
+      expect(yazmaHedefleri(k).hedefler, k).toEqual(['C:/tmp/x.md'])
+    }
+  })
+
+  it('ARC-349 DELİK KAPANDI: tırnakta ; ya da | olan echo yönlendirmesi görülür', () => {
+    // Eski: bölünen parçada tırnak kapanmadığı için `>` tırnak içinde sanılıyor, yazmaVar=false → kapı hiç koşmuyordu.
+    expect(yazmaHedefleri("echo 'a;b' > src/lib/x.ts")).toMatchObject({ yazmaVar: true, hedefler: ['src/lib/x.ts'] })
+    expect(yazmaHedefleri('echo "a|b" >> notlar.md').hedefler).toEqual(['notlar.md'])
+  })
+
+  it('ARC-349 İKİ GEÇİŞ: kapanmamış tırnak (yorumdaki kesme işareti) yazmayı GİZLEYEMEZ', () => {
+    // Güvenlik incelemesi: tek geçişte `'` sonraki satırı tırnak içi sayar, `>` görünmezdi; düz geçiş birleşimi yakalar.
+    expect(yazmaHedefleri("# don't touch\necho x > src/lib/x.ts").hedefler).toContain('src/lib/x.ts')
+    // Kapanmamış tırnakta eski geçişin reddi de sayılır (güvenlik incelemesi 2): yorumlayıcı yazması gizlenemez.
+    expect(reddedilirMi("# don't\nnode -e \"require('fs').writeFileSync(p, 1)\"")).toBe(true)
+    // Yeni geçiş bir yazma GÖRÜYOR (yönlendirme) ama açık tırnak ikinci satırı yutuyor: ret yine düşmemeli.
+    expect(reddedilirMi("echo a > C:/tmp/o.txt # don't\nnode -e \"require('fs').writeFileSync(p, 1)\"")).toBe(true)
+    // Güvenlik incelemesi 4: yorum içindeki kesme işaretleri DENGELİ olsa da tırnak açmaz (bash yorumu tanır).
+    expect(reddedilirMi("ls 2>/dev/null # it's\nnode -e \"require('fs').writeFileSync(p, 1)\" # it's")).toBe(true)
+    // ANSI-C `$'..'` içinde `\'` kaçıştır, tırnağı kapatmaz.
+    expect(reddedilirMi("echo $'it\\'s' 2>/dev/null\nnode -e \"require('fs').writeFileSync(p, 1)\"")).toBe(true)
+    // ANSI-C `$'..'` modellenmez, tutucu birleşime düşer: `\'` tırnağı kapatmış sayılsa da ikinci satır yutulamaz.
+    // (Önce `2>/dev/null`: yeni geçiş bir yazma görsün ki yalnız bu kol ayırt etsin.)
+    expect(reddedilirMi("ls 2>/dev/null; echo $'it\\'s'\nnode -e require(0).writeFileSync(p,1) # '")).toBe(true)
+    // Güvenlik incelemesi 5: `$$` süreç numarasıdır, ardındaki `'` düz tırnaktır; `$'` sanmak yazmayı gizliyordu.
+    expect(reddedilirMi("ls 2>/dev/null; echo $$'\\'\nnode -e require(0).writeFileSync(p,1) # '")).toBe(true)
+    // Kapanmamış tırnak: tırnak bilen bölme güvenilmez, eski geçişin reddi sayılır (fail-closed).
+    expect(reddedilirMi('ls 2>/dev/null; echo "a\nnode -e require(0).writeFileSync(p,1)')).toBe(true)
+    // `$(` / ters tırnak: ayracBol iç bağlamı modellemez; eski geçişin reddi bilerek korunur (tutucu yol).
+    expect(reddedilirMi("sed -i 's/a/b/;s/c/d/' C:/tmp/x.md && v=$(date)")).toBe(true)
+    // Güvenlik incelemesi 6: kaçışlı boşluktan sonraki `#` yorum değildir; yorum sanmak `;` sonrasını yutuyordu.
+    expect(reddedilirMi('ls 2>/dev/null; echo a\\ # ; node -e require(0).writeFileSync(p,1)')).toBe(true)
+    // Güvenlik incelemesi 7: `\`+satır sonu satır devamıdır; ardındaki `#` hâlâ kelime başındaysa yorumdur.
+    expect(reddedilirMi("ls 2>/dev/null \\\n# it's\nnode -e require(0).writeFileSync(p,1) # it's")).toBe(true)
+    // Denetçi (399e8aa7b): NBSP ve \r bash'te kelime ayırmaz; ardındaki `#` yorum değildir, `;` sonrası koşar.
+    for (const b of [' ', '\r', '\f']) {
+      expect(reddedilirMi(`ls 2>&1\necho a${b}#; node -e require(0).writeFileSync(p,1)`), JSON.stringify(b)).toBe(true)
+    }
+    // `&` sonrası kelime başıdır: `#` yorumdur, içindeki kesme işareti tırnak açmaz.
+    expect(reddedilirMi("ls 2>/dev/null &# it's\nnode -e require(0).writeFileSync(p,1) # it's")).toBe(true)
+    // Kelime içi `#` yorum değildir: tırnaklı sed kazancı korunur.
+    expect(reddedilirMi("sed -i 's#a;b#c#' C:/tmp/x.md")).toBe(false)
+  })
+
+  it('ARC-349 TIRNAK DIŞINDA ayraçlar yine böler (kompozit hedef kaybolmaz)', () => {
+    expect(yazmaHedefleri("cat a.md; sed -i 's/x/y/' src/a.ts").hedefler).toEqual(['src/a.ts'])
+    expect(yazmaHedefleri('ls | tee liste.txt').hedefler).toEqual(['liste.txt'])
+    expect(yazmaHedefleri("grep 'a;b' x.md || echo yok > sonuc.txt").hedefler).toEqual(['sonuc.txt'])
+  })
+
+  it('ARC-349 KAPSAM DIŞI, eski davranış: çok satırlı yorumlayıcı gövdesinde imza yalnız ilk satırda aranır', () => {
+    // Bu kural ayrı karardır; tırnak bilen bölme onu sessizce sıkılaştırmasın (aksi 10 günde 1528 yeni ret).
+    expect(reddedilirMi('python -c "\nopen(yol, \'w\').write(x)\n"')).toBe(false)
+    expect(reddedilirMi('python -c "open(yol, \'w\').write(x)"')).toBe(true)
+  })
+
+  it('ARC-349 GERÇEK KANCA SÜRECİ: depo dışı tırnaklı sed GEÇER, korunan dosyaya tırnaklı echo RED', () => {
+    const kapi = (komut: string) =>
+      spawnSync(process.execPath, [path.resolve(__dirname, '../../../.claude/hooks/bash-write-guard.cjs')], {
+        input: JSON.stringify({ session_id: 'test-sid', tool_name: 'Bash', tool_input: { command: komut }, cwd: process.cwd() }),
+        encoding: 'utf8',
+        timeout: 20_000,
+      })
+    expect(kapi("sed -i 's/a/b/; s/c/d/' C:/tmp/arc349-yok.md").status).toBe(0)
+    // Denetçi B1 girdileri: master'da çıkış 2; yorumdaki kesme işareti / $'..' yorumlayıcı retini GİZLEYEMEZ.
+    for (const k of [
+      "ls # don't\nnode -e \"require('fs').writeFileSync(p,'b')\"",
+      "echo $'\\'' ; python -c \"open(p,'w').write(x)\"",
+      "# Recep'in notu\nnode -e \"require('fs').rmSync(p)\"",
+      // Güvenlik incelemesi 4: yorumdaki ÇİFT kesme işareti tırnağı satır ötesine taşıyıp kapatır; `2>/dev/null` yazmaVar'ı doldurur.
+      "ls 2>/dev/null # it's\nnode -e \"require('fs').writeFileSync(p,1)\" # it's",
+      // `$(` içi yeni tırnak bağlamıdır: tutucu birleşim.
+      "x=\"$(echo ')\" ; node -e \"require('fs').writeFileSync(p,1)\" # '",
+    ]) {
+      expect(kapi(k).status, k).toBe(2)
+    }
+    const red = kapi("echo 'a;b' > eslint.config.cjs")
+    expect(red.status).toBe(2)
+    expect(red.stderr).toContain('BLOKLANDI')
   })
 
   it('KAPI AYIRT EDİCİ: aynı dosya, okuma GEÇER — yazma YAKALANIR', () => {

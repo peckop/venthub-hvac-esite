@@ -65,10 +65,82 @@ function parcala(segment) {
  * Komutu segmentlere böler. Heredoc varsa BÖLMEZ: heredoc gövdesindeki `;` ve `|` kabuk ayracı
  * değildir; bölmek yanlış segment üretir ve yanlış karar doğurur.
  */
-function segmentle(komut) {
+function segmentle(komut, bolucu = ayracBol) {
   const k = String(komut)
   if (k.includes('<<')) return { segmentler: [k], heredoc: true }
-  return { segmentler: k.split(/&&|\|\||[;\n|]/).filter((s) => s.trim()), heredoc: false }
+  return { segmentler: bolucu(k).filter((s) => s.trim()), heredoc: false }
+}
+
+/** Eski (ARC-349 öncesi) düz bölme: tırnağa bakmaz. Yalnız ikinci geçişte, gizlenen yazma olmasın diye. */
+const duzBol = (k) => k.split(/&&|\|\||[;\n|]/)
+
+/**
+ * `&&`, `||`, `;`, `|` ve satır sonunda böler; tırnak içindekiler AYRAÇ DEĞİLDİR (ARC-349, 7 Aralık ölçümü).
+ * Eski düz `split` tırnak içinde de bölüyordu: `sed -i 's/a/b/; s/c/d/' dosya` "hedef çıkarılamadı" diye
+ * reddediliyordu, `echo 'a;b' > dosya` ise yazma olarak hiç görülmüyordu (bölünen parçada tırnak kapanmadığı için).
+ * Tırnak dışında `\` sonraki karakteri kaçırır; tek tırnak içinde kaçış yoktur (bash gibi).
+ */
+function ayracBol(k) {
+  const parcalar = []
+  let cari = ''
+  let tirnak = null
+  // Kelime başı: önceki karakter KAÇIŞSIZ boşluk ya da kabuk işleci (bash'te `#` yalnız burada yorum açar; `a\ #` yorum değildir).
+  let kelimeBasi = true
+  for (let i = 0; i < k.length; i++) {
+    const ch = k[i]
+    const basta = kelimeBasi
+    kelimeBasi = false
+    if (tirnak) {
+      // `"..."` içinde `\` kaçırır; `'...'` içinde kaçış yoktur. ANSI-C `$'..'` modellenmez: yazmaHedefleri tutucu birleşime düşer.
+      if (ch === '\\' && tirnak === '"' && i + 1 < k.length) {
+        cari += ch + k[++i]
+        continue
+      }
+      if (ch === tirnak) tirnak = null
+      cari += ch
+      continue
+    }
+    if (ch === '\\' && i + 1 < k.length) {
+      // `\` + satır sonu satır devamıdır: ikisi de düşer, kelime başı durumu korunur (güvenlik incelemesi 7).
+      if (k[i + 1] === '\n') {
+        i++
+        kelimeBasi = basta
+        continue
+      }
+      cari += ch + k[++i]
+      continue
+    }
+    // Yorum (bash gibi: tırnak dışında, kelime başındaki `#`): satır sonuna kadar atlanır; içindeki tırnak sayılmaz.
+    if (ch === '#' && basta) {
+      while (i + 1 < k.length && k[i + 1] !== '\n') i++
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      tirnak = ch
+      cari += ch
+      continue
+    }
+    const iki = k.slice(i, i + 2)
+    if (iki === '&&' || iki === '||') {
+      parcalar.push(cari)
+      cari = ''
+      i++
+      kelimeBasi = true
+      continue
+    }
+    if (ch === ';' || ch === '|' || ch === '\n') {
+      parcalar.push(cari)
+      cari = ''
+      kelimeBasi = true
+      continue
+    }
+    // Yalnız boşluk ve sekme: bash NBSP, \r, \f, \v'yi kelime ayıracı saymaz (denetçi, 399e8aa7b).
+    kelimeBasi = /[ \t&()<>]/.test(ch)
+    cari += ch
+  }
+  parcalar.push(cari)
+  parcalar.acikTirnak = tirnak !== null
+  return parcalar
 }
 
 const bayrakMi = (t) => t.startsWith('-')
@@ -95,12 +167,39 @@ function yonlendirmeHedefleri(tokenlar) {
  *   cozulemeyen : yazma var ama hedef çıkarılamadı — çağıran taraf FAIL-CLOSED davranmalı
  */
 function yazmaHedefleri(komut) {
+  // İKİ GEÇİŞ (ARC-349 güvenlik incelemesi): tırnak bilen bölme, kapanmamış tırnak (ör. yorumdaki `don't`) ya da
+  // `$'..'` yüzünden eski düz bölmenin gördüğü bir yazmayı GİZLEYEBİLİR. Yazma ve hedef iki geçişin BİRLEŞİMİDİR;
+  // ret (cozulemeyen) yalnız tırnak bilen geçişten gelir. Böylece yeni bölme yalnız yanlış reddi kaldırır, yazma gizlemez.
+  const yeni = tekGecis(komut, ayracBol)
+  const eski = tekGecis(komut, duzBol)
+  // Kapanmamış tırnak: tırnak bilen bölme güvenilmez (ör. `# don't\nnode -e "...writeFileSync"`); eski geçişin retleri
+  // de sayılır = eski davranışa FAIL-CLOSED dönüş. Kapanmış tırnakta ret yalnız yeni geçişten gelir (gevşetme budur).
+  // Ayrışma: eski geçiş çözülemeyen yazma bulmuş, yeni geçiş HİÇ yazma görmemişse de eski ret sayılır (güvenlik incelemesi 3).
+  // `<<` istisnası yok: heredoc'ta segmentle iki geçişte de bölmez, iki geçiş aynıdır; birleşim zararsızdır.
+  // Ters tırnak, `$(` ve ANSI-C `$'`: ayracBol modellemez → tutucu birleşim (güvenlik incelemesi 4 ve 5; `$$'..'` gibi
+  // girdilerde `$'` tanımaya çalışmak yeni bir ayrıştırma farkı doğurdu).
+  // `yeni.yazmaVar` tek başına güven ölçüsü değildir (`2>/dev/null` da onu true yapar); asıl koruma ayracBol'un bash'e sadakatidir.
+  const acik =
+    ayracBol(String(komut)).acikTirnak ||
+    /`|\$\(|\$'/.test(String(komut)) ||
+    (!yeni.yazmaVar && eski.cozulemeyen.length > 0)
+  const cozulemeyen = acik ? [...new Set([...yeni.cozulemeyen, ...eski.cozulemeyen])] : yeni.cozulemeyen
+  const eskiSebep = acik ? eski.sebepler : eski.sebepler.filter((s) => !/cikarilamadi|govdesinde/.test(s))
+  return {
+    yazmaVar: yeni.yazmaVar || eski.yazmaVar,
+    hedefler: [...new Set([...yeni.hedefler, ...eski.hedefler])],
+    cozulemeyen,
+    sebepler: [...new Set([...yeni.sebepler, ...eskiSebep])],
+  }
+}
+
+function tekGecis(komut, bolucu) {
   const hedefler = []
   const cozulemeyen = []
   const sebepler = []
   let yazmaVar = false
 
-  const { segmentler, heredoc } = segmentle(komut)
+  const { segmentler, heredoc } = segmentle(komut, bolucu)
 
   for (const segment of segmentler) {
     const tokenlar = parcala(segment)
@@ -159,7 +258,10 @@ function yazmaHedefleri(komut) {
       }
     } else if (/^(node|python|python3|perl|ruby|pwsh|powershell)$/.test(komutAdi)) {
       const satirIci = digerleri.some((t) => t === '-e' || t === '-c' || t === '-Command')
-      if ((satirIci || heredoc) && YAZMA_IMZASI.test(segment)) {
+      // ARC-349 KAPSAM DIŞI, eski davranış korunur: imza, eski düz bölmenin gördüğü İLK parçada aranır. Tırnak bilen
+      // bölme çok satırlı gövdeyi tek segment yapar; doğrudan bakmak 10 günde 1528 yeni ret doğururdu (sıkılaştırma, ayrı karar).
+      const imzaAlani = heredoc ? segment : segment.split(/&&|\|\||[;\n|]/)[0]
+      if ((satirIci || heredoc) && YAZMA_IMZASI.test(imzaAlani)) {
         // Gövdedeki yol çoğu zaman değişken/ifadedir — statik çıkarım YAPILAMAZ, TAHMİN EDİLMEZ.
         cozulemedi('yorumlayici govdesinde yazma')
       }
