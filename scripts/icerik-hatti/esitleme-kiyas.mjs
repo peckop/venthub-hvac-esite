@@ -25,6 +25,13 @@ const VERI_DOSYASI = /^project\/([^/]+-veri-\d{4}-\d{2}-\d{2}\.json)$/
 export const KAPALI_DURUMLAR = ['EŞİT', 'KARARLA KAPALI']
 export const kapali = (durum) => KAPALI_DURUMLAR.some((k) => durum.startsWith(k))
 
+/** Dosya listesi iki biçimde gelir: düz dizi ya da { surum, dosya, files: [...] } (OPS i-3 listesi). */
+export function listeOku(ham) {
+  const liste = Array.isArray(ham) ? ham : ham?.files
+  if (!Array.isArray(liste)) throw new Error('dosya listesi dizi ya da { files: [...] } olmalı')
+  return liste
+}
+
 /** Defter metninden eşitleme tablosunu okur: [{ seri, dosya, sha, durum }] */
 export function tabloOku(defter) {
   const a = defter.indexOf(ISARET_BASLA)
@@ -60,7 +67,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [liste, defterYolu = 'docs/defter/katalog-unopim-icerik.md'] = process.argv.slice(2)
   if (!liste) { console.error('kullanım: node scripts/icerik-hatti/esitleme-kiyas.mjs <dosya-listesi.json> [defter.md]'); process.exit(2) }
   const tablo = tabloOku(readFileSync(defterYolu, 'utf8'))
-  const s = yenidenOlculecek(tablo, JSON.parse(readFileSync(liste, 'utf8')))
+  const s = yenidenOlculecek(tablo, listeOku(JSON.parse(readFileSync(liste, 'utf8'))))
   for (const x of s) console.log(x.seri + '\t' + x.sebep)
   console.log(`tabloda ${tablo.length} seri; yeniden ölçülecek ${s.length}; ölçülmeyecek (EŞİT ya da KARARLA KAPALI, sha aynı) ${tablo.length - s.filter((x) => x.seri !== '(yeni)').length}`)
 }

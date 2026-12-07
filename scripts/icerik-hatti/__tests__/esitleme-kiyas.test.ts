@@ -11,7 +11,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { tabloOku, yenidenOlculecek, ISARET_BASLA, ISARET_BITIS } from '../esitleme-kiyas.mjs'
+import { tabloOku, yenidenOlculecek, listeOku, ISARET_BASLA, ISARET_BITIS } from '../esitleme-kiyas.mjs'
 
 const defter = (satirlar: string[]) => [
   'giriş', ISARET_BASLA,
@@ -55,6 +55,11 @@ describe('esitleme-kiyas', () => {
   it('KARARLA KAPALI ve sha aynı seri ölçülmez (EŞİT gibi; KTL-119)', () => { expect(seriler).not.toContain('kararla') })
   it('KARARLA KAPALI ama sha değişen seri yeniden ölçülür', () => {
     expect(s.find((x) => x.seri === 'kararla-degisen')?.sebep).toMatch(/^sha değişti/)
+  })
+  it('dosya listesi düz dizi ya da { files } biçiminde okunur, başka biçim hata verir', () => {
+    expect(listeOku(liste)).toBe(liste)
+    expect(listeOku({ surum: 'x', dosya: 3, files: liste })).toBe(liste)
+    expect(() => listeOku({ surum: 'x' })).toThrow()
   })
   it('işaret yoksa hata verir', () => { expect(() => tabloOku('tablo yok')).toThrow() })
   it('defterdeki gerçek tablo okunur, her satırın durumu dolu', () => {
