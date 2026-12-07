@@ -87,6 +87,9 @@ describe('INV-KANCA-GONDERIM-1 · yakalama', () => {
     // Gerçek biçim (2 Aralık): önce eski imzayla sohbet doğrulanır, sonra yeni imza yazılır.
     const koruma = "if(!t0.includes('(f-41) Üç ekran')){'YANLIS SOHBET'} else { var m=`(f-44) Ben OPS iş`; document.execCommand('insertText',false,m) }"
     expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: koruma } })?.anahtar).toBe('design|f-44')
+    // Başka sohbetin imzasını anan gönderim kendi sohbetinde kalır.
+    const capraz = "document.execCommand('insertText',false,'(i-6) OPS — (f-139) raporuna göre')"
+    expect(k.gonderimBul({ tool_name: JS_ARAC, tool_input: { text: capraz } })?.anahtar).toBe('design|i-6')
   })
 })
 

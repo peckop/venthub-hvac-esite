@@ -137,7 +137,9 @@ function gonderimBul(girdi) {
     if (typeof b !== 'string' || !YAZMA.test(b)) continue
     // Çağrıda birden çok imza olabilir ("(f-41) değilse YANLIS SOHBET, değilse (f-44) yaz"): en büyük numara gönderimdir
     // (kayıttaki 16 çok-imzalı yazmada ilk eşleşme 1 kez yanlış, en büyük numara 0 kez).
-    const m = [...b.matchAll(DESIGN_IMZASI)].sort((x, y) => Number(y[2]) - Number(x[2]))[0]
+    // Harf ilk imzadan alınır: "(i-6) OPS — (f-139) raporuna göre" başka sohbetin satırını açıp kapatmasın (denetçi).
+    const hepsi = [...b.matchAll(DESIGN_IMZASI)]
+    const m = hepsi.filter((x) => hepsi[0] && x[1] === hepsi[0][1]).sort((x, y) => Number(y[2]) - Number(x[2]))[0]
     if (!m) continue
     const imza = `${m[1]}-${m[2]}${m[3]}`
     const sekme = tabId || t.tabId
