@@ -84,19 +84,36 @@ function ayracBol(k) {
   const parcalar = []
   let cari = ''
   let tirnak = null
+  let ansi = false
   for (let i = 0; i < k.length; i++) {
     const ch = k[i]
     if (tirnak) {
-      if (ch === '\\' && tirnak === '"' && i + 1 < k.length) {
+      // `"..."` ve ANSI-C `$'...'` içinde `\` kaçırır; düz `'...'` içinde kaçış yoktur.
+      if (ch === '\\' && (tirnak === '"' || ansi) && i + 1 < k.length) {
         cari += ch + k[++i]
         continue
       }
-      if (ch === tirnak) tirnak = null
+      if (ch === tirnak) {
+        tirnak = null
+        ansi = false
+      }
       cari += ch
       continue
     }
     if (ch === '\\' && i + 1 < k.length) {
       cari += ch + k[++i]
+      continue
+    }
+    // Yorum (bash gibi: tırnak dışında, kelime başındaki `#`): satır sonuna kadar atlanır; içindeki tırnak sayılmaz.
+    if (ch === '#' && (cari === '' || /\s$/.test(cari))) {
+      while (i + 1 < k.length && k[i + 1] !== '\n') i++
+      continue
+    }
+    if (ch === '$' && k[i + 1] === "'") {
+      tirnak = "'"
+      ansi = true
+      cari += "$'"
+      i++
       continue
     }
     if (ch === '"' || ch === "'") {
@@ -156,7 +173,12 @@ function yazmaHedefleri(komut) {
   // de sayılır = eski davranışa FAIL-CLOSED dönüş. Kapanmış tırnakta ret yalnız yeni geçişten gelir (gevşetme budur).
   // Ayrışma: eski geçiş çözülemeyen yazma bulmuş, yeni geçiş HİÇ yazma görmemişse de eski ret sayılır (güvenlik incelemesi 3).
   // `<<` istisnası yok: heredoc'ta segmentle iki geçişte de bölmez, iki geçiş aynıdır; birleşim zararsızdır.
-  const acik = ayracBol(String(komut)).acikTirnak || (!yeni.yazmaVar && eski.cozulemeyen.length > 0)
+  // Ters tırnak ve `$(`: içleri yeni tırnak bağlamıdır, ayracBol modellemez → tutucu birleşim (güvenlik incelemesi 4).
+  // `yeni.yazmaVar` tek başına güven ölçüsü değildir (`2>/dev/null` da onu true yapar); asıl koruma ayracBol'un bash'e sadakatidir.
+  const acik =
+    ayracBol(String(komut)).acikTirnak ||
+    /`|\$\(/.test(String(komut)) ||
+    (!yeni.yazmaVar && eski.cozulemeyen.length > 0)
   const cozulemeyen = acik ? [...new Set([...yeni.cozulemeyen, ...eski.cozulemeyen])] : yeni.cozulemeyen
   const eskiSebep = acik ? eski.sebepler : eski.sebepler.filter((s) => !/cikarilamadi|govdesinde/.test(s))
   return {

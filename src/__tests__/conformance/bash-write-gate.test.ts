@@ -127,6 +127,19 @@ describe('INV-BASH-WRITE-1 · Bash yazma hedefi çıkarımı', () => {
     expect(reddedilirMi("# don't\nnode -e \"require('fs').writeFileSync(p, 1)\"")).toBe(true)
     // Yeni geçiş bir yazma GÖRÜYOR (yönlendirme) ama açık tırnak ikinci satırı yutuyor: ret yine düşmemeli.
     expect(reddedilirMi("echo a > C:/tmp/o.txt # don't\nnode -e \"require('fs').writeFileSync(p, 1)\"")).toBe(true)
+    // Güvenlik incelemesi 4: yorum içindeki kesme işaretleri DENGELİ olsa da tırnak açmaz (bash yorumu tanır).
+    expect(reddedilirMi("ls 2>/dev/null # it's\nnode -e \"require('fs').writeFileSync(p, 1)\" # it's")).toBe(true)
+    // ANSI-C `$'..'` içinde `\'` kaçıştır, tırnağı kapatmaz.
+    expect(reddedilirMi("echo $'it\\'s' 2>/dev/null\nnode -e \"require('fs').writeFileSync(p, 1)\"")).toBe(true)
+    // ANSI-C kaçışı olmasa `\'` tırnağı kapatır, sondaki yorumdaki `'` dengeler ve ikinci satır yutulurdu.
+    // (Önce `2>/dev/null`: yeni geçiş bir yazma görsün ki yalnız bu kol ayırt etsin.)
+    expect(reddedilirMi("ls 2>/dev/null; echo $'it\\'s'\nnode -e require(0).writeFileSync(p,1) # '")).toBe(true)
+    // Kapanmamış tırnak: tırnak bilen bölme güvenilmez, eski geçişin reddi sayılır (fail-closed).
+    expect(reddedilirMi('ls 2>/dev/null; echo "a\nnode -e require(0).writeFileSync(p,1)')).toBe(true)
+    // `$(` / ters tırnak: ayracBol iç bağlamı modellemez; eski geçişin reddi bilerek korunur (tutucu yol).
+    expect(reddedilirMi("sed -i 's/a/b/;s/c/d/' C:/tmp/x.md && v=$(date)")).toBe(true)
+    // Kelime içi `#` yorum değildir: tırnaklı sed kazancı korunur.
+    expect(reddedilirMi("sed -i 's#a;b#c#' C:/tmp/x.md")).toBe(false)
   })
 
   it('ARC-349 TIRNAK DIŞINDA ayraçlar yine böler (kompozit hedef kaybolmaz)', () => {
@@ -154,6 +167,10 @@ describe('INV-BASH-WRITE-1 · Bash yazma hedefi çıkarımı', () => {
       "ls # don't\nnode -e \"require('fs').writeFileSync(p,'b')\"",
       "echo $'\\'' ; python -c \"open(p,'w').write(x)\"",
       "# Recep'in notu\nnode -e \"require('fs').rmSync(p)\"",
+      // Güvenlik incelemesi 4: yorumdaki ÇİFT kesme işareti tırnağı satır ötesine taşıyıp kapatır; `2>/dev/null` yazmaVar'ı doldurur.
+      "ls 2>/dev/null # it's\nnode -e \"require('fs').writeFileSync(p,1)\" # it's",
+      // `$(` içi yeni tırnak bağlamıdır: tutucu birleşim.
+      "x=\"$(echo ')\" ; node -e \"require('fs').writeFileSync(p,1)\" # '",
     ]) {
       expect(kapi(k).status, k).toBe(2)
     }
