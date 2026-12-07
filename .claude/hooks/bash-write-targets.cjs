@@ -84,19 +84,19 @@ function ayracBol(k) {
   const parcalar = []
   let cari = ''
   let tirnak = null
-  let ansi = false
+  // Kelime başı: önceki karakter KAÇIŞSIZ boşluk ya da kabuk işleci (bash'te `#` yalnız burada yorum açar; `a\ #` yorum değildir).
+  let kelimeBasi = true
   for (let i = 0; i < k.length; i++) {
     const ch = k[i]
+    const basta = kelimeBasi
+    kelimeBasi = false
     if (tirnak) {
-      // `"..."` ve ANSI-C `$'...'` içinde `\` kaçırır; düz `'...'` içinde kaçış yoktur.
-      if (ch === '\\' && (tirnak === '"' || ansi) && i + 1 < k.length) {
+      // `"..."` içinde `\` kaçırır; `'...'` içinde kaçış yoktur. ANSI-C `$'..'` modellenmez: yazmaHedefleri tutucu birleşime düşer.
+      if (ch === '\\' && tirnak === '"' && i + 1 < k.length) {
         cari += ch + k[++i]
         continue
       }
-      if (ch === tirnak) {
-        tirnak = null
-        ansi = false
-      }
+      if (ch === tirnak) tirnak = null
       cari += ch
       continue
     }
@@ -105,15 +105,8 @@ function ayracBol(k) {
       continue
     }
     // Yorum (bash gibi: tırnak dışında, kelime başındaki `#`): satır sonuna kadar atlanır; içindeki tırnak sayılmaz.
-    if (ch === '#' && (cari === '' || /\s$/.test(cari))) {
+    if (ch === '#' && basta) {
       while (i + 1 < k.length && k[i + 1] !== '\n') i++
-      continue
-    }
-    if (ch === '$' && k[i + 1] === "'") {
-      tirnak = "'"
-      ansi = true
-      cari += "$'"
-      i++
       continue
     }
     if (ch === '"' || ch === "'") {
@@ -126,13 +119,16 @@ function ayracBol(k) {
       parcalar.push(cari)
       cari = ''
       i++
+      kelimeBasi = true
       continue
     }
     if (ch === ';' || ch === '|' || ch === '\n') {
       parcalar.push(cari)
       cari = ''
+      kelimeBasi = true
       continue
     }
+    kelimeBasi = /[\s&()<>]/.test(ch)
     cari += ch
   }
   parcalar.push(cari)
@@ -173,11 +169,12 @@ function yazmaHedefleri(komut) {
   // de sayılır = eski davranışa FAIL-CLOSED dönüş. Kapanmış tırnakta ret yalnız yeni geçişten gelir (gevşetme budur).
   // Ayrışma: eski geçiş çözülemeyen yazma bulmuş, yeni geçiş HİÇ yazma görmemişse de eski ret sayılır (güvenlik incelemesi 3).
   // `<<` istisnası yok: heredoc'ta segmentle iki geçişte de bölmez, iki geçiş aynıdır; birleşim zararsızdır.
-  // Ters tırnak ve `$(`: içleri yeni tırnak bağlamıdır, ayracBol modellemez → tutucu birleşim (güvenlik incelemesi 4).
+  // Ters tırnak, `$(` ve ANSI-C `$'`: ayracBol modellemez → tutucu birleşim (güvenlik incelemesi 4 ve 5; `$$'..'` gibi
+  // girdilerde `$'` tanımaya çalışmak yeni bir ayrıştırma farkı doğurdu).
   // `yeni.yazmaVar` tek başına güven ölçüsü değildir (`2>/dev/null` da onu true yapar); asıl koruma ayracBol'un bash'e sadakatidir.
   const acik =
     ayracBol(String(komut)).acikTirnak ||
-    /`|\$\(/.test(String(komut)) ||
+    /`|\$\(|\$'/.test(String(komut)) ||
     (!yeni.yazmaVar && eski.cozulemeyen.length > 0)
   const cozulemeyen = acik ? [...new Set([...yeni.cozulemeyen, ...eski.cozulemeyen])] : yeni.cozulemeyen
   const eskiSebep = acik ? eski.sebepler : eski.sebepler.filter((s) => !/cikarilamadi|govdesinde/.test(s))

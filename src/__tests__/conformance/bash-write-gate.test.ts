@@ -131,13 +131,19 @@ describe('INV-BASH-WRITE-1 · Bash yazma hedefi çıkarımı', () => {
     expect(reddedilirMi("ls 2>/dev/null # it's\nnode -e \"require('fs').writeFileSync(p, 1)\" # it's")).toBe(true)
     // ANSI-C `$'..'` içinde `\'` kaçıştır, tırnağı kapatmaz.
     expect(reddedilirMi("echo $'it\\'s' 2>/dev/null\nnode -e \"require('fs').writeFileSync(p, 1)\"")).toBe(true)
-    // ANSI-C kaçışı olmasa `\'` tırnağı kapatır, sondaki yorumdaki `'` dengeler ve ikinci satır yutulurdu.
+    // ANSI-C `$'..'` modellenmez, tutucu birleşime düşer: `\'` tırnağı kapatmış sayılsa da ikinci satır yutulamaz.
     // (Önce `2>/dev/null`: yeni geçiş bir yazma görsün ki yalnız bu kol ayırt etsin.)
     expect(reddedilirMi("ls 2>/dev/null; echo $'it\\'s'\nnode -e require(0).writeFileSync(p,1) # '")).toBe(true)
+    // Güvenlik incelemesi 5: `$$` süreç numarasıdır, ardındaki `'` düz tırnaktır; `$'` sanmak yazmayı gizliyordu.
+    expect(reddedilirMi("ls 2>/dev/null; echo $$'\\'\nnode -e require(0).writeFileSync(p,1) # '")).toBe(true)
     // Kapanmamış tırnak: tırnak bilen bölme güvenilmez, eski geçişin reddi sayılır (fail-closed).
     expect(reddedilirMi('ls 2>/dev/null; echo "a\nnode -e require(0).writeFileSync(p,1)')).toBe(true)
     // `$(` / ters tırnak: ayracBol iç bağlamı modellemez; eski geçişin reddi bilerek korunur (tutucu yol).
     expect(reddedilirMi("sed -i 's/a/b/;s/c/d/' C:/tmp/x.md && v=$(date)")).toBe(true)
+    // Güvenlik incelemesi 6: kaçışlı boşluktan sonraki `#` yorum değildir; yorum sanmak `;` sonrasını yutuyordu.
+    expect(reddedilirMi('ls 2>/dev/null; echo a\\ # ; node -e require(0).writeFileSync(p,1)')).toBe(true)
+    // `&` sonrası kelime başıdır: `#` yorumdur, içindeki kesme işareti tırnak açmaz.
+    expect(reddedilirMi("ls 2>/dev/null &# it's\nnode -e require(0).writeFileSync(p,1) # it's")).toBe(true)
     // Kelime içi `#` yorum değildir: tırnaklı sed kazancı korunur.
     expect(reddedilirMi("sed -i 's#a;b#c#' C:/tmp/x.md")).toBe(false)
   })
