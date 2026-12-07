@@ -119,6 +119,7 @@ function ayracBol(k) {
     cari += ch
   }
   parcalar.push(cari)
+  parcalar.acikTirnak = tirnak !== null
   return parcalar
 }
 
@@ -151,11 +152,18 @@ function yazmaHedefleri(komut) {
   // ret (cozulemeyen) yalnız tırnak bilen geçişten gelir. Böylece yeni bölme yalnız yanlış reddi kaldırır, yazma gizlemez.
   const yeni = tekGecis(komut, ayracBol)
   const eski = tekGecis(komut, duzBol)
+  // Kapanmamış tırnak: tırnak bilen bölme güvenilmez (ör. `# don't\nnode -e "...writeFileSync"`); eski geçişin retleri
+  // de sayılır = eski davranışa FAIL-CLOSED dönüş. Kapanmış tırnakta ret yalnız yeni geçişten gelir (gevşetme budur).
+  // Ayrışma: eski geçiş çözülemeyen yazma bulmuş, yeni geçiş HİÇ yazma görmemişse de eski ret sayılır (güvenlik incelemesi 3).
+  // `<<` istisnası yok: heredoc'ta segmentle iki geçişte de bölmez, iki geçiş aynıdır; birleşim zararsızdır.
+  const acik = ayracBol(String(komut)).acikTirnak || (!yeni.yazmaVar && eski.cozulemeyen.length > 0)
+  const cozulemeyen = acik ? [...new Set([...yeni.cozulemeyen, ...eski.cozulemeyen])] : yeni.cozulemeyen
+  const eskiSebep = acik ? eski.sebepler : eski.sebepler.filter((s) => !/cikarilamadi|govdesinde/.test(s))
   return {
     yazmaVar: yeni.yazmaVar || eski.yazmaVar,
     hedefler: [...new Set([...yeni.hedefler, ...eski.hedefler])],
-    cozulemeyen: yeni.cozulemeyen,
-    sebepler: [...new Set([...yeni.sebepler, ...eski.sebepler.filter((s) => !/cikarilamadi|govdesinde/.test(s))])],
+    cozulemeyen,
+    sebepler: [...new Set([...yeni.sebepler, ...eskiSebep])],
   }
 }
 

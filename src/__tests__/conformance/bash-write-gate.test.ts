@@ -123,6 +123,10 @@ describe('INV-BASH-WRITE-1 · Bash yazma hedefi çıkarımı', () => {
   it('ARC-349 İKİ GEÇİŞ: kapanmamış tırnak (yorumdaki kesme işareti) yazmayı GİZLEYEMEZ', () => {
     // Güvenlik incelemesi: tek geçişte `'` sonraki satırı tırnak içi sayar, `>` görünmezdi; düz geçiş birleşimi yakalar.
     expect(yazmaHedefleri("# don't touch\necho x > src/lib/x.ts").hedefler).toContain('src/lib/x.ts')
+    // Kapanmamış tırnakta eski geçişin reddi de sayılır (güvenlik incelemesi 2): yorumlayıcı yazması gizlenemez.
+    expect(reddedilirMi("# don't\nnode -e \"require('fs').writeFileSync(p, 1)\"")).toBe(true)
+    // Yeni geçiş bir yazma GÖRÜYOR (yönlendirme) ama açık tırnak ikinci satırı yutuyor: ret yine düşmemeli.
+    expect(reddedilirMi("echo a > C:/tmp/o.txt # don't\nnode -e \"require('fs').writeFileSync(p, 1)\"")).toBe(true)
   })
 
   it('ARC-349 TIRNAK DIŞINDA ayraçlar yine böler (kompozit hedef kaybolmaz)', () => {
@@ -145,6 +149,14 @@ describe('INV-BASH-WRITE-1 · Bash yazma hedefi çıkarımı', () => {
         timeout: 20_000,
       })
     expect(kapi("sed -i 's/a/b/; s/c/d/' C:/tmp/arc349-yok.md").status).toBe(0)
+    // Denetçi B1 girdileri: master'da çıkış 2; yorumdaki kesme işareti / $'..' yorumlayıcı retini GİZLEYEMEZ.
+    for (const k of [
+      "ls # don't\nnode -e \"require('fs').writeFileSync(p,'b')\"",
+      "echo $'\\'' ; python -c \"open(p,'w').write(x)\"",
+      "# Recep'in notu\nnode -e \"require('fs').rmSync(p)\"",
+    ]) {
+      expect(kapi(k).status, k).toBe(2)
+    }
     const red = kapi("echo 'a;b' > eslint.config.cjs")
     expect(red.status).toBe(2)
     expect(red.stderr).toContain('BLOKLANDI')
