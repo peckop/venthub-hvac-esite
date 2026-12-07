@@ -235,7 +235,9 @@ içindeki resmî kaynakla uyuşursa anılır.
 
 | Kod | Ürün | Okuma | Kapsam | Sonuç |
 |---|---|---|---|---|
-| RK-1 | Faturika (faturika.com, Disket Teknoloji Ltd. Şti.) | 2026-12-07, tek okuma, 47 açık sayfa, özetleyici araçla; giriş, deneme ve form yok (MHS-3) | 52 özellik × Design'daki ön muhasebe ekranları ve 4 Kasım modül planı | 6 özellik bizde yok ve gerekli: gelen e-fatura kutusu (kabul/ret), banka ekstresi içe alma ve eşleştirme, müşavirin programına özel aktarım dosyası, KDV beyannamesi ön hazırlığı, kâr-zarar ve proje kârlılığı, tekrarlayan fatura. 9 satır "ekran var, özellik ölçülmedi". Fiyat 2026-12-07: 399 TL/ay ya da 3.999 TL/yıl + KDV; e-belge belge başına 0,99-2,49 TL + KDV. |
+| RK-1 | Faturika (faturika.com, Disket Teknoloji Ltd. Şti.) | 2026-12-07, tek okuma, 47 açık sayfa, özetleyici araçla; giriş, deneme ve form yok (MHS-3) | 52 özellik × Design'daki ön muhasebe ekranları ve 4 Kasım modül planı | 12 özellik bizde yok ya da eksik ve gerekli: gelen e-fatura kutusu (kabul/ret), banka ekstresi içe alma ve eşleştirme, müşavirin programına özel aktarım dosyası, KDV beyannamesi ön hazırlığı, kâr-zarar ve proje kârlılığı, tekrarlayan fatura, internet satışı e-Arşiv alanları (site adresi, ödeme tarihi, internet satışı ibaresi), e-Arşiv iptal düğmesi, vadeden önce otomatik vade hatırlatması, çek-senet vade e-postası, müşavire rapor ve aktarım erişimi, panelde iki adımlı giriş. İlk okumada ölçülemeyen 9 satır 2026-12-07'de panel tasarım dosyalarından ölçüldü (tasarım tarafının okuması, satır satır ayrıca doğrulanmadı). Fiyat 2026-12-07: 399 TL/ay ya da 3.999 TL/yıl + KDV; e-belge belge başına 0,99-2,49 TL + KDV. |
+
+RK-1'de mevzuat gereği eksik iki satır: internet satışı e-Arşiv faturasında site adresi, ödeme tarihi ve internet satışı ibaresi (509 Sıra No.lu VUK Genel Tebliği IV.2.4.5), e-Arşiv iptalinin 8 gün içinde yapılması (e-Arşiv İptal Kılavuzu v1.1 s.5).
 
 RK-1'de anılan mevzuat iddiaları ve bizdeki karşılığı: Ba/Bs'nin kaldırılması (565 Sıra No.lu VUK Genel Tebliği,
 RG 25.09.2024/32673), ticari faturada 8 günlük ret ve e-Arşiv'de 8 günlük iptal süresi (GİB İptal Kılavuzu v1.2,
