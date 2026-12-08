@@ -1,5 +1,10 @@
 # REC-357 Faz 2 — PIM'i kataloğun kalıcı hattı yapmak (PLAN — challenger: §6 BLOK, gölge KOŞULLU)
 
+> **413 İLE DEĞİŞTİ (8 Aralık 2026, OPS hükmü, KTL-129):** bu plandaki "köprü PIM'den Supabase'e tek yazıcı" tarifi
+> (§6, karar 36 ve karar 184 atıfları) geçersizdir. UnoPIM yalnız katalog paketi üretir; siteye yazma yalnız karar
+> 413'ün `katalog_yukle` RPC'sinden olur; köprünün doğrudan yazma kolu açılmaz. Beş açma koşulunun 413 karşılığı ve
+> kolon sahiplik tablosu: `docs/standards/pim-hatti-standard.md`. Aşağıdaki metin tarihçe olarak kalır.
+
 > **KARAR 36 = EVET** (Recep, ALTYAPI penceresinde birinci ağızdan, 2026-09-22: *"36 için evet"*). Gerekçesi:
 > *"elle tutulur bir katalog altyapımız yok; ürün verisi güncellemesi pratik olsun; resim eşleştirmeleri dahil;
 > AI modelleriyle bu işi bir PIM uygulamasıyla yönetmek daha doğru."* ALTYAPI hükmü: evet, iki şartla — (1) §7

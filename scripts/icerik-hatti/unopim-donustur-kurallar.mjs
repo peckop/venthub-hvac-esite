@@ -15,6 +15,7 @@
  *  5. durum: status=false → 'taslak'.
  *  6. Slug: Adres Şeması v3 kararı gelene kadar url_key'den KOPYALANMAZ, boş bırakılır.
  */
+import { slugDenetle } from './adres-haritasi-kurallar.mjs'
 
 /** Etiket → izin verilen alan sonekleri (birim-etiketi-esleme.csv ile aynı 13 etiket). */
 export const ETIKET_SONEKLERI = {
@@ -210,6 +211,51 @@ export function modelDonustur({ en, tr }, teknikAlanlar, birimler) {
 export function yayinEngelleri(eksikler) {
   const engel = new Set(['AD_TR', 'ACIKLAMA_TR', 'KISA_ACIKLAMA_TR', 'SLUG_KARAR_BEKLIYOR', 'TEKNIK_BOS'])
   return eksikler.filter((e) => engel.has(e))
+}
+
+/**
+ * KTL-129 · Adres ve kiracı kuralları (pim-hatti-standard.md §2, §4; adres-semasi-standard.md A1-A3).
+ *
+ * Model slug'ı UnoPIM'den TÜRETİLMEZ ve url_key'den KOPYALANMAZ: kaynağı Design adres haritasıdır
+ * (`adres` = { sku: { slug_tr, slug_en } }). Yayındaki adres DONDURULUR: `yayinda` = { sku: { slug_tr, slug_en } }
+ * canlıda yayında olan satırların slug'ıdır; harita farklı slug önerirse satır REDDEDİLİR (adres değişikliği
+ * sahibin kararıdır, 308 ile birlikte ayrı iş). Paket kiracı TAŞIMAZ: tenant_id alanı satıra giremez.
+ * Slug denetimi adres-haritasi-kurallar.mjs'dedir (model adres ayırıcısı tek betik dosyasında; INV-YAYINDA-MODEL-6a).
+ */
+export function adresUygula(sonuc, adres = {}, yayinda = {}) {
+  const { satir } = sonuc
+  const hatalar = [...sonuc.hatalar]
+  let eksikler = [...sonuc.eksikler]
+  const oneri = adres[satir.sku]
+  const canli = yayinda[satir.sku]
+  const yeni = { ...satir }
+  if (Object.prototype.hasOwnProperty.call(satir.teknik || {}, 'tenant_id') || 'tenant_id' in satir) {
+    hatalar.push({ kod: 'KIRACI_ALANI', ayrinti: 'pakette tenant_id olamaz; kiracı yalnız p_tenant_id ile gelir' })
+    delete yeni.tenant_id
+    if (yeni.teknik) { yeni.teknik = { ...yeni.teknik }; delete yeni.teknik.tenant_id }
+  }
+  if (oneri) {
+    for (const dil of ['tr', 'en']) {
+      const s = oneri[`slug_${dil}`]
+      if (!s) { hatalar.push({ kod: 'SLUG_EKSIK', ayrinti: `adres haritasında slug_${dil} yok` }); continue }
+      const sorun = slugDenetle(s, dil)
+      if (sorun) { hatalar.push({ kod: 'SLUG_DESEN', ayrinti: sorun }); continue }
+      if (canli && canli[`slug_${dil}`] && canli[`slug_${dil}`] !== s) {
+        hatalar.push({
+          kod: 'ADRES_DEGISIKLIGI_KARAR',
+          ayrinti: `yayındaki slug_${dil} "${canli[`slug_${dil}`]}" ≠ önerilen "${s}": adres değişikliği sahibin kararıdır`,
+        })
+        continue
+      }
+      yeni[`slug_${dil}`] = s
+    }
+    if (yeni.slug_tr && yeni.slug_en) eksikler = eksikler.filter((e) => e !== 'SLUG_KARAR_BEKLIYOR')
+  } else if (canli && canli.slug_tr && canli.slug_en) {
+    yeni.slug_tr = canli.slug_tr
+    yeni.slug_en = canli.slug_en
+    eksikler = eksikler.filter((e) => e !== 'SLUG_KARAR_BEKLIYOR')
+  }
+  return { ...sonuc, kabul: hatalar.length === 0, satir: yeni, hatalar, eksikler }
 }
 
 /** Satırları sku'ya göre gruplar: { sku: { en, tr } }. Aynı sku+dil iki kez geçerse hata listesine düşer. */

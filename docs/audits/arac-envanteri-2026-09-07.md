@@ -768,6 +768,9 @@ madde 1 gereği araç sayılmaz.
 | `scripts/seo/dizin-etki-doldur.mjs` | ETKİ DEFTERİ GERİYE DÖNÜK DOLDURMA (Kanban SEO-147; cetvel docs/standards/dizin-sistemleri-standard.md D8.1). Tek seferlik ama İDEMPOTENT alt komut: | OPS | docs/defter/geo-seo-dizin.md, scripts/seo/__tests__/dizin-etki-doldur.test.ts (betik taramasi) | olculemedi (repo disi izler taranmadi) | scripts/seo/__tests__/dizin-etki-doldur.test.ts | YENI |
 | `scripts/seo/dizin-etki.mjs` | ETKİ DEFTERİ — "bu değişiklik işe yaradı mı?" sorusunun defteri (Kanban SEO-147; cetvel docs/standards/dizin-sistemleri-standard.md D8.1, | OPS | docs/defter/geo-seo-dizin.md, scripts/seo/__tests__/dizin-etki-doldur.test.ts (betik taramasi) | olculemedi (repo disi izler taranmadi) | scripts/seo/__tests__/dizin-etki-doldur.test.ts, scripts/seo/__tests__/dizin-etki.test.ts | YENI |
 | `scripts/seo/etki-son-kosu.mjs` | ETKİ DEFTERİ SON KOŞU SAATİ (Kanban SEO-147; cetvel docs/standards/dizin-sistemleri-standard.md D8.1). | OPS | docs/defter/geo-seo-dizin.md, scripts/seo/__tests__/dizin-etki.test.ts (betik taramasi) | olculemedi (repo disi izler taranmadi) | scripts/seo/__tests__/dizin-etki.test.ts | YENI |
+| `scripts/icerik-hatti/__tests__/adres-haritasi.test.ts` | KTL-129 · Design adres haritası okuyucusu (adres-semasi-standard §1A, A1). Her kural kabul ve red yönüyle sınanır. | KATALOG | vitest | olculemedi (repo disi izler taranmadi) | yok | YENI |
+| `scripts/icerik-hatti/adres-haritasi-kurallar.mjs` | KTL-129 · Design adres haritası (Venthub New `assets/veri/adres.json`) → model slug haritası. | KATALOG | scripts/icerik-hatti/adres-haritasi-oku.mjs | olculemedi (repo disi izler taranmadi) | yok | YENI |
+| `scripts/icerik-hatti/adres-haritasi-oku.mjs` | KTL-129 · Design adres.json → { sku: { slug_tr, slug_en } } (unopim-donustur.mjs --adres girdisi). | KATALOG | elle (unopim-donustur --adres girdisini uretir) | olculemedi (repo disi izler taranmadi) | yok | YENI |
 
 ### 3.3 · skill (39 tekil ad, 64 satır ağaç-bazlı)
 
@@ -1078,6 +1081,7 @@ gerektirmez).
 | cikti-kodlama-maske-standard | Edge Çıktı Kodlama ve Kişisel Veri Maskesi — Cetvel v1.0 (OPS-211, güvenlik karnesi 2026-11 kök 3): HTML e-postada kaçış, href/src ve CSS renk süzgeci, logda alıcı maskesi, sır durumu, hata ayıklama bayrağı yalnız ortamdan, iç hata metni yanıta dönmez (taban + ratchet), istemci alanı tek yerde maskelenir | EDGE | `docs/README.md` (soru→dosya haritası), `docs/standards/email-template-standard.md` §2.1, `supabase/functions/_shared/maske.ts` | 2026-11-03 yazıldı; kapı ve testi aynı PR'da | `edge-cikti-kodlama-maske.test.ts` (INV-CIKTI-KODLAMA-1), `_shared/__tests__/kodlama_maske.test.ts` | KAL |
 | yazi-turleri-haritasi | Yazı Türleri Haritası (Harita) — v0.1 TASLAK (BLG-43; alan → kalıp → yazan → cetvel sahibi → SEO ölçüm/öneri/kapı) | HARİTA (biçim); satır sahipleri BLOG, URUN, GEO-SEO, KATALOG | cagiran-yok (docs/README.md satırını HARİTA ekler, kart verildi) | 2026-11-06 yazıldı; altı departman görüşü (BLG-43 kartı); belge-tazelik testi yerelde 19 yeşil | yok | KAL |
 | makine-tasima-standard | Makine Taşıma ve Düzenli Yedek — Cetvel v1.0 | OPS | docs/README.md, scripts/tasima/cekirdek.cjs (betik taramasi) | olculemedi (repo disi izler taranmadi) | src/__tests__/conformance/makine-tasima.test.ts | YENI |
+| pim-hatti-standard | PIM hattı cetveli: ürün verisi nerede doğar, siteye hangi kapıdan girer, hangi kolonu kim yazar | KATALOG | docs/README.md, docs/olcum/pim-unopim.md (betik taramasi) | olculemedi (repo disi izler taranmadi) | yok | YENI |
 
 ---
 

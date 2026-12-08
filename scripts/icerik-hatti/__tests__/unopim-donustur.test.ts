@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import {
-  birimHaritasi, csvAyristir, csvNesneler, dilGrupla, egriAyristir, modelDonustur, sayiya,
+  adresUygula, birimHaritasi, csvAyristir, csvNesneler, dilGrupla, egriAyristir, modelDonustur, sayiya,
   teknikSutunlar, yayinEngelleri,
 } from '../unopim-donustur-kurallar.mjs'
 
@@ -168,6 +168,78 @@ describe('CLI uçtan uca (kuru koşu) ve fail-closed', () => {
   it('birim tablosu kendi içinde tutarsızsa çıkış 2', () => {
     writeFileSync(join(gecici, 'kotu.csv'), 'alan,unopim_birim_etiketi,satir_sayisi\nweight_kg,Watt,1\n')
     const r = spawnSync('node', [BETIK, '--csv', join(gecici, 'u.csv'), '--birim', join(gecici, 'kotu.csv'), '--cikti', join(gecici, 'c3')])
+    expect(r.status).toBe(2)
+  })
+})
+
+describe('KTL-129 · adresUygula (pim-hatti-standard §2, §4)', () => {
+  const taban = () => ({
+    kabul: true,
+    satir: { sku: 'VRT-1', slug_tr: null, slug_en: null, teknik: { weight_kg: 4.9 } } as Record<string, unknown>,
+    hatalar: [] as { kod: string, ayrinti: string }[],
+    eksikler: ['SLUG_KARAR_BEKLIYOR'],
+    egriKaynaksiz: false,
+  })
+  const ADRES = { 'VRT-1': { slug_tr: 'kanal-fani-vrt-1', slug_en: 'duct-fan-vrt-1' } }
+
+  it('Design adres haritasındaki slug yazılır, SLUG_KARAR_BEKLIYOR kalkar', () => {
+    const r = adresUygula(taban(), ADRES, {})
+    expect(r.kabul).toBe(true)
+    expect(r.satir.slug_tr).toBe('kanal-fani-vrt-1')
+    expect(r.satir.slug_en).toBe('duct-fan-vrt-1')
+    expect(r.eksikler).not.toContain('SLUG_KARAR_BEKLIYOR')
+  })
+  it('haritada yoksa slug boş kalır ve yayın engeli sürer (url_key KOPYALANMAZ)', () => {
+    const r = adresUygula(taban(), {}, {})
+    expect(r.satir.slug_tr).toBeNull()
+    expect(r.eksikler).toContain('SLUG_KARAR_BEKLIYOR')
+  })
+  it('ADRES DONDURMA: yayındaki slug farklıysa RED (sabotaj)', () => {
+    const r = adresUygula(taban(), ADRES, { 'VRT-1': { slug_tr: 'eski-adres-vrt-1', slug_en: 'duct-fan-vrt-1' } })
+    expect(r.kabul).toBe(false)
+    expect(r.hatalar.map((h) => h.kod)).toContain('ADRES_DEGISIKLIGI_KARAR')
+    expect(r.satir.slug_tr).toBeNull()
+  })
+  it('yayındaki slug ile aynı öneri kabul; haritada yoksa yayındaki korunur', () => {
+    const canli = { 'VRT-1': { slug_tr: 'kanal-fani-vrt-1', slug_en: 'duct-fan-vrt-1' } }
+    expect(adresUygula(taban(), ADRES, canli).kabul).toBe(true)
+    const r = adresUygula(taban(), {}, canli)
+    expect(r.satir.slug_tr).toBe('kanal-fani-vrt-1')
+    expect(r.eksikler).not.toContain('SLUG_KARAR_BEKLIYOR')
+  })
+  it('slug deseni ve uzunluk RED; model slugında ayırıcı serbest (A1)', () => {
+    expect(adresUygula(taban(), { 'VRT-1': { slug_tr: 'Kanal Fanı', slug_en: 'duct-fan' } }, {}).hatalar[0].kod).toBe('SLUG_DESEN')
+    expect(adresUygula(taban(), { 'VRT-1': { slug_tr: 'a'.repeat(71), slug_en: 'duct-fan' } }, {}).kabul).toBe(false)
+    expect(adresUygula(taban(), { 'VRT-1': { slug_tr: 'vario-230-9-p-ll-s', slug_en: 'duct-fan' } }, {}).kabul).toBe(true)
+    expect(adresUygula(taban(), { 'VRT-1': { slug_tr: 'fan' } }, {}).hatalar.map((h) => h.kod)).toContain('SLUG_EKSIK')
+  })
+  it('KİRACI: pakette tenant_id RED ve satırdan atılır (sabotaj)', () => {
+    const t = taban()
+    t.satir.teknik = { weight_kg: 4.9, tenant_id: 'baska-kiraci' }
+    const r = adresUygula(t, ADRES, {})
+    expect(r.kabul).toBe(false)
+    expect(r.hatalar.map((h) => h.kod)).toContain('KIRACI_ALANI')
+    expect(r.satir.teknik).toEqual({ weight_kg: 4.9 })
+    const t2 = taban()
+    t2.satir.tenant_id = 'x'
+    expect(adresUygula(t2, ADRES, {}).hatalar.map((h) => h.kod)).toContain('KIRACI_ALANI')
+  })
+  it('CLI: --adres ile slug yazılır, bozuk --adres çıkış 2', () => {
+    const csv = [
+      'channel,locale,sku,status,attribute_family,name,url_key,image,weight_kg,weight_kg(unit)',
+      'default,en_US,VRT-1,true,aile_a,Fan A,fan-a-1,,4.9000,Kilogram',
+      'default,tr_TR,VRT-1,true,aile_a,Fan A,fan-a-1,,4.9000,Kilogram',
+    ].join('\n')
+    writeFileSync(join(gecici, 'a-u.csv'), csv)
+    writeFileSync(join(gecici, 'a-b.csv'), 'alan,unopim_birim_etiketi,satir_sayisi\nweight_kg,Kilogram,2\n')
+    writeFileSync(join(gecici, 'adres.json'), JSON.stringify(ADRES))
+    const cikti = join(gecici, 'a-cikti')
+    execFileSync('node', [BETIK, '--csv', join(gecici, 'a-u.csv'), '--birim', join(gecici, 'a-b.csv'), '--adres', join(gecici, 'adres.json'), '--cikti', cikti])
+    const model = JSON.parse(readFileSync(join(cikti, 'katalog_model.json'), 'utf8'))
+    expect(model[0].slug_tr).toBe('kanal-fani-vrt-1')
+    expect(model[0].unopim_url_key).toBe('fan-a-1')
+    writeFileSync(join(gecici, 'kotu-adres.json'), '[1,2]')
+    const r = spawnSync('node', [BETIK, '--csv', join(gecici, 'a-u.csv'), '--birim', join(gecici, 'a-b.csv'), '--adres', join(gecici, 'kotu-adres.json'), '--cikti', join(gecici, 'a-c2')])
     expect(r.status).toBe(2)
   })
 })
