@@ -1,0 +1,91 @@
+/**
+ * INV-YAZMA-ARTAKALAN-1 (ARC-363): ARC-349 denetçi ve güvenlik incelemesinden kalan dört kalem.
+ *  B2 · 2>&1 / 2>/dev/null "yonlendirme" sebebi üretip geri alma muafiyetini düşürmesin.
+ *  B3 · env kapısı tırnak içindeki ; yüzünden .env yazmasını kaçırmasın.
+ *  G2 · komut ikamesi ($(...), ters tırnak) içindeki yazma görülsün.
+ *  &  · tek & arka plan ayracı olsun (2>&1, &>, <& değil).
+ *  S3/S4 · ayracBol doğrudan sınanır (tırnak dışı ters bölü, satır sonu ayracı).
+ */
+import { createRequire } from 'node:module'
+import path from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+const gerek = createRequire(import.meta.url)
+const KOK = path.resolve(__dirname, '../../..')
+interface Sonuc {
+  yazmaVar: boolean
+  hedefler: string[]
+  cozulemeyen: string[]
+  sebepler: string[]
+}
+const t = gerek(path.join(KOK, '.claude', 'hooks', 'bash-write-targets.cjs')) as {
+  yazmaHedefleri: (k: string) => Sonuc
+  ayracBol: (k: string) => string[]
+  duzBol: (k: string) => string[]
+  ikameGovdeleri: (k: string) => string[]
+  yonlendirmesiz: (t: string[]) => string[]
+}
+const env = gerek(path.join(KOK, '.claude', 'hooks', 'env-yazma-kapisi.cjs')) as {
+  incele: (komut: string, cwd: string, ana: string | null) => string | null
+}
+const TT = String.fromCharCode(96)
+const BS = String.fromCharCode(92)
+const NODE_YAZ = 'node -e "require(0).writeFileSync(p,1)"'
+const dolu = (a: string[]) => a.map((s) => s.trim()).filter(Boolean)
+
+describe('INV-YAZMA-ARTAKALAN-1 · ayracBol doğrudan (S3/S4)', () => {
+  it('tırnak dışı ters bölü ayracı kaçırır; satır sonu ve tek & ayraçtır; akış işleçleri ayraç değildir', () => {
+    expect(dolu(t.ayracBol('echo a' + BS + ';b'))).toEqual(['echo a' + BS + ';b'])
+    expect(dolu(t.ayracBol('echo a\necho b'))).toEqual(['echo a', 'echo b'])
+    expect(dolu(t.ayracBol('ls & echo b'))).toEqual(['ls', 'echo b'])
+    expect(dolu(t.ayracBol('ls 2>&1 | head'))).toEqual(['ls 2>&1', 'head'])
+    expect(dolu(t.ayracBol('ls &> log'))).toEqual(['ls &> log'])
+    expect(dolu(t.ayracBol('cat <&3'))).toEqual(['cat <&3'])
+    expect(dolu(t.ayracBol("echo 'a;b' | x"))).toEqual(["echo 'a;b'", 'x'])
+  })
+  it('düz bölme de tek &\'ı ayırır, 2>&1 ve &>\'yi ayırmaz', () => {
+    expect(dolu(t.duzBol('ls & echo b'))).toEqual(['ls', 'echo b'])
+    expect(dolu(t.duzBol('ls 2>&1 &> x'))).toEqual(['ls 2>&1 &> x'])
+  })
+})
+
+describe('INV-YAZMA-ARTAKALAN-1 · sahte hedef (B2\'den ayrılan parça)', () => {
+  it('git checkout -- / restore yönlendirme sözcüğünü yol saymaz; muafiyet kuralı DEĞİŞMEZ (sebep korunur)', () => {
+    const r = t.yazmaHedefleri('git checkout -- docs/x.md 2>/dev/null')
+    expect(r.hedefler).toEqual(['docs/x.md'])
+    expect(r.sebepler).toContain('yonlendirme')
+    expect(t.yazmaHedefleri('git restore docs/x.md 2>&1').hedefler).toEqual(['docs/x.md'])
+    expect(t.yazmaHedefleri('git checkout -- docs/x.md > out.txt').hedefler).toContain('out.txt')
+  })
+  it('yonlendirmesiz yalnız yönlendirme sözcüğünü atar; ardından gelen sözcüğü ATLAMAZ (tırnaklı > gerçek yolu saklayamaz)', () => {
+    expect(t.yonlendirmesiz(['a.md', '2>/dev/null', 'b.md', '>', 'x', '&>y'])).toEqual(['a.md', 'b.md', 'x'])
+    expect(t.yazmaHedefleri("git checkout -- '>' docs/gizli.md").hedefler).toContain('docs/gizli.md')
+  })
+})
+
+describe('INV-YAZMA-ARTAKALAN-1 · B3 env kapısı', () => {
+  it('tırnak içinde ; olan .env yazması sorulur', () => {
+    expect(env.incele("echo 'KEY=a;b' >> .env.local", 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
+    expect(env.incele("echo 'KEY=a|b' > .env", 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
+  })
+})
+
+describe('INV-YAZMA-ARTAKALAN-1 · G2 komut ikamesi', () => {
+  it('çift tırnak içi $() ve ters tırnak içindeki yazma görülür', () => {
+    expect(t.yazmaHedefleri('echo "$(echo x > docs/y.md)"').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri('echo "' + TT + 'echo x > docs/y.md' + TT + '"').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri('echo "$(' + NODE_YAZ + ')"').cozulemeyen.length).toBeGreaterThan(0)
+  })
+  it('tek tırnak içi, aritmetik ve yazmasız ikame yazma sayılmaz', () => {
+    expect(t.ikameGovdeleri("grep '$(echo x > y)' f")).toEqual([])
+    expect(t.ikameGovdeleri('echo $((1+2))')).toEqual([])
+    expect(t.yazmaHedefleri('X=$(git rev-parse HEAD) && echo "$X"').yazmaVar).toBe(false)
+  })
+})
+
+describe('INV-YAZMA-ARTAKALAN-1 · tek & ayracı', () => {
+  it('arka plana atılan komutun ardındaki yorumlayıcı yazması görülür', () => {
+    expect(t.yazmaHedefleri('ls & ' + NODE_YAZ).cozulemeyen.length).toBeGreaterThan(0)
+  })
+})

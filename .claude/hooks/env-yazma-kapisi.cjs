@@ -53,7 +53,11 @@ const norm = (y) => path.resolve(String(y).replace(/^\/([a-zA-Z])\//, '$1:/')).r
 function incele(komut, cwd, ana, cikarici = require(path.join(__dirname, 'bash-write-targets.cjs'))) {
   const anaN = ana ? norm(ana) + '/' : null
   const anaDepoda = (y) => !anaN || norm(path.resolve(cwd, String(y).replace(/^\/([a-zA-Z])\//, '$1:/'))).startsWith(anaN)
-  for (const parca of String(komut).split(/&&|\|\||;|\n|\|/)) {
+  // Tırnak bilen bölme ile düz bölmenin BİRLEŞİMİ (ARC-363 B3): düz bölme tek başına `echo 'KEY=a;b' >> .env.local`
+  // yazmasını tırnak içindeki `;` yüzünden görmüyordu. Birleşim yalnız sıkılaştırır.
+  const k = String(komut)
+  const parcalar = new Set([...cikarici.segmentle(k).segmentler, ...cikarici.duzBol(k)])
+  for (const parca of parcalar) {
     const r = cikarici.yazmaHedefleri(parca)
     const hedefler = (r.hedefler || []).filter(envMi)
     if (!hedefler.length) continue
