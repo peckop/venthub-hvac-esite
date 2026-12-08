@@ -30,9 +30,11 @@ Paket **kiracı taşımaz**; satırlarda `tenant_id` alanı bulunmaz, bulunursa 
 yerden, çağrının `p_tenant_id` parametresinden gelir (şema taslağı K2: kolonda DEFAULT yok, sabit kiracı yok).
 Upsert anahtarı (`p_tenant_id`, sku|kod) olduğu için aynı paket başka bir kiracıyla çağrılırsa o kiracının
 satırlarını yazar, başkasınınkine dokunamaz. RPC `p_tenant_id`'nin `tenants` tablosunda var olduğunu denetler.
-**Ek şart (kural 12):** RPC SECURITY DEFINER olduğu için yalnız varlık denetimi yetmez; panelden gelen çağrıda
-`p_tenant_id = jwt_tenant_id()` (yetki `app_metadata`'dan) zorunludur, katalog betiği ve UnoPIM paketi yalnız
-service_role ile çağırır. Bugün tek kiracı (VentHub) vardır; katalog betiği onun kimliğini açıkça verir.
+**Ek şart (kural 12; ALTYAPI M2, ALT-245 kararı K2):** RPC SECURITY DEFINER olduğu için yalnız varlık denetimi
+yetmez. Panel dalı (`p_kaynak = 'panel'`): çağıran yönetici olmalı ve `p_tenant_id = jwt_tenant_id()` (yetki
+`app_metadata`'dan) olmalı; uyuşmazsa çağrı reddedilir, hiçbir satır yazılmaz (fail-closed). Servis dalı
+(`katalog_betigi`, `unopim_paketi`): yalnız service_role ile çalışır, kiracıyı `p_tenant_id` ile açıkça verir
+(bugün tek kiracı VentHub). Dalların ayrıntısı M2 migration'ında kesinleşir; bu cetvel ile şema taslağı aynı imzayı yazar.
 Kiracıya özel açıklama ve kampanya metni pakete girmez, panelde doğar (§3, Y).
 
 ## 3. Kolon sahiplik tablosu

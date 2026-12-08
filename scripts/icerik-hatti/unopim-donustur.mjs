@@ -11,7 +11,10 @@
  *
  * Kullanım:
  *   node scripts/icerik-hatti/unopim-donustur.mjs --csv <unopim-urunler.csv> \
- *     --birim <birim-etiketi-esleme.csv> [--sinif <gorsel-sinif-listesi.csv>] --cikti <klasör>
+ *     --birim <birim-etiketi-esleme.csv> [--sinif <gorsel-sinif-listesi.csv>] --cikti <klasör> \
+ *     [--adres <design-adres-haritasi.json>] [--yayinda <yayindaki-sluglar.json>]
+ *   --adres  : { sku: { slug_tr, slug_en } } Design adres haritası (KTL-129; slug url_key'den kopyalanmaz).
+ *   --yayinda: { sku: { slug_tr, slug_en } } canlıda yayındaki slug'lar; farklı öneri ADRES_DEGISIKLIGI_KARAR ile reddedilir.
  *
  * Kurallar: unopim-donustur-kurallar.mjs (KTL-76 planı §1).
  */
@@ -19,7 +22,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import {
-  birimHaritasi, csvAyristir, csvNesneler, dilGrupla, modelDonustur, teknikSutunlar, yayinEngelleri,
+  adresUygula, birimHaritasi, csvAyristir, csvNesneler, dilGrupla, modelDonustur, teknikSutunlar, yayinEngelleri,
 } from './unopim-donustur-kurallar.mjs'
 
 function arguman(ad) {
@@ -44,15 +47,24 @@ const csvYolu = arguman('csv')
 const birimYolu = arguman('birim')
 const sinifYolu = arguman('sinif')
 const cikti = arguman('cikti')
+const adresYolu = arguman('adres')
+const yayindaYolu = arguman('yayinda')
 if (!csvYolu || !birimYolu || !cikti) dur('--csv, --birim ve --cikti zorunlu')
 
 let ham
 let birimMetni
+let adres = {}
+let yayinda = {}
 try {
   ham = readFileSync(csvYolu, 'utf8')
   birimMetni = readFileSync(birimYolu, 'utf8')
+  if (adresYolu) adres = JSON.parse(readFileSync(adresYolu, 'utf8'))
+  if (yayindaYolu) yayinda = JSON.parse(readFileSync(yayindaYolu, 'utf8'))
 } catch (hata) {
   dur(`girdi okunamadı: ${hata.message}`)
+}
+for (const [ad, h] of [['adres', adres], ['yayinda', yayinda]]) {
+  if (!h || typeof h !== 'object' || Array.isArray(h)) dur(`--${ad} dosyası { sku: { slug_tr, slug_en } } nesnesi değil`)
 }
 
 const { harita: birimler, hatalar: birimHatalari } = birimHaritasi(csvNesneler(birimMetni))
@@ -71,7 +83,7 @@ let kabul = 0
 let yayinHazir = 0
 let egriKaynaksiz = 0
 for (const [sku, g] of gruplar) {
-  const sonuc = modelDonustur(g, teknikAlanlar, birimler)
+  const sonuc = adresUygula(modelDonustur(g, teknikAlanlar, birimler), adres, yayinda)
   for (const h of sonuc.hatalar) hatalar.push({ sku, ...h })
   for (const e of sonuc.eksikler) eksikSayac[e] = (eksikSayac[e] || 0) + 1
   const engel = yayinEngelleri(sonuc.eksikler)
