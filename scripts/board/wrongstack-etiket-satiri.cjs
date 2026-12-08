@@ -131,7 +131,7 @@ function acilisSatiri({ yol = onbellekYolu(), simdi = Date.now(), kartlar, basla
   }
   if (!kayit || !kayit.durum || kayit.durum.durum !== 'yeni') return ''
   const t = taban === undefined ? guncelTaban() : taban
-  if (!t) return ''
+  if (!t || !satir(kayit, [], t)) return '' // taban yetiştiyse kart listesi için süreç açılmaz
   const liste = kartlar !== undefined ? kartlar : require('./once-elindeki-is.cjs').acikKartlar()
   return satir(kayit, liste, t)
 }
