@@ -312,6 +312,9 @@ function heredocsuz(k) {
 function tirnaksizYonlendirmeler(s) {
   const hedefler = []
   let tirnak = null
+  // Kelime başı ayracBol'daki gibi izlenir: `a \<satır sonu>#b` yorum değildir, satır devamı durumu korur. Yorum içindeki
+  // satır sonu `\` devam ETTİRMEZ; bu yüzden devam çiftleri baştan silinmez (güvenlik incelemesi, 7f7f76410).
+  let basta = true
   for (let i = 0; i < s.length; i++) {
     const c = s[i]
     if (tirnak) {
@@ -319,9 +322,15 @@ function tirnaksizYonlendirmeler(s) {
       else if (c === tirnak) tirnak = null
       continue
     }
+    if (c === '\\' && s[i + 1] === '\n') {
+      i++
+      continue
+    }
+    const kelimeBasi = basta
+    basta = /[ \t\n;&|()<>]/.test(c)
     if (c === '\\') i++
     else if (c === '"' || c === "'") tirnak = c
-    else if (c === '#' && (i === 0 || /[\s;&|()]/.test(s[i - 1]))) {
+    else if (c === '#' && kelimeBasi) {
       while (i + 1 < s.length && s[i + 1] !== '\n') i++
     } else if (c === '>') {
       let j = i + 1
@@ -332,7 +341,10 @@ function tirnaksizYonlendirmeler(s) {
       let sozcuk = ''
       let q = null
       for (; j < s.length; j++) {
-        if (q) {
+        // Kaçış bash gibi çözülür: `.env\.local` → `.env.local`; çift tırnakta yalnız $ ` " \ kaçar; `\`+satır sonu düşer.
+        if (s[j] === '\\' && j + 1 < s.length && q !== "'" && (!q || /[$`"\\\n]/.test(s[j + 1]))) {
+          if (s[++j] !== '\n') sozcuk += s[j]
+        } else if (q) {
           if (s[j] === q) q = null
           else sozcuk += s[j]
         } else if (s[j] === '"' || s[j] === "'") q = s[j]

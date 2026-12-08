@@ -60,6 +60,13 @@ describe('INV-YAZMA-ARTAKALAN-1 · akış işleçleri (ARC-392: hedef görünmü
     expect(r.sebepler).toContain('yonlendirme')
     expect(env.incele(`echo K=1 ${op}.env.local`, 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
   })
+  it('kaçışlı hedef bash gibi çözülür; satır devamından sonraki # yorum sayılmaz', () => {
+    const BS = String.fromCharCode(92)
+    expect(t.yazmaHedefleri(`echo x &>.env${BS}.local`).hedefler).toContain('.env.local')
+    expect(t.yazmaHedefleri(`echo a${BS}\n#b &>docs/y.md`).hedefler).toContain('docs/y.md')
+    // Yorumdaki satır sonu `\` devam ettirmez: sonraki satır gizlenemez.
+    expect(t.yazmaHedefleri(`# not ${BS}\necho x &>docs/y.md`).hedefler).toContain('docs/y.md')
+  })
   it('bitişik yönlendirme ve mv kaynağı görülür', () => {
     expect(t.yazmaHedefleri('echo x>docs/y.md').hedefler).toContain('docs/y.md')
     expect(t.yazmaHedefleri('mv docs/y.md /tmp/y.md').hedefler).toContain('docs/y.md')
