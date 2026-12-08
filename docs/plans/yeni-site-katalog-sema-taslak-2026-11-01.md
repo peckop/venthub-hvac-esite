@@ -1,14 +1,30 @@
 # OPS-180 §10 — Sıfırdan katalog şeması (TASLAK, metin; dosya ve migration yok)
 
-> **DURUM: TASLAK** (1 Kasım 2026). Ana belge: [yeni-site-gecis-tek-resim-2026-11-01.md](yeni-site-gecis-tek-resim-2026-11-01.md) §10. Kaynak: OPS ortak notu. Dosya ve migration yok; her migration Recep onayıyla (kural 13).
+> **DURUM: TASLAK** (1 Kasım 2026; 8 Aralık 2026'da karar 413 uygulamasıyla güncellendi, aşağıdaki "Değişiklik 8 Aralık 2026" bloğuna bakın). Ana belge: [yeni-site-gecis-tek-resim-2026-11-01.md](yeni-site-gecis-tek-resim-2026-11-01.md) §10. Kaynak: OPS ortak notu. Dosya ve migration yok; her migration Recep onayıyla (kural 13).
+
+## Değişiklik 8 Aralık 2026
+Bu taslak 8 Aralık 2026'da karar 413'ün uygulaması olarak üç çelişkiyi kapatacak şekilde güncellendi. Kaynak: Kanban ALT-245 ve OPS-180. Değişen her yerin yanında "(8 Aralık 2026, karar 413 ile değişti: ...)" işareti durur. Bu güncelleme yalnız belgedir; migration yazılmadı ve canlı veritabanına yazım yapılmadı.
+
+Üç çelişki ve kapanışı:
+1. **Yazma yolu.** §0 yönetici kullanıcıya tablolara doğrudan yazma politikası veriyordu, §4 ise doğrulamanın tek kapısının `katalog_yukle` olduğunu söylüyordu; doğrudan yazan kullanıcı doğrulama kapısını atlayabilirdi. Kapanış: K1.
+2. **Kiracı.** §0 `tenant_id` için `DEFAULT jwt_tenant_id()` yazıyordu; betik ve servis çağrısında JWT olmadığından kiracı boş ya da yanlış kalırdı ve kural 12 sabit kiracıyı zaten yasaklar. §4 upsert'te kiracının nereden geleceğini söylemiyordu. Kapanış: K2.
+3. **Sıra ve izlenebilirlik.** M1 satırı doğrulama tetiğini tablolarla birlikte kuruyordu, tetiğin çağırdığı `katalog_satir_dogrula` ise M2'de doğuyordu. Ayrıca `denetim_izi_yaz` bugün yalnız `auth.uid()` yazdığı için servis çağrısında `actor` NULL kalıyor ve panel ile betik yazımı denetim satırında ayırt edilemiyordu. Kapanış: K3 ve çağıran ayrımı (§4.1).
+
+OPS kararları (8 Aralık 2026):
+- **K1.** Katalog tablolarında doğrudan yazma politikası yoktur; tablolarda yalnız okuma politikası kalır. INSERT, UPDATE ve DELETE yetkileri `anon` ve `authenticated` rollerinden açıkça REVOKE edilir. Yazma yalnız `katalog_yukle` (SECURITY DEFINER) içinden olur.
+- **K2.** `tenant_id` DEFAULT'u kalkar; `tenant_id` NOT NULL olur ve `katalog_yukle` ile `katalog_onizle`'ye `p_tenant_id` parametresiyle gelir. RPC kiracının `tenants` tablosunda var olduğunu denetler, yoksa reddeder. Sabit kiracı yoktur (kural 12).
+- **K3.** Migration ikiye ayrılır. M1: tablolar, kısıtlar, okuma politikaları, REVOKE. M2: `katalog_satir_dogrula`, `katalog_onizle`, `katalog_yukle` ve çağıran ayrımı. İkisi de ayrı sahip onayıyla birleşir (kural 13).
+- Çağıran ayrımı ve kolon sahiplik testi önerisi de aynı kararın parçasıdır (§4.1 ve §4.2).
+
+Bu güncellemede karara bağlanmamış noktalar "Açık nokta" olarak işaretlendi (§0 ve §4.1); uydurma karar yazılmadı.
 
 Plan ajanı, 1 Kasım ~18:25. Kaynak: Venthub New veri dosyaları (yerel önizleme kopyası, assets/veri/*) + src/types/database.types.ts. Bu bölüm taslağın §8'ini ("yerinde sıkılaştırma", GEÇERSİZ) yerine geçer. Çerçeve: katalog tarafı yeni tablolarla sıfırdan; admin, sepet, ödeme, teklif, fiyat motoru korunur ve yeni tablolara bağlanır.
 
 ## 0. Her tabloda ortak
-- `id uuid PK`, `tenant_id uuid NOT NULL DEFAULT jwt_tenant_id() REFERENCES tenants` + indeks, `created_at`, `updated_at` (tetik).
+- `id uuid PK`, `tenant_id uuid NOT NULL REFERENCES tenants` (DEFAULT yok) + indeks, `created_at`, `updated_at` (tetik). (8 Aralık 2026, karar 413 ile değişti: `DEFAULT jwt_tenant_id()` kaldırıldı; kiracı `katalog_yukle` ve `katalog_onizle`'ye `p_tenant_id` ile gelir, RPC `tenants` tablosunda varlığını denetler, yoksa reddeder; sabit kiracı yoktur, kural 12.)
 - `durum IN ('taslak','yayinda','arsiv')`, fiziksel silme yok; `kaynak text`.
-- RLS okuma: anon/authenticated yalnız kendi kiracısının `yayinda` satırları. Yazma: `tenant_id = jwt_tenant_id() AND is_user_admin()` (kural 12).
-- `denetim_izi_yaz` tetiği → admin_audit_log (kural 11).
+- RLS okuma: anon/authenticated yalnız kendi kiracısının `yayinda` satırları (okuma politikası değişmedi; `tenant_id = jwt_tenant_id()` koşulu okuma için kalır). Bu bölümdeki (§1) hiçbir tabloda doğrudan yazma politikası yoktur: INSERT, UPDATE ve DELETE yetkileri `anon` ve `authenticated` rollerinden açıkça REVOKE edilir; yazma yalnız `katalog_yukle` (SECURITY DEFINER) içinden gider. (8 Aralık 2026, karar 413 ile değişti: önceki satır `tenant_id = jwt_tenant_id() AND is_user_admin()` ile doğrudan yazma veriyordu; bu, doğrulama kapısını atlatabilirdi.) **Açık nokta:** yönetici panelinin `taslak` ve `arsiv` satırlarını nasıl okuyacağı bu kararda yazılı değil; karar gelmeden okuma politikası yeniden tasarlanmadı.
+- `denetim_izi_yaz` tetiği → admin_audit_log (kural 11). (8 Aralık 2026, karar 413 ile değişti: M2'de tetik çağıran kaynağı da yazar, bkz. §4.1.)
 - Vitrinde görünen her tabloda `handle_supabase_webhook()` tetiği + route.ts handler dalı + INV-RENDER-2 satırı.
 - Slug deseni `^[a-z0-9]+(-[a-z0-9]+)*$`.
 
@@ -50,10 +66,27 @@ Venthub New alan eşlemesi: katalog.kok/dal/aile/urun → kategori/aile/model/go
 - Test verisi temizliği (devirde, tek migration): sipariş/ödeme/iade/kargo/teklif/sepet/proje tabloları önce depo dışına dökülür (kişisel veri), sonra bağımlılık sırasıyla TRUNCATE, sayaçlar sıfırlanır; durum makineleri ve ödeme defteri kuralları değişmez.
 
 ## 4. Doğrulama kapısı ve önizleme (karar 413)
-- `katalog_satir_dogrula(tablo, satir jsonb)` tek doğruluk kaynağı: zorunlu alan, desen, FK, yaprak kategori, teknik anahtar/tip, kademe, slug tekilliği; yayında ise EN ad/slug, görsel, uygulama etiketi, satıştaysa fiyat.
-- Her katalog tablosunda BEFORE INSERT/UPDATE tetiği bu fonksiyonu çağırır (service_role da atlayamaz); basit kurallar ayrıca CHECK.
-- `katalog_onizle(tablo, satirlar)`: yazmaz; satır başına ekle/güncelle/değişmez + hatalar + fark, parti içi ve DB çakışması.
-- `katalog_yukle(tablo, satirlar, kuru_kosu=true)`: tek hata → hiçbir satır yazılmaz; upsert (tenant, sku|kod). Panel formu, panel CSV ve katalog betiği aynı RPC. UnoPIM yok.
+İmzalar (8 Aralık 2026, karar 413 ile değişti: `p_tenant_id` eklendi, `katalog_yukle`'ye `p_kaynak` eklendi; önceki imzalarda kiracı hiç yoktu):
+- `katalog_satir_dogrula(tablo text, satir jsonb)` tek doğruluk kaynağı: zorunlu alan, desen, FK, yaprak kategori, teknik anahtar/tip, kademe, slug tekilliği; yayında ise EN ad/slug, görsel, uygulama etiketi, satıştaysa fiyat. Kiracı satırın kendi `tenant_id` alanından okunur (NOT NULL olduğu için her satırda vardır).
+- Her katalog tablosunda BEFORE INSERT/UPDATE tetiği bu fonksiyonu çağırır (service_role da atlayamaz); basit kurallar ayrıca CHECK. (8 Aralık 2026, karar 413 ile değişti: tetik fonksiyonu çağırdığı için M1'de değil M2'de kurulur, bkz. §6.)
+- `katalog_onizle(p_tenant_id uuid, p_tablo text, p_satirlar jsonb)`: yazmaz; satır başına ekle/güncelle/değişmez + hatalar + fark, parti içi ve DB çakışması. `p_tenant_id` `tenants` tablosunda yoksa reddeder.
+- `katalog_yukle(p_tenant_id uuid, p_tablo text, p_satirlar jsonb, p_kaynak text, p_kuru_kosu boolean DEFAULT true)`: SECURITY DEFINER; tek hata → hiçbir satır yazılmaz; upsert (`p_tenant_id`, sku|kod). `p_tenant_id` `tenants` tablosunda yoksa reddeder. Panel formu, panel CSV, katalog betiği ve UnoPIM paketi aynı RPC'den yazar. (8 Aralık 2026, karar 413 ile değişti: önceki metin "UnoPIM yok" diyordu; `unopim_paketi` artık geçerli çağıran kaynaktır.)
+
+### 4.1 Çağıran ayrımı (M2)
+(8 Aralık 2026, karar 413 ile eklendi.)
+- `katalog_yukle` girişte `p_kaynak` alır; değer kapalı liste: `'panel'` | `'katalog_betigi'` | `'unopim_paketi'`. Başka değer reddedilir.
+- RPC `set_config('katalog.cagiran', p_kaynak, true)` ile değeri işlem-yerel yazar (üçüncü parametre `true`: işlem bitince kaybolur).
+- Mevcut denetim tetiği `public.denetim_izi_yaz` (`supabase/migrations/20260909071451_denetim_izi_dml_tetikleri.sql`) bugün `auth.uid()` yazıyor; service_role bağlamında `actor` NULL kalıyor. M2'de tetik `current_setting('katalog.cagiran', true)` değerini `admin_audit_log`'a eklenecek yeni bir kolona (`cagiran_kaynak`) yazar; `auth.uid()` varsa `actor` ayrıca dolar. Tetiğin fail-closed davranışı korunur: denetim satırı yazılamazsa işlem geri alınır.
+- Bu desen depoda üretimde yeni; gölge DB'de üç kolla sınanır: (1) panel çağrısı, (2) servis çağrısı, (3) etiketsiz ya da doğrudan yazmanın reddi.
+- M2 eski site çalışırken canlı bir fonksiyonu (`denetim_izi_yaz`) ve bir tabloyu (`admin_audit_log`) değiştirir; diğer tabloların denetim satırlarında `cagiran_kaynak` NULL kalır. Geri alma bu yüzden yalnız DROP değildir (bkz. §6).
+- **Açık nokta (yetki):** `p_tenant_id` çağıranın kiracısıyla nasıl eşleşecek (panel çağrısında `jwt_tenant_id()` eşitliği ve `is_user_admin()`, servis çağrısında service_role) ve bu denetim RPC içinde nerede yapılacak, kararda yazılı değil. Eski yazma politikası bu denetimi taşıyordu; politika kalktığı için M2 planında açıkça yazılmalı, aksi hâlde SECURITY DEFINER bir RPC başka kiracıya yazdırabilir (kural 12).
+- **Açık nokta (ret yeri):** etiketsiz ya da doğrudan yazmanın hangi tetikte (doğrulama mı, denetim mi) reddedileceği kararda yazılı değil; M2 planında seçilir.
+- Gölgede `auth.uid()` NULL döner (create-migration becerisi, 25 Eylül 2026 ölçümü); panel kolunda `actor`'ın dolduğunu göstermek için oturum claim'inin ayarlanması gerekebilir, bu henüz ölçülmedi.
+
+### 4.2 Kolon sahiplik testi (INV-PIM-KOLON-1 önerisi)
+(8 Aralık 2026, karar 413 ile eklendi; öneridir, test henüz yok.)
+- Test, KATALOG departmanının yazacağı `docs/standards/pim-hatti-standard.md` cetveline bağlanır; cetvel henüz yok ve yazımı bu önerinin ön koşuludur (kural 1: cetvel yoksa yazımı işin kapsamındadır).
+- Denetlenen dört şey: (1) her `katalog_*` kolonunun cetvelde tam bir satırı vardır; (2) UnoPIM sahipli kolonlar `katalog_yukle` alan listesindedir; (3) site ya da sistem sahipli kolonlar o listede yoktur; (4) `tenant_id` her tabloda NOT NULL'dır.
 
 ## 5. Veri yükleme sırası
 1. Sözlükler (özellik, marka, kategori + karar 410 ara kademesi).
@@ -63,10 +96,11 @@ Venthub New alan eşlemesi: katalog.kok/dal/aile/urun → kategori/aile/model/go
 5. Webhook tetikleri toplu yüklemeden SONRA kurulur.
 
 ## 6. Geçiş sırası (her migration = prod, her biri Recep onayıyla; kural 13, kod önce)
+(8 Aralık 2026, karar 413 ile değişti: M1 ve M2 içerikleri yeniden yazıldı. Önceki M1 satırı doğrulama tetiğini tablolarla birlikte kuruyordu; tetik M2'deki fonksiyonu çağırdığından sıra çelişiyordu, tetikler M2'ye alındı. M1 ve M2 ayrı PR'dır, her biri ayrı sahip onayıyla birleşir ve birleşince prod'a otomatik uygulanır. Vitrin RPC'leri ve `vitrin_fiyat` karar 413'te ayrılmadığı için önceki gibi M2'de bırakıldı; ayrı bir migration'a bölünmesi OPS kararıdır.)
 | Adım | İçerik | Eski site | Geri alma |
 |---|---|---|---|
-| M1 | Yeni tablolar, CHECK, tetik, RLS, GRANT; veri yok | Çalışır | DROP |
-| M2 | Doğrulama/önizleme/yükleme + vitrin RPC'leri + vitrin_fiyat | Çalışır | DROP |
+| M1 (sahip onayı, kural 13) | Yeni tablolar, `tenant_id NOT NULL` (DEFAULT yok), kısıtlar (CHECK, FK), `updated_at` tetiği, yalnız okuma politikaları, `anon` ve `authenticated`'dan INSERT/UPDATE/DELETE REVOKE; veri yok, yazan fonksiyon yok | Çalışır | DROP |
+| M2 (sahip onayı, kural 13; M1'den sonra) | `katalog_satir_dogrula`, `katalog_onizle`, `katalog_yukle` (`p_tenant_id`, `p_kaynak`); katalog tablolarına doğrulama tetiklerinin bağlanması; çağıran ayrımı: `denetim_izi_yaz` değişikliği + `admin_audit_log.cagiran_kaynak` kolonu (§4.1); vitrin RPC'leri + vitrin_fiyat | Çalışır | Yeni fonksiyonlar ve tetikler DROP; `denetim_izi_yaz` önceki gövdesine döner; `cagiran_kaynak` kolonu DROP |
 | Yükleme | §5, kuru koşu + onay | Çalışır | TRUNCATE |
 | M3 | Webhook tetikleri (handler önce deploy, INV-RENDER-2) | Çalışır | DROP |
 | Önizleme | Yeni site yeni tablolardan; anon fiyat sızıntısı curl ile ölçülür | Çalışır | — |
