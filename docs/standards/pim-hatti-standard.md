@@ -14,9 +14,10 @@
 
 - **UnoPIM ürün verisinin kaynağıdır, siteye yazan değildir.** Yerel çalışma tezgâhıdır (Docker, bu makine);
   kiracıya açılmaz. Çıktısı bir **katalog paketi**dir (dosya).
-- **Siteye yazmanın tek yolu `katalog_yukle(tablo, satirlar, kuru_kosu)` RPC'sidir** (karar 413). Panel formu,
-  panel CSV'si ve katalog betiği aynı RPC'yi çağırır. Doğrulama `katalog_satir_dogrula` tetiğinde yaşar;
-  service_role da atlayamaz. Önce `katalog_onizle` ile kuru koşu, sonra yazım.
+- **Siteye yazmanın tek yolu `katalog_yukle(p_tenant_id, p_tablo, p_satirlar, p_kaynak, p_kuru_kosu)`
+  RPC'sidir** (karar 413; imza şema taslağı §4, ALTYAPI ile eşitlendi). Panel formu, panel CSV'si, katalog betiği ve
+  UnoPIM paketi aynı RPC'yi çağırır. Doğrulama `katalog_satir_dogrula` içinde yaşar; tablolarda doğrudan yazma
+  yetkisi yoktur. Önce `katalog_onizle(p_tenant_id, p_tablo, p_satirlar)` ile kuru koşu, sonra yazım.
 - **Eski köprünün Supabase'e doğrudan yazma kolu açılmaz.** `scripts/pim/unopim-kopru.cjs` yalnız okuma kolu ve
   gölge karşılaştırması (`pim_golge`) olarak kalır. Karar 36 (2026-09-22) ve karar 184 (2026-09-29) içindeki
   "köprü PIM'den Supabase'e tek yazıcı" tarifi **karar 413 ile değişti** (OPS hükmü, 8 Aralık 2026).
@@ -25,11 +26,13 @@
 
 ## 2. Kiracı (firma alanı)
 
-Paket **kiracı taşımaz**. Her satırın `tenant_id`'si, `katalog_yukle`'yi çağıranın oturumundan
-(`jwt_tenant_id()`, kolon varsayılanı) gelir; upsert anahtarı (tenant, sku) ya da (tenant, kod) olduğu için aynı
-paket başka bir kiracıda çağrılırsa o kiracının satırlarını yazar, başkasınınkine dokunamaz. Pakette `tenant_id`
-alanı bulunursa RPC satırı reddeder: kiracıyı paket değil, çağıranın kimliği belirler (kural 12; yetki
-`app_metadata`'dan). Bugün tek kiracı (VentHub) vardır; katalog betiği VentHub yöneticisinin oturumuyla çağırır.
+Paket **kiracı taşımaz**; satırlarda `tenant_id` alanı bulunmaz, bulunursa RPC satırı reddeder. Kiracı tek bir
+yerden, çağrının `p_tenant_id` parametresinden gelir (şema taslağı K2: kolonda DEFAULT yok, sabit kiracı yok).
+Upsert anahtarı (`p_tenant_id`, sku|kod) olduğu için aynı paket başka bir kiracıyla çağrılırsa o kiracının
+satırlarını yazar, başkasınınkine dokunamaz. RPC `p_tenant_id`'nin `tenants` tablosunda var olduğunu denetler.
+**Ek şart (kural 12):** RPC SECURITY DEFINER olduğu için yalnız varlık denetimi yetmez; panelden gelen çağrıda
+`p_tenant_id = jwt_tenant_id()` (yetki `app_metadata`'dan) zorunludur, katalog betiği ve UnoPIM paketi yalnız
+service_role ile çağırır. Bugün tek kiracı (VentHub) vardır; katalog betiği onun kimliğini açıkça verir.
 Kiracıya özel açıklama ve kampanya metni pakete girmez, panelde doğar (§3, Y).
 
 ## 3. Kolon sahiplik tablosu
@@ -84,9 +87,10 @@ Açık kalemler (taslakta karar yok; tablolar inmeden kapanır):
 
 ## 5. Tek yazıcı kapısı
 
-- `katalog_yukle` çağrı kaynağını alır (`paket` ya da `panel`). `katalog_satir_dogrula` §3 tablosundaki kolon
-  kümesine göre karşı yazıcının kolonu dolu gelirse satırı reddeder.
-- Denetim izi (`admin_audit_log`) çağıranı ve kaynağı ayrı yazar. Bugünkü tetik service_role'de çağıranı boş
+- `katalog_yukle` çağrı kaynağını `p_kaynak` ile alır; kapalı liste `'panel'` | `'katalog_betigi'` |
+  `'unopim_paketi'`. §3'teki **P** sütunu `katalog_betigi` ve `unopim_paketi`, **Y** sütunu `panel` demektir.
+  `katalog_satir_dogrula` §3 tablosundaki kolon kümesine göre karşı yazıcının kolonu dolu gelirse satırı reddeder.
+- Denetim izi (`admin_audit_log`) çağıranı ve kaynağı (`cagiran_kaynak` kolonu) ayrı yazar. Bugünkü tetik service_role'de çağıranı boş
   yazıyor (`supabase/migrations/20260909071451_denetim_izi_dml_tetikleri.sql`). Yeni tetikte bu boşluk kapanır;
   bu, beş koşulun üçüncüsünün 413'teki karşılığıdır (Altyapı, migration, sahip onayı).
 - **Kapı testi (Altyapı, tablolar inince):** bu dosyadaki §3 tablosunu okuyup RPC'nin kolon kümeleriyle
@@ -97,7 +101,7 @@ Açık kalemler (taslakta karar yok; tablolar inmeden kapanır):
 | Koşul (rec357-faz2 §12) | 413 çerçevesinde | Sahip | Durum (8 Aralık 2026) |
 |---|---|---|---|
 | 1 Kolon sahiplik cetveli + conformance | Bu dosya (§3) + `INV-PIM-SAHIPLIK-1` | KATALOG cetvel, ALTYAPI test | Cetvel taslak; test tablolar inince |
-| 2 Dört admin yazma yolu salt-okuma | Panel formu ve CSV yeni tablolarda `katalog_yukle(kaynak=panel)` çağırır; P kolonlarını RPC reddeder | URUN, ALTYAPI | Açık; yeni site panel işiyle |
+| 2 Dört admin yazma yolu salt-okuma | Panel formu ve CSV yeni tablolarda `katalog_yukle(p_kaynak='panel')` çağırır; P kolonlarını RPC reddeder | URUN, ALTYAPI | Açık; yeni site panel işiyle |
 | 3 Köprü rolü migration'ı | Köprü yazmadığı için rol gereksiz; yerine denetim izinde çağıran ve kaynak ayrımı (§5) | ALTYAPI (migration, sahip onayı) | Açık |
 | 4 Kiracı kararı yazılı | §2 | KATALOG | Yazıldı (bu taslak) |
 | 5 Kimlik/slug/ad politikası | §4 + paket üreticisi | KATALOG | Kural yazıldı; üretici sırada |
