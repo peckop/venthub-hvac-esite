@@ -23,8 +23,20 @@ Supabase (tüm müşteri verisi, Frankfurt) · DO+Coolify (Amsterdam; 26 Kasım 
 ## Türkiye'de barındırma (fiyat 2026-11-25)
 Natro XCloud TR 8 GB ₺1.518/ay (indirimli) · Turhost VDS TR 8 GB $24,99 → $72,79 (İstanbul) · Radore Cloud 8 GB $29,5 (İstanbul) · Turkcell/TT/Bulutistan teklifle. Supabase self-host: en az 4 GB, önerilen 8 GB+. Tuzak: Natro "Sanal Sunucu" ve Turhost "VPS Plus" Hollanda'da. Docker/KVM satıştan teyit edilmeli. Dört firmanın ayrıntılı ölçümü aşağıda: "Türkiye'de sunucu sağlayıcı ölçümü (2026-11-26)".
 
-## Hüküm (2026-11-25, Recep kararı bekliyor)
+## Hüküm (2026-11-25; sahip yönü 2026-12-08'de verildi)
 Seçenek A: yurt dışında kal, her işleyenle standart sözleşme + bildirim (sağlayıcılar imzalamayabilir). Seçenek B: veri Türkiye'de (self-host Supabase + Coolify), e-posta/SMS için Türk sağlayıcı ya da sözleşme. OPS önerisi B, Design canlı taşımasıyla birlikte.
+
+### Karar ve gidişat (2026-12-08, ana kart OPS-647)
+Bu konu sorulduğunda ilk okunacak yer burasıdır; arama yapmadan önce bu bölüme ve OPS-647 kartına bakılır.
+
+- **Yön (sahip, 8 Aralık 2026): Seçenek B.** Müşteri verisi Türkiye'de durur. Sunucu yüksek ihtimalle Netinternet grubunda kurulur (aynı tüzel kişinin İlkbyte markası: 27 Kasım hükmü İlkbyte Enterprise I idi, Netinternet VDS ürünü Ekim kesintisi yüzünden elenmişti; ürün seçimi sahibe ayrıca sorulur); Supabase o sunucuda kendi barındırmamızla çalışır ve yeni sitenin canlıya geçişi aynı sunucuda çözülür.
+- **Takvim bağı:** şirket kuruluşu Ocak-Şubat 2027 bekleniyor. Vergi numarası ya da kurumsal e-posta isteyen sağlayıcılara (Turkcell Bulut, Bulutistan, Türk Telekom Bulut) kuruluştan sonra bakılır; o yazışmalar OPS-428 ve OPS-497 kartlarında beklemededir.
+- **Bugünkü durum (ölçüm 26 Kasım):** Supabase `eu-central-1` (Frankfurt), site sunucusu DigitalOcean Amsterdam. İkisi de yurt dışında.
+- **Sonuç 1, yeni şema:** yeni sitenin katalog tabloları ve yazma kapısı (ALT-245 M1 ve M2, PR 2807 ve PR 2816; hazır, yeşil, birleşmedi) Frankfurt'taki veritabanına kurulmaz. Aynı migration dosyaları Türkiye'deki veritabanı kurulunca oraya uygulanır. Birleştirme onayı sorusu (OPS-646) bu yüzden askıdadır.
+- **Sonuç 2, sıra:** (1) Netinternet grubunda sunucu (öneri İlkbyte Enterprise I), (2) Coolify ve kendi barındırdığımız Supabase, (3) şema ve yeni katalog migration'ları, (4) UnoPIM'den ürün verisinin yazma kapısıyla yüklenmesi, (5) yeni site, (6) eski veritabanından sipariş ve üye kayıtlarının taşınması, alan adının çevrilmesi. Sunucunun satın alınması (hesap ve ödeme) sahibin adımıdır.
+- **Bu kaydın yazılma sebebi:** 8 Aralık'ta OPS bu defteri okumadan yeni tabloları bugünkü veritabanına kurmayı önerdi; yön kayıtta "karar bekliyor" diye durduğu için gözden kaçtı. Veritabanı, migration ya da barındırma kararı verilmeden önce bu bölüm okunur.
+
+İlgili kayıtlar: OPS-394 ve OPS-398 (ölçüm), OPS-428 ve OPS-497 (sağlayıcı yazışmaları), OPS-646 (askıdaki birleştirme sorusu), OPS-180 (yeni site geçişi ana kartı), `docs/defter/yeni-site-gecis.md`, `docs/plans/yeni-site-katalog-sema-taslak-2026-11-01.md`, `docs/standards/barindirma-standard.md`.
 ## Ölçülmedi
 Sağlayıcı imza kararları; firmaların yazılı cevapları ve yayımlanmış sözleşme/sertifika dosyalarının içeriği; Twilio/iyzico konumu; e-fatura/e-defter yurt içi saklama (VUK 509 resmî metni); aydınlatma metni.
 ## Yeniden ölçme tetikleyicisi
