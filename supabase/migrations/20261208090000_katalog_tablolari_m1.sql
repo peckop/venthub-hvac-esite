@@ -61,6 +61,13 @@
 --   mahal 30; fark mahal kaynak kümesinden, 8 Aralık). ⚠uygulama_mahal.hikaye_gorsel'e kısıt KONMADI: kaynaktaki 3 değer prototip
 --   göreli yoludur ('../../assets/mekan/fabrika.png', magaza.jpg); paket medya adresine çevirdiğinde kısıt eklenir.
 -- · katalog_model tablo yorumuna adres geri çözümü notu eklendi.
+-- REVİZYON 1 EK 3 (OPS kararı, 8 Aralık 2026):
+-- · vitrin_ayari.satis_kipi: NOT NULL KALKTI; varsayılan ve CHECK yok. Yazıcısı olmayan yer tutucudur; satış kipinin tek
+--   kaynağı site_settings.satis_kipi'dir (pim-hatti-standard.md satır 67, satis-kipi-gecis-standard.md). Zorunlu bırakmak,
+--   hiçbir yazıcının bilmediği bir değeri her satır için dayatırdı.
+-- · vitrin_ayari.stok_gosterimi: NOT NULL kalır, DEFAULT 'gizle' eklendi. CHECK listesi ('sor', 'goster', 'gizle'); 'gizle' en
+--   kapalı değerdir (vitrinde hiçbir stok bilgisi gösterilmez, stok adedi görünmez). 'sor' stok adedini göstermez ama "stok sor"
+--   çağrısı gösterir, 'goster' adedi açar. Açıkça NULL yazmak yine reddedilir (23502).
 -- Bu revizyon KAPSAMINDA DEĞİL (sonraki migration): teklif-sektör eşlemesi ve marka satırı kaynak URL'si. uygulama_alani.durum
 -- değişmedi (kaynaktaki 'onayli' eşlemesi yükleme kuralıdır).
 --
@@ -1020,10 +1027,10 @@ create table if not exists public.vitrin_ayari (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null,
   garanti_yil smallint,
-  stok_gosterimi text not null,
+  stok_gosterimi text not null default 'gizle',
   sirket jsonb not null default '{}',
   yasal_deger jsonb not null default '{}',
-  satis_kipi text not null,
+  satis_kipi text,
   durum text not null default 'taslak',
   kaynak text,
   created_at timestamptz not null default now(),
