@@ -237,6 +237,8 @@ describe('INV-ISTEM-SINIFI-1 · SABOTAJ', () => {
  * Statik kol: zarf etiketi adı kod satırında yalnız sınıflayıcıda yazılır. Aşağıdaki sayılar 8 Aralık 2026'da kalan
  * yerel desenlerdir (bir kısmı blok ya da gövde soyar; pencere kilidi ve söz defteri taşıması ARC-352, ARC-380).
  * Sayı yalnız AZALIR: yeni satır ya da yeni dosya kırmızıdır; taşınan satırın sayısı burada düşürülür.
+ * Sınır (dürüstlük, kazara kopyayı yakalar): sayım satır bazlıdır (borçlu satıra eklenen etiket görünmez), yalnız
+ * .js/.cjs/.mjs taranır (Python ve TS betikleri dışarıda), parçalanmış dize ve genel `<[a-z-]+>` deseni yakalanmaz.
  */
 const YEREL_DESEN_BORCU: Record<string, number> = {
   '.claude/hooks/hafiza-sorusu-yonlendirme.cjs': 1, // kasıtlı yedek: sınıflayıcı yüklenemezse
@@ -248,7 +250,8 @@ const YEREL_DESEN_BORCU: Record<string, number> = {
 
 function yerelDesenler(dosyalar: Array<[string, string]>): Record<string, number> {
   const etiketler = (req(SINIF) as { ZARF_ETIKETLERI: string[] }).ZARF_ETIKETLERI
-  const re = new RegExp(`(?<![-A-Za-z0-9_])(${etiketler.join('|')})(?![-A-Za-z0-9_])|command-[(][?]:`)
+  // Etiketin solunda ad karakteri yok, ya da regex kaçışı var (\b, \n, \r, \t); `command-(` ve `command-[` parçalı yazımdır.
+  const re = new RegExp(`(?:(?<![-A-Za-z0-9_])|(?<=\\\\[bnrt]))(${etiketler.join('|')})(?![-A-Za-z0-9_])|command-[(\\[]`)
   const sayim: Record<string, number> = {}
   for (const [ad, metin] of dosyalar) {
     const n = metin.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && re.test(l)).length
@@ -273,6 +276,9 @@ describe('INV-ISTEM-SINIFI-1 · statik kol: tüketicide yeni yerel etiket deseni
     const yeni = 'scripts/board/yeni-kanca.cjs'
     expect(yerelDesenler([[yeni, 'if (/<task-notification\b/.test(p)) return']])).toEqual({ [yeni]: 1 })
     expect(yerelDesenler([[yeni, "const L = ['side-sessions-event']"]])).toEqual({ [yeni]: 1 })
+    for (const kacak of ['/\\btask-notification\\b/', '/<command-(name|args)>/', '/<local-command-(stdout|caveat)>/', '/<command-[a-z]+>/']) {
+      expect(yerelDesenler([[yeni, kacak]]), kacak).toEqual({ [yeni]: 1 })
+    }
     expect(yerelDesenler([[yeni, '// <task-notification> taranmaz\n * <agent-message>']])).toEqual({})
   })
 })
