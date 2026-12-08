@@ -28,8 +28,8 @@
 --   indeks (kiracı, marka, seri_kodu) var. Üst aile sayfası bağı: ust_aile_id (aşağıda katalog_ust_aile).
 -- · katalog_model_gorsel: foto_turu ('model' | 'seri') NOT NULL eklendi (kaynakta fotografTuru: 'seri-foto' 712, 'model-foto' 21,
 --   boş 433; seri fotoğrafı model fotoğrafı gibi sunulmaz). yol_kiraci_ck KALDIRILDI: kaynaktaki 1128 yolun 1128'i mutlak
---   https medya adresidir (kiracı kimliği ile başlamaz). Yerine yol ~ '^https://' kondu. ⚠İzinli host listesi (kaynakta tek host:
---   medya.venthub.com.tr) tabloda DEĞİL, M2 doğrulamasındadır. (kiracı, model, yol) UNIQUE KALIYOR: VRT-16258'de 6 girdinin
+--   https medya adresidir (kiracı kimliği ile başlamaz). Yerine önce yol ~ '^https://' kondu; EK 2'de medya host desenine
+--   daraltıldı (aşağıda). (kiracı, model, yol) UNIQUE KALIYOR: VRT-16258'de 6 girdinin
 --   4'ü tekildir; tekrarlı girdiler pakette tekilleştirilir (veritabanı tekrarı reddeder).
 -- · katalog_model_kademe: etiket_tr, etiket_en, basinc_turu ('statik' | 'toplam', boş olabilir) eklendi; kaynak text → jsonb
 --   (NOT NULL kalır; tek metin, {tr,en} nesnesi ya da formülle üretilen eğri için {"tur":"turetilmis","yontem":...}; boş,
@@ -42,6 +42,23 @@
 --   frequency-converters, speed-controllers, spare-parts-sensors, mekanik-aksesuar) bu tabloya gider.
 -- · katalog_ust_aile (yeni): kaynaktaki aileSayfa (17 üst aile sayfası, 53 seri; her seri tek üst aile altında).
 -- · uygulama_mahal: hikaye_* kolonları eklendi (kaynakta 8 mahalde hikaye nesnesi).
+-- REVİZYON 1 EK 2 (güvenlik denetçisi bulguları; her kısıt gölgede gerçek kaynak değerleriyle ölçüldü):
+-- · katalog_aile.kod (YENİ, NOT NULL, desenli, UNIQUE (kiracı, kod)): kaynaktaki seri kimliği (K.aile ve adres.json aile
+--   anahtarı; 104 seride 104 tekil). Değişmeyen iş anahtarıdır: slug değişebilir, upsert hedefi (kiracı, kod) olur.
+--   seri_kodu ayrı kalır (ürün kodu eşlemesi, boş olabilir, tekil değil).
+-- · MEDYA ADRESİ DESENİ: katalog_model_gorsel.yol, katalog_aile.kapak_gorsel_yol, katalog_kategori.gorsel_yol,
+--   katalog_marka.logo_yol ve katalog_marka.foto_yollari (her öğe) ^https://medya\.venthub\.com\.tr/[^\s"'()<>\\]+$
+--   desenine uymak zorundadır. Kullanıcı bilgisi hilesi (https://medya.venthub.com.tr@kotu.example/), başka host, hostsuz
+--   https:// ve ( ) " ' < > \ ya da boşluk içeren değer reddedilir. Kaynakta 1836 görsel yolunun ve 98 seri kapağının
+--   tamamı uyar; kategori görseli ve marka logo/foto için kaynakta değer YOKTUR (kısıt politika olarak kondu).
+--   ⚠Host sabittir: çok kiracılı genişlemede (Faz 2) kiracıya özel medya host'u gelirse bu kısıtlar migration ile değişir.
+-- · katalog_marka.web_url: yalnız '^https://' idi; kullanıcı bilgisi hilesi geçiyordu. Host kısmı [A-Za-z0-9.-] ve isteğe
+--   bağlı port olacak biçimde daraltıldı (kaynaktaki 5 adresin 5'i uyar).
+-- · SİTE İÇİ ADRES: uygulama_alani.adres_tr/en ve uygulama_mahal.adres_tr/en dile göre '/tr/' ya da '/en/' ile başlayan,
+--   küçük harf-rakam-tire parçalı yoldur ('//host', mutlak adres, boşluk, büyük harf ve sondaki '/' reddedilir). Kaynakta 40
+--   adresin 40'ı uyar (alan 18, mahal 22). ⚠uygulama_mahal.hikaye_gorsel'e kısıt KONMADI: kaynaktaki 3 değer prototip
+--   göreli yoludur ('../../assets/mekan/fabrika.png', magaza.jpg); paket medya adresine çevirdiğinde kısıt eklenir.
+-- · katalog_model tablo yorumuna adres geri çözümü notu eklendi.
 -- Bu revizyon KAPSAMINDA DEĞİL (sonraki migration): teklif-sektör eşlemesi ve marka satırı kaynak URL'si. uygulama_alani.durum
 -- değişmedi (kaynaktaki 'onayli' eşlemesi yükleme kuralıdır).
 --
@@ -77,9 +94,12 @@
 --   emsaldeki (20260923083021_url_takma_adlari.sql) ayrık kalıp gereksizdir. Çapraz satır kuralları (kategori üst+1 ve
 --   döngü yok, yaprak kategori, bölüm kalemi kategorisi, satıştaysa fiyat, eğri x artan, ebeveyn yayında) CHECK ile
 --   yazılamaz; M2 doğrulamasındadır.
--- · İŞ TEKİLLİKLERİ: her tabloda upsert anahtarı (kiracı + sku ya da kod) ve taslakta yazılı slug tekillikleri UNIQUE
---   olarak vardır; katalog_yukle'nin ON CONFLICT hedefi olarak M2'nin ihtiyacıdır. Kategori, aile, üst aile ve yazı slug
---   tekilliği vardır. MODELDE slug tekilliği YOKTUR (adres dizgisi tekildir, bkz. REVİZYON 1). Aynı URL öneki altındaki
+-- · İŞ TEKİLLİKLERİ: iki tablo dışında her tabloda kiracı + doğal anahtar UNIQUE'tir (sku, kod, anahtar ya da ebeveyn
+--   bağlarının birleşimi; gölgede pg_constraint'ten sayıldı) ve taslakta yazılı slug tekillikleri de vardır;
+--   katalog_yukle'nin ON CONFLICT hedefi olarak M2'nin ihtiyacıdır. İSTİSNALAR: katalog_model_stok (anahtar PK model_id,
+--   1:1 yan tablo) ve katalog_kategori_sss (doğal anahtarı YOK: kaynakta soru-cevaplar kategori başına sıralı dizidir,
+--   kimliksizdir; yükleme biçimi, kategori başına sil-yaz ya da (kiracı, kategori, sıra) tekilliği, Katalog ile M2'de
+--   kararlaştırılır). Kategori, aile, üst aile ve yazı slug tekilliği vardır. MODELDE slug tekilliği YOKTUR (adres dizgisi tekildir, bkz. REVİZYON 1). Aynı URL öneki altındaki
 --   (urunler/) kategori, seri, üst aile ve model adreslerinin TABLOLAR ARASI çakışmaması CHECK ya da UNIQUE ile yazılamaz;
 --   M2 doğrulamasındadır (adres.json "denetim" kuralı).
 -- · YAYINDA CHECK (taslak §4'teki basit satır kuralları): kategori yayında ise EN ad dolu (EN slug, baslik=false satırlar için
@@ -158,13 +178,14 @@ create table if not exists public.katalog_kategori (
   constraint katalog_kategori_slug_tr_ck check (slug_tr ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_kategori_slug_en_ck check (slug_en is null or slug_en ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_kategori_baslik_slug_ck check (baslik or (slug_tr is not null and slug_en is not null)),
+  constraint katalog_kategori_gorsel_yol_medya_ck check (gorsel_yol is null or gorsel_yol ~ '^https://medya\.venthub\.com\.tr/[^\s"''()<>\\]+$'),
   constraint katalog_kategori_yayinda_en_ck check (durum <> 'yayinda' or coalesce(btrim(ad_en), '') <> ''),
   constraint katalog_kategori_kod_uq unique (tenant_id, kod),
   constraint katalog_kategori_slug_tr_uq unique (tenant_id, slug_tr),
   constraint katalog_kategori_slug_en_uq unique (tenant_id, slug_en),
   constraint katalog_kategori_ust_fk foreign key (tenant_id, ust_id) references public.katalog_kategori (tenant_id, id)
 );
-comment on table public.katalog_kategori is 'Kategori ağacı, 3 kademe (karar 410). Kod kanonik EN; görünen adres dile göre slug_tr/slug_en (karar 407). baslik=true: sayfasız başlık düğümü, slug boş olabilir (yalnız o satırda). Birincil ebeveyn ust_id; ikinci yerleşimler katalog_kategori_baglanti. Slug tekilliği yalnız dolu değerlerde geçerlidir (NULL''lar ayrı sayılır). ALT-245 M1.';
+comment on table public.katalog_kategori is 'Kategori ağacı, 3 kademe (karar 410). Kod kanonik EN; görünen adres dile göre slug_tr/slug_en (karar 407). baslik=true: sayfasız başlık düğümü, slug boş olabilir (yalnız o satırda). Birincil ebeveyn ust_id; ikinci yerleşimler katalog_kategori_baglanti. Slug tekilliği yalnız dolu değerlerde geçerlidir (NULL''lar ayrı sayılır). gorsel_yol doluysa medya.venthub.com.tr adresidir. ALT-245 M1.';
 create index if not exists katalog_kategori_ust_idx on public.katalog_kategori (tenant_id, ust_id);
 alter table public.katalog_kategori enable row level security;
 revoke all on table public.katalog_kategori from public, anon, authenticated;
@@ -271,12 +292,20 @@ create table if not exists public.katalog_marka (
   constraint katalog_marka_durum_ck check (durum in ('taslak', 'yayinda', 'arsiv')),
   constraint katalog_marka_kod_ck check (kod ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_marka_slug_ck check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-  constraint katalog_marka_web_url_https_ck check (web_url is null or web_url ~ '^https://'),
+  constraint katalog_marka_web_url_https_ck check (web_url is null or web_url ~ '^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[^\s"''()<>\\]*)?$'),
+  constraint katalog_marka_logo_yol_medya_ck check (logo_yol is null or logo_yol ~ '^https://medya\.venthub\.com\.tr/[^\s"''()<>\\]+$'),
+  constraint katalog_marka_foto_yollari_medya_ck check (
+    cardinality(foto_yollari) = 0
+    or (
+      array_to_string(foto_yollari, E'\n') ~ '^https://medya\.venthub\.com\.tr/[^\s"''()<>\\]+(\nhttps://medya\.venthub\.com\.tr/[^\s"''()<>\\]+)*$'
+      and length(array_to_string(foto_yollari, E'\n')) - length(replace(array_to_string(foto_yollari, E'\n'), E'\n', '')) = cardinality(foto_yollari) - 1
+    )
+  ),
   constraint katalog_marka_kurulus_yili_ck check (kurulus_yili is null or kurulus_yili between 1800 and 2100),
   constraint katalog_marka_kod_uq unique (tenant_id, kod),
   constraint katalog_marka_slug_uq unique (tenant_id, slug)
 );
-comment on table public.katalog_marka is 'Marka bilgisi. yetkili_distributor liste gelene kadar hepsi false (taslak §7 madde 5). ALT-245 M1.';
+comment on table public.katalog_marka is 'Marka bilgisi. yetkili_distributor liste gelene kadar hepsi false (taslak §7 madde 5). logo_yol ve foto_yollari (her öğe) medya.venthub.com.tr adresidir; web_url https ve kullanıcı bilgisiz host içerir. ALT-245 M1.';
 alter table public.katalog_marka enable row level security;
 revoke all on table public.katalog_marka from public, anon, authenticated;
 grant select on table public.katalog_marka to anon, authenticated;
@@ -339,6 +368,7 @@ create table if not exists public.katalog_aile (
   marka_id uuid not null,
   kategori_id uuid not null,
   ust_aile_id uuid,
+  kod text not null,
   seri_kodu text,
   ad_tr text not null,
   ad_en text,
@@ -357,16 +387,19 @@ create table if not exists public.katalog_aile (
   constraint katalog_aile_tenant_fk foreign key (tenant_id) references public.tenants (id),
   constraint katalog_aile_tenant_id_uq unique (tenant_id, id),
   constraint katalog_aile_durum_ck check (durum in ('taslak', 'yayinda', 'arsiv')),
+  constraint katalog_aile_kod_ck check (kod ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_aile_slug_tr_ck check (slug_tr ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_aile_slug_en_ck check (slug_en is null or slug_en ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  constraint katalog_aile_kapak_gorsel_yol_medya_ck check (kapak_gorsel_yol is null or kapak_gorsel_yol ~ '^https://medya\.venthub\.com\.tr/[^\s"''()<>\\]+$'),
   constraint katalog_aile_yayinda_en_ck check (durum <> 'yayinda' or (coalesce(btrim(ad_en), '') <> '' and slug_en is not null)),
+  constraint katalog_aile_kod_uq unique (tenant_id, kod),
   constraint katalog_aile_slug_tr_uq unique (tenant_id, slug_tr),
   constraint katalog_aile_slug_en_uq unique (tenant_id, slug_en),
   constraint katalog_aile_marka_fk foreign key (tenant_id, marka_id) references public.katalog_marka (tenant_id, id),
   constraint katalog_aile_kategori_fk foreign key (tenant_id, kategori_id) references public.katalog_kategori (tenant_id, id),
   constraint katalog_aile_ust_aile_fk foreign key (tenant_id, marka_id, ust_aile_id) references public.katalog_ust_aile (tenant_id, marka_id, id)
 );
-comment on table public.katalog_aile is 'Seri, vitrin birimi. seri_kodu boş olabilir ve tekil DEĞİLDİR (eşleme kuralı Katalog''da; arama indeksi var). ust_aile_id doluysa üst aile aynı markadadır (kompozit FK, MATCH SIMPLE: boşken denetlenmez). Kategori yaprak olmalı kuralı M2 doğrulamasındadır (çapraz satır). ALT-245 M1.';
+comment on table public.katalog_aile is 'Seri, vitrin birimi. kod: kaynaktaki seri kimliği, değişmeyen iş anahtarı ve upsert hedefi (kiracı, kod); slug değişebilir. seri_kodu boş olabilir ve tekil DEĞİLDİR (eşleme kuralı Katalog''da; arama indeksi var). ust_aile_id doluysa üst aile aynı markadadır (kompozit FK, MATCH SIMPLE: boşken denetlenmez). Kategori yaprak olmalı kuralı M2 doğrulamasındadır (çapraz satır). ALT-245 M1.';
 create index if not exists katalog_aile_marka_seri_idx on public.katalog_aile (tenant_id, marka_id, seri_kodu);
 create index if not exists katalog_aile_kategori_idx on public.katalog_aile (tenant_id, kategori_id);
 create index if not exists katalog_aile_ust_aile_idx on public.katalog_aile (tenant_id, ust_aile_id);
@@ -418,7 +451,7 @@ create table if not exists public.katalog_model (
   constraint katalog_model_sku_uq unique (tenant_id, sku),
   constraint katalog_model_aile_fk foreign key (tenant_id, aile_id) references public.katalog_aile (tenant_id, id)
 );
-comment on table public.katalog_model is 'SKU. Slug tekil DEĞİLDİR (kaynakta aynı slug''lı modeller var); adres <slug>-p-<sku> ve adres dizgisi (kiracı, slug || ''-p-'' || lower(sku)) TR ve EN için tekildir. teknik anahtarları katalog_ozellik sözlüğündedir. ekstra: katalog tablosundan gelen ek satırlar, dizi olarak [ {tr,en} etiket, değer, birim ] üçlüleri (kaynakta lineo-quiet, model düzeyinde); kontrol: hız kontrol tipi (kaynakta kademeli), boş olmayan metin. Satıştaysa geçerli standart fiyat şartı M2 doğrulamasındadır. ALT-245 M1.';
+comment on table public.katalog_model is 'SKU. Slug tekil DEĞİLDİR (kaynakta aynı slug''lı modeller var); adres <slug>-p-<sku> ve adres dizgisi (kiracı, slug || ''-p-'' || lower(sku)) TR ve EN için tekildir. Adres slug ve sku''ya bölünmez; arama aynı ifadeyle eşitlik araması yapar (indeks bunu karşılar). teknik anahtarları katalog_ozellik sözlüğündedir. ekstra: katalog tablosundan gelen ek satırlar, dizi olarak [ {tr,en} etiket, değer, birim ] üçlüleri (kaynakta lineo-quiet, model düzeyinde); kontrol: hız kontrol tipi (kaynakta kademeli), boş olmayan metin. Satıştaysa geçerli standart fiyat şartı M2 doğrulamasındadır. ALT-245 M1.';
 create index if not exists katalog_model_aile_idx on public.katalog_model (tenant_id, aile_id);
 create index if not exists katalog_model_slug_tr_idx on public.katalog_model (tenant_id, slug_tr);
 create index if not exists katalog_model_slug_en_idx on public.katalog_model (tenant_id, slug_en);
@@ -453,11 +486,11 @@ create table if not exists public.katalog_model_gorsel (
   constraint katalog_model_gorsel_tenant_id_uq unique (tenant_id, id),
   constraint katalog_model_gorsel_durum_ck check (durum in ('taslak', 'yayinda', 'arsiv')),
   constraint katalog_model_gorsel_foto_turu_ck check (foto_turu in ('model', 'seri')),
-  constraint katalog_model_gorsel_yol_https_ck check (yol ~ '^https://'),
+  constraint katalog_model_gorsel_yol_medya_ck check (yol ~ '^https://medya\.venthub\.com\.tr/[^\s"''()<>\\]+$'),
   constraint katalog_model_gorsel_model_yol_uq unique (tenant_id, model_id, yol),
   constraint katalog_model_gorsel_model_fk foreign key (tenant_id, model_id) references public.katalog_model (tenant_id, id)
 );
-comment on table public.katalog_model_gorsel is 'Model galerisi. yol mutlak https medya adresidir (izinli host listesi M2 doğrulamasında). foto_turu: model = modelin kendi fotoğrafı, seri = seri fotoğrafı (model fotoğrafı gibi sunulmaz); varsayılanı yoktur. Aynı yol bir modelde bir kez bulunur (kaynaktaki tekrarlar pakette tekilleştirilir). ALT-245 M1.';
+comment on table public.katalog_model_gorsel is 'Model galerisi. yol mutlak https medya adresidir ve medya.venthub.com.tr host''una sabittir (kullanıcı bilgisi, başka host, hostsuz adres, boşluk ve ( ) " '' < > \ reddedilir; çok kiracılı genişlemede host değişirse kısıt migration ile değişir). foto_turu: model = modelin kendi fotoğrafı, seri = seri fotoğrafı (model fotoğrafı gibi sunulmaz); varsayılanı yoktur. Aynı yol bir modelde bir kez bulunur (kaynaktaki tekrarlar pakette tekilleştirilir). ALT-245 M1.';
 create index if not exists katalog_model_gorsel_model_idx on public.katalog_model_gorsel (tenant_id, model_id, sira);
 alter table public.katalog_model_gorsel enable row level security;
 revoke all on table public.katalog_model_gorsel from public, anon, authenticated;
@@ -667,10 +700,12 @@ create table if not exists public.uygulama_alani (
   constraint uygulama_alani_tenant_id_uq unique (tenant_id, id),
   constraint uygulama_alani_durum_ck check (durum in ('taslak', 'yayinda', 'arsiv')),
   constraint uygulama_alani_kod_ck check (kod ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  constraint uygulama_alani_adres_tr_ck check (adres_tr is null or adres_tr ~ '^/tr/[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$'),
+  constraint uygulama_alani_adres_en_ck check (adres_en is null or adres_en ~ '^/en/[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$'),
   constraint uygulama_alani_kod_uq unique (tenant_id, kod),
   constraint uygulama_alani_kume_fk foreign key (tenant_id, kume_id) references public.uygulama_kumesi (tenant_id, id)
 );
-comment on table public.uygulama_alani is 'Uygulama alanı (uygulama-alani.json alanlar). Küme bağı isteğe bağlı. ALT-245 M1.';
+comment on table public.uygulama_alani is 'Uygulama alanı (uygulama-alani.json alanlar). Küme bağı isteğe bağlı. adres_tr/adres_en site içi yoldur: /tr/ ya da /en/ ile başlar, küçük harf-rakam-tire parçalı ( //host, mutlak adres ve sondaki / reddedilir). ALT-245 M1.';
 create index if not exists uygulama_alani_kume_idx on public.uygulama_alani (tenant_id, kume_id);
 alter table public.uygulama_alani enable row level security;
 revoke all on table public.uygulama_alani from public, anon, authenticated;
@@ -816,10 +851,12 @@ create table if not exists public.uygulama_mahal (
   constraint uygulama_mahal_tenant_id_uq unique (tenant_id, id),
   constraint uygulama_mahal_durum_ck check (durum in ('taslak', 'yayinda', 'arsiv')),
   constraint uygulama_mahal_kod_ck check (kod ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  constraint uygulama_mahal_adres_tr_ck check (adres_tr is null or adres_tr ~ '^/tr/[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$'),
+  constraint uygulama_mahal_adres_en_ck check (adres_en is null or adres_en ~ '^/en/[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$'),
   constraint uygulama_mahal_hikaye_baslik_metin_ck check ((hikaye_baslik_tr is null) = (hikaye_metin_tr is null)),
   constraint uygulama_mahal_kod_uq unique (tenant_id, kod)
 );
-comment on table public.uygulama_mahal is 'Mahal (bina ve mekan) sayfası içeriği (uygulama-alani.json mahaller). hikaye_*: mahal kapak hikayesi (kaynak hikaye nesnesi: gorsel, ust, baslik, metin, tam); hikaye başlığı ve metni birlikte dolu ya da birlikte boştur. ALT-245 M1.';
+comment on table public.uygulama_mahal is 'Mahal (bina ve mekan) sayfası içeriği (uygulama-alani.json mahaller). hikaye_*: mahal kapak hikayesi (kaynak hikaye nesnesi: gorsel, ust, baslik, metin, tam); hikaye başlığı ve metni birlikte dolu ya da birlikte boştur. adres_tr/adres_en site içi yoldur (/tr/ ya da /en/ ile başlar, küçük harf-rakam-tire parçalı). hikaye_gorsel kısıtsızdır: kaynaktaki 3 değer prototip göreli yoludur, paket medya adresine çevirince kısıt eklenir. ALT-245 M1.';
 alter table public.uygulama_mahal enable row level security;
 revoke all on table public.uygulama_mahal from public, anon, authenticated;
 grant select on table public.uygulama_mahal to anon, authenticated;
