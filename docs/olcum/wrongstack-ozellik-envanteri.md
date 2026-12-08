@@ -1,6 +1,6 @@
 # Ölçüm defteri: WrongStack tam özellik envanteri — "ne var, bizde ne durumda, almalı mıyız yazmalı mıyız"
 
-Sahibi: ARAÇ · Son doğrulama: 2026-12-07 (1.8.1 kıyası, ARC-365; önceki 2026-09-30) · Kaynak: sahibin 29 Eylül isteği (OPS aracılığıyla): tam özellik envanteri, hangi özelliğin alınacağı ya da yazılacağı, hatırlatma özellikleri · Kayıt: REC-391
+Sahibi: ARAÇ · Son doğrulama: 2026-12-08 (1.8.3 kıyası, ARC-371; önceki 2026-12-07) · Kaynak: sahibin 29 Eylül isteği (OPS aracılığıyla): tam özellik envanteri, hangi özelliğin alınacağı ya da yazılacağı, hatırlatma özellikleri · Kayıt: REC-391
 
 **Kural (README ile aynı):** WrongStack açılınca ÖNCE bu defter okunur. Yeniden ölçüm yalnız "Yeniden ölçme tetikleyicisi" oluştuysa ya da "ölçülmedi" satırı için yapılır; yapılınca AYNI deftere tarihli eklenir.
 
@@ -444,3 +444,28 @@ Sahibi: ARAÇ · Kayıt: ARC-109 · Sürüm: bizde **1.1.0** (12 Ekim 13:51, ARC
 **Ölçülmedi (adıyla):** codebase-index-mcp 1.8.1'in gerçek bellek farkı; sage `domain-term-candidates.ts` ve `project-server-hygiene.ts` değişikliklerinin içeriği; K6'nın MCP paketlerinde davranışı; skill'lerin 1.1.0 ile birebir farkı.
 
 **Yeniden ölçme tetikleyicisi:** K2, M3 ya da kanban yazma dönüşü notlarda düzeltilmiş görünürse; ya da npm'de 1.7+ yayımlanırsa.
+
+## 2026-12-08 · 1.8.1 → 1.8.3 kıyası (ARC-371)
+
+**Sürümler (ölçüldü):** `v1.8.2` ve `v1.8.3` aynı gün yayımlandı (7 Aralık 10:36Z ve 11:57Z). npm'de dört paket yine **1.1.11**'de.
+
+**Kaynak:** `docs/releases/1.8.3.md`. Bu not, 1.8.2'nin notlara girmemiş eklerini de anlatıyor. Ayrıca 14 commit'in dosya listesi tek tek okundu. Karşılaştırma API'si 300 dosyada kesiyor, 1.8.2 farkı da tam 300'de kesilmişti; birleşik liste 663 dosya.
+
+**Bizim dört paketimiz ve bağımlılıkları:** `kanban`, `kanban-mcp`, `mailbox-mcp`, `sage-mcp`, `codebase`, `codebase-index-mcp` ve `persistence` paketlerinde kaynak değişikliği yok, yalnız `package.json` sürüm satırı değişti. Değişen kaynaklar üç pakette:
+- `coordination`: posta gövdesi kesilirken emoji yarıda bölünmüyor (`capMailBody`).
+- `sage/triage`: aynı vekil çift (surrogate) kırpma düzeltmesi.
+- `mcp` (istemci tarafı): başlıklı içerik blokları ve şema uyarıları.
+
+Ayrıca `primitives`: Windows Mağazası komut takma adı çözülüyor.
+
+| Dert | 1.8.3'te |
+|---|---|
+| K2 (`update_task` atanan kişiyi sessizce yok sayıyor) | Düzelmedi (kanban kaynağı değişmedi) |
+| M3 (kısa alıcı kimliği sessiz düşüyor) | Düzelmedi (`mail-tools` farkı yalnız gövde kırpması) |
+| K6 | Düzelmedi (ilgili paketlerde değişiklik yok) |
+| Kanban yazma dönüşü (tüm pano) | Düzelmedi; yerel yama gerekli |
+| Komut kapısı (`command-security.ts`) | Değişmedi |
+
+**Bedel:** değişmedi. IPC protokolü 11 (yeni protokol dosyası yok), `packageManager` `bun@1.4.5`, `engines.bun` `>=1.4.3`; ikisi de 1.8.1 ile aynı. Yerel yamanın çakıştığı kanban `adapter.ts` dokunulmadı, yani çakışma aynı.
+
+**Hüküm:** **Bekle.** Beş dertten hiçbiri düzelmedi. Yükseltmenin bedeli (bütün pencereler kapalı protokol geçişi, yama yeniden uygulaması, Bun 1.4.5) aynı kaldı. Bize değen tek düzeltme posta gövdesindeki emoji kırpması; o da küçük. `etiket-taban.json` `v1.8.3`'e alındı.
