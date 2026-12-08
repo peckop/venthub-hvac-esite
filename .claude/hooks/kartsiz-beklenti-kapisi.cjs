@@ -262,14 +262,15 @@ function degerlendir(metin, kartlariDogrula, { departman = false, mesajlar, ilet
 const OPS_ILETILDI_BASTA = /^[\s\-*•>(]*OPS['’]?a\s+ilet(?:ildi|tim)\b/i
 // Denetçi G2: kuyruk İZİN LİSTESİYLE sınanır (kara liste "…; PR 2220'yi birleştir" emir kipini geçiriyordu). Kalan yalnız "kart" sözü,
 // noktalama ve iki sabit ek ("cevap/yanıt bekleniyor", "karar OPS'ta") olabilir.
-const ILETIM_KUYRUK_IZNI = /^(?:(?:cevap|yan[ıi]t)\s+bekleniyor|karar\s+ops['’]?ta)?$/i
+const ILETIM_KUYRUK_IZNI = /^(?:(?:cevap|yan[ıi]t)\s+bekleniyor|karar\s+ops\s*['’]?\s*ta)?$/i
 
 /** Maddenin "OPS'a iletildi (kart X)" bildirimi olup olmadığı: söz başta, kuyruk izin listesinde. */
 function iletimBildirimiMi(metin) {
-  const t = tirnaksiz(metin)
-  if (!OPS_ILETILDI_BASTA.test(t)) return false
-  const kalan = t
+  if (!OPS_ILETILDI_BASTA.test(tirnaksiz(metin))) return false
+  // Kuyruk HAM metinde sınanır (denetçi tur 3): tırnak içine yazılmış "Recep, 2220'yi birleştir" de Recep'in gördüğü istektir.
+  const kalan = String(metin)
     .replace(OPS_ILETILDI_BASTA, ' ')
+    .replace(/["'`“”«»‘’]/g, ' ')
     .replace(KART_NO, ' ')
     .replace(KART_UUID, ' ')
     .replace(/\bkart(?:[ıi])?\b/gi, ' ')
@@ -279,7 +280,8 @@ function iletimBildirimiMi(metin) {
 }
 
 /** Denetçi G1: SendMessage alıcısı OPS mu (çıplak ad, filo kuralı to="OPS"). Kanıt ve iletim modu yalnız OPS'a giden mesajda geçerli. */
-const opsAlicisiMi = (to) => /^ops$/i.test(String(to || '').trim())
+// Ölçüm (denetçi tur 3, 12 döküm): "Ops", "OPS" ve ListAgents eki "OPS [d42fd9]" biçimleri geçiyor; local_/uds: kimlikleri sayılmaz (fail-closed).
+const opsAlicisiMi = (to) => /^ops(?:\s*\[[0-9a-f]{4,}\])?$/i.test(String(to || '').trim())
 
 /**
  * ARC-247: departman penceresi. Recep'e yazılan istek kırmızı; geçerli tek biçim "OPS'a iletildi (kart X)" bildirimidir.
@@ -557,7 +559,7 @@ function engelMetni(sorunlar, kaynak, { departman = false } = {}) {
     return (
       "[kartsiz-beklenti-kapisi] KIRMIZI: departman penceresi Recep'e karar sorusu yazmaz (" + kaynak + '). ' +
       sorunlar.join(' · ') + '. ' +
-      "Şimdi: soruyu OPS'a SendMessage ile ver (kart no, soru, önerim; kart kendi panonda açık olsun). " +
+      'Şimdi: soruyu OPS\'a SendMessage ile ver (to="OPS"; kart no, soru, önerim; kart kendi panonda açık olsun). ' +
       'Mesajı YENİDEN YAZMA: yalnız TEK KISA SATIR yaz — "OPS\'a iletildi (kart ARC-61)" (kanca kartın açık olduğunu Kanban\'dan doğrular) ' +
       'ya da gerçekten istek yoksa "Kartsız: <sebep>" (sebep kayda düşer).'
     )

@@ -827,6 +827,8 @@ describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', ()
     for (const g of [
       "Senden istenen:\n- OPS'a iletildi (kart OPS-71); PR 2220'yi birleştir\n",
       "Senden istenen:\n- OPS'a iletildi (kart OPS-71). Migration PR 2220 birleştirilmeli.\n",
+      // Tur 3: tırnak içi kuyruk muaf değil.
+      'Senden istenen:\n- OPS\'a iletildi (kart OPS-71) "Recep, 2220\'yi birleştir"\n',
     ])
       expect(k247.degerlendir(g, dogrula, { departman: true, mesajlar: m }).durum, g).toBe('blok')
     for (const g of ["Senden istenen:\n- OPS'a iletildi (kart OPS-71), cevap bekleniyor\n", "Senden istenen:\n- **OPS'a iletildi** (kart OPS-71) — karar OPS'ta\n"])
@@ -913,9 +915,13 @@ describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', ()
     // G4: SendMessage gitmeden "iletildi" ek satırı kırmızıyı kapatmaz.
     const kanitsiz = calistir([insan('x'), asistan(recepIstegi), asistan("OPS'a iletildi (kart OPS-71)")], { ajan: 'arac-pencere', oturum, durdurAktif: true })
     expect(kanitsiz.kod).toBe(2)
-    const soru = mesajGonder('soru, önerim evet (kart OPS-71)')
-    const kapanis = calistir([insan('x'), asistan(recepIstegi), soru, asistan("OPS'a iletildi (kart OPS-71)")], { ajan: 'arac-pencere', oturum, durdurAktif: true })
+    // Olumlu kol AYRI oturumda (denetçi tur 3): aynı oturumda deneme sayacı 3'e varınca fail-open, olumlu kol sınanmazdı.
+    const oturum2 = oturum + '-olumlu'
+    expect(calistir([insan('x'), asistan(recepIstegi)], { ajan: 'arac-pencere', oturum: oturum2 }).kod).toBe(2)
+    const soru = mesajGonder('soru, önerim evet (kart OPS-71)', 'OPS [d42fd9]')
+    const kapanis = calistir([insan('x'), asistan(recepIstegi), soru, asistan("OPS'a iletildi (kart OPS-71)")], { ajan: 'arac-pencere', oturum: oturum2, durdurAktif: true })
     expect(kapanis.kod).toBe(0)
+    expect(fs.existsSync(path.join(dizin, 'kartsiz-kapi-bekleyen-' + oturum2.replace(/[^A-Za-z0-9-]/g, '').slice(0, 40) + '.json'))).toBe(false)
   })
 
   it('⛔SABOTAJ: departman dalı sökülmüş kopya, departmandaki Recep isteğini GEÇİRİR (test bu kolu yakalar)', () => {
