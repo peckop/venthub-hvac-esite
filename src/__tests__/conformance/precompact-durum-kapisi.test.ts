@@ -345,3 +345,44 @@ describe('INV-COMPACT-2 — özet yönergesi', () => {
     expect(r.stdout, 'yönerge her koşumda öten uyarı satırı üretmemeli').not.toMatch(/⚠/)
   })
 })
+
+/**
+ * INV-COMPACT-ARC247 · HRT-100: departman penceresinde dördüncü alan "OPS'a iletilen sorular"dır.
+ * "OPS'a iletildi" alanı karşılar, yalnız "Recep'te bekleyen" sözü karşılamaz; OPS penceresinde alan aynen kalır.
+ * Çift kol bilinçli: departman dalı sökülürse ilk iki test ters döner (sabotaj).
+ */
+describe('INV-COMPACT-ARC247 — departmanda bekleyen kararlar = OPS\'a iletilen sorular', () => {
+  const govde = (karar: string) =>
+    `---\nname: kol-lane-day\nmetadata:\n  originSessionId: ${SID}\n---\n\n` +
+    `## Durum\n**SON GIRDI:** kullanici X dedi\n**ACIK KUYRUK:** iki kalem\n**VERILEN SOZLER:** rapor\n${karar}\n`
+  const DEPARTMAN = { VENTHUB_PENCERE_AGENT: 'arac-pencere' }
+  const OPS = { VENTHUB_PENCERE_AGENT: 'ops-pencere' }
+
+  it('departmanda "OPS\'a iletildi (kart X)" alanı karşılar; OPS penceresinde karşılamaz', () => {
+    const { transcript } = projeKur([['kol-lane-day-2026-12-08.md', govde("**SORULAR:** OPS'a iletildi (kart ARC-253)")]])
+    expect(kapiKos(transcript, SID, DEPARTMAN).stdout).not.toMatch(/EKSIK ALAN/)
+    expect(kapiKos(transcript, SID, OPS).stdout).toMatch(/EKSIK ALAN.*bekleyen kararlar/)
+  })
+
+  it('departmanda yalnız "Recep\'te bekleyen" alanı KARŞILAMAZ ve uyarı OPS\'a iletilen soruları adlandırır; OPS\'ta karşılar', () => {
+    const { transcript } = projeKur([['kol-lane-day-2026-12-08.md', govde("**NOT:** Recep'te bekleyen bir onay")]])
+    const dep = kapiKos(transcript, SID, DEPARTMAN)
+    expect(dep.status).toBe(0)
+    expect(dep.stdout).toMatch(/EKSIK ALAN.*OPS'a iletilen sorular/)
+    expect(kapiKos(transcript, SID, OPS).stdout).not.toMatch(/EKSIK ALAN/)
+  })
+
+  it('"BEKLEYEN KARARLAR" başlığı iki pencerede de alanı karşılar (eski dosyalar kırılmaz)', () => {
+    const { transcript } = projeKur([['kol-lane-day-2026-12-08.md', TAM_DURUM]])
+    expect(kapiKos(transcript, SID, DEPARTMAN).stdout).not.toMatch(/EKSIK ALAN/)
+    expect(kapiKos(transcript, SID, OPS).stdout).not.toMatch(/EKSIK ALAN/)
+  })
+
+  it('durum dosyası yoksa blok metni departmanda OPS\'a iletilen soruları söyler', () => {
+    const { transcript } = projeKur([['baskasinin-dosyasi.md', '---\nname: x\n---\nalakasiz\n']])
+    const r = kapiKos(transcript, SID, DEPARTMAN)
+    expect(r.status).toBe(2)
+    expect(r.stderr).toMatch(/OPS'a iletilen sorular/)
+    expect(kapiKos(transcript, SID, OPS).stderr).not.toMatch(/OPS'a iletilen/)
+  })
+})
