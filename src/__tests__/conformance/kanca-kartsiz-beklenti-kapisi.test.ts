@@ -191,11 +191,14 @@ const mesajGonder = (mesaj: string) => ({
 })
 
 let sayac = 0
-function calistir(kayitlar: object[], ek: { durdurAktif?: boolean; kanban?: 'iyi' | 'bozuk' | 'detaysiz'; govde?: string; oturum?: string; bekleyenDizini?: string } = {}) {
+function calistir(
+  kayitlar: object[],
+  ek: { durdurAktif?: boolean; kanban?: 'iyi' | 'bozuk' | 'detaysiz'; govde?: string; oturum?: string; bekleyenDizini?: string; ajan?: string; kanca?: string } = {},
+) {
   const tp = path.join(dizin, 'tr-' + ++sayac + '.jsonl')
   fs.writeFileSync(tp, kayitlar.map(k => JSON.stringify(k)).join('\n') + '\n')
   const oturum = ek.oturum ?? 'test-oturum-' + process.pid + '-' + sayac
-  const r = spawnSync(process.execPath, [KANCA], {
+  const r = spawnSync(process.execPath, [ek.kanca ?? KANCA], {
     input: ek.govde ?? JSON.stringify({ transcript_path: tp, session_id: oturum, stop_hook_active: ek.durdurAktif === true }),
     encoding: 'utf8',
     timeout: 20000,
@@ -205,6 +208,8 @@ function calistir(kayitlar: object[], ek: { durdurAktif?: boolean; kanban?: 'iyi
         ek.kanban === 'bozuk' ? path.join(dizin, 'yok-boyle-betik.cjs') : ek.kanban === 'detaysiz' ? sahteKanbanDetaysiz : sahteKanban,
       KARTSIZ_KAPI_DURUM_DIZINI: durumDizini,
       KARTSIZ_KAPI_BEKLEYEN_DIZINI: ek.bekleyenDizini ?? dizin,
+      // ARC-247: pencere rolü sabitlenir; testi koşan worktree'nin rolü kapı kararına sızmasın (boş = OPS davranışı).
+      VENTHUB_PENCERE_AGENT: ek.ajan ?? '',
     },
   })
   return { kod: r.status, stderr: r.stderr, oturum, tp }
@@ -770,5 +775,105 @@ describe('INV-KARTSIZ-KAPI-12 (ARC-265): kırmızıda ek satır akışı', { tim
     expect(k.ekSatirKarar('olmadı', hepsiGecerli).durum).toBe('blok')
     expect(k.ekSatirKarar('(kart OPS-61)', hepsiGecerli).durum).toBe('temiz')
     expect(k.ekSatirKarar('(kart OPS-61)', hicbiriGecerli).durum).toBe('blok')
+  })
+})
+
+/**
+ * INV-KARTSIZ-KAPI-ARC247 · HRT-100: departman penceresi Recep'e karar sorusu yazmaz, OPS'a iletir.
+ * Departmanın son mesajındaki her istek KIRMIZI; tek geçerli biçim "OPS'a iletildi (kart X)" ve kart açık olmalı.
+ * OPS penceresinde ve rolü okunamayan pencerede eski davranış aynen sürer. (c) sekizinci RECEP YETKİSİ sınıfı.
+ */
+describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', () => {
+  type Dogrula = (k: string[]) => { olculemedi: string } | { gecerli: Set<string>; acik?: Set<string> }
+  const k247 = kanca as unknown as {
+    degerlendir: (m: string, d: Dogrula, s?: { departman?: boolean }) => Karar
+    ekSatirKarar: (m: string, d: Dogrula, s?: { departman?: boolean }) => { durum: string }
+    departmanMi: (g: object) => boolean
+  }
+  // OPS-61 açık ve Recep'e bağlı, OPS-71 açık ama Recep'e bağlı değil, OPS-70 kapalı.
+  const dogrula: Dogrula = (k) => ({ gecerli: new Set(k.filter((x) => x === 'OPS-61')), acik: new Set(k.filter((x) => x !== 'OPS-70')) })
+  const recepIstegi = 'Senden istenen:\n- PR birleştirmeyi onayla (kart OPS-61)\n'
+  const iletildi = (kart: string) => "Senden istenen:\n- OPS'a iletildi (kart " + kart + ')\n'
+
+  it('departmanda Recep\'e yazılan istek, kartı geçerli olsa da KIRMIZI', () => {
+    const k = k247.degerlendir(recepIstegi, dogrula, { departman: true })
+    expect(k.durum).toBe('blok')
+    expect(k.sorunlar[0]).toContain("departman penceresi Recep'e karar sorusu yazmaz")
+  })
+
+  it('aynı mesaj OPS penceresinde (varsayılan) eskisi gibi geçer', () => {
+    expect(k247.degerlendir(recepIstegi, dogrula).durum).toBe('temiz')
+  })
+
+  it('"OPS\'a iletildi (kart X)" açık kartla geçer; Recep\'e bağlı olması gerekmez', () => {
+    expect(k247.degerlendir(iletildi('OPS-71'), dogrula, { departman: true }).durum).toBe('temiz')
+  })
+
+  it('iletildi maddesi kartsızsa, kart kapalıysa ya da iletildi sözü tırnak içindeyse KIRMIZI', () => {
+    expect(k247.degerlendir("Senden istenen:\n- OPS'a iletildi, cevap bekleniyor\n", dogrula, { departman: true }).durum).toBe('blok')
+    expect(k247.degerlendir(iletildi('OPS-70'), dogrula, { departman: true }).durum).toBe('blok')
+    expect(k247.degerlendir("Senden istenen:\n- \"OPS'a iletildi\" deme, onayla (kart OPS-61)\n", dogrula, { departman: true }).durum).toBe('blok')
+  })
+
+  it('açıklık okunamazsa (eski doğrulayıcı) ölçülemedi; kartsız madde yine kırmızı', () => {
+    expect(k247.degerlendir(iletildi('OPS-71'), hepsiGecerli, { departman: true }).durum).toBe('olculemedi')
+    expect(k247.degerlendir(iletildi('OPS-71'), okunamaz, { departman: true }).durum).toBe('olculemedi')
+  })
+
+  it('ek satır: departmanda düz "(kart X)" kırmızı, "OPS\'a iletildi (kart X)" geçer', () => {
+    expect(k247.ekSatirKarar('(kart OPS-61)', dogrula, { departman: true }).durum).toBe('blok')
+    expect(k247.ekSatirKarar("OPS'a iletildi (kart OPS-71)", dogrula, { departman: true }).durum).toBe('temiz')
+    expect(k247.ekSatirKarar('(kart OPS-61)', dogrula).durum).toBe('temiz')
+  })
+
+  it('departmanMi: OPS dışı pencere rolü departman; OPS, alt ajan ve rolsüz pencere değil', () => {
+    const eski = process.env.VENTHUB_PENCERE_AGENT
+    try {
+      delete process.env.VENTHUB_PENCERE_AGENT
+      expect(k247.departmanMi({ agent_type: 'arac-pencere' })).toBe(true)
+      expect(k247.departmanMi({ agent_type: 'ops-pencere' })).toBe(false)
+      expect(k247.departmanMi({ agent_type: 'arac-pencere', agent_id: 'alt-1' })).toBe(false)
+      expect(k247.departmanMi({})).toBe(false)
+    } finally {
+      if (eski === undefined) delete process.env.VENTHUB_PENCERE_AGENT
+      else process.env.VENTHUB_PENCERE_AGENT = eski
+    }
+  })
+
+  it('(c) sekizinci sınıf "izin kapısı reddi (Recep sözü)" geçerli; liste dışı gerekçe yine liste dışı', () => {
+    expect(kanca.yetkiDegerlendir('RECEP YETKİSİ: izin kapısı reddi (Recep sözü) — PR 2220 birleştirme').durum).toBe('tamam')
+    expect(kanca.yetkiDegerlendir('RECEP YETKİSİ: izin istiyorum').durum).toBe('liste-disi')
+  })
+
+  it('süreç: departmanda Recep isteği exit 2 ve OPS yolunu söyler; iletildi exit 0; OPS penceresinde eski davranış', () => {
+    const kirmizi = calistir([insan('x'), asistan(recepIstegi)], { ajan: 'arac-pencere' })
+    expect(kirmizi.kod).toBe(2)
+    expect(kirmizi.stderr).toContain("departman penceresi Recep'e karar sorusu yazmaz")
+    expect(kirmizi.stderr).toContain("OPS'a iletildi (kart")
+    expect(calistir([insan('x'), asistan(iletildi('OPS-71'))], { ajan: 'arac-pencere' }).kod).toBe(0)
+    expect(calistir([insan('x'), asistan(iletildi('OPS-70'))], { ajan: 'arac-pencere' }).kod).toBe(2)
+    expect(calistir([insan('x'), asistan(recepIstegi)], { ajan: 'ops-pencere' }).kod).toBe(0)
+    // SendMessage OPS'a giden yoldur: departmanda da eski denetimden geçer (kartlı mesaj geçer).
+    expect(calistir([insan('x'), mesajGonder('Senden istenen:\n- bak (kart OPS-61)\n'), asistan('Tamam.')], { ajan: 'arac-pencere' }).kod).toBe(0)
+  })
+
+  it('⛔SABOTAJ: departman dalı sökülmüş kopya, departmandaki Recep isteğini GEÇİRİR (test bu kolu yakalar)', () => {
+    const kok = fs.mkdtempSync(path.join(dizin, 'sabotaj-'))
+    const hooks = path.join(kok, '.claude', 'hooks')
+    const board = path.join(kok, 'scripts', 'board')
+    fs.mkdirSync(hooks, { recursive: true })
+    fs.mkdirSync(board, { recursive: true })
+    const kaynak = fs.readFileSync(KANCA, 'utf8')
+    const satir = 'if (departman) return departmanDegerlendir(maddeler, kartlariDogrula)'
+    expect(kaynak).toContain(satir)
+    fs.writeFileSync(path.join(hooks, 'kartsiz-beklenti-kapisi.cjs'), kaynak.replace(satir, ''))
+    fs.copyFileSync(path.resolve(path.dirname(KANCA), 'transkript-kuyrugu.cjs'), path.join(hooks, 'transkript-kuyrugu.cjs'))
+    fs.copyFileSync(path.resolve(path.dirname(KANCA), '../../scripts/board/pencere-kimligi.cjs'), path.join(board, 'pencere-kimligi.cjs'))
+    const sagKopya = path.join(hooks, 'sag.cjs')
+    fs.writeFileSync(sagKopya, kaynak)
+    // Sağlam kopya aynı ağaçta kırmızı verir: kopyalama düzeni doğru, fark yalnız sökülen satırdan.
+    expect(calistir([insan('x'), asistan(recepIstegi)], { ajan: 'arac-pencere', kanca: sagKopya }).kod).toBe(2)
+    const sabotajli = calistir([insan('x'), asistan(recepIstegi)], { ajan: 'arac-pencere', kanca: path.join(hooks, 'kartsiz-beklenti-kapisi.cjs') })
+    expect(sabotajli.kod).toBe(0)
   })
 })

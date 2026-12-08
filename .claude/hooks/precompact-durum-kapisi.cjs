@@ -107,6 +107,14 @@ const DORT_ALAN = [
   { ad: 'bekleyen kararlar', desen: /bekleyen\s+karar|recep(te|'te)\s+bekleyen/ },
 ]
 
+// ARC-247 (HRT-100): departman penceresi karar sorusunu Recep'e değil OPS'a iletir. Departmanda dördüncü alan "OPS'a iletilen
+// sorular"dır: "Recep'te bekleyen" sözü alanı karşılamaz, "OPS'a iletildi" karşılar. OPS ve rolü okunamayan pencerede alan aynen kalır.
+// Alan yine ZORUNLU (uyarı kolu); departman için yalnız adı ve kabul edilen söz değişir.
+const DEPARTMAN_KARAR_ALANI = { ad: "bekleyen kararlar (departmanda: OPS'a iletilen sorular, kart no ile)", desen: /bekleyen\s+karar|ops['’]?a\s+ilet/ }
+function dortAlan(departman) {
+  return departman ? [...DORT_ALAN.slice(0, 3), DEPARTMAN_KARAR_ALANI] : DORT_ALAN
+}
+
 function girdiOku() {
   let ham = ''
   try {
@@ -549,6 +557,18 @@ if (!projeDizini) {
 
 const memoryDir = path.join(projeDizini, 'memory')
 const ipucu = { cwd: girdi.cwd, agentType: girdi.agent_type }
+// ARC-247: OPS dışı pencere rolü = departman. Alt ajan (agent_id dolu) ya da rol okunamazsa false: eski alan aynen.
+const departmanPenceresi = (() => {
+  if (girdi.agent_id) return false
+  const pk = pencereKimligiModulu()
+  if (!pk) return false
+  try {
+    const rol = pk.rolAdi(pk.agentAdi(ipucu))
+    return rol !== '' && rol !== 'OPS'
+  } catch {
+    return false
+  }
+})()
 const tarananDizinler = hafizaDizinleri(projeDizini, ipucu)
 
 // ⭐ÇÖZÜLEMEDİ ≠ DOSYA YOK (ARC-137): hiçbir hafıza dizini bulunamadıysa kapı "dosya 0" diyemez; bakacağı yer yoktu.
@@ -587,7 +607,8 @@ if (dosyalar.length === 0) {
       'originSessionId=' + (sid || 'YOK') + ' tasiyan dosya 0).\n' +
       'Compact baglami kirpar; yazilmayan sey KAYBOLUR. Once durum dosyani yaz:\n' +
       '  <serit>-lane-day-<tarih>.md, frontmatter metadata.originSessionId = ' + sid + '\n' +
-      'Icinde DORT SABIT ALAN olsun: son girdi / acik kuyruk / verilen sozler / bekleyen kararlar.\n' +
+      'Icinde DORT SABIT ALAN olsun: son girdi / acik kuyruk / verilen sozler / ' +
+      (departmanPenceresi ? "bekleyen kararlar (departmanda: OPS'a iletilen sorular, kart no ile; Recep'e soru yazilmaz).\n" : 'bekleyen kararlar.\n') +
       'Yazdiktan sonra /compact tekrar. Zorunluysa: VENTHUB_PRECOMPACT_KAPALI=1\n',
   )
   try { require('./kanca-sayac.cjs').say('precompact-durum-kapisi', 'deny', sid) } catch { /* sayaç kancayı bozmaz */ }
@@ -615,7 +636,7 @@ if (yasDk > BAYAT_ESIK_DK) {
 try {
   const govde = fs.readFileSync(enTaze.tam, 'utf8')
   const katlanmis = asciiKatla(govde)
-  const eksik = DORT_ALAN.filter(a => !a.desen.test(katlanmis)).map(a => a.ad)
+  const eksik = dortAlan(departmanPenceresi).filter(a => !a.desen.test(katlanmis)).map(a => a.ad)
   if (eksik.length) {
     uyarilar.push('EKSIK ALAN (' + enTaze.ad + '): ' + eksik.join(', ') + ' — donuste bu sorular cevapsiz kalir.')
   }
@@ -666,7 +687,7 @@ process.exit(0)
 // `require` edildiğinde kapı KOŞMAMALI: session-board.cjs bu dosyayı modül olarak çağırıyor ve
 // stdin okuyup process.exit çağıran bir modül, çağıranın oturumunu öldürürdü.
 module.exports = {
-  durumDosyasiBul, sonBlok, projeDiziniBul, hafizaDizinleri, oturumunDosyalari, BAYAT_ESIK_DK, MEMORY_ESIK_KARAKTER, DORT_ALAN, AD_KALIBI, yasMetni,
+  durumDosyasiBul, sonBlok, projeDiziniBul, hafizaDizinleri, oturumunDosyalari, BAYAT_ESIK_DK, MEMORY_ESIK_KARAKTER, DORT_ALAN, dortAlan, AD_KALIBI, yasMetni,
   ozetYonergesi, YONERGE_MAX_KARAKTER, YONERGE_BAYAT_DK,
   // ARC-124 (yeni düzen kimlik devri): şerit adayları, önekli dosya listesi, SessionStart devri.
   seritAdaylari, seritOnekiDosyalari, kimlikDevret, adEkiniAt, seritSlug, anaProjeDizini,
