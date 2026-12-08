@@ -8,7 +8,41 @@
 -- doğrulama tetiklerini, katalog_onizle/katalog_yukle RPC'lerini, çağıran ayrımını, denetim tetiklerinin
 -- bağlanmasını ve vitrin_fiyat'ı getirir. Bu dosyada FONKSİYON YOKTUR (yalnız mevcut public.set_updated_at() kullanılır),
 -- VERİ YOKTUR, eski siteye dokunulmaz (hiçbir mevcut tablo, görünüm ya da fonksiyon değişmez).
--- 24 tablo: 21 okuma açık (anon ve authenticated), 3 kapalı (katalog_model_stok, katalog_fiyat_listesi, katalog_model_fiyat).
+-- 26 tablo: 23 okuma açık (anon ve authenticated), 3 kapalı (katalog_model_stok, katalog_fiyat_listesi, katalog_model_fiyat).
+--
+-- ═════════════════════════════════════════════════════════════════════════════
+-- REVİZYON 1 (8 Aralık 2026): kolonlar gerçek kaynak veriyle karşılaştırıldı (KTL-129 ölçüm raporu; ALT-245)
+-- ═════════════════════════════════════════════════════════════════════════════
+-- Kaynak: Design paketi (katalog, katalog-grup, kart-dili, lineo-quiet, uygulama-alani, adres.json). Eklenen ve değişen her
+-- kısıt gölge veritabanında GERÇEK kaynak satırlarıyla bir kabul ve bir ret koluyla ölçüldü; kaldırılan kısıtlarda (model
+-- slug, aile seri_kodu, görsel yol_kiraci) kabul kolu, kaynaktaki çakışan ya da uymayan satırların yüklenmesidir. Değişiklikler:
+-- · katalog_model: (kiracı, slug_tr) ve (kiracı, slug_en) UNIQUE KALKTI. Kaynakta aynı slug'ı taşıyan 5 grup, 10 model var
+--   (örnek vortice-ca-100-v0-d: VRT-16008 ve VRT-16034). Model adresi <slug>-p-<sku> biçimindedir ve (kiracı, sku) tekildir;
+--   slug tek başına anahtar değildir. (kiracı, slug, sku) UNIQUE'i koymak ANLAMSIZDIR: (kiracı, sku) zaten tekil olduğundan
+--   üst kümesi de her zaman tekildir, ek koruma sağlamaz. Gerçek tekillik adres dizgisidir: (kiracı, slug || '-p-' || lower(sku))
+--   TR ve EN için UNIQUE ifade indeksi olarak konuldu (adres.json "benzersiz: (dil, yol) tek" kuralı). Pratikte çakışma yalnız
+--   slug içinde '-p-' geçtiğinde mümkündür (kaynakta 7 model): iki farklı (slug, sku) çifti aynı adresi üretebilir.
+--   Slug'larda tekil olmayan normal indeks kalır.
+-- · katalog_aile: seri_kodu NULL olabilir (kaynakta 104 serinin 56'sında kod yok) ve (marka, seri_kodu) UNIQUE KALKTI
+--   (kod eşlenirse LINEO 3, VORTICEL 3, CIL 2, RADON 2 çakışır). Eşleme kuralını Katalog yazar; arama için tekil olmayan
+--   indeks (kiracı, marka, seri_kodu) var. Üst aile sayfası bağı: ust_aile_id (aşağıda katalog_ust_aile).
+-- · katalog_model_gorsel: foto_turu ('model' | 'seri') NOT NULL eklendi (kaynakta fotografTuru: 'seri-foto' 712, 'model-foto' 21,
+--   boş 433; seri fotoğrafı model fotoğrafı gibi sunulmaz). yol_kiraci_ck KALDIRILDI: kaynaktaki 1128 yolun 1128'i mutlak
+--   https medya adresidir (kiracı kimliği ile başlamaz). Yerine yol ~ '^https://' kondu. ⚠İzinli host listesi (kaynakta tek host:
+--   medya.venthub.com.tr) tabloda DEĞİL, M2 doğrulamasındadır. (kiracı, model, yol) UNIQUE KALIYOR: VRT-16258'de 6 girdinin
+--   4'ü tekildir; tekrarlı girdiler pakette tekilleştirilir (veritabanı tekrarı reddeder).
+-- · katalog_model_kademe: etiket_tr, etiket_en, ekstra (jsonb dizi), kontrol, basinc_turu ('statik' | 'toplam', boş olabilir)
+--   eklendi; kaynak text → jsonb (NOT NULL kalır; tek metin, {tr,en} nesnesi ya da formülle üretilen eğri için
+--   {"tur":"turetilmis","yontem":...}; boş, JSON null ve boş nesne reddedilir). Kaynak kuralı (hangi eğri hangi biçimle girer)
+--   Katalog ile birlikte yazılacak. ⚠ekstra ve kontrol kaynakta MODEL düzeyindedir (hız kademesi başına değil); hangi
+--   kademe satırında taşınacağı yükleme kuralıdır.
+-- · katalog_kategori: baslik (sayfasız başlık düğümü) eklendi; slug_tr ve slug_en yalnız baslik=true satırda boş olabilir
+--   (CHECK). katalog_kategori_baglanti ara tablosu eklendi: ust_id birincil ebeveyn kalır, ikinci yerleşim (kaynakta 4 yaprak:
+--   frequency-converters, speed-controllers, spare-parts-sensors, mekanik-aksesuar) bu tabloya gider.
+-- · katalog_ust_aile (yeni): kaynaktaki aileSayfa (17 üst aile sayfası, 53 seri; her seri tek üst aile altında).
+-- · uygulama_mahal: hikaye_* kolonları eklendi (kaynakta 8 mahalde hikaye nesnesi).
+-- Bu revizyon KAPSAMINDA DEĞİL (sonraki migration): teklif-sektör eşlemesi ve marka satırı kaynak URL'si. uygulama_alani.durum
+-- değişmedi (kaynaktaki 'onayli' eşlemesi yükleme kuralıdır).
 --
 -- ═════════════════════════════════════════════════════════════════════════════
 -- TASARIM
@@ -43,10 +77,15 @@
 --   döngü yok, yaprak kategori, bölüm kalemi kategorisi, satıştaysa fiyat, eğri x artan, ebeveyn yayında) CHECK ile
 --   yazılamaz; M2 doğrulamasındadır.
 -- · İŞ TEKİLLİKLERİ: her tabloda upsert anahtarı (kiracı + sku ya da kod) ve taslakta yazılı slug tekillikleri UNIQUE
---   olarak vardır; katalog_yukle'nin ON CONFLICT hedefi olarak M2'nin ihtiyacıdır. Aile, model ve yazı slug tekilliği
---   taslakta kategori için yazılıydı; aynı kalıp bu üçüne de uygulandı.
--- · YAYINDA CHECK (taslak §4'teki basit satır kuralları): kategori, aile ve model yayında ise EN ad ve EN slug dolu;
---   kategori SSS yayında ise iki dilde soru ve cevap dolu. Başka tabloya EN zorunluluğu konmadı.
+--   olarak vardır; katalog_yukle'nin ON CONFLICT hedefi olarak M2'nin ihtiyacıdır. Kategori, aile, üst aile ve yazı slug
+--   tekilliği vardır. MODELDE slug tekilliği YOKTUR (adres dizgisi tekildir, bkz. REVİZYON 1). Aynı URL öneki altındaki
+--   (urunler/) kategori, seri, üst aile ve model adreslerinin TABLOLAR ARASI çakışmaması CHECK ya da UNIQUE ile yazılamaz;
+--   M2 doğrulamasındadır (adres.json "denetim" kuralı).
+-- · YAYINDA CHECK (taslak §4'teki basit satır kuralları): kategori yayında ise EN ad dolu (EN slug, baslik=false satırlar için
+--   zaten her durumda zorunludur; bkz. katalog_kategori_baslik_slug_ck); aile ve üst aile yayında ise EN slug dolu (aile
+--   ayrıca EN ad); model yayında ise EN ad ve EN slug dolu (katalog_model_yayinda_ad_en_ck, _slug_ck; TR slug her durumda
+--   NOT NULL ve desenli, yani boş slug hiçbir modelde yoktur, yayındakinde EN slug da şarttır); kategori SSS
+--   yayında ise iki dilde soru ve cevap dolu. Başka tabloya EN zorunluluğu konmadı.
 -- · PARA: katalog_model_fiyat.brut = net * (1 + kdv_orani/100) GENERATED STORED, numeric(14,4); yuvarlama saklama
 --   sınırında tek kez (docs/standards/pricing-standard.md §6). Fiyat listesinin para birimi fiyat satırına kompozit FK
 --   ile bağlıdır (liste ve satır para birimi farklı olamaz).
@@ -59,7 +98,7 @@
 -- GERİ ALMA (elle, tek işlem; tablolar boş olduğu sürece veri kaybı yoktur)
 -- ═════════════════════════════════════════════════════════════════════════════
 -- M2 inmişse ÖNCE M2 geri alınır (doğrulama tetikleri ve fonksiyonlar bu tablolara bağlıdır). Sonra:
---   drop table if exists public.katalog_model_fiyat, public.katalog_fiyat_listesi, public.katalog_model_stok, public.vitrin_ayari, public.icerik_yasal, public.icerik_yazi_aile, public.icerik_yazi, public.uygulama_mahal_parca, public.uygulama_mahal, public.katalog_aile_uygulama, public.uygulama_bolum_kalemi, public.uygulama_bolumu, public.uygulama_alani, public.uygulama_kumesi, public.katalog_ozellik_deger, public.katalog_ozellik, public.katalog_ozellik_grup, public.katalog_model_kademe, public.katalog_model_gorsel, public.katalog_model, public.katalog_aile, public.katalog_marka, public.katalog_kategori_sss, public.katalog_kategori;
+--   drop table if exists public.katalog_model_fiyat, public.katalog_fiyat_listesi, public.katalog_model_stok, public.vitrin_ayari, public.icerik_yasal, public.icerik_yazi_aile, public.icerik_yazi, public.uygulama_mahal_parca, public.uygulama_mahal, public.katalog_aile_uygulama, public.uygulama_bolum_kalemi, public.uygulama_bolumu, public.uygulama_alani, public.uygulama_kumesi, public.katalog_ozellik_deger, public.katalog_ozellik, public.katalog_ozellik_grup, public.katalog_model_kademe, public.katalog_model_gorsel, public.katalog_model, public.katalog_aile, public.katalog_ust_aile, public.katalog_marka, public.katalog_kategori_sss, public.katalog_kategori_baglanti, public.katalog_kategori;
 -- (tek ifade; CASCADE yok; tablolar birbirine yalnız bu listede bağlıdır). Veri yüklendikten sonra geri alma,
 -- yüklenen veriyi siler: önce döküm alınır.
 --
@@ -69,10 +108,15 @@
 -- · Tip dosyası (src/types/database.types.ts, URUN) ve şema tabanı (sema-tabani-uret.yml) merge ile birlikte
 --   güncellenir (migration-safety-standard.md, tip/taban maddesi).
 -- · Kural 13: merge = prod'a otomatik uygulama. Yalnız sahibin açık onayıyla birleştirilir.
+-- · M2 doğrulamasına bırakılanlar (REVİZYON 1'den): görsel yolunun izinli host listesi; kategori ağacında ust_id ve
+--   katalog_kategori_baglanti kenarları için kademe ve döngü kuralı (baglanti ebeveyni kategorinin kendi ust_id'si olamaz);
+--   kategori, seri, üst aile ve model adreslerinin tablolar arası çakışmaması; kademe kaynak jsonb'unun hangi eğri için
+--   hangi biçimle girdiği (Katalog ile). Bir serinin üst ailesiyle aynı markada olması M2'ye kalmaz: kompozit FK ile tablo
+--   düzeyinde zorunludur (katalog_aile_ust_aile_fk).
 -- · Cetvel: docs/standards/migration-safety-standard.md (salt-ekleyici; INV-MIGRATION-1 biçim a) ·
 --   docs/standards/pim-hatti-standard.md (kolon sahiplik, taslak) · CLAUDE.md kural 11, 12, 13.
 
--- ⭐ZAMAN AŞIMLARI (INV-MIGRATION-3): 24 yeni tablo tenants'a FK veriyor (SHARE ROW EXCLUSIVE); kilit beklerse
+-- ⭐ZAMAN AŞIMLARI (INV-MIGRATION-3): 26 yeni tablo tenants'a FK veriyor (SHARE ROW EXCLUSIVE); kilit beklerse
 -- migration hızlı başarısız olsun, vitrin durmasın.
 set lock_timeout = '5s';
 set statement_timeout = '60s';
@@ -86,7 +130,8 @@ create table if not exists public.katalog_kategori (
   ust_id uuid,
   kademe smallint not null,
   kod text not null,
-  slug_tr text not null,
+  baslik boolean not null default false,
+  slug_tr text,
   slug_en text,
   ad_tr text not null,
   ad_en text,
@@ -111,13 +156,14 @@ create table if not exists public.katalog_kategori (
   constraint katalog_kategori_kod_ck check (kod ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_kategori_slug_tr_ck check (slug_tr ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_kategori_slug_en_ck check (slug_en is null or slug_en ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-  constraint katalog_kategori_yayinda_en_ck check (durum <> 'yayinda' or (coalesce(btrim(ad_en), '') <> '' and slug_en is not null)),
+  constraint katalog_kategori_baslik_slug_ck check (baslik or (slug_tr is not null and slug_en is not null)),
+  constraint katalog_kategori_yayinda_en_ck check (durum <> 'yayinda' or coalesce(btrim(ad_en), '') <> ''),
   constraint katalog_kategori_kod_uq unique (tenant_id, kod),
   constraint katalog_kategori_slug_tr_uq unique (tenant_id, slug_tr),
   constraint katalog_kategori_slug_en_uq unique (tenant_id, slug_en),
   constraint katalog_kategori_ust_fk foreign key (tenant_id, ust_id) references public.katalog_kategori (tenant_id, id)
 );
-comment on table public.katalog_kategori is 'Kategori ağacı, 3 kademe (karar 410). Kod kanonik EN; görünen adres dile göre slug_tr/slug_en (karar 407). ALT-245 M1.';
+comment on table public.katalog_kategori is 'Kategori ağacı, 3 kademe (karar 410). Kod kanonik EN; görünen adres dile göre slug_tr/slug_en (karar 407). baslik=true: sayfasız başlık düğümü, slug boş olabilir (yalnız o satırda). Birincil ebeveyn ust_id; ikinci yerleşimler katalog_kategori_baglanti. Slug tekilliği yalnız dolu değerlerde geçerlidir (NULL''lar ayrı sayılır). ALT-245 M1.';
 create index if not exists katalog_kategori_ust_idx on public.katalog_kategori (tenant_id, ust_id);
 alter table public.katalog_kategori enable row level security;
 revoke all on table public.katalog_kategori from public, anon, authenticated;
@@ -128,6 +174,41 @@ create policy katalog_kategori_okuma_yayinda on public.katalog_kategori
   using (tenant_id = (select public.jwt_tenant_id()) and durum = 'yayinda');
 drop trigger if exists katalog_kategori_updated_at_tg on public.katalog_kategori;
 create trigger katalog_kategori_updated_at_tg before update on public.katalog_kategori
+  for each row execute function public.set_updated_at();
+
+-- ─── katalog_kategori_baglanti ─────────────────────────────────────────────
+-- Çoklu ebeveyn: ust_id birincil ebeveyn kalır; ikinci yerleşim burada. Kaynakta 4 yaprak iki ebeveyn altındadır
+-- (kontrol > frequency-converters, speed-controllers, spare-parts-sensors, mekanik-aksesuar; ikinci yerleşim
+-- elektrik-aksesuar ve mekanik-aksesuar-kademe başlık düğümleri). Kademe ve döngü kuralı M2 doğrulamasındadır.
+create table if not exists public.katalog_kategori_baglanti (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null,
+  kategori_id uuid not null,
+  ebeveyn_id uuid not null,
+  sira integer not null default 0,
+  durum text not null default 'taslak',
+  kaynak text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint katalog_kategori_baglanti_tenant_fk foreign key (tenant_id) references public.tenants (id),
+  constraint katalog_kategori_baglanti_tenant_id_uq unique (tenant_id, id),
+  constraint katalog_kategori_baglanti_durum_ck check (durum in ('taslak', 'yayinda', 'arsiv')),
+  constraint katalog_kategori_baglanti_kendisi_degil_ck check (kategori_id <> ebeveyn_id),
+  constraint katalog_kategori_baglanti_cift_uq unique (tenant_id, kategori_id, ebeveyn_id),
+  constraint katalog_kategori_baglanti_kategori_fk foreign key (tenant_id, kategori_id) references public.katalog_kategori (tenant_id, id),
+  constraint katalog_kategori_baglanti_ebeveyn_fk foreign key (tenant_id, ebeveyn_id) references public.katalog_kategori (tenant_id, id)
+);
+comment on table public.katalog_kategori_baglanti is 'Kategorinin ikinci (ve sonraki) ebeveyn yerleşimi; birincil ebeveyn katalog_kategori.ust_id. ALT-245 M1.';
+create index if not exists katalog_kategori_baglanti_ebeveyn_idx on public.katalog_kategori_baglanti (tenant_id, ebeveyn_id, sira);
+alter table public.katalog_kategori_baglanti enable row level security;
+revoke all on table public.katalog_kategori_baglanti from public, anon, authenticated;
+grant select on table public.katalog_kategori_baglanti to anon, authenticated;
+drop policy if exists katalog_kategori_baglanti_okuma_yayinda on public.katalog_kategori_baglanti;
+create policy katalog_kategori_baglanti_okuma_yayinda on public.katalog_kategori_baglanti
+  for select to anon, authenticated
+  using (tenant_id = (select public.jwt_tenant_id()) and durum = 'yayinda');
+drop trigger if exists katalog_kategori_baglanti_updated_at_tg on public.katalog_kategori_baglanti;
+create trigger katalog_kategori_baglanti_updated_at_tg before update on public.katalog_kategori_baglanti
   for each row execute function public.set_updated_at();
 
 -- ─── katalog_kategori_sss ──────────────────────────────────────────────────
@@ -206,13 +287,58 @@ drop trigger if exists katalog_marka_updated_at_tg on public.katalog_marka;
 create trigger katalog_marka_updated_at_tg before update on public.katalog_marka
   for each row execute function public.set_updated_at();
 
+-- ─── katalog_ust_aile ──────────────────────────────────────────────────────
+-- Üst aile sayfası: birden çok seriyi tek sayfada toplar (kaynakta aileSayfa: 17 kayıt, 53 seri; her seri en çok bir üst
+-- aile altındadır). Sayfa adresi /tr/urunler/<marka>-<aile>-serisi ↔ /en/products/<marka>-<aile>-range (adres.json, 2+ seri).
+-- Seriler bu tabloya katalog_aile.ust_aile_id ile bağlanır; (kiracı, marka, id) kompozit FK'si serinin ve üst ailenin
+-- aynı markada olmasını tablo düzeyinde zorunlu kılar.
+create table if not exists public.katalog_ust_aile (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null,
+  marka_id uuid not null,
+  kod text not null,
+  ad text not null,
+  slug_tr text not null,
+  slug_en text,
+  sira integer not null default 0,
+  durum text not null default 'taslak',
+  kaynak text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint katalog_ust_aile_tenant_fk foreign key (tenant_id) references public.tenants (id),
+  constraint katalog_ust_aile_tenant_id_uq unique (tenant_id, id),
+  constraint katalog_ust_aile_tenant_marka_id_uq unique (tenant_id, marka_id, id),
+  constraint katalog_ust_aile_durum_ck check (durum in ('taslak', 'yayinda', 'arsiv')),
+  constraint katalog_ust_aile_kod_ck check (kod ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  constraint katalog_ust_aile_slug_tr_ck check (slug_tr ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  constraint katalog_ust_aile_slug_en_ck check (slug_en is null or slug_en ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  constraint katalog_ust_aile_yayinda_en_ck check (durum <> 'yayinda' or slug_en is not null),
+  constraint katalog_ust_aile_kod_uq unique (tenant_id, kod),
+  constraint katalog_ust_aile_slug_tr_uq unique (tenant_id, slug_tr),
+  constraint katalog_ust_aile_slug_en_uq unique (tenant_id, slug_en),
+  constraint katalog_ust_aile_marka_fk foreign key (tenant_id, marka_id) references public.katalog_marka (tenant_id, id)
+);
+comment on table public.katalog_ust_aile is 'Üst aile sayfası (çok serili ürün hattı; kaynak aileSayfa). Seriler katalog_aile.ust_aile_id ile bağlanır. ALT-245 M1.';
+create index if not exists katalog_ust_aile_marka_idx on public.katalog_ust_aile (tenant_id, marka_id);
+alter table public.katalog_ust_aile enable row level security;
+revoke all on table public.katalog_ust_aile from public, anon, authenticated;
+grant select on table public.katalog_ust_aile to anon, authenticated;
+drop policy if exists katalog_ust_aile_okuma_yayinda on public.katalog_ust_aile;
+create policy katalog_ust_aile_okuma_yayinda on public.katalog_ust_aile
+  for select to anon, authenticated
+  using (tenant_id = (select public.jwt_tenant_id()) and durum = 'yayinda');
+drop trigger if exists katalog_ust_aile_updated_at_tg on public.katalog_ust_aile;
+create trigger katalog_ust_aile_updated_at_tg before update on public.katalog_ust_aile
+  for each row execute function public.set_updated_at();
+
 -- ─── katalog_aile ──────────────────────────────────────────────────────────
 create table if not exists public.katalog_aile (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null,
   marka_id uuid not null,
   kategori_id uuid not null,
-  seri_kodu text not null,
+  ust_aile_id uuid,
+  seri_kodu text,
   ad_tr text not null,
   ad_en text,
   kisa_ad_tr text,
@@ -233,15 +359,16 @@ create table if not exists public.katalog_aile (
   constraint katalog_aile_slug_tr_ck check (slug_tr ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_aile_slug_en_ck check (slug_en is null or slug_en ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_aile_yayinda_en_ck check (durum <> 'yayinda' or (coalesce(btrim(ad_en), '') <> '' and slug_en is not null)),
-  constraint katalog_aile_marka_seri_uq unique (tenant_id, marka_id, seri_kodu),
   constraint katalog_aile_slug_tr_uq unique (tenant_id, slug_tr),
   constraint katalog_aile_slug_en_uq unique (tenant_id, slug_en),
   constraint katalog_aile_marka_fk foreign key (tenant_id, marka_id) references public.katalog_marka (tenant_id, id),
-  constraint katalog_aile_kategori_fk foreign key (tenant_id, kategori_id) references public.katalog_kategori (tenant_id, id)
+  constraint katalog_aile_kategori_fk foreign key (tenant_id, kategori_id) references public.katalog_kategori (tenant_id, id),
+  constraint katalog_aile_ust_aile_fk foreign key (tenant_id, marka_id, ust_aile_id) references public.katalog_ust_aile (tenant_id, marka_id, id)
 );
-comment on table public.katalog_aile is 'Seri, vitrin birimi. Kategori yaprak olmalı kuralı M2 doğrulamasındadır (çapraz satır). ALT-245 M1.';
-create index if not exists katalog_aile_marka_idx on public.katalog_aile (tenant_id, marka_id);
+comment on table public.katalog_aile is 'Seri, vitrin birimi. seri_kodu boş olabilir ve tekil DEĞİLDİR (eşleme kuralı Katalog''da; arama indeksi var). ust_aile_id doluysa üst aile aynı markadadır (kompozit FK, MATCH SIMPLE: boşken denetlenmez). Kategori yaprak olmalı kuralı M2 doğrulamasındadır (çapraz satır). ALT-245 M1.';
+create index if not exists katalog_aile_marka_seri_idx on public.katalog_aile (tenant_id, marka_id, seri_kodu);
 create index if not exists katalog_aile_kategori_idx on public.katalog_aile (tenant_id, kategori_id);
+create index if not exists katalog_aile_ust_aile_idx on public.katalog_aile (tenant_id, ust_aile_id);
 alter table public.katalog_aile enable row level security;
 revoke all on table public.katalog_aile from public, anon, authenticated;
 grant select on table public.katalog_aile to anon, authenticated;
@@ -281,14 +408,17 @@ create table if not exists public.katalog_model (
   constraint katalog_model_slug_en_ck check (slug_en is null or slug_en ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_model_teknik_nesne_ck check (jsonb_typeof(teknik) = 'object'),
   constraint katalog_model_kdv_orani_ck check (kdv_orani between 0 and 100),
-  constraint katalog_model_yayinda_en_ck check (durum <> 'yayinda' or (coalesce(btrim(ad_en), '') <> '' and slug_en is not null)),
+  constraint katalog_model_yayinda_ad_en_ck check (durum <> 'yayinda' or coalesce(btrim(ad_en), '') <> ''),
+  constraint katalog_model_yayinda_slug_ck check (durum <> 'yayinda' or slug_en is not null),
   constraint katalog_model_sku_uq unique (tenant_id, sku),
-  constraint katalog_model_slug_tr_uq unique (tenant_id, slug_tr),
-  constraint katalog_model_slug_en_uq unique (tenant_id, slug_en),
   constraint katalog_model_aile_fk foreign key (tenant_id, aile_id) references public.katalog_aile (tenant_id, id)
 );
-comment on table public.katalog_model is 'SKU. teknik anahtarları katalog_ozellik sözlüğündedir; satıştaysa geçerli standart fiyat şartı M2 doğrulamasındadır. ALT-245 M1.';
+comment on table public.katalog_model is 'SKU. Slug tekil DEĞİLDİR (kaynakta aynı slug''lı modeller var); adres <slug>-p-<sku> ve adres dizgisi (kiracı, slug || ''-p-'' || lower(sku)) TR ve EN için tekildir. teknik anahtarları katalog_ozellik sözlüğündedir; satıştaysa geçerli standart fiyat şartı M2 doğrulamasındadır. ALT-245 M1.';
 create index if not exists katalog_model_aile_idx on public.katalog_model (tenant_id, aile_id);
+create index if not exists katalog_model_slug_tr_idx on public.katalog_model (tenant_id, slug_tr);
+create index if not exists katalog_model_slug_en_idx on public.katalog_model (tenant_id, slug_en);
+create unique index if not exists katalog_model_adres_tr_uq on public.katalog_model (tenant_id, (slug_tr || '-p-' || lower(sku)));
+create unique index if not exists katalog_model_adres_en_uq on public.katalog_model (tenant_id, (slug_en || '-p-' || lower(sku)));
 alter table public.katalog_model enable row level security;
 revoke all on table public.katalog_model from public, anon, authenticated;
 grant select on table public.katalog_model to anon, authenticated;
@@ -306,6 +436,7 @@ create table if not exists public.katalog_model_gorsel (
   tenant_id uuid not null,
   model_id uuid not null,
   yol text not null,
+  foto_turu text not null,
   sira integer not null default 0,
   alt_tr text,
   alt_en text,
@@ -316,11 +447,12 @@ create table if not exists public.katalog_model_gorsel (
   constraint katalog_model_gorsel_tenant_fk foreign key (tenant_id) references public.tenants (id),
   constraint katalog_model_gorsel_tenant_id_uq unique (tenant_id, id),
   constraint katalog_model_gorsel_durum_ck check (durum in ('taslak', 'yayinda', 'arsiv')),
-  constraint katalog_model_gorsel_yol_kiraci_ck check (split_part(yol, '/', 1) = tenant_id::text),
+  constraint katalog_model_gorsel_foto_turu_ck check (foto_turu in ('model', 'seri')),
+  constraint katalog_model_gorsel_yol_https_ck check (yol ~ '^https://'),
   constraint katalog_model_gorsel_model_yol_uq unique (tenant_id, model_id, yol),
   constraint katalog_model_gorsel_model_fk foreign key (tenant_id, model_id) references public.katalog_model (tenant_id, id)
 );
-comment on table public.katalog_model_gorsel is 'Model galerisi. Storage dosyası yerinde kalır; yolun ilk parçası kiracı kimliğidir. ALT-245 M1.';
+comment on table public.katalog_model_gorsel is 'Model galerisi. yol mutlak https medya adresidir (izinli host listesi M2 doğrulamasında). foto_turu: model = modelin kendi fotoğrafı, seri = seri fotoğrafı (model fotoğrafı gibi sunulmaz); varsayılanı yoktur. Aynı yol bir modelde bir kez bulunur (kaynaktaki tekrarlar pakette tekilleştirilir). ALT-245 M1.';
 create index if not exists katalog_model_gorsel_model_idx on public.katalog_model_gorsel (tenant_id, model_id, sira);
 alter table public.katalog_model_gorsel enable row level security;
 revoke all on table public.katalog_model_gorsel from public, anon, authenticated;
@@ -339,6 +471,8 @@ create table if not exists public.katalog_model_kademe (
   tenant_id uuid not null,
   model_id uuid not null,
   kademe_no smallint not null,
+  etiket_tr text,
+  etiket_en text,
   guc_w numeric(10,2),
   akim_a numeric(8,3),
   devir_dk integer,
@@ -349,22 +483,28 @@ create table if not exists public.katalog_model_kademe (
   egri_pw jsonb,
   ses_lw jsonb,
   ses_lp jsonb,
+  ekstra jsonb,
+  kontrol text,
+  basinc_turu text,
   kalite text,
   durum text not null default 'taslak',
-  kaynak text not null,
+  kaynak jsonb not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint katalog_model_kademe_tenant_fk foreign key (tenant_id) references public.tenants (id),
   constraint katalog_model_kademe_tenant_id_uq unique (tenant_id, id),
   constraint katalog_model_kademe_durum_ck check (durum in ('taslak', 'yayinda', 'arsiv')),
-  constraint katalog_model_kademe_kaynak_ck check (coalesce(btrim(kaynak), '') <> ''),
+  constraint katalog_model_kademe_kaynak_ck check ((jsonb_typeof(kaynak) = 'object' and kaynak <> '{}'::jsonb) or (jsonb_typeof(kaynak) = 'string' and btrim(kaynak #>> '{}') <> '')),
+  constraint katalog_model_kademe_ekstra_dizi_ck check (ekstra is null or jsonb_typeof(ekstra) = 'array'),
+  constraint katalog_model_kademe_kontrol_ck check (kontrol is null or btrim(kontrol) <> ''),
+  constraint katalog_model_kademe_basinc_turu_ck check (basinc_turu in ('statik', 'toplam')),
   constraint katalog_model_kademe_kademe_no_ck check (kademe_no >= 1),
   constraint katalog_model_kademe_olcu_negatif_degil_ck check (coalesce(guc_w, 0) >= 0 and coalesce(akim_a, 0) >= 0 and coalesce(devir_dk, 0) >= 0 and coalesce(debi_m3h, 0) >= 0 and coalesce(basinc_pa, 0) >= 0 and coalesce(ses_lp_dba, 0) >= 0),
   constraint katalog_model_kademe_egri_dizi_ck check ((egri_pq is null or jsonb_typeof(egri_pq) = 'array') and (egri_pw is null or jsonb_typeof(egri_pw) = 'array') and (ses_lw is null or jsonb_typeof(ses_lw) = 'array') and (ses_lp is null or jsonb_typeof(ses_lp) = 'array')),
   constraint katalog_model_kademe_model_kademe_uq unique (tenant_id, model_id, kademe_no),
   constraint katalog_model_kademe_model_fk foreign key (tenant_id, model_id) references public.katalog_model (tenant_id, id)
 );
-comment on table public.katalog_model_kademe is 'Hız kademesi başına ses ve eğri verisi. kaynak zorunlu. Eğri [x,y] x artan kuralı M2 doğrulamasındadır. ALT-245 M1.';
+comment on table public.katalog_model_kademe is 'Hız kademesi başına ses ve eğri verisi. kaynak (jsonb) zorunlu: tek metin, {tr,en} nesnesi ya da formülle üretilen eğri için {"tur":"turetilmis","yontem":...}; hangi eğrinin hangi biçimle gireceği kuralı Katalog ile M2 doğrulamasındadır. etiket_tr/etiket_en kademe adı (en düşük, orta, en yüksek). ekstra ve kontrol kaynakta model düzeyindedir. basinc_turu boş olabilir. Eğri [x,y] x artan kuralı M2 doğrulamasındadır. ALT-245 M1.';
 create index if not exists katalog_model_kademe_model_idx on public.katalog_model_kademe (tenant_id, model_id);
 alter table public.katalog_model_kademe enable row level security;
 revoke all on table public.katalog_model_kademe from public, anon, authenticated;
@@ -658,6 +798,14 @@ create table if not exists public.uygulama_mahal (
   alt_en text,
   adres_tr text,
   adres_en text,
+  hikaye_gorsel text,
+  hikaye_ust_tr text,
+  hikaye_ust_en text,
+  hikaye_baslik_tr text,
+  hikaye_baslik_en text,
+  hikaye_metin_tr text,
+  hikaye_metin_en text,
+  hikaye_tam boolean not null default false,
   durum text not null default 'taslak',
   kaynak text,
   created_at timestamptz not null default now(),
@@ -666,9 +814,10 @@ create table if not exists public.uygulama_mahal (
   constraint uygulama_mahal_tenant_id_uq unique (tenant_id, id),
   constraint uygulama_mahal_durum_ck check (durum in ('taslak', 'yayinda', 'arsiv')),
   constraint uygulama_mahal_kod_ck check (kod ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  constraint uygulama_mahal_hikaye_baslik_metin_ck check ((hikaye_baslik_tr is null) = (hikaye_metin_tr is null)),
   constraint uygulama_mahal_kod_uq unique (tenant_id, kod)
 );
-comment on table public.uygulama_mahal is 'Mahal (bina ve mekan) sayfası içeriği (uygulama-alani.json mahaller). ALT-245 M1.';
+comment on table public.uygulama_mahal is 'Mahal (bina ve mekan) sayfası içeriği (uygulama-alani.json mahaller). hikaye_*: mahal kapak hikayesi (kaynak hikaye nesnesi: gorsel, ust, baslik, metin, tam); hikaye başlığı ve metni birlikte dolu ya da birlikte boştur. ALT-245 M1.';
 alter table public.uygulama_mahal enable row level security;
 revoke all on table public.uygulama_mahal from public, anon, authenticated;
 grant select on table public.uygulama_mahal to anon, authenticated;
