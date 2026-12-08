@@ -34,7 +34,9 @@ otomatik iner (`supabase-migrate.yml`). Bu yüzden ikisi açık bekler; yeni hed
 - Aday: İlkbyte Enterprise I, 16 GB / 6 vCPU / 120 GB NVMe, İstanbul (KVKK defteri). Önerinin üstünde.
   Site kapsayıcısı aynı makinede olursa çalışma zamanı ek ~2 GB / 2 çekirdek (derleme GitHub Actions'ta,
   barindirma §B6). Toplam 16 GB içinde kalır; **yük altında kapasite ölçülmedi.**
-- Tercih: veritabanı ile site ayrı sunucuda (bir sunucu düşerse ikisi birden gitmesin). Tek sunucu bütçe
+- OPS kararı (2026-12-08): sahibe giden soru şimdilik tek sunucu (İlkbyte Enterprise I) ve önce yalnız site;
+  ayrı veritabanı sunucusu önerisi veritabanı adımının karar sorusuna yazılır.
+- Önerim: veritabanı ile site ayrı sunucuda (bir sunucu düşerse ikisi birden gitmesin). Tek sunucu bütçe
   kararıdır; Recep'e OPS sorar.
 
 ## 3. Kurulum adımları (Coolify, resmi compose)
@@ -59,7 +61,8 @@ zincir. 2026-09-16'da `supabase db reset` 233 dosyanın 2'sinde düşmüştü (`
 4.2. Zincir kırıksa iki yol:
    - (a) Taban + sonrası: `supabase/baselines/` ve `golge-kur.mjs` yöntemi (gölgede kanıtlı).
    - (b) Canlıdan şema dökümü (`pg_dump --schema-only`) + ledger'ın olduğu gibi taşınması.
-   Önerim (b): canlıyla birebir şema, ledger paritesi korunur; (a) yedek yol.
+   Seçilen (b), OPS kararı 2026-12-08: canlıyla birebir şema, ledger paritesi korunur; (a) yedek yol.
+   Sıfırdan zincir denemesi kuru koşuda yalnız ölçüm olarak kalır.
 4.3. ALT-245 M1/M2 yeni hedef hazır olduktan sonra normal migration yoluyla uygulanır.
 
 ## 5. Veri taşıma
@@ -70,7 +73,7 @@ zincir. 2026-09-16'da `supabase db reset` 233 dosyanın 2'sinde düşmüştü (`
 - Storage: döküm yalnız metadata taşır; 1191 dosya ayrıca kopyalanır (36 MB).
   ⚠ **Çelişki, taşımadan önce çözülmeli:** barindirma §B1 görsellerin R2'de olduğunu söylüyor; canlıda
   Supabase storage'da 1191 nesne var, src'de `storage.from(` ve R2 host adı eşleşmesi 0. Görselin gerçekte
-  hangi yoldan sunulduğu ölçülmedi (KATALOG/URUN ile birlikte).
+  hangi yoldan sunulduğu ölçülmedi. Kayıt: ALT-250 (Ürün ve Katalog'a soruyu OPS götürür).
 - pg_cron işleri (3) ve vault sırları döküme girmez; ayrıca yeniden kurulur.
 - Dump ve restore süresi **ölçülmedi.** 281 MB için kuru koşu (yerelde restore) ilk ölçümlerden biridir.
 
@@ -98,7 +101,7 @@ Port 5432 açılmaz. Self-hosted runner YASAK (depo herkese açık, CLAUDE.md). 
 ## 8. Yedek
 
 - Self-host'ta platform PITR yok. Gece `pg_dump` sürer; ek olarak WAL arşivi (WAL-G / pgBackRest) **araştırılmadı.**
-- ⚠ Bugünkü yedek Google Drive'a gidiyor; Drive konumu ölçülmedi. Veri Türkiye'ye taşınınca bu yedek yurt dışı
+- ⚠ **Taşımadan önce:** bugünkü yedek Google Drive'a gidiyor; Drive konumu ölçülmedi. Veri Türkiye'ye taşınınca bu yedek yurt dışı
   aktarım sayılabilir (KVKK defteri). Hedef: Türkiye içinde yedek (İlkbyte Acronis İstanbul ya da ikinci TR sunucu).
 - Geri yükleme provası taşımadan önce bir kez ölçülür (ALT-188 yedeği sahada geri yüklenmedi).
 
@@ -142,3 +145,4 @@ elle geri taşınır; bu yüzden geri dönüş kararı duman testinde verilir, t
 - ALT-248: katalog tablolarında service_role TRUNCATE kapıları atlıyor.
 - ALT-249: `admin_audit_log` geniş grant.
 - ALT-245 M1/M2: yeni hedefe uygulanmayı bekliyor.
+- ALT-250: görsel deposu çelişkisi (R2 mi Supabase storage mı).
