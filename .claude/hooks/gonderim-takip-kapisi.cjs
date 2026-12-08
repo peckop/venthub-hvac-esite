@@ -154,14 +154,16 @@ function gonderimBul(girdi) {
   return null
 }
 
-/** ARC-369: aynı Design sohbetine daha büyük numaralı gönderim, o sohbetin eski açık satırlarını kapatır. Kapananların id'leri. */
-function oncekileriKapat(d, anahtar, simdi) {
+/** ARC-369: aynı Design sohbetine daha büyük numaralı gönderim, o sohbetin eski açık satırlarını kapatır. Kapananların id'leri.
+ *  ARC-370: hata dönen gönderim (yalnizHata) yalnız eski HATA satırlarını kapatır; gidip gitmediği bilinmeyen bir yazma,
+ *  gittiği bilinen eski işin takibini düşürmesin. */
+function oncekileriKapat(d, anahtar, simdi, yalnizHata = false) {
   const yeni = DESIGN_ANAHTAR.exec(anahtar || '')
   if (!yeni) return []
   const kapanan = []
   for (const s of d.satirlar) {
     const eski = s.durum === 'acik' && DESIGN_ANAHTAR.exec(s.anahtar || '')
-    if (!eski || eski[1] !== yeni[1] || Number(eski[2]) >= Number(yeni[2])) continue
+    if (!eski || eski[1] !== yeni[1] || Number(eski[2]) >= Number(yeni[2]) || (yalnizHata && !s.hata)) continue
     Object.assign(s, { durum: 'bitti', bitis: simdi, kanit: `aynı sohbete yeni gönderim: ${anahtar.slice(7)}` })
     kapanan.push(s.id)
   }
@@ -238,8 +240,8 @@ function kanca(girdi, yol, simdi) {
   const g = gonderimBul(girdi)
   if (!g) return { kod: 0 }
   const d = oku(yol)
-  const kapanan = oncekileriKapat(d, g.anahtar, simdi)
   const hata = girdi.hook_event_name === 'PostToolUseFailure'
+  const kapanan = oncekileriKapat(d, g.anahtar, simdi, hata)
   const satir = ac(d, g, simdi, hata)
   yaz(yol, d, simdi)
   if (hata) {
@@ -272,7 +274,10 @@ function komut(argv, yol, simdi) {
     if (!s) return { kod: 1, metin: `açık satır yok: ${a}` }
     const metin = tekSatir(b, 200)
     if (metin.length < EN_AZ_METIN) return { kod: 1, metin: `en az ${EN_AZ_METIN} karakter ölçülmüş durum/kanıt yaz` }
-    if (eylem === 'sur') s.olcum = { metin, saat: simdi }
+    if (eylem === 'sur') {
+      s.olcum = { metin, saat: simdi }
+      delete s.hata // ölçüldü: "kutuyu ölç" yönergesi artık gürültü (ARC-370)
+    }
     else Object.assign(s, { durum: 'bitti', bitis: simdi, kanit: metin })
     yaz(yol, d, simdi)
     return { kod: 0, metin: eylem === 'sur' ? `sürüyor: ${s.ne} (${s.kime}) — ${metin}, ${saat(simdi)}` : `${s.id} kapandı` }
