@@ -46,6 +46,11 @@ function beklentiler(s: Sinif): string[] {
   bak('alt ajan dönüşü', s.makineTuru('[Subagent hand-back] rapor'), 'alt-ajan')
   bak('pencere önsözü', s.makineTuru('Another Claude session sent a message:\n<cross-session-message from="x">y</cross-session-message>'), 'pencere-mesaji')
   bak('düz Recep cümlesi', s.makineTuru('devam et, PR açma'), null)
+  // ARC-368 denetçi bulgusu: bu girdiler başka hiçbir testte yoktu (satır silinse sabotaj sağ kalıyordu)
+  bak('pencere bildirimi çerçevesi', s.makineTuru('[Cross-session idle notice] "ARAÇ", which you messaged, is idle'), 'pencere-mesaji')
+  bak('yerel komut uyarısı', s.makineTuru('<local-command-caveat>Caveat: x</local-command-caveat>'), 'yerel-komut')
+  bak('alt ajan mesajı', s.makineTuru('<agent-message from="aa2b">rapor</agent-message>'), 'alt-ajan')
+  bak('değersiz/boşluklu öznitelik', s.makineTuru('<scheduled-task name = "a" sessiz>gövde</scheduled-task>'), 'zamanlanmis-gorev')
   bak('dize değil', s.makineTuru(undefined), null)
   return hata
 }
@@ -105,7 +110,7 @@ describe('INV-ISTEM-SINIFI-1 · SABOTAJ', () => {
 
   it.each([
     ['bağlam atlanmaz', 'const s = m.replace(BASTAKI_BAGLAM, \'\')', 'const s = m'],
-    ['gevşek etiket', '(?:\\s+[\\w-]+=(?:"[^"]*"|\'[^\']*\'|[^\\s>]+))*\\s*\\/?>', '\\b'],
+    ['gevşek etiket', '(?:\\s[^>]*)?>/i', '\\b/i'],
     ['yan oturum eksik', "['side-sessions-event', 'yan-oturum'],", ''],
     ['çerçeve yok', 'for (const [re, tur] of CERCEVELER) if (re.test(m)) return tur', ''],
   ])('%s → beklenti kırılır', (ad, eski, yeni) => {

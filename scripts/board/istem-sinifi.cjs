@@ -60,9 +60,9 @@ function bastakiBaglamiAt(metin) {
 function makineTuru(metin) {
   if (typeof metin !== 'string') return null
   const m = bastakiBaglamiAt(metin)
-  // Gerçek açılış etiketi: `>` ile kapanır, öznitelikler `ad=değer`. "<scheduled-task etiketi neden…" gibi etiketi
-  // anan Recep cümlesi zarf sayılmaz (ARC-361 testi).
-  const e = /^<([a-z][\w-]*)(?:\s+[\w-]+=(?:"[^"]*"|'[^']*'|[^\s>]+))*\s*\/?>/i.exec(m)
+  // Açılış etiketi `>` ile kapanmalı (öznitelik biçimi serbest: değersiz, boşluklu, ad alanlı). "<scheduled-task etiketi
+  // neden…" gibi etiketi anan ve `>` taşımayan Recep cümlesi zarf sayılmaz (ARC-361 testi).
+  const e = /^<([a-z][\w-]*)(?:\s[^>]*)?>/i.exec(m)
   if (e) {
     const z = ZARFLAR.find((x) => x[0] === e[1].toLowerCase())
     if (z) return z[1]
