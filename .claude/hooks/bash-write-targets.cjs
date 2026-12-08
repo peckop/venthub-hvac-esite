@@ -240,10 +240,15 @@ function yazmaHedefleri(komut, derinlik = 0) {
     cozulemeyen,
     sebepler: [...new Set([...yeni.sebepler, ...eskiSebep])],
   }
-  // İkame gövdesindeki yazma da yazmadır (ARC-363 G2): echo "$(echo x > dosya)" kapıya görünmüyordu. Heredoc'ta gövde
-  // düz metin olabilir ('EOF'), eski davranış korunur. Derinlik sınırı iç içe ikameyi sınırlar.
-  if (derinlik < 3 && !String(komut).includes('<<')) {
-    for (const g of ikameGovdeleri(String(komut))) {
+  // İkame gövdesindeki yazma da yazmadır (ARC-363 G2): echo "$(echo x > dosya)" kapıya görünmüyordu. Heredoc gövdesi düz
+  // metin olabilir ('EOF'): `<<` varsa yalnız ondan sonraki ilk satır sonuna KADARKİ kısım taranır (gövde atlanır).
+  // Böylece tırnak içindeki ya da yorumdaki bir `<<` taramayı kapatamaz (güvenlik incelemesi). Derinlik iç içeyi sınırlar.
+  if (derinlik < 3) {
+    const k = String(komut)
+    const hd = k.indexOf('<<')
+    const sonSatir = hd < 0 ? -1 : k.indexOf('\n', hd)
+    const taranan = hd < 0 || sonSatir < 0 ? k : k.slice(0, sonSatir)
+    for (const g of ikameGovdeleri(taranan)) {
       const ic = yazmaHedefleri(g, derinlik + 1)
       sonuc.yazmaVar = sonuc.yazmaVar || ic.yazmaVar
       sonuc.hedefler = [...new Set([...sonuc.hedefler, ...ic.hedefler])]

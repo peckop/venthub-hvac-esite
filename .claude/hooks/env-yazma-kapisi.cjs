@@ -65,8 +65,10 @@ function incele(komut, cwd, ana, cikarici = require(path.join(__dirname, 'bash-w
     const komutAdi = kelimeler[0]
     for (const h of hedefler) {
       if (anaDepoda(h)) return '.env ailesine yazma ANA DEPODA: ' + path.basename(String(h))
-      if (komutAdi === 'rm') continue
-      if (komutAdi === 'cp') {
+      // rm/cp muafiyeti yalnız dış komutun kendi hedefine: ikame gövdesinden gelen hedef her zaman sorulur (ARC-363 güvenlik).
+      const ikameli = /\$\(|`/.test(parca)
+      if (komutAdi === 'rm' && !ikameli) continue
+      if (komutAdi === 'cp' && !ikameli) {
         const argl = kelimeler.slice(1).filter((k) => !k.startsWith('-'))
         const kaynak = argl[argl.length - 2]
         if (kaynak && envMi(kaynak) && path.basename(kaynak) === path.basename(String(h))) continue

@@ -77,6 +77,15 @@ describe('INV-YAZMA-ARTAKALAN-1 · G2 komut ikamesi', () => {
     expect(t.yazmaHedefleri('echo "' + TT + 'echo x > docs/y.md' + TT + '"').hedefler).toContain('docs/y.md')
     expect(t.yazmaHedefleri('echo "$(' + NODE_YAZ + ')"').cozulemeyen.length).toBeGreaterThan(0)
   })
+  it('heredoc: gövde atlanır, heredoc öncesi satırdaki ikame taranır; tırnaklı/yorumdaki << taramayı kapatmaz', () => {
+    expect(t.yazmaHedefleri("cat > /tmp/a <<'EOF'\n$(echo x > docs/govde.md)\nEOF").hedefler).not.toContain('docs/govde.md')
+    expect(t.yazmaHedefleri('echo "$(echo x > docs/y.md)" # <<').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri('echo "$(echo x > docs/y.md)" \'<<\'').hedefler).toContain('docs/y.md')
+  })
+  it('env kapısı: rm/cp muafiyeti ikame gövdesinden gelen .env hedefine uygulanmaz', () => {
+    expect(env.incele('rm x "$(echo K=1 >> .env.local)"', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
+    expect(env.incele('cp .env.local "$(echo K=1 >> .env.local)"', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
+  })
   it('tek tırnak içi, aritmetik ve yazmasız ikame yazma sayılmaz', () => {
     expect(t.ikameGovdeleri("grep '$(echo x > y)' f")).toEqual([])
     expect(t.ikameGovdeleri('echo $((1+2))')).toEqual([])
