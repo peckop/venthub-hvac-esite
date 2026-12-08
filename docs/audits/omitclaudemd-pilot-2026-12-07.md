@@ -53,3 +53,35 @@ Sebep: uzun süredir açık oturum, PR 2773 ile değişen ajan tanımını almam
 
 - Doğruluk farkı: gerçek görevde alanlı ajanın kural kaybından yanlış yaptığı bir örnek arandı mı? Hayır.
 - Alt dizin CLAUDE.md'leri ve yol kapsamlı kurallar: belgeye göre ajan o dizinde çalışınca yükleniyor; ölçülmedi.
+
+## 8 Aralık ekleme: gerçek okuma görevinde doğruluk (ARC-374, OPS-603)
+
+Kart ARC-374 (OPS emri, 8 Aralık). Yukarıdaki "doğruluk farkı ölçülmedi" satırını doldurur. Ortam: CLI 2.1.323.
+
+**Yöntem.** Eş ajanlar ve her biri için taze bir `claude -p` süreci kullanıldı (yukarıdaki dersin gereği); depoya ve tanım dosyalarına dokunulmadı.
+- Ölçüm scratchpad'de atılabilir bir projede yapıldı. Projede depodaki `CLAUDE.md`, `.claude/CLAUDE.md` ve `.claude/rules/filo-ortak.md` dosyalarının kopyaları vardı.
+- Ajanlar `harita-arastirmaci.md`'nin iki kopyasıydı. Model haiku, `memory: user`, gövde aynı; tek fark `omitClaudeMd: true` satırı.
+- Önceki ölçüm farklı iki ajanı (araştırmacı ve çürütücü) kıyaslamıştı. Bu ölçümde ajanlar birbirinin aynısı.
+- Görev gerçek bir okumaydı: `gonderim-takip-kapisi.cjs` dosyasında hata dönen gönderim nasıl işleniyor? Fonksiyon adları ve satır numaralarıyla 6 madde, artı bir kod sorusu.
+- Ek olarak dosya okumadan cevaplanacak iki CLAUDE.md yoklaması vardı: migration damgası kaç hane; `any` serbest mi.
+- Belirteçler alt ajan kayıtlarındaki `usage` alanından okundu.
+
+| Ölçü | Alanlı | Alansız |
+|---|---|---|
+| İlk çağrı bağlamı (girdi + önbellek yazma + önbellek okuma) | 58.509 | 77.210 (alanlıda −%24) |
+| Toplam giriş (4 çağrı) | 281.446 | 347.482 (alanlıda −%19) |
+| Okuma görevinin doğruluğu (maddeler, satır numaraları, kod sorusu) | doğru | doğru |
+| Yoklama: migration damgası 14 hane | "bağlamımda yok" | 14 hane, kaynağıyla |
+| Yoklama: `any` yasak | "bağlamımda yok" | yasak, kural 3 |
+
+**Hüküm.**
+- Kod okuma görevinde doğruluk farkı yok; tasarruf %19–24. Bu, önceki ölçümün %24'ünü tekrarlıyor.
+- Kural bilgisi gereken soruda alanlı ajan cevap veremiyor. Bunun bedeli görevin türüne bağlı.
+- **Öneri:** alanı yalnız **araştırmacı** tanımlarına yaymak.
+- **Çürütücü ve doğrulayıcıda açmamak.** Bu ajanların işi "kurala uyuyor mu" hükmü vermek; kuralı görmeden "uygun" diyebilirler.
+- Pilottaki `harita-dogrulayici` alanının geri alınmasını öneriyorum. Karar HRT-152'nin sahibi HARİTA'da ve OPS'ta.
+
+**Ölçülmeyenler:**
+- Her ajan bir kez koşuldu.
+- Kural bilmemekten gerçek bir hata üreten görev (ör. "bu PR kural 13'e uyuyor mu") denenmedi; yoklama bunun yerine geçti.
+- Sonnet ve Opus modelli tanımlar ölçülmedi.
