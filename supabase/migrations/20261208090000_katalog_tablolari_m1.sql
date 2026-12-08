@@ -846,7 +846,7 @@ create table if not exists public.vitrin_ayari (
   constraint vitrin_ayari_jsonb_nesne_ck check (jsonb_typeof(sirket) = 'object' and jsonb_typeof(yasal_deger) = 'object'),
   constraint vitrin_ayari_tenant_tek_uq unique (tenant_id)
 );
-comment on table public.vitrin_ayari is 'Kiracı başına tek satır vitrin ayarı. satis_kipi sözlüğü karara bağlanmadığı için varsayılansız ve kısıtsızdır. ALT-245 M1.';
+comment on table public.vitrin_ayari is 'Kiracı başına tek satır vitrin ayarı. satis_kipi yalnız yer tutucudur, varsayılansız ve kısıtsızdır; tek kaynak satis-kipi-gecis-standard ayarıdır, bu kolon ikinci kaynak değildir: hiçbir yazıcı kümesine girmez, hiçbir okuma yolu ona bakmaz. ALT-245 M1.';
 alter table public.vitrin_ayari enable row level security;
 revoke all on table public.vitrin_ayari from public, anon, authenticated;
 grant select on table public.vitrin_ayari to anon, authenticated;
