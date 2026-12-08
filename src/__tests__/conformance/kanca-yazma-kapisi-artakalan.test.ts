@@ -92,6 +92,15 @@ describe('INV-YAZMA-ARTAKALAN-1 · G2 komut ikamesi', () => {
     expect(t.yazmaHedefleri('cat <<EOF\necho "$(echo x > docs/u.md)"').hedefler).toContain('docs/u.md')
     expect(t.yazmaHedefleri("echo \"$(x)<<'EOF'\"\necho \"$(echo x > docs/s3.md)\"\nEOF").hedefler).toContain('docs/s3.md')
     expect(t.yazmaHedefleri('git commit -m "$(cat <<\'EOF\'\nmesaj > not.md\nEOF\n)"').hedefler).not.toContain('not.md')
+    // kaçışlı ve aritmetik << heredoc değildir
+    expect(t.yazmaHedefleri('echo ' + BS + "<<'EOF'\necho \"$(echo x > docs/s5.md)\"\nEOF").hedefler).toContain('docs/s5.md')
+    expect(t.yazmaHedefleri("echo $((1<<EOF))\necho \"$(echo x > docs/s6.md)\"\nEOF").hedefler).toContain('docs/s6.md')
+    // tek tırnak içindeki '$(' bağlam açmaz: ardındaki gerçek tırnaklı heredoc gövdesi atlanır
+    expect(t.yazmaHedefleri("echo '$(' ; cat > /tmp/a <<'EOF'\n$(echo x > docs/g2.md)\nEOF").hedefler).not.toContain('docs/g2.md')
+    // aritmetik içindeki $( heredoc'u tutucu taranır (fail-closed)
+    expect(t.yazmaHedefleri("echo $(( $(cat <<'EOF'\n$(echo x > docs/s7.md)\nEOF\n) ))").hedefler.some((h) => h.startsWith('docs/s7.md'))).toBe(true)
+    // tek tırnak içindeki '$(' bağlam açmaz (güvenlik incelemesi 3. tur)
+    expect(t.yazmaHedefleri("echo '$(' \"<<'EOF'\"\necho \"$(echo x > docs/s4.md)\"\nEOF").hedefler).toContain('docs/s4.md')
   })
   it('env kapısı: rm/cp muafiyeti ikame gövdesinden gelen .env hedefine uygulanmaz', () => {
     expect(env.incele('rm x "$(echo K=1 >> .env.local)"', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
@@ -101,6 +110,7 @@ describe('INV-YAZMA-ARTAKALAN-1 · G2 komut ikamesi', () => {
     // fd yönlendirmesi dosyaya yazmaz: worktree temizliği muaf kalır
     expect(env.incele('rm -f C:/tmp/vh-ornek-wt/.env.local 2>/dev/null', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).toBeNull()
     expect(env.incele('rm C:/tmp/vh-ornek-wt/.env.local 2>&1', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).toBeNull()
+    expect(env.incele('rm x >/dev/nullx .env.local', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
   })
   it('tek tırnak içi, aritmetik ve yazmasız ikame yazma sayılmaz', () => {
     expect(t.ikameGovdeleri("grep '$(echo x > y)' f")).toEqual([])

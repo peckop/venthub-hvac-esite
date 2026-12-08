@@ -69,7 +69,9 @@ function incele(komut, cwd, ana, cikarici = require(path.join(__dirname, 'bash-w
       // Dosyaya yönlendirme (rm x >> .env), süreç ikamesi <( >( ve ANSI-C $' muafiyeti düşürür (güvenlik incelemesi 2-3.
       // tur). 2>&1 ve 2>/dev/null dosyaya yazmaz, düşürmez (denetçi notu: worktree temizliği). Tek & gerekmez: tırnak
       // bilen bölme & ile ayırdığı için `rm x & echo K >> .env` parçası ayrıca sorulur (ölçüldü).
-      const ikameli = /\$\(|`|<\(|>\(|\$'/.test(parca) || />(?!>?\s*&\d|>?\s*\/dev\/null\b)/.test(parca)
+      const ikameli =
+        /\$\(|`|<\(|>\(|\$'/.test(parca) ||
+        />(?!>?\s*&(?:\d+|-)(?=\s|$|[;&|)])|>?\s*\/dev\/null(?=\s|$|[;&|)]))/.test(parca)
       if (komutAdi === 'rm' && !ikameli) continue
       if (komutAdi === 'cp' && !ikameli) {
         const argl = kelimeler.slice(1).filter((k) => !k.startsWith('-'))

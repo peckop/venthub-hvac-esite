@@ -163,6 +163,55 @@ function yonlendirmesiz(tokenlar) {
  * Komut ikamesi gövdeleri: $(...) ve ters tırnak (ARC-363 G2). Tek tırnak içi düz metindir, atlanır; çift tırnak içi
  * ikame çalışır, alınır. $(( aritmetiktir, atlanır. Kapanmayan gövde sonuna kadar alınır (tutucu).
  */
+/**
+ * Metnin sonu kabuk düzeyinde mi (tırnak ya da yorum içinde değil)? Karakter yürüyüşü: tek tırnak, çift tırnak, kaçış ve
+ * $( iç içeliği bir yığında izlenir; $( yeni bağlam açar (çift tırnak içinde de), ) kapatır. Yorum görülürse false.
+ * Güvenlik incelemesi 3. tur: lastIndexOf('$(') tek tırnak içindeki '$(' ile kandırılıyordu.
+ */
+function kabukDuzeyindeMi(s) {
+  const yigin = [null] // her çerçeve: o bağlamın açık tırnağı (null | "'" | '"')
+  let basta = true
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]
+    const t = yigin[yigin.length - 1]
+    if (t === "'") {
+      if (ch === "'") yigin[yigin.length - 1] = null
+      continue
+    }
+    if (ch === '\\') {
+      i++
+      basta = false
+      continue
+    }
+    if (ch === '$' && s[i + 1] === '(') {
+      // $(( ve (( aritmetiktir: içindeki << kaydırmadır, heredoc değil → çerçeve 'A' (sonda açıksa false)
+      yigin.push(s[i + 2] === '(' ? 'A' : null)
+      i++
+      basta = true
+      continue
+    }
+    if (t === 'A') {
+      if (ch === ')') yigin.pop()
+      continue
+    }
+    if (t === '"') {
+      if (ch === '"') yigin[yigin.length - 1] = null
+      continue
+    }
+    if (ch === '(' && s[i + 1] === '(') {
+      yigin.push('A')
+      i++
+    } else if (ch === ')' && yigin.length > 1) yigin.pop()
+    else if (ch === "'" || ch === '"') yigin[yigin.length - 1] = ch
+    else if (ch === '#' && basta) return false
+    basta = /[\s;&|()]/.test(ch)
+  }
+  // Kaçışlı \<< heredoc değildir; aritmetik çerçeve açıksa da değildir (güvenlik incelemesi 3. tur).
+  const kacis = (s.match(/\\*$/) || [''])[0].length % 2 === 1
+  // Aritmetik çerçeve tepedeyse yigin sonu 'A' olur, false döner.
+  return !kacis && yigin[yigin.length - 1] === null
+}
+
 function heredocGovdesiz(k) {
   // Yalnız TIRNAKLI sınırlayıcının (<<'EOF', <<"EOF", <<\EOF) gövdesi düz metindir ve atlanır; tırnaksız gövdede bash
   // $()'u çalıştırır, taranır. Sonlandırıcıdan sonraki satırlar taranır. Sonlandırıcı bulunamazsa (ör. '<<EOF' tırnak
@@ -177,16 +226,7 @@ function heredocGovdesiz(k) {
     while ((m = re.exec(satir))) {
       // İşaret tırnak ya da yorum içindeyse gerçek heredoc değildir: gövde atlanmaz, bütün metin taranır (fail-closed;
       // güvenlik incelemesi 3. tur: echo "<<'EOF'" + satırlarda $(... > f) + EOF yazmayı gizliyordu).
-      // Kapanmamış son $( yeni kabuk bağlamı açar: tırnak sayımı oradan başlar (git commit -m "$(cat <<'EOF' kalıbı).
-      let once = satir.slice(0, m.index)
-      for (let p = once, idx; (idx = p.lastIndexOf('$(')) >= 0; p = p.slice(0, idx)) {
-        const geri = once.slice(idx + 2)
-        if ((geri.match(/\)/g) || []).length <= (geri.match(/\(/g) || []).length) {
-          once = geri
-          break
-        }
-      }
-      if (ayracBol(once).acikTirnak || /(^|[\s;&|(])#/.test(once.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, ''))) return k
+      if (!kabukDuzeyindeMi(satir.slice(0, m.index))) return k
       const tirnakli = !!(m[2] || m[3])
       const son = m[4]
       let j = i + 1
