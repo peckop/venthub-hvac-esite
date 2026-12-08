@@ -232,3 +232,47 @@ describe('INV-ISTEM-SINIFI-1 · SABOTAJ', () => {
     expect(beklentiler(sabotajli(ad.replace(/\s/g, '-'), eski, yeni)).length).toBeGreaterThan(0)
   })
 })
+
+/**
+ * Statik kol: zarf etiketi adı kod satırında yalnız sınıflayıcıda yazılır. Aşağıdaki sayılar 8 Aralık 2026'da kalan
+ * yerel desenlerdir (bir kısmı blok ya da gövde soyar; pencere kilidi ve söz defteri taşıması ARC-352, ARC-380).
+ * Sayı yalnız AZALIR: yeni satır ya da yeni dosya kırmızıdır; taşınan satırın sayısı burada düşürülür.
+ */
+const YEREL_DESEN_BORCU: Record<string, number> = {
+  '.claude/hooks/hafiza-sorusu-yonlendirme.cjs': 1, // kasıtlı yedek: sınıflayıcı yüklenemezse
+  '.claude/hooks/son-konusma-dokumu.cjs': 2,
+  'scripts/board/pencere-kilidi.cjs': 12,
+  'scripts/board/recep-sozu-defteri.cjs': 1,
+  'scripts/hijyen/hafiza-enjeksiyonu.cjs': 2,
+}
+
+function yerelDesenler(dosyalar: Array<[string, string]>): Record<string, number> {
+  const etiketler = (req(SINIF) as { ZARF_ETIKETLERI: string[] }).ZARF_ETIKETLERI
+  const re = new RegExp(`(?<![-A-Za-z0-9_])(${etiketler.join('|')})(?![-A-Za-z0-9_])|command-[(][?]:`)
+  const sayim: Record<string, number> = {}
+  for (const [ad, metin] of dosyalar) {
+    const n = metin.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && re.test(l)).length
+    if (n && ad !== 'scripts/board/istem-sinifi.cjs') sayim[ad] = n
+  }
+  return sayim
+}
+
+describe('INV-ISTEM-SINIFI-1 · statik kol: tüketicide yeni yerel etiket deseni yok', () => {
+  const dosyalar: Array<[string, string]> = ['.claude/hooks', 'scripts'].flatMap((kok) =>
+    (fs.readdirSync(path.join(KOK, kok), { recursive: true }) as string[])
+      .map((f) => `${kok}/${f.split(path.sep).join('/')}`)
+      .filter((f) => /\.[cm]?js$/.test(f) && !f.includes('node_modules'))
+      .map((f): [string, string] => [f, fs.readFileSync(path.join(KOK, f), 'utf8')]),
+  )
+
+  it('kalan yerel desen sayısı kayıtlı borçla birebir', () => {
+    expect(yerelDesenler(dosyalar)).toEqual(YEREL_DESEN_BORCU)
+  })
+
+  it('SABOTAJ: yeni bir tüketici kendi listesini yazarsa sayım değişir; yorum satırı sayılmaz', () => {
+    const yeni = 'scripts/board/yeni-kanca.cjs'
+    expect(yerelDesenler([[yeni, 'if (/<task-notification\b/.test(p)) return']])).toEqual({ [yeni]: 1 })
+    expect(yerelDesenler([[yeni, "const L = ['side-sessions-event']"]])).toEqual({ [yeni]: 1 })
+    expect(yerelDesenler([[yeni, '// <task-notification> taranmaz\n * <agent-message>']])).toEqual({})
+  })
+})
