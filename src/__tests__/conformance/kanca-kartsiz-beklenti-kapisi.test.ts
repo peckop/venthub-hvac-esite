@@ -185,9 +185,9 @@ let durumDizini = ''
 
 const insan = (metin: string) => ({ type: 'user', message: { content: metin } })
 const asistan = (metin: string) => ({ type: 'assistant', message: { content: [{ type: 'text', text: metin }] } })
-const mesajGonder = (mesaj: string) => ({
+const mesajGonder = (mesaj: string, to = 'Ops') => ({
   type: 'assistant',
-  message: { content: [{ type: 'tool_use', name: 'SendMessage', input: { to: 'Ops', message: mesaj } }] },
+  message: { content: [{ type: 'tool_use', name: 'SendMessage', input: { to, message: mesaj } }] },
 })
 
 let sayac = 0
@@ -816,8 +816,21 @@ describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', ()
       "Evet de: migration birleştirilsin mi? OPS'a iletildi (kart OPS-71)\n",
       "| No | İş | Durum | Önerim |\n|---|---|---|---|\n| OPS-71 | birleştirme | Onayında | evet, OPS'a iletildi |\n",
       "Senden istenen:\n- OPS'a iletildi (kart OPS-71), onaylarsan birleştiririm\n",
+      // G3: istek kelimesi TAŞIMAYAN, yalnız çıpanın yakaladığı girdi (çıpa sökülürse bu satır geçer).
+      "Senden istenen:\n- PR 2220'yi birleştir; OPS'a iletildi (kart OPS-71)\n",
     ]
     for (const g of girdiler) expect(k247.degerlendir(g, dogrula, { departman: true }).durum, g).toBe('blok')
+  })
+
+  it('denetçi G2: çıpalı bildirimin kuyruğu izin listesinde; emir kipli kuyruk kırmızı, iki sabit ek geçer', () => {
+    const m = ['soru (kart OPS-71)']
+    for (const g of [
+      "Senden istenen:\n- OPS'a iletildi (kart OPS-71); PR 2220'yi birleştir\n",
+      "Senden istenen:\n- OPS'a iletildi (kart OPS-71). Migration PR 2220 birleştirilmeli.\n",
+    ])
+      expect(k247.degerlendir(g, dogrula, { departman: true, mesajlar: m }).durum, g).toBe('blok')
+    for (const g of ["Senden istenen:\n- OPS'a iletildi (kart OPS-71), cevap bekleniyor\n", "Senden istenen:\n- **OPS'a iletildi** (kart OPS-71) — karar OPS'ta\n"])
+      expect(k247.degerlendir(g, dogrula, { departman: true, mesajlar: m }).durum, g).toBe('temiz')
   })
 
   it('denetçi F2: kanca SendMessage listesini verince kart numarası o turda OPS\'a giden mesajda geçmeli', () => {
@@ -882,6 +895,14 @@ describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', ()
     expect(calistir([insan('x'), mesajGonder('Senden istenen:\n- onay ver (kart OPS-71)\n'), asistan('Tamam.')], { ajan: 'ops-pencere' }).kod).toBe(2)
   })
 
+  it('denetçi G1: OPS dışı alıcı ne iletim modu ne kanıt sayılır', () => {
+    // Başka pencereye giden istek eski kuralla denetlenir (OPS-71 Recep'e bağlı değil → kırmızı).
+    expect(calistir([insan('x'), mesajGonder('Senden istenen:\n- onay ver (kart OPS-71)\n', 'KATALOG'), asistan('Tamam.')], { ajan: 'arac-pencere' }).kod).toBe(2)
+    // Soru OPS'a değil başka pencereye gittiyse "OPS'a iletildi" kanıtsızdır.
+    expect(calistir([insan('x'), mesajGonder('soru (kart OPS-71)', 'KATALOG'), asistan(iletildi('OPS-71'))], { ajan: 'arac-pencere' }).kod).toBe(2)
+    expect(calistir([insan('x'), mesajGonder('soru (kart OPS-71)', 'OPS'), asistan(iletildi('OPS-71'))], { ajan: 'arac-pencere' }).kod).toBe(0)
+  })
+
   it('denetçi F4: ek satır süreç akışı departmanda — düz "(kart X)" kırmızı kalır, "OPS\'a iletildi (kart X)" + SendMessage kapatır', () => {
     const oturum = 'arc247-ek-' + process.pid + '-' + Date.now()
     const ilk = calistir([insan('x'), asistan(recepIstegi)], { ajan: 'arac-pencere', oturum })
@@ -889,6 +910,9 @@ describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', ()
     const duz = calistir([insan('x'), asistan(recepIstegi), asistan('(kart OPS-61)')], { ajan: 'arac-pencere', oturum, durdurAktif: true })
     expect(duz.kod).toBe(2)
     expect(duz.stderr).toContain('departman penceresi')
+    // G4: SendMessage gitmeden "iletildi" ek satırı kırmızıyı kapatmaz.
+    const kanitsiz = calistir([insan('x'), asistan(recepIstegi), asistan("OPS'a iletildi (kart OPS-71)")], { ajan: 'arac-pencere', oturum, durdurAktif: true })
+    expect(kanitsiz.kod).toBe(2)
     const soru = mesajGonder('soru, önerim evet (kart OPS-71)')
     const kapanis = calistir([insan('x'), asistan(recepIstegi), soru, asistan("OPS'a iletildi (kart OPS-71)")], { ajan: 'arac-pencere', oturum, durdurAktif: true })
     expect(kapanis.kod).toBe(0)

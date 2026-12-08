@@ -260,15 +260,26 @@ function degerlendir(metin, kartlariDogrula, { departman = false, mesajlar, ilet
 // Denetçi F1: söz maddenin BAŞINDA olmalı (madde işareti ve parantez serbest; tablo satırı "|" ile başlar, sayılmaz) ve maddenin
 // geri kalanı Recep'ten bir şey istememeli. Yoksa "…birleştir; OPS'a iletildi (kart X)" gerçek isteği rastgele açık kartla geçerdi.
 const OPS_ILETILDI_BASTA = /^[\s\-*•>(]*OPS['’]?a\s+ilet(?:ildi|tim)\b/i
-const ILETIM_ISTEK_IZI = [ISTEK_IFADESI, SATIR_KALIBI, KARAR_KELIMESI, /\?/, /\brecep\b/i]
+// Denetçi G2: kuyruk İZİN LİSTESİYLE sınanır (kara liste "…; PR 2220'yi birleştir" emir kipini geçiriyordu). Kalan yalnız "kart" sözü,
+// noktalama ve iki sabit ek ("cevap/yanıt bekleniyor", "karar OPS'ta") olabilir.
+const ILETIM_KUYRUK_IZNI = /^(?:(?:cevap|yan[ıi]t)\s+bekleniyor|karar\s+ops['’]?ta)?$/i
 
-/** Maddenin "OPS'a iletildi (kart X)" bildirimi olup olmadığı: söz başta ve kalan metinde istek izi yok. */
+/** Maddenin "OPS'a iletildi (kart X)" bildirimi olup olmadığı: söz başta, kuyruk izin listesinde. */
 function iletimBildirimiMi(metin) {
   const t = tirnaksiz(metin)
   if (!OPS_ILETILDI_BASTA.test(t)) return false
-  const kalan = t.replace(OPS_ILETILDI_BASTA, ' ').replace(KART_NO, ' ').replace(KART_UUID, ' ')
-  return !ILETIM_ISTEK_IZI.some((d) => d.test(kalan))
+  const kalan = t
+    .replace(OPS_ILETILDI_BASTA, ' ')
+    .replace(KART_NO, ' ')
+    .replace(KART_UUID, ' ')
+    .replace(/\bkart(?:[ıi])?\b/gi, ' ')
+    .replace(/[\s.,;:!()[\]{}*_—–\-]+/g, ' ')
+    .trim()
+  return ILETIM_KUYRUK_IZNI.test(kalan)
 }
+
+/** Denetçi G1: SendMessage alıcısı OPS mu (çıplak ad, filo kuralı to="OPS"). Kanıt ve iletim modu yalnız OPS'a giden mesajda geçerli. */
+const opsAlicisiMi = (to) => /^ops$/i.test(String(to || '').trim())
 
 /**
  * ARC-247: departman penceresi. Recep'e yazılan istek kırmızı; geçerli tek biçim "OPS'a iletildi (kart X)" bildirimidir.
@@ -466,16 +477,22 @@ function turuOku(kayitlar) {
   const sonBlok = Array.isArray(sonIcerik) ? sonIcerik[sonIcerik.length - 1] : null
   const sonMetin = sonBlok && sonBlok.type === 'text' ? String(sonBlok.text || '') : ''
   const mesajlar = []
+  const alicilar = [] // ARC-247 (denetçi G1): mesajlar ile aynı sıra
+  const opsMesajlari = []
   for (const a of asistanlar) {
     const ic = (a.message && a.message.content) || []
     if (!Array.isArray(ic)) continue
     for (const b of ic) {
-      if (b.type === 'tool_use' && b.name === 'SendMessage' && b.input && typeof b.input.message === 'string') mesajlar.push(b.input.message)
+      if (b.type === 'tool_use' && b.name === 'SendMessage' && b.input && typeof b.input.message === 'string') {
+        mesajlar.push(b.input.message)
+        alicilar.push(String(b.input.to || ''))
+        if (opsAlicisiMi(b.input.to)) opsMesajlari.push(b.input.message)
+      }
     }
   }
   const si = kayitlar[sonInsan]
   const insan = ozetKodu((si.uuid || '') + '|' + (si.timestamp || '') + '|' + JSON.stringify(si.message && si.message.content))
-  return { sonMetin, mesajlar, insan }
+  return { sonMetin, mesajlar, alicilar, opsMesajlari, insan }
 }
 
 // ── ARC-265 (7 Kasım): kırmızıda cevabı YENİDEN YAZDIRMA ──
@@ -623,7 +640,7 @@ function main() {
       bekleyen = null
     }
     if (bekleyen) {
-      const ek = ekSatirKarar(tur.sonMetin, kanbandanDogrula, { departman, mesajlar: tur.mesajlar })
+      const ek = ekSatirKarar(tur.sonMetin, kanbandanDogrula, { departman, mesajlar: tur.opsMesajlari })
       if (ek.durum === 'blok') {
         // ek satır yok ya da geçersiz → kırmızı kalır (sınırlı sayıda tur; sonra fail-open, kalıcı log satırıyla).
         if (bekleyen.deneme >= EK_SATIR_DENEME) {
@@ -651,7 +668,11 @@ function main() {
     // doğrulanır). Departmanın SendMessage'ı OPS'a giden yoldur: madde kart taşır, kart açık olur, Recep'e bağlılık aranmaz (F6).
     // OPS ve rolsüz pencerede ikisi de eski denetimden geçer.
     const adaylar = [{ metin: tur.sonMetin, kaynak: 'son mesaj', kod: null, departman, iletim: false }]
-    for (const m of tur.mesajlar) adaylar.push({ metin: m, kaynak: 'başka pencereye giden mesaj', kod: ozetKodu(m), departman, iletim: departman })
+    tur.mesajlar.forEach((m, i) => {
+      // G1: iletim modu yalnız OPS'a giden mesajda; departmanın başka alıcıya yazdığı mesaj eski (Recep'e bağlılık) kuralıyla denetlenir.
+      const iletim = departman && opsAlicisiMi(tur.alicilar[i])
+      adaylar.push({ metin: m, kaynak: 'başka pencereye giden mesaj', kod: ozetKodu(m), departman: iletim, iletim })
+    })
 
     const sorunlar = []
     let kaynak = ''
@@ -659,7 +680,7 @@ function main() {
     let olculemedi = null
     for (const a of adaylar) {
       if (a.kod && gorulen.has(a.kod)) continue
-      const k = degerlendir(a.metin, kanbandanDogrula, { departman: a.departman, iletim: a.iletim, mesajlar: tur.mesajlar })
+      const k = degerlendir(a.metin, kanbandanDogrula, { departman: a.departman, iletim: a.iletim, mesajlar: tur.opsMesajlari })
       if (k.durum === 'atlatildi') {
         atlatmaKaydet(k.atlatmaSebebi, oturum)
         continue
