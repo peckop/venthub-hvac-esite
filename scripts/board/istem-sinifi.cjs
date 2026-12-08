@@ -71,4 +71,34 @@ function makineTuru(metin) {
   return null
 }
 
-module.exports = { ZARFLAR, ZARF_ETIKETLERI, BAGLAM_ETIKETLERI, CERCEVELER, makineTuru, bastakiBaglamiAt }
+/** Slash komutu zarfları: `yerel-komut` türündedir ama Recep'in eylemidir (ARC-377, sahip kararı OPS-651). */
+const SLASH_ETIKETLERI = ['command-name', 'command-message', 'command-args']
+
+/**
+ * Tur sonu kapıları (son-soz, kartsiz-beklenti) için: transkript kaydı insanın yazdığı bir istem mi? SAF.
+ * Makine zarfı insan değildir; slash komutu, yapıştırılan metin ve sıkıştırma özeti insandır (sahip kararı OPS-651).
+ * Araç sonucu ve isMeta kayıtları insan değildir. `[SYSTEM NOTIFICATION` metnin herhangi bir yerinde geçerse
+ * makine sayılır (kapıların ARC-377 öncesi kuralı, korunur).
+ * @param {{type?: string, isMeta?: boolean, message?: {content?: unknown}}} k
+ */
+function kayitInsanMi(k) {
+  if (!k || k.type !== 'user' || k.isMeta) return false
+  const c = k.message && k.message.content
+  let metin
+  if (typeof c === 'string') metin = c
+  else if (Array.isArray(c)) {
+    if (!c.some((b) => b && b.type === 'text') || c.some((b) => b && b.type === 'tool_result')) return false
+    metin = c
+      .filter((b) => b && b.type === 'text')
+      .map((b) => String(b.text || ''))
+      .join('\n')
+  } else return false
+  if (metin.includes('[SYSTEM NOTIFICATION')) return false
+  const tur = makineTuru(metin)
+  if (tur === null) return true
+  if (tur !== 'yerel-komut') return false
+  const e = /^<([a-z][\w-]*)/i.exec(bastakiBaglamiAt(metin))
+  return !!e && SLASH_ETIKETLERI.includes(e[1].toLowerCase())
+}
+
+module.exports = { ZARFLAR, ZARF_ETIKETLERI, BAGLAM_ETIKETLERI, CERCEVELER, SLASH_ETIKETLERI, makineTuru, bastakiBaglamiAt, kayitInsanMi }

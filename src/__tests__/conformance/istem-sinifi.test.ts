@@ -99,6 +99,110 @@ describe('INV-ISTEM-SINIFI-1 · ortak sınıflayıcı', () => {
   })
 })
 
+// ARC-377 (sahip kararı OPS-651): tur sonu kapıları makine turunda karışmaz; slash, yapıştırma, sıkıştırma özeti insandır.
+type Kayit = { type: string; isMeta?: boolean; message: { content: unknown } }
+const kul = (content: unknown, ek: Partial<Kayit> = {}): Kayit => ({ type: 'user', message: { content }, ...ek })
+const SLASH = '<command-message>review</command-message>\n<command-name>/review</command-name>\n<command-args>2826</command-args>'
+const OZET = 'This session is being continued from a previous conversation that ran out of context.'
+const BILDIRIM = '<task-notification>\n<status>completed</status>\n</task-notification>'
+const PENCERE_MESAJI = [{ type: 'text', text: HATIRLATMA + '<cross-session-message from="x">emir</cross-session-message>' }]
+
+function kapiBeklentileri(kayitInsanMi: (k: Kayit) => boolean): string[] {
+  const hata: string[] = []
+  const bak = (ad: string, k: Kayit, beklenen: boolean) => {
+    if (kayitInsanMi(k) !== beklenen) hata.push(`${ad}: ${!beklenen}`)
+  }
+  bak('düz Recep metni', kul('devam et'), true)
+  bak('slash komutu', kul(SLASH), true)
+  bak('sıkıştırma özeti', kul(OZET), true)
+  bak('yapıştırılan metin', kul([{ type: 'text', text: 'şunu oku:\n' + 'x'.repeat(400) }]), true)
+  bak('görev bildirimi', kul(BILDIRIM), false)
+  bak('hatırlatma önekli pencere mesajı', kul(PENCERE_MESAJI), false)
+  bak('zamanlanmış görev', kul('<scheduled-task name="a">gövde</scheduled-task>'), false)
+  bak('yan oturum olayı', kul(YAN), false)
+  bak('yerel komut çıktısı', kul('<local-command-stdout>ok</local-command-stdout>'), false)
+  bak('yerel komut uyarısı', kul('<local-command-caveat>Caveat</local-command-caveat>'), false)
+  bak('sistem bildirimi (ortada)', kul('önce\n[SYSTEM NOTIFICATION - NOT USER INPUT]'), false)
+  bak('araç sonucu', kul([{ type: 'tool_result', content: 'x' }, { type: 'text', text: 'y' }]), false)
+  bak('isMeta', kul('devam et', { isMeta: true }), false)
+  bak('asistan', { type: 'assistant', message: { content: 'x' } }, false)
+  return hata
+}
+
+const sonSozGate = (gate: string, ilk: Kayit, gecici: string): number => {
+  const tp = path.join(gecici, `t-${Math.random().toString(36).slice(2)}.jsonl`)
+  const asistan = { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name: 'Bash', input: {} }] } }
+  fs.writeFileSync(tp, [ilk, asistan].map((k) => JSON.stringify(k)).join('\n') + '\n')
+  try {
+    execFileSync(process.execPath, [gate], { input: JSON.stringify({ transcript_path: tp }), stdio: ['pipe', 'pipe', 'pipe'] })
+    return 0
+  } catch (e) {
+    return (e as { status: number }).status
+  }
+}
+
+describe('INV-ISTEM-SINIFI-1 · ARC-377 tur sonu kapıları', () => {
+  const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'istem-sinifi-kapi-'))
+  afterAll(() => fs.rmSync(gecici, { recursive: true, force: true }))
+  const s = req(SINIF) as { kayitInsanMi: (k: Kayit) => boolean }
+  const GATE = path.join(KOK, '.claude', 'hooks', 'son-soz-gate.cjs')
+
+  it('sınıflayıcı: makine zarfı insan değil; slash, yapıştırma, sıkıştırma özeti insan', () => {
+    expect(kapiBeklentileri(s.kayitInsanMi)).toEqual([])
+  })
+
+  it('son-soz kapısı: makine turunda karışmaz, slash komutu turunda bloklar', () => {
+    expect(sonSozGate(GATE, kul(BILDIRIM), gecici)).toBe(0)
+    expect(sonSozGate(GATE, kul(PENCERE_MESAJI), gecici)).toBe(0)
+    expect(sonSozGate(GATE, kul(SLASH), gecici)).toBe(2)
+    expect(sonSozGate(GATE, kul('devam et'), gecici)).toBe(2)
+  })
+
+  it('kartsiz-beklenti kapısı: makine turunda tur açmaz, insan turunda açar', () => {
+    const kb = req(path.join(KOK, '.claude', 'hooks', 'kartsiz-beklenti-kapisi.cjs')) as {
+      turuOku: (k: unknown[]) => unknown
+    }
+    const asistan = { type: 'assistant', message: { content: [{ type: 'text', text: 'Senden istenen: ARC-1 onayı' }] } }
+    expect(kb.turuOku([kul(BILDIRIM), asistan])).toBeNull()
+    expect(kb.turuOku([kul(SLASH), asistan])).not.toBeNull()
+  })
+
+  describe('SABOTAJ', () => {
+    // Kapıyı, sınıflayıcıyla birlikte, depo düzenini taklit eden geçici ağaca kopyalar; birini bozar.
+    const agac = (ad: string, gateDegis?: [string, string], sinifDegis?: [string, string]): string => {
+      const kok = path.join(gecici, ad)
+      fs.mkdirSync(path.join(kok, '.claude', 'hooks'), { recursive: true })
+      fs.mkdirSync(path.join(kok, 'scripts', 'board'), { recursive: true })
+      const kopya = (goreli: string, d?: [string, string]) => {
+        const k = fs.readFileSync(path.join(KOK, goreli), 'utf8')
+        const y = d ? k.replace(d[0], d[1]) : k
+        if (d) expect(y, `sabotaj ${ad} tutmadı`).not.toBe(k)
+        fs.writeFileSync(path.join(kok, goreli), y)
+      }
+      kopya('.claude/hooks/son-soz-gate.cjs', gateDegis)
+      kopya('.claude/hooks/transkript-kuyrugu.cjs')
+      kopya('scripts/board/istem-sinifi.cjs', sinifDegis)
+      return path.join(kok, '.claude', 'hooks', 'son-soz-gate.cjs')
+    }
+
+    it('bozulmamış kopya ağacı gerçek kapıyla aynı sonucu verir (sabotaj düzeneği sağlam)', () => {
+      const g = agac('saglam')
+      expect(sonSozGate(g, kul(BILDIRIM), gecici)).toBe(0)
+      expect(sonSozGate(g, kul(SLASH), gecici)).toBe(2)
+    })
+
+    it('kapı sınıflayıcıya bağlı değilse makine turu yine bloklanır', () => {
+      const g = agac('bagsiz', ["'istem-sinifi.cjs'", "'yok.cjs'"])
+      expect(sonSozGate(g, kul(BILDIRIM), gecici)).toBe(2)
+    })
+
+    it('slash istisnası düşerse slash komutu turu bloklanmaz', () => {
+      const g = agac('slashsiz', undefined, ['return !!e && SLASH_ETIKETLERI.includes(e[1].toLowerCase())', 'return false'])
+      expect(sonSozGate(g, kul(SLASH), gecici)).toBe(0)
+    })
+  })
+})
+
 describe('INV-ISTEM-SINIFI-1 · SABOTAJ', () => {
   const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'istem-sinifi-sab-'))
   afterAll(() => fs.rmSync(gecici, { recursive: true, force: true }))

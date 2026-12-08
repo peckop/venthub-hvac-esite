@@ -458,12 +458,13 @@ function ozetKodu(metin) {
   return crypto.createHash('sha1').update(String(metin)).digest('hex').slice(0, 16)
 }
 
-function insanMesaji(k) {
-  if (k.type !== 'user' || k.isMeta) return false
-  const c = k.message && k.message.content
-  if (typeof c === 'string') return !c.startsWith('<local-command-caveat>') && !c.includes('[SYSTEM NOTIFICATION')
-  if (Array.isArray(c)) return c.some((b) => b.type === 'text') && !c.some((b) => b.type === 'tool_result')
-  return false
+// ARC-377: insan/makine kararı ortak sınıflayıcıda (scripts/board/istem-sinifi.cjs); makine turunda kapı karışmaz.
+// Yüklenemezse eski katı kural: her kullanıcı kaydı insan (kapı fazla blok eder, insan mesajını kaçırmaz).
+let insanMesaji
+try {
+  insanMesaji = require(path.join(__dirname, '..', '..', 'scripts', 'board', 'istem-sinifi.cjs')).kayitInsanMi
+} catch {
+  insanMesaji = (k) => !!k && k.type === 'user' && !k.isMeta
 }
 
 /** Transkript kuyruğundan: turun son asistan metni + turdaki SendMessage metinleri. */
