@@ -7,8 +7,10 @@
  * bitişi izlenmiyor (aynı gün üç kez; hafıza dersi yetmedi).
  *
  * NE YAPAR (yalnız OPS penceresi: agent_type "ops-pencere", agent_id yok):
- *  · PostToolUse: Design mesajı (javascript_tool ile `execCommand('insertText'` + "(<harf>-N)" imzası, ör. f/s/i) ve departmana giden emir
+ *  · PostToolUse ve PostToolUseFailure (ARC-370): Design mesajı (javascript_tool ile `execCommand('insertText'` + "(<harf>-N)" imzası, ör. f/s/i) ve departmana giden emir
  *    (SendMessage, "OPS" ile başlayan, emir gibi okunan) deftere AÇIK satır olarak yazılır.
+ *    Hata dönen çağrının satırı "HATA DÖNDÜ" işaretlidir (yazma gitmiş de olabilir, gitmemiş de: kutu ölçülür);
+ *    aynı imza sonra başarıyla giderse yeni satır açılmaz, işaret kalkar.
  *  · SessionStart (compact/resume, ARC-341): açık satırların tamamı + gözcü hatırlatması ayrı bir çıktı olarak basılır
  *    (kendi tavanı vardır; session-board'un durum bloğu kırpmasına takılmaz).
  *  · Stop: açık satırın 10 dakikadan yeni ölçümü yoksa tur kapanmaz (exit 2). Döngü koruması: bir turda en çok 3 blok.
@@ -98,20 +100,24 @@ function kilitle(yol, is) {
 }
 
 const tekSatir = (s, n = 90) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n)
+// ARC-370: hata dönen çağrının satırı gönderilmiş sanılmasın; ne yapılacağı satırın kendisinde.
+const gorunum = (s) => (s.hata ? `HATA DÖNDÜ (kutuyu ölç: mesaj gitti mi; gitmediyse kapat ${s.id} "gönderilmedi") · ${s.ne}` : s.ne)
 const saat = (ms) => new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })
 
 /** Aynı anahtarlı açık satır varsa yenisi açılmaz: yeniden gönderim eski ölçümü düşürür. */
-function ac(d, { kime, ne, anahtar }, simdi) {
+function ac(d, { kime, ne, anahtar }, simdi, hata = false) {
   d.blok = 0 // yeni gönderim: önceki turun blok sayacı onu geçirmesin
   const var_ = anahtar && d.satirlar.find((s) => s.durum === 'acik' && s.anahtar === anahtar)
   if (var_) {
     var_.olcum = null
     var_.saat = simdi
     var_.ne = tekSatir(ne)
+    if (hata) var_.hata = true
+    else delete var_.hata
     return var_
   }
   d.sira = (d.sira || 0) + 1
-  const satir = { id: 'g' + d.sira, kime: tekSatir(kime, 40), ne: tekSatir(ne), anahtar: anahtar || null, saat: simdi, durum: 'acik', olcum: null }
+  const satir = { id: 'g' + d.sira, kime: tekSatir(kime, 40), ne: tekSatir(ne), anahtar: anahtar || null, saat: simdi, durum: 'acik', olcum: null, ...(hata ? { hata: true } : {}) }
   d.satirlar.push(satir)
   return satir
 }
@@ -171,7 +177,7 @@ function engelMetni(liste) {
   const k = 'node .claude/hooks/gonderim-takip-kapisi.cjs'
   return [
     '[gonderim-takip-kapisi] KIRMIZI: gönderdiğin iş açık, tur kapanamaz.',
-    ...liste.slice(0, GOSTERILEN).map((s) => `  açık gönderim ${s.id}: ${s.ne} · kime: ${s.kime} · saat ${saat(s.saat)}`),
+    ...liste.slice(0, GOSTERILEN).map((s) => `  açık gönderim ${s.id}: ${gorunum(s)} · kime: ${s.kime} · saat ${saat(s.saat)}`),
     ...(liste.length > GOSTERILEN ? [`  … +${liste.length - GOSTERILEN} satır daha (${k} liste)`] : []),
     'Durumunu ŞİMDİ ölç. Bittiyse sıradaki adımı başlat ve kapat:',
     ...(liste.some((s) => DESIGN_ANAHTAR.test(s.anahtar || ''))
@@ -198,7 +204,7 @@ function acilisMetni(d) {
   let boy = son.join('\n').length + satirlar[0].length
   for (const [i, s] of acik.entries()) {
     const olcum = s.olcum ? ` · son ölçüm ${saat(s.olcum.saat)}: ${s.olcum.metin}` : ''
-    const satir = `  ${s.id} · ${s.kime} · ${saat(s.saat)} · ${s.ne}${olcum}`
+    const satir = `  ${s.id} · ${s.kime} · ${saat(s.saat)} · ${gorunum(s)}${olcum}`
     boy += satir.length + 1
     if (boy > ACILIS_TAVAN) {
       satirlar.push(`  … +${acik.length - i} satır sığmadı: node .claude/hooks/gonderim-takip-kapisi.cjs liste`)
@@ -233,8 +239,15 @@ function kanca(girdi, yol, simdi) {
   if (!g) return { kod: 0 }
   const d = oku(yol)
   const kapanan = oncekileriKapat(d, g.anahtar, simdi)
-  const satir = ac(d, g, simdi)
+  const hata = girdi.hook_event_name === 'PostToolUseFailure'
+  const satir = ac(d, g, simdi, hata)
   yaz(yol, d, simdi)
+  if (hata) {
+    return {
+      kod: 0,
+      cikti: `GÖNDERİM DEFTERİ: ${satir.id} HATA DÖNDÜ olarak açıldı (${satir.kime}, ${g.ne}).${kapanan.length ? ` Aynı sohbetin eski satırı kapandı: ${kapanan.join(', ')}.` : ''} Kutuyu ölç: mesaj gitti mi? Gittiyse bitişini izle; gitmediyse: node .claude/hooks/gonderim-takip-kapisi.cjs kapat ${satir.id} "gönderilmedi"`,
+    }
+  }
   return {
     kod: 0,
     cikti: `GÖNDERİM DEFTERİ: ${satir.id} açıldı (${satir.kime}).${kapanan.length ? ` Aynı sohbetin eski satırı kapandı: ${kapanan.join(', ')}.` : ''} Bitişini bu turda izle; bitince: node .claude/hooks/gonderim-takip-kapisi.cjs kapat ${satir.id} "<kanıt>"`,
@@ -247,7 +260,7 @@ function komut(argv, yol, simdi) {
   const d = oku(yol)
   if (eylem === 'liste') {
     const acik = d.satirlar.filter((s) => s.durum === 'acik')
-    return { kod: 0, metin: acik.map((s) => `${s.id} · ${s.kime} · ${saat(s.saat)} · ${s.ne}${s.olcum ? ` · son ölçüm ${saat(s.olcum.saat)}: ${s.olcum.metin}` : ''}`).join('\n') || 'açık gönderim yok' }
+    return { kod: 0, metin: acik.map((s) => `${s.id} · ${s.kime} · ${saat(s.saat)} · ${gorunum(s)}${s.olcum ? ` · son ölçüm ${saat(s.olcum.saat)}: ${s.olcum.metin}` : ''}`).join('\n') || 'açık gönderim yok' }
   }
   if (eylem === 'ac' && a && b) {
     const s = ac(d, { kime: a, ne: b }, simdi)
