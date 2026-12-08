@@ -1592,6 +1592,15 @@ describe('INV-ROL-1 — departman açma tek liste (HRT-61, O7)', () => {
     }
   })
 
+  it('ARC-384: kural 1 "doğru sebeple kırmızı" şartını taşır; compact uyarı eşiği metinleri kancadaki sabitle aynı', () => {
+    const arac = uretici.uretKurallar()
+    const metin = Object.entries(arac).find(([ad]) => ad.startsWith('ARAC'))?.[1] ?? ''
+    expect(metin).toContain('Doğru sebeple kırmızı')
+    const esik = Number(/const YAKIN = ([0-9_]+)/.exec(oku('.claude', 'hooks', 'baglam-doluluk.cjs'))?.[1].replace(/_/g, '')) / 1000
+    expect(oku('.claude', 'rules', 'filo-ortak.md')).toContain(`(${esik}k)`)
+    expect(metin).toContain(`(${esik}k)`)
+  })
+
   it('HRT-61: blog-uygulayici, geo-seo-uygulayici ve yetenek-arastirmaci tanımları var ve ilgili pencere tanımı onları anar; tarayıcı kuralı ve durum dosyası adı kurallar dosyalarında', () => {
     for (const ad of ['blog-uygulayici', 'geo-seo-uygulayici', 'yetenek-arastirmaci']) {
       expect(fs.existsSync(path.join(KOK, '.claude', 'agents', `${ad}.md`)), ad).toBe(true)
