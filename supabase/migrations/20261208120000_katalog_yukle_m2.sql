@@ -67,8 +67,9 @@
 -- GERİ ALMA
 -- ═════════════════════════════════════════════════════════════════════════════
 -- scripts/db/rollback/20261208120000_katalog_yukle_m2_geri_al.sql (tek işlem). SIRA ÖNEMLİ: önce denetim_izi_yaz 20260929 gövdesine döner
--- (cagiran_kaynak'a yazan gövde kolon düşmeden önce gitmeli, yoksa denetimli HER yazım patlar), sonra tetikler, fonksiyonlar, politikalar, grant'ler,
--- en son kolon. Yeni tablo ve katalog_model kolonları rollback'te DÜŞÜRÜLMEZ (veri taşıyabilir; M1 geri alması tabloyu düşürür).
+-- (cagiran_kaynak'a yazan gövde gitmeli), sonra tetikler, politikalar, grant'ler, kısıtlar, fonksiyonlar. DÜŞÜRÜLMEZ: yeni tablo ve katalog_model dört kolonu
+-- (veri taşıyabilir; M1 geri alması tabloyu düşürür); admin_audit_log.cagiran_kaynak kolonu, CHECK'i ve sahte atıf kapısının tetiği + fonksiyonu (atıf kanıtı
+-- korunur, geri almadan sonra da istemci sahte atıf yazamaz). Geri almada katalog_model'in iki iç kolonu (hiz_profili_kaynak, isi_egrisi_kaynak) kapalı kalır.
 --
 -- ═════════════════════════════════════════════════════════════════════════════
 -- SONRAKİ ADIMLAR (bu dosyanın dışında)

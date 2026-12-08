@@ -3,17 +3,20 @@
 --
 -- Ne zaman: M2 uygulandıktan sonra katalog yazımı beklenmedik biçimde reddediliyor ya da vitrin okuması bozuluyorsa (ör. çocuk görünürlüğü
 -- politikası, iç kolon kilidi). Kolon kilidi geri alınınca iç kolonlar (kaynak, uygulama_kumesi.anahtar/onay/notu, uygulama_alani.onay,
--- vitrin_ayari.sirket/yasal_deger/satis_kipi, ve M2'nin eklediği katalog_model.hiz_profili_kaynak / isi_egrisi_kaynak) anon ve authenticated için
--- YENİDEN AÇILIR (M1 durumu: tablo düzeyi SELECT): geri alma geçici olmalı.
+-- vitrin_ayari.sirket/yasal_deger/satis_kipi) anon ve authenticated için YENİDEN AÇILIR (M1 durumu: tablo düzeyi SELECT): geri alma geçici olmalı.
+-- İSTİSNA: M2'nin eklediği iki iç kolon (katalog_model.hiz_profili_kaynak, isi_egrisi_kaynak) M1'de yoktu; açılmazlar. Bunun için katalog_model'de
+-- tablo düzeyi yerine kolon düzeyi SELECT verilir (iki iç kolon hariç hepsi); bedeli: anon/authenticated için o tabloda `select *` 42501 verir.
 --
--- SIRA (önemli): (1) denetim_izi_yaz önce 20260929 gövdesine döner; (2) admin_audit_log'un sahte atıf kapısı (tetik + fonksiyon) kalkar;
+-- SIRA (önemli): (1) denetim_izi_yaz önce 20260929 gövdesine döner; (2) admin_audit_log'un sahte atıf kapısına dokunulmaz;
 -- (3) tetikler, politika ve grant'ler (tablo listesi katalog_tablolar()'dan okunur, o yüzden fonksiyonlardan ÖNCE); (4) kısıtlar;
 -- (5) fonksiyonlar.
 --
 -- DÜŞÜRÜLMEZ (veri taşıyabilir ya da kanıt taşır):
---   · admin_audit_log.cagiran_kaynak kolonu ve admin_audit_log_cagiran_kaynak_ck kısıtı: denetim kaydının atıf kanıtıdır, geri almayla silinmez
---     (security-reviewer, 8 Aralık: kolonu düşürmek M2 döneminde yazılmış atıf kayıtlarını yok eder). Eski denetim_izi_yaz kolona yazmaz, kolon
---     yeni satırlarda NULL kalır. Tetik kalkınca kolona yazan herkes yeniden serbesttir; kısıt yalnız değer kümesini sınırlar.
+--   · admin_audit_log.cagiran_kaynak kolonu, admin_audit_log_cagiran_kaynak_ck kısıtı, admin_audit_log_cagiran_kapisi_tg tetiği ve
+--     admin_audit_log_cagiran_kapisi() fonksiyonu: denetim kaydının atıf kanıtıdır, geri almayla silinmez (security-reviewer, 8 Aralık: kolonu
+--     düşürmek M2 döneminde yazılmış atıf kayıtlarını yok eder). Eski denetim_izi_yaz kolona yazmaz, kolon yeni satırlarda NULL kalır. Kapı
+--     tetiği YERİNDE KALIR: geri almadan sonra katalog.cagiran ayarını kimse yazmaz, bu yüzden kolona boş olmayan her değer 42501 ile reddedilir;
+--     istemci geri alma sonrası da sahte atıf yazamaz (security-reviewer son fark, 3 düşük bulgudan biri).
 --   · katalog_kategori_aile_baglanti tablosu (veri taşıyabilir) ve katalog_model.hiz_profili, hiz_profili_kaynak, isi_egrisi,
 --     isi_egrisi_kaynak kolonları ile kısıtları. Bunlar yalnız bilerek, veri kaybı kabul edilerek elle düşürülür.
 -- KAPALI KALIR: katalog_kategori_aile_baglanti M1'de yoktu; geri almada politikası ve select yetkisi kaldırılır, geri VERİLMEZ (tablo anon ve
@@ -149,11 +152,10 @@ comment on function public.denetim_izi_yaz() is
   'REC-412 Faz 0.5: TG_ARGV atla:<kolon> / yontem:iste; istek basligi x-degisiklik-yontemi ve '
   'x-degisiklik-oturumu comment alanina yazilir (istemci beyani). TRUNCATE bu tetigi ATESLEMEZ.';
 
--- (2) admin_audit_log sahte atıf kapısı kalkar (kolon ve kısıt KALIR, bkz. başlık)
-drop trigger if exists admin_audit_log_cagiran_kapisi_tg on public.admin_audit_log;
-drop function if exists public.admin_audit_log_cagiran_kapisi();
+-- (2) admin_audit_log sahte atıf kapısı (admin_audit_log_cagiran_kapisi_tg + fonksiyonu) BİLEREK YERİNDE KALIR, bkz. başlık.
+--     Geri almadan sonra katalog.cagiran hiçbir yerde yazılmaz; kapı boş olmayan her cagiran_kaynak değerini 42501 ile reddeder.
 
--- (3) tetikler (27 tablo x 3), politika ve grant: M1 durumuna döner (yeni tablo hariç, kapalı kalır)
+-- (3) tetikler (27 tablo x 3), politika ve grant: M1 durumuna döner (yeni tablo hariç, kapalı kalır; katalog_model'in iki yeni iç kolonu kapalı kalır)
 do $f$
 declare
   t text;
@@ -176,7 +178,17 @@ begin
     end if;
     execute format('create policy %I on public.%I for select to anon, authenticated using (tenant_id = (select public.jwt_tenant_id()) and durum = ''yayinda'')',
                    t || '_okuma_yayinda', t);
-    execute format('grant select on table public.%I to anon, authenticated', t);
+    if t = 'katalog_model' then
+      -- M2'nin eklediği iç kolonlar (hiz_profili_kaynak, isi_egrisi_kaynak) M1'de yoktu: tablo düzeyi grant onları da açardı. Bu yüzden
+      -- bu tabloda kolon düzeyi grant verilir (iki iç kolon hariç hepsi). Bedel: anon/authenticated için `select *` 42501 verir.
+      execute format('grant select (%s) on table public.%I to anon, authenticated',
+        (select string_agg(quote_ident(a.attname), ', ' order by a.attnum)
+           from pg_attribute a
+          where a.attrelid = ('public.' || quote_ident(t))::regclass and a.attnum > 0 and not a.attisdropped
+            and a.attname <> all (array['hiz_profili_kaynak', 'isi_egrisi_kaynak'])), t);
+    else
+      execute format('grant select on table public.%I to anon, authenticated', t);
+    end if;
   end loop;
 end
 $f$;
