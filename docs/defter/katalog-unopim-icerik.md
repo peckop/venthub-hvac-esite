@@ -216,15 +216,37 @@ Sahip kararı (OPS-627, 2026-12-07): üreticiye şimdilik yazılmaz; sorular bur
 |---|---|---|---|
 | VRT-41154 (Vorticel E) | 41154 kodu iki satıra basılmış: E 454 T (Lp 66,0 dB(A)) ve E 504 T (Lp 61,5 dB(A)). Kod hangi modele ait, öteki modelin kodu nedir? | Vortice Industrial Ventilation (`industrial_Ventilation.pdf`) s.5 teknik tablo; s.11 aksesuar uyum listesinde de 41154 | UnoPIM'de 61,5 duruyor; KTL-114 paketlerinin dışında, dokunulmadı |
 | VRT-10917 (VORT HRI 350 FLAT IoT) | 350 FLAT satırının değerleri 200 FLAT (10916) satırıyla birebir aynı (Ø125, 176 m³/h, 125 W, 430 Pa, 32,8 dB(A)); ölçüler (s.71) ve çap farklı. 10917'nin doğru teknik değerleri nedir? | Vortice MEV IoT (188510) s.70; aynı tablo Radon broşürü EN s.70 | UnoPIM değeri değiştirilmedi; KTL-114 paketlerinin dışında |
-| SEA-52152010, 52153010, 52202010, 52203010, 52252010 (SEAT EC) | Motor gücü 0,45 kW mı 0,6 kW mı? | SEAT broşürü 2024-11 s.8: 0,45 kW; aynı broşür s.11 ve SEAT 15 teknik föyü (03-2024) s.2: 0,6 kW | 5 model UnoPIM'de açılmadı (KTL-117) |
+| SEA-52152010, 52153010, 52202010, 52203010, 52252010 (SEAT EC) | Motor gücü 0,45 kW mı 0,6 kW mı? | SEAT broşürü 2024-11 s.8: 0,45 kW; aynı broşür s.11 ve SEAT 15 teknik föyü (03-2024) s.2: 0,6 kW | 5 model UnoPIM'de açılmadı (KTL-117). Design İçerik i-23/i-24 (OPS kararı): güç 0,6 kW, ad "0,6 kW"; UnoPIM etkisi yok (KTL-128) |
 | VRT-15315 (Heatmaster F400 400 T4 0,55 kW 80 °C) ve kardeşi 15263 | Tablo 7.870 m³/h basıyor (aynı sayı bir alttaki 450 T4 satırında da var); eğri ve aynı motorlu 400 M4 / 400 T4/8 satırları 5.340 m³/h. Doğru en yüksek debi hangisi? | Vortice Torrette 2026 EN (194503) s.6; Roof Fans (189882) s.6 | Design ve site 5.340; 21 model açılmadı (KTL-115) |
 | VRT-16091, 16092, 16093 (CA WE D) | Güç iki baskıda farklı: 3 hız 12/24/50 W (16093'te 12/57/50) ile 60–80 W aralığı. Hangisi geçerli, 16093 orta hız 57 W doğru mu? | Vortice In-Line Fans (191875) s.75; Commercial Ventilation In Line s.54 | 6 model 2026-12-07 kapalı açıldı (KTL-116): en yüksek hız 50 W yazıldı (191875 ile Design aynı); 57 W orta hız UnoPIM'e gitmez, Design İçerik notunda |
 | NIC-11910 (art. 610982) ve katalogdaki NIC-6106E7; aynı satırda 11905 (6M06MH), 11908 (6M06MF) | Fiyat listesindeki 610982 iki DD katalog baskısında yok; katalogda "DD 7/7 1F 4P 1V" olup +SCT'siz tek satır 6106E7 (M968, 147 W). 610982 = 6106E7 mi, 610982 güncel numara mı? 6M06MH ve 6M06MF de katalogda yok: karşılıkları hangi artikeller? | AVenS 2026 fiyat listesi s.52 ("DD 7/7 150W 1F 4P 1V - 610982"); Nicotra DD 493-series-dd s.15 (= Katalog-DDMB-DDM-DD-eng s.119) | 6106E7 açılmadı (KTL-118, olası çift); 11910, 11905, 11908'de teknik değer boş |
 | SEA-61103110 (STORM 10, 220 V) | Fiyat listesi bu kod için 1.400 d/dk ve 2,70 kg veriyor; broşürde kod geçmiyor, en yakın satır dış rotorlu 61102010RE (1.200 d/dk, 2,75 kg). 61103110'un broşürdeki karşılığı hangisi? | AVenS 2026 fiyat listesi s.42; SEAT broşürü 2024-11 s.22 | UnoPIM devir 1.400 kaldı; KTL-114'ten çıkarıldı, Design notuna yazıldı |
-| AVE-NS4012100 (NIMUS 401 T2) | Fiyat listesi kodu "NIMUS 401 T2 4kW" diye basıyor; NIMUS kataloğu aynı kodu "NIMUS 401 T2 3kW" olarak veriyor (2.880 d/dk, 3 kW, 9.650 m³/h, 66 dB(A), 61,47 kg). Kod 3 kW mı 4 kW mı? 4 kW ise devir, ses ve ağırlık nedir? | AVenS 2026 fiyat listesi s.47; Casals NIMUS kataloğu s.14 (s.41'deki satır ATEX sürümü, kodu NS4012100XY) | UnoPIM'de kapalı duruyor (ad 4 kW, güç 4.000 W); değer yazımına girmez (KTL-115); Design 3 kW'tan kalan üç değeri "doğrulanmadı" notuyla tutuyor |
+| AVE-NS4012100 (NIMUS 401 T2) | Fiyat listesi kodu "NIMUS 401 T2 4kW" diye basıyor; NIMUS kataloğu aynı kodu "NIMUS 401 T2 3kW" olarak veriyor (2.880 d/dk, 3 kW, 9.650 m³/h, 66 dB(A), 61,47 kg). Kod 3 kW mı 4 kW mı? 4 kW ise devir, ses ve ağırlık nedir? | AVenS 2026 fiyat listesi s.47; Casals NIMUS kataloğu s.14 (s.41'deki satır ATEX sürümü, kodu NS4012100XY) | OPS kararı (Design i-23/i-24): Casals CV092024 s.209 tablo, s.210 ve s.214 üç yerde 3 kW; Design 3 kW. KTL-128 paketi (koşulmadı): güç 3.000 W, akım 5,92 A (400 V), ad ve görsel alt metni "3kW"; adres ve url_key ayrı karar. **Kural notu:** AVenS fiyat listesi s.47 hâlâ "4kW" basıyor; fiyat listesinden içe aktarımda bu ürünün adı ve gücü fiyat listesinden alınmaz |
 | VRT-15304 (Heatmaster F400 315 T4/8 120 °C) ve ikizi 15326 (80 °C) | İki hızlı (Dahlander) 315 modelinde güç 120 °C satırında yalnız "250" W, 80 °C ikizinde "250/30" W basılı; aynı motorlu 355 T4/8 (15305) satırı da "250/30". 15304'ün düşük hız gücü 30 W mı? | Vortice Torrette 2026 EN (194503) s.6 ve s.7 | UnoPIM'de yalnız en yüksek güç tutulur (250 W, iki modelde eşit); düşük hız değeri yazılmadı |
 | VRT-15313 (Heatmaster F400 315 T4 80 °C) ve kardeşi 15261 (120 °C) | 230 V akımı 80 °C satırında 1,6 A, 120 °C kardeşinde 1,38 A; iki satır başka her sütunda aynı (400 V 0,79 A). Hangisi doğru? | Vortice Torrette 2026 EN (194503) s.7 ve s.6 | Heatmaster'da akım alanı yazılmıyor (Design'da akım yok); soru Design akım eklerse diye kayıtta |
+| SEA-51253300 (SEAT 25) | Akım s.8'de 11,4 / 6,6 A, model sayfasında 9,9 / 5,71 A. Hangisi? | SEAT broşürü 2024-11 s.8 ve s.15 | UnoPIM'de akım boş; kaynak bulunmadan yazılmaz (KTL-128) |
+| SEA-51301003 (SEAT 30 ATEX) | Akım 2,60 / 1,50 A ↔ 3,5 / 2 A; ağırlık 11 ↔ 18 kg | SEAT broşürü 2024-11 s.8 ve s.17 | UnoPIM'de akım ve ağırlık boş; kaynak bulunmadan yazılmaz (KTL-128) |
+| SEA-52202010 (SEAT 20 EC) | Ağırlık 8,3 ↔ 9,2 kg | SEAT broşürü 2024-11 s.8 ve s.13 | Ürün UnoPIM'de açılmadı; açılıştan önce kaynak aranır (KTL-128) |
+| SEA-61183003 (STORM 18 ATEX) | Ağırlık 7,7 kg ↔ "77"; UnoPIM 20,59 kg (AVenS fiyat listesi s.45). Üç değer çelişiyor | SEAT broşürü 2024-11 s.22 ve s.33; AVenS 2026 fiyat listesi s.45 | UnoPIM 20,59 duruyor; değiştirilmedi (KTL-128) |
+| SEA-71253000 (JET 25) | Ağırlık 26,2 ↔ 26,4 kg; UnoPIM 41,2 kg iki katalog değerinden de %57 ağır | SEAT broşürü 2024-11 s.34 ve s.39 | UnoPIM 41,2 duruyor; değiştirilmedi (KTL-128) |
+| SEA-72252010 (JET 25 EC) | Ağırlık 15,2 ↔ 9,8 kg | SEAT broşürü 2024-11 s.34 ve s.39 | UnoPIM'de ağırlık boş; kaynak bulunmadan yazılmaz (KTL-128) |
 | Heatmaster F400 seri en düşük debisi | Tanıtım metni "2,500 m³/h'den 22,550 m³/h'ye" diyor; model tablosundaki en düşük debi 2.590 m³/h. Metindeki sayı yuvarlama mı, baskı hatası mı? (düşük öncelik) | Vortice Torrette 2026 EN (194503) s.4 metin ve s.6 tablo (kaynak dizininde ölçüldü, 2026-12-07) | Design seri kaydı ve UnoPIM kısa açıklaması tablo değerini (2.590) kullanır; cevap bir değeri değiştirmez, yalnız kaydı kapatır |
+
+### 2.5b Kaynak içi tutarsızlıklar: not yeter (KTL-128, 2026-12-08)
+
+Design İçerik devir listesi (i-24) (e) bölümünden, UnoPIM değeri Design'ın seçtiği değerle aynı ya da farkın yazıma etkisi olmayan maddeler. Kaynak aranacak olanlar 2.5'te.
+
+| Kod | Çelişki | UnoPIM | Not |
+|---|---|---|---|
+| SEA-51203011 | Ağırlık s.8 11 kg ↔ s.13 8,3 kg | boş; KTL-128 paketi 11 kg | SEAT 20 föyü 11 kg |
+| SEA-51302000 | Gerilim s.8 230/400 V ↔ s.17 "130/400" | `voltage_v` 400 | s.17 baskı hatası |
+| SEA-61103003 | Akım s.22 0,69/0,4 A ↔ s.25 0,69/0,04 A | boş | s.25 baskı hatası; yazılırsa 0,4 |
+| SEA-71203003 | Akım s.34 3,46/2 A ↔ s.37 3,45/2 A | boş | Yuvarlama farkı |
+| SEA-51253007, SEA-71203006 | Referans tablosunda (s.8, s.34) yok, yalnız model sayfasında | değer yok | Değerler model sayfasından |
+| AVE-NS311471 | Debi tablo 2.360 ↔ eğri ucu 2.214 m³/h (Casals CV092024 s.209 / s.214) | 2.360 | Tablo esas |
+| VRT-30167 | Debi tablo 8.100 ↔ eğri ucu 7.530 m³/h (193646 s.5 / s.15) | 8.100 | Tablo esas |
+| VRT-30136, 30144 | Debi tablo 1.540 ↔ eğri ucu 1.471 m³/h (193646 s.5 / s.10–11) | 1.540 | Tablo esas |
+| VORT MONO 12431–12444 (8 kod) | Güç eğrisi tepesi tablodan +%16…+%77 (186926 s.18–26) | tablo değerleri (KTL-125) | Tablo esas (MONO kararı) |
 
 ### 2.6 Eşitleme kaydı (Design İçerik ↔ UnoPIM, seri başına)
 
