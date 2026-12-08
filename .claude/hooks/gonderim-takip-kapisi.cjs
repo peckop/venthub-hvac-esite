@@ -10,7 +10,8 @@
  *  · PostToolUse ve PostToolUseFailure (ARC-370): Design mesajı (javascript_tool ile `execCommand('insertText'` + "(<harf>-N)" imzası, ör. f/s/i) ve departmana giden emir
  *    (SendMessage, "OPS" ile başlayan, emir gibi okunan) deftere AÇIK satır olarak yazılır.
  *    Hata dönen çağrının satırı "HATA DÖNDÜ" işaretlidir (yazma gitmiş de olabilir, gitmemiş de: kutu ölçülür);
- *    aynı imza sonra başarıyla giderse yeni satır açılmaz, işaret kalkar.
+ *    aynı imza sonra başarıyla giderse yeni satır açılmaz, işaret kalkar. ARC-373: reddedilen SendMessage hata olayı
+ *    üretmez ({"success":false} döner); o da PostToolUse'ta "HATA DÖNDÜ" sayılır.
  *  · SessionStart (compact/resume, ARC-341): açık satırların tamamı + gözcü hatırlatması ayrı bir çıktı olarak basılır
  *    (kendi tavanı vardır; session-board'un durum bloğu kırpmasına takılmaz).
  *  · Stop: açık satırın 10 dakikadan yeni ölçümü yoksa tur kapanmaz (exit 2). Döngü koruması: bir turda en çok 3 blok.
@@ -194,6 +195,21 @@ function engelMetni(liste) {
 // OPS penceresi = ana oturum (canli-yazim-kapisi ile aynı ölçüt; alt ajan agent_id taşır).
 const opsMu = (girdi) => girdi.agent_type === 'ops-pencere' && !girdi.agent_id
 
+/** ARC-373: reddedilen SendMessage (ör. ENOINBOX) is_error değil, {"success":false} gövdeli normal sonuç döner ve
+ *  PostToolUse tetiklenir (OPS g124, 8 Aralık). Sonuç nesne ya da JSON metin olarak gelebilir. SAF. */
+function basarisizSonuc(girdi) {
+  if (girdi.tool_name !== 'SendMessage') return false
+  let r = girdi.tool_response
+  if (typeof r === 'string') {
+    try {
+      r = JSON.parse(r)
+    } catch {
+      return false
+    }
+  }
+  return !!r && typeof r === 'object' && r.success === false
+}
+
 /** Compact/resume dönüşü metni: açık satırlar kırpılmadan; çıktı sınırına sığmayanlar sayıyla bildirilir. SAF. */
 function acilisMetni(d) {
   const acik = d.satirlar.filter((s) => s.durum === 'acik')
@@ -240,7 +256,7 @@ function kanca(girdi, yol, simdi) {
   const g = gonderimBul(girdi)
   if (!g) return { kod: 0 }
   const d = oku(yol)
-  const hata = girdi.hook_event_name === 'PostToolUseFailure'
+  const hata = girdi.hook_event_name === 'PostToolUseFailure' || basarisizSonuc(girdi)
   const kapanan = oncekileriKapat(d, g.anahtar, simdi, hata)
   const satir = ac(d, g, simdi, hata)
   yaz(yol, d, simdi)
