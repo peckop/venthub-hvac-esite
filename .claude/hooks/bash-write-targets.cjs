@@ -353,9 +353,10 @@ function tekGecis(komut, bolucu) {
 
     const ekle = (yol, sebep) => {
       yazmaVar = true
-      sebepler.push(sebep)
       const temiz = String(yol).trim()
+      // 2>&1 ve 2>/dev/null sebep sayılmaz: geri alma muafiyetini düşürüyordu (ARC-376, ARC-363 B2). yazmaVar korunur.
       if (!temiz || HEDEF_SAYILMAZ.has(temiz)) return
+      sebepler.push(sebep)
       hedefler.push(temiz)
     }
     const cozulemedi = (sebep) => {

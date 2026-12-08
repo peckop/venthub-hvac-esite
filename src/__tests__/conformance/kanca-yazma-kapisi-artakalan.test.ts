@@ -56,7 +56,11 @@ describe('INV-YAZMA-ARTAKALAN-1 · sahte hedef (B2\'den ayrılan parça)', () =>
   it('git checkout -- / restore yönlendirme sözcüğünü yol saymaz; muafiyet kuralı DEĞİŞMEZ (sebep korunur)', () => {
     const r = t.yazmaHedefleri('git checkout -- docs/x.md 2>/dev/null')
     expect(r.hedefler).toEqual(['docs/x.md'])
-    expect(r.sebepler).toContain('yonlendirme')
+    // ARC-376: akış birleştirme sebep üretmez, geri alma muafiyeti düşmez
+    expect(r.sebepler).toEqual(['git checkout --'])
+    expect(t.yazmaHedefleri('git checkout -- docs/x.md && echo "a;b" 2>&1').sebepler).toEqual(['git checkout --'])
+    expect(t.yazmaHedefleri('git restore docs/x.md 2>&1').sebepler).toEqual(['git restore'])
+    expect(t.yazmaHedefleri('git checkout -- docs/x.md > out.txt').sebepler).toContain('yonlendirme')
     expect(t.yazmaHedefleri('git restore docs/x.md 2>&1').hedefler).toEqual(['docs/x.md'])
     expect(t.yazmaHedefleri('git checkout -- docs/x.md > out.txt').hedefler).toContain('out.txt')
   })
