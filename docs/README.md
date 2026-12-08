@@ -51,6 +51,7 @@
 | Admin **sayfası** nasıl kurulur + nasıl ölçülür? | `standards/admin-standard.md` (+ §8 cetveli) |
 | Admin **ne** yapmalı, ne eksik, hangi öncelik? | `standards/admin-capabilities.md` (NE-envanteri) |
 | **Yeni site / geçiş planı** nedir (vitrin, korunan arka uç, yeni katalog tabloları)? | `plans/yeni-site-gecis-tek-resim-2026-11-01.md` (TASLAK, OPS-180); katalog şeması `plans/yeni-site-katalog-sema-taslak-2026-11-01.md` |
+| UnoPIM'den siteye ürün verisi **hangi kapıdan** girer, hangi kolonu **kim yazar** (paket mi panel mi), kiracı ve adres dondurma? | `standards/pim-hatti-standard.md` (TASLAK, KTL-129; karar 413) |
 | Eski siteden geçişte **SEO sıralaması** nasıl korunur? | `plans/seo-transition-blueprint.md` |
 | **Ne ölçülür** (analytics / GA4 / dönüşüm)? | `standards/analytics-standard.md` |
 | Şu an **gerçek** ne? | `audits/dealer-data-ground-truth-2026-06-11.md` |
