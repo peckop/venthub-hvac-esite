@@ -133,6 +133,9 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const defter = require('./sage-enjeksiyon-defteri.cjs')
+const istemSinifi = require('../board/istem-sinifi.cjs')
+/** Ders sorgusu kurulmayan saf bildirim türleri (ARC-368). */
+const SORGUSUZ_TURLER = new Set(['gorev-bildirimi', 'ci-olayi', 'yan-oturum', 'sistem-bildirimi', 'arac-yuklendi'])
 
 // ── SAYILAR (kapı bunları DEĞERLERİYLE ölçer; yorumda kalan bütçe bütçe değildir) ──
 /** Bundan kısa istem ("tamam", "evet", "devam") konu aramasını tetiklemez. */
@@ -277,7 +280,9 @@ function tekSatir(metin) {
 function sorguMetni(istem) {
   if (typeof istem !== 'string') return ''
   let t = istem.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, ' ').trim()
-  if (/^<(task-notification|ci-monitor-event|side-sessions-event)\b/.test(t)) return ''
+  // ARC-368: saf bildirim türleri ortak sınıflayıcıdan; gövdesi emir olan zarflar (pencere/alt ajan mesajı, zamanlanmış görev)
+  // aşağıda gövdeye indirgenir.
+  if (SORGUSUZ_TURLER.has(istemSinifi.makineTuru(t))) return ''
   const zarf = t.match(/^<(cross-session-message|agent-message)\b[^>]*>([\s\S]*?)(?:<\/\1>|$)/)
   if (zarf) t = zarf[2].trim()
   // ARC-361: zamanlanmış görevde etiket (name=, file= yolu) ve harness önsözü 12 sorgu teriminin 12'sini

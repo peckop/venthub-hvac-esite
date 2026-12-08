@@ -177,7 +177,17 @@ if (!istem) process.exit(0)
 // mesaj (<cross-session-message>) Recep'in sorusu değildir; raporların içindeki "neden böyle",
 // "önce karar" gibi ifadeler yanlış alarm üretiyordu (2026-09-25). Zamanlanmış görev istemi de
 // Recep sorusu değildir (ARC-361: 10 benzersiz istemin 1'i alakasız defter satırı üretiyordu).
-if (/^\s*(?:Another Claude session sent a message[^\n]*\n\s*)?<(task-notification|cross-session-message|agent-message|scheduled-task)\b|^\s*\[SYSTEM NOTIFICATION/.test(istem)) process.exit(0)
+// ARC-368: karar ortak sınıflayıcıda (scripts/board/istem-sinifi.cjs). Eski desen istemin başındaki <system-reminder>
+// yüzünden zarfı göremiyordu (8 Aralık: 11 hayalet eşleşme). Slash komutu (yerel-komut) Recep'in eylemidir, taranır.
+// Sınıflayıcı yüklenemezse eski desen kalır (fail-open değil, eski davranış).
+let makineTuru = (s) => (/^\s*(?:Another Claude session sent a message[^\n]*\n\s*)?<(task-notification|cross-session-message|agent-message|scheduled-task)\b|^\s*\[SYSTEM NOTIFICATION/.test(s) ? 'eski-desen' : null)
+try {
+  makineTuru = require(path.join(__dirname, '..', '..', 'scripts', 'board', 'istem-sinifi.cjs')).makineTuru
+} catch {
+  /* eski desenle devam */
+}
+const istemTuru = makineTuru(istem)
+if (istemTuru && istemTuru !== 'yerel-komut') process.exit(0)
 
 const eslesen = KALIPLAR.filter((k) => k.re.test(istem))
 const defter = olcumDefterleri(istem, girdi)
