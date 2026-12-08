@@ -95,7 +95,7 @@ Kaynak: Design Venthub New veri dosyaları (`katalog-2026-10-04.json`, `katalog-
 | Eğri kaynağı | Eğri kaynağı `urun.c` alanıdır (`pq`, `hiz`, `isi`). Kaynak şu sırayla aranır: `urun._kaynak` → lineo dosyasındaki `kaynak[sku]` → `aile.kaynak` ya da `aile._kaynak`. Hiçbiri yoksa eğri yüklenmez. Teknik alandan üretilen eğri `{tur:'turetilmis', yontem}` kaynağıyla yazılır. | 718 pq eğrisinden 133'ü kaynaksız; 8 hiz ve 13 isi eğrisinin hepsi kaynaksız |
 | Lineo kademeleri | Lineo dosyası varsa onun 3 kademesi yazılır, `urun.c` eğrisi atlanır (aynı eğrinin ikinci kaydı olurdu). | 12 model |
 | Ses | `ses_lw` ve `ses_lp` kademe başına nesne olarak yazılır: `{emis, ufleme, govde}`. Lineo'daki dizi biçimi kademe indeksine göre açılır. | lineo 12 model |
-| Durum | `onayli` → `yayinda`. Adresi olmayan alan `taslak` kalır (endustriyel-havalandirma, duman-egzoz). Model ve aile durum eşlemesi yazılmadı (bulgu B4, açık). | uygulama_alani 11/11 |
+| Durum | `onayli` → `yayinda`. Adresi olmayan alan `taslak` kalır (endustriyel-havalandirma, duman-egzoz). Model ve aile: UnoPIM `status=true` ve Design adres.json'da adres varsa `yayinda`, yoksa `taslak`. Design'ın durum metni (`plan-442`, `uretildi`, aile durumları) kolona yazılmaz, yalnız denetimde okunur (OPS kararı, 8 Aralık 2026, bulgu B4). | uygulama_alani 11/11; model durum metni 442 + 724, aile 19 değer |
 | Boş metin | Kaynaktaki boş metin (`""`) NULL yazılır; örnekler avens `web_url` ve boş birim. | — |
 
 ## 4. Kimlik, adres ve ad politikası (beş koşulun beşincisi)
