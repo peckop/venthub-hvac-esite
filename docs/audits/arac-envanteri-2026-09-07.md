@@ -1078,6 +1078,7 @@ gerektirmez).
 | cikti-kodlama-maske-standard | Edge Çıktı Kodlama ve Kişisel Veri Maskesi — Cetvel v1.0 (OPS-211, güvenlik karnesi 2026-11 kök 3): HTML e-postada kaçış, href/src ve CSS renk süzgeci, logda alıcı maskesi, sır durumu, hata ayıklama bayrağı yalnız ortamdan, iç hata metni yanıta dönmez (taban + ratchet), istemci alanı tek yerde maskelenir | EDGE | `docs/README.md` (soru→dosya haritası), `docs/standards/email-template-standard.md` §2.1, `supabase/functions/_shared/maske.ts` | 2026-11-03 yazıldı; kapı ve testi aynı PR'da | `edge-cikti-kodlama-maske.test.ts` (INV-CIKTI-KODLAMA-1), `_shared/__tests__/kodlama_maske.test.ts` | KAL |
 | yazi-turleri-haritasi | Yazı Türleri Haritası (Harita) — v0.1 TASLAK (BLG-43; alan → kalıp → yazan → cetvel sahibi → SEO ölçüm/öneri/kapı) | HARİTA (biçim); satır sahipleri BLOG, URUN, GEO-SEO, KATALOG | cagiran-yok (docs/README.md satırını HARİTA ekler, kart verildi) | 2026-11-06 yazıldı; altı departman görüşü (BLG-43 kartı); belge-tazelik testi yerelde 19 yeşil | yok | KAL |
 | makine-tasima-standard | Makine Taşıma ve Düzenli Yedek — Cetvel v1.0 | OPS | docs/README.md, scripts/tasima/cekirdek.cjs (betik taramasi) | olculemedi (repo disi izler taranmadi) | src/__tests__/conformance/makine-tasima.test.ts | YENI |
+| pim-hatti-standard | PIM hattı cetveli: ürün verisi nerede doğar, siteye hangi kapıdan girer, hangi kolonu kim yazar | KATALOG | docs/README.md, docs/olcum/pim-unopim.md (betik taramasi) | olculemedi (repo disi izler taranmadi) | yok | YENI |
 
 ---
 
