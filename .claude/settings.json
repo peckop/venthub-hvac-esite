@@ -626,6 +626,16 @@
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/agir-komut-kilidi.cjs\" --birak"
           }
         ]
+      },
+      {
+        "matcher": "SendMessage|mcp__claude-in-chrome__javascript_tool|mcp__claude-in-chrome__browser_batch|mcp__Claude_Browser__javascript_tool|mcp__Claude_Browser__browser_batch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/gonderim-takip-kapisi.cjs\"",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "Stop": [

@@ -127,6 +127,41 @@ describe('INV-KANCA-GONDERIM-3 · Design sohbeti satırı (ARC-369)', () => {
     expect(liste.split('\n')).toHaveLength(3)
     expect(k.kanca(tasarim('(f-97)'), yol, T).cikti).toMatch(/kapandı: g3, g4/)
   })
+  it('ARC-370: hata dönen yazma "HATA DÖNDÜ" satırı açar; satır ne yapılacağını söyler, turu tutar', () => {
+    const r = k.kanca({ ...tasarim('(f-7)'), hook_event_name: 'PostToolUseFailure', error: 'click failed' }, yol, T)
+    expect(r.cikti).toContain('g1 HATA DÖNDÜ olarak açıldı')
+    expect(r.cikti).toContain('kapat g1 "gönderilmedi"')
+    const liste = k.komut(['liste'], yol, T).metin
+    expect(liste).toContain('HATA DÖNDÜ (kutuyu ölç: mesaj gitti mi; gitmediyse kapat g1 "gönderilmedi") · Design mesajı f-7')
+    const d = k.kanca(dur(), yol, T + 1000)
+    expect(d.kod).toBe(2)
+    expect(d.hata).toContain('açık gönderim g1: HATA DÖNDÜ')
+    // başarılı yazma işaretsiz kalır
+    k.kanca(tasarim('(s-1)'), yol, T)
+    expect(k.komut(['liste'], yol, T).metin).toMatch(/· Design mesajı s-1$/m)
+  })
+  it('ARC-370: aynı imza önce hata sonra başarı → tek satır, işaret kalkar; daha büyük imza hata satırını kapatır', () => {
+    k.kanca({ ...tasarim('(f-40)'), hook_event_name: 'PostToolUseFailure' }, yol, T)
+    expect(k.kanca(tasarim('(f-40)'), yol, T + 1000).cikti).toContain('g1 açıldı')
+    const liste = k.komut(['liste'], yol, T).metin
+    expect(liste.split('\n')).toHaveLength(1)
+    expect(liste).not.toContain('HATA DÖNDÜ')
+    // hata dönen f-41, gittiği bilinen f-40'ı kapatmaz (gidip gitmediği bilinmiyor); başarılı f-42 ikisini de kapatır
+    expect(k.kanca({ ...tasarim('(f-41)'), hook_event_name: 'PostToolUseFailure' }, yol, T + 2000).cikti).not.toContain('kapandı')
+    expect(k.komut(['liste'], yol, T).metin.split('\n')).toHaveLength(2)
+    expect(k.kanca(tasarim('(f-42)'), yol, T + 3000).cikti).toContain('eski satırı kapandı: g1, g2.')
+    expect(k.komut(['liste'], yol, T).metin).not.toContain('HATA DÖNDÜ')
+  })
+  it('ARC-370: başarı sonra hata aynı imza → işaretlenir; hata üstüne hata tek satır; büyük hata eski HATA satırını kapatır; sur işareti kaldırır', () => {
+    k.kanca(tasarim('(i-5)'), yol, T)
+    k.kanca({ ...tasarim('(i-5)'), hook_event_name: 'PostToolUseFailure' }, yol, T + 1000)
+    expect(k.komut(['liste'], yol, T).metin).toContain('HATA DÖNDÜ (kutuyu ölç: mesaj gitti mi; gitmediyse kapat g1')
+    k.kanca({ ...tasarim('(i-5)'), hook_event_name: 'PostToolUseFailure' }, yol, T + 2000)
+    expect(k.komut(['liste'], yol, T).metin.split('\n')).toHaveLength(1)
+    expect(k.kanca({ ...tasarim('(i-6)'), hook_event_name: 'PostToolUseFailure' }, yol, T + 3000).cikti).toContain('eski satırı kapandı: g1.')
+    expect(k.komut(['sur', 'g2', 'kutuda i-6 görünüyor, iş sürüyor'], yol, T + 4000).kod).toBe(0)
+    expect(k.komut(['liste'], yol, T).metin).not.toContain('HATA DÖNDÜ')
+  })
   it('Design satırı yokken Stop metnine Design satırı eklenmez', () => {
     k.kanca(emir(), yol, T)
     expect(k.kanca(dur(), yol, T).hata).not.toContain('Design işi bittiyse')
@@ -249,6 +284,15 @@ describe('INV-KANCA-GONDERIM-1 · gerçek süreç ve kayıt', () => {
     expect(JSON.parse(r.stdout).hookSpecificOutput.hookEventName).toBe('SessionStart')
   })
 
+  it('süreç (ARC-370): PostToolUseFailure satır açar, çıktı aynı olay adıyla ve HATA DÖNDÜ yönergesiyle döner', () => {
+    pano = fs.mkdtempSync(path.join(gecici, 'pano-'))
+    const r = surec({ ...OPS, hook_event_name: 'PostToolUseFailure', tool_name: 'mcp__claude-in-chrome__javascript_tool', tool_input: { text: JS }, error: 'click failed' })
+    expect(r.status).toBe(0)
+    const o = JSON.parse(r.stdout).hookSpecificOutput
+    expect(o.hookEventName).toBe('PostToolUseFailure')
+    expect(o.additionalContext).toContain('HATA DÖNDÜ olarak açıldı')
+  })
+
   it('süreç: başka yazar kilidi tutarken defterin üstüne yazılmaz (paralel gönderim satır ezmesin)', () => {
     pano = fs.mkdtempSync(path.join(gecici, 'pano-'))
     fs.writeFileSync(path.join(pano, 'ops-acik-gonderimler.json.kilit'), '')
@@ -272,5 +316,7 @@ describe('INV-KANCA-GONDERIM-1 · gerçek süreç ve kayıt', () => {
     expect(matcher('PostToolUse')).toBe(
       'SendMessage|mcp__claude-in-chrome__javascript_tool|mcp__claude-in-chrome__browser_batch|mcp__Claude_Browser__javascript_tool|mcp__Claude_Browser__browser_batch',
     )
+    // ARC-370: hata dönen yazma PostToolUse üretmez (OPS kaydı: 118 hata, 0 PostToolUse eki); aynı matcher hata olayında da.
+    expect(matcher('PostToolUseFailure')).toBe(matcher('PostToolUse'))
   })
 })
