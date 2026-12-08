@@ -60,3 +60,23 @@ describe('CLI', () => {
     expect(spawnSync('node', [BETIK, '--girdi', join(gecici, 'c.json'), '--cikti', join(gecici, 'h3.json')]).status).toBe(2)
   })
 })
+
+describe('KTL-129 · gerçek Design adres.json biçimi (sku anahtarlı nesne)', () => {
+  const GERCEK = {
+    model: {
+      'VRT-17160': { tr: '/tr/urunler/lineo-100-p-vrt-17160', en: '/en/products/lineo-100-p-vrt-17160', aile: 'x', durum: 'plan-442' },
+      'VRT-11641': { tr: '/tr/urunler/punto-m-100-4-p-p-vrt-11641', en: '/en/products/punto-m-100-4-p-p-vrt-11641' },
+      'VRT-12454': { tr: '/tr/urunler/vario-230-9-p-ll-s-p-vrt-12454', en: '/en/products/vario-230-9-p-ll-s-p-vrt-12454' },
+    },
+  }
+  it('nesne biçimi okunur; SON ayırıcıdan bölünür (slug "-p" ile biter ya da ayırıcı içerir)', () => {
+    const r = adresHaritasi(GERCEK)
+    expect(r.hatalar).toEqual([])
+    expect(r.harita['VRT-11641'].slug_tr).toBe('punto-m-100-4-p')
+    expect(r.harita['VRT-12454'].slug_en).toBe('vario-230-9-p-ll-s')
+  })
+  it('boş nesne ya da nesne olmayan değerler tanınmaz (fail-closed)', () => {
+    expect(() => modelKayitlari({ model: {} })).toThrow('tanınmadı')
+    expect(() => modelKayitlari({ model: { 'VRT-1': '/tr/urunler/a-p-vrt-1' } })).toThrow('tanınmadı')
+  })
+})

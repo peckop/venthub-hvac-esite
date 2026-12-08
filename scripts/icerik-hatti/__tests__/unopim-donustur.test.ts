@@ -207,10 +207,10 @@ describe('KTL-129 · adresUygula (pim-hatti-standard §2, §4)', () => {
     expect(r.satir.slug_tr).toBe('kanal-fani-vrt-1')
     expect(r.eksikler).not.toContain('SLUG_KARAR_BEKLIYOR')
   })
-  it('slug deseni, uzunluk ve -p- ayırıcısı RED', () => {
+  it('slug deseni ve uzunluk RED; model slugında ayırıcı serbest (A1)', () => {
     expect(adresUygula(taban(), { 'VRT-1': { slug_tr: 'Kanal Fanı', slug_en: 'duct-fan' } }, {}).hatalar[0].kod).toBe('SLUG_DESEN')
     expect(adresUygula(taban(), { 'VRT-1': { slug_tr: 'a'.repeat(71), slug_en: 'duct-fan' } }, {}).kabul).toBe(false)
-    expect(adresUygula(taban(), { 'VRT-1': { slug_tr: 'fan-p-vrt-1', slug_en: 'duct-fan' } }, {}).kabul).toBe(false)
+    expect(adresUygula(taban(), { 'VRT-1': { slug_tr: 'vario-230-9-p-ll-s', slug_en: 'duct-fan' } }, {}).kabul).toBe(true)
     expect(adresUygula(taban(), { 'VRT-1': { slug_tr: 'fan' } }, {}).hatalar.map((h) => h.kod)).toContain('SLUG_EKSIK')
   })
   it('KİRACI: pakette tenant_id RED ve satırdan atılır (sabotaj)', () => {
