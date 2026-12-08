@@ -133,7 +133,8 @@ function ayracBol(k) {
     }
     // Tek `&` arka plan ayracıdır (ARC-363); `2>&1`, `<&`, `&>` akış işlecidir, ayraç değildir.
     const tekAmp = ch === '&' && k[i - 1] !== '>' && k[i - 1] !== '<' && k[i + 1] !== '>'
-    if (ch === ';' || ch === '|' || ch === '\n' || tekAmp) {
+    // `>|` noclobber aşan yönlendirmedir, boru değildir (ARC-392).
+    if (ch === ';' || (ch === '|' && k[i - 1] !== '>') || ch === '\n' || tekAmp) {
       parcalar.push(cari)
       cari = ''
       kelimeBasi = true
@@ -288,6 +289,63 @@ function yonlendirmeHedefleri(tokenlar) {
   return bulunan
 }
 
+/** Bütün heredoc gövdelerini atar (ek tarayıcı için; gövdedeki `->`, `<a>` yönlendirme değildir). Sonlandırıcı yoksa atmaz. */
+function heredocsuz(k) {
+  const l = k.split('\n')
+  const kalan = []
+  for (let i = 0; i < l.length; i++) {
+    kalan.push(l[i])
+    const m = /(?<!<)<<(?!<)-?\s*['"]?\\?([A-Za-z_][\w-]*)/.exec(l[i])
+    if (!m) continue
+    let j = i + 1
+    while (j < l.length && l[j].trim() !== m[1]) j++
+    if (j < l.length) i = j
+  }
+  return kalan.join('\n')
+}
+
+/**
+ * Tırnak DIŞINDAKİ her `>` işlecinin hedefi (ARC-392): `&>`, `&>>`, `>|`, `>&dosya`, `2>&1>dosya` ve bitişik `x>dosya`
+ * sözcük tabanlı çıkarıcıya görünmüyordu, `.env.local` yazımı sorulmadan geçiyordu. Ek geçiştir: yalnız hedef EKLER.
+ * `>&2`, `>&-` akış kopyasıdır; `>(` süreç ikamesidir.
+ */
+function tirnaksizYonlendirmeler(s) {
+  const hedefler = []
+  let tirnak = null
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]
+    if (tirnak) {
+      if (c === '\\' && tirnak === '"') i++
+      else if (c === tirnak) tirnak = null
+      continue
+    }
+    if (c === '\\') i++
+    else if (c === '"' || c === "'") tirnak = c
+    else if (c === '#' && (i === 0 || /[\s;&|()]/.test(s[i - 1]))) {
+      while (i + 1 < s.length && s[i + 1] !== '\n') i++
+    } else if (c === '>') {
+      let j = i + 1
+      if (s[j] === '>') j++
+      const kopya = s[j] === '&'
+      if (kopya || s[j] === '|') j++
+      while (s[j] === ' ' || s[j] === '\t') j++
+      let sozcuk = ''
+      let q = null
+      for (; j < s.length; j++) {
+        if (q) {
+          if (s[j] === q) q = null
+          else sozcuk += s[j]
+        } else if (s[j] === '"' || s[j] === "'") q = s[j]
+        else if (/[\s;&|<>()]/.test(s[j])) break
+        else sozcuk += s[j]
+      }
+      if (sozcuk && !(kopya && /^(\d+-?|-)$/.test(sozcuk))) hedefler.push(sozcuk)
+      i = j - 1
+    }
+  }
+  return hedefler
+}
+
 /**
  * @returns {{yazmaVar:boolean, hedefler:string[], cozulemeyen:string[], sebepler:string[]}}
  *   yazmaVar    : komutta yazma KALIBI görüldü mü (okuma komutlarında daima false)
@@ -318,6 +376,12 @@ function yazmaHedefleri(komut, derinlik = 0) {
     hedefler: [...new Set([...yeni.hedefler, ...eski.hedefler])],
     cozulemeyen,
     sebepler: [...new Set([...yeni.sebepler, ...eskiSebep])],
+  }
+  for (const h of tirnaksizYonlendirmeler(heredocsuz(String(komut)))) {
+    if (HEDEF_SAYILMAZ.has(h)) continue
+    sonuc.yazmaVar = true
+    if (!sonuc.hedefler.includes(h)) sonuc.hedefler.push(h)
+    if (!sonuc.sebepler.includes('yonlendirme')) sonuc.sebepler.push('yonlendirme')
   }
   // İkame gövdesindeki yazma da yazmadır (ARC-363 G2): echo "$(echo x > dosya)" kapıya görünmüyordu. Heredoc gövdesi düz
   // metin olabilir ('EOF'): `<<` varsa yalnız ondan sonraki ilk satır sonuna KADARKİ kısım taranır (gövde atlanır).
@@ -375,7 +439,8 @@ function tekGecis(komut, bolucu) {
       if (!bayraksiz.length) cozulemedi('tee hedefi cikarilamadi')
       else bayraksiz.forEach((y) => ekle(y, 'tee'))
     } else if (komutAdi === 'cp' || komutAdi === 'mv') {
-      if (bayraksiz.length >= 2) ekle(bayraksiz[bayraksiz.length - 1], komutAdi)
+      // mv kaynağı da siler: kaynaklar da hedeftir (ARC-392).
+      if (bayraksiz.length >= 2) (komutAdi === 'mv' ? bayraksiz : bayraksiz.slice(-1)).forEach((y) => ekle(y, komutAdi))
       else if (bayraksiz.length) cozulemedi(komutAdi + ' hedefi cikarilamadi')
     } else if (komutAdi === 'dd') {
       const of = digerleri.find((t) => t.startsWith('of='))

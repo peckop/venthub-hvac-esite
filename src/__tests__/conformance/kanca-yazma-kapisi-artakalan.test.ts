@@ -52,6 +52,26 @@ describe('INV-YAZMA-ARTAKALAN-1 · ayracBol doğrudan (S3/S4)', () => {
   })
 })
 
+describe('INV-YAZMA-ARTAKALAN-1 · akış işleçleri (ARC-392: hedef görünmüyordu, .env yazımı sorulmuyordu)', () => {
+  const ISLECLER = ['&>', '&>>', '>|', '>&', '2>&1>', '>& ', '>| ']
+  it.each(ISLECLER)('`%s` hedefi çıkarılır ve .env yazımı sorulur', (op) => {
+    const r = t.yazmaHedefleri(`echo x ${op}docs/y.md`)
+    expect(r.hedefler).toContain('docs/y.md')
+    expect(r.sebepler).toContain('yonlendirme')
+    expect(env.incele(`echo K=1 ${op}.env.local`, 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
+  })
+  it('bitişik yönlendirme ve mv kaynağı görülür', () => {
+    expect(t.yazmaHedefleri('echo x>docs/y.md').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri('mv docs/y.md /tmp/y.md').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri('cp docs/y.md /tmp/y.md').hedefler).not.toContain('docs/y.md')
+  })
+  it('yanlış alarm yok: tırnak içi `>`, akış kopyası, /dev/null ve heredoc gövdesi hedef değildir', () => {
+    for (const k of ['echo "a>b" 2>&1', "grep '->' f &>/dev/null", 'ls >&2', 'cat <<EOF\n<a>x</a> -> y\nEOF']) {
+      expect(t.yazmaHedefleri(k).hedefler, k).toEqual([])
+    }
+  })
+})
+
 describe('INV-YAZMA-ARTAKALAN-1 · sahte hedef (B2\'den ayrılan parça)', () => {
   it('git checkout -- / restore yönlendirme sözcüğünü yol saymaz; akış birleştirme sebep üretmez, gerçek yönlendirme üretir (ARC-376)', () => {
     // Karışık komut: akış birleştirme + gerçek yönlendirme. Gerçek yazmanın sebebi korunur (ARC-376 denetçi Ç2;
