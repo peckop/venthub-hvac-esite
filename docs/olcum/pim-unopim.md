@@ -1,6 +1,6 @@
 # Ölçüm defteri: PIM / UnoPIM
 
-Sahibi: OPS · Son doğrulama: 2026-11-30 (KATALOG, KTL-99; güncel durum "Ölçüm 2026-11-30" bölümü ve onun ardından gelen "Yazım 2026-11-30" ekidir (KTL-109, 2026-12-07), "Ölçüm 2026-11-05…08" yazım tarihçesidir; 11-04 bölümü o günün tablosudur, 09-29 ve 11-02 satırları tarihçedir) · Kaynak: Recep 09-29 "önceki ve şimdiki ölçümleri bir md'de birleştir"
+Sahibi: OPS · Son doğrulama: 2026-12-08 (KATALOG, KTL-132 canlı okuma 1307 ürün; KTL-99 ölçümü 2026-11-30; güncel durum "Ölçüm 2026-11-30" bölümü ve onun ardından gelen "Yazım 2026-11-30" ekidir (KTL-109, 2026-12-07); en son yazım "Yazım 2026-12-08 öğleden sonra" (KTL-132, 1307 ürün canlı okuma), "Ölçüm 2026-11-05…08" yazım tarihçesidir; 11-04 bölümü o günün tablosudur, 09-29 ve 11-02 satırları tarihçedir) · Kaynak: Recep 09-29 "önceki ve şimdiki ölçümleri bir md'de birleştir"
 Son ölçüm: 2026-09-29 (OPS, Sonnet). Önceki: REC-357 (In Review), karar 36 EVET (09-22), 81/82 EVET.
 
 | Konu | Bulgu |
@@ -88,6 +88,16 @@ Paketleri KATALOG hazırladı, OPS sahibin sözüyle 10:04'te koştu; kalıp 7 A
 | KTL-126 (plan `f4bd6a62`) | Heatmaster F400 `max_absorbed_power_w` 8 silme: 15303 (620 W; 194503 s.12 güç eğrisi tepesi 460 W, Design i-24 460,2 W ile teyit) ve iki hızlı 15304–15310 (yeni baskıda çekilen güç yok). 13 kardeşin değeri eski baskının basılı W'ı, 194503 güç eğrisiyle %3 içinde: korundu | 8 ürün, 8 silme; hedef dışı fark 0; yedek 20261208T070152Z; geri okuma 8/8 |
 | KTL-127 (plan `2f8080bd`) | VRT-16280 akım 1,0→1,25 A ve ağırlık 7,5→5,3 kg (178112 s.11, 191875 s.61); VRT-17143 akım 0,07→0,11 A (yüksek hız) ve ağırlık 1,25→1,8 kg (193047 s.28). Design İçerik teyitli | 2 ürün, 4 alan; hedef dışı fark 0; yedek 20261208T070243Z; geri okuma 4/4 |
 | KTL-128 (plan `9ca867ad`) | AVE-NS4012100 güç 4000→3000 W, akım boş→5,92 A (400 V), ad ve görsel alt metni TR/EN "3kW" (Casals CV092024 s.209); SEA-51203011 ağırlık boş→11 kg; AVE-ENKEC560 `max_static_pressure_pa` boş→672 Pa (aileye özellik eklendi). Adres ve url_key dokunulmadı | Aile özelliği 1/1; 3 ürün, 8 alan; hedef dışı fark 0 (dil alanları dahil); yedek 20261208T070331Z; geri okuma 8/8 |
+
+## Yazım 2026-12-08 öğleden sonra (KTL-131 ölçümü, KTL-132 yazımı; yalnız en_US ad; yerel UnoPIM, canlı veritabanına yazım yok)
+Ölçüm (KTL-131 ile KTL-132 kuru koşusu, canlı UnoPIM salt okuma): toplam 1307 ürün (15 Kasım dökümünde 1165 vardı), en_US adı boş ürün 0. Bulunan sorunlar:
+- 46 İngilizce adda Türkçe iz var.
+- 100 adda "d/dk" birimi geçiyor.
+- 211 adda ondalık ayırıcı virgül.
+Paketi KATALOG hazırladı, OPS sahibin sözüyle 14:07-14:18 arasında koştu. Ham çıktı depo dışında (`C:/tmp/ktl132/`: plan, kuru koşu, sahte sınama, rapor, önceki değerler).
+| Paket | Ne yazıldı | Sonuç |
+|---|---|---|
+| KTL-132 (plan `5f3e26c4`, önceki değerler `5280929a`) | Yalnız `en_US.name`, üç grup. 26 ad çevrildi; kaynak Design katalog `urun.e`, UnoPIM kardeşlerinde karşılık 0. 100 adda "d/dk" → "rpm". 118 adda yalnız ondalık virgül noktaya çevrildi; binlik ayıraç (,ddd) dokunulmadı. tr_TR, SKU, url_key ve adres_tr/en dokunulmadı. Tasarım kıyası: değişen 218 mekanik adın 155'i tasarımda zaten düzeltilmiş, 63'ünün tasarımda EN adı yok, eski yazımla duran 0. Paket dışı: 20 Vortice MPC ED F400 "(kısa gövde)" adı; terim kaynağı yok, tasarıma iletildi | 244 ürün, 244 alan; silme 0; hedef dışı fark 0; yedek yedek-20261208T111223Z; geri okuma 244/244 (OPS); KATALOG'un bağımsız `oku` koşusu da 244/244 |
 
 ## Hüküm (09-29)
 441 ürün, tek kanal → ayrı PIM zorunlu değil; asıl acı veri disiplini. UnoPIM YEREL TEZGÂH olarak devam, yazma kolu açılmaz. 4 hafta koşulu (~10-27): 24 boş ürün + 2 hafta fark 0 + challenger 5 koşulu; sağlanmazsa Supabase tabloları.
