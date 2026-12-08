@@ -60,10 +60,11 @@ describe('INV-ARAC-MOD-YEDEK-1', () => {
 
   it('SABOTAJ: ölçüm arşivi ek kalıbı (özel anahtar bloğu) commit edilmez', () => {
     const s = kur(true)
-    fs.writeFileSync(path.join(s.dir, 'hesap.json'), '-----BEGIN ' + 'PRIVATE KEY-----\nabc\n')
+    fs.writeFileSync(path.join(s.dir, 'çözüm notu.json'), '-----BEGIN ' + 'PRIVATE KEY-----\nabc\n')
     const r = M.yedekle({ dir: s.dir }) as { durum: string; dosya?: string }
     expect(r.durum).toBe('sir-kalibi')
-    expect(r.dosya).toBe('hesap.json')
+    // ASCII dışı ve boşluklu ad bütün döner (tur 2 ÇEKİNCE-A: önce '?' ya da kesik ad dönüyordu).
+    expect(r.dosya).toBe('çözüm notu.json')
     fs.rmSync(s.kok, { recursive: true, force: true })
   })
 

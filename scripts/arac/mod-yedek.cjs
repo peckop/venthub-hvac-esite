@@ -70,8 +70,9 @@ function sirliDosya(fark) {
       .filter((x) => x.startsWith('+') && !x.startsWith('+++'))
       .join('\n')
     if (sirKalibiVar(eklenen) || EK_SIR_KALIBI.test(eklenen)) {
-      const m = /^a\/(\S+)/.exec(parca)
-      return m ? m[1] : '?'
+      // Ad `+++ b/<ad>` satırından (boşluklu ad bütün kalır); fark core.quotepath=false ile alınır (ASCII dışı ad tırnaksız).
+      const m = /^\+\+\+ b\/(.+)$/m.exec(parca)
+      return m ? m[1].trim() : '?'
     }
   }
   return null
@@ -141,7 +142,7 @@ function yedekle({ dir = modsDizini(), push = true, simdi = new Date(), mesaj = 
     if (push && git(dir, ['remote']).trim() === '') return { durum: 'yok-uzak' }
     git(dir, ['add', '-A'])
     if (git(dir, ['diff', '--cached', '--name-only']).trim() !== '') {
-      const dosya = sirliDosya(git(dir, ['diff', '--cached', '-U0'], 60000))
+      const dosya = sirliDosya(git(dir, ['-c', 'core.quotepath=false', 'diff', '--cached', '-U0'], 60000))
       if (dosya) {
         git(dir, ['reset', '-q'])
         return { durum: 'sir-kalibi', mesaj: dosya, dosya }
