@@ -191,6 +191,21 @@ describe('INV-KANCA-GONDERIM-1 · Stop', () => {
     expect(k.kanca(dur(), yol, T + k.TAZE_MS * 3).kod).toBe(0)
   })
 
+  it('ARC-373: reddedilen SendMessage (success:false, nesne ya da JSON metin) HATA DÖNDÜ açar; başarılı yeniden gönderim işareti kaldırır', () => {
+    const red = { success: false, message: 'Failed to send … (ENOINBOX: no-key)' }
+    expect(k.kanca(emir({ tool_response: red }), yol, T).cikti).toContain('g1 HATA DÖNDÜ olarak açıldı')
+    expect(k.komut(['liste'], yol, T).metin).toContain('HATA DÖNDÜ')
+    expect(k.kanca(emir({ tool_response: { success: true } }), yol, T + 1000).cikti).toContain('g1 açıldı')
+    expect(k.komut(['liste'], yol, T).metin).not.toContain('HATA DÖNDÜ')
+    k.kanca(emir({ tool_response: JSON.stringify(red) }), yol, T + 2000)
+    expect(k.komut(['liste'], yol, T).metin).toContain('HATA DÖNDÜ')
+    // sınırlar: başarı alanı olmayan ya da bozuk sonuç ve Design yazmasındaki success:false işaretlemez
+    const y2 = `${yol}.2`
+    k.kanca(emir({ tool_response: 'bozuk{' }), y2, T)
+    k.kanca(emir({ tool_input: { to: 'URUN', message: 'OPS emri: OPS-9 başla.' }, tool_response: { message: 'x' } }), y2, T)
+    k.kanca({ ...OPS, hook_event_name: 'PostToolUse', tool_name: 'mcp__claude-in-chrome__javascript_tool', tool_input: { text: JS }, tool_response: { success: false } }, y2, T)
+    expect(k.komut(['liste'], y2, T).metin).not.toContain('HATA DÖNDÜ')
+  })
   it('aynı kart için ikinci mesaj yeni satır açmaz ama eski ölçümü düşürür', () => {
     k.kanca(emir(), yol, T)
     k.komut(['sur', 'g1', 'Araç kartı açtı, sürüyor'], yol, T)
