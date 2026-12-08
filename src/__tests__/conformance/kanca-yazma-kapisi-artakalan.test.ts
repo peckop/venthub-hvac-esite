@@ -86,11 +86,21 @@ describe('INV-YAZMA-ARTAKALAN-1 · G2 komut ikamesi', () => {
     expect(t.yazmaHedefleri('echo "$(echo x > docs/y.md)" # <<').hedefler).toContain('docs/y.md')
     expect(t.yazmaHedefleri("echo '<<EOF'\necho \"$(echo x > docs/z.md)\"").hedefler).toContain('docs/z.md')
     expect(t.yazmaHedefleri('cat <<< x\necho "$(echo x > docs/w.md)"').hedefler).toContain('docs/w.md')
+    // tırnak ya da yorum içindeki sahte işaret gövdeyi atlatamaz (güvenlik incelemesi 3. tur)
+    expect(t.yazmaHedefleri("echo \"<<'EOF'\"\necho \"$(echo x > docs/s1.md)\"\nEOF").hedefler).toContain('docs/s1.md')
+    expect(t.yazmaHedefleri("ls # <<'EOF'\necho \"$(echo x > docs/s2.md)\"\nEOF").hedefler).toContain('docs/s2.md')
+    expect(t.yazmaHedefleri('cat <<EOF\necho "$(echo x > docs/u.md)"').hedefler).toContain('docs/u.md')
+    expect(t.yazmaHedefleri("echo \"$(x)<<'EOF'\"\necho \"$(echo x > docs/s3.md)\"\nEOF").hedefler).toContain('docs/s3.md')
+    expect(t.yazmaHedefleri('git commit -m "$(cat <<\'EOF\'\nmesaj > not.md\nEOF\n)"').hedefler).not.toContain('not.md')
   })
   it('env kapısı: rm/cp muafiyeti ikame gövdesinden gelen .env hedefine uygulanmaz', () => {
     expect(env.incele('rm x "$(echo K=1 >> .env.local)"', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
     expect(env.incele('cp .env.local "$(echo K=1 >> .env.local)"', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
     expect(env.incele('rm x >> .env.local', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
+    expect(env.incele('rm .env.local & echo K >> .env.local', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
+    // fd yönlendirmesi dosyaya yazmaz: worktree temizliği muaf kalır
+    expect(env.incele('rm -f C:/tmp/vh-ornek-wt/.env.local 2>/dev/null', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).toBeNull()
+    expect(env.incele('rm C:/tmp/vh-ornek-wt/.env.local 2>&1', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).toBeNull()
   })
   it('tek tırnak içi, aritmetik ve yazmasız ikame yazma sayılmaz', () => {
     expect(t.ikameGovdeleri("grep '$(echo x > y)' f")).toEqual([])

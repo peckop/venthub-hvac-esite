@@ -175,6 +175,18 @@ function heredocGovdesiz(k) {
     const re = /(?<!<)<<(?!<)(-?)\s*(['"]?)(\\?)([A-Za-z_][\w-]*)\2/g
     let m
     while ((m = re.exec(satir))) {
+      // İşaret tırnak ya da yorum içindeyse gerçek heredoc değildir: gövde atlanmaz, bütün metin taranır (fail-closed;
+      // güvenlik incelemesi 3. tur: echo "<<'EOF'" + satırlarda $(... > f) + EOF yazmayı gizliyordu).
+      // Kapanmamış son $( yeni kabuk bağlamı açar: tırnak sayımı oradan başlar (git commit -m "$(cat <<'EOF' kalıbı).
+      let once = satir.slice(0, m.index)
+      for (let p = once, idx; (idx = p.lastIndexOf('$(')) >= 0; p = p.slice(0, idx)) {
+        const geri = once.slice(idx + 2)
+        if ((geri.match(/\)/g) || []).length <= (geri.match(/\(/g) || []).length) {
+          once = geri
+          break
+        }
+      }
+      if (ayracBol(once).acikTirnak || /(^|[\s;&|(])#/.test(once.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, ''))) return k
       const tirnakli = !!(m[2] || m[3])
       const son = m[4]
       let j = i + 1
