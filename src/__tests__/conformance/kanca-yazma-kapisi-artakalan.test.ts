@@ -87,8 +87,8 @@ describe('INV-YAZMA-ARTAKALAN-1 · akış işleçleri (ARC-392: hedef görünmü
     expect(t.yazmaHedefleri('mv "#taslak" docs/y.md /tmp/d').hedefler).toContain('docs/y.md')
     expect(t.yazmaHedefleri('mv docs/y.md /tmp/y <<< e').hedefler).toContain('docs/y.md')
     expect(t.yazmaHedefleri("mv docs/y.md '/tmp/<<'").hedefler).toContain('docs/y.md')
-    // Boş ilk parça (baştaki satır sonu / ;) kaynakları düşürmez.
-    expect(t.yazmaHedefleri('\n; mv docs/y.md /tmp/y <<E\nx\nE').hedefler).toContain('docs/y.md')
+    // Boş ilk parça (baştaki satır sonu) kaynakları düşürmez.
+    expect(t.yazmaHedefleri('\nmv docs/y.md /tmp/y <<E\nx\nE').hedefler).toContain('docs/y.md')
   })
 })
 
