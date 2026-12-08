@@ -51,6 +51,9 @@ function beklentiler(s: Sinif): string[] {
   bak('yerel komut uyarısı', s.makineTuru('<local-command-caveat>Caveat: x</local-command-caveat>'), 'yerel-komut')
   bak('alt ajan mesajı', s.makineTuru('<agent-message from="aa2b">rapor</agent-message>'), 'alt-ajan')
   bak('değersiz/boşluklu öznitelik', s.makineTuru('<scheduled-task name = "a" sessiz>gövde</scheduled-task>'), 'zamanlanmis-gorev')
+  bak('öz-kapanan zarf', s.makineTuru('<task-notification/>'), 'gorev-bildirimi')
+  bak('etiketi anan cümle, içinde ok', s.makineTuru('<task-notification etiketi neden? A->B'), null)
+  bak('etiketi anan cümle, alıntı satırı', s.makineTuru('<side-sessions-event ne demek\n> alıntı'), null)
   bak('dize değil', s.makineTuru(undefined), null)
   return hata
 }
@@ -110,7 +113,7 @@ describe('INV-ISTEM-SINIFI-1 · SABOTAJ', () => {
 
   it.each([
     ['bağlam atlanmaz', 'const s = m.replace(BASTAKI_BAGLAM, \'\')', 'const s = m'],
-    ['gevşek etiket', '(?:\\s[^>]*)?>/i', '\\b/i'],
+    ['gevşek etiket', '(?:\\s+[\\w:.-]+\\s*=[^>]*)?\\s*\\/?>/i', '\\b/i'],
     ['yan oturum eksik', "['side-sessions-event', 'yan-oturum'],", ''],
     ['çerçeve yok', 'for (const [re, tur] of CERCEVELER) if (re.test(m)) return tur', ''],
   ])('%s → beklenti kırılır', (ad, eski, yeni) => {
