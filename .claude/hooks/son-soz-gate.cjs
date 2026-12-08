@@ -6,6 +6,7 @@
 // arasına gömülmesi ("satır arası not") bu kapıyla mekanik olarak imkânsızlaşır.
 // Not bir mekanizma değildir; bu dosya o notun mekanizmasıdır.
 const fs = require('fs');
+const path = require('path');
 const { kuyrukSatirlari } = require('./transkript-kuyrugu.cjs');
 
 let raw = '';
@@ -44,13 +45,16 @@ process.stdin.on('end', () => {
   const kayitlar = [];
   for (const s of satirlar) { try { kayitlar.push(JSON.parse(s)); } catch { /* yut */ } }
 
-  const insanMesaji = (k) => {
-    if (k.type !== 'user' || k.isMeta) return false;
-    const c = k.message && k.message.content;
-    if (typeof c === 'string') return !c.startsWith('<local-command-caveat>') && !c.includes('[SYSTEM NOTIFICATION');
-    if (Array.isArray(c)) return c.some((b) => b.type === 'text') && !c.some((b) => b.type === 'tool_result');
-    return false;
-  };
+  // ARC-377: insan/makine kararı ortak sınıflayıcıda; makine turunda (bildirim, pencere mesajı, zamanlanmış görev) kapı
+  // karışmaz. Slash komutu, yapıştırılan metin ve sıkıştırma özeti insandır. Yüklenemezse eski katı kural.
+  let insanMesaji;
+  try {
+    insanMesaji = require(path.join(__dirname, '..', '..', 'scripts', 'board', 'istem-sinifi.cjs')).kayitInsanMi;
+  } catch { /* aşağıdaki yedek */ }
+  if (typeof insanMesaji !== 'function') {
+    process.stderr.write('[son-soz-gate] istem-sinifi yuklenemedi, kati kural\n');
+    insanMesaji = (k) => !!k && k.type === 'user' && !k.isMeta;
+  }
 
   // Son insan mesajının konumu; yoksa (salt bildirim/cron turu) kapı karışmaz.
   let sonInsan = -1;
