@@ -50,13 +50,15 @@
 --   katalog_marka.logo_yol ve katalog_marka.foto_yollari (her öğe) ^https://medya\.venthub\.com\.tr/[^\s"'()<>\\]+$
 --   desenine uymak zorundadır. Kullanıcı bilgisi hilesi (https://medya.venthub.com.tr@kotu.example/), başka host, hostsuz
 --   https:// ve ( ) " ' < > \ ya da boşluk içeren değer reddedilir. Kaynakta 1836 görsel yolunun ve 98 seri kapağının
---   tamamı uyar; kategori görseli ve marka logo/foto için kaynakta değer YOKTUR (kısıt politika olarak kondu).
+--   tamamı uyar; kategori görseli için kaynaktaki 29 değerin 29'u uyar (Katalog doğrulaması, 8 Aralık); marka
+--   logo/foto için kaynakta değer yoktur (kısıt politika olarak kondu).
 --   ⚠Host sabittir: çok kiracılı genişlemede (Faz 2) kiracıya özel medya host'u gelirse bu kısıtlar migration ile değişir.
 -- · katalog_marka.web_url: yalnız '^https://' idi; kullanıcı bilgisi hilesi geçiyordu. Host kısmı [A-Za-z0-9.-] ve isteğe
 --   bağlı port olacak biçimde daraltıldı (kaynaktaki 5 adresin 5'i uyar).
 -- · SİTE İÇİ ADRES: uygulama_alani.adres_tr/en ve uygulama_mahal.adres_tr/en dile göre '/tr/' ya da '/en/' ile başlayan,
---   küçük harf-rakam-tire parçalı yoldur ('//host', mutlak adres, boşluk, büyük harf ve sondaki '/' reddedilir). Kaynakta 40
---   adresin 40'ı uyar (alan 18, mahal 22). ⚠uygulama_mahal.hikaye_gorsel'e kısıt KONMADI: kaynaktaki 3 değer prototip
+--   küçük harf-rakam-tire parçalı yoldur ('//host', mutlak adres, boşluk, büyük harf ve sondaki '/' reddedilir). Gölge
+--   yüklemesinde 40 adresin 40'ı uyar (alan 18, mahal 22); Katalog'un adres.json ölçümünde 48'in 48'i uyar (alan 18,
+--   mahal 30; fark mahal kaynak kümesinden, 8 Aralık). ⚠uygulama_mahal.hikaye_gorsel'e kısıt KONMADI: kaynaktaki 3 değer prototip
 --   göreli yoludur ('../../assets/mekan/fabrika.png', magaza.jpg); paket medya adresine çevirdiğinde kısıt eklenir.
 -- · katalog_model tablo yorumuna adres geri çözümü notu eklendi.
 -- Bu revizyon KAPSAMINDA DEĞİL (sonraki migration): teklif-sektör eşlemesi ve marka satırı kaynak URL'si. uygulama_alani.durum
