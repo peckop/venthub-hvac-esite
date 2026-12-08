@@ -786,8 +786,8 @@ describe('INV-KARTSIZ-KAPI-12 (ARC-265): kırmızıda ek satır akışı', { tim
 describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', () => {
   type Dogrula = (k: string[]) => { olculemedi: string } | { gecerli: Set<string>; acik?: Set<string> }
   const k247 = kanca as unknown as {
-    degerlendir: (m: string, d: Dogrula, s?: { departman?: boolean }) => Karar
-    ekSatirKarar: (m: string, d: Dogrula, s?: { departman?: boolean }) => { durum: string }
+    degerlendir: (m: string, d: Dogrula, s?: { departman?: boolean; mesajlar?: string[]; iletim?: boolean }) => Karar
+    ekSatirKarar: (m: string, d: Dogrula, s?: { departman?: boolean; mesajlar?: string[] }) => { durum: string }
     departmanMi: (g: object) => boolean
   }
   // OPS-61 açık ve Recep'e bağlı, OPS-71 açık ama Recep'e bağlı değil, OPS-70 kapalı.
@@ -809,6 +809,23 @@ describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', ()
     expect(k247.degerlendir(iletildi('OPS-71'), dogrula, { departman: true }).durum).toBe('temiz')
   })
 
+  it('denetçi F1: söz başta değilse ya da madde Recep\'ten bir şey istiyorsa KIRMIZI (rastgele açık kartla geçmez)', () => {
+    const girdiler = [
+      "Senden istenen:\n- Recep, 2220 numaralı migration PR'ını birleştir; OPS'a iletildi (kart OPS-71)\n",
+      "Senden istenen:\n- OPS'a iletildi mi bilmiyorum, senin onayın gerekiyor (kart OPS-71)\n",
+      "Evet de: migration birleştirilsin mi? OPS'a iletildi (kart OPS-71)\n",
+      "| No | İş | Durum | Önerim |\n|---|---|---|---|\n| OPS-71 | birleştirme | Onayında | evet, OPS'a iletildi |\n",
+      "Senden istenen:\n- OPS'a iletildi (kart OPS-71), onaylarsan birleştiririm\n",
+    ]
+    for (const g of girdiler) expect(k247.degerlendir(g, dogrula, { departman: true }).durum, g).toBe('blok')
+  })
+
+  it('denetçi F2: kanca SendMessage listesini verince kart numarası o turda OPS\'a giden mesajda geçmeli', () => {
+    expect(k247.degerlendir(iletildi('OPS-71'), dogrula, { departman: true, mesajlar: [] }).durum).toBe('blok')
+    expect(k247.degerlendir(iletildi('OPS-71'), dogrula, { departman: true, mesajlar: ['başka iş (kart OPS-61)'] }).durum).toBe('blok')
+    expect(k247.degerlendir(iletildi('OPS-71'), dogrula, { departman: true, mesajlar: ['soru, önerim evet (kart OPS-71)'] }).durum).toBe('temiz')
+  })
+
   it('iletildi maddesi kartsızsa, kart kapalıysa ya da iletildi sözü tırnak içindeyse KIRMIZI', () => {
     expect(k247.degerlendir("Senden istenen:\n- OPS'a iletildi, cevap bekleniyor\n", dogrula, { departman: true }).durum).toBe('blok')
     expect(k247.degerlendir(iletildi('OPS-70'), dogrula, { departman: true }).durum).toBe('blok')
@@ -820,9 +837,10 @@ describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', ()
     expect(k247.degerlendir(iletildi('OPS-71'), okunamaz, { departman: true }).durum).toBe('olculemedi')
   })
 
-  it('ek satır: departmanda düz "(kart X)" kırmızı, "OPS\'a iletildi (kart X)" geçer', () => {
+  it('ek satır: departmanda düz "(kart X)" kırmızı, "OPS\'a iletildi (kart X)" geçer; tırnaklı kopya da geçer (F5)', () => {
     expect(k247.ekSatirKarar('(kart OPS-61)', dogrula, { departman: true }).durum).toBe('blok')
     expect(k247.ekSatirKarar("OPS'a iletildi (kart OPS-71)", dogrula, { departman: true }).durum).toBe('temiz')
+    expect(k247.ekSatirKarar('"OPS\'a iletildi (kart OPS-71)"', dogrula, { departman: true }).durum).toBe('temiz')
     expect(k247.ekSatirKarar('(kart OPS-61)', dogrula).durum).toBe('temiz')
   })
 
@@ -840,21 +858,40 @@ describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', ()
     }
   })
 
-  it('(c) sekizinci sınıf "izin kapısı reddi (Recep sözü)" geçerli; liste dışı gerekçe yine liste dışı', () => {
-    expect(kanca.yetkiDegerlendir('RECEP YETKİSİ: izin kapısı reddi (Recep sözü) — PR 2220 birleştirme').durum).toBe('tamam')
-    expect(kanca.yetkiDegerlendir('RECEP YETKİSİ: izin istiyorum').durum).toBe('liste-disi')
+  it('sekizinci RECEP YETKİSİ sınıfı bu PR\'da YOK (ARC-328: sekizinci sınıf Recep yolundan geçer); liste yedi kalır', () => {
+    expect(kanca.yetkiDegerlendir('RECEP YETKİSİ: izin kapısı reddi (Recep sözü)').durum).toBe('liste-disi')
   })
 
-  it('süreç: departmanda Recep isteği exit 2 ve OPS yolunu söyler; iletildi exit 0; OPS penceresinde eski davranış', () => {
+  it('süreç: departmanda Recep isteği exit 2 ve OPS yolunu söyler; iletildi + SendMessage exit 0; OPS penceresinde eski davranış', () => {
     const kirmizi = calistir([insan('x'), asistan(recepIstegi)], { ajan: 'arac-pencere' })
     expect(kirmizi.kod).toBe(2)
     expect(kirmizi.stderr).toContain("departman penceresi Recep'e karar sorusu yazmaz")
     expect(kirmizi.stderr).toContain("OPS'a iletildi (kart")
-    expect(calistir([insan('x'), asistan(iletildi('OPS-71'))], { ajan: 'arac-pencere' }).kod).toBe(0)
-    expect(calistir([insan('x'), asistan(iletildi('OPS-70'))], { ajan: 'arac-pencere' }).kod).toBe(2)
+    const soru = mesajGonder('ARC sorusu: birleştirme onayı, önerim evet (kart OPS-71)')
+    expect(calistir([insan('x'), soru, asistan(iletildi('OPS-71'))], { ajan: 'arac-pencere' }).kod).toBe(0)
+    // F2: SendMessage gitmeden "iletildi" öz-beyanı geçmez.
+    expect(calistir([insan('x'), asistan(iletildi('OPS-71'))], { ajan: 'arac-pencere' }).kod).toBe(2)
+    expect(calistir([insan('x'), mesajGonder('soru (kart OPS-70)'), asistan(iletildi('OPS-70'))], { ajan: 'arac-pencere' }).kod).toBe(2)
     expect(calistir([insan('x'), asistan(recepIstegi)], { ajan: 'ops-pencere' }).kod).toBe(0)
-    // SendMessage OPS'a giden yoldur: departmanda da eski denetimden geçer (kartlı mesaj geçer).
-    expect(calistir([insan('x'), mesajGonder('Senden istenen:\n- bak (kart OPS-61)\n'), asistan('Tamam.')], { ajan: 'arac-pencere' }).kod).toBe(0)
+  })
+
+  it('denetçi F6: departmanın OPS\'a giden SendMessage\'ı kendi açık kartıyla geçer (Recep\'e bağlılık aranmaz); kartsız madde kırmızı', () => {
+    expect(calistir([insan('x'), mesajGonder('Senden istenen:\n- onay ver (kart OPS-71)\n'), asistan('Tamam.')], { ajan: 'arac-pencere' }).kod).toBe(0)
+    expect(calistir([insan('x'), mesajGonder('Senden istenen:\n- onay ver\n'), asistan('Tamam.')], { ajan: 'arac-pencere' }).kod).toBe(2)
+    // OPS penceresinde aynı mesaj eski kuralla kırmızı (OPS-71 Recep'e bağlı değil): OPS davranışı değişmedi.
+    expect(calistir([insan('x'), mesajGonder('Senden istenen:\n- onay ver (kart OPS-71)\n'), asistan('Tamam.')], { ajan: 'ops-pencere' }).kod).toBe(2)
+  })
+
+  it('denetçi F4: ek satır süreç akışı departmanda — düz "(kart X)" kırmızı kalır, "OPS\'a iletildi (kart X)" + SendMessage kapatır', () => {
+    const oturum = 'arc247-ek-' + process.pid + '-' + Date.now()
+    const ilk = calistir([insan('x'), asistan(recepIstegi)], { ajan: 'arac-pencere', oturum })
+    expect(ilk.kod).toBe(2)
+    const duz = calistir([insan('x'), asistan(recepIstegi), asistan('(kart OPS-61)')], { ajan: 'arac-pencere', oturum, durdurAktif: true })
+    expect(duz.kod).toBe(2)
+    expect(duz.stderr).toContain('departman penceresi')
+    const soru = mesajGonder('soru, önerim evet (kart OPS-71)')
+    const kapanis = calistir([insan('x'), asistan(recepIstegi), soru, asistan("OPS'a iletildi (kart OPS-71)")], { ajan: 'arac-pencere', oturum, durdurAktif: true })
+    expect(kapanis.kod).toBe(0)
   })
 
   it('⛔SABOTAJ: departman dalı sökülmüş kopya, departmandaki Recep isteğini GEÇİRİR (test bu kolu yakalar)', () => {
@@ -864,7 +901,7 @@ describe('INV-KARTSIZ-KAPI-ARC247: departman penceresi soruyu OPS\'a iletir', ()
     fs.mkdirSync(hooks, { recursive: true })
     fs.mkdirSync(board, { recursive: true })
     const kaynak = fs.readFileSync(KANCA, 'utf8')
-    const satir = 'if (departman) return departmanDegerlendir(maddeler, kartlariDogrula)'
+    const satir = 'if (departman) return departmanDegerlendir(maddeler, kartlariDogrula, { mesajlar, iletim })'
     expect(kaynak).toContain(satir)
     fs.writeFileSync(path.join(hooks, 'kartsiz-beklenti-kapisi.cjs'), kaynak.replace(satir, ''))
     fs.copyFileSync(path.resolve(path.dirname(KANCA), 'transkript-kuyrugu.cjs'), path.join(hooks, 'transkript-kuyrugu.cjs'))

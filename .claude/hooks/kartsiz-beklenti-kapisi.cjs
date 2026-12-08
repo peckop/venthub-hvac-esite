@@ -43,7 +43,7 @@ const KART_UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 // Başında madde/alıntı işareti (> - * +), kalın/altı çizili (** __) ve iki noktanın iki yanında kalın kapanışı serbesttir.
 const YETKI_SATIRI = /^[ \t]*(?:[>\-*+][ \t]*)*(?:\*\*|__)?[ \t]*RECEP[ \t]+YETK[İIiı]S[İIiı][ \t]*(?:\*\*|__)?[ \t]*:[ \t]*(?:\*\*|__)?[ \t]*(\S.*)$/gim
 const YETKI_GEREKCELERI =
-  'canlı yazım · migration birleştirme · gerçek para · geri alınamaz silme · yeni görünüm/iddia/yapı kararı · hesap/ayar dosyası · dış kişiye Recep adına yazışma · izin kapısı reddi (Recep sözü)'
+  'canlı yazım · migration birleştirme · gerçek para · geri alınamaz silme · yeni görünüm/iddia/yapı kararı · hesap/ayar dosyası · dış kişiye Recep adına yazışma'
 // Karşılaştırma ASCII'ye indirgenmiş metinle yapılır (ı/İ/ş/ğ/ü/ö/ç yazımı ayrımı bozmasın); gerekçenin devamı (" — ayrıntı") serbesttir.
 const asciiKucuk = (s) =>
   String(s).toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c')
@@ -61,8 +61,6 @@ const YETKI_KALIPLARI = [
   // ARC-142: "dış kişiye Recep adına yazışma", "tedarikçiye/dış kişiye Recep adına yazışma", "üreticiye Recep adına belge isteği".
   // "Recep adına" ZORUNLU: yalnız "tedarikçi hakkında soru" gibi ifadeler liste dışı kalır (kullanıcı adına mesaj göndermek açık izin ister).
   /^(?:dis\s+kisi|tedarikci|uretici|kurum|firma)[a-z]*(?:\s*\/\s*(?:dis\s+kisi|tedarikci|uretici|kurum|firma)[a-z]*)*\s+recep\s+adina\s+(?:yazisma|mesaj|e-?posta|belge\s+istegi)/,
-  // ARC-247 (c): otomatik izin sınıflandırıcısı işi reddedince (örn. birleştirme) yalnız Recep'in sözü açar.
-  /^izin\s+kapisi\s+reddi\b/,
 ]
 
 // ── ARC-247 (HRT-100): departman penceresi Recep'e karar sorusu yazmaz, OPS'a iletir ──
@@ -208,13 +206,13 @@ function maddeleriCikar(metin) {
  * Karar: { durum: 'temiz' | 'atlatildi' | 'blok' | 'olculemedi', sorunlar: [...], kartlar: [...] }
  * `kartlariDogrula(kartlar)` → { olculemedi: string } | { gecerli: Set<string> } (enjekte edilir; testlenebilir).
  */
-function degerlendir(metin, kartlariDogrula, { departman = false } = {}) {
+function degerlendir(metin, kartlariDogrula, { departman = false, mesajlar, iletim = false } = {}) {
   const maddeler = maddeleriCikar(metin)
   if (maddeler.length === 0) return { durum: 'temiz', sorunlar: [], kartlar: [] }
 
   const atlat = ATLATMA.exec(String(metin))
   if (atlat) return { durum: 'atlatildi', sorunlar: [], kartlar: [], atlatmaSebebi: atlat[1].trim() }
-  if (departman) return departmanDegerlendir(maddeler, kartlariDogrula)
+  if (departman) return departmanDegerlendir(maddeler, kartlariDogrula, { mesajlar, iletim })
 
   const sorunlar = []
   const tumKartlar = []
@@ -259,17 +257,38 @@ function degerlendir(metin, kartlariDogrula, { departman = false } = {}) {
   return { durum: sorunlar.length > 0 ? 'blok' : 'temiz', sorunlar, kartlar: benzersiz }
 }
 
-/** ARC-247: departman penceresi. Recep'e yazılan istek her durumda kırmızı; "OPS'a iletildi" maddesi açık kart numarası taşımalı. */
-function departmanDegerlendir(maddeler, kartlariDogrula) {
+// Denetçi F1: söz maddenin BAŞINDA olmalı (madde işareti ve parantez serbest; tablo satırı "|" ile başlar, sayılmaz) ve maddenin
+// geri kalanı Recep'ten bir şey istememeli. Yoksa "…birleştir; OPS'a iletildi (kart X)" gerçek isteği rastgele açık kartla geçerdi.
+const OPS_ILETILDI_BASTA = /^[\s\-*•>(]*OPS['’]?a\s+ilet(?:ildi|tim)\b/i
+const ILETIM_ISTEK_IZI = [ISTEK_IFADESI, SATIR_KALIBI, KARAR_KELIMESI, /\?/, /\brecep\b/i]
+
+/** Maddenin "OPS'a iletildi (kart X)" bildirimi olup olmadığı: söz başta ve kalan metinde istek izi yok. */
+function iletimBildirimiMi(metin) {
+  const t = tirnaksiz(metin)
+  if (!OPS_ILETILDI_BASTA.test(t)) return false
+  const kalan = t.replace(OPS_ILETILDI_BASTA, ' ').replace(KART_NO, ' ').replace(KART_UUID, ' ')
+  return !ILETIM_ISTEK_IZI.some((d) => d.test(kalan))
+}
+
+/**
+ * ARC-247: departman penceresi. Recep'e yazılan istek kırmızı; geçerli tek biçim "OPS'a iletildi (kart X)" bildirimidir.
+ * `mesajlar` verilirse (kanca hep verir) kart numarası aynı turda giden bir SendMessage metninde de geçmeli (denetçi F2: öz-beyan yetmez).
+ * `iletim` = departmanın kendi SendMessage'ı: soru OPS'a gidiyor, madde kart taşımalı ve kart açık olmalı (F6; Recep'e bağlılık aranmaz).
+ */
+function departmanDegerlendir(maddeler, kartlariDogrula, { mesajlar, iletim = false } = {}) {
   const sorunlar = []
   const iletilen = []
+  const gidenKartlar = Array.isArray(mesajlar) ? new Set(kartBaslari(mesajlar.join('\n'))) : null
   for (const m of maddeler) {
-    if (!OPS_ILETILDI.test(tirnaksiz(m.metin))) {
+    if (!iletim && !iletimBildirimiMi(m.metin)) {
       sorunlar.push('departman penceresi Recep\'e karar sorusu yazmaz: "' + m.metin.slice(0, 70) + '" — soruyu OPS\'a SendMessage ile ver (kart no, soru, önerim)')
       continue
     }
     const kartlar = kartBaslari(m.metin)
-    if (kartlar.length === 0) sorunlar.push('OPS\'a iletilen maddede kart numarası yok: "' + m.metin.slice(0, 70) + '"')
+    if (kartlar.length === 0) sorunlar.push((iletim ? "OPS'a giden" : "OPS'a iletilen") + ' maddede kart numarası yok: "' + m.metin.slice(0, 70) + '"')
+    if (!iletim && gidenKartlar) {
+      for (const k of kartlar) if (!gidenKartlar.has(k)) sorunlar.push('kart ' + k + " bu turda OPS'a giden bir SendMessage'da yok: iletildi demeden önce soruyu gönder")
+    }
     iletilen.push(...kartlar)
   }
   const benzersiz = [...new Set(iletilen)]
@@ -468,7 +487,7 @@ const EK_SATIR_DENEME = 3
 const BEKLEYEN_OMUR_MS = 60 * 60 * 1000
 
 /** Ek satırı değerlendirir. Dönüş: { durum: 'uzun' | 'atlatildi' | 'temiz' | 'blok' | 'olculemedi', sorunlar, atlatmaSebebi? }. */
-function ekSatirKarar(metin, kartlariDogrula, { departman = false } = {}) {
+function ekSatirKarar(metin, kartlariDogrula, { departman = false, mesajlar } = {}) {
   const t = String(metin || '').trim()
   if (t.length > EK_SATIR_AZAMI) return { durum: 'uzun', sorunlar: [] }
   const atlat = ATLATMA.exec(t)
@@ -478,8 +497,9 @@ function ekSatirKarar(metin, kartlariDogrula, { departman = false } = {}) {
   // Yalnız kart belirteçleri doğrulanır (satırdaki serbest metin "yok" gibi sözlerle denetimi atlatamasın).
   // Parantezsiz: "(kart X)" tek başına GIRIS kalıbına takılıp maddesiz sayılır ve doğrulamayı atlardı.
   // ARC-247: departmanda ek satır da "OPS'a iletildi" demeli; düz "(kart X)" Recep'e istek sayılır, kırmızı kalır.
-  const onEk = departman && OPS_ILETILDI.test(tirnaksiz(t)) ? "OPS'a iletildi " : ''
-  const k = degerlendir('Senden istenen: ' + onEk + 'kart ' + kartlar.join(' '), kartlariDogrula, { departman })
+  // Söz ham metinde aranır (denetçi F5: engel metnindeki örnek tırnaklı kopyalanınca tırnak soyma sözü siliyordu).
+  const onEk = departman && OPS_ILETILDI.test(t) ? "OPS'a iletildi " : ''
+  const k = degerlendir('Senden istenen: ' + onEk + 'kart ' + kartlar.join(' '), kartlariDogrula, { departman, mesajlar })
   return { durum: k.durum, sorunlar: k.sorunlar, olculemedi: k.olculemedi }
 }
 
@@ -603,7 +623,7 @@ function main() {
       bekleyen = null
     }
     if (bekleyen) {
-      const ek = ekSatirKarar(tur.sonMetin, kanbandanDogrula, { departman })
+      const ek = ekSatirKarar(tur.sonMetin, kanbandanDogrula, { departman, mesajlar: tur.mesajlar })
       if (ek.durum === 'blok') {
         // ek satır yok ya da geçersiz → kırmızı kalır (sınırlı sayıda tur; sonra fail-open, kalıcı log satırıyla).
         if (bekleyen.deneme >= EK_SATIR_DENEME) {
@@ -627,9 +647,11 @@ function main() {
     }
 
     const gorulen = gorulenOku(oturum)
-    // ARC-247: departman kuralı yalnız Recep'in gördüğü son mesaja uygulanır; SendMessage OPS'a giden yoldur (eski denetim sürer).
-    const adaylar = [{ metin: tur.sonMetin, kaynak: 'son mesaj', kod: null, departman }]
-    for (const m of tur.mesajlar) adaylar.push({ metin: m, kaynak: 'başka pencereye giden mesaj', kod: ozetKodu(m), departman: false })
+    // ARC-247: departmanın son mesajı Recep'in gördüğü yerdir (istek kırmızı, "OPS'a iletildi" bildirimi aynı turdaki SendMessage'la
+    // doğrulanır). Departmanın SendMessage'ı OPS'a giden yoldur: madde kart taşır, kart açık olur, Recep'e bağlılık aranmaz (F6).
+    // OPS ve rolsüz pencerede ikisi de eski denetimden geçer.
+    const adaylar = [{ metin: tur.sonMetin, kaynak: 'son mesaj', kod: null, departman, iletim: false }]
+    for (const m of tur.mesajlar) adaylar.push({ metin: m, kaynak: 'başka pencereye giden mesaj', kod: ozetKodu(m), departman, iletim: departman })
 
     const sorunlar = []
     let kaynak = ''
@@ -637,7 +659,7 @@ function main() {
     let olculemedi = null
     for (const a of adaylar) {
       if (a.kod && gorulen.has(a.kod)) continue
-      const k = degerlendir(a.metin, kanbandanDogrula, { departman: a.departman })
+      const k = degerlendir(a.metin, kanbandanDogrula, { departman: a.departman, iletim: a.iletim, mesajlar: tur.mesajlar })
       if (k.durum === 'atlatildi') {
         atlatmaKaydet(k.atlatmaSebebi, oturum)
         continue
@@ -647,7 +669,7 @@ function main() {
         sorunlar.push(...k.sorunlar)
         if (!kaynak) {
           kaynak = a.kaynak
-          kaynakDepartman = a.departman
+          kaynakDepartman = a.departman && !a.iletim
         }
         if (a.kod) gorulen.add(a.kod)
       }
