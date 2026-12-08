@@ -456,7 +456,7 @@ function tekGecis(komut, bolucu) {
         // mv kaynağı da siler: kaynaklar da hedeftir (ARC-392). Kaynaklar segmentin İLK komutundan okunur: ayracBol yorumu
         // tırnak bilerek atar (tırnaklı "#ad" kaynaktır), bölünmeyen heredoc segmentinde gövde sözcükleri girmez.
         if (komutAdi === 'mv') {
-          for (const y of parcala(ayracBol(segment)[0]).slice(1)) {
+          for (const y of parcala(ayracBol(segment).find((s) => s.trim()) || '').slice(1)) {
             if (!bayrakMi(y) && !/^\d*[<>]/.test(y)) ekle(y, komutAdi)
           }
         }
