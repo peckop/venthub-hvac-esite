@@ -63,7 +63,8 @@ reddedilir. Ayrım RPC'ye verilen çağrı kaynağıyla yapılır (§5).
 | uygulama_* tabloları (kumesi, alani, bolumu, bolum_kalemi, mahal, mahal_parca), katalog_aile_uygulama | tüm kolonlar (`sira` dahil; `adres_tr/en` Design adres.json `uygulama` bloğundan) | — | — | — |
 | katalog_fiyat_listesi | — | tüm kolonlar | — | — |
 | katalog_model_fiyat | — | — | `brut` (GENERATED) | `model_id`, `liste_id`, `para_birimi`, `net`, `kdv_orani`, `gecerli_bas/bit`, `turetilmis` |
-| vitrin_ayari | — | tüm kolonlar | — | — |
+| vitrin_ayari | — | tüm kolonlar (`satis_kipi` hariç) | — | — |
+| vitrin_ayari.satis_kipi | — | — | — | yazıcı yok: satış kipinin tek kaynağı `satis-kipi-gecis-standard.md` v1.1 (`site_settings.satis_kipi`, iki değerli, kapalı varsayılan); bu kolon ikinci kaynak olmaz, M1'de kısıtsız ve varsayılansız durur, taşınıp taşınmayacağını o cetvelin sahibi ALTYAPI yazar (OPS hükmü, 8 Aralık 2026) |
 | icerik_yazi, icerik_yasal | kapsam dışı: UnoPIM'le ilgisiz, yazıcısı içerik hattı (bu cetvel yönetmez) | | | |
 
 Açık kalemler (taslakta karar yok; tablolar inmeden kapanır):
