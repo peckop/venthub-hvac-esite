@@ -83,6 +83,10 @@ describe('INV-YAZMA-ARTAKALAN-1 · akış işleçleri (ARC-392: hedef görünmü
   it('mv: yorum ve heredoc gövdesindeki sözcükler kaynak sayılmaz', () => {
     expect(t.yazmaHedefleri('mv a.txt b.txt # src/lib/x.ts eski').hedefler).not.toContain('src/lib/x.ts')
     expect(t.yazmaHedefleri('mv a b && cat >> n <<ZZ\nsrc/lib/x.ts\nZZ').hedefler).not.toContain('src/lib/x.ts')
+    // Kaynak gizlenemez (güvenlik incelemesi, 15cf78d8a): tırnaklı "#ad" yorum değildir; <<< ve '<<' heredoc değildir.
+    expect(t.yazmaHedefleri('mv "#taslak" docs/y.md /tmp/d').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri('mv docs/y.md /tmp/y <<< e').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri("mv docs/y.md '/tmp/<<'").hedefler).toContain('docs/y.md')
   })
 })
 
