@@ -52,6 +52,46 @@ describe('INV-YAZMA-ARTAKALAN-1 · ayracBol doğrudan (S3/S4)', () => {
   })
 })
 
+describe('INV-YAZMA-ARTAKALAN-1 · akış işleçleri (ARC-392: hedef görünmüyordu, .env yazımı sorulmuyordu)', () => {
+  const ISLECLER = ['&>', '&>>', '>|', '>&', '2>&1>', '>& ', '>| ']
+  it.each(ISLECLER)('`%s` hedefi çıkarılır ve .env yazımı sorulur', (op) => {
+    const r = t.yazmaHedefleri(`echo x ${op}docs/y.md`)
+    expect(r.hedefler).toContain('docs/y.md')
+    expect(r.sebepler).toContain('yonlendirme')
+    expect(env.incele(`echo K=1 ${op}.env.local`, 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
+  })
+  it('kaçışlı hedef bash gibi çözülür; satır devamından sonraki # yorum sayılmaz', () => {
+    const BS = String.fromCharCode(92)
+    expect(t.yazmaHedefleri(`echo x &>.env${BS}.local`).hedefler).toContain('.env.local')
+    expect(t.yazmaHedefleri(`echo a${BS}\n#b &>docs/y.md`).hedefler).toContain('docs/y.md')
+    // Yorumdaki satır sonu `\` devam ettirmez: sonraki satır gizlenemez.
+    expect(t.yazmaHedefleri(`# not ${BS}\necho x &>docs/y.md`).hedefler).toContain('docs/y.md')
+  })
+  it('bitişik yönlendirme ve mv kaynağı görülür', () => {
+    expect(t.yazmaHedefleri('echo x>docs/y.md').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri('mv docs/y.md /tmp/y.md').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri('cp docs/y.md /tmp/y.md').hedefler).not.toContain('docs/y.md')
+  })
+  it('yanlış alarm yok: tırnak içi `>`, akış kopyası, yorum, /dev/null ve heredoc gövdesi hedef değildir', () => {
+    const temiz = ['echo "a>b" 2>&1', "grep '->' f &>/dev/null", 'ls >&2', 'cat <<EOF\n<a>x</a> -> y\nEOF', 'echo # x>docs/y.md']
+    for (const k of temiz) expect(t.yazmaHedefleri(k).hedefler, k).toEqual([])
+    // `>&-` kapatmadır: ek tarama `-` diye bir dosya üretmez (eski çıkarıcının `&-` çöpü aynen kalır).
+    expect(t.yazmaHedefleri('ls >&-').hedefler).not.toContain('-')
+    // `> 2` gerçek dosyadır (akış kopyası değil).
+    expect(t.yazmaHedefleri('echo x>2').hedefler).toContain('2')
+  })
+  it('mv: yorum ve heredoc gövdesindeki sözcükler kaynak sayılmaz', () => {
+    expect(t.yazmaHedefleri('mv a.txt b.txt # src/lib/x.ts eski').hedefler).not.toContain('src/lib/x.ts')
+    expect(t.yazmaHedefleri('mv a b && cat >> n <<ZZ\nsrc/lib/x.ts\nZZ').hedefler).not.toContain('src/lib/x.ts')
+    // Kaynak gizlenemez (güvenlik incelemesi, 15cf78d8a): tırnaklı "#ad" yorum değildir; <<< ve '<<' heredoc değildir.
+    expect(t.yazmaHedefleri('mv "#taslak" docs/y.md /tmp/d').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri('mv docs/y.md /tmp/y <<< e').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri("mv docs/y.md '/tmp/<<'").hedefler).toContain('docs/y.md')
+    // Boş ilk parça (baştaki satır sonu) kaynakları düşürmez.
+    expect(t.yazmaHedefleri('\nmv docs/y.md /tmp/y <<E\nx\nE').hedefler).toContain('docs/y.md')
+  })
+})
+
 describe('INV-YAZMA-ARTAKALAN-1 · sahte hedef (B2\'den ayrılan parça)', () => {
   it('git checkout -- / restore yönlendirme sözcüğünü yol saymaz; akış birleştirme sebep üretmez, gerçek yönlendirme üretir (ARC-376)', () => {
     // Karışık komut: akış birleştirme + gerçek yönlendirme. Gerçek yazmanın sebebi korunur (ARC-376 denetçi Ç2;
