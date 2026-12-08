@@ -72,10 +72,17 @@ describe('INV-YAZMA-ARTAKALAN-1 · akış işleçleri (ARC-392: hedef görünmü
     expect(t.yazmaHedefleri('mv docs/y.md /tmp/y.md').hedefler).toContain('docs/y.md')
     expect(t.yazmaHedefleri('cp docs/y.md /tmp/y.md').hedefler).not.toContain('docs/y.md')
   })
-  it('yanlış alarm yok: tırnak içi `>`, akış kopyası, /dev/null ve heredoc gövdesi hedef değildir', () => {
-    for (const k of ['echo "a>b" 2>&1', "grep '->' f &>/dev/null", 'ls >&2', 'cat <<EOF\n<a>x</a> -> y\nEOF']) {
-      expect(t.yazmaHedefleri(k).hedefler, k).toEqual([])
-    }
+  it('yanlış alarm yok: tırnak içi `>`, akış kopyası, yorum, /dev/null ve heredoc gövdesi hedef değildir', () => {
+    const temiz = ['echo "a>b" 2>&1', "grep '->' f &>/dev/null", 'ls >&2', 'cat <<EOF\n<a>x</a> -> y\nEOF', 'echo # x>docs/y.md']
+    for (const k of temiz) expect(t.yazmaHedefleri(k).hedefler, k).toEqual([])
+    // `>&-` kapatmadır: ek tarama `-` diye bir dosya üretmez (eski çıkarıcının `&-` çöpü aynen kalır).
+    expect(t.yazmaHedefleri('ls >&-').hedefler).not.toContain('-')
+    // `> 2` gerçek dosyadır (akış kopyası değil).
+    expect(t.yazmaHedefleri('echo x>2').hedefler).toContain('2')
+  })
+  it('mv: yorum ve heredoc gövdesindeki sözcükler kaynak sayılmaz', () => {
+    expect(t.yazmaHedefleri('mv a.txt b.txt # src/lib/x.ts eski').hedefler).not.toContain('src/lib/x.ts')
+    expect(t.yazmaHedefleri('mv a b && cat >> n <<ZZ\nsrc/lib/x.ts\nZZ').hedefler).not.toContain('src/lib/x.ts')
   })
 })
 

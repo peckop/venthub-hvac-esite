@@ -451,9 +451,15 @@ function tekGecis(komut, bolucu) {
       if (!bayraksiz.length) cozulemedi('tee hedefi cikarilamadi')
       else bayraksiz.forEach((y) => ekle(y, 'tee'))
     } else if (komutAdi === 'cp' || komutAdi === 'mv') {
-      // mv kaynağı da siler: kaynaklar da hedeftir (ARC-392).
-      if (bayraksiz.length >= 2) (komutAdi === 'mv' ? bayraksiz : bayraksiz.slice(-1)).forEach((y) => ekle(y, komutAdi))
-      else if (bayraksiz.length) cozulemedi(komutAdi + ' hedefi cikarilamadi')
+      if (bayraksiz.length >= 2) {
+        ekle(bayraksiz[bayraksiz.length - 1], komutAdi)
+        // mv kaynağı da siler: kaynaklar da hedeftir (ARC-392). Yorum sözcükleri ve bölünmeyen heredoc segmenti kaynak
+        // sayılmaz (denetçi: gövdede adı geçen dosya yanlış ret üretiyordu).
+        if (komutAdi === 'mv' && !segment.includes('<<')) {
+          const yorum = bayraksiz.findIndex((t) => t.startsWith('#'))
+          ;(yorum < 0 ? bayraksiz : bayraksiz.slice(0, yorum)).forEach((y) => ekle(y, komutAdi))
+        }
+      } else if (bayraksiz.length) cozulemedi(komutAdi + ' hedefi cikarilamadi')
     } else if (komutAdi === 'dd') {
       const of = digerleri.find((t) => t.startsWith('of='))
       if (of) ekle(of.slice(3), 'dd of=')
