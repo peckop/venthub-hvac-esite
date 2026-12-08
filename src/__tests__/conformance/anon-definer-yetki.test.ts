@@ -203,6 +203,76 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     ).toBe(true)
   })
 
+  // ALT-245 M2 (karar 413): katalog_yukle ve katalog_onizle SECURITY DEFINER'dır ve katalog tablolarına tek yazma yoludur.
+  // Supabase varsayılan yetkileri yeni fonksiyona anon dahil EXECUTE verir; `revoke ... from public` onu kaldırmaz, bu yüzden
+  // anon AÇIKÇA kapatılır. Kapı fonksiyonun içindedir (katalog_yetki_coz: panel = yönetici + JWT kiracısı, servis kaynakları
+  // yalnız service_role); bu arm yalnız dış yüzeyi sabitler. Dokuz iç fonksiyon hiçbir istemci rolüne açık değildir:
+  // açılırsa doğrulama atlanarak (katalog_isle) ya da kiracı kapısı atlanarak (katalog_yetki_coz) doğrudan çağrılabilir.
+  // admin_audit_log_cagiran_kapisi tetik fonksiyonudur (sahte atıf kapısı): EXECUTE yetkisi tetik kurulurken gerekir, ateşlenirken değil;
+  // istemciye açık kalması fayda değil yüzey olurdu.
+  describe('ALT-245 M2 · katalog yükleme kapısı', () => {
+    const YUKLE_IMZA = ['uuid', 'text', 'jsonb', 'text', 'bool']
+    const ONIZLE_IMZA = ['uuid', 'text', 'jsonb']
+    const ICERIDEKILER: Array<[string, string[]]> = [
+      ['katalog_isle', ['uuid', 'text', 'jsonb', 'text', 'bool']],
+      ['katalog_yetki_coz', ['uuid', 'text']],
+      ['katalog_satir_dogrula', ['text', 'jsonb', 'jsonb']],
+      ['katalog_dogrulama_tetik', []],
+      ['katalog_silme_engeli', []],
+      ['katalog_tablo_kurali', ['text']],
+      ['katalog_tablolar', []],
+      ['katalog_ic_kolon', ['text', 'text']],
+      ['admin_audit_log_cagiran_kapisi', []],
+    ]
+
+    it('BOŞLUK MUHAFIZI — katalog_yukle tanımı zincirde okunuyor', () => {
+      expect(sonKip(zincir, 'katalog_yukle'), 'katalog_yukle tanimi zincirde yok — okuyucu kor').toBe('definer')
+      expect(olaylar(zincir, 'katalog_yukle', 'authenticated', YUKLE_IMZA).length, 'katalog_yukle olayi yok — okuyucu kor').toBeGreaterThan(0)
+    })
+
+    it('⭐katalog_yukle: SECURITY DEFINER; public + anon KAPALI; authenticated + service_role AÇIK (kapı fonksiyon içinde)', () => {
+      expect(sonKip(zincir, 'katalog_yukle')).toBe('definer')
+      for (const rol of ['public', 'anon']) {
+        expect(sonHalKapali(zincir, 'katalog_yukle', rol, YUKLE_IMZA), `katalog_yukle ${rol} icin ACIK — anonim katalog yazimi`).toBe(true)
+      }
+      for (const rol of ['authenticated', 'service_role']) {
+        expect(sonHalKapali(zincir, 'katalog_yukle', rol, YUKLE_IMZA), `katalog_yukle ${rol} icin KAPANMIS — panel ya da paket yukleyemez`).toBe(false)
+      }
+    })
+
+    it('⭐katalog_onizle: SECURITY DEFINER; public + anon KAPALI; authenticated + service_role AÇIK', () => {
+      expect(sonKip(zincir, 'katalog_onizle')).toBe('definer')
+      for (const rol of ['public', 'anon']) {
+        expect(sonHalKapali(zincir, 'katalog_onizle', rol, ONIZLE_IMZA), `katalog_onizle ${rol} icin ACIK`).toBe(true)
+      }
+      for (const rol of ['authenticated', 'service_role']) {
+        expect(sonHalKapali(zincir, 'katalog_onizle', rol, ONIZLE_IMZA), `katalog_onizle ${rol} icin KAPANMIS`).toBe(false)
+      }
+    })
+
+    it('⭐iç fonksiyonlar: public, anon, authenticated, service_role için son hâl KAPALI', () => {
+      for (const [fonk, imza] of ICERIDEKILER) {
+        expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} tanimi zincirde yok — okuyucu kor`).toBeGreaterThan(0)
+        for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — dogrulama ya da kiracı kapisi atlanabilir`).toBe(true)
+        }
+      }
+    })
+
+    it('⭐denetim tetiği katalog_dogrulama_tetik SECURITY DEFINER; katalog_isle ve yardımcılar INVOKER (çağıranın yetkisi taşınmaz)', () => {
+      expect(sonKip(zincir, 'katalog_dogrulama_tetik')).toBe('definer')
+      for (const fonk of ['katalog_isle', 'katalog_yetki_coz', 'katalog_satir_dogrula', 'katalog_silme_engeli', 'katalog_tablo_kurali', 'admin_audit_log_cagiran_kapisi']) {
+        expect(sonKip(zincir, fonk), `${fonk} DEFINER olmamali — yalniz dis yuzey ve dogrulama tetigi DEFINER`).toBe('invoker')
+      }
+    })
+
+    it('⭐denetim_izi_yaz: M2 gövdeyi değiştirdi ama anon/authenticated/public kapalı KALDI (ALT-135 kararı geri açılmadı)', () => {
+      for (const rol of ['public', 'anon', 'authenticated']) {
+        expect(sonHalKapali(zincir, 'denetim_izi_yaz', rol, []), `denetim_izi_yaz ${rol} icin ACIK`).toBe(true)
+      }
+    })
+  })
+
   // REC-168 (Ç6, plan-challenger 2026-09-29): bu kapı yalnız "kapalı OLMALI" olanları sınıyordu. Ters yön de bir
   // sözleşmedir: anon'a KASITLI açık kalanlar, ileride "anon EXECUTE'u kapat" turunda yanlışlıkla kapatılırsa
   // mağaza SESSİZCE hiç açılamaz (satis_kipi_oku: fail-closed → daima KAPALI) ya da eski adresler 404'e düşer.
