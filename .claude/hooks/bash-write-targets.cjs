@@ -72,6 +72,9 @@ function segmentle(komut, bolucu = ayracBol) {
 }
 
 /** Eski (ARC-349 öncesi) düz bölme: tırnağa bakmaz. Yalnız ikinci geçişte, gizlenen yazma olmasın diye. */
+// Tek `&` BİLEREK yok (ARC-363 denetçi ENGEL-1): bu geçiş, tırnak bilen bölme yanıldığında (`$'..\'..'`) master'ın
+// gördüğü yazmayı korumak içindir; `&` ile bölmek tırnaklı `"a & b" >> f`yi ortadan keser ve yazmayı gizler.
+// Tek `&` kazancını ayracBol taşır.
 const duzBol = (k) => k.split(/&&|\|\||[;\n|]/)
 
 /**
@@ -128,7 +131,9 @@ function ayracBol(k) {
       kelimeBasi = true
       continue
     }
-    if (ch === ';' || ch === '|' || ch === '\n') {
+    // Tek `&` arka plan ayracıdır (ARC-363); `2>&1`, `<&`, `&>` akış işlecidir, ayraç değildir.
+    const tekAmp = ch === '&' && k[i - 1] !== '>' && k[i - 1] !== '<' && k[i + 1] !== '>'
+    if (ch === ';' || ch === '|' || ch === '\n' || tekAmp) {
       parcalar.push(cari)
       cari = ''
       kelimeBasi = true
@@ -144,6 +149,129 @@ function ayracBol(k) {
 }
 
 const bayrakMi = (t) => t.startsWith('-')
+
+/**
+ * Yönlendirme sözcüklerini (2>/dev/null, &>x, <y) atar; kalan yol sözcükleridir. Ayrık işlenen (`> x`'teki x) ATLANMAZ:
+ * parcala tırnağı attığı için `'>' gizli.md` de `>` + yol görünür; atlamak gerçek hedefi saklardı (güvenlik incelemesi).
+ * Kalan işlenen yol sayılır; /dev/null HEDEF_SAYILMAZ'da elenir, gerçek dosya zaten yönlendirme hedefidir (tutucu).
+ */
+function yonlendirmesiz(tokenlar) {
+  return tokenlar.filter((t) => !/^\d*(?:&>>?|>>?&?|<&?)/.test(t))
+}
+
+/**
+ * Komut ikamesi gövdeleri: $(...) ve ters tırnak (ARC-363 G2). Tek tırnak içi düz metindir, atlanır; çift tırnak içi
+ * ikame çalışır, alınır. $(( aritmetiktir, atlanır. Kapanmayan gövde sonuna kadar alınır (tutucu).
+ */
+/**
+ * Metnin sonu kabuk düzeyinde mi (tırnak ya da yorum içinde değil)? Karakter yürüyüşü: tek tırnak, çift tırnak, kaçış ve
+ * $( iç içeliği bir yığında izlenir; $( yeni bağlam açar (çift tırnak içinde de), ) kapatır. Yorum görülürse false.
+ * Güvenlik incelemesi 3. tur: lastIndexOf('$(') tek tırnak içindeki '$(' ile kandırılıyordu.
+ */
+function kabukDuzeyindeMi(s) {
+  const yigin = [null] // her çerçeve: o bağlamın açık tırnağı (null | "'" | '"')
+  let basta = true
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]
+    const t = yigin[yigin.length - 1]
+    if (t === "'") {
+      if (ch === "'") yigin[yigin.length - 1] = null
+      continue
+    }
+    if (ch === '\\') {
+      i++
+      basta = false
+      continue
+    }
+    if (ch === '$' && s[i + 1] === '(') {
+      // $(( ve (( aritmetiktir: içindeki << kaydırmadır, heredoc değil → çerçeve 'A' (sonda açıksa false)
+      yigin.push(s[i + 2] === '(' ? 'A' : null)
+      i++
+      basta = true
+      continue
+    }
+    if (t === 'A') {
+      if (ch === ')') yigin.pop()
+      continue
+    }
+    if (t === '"') {
+      if (ch === '"') yigin[yigin.length - 1] = null
+      continue
+    }
+    if (ch === '(' && s[i + 1] === '(') {
+      yigin.push('A')
+      i++
+    } else if (ch === ')' && yigin.length > 1) yigin.pop()
+    else if (ch === "'" || ch === '"') yigin[yigin.length - 1] = ch
+    else if (ch === '#' && basta) return false
+    basta = /[\s;&|()]/.test(ch)
+  }
+  // Kaçışlı \<< heredoc değildir; aritmetik çerçeve açıksa da değildir (güvenlik incelemesi 3. tur).
+  const kacis = (s.match(/\\*$/) || [''])[0].length % 2 === 1
+  // Aritmetik çerçeve tepedeyse yigin sonu 'A' olur, false döner.
+  return !kacis && yigin[yigin.length - 1] === null
+}
+
+function heredocGovdesiz(k) {
+  // Yalnız TIRNAKLI sınırlayıcının (<<'EOF', <<"EOF", <<\EOF) gövdesi düz metindir ve atlanır; tırnaksız gövdede bash
+  // $()'u çalıştırır, taranır. Sonlandırıcıdan sonraki satırlar taranır. Sonlandırıcı bulunamazsa (ör. '<<EOF' tırnak
+  // içinde) bütün metin taranır: FAIL-CLOSED (ARC-363 güvenlik incelemesi 2. tur). <<< ve 1<<3 heredoc değildir.
+  const satirlar = k.split('\n')
+  const kalan = []
+  for (let i = 0; i < satirlar.length; i++) {
+    const satir = satirlar[i]
+    kalan.push(satir)
+    const re = /(?<!<)<<(?!<)(-?)\s*(['"]?)(\\?)([A-Za-z_][\w-]*)\2/g
+    let m
+    while ((m = re.exec(satir))) {
+      // İşaret tırnak ya da yorum içindeyse gerçek heredoc değildir: gövde atlanmaz, bütün metin taranır (fail-closed;
+      // güvenlik incelemesi 3. tur: echo "<<'EOF'" + satırlarda $(... > f) + EOF yazmayı gizliyordu).
+      if (!kabukDuzeyindeMi(satir.slice(0, m.index))) return k
+      const tirnakli = !!(m[2] || m[3])
+      const son = m[4]
+      let j = i + 1
+      while (j < satirlar.length && (m[1] ? satirlar[j].replace(/^\t+/, '') : satirlar[j]).trim() !== son) j++
+      if (j >= satirlar.length) return k
+      if (!tirnakli) kalan.push(...satirlar.slice(i + 1, j))
+      i = j
+    }
+  }
+  return kalan.join('\n')
+}
+
+function ikameGovdeleri(k) {
+  const govdeler = []
+  let tek = false
+  let cift = false
+  for (let i = 0; i < k.length; i++) {
+    const ch = k[i]
+    if (tek) {
+      if (ch === "'") tek = false
+      continue
+    }
+    if (ch === '\\') {
+      i++
+      continue
+    }
+    if (ch === '"') cift = !cift
+    else if (ch === "'" && !cift) tek = true
+    else if (ch === '$' && k[i + 1] === '(' && k[i + 2] !== '(') {
+      let d = 1
+      let j = i + 2
+      for (; j < k.length && d > 0; j++) {
+        if (k[j] === '(') d++
+        else if (k[j] === ')') d--
+      }
+      govdeler.push(k.slice(i + 2, d === 0 ? j - 1 : k.length))
+      i = j - 1
+    } else if (ch === '`') {
+      const j = k.indexOf('`', i + 1)
+      govdeler.push(k.slice(i + 1, j > i ? j : k.length))
+      i = j > i ? j : k.length
+    }
+  }
+  return govdeler.filter((g) => g.trim())
+}
 
 /** `>`, `>>`, `1>`, `2>>` biçimlerinin hedefi. `2>&1` akış birleştirmesidir, hedef değildir. */
 function yonlendirmeHedefleri(tokenlar) {
@@ -166,7 +294,7 @@ function yonlendirmeHedefleri(tokenlar) {
  *   hedefler    : statik olarak çıkarılabilen yollar
  *   cozulemeyen : yazma var ama hedef çıkarılamadı — çağıran taraf FAIL-CLOSED davranmalı
  */
-function yazmaHedefleri(komut) {
+function yazmaHedefleri(komut, derinlik = 0) {
   // İKİ GEÇİŞ (ARC-349 güvenlik incelemesi): tırnak bilen bölme, kapanmamış tırnak (ör. yorumdaki `don't`) ya da
   // `$'..'` yüzünden eski düz bölmenin gördüğü bir yazmayı GİZLEYEBİLİR. Yazma ve hedef iki geçişin BİRLEŞİMİDİR;
   // ret (cozulemeyen) yalnız tırnak bilen geçişten gelir. Böylece yeni bölme yalnız yanlış reddi kaldırır, yazma gizlemez.
@@ -185,12 +313,26 @@ function yazmaHedefleri(komut) {
     (!yeni.yazmaVar && eski.cozulemeyen.length > 0)
   const cozulemeyen = acik ? [...new Set([...yeni.cozulemeyen, ...eski.cozulemeyen])] : yeni.cozulemeyen
   const eskiSebep = acik ? eski.sebepler : eski.sebepler.filter((s) => !/cikarilamadi|govdesinde/.test(s))
-  return {
+  const sonuc = {
     yazmaVar: yeni.yazmaVar || eski.yazmaVar,
     hedefler: [...new Set([...yeni.hedefler, ...eski.hedefler])],
     cozulemeyen,
     sebepler: [...new Set([...yeni.sebepler, ...eskiSebep])],
   }
+  // İkame gövdesindeki yazma da yazmadır (ARC-363 G2): echo "$(echo x > dosya)" kapıya görünmüyordu. Heredoc gövdesi düz
+  // metin olabilir ('EOF'): `<<` varsa yalnız ondan sonraki ilk satır sonuna KADARKİ kısım taranır (gövde atlanır).
+  // Böylece tırnak içindeki ya da yorumdaki bir `<<` taramayı kapatamaz (güvenlik incelemesi). Derinlik iç içeyi sınırlar.
+  if (derinlik < 3) {
+    const k = String(komut)
+    for (const g of ikameGovdeleri(heredocGovdesiz(k))) {
+      const ic = yazmaHedefleri(g, derinlik + 1)
+      sonuc.yazmaVar = sonuc.yazmaVar || ic.yazmaVar
+      sonuc.hedefler = [...new Set([...sonuc.hedefler, ...ic.hedefler])]
+      sonuc.cozulemeyen = [...new Set([...sonuc.cozulemeyen, ...ic.cozulemeyen])]
+      sonuc.sebepler = [...new Set([...sonuc.sebepler, ...ic.sebepler])]
+    }
+  }
+  return sonuc
 }
 
 function tekGecis(komut, bolucu) {
@@ -246,13 +388,12 @@ function tekGecis(komut, bolucu) {
     } else if (komutAdi === 'git') {
       const ayrac = digerleri.indexOf('--')
       if (digerleri[0] === 'checkout' && ayrac > -1) {
-        digerleri.slice(ayrac + 1).forEach((y) => ekle(y, 'git checkout --'))
+        yonlendirmesiz(digerleri.slice(ayrac + 1)).forEach((y) => ekle(y, 'git checkout --'))
       } else if (digerleri[0] === 'restore') {
         // --staged/-S CALISMA KOPYASINI DEGIL INDEXI degistirir: HEAD e dondurme degil,
         // ayri bir is. Sebep AYRI isaretlenir ki geri-alma muafiyeti bunu KAPSAMASIN.
         const stagedMi = digerleri.some((t) => t === '--staged' || t === '-S')
-        digerleri
-          .slice(1)
+        yonlendirmesiz(digerleri.slice(1))
           .filter((t) => !bayrakMi(t))
           .forEach((y) => ekle(y, stagedMi ? 'git restore --staged' : 'git restore'))
       }
@@ -279,4 +420,4 @@ function tekGecis(komut, bolucu) {
   return { yazmaVar, hedefler, cozulemeyen, sebepler }
 }
 
-module.exports = { yazmaHedefleri, parcala, segmentle, YAZMA_IMZASI, HEDEF_SAYILMAZ }
+module.exports = { yazmaHedefleri, parcala, segmentle, ayracBol, duzBol, ikameGovdeleri, yonlendirmesiz, YAZMA_IMZASI, HEDEF_SAYILMAZ }
