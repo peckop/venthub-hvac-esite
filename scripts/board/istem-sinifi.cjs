@@ -83,6 +83,8 @@ const SLASH_ETIKETLERI = ['command-name', 'command-message', 'command-args']
  */
 function kayitInsanMi(k) {
   if (!k || k.type !== 'user' || k.isMeta) return false
+  // Sıkıştırma özeti insandır (sahip kararı); gövdesi sistem bildirimi dizesini konuşsa da (denetçi Ç3).
+  if (k.isCompactSummary === true) return true
   const c = k.message && k.message.content
   let metin
   if (typeof c === 'string') metin = c

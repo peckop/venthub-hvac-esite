@@ -114,7 +114,10 @@ function kapiBeklentileri(kayitInsanMi: (k: Kayit) => boolean): string[] {
   }
   bak('düz Recep metni', kul('devam et'), true)
   bak('slash komutu', kul(SLASH), true)
+  // Elle yazılan slash komutunun baskın biçimi command-name ile başlar (denetçi Ç2).
+  bak('slash (command-name ilk)', kul('<command-name>/compact</command-name>\n<command-message>compact</command-message>'), true)
   bak('sıkıştırma özeti', kul(OZET), true)
+  bak('bildirim dizesi geçen özet', { ...kul(OZET + '\n[SYSTEM NOTIFICATION'), isCompactSummary: true } as Kayit, true)
   bak('yapıştırılan metin', kul([{ type: 'text', text: 'şunu oku:\n' + 'x'.repeat(400) }]), true)
   bak('görev bildirimi', kul(BILDIRIM), false)
   bak('hatırlatma önekli pencere mesajı', kul(PENCERE_MESAJI), false)
@@ -193,6 +196,11 @@ describe('INV-ISTEM-SINIFI-1 · ARC-377 tur sonu kapıları', () => {
 
     it('kapı sınıflayıcıya bağlı değilse makine turu yine bloklanır', () => {
       const g = agac('bagsiz', ["'istem-sinifi.cjs'", "'yok.cjs'"])
+      expect(sonSozGate(g, kul(BILDIRIM), gecici)).toBe(2)
+    })
+
+    it('sınıflayıcı yüklenir ama kayitInsanMi yoksa kapı çökmez, katı kurala düşer (denetçi Ç4)', () => {
+      const g = agac('exportsuz', undefined, ['bastakiBaglamiAt, kayitInsanMi }', 'bastakiBaglamiAt }'])
       expect(sonSozGate(g, kul(BILDIRIM), gecici)).toBe(2)
     })
 

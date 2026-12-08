@@ -50,7 +50,9 @@ process.stdin.on('end', () => {
   let insanMesaji;
   try {
     insanMesaji = require(path.join(__dirname, '..', '..', 'scripts', 'board', 'istem-sinifi.cjs')).kayitInsanMi;
-  } catch {
+  } catch { /* aşağıdaki yedek */ }
+  if (typeof insanMesaji !== 'function') {
+    process.stderr.write('[son-soz-gate] istem-sinifi yuklenemedi, kati kural\n');
     insanMesaji = (k) => !!k && k.type === 'user' && !k.isMeta;
   }
 
