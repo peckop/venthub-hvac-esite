@@ -31,11 +31,12 @@
 --   https medya adresidir (kiracı kimliği ile başlamaz). Yerine yol ~ '^https://' kondu. ⚠İzinli host listesi (kaynakta tek host:
 --   medya.venthub.com.tr) tabloda DEĞİL, M2 doğrulamasındadır. (kiracı, model, yol) UNIQUE KALIYOR: VRT-16258'de 6 girdinin
 --   4'ü tekildir; tekrarlı girdiler pakette tekilleştirilir (veritabanı tekrarı reddeder).
--- · katalog_model_kademe: etiket_tr, etiket_en, ekstra (jsonb dizi), kontrol, basinc_turu ('statik' | 'toplam', boş olabilir)
---   eklendi; kaynak text → jsonb (NOT NULL kalır; tek metin, {tr,en} nesnesi ya da formülle üretilen eğri için
---   {"tur":"turetilmis","yontem":...}; boş, JSON null ve boş nesne reddedilir). Kaynak kuralı (hangi eğri hangi biçimle girer)
---   Katalog ile birlikte yazılacak. ⚠ekstra ve kontrol kaynakta MODEL düzeyindedir (hız kademesi başına değil); hangi
---   kademe satırında taşınacağı yükleme kuralıdır.
+-- · katalog_model_kademe: etiket_tr, etiket_en, basinc_turu ('statik' | 'toplam', boş olabilir) eklendi; kaynak text → jsonb
+--   (NOT NULL kalır; tek metin, {tr,en} nesnesi ya da formülle üretilen eğri için {"tur":"turetilmis","yontem":...}; boş,
+--   JSON null ve boş nesne reddedilir). Kaynak kuralı (hangi eğri hangi biçimle girer) Katalog ile birlikte yazılacak.
+--   ses_lw ve ses_lp YALNIZ nesne olabilir (kademe başına {emis, ufleme, govde}; dizi ve skaler reddedilir); egri_pq ve egri_pw yalnız dizi.
+-- · katalog_model: ekstra (jsonb dizi) ve kontrol (boş olmayan metin) eklendi. İkisi de kaynakta MODEL düzeyindedir (hız
+--   kademesi başına değil); kademe tablosunda tekrarlı yazım olmasın diye model satırında tutulur.
 -- · katalog_kategori: baslik (sayfasız başlık düğümü) eklendi; slug_tr ve slug_en yalnız baslik=true satırda boş olabilir
 --   (CHECK). katalog_kategori_baglanti ara tablosu eklendi: ust_id birincil ebeveyn kalır, ikinci yerleşim (kaynakta 4 yaprak:
 --   frequency-converters, speed-controllers, spare-parts-sensors, mekanik-aksesuar) bu tabloya gider.
@@ -394,6 +395,8 @@ create table if not exists public.katalog_model (
   slug_tr text not null,
   slug_en text,
   teknik jsonb not null default '{}',
+  ekstra jsonb,
+  kontrol text,
   teklif_modu boolean not null default true,
   kdv_orani numeric(5,2) not null default 20,
   durum text not null default 'taslak',
@@ -407,13 +410,15 @@ create table if not exists public.katalog_model (
   constraint katalog_model_slug_tr_ck check (slug_tr ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_model_slug_en_ck check (slug_en is null or slug_en ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   constraint katalog_model_teknik_nesne_ck check (jsonb_typeof(teknik) = 'object'),
+  constraint katalog_model_ekstra_dizi_ck check (ekstra is null or jsonb_typeof(ekstra) = 'array'),
+  constraint katalog_model_kontrol_ck check (kontrol is null or btrim(kontrol) <> ''),
   constraint katalog_model_kdv_orani_ck check (kdv_orani between 0 and 100),
   constraint katalog_model_yayinda_ad_en_ck check (durum <> 'yayinda' or coalesce(btrim(ad_en), '') <> ''),
   constraint katalog_model_yayinda_slug_ck check (durum <> 'yayinda' or slug_en is not null),
   constraint katalog_model_sku_uq unique (tenant_id, sku),
   constraint katalog_model_aile_fk foreign key (tenant_id, aile_id) references public.katalog_aile (tenant_id, id)
 );
-comment on table public.katalog_model is 'SKU. Slug tekil DEĞİLDİR (kaynakta aynı slug''lı modeller var); adres <slug>-p-<sku> ve adres dizgisi (kiracı, slug || ''-p-'' || lower(sku)) TR ve EN için tekildir. teknik anahtarları katalog_ozellik sözlüğündedir; satıştaysa geçerli standart fiyat şartı M2 doğrulamasındadır. ALT-245 M1.';
+comment on table public.katalog_model is 'SKU. Slug tekil DEĞİLDİR (kaynakta aynı slug''lı modeller var); adres <slug>-p-<sku> ve adres dizgisi (kiracı, slug || ''-p-'' || lower(sku)) TR ve EN için tekildir. teknik anahtarları katalog_ozellik sözlüğündedir. ekstra: katalog tablosundan gelen ek satırlar, dizi olarak [ {tr,en} etiket, değer, birim ] üçlüleri (kaynakta lineo-quiet, model düzeyinde); kontrol: hız kontrol tipi (kaynakta kademeli), boş olmayan metin. Satıştaysa geçerli standart fiyat şartı M2 doğrulamasındadır. ALT-245 M1.';
 create index if not exists katalog_model_aile_idx on public.katalog_model (tenant_id, aile_id);
 create index if not exists katalog_model_slug_tr_idx on public.katalog_model (tenant_id, slug_tr);
 create index if not exists katalog_model_slug_en_idx on public.katalog_model (tenant_id, slug_en);
@@ -483,8 +488,6 @@ create table if not exists public.katalog_model_kademe (
   egri_pw jsonb,
   ses_lw jsonb,
   ses_lp jsonb,
-  ekstra jsonb,
-  kontrol text,
   basinc_turu text,
   kalite text,
   durum text not null default 'taslak',
@@ -495,16 +498,15 @@ create table if not exists public.katalog_model_kademe (
   constraint katalog_model_kademe_tenant_id_uq unique (tenant_id, id),
   constraint katalog_model_kademe_durum_ck check (durum in ('taslak', 'yayinda', 'arsiv')),
   constraint katalog_model_kademe_kaynak_ck check ((jsonb_typeof(kaynak) = 'object' and kaynak <> '{}'::jsonb) or (jsonb_typeof(kaynak) = 'string' and btrim(kaynak #>> '{}') <> '')),
-  constraint katalog_model_kademe_ekstra_dizi_ck check (ekstra is null or jsonb_typeof(ekstra) = 'array'),
-  constraint katalog_model_kademe_kontrol_ck check (kontrol is null or btrim(kontrol) <> ''),
   constraint katalog_model_kademe_basinc_turu_ck check (basinc_turu in ('statik', 'toplam')),
   constraint katalog_model_kademe_kademe_no_ck check (kademe_no >= 1),
   constraint katalog_model_kademe_olcu_negatif_degil_ck check (coalesce(guc_w, 0) >= 0 and coalesce(akim_a, 0) >= 0 and coalesce(devir_dk, 0) >= 0 and coalesce(debi_m3h, 0) >= 0 and coalesce(basinc_pa, 0) >= 0 and coalesce(ses_lp_dba, 0) >= 0),
-  constraint katalog_model_kademe_egri_dizi_ck check ((egri_pq is null or jsonb_typeof(egri_pq) = 'array') and (egri_pw is null or jsonb_typeof(egri_pw) = 'array') and (ses_lw is null or jsonb_typeof(ses_lw) = 'array') and (ses_lp is null or jsonb_typeof(ses_lp) = 'array')),
+  constraint katalog_model_kademe_egri_dizi_ck check ((egri_pq is null or jsonb_typeof(egri_pq) = 'array') and (egri_pw is null or jsonb_typeof(egri_pw) = 'array')),
+  constraint katalog_model_kademe_ses_nesne_ck check ((ses_lw is null or jsonb_typeof(ses_lw) = 'object') and (ses_lp is null or jsonb_typeof(ses_lp) = 'object')),
   constraint katalog_model_kademe_model_kademe_uq unique (tenant_id, model_id, kademe_no),
   constraint katalog_model_kademe_model_fk foreign key (tenant_id, model_id) references public.katalog_model (tenant_id, id)
 );
-comment on table public.katalog_model_kademe is 'Hız kademesi başına ses ve eğri verisi. kaynak (jsonb) zorunlu: tek metin, {tr,en} nesnesi ya da formülle üretilen eğri için {"tur":"turetilmis","yontem":...}; hangi eğrinin hangi biçimle gireceği kuralı Katalog ile M2 doğrulamasındadır. etiket_tr/etiket_en kademe adı (en düşük, orta, en yüksek). ekstra ve kontrol kaynakta model düzeyindedir. basinc_turu boş olabilir. Eğri [x,y] x artan kuralı M2 doğrulamasındadır. ALT-245 M1.';
+comment on table public.katalog_model_kademe is 'Hız kademesi başına ses ve eğri verisi. kaynak (jsonb) zorunlu: tek metin, {tr,en} nesnesi ya da formülle üretilen eğri için {"tur":"turetilmis","yontem":...}; hangi eğrinin hangi biçimle gireceği kuralı Katalog ile M2 doğrulamasındadır. etiket_tr/etiket_en kademe adı (en düşük, orta, en yüksek). basinc_turu eğri bilgisidir (statik | toplam) ve boş olabilir. ses_lw ve ses_lp yalnız nesnedir ({emis, ufleme, govde}, kademe başına; dizi ve skaler reddedilir); egri_pq ve egri_pw dizidir. Eğri [x,y] x artan kuralı M2 doğrulamasındadır. ALT-245 M1.';
 create index if not exists katalog_model_kademe_model_idx on public.katalog_model_kademe (tenant_id, model_id);
 alter table public.katalog_model_kademe enable row level security;
 revoke all on table public.katalog_model_kademe from public, anon, authenticated;
