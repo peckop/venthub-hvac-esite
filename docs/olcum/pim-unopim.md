@@ -81,6 +81,14 @@ Paketleri KATALOG hazırladı, OPS sahibin sözüyle koştu. Kalıp aynı: yazı
 | KTL-122 (plan `92eb8f4e`) | Kısa ve uzun açıklama TR/EN, Design İçerik seri kaydından (`26bf110c`, sürüm aa5e) `seriMetni` ile birebir; 21 kardeşte eski metin değişti, 21 ikizde boş alan doldu. Kaynak satırı yalnız Vortice Torrette 2026 EN (194503). Dur koşulları (sürümle çelişen tek sıcaklık, "21 kod", "istek üzerine", 194500/İtalyanca) 0 | 42 ürün, 168 alan; hedef dışı fark 0; yedek 20261207T121539Z; geri okuma 168/168 |
 | KTL-124 (plan `e72aa3a6`) | Çekilen akım `absorbed_current_a` 42 (`voltage_v` ile aynı gerilimin sütunu: T 400 V, M 230 V; iki hızlı T4/8 yüksek hız) ve eksik `voltage_v` 32; önce iki aileye birer özellik (f400 ailesine `voltage_v`, slimroof ailesine `absorbed_current_a`). Design İçerik i-8 78 değerin 78'i 194503 s.6–7 ile eşit; 36'sı kural gereği yazılmadı (230 V sütunu 20, 690 V 2, düşük hız 14) | Aile özelliği 2/2; 42 ürün, 74 alan; silme 0; hedef dışı fark 0; yedek 20261207T121827Z; geri okuma 74/74. İkinci yazımdan sonra açıklamalar yeniden okundu: 168/168 |
 
+## Yazım 2026-12-08 (KTL-126, KTL-127, KTL-128 / OPS-640, OPS-641; 13 ürün; yerel UnoPIM, canlı veritabanına yazım yok)
+Paketleri KATALOG hazırladı, OPS sahibin sözüyle 10:04'te koştu; kalıp 7 Aralık ile aynı. İzler koşum öncesi bildirilenlerle aynı. Ham çıktılar depo dışında (`C:/tmp/ops632/yazim/ops64x-ktl126-*`, `ops64x-ktl127-*`, `ops64x-ktl128-*`).
+| Paket | Ne yazıldı | Sonuç |
+|---|---|---|
+| KTL-126 (plan `f4bd6a62`) | Heatmaster F400 `max_absorbed_power_w` 8 silme: 15303 (620 W; 194503 s.12 güç eğrisi tepesi 460 W, Design i-24 460,2 W ile teyit) ve iki hızlı 15304–15310 (yeni baskıda çekilen güç yok). 13 kardeşin değeri eski baskının basılı W'ı, 194503 güç eğrisiyle %3 içinde: korundu | 8 ürün, 8 silme; hedef dışı fark 0; yedek 20261208T070152Z; geri okuma 8/8 |
+| KTL-127 (plan `2f8080bd`) | VRT-16280 akım 1,0→1,25 A ve ağırlık 7,5→5,3 kg (178112 s.11, 191875 s.61); VRT-17143 akım 0,07→0,11 A (yüksek hız) ve ağırlık 1,25→1,8 kg (193047 s.28). Design İçerik teyitli | 2 ürün, 4 alan; hedef dışı fark 0; yedek 20261208T070243Z; geri okuma 4/4 |
+| KTL-128 (plan `9ca867ad`) | AVE-NS4012100 güç 4000→3000 W, akım boş→5,92 A (400 V), ad ve görsel alt metni TR/EN "3kW" (Casals CV092024 s.209); SEA-51203011 ağırlık boş→11 kg; AVE-ENKEC560 `max_static_pressure_pa` boş→672 Pa (aileye özellik eklendi). Adres ve url_key dokunulmadı | Aile özelliği 1/1; 3 ürün, 8 alan; hedef dışı fark 0 (dil alanları dahil); yedek 20261208T070331Z; geri okuma 8/8 |
+
 ## Hüküm (09-29)
 441 ürün, tek kanal → ayrı PIM zorunlu değil; asıl acı veri disiplini. UnoPIM YEREL TEZGÂH olarak devam, yazma kolu açılmaz. 4 hafta koşulu (~10-27): 24 boş ürün + 2 hafta fark 0 + challenger 5 koşulu; sağlanmazsa Supabase tabloları.
 ## Ölçülmedi
