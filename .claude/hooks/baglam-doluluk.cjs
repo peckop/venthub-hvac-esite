@@ -17,7 +17,7 @@
  *
  * ── EŞİKLER ──
  *
- * Ops/Recep: 300k "doluyor", 470k "compact yakın". Compact penceresi `autoCompactWindow` ile
+ * Ops/Recep: 300k "doluyor", 430k "compact yakın" (ARC-372; önce 470k). Compact penceresi `autoCompactWindow` ile
  * küçültülmüşse (karar 140'ta 250k idi) mutlak eşik hiç yanmaz; bu yüzden eşik
  * min(mutlak, pencerenin %60 / %80'i). Pencere önceliği durum çubuğuyla aynı: ortam değişkeni >
  * proje/kullanıcı ayarı > model penceresi (varsayılan 1M).
@@ -47,7 +47,9 @@ const path = require('path')
 const OKUMA_BAYT = 512 * 1024
 const MODEL_PENCERESI = 1_000_000
 const DOLUYOR = 300_000
-const YAKIN = 470_000
+// ARC-372 (8 Aralık): tetik ~490k; 470k uyarısı 44 compact'ın 10'unda 1 dk'dan az önce geliyordu → tampon ~60k.
+// Mesajsız uzun turda uyarı PostToolUse kolundan da gelir: baglam-yakin-arac.cjs.
+const YAKIN = 430_000
 
 /** Durum çubuğundaki `compactPenceresi` ile aynı öncelik. */
 function compactPenceresi(kok = process.cwd(), ev = os.homedir(), env = process.env) {
@@ -258,8 +260,8 @@ function donusSatiri(sonuc, bildirilen) {
 
 /**
  * COMPACT OTOMATİK talimatı (ARC-86, OPS 11-06; Recep: her pencerede /compact satırını elle kopyalamaktan ve uzaktayken
- * yapamamaktan şikâyetçi). Otomatik compact açık (CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50 → 500k); uyarı 470k'de gelir ve araya
- * 100k düşer. Bu satır Recep'e liste, /compact satırı ya da iki aşama cümlesi VERMEZ; pencereye tek iş söyler: durum dosyasını
+ * yapamamaktan şikâyetçi). Otomatik compact açık (CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50 → 500k); uyarı 430k'de gelir (ARC-372) ve araya
+ * tetiğe (~490k ölçüldü) ~60k kalır. Bu satır Recep'e liste, /compact satırı ya da iki aşama cümlesi VERMEZ; pencereye tek iş söyler: durum dosyasını
  * şimdi güncelle ve sonuna "Yarım iş" satırını yaz. Eski üç parçalı not (Recep 09-29, ARC-69) kalktı; geri gelmesin diye
  * kapı (hafiza-baglam-ve-belge-satiri.test.ts) yasaklar. Metin .claude/rules/filo-ortak.md "Compact" bölümüyle aynı yönde olmalı.
  */
