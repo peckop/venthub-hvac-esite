@@ -40,6 +40,7 @@ describe('INV-KANCA-BAGLAM-YAKIN-1 · karar', () => {
     expect(ilk.isaret).toBe('yaz')
     expect(k.karar(480_000, 1_000_000, true)).toEqual({ uyari: null, isaret: null })
     expect(k.karar(429_999, 1_000_000, true)).toEqual({ uyari: null, isaret: 'sil' })
+    expect(k.karar(430_000, 1_000_000, false).isaret).toBe('yaz')
     expect(k.karar(bd.COMPACT_SONRASI, 1_000_000, true)).toEqual({ uyari: null, isaret: 'sil' })
     expect(k.karar(100_000, 1_000_000, false)).toEqual({ uyari: null, isaret: null })
     expect(k.karar(null, 1_000_000, true)).toEqual({ uyari: null, isaret: null })
@@ -67,7 +68,9 @@ describe('INV-KANCA-BAGLAM-YAKIN-1 · oturum döngüsü', () => {
       spawnSync(process.execPath, [KANCA], { input, encoding: 'utf8', env: { ...process.env, VENTHUB_BOARD_DIR: dizin, CLAUDE_CODE_AUTO_COMPACT_WINDOW: '', ...env } })
     const r = kos(girdi)
     expect(r.status).toBe(0)
-    expect(JSON.parse(r.stdout).hookSpecificOutput.hookEventName).toBe('PostToolUse')
+    const cikti = JSON.parse(r.stdout).hookSpecificOutput
+    expect(cikti.hookEventName).toBe('PostToolUse')
+    expect(cikti.additionalContext).toMatch(/COMPACT YAKIN/)
     expect(kos(girdi.replace('oturum-2', 'oturum-3'), { VENTHUB_BAGLAM_YAKIN_ARAC_KAPAT: '1' }).stdout).toBe('')
     const b = kos('{bozuk')
     expect(b.status).toBe(0)

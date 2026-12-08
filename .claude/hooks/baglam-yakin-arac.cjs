@@ -36,7 +36,8 @@ function calistir(girdi, dizin) {
   const k = karar(bd.sonBaglam(girdi.transcript_path), bd.compactPenceresi(), fs.existsSync(yol))
   if (k.isaret === 'yaz') {
     fs.mkdirSync(dizin, { recursive: true })
-    fs.writeFileSync(yol, String(Date.now()))
+    // wx: aynı mesajdaki paralel araç çağrılarından yalnız biri işareti alır ve uyarır
+    fs.writeFileSync(yol, String(Date.now()), { flag: 'wx' })
   } else if (k.isaret === 'sil') {
     fs.rmSync(yol, { force: true })
   }
