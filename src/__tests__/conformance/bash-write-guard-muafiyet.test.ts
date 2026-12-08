@@ -117,6 +117,21 @@ describe('INV-BASH-WRITE-2 · geri alma muafiyeti — dar ve iki şartlı', () =
     expect(r.kod).toBe(2)
   })
 
+  it('ARC-376 — akış birleştirmeli geri alma izole ağaçta muafiyet alır, ana depoda bloklanır', () => {
+    const wt = kapiyiKos('git checkout -- korumali/x.md 2>/dev/null', 'worktree')
+    expect(wt.ciktilar).toMatch(/GERI ALMA MUAFIYETI/)
+    expect(wt.kod).toBe(0)
+    const ana = kapiyiKos('git checkout -- korumali/x.md 2>&1', 'ana')
+    expect(ana.ciktilar).not.toMatch(/GERI ALMA MUAFIYETI/)
+    expect(ana.kod).toBe(2)
+  })
+
+  it('ARC-376 — akış birleştirme gerçek yazmayı örtmez: ek yazmalı karışık komut muafiyet almaz', () => {
+    const r = kapiyiKos('git checkout -- korumali/x.md 2>&1 && echo ek >> korumali/x.md', 'worktree')
+    expect(r.ciktilar).not.toMatch(/GERI ALMA MUAFIYETI/)
+    expect(r.kod).toBe(2)
+  })
+
   it('FAIL-CLOSED — ağaç türü ÖLÇÜLEMEZSE muafiyet AÇILMAZ', () => {
     // ⭐Sabotaj bu kolu kör yakaladı: `anaDepoMu`'nun catch dalını `false` yapınca (yani ölçüm
     // hatasında muafiyet AÇILINCA) test yeşil kalıyordu — çünkü fikstürde ölçüm hep başarılıydı

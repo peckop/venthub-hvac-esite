@@ -53,7 +53,12 @@ describe('INV-YAZMA-ARTAKALAN-1 · ayracBol doğrudan (S3/S4)', () => {
 })
 
 describe('INV-YAZMA-ARTAKALAN-1 · sahte hedef (B2\'den ayrılan parça)', () => {
-  it('git checkout -- / restore yönlendirme sözcüğünü yol saymaz; muafiyet kuralı DEĞİŞMEZ (sebep korunur)', () => {
+  it('git checkout -- / restore yönlendirme sözcüğünü yol saymaz; akış birleştirme sebep üretmez, gerçek yönlendirme üretir (ARC-376)', () => {
+    // Karışık komut: akış birleştirme + gerçek yönlendirme. Gerçek yazmanın sebebi korunur (ARC-376 denetçi Ç2;
+    // "komutta 2> varsa sebebi atla" mutantını öldürür).
+    const k = t.yazmaHedefleri('git checkout -- docs/x.md 2>/dev/null > docs/y.md')
+    expect(k.sebepler).toContain('yonlendirme')
+    expect(k.hedefler).toContain('docs/y.md')
     const r = t.yazmaHedefleri('git checkout -- docs/x.md 2>/dev/null')
     expect(r.hedefler).toEqual(['docs/x.md'])
     // ARC-376: akış birleştirme sebep üretmez, geri alma muafiyeti düşmez
