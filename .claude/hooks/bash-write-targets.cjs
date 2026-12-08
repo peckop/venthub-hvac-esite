@@ -72,7 +72,10 @@ function segmentle(komut, bolucu = ayracBol) {
 }
 
 /** Eski (ARC-349 öncesi) düz bölme: tırnağa bakmaz. Yalnız ikinci geçişte, gizlenen yazma olmasın diye. */
-const duzBol = (k) => k.split(/&&|\|\||[;\n|]|(?<![<>])&(?!>)/)
+// Tek `&` BİLEREK yok (ARC-363 denetçi ENGEL-1): bu geçiş, tırnak bilen bölme yanıldığında (`$'..\'..'`) master'ın
+// gördüğü yazmayı korumak içindir; `&` ile bölmek tırnaklı `"a & b" >> f`yi ortadan keser ve yazmayı gizler.
+// Tek `&` kazancını ayracBol taşır.
+const duzBol = (k) => k.split(/&&|\|\||[;\n|]/)
 
 /**
  * `&&`, `||`, `;`, `|` ve satır sonunda böler; tırnak içindekiler AYRAÇ DEĞİLDİR (ARC-349, 7 Aralık ölçümü).
@@ -160,6 +163,30 @@ function yonlendirmesiz(tokenlar) {
  * Komut ikamesi gövdeleri: $(...) ve ters tırnak (ARC-363 G2). Tek tırnak içi düz metindir, atlanır; çift tırnak içi
  * ikame çalışır, alınır. $(( aritmetiktir, atlanır. Kapanmayan gövde sonuna kadar alınır (tutucu).
  */
+function heredocGovdesiz(k) {
+  // Yalnız TIRNAKLI sınırlayıcının (<<'EOF', <<"EOF", <<\EOF) gövdesi düz metindir ve atlanır; tırnaksız gövdede bash
+  // $()'u çalıştırır, taranır. Sonlandırıcıdan sonraki satırlar taranır. Sonlandırıcı bulunamazsa (ör. '<<EOF' tırnak
+  // içinde) bütün metin taranır: FAIL-CLOSED (ARC-363 güvenlik incelemesi 2. tur). <<< ve 1<<3 heredoc değildir.
+  const satirlar = k.split('\n')
+  const kalan = []
+  for (let i = 0; i < satirlar.length; i++) {
+    const satir = satirlar[i]
+    kalan.push(satir)
+    const re = /(?<!<)<<(?!<)(-?)\s*(['"]?)(\\?)([A-Za-z_][\w-]*)\2/g
+    let m
+    while ((m = re.exec(satir))) {
+      const tirnakli = !!(m[2] || m[3])
+      const son = m[4]
+      let j = i + 1
+      while (j < satirlar.length && (m[1] ? satirlar[j].replace(/^\t+/, '') : satirlar[j]).trim() !== son) j++
+      if (j >= satirlar.length) return k
+      if (!tirnakli) kalan.push(...satirlar.slice(i + 1, j))
+      i = j
+    }
+  }
+  return kalan.join('\n')
+}
+
 function ikameGovdeleri(k) {
   const govdeler = []
   let tek = false
@@ -245,10 +272,7 @@ function yazmaHedefleri(komut, derinlik = 0) {
   // Böylece tırnak içindeki ya da yorumdaki bir `<<` taramayı kapatamaz (güvenlik incelemesi). Derinlik iç içeyi sınırlar.
   if (derinlik < 3) {
     const k = String(komut)
-    const hd = k.indexOf('<<')
-    const sonSatir = hd < 0 ? -1 : k.indexOf('\n', hd)
-    const taranan = hd < 0 || sonSatir < 0 ? k : k.slice(0, sonSatir)
-    for (const g of ikameGovdeleri(taranan)) {
+    for (const g of ikameGovdeleri(heredocGovdesiz(k))) {
       const ic = yazmaHedefleri(g, derinlik + 1)
       sonuc.yazmaVar = sonuc.yazmaVar || ic.yazmaVar
       sonuc.hedefler = [...new Set([...sonuc.hedefler, ...ic.hedefler])]

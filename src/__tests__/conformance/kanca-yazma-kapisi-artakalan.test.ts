@@ -44,9 +44,11 @@ describe('INV-YAZMA-ARTAKALAN-1 · ayracBol doğrudan (S3/S4)', () => {
     expect(dolu(t.ayracBol('cat <&3'))).toEqual(['cat <&3'])
     expect(dolu(t.ayracBol("echo 'a;b' | x"))).toEqual(["echo 'a;b'", 'x'])
   })
-  it('düz bölme de tek &\'ı ayırır, 2>&1 ve &>\'yi ayırmaz', () => {
-    expect(dolu(t.duzBol('ls & echo b'))).toEqual(['ls', 'echo b'])
-    expect(dolu(t.duzBol('ls 2>&1 &> x'))).toEqual(['ls 2>&1 &> x'])
+  it('düz bölme tek &\'la BÖLMEZ: tırnak bilen bölme yanılınca master\'ın gördüğü yazma gizlenmez (denetçi ENGEL-1)', () => {
+    expect(dolu(t.duzBol('ls & echo b'))).toEqual(['ls & echo b'])
+    const ansi = 'echo $' + "'it" + BS + "'s' ; echo \"a & b\" >> eslint.config.cjs"
+    expect(t.yazmaHedefleri(ansi).hedefler).toContain('eslint.config.cjs')
+    expect(env.incele('echo $' + "'it" + BS + "'s' ; echo \"a & b\" >> .env.local", 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
   })
 })
 
@@ -77,14 +79,18 @@ describe('INV-YAZMA-ARTAKALAN-1 · G2 komut ikamesi', () => {
     expect(t.yazmaHedefleri('echo "' + TT + 'echo x > docs/y.md' + TT + '"').hedefler).toContain('docs/y.md')
     expect(t.yazmaHedefleri('echo "$(' + NODE_YAZ + ')"').cozulemeyen.length).toBeGreaterThan(0)
   })
-  it('heredoc: gövde atlanır, heredoc öncesi satırdaki ikame taranır; tırnaklı/yorumdaki << taramayı kapatmaz', () => {
+  it('heredoc: yalnız tırnaklı gövde atlanır; tırnaksız gövde ve sonlandırıcı sonrası taranır; çözülemezse hepsi taranır', () => {
     expect(t.yazmaHedefleri("cat > /tmp/a <<'EOF'\n$(echo x > docs/govde.md)\nEOF").hedefler).not.toContain('docs/govde.md')
+    expect(t.yazmaHedefleri('cat > /tmp/a <<EOF\n$(echo x > docs/govde.md)\nEOF').hedefler).toContain('docs/govde.md')
+    expect(t.yazmaHedefleri("cat > /tmp/a <<'EOF'\nmetin\nEOF\necho \"$(echo x > docs/sonra.md)\"").hedefler).toContain('docs/sonra.md')
     expect(t.yazmaHedefleri('echo "$(echo x > docs/y.md)" # <<').hedefler).toContain('docs/y.md')
-    expect(t.yazmaHedefleri('echo "$(echo x > docs/y.md)" \'<<\'').hedefler).toContain('docs/y.md')
+    expect(t.yazmaHedefleri("echo '<<EOF'\necho \"$(echo x > docs/z.md)\"").hedefler).toContain('docs/z.md')
+    expect(t.yazmaHedefleri('cat <<< x\necho "$(echo x > docs/w.md)"').hedefler).toContain('docs/w.md')
   })
   it('env kapısı: rm/cp muafiyeti ikame gövdesinden gelen .env hedefine uygulanmaz', () => {
     expect(env.incele('rm x "$(echo K=1 >> .env.local)"', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
     expect(env.incele('cp .env.local "$(echo K=1 >> .env.local)"', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
+    expect(env.incele('rm x >> .env.local', 'C:/tmp/vh-ornek-wt', 'C:/depo/ana')).not.toBeNull()
   })
   it('tek tırnak içi, aritmetik ve yazmasız ikame yazma sayılmaz', () => {
     expect(t.ikameGovdeleri("grep '$(echo x > y)' f")).toEqual([])

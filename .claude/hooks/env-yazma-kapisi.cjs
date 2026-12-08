@@ -66,7 +66,8 @@ function incele(komut, cwd, ana, cikarici = require(path.join(__dirname, 'bash-w
     for (const h of hedefler) {
       if (anaDepoda(h)) return '.env ailesine yazma ANA DEPODA: ' + path.basename(String(h))
       // rm/cp muafiyeti yalnız dış komutun kendi hedefine: ikame gövdesinden gelen hedef her zaman sorulur (ARC-363 güvenlik).
-      const ikameli = /\$\(|`/.test(parca)
+      // Yönlendirme (rm x >> .env) ve süreç ikamesi <( >( de muafiyeti düşürür (güvenlik incelemesi 2. tur).
+      const ikameli = /\$\(|`|<\(|>\(|>/.test(parca)
       if (komutAdi === 'rm' && !ikameli) continue
       if (komutAdi === 'cp' && !ikameli) {
         const argl = kelimeler.slice(1).filter((k) => !k.startsWith('-'))
