@@ -15,6 +15,7 @@
  *  5. durum: status=false → 'taslak'.
  *  6. Slug: Adres Şeması v3 kararı gelene kadar url_key'den KOPYALANMAZ, boş bırakılır.
  */
+import { slugDenetle } from './adres-haritasi-kurallar.mjs'
 
 /** Etiket → izin verilen alan sonekleri (birim-etiketi-esleme.csv ile aynı 13 etiket). */
 export const ETIKET_SONEKLERI = {
@@ -219,16 +220,8 @@ export function yayinEngelleri(eksikler) {
  * (`adres` = { sku: { slug_tr, slug_en } }). Yayındaki adres DONDURULUR: `yayinda` = { sku: { slug_tr, slug_en } }
  * canlıda yayında olan satırların slug'ıdır; harita farklı slug önerirse satır REDDEDİLİR (adres değişikliği
  * sahibin kararıdır, 308 ile birlikte ayrı iş). Paket kiracı TAŞIMAZ: tenant_id alanı satıra giremez.
+ * Slug denetimi adres-haritasi-kurallar.mjs'dedir (model adres ayırıcısı tek betik dosyasında; INV-YAYINDA-MODEL-6a).
  */
-export const SLUG_DESEN = /^[a-z0-9]+(-[a-z0-9]+)*$/
-
-export function slugDenetle(slug, dil) {
-  if (!SLUG_DESEN.test(slug)) return `${dil} slug "${slug}" desene uymuyor`
-  if (slug.length > 70) return `${dil} slug ${slug.length} karakter (en çok 70)`
-  if (slug.includes('-p-') || slug.startsWith('p-')) return `${dil} slug "-p-" ayırıcısını içeriyor`
-  return null
-}
-
 export function adresUygula(sonuc, adres = {}, yayinda = {}) {
   const { satir } = sonuc
   const hatalar = [...sonuc.hatalar]

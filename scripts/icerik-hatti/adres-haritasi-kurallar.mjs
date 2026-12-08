@@ -11,7 +11,20 @@
  * ya da { "kayitlar": [ { "tur": "model", "sku": ..., "tr": ..., "en": ... } ] }.
  * Bilinmeyen biçim sessizce boş harita DÖNDÜRMEZ: hata verir (fail-closed).
  */
-import { slugDenetle } from './unopim-donustur-kurallar.mjs'
+/**
+ * Model adres ayırıcısı: src/utils/modelAdresBicimi.ts MODEL_AYIRICI ile aynı (.mjs TS modülünü içe aktaramaz;
+ * INV-YAYINDA-MODEL-6a açık istisnası). Biçim orada değişirse istisna testi burada kırılır.
+ */
+export const MODEL_DESENI = /-p-([a-z0-9][a-z0-9._-]*)\/?$/i
+
+export const SLUG_DESEN = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+export function slugDenetle(slug, dil) {
+  if (!SLUG_DESEN.test(slug)) return `${dil} slug "${slug}" desene uymuyor`
+  if (slug.length > 70) return `${dil} slug ${slug.length} karakter (en çok 70)`
+  if (slug.includes('-p-') || slug.startsWith('p-')) return `${dil} slug "-p-" ayırıcısını içeriyor`
+  return null
+}
 
 const ONEK = { tr: '/tr/urunler/', en: '/en/products/' }
 
@@ -29,10 +42,10 @@ export function yoldanSlug(yol, dil, sku) {
     if (!yol.startsWith(ONEK[dil])) return { hata: `${dil} yolu "${yol}" ${ONEK[dil]} ile başlamıyor` }
     govde = yol.slice(ONEK[dil].length)
   }
-  const i = govde.lastIndexOf('-p-')
+  const i = govde.search(MODEL_DESENI)
   if (i < 0) return { hata: `${dil} yolunda -p- ayırıcısı yok` }
   const slug = govde.slice(0, i)
-  const yolSku = govde.slice(i + 3)
+  const yolSku = govde.slice(i).replace(MODEL_DESENI, '$1')
   if (yolSku.toLowerCase() !== String(sku).toLowerCase()) return { hata: `${dil} yolundaki sku "${yolSku}" ≠ "${sku}"` }
   const sorun = slugDenetle(slug, dil)
   if (sorun) return { hata: sorun }

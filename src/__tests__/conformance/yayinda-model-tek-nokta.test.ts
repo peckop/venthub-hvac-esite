@@ -63,6 +63,10 @@ const AYIRICI_ISTISNALARI = new Map([
     'scripts/seo/adres-yayin-denetim.mjs',
     'BLOG ağ denetimi: haritadaki model adreslerini SAYAR, adres üretmez; .mjs olduğundan TS modülünü içe aktaramaz',
   ],
+  [
+    'scripts/icerik-hatti/adres-haritasi-kurallar.mjs',
+    'KATALOG (KTL-129): Design adres.json model yolundan slug OKUR ve slug\'da ayırıcıyı reddeder, adres üretmez; .mjs olduğundan TS modülünü içe aktaramaz; unopim-donustur ayırıcıyı buradan alır',
+  ],
 ])
 
 const BICIM_MODULU = 'src/utils/modelAdresBicimi.ts'
