@@ -46,7 +46,66 @@ function durumDosyasi(hedef = 'mods') {
   return path.join(process.env.MOD_DURUM_DIZINI || path.join(os.homedir(), '.claude', 'mod-durum'), HEDEFLER[hedef].durum)
 }
 function git(dir, args, ms = 20000) {
-  return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout: ms })
+  // maxBuffer: varsayılan 1 MiB, ölçüm arşivinin günlük farkı bunu aşıyor (ENOBUFS → yedek kalıcı düşer; ARC-253 denetçi ENGEL-1).
+  // GIT_TERMINAL_PROMPT=0: belirteç düşerse kimlik sorusunda askıda kalmaz, hata verir.
+  return execFileSync('git', ['-C', dir, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+    timeout: ms,
+    maxBuffer: 512 * 1024 * 1024,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+  })
+}
+
+// hafiza-yedek'in listesi .md hafıza için yazıldı; ölçüm arşivi için ek tam-değer kalıpları (ARC-253 denetçi ÇEKİNCE-4).
+// AIza kasıtlı olarak yok: arşivde kazınmış üçüncü taraf sayfalarda herkese açık Maps anahtarları var, yedeği sonsuza dek kilitlerdi.
+const EK_SIR_KALIBI = /(-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|sb_secret_[A-Za-z0-9_-]{20,}|ya29\.[A-Za-z0-9_-]{30,}|1\/\/0[A-Za-z0-9_-]{40,})/
+
+/** Farkta sır kalıbı tutan ilk dosyanın adı; yoksa null. */
+function sirliDosya(fark) {
+  for (const parca of String(fark).split(/^diff --git /m)) {
+    const eklenen = parca
+      .split('\n')
+      .filter((x) => x.startsWith('+') && !x.startsWith('+++'))
+      .join('\n')
+    if (sirKalibiVar(eklenen) || EK_SIR_KALIBI.test(eklenen)) {
+      const m = /^a\/(\S+)/.exec(parca)
+      return m ? m[1] : '?'
+    }
+  }
+  return null
+}
+
+/** Durum dosyası başına kilit: iki pencere aynı anda açılırsa tek süreç yedekler (ARC-253 denetçi ÇEKİNCE-3). */
+const KILIT_TTL_SN = 900
+function kilitAl(hedef) {
+  const f = durumDosyasi(hedef) + '.kilit'
+  for (let i = 0; i < 2; i++) {
+    try {
+      fs.mkdirSync(path.dirname(f), { recursive: true })
+      fs.closeSync(fs.openSync(f, 'wx'))
+      return f
+    } catch (e) {
+      if (!e || e.code !== 'EEXIST') return '' // kilit dosyası yazılamıyor: kilitsiz sürer (fail-open)
+      try {
+        // Bayatlık gerçek saate göre (dosya mtime'ı gerçek saattir; simdi testte sabitlenebilir).
+        if ((Date.now() - fs.statSync(f).mtimeMs) / 1000 < KILIT_TTL_SN) return null
+        fs.unlinkSync(f) // bayat kilit (çöken süreç)
+      } catch {
+        return null
+      }
+    }
+  }
+  return null
+}
+function kilitBirak(f) {
+  if (!f) return
+  try {
+    fs.unlinkSync(f)
+  } catch {
+    /* zaten yok */
+  }
 }
 
 function durumOku(hedef) {
@@ -75,16 +134,17 @@ function tetikKarar({ sonYedek, sonDeneme, simdi }) {
   return yedekYasi === null || yedekYasi >= TETIK_YAS_SN
 }
 
-/** @returns {{ durum: 'yok-depo'|'yok-uzak'|'yerel'|'sir-kalibi'|'commit'|'hata', push?: boolean, mesaj?: string }} */
+/** @returns {{ durum: 'yok-depo'|'yok-uzak'|'yerel'|'sir-kalibi'|'commit'|'hata', push?: boolean, mesaj?: string, dosya?: string }} */
 function yedekle({ dir = modsDizini(), push = true, simdi = new Date(), mesaj = 'mod yedek' } = {}) {
   try {
     if (!fs.existsSync(path.join(dir, '.git'))) return { durum: 'yok-depo' }
     if (push && git(dir, ['remote']).trim() === '') return { durum: 'yok-uzak' }
     git(dir, ['add', '-A'])
     if (git(dir, ['diff', '--cached', '--name-only']).trim() !== '') {
-      if (sirKalibiVar(git(dir, ['diff', '--cached', '-U0'], 60000))) {
+      const dosya = sirliDosya(git(dir, ['diff', '--cached', '-U0'], 60000))
+      if (dosya) {
         git(dir, ['reset', '-q'])
-        return { durum: 'sir-kalibi' }
+        return { durum: 'sir-kalibi', mesaj: dosya, dosya }
       }
       git(dir, ['commit', '-q', '-m', mesaj + ' ' + simdi.toISOString().slice(0, 16) + 'Z'])
     }
@@ -95,7 +155,11 @@ function yedekle({ dir = modsDizini(), push = true, simdi = new Date(), mesaj = 
     git(dir, ['push', '-q', 'origin', UZAK_DAL], 120000)
     return { durum: 'commit', push: true }
   } catch (e) {
-    return { durum: 'hata', mesaj: String(e.message || e).split('\n')[0].slice(0, 160) }
+    // execFileSync'te e.message komut satırıdır; sebep stderr'dedir (ARC-253 denetçi ÇEKİNCE-5).
+    const stderr = String((e && e.stderr) || '')
+      .split('\n')
+      .find((x) => x.trim())
+    return { durum: 'hata', mesaj: String(stderr || (e && e.code) || (e && e.message) || e).trim().slice(0, 160) }
   }
 }
 
@@ -123,11 +187,23 @@ function kos(argv, { simdi = new Date(), yaz = (s) => process.stdout.write(s) } 
   }
   let kod = 0
   for (const h of hedefler) {
+    const kilit = kilitAl(h)
+    if (kilit === null) {
+      yaz(h + ': başka süreç yedekliyor\n')
+      continue
+    }
+    // Tetik kararı kilit içinde okunur: kilidi bırakan süreç sonDeneme'yi yazmış olur, ikinci süreç geçmez.
     if (argv.includes('--tetik') && !tetikKarar({ ...durumOku(h), simdi })) {
+      kilitBirak(kilit)
       yaz(h + ': gerek yok\n')
       continue
     }
-    const r = hedefYedekle(h, { push: !argv.includes('--yerel'), simdi })
+    let r
+    try {
+      r = hedefYedekle(h, { push: !argv.includes('--yerel'), simdi })
+    } finally {
+      kilitBirak(kilit)
+    }
     yaz(h + ': ' + r.durum + (r.mesaj ? ': ' + r.mesaj : '') + '\n')
     const k = r.durum === 'commit' || r.durum === 'yerel' ? 0 : r.durum === 'yok-uzak' ? 2 : 1
     kod = Math.max(kod, k)
@@ -135,5 +211,5 @@ function kos(argv, { simdi = new Date(), yaz = (s) => process.stdout.write(s) } 
   return kod
 }
 
-module.exports = { yedekle, tetikKarar, kos, HEDEFLER, UZAK_DAL, TETIK_YAS_SN, DENEME_ARALIGI_SN }
+module.exports = { yedekle, tetikKarar, kos, sirliDosya, HEDEFLER, UZAK_DAL, TETIK_YAS_SN, DENEME_ARALIGI_SN, KILIT_TTL_SN }
 if (require.main === module) process.exit(kos(process.argv.slice(2)))

@@ -49,9 +49,28 @@ describe('INV-ARAC-MOD-YEDEK-1', () => {
   it('SABOTAJ: sır kalıbı içeren dosya commit edilmez ve indeks temizlenir', () => {
     const s = kur(true)
     fs.writeFileSync(path.join(s.dir, 'gizli.txt'), 'ghp_' + 'a'.repeat(36))
-    expect(M.yedekle({ dir: s.dir }).durum).toBe('sir-kalibi')
-    expect(git(s.dir, 'status', '--porcelain')).toContain('gizli.txt')
+    const r = M.yedekle({ dir: s.dir }) as { durum: string; dosya?: string }
+    expect(r.durum).toBe('sir-kalibi')
+    expect(r.dosya).toBe('gizli.txt')
+    // `??` = indeks temizlendi (reset koştu); reset düşerse satır `A  gizli.txt` olurdu.
+    expect(git(s.dir, 'status', '--porcelain')).toContain('?? gizli.txt')
     expect(() => git(s.dir, 'rev-parse', '--verify', 'HEAD')).toThrow()
+    fs.rmSync(s.kok, { recursive: true, force: true })
+  })
+
+  it('SABOTAJ: ölçüm arşivi ek kalıbı (özel anahtar bloğu) commit edilmez', () => {
+    const s = kur(true)
+    fs.writeFileSync(path.join(s.dir, 'hesap.json'), '-----BEGIN ' + 'PRIVATE KEY-----\nabc\n')
+    const r = M.yedekle({ dir: s.dir }) as { durum: string; dosya?: string }
+    expect(r.durum).toBe('sir-kalibi')
+    expect(r.dosya).toBe('hesap.json')
+    fs.rmSync(s.kok, { recursive: true, force: true })
+  })
+
+  it('SABOTAJ: 1 MiB üstü fark yedeği düşürmez (maxBuffer; ARC-253 denetçi ENGEL-1, 2,9 MB ENOBUFS veriyordu)', () => {
+    const s = kur(true)
+    fs.writeFileSync(path.join(s.dir, 'seri.jsonl'), ('{"satir":"' + 'x'.repeat(90) + '"}\n').repeat(30000))
+    expect(M.yedekle({ dir: s.dir })).toEqual({ durum: 'commit', push: true })
     fs.rmSync(s.kok, { recursive: true, force: true })
   })
 
@@ -152,10 +171,48 @@ describe('INV-ARAC-MOD-YEDEK-2: ölçüm arşivi hedefi ve tetik', () => {
     process.env.MOD_DURUM_DIZINI = durum
     try {
       expect(M2.kos(['--hedef', 'olcum'], { simdi, yaz: () => {} })).toBe(1)
-      const kayit = JSON.parse(fs.readFileSync(path.join(durum, 'olcum-arsiv-yedek.json'), 'utf8')) as { seviye: string; ozet: string; sonYedek?: string }
+      const kayit = JSON.parse(fs.readFileSync(path.join(durum, 'olcum-arsiv-yedek.json'), 'utf8')) as {
+        seviye: string
+        ozet: string
+        sonYedek?: string
+        sonDeneme?: string
+      }
       expect(kayit.seviye).toBe('hata')
       expect(kayit.ozet).toContain('ALINAMADI')
       expect(kayit.sonYedek).toBeUndefined()
+      // Hata yolunda da deneme yazılır: 10 dk boyunca her pencere açılışı yeniden itmeyi denemez.
+      expect(kayit.sonDeneme).toBe(simdi.toISOString())
+      // Sebep stderr'den gelir, komut satırı değil.
+      expect(kayit.ozet).not.toContain('Command failed')
+    } finally {
+      if (eski.o === undefined) delete process.env.OLCUM_ARSIV_DIZINI
+      else process.env.OLCUM_ARSIV_DIZINI = eski.o
+      if (eski.d === undefined) delete process.env.MOD_DURUM_DIZINI
+      else process.env.MOD_DURUM_DIZINI = eski.d
+      fs.rmSync(s.kok, { recursive: true, force: true })
+      fs.rmSync(durum, { recursive: true, force: true })
+    }
+  })
+
+  it('SABOTAJ: kilit tutuluyorsa ikinci süreç yedeklemez; bayat kilit (15 dk+) kaldırılır', () => {
+    const s = kur(true)
+    const durum = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-mod-durum-'))
+    const eski = { o: process.env.OLCUM_ARSIV_DIZINI, d: process.env.MOD_DURUM_DIZINI }
+    process.env.OLCUM_ARSIV_DIZINI = s.dir
+    process.env.MOD_DURUM_DIZINI = durum
+    const kilit = path.join(durum, 'olcum-arsiv-yedek.json.kilit')
+    try {
+      fs.writeFileSync(kilit, '')
+      const cikti: string[] = []
+      expect(M2.kos(['--hedef', 'olcum', '--tetik'], { simdi, yaz: (x) => cikti.push(x) })).toBe(0)
+      expect(cikti.join('')).toContain('olcum: başka süreç yedekliyor')
+      expect(() => git(s.dir, 'rev-parse', '--verify', 'HEAD')).toThrow()
+      const eskiZaman = new Date(Date.now() - 16 * 60 * 1000)
+      fs.utimesSync(kilit, eskiZaman, eskiZaman)
+      const ikinci: string[] = []
+      expect(M2.kos(['--hedef', 'olcum', '--tetik'], { simdi, yaz: (x) => ikinci.push(x) })).toBe(0)
+      expect(ikinci.join('')).toContain('olcum: commit')
+      expect(fs.existsSync(kilit)).toBe(false)
     } finally {
       if (eski.o === undefined) delete process.env.OLCUM_ARSIV_DIZINI
       else process.env.OLCUM_ARSIV_DIZINI = eski.o
@@ -195,6 +252,30 @@ describe('INV-ARAC-MOD-YEDEK-2: ölçüm arşivi hedefi ve tetik', () => {
       else process.env.VENTHUB_ARSIV_YEDEK_KAPAT = eski
       if (eskiHafiza === undefined) delete process.env.HAFIZA_DIZINI
       else process.env.HAFIZA_DIZINI = eskiHafiza
+    }
+  })
+
+  it('SABOTAJ: SessionStart kancası (kancaKos) tetiği gerçekten çağırır ve betik yolu diskte var', () => {
+    const K = H as unknown as {
+      kancaKos: (girdi: object, secenek: { dir: string; arsivBaslat: (b: string, a: string[]) => void }) => unknown
+    }
+    const cagri: string[][] = []
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vh-hafiza-bag-'))
+    const eski = { k: process.env.VENTHUB_ARSIV_YEDEK_KAPAT, h: process.env.HAFIZA_DIZINI }
+    delete process.env.VENTHUB_ARSIV_YEDEK_KAPAT
+    delete process.env.HAFIZA_DIZINI
+    try {
+      K.kancaKos({ hook_event_name: 'SessionStart' }, { dir, arsivBaslat: (b, a) => cagri.push([b, ...a]) })
+      expect(cagri).toHaveLength(1)
+      expect(cagri[0][1]).toBe('--tetik')
+      expect(path.resolve(cagri[0][0])).toBe(path.resolve(__dirname, '../../../scripts/arac/mod-yedek.cjs'))
+      expect(fs.existsSync(cagri[0][0])).toBe(true)
+      K.kancaKos({ hook_event_name: 'UserPromptSubmit' }, { dir, arsivBaslat: (b, a) => cagri.push([b, ...a]) })
+      expect(cagri).toHaveLength(1)
+    } finally {
+      if (eski.k !== undefined) process.env.VENTHUB_ARSIV_YEDEK_KAPAT = eski.k
+      if (eski.h !== undefined) process.env.HAFIZA_DIZINI = eski.h
+      fs.rmSync(dir, { recursive: true, force: true })
     }
   })
 })

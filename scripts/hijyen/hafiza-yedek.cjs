@@ -425,10 +425,12 @@ function kancaKosIc(girdi, { dir = hafizaDizini(), simdiSn = Math.floor(Date.now
  * ARC-253: depo dışı yedekler (mod deposu + ölçüm arşivi) için tetik. SessionStart'ta kopuk süreçle `mod-yedek.cjs --tetik`;
  * betik kendisi 24 saat ve 10 dk kuralına bakar (çok pencere aynı anda açılsa da tek deneme). Zamanlayıcı yok (karar 53).
  * Test dizini verilmişse (secenek.dir) ya da vana kapalıysa (VENTHUB_ARSIV_YEDEK_KAPAT=1) başlatılmaz. Hata: sessiz.
+ * secenek.arsivBaslat: test başlatıcısı; verilirse dizin kapısı atlanır (kancaKos bağını sınamak için, gerçek süreç başlamaz).
  */
-function arsivYedekTetikle(olay, secenek, baslat = kopukBaslat) {
+function arsivYedekTetikle(olay, secenek, baslat = (secenek && secenek.arsivBaslat) || kopukBaslat) {
+  const testBaslatici = !!(secenek && secenek.arsivBaslat)
   // HAFIZA_DIZINI tanımlıysa koşu test ya da elle yönlendirilmiş koşudur: gerçek mod deposu ve arşiv uzak depoya itilmez.
-  if (olay !== 'SessionStart' || (secenek && secenek.dir) || process.env.HAFIZA_DIZINI || process.env.VENTHUB_ARSIV_YEDEK_KAPAT === '1') return false
+  if (olay !== 'SessionStart' || (secenek && secenek.dir && !testBaslatici) || process.env.HAFIZA_DIZINI || process.env.VENTHUB_ARSIV_YEDEK_KAPAT === '1') return false
   try {
     baslat(path.join(__dirname, '..', 'arac', 'mod-yedek.cjs'), ['--tetik'], { env: process.env })
     return true
