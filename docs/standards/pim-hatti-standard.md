@@ -7,7 +7,7 @@
 > Tablolar henüz yok (M1/M2 migration'ları Altyapı'da, her biri sahip onayıyla); kolon adları taslaktan alındı,
 > tablolar inince bu cetvel migration'daki adlarla eşitlenir.
 >
-> **Sahibi:** KATALOG (içerik) · ALTYAPI (kapı testi ve RPC) · **Son doğrulama:** 2026-12-08 (KATALOG, KTL-129;
+> **Sahibi:** KATALOG (içerik) · ALTYAPI (kapı testi ve RPC) · **Son doğrulama:** 2026-12-08 (KATALOG, KTL-129; §3 ALTYAPI M1 taslağıyla (ALT-245, PR 2807) eşitlendi;
 > beş koşulun durumu origin/master a251daacc üstünde salt okuma ile ölçüldü; kolonlar şema taslağına karşı, tablolar henüz yok)
 
 ## 1. Model
@@ -56,13 +56,13 @@ reddedilir. Ayrım RPC'ye verilen çağrı kaynağıyla yapılır (§5).
 | katalog_marka | `kod`, `ad`, `slug`, `logo_yol`, `foto_yollari[]`, `mensei_tr/en`, `kurulus_yili`, `merkez`, `grup`, `web_url` | `yetkili_distributor`, `sira` | — | — |
 | katalog_aile | `marka_id`, `kategori_id`, `seri_kodu`, `ad_tr/en`, `kisa_ad_tr/en`, `slug_tr/en`, `aciklama_tr/en`, `kapak_gorsel_yol` | `sira` | — | — |
 | katalog_model | `aile_id`, `sku`, `model_kodu`, `ad_tr/en`, `kisa_aciklama_tr/en`, `slug_tr/en`, `teknik` (jsonb) | `teklif_modu`, `kdv_orani` | — | — |
-| katalog_model_stok | — | `stok_adedi`, `dusuk_stok_esigi`, `depo_yeri`, `barkod` | `model_id` | — |
+| katalog_model_stok (ortak satırın istisnası: `model_id` PK; `id`, `durum`, `kaynak` yok, `tenant_id` var) | — | `stok_adedi`, `dusuk_stok_esigi`, `depo_yeri`, `barkod` | `model_id`, `tenant_id`, `created_at`, `updated_at` | — |
 | katalog_model_gorsel | `model_id`, `yol`, `sira`, `alt_tr/en` | — | — | — |
-| katalog_model_kademe | tüm kolonlar (`kademe_no` … `kalite`) | — | — | — |
+| katalog_model_kademe | tüm kolonlar (`model_id`, `kademe_no` … `kalite`) | — | — | — |
 | katalog_ozellik (+_deger, +_grup) | tüm kolonlar | — | — | — |
-| uygulama_* tabloları, katalog_aile_uygulama | tüm kolonlar | — | — | — |
+| uygulama_* tabloları (kumesi, alani, bolumu, bolum_kalemi, mahal, mahal_parca), katalog_aile_uygulama | tüm kolonlar (`sira` dahil; `adres_tr/en` Design adres.json `uygulama` bloğundan) | — | — | — |
 | katalog_fiyat_listesi | — | tüm kolonlar | — | — |
-| katalog_model_fiyat | — | — | `brut` (GENERATED) | `net`, `kdv_orani`, `gecerli_bas/bit`, `turetilmis` |
+| katalog_model_fiyat | — | — | `brut` (GENERATED) | `model_id`, `liste_id`, `para_birimi`, `net`, `kdv_orani`, `gecerli_bas/bit`, `turetilmis` |
 | vitrin_ayari | — | tüm kolonlar | — | — |
 | icerik_yazi, icerik_yasal | kapsam dışı: UnoPIM'le ilgisiz, yazıcısı içerik hattı (bu cetvel yönetmez) | | | |
 
