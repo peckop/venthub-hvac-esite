@@ -71,9 +71,13 @@ zincir. 2026-09-16'da `supabase db reset` 233 dosyanın 2'sinde düşmüştü (`
   dahil). auth.users parola özetleriyle gelir → üyeler aynı parolayla girer. Oturum tabloları dışlandığı için
   **herkes bir kez yeniden giriş yapar.**
 - Storage: döküm yalnız metadata taşır; 1191 dosya ayrıca kopyalanır (36 MB).
-  ⚠ **Çelişki, taşımadan önce çözülmeli:** barindirma §B1 görsellerin R2'de olduğunu söylüyor; canlıda
-  Supabase storage'da 1191 nesne var, src'de `storage.from(` ve R2 host adı eşleşmesi 0. Görselin gerçekte
-  hangi yoldan sunulduğu ölçülmedi. Kayıt: ALT-250 (Ürün ve Katalog'a soruyu OPS götürür).
+  **Görsel deposu (ALT-250, çözüldü 2026-12-08, Katalog KTL-133 salt okuma ölçümü):** bugünkü canlı site ürün
+  görsellerini Supabase storage `product-images` kovasından sunar (10 canlı sayfada 132/132 adres).
+  `product_images` 1146 satır, hepsi kova içi göreli yol; 1188 nesnenin 1146'sı canlı veri, 42'si yetim;
+  `category-images` 3 nesne. R2 (`medya.venthub.com.tr`) yalnız yeni sitenin ve kataloğun deposudur
+  (karar 339, 21 Kasım: mevcut 1191 görsele dokunulmaz; M1 katalog tablolarında görsel yolu CHECK ile medya
+  adresine bağlı). **Sonuç: veritabanı taşımasında storage'daki 1146 görsel canlı veridir ve birlikte taşınır;**
+  42 yetim nesne taşınmadan önce ayrı karara gider. İki depo birlikte yaşar.
 - pg_cron işleri (3) ve vault sırları döküme girmez; ayrıca yeniden kurulur.
 - Dump ve restore süresi **ölçülmedi.** 281 MB için kuru koşu (yerelde restore) ilk ölçümlerden biridir.
 
@@ -145,4 +149,4 @@ elle geri taşınır; bu yüzden geri dönüş kararı duman testinde verilir, t
 - ALT-248: katalog tablolarında service_role TRUNCATE kapıları atlıyor.
 - ALT-249: `admin_audit_log` geniş grant.
 - ALT-245 M1/M2: yeni hedefe uygulanmayı bekliyor.
-- ALT-250: görsel deposu çelişkisi (R2 mi Supabase storage mı).
+- ALT-250: görsel deposu çelişkisi — çözüldü (canlı = Supabase storage, yeni site = R2; §5).
