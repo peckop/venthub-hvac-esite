@@ -846,10 +846,26 @@ function vadeEkle() {
   }
 }
 
+/**
+ * WRONGSTACK ETİKET SATIRI (ARC-367): yalnız ARAÇ penceresinde; yeni etiket var ve açık kartı yoksa "kart aç" satırı.
+ * Önbellekten okur (açılışta ağ yok), bayatsa ayrık süreçte tazeler. Hata sessiz.
+ */
+function etiketSatiriEkle() {
+  try {
+    if (String(rolSeridi || '').trim().toUpperCase() !== 'ARAC') return
+    const metin = require(path.join(__dirname, '..', '..', 'scripts', 'board', 'wrongstack-etiket-satiri.cjs')).acilisSatiri()
+    if (!metin) return
+    bolumler.splice(2, 0, { ad: 'wrongstack-etiket', oncelik: 2, tam: metin + '\n', ozet: metin.slice(0, 160) + '\n' })
+  } catch {
+    /* fail-open */
+  }
+}
+
 const yaz = () => {
   rolBolumuEkle()
   onceBunlarEkle()
   vadeEkle()
+  etiketSatiriEkle()
   haritaBolumuEkle()
   const cikti = {
     hookEventName: 'SessionStart',

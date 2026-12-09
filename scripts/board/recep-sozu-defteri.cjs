@@ -29,6 +29,7 @@ const os = require('node:os')
 const path = require('node:path')
 
 const pencereAdlari = require('./pencere-adlari.cjs')
+const istemSinifi = require('./istem-sinifi.cjs')
 
 const DEFTER_ADI = 'recep-sozu-defteri.jsonl'
 /** Sözün defterde tutulacak azami uzunluğu (fazlası kırpılır, `kirpildi: true`). */
@@ -75,26 +76,21 @@ function sidGuvenliMi(sid) {
 // ───────────────────────── sınıflandırma ─────────────────────────
 
 /** Harness/peer blokları: Recep'in sözü DEĞİL, gövdesiyle birlikte silinir. */
-const DIS_BLOKLAR = [
-  /<cross-session-message\b[\s\S]*?<\/cross-session-message>/gi,
-  /<agent-message\b[\s\S]*?<\/agent-message>/gi,
-  /<task-notification\b[\s\S]*?<\/task-notification>/gi,
-  /<ci-monitor-event\b[\s\S]*?<\/ci-monitor-event>/gi,
-  /<system-reminder\b[\s\S]*?<\/system-reminder>/gi,
-  /<pasted_content\b[\s\S]*?<\/pasted_content>/gi,
-  /<local-command-caveat\b[\s\S]*?<\/local-command-caveat>/gi,
-  /<local-command-stdout\b[\s\S]*?<\/local-command-stdout>/gi,
-  /<command-(?:name|message|args)\b[\s\S]*?<\/command-(?:name|message|args)>/gi,
-  /<new-diagnostics\b[\s\S]*?<\/new-diagnostics>/gi,
-]
+// ARC-368: etiketler ortak sınıflayıcıdan (makine zarfları + bağlam blokları); `<side-sessions-event>` eksikti ve
+// 8 Aralık'ta canlı defterin 34 satırı bu bloktan ibaretti (okuma tarafında gecerliKayit ile süzülür, satır silinmez).
+// pasted_content ve new-diagnostics yalnız bu defterin kuralıdır: yapıştırılan metin Recep'in kendi cümlesi sayılmaz.
+const DIS_ETIKETLER = [...istemSinifi.ZARF_ETIKETLERI, ...istemSinifi.BAGLAM_ETIKETLERI, 'pasted_content', 'new-diagnostics']
+const DIS_BLOKLAR = DIS_ETIKETLER.map((e) => new RegExp(`<${e}\\b[\\s\\S]*?</${e}>`, 'gi'))
 /** Kapanışı gelmemiş (kesik) dış blok açılışı: kalan her şey o bloğun içindir, Recep sözü sayılmaz. */
-const ACIK_DIS_BLOK = /<(?:cross-session-message|agent-message|task-notification|ci-monitor-event|system-reminder|pasted_content|local-command-caveat|local-command-stdout|command-name|command-message|command-args|new-diagnostics)\b[\s\S]*$/i
+const ACIK_DIS_BLOK = new RegExp(`<(?:${DIS_ETIKETLER.join('|')})\\b[\\s\\S]*$`, 'i')
 /** `start_session` görev metninin sabit başlığı: ilk mesaj başka oturumdan gelir, Recep'in sözü değildir. */
 const BASLANGIC_BRIEF = /^\s*Background \(from the session that started this one\):/i
 /** Harness'in peer mesajlarını sarmak için yazdığı çerçeve cümleleri (etiket dışında kalanlar). */
 const CERCEVE_CUMLELERI = [
   /Another Claude session sent a message(?: while you were working)?:?/gi,
   /\[Subagent hand-back\][^\n]*/gi,
+  /^[ \t]*Tool loaded\.?[ \t]*$/gim, // ARC-368: araç yükleme bildirimi
+
   // Blok sonrası açıklama paragrafları ("This came from another Claude session — not typed by your user...",
   // "That "other Claude session" is an agent working inside this same session..."): boş satıra kadar PARAGRAFIN tamamı.
   /^[ \t]*(?:This came from another Claude session|That ["“]?other Claude session["”]? is an agent)[^\n]*(?:\n(?![ \t]*\n)[^\n]*)*/gim,

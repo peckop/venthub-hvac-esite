@@ -63,6 +63,11 @@ const YETKI_KALIPLARI = [
   /^(?:dis\s+kisi|tedarikci|uretici|kurum|firma)[a-z]*(?:\s*\/\s*(?:dis\s+kisi|tedarikci|uretici|kurum|firma)[a-z]*)*\s+recep\s+adina\s+(?:yazisma|mesaj|e-?posta|belge\s+istegi)/,
 ]
 
+// ── ARC-247 (HRT-100): departman penceresi Recep'e karar sorusu yazmaz, OPS'a iletir ──
+// Departman penceresinin son mesajındaki her istek maddesi KIRMIZIDIR; tek geçerli biçim "OPS'a iletildi (kart X)" ve kart AÇIK olmalı
+// (Recep'e bağlı olması gerekmez: soruyu Recep'e OPS taşır). OPS penceresinde ve rolü okunamayan pencerede eski davranış aynen sürer.
+const OPS_ILETILDI = /\bOPS['’]?a\s+ilet(?:ildi|tim)/i
+
 /** Kartın açıklamasından: { durum: 'yok' | 'liste-disi' | 'tamam', gerekce }. Birden çok satırda biri geçerliyse 'tamam'. */
 function yetkiDegerlendir(aciklama) {
   const gerekceler = []
@@ -201,12 +206,13 @@ function maddeleriCikar(metin) {
  * Karar: { durum: 'temiz' | 'atlatildi' | 'blok' | 'olculemedi', sorunlar: [...], kartlar: [...] }
  * `kartlariDogrula(kartlar)` → { olculemedi: string } | { gecerli: Set<string> } (enjekte edilir; testlenebilir).
  */
-function degerlendir(metin, kartlariDogrula) {
+function degerlendir(metin, kartlariDogrula, { departman = false, mesajlar, iletim = false } = {}) {
   const maddeler = maddeleriCikar(metin)
   if (maddeler.length === 0) return { durum: 'temiz', sorunlar: [], kartlar: [] }
 
   const atlat = ATLATMA.exec(String(metin))
   if (atlat) return { durum: 'atlatildi', sorunlar: [], kartlar: [], atlatmaSebebi: atlat[1].trim() }
+  if (departman) return departmanDegerlendir(maddeler, kartlariDogrula, { mesajlar, iletim })
 
   const sorunlar = []
   const tumKartlar = []
@@ -251,6 +257,76 @@ function degerlendir(metin, kartlariDogrula) {
   return { durum: sorunlar.length > 0 ? 'blok' : 'temiz', sorunlar, kartlar: benzersiz }
 }
 
+// Denetçi F1: söz maddenin BAŞINDA olmalı (madde işareti ve parantez serbest; tablo satırı "|" ile başlar, sayılmaz) ve maddenin
+// geri kalanı Recep'ten bir şey istememeli. Yoksa "…birleştir; OPS'a iletildi (kart X)" gerçek isteği rastgele açık kartla geçerdi.
+const OPS_ILETILDI_BASTA = /^[\s\-*•>(]*OPS['’]?a\s+ilet(?:ildi|tim)\b/i
+// Denetçi G2: kuyruk İZİN LİSTESİYLE sınanır (kara liste "…; PR 2220'yi birleştir" emir kipini geçiriyordu). Kalan yalnız "kart" sözü,
+// noktalama ve iki sabit ek ("cevap/yanıt bekleniyor", "karar OPS'ta") olabilir.
+const ILETIM_KUYRUK_IZNI = /^(?:(?:cevap|yan[ıi]t)\s+bekleniyor|karar\s+ops\s*['’]?\s*ta)?$/i
+
+/** Maddenin "OPS'a iletildi (kart X)" bildirimi olup olmadığı: söz başta, kuyruk izin listesinde. */
+function iletimBildirimiMi(metin) {
+  if (!OPS_ILETILDI_BASTA.test(tirnaksiz(metin))) return false
+  // Kuyruk HAM metinde sınanır (denetçi tur 3): tırnak içine yazılmış "Recep, 2220'yi birleştir" de Recep'in gördüğü istektir.
+  const kalan = String(metin)
+    .replace(OPS_ILETILDI_BASTA, ' ')
+    .replace(/["'`“”«»‘’]/g, ' ')
+    .replace(KART_NO, ' ')
+    .replace(KART_UUID, ' ')
+    .replace(/\bkart(?:[ıi])?\b/gi, ' ')
+    .replace(/[\s.,;:!()[\]{}*_—–\-]+/g, ' ')
+    .trim()
+  return ILETIM_KUYRUK_IZNI.test(kalan)
+}
+
+/** Denetçi G1: SendMessage alıcısı OPS mu (çıplak ad, filo kuralı to="OPS"). Kanıt ve iletim modu yalnız OPS'a giden mesajda geçerli. */
+// Ölçüm (denetçi tur 3, 12 döküm): "Ops", "OPS" ve ListAgents eki "OPS [d42fd9]" biçimleri geçiyor; local_/uds: kimlikleri sayılmaz (fail-closed).
+const opsAlicisiMi = (to) => /^ops(?:\s*\[[0-9a-f]{4,}\])?$/i.test(String(to || '').trim())
+
+/**
+ * ARC-247: departman penceresi. Recep'e yazılan istek kırmızı; geçerli tek biçim "OPS'a iletildi (kart X)" bildirimidir.
+ * `mesajlar` verilirse (kanca hep verir) kart numarası aynı turda giden bir SendMessage metninde de geçmeli (denetçi F2: öz-beyan yetmez).
+ * `iletim` = departmanın kendi SendMessage'ı: soru OPS'a gidiyor, madde kart taşımalı ve kart açık olmalı (F6; Recep'e bağlılık aranmaz).
+ */
+function departmanDegerlendir(maddeler, kartlariDogrula, { mesajlar, iletim = false } = {}) {
+  const sorunlar = []
+  const iletilen = []
+  const gidenKartlar = Array.isArray(mesajlar) ? new Set(kartBaslari(mesajlar.join('\n'))) : null
+  for (const m of maddeler) {
+    if (!iletim && !iletimBildirimiMi(m.metin)) {
+      sorunlar.push('departman penceresi Recep\'e karar sorusu yazmaz: "' + m.metin.slice(0, 70) + '" — soruyu OPS\'a SendMessage ile ver (kart no, soru, önerim)')
+      continue
+    }
+    const kartlar = kartBaslari(m.metin)
+    if (kartlar.length === 0) sorunlar.push((iletim ? "OPS'a giden" : "OPS'a iletilen") + ' maddede kart numarası yok: "' + m.metin.slice(0, 70) + '"')
+    if (!iletim && gidenKartlar) {
+      for (const k of kartlar) if (!gidenKartlar.has(k)) sorunlar.push('kart ' + k + " bu turda OPS'a giden bir SendMessage'da yok: iletildi demeden önce soruyu gönder")
+    }
+    iletilen.push(...kartlar)
+  }
+  const benzersiz = [...new Set(iletilen)]
+  if (benzersiz.length > 0) {
+    const d = kartlariDogrula(benzersiz)
+    const olcemedi = d.olculemedi || (d.acik instanceof Set ? '' : 'kart açıklığı okunamadı')
+    if (olcemedi) return { durum: sorunlar.length > 0 ? 'blok' : 'olculemedi', sorunlar, kartlar: benzersiz, olculemedi: olcemedi }
+    // Departmanda Recep'e bağlılık ve RECEP YETKİSİ aranmaz: kart yalnız AÇIK olmalı.
+    for (const k of benzersiz) if (!d.acik.has(k) && !d.acik.has(String(k).toLowerCase())) sorunlar.push('kart ' + k + ' yok ya da kapalı')
+  }
+  return { durum: sorunlar.length > 0 ? 'blok' : 'temiz', sorunlar, kartlar: benzersiz }
+}
+
+/** Pencere departman mı (OPS dışı pencere rolü)? Alt ajan ya da rolü okunamayan pencere: false, eski (OPS) davranışı sürer. */
+function departmanMi(girdi) {
+  if (!girdi || girdi.agent_id) return false
+  try {
+    const pk = require(path.join(__dirname, '..', '..', 'scripts', 'board', 'pencere-kimligi.cjs'))
+    const rol = pk.rolAdi(pk.agentAdi({ cwd: girdi.cwd, agentType: girdi.agent_type }))
+    return rol !== '' && rol !== 'OPS'
+  } catch {
+    return false
+  }
+}
+
 function kanbanBetigi() {
   if (process.env.KARTSIZ_KAPI_KANBAN) return process.env.KARTSIZ_KAPI_KANBAN
   return path.resolve(__dirname, '..', '..', 'scripts', 'board', 'kanban-anlik.cjs')
@@ -274,10 +350,14 @@ function kanbandanDogrula(kartlar) {
     return { olculemedi: 'Kanban okunamadı' + (govde && govde.hata ? ': ' + String(govde.hata).slice(0, 80) : '') }
   }
   const gecerli = new Set()
+  const acik = new Set() // ARC-247: Recep'e bağlı olsun olmasın açık kartlar (departmanın "OPS'a iletildi" maddesi için)
   for (const t of govde.tasks) {
     const task = t && t.task
     if (!task) continue
     if (task.status === 'completed' || task.status === 'archived' || task.status === 'failed' || task.columnId === 'done') continue
+    const acikNo = (String(task.title || '').match(/^([A-ZÇĞİÖŞÜ0-9]+-\d+)/) || [])[1]
+    if (acikNo) acik.add(acikNo)
+    acik.add(String(task.id).toLowerCase())
     const etiketler = (task.labels || []).map((l) => String(l).toLowerCase())
     // "Sen" kokpit/Kanban'daki Recep takma adıdır; ARC-95: atananı doğrudan "Recep" olan kart da Recep'e bağlıdır.
     const sen = ['sen', 'recep'].includes(String(task.assignee || '').trim().toLowerCase())
@@ -289,21 +369,21 @@ function kanbandanDogrula(kartlar) {
 
   // ARC-95 ikinci denetim: Recep'e bağlı kartların açıklaması TAM okunur (--detay; listede açıklama 200 karakterde kesilir).
   const yetkiKartlari = kartlar.filter((k) => gecerli.has(k) || gecerli.has(String(k).toLowerCase()))
-  if (yetkiKartlari.length === 0) return { gecerli }
+  if (yetkiKartlari.length === 0) return { gecerli, acik }
   const arg2 = [kanbanBetigi(), '--detay']
   for (const k of yetkiKartlari) arg2.push('--id', k)
   const r2 = spawnSync(process.execPath, arg2, { encoding: 'utf8', timeout: 8000, maxBuffer: 8 * 1024 * 1024 })
   if (r2.error || r2.status !== 0) {
-    return { gecerli, yetkiOlculemedi: 'ayrıntı okuması çalışmadı (' + (r2.error ? r2.error.code || r2.error.message : 'çıkış ' + r2.status) + ')' }
+    return { gecerli, acik, yetkiOlculemedi: 'ayrıntı okuması çalışmadı (' + (r2.error ? r2.error.code || r2.error.message : 'çıkış ' + r2.status) + ')' }
   }
   let govde2
   try {
     govde2 = JSON.parse(String(r2.stdout).trim())
   } catch {
-    return { gecerli, yetkiOlculemedi: 'ayrıntı cevabı çözülemedi' }
+    return { gecerli, acik, yetkiOlculemedi: 'ayrıntı cevabı çözülemedi' }
   }
   if (!govde2 || govde2.ok === false || !Array.isArray(govde2.tasks)) {
-    return { gecerli, yetkiOlculemedi: 'ayrıntı okunamadı' + (govde2 && govde2.hata ? ': ' + String(govde2.hata).slice(0, 80) : '') }
+    return { gecerli, acik, yetkiOlculemedi: 'ayrıntı okunamadı' + (govde2 && govde2.hata ? ': ' + String(govde2.hata).slice(0, 80) : '') }
   }
   const yetkiler = new Map()
   let aciklamasiz = 0
@@ -321,6 +401,7 @@ function kanbandanDogrula(kartlar) {
   }
   return {
     gecerli,
+    acik,
     yetkiler,
     ...(aciklamasiz > 0 ? { yetkiOlculemedi: aciklamasiz + ' kartın açıklaması okunamadı' } : {}),
   }
@@ -377,12 +458,17 @@ function ozetKodu(metin) {
   return crypto.createHash('sha1').update(String(metin)).digest('hex').slice(0, 16)
 }
 
-function insanMesaji(k) {
-  if (k.type !== 'user' || k.isMeta) return false
-  const c = k.message && k.message.content
-  if (typeof c === 'string') return !c.startsWith('<local-command-caveat>') && !c.includes('[SYSTEM NOTIFICATION')
-  if (Array.isArray(c)) return c.some((b) => b.type === 'text') && !c.some((b) => b.type === 'tool_result')
-  return false
+// ARC-377: insan/makine kararı ortak sınıflayıcıda (scripts/board/istem-sinifi.cjs); makine turunda kapı karışmaz.
+// Yüklenemezse eski katı kural: her kullanıcı kaydı insan (kapı fazla blok eder, insan mesajını kaçırmaz).
+let insanMesaji
+try {
+  insanMesaji = require(path.join(__dirname, '..', '..', 'scripts', 'board', 'istem-sinifi.cjs')).kayitInsanMi
+} catch {
+  /* aşağıdaki yedek */
+}
+if (typeof insanMesaji !== 'function') {
+  process.stderr.write('[kartsiz-beklenti] istem-sinifi yuklenemedi, kati kural\n')
+  insanMesaji = (k) => !!k && k.type === 'user' && !k.isMeta
 }
 
 /** Transkript kuyruğundan: turun son asistan metni + turdaki SendMessage metinleri. */
@@ -398,16 +484,22 @@ function turuOku(kayitlar) {
   const sonBlok = Array.isArray(sonIcerik) ? sonIcerik[sonIcerik.length - 1] : null
   const sonMetin = sonBlok && sonBlok.type === 'text' ? String(sonBlok.text || '') : ''
   const mesajlar = []
+  const alicilar = [] // ARC-247 (denetçi G1): mesajlar ile aynı sıra
+  const opsMesajlari = []
   for (const a of asistanlar) {
     const ic = (a.message && a.message.content) || []
     if (!Array.isArray(ic)) continue
     for (const b of ic) {
-      if (b.type === 'tool_use' && b.name === 'SendMessage' && b.input && typeof b.input.message === 'string') mesajlar.push(b.input.message)
+      if (b.type === 'tool_use' && b.name === 'SendMessage' && b.input && typeof b.input.message === 'string') {
+        mesajlar.push(b.input.message)
+        alicilar.push(String(b.input.to || ''))
+        if (opsAlicisiMi(b.input.to)) opsMesajlari.push(b.input.message)
+      }
     }
   }
   const si = kayitlar[sonInsan]
   const insan = ozetKodu((si.uuid || '') + '|' + (si.timestamp || '') + '|' + JSON.stringify(si.message && si.message.content))
-  return { sonMetin, mesajlar, insan }
+  return { sonMetin, mesajlar, alicilar, opsMesajlari, insan }
 }
 
 // ── ARC-265 (7 Kasım): kırmızıda cevabı YENİDEN YAZDIRMA ──
@@ -419,7 +511,7 @@ const EK_SATIR_DENEME = 3
 const BEKLEYEN_OMUR_MS = 60 * 60 * 1000
 
 /** Ek satırı değerlendirir. Dönüş: { durum: 'uzun' | 'atlatildi' | 'temiz' | 'blok' | 'olculemedi', sorunlar, atlatmaSebebi? }. */
-function ekSatirKarar(metin, kartlariDogrula) {
+function ekSatirKarar(metin, kartlariDogrula, { departman = false, mesajlar } = {}) {
   const t = String(metin || '').trim()
   if (t.length > EK_SATIR_AZAMI) return { durum: 'uzun', sorunlar: [] }
   const atlat = ATLATMA.exec(t)
@@ -428,7 +520,10 @@ function ekSatirKarar(metin, kartlariDogrula) {
   if (kartlar.length === 0) return { durum: 'blok', sorunlar: ['ek satır yok: "(kart OPS-61)" ya da "Kartsız: <sebep>" yazılmadı'] }
   // Yalnız kart belirteçleri doğrulanır (satırdaki serbest metin "yok" gibi sözlerle denetimi atlatamasın).
   // Parantezsiz: "(kart X)" tek başına GIRIS kalıbına takılıp maddesiz sayılır ve doğrulamayı atlardı.
-  const k = degerlendir('Senden istenen: kart ' + kartlar.join(' '), kartlariDogrula)
+  // ARC-247: departmanda ek satır da "OPS'a iletildi" demeli; düz "(kart X)" Recep'e istek sayılır, kırmızı kalır.
+  // Söz ham metinde aranır (denetçi F5: engel metnindeki örnek tırnaklı kopyalanınca tırnak soyma sözü siliyordu).
+  const onEk = departman && OPS_ILETILDI.test(t) ? "OPS'a iletildi " : ''
+  const k = degerlendir('Senden istenen: ' + onEk + 'kart ' + kartlar.join(' '), kartlariDogrula, { departman, mesajlar })
   return { durum: k.durum, sorunlar: k.sorunlar, olculemedi: k.olculemedi }
 }
 
@@ -464,7 +559,16 @@ function bekleyenSil(oturum) {
   }
 }
 
-function engelMetni(sorunlar, kaynak) {
+function engelMetni(sorunlar, kaynak, { departman = false } = {}) {
+  if (departman) {
+    return (
+      "[kartsiz-beklenti-kapisi] KIRMIZI: departman penceresi Recep'e karar sorusu yazmaz (" + kaynak + '). ' +
+      sorunlar.join(' · ') + '. ' +
+      'Şimdi: soruyu OPS\'a SendMessage ile ver (to="OPS"; kart no, soru, önerim; kart kendi panonda açık olsun). ' +
+      'Mesajı YENİDEN YAZMA: yalnız TEK KISA SATIR yaz — "OPS\'a iletildi (kart ARC-61)" (kanca kartın açık olduğunu Kanban\'dan doğrular) ' +
+      'ya da gerçekten istek yoksa "Kartsız: <sebep>" (sebep kayda düşer).'
+    )
+  }
   return (
     "[kartsiz-beklenti-kapisi] KIRMIZI: Recep'ten istenen şey KARTSIZ (" + kaynak + '). ' +
     sorunlar.join(' · ') + '. ' +
@@ -502,6 +606,7 @@ function main() {
     const tp = input.transcript_path
     if (!tp || !fs.existsSync(tp)) process.exit(0)
     const oturum = input.session_id || 'x'
+    const departman = departmanMi(input)
 
     // ARC-83: kayıt BÜTÜN okunmaz; 1,78 GB'lık konuşma dosyasında readFileSync dizge sınırını aşıp kancayı çökertiyordu.
     let satirlar
@@ -542,7 +647,7 @@ function main() {
       bekleyen = null
     }
     if (bekleyen) {
-      const ek = ekSatirKarar(tur.sonMetin, kanbandanDogrula)
+      const ek = ekSatirKarar(tur.sonMetin, kanbandanDogrula, { departman, mesajlar: tur.opsMesajlari })
       if (ek.durum === 'blok') {
         // ek satır yok ya da geçersiz → kırmızı kalır (sınırlı sayıda tur; sonra fail-open, kalıcı log satırıyla).
         if (bekleyen.deneme >= EK_SATIR_DENEME) {
@@ -554,7 +659,7 @@ function main() {
         }
         bekleyenYaz(oturum, bekleyen.deneme + 1, tur.insan)
         durumYaz('uyari', 'ek satır geçersiz, kırmızı kaldı')
-        process.stderr.write(engelMetni(ek.sorunlar, 'ek satır') + '\n')
+        process.stderr.write(engelMetni(ek.sorunlar, 'ek satır', { departman }) + '\n')
         process.exit(2)
       }
       // uzun / atlatildi / temiz / olculemedi: bekleyen kapanır; AMA tur aşağıdaki NORMAL denetimden de geçer (denetçi bulgusu 1b/1c:
@@ -566,15 +671,23 @@ function main() {
     }
 
     const gorulen = gorulenOku(oturum)
-    const adaylar = [{ metin: tur.sonMetin, kaynak: 'son mesaj', kod: null }]
-    for (const m of tur.mesajlar) adaylar.push({ metin: m, kaynak: 'başka pencereye giden mesaj', kod: ozetKodu(m) })
+    // ARC-247: departmanın son mesajı Recep'in gördüğü yerdir (istek kırmızı, "OPS'a iletildi" bildirimi aynı turdaki SendMessage'la
+    // doğrulanır). Departmanın SendMessage'ı OPS'a giden yoldur: madde kart taşır, kart açık olur, Recep'e bağlılık aranmaz (F6).
+    // OPS ve rolsüz pencerede ikisi de eski denetimden geçer.
+    const adaylar = [{ metin: tur.sonMetin, kaynak: 'son mesaj', kod: null, departman, iletim: false }]
+    tur.mesajlar.forEach((m, i) => {
+      // G1: iletim modu yalnız OPS'a giden mesajda; departmanın başka alıcıya yazdığı mesaj eski (Recep'e bağlılık) kuralıyla denetlenir.
+      const iletim = departman && opsAlicisiMi(tur.alicilar[i])
+      adaylar.push({ metin: m, kaynak: 'başka pencereye giden mesaj', kod: ozetKodu(m), departman: iletim, iletim })
+    })
 
     const sorunlar = []
     let kaynak = ''
+    let kaynakDepartman = false
     let olculemedi = null
     for (const a of adaylar) {
       if (a.kod && gorulen.has(a.kod)) continue
-      const k = degerlendir(a.metin, kanbandanDogrula)
+      const k = degerlendir(a.metin, kanbandanDogrula, { departman: a.departman, iletim: a.iletim, mesajlar: tur.opsMesajlari })
       if (k.durum === 'atlatildi') {
         atlatmaKaydet(k.atlatmaSebebi, oturum)
         continue
@@ -582,7 +695,10 @@ function main() {
       if (k.olculemedi) olculemedi = k.olculemedi
       if (k.durum === 'blok') {
         sorunlar.push(...k.sorunlar)
-        kaynak = kaynak || a.kaynak
+        if (!kaynak) {
+          kaynak = a.kaynak
+          kaynakDepartman = a.departman && !a.iletim
+        }
         if (a.kod) gorulen.add(a.kod)
       }
     }
@@ -607,7 +723,7 @@ function main() {
         durumYaz('uyari', 'ek satır kaydı yazılamadı (tmp): kırmızı yeniden-yaz moduna düştü')
         process.stderr.write('[kartsiz-beklenti-kapisi] bekleyen kayit yazilamadi (' + bekleyenDizini() + '), ek satir akisi calismaz\n')
       }
-      process.stderr.write(engelMetni(sorunlar, kaynak) + '\n')
+      process.stderr.write(engelMetni(sorunlar, kaynak, { departman: kaynakDepartman }) + '\n')
       process.exit(2)
     }
     if (olculemedi) {
@@ -620,6 +736,6 @@ function main() {
   })
 }
 
-module.exports = { maddeleriCikar, degerlendir, kartBaslari, kanbandanDogrula, turuOku, yetkiDegerlendir, ekSatirKarar, EK_SATIR_AZAMI, EK_SATIR_DENEME, ONEKLER }
+module.exports = { maddeleriCikar, degerlendir, departmanMi, kartBaslari, kanbandanDogrula, turuOku, yetkiDegerlendir, ekSatirKarar, EK_SATIR_AZAMI, EK_SATIR_DENEME, ONEKLER }
 
 if (require.main === module) main()

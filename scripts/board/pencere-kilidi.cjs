@@ -263,7 +263,7 @@ function gelenKaydet(roller, simdi = Date.now(), dosya = gelenDosyasi()) {
   }
 }
 
-const ZAMANLANMIS_GOREV = /^\s*<scheduled-task\b/i
+const istemSinifi = require('./istem-sinifi.cjs')
 
 // Recep'in OLMAYAN metin blokları: kanca/araç/yardımcı enjeksiyonları. Bunlar Recep sözü sayılmaz.
 const ENJEKSIYON_BLOKLARI = [
@@ -291,7 +291,9 @@ function recepMetni(istem) {
   // talimatındaki "dokunma" her Pazartesi kilit koyuyordu. Bütünüyle Recep sözü değildir.
   // Bedel: etiketle başlayan istemde bloktan SONRA yazılan metin de düşer (103 gerçek örnekte 0 kez oluştu; kapanış
   // etiketine kadar kesmek ARC-213'teki sahte kapanış açığını geri getirirdi).
-  if (ZAMANLANMIS_GOREV.test(m)) return ''
+  // ARC-368: aynı kural bütün makine zarflarına (ortak sınıflayıcı): "Tool loaded.", "[SYSTEM NOTIFICATION",
+  // "[Subagent hand-back]" çerçeveleri blok olmadığı için Recep metni sayılıyordu (8 Aralık ölçümü).
+  if (istemSinifi.makineTuru(m)) return ''
   // Önce TAM enjeksiyon blokları atılır, sonra ilk departman mesajı açılışından kesilir, sonra kapanmamış herhangi bir
   // enjeksiyon açılışından itibaren her şey atılır (kapanmamış blok Recep metni olarak sızmasın; güvenlik incelemesi turu 2).
   const ilk = m.search(/<(?:cross-session-message|agent-message)\b/i)

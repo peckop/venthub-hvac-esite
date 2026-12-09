@@ -7,7 +7,7 @@
 > Tablolar henüz yok (M1/M2 migration'ları Altyapı'da, her biri sahip onayıyla); kolon adları taslaktan alındı,
 > tablolar inince bu cetvel migration'daki adlarla eşitlenir.
 >
-> **Sahibi:** KATALOG (içerik) · ALTYAPI (kapı testi ve RPC) · **Son doğrulama:** 2026-12-08 (KATALOG, KTL-129; §3 ALTYAPI M1 taslağıyla (ALT-245, PR 2807) eşitlendi;
+> **Sahibi:** KATALOG (içerik) · ALTYAPI (kapı testi ve RPC) · **Son doğrulama:** 2026-12-08 (KATALOG, KTL-129; §3 ve §3b ALTYAPI M1 revizyonuyla (ALT-245, PR 2807 head 268ef6ce2) eşitlendi;
 > beş koşulun durumu origin/master a251daacc üstünde salt okuma ile ölçüldü; kolonlar şema taslağına karşı, tablolar henüz yok)
 
 ## 1. Model
@@ -51,14 +51,17 @@ reddedilir. Ayrım RPC'ye verilen çağrı kaynağıyla yapılır (§5).
 | Tablo | P (paket) | Y (panel) | S (sistem) | F |
 |---|---|---|---|---|
 | ortak (her tablo) | `kaynak` | `durum` (taslak/yayinda/arsiv) | `id`, `tenant_id`, `created_at`, `updated_at` | — |
-| katalog_kategori | `ust_id`, `kademe`, `kod`, `slug_tr/en`, `ad_tr/en`, `kisa_ad_tr/en`, `ikon`, `gorsel_yol`, `aciklama_tr/en`, `kart_kolonlari[]` | `sira` | — | — |
-| katalog_kategori_sss | `kategori_id`, `soru_tr/en`, `cevap_tr/en` | `sira` | — | — |
+| katalog_kategori | `ust_id` (birincil ebeveyn), `kademe`, `kod`, `baslik`, `slug_tr/en`, `ad_tr/en`, `kisa_ad_tr/en`, `ikon`, `gorsel_yol`, `aciklama_tr/en`, `kart_kolonlari[]` | `sira` | — | — |
+| katalog_kategori_baglanti (ikinci yerleşim, kategori → kategori) | `kategori_id`, `ebeveyn_id`, `sira` | — | — | — |
+| katalog_kategori_aile_baglanti (M2; seri → kategori çapraz bağı) | `kategori_id`, `aile_id`, `sira` | — | — | — |
+| katalog_kategori_sss | `kategori_id`, `soru_tr/en`, `cevap_tr/en`, `sira` (kategori başına sil-yaz; `(tenant, kategori, sira)` UNIQUE) | — | — | — |
+| katalog_ust_aile | `kod`, `ad`, `slug_tr/en`, `sira` | — | — | — |
 | katalog_marka | `kod`, `ad`, `slug`, `logo_yol`, `foto_yollari[]`, `mensei_tr/en`, `kurulus_yili`, `merkez`, `grup`, `web_url` | `yetkili_distributor`, `sira` | — | — |
-| katalog_aile | `marka_id`, `kategori_id`, `seri_kodu`, `ad_tr/en`, `kisa_ad_tr/en`, `slug_tr/en`, `aciklama_tr/en`, `kapak_gorsel_yol` | `sira` | — | — |
-| katalog_model | `aile_id`, `sku`, `model_kodu`, `ad_tr/en`, `kisa_aciklama_tr/en`, `slug_tr/en`, `teknik` (jsonb) | `teklif_modu`, `kdv_orani` | — | — |
+| katalog_aile | `kod` (seri kimliği = Design adres.json aile anahtarı; upsert hedefi, §4 adres dondurmasına tabi), `marka_id`, `kategori_id`, `ust_aile_id`, `seri_kodu` (nullable), `ad_tr/en`, `kisa_ad_tr/en`, `slug_tr/en`, `aciklama_tr/en`, `kapak_gorsel_yol` | `sira` | — | — |
+| katalog_model | `aile_id`, `sku`, `model_kodu`, `ad_tr/en`, `kisa_aciklama_tr/en`, `slug_tr/en`, `teknik` (jsonb), `ekstra`, `kontrol`, M2: `hiz_profili`, `isi_egrisi` (+ kaynak) | `teklif_modu`, `kdv_orani` | — | — |
 | katalog_model_stok (ortak satırın istisnası: `model_id` PK; `id`, `durum`, `kaynak` yok, `tenant_id` var) | — | `stok_adedi`, `dusuk_stok_esigi`, `depo_yeri`, `barkod` | `model_id`, `tenant_id`, `created_at`, `updated_at` | — |
-| katalog_model_gorsel | `model_id`, `yol`, `sira`, `alt_tr/en` | — | — | — |
-| katalog_model_kademe | tüm kolonlar (`model_id`, `kademe_no` … `kalite`) | — | — | — |
+| katalog_model_gorsel | `model_id`, `yol`, `foto_turu` (`model`/`seri`), `sira`, `alt_tr/en` | — | — | — |
+| katalog_model_kademe | tüm kolonlar (`model_id`, `kademe_no` … `kalite`, `etiket_tr/en`, `basinc_turu`, `ses_lw/lp`) | — | — | — |
 | katalog_ozellik (+_deger, +_grup) | tüm kolonlar | — | — | — |
 | uygulama_* tabloları (kumesi, alani, bolumu, bolum_kalemi, mahal, mahal_parca), katalog_aile_uygulama | tüm kolonlar (`sira` dahil; `adres_tr/en` Design adres.json `uygulama` bloğundan) | — | — | — |
 | katalog_fiyat_listesi | — | tüm kolonlar | — | — |
@@ -72,6 +75,28 @@ Açık kalemler (taslakta karar yok; tablolar inmeden kapanır):
   varsayılanı (teklif modu açık, KDV 20) bırakır, yazmaz.
 - `katalog_model_gorsel.sira`: P yazıldı (UnoPIM galeri sırası). Panelde sıralama istenirse Y'ye geçer.
 - `katalog_kategori.sira` ve `katalog_aile.sira`: vitrin düzeni olduğu için Y yazıldı.
+
+## 3b. Paket eşleme kuralları (Design kaynağı → M1 kolonu)
+
+Kaynak: Design Venthub New veri dosyaları (`katalog-2026-10-04.json`, `katalog-grup-*.json`, `lineo-quiet-veri-*.json`,
+`uygulama-alani.json`, adres.json). Her kural M1 şemasına (ALT-245, PR 2807 head 268ef6ce2) karşı ölçüldü
+(KTL-129, 8 Aralık 2026: 26 tablo, 14 temiz, 12 bulgu, engel 0). Kural paket üreticisinde uygulanır; kaynak düzelmez.
+
+| Konu | Kural | Ölçüm |
+|---|---|---|
+| Adres esası | Slug ve adres için adres.json esas alınır; katalog.json ile farklıysa adres.json kazanır ve fark Design'a bildirilir. | 7 dal ve 2 kök farklı |
+| Aile kimliği | `katalog_aile.kod` = adres.json aile anahtarı. `seri_kodu` kaynaktaki `kod` alanıdır; boşsa NULL kalır. | 104/104 tekil; seri_kodu 56/104 boş |
+| Model–aile bağı | Model ile aile arasındaki bağ `urun.f` alanından kurulur. adres.json'daki aile bilgisi bundan farklıysa sarı uyarı verilir. | 11 bayat bağ |
+| Üst aile | Bağ seri kaydının `aile` alanından kurulur. `aileSayfa.seriler` listesi yalnız denetim içindir; seri kaydıyla tutmazsa sarı uyarı verilir. | 17 üst aile, 54 seri |
+| Kategori ebeveyni | `ust_id` birincil ebeveyndir. Aynı yaprağın ikinci yerleşimi `katalog_kategori_baglanti` tablosuna girer. Sayfası olmayan düğüm `baslik=true` olur. | 4 yaprak iki ebeveynli, 2 başlık düğümü |
+| Grup bağlantısı | Kaynaktaki `baglanti` girdisi tür (kategori) ise `katalog_kategori_baglanti`'ya girer. Seri ise M2'deki `katalog_kategori_aile_baglanti`'ya girer. | 2 kategori bağı, 2 seri bağı |
+| Foto türü | `urun.g` → `model`; `urun.gs` → `seri`; `gs` boşsa `aile.g` → `seri`. `urun.g` zaten `aile.g`'yi içeriyorsa o yol model olarak kalır, aynı modele seri satırı olarak eklenmez. Bir modelde tekrar eden yol tekilleştirilir. Lineo `gorsel[].tur='urun'` → `model`. | g ile gs çakışması 0; 314 modelde g aile kapağını içeriyor; VRT-16258'de tekrar |
+| Görsel yolu | Yalnız `https://medya.venthub.com.tr/` altındaki yollar kabul edilir. Göreli prototip yolu (`../../assets/...`) önce R2'ye yüklenir, sonra medya adresine çevrilir; medyada olmayan yol kırmızıdır. | 1836 + 98 + 29 yolun hepsi desene uyuyor; 3 hikâye görseli göreli yol |
+| Eğri kaynağı | Eğri kaynağı `urun.c` alanıdır (`pq`, `hiz`, `isi`). Kaynak şu sırayla aranır: `urun._kaynak` → lineo dosyasındaki `kaynak[sku]` → `aile.kaynak` ya da `aile._kaynak`. Hiçbiri yoksa eğri yüklenmez. Teknik alandan üretilen eğri `{tur:'turetilmis', yontem}` kaynağıyla yazılır. | 718 pq eğrisinden 133'ü kaynaksız; 8 hiz ve 13 isi eğrisinin hepsi kaynaksız |
+| Lineo kademeleri | Lineo dosyası varsa onun 3 kademesi yazılır, `urun.c` eğrisi atlanır (aynı eğrinin ikinci kaydı olurdu). | 12 model |
+| Ses | `ses_lw` ve `ses_lp` kademe başına nesne olarak yazılır: `{emis, ufleme, govde}`. Lineo'daki dizi biçimi kademe indeksine göre açılır. | lineo 12 model |
+| Durum | `onayli` → `yayinda`. Adresi olmayan alan `taslak` kalır (endustriyel-havalandirma, duman-egzoz). Model ve aile: UnoPIM `status=true` ve Design adres.json'da adres varsa `yayinda`, yoksa `taslak`. Design'ın durum metni (`plan-442`, `uretildi`, aile durumları) kolona yazılmaz, yalnız denetimde okunur (OPS kararı, 8 Aralık 2026, bulgu B4). | uygulama_alani 11/11; model durum metni 442 + 724, aile 19 değer |
+| Boş metin | Kaynaktaki boş metin (`""`) NULL yazılır; örnekler avens `web_url` ve boş birim. | — |
 
 ## 4. Kimlik, adres ve ad politikası (beş koşulun beşincisi)
 

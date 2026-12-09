@@ -23,7 +23,8 @@
 | Giden e-posta | Resend — **alan adı doğrulanmamış** | `resend._domainkey` yok, `_dmarc` yok | REC-368 |
 | Ziyaretçi analitiği | `@vercel/analytics` bileşeni var, **projede Web Analytics açık değil** | Vercel API `count_pageviews` → 404 "Web Analytics not found" | Veri toplamıyor → sökülür (§B4) |
 | Görsel optimizasyonu | **Kapalı** (`next.config.mjs` `images.unoptimized: true`) | Hobby dönüşüm kotası (5000) köprüsü | Sağlayıcı seçilince yeniden değerlendirilir |
-| Medya (katalog PDF'i, model görseli) | **Cloudflare R2**, iki kova: `venthub-katalog` (22 PDF) → `katalog.venthub.com.tr`, `venthub-gorsel` (675 görsel + 675 WebP) → `medya.venthub.com.tr`; ikisi de özel alan adıyla **açık**, `r2.dev` kapalı (21 Kasım 2026) | 21 Kasım yerel kayıt `C:/tmp/ktl100-out/yukle-manifest.jsonl` (geçici; kalıcı kanıt KTL-100 notu; 697 satır, hepsi `yuklendi`, 21 Kasım 15:28-15:54); açık olması ve WebP sayısı OPS ölçümü (21 Kasım) | Kural §B7. `venthub-yedek` kovası **AÇILMADI**, bu cetvelde yoktur |
+| Bugünkü sitenin ürün görselleri | **Supabase storage**, `product-images` kovası (1188 nesne; 1146'sı `product_images` tablosunda kova içi göreli yol, 42 yetim) + `category-images` (3) | Katalog KTL-133, 2026-12-08 salt okuma: 10 canlı sayfada 132/132 görsel adresi bu kovadan | Karar 339 (21 Kasım): bu görsellere dokunulmaz. Veritabanı taşımasında canlı veri olarak birlikte taşınır (`docs/plans/supabase-tr-kendi-barindirma-2026-12-08.md` §5, ALT-250) |
+| Medya (katalog PDF'i, yeni sitenin model görseli) | **Cloudflare R2**, iki kova: `venthub-katalog` (22 PDF) → `katalog.venthub.com.tr`, `venthub-gorsel` (21 Kasım: 675 görsel + 675 WebP; 24 ve 26 Kasım yüklemeleriyle büyüdü, **güncel sayı ölçülmedi**) → `medya.venthub.com.tr`; ikisi de özel alan adıyla **açık**, `r2.dev` kapalı (21 Kasım 2026) | 21 Kasım yerel kayıt `C:/tmp/ktl100-out/yukle-manifest.jsonl` (geçici; kalıcı kanıt KTL-100 notu; 697 satır, hepsi `yuklendi`, 21 Kasım 15:28-15:54); açık olması ve WebP sayısı OPS ölçümü (21 Kasım) | Kural §B7. `venthub-yedek` kovası **AÇILMADI**, bu cetvelde yoktur |
 
 ## B2 — Site adresi derleme anında VERİLİR (DEĞİŞMEZ)
 
@@ -88,7 +89,10 @@ değildir ama ilk isteklerin yavaş olacağı bilinir.
 `venthub-gorsel` (675 görsel) `https://medya.venthub.com.tr`, `venthub-katalog` (22 PDF) `https://katalog.venthub.com.tr`
 adresinden sunulur; en düşük TLS sürümü 1.2. `r2.dev` genel adresi **kapalı**; API anahtarı **yok**.
 `venthub-gorsel` kovasında 675 asıl dosyaya ek olarak **aynı anahtarlı 675 WebP** vardır (kalite 82, toplam 19,1 MiB);
-asıl dosyalar silinmedi. Görsel biçimi ve adres kuralı: `product-image-standard.md`. Harcama tavanı yok, bütçe uyarısı
+asıl dosyalar silinmedi. ⚠ **Bu sayılar 21 Kasım'a aittir;** kova 24 ve 26 Kasım yüklemeleriyle büyüdü. Güncel
+nesne sayısı 2026-12-08'de **ölçülmedi**: kovaya okuma anahtarı yok (yukarıda "API anahtarı yok"), ALTYAPI'nın R2
+listeleme yolu yok; sayı yükleme kayıtlarının sahibi Katalog'dan ya da Cloudflare panelinden alınır (ALT-250).
+Bu kova yeni sitenin ve kataloğun deposudur; bugünkü site ürün görsellerini Supabase storage'dan sunar (§B1). Görsel biçimi ve adres kuralı: `product-image-standard.md`. Harcama tavanı yok, bütçe uyarısı
 kurulmadı. Yükleme kaydı `yukle-manifest.jsonl`
 (21 Kasım yerel kayıt, `C:/tmp` geçici; kalıcı kanıt KTL-100 kanıt notudur, bu dosya değil):
 697 satır (22 + 675), her satırda kova, anahtar, bayt, `sha256`, tür, sonuç ve saat. `venthub-yedek` adlı bir kova
