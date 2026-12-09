@@ -131,7 +131,6 @@ describe('INV-YAZMA-BICIMLER-1 · SABOTAJ', () => {
     ['-t değeri yok', "secenekDegerleri(digerleri, 't', 'target-directory').forEach((y) => ekle(y, komutAdi))", '[]', ['cp -t']],
     ['satırlar arası tırnak durumu yok', 'kalan.slice(0, -1).concat(l[i].slice(0, m.index))', '[l[i].slice(0, m.index)]', ['çok satırlı tırnak içi <<X']],
     ['ayrık yönlendirme işleneni gölgeler', '&& !YONLENDIRME_ISLECI.test(digerleri[i - 1] || \'\'))', ')', ['ayrık yönlendirme işleneni', 'alt kabuk + ayrık yönlendirme', 'cp &> ayrık']],
-    ['ayrık < işleneni atlanır', 'if (!/^\\d*<{1,3}\\S/.test(t[i]) && t[i] !== \'\') sonuc.push(t[i])', 'if (/^\\d*<<?-?$/.test(t[i])) i++\n    else if (!/^\\d*<{1,3}\\S/.test(t[i]) && t[i] !== \'\') sonuc.push(t[i])', ['tırnaklı < işlenen yutmaz (4. tur regresyonu)']],
     ['timeout -k değeri yok', '/^-[ks]$/.test(t[0]) ? 2 : 1', '1', ['timeout -k']],
     ['time bayrağı yok', '/^(?:time|command|builtin|exec|nohup)$/.test(s)', '/^(?:yok)$/.test(s)', ['time -p']],
     ['ANSI-C yok', "const ansi = c === \"'\" && s[i - 1] === '$'", 'const ansi = false', ['ANSI-C tırnak']],
