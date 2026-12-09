@@ -296,7 +296,8 @@ function heredocsuz(k) {
   for (let i = 0; i < l.length; i++) {
     kalan.push(l[i])
     const m = /(?<!<)<<(?!<)-?\s*['"]?\\?([A-Za-z_][\w-]*)/.exec(l[i])
-    if (!m) continue
+    // Tırnak ya da yorum içindeki `<<X` heredoc değildir; gövde atılırsa sonraki satırlar ek taramadan gizlenir (ARC-394).
+    if (!m || !kabukDuzeyindeMi(l[i].slice(0, m.index))) continue
     let j = i + 1
     while (j < l.length && l[j].trim() !== m[1]) j++
     if (j < l.length) i = j
@@ -312,13 +313,14 @@ function heredocsuz(k) {
 function tirnaksizYonlendirmeler(s) {
   const hedefler = []
   let tirnak = null
+  let ansiTirnak = false
   // Kelime başı ayracBol'daki gibi izlenir: `a \<satır sonu>#b` yorum değildir, satır devamı durumu korur. Yorum içindeki
   // satır sonu `\` devam ETTİRMEZ; bu yüzden devam çiftleri baştan silinmez (güvenlik incelemesi, 7f7f76410).
   let basta = true
   for (let i = 0; i < s.length; i++) {
     const c = s[i]
     if (tirnak) {
-      if (c === '\\' && tirnak === '"') i++
+      if (c === '\\' && (tirnak === '"' || ansiTirnak)) i++
       else if (c === tirnak) tirnak = null
       continue
     }
@@ -326,11 +328,14 @@ function tirnaksizYonlendirmeler(s) {
       i++
       continue
     }
+    const ansi = c === "'" && s[i - 1] === '$' // ANSI-C `$'a\'b'`: içinde `\` kaçırır (ARC-394)
     const kelimeBasi = basta
     basta = /[ \t\n;&|()<>]/.test(c)
     if (c === '\\') i++
-    else if (c === '"' || c === "'") tirnak = c
-    else if (c === '#' && kelimeBasi) {
+    else if (c === '"' || c === "'") {
+      tirnak = c
+      ansiTirnak = ansi
+    } else if (c === '#' && kelimeBasi) {
       while (i + 1 < s.length && s[i + 1] !== '\n') i++
     } else if (c === '>') {
       let j = i + 1
@@ -411,16 +416,70 @@ function yazmaHedefleri(komut, derinlik = 0) {
   return sonuc
 }
 
+/** Komut adından önce gelen sözcükler: (ARC-394) bunlar komut değildir, soyulur. */
+const ONEK_SOZCUK = /^(?:then|do|else|elif|if|while|until|!|time|nohup|exec|command|builtin|sudo|doas|env|nice)$/
+/** sudo/doas bayraklarından değer alanlar (`sudo -u x cp ...`). */
+const ONEK_DEGERLI = /^-[ughprtCDRTU]$/
+
+/**
+ * Komut adının önündeki `(`, `{`, then/do/else/if, `VAR=x`, sudo/env/time soyulur; girdi yönlendirmeleri (`<<EOF`, `< dosya`)
+ * atılır. Geri dönen dizinin ilk sözcüğü gerçek komuttur. Sonda `)`/`}` yalnız başta `(`/`{` varsa soyulur.
+ */
+function soy(tokenlar) {
+  const t = [...tokenlar]
+  let kapanis = false
+  while (t.length) {
+    const s = t[0]
+    if (/^[({]+$/.test(s)) {
+      kapanis = true
+      t.shift()
+    } else if (/^[({]+./.test(s)) {
+      kapanis = true
+      t[0] = s.replace(/^[({]+/, '')
+    } else if (ONEK_SOZCUK.test(s)) {
+      t.shift()
+      if (/^(?:sudo|doas)$/.test(s)) while (t.length && t[0].startsWith('-')) t.splice(0, ONEK_DEGERLI.test(t[0]) ? 2 : 1)
+    } else if (/^[A-Za-z_]\w*=/.test(s)) t.shift()
+    else break
+  }
+  if (kapanis && t.length) t[t.length - 1] = t[t.length - 1].replace(/[)}]+$/, '')
+  const sonuc = []
+  for (let i = 0; i < t.length; i++) {
+    if (/^\d*<<?-?$/.test(t[i])) i++ // `<<` ve `<` ayrık işlenenli
+    else if (!/^\d*<{1,3}\S/.test(t[i])) sonuc.push(t[i])
+  }
+  return sonuc
+}
+
+/** `-o X`, `-oX`, `-so X` (kısa grup sonu), `--output X`, `--output=X` değerleri. */
+function secenekDegerleri(t, kisa, uzun) {
+  const v = []
+  const kisaGrup = new RegExp(`^-[A-Za-z]*${kisa}$`)
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === `--${uzun}`) t[i + 1] && v.push(t[++i])
+    else if (t[i].startsWith(`--${uzun}=`)) v.push(t[i].slice(uzun.length + 3))
+    else if (kisaGrup.test(t[i])) t[i + 1] && v.push(t[++i])
+    else if (t[i].startsWith(`-${kisa}`) && t[i].length > 2 && t[i][1] !== '-') v.push(t[i].slice(2))
+  }
+  return v
+}
+
 function tekGecis(komut, bolucu) {
   const hedefler = []
   const cozulemeyen = []
   const sebepler = []
   let yazmaVar = false
 
-  const { segmentler, heredoc } = segmentle(komut, bolucu)
+  const secim = segmentle(komut, bolucu)
+  const heredoc = secim.heredoc
+  // Heredoc'lu komut tek parça kalır (yorumlayıcı gövdesi imzası için); komut adı kolları için gövdesiz hâli ayrıca bölünür.
+  // Yoksa `cat <<E ... E` sonrası ya da `cp a f <<E` komutu yalnız ilk sözcükten okunurdu (ARC-394).
+  const segmentler = heredoc
+    ? [...secim.segmentler, ...bolucu(heredocsuz(String(komut))).filter((s) => s.trim())]
+    : secim.segmentler
 
   for (const segment of segmentler) {
-    const tokenlar = parcala(segment)
+    const tokenlar = soy(parcala(segment))
     if (!tokenlar.length) continue
 
     const komutAdi = (tokenlar[0].split(/[\\/]/).pop() || '').toLowerCase()
@@ -456,11 +515,24 @@ function tekGecis(komut, bolucu) {
         // mv kaynağı da siler: kaynaklar da hedeftir (ARC-392). Kaynaklar segmentin İLK komutundan okunur: ayracBol yorumu
         // tırnak bilerek atar (tırnaklı "#ad" kaynaktır), bölünmeyen heredoc segmentinde gövde sözcükleri girmez.
         if (komutAdi === 'mv') {
-          for (const y of parcala(ayracBol(segment).find((s) => s.trim()) || '').slice(1)) {
+          for (const y of soy(parcala(ayracBol(segment).find((s) => s.trim()) || '')).slice(1)) {
             if (!bayrakMi(y) && !/^\d*[<>]/.test(y)) ekle(y, komutAdi)
           }
         }
       } else if (bayraksiz.length) cozulemedi(komutAdi + ' hedefi cikarilamadi')
+    } else if (komutAdi === 'ln' || komutAdi === 'install') {
+      // Son bayraksız sözcük hedeftir (ARC-394). `ln -t DIR` / `--target-directory` hedefi bayrak değeridir.
+      const t = secenekDegerleri(digerleri, 't', 'target-directory')
+      if (t.length) t.forEach((y) => ekle(y, komutAdi))
+      else if (bayraksiz.length >= 2) ekle(bayraksiz[bayraksiz.length - 1], komutAdi)
+      else if (bayraksiz.length) cozulemedi(komutAdi + ' hedefi cikarilamadi')
+    } else if (komutAdi === 'curl' || komutAdi === 'wget' || komutAdi === 'sort') {
+      // Çıktıyı dosyaya yazan seçenekler: curl -o/--output, wget -O/--output-document, sort -o/--output (ARC-394).
+      const degerler =
+        komutAdi === 'wget'
+          ? secenekDegerleri(digerleri, 'O', 'output-document')
+          : secenekDegerleri(digerleri, 'o', 'output')
+      degerler.forEach((y) => ekle(y, komutAdi + ' -o'))
     } else if (komutAdi === 'dd') {
       const of = digerleri.find((t) => t.startsWith('of='))
       if (of) ekle(of.slice(3), 'dd of=')
