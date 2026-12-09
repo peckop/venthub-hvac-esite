@@ -220,7 +220,8 @@ function tabloHatalari(zincir: Mig[]): string[] {
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 function tipHatalari(tipMetni: string): string[] {
-  const m = new RegExp(`\\b${FONK}: \\{\\s*Args: never\\s*Returns: \\{([\\s\\S]*?)\\}\\[\\]\\s*\\}`).exec(tipMetni)
+  // URN-178: yeni tip üreticisi argümansız işlevi `Args: Record<PropertyKey, never>` yazar; iki biçim de kabul.
+  const m = new RegExp(`\\b${FONK}: \\{\\s*Args: (?:never|Record<PropertyKey, never>)\\s*Returns: \\{([\\s\\S]*?)\\}\\[\\]\\s*\\}`).exec(tipMetni)
   if (!m) return [`(t) tip dosyasinda ${FONK} yok ya da bicimi "Args: never / Returns: {...}[]" degil`]
   const alanlar = [...m[1].matchAll(/^\s*([a-z_]+): ([a-z]+)\s*$/gm)].map((x) => `${x[1]}: ${x[2]}`).sort()
   // uuid ve text, üretilmiş tiplerde `string` olur.
@@ -608,7 +609,7 @@ describe('INV-TAKMA-AD-LISTE-1 · url_takma_adlari_listele() sözleşmesi', () =
       expect(tipHatalari(bozulan).join('\n')).toMatch(/\(t\) tip dosyasi kolonlari/)
     })
     it('tip dosyasında Args: never yerine parametre → KIRMIZI', () => {
-      const bozulan = tipIslevBlogu((b) => b.replace(/Args: never/, 'Args: { p_x: string }'))
+      const bozulan = tipIslevBlogu((b) => b.replace(/Args: (?:never|Record<PropertyKey, never>)/, 'Args: { p_x: string }'))
       expect(bozulan).not.toBe(tipMetni)
       expect(tipHatalari(bozulan).join('\n')).toMatch(/\(t\) tip dosyasinda/)
     })
