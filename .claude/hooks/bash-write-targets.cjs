@@ -55,8 +55,7 @@ function parcala(segment) {
     }
     if (ch === '"' || ch === "'") {
       tirnak = ch
-      // Yalnız sözcüğü tırnakla BAŞLAYAN işleç gibi görünür; `>"/dev/null"` gerçek işleçtir (güvenlik incelemesi 3).
-      if (!cari) tirnakli = true
+      tirnakli = true
       continue
     }
     if (/\s/.test(ch)) {
