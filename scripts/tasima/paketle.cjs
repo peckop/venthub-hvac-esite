@@ -358,7 +358,7 @@ function aracKopyala(pkgDir, ic) {
       '',
       'YENİ MAKİNEDE (Git, GitHub CLI ve Node kurulu; "gh auth login" yapılmış olmalı):',
       '  1) node arac/kur.cjs --kaynak <bu klasör ya da üstü>                (KURU KOŞUM: ne yapacağını yazar)',
-      '  2) node arac/kur.cjs --gercek --kaynak <...> [--uzerine-yaz]        (sır parçası için gpg parola penceresi açılır)',
+      '  2) node arac/kur.cjs --gercek --kaynak <...> [--uzerine-yaz]        (sırlar ve ayar parçası için gpg parola penceresi açılır)',
       '  3) pnpm install --frozen-lockfile --prefer-offline  (depo içinde)  ·  node scripts/tasima/dogrula.cjs --karsilastir <eski ölçüm json>',
       '',
       'icindekiler.json = her dosyanın yolu, boyutu, sha256\'sı. Bu dosya YOKSA paket yarımdır, kurulmaz.',

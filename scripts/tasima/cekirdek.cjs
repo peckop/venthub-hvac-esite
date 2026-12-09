@@ -628,6 +628,10 @@ function gpgSifrele(girdiBuffer, cikisYol, gpgYol, onArg = [], alici = null) {
   if (r.error || r.status !== 0 || !r.stdout || r.stdout.length === 0) {
     throw new Error(`gpg şifreleme başarısız (çıkış ${r.status}${r.error ? `, ${r.error.message}` : ''}); parola girilmediyse ya da iptal edildiyse bu beklenen sonuçtur`)
   }
+  // Çıktı DİSKE YAZILMADAN önce bellekte doğrulanır (PR 2850 denetim bulgusu): çıkış 0 ile düz bayt basan bir gpg'de
+  // düz içerik .gpg adıyla hedefe (Drive) bir an bile inmemeli; süreç o arada ölse iz kalırdı.
+  const sifreliMi = alici ? openpgpAsimetrikMi(r.stdout) : openpgpSimetrikOzet(r.stdout.subarray(0, 64)).sifreli
+  if (!sifreliMi) throw new Error(`gpg çıktısı ${alici ? 'açık anahtarlı' : 'simetrik'} şifreli paket değil; hiçbir şey yazılmadı`)
   fs.writeFileSync(gecici, r.stdout)
   fs.renameSync(gecici, cikisYol)
 }

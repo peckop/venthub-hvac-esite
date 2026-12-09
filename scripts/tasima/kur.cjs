@@ -179,7 +179,7 @@ function planYazdir(ic, pkg, yeni, esleme, sec, a) {
     }
   }
   log('')
-  log('Gerçek koşum: aynı komut + --gercek (sır parçası varsa gpg parola penceresi açılır).')
+  log('Gerçek koşum: aynı komut + --gercek (sırlar ve ayar parçası için gpg parola penceresi açılır).')
 }
 
 function hedefHaritasi(yeni) {
@@ -457,7 +457,7 @@ function gercekKos(ic, pkg, yeni, esleme, sec, a) {
   for (const ad of SIRA) {
     const p = ic.parcalar.find((x) => x.ad === ad)
     if (!p || !secilen(ad)) continue
-    if (p.sifreli) log(`${ad.padEnd(10)}: gpg parola penceresi açılacak, parolayı SİZ yazın…`)
+    if (p.sifreli) log(`${ad.padEnd(10)}: gpg ile çözülüyor (${String(p.sifre || '').startsWith('gpg-acik-anahtar') ? 'özel anahtar parolası sorulabilir' : 'parola penceresi açılacak'}, parolayı SİZ yazın)…`)
     const n = cikarParca(pkg, p, kayitlar, kokHaritasi, esleme, uzerineYaz, cikanlar, gpg)
     log(`açıldı    : ${ad.padEnd(11)} ${n} dosya yazıldı (${p.dosyaSayisi - n} zaten aynıydı)`)
   }
