@@ -1,6 +1,6 @@
 # Ölçüm defteri: e-Fatura / e-Arşiv / muhasebe / ERP / sunucu
 
-Sahibi: OPS · Son doğrulama: 2026-12-09 · Kaynak: Recep 09-29 "önceki ve şimdiki ölçümleri bir md'de birleştir"
+Sahibi: OPS · Son doğrulama: 2026-11-27 · Kaynak: sahibin 29 Eylül isteği (önceki ve şimdiki ölçümler tek dosyada birleşsin)
 Son ölçüm: 2026-09-29 (OPS, 3 Sonnet web araştırması). Bağlam: ŞİRKET KURULMADI, muhasebe programı yok, tek operatör, az sipariş (bkz. sirket-kurulmadi-satis-hazirligi).
 
 ## ÖNCE BURAYI OKU — ERP'de bugüne kadar ne kararlaştırıldı (sade özet, güncel: 2026-12-09)
