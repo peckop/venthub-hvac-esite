@@ -137,9 +137,12 @@ function tarGpg({ ust, ad, cikis, anahtar, gpg, sikistirma, gpgOnArg = [], zaman
     // güven sorusunu, --yes üzerine yazma sorusunu, --no-tty terminal açmayı kapatır.
     const gpgArg = [...gpgOnArg, '--yes', '--no-tty', '--trust-model', 'always', '-r', anahtar]
     if (!sikistirma) gpgArg.push('--compress-algo', 'none')
-    gpgArg.push('--encrypt', '-o', cikis)
+    // Çıktı YOLU gpg'ye verilmez: Git'in MSYS gpg'si argümandaki kesme işaretini siler ("Drive'ım" → "Driveım",
+    // 9 Aralık gerçek bağlam koşusunda ölçüldü; 7 Kasım provasındaki tuzağın aynısı). Dosyayı Node açar, gpg stdout'a yazar.
+    gpgArg.push('--encrypt')
+    const cikisFd = fs.openSync(cikis, 'w')
     const tar = spawn(tarBul(), ['-cf', '-', '-C', ust, ad], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
-    const g = spawn(gpg, gpgArg, { stdio: ['pipe', 'ignore', hataFd], windowsHide: true })
+    const g = spawn(gpg, gpgArg, { stdio: ['pipe', cikisFd, hataFd], windowsHide: true })
     let tarHata = ''
     let boruHata = ''
     tar.stderr.on('data', (d) => (tarHata += d))
@@ -171,6 +174,13 @@ function tarGpg({ ust, ad, cikis, anahtar, gpg, sikistirma, gpgOnArg = [], zaman
       clearTimeout(saat)
       try {
         fs.closeSync(hataFd)
+      } catch {
+        /* zaten kapalı */
+      }
+      try {
+        fs.closeSync(cikisFd)
+        // Çıktı dosyasını Node açtı: başarısızlıkta yarım/boş dosya bırakılmaz.
+        if (tarKod !== 0 || gpgKod !== 0) fs.rmSync(cikis, { force: true })
       } catch {
         /* zaten kapalı */
       }

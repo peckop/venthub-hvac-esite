@@ -154,6 +154,27 @@ describe('INV-TASIMA-2 · gunluk-yedek saklama ve git aralığı', () => {
     expect(fs.existsSync(cikis)).toBe(false)
   })
 
+  it('çıktı yolu gpg argümanına girmez: kesme işaretli hedef ("Drive\'ım") doğru dosyaya yazılır', async () => {
+    const ust = dizin()
+    dosya(path.join(ust, 'p'), 'a.txt', 0, 'veri')
+    const hedef = path.join(dizin(), "Drive'ım")
+    fs.mkdirSync(hedef)
+    const cikis = path.join(hedef, 'c.tar.gpg.tmp')
+    const r = await G.tarGpg({
+      ust,
+      ad: 'p',
+      cikis,
+      anahtar: 'A'.repeat(40),
+      gpg: process.execPath, // sahte gpg: stdin'i stdout'a aktarır; yol argümanda olsaydı burada kullanılamazdı
+      gpgOnArg: ['-e', 'process.stdin.pipe(process.stdout)', '--'],
+      sikistirma: true,
+      zamanAsimiMs: 60_000,
+    })
+    expect(r.tarKod).toBe(0)
+    expect(r.gpgKod).toBe(0)
+    expect(fs.statSync(cikis).size).toBeGreaterThan(0)
+  })
+
   it('zaman aşımı: asılı gpg sonsuz bekletmez, söz -1 ile çözülür', async () => {
     const ust = dizin()
     dosya(path.join(ust, 'p'), 'a.txt', 0, 'x')
