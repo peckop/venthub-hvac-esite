@@ -61,8 +61,17 @@ function bayatTmpTemizle(hedef) {
   } catch {
     return []
   }
-  const silinen = adlar.filter((a) => Object.values(ONEK).some((o) => a.startsWith(o)) && a.endsWith(`${UZANTI}.tmp`))
-  for (const a of silinen) fs.rmSync(path.join(hedef, a), { force: true })
+  const adaylar = adlar.filter((a) => Object.values(ONEK).some((o) => a.startsWith(o)) && a.endsWith(`${UZANTI}.tmp`))
+  const silinen = []
+  for (const a of adaylar) {
+    // Kilitli (ya da eşzamanlı bir koşunun canlı) .tmp o geceki yedeği düşürmesin: atla.
+    try {
+      fs.rmSync(path.join(hedef, a), { force: true })
+      silinen.push(a)
+    } catch {
+      /* kilitli: bir sonraki koşu dener */
+    }
+  }
   return silinen
 }
 
@@ -213,7 +222,23 @@ function paketle(gecici, parca) {
 
 async function birTur(tur, a, gpg) {
   const gecici = fs.mkdtempSync(path.join(a.gecici || os.tmpdir(), `gunluk-${tur}-`))
+  let kod = 1
   try {
+    kod = await birTurIc(tur, a, gpg, gecici)
+  } finally {
+    try {
+      fs.rmSync(gecici, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
+    } catch (e) {
+      // Düz sır yerelde kaldı: görev yeşil görünmemeli (bağımsız denetim gözlemi).
+      log(`gunluk-yedek [${tur}]: HATA geçici düz paket silinemedi (${gecici}): ${e.code || e.message}`)
+      kod = 1
+    }
+  }
+  return kod
+}
+
+async function birTurIc(tur, a, gpg, gecici) {
+  {
     const p = paketle(gecici, tur)
     const ozet = p.cikti.split('\n').filter((s) => /PAKET TAMAM|KIRMIZI|parça \d|git \S/.test(s))
     for (const s of ozet) log(`  [${tur}] ${s.trim()}`)
@@ -245,12 +270,6 @@ async function birTur(tur, a, gpg) {
         (silinen.length ? ` · budanan ${silinen.length}: ${silinen.join(', ')}` : ''),
     )
     return p.kod === 1 ? 1 : 0
-  } finally {
-    try {
-      fs.rmSync(gecici, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
-    } catch (e) {
-      log(`gunluk-yedek [${tur}]: UYARI geçici düz paket silinemedi (${gecici}): ${e.code || e.message}`)
-    }
   }
 }
 
