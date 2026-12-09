@@ -1,9 +1,9 @@
 # Ölçüm defteri: e-Fatura / e-Arşiv / muhasebe / ERP / sunucu
 
-Sahibi: OPS · Son doğrulama: 2026-11-27 · Kaynak: Recep 09-29 "önceki ve şimdiki ölçümleri bir md'de birleştir"
+Sahibi: OPS · Son doğrulama: 2026-12-09 · Kaynak: Recep 09-29 "önceki ve şimdiki ölçümleri bir md'de birleştir"
 Son ölçüm: 2026-09-29 (OPS, 3 Sonnet web araştırması). Bağlam: ŞİRKET KURULMADI, muhasebe programı yok, tek operatör, az sipariş (bkz. sirket-kurulmadi-satis-hazirligi).
 
-## ÖNCE BURAYI OKU — ERP'de bugüne kadar ne kararlaştırıldı (sade özet, güncel: 2026-11-26)
+## ÖNCE BURAYI OKU — ERP'de bugüne kadar ne kararlaştırıldı (sade özet, güncel: 2026-12-09)
 Bu bölüm, aşağıdaki ölçümlerin ve tarihli eklerin sonucudur. ERP, Odoo, entegratör ya da müşavir sorusu geldiğinde yeniden araştırma açmadan önce burası okunur; yeni karar çıkınca bu bölüm güncellenir.
 
 1. **ERP'yi kendimiz yazıyoruz.** Ürün, fiyat, stok, cari, teklif ve sipariş tek veritabanında kalır. Hazır ERP (Odoo, ERPNext) kurulmaz (24 Kasım ve 26 Kasım kararları; aşağıdaki "GÜNCELLEME 2026-11-24" ve "GÜNCELLEME 2026-11-26" bölümleri).
@@ -14,7 +14,8 @@ Bu bölüm, aşağıdaki ölçümlerin ve tarihli eklerin sonucudur. ERP, Odoo, 
 6. **e-Fatura, e-Arşiv, e-İrsaliye:** GİB'e iletimi dışarıdan, kontörlü bir entegratör yapar. Fatura hazırlama, tetik, e-posta ve arşiv bizde kalır. Panel gönderim durumunu, hatayı ve yeniden göndermeyi gösterir.
 7. **Entegratör seçimi açık.** Aday sırası: Nilvera (REST/OAuth2, test ortamı var; Odoo 19.0'daki açık modülleri başvuru olarak okunabilir), Turkcell e-Şirket (REST, yıllık zorunlu paket yok), Mükellef. Paraşüt entegratör değil, ön muhasebe programıdır (aylık abonelik); kendi ERP'mizle örtüşür, seçilmez. Fiyatlar yazılı teklifle alınacak; teklif şirket kuruluşundan sonra istenir.
 8. **Müşavir açık.** Müşavirin kullandığı program sorulmadı; dışa aktarım dosyasının biçimi o programın şablonuna göre yazılacak. e-Fatura eşiği ve geçiş takvimi müşavire yazılı teyit ettirilecek.
-9. **Bugünkü iş:** panel önizlemesi Design Venthub New'de. Tasarım'ın kullanım denetimi (TSR-46) bitti, düzeltme paketi Design'a gidiyor; ilk sekiz madde veri bozan ya da işi durduran hatalar.
+9. **Bugünkü iş (9 Aralık):** Design Venthub New 14 Aralık'ta kapanıyor; ERP işi artık **Vitrin-ERP** sohbetinde (claude.ai, OPS köprü). **VRP-1** (KDV ve e-belge düzeltmeleri, 17 madde) 17/17 uygulandı, kapanış için önizleme ölçümü bekleniyor. **VRP-2** (internet kesilince ERP, çevrimdışı çalışma) planı onaylı: önce Odoo POS/Inventory/Accounting ve ERPNext/Frappe POS offline resmi belgeleri okunuyor. **VRP-3** (reddedilen ticari faturanın düzeltme akışı) sırada.
+10. **Modül araştırmaları tek dosyada:** Odoo, ERPNext, Paraşüt, Zoho okumaları ve Design kararları modül modül `docs/research/erp-modul-arastirmalari.md` dosyasında. Bir ERP ekranına başlamadan önce oradaki satır okunur, yeni araştırma oraya eklenir.
 
 ## Yasal zorunluluk (kaynak: 509 Sıra No VUK Genel Tebliği mevzuat.gov.tr; TÜRMOB sirküler 12.01.2026/25)
 | Konu | Sonuç |
