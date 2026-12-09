@@ -15,6 +15,14 @@ export const toSupabaseJson = <T>(data: T): Json => {
 }
 
 /**
+ * NESNE girdisi için `toSupabaseJson`: sonuç asla `null` değildir. Yeni tip üreticisi (URN-178) NOT NULL jsonb
+ * kolonlarının Insert/Update tipini `NonNullable<Json>` yazar; düz nesne JSON'dan geçince yine nesne olur.
+ */
+export const toSupabaseJsonNesne = <T extends object>(data: T): NonNullable<Json> => {
+  return JSON.parse(JSON.stringify(data)) as NonNullable<Json>
+}
+
+/**
  * Type guard to safely check if an unknown value is a generic Record<string, unknown>
  */
 export const isRecord = (value: unknown): value is Record<string, unknown> => {
