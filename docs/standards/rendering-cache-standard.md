@@ -92,7 +92,7 @@ olmalıdır.** Biri eksikse veri değişir, sayfa değişmez — ve bunu hiçbir
 
 | Tablo | Tetik | Handler | Ne tazelenir |
 |---|---|---|---|
-| `products` | `on_products_change` | var | **aile** PDP yolu + (varsa) **ailenin SERİSİ** + (alan-duyarlı) keşif tag'leri |
+| `products` | `on_products_change` | var | **aile** PDP yolu + (varsa) **ailenin SERİSİ** + (alan-duyarlı) keşif tag'leri. **`technical_specs` (içindeki `pq_curve` ve `pq_curve_kaynak` dahil) bu satıra düşer:** tetik kolon listesiz `AFTER INSERT OR UPDATE OR DELETE`, handler dalı alan karşılaştırmadan aile zincirini tazeler (URN-179, 9 Aralık 2026: canlı `pg_trigger`'da `on_products_change` etkin, canlıda ailesiz ürün 0). `technical_specs` keşif alanı DEĞİLDİR, kart/keşif önbelleği tazelenmez; kartlar teknik özellik taşımadığı için doğru davranış budur. Tetik ya da webhook ulaşmazsa üst sınır PDP'nin `revalidate = 86400`'üdür (24 saat). |
 | `categories` | `on_categories_change` | var | kategori yolları |
 | `inventory_movements` | `on_inventory_movements_change` | var | **aile** PDP yolu + (varsa) **ailenin SERİSİ** + kategori yolu (**keşif'e dokunmaz** — PS-042) |
 | `product_families` | `on_product_families_change` | var | aile PDP yolu + keşif tag'leri + (bu satır MODEL ise) **üstündeki SERİ** PDP yolu/tag'i |
