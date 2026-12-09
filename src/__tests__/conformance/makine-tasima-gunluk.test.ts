@@ -26,12 +26,29 @@ interface Yedek {
   ad: string
   mtimeMs: number
 }
+interface TarGpgSonuc {
+  tarKod: number
+  gpgKod: number
+  tarHata: string
+  gpgHata: string
+}
 interface GunlukModul {
   yedekler: (hedef: string, tur: 'ayar' | 'git') => Yedek[]
   gitGerekli: (hedef: string, gun: number, simdi?: number) => boolean
   budama: (hedef: string, tur: 'ayar' | 'git', tut: number) => string[]
+  bayatTmpTemizle: (hedef: string) => string[]
   asimetrikGpgMi: (dosya: string) => boolean
   argAyir: (argv: string[]) => { hata?: string; tut?: number; gitGun?: number }
+  tarGpg: (s: {
+    ust: string
+    ad: string
+    cikis: string
+    anahtar: string
+    gpg: string
+    sikistirma: boolean
+    gpgOnArg?: string[]
+    zamanAsimiMs?: number
+  }) => Promise<TarGpgSonuc>
 }
 interface Girdi {
   etiket: string
@@ -98,16 +115,60 @@ describe('INV-TASIMA-2 · gunluk-yedek saklama ve git aralığı', () => {
     expect(G.gitGerekli(d, 7, simdi)).toBe(true)
   })
 
-  it('SABOTAJ — git yedeği hiç budanmasa (tut sonsuz) sayı büyür; budama 3 ile sabitler', () => {
+  it('SABOTAJ — eski dosyaların mtime\'ı GELECEĞE çekilse bile budama yeni yedeği silmez (sıra addaki damgadan)', () => {
     const d = dizin()
-    for (let i = 0; i < 6; i++) dosya(d, `gunluk-git-2026110${i}T180000Z.tar.gpg`, 40 - i * 7)
-    expect(G.yedekler(d, 'git')).toHaveLength(6)
-    G.budama(d, 'git', 3)
-    expect(G.yedekler(d, 'git').map((y) => y.ad)).toEqual([
-      'gunluk-git-20261105T180000Z.tar.gpg',
-      'gunluk-git-20261104T180000Z.tar.gpg',
-      'gunluk-git-20261103T180000Z.tar.gpg',
-    ])
+    for (let i = 0; i < 3; i++) dosya(d, `gunluk-git-2026110${i}T180000Z.tar.gpg`, -30) // mtime 30 gün ileride
+    dosya(d, 'gunluk-git-20261209T180000Z.tar.gpg', 0) // az önce yazılan
+    const silinen = G.budama(d, 'git', 3)
+    expect(silinen).toEqual(['gunluk-git-20261100T180000Z.tar.gpg'])
+    expect(fs.existsSync(path.join(d, 'gunluk-git-20261209T180000Z.tar.gpg'))).toBe(true)
+  })
+
+  it('önceki kesintiden kalan yarım .tmp silinir; başka dosyaya dokunulmaz', () => {
+    const d = dizin()
+    dosya(d, 'gunluk-ayar-20261208T180000Z.tar.gpg.tmp', 1)
+    dosya(d, 'gunluk-ayar-20261208T180000Z.tar.gpg', 1)
+    dosya(d, 'sirlar-20261208.tar.gpg.tmp', 1)
+    expect(G.bayatTmpTemizle(d)).toEqual(['gunluk-ayar-20261208T180000Z.tar.gpg.tmp'])
+    expect(fs.readdirSync(d).sort()).toEqual(['gunluk-ayar-20261208T180000Z.tar.gpg', 'sirlar-20261208.tar.gpg.tmp'])
+  })
+
+  it('SABOTAJ — gpg girdiyi okumadan çıkarsa (EPIPE) süreç çökmez; söz hata koduyla çözülür', async () => {
+    const ust = dizin()
+    const ad = 'paket'
+    // borunun tamponunu aşacak kadar veri: gpg çıkınca tar yazmaya devam eder ve EPIPE doğar
+    dosya(path.join(ust, ad), 'buyuk.bin', 0, Buffer.alloc(8 * 1024 * 1024, 1))
+    const cikis = path.join(dizin(), 'cikti.tar.gpg.tmp')
+    const r = await G.tarGpg({
+      ust,
+      ad,
+      cikis,
+      anahtar: 'A'.repeat(40),
+      gpg: process.execPath, // sahte gpg: node -e ile hemen 2 koduyla çıkar, stdin'i hiç okumaz
+      gpgOnArg: ['-e', 'process.exit(2)', '--'],
+      sikistirma: true,
+      zamanAsimiMs: 60_000,
+    })
+    expect(r.gpgKod).toBe(2)
+    expect(r.tarKod === 0 && r.gpgKod === 0).toBe(false)
+    expect(fs.existsSync(cikis)).toBe(false)
+  })
+
+  it('zaman aşımı: asılı gpg sonsuz bekletmez, söz -1 ile çözülür', async () => {
+    const ust = dizin()
+    dosya(path.join(ust, 'p'), 'a.txt', 0, 'x')
+    const r = await G.tarGpg({
+      ust,
+      ad: 'p',
+      cikis: path.join(dizin(), 'c.tmp'),
+      anahtar: 'A'.repeat(40),
+      gpg: process.execPath,
+      gpgOnArg: ['-e', 'setInterval(()=>{},1000)', '--'], // stdin'i okumadan asılı kalır
+      sikistirma: true,
+      zamanAsimiMs: 1500,
+    })
+    expect(r.gpgKod === 0).toBe(false)
+    expect(r.tarHata).toMatch(/zaman aşımı/)
   })
 
   it('çıktı doğrulaması: OpenPGP etiket 1 (açık anahtarla şifreli) kabul; düz tar ve simetrik paket (etiket 3) RED', () => {
@@ -123,6 +184,10 @@ describe('INV-TASIMA-2 · gunluk-yedek saklama ve git aralığı', () => {
     expect(G.argAyir(['--hedef', 'x']).hata).toMatch(/zorunlu/)
     expect(G.argAyir(['--hedef', 'x', '--anahtar', 'A'.repeat(40), '--bilinmez', '1']).hata).toMatch(/tanımsız/)
     expect(G.argAyir(['--hedef', 'x', '--anahtar', 'A'.repeat(40)])).toMatchObject({ tut: 3, gitGun: 7 })
+    // düz paketin yazıldığı geçici kök hedefin içinde olamaz (düz sır Drive'a düşerdi)
+    const h = dizin()
+    expect(G.argAyir(['--hedef', h, '--anahtar', 'A'.repeat(40), '--gecici', path.join(h, 'g')]).hata).toMatch(/--gecici/)
+    expect(G.argAyir(['--hedef', h, '--anahtar', 'A'.repeat(40), '--gecici', h]).hata).toMatch(/--gecici/)
   })
 })
 
@@ -184,5 +249,8 @@ describe('INV-TASIMA-2 · yeni veri yeri tarayıcısı', () => {
     const taban = path.join(dizin(), 'taban.json')
     fs.writeFileSync(taban, '{bozuk')
     expect(() => T.tabanlaKarsilastir(T.tara(k), taban)).toThrow(/taban okunamadı/)
+    // geçerli JSON ama boş içerik (null) de sessizce sıfırlanmaz
+    fs.writeFileSync(taban, 'null')
+    expect(() => T.tabanlaKarsilastir(T.tara(k), taban)).toThrow(/taban biçimi geçersiz/)
   })
 })

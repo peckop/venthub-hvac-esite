@@ -52,7 +52,7 @@ const ENVANTER = [
   o({ id: 'desktop-config2', parca: 'ayar', kok: 'appdata', yol: 'Claude/config.json', tur: 'dosya' }),
   o({ id: 'side-session-notes', parca: 'ayar', kok: 'appdata', yol: 'Claude/side-session-notes' }),
   // ALT-253 (9 Aralık 2026, yeni-veri-tara ilk koşusu): ~/.claude altında envantere hiç girmemiş çalışma verisi.
-  // Toplam ~37 MB; en büyükleri venthub-wrongstack-130/170 (yerel WrongStack paket arşivleri, MCP yeniden kurulumu bunlarla).
+  // 18 öğe; ayar parçası 16,6 MB'tan 71,5 MB'a çıktı (9 Aralık kuru koşum). En büyükleri venthub-wrongstack-130/170 (yerel WrongStack paket arşivleri, MCP yeniden kurulumu bunlarla).
   o({ id: 'cl-linear-arsiv', parca: 'ayar', kok: 'ev', yol: '.claude/linear-arsiv' }),
   o({ id: 'cl-plans', parca: 'ayar', kok: 'ev', yol: '.claude/plans' }),
   o({ id: 'cl-izin-kayit', parca: 'ayar', kok: 'ev', yol: '.claude/izin-kayit' }),

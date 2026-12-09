@@ -45,10 +45,25 @@ function yedekler(hedef, tur) {
   } catch {
     return []
   }
+  // Sıra ADA göre (damga UTC, sözlük sırası = zaman sırası): mtime'a güvenilmez, gelecek tarihli eski bir dosya yeni
+  // yedeği budatabilirdi (bağımsız denetim bulgusu). mtime yalnız git aralığı için taşınır.
   return adlar
     .filter((a) => a.startsWith(ONEK[tur]) && a.endsWith(UZANTI))
     .map((a) => ({ ad: a, mtimeMs: fs.statSync(path.join(hedef, a)).mtimeMs }))
-    .sort((x, y) => y.mtimeMs - x.mtimeMs)
+    .sort((x, y) => (x.ad < y.ad ? 1 : x.ad > y.ad ? -1 : 0))
+}
+
+/** Önceki kesintiden kalan `<önek>*.tar.gpg.tmp` dosyaları (şifreli ama yarım) budama görmez; açılışta silinir. */
+function bayatTmpTemizle(hedef) {
+  let adlar = []
+  try {
+    adlar = fs.readdirSync(hedef)
+  } catch {
+    return []
+  }
+  const silinen = adlar.filter((a) => Object.values(ONEK).some((o) => a.startsWith(o)) && a.endsWith(`${UZANTI}.tmp`))
+  for (const a of silinen) fs.rmSync(path.join(hedef, a), { force: true })
+  return silinen
 }
 
 /** Git yedeği gerekiyor mu: hiç yoksa ya da en yenisi `gun` günden eskiyse. */
@@ -105,25 +120,51 @@ function tarBul() {
  * ⛔gpg'nin başlattığı keyboxd/gpg-agent miras aldığı tutamaçları açık tutar (ALT-253 ölçümü): bu yüzden gpg'nin
  * stdout'u yok sayılır, stderr GEÇİCİ dosyaya gider ve bitiş 'exit' olayıyla beklenir ('close' daemon yüzünden gelmeyebilir).
  */
-function tarGpg({ ust, ad, cikis, anahtar, gpg, sikistirma }) {
+function tarGpg({ ust, ad, cikis, anahtar, gpg, sikistirma, gpgOnArg = [], zamanAsimiMs = 30 * 60000 }) {
   return new Promise((resolve) => {
     const hataDosyasi = path.join(os.tmpdir(), `gunluk-yedek-gpg-${process.pid}-${Date.now()}.txt`)
     const hataFd = fs.openSync(hataDosyasi, 'w')
     // Toplu kip bayrağı YOK (INV-TASIMA-1 kaynak taraması): açık anahtarla şifreleme parola sormaz; --trust-model always
     // güven sorusunu, --yes üzerine yazma sorusunu, --no-tty terminal açmayı kapatır.
-    const gpgArg = ['--yes', '--no-tty', '--trust-model', 'always', '-r', anahtar]
+    const gpgArg = [...gpgOnArg, '--yes', '--no-tty', '--trust-model', 'always', '-r', anahtar]
     if (!sikistirma) gpgArg.push('--compress-algo', 'none')
     gpgArg.push('--encrypt', '-o', cikis)
     const tar = spawn(tarBul(), ['-cf', '-', '-C', ust, ad], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
     const g = spawn(gpg, gpgArg, { stdio: ['pipe', 'ignore', hataFd], windowsHide: true })
     let tarHata = ''
+    let boruHata = ''
     tar.stderr.on('data', (d) => (tarHata += d))
+    // ⛔ALT-253 bağımsız denetim bulgusu: gpg girdiyi okumadan çıkarsa (süresi dolmuş anahtar, dolu disk) borunun yazma
+    // ucu EPIPE fırlatır; dinleyici yoksa süreç çöker, temizlik (finally) hiç koşmaz ve düz paket diskte kalır.
+    g.stdin.on('error', (e) => {
+      boruHata = e.code || e.message
+      tar.kill()
+    })
+    tar.stdout.on('error', (e) => {
+      boruHata = boruHata || e.code || e.message
+    })
     tar.stdout.pipe(g.stdin)
     let tarKod = null
     let gpgKod = null
-    const bitir = () => {
-      if (tarKod === null || gpgKod === null) return
-      fs.closeSync(hataFd)
+    let bitti = false
+    const saat = setTimeout(() => {
+      boruHata = boruHata || `zaman aşımı ${Math.round(zamanAsimiMs / 60000)} dk`
+      tar.kill()
+      g.kill()
+      // 'exit' gelmezse de çöz: asılı süreç görevin sonraki adımlarını durdurmamalı.
+      if (tarKod === null) tarKod = -1
+      if (gpgKod === null) gpgKod = -1
+      bitir()
+    }, zamanAsimiMs)
+    function bitir() {
+      if (bitti || tarKod === null || gpgKod === null) return
+      bitti = true
+      clearTimeout(saat)
+      try {
+        fs.closeSync(hataFd)
+      } catch {
+        /* zaten kapalı */
+      }
       let gpgHata = ''
       try {
         gpgHata = fs.readFileSync(hataDosyasi, 'utf8')
@@ -131,14 +172,15 @@ function tarGpg({ ust, ad, cikis, anahtar, gpg, sikistirma }) {
       } catch {
         /* okunamadı */
       }
-      resolve({ tarKod, gpgKod, tarHata: tarHata.trim(), gpgHata: gpgHata.trim() })
+      resolve({ tarKod, gpgKod, tarHata: `${tarHata.trim()}${boruHata ? ` boru: ${boruHata}` : ''}`.trim(), gpgHata: gpgHata.trim() })
     }
+    // Sinyalle biten süreçte kod null gelir: -1 sayılır (null kalsa söz hiç çözülmez, Node sessizce 0 ile çıkardı).
     tar.on('exit', (k) => {
-      tarKod = k
+      tarKod = k ?? -1
       bitir()
     })
     g.on('exit', (k) => {
-      gpgKod = k
+      gpgKod = k ?? -1
       bitir()
     })
     tar.on('error', (e) => {
@@ -150,6 +192,7 @@ function tarGpg({ ust, ad, cikis, anahtar, gpg, sikistirma }) {
     g.on('error', (e) => {
       gpgKod = -1
       tarHata += ` gpg: ${e.message}`
+      tar.kill()
       bitir()
     })
   })
@@ -203,7 +246,11 @@ async function birTur(tur, a, gpg) {
     )
     return p.kod === 1 ? 1 : 0
   } finally {
-    fs.rmSync(gecici, { recursive: true, force: true })
+    try {
+      fs.rmSync(gecici, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
+    } catch (e) {
+      log(`gunluk-yedek [${tur}]: UYARI geçici düz paket silinemedi (${gecici}): ${e.code || e.message}`)
+    }
   }
 }
 
@@ -222,6 +269,12 @@ function argAyir(argv) {
   if (!/^[0-9A-F]{40}$/i.test(a.anahtar)) return { hata: '--anahtar 40 haneli parmak izi olmalı (ad ile seçim yok: aynı adda eski anahtar olabilir)' }
   if (!['ayar', 'git', 'hepsi'].includes(a.tur)) return { hata: '--tur ayar|git|hepsi' }
   if (!(a.tut >= 1) || !(a.gitGun >= 1)) return { hata: '--tut ve --git-gun pozitif sayı' }
+  // Düz paket geçici köke yazılır: kök hedefin (Drive) içinde ya da hedefle aynıysa düz sır Drive'a düşerdi.
+  if (a.gecici) {
+    const g = path.resolve(a.gecici).toLowerCase()
+    const h = path.resolve(a.hedef).toLowerCase()
+    if (g === h || g.startsWith(h + path.sep) || h.startsWith(g + path.sep)) return { hata: '--gecici hedefin içinde ya da üstünde olamaz (düz paket hedefe düşer)' }
+  }
   return a
 }
 
@@ -241,6 +294,8 @@ async function main(argv) {
     log(`gunluk-yedek: HATA açık anahtar anahtarlıkta yok (${a.anahtar.slice(0, 8)}…) ${(ls.stderr || '').trim()}`)
     return 1
   }
+  const bayat = bayatTmpTemizle(a.hedef)
+  if (bayat.length) log(`gunluk-yedek: önceki kesintiden kalan ${bayat.length} yarım dosya silindi: ${bayat.join(', ')}`)
   let kod = 0
   if (a.tur !== 'git') kod = Math.max(kod, await birTur('ayar', a, gpg))
   if (a.tur === 'git' || (a.tur === 'hepsi' && gitGerekli(a.hedef, a.gitGun))) kod = Math.max(kod, await birTur('git', a, gpg))
@@ -251,7 +306,7 @@ async function main(argv) {
   return kod
 }
 
-module.exports = { yedekler, gitGerekli, budama, asimetrikGpgMi, argAyir, damga }
+module.exports = { yedekler, gitGerekli, budama, bayatTmpTemizle, asimetrikGpgMi, argAyir, damga, tarGpg }
 
 if (require.main === module) {
   main(process.argv.slice(2)).then(

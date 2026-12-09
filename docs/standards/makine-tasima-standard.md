@@ -140,7 +140,7 @@ Burada yeniden yazılmadı; referans:
 
 ### 3.2 Ayar ve git de gece yedeğinde; yeni veri yeri taraması (ALT-253)
 
-İlke: yedek düzenli alınıyorsa yeni gelişme de kendiliğinden girmelidir. 9 Aralık'a kadar ayar parçası ve push edilmemiş dallar yalnız taşıma günü `paketle.cjs` ile alınıyordu; makine teslimden önce bozulsa kaybolurlardı. Ayrıca envanter sabit listeydi ve listede olmayan yeni veri klasörüne kimse bakmıyordu (ilk taramada `~/.claude` altında `linear-arsiv`, `plans`, `izin-kayit`, `katalog-*`, `venthub-pano`, `venthub-wrongstack-*` gibi 17 çalışma klasörü envanter dışı çıktı; envantere eklendi, ayar parçası 16,6 MB'tan 71,5 MB'a çıktı).
+İlke: yedek düzenli alınıyorsa yeni gelişme de kendiliğinden girmelidir. 9 Aralık'a kadar ayar parçası ve push edilmemiş dallar yalnız taşıma günü `paketle.cjs` ile alınıyordu; makine teslimden önce bozulsa kaybolurlardı. Ayrıca envanter sabit listeydi ve listede olmayan yeni veri klasörüne kimse bakmıyordu (ilk taramada `~/.claude` altında `linear-arsiv`, `plans`, `izin-kayit`, `katalog-*`, `venthub-pano`, `venthub-wrongstack-*` gibi 18 çalışma klasörü envanter dışı çıktı; envantere eklendi, ayar parçası 16,6 MB'tan 71,5 MB'a çıktı).
 
 | Adım | Betik | Ne | Sıklık, saklama |
 |---|---|---|---|
@@ -150,7 +150,7 @@ Burada yeniden yazılmadı; referans:
 
 - **Düz paket Drive'a gitmez:** `.claude.json` MCP sunucularının erişim anahtarlarını taşır (9 Aralık ölçümü: 2 anahtar). Bu yüzden ayar parçası da sır sayılır. Şifreleme parolasızdır (açık anahtar), gece görevinde pencere açmaz; açmak için özel anahtar (`~/.gnupg`, sır parçasında) ve sahibinin parolası gerekir: `gpg --decrypt gunluk-ayar-<damga>.tar.gpg | tar -xf - -C <boş klasör>` → içinden çıkan `tasima-<damga>/` §5'teki `kur.cjs` ile kurulur.
 - **Uyarı:** 7 Kasım taşıma paketinin `ayar-*.tar` dosyası Drive'da DÜZ durur ve bu anahtarları içerir. Silmek sahip kararıdır (§8); yeni paket alınınca eski paketin kaldırılması önerilir.
-- **Taban:** ilk koşu bugünkü envanter dışı listeyi (ev kökünde ~170 eski kişisel klasör dahil) taban olarak yazar; sonra yalnız tabandan sonra çıkan girdi uyarı verir. Taban yalnız `--taban-yenile` ile bilerek yeniden yazılır. Tabandaki eski girdilerin sınıflanması ayrı iştir. Uyarı görülünce girdi ya `envanter.cjs` `ENVANTER`'e ya da `DISARIDA`'ya (sebebiyle) eklenir.
+- **Taban:** ilk koşu bugünkü envanter dışı listeyi (ev kökünde ~170 eski kişisel klasör dahil) taban olarak yazar; sonra yalnız tabandan sonra çıkan girdi uyarı verir. Taban yalnız `--taban-yenile` ile bilerek yeniden yazılır. Taban yazıldığı gece de uyarı verir (çıkış 1): taban dosyası kaybolursa sessizce yeniden yazılıp bekleyen yeni girdileri yutmasın; boş ya da bozuk taban hata verir. Şifreleme hatasında (gpg girdiyi okumadan çıkarsa, asılırsa: 30 dk zaman aşımı) betik çökmez, geçici düz paketi siler ve kırmızı döner (bağımsız denetim bulgusu, INV-TASIMA-2'de sahte gpg ile sınanır). Tabandaki eski girdilerin sınıflanması ayrı iştir. Uyarı görülünce girdi ya `envanter.cjs` `ENVANTER`'e ya da `DISARIDA`'ya (sebebiyle) eklenir.
 - **Uyarının görünmesi:** `envanter-uyari.txt` dosyasını oturum açılışında gösteren kanca ARAÇ alanındadır (ayrı iş).
 - Kapı: `INV-TASIMA-2` → `src/__tests__/conformance/makine-tasima-gunluk.test.ts` (saklama, git aralığı, düz paket reddi, parmak izi zorunluluğu, taban davranışı).
 

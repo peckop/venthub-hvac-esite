@@ -12,7 +12,7 @@
  * köklerin altında 3 düzeye kadar her SQLite dosyası (.db/.sqlite/.sqlite3; node_modules ve .git hariç).
  * Salt okur, hiçbir şey yazmaz (yalnız --cikti verilirse o dosyaya).
  *
- * TABAN: bugün envanter dışında yüzlerce eski kişisel klasör var (9 Aralık: ev kökünde ~100 klasör). Gece görevi
+ * TABAN: bugün envanter dışında yüzlerce eski kişisel klasör var (9 Aralık: ev kökünde 171 klasör). Gece görevi
  * `--taban <dosya>` ile koşar: dosya yoksa bugünkü liste taban olarak yazılır, sonra yalnız TABANDAN SONRA çıkan
  * girdi uyarı verir. Tabandaki eski girdilerin sınıflanması ayrı iştir (kitap §3.2).
  *
@@ -151,12 +151,17 @@ const anahtar = (y) => `${y.etiket}/${y.yol}`.toLowerCase()
  */
 function tabanlaKarsilastir(r, tabanYolu, { yenile = false, simdi = new Date() } = {}) {
   let taban = null
+  let okundu = false
   if (!yenile) {
     try {
       taban = JSON.parse(fs.readFileSync(tabanYolu, 'utf8'))
+      okundu = true
     } catch (e) {
       if (e.code !== 'ENOENT') throw new Error(`taban okunamadı (${tabanYolu}): ${e.message}`)
     }
+  }
+  if (okundu && (taban === null || typeof taban !== 'object' || !Array.isArray(taban.girdiler))) {
+    throw new Error(`taban biçimi geçersiz (${tabanYolu}): girdiler dizisi yok`)
   }
   if (!taban) {
     fs.mkdirSync(path.dirname(tabanYolu), { recursive: true })
@@ -210,9 +215,13 @@ function main(argv) {
       ? r.yeni.map((y) => `YENI VERI YERI (envanterde yok): ${y.etiket}/${y.yol} [${y.tur}]`).join('\n') +
         `\nyeni-veri-tara: ${r.yeni.length} yeni / ${r.taranan} taranan${ek} — envanter.cjs ENVANTER'e ya da DISARIDA'ya (sebebiyle) eklenmeli`
       : `yeni-veri-tara: yeni veri yeri yok (${r.taranan} taranan${ek})`
-  if (a.deger.cikti) fs.writeFileSync(a.deger.cikti, metin + '\n')
-  process.stdout.write(metin + '\n')
-  return r.yeni.length ? 1 : 0
+  // Taban YAZILDIYSA da uyarıdır (çıkış 1): taban silinir ya da boşalırsa sessizce yeniden yazılıp bekleyen yeni girdileri
+  // yutardı; çıkış 0 gece görevinde uyarı dosyasını da siliyordu (bağımsız denetim bulgusu).
+  const tabanYazildi = ek.includes('taban YAZILDI')
+  const sonMetin = tabanYazildi ? `UYARI: veri tabanı yeniden yazıldı; ilk kurulum değilse taban dosyası kaybolmuş demektir.\n${metin}` : metin
+  if (a.deger.cikti) fs.writeFileSync(a.deger.cikti, sonMetin + '\n')
+  process.stdout.write(sonMetin + '\n')
+  return r.yeni.length || tabanYazildi ? 1 : 0
 }
 
 module.exports = { tara, kapsaniyorMu, kapsananlar, dbBul, tabanlaKarsilastir }
