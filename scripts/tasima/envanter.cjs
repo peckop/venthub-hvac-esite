@@ -51,6 +51,26 @@ const ENVANTER = [
   o({ id: 'desktop-config', parca: 'ayar', kok: 'appdata', yol: 'Claude/claude_desktop_config.json', tur: 'dosya' }),
   o({ id: 'desktop-config2', parca: 'ayar', kok: 'appdata', yol: 'Claude/config.json', tur: 'dosya' }),
   o({ id: 'side-session-notes', parca: 'ayar', kok: 'appdata', yol: 'Claude/side-session-notes' }),
+  // ALT-253 (9 Aralık 2026, yeni-veri-tara ilk koşusu): ~/.claude altında envantere hiç girmemiş çalışma verisi.
+  // 18 öğe; ayar parçası 16,6 MB'tan 71,5 MB'a çıktı (9 Aralık kuru koşum). En büyükleri venthub-wrongstack-130/170 (yerel WrongStack paket arşivleri, MCP yeniden kurulumu bunlarla).
+  o({ id: 'cl-linear-arsiv', parca: 'ayar', kok: 'ev', yol: '.claude/linear-arsiv' }),
+  o({ id: 'cl-plans', parca: 'ayar', kok: 'ev', yol: '.claude/plans' }),
+  o({ id: 'cl-izin-kayit', parca: 'ayar', kok: 'ev', yol: '.claude/izin-kayit' }),
+  o({ id: 'cl-katalog-planlar-1009', parca: 'ayar', kok: 'ev', yol: '.claude/katalog-planlar-2026-10-09' }),
+  o({ id: 'cl-katalog-planlar-1209', parca: 'ayar', kok: 'ev', yol: '.claude/katalog-planlar-2026-12-09' }),
+  o({ id: 'cl-katalog-yazim-1009', parca: 'ayar', kok: 'ev', yol: '.claude/katalog-yazim-2026-10-09' }),
+  o({ id: 'cl-venthub-pano', parca: 'ayar', kok: 'ev', yol: '.claude/venthub-pano' }),
+  o({ id: 'cl-wrongstack-130', parca: 'ayar', kok: 'ev', yol: '.claude/venthub-wrongstack-130' }),
+  o({ id: 'cl-wrongstack-170', parca: 'ayar', kok: 'ev', yol: '.claude/venthub-wrongstack-170' }),
+  o({ id: 'cl-skills-arsiv', parca: 'ayar', kok: 'ev', yol: '.claude/skills-arsiv' }),
+  o({ id: 'cl-mod-durum', parca: 'ayar', kok: 'ev', yol: '.claude/mod-durum' }),
+  o({ id: 'cl-dev-mods', parca: 'ayar', kok: 'ev', yol: '.claude/dev-mods' }),
+  o({ id: 'cl-teams', parca: 'ayar', kok: 'ev', yol: '.claude/teams' }),
+  o({ id: 'cl-uploads', parca: 'ayar', kok: 'ev', yol: '.claude/uploads' }),
+  o({ id: 'cl-backups', parca: 'ayar', kok: 'ev', yol: '.claude/backups' }),
+  o({ id: 'cl-blog-calisma', parca: 'ayar', kok: 'ev', yol: '.claude/blog-calisma' }),
+  o({ id: 'cl-kod-dizini-durum', parca: 'ayar', kok: 'ev', yol: '.claude/kod-dizini-durum' }),
+  o({ id: 'cl-state', parca: 'ayar', kok: 'ev', yol: '.claude/state' }),
   // ── hafıza (ayrıca çözülür: her ~/.claude/projects/*/memory; .git DAHİL — uzak: venthub-ops-hafiza) ──
   { id: 'proje-hafizalari', parca: 'hafiza', ozel: 'projeHafizalari', kok: 'ev', kategori: 'hafiza' },
   // ── yerel veri: .wrongstack (kanban + sage + posta). SQLite dosyaları tutarlı anlık görüntüyle girer ──
@@ -97,6 +117,17 @@ const ENVANTER = [
   o({ id: 'secrets-dpapi', parca: 'sirlar', kategori: 'sir', kok: 'ev', yol: '.secrets' }),
   o({ id: 'ssh', parca: 'sirlar', kategori: 'sir', kok: 'ev', yol: '.ssh' }),
   o({ id: 'mcp-auth', parca: 'sirlar', kategori: 'sir', kok: 'ev', yol: '.mcp-auth' }),
+  // ALT-253 (9 Aralık 2026): gece sır yedeğini (Drive sirlar\*.tar.gpg) açan "VentHub Yedek" ÖZEL anahtarı YALNIZ
+  // burada durur. Taşınmazsa yeni makinede gece sır yedeklerinin hiçbiri açılamaz. Soketler (S.*) ve random_seed
+  // ve kilit dosyaları (.#lk*, *.lock) çalışma anı dosyasıdır, alınmaz.
+  o({
+    id: 'gnupg',
+    parca: 'sirlar',
+    kategori: 'sir',
+    kok: 'ev',
+    yol: '.gnupg',
+    haric: [/(^|\/)S\.[^/]+$/, /(^|\/)random_seed$/, /(^|\/)\.#lk[^/]*$/, /\.lock$/],
+  }),
   o({ id: 'pim-anahtar', parca: 'sirlar', kategori: 'sir', kok: 'tmp', yol: 'pim-anahtar/yedek.key', tur: 'dosya' }),
   o({ id: 'pim-env', parca: 'sirlar', kategori: 'sir', kok: 'tmp', yol: 'pim-unopim/.env', tur: 'dosya' }),
   o({ id: 'pim-sirlar', parca: 'sirlar', kategori: 'sir', kok: 'tmp', yol: 'pim-unopim/.sirlar' }),
@@ -105,6 +136,32 @@ const ENVANTER = [
   o({ id: 'orion-env-keys', parca: 'sirlar', kategori: 'sir', kok: 'ev', yol: 'corpus-callosum/.orion/.env.keys', tur: 'dosya' }),
   o({ id: 'registry-env', parca: 'sirlar', kategori: 'sir', kok: 'ev', yol: 'orion-registry/.env', tur: 'dosya' }),
   o({ id: 'ingestor-env', parca: 'sirlar', kategori: 'sir', kok: 'ev', yol: 'venthub-pdf-ingestor/.env', tur: 'dosya' }),
+]
+
+/**
+ * BİLEREK DIŞARIDA bırakılanlar (ALT-253). `yeni-veri-tara.cjs` bunları YENİ saymaz. Her satır sebebini taşır;
+ * sebebi yazılamayan girdi buraya konmaz, envantere girer. Kitap §2.4 tablosunun makine okunur karşılığıdır.
+ */
+const DISARIDA = [
+  { kok: 'ev', yol: '.claude/plugins', sebep: 'Claude Code açılışta yeniden kurar (enabledPlugins taşınır)' },
+  { kok: 'ev', yol: '.claude/projects', sebep: 'konuşma dökümleri isteğe bağlı (--transkriptler); memory klasörleri hafiza parçasında' },
+  { kok: 'ev', yol: '.cache', sebep: 'araç önbelleği, yeniden dolar' },
+  { kok: 'ev', yol: '.wrongstack/projects/*/codebase-index', sebep: 'yeniden indekslenir' },
+  { kok: 'ev', yol: '.claude/file-history', sebep: 'Claude Code düzenleme geri alma geçmişi (615 MB, 9 Aralık); oturuma bağlı, yeni makinede gerekmez' },
+  { kok: 'ev', yol: '.claude/security', sebep: 'güvenlik eklentisinin sanal ortamı ve uyarı durumu (455 MB); eklenti yeniden kurar' },
+  { kok: 'ev', yol: '.claude/shell-snapshots', sebep: 'kabuk anlık görüntüleri, oturum açılışında yeniden üretilir' },
+  { kok: 'ev', yol: '.claude/cache', sebep: 'önbellek' },
+  { kok: 'ev', yol: '.claude/paste-cache', sebep: 'önbellek' },
+  { kok: 'ev', yol: '.claude/session-env', sebep: 'oturum ortamı, oturumla ölür' },
+  { kok: 'ev', yol: '.claude/sessions', sebep: 'oturum kimlik dosyaları, oturumla ölür' },
+  { kok: 'ev', yol: '.claude/tasks', sebep: 'oturum görev listeleri, oturumla ölür' },
+  { kok: 'ev', yol: '.claude/telemetry', sebep: 'telemetri kuyruğu' },
+  { kok: 'ev', yol: '.claude/debug', sebep: 'hata ayıklama günlüğü' },
+  { kok: 'ev', yol: '.claude/downloads', sebep: 'geçici indirme' },
+  { kok: 'ev', yol: '.claude/chrome', sebep: 'tarayıcı eklentisi köprü durumu, yeniden kurulur' },
+  { kok: 'ev', yol: '.claude/ide', sebep: 'IDE bağlantı kilitleri' },
+  { kok: 'ev', yol: '.claude/daemon', sebep: 'çalışma anı' },
+  { kok: 'ev', yol: '.claude/ponytail-modes', sebep: 'arayüz kip durumu' },
 ]
 
 const KATEGORI = { ayar: 'ayar', hafiza: 'hafiza', wrongstack: 'yerel-veri', gorsel: 'arsiv', arsiv: 'arsiv', ingestor: 'yerel-veri', db: 'yerel-veri', sirlar: 'sir' }
@@ -286,6 +343,7 @@ function ogeTara(oge, kokler) {
 
 module.exports = {
   ENVANTER,
+  DISARIDA,
   GIT_DEPOLARI,
   YOL_YENIDEN_YAZILACAK,
   KATEGORI,
