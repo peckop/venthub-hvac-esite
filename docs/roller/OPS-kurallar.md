@@ -86,6 +86,9 @@
 - 6. Rol kimliği kaydı: açılış özetinde pencerenin rolü görünür ve `rol-kimlikleri.json` satırı oluşur; oluşmadıysa `node scripts/board/pencere-kimligi.cjs --devret <ROL> <ESKİ_SID> <YENİ_SID>` koşulur. Kontrol: pencereden "kimliğin ne" sorulur, cevap OPS ise rol yazımı (3. adım) tekrarlanır.
 - Tetik: bu listenin uygulanmasını hatırlatan kanca ARAÇ'ın alanıdır (kart ayrı açılır); kanca gelene kadar listeyi OPS elle uygular.
 
+## ERP araştırma kaydı (HRT-153)
+- ERP ekranı ya da özelliği hakkında iş veya karar → önce ERP araştırma kaydının (`docs/research/erp-modul-arastirmalari.md`) ilgili modül satırını oku; yeni araştırma yaparsan kayda ekle.
+
 ## Design yorumuna yanıt (ARC-51)
 - Design'a iş veren (yeni istek, sorulan soru, bekleyen karar) OPS yanıtının gövdesine "CEVAP BEKLİYOR" yazılır (büyük/küçük harf fark etmez). Yazılmayan OPS yanıtı, Design'ın hemen önceki yorumuna verilmiş kapanış sayılır ve `--durum` "OPS N yorum yanıtsız" sayacında yanıtsız sayılmaz.
 - Okuyucu ve sınır: `scripts/board/linear-yeni-yorum.cjs`. İşaretsiz yazılan iş veren yanıt için sessizlik uyarısı çalmaz; işaret OPS'un yazım kuralıdır, kod bunu tahmin etmez.

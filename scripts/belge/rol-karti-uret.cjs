@@ -306,6 +306,17 @@ const BLOG_BIRLESTIRME_ISTISNASI = [
   '## Rehber yazısı birleştirme istisnası (BLG-77)',
   '- Rehber yazısı PR\'ını BLOG hazırlar; birleştirmeyi Recep\'in yayın sözüyle OPS yapar (BLOG penceresinde birleştirme denenmez). Yukarıdaki "kendi PR\'ını sen birleştirirsin" satırı rehber yazısı dışındaki PR\'lar içindir (rehber cetveli R10 B9).',
 ].join('\n')
+/**
+ * ERP ARAŞTIRMA KAYDI (HRT-153, OPS 9 Aralık; kayıt ALTYAPI ALT-258): ERP ekranı ya da özelliği hakkında iş veya karar veren
+ * departmanlar önce tek araştırma kaydını okur ki herkes aynı yönde ilerlesin. Departman listesi OPS emrindedir. rol-is-kurallari.json
+ * yerine burada, çünkü SATIS, ADMIN ve OPS'un orada girdisi yok ve KATALOG 8 madde sınırında (9 Aralık ölçüldü).
+ */
+const ERP_KAYDI_ROLLERI = ['MUHASEBE', 'SATIS', 'ADMIN', 'TASARIM', 'KATALOG', 'OPS']
+const ERP_KAYDI_YOLU = 'docs/research/erp-modul-arastirmalari.md'
+const ERP_KAYDI_KURALI = [
+  '## ERP araştırma kaydı (HRT-153)',
+  `- ERP ekranı ya da özelliği hakkında iş veya karar → önce ERP araştırma kaydının (\`${ERP_KAYDI_YOLU}\`) ilgili modül satırını oku; yeni araştırma yaparsan kayda ekle.`,
+].join('\n')
 const ICERIK_KURALI = [
   '## İçerik kuralı (HRT-46)',
   '- Sitede kullanıcıya görünen metinde şirket iddiası (firma, kurum, ekip, kuruluş yılı, referans, "biz" dili) ve reklam dili yazılmaz; tek istisna marka adı VentHub\'dır. Cetveller: `docs/standards/rehber-yazisi-standard.md` R4 madde 10, `docs/standards/i18n-localization-standard.md` §4.',
@@ -482,6 +493,7 @@ function kuralDosyasi(ad) {
     ...(OPS_OKUMA_KURALI_ROLLERI.includes(ad) ? [OPS_OKUMA_KURALI, ''] : []),
     ...(SEO_EK_KURALI_ROLLERI.includes(ad) ? [SEO_EK_KURALI, ''] : []),
     ...(ICERIK_KURALI_ROLLERI.includes(ad) ? [ICERIK_KURALI, ''] : []),
+    ...(ERP_KAYDI_ROLLERI.includes(ad) ? [ERP_KAYDI_KURALI, ''] : []),
     ...(UNVAN_OLCUM_KURALI_ROLLERI.includes(ad) ? [UNVAN_OLCUM_KURALI, ''] : []),
     ...(OPS_YANIT_KURALI_ROLLERI.includes(ad) ? [OPS_YANIT_KURALI, ''] : []),
   ].join('\n')

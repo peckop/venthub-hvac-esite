@@ -100,6 +100,7 @@
 | Belgeler **nasıl yazılır** (gövde/tarihçe, sahip), hangi bilgi **hangi katmanda** durur, belge bayatlığı **nasıl görünür**, doğru belge **ne zaman kendiliğinden gelir**? | `standards/belge-yonetimi-standard.md` (TASLAK, REC-400) |
 | Panelin **muhasebe kuralı** (hesap planı, kayıt mantığı, KDV, stopaj, dönem sonu, e-defter) nerede durur, kim yazar? | `muhasebe/README.md` (sahip MUHASEBE) |
 | e-Fatura/e-Arşiv, muhasebe, CRM/ERP, yönetici paneli, PIM ya da "satış olsa çalışır mı" **daha önce ölçüldü mü**? Ölçümü tekrarlamadan önce nereye bakılır? | `olcum/README.md` → konu başına defter (yeniden ölçme yalnız defterdeki tetikleyici oluşunca; sahip OPS) |
+| ERP ekranı ya da modülü hakkında iş veya karar: Odoo, ERPNext ve benzerlerinde ne okundu, ne karar verildi? | `research/erp-modul-arastirmalari.md` (modül başına satır; yeni araştırma kayda eklenir; sahip ALTYAPI, ALT-258; kurallar satırı HRT-153) |
 | **WhatsApp otomasyonu** (bildirim, bayi self servisi, asistan) yapılacak mı, hangi sırayla, KVKK ve maliyet sınırı ne? | `plans/whatsapp-otomasyon-kapsam-2026-11-30.md` (TASLAK, OPS-489; kurulum yok) |
 | Tasarım yüzeyi (site ve panel) ne zaman ölçüldü, hangi bulgu açık? | `defter/tasarim-yuzey-gozlem.md` (sahip TASARIM; ayrıntı depo dışı; TSR-29) |
 | Bir **departmanın alanında ne yaptık, elimizde ne var, sırada ne var** (Kanban'da yaşamayan alan haritası; bayat olursa ne uyarır)? | `standards/departman-defter-standard.md` (TASLAK, OPS-258) → `defter/README.md` ve `defter/manifest.json` (tek defter listesi; sahip HARİTA biçim, içerik departman) |
