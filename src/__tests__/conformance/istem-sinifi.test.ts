@@ -272,13 +272,17 @@ describe('INV-ISTEM-SINIFI-1 · statik kol: tüketicide yeni yerel etiket deseni
   })
 
   it('pencere kilidi: her zarf etiketi sınıflayıcıdan türer (blok atılır, kapanmamış açılıştan sonrası atılır)', () => {
-    const etiketler = (req(SINIF) as { ZARF_ETIKETLERI: string[] }).ZARF_ETIKETLERI
+    const s = req(SINIF) as { ZARF_ETIKETLERI: string[]; ZARFLAR: Array<[string, string]> }
+    const etiketler = s.ZARF_ETIKETLERI
+    const zarfTuru = (e: string) => s.ZARFLAR.find((z) => z[0] === e)?.[1] ?? ''
     for (const e of etiketler) {
-      if (e === 'scheduled-task') continue // istem bu etiketle başlarsa bütünüyle makine; ortadaki blok aşağıda ayrıca ölçülür
-      const sonuc = kilit.recepMetni(`selam <${e}>gizli</${e}> tamam`)
-      expect(sonuc, e).not.toContain('gizli')
-      expect(sonuc, e).toMatch(/^selam/)
+      // Blok atılır AMA bloktan sonraki Recep metni korunur (blok listesi boşalırsa kapanmamış-açılış kesmesi 'selam'ı korur, 'tamam' kaybolur).
+      // Departman mesajı ve alt ajan raporu AÇILIŞTAN itibaren komple atılır (ARC-213/345); diğerleri yalnız blok.
+      const mesaj = ['pencere-mesaji', 'alt-ajan'].includes(zarfTuru(e))
+      expect(kilit.recepMetni(`selam <${e}>gizli</${e}> tamam`), e).toBe(mesaj ? 'selam' : 'selam tamam')
     }
+    // Önek varyantı (gerçek zarf adı değil) eski davranışla aynı: blok sayılır, gövde Recep metnine sızmaz.
+    expect(kilit.recepMetni('selam <system-reminderx>baslat</system-reminderx> tamam')).toBe('selam tamam')
     // kapanmamış açılış: sonrası Recep metni sayılmaz
     for (const e of etiketler) expect(kilit.recepMetni(`selam <${e}>gizli`), e).toBe('selam')
   })

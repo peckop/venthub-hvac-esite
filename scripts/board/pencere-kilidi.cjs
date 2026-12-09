@@ -269,7 +269,13 @@ const istemSinifi = require('./istem-sinifi.cjs')
 // ARC-352/380: zarf etiketleri ortak sınıflayıcıdan gelir (yerel liste yok); yeni zarf türü otomatik buraya da girer.
 const PENCERE_MESAJI = istemSinifi.ZARFLAR.find((z) => z[1] === 'pencere-mesaji')[0]
 const MESAJ_ACILISI = istemSinifi.ZARFLAR.filter((z) => z[1] === 'pencere-mesaji' || z[1] === 'alt-ajan').map((z) => z[0])
-const ENJEKSIYON_BLOKLARI = ['system-reminder', ...istemSinifi.ZARF_ETIKETLERI].map((e) => new RegExp(`<${e}\\b[\\s\\S]*?<\\/${e}[^>]*>`, 'gi'))
+// Eski davranış aynen: açılışta `\b` YOK (önek varyantı da blok sayılır), kapanışta `[^>]*` yalnız sistem hatırlatması ve
+// departman mesajında; diğerlerinde tam `</etiket>` (eşleşmeyen kapanış → açılıştan sonrası kesilir, daha sıkı yön).
+const GEVSEK_KAPANIS = new Set(['system-reminder', PENCERE_MESAJI])
+const ENJEKSIYON_BLOKLARI = ['system-reminder', ...istemSinifi.ZARF_ETIKETLERI].map(
+  // Slash komutu etiketleri özniteliksiz tam `<etiket>` ister (eski davranış; öznitelikli açılış kapanmamış sayılıp sonrası kesilir).
+  (e) => new RegExp(`<${e}${istemSinifi.SLASH_ETIKETLERI.includes(e) ? '>' : ''}[\\s\\S]*?<\\/${e}${GEVSEK_KAPANIS.has(e) ? '[^>]*' : ''}>`, 'gi'),
+)
 const ENJEKSIYON_ACILISI = new RegExp(`<(?:${['system-reminder', ...istemSinifi.ZARF_ETIKETLERI].join('|')})\\b`, 'i')
 
 /**
