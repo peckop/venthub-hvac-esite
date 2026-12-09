@@ -97,6 +97,17 @@ const ENVANTER = [
   o({ id: 'secrets-dpapi', parca: 'sirlar', kategori: 'sir', kok: 'ev', yol: '.secrets' }),
   o({ id: 'ssh', parca: 'sirlar', kategori: 'sir', kok: 'ev', yol: '.ssh' }),
   o({ id: 'mcp-auth', parca: 'sirlar', kategori: 'sir', kok: 'ev', yol: '.mcp-auth' }),
+  // ALT-253 (9 Aralık 2026): gece sır yedeğini (Drive sirlar\*.tar.gpg) açan "VentHub Yedek" ÖZEL anahtarı YALNIZ
+  // burada durur. Taşınmazsa yeni makinede gece sır yedeklerinin hiçbiri açılamaz. Soketler (S.*) ve random_seed
+  // ve kilit dosyaları (.#lk*, *.lock) çalışma anı dosyasıdır, alınmaz.
+  o({
+    id: 'gnupg',
+    parca: 'sirlar',
+    kategori: 'sir',
+    kok: 'ev',
+    yol: '.gnupg',
+    haric: [/(^|\/)S\.[^/]+$/, /(^|\/)random_seed$/, /(^|\/)\.#lk[^/]*$/, /\.lock$/],
+  }),
   o({ id: 'pim-anahtar', parca: 'sirlar', kategori: 'sir', kok: 'tmp', yol: 'pim-anahtar/yedek.key', tur: 'dosya' }),
   o({ id: 'pim-env', parca: 'sirlar', kategori: 'sir', kok: 'tmp', yol: 'pim-unopim/.env', tur: 'dosya' }),
   o({ id: 'pim-sirlar', parca: 'sirlar', kategori: 'sir', kok: 'tmp', yol: 'pim-unopim/.sirlar' }),
