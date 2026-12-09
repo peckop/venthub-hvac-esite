@@ -40,7 +40,6 @@ function parcala(segment) {
   let cari = ''
   let tirnak = null
   let tirnakli = false
-  let ilkAcik = false
   // Tırnaklı sözcük işleç değil dosya adıdır: `cp a '>' .env.local` (ARC-394 güvenlik incelemesi). İşleç gibi başlayan
   // tırnaklı sözcüğe QUOTED_ISARET önü konur; önek hiçbir işleç desenine uymaz, ekle() yola yazarken soyar.
   const it = () => {
@@ -50,18 +49,14 @@ function parcala(segment) {
   }
   for (const ch of String(segment)) {
     if (tirnak) {
-      if (ch === tirnak) {
-        tirnak = null
-        // İçi DOLU bir tırnakla başlayan sözcük literaldir; boş tırnak (`''>x`) işleci gizleyemez (ARC-398).
-        if (ilkAcik && cari) tirnakli = true
-        ilkAcik = false
-      } else cari += ch
+      if (ch === tirnak) tirnak = null
+      else cari += ch
       continue
     }
     if (ch === '"' || ch === "'") {
       tirnak = ch
       // Yalnız sözcüğü tırnakla BAŞLAYAN işleç gibi görünür; `>"/dev/null"` gerçek işleçtir (güvenlik incelemesi 3).
-      ilkAcik = !cari && !tirnakli
+      if (!cari) tirnakli = true
       continue
     }
     if (/\s/.test(ch)) {
