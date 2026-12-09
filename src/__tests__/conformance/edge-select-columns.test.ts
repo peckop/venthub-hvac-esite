@@ -52,12 +52,26 @@ function parseRowColumns(typesSource: string, table: string): Set<string> | null
     new RegExp(`\\b${table}:\\s*\\{\\s*Row:\\s*\\{([^}]*)\\}`, 's'),
   )
   if (!m) return null
+  // URN-178: yeni üretici biçimi hesaplanan alanları Row İÇİNE de yazar (`ComputedFields` satırıyla işaretli).
+  // Onlar kolon DEĞİLDİR; Row kümesinden çıkarılır, yoksa bekçi hesaplanan alanı kolon sanar.
+  const hesaplanan = tablonunComputedFieldsSatiri(typesSource, table)
   const cols = new Set<string>()
   for (const line of m[1].split('\n')) {
     const key = line.match(/^\s*["']?(\w+)["']?\s*:/)
-    if (key) cols.add(key[1])
+    if (key && !hesaplanan.has(key[1])) cols.add(key[1])
   }
   return cols.size > 0 ? cols : null
+}
+
+/** Yeni üretici biçimi: tablonun Row bloğundan hemen sonraki `ComputedFields: "a" | "b"` satırı (`never` = boş). */
+function tablonunComputedFieldsSatiri(typesSource: string, table: string): Set<string> {
+  const m = typesSource.match(
+    new RegExp(`\\b${table}:\\s*\\{\\s*Row:\\s*\\{[^}]*\\}\\s*ComputedFields:\\s*([^\\n]+)`, 's'),
+  )
+  const alanlar = new Set<string>()
+  if (!m) return alanlar
+  for (const s of m[1].matchAll(/"(\w+)"/g)) alanlar.add(s[1])
+  return alanlar
 }
 
 /**
@@ -71,8 +85,11 @@ function parseComputedFields(typesSource: string, table: string): Set<string> {
   // `(?:\\|\\s*)?`: aşırı yüklenmiş fonksiyon (ör. display_price(p) + display_price(uuid), ALT-73) üretilince
   // CLI birleşim yazar: `display_price:\n | { Args: { p: …Row } … } | { Args: { p_product_id: … } … }`.
   // SINIR: tabloya bağlı aşırı yükleme birleşimin İLK üyesi olmalı (CLI mevcut imzayı başa yazar; ölçüldü).
-  const re = new RegExp(`\\b(\\w+):\\s*(?:\\|\\s*)?\\{\\s*Args:\\s*\\{\\s*\\w+:\\s*Database\\["public"\\]\\["Tables"\\]\\["${table}"\\]\\["Row"\\]\\s*\\}`, 'g')
+  // URN-178: yeni biçim argümanı `Omit<…["Row"], …["ComputedFields"]>` diye yazar; ikisi de kabul edilir.
+  const re = new RegExp(`\\b(\\w+):\\s*(?:\\|\\s*)?\\{\\s*Args:\\s*\\{\\s*\\w+:\\s*(?:Omit<\\s*)?Database\\["public"\\]\\["Tables"\\]\\["${table}"\\]\\["Row"\\]`, 'g')
   for (const m of typesSource.matchAll(re)) alanlar.add(m[1])
+  // Yeni biçimin tablo satırı da kaynaktır; iki kaynak birleşir (biri boşsa diğeri yeter).
+  for (const a of tablonunComputedFieldsSatiri(typesSource, table)) alanlar.add(a)
   return alanlar
 }
 
