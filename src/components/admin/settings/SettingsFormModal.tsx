@@ -11,7 +11,7 @@ import { useRole } from '@/hooks/useRole'
 import { useI18n } from '@/i18n/I18nProvider'
 import { AdminPermissionError, mutateWithAudit } from '@/lib/admin/mutateWithAudit'
 import { supabaseBrowserClient as supabase } from '@/lib/supabase/client'
-import { toSupabaseJson } from '@/lib/type-converters'
+import { toSupabaseJsonNesne } from '@/lib/type-converters'
 
 import {
   adminButtonPrimaryClass,
@@ -213,7 +213,7 @@ const SettingsFormModal: React.FC<SettingsFormModalProps> = ({
             .from('site_settings')
             .upsert({
               key: section,
-              value: toSupabaseJson(values),
+              value: toSupabaseJsonNesne(values),
               updated_by: userId,
               updated_at: new Date().toISOString(),
             })
