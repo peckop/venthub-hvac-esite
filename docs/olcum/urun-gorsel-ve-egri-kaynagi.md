@@ -50,9 +50,17 @@ Kaynaksız 154'ün İçerik karşılığı: pq 133'ün 115'inde İçerik eğrisi
 - E-ATEX 40331-40333: tabloda ve eğri sayfasında kodlar ters; QBK 43163/43164 başlıkta başka modelin adı; Lineo 100 Q iki katalogda farklı en düşük hız.
 - VRT-11313: aynı kod İçerik'in iki dosyasında farklı eğriyle (Ariett LL temel, 118 Pa'da başlıyor; Punto Evo Flexo MEX 100/4", 39 Pa'da başlıyor). İkisi `cift-kayit` durumunda bekliyor.
 
+### 1.4b Üç sapmanın yeniden okunması (2026-12-09, KTL-137)
+
+Sapma veren üç ailenin tamamı PDF'ten yeniden okundu (vektör yol verisi, ayrı x/y kalibrasyonu; raster grafikte ızgara kalibrasyonu ve piksel izleme). Veri: `scripts/icerik-hatti/duzeltmeler/egri-yeniden-okuma-2026-12-09-{mp,phantom,aees}.json`.
+
+- Vorticel MP (16 ürün): 9 üründe İçerik'in sol kenarı gerçekten yanlıştı (debi ekseni sıfırdan başlamıyor; örn. MP 354 M eski 726, doğrusu 1300; MP 504 T eski 980, doğrusu 4099); 7 sıfır tabanlı üründe eski başlangıç doğruydu. Hiçbir eğri tablodaki azami basınca ulaşmıyor (tablo değeri kapalı damper basıncı olabilir, uydurulmadı). Güven B: 42224 ve 42334 (çizgi eksen üst kenarından giriyor, kesilmiş olabilir) ve 42304 (eğri 2199 m³/h'de bitiyor, tablo 2040 diyor: katalog içi çelişki).
+- Phantom (6 ürün): 10914/10927 eğrisinin başlangıcı 255,7 Pa değil, 425,7 Pa'dı (İçerik kalın güç eğrisinin değerini almıştı); 200 ailesi (10925, 10927, 10914, 11291) en yüksek 205,8 m³/h ve 425,7 Pa, 350 ailesi (10926, 11293) 350 m³/h ve 572,7 Pa; hepsi tabloyla uyumlu, vektör, güven A.
+- Vorticel A-E ES (11 ürün): 41226 ve 41227'ye İçerik'te BAŞKA ÜRÜNLERİN eğrisi yazılmıştı (41226'nın eski eğrisi 41228'in, 41227'ninki 41229'un); kendi eğrileri okundu. Grafiklerde "tek hız" yerine üç kademe var (siyah 10 V; yeşil ve mavinin voltajı lejanttan kesinleşmiyor, renk adıyla yazıldı). 41228'de tablo basıncı eğriden %8,7 yüksek (grafikte eğri 191,8 Pa'dan başlıyor, tablo 210), tablo esas. 4 grafik vektör (güven A), 7 raster (güven B). 41223 (A-E 400 M ES) İçerik'te yok.
+
 ### 1.5 Aktarım planı (kuru koşu, yazım yok)
 
-`scripts/icerik-hatti/egri-aktar.mjs` (kurallar: `egri-aktar-kurallar.mjs`, test: `__tests__/egri-aktar.test.ts`) İçerik veri klasörünü ve UnoPIM yedeğinden çıkarılan SKU listesini okur, ürün başına bir plan satırı üretir; yazma modu yoktur. İlk koşu (9 Aralık, 769 ürün): 649 hazır, 118 bekliyor (85 kaynak PDF yok + 33 yeniden okunacak), 2 çift kayıt, 0 geçersiz. Okuma gürültüsü mekanik temizlenir (Pmax'ın %3'üne kadar negatif basınç sıfırlanır, q=-1 taşması sıfırlanır; nokta eklenmez): 16 satır bu kuralla kurtuldu. 31 üründe yeni eğrinin debi ucu eskisinden %5'ten fazla farklı (Quadro Evo 23: grafik uçları tablodan büyük; 1.4 ilk madde).
+`scripts/icerik-hatti/egri-aktar.mjs` (kurallar: `egri-aktar-kurallar.mjs`, test: `__tests__/egri-aktar.test.ts`) İçerik veri klasörünü ve UnoPIM yedeğinden çıkarılan SKU listesini okur, ürün başına bir plan satırı üretir; yazma modu yoktur. İlk koşu (9 Aralık, 769 ürün): 649 hazır, 118 bekliyor, 2 çift kayıt, 0 geçersiz; üç sapma ailesi yeniden okunup `--yeniden-okuma` ile verilince: **682 hazır, 85 bekliyor (hepsi kaynak 164034), 2 çift kayıt**. Okuma gürültüsü mekanik temizlenir (Pmax'ın %3'üne kadar negatif basınç sıfırlanır, q=-1 taşması sıfırlanır; nokta eklenmez): 16 satır bu kuralla kurtuldu. 31 üründe yeni eğrinin debi ucu eskisinden %5'ten fazla farklı (Quadro Evo 23: grafik uçları tablodan büyük; 1.4 ilk madde).
 
 Yazım için ön koşullar (hiçbiri yapılmadı): UnoPIM'de `pq_curve_kaynak` özniteliği ve tam nokta dizisi için alan (ALTYAPI iş tanımı OPS'tan); canlı yazım Recep'in sözüyle OPS penceresinde. Eğriyi okuyanlar (kural: alan değişmeden önce taranır): `src/components/products/PqEgriNotu.tsx` (nokta sayısı + kaynak etiketi), `src/lib/hvac/ductFanSelection.ts` `parsePQCurve` (seçici; 16 nokta okur, 3 noktalı varsayım yok), `ProductDetailPageView.tsx`, `scripts/kademe2-load/planla.mjs` `pqKapisi` (3 noktalı formül desenini `turetilmis` dışında reddeder). Statik vitrin sayfasında eğri değişince sayfanın tazelenmesi için rendering-cache cetvelinde `technical_specs` değişimine tetik bulunamadı: yazımdan önce ayrıca ölçülecek.
 
@@ -83,7 +91,8 @@ Yeniden ölçme tetikleyicisi: yeni görsel yüklemesi, R2 anahtar şeması değ
 
 ## 3. Açık işler
 
-- 164034 "Ventilazione Industriale novità" PDF'i ya da sayfa görüntüleri: 85 ürün buna bağlı (OPS, Design projesinde sayfa görüntüleri buldu, karşılaştırma sürüyor).
-- Phantom 10927, Vorticel MP (16), Vorticel A-E ES (11) yeniden okuması (KATALOG, sürüyor).
+- 164034 "Ventilazione Industriale novità" PDF'i: 85 ürün buna bağlı (EHP 28, MHP 15, CRC-A 18, CRC-R 16, ELP 4, EHP ES 4). Design projesinde (Venthub New) PDF yok, yalnız 13 sayfa görüntüsü var (s3, s4, s5, s8, s9, s10, s18, s19, s22, s23, s24, s28, s29): hepsi tablo ve ölçü sayfası; eğri sayfaları (ELP s.6, EHP s.11, EHP ES s.20, MHP s.25-27, CRC-A s.33, CRC-R s.41) yok. Tablo uç noktalarıyla eğri şekli doğrulanamaz.
+- Phantom, Vorticel MP ve A-E ES yeniden okuması: tamamlandı (1.4b), `egri-aktar.mjs` bunları plana alıyor.
+- VRT-11313: aynı kod İçerik'te Ariett LL temel ve Punto Evo Flexo MEX 100/4" dosyalarında farklı eğriyle; hangi model olduğu kaynak sayfayla karşılaştırılacak.
 - UnoPIM şema işi: `pq_curve_kaynak` + tam nokta dizisi alanı (OPS → ALTYAPI).
 - 28 eğri (hız 8, ısı verim 13 + ticari dikdörtgen in-line 5 + VRT-15000 + VRT-12219 pq): kaynak belge yok, üretici föy isteği durdu (OPS-656 beklemede); bekliyor.
