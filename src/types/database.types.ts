@@ -44,6 +44,7 @@ export type Database = {
           applied_at: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           applied_at?: string
           name: string
@@ -67,6 +68,7 @@ export type Database = {
           table_name: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor?: string | null
@@ -110,6 +112,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -148,6 +151,7 @@ export type Database = {
           unit_price: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           cart_id: string
           created_at?: string | null
@@ -239,6 +243,7 @@ export type Database = {
           translation_key: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           authority_content?: Json | null
           created_at?: string
@@ -314,6 +319,7 @@ export type Database = {
           spec_conditions: Json | null
           target_subcategory_id: string | null
         }
+        ComputedFields: never
         Insert: {
           brand_filter?: string | null
           created_at?: string | null
@@ -360,6 +366,7 @@ export type Database = {
           url: string | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           at?: string
           env?: string | null
@@ -414,6 +421,7 @@ export type Database = {
           status: Database["public"]["Enums"]["contact_status"]
           subject: string
         }
+        ComputedFields: never
         Insert: {
           application_area?: string | null
           city?: string | null
@@ -468,6 +476,7 @@ export type Database = {
           valid_from: string | null
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string | null
@@ -531,6 +540,7 @@ export type Database = {
           spread_pct: number
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           base_ccy?: string
           effective_date: string
@@ -581,6 +591,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           applicant_email: string
           completed_at?: string | null
@@ -648,6 +659,7 @@ export type Database = {
           status: string
           url_sample: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           count?: number
@@ -699,6 +711,7 @@ export type Database = {
           received_by: string | null
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           document_no: string
@@ -736,6 +749,203 @@ export type Database = {
           },
         ]
       }
+      icerik_yasal: {
+        Row: {
+          baslik_en: string | null
+          baslik_tr: string
+          created_at: string
+          durum: string
+          govde_en: string | null
+          govde_tr: string | null
+          id: string
+          kaynak: string | null
+          kod: string
+          surum: string
+          tenant_id: string
+          updated_at: string
+          yururluk: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          baslik_en?: string | null
+          baslik_tr: string
+          created_at?: string
+          durum?: string
+          govde_en?: string | null
+          govde_tr?: string | null
+          id?: string
+          kaynak?: string | null
+          kod: string
+          surum: string
+          tenant_id: string
+          updated_at?: string
+          yururluk?: string | null
+        }
+        Update: {
+          baslik_en?: string | null
+          baslik_tr?: string
+          created_at?: string
+          durum?: string
+          govde_en?: string | null
+          govde_tr?: string | null
+          id?: string
+          kaynak?: string | null
+          kod?: string
+          surum?: string
+          tenant_id?: string
+          updated_at?: string
+          yururluk?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "icerik_yasal_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      icerik_yazi: {
+        Row: {
+          baslik_en: string | null
+          baslik_tr: string
+          created_at: string
+          durum: string
+          govde: Json | null
+          id: string
+          kaynak: string | null
+          kaynaklar: string[]
+          kod: string
+          okuma_dk: number | null
+          ozet_en: string | null
+          ozet_tr: string | null
+          raf: string | null
+          slug_en: string | null
+          slug_tr: string
+          sss: Json | null
+          tenant_id: string
+          tur: string
+          updated_at: string
+          vurgu: Json | null
+          yayin_tarihi: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          baslik_en?: string | null
+          baslik_tr: string
+          created_at?: string
+          durum?: string
+          govde?: Json | null
+          id?: string
+          kaynak?: string | null
+          kaynaklar?: string[]
+          kod: string
+          okuma_dk?: number | null
+          ozet_en?: string | null
+          ozet_tr?: string | null
+          raf?: string | null
+          slug_en?: string | null
+          slug_tr: string
+          sss?: Json | null
+          tenant_id: string
+          tur: string
+          updated_at?: string
+          vurgu?: Json | null
+          yayin_tarihi?: string | null
+        }
+        Update: {
+          baslik_en?: string | null
+          baslik_tr?: string
+          created_at?: string
+          durum?: string
+          govde?: Json | null
+          id?: string
+          kaynak?: string | null
+          kaynaklar?: string[]
+          kod?: string
+          okuma_dk?: number | null
+          ozet_en?: string | null
+          ozet_tr?: string | null
+          raf?: string | null
+          slug_en?: string | null
+          slug_tr?: string
+          sss?: Json | null
+          tenant_id?: string
+          tur?: string
+          updated_at?: string
+          vurgu?: Json | null
+          yayin_tarihi?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "icerik_yazi_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      icerik_yazi_aile: {
+        Row: {
+          aile_id: string
+          created_at: string
+          durum: string
+          id: string
+          kaynak: string | null
+          sira: number
+          tenant_id: string
+          updated_at: string
+          yazi_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aile_id: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          sira?: number
+          tenant_id: string
+          updated_at?: string
+          yazi_id: string
+        }
+        Update: {
+          aile_id?: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          sira?: number
+          tenant_id?: string
+          updated_at?: string
+          yazi_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "icerik_yazi_aile_aile_fk"
+            columns: ["tenant_id", "aile_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_aile"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "icerik_yazi_aile_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "icerik_yazi_aile_yazi_fk"
+            columns: ["tenant_id", "yazi_id"]
+            isOneToOne: false
+            referencedRelation: "icerik_yazi"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       inventory_movements: {
         Row: {
           batch_id: string | null
@@ -754,6 +964,7 @@ export type Database = {
           unit_cost: number | null
           unit_cost_currency: string | null
         }
+        ComputedFields: never
         Insert: {
           batch_id?: string | null
           created_at?: string
@@ -864,6 +1075,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           alert_email?: string | null
           alert_webhook_url?: string | null
@@ -892,6 +1104,1098 @@ export type Database = {
           },
         ]
       }
+      katalog_aile: {
+        Row: {
+          aciklama_en: string | null
+          aciklama_tr: string | null
+          ad_en: string | null
+          ad_tr: string
+          created_at: string
+          durum: string
+          id: string
+          kapak_gorsel_yol: string | null
+          kategori_id: string
+          kaynak: string | null
+          kisa_ad_en: string | null
+          kisa_ad_tr: string | null
+          kod: string
+          marka_id: string
+          seri_kodu: string | null
+          sira: number
+          slug_en: string | null
+          slug_tr: string
+          tenant_id: string
+          updated_at: string
+          ust_aile_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aciklama_en?: string | null
+          aciklama_tr?: string | null
+          ad_en?: string | null
+          ad_tr: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kapak_gorsel_yol?: string | null
+          kategori_id: string
+          kaynak?: string | null
+          kisa_ad_en?: string | null
+          kisa_ad_tr?: string | null
+          kod: string
+          marka_id: string
+          seri_kodu?: string | null
+          sira?: number
+          slug_en?: string | null
+          slug_tr: string
+          tenant_id: string
+          updated_at?: string
+          ust_aile_id?: string | null
+        }
+        Update: {
+          aciklama_en?: string | null
+          aciklama_tr?: string | null
+          ad_en?: string | null
+          ad_tr?: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kapak_gorsel_yol?: string | null
+          kategori_id?: string
+          kaynak?: string | null
+          kisa_ad_en?: string | null
+          kisa_ad_tr?: string | null
+          kod?: string
+          marka_id?: string
+          seri_kodu?: string | null
+          sira?: number
+          slug_en?: string | null
+          slug_tr?: string
+          tenant_id?: string
+          updated_at?: string
+          ust_aile_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_aile_kategori_fk"
+            columns: ["tenant_id", "kategori_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_kategori"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_aile_marka_fk"
+            columns: ["tenant_id", "marka_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_marka"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_aile_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "katalog_aile_ust_aile_fk"
+            columns: ["tenant_id", "marka_id", "ust_aile_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_ust_aile"
+            referencedColumns: ["tenant_id", "marka_id", "id"]
+          },
+        ]
+      }
+      katalog_aile_uygulama: {
+        Row: {
+          aile_id: string
+          alan_id: string
+          created_at: string
+          durum: string
+          id: string
+          kaynak: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aile_id: string
+          alan_id: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          aile_id?: string
+          alan_id?: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_aile_uygulama_aile_fk"
+            columns: ["tenant_id", "aile_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_aile"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_aile_uygulama_alan_fk"
+            columns: ["tenant_id", "alan_id"]
+            isOneToOne: false
+            referencedRelation: "uygulama_alani"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_aile_uygulama_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_fiyat_listesi: {
+        Row: {
+          aktif: boolean
+          created_at: string
+          durum: string
+          gecerli_bas: string | null
+          gecerli_bit: string | null
+          id: string
+          kaynak: string | null
+          kod: string
+          para_birimi: string
+          segment: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aktif?: boolean
+          created_at?: string
+          durum?: string
+          gecerli_bas?: string | null
+          gecerli_bit?: string | null
+          id?: string
+          kaynak?: string | null
+          kod: string
+          para_birimi: string
+          segment?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          aktif?: boolean
+          created_at?: string
+          durum?: string
+          gecerli_bas?: string | null
+          gecerli_bit?: string | null
+          id?: string
+          kaynak?: string | null
+          kod?: string
+          para_birimi?: string
+          segment?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_fiyat_listesi_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_kategori: {
+        Row: {
+          aciklama_en: string | null
+          aciklama_tr: string | null
+          ad_en: string | null
+          ad_tr: string
+          baslik: boolean
+          created_at: string
+          durum: string
+          gorsel_yol: string | null
+          id: string
+          ikon: string | null
+          kademe: number
+          kart_kolonlari: string[]
+          kaynak: string | null
+          kisa_ad_en: string | null
+          kisa_ad_tr: string | null
+          kod: string
+          sira: number
+          slug_en: string | null
+          slug_tr: string | null
+          tenant_id: string
+          updated_at: string
+          ust_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aciklama_en?: string | null
+          aciklama_tr?: string | null
+          ad_en?: string | null
+          ad_tr: string
+          baslik?: boolean
+          created_at?: string
+          durum?: string
+          gorsel_yol?: string | null
+          id?: string
+          ikon?: string | null
+          kademe: number
+          kart_kolonlari?: string[]
+          kaynak?: string | null
+          kisa_ad_en?: string | null
+          kisa_ad_tr?: string | null
+          kod: string
+          sira?: number
+          slug_en?: string | null
+          slug_tr?: string | null
+          tenant_id: string
+          updated_at?: string
+          ust_id?: string | null
+        }
+        Update: {
+          aciklama_en?: string | null
+          aciklama_tr?: string | null
+          ad_en?: string | null
+          ad_tr?: string
+          baslik?: boolean
+          created_at?: string
+          durum?: string
+          gorsel_yol?: string | null
+          id?: string
+          ikon?: string | null
+          kademe?: number
+          kart_kolonlari?: string[]
+          kaynak?: string | null
+          kisa_ad_en?: string | null
+          kisa_ad_tr?: string | null
+          kod?: string
+          sira?: number
+          slug_en?: string | null
+          slug_tr?: string | null
+          tenant_id?: string
+          updated_at?: string
+          ust_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_kategori_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "katalog_kategori_ust_fk"
+            columns: ["tenant_id", "ust_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_kategori"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      katalog_kategori_baglanti: {
+        Row: {
+          created_at: string
+          durum: string
+          ebeveyn_id: string
+          id: string
+          kategori_id: string
+          kaynak: string | null
+          sira: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          durum?: string
+          ebeveyn_id: string
+          id?: string
+          kategori_id: string
+          kaynak?: string | null
+          sira?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          durum?: string
+          ebeveyn_id?: string
+          id?: string
+          kategori_id?: string
+          kaynak?: string | null
+          sira?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_kategori_baglanti_ebeveyn_fk"
+            columns: ["tenant_id", "ebeveyn_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_kategori"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_kategori_baglanti_kategori_fk"
+            columns: ["tenant_id", "kategori_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_kategori"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_kategori_baglanti_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_kategori_sss: {
+        Row: {
+          cevap_en: string | null
+          cevap_tr: string
+          created_at: string
+          durum: string
+          id: string
+          kategori_id: string
+          kaynak: string | null
+          sira: number
+          soru_en: string | null
+          soru_tr: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cevap_en?: string | null
+          cevap_tr: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kategori_id: string
+          kaynak?: string | null
+          sira?: number
+          soru_en?: string | null
+          soru_tr: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          cevap_en?: string | null
+          cevap_tr?: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kategori_id?: string
+          kaynak?: string | null
+          sira?: number
+          soru_en?: string | null
+          soru_tr?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_kategori_sss_kategori_fk"
+            columns: ["tenant_id", "kategori_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_kategori"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_kategori_sss_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_marka: {
+        Row: {
+          ad: string
+          created_at: string
+          durum: string
+          foto_yollari: string[]
+          grup: string | null
+          id: string
+          kaynak: string | null
+          kod: string
+          kurulus_yili: number | null
+          logo_yol: string | null
+          mensei_en: string | null
+          mensei_tr: string | null
+          merkez: string | null
+          sira: number
+          slug: string
+          tenant_id: string
+          updated_at: string
+          web_url: string | null
+          yetkili_distributor: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          ad: string
+          created_at?: string
+          durum?: string
+          foto_yollari?: string[]
+          grup?: string | null
+          id?: string
+          kaynak?: string | null
+          kod: string
+          kurulus_yili?: number | null
+          logo_yol?: string | null
+          mensei_en?: string | null
+          mensei_tr?: string | null
+          merkez?: string | null
+          sira?: number
+          slug: string
+          tenant_id: string
+          updated_at?: string
+          web_url?: string | null
+          yetkili_distributor?: boolean
+        }
+        Update: {
+          ad?: string
+          created_at?: string
+          durum?: string
+          foto_yollari?: string[]
+          grup?: string | null
+          id?: string
+          kaynak?: string | null
+          kod?: string
+          kurulus_yili?: number | null
+          logo_yol?: string | null
+          mensei_en?: string | null
+          mensei_tr?: string | null
+          merkez?: string | null
+          sira?: number
+          slug?: string
+          tenant_id?: string
+          updated_at?: string
+          web_url?: string | null
+          yetkili_distributor?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_marka_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_model: {
+        Row: {
+          ad_en: string | null
+          ad_tr: string
+          aile_id: string
+          created_at: string
+          durum: string
+          ekstra: Json | null
+          id: string
+          kaynak: string | null
+          kdv_orani: number
+          kisa_aciklama_en: string | null
+          kisa_aciklama_tr: string | null
+          kontrol: string | null
+          model_kodu: string | null
+          sku: string
+          slug_en: string | null
+          slug_tr: string
+          teklif_modu: boolean
+          teknik: NonNullable<Json>
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_en?: string | null
+          ad_tr: string
+          aile_id: string
+          created_at?: string
+          durum?: string
+          ekstra?: Json | null
+          id?: string
+          kaynak?: string | null
+          kdv_orani?: number
+          kisa_aciklama_en?: string | null
+          kisa_aciklama_tr?: string | null
+          kontrol?: string | null
+          model_kodu?: string | null
+          sku: string
+          slug_en?: string | null
+          slug_tr: string
+          teklif_modu?: boolean
+          teknik?: NonNullable<Json>
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          ad_en?: string | null
+          ad_tr?: string
+          aile_id?: string
+          created_at?: string
+          durum?: string
+          ekstra?: Json | null
+          id?: string
+          kaynak?: string | null
+          kdv_orani?: number
+          kisa_aciklama_en?: string | null
+          kisa_aciklama_tr?: string | null
+          kontrol?: string | null
+          model_kodu?: string | null
+          sku?: string
+          slug_en?: string | null
+          slug_tr?: string
+          teklif_modu?: boolean
+          teknik?: NonNullable<Json>
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_model_aile_fk"
+            columns: ["tenant_id", "aile_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_aile"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_model_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_model_fiyat: {
+        Row: {
+          brut: number | null
+          created_at: string
+          durum: string
+          gecerli_bas: string
+          gecerli_bit: string | null
+          id: string
+          kaynak: string | null
+          kdv_orani: number
+          liste_id: string
+          model_id: string
+          net: number
+          para_birimi: string
+          tenant_id: string
+          turetilmis: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          brut?: never
+          created_at?: string
+          durum?: string
+          gecerli_bas: string
+          gecerli_bit?: string | null
+          id?: string
+          kaynak?: string | null
+          kdv_orani: number
+          liste_id: string
+          model_id: string
+          net: number
+          para_birimi: string
+          tenant_id: string
+          turetilmis?: boolean
+          updated_at?: string
+        }
+        Update: {
+          brut?: never
+          created_at?: string
+          durum?: string
+          gecerli_bas?: string
+          gecerli_bit?: string | null
+          id?: string
+          kaynak?: string | null
+          kdv_orani?: number
+          liste_id?: string
+          model_id?: string
+          net?: number
+          para_birimi?: string
+          tenant_id?: string
+          turetilmis?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_model_fiyat_liste_fk"
+            columns: ["tenant_id", "liste_id", "para_birimi"]
+            isOneToOne: false
+            referencedRelation: "katalog_fiyat_listesi"
+            referencedColumns: ["tenant_id", "id", "para_birimi"]
+          },
+          {
+            foreignKeyName: "katalog_model_fiyat_model_fk"
+            columns: ["tenant_id", "model_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_model"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_model_fiyat_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_model_gorsel: {
+        Row: {
+          alt_en: string | null
+          alt_tr: string | null
+          created_at: string
+          durum: string
+          foto_turu: string
+          id: string
+          kaynak: string | null
+          model_id: string
+          sira: number
+          tenant_id: string
+          updated_at: string
+          yol: string
+        }
+        ComputedFields: never
+        Insert: {
+          alt_en?: string | null
+          alt_tr?: string | null
+          created_at?: string
+          durum?: string
+          foto_turu: string
+          id?: string
+          kaynak?: string | null
+          model_id: string
+          sira?: number
+          tenant_id: string
+          updated_at?: string
+          yol: string
+        }
+        Update: {
+          alt_en?: string | null
+          alt_tr?: string | null
+          created_at?: string
+          durum?: string
+          foto_turu?: string
+          id?: string
+          kaynak?: string | null
+          model_id?: string
+          sira?: number
+          tenant_id?: string
+          updated_at?: string
+          yol?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_model_gorsel_model_fk"
+            columns: ["tenant_id", "model_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_model"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_model_gorsel_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_model_kademe: {
+        Row: {
+          akim_a: number | null
+          basinc_pa: number | null
+          basinc_turu: string | null
+          created_at: string
+          debi_m3h: number | null
+          devir_dk: number | null
+          durum: string
+          egri_pq: Json | null
+          egri_pw: Json | null
+          etiket_en: string | null
+          etiket_tr: string | null
+          guc_w: number | null
+          id: string
+          kademe_no: number
+          kalite: string | null
+          kaynak: NonNullable<Json>
+          model_id: string
+          ses_lp: Json | null
+          ses_lp_dba: number | null
+          ses_lw: Json | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          akim_a?: number | null
+          basinc_pa?: number | null
+          basinc_turu?: string | null
+          created_at?: string
+          debi_m3h?: number | null
+          devir_dk?: number | null
+          durum?: string
+          egri_pq?: Json | null
+          egri_pw?: Json | null
+          etiket_en?: string | null
+          etiket_tr?: string | null
+          guc_w?: number | null
+          id?: string
+          kademe_no: number
+          kalite?: string | null
+          kaynak: NonNullable<Json>
+          model_id: string
+          ses_lp?: Json | null
+          ses_lp_dba?: number | null
+          ses_lw?: Json | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          akim_a?: number | null
+          basinc_pa?: number | null
+          basinc_turu?: string | null
+          created_at?: string
+          debi_m3h?: number | null
+          devir_dk?: number | null
+          durum?: string
+          egri_pq?: Json | null
+          egri_pw?: Json | null
+          etiket_en?: string | null
+          etiket_tr?: string | null
+          guc_w?: number | null
+          id?: string
+          kademe_no?: number
+          kalite?: string | null
+          kaynak?: NonNullable<Json>
+          model_id?: string
+          ses_lp?: Json | null
+          ses_lp_dba?: number | null
+          ses_lw?: Json | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_model_kademe_model_fk"
+            columns: ["tenant_id", "model_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_model"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_model_kademe_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_model_stok: {
+        Row: {
+          barkod: string | null
+          created_at: string
+          depo_yeri: string | null
+          dusuk_stok_esigi: number | null
+          model_id: string
+          stok_adedi: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          barkod?: string | null
+          created_at?: string
+          depo_yeri?: string | null
+          dusuk_stok_esigi?: number | null
+          model_id: string
+          stok_adedi?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          barkod?: string | null
+          created_at?: string
+          depo_yeri?: string | null
+          dusuk_stok_esigi?: number | null
+          model_id?: string
+          stok_adedi?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_model_stok_model_fk"
+            columns: ["tenant_id", "model_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_model"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_model_stok_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_ozellik: {
+        Row: {
+          anahtar: string
+          bicim: string | null
+          birim: string | null
+          created_at: string
+          durum: string
+          etiket_en: string | null
+          etiket_tr: string
+          grup: string
+          id: string
+          kaynak: string | null
+          sira: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anahtar: string
+          bicim?: string | null
+          birim?: string | null
+          created_at?: string
+          durum?: string
+          etiket_en?: string | null
+          etiket_tr: string
+          grup: string
+          id?: string
+          kaynak?: string | null
+          sira?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          anahtar?: string
+          bicim?: string | null
+          birim?: string | null
+          created_at?: string
+          durum?: string
+          etiket_en?: string | null
+          etiket_tr?: string
+          grup?: string
+          id?: string
+          kaynak?: string | null
+          sira?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_ozellik_grup_fk"
+            columns: ["tenant_id", "grup"]
+            isOneToOne: false
+            referencedRelation: "katalog_ozellik_grup"
+            referencedColumns: ["tenant_id", "kod"]
+          },
+          {
+            foreignKeyName: "katalog_ozellik_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_ozellik_deger: {
+        Row: {
+          created_at: string
+          durum: string
+          etiket_en: string | null
+          etiket_tr: string
+          id: string
+          kaynak: string | null
+          kod: string
+          ozellik_id: string
+          sira: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          durum?: string
+          etiket_en?: string | null
+          etiket_tr: string
+          id?: string
+          kaynak?: string | null
+          kod: string
+          ozellik_id: string
+          sira?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          durum?: string
+          etiket_en?: string | null
+          etiket_tr?: string
+          id?: string
+          kaynak?: string | null
+          kod?: string
+          ozellik_id?: string
+          sira?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_ozellik_deger_ozellik_fk"
+            columns: ["tenant_id", "ozellik_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_ozellik"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_ozellik_deger_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_ozellik_grup: {
+        Row: {
+          created_at: string
+          durum: string
+          etiket_en: string | null
+          etiket_tr: string
+          id: string
+          kaynak: string | null
+          kod: string
+          sira: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          durum?: string
+          etiket_en?: string | null
+          etiket_tr: string
+          id?: string
+          kaynak?: string | null
+          kod: string
+          sira?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          durum?: string
+          etiket_en?: string | null
+          etiket_tr?: string
+          id?: string
+          kaynak?: string | null
+          kod?: string
+          sira?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_ozellik_grup_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      katalog_ust_aile: {
+        Row: {
+          ad: string
+          created_at: string
+          durum: string
+          id: string
+          kaynak: string | null
+          kod: string
+          marka_id: string
+          sira: number
+          slug_en: string | null
+          slug_tr: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          kod: string
+          marka_id: string
+          sira?: number
+          slug_en?: string | null
+          slug_tr: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          ad?: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          kod?: string
+          marka_id?: string
+          sira?: number
+          slug_en?: string | null
+          slug_tr?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_ust_aile_marka_fk"
+            columns: ["tenant_id", "marka_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_marka"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_ust_aile_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_attachments: {
         Row: {
           created_at: string | null
@@ -906,6 +2210,7 @@ export type Database = {
           order_id: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           created_by?: string | null
@@ -990,6 +2295,7 @@ export type Database = {
           status: string | null
           subject: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email_to: string
@@ -1056,6 +2362,7 @@ export type Database = {
           note: string | null
           order_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1125,6 +2432,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1195,6 +2503,7 @@ export type Database = {
           gun: string
           son_no: number
         }
+        ComputedFields: never
         Insert: {
           gun: string
           son_no?: number
@@ -1215,6 +2524,7 @@ export type Database = {
           reason: string | null
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_user_id?: string | null
           amount: number
@@ -1252,6 +2562,7 @@ export type Database = {
           tier_level: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1284,6 +2595,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1361,6 +2673,7 @@ export type Database = {
           updated_at: string | null
           user_type: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -1414,6 +2727,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           brand_id?: string | null
           category_id?: string | null
@@ -1525,6 +2839,7 @@ export type Database = {
           valid_to: string | null
           vat_rate_pct: number
         }
+        ComputedFields: never
         Insert: {
           base?: string
           brand_id?: string | null
@@ -1649,6 +2964,7 @@ export type Database = {
           tenant_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           badge_text?: string | null
           content: string
@@ -1721,6 +3037,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cost_in_base?: number | null
           id?: string
@@ -1765,7 +3082,7 @@ export type Database = {
           category_id: string | null
           created_at: string
           deleted_at: string | null
-          description: Json
+          description: NonNullable<Json>
           id: string
           is_description_manual: boolean
           meta_description: Json | null
@@ -1780,12 +3097,13 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           brand_id: string
           category_id?: string | null
           created_at?: string
           deleted_at?: string | null
-          description?: Json
+          description?: NonNullable<Json>
           id?: string
           is_description_manual?: boolean
           meta_description?: Json | null
@@ -1805,7 +3123,7 @@ export type Database = {
           category_id?: string | null
           created_at?: string
           deleted_at?: string | null
-          description?: Json
+          description?: NonNullable<Json>
           id?: string
           is_description_manual?: boolean
           meta_description?: Json | null
@@ -1868,6 +3186,7 @@ export type Database = {
           sort_order: number
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           alt?: string | null
           created_at?: string
@@ -1937,6 +3256,7 @@ export type Database = {
           valid_from: string | null
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           base_price: number
           computed_at?: string
@@ -2023,6 +3343,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           arama_ek?: string | null
           arama_kelime?: string | null
@@ -2105,7 +3426,10 @@ export type Database = {
           warehouse_location: string | null
           weight_kg: number | null
           width_mm: number | null
+          display_price: number | null
+          display_price_tax_included: boolean | null
         }
+        ComputedFields: "display_price" | "display_price_tax_included"
         Insert: {
           barcode?: string | null
           brand: string
@@ -2227,6 +3551,7 @@ export type Database = {
           quantity: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -2289,6 +3614,7 @@ export type Database = {
           tenant_id: string
           unit_cost: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           currency: string
@@ -2365,6 +3691,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           close_note?: string | null
           created_at?: string
@@ -2421,6 +3748,7 @@ export type Database = {
           status: string
           subject: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email_to?: string | null
@@ -2461,6 +3789,7 @@ export type Database = {
           son_no: number
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           gun: string
           son_no?: number
@@ -2479,6 +3808,7 @@ export type Database = {
           count: number
           key: string
         }
+        ComputedFields: never
         Insert: {
           bucket: string
           count?: number
@@ -2508,6 +3838,7 @@ export type Database = {
           state: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_user_id?: string | null
           amount: number
@@ -2593,6 +3924,7 @@ export type Database = {
           tenant_id: string
           tracking_number: string | null
         }
+        ComputedFields: never
         Insert: {
           body_hash: string
           carrier?: string | null
@@ -2638,6 +3970,7 @@ export type Database = {
           kapsam: string
           ref_id: string
         }
+        ComputedFields: never
         Insert: {
           eklenme?: string
           id?: number
@@ -2665,6 +3998,7 @@ export type Database = {
           tenant_id: string
           tracking_number: string | null
         }
+        ComputedFields: never
         Insert: {
           carrier?: string | null
           created_at?: string
@@ -2733,6 +4067,7 @@ export type Database = {
           key: string
           scope: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           key: string
@@ -2759,6 +4094,7 @@ export type Database = {
           status_raw: string | null
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           body_hash: string
           carrier?: string | null
@@ -2803,6 +4139,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -2841,15 +4178,16 @@ export type Database = {
           key: string
           updated_at: string | null
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           id?: string
           key: string
           updated_at?: string | null
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           description?: string | null
@@ -2857,7 +4195,7 @@ export type Database = {
           key?: string
           updated_at?: string | null
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -2885,6 +4223,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contact_name?: string | null
           created_at?: string
@@ -2927,40 +4266,41 @@ export type Database = {
       }
       tenants: {
         Row: {
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           custom_domain: string | null
-          features: Json
+          features: NonNullable<Json>
           id: string
           is_active: boolean
           name: string
-          styles: Json
+          styles: NonNullable<Json>
           subdomain: string | null
-          theme_config: Json
+          theme_config: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           custom_domain?: string | null
-          features?: Json
+          features?: NonNullable<Json>
           id?: string
           is_active?: boolean
           name: string
-          styles?: Json
+          styles?: NonNullable<Json>
           subdomain?: string | null
-          theme_config?: Json
+          theme_config?: NonNullable<Json>
         }
         Update: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           custom_domain?: string | null
-          features?: Json
+          features?: NonNullable<Json>
           id?: string
           is_active?: boolean
           name?: string
-          styles?: Json
+          styles?: NonNullable<Json>
           subdomain?: string | null
-          theme_config?: Json
+          theme_config?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -2974,6 +4314,7 @@ export type Database = {
           tenant_id: string
           tur: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dil: string
@@ -3016,6 +4357,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address_line: string
           address_type: string
@@ -3095,6 +4437,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address_line: string
           city: string
@@ -3161,6 +4504,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string | null
@@ -3207,6 +4551,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -3233,6 +4578,411 @@ export type Database = {
           },
         ]
       }
+      uygulama_alani: {
+        Row: {
+          ad_en: string | null
+          ad_tr: string
+          adres_en: string | null
+          adres_tr: string | null
+          created_at: string
+          durum: string
+          id: string
+          kaynak: string | null
+          kod: string
+          kume_id: string | null
+          onay: string | null
+          sira: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_en?: string | null
+          ad_tr: string
+          adres_en?: string | null
+          adres_tr?: string | null
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          kod: string
+          kume_id?: string | null
+          onay?: string | null
+          sira?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          ad_en?: string | null
+          ad_tr?: string
+          adres_en?: string | null
+          adres_tr?: string | null
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          kod?: string
+          kume_id?: string | null
+          onay?: string | null
+          sira?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uygulama_alani_kume_fk"
+            columns: ["tenant_id", "kume_id"]
+            isOneToOne: false
+            referencedRelation: "uygulama_kumesi"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "uygulama_alani_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uygulama_bolum_kalemi: {
+        Row: {
+          aile_id: string
+          bolum_id: string
+          created_at: string
+          durum: string
+          haric: boolean
+          id: string
+          kaynak: string | null
+          kosul_en: string | null
+          kosul_kaynak: string | null
+          kosul_tr: string | null
+          sira: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aile_id: string
+          bolum_id: string
+          created_at?: string
+          durum?: string
+          haric?: boolean
+          id?: string
+          kaynak?: string | null
+          kosul_en?: string | null
+          kosul_kaynak?: string | null
+          kosul_tr?: string | null
+          sira?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          aile_id?: string
+          bolum_id?: string
+          created_at?: string
+          durum?: string
+          haric?: boolean
+          id?: string
+          kaynak?: string | null
+          kosul_en?: string | null
+          kosul_kaynak?: string | null
+          kosul_tr?: string | null
+          sira?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uygulama_bolum_kalemi_aile_fk"
+            columns: ["tenant_id", "aile_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_aile"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "uygulama_bolum_kalemi_bolum_fk"
+            columns: ["tenant_id", "bolum_id"]
+            isOneToOne: false
+            referencedRelation: "uygulama_bolumu"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "uygulama_bolum_kalemi_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uygulama_bolumu: {
+        Row: {
+          ad_en: string | null
+          ad_tr: string
+          alan_id: string
+          ana_sayfa: boolean
+          created_at: string
+          durum: string
+          id: string
+          kaynak: string | null
+          kod: string
+          kural_etiket: string | null
+          kural_tur: string[]
+          sira: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_en?: string | null
+          ad_tr: string
+          alan_id: string
+          ana_sayfa?: boolean
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          kod: string
+          kural_etiket?: string | null
+          kural_tur?: string[]
+          sira?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          ad_en?: string | null
+          ad_tr?: string
+          alan_id?: string
+          ana_sayfa?: boolean
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          kod?: string
+          kural_etiket?: string | null
+          kural_tur?: string[]
+          sira?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uygulama_bolumu_alan_fk"
+            columns: ["tenant_id", "alan_id"]
+            isOneToOne: false
+            referencedRelation: "uygulama_alani"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "uygulama_bolumu_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uygulama_kumesi: {
+        Row: {
+          anahtar: string | null
+          created_at: string
+          durum: string
+          id: string
+          kaynak: string | null
+          kod: string
+          notu: string | null
+          onay: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anahtar?: string | null
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          kod: string
+          notu?: string | null
+          onay?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          anahtar?: string | null
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          kod?: string
+          notu?: string | null
+          onay?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uygulama_kumesi_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uygulama_mahal: {
+        Row: {
+          ad_en: string | null
+          ad_tr: string
+          adres_en: string | null
+          adres_tr: string | null
+          alt_en: string | null
+          alt_tr: string | null
+          baslik_en: string | null
+          baslik_tr: string | null
+          created_at: string
+          durum: string
+          hikaye_baslik_en: string | null
+          hikaye_baslik_tr: string | null
+          hikaye_gorsel: string | null
+          hikaye_metin_en: string | null
+          hikaye_metin_tr: string | null
+          hikaye_tam: boolean
+          hikaye_ust_en: string | null
+          hikaye_ust_tr: string | null
+          id: string
+          kaynak: string | null
+          kod: string
+          mekanlar: string[]
+          tenant_id: string
+          tip: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_en?: string | null
+          ad_tr: string
+          adres_en?: string | null
+          adres_tr?: string | null
+          alt_en?: string | null
+          alt_tr?: string | null
+          baslik_en?: string | null
+          baslik_tr?: string | null
+          created_at?: string
+          durum?: string
+          hikaye_baslik_en?: string | null
+          hikaye_baslik_tr?: string | null
+          hikaye_gorsel?: string | null
+          hikaye_metin_en?: string | null
+          hikaye_metin_tr?: string | null
+          hikaye_tam?: boolean
+          hikaye_ust_en?: string | null
+          hikaye_ust_tr?: string | null
+          id?: string
+          kaynak?: string | null
+          kod: string
+          mekanlar?: string[]
+          tenant_id: string
+          tip: string
+          updated_at?: string
+        }
+        Update: {
+          ad_en?: string | null
+          ad_tr?: string
+          adres_en?: string | null
+          adres_tr?: string | null
+          alt_en?: string | null
+          alt_tr?: string | null
+          baslik_en?: string | null
+          baslik_tr?: string | null
+          created_at?: string
+          durum?: string
+          hikaye_baslik_en?: string | null
+          hikaye_baslik_tr?: string | null
+          hikaye_gorsel?: string | null
+          hikaye_metin_en?: string | null
+          hikaye_metin_tr?: string | null
+          hikaye_tam?: boolean
+          hikaye_ust_en?: string | null
+          hikaye_ust_tr?: string | null
+          id?: string
+          kaynak?: string | null
+          kod?: string
+          mekanlar?: string[]
+          tenant_id?: string
+          tip?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uygulama_mahal_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uygulama_mahal_parca: {
+        Row: {
+          bolum_id: string
+          created_at: string
+          durum: string
+          id: string
+          kaynak: string | null
+          mahal_id: string
+          sira: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bolum_id: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          mahal_id: string
+          sira?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          bolum_id?: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kaynak?: string | null
+          mahal_id?: string
+          sira?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uygulama_mahal_parca_bolum_fk"
+            columns: ["tenant_id", "bolum_id"]
+            isOneToOne: false
+            referencedRelation: "uygulama_bolumu"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "uygulama_mahal_parca_mahal_fk"
+            columns: ["tenant_id", "mahal_id"]
+            isOneToOne: false
+            referencedRelation: "uygulama_mahal"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "uygulama_mahal_parca_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venthub_order_items: {
         Row: {
           created_at: string
@@ -3249,7 +4999,7 @@ export type Database = {
           product_name_snapshot: string
           product_sku: string | null
           product_sku_snapshot: string
-          product_snapshot: Json
+          product_snapshot: NonNullable<Json>
           quantity: number
           rate_effective_date: string
           tax_rate_snapshot: number
@@ -3258,6 +5008,7 @@ export type Database = {
           unit_price: number
           unit_price_snapshot: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_currency?: string
@@ -3273,7 +5024,7 @@ export type Database = {
           product_name_snapshot: string
           product_sku?: string | null
           product_sku_snapshot: string
-          product_snapshot: Json
+          product_snapshot: NonNullable<Json>
           quantity?: number
           rate_effective_date?: string
           tax_rate_snapshot: number
@@ -3297,7 +5048,7 @@ export type Database = {
           product_name_snapshot?: string
           product_sku?: string | null
           product_sku_snapshot?: string
-          product_snapshot?: Json
+          product_snapshot?: NonNullable<Json>
           quantity?: number
           rate_effective_date?: string
           tax_rate_snapshot?: number
@@ -3367,7 +5118,7 @@ export type Database = {
       }
       venthub_orders: {
         Row: {
-          billing_address: Json
+          billing_address: NonNullable<Json>
           carrier: string | null
           conversation_id: string | null
           coupon_code: string | null
@@ -3392,7 +5143,7 @@ export type Database = {
           payment_status: string | null
           payment_token: string | null
           shipped_at: string | null
-          shipping_address: Json
+          shipping_address: NonNullable<Json>
           shipping_carrier: string | null
           shipping_method: string | null
           shipping_tracking_number: string | null
@@ -3405,8 +5156,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          billing_address: Json
+          billing_address: NonNullable<Json>
           carrier?: string | null
           conversation_id?: string | null
           coupon_code?: string | null
@@ -3431,7 +5183,7 @@ export type Database = {
           payment_status?: string | null
           payment_token?: string | null
           shipped_at?: string | null
-          shipping_address: Json
+          shipping_address: NonNullable<Json>
           shipping_carrier?: string | null
           shipping_method?: string | null
           shipping_tracking_number?: string | null
@@ -3445,7 +5197,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          billing_address?: Json
+          billing_address?: NonNullable<Json>
           carrier?: string | null
           conversation_id?: string | null
           coupon_code?: string | null
@@ -3470,7 +5222,7 @@ export type Database = {
           payment_status?: string | null
           payment_token?: string | null
           shipped_at?: string | null
-          shipping_address?: Json
+          shipping_address?: NonNullable<Json>
           shipping_carrier?: string | null
           shipping_method?: string | null
           shipping_tracking_number?: string | null
@@ -3520,6 +5272,7 @@ export type Database = {
           updated_at: string
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           currency?: string | null
@@ -3635,6 +5388,7 @@ export type Database = {
           user_id: string | null
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           accept_channel?: string | null
           accept_confirmed_at?: string | null
@@ -3816,6 +5570,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           approved_at?: string | null
@@ -3895,11 +5650,63 @@ export type Database = {
           },
         ]
       }
+      vitrin_ayari: {
+        Row: {
+          created_at: string
+          durum: string
+          garanti_yil: number | null
+          id: string
+          kaynak: string | null
+          satis_kipi: string | null
+          sirket: NonNullable<Json>
+          stok_gosterimi: string
+          tenant_id: string
+          updated_at: string
+          yasal_deger: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          durum?: string
+          garanti_yil?: number | null
+          id?: string
+          kaynak?: string | null
+          satis_kipi?: string | null
+          sirket?: NonNullable<Json>
+          stok_gosterimi?: string
+          tenant_id: string
+          updated_at?: string
+          yasal_deger?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          durum?: string
+          garanti_yil?: number | null
+          id?: string
+          kaynak?: string | null
+          satis_kipi?: string | null
+          sirket?: NonNullable<Json>
+          stok_gosterimi?: string
+          tenant_id?: string
+          updated_at?: string
+          yasal_deger?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vitrin_ayari_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       webhook_olaylari: {
         Row: {
           alindi: string
           olay_kimligi: string
         }
+        ComputedFields: never
         Insert: {
           alindi?: string
           olay_kimligi: string
@@ -3935,6 +5742,7 @@ export type Database = {
           user_id: string | null
           wind_condition: string | null
         }
+        ComputedFields: never
         Insert: {
           calculated_airflow_m3h?: number | null
           calculated_nozzle_velocity?: number | null
@@ -4061,6 +5869,7 @@ export type Database = {
           role: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       inventory_summary: {
@@ -4073,6 +5882,7 @@ export type Database = {
           stock_qty: number | null
           total_out_30d: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       inventory_velocity: {
@@ -4085,6 +5895,7 @@ export type Database = {
           supplier_name: string | null
           warehouse_location: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       reserved_orders: {
@@ -4096,6 +5907,7 @@ export type Database = {
           quantity: number | null
           status: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "venthub_order_items_product_id_fkey"
@@ -4160,6 +5972,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "venthub_orders_tenant_id_fkey"
@@ -4200,6 +6013,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "venthub_returns_order_id_fkey"
@@ -4256,6 +6070,7 @@ export type Database = {
           order_number: string | null
           total_amount: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           customer_email?: string | null
@@ -4304,7 +6119,7 @@ export type Database = {
         Returns: undefined
       }
       admin_list_all_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           email: string
@@ -4316,7 +6131,7 @@ export type Database = {
         }[]
       }
       admin_list_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           email: string
@@ -4386,7 +6201,10 @@ export type Database = {
       arama_kesin_ifade: { Args: { p_q: string }; Returns: string }
       arama_kuyrugu_bosalt: { Args: { p_tavan?: number }; Returns: number }
       arama_marka_es: { Args: { p_k: string }; Returns: string }
-      arama_marka_kelimeleri: { Args: never; Returns: string[] }
+      arama_marka_kelimeleri: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       arama_normalize: { Args: { p_t: string }; Returns: string }
       arama_sozluk_ifade: { Args: { p_q: string }; Returns: string }
       bump_rate_limit: {
@@ -4404,12 +6222,22 @@ export type Database = {
       custom_access_token_hook: { Args: { event: Json }; Returns: Json }
       display_price:
         | {
-            Args: { p: Database["public"]["Tables"]["products"]["Row"] }
+            Args: {
+              p: Omit<
+                Database["public"]["Tables"]["products"]["Row"],
+                Database["public"]["Tables"]["products"]["ComputedFields"]
+              >
+            }
             Returns: number
           }
         | { Args: { p_product_id: string }; Returns: number }
       display_price_tax_included: {
-        Args: { p: Database["public"]["Tables"]["products"]["Row"] }
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["products"]["Row"],
+            Database["public"]["Tables"]["products"]["ComputedFields"]
+          >
+        }
         Returns: boolean
       }
       fn_admin_get_orders: {
@@ -4420,7 +6248,7 @@ export type Database = {
           p_status?: string
         }
         Returns: {
-          billing_address: Json
+          billing_address: NonNullable<Json>
           carrier: string | null
           conversation_id: string | null
           coupon_code: string | null
@@ -4445,7 +6273,7 @@ export type Database = {
           payment_status: string | null
           payment_token: string | null
           shipped_at: string | null
-          shipping_address: Json
+          shipping_address: NonNullable<Json>
           shipping_carrier: string | null
           shipping_method: string | null
           shipping_tracking_number: string | null
@@ -4468,7 +6296,7 @@ export type Database = {
       fn_admin_update_order_status: {
         Args: { p_conv?: string; p_id?: string; p_status?: string }
         Returns: {
-          billing_address: Json
+          billing_address: NonNullable<Json>
           carrier: string | null
           conversation_id: string | null
           coupon_code: string | null
@@ -4493,7 +6321,7 @@ export type Database = {
           payment_status: string | null
           payment_token: string | null
           shipped_at: string | null
-          shipping_address: Json
+          shipping_address: NonNullable<Json>
           shipping_carrier: string | null
           shipping_method: string | null
           shipping_tracking_number: string | null
@@ -4513,7 +6341,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      fn_enrich_product_specs: { Args: never; Returns: undefined }
+      fn_enrich_product_specs: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       fts_search_products: {
         Args: { p_filters?: Json; p_limit?: number; p_q: string }
         Returns: {
@@ -4527,13 +6358,16 @@ export type Database = {
           sku: string
         }[]
       }
-      generate_order_number: { Args: never; Returns: string }
+      generate_order_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       generate_order_number_saat_tabanli_20260906: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: string
       }
       get_admin_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           email: string
@@ -4543,7 +6377,7 @@ export type Database = {
         }[]
       }
       get_category_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category_id: string
           product_count: number
@@ -4599,13 +6433,13 @@ export type Database = {
         Args: { p_group_id: string }
         Returns: undefined
       }
-      is_admin: { Args: never; Returns: boolean }
-      is_admin_claim: { Args: never; Returns: boolean }
-      is_admin_user: { Args: never; Returns: boolean }
-      is_staff_user: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_admin_claim: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_admin_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_staff_user: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_user_admin: { Args: { user_id: string }; Returns: boolean }
-      jwt_price_segment: { Args: never; Returns: string }
-      jwt_tenant_id: { Args: never; Returns: string }
+      jwt_price_segment: { Args: Record<PropertyKey, never>; Returns: string }
+      jwt_tenant_id: { Args: Record<PropertyKey, never>; Returns: string }
       maliyet_yenile: { Args: { p_satirlar: Json }; Returns: number }
       process_goods_receipt: {
         Args: {
@@ -4631,7 +6465,7 @@ export type Database = {
             Args: { p_batch_id: string; p_max_minutes?: number }
             Returns: number
           }
-      satis_kipi_oku: { Args: never; Returns: Json }
+      satis_kipi_oku: { Args: Record<PropertyKey, never>; Returns: Json }
       set_stock:
         | {
             Args: { p_new_qty: number; p_product_id: string; p_reason: string }
@@ -4681,7 +6515,7 @@ export type Database = {
         Returns: string
       }
       url_takma_adlari_listele: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           dil: string
           eski_slug: string
