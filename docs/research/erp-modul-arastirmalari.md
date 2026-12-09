@@ -1,6 +1,6 @@
 # ERP modül araştırmaları — tek kayıt
 
-Sahibi: ALTYAPI departmanı (derleme) · İçeriğin karar sahibi: işletme sahibi, OPS (filo yönetimi) üzerinden · Son doğrulama: 2026-12-09 · Kart: ALT-258
+Sahibi: ALTYAPI departmanı (derleme) · İçeriğin karar sahibi: işletme sahibi, OPS (filo yönetimi) üzerinden · Son doğrulama: 2026-12-09 (depo kaynaklı satırlar; Design ve hafıza kaynaklı satırlar derlemedir) · Kart: ALT-258
 
 > Sabit adres: `https://raw.githubusercontent.com/peckop/venthub-hvac-esite/master/docs/research/erp-modul-arastirmalari.md`
 > Kapsam: 2026-11-04 ile 2026-12-09 arasında ERP ekranları için yapılan Odoo, ERPNext ve benzeri uygulama okumaları.
@@ -33,16 +33,18 @@ Sahibi: ALTYAPI departmanı (derleme) · İçeriğin karar sahibi: işletme sahi
 - **Tasarım ve önizleme yeri değişti:** ERP paneli önizlemesi Claude Design "Venthub New" projesindeydi; o proje
   14 Aralık'ta kapanıyor. İş artık **Vitrin-ERP** sohbetinde (claude.ai) yürüyor, OPS köprü kurar. Design'daki karar ve
   araştırma dosyaları bu tabloya derlendi.
-- **VRP-1 (KDV ve e-belge düzeltmeleri, 17 madde):** 17 maddenin hepsi panele işlendi. Birinin dayanağı eksik
-  kaldı: GİB kod listesinin bir sürümü okunamadı, yerine bir entegratörün listesiyle karşılaştırıldı. TCMB kuru otomatik çekilmiyor; elle girilir,
+- **VRP-1 (KDV ve e-belge düzeltmeleri, 17 madde):** 17 maddenin hepsi panele işlendi. Birinin dayanağı
+  (gelen fatura tip kodları) ilk turda entegratör listesiyle karşılaştırılmıştı; 9 Aralık'ta GİB UBL-TR Kod
+  Listeleri V1.43 ile 20 kod olarak doğrulandı (`docs/muhasebe/defter.md` B-29). TCMB kuru otomatik çekilmiyor; elle girilir,
   kaynak ve gün kaydedilir. Kartın kapanması için önizleme ölçümü bekleniyor.
 - **VRP-2 (internet kesilince ERP, çevrimdışı çalışma):** plan onaylandı. Önce Odoo (POS çevrimdışı, Inventory,
   Accounting) ve ERPNext/Frappe (POS offline, eşitleme) resmi belgeleri okunacak; raporda adım başına kaynak adresi
   ve karar yazılacak. Taslak yapı: tarayıcıda yerel kuyruk (IndexedDB), belge numarası = cihaz + yerel sıra,
   gerçek kayıt günü = eşitleme günü.
 - **VRP-3 (sırada, henüz uygulanmadı):** reddedilen ticari faturanın düzeltme akışı. Geçerli kural muhasebe
-  defterindedir (MHS-9 ve MHS-10 OPS kararları, 9 Aralık): alıcının RED yanıtı faturayı KDV beyanından
-  **kendiliğinden çıkarmaz**; satıcı iptal ya da yeni fatura kararını girene kadar fatura beyanda kalır. Yeni faturayı
+  defterindedir (`docs/muhasebe/defter.md` B-28; MHS-9 OPS kararı, MHS-10 resmî kaynak okuması, 9 Aralık). RED'in
+  KDV beyanına etkisini söyleyen resmî hüküm bulunamadı; panel varsayılanı (mali müşavir görüşü bekler): alıcının
+  RED yanıtı faturayı KDV beyanından **kendiliğinden çıkarmaz**; satıcı iptal ya da yeni fatura kararını girene kadar fatura beyanda kalır. Yeni faturayı
   eskisine bağlayan RED'e özgü kural yoktur; genel belge referansı alanı kullanılabilir, zorunlu değildir. RED yanıtı
   yalnız ticari fatura senaryosunda vardır. Ayrıca: VUK 231/5 yedi gün uyarısı; gelen fatura tipleri 20 kod
   (18 + HKS satış + HKS komisyoncu); elle TCMB kuru şartları.
