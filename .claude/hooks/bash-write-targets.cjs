@@ -26,6 +26,9 @@
  * "kapıyı Bash'e de bağladım" cümlesi, vermediği bir güvenceyi verdiğini sandırır.
  */
 
+/** parcala: tamamı tırnaklı, işleç gibi başlayan literal sözcüğün önü. NUL içerir, bir kabuk sözcüğünde bulunamaz. */
+const QUOTED_ISARET = String.fromCharCode(0) + 'q'
+
 /** Yazma hedefi sayılmayan yollar — bunları bloklamak filoyu durdurur ve hiçbir şey korumaz. */
 const HEDEF_SAYILMAZ = new Set(['/dev/null', '/dev/stdout', '/dev/stderr', 'nul', 'NUL', '&1', '&2'])
 
@@ -38,10 +41,24 @@ function parcala(segment) {
   const tokenlar = []
   let cari = ''
   let tirnak = null
+  let tirnakli = false // sözcükte tırnak içi karakter var
+  let disarida = false // sözcükte tırnak DIŞI karakter var
+  // Bir sözcük YALNIZ tamamı tırnak içindeyse literaldir: `'>'`, `"<"`, `'2>x'` dosya adı ya da argümandır, işleç değil
+  // (ARC-398/399). Kısmen tırnaklı (`''>x`, `'2'>x`, `>"x"`) gerçek işleçtir. İşleç gibi başlayan literal sözcüğe
+  // QUOTED_ISARET önü konur; önek hiçbir işleç desenine uymaz, ekle() yola yazarken soyar.
+  const it = () => {
+    tokenlar.push(tirnakli && !disarida && /^(?:\d*[<>]|&>)/.test(cari) ? QUOTED_ISARET + cari : cari)
+    cari = ''
+    tirnakli = false
+    disarida = false
+  }
   for (const ch of String(segment)) {
     if (tirnak) {
       if (ch === tirnak) tirnak = null
-      else cari += ch
+      else {
+        cari += ch
+        tirnakli = true
+      }
       continue
     }
     if (ch === '"' || ch === "'") {
@@ -49,15 +66,15 @@ function parcala(segment) {
       continue
     }
     if (/\s/.test(ch)) {
-      if (cari) {
-        tokenlar.push(cari)
-        cari = ''
-      }
+      if (cari) it()
+      tirnakli = false
+      disarida = false
       continue
     }
     cari += ch
+    disarida = true
   }
-  if (cari) tokenlar.push(cari)
+  if (cari) it()
   return tokenlar
 }
 
@@ -473,9 +490,10 @@ function soy(tokenlar) {
   }
   const sonuc = []
   for (let i = 0; i < t.length; i++) {
-    // Ayrık `<` / `<<` işleneni ATLANMAZ (ARC-394, 4. tur): tırnaklı `"<"` dosya adıdır, işlenenini yutmak hedefi gizlerdi
-    // (`cp a b "<" hedef`). Bitişik `<<EOF` / `<dosya` sözcüğü yine düşer.
-    if (!/^\d*<{1,3}\S/.test(t[i]) && t[i] !== '') sonuc.push(t[i])
+    // Tırnaksız ayrık `<` / `<<` / `0<` işleneniyle birlikte atılır (`cp a .env.local < /dev/null`); tırnaklı `"<"` önekli
+    // olduğu için bu desene uymaz ve argüman kalır (`cp a b "<" hedef`, ARC-394 4. tur). Bitişik `<<EOF` / `<dosya` düşer.
+    if (/^\d*<{1,3}-?$/.test(t[i])) i++
+    else if (!/^\d*<{1,3}\S/.test(t[i]) && t[i] !== '') sonuc.push(t[i])
   }
   // Ayrık kapanış sözcüğü (`(cp a x )`) komut değildir.
   return sonuc.filter((x) => !/^[)}]+$/.test(x))
@@ -520,7 +538,7 @@ function tekGecis(komut, bolucu) {
 
     const ekle = (yol, sebep) => {
       yazmaVar = true
-      const temiz = String(yol).trim()
+      const temiz = String(yol).replace(QUOTED_ISARET, '').trim()
       // 2>&1 ve 2>/dev/null sebep sayılmaz: geri alma muafiyetini düşürüyordu (ARC-376, ARC-363 B2). yazmaVar korunur.
       if (!temiz || HEDEF_SAYILMAZ.has(temiz)) return
       sebepler.push(sebep)
