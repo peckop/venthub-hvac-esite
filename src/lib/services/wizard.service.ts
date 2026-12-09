@@ -79,12 +79,12 @@ function sayiOku(
 }
 
 /** Seri için tek ses ekseni: bir üründe bile 3 m ses basıncı varsa o, yoksa üretici beyanı (OPS-632). */
-export function sesEkseniSec(satirlar: readonly DbProduct[]): SesOlcumu {
+function sesEkseniSec(satirlar: readonly DbProduct[]): SesOlcumu {
   return satirlar.some((s) => sayiOku(s.technical_specs, SPEC_ANAHTARLARI.ses3m) != null) ? 'basinc3m' : 'beyan'
 }
 
 /** Ürün satırından sihirbaz adayı üretir; ses yalnız seçilen eksenden okunur. */
-export function satiriAdayaCevir(satir: DbProduct, sesEkseni: SesOlcumu = 'beyan'): FanAdayi {
+function satiriAdayaCevir(satir: DbProduct, sesEkseni: SesOlcumu = 'beyan'): FanAdayi {
   const specs = satir.technical_specs
   return {
     id: satir.id,
