@@ -27,6 +27,7 @@
  */
 
 /** Yazma hedefi sayılmayan yollar — bunları bloklamak filoyu durdurur ve hiçbir şey korumaz. */
+const QUOTED_ISARET = String.fromCharCode(0) + 'q'
 const HEDEF_SAYILMAZ = new Set(['/dev/null', '/dev/stdout', '/dev/stderr', 'nul', 'NUL', '&1', '&2'])
 
 /** Komut metninde "burada bir yazma var" diyen imzalar (yorumlayıcı gövdeleri için). */
@@ -38,6 +39,14 @@ function parcala(segment) {
   const tokenlar = []
   let cari = ''
   let tirnak = null
+  let tirnakli = false
+  // Tırnaklı sözcük işleç değil dosya adıdır: `cp a '>' .env.local` (ARC-394 güvenlik incelemesi). İşleç gibi başlayan
+  // tırnaklı sözcüğe QUOTED_ISARET önü konur; önek hiçbir işleç desenine uymaz, ekle() yola yazarken soyar.
+  const it = () => {
+    tokenlar.push(tirnakli && /^(?:\d*[<>]|&>)/.test(cari) ? QUOTED_ISARET + cari : cari)
+    cari = ''
+    tirnakli = false
+  }
   for (const ch of String(segment)) {
     if (tirnak) {
       if (ch === tirnak) tirnak = null
@@ -46,18 +55,17 @@ function parcala(segment) {
     }
     if (ch === '"' || ch === "'") {
       tirnak = ch
+      tirnakli = true
       continue
     }
     if (/\s/.test(ch)) {
-      if (cari) {
-        tokenlar.push(cari)
-        cari = ''
-      }
+      if (cari) it()
+      tirnakli = false
       continue
     }
     cari += ch
   }
-  if (cari) tokenlar.push(cari)
+  if (cari) it()
   return tokenlar
 }
 
@@ -519,7 +527,7 @@ function tekGecis(komut, bolucu) {
 
     const ekle = (yol, sebep) => {
       yazmaVar = true
-      const temiz = String(yol).trim()
+      const temiz = String(yol).replace(QUOTED_ISARET, '').trim()
       // 2>&1 ve 2>/dev/null sebep sayılmaz: geri alma muafiyetini düşürüyordu (ARC-376, ARC-363 B2). yazmaVar korunur.
       if (!temiz || HEDEF_SAYILMAZ.has(temiz)) return
       sebepler.push(sebep)
