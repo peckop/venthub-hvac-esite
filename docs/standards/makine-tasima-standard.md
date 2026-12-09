@@ -2,7 +2,7 @@
 
 > **Kapsam:** bu Windows makinesinden (şirket dizüstüsü) başka bir Windows makineye geçiş ve geçişe kadar günlük yedek. Tek kitap, üç betik.
 > **Betikler:** `scripts/tasima/paketle.cjs` (eski makine) · `scripts/tasima/kur.cjs` (yeni makine) · `scripts/tasima/dogrula.cjs` (iki makine). Ortak kod `cekirdek.cjs`, `envanter.cjs`, `git.cjs`.
-> **Zorlayan kapı:** `INV-TASIMA-1` → `src/__tests__/conformance/makine-tasima.test.ts` (yol dönüşümü, tar bütünlüğü, sha256 sabotajı, git bundle gidiş dönüşü, parola kanalı yok, hedef git deposunda olamaz).
+> **Zorlayan kapı:** `INV-TASIMA-1` → `src/__tests__/conformance/makine-tasima.test.ts` (yol dönüşümü, tar bütünlüğü, sha256 sabotajı, git bundle gidiş dönüşü, parola kanalı yok, hedef git deposunda olamaz, sırlar ve ayar parçası şifresiz yazılamaz).
 > **Sahibi:** ALTYAPI · **Kayıt:** Kanban: ALT-165 · **İlk yazım:** 2026-11-06
 > **Son ölçüm:** 2026-11-06 (Claude Design zip yedekleri §2.4 ve §3: 2026-11-08; gece yedeği, geri yükleme provası ve sır parçası §3.1: 2026-12-09, ALT-253)
 > **Son doğrulama:** 2026-11-07 — GERÇEK paketleme provası yapıldı (sahibin parolasıyla, Drive'a 2,5 GB) ve paket bu makinede yalıtılmış bir köke kuruldu; sırlar parolayla açıldı. Gerçek yeni makinede kurulum henüz KOŞULMADI (§9).
@@ -30,7 +30,8 @@ Paket klasörü `tasima-<damga>/` (damga UTC, ör. `20261106T143015Z`):
 
 ```
 icindekiler.json        her dosya: göreli yol, bayt, sha256, kaynak mutlak yol, kategori (EN SON yazılır; yoksa paket yarımdır)
-ayar-<damga>.tar        parça başına düz tar (hafiza, wrongstack, db, ingestor, arsiv, gorsel, [transkript])
+<parca>-<damga>.tar      parça başına düz tar (hafiza, wrongstack, db, ingestor, arsiv, gorsel, [transkript])
+ayar-<damga>.tar.gpg    ayar parçası, gpg simetrik AES256 (ALT-255: .claude.json MCP anahtarları taşır; düz tar yalnız yerel geçici klasörde)
 sirlar-<damga>.tar.gpg  sırlar, gpg simetrik AES256 (düz hâli diske hiç yazılmaz, bellekten gpg'ye gider)
 git/                    <depo>-<damga>.bundle, <depo>-refs-<damga>.txt, <depo>-durum-<damga>.txt (git status --porcelain)
 arac/                   scripts/tasima kopyası (yeni makinede depo daha yok; kur buradan koşar)
@@ -149,7 +150,7 @@ Burada yeniden yazılmadı; referans:
 | Yeni veri yeri | `scripts/tasima/yeni-veri-tara.cjs --taban <Drive>\VentHub-Tasima\yedek\veri-tabani.json` | ev kökü, `~/.claude`, `~/.wrongstack`, `%APPDATA%\Claude` birinci düzey klasörleri + 3 düzeye kadar `.db/.sqlite`; envanterde ve `DISARIDA` listesinde olmayan, tabanda da olmayan girdi uyarıdır → `~/.claude/zamanli/envanter-uyari.txt` | her gece |
 
 - **Düz paket Drive'a gitmez:** `.claude.json` MCP sunucularının erişim anahtarlarını taşır (9 Aralık ölçümü: 2 anahtar). Bu yüzden ayar parçası da sır sayılır. Şifreleme parolasızdır (açık anahtar), gece görevinde pencere açmaz; açmak için özel anahtar (`~/.gnupg`, sır parçasında) ve sahibinin parolası gerekir: `gpg --decrypt gunluk-ayar-<damga>.tar.gpg | tar -xf - -C <boş klasör>` → içinden çıkan `tasima-<damga>/` §5'teki `kur.cjs` ile kurulur.
-- **Uyarı:** 7 Kasım taşıma paketinin `ayar-*.tar` dosyası Drive'da DÜZ durur ve bu anahtarları içerir. Silmek sahip kararıdır (§8); yeni paket alınınca eski paketin kaldırılması önerilir.
+- **Uyarı:** 7 Kasım taşıma paketinin `ayar-*.tar` dosyası Drive'da DÜZ durur ve bu anahtarları içerir. Silmek sahip kararıdır (§8); yeni paket alınınca eski paketin kaldırılması önerilir. 9 Aralık'tan (ALT-255) sonra `paketle.cjs` ayar parçasını da şifreler; düz ayar parçalı paket `icindekiler.json` biçim kapısında reddedilir (`sifreZorunluHatalari`).
 - **Taban:** ilk koşu bugünkü envanter dışı listeyi (ev kökünde ~170 eski kişisel klasör dahil) taban olarak yazar; sonra yalnız tabandan sonra çıkan girdi uyarı verir. Taban yalnız `--taban-yenile` ile bilerek yeniden yazılır. Taban yazıldığı gece de uyarı verir (çıkış 1): taban dosyası kaybolursa sessizce yeniden yazılıp bekleyen yeni girdileri yutmasın; boş ya da bozuk taban hata verir. Şifreleme hatasında (gpg girdiyi okumadan çıkarsa, asılırsa: 30 dk zaman aşımı) betik çökmez, geçici düz paketi siler ve kırmızı döner (bağımsız denetim bulgusu, INV-TASIMA-2'de sahte gpg ile sınanır). Tabandaki eski girdilerin sınıflanması ayrı iştir. Uyarı görülünce girdi ya `envanter.cjs` `ENVANTER`'e ya da `DISARIDA`'ya (sebebiyle) eklenir.
 - **Uyarının görünmesi:** `envanter-uyari.txt` dosyasını oturum açılışında gösteren kanca ARAÇ alanındadır (ayrı iş).
 - Kapı: `INV-TASIMA-2` → `src/__tests__/conformance/makine-tasima-gunluk.test.ts` (saklama, git aralığı, düz paket reddi, parmak izi zorunluluğu, taban davranışı).
@@ -181,7 +182,7 @@ UNOPIM_YEDEK_DIZIN=<hedef-kök> node scripts/pim/unopim-yedek.cjs dene [yedek-kl
 2. **Claude pencerelerini kapatın** ve paketleme bitene kadar iş yapmayın (okuma-yalnız çalışır, kapatmak zorunlu değil; amaç sayımların sabit kalması).
 3. `node scripts/tasima/dogrula.cjs --cikti <Drive>\VentHub-Tasima\dogrula-eski.json`
 4. `node scripts/tasima/paketle.cjs --hedef <Drive>\VentHub-Tasima` (kuru) → toplam, "SIĞAR MI: EVET", `KIRMIZI` satırı yok.
-5. `node scripts/tasima/paketle.cjs --gercek --hedef <Drive>\VentHub-Tasima` → gpg penceresi **iki kez** parola sorar (parolayı sahibi yazar; parola yöneticisine de kaydedin). Sır parçası işin BAŞINDA şifrelenir; sonra parçalar, SQLite anlık görüntüleri, bundle'lar yazılır. Çıktı sonunda `PAKET TAMAM`.
+5. `node scripts/tasima/paketle.cjs --gercek --hedef <Drive>\VentHub-Tasima` → gpg penceresi **iki parça için ikişer kez** parola sorar: önce sır parçası, sonra ayar parçası (parolayı sahibi yazar, ikisinde de aynı parola; parola yöneticisine de kaydedin). Sır parçası işin BAŞINDA şifrelenir; sonra parçalar, SQLite anlık görüntüleri, bundle'lar yazılır. Çıktı sonunda `PAKET TAMAM`.
 6. Drive eşitlemesinin bitmesini bekleyin (Drive simgesi güncel). Paket klasörünü yeni makinede çevrimdışı kullanıma açın (§5.3).
 7. İsteğe bağlı: `--transkriptler` ile konuşma dökümleri (15 GB; Drive'a sığmaz, harici disk hedefi verilir).
 
@@ -198,7 +199,7 @@ Hedef bir git deposunun içindeyse paketle REDDEDER (paket sır taşır, depo PU
    1. `icindekiler.json` biçim kapısı (eksik alan = durur), her parçanın ve bundle'ın **sha256**'sı. Tek bayt tutmazsa hiçbir şey yazılmadan durur.
    2. Çakışma kontrolü: var olan dosya içerikçe farklıysa `--uzerine-yaz` olmadan durur; aynı içerikli dosyaya dokunulmaz.
    3. **Git:** her depo için `git clone` (uzak adres varsa uzaktan, yoksa bundle'dan), sonra bundle'dan dallar/etiketler/stash'ler. Hedef doluysa o depo atlanır ve kırmızı yazılır. Aynı ada sahip ayrışmış yerel dal `refs/heads/tasima/<ad>` olarak kurulur. Stash'ler eskiden yeniye `git stash store` ile geri konur.
-   4. **Parçalar:** her dosya açılırken sha256 doğrulanır; `icindekiler.json`'da olmayan dosya arşivden çıkarsa durur. Arşiv yolu `..`, mutlak yol, sürücü harfi, `:` ya da ters bölü içeremez (tar-slip). `~/.claude/projects/<slug>` klasörleri **yeni ev slug'ı ile yeniden adlandırılarak** açılır (sürücü harfi büyük/küçük ve iç içe adlar dahil).
+   4. **Parçalar:** ayar parçası şifrelidir: gpg parola penceresi açılır, parça **bellekte** çözülür (düz tar diske yazılmaz) ve paketlemedeki düz tar özetiyle (`duzSha256`) karşılaştırılır; tutmazsa hiçbir ayar dosyası yazılmadan durur. gpg bulunamazsa kur başlamadan durur. ALT-255 öncesi (düz ayar) paket açılır ama UYARI basılır. Her dosya açılırken sha256 doğrulanır; `icindekiler.json`'da olmayan dosya arşivden çıkarsa durur. Arşiv yolu `..`, mutlak yol, sürücü harfi, `:` ya da ters bölü içeremez (tar-slip). `~/.claude/projects/<slug>` klasörleri **yeni ev slug'ı ile yeniden adlandırılarak** açılır (sürücü harfi büyük/küçük ve iç içe adlar dahil).
    5. **Yol yeniden yazımı:** `.claude.json`, `.claude/settings.json`, `settings.local.json`, Claude Desktop yapılandırması, `zamanli/*.cmd`, `hafiza-commit.sh`, `scheduled-tasks/**` içindeki eski ev/tmp/appdata/depo yolu yenisiyle değişir (beş yazılışın hepsi; ad sınırı: `...\ali-yedek` ve `...\ali2` değişmez). Önce `<dosya>.oncesi-tasima` yedeği alınır; JSON dosyası JSON kalmazsa YAZILMAZ. Yazılmayan ama eski yol içeren yapılandırma dosyaları "ELLE BAKILACAK" olarak listelenir (anlatı dosyaları bilerek dönüşmez).
    6. **Sırlar:** `gpg --decrypt` (parolayı sahibi yazar) → bellekte açılır → her dosya sha256 ile doğrulanır → çakışma önceden bulunur → `0600` ile yazılır. Eski yol içeren sır dosyaları yalnız adıyla listelenir (değer yazılmaz).
 7. **Depo içinde:** `pnpm install --frozen-lockfile --prefer-offline` (`prepare` betiği git kancalarını `.git/hooks` altına kurar; `core.hooksPath` AYARLANMAZ, bkz. `scripts/setup-hooks.mjs` başlığı; `postinstall` tam `type-check` koşar, uzun sürebilir) · `graphify extract . --code-only`.

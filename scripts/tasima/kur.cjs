@@ -187,11 +187,25 @@ function hedefHaritasi(yeni) {
 }
 
 // ── Çıkarma ──────────────────────────────────────────────────────────────
-function cikarParca(pkg, parca, kayitlar, kokHaritasi, esleme, uzerineYaz, cikanlar) {
-  const fd = fs.openSync(path.join(pkg, parca.dosya), 'r')
+/**
+ * Şifreli parça (ayar, ALT-255): gpg ile BELLEKTE çözülür, düz baytlar diske yazılmaz; paketlemedeki düz tar
+ * özetiyle (duzBayt/duzSha256) karşılaştırılır, tutmazsa hiçbir dosya yazılmadan durur.
+ */
+function sifreliParcaKaynagi(pkg, parca, gpg) {
+  if (!gpg) throw new Error(`${parca.ad} parçası şifreli ama gpg yok (--gpg <yol>)`)
+  const duz = C.gpgCoz(path.join(pkg, parca.dosya), gpg.yol, gpg.onArg)
+  const sha = require('node:crypto').createHash('sha256').update(duz).digest('hex')
+  if ((parca.duzBayt !== undefined && duz.length !== parca.duzBayt) || (parca.duzSha256 && sha !== parca.duzSha256)) {
+    throw new Error(`${parca.ad} parçası çözüldü ama düz tar özeti tutmuyor (bozuk ya da başka paketin dosyası)`)
+  }
+  return C.bellekKaynagi(duz)
+}
+
+function cikarParca(pkg, parca, kayitlar, kokHaritasi, esleme, uzerineYaz, cikanlar, gpg = null) {
+  const fd = parca.sifreli ? null : fs.openSync(path.join(pkg, parca.dosya), 'r')
   let n = 0
   try {
-    C.tarOku(C.dosyaKaynagi(fd), (g) => {
+    C.tarOku(fd === null ? sifreliParcaKaynagi(pkg, parca, gpg) : C.dosyaKaynagi(fd), (g) => {
       const kayit = kayitlar.get(g.ad)
       if (!kayit) throw new Error(`arşivde icindekiler.json'da OLMAYAN dosya: ${g.ad}`)
       const hedef = hedefBul(g.ad, kokHaritasi, esleme)
@@ -203,7 +217,7 @@ function cikarParca(pkg, parca, kayitlar, kokHaritasi, esleme, uzerineYaz, cikan
       })
     })
   } finally {
-    fs.closeSync(fd)
+    if (fd !== null) fs.closeSync(fd)
   }
   return n
 }
@@ -287,7 +301,7 @@ function eskiYolKalanlar(cikanlar, yeni, eskiKokler) {
 
 // ── Sırlar ───────────────────────────────────────────────────────────────
 function sirlariAc(pkg, parca, gpg, kokHaritasi, esleme, uzerineYaz, eskiKokler) {
-  const duz = C.gpgCoz(path.join(pkg, parca.dosya), gpg.yol)
+  const duz = C.gpgCoz(path.join(pkg, parca.dosya), gpg.yol, gpg.onArg)
   const girdiler = new Map()
   C.tarOku(C.bellekKaynagi(duz), (g) => {
     const parcalar = []
@@ -399,6 +413,15 @@ function gercekKos(ic, pkg, yeni, esleme, sec, a) {
     return 1
   }
   log(`bütünlük  : ${parcaAdlari.length} parça sha256 ile doğrulandı`)
+  for (const u of C.sifreZorunluHatalari(ic)) log(`UYARI     : ${u} — ALT-255 öncesi paket; açılır ama düz kopyası saklanmamalı`)
+
+  // Şifreli parça (sirlar dışında) seçildiyse gpg yazmadan ÖNCE bulunur; yoksa hiçbir şey yazılmaz.
+  const gpg = ic.parcalar.some((p) => p.sifreli && secilen(p.ad)) ? C.gpgBul(a.deger.gpg || null) : null
+  const gpgsizSifreli = ic.parcalar.filter((p) => p.sifreli && p.ad !== 'sirlar' && secilen(p.ad)).map((p) => p.ad)
+  if (gpgsizSifreli.length && !gpg) {
+    process.stderr.write(`kur: gpg bulunamadı; şifreli parça (${gpgsizSifreli.join(', ')}) açılamaz, hiçbir şey yazılmadı (Git for Windows kurulumunu ya da --gpg <yol> verin)\n`)
+    return 1
+  }
 
   // 2) Çakışma: hiçbir şey yazmadan ÖNCE
   const c = cakismalar(ic, sec, kokHaritasi, esleme)
@@ -434,7 +457,8 @@ function gercekKos(ic, pkg, yeni, esleme, sec, a) {
   for (const ad of SIRA) {
     const p = ic.parcalar.find((x) => x.ad === ad)
     if (!p || !secilen(ad)) continue
-    const n = cikarParca(pkg, p, kayitlar, kokHaritasi, esleme, uzerineYaz, cikanlar)
+    if (p.sifreli) log(`${ad.padEnd(10)}: gpg parola penceresi açılacak, parolayı SİZ yazın…`)
+    const n = cikarParca(pkg, p, kayitlar, kokHaritasi, esleme, uzerineYaz, cikanlar, gpg)
     log(`açıldı    : ${ad.padEnd(11)} ${n} dosya yazıldı (${p.dosyaSayisi - n} zaten aynıydı)`)
   }
 
@@ -455,7 +479,6 @@ function gercekKos(ic, pkg, yeni, esleme, sec, a) {
   // 6) Sırlar
   const sir = ic.parcalar.find((p) => p.ad === 'sirlar')
   if (sir && secilen('sirlar')) {
-    const gpg = C.gpgBul(a.deger.gpg || null)
     if (!gpg) {
       process.stderr.write('kur: gpg bulunamadı; sır parçası açılamadı (Git for Windows kurulumunu ya da --gpg <yol> verin)\n')
       kirmizi = true

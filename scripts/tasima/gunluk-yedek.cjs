@@ -14,7 +14,8 @@
  *   · her türden son `--tut` sürüm (varsayılan 3) kalır.
  * ⛔Düz paket Drive'a YAZILMAZ: `.claude.json` MCP anahtarları taşır (9 Aralık ölçümü), ayar parçası sırdır.
  * Açmak: özel anahtar (~/.gnupg, sır parçasında) + sahibinin parolası:
- *   gpg --decrypt gunluk-ayar-<damga>.tar.gpg | tar -xf - -C <boş klasör>   → tasima-<damga>/ (kur.cjs ile kurulur)
+ *   gpg --decrypt gunluk-ayar-<damga>.tar.gpg | tar -xf - -C <boş klasör>   → tasima-<damga>/ (kur.cjs ile kurulur;
+ *   içindeki ayar-<damga>.tar.gpg de aynı açık anahtarla şifrelidir, kur aynı özel anahtarla çözer — ALT-255)
  *
  * KULLANIM:
  *   node scripts/tasima/gunluk-yedek.cjs --hedef <klasör> --anahtar <parmak izi> [--gpg <yol>] [--git-gun 7] [--tut 3]
@@ -125,24 +126,47 @@ function tarBul() {
 }
 
 /**
- * `tar -cf - -C <ust> <ad>` | gpg --encrypt -r <anahtar> -o <cikis>.
+ * `tar -cf - -C <ust> <ad>` | gpg --encrypt -r <anahtar>  > <cikis> (çıktı dosyasını Node açar, gpg'nin stdout'una bağlar).
  * ⛔gpg'nin başlattığı keyboxd/gpg-agent miras aldığı tutamaçları açık tutar (ALT-253 ölçümü): bu yüzden gpg'nin
- * stdout'u yok sayılır, stderr GEÇİCİ dosyaya gider ve bitiş 'exit' olayıyla beklenir ('close' daemon yüzünden gelmeyebilir).
+ * stdout'u ve stderr'i borulanmaz, DOSYA tutamacına bağlanır (çıktı → <cikis>, hata → GEÇİCİ dosya) ve bitiş 'exit'
+ * olayıyla beklenir ('close' daemon yüzünden gelmeyebilir).
  */
 function tarGpg({ ust, ad, cikis, anahtar, gpg, sikistirma, gpgOnArg = [], zamanAsimiMs = 30 * 60000 }) {
   return new Promise((resolve) => {
     const hataDosyasi = path.join(os.tmpdir(), `gunluk-yedek-gpg-${process.pid}-${Date.now()}.txt`)
-    const hataFd = fs.openSync(hataDosyasi, 'w')
     // Toplu kip bayrağı YOK (INV-TASIMA-1 kaynak taraması): açık anahtarla şifreleme parola sormaz; --trust-model always
-    // güven sorusunu, --yes üzerine yazma sorusunu, --no-tty terminal açmayı kapatır.
-    const gpgArg = [...gpgOnArg, '--yes', '--no-tty', '--trust-model', 'always', '-r', anahtar]
+    // güven sorusunu, --no-tty terminal açmayı kapatır. (--yes gerekmez: gpg dosya yazmaz, stdout'a yazar.)
+    const gpgArg = [...gpgOnArg, '--no-tty', '--trust-model', 'always', '-r', anahtar]
     if (!sikistirma) gpgArg.push('--compress-algo', 'none')
     // Çıktı YOLU gpg'ye verilmez: Git'in MSYS gpg'si argümandaki kesme işaretini siler ("Drive'ım" → "Driveım",
     // 9 Aralık gerçek bağlam koşusunda ölçüldü; 7 Kasım provasındaki tuzağın aynısı). Dosyayı Node açar, gpg stdout'a yazar.
     gpgArg.push('--encrypt')
-    const cikisFd = fs.openSync(cikis, 'w')
-    const tar = spawn(tarBul(), ['-cf', '-', '-C', ust, ad], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
-    const g = spawn(gpg, gpgArg, { stdio: ['pipe', cikisFd, hataFd], windowsHide: true })
+    // Tutamaç açma ya da süreç başlatma eşzamanlı fırlatırsa (hedef silinmiş, disk dolu): açılanlar kapatılır,
+    // yarım çıktı ve hata dosyası silinir, söz hata koduyla çözülür (PR 2849 denetim gözlemi).
+    let hataFd = null
+    let cikisFd = null
+    let tar
+    let g
+    try {
+      hataFd = fs.openSync(hataDosyasi, 'w')
+      cikisFd = fs.openSync(cikis, 'w')
+      tar = spawn(tarBul(), ['-cf', '-', '-C', ust, ad], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+      g = spawn(gpg, gpgArg, { stdio: ['pipe', cikisFd, hataFd], windowsHide: true })
+    } catch (e) {
+      if (tar) tar.kill()
+      for (const fd of [hataFd, cikisFd]) {
+        if (fd === null) continue
+        try {
+          fs.closeSync(fd)
+        } catch {
+          /* zaten kapalı */
+        }
+      }
+      if (cikisFd !== null) fs.rmSync(cikis, { force: true })
+      fs.rmSync(hataDosyasi, { force: true })
+      resolve({ tarKod: -1, gpgKod: -1, tarHata: `başlatılamadı: ${e.code || e.message}`, gpgHata: '' })
+      return
+    }
     let tarHata = ''
     let boruHata = ''
     tar.stderr.on('data', (d) => (tarHata += d))
@@ -179,11 +203,11 @@ function tarGpg({ ust, ad, cikis, anahtar, gpg, sikistirma, gpgOnArg = [], zaman
       }
       try {
         fs.closeSync(cikisFd)
-        // Çıktı dosyasını Node açtı: başarısızlıkta yarım/boş dosya bırakılmaz.
-        if (tarKod !== 0 || gpgKod !== 0) fs.rmSync(cikis, { force: true })
       } catch {
         /* zaten kapalı */
       }
+      // Çıktı dosyasını Node açtı: başarısızlıkta yarım/boş dosya bırakılmaz (kapatma fırlatsa da silinir).
+      if (tarKod !== 0 || gpgKod !== 0) fs.rmSync(cikis, { force: true })
       let gpgHata = ''
       try {
         gpgHata = fs.readFileSync(hataDosyasi, 'utf8')
@@ -217,10 +241,14 @@ function tarGpg({ ust, ad, cikis, anahtar, gpg, sikistirma, gpgOnArg = [], zaman
   })
 }
 
-/** paketle.cjs'i geçici köke koşturur; oluşan tasima-<damga> klasörünü döner. */
-function paketle(gecici, parca) {
+/**
+ * paketle.cjs'i geçici köke koşturur; oluşan tasima-<damga> klasörünü döner.
+ * ALT-255'ten beri paketle ayar parçasını da şifreler: --alici ile AÇIK anahtar kullanılır (parola penceresi açılmaz;
+ * simetrik yol gece görevini pinentry'de asardı). Böylece geçici klasördeki ayar parçası da düz değildir.
+ */
+function paketle(gecici, parca, anahtar, gpg) {
   const betik = path.join(__dirname, 'paketle.cjs')
-  const r = spawnSync(process.execPath, [betik, '--gercek', '--hedef', gecici, '--parcalar', parca], {
+  const r = spawnSync(process.execPath, [betik, '--gercek', '--hedef', gecici, '--parcalar', parca, '--alici', anahtar, ...(gpg ? ['--gpg', gpg] : [])], {
     encoding: 'utf8',
     windowsHide: true,
     maxBuffer: 64 * 1024 * 1024,
@@ -249,7 +277,7 @@ async function birTur(tur, a, gpg) {
 
 async function birTurIc(tur, a, gpg, gecici) {
   {
-    const p = paketle(gecici, tur)
+    const p = paketle(gecici, tur, a.anahtar, gpg)
     const ozet = p.cikti.split('\n').filter((s) => /PAKET TAMAM|KIRMIZI|parça \d|git \S/.test(s))
     for (const s of ozet) log(`  [${tur}] ${s.trim()}`)
     if (!p.klasor || (p.kod !== 0 && p.kod !== 1)) {
