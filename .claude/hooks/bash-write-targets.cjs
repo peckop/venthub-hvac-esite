@@ -297,7 +297,8 @@ function heredocsuz(k) {
     kalan.push(l[i])
     const m = /(?<!<)<<(?!<)-?\s*['"]?\\?([A-Za-z_][\w-]*)/.exec(l[i])
     // Tırnak ya da yorum içindeki `<<X` heredoc değildir; gövde atılırsa sonraki satırlar ek taramadan gizlenir (ARC-394).
-    if (!m || !kabukDuzeyindeMi(l[i].slice(0, m.index))) continue
+    // Önceki satırlardan açık kalan tırnak da sayılır: `-m "a\n<<EOF"` ikinci satırda kabuk düzeyi değildir (denetçi B2).
+    if (!m || !kabukDuzeyindeMi(kalan.slice(0, -1).concat(l[i].slice(0, m.index)).join('\n'))) continue
     let j = i + 1
     while (j < l.length && l[j].trim() !== m[1]) j++
     if (j < l.length) i = j
@@ -417,9 +418,9 @@ function yazmaHedefleri(komut, derinlik = 0) {
 }
 
 /** Komut adından önce gelen sözcükler: (ARC-394) bunlar komut değildir, soyulur. */
-const ONEK_SOZCUK = /^(?:then|do|else|elif|if|while|until|!|time|nohup|exec|command|builtin|sudo|doas|env|nice)$/
+const ONEK_SOZCUK = /^(?:then|do|else|elif|if|while|until|!|time|nohup|exec|command|builtin|sudo|doas|env|nice|timeout)$/
 /** sudo/doas bayraklarından değer alanlar (`sudo -u x cp ...`). */
-const ONEK_DEGERLI = /^-[ughprtCDRTU]$/
+const ONEK_DEGERLI = /^-[A-Za-z]*[ughprtCDRTU]$/
 
 /**
  * Komut adının önündeki `(`, `{`, then/do/else/if, `VAR=x`, sudo/env/time soyulur; girdi yönlendirmeleri (`<<EOF`, `< dosya`)
@@ -438,17 +439,32 @@ function soy(tokenlar) {
       t[0] = s.replace(/^[({]+/, '')
     } else if (ONEK_SOZCUK.test(s)) {
       t.shift()
-      if (/^(?:sudo|doas)$/.test(s)) while (t.length && t[0].startsWith('-')) t.splice(0, ONEK_DEGERLI.test(t[0]) ? 2 : 1)
+      // Bayraklı önekler (denetçi B3): sudo -nu root, env -i / -u X, nice -n 5, timeout 10.
+      if (/^(?:sudo|doas|env)$/.test(s)) while (t.length && t[0].startsWith('-')) t.splice(0, ONEK_DEGERLI.test(t[0]) ? 2 : 1)
+      else if (s === 'nice') while (t.length && t[0].startsWith('-')) t.splice(0, t[0] === '-n' ? 2 : 1)
+      else if (s === 'timeout') {
+        while (t.length && t[0].startsWith('-')) t.shift()
+        if (t.length && /^\d/.test(t[0])) t.shift()
+      }
     } else if (/^[A-Za-z_]\w*=/.test(s)) t.shift()
     else break
   }
-  if (kapanis && t.length) t[t.length - 1] = t[t.length - 1].replace(/[)}]+$/, '')
+  // Kapanış `)`/`}`: `(cd d && cp a x)` bölününce `(` önceki segmentte kalır, bu yüzden `kapanis` tek başına yetmez (ARC-394
+  // denetçi B1). Yönlendirme olmayan SON sözcükten soyulur; `file(1).txt` gibi kendi `(`'i olan ve `${X}` korunur.
+  let son = t.length - 1
+  while (son >= 0 && /^(?:\d*[<>]|&>)/.test(t[son])) son--
+  if (son >= 0) {
+    const s = t[son]
+    if (kapanis || !s.includes('(')) t[son] = s.replace(/\)+$/, '')
+    if (!t[son].includes('${')) t[son] = t[son].replace(/\}+$/, '')
+  }
   const sonuc = []
   for (let i = 0; i < t.length; i++) {
     if (/^\d*<<?-?$/.test(t[i])) i++ // `<<` ve `<` ayrık işlenenli
-    else if (!/^\d*<{1,3}\S/.test(t[i])) sonuc.push(t[i])
+    else if (!/^\d*<{1,3}\S/.test(t[i]) && t[i] !== '') sonuc.push(t[i])
   }
-  return sonuc
+  // Ayrık kapanış sözcüğü (`(cp a x )`) komut değildir.
+  return sonuc.filter((x) => !/^[)}]+$/.test(x))
 }
 
 /** `-o X`, `-oX`, `-so X` (kısa grup sonu), `--output X`, `--output=X` değerleri. */
@@ -459,9 +475,9 @@ function secenekDegerleri(t, kisa, uzun) {
     if (t[i] === `--${uzun}`) t[i + 1] && v.push(t[++i])
     else if (t[i].startsWith(`--${uzun}=`)) v.push(t[i].slice(uzun.length + 3))
     else if (kisaGrup.test(t[i])) t[i + 1] && v.push(t[++i])
-    else if (t[i].startsWith(`-${kisa}`) && t[i].length > 2 && t[i][1] !== '-') v.push(t[i].slice(2))
+    else if (new RegExp(`^-[A-Za-z]*${kisa}.`).test(t[i])) v.push(t[i].replace(new RegExp(`^-[A-Za-z]*?${kisa}`), ''))
   }
-  return v
+  return v.filter((y) => y !== '-') // `-O-` / `-o -` standart çıktıdır
 }
 
 function tekGecis(komut, bolucu) {
@@ -510,6 +526,8 @@ function tekGecis(komut, bolucu) {
       if (!bayraksiz.length) cozulemedi('tee hedefi cikarilamadi')
       else bayraksiz.forEach((y) => ekle(y, 'tee'))
     } else if (komutAdi === 'cp' || komutAdi === 'mv') {
+      // `-t DIR` / `--target-directory=DIR` hedefi bayrak değeridir (denetçi B3); bayraksız son sözcük kaynak olur.
+      secenekDegerleri(digerleri, 't', 'target-directory').forEach((y) => ekle(y, komutAdi))
       if (bayraksiz.length >= 2) {
         ekle(bayraksiz[bayraksiz.length - 1], komutAdi)
         // mv kaynağı da siler: kaynaklar da hedeftir (ARC-392). Kaynaklar segmentin İLK komutundan okunur: ayracBol yorumu

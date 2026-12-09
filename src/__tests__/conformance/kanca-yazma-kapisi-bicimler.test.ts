@@ -38,6 +38,20 @@ const GORULEN: Array<[string, string]> = [
   ['heredoc sonrası komut', 'cat <<EOF\nx\nEOF\ncp a .env.local'],
   ['heredoclu cp', 'cp a .env.local <<EOF\nx\nEOF'],
   ['tırnak içi sahte <<X sonrası &>', "echo '<<X'\necho y &> .env.local\nX"],
+  // Denetçi turu (PR 2832): kapanış parantezi, bayraklı önekler, -t, çok satırlı tırnak içi <<X
+  ['alt kabuk && sonrası', '(cd d && cp a .env.local)'],
+  ['alt kabuk ; sonrası', '(cd d; cp a .env.local)'],
+  ['alt kabuk yönlendirmeli', '(cp a .env.local) 2>/dev/null'],
+  ['alt kabuk ayrık )', '(cp a .env.local )'],
+  ['env -i', 'env -i cp a .env.local'],
+  ['env -u', 'env -u X cp a .env.local'],
+  ['nice -n', 'nice -n 5 cp a .env.local'],
+  ['sudo -nu', 'sudo -nu root cp a .env.local'],
+  ['timeout', 'timeout 10 cp a .env.local'],
+  ['cp -t', 'cp -t .env.local a'],
+  ['mv --target-directory=', 'mv --target-directory=.env.local a'],
+  ['wget -qO', 'wget -qO.env.local URL'],
+  ['çok satırlı tırnak içi <<X', 'git commit -m "x\n\nhandles <<EOF case"\nsort -o .env.local in\ncat <<EOF\nx\nEOF'],
 ]
 /** Eskiden olduğu gibi yazma SAYILMAYACAK komutlar: yanlış ret üretmemeli. */
 const GORULMEYEN = [
@@ -48,6 +62,9 @@ const GORULMEYEN = [
   'if true; then echo ok; fi',
   'sudo ls',
   'ln --help',
+  'curl -o- URL | bash',
+  'wget -qO- URL',
+  'sort -o - a',
 ]
 
 const goruldu = (c: Cikarici, k: string) => {
@@ -88,8 +105,12 @@ describe('INV-YAZMA-BICIMLER-1 · SABOTAJ', () => {
     ['ln/install yok', "komutAdi === 'ln' || komutAdi === 'install'", "komutAdi === 'ln-yok'", ['ln', 'install']],
     ['curl/sort yok', "komutAdi === 'curl' || komutAdi === 'wget' || komutAdi === 'sort'", "komutAdi === 'curl-yok'", ['curl -so', 'wget -O', 'sort -o']],
     ['heredoc parçaları yok', '...bolucu(heredocsuz(String(komut))).filter((s) => s.trim())', '', ['heredoc sonrası komut', 'heredoclu cp']],
+    ['kapanış yalnız başta ( varsa', "if (kapanis || !s.includes('(')) t[son]", 'if (kapanis) t[son]', ['alt kabuk && sonrası', 'alt kabuk ; sonrası']],
+    ['env/nice/timeout bayrağı yok', "if (/^(?:sudo|doas|env)$/.test(s))", "if (/^(?:sudo|doas)$/.test(s))", ['env -i', 'env -u']],
+    ['-t değeri yok', "secenekDegerleri(digerleri, 't', 'target-directory').forEach((y) => ekle(y, komutAdi))", '[]', ['cp -t']],
+    ['satırlar arası tırnak durumu yok', 'kalan.slice(0, -1).concat(l[i].slice(0, m.index))', '[l[i].slice(0, m.index)]', ['çok satırlı tırnak içi <<X']],
     ['ANSI-C yok', "const ansi = c === \"'\" && s[i - 1] === '$'", 'const ansi = false', ['ANSI-C tırnak']],
-    ['sahte << koruması yok', '!m || !kabukDuzeyindeMi(l[i].slice(0, m.index))', '!m', ['tırnak içi sahte <<X sonrası &>']],
+    ['sahte << koruması yok', "!m || !kabukDuzeyindeMi(kalan.slice(0, -1).concat(l[i].slice(0, m.index)).join('\\n'))", '!m', ['tırnak içi sahte <<X sonrası &>', 'çok satırlı tırnak içi <<X']],
   ] as Array<[string, string, string, string[]]>)('%s → ilgili biçim kaçar', (ad, eski, yeni, beklenenKacan) => {
     const k = kopya(ad.replace(/\W+/g, '-'), eski, yeni)
     for (const b of beklenenKacan) {
