@@ -211,7 +211,7 @@ function kabukDuzeyindeMi(s) {
       if (n < 0) return false
       i = n - 1
     }
-    basta = /[\s;&|()]/.test(ch)
+    basta = /[ \t\n;&|()]/.test(ch) // bash gibi: NBSP ve \r kelime ayıracı değildir, sonrasındaki # yorum açmaz (ARC-394)
   }
   // Kaçışlı \<< heredoc değildir; aritmetik çerçeve açıksa da değildir (güvenlik incelemesi 3. tur).
   const kacis = (s.match(/\\*$/) || [''])[0].length % 2 === 1
@@ -423,6 +423,10 @@ function yazmaHedefleri(komut, derinlik = 0) {
   return sonuc
 }
 
+/** Çıktı yönlendirme işleci: `>`, `>>`, `2>`, `>|`, `>&`, `&>`, `&>>`. BASLI sözcük işleçle başlar; ISLECI sözcük yalnız işleçtir (işleneni sonraki sözcük). */
+const YONLENDIRME_BASLI = /^(?:\d*>>?[&|]?|&>>?)/
+const YONLENDIRME_ISLECI = /^(?:\d*>>?[&|]?|&>>?)$/
+
 /** Komut adından önce gelen sözcükler: (ARC-394) bunlar komut değildir, soyulur. */
 const ONEK_SOZCUK = /^(?:then|do|else|elif|if|while|until|!|time|nohup|exec|command|builtin|sudo|doas|env|nice|timeout)$/
 /** sudo/doas bayraklarından değer alanlar (`sudo -u x cp ...`). */
@@ -451,14 +455,17 @@ function soy(tokenlar) {
       else if (s === 'timeout') {
         while (t.length && t[0].startsWith('-')) t.splice(0, /^-[ks]$/.test(t[0]) ? 2 : 1)
         if (t.length && /^\d/.test(t[0])) t.shift()
-      } else if (/^(?:time|command|builtin|exec|nohup)$/.test(s)) while (t.length && /^-[a-zA-Z]+$/.test(t[0])) t.shift()
+      } else if (/^(?:time|command|builtin|exec|nohup)$/.test(s)) {
+        // `exec -a ad cmd`: -a değer alır.
+        while (t.length && /^-[a-zA-Z]+$/.test(t[0])) t.splice(0, s === 'exec' && /a$/.test(t[0]) ? 2 : 1)
+      }
     } else if (/^[A-Za-z_]\w*=/.test(s)) t.shift()
     else break
   }
   // Kapanış `)`/`}`: `(cd d && cp a x)` bölününce `(` önceki segmentte kalır, bu yüzden `kapanis` tek başına yetmez (ARC-394
   // denetçi B1). Yönlendirme olmayan SON sözcükten soyulur; `file(1).txt` gibi kendi `(`'i olan ve `${X}` korunur.
   let son = t.length - 1
-  while (son >= 0 && (/^(?:\d*[<>]|&>)/.test(t[son]) || (son > 0 && /^(?:\d*>>?&?|&>>?)$/.test(t[son - 1])))) son--
+  while (son >= 0 && (/^(?:\d*[<>]|&>)/.test(t[son]) || (son > 0 && YONLENDIRME_ISLECI.test(t[son - 1])))) son--
   if (son >= 0) {
     const s = t[son]
     if (kapanis || !s.includes('(')) t[son] = s.replace(/\)+$/, '')
@@ -508,7 +515,7 @@ function tekGecis(komut, bolucu) {
     const digerleri = tokenlar.slice(1)
     // Ayrık yönlendirme işleneni (`> dosya`, `2> dosya`) yol değildir: "son bayraksız sözcük" olup gerçek hedefi gölgelerdi
     // (`cp a .env.local > /dev/null`, ARC-394 K-1). Hedefi yonlendirmeHedefleri ayrıca ekler.
-    const bayraksiz = digerleri.filter((t, i) => !bayrakMi(t) && !/^\d*>>?/.test(t) && !/^\d*>>?&?$/.test(digerleri[i - 1] || ''))
+    const bayraksiz = digerleri.filter((t, i) => !bayrakMi(t) && !YONLENDIRME_BASLI.test(t) && !YONLENDIRME_ISLECI.test(digerleri[i - 1] || ''))
 
     const ekle = (yol, sebep) => {
       yazmaVar = true
