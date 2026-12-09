@@ -22,12 +22,21 @@ export const BEKLEYEN_AILELER = {
   'phantom': 'sapma: baş ve orta kesim %12-31 Pmax düşük (10927 grafik s.87)',
   'vorticel-mp': 'sapma: debi ekseni sıfırdan başlamıyor (700-4000), İçerik sol kenarı Q=0 almış; %9-18 Pmax',
   'vorticel-a-e-es': 'sapma: orta debilerde %14-23 Pmax düşük; grafik raster, "vektör" iddiası dayanaksız',
-  'vorticel-elp': 'kaynak-pdf-yok: 164034 "Ventilazione Industriale novità" dizinde yok',
-  'vorticel-mhp': 'kaynak-pdf-yok: 164034 dizinde yok',
-  'vorticel-ehp': 'kaynak-pdf-yok: 164034 dizinde yok',
-  'vorticel-ehp-es': 'kaynak-pdf-yok: 164034 dizinde yok',
-  'vorticent-crc-a': 'kaynak-pdf-yok: 164034 dizinde yok',
-  'vorticent-crc-r': 'kaynak-pdf-yok: 164034 dizinde yok',
+  // 9 Aralık: ELP, MHP, EHP, EHP ES, CRC-A, CRC-R eğrileri 164034 PDF'iyle doğrulandı
+  // (vektör yol, sapma en çok %0,52 Pmax); "kaynak-pdf-yok" bekleme nedeni kalktı.
+}
+
+/** Kod-eğri karışması şüphesi (9 Aralık taraması): eğrinin azami debisi aynı ürünün tablo debisinden %10'dan fazla ayrılıyor
+ *  ya da aynı eğri farklı debili iki ürüne yazılmış. Kaynak sayfayla çözülene kadar yazım planına girmez. */
+export const SUPHELI_SKULAR = {
+  '17179': 'lineo-es: eğri 17159 ile aynı (azami debi 305), tablo debisi 290-590',
+  '12416': 'vario-i: eğri 12413 ile aynı (1050), tablo debisi 1000-1750',
+  '11177': 'notus: eğri azami debisi 48, tablo 42-62',
+  '11903': 'notus: eğri azami debisi 48, tablo 42-62',
+  '41154': 'vorticel-e 454T: eğri 3897, tablo 4800 (%-19)',
+  '41459': 'vorticel-e 604M: eğri 5906, tablo 7000 (%-16)',
+  '30141': 'vorticent-cms 16/6 M4: eğri 14/5 M2 ile aynı (840), tablo 680',
+  '30149': 'vorticent-cms 16/6 T4: eğri 14/5 T2 ile aynı (840), tablo 710',
 }
 
 /** Doğrulamada bulunan yanlış sayfa atıfları: değer doğru, `sku_kaynak` metnindeki sayfa yanlış. */
@@ -148,7 +157,7 @@ export function planSatirlari(dosya, veri, unopimBul, yenidenOkumalar = []) {
         ucFark = eskiQ > 0 ? Math.round(((yeniQ - eskiQ) / eskiQ) * 1000) / 10 : null
       } catch { ucFark = null }
     }
-    const bekle = yeni ? null : BEKLEYEN_AILELER[aile]
+    const bekle = yeni ? null : (BEKLEYEN_AILELER[aile] ?? (SUPHELI_SKULAR[anahtar] ? `kod-egri-supheli: ${SUPHELI_SKULAR[anahtar]}` : undefined))
     satirlar.push({
       ...temel,
       sku: unopim.sku,
@@ -163,6 +172,8 @@ export function planSatirlari(dosya, veri, unopimBul, yenidenOkumalar = []) {
       sayfa_duzeltme: SAYFA_DUZELTME[aile] ?? null,
       temizlik_notu: temizlikNotlari.length ? temizlikNotlari : null,
       onceki_pq_curve: unopim.onceki ?? null,
+      // URN-179: faz4-teknik-yukle.py technical_specs=is.null koşullu; dolu eğrinin üzerine yazmaz, ayrı yazım yolu gerekir.
+      yazim_turu: unopim.onceki ? 'uzerine-yaz' : 'bos-doldur',
       onceki_uc_fark_yuzde: ucFark,
       dogrulama: bekle ? 'elendi' : yeni ? 'yeniden-okundu' : 'aile-ornegi',
       yeniden_okuma_guveni: yeni?.guven ?? null,
@@ -204,5 +215,7 @@ export function ozet(satirlar) {
   }
   const eskiVar = satirlar.filter((s) => s.onceki_pq_curve).length
   const ucSapan = satirlar.filter((s) => s.onceki_uc_fark_yuzde !== null && Math.abs(s.onceki_uc_fark_yuzde) > 5).length
-  return { toplam: satirlar.length, durum, aile, degisecek_mevcut_3_nokta: eskiVar, mevcut_ucu_5yuzden_fazla_degisen: ucSapan }
+  const hazir = satirlar.filter((s) => s.durum === 'hazir')
+  const yazimTuru = { 'uzerine-yaz': hazir.filter((s) => s.yazim_turu === 'uzerine-yaz').length, 'bos-doldur': hazir.filter((s) => s.yazim_turu === 'bos-doldur').length }
+  return { toplam: satirlar.length, durum, aile, degisecek_mevcut_3_nokta: eskiVar, mevcut_ucu_5yuzden_fazla_degisen: ucSapan, hazir_yazim_turu: yazimTuru }
 }

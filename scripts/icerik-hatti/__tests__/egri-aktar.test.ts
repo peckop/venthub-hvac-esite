@@ -81,6 +81,14 @@ describe('planSatirlari', () => {
     expect(s[0].pq_curves).toHaveLength(2)
   })
 
+  it('kod-eğri karışması şüpheli SKU bekliyor olur; 164034 aileleri artık beklemez', () => {
+    const s = planSatirlari('lineo-es-veri-2026-10-16.json', veri({ '17179': [kademe([[0, 100], [60, 40], [120, 0]])], '17180': [kademe([[0, 100], [60, 40], [120, 0]])] }), bul(['17179', '17180']))
+    expect(s.find((x) => x.sku === 'VRT-17179')).toMatchObject({ durum: 'bekliyor' })
+    expect(s.find((x) => x.sku === 'VRT-17179')?.neden).toMatch(/^kod-egri-supheli/)
+    expect(s.find((x) => x.sku === 'VRT-17180')?.durum).toBe('hazir')
+    for (const a of ['vorticel-elp', 'vorticel-mhp', 'vorticel-ehp', 'vorticel-ehp-es', 'vorticent-crc-a', 'vorticent-crc-r']) expect(BEKLEYEN_AILELER).not.toHaveProperty(a)
+  })
+
   it('UnoPIM\'de olmayan SKU unopimde-yok olur', () => {
     const s = planSatirlari(dosya, veri({ '999': [kademe([[0, 1], [1, 1], [2, 0]])] }), bul([]))
     expect(s[0]).toMatchObject({ sku: null, durum: 'unopimde-yok' })
