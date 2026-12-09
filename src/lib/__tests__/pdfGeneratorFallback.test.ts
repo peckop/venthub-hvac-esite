@@ -96,6 +96,9 @@ describe('generateProductDatasheet Fallback Handling', () => {
     purchase_currency: 'TRY',
     purchase_rate_to_base: null,
     cost_in_base: null,
+    // URN-178: yeni tip üreticisi hesaplanan alanları (display_price*) Row'a yazar; fikstür Row'u temsil eder.
+    display_price: null,
+    display_price_tax_included: null,
     tax_rate: 20,
     is_taxable: true,
     description_i18n: null,
