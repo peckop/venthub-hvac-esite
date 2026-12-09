@@ -204,7 +204,13 @@ function kabukDuzeyindeMi(s) {
       i++
     } else if (ch === ')' && yigin.length > 1) yigin.pop()
     else if (ch === "'" || ch === '"') yigin[yigin.length - 1] = ch
-    else if (ch === '#' && basta) return false
+    else if (ch === '#' && basta) {
+      // Yorum satır sonunda biter; sonraki satırlar yine kabuk düzeyidir (çok satırlı metinde ARC-394 YR-1). Satır sonu yoksa
+      // metin yorumun içinde bitiyor: false.
+      const n = s.indexOf('\n', i)
+      if (n < 0) return false
+      i = n - 1
+    }
     basta = /[\s;&|()]/.test(ch)
   }
   // Kaçışlı \<< heredoc değildir; aritmetik çerçeve açıksa da değildir (güvenlik incelemesi 3. tur).
@@ -443,16 +449,16 @@ function soy(tokenlar) {
       if (/^(?:sudo|doas|env)$/.test(s)) while (t.length && t[0].startsWith('-')) t.splice(0, ONEK_DEGERLI.test(t[0]) ? 2 : 1)
       else if (s === 'nice') while (t.length && t[0].startsWith('-')) t.splice(0, t[0] === '-n' ? 2 : 1)
       else if (s === 'timeout') {
-        while (t.length && t[0].startsWith('-')) t.shift()
+        while (t.length && t[0].startsWith('-')) t.splice(0, /^-[ks]$/.test(t[0]) ? 2 : 1)
         if (t.length && /^\d/.test(t[0])) t.shift()
-      }
+      } else if (/^(?:time|command|builtin|exec|nohup)$/.test(s)) while (t.length && /^-[a-zA-Z]+$/.test(t[0])) t.shift()
     } else if (/^[A-Za-z_]\w*=/.test(s)) t.shift()
     else break
   }
   // Kapanış `)`/`}`: `(cd d && cp a x)` bölününce `(` önceki segmentte kalır, bu yüzden `kapanis` tek başına yetmez (ARC-394
   // denetçi B1). Yönlendirme olmayan SON sözcükten soyulur; `file(1).txt` gibi kendi `(`'i olan ve `${X}` korunur.
   let son = t.length - 1
-  while (son >= 0 && /^(?:\d*[<>]|&>)/.test(t[son])) son--
+  while (son >= 0 && (/^(?:\d*[<>]|&>)/.test(t[son]) || (son > 0 && /^(?:\d*>>?&?|&>>?)$/.test(t[son - 1])))) son--
   if (son >= 0) {
     const s = t[son]
     if (kapanis || !s.includes('(')) t[son] = s.replace(/\)+$/, '')
@@ -500,7 +506,9 @@ function tekGecis(komut, bolucu) {
 
     const komutAdi = (tokenlar[0].split(/[\\/]/).pop() || '').toLowerCase()
     const digerleri = tokenlar.slice(1)
-    const bayraksiz = digerleri.filter((t) => !bayrakMi(t) && !/^\d*>>?/.test(t))
+    // Ayrık yönlendirme işleneni (`> dosya`, `2> dosya`) yol değildir: "son bayraksız sözcük" olup gerçek hedefi gölgelerdi
+    // (`cp a .env.local > /dev/null`, ARC-394 K-1). Hedefi yonlendirmeHedefleri ayrıca ekler.
+    const bayraksiz = digerleri.filter((t, i) => !bayrakMi(t) && !/^\d*>>?/.test(t) && !/^\d*>>?&?$/.test(digerleri[i - 1] || ''))
 
     const ekle = (yol, sebep) => {
       yazmaVar = true

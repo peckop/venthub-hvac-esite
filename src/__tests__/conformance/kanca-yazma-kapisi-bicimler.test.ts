@@ -51,6 +51,11 @@ const GORULEN: Array<[string, string]> = [
   ['cp -t', 'cp -t .env.local a'],
   ['mv --target-directory=', 'mv --target-directory=.env.local a'],
   ['wget -qO', 'wget -qO.env.local URL'],
+  ['ayrık yönlendirme işleneni', 'cp a .env.local > /dev/null'],
+  ['alt kabuk + ayrık yönlendirme', '(cp a .env.local) > /dev/null'],
+  ['timeout -k', 'timeout -k 5 10 cp a .env.local'],
+  ['time -p', 'time -p cp a .env.local'],
+  ['yorum sonrası heredoc ve cp', '# not\ncat <<EOF\nx\nEOF\ncp a .env.local'],
   ['çok satırlı tırnak içi <<X', 'git commit -m "x\n\nhandles <<EOF case"\nsort -o .env.local in\ncat <<EOF\nx\nEOF'],
 ]
 /** Eskiden olduğu gibi yazma SAYILMAYACAK komutlar: yanlış ret üretmemeli. */
@@ -65,6 +70,10 @@ const GORULMEYEN = [
   'curl -o- URL | bash',
   'wget -qO- URL',
   'sort -o - a',
+  // YR-1: heredoc'tan önceki yorum gövdedeki `->` ya da `>`'ı sahte hedef yapmamalı
+  "# msg\ngit commit -F - <<'EOF'\na -> b\nEOF",
+  "git push\n# done\ngh pr create --body-file - <<'EOF'\n- a -> b\nEOF",
+  'git commit -m "x" # it\'s\ncat <<EOF\na > b\nEOF',
 ]
 
 const goruldu = (c: Cikarici, k: string) => {
@@ -100,6 +109,11 @@ describe('INV-YAZMA-BICIMLER-1 · SABOTAJ', () => {
     for (const [ad, komut] of GORULEN) expect(goruldu(k, komut), ad).toBe(true)
   })
 
+  it('yorum satır sonunda bitmezse (YR-1) heredoc gövdesindeki -> sahte hedef olur', () => {
+    const k = kopya('yorum-bitmez', 'i = n - 1', 'return false')
+    expect(k.yazmaHedefleri("# msg\ngit commit -F - <<'EOF'\na -> b\nEOF").hedefler.length).toBeGreaterThan(0)
+  })
+
   it.each([
     ['önek soyma yok', 'const tokenlar = soy(parcala(segment))', 'const tokenlar = parcala(segment)', ['alt kabuk', 'then', 'VAR= öneki', 'sudo borusu']],
     ['ln/install yok', "komutAdi === 'ln' || komutAdi === 'install'", "komutAdi === 'ln-yok'", ['ln', 'install']],
@@ -109,6 +123,9 @@ describe('INV-YAZMA-BICIMLER-1 · SABOTAJ', () => {
     ['env/nice/timeout bayrağı yok', "if (/^(?:sudo|doas|env)$/.test(s))", "if (/^(?:sudo|doas)$/.test(s))", ['env -i', 'env -u']],
     ['-t değeri yok', "secenekDegerleri(digerleri, 't', 'target-directory').forEach((y) => ekle(y, komutAdi))", '[]', ['cp -t']],
     ['satırlar arası tırnak durumu yok', 'kalan.slice(0, -1).concat(l[i].slice(0, m.index))', '[l[i].slice(0, m.index)]', ['çok satırlı tırnak içi <<X']],
+    ['ayrık yönlendirme işleneni gölgeler', '&& !/^\\d*>>?&?$/.test(digerleri[i - 1] || \'\'))', ')', ['ayrık yönlendirme işleneni', 'alt kabuk + ayrık yönlendirme']],
+    ['timeout -k değeri yok', '/^-[ks]$/.test(t[0]) ? 2 : 1', '1', ['timeout -k']],
+    ['time bayrağı yok', '/^(?:time|command|builtin|exec|nohup)$/.test(s)', '/^(?:yok)$/.test(s)', ['time -p']],
     ['ANSI-C yok', "const ansi = c === \"'\" && s[i - 1] === '$'", 'const ansi = false', ['ANSI-C tırnak']],
     ['sahte << koruması yok', "!m || !kabukDuzeyindeMi(kalan.slice(0, -1).concat(l[i].slice(0, m.index)).join('\\n'))", '!m', ['tırnak içi sahte <<X sonrası &>', 'çok satırlı tırnak içi <<X']],
   ] as Array<[string, string, string, string[]]>)('%s → ilgili biçim kaçar', (ad, eski, yeni, beklenenKacan) => {
