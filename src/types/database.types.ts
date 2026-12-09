@@ -62,6 +62,7 @@ export type Database = {
           after: Json | null
           at: string
           before: Json | null
+          cagiran_kaynak: string | null
           comment: string | null
           id: string
           row_pk: string | null
@@ -75,6 +76,7 @@ export type Database = {
           after?: Json | null
           at?: string
           before?: Json | null
+          cagiran_kaynak?: string | null
           comment?: string | null
           id?: string
           row_pk?: string | null
@@ -87,6 +89,7 @@ export type Database = {
           after?: Json | null
           at?: string
           before?: Json | null
+          cagiran_kaynak?: string | null
           comment?: string | null
           id?: string
           row_pk?: string | null
@@ -1407,6 +1410,65 @@ export type Database = {
           },
         ]
       }
+      katalog_kategori_aile_baglanti: {
+        Row: {
+          aile_id: string
+          created_at: string
+          durum: string
+          id: string
+          kategori_id: string
+          kaynak: string | null
+          sira: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aile_id: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kategori_id: string
+          kaynak?: string | null
+          sira?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          aile_id?: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kategori_id?: string
+          kaynak?: string | null
+          sira?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "katalog_kategori_aile_baglanti_aile_fk"
+            columns: ["tenant_id", "aile_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_aile"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_kategori_aile_baglanti_kategori_fk"
+            columns: ["tenant_id", "kategori_id"]
+            isOneToOne: false
+            referencedRelation: "katalog_kategori"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "katalog_kategori_aile_baglanti_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       katalog_kategori_baglanti: {
         Row: {
           created_at: string
@@ -1610,7 +1672,11 @@ export type Database = {
           created_at: string
           durum: string
           ekstra: Json | null
+          hiz_profili: Json | null
+          hiz_profili_kaynak: Json | null
           id: string
+          isi_egrisi: Json | null
+          isi_egrisi_kaynak: Json | null
           kaynak: string | null
           kdv_orani: number
           kisa_aciklama_en: string | null
@@ -1633,7 +1699,11 @@ export type Database = {
           created_at?: string
           durum?: string
           ekstra?: Json | null
+          hiz_profili?: Json | null
+          hiz_profili_kaynak?: Json | null
           id?: string
+          isi_egrisi?: Json | null
+          isi_egrisi_kaynak?: Json | null
           kaynak?: string | null
           kdv_orani?: number
           kisa_aciklama_en?: string | null
@@ -1655,7 +1725,11 @@ export type Database = {
           created_at?: string
           durum?: string
           ekstra?: Json | null
+          hiz_profili?: Json | null
+          hiz_profili_kaynak?: Json | null
           id?: string
+          isi_egrisi?: Json | null
+          isi_egrisi_kaynak?: Json | null
           kaynak?: string | null
           kdv_orani?: number
           kisa_aciklama_en?: string | null
@@ -6440,6 +6514,44 @@ export type Database = {
       is_user_admin: { Args: { user_id: string }; Returns: boolean }
       jwt_price_segment: { Args: Record<PropertyKey, never>; Returns: string }
       jwt_tenant_id: { Args: Record<PropertyKey, never>; Returns: string }
+      katalog_ic_kolon: {
+        Args: { p_kolon: string; p_tablo: string }
+        Returns: boolean
+      }
+      katalog_isle: {
+        Args: {
+          p_satirlar: Json
+          p_sinif: string
+          p_tablo: string
+          p_tenant_id: string
+          p_yaz: boolean
+        }
+        Returns: Json
+      }
+      katalog_onizle: {
+        Args: { p_satirlar: Json; p_tablo: string; p_tenant_id: string }
+        Returns: Json
+      }
+      katalog_satir_dogrula: {
+        Args: { p_eski?: Json; p_satir: Json; p_tablo: string }
+        Returns: string[]
+      }
+      katalog_tablo_kurali: { Args: { p_tablo: string }; Returns: Json }
+      katalog_tablolar: { Args: Record<PropertyKey, never>; Returns: string[] }
+      katalog_yetki_coz: {
+        Args: { p_kaynak: string; p_tenant_id: string }
+        Returns: string
+      }
+      katalog_yukle: {
+        Args: {
+          p_kaynak: string
+          p_kuru_kosu?: boolean
+          p_satirlar: Json
+          p_tablo: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
       maliyet_yenile: { Args: { p_satirlar: Json }; Returns: number }
       process_goods_receipt: {
         Args: {
