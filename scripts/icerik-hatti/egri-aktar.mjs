@@ -6,7 +6,7 @@
  *
  * KULLANIM:
  *   node scripts/icerik-hatti/egri-aktar.mjs --icerik <icerik-veri klasörü> --unopim-skular <skular.json>
- *        [--unopim-egri <egri.json>] [--cikti <klasör>]
+ *        [--unopim-egri <egri.json>] [--yeniden-okuma <a.json,b.json>] [--cikti <klasör>]
  *   --unopim-skular : { "VRT-12436": {...}, ... } (UnoPIM yedeğindeki products tablosundan)
  *   --unopim-egri   : { "VRT-12436": { "pq_curve": "[[0, 120], ...]" } } (mevcut 3 noktalı değerler; isteğe bağlı)
  *   --cikti         : plan.json + ozet.json yazılır (varsayılan: yazılmaz, yalnız özet basılır)
@@ -31,6 +31,7 @@ const icerikDizin = deger('--icerik')
 const skularYol = deger('--unopim-skular')
 const egriYol = deger('--unopim-egri')
 const cikti = deger('--cikti')
+const yenidenYol = deger('--yeniden-okuma')
 if (!icerikDizin || !skularYol) dur('--icerik ve --unopim-skular zorunlu')
 
 const oku = (yol, ne) => {
@@ -43,6 +44,11 @@ const oku = (yol, ne) => {
 
 const skular = oku(skularYol, 'UnoPIM SKU listesi')
 const eskiEgri = egriYol ? oku(egriYol, 'UnoPIM mevcut eğri') : {}
+/** Virgülle ayrılmış yeniden okuma dosyaları: { aile, kaynak, urunler: { "<anahtar>": { kademe, pq, guven, not } } }. */
+const yenidenOkumalar = yenidenYol ? yenidenYol.split(',').map((y) => oku(y, 'yeniden okuma')) : []
+for (const y of yenidenOkumalar) {
+  if (!y?.aile || typeof y.urunler !== 'object') dur('yeniden okuma dosyasında "aile" ve "urunler" zorunlu')
+}
 
 /** İçerik anahtarı → UnoPIM SKU (VRT-, AVE- ya da öneksiz). */
 const unopimBul = (anahtar) => {
@@ -70,7 +76,7 @@ for (const d of dosyalar) {
     bozuk.push({ dosya: d, hata: e.message })
     continue
   }
-  satirlar.push(...planSatirlari(d, veri, unopimBul))
+  satirlar.push(...planSatirlari(d, veri, unopimBul, yenidenOkumalar))
 }
 const birlesik = ciftKayitlariBirlestir(satirlar)
 satirlar = birlesik.satirlar

@@ -108,13 +108,17 @@ export function enYuksekKademe(egriler) {
  * @param {string} dosya dosya adı  @param {any} veri çözülmüş JSON
  * @param {{sku:string, pq_curve?:string}|undefined} unopimDe  (anahtar: UnoPIM SKU) → { sku, onceki }
  */
-export function planSatirlari(dosya, veri, unopimBul) {
+export function planSatirlari(dosya, veri, unopimBul, yenidenOkumalar = []) {
   const aile = aileAdi(dosya)
   const egri = veri?.egri
   if (!egri || typeof egri !== 'object') return []
   const bilgi = veri.egriBilgi ?? {}
   const satirlar = []
-  for (const [anahtar, kademeler] of Object.entries(egri)) {
+  const yo = yenidenOkumalar.find((y) => y?.aile === aile)
+  for (const [anahtar, icerikKademeleri] of Object.entries(egri)) {
+    // Yeniden okuma varsa İçerik'in eğrisinin yerine geçer (kaynak PDF'ten bağımsız yeniden okundu).
+    const yeni = yo?.urunler?.[anahtar]
+    const kademeler = yeni ? [{ ad: yeni.kademe ?? 'tek hız', pq: yeni.pq }] : icerikKademeleri
     const kay = veri.kaynak?.[anahtar]
     const kaynakMetni = kay && typeof kay === 'object' ? kay.tr ?? '' : String(kay ?? '')
     const temel = { icerik_anahtar: anahtar, aile, dosya, kalite: bilgi.kalite ?? null, basinc_turu: bilgi.basinc_turu ?? null, yontem: bilgi.yontem ?? null }
@@ -142,7 +146,7 @@ export function planSatirlari(dosya, veri, unopimBul) {
         ucFark = eskiQ > 0 ? Math.round(((yeniQ - eskiQ) / eskiQ) * 1000) / 10 : null
       } catch { ucFark = null }
     }
-    const bekle = BEKLEYEN_AILELER[aile]
+    const bekle = yeni ? null : BEKLEYEN_AILELER[aile]
     satirlar.push({
       ...temel,
       sku: unopim.sku,
@@ -158,7 +162,10 @@ export function planSatirlari(dosya, veri, unopimBul) {
       temizlik_notu: temizlikNotlari.length ? temizlikNotlari : null,
       onceki_pq_curve: unopim.onceki ?? null,
       onceki_uc_fark_yuzde: ucFark,
-      dogrulama: bekle ? 'elendi' : 'aile-ornegi',
+      dogrulama: bekle ? 'elendi' : yeni ? 'yeniden-okundu' : 'aile-ornegi',
+      yeniden_okuma_guveni: yeni?.guven ?? null,
+      yeniden_okuma_notu: yeni?.not ?? null,
+      yeniden_okuma_kaynagi: yeni ? (yo.kaynak ?? null) : null,
     })
   }
   return satirlar

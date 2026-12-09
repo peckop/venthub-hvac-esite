@@ -21,7 +21,7 @@ import {
 } from '../egri-aktar-kurallar.mjs'
 
 type Satir = { sku: string | null; durum: string; neden?: string | null; aile: string; dosya: string; pq_curve?: string; onceki_uc_fark_yuzde?: number | null; pq_curves?: unknown[]; sayfa_duzeltme?: Array<Record<string, string>> | null }
-const planSatirlari = (d: string, v: unknown, b: (a: string) => { sku: string; onceki?: string } | undefined) => planHam(d, v, b) as Satir[]
+const planSatirlari = (d: string, v: unknown, b: (a: string) => { sku: string; onceki?: string } | undefined, y: unknown[] = []) => planHam(d, v, b, y) as Satir[]
 const BETIK = join(__dirname, '..', 'egri-aktar.mjs')
 const gecici = mkdtempSync(join(tmpdir(), 'egri-aktar-'))
 afterAll(() => rmSync(gecici, { recursive: true, force: true }))
@@ -128,6 +128,28 @@ describe('ciftKayitlariBirlestir · ozet', () => {
     const o = ozet([sat('a-veri-2026-10-16.json', 'x'), { ...sat('a-veri-2026-10-16.json', 'y'), durum: 'bekliyor' }])
     expect(o.toplam).toBe(2)
     expect(o.durum).toEqual({ hazir: 1, bekliyor: 1 })
+  })
+})
+
+describe('yeniden okuma (elenen aileyi kurtarır)', () => {
+  const yeniOkuma = { aile: 'vorticel-mp', kaynak: 'industrial_Ventilation.pdf s.27', urunler: { '111': { kademe: 'tek hız', guven: 'B', not: 'eksen üst kenarında', pq: [[900, 150], [1500, 90], [2001, 0]] } } }
+  const dosya = 'vorticel-mp-veri-2026-10-16.json'
+  const eskiVeri = veri({ '111': [kademe([[0, 285], [1500, 200], [3550, 0]])], '112': [kademe([[0, 50], [10, 30], [20, 0]])] })
+
+  it('yeniden okuması olan ürün hazır olur ve İçerik eğrisinin yerine geçer', () => {
+    const s = planSatirlari(dosya, eskiVeri, bul(['111', '112']), [yeniOkuma])
+    const a = s.find((x) => x.sku === 'VRT-111')!
+    expect(a.durum).toBe('hazir')
+    expect(a.pq_curve).toBe('[[900, 150], [1500, 90], [2001, 0]]')
+    expect(a).toMatchObject({ dogrulama: 'yeniden-okundu', yeniden_okuma_guveni: 'B' })
+  })
+  it('yeniden okuması olmayan kardeş bekliyor kalır', () => {
+    const s = planSatirlari(dosya, eskiVeri, bul(['111', '112']), [yeniOkuma])
+    expect(s.find((x) => x.sku === 'VRT-112')!.durum).toBe('bekliyor')
+  })
+  it('yeniden okumada bozuk nokta dizisi gecersiz olur', () => {
+    const bozuk = { ...yeniOkuma, urunler: { '111': { kademe: 'tek hız', pq: [[5, 1], [3, 0]] } } }
+    expect(planSatirlari(dosya, eskiVeri, bul(['111']), [bozuk])[0].durum).toBe('gecersiz')
   })
 })
 
