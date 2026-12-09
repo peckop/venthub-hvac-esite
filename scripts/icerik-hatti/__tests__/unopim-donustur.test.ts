@@ -76,6 +76,21 @@ describe('modelDonustur', () => {
     expect(s.eksikler).toContain('EGRI_KAYNAK_ETIKETI')
     expect(s.egriKaynaksiz).toBe(true)
   })
+  it('KTL-138: geçerli pq_curve_kaynak etiketiyle eğri teknik\'e girir; etiket de taşınır', () => {
+    const ek = { pq_curve_kaynak: 'kitapcik_grafik', pq_curve_kaynak_ref: 'Doc_x.pdf s.6' }
+    const s = modelDonustur({ en: { ...en, ...ek }, tr }, [...ALANLAR, 'pq_curve_kaynak', 'pq_curve_kaynak_ref'], BIRIMLER)
+    expect(s.kabul).toBe(true)
+    expect(s.satir.teknik).toMatchObject({ pq_curve: '[[0,294.2],[1135,0]]', pq_curve_kaynak: 'kitapcik_grafik', pq_curve_kaynak_ref: 'Doc_x.pdf s.6' })
+    expect(s.eksikler).not.toContain('EGRI_KAYNAK_ETIKETI')
+  })
+  it('KTL-138: geçersiz etiket kapıdan geçmez; bozuk eğri HATA verir', () => {
+    const kotu = modelDonustur({ en: { ...en, pq_curve_kaynak: 'olcum' }, tr }, [...ALANLAR, 'pq_curve_kaynak'], BIRIMLER)
+    expect(kotu.satir.teknik).not.toHaveProperty('pq_curve')
+    expect(kotu.eksikler).toContain('EGRI_KAYNAK_ETIKETI')
+    const bozuk = modelDonustur({ en: { ...en, pq_curve: '[[0,5],[0,3]]', pq_curve_kaynak: 'turetilmis' }, tr }, [...ALANLAR, 'pq_curve_kaynak'], BIRIMLER)
+    expect(bozuk.kabul).toBe(false)
+    expect(bozuk.hatalar.map((h) => h.kod)).toContain('EGRI_BOZUK')
+  })
   it('boş tr_TR adı HATA değil EKSİK; slug daima karar bekliyor ve boş', () => {
     const s = modelDonustur({ en, tr }, ALANLAR, BIRIMLER)
     expect(s.kabul).toBe(true)
