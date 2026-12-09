@@ -235,7 +235,7 @@ describe('INV-ISTEM-SINIFI-1 · SABOTAJ', () => {
 
 /**
  * Statik kol: zarf etiketi adı kod satırında yalnız sınıflayıcıda yazılır. Aşağıdaki sayılar 8 Aralık 2026'da kalan
- * yerel desenlerdir (bir kısmı blok ya da gövde soyar; pencere kilidi ve söz defteri taşıması ARC-352, ARC-380).
+ * yerel desenlerdir (bir kısmı blok ya da gövde soyar; pencere kilidi 9 Aralık'ta taşındı, ARC-352/380).
  * Sayı yalnız AZALIR: yeni satır ya da yeni dosya kırmızıdır; taşınan satırın sayısı burada düşürülür.
  * Sınır (dürüstlük, kazara kopyayı yakalar): sayım satır bazlıdır (borçlu satıra eklenen etiket görünmez), yalnız
  * .js/.cjs/.mjs taranır (Python ve TS betikleri dışarıda), parçalanmış dize ve genel `<[a-z-]+>` deseni yakalanmaz.
@@ -243,7 +243,6 @@ describe('INV-ISTEM-SINIFI-1 · SABOTAJ', () => {
 const YEREL_DESEN_BORCU: Record<string, number> = {
   '.claude/hooks/hafiza-sorusu-yonlendirme.cjs': 1, // kasıtlı yedek: sınıflayıcı yüklenemezse
   '.claude/hooks/son-konusma-dokumu.cjs': 2,
-  'scripts/board/pencere-kilidi.cjs': 12,
   'scripts/board/recep-sozu-defteri.cjs': 1,
   'scripts/hijyen/hafiza-enjeksiyonu.cjs': 2,
 }
@@ -270,6 +269,18 @@ describe('INV-ISTEM-SINIFI-1 · statik kol: tüketicide yeni yerel etiket deseni
 
   it('kalan yerel desen sayısı kayıtlı borçla birebir', () => {
     expect(yerelDesenler(dosyalar)).toEqual(YEREL_DESEN_BORCU)
+  })
+
+  it('pencere kilidi: her zarf etiketi sınıflayıcıdan türer (blok atılır, kapanmamış açılıştan sonrası atılır)', () => {
+    const etiketler = (req(SINIF) as { ZARF_ETIKETLERI: string[] }).ZARF_ETIKETLERI
+    for (const e of etiketler) {
+      if (e === 'scheduled-task') continue // istem bu etiketle başlarsa bütünüyle makine; ortadaki blok aşağıda ayrıca ölçülür
+      const sonuc = kilit.recepMetni(`selam <${e}>gizli</${e}> tamam`)
+      expect(sonuc, e).not.toContain('gizli')
+      expect(sonuc, e).toMatch(/^selam/)
+    }
+    // kapanmamış açılış: sonrası Recep metni sayılmaz
+    for (const e of etiketler) expect(kilit.recepMetni(`selam <${e}>gizli`), e).toBe('selam')
   })
 
   it('SABOTAJ: yeni bir tüketici kendi listesini yazarsa sayım değişir; yorum satırı sayılmaz', () => {
