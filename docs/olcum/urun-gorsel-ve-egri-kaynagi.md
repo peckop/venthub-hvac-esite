@@ -35,7 +35,7 @@ Kaynaksız 154'ün İçerik karşılığı: pq 133'ün 115'inde İçerik eğrisi
 |---|---|---|
 | Eşleşti (çoğunlukla fark %1-3 Pmax) | 55 | 651 |
 | Sapma | 3: Phantom 10927 (baş/orta kesim %12-31 Pmax düşük), Vorticel MP (debi ekseni sıfırdan başlamıyor, %9-18), Vorticel A-E ES 41226 (orta debilerde %14-23; grafik raster) | 33 |
-| Ölçülemedi | 6: EHP, EHP-ES, ELP, MHP, CRC-A, CRC-R (kaynak 164034 "Ventilazione Industriale novità" dizinde yok) | 85 |
+| Ölçülemedi (ilk ölçüm) | 6: EHP, EHP-ES, ELP, MHP, CRC-A, CRC-R (kaynak 164034 sanıldı yok; PDF `C:/tmp/design-veri/uploads/vortice-pdf-2026-10-16/` altında bulundu, aşağıdaki 1.7'de ölçüldü) | 85 |
 
 "Eşleşti" aile örneğidir, ürün başına tek tek ölçülmedi. Değerler doğru, ama en az 10 ailede İçerik'in `sku_kaynak` metnindeki sayfa numarası yanlıştı (Phantom s.77 yerine 87; C-ATEX s.23 yerine 107; Torrette TR-E s.39 yerine 123, TR-E-V s.49 yerine 133, TR-ED s.56 yerine 140, TR-ED-V s.66 yerine 150, RF-EU s.33 yerine 117; Vorticent C-E s.9 yerine 93; NIMAX/NIMUS'ta kesit dosyası ile basılı numara karışık). Düzeltme tablosu `scripts/icerik-hatti/egri-aktar-kurallar.mjs` `SAYFA_DUZELTME`.
 
@@ -70,6 +70,18 @@ Yeniden ölçme tetikleyicisi: İçerik veri dosyalarının yeni sürümü, UnoP
 
 Kaynak dizininde (4469 sayfa, 7 Aralık) metin taramasıyla sınıflandı: A (nokta dizisi) 0, B (grafik sayfası var) 119, C (sayfa yok) 24, belirsiz 11. Metin dizini vektör grafiği göremez; bu yüzden C'den iki satır (VRT-10911, 12106 pq) İçerik'in s.47 grafiğinden okunmuş olarak çıktı. B için 130 satır görselden doğrulandı: 120 eşleşti, 2 eşleşmedi, 8 belirsiz. Kayıt paketi (120 satır: 86 `grafik`, 34 `turetilmis`, türetilmişte kaynak teknik tablo sayfası) hazırlandı, yazılmadı; İçerik eğrisi bulununca paketin kaynak sütunu İçerik'in sayfa metniyle yeniden yazılacak. Dosyalar: `C:/tmp/ktl136/`.
 
+### 1.7 164034 dört aile, kod-eğri taraması, canlı fark ölçümü (2026-12-09, KTL-137 aşama 2)
+
+**164034 doğrulaması.** ELP (4), MHP (15), EHP ES (4) ve CRC-A (18) ürünlerinin tamamı, EHP ve CRC-R örnekleriyle birlikte PDF vektör yoluyla bağımsız ölçüldü: en büyük sapma Pmax'ın %0,52'si, hiçbir üründe başka ürünün eğrisi yazılı değil, sayfa numaraları (6, 20, 25-27, 33-35, 13, 42) doğru. İki katalog içi not: MHP 454 M tablo debisi 6350, grafik ucu 6527 (%2,8); ELP ve EHP ES tablo basıncı grafiğin başlangıcından %2'ye kadar düşük. Ortak kör nokta: İçerik ve doğrulayıcı aynı vektör yolunu kullandı; bağımsız olan kalibrasyon kodu ve 8 panelde görsel okuma. Bu altı aile planda artık bekleyen sayılmıyor.
+
+**Kod-eğri karışması taraması** (741 ürün, eğrinin azami debisi ile aynı ürünün tablo debisi): %10'dan fazla ayrılan 24 üründen (kademe düzeyinde fark çok hızlı ürünlerde beklenen olduğu için ürün düzeyinde, en yüksek hız karşılaştırıldı) 8'i kod-eğri karışması şüphesi taşıyor ve planda "bekliyor"; kalan 16 (quadro-evo 10: eğri tablo debisinin %19 ötesine uzanıyor, vort-quadro 2, vorticel-mp 42254/42354, vario-i 12413, in-line-yuvarlak 16153) kaynak sayfayla BAKILMADI, açık iş: lineo-es 17179 (17159'un eğrisi), vario-i 12416 (12413'ün), notus 11177 ve 11903 (eğri 48, tablo 42-62), vorticel-e 41154 ve 41459 (%-19 / %-16), vorticent-cms 30141 ve 30149 (14/5 modelinin eğrisi). Kaynak sayfayla çözülene kadar yazılmaz.
+
+**Plan sayıları** (769 aday): hazır 759, bekliyor 8, çift kayıt 2 (VRT-11313). Hazırın 634'ü boş-doldur, 125'i üzerine-yaz (UnoPIM'de önceki eğri dolu).
+
+**Canlıyla kesişim** (products tablosu, VRT- ile başlayan 184 SKU): hazır 759'dan 134'ü canlıda (114 üzerine-yaz, 20 boş-doldur), 625'i canlıda yok; bu 625 eğri işi değil yeni ürün aktarımının parçası. Canlıda olup planda olmayan 48 VRT SKU var.
+
+**114 üzerine-yazma farkı** (canlı pq_curve ile İçerik eğrisi, ortak debi aralığında 41 noktada en büyük basınç farkı / İçerik Pmax'ı): 93 üründe fark %10'u aşıyor, medyan %32. Aşanlar: quadro-evo 23/23, qbk-sal-kc-evo 21/21, e-atex 14/14, vorticel-mp 8/8, in-line-yuvarlak 7/7, lineo 7/7, vorticel-a-e 4/4, vorticel-e 3/3, vort-hr 2/4, vort-mono 2/8, lineo-quiet 1/6, lineo-quiet-es 1/6. En uç: vorticel-mp 42344 %191, 42302 %126. Canlıdaki üç noktalı formül eğrisi grafikten çok farklı. Fan seçicide yanlış model önerisi ölçülmedi. Karar: Recep 9 Aralık "658-137 evet", 114 ürün doğrulanmış eğriyle değiştirilecek; yazımı OPS koşar. Paket: `scripts/icerik-hatti/teknik-duzelt.py` + düzeltme JSON'u, yazım sonrası denetim `scripts/icerik-hatti/egri-yazim-denetle.py` (salt okuma).
+
 ## 2. Ürün görseli
 
 Görsel kuralı: `docs/standards/product-image-standard.md` (saydamlık korunur), barındırma `barindirma-standard.md` §B7 (R2 `venthub-gorsel`, adres `medya.venthub.com.tr`).
@@ -91,7 +103,7 @@ Yeniden ölçme tetikleyicisi: yeni görsel yüklemesi, R2 anahtar şeması değ
 
 ## 3. Açık işler
 
-- 164034 "Ventilazione Industriale novità" PDF'i: 85 ürün buna bağlı (EHP 28, MHP 15, CRC-A 18, CRC-R 16, ELP 4, EHP ES 4). Design projesinde (Venthub New) PDF yok, yalnız 13 sayfa görüntüsü var (s3, s4, s5, s8, s9, s10, s18, s19, s22, s23, s24, s28, s29): hepsi tablo ve ölçü sayfası; eğri sayfaları (ELP s.6, EHP s.11, EHP ES s.20, MHP s.25-27, CRC-A s.33, CRC-R s.41) yok. Tablo uç noktalarıyla eğri şekli doğrulanamaz.
+- [KAPANDI 9 Aralık, bkz. 1.7] 164034 "Ventilazione Industriale novità" PDF'i yerelde bulundu ve 85 ürünün eğrisi doğrulandı; PDF'in ingestor kaynak dizinine eklenmesi (ayrı PR) açık. Eski not: 85 ürün buna bağlı (EHP 28, MHP 15, CRC-A 18, CRC-R 16, ELP 4, EHP ES 4). Design projesinde (Venthub New) PDF yok, yalnız 13 sayfa görüntüsü var (s3, s4, s5, s8, s9, s10, s18, s19, s22, s23, s24, s28, s29): hepsi tablo ve ölçü sayfası; eğri sayfaları (ELP s.6, EHP s.11, EHP ES s.20, MHP s.25-27, CRC-A s.33, CRC-R s.41) yok. Tablo uç noktalarıyla eğri şekli doğrulanamaz.
 - Phantom, Vorticel MP ve A-E ES yeniden okuması: tamamlandı (1.4b), `egri-aktar.mjs` bunları plana alıyor.
 - VRT-11313: aynı kod İçerik'te Ariett LL temel ve Punto Evo Flexo MEX 100/4" dosyalarında farklı eğriyle; hangi model olduğu kaynak sayfayla karşılaştırılacak.
 - UnoPIM şema işi: `pq_curve_kaynak` + tam nokta dizisi alanı (OPS → ALTYAPI).
