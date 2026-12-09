@@ -476,7 +476,12 @@ function soy(tokenlar) {
         // `exec -a ad cmd`: -a değer alır.
         while (t.length && /^-[a-zA-Z]+$/.test(t[0])) t.splice(0, s === 'exec' && /a$/.test(t[0]) ? 2 : 1)
       }
-    } else if (/^[A-Za-z_]\w*=/.test(s)) t.shift()
+    } else if (/^\d*<{1,3}-?$/.test(s)) {
+      // ARC-400: komuttan ÖNCE tırnaksız ayrık girdi yönlendirmesi (`< x sudo rm f`, `0< x exec ...`): işleneniyle birlikte
+      // soyulur, önek soyma devam eder. Tırnaklı `"<"` işaretli olduğu için buraya girmez (argüman kalır).
+      t.splice(0, 2)
+    } else if (/^\d*<{1,3}\S/.test(s)) t.shift() // bitişik: `<x`, `<<EOF`, `0<x`
+    else if (/^[A-Za-z_]\w*=/.test(s)) t.shift()
     else break
   }
   // Kapanış `)`/`}`: `(cd d && cp a x)` bölününce `(` önceki segmentte kalır, bu yüzden `kapanis` tek başına yetmez (ARC-394
