@@ -12,6 +12,7 @@ Recep 2026-09-29: "bu ölçümleri tekrar tekrar yapmamak adına önceki ve şim
 | crm-erp-alan-kararlari.md | CRM/ERP araştırmaları (08-20'den bugüne), yaz-ya-da-bağla kuralı (181) |
 | admin-panel-altyapisi.md | Kendi panel mi hazır mı (179), tablo kütüphanesi, şablonlar |
 | pim-unopim.md | UnoPIM durumu, alternatifler, PIM gerekli mi |
+| urun-gorsel-ve-egri-kaynagi.md | Ürün görseli hangi dosyadan, hangi düzeltme (KTL-101/102/105, OPS-366/389/395, OPS-654); P-Q eğrisi hangi belgeden ve UnoPIM'e girdi mi (KTL-137, KTL-136): UnoPIM'deki 140 eğri ölçülmemiş 3 noktalı, İçerik'in 16 noktalı eğrileri taşınmadı; sahip KATALOG |
 | satis-hazirligi.md | "Satış olsa her şey çalışır mı" uçtan uca denetim |
 | erisim-envanteri.md | Hangi hesap, anahtar, bağlayıcıya erişimimiz var; Recep'e sorulmadan önce nasıl ölçülür (değer yazılmaz) |
 | wrongstack-ozellik-envanteri.md | WrongStack'in hangi özelliği var, bizde durumu ne, almak mı yazmak mı (hatırlatma dahil); sahip ARAÇ |

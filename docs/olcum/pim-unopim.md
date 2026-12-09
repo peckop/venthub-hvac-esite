@@ -2,6 +2,7 @@
 
 Sahibi: OPS · Son doğrulama: 2026-12-08 (KATALOG, KTL-132 canlı okuma 1307 ürün; KTL-99 ölçümü 2026-11-30; güncel durum "Ölçüm 2026-11-30" bölümü ve onun ardından gelen "Yazım 2026-11-30" ekidir (KTL-109, 2026-12-07); en son yazım "Yazım 2026-12-08 öğleden sonra" (KTL-132, 1307 ürün canlı okuma), "Ölçüm 2026-11-05…08" yazım tarihçesidir; 11-04 bölümü o günün tablosudur, 09-29 ve 11-02 satırları tarihçedir) · Kaynak: Recep 09-29 "önceki ve şimdiki ölçümleri bir md'de birleştir"
 Son ölçüm: 2026-09-29 (OPS, Sonnet). Önceki: REC-357 (In Review), karar 36 EVET (09-22), 81/82 EVET.
+Eğri ve görsel kaynağı: [urun-gorsel-ve-egri-kaynagi.md](urun-gorsel-ve-egri-kaynagi.md) (UnoPIM `pq_curve` 140/1307, hepsi canlı veritabanından gelen 3 noktalı eski değer, 2026-12-09).
 
 | Konu | Bulgu |
 |---|---|
