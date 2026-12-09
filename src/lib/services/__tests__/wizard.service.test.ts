@@ -73,3 +73,46 @@ describe('getWizardCandidates — pq_curve_kaynak adaya aktarılır (URN-127)', 
     expect(egriNotuTuru(etiketsiz.pqCurveHam, etiketsiz.pqCurveKaynak)).toBeNull()
   })
 })
+
+/**
+ * OPS-632 — ses yeni alandan (`noise_lpa_3m_db`, 3 metrede ses basıncı) okunur; iki ölçüm türü AYNI SERİDE karışmaz.
+ * Canlı ölçüm (9 Aralık 2026): 68 aktif üründe ses yalnız yeni alandaydı, sihirbaz onları sessiz gösteriyordu; tek
+ * karışık seri `vortice-radon-serisi-kanal-fanlari` (4 yeni, 1 yalnız eski).
+ */
+describe('getWizardCandidates — ses ekseni seri başına (OPS-632)', () => {
+  it('yeni alanı dolu, eski alanı boş üründe ses görünür ve ölçüm türü 3 m basınçtır', async () => {
+    const [a] = await getWizardCandidates(istemci([satir('a', { noise_lpa_3m_db: 57 })]), 'seat-serisi')
+    expect(a.sesDbA).toBe(57)
+    expect(a.sesOlcumu).toBe('basinc3m')
+  })
+
+  it('iki alan farklıysa yeni alan okunur (eski ölçüm türü gösterilmez)', async () => {
+    const [a] = await getWizardCandidates(
+      istemci([satir('a', { noise_lpa_3m_db: 46, noise_level_db_a: 52.3 })]),
+      'storm-serisi',
+    )
+    expect(a.sesDbA).toBe(46)
+  })
+
+  it('karışık seride yalnız eski alanı olan ürün "bilgi yok" kalır; eski değer 3 m sütununa girmez', async () => {
+    const adaylar = await getWizardCandidates(
+      istemci([satir('a', { noise_lpa_3m_db: 45 }), satir('b', { noise_level_db_a: 30 })]),
+      'vortice-radon-serisi-kanal-fanlari',
+    )
+    expect(adaylar.map((x) => [x.sesDbA, x.sesOlcumu])).toEqual([
+      [45, 'basinc3m'],
+      [null, 'basinc3m'],
+    ])
+  })
+
+  it('seride hiç yeni alan yoksa eski alan okunur, ölçüm türü üretici beyanı', async () => {
+    const adaylar = await getWizardCandidates(
+      istemci([satir('a', { noise_level_db_a: 38 }), satir('b', null)]),
+      'vortice-lineo-quiet',
+    )
+    expect(adaylar.map((x) => [x.sesDbA, x.sesOlcumu])).toEqual([
+      [38, 'beyan'],
+      [null, 'beyan'],
+    ])
+  })
+})

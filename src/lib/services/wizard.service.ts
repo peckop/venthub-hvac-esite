@@ -14,7 +14,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import type { FanAdayi } from '@/lib/hvac/ductFanSelection'
+import type { FanAdayi, SesOlcumu } from '@/lib/hvac/ductFanSelection'
 import type { Database } from '@/types/database.types'
 import type { DbJson, DbProduct } from '@/types/db-rows'
 
@@ -48,8 +48,16 @@ import { VARIANT_DETAIL_COLUMNS } from './product.columns'
 const SPEC_ANAHTARLARI = {
   /** Yedek yön güvenli: nominal ≤ max, yani fanı abartmaz. */
   debiM3h: ['max_delivery_m3h', 'nominal_delivery_m3h'],
-  /** TEK eksen — `noise_lpa_3m_db` BİLEREK dışarıda (farklı ölçüm mesafesi). */
-  sesDbA: ['noise_level_db_a'],
+  /**
+   * Ses İKİ ayrı eksendir ve ASLA aynı sütunda karıştırılmaz (yukarıdaki 2026-08-23 dersi).
+   * OPS-632 (9 Aralık 2026): Katalog sesi yeni alana (`noise_lpa_3m_db`, 3 metrede ses basıncı) yazıyor; canlıda 68
+   * aktif üründe ses YALNIZ yeni alandaydı ve sihirbaz onları sessiz gösteriyordu. Eksen SERİ başına seçilir
+   * (`sesEkseniSec`): seride bir üründe bile yeni alan varsa bütün seri yeni alanı okur, yeni alanı olmayan ürün o
+   * boyutta `null` ("bilgi yok") kalır; seride hiç yeni alan yoksa eski alan okunur. Ölçüm: tek karışık seri
+   * `vortice-radon-serisi-kanal-fanlari` (4 yeni, 1 yalnız eski).
+   */
+  ses3m: ['noise_lpa_3m_db'],
+  sesBeyan: ['noise_level_db_a'],
   /** TEK eksen — `rated_power_w` BİLEREK dışarıda (sürücü gücü, fan değil). */
   gucW: ['max_absorbed_power_w'],
   capMm: ['diameter_mm'],
@@ -70,8 +78,13 @@ function sayiOku(
   return null
 }
 
-/** Ürün satırından sihirbaz adayı üretir. */
-function satiriAdayaCevir(satir: DbProduct): FanAdayi {
+/** Seri için tek ses ekseni: bir üründe bile 3 m ses basıncı varsa o, yoksa üretici beyanı (OPS-632). */
+export function sesEkseniSec(satirlar: readonly DbProduct[]): SesOlcumu {
+  return satirlar.some((s) => sayiOku(s.technical_specs, SPEC_ANAHTARLARI.ses3m) != null) ? 'basinc3m' : 'beyan'
+}
+
+/** Ürün satırından sihirbaz adayı üretir; ses yalnız seçilen eksenden okunur. */
+export function satiriAdayaCevir(satir: DbProduct, sesEkseni: SesOlcumu = 'beyan'): FanAdayi {
   const specs = satir.technical_specs
   return {
     id: satir.id,
@@ -82,7 +95,8 @@ function satiriAdayaCevir(satir: DbProduct): FanAdayi {
     // URN-127: eğrinin kaynak etiketi (karar 320). Yoksa null = etiketsiz; tanıma `egriKaynagiOku` yapar.
     pqCurveKaynak: specs?.pq_curve_kaynak ?? null,
     maksDebiM3h: sayiOku(specs, SPEC_ANAHTARLARI.debiM3h),
-    sesDbA: sayiOku(specs, SPEC_ANAHTARLARI.sesDbA),
+    sesDbA: sayiOku(specs, sesEkseni === 'basinc3m' ? SPEC_ANAHTARLARI.ses3m : SPEC_ANAHTARLARI.sesBeyan),
+    sesOlcumu: sesEkseni,
     gucW: sayiOku(specs, SPEC_ANAHTARLARI.gucW),
     capMm: sayiOku(specs, SPEC_ANAHTARLARI.capMm),
   }
@@ -131,5 +145,7 @@ export async function getWizardCandidates(
 
   if (error) throw error
 
-  return ((data as DbProduct[]) ?? []).map(satiriAdayaCevir)
+  const satirlar = (data as DbProduct[]) ?? []
+  const sesEkseni = sesEkseniSec(satirlar)
+  return satirlar.map((s) => satiriAdayaCevir(s, sesEkseni))
 }
