@@ -118,7 +118,9 @@ export function planSatirlari(dosya, veri, unopimBul, yenidenOkumalar = []) {
   for (const [anahtar, icerikKademeleri] of Object.entries(egri)) {
     // Yeniden okuma varsa İçerik'in eğrisinin yerine geçer (kaynak PDF'ten bağımsız yeniden okundu).
     const yeni = yo?.urunler?.[anahtar]
-    const kademeler = yeni ? [{ ad: yeni.kademe ?? 'tek hız', pq: yeni.pq }] : icerikKademeleri
+    const kademeler = yeni
+      ? (Array.isArray(yeni.kademeler) ? yeni.kademeler.map((k) => ({ ad: k.kademe ?? 'kademe', pq: k.pq })) : [{ ad: yeni.kademe ?? 'tek hız', pq: yeni.pq }])
+      : icerikKademeleri
     const kay = veri.kaynak?.[anahtar]
     const kaynakMetni = kay && typeof kay === 'object' ? kay.tr ?? '' : String(kay ?? '')
     const temel = { icerik_anahtar: anahtar, aile, dosya, kalite: bilgi.kalite ?? null, basinc_turu: bilgi.basinc_turu ?? null, yontem: bilgi.yontem ?? null }

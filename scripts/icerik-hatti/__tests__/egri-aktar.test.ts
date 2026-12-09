@@ -147,6 +147,13 @@ describe('yeniden okuma (elenen aileyi kurtarır)', () => {
     const s = planSatirlari(dosya, eskiVeri, bul(['111', '112']), [yeniOkuma])
     expect(s.find((x) => x.sku === 'VRT-112')!.durum).toBe('bekliyor')
   })
+  it('çok kademeli yeniden okumada en yüksek hız pq_curve olur, kademeler korunur', () => {
+    const cok = { ...yeniOkuma, urunler: { '111': { guven: 'A', kademeler: [{ kademe: 'en düşük', pq: [[0, 50], [50, 20], [100, 0]] }, { kademe: 'en yüksek', pq: [[0, 200], [100, 80], [200, 0]] }] } } }
+    const a = planSatirlari(dosya, eskiVeri, bul(['111']), [cok])[0]
+    expect(a.durum).toBe('hazir')
+    expect(a.pq_curve).toBe('[[0, 200], [100, 80], [200, 0]]')
+    expect(a.pq_curves).toHaveLength(2)
+  })
   it('yeniden okumada bozuk nokta dizisi gecersiz olur', () => {
     const bozuk = { ...yeniOkuma, urunler: { '111': { kademe: 'tek hız', pq: [[5, 1], [3, 0]] } } }
     expect(planSatirlari(dosya, eskiVeri, bul(['111']), [bozuk])[0].durum).toBe('gecersiz')
