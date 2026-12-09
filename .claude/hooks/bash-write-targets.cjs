@@ -473,8 +473,9 @@ function soy(tokenlar) {
   }
   const sonuc = []
   for (let i = 0; i < t.length; i++) {
-    if (/^\d*<<?-?$/.test(t[i])) i++ // `<<` ve `<` ayrık işlenenli
-    else if (!/^\d*<{1,3}\S/.test(t[i]) && t[i] !== '') sonuc.push(t[i])
+    // Ayrık `<` / `<<` işleneni ATLANMAZ (ARC-394, 4. tur): tırnaklı `"<"` dosya adıdır, işlenenini yutmak hedefi gizlerdi
+    // (`cp a b "<" hedef`). Bitişik `<<EOF` / `<dosya` sözcüğü yine düşer.
+    if (!/^\d*<{1,3}\S/.test(t[i]) && t[i] !== '') sonuc.push(t[i])
   }
   // Ayrık kapanış sözcüğü (`(cp a x )`) komut değildir.
   return sonuc.filter((x) => !/^[)}]+$/.test(x))
