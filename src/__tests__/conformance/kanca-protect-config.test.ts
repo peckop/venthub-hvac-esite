@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 /**
  * INV-KANCA-PROTECT-CONFIG-1 · `protect-config` kancasının KARARI ölçülür.
@@ -138,5 +139,134 @@ describe('INV-KANCA-PROTECT-CONFIG-1 · sözleşme sınırları', () => {
     const disari = os.tmpdir()
     expect(kos(yazma('C:/repo/tsconfig.json', 'x'), { cwd: disari }).kod, 'dışarıdan blok kayboldu').toBe(2)
     expect(kos(yazma('C:/repo/src/lib/temiz.ts', 'const x = 1\n'), { cwd: disari }).kod).toBe(0)
+  })
+})
+
+/**
+ * INV-KANCA-PROTECT-CONFIG-2 · OPS-682 / ALT-261 dar istisnası, İKİ YÖNLÜ.
+ *
+ * Yeni site aynı depoda `apps/site` altında yazılır. Kanca iki yolu açar: (1) `apps/site/**`
+ * altındaki ayar dosyaları; (2) kök `tsconfig.json`'da yalnız `exclude`'a `"apps"`, kök
+ * `eslint.config.cjs`'te yalnız bir `ignores` dizisine `"apps/**"` eklemek. Bu dosya hem
+ * izinli satırın GEÇTİĞİNİ hem de aynı yükün içine gizlenmiş başka her değişikliğin
+ * BLOKLANDIĞINI ölçer. Yalnız "geçer" kolu olsaydı "her şeyi geçir" diyen bozuk istisna da
+ * yeşil olurdu; yalnız "bloklanır" kolu olsaydı istisna hiç çalışmasa da yeşil olurdu.
+ *
+ * Sahte depo: geçici klasör + `.git` klasörü + GERÇEK kök ayar dosyalarının kopyası
+ * (kanca depo kökünü `.git` girdisine yürüyerek bulur; içerik diskteki hâlle karşılaştırılır).
+ */
+describe('INV-KANCA-PROTECT-CONFIG-2 · apps/site dar istisnası (iki yönlü)', () => {
+  const DEPO_KOKU = path.resolve(__dirname, '../../..')
+  let sahte = ''
+  let gitsiz = ''
+  const yol = (...p: string[]) => path.join(sahte, ...p).replace(/\\/g, '/')
+
+  beforeAll(() => {
+    sahte = fs.mkdtempSync(path.join(os.tmpdir(), 'protect-config-'))
+    fs.mkdirSync(path.join(sahte, '.git'))
+    for (const d of ['tsconfig.json', 'eslint.config.cjs']) {
+      fs.copyFileSync(path.join(DEPO_KOKU, d), path.join(sahte, d))
+    }
+    gitsiz = fs.mkdtempSync(path.join(os.tmpdir(), 'protect-config-gitsiz-'))
+  })
+  afterAll(() => {
+    fs.rmSync(sahte, { recursive: true, force: true })
+    fs.rmSync(gitsiz, { recursive: true, force: true })
+  })
+
+  const duzenle = (file_path: string, old_string: string, new_string: string) => ({
+    tool_name: 'Edit',
+    tool_input: { file_path, old_string, new_string },
+  })
+  const SON_EXCLUDE = '"src/lib/__tests__/diSignature.test.ts"'
+  const SON_IGNORE = '"tests/**"]'
+
+  describe('GEÇER kolu', () => {
+    it('kök tsconfig: exclude dizisine yalnız "apps" eklemek serbest', () => {
+      const r = kos(duzenle(yol('tsconfig.json'), SON_EXCLUDE, `${SON_EXCLUDE},\n    "apps"`))
+      expect(r.kod, r.stderr).toBe(0)
+      expect(r.stderr).toContain('dar istisna')
+    })
+
+    it('kök tsconfig: aynı ekleme Write ile tüm dosya olarak da serbest', () => {
+      const eski = JSON.parse(fs.readFileSync(yol('tsconfig.json'), 'utf8')) as { exclude: string[] }
+      const yeni = { ...eski, exclude: [...eski.exclude, 'apps'] }
+      expect(kos(yazma(yol('tsconfig.json'), JSON.stringify(yeni, null, 2))).kod).toBe(0)
+    })
+
+    it('kök eslint: global ignores dizisine yalnız "apps/**" eklemek serbest', () => {
+      const r = kos(duzenle(yol('eslint.config.cjs'), SON_IGNORE, '"tests/**", "apps/**"]'))
+      expect(r.kod, r.stderr).toBe(0)
+    })
+
+    it('apps/site altındaki ayar dosyaları serbest (tsconfig, eslint, lint-staged)', () => {
+      for (const d of ['apps/site/tsconfig.json', 'apps/site/tsconfig.build.json', 'apps/site/eslint.config.cjs', 'apps/site/.lintstagedrc.json']) {
+        const r = kos(yazma(yol(d), '{}\n'))
+        expect(r.kod, `apps/site ayarı bloklandı: ${d}`).toBe(0)
+      }
+    })
+  })
+
+  describe('BLOKLANIR kolu', () => {
+    it('kök tsconfig: "apps" ile birlikte gizlenmiş başka değişiklik bloklanır', () => {
+      const yuk = {
+        tool_name: 'MultiEdit',
+        tool_input: {
+          file_path: yol('tsconfig.json'),
+          edits: [
+            { old_string: SON_EXCLUDE, new_string: `${SON_EXCLUDE},\n    "apps"` },
+            { old_string: '"strict": true', new_string: '"strict": false' },
+          ],
+        },
+      }
+      expect(kos(yuk).kod, 'strict gevşetmesi istisnayla geçti').toBe(2)
+    })
+
+    it('kök tsconfig: "apps" dışında bir dışlama ya da dışlama silme bloklanır', () => {
+      expect(kos(duzenle(yol('tsconfig.json'), SON_EXCLUDE, `${SON_EXCLUDE},\n    "src"`)).kod).toBe(2)
+      expect(kos(duzenle(yol('tsconfig.json'), `"supabase",\n`, `"apps",\n`)).kod, 'silme+ekleme geçti').toBe(2)
+      expect(kos(duzenle(yol('tsconfig.json'), SON_EXCLUDE, `${SON_EXCLUDE},\n    "apps",\n    "apps"`)).kod).toBe(2)
+    })
+
+    it('kök tsconfig: "apps"ı include dizisine eklemek bloklanır', () => {
+      expect(kos(duzenle(yol('tsconfig.json'), '"**/*.tsx"', '"**/*.tsx",\n    "apps"')).kod).toBe(2)
+    })
+
+    it('kök eslint: "apps/**" ile birlikte kural gevşetmesi bloklanır', () => {
+      const yuk = {
+        tool_name: 'MultiEdit',
+        tool_input: {
+          file_path: yol('eslint.config.cjs'),
+          edits: [
+            { old_string: SON_IGNORE, new_string: '"tests/**", "apps/**"]' },
+            { old_string: '"tailwindcss/no-arbitrary-value": "error"', new_string: '"tailwindcss/no-arbitrary-value": "off"' },
+          ],
+        },
+      }
+      expect(kos(yuk).kod, 'kural gevşetmesi istisnayla geçti').toBe(2)
+    })
+
+    it('kök eslint: başka bir yol eklemek ya da "apps/**"ı files dizisine koymak bloklanır', () => {
+      expect(kos(duzenle(yol('eslint.config.cjs'), SON_IGNORE, '"tests/**", "src/**"]')).kod).toBe(2)
+      expect(kos(duzenle(yol('eslint.config.cjs'), 'files: ["**/*.cjs"]', 'files: ["**/*.cjs", "apps/**"]')).kod).toBe(2)
+    })
+
+    it('kökteki diğer ayarlar ve alt klasör ayarları yine bloklu', () => {
+      expect(kos(yazma(yol('tsconfig.build.json'), '{}')).kod).toBe(2)
+      expect(kos(yazma(yol('.lintstagedrc.json'), '{}')).kod).toBe(2)
+      expect(kos(yazma(yol('packages/x/tsconfig.json'), '{}')).kod).toBe(2)
+      expect(kos(yazma(yol('apps/admin/tsconfig.json'), '{}')).kod, 'apps/site dışı apps altı geçti').toBe(2)
+    })
+
+    it('yol hilesi ve depo kökü bulunamayan yer istisnadan yararlanamaz', () => {
+      expect(kos(yazma(yol('apps/site/../../tsconfig.json'), '{}')).kod, '.. ile köke çıkış geçti').toBe(2)
+      const r = kos(yazma(path.join(gitsiz, 'apps/site/tsconfig.json').replace(/\\/g, '/'), '{}'))
+      expect(r.kod, '.git olmayan yerde istisna uygulandı').toBe(2)
+    })
+
+    it('apps/site ayar dosyası da katman B taramasından geçer', () => {
+      const r = kos(yazma(yol('apps/site/eslint.config.cjs'), `/* ${yasak.lintSustur} */\nmodule.exports = []\n`))
+      expect(r.kod, 'apps/site içinde yasak kalıp geçti').toBe(2)
+    })
   })
 })
