@@ -10,7 +10,7 @@
 |---|---|---|
 | Derleme | GitHub Actions (`.github/workflows/yayin-imaji.yml`) | `next build` 8 GB ister; sunucu 2 GB, orada derleme YOK |
 | İmaj | GHCR `ghcr.io/peckop/venthub-hvac-esite` (`:latest`, `:sha-<kısa>`) | Yalnız halka açık `NEXT_PUBLIC_*` değerleri içerir |
-| Çalışma | DigitalOcean droplet (Frankfurt, 2 GB, Ubuntu) + Coolify | Coolify hazır imajı çeker |
+| Çalışma | DigitalOcean droplet (Amsterdam AMS3, 2 GB, Ubuntu; 26 Kasım düzeltmesi, ilk sürümde "Frankfurt" yazıyordu) + Coolify | Coolify hazır imajı çeker |
 | DNS | Cloudflare, gri bulut (yalnız DNS) | Apex ve www A kaydı yeni IP'ye çevrilir (OPS) |
 | Veri | Supabase (değişmez) | Edge Function'lar etkilenmez |
 
