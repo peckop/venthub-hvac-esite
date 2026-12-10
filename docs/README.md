@@ -51,7 +51,7 @@
 | Admin **sayfası** nasıl kurulur + nasıl ölçülür? | `standards/admin-standard.md` (+ §8 cetveli) |
 | Admin **ne** yapmalı, ne eksik, hangi öncelik? | `standards/admin-capabilities.md` (NE-envanteri) |
 | **Yeni site / canlıya geçiş**: süreç ne durumda, ne karar verildi, hangi soru hangi belgede? | `defter/yeni-site-gecis.md` (tek giriş; "hangi soru → hangi belge" tablosu ve 10 Aralık kararları; OPS-685, HRT-155) |
-| Yeni site **nasıl kurulur** (`apps/site`, sayfa bölüşümü, dalga kapısı) ve **G günü** hangi sırayla geçilir? | `plans/yeni-site-ortak-temel-2026-12-10.md` (ALT-260, esas plan); G günü `plans/gecis-gunu-kitabi-2026-12-14.md` (ALT-259); katalog şeması `plans/yeni-site-katalog-sema-taslak-2026-11-01.md`; sözleşme ve şart kataloğu `plans/yeni-site-gecis-tek-resim-2026-11-01.md` |
+| Yeni site **nasıl kurulur** (apps/site klasörü, sayfa bölüşümü, dalga kapısı) ve **G günü** hangi sırayla geçilir? | `plans/yeni-site-ortak-temel-2026-12-10.md` (ALT-260, esas plan); G günü `plans/gecis-gunu-kitabi-2026-12-14.md` (ALT-259); katalog şeması `plans/yeni-site-katalog-sema-taslak-2026-11-01.md`; sözleşme ve şart kataloğu `plans/yeni-site-gecis-tek-resim-2026-11-01.md` |
 | UnoPIM'den siteye ürün verisi **hangi kapıdan** girer, hangi kolonu **kim yazar** (paket mi panel mi), kiracı ve adres dondurma? | `standards/pim-hatti-standard.md` (TASLAK, KTL-129; karar 413) |
 | Eski siteden geçişte **SEO sıralaması** nasıl korunur? | `plans/seo-transition-blueprint.md` (Haziran planı, yeni siteye uyarlanmadı; yeni site için önce `defter/yeni-site-gecis.md`) |
 | **Ne ölçülür** (analytics / GA4 / dönüşüm)? | `standards/analytics-standard.md` |
