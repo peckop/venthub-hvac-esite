@@ -27,7 +27,7 @@ const L = ['tr', 'en']
 const adresMetni = readFileSync(adresYolu, 'utf8')
 const A = JSON.parse(adresMetni)
 const tohum = JSON.parse(readFileSync(join(KLASOR, '../../../src/data/eski-adres-tohum.json'), 'utf8'))
-const siteHaritasi = readFileSync(join(KLASOR, 'canli-site-haritasi-2026-11-10.txt'), 'utf8').split('\n').filter(Boolean)
+const siteHaritasi = readFileSync(join(KLASOR, 'canli-site-haritasi-2026-12-10.txt'), 'utf8').split('\n').filter(Boolean)
 
 // ── Canlı anlık görüntü sayımı (sessiz yarım okumaya karşı) ───────────────────────────────
 const tumSku = Object.values(AILE_SKU).flat()
@@ -74,9 +74,9 @@ const KAT = {
   'heat-recovery-vmc': 'igk',
   'industrial-ceiling-fans': 'industrial-ceiling-fans',
   'inline-duct-fans': 'duct-fans',
-  'jet-fans': 410,
+  'jet-fans': 'jet-fans',
   'mechanical-accessories': 'mekanik-aksesuar',
-  'parking-jet-fan': 410,
+  'parking-jet-fan': 'jet-fans',
   'plug-fans': 'plug-fans',
   'rectangular-duct-fans': 'duct-fans',
   'residential-ventilation': 'konut',
@@ -100,8 +100,8 @@ const KAT_NOT = {
   'commercial-ventilation': 'Pasif kategori (dizinde değil); en yakın grup ticari ve endüstriyel fanlar',
   'residential-ventilation': 'Pasif kategori (dizinde değil); en yakın grup konut havalandırma ürünleri',
   'ex-proof-atex-fans': 'Pasif kategori (dizinde değil); Design ATEX fanları türü',
-  'jet-fans': 'Pasif kategori, Design\'da karşılığı yok; aktif ürünü 0',
-  'parking-jet-fan': 'Pasif kategori, Design\'da karşılığı yok; aktif ürünü 0',
+  'jet-fans': 'Pasif kategori (aktif ürünü 0); Design jet fanlar sayfası 17 Kasım kararıyla açıldı, 410 yerine oraya (URN-181)',
+  'parking-jet-fan': 'Pasif kategori (aktif ürünü 0); Design jet fanlar sayfası 17 Kasım kararıyla açıldı, 410 yerine oraya (URN-181)',
 }
 const katIndeks = { tr: new Map(), en: new Map() }
 for (const [en, tr, enSlug] of KATEGORI.map((k) => [k[0], k[1], k[2]])) {
@@ -154,10 +154,19 @@ function aileYeni(canliAile, l) {
     if (d) return { yeni: d[l], kod: 308, not: 'Canlıda aktif modeli yok (bugün 404); Design serisi ' + SERI[canliAile] + ' kimlikle bağlandı' }
     return { yeni: '', kod: 410, not: 'Aktif modeli 0; Design\'da karşılığı yok' }
   }
-  // Birden çok Design serisine bölünen aile: tek hedef yok -> tür sayfası
-  const k = canliAile === 'vortice-aksiyel-endustriyel-fanlar' ? 'axial-industrial-fans' : null
-  if (!k) throw new Error(`bölünen aile için hedef tanımsız: ${canliAile}`)
-  return { yeni: A.kategori[k][l], kod: 308, not: `Aile Design'da ${anahtarlar.length} seriye bölündü (${anahtarlar.join(', ')}); tek seri hedefi yok, tür sayfasına gider` }
+  // Birden çok Design serisine bölünen aile (URN-181, 10 Aralık adres.json):
+  // (1) Serilerden biri ötekileri `yeniKimlik` olarak taşıyorsa (AC seri + aynı katalog kaydından EC seri) hedef o seridir.
+  const ana = anahtarlar.find((s) => anahtarlar.every((o) => o === s || (A.aile[s]?.yeniKimlik ?? []).includes(o)))
+  if (ana && A.aile[ana]) {
+    return { yeni: A.aile[ana][l], kod: 308, not: `Aile Design'da ${anahtarlar.join(', ')} serilerine ayrıldı; ${ana} ötekini yeniKimlik olarak taşıyor, asıl seriye gider` }
+  }
+  // (2) Bütün seriler aynı Design aile sayfasındaysa (2+ seri, `-serisi`) hedef o aile sayfasıdır.
+  const sayfalar = new Set(anahtarlar.map((s) => A.aile[s]?.aile))
+  const [sayfa] = sayfalar
+  if (sayfalar.size === 1 && sayfa && A.aileSayfa[sayfa]) {
+    return { yeni: A.aileSayfa[sayfa][l], kod: 308, not: `Aile Design'da ${anahtarlar.length} seriye bölündü (${anahtarlar.join(', ')}); hepsi ${sayfa} aile sayfasında, oraya gider` }
+  }
+  throw new Error(`bölünen aile için hedef tanımsız: ${canliAile} (${anahtarlar.join(', ')})`)
 }
 const aileIndeks = new Map()
 for (const a of Object.keys(AILE_SKU)) aileIndeks.set(a, a)
@@ -213,11 +222,17 @@ function coz(ham) {
     return { tur: 'sabit', yeni: sabit('hesapla', l), not: GECICI + 'Hesaplayıcılar Design\'da tek hesapla sayfasında; araç alt adresi Design\'da yok' }
   }
   if (rest === '/account') return { tur: 'oturum', yeni: sabit('hesap', l), not: 'noindex yüzey' }
-  if (['/cart', '/checkout', '/payment-success'].includes(rest)) {
-    return { tur: 'oturum', yeni: '', kod: 'bekliyor', not: BEKLIYOR + 'Sepet ve ödeme ekranlarını Design çizer (6 Kasım yol haritası, karar 4-5); adres verilince doldurulur. Bugün noindex' }
+  // URN-181 (10 Aralık adres.json): sepet Design'da `sabit.sepet`; ödeme ve giriş ekranları çizildi (templates/odeme, templates/giris)
+  // ama adres.json'da adresleri yok. Girişsiz `hesap` adresi Design'da tek giriş sayfasına gider (Hesap.dc.html, mod giris/kayit).
+  if (rest === '/cart') return { tur: 'oturum', yeni: sabit('sepet', l), not: 'noindex yüzey' }
+  if (rest === '/checkout') {
+    return { tur: 'oturum', yeni: sabit('sepet', l), not: GECICI + 'Ödeme ekranı Design\'da çizildi (templates/odeme) ama adres.json\'da adresi yok; ödeme sepetten başlar. Adres verilince güncellenir. noindex' }
+  }
+  if (rest === '/payment-success') {
+    return { tur: 'oturum', yeni: sabit('hesap', l), not: GECICI + 'Ödeme sonucu ekranının Design adresi yok; oturumsuz açılınca anlamı olmayan sayfa, siparişler hesap sayfasında. Adres verilince güncellenir. noindex' }
   }
   if (rest === '/auth/login' || rest === '/auth/register') {
-    return { tur: 'oturum', yeni: '', kod: 'bekliyor', not: BEKLIYOR + 'Giriş ve kayıt Design\'da ayrı adres olarak çizilmedi; noindex yüzey' }
+    return { tur: 'oturum', yeni: sabit('hesap', l), not: 'Giriş ve kayıt Design\'da ayrı adres değil; girişsiz hesap adresi tek giriş sayfasına gider (kayıt aynı sayfada). noindex' }
   }
   // Rehber ve bilgi merkezi
   if (rest === '/bilgi-merkezi' || rest === '/knowledge-hub' || rest === '/destek/merkez' || rest === '/destek/konular') {
@@ -226,7 +241,9 @@ function coz(ham) {
   if ((s = rest.match(/^\/bilgi-merkezi\/([^/]+)$/)) && l === 'tr') {
     const d = rehberTr.get(s[1])
     if (d) return { tur: 'rehber', yeni: d.tr, not: '' }
-    return { tur: 'rehber', yeni: rehberListe('tr'), not: GECICI + 'Yazı Design\'da henüz yok (BLOG); yazı Design\'a girince kendi adresine güncellenir' }
+    // URN-181: Design adres kuralı (kural.rehber) yazının canlı adresini korur; yazı yeni siteye aynı adresle taşınır.
+    // Listeye 308 yumuşak 404 olurdu. Yazı Design rehber listesine girene kadar satır geçici işaretlidir.
+    return { tur: 'rehber', yeni: `/tr/bilgi-merkezi/${s[1]}`, not: GECICI + 'Adres kuralı canlı adresi korur (adres.json kural.rehber); yazı Design rehber listesinde henüz yok, BLOG taşır. Taşınmazsa hedef liste olur' }
   }
   if ((s = rest.match(/^\/destek\/konular\/([^/]+)$/))) {
     const konu = s[1]
@@ -234,7 +251,7 @@ function coz(ham) {
       const hedef = { 'hava-perdesi': 'hava-perdesi', 'air-curtain': 'hava-perdesi', 'jet-fan': 'otopark-jet-fan', hrv: 'isi-geri-kazanim' }[konu]
       if (!hedef) return { tur: 'rehber', yeni: rehberListe('tr'), not: 'Bilinmeyen konu, liste' }
       const d = rehberTr.get(hedef)
-      return d ? { tur: 'rehber', yeni: d.tr, not: '' } : { tur: 'rehber', yeni: rehberListe('tr'), not: GECICI + 'Yazı Design\'da henüz yok (BLOG)' }
+      return d ? { tur: 'rehber', yeni: d.tr, not: '' } : { tur: 'rehber', yeni: `/tr/bilgi-merkezi/${hedef}`, not: GECICI + 'Konu yazının canlı adresine gider (adres kuralı korur); yazı Design rehber listesinde henüz yok, BLOG taşır' }
     }
     const enHedef = { 'hava-perdesi': 'air-curtains', 'air-curtain': 'air-curtains', hrv: 'heat-recovery-vmc' }[konu]
     if (enHedef) return { tur: 'rehber', ...katYeni(enHedef, 'en') }
@@ -371,7 +388,9 @@ if (ekYolu) {
 
 // ── Doğrulama ve çıktı ─────────────────────────────────────────────────────────────────────────────
 const tum = [...satirlar.values()]
-const yeniDesignDisi = tum.filter((s) => s.yeni && s.kod !== 200 && !designAdresleri.has(s.yeni) && !['/tr', '/en'].includes(s.yeni))
+// Rehber istisnası (URN-181): adres kuralı yazının canlı adresini korur; hedef, tabloda aynı adreste kalan (200) bir rehber satırıysa geçerli.
+const korunanRehber = (y) => satirlar.get(y)?.kod === 200 && satirlar.get(y)?.tur === 'rehber'
+const yeniDesignDisi = tum.filter((s) => s.yeni && s.kod !== 200 && !designAdresleri.has(s.yeni) && !korunanRehber(s.yeni) && !['/tr', '/en'].includes(s.yeni))
 if (yeniDesignDisi.length) {
   console.error('HATA: Design evreninde olmayan yeni adres:', yeniDesignDisi.slice(0, 10))
   process.exitCode = 1
@@ -428,6 +447,8 @@ if (YAZ) {
   ].join('\n')
   writeFileSync(join(KLASOR, 'eslesmeyen.txt'), eslesmeyen ? eslesmeyen + '\n' : '')
   writeFileSync(join(KLASOR, 'degismeyen.txt'), degismeyen.map((s) => s.eski).join('\n') + '\n')
-  writeFileSync(join(KLASOR, 'yeni-site-adresleri.txt'), [...new Set([...designAdresleri, '/tr', '/en'])].sort().join('\n') + '\n')
+  // URN-181: adres kuralının koruduğu rehber yazıları (aynı adreste kalan 200 satırlar) yeni sitede yaşar; hedef listesine girer.
+  const korunanYazilar = degismeyen.filter((s) => s.tur === 'rehber').map((s) => s.eski)
+  writeFileSync(join(KLASOR, 'yeni-site-adresleri.txt'), [...new Set([...designAdresleri, ...korunanYazilar, '/tr', '/en'])].sort().join('\n') + '\n')
   console.log('yazıldı: eski-yeni.csv, eslesmeyen.txt, degismeyen.txt, yeni-site-adresleri.txt')
 }

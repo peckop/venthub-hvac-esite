@@ -1,4 +1,4 @@
-// Canlı DB SELECT anlık görüntüsü (10 Kasım 2026, yalnız okuma; URN-157). Yalnız adres anahtarları: slug ve SKU, ticari veri yok.
+// Canlı DB SELECT anlık görüntüsü (10 Kasım 2026, yalnız okuma; URN-157; 10 Aralık tazelendi, URN-181: aktif 441). Yalnız adres anahtarları: slug ve SKU, ticari veri yok.
 // Elle aktarıldı; sayım uret.mjs içinde doğrulanır (aktif ürün 431, aile 47, kategori 36).
 const r = (p, a, b, pad = 0) => Array.from({ length: b - a + 1 }, (_, i) => p + String(a + i).padStart(pad, '0'))
 const l = (p, ...n) => n.map((x) => p + x)
@@ -44,16 +44,16 @@ export const AILE_SKU = {
   'vortice-vorticent-cms-atex-santrifuj-fanlar': l('VRT-', '253080106XN', '253090106XE', '253100106XN', '253110106XN', '253260106XN', '253320106XN', '253410106XN', '253420106XN', '253490106XN', '253510106XN', '253530121XN'),
   'vortice-deumido-nem-alma-cihazlari': r('VRT-', 26020, 26022),
   'vortice-vort-e-atex-fanlar': r('VRT-', 40320, 40333),
-  'vortice-aksiyel-endustriyel-fanlar': l('VRT-', 40703, 42259, 42302, 42304, 42308, 42314, 42324, 42327, 42334, 42335, 42336, 42344, 42374),
+  'vortice-aksiyel-endustriyel-fanlar': l('VRT-', 40703, 40903, 41219, 41459, 42259, 42302, 42304, 42308, 42314, 42324, 42327, 42334, 42335, 42336, 42344, 42374),
   'vortice-vort-qbk-sal-kc-evo': r('VRT-', 43151, 43171),
   'vortice-nordik-hvls-hyperblade': [...l('VRT-', 61181, 61182), ...r('VRT-', 61186, 61190)],
   'vortice-h-ad-elektrikli-isiticili-hava-perdeleri': r('VRT-', 65155, 65158),
   'vortice-ad-isiticisiz-hava-perdeleri': r('VRT-', 65195, 65198),
   'vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari': ['4020', '5035', '6040', '7050', '8060'].map((x) => `VRT-CA-IL-${x}-ES-RECT`),
   // Aktif modeli 0 olan, ama product_families'te duran aile (sitemap'te yok):
-  'vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari': [],
+  'vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari': l('VRT-', 16107, 16108, 16109, 16153, 16155, 16156, 16157),
 }
-export const BEKLENEN_AKTIF_URUN = 431
+export const BEKLENEN_AKTIF_URUN = 441
 
 // categories: [slug(EN, kanonik), tr, en, ust, aktif]
 export const KATEGORI = [
