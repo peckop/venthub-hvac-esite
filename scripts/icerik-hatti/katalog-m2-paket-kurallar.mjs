@@ -1,0 +1,266 @@
+/**
+ * KTL-141 · Design kaynak dosyaları + UnoPIM ürünleri → katalog_* paket satırları (saf kurallar, ağ yok).
+ * Cetvel: docs/standards/pim-hatti-standard.md §3 (yazıcı kümesi) ve §3b (eşleme). Paket `durum` ve kiracı TAŞIMAZ
+ * (durum panel kolonu; her satır taslak doğar). Kimlik atıfları `{ $ref: 'tablo', anahtar: [...] }` biçimindedir;
+ * yükleyici bunları veritabanı kimliğine çevirir.
+ */
+
+export const MEDYA = /^https:\/\/medya\.venthub\.com\.tr\/[^\s"'()<>\\]+$/
+export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+export const ref = (tablo, ...anahtar) => ({ $ref: tablo, anahtar })
+const bos = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
+const ya = (v) => (bos(v) ? null : v)
+export const sonParca = (yol) => (bos(yol) ? null : String(yol).split('/').filter(Boolean).pop())
+
+const TEKNIK_DISI = /^(sku|url_key|image|brand|vat_rate_percent|list_price_.*|adres_.*|gallery.*|image_alt.*)$/
+
+/** UnoPIM değerleri + özellik sözlüğü → katalog_model.teknik. Dönüş: { teknik, notlar }. */
+export function teknikDonustur(common, ozellik) {
+  const teknik = {}
+  const notlar = []
+  for (const [k, v] of Object.entries(common || {})) {
+    if (TEKNIK_DISI.test(k) || bos(v)) continue
+    let d = v
+    if (typeof v === 'object' && !Array.isArray(v) && 'amount' in v) d = Number(v.amount)
+    else if (v === 'true' || v === 'false') d = v === 'true'
+    else if (typeof v === 'string' && ozellik[k]?.bicim === 'say' && /^-?\d+(\.\d+)?$/.test(v)) d = Number(v)
+    if (typeof d === 'number' && !Number.isFinite(d)) { notlar.push(`${k}: sayı değil`); continue }
+    teknik[k] = d
+  }
+  return { teknik, notlar }
+}
+
+/** Sözlük: grup, özellik, değer satırları. `ek` = paketin eklediği anahtarlar (eğri etiketi). */
+export function sozlukSatirlari(sozluk, ek = {}) {
+  const grup = Object.entries(sozluk.grup).map(([kod, [tr, en]], i) => ({ kod, etiket_tr: tr, etiket_en: en, sira: i, kaynak: 'design-ozellik-sozlugu' }))
+  const ozellik = Object.entries({ ...sozluk.ozellik, ...ek }).map(([anahtar, o]) => ({
+    anahtar, etiket_tr: o.tr, etiket_en: ya(o.en), grup: o.grup, birim: ya(o.birim), sira: o.sira ?? null, bicim: ya(o.bicim), kaynak: 'design-ozellik-sozlugu',
+  }))
+  const deger = []
+  for (const [anahtar, kume] of [['discharge_type', sozluk.atis], ['wiring', sozluk.kablo]]) {
+    for (const [i, [kod, [tr, en]]] of Object.entries(Object.entries(kume || {}))) {
+      deger.push({ ozellik_id: ref('katalog_ozellik', anahtar), kod, etiket_tr: tr, etiket_en: en, sira: Number(i), kaynak: 'design-ozellik-sozlugu' })
+    }
+  }
+  return { grup, ozellik, deger }
+}
+
+export function markaSatirlari(katalog, adres, markaBilgi) {
+  return katalog.marka.map((m) => {
+    const kod = m.id
+    const b = markaBilgi.bilgi?.[kod]
+    const al = (ad) => b?.satir?.find((s) => s[0] === ad)?.[1]
+    const mensei = al('Menşei')
+    const yil = Number(al('Kuruluş'))
+    return {
+      kod, ad: adres.marka?.[kod]?.ad || adres.marka?.[kod]?.tr?.ad || kod, slug: kod,
+      mensei_tr: ya(mensei), mensei_en: ya(mensei ? markaBilgi.en?.[mensei] : null),
+      kurulus_yili: Number.isInteger(yil) && yil > 0 ? yil : null,
+      merkez: ya(al('Merkez')), grup: ya(al('Grup')), web_url: ya(b?.web), kaynak: 'design-marka-bilgi',
+    }
+  })
+}
+
+/**
+ * Yeni kategori ağacı (katalog-grup): grup = kademe 1, tür = kademe 2. Sayfası olmayan düğüm baslik=true.
+ * Aynı türün ikinci grubu ve `baglanti` listesindeki türler kategori bağına, seriler seri bağına girer.
+ */
+export function kategoriSatirlari(grupDosyasi, adres, katalog) {
+  const kademe1 = []
+  const kademe2 = new Map()
+  const baglanti = []
+  const aileBaglanti = []
+  const atlanan = []
+  const aileKategori = new Map()
+  const kart = (id) => adres.kategori?.[id]
+  const satir = (id, ad, kademe, ust) => {
+    const a = kart(id)
+    const eski = katalog.dal?.[id]
+    return {
+      kod: id, kademe, ust_id: ust ? ref('katalog_kategori', ust) : null, baslik: !a, slug_tr: sonParca(a?.tr), slug_en: sonParca(a?.en),
+      ad_tr: ya(ad?.tr) || ya(a?.ad?.tr) || ya(eski?.ad) || id, ad_en: ya(ad?.en) || ya(a?.ad?.en) || ya(eski?.en),
+      aciklama_tr: ya(eski?.ac?.tr), aciklama_en: ya(eski?.ac?.en),
+      gorsel_yol: eski?.g && MEDYA.test(eski.g) ? eski.g : null, kaynak: 'design-katalog-grup',
+    }
+  }
+  const ata = (aileKodu, kategori) => {
+    if (!aileKategori.has(aileKodu)) aileKategori.set(aileKodu, kategori)
+    else if (aileKategori.get(aileKodu) !== kategori) aileBaglanti.push({ kategori_id: ref('katalog_kategori', kategori), aile_id: ref('katalog_aile', aileKodu), kaynak: 'design-katalog-grup' })
+  }
+  const gruplar = [...grupDosyasi.grup].sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0))
+  gruplar.forEach((g) => {
+    kademe1.push(satir(g.id, g.ad, 1, null))
+    for (const s of g.seri || []) ata(s.id, g.id)
+    for (const t of g.tur || []) {
+      if (!kademe2.has(t.id)) kademe2.set(t.id, satir(t.id, t.ad, 2, g.id))
+      else baglanti.push({ kategori_id: ref('katalog_kategori', t.id), ebeveyn_id: ref('katalog_kategori', g.id), kaynak: 'design-katalog-grup' })
+      for (const s of t.seri || []) ata(s.id, t.id)
+    }
+  })
+  for (const g of gruplar) {
+    for (const b of kart(g.id)?.baglanti || []) {
+      if (kademe2.has(b)) {
+        if (kademe2.get(b).ust_id.anahtar[0] !== g.id && !baglanti.some((x) => x.kategori_id.anahtar[0] === b && x.ebeveyn_id.anahtar[0] === g.id)) {
+          baglanti.push({ kategori_id: ref('katalog_kategori', b), ebeveyn_id: ref('katalog_kategori', g.id), kaynak: 'design-adres' })
+        }
+      } else if (kademe1.some((k) => k.kod === b)) {
+        // Hedef kendisi 1. kademe grup: veritabanı kademe+1 ister, kategori bağı kurulamaz (Design'a bildirilir).
+        atlanan.push({ anahtar: `${g.id} → ${b}`, neden: 'bağlantı hedefi 1. kademe grup: kategori bağı kurulamaz' })
+      } else aileBaglanti.push({ kategori_id: ref('katalog_kategori', g.id), aile_id: ref('katalog_aile', b), kaynak: 'design-adres' })
+    }
+  }
+  return { kademe1, kademe2: [...kademe2.values()], baglanti, aileBaglanti, aileKategori, atlanan }
+}
+
+export function ustAileSatirlari(adres, markalar) {
+  const markaKodu = (ad) => markalar.find((m) => m.ad.toLowerCase() === String(ad).toLowerCase())?.kod || String(ad).toLowerCase()
+  return Object.entries(adres.aileSayfa).map(([kod, u]) => ({
+    kod, marka_id: ref('katalog_marka', markaKodu(u.marka)), ad: u.ad, slug_tr: sonParca(u.tr), slug_en: sonParca(u.en), kaynak: 'design-adres',
+  }))
+}
+
+export function aileSatirlari(katalog, adres, aileKategori) {
+  const satirlar = []
+  const atlanan = []
+  for (const [kod, a] of Object.entries(katalog.aile)) {
+    const adr = adres.aile?.[kod]
+    const kategori = aileKategori.get(kod) || a.d || a.k
+    if (!adr) { atlanan.push({ anahtar: kod, neden: 'adres.json içinde seri adresi yok' }); continue }
+    satirlar.push({
+      kod, marka_id: ref('katalog_marka', a.m), kategori_id: ref('katalog_kategori', kategori),
+      ust_aile_id: adr.aile ? ref('katalog_ust_aile', adr.aile) : null, seri_kodu: ya(a.kod), ad_tr: a.ad, ad_en: ya(a.en),
+      slug_tr: sonParca(adr.tr), slug_en: sonParca(adr.en), aciklama_tr: ya(a.ac), aciklama_en: ya(a.ace),
+      kapak_gorsel_yol: a.g && MEDYA.test(a.g) ? a.g : null, kaynak: 'design-katalog',
+    })
+  }
+  return { satirlar, atlanan }
+}
+
+export function modelSatirlari(urunler, katalog, adres, ozellik, gizliEgri = new Set()) {
+  const satirlar = []
+  const atlanan = []
+  const kademeler = []
+  for (const u of urunler) {
+    const k = katalog.urun[u.sku]
+    if (!k) { atlanan.push({ anahtar: u.sku, neden: 'Design kataloğunda ve adres.json içinde yok (sonradan açılan)' }); continue }
+    const c = u.values.common
+    const dil = u.values.channel_locale_specific?.default || {}
+    const adr = adres.model?.[u.sku]
+    const ortak = { ...c }
+    const egriGecerli = c.pq_curve && ['kitapcik_tablo', 'kitapcik_grafik', 'turetilmis'].includes(c.pq_curve_kaynak) && !gizliEgri.has(u.sku)
+    if (!egriGecerli) { delete ortak.pq_curve; delete ortak.pq_curve_kaynak; delete ortak.pq_curve_kaynak_ref }
+    const { teknik } = teknikDonustur(ortak, ozellik)
+    satirlar.push({
+      sku: u.sku, aile_id: ref('katalog_aile', k.f), ad_tr: dil.tr_TR?.name || k.a, ad_en: ya(dil.en_US?.name),
+      kisa_aciklama_tr: ya(k.b?.tr), kisa_aciklama_en: ya(k.b?.en), slug_tr: sonParca(adr?.tr), slug_en: sonParca(adr?.en),
+      teknik, kaynak: 'unopim',
+    })
+    if (egriGecerli) {
+      let nokta = null
+      try { nokta = JSON.parse(c.pq_curve) } catch { nokta = null }
+      if (nokta) {
+        kademeler.push({
+          model_id: ref('katalog_model', u.sku), kademe_no: 1, egri_pq: nokta,
+          kaynak: { tur: c.pq_curve_kaynak, ref: c.pq_curve_kaynak_ref || null },
+        })
+      }
+    }
+  }
+  return { satirlar, atlanan, kademeler }
+}
+
+export function gorselSatirlari(modelSkulari, katalog) {
+  const satirlar = []
+  const atlanan = []
+  for (const sku of modelSkulari) {
+    const u = katalog.urun[sku]
+    const seri = (u.gs?.length ? [].concat(u.gs) : katalog.aile[u.f]?.g ? [katalog.aile[u.f].g] : [])
+    const gorulen = new Set()
+    let sira = 0
+    for (const [liste, tur] of [[u.g || [], 'model'], [seri, 'seri']]) {
+      for (const yol of liste) {
+        if (gorulen.has(yol)) continue
+        gorulen.add(yol)
+        if (!MEDYA.test(yol)) { atlanan.push({ anahtar: sku, neden: `medya dışı görsel yolu: ${yol}` }); continue }
+        satirlar.push({ model_id: ref('katalog_model', sku), yol, foto_turu: tur, sira: sira++, kaynak: 'design-katalog' })
+      }
+    }
+  }
+  return { satirlar, atlanan }
+}
+
+export function sssSatirlari(sss, kategoriKodlari) {
+  const satirlar = []
+  const atlanan = []
+  for (const [kategori, liste] of Object.entries(sss)) {
+    if (kategori.startsWith('_')) continue
+    if (!kategoriKodlari.has(kategori)) { atlanan.push({ anahtar: kategori, neden: `SSS kategorisi ağaçta yok (${liste.length} soru)` }); continue }
+    liste.forEach((q, i) => satirlar.push({
+      kategori_id: ref('katalog_kategori', kategori), sira: i, soru_tr: q.s.tr, soru_en: ya(q.s.en), cevap_tr: q.c.tr, cevap_en: ya(q.c.en),
+      kaynak: 'design-grup-sss',
+    }))
+  }
+  return { satirlar, atlanan }
+}
+
+/** Uygulama alanları, bölümler, bölüm kalemleri, seri etiketleri, mekân ve bina sayfaları. */
+export function uygulamaSatirlari(uyg, etiket, aileKodlari, mekanGorsel = {}) {
+  const kume = []
+  const alan = []
+  const bolum = []
+  const kalem = []
+  const aileUyg = []
+  const mahal = []
+  const parca = []
+  const atlanan = []
+  const kumeOf = new Map()
+  for (const [kod, k] of Object.entries(uyg.kumeler || {})) {
+    kume.push({ kod, anahtar: ya(k.anahtar), onay: ya(k.onay), notu: ya(k.not), kaynak: 'design-uygulama-alani' })
+    for (const a of k.alanlar || []) kumeOf.set(a, kod)
+  }
+  const alanKodlari = new Set(uyg.alanlar.map((a) => a.id))
+  for (const a of uyg.alanlar) {
+    alan.push({
+      kod: a.id, kume_id: kumeOf.has(a.id) ? ref('uygulama_kumesi', kumeOf.get(a.id)) : null, sira: a.sira ?? null,
+      ad_tr: a.ad.tr, ad_en: ya(a.ad.en), adres_tr: ya(a.adres?.tr), adres_en: ya(a.adres?.en), onay: ya(a.onay), kaynak: 'design-uygulama-alani',
+    })
+    ;(a.bolumler || []).forEach((b, i) => {
+      bolum.push({
+        alan_id: ref('uygulama_alani', a.id), kod: b.id, sira: i, ad_tr: b.ad.tr, ad_en: ya(b.ad.en), kural_etiket: ya(b.kural?.etiket),
+        kural_tur: b.kural?.tur?.length ? b.kural.tur : null, ana_sayfa: !!b.anaSayfa, kaynak: 'design-uygulama-alani',
+      })
+      for (const giris of b.icerik || []) {
+        const aileKodu = String(giris).includes(':') ? String(giris).split(':')[1] : giris
+        if (!aileKodlari.has(aileKodu)) continue // tür kuralı (aile değil): kural_tur kolonunda durur
+        kalem.push({ bolum_id: ref('uygulama_bolumu', a.id, b.id), aile_id: ref('katalog_aile', aileKodu), haric: false, kaynak: 'design-uygulama-alani' })
+      }
+      for (const cikan of b.cikar || []) {
+        if (aileKodlari.has(cikan)) kalem.push({ bolum_id: ref('uygulama_bolumu', a.id, b.id), aile_id: ref('katalog_aile', cikan), haric: true, kaynak: 'design-uygulama-alani' })
+      }
+    })
+  }
+  for (const [aileKodu, alanlar] of Object.entries(etiket.seri || {})) {
+    if (!aileKodlari.has(aileKodu)) { atlanan.push({ anahtar: aileKodu, neden: 'uygulama etiketi olan seri paket serilerinde yok' }); continue }
+    for (const a of alanlar) {
+      if (!alanKodlari.has(a)) { atlanan.push({ anahtar: `${aileKodu}:${a}`, neden: 'uygulama alanı yok' }); continue }
+      aileUyg.push({ aile_id: ref('katalog_aile', aileKodu), alan_id: ref('uygulama_alani', a), kaynak: 'design-seri-uygulama-etiket' })
+    }
+  }
+  const bolumAnahtar = new Set(bolum.map((b) => `${b.alan_id.anahtar[0]}/${b.kod}`))
+  for (const m of uyg.mahaller || []) {
+    const h = m.hikaye || {}
+    mahal.push({
+      kod: m.id, tip: m.tip, ad_tr: m.ad.tr, ad_en: ya(m.ad.en), mekanlar: m.mekanlar?.length ? m.mekanlar : null,
+      baslik_tr: ya(m.baslik?.tr), baslik_en: ya(m.baslik?.en), alt_tr: ya(m.alt?.tr), alt_en: ya(m.alt?.en),
+      adres_tr: ya(m.adres?.tr), adres_en: ya(m.adres?.en), hikaye_gorsel: mekanGorsel[`${h.gorsel}|${m.id}`] || null,
+      hikaye_ust_tr: ya(h.ust?.tr), hikaye_ust_en: ya(h.ust?.en), hikaye_baslik_tr: ya(h.baslik?.tr), hikaye_baslik_en: ya(h.baslik?.en),
+      hikaye_metin_tr: ya(h.metin?.tr), hikaye_metin_en: ya(h.metin?.en), kaynak: 'design-uygulama-alani',
+    })
+    ;(m.parca || []).forEach(([a, b], i) => {
+      if (!bolumAnahtar.has(`${a}/${b}`)) { atlanan.push({ anahtar: `${m.id}:${a}/${b}`, neden: 'mekân parçasının bölümü yok' }); return }
+      parca.push({ mahal_id: ref('uygulama_mahal', m.id), bolum_id: ref('uygulama_bolumu', a, b), sira: i, kaynak: 'design-uygulama-alani' })
+    })
+  }
+  return { kume, alan, bolum, kalem, aileUyg, mahal, parca, atlanan }
+}
