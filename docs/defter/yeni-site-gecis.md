@@ -1,6 +1,6 @@
 # OPS defteri: yeni site geçişi (tek süreç)
 
-Sahibi: OPS · Son doğrulama: 2026-11-18 · Cetvel: `docs/standards/departman-defter-standard.md` · Kaynak: OPS-180 (ana kart), OPS-258, HRT-128
+Sahibi: OPS · Son doğrulama: 2026-12-10 · Cetvel: `docs/standards/departman-defter-standard.md` · Kaynak: OPS-180 (ana kart), OPS-258, HRT-128, OPS-685 (HRT-155: tek giriş)
 
 **Son tarih: Design projesi 14 Aralık 2026'da kapanıyor.** Design'daki içerik, adres verisi, görseller ve makaleler o tarihten önce kalıcı depoya alınır (kart OPS-228).
 
@@ -8,7 +8,32 @@ Sahibi: OPS · Son doğrulama: 2026-11-18 · Cetvel: `docs/standards/departman-d
 olarak açılmaz, ilgili parçanın alt defterine ve kartına yazılır. Karar verilmiş konu yeniden soru olarak getirilmez; yeni karar gelince
 bu defter güncellenir. Depo herkese açıktır: söz tırnaklanmaz, karar ve kaynak yazılır; maliyet ve sır yoktur.
 İçerik 6 Kasım yol haritası ve Design eksik listesinden (OPS çalışma notları, depo dışı) birebir taşınmıştır; 9 Kasım ekleri 1. bölümde işaretlidir.
-Daha önce yazılmış plan: `docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md` (taslak, OPS-180); katalog şeması `docs/plans/yeni-site-katalog-sema-taslak-2026-11-01.md`.
+**Bu defter yeni site geçişinin tek girişidir (OPS-685, 10 Aralık).** Geçişle ilgili her soru önce aşağıdaki tabloya bakar; belge
+yazılmadan önce burada yeri aranır, aynı konuda ikinci belge açılmaz. Esas plan 10 Aralık'tan beri ALT-260'tır; 1 Kasım tek resmi
+kapsam ve sıra için devredildi, sözleşme ve şart kataloğu olarak geçerlidir.
+
+## Hangi soru → hangi belge
+
+| Soru | Belge (esas) |
+|---|---|
+| Süreç ne durumda, ne karar verildi, hangi parça kimde? | bu defter (4. bölüm kararlar, 3. bölüm sırada) |
+| `apps/site` nasıl kurulur: depo, sürümler, iki kabuk, tasarım sistemi, servis ve yetki? | `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §2 (ALT-260; kalıcı hâli Dalga 0'da `docs/standards/yeni-site-standard.md`) |
+| Hangi sayfayı hangi departman, hangi dalgada yazar? | ALT-260 §4 |
+| Bir sayfa PR'ı hangi kapıdan geçer? | ALT-260 §5 |
+| Bekleyen kararlar (K1-K20)? | ALT-260 §6 |
+| G günü girme şartları ve adım sırası? | `docs/plans/gecis-gunu-kitabi-2026-12-14.md` §1, §4 (ALT-259) |
+| Geri dönüş nasıl, eski sistemler ne kadar tutulur? | geçiş kitabı §6, §7 |
+| Hangi tablo, hangi migration sırasıyla? | `docs/plans/yeni-site-katalog-sema-taslak-2026-11-01.md` §6 (katalog, M1-M5) ve ALT-260 §3 (ERP-0..4) |
+| Veritabanı Türkiye'ye nasıl taşınır, KVKK dayanağı ne? | `docs/plans/supabase-tr-kendi-barindirma-2026-12-08.md` (ALT-247) ve `docs/olcum/kvkk-yurt-disi-aktarim.md` |
+| Barındırma kuralı? | `docs/standards/barindirma-standard.md` |
+| Adres kuralı ve eski adreslerden 308? | `docs/standards/adres-semasi-standard.md` §1A, `docs/defter/urun-adres.md`, `docs/plans/rec-300-adres-esleme/README.md` |
+| Yeni sitenin uyacağı 10 sözleşme ve 99 şart? | `docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md` §2, §3 (Dalga 0'da yeni-site-standard'a taşınır) |
+| Satış kipi tek anahtar, şirket açılış günü? | `docs/standards/satis-kipi-gecis-standard.md` §8 ve 4. bölüm karar 4 |
+| Arama sıralaması geçişte nasıl korunur, dizin? | `docs/defter/geo-seo-dizin.md`; `docs/plans/seo-transition-blueprint.md` (Haziran planı, yeni siteye uyarlanmadı; GEO-SEO) |
+
+Açık, Altyapı'da (OPS-685 hüküm tablosundan iletildi): geçiş kitabının ALT-260 ile çelişkileri (§8 ayrı depo önerisi, tek imaj, iskelet süresi,
+bakım kipi, noindex, site haritası ve dizin adımı); `docs/plans/yedek-barindirma-netlify-2026-11-15.md` emekliliği; katalog şeması belgesinin
+durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11-15.md` tarihseldir.
 
 ## Bu süreç ne kapsar
 
@@ -141,6 +166,10 @@ Bu arada eski sitede yalnız iki tür iş yapılır: bugün zarar veren sorunlar
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 2026-12-10 | 1. Yeni site aynı depoda, `apps/site` altında kurulur; eski vitrin kodu geçişten sonra silinir | OPS kararı; ALT-260 §2.1, K20 |
+| 2026-12-10 | 2. Yeni sitenin sayfalarını departmanlar yazar; Vitrin-ERP şartname, kaynak ve kural sınamalarının sahibidir, her modül için devir paketi verir (ilk paket Teklif, OPS-683) | OPS kararı; ALT-260 §4, K18 |
+| 2026-12-10 | 3. Kurallar ve hesaplar önce test edilir: kural sınaması ve sözleşme testi kod yazılmadan önce yazılır, kod onlara göre yazılır | OPS kararı |
+| 2026-12-10 | 4. Ekranlar önce kurulur, sonra ölçülür: her ekran prototiple yan yana kıyaslanır, her dalganın sonunda ortak kapı koşar | OPS kararı; ALT-260 §5 |
 | 2026-11-18 | Kurumsal belgelerin (basılı/PDF) tek kaynağı "VentHub Kurumsal Belgeler" Design projesidir; panel kopyayı alır, kaydı tek `veri` alanıyla verir | OPS-334 |
 | 2026-11-18 | Rehber yazılarında tarih sayfada ve aramada görünmez, botlar görebilir; önce tek yazıda pilot, sonra hepsi | BLG-87, OPS-332 |
 | 2026-11-18 | Rehber yazılarının yayın kararı yazı başına Recep'tedir | OPS-331 |
