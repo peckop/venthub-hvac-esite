@@ -50,9 +50,25 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 
 ## 1 Ne yaptık
 
-<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-11-10 -->
+<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-12-10 -->
 | Kapanış | Kart | İş | Sahip |
 |---|---|---|---|
+| 2026-12-10 | OPS-683 | Teklif modülü devir paketi | OPS |
+| 2026-12-10 | OPS-680 | DataTable kaynağı derlenmiş paketin gerisinde | OPS |
+| 2026-12-10 | OPS-678 | Yeni site aynı depoda mı kurulsun, yeni depoda mı | Recep |
+| 2026-12-10 | OPS-672 | Canlı taşımada sayfaları React'e kim çevirsin | Recep |
+| 2026-12-10 | ALT-260 | Yeni site (vitrin + panel/ERP) ortak temel planı — iskelet, şema taslağı, sayfa… | ALTYAPI |
+| 2026-12-10 | ALT-259 | Geçiş günü kitabı | ALTYAPI |
+| 2026-12-09 | OPS-228 | Claude Design 14 Aralık'ta kapanıyor | OPS |
+| 2026-11-23 | OPS-379 | TSR-37 ikinci tur bulguları Design Venthub New'e iletilecek | OPS |
+| 2026-11-23 | OPS-378 | Design Venthub New'e GitHub bağlantısı | OPS |
+| 2026-11-23 | OPS-377 | TSR-36 sohbet metni Design Venthub New'e ne zaman gönderilsin | OPS |
+| 2026-11-23 | OPS-376 | Yeni sitede model sayfası seri metnini tam mı bassın, özet + seri bağlantısı mı | OPS |
+| 2026-11-23 | OPS-375 | Müşteri panelinde kurulmamış modül | OPS |
+| 2026-11-23 | OPS-374 | Telefonda ERP ile Mağaza arasına görünür geçiş | OPS |
+| 2026-11-10 | URN-157 | Yeni siteye geçişte eski→yeni adres eşleştirme tablosu + 308 yönlendirme | URUN |
+| 2026-11-10 | SEO-76 | Tek önekli adres şeması yayın öncesi ölçüm | GEO-SEO |
+| 2026-11-10 | OPS-263 | Design adres.json | OPS |
 | 2026-11-10 | KTL-86 | UnoPIM ürün içeriği yaşayan defteri | KATALOG |
 | 2026-11-09 | URN-159 | adres-semasi-standard.md 2 Kasım tek önek kararına göre güncelle | URUN |
 | 2026-11-09 | KTL-85 | docs/olcum/pim-unopim.md defterini 4 Kasım sonrası işlerle güncelle | KATALOG |
@@ -119,16 +135,40 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 
 ## 3 Sırada ve yapılabilecekler
 
-<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-11-10 -->
+<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-12-10 -->
 | Kart | İş | Durum | Sahip |
 |---|---|---|---|
-| ALT-177 | Yeni site geçişi | Backlog | ALTYAPI |
+| ALT-177 | Yeni site geçişi | In Progress | ALTYAPI |
+| ALT-202 | Yeni site geçişi öncesi iki eski DEFINER işlev | Backlog | ALTYAPI |
+| ALT-222 | Sentry tünelinin yeni davranışı | Backlog | ALTYAPI |
+| ALT-237 | PARK: CI testleri kişisel hesapla koşuyor; yeni site kurulumunda ayrı test… | Backlog | ALTYAPI |
+| ALT-261 | Yeni site Dalga 0 | In Progress | ALTYAPI |
+| ALT-262 | Yeni site belge tutarlılığı | Backlog | ALTYAPI |
+| EDG-8 | order-housekeeping ve admin-iyzico-reconcile | Backlog | EDGE |
+| HRT-155 | Yeni site geçiş belgeleri tek giriş | In Progress | HARİTA |
 | OPS-180 | Yeni vitrin geçişi | To Do | OPS |
 | OPS-219 | Design İçerik'e KTL-80 eksik içerik notu | To Do | OPS |
 | OPS-220 | Design Venthub New'e yeni site kanal tipi fan kategori girdisi | To Do | OPS |
-| OPS-228 | Claude Design 14 Aralık'ta kapanıyor | Backlog | OPS |
-| SEO-76 | Tek önekli adres şeması yayın öncesi ölçüm | Backlog | GEO-SEO |
-| URN-157 | Yeni siteye geçişte eski→yeni adres eşleştirme tablosu + 308 yönlendirme | Backlog | URUN |
+| OPS-261 | KTL-91 sonucu | To Do | OPS |
+| OPS-305 | Vitrin kontrolü | Backlog | OPS |
+| OPS-307 | Canlıya geçiş adımı | Backlog | OPS |
+| OPS-317 | TSR-24 yeni site urun grubu/kategori adlari ve duman egzoz grubu | In Progress | Sen |
+| OPS-318 | Onizleme sayfa kontrolu | In Progress | Sen |
+| OPS-349 | Katalog açılsın | In Progress | Recep |
+| OPS-350 | Design sepet ve sipariş çekirdeği isteği | Backlog | OPS |
+| OPS-351 | Hazır motor kıyası | To Do | Recep |
+| OPS-353 | Design İçerik proje arşivi indirilsin | In Progress | Recep |
+| OPS-358 | Bayi ve site siparişi veri modeli | To Do | Recep |
+| OPS-360 | Fiyat listesinde kodu olmayan Nicotra ve Avens ürünleri üretici koduyla mı… | To Do | Recep |
+| OPS-366 | Yeni sitede tüm ürün görsellerini tek kaynağa | Backlog | OPS |
+| OPS-372 | Canlıda yapılanların yeni siteye geçiş listesi ve Next 16 kurulum şartı | To Do | OPS |
+| OPS-373 | Design Venthub New içerik çakışma ve kopya taraması | To Do | OPS |
+| OPS-392 | Lineo kısa açıklaması | To Do | OPS |
+| OPS-394 | KVKK yurt dışı aktarım | To Do | OPS |
+| OPS-647 | Veri Türkiye'de | To Do | OPS |
+| OPS-668 | Türkiye sunucusu | Backlog | Recep |
+| OPS-679 | Tasarım sistemi bileşen kaynakları | Backlog | OPS |
+| … | +8 kart daha (Kanban'da `defter:` etiketiyle ara) | | |
 <!-- DEFTER-KANBAN:sirada BITIS -->
 
 Sıra yol haritasındandır; üç iş aynı anda yürür, sonra ortak kontrol, en son canlıya aktarım. Ana kart OPS-180.
