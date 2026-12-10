@@ -64,7 +64,8 @@ const isTsconfig = /(^|\/)tsconfig(\.[\w.-]+)?\.json$/.test(rel);
  *      `eslint.config.cjs`'e yalnız bir `ignores` dizisine `"apps/**"` eklemek. Önerilen yeni
  *      içerik diskteki hâlle karşılaştırılır; başka her fark (bir harf bile) BLOKLU kalır.
  * Depo kökü = dosyanın klasöründen yukarı yürünerek bulunan ilk `.git` girdisi (worktree'de
- * dosya, ana ağaçta klasör). Kök bulunamazsa, disk okunamazsa ya da yük çözülemezse istisna
+ * dosya, ana ağaçta klasör); o depo kancanın kendi deposuyla aynı git ortak dizinini paylaşmalı
+ * (ana ağaç ya da worktree'leri; başka depolar dışarıda). Kök bulunamazsa, disk okunamazsa ya da yük çözülemezse istisna
  * UYGULANMAZ ve eski blok kararı verilir (istisna yolu fail-closed).
  * Ölçen test: `src/__tests__/conformance/kanca-protect-config.test.ts` (iki yönlü kollar).
  */
@@ -77,6 +78,42 @@ function depoKokuBul(dosya) {
     dizin = ust;
   }
   return null;
+}
+
+/**
+ * Deponun git ORTAK dizini (ana ağaçta `.git` klasörü; worktree'de `.git` dosyasındaki
+ * `gitdir:` + `commondir`). Kancanın kendi deposuyla karşılaştırmak için: istisna yalnız
+ * BU deponun (ana ağaç ya da herhangi bir worktree'si) dosyalarına uygulanır, başka depoya
+ * değil (OPS denetimi madde 4). Kök "kancanın konumu"na sabitlenmedi, çünkü kanca oturumun
+ * kendi kopyasından koşar ve başka worktree'deki düzenlemeyi hep bloklardı.
+ */
+function ortakDizin(kok) {
+  const g = path.join(kok, '.git');
+  let st;
+  try { st = fs.statSync(g); } catch { return null; }
+  let gitDizini = g;
+  if (!st.isDirectory()) {
+    let ic;
+    try { ic = fs.readFileSync(g, 'utf8'); } catch { return null; }
+    const m = /^gitdir:\s*(.+?)\s*$/m.exec(ic);
+    if (!m) return null;
+    gitDizini = path.resolve(kok, m[1]);
+  }
+  let ortak = gitDizini;
+  try {
+    const c = fs.readFileSync(path.join(gitDizini, 'commondir'), 'utf8').trim();
+    if (c) ortak = path.resolve(gitDizini, c);
+  } catch { /* commondir yok: ana ağaç */ }
+  try { ortak = fs.realpathSync.native(ortak); } catch { return null; }
+  return process.platform === 'win32' ? ortak.toLowerCase() : ortak;
+}
+
+function ayniDepoMu(kok) {
+  const kancaKoku = depoKokuBul(path.resolve(__dirname, 'x'));
+  if (!kancaKoku) return false;
+  const a = ortakDizin(kancaKoku);
+  const b = ortakDizin(kok);
+  return Boolean(a && b && a === b);
 }
 
 /** Araç yükünü diskteki içeriğe uygular; uygulanamazsa null (Edit'in kendisi de düşerdi). */
@@ -213,7 +250,7 @@ function gercekYol(p) {
 function darIstisnaMi() {
   const mutlak = gercekYol(filePath);
   const kok = depoKokuBul(mutlak);
-  if (!kok) return false;
+  if (!kok || !ayniDepoMu(kok)) return false;
   const gorece = path.relative(kok, mutlak).replace(/\\/g, '/');
   if (gorece.startsWith('../') || path.isAbsolute(gorece)) return false;
   if (gorece.toLowerCase().startsWith('apps/site/')) return true; // (1)
