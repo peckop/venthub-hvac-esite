@@ -12,7 +12,7 @@ Müşteri verisi (sipariş, üye, auth) Türkiye'de duracak. Bugün veritabanı 
 (eu-central-1). Hedef: Supabase yığını Türkiye'deki bir sunucuda, Coolify üstünde, resmi docker-compose ile.
 
 ALT-245 M1/M2 migration'ları (PR 2807, PR 2816) **9 Aralık 2026'da sahip onayıyla master'a birleşti** ve
-`supabase-migrate.yml` iki koşuda da başarıyla bitti (10:23 ve 10:38 UTC): yeni katalog tabloları ve yazma kapısı
+`supabase-migrate.yml` iki koşuda da başarıyla bitti (birleşme 10:23 ve 10:38 UTC, koşu bitişi 10:30 ve 10:44 UTC): yeni katalog tabloları ve yazma kapısı
 bugün Frankfurt'taki veritabanında. Türkiye'ye taşımada bunlar da şema ve veriyle birlikte gelir; ayrı bir uygulama
 adımı gerekmez. (8 Aralık sürümünde "ikisi açık bekler" yazıyordu; bayatladı.)
 

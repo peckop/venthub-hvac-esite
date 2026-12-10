@@ -36,7 +36,7 @@ Bu konu sorulduğunda ilk okunacak yer burasıdır; arama yapmadan önce bu böl
 - **Sonuç 2, sıra:** (1) Netinternet grubunda sunucu (öneri İlkbyte Enterprise I), (2) Coolify ve kendi barındırdığımız Supabase, (3) canlı şemanın (9 Aralık'tan beri yeni katalog tabloları dahil) dökümle kurulması, (4) UnoPIM'den ürün verisinin yazma kapısıyla yüklenmesi, (5) yeni site, (6) eski veritabanından sipariş ve üye kayıtlarının taşınması, alan adının çevrilmesi. Sunucunun satın alınması (hesap ve ödeme) sahibin adımıdır.
 - **Bu kaydın yazılma sebebi:** 8 Aralık'ta OPS bu defteri okumadan yeni tabloları bugünkü veritabanına kurmayı önerdi; yön kayıtta "karar bekliyor" diye durduğu için gözden kaçtı. Veritabanı, migration ya da barındırma kararı verilmeden önce bu bölüm okunur.
 
-İlgili kayıtlar: OPS-394 ve OPS-398 (ölçüm), OPS-428 ve OPS-497 (sağlayıcı yazışmaları), OPS-646 (birleştirme sorusu; 9 Aralık'ta sahip onayıyla kapandı), OPS-180 (yeni site geçişi ana kartı), `docs/defter/yeni-site-gecis.md`, `docs/plans/yeni-site-katalog-sema-taslak-2026-11-01.md`, `docs/standards/barindirma-standard.md`.
+İlgili kayıtlar: OPS-394 ve OPS-398 (ölçüm), OPS-428 ve OPS-497 (sağlayıcı yazışmaları), OPS-646 (birleştirme sorusu; 9 Aralık'ta sahip onayıyla birleşti, onay OPS-659 ile PR yorumunda), OPS-180 (yeni site geçişi ana kartı), `docs/defter/yeni-site-gecis.md`, `docs/plans/yeni-site-katalog-sema-taslak-2026-11-01.md`, `docs/standards/barindirma-standard.md`.
 ## Ölçülmedi
 Sağlayıcı imza kararları; firmaların yazılı cevapları ve yayımlanmış sözleşme/sertifika dosyalarının içeriği; Twilio/iyzico konumu; e-fatura/e-defter yurt içi saklama (VUK 509 resmî metni); aydınlatma metni.
 ## Yeniden ölçme tetikleyicisi

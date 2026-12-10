@@ -24,7 +24,7 @@ Dayandığı belgeler: `docs/plans/supabase-tr-kendi-barindirma-2026-12-08.md` (
 | Site | DigitalOcean Amsterdam AMS3, 2 GB, Coolify; GHCR imajı | Türkiye'deki sunucu, Coolify; yeni site (Next 16) imajı |
 | Veritabanı | Supabase bulutu, Frankfurt (eu-central-1); 281 MB, 3 kullanıcı, 1191 depolama nesnesi (8 Aralık ölçümü) | Türkiye'deki sunucuda kendi barındırılan Supabase |
 | Yeni katalog şeması | ALT-245 M1/M2, 9 Aralık'ta birleşti, Frankfurt'ta uygulandı | şema ve veriyle birlikte taşınır |
-| Yedek barındırma | Vercel projesi silinmedi, ama hesap 16 Kasım'da duraklamıştı (`barindirma-standard.md`); bugünkü durumu ölçülmedi. Netlify planı hesapsız | aynı |
+| Yedek barındırma | Vercel projesi: `barindirma-standard.md` hesabın durduğunu yazar; projenin varlığı ve hesabın bugünkü durumu ölçülmedi. Netlify planı hesapsız | aynı |
 | Gece yedeği | `pg_dump -Fc` şifreli, Google Drive, 14 gün; kimlik Supabase bulut yönetim API'sinden alınıyor (`canli-db-yedek-kimlik.cjs`) | yeni veritabanına göre yeniden yazılmalı: kendi barındırmada bulut API'si yok; değiştirilmezse yedek Frankfurt'u almaya devam eder. Drive'ın yurt dışı aktarım sayılma riski ALT-247 §8'de açık |
 
 ## 1. G'ye girme şartları (hepsi evet olmadan G ilan edilmez)
@@ -42,16 +42,17 @@ Dayandığı belgeler: `docs/plans/supabase-tr-kendi-barindirma-2026-12-08.md` (
    bulunamadı; var olan satış kipi anahtarı (`site_settings.satis_kipi`) üyeliği kapatmaz ve önizleme zorlaması yalnız
    Vercel önizleme ortamında çalışır. Bakım kipi ya yazılır ya da satış kipiyle nasıl sağlanacağı bu kitaba eklenir.
    Anahtar canlı veritabanı yazımıysa o adım OPS penceresinde koşar.
-9. Gece yedeği, sağlık kapıları (bulut yönetim API'sine bağlı tip ve edge sapma kapıları) ve 5 veritabanı iş akışının
-   TLS kök sertifikası yeni veritabanına göre hazırlandı (bölüm 2).
+9. Gece yedeği, sağlık kapıları (bulut yönetim API'sine bağlı tip ve edge sapma kapıları) ve veritabanı iş
+   akışlarının TLS ayarı yeni veritabanına göre hazırlandı (bölüm 2).
 10. Migration dondurma ilan edildi: G-1'den G+1'e kadar migration içeren PR birleşmez (kural 13; `SUPABASE_DB_URL`
     döndüğünde `supabase-migrate.yml` yeni veritabanına otomatik uygular).
 11. G ilanı, sır döndürme ve canlı yazım adımları için sahibin sözü OPS penceresinde alındı.
 
 ## 2. URL ve anahtar değişince dokunulacak yerler
 
-Veritabanı adresi ve anahtarları değişir. Aşağıdaki yerler G günü 09:10 adımında güncellenir. Liste 10 Aralık'ta
-depo taranarak çıkarıldı ve doğrulayıcı okumasıyla genişletildi, ama **tam olduğu kanıtlanmadı**: prova (bölüm 3)
+Veritabanı adresi ve anahtarları değişir. Kod ve iş akışı değişiklikleri (CSP, görsel hostu, Edge Functions, TLS,
+yedek, kapılar) G'den önce PR olarak hazırlanır; G günü 09:00-09:10 adımlarında uygulanır. Liste 10 Aralık'ta depo
+iki ayrı taramayla çıkarıldı, ama **tam olduğu kanıtlanmadı**: prova (bölüm 3)
 listeyi tamamlar, provada bulunan her yeni yer buraya eklenir.
 
 | Yer | Ne değişir |
@@ -69,7 +70,7 @@ listeyi tamamlar, provada bulunan her yeni yer buraya eklenir.
 | Webhook sırları (vault) ve pg_cron işleri | dökümde gelmez, elle yeniden kurulur; `tcmb-rates-sync-daily` işi migration'da mutlak Frankfurt adresi taşır (`20260813_pricing_w0_cost_parity.sql`), yeni adresle kurulur |
 | `categories.image_url` verisi | bir migration mutlak Frankfurt depolama adresi yazdı (`20260831110000_kategori_gorselleri.sql`); veri dökümle aynen gelir, canlıda hâlâ öyle mi ölçülmedi. Öyleyse adresler yeni hosta çevrilir |
 | `order-housekeeping` ve `admin-iyzico-reconcile` Edge Functions | `SUPABASE_URL`'den `<ilk-etiket>.functions.supabase.co` türetir, `IYZICO_CALLBACK_URL` okumaz; kod değişikliği gerekir (EDGE) |
-| 5 veritabanı iş akışında TLS kök sertifikası | Supabase CA'sı sabitlenmiş (`scripts/db/checks/supabase-root-2021-ca.pem`); yeni sunucunun sertifikası eklenir, doğrulama kapatılmaz |
+| TLS kök sertifikası (`db-advisor.yml`, `katalog-sayim.yml` ve `scripts/db/checks/*.mjs`) | Supabase CA'sı sabitlenmiş (`scripts/db/checks/supabase-root-2021-ca.pem`); yeni sunucunun sertifikası eklenir, doğrulama kapatılmaz. Diğer veritabanı iş akışları yalnız `PGSSLMODE=require` ya da hiç SSL ayarı taşımaz; yeni sunucuda bağlantı biçimi provada ölçülür |
 | Bulut yönetim API'sine bağlı kapılar (`db-advisor.yml` tip sapması, `edge-shared-input-drift.yml`, `scripts/edge/drift-check.mjs`) | kendi barındırmada bulut API'si yok; ya yeni hedefe göre yeniden yazılır ya kapı kaldırılır. Değiştirilmezse Frankfurt'u ölçüp yanlış yeşil verir |
 | Gece yedeği (`canli-db-yedek-kimlik.cjs`, `canli-db-yedek.cjs`) | bulut API'sinden geçici rol alır; yeni veritabanına göre yeniden yazılır |
 | İyzico, Resend, Twilio panel geri çağrıları ve auth (GoTrue) ayarları | ALT-247 §6 listesi |
@@ -83,7 +84,8 @@ Amaç, G günündeki her adımın süresini ölçmek ve hatayı canlıdan önce 
 
 1. Canlı veritabanının o günkü dökümü alınır (salt okuma), Türkiye'deki yığına geri yüklenir. Süre yazılır.
 2. Tablo bazında satır sayısı kıyası: kaynak = hedef. Fark varsa G ilan edilmez.
-3. Depolama nesneleri kopyalanır, sayı kıyası (1146 canlı nesne; 42 yetim nesnenin kararı ALT-250'de).
+3. Depolama nesneleri kopyalanır, sayı kıyası (8 Aralık: 1191 nesne, 42'si yetim). Yetim nesnelerin taşınıp
+   taşınmayacağı kararı yoktur (bölüm 9); karar çıkana kadar kıyas tüm nesnelerle yapılır.
 4. Yeni site imajı yeni adres ve anahtarlarla derlenir, Türkiye'deki sunucuda geçici bir alt alan adında açılır.
 5. Duman testi (bölüm 5'teki liste) geçici alt alan adında koşar.
 6. Bakım kipi geçici alt alan adında açılıp kapatılır; sipariş ve üyeliğin gerçekten kapandığı görülür.
@@ -119,8 +121,10 @@ yeniden başlatmayı içerir.
 
 Para hareketi yoktur: ödeme provası yalnız İyzico test kipinde, test anahtarları ve İyzico'nun yayımladığı test kartıyla
 yapılır. Bugün canlı İyzico anahtarı yoktur (şirket kuruluşu Ocak-Şubat 2027 bekleniyor, satış bilerek kapalı;
-`docs/olcum/erisim-envanteri.md`). Bu yüzden G günü site test anahtarlarıyla ve satış kipi kapalı olarak açılır;
-canlı anahtara geçiş şirket kurulduktan sonra ayrı bir iştir.
+`docs/olcum/erisim-envanteri.md`, 29 Eylül kaydı; G'den önce yeniden bakılır). Bu yüzden G günü site test
+anahtarlarıyla ve satış kipi kapalı olarak açılır; canlı anahtara geçiş şirket kurulduktan sonra ayrı bir iştir.
+Ödeme ve fiyat maddeleri satış kipi açıkken anlamlı olduğu için duman testi süresince yeni veritabanında satış kipi
+geçici açılır, test bitince kapatılır (önizleme zorlaması yalnız Vercel önizlemesinde çalışır, Coolify'da çalışmaz).
 
 1. Ziyaretçi: ana sayfa, kategori, ürün sayfası açılıyor; görseller yükleniyor (CSP ve depolama hostu doğrulanır).
 2. Üye girişi: mevcut bir hesapla giriş (oturumlar taşınmaz, herkes bir kez yeniden girer; ALT-247 §5).
@@ -148,9 +152,10 @@ yeni veritabanına sipariş ve üye yazılır; o noktadan sonra geri dönmek bu 
   çıkarılır, sonra durum A uygulanır, çıkarılan kayıtlar Frankfurt'a elle yazılır. Bu yol canlı yazım olduğu için
   OPS penceresinden yürür.
 - **Son çare (ölçülmemiş yol):** DigitalOcean sunucusu da kullanılamazsa Vercel projesi ya da Netlify planı
-  (`yedek-barindirma-netlify-2026-11-15.md`) eski veritabanına bağlı açılır. Vercel hesabı 16 Kasım'da duraklamıştı;
-  bu yol G'den önce ölçülmezse yok sayılır.
-- **Durum B tetiği:** bakım kipi kalktıktan sonraki iki saatte ödeme ya da sipariş akışında hata, ya da Sentry'de yeni
+  (`yedek-barindirma-netlify-2026-11-15.md`) eski veritabanına bağlı açılır. `barindirma-standard.md` Vercel hesabının
+  durduğunu yazar; bu yol G'den önce ölçülmezse yok sayılır.
+
+**Durum B tetiği:** bakım kipi kalktıktan sonraki iki saatte ödeme ya da sipariş akışında hata, ya da Sentry'de yeni
   ve tekrarlayan hata türü; karar OPS'ta verilir.
 
 ## 7. Eski sistemlerin tutulma süresi (öneri; karar OPS üzerinden sahipte)
