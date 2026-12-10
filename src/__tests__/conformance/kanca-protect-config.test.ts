@@ -184,7 +184,13 @@ describe('INV-KANCA-PROTECT-CONFIG-2 · apps/site dar istisnası (iki yönlü)',
     fs.mkdirSync(path.join(baska, '.git'))
     for (const d of ['tsconfig.json', 'eslint.config.cjs']) {
       // Kopyalar LF'ye indirilir: test girdileri \n ile yazılır, çalışma kopyası CRLF olabilir.
-      const lf = fs.readFileSync(path.join(DEPO_KOKU, d), 'utf8').replace(/\r\n/g, '\n')
+      // Fikstür "ayrımdan önceki" kökü temsil eder: gerçek kök ayrımı içeriyorsa (ALT-261 sonrası)
+      // eklenmiş "apps" / "apps/**" satırları çıkarılır; yoksa ekleme vakaları ikinci eklemeye döner.
+      const lf = fs
+        .readFileSync(path.join(DEPO_KOKU, d), 'utf8')
+        .replace(/\r\n/g, '\n')
+        .replace(/,\s*"apps"(?=\s*\])/, '')
+        .replace(/,\s*"apps\/\*\*"(?=\s*\])/, '')
       fs.writeFileSync(path.join(sahte, d), lf)
       fs.writeFileSync(path.join(agac, d), lf.replace(/\n/g, '\r\n'))
     }
