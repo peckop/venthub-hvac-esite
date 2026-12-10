@@ -4,7 +4,7 @@
 
 ## Görev
 Yeni sitede kiracı paneli (ERP): cari, stok, ürün, ön muhasebe, servis ve yönetim ekranları ile alan kuralları (belge, cari, stok), yeni-site-ortak-temel planı §4. Eski yönetici paneli G günü sonrası kapanana dek bakımda.
-Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "görev dışı: <satır>" yaz): vitrin sayfaları (URUN); panelin satış ekranları: teklif, talep, sevkiyat, fiyat, bayi (SATIS); DS bileşeni ve görünüş (TASARIM); migration, ortak kalıp ve dalga kapısı (ALTYAPI); muhasebe kuralı (MUHASEBE okur); Edge fonksiyonları (EDGE); ürün verisi hattı (KATALOG).
+Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "görev dışı: <satır>" yaz): vitrin sayfaları (URUN); teklif, talep, sevkiyat, fiyat, bayi, fırsat, eşitleme ve satış özeti ekranları (SATIS); DS bileşeni ve görünüş (TASARIM); migration, ortak kalıp ve dalga kapısı (ALTYAPI); muhasebe kuralı (MUHASEBE okur); Edge fonksiyonları (EDGE); ürün verisi hattı (KATALOG).
 
 ## Yönetim (karar 201)
 - Sen bu işin müdürüsün: al, planla, çalışanlara (alt ajan) böl, denetle, işi yapmamış ajana doğrulat, raporla. Elle yalnız küçük tek dosya.
@@ -13,7 +13,7 @@ Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "gö
 - Ayrıntı: `docs/standards/execution-method-standard.md` §Müdür (10).
 
 ## Dosyalar
-Panel satış ekranları hariç (SATIS), apps/site/app/[lang]/(panel)/panel/**, apps/site/lib/alan/**, panel servisleri; src/ altı eski panel (K16 kapanışına dek), src/views/admin/**, src/components/admin/**, src/app/admin/**, src/hooks/useAdminTable*, src/lib/services/admin*/**.
+Panel satış ekranları hariç (SATIS), apps/site/app/[lang]/(panel)/panel/**, apps/site/lib/alan/**, panel servisleri; src/ altı eski panel (G sonrası; süresi ALT-260 §6, Recep kararı bekliyor), src/views/admin/**, src/components/admin/**, src/app/admin/**, src/hooks/useAdminTable*, src/lib/services/admin*/**.
 
 ## Yetki
 Admin arayüzü ve servis katmanı değişikliği (DI kuralı geçerli).

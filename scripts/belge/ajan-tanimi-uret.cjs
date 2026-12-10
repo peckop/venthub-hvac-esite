@@ -196,7 +196,7 @@ function uret(setler) {
  * INV-AJAN-TANIM-1 maliyet kapısı, çalışan + pencere birlikte ölçülür).
  */
 const PENCERE_DEPARTMANLARI = ['OPS', 'ARAC', 'ALTYAPI', 'HARITA', 'URUN', 'KATALOG', 'TASARIM', 'BLOG', 'GEO-SEO', 'TAKIP', 'YETENEK', '3D', 'MEVZUAT', 'MUHASEBE', 'ADMIN', 'SATIS']
-/** Pencere modeli = pencerenin bugünkü modeli (OPS emri: departmanlar Sonnet 5.5, OPS Opus 5.5); TAM kimlik, takma ad kayar. */
+/** Pencere modeli = pencerenin bugünkü modeli (OPS emri: departmanlar Sonnet 5.5; OPS, ADMIN ve SATIS Opus 5.5, HRT-154); TAM kimlik, takma ad kayar. */
 const PENCERE_MODEL = { OPS: 'claude-opus-5-5', ADMIN: 'claude-opus-5-5', SATIS: 'claude-opus-5-5' }
 const PENCERE_MODEL_VARSAYILAN = 'claude-sonnet-5-5'
 const CALISAN_TUR_SIRASI = ['arastirmaci', 'curutucu', 'dogrulayici', 'uygulayici']

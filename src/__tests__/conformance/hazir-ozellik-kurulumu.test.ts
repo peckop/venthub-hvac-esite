@@ -56,11 +56,11 @@ const YARDIMCI = /-(arastirmaci|uygulayici|curutucu|dogrulayici)\.md$/
 const PENCERE = /-pencere\.md$/
 /**
  * Pencere tanımı olan AÇIK departmanlar (OPS emri 2026-10-10). Bilerek elle yazılı: üreticinin listesinden okunsaydı, listeden
- * departman düşüren PR kapıyı da kendiliğinden yeşil tutardı (totoloji). Kapalı departmanlar (ADMIN, EDGE, I18N, MARKA,
- * SATIS) pencere açıldığında hem buraya hem üretici listesine eklenir; ikisi ayrışırsa aşağıdaki "üreticiyle bağ" kolu kırmızı verir.
+ * departman düşüren PR kapıyı da kendiliğinden yeşil tutardı (totoloji). Kapalı departmanlar (EDGE, I18N,
+ * MARKA) pencere açıldığında hem buraya hem üretici listesine eklenir; ikisi ayrışırsa aşağıdaki "üreticiyle bağ" kolu kırmızı verir.
  */
 const ACIK_DEPARTMANLAR = ['OPS', 'ARAC', 'ALTYAPI', 'HARITA', 'URUN', 'KATALOG', 'TASARIM', 'BLOG', 'GEO-SEO', 'TAKIP', 'YETENEK', '3D', 'MEVZUAT', 'MUHASEBE', 'ADMIN', 'SATIS'] as const
-/** Pencere modeli: pencerenin bugünkü modeli (OPS Opus 5.5, öteki departmanlar Sonnet 5.5); TAM kimlik, takma ad kayar. */
+/** Pencere modeli: pencerenin bugünkü modeli (OPS, ADMIN ve SATIS Opus 5.5; öteki departmanlar Sonnet 5.5); TAM kimlik, takma ad kayar. */
 const PENCERE_MODEL: Record<string, string> = { OPS: 'claude-opus-5-5', ADMIN: 'claude-opus-5-5', SATIS: 'claude-opus-5-5' }
 const PENCERE_MODEL_VARSAYILAN = 'claude-sonnet-5-5'
 
