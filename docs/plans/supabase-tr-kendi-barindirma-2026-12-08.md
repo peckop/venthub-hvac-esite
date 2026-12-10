@@ -59,13 +59,13 @@ adımı gerekmez. (8 Aralık sürümünde "ikisi açık bekler" yazıyordu; baya
 
 4.1. **İlk ölçüm (yerelde, canlıya dokunmaz):** resmi Supabase Postgres imajında boş veritabanına 276 dosyalık
 zincir. 2026-09-16'da `supabase db reset` 233 dosyanın 2'sinde düşmüştü (`golge-kur.mjs` başlığı:
-`202508241205_rpc_admin_orders.sql`, `type "venthub_orders" does not exist`). Bugünkü 276'da **ölçülmedi.**
+`202508241205_rpc_admin_orders.sql`, `type "venthub_orders" does not exist`). Bugünkü zincirde (8 Aralık 276, 9 Aralık'tan beri 278 dosya) **ölçülmedi.**
 4.2. Zincir kırıksa iki yol:
    - (a) Taban + sonrası: `supabase/baselines/` ve `golge-kur.mjs` yöntemi (gölgede kanıtlı).
    - (b) Canlıdan şema dökümü (`pg_dump --schema-only`) + ledger'ın olduğu gibi taşınması.
    Seçilen (b), OPS kararı 2026-12-08: canlıyla birebir şema, ledger paritesi korunur; (a) yedek yol.
    Sıfırdan zincir denemesi kuru koşuda yalnız ölçüm olarak kalır.
-4.3. ALT-245 M1/M2 yeni hedef hazır olduktan sonra normal migration yoluyla uygulanır.
+4.3. ALT-245 M1/M2 9 Aralık'ta canlıya uygulandı; yol (b) ile canlı şema döküldüğü için yeni hedefe ayrıca uygulanmaz.
 
 ## 5. Veri taşıma
 
@@ -130,7 +130,7 @@ elle geri taşınır; bu yüzden geri dönüş kararı duman testinde verilir, t
 
 ## 10. Ölçüm sırası (yazımdan önce, hepsi yerelde ya da salt okuma)
 
-1. Resmi Supabase Postgres imajında boş DB'ye 276 dosyalık zincir; uzantı varlığı (pg_cron, pg_net, vault, pgroonga).
+1. Resmi Supabase Postgres imajında boş DB'ye 278 dosyalık zincir (9 Aralık sayımı); uzantı varlığı (pg_cron, pg_net, vault, pgroonga).
 2. Canlı dökümün (281 MB) yerelde restore süresi ve satır sayısı kıyası.
 3. Görsel kaynağı çelişkisi (Supabase storage mı R2 mi).
 4. src'de Realtime, imgproxy kullanımı (kapatılabilir servisler).
@@ -150,5 +150,5 @@ elle geri taşınır; bu yüzden geri dönüş kararı duman testinde verilir, t
 
 - ALT-248: katalog tablolarında service_role TRUNCATE kapıları atlıyor.
 - ALT-249: `admin_audit_log` geniş grant.
-- ALT-245 M1/M2: yeni hedefe uygulanmayı bekliyor.
+- ALT-245 M1/M2: 9 Aralık'ta birleşti ve canlıya uygulandı; taşımada canlı şemayla gelir.
 - ALT-250: görsel deposu çelişkisi — çözüldü (canlı = Supabase storage, yeni site = R2; §5).
