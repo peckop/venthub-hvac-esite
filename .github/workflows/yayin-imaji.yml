@@ -16,6 +16,11 @@ on:
       - .dockerignore
       - .github/workflows/yayin-imaji.yml
       - next.config.mjs
+      # ALT-261: kilit ve çalışma alanı değişikliği canlı imajın kurulumunu etkiler; apps/** .dockerignore'da olsa da
+      # imajın onu gerçekten dışladığı PR'da sınanır (ilk kez master'da değil).
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - 'apps/**'
   # master'a HER birleşme yeni imaj üretir (kaynak kodu değişince imaj da değişmeli; yol süzgeci yalnız PR'da kalır).
   push:
     branches: [master]

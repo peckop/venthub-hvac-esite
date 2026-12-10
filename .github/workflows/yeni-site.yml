@@ -1,0 +1,76 @@
+name: Yeni site
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ALT-261 (Dalga 0) — yeni sitenin (apps/site) kendi kapısı. Plan: docs/plans/yeni-site-ortak-temel-2026-12-10.md §2.1, §5.
+#
+# Kök kapılar (tsc, ESLint, Vitest, canlı imaj) apps/'i TARAMAZ; yeni uygulama yalnız burada denetlenir.
+# `paths:` süzgeci YOK, bilinçli: zorunlu yapılınca ilgisiz PR'ı kilitler, zorunlu değilken yeşili kanıt değildir.
+# Bunun yerine iş her PR'da koşar ve İÇERİDE bakar: apps/site, şema tipi ya da bu dosya değişmediyse hızlı çıkar.
+# Kanıt (iki yönlü sabotaj): apps/site'ta tip hatası → bu iş kırmızı, kök `ci` yeşil; src'de tip hatası → tersi.
+# ══════════════════════════════════════════════════════════════════════════════
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# Depo PUBLIC: `permissions:` yazılınca varsayılanlar düşer, `contents: read` ZORUNLU.
+permissions:
+  contents: read
+
+concurrency:
+  group: yeni-site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  yeni-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # PR'da yalnız ilgili yollar değiştiyse ağır adımlar koşar; master push ve elle tetikte her zaman koşar.
+      - name: Degisiklik var mi
+        id: degisti
+        env:
+          OLAY: ${{ github.event_name }}
+          TABAN: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$OLAY" != "pull_request" ]; then
+            echo "kos=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only "$TABAN" HEAD | grep -qE '^(apps/site/|src/types/database\.types\.ts$|\.github/workflows/yeni-site\.yml$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$)'; then
+            echo "kos=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::yeni site: ilgili yol değişmedi, denetim atlandı"
+            echo "kos=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup pnpm
+        if: steps.degisti.outputs.kos == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+
+      - name: Setup Node
+        if: steps.degisti.outputs.kos == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        if: steps.degisti.outputs.kos == 'true'
+        run: pnpm install --prefer-offline --config.allow-scripts true
+
+      - name: Tip denetimi (apps/site)
+        if: steps.degisti.outputs.kos == 'true'
+        run: pnpm exec tsc -p apps/site/tsconfig.json --noEmit
