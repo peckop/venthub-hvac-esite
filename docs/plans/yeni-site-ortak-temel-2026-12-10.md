@@ -1,7 +1,8 @@
 # Yeni site (vitrin + panel/ERP) ortak temel planı
 
 Kart: ALT-260 (ALTYAPI) · Emir: OPS-180 (10 Aralık 2026) · Durum: **PLAN — kod yok, OPS onayı bekliyor**
-Yazan: ALTYAPI · Tarih: 2026-12-10 · Çürütme: §11
+Yazan: ALTYAPI · Tarih: 2026-12-10 · Çürütme: §11 · **OPS onayı 10 Aralık; K20 aynı depo, K18 departmanlar yazar,
+K2 Yol A. Dalga 0 kartı ALT-261.**
 
 **Yöneten cetveller:** `docs/standards/erp-workspace-design-standard.md` (tek kabuk, paket ≠ rol, görünürlük sunucuda),
 `docs/standards/rendering-cache-standard.md` (tazeleme yolu), `docs/standards/quote-standard.md` (teklif durum makinesi,
@@ -157,7 +158,8 @@ apps/site/
 Prototipte 155 bileşenin JSX kaynağı yok; yalnız derlenmiş `bundle.js` var. Manifest kaynak yollarını ve özetlerini
 (151 `sourceHashes`) taşıyor, yani kaynaklar Design tarafında bir yerde üretilmiş.
 
-**Yol A (önerilen): kaynakları Vitrin-ERP sohbetinden almak.** OPS köprüsüyle (ERP/vitrin ekran işi o sohbete gider)
+**Sonuç (K2, 10 Aralık): Yol A.** Vitrin-ERP 138 `.jsx` kaynağı verdi, 137'si pakete birebir eşleşti (ayrıntı K2).
+**Yol A: kaynakları Vitrin-ERP sohbetinden almak.** OPS köprüsüyle (ERP/vitrin ekran işi o sohbete gider)
 `components/**/*.jsx` dışa aktarımı istenir (`tokens.json` zaten diskte); özetler manifestteki `sourceHashes` ile eşleşmeli.
 Design projesi 14 Aralık'ta kapanıyor (OPS-228): **bu istek Dalga 0'dan önce, 14 Aralık'tan önce yapılmalı.**
 Kaynak gelirse dönüşüm mekaniktir: JSX → TSX, prop tipleri, token sınıfları, `'use client'` yalnız etkileşimli
@@ -330,24 +332,17 @@ DB'de tetik/DEFINER davranışı:
 
 ## 4. Sayfa bölüşümü (77 ekran; aynı anda en çok 4 departman)
 
-**Bu tablo K18'e (§6) koşulludur.** Recep sayfaları Vitrin-ERP sohbetinin modül başına PR'la yazmasını seçerse
-(OPS-672 önerisi) aşağıdaki dalga, ekran ve sıra aynen kalır; değişen yalnız roldür: departman sütunları "yazar"
-değil "okur/denetler" olur (sahip departman PR'ı okur, alan kurallarını doğrular ve §5 kapısından geçirir), ALTYAPI
-ortak kalıbı, migration'ları ve kapıyı taşır, OPS birleştirir. Dört departman sınırı bu durumda aynı anda açık
-denetim şeridi sayısıdır. Departmanlar seçilirse tablo yazıldığı gibi geçerlidir.
+**Sayfaları departmanlar yazar (K18 kararı, 10 Aralık).** Ürün, Tasarım, Admin ve Satış alt ajan ve maestro
+dalgalarıyla yazar; her departman kendi PR'ını §5 kapısından geçirip birleştirir. **Vitrin-ERP** şartname, kaynak
+(DS arşivi, prototip) ve kural sınamalarının (ör. `sinama_s11.py`) sahibidir; biten ekranı prototiple karşılaştırır
+(§5.8'in insan yarısı) ve bulguyu OPS üzerinden sahibe verir. ALTYAPI ortak kalıbı, migration'ları ve kapıyı taşır.
 
-Vitrin-ERP seçeneğinin açık kalan beş maddesi (ikinci çürütme); K18 Recep'e bunlarla birlikte sunulur:
-1. **Süre:** §2.5 aynı sohbetten kaynağı 14 Aralık'tan önce çekmeyi istiyor, K18 sohbeti Dalga 1-4 boyunca yazar
-   yapıyor. Sohbetin 14 Aralık'tan sonra çalışmaya devam ettiği kanıtlanmalı (OPS ölçer).
-2. **Kapı PR bazında:** kapı sayfa PR'ı başına CI'da koşar (§5 koşu yeri); sahip departman okur, ALTYAPI kapının
-   kendisini korur.
-3. **Migration yol kapısı:** dış yazarın PR'ı `supabase/migrations/**`, `.github/**`, `Dockerfile`, kök ayarlara
-   dokunamaz; CODEOWNERS ya da yol kontrolü işi bunu kırmızı yapar. Migration'lar yalnız ALTYAPI'nin ERP-n PR'larında
-   (kural 13).
-4. **Yazma yolu ve kimlik:** sohbetin depoya nasıl yazdığı (dal, PR, yazar kimliği), kartın ve `Kanban:` satırının
-   kimde olduğu, şerit claim'i tanımlanır; bir erişim belirteci gerekiyorsa o hesap ve izin kararı Recep'indir.
-5. **Birleştirme sahibi:** "OPS birleştirir" filo kuralındaki "departman kendi PR'ını birleştirir" kuralının istisnası
-   olarak yazılır (ALTYAPI-kurallar).
+**Deneme:** bir modülde Vitrin-ERP'nin kodu PR ile yazması ölçülecek; modülü OPS seçip bildirir. O modülde
+ikinci çürütmenin beş maddesi geçerlidir: sohbetin çalışma süresi, PR bazında kapı, yol kapısı (dış yazarın PR'ı
+`supabase/migrations/**`, `.github/**`, `Dockerfile`, kök ayarlara dokunamaz; migration'lar yalnız ALTYAPI'nin ERP-n
+PR'larında, kural 13), yazma yolu ve kimlik (bir erişim belirteci gerekirse hesap ve izin kararı Recep'in),
+birleştirme sahibi (deneme modülünde sahip departman okur ve birleştirir). Ölçü: aynı dalgadaki departman modülüyle
+süre, kapı kırmızısı sayısı ve prototip fark sayısı karşılaştırılır.
 
 Departmanlar: **Ürün** (vitrin sayfaları), **Tasarım** (bileşen ve görünüş), **Admin** (panel/ERP), **Satış** (teklif,
 sepet, ödeme). ALTYAPI her dalganın ortak kapısını koşar ve dalgalar arası birleştirmeyi yapar; sayfa yazmaz.
@@ -451,7 +446,7 @@ okumasıdır. Dalga 0 teslimi bu iki işin çalıştığını sabotajla gösteri
 | No | Karar | Kimin | Tuttuğu dalga | Önerim |
 |---|---|---|---|---|
 | K1 | Teklif ve sipariş nerede: mevcut `venthub_quotes`/`venthub_orders` genişletilir mi, yoksa ERP `belge`'ye mi | Recep (OPS üzerinden); `quote-standard.md` sahibi okur | ERP-2, Satış ve Admin Dalga 2 | **Mevcut tablolar genişletilir**; `belge` yalnız irsaliye, fatura, alış, satınalma, mal kabul, servis. `onay_bekliyor` ve `kismi_siparis` `quote-standard.md` değişikliğiyle eklenir (§3) |
-| K2 | Tasarım sistemi kaynağı: Yol A (sohbetten JSX) mı Yol B (paketten geri kurma) mı | OPS (Vitrin-ERP sohbetine soru) | Dalga 1 Tasarım | Yol A; istek 14 Aralık'tan önce |
+| K2 | Tasarım sistemi kaynağı: Yol A (sohbetten JSX) mı Yol B (paketten geri kurma) mı | OPS (Vitrin-ERP) | Dalga 1 Tasarım | **Sonuç: Yol A** (VRP-20). 155 bileşen, 138 `.jsx`, kaynaksız 0, 122 `d.ts`, 20 token dosyası + `tokens.json` + manifest; arşiv 480 dosya, canlı DS'den sha256 ile alındı. 138 kaynak yeniden derlenip pakete karşı denendi: 137 aynı; `components/data/DataTable.jsx` (`sagSutun` yalnız pakette) VRP-21'de düzeltilip arşiv yeniden üretilecek (OPS-680). Kalan şart: arşiv diskte, yolu ve dosya sayımı OPS'tan |
 | K3 | Farklı önekte aynı son parçalı adresler (döküm §4) | Recep | Dalga 0 rota çakışma kuralı | Önek farklıysa izinli, aynı önek altında yasak |
 | K4 | E4 telefon teklif formu tam mı sade mi | Recep | Satış Dalga 2 (TeklifFormu) | — |
 | K5 | Sevkiyat A/B/C | Recep | Satış Dalga 3 (PanelSevkiyat) | — |
@@ -460,14 +455,14 @@ okumasıdır. Dalga 0 teslimi bu iki işin çalıştığını sabotajla gösteri
 | K8 | KDV "Varsayımlar" bölümü | Recep + Muhasebe | Admin Dalga 3 (PanelKdvHazirlik) | — |
 | K9 | Alan sözlüğü ekranı üst menüye | Recep | Admin Dalga 4 (YonetimSozluk); kabuk menüsü veri olduğu için Dalga 0'ı tutmaz | — |
 | K10 | Belge-Kabugu boş | Tasarım/sohbet | Tasarım Dalga 2 | — |
-| K11 | s11 sınama beklentisi | OPS (ne olduğu dökümde açık değil) | bilinmiyor; Dalga 0'da OPS'tan netleşir | — |
+| K11 | s11 sınama beklentisi | Vitrin-ERP (OPS-681) | Admin Dalga 3 (Cari ekranları) | **Netleşti:** Cari'deki `arac/sinama_s11.py`; üç beklentisi prototiple tutmuyor, VRP-21'de düzeltiliyor. Düzeltilmiş betik Cari ekranlarının davranış eşlik testine girdi olur |
 | K12 | Aynı anahtarda farklı sözlük değeri (TR 11, EN 24) | Ürün + Admin | Dalga 0 parite kapısı (o anahtarlar beklemede) | — |
 | K13 | Admin moderator/viewer rol içeriği (HRT-90) | Recep | Dalga 0 yetki matrisi (rol adları belli, izinler değil) | Varsayılan: viewer salt okur, moderator içerik |
 | K14 | `product_costs` (maliyet) yeni şemada nerede | Recep | Admin Dalga 2 (PanelUrun) | — |
 | K15 | Tailwind 3.4 mü 4 mü | ALTYAPI | Dalga 0 | ölçülüp tek satır |
 | K16 | G'de eski admin (sipariş, iade, kupon, kullanıcı) eski uygulamada `/admin` yolunda **geçici** yaşar mı | Recep | G günü; Dalga 0 topoloji denemesi | Yaşar, ama tarihli. **Kapanış şartı:** yeni paneldeki dört karşılık (Siparişler, İadeler, Kuponlar, Kullanıcılar) Admin Dalga 4'e eklenir; tasarımları Vitrin-ERP'den OPS ister (prototipte yok). **Kapanış ölçüsü:** dört ekran yeni panelde kabul edilmiş ve ters vekil günlüğünde `/admin/**` isteği 7 gün boyunca 0; o gün eski uygulama kapanır, en geç G+30. K16 "hayır" çıkarsa dört ekran G'nin şartı olur (geçiş kitabı §1) |
-| K18 | Sayfaları kim yazar: Vitrin-ERP sohbeti modül başına PR mı (OPS-672 önerisi), departmanlar mı | Recep | Dalga 1-4 | Vitrin-ERP yazar; ALTYAPI ortak kalıp, migration ve kapı; departmanlar PR'ı okur ve kapıdan geçirir; OPS birleştirir |
-| K20 | Depo: aynı depo `apps/site` mı, yeni depo mu (OPS-678) | Recep | Dalga 0 (kök ayırma PR'ı karar gelene kadar başlamaz) | Aynı depo (§2.1: tek veritabanı ve migration zinciri, filo altyapısı, paylaşılan sözleşme ve tipler); yeni depo seçilirse §2.1 ayırma tablosu düşer, yerine tip kopyası + drift kapısı ve migration'ların yalnız bu depoda kalması kuralı yazılır |
+| K18 | Sayfaları kim yazar (OPS-672) | Recep | Dalga 1-4 | **Karar 10 Aralık: departmanlar yazar**; Vitrin-ERP şartname, kaynak ve kural sınamalarının sahibi, biten ekranı prototiple karşılaştırır; bir modülde Vitrin-ERP'nin PR ile yazması deneme olarak ölçülür (§4) |
+| K20 | Depo (OPS-678) | Recep | Dalga 0 | **Karar 10 Aralık: aynı depo, `apps/site`** (§2.1) |
 | K19 | Stokun tek kaynağı: hareket tablosu, `katalog_model_stok` türetilmiş özet (§3) | ALTYAPI + Satış (OPS onayı) | Dalga 2 | Hareket tablosu kaynak |
 | K17 | Prototipteki üç geri kenar (`onay_bekliyor→taslak` iki türde, `faturalandi→sevk_edildi`) | Recep + Muhasebe | ERP-2, ERP-3 | Geri kenar yerine iptal/iade kaydı (kural 11); istisna gerekiyorsa yazılı |
 | Kapalı | 21-ekran (taşınmaz), OPS-671 (VRP-17'de verildi) | — | — | — |
