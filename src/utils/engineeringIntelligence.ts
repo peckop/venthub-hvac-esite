@@ -146,7 +146,8 @@ export const generateEngineeringSummary = (product: Product): EngineeringInferen
 
   // 1. Ses Analizi (F5-B W3.2: legacy products.noise_level kolonu her zaman NULL —
   // gerçek veri technical_specs.noise_level_db_a anahtarında, bkz. prod key envanteri)
-  const noiseValue = specs.noise_level_db_a;
+  // OPS-632: tek ürün özeti — kıyas yok; önce yeni alan (3 metrede ses basıncı), yoksa eski alan.
+  const noiseValue = specs.noise_lpa_3m_db ?? specs.noise_level_db_a;
   if (noiseValue !== undefined && noiseValue !== null) {
     const numericNoise = typeof noiseValue === 'string'
       ? parseFloat(noiseValue.replace(/[^0-9.]/g, ''))

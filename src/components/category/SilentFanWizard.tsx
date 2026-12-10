@@ -624,7 +624,10 @@ function OneriKarti({
         </div>
         {aday.sesDbA != null && (
           <div className="flex justify-between">
-            <dt className="text-steel-gray">{t('silentFanWizard.cardNoise')}</dt>
+            {/* OPS-632: etiket ölçüm türünü söyler (3 metrede ses basıncı ya da üretici beyanı). */}
+            <dt className="text-steel-gray">
+              {aday.sesOlcumu === 'basinc3m' ? t('silentFanWizard.cardNoise3m') : t('silentFanWizard.cardNoise')}
+            </dt>
             <dd className="font-bold text-industrial-gray">{aday.sesDbA} {t('silentFanWizard.unitDbA')}</dd>
           </div>
         )}
