@@ -75,8 +75,7 @@ export default defineConfig({
     // Burada kalsaydı `ci`'nin Test adımı onu sunucusuz toplayıp kırmızı verirdi.
     // Eskiden buradaydı ve `describe.skipIf` ile SIFIR test topluyordu — yani
     // kilit hiç koşmadı ve kontrol listesinde yeşil göründü.
-    // apps/**: yeni site (ALT-261) kendi Vitest'ini taşır. `include` EKLENMEZ: eklenirse supabase/functions ve e2e testleri sessizce düşer (INV-TEST-KOSU-1).
-    exclude: ['**/node_modules/**', '**/dist/**', 'apps/**', 'tests/e2e/empirical_*.test.ts', 'tests/smoke/**', ...dunyaDurumu.exclude],
+    exclude: ['**/node_modules/**', '**/dist/**', 'tests/e2e/empirical_*.test.ts', 'tests/smoke/**', ...dunyaDurumu.exclude],
     ...(dunyaDurumu.include ? { include: dunyaDurumu.include } : {}),
     ...(shardInclude ? { include: shardInclude } : {}),
     // Use threads pool (default) for better stability on Windows/CI
