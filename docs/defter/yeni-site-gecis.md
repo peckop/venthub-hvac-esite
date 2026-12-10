@@ -28,7 +28,7 @@ kapsam ve sıra için devredildi, sözleşme ve şart kataloğu olarak geçerlid
 | Barındırma kuralı? | `docs/standards/barindirma-standard.md` |
 | Adres kuralı ve eski adreslerden 308? | `docs/standards/adres-semasi-standard.md` §1A, `docs/defter/urun-adres.md`, `docs/plans/rec-300-adres-esleme/README.md` |
 | Yeni sitenin uyacağı 10 sözleşme ve 99 şart? | `docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md` §2, §3 (Dalga 0'da yeni-site-standard'a taşınır) |
-| Satış kipi tek anahtar, şirket açılış günü? | `docs/standards/satis-kipi-gecis-standard.md` §8 ve 4. bölüm karar 4 |
+| Satış kipi tek anahtar, şirket açılış günü? | `docs/standards/satis-kipi-gecis-standard.md` §8 ve 4. bölüm 2026-11-06 karar 4 |
 | Arama sıralaması geçişte nasıl korunur, dizin? | `docs/defter/geo-seo-dizin.md`; `docs/plans/seo-transition-blueprint.md` (Haziran planı, yeni siteye uyarlanmadı; GEO-SEO) |
 
 Açık, Altyapı'da (OPS-685 hüküm tablosundan iletildi): geçiş kitabının ALT-260 ile çelişkileri (§8 ayrı depo önerisi, tek imaj, iskelet süresi,
@@ -71,7 +71,7 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 | 2026-11-09 | Dizin süreci ve adres süreci kendi alt defterlerine alındı; bu defter ikisini tek süreç altında toplar | `urun-adres.md`, `geo-seo-dizin.md` (pilot) | OPS-258 |
 | 2026-11-09 | Departman defter düzeni kuruldu; bu defter OPS'un ilk defteri | `departman-defter-standard.md`, manifest | OPS-258, HRT-128 |
 | 2026-11-06 | Yol haritası ve Design eksik listesi yazıldı (7 karar, A/B/C eksikleri); o gün depoda değil OPS çalışma ağacındaydı, bu defter onları depoya alır | Aşağıdaki 3. ve 4. bölüm | OPS-180 |
-| 2026-11-02 | Yeni sitenin adres şeması kararı verildi | 4. bölümde karar 7 | OPS-180 |
+| 2026-11-02 | Yeni sitenin adres şeması kararı verildi | 4. bölümde 2026-11-02 karar 7 | OPS-180 |
 | 2026-11-01 | Yeni site geçiş planı ve katalog şeması taslağı yazıldı | `docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md` | OPS-180 |
 
 ## 2 Envanter
@@ -99,7 +99,7 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 | A5a | İçerik projesinde kalanlar: NIC AT ailesinin 8 ürününün özeti boş, 51 ürünün seri kaydı yok, SEA-61102010 adı boş | Açık | OPS-219 |
 | A5b | Kanal tipi fan kategori sayfası önerisi: yuvarlak ve dikdörtgen kesit ayrımı, çeşit tablosu, teklif metni, aileler arası denge | Öneri | OPS-220 |
 | A5c | Aynı ürün iki SKU anahtarıyla: Design'daki 40 EDF modeli hem önekli (VRT-EDF-xxx) hem öneksiz (EDF-xxx) kayıtlı, UnoPIM önekli olanı kullanıyor; DAN-80141 de aynı (Design hem AVE-80141 hem DAN-80141). Kanonik olan önekli kod; Design 7 Kasım'da çözdü (A4). UnoPIM'deki 1165 ürünün hepsinin Design'da adresi var | Kapandı 7 Kasım | KTL-82 |
-| A6 | Teklif kipi metinleri: fiyatı olmayan ürünlerde "Teklif iste"; kapsam liste fiyatı olmayan 822 ürün | Karar verildi (4. bölüm 4) | Design |
+| A6 | Teklif kipi metinleri: fiyatı olmayan ürünlerde "Teklif iste"; kapsam liste fiyatı olmayan 822 ürün | Karar verildi (4. bölüm, 2026-11-06 karar 4) | Design |
 
 ### B. Design'ın kendi açık listesi (devir öncesi)
 
