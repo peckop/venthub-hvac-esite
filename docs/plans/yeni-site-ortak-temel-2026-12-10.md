@@ -159,6 +159,12 @@ Prototipte 155 bileşenin JSX kaynağı yok; yalnız derlenmiş `bundle.js` var.
 (151 `sourceHashes`) taşıyor, yani kaynaklar Design tarafında bir yerde üretilmiş.
 
 **Sonuç (K2, 10 Aralık): Yol A.** Vitrin-ERP 138 `.jsx` kaynağı verdi, 137'si pakete birebir eşleşti (ayrıntı K2).
+**Yol A: kaynak diskte, yol bu (10 Aralık, OPS-679/OPS-680, VRP-21):** çalışma makinesinin Belgeler klasöründe `venthub-ds-kaynak-2026-12-10/` (depo dışı; tam yol OPS kaydında,
+zip sha256 `0f6d10ca534bf750…`, açılmışı `acik/`). Ölçüldü: 409 dosya; 155 bileşen 138 `.jsx`'te (hepsi
+`acik/tasarim-sistemi/components/`), 122 `d.ts`, 20 token CSS, `tokens.json`, `_ds_manifest.json`; kaynak = paket 138/138
+(`components/data/DataTable.jsx` içinde `sagSutun` düzeltmesi var). Denetim aracı `acik/araclar/kaynak-paket-denetimi.js`.
+⚠ DataTable düzeltmesi yalnız arşivde; canlı tasarım sistemine yayın izni reddedildiği için canlıda eski hâli duruyor.
+Dalga 1 kaynağı **arşivden** alır, canlı DS'den değil.
 **Yol A: kaynakları Vitrin-ERP sohbetinden almak.** OPS köprüsüyle (ERP/vitrin ekran işi o sohbete gider)
 `components/**/*.jsx` dışa aktarımı istenir (`tokens.json` zaten diskte); özetler manifestteki `sourceHashes` ile eşleşmeli.
 Design projesi 14 Aralık'ta kapanıyor (OPS-228): **bu istek Dalga 0'dan önce, 14 Aralık'tan önce yapılmalı.**
@@ -446,7 +452,7 @@ okumasıdır. Dalga 0 teslimi bu iki işin çalıştığını sabotajla gösteri
 | No | Karar | Kimin | Tuttuğu dalga | Önerim |
 |---|---|---|---|---|
 | K1 | Teklif ve sipariş nerede: mevcut `venthub_quotes`/`venthub_orders` genişletilir mi, yoksa ERP `belge`'ye mi | Recep (OPS üzerinden); `quote-standard.md` sahibi okur | ERP-2, Satış ve Admin Dalga 2 | **Mevcut tablolar genişletilir**; `belge` yalnız irsaliye, fatura, alış, satınalma, mal kabul, servis. `onay_bekliyor` ve `kismi_siparis` `quote-standard.md` değişikliğiyle eklenir (§3) |
-| K2 | Tasarım sistemi kaynağı: Yol A (sohbetten JSX) mı Yol B (paketten geri kurma) mı | OPS (Vitrin-ERP) | Dalga 1 Tasarım | **Sonuç: Yol A** (VRP-20). 155 bileşen, 138 `.jsx`, kaynaksız 0, 122 `d.ts`, 20 token dosyası + `tokens.json` + manifest; arşiv 480 dosya, canlı DS'den sha256 ile alındı. 138 kaynak yeniden derlenip pakete karşı denendi: 137 aynı; `components/data/DataTable.jsx` (`sagSutun` yalnız pakette) VRP-21'de düzeltilip arşiv yeniden üretilecek (OPS-680). Kalan şart: arşiv diskte, yolu ve dosya sayımı OPS'tan |
+| K2 | Tasarım sistemi kaynağı: Yol A (sohbetten JSX) mı Yol B (paketten geri kurma) mı | OPS (Vitrin-ERP) | Dalga 1 Tasarım | **Sonuç: Yol A** (VRP-20). 155 bileşen, 138 `.jsx`, kaynaksız 0, 122 `d.ts`, 20 token dosyası + `tokens.json` + manifest; arşiv 480 dosya, canlı DS'den sha256 ile alındı. 138 kaynak yeniden derlenip pakete karşı denendi: 137 aynı; `components/data/DataTable.jsx` (`sagSutun` yalnız pakette) VRP-21'de düzeltildi, arşiv yeniden üretildi (OPS-680): 409 dosya (480 VRP-20 sayımıydı), kaynak = paket 138/138. **Şart kapandı:** arşiv diskte, yol §2.5'te |
 | K3 | Farklı önekte aynı son parçalı adresler (döküm §4) | Recep | Dalga 0 rota çakışma kuralı | Önek farklıysa izinli, aynı önek altında yasak |
 | K4 | E4 telefon teklif formu tam mı sade mi | Recep | Satış Dalga 2 (TeklifFormu) | — |
 | K5 | Sevkiyat A/B/C | Recep | Satış Dalga 3 (PanelSevkiyat) | — |
