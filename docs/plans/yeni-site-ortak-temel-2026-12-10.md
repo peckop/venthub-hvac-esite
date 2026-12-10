@@ -381,6 +381,13 @@ Taşınmayan: eski paneldeki 21 "-yeni" kalıp ekranı, `nasil-teklif`. Planlı 
 denetimi (REC-461), K1-K12 (OPS-56), gözlem ve yayın eki (observability), geçiş kitabı §1 şartları.
 **Dalga 6 (G sonrası):** eski vitrin kodu ve testlerinin mekanik silinmesi (karar 413), kullanılmayan admin
 ekranlarının `admin_audit_log` sorgusuyla bulunması.
+- **Sahibi:** ALTYAPI (silme PR'ları, derleyici hatasıyla test temizliği); Ürün silinen sayfa listesini okur.
+- **Süre:** geri dönüş penceresi kapanınca başlar, çünkü geçiş kitabı §6 durum A'nın geri dönüşü eski vitrin koduna
+  dayanır ve §7 eski sunucuyu 14 gün tutar. Başlangıç G+14, bitiş **en geç G+21** (5 iş günü).
+- **Bitiş ölçüsü:** (1) `src/app/[lang]` altında, eski admin dışında `page.tsx` sayısı 0; (2) `src/views` altındaki
+  vitrin klasörleri (`category`, `knowledge`, `checkout`, `calculators`, `legal`, `support` ve benzerleri) 0 dosya;
+  (3) silinen koda import eden test 0 (kök `tsc` yeşil); (4) kök CI yeşil. Sayım komutu `yeni-site-standard.md`'ye
+  yazılır, kartın kanıt komutu olur.
 
 Süre tahmini (ölçülmedi): Dalga 1-4 her biri 5 iş günü; DS Yol B'ye düşerse Dalga 1 ve 2 ikişer katına yaklaşır.
 Dalga 2 ve 3'ün başlaması ERP migration'larının Recep sözüyle birleşmesine bağlıdır (§3 tablosu); söz gecikirse o
@@ -436,8 +443,9 @@ okumasıdır. Dalga 0 teslimi bu iki işin çalıştığını sabotajla gösteri
 | K13 | Admin moderator/viewer rol içeriği (HRT-90) | Recep | Dalga 0 yetki matrisi (rol adları belli, izinler değil) | Varsayılan: viewer salt okur, moderator içerik |
 | K14 | `product_costs` (maliyet) yeni şemada nerede | Recep | Admin Dalga 2 (PanelUrun) | — |
 | K15 | Tailwind 3.4 mü 4 mü | ALTYAPI | Dalga 0 | ölçülüp tek satır |
-| K16 | G'de eski admin (sipariş, iade, kupon, kullanıcı) eski uygulamada `/admin` yolunda yaşar mı; yeni panel karşılıkları ne zaman | Recep | G günü; Dalga 0 topoloji denemesi | Yaşar; yeni panel karşılıkları ayrı iş |
+| K16 | G'de eski admin (sipariş, iade, kupon, kullanıcı) eski uygulamada `/admin` yolunda **geçici** yaşar mı | Recep | G günü; Dalga 0 topoloji denemesi | Yaşar, ama tarihli. **Kapanış şartı:** yeni paneldeki dört karşılık (Siparişler, İadeler, Kuponlar, Kullanıcılar) Admin Dalga 4'e eklenir; tasarımları Vitrin-ERP'den OPS ister (prototipte yok). **Kapanış ölçüsü:** dört ekran yeni panelde kabul edilmiş ve ters vekil günlüğünde `/admin/**` isteği 7 gün boyunca 0; o gün eski uygulama kapanır, en geç G+30. K16 "hayır" çıkarsa dört ekran G'nin şartı olur (geçiş kitabı §1) |
 | K18 | Sayfaları kim yazar: Vitrin-ERP sohbeti modül başına PR mı (OPS-672 önerisi), departmanlar mı | Recep | Dalga 1-4 | Vitrin-ERP yazar; ALTYAPI ortak kalıp, migration ve kapı; departmanlar PR'ı okur ve kapıdan geçirir; OPS birleştirir |
+| K20 | Depo: aynı depo `apps/site` mı, yeni depo mu (OPS-678) | Recep | Dalga 0 (kök ayırma PR'ı karar gelene kadar başlamaz) | Aynı depo (§2.1: tek veritabanı ve migration zinciri, filo altyapısı, paylaşılan sözleşme ve tipler); yeni depo seçilirse §2.1 ayırma tablosu düşer, yerine tip kopyası + drift kapısı ve migration'ların yalnız bu depoda kalması kuralı yazılır |
 | K19 | Stokun tek kaynağı: hareket tablosu, `katalog_model_stok` türetilmiş özet (§3) | ALTYAPI + Satış (OPS onayı) | Dalga 2 | Hareket tablosu kaynak |
 | K17 | Prototipteki üç geri kenar (`onay_bekliyor→taslak` iki türde, `faturalandi→sevk_edildi`) | Recep + Muhasebe | ERP-2, ERP-3 | Geri kenar yerine iptal/iade kaydı (kural 11); istisna gerekiyorsa yazılı |
 | Kapalı | 21-ekran (taşınmaz), OPS-671 (VRP-17'de verildi) | — | — | — |
@@ -504,7 +512,7 @@ Sayım: 16 + 12 + 1 + 32 + 10 + 4 + 7 + 1 = 83 (OPS-180 notundaki listeyle bireb
 sohbetinden **alınmış** ya da alınamayacağı netleşip Yol B kararı verilmiş olur; "istek gönderildi" yetmez. (b) Prototip
 yerel kopyası s-77..81 farklarıyla (s-81 Servis zaman çizelgesi dahil) güncellenip depo dışı kalıcı yere alınmış olur.
 
-**Dalga 0 başlar:** (1) OPS bu planı onaylar; (2) BELLEK uyarısı yoktur ya da OPS `pnpm install` için onay verir.
+**Dalga 0 başlar:** (1) OPS bu planı onaylar; (2) K20 (depo) kararı verilmiştir; (3) BELLEK uyarısı yoktur ya da OPS `pnpm install` için onay verir.
 Dalga 0'ın ilk PR'ı kök ayırmadır (§2.1) ve sabotaj kanıtı olmadan yeni uygulama kodu yazılmaz.
 
 **Dalga 1 başlar (dört departman paralel):** Dalga 0 teslimi önizlemede açılıyor ve CI'da yeşil; `yeni-site-standard.md`
