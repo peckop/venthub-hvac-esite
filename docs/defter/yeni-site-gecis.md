@@ -39,12 +39,13 @@ durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11
 
 | Parça | Ne | Alt defter ya da kart |
 |---|---|---|
-| Design | Claude Design'daki "Venthub New" projesi yeni sitenin ve panelin kaynağı; eksiklerini Recep yaptırır, eksik listesini OPS verir; OPS Design'a kendiliğinden şart ya da kural yazmaz | 2. bölüm B; kart OPS-180 |
+| Prototip ve şartname | Yeni sitenin ve panelin prototipi Vitrin-ERP'de (claude.ai sohbeti: vitrin yapıtı + dört ERP bölmesi + Venthub New tasarım sistemi). Vitrin-ERP şartnamenin, kaynağın ve kural sınamalarının sahibidir, her modül için devir paketi verir (ilk paket Teklif). Claude Design 14 Aralık'ta kapanıyor; tasarım sistemi kaynak arşivi depo dışında, OPS'ta | OPS-672, OPS-679, OPS-683; ALT-260 §2.5 |
+| Kod | Yeni site aynı depoda, `apps/site` altında; sayfaları departmanlar dalga dalga yazar (Dalga 0 ortak temel Altyapı, Dalga 1 Ürün, Tasarım, Admin, Satış); her dalganın sonunda ortak kapı koşar | ALT-260, ALT-261 |
 | Kurumsal belgeler | Basılı/PDF belgelerin (teklif, sipariş onayı, fatura, irsaliye, makbuz, mutabakat, satınalma seti, e-postalar) sahibi ayrı Design projesi "VentHub Kurumsal Belgeler"; panel kopyayı alır ve kaydı tek `veri` alanıyla verir | 4. bölüm (18 Kasım); TSR-27, OPS-334 |
 | Adres | Tek önek şeması, eski adreslerin yeni adreslere 308 yönlendirmesi | `docs/defter/urun-adres.md`; URN-157, ALT-177, SEO-76 |
 | UnoPIM / ürün verisi | Ürün verisinin tek kaynağı; Design ile sayı farkı ve görselsiz ürünler | KTL-82 (Katalog); 2. bölüm A |
-| Arka uç | Veritabanı, sipariş, teklif, ödeme, sunucu fonksiyonları canlıdan olduğu gibi alınır | OPS-180 (kapsam: yeni site mevcut arka uca bağlanır) |
-| Önizleme | `onizleme.venthub.com.tr` (Cloudflare); Design her değiştiğinde OPS günceller, kontrol Recep ve OPS birlikte | OPS-180 |
+| Arka uç | Veritabanı, sipariş, teklif, ödeme, sunucu fonksiyonları canlıdan olduğu gibi alınır. Veritabanı Türkiye'de kendi sunucuya taşınıyor (ALT-247). | OPS-180 (kapsam: yeni site mevcut arka uca bağlanır) |
+| Önizleme | `onizleme.venthub.com.tr` (Cloudflare) şimdilik prototip kopyasıdır; Vitrin-ERP her yeni sürüm verdiğinde OPS günceller. Dalga 0 bitince yeni sitenin kendi önizlemesi gelir (noindex) | OPS-661, ALT-260 §2 |
 | Dizin | Yeni sitenin arama motorlarında görünmesi, eski adreslerin dizindeki karşılıkları | `docs/defter/geo-seo-dizin.md`; SEO-76 |
 
 ## 1 Ne yaptık
