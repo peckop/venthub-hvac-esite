@@ -81,21 +81,28 @@ yeni uygulamayı yutar. Next 15.5 ile 16'nın aynı kilitte durması sorun deği
 | `tsconfig.json:31-46` | `include: **/*.ts(x)`, `apps` dışlanmıyor | `exclude`'a `apps/**` |
 | `Dockerfile:23-26, 42` | `COPY . .` + `next build` | `.dockerignore`'a `apps/`; canlı imaj Next 16'yı kurmaz |
 | `eslint.config.cjs:124` | ignore listesinde `apps/**` yok | eklenir; `apps/site` kendi ESLint'ini taşır |
-| `vitest.config.ts:78` | `include` yok, `@` → `src` | kök `include` `src/**`, `scripts/**` ile sınırlanır; `apps/site` kendi Vitest'i |
+| `vitest.config.ts:78` | `include` yok, `@` → `src` | `include` **eklenmez** (eklense `supabase/functions` 16, `tests/e2e` 13, `e2e/` 1 test sessizce düşer, INV-TEST-KOSU-1); yalnız `exclude`'a `apps/**`; `apps/site` kendi Vitest'i |
 | `test-kosu-kapsami.test.ts:96` | dışlama `VITEST_DISI` tablosunda istenir | `apps/**` satırı gerekçesiyle |
 | `test-sec.cjs:131` | `KOD_YUZEYLERI`'nde `apps/` yok | eklenir; `test:ilgili` yeni uygulamayı seçer |
 | `ci.yml:295` | zorunlu `ci` kök `tsc` | kök iş aynen; yeni uygulama için **her PR'da koşan tek iş**, içeride değişen dosyaya bakar (`paths:` filtresi YOK: zorunlu yapılınca ilgisiz PR'ı kilitler, zorunlu olmayınca kanıt değildir) |
 | `pnpm-workspace.yaml` | **zaten var** (22 override) | `packages: ['.', 'apps/*']` eklenir; kök `package.json`'daki `pnpm` alanı kasıtlı boş kalır (INV-DEP-KARAR-1) |
 | `.github/dependabot.yml` | yalnız `/` | `/apps/site` dizini |
+| `yayin-imaji.yml` (PR süzgeci) | `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `apps/**` süzgeçte yok | üçü eklenir: kilide `apps/site` girdiren PR canlı imajı PR'da derler (`--frozen-lockfile` + `.dockerignore`'lanmış `apps/` ilk kez master'da sınanmasın) |
 | Şema tipi | `tip-drift.mjs:52` ve `supabase:gen` yalnız `src/types/database.types.ts` | tek dosya kalır; `apps/site` tsconfig yol takma adıyla (`@db/*` → `../../src/types/*`) okur, kopya yok |
 
+Ayırma PR'ı `.github/workflows` ve `Dockerfile`'a dokunduğu için kanca/ayar etkili PR sayılır: değişikliği yazmamış
+denetçi alt ajan tam farkı okur, birleştirmeyi ALTYAPI yapar (filo kuralı), hüküm PR'a yazılır.
 Sabotaj kanıtı: `apps/site`'a bilerek tip hatası konur; kök `ci` yeşil, yeni iş kırmızı kalmalı. Tersi de: kök `src`'ye
 tip hatası, yeni iş yeşil, kök kırmızı. İkisi PR'a yazılmadan ayırma bitti sayılmaz.
 
 **İki uygulama, bir alan adı (G'den yeni panel tamamlanana kadar):** eski admin ekranları (§4 E6) eski uygulamada
 kalırsa ters vekil (Coolify Traefik) yol bazlı böler: `/admin/**` ve eski admin API'leri eski uygulamaya, kalan her şey
-yeni uygulamaya. Supabase oturum çerezi aynı alan adında paylaşılır. Bu topoloji ölçülmedi; Dalga 0'da önizleme alt
-alanında denenir (K16).
+yeni uygulamaya. Supabase oturum çerezi aynı alan adında paylaşılır. **Bilinen bedeller (çürütme N3):** iki Next
+uygulaması aynı alanda `/_next/static` ve `/_next/image` yollarında çakışır; Next multi-zones gereği varsayılan
+olmayan uygulamaya (eski admin) `assetPrefix` verilir, yani **eski uygulama yeniden derlenir ve canlı imaj değişir**.
+`src/app/auth/{callback,signout}` ve `sb-claims-cache` çerezi (`middleware.ts:261-278`) yeni uygulamada karşılık
+ister. Geçiş kitabı (satır 24) tek imaj varsayıyor; K16 seçilirse kitap iki imaja göre güncellenir. Bu topoloji
+ölçülmedi; Dalga 0'da önizleme alt alanında denenir ve sonucu K16 Recep'e sunulmadan önce yazılır.
 
 G günü ve sonrası: eski vitrin `src/` altından silinir (karar 413 mekanik temizlik), korunan arka uç kalır. `apps/site`
 kalıcı yerdir; köke taşıma ayrı karardır ve gerekmez.
@@ -213,7 +220,7 @@ gelir; elle `/tr/` yazmak yasak (kural 7).
 - Kimlik: Supabase Auth; rol `app_metadata.user_role` (custom access token hook, `user_profiles.role` kaynağı).
   `raw_user_meta_data` ile yetki kararı yasak (kural 12). Prototip 7 rol = canlı 7 rol: eşleme birebir.
 - Hook bugün JWT'ye yalnız `user_profiles.role` ve `tenant_id` yazıyor; profili olmayan kullanıcıya varsayılan kiracı
-  UUID'si basıyor (`20260602080000_security_hardening_fixes.sql:30`). Modül×eylem izni JWT'ye **girmez** (token'daki
+  UUID'si basıyor (`20260602080000_security_hardening_fixes.sql:56-57`). Modül×eylem izni JWT'ye **girmez** (token'daki
   rol bayat kalır, `rls-yetki-karari-standard.md` §9).
 - Modül×eylem izni (`{g,e,d,s}`) **tek kaynak DB'de**: prototipin istediği adlarla `tenant_roles` + `role_permissions`
   (`moduller.js:42`). Sistem rollerinin varsayılan satırları tohumla gelir; firma özel rolü (prototipte `vh-roller`)
@@ -285,6 +292,13 @@ eski `products`'a bağlı kalır (product_id NOT NULL, RESTRICT FK, `depo_id` yo
 tablolarına (`katalog_model`, `katalog_model_stok` M1'de var) bağlanır; sipariş ve teklif kalemleri devir
 migration'ında `katalog_model`'e döner. Bu plan o kararı değiştirmez.
 
+**Stokun tek kaynağı (ikinci çürütme E3):** M1'deki `katalog_model_stok.stok_adedi` (`check >= 0`, `depo_yeri` metin)
+ile §2.9'daki "stok = hareket toplamı − rezervasyon" iki kaynak olamaz. Öneri: kaynak hareket tablosudur
+(`stok_hareket`); `katalog_model_stok.stok_adedi` vitrin için türetilmiş özettir ve yalnız hareket tetiğiyle yazılır
+(elle yazma REVOKE). Site siparişindeki stok düşme/geri alma (`process_order_stock_reduction` / `_restore`) ERP-2'de
+`stok_hareket`'e hareket yazacak biçime alınır; sahibi Satış (sipariş akışı) ile ALTYAPI (migration). Bu kural ERP-2'den
+önce `yeni-site-standard.md`'ye yazılır; Dalga 2 bu kapanmadan başlamaz (K19).
+
 | Grup | Tablo | Canlıda karşılık (ölçüldü) | Öneri |
 |---|---|---|---|
 | Teklif, sipariş | (yeni tablo yok) | `venthub_quotes`, `venthub_orders` (+ items) | **Genişlet** (K1); cetvel `quote-standard.md` |
@@ -296,6 +310,7 @@ migration'ında `katalog_model`'e döner. Bu plan o kararı değiştirmez.
 | Stok | `depo`, `stok_hareket`, `stok_rezervasyon`, `stok_sayim` | `inventory_movements` (eski `products`'a bağlı), `katalog_model_stok` (M1) | Yeni, `katalog_model`'e bağlı; `inventory_movements` devirde emekli (taslak §3) |
 | Teklif ürünü | `teklif_urunu` (katalog dışı kalem) | `venthub_quote_items` | Katalog dışı kalem için küçük yeni tablo |
 | Servis | `servis_kadro`, `cihaz` | yok | Yeni; `cihaz` kalıcı kimlik, park irsaliye + servis belgesinden |
+| Servis iş emri alanları | `belge` (tür = servis): `plan_tarih`, **`plan_saat`** (başlama saati, `time`, Europe/Istanbul yerel saat), **`sure_saat`** (süre, saat, `numeric(5,2)`) | yok | Vitrin-ERP s-81 Servis zaman çizelgesi (prototipte `planSaat`, `sure`; yerel kopya s-81'i içermiyor, §8(b)); ERP-3'te; **tür-koşullu CHECK** (`tur <> 'servis' or (sure_saat is null or sure_saat > 0)`, diğer türlerde iki alan boş) `NOT VALID` kalıbıyla; PanelPlanlama (Dalga 4) okur |
 | Ayar ve yetki | `tenant_roles`, `role_permissions`, `tenant_modules`, `firma_ayar`, `kullanici_tercih` | `tenants`, `site_settings` (tenant'sız), `user_profiles` | Yeni (adlar prototipin istediği gibi, `moduller.js:42`); `site_settings` okunur, yeniden kullanılmaz |
 | Katalog | 17 `katalog_*` (M1) + `katalog_yukle` (M2) | **canlıda var**, `katalog_model` 0 satır | Yeniden kullanılır; PanelUrun bunlara `katalog_yukle` ile yazar (karar 413) |
 
@@ -305,6 +320,7 @@ DB'de tetik/DEFINER davranışı:
 
 | Ad | İçerik | Gerektiği dalga (birleşmesi bu dalganın başından önce) |
 |---|---|---|
+| ERP-0 | iletişim formu RPC'si (uzunluk + hız sınırı, ALT-173), ürün durumu değişince site haritası etiketi tetiği (SEO-68) | Dalga 1 sonu (Ürün'ün Dalga 3 formu ve Dalga 4 haritası buna dayanır; söz Dalga 1 içinde alınır) |
 | Katalog M3 (taslak §6) | katalog tablolarının imzalı webhook tetikleri | Dalga 2 (Ürün katalog sayfaları) |
 | ERP-1 | yetki (`tenant_roles`, `role_permissions`, `tenant_modules`, karar yardımcısı), cari, proje/yer, ayar/tercih | Dalga 2 (Admin cari, panel yetkisi) |
 | ERP-2 | stok (depo, hareket, rezervasyon, sayım), teklif_urunu, teklif/sipariş genişletmesi | Dalga 2 (PanelStok, PanelTeklif) |
@@ -313,6 +329,25 @@ DB'de tetik/DEFINER davranışı:
 | Katalog M4 (taslak §6, devir) | 14 FK'nin `katalog_model`'e dönüşü, eski katalog tablolarının emekliliği | G günü (geçiş kitabı §4); G-1..G+1 migration dondurması geçerli |
 
 ## 4. Sayfa bölüşümü (77 ekran; aynı anda en çok 4 departman)
+
+**Bu tablo K18'e (§6) koşulludur.** Recep sayfaları Vitrin-ERP sohbetinin modül başına PR'la yazmasını seçerse
+(OPS-672 önerisi) aşağıdaki dalga, ekran ve sıra aynen kalır; değişen yalnız roldür: departman sütunları "yazar"
+değil "okur/denetler" olur (sahip departman PR'ı okur, alan kurallarını doğrular ve §5 kapısından geçirir), ALTYAPI
+ortak kalıbı, migration'ları ve kapıyı taşır, OPS birleştirir. Dört departman sınırı bu durumda aynı anda açık
+denetim şeridi sayısıdır. Departmanlar seçilirse tablo yazıldığı gibi geçerlidir.
+
+Vitrin-ERP seçeneğinin açık kalan beş maddesi (ikinci çürütme); K18 Recep'e bunlarla birlikte sunulur:
+1. **Süre:** §2.5 aynı sohbetten kaynağı 14 Aralık'tan önce çekmeyi istiyor, K18 sohbeti Dalga 1-4 boyunca yazar
+   yapıyor. Sohbetin 14 Aralık'tan sonra çalışmaya devam ettiği kanıtlanmalı (OPS ölçer).
+2. **Kapı PR bazında:** kapı sayfa PR'ı başına CI'da koşar (§5 koşu yeri); sahip departman okur, ALTYAPI kapının
+   kendisini korur.
+3. **Migration yol kapısı:** dış yazarın PR'ı `supabase/migrations/**`, `.github/**`, `Dockerfile`, kök ayarlara
+   dokunamaz; CODEOWNERS ya da yol kontrolü işi bunu kırmızı yapar. Migration'lar yalnız ALTYAPI'nin ERP-n PR'larında
+   (kural 13).
+4. **Yazma yolu ve kimlik:** sohbetin depoya nasıl yazdığı (dal, PR, yazar kimliği), kartın ve `Kanban:` satırının
+   kimde olduğu, şerit claim'i tanımlanır; bir erişim belirteci gerekiyorsa o hesap ve izin kararı Recep'indir.
+5. **Birleştirme sahibi:** "OPS birleştirir" filo kuralındaki "departman kendi PR'ını birleştirir" kuralının istisnası
+   olarak yazılır (ALTYAPI-kurallar).
 
 Departmanlar: **Ürün** (vitrin sayfaları), **Tasarım** (bileşen ve görünüş), **Admin** (panel/ERP), **Satış** (teklif,
 sepet, ödeme). ALTYAPI her dalganın ortak kapısını koşar ve dalgalar arası birleştirmeyi yapar; sayfa yazmaz.
@@ -351,7 +386,14 @@ Süre tahmini (ölçülmedi): Dalga 1-4 her biri 5 iş günü; DS Yol B'ye düş
 Dalga 2 ve 3'ün başlaması ERP migration'larının Recep sözüyle birleşmesine bağlıdır (§3 tablosu); söz gecikirse o
 departman UI'sız işe (servis, test) kayar, takvim de kayar.
 
-## 5. Dalga kapısı (her dalga sonunda, ALTYAPI koşar; geçmeyen dalga birleşmez)
+## 5. Dalga kapısı (her sayfa PR'ında CI koşar; dalga sonunda ALTYAPI toplu sonucu okur; geçmeyen birleşmez)
+
+**Koşu yeri (ikinci çürütme E8):** yerelde `next build` ve tam test yasak olduğu için kapılar CI'da koşar.
+`yeni-site.yml` iki işten oluşur: (a) hızlı iş — tip, lint, birim test, i18n parite, rota eşliği, sözleşme testleri;
+(b) tarayıcı işi — `next build` (HTML dosya sayımı, madde 5), gölge DB'yi kurup tohumlar (`golge-kur.mjs`, madde 4),
+uygulamayı başlatır, `@axe-core/playwright` (madde 2), sunucu HTML kelime sayımı ve piksel fark (madde 8). İki iş
+de PR başına koşar; dalga sonu "kapı" bu işlerin dalgadaki bütün PR'larda yeşil olması ve ALTYAPI'nin fark listesini
+okumasıdır. Dalga 0 teslimi bu iki işin çalıştığını sabotajla gösterir (bilerek kontrastsız düğme → (b) kırmızı).
 
 1. Tip denetimi, lint (react-hooks 7 error, keyfi Tailwind değeri yok, `any` yok), birim testler (değişen alan).
 2. a11y: değişen her sayfada axe 0 ihlal (tavan yok), **gerçek tarayıcıda** `@axe-core/playwright` ile (bağımlılık
@@ -395,6 +437,8 @@ departman UI'sız işe (servis, test) kayar, takvim de kayar.
 | K14 | `product_costs` (maliyet) yeni şemada nerede | Recep | Admin Dalga 2 (PanelUrun) | — |
 | K15 | Tailwind 3.4 mü 4 mü | ALTYAPI | Dalga 0 | ölçülüp tek satır |
 | K16 | G'de eski admin (sipariş, iade, kupon, kullanıcı) eski uygulamada `/admin` yolunda yaşar mı; yeni panel karşılıkları ne zaman | Recep | G günü; Dalga 0 topoloji denemesi | Yaşar; yeni panel karşılıkları ayrı iş |
+| K18 | Sayfaları kim yazar: Vitrin-ERP sohbeti modül başına PR mı (OPS-672 önerisi), departmanlar mı | Recep | Dalga 1-4 | Vitrin-ERP yazar; ALTYAPI ortak kalıp, migration ve kapı; departmanlar PR'ı okur ve kapıdan geçirir; OPS birleştirir |
+| K19 | Stokun tek kaynağı: hareket tablosu, `katalog_model_stok` türetilmiş özet (§3) | ALTYAPI + Satış (OPS onayı) | Dalga 2 | Hareket tablosu kaynak |
 | K17 | Prototipteki üç geri kenar (`onay_bekliyor→taslak` iki türde, `faturalandi→sevk_edildi`) | Recep + Muhasebe | ERP-2, ERP-3 | Geri kenar yerine iptal/iade kaydı (kural 11); istisna gerekiyorsa yazılı |
 | Kapalı | 21-ekran (taşınmaz), OPS-671 (VRP-17'de verildi) | — | — | — |
 
@@ -458,16 +502,17 @@ Sayım: 16 + 12 + 1 + 32 + 10 + 4 + 7 + 1 = 83 (OPS-180 notundaki listeyle bireb
 
 **14 Aralık'tan önce (Design kapanıyor; Dalga 0'ı beklemez):** (a) K2: DS kaynakları (`components/**/*.jsx`) Vitrin-ERP
 sohbetinden **alınmış** ya da alınamayacağı netleşip Yol B kararı verilmiş olur; "istek gönderildi" yetmez. (b) Prototip
-yerel kopyası s-77..79 farklarıyla güncellenip depo dışı kalıcı yere alınmış olur.
+yerel kopyası s-77..81 farklarıyla (s-81 Servis zaman çizelgesi dahil) güncellenip depo dışı kalıcı yere alınmış olur.
 
 **Dalga 0 başlar:** (1) OPS bu planı onaylar; (2) BELLEK uyarısı yoktur ya da OPS `pnpm install` için onay verir.
 Dalga 0'ın ilk PR'ı kök ayırmadır (§2.1) ve sabotaj kanıtı olmadan yeni uygulama kodu yazılmaz.
 
 **Dalga 1 başlar (dört departman paralel):** Dalga 0 teslimi önizlemede açılıyor ve CI'da yeşil; `yeni-site-standard.md`
-birleşmiş; K2 sonucu belli; K1, K3, K12 ve K13 kararları verilmiş (K1 ERP-2'yi, K13 yetki tohumunu belirler); Dalga 1
+birleşmiş; K2 sonucu belli; K1, K3, K12, K13 ve K18 kararları verilmiş (K18 kartların kime açılacağını belirler) (K1 ERP-2'yi, K13 yetki tohumunu belirler); Dalga 1
 kartları dört departmanın panosunda açık (her kartta YÖNTEM ve KAYNAK/CETVEL satırı).
 
-**Dalga 2 başlar:** katalog M3 (tetikler), ERP-1 ve ERP-2 Recep sözüyle birleşmiş, tip dosyası aynı saatte yenilenmiş.
+**Dalga 2 başlar:** katalog M3 (tetikler), ERP-1 ve ERP-2 Recep sözüyle birleşmiş, tip dosyası aynı saatte yenilenmiş;
+K19 stok kuralı `yeni-site-standard.md`'de.
 
 ## 9. Riskler ve ölçülmeyenler
 
@@ -504,5 +549,20 @@ işlendi:
 
 Notlar da işlendi: Giris/SifreYenile Dalga 2'ye alındı, ERP migration'ları dalgalara yerleşti, dört departman sınırının
 kapsamı yazıldı, sayılar (69 tablo, `tokens.json`, Edge'de 1 `zod` dosyası, "aynı saatte") düzeltildi, ALT-173 iletişim
-sınırı sunucu işine alındı, §8 başlama şartı sıkılaştırıldı, Dalga 0 tahmini 6 güne çıktı. Değişen bölümler için
-ikinci okuma: PR'da.
+sınırı sunucu işine alındı, §8 başlama şartı sıkılaştırıldı, Dalga 0 tahmini 6 güne çıktı.
+
+**İkinci okuma (10 Aralık, aynı çürütücü sınıfı, yeni oturum):** hüküm KOŞULLU. E2, E4, E5, E7 kapandı; E1, E3, E6, E8
+kısmen. Düzeltmenin açtığı dört yeni engelleyici ve K18'in beş boşluğu bu sürümde işlendi:
+
+| No | Bulgu | Düzeltme |
+|---|---|---|
+| N1 | Kök Vitest'e `include` eklemek 30 testi (Edge 16, e2e 14) sessizce düşürür | §2.1: yalnız `exclude: apps/**` |
+| N2 | `yayin-imaji.yml` PR süzgecinde kilit, workspace ve `apps/**` yok; ayırma PR'ının birleştirme sahibi yazılmamış | §2.1 tablo satırı + denetçi/birleştirme satırı |
+| N3 | İki uygulama topolojisinde `/_next` çakışması (`assetPrefix`, eski imaj yeniden derlenir), auth uçları ve `sb-claims-cache` | §2.1 bedeller; K16 Dalga 0 denemesinden sonra sunulur |
+| N4 | Dalga 1'in migration'ları (iletişim RPC'si, SEO-68 tetiği) sıra tablosunda yoktu | §3 ERP-0 |
+| E3 kalanı | `katalog_model_stok` ile hareket toplamı iki stok kaynağı | §3 tek kaynak kuralı, K19 |
+| E8 kalanı | kapıların koşu yeri tanımsızdı | §5 koşu yeri (CI'da iki iş) |
+| K18 | süre, PR bazında kapı, migration yol kapısı, yazma kimliği, birleştirme sahibi | §4 beş madde |
+
+Ayrıca hook atfı satır 56-57'ye, prototip güncelleme kapsamı s-81'e düzeltildi; servis alanlarına tür-koşullu CHECK ve
+saat dilimi eklendi. Çürütücünün önerisiyle üçüncü okuma yapılmadı; N3 ölçümü Dalga 0 topoloji denemesine bağlı.
