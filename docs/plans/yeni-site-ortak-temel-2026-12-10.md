@@ -79,7 +79,7 @@ yeni uygulamayı yutar. Next 15.5 ile 16'nın aynı kilitte durması sorun deği
 
 | Yer | Bugün | Değişiklik |
 |---|---|---|
-| `tsconfig.json:31-46` | `include: **/*.ts(x)`, `apps` dışlanmıyor | `exclude`'a `apps/**` |
+| `tsconfig.json:31-46` | `include: **/*.ts(x)`, `apps` dışlanmıyor | `exclude`'a `"apps"` (kanca istisnası yalnız bu biçimi geçirir, PR 2865 / OPS-682) |
 | `Dockerfile:23-26, 42` | `COPY . .` + `next build` | `.dockerignore`'a `apps/`; canlı imaj Next 16'yı kurmaz |
 | `eslint.config.cjs:124` | ignore listesinde `apps/**` yok | eklenir; `apps/site` kendi ESLint'ini taşır |
 | `vitest.config.ts:78` | `include` yok, `@` → `src` | `include` **eklenmez** (eklense `supabase/functions` 16, `tests/e2e` 13, `e2e/` 1 test sessizce düşer, INV-TEST-KOSU-1); yalnız `exclude`'a `apps/**`; `apps/site` kendi Vitest'i |
