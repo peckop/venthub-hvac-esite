@@ -79,3 +79,11 @@
 
 ## ERP araştırma kaydı (HRT-153)
 - ERP ekranı ya da özelliği hakkında iş veya karar → önce ERP araştırma kaydının (`docs/research/erp-modul-arastirmalari.md`) ilgili modül satırını oku; yeni araştırma yaparsan kayda ekle.
+
+## Yeni site sahiplik sınırı: ADMIN ve SATIS (HRT-154, OPS-684)
+- Sınır `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §4 dalga tablosudur.
+- SATIS: PanelTeklif, PanelTeklifler, PanelTalepler, PanelTeklifUrunleri, PanelTeklifAyar, TeklifFormu, TeklifOnayYeni, Sepet, Odeme, PanelSevkiyat, PanelFiyatlar, PanelSatisOzet, PanelTakip, PanelBayiAyar, PanelBayiBasvuru, PanelFirsatlar, PanelEsitleme, PanelOrtakListe; kod `apps/site/lib/odeme/`.
+- ADMIN: §4 Admin sütunundaki cari, stok, servis, ön muhasebe ve yönetim ekranları (PanelKullanicilar dahil); kod `apps/site/lib/alan/belge.ts`, `cari.ts`, `stok.ts`.
+- Belge numarası: kodun sahibi ADMIN (`lib/alan/belge.ts`); SATIS yalnız çağırır, değiştirmek isterse ADMIN'e yazar. Numaralandırma cetveli değişirse MUHASEBE okur.
+- Eski admin ekranları (sipariş, iade, kupon, kullanıcı) yeni panelde yok; K16 kararına göre eski uygulamada `/admin` yolunda yaşar ve eski düzene aittir. Yeni karşılık yazılırsa sipariş, iade ve kupon SATIS'a, kullanıcı ADMIN'e gider; K16 kapanışında ayrı kartla açılır.
+- Ortak bileşenler (DataTable, kabuk ve benzerleri) TASARIM'ındır; ADMIN ve SATIS yalnız kullanır.

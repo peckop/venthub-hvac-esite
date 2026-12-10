@@ -317,6 +317,22 @@ const ERP_KAYDI_KURALI = [
   '## ERP araştırma kaydı (HRT-153)',
   `- ERP ekranı ya da özelliği hakkında iş veya karar → önce ERP araştırma kaydının (\`${ERP_KAYDI_YOLU}\`) ilgili modül satırını oku; yeni araştırma yaparsan kayda ekle.`,
 ].join('\n')
+
+/**
+ * YENİ SİTE SAHİPLİK SINIRI (HRT-154, OPS-684 U4 kararı, 10 Aralık): ADMIN ile SATIS arasındaki ekran ve kod sınırı.
+ * Sınır docs/plans/yeni-site-ortak-temel-2026-12-10.md §4 dalga tablosudur. Karta sığmaz (SATIS kartı tavanda), kurallar
+ * dosyasına girer; okuyan dört departman: ADMIN, SATIS, TASARIM (ortak bileşen), MUHASEBE (numaralandırma cetveli).
+ */
+const YENI_SITE_SINIR_ROLLERI = ['ADMIN', 'SATIS', 'TASARIM', 'MUHASEBE']
+const YENI_SITE_SINIR_KURALI = [
+  '## Yeni site sahiplik sınırı: ADMIN ve SATIS (HRT-154, OPS-684)',
+  '- Sınır `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §4 dalga tablosudur.',
+  '- SATIS: PanelTeklif, PanelTeklifler, PanelTalepler, PanelTeklifUrunleri, PanelTeklifAyar, TeklifFormu, TeklifOnayYeni, Sepet, Odeme, PanelSevkiyat, PanelFiyatlar, PanelSatisOzet, PanelTakip, PanelBayiAyar, PanelBayiBasvuru, PanelFirsatlar, PanelEsitleme, PanelOrtakListe; kod `apps/site/lib/odeme/`.',
+  '- ADMIN: §4 Admin sütunundaki cari, stok, servis, ön muhasebe ve yönetim ekranları (PanelKullanicilar dahil); kod `apps/site/lib/alan/belge.ts`, `cari.ts`, `stok.ts`.',
+  '- Belge numarası: kodun sahibi ADMIN (`lib/alan/belge.ts`); SATIS yalnız çağırır, değiştirmek isterse ADMIN\'e yazar. Numaralandırma cetveli değişirse MUHASEBE okur.',
+  '- Eski admin ekranları (sipariş, iade, kupon, kullanıcı) yeni panelde yok; K16 kararına göre eski uygulamada `/admin` yolunda yaşar ve eski düzene aittir. Yeni karşılık yazılırsa sipariş, iade ve kupon SATIS\'a, kullanıcı ADMIN\'e gider; K16 kapanışında ayrı kartla açılır.',
+  '- Ortak bileşenler (DataTable, kabuk ve benzerleri) TASARIM\'ındır; ADMIN ve SATIS yalnız kullanır.',
+].join('\n')
 const ICERIK_KURALI = [
   '## İçerik kuralı (HRT-46)',
   '- Sitede kullanıcıya görünen metinde şirket iddiası (firma, kurum, ekip, kuruluş yılı, referans, "biz" dili) ve reklam dili yazılmaz; tek istisna marka adı VentHub\'dır. Cetveller: `docs/standards/rehber-yazisi-standard.md` R4 madde 10, `docs/standards/i18n-localization-standard.md` §4.',
@@ -494,6 +510,7 @@ function kuralDosyasi(ad) {
     ...(SEO_EK_KURALI_ROLLERI.includes(ad) ? [SEO_EK_KURALI, ''] : []),
     ...(ICERIK_KURALI_ROLLERI.includes(ad) ? [ICERIK_KURALI, ''] : []),
     ...(ERP_KAYDI_ROLLERI.includes(ad) ? [ERP_KAYDI_KURALI, ''] : []),
+    ...(YENI_SITE_SINIR_ROLLERI.includes(ad) ? [YENI_SITE_SINIR_KURALI, ''] : []),
     ...(UNVAN_OLCUM_KURALI_ROLLERI.includes(ad) ? [UNVAN_OLCUM_KURALI, ''] : []),
     ...(OPS_YANIT_KURALI_ROLLERI.includes(ad) ? [OPS_YANIT_KURALI, ''] : []),
   ].join('\n')
