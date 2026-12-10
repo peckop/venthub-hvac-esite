@@ -87,18 +87,23 @@ function onerilenIcerik(mevcut) {
   const duzenlemeler = Array.isArray(ti.edits)
     ? ti.edits
     : [{ old_string: ti.old_string, new_string: ti.new_string, replace_all: ti.replace_all }];
-  let metin = mevcut;
+  // Satır sonu yalnız karşılaştırma için LF'ye indirilir (Windows çalışma kopyası CRLF;
+  // karar JSON/belirteç düzeyinde olduğundan satır sonundan etkilenmez — denetçi B2).
+  const lf = (s) => (typeof s === 'string' ? s.replace(/\r\n/g, '\n') : s);
+  let metin = lf(mevcut);
   for (const d of duzenlemeler) {
     if (!d || typeof d.old_string !== 'string' || typeof d.new_string !== 'string' || d.old_string === '') {
       return null;
     }
-    const ilk = metin.indexOf(d.old_string);
+    const eski = lf(d.old_string);
+    const yeni = lf(d.new_string);
+    const ilk = metin.indexOf(eski);
     if (ilk === -1) return null;
     if (d.replace_all === true) {
-      metin = metin.split(d.old_string).join(d.new_string);
+      metin = metin.split(eski).join(yeni);
     } else {
-      if (metin.indexOf(d.old_string, ilk + 1) !== -1) return null; // belirsiz eşleşme
-      metin = metin.slice(0, ilk) + d.new_string + metin.slice(ilk + d.old_string.length);
+      if (metin.indexOf(eski, ilk + 1) !== -1) return null; // belirsiz eşleşme
+      metin = metin.slice(0, ilk) + yeni + metin.slice(ilk + eski.length);
     }
   }
   return metin;
@@ -167,22 +172,46 @@ function eslintYalnizAppsIgnoreEkler(eski, yeni) {
     || (eklenen.length === 2 && lit(eklenen[0]) && eklenen[1] === ',')
     || (eklenen.length === 2 && eklenen[0] === ',' && lit(eklenen[1]));
   if (!bicimOk) return false;
-  // Konum: eklenenden geriye yürü, kapanmamış ilk '[' bul; önü `ignores :` olmalı.
+  // Konum: eklenenden geriye yürü, kapanmamış ilk '[' bul; önü `{ ignores :` olmalı ve dizi
+  // kapandıktan sonra nesne bitmeli (yalnız TEK ANAHTARLI global ignores nesnesi; `files` ya da
+  // `rules` taşıyan bloktaki ignores dizisi kabul edilmez — denetçi B1).
+  const ignoresAdi = (t) => t === 'ignores' || t === '"ignores"' || t === "'ignores'";
   let derinlik = 0;
   for (let i = k - 1; i >= 0; i -= 1) {
     if (b[i] === ']') derinlik += 1;
     else if (b[i] === '[') {
-      if (derinlik === 0) {
-        return b[i - 1] === ':' && (b[i - 2] === 'ignores' || b[i - 2] === '"ignores"' || b[i - 2] === "'ignores'");
+      if (derinlik !== 0) { derinlik -= 1; continue; }
+      if (!(b[i - 1] === ':' && ignoresAdi(b[i - 2]) && b[i - 3] === '{')) return false;
+      let d = 0;
+      for (let j = i; j < b.length; j += 1) {
+        if (b[j] === '[') d += 1;
+        else if (b[j] === ']') {
+          d -= 1;
+          if (d === 0) return b[j + 1] === '}' || (b[j + 1] === ',' && b[j + 2] === '}');
+        }
       }
-      derinlik -= 1;
+      return false;
     }
   }
   return false;
 }
 
+/** Var olan en yakın atayı gerçek yoluna çözer (junction/symlink ile apps/site'a takma — B5). */
+function gercekYol(p) {
+  let ata = path.resolve(p);
+  const kalan = [];
+  for (let i = 0; i < 64; i += 1) {
+    try { return path.join(fs.realpathSync.native(ata), ...kalan.reverse()); } catch { /* yok */ }
+    const ust = path.dirname(ata);
+    if (ust === ata) return path.resolve(p);
+    kalan.push(path.basename(ata));
+    ata = ust;
+  }
+  return path.resolve(p);
+}
+
 function darIstisnaMi() {
-  const mutlak = path.resolve(filePath);
+  const mutlak = gercekYol(filePath);
   const kok = depoKokuBul(mutlak);
   if (!kok) return false;
   const gorece = path.relative(kok, mutlak).replace(/\\/g, '/');
@@ -190,7 +219,7 @@ function darIstisnaMi() {
   if (gorece.toLowerCase().startsWith('apps/site/')) return true; // (1)
   if (gorece !== 'tsconfig.json' && gorece !== 'eslint.config.cjs') return false;
   let mevcut;
-  try { mevcut = fs.readFileSync(mutlak, 'utf8'); } catch { return false; }
+  try { mevcut = fs.readFileSync(mutlak, 'utf8').replace(/\r\n/g, '\n'); } catch { return false; }
   const yeni = onerilenIcerik(mevcut);
   if (yeni === null) return false;
   return gorece === 'tsconfig.json'
@@ -199,7 +228,8 @@ function darIstisnaMi() {
 }
 
 const korunan = protectedExact.has(base) || isTsconfig;
-const istisna = korunan && darIstisnaMi();
+// İstisna yolunda beklenmeyen hata (ör. aşırı iç içe JSON) eski blok kararına düşer (B6).
+const istisna = korunan && (() => { try { return darIstisnaMi(); } catch { return false; } })();
 if (istisna) {
   // Katman A geçildi; içerik yine katman B'ye düşer (apps/site/eslint.config.cjs de taranır).
   process.stderr.write(`[guard] "${path.basename(filePath)}" dar istisnadan geçti (OPS-682: apps/site ayrımı).\n`);
