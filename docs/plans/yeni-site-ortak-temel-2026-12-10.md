@@ -389,6 +389,28 @@ ekranlarının `admin_audit_log` sorgusuyla bulunması.
   (3) silinen koda import eden test 0 (kök `tsc` yeşil); (4) kök CI yeşil. Sayım komutu `yeni-site-standard.md`'ye
   yazılır, kartın kanıt komutu olur.
 
+**Eski testler ne olur (sınıflandırma).** Ölçüm 10 Aralık, `git ls-files` ile `*.test|spec.*`: **982 dosya** (OPS'un
+ölçümü 981; fark bu dalın tabanındaki bir dosya). Yalnız yol ve metin taraması yapıldı, test koşulmadı (BELLEK uyarısı).
+
+| Grup | Ne olur | Ayırma kuralı | Sayı (10 Ara) |
+|---|---|---|---|
+| A. Eski vitrin ve sayfa testi | **silinir**, Dalga 6 (G+14..G+21) | silinecek koda (`src/views` admin dışı, `src/components` admin dışı, `src/app` admin ve api dışı) import eden ya da o yolları dosya olarak okuyan test | kesin 85: views 27, components 28, app 28, `src/__tests__` kökünde rehber 2. Belirsiz: e2e 20 (`tests/e2e` 18, `tests/smoke` 1, `e2e/` 1; çoğu vitrin akışı, ölçülmedi) |
+| A2. Amacı kalan, yolu değişen | **yeni sitede yeniden yazılır**, eskisi silinir | vitrin yüzeyini tarayan ama bir kuralı koruyan conformance testi (tek resim §7 listesi: `payment-render-surface`, `render-price-surface`, `rsc-yuku-fiyat-sizintisi`, `storefront-fiyat-sizintisi`, `auth-account-surface`, `rota-dili-dil-degistirici`, `legal-consent-gate`, i18n dead-key listesi ve benzerleri) | ölçülmedi tam; vitrin yolunu anan conformance 115 dosyanın içinde, doğrudan vitrin kalıbı geçen 44 |
+| A3. Eski admin testi | **K16 kapanışında silinir** (en geç G+30), eski admin `/admin`'de yaşadığı sürece kalır | `src/views/admin`, `src/components/admin`, `src/app/admin` ve `src/app/api`, eski `middleware` | 42: views/admin 17, components/admin 14, app admin+api 7, middleware 4 |
+| B. Arka uç, servis, sözleşme, migration, conformance | **kalır** | `src/lib`, `src/utils`, `src/hooks`, `src/i18n`, `src/data`, `src/config`, `supabase/functions`; vitrin yolu anmayan conformance | kesin 417 conformance + 16 Edge; `src/lib` ve yardımcılar 182 (içlerinde yalnız eski vitrinin kullandığı kanca ve sözlük testleri var; kaç tane olduğu ölçülmedi, betik ayırır) |
+| C. Filo araç testi | **kalır** | `scripts/**`, `.claude/**` | 105 |
+
+Toplam: 85 + 20 + 42 + 115 + 417 + 16 + 182 + 105 = 982 (A2 sayısı 115'in içinden betikle çıkar; 115 dosyanın kalanı
+admin yolu anan B ya da A3'tür).
+
+**Sayım elle yapılmaz.** Dalga 6'dan önce (en geç G günü) ALTYAPI `scripts/ci/test-siniflandir.cjs` yazar. Betik
+(1) silinecek dosya kümesini bitiş ölçüsündeki klasörlerden üretir; (2) her testin import grafiğini (TS derleyici API'si)
+ve dosya yolu metnini (`readFileSync` ile okunan yollar) çıkarır; (3) A, A2, A3, B, C'ye atar ve JSON + özet sayım
+basar; (4) iki kurala uymayan test "belirsiz" olarak listelenir ve tek tek kararı sahibine gider. A2 listesi
+tek resim §7'yle karşılaştırılır. Betiğin çıktısı Dalga 6 kartının kanıtıdır; silme PR'ı yalnız betiğin A listesini
+siler. Karar 413'ün "derleyici hatasıyla bul" kuralı ikinci kanıttır: silmeden sonra kök `tsc` hatası veren test A'da
+değilse betik yanlıştır.
+
 Süre tahmini (ölçülmedi): Dalga 1-4 her biri 5 iş günü; DS Yol B'ye düşerse Dalga 1 ve 2 ikişer katına yaklaşır.
 Dalga 2 ve 3'ün başlaması ERP migration'larının Recep sözüyle birleşmesine bağlıdır (§3 tablosu); söz gecikirse o
 departman UI'sız işe (servis, test) kayar, takvim de kayar.
