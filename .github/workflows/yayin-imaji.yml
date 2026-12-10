@@ -11,13 +11,14 @@ name: Yayın İmajı (GHCR)
 
 on:
   pull_request:
+    # ALT-261: kilit ve çalışma alanı değişikliği canlı imajın kurulumunu etkiler; apps/** .dockerignore'da olsa da
+    # imajın onu gerçekten dışladığı PR'da sınanır (ilk kez master'da değil). Yorum listenin İÇİNE konmaz:
+    # merge-ritueli.cjs imaj yollarını bu listeden türetir.
     paths:
       - Dockerfile
       - .dockerignore
       - .github/workflows/yayin-imaji.yml
       - next.config.mjs
-      # ALT-261: kilit ve çalışma alanı değişikliği canlı imajın kurulumunu etkiler; apps/** .dockerignore'da olsa da
-      # imajın onu gerçekten dışladığı PR'da sınanır (ilk kez master'da değil).
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - 'apps/**'
