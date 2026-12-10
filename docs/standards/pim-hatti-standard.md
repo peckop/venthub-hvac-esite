@@ -4,11 +4,11 @@
 > (OPS-180, REC-357 §6). Çerçeve kararı **karar 413** (yeni katalog tabloları, doğrulama tablonun kendisinde,
 > tek giriş `katalog_yukle`). Bu cetvel, plan-challenger'ın §6 için koyduğu beş açma koşulunun birincisidir
 > (`docs/plans/rec357-faz2-pim-kalici-hat.md` §12). Şema kaynağı: `docs/plans/yeni-site-katalog-sema-taslak-2026-11-01.md`.
-> Tablolar henüz yok (M1/M2 migration'ları Altyapı'da, her biri sahip onayıyla); kolon adları taslaktan alındı,
-> tablolar inince bu cetvel migration'daki adlarla eşitlenir.
+> Tablolar ve yazma kapısı canlıda: M1 (PR 2807) ve M2 (PR 2816, `katalog_yukle` / `katalog_onizle`). 10 Aralık 2026
+> ölçümünde katalog tabloları boştu (veri yüklemesi henüz yapılmadı). Paket yerel gölgede denendi: `docs/audits/ktl141-paket-kuru-kosu-2026-12-10.md`.
 >
-> **Sahibi:** KATALOG (içerik) · ALTYAPI (kapı testi ve RPC) · **Son doğrulama:** 2026-12-08 (KATALOG, KTL-129; §3 ve §3b ALTYAPI M1 revizyonuyla (ALT-245, PR 2807 head 268ef6ce2) eşitlendi;
-> beş koşulun durumu origin/master a251daacc üstünde salt okuma ile ölçüldü; kolonlar şema taslağına karşı, tablolar henüz yok)
+> **Sahibi:** KATALOG (içerik) · ALTYAPI (kapı testi ve RPC) · **Son doğrulama:** 2026-12-10 (KATALOG, KTL-144; yalnız bu durum satırı ölçüldü: canlı tablo sayımı salt okuma.
+> §3 ve §3b 8 Aralık'ta M1 revizyonuna (PR 2807 head 268ef6ce2) karşı eşitlenmişti; M2 kolonlarıyla satır satır karşılaştırma yapılmadı)
 
 ## 1. Model
 
