@@ -1,0 +1,27 @@
+{
+  "skill_name": "incremental-implementation",
+  "should_trigger": [
+    "bu özelliği çok dosyaya yayılıyor, ince dilimlerle uygulayalım",
+    "adım adım uygula, her adımda test koşalım",
+    "100 satırı aşacak bir değişiklik yapacağım, nasıl dilimleyeyim?",
+    "bu işi küçük commit'lere bölerek ilerleyelim",
+    "büyük değişikliği tek seferde yazmak yerine dilim dilim yapalım",
+    "kapsam dışına taşmadan yalnız istenen kısmı uygula",
+    "yarım kalan özelliği bayrak arkasında güvenle ilerletmek istiyorum",
+    "her dilimden sonra derleme ve test yeşil kalsın istiyorum",
+    "bu refactor'ü uygularken her adımda sistem çalışır durumda kalsın",
+    "önce en ince çalışan dilimi yazıp sonra genişletelim",
+    "uygulama sırasında fark ettiğim ilgisiz sorunları ayrı not edip devam etmek istiyorum",
+    "görevi dilimlere ayırıp her birini ayrı doğrulayarak ilerle"
+  ],
+  "should_not_trigger": [
+    "bu değişikliğin aşamalı göç planını çıkar, uygulama",
+    "spesifikasyon yaz, kabul ölçütlerini belirle",
+    "yüzlerce sayfayı aynı kalıba paralel alt ajanlarla taşı",
+    "commit mesajı yaz",
+    "bu planın zayıf noktalarını bul",
+    "kod değişikliğini incele",
+    "bu hata neden çıkıyor, kök sebebi bul",
+    "yeni bir test yazar mısın?"
+  ]
+}
