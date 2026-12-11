@@ -1,5 +1,5 @@
 import { type Dil, VARSAYILAN_DIL, dilMi } from './dil'
-import { yonlendirmeHedefi } from './yonlendirme'
+import { adresKalktiMi, yonlendirmeHedefi } from './yonlendirme'
 
 /**
  * Dil öneki kararı (ALT-261 Dalga 0 parça C). Saf işlev: istek, çerez ya da ağ görmez; `proxy.ts` yanıtı bundan kurar.
@@ -11,7 +11,10 @@ import { yonlendirmeHedefi } from './yonlendirme'
  *   (docs/plans/ops52-spike-rewrite-usepathname-2026-10-04.md).
  * - A10 dil tespiti: `NEXT_LOCALE` çerezi, yoksa `Accept-Language` öncelik sırasıyla (q ağırlığı; eşitlikte önce
  *   gelen; `q=0` seçilmez), yoksa `tr`. Başlıkta `en` harflerinin geçmesi tercih değildir.
- * - A11 308 yanıtı önbelleğe kalıcı girmesin: başlığı `proxy.ts` koyar.
+ * - A11 308 yanıtı önbelleğe kalıcı girmesin: başlığı `proxy.ts` koyar. 410 de aynı başlığı taşır (yanlış yazılmış bir satır
+ *   düzeltilince ziyaretçi 410'a kilitli kalmaz).
+ * - 410 (parça E): kalıcı olarak kalkmış adresler (`gone.ts`) yönlendirilmez, hedefsiz 410 alır. Haritadan SONRA bakılır (kapı
+ *   ikisinin kesişimini yasaklar, sıra yalnız ikinci savunmadır); dil öneksiz yol önce dil önekini alır (307), 410'u dilli yolda yer.
  * - Kural 12: harita statik, veritabanı sorgusu YOK. Kural 7: elle `/tr/` yazılmaz; önek `DILLER`'den gelir.
  */
 
@@ -90,6 +93,8 @@ export type DilOnekiKarari =
   | { tur: 'gec' }
   /** Eski adres haritasında var: tek sıçrama, kalıcı. Hedef sorgusuzdur (adres şeması A7). */
   | { tur: 'eski-adres'; durum: 308; hedefYol: string }
+  /** Kalıcı olarak kalkmış adres (`gone.ts`): yönlendirme yok, 410. Sondaki `/` önce normalize edilir (ek sıçrama yok). */
+  | { tur: 'gone'; durum: 410 }
   /** Dil önekli yolda sondaki `/` (kök hariç): normalleştirilmiş yola tek sıçrama, kalıcı (sonuç yalnız yola bağlı). */
   | { tur: 'egik-cizgi'; durum: 308; hedefYol: string }
   /** Dil öneksiz: tespit edilen dilin önekiyle tek sıçrama, geçici (hedef istek başlığına bağlı). */
@@ -100,11 +105,13 @@ export interface DilOnekiGirdisi extends DilSecGirdisi {
   yol: string
   /** Eski adres → yeni adres haritası; verilmezse `lib/yonlendirme` varsayılanı. */
   harita?: ReadonlyMap<string, string> | undefined
+  /** Kalıcı olarak kalkmış adresler (410); verilmezse `lib/yonlendirme` varsayılanı. */
+  gone?: ReadonlySet<string> | undefined
 }
 
 /**
- * Karar sırası (A9, değişmez): 1) dilden bağımsız yol geçer, 2) eski adres haritası, 3) dil öneki varsa geçer
- * (sondaki `/` varsa normalleştirilmiş yola tek 308), 4) dil tespiti + önek enjeksiyonu (hedef normalleştirilmiştir).
+ * Karar sırası (A9, değişmez): 1) dilden bağımsız yol geçer, 2) eski adres haritası, 3) kalkmış adres (410), 4) dil öneki
+ * varsa geçer (sondaki `/` varsa normalleştirilmiş yola tek 308), 5) dil tespiti + önek enjeksiyonu (hedef normalleştirilmiştir).
  *
  * Bilinmeyen önek (`/de/x`, `/TR/x`) dil öneki SAYILMAZ: cetvel yalnız desteklenen dilleri önek bilir (A10), bu yol
  * dil öneksizdir ve `/<dil>/de/x`'e gider; orada rota düzeyi 404 verir (`[lang]/layout.tsx` `dynamicParams=false`).
@@ -118,6 +125,8 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
   if (eskiHedef !== null && guvenliHedefMi(eskiHedef, yol)) {
     return { tur: 'eski-adres', durum: 308, hedefYol: eskiHedef }
   }
+
+  if (adresKalktiMi(yol, girdi.gone)) return { tur: 'gone', durum: 410 }
 
   // `skipTrailingSlashRedirect` açık (next.config.ts): `/tr/x/` artık 200 ikinci kopya olurdu; tek 308 ile kırpılır.
   if (dilMi(ilk)) return yol === girdi.yol ? { tur: 'gec' } : { tur: 'egik-cizgi', durum: 308, hedefYol: yol }

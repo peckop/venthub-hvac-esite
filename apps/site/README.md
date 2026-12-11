@@ -31,7 +31,7 @@ imzaları korur; yeni paket gerekirse iskeletin sahibine (ALTYAPI) gider, parça
 | Kabuklar | `components/kabuk/` | `SiteShell`, `PanelShell` ({ children }) |
 | Oturum/rol kapısı | `lib/yetki/`, `lib/supabase/` | `panelKapisi(): Promise<void>` (geçmezse 404); her panel sayfası ve server action kapıyı kendisi çağırır |
 | Rota modülü | `lib/rota/` | `ROTA_TABLOSU`, `RotaKaydi`, `RotaTuru`, `adresCakismalari()`; yeni: `adresUret(kayit, dil)`, `adresCoz(yol)`, `rotaAdresi(tur, kimlik, dil)`, `ortakSonParcalar()` |
-| Eski adres 308 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)` |
+| Eski adres 308 ve 410 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)`, `ESKI_ADRES_HARITASI`, `GONE_ADRESLERI` (üretilmiş; aşağıya bak) |
 | Dil öneki | `proxy.ts`, `lib/dil*` | `DILLER`, `dilMi()` |
 | Sözlük | `i18n/` | `sozluk(dil)`, sözlük modülleri (`tr.ts`, `en.ts` üretilmiş + `site-ek.ts` elle; plan §2.3'teki `.json` DEĞİL, aşağıya bak) |
 
@@ -83,5 +83,43 @@ kaynak: `components/kabuk/metin.ts`.
   son parça arasındaki yol (`adresParcala`). Testler: `rota.test.ts` (INV-YENI-SITE-ROTA-1, eşlik ve sayılar),
   `cakisma.test.ts` (INV-YENI-SITE-ROTA-2, bölüm tanımı `kural` alanından türer + sabotaj), `kural.test.ts`.
 - Bu iş yönlendirmeyi (eski → yeni 308, parça E) ve A4 rezerve kelime kapısını kapsamaz.
+
+### Eski adres haritası (`lib/yonlendirme/`, plan §2.8 madde 5, parça E)
+
+- `harita.ts` (dil önekli eski yol → yeni yol, sorgusuz; sayı `kaynak-ozeti.json`'da) elle yazılmaz:
+  `node apps/site/scripts/yonlendirme-uret.mjs --kaynak <prototip kökü> --alt263 <csv>` üretir (`--kontrol` yazmaz, bayt bayt
+  kıyaslar). Kaynak sırası: prototip `adres.json` `yonlenSabit`, ALT-263 çekişme tablosu, URN-157 `eski-yeni.csv` (bayat hedefi
+  ALT-263'ün tek anlamlı yeni adıyla güncellenir). `cevir` (eski SKU), `aile[*].yeniKimlik` ve `_sayim.yonlendirme` (2396, yalnız
+  sayı) adres üretmez; ayrıntı betiğin başlığında.
+- Karar girdisi: kaynaklarda olmayan ya da kaynakla çelişen hedef tek yerde, betikteki `KARAR_GIRDILERI` (eski, hedef, dayanak) içinde
+  yazılır; en yüksek önceliktir, hedefi yayında olmayan ya da hiçbir kaynakta karşılığı bulunmayan girdi üreticiyi durdurur (bayat
+  karar sessiz kalmaz). Harita dosyası yine elle düzenlenmez. Yasak kökler anahtar olamaz: yeni sitenin panel kökü
+  (`/{tr,en}/panel*`) ve eski uygulamada yaşayan admin kökü (`/{tr,en}/admin*`, plan §2.1: `/admin/**` eski uygulamaya geçer);
+  hem üretici hem kapı bunları reddeder. OPS 2878 kararları (hesap alt sayfaları → hesap kökü, jet-fan kategorileri →
+  jet-fanlar, hesaplayıcı konuları → hesaplayıcı merkezi) bu listededir.
+- Oturum adresleri (`/{tr,en}/auth/*`): bugün haritaya YAZILMAZ ve 410 OLMAZ; hedefsizde `vrp36-bekliyor` nedeniyle bekler. Oturum
+  anahtarı haritaya YALNIZ `KARAR_GIRDILERI` ile girer: URN-157, ALT-263 ve prototip `yonlenSabit` kaynaklı bir oturum satırı
+  hedefi geçerli olsa bile hedefsize düşer (üreticide `oturumKaynakHedefiEngellenen` sayacı). Sebep: `callback` ve `confirm` gibi
+  yaşayan route handler'ları `app/[lang]/auth/**` altında açılır, rota tablosu (`tum`/`adresCoz`) onları görmez ve proxy haritayı
+  önce okuduğu için kaynak satırı OAuth dönüşünü vitrine 308'ler. VRP-36 adres.json'u gelince yeni adresler sahibinin kararıyla
+  (`KARAR_GIRDILERI`) yazılır; kaynak tablolarına güvenilmez. Kapı ayrıca `app/[lang]/` altında `page.tsx` ya da `route.ts` taşıyan
+  her yolu (dinamik segmentler desen olarak) yaşayan adres sayar; böyle bir yol harita ya da GONE anahtarı olursa kırmızıdır.
+- 410 (GONE): harita yanında ayrı `gone.ts` (yalnız gerçekten kalkmış adresler; üretici yazar). Kaynak: URN-157'de 410 olup başka
+  hiçbir kaynağın bir şey demediği satırlar ve betikteki `GONE_GIRDILERI` (sahibinin açık kararı). `/admin/**` ve oturum yolları
+  GONE'a girmez. `proxy.ts` bunlara hedefsiz 410 verir (gövde kısa düz metin, `X-Robots-Tag: noindex`, 308 ile aynı
+  `Cache-Control: max-age=0, must-revalidate`); karar sırası: harita 308, GONE 410, dil öneki 307. Şu an GONE boştur (URN-157'nin
+  9 adet 410'u jet-fan kategorileridir ve 308'e gitti); mekanizma sentetik testle korunur.
+- Haritaya GİRMEYENLER `bekleyenler.ts`: `KARAR_BEKLIYOR` (hedef kararı yok) ve `HEDEFSIZ` (prototipte karşılığı yok, `/admin/**`,
+  oturum yolları, bayat hedef). Anahtarı yeni sitenin yaşayan adresi olan satır girmez (yeni adres yönlendirilemez). `?sku=` taşıyan
+  URN-157 model satırları da girmez: proxy yalnız yola bakar ve hedefte sorgu yoktur (A7), bu yüzden aile yolunun kendi satırı
+  geçerlidir.
+- Kapı INV-ADRES-HARITA-1 (`harita.test.ts`): hedef rota tablosunda ve 200 verecek bir sayfa, zincir yok, hedefte sondaki `/`, `//`,
+  `\`, `?`, `#`, boşluk, denetim karakteri ve DEL yok, anahtar yeni adres değil, sayı sabit; her satır proxy kararında tek 308 ve
+  ikinci istek 200. GONE için aynı anahtar biçimi kuralları; harita ile kesişim (anahtar ve hedef) yasak; anahtar yaşayan adres
+  (rota tablosu VE `app/[lang]/**` yapısal taraması), panel ya da admin kökü olamaz; sayı sabit; her satır proxy kararında tek
+  adım 410. 410 gövdesi `GONE_GOVDESI` ile birebir eşit olmalı ve yol ya da sorgu içermemeli (`dil-oneki.test.ts`). ALT-263 tablosu depoda yoktur (tıklama sütunları depoya girmez), CI yeniden üretemez; kapı çıktı ve özetteki
+  sha256 değerlerine bakar (sözlük deseni). Tohum, URN-157 tablosu (`docs/plans/rec-300-adres-esleme/eski-yeni.csv`) ya da canlı site
+  haritası görüntüsü değişirse harita bayatlamıştır ve kapı kırmızı olur; betik yeniden koşulur (prototip ya da ALT-263 tablosu
+  değişirse yalnız yerelde `--kontrol` kırmızı verir).
 
 Yerelde: kökte `pnpm install --frozen-lockfile --prefer-offline`, sonra `pnpm --filter @venthub/site test` ya da `build`.
