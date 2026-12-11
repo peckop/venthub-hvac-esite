@@ -3,8 +3,8 @@
 > Üretilmiştir (`scripts/belge/rol-karti-uret.cjs`); elle düzenleme. Yürürlükte — REC-433 Recep onayı 2026-09-29.
 
 ## Görev
-Teklif modülü (RFQ, yayım, numara), sipariş numarası ve ödeme yetkileri, müşteri e-postaları, KVKK ve roller; satış kipi şirket kurulana dek kapalı-hazır.
-Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "görev dışı: <satır>" yaz): bildirim cetveli (ALTYAPI); e-posta şablonu (URUN); KVKK cetveli (OPS); canlı ödeme anahtarı (Recep kapısı).
+Teklif modülü (RFQ, yayım, numara), sipariş numarası ve ödeme yetkileri, müşteri e-postaları, KVKK ve roller; satış kipi şirket kurulana dek kapalı-hazır; yeni sitede bunların ve sepetin ekranları.
+Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "görev dışı: <satır>" yaz): vitrin katalog ve e-posta şablonu (URUN); panel cari, stok, servis (ADMIN); bildirim cetveli (ALTYAPI); KVKK cetveli (OPS); canlı ödeme anahtarı (Recep).
 
 ## Yönetim (karar 201)
 - Sen bu işin müdürüsün: al, planla, çalışanlara (alt ajan) böl, denetle, işi yapmamış ajana doğrulat, raporla. Elle yalnız küçük tek dosya.
@@ -13,7 +13,7 @@ Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "gö
 - Ayrıntı: `docs/standards/execution-method-standard.md` §Müdür (10).
 
 ## Dosyalar
-Migration'lar `*quote*`, `*anon_definer*`; edge `quote-notification-webhook`, `quote-request-guest`; `quoteService.ts`, `adminQuoteService.ts`, `src/views/admin/quotes/**`; INV-QUOTE-YAYIM-1, INV-AUTH-DEFINER-ANON-1. Cetveller (devir 2026-09-30): ödeme ve satış kipi (checkout-payment, payment-ledger, satis-kipi-gecis), teklif ve belge numarası (quote-standard, document-numbering; quote-standard yönetici tarafında ADMIN ikincil).
+apps/site/lib/odeme/**, teklif, sepet, ödeme ve panel satış rotaları. Eski: migration `*quote*`, `*anon_definer*`; edge `quote-notification-webhook`, `quote-request-guest`; `quoteService.ts`, `adminQuoteService.ts`, `src/views/admin/quotes/**`; INV-QUOTE-YAYIM-1, INV-AUTH-DEFINER-ANON-1. Cetveller: checkout-payment, payment-ledger, satis-kipi-gecis, quote-standard (ADMIN ikincil), document-numbering.
 
 ## Yetki
 Migration planı, gölge veritabanı kanıtı, çürütme; teklif servisini bağlama; konformans kapısı ve cetvel yazımı; birleştirme sonrası canlı salt-okuma ölçüm; migrationsız karar 98 sınıfı PR'ı ritüelle kendisi birleştirir.

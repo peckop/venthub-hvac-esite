@@ -52,7 +52,7 @@
       "iliski_notlari": [],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2019_1781.json",
-      "resmi_kaynak_sayisi": 4,
+      "resmi_kaynak_sayisi": 10,
       "etkilenen_aileler": [
         {
           "slug": "danfoss-fc102",
@@ -117,7 +117,7 @@
       ],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2021_341.json",
-      "resmi_kaynak_sayisi": 2,
+      "resmi_kaynak_sayisi": 7,
       "etkilenen_aileler": [
         {
           "slug": "danfoss-fc102",
@@ -137,7 +137,8 @@
       ],
       "urun_sayfasi_sartlari": [],
       "acik_sorular": [
-        "6 Kasım 2026 ölçümü: düzeltme R(05) 2026-08-03 kayıtta yok; içeriği okunmadı."
+        "6 Kasım 2026 ölçümü: düzeltme R(05) 2026-08-03 kayıtta yok; içeriği okunmadı.",
+        "11 Aralık 2026 (MVZ-28): 6 Kasım 2026 satırı kapandı: düzeltme R(05) (OJ L 2026/90644, 3.8.2026) okundu; yalnız Danca sürümünü düzeltiyor (Ek I nokta 3 / 2019/424 Ek IIIa tablo 1-2 ve Ek V nokta 2(d) / 2019/2021 Ek II A.1 D.1 Danca terimleri: demontering/adskillelse); İngilizce ifade yok, İngilizce metin ve bu kalemin alanları değişmedi."
       ],
       "son_kontrol": "2026-11-06",
       "eksen": "A"
@@ -292,7 +293,7 @@
       ],
       "durum": "gecis-doneminde",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-327_2011.json",
-      "resmi_kaynak_sayisi": 3,
+      "resmi_kaynak_sayisi": 4,
       "etkilenen_aileler": [
         {
           "slug": "vortice-vort-heatmaster-slimroof-smoke",
@@ -322,7 +323,7 @@
       "kapsam": "327/2011'in yerini alan yeni çevreye duyarlı tasarım tüzüğü; aynı güç aralığını (125 W-500 kW) kapsar ama istisna listesini genişletir (jet fan <750W, ≥8000 rpm fanlar, nükleer tesis, askeri sığınak/sivil savunma, biyotehlike/karsinojen gaz, malzeme taşıma, kablosuz/el tipi/mobil teçhizat, hava-sirkülasyon fanı gibi yeni kalemler eklenmiş) ve ürün bilgi şartlarını (Ek II) teknik dosya + kullanım kılavuzu + üretici/ithalatçı web sitesinde 20 yıl süreyle yayımlama zorunluluğuna bağlar. 2025/2481 ile bir kez değiştirilmiştir (madde 6 silindi, madde 9/10 ve bazı ekler değişti).",
       "tarihler": {
         "kabul": "2024-07-03",
-        "yayim": "2024-07-04 civarı (Md.10: yayımı +20 gün yürürlük)",
+        "yayim": "2024-07-04 (OJ L, 2024/1834; taban metin başlığı ve R(04)/R(05) başlıkları, MVZ-28)",
         "yururluk": "2024-07-24",
         "uygulama_asamalari": [
           {
@@ -360,11 +361,12 @@
         "EU-2013/666 (Md.8, zımni kısmi ilga)",
         "EU-2016/2282 (Md.10, zımni kısmi ilga)",
         "EU-2025/2481 (2025-12-02 kabul, 2025-12-28 yürürlük; Md.6 silindi, Md.9(1) ve Md.10 değiştirildi, Ek I/II/III/IV değişti)",
-        "Düzeltme R(05) (OJ L 2026/90925, 29.10.2026): Ek III nokta 6.1 son paragrafta yazım düzeltmesi, \"were\" → \"where\" ve varsayılan hava yoğunluğu \"1 200 kg/m3\" → \"1,2 kg/m3\". Bağlayıcı sayısal içerik değişimi: yoğunluk değeri ondalık yazımla düzeltildi."
+        "Düzeltme R(05) (OJ L 2026/90925, 29.10.2026): Ek III nokta 6.1 son paragrafta yazım düzeltmesi, \"were\" → \"where\" ve varsayılan hava yoğunluğu \"1 200 kg/m3\" → \"1,2 kg/m3\". Bağlayıcı sayısal içerik değişimi: yoğunluk değeri ondalık yazımla düzeltildi.",
+        "Düzeltme R(04) (OJ L 2026/90753, 4.9.2026): Ek I nokta (14) varsayılan hava yoğunluğu \"1 200 kg/m3\" → \"1,2 kg/m3\" (R(05) ile aynı hata sınıfı; ondalık yazım)."
       ],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2024_1834.json",
-      "resmi_kaynak_sayisi": 5,
+      "resmi_kaynak_sayisi": 10,
       "etkilenen_aileler": [
         {
           "slug": "vortice-lineo",
@@ -1101,7 +1103,7 @@
       "iliski_notlari": [],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2014_34.json",
-      "resmi_kaynak_sayisi": 5,
+      "resmi_kaynak_sayisi": 9,
       "etkilenen_aileler": [],
       "urun_sayfasi_sartlari": [],
       "acik_sorular": [
@@ -1166,7 +1168,7 @@
       "kapsam": "İşyerlerinde patlayıcı ortam riskine maruz kalabilecek çalışanların korunması için asgari gereklilikleri düzenler; işyerlerini/ekipman kullanım alanlarını Bölge 0/1/2 (gaz) ve Bölge 20/21/22 (toz) olarak sınıflandırır ve bu bölgelerde hangi ATEX kategorisindeki ekipmanın kullanılabileceğini belirler.",
       "tarihler": {
         "kabul": "16/12/1999 (TR yönetmeliğinin dayanak maddesinde bu tarihle anılıyor: \"16/12/1999 tarihli ve 1999/92/EC sayılı Avrupa Parlamentosu ve Konseyi Direktifi\")",
-        "yayim": "BULUNAMADI (EUR-Lex ham metnine bu oturumda erişilemedi)",
+        "yayim": "2000-01-28 (OJ L 23, s. 57-64; taban metin başlığı, MVZ-28)",
         "yururluk": "BULUNAMADI (EUR-Lex ham metnine bu oturumda erişilemedi)",
         "uygulama_asamalari": []
       },
@@ -1178,7 +1180,7 @@
       "iliski_notlari": [],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-1999_92.json",
-      "resmi_kaynak_sayisi": 4,
+      "resmi_kaynak_sayisi": 5,
       "etkilenen_aileler": [],
       "urun_sayfasi_sartlari": [],
       "acik_sorular": [
@@ -1424,7 +1426,7 @@
       "iliski_notlari": [],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2014_30.json",
-      "resmi_kaynak_sayisi": 3,
+      "resmi_kaynak_sayisi": 5,
       "etkilenen_aileler": [
         {
           "slug": "danfoss-fc51",
@@ -1584,7 +1586,7 @@
       "iliski_notlari": [],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2014_35.json",
-      "resmi_kaynak_sayisi": 3,
+      "resmi_kaynak_sayisi": 8,
       "etkilenen_aileler": [
         {
           "slug": "danfoss-fc51",
@@ -1794,7 +1796,7 @@
       "iliski_notlari": [],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2011_65.json",
-      "resmi_kaynak_sayisi": 2,
+      "resmi_kaynak_sayisi": 9,
       "etkilenen_aileler": [],
       "urun_sayfasi_sartlari": [],
       "acik_sorular": [],
@@ -1857,7 +1859,7 @@
       "iliski_notlari": [],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2012_19.json",
-      "resmi_kaynak_sayisi": 2,
+      "resmi_kaynak_sayisi": 8,
       "etkilenen_aileler": [],
       "urun_sayfasi_sartlari": [],
       "acik_sorular": [],
@@ -1934,7 +1936,7 @@
       "durum": "gecis-doneminde",
       "durum_notu": "yururlukte (ESPR (EU) 2024/1781 çerçevesinde havalandırma üniteleri özelinde eski Ecodesign Direktifi hükümleri 31 Aralık 2026'ya kadar geçiş rejimiyle uygulanmaya devam ediyor — bkz. EU-2024/1781 kalemi)",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-1253_2014.json",
-      "resmi_kaynak_sayisi": 5,
+      "resmi_kaynak_sayisi": 8,
       "etkilenen_aileler": [
         {
           "slug": "vortice-isi-geri-kazanim",
@@ -2031,7 +2033,7 @@
       "durum": "yururlukte",
       "durum_notu": "yururlukte (2010/30/EU çerçeve direktifi 2017/1369 ile yürürlükten kaldırılmış olsa da, delege tüzük olarak 1254/2014 ayrıca yürürlükten kaldırılana kadar geçerliliğini korur; EPREL kayıt zorunluluğu 2017/1369 Md.4 ile bu tüzük kapsamındaki ürünlere de geriye dönük uygulanır)",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-1254_2014.json",
-      "resmi_kaynak_sayisi": 4,
+      "resmi_kaynak_sayisi": 8,
       "etkilenen_aileler": [
         {
           "slug": "vortice-isi-geri-kazanim",
@@ -2295,7 +2297,7 @@
       "kapsam": "Directive 2009/125/EC'yi 18 Temmuz 2024 itibarıyla yürürlükten kaldırır, ANCAK havalandırma üniteleri dahil belirli ürün gruplarına ilişkin eski Direktifin belirli maddeleri (1,2,8(2),11,14,15,18,19 + Ek I,II,IV,V,VII) 31 Aralık 2026'ya kadar geçiş rejimiyle uygulanmaya devam eder — yani mevcut 1253/2014 tüzüğü bu tarihe kadar (veya ESPR temelli yeni bir uygulama tedbiri kabul edilene kadar) geçerliliğini fiilen korur. Dijital ürün pasaportu (DPP) şartı, ürün grubu bazında ayrı delege tüzüklerle (ilk çalışma planı öncelikleri: demir-çelik, alüminyum, tekstil, mobilya, lastik, deterjan, boya, kimyasallar, BİT/elektronik ve ekodesign şartı ilk kez konacak/gözden geçirilecek enerji ile ilgili ürünler) devreye girecek; ilk çalışma planı listesinde havalandırma üniteleri açıkça adı geçmiyor (bu eksende doğrulanan metinde).",
       "tarihler": {
         "kabul": "2024-06-13",
-        "yayim": "2024-07 (OJ, tam RG tarihi bu eksende ayrıca doğrulanmadı)",
+        "yayim": "2024-06-28 (OJ L, 2024/1781; taban metin başlığı, MVZ-28)",
         "yururluk": "2024-07-18 (2009/125/EC'nin ilgası bu tarihte başlıyor)",
         "uygulama_asamalari": [
           {
@@ -2312,7 +2314,7 @@
       ],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2024_1781.json",
-      "resmi_kaynak_sayisi": 3,
+      "resmi_kaynak_sayisi": 8,
       "etkilenen_aileler": [
         {
           "slug": "vortice-isi-geri-kazanim",
@@ -2374,7 +2376,7 @@
       "durum": "gecis-doneminde",
       "durum_notu": "yururlukte (uygulaması 2027-01-20'de başlayacak; geçiş döneminde)",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2023_1230.json",
-      "resmi_kaynak_sayisi": 4,
+      "resmi_kaynak_sayisi": 10,
       "etkilenen_aileler": [
         {
           "slug": "vortice-h-ad-elektrikli",
@@ -3225,7 +3227,7 @@
       "durum": "gecis-doneminde",
       "durum_notu": "yururlukte (kısmen: 2024/3110 Md 94 ile 2026-01-08'de yürürlükten kalktı; sayılan maddeler ile Ek III ve V 2040-01-08'e kadar sürüyor)",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-305_2011.json",
-      "resmi_kaynak_sayisi": 3,
+      "resmi_kaynak_sayisi": 13,
       "etkilenen_aileler": [
         {
           "slug": "vortice-vort-heatmaster-slimroof-smoke",
@@ -3270,7 +3272,7 @@
       "iliski_notlari": [],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2024_3110.json",
-      "resmi_kaynak_sayisi": 3,
+      "resmi_kaynak_sayisi": 5,
       "etkilenen_aileler": [
         {
           "slug": "vortice-vort-heatmaster-slimroof-smoke",
@@ -3455,7 +3457,7 @@
       ],
       "durum": "yururlukte",
       "kaynaklar_kanit": "docs/mevzuat/kanit/AB-2024_573.json",
-      "resmi_kaynak_sayisi": 3,
+      "resmi_kaynak_sayisi": 12,
       "etkilenen_aileler": [
         {
           "slug": "vortice-deumido-range",
@@ -4191,5 +4193,5 @@
       "etki": "EN 12101-3'ün CPR altındaki resmi uyumlaştırılmış-standart statüsü ve F200/F300/F400/F600 sınıflarının tam tanımı CEN'in kendi kataloğundan doğrulanamadı; yalnız ikincil sanayi kataloğu siteleri (standards.iteh.ai, genorma.com — resmi değil) kullanıldı."
     }
   ],
-  "guncellendi": "2026-12-04"
+  "guncellendi": "2026-12-11"
 }

@@ -3,12 +3,14 @@
 // yönlendirme yazmaz, canlıya hiçbir kural girmez (Recep kararı, 10 Kasım: tablo tamamlanmadan yönlendirme yok).
 //
 // Kullanım:  node docs/plans/rec-300-adres-esleme/uret.mjs --adres <Design adres.json> [--ek <ek eski adres listesi>] [--yaz]
-//   --yaz      eski-yeni.csv ve eslesmeyen.txt dosyalarını bu klasöre yazar (yoksa yalnız sayım basar)
+//   --yaz      eski-yeni.csv ve eslesmeyen.txt dosyalarını bu klasöre yazar (yoksa yalnız sayım basar); sayim.json'u
+//              ve README ile defterdeki URET-SAYIM bloklarını da aynı sayılardan yazar (URN-185: sayı tek kaynaktan)
+//   --kontrol  hiçbir şey yazmaz; tablo dosyaları, sayim.json ve URET-SAYIM blokları bu koşumun çıktısından farklıysa çıkış 1
 //   --ek       her satırı bir eski adres olan metin dosyası (ör. GEO-SEO dondurulmuş dizin listesi); tabloya `dizin-listesi` kaynağıyla girer
 // Girdiler: canli-anlik.mjs (canlı DB anlık görüntüsü), canli-site-haritasi-*.txt, src/data/eski-adres-tohum.json, Design adres.json.
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { AILE_SKU, BEKLENEN_AKTIF_URUN,KATEGORI, TAKMA_AILE, TAKMA_KATEGORI, TAKMA_URUN } from './canli-anlik.mjs'
@@ -22,12 +24,15 @@ const adresYolu = arg('--adres')
 if (!adresYolu) throw new Error('--adres <Design adres.json yolu> zorunlu')
 const ekYolu = arg('--ek')
 const YAZ = process.argv.includes('--yaz')
+const KONTROL = process.argv.includes('--kontrol')
+if (YAZ && KONTROL) throw new Error('--yaz ve --kontrol birlikte verilmez')
 const L = ['tr', 'en']
 
 const adresMetni = readFileSync(adresYolu, 'utf8')
 const A = JSON.parse(adresMetni)
 const tohum = JSON.parse(readFileSync(join(KLASOR, '../../../src/data/eski-adres-tohum.json'), 'utf8'))
-const siteHaritasi = readFileSync(join(KLASOR, 'canli-site-haritasi-2026-11-10.txt'), 'utf8').split('\n').filter(Boolean)
+const siteHaritasi = readFileSync(join(KLASOR, 'canli-site-haritasi-2026-12-10.txt'), 'utf8').split(/\r?\n/).filter(Boolean)
+const canliYazi = (slug) => siteHaritasi.includes(`/tr/bilgi-merkezi/${slug}`)
 
 // ── Canlı anlık görüntü sayımı (sessiz yarım okumaya karşı) ───────────────────────────────
 const tumSku = Object.values(AILE_SKU).flat()
@@ -39,10 +44,12 @@ for (const [aile, skular] of Object.entries(AILE_SKU)) for (const s of skular) s
 
 // ── Design adres evreni (yeni adres kaynağı) ─────────────────────────────────────────────────
 const designAdresleri = new Set()
-const topla = (o) => {
+// Yalnız `tr` ve `en` anahtarlarındaki değerler yeni site adresidir. URN-181 (11 Aralık adres.json): seri kaydı canlıdaki
+// eski adresi `canliTr` alanında taşır; o alan yeni adres değildir, toplanırsa eski adres "yaşıyor" sanılır.
+const topla = (o, anahtar = '') => {
   if (typeof o === 'string') {
-    if (o.startsWith('/')) designAdresleri.add(o.split('#')[0].split('?')[0])
-  } else if (o && typeof o === 'object') for (const v of Object.values(o)) topla(v)
+    if (o.startsWith('/') && (anahtar === 'tr' || anahtar === 'en')) designAdresleri.add(o.split('#')[0].split('?')[0])
+  } else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) topla(v, k)
 }
 for (const k of ['kategori', 'aileSayfa', 'aile', 'model', 'uygulama', 'kok', 'marka', 'rehber', 'sabit']) topla(A[k])
 
@@ -74,9 +81,9 @@ const KAT = {
   'heat-recovery-vmc': 'igk',
   'industrial-ceiling-fans': 'industrial-ceiling-fans',
   'inline-duct-fans': 'duct-fans',
-  'jet-fans': 410,
+  'jet-fans': 'jet-fans',
   'mechanical-accessories': 'mekanik-aksesuar',
-  'parking-jet-fan': 410,
+  'parking-jet-fan': 'jet-fans',
   'plug-fans': 'plug-fans',
   'rectangular-duct-fans': 'duct-fans',
   'residential-ventilation': 'konut',
@@ -100,8 +107,8 @@ const KAT_NOT = {
   'commercial-ventilation': 'Pasif kategori (dizinde değil); en yakın grup ticari ve endüstriyel fanlar',
   'residential-ventilation': 'Pasif kategori (dizinde değil); en yakın grup konut havalandırma ürünleri',
   'ex-proof-atex-fans': 'Pasif kategori (dizinde değil); Design ATEX fanları türü',
-  'jet-fans': 'Pasif kategori, Design\'da karşılığı yok; aktif ürünü 0',
-  'parking-jet-fan': 'Pasif kategori, Design\'da karşılığı yok; aktif ürünü 0',
+  'jet-fans': 'Pasif kategori (aktif ürünü 0); Design jet fanlar sayfası 17 Kasım kararıyla açıldı, 410 yerine oraya (URN-181)',
+  'parking-jet-fan': 'Pasif kategori (aktif ürünü 0); Design jet fanlar sayfası 17 Kasım kararıyla açıldı, 410 yerine oraya (URN-181)',
 }
 const katIndeks = { tr: new Map(), en: new Map() }
 for (const [en, tr, enSlug] of KATEGORI.map((k) => [k[0], k[1], k[2]])) {
@@ -154,10 +161,19 @@ function aileYeni(canliAile, l) {
     if (d) return { yeni: d[l], kod: 308, not: 'Canlıda aktif modeli yok (bugün 404); Design serisi ' + SERI[canliAile] + ' kimlikle bağlandı' }
     return { yeni: '', kod: 410, not: 'Aktif modeli 0; Design\'da karşılığı yok' }
   }
-  // Birden çok Design serisine bölünen aile: tek hedef yok -> tür sayfası
-  const k = canliAile === 'vortice-aksiyel-endustriyel-fanlar' ? 'axial-industrial-fans' : null
-  if (!k) throw new Error(`bölünen aile için hedef tanımsız: ${canliAile}`)
-  return { yeni: A.kategori[k][l], kod: 308, not: `Aile Design'da ${anahtarlar.length} seriye bölündü (${anahtarlar.join(', ')}); tek seri hedefi yok, tür sayfasına gider` }
+  // Birden çok Design serisine bölünen aile (URN-181, 10 Aralık adres.json):
+  // (1) Serilerden biri ötekileri `yeniKimlik` olarak taşıyorsa (AC seri + aynı katalog kaydından EC seri) hedef o seridir.
+  const ana = anahtarlar.find((s) => anahtarlar.every((o) => o === s || (A.aile[s]?.yeniKimlik ?? []).includes(o)))
+  if (ana && A.aile[ana]) {
+    return { yeni: A.aile[ana][l], kod: 308, not: `Aile Design'da ${anahtarlar.join(', ')} serilerine ayrıldı; ${ana} ötekini yeniKimlik olarak taşıyor, asıl seriye gider` }
+  }
+  // (2) Bütün seriler aynı Design aile sayfasındaysa (2+ seri, `-serisi`) hedef o aile sayfasıdır.
+  const sayfalar = new Set(anahtarlar.map((s) => A.aile[s]?.aile))
+  const [sayfa] = sayfalar
+  if (sayfalar.size === 1 && sayfa && A.aileSayfa[sayfa]) {
+    return { yeni: A.aileSayfa[sayfa][l], kod: 308, not: `Aile Design'da ${anahtarlar.length} seriye bölündü (${anahtarlar.join(', ')}); hepsi ${sayfa} aile sayfasında, oraya gider` }
+  }
+  throw new Error(`bölünen aile için hedef tanımsız: ${canliAile} (${anahtarlar.join(', ')})`)
 }
 const aileIndeks = new Map()
 for (const a of Object.keys(AILE_SKU)) aileIndeks.set(a, a)
@@ -213,11 +229,20 @@ function coz(ham) {
     return { tur: 'sabit', yeni: sabit('hesapla', l), not: GECICI + 'Hesaplayıcılar Design\'da tek hesapla sayfasında; araç alt adresi Design\'da yok' }
   }
   if (rest === '/account') return { tur: 'oturum', yeni: sabit('hesap', l), not: 'noindex yüzey' }
-  if (['/cart', '/checkout', '/payment-success'].includes(rest)) {
-    return { tur: 'oturum', yeni: '', kod: 'bekliyor', not: BEKLIYOR + 'Sepet ve ödeme ekranlarını Design çizer (6 Kasım yol haritası, karar 4-5); adres verilince doldurulur. Bugün noindex' }
+  // URN-181 (10 Aralık adres.json): sepet Design'da `sabit.sepet`; ödeme ve giriş ekranları çizildi (templates/odeme, templates/giris)
+  // ama adres.json'da adresleri yok. Girişsiz `hesap` adresi Design'da tek giriş sayfasına gider (Hesap.dc.html, mod giris/kayit).
+  if (rest === '/cart') return { tur: 'oturum', yeni: sabit('sepet', l), not: 'noindex yüzey' }
+  // 11 Aralık adres.json: Design ödeme (`sabit.odeme`) ve ödeme sonucu (`sabit.odeme-sonuc`) adreslerini verdi; yoksa geçici hedef.
+  if (rest === '/checkout') {
+    if (A.sabit.odeme) return { tur: 'oturum', yeni: sabit('odeme', l), not: 'noindex yüzey' }
+    return { tur: 'oturum', yeni: sabit('sepet', l), not: GECICI + 'Ödeme ekranının Design adresi yok; ödeme sepetten başlar. noindex' }
+  }
+  if (rest === '/payment-success') {
+    if (A.sabit['odeme-sonuc']) return { tur: 'oturum', yeni: sabit('odeme-sonuc', l), not: 'noindex yüzey' }
+    return { tur: 'oturum', yeni: sabit('hesap', l), not: GECICI + 'Ödeme sonucu ekranının Design adresi yok; siparişler hesap sayfasında. noindex' }
   }
   if (rest === '/auth/login' || rest === '/auth/register') {
-    return { tur: 'oturum', yeni: '', kod: 'bekliyor', not: BEKLIYOR + 'Giriş ve kayıt Design\'da ayrı adres olarak çizilmedi; noindex yüzey' }
+    return { tur: 'oturum', yeni: sabit('hesap', l), not: 'Giriş ve kayıt Design\'da ayrı adres değil; girişsiz hesap adresi tek giriş sayfasına gider (kayıt aynı sayfada). noindex' }
   }
   // Rehber ve bilgi merkezi
   if (rest === '/bilgi-merkezi' || rest === '/knowledge-hub' || rest === '/destek/merkez' || rest === '/destek/konular') {
@@ -226,7 +251,14 @@ function coz(ham) {
   if ((s = rest.match(/^\/bilgi-merkezi\/([^/]+)$/)) && l === 'tr') {
     const d = rehberTr.get(s[1])
     if (d) return { tur: 'rehber', yeni: d.tr, not: '' }
-    return { tur: 'rehber', yeni: rehberListe('tr'), not: GECICI + 'Yazı Design\'da henüz yok (BLOG); yazı Design\'a girince kendi adresine güncellenir' }
+    // URN-181: Design adres kuralı (kural.rehber) yazının canlı adresini korur; yazı yeni siteye aynı adresle taşınır.
+    // Listeye 308 yumuşak 404 olurdu. Yazı Design rehber listesine girene kadar satır geçici işaretlidir.
+    // Yalnız canlı site haritasında YAZI olarak duran adres korunur; canlıda zaten listeye yönlenen eski konu adresi
+    // (`isi-geri-kazanim`, `otopark-jet-fan`: canlıda 307 → liste, 11 Aralık ölçümü) yazı değildir, listeye gider.
+    if (canliYazi(s[1])) {
+      return { tur: 'rehber', yeni: `/tr/bilgi-merkezi/${s[1]}`, not: GECICI + 'Adres kuralı canlı adresi korur (adres.json kural.rehber); yazı Design rehber listesinde henüz yok, BLOG taşır. Taşınmazsa hedef liste olur' }
+    }
+    return { tur: 'rehber', yeni: rehberListe('tr'), not: 'Canlıda yazı değil (site haritasında yok, canlıda listeye yönleniyor); liste' }
   }
   if ((s = rest.match(/^\/destek\/konular\/([^/]+)$/))) {
     const konu = s[1]
@@ -234,7 +266,9 @@ function coz(ham) {
       const hedef = { 'hava-perdesi': 'hava-perdesi', 'air-curtain': 'hava-perdesi', 'jet-fan': 'otopark-jet-fan', hrv: 'isi-geri-kazanim' }[konu]
       if (!hedef) return { tur: 'rehber', yeni: rehberListe('tr'), not: 'Bilinmeyen konu, liste' }
       const d = rehberTr.get(hedef)
-      return d ? { tur: 'rehber', yeni: d.tr, not: '' } : { tur: 'rehber', yeni: rehberListe('tr'), not: GECICI + 'Yazı Design\'da henüz yok (BLOG)' }
+      if (d) return { tur: 'rehber', yeni: d.tr, not: '' }
+      if (canliYazi(hedef)) return { tur: 'rehber', yeni: `/tr/bilgi-merkezi/${hedef}`, not: GECICI + 'Konu yazının canlı adresine gider (adres kuralı korur); yazı Design rehber listesinde henüz yok, BLOG taşır' }
+      return { tur: 'rehber', yeni: rehberListe('tr'), not: 'Konunun canlıda yazısı yok (canlıda listeye yönleniyor); liste' }
     }
     const enHedef = { 'hava-perdesi': 'air-curtains', 'air-curtain': 'air-curtains', hrv: 'heat-recovery-vmc' }[konu]
     if (enHedef) return { tur: 'rehber', ...katYeni(enHedef, 'en') }
@@ -288,7 +322,11 @@ const hatalar = []
 function ekle(eskiHam, kaynak) {
   // `?sku=` dışındaki sorgu parametreleri (?brand=, ?dept=) adresi değiştirmez: taban yola indirilir (kapı: `?` yalnız model ve eski-sku)
   const eski = eskiHam.includes('?') && !new URL(eskiHam, 'https://x').searchParams.has('sku') ? eskiHam.split('?')[0] : eskiHam
-  const r = coz(eski)
+  // URN-181 (11 Aralık adres.json): eski yol yeni sitede birebir yaşıyorsa (Design aynı yolu verdi: giriş, ödeme, bazı seriler)
+  // yönlendirme yazılmaz; yaşayan adres yönlendirilemez (A5). Sorgulu (`?sku=`) model satırı bu kurala girmez.
+  const r = !eski.includes('?') && designAdresleri.has(eski)
+    ? { tur: 'yasayan', yeni: eski, kod: 200, not: 'Eski yol yeni sitede aynı yolla yaşıyor (Design adres.json)' }
+    : coz(eski)
   if (r.hata) {
     hatalar.push({ eski, kaynak, neden: r.hata })
     return
@@ -371,7 +409,9 @@ if (ekYolu) {
 
 // ── Doğrulama ve çıktı ─────────────────────────────────────────────────────────────────────────────
 const tum = [...satirlar.values()]
-const yeniDesignDisi = tum.filter((s) => s.yeni && s.kod !== 200 && !designAdresleri.has(s.yeni) && !['/tr', '/en'].includes(s.yeni))
+// Rehber istisnası (URN-181): adres kuralı yazının canlı adresini korur; hedef, tabloda aynı adreste kalan (200) bir rehber satırıysa geçerli.
+const korunanRehber = (y) => satirlar.get(y)?.kod === 200 && satirlar.get(y)?.tur === 'rehber'
+const yeniDesignDisi = tum.filter((s) => s.yeni && s.kod !== 200 && !designAdresleri.has(s.yeni) && !korunanRehber(s.yeni) && !['/tr', '/en'].includes(s.yeni))
 if (yeniDesignDisi.length) {
   console.error('HATA: Design evreninde olmayan yeni adres:', yeniDesignDisi.slice(0, 10))
   process.exitCode = 1
@@ -418,16 +458,69 @@ const bekleyen = tum.filter((s) => s.kod === 'bekliyor')
 console.log(`CSV satırı: ${csvSatirlari.length} | değişmeyen (eski=yeni): ${degismeyen.length} | bekleyen: ${bekleyen.length} | eşleşmeyen: ${hatalar.length}`)
 for (const s of csvSatirlari) if (s.yeni.includes('?') || s.yeni.includes('#')) console.error('UYARI: yeni adreste ?/# var', s.eski, s.yeni)
 
+// ── Çıktılar (tablo dosyaları + sayım tek kaynaktan) ──────────────────────────────────────
+const kacis = (x) => (/[;"\n]/.test(x) ? `"${x.replaceAll('"', '""')}"` : x)
+const eslesmeyenMetin = [
+  ...hatalar.map((h) => `${h.eski}\t${h.kaynak}\t${h.neden}`),
+  ...bekleyen.map((s) => `${s.eski}\t${s.kaynak}\t${s.not}`),
+].join('\n')
+// URN-181: adres kuralının koruduğu rehber yazıları (aynı adreste kalan 200 satırlar) yeni sitede yaşar; hedef listesine girer.
+const korunanYazilar = degismeyen.filter((s) => s.tur === 'rehber').map((s) => s.eski)
+const geciciSatir = csvSatirlari.filter((s) => s.not.startsWith(GECICI))
+const kodSay = csvSatirlari.reduce((a, s) => ((a[s.kod] = (a[s.kod] ?? 0) + 1), a), {})
+const sayim = {
+  girdi: { adresJsonSha256: createHash('sha256').update(adresMetni).digest('hex'), siteHaritasi: 'canli-site-haritasi-2026-12-10.txt' },
+  csvSatir: csvSatirlari.length,
+  kod308: kodSay[308] ?? 0,
+  kod410: kodSay[410] ?? 0,
+  degismeyen: degismeyen.length,
+  bekleyen: bekleyen.length,
+  eslesmeyen: hatalar.length,
+  geciciTr: geciciSatir.filter((s) => s.eski.startsWith('/tr')).length,
+  geciciEn: geciciSatir.filter((s) => s.eski.startsWith('/en')).length,
+  siteHaritasiKapsam: `${siteKapsam}/${siteHaritasi.length}`,
+}
+const sha = sayim.girdi.adresJsonSha256
+const sayimCumle =
+  `Girdi prototip \`adres.json\` sha256 \`${sha.slice(0, 8)}…${sha.slice(-6)}\`; CSV ${sayim.csvSatir} satır (308: ${sayim.kod308}, 410: ${sayim.kod410}), ` +
+  `değişmeyen ${sayim.degismeyen}, bekleyen ${sayim.bekleyen}, eşleşmeyen ${sayim.eslesmeyen}, ` +
+  `\`[gecici]\` ${sayim.geciciTr + sayim.geciciEn} (TR ${sayim.geciciTr} + EN ${sayim.geciciEn}), site haritası kapsamı ${sayim.siteHaritasiKapsam}.`
+const bloklar = [
+  { dosya: join(KLASOR, 'README.md'), ad: 'readme', metin: `**Son üretim (sayılar \`sayim.json\`'dan):** ${sayimCumle}` },
+  { dosya: join(KLASOR, '../../defter/urun-adres.md'), ad: 'defter', metin: `Eşleştirme tablosunun son üretimi: ${sayimCumle} Ayrıntı \`docs/plans/rec-300-adres-esleme/README.md\`.` },
+]
+const blokYerlestir = (icerik, ad, metin, dosya) => {
+  const kalip = new RegExp(`(<!-- URET-SAYIM:${ad} BASLA[^>]*-->\\r?\\n)[\\s\\S]*?(\\r?\\n<!-- URET-SAYIM:${ad} BITIS -->)`)
+  if (!kalip.test(icerik)) throw new Error(`URET-SAYIM:${ad} bloğu bulunamadı: ${dosya}`)
+  return icerik.replace(kalip, (_, bas, son) => `${bas}${metin}${son}`)
+}
+const ciktilar = new Map([
+  [join(KLASOR, 'eski-yeni.csv'), ['eski;yeni;kod;tur;kaynak;not', ...csvSatirlari.map((s) => [s.eski, s.yeni, s.kod, s.tur, s.kaynak, s.not].map(kacis).join(';'))].join('\n') + '\n'],
+  [join(KLASOR, 'eslesmeyen.txt'), eslesmeyenMetin ? eslesmeyenMetin + '\n' : ''],
+  [join(KLASOR, 'degismeyen.txt'), degismeyen.map((s) => s.eski).join('\n') + '\n'],
+  [join(KLASOR, 'yeni-site-adresleri.txt'), [...new Set([...designAdresleri, ...korunanYazilar, '/tr', '/en'])].sort().join('\n') + '\n'],
+  [join(KLASOR, 'sayim.json'), JSON.stringify(sayim, null, 2) + '\n'],
+])
+for (const b of bloklar) ciktilar.set(b.dosya, blokYerlestir(readFileSync(b.dosya, 'utf8'), b.ad, b.metin, b.dosya))
+console.log('SAYIM (PR gövdesine aynen):', sayimCumle)
+
+// Satır sonu farkı (Windows çalışma kopyası CRLF) içerik farkı sayılmaz.
+const duz = (x) => x.replace(/\r\n/g, '\n')
+const okuVarsa = (f) => {
+  try {
+    return readFileSync(f, 'utf8')
+  } catch {
+    return null
+  }
+}
+if (KONTROL) {
+  const farkli = [...ciktilar].filter(([f, m]) => okuVarsa(f) === null || duz(okuVarsa(f)) !== duz(m)).map(([f]) => relative(join(KLASOR, '../../..'), f))
+  if (farkli.length) {
+    console.error('KONTROL KIRMIZI: üretilmiş çıktı ile dosya ayrışıyor (--yaz ile yeniden üret):', farkli.join(', '))
+    process.exitCode = 1
+  } else console.log('KONTROL YEŞİL: tablo dosyaları, sayim.json ve URET-SAYIM blokları bu koşumla aynı')
+}
 if (YAZ) {
-  const kacis = (x) => (/[;"\n]/.test(x) ? `"${x.replaceAll('"', '""')}"` : x)
-  const csv = ['eski;yeni;kod;tur;kaynak;not', ...csvSatirlari.map((s) => [s.eski, s.yeni, s.kod, s.tur, s.kaynak, s.not].map(kacis).join(';'))].join('\n') + '\n'
-  writeFileSync(join(KLASOR, 'eski-yeni.csv'), csv)
-  const eslesmeyen = [
-    ...hatalar.map((h) => `${h.eski}\t${h.kaynak}\t${h.neden}`),
-    ...bekleyen.map((s) => `${s.eski}\t${s.kaynak}\t${s.not}`),
-  ].join('\n')
-  writeFileSync(join(KLASOR, 'eslesmeyen.txt'), eslesmeyen ? eslesmeyen + '\n' : '')
-  writeFileSync(join(KLASOR, 'degismeyen.txt'), degismeyen.map((s) => s.eski).join('\n') + '\n')
-  writeFileSync(join(KLASOR, 'yeni-site-adresleri.txt'), [...new Set([...designAdresleri, '/tr', '/en'])].sort().join('\n') + '\n')
-  console.log('yazıldı: eski-yeni.csv, eslesmeyen.txt, degismeyen.txt, yeni-site-adresleri.txt')
+  for (const [f, m] of ciktilar) writeFileSync(f, m)
+  console.log('yazıldı: eski-yeni.csv, eslesmeyen.txt, degismeyen.txt, yeni-site-adresleri.txt, sayim.json, README ve defter URET-SAYIM blokları')
 }

@@ -50,9 +50,11 @@
 | **Nasıl** inşa edilir, hangi sırada, bu DB'de? | `standards/dealer-module-blueprint.md` (R0→B2) |
 | Admin **sayfası** nasıl kurulur + nasıl ölçülür? | `standards/admin-standard.md` (+ §8 cetveli) |
 | Admin **ne** yapmalı, ne eksik, hangi öncelik? | `standards/admin-capabilities.md` (NE-envanteri) |
-| **Yeni site / geçiş planı** nedir (vitrin, korunan arka uç, yeni katalog tabloları)? | `plans/yeni-site-gecis-tek-resim-2026-11-01.md` (TASLAK, OPS-180); katalog şeması `plans/yeni-site-katalog-sema-taslak-2026-11-01.md` |
+| **Yeni site / canlıya geçiş**: süreç ne durumda, ne karar verildi, hangi soru hangi belgede? | `defter/yeni-site-gecis.md` (tek giriş; "hangi soru → hangi belge" tablosu ve 10 Aralık kararları; OPS-685, HRT-155) |
+| Yeni site **nasıl kurulur** (apps/site klasörü, sayfa bölüşümü, dalga kapısı) ve **G günü** hangi sırayla geçilir? | `plans/yeni-site-ortak-temel-2026-12-10.md` (ALT-260, esas plan); G günü `plans/gecis-gunu-kitabi-2026-12-14.md` (ALT-259); katalog şeması `plans/yeni-site-katalog-sema-taslak-2026-11-01.md`; sözleşme ve şart kataloğu `plans/yeni-site-gecis-tek-resim-2026-11-01.md` |
+| Yeni sitenin (`apps/site`) **kalıcı kuralları** neler: kimin hangi dosyası (sahiplik), rota ve adres çakışma kuralı (K3), dil öneki ve eski adres 308 haritası, yetki ve panel rolleri, tazeleme ucu, sözlük birleşimi (K12), önizleme ve dağıtım, dalga kapısı ve dalgaların başlama şartları, geri alma? | `standards/yeni-site-standard.md` (v1.0, ALT-273; sahibi ALTYAPI; kapıların bugünkü hâli §6 ve §9'da; plan `plans/yeni-site-ortak-temel-2026-12-10.md` geçici cetvel idi, süre ve ekran dağılımı orada kalır) |
 | UnoPIM'den siteye ürün verisi **hangi kapıdan** girer, hangi kolonu **kim yazar** (paket mi panel mi), kiracı ve adres dondurma? | `standards/pim-hatti-standard.md` (TASLAK, KTL-129; karar 413) |
-| Eski siteden geçişte **SEO sıralaması** nasıl korunur? | `plans/seo-transition-blueprint.md` |
+| Eski siteden geçişte **SEO sıralaması** nasıl korunur? | `plans/seo-transition-blueprint.md` (Haziran planı, yeni siteye uyarlanmadı; yeni site için önce `defter/yeni-site-gecis.md`) |
 | **Ne ölçülür** (analytics / GA4 / dönüşüm)? | `standards/analytics-standard.md` |
 | Şu an **gerçek** ne? | `audits/dealer-data-ground-truth-2026-06-11.md` |
 | Fiyat/kur/marj **nasıl hesaplanır**? | `standards/pricing-standard.md` |
@@ -66,7 +68,7 @@
 | Veritabanı **dökümü**, müşteri/ödeme verisi ya da fiyat-maliyet listesi **depoya (PUBLIC) girebilir mi**? Test için gerçek yanıt gerekince **fikstür nasıl arındırılır**, kapı neye bakar, geçmiş temizliği kimde? | `standards/depoya-giremeyecek-veri-standard.md` (ALT-39; kapı `scripts/security/depo-dokum-kapisi.cjs`, INV-DEPO-DOKUM-1; geçmiş temizliği ALT-41) |
 | Edge işlevinde müşteri metni **HTML e-postaya, loga, Slack'e ya da yanıt gövdesine** nasıl girer? Kaçış, kişisel veri maskesi, hata ayıklama bayrağı, hata gövdesi | `standards/cikti-kodlama-maske-standard.md` (OPS-211; yardımcılar `supabase/functions/_shared/kodlama.ts` + `maske.ts`, INV-CIKTI-KODLAMA-1) |
 | Ödeme onayı e-postası (`order-paid-webhook`) **gitmezse ne olur, kim yeniden dener**, süpürücü nasıl tasarlandı, kilit testi ne? | `plans/odeme-bildirimi-yeniden-deneme-2026-11.md` (TASLAK, OPS-225; karne 2026-11 §4 P7) + `standards/notification-standard.md` §B3-B5 |
-| Bir ürün ailesine **hangi tüzük, tebliğ ya da standart** dokunuyor, ne zaman yürürlüğe giriyor, Türkiye karşılığı ne? | `mevzuat/kayit.json` (veri) + `standards/mevzuat-kaydi-standard.md` (kurallar, TASLAK) |
+| Bir ürün ailesine **hangi tüzük, tebliğ ya da standart** dokunuyor, ne zaman yürürlüğe giriyor, Türkiye karşılığı ne? | `mevzuat/kayit.json` (veri) + `standards/mevzuat-kaydi-standard.md` (kurallar, v1.0 yürürlükte) |
 | Sitedeki **ürün asistanı** (dil modeli) modele ne gönderir, sayıyı/bağlantıyı kim basar, istek sınırı, KVKK ve **canlıya açılma şartı** ne? | `standards/urun-asistani-standard.md` (URN-171, OPS-287) |
 | Adres/şablon **yayınından önce, yayın günü ve sonra** arama görünürlüğü nasıl denetlenir (eski adres tek 308, kırık bağlantı, SEO puanı), kusur kimin? | `standards/yayin-gorunurluk-denetim-standard.md` (TASLAK, REC-300) |
 | **Yapay zekâ cevaplarında** (Claude, Gemini) VentHub geçiyor mu, hangi motorla, hangi soru listesiyle, ne ölçülmez? | `standards/geo-olcum-standard.md` (TASLAK, karar 124) |
@@ -100,6 +102,7 @@
 | Belgeler **nasıl yazılır** (gövde/tarihçe, sahip), hangi bilgi **hangi katmanda** durur, belge bayatlığı **nasıl görünür**, doğru belge **ne zaman kendiliğinden gelir**? | `standards/belge-yonetimi-standard.md` (TASLAK, REC-400) |
 | Panelin **muhasebe kuralı** (hesap planı, kayıt mantığı, KDV, stopaj, dönem sonu, e-defter) nerede durur, kim yazar? | `muhasebe/README.md` (sahip MUHASEBE) |
 | e-Fatura/e-Arşiv, muhasebe, CRM/ERP, yönetici paneli, PIM ya da "satış olsa çalışır mı" **daha önce ölçüldü mü**? Ölçümü tekrarlamadan önce nereye bakılır? | `olcum/README.md` → konu başına defter (yeniden ölçme yalnız defterdeki tetikleyici oluşunca; sahip OPS) |
+| ERP ekranı ya da modülü hakkında iş veya karar: Odoo, ERPNext ve benzerlerinde ne okundu, ne karar verildi? | `research/erp-modul-arastirmalari.md` (modül başına satır; yeni araştırma kayda eklenir; sahip ALTYAPI, ALT-258; kurallar satırı HRT-153) |
 | **WhatsApp otomasyonu** (bildirim, bayi self servisi, asistan) yapılacak mı, hangi sırayla, KVKK ve maliyet sınırı ne? | `plans/whatsapp-otomasyon-kapsam-2026-11-30.md` (TASLAK, OPS-489; kurulum yok) |
 | Tasarım yüzeyi (site ve panel) ne zaman ölçüldü, hangi bulgu açık? | `defter/tasarim-yuzey-gozlem.md` (sahip TASARIM; ayrıntı depo dışı; TSR-29) |
 | Bir **departmanın alanında ne yaptık, elimizde ne var, sırada ne var** (Kanban'da yaşamayan alan haritası; bayat olursa ne uyarır)? | `standards/departman-defter-standard.md` (TASLAK, OPS-258) → `defter/README.md` ve `defter/manifest.json` (tek defter listesi; sahip HARİTA biçim, içerik departman) |

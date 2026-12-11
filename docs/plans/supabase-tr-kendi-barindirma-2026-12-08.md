@@ -11,8 +11,10 @@
 Müşteri verisi (sipariş, üye, auth) Türkiye'de duracak. Bugün veritabanı Supabase bulutunda Frankfurt'ta
 (eu-central-1). Hedef: Supabase yığını Türkiye'deki bir sunucuda, Coolify üstünde, resmi docker-compose ile.
 
-Bu plan ALT-245 M1/M2 migration'larını (PR 2807, PR 2816) da bağlar: ikisi master'a birleşirse Frankfurt'a
-otomatik iner (`supabase-migrate.yml`). Bu yüzden ikisi açık bekler; yeni hedef hazır olunca oraya uygulanır.
+ALT-245 M1/M2 migration'ları (PR 2807, PR 2816) **9 Aralık 2026'da sahip onayıyla master'a birleşti** ve
+`supabase-migrate.yml` iki koşuda da başarıyla bitti (birleşme 10:23 ve 10:38 UTC, koşu bitişi 10:30 ve 10:44 UTC): yeni katalog tabloları ve yazma kapısı
+bugün Frankfurt'taki veritabanında. Türkiye'ye taşımada bunlar da şema ve veriyle birlikte gelir; ayrı bir uygulama
+adımı gerekmez. (8 Aralık sürümünde "ikisi açık bekler" yazıyordu; bayatladı.)
 
 ## 1. Bugünkü durum (ölçüldü, 2026-12-08, yalnız SELECT)
 
@@ -22,7 +24,7 @@ otomatik iner (`supabase-migrate.yml`). Bu yüzden ikisi açık bekler; yeni hed
 | auth.users | 3 (2'sinde parola özeti) | canlı SELECT |
 | storage.objects | 1191 (product-images 1188 / 36 MB, category-images 3) | canlı SELECT |
 | Uzantılar | pg_cron 1.6.4 (3 iş), pg_net 0.19.5, supabase_vault 0.3.1, pgroonga 3.2.5, pgcrypto, pg_trgm, fuzzystrmatch, hypopg, index_advisor, pg_stat_statements, uuid-ossp | canlı SELECT |
-| Migration | 276 dosya = 276 ledger kaydı (`public._migration_ledger`) | depo + canlı SELECT |
+| Migration | 276 dosya = 276 ledger kaydı (`public._migration_ledger`); 9 Aralık M1/M2 ile depoda 278 dosya (canlı ledger yeniden ölçülmedi) | depo + canlı SELECT |
 | Edge function | 29 fonksiyon + healthz + `_shared` | `supabase/functions/` |
 | Migration uygulama | psql, `secrets.SUPABASE_DB_URL` | `.github/workflows/supabase-migrate.yml` |
 | Yedek | gece `pg_dump -Fc` + AES-256-GCM → Google Drive, 14 gün | `scripts/hijyen/canli-db-yedek.cjs`, ALT-188 |
@@ -57,13 +59,13 @@ otomatik iner (`supabase-migrate.yml`). Bu yüzden ikisi açık bekler; yeni hed
 
 4.1. **İlk ölçüm (yerelde, canlıya dokunmaz):** resmi Supabase Postgres imajında boş veritabanına 276 dosyalık
 zincir. 2026-09-16'da `supabase db reset` 233 dosyanın 2'sinde düşmüştü (`golge-kur.mjs` başlığı:
-`202508241205_rpc_admin_orders.sql`, `type "venthub_orders" does not exist`). Bugünkü 276'da **ölçülmedi.**
+`202508241205_rpc_admin_orders.sql`, `type "venthub_orders" does not exist`). Bugünkü zincirde (8 Aralık 276, 9 Aralık'tan beri 278 dosya) **ölçülmedi.**
 4.2. Zincir kırıksa iki yol:
    - (a) Taban + sonrası: `supabase/baselines/` ve `golge-kur.mjs` yöntemi (gölgede kanıtlı).
    - (b) Canlıdan şema dökümü (`pg_dump --schema-only`) + ledger'ın olduğu gibi taşınması.
    Seçilen (b), OPS kararı 2026-12-08: canlıyla birebir şema, ledger paritesi korunur; (a) yedek yol.
    Sıfırdan zincir denemesi kuru koşuda yalnız ölçüm olarak kalır.
-4.3. ALT-245 M1/M2 yeni hedef hazır olduktan sonra normal migration yoluyla uygulanır.
+4.3. ALT-245 M1/M2 9 Aralık'ta canlıya uygulandı; yol (b) ile canlı şema döküldüğü için yeni hedefe ayrıca uygulanmaz.
 
 ## 5. Veri taşıma
 
@@ -112,7 +114,7 @@ Port 5432 açılmaz. Self-hosted runner YASAK (depo herkese açık, CLAUDE.md). 
 ## 9. Kesinti ve geri dönüş
 
 Sıra:
-1. Yeni yığın kurulur, şema kurulur, M1/M2 dahil test verisiyle denenir (canlı trafik yok).
+1. Yeni yığın kurulur, şema kurulur (M1/M2 artık canlı şemanın parçası), test verisiyle denenir (canlı trafik yok).
 2. Yazım dondurma: site bakım kipi (sipariş ve üyelik kapalı, vitrin ISR'dan açık kalır).
 3. Son `pg_dump` → restore → storage kopyası → satır sayısı kıyası (tablo bazında kaynak = hedef).
 4. Yeni anahtarlı imaj dağıtılır, sırlar değişir, edge function'lar ve webhook'lar yeni hedefe.
@@ -128,7 +130,7 @@ elle geri taşınır; bu yüzden geri dönüş kararı duman testinde verilir, t
 
 ## 10. Ölçüm sırası (yazımdan önce, hepsi yerelde ya da salt okuma)
 
-1. Resmi Supabase Postgres imajında boş DB'ye 276 dosyalık zincir; uzantı varlığı (pg_cron, pg_net, vault, pgroonga).
+1. Resmi Supabase Postgres imajında boş DB'ye 278 dosyalık zincir (9 Aralık sayımı); uzantı varlığı (pg_cron, pg_net, vault, pgroonga).
 2. Canlı dökümün (281 MB) yerelde restore süresi ve satır sayısı kıyası.
 3. Görsel kaynağı çelişkisi (Supabase storage mı R2 mi).
 4. src'de Realtime, imgproxy kullanımı (kapatılabilir servisler).
@@ -148,5 +150,5 @@ elle geri taşınır; bu yüzden geri dönüş kararı duman testinde verilir, t
 
 - ALT-248: katalog tablolarında service_role TRUNCATE kapıları atlıyor.
 - ALT-249: `admin_audit_log` geniş grant.
-- ALT-245 M1/M2: yeni hedefe uygulanmayı bekliyor.
+- ALT-245 M1/M2: 9 Aralık'ta birleşti ve canlıya uygulandı; taşımada canlı şemayla gelir.
 - ALT-250: görsel deposu çelişkisi — çözüldü (canlı = Supabase storage, yeni site = R2; §5).

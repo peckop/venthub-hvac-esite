@@ -1,0 +1,170 @@
+name: Yeni site
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ALT-261 (Dalga 0) — yeni sitenin (apps/site) kendi kapısı. Plan: docs/plans/yeni-site-ortak-temel-2026-12-10.md §2.1, §5.
+#
+# Kök tsc, ESLint ve Vitest apps/'i TARAMAZ (kök vitest.config.ts exclude, test-kosu-kapsami VITEST_DISI);
+# yeni uygulamanın tip denetimi, testi ve derlemesi yalnız burada.
+# Yol süzgeci YOK (ne `paths:` ne içeride diff süzgeci), bilinçli: elle yazılmış yol listesi derleme grafiğini
+# yansıtmaz, yeniden adlandırma ve boru hatası onu atlatabilir (ALT-261 denetçi B5); iş her PR'da tam koşar (~1 dk).
+# Kurulum `--ignore-scripts` ile: kök postinstall (tam kök tsc) burada koşmaz, iki kapı birbirinden bağımsız kalır.
+# Kanıt (iki yönlü sabotaj): apps/site'ta tip hatası → bu iş kırmızı, kök `ci` yeşil; src'de tip hatası → tersi.
+#
+# İKİ İŞ (plan §5 "Koşu yeri"): `yeni-site` = hızlı iş (tip, lint, birim test, derleme); `tarayici` = tarayıcı işi
+# (ALT-273): derlenmiş uygulamayı başlatır, gerçek Chromium'da `@axe-core/playwright` koşar. İkisi BAĞIMSIZDIR
+# (`needs` yok): biri kırmızıyken öteki yine koşar ve kırmızı hangi işten geldiyse o söyler; `needs` kullanılırsa
+# öncül düşünce bağımlı iş "atlandı" olur ve atlanan kontrol yeşil sayılır.
+# Neden tarayıcı: jsdom'daki axe `color-contrast` kuralını KOŞAMAZ (src/__tests__/conformance/marka-palet-tokenlari.test.ts);
+# kontrast yalnız burada ölçülür. Kanıt (sabotaj, ALT-273): /tr sayfasına bilerek kontrastsız bir düğme → yalnız `tarayici` kırmızı.
+# ══════════════════════════════════════════════════════════════════════════════
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# Depo PUBLIC: `permissions:` yazılınca varsayılanlar düşer, `contents: read` ZORUNLU.
+permissions:
+  contents: read
+
+# master push'ta grup SHA'ya bölünür ve iptal edilmez (ci.yml ALT-161 kalıbı): peş peşe iki birleşmede ilk koşu yutulmasın.
+concurrency:
+  group: yeni-site-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+jobs:
+  yeni-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
+      - name: Tip denetimi (apps/site)
+        run: pnpm exec tsc -p apps/site/tsconfig.json --noEmit
+
+      # Yapılandırma açıkça verilir: `pnpm exec` kökte koşar ve ESLint kendi başına kök eslint.config.cjs'i
+      # bulurdu (o da apps/**'i yok sayar).
+      - name: ESLint (apps/site)
+        run: pnpm exec eslint --config apps/site/eslint.config.mjs --max-warnings 0 apps/site
+
+      - name: Vitest (apps/site)
+        run: pnpm --filter @venthub/site exec vitest run
+
+      # Next 16 derlemesi: iskeletin gerçekten derlendiğinin kanıtı (Next kendi tip denetimini de koşar).
+      - name: Derleme (apps/site)
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: pnpm --filter @venthub/site build
+
+  # ══════════════════════════════════════════════════════════════════════════════
+  # TARAYICI İŞİ (ALT-273, plan §5 (b)) — derlenmiş uygulamada gerçek tarayıcıda axe.
+  # Kontrol adı `tarayici` (iş kimliği; `name:` yok). Sonradan eklenecek ölçümler (HTML kelime sayımı, piksel fark, gölge DB
+  # eşliği) bu işe girer; iş kimliği değişmez.
+  # Derleme ikinci kez yapılır (hızlı işin çıktısı paylaşılmaz): iş bağımsız kalsın diye artefakt aktarımı yok, ve
+  # Playwright çıktısı HİÇBİR yerde yüklenmez (INV-E2E-CIKTI-1; bu işte sır ve giriş yok, kural yine de aynı).
+  # Sunucu: `next start` (output: 'standalone' için Next yalnız uyarı basar, çalışır); sağlık ucu /api/health.
+  # Bu işte Supabase değişkeni YOK: vitrin sayfaları veritabanına gitmez, derleme de değişkensiz geçer (hızlı iş aynı).
+  # ══════════════════════════════════════════════════════════════════════════════
+  tarayici:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
+      # Tam çalışma alanı kurulumu: Playwright ve @axe-core/playwright kökün devDependencies'indedir (apps/site'a eklenmez).
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
+      - name: Derleme (apps/site)
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: pnpm --filter @venthub/site build
+
+      # apt asılması bu depoda üç kez ölçüldü (ci-runner-install-standard.md §2); `--with-deps` apt çağırır, bu yüzden
+      # ayarlama ve sarmalayıcı şart (INV-CI-INSTALL-1): adım başına sınır, 300 sn × 2 deneme (en kötü 610 sn < 11 dk).
+      - name: apt sertlestirmesi
+        timeout-minutes: 3
+        run: bash scripts/ci/apt-hardening.sh
+
+      - name: Playwright Chromium (sistem bagimliliklariyla)
+        timeout-minutes: 11
+        run: bash scripts/ci/retry-bounded.sh 300 2 -- pnpm exec playwright install --with-deps chromium
+
+      # Sunucu arka planda; günlüğü dosyaya gider (hata olursa aşağıda basılır). 127.0.0.1: localhost'un ::1'e
+      # çözülmesinden doğan belirsizlik yok, test aynı adresi kullanır (E2E_BASE_URL).
+      - name: Uygulamayı başlat (next start, port 3000, arka planda)
+        run: |
+          nohup pnpm --filter @venthub/site exec next start -p 3000 -H 127.0.0.1 > "$RUNNER_TEMP/site.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/site.pid"
+          echo "sunucu süreci: $(cat "$RUNNER_TEMP/site.pid")"
+
+      # Zaman aşımlı bekleme: sağlık ucu 90 denemede 200 vermezse ya da süreç ölürse iş günlükle birlikte düşer.
+      # Deneme başına en çok ~3 sn (curl --max-time 2 + sleep 1): döngü 90-270 sn sürer; tavan adımın timeout-minutes: 3 değeridir.
+      - name: Hazır olana kadar bekle (/api/health, en çok 90 deneme, tavan 3 dk)
+        timeout-minutes: 3
+        run: |
+          for deneme in $(seq 1 90); do
+            if curl --silent --fail --max-time 2 http://127.0.0.1:3000/api/health > /dev/null; then
+              echo "hazır: $deneme. denemede"
+              exit 0
+            fi
+            if ! kill -0 "$(cat "$RUNNER_TEMP/site.pid")" 2> /dev/null; then
+              echo "::error::sunucu süreci öldü; günlük:"
+              cat "$RUNNER_TEMP/site.log"
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "::error::/api/health 90 denemede 200 vermedi; günlük:"
+          cat "$RUNNER_TEMP/site.log"
+          exit 1
+
+      # Tavan, atlama ve kural kapatma YOK: WCAG 2.x A/AA kuralları (color-contrast dahil), her sayfada 0 ihlal.
+      # İhlal listesi test hata iletisinde basılır. Kapı: apps/site/e2e/a11y.e2e.ts, yapılandırma: apps/site/playwright.config.ts.
+      - name: Tarayıcıda axe (apps/site/e2e, /tr ve /en)
+        timeout-minutes: 10
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3000
+        run: pnpm exec playwright test --config apps/site/playwright.config.ts
+
+      - name: Sunucu günlüğü (yalnız hata varsa)
+        if: failure()
+        run: tail -n 100 "$RUNNER_TEMP/site.log" || true

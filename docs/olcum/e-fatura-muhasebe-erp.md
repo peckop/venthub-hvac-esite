@@ -1,9 +1,9 @@
 # Ölçüm defteri: e-Fatura / e-Arşiv / muhasebe / ERP / sunucu
 
-Sahibi: OPS · Son doğrulama: 2026-11-27 · Kaynak: Recep 09-29 "önceki ve şimdiki ölçümleri bir md'de birleştir"
+Sahibi: OPS · Son doğrulama: 2026-11-27 · Kaynak: sahibin 29 Eylül isteği (önceki ve şimdiki ölçümler tek dosyada birleşsin)
 Son ölçüm: 2026-09-29 (OPS, 3 Sonnet web araştırması). Bağlam: ŞİRKET KURULMADI, muhasebe programı yok, tek operatör, az sipariş (bkz. sirket-kurulmadi-satis-hazirligi).
 
-## ÖNCE BURAYI OKU — ERP'de bugüne kadar ne kararlaştırıldı (sade özet, güncel: 2026-11-26)
+## ÖNCE BURAYI OKU — ERP'de bugüne kadar ne kararlaştırıldı (sade özet, güncel: 2026-12-09)
 Bu bölüm, aşağıdaki ölçümlerin ve tarihli eklerin sonucudur. ERP, Odoo, entegratör ya da müşavir sorusu geldiğinde yeniden araştırma açmadan önce burası okunur; yeni karar çıkınca bu bölüm güncellenir.
 
 1. **ERP'yi kendimiz yazıyoruz.** Ürün, fiyat, stok, cari, teklif ve sipariş tek veritabanında kalır. Hazır ERP (Odoo, ERPNext) kurulmaz (24 Kasım ve 26 Kasım kararları; aşağıdaki "GÜNCELLEME 2026-11-24" ve "GÜNCELLEME 2026-11-26" bölümleri).
@@ -14,7 +14,8 @@ Bu bölüm, aşağıdaki ölçümlerin ve tarihli eklerin sonucudur. ERP, Odoo, 
 6. **e-Fatura, e-Arşiv, e-İrsaliye:** GİB'e iletimi dışarıdan, kontörlü bir entegratör yapar. Fatura hazırlama, tetik, e-posta ve arşiv bizde kalır. Panel gönderim durumunu, hatayı ve yeniden göndermeyi gösterir.
 7. **Entegratör seçimi açık.** Aday sırası: Nilvera (REST/OAuth2, test ortamı var; Odoo 19.0'daki açık modülleri başvuru olarak okunabilir), Turkcell e-Şirket (REST, yıllık zorunlu paket yok), Mükellef. Paraşüt entegratör değil, ön muhasebe programıdır (aylık abonelik); kendi ERP'mizle örtüşür, seçilmez. Fiyatlar yazılı teklifle alınacak; teklif şirket kuruluşundan sonra istenir.
 8. **Müşavir açık.** Müşavirin kullandığı program sorulmadı; dışa aktarım dosyasının biçimi o programın şablonuna göre yazılacak. e-Fatura eşiği ve geçiş takvimi müşavire yazılı teyit ettirilecek.
-9. **Bugünkü iş:** panel önizlemesi Design Venthub New'de. Tasarım'ın kullanım denetimi (TSR-46) bitti, düzeltme paketi Design'a gidiyor; ilk sekiz madde veri bozan ya da işi durduran hatalar.
+9. **Bugünkü iş (9 Aralık):** Design Venthub New 14 Aralık'ta kapanıyor; ERP işi artık **Vitrin-ERP** sohbetinde (claude.ai, OPS köprü). **VRP-1** (KDV ve e-belge düzeltmeleri, 17 madde) 17/17 uygulandı, kapanış için önizleme ölçümü bekleniyor. **VRP-2** (internet kesilince ERP, çevrimdışı çalışma) planı onaylı: önce Odoo POS/Inventory/Accounting ve ERPNext/Frappe POS offline resmi belgeleri okunuyor. **VRP-3** (reddedilen ticari faturanın düzeltme akışı) sırada.
+10. **Modül araştırmaları tek dosyada:** Odoo, ERPNext, Paraşüt, Zoho okumaları ve Design kararları modül modül `docs/research/erp-modul-arastirmalari.md` dosyasında. Bir ERP ekranına başlamadan önce oradaki satır okunur, yeni araştırma oraya eklenir.
 
 ## Yasal zorunluluk (kaynak: 509 Sıra No VUK Genel Tebliği mevzuat.gov.tr; TÜRMOB sirküler 12.01.2026/25)
 | Konu | Sonuç |
@@ -89,6 +90,7 @@ Hazır çekirdek alınmaz; kendi şema: fiş başlığı + satırlar, ertelenmi�
 ## EK 2026-11-27 — müşavir görüşü ve resmî kaynak doğrulaması (fatura reddi, Ba/Bs, Logo)
 Kaynak: uygulamada çalışan bir mali müşavir adayının yazılı görüşü (27 Kasım 2026) + GİB/RG metinleri (indirme 2026-11-26, sha256'lı dizin depo dışında). Görüş, müşavirin başka bir firmadaki düzenine dayanır; genel kural olan satırlar **kesin**, programa bağlı satırlar **koşullu** işaretlidir.
 - **Kesin — reddedilen ticari e-fatura:** satıcı tarafında muhasebeye hiç alınmaz, fatura kesilmemiş gibi işlem görür. e-Defter beratı gönderilmediyse kayıt ön muhasebeden/taslak fişten silinir; berat gönderildiyse silinemez, **ters kayıt (iptal yevmiye fişi)** ile kapatılır. Panel kuralı: red gelen faturanın kesinleşmemiş fişi silinir, kesinleşmiş fişi ters kayıtla kapatılır (para defteri çekirdeğinin UPDATE/DELETE yasağıyla uyumlu: kesin fiş hiç silinmez).
+- ⚠ **9 Aralık'ta aşıldı (bu madde ve üstündeki "muhasebeye hiç alınmaz" cümlesi):** RED yanıtının satıcının KDV beyanına etkisini söyleyen resmî hüküm bulunamadı; panel varsayılanı "RED faturayı beyandan kendiliğinden çıkarmaz, satıcı iptal ya da yeni fatura kararını girene kadar fatura beyanda kalır" (MHS-9 OPS kararı; MHS-10 resmî kaynak okuması; mali müşavir görüşü bekler). Geçerli kayıt: `docs/muhasebe/defter.md` B-28 ve OPS kararları bölümü 12. madde. Aşağıdaki metin tarihçe olarak duruyor.
 - **Kesin — KDV:** fatura bir dönem kesilip sonraki dönemde reddedildiyse, önceki dönemin beyannamesi verilmediyse beyannameye alınmaz; verildiyse **düzeltme beyannamesi** verilir. Panel kuralı: red tarihi ile fatura dönemi farklıysa ve dönem kapalıysa (dönem kilidi) "düzeltme beyannamesi gerekir" uyarısı çıkar.
 - **Kesin — Ba/Bs kaldırıldı:** 565 Sıra No.lu VUK Genel Tebliği, RG 25.09.2024/32673, yürürlük 1.10.2024; Eylül 2024 döneminden itibaren Form Ba/Bs verilmez (362, 381, 396 kaldırıldı). GİB kılavuzlarındaki "sanal Ba/Bs" ifadeleri tarihseldir. Panel kuralı: Ba/Bs raporu/çıktısı tasarlanmaz.
 - **Kesin — süreler (resmî metin):** ticari faturada red 8 gün (İptal Kılavuzu v1.2 s.5, TTK m.21/2); e-Arşiv iptali 8 gün (e-Arşiv İptal Kılavuzu v1.1 s.5); e-İrsaliye yanıtı fiili sevkten itibaren 7 gün, yanıt yoksa mal tam teslim alınmış sayılır (e-İrsaliye Kılavuzu v1.2 s.24); temel faturada portal iptalinde karşı tarafın onay zorunluluğu yok (İptal Kılavuzu v1.2, 2019 v1.0'ın yerine geçti). 598 Sıra No.lu tebliğ (RG 24.11.2026/33440, yürürlük 1.1.2027) bu bölümlere dokunmuyor.

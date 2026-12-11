@@ -1,6 +1,13 @@
-# OPS-180 §10 — Sıfırdan katalog şeması (TASLAK, metin; dosya ve migration yok)
+# OPS-180 §10 — Sıfırdan katalog şeması (tasarım belgesi; M1 ve M2 olarak uygulandı)
 
-> **DURUM: TASLAK** (1 Kasım 2026; 8 Aralık 2026'da karar 413 uygulamasıyla güncellendi, aşağıdaki "Değişiklik 8 Aralık 2026" bloğuna bakın). Ana belge: [yeni-site-gecis-tek-resim-2026-11-01.md](yeni-site-gecis-tek-resim-2026-11-01.md) §10. Kaynak: OPS ortak notu. Dosya ve migration yok; her migration Recep onayıyla (kural 13).
+> **DURUM: UYGULANDI (M1 ve M2), 10 Aralık 2026'da güncellendi (ALT-262).** Bu belgenin şeması iki migration olarak
+> birleşti ve canlı veritabanına uygulandı: `supabase/migrations/20261208090000_katalog_tablolari_m1.sql` (PR 2807,
+> tablolar, yazma kapalı, tenant NOT NULL) ve `supabase/migrations/20261208120000_katalog_yukle_m2.sql` (PR 2816,
+> `katalog_yukle`/`katalog_onizle` yazma kapısı). Şemanın bugünkü hâli için migration dosyaları ve şema tabanı
+> esastır; bu belge tasarım gerekçesi olarak durur, şemayla çelişirse migration kazanır. Yazma kolunun açılması ayrı
+> karardır (KATALOG). Aşağıdaki "dosya ve migration yok" ifadeleri 8 Aralık öncesi durumu anlatır.
+>
+> **Eski durum satırı: TASLAK** (1 Kasım 2026; 8 Aralık 2026'da karar 413 uygulamasıyla güncellendi, aşağıdaki "Değişiklik 8 Aralık 2026" bloğuna bakın). Ana belge: [yeni-site-gecis-tek-resim-2026-11-01.md](yeni-site-gecis-tek-resim-2026-11-01.md) §10. Kaynak: OPS ortak notu. Dosya ve migration yok; her migration Recep onayıyla (kural 13).
 
 ## Değişiklik 8 Aralık 2026
 Bu taslak 8 Aralık 2026'da karar 413'ün uygulaması olarak üç çelişkiyi kapatacak şekilde güncellendi. Kaynak: Kanban ALT-245 ve OPS-180. Değişen her yerin yanında "(8 Aralık 2026, karar 413 ile değişti: ...)" işareti durur. Bu güncelleme yalnız belgedir; migration yazılmadı ve canlı veritabanına yazım yapılmadı.

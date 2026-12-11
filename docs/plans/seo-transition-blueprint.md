@@ -1,5 +1,9 @@
 # SEO Geçiş Blueprint'i — Eski Site → VentHub (Sıralama Koruyarak)
 
+> **DURUM (10 Aralık 2026, OPS-685):** Haziran 2026'da Avensair geçişi için yazıldı, yeni siteye (`apps/site`) uyarlanmadı.
+> Yeni sitenin G günü SEO adımları geçiş kitabına (`docs/plans/gecis-gunu-kitabi-2026-12-14.md`) birleştirilecek (sahibi GEO-SEO).
+> Geçişin tek girişi: `docs/defter/yeni-site-gecis.md`.
+
 > **Bu dosya nedir?** Mevcut, canlı, Google'da yıllardır iyi sıralanan bir siteden (ör. Avensair)
 > VentHub'a geçerken arama otoritesini **KAYBETMEDEN** geçişin operasyonel planı. Tek-seferlik/fazlı
 > bir iştir → `docs/plans/`. Cetvel değil, **yürütme haritası**. Otorite: bu dosya.

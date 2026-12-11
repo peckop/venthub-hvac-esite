@@ -1,5 +1,9 @@
 # Yeni site geçişi · tek resim (OPS-180)
 
+> **DURUM (10 Aralık 2026, OPS-685):** kapsam ve sıra `docs/plans/yeni-site-ortak-temel-2026-12-10.md`'ye (ALT-260) devredildi;
+> bu belge sözleşme ve şart kataloğu (§2, §3, §7) olarak geçerlidir, Dalga 0'da `docs/standards/yeni-site-standard.md`'ye taşınır.
+> §1, §4 ve §5 bilgi içindir. Geçişin tek girişi: `docs/defter/yeni-site-gecis.md`.
+>
 > **DURUM: TASLAK 1** (1 Kasım 2026). Geçiş planı **ADIM 2: Recep doğrulaması bekliyor.**
 > Kaynak: OPS ortak notu `ops180-tek-resim-taslak-2026-11-01.md` (§1-9), depoya HARİTA aldı.
 > **§8 düzeltildi:** "yerinde sıkılaştırma" önerisi geçersiz; yerine geçen sıfırdan şema §10'da.

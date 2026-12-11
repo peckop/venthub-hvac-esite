@@ -1,0 +1,22 @@
+# Yeni site imajının derleme bağlamı (BuildKit dosyaya özel süzgeç; kök .dockerignore'un yerine geçer).
+# İzin listesi: önce her şey dışarıda, sonra yalnız gerekenler içeride. Eski sitenin kaynağı imaja girmez.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/site
+# Şema tipleri tek kaynak (@db/* → src/types); eski sitenin geri kalanı girmez.
+!src/types
+**/node_modules
+apps/site/.next
+apps/site/next-env.d.ts
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+# Tarayıcı testleri (ALT-273): @playwright/test ve @axe-core/playwright kökün devDependencies'indedir, bu imajın kurulumunda
+# (`--filter @venthub/site`) YOKTUR; `next build` tsconfig kapsamındaki her `.ts` dosyasının tipini denetler ve import'u
+# çözemeyip imaj derlemesini kırardı. Testler CI'da (.github/workflows/yeni-site.yml, iş `tarayici`) koşar, imaja girmez.
+apps/site/e2e
+apps/site/playwright.config.ts
+apps/site/test-results
+apps/site/playwright-report

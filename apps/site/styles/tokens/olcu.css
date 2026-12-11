@@ -1,0 +1,181 @@
+/* Kaynak: brand/tokens.css (Karar 405 · 21 Ekim 2026). Değerler birebir; burada yeni değer yazılmaz. İstisna: kabuk ölçüleri (kabuk kararı 26 Ekim). */
+:root{
+  /* Boşluk: rol tokenı (K37). 44 px dokunma hedefi */
+  --space-tight: 5px;
+  --space-inline: 7px;
+  --space-grid: 10px;
+  --space-stack: 14px;
+  --space-card: 16px;
+  --space-card-loose: 20px;
+  --space-page-mobile: 18px;
+  --space-block: 30px;
+  --form-sutun: 640px;     /* form içerik sütunu: bütün alanlar bu genişlikte hizalanır (10-27) */
+  --form-aralik: 24px;     /* form alanları arası dikey aralık */
+  --space-page: 40px;
+  /* S5 veri/token.css (DESIGN-MENU 21 Ekim) */
+  --hedef-min: 44px;
+  --hedef-dokunma: 44px;                 /* dokunmatik basma alanı alt sınırı (WCAG 2.5.5 · kural 11-06); panel masaüstünde değişmez */
+  --rail-boy: 48px;                      /* bölüm şeridi yüksekliği (konum + sekmeler 44 px) */
+  --capa-pay: calc(var(--kabuk-tam, var(--kabuk-ust, 0px)) + var(--rail-boy) + var(--bosluk-16)); /* 11-24 OPS tur6 7: başlığın tam boyu; yukarı kaydırınca dönen başlık hedefi örtmez (aşağı kaydırınca başlık kadar fazladan boşluk kalır) */ /* #bölüm bağlantısında başlık yapışan kabuk + şeridin altında kalmasın (11-07 · önce 72/80/90/120 px karışıktı) */
+  --serit-kart: 220px;                   /* yatay şerit kart eni (ana sayfa seri şeridi, ürün grubu) */
+  --serit-kart-genis: 280px;             /* yatay şerit geniş kart (öne çıkanlar) */
+  --kapak-ust: 20px;
+  --kapak-ic-ust: 24px;                  /* kapak içinde başlık bloğunun üstü (dolgu 28 + 24): başlık her sayfada aynı hizada */                     /* kabuk ile sayfanın ilk kapağı/sahnesi arası (ana sayfada header altı; iç sayfada şerit altı) */
+  /* Kabuk kararı 26 Ekim (surec/ds-karar-2026-10-26-kabuk.md) */
+  --icerik-max: 1440px;                  /* içerik kabı en çok; zemin ve bantlar kenardan kenara */
+  --okuma-max: 760px;
+  --panel-menu: 248px;
+  --erp-serit: 80px;                     /* ERP ikon şeridi (ModuleShell · Menü C · 11-04): simge 22 + ad 13 */
+  --erp-serit-dar: 64px;                 /* kullanıcı ☰ ile daraltınca: yalnız simge (Recep 11-21) */
+  --menu-genis: 280px; /* @kind spacing */ /* f-90: modül menüsü (katalog.js modulMenu) genişliği · önce sabit */
+  --erp-serit-alcak: 188px;              /* 800 px'ten alçak ekranda şerit: ad simgenin yanında (Recep 11-21 B) */
+  --erp-menu: 216px;                     /* ERP modül menüsü genişliği (ModuleShell · 11-04) */
+  --alan-sayi: 120px;                    /* kısa sayı alanı (yüzde, adet) · 11-03 */
+  --alan-tutar: 160px;
+  --alan-metin: 240px;
+  --ayar-kontrol: 320px;                 /* ayar satırı denetim sütunu (SettingRow · 11-05) */
+  --kolon-genis: 480px; --kolon-orta: 360px; --kolon-kart: 300px; --kolon-dar: 240px; --kolon-kutu: 160px; --kolon-mini: 120px; /* ızgara sütunu en az (minmax) · 11-14 tarama genişleyince bulunan sabitler */
+  --sayfa-dar: 720px; --sayfa-form: 560px; /* tek sütunlu sayfa ve form genişliği (Teklif onay) · 11-14 */
+  --tablo-ilk-dar: 160px;                /* belge satır tablosu ad sütunu en az (QuoteLineTable · 11-13) */
+  --sutun-isk: 72px;                     /* iskonto kademe sütunu; panel 64 px (tokens/panel.css) */
+  --sutun-kisa: 80px;                    /* tablo: birim, tip, sayı (11-04) */
+  --sutun-orta: 128px;                   /* tablo: tarih, tür adı */
+  --sutun-rozet: 144px;
+  --sutun-tutar-en: 160px;               /* sayı sütunu en geniş (alt satır iner) · 11-04 */                  /* tablo: rozet sütunu (durum, kullanım) */                   /* kısa metin alanı (besleme, ölçüler, IP) · 11-03 */
+  --kapak-boy: clamp(460px, calc(100vh - 168px), 560px); /* @kind spacing */ /* masaüstü kapak boyu: ana sayfa bandı (WelcomeGuide) ve seri/ürün kapağı (PageCover kutulu) aynı · Recep 11-18 gece: kapak ilk ekranda bütünüyle görünsün (pencere − üst menü 120 − üst boşluk 20 − alt pay 28), en az 460 (içerik), en çok 560 */
+  --tablo-ilk: 240px; --sutun-esnek-min: 140px; /* DataTable: genişliksiz sütunun en az yeri; tablo buna sığmazsa satırlar kart olur (11-08) */                    /* veri tablosu ilk sütun en az (ad + kod kelime kelime kırılmasın) */                   /* tutar/kur alanı · 11-03 */                   /* kiracı paneli sol menü genişliği (PanelShell · 11-03) */
+  /* Bölüm düzeni (Recep 10-26 · B): kapaktan sonraki bütün bölümler tek sütunda, kapakla aynı sol kenardan (sola yaslı, sağda boşluk). Bölüm arası ve başlık → içerik aralığı tek değer. */
+  --bolum-sutun: 960px;                  /* 1280 px altı ekranda sütun kap kadar (kapakla 40–200 px'lik yarım hiza farkı kalmasın) */
+  --bolum-ara: 56px;
+  --bolum-ara-mobil: 36px;
+  --bolum-ic: 16px;
+  --sayfa-ara: var(--bolum-ara); /* @kind spacing */ /* Recep 10-30 "geçiş, boşluk, bütün kavram": bütün içerik sayfalarında bölümler arası tek ölçü (masaüstü 56 · mobil --bolum-ara-mobil). Şablon sayı yazmaz. */
+  /* Ölçü cetveli (DESIGN-MENU ds-token-onerisi-2026-10-27 · Recep onaylı): bileşen sabit px yazmaz, bu adları okur. Değerler bugünkü görünümle aynı. */
+  --bosluk-2: 2px;
+  --bosluk-4: 4px;
+  --bosluk-6: 6px;
+  --bosluk-8: 8px;
+  --bosluk-10: 10px;
+  --bosluk-12: 12px;
+  --bosluk-14: 14px;
+  --bosluk-16: 16px;
+  --bosluk-18: 18px;
+  --bosluk-20: 20px;
+  --kapak-foto-kutu: 240px; --bosluk-80: 80px; --bosluk-96: 96px; /* @kind spacing */ /* ürün seçici (ProductPicker) mobil alt boşluk; 11-12: kullanılıyordu, tanımı yoktu */ /* BrandCover logo boyu */ /* PageCover kutulu fotoğraf boyu (Seri/Ürün kapağı) */ --bosluk-22: 22px; --bosluk-52: 52px; --bosluk-72: 72px; /* 11-07: ChoiceRow kucuk · buyuk */ --bosluk-26: 26px; --bosluk-34: 34px; --bosluk-36: 36px; --bosluk-44: 44px; /* 11-03: şablonlarda kullanılan ara değerler token oldu */
+  --bosluk-22: 22px; /* 11-22 ProductCard seri bağlantısı basma alanı (4 + 18 + 22 = 44) */
+  --bosluk-24: 24px;
+  --bosluk-28: 28px;
+  --bosluk-32: 32px;
+  --bosluk-40: 40px;
+  --bosluk-48: 48px;
+  --bosluk-56: 56px;
+  --bosluk-64: 64px;
+  --bolum-arasi-ferah: 96px; --bolum-arasi-ferah-mobil: var(--bosluk-56); /* ana sayfa ferah yerleşim: bölümler arası (Recep 10-28) */
+  --cizgi-ince: 1px; --cizgi-orta: 1.5px; --cizgi-kalin: 2px;
+  --simge-16: 16px; --simge-20: 20px; --simge-22: 22px; /* arayüz simge seti */ --simge-24: 24px; --simge-32: 32px;
+  --kontrol-32: 32px; --kontrol-36: 36px; --kontrol-52: 52px; --kontrol-56: 56px; /* 44 = --hedef-min; 32/36 yalnız görünen boy, basma alanı 44 (§3) */
+  --gorsel-44: 44px; --gorsel-60: 60px; --gorsel-72: 72px; --gorsel-96: 96px; /* küçük görsel kutusu · 96 kıyas sütunu */
+  /* Kontrol boyu standardı (Recep 10-27 "mobilde eşek gibi düğme"): Button, QuantityStepper, liste satırı görseli bunları okur; mobil değerleri aşağıda [data-olcu="mobil"]. */
+  --dugme-boy: 48px; --dugme-boy-sade: 44px; --dugme-yan: 22px; --adet-boy: 44px; --satir-gorsel: 64px; --secim-boy: 56px; /* seçenek kutusu (Segmented secim) */
+  --alt-cubuk: 64px; --alt-pay: 88px; --header: 74px; --header-mobil: 48px;
+  --kart-min-220: 220px; --kart-min-260: 260px; --kart-min-320: 320px;
+  /* Yerleşim ızgaraları (11-07, borç P2): aynı ızgara birden çok şablonda — tek yer */
+  --izgara-form: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); /* @kind other */ /* panel kart formu: alanlar yan yana, darda alt alta */
+  --izgara-form-site: repeat(auto-fit, minmax(min(100%, var(--kolon-dar)), 1fr)); /* @kind other */ /* site formu (Hesap, Ödeme): iki alan yan yana, darda alt alta · 11-21 kopya taraması */
+  --izgara-agacli: auto minmax(0, 1fr); /* @kind other */ /* sol ağaç + içerik (Ürünler, Ürün grubu) */
+  --izgara-urun-karti: repeat(auto-fill, minmax(210px, 1fr)); /* @kind other */ /* ProductCard ızgarası */
+  --izgara-kategori: repeat(auto-fill, minmax(var(--kart-min-220), 1fr)); /* @kind other */ /* CategoryCard ızgarası */ --panel-en: 440px;
+  --izgara-iletisim-kanal: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); /* @kind other */ --izgara-destek-konu: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); /* @kind other */ --izgara-destek-ek: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); /* @kind other */ --izgara-iletisim-konu: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); /* @kind other */ /* 11-10 Recep hiza: 4 dar sütunda metin kırılıyordu → 2 × 2 */ /* İletişim · 11-09 */
+  --izgara-rehber: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); /* @kind other */
+  /* İndirme Merkezi v2 (11-12): solda süzgeç sütunu + sağda kapak ızgarası; telefonda tek sütun. */ --belge-suzgec-gen: 288px; /* @kind spacing */ --izgara-belge-sayfa: var(--belge-suzgec-gen) minmax(0, 1fr); /* @kind other */ /* Rehberler · 11-09: masaüstü 3, telefon 1 */
+  /* İndirme Merkezi (11-11): üstte yapışkan süzgeç (etiket sütunu + çip satırı), altta kapak ızgarası; telefonda kapak 2'li. */
+  --izgara-belge-suzgec: 104px minmax(0, 1fr); /* @kind other */ --izgara-belge-tur: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); /* @kind other */ --izgara-belge: repeat(auto-fill, minmax(min(100%, 176px), 1fr)); /* @kind other */ --izgara-belge-mobil: repeat(2, minmax(0, 1fr)); /* @kind other */
+  --teklif-ana: 1 1 560px; /* @kind other */ --teklif-yan: 1 1 340px; /* @kind other */ --teklif-yan-max: 400px; --alan-bicim: 180px; /* @kind spacing */ /* 11-23 OPS dış göz 17: Numara biçimi seçicisi en az bu genişlik; dar ekranda önek altına iner */ --izgara-sektor: repeat(auto-fill, minmax(min(100%, 112px), 1fr)); /* @kind other */ /* sektör simgeli seçim kutuları (11-10) */ /* Teklif formu tek sayfa (11-10): form sütunu + sağda özet/Gönder */
+  /* Yazı sayfası (11-08 · D birleşik): tek yer */
+  --yazi-yan: 240px; /* sol içindekiler eni */ --yazi-okuma: 960px; /* okuma satırı üst sınırı */ --yazi-okuma-dar: 880px;
+  --izgara-yazi-kutu: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); /* @kind other */ /* cevap panosu 4 kutu */
+  --izgara-yazi-bolum: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); /* @kind other */ /* bölüm kartları */
+  --izgara-yazi-oran: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); /* @kind other */ /* devir: debi · basınç · güç */
+  --izgara-yazi-merak: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); /* @kind other */
+  --izgara-yazi-seri: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); /* @kind other */
+  --izgara-yazi-etiket: minmax(120px, 200px) minmax(0, 1fr); /* @kind other */ /* etiket + değer satırı */
+  --izgara-yazi-no: 40px minmax(0, 1fr); /* @kind other */ /* numara + metin */
+  --yazi-hikaye-kart: 0 0 min(78%, 260px); /* @kind other */ --yazi-hikaye-boy: 300px; --yazi-sema-boy: 160px; --yazi-kutu-boy: 150px;
+  --yazi-esnek-genis: 1 1 300px; /* @kind other */ --yazi-esnek: 1 1 280px; /* @kind other */ --yazi-esnek-dar: 1 1 220px; /* @kind other */ --yazi-sayi-min: 64px;
+  --rozet-boy: 24px; --rozet-boy-genis: 32px; --rozet-no: 28px; --cizgi-vurgu: 4px; --vurgu-ust: var(--cizgi-vurgu) solid hsl(var(--action-terracotta)); /* @kind other */ /* dikkat çeken kutunun üst çizgisi (Recep 11-08 · C'deki merak kartından) — tek yer */ --radius-hap: 999px; --ilerleme-boy: 8px;
+  /* Ekran eşikleri (CSS media sorgusunda değişken kullanılamaz; değerler VHKatalog.ekran ile aynı): mobil < 768 · tablet 768–1179 · masaüstü ≥ 1180 */
+  --kirilim-mobil: 768px; /* @kind other */
+  --kirilim-masaustu: 1180px; /* @kind other */                    /* uzun metin, SSS, form; kabın içinde sola yaslı */
+}
+
+/* Mobil sıkı ölçü (Ada · Recep 10-27 "mobilde her şey kocaman"): SiteShell mobilde kökte [data-olcu="mobil"] verir; bütün bileşenler aynı token'ları okuduğu için tek yerden sıkılaşır. */
+[data-olcu="mobil"]{
+  --space-stack: 10px;
+  --space-card: 16px; /* Recep 10-27 mobil dil 4B orta: iç boşluk 16 (önce 12) */
+  --space-card-loose: 16px;
+  --space-page-mobile: 16px;
+  --space-block: 18px;
+  --form-aralik: 16px;
+  --kapak-ust: 10px;
+  --kapak-ic-ust: 12px;
+  --bolum-ara-mobil: 24px;
+  --sayfa-ara: var(--bolum-ara-mobil);
+  --bolum-ic: 10px;
+  --rail-boy: 44px;
+  --size-h1-mobil: 24px;
+  --size-h2-mobil: 18px;
+  --size-h1: var(--size-h1-mobil); --size-h2: var(--size-h2-mobil); /* Recep 10-27: kabuk mobildeyse başlık bileşene mobil bayrağı verilmese de mobil boyda (ürün seçici h1 36 px kalıyordu) */
+  --secim-boy: 48px;
+  --size-h3: 16px;
+  --size-body: 16px; /* Recep 10-27 mobil dil 3B: gövde 16 (önce 15) */
+  --size-body-small: 15px;
+  --size-caption: 13px;
+  --dugme-boy: 44px; --dugme-boy-sade: 40px; --dugme-yan: 18px; /* görünen boy; basma alanı satır aralığıyla ≥ 44 */
+  --adet-boy: 36px; /* adet kutusu görünen boy; −/+ basma alanı 44 (dikeyde taşar) */
+  --satir-gorsel: 48px; /* liste satırı görseli (teklif/sepet, kıyas tepsisi) — ana sayfa mobil kart ölçeği */
+  /* köşe (--radius-*) burada yazılmaz: kiracı temasının işi (doğrulama 10-27) */
+}
+
+/* Mobil kabuk davranışı (Recep 10-27): kaydırma çubukları görünmez; yatay şeritler parmakla kayar (dikey kaydırmayla çakışmaz). Tek yer — bütün sayfalar. */
+html:has([data-olcu="mobil"]), [data-olcu="mobil"], [data-olcu="mobil"] *{scrollbar-width:none}
+html:has([data-olcu="mobil"])::-webkit-scrollbar, body:has([data-olcu="mobil"])::-webkit-scrollbar, [data-olcu="mobil"] ::-webkit-scrollbar{display:none;width:0;height:0}
+body:has([data-olcu="mobil"]){scrollbar-width:none}
+[data-olcu="mobil"] [data-serit], [data-olcu="mobil"] [data-kaydir], [data-olcu="mobil"] [data-izgara="alan"]{scroll-padding-inline:var(--space-page-mobile);overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+
+/* Mobil uygulama bölümü (Recep 10-27 "mobil aplikasyon gibi" · karar surec/ds-karar-2026-10-27-mobil-dil.md): sayfa bölümü [data-bolum-kart] mobilde kenardan kenara beyaz bant; içindeki kartlar [data-ic-kart] düzleşir (kart içinde kart yok); bölüm metni gövde boyunda. Tek yer — her sayfa aynı. */
+[data-olcu="mobil"] [data-bolum-kart]{background:hsl(var(--surface-card)) !important;border:0 !important;border-top:var(--cizgi-ince) solid hsl(var(--border-hairline)) !important;border-bottom:var(--cizgi-ince) solid hsl(var(--border-hairline)) !important;border-radius:0 !important;width:calc(100% + 2 * var(--space-page-mobile)) !important;max-width:none !important;margin-inline:calc(-1 * var(--space-page-mobile)) !important;padding:var(--space-card) var(--space-page-mobile) !important;box-sizing:border-box !important} /* Recep 10-27 mobil dil 1C: kenardan kenara bant (önce kart) */
+[data-olcu="mobil"] [data-bolum-kart] [data-ic-kart]{border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important}
+[data-olcu="mobil"] [data-bolum-kart] [data-ic-kart] [data-vh-tablo-kay]{margin-inline:calc(-1 * var(--space-page-mobile))}
+[data-olcu="mobil"] [data-bolum-kart] p{font-size:var(--size-body) !important;line-height:1.55 !important;max-width:none !important}
+
+/* 7b basılma efekti (Recep 10-27 mobil dil): dokunulan düğme ve bağlantı hafifçe küçülür, koyulaşır. Tek yer — bütün sayfalar. Kapatmak için bu bloğu silin. */
+[data-olcu="mobil"] button,[data-olcu="mobil"] a,[data-olcu="mobil"] [role="button"]{-webkit-tap-highlight-color:transparent;transition:transform var(--hareket-hizli,120ms) var(--hareket-egri,ease),filter var(--hareket-hizli,120ms) var(--hareket-egri,ease)}
+[data-olcu="mobil"] [data-basili]{transform:none !important;filter:brightness(.92) !important;box-shadow:inset 0 0 0 2px hsl(var(--primary-navy) / .35) !important} /* 11-27 TSR-56 2: ölçek yok (kart 5 px içeri çekiliyor, kenara dokunan parmak bağlantıyı kaçırıyordu); renk ve iç çerçeve */ /* kabuk dokunuşta data-basili koyar (iOS :active güvenilmez; satır içi transform'u da geçer) */
+[data-olcu="mobil"] button:focus:not(:focus-visible),[data-olcu="mobil"] a:focus:not(:focus-visible),[data-olcu="mobil"] [role="button"]:focus:not(:focus-visible){outline:none} /* Recep 10-27 (canlı): dokununca çıkan mavi dikdörtgen yok; klavye odağı (focus-visible) kalır */
+/* 7c sayfa geçişi (Recep 10-27 mobil dil): mobilde yeni sayfa sağdan kayar. Tarayıcı desteklemiyorsa sayfa normal açılır. Masaüstünde geçiş yok. Kapatmak için bu bloğu silin. */
+/* 11-28 C 7: telefon sayfa geçişi (Recep 10-27) vh-gecis.js'te: her şablonun <head>'inde support.js'ten önce yüklenir (kural ve yakalayıcı ilk çizimden önce). Burada @view-transition yazılmaz. */
+::view-transition-group(root){animation-duration:0s}
+html:has([data-olcu="mobil"])::view-transition-group(root){animation-duration:var(--hareket-normal,240ms)}
+html:has([data-olcu="mobil"])::view-transition-old(root){animation:var(--hareket-normal,240ms) var(--hareket-egri,ease) both vhGecEski}
+html:has([data-olcu="mobil"])::view-transition-new(root){animation:var(--hareket-normal,240ms) var(--hareket-egri,ease) both vhGecYeni}
+@keyframes vhGecEski{to{transform:translateX(-24%);opacity:.6}}
+@keyframes vhGecYeni{from{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){[data-olcu="mobil"] [data-basili]{transform:none !important;filter:brightness(.85) !important} /* hareket azaltılmış telefonda (pil tasarrufu) küçülme yok, koyulaşma kalır */html:has([data-olcu="mobil"])::view-transition-old(root),html:has([data-olcu="mobil"])::view-transition-new(root){animation:none}}
+
+/* Yazdırma (Recep 10-27): mobil sekme kipinde gizlenen bölümler yazdırırken açılır; sekme ipucu yazdırılmaz. */
+@media print{[data-vh-ekran-gizli]{display:block !important}[data-vh-sonraki]{display:none !important}}
+
+/* Uygulama gibi (Recep 10-27 · canlı): mobilde sayfanın tepesinde aşağı çekince tarayıcının yenileme halkası çıkmaz (seçim ve sekme hareketleriyle karışıyordu). Kapatmak için bu satırı silin. */
+html:has([data-olcu="mobil"]),html:has([data-olcu="mobil"]) body{overscroll-behavior-y:none}
+
+/* Kapatma işareti (Recep 11-24 "kapatma görevi gören her şeyin üstüne gelince o renk oluşsun, kapatacağını anlayayım"): tek kural. ✕/× düğmesi data-vh-kapat taşır (Button tur="kapat" kendiliğinden; elle çizilmiş ✕'ler de). Boy değişmez; üstüne gelince ve klavye odağında kiremit ✕ + açık kiremit zemin. Koyu zeminde zemin biraz daha belirgin. */
+[data-vh-kapat]{transition:color .12s ease,background-color .12s ease}
+[data-vh-kapat]:hover,[data-vh-kapat]:focus-visible{color:hsl(var(--action-terracotta-ink))!important /* 11-30 c-4: koyu şerit içindeki açık menü/pencerede bu (açık zemin) kural geçerli */;background-color:hsl(var(--action-terracotta-deep) / 0.12)!important}
+[data-koyu] [data-vh-kapat]:not(:is([role=menu],[role=dialog],[role=listbox],[data-acik-yuzey]) [data-vh-kapat]):hover,[data-koyu] [data-vh-kapat]:not(:is([role=menu],[role=dialog],[role=listbox],[data-acik-yuzey]) [data-vh-kapat]):focus-visible,[data-vh-kapat][data-koyu-zemin]:hover{color:hsl(var(--text-on-dark))!important;background-color:hsl(var(--action-terracotta) / 0.55)!important}
+
+/* 11-27 TSR-56 6: telefon katalog ağacı yazısı rem (kök yazı büyütmesine yanıt verir); kategori ve sayı 16, seri/tür adı 17 */
+:root{--agac-yazi: 1rem; /* @kind font */ --agac-ad: 1.0625rem; /* @kind font */ --agac-sol-max: 70vh; /* @kind spacing */}
+/* 11-27 TSR-57: seri sayfası iki sütunlu bölüm (ölçü çizimi + tablo) alt genişliği */
+:root{--sutun-genis: 22rem; /* @kind spacing */}
+/* 11-28 C 6: ölçü çiziminde seçili harf halkası */
+:root{--olcu-halka: 34px; /* @kind spacing */}

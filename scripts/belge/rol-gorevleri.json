@@ -506,8 +506,8 @@
           "bagli": "hayir",
           "baglayacak": "HARITA",
           "cikti": "Değişen kalem listesiyle MEVZUAT kartı; KATALOG, BLOG ve SATIS'ı etkileyen kalem ilgili müdüre kart olarak gider",
-          "esik": "TASLAK: kayıttaki her kalemin kanıt tarihi 35 günden eski değil; değişen kalem aynı ay içinde kayda işlenir",
-          "taslak": true
+          "esik": "Cetvel M5 (mevzuat-kaydi-standard.md): geçiş dönemindeki, taslak ve revizyondaki kalem ayda bir, yürürlükteki üç ayda bir yeniden ham çekilir; kaldırılan kontrol edilmez; değişen kalem aynı ay içinde kayda işlenir",
+          "taslak": false
         },
         {
           "gorev": "Yaklaşan yürürlük tarihlerini izler (örnek: yeni Makine Emniyeti Yönetmeliği, 20 Ocak 2027) ve etkilenen ürün ailesi için geçiş notu çıkarır",

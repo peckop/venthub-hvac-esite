@@ -40,6 +40,40 @@
       "sha256_normalizasyon": "betik/stil atılmış, etiketler soyulmuş, boşluk tekil, NFC; OJ dosya adı başlığı metinde kalır",
       "alinti": "",
       "alinti_dogrulandi": false
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32014L0030R%2801%29",
+      "son_url": "http://publications.europa.eu/resource/cellar/4b38fd42-63f9-11e4-9cbe-01aa75ed71a1.0001.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-11",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs, Accept application/xhtml+xml, Accept-Language fra); düzeltme listesi: Accept'siz RDF + SPARQL (MVZ-28, 2026-12-11)",
+      "durum_satiri": "Düzeltme (corrigendum) 32014L0030R(01); ifade dilleri: FRA (İngilizce ifade YOK: İngilizce metin değişmedi); okunan dil: FRA. sha256 bu belge için İLK TABANdır.",
+      "bayt": 2017,
+      "sha256_ilk12": "bae10a83ae48",
+      "sha256_metin_ilk12": "0712c4a8bb0b",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "Le terme «hertziens» est remplacé par le terme «radioélectriques»",
+      "alinti_dogrulandi": true
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32014L0030R%2802%29",
+      "son_url": "http://publications.europa.eu/resource/cellar/88e6c5b7-d83c-11e4-9de8-01aa75ed71a1.0001.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-11",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs, Accept application/xhtml+xml, Accept-Language swe); düzeltme listesi: Accept'siz RDF + SPARQL (MVZ-28, 2026-12-11)",
+      "durum_satiri": "Düzeltme (corrigendum) 32014L0030R(02); ifade dilleri: SWE (İngilizce ifade YOK: İngilizce metin değişmedi); okunan dil: SWE. sha256 bu belge için İLK TABANdır.",
+      "bayt": 3149,
+      "sha256_ilk12": "f17ac223cad7",
+      "sha256_metin_ilk12": "1d95f58c533b",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "På sidan 84, artikel 2 e, ska det i stället för: ”e) särskilt utformade utvärderingsbyggsatser avsedda för fackmän som",
+      "alinti_dogrulandi": true
     }
   ]
 }

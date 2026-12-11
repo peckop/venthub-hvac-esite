@@ -570,6 +570,15 @@ function gpgSifrelemeArgumanlari() {
   ]
 }
 
+/**
+ * Açık anahtarla şifreleme (parola SORMAZ): gece görevi ayar parçasını bununla şifreler (ALT-255; simetrik yol her gece
+ * parola penceresi açıp görevi asardı). Toplu kip yok (INV-TASIMA-1); --trust-model always güven sorusunu kapatır.
+ */
+function gpgAsimetrikSifrelemeArgumanlari(parmakIzi) {
+  if (!/^[0-9A-F]{40}$/i.test(String(parmakIzi))) throw new Error('açık anahtar alıcısı 40 haneli parmak izi olmalı')
+  return ['--no-tty', '--trust-model', 'always', '-r', parmakIzi, '--encrypt', '--output', '-']
+}
+
 function gpgCozmeArgumanlari() {
   return ['--decrypt', '--no-symkey-cache']
 }
@@ -579,17 +588,38 @@ function gpgBul(verilen = null) {
   const pf = process.env.ProgramFiles || 'C:\\Program Files'
   adaylar.push(path.join(pf, 'Git', 'usr', 'bin', 'gpg.exe'))
   for (const c of adaylar.filter(Boolean)) {
-    const r = spawnSync(c, ['--version'], { encoding: 'utf8', windowsHide: true })
-    if (!r.error && r.status === 0) return { yol: c, surum: (r.stdout || '').split('\n')[0].trim() }
+    // Node betiği (.cjs/.js) verilirse Node ile koşulur: testlerin parolasız sahte gpg'si içindir (ALT-255).
+    const betik = /\.(c?js)$/i.test(c) ? path.resolve(c) : null
+    const yol = betik ? process.execPath : c
+    const onArg = betik ? [betik] : []
+    const r = spawnSync(yol, [...onArg, '--version'], { encoding: 'utf8', windowsHide: true })
+    if (!r.error && r.status === 0) return { yol, onArg, surum: (r.stdout || '').split('\n')[0].trim() }
   }
   return null
 }
 
+/**
+ * Taşıma paketinde düz yazılması YASAK parçalar (ALT-255): sirlar sır dosyaları, ayar ise .claude.json
+ * içindeki MCP sunucu erişim anahtarlarını taşır (ölçüldü 2026-12-09). İkisi de .gpg olmalı.
+ */
+const SIFRE_ZORUNLU_PARCALAR = ['sirlar', 'ayar']
+
+/** icindekiler'de şifre zorunlu parçalardan düz yazılmış olanları döndürür (boş = temiz). */
+function sifreZorunluHatalari(ic) {
+  const h = []
+  for (const p of (ic && ic.parcalar) || []) {
+    if (!p || !SIFRE_ZORUNLU_PARCALAR.includes(p.ad)) continue
+    if (p.sifreli !== true || !/\.gpg$/.test(String(p.dosya))) h.push(`${p.ad} parçası şifresiz (${p.dosya}): düz yazılamaz`)
+  }
+  return h
+}
+
 /** Arşiv baytlarını gpg ile şifreler. Şifreli çıktı geçici adla yazılır, başarıda asıl adına döner. */
-function gpgSifrele(girdiBuffer, cikisYol, gpgYol) {
+function gpgSifrele(girdiBuffer, cikisYol, gpgYol, onArg = [], alici = null) {
   const gecici = `${cikisYol}.tmp`
   fs.rmSync(gecici, { force: true })
-  const r = spawnSync(gpgYol, gpgSifrelemeArgumanlari(), {
+  const arg = alici ? gpgAsimetrikSifrelemeArgumanlari(alici) : gpgSifrelemeArgumanlari()
+  const r = spawnSync(gpgYol, [...onArg, ...arg], {
     input: girdiBuffer,
     stdio: ['pipe', 'pipe', 'inherit'],
     maxBuffer: 1 << 28,
@@ -598,13 +628,17 @@ function gpgSifrele(girdiBuffer, cikisYol, gpgYol) {
   if (r.error || r.status !== 0 || !r.stdout || r.stdout.length === 0) {
     throw new Error(`gpg şifreleme başarısız (çıkış ${r.status}${r.error ? `, ${r.error.message}` : ''}); parola girilmediyse ya da iptal edildiyse bu beklenen sonuçtur`)
   }
+  // Çıktı DİSKE YAZILMADAN önce bellekte doğrulanır (PR 2850 denetim bulgusu): çıkış 0 ile düz bayt basan bir gpg'de
+  // düz içerik .gpg adıyla hedefe (Drive) bir an bile inmemeli; süreç o arada ölse iz kalırdı.
+  const sifreliMi = alici ? openpgpAsimetrikMi(r.stdout) : openpgpSimetrikOzet(r.stdout.subarray(0, 64)).sifreli
+  if (!sifreliMi) throw new Error(`gpg çıktısı ${alici ? 'açık anahtarlı' : 'simetrik'} şifreli paket değil; hiçbir şey yazılmadı`)
   fs.writeFileSync(gecici, r.stdout)
   fs.renameSync(gecici, cikisYol)
 }
 
 /** Şifreli dosyayı çözer, düz baytları döndürür (diske yazmaz). Şifreli baytlar gpg'ye stdin'den gider. */
-function gpgCoz(girdiYol, gpgYol) {
-  const r = spawnSync(gpgYol, gpgCozmeArgumanlari(), {
+function gpgCoz(girdiYol, gpgYol, onArg = []) {
+  const r = spawnSync(gpgYol, [...onArg, ...gpgCozmeArgumanlari()], {
     input: fs.readFileSync(girdiYol),
     stdio: ['pipe', 'pipe', 'inherit'],
     maxBuffer: 1 << 28,
@@ -658,13 +692,26 @@ function openpgpSimetrikOzet(buf) {
   return sonuc
 }
 
-/** Dosyanın gerçekten simetrik gpg paketi (ve AES256) olduğunu parola GEREKTİRMEDEN doğrular. */
+/** İlk OpenPGP paketi açık anahtarlı oturum anahtarı (etiket 1) mi: açık anahtarla şifreli dosya. SAF. */
+function openpgpAsimetrikMi(buf) {
+  if (!buf || buf.length < 2 || !(buf[0] & 0x80)) return false
+  const etiket = buf[0] & 0x40 ? buf[0] & 0x3f : (buf[0] >> 2) & 0x0f
+  return etiket === 1
+}
+
+/**
+ * Dosyanın gerçekten gpg ile şifreli olduğunu parola GEREKTİRMEDEN doğrular: simetrik (AES256 etiketiyle) ya da
+ * açık anahtarlı (ALT-255, gece görevinin ayar parçası). Düz tar ikisini de geçemez.
+ */
 function gpgPaketiDogrula(yol) {
   const fd = fs.openSync(yol, 'r')
   try {
     const buf = Buffer.alloc(64)
     const n = fs.readSync(fd, buf, 0, 64, 0)
-    return openpgpSimetrikOzet(buf.subarray(0, n))
+    const b = buf.subarray(0, n)
+    const s = openpgpSimetrikOzet(b)
+    if (s.sifreli) return { ...s, asimetrik: false }
+    return openpgpAsimetrikMi(b) ? { sifreli: true, aes256: false, asimetrik: true } : { sifreli: false, aes256: false, asimetrik: false }
   } finally {
     fs.closeSync(fd)
   }
@@ -794,6 +841,10 @@ module.exports = {
   gpgSifrele,
   gpgCoz,
   gpgPaketiDogrula,
+  gpgAsimetrikSifrelemeArgumanlari,
+  openpgpAsimetrikMi,
+  SIFRE_ZORUNLU_PARCALAR,
+  sifreZorunluHatalari,
   openpgpSimetrikOzet,
   argumanlariAyir,
   bicimBayt,

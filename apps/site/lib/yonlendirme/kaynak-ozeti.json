@@ -1,0 +1,302 @@
+{
+  "_not": "ÜRETİLMİŞ DOSYA (scripts/yonlendirme-uret.mjs); elle düzenlenmez. Kaynak sha256 değerleri LF satır sonuyla hesaplanır.",
+  "kaynaklar": {
+    "prototip": {
+      "yonlenSabit": 4,
+      "yonlenSabitParcaAtilan": 2,
+      "yeniKimlikKaydi": 3,
+      "ceviriSku": 1060,
+      "sorun": 0,
+      "sayimYonlendirme": 2396,
+      "vrp37EskiAdAlani": 0,
+      "eskiAlanKimligi": 8,
+      "dosya": "vitrin/assets/veri/adres.json",
+      "sha256": "e225071f4da75900f4b6fd73c5a8ebb8cae40f6d1c8fbe1c028809f38890fd42"
+    },
+    "urn157": {
+      "satir": 1298,
+      "sorgulu": 882,
+      "kod308": 416,
+      "kod410": 0,
+      "tarih": "2026-12-10",
+      "dosya": "docs/plans/rec-300-adres-esleme/eski-yeni.csv",
+      "sha256": "88a7b6b9059aac161dd0c33c4304bd120de1c98e16b3f5f45c184966fab95b3a"
+    },
+    "alt263": {
+      "satir": 260,
+      "sorgulu": 0,
+      "tarih": "2026-12-11",
+      "dosya": "alt263-cekisme-tablosu.csv (depo dışı; tıklama sütunları depoya girmez)",
+      "sha256": "c4674082e3aa077be45c4799b8d27880f7ed753f29389841404cdd42c8bed2c2"
+    },
+    "siteHaritasi": {
+      "yolSayisi": 107,
+      "tarih": "2026-12-10",
+      "dosya": "docs/plans/rec-300-adres-esleme/canli-site-haritasi-2026-12-10.txt",
+      "sha256": "b37f043be85bf6dc021d1b32a7b7f0d1abab17a8408bc600754ffbf547684987"
+    }
+  },
+  "sayimlar": {
+    "harita": 442,
+    "haritaKaynaga": {
+      "karar": 43,
+      "adres": 4,
+      "alt263": 72,
+      "urn157": 323
+    },
+    "haritaDile": {
+      "tr": 245,
+      "en": 197
+    },
+    "urn157HedefiGuncellenen": 2,
+    "geciciHedefli": 14,
+    "gone": 0,
+    "goneKaynaga": {
+      "karar": 0,
+      "urn157": 0
+    },
+    "karar": 0,
+    "hedefsiz": 29,
+    "hedefsizNedene": {
+      "alt263-prototipte-yok": 25,
+      "urn157-eslesmeyen": 2,
+      "vrp36-bekliyor": 2
+    },
+    "yeniAdresleCakisanAnahtar": 30,
+    "vitrinDisiKokAnahtar": 0,
+    "eskiUygulamaKokAnahtar": 0,
+    "oturumKaynakHedefiEngellenen": 0,
+    "kaynakCatismasi": 7
+  },
+  "kararGirdileri": [
+    {
+      "eski": "/en/account/addresses",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/data-requests",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/favorites",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/invoices",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/orders",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/orders/detail",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/profile",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/projects",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/quotes",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/quotes/detail",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/returns",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/security",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/account/shipments",
+      "hedef": "/en/account",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/en/category/fans/jet-fans",
+      "hedef": "/en/products/jet-fans",
+      "dayanak": "OPS 2026-12-11 (PR 2878): jet-fan kategorileri 308: prototipte kategori jet-fans (grup-tur, Recep 11-17) var, URN-157 11-10 tarihli 410 bayat; ALT-263 kardeş satırları (/en/category/jet-fans, /tr/category/otopark-jet-fanlari) aynı hedefte"
+    },
+    {
+      "eski": "/en/category/fans/parking-jet-fan",
+      "hedef": "/en/products/jet-fans",
+      "dayanak": "OPS 2026-12-11 (PR 2878): jet-fan kategorileri 308: prototipte kategori jet-fans (grup-tur, Recep 11-17) var, URN-157 11-10 tarihli 410 bayat; ALT-263 kardeş satırları (/en/category/jet-fans, /tr/category/otopark-jet-fanlari) aynı hedefte"
+    },
+    {
+      "eski": "/en/category/parking-jet-fan",
+      "hedef": "/en/products/jet-fans",
+      "dayanak": "OPS 2026-12-11 (PR 2878): jet-fan kategorileri 308: prototipte kategori jet-fans (grup-tur, Recep 11-17) var, URN-157 11-10 tarihli 410 bayat; ALT-263 kardeş satırları (/en/category/jet-fans, /tr/category/otopark-jet-fanlari) aynı hedefte"
+    },
+    {
+      "eski": "/en/destek/konular/air-curtain",
+      "hedef": "/en/calculate",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesaplayıcı aramaları iki dilde hesaplayıcı merkezine (TR /tr/hesapla, EN /en/calculate); URN-157 TR/EN asimetrisi kaldırıldı"
+    },
+    {
+      "eski": "/en/destek/konular/hava-perdesi",
+      "hedef": "/en/calculate",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesaplayıcı aramaları iki dilde hesaplayıcı merkezine (TR /tr/hesapla, EN /en/calculate); URN-157 TR/EN asimetrisi kaldırıldı"
+    },
+    {
+      "eski": "/en/destek/konular/hrv",
+      "hedef": "/en/calculate",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesaplayıcı aramaları iki dilde hesaplayıcı merkezine (TR /tr/hesapla, EN /en/calculate); URN-157 TR/EN asimetrisi kaldırıldı"
+    },
+    {
+      "eski": "/en/destek/konular/jet-fan",
+      "hedef": "/en/calculate",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesaplayıcı aramaları iki dilde hesaplayıcı merkezine (TR /tr/hesapla, EN /en/calculate); URN-157 TR/EN asimetrisi kaldırıldı"
+    },
+    {
+      "eski": "/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari",
+      "hedef": "/en/products/vortice-lineo-quiet-inline-duct-fans",
+      "dayanak": "OPS 2026-12-11 (PR 2878): ALT-263 önerisi doğru. Ölçüm: prototip seri kaydı modeller 12 = adres.json model aile 12 (vortice-lineo-quiet); _aileler.json seri kimlikleri vortice-lineo-quiet ve vortice-lineo-quiet-es"
+    },
+    {
+      "eski": "/tr/account/addresses",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/data-requests",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/favorites",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/invoices",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/orders",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/orders/detail",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/profile",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/projects",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/quotes",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/quotes/detail",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/returns",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/security",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/account/shipments",
+      "hedef": "/tr/hesap",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği \"308 → /hesap\"; e-posta bağlantıları buraya gidiyor"
+    },
+    {
+      "eski": "/tr/category/fanlar/otopark-jet-fan",
+      "hedef": "/tr/urunler/jet-fanlar",
+      "dayanak": "OPS 2026-12-11 (PR 2878): jet-fan kategorileri 308: prototipte kategori jet-fans (grup-tur, Recep 11-17) var, URN-157 11-10 tarihli 410 bayat; ALT-263 kardeş satırları (/en/category/jet-fans, /tr/category/otopark-jet-fanlari) aynı hedefte"
+    },
+    {
+      "eski": "/tr/category/fanlar/otopark-jet-fanlari",
+      "hedef": "/tr/urunler/jet-fanlar",
+      "dayanak": "OPS 2026-12-11 (PR 2878): jet-fan kategorileri 308: prototipte kategori jet-fans (grup-tur, Recep 11-17) var, URN-157 11-10 tarihli 410 bayat; ALT-263 kardeş satırları (/en/category/jet-fans, /tr/category/otopark-jet-fanlari) aynı hedefte"
+    },
+    {
+      "eski": "/tr/category/fans/parking-jet-fan",
+      "hedef": "/tr/urunler/jet-fanlar",
+      "dayanak": "OPS 2026-12-11 (PR 2878): jet-fan kategorileri 308: prototipte kategori jet-fans (grup-tur, Recep 11-17) var, URN-157 11-10 tarihli 410 bayat; ALT-263 kardeş satırları (/en/category/jet-fans, /tr/category/otopark-jet-fanlari) aynı hedefte"
+    },
+    {
+      "eski": "/tr/category/otopark-jet-fan",
+      "hedef": "/tr/urunler/jet-fanlar",
+      "dayanak": "OPS 2026-12-11 (PR 2878): jet-fan kategorileri 308: prototipte kategori jet-fans (grup-tur, Recep 11-17) var, URN-157 11-10 tarihli 410 bayat; ALT-263 kardeş satırları (/en/category/jet-fans, /tr/category/otopark-jet-fanlari) aynı hedefte"
+    },
+    {
+      "eski": "/tr/destek/konular/air-curtain",
+      "hedef": "/tr/hesapla",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesaplayıcı aramaları iki dilde hesaplayıcı merkezine (TR /tr/hesapla, EN /en/calculate); URN-157 TR/EN asimetrisi kaldırıldı"
+    },
+    {
+      "eski": "/tr/destek/konular/hava-perdesi",
+      "hedef": "/tr/hesapla",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesaplayıcı aramaları iki dilde hesaplayıcı merkezine (TR /tr/hesapla, EN /en/calculate); URN-157 TR/EN asimetrisi kaldırıldı"
+    },
+    {
+      "eski": "/tr/destek/konular/hrv",
+      "hedef": "/tr/hesapla",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesaplayıcı aramaları iki dilde hesaplayıcı merkezine (TR /tr/hesapla, EN /en/calculate); URN-157 TR/EN asimetrisi kaldırıldı"
+    },
+    {
+      "eski": "/tr/destek/konular/jet-fan",
+      "hedef": "/tr/hesapla",
+      "dayanak": "OPS 2026-12-11 (PR 2878): hesaplayıcı aramaları iki dilde hesaplayıcı merkezine (TR /tr/hesapla, EN /en/calculate); URN-157 TR/EN asimetrisi kaldırıldı"
+    },
+    {
+      "eski": "/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari",
+      "hedef": "/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari",
+      "dayanak": "OPS 2026-12-11 (PR 2878): ALT-263 önerisi doğru. Ölçüm: prototip seri kaydı modeller 12 = adres.json model aile 12 (vortice-lineo-quiet); _aileler.json seri kimlikleri vortice-lineo-quiet ve vortice-lineo-quiet-es"
+    }
+  ],
+  "goneGirdileri": [],
+  "siteHaritasiKapsami": {
+    "harita": 87,
+    "gone": 0,
+    "yeni-adres-ayni-yol": 20,
+    "karar": 0,
+    "hedefsiz": 0,
+    "eksik": 0
+  },
+  "cikti": {
+    "harita.ts": "237ea70e8fbfe8680ed9aa1ac7cd0d26b6075a14bafe7c2492735069a7ef94f9",
+    "gone.ts": "db0f1a464f91225395fbfa8093c80638b84bbd900e788adea29be824cc6aa252",
+    "bekleyenler.ts": "fbaec9f0f275a299fac668b3207424ec5070387c6835e439ffc1b01a6375d28b"
+  }
+}
