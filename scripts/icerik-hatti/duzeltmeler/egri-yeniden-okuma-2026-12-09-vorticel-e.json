@@ -1,0 +1,79 @@
+{
+ "yontem": "Kaynak sayfa okuması (katalog-dogrulayici, 9 Aralık): PDF vektör yolu, ayrı x/y kalibrasyonu, kalibrasyon artığı <0,1 pt; modeli grafik başlığından seçti",
+ "tarih": "2026-12-09",
+ "aile": "vorticel-e",
+ "kaynak": "industrial_Ventilation.pdf (163043) s.9 E 604 M; debi ekseni 4500-7800 (sıfırdan başlamıyor)",
+ "urunler": {
+  "41459": {
+   "kademe": "tek hız",
+   "guven": "A",
+   "not": "İçerik debi eksenini sıfırdan kalibre etmişti (1616-5906); doğru eğri 5184-6999, tablo 7000 ile uyuyor",
+   "pq": [
+    [
+     5184,
+     40.0
+    ],
+    [
+     5305,
+     38.0
+    ],
+    [
+     5426,
+     35.9
+    ],
+    [
+     5547,
+     33.9
+    ],
+    [
+     5668,
+     31.9
+    ],
+    [
+     5789,
+     30.0
+    ],
+    [
+     5910,
+     28.0
+    ],
+    [
+     6031,
+     25.8
+    ],
+    [
+     6152,
+     23.6
+    ],
+    [
+     6273,
+     21.3
+    ],
+    [
+     6394,
+     18.6
+    ],
+    [
+     6515,
+     15.7
+    ],
+    [
+     6636,
+     12.1
+    ],
+    [
+     6757,
+     8.1
+    ],
+    [
+     6878,
+     4.0
+    ],
+    [
+     6999,
+     0.0
+    ]
+   ]
+  }
+ }
+}

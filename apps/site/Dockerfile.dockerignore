@@ -1,0 +1,15 @@
+# Yeni site imajının derleme bağlamı (BuildKit dosyaya özel süzgeç; kök .dockerignore'un yerine geçer).
+# İzin listesi: önce her şey dışarıda, sonra yalnız gerekenler içeride. Eski sitenin kaynağı imaja girmez.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/site
+# Şema tipleri tek kaynak (@db/* → src/types); eski sitenin geri kalanı girmez.
+!src/types
+**/node_modules
+apps/site/.next
+apps/site/next-env.d.ts
+**/*.tsbuildinfo
+**/.env
+**/.env.*

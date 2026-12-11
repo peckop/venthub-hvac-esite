@@ -29,14 +29,12 @@ export const BEKLEYEN_AILELER = {
 /** Kod-eğri karışması şüphesi (9 Aralık taraması): eğrinin azami debisi aynı ürünün tablo debisinden %10'dan fazla ayrılıyor
  *  ya da aynı eğri farklı debili iki ürüne yazılmış. Kaynak sayfayla çözülene kadar yazım planına girmez. */
 export const SUPHELI_SKULAR = {
-  '17179': 'lineo-es: eğri 17159 ile aynı (azami debi 305), tablo debisi 290-590',
-  '12416': 'vario-i: eğri 12413 ile aynı (1050), tablo debisi 1000-1750',
-  '11177': 'notus: eğri azami debisi 48, tablo 42-62',
-  '11903': 'notus: eğri azami debisi 48, tablo 42-62',
-  '41154': 'vorticel-e 454T: eğri 3897, tablo 4800 (%-19)',
-  '41459': 'vorticel-e 604M: eğri 5906, tablo 7000 (%-16)',
-  '30141': 'vorticent-cms 16/6 M4: eğri 14/5 M2 ile aynı (840), tablo 680',
-  '30149': 'vorticent-cms 16/6 T4: eğri 14/5 T2 ile aynı (840), tablo 710',
+  // 9 Aralık kaynak sayfa okumasıyla ÇÖZÜLEN (listeden çıktı): 17179 ve 41459 (doğru eğri yeniden okumada), 41154 / 11177 / 11903
+  // (eğri doğru ürünün; fark katalog içi çelişki ya da tablo satırı karışıklığı, Design'a not).
+  // KALANLAR: karışma doğrulandı, doğru eğri yalnız ORTA güvenle okundu (piksel ölçümü / başlık yazım şüphesi); yazılmaz.
+  '12416': 'vario-i: eğri 12413 ile aynı (1050); doğru grafik 186926 s.52 "300/12 AR LL S" (0-1850), güven orta (başlık ARI yerine AR)',
+  '30141': 'vorticent-cms 16/6 M4: eğri 14/5 ile aynı; doğru grafik 193646 s.11 gömülü resim (piksel ölçümü), güven orta',
+  '30149': 'vorticent-cms 16/6 T4: eğri 14/5 ile aynı; doğru grafik 193646 s.12 gömülü resim (piksel ölçümü), güven orta',
 }
 
 /** Doğrulamada bulunan yanlış sayfa atıfları: değer doğru, `sku_kaynak` metnindeki sayfa yanlış. */

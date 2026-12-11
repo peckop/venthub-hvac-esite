@@ -153,6 +153,20 @@ describe('INV-AJAN-TANIM-1 — departman pencere tanımları', () => {
     expect(() => ek.pilotDenetle(['HARITA/arastirmaci', 'GEO-SEO/curutucu'])).not.toThrow()
   })
 
+  it('ALT-268: dört ALTYAPI çalışanı push, compact ve yerel komut yasağını taşır; commit cümlesi yalnız uygulayıcıda', () => {
+    const cikti = uretici.uret(setler)
+    for (const tur of ['arastirmaci', 'curutucu', 'dogrulayici', 'uygulayici']) {
+      const t = (cikti[`altyapi-${tur}.md`] ?? '').replace(/\r\n/g, '\n')
+      expect(t, tur).not.toBe('')
+      expect(t, tur).toContain('açık PR dalına push yok')
+      expect(t, tur).toContain('compact notu üretme')
+      expect(t, tur).toContain('tam vitest, tsc ve build koşma')
+      expect(t, tur).not.toMatch(/apps\/site paket komutları serbest/)
+      if (tur === 'uygulayici') expect(t).toContain('commit atarsın, iten müdürdür')
+      else expect(t, tur).not.toContain('commit atarsın')
+    }
+  })
+
   it('HRT-151 pilot: açılış istemi (initialPrompt) yalnız OPS ve HARITA pencere ön bölümünde, çalışan tanımlarında yok', () => {
     const onBolum = (t: string): string => t.replace(/\r\n/g, '\n').split('---')[1] ?? ''
     const istem = (uretici as unknown as { ACILIS_ISTEMI: string }).ACILIS_ISTEMI

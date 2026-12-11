@@ -1,0 +1,342 @@
+/**
+ * ALT-261 Dalga 0, parça B: yeni sitenin BİRLEŞİK sözlüğünü üretir.
+ * Cetvel: docs/plans/yeni-site-ortak-temel-2026-12-10.md §2.3 ve §2.7 (geçici cetvel), docs/standards/i18n-localization-standard.md,
+ * CLAUDE.md kural 7.
+ *
+ * Kural (§2.7 + K12 kararı, OPS 11 Aralık 2026):
+ *   1. Panel sözlüğü ESASTIR (TR: sozluk-s5 + sozluk-ek, ek kazanır; EN: tek dosya sozluk.en.json).
+ *   2. Yalnız vitrinde bulunan anahtarlar eklenir (vitrinin s5 + ek birleşimi, ek kazanır).
+ *   3. İki tarafta da olup değeri FARKLI olan anahtarda PANEL değeri kalır; liste basılır ve k12-kararlar.json
+ *      ile BİREBİR karşılaştırılır (fark varsa hata, hiçbir dosya yazılmaz).
+ *   4. Alt çizgi önekli anahtarlar (_damga, _not, _eksik, _not.kat) kaynak damgasıdır, metin değildir; çıktıya girmez.
+ *   5. Anahtar yapısı kaynaktaki gibi DÜZ kalır (anahtarlar "tx.incele" gibi noktalı, değerler dizgi). İç içe nesneye
+ *      çevrilmez: kaynakta anahtarlar cümle olabilir ("js.Hesap oluşturursanız ... yeterli.") ve nokta ayırıcı değildir.
+ *   6. Çıktı anahtarları UTF-16 kod birimi sırasıyla sıralanır (dile bağlı sıralama YOK); değerlere dokunulmaz
+ *      (kırpma, Unicode normalleştirme, İ/I dönüşümü yok); satır sonu LF, BOM yok.
+ *   7. Çıktı TypeScript modülüdür (tr.ts, en.ts), JSON değil: depo döküm kapısı (R1) düz JSON sözlüğündeki etiket
+ *      anahtarlarını kişisel alan sayar; eski sitenin sözlükleri de .ts'dir. Kapı gevşetilmedi.
+ *
+ * Kullanım (kaynak klasörü CI'da YOK; betik yerelde, prototip kopyasıyla koşar):
+ *   node apps/site/scripts/sozluk-birlestir.mjs --kaynak C:/tmp/ops653/site            # yazar
+ *   node apps/site/scripts/sozluk-birlestir.mjs --kaynak C:/tmp/ops653/site --kontrol  # yazmaz; çıktıyla bayt bayt kıyaslar
+ * Kaynak klasörü VENTHUB_SOZLUK_KAYNAK ortam değişkeninden de gelir.
+ *
+ * Çıktılar (apps/site/i18n/sozluk/): tr.ts, en.ts, kaynak-ozeti.json (kaynak sha256 + sayımlar + K12 satırları;
+ * CI'da kaynak olmadığı için kapı testi bu özete bakar). Saf işlevler dışa açıktır; kapı testi onları sınar.
+ */
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+/** Kaynak dosyalar, prototip kök klasörüne göre. Sıra önemlidir: aynı dilde sonraki dosya öncekinin üstüne yazar. */
+export const KAYNAK_DOSYALARI = Object.freeze({
+  'panel.tr.s5': 'panel/assets/ornek/sozluk-s5.tr.json',
+  'panel.tr.ek': 'panel/assets/ornek/sozluk-ek.tr.json',
+  'panel.en': 'panel/assets/ornek/sozluk.en.json',
+  'vitrin.tr.s5': 'vitrin/assets/ornek/sozluk-s5.tr.json',
+  'vitrin.tr.ek': 'vitrin/assets/ornek/sozluk-ek.tr.json',
+  'vitrin.en.s5': 'vitrin/assets/ornek/sozluk-s5.en.json',
+  'vitrin.en.ek': 'vitrin/assets/ornek/sozluk-ek.en.json',
+})
+
+const BU_KLASOR = path.dirname(fileURLToPath(import.meta.url))
+export const CIKTI_KLASORU = path.resolve(BU_KLASOR, '../i18n/sozluk')
+export const K12_DOSYASI = path.join(CIKTI_KLASORU, 'k12-kararlar.json')
+
+export function satirSonuLF(metin) {
+  return metin.replace(/\r\n/g, '\n')
+}
+
+/** sha256 (hex), satır sonu LF'ye çevrildikten sonra: Windows checkout'u CRLF verse de özet değişmez. */
+export function ozetle(metin) {
+  return createHash('sha256').update(satirSonuLF(metin), 'utf8').digest('hex')
+}
+
+/** Alt çizgi önekli anahtar kaynak damgasıdır (_damga, _not, _eksik, _not.kat), sözlük metni değildir. */
+export function metaMi(anahtar) {
+  return anahtar.startsWith('_')
+}
+
+/** UTF-16 kod birimi sırası: dile ve ortama bağlı değildir (localeCompare KULLANILMAZ). */
+export function kodBirimiSirasi(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+function yapraklar(nesne, etiket) {
+  if (nesne === null || typeof nesne !== 'object' || Array.isArray(nesne)) {
+    throw new Error(`${etiket}: kök bir nesne olmalı`)
+  }
+  const harita = new Map()
+  for (const [anahtar, deger] of Object.entries(nesne)) {
+    if (metaMi(anahtar)) continue
+    if (typeof deger !== 'string') {
+      throw new Error(`${etiket}: "${anahtar}" bir dizgi değil (${Array.isArray(deger) ? 'dizi' : typeof deger})`)
+    }
+    harita.set(anahtar, deger)
+  }
+  return harita
+}
+
+function ustuneYaz(haritalar) {
+  const sonuc = new Map()
+  for (const harita of haritalar) {
+    for (const [anahtar, deger] of harita) sonuc.set(anahtar, deger)
+  }
+  return sonuc
+}
+
+function dilBirlestir(panel, vitrin) {
+  const cikti = new Map(panel)
+  const cakisma = []
+  const vitrineOzgu = []
+  for (const [anahtar, deger] of vitrin) {
+    if (!panel.has(anahtar)) {
+      cikti.set(anahtar, deger)
+      vitrineOzgu.push(anahtar)
+    } else if (panel.get(anahtar) !== deger) {
+      cakisma.push({ anahtar, panel: panel.get(anahtar), vitrin: deger })
+    }
+  }
+  cakisma.sort((a, b) => kodBirimiSirasi(a.anahtar, b.anahtar))
+  vitrineOzgu.sort(kodBirimiSirasi)
+  return { cikti, cakisma, vitrineOzgu }
+}
+
+function kumeFarki(a, b) {
+  return [...a.keys()].filter((anahtar) => !b.has(anahtar)).sort(kodBirimiSirasi)
+}
+
+/**
+ * Saf birleştirme. Girdi: her dil için ham JSON nesneleri, ÖNCELİK SIRASIYLA (sonraki öncekinin üstüne yazar).
+ * { panelTr: [s5, ek], panelEn: [tek], vitrinTr: [s5, ek], vitrinEn: [s5, ek] }
+ * Kaynak yapısı bozuksa (dizgi olmayan yaprak) ya da çıktıda TR ve EN anahtar kümeleri farklıysa hata fırlatır.
+ */
+export function birlestir(girdi) {
+  const panelTr = ustuneYaz(girdi.panelTr.map((n, i) => yapraklar(n, `panelTr[${i}]`)))
+  const panelEn = ustuneYaz(girdi.panelEn.map((n, i) => yapraklar(n, `panelEn[${i}]`)))
+  const vitrinTr = ustuneYaz(girdi.vitrinTr.map((n, i) => yapraklar(n, `vitrinTr[${i}]`)))
+  const vitrinEn = ustuneYaz(girdi.vitrinEn.map((n, i) => yapraklar(n, `vitrinEn[${i}]`)))
+
+  const tr = dilBirlestir(panelTr, vitrinTr)
+  const en = dilBirlestir(panelEn, vitrinEn)
+
+  const trFazla = kumeFarki(tr.cikti, en.cikti)
+  const enFazla = kumeFarki(en.cikti, tr.cikti)
+  if (trFazla.length || enFazla.length) {
+    throw new Error(
+      `TR ve EN anahtar kümeleri eşit değil: yalnız TR'de ${trFazla.length}, yalnız EN'de ${enFazla.length}. ` +
+        `İlk farklar: TR ${JSON.stringify(trFazla.slice(0, 5))} EN ${JSON.stringify(enFazla.slice(0, 5))}`,
+    )
+  }
+
+  return {
+    tr: tr.cikti,
+    en: en.cikti,
+    cakisma: { tr: tr.cakisma, en: en.cakisma },
+    vitrineOzgu: { tr: tr.vitrineOzgu, en: en.vitrineOzgu },
+    sayim: { panelTr: panelTr.size, panelEn: panelEn.size, vitrinTr: vitrinTr.size, vitrinEn: vitrinEn.size },
+  }
+}
+
+/**
+ * Haritayı sıralı TypeScript modülü metnine çevirir: bir anahtar bir satır (dosyadaki sıra TAM sıralı: tamsayı benzeri
+ * anahtarlar da). `ad` dışa aktarılan sabitin adıdır ('tr' | 'en'). Anahtar ve değerler JSON dizgi sözdizimiyle yazılır
+ * (geçerli TS dizgisi). ÇIKTI .ts'dir, .json değil: depo döküm kapısı (R1) düz JSON'daki etiket anahtarlarını
+ * (ak.k-eposta, ca.tckn, ge.vkn) kişisel alan sayıyordu; eski sitenin sözlükleri de .ts'dir (OPS kararı, 11 Aralık).
+ */
+export function sozlukMetni(harita, ad) {
+  const satirlar = [...harita.keys()].sort(kodBirimiSirasi).map((anahtar) => `  ${JSON.stringify(anahtar)}: ${JSON.stringify(harita.get(anahtar))},`)
+  return [
+    '// ÜRETİLMİŞ DOSYA: elle düzenlenmez. Üreten: apps/site/scripts/sozluk-birlestir.mjs (ALT-261, plan §2.7).',
+    '// Kaynak özeti: kaynak-ozeti.json. Anahtarlar düz noktalı ve kod birimi sırasıyla sıralı; yeniden üretim betiğin README satırında.',
+    `export const ${ad} = {`,
+    ...satirlar,
+    '} as const satisfies Readonly<Record<string, string>>',
+    '',
+  ].join('\n')
+}
+
+/** Boş (tam olarak '') değerli anahtarlar, dil başına. Kapı (sozluk.test.ts) bu sayıyı sabitler; bkz. kaynak-ozeti.json bosDeger. */
+export function bosDegerler(tr, en) {
+  const bul = (harita) => [...harita].filter(([, deger]) => deger === '').map(([anahtar]) => anahtar).sort(kodBirimiSirasi)
+  return { tr: bul(tr), en: bul(en) }
+}
+
+/** Yalnız boşluktan oluşan (ama boş olmayan) değerli anahtarlar, dil başına. */
+export function yalnizBosluk(tr, en) {
+  const bul = (harita) => [...harita].filter(([, deger]) => deger !== '' && deger.trim() === '').map(([anahtar]) => anahtar).sort(kodBirimiSirasi)
+  return { tr: bul(tr), en: bul(en) }
+}
+
+/** Tek tek dolu olup TR ile EN değeri aynı olan anahtar sayısı (çeviri kalitesi listesi için sayı; kapı değil). */
+export function trEsitEnSayisi(tr, en) {
+  let sayi = 0
+  for (const [anahtar, deger] of tr) {
+    if (deger !== '' && en.get(anahtar) === deger) sayi++
+  }
+  return sayi
+}
+
+/**
+ * K12 doğrulaması: hesaplanan çakışma anahtarları kararın listesiyle BİREBİR aynı mı?
+ * Dönen dizi boşsa tutuyor; doluysa her eleman bir sorundur.
+ */
+export function k12Dogrula(cakisma, k12) {
+  const sorunlar = []
+  for (const dil of ['tr', 'en']) {
+    const beklenen = new Set(k12[dil])
+    if (beklenen.size !== k12[dil].length) sorunlar.push(`${dil}: K12 listesinde tekrarlanan anahtar var`)
+    const bulunan = new Set(cakisma[dil].map((satir) => satir.anahtar))
+    for (const anahtar of beklenen) {
+      if (!bulunan.has(anahtar)) sorunlar.push(`${dil}: K12'de var, veride çakışmıyor: ${JSON.stringify(anahtar)}`)
+    }
+    for (const anahtar of bulunan) {
+      if (!beklenen.has(anahtar)) sorunlar.push(`${dil}: veride çakışıyor, K12'de yok: ${JSON.stringify(anahtar)}`)
+    }
+  }
+  return sorunlar
+}
+
+/** Kaynak klasöründen yedi dosyayı okur: { ad: { dosya, metin, nesne } }. Eksik dosya açık hata verir. */
+export function kaynaklariOku(klasor) {
+  const sonuc = {}
+  for (const [ad, goreli] of Object.entries(KAYNAK_DOSYALARI)) {
+    const tam = path.join(klasor, goreli)
+    if (!existsSync(tam)) throw new Error(`kaynak dosya yok: ${tam}`)
+    const metin = readFileSync(tam, 'utf8')
+    sonuc[ad] = { dosya: goreli, metin, nesne: JSON.parse(metin) }
+  }
+  return sonuc
+}
+
+/**
+ * Kaynak klasöründen üç çıktının METNİNİ üretir; hiçbir dosyaya yazmaz. K12 uyuşmazlığında hata fırlatır.
+ * Aynı kaynak + aynı K12 dosyası = bayt bayt aynı çıktı.
+ */
+export function uret(klasor, k12) {
+  const k = kaynaklariOku(klasor)
+  const sonuc = birlestir({
+    panelTr: [k['panel.tr.s5'].nesne, k['panel.tr.ek'].nesne],
+    panelEn: [k['panel.en'].nesne],
+    vitrinTr: [k['vitrin.tr.s5'].nesne, k['vitrin.tr.ek'].nesne],
+    vitrinEn: [k['vitrin.en.s5'].nesne, k['vitrin.en.ek'].nesne],
+  })
+  const sorunlar = k12Dogrula(sonuc.cakisma, k12)
+  if (sorunlar.length) throw new Error(`K12 listesiyle çakışma kümesi uyuşmuyor (${sorunlar.length}):\n  ${sorunlar.join('\n  ')}`)
+
+  const trMetin = sozlukMetni(sonuc.tr, 'tr')
+  const enMetin = sozlukMetni(sonuc.en, 'en')
+  const bos = bosDegerler(sonuc.tr, sonuc.en)
+  const kaynaklar = {}
+  for (const [ad, { dosya, metin, nesne }] of Object.entries(k)) {
+    const anahtarlar = Object.keys(nesne)
+    kaynaklar[ad] = {
+      dosya,
+      sha256: ozetle(metin),
+      ustAnahtar: anahtarlar.length,
+      yaprak: anahtarlar.filter((anahtar) => !metaMi(anahtar)).length,
+      meta: anahtarlar.filter(metaMi).sort(kodBirimiSirasi),
+    }
+  }
+  const ozet = {
+    aciklama:
+      'apps/site/scripts/sozluk-birlestir.mjs tarafından üretilir; elle düzenlenmez. CI kaynak klasörünü görmez, kapı testi bu özete ve çıktı dosyalarına bakar.',
+    kural:
+      'Panel sözlüğü esas, yalnız vitrinde olan anahtarlar eklenir, iki tarafta farklı değerde panel değeri kalır (K12). Alt çizgi önekli kaynak damgaları atılır.',
+    kaynaklar,
+    sayim: {
+      panelTr: sonuc.sayim.panelTr,
+      panelEn: sonuc.sayim.panelEn,
+      vitrinTr: sonuc.sayim.vitrinTr,
+      vitrinEn: sonuc.sayim.vitrinEn,
+      vitrineOzgu: sonuc.vitrineOzgu.tr.length,
+      cikti: sonuc.tr.size,
+      cakismaTr: sonuc.cakisma.tr.length,
+      cakismaEn: sonuc.cakisma.en.length,
+      trEsitEn: trEsitEnSayisi(sonuc.tr, sonuc.en),
+    },
+    cakisma: { karar: 'panel', tr: sonuc.cakisma.tr, en: sonuc.cakisma.en },
+    vitrineOzgu: sonuc.vitrineOzgu.tr,
+    bosDeger: {
+      olcumNotu:
+        'Kaynaktaki bilinçli boş yuvalar (cümle öneki/soneki dile göre değişir). Kapı sayıyı sabitler (sozluk.test.ts): artarsa kırmızı.',
+      ...bos,
+    },
+    cikti: {
+      'tr.ts': { sha256: ozetle(trMetin), yaprak: sonuc.tr.size },
+      'en.ts': { sha256: ozetle(enMetin), yaprak: sonuc.en.size },
+    },
+  }
+  return { sonuc, trMetin, enMetin, ozet, ozetMetin: `${JSON.stringify(ozet, null, 2)}\n` }
+}
+
+function argumanlar(argv) {
+  const sonuc = { kaynak: process.env.VENTHUB_SOZLUK_KAYNAK ?? '', kontrol: false }
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--kaynak') sonuc.kaynak = argv[++i] ?? ''
+    else if (argv[i] === '--kontrol') sonuc.kontrol = true
+    else throw new Error(`bilinmeyen argüman: ${argv[i]}`)
+  }
+  return sonuc
+}
+
+function yaz(metin) {
+  process.stdout.write(`${metin}\n`)
+}
+
+function main() {
+  const arg = argumanlar(process.argv.slice(2))
+  if (!arg.kaynak) {
+    yaz('Kullanım: node apps/site/scripts/sozluk-birlestir.mjs --kaynak <prototip kökü> [--kontrol]')
+    process.exitCode = 2
+    return
+  }
+  const k12 = JSON.parse(readFileSync(K12_DOSYASI, 'utf8'))
+  const { sonuc, trMetin, enMetin, ozet, ozetMetin } = uret(path.resolve(arg.kaynak), k12)
+
+  yaz(`Kaynak yaprak (alt çizgi önekli meta hariç): panel TR ${sonuc.sayim.panelTr}, panel EN ${sonuc.sayim.panelEn}, vitrin TR ${sonuc.sayim.vitrinTr}, vitrin EN ${sonuc.sayim.vitrinEn}`)
+  yaz(`Vitrine özgü: TR ${sonuc.vitrineOzgu.tr.length}, EN ${sonuc.vitrineOzgu.en.length}`)
+  yaz(`Çıktı yaprak: TR ${sonuc.tr.size}, EN ${sonuc.en.size} (eşit)`)
+  yaz(`Çakışma (panel değeri kaldı): TR ${sonuc.cakisma.tr.length}, EN ${sonuc.cakisma.en.length}`)
+  for (const dil of ['tr', 'en']) {
+    for (const { anahtar, panel, vitrin } of sonuc.cakisma[dil]) {
+      yaz(`  [${dil}] ${anahtar}\n      panel : ${panel}\n      vitrin: ${vitrin}`)
+    }
+  }
+  yaz(`K12 listesiyle birebir: TR ${k12.tr.length}, EN ${k12.en.length} satır, fark 0`)
+  yaz(`Boş değer (ölçüm): TR ${ozet.bosDeger.tr.length} [${ozet.bosDeger.tr.join(', ')}], EN ${ozet.bosDeger.en.length} [${ozet.bosDeger.en.join(', ')}]`)
+  yaz(`TR ile EN değeri aynı olan dolu anahtar: ${ozet.sayim.trEsitEn}`)
+
+  const hedefler = [
+    ['tr.ts', trMetin],
+    ['en.ts', enMetin],
+    ['kaynak-ozeti.json', ozetMetin],
+  ]
+  if (arg.kontrol) {
+    let fark = 0
+    for (const [ad, metin] of hedefler) {
+      const dosya = path.join(CIKTI_KLASORU, ad)
+      const mevcut = existsSync(dosya) ? satirSonuLF(readFileSync(dosya, 'utf8')) : null
+      const ayni = mevcut === metin
+      if (!ayni) fark++
+      yaz(`${ayni ? 'AYNI  ' : 'FARKLI'} ${ad}`)
+    }
+    process.exitCode = fark ? 1 : 0
+    return
+  }
+  mkdirSync(CIKTI_KLASORU, { recursive: true })
+  for (const [ad, metin] of hedefler) {
+    writeFileSync(path.join(CIKTI_KLASORU, ad), metin, 'utf8')
+    yaz(`yazıldı ${ad}`)
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  try {
+    main()
+  } catch (hata) {
+    process.stderr.write(`HATA: ${hata instanceof Error ? hata.message : String(hata)}\n`)
+    process.exitCode = 1
+  }
+}

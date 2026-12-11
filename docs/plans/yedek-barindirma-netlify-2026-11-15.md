@@ -1,6 +1,12 @@
 # Yedek barındırma planı (Netlify) — ALT-187, 15 Kasım 2026
 
-**Durum:** HAZIRLIK, hesap açılmadı, hiçbir dağıtım yapılmadı. Hesap açmak ve DNS değişimi Recep/OPS onayıdır.
+> **EMEKLİ (10 Aralık 2026, ALT-262).** Bu plan hiç uygulanmadı: Netlify hesabı açılmadı, dağıtım yapılmadı ve
+> 15 Kasım taşıması Netlify'ı dışarıda bıraktı (OPS-279; `tasima-do-coolify-2026-11-15.md` satır 4). Barındırma
+> bugün DigitalOcean + Coolify'dadır. Geri dönüş yolu için bu belgeye değil şunlara bakın:
+> `docs/plans/gecis-gunu-kitabi-2026-12-14.md` §6 ve `docs/standards/barindirma-standard.md`.
+> Aşağıdaki metin tarihî kayıttır; kredi hesabı ve açık noktalar güncellenmez.
+
+**Durum (15 Kasım):** HAZIRLIK, hesap açılmadı, hiçbir dağıtım yapılmadı. Hesap açmak ve DNS değişimi Recep/OPS onayıdır.
 **Cetvel:** `docs/standards/rendering-cache-standard.md` (ISR ve tazeleme). Yedek barındırma için ayrı cetvel yok; bu belge geçici plandır, yedek yol kalıcılaşırsa cetvel yazılır.
 **Neden:** Vercel Hobby ekibi (peckops-projects) Fluid Active CPU kotasını doldu (panel: 4 s 1 dk / 4 s, dönem 16 Ekim 02:00 – 15 Kasım 01:00). Belgeye göre duraklatılan Hobby ekibinde mevcut dağıtım da durur (503 DEPLOYMENT_PAUSED) ve kendiliğinden açılmaz.
 

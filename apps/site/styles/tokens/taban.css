@@ -1,0 +1,37 @@
+/* Taban (Recep 11-04 "her sayfada farklı yazı karakteri"): tarayıcı varsayılanı (Times, düğmede Arial) hiçbir yerde çıkmasın. Sayfa ve form öğeleri arayüz yazısını alır. Tek yer. */
+html,body{font-family:var(--font-sans);color:hsl(var(--text-strong))}
+button,input,select,textarea{font-family:inherit}
+/* Etkileşim durumları (Recep 11-10 "standartları kabuğa göre oturtalım"): üstüne gelme · basma · klavye odağı TEK YER.
+ * Bileşen tıklanan kökte data-etkin taşır: secim (seçim kartı/satırı/kutusu: ChoiceRow, ApplicationTile, Segmented secim) · kip (kip düğmesi: Segmented kip) · cip (Chip) · kart (tıklanan kart: SeriesCard) · genel (öteki düğme/satır: zemin %5 koyulaşır — Pagination, ViewToggle, VariantPicker, TabbedPanel, ExpandCard, ScrollArrows, TrustLine, Performance, SoundTable, QuantityStepper). Kart (Card) kendi gölgesini --shadow-kart-hover ile verir.
+ * Seçili öğe (aria-checked/aria-pressed true) üstüne gelmede değişmez. Karar: surec/ds-karar-2026-11-10-etkilesim.md */
+:where(a,button,[role="button"],[role="radio"],[role="checkbox"],[role="tab"],summary,input,select,textarea,tr[tabindex]):focus-visible{outline:var(--odak-halka);outline-offset:var(--odak-pay)}
+[data-koyu] :where(a,button,[role="button"],input):focus-visible{outline-color:hsl(var(--text-on-dark))} /* 11-20 OPS görsel 9: koyu bantta halka zeminle aynı renkteydi (1:1); koyu zeminde açık halka. Koyu yüzey data-koyu taşır */
+:where(input,select,textarea):focus-visible{outline-width:2px}
+[data-etkin]{transition:background-color var(--hareket-hizli) var(--hareket-egri),border-color var(--hareket-hizli) var(--hareket-egri),box-shadow var(--hareket-hizli) var(--hareket-egri),transform var(--hareket-hizli) var(--hareket-egri),filter var(--hareket-hizli) var(--hareket-egri) !important}
+@media (hover:hover){
+[data-etkin="secim"]:not([aria-checked="true"]):not([aria-pressed="true"]):not([aria-disabled="true"]):hover{background:var(--etkin-zemin) !important;border-color:hsl(var(--primary-navy)) !important;box-shadow:var(--shadow-kart-hover) !important;transform:translateY(var(--etkin-kalk)) !important}
+[data-etkin="kart"]:hover{box-shadow:var(--shadow-kart-hover) !important;transform:translateY(var(--etkin-kalk)) !important}
+[data-etkin="genel"]:not(:disabled):not([aria-disabled="true"]):not([aria-selected="true"]):not([aria-checked="true"]):not([aria-current="page"]):hover{filter:brightness(0.95)}
+[data-etkin="kip"]:not([aria-selected="true"]):hover{background:hsl(var(--surface-card) / 0.6) !important;color:hsl(var(--text-strong)) !important}
+[data-etkin="cip"]:not([aria-pressed="true"]):not(:disabled):hover{box-shadow:inset 0 0 0 var(--cizgi-ince) hsl(var(--primary-navy)) !important}
+[data-etkin]:not([aria-disabled="true"]):not(:disabled):active{transform:scale(var(--etkin-bas)) !important}
+}
+
+/* Mobil basma alanı (kural 11-06 · TASARIM site tur 1 madde 5 · 11-19): her mobilde (site ve panel, [data-olcu="mobil"]) ve masaüstü sitede ([data-yuz="site"], 11-20) basılan öğe en az 44 × 44. Görünür boy değişmez; öğenin ortasına oturan görünmez katman 44'e tamamlar (öğe büyükse kendi boyu). Tek yer, bileşen tek tek yazmaz.
+ * Kapsam dışı: cümle içi bağlantı (p, li içinde · WCAG 2.5.8 satır içi istisnası) · zaten konumlu (absolute/fixed) öğeler kendi konumunu korur · [data-hedef-yok]: zaten büyük ve içinde kaydırılan alan olan öğe (kapak fotoğrafı) katman almaz — katman parmağı kaydırıcıya ulaştırmıyordu (11-23 OPS tur2 3) (inline stil kazanır). Yazı kutusu ve seçim kutusu katman alamaz: en az 44 yükseklik. */
+:is([data-olcu="mobil"],[data-yuz="site"]) :where(a,button,[role="button"],[role="tab"],[role="radio"],[role="checkbox"],[role="option"],summary):not(p a,li a):not([style*="position: absolute"],[style*="position: fixed"],[style*="position: sticky"]){position:relative!important} /* 11-20 OPS görsel 6: "all: unset" düğmede konum static kalıyordu → katman tabloyu kaplayıp başka kaydı açıyordu; konumlu öğe kendi konumunu korur */
+:is([data-olcu="mobil"],[data-yuz="site"]) :where(a,button,[role="button"],[role="tab"],[role="radio"],[role="checkbox"],[role="option"],summary):not(p a,li a,[data-hedef-yok],[style*="position: absolute"],[style*="position: fixed"],[style*="position: sticky"])::after{pointer-events:auto;content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--hedef-dokunma));height:max(100%,var(--hedef-dokunma));transform:translate(-50%,-50%)}
+:is([data-olcu="mobil"],[data-yuz="site"]) :where(input:not([type="checkbox"],[type="radio"],[type="range"],[type="hidden"]),select){min-height:var(--hedef-dokunma)}
+
+input[type="search"]::-webkit-search-cancel-button,input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearance:none} /* 11-20 OPS görsel 13: tarayıcının kendi × düğmesi bileşenin × düğmesinin yanında ikinci kez çıkıyordu */
+[data-etkin="kip"]::after{content:"";position:absolute;left:0;right:0;top:calc(-1 * var(--bosluk-4));bottom:calc(-1 * var(--bosluk-4))} /* 11-20 OPS görsel 23: kip düğmesi görünür 28 (panel) / basma alanı kabın dolgusuyla birlikte --hedef-min (36 · mobil 44); görünür boy değişmez */
+
+/* 11-26 TASARIM K2: liste arama kabı odakta 2 px halka (içindeki input kendi halkasını çizmiyor) */
+[data-vh-ara]:focus-within{box-shadow:0 0 0 2px hsl(var(--primary-navy));border-color:hsl(var(--primary-navy)) !important}
+
+/* R4 (Recep notu zip 34 · 11-28): form alanı hata çerçevesi tek yer — site ve panel, her bileşen. Bileşen hata çizmez, yalnız aria-invalid verir. Odakta odak çerçevesi önce gelir. */
+:root{--alan-hata-renk:var(--action-terracotta-deep)}
+:is(input,select,textarea)[aria-invalid]:not([aria-invalid="false"]):not(:focus){border-color:hsl(var(--alan-hata-renk))!important;box-shadow:0 0 0 1px hsl(var(--alan-hata-renk))!important}
+
+/* 11-29 Recep v4-70: aranan seçim alanında (SelectField aranir · datalist) tarayıcının kendi ▼ işareti çıkıyordu; alanın kendi ⌄ işareti var */
+input[role="combobox"][list]::-webkit-calendar-picker-indicator{display:none !important}

@@ -1,0 +1,127 @@
+/* Venthub New — generated from tokens.json */
+:root, [data-theme="light"] {
+  --primary-navy: hsl(197.9 81.5% 23.3%);
+  --brand-cyan: hsl(197.9 81.5% 23.3%);
+  --brand-cyan-ink: hsl(197.9 81.5% 23.3%);
+  --action-terracotta: hsl(23 88% 45%);
+  --action-terracotta-deep: hsl(24 91% 39%);
+  --action-terracotta-ink: hsl(24 91% 33%);
+  --accent-air-green: hsl(100 61% 30%);
+  --field-required: hsl(0 70% 44%);
+  --status-danger: hsl(0 70% 44%);
+  --warn-amber: hsl(38 92% 50%);
+  --pq-ton-1: hsl(199 36% 64%);
+  --pq-ton-2: hsl(197 54% 40%);
+  --pq-ton-3: hsl(197.9 81.5% 23.3%);
+  --pq-ton-4: hsl(199 81% 17%);
+  --pq-soluk: hsl(199 23% 82%);
+  --durum-talep: oklch(0.48 0.16 300);
+  --durum-talep-yazi: hsl(0 0% 100%);
+  --durum-taslak: oklch(0.50 0.01 250);
+  --durum-taslak-yazi: hsl(0 0% 100%);
+  --durum-onay: oklch(0.83 0.14 95);
+  --durum-onay-yazi: oklch(0.25 0.03 95);
+  --durum-gonderildi: oklch(0.50 0.15 260);
+  --durum-gonderildi-yazi: hsl(0 0% 100%);
+  --durum-kabul: oklch(0.52 0.13 145);
+  --durum-kabul-yazi: hsl(0 0% 100%);
+  --durum-siparis: oklch(0.40 0.09 155);
+  --durum-siparis-yazi: hsl(0 0% 100%);
+  --durum-ret: oklch(0.50 0.17 25);
+  --durum-ret-yazi: hsl(0 0% 100%);
+  --durum-iptal: oklch(0.36 0.005 250);
+  --durum-iptal-yazi: hsl(0 0% 100%);
+  --durum-suresi: oklch(0.45 0.13 350);
+  --durum-suresi-yazi: hsl(0 0% 100%);
+  --durum-yerine: oklch(0.88 0.02 250);
+  --durum-yerine-yazi: oklch(0.30 0.02 250);
+  --surface-page: hsl(197.1 36.8% 96.3%);
+  --surface-card: hsl(0 0% 100%);
+  --surface-subtle: hsl(195 33.3% 97.6%);
+  --surface-inset: hsl(198 31.3% 93.7%);
+  --p2-tint: hsl(198 41.7% 90.6%);
+  --surface-deep: var(--pq-ton-4);
+  --surface-dark-inset: hsl(198 72% 29%);
+  --border-control: hsl(198 26.8% 78%);
+  --border-input: hsl(198 26.8% 55%);
+  --border-hairline: hsl(198.9 30.2% 87.6%);
+  --border-row: hsl(197.1 33.3% 91.8%);
+  --text-strong: hsl(200 48.4% 12.2%);
+  --text-body: hsl(200.6 27.1% 25.3%);
+  --text-muted: hsl(200.6 16.3% 38.4%);
+  --text-on-dark: hsl(0 0% 100%);
+  --text-on-dark-muted: hsl(196 54.2% 83.7%);
+  --shadow-ince: 0 1px 3px hsl(200 48.4% 12.2% / 0.10);
+  --shadow-kart-hover: 0 10px 28px hsl(200 48.4% 12.2% / 0.10);
+  --shadow-overlay: 0 8px 24px hsl(197.9 81.5% 23.3% / 0.14);
+  --golge-acilir: 0 8px 24px -8px hsl(200 48.4% 12.2% / .35);
+  --golge-yuzen: 0 4px 14px hsl(200 48.4% 12.2% / .14);
+}
+:root {
+  --space-tight: 5px;
+  --space-inline: 7px;
+  --space-grid: 10px;
+  --space-stack: 14px;
+  --space-card: 16px;
+  --space-card-loose: 20px;
+  --space-page-mobile: 18px;
+  --space-block: 30px;
+  --form-sutun: 640px;
+  --form-aralik: 24px;
+  --space-page: 40px;
+  --hedef-min: 44px;
+  --hedef-dokunma: 44px;
+  --bosluk-2: 2px;
+  --bosluk-4: 4px;
+  --bosluk-6: 6px;
+  --bosluk-8: 8px;
+  --bosluk-10: 10px;
+  --bosluk-12: 12px;
+  --bosluk-14: 14px;
+  --bosluk-16: 16px;
+  --bosluk-18: 18px;
+  --bosluk-20: 20px;
+  --bosluk-80: 80px;
+  --bosluk-96: 96px;
+  --bosluk-22: 22px;
+  --bosluk-52: 52px;
+  --bosluk-72: 72px;
+  --bosluk-26: 26px;
+  --bosluk-34: 34px;
+  --bosluk-36: 36px;
+  --bosluk-44: 44px;
+  --bosluk-24: 24px;
+  --bosluk-28: 28px;
+  --bosluk-32: 32px;
+  --bosluk-40: 40px;
+  --bosluk-48: 48px;
+  --bosluk-56: 56px;
+  --bosluk-64: 64px;
+  --cizgi-ince: 1px;
+  --cizgi-orta: 1.5px;
+  --cizgi-kalin: 2px;
+  --cizgi-vurgu: 4px;
+  --radius-dugme: 999px;
+  --radius-kart: 16px;
+  --radius-kart-buyuk: 24px;
+  --radius-kucuk: 12px;
+  --radius-kart-panel: 8px;
+  --hareket-hizli: 120ms;
+  --hareket-normal: 200ms;
+  --hareket-acilis: 280ms;
+  --hareket-egri: cubic-bezier(0.2, 0, 0, 1);
+  --hareket-gecis: 600ms;
+  --hareket-gecis-egri: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --font-sans: "Onest", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --font-baslik: "Schibsted Grotesk", "Onest", system-ui, sans-serif;
+  --font-wordmark: "Archivo", sans-serif;
+}
+.h1 { font-family: var(--font-baslik); font-size: 36px; font-weight: 800; }
+.h2 { font-family: var(--font-baslik); font-size: 24px; font-weight: 800; }
+.h4 { font-family: var(--font-baslik); font-size: 20px; font-weight: 600; }
+.h3 { font-family: var(--font-baslik); font-size: 18px; font-weight: 600; }
+.editorial { font-family: var(--font-sans); font-size: 17px; font-weight: 400; line-height: 1.6; }
+.body { font-family: var(--font-sans); font-size: 16px; font-weight: 400; }
+.body-small { font-family: var(--font-sans); font-size: 15px; font-weight: 400; }
+.caption { font-family: var(--font-sans); font-size: 14px; font-weight: 400; }
+.overline { font-family: var(--font-sans); font-size: 13px; font-weight: 600; line-height: 1.4; letter-spacing: 0.08em; }
