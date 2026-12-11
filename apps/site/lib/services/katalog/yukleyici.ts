@@ -1,0 +1,79 @@
+import { cache } from 'react'
+import type { Json } from '@db/database.types'
+import type { Dil } from '@/lib/dil'
+import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
+import {
+  aileGetir,
+  aileModelleri,
+  aileUygulamaAlanlari,
+  kategoriAgaci,
+  kategoriGetir,
+  markaGetir,
+  markaListesi,
+  modelAdresiylaGetir,
+  modelGetir,
+  modelGorselleri,
+  ozellikSozlugu,
+  ozellikleriCoz,
+  uygulamaAlanlari,
+} from './index'
+
+/**
+ * RSC yükleyicileri (URN-188 D3; CLAUDE.md kural 6: ağaçta tekrarlanabilen Supabase sorguları `React.cache` ile
+ * tekilleştirilir). Servisler (`./index`) saf kalır ve istemciyi parametre alır (kural 2); bu modül istemciyi sunucu
+ * fabrikasından (`supabaseSunucuIstemcisi`) alıp servise bağlar. Bir sayfa ağacında aynı veriyi isteyen N bileşen tek
+ * sorgu atar (örnek: breadcrumb ve sayfa gövdesi aynı kategoriyi ister).
+ *
+ * Kurallar:
+ *  - `React.cache` argümanları `Object.is` ile karşılaştırır: yükleyiciler YALNIZ dizgi argüman alır (nesne her
+ *    çağrıda yeni olur ve hiç isabet etmez). Bu yüzden `modelOzellikleriYukle` `teknik` nesnesini bellek anahtarı
+ *    yapmaz; bellekli olan `ozellikSozlugunuYukle` sözlüğüdür, çözümleme saf ve ucuzdur.
+ *  - Önbellek anahtarında dil: slug dile göre kolon seçtiği için dil argümanı olan yükleyicilerde (`kategoriYukle`,
+ *    `aileYukle`, `modelAdresiyleYukle`) dil anahtarın parçasıdır. Dil bağımsız yükleyiciler (ağaç, liste, sözlük)
+ *    iki dilin kolonlarını birlikte getirir; seçimi çizen taraf yapar. Kiracı bilinmez: okuma RLS'te
+ *    `jwt_tenant_id()` ile kapsanır (anon için varsayılan kiracı); Faz 2'de kiracı çözülünce argüman olarak eklenir.
+ *  - `React.cache` yalnız bir sunucu render'ı içinde önbellekler ve render bitince düşer: kiracılar arası ya da
+ *    istekler arası veri taşımaz. Kalıcı veri önbelleği (`unstable_cache`, etiketler, webhook) BU dilimde YOKTUR;
+ *    gerektiğinde anahtarına dil ve kiracı girer (kural 12).
+ *  - Hata yutulmaz: istemci kurulamazsa ya da sorgu hata verirse yükleyici aynı hatayla reddeder.
+ */
+
+/**
+ * Vitrin okuma istemcisinin TEK giriş noktası. Bugün çerezli sunucu fabrikasını kullanır; bu çağrı `cookies()` okuduğu
+ * için statik/ISR vitrin sayfasını dinamiğe çevirir (rendering-cache-standard). OPS kararı (12 Ara, URN-188): ALTYAPI
+ * çerezsiz anon okuma fabrikasını Dalga 2 sayfalarından önce yazar; o gelince YALNIZ bu satır değişir.
+ */
+const vitrinOkumaIstemcisi = () => supabaseSunucuIstemcisi()
+
+export const kategoriAgaciYukle = cache(async () => kategoriAgaci(await vitrinOkumaIstemcisi()))
+
+export const kategoriYukle = cache(async (slug: string, dil: Dil) => kategoriGetir(await vitrinOkumaIstemcisi(), slug, dil))
+
+export const markaListesiYukle = cache(async () => markaListesi(await vitrinOkumaIstemcisi()))
+
+export const markaYukle = cache(async (slug: string) => markaGetir(await vitrinOkumaIstemcisi(), slug))
+
+export const aileYukle = cache(async (slug: string, dil: Dil) => aileGetir(await vitrinOkumaIstemcisi(), slug, dil))
+
+export const aileModelleriYukle = cache(async (aileId: string) => aileModelleri(await vitrinOkumaIstemcisi(), aileId))
+
+export const modelYukle = cache(async (sku: string) => modelGetir(await vitrinOkumaIstemcisi(), sku))
+
+export const modelAdresiyleYukle = cache(async (parca: string, dil: Dil) =>
+  modelAdresiylaGetir(await vitrinOkumaIstemcisi(), parca, dil),
+)
+
+export const modelGorselleriYukle = cache(async (modelId: string) => modelGorselleri(await vitrinOkumaIstemcisi(), modelId))
+
+export const ozellikSozlugunuYukle = cache(async () => ozellikSozlugu(await vitrinOkumaIstemcisi()))
+
+export const uygulamaAlanlariYukle = cache(async () => uygulamaAlanlari(await vitrinOkumaIstemcisi()))
+
+export const aileUygulamaAlanlariYukle = cache(async (aileId: string) =>
+  aileUygulamaAlanlari(await vitrinOkumaIstemcisi(), aileId),
+)
+
+/** Modelin teknik özelliği: sözlük istek başına bir kez okunur (bellekli), çözümleme her çağrıda saf yapılır. */
+export async function modelOzellikleriYukle(teknik: Json, dil: Dil) {
+  return ozellikleriCoz(teknik, await ozellikSozlugunuYukle(), dil)
+}

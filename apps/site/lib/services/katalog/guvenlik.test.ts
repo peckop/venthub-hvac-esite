@@ -1,0 +1,112 @@
+// @vitest-environment node
+import { readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * Katalog servis katmanının kaynak kuralları (URN-188 D2): kod okunur, çalıştırılmaz. Davranış testleri her servisin
+ * kendi dosyasındadır; buradakiler "bir gün yanlışlıkla eklenmesin" bekçisidir.
+ *  1. Fiyat ve stok tablolarına SORGU yoktur (anon için GRANT'leri de yoktur; fiyat yüzeyi ayrıdır).
+ *  2. Yalnız vitrin tabloları okunur.
+ *  3. `select('*')` ve kolon dizgisi elle yazmak yoktur: tüm seçimler `secim(...)` ile izin listesinden gelir
+ *     (M2 §11: yıldız anon için 42501 verir, iç kolon `kaynak` okunamaz).
+ *  4. Her sorgu `durum = 'yayinda'` süzgecini AÇIKÇA koyar (RLS'e ek savunma).
+ */
+const KLASOR = path.dirname(fileURLToPath(import.meta.url))
+
+const KAPALI_TABLOLAR = ['katalog_model_fiyat', 'katalog_model_stok', 'katalog_fiyat_listesi']
+const OKUNABILIR_TABLOLAR = [
+  'katalog_aile',
+  'katalog_aile_uygulama',
+  'katalog_kategori',
+  'katalog_marka',
+  'katalog_model',
+  'katalog_model_gorsel',
+  'katalog_ozellik',
+  'katalog_ozellik_deger',
+  'katalog_ozellik_grup',
+  'katalog_ust_aile',
+  'uygulama_alani',
+]
+
+/** Üretim dosyaları: test, test yardımcısı ve yükleyici (React.cache sarmalı; sorgusu yok) hariç. */
+function uretimDosyalari(): string[] {
+  return readdirSync(KLASOR)
+    .filter((ad) => ad.endsWith('.ts') && !ad.endsWith('.test.ts') && ad !== 'test-destek.ts')
+    .sort()
+}
+
+/** Yorum satırları ve blokları çıkar; kural kodu ölçer, açıklamayı değil. */
+function kodOlarak(kaynak: string): string {
+  return kaynak.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/.*$/gm, '')
+}
+
+const KAYNAKLAR = uretimDosyalari().map((ad) => ({ ad, kod: kodOlarak(readFileSync(path.join(KLASOR, ad), 'utf8')) }))
+
+describe('katalog servis kaynakları', () => {
+  it('üretim dosyaları bulundu (boş tarama geçerli sayılmaz)', () => {
+    const adlar = KAYNAKLAR.map((k) => k.ad)
+    for (const beklenen of ['aile.ts', 'hata.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'ozellik.ts', 'sorgu.ts', 'tipler.ts', 'uygulama.ts']) {
+      expect(adlar).toContain(beklenen)
+    }
+  })
+
+  it('fiyat ve stok tablolarının adı hiçbir üretim dosyasında geçmez', () => {
+    for (const { ad, kod } of KAYNAKLAR) {
+      for (const kapali of KAPALI_TABLOLAR) expect(kod, `${ad} → ${kapali}`).not.toContain(kapali)
+    }
+  })
+
+  it('from() yalnız vitrin tablolarına bakar ve en az bir servis her tabloyu okur', () => {
+    const okunan = new Set<string>()
+    for (const { ad, kod } of KAYNAKLAR) {
+      for (const eslesme of kod.matchAll(/\.from\(\s*'([a-z_]+)'\s*\)/g)) {
+        const tablo = eslesme[1] ?? ''
+        expect(OKUNABILIR_TABLOLAR, `${ad} vitrin dışı tablo okuyor: ${tablo}`).toContain(tablo)
+        okunan.add(tablo)
+      }
+    }
+    // Ust aile tablosunun servisi bu dilimde yoktur (tipi vardır); kalan on tablo okunur.
+    expect([...okunan].sort()).toEqual(OKUNABILIR_TABLOLAR.filter((tablo) => tablo !== 'katalog_ust_aile'))
+  })
+
+  it("select('*'), argümansız select ve elle yazılmış kolon dizgisi yoktur; seçim secim() ile gelir", () => {
+    for (const { ad, kod } of KAYNAKLAR) {
+      expect(kod, `${ad}: select()`).not.toMatch(/\.select\(\s*\)/)
+      expect(kod, `${ad}: select('...')`).not.toMatch(/\.select\(\s*['"`]/)
+      for (const eslesme of kod.matchAll(/\.select\(([^)]*)\)/g)) {
+        expect(eslesme[1] ?? '', `${ad}: select argümanı secim() değil`).toMatch(/^\s*secim\(/)
+      }
+    }
+  })
+
+  it('iç kolon (kaynak) hiçbir üretim dosyasında dizgi olarak geçmez', () => {
+    for (const { ad, kod } of KAYNAKLAR) {
+      expect(kod, `${ad}: 'kaynak' dizgisi`).not.toMatch(/['"`][a-z_]*kaynak['"`]/)
+      // Dizgi içinde kolon listesine eklenmiş hâl de yasak: `secim(X) + ',kaynak'`, `'id,veri_kaynak,ad'` (doğrulayıcı çekincesi 3).
+      expect(kod, `${ad}: kolon listesinde 'kaynak'`).not.toMatch(/['"`](?:[^'"`\n]*,)?[a-z_]*kaynak(?:,[^'"`\n]*)?['"`]/)
+    }
+  })
+
+  it('bekçi, kolon listesine birleştirilmiş kaynak kolonunu yakalar (sabotaj örnekleri)', () => {
+    const desen = /['"`](?:[^'"`\n]*,)?[a-z_]*kaynak(?:,[^'"`\n]*)?['"`]/
+    expect(".select(secim(X) + ',kaynak')").toMatch(desen)
+    expect(".select('id,veri_kaynak,ad')").toMatch(desen)
+    expect(".select(secim(X))").not.toMatch(desen)
+  })
+
+  it("her from() zinciri .eq('durum', YAYINDA) süzgecini taşır", () => {
+    let zincir = 0
+    for (const { ad, kod } of KAYNAKLAR) {
+      const parcalar = kod.split(/\.from\(/).slice(1)
+      for (const parca of parcalar) {
+        zincir += 1
+        // Zincir bir sonraki from()'a ya da dosya sonuna kadar sürer.
+        expect(parca, `${ad}: durum süzgeci yok → .from(${parca.slice(0, 30).trim()}`).toContain(".eq('durum', YAYINDA)")
+      }
+    }
+    // Servis zincir sayısı: kategori 2, marka 2, aile 1, model 4, ozellik 3, uygulama 3 = 15.
+    expect(zincir).toBe(15)
+  })
+})

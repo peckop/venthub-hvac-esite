@@ -1,0 +1,58 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@db/database.types'
+import type { Dil } from '@/lib/dil'
+import { YAYINDA, listeSonucu, secim, slugKolonu, tekilSonucu } from './sorgu'
+import { KATEGORI_KOLONLARI, type KatalogKategori } from './tipler'
+
+/** Kategori ağacı düğümü (3 kademe, karar 410). Birincil ebeveyn `ust_id`'dir; ikinci yerleşimler (kategori bağlantıları) bu ağaçta yoktur. */
+export interface KategoriDugumu extends KatalogKategori {
+  cocuklar: KategoriDugumu[]
+}
+
+/**
+ * Yayındaki tüm kategorileri ağaç olarak verir. Kardeşler `sira`, sonra `kod` ile dizilir (kod kiracıda tekildir).
+ * Ebeveyni yayında olmayan (taslak, arşiv ya da okunamayan) kategori ve altındaki dal ağaca GİRMEZ: öksüz dal kök
+ * sayılmaz, yoksa taslak bir bölümün çocukları vitrinde başsız görünürdü.
+ */
+export async function kategoriAgaci(supabase: SupabaseClient<Database>): Promise<KategoriDugumu[]> {
+  const yanit = await supabase
+    .from('katalog_kategori')
+    .select(secim(KATEGORI_KOLONLARI))
+    .eq('durum', YAYINDA)
+    .order('kademe')
+    .order('sira')
+    .order('kod')
+  const satirlar = listeSonucu('katalog_kategori', yanit)
+
+  const dugumler = new Map<string, KategoriDugumu>()
+  for (const satir of satirlar) dugumler.set(satir.id, { ...satir, cocuklar: [] })
+
+  const kokler: KategoriDugumu[] = []
+  // Sorgu kademe ve sıraya göre geldiği için her ebeveynin çocukları kendi sırasında eklenir.
+  for (const satir of satirlar) {
+    const dugum = dugumler.get(satir.id)
+    if (dugum === undefined) continue
+    if (satir.ust_id === null) {
+      kokler.push(dugum)
+      continue
+    }
+    dugumler.get(satir.ust_id)?.cocuklar.push(dugum)
+  }
+  return kokler
+}
+
+/**
+ * Adres parçasından (slug) kategoriyi bulur; slug dile göre kolon seçer (kanonik kimlik EN, görünen adres dile göre,
+ * CLAUDE.md kural 7). Sayfasız başlık düğümleri (`baslik = true`) ve yayında olmayanlar bulunmaz. Boş slug sorgu atmaz.
+ */
+export async function kategoriGetir(supabase: SupabaseClient<Database>, slug: string, dil: Dil): Promise<KatalogKategori | null> {
+  if (slug === '') return null
+  const yanit = await supabase
+    .from('katalog_kategori')
+    .select(secim(KATEGORI_KOLONLARI))
+    .eq(slugKolonu(dil), slug)
+    .eq('baslik', false)
+    .eq('durum', YAYINDA)
+    .maybeSingle()
+  return tekilSonucu('katalog_kategori', yanit)
+}
