@@ -747,6 +747,12 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
         expect(m, etiket).toContain('bir denetçi alt ajan tam farkı okur; engelleyici bulgu yoksa ARAÇ birleştirir')
         expect(m, etiket).toContain('--agac=<ağaç> --merge')
         expect(m, etiket).toContain('`.github/workflows/**` değiştiren PR hariç, orada `--merge` kırmızı verir')
+        // HRT-153: ERP araştırma kaydı satırı yalnız OPS emrindeki altı departmanda.
+        const erpli = ['MUHASEBE', 'SATIS', 'ADMIN', 'TASARIM', 'KATALOG', 'OPS'].includes(ad)
+        expect(m.includes('önce ERP araştırma kaydının (`docs/research/erp-modul-arastirmalari.md`) ilgili modül satırını oku'), `${etiket}: ERP kaydı satırı`).toBe(erpli)
+        // HRT-154 (OPS-684 U4): ADMIN/SATIS sahiplik sınırı yalnız ADMIN, SATIS, TASARIM, MUHASEBE kurallarında; belge numarası kodu ADMIN'de.
+        const sinirli = ['ADMIN', 'SATIS', 'TASARIM', 'MUHASEBE'].includes(ad)
+        expect(m.includes('Belge numarası: kodun sahibi ADMIN (`lib/alan/belge.ts`); SATIS yalnız çağırır'), `${etiket}: yeni site sahiplik sınırı`).toBe(sinirli)
         expect(m, etiket).toContain('doğrudan çağrılmaz')
         expect(m, etiket).toContain('karar 98, 224')
         if (ad === 'OPS') {

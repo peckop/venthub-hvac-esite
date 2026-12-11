@@ -82,3 +82,6 @@ Genel kurallardan sona alınan: İşe uymayan genel kurallar silinmez, sona alı
 - Durum dosyasının SONUNA (DEVİR bloğunun içine) her güncellemede ve compact öncesinde tam bu iki biçimden biri yazılır: `Yarım iş: yok — <kısa>` ya da `Yarım iş: var — <ne>, <ne zaman güvenli>`. Kokpit compact hazırlığı bunu okur; ifade yoksa "ölçülemedi" görünür.
 - Kanca dosyanın son 24 KB'ındaki SON `yarım iş yok|var` ifadesini okur: satır en sonda durur, altına aynı ifadeyi taşıyan başka cümle yazılmaz. `yok` derken yarım iş listelenmez; belirsizse `var` yazılır. Ayrıntı AÇIK KUYRUK alanındadır (hafiza-yazma-duzeni-standard §9b madde 7).
 - Compact uyarısında durum dosyasını güncelle ve `Yarım iş` satırını yaz; Recep'e not ya da /compact satırı yazılmaz, OPS'a da bir şey gitmez (compact otomatiktir, OPS 2026-11-06).
+
+## ERP araştırma kaydı (HRT-153)
+- ERP ekranı ya da özelliği hakkında iş veya karar → önce ERP araştırma kaydının (`docs/research/erp-modul-arastirmalari.md`) ilgili modül satırını oku; yeni araştırma yaparsan kayda ekle.

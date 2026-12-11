@@ -75,6 +75,12 @@ const CLAUDE_MD_YUKLEME_PILOT = new Set(['HARITA/arastirmaci', 'HARITA/dogrulayi
 const CLAUDE_MD_SIGORTA = [
   "Talimat dosyaları sana yüklenmez; bu satırlar onların yerini tutar: kart açma, Recep'e yazma, sage'e yazma, compact notu üretme; açık PR dalına push yok; depo herkese açıktır, sır ve kişisel veri yazma; yerelde yalnız tek test dosyası ya da pnpm test:ilgili koş, tam vitest, tsc ve build koşma.",
 ]
+/**
+ * ALTYAPI çalışanlarının gövde satırı (ALT-268): HARİTA sigorta satırıyla aynı yasaklar.
+ * Commit cümlesi yalnız uygulayıcıda; salt-okuma türleri dosya yazmaz (PR 2880 denetim bulgusu 1).
+ */
+const altyapiCalisanSatiri = (tur) =>
+  `Kart açma, Recep'e yazma, sage'e yazma, compact notu üretme; açık PR dalına push yok${tur === 'uygulayici' ? ' (commit atarsın, iten müdürdür)' : ''}; depo herkese açıktır, sır ve kişisel veri yazma; yerelde yalnız tek test dosyası ya da pnpm test:ilgili koş, tam vitest, tsc ve build koşma.`
 /** Pilot anahtarı biçim ve tür denetimi; hatada fırlatır. Test kötü girdiyle çağırır. */
 function pilotDenetle(kume) {
   for (const k of kume) {
@@ -124,6 +130,10 @@ const EK_GOVDE = {
     'FAQPage ve ürün+yorum şeması önerme (alınmayacaklar listesi).',
     'Kaynak: msitarzewski/agency-agents marketing-seo-specialist @b37b5bb3 (MIT).',
   ],
+  // ALT-268 (ALT-267 öz-değerlendirmesi, OPS kabulü 2026-12-11): açık PR dalına push yasağı ALTYAPI'da üç kez çiğnendi
+  // (10-07 #1747, 10-14, 12-11); kural yalnız müdüre yüklü filo-ortak.md'deydi. HARİTA'nın CLAUDE_MD_SIGORTA kalıbı, talimat
+  // dosyası yüklenmeyen çalışana uyarlandı; yerel komut yasağında istisna yok (apps/site dahil). Commit cümlesi yalnız uygulayıcıda.
+  ...Object.fromEntries(['arastirmaci', 'curutucu', 'dogrulayici', 'uygulayici'].map((tur) => [`ALTYAPI/${tur}`, [altyapiCalisanSatiri(tur)]])),
 }
 
 function dosyaAdi(dept, tur) {
@@ -186,7 +196,7 @@ function uret(setler) {
  * Bu betik YALNIZ tanım dosyasını üretir; hiçbir pencerenin settings dosyasına dokunmaz (geçişi OPS yapar).
  *
  * LİSTE DURUMDAN TÜRETİLMEZ: `ROLLER[...].durum` metni KATALOG ve BLOG için "Kapalı" diyor ama pencereleri açık (OPS emri 11 departman
- * sayıyor); kapalı departmanlar (ADMIN, EDGE, I18N, MARKA, SATIS) pencere açıldığında listeye eklenir. Her listeli departmanın
+ * sayıyor); kapalı departmanlar (EDGE, I18N, MARKA) pencere açıldığında listeye eklenir. Her listeli departmanın
  * ROLLER kaydı ve docs/roller/<ROL>.md dosyası bulunmalıdır (hazir-ozellik-kurulumu.test.ts bunu ölçer).
  *
  * İÇERİK TEK KAYNAKTAN: görev ve dosya alanı `scripts/belge/rol-karti-uret.cjs` ROLLER sabitinden gelir (rol kartıyla AYNI veri, kopya yok);
@@ -195,9 +205,9 @@ function uret(setler) {
  * ve ayrıntıyı rol kartına bırakır. Açıklama kısa: tüm tanımların ad+açıklaması her oturumun Agent aracı açıklamasına girer (tavan
  * INV-AJAN-TANIM-1 maliyet kapısı, çalışan + pencere birlikte ölçülür).
  */
-const PENCERE_DEPARTMANLARI = ['OPS', 'ARAC', 'ALTYAPI', 'HARITA', 'URUN', 'KATALOG', 'TASARIM', 'BLOG', 'GEO-SEO', 'TAKIP', 'YETENEK', '3D', 'MEVZUAT', 'MUHASEBE']
-/** Pencere modeli = pencerenin bugünkü modeli (OPS emri: departmanlar Sonnet 5.5, OPS Opus 5.5); TAM kimlik, takma ad kayar. */
-const PENCERE_MODEL = { OPS: 'claude-opus-5-5' }
+const PENCERE_DEPARTMANLARI = ['OPS', 'ARAC', 'ALTYAPI', 'HARITA', 'URUN', 'KATALOG', 'TASARIM', 'BLOG', 'GEO-SEO', 'TAKIP', 'YETENEK', '3D', 'MEVZUAT', 'MUHASEBE', 'ADMIN', 'SATIS']
+/** Pencere modeli = pencerenin bugünkü modeli (OPS emri: departmanlar Sonnet 5.5; OPS, ADMIN ve SATIS Opus 5.5, HRT-154); TAM kimlik, takma ad kayar. */
+const PENCERE_MODEL = { OPS: 'claude-opus-5-5', ADMIN: 'claude-opus-5-5', SATIS: 'claude-opus-5-5' }
 const PENCERE_MODEL_VARSAYILAN = 'claude-sonnet-5-5'
 const CALISAN_TUR_SIRASI = ['arastirmaci', 'curutucu', 'dogrulayici', 'uygulayici']
 /**

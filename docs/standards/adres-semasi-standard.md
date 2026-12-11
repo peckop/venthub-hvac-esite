@@ -1,9 +1,13 @@
 # Adres Şeması Standardı (K3-b)
 
-> **Durum:** v0.3 (tek önek) · 2026-11-09 · Şerit: URUN · **Uygulama öncesi cetvel** — şemanın kendisi REC-300 yayınıyla
+> **Durum:** v0.4 (tek önek, Bilgi Merkezi adresi) · 2026-12-11 · Şerit: URUN · **Uygulama öncesi cetvel** — şemanın kendisi REC-300 yayınıyla
 > canlıya çıkar; bugün canlıda olan kısımlar "CANLI", yayını bekleyenler "HEDEF" diye işaretlidir.
+> **v0.4 (ALT-261 #2873, sürüm satırı URN-185):** yeni sitede bilgi bölümünün adresi canlıdakiyle aynıdır:
+> `/tr/bilgi-merkezi` ↔ `/en/knowledge-hub` (karar 92, 18 Kasım bölüm adı kararı, tohum `kural.rehber`), yönlenmez;
+> `rehber` ↔ `guides` rezervde kalır. Eşleştirme tablosunda eski bilgi merkezi adresi yalnız canlı site haritasında yazı
+> olarak duruyorsa aynı adreste kalır, değilse liste sayfasına gider (URN-181).
 > **v0.3 (URN-159):** yeni sitenin şeması §1A'dır (2 Kasım tek önek kararı: `/tr/urunler`, `/tr/uygulama-alanlari`,
-> `/tr/rehber`; EN `products`, `applications`, `guides`; kaynak Design `adres.json` "kural" bloğu, DESIGN-MENU
+> `/tr/bilgi-merkezi`; EN `products`, `applications`, `knowledge-hub`; kaynak Design `adres.json` "kural" bloğu, DESIGN-MENU
 > 2026-11-02). §1 eski sitenin (Next 15, K3-b/B-1) şemasıdır: bayraklar (`ADRES_SEMASI_K3B`, `EN_YAYIN`) kapalıdır,
 > yeni siteye geçişte bu adresler **eski adres** olur (§3). A5–A11 iki şema için de geçerlidir.
 > **v0.2:** alt kategori (dal) adresi TEK seviyedir (SEO-35 B-1, karar belgesi sürüm 5, 2026-10-10); v0.1'deki iki
@@ -76,8 +80,8 @@ mekân 9, bina 5, marka 7, rehber 5, sabit 20).
 | Uygulama alanları (kök) | `/tr/uygulama-alanlari` | `/en/applications` |
 | Mekân | `/tr/uygulama-alanlari/<mekan>-havalandirmasi` | `/en/applications/<mekan>-ventilation` |
 | Bina | `/tr/uygulama-alanlari/<bina>-havalandirmasi` | `/en/applications/<bina-en>-ventilation` (örnek: `residential-ventilation`) |
-| Rehber (liste) | `/tr/rehber` | `/en/guides` |
-| Rehber yazısı | `/tr/rehber/<slug>` | `/en/guides/<slug>` (EN slug kararı bekleyen yazıda EN sayfa çizilmez) |
+| Bilgi Merkezi (liste) | `/tr/bilgi-merkezi` | `/en/knowledge-hub` |
+| Bilgi Merkezi yazısı | `/tr/bilgi-merkezi/<slug>` | `/en/knowledge-hub/<slug>` (EN slug kararı bekleyen yazıda EN sayfa çizilmez) |
 | Marka (liste) | `/tr/markalar` | `/en/brands` |
 | Marka | `/tr/markalar/<marka>` | `/en/brands/<marka>` |
 
@@ -97,16 +101,16 @@ ayrıktır); `uygulama-alanlari/` içinde mekân ↔ bina. Benzersizlik anahtar�
 alır; yasal sayfalar `/tr/yasal/<ad>` ↔ `/en/legal/<ad-en>` altındadır. `teklif-listesi`, `teklif-iste`, `karsilastir`,
 `hesap` ve `arama` noindex'tir. Teklif onay sayfası (7 Kasım) `/tr/teklif/{no}` ↔ `/en/quote/{no}`'dur: noindex, site
 haritasında yok; `teklif` ve `quote` bu yüzden rezervdedir. 404 ve hata sayfası adres almaz; sepet satış kipinde açılır, şimdilik yoktur.
-Eski adı bilinen sabitler yönlenir: `/tr/bilgi-merkezi` → `/tr/rehber`, `/tr/nasil-teklif-alinir` → `/tr/destek`,
-`/tr/sss` → `/tr/destek#sss` (EN: `/en/knowledge-hub` → `/en/guides`, `/en/how-to-get-a-quote` → `/en/support`,
-`/en/faq` → `/en/support#faq`).
+Eski adı bilinen sabitler yönlenir: `/tr/nasil-teklif-alinir` → `/tr/destek`, `/tr/sss` → `/tr/destek#sss`
+(EN: `/en/how-to-get-a-quote` → `/en/support`, `/en/faq` → `/en/support#faq`). Bilgi Merkezi canlıdaki adresini korur
+(`/tr/bilgi-merkezi` ↔ `/en/knowledge-hub`, karar 92 ve 18 Kasım bölüm adı kararı, tohum `kural.rehber`), yönlenmez.
 
 **A4 (yeni site) — Rezerve kelimeler:** `adres.json` "rezerve" listesi (9 Kasım okumada 42 kelime: `urunler`, `products`,
 `uygulama-alanlari`, `applications`, `rehber`, `guides`, `markalar`, `brands`, `destek`, `support`, `iletisim`, `contact`,
 `hakkimizda`, `about`, `teklif`, `quote`, `sepet`, `cart`, `hesap`, `account`, `arama`, `search`, `yasal`, `legal` ve çevirileri; tam liste
 `adres.json`). Hiçbir kategori, aile, seri, mekân, bina ya da rehber slug'ı bunlarla kesişmez. `api`, `admin`, `_next`
-teknik rezervi eski kuraldan sürer (A4, §1; `adres.json` listesinde yoktur). `bilgi-merkezi` ↔ `knowledge-hub`,
-`nasil-teklif-alinir`, `sss` ↔ `faq` rezervde kalır ve A15'teki gibi yönlenir.
+teknik rezervi eski kuraldan sürer (A4, §1; `adres.json` listesinde yoktur). `rehber` ↔ `guides` rezervde kalır
+(yayımlanmadı, yönlendirme yok; tohum `kural.rezerveNot`); `nasil-teklif-alinir`, `sss` ↔ `faq` rezervde kalır ve A15'teki gibi yönlenir.
 
 **Site haritası bölümleri:** `sitemap-kategori.xml`, `sitemap-aile.xml`, `sitemap-seri.xml`, `sitemap-model.xml`,
 `sitemap-uygulama.xml`.

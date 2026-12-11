@@ -47,6 +47,8 @@
       "sahip": "OPS",
       "ozet": "Yeni site geçişi tek süreç olarak: kararlar, Design eksikleri, adres, UnoPIM, önizleme, dizin ve sıradaki işler",
       "izlenen": [
+        "docs/plans/yeni-site-ortak-temel-2026-12-10.md",
+        "docs/plans/gecis-gunu-kitabi-2026-12-14.md",
         "docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md",
         "docs/plans/yeni-site-katalog-sema-taslak-2026-11-01.md",
         "docs/standards/adres-semasi-standard.md"

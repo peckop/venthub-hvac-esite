@@ -72,6 +72,17 @@ describe('INV-KANCA-KART-ALANI-1 · veri ve çözümleme', () => {
     expect(k.sahibi('.claude/hooks/x.cjs', harita)).toBe('ARAC')
     expect(k.sahibi('src/views/admin/Tablo.tsx', harita)).toBe('ADMIN')
   })
+
+  it('ALT-268: gerçek haritada URUN tek yolları ve apps/site sahipleri kancaya görünür (küme ve parantez yazımı deseni düşürür)', () => {
+    for (const y of ['src/lib/seo/jsonld.ts', 'src/lib/seo/indexnow.ts', 'src/app/_components/aileSayfasi.tsx', 'src/app/_components/ProductDetailPageView.tsx', 'apps/site/components/kabuk/index.tsx']) {
+      expect(k.sahibi(y, harita), y).toBe('URUN')
+    }
+    expect(k.sahibi('apps/site/components/kabuk/panel-shell.tsx', harita)).toBe('ADMIN')
+    expect(k.sahibi('apps/site/app/api/webhook/supabase/route.ts', harita)).toBe('ALTYAPI')
+    expect(k.sahibi('apps/site/styles/tokens/KAYNAK.json', harita)).toBe('TASARIM')
+    expect(k.sahibi('apps/site/i18n/sozluk/tr.ts', harita)).toBe('I18N')
+    expect(k.sahibi('apps/site/lib/tazeleme/isle.ts', harita)).toBe('EDGE')
+  })
 })
 
 describe('INV-KANCA-KART-ALANI-1 · kural', () => {

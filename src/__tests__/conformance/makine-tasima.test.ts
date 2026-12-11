@@ -8,7 +8,7 @@ import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * INV-TASIMA-1 · Makine taşıma araçları (scripts/tasima/*) — ALT-165.
@@ -58,6 +58,9 @@ interface Parca {
   dosya: string
   bayt: number
   sha256: string
+  sifreli?: boolean
+  duzBayt?: number
+  duzSha256?: string
 }
 interface Icindekiler {
   surum: number
@@ -84,6 +87,10 @@ interface Cekirdek {
   hedefYolu(m: string, k: Record<string, string>): string
   sha256Dosya(y: string): string
   icindekilerBicimHatalari(ic: unknown): string[]
+  sifreZorunluHatalari(ic: unknown): string[]
+  SIFRE_ZORUNLU_PARCALAR: string[]
+  gpgAsimetrikSifrelemeArgumanlari(fp: string): string[]
+  openpgpAsimetrikMi(b: Buffer): boolean
   parcalariDogrula(ic: Icindekiler, kok: string, o?: { sha?: boolean }): string[]
   gpgSifrelemeArgumanlari(): string[]
   gpgCozmeArgumanlari(): string[]
@@ -663,8 +670,47 @@ interface Sonuc {
   stdout: string
   stderr: string
 }
-function kos(betik: string, args: string[]): Sonuc {
-  const r = spawnSync(process.execPath, [path.isAbsolute(betik) ? betik : path.join(TASIMA, betik), ...args], { encoding: 'utf8', timeout: 150_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } })
+/**
+ * Parolasız SAHTE gpg (ALT-255): ayar parçası artık şifreli, uçtan uca testler gerçek gpg'nin parola penceresini
+ * açamaz. "Şifreleme" = gerçek bir AES256 simetrik gpg başlığı + düz baytlar (gpgPaketiDogrula'yı geçer);
+ * "çözme" = başlığı doğrulayıp atar. Gizlilik SINAMAZ; akışı (şifreli yaz, bellekte çöz, özet karşılaştır) sınar.
+ */
+const SAHTE_GPG_BASLIK = 'jA0ECQMKhjVAUghpo1f/0kABqlcQMRBvpx18O4x7jiXp2F6FhYbOvItUWlrxk4OwKDMFtI7saUE3h5RgFG0GfXZAIE95N0VfWm8PVfeeUtNH'
+let sahteGpgYolu = ''
+function sahteGpg(): string {
+  if (sahteGpgYolu) return sahteGpgYolu
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'tasima-sahte-gpg-'))
+  sahteGpgYolu = path.join(d, 'sahte-gpg.cjs')
+  fs.writeFileSync(
+    sahteGpgYolu,
+    [
+      `const B = Buffer.from('${SAHTE_GPG_BASLIK}', 'base64')`,
+      // açık anahtarlı oturum anahtarı paketi (etiket 1, eski biçim) + 12 bayt gövde: --alici yolunun başlığı
+      'const A = Buffer.from([0x84, 0x0c, 3, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])',
+      'const a = process.argv.slice(2)',
+      "if (a.includes('--version')) { process.stdout.write('sahte-gpg (test)\\n'); process.exit(0) }",
+      'const p = []',
+      "process.stdin.on('data', (b) => p.push(b)).on('end', () => {",
+      '  const g = Buffer.concat(p)',
+      "  if (a.includes('--symmetric')) return process.stdout.write(Buffer.concat([B, g]))",
+      "  if (a.includes('--encrypt') && a.includes('-r')) return process.stdout.write(Buffer.concat([A, g]))",
+      "  if (a.includes('--decrypt') && g.subarray(0, B.length).equals(B)) return process.stdout.write(g.subarray(B.length))",
+      "  if (a.includes('--decrypt') && g.subarray(0, A.length).equals(A)) return process.stdout.write(g.subarray(A.length))",
+      '  process.exitCode = 2',
+      '})',
+      '',
+    ].join('\n'),
+  )
+  return sahteGpgYolu
+}
+
+afterAll(() => {
+  if (sahteGpgYolu) fs.rmSync(path.dirname(sahteGpgYolu), { recursive: true, force: true })
+})
+
+function kos(betik: string, args: string[], ekOrtam: Record<string, string> = {}): Sonuc {
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', TASIMA_GPG: sahteGpg(), ...ekOrtam }
+  const r = spawnSync(process.execPath, [path.isAbsolute(betik) ? betik : path.join(TASIMA, betik), ...args], { encoding: 'utf8', timeout: 150_000, env })
   return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '' }
 }
 
@@ -986,5 +1032,155 @@ describe('INV-TASIMA-1 · uçtan uca: git (push edilmemiş dal, commit ve stash 
     expect(k.status).toBe(1)
     expect(k.stderr).toMatch(/bundle sha256 tutmuyor/)
     expect(fs.existsSync(m.yeni.depo)).toBe(false)
+  })
+})
+
+describe('INV-TASIMA-1 · ayar parçası şifreli (ALT-255: .claude.json MCP anahtarları taşır)', () => {
+  /** Bir klasördeki tüm dosyalarda düz metin arar (paket Drive'a gider; düz MCP anahtarı orada olmamalı). */
+  function klasordeGeciyor(kok: string, metin: string): string[] {
+    const bulunan: string[] = []
+    const gez = (d: string): void => {
+      for (const g of fs.readdirSync(d, { withFileTypes: true })) {
+        const y = path.join(d, g.name)
+        if (g.isDirectory()) gez(y)
+        else if (fs.readFileSync(y).includes(Buffer.from(metin))) bulunan.push(path.relative(kok, y))
+      }
+    }
+    gez(kok)
+    return bulunan
+  }
+  const ANAHTAR_IZI = 'mcp-test-anahtari-ALT255'
+
+  it('sırlar ve ayar şifre zorunlu; düz ayar parçası biçim kapısında reddedilir', () => {
+    expect(C.SIFRE_ZORUNLU_PARCALAR).toEqual(expect.arrayContaining(['sirlar', 'ayar']))
+    const parca = (p: Partial<Parca>) => ({ parcalar: [{ ad: 'ayar', dosya: 'ayar-X.tar.gpg', bayt: 1, sha256: 'a'.repeat(64), sifreli: true, ...p }] })
+    expect(C.sifreZorunluHatalari(parca({}))).toEqual([])
+    expect(C.sifreZorunluHatalari(parca({ sifreli: false }))[0]).toMatch(/ayar parçası şifresiz/)
+    expect(C.sifreZorunluHatalari(parca({ dosya: 'ayar-X.tar' }))[0]).toMatch(/ayar parçası şifresiz/)
+    expect(C.sifreZorunluHatalari({ parcalar: [{ ad: 'hafiza', dosya: 'hafiza-X.tar', sifreli: false }] })).toEqual([])
+    const k = fs.readFileSync(path.join(TASIMA, 'paketle.cjs'), 'utf8')
+    expect(k).toMatch(/C\.icindekilerBicimHatalari\(ic\), \.\.\.C\.sifreZorunluHatalari\(ic\)/)
+  })
+
+  it('paket: ayar-<damga>.tar.gpg şifreli iner, düz ayar tar\'ı ve MCP anahtarı pakette YOK; kur bellekte çözüp yolları çevirir', () => {
+    const m = makineler()
+    eskiMakineyiKur(m)
+    yaz(path.join(m.eski.ev, '.claude.json'), JSON.stringify({ mcpServers: { x: { env: { API_KEY: ANAHTAR_IZI } } }, projects: { [`${C.yolBicimleri(m.eski.ev).duz}/venthub-hvac`]: {} } }))
+    const p = paketle(m, 'ayar,hafiza')
+    expect(p.status, p.stderr + p.stdout).toBe(0)
+    const pkg = paketKlasoru(m)
+    const ic = JSON.parse(fs.readFileSync(path.join(pkg, 'icindekiler.json'), 'utf8')) as Icindekiler
+    const ayar = ic.parcalar.find((x) => x.ad === 'ayar') as Parca
+    expect(ayar.sifreli).toBe(true)
+    expect(ayar.dosya).toMatch(/^ayar-.+\.tar\.gpg$/)
+    expect(ayar.duzSha256).toMatch(/^[0-9a-f]{64}$/)
+    expect(C.openpgpSimetrikOzet(fs.readFileSync(path.join(pkg, ayar.dosya))).sifreli).toBe(true)
+    expect(C.sifreZorunluHatalari(ic)).toEqual([])
+    expect(fs.readdirSync(pkg).filter((f) => /^ayar-.*\.tar$/.test(f))).toEqual([])
+    // Sahte gpg baytları gizlemez: bu kol düz tar'ın PAKETE yazılmadığını ve geçici dosyanın kalmadığını ölçer.
+    expect(klasordeGeciyor(pkg, ANAHTAR_IZI).filter((f) => !f.endsWith('.gpg'))).toEqual([])
+
+    const k = kos('kur.cjs', ['--gercek', '--kaynak', m.drive, ...kokArgs(m.yeni), '--parcalar', 'ayar,hafiza', '--git-atla'])
+    expect(k.status, k.stderr + k.stdout).toBe(0)
+    const claudeJson = fs.readFileSync(path.join(m.yeni.ev, '.claude.json'), 'utf8')
+    expect(claudeJson).toContain(ANAHTAR_IZI)
+    expect(C.eskiYolSay(claudeJson, [m.eski.ev])).toBe(0)
+  })
+
+  it('gece görevi yolu (--alici): ayar açık anahtarla PAROLASIZ şifrelenir, kur aynı yoldan çözer; geçersiz parmak izi reddedilir', () => {
+    const fp = 'F99A3F8760B88572B978C8830862080967520163'
+    const ga = C.gpgAsimetrikSifrelemeArgumanlari(fp)
+    expect(ga).toEqual(expect.arrayContaining(['--encrypt', '-r', fp, '--trust-model', 'always']))
+    expect(ga).not.toContain('--batch')
+    expect(ga).not.toContain('--symmetric')
+    expect(() => C.gpgAsimetrikSifrelemeArgumanlari('kisa')).toThrow(/40 haneli/)
+    const gy = fs.readFileSync(path.join(TASIMA, 'gunluk-yedek.cjs'), 'utf8')
+    expect(gy).toMatch(/'--alici', anahtar/)
+
+    const m = makineler()
+    eskiMakineyiKur(m)
+    const red = kos('paketle.cjs', ['--gercek', '--hedef', m.drive, ...kokArgs(m.eski), '--parcalar', 'ayar', '--alici', 'ABC'])
+    expect(red.status).toBe(2)
+    const p = kos('paketle.cjs', ['--gercek', '--hedef', m.drive, ...kokArgs(m.eski), '--parcalar', 'ayar', '--alici', fp])
+    expect(p.status, p.stderr + p.stdout).toBe(0)
+    expect(p.stdout).not.toMatch(/parola penceresi/)
+    const pkg = paketKlasoru(m)
+    const ic = JSON.parse(fs.readFileSync(path.join(pkg, 'icindekiler.json'), 'utf8')) as Icindekiler & { parcalar: (Parca & { sifre?: string })[] }
+    const ayar = ic.parcalar.find((x) => x.ad === 'ayar') as Parca & { sifre?: string }
+    expect(ayar.sifre).toBe(`gpg-acik-anahtar ${fp}`)
+    expect(C.openpgpAsimetrikMi(fs.readFileSync(path.join(pkg, ayar.dosya)))).toBe(true)
+    const k = kos('kur.cjs', ['--gercek', '--kaynak', m.drive, ...kokArgs(m.yeni), '--parcalar', 'ayar', '--git-atla'])
+    expect(k.status, k.stderr + k.stdout).toBe(0)
+    expect(fs.existsSync(path.join(m.yeni.ev, '.claude', 'settings.json'))).toBe(true)
+  })
+
+  it('SABOTAJ — gpg şifreli paket üretmezse (düz çıktı) paketleme DURUR ve ayar parçası pakete düz inmez', () => {
+    const m = makineler()
+    eskiMakineyiKur(m)
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'tasima-bozuk-gpg-'))
+    try {
+      const bozuk = path.join(d, 'duz-gpg.cjs')
+      fs.writeFileSync(bozuk, "if (process.argv.includes('--version')) { process.stdout.write('duz-gpg\\n'); process.exit(0) }\nprocess.stdin.pipe(process.stdout)\n")
+      // Paket klasörüne yapılan HER yazımı izle: düz içerik bir an bile .gpg/.tmp adıyla inmemeli (denetim bulgusu).
+      const izci = path.join(d, 'izci.cjs')
+      fs.writeFileSync(izci, [
+        "const fs = require('fs'); const kok = process.env.IZ_KOK; const iz = process.env.IZ_DOSYA",
+        "const w = fs.writeFileSync; fs.writeFileSync = function (y, v, ...r) { if (String(y).startsWith(kok)) fs.appendFileSync(iz, String(y) + '\\n'); return w.call(this, y, v, ...r) }",
+        '',
+      ].join('\n'))
+      const izDosya = path.join(d, 'iz.txt')
+      const p = kos('paketle.cjs', ['--gercek', '--hedef', m.drive, ...kokArgs(m.eski), '--parcalar', 'ayar,hafiza'], { TASIMA_GPG: bozuk, NODE_OPTIONS: `--require "${izci.split(path.sep).join('/')}"`, IZ_KOK: m.drive, IZ_DOSYA: izDosya })
+      expect(p.status).not.toBe(0)
+      expect(p.stderr + p.stdout).toMatch(/gpg çıktısı simetrik şifreli paket değil; hiçbir şey yazılmadı/)
+      const yazilanlar = fs.existsSync(izDosya) ? fs.readFileSync(izDosya, 'utf8') : ''
+      expect(yazilanlar).not.toMatch(/ayar-/)
+      const pkg = paketKlasoru(m)
+      expect(fs.readdirSync(pkg).filter((f) => f.startsWith('ayar-'))).toEqual([])
+      expect(fs.existsSync(path.join(pkg, 'icindekiler.json'))).toBe(false)
+    } finally {
+      fs.rmSync(d, { recursive: true, force: true })
+    }
+  })
+
+  it('SABOTAJ — açık anahtar (--alici) istenip simetrik çıktı gelirse reddedilir; açık anahtar argümanına dosya yolu girmez', () => {
+    const fp = 'F99A3F8760B88572B978C8830862080967520163'
+    const ga = C.gpgAsimetrikSifrelemeArgumanlari(fp)
+    expect(ga[ga.indexOf('--output') + 1]).toBe('-')
+    for (const x of ga) expect(x.includes('/') || x.includes('\\') || x.includes("'"), x).toBe(false)
+
+    const m = makineler()
+    eskiMakineyiKur(m)
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'tasima-yanlis-gpg-'))
+    try {
+      // -r görse de SİMETRİK başlık basan gpg: istenen anahtar türüyle uyuşmaz
+      const yanlis = path.join(d, 'simetrik-gpg.cjs')
+      fs.writeFileSync(yanlis, [
+        `const B = Buffer.from('${SAHTE_GPG_BASLIK}', 'base64')`,
+        "if (process.argv.includes('--version')) { process.stdout.write('simetrik-gpg\\n'); process.exit(0) }",
+        "const p = []; process.stdin.on('data', (b) => p.push(b)).on('end', () => process.stdout.write(Buffer.concat([B, ...p])))",
+        '',
+      ].join('\n'))
+      const p = kos('paketle.cjs', ['--gercek', '--hedef', m.drive, ...kokArgs(m.eski), '--parcalar', 'ayar', '--alici', fp], { TASIMA_GPG: yanlis })
+      expect(p.status).not.toBe(0)
+      expect(p.stderr + p.stdout).toMatch(/açık anahtarlı şifreli paket değil/)
+      expect(fs.readdirSync(paketKlasoru(m)).filter((f) => f.startsWith('ayar-'))).toEqual([])
+    } finally {
+      fs.rmSync(d, { recursive: true, force: true })
+    }
+  })
+
+  it('SABOTAJ — çözülen ayar baytları paketleme özetini tutmazsa kur HİÇBİR AYAR DOSYASI YAZMADAN durur', () => {
+    const m = makineler()
+    eskiMakineyiKur(m)
+    expect(paketle(m, 'ayar').status).toBe(0)
+    const yol = path.join(paketKlasoru(m), 'icindekiler.json')
+    const ic = JSON.parse(fs.readFileSync(yol, 'utf8')) as Icindekiler
+    const ayar = ic.parcalar.find((x) => x.ad === 'ayar') as Parca
+    ayar.duzSha256 = 'd'.repeat(64)
+    fs.writeFileSync(yol, JSON.stringify(ic))
+    const k = kos('kur.cjs', ['--gercek', '--kaynak', m.drive, ...kokArgs(m.yeni), '--parcalar', 'ayar', '--git-atla'])
+    expect(k.status).toBe(1)
+    expect(k.stderr + k.stdout).toMatch(/düz tar özeti tutmuyor/)
+    expect(fs.existsSync(path.join(m.yeni.ev, '.claude', 'settings.json'))).toBe(false)
   })
 })

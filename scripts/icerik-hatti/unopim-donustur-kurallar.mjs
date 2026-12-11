@@ -102,6 +102,9 @@ export function teknikSutunlar(baslik) {
   return baslik.filter((b) => !TEKNIK_OLMAYAN.has(b) && !b.endsWith('(unit)') && !/^(price|cost) \(/.test(b))
 }
 
+/** pq_curve_kaynak için kabul edilen etiketler (spec-axis-standard §2.3; boş kabul edilmez). */
+export const EGRI_ETIKETLERI = ['kitapcik_tablo', 'kitapcik_grafik', 'turetilmis']
+
 /** pq_curve metni → [[x,y],...] ya da null. x artan olmalı. */
 export function egriAyristir(metin) {
   try {
@@ -142,8 +145,12 @@ export function modelDonustur({ en, tr }, teknikAlanlar, birimler) {
     const ham = al(alan)
     if (BOS(ham)) continue
     if (alan === 'pq_curve') {
-      // Kaynak etiketi (pq_curve_kaynak) UnoPIM'de yok: eğri kapıdan geçemez, teknik'e GİRMEZ.
-      egriKaynaksiz.push(sku)
+      // KTL-138 (9 Aralık): pq_curve_kaynak UnoPIM'de artık var (seçim: kitapcik_tablo | kitapcik_grafik | turetilmis).
+      // Geçerli etiket + çözümlenebilir eğri → teknik'e girer; etiket boş/geçersiz → girmez, eksik raporuna düşer (spec-axis §2.3).
+      const kaynak = al('pq_curve_kaynak')
+      if (!EGRI_ETIKETLERI.includes(kaynak)) { egriKaynaksiz.push(sku); continue }
+      if (egriAyristir(ham) === null) { hatalar.push({ kod: 'EGRI_BOZUK', ayrinti: `pq_curve: "${String(ham).slice(0, 60)}" çözümlenemedi ya da debi artan değil` }); continue }
+      teknik[alan] = ham
       continue
     }
     const etiket = al(`${alan}(unit)`)

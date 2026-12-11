@@ -14,6 +14,8 @@
  * SIRLAR: yalnız şifreli parçaya girer; düz sır tar'ı diske YAZILMAZ (bellekte kurulur, gpg'ye boruyla gider).
  * Parolayı Recep gpg'nin kendi giriş penceresine yazar; bu betik parolayı hiçbir biçimde almaz, bilmez, yazmaz.
  * Sır parçası işin BAŞINDA şifrelenir (giriş penceresi uzun bir paketlemenin sonunda beklemesin).
+ * AYAR parçası da şifrelenir (ALT-255; .claude.json MCP sunucu erişim anahtarları taşır): düz tar yalnız yerel
+ * geçici klasöre yazılır, gpg ile ayar-<damga>.tar.gpg olarak pakete iner; parola penceresi ikinci kez açılır.
  *
  * SQLite (kanban, sage, posta, corpus-callosum .db): canlı dosya kopyası yedek DEĞİLDİR (WAL). Her biri
  * `VACUUM INTO` ile tutarlı anlık görüntüye çevrilir, kaynakla satır sayımı karşılaştırılır, sonra arşive girer.
@@ -31,10 +33,12 @@ const G = require('./git.cjs')
 
 const SEMA = {
   bayrak: ['gercek', 'transkriptler', 'yardim'],
-  deger: ['hedef', 'ev', 'tmp-kok', 'appdata', 'ana-depo', 'gpg', 'parcalar', 'json'],
+  deger: ['hedef', 'ev', 'tmp-kok', 'appdata', 'ana-depo', 'gpg', 'parcalar', 'json', 'alici'],
 }
 const PARCA_SIRASI = ['ayar', 'hafiza', 'wrongstack', 'db', 'ingestor', 'arsiv', 'gorsel', 'transkript']
 const SIR_TAVANI = 64 * 1024 * 1024
+/** gpgSifrele bellekten geçirir (maxBuffer 256 MB); 9 Aralık ayar parçası 71,5 MB ölçüldü. */
+const SIFRELI_PARCA_TAVANI = 200 * 1024 * 1024
 
 function log(...a) {
   process.stdout.write(`${a.join(' ')}\n`)
@@ -123,7 +127,7 @@ function planYazdir(plan, kokler, hedef, gpg, gercek = false) {
     if (!p) continue
     toplam += p.bayt
     dosyaSayisi += p.dosyalar.length
-    log(`${ad.padEnd(12)} ${String(p.dosyalar.length).padStart(7)}  ${C.bicimBayt(p.bayt).padStart(10)}   ${String(p.atlanan.length).padStart(6)}   ${p.eksik.join(', ') || '-'}${ad === 'sirlar' ? '   (gpg ile şifreli)' : ''}`)
+    log(`${ad.padEnd(12)} ${String(p.dosyalar.length).padStart(7)}  ${C.bicimBayt(p.bayt).padStart(10)}   ${String(p.atlanan.length).padStart(6)}   ${p.eksik.join(', ') || '-'}${C.SIFRE_ZORUNLU_PARCALAR.includes(ad) ? '   (gpg ile şifreli)' : ''}`)
   }
   log('')
   log('GİT DEPOSU            DAL                  İLERİ  STASH  KİRLİ  BUNDLE  TAHMİN')
@@ -147,7 +151,7 @@ function planYazdir(plan, kokler, hedef, gpg, gercek = false) {
   if (!hedef) log('SIĞAR MI            : ölçülemedi (--hedef verilmedi)')
   else if (bos === null) log(`SIĞAR MI            : ölçülemedi (hedefin boş yeri okunamadı: ${hedef})`)
   else log(`SIĞAR MI            : ${bos >= gerek * 1.05 ? 'EVET' : 'HAYIR'} (boş ${C.bicimBayt(bos)}, gereken ${C.bicimBayt(gerek)} + %5 pay)`)
-  log(`gpg                  : ${gpg ? gpg.surum : 'BULUNAMADI (sır parçası yazılamaz; --gpg <yol>)'}`)
+  log(`gpg                  : ${gpg ? gpg.surum : 'BULUNAMADI (sırlar ve ayar parçası yazılamaz; --gpg <yol>)'}`)
   const bagli = Object.values(plan.parcalar).flatMap((p) => p.atlanan.filter((a) => a.sebep === 'baglanti'))
   if (bagli.length) log(`BAĞLANTILAR (taşınmaz, yeniden kurulur): ${bagli.length}`)
   if (plan.eksikZorunlu.length) log(`KIRMIZI: zorunlu öğe YOK -> ${plan.eksikZorunlu.join(', ')}`)
@@ -195,9 +199,12 @@ function sqliteAnlik(kaynak, geciciDizin) {
 }
 
 // ── Parça yazımı ─────────────────────────────────────────────────────────
-function parcaYaz(parca, dosyalar, pkgDir, damga, gecici, ic) {
+function parcaYaz(parca, dosyalar, pkgDir, damga, gecici, ic, gpg) {
+  // Şifre zorunlu parça (ayar: .claude.json MCP anahtarları, ALT-255): düz tar YALNIZ yerel geçici klasöre yazılır
+  // (paket hedefi Drive olabilir), sonra gpg ile pakete şifreli iner; düz tar her durumda silinir.
+  const sifreli = C.SIFRE_ZORUNLU_PARCALAR.includes(parca)
   const dosyaAdi = `${parca}-${damga}.tar`
-  const tmp = path.join(pkgDir, `${dosyaAdi}.tmp`)
+  const tmp = sifreli ? path.join(gecici, `${dosyaAdi}.duz`) : path.join(pkgDir, `${dosyaAdi}.tmp`)
   const sink = C.dosyaYazici(tmp)
   const tar = new C.TarYazici((b) => sink.yaz(b))
   let tamam = false
@@ -222,15 +229,36 @@ function parcaYaz(parca, dosyalar, pkgDir, damga, gecici, ic) {
     tar.bitir()
     const r = sink.kapat()
     tamam = true
+    if (sifreli) {
+      sifreliParcaYaz(parca, tmp, `${dosyaAdi}.gpg`, r, tar.dosyaSayisi, pkgDir, gpg, ic)
+      return
+    }
     fs.renameSync(tmp, path.join(pkgDir, dosyaAdi))
     ic.parcalar.push({ ad: parca, dosya: dosyaAdi, bayt: r.bayt, sha256: r.sha256, sifreli: false, dosyaSayisi: tar.dosyaSayisi })
     log(`  ${parca.padEnd(11)} ${String(tar.dosyaSayisi).padStart(7)} dosya  ${C.bicimBayt(r.bayt).padStart(10)}  sha256 ${r.sha256.slice(0, 12)}…`)
   } finally {
-    if (!tamam) {
-      sink.iptal()
-      fs.rmSync(tmp, { force: true })
-    }
+    if (!tamam) sink.iptal()
+    if (!tamam || sifreli) fs.rmSync(tmp, { force: true })
   }
+}
+
+/** Yerel geçici düz tar'ı gpg ile şifreleyip pakete yazar; düz baytların özeti de kaydedilir (kur karşılaştırır). */
+function sifreliParcaYaz(parca, duzYol, dosyaAdi, duz, dosyaSayisi, pkgDir, gpg, ic) {
+  if (!gpg) throw new Error(`gpg bulunamadı: ${parca} parçası şifrelenemez (düz yazılmaz). Git for Windows gpg'sini --gpg <yol> ile verin`)
+  if (duz.bayt > SIFRELI_PARCA_TAVANI) throw new Error(`${parca} parçası ${C.bicimBayt(SIFRELI_PARCA_TAVANI)} tavanını aştı (${C.bicimBayt(duz.bayt)}): envanterde büyük öğe ayar parçasına kaymış olabilir`)
+  const cikis = path.join(pkgDir, dosyaAdi)
+  if (!gpg.alici) log(`  ${parca.padEnd(11)} gpg parola penceresi açılacak: parolayı SİZ yazın (iki kez sorulur)…`)
+  C.gpgSifrele(fs.readFileSync(duzYol), cikis, gpg.yol, gpg.onArg, gpg.alici || null)
+  const paket = C.gpgPaketiDogrula(cikis)
+  // Simetrik istenip açık anahtarlı çıktı (ya da tersi) da reddedilir: hangi anahtarla açılacağı icindekiler'e yazılır.
+  if (!paket.sifreli || paket.asimetrik !== Boolean(gpg.alici)) {
+    fs.rmSync(cikis, { force: true })
+    throw new Error(`${parca} parçası şifreli gpg paketi olarak doğrulanamadı; silindi`)
+  }
+  const sha = C.sha256Dosya(cikis)
+  const sifre = gpg.alici ? `gpg-acik-anahtar ${gpg.alici}` : paket.aes256 ? 'AES256' : 'gpg-simetrik (AES256 doğrulanamadı)'
+  ic.parcalar.push({ ad: parca, dosya: dosyaAdi, bayt: fs.statSync(cikis).size, sha256: sha, sifreli: true, dosyaSayisi, duzBayt: duz.bayt, duzSha256: duz.sha256, sifre })
+  log(`  ${parca.padEnd(11)} ${String(dosyaSayisi).padStart(7)} dosya  şifreli ${C.bicimBayt(fs.statSync(cikis).size).padStart(10)}  sha256 ${sha.slice(0, 12)}…`)
 }
 
 /** Sırlar: bellekte tar -> gpg (parola Recep'ten gpg penceresinde) -> sirlar-<damga>.tar.gpg. */
@@ -257,7 +285,7 @@ function sirParcasi(dosyalar, pkgDir, damga, gpg, ic) {
   const dosyaAdi = `sirlar-${damga}.tar.gpg`
   const cikis = path.join(pkgDir, dosyaAdi)
   log('  sirlar      gpg parola penceresi açılacak: parolayı SİZ yazın (iki kez sorulur)…')
-  C.gpgSifrele(Buffer.concat(parcalar), cikis, gpg.yol)
+  C.gpgSifrele(Buffer.concat(parcalar), cikis, gpg.yol, gpg.onArg)
   const paket = C.gpgPaketiDogrula(cikis)
   if (!paket.sifreli) {
     fs.rmSync(cikis, { force: true })
@@ -330,7 +358,7 @@ function aracKopyala(pkgDir, ic) {
       '',
       'YENİ MAKİNEDE (Git, GitHub CLI ve Node kurulu; "gh auth login" yapılmış olmalı):',
       '  1) node arac/kur.cjs --kaynak <bu klasör ya da üstü>                (KURU KOŞUM: ne yapacağını yazar)',
-      '  2) node arac/kur.cjs --gercek --kaynak <...> [--uzerine-yaz]        (sır parçası için gpg parola penceresi açılır)',
+      '  2) node arac/kur.cjs --gercek --kaynak <...> [--uzerine-yaz]        (sırlar ve ayar parçası için gpg parola penceresi açılır)',
       '  3) pnpm install --frozen-lockfile --prefer-offline  (depo içinde)  ·  node scripts/tasima/dogrula.cjs --karsilastir <eski ölçüm json>',
       '',
       'icindekiler.json = her dosyanın yolu, boyutu, sha256\'sı. Bu dosya YOKSA paket yarımdır, kurulmaz.',
@@ -348,7 +376,8 @@ function gercekKos(kokler, secenek, plan, gpg) {
   const pkgDir = path.join(hedefKok, `tasima-${damga}`)
   if (fs.existsSync(pkgDir)) throw new Error(`paket klasörü zaten var: ${pkgDir}`)
   const sirVar = Boolean(plan.parcalar.sirlar && plan.parcalar.sirlar.dosyalar.length)
-  if (sirVar && !gpg) throw new Error('gpg bulunamadı: sır parçası şifrelenemez. Git for Windows ile gelen gpg\'yi --gpg <yol> ile verin')
+  const sifreGereken = C.SIFRE_ZORUNLU_PARCALAR.filter((ad) => plan.parcalar[ad] && plan.parcalar[ad].dosyalar.length)
+  if (sifreGereken.length && !gpg) throw new Error(`gpg bulunamadı: ${sifreGereken.join(', ')} parçası şifrelenemez (düz yazılmaz). Git for Windows ile gelen gpg'yi --gpg <yol> ile verin`)
   const ic = {
     surum: 1,
     damga,
@@ -369,7 +398,7 @@ function gercekKos(kokler, secenek, plan, gpg) {
     for (const ad of PARCA_SIRASI) {
       const p = plan.parcalar[ad]
       if (!p || p.dosyalar.length === 0) continue
-      parcaYaz(ad, p.dosyalar, pkgDir, damga, gecici, ic)
+      parcaYaz(ad, p.dosyalar, pkgDir, damga, gecici, ic, gpg)
     }
     if (plan.secili === null || plan.secili.has('git')) gitParcasi(plan.git, pkgDir, damga, ic)
     for (const ad of Object.keys(plan.parcalar)) {
@@ -377,7 +406,7 @@ function gercekKos(kokler, secenek, plan, gpg) {
     }
     aracKopyala(pkgDir, ic)
     ic.sayilar ={ dosya: ic.dosyalar.length, atlanan: ic.atlanan.length, sqlite: ic.sqlite.length }
-    const bicim = C.icindekilerBicimHatalari(ic)
+    const bicim = [...C.icindekilerBicimHatalari(ic), ...C.sifreZorunluHatalari(ic)]
     if (bicim.length) throw new Error(`icindekiler.json biçimi geçersiz: ${bicim.join('; ')}`)
     const yol = path.join(pkgDir, 'icindekiler.json')
     fs.writeFileSync(`${yol}.tmp`, JSON.stringify(ic, null, 2))
@@ -406,7 +435,7 @@ function main(argv) {
     return 2
   }
   if (a.bayrak.yardim) {
-    log('kullanım: paketle.cjs [--gercek] [--hedef <klasör>] [--parcalar a,b] [--transkriptler] [--ev --tmp-kok --appdata --ana-depo] [--gpg <yol>] [--json <dosya>]')
+    log('kullanım: paketle.cjs [--gercek] [--hedef <klasör>] [--parcalar a,b] [--transkriptler] [--ev --tmp-kok --appdata --ana-depo] [--gpg <yol>] [--alici <parmak izi>] [--json <dosya>]')
     return 0
   }
   const kokler = E.kokleriCoz({ ev: a.deger.ev, tmp: a.deger['tmp-kok'], appdata: a.deger.appdata, anaDepo: a.deger['ana-depo'] })
@@ -427,8 +456,15 @@ function main(argv) {
     process.stderr.write('paketle: --gercek için --hedef <Drive klasörü> şart\n')
     return 2
   }
+  const alici = a.deger.alici || null
+  if (alici && !/^[0-9A-F]{40}$/i.test(alici)) {
+    process.stderr.write('paketle: --alici 40 haneli gpg parmak izi olmalı\n')
+    return 2
+  }
   const plan = planCikar(kokler, secenek)
-  const gpg = C.gpgBul(a.deger.gpg || null)
+  const bulunan = C.gpgBul(a.deger.gpg || null)
+  // --alici: ayar parçası açık anahtarla (parolasız) şifrelenir; gece görevi içindir (sırlar her durumda simetrik).
+  const gpg = bulunan ? { ...bulunan, alici } : null
   if (!secenek.gercek) {
     const s = planYazdir(plan, kokler, secenek.hedef, gpg)
     if (a.deger.json) {

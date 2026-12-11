@@ -101,6 +101,9 @@ export interface SecimGirdisi {
 }
 
 /** Seçim motorunun değerlendirdiği tek ürün adayı. */
+/** Ses ölçüm türü (OPS-632): iki tür aynı sütunda kıyaslanmaz. */
+export type SesOlcumu = 'basinc3m' | 'beyan'
+
 export interface FanAdayi {
   id: string
   sku: string
@@ -110,8 +113,13 @@ export interface FanAdayi {
   pqCurveHam: unknown
   /** `technical_specs.max_delivery_m3h` — eğri yoksa kaba yedek. */
   maksDebiM3h: number | null
-  /** `technical_specs.noise_level_db_a`. */
+  /** Seçilen ses ekseninin değeri (`sesOlcumu`); seri içinde tek eksen (OPS-632). */
   sesDbA: number | null
+  /**
+   * Ses değerinin ölçüm türü: `basinc3m` = `noise_lpa_3m_db` (3 metrede ses basıncı), `beyan` = `noise_level_db_a`
+   * (mesafesiz üretici beyanı). Etiket bundan seçilir. Opsiyonel: eski çağıran `beyan` sayılır.
+   */
+  sesOlcumu?: SesOlcumu
   /** `technical_specs.max_absorbed_power_w`. */
   gucW: number | null
   /** `technical_specs.diameter_mm`. */

@@ -1,5 +1,7 @@
 .git
 .github
+# ALT-261: yeni site (apps/site) kendi imajını taşır; canlı imaj onu kurmaz ve derlemez.
+apps
 .next
 node_modules
 **/node_modules

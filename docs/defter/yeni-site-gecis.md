@@ -1,6 +1,6 @@
 # OPS defteri: yeni site geçişi (tek süreç)
 
-Sahibi: OPS · Son doğrulama: 2026-11-18 · Cetvel: `docs/standards/departman-defter-standard.md` · Kaynak: OPS-180 (ana kart), OPS-258, HRT-128
+Sahibi: OPS · Son doğrulama: 2026-12-10 · Cetvel: `docs/standards/departman-defter-standard.md` · Kaynak: OPS-180 (ana kart), OPS-258, HRT-128, OPS-685 (HRT-155: tek giriş)
 
 **Son tarih: Design projesi 14 Aralık 2026'da kapanıyor.** Design'daki içerik, adres verisi, görseller ve makaleler o tarihten önce kalıcı depoya alınır (kart OPS-228).
 
@@ -8,25 +8,67 @@ Sahibi: OPS · Son doğrulama: 2026-11-18 · Cetvel: `docs/standards/departman-d
 olarak açılmaz, ilgili parçanın alt defterine ve kartına yazılır. Karar verilmiş konu yeniden soru olarak getirilmez; yeni karar gelince
 bu defter güncellenir. Depo herkese açıktır: söz tırnaklanmaz, karar ve kaynak yazılır; maliyet ve sır yoktur.
 İçerik 6 Kasım yol haritası ve Design eksik listesinden (OPS çalışma notları, depo dışı) birebir taşınmıştır; 9 Kasım ekleri 1. bölümde işaretlidir.
-Daha önce yazılmış plan: `docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md` (taslak, OPS-180); katalog şeması `docs/plans/yeni-site-katalog-sema-taslak-2026-11-01.md`.
+**Bu defter yeni site geçişinin tek girişidir (OPS-685, 10 Aralık).** Geçişle ilgili her soru önce aşağıdaki tabloya bakar; belge
+yazılmadan önce burada yeri aranır, aynı konuda ikinci belge açılmaz. Esas plan 10 Aralık'tan beri ALT-260'tır; 1 Kasım tek resmi
+kapsam ve sıra için devredildi, sözleşme ve şart kataloğu olarak geçerlidir.
+
+## Hangi soru → hangi belge
+
+| Soru | Belge (esas) |
+|---|---|
+| Süreç ne durumda, ne karar verildi, hangi parça kimde? | bu defter (4. bölüm kararlar, 3. bölüm sırada) |
+| `apps/site` nasıl kurulur: depo, sürümler, iki kabuk, tasarım sistemi, servis ve yetki? | `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §2 (ALT-260; kalıcı hâli Dalga 0'da `docs/standards/yeni-site-standard.md`) |
+| Hangi sayfayı hangi departman, hangi dalgada yazar? | ALT-260 §4 |
+| Bir sayfa PR'ı hangi kapıdan geçer? | ALT-260 §5 |
+| Bekleyen kararlar (K1-K20)? | ALT-260 §6 |
+| G günü girme şartları ve adım sırası? | `docs/plans/gecis-gunu-kitabi-2026-12-14.md` §1, §4 (ALT-259) |
+| Geri dönüş nasıl, eski sistemler ne kadar tutulur? | geçiş kitabı §6, §7 |
+| Hangi tablo, hangi migration sırasıyla? | `docs/plans/yeni-site-katalog-sema-taslak-2026-11-01.md` §6 (katalog, M1-M5) ve ALT-260 §3 (ERP-0..4) |
+| Veritabanı Türkiye'ye nasıl taşınır, KVKK dayanağı ne? | `docs/plans/supabase-tr-kendi-barindirma-2026-12-08.md` (ALT-247) ve `docs/olcum/kvkk-yurt-disi-aktarim.md` |
+| Barındırma kuralı? | `docs/standards/barindirma-standard.md` |
+| Adres kuralı ve eski adreslerden 308? | `docs/standards/adres-semasi-standard.md` §1A, `docs/defter/urun-adres.md`, `docs/plans/rec-300-adres-esleme/README.md` |
+| Yeni sitenin uyacağı 10 sözleşme ve 99 şart? | `docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md` §2, §3 (Dalga 0'da yeni-site-standard'a taşınır) |
+| Satış kipi tek anahtar, şirket açılış günü? | `docs/standards/satis-kipi-gecis-standard.md` §8 ve 4. bölüm 2026-11-06 karar 4 |
+| Arama sıralaması geçişte nasıl korunur, dizin? | `docs/defter/geo-seo-dizin.md`; `docs/plans/seo-transition-blueprint.md` (Haziran planı, yeni siteye uyarlanmadı; GEO-SEO) |
+
+Açık, Altyapı'da (OPS-685 hüküm tablosundan iletildi): geçiş kitabının ALT-260 ile çelişkileri (§8 ayrı depo önerisi, tek imaj, iskelet süresi,
+bakım kipi, noindex, site haritası ve dizin adımı); `docs/plans/yedek-barindirma-netlify-2026-11-15.md` emekliliği; katalog şeması belgesinin
+durum başlığı. Bitmiş taşıma kaydı `docs/plans/tasima-do-coolify-2026-11-15.md` tarihseldir.
 
 ## Bu süreç ne kapsar
 
 | Parça | Ne | Alt defter ya da kart |
 |---|---|---|
-| Design | Claude Design'daki "Venthub New" projesi yeni sitenin ve panelin kaynağı; eksiklerini Recep yaptırır, eksik listesini OPS verir; OPS Design'a kendiliğinden şart ya da kural yazmaz | 2. bölüm B; kart OPS-180 |
+| Prototip ve şartname | Yeni sitenin ve panelin prototipi Vitrin-ERP'de (claude.ai sohbeti: vitrin yapıtı + dört ERP bölmesi + Venthub New tasarım sistemi). Vitrin-ERP şartnamenin, kaynağın ve kural sınamalarının sahibidir, her modül için devir paketi verir (ilk paket Teklif). Claude Design 14 Aralık'ta kapanıyor; tasarım sistemi kaynak arşivi depo dışında, OPS'ta | OPS-672, OPS-679, OPS-683; ALT-260 §2.5 |
+| Kod | Yeni site aynı depoda, `apps/site` altında; sayfaları departmanlar dalga dalga yazar (Dalga 0 ortak temel Altyapı, Dalga 1 Ürün, Tasarım, Admin, Satış); her dalganın sonunda ortak kapı koşar | ALT-260, ALT-261 |
 | Kurumsal belgeler | Basılı/PDF belgelerin (teklif, sipariş onayı, fatura, irsaliye, makbuz, mutabakat, satınalma seti, e-postalar) sahibi ayrı Design projesi "VentHub Kurumsal Belgeler"; panel kopyayı alır ve kaydı tek `veri` alanıyla verir | 4. bölüm (18 Kasım); TSR-27, OPS-334 |
 | Adres | Tek önek şeması, eski adreslerin yeni adreslere 308 yönlendirmesi | `docs/defter/urun-adres.md`; URN-157, ALT-177, SEO-76 |
 | UnoPIM / ürün verisi | Ürün verisinin tek kaynağı; Design ile sayı farkı ve görselsiz ürünler | KTL-82 (Katalog); 2. bölüm A |
-| Arka uç | Veritabanı, sipariş, teklif, ödeme, sunucu fonksiyonları canlıdan olduğu gibi alınır | OPS-180 (kapsam: yeni site mevcut arka uca bağlanır) |
-| Önizleme | `onizleme.venthub.com.tr` (Cloudflare); Design her değiştiğinde OPS günceller, kontrol Recep ve OPS birlikte | OPS-180 |
+| Arka uç | Veritabanı, sipariş, teklif, ödeme, sunucu fonksiyonları canlıdan olduğu gibi alınır. Veritabanı Türkiye'de kendi sunucuya taşınıyor (ALT-247). | OPS-180 (kapsam: yeni site mevcut arka uca bağlanır) |
+| Önizleme | `onizleme.venthub.com.tr` (Cloudflare) şimdilik prototip kopyasıdır; Vitrin-ERP her yeni sürüm verdiğinde OPS günceller. Dalga 0 bitince yeni sitenin kendi önizlemesi gelir (noindex) | OPS-661, ALT-260 §2 |
 | Dizin | Yeni sitenin arama motorlarında görünmesi, eski adreslerin dizindeki karşılıkları | `docs/defter/geo-seo-dizin.md`; SEO-76 |
 
 ## 1 Ne yaptık
 
-<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-11-10 -->
+<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-12-10 -->
 | Kapanış | Kart | İş | Sahip |
 |---|---|---|---|
+| 2026-12-10 | OPS-683 | Teklif modülü devir paketi | OPS |
+| 2026-12-10 | OPS-680 | DataTable kaynağı derlenmiş paketin gerisinde | OPS |
+| 2026-12-10 | OPS-678 | Yeni site aynı depoda mı kurulsun, yeni depoda mı | Recep |
+| 2026-12-10 | OPS-672 | Canlı taşımada sayfaları React'e kim çevirsin | Recep |
+| 2026-12-10 | ALT-260 | Yeni site (vitrin + panel/ERP) ortak temel planı — iskelet, şema taslağı, sayfa… | ALTYAPI |
+| 2026-12-10 | ALT-259 | Geçiş günü kitabı | ALTYAPI |
+| 2026-12-09 | OPS-228 | Claude Design 14 Aralık'ta kapanıyor | OPS |
+| 2026-11-23 | OPS-379 | TSR-37 ikinci tur bulguları Design Venthub New'e iletilecek | OPS |
+| 2026-11-23 | OPS-378 | Design Venthub New'e GitHub bağlantısı | OPS |
+| 2026-11-23 | OPS-377 | TSR-36 sohbet metni Design Venthub New'e ne zaman gönderilsin | OPS |
+| 2026-11-23 | OPS-376 | Yeni sitede model sayfası seri metnini tam mı bassın, özet + seri bağlantısı mı | OPS |
+| 2026-11-23 | OPS-375 | Müşteri panelinde kurulmamış modül | OPS |
+| 2026-11-23 | OPS-374 | Telefonda ERP ile Mağaza arasına görünür geçiş | OPS |
+| 2026-11-10 | URN-157 | Yeni siteye geçişte eski→yeni adres eşleştirme tablosu + 308 yönlendirme | URUN |
+| 2026-11-10 | SEO-76 | Tek önekli adres şeması yayın öncesi ölçüm | GEO-SEO |
+| 2026-11-10 | OPS-263 | Design adres.json | OPS |
 | 2026-11-10 | KTL-86 | UnoPIM ürün içeriği yaşayan defteri | KATALOG |
 | 2026-11-09 | URN-159 | adres-semasi-standard.md 2 Kasım tek önek kararına göre güncelle | URUN |
 | 2026-11-09 | KTL-85 | docs/olcum/pim-unopim.md defterini 4 Kasım sonrası işlerle güncelle | KATALOG |
@@ -45,7 +87,7 @@ Daha önce yazılmış plan: `docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md
 | 2026-11-09 | Dizin süreci ve adres süreci kendi alt defterlerine alındı; bu defter ikisini tek süreç altında toplar | `urun-adres.md`, `geo-seo-dizin.md` (pilot) | OPS-258 |
 | 2026-11-09 | Departman defter düzeni kuruldu; bu defter OPS'un ilk defteri | `departman-defter-standard.md`, manifest | OPS-258, HRT-128 |
 | 2026-11-06 | Yol haritası ve Design eksik listesi yazıldı (7 karar, A/B/C eksikleri); o gün depoda değil OPS çalışma ağacındaydı, bu defter onları depoya alır | Aşağıdaki 3. ve 4. bölüm | OPS-180 |
-| 2026-11-02 | Yeni sitenin adres şeması kararı verildi | 4. bölümde karar 7 | OPS-180 |
+| 2026-11-02 | Yeni sitenin adres şeması kararı verildi | 4. bölümde 2026-11-02 karar 7 | OPS-180 |
 | 2026-11-01 | Yeni site geçiş planı ve katalog şeması taslağı yazıldı | `docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md` | OPS-180 |
 
 ## 2 Envanter
@@ -73,7 +115,7 @@ Daha önce yazılmış plan: `docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md
 | A5a | İçerik projesinde kalanlar: NIC AT ailesinin 8 ürününün özeti boş, 51 ürünün seri kaydı yok, SEA-61102010 adı boş | Açık | OPS-219 |
 | A5b | Kanal tipi fan kategori sayfası önerisi: yuvarlak ve dikdörtgen kesit ayrımı, çeşit tablosu, teklif metni, aileler arası denge | Öneri | OPS-220 |
 | A5c | Aynı ürün iki SKU anahtarıyla: Design'daki 40 EDF modeli hem önekli (VRT-EDF-xxx) hem öneksiz (EDF-xxx) kayıtlı, UnoPIM önekli olanı kullanıyor; DAN-80141 de aynı (Design hem AVE-80141 hem DAN-80141). Kanonik olan önekli kod; Design 7 Kasım'da çözdü (A4). UnoPIM'deki 1165 ürünün hepsinin Design'da adresi var | Kapandı 7 Kasım | KTL-82 |
-| A6 | Teklif kipi metinleri: fiyatı olmayan ürünlerde "Teklif iste"; kapsam liste fiyatı olmayan 822 ürün | Karar verildi (4. bölüm 4) | Design |
+| A6 | Teklif kipi metinleri: fiyatı olmayan ürünlerde "Teklif iste"; kapsam liste fiyatı olmayan 822 ürün | Karar verildi (4. bölüm, 2026-11-06 karar 4) | Design |
 
 ### B. Design'ın kendi açık listesi (devir öncesi)
 
@@ -93,16 +135,40 @@ Daha önce yazılmış plan: `docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md
 
 ## 3 Sırada ve yapılabilecekler
 
-<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-11-10 -->
+<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:yeni-site-gecis etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs yeni-site-gecis --yaz · Üretildi: 2026-12-10 -->
 | Kart | İş | Durum | Sahip |
 |---|---|---|---|
-| ALT-177 | Yeni site geçişi | Backlog | ALTYAPI |
+| ALT-177 | Yeni site geçişi | In Progress | ALTYAPI |
+| ALT-202 | Yeni site geçişi öncesi iki eski DEFINER işlev | Backlog | ALTYAPI |
+| ALT-222 | Sentry tünelinin yeni davranışı | Backlog | ALTYAPI |
+| ALT-237 | PARK: CI testleri kişisel hesapla koşuyor; yeni site kurulumunda ayrı test… | Backlog | ALTYAPI |
+| ALT-261 | Yeni site Dalga 0 | In Progress | ALTYAPI |
+| ALT-262 | Yeni site belge tutarlılığı | Backlog | ALTYAPI |
+| EDG-8 | order-housekeeping ve admin-iyzico-reconcile | Backlog | EDGE |
+| HRT-155 | Yeni site geçiş belgeleri tek giriş | In Progress | HARİTA |
 | OPS-180 | Yeni vitrin geçişi | To Do | OPS |
 | OPS-219 | Design İçerik'e KTL-80 eksik içerik notu | To Do | OPS |
 | OPS-220 | Design Venthub New'e yeni site kanal tipi fan kategori girdisi | To Do | OPS |
-| OPS-228 | Claude Design 14 Aralık'ta kapanıyor | Backlog | OPS |
-| SEO-76 | Tek önekli adres şeması yayın öncesi ölçüm | Backlog | GEO-SEO |
-| URN-157 | Yeni siteye geçişte eski→yeni adres eşleştirme tablosu + 308 yönlendirme | Backlog | URUN |
+| OPS-261 | KTL-91 sonucu | To Do | OPS |
+| OPS-305 | Vitrin kontrolü | Backlog | OPS |
+| OPS-307 | Canlıya geçiş adımı | Backlog | OPS |
+| OPS-317 | TSR-24 yeni site urun grubu/kategori adlari ve duman egzoz grubu | In Progress | Sen |
+| OPS-318 | Onizleme sayfa kontrolu | In Progress | Sen |
+| OPS-349 | Katalog açılsın | In Progress | Recep |
+| OPS-350 | Design sepet ve sipariş çekirdeği isteği | Backlog | OPS |
+| OPS-351 | Hazır motor kıyası | To Do | Recep |
+| OPS-353 | Design İçerik proje arşivi indirilsin | In Progress | Recep |
+| OPS-358 | Bayi ve site siparişi veri modeli | To Do | Recep |
+| OPS-360 | Fiyat listesinde kodu olmayan Nicotra ve Avens ürünleri üretici koduyla mı… | To Do | Recep |
+| OPS-366 | Yeni sitede tüm ürün görsellerini tek kaynağa | Backlog | OPS |
+| OPS-372 | Canlıda yapılanların yeni siteye geçiş listesi ve Next 16 kurulum şartı | To Do | OPS |
+| OPS-373 | Design Venthub New içerik çakışma ve kopya taraması | To Do | OPS |
+| OPS-392 | Lineo kısa açıklaması | To Do | OPS |
+| OPS-394 | KVKK yurt dışı aktarım | To Do | OPS |
+| OPS-647 | Veri Türkiye'de | To Do | OPS |
+| OPS-668 | Türkiye sunucusu | Backlog | Recep |
+| OPS-679 | Tasarım sistemi bileşen kaynakları | Backlog | OPS |
+| … | +8 kart daha (Kanban'da `defter:` etiketiyle ara) | | |
 <!-- DEFTER-KANBAN:sirada BITIS -->
 
 Sıra yol haritasındandır; üç iş aynı anda yürür, sonra ortak kontrol, en son canlıya aktarım. Ana kart OPS-180.
@@ -128,6 +194,9 @@ Sıra yol haritasındandır; üç iş aynı anda yürür, sonra ortak kontrol, e
 | Kurumsal belgeler panel önizlemesine bağlanır | Kurumsal Belgeler projesi düzeltmeleri bitirince Venthub New güncel kopyayla bağlar; panel önizlemedeki künye/ETTN/sevk saati eksikleri çoğunlukla kendiliğinden kapanır | yüksek | OPS-334, TSR-27 |
 | Design projesinin taşınması: taşıma en çok 5.000 dosya okuyor, Venthub New 5.311 dosya | Geçici ve ekran görüntüsü klasörleri silinirse sınırın altına iner; silme kararı 7 Aralık'ta yeniden sorulur (yedek alındı) | yüksek | OPS-333, OPS-228 |
 | Satış kipi: şirket kurulunca tek anahtarla geçiş; o gün yeni iş yapılmaz | İki kip de Design'da hazırlanır, sepet ve satış kipi şirket kurulmadan test edilir | orta | OPS-180 |
+| Ürün asistanı (hesap yapmayan, Claude Haiku) yeni sitede kurulur | 15 Kasım onayı (OPS-287); eski sitede kurulum yapılmaz (karar 412, 9 Aralık). Şart metni siteden bağımsız: `docs/standards/urun-asistani-standard.md` ve `docs/plans/urun-asistani-kapsam-guvenlik-notu-2026-11-15.md` (yalnız katalog verisi, her cevapta kaynak ürün sayfası, fiyat/stok sözü yok, hesap isteyen soru teklif formuna, konu dışı ret, istek sınırı, KVKK metni Satış'ta). Süzgeç altyapısı aramadaki sayısal süzgeçle ortak | orta | URN-171 (kapandı, şart buraya taşındı) |
+| Ses değeri yeni sitede seri başına tek eksenden okunur: serinin bir ürününde "3 metrede ses basıncı" (`noise_lpa_3m_db`) varsa seri bu eksende gösterilir, yoksa üretici beyanı (`noise_level_db_a`); iki eksen aynı sütunda karıştırılmaz | Eski sitede sihirbaz, kanal fanı seçimi ve mühendislik özeti OPS-632 ile bu kurala geçti (9 Aralık ölçümü: 73 üründe yeni alan, 68 aktif üründe yalnız yeni alan, 5 üründe iki alan farklı). Yeni sitede karşılığı Vitrin/ERP sohbetiyle kurulur | orta | OPS-632 |
+| Aramada sayısal süzgeç ve sayının anlamı ("125 mm fan" → çap; debi, IP, ATEX) | Design Venthub New D8 davranışı; eski sitede yapılmaz (karar 412, 9 Aralık). Eski sitede ölçülen kusur: "125 mm fan" sorgusu ATEX T3/125°C ürününü öne getiriyor (URN-166); yeni site kodunda bu vaka kırmızı testle başlar. Şartname: arama karar belgesi §3a (D1-D8) | orta | URN-172 (kapandı, şart buraya taşındı) |
 | Canlıya aktarım planı | Önizleme "tamam" olunca konuşulur; kapsam 4. bölümde | düşük | OPS-180 |
 | Bu defter için `olcum` komutu (manifest, plan dosyası ve alt defterlerdeki kart numaralarının tutarlılığı) | Defter `kontrolsuz` kalmasın; şimdilik `pilot` | düşük | açılacak |
 
@@ -138,6 +207,10 @@ Bu arada eski sitede yalnız iki tür iş yapılır: bugün zarar veren sorunlar
 
 | Tarih | Karar | Not |
 |---|---|---|
+| 2026-12-10 | 1. Yeni site aynı depoda, `apps/site` altında kurulur; eski vitrin kodu geçişten sonra silinir | OPS kararı; ALT-260 §2.1, K20 |
+| 2026-12-10 | 2. Yeni sitenin sayfalarını departmanlar yazar; Vitrin-ERP şartname, kaynak ve kural sınamalarının sahibidir, her modül için devir paketi verir (ilk paket Teklif, OPS-683) | OPS kararı; ALT-260 §4, K18 |
+| 2026-12-10 | 3. Kurallar ve hesaplar önce test edilir: kural sınaması ve sözleşme testi kod yazılmadan önce yazılır, kod onlara göre yazılır | OPS kararı |
+| 2026-12-10 | 4. Ekranlar önce kurulur, sonra ölçülür: her ekran prototiple yan yana kıyaslanır, her dalganın sonunda ortak kapı koşar | OPS kararı; ALT-260 §5 |
 | 2026-11-18 | Kurumsal belgelerin (basılı/PDF) tek kaynağı "VentHub Kurumsal Belgeler" Design projesidir; panel kopyayı alır, kaydı tek `veri` alanıyla verir | OPS-334 |
 | 2026-11-18 | Rehber yazılarında tarih sayfada ve aramada görünmez, botlar görebilir; önce tek yazıda pilot, sonra hepsi | BLG-87, OPS-332 |
 | 2026-11-18 | Rehber yazılarının yayın kararı yazı başına Recep'tedir | OPS-331 |
