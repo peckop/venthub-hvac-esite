@@ -71,7 +71,7 @@ function satir(kayit, kartlar, taban) {
   const kart = etiketKarti(yeni, kartlar)
   const bas = `WRONGSTACK: yeni etiket ${yeni} (taban ${eski})`
   if (kart) {
-    const no = (String(kart.title).match(/^\s*([A-Z]{2,4}-\d+)/) || [])[1] || kart.id
+    const no = (String(kart.title).match(/^\s*([A-Z][A-Z0-9]{1,3}-\d+)/) || [])[1] || kart.id
     return `${bas} · kart: ${no}`
   }
   return `${bas} · ARAÇ'ta açık kart YOK: kart aç (yükselt / bekle hükmü + taban güncellemesi; ARC-365/367). Karşılaştırma: https://github.com/${DEPO}/compare/${eski}...${yeni}`

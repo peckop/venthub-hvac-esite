@@ -111,6 +111,7 @@ describe('INV-SAHIPSIZ-PR-1 · karar çekirdeği', () => {
 
   it('başlıktaki kart numarası da sahibi sayılır (gövde satırı eksik olsa bile)', () => {
     expect(motor.kartNumaralari({ title: 'ARC-1 · şu iş', body: '' })).toContain('ARC-1')
+    expect(motor.kartNumaralari({ title: 'I18-7 · şu iş', body: '' })).toContain('I18-7') // rakam içeren ön ek (ARC-410)
     const s = motor.degerlendir({ prler: [pr(13, 12, '', 'ARC-1 · şu iş')], kartlar: KARTLAR, simdi: SIMDI })
     expect(no(s)).toEqual([])
   })

@@ -45,7 +45,7 @@ function kartNumaralari(pr) {
   const metin = kapi.govdeyiTemizle(String((pr && pr.body) || ''))
   const hepsi = new Set(kapi.kanbanNumaralari(metin))
   // Başlıkta numara varsa "Kanban:" yazılmamış olsa da sahibi sayılır (kapı gövdeyi ister, burası yaşı ölçer).
-  for (const n of String((pr && pr.title) || '').match(/\b[A-Z]{2,4}-\d+\b/g) || []) hepsi.add(n)
+  for (const n of String((pr && pr.title) || '').match(/\b[A-Z][A-Z0-9]{1,3}-\d+\b/g) || []) hepsi.add(n)
   return [...hepsi]
 }
 
