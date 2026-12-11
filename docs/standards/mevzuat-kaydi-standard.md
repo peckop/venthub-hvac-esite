@@ -158,7 +158,12 @@ demek kontrol değildir.
 
 - **Düzeltme metni (MVZ-26):** AB kalemi kontrol edilirken CELEX'in yayımlanmış bütün düzeltme
   metinleri (`<CELEX>R(01)`, `R(02)`…, Yayın Ofisi veri servisinden) listelenip okunur; tarih ve hüküm
-  ilk metinden değil, düzeltilmiş hâlden alınır ve okunan düzeltmeler kanıta yazılır.
+  ilk metinden değil, düzeltilmiş hâlden alınır ve okunan düzeltmeler kanıta yazılır. Düzeltmenin
+  VARLIĞI dil seçmeden ölçülür (Accept'siz RDF çekimi ya da Yayın Ofisi SPARQL,
+  `cdm:resource_legal_corrects_resource_legal`); R(nn) numarası dillerden bağımsızdır, İngilizce
+  isteğe 404/406 dönmesi düzeltmenin yokluğu değildir, yalnız İngilizce ifadesinin yokluğudur
+  ("ilk 404'te dur" yanlış: 2024/1834'te R(01)-R(03) İngilizcesiz, R(04)-R(05) İngilizce, MVZ-28).
+  Kalemi değiştirebilen yalnız İngilizce ifadesi olan düzeltmedir; diğerleri listede kalır.
 - **Açık çelişki (MVZ-26):** kalemin `acik_sorular` alanında çelişki ya da "okunmadı/ölçülmedi"
   satırı kapanmadan `son_kontrol` yenilenmez; kapanan satır tarihle kapatıldığı yazılarak bırakılır.
 
@@ -232,6 +237,10 @@ Dayanak: uygunluk model bazında beyan edilir (1253/2014 ve 1254/2014 bilgi şar
 
 ## Ölçüm geçmişi
 
+- 2026-12-11 — MVZ-28 düzeltme taraması: 19 AB kaleminin 17'sinde 81 düzeltme (8'i İngilizce, 6 kalem);
+  kaydı değiştiren yalnız AB-2024/1834 R(04) (ilişki notu eklendi); üç yayım tarihi taban metin
+  başlığından kesinleşti (2024/1834, 1999/92, 2024/1781). Ölçülemeyen: 2024/573 ve 1254/2014 taban
+  metin sha farkı (eski girdide ham/metin ayrımı yok), sonraki M5 turunda.
 - 2026-12-11 — M5: düzeltme metni ve açık çelişki satırları eklendi (MVZ-26 öz-değerlendirme, OPS onayı).
   Olay: AB 2024/1834 R(05) 6 Kasım'da okunmadı; AB 2023/1230 R(01) okunmadan uygulama tarihi 14 Ocak
   2027 yazıldı, doğrusu 20 Ocak 2027, çelişki 28 gün açık kaldı (PR #2741 düzeltti).

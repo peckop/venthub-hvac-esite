@@ -40,6 +40,40 @@
       "sha256_normalizasyon": "betik/stil atılmış, etiketler soyulmuş, boşluk tekil, NFC; OJ dosya adı başlığı metinde kalır",
       "alinti": "",
       "alinti_dogrulandi": false
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32024R3110R%2801%29",
+      "son_url": "http://publications.europa.eu/resource/cellar/b21c70fe-fbeb-11f0-8da5-01aa75ed71a1.0001.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-11",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs, Accept application/xhtml+xml, Accept-Language nld); düzeltme listesi: Accept'siz RDF + SPARQL (MVZ-28, 2026-12-11)",
+      "durum_satiri": "Düzeltme (corrigendum) 32024R3110R(01); ifade dilleri: NLD (İngilizce ifade YOK: İngilizce metin değişmedi); okunan dil: NLD. sha256 bu belge için İLK TABANdır.",
+      "bayt": 5349,
+      "sha256_ilk12": "8f9b23a6dc05",
+      "sha256_metin_ilk12": "4e5508eddd5e",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "Bladzijde 4, overweging 21: in plaats van: “(21) Voor de beoordeling van de prestaties met betrekking tot essentiële",
+      "alinti_dogrulandi": true
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32024R3110R%2802%29",
+      "son_url": "http://publications.europa.eu/resource/cellar/362ff449-7e58-11f1-bf5e-01aa75ed71a1.0002.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-11",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs, Accept application/xhtml+xml, Accept-Language deu); düzeltme listesi: Accept'siz RDF + SPARQL (MVZ-28, 2026-12-11)",
+      "durum_satiri": "Düzeltme (corrigendum) 32024R3110R(02); ifade dilleri: DEU/ITA/BUL (İngilizce ifade YOK: İngilizce metin değişmedi); okunan dil: DEU. sha256 bu belge için İLK TABANdır.",
+      "bayt": 7958,
+      "sha256_ilk12": "a487f9bcb07d",
+      "sha256_metin_ilk12": "b3d3335ed40e",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "1. Seite 57, Artikel 59 Absatz 1 Buchstabe c Anstatt: „c) das von einer harmonisierten technischen Spezifikation oder",
+      "alinti_dogrulandi": true
     }
   ]
 }

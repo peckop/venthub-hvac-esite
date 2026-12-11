@@ -57,6 +57,23 @@
       "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
       "alinti": "",
       "alinti_dogrulandi": false
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/31999L0092R%2801%29",
+      "son_url": "http://publications.europa.eu/resource/cellar/1d23a452-2e8b-4813-a97b-69fa9837b4c5.0003.01/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-11",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs, Accept text/html, Accept-Language eng); düzeltme listesi: Accept'siz RDF + SPARQL (MVZ-28, 2026-12-11)",
+      "durum_satiri": "Düzeltme (corrigendum) 31999L0092R(01); ifade dilleri: 10 dil (İngilizce VAR); okunan dil: ENG. sha256 bu belge için İLK TABANdır.",
+      "bayt": 2572,
+      "sha256_ilk12": "79f1f339227d",
+      "sha256_metin_ilk12": "b198032a349f",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "On page 64, in Annex III , the sign which represents the warning sign is replaced by the following",
+      "alinti_dogrulandi": true
     }
   ]
 }
