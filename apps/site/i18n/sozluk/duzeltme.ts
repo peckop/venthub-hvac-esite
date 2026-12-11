@@ -95,17 +95,28 @@ export const DUZELTMELER = {
     dayanak: MUHASEBE_EFATURA_IPTAL_EK,
     kart: 'ALT-275',
   },
-  // Ticari faturada GİB'de iptal yoktur; iptal alıcının ret yanıtıyla olur. Portal iptali Temel ve Hal ile e-Arşiv'de.
+  // Portaldan iptal Temel ve Hal senaryosunda ve e-Arşiv'de vardır (§4). Ticari senaryo ayrı anahtardadır.
   'ga.n-gib8': {
     kaynak: {
       tr: "İletimden 8 gün geçmedi: alıcıyla GİB'de iptal de mümkün",
       en: 'Within 8 days of delivery: cancellation at GİB with the buyer is also possible',
     },
     deger: {
-      tr: "İletimden 8 gün geçmedi: Temel ve Hal senaryosunda ve e-Arşiv'de portaldan iptal mümkün; ticari senaryoda iptal, alıcının ret yanıtıyla olur",
-      en: 'Within 8 days of delivery: portal cancellation is possible in the Basic and Hal scenarios and for e-Archive; in the commercial scenario, cancellation happens through the rejection response of the buyer',
+      tr: "İletimden 8 gün geçmedi: portaldan iptal de mümkün (Temel ve Hal senaryosu, e-Arşiv)",
+      en: 'Within 8 days of delivery: portal cancellation is also possible (Basic and Hal scenarios, e-Archive)',
     },
-    yasak: { tr: ["alıcıyla GİB'de iptal de mümkün"], en: ['cancellation at GİB with the buyer is also possible'] },
+    yasak: { tr: ["GİB'de iptal de mümkün", 'ticari'], en: ['cancellation at GİB with the buyer', 'commercial'] },
+    dayanak: MUHASEBE_EFATURA_IPTAL_EK,
+    kart: 'ALT-275',
+  },
+  // Ticari faturada GİB'de iptal yoktur; iptal alıcının ret yanıtıyla olur (e-Fatura Kılavuzu V1.2 s.5-6).
+  'ga.n-gib8-ticari': {
+    kaynak: null,
+    deger: {
+      tr: 'İletimden 8 gün geçmedi: ticari faturada portaldan iptal yoktur; iptal, alıcının ret yanıtıyla olur',
+      en: 'Within 8 days of delivery: a commercial invoice has no portal cancellation; it is cancelled by the rejection response of the buyer',
+    },
+    yasak: { tr: ['iptal edilemez', "GİB'de iptal de mümkün"], en: ['cannot be cancelled', 'cancellation at GİB with the buyer'] },
     dayanak: MUHASEBE_EFATURA_IPTAL_EK,
     kart: 'ALT-275',
   },
