@@ -233,3 +233,60 @@ export function etiketCoz(bayraklar) {
 export function raporAdi(tarih, etiket) {
   return `skills-eval-${tarih}-${etiket}.json`
 }
+
+/**
+ * ALT AJAN KİPİ (YTN-72, 12 Aralık 2026). `claude -p` girişi süresi dolduğunda ya da CI'da anahtar
+ * yokken sınavı masaüstü oturumundaki bir alt ajanla (Haiku) koşmak için: koşucu istemi dosyaya
+ * yazar, alt ajan `cevap-<skill>-<tur>.txt` dosyalarını yazar, koşucu bu dosyaları aynı
+ * `cevabiCoz` + `puanla` ile puanlar. Ölçüm: design-pencere'de CLI ile aynı sonuç (tetik 36/36,
+ * tetiklemez 24/24, 3 tur).
+ *
+ * ⚠Cevap dosyası adı `cevap-<skill>-<tur>.txt` ve tur SAYI olmak zorunda: ön ek eşlemesi
+ * (`cevap-supabase-`) `cevap-supabase-security-1.txt` dosyasını da yakalardı; tam desen yakalamaz.
+ */
+export function cevapDosyaDeseni(skillAd) {
+  const kacis = String(skillAd).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp('^cevap-' + kacis + '-(\\d+)\\.txt$')
+}
+
+/** Dizindeki dosya adlarından bu skill'in cevap dosyalarını tur sırasıyla seçer. */
+export function cevapDosyalariniSec(dosyaAdlari, skillAd) {
+  const desen = cevapDosyaDeseni(skillAd)
+  return (dosyaAdlari || [])
+    .map((ad) => ({ ad, m: desen.exec(ad) }))
+    .filter((x) => x.m)
+    .sort((a, b) => Number(a.m[1]) - Number(b.m[1]))
+    .map((x) => x.ad)
+}
+
+/**
+ * Alt ajan cevaplarını (her tur ayrı metin) tek skill sonucuna puanlar. Turların cevapları
+ * ARKA ARKAYA eklenir: 3 tur x 12 tetik sorgusu = 36 cevap (aynı sorgunun tekrarı, kararlılık ölçüsü).
+ *
+ * ⭐CEVAP YOKSA GEÇTİ DEĞİL, OLCEMEDI: `puanla` boş listede oranı 1 sayar; alt ajan hiç cevap
+ * yazmadıysa sınav yeşil çıkardı. Bu, REC-303'ün düzelttiği "bakmayan kapı" kusurunun aynısı.
+ */
+export function altAjanSonucu(skill, cevapMetinleri) {
+  const n = skill.should_trigger.length
+  const m = skill.should_not_trigger.length
+  if (!Array.isArray(cevapMetinleri) || cevapMetinleri.length === 0) {
+    return {
+      ad: skill.ad,
+      durum: 'OLCEMEDI',
+      tetik: { dogru: 0, toplam: n, oran: 0 },
+      tetiklemez: { dogru: 0, toplam: m, oran: 0 },
+      olcemedi: n + m,
+      yanlis: 0,
+      dogru: 0,
+      tur: 0,
+    }
+  }
+  const tetik = []
+  const tetiklemez = []
+  for (const metin of cevapMetinleri) {
+    const c = cevabiCoz(metin, n + m)
+    tetik.push(...c.slice(0, n))
+    tetiklemez.push(...c.slice(n))
+  }
+  return { ...puanla(skill, tetik, tetiklemez), tur: cevapMetinleri.length }
+}

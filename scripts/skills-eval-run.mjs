@@ -23,6 +23,17 @@
  *   node scripts/skills-eval-run.mjs --etiket=YTN-41 --agac=.claude/skills
  *   pnpm skills:eval -- --etiket=YTN-41
  *
+ * ALT AJAN KİPİ (YTN-72): `claude -p` girişi yokken ya da anahtarsız ortamda sınavı bir alt ajanla
+ * (masaüstü oturumu, Haiku) koşmak için iki adım. Koşucu ağa ÇIKMAZ, yalnız dosya yazar/okur.
+ *   1. node scripts/skills-eval-run.mjs --alt-ajan=istem --dizin=<cikis> --agac=.claude/skills --skill=a,b
+ *      → <cikis>/istem-<skill>.txt yazar. Alt ajana: "bu dosyadaki istemi cevapla, cevabı
+ *      <cikis>/cevap-<skill>-<tur>.txt dosyasına yaz" (3 tur önerilir; tur = 1, 2, 3).
+ *   2. node scripts/skills-eval-run.mjs --alt-ajan=puan --dizin=<cikis> --agac=.claude/skills --skill=a,b \
+ *        --etiket=YTN-72-a --model=claude-haiku-4-5
+ *      → aynı puanlama ve eşikle rapor yazar (arkaUc: alt-ajan). Cevap dosyası olmayan skill
+ *      OLCEMEDI sayılır (GECTI değil). ⚠Modeli koşucu BİLEMEZ: `--model=` elle verilir, rapora
+ *      "beyan" olarak yazılır. CI sınavı yerine geçmez; CI'da anahtar yoksa sınav ATLANIR.
+ *
  * ⭐--etiket ZORUNLU (ALT-160): rapor docs/audits/skills-eval-<tarih>-<etiket>.json olur; o dosya zaten
  * varsa betik hiçbir şey koşmadan çıkış 2 verir (eskiden aynı günün raporunu sessizce eziyordu).
  * CI `--etiket=pr-<PR no>` verir (skills-gate.yml).
@@ -35,7 +46,9 @@ import path from 'node:path'
 
 import {
   CLI_SADE_BAYRAKLAR,
+  altAjanSonucu,
   cevabiCoz,
+  cevapDosyalariniSec,
   etiketCoz,
   frontmatterCoz,
   istemKur,
@@ -55,6 +68,11 @@ const bayraklar = process.argv.slice(2)
 const kuru = bayraklar.includes('--kuru')
 const agacBayragi = bayraklar.find((b) => b.startsWith('--agac='))
 const ornekBayragi = bayraklar.find((b) => b.startsWith('--ornek='))
+const altAjanBayragi = bayraklar.find((b) => b.startsWith('--alt-ajan='))
+const altAjan = altAjanBayragi ? altAjanBayragi.split('=')[1] : null
+const dizinBayragi = bayraklar.find((b) => b.startsWith('--dizin='))
+const skillBayragi = bayraklar.find((b) => b.startsWith('--skill='))
+const modelBayragi = bayraklar.find((b) => b.startsWith('--model='))
 const depoKoku = path.resolve(import.meta.dirname, '..')
 
 /**
@@ -168,9 +186,51 @@ async function modeleSor(anahtar, istem) {
   return { hata: 'bilinmeyen', metin: null, kullanim: null }
 }
 
+/** Alt ajan kipi, adım 1: her skill için istem dosyasını yazar. Rapor yazmaz, etiket istemez. */
+function altAjanIstemYaz(isler, dizin) {
+  fs.mkdirSync(dizin, { recursive: true })
+  for (const is of isler) {
+    const yol = path.join(dizin, `istem-${is.skill.ad}.txt`)
+    fs.writeFileSync(yol, is.istem, 'utf8')
+    console.log(`  ${is.skill.ad} · sorgu ${is.sorgular.length} · istem ${Buffer.byteLength(is.istem)} bayt → ${yol}`)
+  }
+  console.log(
+    `[skills-eval] ${isler.length} istem yazıldı. Alt ajan her istemi cevaplayıp ` +
+      '<dizin>/cevap-<skill>-<tur>.txt yazsın (3 tur önerilir), sonra --alt-ajan=puan ile puanla.',
+  )
+}
+
+/** Alt ajan kipi, adım 2: cevap dosyalarını okur, aynı eşikle puanlar. Cevapsız skill = OLCEMEDI. */
+function altAjanPuanla(isler, dizin) {
+  const dosyalar = fs.existsSync(dizin) ? fs.readdirSync(dizin) : []
+  const sonuclar = []
+  for (const is of isler) {
+    const secilen = cevapDosyalariniSec(dosyalar, is.skill.ad)
+    const metinler = secilen.map((ad) => fs.readFileSync(path.join(dizin, ad), 'utf8'))
+    const sonuc = altAjanSonucu(is.skill, metinler)
+    sonuc.agac = is.agac
+    sonuclar.push(sonuc)
+    console.log(
+      `  ${sonuc.durum.padEnd(9)} ${sonuc.ad} · tur ${sonuc.tur} · tetik ${sonuc.tetik.dogru}/${sonuc.tetik.toplam} · ` +
+        `tetiklemez ${sonuc.tetiklemez.dogru}/${sonuc.tetiklemez.toplam}` +
+        (sonuc.olcemedi ? ` · OLCEMEDI ${sonuc.olcemedi}` : ''),
+    )
+  }
+  return sonuclar
+}
+
 async function main() {
+  if (altAjan && altAjan !== 'istem' && altAjan !== 'puan') {
+    console.error('[skills-eval] --alt-ajan değeri istem ya da puan olmalı')
+    process.exit(2)
+  }
+  if (altAjan && !dizinBayragi) {
+    console.error('[skills-eval] --alt-ajan için --dizin=<klasör> ZORUNLU')
+    process.exit(2)
+  }
   // ETİKET + ÜZERİNE YAZMA KAPISI en başta: ağa ve kotaya dokunmadan önce (ALT-160).
-  const e = etiketCoz(bayraklar)
+  // İstem adımı rapor yazmaz; etiket yalnız rapor yazan koşularda zorunlu.
+  const e = altAjan === 'istem' ? { etiket: 'istem' } : etiketCoz(bayraklar)
   if (e.hata) {
     console.error('[skills-eval] ' + e.hata)
     process.exit(2)
@@ -178,7 +238,7 @@ async function main() {
   const damga = new Date().toISOString()
   const tarih = damga.slice(0, 10)
   const raporYolu = path.join(depoKoku, 'docs', 'audits', raporAdi(tarih, e.etiket))
-  if (fs.existsSync(raporYolu)) {
+  if (altAjan !== 'istem' && fs.existsSync(raporYolu)) {
     console.error(
       `[skills-eval] RAPOR ZATEN VAR, ÜZERİNE YAZILMAZ: docs/audits/${raporAdi(tarih, e.etiket)} — ` +
         'başka bir etiket ver ya da eski raporu bilerek taşı.',
@@ -200,13 +260,40 @@ async function main() {
   // rapora `ornek` ve `atlanan` sayısı yazılır, yoksa "hepsi ölçüldü" sanılır.
   const tumIsSayisi = isler.length
   const ornek = ornekBayragi ? Math.max(1, Number(ornekBayragi.split('=')[1]) || 0) : 0
-  const kosacak = ornek > 0 ? isler.slice(0, ornek) : isler
+  let kosacak = ornek > 0 ? isler.slice(0, ornek) : isler
 
-  const arkaUc = arkaUcSec()
+  // --skill=a,b: alt ajan kipinde yalnız verilen skill'ler. Var olmayan ad SESSİZ kalmaz.
+  if (skillBayragi) {
+    const istenen = skillBayragi.split('=')[1].split(',').map((s) => s.trim()).filter(Boolean)
+    const mevcut = new Set(isler.map((i) => i.skill.ad))
+    const yok = istenen.filter((s) => !mevcut.has(s))
+    if (yok.length > 0) {
+      console.error('[skills-eval] sınavlı skill bulunamadı (evals.json yok ya da ad yanlış): ' + yok.join(', '))
+      process.exit(2)
+    }
+    kosacak = isler.filter((i) => istenen.includes(i.skill.ad))
+  }
+
+  if (altAjan === 'istem') {
+    altAjanIstemYaz(kosacak, path.resolve(dizinBayragi.split('=')[1]))
+    process.exit(0)
+  }
+
+  const arkaUc = altAjan === 'puan' ? 'alt-ajan' : arkaUcSec()
   const cikti = {
     damga,
     etiket: e.etiket,
-    model: MODEL,
+    // Alt ajan kipinde modeli koşucu bilemez: elle verilen --model= BEYAN olarak yazılır, ölçüm sayılmaz.
+    model: altAjan === 'puan' ? (modelBayragi ? modelBayragi.split('=')[1] : 'belirtilmedi') : MODEL,
+    ...(altAjan === 'puan'
+      ? {
+          modelKaynagi: 'beyan (--model=), koşucu doğrulamadı',
+          // Sınır (YTN-72): alt ajan, claude -p sade bayraklarının (araçsız, skill listesiz) tersine
+          // oturumun skill listesini ve araçlarını taşıyabilir; sonuç CLI sınavıyla aynı sayılmaz,
+          // yalnız aynı puanlama ve eşikle okunur.
+          baglam: 'alt ajan oturum bağlamı (skill listesi/araçlar olabilir); claude -p sade bağlamından farklı',
+        }
+      : {}),
     arkaUc,
     kuru,
     ornek: ornek > 0 ? { kosan: kosacak.length, toplam: tumIsSayisi, atlanan: tumIsSayisi - kosacak.length } : null,
@@ -252,8 +339,11 @@ async function main() {
   let girisJetonu = 0
   let cikisJetonu = 0
   const basladi = Date.now()
-  console.log(`[skills-eval] arka uc: ${arkaUc} · istek: ${kosacak.length}/${tumIsSayisi} · model: ${MODEL}`)
-  for (const is of kosacak) {
+  console.log(`[skills-eval] arka uc: ${arkaUc} · istek: ${kosacak.length}/${tumIsSayisi} · model: ${cikti.model}`)
+  if (altAjan === 'puan') {
+    cikti.sonuclar = altAjanPuanla(kosacak, path.resolve(dizinBayragi.split('=')[1]))
+  }
+  for (const is of altAjan === 'puan' ? [] : kosacak) {
     const y = arkaUc === 'api' ? await modeleSor(anahtar, is.istem) : cliyeSor(is.istem)
     if (y.kullanim) {
       girisJetonu += y.kullanim.input_tokens || 0
@@ -289,11 +379,14 @@ async function main() {
           cikisJetonu: null,
           usd: null,
           // Uydurmak yerine "okunamadi" demek: CLI jeton kullanimini bildirmiyor.
-          not: 'CLI arka ucu jeton kullanimini bildirmez -> OLCULEMEDI (abonelikten gider)',
+          not:
+            altAjan === 'puan'
+              ? 'Alt ajan kipi jeton kullanimini bildirmez -> OLCULEMEDI'
+              : 'CLI arka ucu jeton kullanimini bildirmez -> OLCULEMEDI (abonelikten gider)',
         }
   console.log(
     `[skills-eval] toplam ${o.toplam} · gecti ${o.gecti} · dustu ${o.dustu} · olcemedi ${o.olcemedi} · ` +
-      `sure ${cikti.sureSaniye}s · maliyet ${cikti.maliyet.usd === null ? 'olculemedi (CLI)' : '$' + cikti.maliyet.usd}`,
+      `sure ${cikti.sureSaniye}s · maliyet ${cikti.maliyet.usd === null ? `olculemedi (${arkaUc})` : '$' + cikti.maliyet.usd}`,
   )
   yazRapor(cikti, raporYolu)
   process.exit(o.cikis)
