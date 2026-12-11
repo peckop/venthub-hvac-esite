@@ -2,13 +2,27 @@
 
 Plan ve geçici cetvel: `docs/plans/yeni-site-ortak-temel-2026-12-10.md` (ALT-260). Dalga 0 kartı: ALT-261.
 
-Bu klasör kökteki eski siteden **ayrıdır**:
+Next 16.5 uygulaması, pnpm çalışma alanı üyesi (`@venthub/site`). Kökteki eski siteden **ayrıdır**:
 
-- kök `tsc`, kök ESLint ve canlı imaj (`.dockerignore`) bu klasörü taramaz; bugün burada test yok, ilk test
-  kök Vitest dışlamasıyla birlikte gelir (yoksa kök kurulumla toplanır);
-- bu klasörün kendi ESLint'i (any yasağı dahil) henüz yok: sonraki dilimin ilk işi, o gelene kadar gerçek kod girmez;
-- tip denetimi `.github/workflows/yeni-site.yml` işinde koşar ve her PR'da çalışır;
-- şema tipleri tek dosyadan okunur (`src/types/database.types.ts`); kopya yok.
+- kök `tsc`, ESLint, Vitest ve canlı imaj (`.dockerignore`) bu klasörü taramaz;
+- tip denetimi, Vitest ve `next build` `.github/workflows/yeni-site.yml` işinde her PR'da koşar;
+- şema tipleri tek dosyadan okunur (`@db/*` → `src/types/`); kopya yok;
+- `VENTHUB_YAYIN=canli` verilmedikçe her yanıt `X-Robots-Tag: noindex, nofollow` taşır.
 
-Dalga 0'ın ilk adımında burada yalnız tip denetimi kanıtı için küçük bir çekirdek var; Next 16 uygulaması,
-`package.json` ve kendi test/lint ayarları sonraki PR'larda gelir.
+## Parça sözleşmeleri (Dalga 0)
+
+İskelet ortak dosyaları tek başına taşır: `package.json` ve kök kilit, rota düzenleri (`app/[lang]/**/layout.tsx`),
+`proxy.ts` (geçirgen), `next.config.ts`, `vitest.config.ts`. Parçalar yalnız kendi klasörüne yazar ve aşağıdaki
+imzaları korur; yeni paket gerekirse iskeletin sahibine (ALTYAPI) gider, parça kilide dokunmaz.
+
+| Parça | Klasör | Korunan imza |
+|---|---|---|
+| Kabuklar | `components/kabuk/` | `SiteShell`, `PanelShell` ({ children }) |
+| Oturum/rol kapısı | `lib/yetki/`, `lib/supabase/` | `panelKapisi(): Promise<void>` (geçmezse 404); iskelette KAPALI |
+| Rota modülü | `lib/rota/` | `ROTA_TABLOSU`, `RotaKaydi`, `adresCakismalari()` |
+| Eski adres 308 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)` |
+| Dil öneki | `proxy.ts`, `lib/dil*` | `DILLER`, `dilMi()` |
+
+Kapı testi: `lib/iskelet.test.ts` (INV-YENI-SITE-ISKELET-1).
+
+Yerelde: kökte `pnpm install --frozen-lockfile --prefer-offline`, sonra `pnpm --filter @venthub/site test` ya da `build`.

@@ -3,8 +3,8 @@ name: Yeni site
 # ══════════════════════════════════════════════════════════════════════════════
 # ALT-261 (Dalga 0) — yeni sitenin (apps/site) kendi kapısı. Plan: docs/plans/yeni-site-ortak-temel-2026-12-10.md §2.1, §5.
 #
-# Kök tsc ve ESLint apps/'i TARAMAZ; yeni uygulamanın tip denetimi yalnız burada. Bugün apps/ altında test yok;
-# ilk apps/site testi kök Vitest dışlamasıyla birlikte gelir (yoksa kök kurulumla toplanır).
+# Kök tsc, ESLint ve Vitest apps/'i TARAMAZ (kök vitest.config.ts exclude, test-kosu-kapsami VITEST_DISI);
+# yeni uygulamanın tip denetimi, testi ve derlemesi yalnız burada.
 # Yol süzgeci YOK (ne `paths:` ne içeride diff süzgeci), bilinçli: elle yazılmış yol listesi derleme grafiğini
 # yansıtmaz, yeniden adlandırma ve boru hatası onu atlatabilir (ALT-261 denetçi B5); iş her PR'da tam koşar (~1 dk).
 # Kurulum `--ignore-scripts` ile: kök postinstall (tam kök tsc) burada koşmaz, iki kapı birbirinden bağımsız kalır.
@@ -55,3 +55,12 @@ jobs:
 
       - name: Tip denetimi (apps/site)
         run: pnpm exec tsc -p apps/site/tsconfig.json --noEmit
+
+      - name: Vitest (apps/site)
+        run: pnpm --filter @venthub/site exec vitest run
+
+      # Next 16 derlemesi: iskeletin gerçekten derlendiğinin kanıtı (Next kendi tip denetimini de koşar).
+      - name: Derleme (apps/site)
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: pnpm --filter @venthub/site build
