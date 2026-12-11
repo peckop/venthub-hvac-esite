@@ -1,13 +1,10 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { dilOnekiKarari } from '@/lib/dil-oneki'
-import { ESKI_ADRES_HARITASI, GONE_ADRESLERI } from '@/lib/yonlendirme'
+import { ESKI_ADRES_HARITASI, GONE_ADRESLERI, GONE_GOVDESI } from '@/lib/yonlendirme'
 
 /** A11: yönlendirme ve 410 yanıtları tarayıcı/ara önbellekte kalıcı durmaz (bayat harita ya da GONE satırı düzeltilebilsin). */
 const ONBELLEK_BASLIGI = 'max-age=0, must-revalidate'
-
-/** 410 gövdesi kısa ve iki dilli düz metin; sayfa çizilmez (kalkmış adres için kabuk, sözlük ve veri yolu açılmaz). */
-const GONE_GOVDESI = '410 Gone\nBu adres kalıcı olarak kaldırıldı. / This address has been permanently removed.\n'
 
 /**
  * Yeni sitenin proxy'si (Next 16 adı; Node çalışma zamanı). Dil öneki, eski adres 308'i ve kalkmış adres 410'u; veritabanı

@@ -2,6 +2,7 @@
 import { NextRequest } from 'next/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dilOnekiKarari, dilSec, tercihEdilenDil, yoluNormallestir } from './dil-oneki'
+import { GONE_GOVDESI } from './yonlendirme'
 
 /**
  * INV-YENI-SITE-DIL-1 (ALT-261 Dalga 0 parça C): dil öneki kararı ve proxy yanıtı.
@@ -354,9 +355,14 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
         expect(yanit.headers.get('content-type'), yol).toBe('text/plain; charset=utf-8')
         expect(yanit.headers.get('vary'), yol).toBeNull()
         expect(yanit.headers.get('x-middleware-next'), yol).toBeNull()
+        // Gövde SABİT metindir: yol ve sorgu yanıta yansımaz (kullanıcı girdisini basmak enjeksiyon yüzeyi açardı).
         const govde = await yanit.text()
+        const adres = new URL(yol, 'http://localhost')
+        expect(govde, yol).toBe(GONE_GOVDESI)
         expect(govde.length, yol).toBeLessThan(200)
         expect(govde, yol).toContain('410')
+        expect(govde, yol).not.toContain(adres.pathname)
+        expect(govde, yol).not.toContain('utm_source')
       }
     })
 

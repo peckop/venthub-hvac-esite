@@ -97,10 +97,13 @@ kaynak: `components/kabuk/metin.ts`.
   (`/{tr,en}/panel*`) ve eski uygulamada yaşayan admin kökü (`/{tr,en}/admin*`, plan §2.1: `/admin/**` eski uygulamaya geçer);
   hem üretici hem kapı bunları reddeder. OPS 2878 kararları (hesap alt sayfaları → hesap kökü, jet-fan kategorileri →
   jet-fanlar, hesaplayıcı konuları → hesaplayıcı merkezi) bu listededir.
-- Oturum adresleri (`/{tr,en}/auth/*`): bugün haritaya YAZILMAZ ve 410 OLMAZ; hedefsizde `vrp36-bekliyor` nedeniyle bekler. `auth`
-  yasak kök değildir: VRP-36 adres.json'u prototip kopyasına gelince (ve tohum güncellenince) üretici yeniden koşulur, ALT-263
-  tablosu yeni adresleri taşıyacağı için bu satırlar o adreslere 308 olur; anahtarı yeni sitenin yaşayan adresi olan oturum satırı
-  zaten dışarıda kalır (yeni adres yönlendirilemez).
+- Oturum adresleri (`/{tr,en}/auth/*`): bugün haritaya YAZILMAZ ve 410 OLMAZ; hedefsizde `vrp36-bekliyor` nedeniyle bekler. Oturum
+  anahtarı haritaya YALNIZ `KARAR_GIRDILERI` ile girer: URN-157, ALT-263 ve prototip `yonlenSabit` kaynaklı bir oturum satırı
+  hedefi geçerli olsa bile hedefsize düşer (üreticide `oturumKaynakHedefiEngellenen` sayacı). Sebep: `callback` ve `confirm` gibi
+  yaşayan route handler'ları `app/[lang]/auth/**` altında açılır, rota tablosu (`tum`/`adresCoz`) onları görmez ve proxy haritayı
+  önce okuduğu için kaynak satırı OAuth dönüşünü vitrine 308'ler. VRP-36 adres.json'u gelince yeni adresler sahibinin kararıyla
+  (`KARAR_GIRDILERI`) yazılır; kaynak tablolarına güvenilmez. Kapı ayrıca `app/[lang]/` altında `page.tsx` ya da `route.ts` taşıyan
+  her yolu (dinamik segmentler desen olarak) yaşayan adres sayar; böyle bir yol harita ya da GONE anahtarı olursa kırmızıdır.
 - 410 (GONE): harita yanında ayrı `gone.ts` (yalnız gerçekten kalkmış adresler; üretici yazar). Kaynak: URN-157'de 410 olup başka
   hiçbir kaynağın bir şey demediği satırlar ve betikteki `GONE_GIRDILERI` (sahibinin açık kararı). `/admin/**` ve oturum yolları
   GONE'a girmez. `proxy.ts` bunlara hedefsiz 410 verir (gövde kısa düz metin, `X-Robots-Tag: noindex`, 308 ile aynı
@@ -112,8 +115,9 @@ kaynak: `components/kabuk/metin.ts`.
   geçerlidir.
 - Kapı INV-ADRES-HARITA-1 (`harita.test.ts`): hedef rota tablosunda ve 200 verecek bir sayfa, zincir yok, hedefte sondaki `/`, `//`,
   `\`, `?`, `#`, boşluk, denetim karakteri ve DEL yok, anahtar yeni adres değil, sayı sabit; her satır proxy kararında tek 308 ve
-  ikinci istek 200. GONE için aynı anahtar biçimi kuralları; harita ile kesişim (anahtar ve hedef) yasak; anahtar yaşayan adres,
-  panel ya da admin kökü olamaz; sayı sabit; her satır proxy kararında tek adım 410. ALT-263 tablosu depoda yoktur (tıklama sütunları depoya girmez), CI yeniden üretemez; kapı çıktı ve özetteki
+  ikinci istek 200. GONE için aynı anahtar biçimi kuralları; harita ile kesişim (anahtar ve hedef) yasak; anahtar yaşayan adres
+  (rota tablosu VE `app/[lang]/**` yapısal taraması), panel ya da admin kökü olamaz; sayı sabit; her satır proxy kararında tek
+  adım 410. 410 gövdesi `GONE_GOVDESI` ile birebir eşit olmalı ve yol ya da sorgu içermemeli (`dil-oneki.test.ts`). ALT-263 tablosu depoda yoktur (tıklama sütunları depoya girmez), CI yeniden üretemez; kapı çıktı ve özetteki
   sha256 değerlerine bakar (sözlük deseni). Tohum, URN-157 tablosu (`docs/plans/rec-300-adres-esleme/eski-yeni.csv`) ya da canlı site
   haritası görüntüsü değişirse harita bayatlamıştır ve kapı kırmızı olur; betik yeniden koşulur (prototip ya da ALT-263 tablosu
   değişirse yalnız yerelde `--kontrol` kırmızı verir).

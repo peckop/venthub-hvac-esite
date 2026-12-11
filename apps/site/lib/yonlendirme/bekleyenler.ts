@@ -5,7 +5,7 @@
  *   alt263-prototipte-yok (prototipte karşılığı yok), alt263-prototipte-yok-karar-gerek, hedef-bayat (kaynak hedefi güncel
  *   adreslerde yok), urn157-eslesmeyen (URN-157 eslesmeyen.txt), vitrin-disi-kok (anahtar yeni sitenin panel kökünde: hedefi
  *   olsa da anahtar olamaz), eski-uygulama-kok (anahtar eski uygulamada yaşayan admin kökünde), vrp36-bekliyor (oturum
- *   adresi, yeni adresi VRP-36 adres.json'u verecek; 410 DEĞİL), kaynakta-hedef-yok.
+ *   adresi: yeni adresi VRP-36 verecek, haritaya yalnız karar girdisiyle girer; 410 DEĞİL), kaynakta-hedef-yok.
  */
 export type KararBekleyen = readonly [eski: string, adayHedef: string, neden: string]
 export type HedefsizAdres = readonly [eski: string, neden: string]

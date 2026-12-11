@@ -98,6 +98,53 @@ function vitrinDisiKokleriDizindenBul(dizin: string = LANG_DIZINI): string[] {
   return [...new Set(kokler)].sort()
 }
 
+// --- yapısal rota taraması --------------------------------------------------------------------------------------------------
+
+const APP_DIZINI = path.join(import.meta.dirname, '../../app')
+const ROTA_DOSYASI = /^(?:page|route)\.(?:tsx?|jsx?|mdx)$/
+const OTURUM_ANAHTAR = /^\/(?:tr|en)\/auth(?:\/|$)/
+
+/**
+ * `app/` ağacındaki her `page.*` ve `route.*` dosyasının göreli yolu ('/' ayraçlı). Rota tablosu (`adresCoz`) yalnız prototipin
+ * vitrin adreslerini bilir; `app/[lang]/auth/**` sayfa ve route handler'ları (callback, confirm) ondan GÖRÜNMEZ. Bu tarama
+ * ikinci, yapısal kaynaktır: yeni site hangi adresi gerçekten sunuyorsa o yaşayan adrestir.
+ */
+function appRotaDosyalari(dizin: string = APP_DIZINI, onek = ''): string[] {
+  const dosyalar: string[] = []
+  for (const girdi of readdirSync(dizin, { withFileTypes: true })) {
+    if (girdi.isDirectory()) {
+      if (girdi.name.startsWith('_') || girdi.name === 'node_modules') continue // özel klasör (`_x`) yönlendirilmez
+      dosyalar.push(...appRotaDosyalari(path.join(dizin, girdi.name), `${onek}${girdi.name}/`))
+    } else if (ROTA_DOSYASI.test(girdi.name)) {
+      dosyalar.push(`${onek}${girdi.name}`)
+    }
+  }
+  return dosyalar.sort()
+}
+
+/**
+ * Rota dosyası listesinden adres desenleri: `[lang]` → tr|en, `(grup)` ve `@slot` URL'de yok, `[x]` → tek parça,
+ * `[...x]` → bir ya da çok parça, `[[...x]]` → sıfır ya da çok parça. Dinamik segmentler DESEN olarak yaşayan adres sayılır.
+ */
+function rotaDesenleri(dosyalar: readonly string[]): RegExp[] {
+  return dosyalar.map((dosya) => {
+    const parcalar = dosya.split('/').slice(0, -1)
+    let desen = ''
+    for (const p of parcalar) {
+      if ((p.startsWith('(') && p.endsWith(')')) || p.startsWith('@')) continue
+      if (p === '[lang]') desen += '/(?:tr|en)'
+      else if (/^\[\[\.\.\.[^\]]+\]\]$/.test(p)) desen += '(?:/.+)?'
+      else if (/^\[\.\.\.[^\]]+\]$/.test(p)) desen += '/.+'
+      else if (/^\[[^\].]+\]$/.test(p)) desen += '/[^/]+'
+      else desen += `/${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`
+    }
+    return new RegExp(desen === '' ? '^/$' : `^${desen}/?$`)
+  })
+}
+
+const GERCEK_ROTA_DESENLERI = rotaDesenleri(appRotaDosyalari())
+const yasayanRotaMi = (yol: string, desenler: readonly RegExp[]): boolean => desenler.some((d) => d.test(yol))
+
 function lf(metin: string): string {
   return metin.replace(/\r\n/g, '\n')
 }
@@ -145,7 +192,10 @@ type IhlalKodu =
   | 'dil-uyumsuz'
   | 'vitrin-disi-kok'
   | 'eski-uygulama-kok'
+  | 'yasayan-rota-anahtar'
+  | 'oturum-anahtar-kaynak'
   | 'hedef-bos'
+  | 'gone-yasayan-rota'
   | 'gone-anahtar-bicim'
   | 'gone-tekrar'
   | 'gone-yeni-adres'
@@ -175,7 +225,11 @@ interface Ihlal {
 }
 
 /** INV-ADRES-HARITA-1'in kendisi: satır dizisini sınar, ihlalleri döndürür (boş dizi = sağlam). */
-function haritaIhlalleri(satirlar: readonly Satir[], modelSayisi: (hedef: string) => number | null = hedefModelSayisi): Ihlal[] {
+function haritaIhlalleri(
+  satirlar: readonly Satir[],
+  modelSayisi: (hedef: string) => number | null = hedefModelSayisi,
+  rotalar: readonly RegExp[] = GERCEK_ROTA_DESENLERI,
+): Ihlal[] {
   const ihlaller: Ihlal[] = []
   const ekle = (kod: IhlalKodu, eski: string, ayrinti: string): void => {
     ihlaller.push({ kod, eski, ayrinti })
@@ -194,6 +248,10 @@ function haritaIhlalleri(satirlar: readonly Satir[], modelSayisi: (hedef: string
     // Rota tablosu yalnız vitrin adreslerini bilir; panel ve oturum rotaları (app/[lang]) ondan görünmez, ayrıca yasaklanır.
     if (VITRIN_DISI_ANAHTAR.test(eski)) ekle('vitrin-disi-kok', eski, 'anahtar vitrin dışı kökte (panel): yeni sitenin kendi rotası, yönlendirilemez')
     if (ESKI_UYGULAMA_ANAHTAR.test(eski)) ekle('eski-uygulama-kok', eski, 'anahtar eski uygulamada yaşayan kökte (admin, plan §2.1): yeni site yönlendirmez')
+    // Yapısal: app/ altındaki her page.* ve route.* (dinamik segmentler desen olarak) yaşayan adrestir; rota tablosu auth/** görmez.
+    if (yasayanRotaMi(eski, rotalar)) ekle('yasayan-rota-anahtar', eski, 'anahtar app/ ağacındaki bir sayfa ya da route handler\'ın adresi (yaşayan adres yönlendirilemez)')
+    // Oturum yolu haritaya yalnız sahibinin açık kararıyla girer (callback/confirm gibi route handler'lar kaynak satırıyla kırılmasın).
+    if (OTURUM_ANAHTAR.test(eski) && kaynak !== 'karar') ekle('oturum-anahtar-kaynak', eski, `oturum anahtarı yalnız "karar" kaynağıyla girebilir (kaynak ${kaynak})`)
     if (!KAYNAKLAR.includes(kaynak)) ekle('kaynak-bilinmiyor', eski, `kaynak ${kaynak}`)
 
     if (hedefBicimiBozuk(yeni)) {
@@ -214,7 +272,11 @@ function haritaIhlalleri(satirlar: readonly Satir[], modelSayisi: (hedef: string
  * dilsiz yol: `ANAHTAR_BICIMI` hepsini reddeder), anahtar yeni sitenin yaşayan adresi, vitrin dışı kök ya da eski uygulama
  * kökü olamaz, haritayla kesişemez (anahtar da, hedef de). Boş GONE geçerlidir (şu an hiçbir adres gerçekten 410 değil).
  */
-function goneIhlalleri(goneSatirlari: readonly GoneSatir[], haritaSatirlari: readonly Satir[]): Ihlal[] {
+function goneIhlalleri(
+  goneSatirlari: readonly GoneSatir[],
+  haritaSatirlari: readonly Satir[],
+  rotalar: readonly RegExp[] = GERCEK_ROTA_DESENLERI,
+): Ihlal[] {
   const ihlaller: Ihlal[] = []
   const ekle = (kod: IhlalKodu, eski: string, ayrinti: string): void => {
     ihlaller.push({ kod, eski, ayrinti })
@@ -229,6 +291,7 @@ function goneIhlalleri(goneSatirlari: readonly GoneSatir[], haritaSatirlari: rea
     if (adresCoz(eski) !== null) ekle('gone-yeni-adres', eski, 'anahtar yeni sitenin yaşayan adresi (yaşayan adres 410 olamaz)')
     if (VITRIN_DISI_ANAHTAR.test(eski)) ekle('gone-vitrin-disi-kok', eski, 'anahtar vitrin dışı kökte (panel): yeni sitenin kendi rotası')
     if (ESKI_UYGULAMA_ANAHTAR.test(eski)) ekle('gone-eski-uygulama-kok', eski, 'anahtar eski uygulamada yaşayan kökte (admin, plan §2.1): 410 verilemez')
+    if (yasayanRotaMi(eski, rotalar)) ekle('gone-yasayan-rota', eski, 'anahtar app/ ağacındaki bir sayfa ya da route handler\'ın adresi (yaşayan adres 410 olamaz)')
     if (!GONE_KAYNAKLARI.includes(kaynak)) ekle('gone-kaynak-bilinmiyor', eski, `kaynak ${kaynak}`)
     if (haritaAnahtarlari.has(eski)) ekle('gone-harita-kesisim', eski, 'aynı adres hem 308 haritasında hem GONE kümesinde')
     if (haritaHedefleri.has(eski)) ekle('gone-harita-hedefi', eski, 'bir harita satırı bu 410 adresine yönlendiriyor (308 sonra 410: ölü uç)')
@@ -364,9 +427,41 @@ describe('INV-ADRES-HARITA-1 · gerçek harita', () => {
     }
   })
 
+  it('yapısal rota taraması: app/ ağacının page ve route dosyaları desen olarak yaşayan adres; haritada hiçbiri anahtar değil', () => {
+    const dosyalar = appRotaDosyalari()
+    expect(dosyalar).toEqual(expect.arrayContaining(['[lang]/(vitrin)/page.tsx', '[lang]/(panel)/panel/page.tsx', 'api/health/route.ts']))
+    for (const yol of ['/tr', '/en', '/tr/panel', '/en/panel', '/api/health', '/api/webhook/supabase']) {
+      expect(yasayanRotaMi(yol, GERCEK_ROTA_DESENLERI), yol).toBe(true)
+    }
+    for (const yol of ['/', '/de', '/tr/panelist', '/tr/panel/x', '/tr/urunler']) expect(yasayanRotaMi(yol, GERCEK_ROTA_DESENLERI), yol).toBe(false)
+    expect(HARITA_SATIRLARI.filter(([eski]) => yasayanRotaMi(eski, GERCEK_ROTA_DESENLERI)).map(([eski]) => eski)).toEqual([])
+    expect(GONE_SATIRLARI.filter(([eski]) => yasayanRotaMi(eski, GERCEK_ROTA_DESENLERI)).map(([eski]) => eski)).toEqual([])
+  })
+
+  it('desen türetimi: [lang], (grup), @slot, [x], [...x], [[...x]]; segment sınırı ve özel karakter kaçışı', () => {
+    const d = rotaDesenleri([
+      '[lang]/(vitrin)/page.tsx',
+      '[lang]/auth/callback/route.ts',
+      '[lang]/(vitrin)/urun/[slug]/page.tsx',
+      '[lang]/(vitrin)/belge/[...yol]/page.tsx',
+      '[lang]/(vitrin)/ara/[[...q]]/page.tsx',
+      '[lang]/@modal/page.tsx',
+      'page.tsx',
+    ])
+    const es = (y: string): boolean => yasayanRotaMi(y, d)
+    expect([es('/tr'), es('/en'), es('/tr/'), es('/')]).toEqual([true, true, true, true])
+    expect([es('/tr/auth/callback'), es('/en/auth/callback')]).toEqual([true, true])
+    expect(es('/tr/auth/callback/x')).toBe(false)
+    expect(es('/tr/auth/confirm')).toBe(false) // confirm route'u bu ağaçta yok
+    expect([es('/tr/urun/eski-urun'), es('/tr/urun/a/b'), es('/tr/urun')]).toEqual([true, false, false])
+    expect([es('/tr/belge/a'), es('/tr/belge/a/b/c'), es('/tr/belge')]).toEqual([true, true, false])
+    expect([es('/tr/ara'), es('/tr/ara/x/y')]).toEqual([true, true])
+    expect(es('/de')).toBe(false)
+  })
+
   it('oturum adresleri (/<dil>/auth/*) bugün haritada ve GONE kümesinde YOK: hedefsizde "vrp36-bekliyor" (410 DEĞİL)', () => {
-    // OPS 2878 madde 2: yazma. VRP-36 adres.json'u bu prototip kopyasında yok; gelince betik yeniden koşulur ve bu satırlar
-    // o adreslere 308 olur. Proxy bugün dokunmadan geçirir (rota düzeyinde 404: app/[lang]/auth henüz yok).
+    // OPS 2878 madde 2: yazma. VRP-36 adres.json'u bu prototip kopyasında yok. Gelince her oturum satırı için KARAR GİRDİSİ
+    // yazılır (kaynak satırları oturum anahtarını haritaya sokamaz). Proxy bugün dokunmadan geçirir (rota düzeyinde 404).
     const beklenen: string[] = []
     for (const dil of ['tr', 'en']) {
       for (const sayfa of ['callback', 'forgot-password', 'login', 'register', 'reset-password']) {
@@ -427,11 +522,21 @@ describe('INV-ADRES-HARITA-1 · GONE (kalkmış adresler, proxy 410)', () => {
     expect(new Set(anahtarlar).size).toBe(anahtarlar.length)
   })
 
-  it('A9: her GONE satırı proxy kararında TEK adım 410 (sondaki / dahil), hedefsiz', () => {
-    for (const [eski] of GONE_SATIRLARI) {
-      expect(dilOnekiKarari({ yol: eski, harita: ESKI_ADRES_HARITASI, gone: GONE_ADRESLERI }), eski).toEqual({ tur: 'gone', durum: 410 })
-      expect(dilOnekiKarari({ yol: `${eski}/`, harita: ESKI_ADRES_HARITASI, gone: GONE_ADRESLERI }), `${eski}/`).toEqual({ tur: 'gone', durum: 410 })
+  it('A9: her GONE satırı proxy kararında TEK adım 410 (sondaki / dahil), hedefsiz; küme boşken sentetik satırla da koşar', () => {
+    // GONE bugün bilerek boş (BEKLENEN_GONE = 0): gerçek satırlar üzerinde döngü sıfır tur atar. Boşluk açıkça iddia edilir ve
+    // döngü her durumda en az bir sentetik satırla koşar (kural kendisi sınanır, boşluk yeşil sahte kanıt üretmez).
+    const gercek = GONE_SATIRLARI.map(([eski]) => eski)
+    expect(gercek.length).toBe(BEKLENEN_GONE)
+    const sentetik = '/tr/category/zz-sentetik-gone'
+    const gone = new Set([...GONE_ADRESLERI, sentetik])
+    const yollar = [...gercek, sentetik]
+    expect(yollar.length).toBeGreaterThan(0)
+    for (const eski of yollar) {
+      expect(dilOnekiKarari({ yol: eski, harita: ESKI_ADRES_HARITASI, gone }), eski).toEqual({ tur: 'gone', durum: 410 })
+      expect(dilOnekiKarari({ yol: `${eski}/`, harita: ESKI_ADRES_HARITASI, gone }), `${eski}/`).toEqual({ tur: 'gone', durum: 410 })
     }
+    // Aynı sentetik yol GONE kümesinde değilse 410 almaz (karar kümeye bağlı, yola değil).
+    expect(dilOnekiKarari({ yol: sentetik, harita: ESKI_ADRES_HARITASI, gone: GONE_ADRESLERI }).tur).toBe('gec')
   })
 
   it('GONE satırı ya URN-157 tablosunda 410 olarak vardır ya da özetteki açık karar girdisidir', () => {
@@ -628,6 +733,63 @@ describe('INV-ADRES-HARITA-1 · sabotaj: bozuk satır kapıyı kırmızı yapar'
   })
 })
 
+describe('INV-ADRES-HARITA-1 · sabotaj: oturum route handler\'ları ve dinamik rotalar (yapısal yaşayan adres)', () => {
+  const [, yeni0] = haritaSatiri(0)
+  /**
+   * VRP-36 sonrası yeni site `app/[lang]/auth/**` açar. Rota tablosu (`adresCoz`) bunları görmez; ağaç taraması görür.
+   * Bu sentetik ağaç gerçek ağacın ÜSTÜNE eklenir (gerçek rotalar da yaşayan kalır).
+   */
+  const AUTH_AGACI = rotaDesenleri([
+    ...appRotaDosyalari(),
+    '[lang]/auth/callback/route.ts',
+    '[lang]/auth/confirm/route.ts',
+    '[lang]/auth/login/page.tsx',
+    '[lang]/(vitrin)/urun/[slug]/page.tsx',
+    '[lang]/(vitrin)/belge/[...yol]/page.tsx',
+  ])
+
+  const satirlar: ReadonlyArray<[ad: string, satir: Satir]> = [
+    ['/tr/auth/callback (OAuth dönüşü) karar kaynağıyla bile yaşayan route', ['/tr/auth/callback', yeni0, 'karar']],
+    ['/en/auth/callback', ['/en/auth/callback', '/en/products', 'karar']],
+    ['/tr/auth/confirm (e-posta onayı)', ['/tr/auth/confirm', yeni0, 'karar']],
+    ['/en/auth/confirm', ['/en/auth/confirm', '/en/products', 'karar']],
+    ['/tr/auth/login sayfası', ['/tr/auth/login', yeni0, 'karar']],
+    ['dinamik rota deseni: /tr/urun/<slug>', ['/tr/urun/eski-urun-adi', yeni0, 'urn157']],
+    ['dinamik catch-all deseni: /en/belge/<yol...>', ['/en/belge/a/b', '/en/products', 'urn157']],
+  ]
+
+  it('gerçek ağaçta sabotajsız harita ve GONE temiz (kontrol)', () => {
+    expect(haritaIhlalleri(HARITA_SATIRLARI, hedefModelSayisi, AUTH_AGACI)).toEqual([])
+    expect(goneIhlalleri(GONE_SATIRLARI, HARITA_SATIRLARI, AUTH_AGACI)).toEqual([])
+  })
+
+  it.each(satirlar)('harita: %s', (_ad, satir) => {
+    const ihlaller = haritaIhlalleri([...HARITA_SATIRLARI, satir], hedefModelSayisi, AUTH_AGACI)
+    expect(kodlar(ihlaller)).toContain('yasayan-rota-anahtar')
+    expect(new Set(ihlaller.map((i) => i.eski)).size).toBeLessThanOrEqual(1)
+  })
+
+  it.each(satirlar)('GONE: %s', (_ad, [eski]) => {
+    const ihlaller = goneIhlalleri([...GONE_SATIRLARI, [eski, 'karar']], HARITA_SATIRLARI, AUTH_AGACI)
+    expect(kodlar(ihlaller)).toContain('gone-yasayan-rota')
+  })
+
+  it('route yokken (bugünkü ağaç) aynı satır yapısal kapıya takılmaz; oturum anahtarı yine yalnız karar kaynağıyla girer', () => {
+    const karar: Satir = ['/tr/auth/callback', yeni0, 'karar']
+    expect(kodlar(haritaIhlalleri([...HARITA_SATIRLARI, karar]))).not.toContain('yasayan-rota-anahtar')
+    for (const kaynak of ['urn157', 'alt263', 'adres']) {
+      for (const eski of ['/tr/auth/callback', '/en/auth/confirm', '/tr/auth/login']) {
+        const ihlaller = haritaIhlalleri([...HARITA_SATIRLARI, [eski, eski.startsWith('/en') ? '/en/products' : yeni0, kaynak]])
+        expect(kodlar(ihlaller), `${eski} (${kaynak})`).toContain('oturum-anahtar-kaynak')
+      }
+    }
+  })
+
+  it('oturum olmayan anahtar için "oturum-anahtar-kaynak" yok (segment sınırı)', () => {
+    expect(kodlar(haritaIhlalleri([...HARITA_SATIRLARI, ['/tr/authority', yeni0, 'urn157']]))).not.toContain('oturum-anahtar-kaynak')
+  })
+})
+
 describe('INV-ADRES-HARITA-1 · sabotaj: bozuk GONE satırı kapıyı kırmızı yapar', () => {
   const [eski0, yeni0] = haritaSatiri(0)
   const YASAYAN_MODEL_ADRESI = Object.values(ham.model)[0]?.tr ?? ''
@@ -748,13 +910,42 @@ describe('INV-ADRES-HARITA-1 · üretici: yasak kök, karar girdisi, GONE ve otu
     expect(sonuc.ozet.sayimlar).toMatchObject({ vitrinDisiKokAnahtar: 2, eskiUygulamaKokAnahtar: 2, harita: 1 })
   })
 
-  it('auth kökü yasak DEĞİL: VRP-36 hedefi gelince eski oturum adresi haritaya 308 olarak girer (OPS 2878 madde 2)', () => {
-    const sonuc = kur([urnSatiri('/tr/auth/login', '/tr/destek'), urnSatiri('/en/auth/register', '/en/support')])
-    expect(sonuc.satirlar).toEqual([
-      ['/en/auth/register', '/en/support', 'urn157'],
-      ['/tr/auth/login', '/tr/destek', 'urn157'],
+  it('oturum satırı kaynak (URN-157, ALT-263, adres) hedefi olsa da haritaya GİRMEZ; yalnız KARAR girdisiyle girer', () => {
+    // Kaynak satırı callback/confirm gibi yaşayan bir route handler'ı vitrine 308'lerse OAuth dönüşü kırılır (proxy haritayı
+    // önce okur; rota tablosu app/[lang]/auth/** görmez). Bu yüzden oturum anahtarı için kaynaklara güvenilmez.
+    const urn = kur([urnSatiri('/tr/auth/login', '/tr/destek'), urnSatiri('/en/auth/register', '/en/support')])
+    expect(urn.satirlar).toEqual([])
+    expect(urn.hedefsiz).toEqual([
+      ['/en/auth/register', 'vrp36-bekliyor'],
+      ['/tr/auth/login', 'vrp36-bekliyor'],
     ])
-    expect(sonuc.hedefsiz).toEqual([])
+    expect(urn.ozet.sayimlar).toMatchObject({ harita: 0, oturumKaynakHedefiEngellenen: 2 })
+
+    const alt263 = kur([], [], { alt263: [alt263Satiri('/tr/auth/callback', '/tr/destek', '308 → /tr/destek')] })
+    expect(alt263.satirlar).toEqual([])
+    expect(alt263.hedefsiz).toEqual([['/tr/auth/callback', 'vrp36-bekliyor']])
+
+    const prototip = haritaKur({
+      adres: { ...adres, yonlenSabit: [['/en/auth/confirm', '/en/support']] },
+      urn: [],
+      alt263: [],
+      eslesmeyen: [],
+      siteHaritasi: [],
+      kararGirdileri: [],
+      goneGirdileri: [],
+    })
+    expect(prototip.satirlar).toEqual([])
+    expect(prototip.hedefsiz).toEqual([['/en/auth/confirm', 'vrp36-bekliyor']])
+
+    // Sahibinin açık kararı girer (kaynak "karar"); aynı satır için kaynak hedefi artık önemsiz.
+    const karar = kur([urnSatiri('/tr/auth/login', '/tr/destek')], [{ eski: '/tr/auth/login', hedef: '/tr/urunler/a-seri', dayanak: 'VRP-36' }])
+    expect(karar.satirlar).toEqual([['/tr/auth/login', '/tr/urunler/a-seri', 'karar']])
+    expect(karar.hedefsiz).toEqual([])
+  })
+
+  it('segment sınırı: /tr/authority oturum yolu sayılmaz, kaynak hedefiyle haritaya girer', () => {
+    const sonuc = kur([urnSatiri('/tr/authority', '/tr/destek')])
+    expect(sonuc.satirlar).toEqual([['/tr/authority', '/tr/destek', 'urn157']])
   })
 
   it('auth satırı hedefsizse neden "vrp36-bekliyor" (alt263/URN-157 kökeni ne olursa olsun), 410 ya da GONE DEĞİL', () => {

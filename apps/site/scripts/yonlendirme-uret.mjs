@@ -20,9 +20,11 @@
  * hedefi bayat kalan); `?sku=` taşıyan model satırları (862): proxy yalnız yola bakar, sorgu anahtara giremez, yol anahtarı
  * ailenin kendi satırıdır (A7: hedefte sorgu yok). Anahtarı yeni sitenin yaşayan adresi olan satır da girmez (yeni adres
  * yönlendirilemez); aynı şekilde panel kökündeki (`VITRIN_DISI_KOKLER`) ve eski uygulamada yaşayan admin kökündeki
- * (`ESKI_UYGULAMA_KOKLERI`, plan §2.1) anahtar girmez, hedefsiz listesine düşer. Auth kökü (`/<dil>/auth/*`) YASAK DEĞİLDİR:
- * eski sitenin oturum adresleri anahtar olabilir; VRP-36 adresleri adres.json'a gelince betik yeniden koşulur ve bu satırlar
- * o adreslere 308 olur. O güne dek hedefi olmayan auth satırı hedefsizde 'vrp36-bekliyor' nedeniyle bekler (410 DEĞİL).
+ * (`ESKI_UYGULAMA_KOKLERI`, plan §2.1) anahtar girmez, hedefsiz listesine düşer. Oturum kökü (`/<dil>/auth/*`) için kural
+ * daha dardır: haritaya YALNIZ `KARAR_GIRDILERI` ile girer. adres/alt263/urn157 kaynaklı hedefi olan auth satırı da hedefsiz
+ * 'vrp36-bekliyor' olur: yeni sitenin `app/[lang]/auth/**` sayfa ve route handler'ları (callback, confirm) rota tablosunda
+ * görünmez; bir kaynak satırı bunlardan birini vitrine 308'lerse OAuth dönüşü kırılır (proxy haritayı önce okur). VRP-36
+ * adresleri gelince her oturum satırı için karar girdisi YAZILIR (410 DEĞİL, hedefsiz bekler).
  *
  * GONE (`gone.ts`, proxy 410): gerçekten kalkmış eski adresler. Yalnız (a) URN-157'de 410 olup başka hiçbir kaynağın bir şey
  * demediği satırlar ve (b) sahibinin açık kararı (`GONE_GIRDILERI`). `/admin/**` GONE'a GİRMEZ (plan §2.1: eski uygulamaya
@@ -142,16 +144,17 @@ export const GONE_GIRDILERI = Object.freeze([])
 /**
  * Vitrin dışı kök segmentleri (`app/[lang]/(panel)/panel`): bu kökün altındaki yol yeni sitenin kendi rotasıdır; eski adres
  * anahtarı OLAMAZ (yönlendirilirse sayfa hiç açılmaz). Kapı testi `app/[lang]` dizininden türeyen köklerin bu listede ya da
- * `IZINLI_OTURUM_KOKLERI`'nde olmasını ister (yeni kök eklenip sınıflanmazsa kırmızı). `auth` BU LİSTEDE DEĞİL: eski sitenin
- * `/<dil>/auth/*` adresleri anahtar olabilir (VRP-36 adresleri gelince 308); anahtarı yeni sitenin yaşayan adresi olan satır
- * zaten `tum` kümesiyle dışlanır.
+ * `IZINLI_OTURUM_KOKLERI`'nde olmasını ister (yeni kök eklenip sınıflanmazsa kırmızı). `auth` BU LİSTEDE DEĞİL ama koşullu:
+ * eski sitenin `/<dil>/auth/*` adresleri yalnız karar girdisiyle anahtar olabilir (`OTURUM`); `tum` kümesi ve rota tablosu
+ * `app/[lang]/auth/**` sayfa ve route handler'larını GÖRMEZ, bu yüzden kaynak satırına güvenilmez. Kapı ayrıca `app/` ağacından
+ * yapısal olarak yaşayan rotaları türetir (harita.test.ts).
  */
 export const VITRIN_DISI_KOKLER = Object.freeze(['panel'])
 /** Eski uygulamada yaşayan kökler (plan §2.1, K16: `/admin/**` ters vekille eski uygulamaya gider): ne harita ne GONE anahtarı olabilir. */
 export const ESKI_UYGULAMA_KOKLERI = Object.freeze(['admin'])
 const VITRIN_DISI = new RegExp(`^/(?:tr|en)/(?:${VITRIN_DISI_KOKLER.join('|')})(?:/|$)`)
 const ESKI_UYGULAMA = new RegExp(`^/(?:tr|en)/(?:${ESKI_UYGULAMA_KOKLERI.join('|')})(?:/|$)`)
-/** Oturum yolları: hedefi olmayan satır 'vrp36-bekliyor' nedeniyle hedefsizde bekler (410 değil). */
+/** Oturum yolları: haritaya yalnız karar girdisiyle girer; hedefi olmayan ya da yalnız kaynak hedefi olan satır 'vrp36-bekliyor' ile hedefsizde bekler (410 değil). */
 const OTURUM = /^\/(?:tr|en)\/auth(?:\/|$)/
 
 /** Anahtar yasak bir kökte mi: kök sınıfının adı, değilse `null`. */
@@ -367,6 +370,7 @@ export function haritaKur(girdi) {
   let gecici = 0
   let vitrinDisiAnahtar = 0
   let eskiUygulamaAnahtar = 0
+  let oturumKaynakEngellenen = 0
   const kaynakSayisi = { karar: 0, adres: 0, alt263: 0, urn157: 0 }
   const goneKaynakSayisi = { karar: 0, urn157: 0 }
   const hedefsizNedenSayisi = {}
@@ -422,6 +426,14 @@ export function haritaKur(girdi) {
       hedefsizNedenSayisi[yasakKok] = (hedefsizNedenSayisi[yasakKok] ?? 0) + 1
       if (yasakKok === 'vitrin-disi-kok') vitrinDisiAnahtar++
       else eskiUygulamaAnahtar++
+      continue
+    }
+    if (secilen !== undefined && OTURUM.test(eski) && secilen.kaynak !== 'karar') {
+      // Oturum yolu yalnız sahibinin açık kararıyla haritaya girer: kaynak satırı callback/confirm gibi yaşayan bir route
+      // handler'ı vitrine yönlendirebilir (rota tablosu app/[lang]/auth/** görmez).
+      hedefsiz.push([eski, 'vrp36-bekliyor'])
+      hedefsizNedenSayisi['vrp36-bekliyor'] = (hedefsizNedenSayisi['vrp36-bekliyor'] ?? 0) + 1
+      oturumKaynakEngellenen++
       continue
     }
     if (secilen !== undefined) {
@@ -519,6 +531,7 @@ export function haritaKur(girdi) {
       yeniAdresleCakisanAnahtar: yeniAdresleCakisan.length,
       vitrinDisiKokAnahtar: vitrinDisiAnahtar,
       eskiUygulamaKokAnahtar: eskiUygulamaAnahtar,
+      oturumKaynakHedefiEngellenen: oturumKaynakEngellenen,
       kaynakCatismasi: catismalar.length,
     },
     // Anahtara göre sıralı (kararlı çıktı; kapı testi haritadaki 'karar' satırlarıyla aynı sırada karşılaştırır).
@@ -604,7 +617,7 @@ export function bekleyenlerMetni(karar, hedefsiz) {
  *   alt263-prototipte-yok (prototipte karşılığı yok), alt263-prototipte-yok-karar-gerek, hedef-bayat (kaynak hedefi güncel
  *   adreslerde yok), urn157-eslesmeyen (URN-157 eslesmeyen.txt), vitrin-disi-kok (anahtar yeni sitenin panel kökünde: hedefi
  *   olsa da anahtar olamaz), eski-uygulama-kok (anahtar eski uygulamada yaşayan admin kökünde), vrp36-bekliyor (oturum
- *   adresi, yeni adresi VRP-36 adres.json'u verecek; 410 DEĞİL), kaynakta-hedef-yok.
+ *   adresi: yeni adresi VRP-36 verecek, haritaya yalnız karar girdisiyle girer; 410 DEĞİL), kaynakta-hedef-yok.
  */
 export type KararBekleyen = readonly [eski: string, adayHedef: string, neden: string]
 export type HedefsizAdres = readonly [eski: string, neden: string]

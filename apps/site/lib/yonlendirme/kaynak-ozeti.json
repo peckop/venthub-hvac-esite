@@ -66,6 +66,7 @@
     "yeniAdresleCakisanAnahtar": 9,
     "vitrinDisiKokAnahtar": 0,
     "eskiUygulamaKokAnahtar": 0,
+    "oturumKaynakHedefiEngellenen": 0,
     "kaynakCatismasi": 9
   },
   "kararGirdileri": [
@@ -297,6 +298,6 @@
   "cikti": {
     "harita.ts": "276879b98ffc9603a123d671340b116a8852e4ac953d040303b7657312f69aae",
     "gone.ts": "db0f1a464f91225395fbfa8093c80638b84bbd900e788adea29be824cc6aa252",
-    "bekleyenler.ts": "50b05567fb36cc30dfd68e79e7363a583254fd8ac3994f38b80abbb29e5bba65"
+    "bekleyenler.ts": "23a0647a3835b52002982f117c654f3cacdf401e42f684a9a955f684c255d50b"
   }
 }

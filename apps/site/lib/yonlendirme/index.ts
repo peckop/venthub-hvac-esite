@@ -14,6 +14,12 @@ export const ESKI_ADRES_HARITASI: ReadonlyMap<string, string> = new Map(HARITA_S
 /** Kalıcı olarak kalkmış eski adresler (anahtar biçimi haritayla aynı); `proxy.ts` bunlara 410 verir. */
 export const GONE_ADRESLERI: ReadonlySet<string> = new Set(GONE_SATIRLARI.map(([eski]) => eski))
 
+/**
+ * 410 gövdesi: kısa iki dilli düz metin, sabit (yol ya da sorgu YANSITILMAZ: kullanıcı girdisini yanıta basmak enjeksiyon
+ * yüzeyi açar). Sayfa çizilmez; kalkmış adres için kabuk, sözlük ve veri yolu açılmaz. `proxy.ts` kullanır, kapı birebir sınar.
+ */
+export const GONE_GOVDESI = '410 Gone\nBu adres kalıcı olarak kaldırıldı. / This address has been permanently removed.\n'
+
 /** Eski yolun yeni hedefi; haritada yoksa `null` (yönlendirme yok). */
 export function yonlendirmeHedefi(yol: string, harita: ReadonlyMap<string, string> = ESKI_ADRES_HARITASI): string | null {
   return harita.get(yol) ?? null
