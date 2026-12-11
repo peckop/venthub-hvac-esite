@@ -174,40 +174,10 @@ updates:
       - dependency-name: 'eslint-config-next'
         update-types: ['version-update:semver-major']
 
-  # Yeni site (ALT-261, apps/site): kök kilit dosyasını paylaşan çalışma alanı üyesi; bot her dizini ayrı
-  # okur, kök girdisi bu klasörün package.json'ını güncellemez. React 19.3 kısıtı kökle aynı (plan §2.2:
-  # 19.3 Dalga 0'da denenmez); Next burada zaten 16, ana sürüm kısıtı yok.
-  - package-ecosystem: npm
-    directory: /apps/site
-    schedule:
-      interval: weekly
-      day: monday
-      time: '06:00'
-      timezone: Europe/Istanbul
-    open-pull-requests-limit: 2
-    labels: [dependencies]
-    commit-message:
-      # Kökle aynı önek: teslim-kart-koprusu bot PR'ını bu önekle tanır (INV: teslim-kart-koprusu.test.ts).
-      prefix: 'chore(deps)'
-    groups:
-      yeni-site:
-        patterns: ['*']
-        update-types: [minor, patch]
-    ignore:
-      - dependency-name: 'react'
-        versions: ['>=19.3.0']
-      - dependency-name: 'react-dom'
-        versions: ['>=19.3.0']
-      - dependency-name: '@types/react'
-        versions: ['>=19.3.0']
-      - dependency-name: '@types/react-dom'
-        versions: ['>=19.3.0']
-      # Kökle aynı gerekçe (ALT-220, ALT-223): Node 24 çalışma zamanı ve axe tabanı. Kilit ortak olduğu için
-      # burada yükselen sürüm kökün kilit kaydını da oynatabilir.
-      - dependency-name: '@types/node'
-        update-types: ['version-update:semver-major']
-      - dependency-name: 'axe-core'
-        versions: ['>=4.14.1']
+  # Yeni site (ALT-261, apps/site): AYRI GİRDİ YOK. Kök girdi (/) pnpm-workspace.yaml üyelerinin package.json'larını
+  # da okur (dependabot-core npm_and_yarn file_fetcher: pnpm_workspace_package_jsons); alt dizin girdisi pnpm
+  # çalışma alanında desteklenmez ("Updating workspaces from inside a workspace subdirectory is not supported").
+  # Kökün ignore kuralları apps/site için de geçerli (ALT-261 denetçi B2).
 
   # İş akışlarındaki aksiyonlar — 2026-09-22'den beri SHA + sürüm yorumuyla sabitli (#1307,
   # cetvel §12, INV-AKSIYON-SHA-1); bot SHA'yı ve yorumu birlikte günceller.

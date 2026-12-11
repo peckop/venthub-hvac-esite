@@ -26,6 +26,11 @@ describe('INV-YENI-SITE-ISKELET-1', () => {
     await expect(panelKapisi()).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
+  it('panel DÜZENİ kapıyı çağırır: kabuk çizilmeden 404 (çağrı silinirse ya da beklenmezse kırmızı)', async () => {
+    const { default: PanelDuzeni } = await import('../app/[lang]/(panel)/panel/layout')
+    await expect(PanelDuzeni({ children: null })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
   it('rota tablosu çakışmasız; çakışma kapısı aynı adresi iki kayıtta yakalar', async () => {
     const { ROTA_TABLOSU, adresCakismalari } = await import('./rota/tablo')
     expect(adresCakismalari(ROTA_TABLOSU)).toEqual([])

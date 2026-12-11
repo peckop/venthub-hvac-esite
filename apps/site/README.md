@@ -10,7 +10,10 @@ Next 16.5 uygulaması, pnpm çalışma alanı üyesi (`@venthub/site`). Kökteki
   INV-YENI-SITE-ESLINT-1. i18n ve design token kuralları o katmanların kodu geldiğinde buraya eklenir;
 - ESLint (uyarı sınırı 0), tip denetimi, Vitest ve `next build` `.github/workflows/yeni-site.yml` işinde her PR'da koşar;
 - şema tipleri tek dosyadan okunur (`@db/*` → `src/types/`); kopya yok;
-- `VENTHUB_YAYIN=canli` verilmedikçe her yanıt `X-Robots-Tag: noindex, nofollow` taşır.
+- `VENTHUB_YAYIN=canli` verilmedikçe her yanıt `X-Robots-Tag: noindex, nofollow` taşır. Başlık **derleme anında**
+  sabitlenir (ölçüldü: çalışma zamanı ortam değişkeni etkisiz); açmak imaj derleme argümanıdır, Coolify ortamı değil.
+  Açılınca panel rotaları için `noindex` ayrıca sürmelidir (geçiş günü işi);
+- bağımlılık güncellemesi kökteki Dependabot girdisinden gelir (çalışma alanı üyesi; ayrı girdi pnpm'de desteklenmez).
 
 ## Parça sözleşmeleri (Dalga 0)
 
