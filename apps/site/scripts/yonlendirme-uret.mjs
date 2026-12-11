@@ -5,6 +5,8 @@
  * docs/plans/yeni-site-ortak-temel-2026-12-10.md §2.8 madde 5, K3 (adreslerde esas Vitrin-ERP prototipi).
  *
  * KAYNAKLAR (aynı eski adres için ilk GEÇERLİ hedef kazanır, sıra bu):
+ *   0. karar: `KARAR_GIRDILERI` (sahibinin kararı bu dosyaya girdi olarak yazılır; kaynaklarda bulunmayan ya da hedefi
+ *      yayında olmayan karar üreticiyi durdurur).
  *   1. adres: prototip `adres.json` `yonlenSabit` çiftleri (prototipin kendi 308 kuralı). Hedefteki `#parça` atılır (haritada
  *      `#` yasak; parça sunucu yönlendirmesiyle taşınmaz, A7). `aile[*].yeniKimlik` (3 kayıt) KULLANILMAZ: o seri adresleri
  *      yeni sitede yaşıyor (200); yaşayan adres yönlendirilemez. `cevir` (eski SKU -> yeni SKU) ve `sorun` adres üretmez:
@@ -17,7 +19,7 @@
  * HARİTAYA GİRMEYENLER (ayrı dosya, `bekleyenler.ts`): karar bekleyenler; hedefi olmayanlar (410, prototipte karşılığı yok,
  * hedefi bayat kalan); `?sku=` taşıyan model satırları (862): proxy yalnız yola bakar, sorgu anahtara giremez, yol anahtarı
  * ailenin kendi satırıdır (A7: hedefte sorgu yok). Anahtarı yeni sitenin yaşayan adresi olan satır da girmez (yeni adres
- * yönlendirilemez).
+ * yönlendirilemez); aynı şekilde panel ve auth kökündeki (`VITRIN_DISI_KOKLER`) anahtar girmez, hedefsiz listesine düşer.
  *
  * Kullanım (ALT-263 tablosu ve prototip klasörü CI'da YOK; betik yerelde koşar, kapı testi çıktıya ve özete bakar):
  *   node apps/site/scripts/yonlendirme-uret.mjs --kaynak <prototip kökü> --alt263 <csv>            # yazar
@@ -47,8 +49,36 @@ export const KAYNAK_TARIHLERI = Object.freeze({
   siteHaritasiOnGoruntusu: '2026-11-10',
 })
 
-export const KAYNAK_ONCELIGI = Object.freeze(['adres', 'alt263', 'urn157'])
+export const KAYNAK_ONCELIGI = Object.freeze(['karar', 'adres', 'alt263', 'urn157'])
 const DILLER = ['tr', 'en']
+
+/**
+ * KARAR GİRDİLERİ: bekleyen bir satır için sahibinin kararı gelince haritaya BURADAN alınır (harita.ts elle düzenlenmez).
+ * Anahtar kaynaklarda (ALT-263 / URN-157) bulunmalı ve hedef yayında olmalı; aksi üretici durur (bayat karar sessiz kalmaz).
+ * Kaynak kodu `karar` en yüksek önceliktir. Dayanak `kaynak-ozeti.json`'a yazılır.
+ */
+export const KARAR_GIRDILERI = Object.freeze([
+  {
+    eski: '/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari',
+    hedef: '/en/products/vortice-lineo-quiet',
+    dayanak:
+      'OPS 2026-12-11 (PR 2878): ALT-263 önerisi doğru. Ölçüm: prototip seri kaydı modeller 12 = adres.json model aile 12 (vortice-lineo-quiet); _aileler.json seri kimlikleri vortice-lineo-quiet ve vortice-lineo-quiet-es',
+  },
+  {
+    eski: '/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari',
+    hedef: '/tr/urunler/vortice-lineo-quiet',
+    dayanak:
+      'OPS 2026-12-11 (PR 2878): ALT-263 önerisi doğru. Ölçüm: prototip seri kaydı modeller 12 = adres.json model aile 12 (vortice-lineo-quiet); _aileler.json seri kimlikleri vortice-lineo-quiet ve vortice-lineo-quiet-es',
+  },
+])
+
+/**
+ * Vitrin dışı kök segmentleri (`app/[lang]/(panel)/panel`, oturum `auth`): bu köklerin altındaki yol yeni sitenin kendi
+ * rotasıdır ya da olacaktır; eski adres anahtarı OLAMAZ (yönlendirilirse sayfa hiç açılmaz). Kapı testi bu listeyi
+ * `app/[lang]` dizininden türeyen köklerle karşılaştırır (yeni vitrin dışı kök eklenip listeye yazılmazsa kırmızı).
+ */
+export const VITRIN_DISI_KOKLER = Object.freeze(['panel', 'auth'])
+const VITRIN_DISI = new RegExp(`^/(?:tr|en)/(?:${VITRIN_DISI_KOKLER.join('|')})(?:/|$)`)
 
 /** Anahtar biçimi: dil önekli, küçük harf ASCII slug'lar (adres şeması A3). */
 const ANAHTAR = /^\/(?:tr|en)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+$/
@@ -121,7 +151,8 @@ function dilOnekiOf(yol) {
 
 /**
  * Prototip adres kümeleri. `tum`: yeni sitenin her adresi (çakışma denetimi için). `yayinda`: hedef olabilecekler;
- * ayrı sayfa çizilmeyenler (`sayfa:false` seri, `yonlen` mekân) ve şablon (`{no}`) hedef OLAMAZ.
+ * ayrı sayfa çizilmeyenler (`sayfa:false` seri, `yonlen` mekân), modeli olmayan seri ya da aile sayfası (boş sayfaya
+ * 308 vermek yumuşak 404 olur) ve şablon (`{no}`) hedef OLAMAZ.
  */
 export function adresKumeleri(adres) {
   const tum = new Set()
@@ -136,8 +167,11 @@ export function adresKumeleri(adres) {
   }
   for (const uc of Object.values(adres.kok)) ekle(uc, true)
   for (const uc of Object.values(adres.kategori)) ekle(uc, true)
-  for (const uc of Object.values(adres.aileSayfa)) ekle(uc, true)
-  for (const uc of Object.values(adres.aile)) ekle(uc, uc.sayfa !== false)
+  const modelSayisi = {}
+  for (const uc of Object.values(adres.model)) modelSayisi[uc.aile] = (modelSayisi[uc.aile] ?? 0) + 1
+  const seriModeli = (kimlik) => modelSayisi[kimlik] ?? 0
+  for (const uc of Object.values(adres.aileSayfa)) ekle(uc, uc.seriler.reduce((n, s) => n + seriModeli(s), 0) > 0)
+  for (const [kimlik, uc] of Object.entries(adres.aile)) ekle(uc, uc.sayfa !== false && seriModeli(kimlik) > 0)
   for (const uc of Object.values(adres.model)) ekle(uc, true)
   for (const uc of Object.values(adres.uygulama.mekan)) ekle(uc, uc.yonlen === undefined)
   for (const uc of Object.values(adres.uygulama.bina)) ekle(uc, true)
@@ -159,11 +193,13 @@ function sirala(a, b) {
 
 /**
  * Saf birleştirme. Girdi ham kaynak nesneleridir (dosya okuma yok); çıktı harita + bekleyen listeler + sayımlar.
- * @param {{adres: object, urn: Array<Record<string,string>>, alt263: Array<Record<string,string>>, eslesmeyen: Array<{yol: string, neden: string}>, siteHaritasi: string[]}} girdi
+ * @param {{adres: object, urn: Array<Record<string,string>>, alt263: Array<Record<string,string>>, eslesmeyen: Array<{yol: string, neden: string}>, siteHaritasi: string[], kararGirdileri?: ReadonlyArray<{eski: string, hedef: string, dayanak: string}>}} girdi
  */
 export function haritaKur(girdi) {
-  const { adres, urn, alt263, eslesmeyen, siteHaritasi } = girdi
+  const { adres, urn, alt263, eslesmeyen, siteHaritasi, kararGirdileri = KARAR_GIRDILERI } = girdi
   const { tum, yayinda } = adresKumeleri(adres)
+  const kararHaritasi = new Map(kararGirdileri.map((g) => [g.eski, g]))
+  const kararKullanilan = new Set()
 
   // --- ham adaylar -------------------------------------------------------------------------------------------------
   const aday = new Map() // eski -> { adres: [], alt263: [], alt263Bos: [], urn308: [], urn410: [], eslesmeyen: [] }
@@ -245,7 +281,8 @@ export function haritaKur(girdi) {
   const yeniAdresleCakisan = []
   let guncellenen = 0
   let gecici = 0
-  const kaynakSayisi = { adres: 0, alt263: 0, urn157: 0 }
+  let vitrinDisiAnahtar = 0
+  const kaynakSayisi = { karar: 0, adres: 0, alt263: 0, urn157: 0 }
   const hedefsizNedenSayisi = {}
 
   const anahtarlar = [...aday.keys()].sort(sirala)
@@ -255,7 +292,8 @@ export function haritaKur(girdi) {
       yeniAdresleCakisan.push(eski)
       continue
     }
-    const bekleyen = k.alt263.find((a) => a.karar)
+    const kararGirdisi = kararHaritasi.get(eski)
+    const bekleyen = kararGirdisi === undefined ? k.alt263.find((a) => a.karar) : undefined
     if (bekleyen !== undefined) {
       karar.push([eski, bekleyen.hedef, 'alt263-karar-gerek'])
       continue
@@ -263,6 +301,10 @@ export function haritaKur(girdi) {
     const dil = dilOnekiOf(eski)
     const geceriMi = (hedef) => yayinda.has(hedef) && hedef !== eski && (dil === null || dilOnekiOf(hedef) === dil)
     const adaylar = []
+    if (kararGirdisi !== undefined) {
+      if (!geceriMi(kararGirdisi.hedef)) throw new Error(`karar girdisi: hedef yayında bir adres değil: ${eski} -> ${kararGirdisi.hedef}`)
+      adaylar.push({ kaynak: 'karar', hedef: kararGirdisi.hedef })
+    }
     for (const h of k.adres) adaylar.push({ kaynak: 'adres', hedef: h })
     // `gecici`: hedef Design'da henüz karşılık bulmamış, en yakın sayfa yazılmış (ALT-263 tür 1, URN-157 `[gecici]`).
     for (const a of k.alt263) adaylar.push({ kaynak: 'alt263', hedef: a.hedef, gecici: a.tur === '1' })
@@ -275,8 +317,17 @@ export function haritaKur(girdi) {
     const secilen = KAYNAK_ONCELIGI.map((kaynak) => adaylar.find((c) => c.kaynak === kaynak && geceriMi(c.hedef))).find(
       (c) => c !== undefined,
     )
+    if (secilen !== undefined && VITRIN_DISI.test(eski)) {
+      // Yeni sitenin panel/oturum köküdür (ya da olacak): hedefi olsa bile anahtar OLAMAZ.
+      if (secilen.kaynak === 'karar') throw new Error(`karar girdisi vitrin dışı kökte (panel/auth) anahtar olamaz: ${eski}`)
+      hedefsiz.push([eski, 'vitrin-disi-kok'])
+      hedefsizNedenSayisi['vitrin-disi-kok'] = (hedefsizNedenSayisi['vitrin-disi-kok'] ?? 0) + 1
+      vitrinDisiAnahtar++
+      continue
+    }
     if (secilen !== undefined) {
       if (!ANAHTAR.test(eski)) throw new Error(`harita anahtarı biçime uymuyor: ${JSON.stringify(eski)}`)
+      if (secilen.kaynak === 'karar') kararKullanilan.add(eski)
       satirlar.push([eski, secilen.hedef, secilen.kaynak])
       kaynakSayisi[secilen.kaynak]++
       if (secilen.guncellendi === true) guncellenen++
@@ -293,6 +344,12 @@ export function haritaKur(girdi) {
     const neden = nedenler.length > 0 ? nedenler.join('+') : 'kaynakta-hedef-yok'
     hedefsiz.push([eski, neden])
     hedefsizNedenSayisi[neden] = (hedefsizNedenSayisi[neden] ?? 0) + 1
+  }
+
+  for (const g of kararGirdileri) {
+    if (!kararKullanilan.has(g.eski)) {
+      throw new Error(`karar girdisi haritaya girmedi (anahtar kaynaklarda yok ya da yeni sitenin adresi): ${g.eski}`)
+    }
   }
 
   // --- canlı site haritası kapsamı -----------------------------------------------------------------------------------
@@ -343,8 +400,10 @@ export function haritaKur(girdi) {
       hedefsiz: hedefsiz.length,
       hedefsizNedene: Object.fromEntries(Object.entries(hedefsizNedenSayisi).sort(([a], [b]) => sirala(a, b))),
       yeniAdresleCakisanAnahtar: yeniAdresleCakisan.length,
+      vitrinDisiKokAnahtar: vitrinDisiAnahtar,
       kaynakCatismasi: catismalar.length,
     },
+    kararGirdileri: kararGirdileri.map((g) => ({ eski: g.eski, hedef: g.hedef, dayanak: g.dayanak })),
     siteHaritasiKapsami: { ...kapsam, eksik: eksik.length },
   }
   return { satirlar, karar, hedefsiz, catismalar, yeniAdresleCakisan, eksik, ozet }
@@ -387,7 +446,7 @@ export function haritaMetni(satirlar) {
  * hedef: yeni sitenin yayında bir adresi, sorgusuz (adres şeması A7). Üç kaynak ve öncelik sırası: betiğin başlığı.
  * Kapı: INV-ADRES-HARITA-1 (\`harita.test.ts\`). Sayılar ve kaynak özetleri: \`kaynak-ozeti.json\`.
  */
-export type HaritaKaynagi = 'adres' | 'alt263' | 'urn157'
+export type HaritaKaynagi = 'karar' | 'adres' | 'alt263' | 'urn157'
 export type HaritaSatiri = readonly [eski: string, yeni: string, kaynak: HaritaKaynagi]
 
 export const HARITA_SATIRLARI: readonly HaritaSatiri[] = [
@@ -404,7 +463,8 @@ export function bekleyenlerMetni(karar, hedefsiz) {
  * - KARAR_BEKLIYOR: [eski, aday hedef, neden]. Aday hedef bir öneridir, karar gelene dek yönlendirme YOK.
  * - HEDEFSIZ: [eski, neden]. Neden kodları: urn157-410 (URN-157'de 410), alt263-prototipte-yok (prototipte karşılığı yok),
  *   alt263-prototipte-yok-karar-gerek, hedef-bayat (kaynak hedefi güncel adreslerde yok), urn157-eslesmeyen (URN-157
- *   eslesmeyen.txt), kaynakta-hedef-yok.
+ *   eslesmeyen.txt), vitrin-disi-kok (anahtar yeni sitenin panel/auth kökünde: hedefi olsa da anahtar olamaz),
+ *   kaynakta-hedef-yok.
  */
 export type KararBekleyen = readonly [eski: string, adayHedef: string, neden: string]
 export type HedefsizAdres = readonly [eski: string, neden: string]

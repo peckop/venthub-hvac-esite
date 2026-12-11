@@ -37,19 +37,20 @@
     }
   },
   "sayimlar": {
-    "harita": 384,
+    "harita": 386,
     "haritaKaynaga": {
+      "karar": 2,
       "adres": 4,
       "alt263": 158,
       "urn157": 222
     },
     "haritaDile": {
-      "tr": 237,
-      "en": 147
+      "tr": 238,
+      "en": 148
     },
     "urn157HedefiGuncellenen": 24,
     "geciciHedefli": 34,
-    "karar": 2,
+    "karar": 0,
     "hedefsiz": 76,
     "hedefsizNedene": {
       "alt263-prototipte-yok": 31,
@@ -61,17 +62,30 @@
       "urn157-eslesmeyen": 6
     },
     "yeniAdresleCakisanAnahtar": 9,
+    "vitrinDisiKokAnahtar": 0,
     "kaynakCatismasi": 2
   },
+  "kararGirdileri": [
+    {
+      "eski": "/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari",
+      "hedef": "/en/products/vortice-lineo-quiet",
+      "dayanak": "OPS 2026-12-11 (PR 2878): ALT-263 önerisi doğru. Ölçüm: prototip seri kaydı modeller 12 = adres.json model aile 12 (vortice-lineo-quiet); _aileler.json seri kimlikleri vortice-lineo-quiet ve vortice-lineo-quiet-es"
+    },
+    {
+      "eski": "/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari",
+      "hedef": "/tr/urunler/vortice-lineo-quiet",
+      "dayanak": "OPS 2026-12-11 (PR 2878): ALT-263 önerisi doğru. Ölçüm: prototip seri kaydı modeller 12 = adres.json model aile 12 (vortice-lineo-quiet); _aileler.json seri kimlikleri vortice-lineo-quiet ve vortice-lineo-quiet-es"
+    }
+  ],
   "siteHaritasiKapsami": {
-    "harita": 93,
+    "harita": 94,
     "yeni-adres-ayni-yol": 7,
-    "karar": 1,
+    "karar": 0,
     "hedefsiz": 0,
     "eksik": 0
   },
   "cikti": {
-    "harita.ts": "7d92605946ca541002db0ce501d5ee285bb061f8b9754d5f3ffdfb81444b8d8a",
-    "bekleyenler.ts": "80e7b77caa047a9c3f955ba423dea83150b5a22e3f8a004058cef65e0a53ea69"
+    "harita.ts": "986d2b7452d13cb5ac76872a4f8e0ccf8a27c9a89c305245d79950965383ad5b",
+    "bekleyenler.ts": "37a1b612c992c8aaafe4570cc4db29f9a33d546a977efbbb876593830706956c"
   }
 }

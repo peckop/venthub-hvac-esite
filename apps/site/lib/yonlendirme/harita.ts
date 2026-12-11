@@ -4,7 +4,7 @@
  * hedef: yeni sitenin yayında bir adresi, sorgusuz (adres şeması A7). Üç kaynak ve öncelik sırası: betiğin başlığı.
  * Kapı: INV-ADRES-HARITA-1 (`harita.test.ts`). Sayılar ve kaynak özetleri: `kaynak-ozeti.json`.
  */
-export type HaritaKaynagi = 'adres' | 'alt263' | 'urn157'
+export type HaritaKaynagi = 'karar' | 'adres' | 'alt263' | 'urn157'
 export type HaritaSatiri = readonly [eski: string, yeni: string, kaynak: HaritaKaynagi]
 
 export const HARITA_SATIRLARI: readonly HaritaSatiri[] = [
@@ -138,6 +138,7 @@ export const HARITA_SATIRLARI: readonly HaritaSatiri[] = [
   ['/en/products/vortice-lineo-250-quiet', '/en/products/vortice-lineo-quiet', 'urn157'],
   ['/en/products/vortice-lineo-315-quiet', '/en/products/vortice-lineo-quiet', 'urn157'],
   ['/en/products/vortice-lineo-kanal-fanlari', '/en/products/vortice-lineo', 'alt263'],
+  ['/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari', '/en/products/vortice-lineo-quiet', 'karar'],
   ['/en/products/vortice-nordik-hvls-hyperblade', '/en/products/vortice-vort-nordik-hvls', 'alt263'],
   ['/en/products/vortice-punto-evo-flexo-banyo-fanlari', '/en/products/vortice-punto-evo-flexo', 'alt263'],
   ['/en/products/vortice-radon-serisi-cati-fanlari', '/en/products/vortice-radon-range-roof', 'alt263'],
@@ -362,6 +363,7 @@ export const HARITA_SATIRLARI: readonly HaritaSatiri[] = [
   ['/tr/products/vortice-lineo-315-quiet', '/tr/urunler/vortice-lineo-quiet', 'urn157'],
   ['/tr/products/vortice-lineo-kanal-fanlari', '/tr/urunler/vortice-lineo', 'alt263'],
   ['/tr/products/vortice-lineo-quiet', '/tr/urunler/vortice-lineo-quiet', 'urn157'],
+  ['/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari', '/tr/urunler/vortice-lineo-quiet', 'karar'],
   ['/tr/products/vortice-nordik-hvls-hyperblade', '/tr/urunler/vortice-vort-nordik-hvls', 'alt263'],
   ['/tr/products/vortice-punto-evo-flexo', '/tr/urunler/vortice-punto-evo-flexo', 'urn157'],
   ['/tr/products/vortice-punto-evo-flexo-banyo-fanlari', '/tr/urunler/vortice-punto-evo-flexo', 'alt263'],

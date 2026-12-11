@@ -3,14 +3,14 @@
  * - KARAR_BEKLIYOR: [eski, aday hedef, neden]. Aday hedef bir öneridir, karar gelene dek yönlendirme YOK.
  * - HEDEFSIZ: [eski, neden]. Neden kodları: urn157-410 (URN-157'de 410), alt263-prototipte-yok (prototipte karşılığı yok),
  *   alt263-prototipte-yok-karar-gerek, hedef-bayat (kaynak hedefi güncel adreslerde yok), urn157-eslesmeyen (URN-157
- *   eslesmeyen.txt), kaynakta-hedef-yok.
+ *   eslesmeyen.txt), vitrin-disi-kok (anahtar yeni sitenin panel/auth kökünde: hedefi olsa da anahtar olamaz),
+ *   kaynakta-hedef-yok.
  */
 export type KararBekleyen = readonly [eski: string, adayHedef: string, neden: string]
 export type HedefsizAdres = readonly [eski: string, neden: string]
 
 export const KARAR_BEKLIYOR: readonly KararBekleyen[] = [
-  ['/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari', '/en/products/vortice-lineo-quiet', 'alt263-karar-gerek'],
-  ['/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari', '/tr/urunler/vortice-lineo-quiet', 'alt263-karar-gerek'],
+
 ]
 
 export const HEDEFSIZ: readonly HedefsizAdres[] = [

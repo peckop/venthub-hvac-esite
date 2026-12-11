@@ -87,6 +87,10 @@ kendisi görünür. Birleşik sözlük (PR #2874) girince `i18n/sozluk/tr.ts` ve
   kıyaslar). Kaynak sırası: prototip `adres.json` `yonlenSabit`, ALT-263 çekişme tablosu, URN-157 `eski-yeni.csv` (bayat hedefi
   ALT-263'ün tek anlamlı yeni adıyla güncellenir). `cevir` (eski SKU), `aile[*].yeniKimlik` ve `_sayim.yonlendirme` (2396, yalnız
   sayı) adres üretmez; ayrıntı betiğin başlığında.
+- Karar girdisi: kaynaklarda olmayan ya da kaynakla çelişen hedef tek yerde, betikteki `KARAR_GIRDILERI` (eski, hedef, dayanak) içinde
+  yazılır; en yüksek önceliktir, hedefi yayında olmayan ya da hiçbir kaynakta karşılığı bulunmayan girdi üreticiyi durdurur (bayat
+  karar sessiz kalmaz). Harita dosyası yine elle düzenlenmez. Vitrin dışı kökler (`/{tr,en}/panel*`, `/{tr,en}/auth*`) anahtar olamaz:
+  hem üretici hem kapı bunları reddeder (panel ve oturum adresleri vitrin haritasının işi değildir).
 - Haritaya GİRMEYENLER `bekleyenler.ts`: `KARAR_BEKLIYOR` (hedef kararı yok) ve `HEDEFSIZ` (410, prototipte karşılığı yok, panel ve
   oturum yolları, bayat hedef). Anahtarı yeni sitenin yaşayan adresi olan satır girmez (yeni adres yönlendirilemez). `?sku=` taşıyan
   URN-157 model satırları da girmez: proxy yalnız yola bakar ve hedefte sorgu yoktur (A7), bu yüzden aile yolunun kendi satırı
