@@ -13,6 +13,9 @@ Next 16.5 uygulaması, pnpm çalışma alanı üyesi (`@venthub/site`). Kökteki
 - `VENTHUB_YAYIN=canli` verilmedikçe her yanıt `X-Robots-Tag: noindex, nofollow` taşır. Başlık **derleme anında**
   sabitlenir (ölçüldü: çalışma zamanı ortam değişkeni etkisiz); açmak imaj derleme argümanıdır, Coolify ortamı değil.
   Açılınca panel rotaları için `noindex` ayrıca sürmelidir (geçiş günü işi);
+- imaj: `apps/site/Dockerfile` (bağlam depo kökü, süzgeç `Dockerfile.dockerignore`), `.github/workflows/yeni-site-imaj.yml`
+  ile `ghcr.io/<depo>-site` olarak itilir; Coolify'da ayrı uygulama (yeni.venthub.com.tr), dağıtım
+  `COOLIFY_YENI_SITE_UUID` depo değişkeniyle; sağlık ucu `/api/health`;
 - bağımlılık güncellemesi kökteki Dependabot girdisinden gelir (çalışma alanı üyesi; ayrı girdi pnpm'de desteklenmez).
 
 ## Parça sözleşmeleri (Dalga 0)
