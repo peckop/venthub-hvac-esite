@@ -1,0 +1,35 @@
+/* Örnek kiracı teması (sınav). Etkin olması için kök öğeye data-kiraci="ornek" verilir; vermeyen sayfa VentHub temasında kalır.
+   Kiracı teması yalnız token değerlerini değiştirir; bileşen dosyalarına dokunulmaz. İleride Supabase kiracı tablosundan üretilir. */
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap');
+[data-kiraci="ornek"]{
+  --primary-navy: 158 64% 22%; /* @kind color */
+  --brand-cyan: 158 64% 22%; /* @kind color */
+  --brand-cyan-ink: 158 64% 22%; /* @kind color */
+  --action-terracotta: 262 52% 50%; /* @kind color */
+  --action-terracotta-deep: 262 56% 44%; /* @kind color */ --action-terracotta-ink: 262 56% 38%; /* @kind color */
+  --pq-ton-3: 158 64% 22%; /* @kind color */
+  --surface-page: 40 22% 96%; /* @kind color */
+  --surface-card: 0 0% 100%; /* @kind color */
+  --surface-subtle: 40 22% 97.5%; /* @kind color */
+  --surface-inset: 40 16% 92%; /* @kind color */
+  --p2-tint: 152 30% 90%; /* @kind color */
+  --surface-dark-inset: 158 50% 30%; /* @kind color */
+  --text-strong: 160 30% 10%; /* @kind color */
+  --text-body: 160 12% 28%; /* @kind color */
+  --text-muted: 160 8% 40%; /* @kind color */
+  --text-on-dark-muted: 150 30% 89%; /* @kind color */ /* 11-03: koyu inset üstünde 4.65 (önce 4.21) */
+  --border-control: 40 10% 76%; /* @kind color */
+  --border-input: 40 10% 55%; /* @kind color */ /* 3.16:1 */
+  --border-hairline: 40 14% 86%; /* @kind color */
+  --border-row: 40 16% 91%; /* @kind color */
+  --font-sans: 'Figtree', system-ui, sans-serif;
+  --font-baslik: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+  --radius-dugme: 6px;
+  --radius-kart: 6px;
+  --radius-kart-buyuk: 10px;
+  --radius-kucuk: 4px;
+  --radius-panel: 6px 6px 0 0;
+  --sahne-ton-1: 40 16% 88%; /* @kind color */ --sahne-ton-2: 40 18% 94%; /* @kind color */ --sahne-ton-3: 40 22% 97.5%; /* @kind color */ --sahne-ton-4: 40 12% 80%; /* @kind color */
+  --sahne-ton-5: 40 14% 87%; /* @kind color */ --sahne-ton-6: 40 16% 92%; /* @kind color */ --sahne-ton-7: 40 18% 94%; /* @kind color */ --sahne-ton-8: 40 20% 95.5%; /* @kind color */
+  --sahne-ton-9: 40 20% 96%; /* @kind color */ --sahne-ton-10: 40 12% 83%; /* @kind color */ --sahne-ton-11: 40 16% 91%; /* @kind color */ --sahne-ton-12: 40 14% 87%; /* @kind color */ --sahne-ton-13: 40 22% 96.5%; /* @kind color */
+}

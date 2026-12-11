@@ -1,0 +1,365 @@
+/* Panel ölçüsü · iş ekranı (Recep 11-05: "VentHub ile buradaki kuralları ayrı tutalım; admin panel, ERP, mağaza kendi formatında olmalı").
+   Müşteri sitesi (SiteShell) vitrin ölçüsünde kalır: iri, ferah, dokunmaya göre. Kiracı paneli ve ERP (PanelShell, kökte [data-olcu="panel"]) masaüstünde iş ekranı ölçüsünü okur:
+   sık, düz, hızlı. Bileşene dokunulmaz; yalnız token değeri değişir. Kiracı teması panele girmez: renk, yazı ve köşe platformdan (katalog.js __vhPanel). Kaynak tablosu: surec/ds-karar-2026-11-05-panel-olcu.md.
+   Panel mobilde ([data-olcu="mobil"]) dokunma ölçüsünde kalır (44 px). Karar: surec/ds-karar-2026-11-05-panel-olcu.md */
+[data-olcu="panel"]{ --panel-icerik-max: none; /* @kind spacing */ /* 12-03 Recep: panel içeriği pencereyi doldurur (1440 site ölçüsü; geniş ekranda sağda boş alan kalıyordu) */ --ayar-sayfa: 880px; /* @kind spacing */ /* 11-20 Recep B1: ayar sayfası içerik genişliği (sağda ~300 px boşluk kalmaz) */ /* PanelShell masaüstünde kökte data-olcu="panel", mobilde "mobil" verir */
+  --hedef-min: 36px;                      /* masaüstü kontrol boyu (ERP standardı 32–36; fare ile basılır) */
+  --dugme-boy: 36px; --dugme-boy-sade: 36px; --dugme-yan: 14px;
+  --secim-boy: 36px; --rail-boy: 40px;
+  --radius-dugme: 6px; --radius-kucuk: 4px; --radius-kart: 8px; --radius-kart-buyuk: 10px;
+  --form-aralik: 12px; --space-stack: 10px; --space-card: 16px; --space-card-loose: 16px; --space-page: 24px;
+  --space-grid: 12px; --space-block: 20px; --kapak-ust: 12px; /* 11-06 "kart yerine çizgi": kart içi ve bölüm arası sık; sayfa üstü boşluğu dar */
+  --secim-tekrar: auto-fill; /* @kind other */ /* tur 16: 2–3 seçenekli kutular da dar ekranda alt satıra iner */ --secim-sutun: minmax(120px, max-content); /* @kind other */ --secim-sutun-cok: minmax(120px, max-content); /* @kind other */ /* 11-06 ayar kalıbı: seçim kutuları satırı doldurmaz (ERP ayar satırı) */
+  --sutun-isk: 64px; /* iskonto kademe sütunu (QuoteLineTable · 11-13): "%12,5" sığar */ --tablo-ilk: 200px; --sutun-orta: 112px; --sutun-rozet: 128px; --sutun-tutar-en: 136px; /* 11-06 liste kalıbı: panel tablosu 1000 px içinde kaymadan sığar */
+  --hucre-kenar: transparent; --hucre-zemin: transparent; /* 11-06 ERP ızgarası: tablo hücresi düz yazı gibi; üstüne gelince / odakta kutu (TextField hucre) */
+  --bolum-cizgi: var(--cizgi-ince) solid hsl(var(--border-hairline)); --bolum-cizgi-bosluk: 8px; /* bölüm başlığının altında ince çizgi (SectionHeading) */
+  --size-h1: 24px; --size-h2: 20px; --size-h3: 16px;
+  --size-body: 13px; --size-body-small: 13px; --size-caption: 13px; /* en küçük yazı 13 (CLAUDE.md §2) · 12-01 OPS-500 Recep: panel gövde 13 */
+  --alan-onek: 80px; /* @kind spacing */ /* 11-18: belge ön eki (2–3 harf) kutusu; numara seçimi 16 haneyi (FTR2026000000001) kesmesin */
+}
+/* Liste süzgeç satırı (11-08 · Stok · 11-11 site Belgeler de): arama kutusu + seçim kutusu; dar ekranda sarar. Yeni liste sayfaları bunu okur. */
+:root,[data-olcu="panel"],[data-olcu="mobil"]{
+  --suzgec-ara: 1 1 280px; /* @kind other */ --suzgec-ara-max: 420px; /* @kind spacing */ --suzgec-sec: 0 1 260px; /* @kind other */
+}
+/* Planlama (11-11 · Servis › Planlama): teknisyen × 7 gün ızgarası; dar ekranda yatay kayar. */
+[data-olcu="panel"],[data-olcu="mobil"]{
+  --izgara-planlama: minmax(140px, 1.2fr) repeat(7, minmax(120px, 1fr)); /* @kind other */ --planlama-min: 980px; /* @kind spacing */ --planlama-hucre: 64px; /* @kind spacing */
+}
+
+/* Ayar kalıbı (11-06 · panel-ekran-sistemi D): PanelShell kalip="ayar". TextField · SelectField · Segmented başlıklı hâlde satır olur: etiket 240 px solda, denetim sağda (en çok 420), satır arası ince çizgi. Mobilde (dar) alt alta döner: flex-wrap. */
+[data-kalip="ayar"]{ /* yalnız PanelShell kalip="ayar" verir; sitede yok */
+  --alan-yon: row; /* @kind other */
+  --alan-sar: wrap; /* @kind other */
+  --alan-hiza: center; /* @kind other */
+  --alan-etiket-esnek: 0 0 240px; /* @kind other */
+  --alan-kontrol-esnek: 1 1 280px; /* @kind other */
+  --alan-aciklama-girinti: 264px; /* @kind spacing */
+  --alan-satir-dolgu: 10px 0; /* @kind spacing */
+  --alan-satir-cizgi: var(--cizgi-ince) solid hsl(var(--border-row)); /* @kind other */
+  --ayar-kontrol-max: 420px; /* @kind spacing */
+}
+
+/* 11-23 OPS tur2 4: dar ekranda etiket denetimin üstüne iner; açıklama girintisi 0 (390'da 264 px girinti yazıyı 5–7 satıra sıkıştırıyordu). Sınır: etiket 240 + denetim 280 + ara 24 + kabuk dolgusu. */
+@media (max-width: 1046px){[data-kalip="ayar"]{--alan-aciklama-girinti: 0px; /* @kind spacing */}} /* 11-23 OPS tur3 3: 701–1000 px'te (yan menü açık) etiket yine üste iniyordu; sınır 1023 → 1046 (11-24 OPS tur6 4: alan 1047'de yan yana geçiyor) (11-24 OPS tur4 5: alan ve etiket 1046 px'e kadar alt alta; girinti onunla birlikte açılır) */
+[data-olcu="mobil"] [data-kalip="ayar"],[data-kalip="ayar"][data-olcu="mobil"]{--alan-aciklama-girinti: 0px; /* @kind spacing */}
+
+/* 11-19 tur 27 madde 8: ayar kalıbında alan ızgarası (çok alan yan yana, ör. hesap kodları) — alanlar satır olmaz, etiket üstte, hata metni kutunun altında. Izgara data-alan-izgara="ayar" taşır (tek [data-*] kapsamı; bileşen seçicisi değil). */
+[data-alan-izgara="ayar"]{--alan-yon: column; /* @kind other */ --alan-sar: nowrap; /* @kind other */ --alan-hiza: stretch; /* @kind other */ --alan-etiket-esnek: 0 0 auto; /* @kind other */ --alan-kontrol-esnek: 0 0 auto; /* @kind other */ --alan-aciklama-girinti: 0px; /* @kind spacing */ --alan-satir-dolgu: 0px; /* @kind spacing */ --alan-satir-cizgi: 0; /* @kind other */}
+
+/* Belge önizleme yazdırma (C-2 · 11-07): yalnız belge sayfası basılır; panel, araç çubuğu, gölge basılmaz. Kenar boşluğu sayfanın kendi iç boşluğu. */
+/* 12-03 kök neden (Recep: faturada Yazdır boş sayfa): bu kural belge önizleme sayfasında (BelgeOnizle, kabuksuz; Kurumsal Belgeler doc-page, data-belge-sayfa yok) da geçerliydi → her şey gizli basılıyordu. Artık yalnız panel kabuğu olan sayfada. */
+@media print{@page{size:A4;margin:0}body:has([data-panel-shell]) *{visibility:hidden !important}body:has([data-panel-shell]) :is([data-belge-sayfa],[data-belge-sayfa] *){visibility:visible !important}body:has([data-panel-shell]) [data-belge-sayfa]{position:absolute;left:0;top:0;max-width:none !important;box-shadow:none !important}[data-belge-onizleme]{position:static !important;overflow:visible !important}}
+
+/* 11-20 Recep A1 (kabuk-secenek-2026-11-20): kilitli belge (kesilmiş, onaylı) alanları düzenlenebilir kutu gibi görünmez; gri zemin, imleç ok. Not ve akış yazılabilir kalır (data-belge-acik). */
+[data-belge-kilit="evet"] :is(input,textarea,select):not([data-belge-acik] *):not([data-teklif-baslik] *):not([type="checkbox"]):not([type="radio"]){background:hsl(var(--surface-subtle)) !important;color:hsl(var(--text-body)) !important;cursor:default;border-style:dashed !important;border-color:hsl(var(--border-control)) !important} /* 11-21 OPS ek5 4: gri zemin karta göre 1,05:1 seçilmiyordu; kesik kenar "yazılamaz" işareti (kenar rengi kontrol kenarı, 3:1) */ /* 11-20 OPS ek4 11: alan bileşeni zemini satır içi yazıyor; kilit kuralı onu ezer */
+
+/* 11-26 E13 · turuncunun iki anlamı (TSR-49, F16): panelde uyarı rengi (--uyari-renk), sıradaki adım (--sirada-renk) ve birincil eylem (--eylem-ana) ayrı adlarla okunur; bileşen yedeği kiremit (bugünkü hâl, site değişmez).
+   f-127: karar 49b (Recep 4 Ara); seçenek bayrağı ve 49c silindi. Sayfa: surec/secenek-turuncu-2026-11-26.html */
+[data-panel-shell]{--uyari-renk: 38 92% 28%; /* @kind color */ /* f-127 A4 (Recep 4 Ara): 49b kalıcı — uyarı koyu amber #895906 · beyazla 6.0 */ --sirada-renk: var(--primary-navy); /* @kind color */}
+
+/* 11-26 TASARIM GT1: tablo başlığı panelde üst satırın (ModuleShell, 52 px) altına yapışır */
+[data-olcu="panel"]{--tablo-yapis: var(--kontrol-52, 52px); /* @kind spacing */}
+[data-olcu="mobil"]{--tablo-yapis: 0px; /* @kind spacing */}
+
+/* 11-27 TSR-54 · panel görsel dili (surec/ds-karar-2026-11-27-panel-gorsel-dil.md §4): işlev yazısı 14 (düğme, konum, sekme, menü, süzgeç), açıklama 13 (CLAUDE.md §2 alt sınır; cetvelin 12'si uygulanmaz), tablo başlığı 14 yarı kalın, satır 40 / sıkı 32, başlık satırı aynı boy, rozet normal harf. */
+[data-olcu="panel"]{--size-body-small: 13px; /* @kind font */ --size-tablo-bas: 12px; /* @kind font */ /* 12-01 OPS-500 Recep: gövde 13, tablo başlığı 12, daha küçük yok */ --tablo-bas-renk: var(--text-strong); /* @kind color */ --tablo-satir: var(--tablo-satir-yeni, 40px); /* @kind spacing */ --tablo-dolgu: var(--tablo-dolgu-yeni, 4px); /* @kind spacing */ /* tek satırlı hücre 40 px; iki satırlı (no + alt yazı) ~45 */ --tablo-satir-sik: 32px; /* @kind spacing */ --rozet-harf: none; /* @kind other */ --rozet-aralik: 0; /* @kind other */ --rozet-boy: var(--size-caption); /* @kind font */ --dugme-sade-boy: 14px; /* @kind font */ /* sade düğme de işlev yazısı */}
+[data-olcu="mobil"]{--size-tablo-bas: 14px; /* @kind font */ --tablo-bas-renk: var(--text-strong); /* @kind color */ --rozet-harf: none; /* @kind other */ --rozet-aralik: 0; /* @kind other */ --rozet-boy: var(--size-caption); /* @kind font */}
+
+/* 11-27 TSR-54 düzeltme 6: panelde H1 600 (800 ağırdı) */
+[data-olcu="panel"],[data-olcu="mobil"]{--weight-h1: 600; /* @kind font */}
+/* 11-27 TSR-54 D9: onay kutusu tek boy (liste ve belge satırı) */
+[data-olcu="panel"]{--onay-kutu: 18px; /* @kind spacing */}
+[data-olcu="mobil"]{--onay-kutu: 20px; /* @kind spacing */}
+/* 11-27 C 4.2: form çekmecesi tek genişlik */
+:root{--cekmece-gen: 520px; /* @kind spacing */}
+
+/* 11-28 OPS-426 · Yeni teklif görsel dili (önce bu ekran; kabul edilince bütün panel): telefonda da iş ekranı ölçüsü.
+   Görünür kontrol 36 px, köşe 6 px; basma alanı 44 (CLAUDE.md §2: görünür boy büyütülmez) — girişte üst/alt 4 px saydam kenar + iç çizgi, düğmede görünmez ::after.
+   Giriş yazısı telefonda 16 px kalır (iOS 16 px altında odakta sayfayı yakınlaştırıyor); etiket 13, gövde 14. */
+[data-panel-shell][data-olcu="mobil"]{--radius-kucuk: 6px; /* @kind radius */ --radius-dugme: 6px; /* @kind radius */ --radius-kart: 8px; /* @kind radius */ --size-body: 14px; /* @kind font */ --size-body-small: 14px; /* @kind font */ --form-aralik: 10px; /* @kind spacing */ --space-card: 12px; /* @kind spacing */ --space-block: 16px; /* @kind spacing */ --dugme-boy: 36px; /* @kind spacing */ --dugme-boy-sade: 36px; /* @kind spacing */ --dugme-yan: 14px; /* @kind spacing */}
+[data-panel-shell][data-olcu="mobil"] :is(input:not([data-cercevesiz]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select){border-style:solid!important;border-color:transparent!important;border-width:4px 1px!important;height:44px!important;box-sizing:border-box!important;background-clip:padding-box!important;box-shadow:inset 0 0 0 1px hsl(var(--border-input,var(--border-control)))!important;border-radius:var(--radius-kucuk)!important;transition:none!important /* 11-28 OPS zip 33 3: TextField'in box-shadow geçişi odak anındaki ölçümü (ve ilk kareleri) dinlenme değerinde tutuyordu; telefonda odak göstergesi anında */}
+[data-panel-shell][data-olcu="mobil"] :is(input:not([data-cercevesiz]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select):focus{box-shadow:inset 0 0 0 2px hsl(var(--primary-navy))!important;outline:none!important} /* 11-28 OPS zip 33 3 (kök neden, önizlemede ölçüldü): odak kuralı dinlenme kuralından az özgüldü (ikisi de !important; dinlenmedeki :not zinciri 0,7,1 > odak 0,4,1) → odakta hiçbir şey değişmiyordu. Odak ve hata kuralı dinlenmeyle aynı seçiciden türer */
+[data-panel-shell][data-olcu="mobil"] :is(input:not([data-cercevesiz]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select)[aria-invalid="true"]{box-shadow:inset 0 0 0 2px hsl(var(--alan-hata-renk))!important}
+/* 11-28 TSR-92: çerçevesi dış kutuda olan giriş (arama: simge + giriş tek kutu) — data-cercevesiz; telefon kuralı ona ikinci çerçeve çizmez (iç içe iki çerçeve, simge ile yazı arasında dikey çizgi). Odak göstergesi dış kutuda, masaüstü ve telefon aynı (Tahsilat'ta odakta gösterge yoktu). */
+[data-panel-shell] :has(> input[data-cercevesiz]:focus-visible),[data-panel-shell] :has(> input[data-cercevesiz]:focus){box-shadow:inset 0 0 0 1px hsl(var(--primary-navy)),0 0 0 1px hsl(var(--primary-navy))!important;border-color:hsl(var(--primary-navy))!important}
+/* düğmenin 44 basma katmanı Button'ın kendisinde (hit span); burada yalnız görünür boy */
+/* 11-28 B4: zincir adımı — basma alanı düğmenin kendi ::after'ı (elementFromPoint düğmeyi verir), iç yazı tıklamayı almaz */
+[data-zincir-adim]>*{pointer-events:none}
+
+/* 11-28 sık yerleşim G+F (varsayılan · surec/ds-karar-2026-11-28-sik-yerlesim.md): belge başı solda 300 px özellik sütunu (katlanır bölümler, etiket üstte), kalemler sağda. Eşik pencere değil iş alanı genişliği (kap sorgusu): menüler açıkken de kalemlere en az 640 px kalır. Telefonda ve dar iş alanında alt alta. */
+main[data-desen]{container-type:inline-size}
+@container (min-width:960px){[data-gf="1"]{display:grid!important;grid-template-columns:280px minmax(0,1fr);gap:var(--bosluk-12)!important;align-items:start}
+[data-gf="1"]>*{grid-column:2;min-width:0}
+[data-gf="1"]>[data-ozellik-sutun]{grid-column:1;grid-row:1 / span 30} /* iç kaydırma çubuğu yok: sütun sayfayla birlikte kayar */}
+/* 11-29 B2 iş sırası (0. liste 1): solda adım listesi 220 px, sağda kartlar alt alta. Dar kapta adım listesi gizli, kartlar sırayla. */
+[data-adim-nav]{display:none}[data-adim-cip]{display:none} /* 11-30 c-9 OPS-455 (Recep): telefonda adım çipi kalkar — alt sekmelerle aynı işi yapıyordu */
+@container (min-width:960px){[data-gf="2"]{display:grid!important;grid-template-columns:220px minmax(0,1fr);gap:var(--bosluk-16) var(--bosluk-20)!important;align-items:start}
+[data-gf="2"]>*{grid-column:2;min-width:0}
+[data-gf="2"]>[data-adim-nav]{display:flex;grid-column:1;grid-row:1 / span 30;position:sticky;top:var(--bosluk-16)}
+[data-gf="2"]>[data-adim-cip]{display:none}}
+[data-adim]{scroll-margin-top:var(--bosluk-16)}
+[data-adim-cip]::-webkit-scrollbar{display:none}
+[data-ozellik-sutun] details>summary{list-style:none}[data-ozellik-sutun] details>summary::-webkit-details-marker{display:none}
+[data-ozellik-sutun] details>summary::after{content:"▾";margin-left:auto;font-size:12px;color:hsl(var(--text-body))}[data-ozellik-sutun] details:not([open])>summary::after{content:"▸"}
+[data-ozellik-sutun] details>summary:focus-visible{outline:2px solid hsl(var(--primary-navy));outline-offset:-2px}
+
+/* 11-28 G+F kabuk (masaüstü): başlık satırı sık — sayfa başlığı h2 boyunda, alt satır yakın. Etkin yerleşim: başlık + şerit + içerik ilk ekranda. */
+main[data-gf-kabuk] [data-panel-sayfa-ust] h1,[data-gorsel="2"] main[data-gf-kabuk] [data-panel-sayfa-ust] [data-panel-geri]{font-size:var(--size-h2,22px)!important;line-height:1.2!important} /* 11-30: yeni görünümde kırıntı ("Ürünler /") başlıkla aynı boy ve satır (aynı kural) */
+@container (min-width:1280px){[data-gf="1"]{grid-template-columns:300px minmax(0,1fr)}}
+main[data-gf-kabuk] [data-panel-sayilar]{display:flex!important;flex-wrap:wrap;gap:var(--bosluk-4) var(--bosluk-24)!important}
+main[data-gf-kabuk] [data-panel-sayilar]>div:not([data-panel-sayi-dugme]){flex-direction:row!important;align-items:baseline;gap:var(--bosluk-6)!important}
+main[data-gf-kabuk] [data-panel-sayilar]>div:not([data-panel-sayi-dugme]) dd{font-size:var(--size-body-small)!important}
+main[data-gf-kabuk] [data-panel-sayilar] dt{white-space:nowrap!important}
+/* 11-29 0. liste 7: kullanıcı tercihi "ferah tablo" (hesap menüsü). Sık satır 32 → 40, normal 40 → 44 (site ölçüsü değil; panel içinde). */
+html[data-tablo="ferah"] [data-olcu="panel"],html[data-tablo="ferah"][data-olcu="panel"]{--tablo-satir-sik: 40px; /* @kind spacing */ --tablo-satir: 44px; /* @kind spacing */}
+/* 11-29 önizleme "yeni görünüm" (html[data-gorsel="2"], hesap menüsünden açılır · surec/oneri-panel-yerlesim-2026-11-29.md D2): kayıt başındaki akıllı düğmeler tek çerçevede bitişik şerit; sayı kalın, ad küçük. Bugünkü görünüm değişmez. */
+/* 11-29 Teklif formu Önerim 4 (surec/ds-karar-2026-11-29-teklif-formu-v4.md): ölçü cetvelindeki iki eksik. Aralık (--bosluk-*), hareket (--hareket-*, azaltılmış harekette 0) ve gölge (--shadow-ince · --shadow-overlay) zaten var; yeni değer yalnız bunlar. */
+[data-olcu="panel"],[data-olcu="mobil"]{--odak-golge: 0 0 0 3px hsl(var(--primary-navy) / .15); /* @kind other */ /* alan odağı: çerçeve petrol + yumuşak hale */ --shadow-pencere: 0 20px 60px hsl(var(--text-strong) / .28); /* @kind other */ /* ortadaki pencere (komut kutusu, benzetim, karşılaştırma); açılır menü --shadow-overlay */}
+/* 11-29 Önerim 4 form içi ("yeni görünüm" html[data-gorsel="2"] · surec/ds-karar-2026-11-29-teklif-formu-v4.md): adım listesi kalkar (alanlar açık, adım durumu sağ kutuda); sıradaki adım / bilgi kutusu sağ sütunda, sayfayla birlikte kayar. Bugünkü görünüm değişmez. */
+html[data-gorsel="2"] [data-adim-nav],html[data-gorsel="2"] [data-adim-cip]{display:none!important}
+@container (min-width:960px){html[data-gorsel="2"] [data-gf="2"]{grid-template-columns:minmax(0,1fr)!important}html[data-gorsel="2"] [data-gf="2"]>*{grid-column:1!important}}
+
+/* 11-29 Önerim 4: müşteri bölümünün alanları iki sütun (geniş kapta); dar kapta tek sütun */
+@container (min-width:960px){html[data-gorsel="2"] [data-adim="musteri"] details[data-oz="genel"]>:not(summary){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr)) /* 11-29 Recep: geniş ekranda auto-fit 3. sütun açıyordu (Yetkili/Yer sağa); karar iki sütun */;column-gap:var(--bosluk-32);align-items:start}}
+/* 11-29 Önerim 4 · P4 hareket: açılır menü ve pencere kısa, yumuşak açılır (azaltılmış harekette süre 0 · tokens/hareket.css). Yalnız yeni görünüm. */
+@keyframes vh-acil{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes vh-sol{from{opacity:0}to{opacity:1}}
+html[data-gorsel="2"] [data-panel-shell] [role="menu"],html[data-gorsel="2"] [data-panel-shell] [role="listbox"]{animation:vh-acil var(--hareket-hizli) var(--hareket-egri)}
+html[data-gorsel="2"] [data-panel-shell] [role="dialog"][aria-modal="true"]{animation:vh-sol var(--hareket-normal) var(--hareket-egri)}
+html[data-gorsel="2"] [data-panel-shell] [role="dialog"][aria-modal="true"]>div{animation:vh-acil var(--hareket-normal) var(--hareket-egri)}
+/* P7 ayrıntı: tablo satırında üstüne gelince zemin, seçili satır petrol açık; uzun ürün adı iki satırda kesilir */
+html[data-gorsel="2"] [data-ql-satir]{transition:background var(--hareket-hizli) var(--hareket-egri)}
+html[data-gorsel="2"] [data-ql-satir]:hover{background:hsl(var(--surface-inset) / .6)}
+html[data-gorsel="2"] [data-ql-satir][aria-selected="true"]{background:hsl(var(--p2-tint))!important}
+html[data-gorsel="2"] [data-erp-ustnav] a,html[data-gorsel="2"] [data-erp-ustnav] button{transition:background var(--hareket-hizli) var(--hareket-egri),color var(--hareket-hizli) var(--hareket-egri)}
+/* 11-29 sürüm karşılaştırma hücresi (PanelTeklif data-sk-tur): eklendi yeşil · çıkarıldı kırmızı · değişti amber */
+[data-sk-tur="yeni"]{background:hsl(var(--accent-air-green) / .12)}[data-sk-tur="cikti"]{background:hsl(var(--status-danger) / .08)}[data-sk-tur="degisti"]{background:hsl(var(--warn-amber) / .16)}
+/* 11-29 kontrol (Recep ekran görüntüsü): sağ sütunda bilgi kutusu ile durum yazısı yan yana düşüyordu (kutu 156 px, yazı sütun dışında) → alt alta, kutu tam genişlik; sıradaki adım başlığı ile sayı arası boşluk */
+
+html[data-gorsel="2"] [data-bilgi-kart] header,html[data-gorsel="2"] [data-bilgi-kart]>div:first-child{column-gap:var(--bosluk-6)}
+/* açık kayıt sekmesi: 140 px'te numara kesiliyordu ("TK-2026-00…") → yeni görünümde 184 (ModuleShell --sekme-gen) */
+html[data-gorsel="2"]{--sekme-gen:184px; /* @kind spacing */}
+/* 11-29 B4/B5 (Önerim 4 farkları): şablon seçimi formdan kalkar (+ Yeni › Şablondan teklif'te) · müşteri alanı ilk sırada · "Genel" aç/kapa başlığı ve bölüm numarası (1 · 2 · 3) gizlenir — bölüm adı kalır */
+html[data-gorsel="2"] [data-teklif-sablon]{display:none!important}
+html[data-gorsel="2"] details[data-oz="genel"]>summary{display:none!important}
+html[data-gorsel="2"] [data-adim-bas]>span[aria-hidden="true"]:first-child,html[data-gorsel="2"] [data-adim-bas] sc-if:first-child+sc-if>span[aria-hidden="true"]{display:none!important}
+html[data-gorsel="2"] [data-adim-bas]{min-height:calc(var(--hedef-min) - var(--bosluk-4))}
+/* 11-29 Recep (v4-27): yeni görünümün renkleri tokens/panel-gorunum.css içinde (kiracı temalarından ÖNCE yüklenir; kiracı teması üstüne yazar). */
+/* 11-29 G1 biçimler (Recep v4-27/31: beğenilen görselin çizgileri) — yalnız yeni görünüm, tek yer. Alan: etiket solda, değer sağda, altı çizgili · iri kayıt başlığı · gerçek sekme biçimi · dolu seçenek hapı · sağ sütunda ayrı kartlar */
+/* 11-29 G1 alan düzeni: belge başlığı iki sütun — solda taraf (müşteri · yetkili · sorumlu), sağda belge bilgisi (tarih · para). Dar pencerede tek sütun. */
+/* 12-01 d-14 OPS-501: teklif formu yerleşimi (çalışma alanı kartı, belge başlığı, iki sütun alanlar) tokens/belge.css'e taşındı; buradaki 20 kural silindi. Kalan teklif kuralları (iç sekme, kalem, koşullar, alt şerit, telefon) sonraki adımlarda taşınır. */
+@media (max-width:900px){html[data-gorsel="2"] [data-panel-shell] [data-teslim-odeme]{grid-template-columns:minmax(0,1fr)!important}html[data-gorsel="2"] [data-panel-shell] [data-teklif-baslik]{grid-template-columns:minmax(0,1fr)}html[data-gorsel="2"] [data-panel-shell] [data-teklif-baslik]>div:has([data-belge-para]){grid-column:1;grid-row:auto}}
+/* 11-29 G1 ikinci tur: seçenek hapları dar ve ayrı (görsel 01: TL · USD · EUR) — şerit zemini yok, seçili dolu petrol, öteki gömülü gri */
+/* 11-29 G2 liste sol sütun kuralı (sayaç sekmeleri ızgarayla sol sütuna) 12-01 d-11'de kaldırıldı: liste kabuğu tek ayar (data-liste-kabuk="yan" + FilterRail, tokens/tablo.css). Bu kuralı yalnız Teklifler'in eski hâli (teklif dışı belge listeleri) alıyordu. */
+/* 11-30 OPS (02 · 964): görünüm sekmesi çoksa (5+) tek satırda yatay kayar, arama ve süzgeçler alt satırda (önce sekmeler iki satıra sarıyordu, araç 3 satır) */
+@media (max-width:1099.98px){html[data-gorsel="2"] [data-panel-shell]:not([data-olcu="mobil"]) [data-liste-arac]>[role="tablist"]:has(>button:nth-child(5)){flex:1 1 100%!important;flex-wrap:nowrap!important;overflow-x:auto!important}}
+/* 11-29 G2b rozet (referans/gemini-2026-11-29/02): panelin yeni görünümünde durum rozeti dolu hap. Sitede 10-26 kararı (zeminsiz, ince çerçeve) geçerli kalır. Kontrast: petrol+beyaz 9.6 · kırmızı+beyaz 5.9 · gri zemin+koyu yazı ≥ 9 */
+/* 11-29 G1 tek kart (Recep v4-41 · referans/gemini-2026-11-29/01): belge formu tek beyaz kartta — başlık alanları, kalemler, koşullar aynı kartın bölümleri; bölümler ince çizgiyle ayrılır, bölüm adı sekme başlığı gibi altı çizgili. Yazı bir kademe iri. */
+html[data-gorsel="2"] [data-panel-shell]{font-size:var(--size-body)}
+html[data-gorsel="2"] [data-panel-shell] [data-vh-panel-teklif] [data-gf]>:is([data-adim],sc-if,div)[data-adim],html[data-gorsel="2"] [data-panel-shell] [data-vh-panel-teklif] [data-gf] [data-adim]{border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important}
+html[data-gorsel="2"] [data-panel-shell] [data-vh-panel-teklif] [data-adim="musteri"]>[data-adim-bas]{display:none!important}
+html[data-gorsel="2"] [data-panel-shell] [data-vh-panel-teklif] [data-adim="musteri"] details{border:0!important}
+html[data-gorsel="2"] [data-panel-shell] [data-vh-panel-teklif] [data-adim]:not([data-adim="musteri"])>[data-adim-bas]{padding:0!important;border-bottom:1px solid hsl(var(--border-hairline))!important;min-height:var(--hedef-min)}
+html[data-gorsel="2"] [data-panel-shell] [data-vh-panel-teklif] [data-adim]:not([data-adim="musteri"])>[data-adim-bas] :is(h2,h3){box-shadow:0 2px 0 0 hsl(var(--primary-navy));color:hsl(var(--primary-navy));padding:var(--bosluk-8) 0;font-size:var(--size-body)!important}
+/* 11-29 G1 kayıt başı (01): iri kayıt no ve Rev çipi kartın içinde; kabuktaki başlık satırı yeni görünümde kırıntı görevi görür (küçük, kalın) */
+/* 11-29 G1 yan sütun: kartlar alt alta, yana taşmaz (şerit kipinde sarma kapalı); veri yokken de kart yeri sabit */
+/* 11-29 G1 yan kart satır: sütun kipinde kartlar arası çizgi yerine ayrı kart (kenarlı); üst boşluk kart içi */
+/* 11-29 G1 tablo ve üst satır (Recep ekran görüntüsü v4-45 · görsel 01/05): kalem tablosu kutusuz (yalnız başlık altı çizgi) · boş hâl ortada · hızlı ekleme kesik çizgili kutu · açık kayıt satırı ince */
+html[data-gorsel="2"] [data-panel-shell] [data-teklif-ekle] input[role="combobox"]{border:1px dashed hsl(var(--border-input))!important;border-radius:var(--bosluk-6)!important;background:hsl(var(--surface-card))!important}
+html[data-gorsel="2"] [data-panel-shell] [data-teklif-ekle] input[role="combobox"]:focus{border-style:solid!important;border-color:hsl(var(--primary-navy))!important}
+/* 11-29 G1 kart sarma: sütun kipindeki bilgi kartında satırlar yana sarmaz */
+/* 11-29 G1 kontrol + işlem satırı (Recep "tamam yap" · görsel 01/05): başlık satırı kırıntı olur ("Teklifler / kayıt"); aşama oku işlem düğmeleriyle aynı satırda, sağda; her adım çerçeveli ok. Dar pencerede bugünkü alt alta düzen kalır. */
+
+/* 11-29 G1 sekme kesilmez: açık kayıt sekmesinde ad tam yazılır (üst sınır presentation'da) */
+/* 11-29 G1 alt sekmeler (Recep v4-48 · görsel 01/12): belge formunda bölümler sekme — Kalemler · Teslim ve ödeme · Koşullar · Diğer · Not. Seçili sekmenin bölümü görünür; aç/kapa başlıkları ve bölüm adları gizlenir. PDF ayarı "Diğer" sekmesinde. Alttaki "Gönder" bölümü gizli (ana düğme üstte, eksikler sağ kartta). Telefon ve eski görünümde data-alt boş: bugünkü düzen. */
+html[data-gorsel="2"] [data-panel-shell] [data-gf]:not([data-alt=""]) :is([data-adim="kalemler"],[data-adim="kosullar"])>[data-adim-bas],html[data-gorsel="2"] [data-panel-shell] [data-gf]:not([data-alt=""]) [data-adim="kosullar"] details>summary,html[data-gorsel="2"] [data-panel-shell] [data-gf]:not([data-alt=""]) [data-adim="gonder"]{display:none!important}
+html[data-gorsel="2"] [data-panel-shell] [data-gf]:not([data-alt=""]):not([data-alt="kalemler"]) [data-adim="kalemler"],html[data-gorsel="2"] [data-panel-shell] [data-gf][data-alt="kalemler"] [data-adim="kosullar"]{display:none!important}
+html[data-gorsel="2"] [data-panel-shell] [data-gf]:not([data-alt=""]) [data-adim="kosullar"] details{border:0!important}
+html[data-gorsel="2"] [data-panel-shell] [data-gf]:not([data-alt=""]) [data-adim="kosullar"] details::details-content{content-visibility:visible!important;display:block!important;block-size:auto!important}
+html[data-gorsel="2"] [data-panel-shell] [data-gf][data-alt="teslim"] [data-adim="kosullar"] details:not([data-oz="teslim"]),html[data-gorsel="2"] [data-panel-shell] [data-gf][data-alt="kosul"] [data-adim="kosullar"] details:not([data-oz="kosul"]),html[data-gorsel="2"] [data-panel-shell] [data-gf][data-alt="diger"] [data-adim="kosullar"] details:not([data-oz="diger"]):not([data-oz="pdf"]),html[data-gorsel="2"] [data-panel-shell] [data-gf][data-alt="not"] [data-adim="kosullar"] details:not([data-oz="not"]){display:none!important}
+/* 11-29 G1 kırıntı hizası (Recep ekran görüntüsü v4-49: "Teklifler /" ile kayıt adı farklı yükseklikte): ikisi aynı satır, aynı boy */
+/* 11-29 G1 yoğunluk (Recep v4-50 "aynısını yap" · yan yana karşılaştırma): görseldeki sıklık — alan satırı 28 px, tablo başlığı 32 px, sağ sütun dar, kart içi boşluk küçük, taslak bandı tek ince satır. ÇELİŞKİ (Recep'e söylendi): panel kontrol yüksekliği kuralı 36 px (11-06); burada görünür alan 28 px (WCAG alt sınırı 24 px üstünde). Yalnız belge formu başlık alanları. */
+html[data-gorsel="2"] [data-panel-shell] [data-vh-panel-teklif]{gap:var(--bosluk-8)!important}
+html[data-gorsel="2"] [data-panel-shell] :is([data-taslak-bandi],[data-uyari-bandi]){min-height:0!important;padding:var(--bosluk-4) var(--bosluk-12)!important;font-size:var(--size-caption)!important;border-radius:var(--bosluk-6)}
+/* 11-29 G1 son tur (Recep "eksik bırakma" · görsel 01/05): Proje · Yer · Geçerlilik üstte (masaüstü; teslim sekmesindeki asılları gizlenir, telefon ve eski görünümde yerinde) · müşteri seçilmemişse alan vurgulu çerçeve · iri Genel toplam · boş tabloda liste ikonu */
+@media (min-width:700px){ /* 11-29 Recep ("soldaki 4 satır 2'ye indi", 964 px): Proje · Yer başlıkta 1100 altında da (önce 1100 sınırı vardı) */
+
+html[data-gorsel="2"] [data-panel-shell]:not([data-olcu="mobil"]) [data-gf]:not([data-alt=""]) [data-ust-asil]{display:none!important}
+}
+@media (min-width:1100px){
+}
+/* 11-29 G1 arama şeritte (görsel 01/05): geniş pencerede arama kutusu petrol şeridin içinde, sağda; menüye yer açılır. Dar pencerede bugünkü yerinde. */
+
+
+/* 11-29 G1 kalan 2 (görsel 01/05/11) + Recep v4-53: kontrol satırında bilgi çipleri (Proje · Görüşme · Revizyon), sağ sütunda Bilgi / Akış sekmesi, alan yanındaki "+" kare ve aynı hizada */
+/* 11-29 v4-56 (görsel 01/05): sağ sütun sırası Tarih · Geçerlilik · Para birimi */
+/* 11-29 G1 teklif son yerleşim (görsel 00/01/05 · Recep "teklif ekranı resimlerine göre tamamla"): sağ sütun Tarih · Geçerlilik · Para · Sorumlu; geçerlilik seçiliyse tek satır; hızlı ekleme solda dar, toplamlar sağda aynı satır; bilgi çipleri kontrol satırının ortasında */
+@media (min-width:1100px){html[data-gorsel="2"] [data-panel-shell]:not([data-olcu="mobil"]) [data-adim="kalemler"]{flex-direction:row!important;flex-wrap:wrap!important;align-items:flex-start;column-gap:var(--bosluk-32)!important}
+html[data-gorsel="2"] [data-panel-shell] [data-adim="kalemler"]>*{flex:1 0 100%;min-width:0}
+}
+/* 11-29 Recep v4-59 (müşteri seçilince satır kayıyordu): kod + "Cari özeti" satırı yeni görünümde yok — ad alanda, özet sağdaki Müşteri özeti kartında */
+[data-kutu-akis]{--alan-yon: column; /* @kind other */ --alan-hiza: stretch; /* @kind other */ --alan-etiket-esnek: 0 0 auto; /* @kind other */ --alan-kontrol-esnek: 1 1 auto; /* @kind other */} /* sağ sütun akışı dar: alan etiketi üstte (ayar ızgarası [data-alan-izgara] ile aynı yöntem) */
+/* 11-29 G1 görsel 12 (1. adım): "Teslim ve ödeme" sekmesi boş kalıyordu (teklifte sevk/vade alanı yok). Teslim ve Ödeme koşulları bu sekmede, Koşullar sekmesinde kalanlar (garanti, montaj, kur, genel). Yapılandırılmış alanlar + ödeme planı: 2. adım. */
+html[data-gorsel="2"] [data-panel-shell] [data-gf][data-alt="teslim"] [data-adim="kosullar"] details[data-oz="kosul"]{display:block!important}
+html[data-gorsel="2"] [data-panel-shell] [data-gf][data-alt="teslim"] [data-teklif-kosul] [data-kt]:not([data-kt="teslim"]):not([data-kt="odeme"]),html[data-gorsel="2"] [data-panel-shell] [data-gf][data-alt="kosul"] [data-teklif-kosul] :is([data-kt="teslim"],[data-kt="odeme"]){display:none!important}
+/* 11-29 Recep v4-66 (fatura ekran görüntüsü "hizalama sorunu mu var"): (1) kayıt adı kartta yazıyorsa üstteki alt satır (cari · Rev · son değişiklik) tekrar ve "Faturalar /" kırıntısını aşağı itiyordu → gizli; (2) geçerliliği olmayan belgede (fatura, sipariş) sağ sütunda boş satır kalıyordu → Sorumlu bir satır yukarı */
+/* 11-29 v4-64: pencere içindeki sayfa (?yan=1 · yeni ürün iş penceresi, yan yana görünüm) yalnız içerik: üst şerit, modül menüsü, açık kayıt sekmeleri, sol şerit yok */
+[data-panel-shell][data-gomulu] :is([data-erp-ust],[data-erp-ustnav],[data-erp-sekmeler],[data-erp-serit],[data-erp-menu],[data-erp-mobil-ust],[data-erp-alt-nav]){display:none!important}
+/* 11-29 Recep v4-67 (sipariş ekranı): uzun belge zincirinde işlem düğmeleri alt alta diziliyordu → düğmeler tek satır, kendi genişliğinde; zincir kalan yerde, sığmazsa kendi içinde kayar */
+
+/* 11-29 Recep v4-67: Proje · Yer her zaman sol sütunda (siparişte Yer sağa kaçıyordu) */
+/* 11-29 Recep v4-68 "hangi sekmede olduğum belli olmuyor": seçili açık kayıt sekmesi üstte petrol çizgi + beyaz + kalın; ötekiler gri yazı */
+/* 11-29 yeniden yapı D: belge formunun alan biçimi token'la (TextField · SelectField · FieldLabel · Segmented okur). Önce 14 !important kural. Görsel 01: altı çizgili alan, 28 px satır, düz etiket, ayrı dolu haplar. */
+[data-ozellik-sutun],[data-kayit-govde]{--etiket-iki-nokta: var(--belge-iki-nokta); /* @kind other */ --alan-kenar: var(--belge-alan-kenar); /* @kind other */ --alan-kenar-alt: var(--belge-alan-kenar-alt); /* @kind other */ --alan-kose: var(--belge-alan-kose); /* @kind radius */ --alan-zemin: var(--belge-alan-zemin); /* @kind color */ --alan-boy: var(--belge-alan-boy); /* @kind spacing */ --alan-yazi: calc(var(--size-body) + var(--belge-acik)); /* @kind font */ --etiket-boy: calc(var(--size-body) + var(--belge-acik)); /* @kind font */ --etiket-agirlik: var(--belge-etiket-agirlik); /* @kind font */ --etiket-renk: var(--belge-etiket-renk); /* @kind color */ --alan-yeni-gen: var(--belge-alan-yeni-gen); /* @kind spacing */ --alan-yeni-kenar: var(--belge-alan-yeni-kenar); /* @kind other */ --alan-yeni-zemin: var(--belge-alan-yeni-zemin); /* @kind color */ --hap-kap-zemin: var(--belge-hap-kap-zemin); /* @kind color */ --hap-dolgu: var(--belge-hap-dolgu); /* @kind spacing */ --hap-gen: var(--belge-hap-gen); /* @kind spacing */ --hap-sutun: var(--belge-hap-sutun); /* @kind spacing */ --hap-boy: var(--belge-hap-boy); /* @kind spacing */ --hap-min: var(--belge-hap-min); /* @kind spacing */ --hap-kose: var(--belge-hap-kose); /* @kind radius */ --hap-yan: var(--belge-hap-yan); /* @kind spacing */ --hap-zemin: var(--belge-hap-zemin); /* @kind color */ --hap-secili-zemin: var(--belge-hap-secili-zemin); /* @kind color */ --hap-secili-yazi: var(--belge-hap-secili-yazi); /* @kind color */ --hap-secili-golge: var(--belge-hap-secili-golge); /* @kind other */} /* değerler yalnız yeni görünümde tanımlı (panel-gorunum.css --belge-*); değilse bileşenin varsayılanı */
+/* 11-30 OPS (07): kilitli (salt okunur) seçim alanında açılır ok çizilmez — SelectField'in oku denetimin hemen ardından gelir */
+[data-panel-shell] select:disabled + svg,[data-panel-shell] input:disabled ~ svg{display:none}
+/* 11-30 OPS (07, ekranda): belge formunda kilit aria-disabled + readonly ile (disabled değil) — ok, kesik çizgi, gri zemin ve kırmızı yıldız kilitliyken çizilmez; alan düz metin gibi durur */
+[data-vh-panel-teklif] span:has(> :is(input,select)[aria-disabled="true"]) > svg{display:none}
+[data-vh-panel-teklif][data-belge-kilit="evet"] :not([data-belge-acik]) span[aria-hidden="true"][style*="--field-required"]{display:none} /* 11-30 B-1: kilitli belgede zorunlu yıldızı (FieldLabel) yok; açık kalan bölüm (data-belge-acik: not, akış) hariç */
+[data-vh-panel-teklif][data-belge-kilit="evet"] [data-belge-acik] span[aria-hidden="true"][style*="--field-required"]{display:inline}
+[data-vh-panel-teklif] :is(input,select)[aria-disabled="true"]{border-color:transparent!important;border-style:solid!important;background:transparent!important;padding-left:0!important;cursor:default}
+[data-vh-panel-teklif] div:has(> div > span > :is(input,select)[aria-disabled="true"]) > div > span > span[aria-hidden="true"] + span[aria-hidden="true"],[data-vh-panel-teklif] div:has(> span > :is(input,select)[aria-disabled="true"]) > span > span[aria-hidden="true"] + span[aria-hidden="true"]{display:none}
+/* 11-30 OPS (07): alçak pencerede yapışkan toplam kalem tablosunu örtüyordu → yalnız 900 px ve üstü yükseklikte yapışkan; yapışkanken kâr özeti girmez (sağ sütunda Kâr özeti kartı var), satırlar sık */
+/* 11-30 OPS (07 · Recep penceresi ~500 px): belge formunda dikey boşluklar kısıldı, alan gizlenmedi — kabuk üst dolgu 12→4, başlık/şerit/form arası 12→6, şerit düğme satırı 44→36 (panel kontrol), form kartı dolgu 12→6 ve iç aralık 8→4, tablo başlığı satırla aynı boy; boş toplam şeridi (fiyatsız belge) çizilmez */
+html[data-gorsel="2"] main[data-gf-kabuk]>div:has(> [data-panel-sayfa-ust]){padding-top:var(--bosluk-4)!important;gap:var(--bosluk-4)!important}
+html[data-gorsel="2"] main[data-gf-kabuk] [data-panel-komsu] button{margin-block:calc((var(--kontrol-28, 28px) - var(--hedef-min)) / 2)!important} /* ‹ › düğmesi boyu ve basma alanı aynı (36); satıra 28 px yer kaplar */
+html[data-gorsel="2"] main[data-gf-kabuk] [data-komut-seridi] [role=tabpanel]{min-height:var(--hedef-min)!important}
+/* 11-30 B-15b basma alanı: alt sekme görünür 28, basma 36 (CLAUDE.md erişilebilirlik). Sekme kabı yatay kaydırma için taşanı kesiyordu → görünmez katman 28'de kalıyordu. Sığmayan sekme zaten ⋯ menüsünde, kap kesmez; katman --hedef-min (alttaki/üstteki alana taşmaz). */
+html[data-gorsel="2"] main[data-gf-kabuk] [role=tablist][data-etkin="sekme"]{overflow:visible!important}
+html[data-gorsel="2"] main[data-gf-kabuk] [role=tablist][data-etkin="sekme"] [role=tab]>span[aria-hidden="true"]:first-child{height:var(--hedef-min)!important;min-height:100%!important}
+html[data-gorsel="2"] main[data-gf-kabuk] [role=tablist][data-etkin="sekme"] [role=tab]{z-index:1}
+html[data-gorsel="2"] main[data-gf-kabuk] :not([data-alt-sekmeler])>[role=tablist][data-etkin="sekme"] [role=tab]>span[aria-hidden="true"]:first-child{transform:translateY(calc(-50% - var(--cizgi-ince)))!important} /* kayıt sekmesi (36) alt çizgisinin 1 px'i alttaki öğenin altında kalıyor; katman 1 px yukarıda tamamlanır, alttaki şerit sekmesine girmez */ /* bütün sayfa sekmeleri (alt sekmeler, kayıt sekmeleri): proje kartında 35 ölçüldü (kap 1 px kesiyordu) */
+/* 11-30 B-15b basma alanı: şerit satırı 44→36 olunca şerit sekmesinin (28) 36'lık katmanı alttaki düğme satırına giriyordu (basma 34); şerit düğmesi görünür 32, katmansızdı (basma 32). Düğme satırı üstten 4 px (36 + 4) ve düğmeye 36'lık katman: ikisi üst üste binmez, kırıntıya dokunulmaz. */
+html[data-gorsel="2"] main[data-gf-kabuk] [data-komut-seridi] [role=tabpanel]{box-sizing:border-box;min-height:calc(var(--hedef-min) + var(--bosluk-4))!important;padding-top:var(--bosluk-4)!important} /* 4 + 36: sekme katmanı (sekmenin 4 px altına iner) ile düğme katmanı üst üste binmez */
+html[data-gorsel="2"] main[data-gf-kabuk] [data-komut-seridi] div:has(>[data-serit-komut]){padding-block:var(--bosluk-2);margin-block:calc(-1 * var(--bosluk-2))} /* düğme sırası sığdırma ölçümü için taşanı kesiyor; katmana 2 px yer */
+html[data-gorsel="2"] main[data-gf-kabuk] [data-serit-komut]{position:relative}
+html[data-gorsel="2"] [data-panel-shell] [data-alan-yeni]::after{content:"";position:absolute;top:0;bottom:0;left:min(0px, calc((var(--alan-yeni-gen, 36px) - var(--hedef-min)) / 2));right:min(0px, calc((var(--alan-yeni-gen, 36px) - var(--hedef-min)) / 2))} /* 11-30 B-6: alan yanındaki + görünür 28, basma genişliği 28'di; katmanla 36 */
+html[data-gorsel="2"] main[data-gf-kabuk] [data-serit-komut]::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--hedef-min);transform:translateY(-50%)}
+/* 11-30 B-15b basma alanı: belge/kayıt alanındaki haplar (para birimi, geçerlilik) görünür --hap-boy (22), satır aralığı 28; kap kesince katman 23'te kalıyordu (24 altı). Kap kesmez, katman satır boyuna (28) tamamlanır — iki hap satırı alt alta olduğundan 36 komşu satıra taşar; 36 için satır 36 olmalı (karar 12, Recep). */
+html[data-gorsel="2"] [data-panel-shell] :is([data-ozellik-sutun],[data-kayit-govde],[data-vh-panel-teklif]) [role=tablist]:has(>[data-etkin="kip"]){overflow:visible!important}
+html[data-gorsel="2"] [data-panel-shell] :is([data-ozellik-sutun],[data-kayit-govde],[data-vh-panel-teklif]) [data-etkin="kip"]>span[aria-hidden="true"]:first-child{height:var(--kontrol-28, 28px)!important;min-height:100%!important} /* hap içi 45'lik katman alt alta iki hap satırında üstteki satırın basma alanını yiyordu */
+html[data-gorsel="2"] [data-panel-shell] :is([data-ozellik-sutun],[data-kayit-govde],[data-vh-panel-teklif]) [data-etkin="kip"]::after{top:min(0px, calc((var(--hap-boy, 28px) - var(--kontrol-28, 28px)) / 2));bottom:min(0px, calc((var(--hap-boy, 28px) - var(--kontrol-28, 28px)) / 2))}
+/* 11-30 OPS (07): her yükseklikte sabit, tek satır ince şerit — solda hızlı ekle, sağda Ara toplam · KDV · Genel toplam (en çok 48 px); TL karşılığı ve kâr şeritte yok (sağ sütunda) */
+/* 11-30 Recep (görsel 02): yeni görünümde liste satırı 37 px tek satır (36 denetim + 1 çizgi) */
+[data-gorsel="2"]{--tablo-satir-yeni: 37px; /* @kind spacing */ --tablo-dolgu-yeni: 0px; /* @kind spacing */}
+/* 11-30 kayıt kartı gövdesi (görsel 06 · ürün kartı, sonra müşteri kartı): tek beyaz kartın içinde bölümler düz (iç kart çerçevesiz), bölüm başlığı gövde boyunda + ince çizgi; alanlar belge formunun altı çizgili dili (yukarıdaki ortak kapsam). Yalnız yeni görünüm. */
+[data-kayit-govde]{--kart-kenar: var(--kayit-ic-kenar); /* @kind other */ --kart-dolgu: var(--kayit-ic-dolgu); /* @kind spacing */ --kart-zemin: var(--kayit-ic-zemin); /* @kind color */ --bolum-baslik-boy: var(--kayit-bolum-boy); /* @kind font */ --bolum-baslik-agirlik: var(--kayit-bolum-agirlik); /* @kind font */} /* değerler yalnız yeni görünümde tanımlı (panel-gorunum.css --kayit-*); değilse bileşenin varsayılanı */
+/* 11-30 ürün kartı (görsel 06): seçili küçük fotoğraf */
+[data-urun-foto] img[data-secili="evet"]{outline:2px solid hsl(var(--primary-navy))!important}
+
+/* 11-30 OPS (09 · B5): önizlemedeki "mobil" düğmesi pencere genişliği değişmeden telefon düzeni ister; genişlik kuralları pencereye bakıyordu (sol kutu açık, iki sütun). Geniş pencere kuralları [data-olcu="mobil"] kabukta uygulanmaz; dar pencere kuralları mobil kabukta da uygulanır. */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-teklif-baslik]{grid-template-columns:minmax(0,1fr)}html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-teklif-baslik]>div:has([data-belge-para]){grid-column:1;grid-row:auto}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-teklif-baslik]>div:has([data-belge-para]),html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-teklif-baslik]>[data-alan-sorumlu]{grid-column:1;grid-row:auto!important}
+/* 11-30 OPS (09 telefon · Recep onayı): belge formu telefonda — hiçbir düğme/alan kalkmaz, yalnız yer ve boy */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-kalip="kurucu"]>[data-kurucu-baglam]{order:2} /* sağ kutu kartları (Sıradaki adım, Bağlı belgeler…) formun altında; önce form 1529 px'te başlıyordu */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-satir]{flex-wrap:nowrap!important;align-items:center!important;min-width:0}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] main h1{white-space:nowrap!important;flex:none!important;overflow:visible!important} /* 11-30 OPS: numara hiç kesilmez */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-sayfa-ust]>div>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-sekme-satir]{flex-wrap:nowrap!important;flex-direction:column;align-items:stretch!important;gap:var(--bosluk-4)!important}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-erp-timeline="sik"]{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-erp-timeline="sik"]>li{flex:none}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-alt-sekmeler] [role=tab]{min-height:var(--hedef-min)!important}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-alt-sekmeler]{overflow-x:auto;scrollbar-width:none}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] :is([data-teklif-baslik],[data-teslim-odeme]){grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--kolon-mini)),1fr))!important;column-gap:var(--bosluk-12)!important} /* 11-30 c-10 OPS: Teslim ve ödeme alanları üst belge alanlarıyla aynı düzen */ /* üst alanlar iki sütun; 360'ta sığmayan tam satır */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-teklif-baslik]>div:has([data-belge-para]){grid-column:1/-1!important;grid-row:auto!important}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-teklif-ekle]{border:var(--cizgi-ince) dashed hsl(var(--primary-navy));border-radius:var(--radius-kucuk);padding:var(--bosluk-4) var(--bosluk-8)} /* hızlı ekle: kesik çizgili tek kutu */
+/* 11-30 OPS (09 · 2. tur): başlık — numara tek satır, durum hapı "Cari · Rev" satırında, Özet ▾ başlık satırının sağında, sekme ile zincir bitişik */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-sayfa-ust]{position:relative;row-gap:var(--bosluk-4)!important}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-satir]>div>div{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;flex-wrap:wrap!important;align-items:center!important;column-gap:var(--bosluk-8)!important;row-gap:var(--bosluk-2)!important;min-width:0}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-satir]>div>div>div{display:contents!important}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-satir] h1{order:1}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-satir] [data-panel-komsu]{order:2;margin-left:auto}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-satir] [data-panel-rozet]{order:3}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-satir]>div>div>span{order:4;flex:1 1 0!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-ozet]:has([aria-expanded="false"]){position:absolute;top:calc(var(--hedef-min) + var(--bosluk-20));right:0;left:auto!important;flex:none!important;width:auto!important;z-index:2} /* ikinci satırda (durum · cari) sağda; ‹ › üst satırda kalır, üst üste binmez */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-ozet]>div>button{min-width:var(--hedef-min);justify-content:flex-end;color:hsl(var(--primary-navy))!important;font-size:var(--size-body-small)!important} /* 11-30 OPS (09 son tur · 4): "Özet ▾" yazılı, basma 44 */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-sekme-satir]{gap:0!important}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-sekme-satir]>[data-kaydir]{min-height:var(--hedef-min)}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-sekme-satir]>[data-erp-timeline="sik"]{margin-top:var(--bosluk-6)!important} /* 11-30 c-2 B-1: zincir Özet ▾ basma alanının altından başlar */ /* 11-30 c-2 OPS B-1: Özet ▾ (44) sekme satırından taşıp zincirin son adımına biniyordu (Özet 33–38 · son adım 33–37 basma); sekme satırı en az 44 */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-erp-timeline="sik"]{overflow-y:hidden!important;overscroll-behavior-x:contain} /* dikey kaydırma sayfaya geçer */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-kayit-bas]{display:none!important} /* gri şerit başlığı tekrar ediyordu; bilgi başlıkta ve Özet'te */
+/* üst alanlar: masaüstündeki sade altı çizili alan; kilitli alan düz yazı */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-vh-panel-teklif] [data-ozellik-sutun] span:has(>:is(input,select,textarea)){border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-vh-panel-teklif] [data-ozellik-sutun] :is(input:not([data-cercevesiz]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,[role=combobox]){border-width:0 0 var(--cizgi-ince)!important;border-color:hsl(var(--border-hairline))!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;padding-left:0!important}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-vh-panel-teklif] [data-ozellik-sutun] :is(input:not([data-cercevesiz]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,[role=combobox])[aria-disabled="true"]{border-bottom-color:transparent!important} /* özgüllük: telefon kutu kuralı (satır 80) :not() zinciriyle yüksek; aynı zincirle geçilir */
+/* toplam: iki satır (Ara toplam · KDV / Genel toplam), taşma yok */
+/* masaüstü yol satırı: numara kesilmez; yer darsa önce proje çipi, sonra öbür çipler kısalır */
+html[data-gorsel="2"] [data-panel-shell]:not([data-olcu="mobil"]) [data-panel-sayfa-ust]:has(>[data-panel-sayilar]){grid-template-columns:max-content minmax(0,1fr) max-content!important}
+html[data-gorsel="2"] [data-panel-shell]:not([data-olcu="mobil"]) [data-panel-sayfa-ust]>[data-panel-sayilar]{max-width:100%!important;min-width:0;overflow:hidden}
+html[data-gorsel="2"] [data-panel-shell]:not([data-olcu="mobil"]) [data-panel-sayfa-ust]>[data-panel-sayilar]>*{min-width:0;flex-shrink:1}
+html[data-gorsel="2"] [data-panel-shell]:not([data-olcu="mobil"]) [data-panel-sayfa-ust]>[data-panel-sayilar]>:first-child{flex-shrink:9}
+html[data-gorsel="2"] [data-panel-shell]:not([data-olcu="mobil"]) [data-panel-sayfa-ust]>[data-panel-sayilar] :is(dd,dt,span){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-adim-cip]{padding-block:var(--bosluk-6)!important;margin-block:calc(-1 * var(--bosluk-6))!important} /* 11-30 OPS (09): adım çipi görünür 32, basma 44 (kaydırma kabı katmanı kesmesin) */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-adim-cip] button{position:relative}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-adim-cip] button::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--hedef-min);transform:translateY(-50%)}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-ozellik-sutun] [data-etkin="kip"]>span[aria-hidden="true"]:first-child{height:var(--hedef-min)!important;min-height:0!important} /* 11-30 OPS (09): telefonda hap (TL · USD · EUR) basma 44; önce katman 68 px üstteki Tarih alanına biniyordu (basma 22) */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-ozellik-sutun] [data-etkin="kip"]::after{content:none!important}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-ozellik-sutun] :is(input,select){position:relative;z-index:1} /* hap katmanı alanın üstüne binerse alan önde kalır */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-erp-timeline="sik"]{padding-block:var(--bosluk-6)!important;margin-block:calc(-1 * var(--bosluk-6))!important}
+/* 11-30 OPS (09 son tur · 1): telefonda üst alanlarda etiket solda kalınca değer kutusu 40 px'e iniyordu (Sorumlu, Yetkili, Müşteri "boş" görünüyordu; değer kayıp değildi). İki sütunlu ızgarada etiket üstte, değer tam genişlik. */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] :is([data-teklif-baslik],[data-teslim-odeme]) [style*="--alan-yon"]{flex-direction:column!important;align-items:stretch!important;flex-wrap:nowrap!important;gap:var(--bosluk-2)!important;min-width:0} /* alan kökü (TextField · SelectField · Segmented): etiket üstte */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] :is([data-teklif-baslik],[data-teslim-odeme]) [style*="--alan-yon"]>*{flex-basis:auto!important;min-height:0} /* sütun yönünde yatay flex-basis yüksekliğe dönüyordu (hücre 142 px) */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-teklif-baslik]>div:has([data-belge-para]){display:contents!important} /* 11-30 OPS (09 son tur · 2): Tarih ve Para ayrı hücre (iki sütun) */
+/* 11-30 OPS (09 son tur · 3): boş tablo kuralı (32 px dolgu + 48 px simge) telefonda kalem kartına da uyuyordu — "ortada boş kutu" ve 178 px kart; boş durum kuralı yalnız liste satırı olmayan öğede */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-uyari-bandi]:not(:focus){max-height:var(--hedef-min);overflow:hidden;justify-content:center;cursor:pointer}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-uyari-bandi]:not(:focus)>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* 11-30 OPS (09 son tur · 6): kilit bandı tek satır; dokununca (odak) tamamı; bilgi silinmez */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-sekme-satir]>[data-kaydir]{padding-right:calc(var(--hedef-min) + var(--bosluk-32))!important;box-sizing:border-box} /* 11-30 OPS: "Özet ▾" sekme satırının en sağında; sekmeler (Teklif · Akış) onun altına girmez */
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-ozet]:has([aria-expanded="false"]),html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-ozet]:has([aria-expanded="false"])>div{width:max-content!important;max-width:var(--kolon-mini)!important}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-ozet]:has([aria-expanded="false"]) button{width:auto!important;padding-inline:var(--bosluk-8)!important} /* 11-30 OPS: Özet düğmesi 308 px genişliğe yayılıp Teklif/Akış sekmelerinin üstüne biniyordu; içerik kadar, sağda */
+
+/* 12-03 Masa ızgarası (VHMasaDuzen): bileşen boyu kullanıcı seçimi (Dar 4 · Geniş 8 · Tam 12 sütun); sürüklenen bileşen soluk. Değer çalışma anında, kural tek yerde. */
+[data-masa-boy="4"]{grid-column:span 4}[data-masa-boy="8"]{grid-column:span 8}[data-masa-boy="12"]{grid-column:span 12}[data-masa-suruk="1"]{opacity:.5}
+@container (max-width:960px){[data-masa-boy="4"],[data-masa-boy="8"]{grid-column:span 12}}
+/* Masa katla düğmesi: başlık satırının sağı (başlığın sağ yazısı — sayı — düğmenin soluna çekilir; üst üste binmez) · simge düğmesi, çizgisiz, üstüne gelince petrol kenar */
+[data-masa-katlanir="1"]>section div:has(>div>h2){padding-right:calc(var(--hedef-min) + var(--bosluk-4));box-sizing:border-box} /* başlık kökü (SectionHeading) — x-import sarmalayıcısı display:contents olduğundan :first-child tutmuyordu (Recep 12-03 görsel: ok "2 iş bekliyor" üstünde) */
+[data-masa-katla-dugme]{width:var(--hedef-min);height:var(--hedef-min);display:inline-flex;align-items:center;justify-content:center;padding:0;border:var(--cizgi-ince) solid transparent;border-radius:var(--radius-kucuk);background:transparent;color:hsl(var(--text-body));cursor:pointer}[data-masa-katla-dugme]:hover,[data-masa-katla-dugme]:focus-visible{border-color:hsl(var(--primary-navy));color:hsl(var(--primary-navy))}
+/* Masa düzenle simgesi: sayfa başlığı satırının sağında (ayrı satır açmaz); kap yüksekliği 0, düğme başlık satırına çıkar */
+[data-masa-duzen-dugme]{position:absolute;right:0;bottom:var(--bosluk-16);z-index:2}
+/* 12-03 Önizle düğmesi basılı: sağ önizleme sütunu açıkken dolu petrol (listedeki Önizleme ile aynı) */
+html[data-onizle-acik="1"] [data-onizle-dugme]{background:hsl(var(--primary-navy))!important;border-color:hsl(var(--primary-navy))!important;color:hsl(var(--text-on-dark))!important}
+/* f-73 (Recep 3.6 önizleme): dar yazı tipi tek yer; yazı dosyası tokens/panel-gorunum.css içe aktarımından */
+:root{--font-dar: 'Roboto Condensed', 'Onest', system-ui, sans-serif; /* @kind font */}
+/* f-93 Recep: Masa gösterge paneli önizlemesi — Mevcut'taki her bileşen aynen (Düzenle: taşı · boy · katla · gizle çalışır), görünüşü gösterge: her bileşen beyaz kartta, modüller iri kutu (simge üstte), Yönetim özeti iri sayı kutuları (RecordSummary iri). Başvuru referans/gemini 04-masa + 15-satis-ozet. Seçim Recep'te; seçilince ortak parçaya taşınır. */
+[data-masa-moduller][data-masa-gorunum="pano"]{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))!important;gap:var(--bosluk-12)!important}
+[data-masa-moduller][data-masa-gorunum="pano"] [data-masa-modul]{flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:var(--bosluk-6)!important;min-height:calc(var(--hedef-min) * 2.5)!important;border-radius:var(--radius-kart-panel)!important;box-shadow:var(--shadow-ince)}
+[data-masa-moduller][data-masa-gorunum="pano"] [data-masa-modul] img{width:var(--simge-32)!important;height:var(--simge-32)!important}
+[data-masa-moduller][data-masa-gorunum="pano"] [data-masa-modul] b{font-size:var(--size-body)!important}
+[data-masa-dz-arac][data-masa-gorunum="pano"]{display:none!important} /* göstergede başlık satırı yok: Düzenle / Düzenlemeyi bitir tarih satırının sağında (aynı yer, iki durumda) */
+/* f-93 Gün özeti göstergesi: seçili kutu ters (petrol zemin, beyaz yazı); boş bölüm sakin (sayı gövde rengi) */
+[data-gp-gun-kutu][aria-pressed="true"]{background:hsl(var(--primary-navy))!important;border-color:hsl(var(--primary-navy))!important;color:hsl(var(--text-on-dark))!important}
+[data-gp-gun-kutu][aria-pressed="true"] [data-gp-gun-cubuk]{background:hsl(var(--text-on-dark))!important}
+[data-gp-gun-kutu][data-bos="true"]:not([aria-pressed="true"]) [data-gp-gun-n]{color:hsl(var(--text-body))}
+/* f-93 Recep "tekdüze, premium hissettirsin": gösterge katmanları ve geçişler. Katman 1 para kutuları (beyaz, iri) · katman 2 iş sayıları (tonlu zemin) · modüller simge rozetli · üstüne gelince kalkar + gölge · açılışta sırayla belirir (azaltılmış harekette yok). */
+@keyframes vh-gp-gir{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+[data-gp-ozet] [data-kayit-ozet]>*,[data-masa-moduller][data-masa-gorunum="pano"] [data-masa-modul],[data-masa-izgara][data-masa-gorunum="pano"]>[data-masa-bilesen],[data-gp-gun-kutu],[data-gp-tarih]{transition:transform var(--hareket-normal) var(--hareket-egri),box-shadow var(--hareket-normal) var(--hareket-egri),border-color var(--hareket-normal) var(--hareket-egri),background-color var(--hareket-normal) var(--hareket-egri)}
+[data-gp-ozet] [data-kayit-ozet]>button:hover,[data-masa-moduller][data-masa-gorunum="pano"] [data-masa-modul]:hover,[data-gp-gun-kutu]:hover{transform:translateY(-2px);box-shadow:var(--shadow-kart-hover)!important}
+[data-gp-ozet] [data-kayit-ozet]:first-child>*{padding:var(--bosluk-16) var(--bosluk-20)!important}
+[data-gp-ozet] [data-kayit-ozet]:last-child>*{background:hsl(var(--surface-subtle))!important;box-shadow:none!important}
+[data-gp-ozet] [data-kayit-ozet]:last-child>:hover{background:hsl(var(--surface-card))!important}
+[data-gp-ozet] [data-kayit-ozet]>[data-uyari="true"]{background:hsl(var(--action-terracotta-deep) / .06)!important;border-color:hsl(var(--action-terracotta-deep) / .35)!important}
+[data-masa-moduller][data-masa-gorunum="pano"] [data-masa-modul] img{box-sizing:content-box;padding:var(--bosluk-10);border-radius:50%;background:hsl(var(--p2-tint));transition:background-color var(--hareket-normal) var(--hareket-egri)}
+[data-masa-moduller][data-masa-gorunum="pano"] [data-masa-modul]:hover img{background:hsl(var(--surface-inset))}
+@media (prefers-reduced-motion:no-preference){[data-gp-ozet] [data-kayit-ozet]>*,[data-masa-moduller][data-masa-gorunum="pano"] [data-masa-modul],[data-masa-izgara][data-masa-gorunum="pano"]>[data-masa-bilesen],[data-gp-gun-kutu]{animation:vh-gp-gir var(--hareket-yavas,400ms) var(--hareket-egri) both}
+:is([data-kayit-ozet],[data-masa-moduller],[data-masa-izgara],[data-gp-gun]>div)>:nth-child(2){animation-delay:40ms}:is([data-kayit-ozet],[data-masa-moduller],[data-masa-izgara])>:nth-child(3){animation-delay:80ms}:is([data-kayit-ozet],[data-masa-moduller],[data-masa-izgara])>:nth-child(4){animation-delay:120ms}:is([data-kayit-ozet],[data-masa-moduller],[data-masa-izgara])>:nth-child(5){animation-delay:160ms}:is([data-kayit-ozet],[data-masa-moduller],[data-masa-izgara])>:nth-child(n+6){animation-delay:200ms}
+[data-gp-ozet] [data-kayit-ozet]:last-child>*{animation-delay:220ms}}
+[data-gp-gun-cubuk][data-oran="0"]{width:0%!important}[data-gp-gun-cubuk][data-oran="1"]{width:10%!important}[data-gp-gun-cubuk][data-oran="2"]{width:20%!important}[data-gp-gun-cubuk][data-oran="3"]{width:30%!important}[data-gp-gun-cubuk][data-oran="4"]{width:40%!important}[data-gp-gun-cubuk][data-oran="5"]{width:50%!important}[data-gp-gun-cubuk][data-oran="6"]{width:60%!important}[data-gp-gun-cubuk][data-oran="7"]{width:70%!important}[data-gp-gun-cubuk][data-oran="8"]{width:80%!important}[data-gp-gun-cubuk][data-oran="9"]{width:90%!important}[data-gp-gun-cubuk][data-oran="10"]{width:100%!important} /* oran onda bir adım (şablonda stil deliği yok) */
+/* f-93 Recep "Gün özeti ötekilerle ahenkli değil": Gün özeti kutuları Finans/Operasyon kutularıyla aynı dil — bileşen kartı kalkar (kart içinde kart yok), kutular sayfa zemininde; köşe, dolgu, gölge, ad yazısı RecordSummary iri ile aynı */
+[data-masa-izgara][data-masa-gorunum="pano"]>[data-masa-bilesen="gun"]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;padding:0!important}
+[data-gp-gun-kutu]{border-radius:var(--radius-kart)!important;padding:var(--bosluk-14) var(--bosluk-16)!important;min-height:0!important;gap:var(--bosluk-4)!important;box-shadow:var(--shadow-ince)}
+[data-gp-gun-kutu]>span:first-child{font-size:var(--size-body)!important}
+[data-gp-gun]>[role="group"]{gap:var(--bosluk-12)!important}
+[data-gp-gun-ayrinti]{background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline))!important;border-radius:var(--radius-kart);padding:var(--bosluk-16)!important;box-shadow:var(--shadow-ince)}
+/* f-93 Recep "aynı mantık bütün kutulara + açılan satır listesi + bütün sayfa ahenk": göstergede tek kart dili — bileşenin dış kartı yok; içerik kartı ([data-kart], Card) Finans kutularıyla aynı köşe/gölge/dolgu, üstüne gelince kalkar. Başlıklar aynı boy. Sıradaki işler çipleri kutu. Açılan tablolar (DataTable) aynı dil: başlık satırı tonlu, satır üstünde petrol tonu, rakam hizalı. */
+[data-masa-izgara][data-masa-gorunum="pano"] [data-kart]{border-radius:var(--radius-kart)!important;box-shadow:var(--shadow-ince)!important;transition:transform var(--hareket-normal) var(--hareket-egri),box-shadow var(--hareket-normal) var(--hareket-egri)}
+[data-masa-izgara][data-masa-gorunum="pano"] [data-kart]:hover{box-shadow:var(--shadow-kart-hover)!important}
+[data-masa-izgara][data-masa-gorunum="pano"]>[data-masa-bilesen]>section,[data-masa-izgara][data-masa-gorunum="pano"]>[data-masa-bilesen]>sc-if>section{gap:var(--bosluk-10)!important}
+[data-masa-izgara][data-masa-gorunum="pano"] [data-masa-cipler]{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:var(--bosluk-8)!important;padding-bottom:var(--bosluk-12)!important}
+[data-masa-izgara][data-masa-gorunum="pano"] [data-masa-cipler]>*{justify-content:flex-start!important;min-height:calc(var(--hedef-min) * 1.3)!important;padding:0 var(--bosluk-14)!important;border-radius:var(--radius-kart)!important;background:hsl(var(--surface-subtle))!important;border:var(--cizgi-ince) solid hsl(var(--border-hairline))!important;font-weight:600}
+[data-masa-izgara][data-masa-gorunum="pano"] [data-masa-cipler]>[aria-pressed="true"]{background:hsl(var(--primary-navy))!important;border-color:hsl(var(--primary-navy))!important;color:hsl(var(--text-on-dark))!important}
+/* f-94 Recep "açılan alt liste farklı dil konuşuyor": Masa'ya özel DataTable ve iş satırı görünüşü kalktı; açılan liste bütün ERP listeleriyle aynı (DataTable kendi görünüşü), satırlar Kaldığın yerden ile aynı (şablonda) */
+[data-masa-izgara][data-masa-gorunum="pano"] [data-gp-gun-ayrinti]>b{display:flex;align-items:center;gap:var(--bosluk-8);font-size:var(--size-h3)!important}
+[data-masa-izgara][data-masa-gorunum="pano"] [data-masa-katli]{box-shadow:var(--shadow-ince);transition:transform var(--hareket-normal) var(--hareket-egri),box-shadow var(--hareket-normal) var(--hareket-egri),border-color var(--hareket-normal) var(--hareket-egri)}
+[data-masa-izgara][data-masa-gorunum="pano"] [data-masa-katli]:hover{transform:translateY(-2px);box-shadow:var(--shadow-kart-hover)}
+/* f-100 Recep: Masa modül kutusu Düzenle kipinde sürüklenir */
+[data-masa-modul][data-masa-modul-tasinir="true"]{cursor:grab;border-style:dashed}
+[data-masa-modul][data-masa-suruk="1"]{opacity:.5}

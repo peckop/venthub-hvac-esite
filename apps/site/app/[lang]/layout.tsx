@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { DILLER, dilMi } from '@/lib/dil'
+import '../globals.css'
 
 /**
  * Kök düzen (ALT-261 iskelet): `<html lang>` dil önekinden gelir. Dil öneki dışındaki ilk parça 404'tür;
