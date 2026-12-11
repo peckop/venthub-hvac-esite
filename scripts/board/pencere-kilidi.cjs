@@ -266,16 +266,17 @@ function gelenKaydet(roller, simdi = Date.now(), dosya = gelenDosyasi()) {
 const istemSinifi = require('./istem-sinifi.cjs')
 
 // Recep'in OLMAYAN metin blokları: kanca/araç/yardımcı enjeksiyonları. Bunlar Recep sözü sayılmaz.
-const ENJEKSIYON_BLOKLARI = [
-  /<system-reminder[\s\S]*?<\/system-reminder[^>]*>/gi,
-  /<cross-session-message[\s\S]*?<\/cross-session-message[^>]*>/gi,
-  /<task-notification[\s\S]*?<\/task-notification>/gi,
-  /<local-command-caveat[\s\S]*?<\/local-command-caveat>/gi,
-  /<local-command-stdout[\s\S]*?<\/local-command-stdout>/gi,
-  /<command-(?:name|message|args)>[\s\S]*?<\/command-(?:name|message|args)>/gi,
-  /<ci-monitor-event[\s\S]*?<\/ci-monitor-event>/gi,
-  /<side-sessions-event[\s\S]*?<\/side-sessions-event>/gi,
-]
+// ARC-352/380: zarf etiketleri ortak sınıflayıcıdan gelir (yerel liste yok); yeni zarf türü otomatik buraya da girer.
+const PENCERE_MESAJI = istemSinifi.ZARFLAR.find((z) => z[1] === 'pencere-mesaji')[0]
+const MESAJ_ACILISI = istemSinifi.ZARFLAR.filter((z) => z[1] === 'pencere-mesaji' || z[1] === 'alt-ajan').map((z) => z[0])
+// Eski davranış aynen: açılışta `\b` YOK (önek varyantı da blok sayılır), kapanışta `[^>]*` yalnız sistem hatırlatması ve
+// departman mesajında; diğerlerinde tam `</etiket>` (eşleşmeyen kapanış → açılıştan sonrası kesilir, daha sıkı yön).
+const GEVSEK_KAPANIS = new Set(['system-reminder', PENCERE_MESAJI])
+const ENJEKSIYON_BLOKLARI = ['system-reminder', ...istemSinifi.ZARF_ETIKETLERI].map(
+  // Slash komutu etiketleri özniteliksiz tam `<etiket>` ister (eski davranış; öznitelikli açılış kapanmamış sayılıp sonrası kesilir).
+  (e) => new RegExp(`<${e}${istemSinifi.SLASH_ETIKETLERI.includes(e) ? '>' : ''}[\\s\\S]*?<\\/${e}${GEVSEK_KAPANIS.has(e) ? '[^>]*' : ''}>`, 'gi'),
+)
+const ENJEKSIYON_ACILISI = new RegExp(`<(?:${['system-reminder', ...istemSinifi.ZARF_ETIKETLERI].join('|')})\\b`, 'i')
 
 /**
  * İstemden Recep'in kendi yazdığı kısmı bırakır.
@@ -296,10 +297,10 @@ function recepMetni(istem) {
   if (istemSinifi.makineTuru(m)) return ''
   // Önce TAM enjeksiyon blokları atılır, sonra ilk departman mesajı açılışından kesilir, sonra kapanmamış herhangi bir
   // enjeksiyon açılışından itibaren her şey atılır (kapanmamış blok Recep metni olarak sızmasın; güvenlik incelemesi turu 2).
-  const ilk = m.search(/<(?:cross-session-message|agent-message)\b/i)
+  const ilk = m.search(new RegExp(`<(?:${MESAJ_ACILISI.join('|')})\\b`, 'i'))
   if (ilk >= 0) m = m.slice(0, ilk)
   for (const re of ENJEKSIYON_BLOKLARI) m = m.replace(re, ' ')
-  const acik = m.search(/<(?:system-reminder|task-notification|local-command-caveat|local-command-stdout|command-(?:name|message|args)|ci-monitor-event|side-sessions-event)\b/i)
+  const acik = m.search(ENJEKSIYON_ACILISI)
   if (acik >= 0) m = m.slice(0, acik)
   return m.replace(/\s+/g, ' ').trim()
 }
@@ -336,8 +337,8 @@ function recepSozu(istem) {
 function gelenMesajlar(istem, secenek = {}) {
   const roller = []
   const metin = String(istem || '')
-  const ac = /<cross-session-message\b([^>]*)>/gi
-  const kapa = /<\/cross-session-message[^>]*>/gi
+  const ac = new RegExp(`<${PENCERE_MESAJI}\\b([^>]*)>`, 'gi')
+  const kapa = new RegExp(`<\\/${PENCERE_MESAJI}[^>]*>`, 'gi')
   let konum = 0
   // YALNIZ en dıştaki başlıklar. Gönderenin kontrol ettiği kapanış etiketine güvenilmez: iki başlık arasında kapanış
   // etiketi bulunsa da, gövdede (ilk kapanıştan sonra) başka bir kapanış daha varsa ya da araya gömülü açılış girerse
@@ -352,7 +353,7 @@ function gelenMesajlar(istem, secenek = {}) {
     const k = kapa.exec(metin)
     konum = k ? kapa.lastIndex : metin.length
     const govde = metin.slice(ac.lastIndex, k ? k.index : metin.length)
-    const sahteIc = /<\/?cross-session-message\b/i.test(govde)
+    const sahteIc = new RegExp(`<\\/?${PENCERE_MESAJI}\\b`, 'i').test(govde)
     if (!ilkMi) break // yalnız İLK başlık güvenilir: sonrası sahte kapanış etiketiyle üretilmiş olabilir
     ilkMi = false
     if (sahteIc) continue

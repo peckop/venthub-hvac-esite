@@ -235,7 +235,7 @@ describe('INV-ISTEM-SINIFI-1 · SABOTAJ', () => {
 
 /**
  * Statik kol: zarf etiketi adı kod satırında yalnız sınıflayıcıda yazılır. Aşağıdaki sayılar 8 Aralık 2026'da kalan
- * yerel desenlerdir (bir kısmı blok ya da gövde soyar; pencere kilidi ve söz defteri taşıması ARC-352, ARC-380).
+ * yerel desenlerdir (bir kısmı blok ya da gövde soyar; pencere kilidi 9 Aralık'ta taşındı, ARC-352/380).
  * Sayı yalnız AZALIR: yeni satır ya da yeni dosya kırmızıdır; taşınan satırın sayısı burada düşürülür.
  * Sınır (dürüstlük, kazara kopyayı yakalar): sayım satır bazlıdır (borçlu satıra eklenen etiket görünmez), yalnız
  * .js/.cjs/.mjs taranır (Python ve TS betikleri dışarıda), parçalanmış dize ve genel `<[a-z-]+>` deseni yakalanmaz.
@@ -243,7 +243,6 @@ describe('INV-ISTEM-SINIFI-1 · SABOTAJ', () => {
 const YEREL_DESEN_BORCU: Record<string, number> = {
   '.claude/hooks/hafiza-sorusu-yonlendirme.cjs': 1, // kasıtlı yedek: sınıflayıcı yüklenemezse
   '.claude/hooks/son-konusma-dokumu.cjs': 2,
-  'scripts/board/pencere-kilidi.cjs': 12,
   'scripts/board/recep-sozu-defteri.cjs': 1,
   'scripts/hijyen/hafiza-enjeksiyonu.cjs': 2,
 }
@@ -270,6 +269,22 @@ describe('INV-ISTEM-SINIFI-1 · statik kol: tüketicide yeni yerel etiket deseni
 
   it('kalan yerel desen sayısı kayıtlı borçla birebir', () => {
     expect(yerelDesenler(dosyalar)).toEqual(YEREL_DESEN_BORCU)
+  })
+
+  it('pencere kilidi: her zarf etiketi sınıflayıcıdan türer (blok atılır, kapanmamış açılıştan sonrası atılır)', () => {
+    const s = req(SINIF) as { ZARF_ETIKETLERI: string[]; ZARFLAR: Array<[string, string]> }
+    const etiketler = s.ZARF_ETIKETLERI
+    const zarfTuru = (e: string) => s.ZARFLAR.find((z) => z[0] === e)?.[1] ?? ''
+    for (const e of etiketler) {
+      // Blok atılır AMA bloktan sonraki Recep metni korunur (blok listesi boşalırsa kapanmamış-açılış kesmesi 'selam'ı korur, 'tamam' kaybolur).
+      // Departman mesajı ve alt ajan raporu AÇILIŞTAN itibaren komple atılır (ARC-213/345); diğerleri yalnız blok.
+      const mesaj = ['pencere-mesaji', 'alt-ajan'].includes(zarfTuru(e))
+      expect(kilit.recepMetni(`selam <${e}>gizli</${e}> tamam`), e).toBe(mesaj ? 'selam' : 'selam tamam')
+    }
+    // Önek varyantı (gerçek zarf adı değil) eski davranışla aynı: blok sayılır, gövde Recep metnine sızmaz.
+    expect(kilit.recepMetni('selam <system-reminderx>baslat</system-reminderx> tamam')).toBe('selam tamam')
+    // kapanmamış açılış: sonrası Recep metni sayılmaz
+    for (const e of etiketler) expect(kilit.recepMetni(`selam <${e}>gizli`), e).toBe('selam')
   })
 
   it('SABOTAJ: yeni bir tüketici kendi listesini yazarsa sayım değişir; yorum satırı sayılmaz', () => {
