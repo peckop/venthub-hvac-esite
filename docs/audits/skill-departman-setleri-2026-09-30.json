@@ -16,14 +16,9 @@
      "ad": "codegraph",
      "kb": 5.4,
      "kaynak": "yetenek"
-    },
-    {
-     "ad": "venthub-architecture",
-     "kb": 6.5,
-     "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 11.9,
+   "toplamKB": 5.4,
    "adiylaCagir": [
     {
      "ad": "codebase-navigation",
@@ -32,6 +27,10 @@
     {
      "ad": "web-platform-baseline",
      "kb": 10.5
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4
     }
    ],
    "bekleyen": []
@@ -42,27 +41,23 @@
    "uret": true,
    "onYukle": [
     {
-     "ad": "i18n-conventions",
-     "kb": 14.2,
-     "kaynak": "departman"
-    },
-    {
-     "ad": "venthub-architecture",
-     "kb": 6.5,
+     "ad": "tdd",
+     "kb": 3.5,
      "kaynak": "yetenek"
     },
     {
-     "ad": "vercel-composition-patterns",
-     "kb": 4.8,
+     "ad": "testing",
+     "kb": 17.4,
+     "kaynak": "yetenek"
+    },
+    {
+     "ad": "typescript-strict",
+     "kb": 10.2,
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 25.5,
+   "toplamKB": 31.1,
    "adiylaCagir": [
-    {
-     "ad": "create-migration",
-     "kb": 6.3
-    },
     {
      "ad": "vercel-react-best-practices",
      "kb": 9.1
@@ -72,20 +67,12 @@
      "kb": 16.7
     },
     {
-     "ad": "testing",
-     "kb": 17.4
-    },
-    {
      "ad": "debugging",
      "kb": 18.9
     },
     {
      "ad": "react-modern",
      "kb": 11
-    },
-    {
-     "ad": "typescript-strict",
-     "kb": 10
     },
     {
      "ad": "observability",
@@ -98,6 +85,14 @@
     {
      "ad": "incremental-implementation",
      "kb": 7.7
+    },
+    {
+     "ad": "i18n-conventions",
+     "kb": 14.2
+    },
+    {
+     "ad": "vercel-composition-patterns",
+     "kb": 4.8
     }
    ],
    "bekleyen": []
@@ -109,7 +104,7 @@
    "onYukle": [
     {
      "ad": "plan-challenger",
-     "kb": 17.3,
+     "kb": 17.4,
      "kaynak": "departman"
     },
     {
@@ -118,7 +113,7 @@
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 31.7,
+   "toplamKB": 31.8,
    "adiylaCagir": [
     {
      "ad": "chimera",
@@ -135,6 +130,10 @@
     {
      "ad": "data-governance",
      "kb": 9.3
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4
     }
    ],
    "bekleyen": []
@@ -146,30 +145,32 @@
    "onYukle": [
     {
      "ad": "verify-before-done",
-     "kb": 12.5,
+     "kb": 13,
      "kaynak": "yetenek"
     },
     {
-     "ad": "web-design-guidelines",
-     "kb": 4,
-     "kaynak": "yetenek"
-    },
-    {
-     "ad": "webapp-testing",
-     "kb": 3.9,
-     "kaynak": "yetenek"
-    },
-    {
-     "ad": "accessibility",
-     "kb": 14.5,
+     "ad": "testing",
+     "kb": 17.4,
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 34.9,
+   "toplamKB": 30.4,
    "adiylaCagir": [
     {
      "ad": "code-review",
      "kb": 16.9
+    },
+    {
+     "ad": "web-design-guidelines",
+     "kb": 4.2
+    },
+    {
+     "ad": "webapp-testing",
+     "kb": 3.9
+    },
+    {
+     "ad": "accessibility",
+     "kb": 14.5
     }
    ],
    "bekleyen": [
@@ -1317,6 +1318,10 @@
     {
      "ad": "codebase-navigation",
      "kb": 11.9
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4
     }
    ],
    "bekleyen": [
@@ -1332,17 +1337,22 @@
    "uret": true,
    "onYukle": [
     {
-     "ad": "create-migration",
-     "kb": 6.3,
-     "kaynak": "departman"
+     "ad": "tdd",
+     "kb": 3.5,
+     "kaynak": "yetenek"
     },
     {
      "ad": "testing",
      "kb": 17.4,
      "kaynak": "yetenek"
+    },
+    {
+     "ad": "payments-webhooks",
+     "kb": 9,
+     "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 18.9,
+   "toplamKB": 29.9,
    "adiylaCagir": [
     {
      "ad": "supabase",
@@ -1362,10 +1372,6 @@
      "kb": 13.8
     },
     {
-     "ad": "payments-webhooks",
-     "kb": 9
-    },
-    {
      "ad": "incremental-implementation",
      "kb": 7.7
     }
@@ -1384,7 +1390,7 @@
    "onYukle": [
     {
      "ad": "plan-challenger",
-     "kb": 17.3,
+     "kb": 17.4,
      "kaynak": "departman"
     },
     {
@@ -1393,7 +1399,7 @@
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 31.7,
+   "toplamKB": 31.8,
    "adiylaCagir": [
     {
      "ad": "chimera",
@@ -1410,6 +1416,14 @@
     {
      "ad": "data-governance",
      "kb": 9.3
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4
+    },
+    {
+     "ad": "payments-webhooks",
+     "kb": 9
     }
    ],
    "bekleyen": []
@@ -1421,25 +1435,28 @@
    "onYukle": [
     {
      "ad": "verify-before-done",
-     "kb": 12.5,
+     "kb": 13,
      "kaynak": "yetenek"
     },
     {
-     "ad": "webapp-testing",
-     "kb": 3.9,
-     "kaynak": "departman"
-    },
-    {
-     "ad": "code-review",
-     "kb": 16.9,
+     "ad": "testing",
+     "kb": 17.4,
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 27.2,
+   "toplamKB": 30.4,
    "adiylaCagir": [
     {
      "ad": "payments-webhooks",
      "kb": 9
+    },
+    {
+     "ad": "webapp-testing",
+     "kb": 3.9
+    },
+    {
+     "ad": "code-review",
+     "kb": 17.3
     }
    ],
    "bekleyen": [
@@ -1456,15 +1473,19 @@
    "onYukle": [
     {
      "ad": "venthub-tasarim-dili",
-     "kb": 11.4,
+     "kb": 11.3,
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 11.4,
+   "toplamKB": 11.3,
    "adiylaCagir": [
     {
      "ad": "web-platform-baseline",
      "kb": 10.5
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4
     }
    ],
    "bekleyen": []
@@ -1475,22 +1496,22 @@
    "uret": true,
    "onYukle": [
     {
-     "ad": "typography",
-     "kb": 7.3,
-     "kaynak": "departman"
+     "ad": "tdd",
+     "kb": 3.5,
+     "kaynak": "yetenek"
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4,
+     "kaynak": "yetenek"
     },
     {
      "ad": "venthub-tasarim-dili",
-     "kb": 11.4,
+     "kb": 11.3,
      "kaynak": "departman"
-    },
-    {
-     "ad": "react-modern",
-     "kb": 11,
-     "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 29.7,
+   "toplamKB": 32.2,
    "adiylaCagir": [
     {
      "ad": "ui-ux-pro-max",
@@ -1503,6 +1524,18 @@
     {
      "ad": "incremental-implementation",
      "kb": 7.7
+    },
+    {
+     "ad": "typography",
+     "kb": 7.3
+    },
+    {
+     "ad": "react-modern",
+     "kb": 12.6
+    },
+    {
+     "ad": "typescript-strict",
+     "kb": 10.2
     }
    ],
    "bekleyen": []
@@ -1514,17 +1547,26 @@
    "onYukle": [
     {
      "ad": "plan-challenger",
-     "kb": 17.3,
+     "kb": 17.4,
      "kaynak": "departman"
     },
     {
      "ad": "web-design-guidelines",
-     "kb": 4,
+     "kb": 4.2,
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 21.3,
-   "adiylaCagir": [],
+   "toplamKB": 21.6,
+   "adiylaCagir": [
+    {
+     "ad": "testing",
+     "kb": 17.4
+    },
+    {
+     "ad": "accessibility",
+     "kb": 14.5
+    }
+   ],
    "bekleyen": []
   },
   {
@@ -1533,22 +1575,17 @@
    "uret": true,
    "onYukle": [
     {
-     "ad": "verify-before-done",
-     "kb": 12.5,
-     "kaynak": "departman"
+     "ad": "testing",
+     "kb": 17.4,
+     "kaynak": "yetenek"
     },
     {
      "ad": "accessibility",
      "kb": 14.5,
      "kaynak": "departman"
-    },
-    {
-     "ad": "webapp-testing",
-     "kb": 3.9,
-     "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 48.2,
+   "toplamKB": 31.9,
    "adiylaCagir": [
     {
      "ad": "panel-gezinme",
@@ -1561,6 +1598,14 @@
     {
      "ad": "site-yolculuk-denetimi",
      "kb": 19.8
+    },
+    {
+     "ad": "verify-before-done",
+     "kb": 13
+    },
+    {
+     "ad": "webapp-testing",
+     "kb": 3.9
     }
    ],
    "bekleyen": []
@@ -1579,14 +1624,9 @@
      "ad": "investigate",
      "kb": 6,
      "kaynak": "yetenek"
-    },
-    {
-     "ad": "venthub-architecture",
-     "kb": 6.5,
-     "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 17.9,
+   "toplamKB": 11.4,
    "adiylaCagir": [
     {
      "ad": "codebase-navigation",
@@ -1595,6 +1635,10 @@
     {
      "ad": "web-platform-baseline",
      "kb": 10.5
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4
     }
    ],
    "bekleyen": []
@@ -1605,22 +1649,22 @@
    "uret": true,
    "onYukle": [
     {
-     "ad": "i18n-conventions",
-     "kb": 14.2,
-     "kaynak": "departman"
+     "ad": "tdd",
+     "kb": 3.5,
+     "kaynak": "yetenek"
     },
     {
-     "ad": "venthub-tasarim-dili",
-     "kb": 11.4,
-     "kaynak": "departman"
+     "ad": "testing",
+     "kb": 17.4,
+     "kaynak": "yetenek"
     },
     {
-     "ad": "venthub-architecture",
-     "kb": 6.5,
+     "ad": "react-modern",
+     "kb": 12.6,
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 32.1,
+   "toplamKB": 33.5,
    "adiylaCagir": [
     {
      "ad": "vercel-composition-patterns",
@@ -1635,16 +1679,8 @@
      "kb": 22.4
     },
     {
-     "ad": "testing",
-     "kb": 17.4
-    },
-    {
      "ad": "debugging",
      "kb": 18.9
-    },
-    {
-     "ad": "react-modern",
-     "kb": 11
     },
     {
      "ad": "typescript-strict",
@@ -1657,6 +1693,14 @@
     {
      "ad": "incremental-implementation",
      "kb": 7.7
+    },
+    {
+     "ad": "i18n-conventions",
+     "kb": 14.2
+    },
+    {
+     "ad": "venthub-tasarim-dili",
+     "kb": 11.3
     }
    ],
    "bekleyen": []
@@ -1668,7 +1712,7 @@
    "onYukle": [
     {
      "ad": "plan-challenger",
-     "kb": 17.3,
+     "kb": 17.4,
      "kaynak": "departman"
     },
     {
@@ -1677,7 +1721,7 @@
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 31.7,
+   "toplamKB": 31.8,
    "adiylaCagir": [
     {
      "ad": "chimera",
@@ -1686,6 +1730,10 @@
     {
      "ad": "bug-hunter",
      "kb": 16
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4
     }
    ],
    "bekleyen": []
@@ -1697,35 +1745,17 @@
    "onYukle": [
     {
      "ad": "verify-before-done",
-     "kb": 12.5,
+     "kb": 13,
      "kaynak": "departman"
     },
     {
-     "ad": "accessibility",
-     "kb": 14.5,
-     "kaynak": "departman"
-    },
-    {
-     "ad": "web-design-guidelines",
-     "kb": 4,
+     "ad": "testing",
+     "kb": 17.4,
      "kaynak": "yetenek"
-    },
-    {
-     "ad": "webapp-testing",
-     "kb": 3.9,
-     "kaynak": "departman"
     }
    ],
-   "toplamKB": 34.9,
+   "toplamKB": 30.4,
    "adiylaCagir": [
-    {
-     "ad": "canary",
-     "kb": 52
-    },
-    {
-     "ad": "benchmark",
-     "kb": 28.6
-    },
     {
      "ad": "code-review",
      "kb": 16.9
@@ -1733,6 +1763,18 @@
     {
      "ad": "web-performance",
      "kb": 12.4
+    },
+    {
+     "ad": "accessibility",
+     "kb": 14.5
+    },
+    {
+     "ad": "web-design-guidelines",
+     "kb": 4.2
+    },
+    {
+     "ad": "webapp-testing",
+     "kb": 3.9
     }
    ],
    "bekleyen": [
@@ -2165,5 +2207,5 @@
    "ne": "Arama görünürlüğü ölçümü: SERP, sıra, arama talebi (Trends), rakip sayfa kıyası (Y2.4); ölçmeden hüküm vermez. Müdür çalıştırır, çalışana ön yüklenmez."
   }
  ],
- "guncelleme": "2026-10-03 (YTN-11): WrongStack skill bağlama kararı + mudurCekirdegi; kb alanları diskten yenilendi; 2026-10-13 (BLG-11): rehber-yayin müdür çekirdeğine (BLOG, GEO-SEO); 2026-10-19 (HRT-61): blog-uygulayici, geo-seo-uygulayici ve yetenek-arastirmaci tanımları üretilecek (uret: true; onYukle dolduruldu, adiylaCagir'dan ön yüke taşınanlarla); 2026-10-26 (YTN-21 madde 6): incremental-implementation yeni skill, uygulayıcı setlerinde adıyla çağır; 2026-11-01 (YTN-24): write-seo-geo-content GEO-SEO araştırmacı ve çürütücü setlerinde adıyla çağır (E-E-A-T farkı ve anlamsal boşluk denetimi); 2026-11-03 (YTN-26): ce-uygunluk-dosyasi yeni skill, MEVZUAT müdür çekirdeğinde; 2026-11-03 (YTN-27): calisma-kopyasi-sil yeni skill, müdür çekirdeği (HEPSI); 2026-11-06 (YTN-41): dizin-takip ve seo-olcum yeni skill, GEO-SEO müdür çekirdeğinde; 2026-12-04 (HRT-145): MUHASEBE satırları MEVZUAT emsalinden (uygulayıcı yok; YETENEK ölçümü yapılmadı); 2026-12-04 (YTN-67, OPS-588): design-pencere yeni skill, OPS müdür çekirdeğinde"
+ "guncelleme": "2026-10-03 (YTN-11): WrongStack skill bağlama kararı + mudurCekirdegi; kb alanları diskten yenilendi; 2026-10-13 (BLG-11): rehber-yayin müdür çekirdeğine (BLOG, GEO-SEO); 2026-10-19 (HRT-61): blog-uygulayici, geo-seo-uygulayici ve yetenek-arastirmaci tanımları üretilecek (uret: true; onYukle dolduruldu, adiylaCagir'dan ön yüke taşınanlarla); 2026-10-26 (YTN-21 madde 6): incremental-implementation yeni skill, uygulayıcı setlerinde adıyla çağır; 2026-11-01 (YTN-24): write-seo-geo-content GEO-SEO araştırmacı ve çürütücü setlerinde adıyla çağır (E-E-A-T farkı ve anlamsal boşluk denetimi); 2026-11-03 (YTN-26): ce-uygunluk-dosyasi yeni skill, MEVZUAT müdür çekirdeğinde; 2026-11-03 (YTN-27): calisma-kopyasi-sil yeni skill, müdür çekirdeği (HEPSI); 2026-11-06 (YTN-41): dizin-takip ve seo-olcum yeni skill, GEO-SEO müdür çekirdeğinde; 2026-12-04 (HRT-145): MUHASEBE satırları MEVZUAT emsalinden (uygulayıcı yok; YETENEK ölçümü yapılmadı); 2026-12-04 (YTN-67, OPS-588): design-pencere yeni skill, OPS müdür çekirdeğinde; 2026-12-11 (YTN-69): yeni site Dalga 1 setleri ADMIN, SATIS, URUN, TASARIM; kb diskten"
 }
