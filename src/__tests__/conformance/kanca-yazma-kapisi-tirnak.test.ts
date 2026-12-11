@@ -52,6 +52,11 @@ const GORULEN: Array<[string, string]> = [
   ['3<& 0 sudo rm', '3<& 0 sudo rm .env.local'],
   ['cp a .env.local <& 3', 'cp a .env.local <& 3'],
   ['<&3 rm (bitişik)', '<&3 rm .env.local'],
+  // denetçi bulgusu: kısmen tırnaklı `<'&'` bash'te `<` + dosya adı; sıradaki komut adı işlenen sayılıp atılmaz
+  ["<'&' rm", "<'&' rm .env.local"],
+  ['<"&" rm', '<"&" rm .env.local'],
+  ["3<'&' sudo rm", "3<'&' sudo rm .env.local"],
+  ['cp a .env.local <> g', 'cp a .env.local <> g'],
   ['< a < b env VAR=1 rm', '< a < b env VAR=1 rm .env.local'],
   ['VAR=1 < x sudo -n rm', 'VAR=1 < x sudo -n rm .env.local'],
 ]
@@ -104,7 +109,7 @@ describe('INV-YAZMA-TIRNAK-1 · SABOTAJ', () => {
 
   it.each([
     // tamamı tırnaklı işareti yok → tırnaklı `<` işlenen yutar ya da tırnaklı `>` sahte hedef olur
-    ['işaret hiç konmaz', 'tirnakli && !disarida && /^(?:\\d*[<>]|&>)/.test(cari) ? QUOTED_ISARET + cari : cari', 'cari', ['tırnaklı < dosya adı', 'tırnaklı &> dosya adı'], ["grep '>' f", 'printf "%s" ">x"']],
+    ['işaret hiç konmaz', 'tirnakli && !disarida && /^(?:\\d*[<>]|&>)/.test(cari) ? QUOTED_ISARET + cari :', 'false ? QUOTED_ISARET + cari :', ['tırnaklı < dosya adı', 'tırnaklı &> dosya adı'], ["grep '>' f", 'printf "%s" ">x"']],
     // her tırnaklı sözcük işaretlenir (kısmen tırnaklı da) → gerçek işleç gizlenir
     ['kısmen tırnaklı da işaretlenir', 'tirnakli && !disarida &&', 'tirnakli &&', ['tırnaklı fd rakamı', 'çift tırnaklı fd rakamı'], []],
     // tırnaksız ayrık < işleneni atlanmaz
@@ -114,6 +119,7 @@ describe('INV-YAZMA-TIRNAK-1 · SABOTAJ', () => {
     // denetçi notu 2: `<<-` ve fd rakamlı bitişik biçim de önek döngüsünde soyulur
     ['önek döngüsü <<- işlecini tanımaz', 'GIRDI_AYRIK = /^\\d*(?:<{1,3}-?|<[&>])$/', 'GIRDI_AYRIK = /^\\d*(?:<{1,3}|<[&>])$/', ['<<- EOF time cp'], []],
     // ARC-401: `<&` ve `<>` ayrık işleneni tanınmazsa komut adı gizlenir
+    ['kısmen tırnaklı <& ayrık sayılır', 'const kismenGirdi = tirnakli && disarida && /^\\d*<[&>]$/.test(cari)', 'const kismenGirdi = false', ["<'&' rm", '<"&" rm'], []],
     ['<& ve <> ayrık işleneni tanınmaz', 'GIRDI_AYRIK = /^\\d*(?:<{1,3}-?|<[&>])$/', 'GIRDI_AYRIK = /^\\d*(?:<{1,3}-?)$/', ['<& 3 rm', '<> f rm', '3<& 0 sudo rm', 'cp a .env.local <& 3'], []],
     ['önek döngüsü fd rakamlı bitişik < tanımaz', '/^\\d*<{1,3}\\S/.test(s)) t.shift()', '/^<{1,3}\\S/.test(s)) t.shift()', ['0<x nohup rm'], []],
     ['önek döngüsü bitişik < da durur', '/^\\d*<{1,3}\\S/.test(s)) t.shift()', '/^\\d*<{1,3}\\S/.test(s)) break', ['<x nohup rm', '<<EOF time cp'], []],

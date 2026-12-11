@@ -47,7 +47,10 @@ function parcala(segment) {
   // (ARC-398/399). Kısmen tırnaklı (`''>x`, `'2'>x`, `>"x"`) gerçek işleçtir. İşleç gibi başlayan literal sözcüğe
   // QUOTED_ISARET önü konur; önek hiçbir işleç desenine uymaz, ekle() yola yazarken soyar.
   const it = () => {
-    tokenlar.push(tirnakli && !disarida && /^(?:\d*[<>]|&>)/.test(cari) ? QUOTED_ISARET + cari : cari)
+    // ARC-401 (denetçi): kısmen tırnaklı `<'&'` / `<">"` bash'te `<` + dosya adı `&` demektir (işlenen AYNI sözcükte); ham `<&` gibi
+    // ayrık işleç sayılırsa sıradaki komut adı işlenen sanılıp atılır. Sona işaret konur: bitişik biçim olur, işlenen aramaz.
+    const kismenGirdi = tirnakli && disarida && /^\d*<[&>]$/.test(cari)
+    tokenlar.push(tirnakli && !disarida && /^(?:\d*[<>]|&>)/.test(cari) ? QUOTED_ISARET + cari : kismenGirdi ? cari + QUOTED_ISARET : cari)
     cari = ''
     tirnakli = false
     disarida = false
