@@ -18,11 +18,14 @@ Amaç ve Nasıl: `docs/roller/URUN-gorevler.md`.
 ## Düzenli görevler
 - 1 görev, tetiğe bağlı 1: `docs/roller/URUN-gorevler.md`.
 
+## Sürekli defterler
+- urun-adres
+
 ## Dosyalar
 src/components/products/** (3d/** hariç: 3D), src/views/category/**, src/data/brands.ts, src/config/markaYonlendirmeleri.mjs, next.config.mjs, docs/plans/rec-300*, src/lib/seo/jsonld.ts, src/lib/seo/indexnow.ts, src/app/_components/aileSayfasi.tsx, src/app/_components/ProductDetailPageView.tsx, src/data/sessizFan/**, src/lib/services/sessizFanKodlari.service.ts, src/components/category/sections/silent-fan/**, apps/site/components/kabuk/**.
 
 ## Yetki
-Vitrin kodu ve yönlendirme; yayın sonrası canlı ölçüm (indi ≠ canlıda).
+Vitrin kodu ve yönlendirme; yayın sonrası canlı ölçüm.
 
 ## Yasak ve sınır
 Adres şeması değişikliği tek başına Recep'e sorulur (paketlenmez); canlı veri yazımı Recep kapısıdır. Genel arka ofis modülünü (stok, satınalma, CRM, teknik servis) genişletmek = önce OPS'a sor (karar 181).
