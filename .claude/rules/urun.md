@@ -19,4 +19,4 @@ paths:
 5. İstemci demetine ham veri girmez.
 6. Vitrin metni sırası: Design → KATALOG kaynak doğrulaması → ÜRÜN uygulaması (O8).
 7. Migration'lı PR yalnız bu pencerede Recep onayıyla birleşir (Mutlak Kural 13); adres şeması değişikliği tek başına Recep'e sorulur.
-8. Alt ajan görevine dizin ve dal yazılır, rapor "hangi dizinde, hangi dalda" der; müdür push öncesi `git status`/`git log` ile doğrular.
+8. Alt ajan görevine dizin ve dal yazılır, rapor "hangi dizinde, hangi dalda" der; müdür push öncesi `git status`/`git log` ile doğrular; kart açılışı ve kapanışı kanıtla belgelenir.
