@@ -10,6 +10,8 @@ import { dilOnekiKarari, dilSec, tercihEdilenDil, yoluNormallestir } from './dil
  * 2. A9: önce eski adres haritası (308), sonra dil öneki (307); hiçbir yol iki sıçrama harcamaz.
  * 3. Matcher: `/api/*` (sağlık ucu), `/_next/*`, statik dosya, robots, sitemap proxy'ye girmez.
  * 4. Güvenlik: harita hedefi açık yönlendirme ya da döngü üretemez.
+ * 5. 410 (parça E): kalkmış adres (GONE kümesi) hedefsiz 410 alır; gövde kısa, noindex, A11 önbellek başlığı; haritalı yol
+ *    308, kalkmış yol 410, diğer yol geçer; sondaki `/` ek sıçrama harcamaz.
  *
  * Node ortamı: `NextRequest` gerçek Web `Request` ister; jsdom'un `URL`'ü onu bozabilir.
  */
@@ -179,10 +181,51 @@ describe('INV-YENI-SITE-DIL-1 · A9 karar tablosu', () => {
     for (const yol of yollar) {
       for (const girdi of girdiler) {
         const karar = dilOnekiKarari({ yol, ...girdi, harita })
-        if (karar.tur === 'gec') continue
+        if (karar.tur === 'gec' || karar.tur === 'gone') continue
         expect(dilOnekiKarari({ yol: karar.hedefYol, ...girdi, harita }), `${yol} → ${karar.hedefYol}`).toEqual({ tur: 'gec' })
       }
     }
+  })
+})
+
+describe('INV-YENI-SITE-DIL-1 · 410 kararı (kalkmış adres)', () => {
+  const gone = new Set(['/tr/category/kalkmis-bir-sey', '/en/category/gone-thing', '/tr/about'])
+
+  it('GONE adresi hedefsiz 410 olur; yol dil önekli ve normalleştirilmiş olmalı', () => {
+    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita, gone })).toEqual({ tur: 'gone', durum: 410 })
+    expect(dilOnekiKarari({ yol: '/en/category/gone-thing', harita, gone })).toEqual({ tur: 'gone', durum: 410 })
+  })
+
+  it('sondaki / ek sıçrama harcamaz: normalize edilip doğrudan 410 (önce 308 yok)', () => {
+    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey/', harita, gone })).toEqual({ tur: 'gone', durum: 410 })
+    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey//', harita, gone })).toEqual({ tur: 'gone', durum: 410 })
+  })
+
+  it('dil öneksiz GONE adresi önce dil önekini alır (307); dilli yolda 410 olur', () => {
+    const birinci = dilOnekiKarari({ yol: '/category/kalkmis-bir-sey', harita, gone })
+    expect(birinci).toEqual({ tur: 'dil-oneki', durum: 307, hedefYol: '/tr/category/kalkmis-bir-sey', dil: 'tr' })
+    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita, gone })).toEqual({ tur: 'gone', durum: 410 })
+  })
+
+  it('SIRA: harita önce bakılır (kapı kesişimi yasaklar; sıra ikinci savunma): ikisinde de olan yol 308 alır', () => {
+    expect(dilOnekiKarari({ yol: '/tr/about', harita, gone })).toEqual({ tur: 'eski-adres', durum: 308, hedefYol: '/tr/hakkimizda' })
+  })
+
+  it('GONE yalnız tam yol eşleşmesi: önek, alt yol ve büyük harf 410 almaz', () => {
+    for (const yol of ['/tr/category', '/tr/category/kalkmis-bir-sey/alt', '/tr/category/kalkmis-bir', '/tr/category/Kalkmis-Bir-Sey']) {
+      expect(dilOnekiKarari({ yol, harita, gone }).tur, yol).toBe('gec')
+    }
+  })
+
+  it('dilden bağımsız yollar (api, _next) GONE kümesinde olsa da dokunulmaz', () => {
+    const tuhaf = new Set(['/api/health', '/_next/static/x.js'])
+    expect(dilOnekiKarari({ yol: '/api/health', harita, gone: tuhaf })).toEqual({ tur: 'gec' })
+    expect(dilOnekiKarari({ yol: '/_next/static/x.js', harita, gone: tuhaf })).toEqual({ tur: 'gec' })
+  })
+
+  it('gone verilmezse gerçek (üretilmiş) küme kullanılır; boş küme hiçbir yolu 410 yapmaz', () => {
+    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita }).tur).toBe('gec')
+    expect(dilOnekiKarari({ yol: '/tr/category/kalkmis-bir-sey', harita, gone: new Set() }).tur).toBe('gec')
   })
 })
 
@@ -190,11 +233,13 @@ function istek(yol: string, basliklar: Record<string, string> = {}): NextRequest
   return new NextRequest(`http://localhost${yol}`, { headers: basliklar })
 }
 
-async function proxyYukle(eskiHarita: ReadonlyMap<string, string>) {
+/** `gone` verilmezse boş küme: mevcut testler üretilmiş GONE verisinden bağımsız kalır. */
+async function proxyYukle(eskiHarita: ReadonlyMap<string, string>, gone: ReadonlySet<string> = new Set()) {
   vi.resetModules()
   vi.doMock('./yonlendirme', async (orijinal) => ({
     ...(await orijinal<typeof import('./yonlendirme')>()),
     ESKI_ADRES_HARITASI: eskiHarita,
+    GONE_ADRESLERI: gone,
   }))
   return (await import('../proxy')).proxy
 }
@@ -293,6 +338,62 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
         expect(yanit.headers.get('vary'), yol).toBeNull()
       }
     }
+  })
+
+  describe('410 (kalkmış adres)', () => {
+    const gone = new Set(['/tr/category/kalkmis-bir-sey', '/en/category/gone-thing', '/tr/about'])
+
+    it('GONE yolu 410: kısa iki dilli düz metin, noindex, A11 önbellek başlığı, Location ve Vary yok', async () => {
+      const proxy = await proxyYukle(harita, gone)
+      for (const yol of ['/tr/category/kalkmis-bir-sey', '/en/category/gone-thing', '/tr/category/kalkmis-bir-sey?utm_source=x']) {
+        const yanit = proxy(istek(yol))
+        expect(yanit.status, yol).toBe(410)
+        expect(yanit.headers.get('location'), yol).toBeNull()
+        expect(yanit.headers.get('x-robots-tag'), yol).toBe('noindex')
+        expect(yanit.headers.get('cache-control'), yol).toBe('max-age=0, must-revalidate')
+        expect(yanit.headers.get('content-type'), yol).toBe('text/plain; charset=utf-8')
+        expect(yanit.headers.get('vary'), yol).toBeNull()
+        expect(yanit.headers.get('x-middleware-next'), yol).toBeNull()
+        const govde = await yanit.text()
+        expect(govde.length, yol).toBeLessThan(200)
+        expect(govde, yol).toContain('410')
+      }
+    })
+
+    it('üçü bir arada: haritalı yol 308, GONE yolu 410, diğer yol geçer', async () => {
+      const proxy = await proxyYukle(harita, gone)
+      const eski = proxy(istek('/tr/products/eski-aile'))
+      expect(eski.status).toBe(308)
+      expect(eski.headers.get('location')).toBe('http://localhost/tr/urunler/yeni-aile')
+      expect(proxy(istek('/tr/category/kalkmis-bir-sey')).status).toBe(410)
+      const gecen = proxy(istek('/tr/urunler/yasayan-sayfa'))
+      expect(gecen.status).toBe(200)
+      expect(gecen.headers.get('x-middleware-next')).toBe('1')
+      expect(gecen.headers.get('location')).toBeNull()
+    })
+
+    it('harita ve GONE aynı yolu içerirse harita kazanır (kapı kesişimi yasaklar; bu ikinci savunma)', async () => {
+      const proxy = await proxyYukle(harita, gone)
+      const yanit = proxy(istek('/tr/about'))
+      expect(yanit.status).toBe(308)
+      expect(yanit.headers.get('location')).toBe('http://localhost/tr/hakkimizda')
+    })
+
+    it('sondaki / ek sıçrama harcamaz (doğrudan 410); dil öneksiz GONE adresi 307 sonra 410', async () => {
+      const proxy = await proxyYukle(harita, gone)
+      const egik = proxy(istek('/tr/category/kalkmis-bir-sey/'))
+      expect(egik.status).toBe(410)
+      expect(egik.headers.get('location')).toBeNull()
+      const dilsiz = proxy(istek('/category/kalkmis-bir-sey'))
+      expect(dilsiz.status).toBe(307)
+      expect(dilsiz.headers.get('location')).toBe('http://localhost/tr/category/kalkmis-bir-sey')
+      expect(proxy(istek('/tr/category/kalkmis-bir-sey')).status).toBe(410)
+    })
+
+    it('boş GONE kümesinde hiçbir yol 410 almaz', async () => {
+      const proxy = await proxyYukle(harita)
+      for (const yol of ['/tr/category/kalkmis-bir-sey', '/tr', '/en/x']) expect(proxy(istek(yol)).status, yol).toBe(200)
+    })
   })
 
   it('next.config skipTrailingSlashRedirect açık: proxy\'nin sondaki / kuralı Next\'in 308\'iyle çakışmaz', async () => {

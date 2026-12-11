@@ -16,10 +16,17 @@
  *   3. urn157: URN-157 eski-yeni.csv (10 Kasım; sonradan değişen prototip yüzünden BAYAT olabilir). Hedefi güncel adreslerde
  *      yoksa: ALT-263 aynı hedefin yeni adını tek anlamlı gösteriyorsa güncellenir, yoksa `hedefsiz` listesine düşer.
  *
- * HARİTAYA GİRMEYENLER (ayrı dosya, `bekleyenler.ts`): karar bekleyenler; hedefi olmayanlar (410, prototipte karşılığı yok,
+ * HARİTAYA GİRMEYENLER (ayrı dosya, `bekleyenler.ts`): karar bekleyenler; hedefi olmayanlar (prototipte karşılığı yok,
  * hedefi bayat kalan); `?sku=` taşıyan model satırları (862): proxy yalnız yola bakar, sorgu anahtara giremez, yol anahtarı
  * ailenin kendi satırıdır (A7: hedefte sorgu yok). Anahtarı yeni sitenin yaşayan adresi olan satır da girmez (yeni adres
- * yönlendirilemez); aynı şekilde panel ve auth kökündeki (`VITRIN_DISI_KOKLER`) anahtar girmez, hedefsiz listesine düşer.
+ * yönlendirilemez); aynı şekilde panel kökündeki (`VITRIN_DISI_KOKLER`) ve eski uygulamada yaşayan admin kökündeki
+ * (`ESKI_UYGULAMA_KOKLERI`, plan §2.1) anahtar girmez, hedefsiz listesine düşer. Auth kökü (`/<dil>/auth/*`) YASAK DEĞİLDİR:
+ * eski sitenin oturum adresleri anahtar olabilir; VRP-36 adresleri adres.json'a gelince betik yeniden koşulur ve bu satırlar
+ * o adreslere 308 olur. O güne dek hedefi olmayan auth satırı hedefsizde 'vrp36-bekliyor' nedeniyle bekler (410 DEĞİL).
+ *
+ * GONE (`gone.ts`, proxy 410): gerçekten kalkmış eski adresler. Yalnız (a) URN-157'de 410 olup başka hiçbir kaynağın bir şey
+ * demediği satırlar ve (b) sahibinin açık kararı (`GONE_GIRDILERI`). `/admin/**` GONE'a GİRMEZ (plan §2.1: eski uygulamaya
+ * geçer). Anahtar kuralları haritayla aynıdır; harita ile GONE kesişemez (kapı INV-ADRES-HARITA-1).
  *
  * Kullanım (ALT-263 tablosu ve prototip klasörü CI'da YOK; betik yerelde koşar, kapı testi çıktıya ve özete bakar):
  *   node apps/site/scripts/yonlendirme-uret.mjs --kaynak <prototip kökü> --alt263 <csv>            # yazar
@@ -27,7 +34,7 @@
  * Prototip kökü VENTHUB_ADRES_KAYNAK, ALT-263 tablosu VENTHUB_ALT263_TABLO ortam değişkeninden de gelir. URN-157 klasörü ve
  * canlı site haritası görüntüsü depodan okunur.
  *
- * Çıktılar (apps/site/lib/yonlendirme/): harita.ts, bekleyenler.ts, kaynak-ozeti.json. LF satır sonu.
+ * Çıktılar (apps/site/lib/yonlendirme/): harita.ts, gone.ts, bekleyenler.ts, kaynak-ozeti.json. LF satır sonu.
  */
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -57,7 +64,7 @@ const DILLER = ['tr', 'en']
  * Anahtar kaynaklarda (ALT-263 / URN-157) bulunmalı ve hedef yayında olmalı; aksi üretici durur (bayat karar sessiz kalmaz).
  * Kaynak kodu `karar` en yüksek önceliktir. Dayanak `kaynak-ozeti.json`'a yazılır.
  */
-export const KARAR_GIRDILERI = Object.freeze([
+const LINEO_KARARLARI = [
   {
     eski: '/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari',
     hedef: '/en/products/vortice-lineo-quiet',
@@ -70,15 +77,89 @@ export const KARAR_GIRDILERI = Object.freeze([
     dayanak:
       'OPS 2026-12-11 (PR 2878): ALT-263 önerisi doğru. Ölçüm: prototip seri kaydı modeller 12 = adres.json model aile 12 (vortice-lineo-quiet); _aileler.json seri kimlikleri vortice-lineo-quiet ve vortice-lineo-quiet-es',
   },
-])
+]
+
+const OPS_2878 = 'OPS 2026-12-11 (PR 2878): '
+
+/** Hesap alt sayfaları (canlıda `/<dil>/account/<alt>`); yeni sitede tek hesap kökü var (tohum `sabit.hesap`). */
+const HESAP_ALT_SAYFALARI = [
+  'addresses',
+  'data-requests',
+  'favorites',
+  'invoices',
+  'orders',
+  'orders/detail',
+  'profile',
+  'projects',
+  'quotes',
+  'quotes/detail',
+  'returns',
+  'security',
+  'shipments',
+]
+const HESAP_KARARLARI = [
+  ['tr', '/tr/hesap'],
+  ['en', '/en/account'],
+].flatMap(([dil, hedef]) =>
+  HESAP_ALT_SAYFALARI.map((alt) => ({
+    eski: `/${dil}/account/${alt}`,
+    hedef,
+    dayanak: `${OPS_2878}hesap alt sayfaları hesap köküne 308 (tohum sabit.hesap). Panel karşılığı yok (user rolü panelsiz); ALT-263 seçeneği "308 → /hesap"; e-posta bağlantıları buraya gidiyor`,
+  })),
+)
+
+/** Jet-fan kategorileri: URN-157'nin 11-10 tarihli 410'u bayat; prototipte kategori `jet-fans` (grup-tur, Recep 11-17) var. */
+const JET_DAYANAK = `${OPS_2878}jet-fan kategorileri 308: prototipte kategori jet-fans (grup-tur, Recep 11-17) var, URN-157 11-10 tarihli 410 bayat; ALT-263 kardeş satırları (/en/category/jet-fans, /tr/category/otopark-jet-fanlari) aynı hedefte`
+const JET_KARARLARI = [
+  ['/en/category/fans/jet-fans', '/en/products/jet-fans'],
+  ['/en/category/fans/parking-jet-fan', '/en/products/jet-fans'],
+  ['/en/category/parking-jet-fan', '/en/products/jet-fans'],
+  ['/tr/category/fanlar/otopark-jet-fan', '/tr/urunler/jet-fanlar'],
+  ['/tr/category/fanlar/otopark-jet-fanlari', '/tr/urunler/jet-fanlar'],
+  ['/tr/category/fans/parking-jet-fan', '/tr/urunler/jet-fanlar'],
+  ['/tr/category/otopark-jet-fan', '/tr/urunler/jet-fanlar'],
+].map(([eski, hedef]) => ({ eski, hedef, dayanak: JET_DAYANAK }))
+
+/** Hesaplayıcı konuları: TR/EN asimetrisi (EN ürün kategorisi ya da hesaplayıcı, TR bilgi merkezi) kalktı; iki dilde hesaplayıcı merkezi. */
+const KONULAR_DAYANAK = `${OPS_2878}hesaplayıcı aramaları iki dilde hesaplayıcı merkezine (TR /tr/hesapla, EN /en/calculate); URN-157 TR/EN asimetrisi kaldırıldı`
+const KONULAR_KARARLARI = [
+  ['tr', '/tr/hesapla'],
+  ['en', '/en/calculate'],
+].flatMap(([dil, hedef]) =>
+  ['air-curtain', 'hava-perdesi', 'hrv', 'jet-fan'].map((konu) => ({ eski: `/${dil}/destek/konular/${konu}`, hedef, dayanak: KONULAR_DAYANAK })),
+)
+
+export const KARAR_GIRDILERI = Object.freeze([...LINEO_KARARLARI, ...HESAP_KARARLARI, ...JET_KARARLARI, ...KONULAR_KARARLARI])
 
 /**
- * Vitrin dışı kök segmentleri (`app/[lang]/(panel)/panel`, oturum `auth`): bu köklerin altındaki yol yeni sitenin kendi
- * rotasıdır ya da olacaktır; eski adres anahtarı OLAMAZ (yönlendirilirse sayfa hiç açılmaz). Kapı testi bu listeyi
- * `app/[lang]` dizininden türeyen köklerle karşılaştırır (yeni vitrin dışı kök eklenip listeye yazılmazsa kırmızı).
+ * GONE GİRDİLERİ: sahibinin "bu adres kalıcı olarak kalktı (410)" kararı buraya yazılır (`{eski, dayanak}`); harita ve
+ * `gone.ts` elle düzenlenmez. Anahtar kaynaklarda bulunmalı, haritayla ve karar girdileriyle çakışamaz, yasak köke (panel,
+ * admin) ve yeni sitenin yaşayan adresine düşemez; aksi üretici durur. Şu an boş: URN-157'nin 9 adet 410 satırının hepsi
+ * jet-fan kategorisidir ve ya ALT-263 hedefiyle ya da karar girdisiyle 308'e gitti (OPS 2878).
  */
-export const VITRIN_DISI_KOKLER = Object.freeze(['panel', 'auth'])
+export const GONE_GIRDILERI = Object.freeze([])
+
+/**
+ * Vitrin dışı kök segmentleri (`app/[lang]/(panel)/panel`): bu kökün altındaki yol yeni sitenin kendi rotasıdır; eski adres
+ * anahtarı OLAMAZ (yönlendirilirse sayfa hiç açılmaz). Kapı testi `app/[lang]` dizininden türeyen köklerin bu listede ya da
+ * `IZINLI_OTURUM_KOKLERI`'nde olmasını ister (yeni kök eklenip sınıflanmazsa kırmızı). `auth` BU LİSTEDE DEĞİL: eski sitenin
+ * `/<dil>/auth/*` adresleri anahtar olabilir (VRP-36 adresleri gelince 308); anahtarı yeni sitenin yaşayan adresi olan satır
+ * zaten `tum` kümesiyle dışlanır.
+ */
+export const VITRIN_DISI_KOKLER = Object.freeze(['panel'])
+/** Eski uygulamada yaşayan kökler (plan §2.1, K16: `/admin/**` ters vekille eski uygulamaya gider): ne harita ne GONE anahtarı olabilir. */
+export const ESKI_UYGULAMA_KOKLERI = Object.freeze(['admin'])
 const VITRIN_DISI = new RegExp(`^/(?:tr|en)/(?:${VITRIN_DISI_KOKLER.join('|')})(?:/|$)`)
+const ESKI_UYGULAMA = new RegExp(`^/(?:tr|en)/(?:${ESKI_UYGULAMA_KOKLERI.join('|')})(?:/|$)`)
+/** Oturum yolları: hedefi olmayan satır 'vrp36-bekliyor' nedeniyle hedefsizde bekler (410 değil). */
+const OTURUM = /^\/(?:tr|en)\/auth(?:\/|$)/
+
+/** Anahtar yasak bir kökte mi: kök sınıfının adı, değilse `null`. */
+function yasakKokNedeni(eski) {
+  if (VITRIN_DISI.test(eski)) return 'vitrin-disi-kok'
+  if (ESKI_UYGULAMA.test(eski)) return 'eski-uygulama-kok'
+  return null
+}
 
 /** Anahtar biçimi: dil önekli, küçük harf ASCII slug'lar (adres şeması A3). */
 const ANAHTAR = /^\/(?:tr|en)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+$/
@@ -192,14 +273,16 @@ function sirala(a, b) {
 }
 
 /**
- * Saf birleştirme. Girdi ham kaynak nesneleridir (dosya okuma yok); çıktı harita + bekleyen listeler + sayımlar.
- * @param {{adres: object, urn: Array<Record<string,string>>, alt263: Array<Record<string,string>>, eslesmeyen: Array<{yol: string, neden: string}>, siteHaritasi: string[], kararGirdileri?: ReadonlyArray<{eski: string, hedef: string, dayanak: string}>}} girdi
+ * Saf birleştirme. Girdi ham kaynak nesneleridir (dosya okuma yok); çıktı harita + GONE + bekleyen listeler + sayımlar.
+ * @param {{adres: object, urn: Array<Record<string,string>>, alt263: Array<Record<string,string>>, eslesmeyen: Array<{yol: string, neden: string}>, siteHaritasi: string[], kararGirdileri?: ReadonlyArray<{eski: string, hedef: string, dayanak: string}>, goneGirdileri?: ReadonlyArray<{eski: string, dayanak: string}>}} girdi
  */
 export function haritaKur(girdi) {
-  const { adres, urn, alt263, eslesmeyen, siteHaritasi, kararGirdileri = KARAR_GIRDILERI } = girdi
+  const { adres, urn, alt263, eslesmeyen, siteHaritasi, kararGirdileri = KARAR_GIRDILERI, goneGirdileri = GONE_GIRDILERI } = girdi
   const { tum, yayinda } = adresKumeleri(adres)
   const kararHaritasi = new Map(kararGirdileri.map((g) => [g.eski, g]))
   const kararKullanilan = new Set()
+  const goneHaritasi = new Map(goneGirdileri.map((g) => [g.eski, g]))
+  const goneKullanilan = new Set()
 
   // --- ham adaylar -------------------------------------------------------------------------------------------------
   const aday = new Map() // eski -> { adres: [], alt263: [], alt263Bos: [], urn308: [], urn410: [], eslesmeyen: [] }
@@ -275,6 +358,7 @@ export function haritaKur(girdi) {
 
   // --- karar ---------------------------------------------------------------------------------------------------------
   const satirlar = []
+  const gone = []
   const karar = []
   const hedefsiz = []
   const catismalar = []
@@ -282,7 +366,9 @@ export function haritaKur(girdi) {
   let guncellenen = 0
   let gecici = 0
   let vitrinDisiAnahtar = 0
+  let eskiUygulamaAnahtar = 0
   const kaynakSayisi = { karar: 0, adres: 0, alt263: 0, urn157: 0 }
+  const goneKaynakSayisi = { karar: 0, urn157: 0 }
   const hedefsizNedenSayisi = {}
 
   const anahtarlar = [...aday.keys()].sort(sirala)
@@ -293,6 +379,18 @@ export function haritaKur(girdi) {
       continue
     }
     const kararGirdisi = kararHaritasi.get(eski)
+    const yasakKok = yasakKokNedeni(eski)
+    const goneGirdisi = goneHaritasi.get(eski)
+    if (goneGirdisi !== undefined) {
+      // Sahibinin açık 410 kararı: kaynaktaki hedeflerin hepsinden önce gelir, ama haritayla ve yasak kökle çakışamaz.
+      if (kararGirdisi !== undefined) throw new Error(`gone girdisi karar girdisiyle çakışıyor: ${eski}`)
+      if (yasakKok !== null) throw new Error(`gone girdisi yasak kökte (${yasakKok}) olamaz: ${eski}`)
+      if (!ANAHTAR.test(eski)) throw new Error(`gone anahtarı biçime uymuyor: ${JSON.stringify(eski)}`)
+      goneKullanilan.add(eski)
+      gone.push([eski, 'karar'])
+      goneKaynakSayisi.karar++
+      continue
+    }
     const bekleyen = kararGirdisi === undefined ? k.alt263.find((a) => a.karar) : undefined
     if (bekleyen !== undefined) {
       karar.push([eski, bekleyen.hedef, 'alt263-karar-gerek'])
@@ -317,12 +415,13 @@ export function haritaKur(girdi) {
     const secilen = KAYNAK_ONCELIGI.map((kaynak) => adaylar.find((c) => c.kaynak === kaynak && geceriMi(c.hedef))).find(
       (c) => c !== undefined,
     )
-    if (secilen !== undefined && VITRIN_DISI.test(eski)) {
-      // Yeni sitenin panel/oturum köküdür (ya da olacak): hedefi olsa bile anahtar OLAMAZ.
-      if (secilen.kaynak === 'karar') throw new Error(`karar girdisi vitrin dışı kökte (panel/auth) anahtar olamaz: ${eski}`)
-      hedefsiz.push([eski, 'vitrin-disi-kok'])
-      hedefsizNedenSayisi['vitrin-disi-kok'] = (hedefsizNedenSayisi['vitrin-disi-kok'] ?? 0) + 1
-      vitrinDisiAnahtar++
+    if (secilen !== undefined && yasakKok !== null) {
+      // Yeni sitenin panel köküdür ya da eski uygulamada yaşar (admin): hedefi olsa bile anahtar OLAMAZ.
+      if (secilen.kaynak === 'karar') throw new Error(`karar girdisi yasak kökte (${yasakKok}) anahtar olamaz: ${eski}`)
+      hedefsiz.push([eski, yasakKok])
+      hedefsizNedenSayisi[yasakKok] = (hedefsizNedenSayisi[yasakKok] ?? 0) + 1
+      if (yasakKok === 'vitrin-disi-kok') vitrinDisiAnahtar++
+      else eskiUygulamaAnahtar++
       continue
     }
     if (secilen !== undefined) {
@@ -336,12 +435,21 @@ export function haritaKur(girdi) {
       if (farkli.length > 0) catismalar.push([eski, secilen.hedef, farkli.join(',')])
       continue
     }
+    // Saf URN-157 410'u: başka hiçbir kaynak bir şey demiyorsa gerçekten kalkmıştır (ALT-263 "karar gerek" diyen satır GONE olmaz;
+    // oturum yolu da olmaz: giriş/kayıt/şifre yüzeyinin yeni adresini VRP-36 verecek, 410 yazılmaz).
+    const saf410 = k.urn410 && k.alt263Bos.length === 0 && k.alt263.length === 0 && k.adres.length === 0 && k.urn308.length === 0 && !k.eslesmeyen
+    if (saf410 && yasakKok === null && !OTURUM.test(eski) && ANAHTAR.test(eski)) {
+      gone.push([eski, 'urn157'])
+      goneKaynakSayisi.urn157++
+      continue
+    }
     const nedenler = []
     if (k.urn410) nedenler.push('urn157-410')
     if (k.alt263Bos.length > 0) nedenler.push(k.alt263Bos.some((b) => b.karar) ? 'alt263-prototipte-yok-karar-gerek' : 'alt263-prototipte-yok')
     if (k.urn308.length > 0 || k.alt263.length > 0 || k.adres.length > 0) nedenler.push('hedef-bayat')
     if (k.eslesmeyen) nedenler.push('urn157-eslesmeyen')
-    const neden = nedenler.length > 0 ? nedenler.join('+') : 'kaynakta-hedef-yok'
+    // Oturum yolları: yeni adresi VRP-36 verecek; 410 DEĞİL, adres.json gelince betik yeniden koşulur.
+    const neden = OTURUM.test(eski) ? 'vrp36-bekliyor' : nedenler.length > 0 ? nedenler.join('+') : 'kaynakta-hedef-yok'
     hedefsiz.push([eski, neden])
     hedefsizNedenSayisi[neden] = (hedefsizNedenSayisi[neden] ?? 0) + 1
   }
@@ -351,15 +459,22 @@ export function haritaKur(girdi) {
       throw new Error(`karar girdisi haritaya girmedi (anahtar kaynaklarda yok ya da yeni sitenin adresi): ${g.eski}`)
     }
   }
+  for (const g of goneGirdileri) {
+    if (!goneKullanilan.has(g.eski)) {
+      throw new Error(`gone girdisi uygulanmadı (anahtar kaynaklarda yok ya da yeni sitenin adresi): ${g.eski}`)
+    }
+  }
 
   // --- canlı site haritası kapsamı -----------------------------------------------------------------------------------
   const haritaKumesi = new Set(satirlar.map((s) => s[0]))
   const kararKumesi = new Set(karar.map((s) => s[0]))
   const hedefsizKumesi = new Set(hedefsiz.map((s) => s[0]))
-  const kapsam = { harita: 0, 'yeni-adres-ayni-yol': 0, karar: 0, hedefsiz: 0 }
+  const goneKumesi = new Set(gone.map((s) => s[0]))
+  const kapsam = { harita: 0, gone: 0, 'yeni-adres-ayni-yol': 0, karar: 0, hedefsiz: 0 }
   const eksik = []
   for (const yol of siteHaritasi) {
     if (haritaKumesi.has(yol)) kapsam.harita++
+    else if (goneKumesi.has(yol)) kapsam.gone++
     else if (tum.has(yol) || DILLER.some((dil) => yol === `/${dil}`)) kapsam['yeni-adres-ayni-yol']++ // `/tr`: ana sayfa (tohumda kök kaydı yok)
     else if (kararKumesi.has(yol)) kapsam.karar++
     else if (hedefsizKumesi.has(yol)) kapsam.hedefsiz++
@@ -396,17 +511,24 @@ export function haritaKur(girdi) {
       },
       urn157HedefiGuncellenen: guncellenen,
       geciciHedefli: gecici,
+      gone: gone.length,
+      goneKaynaga: goneKaynakSayisi,
       karar: karar.length,
       hedefsiz: hedefsiz.length,
       hedefsizNedene: Object.fromEntries(Object.entries(hedefsizNedenSayisi).sort(([a], [b]) => sirala(a, b))),
       yeniAdresleCakisanAnahtar: yeniAdresleCakisan.length,
       vitrinDisiKokAnahtar: vitrinDisiAnahtar,
+      eskiUygulamaKokAnahtar: eskiUygulamaAnahtar,
       kaynakCatismasi: catismalar.length,
     },
-    kararGirdileri: kararGirdileri.map((g) => ({ eski: g.eski, hedef: g.hedef, dayanak: g.dayanak })),
+    // Anahtara göre sıralı (kararlı çıktı; kapı testi haritadaki 'karar' satırlarıyla aynı sırada karşılaştırır).
+    kararGirdileri: kararGirdileri
+      .map((g) => ({ eski: g.eski, hedef: g.hedef, dayanak: g.dayanak }))
+      .sort((a, b) => sirala(a.eski, b.eski)),
+    goneGirdileri: goneGirdileri.map((g) => ({ eski: g.eski, dayanak: g.dayanak })).sort((a, b) => sirala(a.eski, b.eski)),
     siteHaritasiKapsami: { ...kapsam, eksik: eksik.length },
   }
-  return { satirlar, karar, hedefsiz, catismalar, yeniAdresleCakisan, eksik, ozet }
+  return { satirlar, gone, karar, hedefsiz, catismalar, yeniAdresleCakisan, eksik, ozet }
 }
 
 /**
@@ -455,16 +577,34 @@ ${govde}
 `
 }
 
+export function goneMetni(gone) {
+  const govde = gone.map(([eski, kaynak]) => `  [${tirnakla(eski)}, ${tirnakla(kaynak)}],`).join('\n')
+  return `/**
+ * ÜRETİLMİŞ DOSYA, elle düzenlenmez: \`node apps/site/scripts/yonlendirme-uret.mjs --kaynak <prototip kökü> --alt263 <csv>\`.
+ * Kalıcı olarak kalkmış eski adresler (ALT-261 Dalga 0 parça E): \`proxy.ts\` bunlara 410 verir. Anahtar haritayla aynı biçimde
+ * (dil önekli, sorgusuz, sondaki \`/\` yok); hedefi yoktur. Harita ile kesişemez, \`/admin/**\` (eski uygulama) buraya girmez.
+ * Kaynaklar: 'urn157' (URN-157'de 410 ve başka kaynak yok), 'karar' (\`GONE_GIRDILERI\`). Kapı: INV-ADRES-HARITA-1.
+ */
+export type GoneKaynagi = 'karar' | 'urn157'
+export type GoneSatiri = readonly [eski: string, kaynak: GoneKaynagi]
+
+export const GONE_SATIRLARI: readonly GoneSatiri[] = [
+${govde}
+]
+`
+}
+
 export function bekleyenlerMetni(karar, hedefsiz) {
   const kararGovde = karar.map(([eski, aday, neden]) => `  [${tirnakla(eski)}, ${tirnakla(aday)}, ${tirnakla(neden)}],`).join('\n')
   const hedefsizGovde = hedefsiz.map(([eski, neden]) => `  [${tirnakla(eski)}, ${tirnakla(neden)}],`).join('\n')
   return `/**
  * ÜRETİLMİŞ DOSYA, elle düzenlenmez (\`scripts/yonlendirme-uret.mjs\`). Haritaya GİRMEYEN eski adresler.
  * - KARAR_BEKLIYOR: [eski, aday hedef, neden]. Aday hedef bir öneridir, karar gelene dek yönlendirme YOK.
- * - HEDEFSIZ: [eski, neden]. Neden kodları: urn157-410 (URN-157'de 410), alt263-prototipte-yok (prototipte karşılığı yok),
- *   alt263-prototipte-yok-karar-gerek, hedef-bayat (kaynak hedefi güncel adreslerde yok), urn157-eslesmeyen (URN-157
- *   eslesmeyen.txt), vitrin-disi-kok (anahtar yeni sitenin panel/auth kökünde: hedefi olsa da anahtar olamaz),
- *   kaynakta-hedef-yok.
+ * - HEDEFSIZ: [eski, neden]. Neden kodları: urn157-410 (URN-157'de 410 ama başka kaynak da konuşuyor; saf 410 GONE'a gider),
+ *   alt263-prototipte-yok (prototipte karşılığı yok), alt263-prototipte-yok-karar-gerek, hedef-bayat (kaynak hedefi güncel
+ *   adreslerde yok), urn157-eslesmeyen (URN-157 eslesmeyen.txt), vitrin-disi-kok (anahtar yeni sitenin panel kökünde: hedefi
+ *   olsa da anahtar olamaz), eski-uygulama-kok (anahtar eski uygulamada yaşayan admin kökünde), vrp36-bekliyor (oturum
+ *   adresi, yeni adresi VRP-36 adres.json'u verecek; 410 DEĞİL), kaynakta-hedef-yok.
  */
 export type KararBekleyen = readonly [eski: string, adayHedef: string, neden: string]
 export type HedefsizAdres = readonly [eski: string, neden: string]
@@ -521,6 +661,7 @@ export function uret({ adresYolu, alt263Yolu, urnKlasoru = URN_KLASORU }) {
 
   const sonuc = haritaKur({ adres, urn, alt263, eslesmeyen, siteHaritasi })
   const harita = haritaMetni(sonuc.satirlar)
+  const gone = goneMetni(sonuc.gone)
   const bekleyenler = bekleyenlerMetni(sonuc.karar, sonuc.hedefsiz)
   const ozet = {
     ...sonuc.ozet,
@@ -535,8 +676,11 @@ export function uret({ adresYolu, alt263Yolu, urnKlasoru = URN_KLASORU }) {
       },
     },
   }
-  const cikti = { 'harita.ts': ozetle(harita), 'bekleyenler.ts': ozetle(bekleyenler) }
-  return { sonuc, dosyalar: { 'harita.ts': harita, 'bekleyenler.ts': bekleyenler, 'kaynak-ozeti.json': ozetMetni(ozet, cikti) } }
+  const cikti = { 'harita.ts': ozetle(harita), 'gone.ts': ozetle(gone), 'bekleyenler.ts': ozetle(bekleyenler) }
+  return {
+    sonuc,
+    dosyalar: { 'harita.ts': harita, 'gone.ts': gone, 'bekleyenler.ts': bekleyenler, 'kaynak-ozeti.json': ozetMetni(ozet, cikti) },
+  }
 }
 
 function ana(argv) {

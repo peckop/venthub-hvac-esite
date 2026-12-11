@@ -29,7 +29,7 @@ imzaları korur; yeni paket gerekirse iskeletin sahibine (ALTYAPI) gider, parça
 | Kabuklar | `components/kabuk/` | `SiteShell`, `PanelShell` ({ children }) |
 | Oturum/rol kapısı | `lib/yetki/`, `lib/supabase/` | `panelKapisi(): Promise<void>` (geçmezse 404); her panel sayfası ve server action kapıyı kendisi çağırır |
 | Rota modülü | `lib/rota/` | `ROTA_TABLOSU`, `RotaKaydi`, `RotaTuru`, `adresCakismalari()`; yeni: `adresUret(kayit, dil)`, `adresCoz(yol)`, `rotaAdresi(tur, kimlik, dil)`, `ortakSonParcalar()` |
-| Eski adres 308 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)`, `ESKI_ADRES_HARITASI` (üretilmiş harita; aşağıya bak) |
+| Eski adres 308 ve 410 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)`, `ESKI_ADRES_HARITASI`, `GONE_ADRESLERI` (üretilmiş; aşağıya bak) |
 | Dil öneki | `proxy.ts`, `lib/dil*` | `DILLER`, `dilMi()` |
 | Sözlük | `i18n/` | `sozluk(dil)`, sözlük modülleri (`tr.ts`, `en.ts`; plan §2.3'teki `.json` DEĞİL, aşağıya bak) |
 
@@ -89,15 +89,27 @@ kendisi görünür. Birleşik sözlük (PR #2874) girince `i18n/sozluk/tr.ts` ve
   sayı) adres üretmez; ayrıntı betiğin başlığında.
 - Karar girdisi: kaynaklarda olmayan ya da kaynakla çelişen hedef tek yerde, betikteki `KARAR_GIRDILERI` (eski, hedef, dayanak) içinde
   yazılır; en yüksek önceliktir, hedefi yayında olmayan ya da hiçbir kaynakta karşılığı bulunmayan girdi üreticiyi durdurur (bayat
-  karar sessiz kalmaz). Harita dosyası yine elle düzenlenmez. Vitrin dışı kökler (`/{tr,en}/panel*`, `/{tr,en}/auth*`) anahtar olamaz:
-  hem üretici hem kapı bunları reddeder (panel ve oturum adresleri vitrin haritasının işi değildir).
-- Haritaya GİRMEYENLER `bekleyenler.ts`: `KARAR_BEKLIYOR` (hedef kararı yok) ve `HEDEFSIZ` (410, prototipte karşılığı yok, panel ve
+  karar sessiz kalmaz). Harita dosyası yine elle düzenlenmez. Yasak kökler anahtar olamaz: yeni sitenin panel kökü
+  (`/{tr,en}/panel*`) ve eski uygulamada yaşayan admin kökü (`/{tr,en}/admin*`, plan §2.1: `/admin/**` eski uygulamaya geçer);
+  hem üretici hem kapı bunları reddeder. OPS 2878 kararları (hesap alt sayfaları → hesap kökü, jet-fan kategorileri →
+  jet-fanlar, hesaplayıcı konuları → hesaplayıcı merkezi) bu listededir.
+- Oturum adresleri (`/{tr,en}/auth/*`): bugün haritaya YAZILMAZ ve 410 OLMAZ; hedefsizde `vrp36-bekliyor` nedeniyle bekler. `auth`
+  yasak kök değildir: VRP-36 adres.json'u prototip kopyasına gelince (ve tohum güncellenince) üretici yeniden koşulur, ALT-263
+  tablosu yeni adresleri taşıyacağı için bu satırlar o adreslere 308 olur; anahtarı yeni sitenin yaşayan adresi olan oturum satırı
+  zaten dışarıda kalır (yeni adres yönlendirilemez).
+- 410 (GONE): harita yanında ayrı `gone.ts` (yalnız gerçekten kalkmış adresler; üretici yazar). Kaynak: URN-157'de 410 olup başka
+  hiçbir kaynağın bir şey demediği satırlar ve betikteki `GONE_GIRDILERI` (sahibinin açık kararı). `/admin/**` ve oturum yolları
+  GONE'a girmez. `proxy.ts` bunlara hedefsiz 410 verir (gövde kısa düz metin, `X-Robots-Tag: noindex`, 308 ile aynı
+  `Cache-Control: max-age=0, must-revalidate`); karar sırası: harita 308, GONE 410, dil öneki 307. Şu an GONE boştur (URN-157'nin
+  9 adet 410'u jet-fan kategorileridir ve 308'e gitti); mekanizma sentetik testle korunur.
+- Haritaya GİRMEYENLER `bekleyenler.ts`: `KARAR_BEKLIYOR` (hedef kararı yok) ve `HEDEFSIZ` (prototipte karşılığı yok, `/admin/**`,
   oturum yolları, bayat hedef). Anahtarı yeni sitenin yaşayan adresi olan satır girmez (yeni adres yönlendirilemez). `?sku=` taşıyan
   URN-157 model satırları da girmez: proxy yalnız yola bakar ve hedefte sorgu yoktur (A7), bu yüzden aile yolunun kendi satırı
   geçerlidir.
 - Kapı INV-ADRES-HARITA-1 (`harita.test.ts`): hedef rota tablosunda ve 200 verecek bir sayfa, zincir yok, hedefte sondaki `/`, `//`,
   `\`, `?`, `#`, boşluk, denetim karakteri ve DEL yok, anahtar yeni adres değil, sayı sabit; her satır proxy kararında tek 308 ve
-  ikinci istek 200. ALT-263 tablosu depoda yoktur (tıklama sütunları depoya girmez), CI yeniden üretemez; kapı çıktı ve özetteki
+  ikinci istek 200. GONE için aynı anahtar biçimi kuralları; harita ile kesişim (anahtar ve hedef) yasak; anahtar yaşayan adres,
+  panel ya da admin kökü olamaz; sayı sabit; her satır proxy kararında tek adım 410. ALT-263 tablosu depoda yoktur (tıklama sütunları depoya girmez), CI yeniden üretemez; kapı çıktı ve özetteki
   sha256 değerlerine bakar (sözlük deseni). Tohum, URN-157 tablosu (`docs/plans/rec-300-adres-esleme/eski-yeni.csv`) ya da canlı site
   haritası görüntüsü değişirse harita bayatlamıştır ve kapı kırmızı olur; betik yeniden koşulur (prototip ya da ALT-263 tablosu
   değişirse yalnız yerelde `--kontrol` kırmızı verir).

@@ -1,5 +1,6 @@
 # Üretilmiş çıktılar (scripts/yonlendirme-uret.mjs): her platformda LF. Kök .gitattributes `text=auto` yazar ve Windows'ta
 # CRLF'ye çevirirdi; kapı testi içeriği LF'ye çevirerek de karşılaştırır, bu satır ikinci savunmadır.
 harita.ts text eol=lf
+gone.ts text eol=lf
 bekleyenler.ts text eol=lf
 kaynak-ozeti.json text eol=lf

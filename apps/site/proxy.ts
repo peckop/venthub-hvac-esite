@@ -1,12 +1,18 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { dilOnekiKarari } from '@/lib/dil-oneki'
-import { ESKI_ADRES_HARITASI } from '@/lib/yonlendirme'
+import { ESKI_ADRES_HARITASI, GONE_ADRESLERI } from '@/lib/yonlendirme'
+
+/** A11: yönlendirme ve 410 yanıtları tarayıcı/ara önbellekte kalıcı durmaz (bayat harita ya da GONE satırı düzeltilebilsin). */
+const ONBELLEK_BASLIGI = 'max-age=0, must-revalidate'
+
+/** 410 gövdesi kısa ve iki dilli düz metin; sayfa çizilmez (kalkmış adres için kabuk, sözlük ve veri yolu açılmaz). */
+const GONE_GOVDESI = '410 Gone\nBu adres kalıcı olarak kaldırıldı. / This address has been permanently removed.\n'
 
 /**
- * Yeni sitenin proxy'si (Next 16 adı; Node çalışma zamanı). Dil öneki ve eski adres 308'i; veritabanı sorgusu YOK
- * (kural 12). Kararın kendisi saf işlevde (`lib/dil-oneki`); burada yalnız yanıt kurulur. Kurallar: adres-semasi-standard
- * A9 (tek sıçrama), A10 (dil tespiti), A11 (308 önbelleği).
+ * Yeni sitenin proxy'si (Next 16 adı; Node çalışma zamanı). Dil öneki, eski adres 308'i ve kalkmış adres 410'u; veritabanı
+ * sorgusu YOK (kural 12). Kararın kendisi saf işlevde (`lib/dil-oneki`); burada yalnız yanıt kurulur. Kurallar:
+ * adres-semasi-standard A9 (tek sıçrama), A10 (dil tespiti), A11 (308 önbelleği).
  *
  * İskelette de dosya şart (ölçüldü 11 Aralık): bu dosya yokken Turbopack, çalışma alanı kökündeki eski sitenin
  * `src/middleware.ts`'ini bu uygulamanın ara katmanı diye topladı ve derleme kırıldı.
@@ -28,8 +34,20 @@ export function proxy(request: NextRequest) {
     cerez: request.cookies.get('NEXT_LOCALE')?.value,
     acceptLanguage: request.headers.get('accept-language'),
     harita: ESKI_ADRES_HARITASI,
+    gone: GONE_ADRESLERI,
   })
   if (karar.tur === 'gec') return NextResponse.next()
+  if (karar.tur === 'gone') {
+    // Hedefsiz, kalıcı kalkış: 410 (404'ten güçlü sinyal). `noindex` arama motoruna ikinci savunma; önbellek başlığı 308 ile aynı.
+    return new NextResponse(GONE_GOVDESI, {
+      status: karar.durum,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': ONBELLEK_BASLIGI,
+        'X-Robots-Tag': 'noindex',
+      },
+    })
+  }
 
   // Hedef, isteğin kendi kökeninden kurulur: harita ya da yol ne olursa Location başka bir siteye çıkamaz.
   // `nextUrl.clone()` KULLANILMAZ: NextURL yolu atarken özgün yolun sondaki `/`'ını geri ekler (`/contact/` →
@@ -42,7 +60,7 @@ export function proxy(request: NextRequest) {
   const yanit = NextResponse.redirect(hedef, karar.durum)
   // A11: tarayıcı yönlendirmeyi kalıcı önbelleğe almasın; bayat harita düzeltilince ziyaretçi eski hedefe kilitli kalmaz.
   // 307 için de aynı başlık: hedef çereze ve Accept-Language'e bağlı, ortak önbellek yalnız aynı değerlerle yeniden kullanır.
-  yanit.headers.set('Cache-Control', 'max-age=0, must-revalidate')
+  yanit.headers.set('Cache-Control', ONBELLEK_BASLIGI)
   if (karar.tur === 'dil-oneki') yanit.headers.set('Vary', 'Accept-Language, Cookie')
   return yanit
 }
