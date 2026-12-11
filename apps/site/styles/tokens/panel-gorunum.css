@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;600;700&display=swap'); /* 11-29 Recep (v4-41): görseldeki dar, sık yazı — yalnız panelin yeni görünümü */
+ /* 11-29 Recep (v4-41): görseldeki dar, sık yazı — yalnız panelin yeni görünümü */
 /* Panel · yeni görünüm renkleri (Recep 11-29, v4-27/28). Beğenilen görselden piksel okunarak alındı (uploads/pasted-1795962654133-0.png).
    Kapsam: [data-gorsel="2"] (yalnız panelin yeni görünümü; müşteri sitesine dokunmaz).
    Yükleme sırası: :root değerlerinden sonra, kiracı temalarından (tema-ornek, tema-galerisi) önce — kiracı teması seçiliyse onun renkleri geçerli kalır. */

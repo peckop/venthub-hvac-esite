@@ -8,17 +8,11 @@
  * Bilerek ALINMAYANLAR (dosyalar kopyalı, yalnız içe alınmıyor):
  *  - ds-tokens.css: aynı 113 adın düz `hsl(...)` biçimli kopyası (değerler tokens/*.css ile aynı, ölçüldü). Bileşenler kanal
  *    biçimini `hsl(var(--x))` diye okur; ikisi birlikte yüklenirse `hsl(hsl(...))` geçersiz olur. Yalnız başvuru içindir.
+ *  - fontlar.css: tek içeriği Google Fonts `@import`'tu, üretici çıkardı; yazı tipleri aşağıdaki köprüyle `next/font`tan gelir.
  *  - tema-ornek.css, tema-galerisi.css: kiracı tema örnekleri, yalnız kök öğeye `data-kiraci` verilince etkin (vermeyen sayfa
- *    VentHub temasında kalır). Çok kiracılı dönem PARK'ta; ikisi de gereksiz uzak yazı tipi ister (Figtree, Bricolage,
- *    Public Sans). İlk kiracı teması geldiğinde buraya eklenir.
+ *    VentHub temasında kalır). Çok kiracılı dönem PARK'ta. İlk kiracı teması geldiğinde buraya eklenir.
  *  - kalip.css: yalnız `.vh-kalip` ve `[data-kalip]` kapsamlı teklif formu kalıbı; SATIS'ın ilk tüketicisi içe alır.
- *
- * GEÇİCİ, CANLIYA ÇIKMADAN KAPANACAK: fontlar.css (Onest, Schibsted Grotesk, Archivo) ve panel-gorunum.css (Roboto
- * Condensed) yazı tiplerini Google Fonts'tan çalışma zamanında `@import` ile ister (KVKK, CSP, görünür metin gecikmesi).
- * Kalıcı çözüm `next/font` ile kendi barındırmadır; `app/[lang]/layout.tsx` dokunuşu ister (paylaşılan dosya talebi).
- * O gün üretici betik bu iki `@import` satırını çıkaracak şekilde güncellenir.
  */
-@import '../styles/tokens/fontlar.css';
 @import '../styles/tokens/renk.css';
 @import '../styles/tokens/durum-renk.css';
 @import '../styles/tokens/yuzey.css';
@@ -35,6 +29,26 @@
 @import '../styles/tokens/pano.css';
 @import '../styles/tokens/tablo.css';
 @import '../styles/tokens/belge.css';
+
+/*
+ * YAZI TİPİ KÖPRÜSÜ (next/font). Token dosyaları aileleri düz ad olarak yazar (`--font-sans: 'Onest', ...`); `next/font`
+ * ise aileyi derleme anında karma bir adla (`__Onest_x1y2`) tanımlar ve adı `--yazi-*` değişkeninde verir. Köprü, token
+ * değişkenlerini bu değişkenlere bağlar; bileşenler `var(--font-sans)` okumaya devam eder. Yedek değer (`'Onest'`) yalnız
+ * `<html>`e `--yazi-*` sınıfı verilmediğinde (test, izole sayfa) geçerlidir. Aile listesi tokens.test.ts ile token
+ * dosyalarına karşı ölçülür: yeni bir aile ya da `--font-*` adı gelirse test kırmızı olur ve burası güncellenir.
+ * Tipografi `:root`, panel görünümü `[data-gorsel='2']` kapsamıdır; ikincisi sonda durur ki öncelik değişmesin.
+ */
+:root {
+  --font-sans: var(--yazi-onest, 'Onest'), system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+  --font-baslik: var(--yazi-schibsted, 'Schibsted Grotesk'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+  --font-wordmark: var(--yazi-archivo, 'Archivo'), sans-serif;
+  --font-dar: var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+}
+
+[data-gorsel='2'] {
+  --font-sans: var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+  --font-baslik: var(--yazi-roboto-condensed, 'Roboto Condensed'), var(--yazi-onest, 'Onest'), system-ui, sans-serif;
+}
 
 @tailwind base;
 @tailwind components;

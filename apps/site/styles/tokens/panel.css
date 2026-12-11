@@ -271,6 +271,15 @@ html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-s
 html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-satir] [data-panel-komsu]{order:2;margin-left:auto}
 html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-satir] [data-panel-rozet]{order:3}
 html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-satir]>div>div>span{order:4;flex:1 1 0!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 12-08 s-17 (telefon taraması, Recep onayı): liste sayfası başlığında eylem düğmeleri başlık sütununu 0–40 px'e sıkıştırıyordu (açıklama kelime kelime alt alta, düğme yazının üstünde). Telefonda başlık sütunu tam satır, eylemler altta; iki görünümde de. */
+[data-panel-shell][data-olcu="mobil"] [data-panel-sayfa-ust]{flex-wrap:wrap!important}
+[data-panel-shell][data-olcu="mobil"] [data-panel-sayfa-ust]>div:first-child{flex:1 1 100%!important;min-width:0}
+[data-panel-shell][data-olcu="mobil"] [data-panel-sayfa-ust]>[data-panel-eylemler]{flex-wrap:wrap!important;max-width:100%}
+html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-baslik-satir] p{order:5;flex:1 1 100%!important;min-width:0} /* s-17: açıklama başlığın altında (üstüne çıkıyordu) */
+[data-panel-shell][data-olcu="mobil"] [data-panel-sayfa-ust]:has(>[data-panel-eylemler])>[data-panel-ozet]{position:static!important;flex:1 1 100%!important;width:auto!important} /* s-17: eylem düğmesi olan sayfada "Özet ▾" düğmenin üstüne binmesin (Kasa) */
+[data-panel-shell][data-olcu="mobil"] input[type="checkbox"]{width:var(--bosluk-24)!important;height:var(--bosluk-24)!important;flex:none} /* s-18: telefonda seçim kutusu 20 → 24 px (yerel kutu dokunma katmanı almıyor) */
+[data-panel-shell][data-olcu="mobil"] :has(>div>[role="tablist"][aria-label]){--alan-sar:wrap}
+[data-panel-shell][data-olcu="mobil"] div:has(>[role="tablist"][aria-label]){flex-basis:100%!important;max-width:100%!important} /* s-18: ayar satırındaki seçenek düğmeleri (ör. Fiyatlar › Sitede yuvarlama) telefonda kendi satırında; yan yana kalınca son seçenek kesik görünüyordu */
 html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-ozet]:has([aria-expanded="false"]){position:absolute;top:calc(var(--hedef-min) + var(--bosluk-20));right:0;left:auto!important;flex:none!important;width:auto!important;z-index:2} /* ikinci satırda (durum · cari) sağda; ‹ › üst satırda kalır, üst üste binmez */
 html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-ozet]>div>button{min-width:var(--hedef-min);justify-content:flex-end;color:hsl(var(--primary-navy))!important;font-size:var(--size-body-small)!important} /* 11-30 OPS (09 son tur · 4): "Özet ▾" yazılı, basma 44 */
 html[data-gorsel="2"] [data-panel-shell][data-olcu="mobil"] [data-panel-sekme-satir]{gap:0!important}

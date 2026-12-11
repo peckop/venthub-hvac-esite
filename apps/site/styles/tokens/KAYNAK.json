@@ -1,174 +1,221 @@
 {
-  "aciklama": "token-kopyala.mjs çıktısı. Dosyalar elle düzenlenmez: değer emri kaynağa (Design) gider, betik yeniden koşulur. Ölçen test: tokens.test.ts.",
-  "kaynakKlasoru": "venthub-ds-kaynak-2026-12-10/acik/tasarim-sistemi",
+  "aciklama": "token-kopyala.mjs çıktısı. Dosyalar elle düzenlenmez: değer emri kaynağa (Design) gider, betik yeniden koşulur. Ölçen test: tokens.test.ts. Dönüşümler: (1) HEX renk HSL olur; (2) uzak @import (Google Fonts) çıkarıldı, yazı tipleri next/font ile kendi barındırmamızdan gelir.",
+  "arsivKlasoru": "venthub-ds-kaynak-2026-12-10/acik/tasarim-sistemi",
+  "prototipKlasoru": "ops653 önizleme kopyası site/panel (yalnız arşivin üstüne SADECE satır ekleyen dosyalarda kaynak)",
   "tumAdSayisi": 479,
   "hexDonusen": 16,
+  "kaldirilanImport": 4,
   "dosyalar": [
     {
       "dosya": "ds-tokens.css",
       "kaynak": "tokens.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 113,
       "hexDonusen": 8,
+      "kaldirilanImport": 0,
       "kaynakSha256": "87dedd0499e5fb8e1c4911cc1fecb97e465de572db55593b153699c53e86aaad",
       "ciktiSha256": "a98bb28cdca390ede4ecd89c4bf3465f998d6971ae2aad7d3ad49d7218b0fa9d"
     },
     {
       "dosya": "belge.css",
       "kaynak": "tokens/belge.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 34,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "f5d16472cbf8e57c2b193e0c16e16c456e08a60e96e3ca165ba64be245df5531",
       "ciktiSha256": "f5d16472cbf8e57c2b193e0c16e16c456e08a60e96e3ca165ba64be245df5531"
     },
     {
       "dosya": "bicim.css",
       "kaynak": "tokens/bicim.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 21,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "fa58b81f25c3d7b60635b7b928725350f86969faba630f252907ab5f610b4f1a",
       "ciktiSha256": "fa58b81f25c3d7b60635b7b928725350f86969faba630f252907ab5f610b4f1a"
     },
     {
       "dosya": "durum-renk.css",
       "kaynak": "tokens/durum-renk.css",
+      "kaynakTuru": "arsiv",
+      "prototip": "ekleme değil (arşivde olmayan 1 satır, prototipte olmayan 1 satır): arşiv alındı",
       "adSayisi": 22,
       "hexDonusen": 8,
+      "kaldirilanImport": 0,
       "kaynakSha256": "7364e7bfbe6cdae1b02961eaac0872ca3c0700aa55dbd0e69d2a9fb6f98eaf29",
       "ciktiSha256": "1db17cabcaafa4f62b24b3d74db7a4aef5e7d53f753654176b55ea380d5e39b7"
     },
     {
       "dosya": "fontlar.css",
       "kaynak": "tokens/fontlar.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 0,
       "hexDonusen": 0,
+      "kaldirilanImport": 1,
       "kaynakSha256": "74c0823b5c3eae09f5055603ede0b663fc07d9d203b348814f6f653b6be65f42",
-      "ciktiSha256": "74c0823b5c3eae09f5055603ede0b663fc07d9d203b348814f6f653b6be65f42"
+      "ciktiSha256": "3dbbc5c3b4ccc72fc2a9b3350b75d621e6343390af1e446889435acbbc489c19"
     },
     {
       "dosya": "hareket.css",
       "kaynak": "tokens/hareket.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 7,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "5ab02159cf13d074124e5a739c62122a139159011689f7a0cbe3e1b498e6b761",
       "ciktiSha256": "5ab02159cf13d074124e5a739c62122a139159011689f7a0cbe3e1b498e6b761"
     },
     {
       "dosya": "kalip.css",
       "kaynak": "tokens/kalip.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 19,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "48d7a987d10bf0d2dd5eb7e0ac75ab8b49c5254704086fbbf7fae31fc948911a",
       "ciktiSha256": "48d7a987d10bf0d2dd5eb7e0ac75ab8b49c5254704086fbbf7fae31fc948911a"
     },
     {
       "dosya": "kenar.css",
       "kaynak": "tokens/kenar.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 4,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "893e3f9e2faa0fae652b0aeafa666aaf1ecab09032fb8419c4ddf412a3eefec7",
       "ciktiSha256": "893e3f9e2faa0fae652b0aeafa666aaf1ecab09032fb8419c4ddf412a3eefec7"
     },
     {
       "dosya": "metin.css",
       "kaynak": "tokens/metin.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 5,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "63663cd2279d395cb480ae4033a60fc53811d3105c5002a0bc4878c0a72d892f",
       "ciktiSha256": "63663cd2279d395cb480ae4033a60fc53811d3105c5002a0bc4878c0a72d892f"
     },
     {
       "dosya": "olcu.css",
       "kaynak": "tokens/olcu.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 173,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "3bfa026d1fb2b033a1a6d001492f31746178e16eff934b3b86de9dea128aaf94",
       "ciktiSha256": "3bfa026d1fb2b033a1a6d001492f31746178e16eff934b3b86de9dea128aaf94"
     },
     {
       "dosya": "panel-gorunum.css",
       "kaynak": "tokens/panel-gorunum.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 78,
       "hexDonusen": 0,
+      "kaldirilanImport": 1,
       "kaynakSha256": "b28973dfe501c381dfeb034d3e0280000d7836dc809f02cbb6a34e8672c66ddb",
-      "ciktiSha256": "b28973dfe501c381dfeb034d3e0280000d7836dc809f02cbb6a34e8672c66ddb"
+      "ciktiSha256": "b02c5d2c8de0e785e5d9999505bd839b9329835b518df2ab87cce5d029d8956f"
     },
     {
       "dosya": "panel.css",
       "kaynak": "tokens/panel.css",
+      "kaynakTuru": "prototip",
+      "prototip": "yalnız ekleme: 9 satır eklendi (prototip satır 274, 275, 276, 277, 278, 279, 280, 281, 282)",
       "adSayisi": 105,
       "hexDonusen": 0,
-      "kaynakSha256": "a48b4f59a7a2ff787eb4ebc6b2e8876e13ed5b1d0887db1d01904df48606bd7f",
-      "ciktiSha256": "a48b4f59a7a2ff787eb4ebc6b2e8876e13ed5b1d0887db1d01904df48606bd7f"
+      "kaldirilanImport": 0,
+      "kaynakSha256": "1c56d55c650cc526d25659caa04c368b9068cfbbbd545b748c5ec1f95cd332ee",
+      "ciktiSha256": "1c56d55c650cc526d25659caa04c368b9068cfbbbd545b748c5ec1f95cd332ee"
     },
     {
       "dosya": "pano.css",
       "kaynak": "tokens/pano.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 9,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "fd91b8f3fa876fc492304d476ac5b20fe8410bfb1104792eaece7ce59b299333",
       "ciktiSha256": "fd91b8f3fa876fc492304d476ac5b20fe8410bfb1104792eaece7ce59b299333"
     },
     {
       "dosya": "renk.css",
       "kaynak": "tokens/renk.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 15,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "43308b95ac4090831b524d9b50f28f5b9d2046eeae2b3ccd1f930a11e1f45985",
       "ciktiSha256": "43308b95ac4090831b524d9b50f28f5b9d2046eeae2b3ccd1f930a11e1f45985"
     },
     {
       "dosya": "sahne.css",
       "kaynak": "tokens/sahne.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 13,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "cee57df1919027b3d09e75b4fb9d59fb999369e55ba9ca3b506e541a8c0329df",
       "ciktiSha256": "cee57df1919027b3d09e75b4fb9d59fb999369e55ba9ca3b506e541a8c0329df"
     },
     {
       "dosya": "taban.css",
       "kaynak": "tokens/taban.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 1,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "f94c02871111bac6ae28cf6350b9274bf80f4bcc8d53fabef69649de0d695f0a",
       "ciktiSha256": "f94c02871111bac6ae28cf6350b9274bf80f4bcc8d53fabef69649de0d695f0a"
     },
     {
       "dosya": "tablo.css",
       "kaynak": "tokens/tablo.css",
+      "kaynakTuru": "prototip",
+      "prototip": "yalnız ekleme: 3 satır eklendi (prototip satır 124, 125, 126)",
       "adSayisi": 3,
       "hexDonusen": 0,
-      "kaynakSha256": "395f07b9a3046d9c8a21e493f842c1a1e1fbb7b5792272cdc960f064cbfd3fd8",
-      "ciktiSha256": "395f07b9a3046d9c8a21e493f842c1a1e1fbb7b5792272cdc960f064cbfd3fd8"
+      "kaldirilanImport": 0,
+      "kaynakSha256": "3b7a920fb63d8611aecb4ec563bfbeb6559edd64332abaef858552a1b8a704b8",
+      "ciktiSha256": "3b7a920fb63d8611aecb4ec563bfbeb6559edd64332abaef858552a1b8a704b8"
     },
     {
       "dosya": "tema-galerisi.css",
       "kaynak": "tokens/tema-galerisi.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 35,
       "hexDonusen": 0,
+      "kaldirilanImport": 1,
       "kaynakSha256": "2536c80dcccfd0d07c9fd91c07cd967862f9b256b028dcf7910e9f7b5078ea2e",
-      "ciktiSha256": "2536c80dcccfd0d07c9fd91c07cd967862f9b256b028dcf7910e9f7b5078ea2e"
+      "ciktiSha256": "1a2b38a8238431e6867eb1f6d181a128f9b03e2b6f3cb1be272e17cfda29df1f"
     },
     {
       "dosya": "tema-ornek.css",
       "kaynak": "tokens/tema-ornek.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 41,
       "hexDonusen": 0,
+      "kaldirilanImport": 1,
       "kaynakSha256": "4c2a468532dc059466877386b352a91ced121f180dc9780a4f75e67922a8895a",
-      "ciktiSha256": "4c2a468532dc059466877386b352a91ced121f180dc9780a4f75e67922a8895a"
+      "ciktiSha256": "c7d0eb99410fbf40936e6db94ddaf659b77cb570718d05b814171b771e6ca6ec"
     },
     {
       "dosya": "tipografi.css",
       "kaynak": "tokens/tipografi.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 62,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "dab566882e9b48bfd75cc60dea3b282ebd5a73cd3db1a1bdac1e48efbc68ca05",
       "ciktiSha256": "dab566882e9b48bfd75cc60dea3b282ebd5a73cd3db1a1bdac1e48efbc68ca05"
     },
     {
       "dosya": "yuzey.css",
       "kaynak": "tokens/yuzey.css",
+      "kaynakTuru": "arsiv",
       "adSayisi": 7,
       "hexDonusen": 0,
+      "kaldirilanImport": 0,
       "kaynakSha256": "726657fe3457ceaed1ae3745f54d26bf2529dccef4fd08db166509ac7c6975e5",
       "ciktiSha256": "726657fe3457ceaed1ae3745f54d26bf2529dccef4fd08db166509ac7c6975e5"
     }

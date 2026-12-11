@@ -1,14 +1,24 @@
 // ALT-261 Dalga 0 parça A: tasarım sistemi token CSS'lerini yeni sitenin `styles/tokens/` klasörüne OLDUĞU GİBİ kopyalar.
-// Plan: docs/plans/yeni-site-ortak-temel-2026-12-10.md §2.6. Kaynak: depo dışı DS arşivi (acik/tasarim-sistemi).
+// Plan: docs/plans/yeni-site-ortak-temel-2026-12-10.md §2.6. Kaynak: depo dışı DS arşivi (acik/tasarim-sistemi) ve
+// önizleme kopyasındaki panel prototipi (yalnız arşivin üstüne SADECE satır EKLEYEN dosyalar için).
 //
 // Kural: dosyalar elle yazılmaz ve elle düzenlenmez; değer emri kaynağa (Design) gider, bu betik yeniden koşulur.
-// Tek dönüşüm: bildirim değerindeki HEX renk HSL'e çevrilir (CLAUDE.md kural 8). Yorumlar, seçiciler, `url(...)` ve
-// tırnaklı metinler dokunulmaz; geri kalan her bayt kaynakla aynıdır (satır sonu LF'ye normalleşir). Çıktı kararlıdır:
-// aynı kaynakla ikinci koşu aynı baytları verir ve `KAYNAK.json` içindeki özetler değişmez.
+// İki dönüşüm vardır, ikisi de KAYNAK.json'a yazılır:
+//  1. Bildirim değerindeki HEX renk HSL'e çevrilir (CLAUDE.md kural 8).
+//  2. Uzak (http/https) `@import` ifadeleri çıkarılır: yazı tipleri Google Fonts'tan çalışma zamanında istenmesin
+//     (KVKK, CSP, görünür metin gecikmesi); yazı tipleri `next/font/google` ile derleme anında indirilip kendi
+//     barındırmamızdan gelir (app/[lang]/layout.tsx, köprü: app/globals.css).
+// Yorumlar, seçiciler, `url(...)` ve tırnaklı metinler dokunulmaz; geri kalan her bayt kaynakla aynıdır (satır sonu LF'ye
+// normalleşir). Çıktı kararlıdır: aynı kaynakla ikinci koşu aynı baytları verir.
 //
-// Kullanım (depo kökünden):  node apps/site/scripts/token-kopyala.mjs --kaynak <acik/tasarim-sistemi yolu>
-// `--denetle` verilirse dosya yazmaz; çıktının kaynakla bire bir aynı olup olmadığını söyler (çıkış kodu 0/1).
-// Kaynak yolu bilinçli olarak varsayılansız: depo herkese açık, makineye özgü yol yazılmaz.
+// Prototip kuralı (TSR-103, 11 Aralık): bir token dosyası prototipte arşivden FARKLIYSA ve fark yalnız EKLEMEYSE (arşivin
+// her satırı prototipte aynı sırayla var, prototip daha uzun) prototip sürümü alınır (daha yeni); silme ya da değiştirme
+// varsa arşiv alınır ve fark KAYNAK.json'da sayılarıyla durur.
+//
+// Kullanım (depo kökünden):
+//   node apps/site/scripts/token-kopyala.mjs --kaynak <acik/tasarim-sistemi yolu> --prototip <site/panel yolu> [--denetle]
+// `--denetle` dosya yazmaz; çıktının üretilecekle bire bir aynı olup olmadığını söyler (çıkış kodu 0/1).
+// Yollar bilinçli olarak varsayılansız: depo herkese açık, makineye özgü yol yazılmaz.
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -58,7 +68,7 @@ export function hexToHsl(hex) {
   return alfa < 1 ? `hsl(${kanallar} / ${sayi(alfa, 3)})` : `hsl(${kanallar})`
 }
 
-/** Aynı uzunlukta bir maske üretir: yorum, `url(...)` ve tırnaklı metin boşluğa çevrilir (HEX aramasında görünmez). */
+/** Aynı uzunlukta bir maske üretir: yorum, `url(...)` ve tırnaklı metin boşluğa çevrilir (aramada görünmez). */
 function maskele(metin) {
   const kapatici = /\/\*[\s\S]*?\*\/|url\([^)]*\)|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g
   return metin.replace(kapatici, (parca) => ' '.repeat(parca.length))
@@ -84,9 +94,42 @@ export function hexleriCevir(css) {
   return { css: sonuc, cevrilen: degisimler.length }
 }
 
+/**
+ * Uzak (http/https) `@import` ifadelerini `;` dahil çıkarır. Yorumdaki `@import` ve yerel (göreli) içe alma dokunulmaz.
+ * İfadenin sonu maskeden bulunur: Google adresindeki `;` (`wght@400;500`) url içinde olduğundan sayılmaz.
+ */
+export function uzakImportlariCikar(css) {
+  const maske = maskele(css)
+  const araliklar = []
+  for (const eslesme of maske.matchAll(/@import\b/g)) {
+    const son = maske.indexOf(';', eslesme.index)
+    if (son < 0) continue
+    if (/https?:\/\//.test(css.slice(eslesme.index, son + 1))) araliklar.push([eslesme.index, son + 1])
+  }
+  let sonuc = css
+  for (const [bas, son] of araliklar.reverse()) sonuc = sonuc.slice(0, bas) + sonuc.slice(son)
+  return { css: sonuc, kaldirilan: araliklar.length }
+}
+
 /** Yorumlar ve maskelenenler dışında HEX kalmış mı (kopya doğrulaması; testle aynı tanım). */
 export function kalanHexler(css) {
   return [...maskele(css).matchAll(HEX_DESENI)].map((m) => m[0])
+}
+
+/**
+ * `prototip`, `arsiv`'in üstüne yalnız satır EKLİYOR mu? Arşivin her satırı prototipte aynı sırayla bulunmalı ve
+ * prototip daha uzun olmalı. Eklenen satırların (1 tabanlı) numaraları da döner.
+ */
+export function yalnizEkleme(arsiv, prototip) {
+  const a = arsiv.split('\n')
+  const p = prototip.split('\n')
+  let i = 0
+  const eklenen = []
+  p.forEach((satir, indeks) => {
+    if (i < a.length && satir === a[i]) i += 1
+    else eklenen.push(indeks + 1)
+  })
+  return { ekleme: i === a.length && p.length > a.length, eklenen }
 }
 
 function ozet(metin) {
@@ -101,26 +144,57 @@ function adlar(css) {
   return new Set([...maskele(css).matchAll(/(--[A-Za-z0-9_-]+)\s*:/g)].map((m) => m[1]))
 }
 
-/** Kaynak dizininden {kaynakAd, ciktiAd, icerik, ...} listesi üretir; sıralama sabittir. */
-export function dosyalariHazirla(kaynakDizini) {
+function satirKumesi(metin) {
+  return new Set(metin.split('\n'))
+}
+
+/** Kaynak seçimi: arşiv esastır; prototip yalnız "arşiv + eklenen satırlar" ise alınır. */
+function kaynakSec(arsivYolu, prototipYolu) {
+  const arsiv = oku(arsivYolu)
+  if (!prototipYolu || !fs.existsSync(prototipYolu)) return { metin: arsiv, tur: 'arsiv', prototip: null }
+  const prototip = oku(prototipYolu)
+  if (prototip === arsiv) return { metin: arsiv, tur: 'arsiv', prototip: 'ayni' }
+  const { ekleme, eklenen } = yalnizEkleme(arsiv, prototip)
+  if (ekleme) {
+    return { metin: prototip, tur: 'prototip', prototip: `yalnız ekleme: ${eklenen.length} satır eklendi (prototip satır ${eklenen.join(', ')})` }
+  }
+  const arsivKume = satirKumesi(arsiv)
+  const prototipKume = satirKumesi(prototip)
+  const arsivdeOlmayan = [...prototipKume].filter((s) => !arsivKume.has(s)).length
+  const prototipteOlmayan = [...arsivKume].filter((s) => !prototipKume.has(s)).length
+  return {
+    metin: arsiv,
+    tur: 'arsiv',
+    prototip: `ekleme değil (arşivde olmayan ${arsivdeOlmayan} satır, prototipte olmayan ${prototipteOlmayan} satır): arşiv alındı`,
+  }
+}
+
+/** Kaynak dizinlerinden {kaynakAd, ciktiAd, icerik, ...} listesi üretir; sıralama sabittir. */
+export function dosyalariHazirla(kaynakDizini, prototipDizini) {
   const kok = path.resolve(kaynakDizini)
   const tokenKlasoru = path.join(kok, 'tokens')
   if (!fs.existsSync(path.join(kok, DS_KOK_DOSYA.kaynak)) || !fs.existsSync(tokenKlasoru)) {
     throw new Error(`Kaynak dizini beklenen yapıda değil (tokens.css ve tokens/ yok): ${kok}`)
   }
-  const girdiler = [{ kaynak: path.join(kok, DS_KOK_DOSYA.kaynak), kaynakAd: DS_KOK_DOSYA.kaynak, ciktiAd: DS_KOK_DOSYA.cikti }]
+  const prototipKlasoru = path.join(path.resolve(prototipDizini), 'tokens')
+  if (!fs.existsSync(prototipKlasoru)) throw new Error(`Prototip dizininde tokens/ yok: ${path.resolve(prototipDizini)}`)
+  const girdiler = [{ arsiv: path.join(kok, DS_KOK_DOSYA.kaynak), prototip: null, kaynakAd: DS_KOK_DOSYA.kaynak, ciktiAd: DS_KOK_DOSYA.cikti }]
   for (const ad of fs.readdirSync(tokenKlasoru).filter((f) => f.endsWith('.css')).sort()) {
-    girdiler.push({ kaynak: path.join(tokenKlasoru, ad), kaynakAd: `tokens/${ad}`, ciktiAd: ad })
+    girdiler.push({ arsiv: path.join(tokenKlasoru, ad), prototip: path.join(prototipKlasoru, ad), kaynakAd: `tokens/${ad}`, ciktiAd: ad })
   }
   return girdiler.map((g) => {
-    const ham = oku(g.kaynak)
-    const { css, cevrilen } = hexleriCevir(ham)
+    const secim = kaynakSec(g.arsiv, g.prototip)
+    const importsiz = uzakImportlariCikar(secim.metin)
+    const { css, cevrilen } = hexleriCevir(importsiz.css)
     return {
       kaynakAd: g.kaynakAd,
       ciktiAd: g.ciktiAd,
       icerik: css,
       cevrilen,
-      kaynakOzeti: ozet(ham),
+      kaldirilanImport: importsiz.kaldirilan,
+      kaynakTuru: secim.tur,
+      prototipDurumu: secim.prototip,
+      kaynakOzeti: ozet(secim.metin),
       ciktiOzeti: ozet(css),
       adSayisi: adlar(css).size,
     }
@@ -132,15 +206,20 @@ export function manifestUret(dosyalar) {
   for (const d of dosyalar) if (d.ciktiAd !== DS_KOK_DOSYA.cikti) adlar(d.icerik).forEach((a) => birlesik.add(a))
   return {
     aciklama:
-      'token-kopyala.mjs çıktısı. Dosyalar elle düzenlenmez: değer emri kaynağa (Design) gider, betik yeniden koşulur. Ölçen test: tokens.test.ts.',
-    kaynakKlasoru: 'venthub-ds-kaynak-2026-12-10/acik/tasarim-sistemi',
+      'token-kopyala.mjs çıktısı. Dosyalar elle düzenlenmez: değer emri kaynağa (Design) gider, betik yeniden koşulur. Ölçen test: tokens.test.ts. Dönüşümler: (1) HEX renk HSL olur; (2) uzak @import (Google Fonts) çıkarıldı, yazı tipleri next/font ile kendi barındırmamızdan gelir.',
+    arsivKlasoru: 'venthub-ds-kaynak-2026-12-10/acik/tasarim-sistemi',
+    prototipKlasoru: 'ops653 önizleme kopyası site/panel (yalnız arşivin üstüne SADECE satır ekleyen dosyalarda kaynak)',
     tumAdSayisi: birlesik.size,
     hexDonusen: dosyalar.reduce((t, d) => t + d.cevrilen, 0),
+    kaldirilanImport: dosyalar.reduce((t, d) => t + d.kaldirilanImport, 0),
     dosyalar: dosyalar.map((d) => ({
       dosya: d.ciktiAd,
       kaynak: d.kaynakAd,
+      kaynakTuru: d.kaynakTuru,
+      ...(d.prototipDurumu && d.prototipDurumu !== 'ayni' ? { prototip: d.prototipDurumu } : {}),
       adSayisi: d.adSayisi,
       hexDonusen: d.cevrilen,
+      kaldirilanImport: d.kaldirilanImport,
       kaynakSha256: d.kaynakOzeti,
       ciktiSha256: d.ciktiOzeti,
     })),
@@ -151,11 +230,18 @@ function yaz(cikti) {
   process.stdout.write(`${cikti}\n`)
 }
 
+function arguman(argumanlar, ad) {
+  const indeks = argumanlar.indexOf(ad)
+  return indeks >= 0 ? argumanlar[indeks + 1] : undefined
+}
+
 function calistir(argumanlar) {
-  const kIndeks = argumanlar.indexOf('--kaynak')
-  const kaynak = kIndeks >= 0 ? argumanlar[kIndeks + 1] : undefined
-  if (!kaynak) throw new Error('Kullanım: node apps/site/scripts/token-kopyala.mjs --kaynak <acik/tasarim-sistemi yolu> [--denetle]')
-  const dosyalar = dosyalariHazirla(kaynak)
+  const kaynak = arguman(argumanlar, '--kaynak')
+  const prototip = arguman(argumanlar, '--prototip')
+  if (!kaynak || !prototip) {
+    throw new Error('Kullanım: node apps/site/scripts/token-kopyala.mjs --kaynak <acik/tasarim-sistemi yolu> --prototip <site/panel yolu> [--denetle]')
+  }
+  const dosyalar = dosyalariHazirla(kaynak, prototip)
   const manifest = `${JSON.stringify(manifestUret(dosyalar), null, 2)}\n`
   const denetle = argumanlar.includes('--denetle')
   let farkli = 0
@@ -174,7 +260,11 @@ function calistir(argumanlar) {
     }
   }
   const toplamHex = dosyalar.reduce((t, d) => t + d.cevrilen, 0)
-  yaz(`${denetle ? 'denetim' : 'yazıldı'}: ${dosyalar.length} CSS + ${MANIFEST_ADI}; HEX çevrilen ${toplamHex}; farklı ${farkli}`)
+  const toplamImport = dosyalar.reduce((t, d) => t + d.kaldirilanImport, 0)
+  const prototipten = dosyalar.filter((d) => d.kaynakTuru === 'prototip').map((d) => d.ciktiAd)
+  yaz(
+    `${denetle ? 'denetim' : 'yazıldı'}: ${dosyalar.length} CSS + ${MANIFEST_ADI}; HEX çevrilen ${toplamHex}; uzak @import çıkarılan ${toplamImport}; prototipten: ${prototipten.join(', ') || '-'}; farklı ${farkli}`,
+  )
   return farkli === 0 ? 0 : 1
 }
 

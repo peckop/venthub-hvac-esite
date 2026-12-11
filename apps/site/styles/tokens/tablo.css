@@ -121,3 +121,6 @@ tr.vh-tablo-grup>td{padding:0 var(--bosluk-8);background:hsl(var(--surface-subtl
 .vh-rail[data-rail-katli]{position:relative;padding:0;overflow:hidden}.vh-rail[data-rail-katli] .vh-rail-katla{position:static;margin:var(--bosluk-4) auto 0}
 .vh-rail-tutamak{position:absolute;top:0;bottom:0;right:calc(-1 * var(--bosluk-6));width:var(--bosluk-8);cursor:col-resize;touch-action:none;z-index:1}
 .vh-rail>.vh-rail-blok:first-of-type .vh-rail-baslik{padding-right:calc(var(--hedef-min) + var(--bosluk-4))}
+/* 12-08 s-17 (telefon taraması, Recep onayı): telefon kabuğunda süzgeç sütunu (Görünümler, Marka…) listenin üstüne iner; yan yana kalınca tablo/kart 170 px'e sıkışıyordu (Takip, Ürünler…). Teklifler'in kendi telefon listesi (vh-tel-liste) ayrı. */
+[data-panel-shell][data-olcu="mobil"] .vh-liste-yan,[data-panel-shell][data-olcu="mobil"] .vh-tablo-alan[data-sol]{grid-template-columns:minmax(0,1fr);height:auto}
+[data-panel-shell][data-olcu="mobil"] .vh-liste-yan>.vh-rail,[data-panel-shell][data-olcu="mobil"] .vh-tablo-alan[data-sol]>.vh-rail{height:auto;min-height:0}

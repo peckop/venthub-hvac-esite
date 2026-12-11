@@ -14,12 +14,17 @@ import tailwindYapilandirmasi from '../../tailwind.config'
 const KLASOR = fileURLToPath(new URL('.', import.meta.url))
 const SITE = path.resolve(KLASOR, '..', '..')
 
-/** `styles.css` (DS arşivi) sırası; globals.css bunu izler. ds-tokens, kalip ve iki tema dosyası bilerek dışarıda (globals.css başlığı). */
+/** `styles.css` (DS arşivi) sırası; globals.css bunu izler. ds-tokens, fontlar (boş), kalip ve iki tema dosyası bilerek dışarıda (globals.css başlığı). */
 const YUKLENEN = [
-  'fontlar', 'renk', 'durum-renk', 'yuzey', 'kenar', 'metin', 'bicim', 'hareket', 'tipografi', 'olcu', 'taban', 'sahne',
+  'renk', 'durum-renk', 'yuzey', 'kenar', 'metin', 'bicim', 'hareket', 'tipografi', 'olcu', 'taban', 'sahne',
   'panel-gorunum', 'panel', 'pano', 'tablo', 'belge',
 ].map((ad) => `${ad}.css`)
-const YUKLENMEYEN = ['ds-tokens.css', 'kalip.css', 'tema-ornek.css', 'tema-galerisi.css']
+const YUKLENMEYEN = ['ds-tokens.css', 'fontlar.css', 'kalip.css', 'tema-ornek.css', 'tema-galerisi.css']
+
+/** Köprünün tanıdığı yazı ailesi adları (token dosyalarında düz ad olarak geçer) ve her birinin `next/font` değişkeni. */
+const YAZI_AILELERI = ['Onest', 'Schibsted Grotesk', 'Archivo', 'Roboto Condensed']
+/** Köprünün yedek listesinde de aynen duran sistem yazısı adları. */
+const SISTEM_YAZILARI = ['Helvetica Neue']
 
 /** Ölçülen sayılar (DS arşivi 2026-12-10). Üretici yeniden koşulup sayılar değişirse bu test bilinçle güncellenir. */
 const BEKLENEN = {
@@ -81,7 +86,17 @@ const CSS_DOSYALARI = fs.readdirSync(KLASOR).filter((f) => f.endsWith('.css')).s
 const MANIFEST = JSON.parse(oku('KAYNAK.json')) as {
   tumAdSayisi: number
   hexDonusen: number
-  dosyalar: Array<{ dosya: string; kaynak: string; adSayisi: number; hexDonusen: number; ciktiSha256: string }>
+  kaldirilanImport: number
+  dosyalar: Array<{
+    dosya: string
+    kaynak: string
+    kaynakTuru: string
+    prototip?: string
+    adSayisi: number
+    hexDonusen: number
+    kaldirilanImport: number
+    ciktiSha256: string
+  }>
 }
 
 describe('token CSS çıktısı', () => {
@@ -104,7 +119,7 @@ describe('token CSS çıktısı', () => {
     }
   })
 
-  it('DS tokens.css 113 ad; tokens/ klasöründe 479, globals.css\'in yüklediği 17 dosyada 477 benzersiz ad; DS adlarının hepsi yüklenende', () => {
+  it('DS tokens.css 113 ad; tokens/ klasöründe 479, globals.css\'in yüklediği 16 dosyada 477 benzersiz ad; DS adlarının hepsi yüklenende', () => {
     const ds = adlar(oku('ds-tokens.css'))
     const tum = new Set<string>()
     for (const ad of CSS_DOSYALARI.filter((f) => f !== 'ds-tokens.css')) adlar(oku(ad)).forEach((a) => tum.add(a))
@@ -126,6 +141,32 @@ describe('token CSS çıktısı', () => {
     )
     expect(MANIFEST.hexDonusen).toBe(BEKLENEN.hexDonusenToplam)
     expect(oku('durum-renk.css').match(/-yazi:\s*hsl\(0 0% 100%\)/g)).toHaveLength(BEKLENEN.hexDonusenYuklenen)
+  })
+
+  it('uzak @import yok: hiçbir token CSS\'i çalışma zamanında dışarıdan dosya istemez (Google Fonts dahil)', () => {
+    const importlu = CSS_DOSYALARI.filter((ad) => /@import\b/.test(maskele(oku(ad))))
+    expect(importlu).toEqual([])
+    const uzak = CSS_DOSYALARI.filter((ad) => /fonts\.googleapis|fonts\.gstatic|https?:\/\//.test(oku(ad).replace(/\/\*[\s\S]*?\*\//g, '')))
+    expect(uzak).toEqual([])
+    expect(MANIFEST.kaldirilanImport).toBe(4)
+    expect(MANIFEST.dosyalar.filter((d) => d.kaldirilanImport > 0).map((d) => d.dosya)).toEqual([
+      'fontlar.css',
+      'panel-gorunum.css',
+      'tema-galerisi.css',
+      'tema-ornek.css',
+    ])
+  })
+
+  it('kaynak türü KAYNAK.json\'da yazılı: panel.css ve tablo.css prototipten (yalnız ekleme), gerisi arşivden', () => {
+    const turu = Object.fromEntries(MANIFEST.dosyalar.map((d) => [d.dosya, d.kaynakTuru]))
+    expect(MANIFEST.dosyalar.filter((d) => d.kaynakTuru === 'prototip').map((d) => d.dosya)).toEqual(['panel.css', 'tablo.css'])
+    expect(turu['durum-renk.css']).toBe('arsiv')
+    const durum = MANIFEST.dosyalar.find((d) => d.dosya === 'durum-renk.css')
+    expect(durum?.prototip).toContain('ekleme değil')
+    // 12-08 telefon kuralları (prototipte var, arşivde yok) çıktıda duruyor; arşivdeki is_emrine_dondu da.
+    expect(oku('panel.css')).toContain('[data-panel-sayfa-ust]')
+    expect(oku('tablo.css')).toContain('.vh-liste-yan')
+    expect(oku('durum-renk.css')).toContain('[data-durum="is_emrine_dondu"]')
   })
 
   it('aynı kapsamda aynı ad FARKLI değerle ikinci kez bildirilmez (yükleme sırası değer belirlemesin)', () => {
@@ -159,6 +200,62 @@ describe('globals.css', () => {
   it('bilerek alınmayan dosyaları içe almaz ve içe aldıkları var', () => {
     for (const ad of YUKLENMEYEN) expect(ice).not.toContain(ad)
     for (const ad of ice) expect(CSS_DOSYALARI).toContain(ad)
+  })
+
+  it('globals.css dışarıdan dosya istemez', () => {
+    expect(globals.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/https?:\/\/|googleapis|gstatic/)
+  })
+})
+
+describe('yazı tipi köprüsü (next/font)', () => {
+  const globals = fs.readFileSync(path.join(SITE, 'app', 'globals.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const duzen = fs.readFileSync(path.join(SITE, 'app', '[lang]', 'layout.tsx'), 'utf8')
+
+  /** Yüklenen token dosyalarında düz aile adı taşıyan `--font-*` bildirimleri: ad → aile adları. */
+  function tokenFontlari(): Map<string, Set<string>> {
+    const sonuc = new Map<string, Set<string>>()
+    for (const ad of YUKLENEN) {
+      for (const m of oku(ad).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--font-[a-z-]+)\s*:\s*([^;]+);/g)) {
+        const ailer = [...(m[2] ?? '').matchAll(/'([^']+)'/g)].map((a) => a[1] ?? '')
+        if (ailer.length === 0) continue
+        const kume = sonuc.get(m[1] ?? '') ?? new Set<string>()
+        ailer.forEach((a) => kume.add(a))
+        sonuc.set(m[1] ?? '', kume)
+      }
+    }
+    return sonuc
+  }
+
+  it('token dosyalarının düz adla yazdığı her aile köprüde karşılığı olan bilinen bir ailedir', () => {
+    const fontlar = tokenFontlari()
+    expect([...fontlar.keys()].sort()).toEqual(['--font-baslik', '--font-dar', '--font-sans', '--font-wordmark'])
+    const aileler = new Set([...fontlar.values()].flatMap((k) => [...k]))
+    expect([...aileler].filter((a) => !YAZI_AILELERI.includes(a) && !SISTEM_YAZILARI.includes(a))).toEqual([])
+  })
+
+  it('köprü her `--font-*` adını bildirir ve her ailenin değişkenini okur', () => {
+    for (const ad of tokenFontlari().keys()) expect(globals).toMatch(new RegExp(`${ad}\\s*:`))
+    for (const degisken of ['--yazi-onest', '--yazi-schibsted', '--yazi-archivo', '--yazi-roboto-condensed']) {
+      expect(globals).toContain(`var(${degisken},`)
+    }
+    expect(globals).toMatch(/\[data-gorsel='2'\]\s*\{[^}]*--font-sans[^}]*--font-baslik/)
+  })
+
+  it('layout aynı dört değişkeni next/font/google ile (kendi barındırma) tanımlar ve html sınıfına verir', () => {
+    expect(duzen).toContain("from 'next/font/google'")
+    const degiskenler = [...duzen.matchAll(/variable:\s*'(--yazi-[a-z-]+)'/g)].map((m) => m[1]).sort()
+    expect(degiskenler).toEqual(['--yazi-archivo', '--yazi-onest', '--yazi-roboto-condensed', '--yazi-schibsted'])
+    expect(duzen).toMatch(/<html[^>]*className=\{YAZI_SINIFLARI\}/)
+    expect(duzen).not.toMatch(/googleapis|gstatic|<link[^>]*fonts/)
+  })
+
+  // Derleme çıktısı yalnız `next build` sonrası vardır (CI'da vitest build'den önce koşar): varsa uzak yazı adresi geçmemeli.
+  const derleme = path.join(SITE, '.next', 'static', 'chunks')
+  it.skipIf(!fs.existsSync(derleme))('derleme çıktısındaki CSS\'te fonts.googleapis / fonts.gstatic geçmez', () => {
+    const cssler = fs.readdirSync(derleme).filter((f) => f.endsWith('.css'))
+    expect(cssler.length).toBeGreaterThan(0)
+    const sizan = cssler.filter((f) => /fonts\.googleapis|fonts\.gstatic/.test(fs.readFileSync(path.join(derleme, f), 'utf8')))
+    expect(sizan).toEqual([])
   })
 })
 
@@ -202,6 +299,8 @@ interface BetikModulu {
   hexToHsl(hex: string): string
   hexleriCevir(css: string): { css: string; cevrilen: number }
   kalanHexler(css: string): string[]
+  uzakImportlariCikar(css: string): { css: string; kaldirilan: number }
+  yalnizEkleme(arsiv: string, prototip: string): { ekleme: boolean; eklenen: number[] }
 }
 
 const betikYolu = pathToFileURL(path.join(SITE, 'scripts', 'token-kopyala.mjs')).href
@@ -244,5 +343,30 @@ describe('üretici betik (token-kopyala.mjs)', () => {
     expect(betik.kalanHexler(':root{--a:#fff}')).toEqual(['#fff'])
     expect(betik.kalanHexler('/* #fff */ :root{--a:url(#fff)}')).toEqual([])
     expect(betik.hexleriCevir(bir.css).cevrilen).toBe(0)
+  })
+
+  it('uzak @import çıkarılır (url içindeki ; dahil); yorumdaki ve yerel içe alma korunur', () => {
+    const girdi = [
+      "@import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500&display=swap'); /* not */",
+      "/* @import url('https://yorum.example/a.css'); */",
+      "@import 'yerel.css';",
+      ':root{--a:1}',
+    ].join('\n')
+    const sonuc = betik.uzakImportlariCikar(girdi)
+    expect(sonuc.kaldirilan).toBe(1)
+    expect(sonuc.css).not.toContain('googleapis')
+    expect(sonuc.css).toContain('/* not */')
+    expect(sonuc.css).toContain("/* @import url('https://yorum.example/a.css'); */")
+    expect(sonuc.css).toContain("@import 'yerel.css';")
+    expect(sonuc.css).toContain(':root{--a:1}')
+    expect(betik.uzakImportlariCikar(sonuc.css).kaldirilan).toBe(0)
+  })
+
+  it('prototip yalnız satır EKLİYORSA ekleme sayılır; silme ya da değiştirme varsa sayılmaz', () => {
+    const arsiv = 'a\nb\nc'
+    expect(betik.yalnizEkleme(arsiv, 'a\nb\nx\nc')).toEqual({ ekleme: true, eklenen: [3] })
+    expect(betik.yalnizEkleme(arsiv, arsiv).ekleme).toBe(false)
+    expect(betik.yalnizEkleme(arsiv, 'a\nc').ekleme).toBe(false)
+    expect(betik.yalnizEkleme(arsiv, 'a\nB\nc\nd').ekleme).toBe(false)
   })
 })

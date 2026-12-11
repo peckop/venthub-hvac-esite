@@ -1,6 +1,6 @@
 /* Örnek kiracı teması (sınav). Etkin olması için kök öğeye data-kiraci="ornek" verilir; vermeyen sayfa VentHub temasında kalır.
    Kiracı teması yalnız token değerlerini değiştirir; bileşen dosyalarına dokunulmaz. İleride Supabase kiracı tablosundan üretilir. */
-@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap');
+
 [data-kiraci="ornek"]{
   --primary-navy: 158 64% 22%; /* @kind color */
   --brand-cyan: 158 64% 22%; /* @kind color */
