@@ -603,6 +603,208 @@ function cariVakalari(P) {
   return gruplar
 }
 
+function stokVakalari(P) {
+  const S = P.pencere.VHStok
+  const gruplar = {}
+  const hareketKaydi = (o, i) => ({
+    id: 'h' + (i + 1),
+    kod: 'SH' + String(i + 1).padStart(4, '0'),
+    tarih: '',
+    tur: 'giris',
+    neden: 'elle',
+    sku: '',
+    depo: '',
+    hedef: '',
+    miktar: 0,
+    belge: '',
+    ters: '',
+    not: '',
+    ...o,
+  })
+  const rezKaydi = (o, i) => ({
+    id: 'r' + (i + 1),
+    sku: '',
+    depo: '',
+    miktar: 0,
+    kaynak: '',
+    bitis: '',
+    durum: 'aktif',
+    neden: '',
+    not: '',
+    ...o,
+  })
+  const hareketler = (liste) => liste.map(hareketKaydi)
+  const rezervler = (liste) => liste.map(rezKaydi)
+  const kur = (hareket, rez, ayar) => {
+    P.depoYaz('stok-hareket', hareket)
+    P.depoYaz('rezervasyon', rez)
+    P.ayarYaz('stok', ayar)
+  }
+  const r = rastgele(20261212)
+  const SKULAR = ['A', 'B', 'C', 'D', 'E']
+  const DEPOLAR = ['d1', 'd2', 'd3']
+  const rastgeleHareket = () => {
+    const tur = sec(r, ['giris', 'giris', 'cikis', 'cikis', 'transfer', 'sayim'])
+    const depo = r() < 0.1 ? '' : sec(r, DEPOLAR)
+    return {
+      tarih: r() < 0.15 ? '' : `2026-0${1 + Math.floor(r() * 6)}-${String(1 + Math.floor(r() * 28)).padStart(2, '0')}`,
+      tur,
+      sku: sec(r, SKULAR),
+      depo,
+      hedef: tur === 'transfer' ? (r() < 0.2 ? '' : sec(r, DEPOLAR)) : '',
+      miktar: sec(r, [1, 2, 5, 10, 25, '7', '3.5', 'x', 0, 100, 0.5]),
+      belge: r() < 0.3 ? 'irsaliye:b' + Math.floor(r() * 9) : '',
+    }
+  }
+  const rastgeleRez = () => ({
+    sku: sec(r, [...SKULAR, 'F']),
+    depo: r() < 0.15 ? '' : sec(r, DEPOLAR),
+    miktar: sec(r, [1, 2, 5, 10, '4', 'x', 0]),
+    durum: sec(r, ['aktif', 'aktif', 'aktif', 'dustu', 'kullanildi', 'beklemede']),
+  })
+
+  const sabit = hareketler([
+    { sku: 'A', tur: 'giris', depo: 'd1', miktar: 100, tarih: '2026-01-10' },
+    { sku: 'A', tur: 'giris', depo: 'd2', miktar: 50, tarih: '2026-02-01' },
+    { sku: 'A', tur: 'cikis', depo: 'd1', miktar: 30, tarih: '2026-03-05' },
+    { sku: 'A', tur: 'transfer', depo: 'd1', hedef: 'd2', miktar: 20, tarih: '2026-04-20' },
+    { sku: 'B', tur: 'giris', depo: 'd1', miktar: '15.5', tarih: '2026-06-10' },
+    { sku: 'B', tur: 'cikis', depo: 'd1', miktar: '3', tarih: '2026-06-14' },
+    { sku: 'C', tur: 'cikis', depo: 'd1', miktar: 5, tarih: '2026-05-01' },
+    { sku: 'D', tur: 'sayim', depo: 'd1', miktar: 99, tarih: '2026-05-02' },
+    { sku: 'E', tur: 'giris', depo: 'd1', miktar: 'abc', tarih: '2026-05-03' },
+    { sku: 'E', tur: 'giris', depo: '', miktar: 7, tarih: '' },
+    { sku: 'A', tur: 'transfer', depo: 'd2', hedef: 'd1', miktar: 5, tarih: '2026-06-01' },
+    { sku: 'B', tur: 'transfer', depo: 'd1', hedef: 'd1', miktar: 2, tarih: '2026-06-02' },
+  ])
+  const hareketSetleri = [[], sabit, ...Array.from({ length: 12 }, () => hareketler(Array.from({ length: 6 + Math.floor(r() * 10) }, rastgeleHareket)))]
+  const sorgular = (liste) => {
+    const skular = [...new Set(liste.map((h) => h.sku)), 'YOK']
+    return skular.flatMap((sku) => [undefined, 'd1', 'd2', 'd3', ''].map((depo) => (depo === undefined ? { sku } : { sku, depo })))
+  }
+
+  // miktar: depo verilirse o depo; transfer çıkan depodan düşer, hedefe eklenir; depo verilmezse transfer net 0.
+  gruplar.miktar = hareketSetleri.map((hl) => {
+    kur(hl, [], undefined)
+    const q = sorgular(hl)
+    return { girdi: { hareketler: hl, sorgular: q }, beklenen: q.map((x) => S.miktar(x.sku, x.depo)) }
+  })
+
+  // rezerve: yalnız aktif rezervasyonlar.
+  const rezSetleri = [
+    [],
+    rezervler([
+      { sku: 'A', depo: 'd1', miktar: 10 },
+      { sku: 'A', depo: 'd2', miktar: 5 },
+      { sku: 'A', depo: 'd1', miktar: 3, durum: 'dustu' },
+      { sku: 'A', depo: 'd1', miktar: 4, durum: 'kullanildi' },
+      { sku: 'B', depo: '', miktar: '4' },
+      { sku: 'B', depo: 'd1', miktar: 'x' },
+      { sku: 'C', depo: 'd1', miktar: 2, durum: 'beklemede' },
+    ]),
+    ...Array.from({ length: 8 }, () => rezervler(Array.from({ length: 4 + Math.floor(r() * 8) }, rastgeleRez))),
+  ]
+  gruplar.rezerve = rezSetleri.map((rl) => {
+    kur([], rl, undefined)
+    const q = sorgular(rl)
+    return { girdi: { rezervasyonlar: rl, sorgular: q }, beklenen: q.map((x) => S.rezerve(x.sku, x.depo)) }
+  })
+
+  // urunSatirlari: hareketi, rezervasyonu ya da kritik seviyesi olan her ürün; ayrılan = eldeki stoktan karşılanan, bekleyen = kalan talep.
+  const urunKritikleri = [undefined, { A: 100, B: '5', Z: 3, E: 0, C: 'x' }]
+  const urunVakalari = []
+  hareketSetleri.slice(1, 8).forEach((hl, i) => {
+    const rl = rezSetleri[1 + (i % (rezSetleri.length - 1))]
+    urunKritikleri.forEach((kritik) => {
+      kur(hl, rl, kritik ? { kritik } : undefined)
+      const depolar = [undefined, 'd1', 'd2']
+      urunVakalari.push({
+        girdi: { hareketler: hl, rezervasyonlar: rl, kritik, depolar, bugun: '2026-06-15' },
+        beklenen: depolar.map((depo) => S.urunler(depo ? { depo } : {})),
+      })
+    })
+  })
+  gruplar.urunSatirlari = urunVakalari
+
+  // hareketDogrula: miktar, eksi stok (ayar), transfer hedefi; kontrol sırası miktar → eksi → hedef.
+  const taban = hareketler([
+    { sku: 'A', tur: 'giris', depo: 'd1', miktar: 100 },
+    { sku: 'A', tur: 'cikis', depo: 'd1', miktar: 30 },
+    { sku: 'A', tur: 'giris', depo: 'd2', miktar: 10 },
+    { sku: 'B', tur: 'giris', depo: 'd1', miktar: 5 },
+  ])
+  const dogrulanacaklar = [
+    { tur: 'giris', sku: 'A', depo: 'd1', miktar: 5 },
+    { tur: 'giris', sku: '', depo: 'd1', miktar: 5 },
+    { tur: 'giris', sku: 'A', depo: 'd1', miktar: 0 },
+    { tur: 'giris', sku: 'A', depo: 'd1', miktar: -3 },
+    { tur: 'giris', sku: 'A', depo: 'd1', miktar: 'abc' },
+    { tur: 'giris', sku: 'A', depo: 'd1', miktar: '' },
+    { tur: 'giris', sku: 'A', depo: 'd1', miktar: null },
+    { tur: 'giris', sku: 'A', depo: 'd1' },
+    { tur: 'giris', sku: 'YENI', depo: 'd9', miktar: 1 },
+    { tur: 'cikis', sku: 'A', depo: 'd1', miktar: 70 },
+    { tur: 'cikis', sku: 'A', depo: 'd1', miktar: 71 },
+    { tur: 'cikis', sku: 'A', depo: 'd1', miktar: '70' },
+    { tur: 'cikis', sku: 'A', depo: 'd1', miktar: '70.5' },
+    { tur: 'cikis', sku: 'A', depo: 'd2', miktar: 11 },
+    { tur: 'cikis', sku: 'A', depo: '', miktar: 80 },
+    { tur: 'cikis', sku: 'A', depo: '', miktar: 81 },
+    { tur: 'cikis', sku: 'A', miktar: 81 },
+    { tur: 'cikis', sku: 'X', depo: 'd1', miktar: 1 },
+    { tur: 'cikis', sku: 'A', depo: 'd1', miktar: 0 },
+    { tur: 'transfer', sku: 'A', depo: 'd1', hedef: 'd2', miktar: 70 },
+    { tur: 'transfer', sku: 'A', depo: 'd1', hedef: 'd2', miktar: 71 },
+    { tur: 'transfer', sku: 'A', depo: 'd1', hedef: '', miktar: 10 },
+    { tur: 'transfer', sku: 'A', depo: 'd1', miktar: 10 },
+    { tur: 'transfer', sku: 'A', depo: 'd1', hedef: 'd1', miktar: 10 },
+    { tur: 'transfer', sku: 'A', depo: 'd1', hedef: '', miktar: 71 },
+    { tur: 'transfer', sku: 'A', depo: 'd1', hedef: 'd2', miktar: 0 },
+    { tur: 'transfer', sku: 'A', depo: '', hedef: 'd2', miktar: 80 },
+    { tur: 'transfer', sku: 'A', depo: '', hedef: 'd2', miktar: 81 },
+    { tur: 'transfer', sku: 'A', depo: 'd2', hedef: 'd1', miktar: 10 },
+    { tur: 'transfer', sku: 'A', depo: 'd2', hedef: 'd1', miktar: 11 },
+  ]
+  gruplar.hareketDogrula = [undefined, { eksi: true }, { eksi: false }].map((ayar) => {
+    kur(taban, [], ayar)
+    const sonuclar = dogrulanacaklar.map((h) => {
+      kur(taban, [], ayar)
+      const sonuc = S.hareket(h)
+      if (sonuc.hata) return { ok: false, hata: sonuc.hata, ...(sonuc.var !== undefined ? { mevcut: sonuc.var } : {}) }
+      return { ok: true }
+    })
+    return { girdi: { hareketler: taban, ayar: ayar ?? {}, h: dogrulanacaklar }, beklenen: sonuclar }
+  })
+
+  // tersKayit: ters hareket (giriş ↔ çıkış, transfer yön değiştirir); düzeltilmiş ya da olmayan hareket 'yok'.
+  const tersGirdileri = [
+    null,
+    hareketKaydi({ sku: 'A', tur: 'giris', depo: 'd1', miktar: 10, neden: 'mal_kabul', belge: 'mal_kabul:b1' }, 0),
+    hareketKaydi({ sku: 'A', tur: 'cikis', depo: 'd1', miktar: 4, neden: 'sevk', belge: 'irsaliye:b2' }, 0),
+    hareketKaydi({ sku: 'A', tur: 'transfer', depo: 'd1', hedef: 'd2', miktar: 6, neden: 'transfer' }, 0),
+    hareketKaydi({ sku: 'B', tur: 'giris', depo: 'd2', miktar: '2.5', neden: 'iade' }, 0),
+    hareketKaydi({ sku: 'B', tur: 'cikis', depo: 'd2', miktar: 3, neden: 'sayim_eksik', belge: 'sayim:s1', not: 'sayım farkı' }, 0),
+    hareketKaydi({ sku: 'A', tur: 'giris', depo: 'd1', miktar: 10, ters: 'h9' }, 0),
+    hareketKaydi({ sku: 'A', tur: 'sayim', depo: 'd1', miktar: 10 }, 0),
+    hareketKaydi({ sku: 'C', tur: 'giris', depo: '', miktar: 1 }, 0),
+  ]
+  P.ayarYaz('stok', undefined)
+  gruplar.tersKayit = tersGirdileri.map((h) => {
+    kur(h ? [h] : [], [], undefined)
+    const sonuc = S.ters(h ? h.id : 'olmayan')
+    const beklenen = sonuc.hata
+      ? { ok: false, hata: sonuc.hata }
+      : {
+          ok: true,
+          hareket: Object.fromEntries(['tarih', 'tur', 'neden', 'sku', 'depo', 'hedef', 'miktar', 'belge', 'ters', 'not'].map((k) => [k, sonuc.hareket[k]])),
+        }
+    return { girdi: { h, bugun: '2026-06-15' }, beklenen }
+  })
+  kur([], [], undefined)
+
+  return gruplar
+}
+
 /** Bir eşlik dosyasını yazar: gruplar adlı, her vaka tek satır (diff okunur kalsın). */
 function yaz(ad, kaynak, gruplar) {
   const govde = Object.entries(gruplar)
@@ -628,13 +830,15 @@ if (!klasor || !fs.existsSync(path.join(klasor, 'kayit.js'))) {
   process.exit(1)
 }
 const P = ortamKur(path.resolve(klasor))
-// Sıra korunur (belge, sonra cari): ortam ve rastgele tohum paylaşıldığı için sıra değişirse belge.json değişir.
+// Sıra korunur (belge, cari, stok): ortam ve rastgele tohum paylaşıldığı için sıra değişirse eşlik dosyaları değişir.
 const belge = belgeVakalari(P)
 const cariGruplari = Object.entries(cariVakalari(P))
+const stok = stokVakalari(P)
 if (kisiselIstendi) {
   const kisisel = Object.fromEntries(cariGruplari.filter(([g]) => KISISEL_CARI_GRUPLARI.includes(g)))
   process.stdout.write(JSON.stringify(kisisel) + '\n')
 } else {
   yaz('belge', 'prototip _kart/belge.js, ADM-16', belge)
   yaz('cari', 'prototip _kart/cari.js (+ belge.js risk), ADM-16', Object.fromEntries(cariGruplari.filter(([g]) => !KISISEL_CARI_GRUPLARI.includes(g))))
+  yaz('stok', 'prototip _kart/stok.js, ADM-16', stok)
 }
