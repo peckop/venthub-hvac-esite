@@ -90,6 +90,8 @@ export type DilOnekiKarari =
   | { tur: 'gec' }
   /** Eski adres haritasında var: tek sıçrama, kalıcı. Hedef sorgusuzdur (adres şeması A7). */
   | { tur: 'eski-adres'; durum: 308; hedefYol: string }
+  /** Dil önekli yolda sondaki `/` (kök hariç): normalleştirilmiş yola tek sıçrama, kalıcı (sonuç yalnız yola bağlı). */
+  | { tur: 'egik-cizgi'; durum: 308; hedefYol: string }
   /** Dil öneksiz: tespit edilen dilin önekiyle tek sıçrama, geçici (hedef istek başlığına bağlı). */
   | { tur: 'dil-oneki'; durum: 307; hedefYol: string; dil: Dil }
 
@@ -101,8 +103,8 @@ export interface DilOnekiGirdisi extends DilSecGirdisi {
 }
 
 /**
- * Karar sırası (A9, değişmez): 1) dilden bağımsız yol geçer, 2) eski adres haritası, 3) dil öneki varsa geçer,
- * 4) dil tespiti + önek enjeksiyonu.
+ * Karar sırası (A9, değişmez): 1) dilden bağımsız yol geçer, 2) eski adres haritası, 3) dil öneki varsa geçer
+ * (sondaki `/` varsa normalleştirilmiş yola tek 308), 4) dil tespiti + önek enjeksiyonu (hedef normalleştirilmiştir).
  *
  * Bilinmeyen önek (`/de/x`, `/TR/x`) dil öneki SAYILMAZ: cetvel yalnız desteklenen dilleri önek bilir (A10), bu yol
  * dil öneksizdir ve `/<dil>/de/x`'e gider; orada rota düzeyi 404 verir (`[lang]/layout.tsx` `dynamicParams=false`).
@@ -117,7 +119,8 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
     return { tur: 'eski-adres', durum: 308, hedefYol: eskiHedef }
   }
 
-  if (dilMi(ilk)) return { tur: 'gec' }
+  // `skipTrailingSlashRedirect` açık (next.config.ts): `/tr/x/` artık 200 ikinci kopya olurdu; tek 308 ile kırpılır.
+  if (dilMi(ilk)) return yol === girdi.yol ? { tur: 'gec' } : { tur: 'egik-cizgi', durum: 308, hedefYol: yol }
 
   const dil = dilSec(girdi)
   return { tur: 'dil-oneki', durum: 307, hedefYol: yol === '/' ? `/${dil}` : `/${dil}${yol}`, dil }

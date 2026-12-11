@@ -37,7 +37,7 @@ export function proxy(request: NextRequest) {
   // (testte yakalandı). Sorgu dizesi: dil önekinde aynen taşınır (`/contact?dept=satis`), eski adres hedefinde yoktur (A7).
   const hedef = new URL(request.nextUrl.origin)
   hedef.pathname = karar.hedefYol
-  if (karar.tur === 'dil-oneki') hedef.search = request.nextUrl.search
+  if (karar.tur !== 'eski-adres') hedef.search = request.nextUrl.search
 
   const yanit = NextResponse.redirect(hedef, karar.durum)
   // A11: tarayıcı yönlendirmeyi kalıcı önbelleğe almasın; bayat harita düzeltilince ziyaretçi eski hedefe kilitli kalmaz.

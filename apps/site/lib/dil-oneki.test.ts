@@ -78,19 +78,29 @@ describe('INV-YENI-SITE-DIL-1 · A9 karar tablosu', () => {
   const dilsiz = { cerez: null, acceptLanguage: null }
   type Beklenen =
     | 'gec'
-    | { tur: 'eski-adres' | 'dil-oneki'; durum: 307 | 308; hedefYol: string }
+    | { tur: 'eski-adres' | 'dil-oneki' | 'egik-cizgi'; durum: 307 | 308; hedefYol: string }
   const tablo: Array<[string, string, { cerez?: string | null; acceptLanguage?: string | null }, Beklenen]> = [
     // dil önekli yollar dokunulmadan geçer
     ['önekli kök /tr', '/tr', dilsiz, 'gec'],
     ['önekli kök /en', '/en', dilsiz, 'gec'],
     ['önekli derin yol', '/en/urunler/x/y', dilsiz, 'gec'],
-    ['önekli yol sondaki / ile', '/tr/', dilsiz, 'gec'],
+    // sondaki "/" (skipTrailingSlashRedirect açık): dil önekli yol tek 308 ile kırpılır, kopya 200 kalmaz
+    ['önekli kök sondaki / ile → tek 308 /tr', '/tr/', dilsiz, { tur: 'egik-cizgi', durum: 308, hedefYol: '/tr' }],
+    ['önekli kök /en/ → 308 /en', '/en/', dilsiz, { tur: 'egik-cizgi', durum: 308, hedefYol: '/en' }],
+    ['önekli derin yol sondaki / ile → 308', '/tr/x/', dilsiz, { tur: 'egik-cizgi', durum: 308, hedefYol: '/tr/x' }],
+    ['birden çok sondaki / tek adımda kırpılır', '/tr/x//', dilsiz, { tur: 'egik-cizgi', durum: 308, hedefYol: '/tr/x' }],
+    ['sondaki / 308\'i dil tespitine bağlı DEĞİL', '/en/x/', { acceptLanguage: 'tr' }, { tur: 'egik-cizgi', durum: 308, hedefYol: '/en/x' }],
+    ['/api/health/ muaf: kırpılmaz', '/api/health/', dilsiz, 'gec'],
+    ['/_next/static/x/ muaf: kırpılmaz', '/_next/static/x/', dilsiz, 'gec'],
     ['önekli yol, başlık başka dil: dil DEĞİŞTİRİLMEZ', '/tr/x', { acceptLanguage: 'en' }, 'gec'],
     // dil öneksiz: A10 + 307
     ['kök, başlık yok → /tr', '/', dilsiz, { tur: 'dil-oneki', durum: 307, hedefYol: '/tr' }],
     ['kök, başlık en → /en', '/', { acceptLanguage: 'en-US,en;q=0.9' }, { tur: 'dil-oneki', durum: 307, hedefYol: '/en' }],
     ['derin yol, çerez en → /en/...', '/urunler/x', { cerez: 'en' }, { tur: 'dil-oneki', durum: 307, hedefYol: '/en/urunler/x' }],
     ['sondaki / normalize edilir', '/urunler/x/', dilsiz, { tur: 'dil-oneki', durum: 307, hedefYol: '/tr/urunler/x' }],
+    ['/contact/ tek 307 /tr/contact (ikinci sıçrama yok)', '/contact/', dilsiz, { tur: 'dil-oneki', durum: 307, hedefYol: '/tr/contact' }],
+    ['kök yol /: cetvel harfi 307 (REC-127 farkı OPS\'ta)', '/', dilsiz, { tur: 'dil-oneki', durum: 307, hedefYol: '/tr' }],
+    ['yalnız eğik çizgiler kök sayılır', '///', { cerez: 'en' }, { tur: 'dil-oneki', durum: 307, hedefYol: '/en' }],
     ['kodlu Türkçe karakter aynen taşınır', '/urunler/fan-%C3%A7ift', dilsiz, { tur: 'dil-oneki', durum: 307, hedefYol: '/tr/urunler/fan-%C3%A7ift' }],
     // önek benzeri ama önek DEĞİL: tam parça eşitliği
     ['/entry en öneki değildir', '/entry', { cerez: 'en' }, { tur: 'dil-oneki', durum: 307, hedefYol: '/en/entry' }],
@@ -164,7 +174,7 @@ describe('INV-YENI-SITE-DIL-1 · A9 karar tablosu', () => {
   })
 
   it('ÖZELLİK: hiçbir yol iki sıçrama harcamaz (hedef yeniden işlenince geçer)', () => {
-    const yollar = ['/', '/about', '/about/', '/tr/about', '/en/about', '/urunler/x', '/de/x', '/TR/x', '/tr/products/eski-aile', '/en/products/eski-aile', '/entry', '//a']
+    const yollar = ['/', '/about', '/about/', '/tr/about', '/tr/about/', '/en/about', '/urunler/x', '/urunler/x/', '/contact/', '/tr/', '/en/x/', '/tr/x//', '/de/x', '/TR/x', '/tr/products/eski-aile', '/tr/products/eski-aile/', '/en/products/eski-aile', '/entry', '//a']
     const girdiler = [{}, { cerez: 'en' }, { acceptLanguage: 'en' }, { acceptLanguage: 'tr-TR,tr;q=0.9' }]
     for (const yol of yollar) {
       for (const girdi of girdiler) {
@@ -248,7 +258,7 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
 
   it('TEK SIÇRAMA uçtan uca: yanıtın Location\'ı yeniden işlenince yönlendirme çıkmaz', async () => {
     const proxy = await proxyYukle(harita)
-    const yollar = ['/', '/about', '/about/', '/tr/about', '/en/about', '/urunler/x', '/de/x', '/tr/products/eski-aile', '/en/products/eski-aile']
+    const yollar = ['/', '/about', '/about/', '/tr/about', '/tr/about/', '/en/about', '/urunler/x', '/urunler/x/', '/contact/', '/tr/', '/en/x/', '/de/x', '/tr/products/eski-aile', '/en/products/eski-aile']
     for (const yol of yollar) {
       const ilk = proxy(istek(yol, { 'accept-language': 'en-US,en;q=0.9' }))
       const konum = ilk.headers.get('location')
@@ -258,6 +268,37 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
       expect(ikinci.headers.get('location'), `${yol} → ${konum}`).toBeNull()
       expect(ikinci.status, `${yol} → ${konum}`).toBe(200)
     }
+  })
+
+  it('SONDAKİ EĞİK ÇİZGİ: her yol tek sıçramayla normalleşir (Next\'in kendi 308\'i kapalı)', async () => {
+    const proxy = await proxyYukle(harita)
+    const tablo: Array<[string, number | null, string | null]> = [
+      // [istek, durum, Location]; `null` = yönlendirme yok (200)
+      ['/', 307, 'http://localhost/tr'],
+      ['/tr', null, null],
+      ['/contact/', 307, 'http://localhost/tr/contact'],
+      ['/contact/?dept=satis', 307, 'http://localhost/tr/contact?dept=satis'],
+      ['/tr/x/', 308, 'http://localhost/tr/x'],
+      ['/tr/x/?a=1', 308, 'http://localhost/tr/x?a=1'],
+      ['/tr/', 308, 'http://localhost/tr'],
+      ['/about/', 308, 'http://localhost/tr/hakkimizda'],
+      ['/api/health/', null, null],
+    ]
+    for (const [yol, durum, konum] of tablo) {
+      const yanit = proxy(istek(yol))
+      expect(yanit.headers.get('location'), yol).toBe(konum)
+      expect(yanit.status, yol).toBe(durum ?? 200)
+      if (durum === 308) {
+        expect(yanit.headers.get('cache-control'), yol).toBe('max-age=0, must-revalidate')
+        expect(yanit.headers.get('vary'), yol).toBeNull()
+      }
+    }
+  })
+
+  it('next.config skipTrailingSlashRedirect açık: proxy\'nin sondaki / kuralı Next\'in 308\'iyle çakışmaz', async () => {
+    // Bayrak kapanırsa `/contact/` Next'ten 308, sonra proxy'den 307 alır: A9 bütçesi aşılır.
+    const { default: yapilandirma } = await import('../next.config')
+    expect(yapilandirma.skipTrailingSlashRedirect).toBe(true)
   })
 
   it('/api ve /_next yolları proxy doğrudan çağrılsa da yönlendirilmez (sağlık ucu)', async () => {

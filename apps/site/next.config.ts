@@ -12,6 +12,10 @@ const yapilandirma: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   reactCompiler: true,
+  // Sondaki "/" yönlendirmesini Next değil `proxy.ts` verir: Next'inki proxy'den ÖNCE koşar ve dilsiz yolda ikinci
+  // sıçrama doğurur (`/contact/` → 308 `/contact` → 307 `/tr/contact`). Proxy tek sıçramayla normalleştirir (A9,
+  // lib/dil-oneki.ts); bayrak kapanırsa INV-YENI-SITE-DIL-1 kırmızı verir.
+  skipTrailingSlashRedirect: true,
   async headers() {
     if (canli) return []
     return [{ source: '/:yol*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }]
