@@ -17,6 +17,10 @@ describe('svgYoluGecerli', () => {
     '/assets/../gizli.svg',
     '/assets/%2e%2e/gizli.svg',
     '/\\evil.example/x.svg',
+    '/\t/evil.example/x.svg',
+    '/\n/evil.example/x.svg',
+    '/\r/evil.example/x.svg',
+    '/a b.svg',
     '/assets/ev.png',
     '/assets/ev.svg?x=1',
     'assets/ev.svg',
@@ -76,6 +80,21 @@ describe('svgTemizle', () => {
   it('dış adresli url() özniteliği kırpılır', () => {
     const cikti = svgTemizle(`<svg ${NS}><rect width="1" height="1" fill="url(https://evil.example/x)"/></svg>`)
     expect(cikti).not.toContain('evil.example')
+  })
+
+  it("style özniteliği kalkar: image-set ve kaçışlı u\\72l( biçimleri", () => {
+    const a = svgTemizle(`<svg ${NS}><rect width="1" height="1" style="background-image:image-set('//evil.example/p' 1x)"/></svg>`)
+    const b = svgTemizle(`<svg ${NS} style="fill:u\\72l(//evil.example/p)"><rect width="1" height="1" style="fill:u\\72l(//evil.example/p)"/></svg>`)
+    for (const cikti of [a, b]) {
+      expect(cikti).not.toMatch(/style|evil/i)
+      expect(cikti).toContain('<rect')
+    }
+  })
+
+  it('sunum özniteliği: yalnız yerel url(#..) kalır, kaçışlı dış adres gider', () => {
+    const cikti = svgTemizle(`<svg ${NS}><rect width="1" height="1" fill="url(#g)" stroke="u\\72l(//evil.example/p)"/></svg>`)
+    expect(cikti).toContain('fill="url(#g)"')
+    expect(cikti).not.toMatch(/evil|stroke/i)
   })
 
   it('izin listesi dışı eleman (style, image, a) silinir', () => {

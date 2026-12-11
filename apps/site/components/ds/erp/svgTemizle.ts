@@ -9,6 +9,9 @@ const IZINLI = new Set([
   'defs', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask', 'title', 'desc', 'use',
 ]);
 
+const KONTROL_BOSLUK = /[\u0000- \u007F]/;
+const SAHTE_KOK = 'http://x.invalid';
+
 /** Simge yolu: '/' ile başlar, '//' ile başlamaz, '..' ve ters eğik çizgi içermez, '.svg' ile biter. */
 export function svgYoluGecerli(src: unknown): src is string {
   if (typeof src !== 'string') return false;
@@ -17,7 +20,14 @@ export function svgYoluGecerli(src: unknown): src is string {
   let cozulmus = src;
   try { cozulmus = decodeURIComponent(src); } catch { return false; }
   if (cozulmus.includes('..') || cozulmus.includes('\\') || cozulmus.startsWith('//')) return false;
-  return src.endsWith('.svg');
+  /* kontrol karakteri ve boşluk: WHATWG ayrıştırıcı sekme/satır sonunu siler, '/<TAB>/evil.example' → '//evil.example' olur */
+  if (KONTROL_BOSLUK.test(src) || KONTROL_BOSLUK.test(cozulmus)) return false;
+  if (!src.endsWith('.svg')) return false;
+  try {
+    const u = new URL(src, SAHTE_KOK);
+    if (u.origin !== SAHTE_KOK || u.pathname !== src) return false;
+  } catch { return false; }
+  return true;
 }
 
 const DIS_URL = /url\(\s*['"]?\s*(?!#)/i;
@@ -28,7 +38,8 @@ function oznitelikSuz(el: Element): void {
     const ad = a.name.toLowerCase();
     const deger = a.value.replace(/[\u0000- ]+/g, '');
     const href = ad === 'href' || ad === 'xlink:href' || ad.endsWith(':href');
-    if (ad.startsWith('on')) el.removeAttribute(a.name);
+    if (ad.startsWith('on') || ad === 'style') el.removeAttribute(a.name); /* style: image-set ve kaçışlı url( biçimleri süzgeci atlatır */
+    else if (a.value.includes('\\')) el.removeAttribute(a.name); /* sunum özniteliği CSS gibi ayrıştırılır; kaçış dizisi kabul edilmez */
     else if (href && !deger.startsWith('#')) el.removeAttribute(a.name); /* yalnız yerel #başvuru kalır; harici adres ve javascript: gider */
     else if (BETIK.test(deger) || DIS_URL.test(deger)) el.removeAttribute(a.name);
   }
