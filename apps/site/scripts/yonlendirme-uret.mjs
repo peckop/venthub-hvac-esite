@@ -53,9 +53,9 @@ export const ADRES_DOSYASI = 'vitrin/assets/veri/adres.json'
 
 /** Kaynakların tarihi (kaynağın kendi damgası; betiğin koştuğu gün değil, aksi `--kontrol` günlük değişirdi). */
 export const KAYNAK_TARIHLERI = Object.freeze({
-  urn157: '2026-11-10',
+  urn157: '2026-12-10',
   alt263: '2026-12-11',
-  siteHaritasiOnGoruntusu: '2026-11-10',
+  siteHaritasiOnGoruntusu: '2026-12-10',
 })
 
 export const KAYNAK_ONCELIGI = Object.freeze(['karar', 'adres', 'alt263', 'urn157'])
@@ -655,7 +655,7 @@ export function uret({ adresYolu, alt263Yolu, urnKlasoru = URN_KLASORU }) {
   const alt263Metni = oku(alt263Yolu)
   const urnMetni = oku(path.join(urnKlasoru, 'eski-yeni.csv'))
   const eslesmeyenMetni = oku(path.join(urnKlasoru, 'eslesmeyen.txt'))
-  const siteHaritasiMetni = oku(path.join(urnKlasoru, 'canli-site-haritasi-2026-11-10.txt'))
+  const siteHaritasiMetni = oku(path.join(urnKlasoru, 'canli-site-haritasi-2026-12-10.txt'))
 
   const adres = JSON.parse(adresMetni)
   const urn = csvNesneleri(urnMetni, ['eski', 'yeni', 'kod', 'tur', 'kaynak'], 'URN-157 eski-yeni.csv')
@@ -684,7 +684,7 @@ export function uret({ adresYolu, alt263Yolu, urnKlasoru = URN_KLASORU }) {
       alt263: { ...sonuc.ozet.kaynaklar.alt263, dosya: 'alt263-cekisme-tablosu.csv (depo dışı; tıklama sütunları depoya girmez)', sha256: ozetle(alt263Metni) },
       siteHaritasi: {
         ...sonuc.ozet.kaynaklar.siteHaritasi,
-        dosya: 'docs/plans/rec-300-adres-esleme/canli-site-haritasi-2026-11-10.txt',
+        dosya: 'docs/plans/rec-300-adres-esleme/canli-site-haritasi-2026-12-10.txt',
         sha256: ozetle(siteHaritasiMetni),
       },
     },

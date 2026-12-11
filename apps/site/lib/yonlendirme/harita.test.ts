@@ -38,8 +38,8 @@ const URN_KLASORU = path.join(DEPO_KOKU, 'docs/plans/rec-300-adres-esleme')
 const TOHUM_YOLU = path.join(import.meta.dirname, '../rota/tohum/adres.json')
 
 /** Haritanın üretildiği sayılar (kaynak-ozeti.json ile eşit olmalı). Değişirse üretici yeniden koşulur, sayı bilerek güncellenir. */
-const BEKLENEN_SATIR = 419
-const BEKLENEN_KAYNAK = { karar: 43, adres: 4, alt263: 158, urn157: 214 } as const
+const BEKLENEN_SATIR = 423
+const BEKLENEN_KAYNAK = { karar: 43, adres: 4, alt263: 158, urn157: 218 } as const
 /** Gerçekten 410 olan satır: URN-157'nin 9 adet 410'unun hepsi jet-fan, hepsi 308'e gitti (OPS 2878); sahibinin açık 410 kararı yok. */
 const BEKLENEN_GONE = 0
 
@@ -601,7 +601,7 @@ describe('INV-ADRES-HARITA-1 · bütünlük ve kaynak bağı', () => {
 
   it('URN-157 ve canlı site haritası görüntüsü özetteki sha256 ile eşit (kaynak sessizce değişmedi)', () => {
     expect(sha256(dosya(path.join(URN_KLASORU, 'eski-yeni.csv')))).toBe(ozet.kaynaklar.urn157.sha256)
-    expect(sha256(dosya(path.join(URN_KLASORU, 'canli-site-haritasi-2026-11-10.txt')))).toBe(ozet.kaynaklar.siteHaritasi.sha256)
+    expect(sha256(dosya(path.join(URN_KLASORU, 'canli-site-haritasi-2026-12-10.txt')))).toBe(ozet.kaynaklar.siteHaritasi.sha256)
   })
 
   it('urn157 satırının anahtarı URN-157 tablosunda; adres satırı prototipin yonlenSabit çiftiyle birebir', () => {
@@ -621,7 +621,7 @@ describe('INV-ADRES-HARITA-1 · bütünlük ve kaynak bağı', () => {
   })
 
   it('canlı site haritası görüntüsündeki her adres: haritada, yeni sitede aynı yolla ya da bekleyen listede (eksik yok)', () => {
-    const adresler = lf(dosya(path.join(URN_KLASORU, 'canli-site-haritasi-2026-11-10.txt')))
+    const adresler = lf(dosya(path.join(URN_KLASORU, 'canli-site-haritasi-2026-12-10.txt')))
       .split('\n')
       .map((s) => s.trim())
       .filter((s) => s !== '')
