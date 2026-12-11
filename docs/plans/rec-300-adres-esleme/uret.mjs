@@ -39,10 +39,12 @@ for (const [aile, skular] of Object.entries(AILE_SKU)) for (const s of skular) s
 
 // ── Design adres evreni (yeni adres kaynağı) ─────────────────────────────────────────────────
 const designAdresleri = new Set()
-const topla = (o) => {
+// Yalnız `tr` ve `en` anahtarlarındaki değerler yeni site adresidir. URN-181 (11 Aralık adres.json): seri kaydı canlıdaki
+// eski adresi `canliTr` alanında taşır; o alan yeni adres değildir, toplanırsa eski adres "yaşıyor" sanılır.
+const topla = (o, anahtar = '') => {
   if (typeof o === 'string') {
-    if (o.startsWith('/')) designAdresleri.add(o.split('#')[0].split('?')[0])
-  } else if (o && typeof o === 'object') for (const v of Object.values(o)) topla(v)
+    if (o.startsWith('/') && (anahtar === 'tr' || anahtar === 'en')) designAdresleri.add(o.split('#')[0].split('?')[0])
+  } else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) topla(v, k)
 }
 for (const k of ['kategori', 'aileSayfa', 'aile', 'model', 'uygulama', 'kok', 'marka', 'rehber', 'sabit']) topla(A[k])
 
@@ -225,11 +227,14 @@ function coz(ham) {
   // URN-181 (10 Aralık adres.json): sepet Design'da `sabit.sepet`; ödeme ve giriş ekranları çizildi (templates/odeme, templates/giris)
   // ama adres.json'da adresleri yok. Girişsiz `hesap` adresi Design'da tek giriş sayfasına gider (Hesap.dc.html, mod giris/kayit).
   if (rest === '/cart') return { tur: 'oturum', yeni: sabit('sepet', l), not: 'noindex yüzey' }
+  // 11 Aralık adres.json: Design ödeme (`sabit.odeme`) ve ödeme sonucu (`sabit.odeme-sonuc`) adreslerini verdi; yoksa geçici hedef.
   if (rest === '/checkout') {
-    return { tur: 'oturum', yeni: sabit('sepet', l), not: GECICI + 'Ödeme ekranı Design\'da çizildi (templates/odeme) ama adres.json\'da adresi yok; ödeme sepetten başlar. Adres verilince güncellenir. noindex' }
+    if (A.sabit.odeme) return { tur: 'oturum', yeni: sabit('odeme', l), not: 'noindex yüzey' }
+    return { tur: 'oturum', yeni: sabit('sepet', l), not: GECICI + 'Ödeme ekranının Design adresi yok; ödeme sepetten başlar. noindex' }
   }
   if (rest === '/payment-success') {
-    return { tur: 'oturum', yeni: sabit('hesap', l), not: GECICI + 'Ödeme sonucu ekranının Design adresi yok; oturumsuz açılınca anlamı olmayan sayfa, siparişler hesap sayfasında. Adres verilince güncellenir. noindex' }
+    if (A.sabit['odeme-sonuc']) return { tur: 'oturum', yeni: sabit('odeme-sonuc', l), not: 'noindex yüzey' }
+    return { tur: 'oturum', yeni: sabit('hesap', l), not: GECICI + 'Ödeme sonucu ekranının Design adresi yok; siparişler hesap sayfasında. noindex' }
   }
   if (rest === '/auth/login' || rest === '/auth/register') {
     return { tur: 'oturum', yeni: sabit('hesap', l), not: 'Giriş ve kayıt Design\'da ayrı adres değil; girişsiz hesap adresi tek giriş sayfasına gider (kayıt aynı sayfada). noindex' }
@@ -305,7 +310,11 @@ const hatalar = []
 function ekle(eskiHam, kaynak) {
   // `?sku=` dışındaki sorgu parametreleri (?brand=, ?dept=) adresi değiştirmez: taban yola indirilir (kapı: `?` yalnız model ve eski-sku)
   const eski = eskiHam.includes('?') && !new URL(eskiHam, 'https://x').searchParams.has('sku') ? eskiHam.split('?')[0] : eskiHam
-  const r = coz(eski)
+  // URN-181 (11 Aralık adres.json): eski yol yeni sitede birebir yaşıyorsa (Design aynı yolu verdi: giriş, ödeme, bazı seriler)
+  // yönlendirme yazılmaz; yaşayan adres yönlendirilemez (A5). Sorgulu (`?sku=`) model satırı bu kurala girmez.
+  const r = !eski.includes('?') && designAdresleri.has(eski)
+    ? { tur: 'yasayan', yeni: eski, kod: 200, not: 'Eski yol yeni sitede aynı yolla yaşıyor (Design adres.json)' }
+    : coz(eski)
   if (r.hata) {
     hatalar.push({ eski, kaynak, neden: r.hata })
     return

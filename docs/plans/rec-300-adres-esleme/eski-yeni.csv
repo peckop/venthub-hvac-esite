@@ -1,147 +1,177 @@
 eski;yeni;kod;tur;kaynak;not
-/en/products/avens-bvu-ls-kursun-seperator;/en/products/avens-bvu-ls;308;aile;canli-db;
-/en/products/avens-bvu-siginak-havalandirma-uniteleri;/en/products/avens-siginak-havalandirma-uniteleri;308;aile;canli-db;
-/en/products/avens-dikdortgen-kanal-tipi-radyal-fanlar;/en/products/avens-dikdortgen-kanal-radyal;308;aile;canli-db;
-/en/products/avens-elektrikli-kanal-isiticilari;/en/products/avens-elektrikli-isiticilar;308;aile;canli-db;
-/en/products/avens-hucreli-aspiratorler-hf-fw;/en/products/avens-hucreli-aspiratorler;308;aile;canli-db;
-/en/products/avens-hucreli-aspiratorler-hf-s;/en/products/avens-hucreli-hf-s;308;aile;canli-db;
-/en/products/avens-isi-geri-kazanim-cihazlari;/en/products/avens-isi-geri-kazanim;308;aile;canli-db;
-/en/products/avens-qe-b-kasa-serisi;/en/products/avens-qe-b-kasa;308;aile;canli-db;
-/en/products/avens-sulu-batarya-kanal-tipi;/en/products/avens-sulu-batarya;308;aile;canli-db;
-/en/products/casals-enkelfan-ec-plug;/en/products/avens-enkelfan-ec-plug;308;aile;canli-db;
-/en/products/casals-kentalfan-plug;/en/products/avens-plug-fanlar;308;aile;canli-db;
-/en/products/casals-nimax;/en/products/avens-nimax;308;aile;canli-db;
-/en/products/casals-nimus;/en/products/avens-nimus;308;aile;canli-db;
-/en/products/danfoss-vlt-hvac-basic-drive-fc-101;/en/products/danfoss-fc101;308;aile;canli-db;
-/en/products/danfoss-vlt-hvac-drive-fc-102;/en/products/danfoss-fc102;308;aile;canli-db;
-/en/products/danfoss-vlt-micro-drive-fc-51;/en/products/danfoss-fc51;308;aile;canli-db;
-/en/products/nicotra-gebhardt-adh-sik-kanatli-radyal-fanlar;/en/products/nicotra-gebhardt-adh;308;aile;canli-db;
-/en/products/nicotra-gebhardt-at-cift-emisli-radyal-fanlar;/en/products/nicotra-gebhardt-at;308;aile;canli-db;
-/en/products/nicotra-gebhardt-dd-direkt-akuple-radyal-fanlar;/en/products/nicotra-gebhardt-dd;308;aile;canli-db;
-/en/products/nicotra-gebhardt-rdh-seyrek-kanatli-radyal-fanlar;/en/products/nicotra-gebhardt-rdh;308;aile;canli-db;
+/en/products/avens-bvu-ls;/en/products/avens-bvu-ls-bullet-separator;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-bvu-ls-kursun-seperator;/en/products/avens-bvu-ls-bullet-separator;308;aile;canli-db;
+/en/products/avens-bvu-siginak-havalandirma-uniteleri;/en/products/avens-shelter-ventilation-units;308;aile;canli-db;
+/en/products/avens-dikdortgen-kanal-radyal;/en/products/avens-rectangular-duct-centrifugal-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-dikdortgen-kanal-tipi-radyal-fanlar;/en/products/avens-rectangular-duct-centrifugal-fans;308;aile;canli-db;
+/en/products/avens-elektrikli-isiticilar;/en/products/avens-electric-duct-heaters;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-elektrikli-kanal-isiticilari;/en/products/avens-electric-duct-heaters;308;aile;canli-db;
+/en/products/avens-enkelfan-ec-plug;/en/products/casals-enkelfan-ec-plug;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-hiz-anahtarlari;/en/products/avens-speed-switches;308;aile;canli-db;
+/en/products/avens-hucreli-aspiratorler;/en/products/avens-box-extract-fans-hf-fw;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-hucreli-aspiratorler-hf-fw;/en/products/avens-box-extract-fans-hf-fw;308;aile;canli-db;
+/en/products/avens-hucreli-aspiratorler-hf-s;/en/products/avens-box-extract-fans-hf-s;308;aile;canli-db;
+/en/products/avens-hucreli-hf-s;/en/products/avens-box-extract-fans-hf-s;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-isi-geri-kazanim;/en/products/avens-heat-recovery-units;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-isi-geri-kazanim-cihazlari;/en/products/avens-heat-recovery-units;308;aile;canli-db;
+/en/products/avens-nimax;/en/products/casals-nimax;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-nimus;/en/products/casals-nimus;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-plug-fanlar;/en/products/casals-kentalfan-plug;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-qe-b-kasa;/en/products/avens-qe-b-housing;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-qe-b-kasa-serisi;/en/products/avens-qe-b-housing;308;aile;canli-db;
+/en/products/avens-siginak-havalandirma-uniteleri;/en/products/avens-shelter-ventilation-units;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-sulu-batarya;/en/products/avens-duct-type-water-coils;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/avens-sulu-batarya-kanal-tipi;/en/products/avens-duct-type-water-coils;308;aile;canli-db;
+/en/products/danfoss-fc101;/en/products/danfoss-vlt-hvac-basic-drive-fc-101;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/danfoss-fc102;/en/products/danfoss-vlt-hvac-drive-fc-102;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/danfoss-fc51;/en/products/danfoss-vlt-micro-drive-fc-51;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/jet-serisi;/en/products/seat-jet-acid-resistant-fans;308;aile;canli-db;
+/en/products/nicotra-gebhardt-adh;/en/products/nicotra-gebhardt-adh-forward-curved-centrifugal-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/nicotra-gebhardt-adh-sik-kanatli-radyal-fanlar;/en/products/nicotra-gebhardt-adh-forward-curved-centrifugal-fans;308;aile;canli-db;
+/en/products/nicotra-gebhardt-at;/en/products/nicotra-gebhardt-at-double-inlet-centrifugal-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/nicotra-gebhardt-at-cift-emisli-radyal-fanlar;/en/products/nicotra-gebhardt-at-double-inlet-centrifugal-fans;308;aile;canli-db;
+/en/products/nicotra-gebhardt-dd;/en/products/nicotra-gebhardt-dd-direct-driven-centrifugal-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/nicotra-gebhardt-dd-direkt-akuple-radyal-fanlar;/en/products/nicotra-gebhardt-dd-direct-driven-centrifugal-fans;308;aile;canli-db;
+/en/products/nicotra-gebhardt-rdh;/en/products/nicotra-gebhardt-rdh-backward-inclined-centrifugal-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/nicotra-gebhardt-rdh-seyrek-kanatli-radyal-fanlar;/en/products/nicotra-gebhardt-rdh-backward-inclined-centrifugal-fans;308;aile;canli-db;
 /en/products/seat-atex-ptc-sensoru;/en/products/seat-atex-ptc-sensor;308;aile;canli-db;
-/en/products/vortice-ad-isiticisiz-hava-perdeleri;/en/products/vortice-hava-perdesi;308;aile;canli-db;
+/en/products/seat-serisi;/en/products/seat-seat-acid-resistant-fans;308;aile;canli-db;
+/en/products/storm-serisi;/en/products/seat-storm-acid-resistant-fans;308;aile;canli-db;
+/en/products/vortice-ad-isiticisiz-hava-perdeleri;/en/products/vortice-air-door-air-curtains;308;aile;canli-db;
 /en/products/vortice-aksiyel-endustriyel-fanlar;/en/products/vortice-vorticel-range;308;aile;canli-db;"Aile Design'da 3 seriye bölündü (vortice-vorticel-e, vortice-vorticel-a-e, vortice-vorticel-mp); hepsi vorticel aile sayfasında, oraya gider"
-/en/products/vortice-bravo-s;/en/products/vortice-vortice-bravo-s;308;aile;canli-db;
-/en/products/vortice-deumido-nem-alma-cihazlari;/en/products/vortice-deumido-range;308;aile;canli-db;
-/en/products/vortice-h-ad-elektrikli-isiticili-hava-perdeleri;/en/products/vortice-h-ad-elektrikli;308;aile;canli-db;
-/en/products/vortice-heatmaster-duman-egzoz-fanlari;/en/products/vortice-heatmaster-f400;308;aile;canli-db;
-/en/products/vortice-lineo-100-quiet;/en/products/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/en/products/vortice-lineo-125-quiet;/en/products/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/en/products/vortice-lineo-150-quiet;/en/products/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/en/products/vortice-lineo-200-quiet;/en/products/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/en/products/vortice-lineo-250-quiet;/en/products/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/en/products/vortice-lineo-315-quiet;/en/products/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/en/products/vortice-lineo-kanal-fanlari;/en/products/vortice-lineo;308;aile;canli-db;
-/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari;/en/products/vortice-lineo-quiet;308;aile;canli-db;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider"
-/en/products/vortice-nordik-hvls-hyperblade;/en/products/vortice-vort-nordik-hvls;308;aile;canli-db;
-/en/products/vortice-punto-evo-flexo-banyo-fanlari;/en/products/vortice-punto-evo-flexo;308;aile;canli-db;
-/en/products/vortice-radon-serisi-cati-fanlari;/en/products/vortice-radon-range-roof;308;aile;canli-db;
-/en/products/vortice-radon-serisi-kanal-fanlari;/en/products/vortice-radon-range-circular;308;aile;canli-db;
-/en/products/vortice-slimroof-cati-fanlari;/en/products/vortice-slimroof-es;308;aile;canli-db;
-/en/products/vortice-tiracamino-somine-ve-baca-fanlari;/en/products/vortice-vort-industrial-ventilation-roof;308;aile;canli-db;
-/en/products/vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari;/en/products/vortice-vort-commercial-in-line-rectangular;308;aile;canli-db;
-/en/products/vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari;/en/products/vortice-vort-commercial-in-line-circular;308;aile;canli-db;
-/en/products/vortice-vort-e-atex;/en/products/vortice-e-atex;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/en/products/vortice-vort-e-atex-fanlar;/en/products/vortice-e-atex;308;aile;canli-db;
-/en/products/vortice-vort-heatmaster-slimroof-roof;/en/products/vortice-slimroof-es;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/en/products/vortice-vort-heatmaster-slimroof-smoke;/en/products/vortice-heatmaster-f400;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/en/products/vortice-vort-hr-isi-geri-kazanim;/en/products/vortice-isi-geri-kazanim;308;aile;canli-db;
+/en/products/vortice-deumido-nem-alma-cihazlari;/en/products/vortice-deumido-dehumidifiers;308;aile;canli-db;
+/en/products/vortice-deumido-range;/en/products/vortice-deumido-dehumidifiers;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-h-ad-elektrikli;/en/products/vortice-air-door-h-ad-electrically-heated-air-curtains;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-h-ad-elektrikli-isiticili-hava-perdeleri;/en/products/vortice-air-door-h-ad-electrically-heated-air-curtains;308;aile;canli-db;
+/en/products/vortice-hava-perdesi;/en/products/vortice-air-door-air-curtains;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-heatmaster-duman-egzoz-fanlari;/en/products/vortice-heatmaster-smoke-extract-fans;308;aile;canli-db;
+/en/products/vortice-isi-geri-kazanim;/en/products/vortice-vort-hr-heat-recovery;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-lineo;/en/products/vortice-lineo-inline-duct-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-lineo-100-quiet;/en/products/vortice-lineo-quiet-inline-duct-fans;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/en/products/vortice-lineo-125-quiet;/en/products/vortice-lineo-quiet-inline-duct-fans;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/en/products/vortice-lineo-150-quiet;/en/products/vortice-lineo-quiet-inline-duct-fans;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/en/products/vortice-lineo-200-quiet;/en/products/vortice-lineo-quiet-inline-duct-fans;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/en/products/vortice-lineo-250-quiet;/en/products/vortice-lineo-quiet-inline-duct-fans;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/en/products/vortice-lineo-315-quiet;/en/products/vortice-lineo-quiet-inline-duct-fans;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/en/products/vortice-lineo-kanal-fanlari;/en/products/vortice-lineo-inline-duct-fans;308;aile;canli-db;
+/en/products/vortice-lineo-quiet;/en/products/vortice-lineo-quiet-inline-duct-fans;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari;/en/products/vortice-lineo-quiet-inline-duct-fans;308;aile;canli-db;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider"
+/en/products/vortice-punto-evo-flexo;/en/products/vortice-punto-evo-flexo-bathroom-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-punto-evo-flexo-banyo-fanlari;/en/products/vortice-punto-evo-flexo-bathroom-fans;308;aile;canli-db;
+/en/products/vortice-radon-range-circular;/en/products/vortice-radon-duct-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-radon-range-roof;/en/products/vortice-radon-roof-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-radon-serisi-cati-fanlari;/en/products/vortice-radon-roof-fans;308;aile;canli-db;
+/en/products/vortice-radon-serisi-kanal-fanlari;/en/products/vortice-radon-duct-fans;308;aile;canli-db;
+/en/products/vortice-slimroof-cati-fanlari;/en/products/vortice-slimroof-roof-fans;308;aile;canli-db;
+/en/products/vortice-tiracamino-somine-ve-baca-fanlari;/en/products/vortice-tiracamino-chimney-and-flue-fans;308;aile;canli-db;
+/en/products/vortice-vort-commercial-in-line-circular;/en/products/vortice-vort-commercial-in-line-circular-duct-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari;/en/products/vortice-vort-commercial-in-line-rectangular-duct-fans;308;aile;canli-db;
+/en/products/vortice-vort-commercial-in-line-rectangular;/en/products/vortice-vort-commercial-in-line-rectangular-duct-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari;/en/products/vortice-vort-commercial-in-line-circular-duct-fans;308;aile;canli-db;
+/en/products/vortice-vort-e-atex;/en/products/vortice-vort-e-atex-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-vort-e-atex-fanlar;/en/products/vortice-vort-e-atex-fans;308;aile;canli-db;
+/en/products/vortice-vort-heatmaster-slimroof-roof;/en/products/vortice-slimroof-roof-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-vort-heatmaster-slimroof-smoke;/en/products/vortice-heatmaster-smoke-extract-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-vort-hr-isi-geri-kazanim;/en/products/vortice-vort-hr-heat-recovery;308;aile;canli-db;
 /en/products/vortice-vort-industrial-ventilation-axial;/en/products/vortice-vorticel-range;308;takma-ad;takma-ad;"Aile Design'da 3 seriye bölündü (vortice-vorticel-e, vortice-vorticel-a-e, vortice-vorticel-mp); hepsi vorticel aile sayfasında, oraya gider; Eski aile adı (url_takma_adlari / tohum)"
-/en/products/vortice-vorticent-cms-atex-santrifuj-fanlar;/en/products/vortice-vorticent-cms-atex;308;aile;canli-db;
-/tr/products/avens-bvu-ls;/tr/urunler/avens-bvu-ls;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/avens-bvu-ls-kursun-seperator;/tr/urunler/avens-bvu-ls;308;aile;site-haritasi;
-/tr/products/avens-bvu-siginak-havalandirma-uniteleri;/tr/urunler/avens-siginak-havalandirma-uniteleri;308;aile;site-haritasi;
-/tr/products/avens-dikdortgen-kanal-radyal;/tr/urunler/avens-dikdortgen-kanal-radyal;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/avens-dikdortgen-kanal-tipi-radyal-fanlar;/tr/urunler/avens-dikdortgen-kanal-radyal;308;aile;site-haritasi;
-/tr/products/avens-elektrikli-isiticilar;/tr/urunler/avens-elektrikli-isiticilar;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/avens-elektrikli-kanal-isiticilari;/tr/urunler/avens-elektrikli-isiticilar;308;aile;site-haritasi;
-/tr/products/avens-enkelfan-ec-plug;/tr/urunler/avens-enkelfan-ec-plug;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-vort-industrial-ventilation-roof;/en/products/vortice-tiracamino-chimney-and-flue-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-vort-nordik-hvls;/en/products/vortice-nordik-hvls-hyperblade;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-vortice-bravo-s;/en/products/vortice-bravo-s;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-vorticent-cms-atex;/en/products/vortice-vorticent-cms-atex-centrifugal-fans;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/en/products/vortice-vorticent-cms-atex-santrifuj-fanlar;/en/products/vortice-vorticent-cms-atex-centrifugal-fans;308;aile;canli-db;
+/tr/products/avens-bvu-ls;/tr/urunler/avens-bvu-ls-kursun-seperator;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/avens-bvu-ls-kursun-seperator;/tr/urunler/avens-bvu-ls-kursun-seperator;308;aile;site-haritasi;
+/tr/products/avens-bvu-siginak-havalandirma-uniteleri;/tr/urunler/avens-bvu-siginak-havalandirma-uniteleri;308;aile;site-haritasi;
+/tr/products/avens-dikdortgen-kanal-radyal;/tr/urunler/avens-dikdortgen-kanal-tipi-radyal-fanlar;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/avens-dikdortgen-kanal-tipi-radyal-fanlar;/tr/urunler/avens-dikdortgen-kanal-tipi-radyal-fanlar;308;aile;site-haritasi;
+/tr/products/avens-elektrikli-isiticilar;/tr/urunler/avens-elektrikli-kanal-isiticilari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/avens-elektrikli-kanal-isiticilari;/tr/urunler/avens-elektrikli-kanal-isiticilari;308;aile;site-haritasi;
+/tr/products/avens-enkelfan-ec-plug;/tr/urunler/casals-enkelfan-ec-plug;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
 /tr/products/avens-hiz-anahtarlari;/tr/urunler/avens-hiz-anahtarlari;308;aile;site-haritasi;
-/tr/products/avens-hucreli-aspiratorler;/tr/urunler/avens-hucreli-aspiratorler;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/avens-hucreli-aspiratorler-hf-fw;/tr/urunler/avens-hucreli-aspiratorler;308;aile;site-haritasi;
-/tr/products/avens-hucreli-aspiratorler-hf-s;/tr/urunler/avens-hucreli-hf-s;308;aile;site-haritasi;
-/tr/products/avens-hucreli-hf-s;/tr/urunler/avens-hucreli-hf-s;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/avens-isi-geri-kazanim;/tr/urunler/avens-isi-geri-kazanim;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/avens-isi-geri-kazanim-cihazlari;/tr/urunler/avens-isi-geri-kazanim;308;aile;site-haritasi;
-/tr/products/avens-nimax;/tr/urunler/avens-nimax;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/avens-nimus;/tr/urunler/avens-nimus;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/avens-plug-fanlar;/tr/urunler/avens-plug-fanlar;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/avens-hucreli-aspiratorler;/tr/urunler/avens-hucreli-aspiratorler-hf-fw;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/avens-hucreli-aspiratorler-hf-fw;/tr/urunler/avens-hucreli-aspiratorler-hf-fw;308;aile;site-haritasi;
+/tr/products/avens-hucreli-aspiratorler-hf-s;/tr/urunler/avens-hucreli-aspiratorler-hf-s;308;aile;site-haritasi;
+/tr/products/avens-hucreli-hf-s;/tr/urunler/avens-hucreli-aspiratorler-hf-s;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/avens-isi-geri-kazanim;/tr/urunler/avens-isi-geri-kazanim-cihazlari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/avens-isi-geri-kazanim-cihazlari;/tr/urunler/avens-isi-geri-kazanim-cihazlari;308;aile;site-haritasi;
+/tr/products/avens-nimax;/tr/urunler/casals-nimax;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/avens-nimus;/tr/urunler/casals-nimus;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/avens-plug-fanlar;/tr/urunler/casals-kentalfan-plug;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
 /tr/products/avens-qe-b-kasa;/tr/urunler/avens-qe-b-kasa;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
 /tr/products/avens-qe-b-kasa-serisi;/tr/urunler/avens-qe-b-kasa;308;aile;site-haritasi;
-/tr/products/avens-siginak-havalandirma-uniteleri;/tr/urunler/avens-siginak-havalandirma-uniteleri;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/avens-sulu-batarya;/tr/urunler/avens-sulu-batarya;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/avens-sulu-batarya-kanal-tipi;/tr/urunler/avens-sulu-batarya;308;aile;site-haritasi;
-/tr/products/casals-enkelfan-ec-plug;/tr/urunler/avens-enkelfan-ec-plug;308;aile;site-haritasi;
-/tr/products/casals-kentalfan-plug;/tr/urunler/avens-plug-fanlar;308;aile;site-haritasi;
-/tr/products/casals-nimax;/tr/urunler/avens-nimax;308;aile;site-haritasi;
-/tr/products/casals-nimus;/tr/urunler/avens-nimus;308;aile;site-haritasi;
-/tr/products/danfoss-fc101;/tr/urunler/danfoss-fc101;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/danfoss-fc102;/tr/urunler/danfoss-fc102;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/danfoss-fc51;/tr/urunler/danfoss-fc51;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/danfoss-vlt-hvac-basic-drive-fc-101;/tr/urunler/danfoss-fc101;308;aile;site-haritasi;
-/tr/products/danfoss-vlt-hvac-drive-fc-102;/tr/urunler/danfoss-fc102;308;aile;site-haritasi;
-/tr/products/danfoss-vlt-micro-drive-fc-51;/tr/urunler/danfoss-fc51;308;aile;site-haritasi;
-/tr/products/jet-serisi;/tr/urunler/jet-serisi;308;aile;site-haritasi;
-/tr/products/nicotra-gebhardt-adh;/tr/urunler/nicotra-gebhardt-adh;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/nicotra-gebhardt-adh-sik-kanatli-radyal-fanlar;/tr/urunler/nicotra-gebhardt-adh;308;aile;site-haritasi;
-/tr/products/nicotra-gebhardt-at;/tr/urunler/nicotra-gebhardt-at;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/nicotra-gebhardt-at-cift-emisli-radyal-fanlar;/tr/urunler/nicotra-gebhardt-at;308;aile;site-haritasi;
-/tr/products/nicotra-gebhardt-dd;/tr/urunler/nicotra-gebhardt-dd;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/nicotra-gebhardt-dd-direkt-akuple-radyal-fanlar;/tr/urunler/nicotra-gebhardt-dd;308;aile;site-haritasi;
-/tr/products/nicotra-gebhardt-rdh;/tr/urunler/nicotra-gebhardt-rdh;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/nicotra-gebhardt-rdh-seyrek-kanatli-radyal-fanlar;/tr/urunler/nicotra-gebhardt-rdh;308;aile;site-haritasi;
-/tr/products/seat-atex-ptc-sensor;/tr/urunler/seat-atex-ptc-sensor;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/seat-atex-ptc-sensoru;/tr/urunler/seat-atex-ptc-sensor;308;aile;site-haritasi;
-/tr/products/seat-serisi;/tr/urunler/seat-serisi;308;aile;site-haritasi;
-/tr/products/storm-serisi;/tr/urunler/storm-serisi;308;aile;site-haritasi;
-/tr/products/vortice-ad-isiticisiz-hava-perdeleri;/tr/urunler/vortice-hava-perdesi;308;aile;site-haritasi;
+/tr/products/avens-siginak-havalandirma-uniteleri;/tr/urunler/avens-bvu-siginak-havalandirma-uniteleri;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/avens-sulu-batarya;/tr/urunler/avens-sulu-batarya-kanal-tipi;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/avens-sulu-batarya-kanal-tipi;/tr/urunler/avens-sulu-batarya-kanal-tipi;308;aile;site-haritasi;
+/tr/products/casals-enkelfan-ec-plug;/tr/urunler/casals-enkelfan-ec-plug;308;aile;site-haritasi;
+/tr/products/casals-kentalfan-plug;/tr/urunler/casals-kentalfan-plug;308;aile;site-haritasi;
+/tr/products/casals-nimax;/tr/urunler/casals-nimax;308;aile;site-haritasi;
+/tr/products/casals-nimus;/tr/urunler/casals-nimus;308;aile;site-haritasi;
+/tr/products/danfoss-fc101;/tr/urunler/danfoss-vlt-hvac-basic-drive-fc-101;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/danfoss-fc102;/tr/urunler/danfoss-vlt-hvac-drive-fc-102;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/danfoss-fc51;/tr/urunler/danfoss-vlt-micro-drive-fc-51;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/danfoss-vlt-hvac-basic-drive-fc-101;/tr/urunler/danfoss-vlt-hvac-basic-drive-fc-101;308;aile;site-haritasi;
+/tr/products/danfoss-vlt-hvac-drive-fc-102;/tr/urunler/danfoss-vlt-hvac-drive-fc-102;308;aile;site-haritasi;
+/tr/products/danfoss-vlt-micro-drive-fc-51;/tr/urunler/danfoss-vlt-micro-drive-fc-51;308;aile;site-haritasi;
+/tr/products/jet-serisi;/tr/urunler/seat-jet;308;aile;site-haritasi;
+/tr/products/nicotra-gebhardt-adh;/tr/urunler/nicotra-gebhardt-adh-sik-kanatli-radyal-fanlar;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/nicotra-gebhardt-adh-sik-kanatli-radyal-fanlar;/tr/urunler/nicotra-gebhardt-adh-sik-kanatli-radyal-fanlar;308;aile;site-haritasi;
+/tr/products/nicotra-gebhardt-at;/tr/urunler/nicotra-gebhardt-at-cift-emisli-radyal-fanlar;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/nicotra-gebhardt-at-cift-emisli-radyal-fanlar;/tr/urunler/nicotra-gebhardt-at-cift-emisli-radyal-fanlar;308;aile;site-haritasi;
+/tr/products/nicotra-gebhardt-dd;/tr/urunler/nicotra-gebhardt-dd-direkt-akuple-radyal-fanlar;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/nicotra-gebhardt-dd-direkt-akuple-radyal-fanlar;/tr/urunler/nicotra-gebhardt-dd-direkt-akuple-radyal-fanlar;308;aile;site-haritasi;
+/tr/products/nicotra-gebhardt-rdh;/tr/urunler/nicotra-gebhardt-rdh-seyrek-kanatli-radyal-fanlar;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/nicotra-gebhardt-rdh-seyrek-kanatli-radyal-fanlar;/tr/urunler/nicotra-gebhardt-rdh-seyrek-kanatli-radyal-fanlar;308;aile;site-haritasi;
+/tr/products/seat-atex-ptc-sensor;/tr/urunler/seat-atex-ptc-sensoru;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/seat-atex-ptc-sensoru;/tr/urunler/seat-atex-ptc-sensoru;308;aile;site-haritasi;
+/tr/products/seat-serisi;/tr/urunler/seat-seat;308;aile;site-haritasi;
+/tr/products/storm-serisi;/tr/urunler/seat-storm;308;aile;site-haritasi;
+/tr/products/vortice-ad-isiticisiz-hava-perdeleri;/tr/urunler/vortice-ad-isiticisiz-hava-perdeleri;308;aile;site-haritasi;
 /tr/products/vortice-aksiyel-endustriyel-fanlar;/tr/urunler/vortice-vorticel-serisi;308;aile;site-haritasi;"Aile Design'da 3 seriye bölündü (vortice-vorticel-e, vortice-vorticel-a-e, vortice-vorticel-mp); hepsi vorticel aile sayfasında, oraya gider"
-/tr/products/vortice-bravo-s;/tr/urunler/vortice-vortice-bravo-s;308;aile;site-haritasi;
-/tr/products/vortice-deumido-nem-alma-cihazlari;/tr/urunler/vortice-deumido-range;308;aile;site-haritasi;
-/tr/products/vortice-deumido-range;/tr/urunler/vortice-deumido-range;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-h-ad-elektrikli;/tr/urunler/vortice-h-ad-elektrikli;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-h-ad-elektrikli-isiticili-hava-perdeleri;/tr/urunler/vortice-h-ad-elektrikli;308;aile;site-haritasi;
-/tr/products/vortice-hava-perdesi;/tr/urunler/vortice-hava-perdesi;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-heatmaster-duman-egzoz-fanlari;/tr/urunler/vortice-heatmaster-f400;308;aile;site-haritasi;
-/tr/products/vortice-isi-geri-kazanim;/tr/urunler/vortice-isi-geri-kazanim;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-lineo;/tr/urunler/vortice-lineo;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-lineo-100-quiet;/tr/urunler/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/tr/products/vortice-lineo-125-quiet;/tr/urunler/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/tr/products/vortice-lineo-150-quiet;/tr/urunler/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/tr/products/vortice-lineo-200-quiet;/tr/urunler/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/tr/products/vortice-lineo-250-quiet;/tr/urunler/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/tr/products/vortice-lineo-315-quiet;/tr/urunler/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/tr/products/vortice-lineo-kanal-fanlari;/tr/urunler/vortice-lineo;308;aile;site-haritasi;
-/tr/products/vortice-lineo-quiet;/tr/urunler/vortice-lineo-quiet;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
-/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari;/tr/urunler/vortice-lineo-quiet;308;aile;site-haritasi;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider"
-/tr/products/vortice-nordik-hvls-hyperblade;/tr/urunler/vortice-vort-nordik-hvls;308;aile;site-haritasi;
-/tr/products/vortice-punto-evo-flexo;/tr/urunler/vortice-punto-evo-flexo;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-punto-evo-flexo-banyo-fanlari;/tr/urunler/vortice-punto-evo-flexo;308;aile;site-haritasi;
-/tr/products/vortice-radon-range-circular;/tr/urunler/vortice-radon-range-circular;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-radon-range-roof;/tr/urunler/vortice-radon-range-roof;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-radon-serisi-cati-fanlari;/tr/urunler/vortice-radon-range-roof;308;aile;site-haritasi;
-/tr/products/vortice-radon-serisi-kanal-fanlari;/tr/urunler/vortice-radon-range-circular;308;aile;site-haritasi;
-/tr/products/vortice-slimroof-cati-fanlari;/tr/urunler/vortice-slimroof-es;308;aile;site-haritasi;
-/tr/products/vortice-tiracamino-somine-ve-baca-fanlari;/tr/urunler/vortice-vort-industrial-ventilation-roof;308;aile;site-haritasi;
-/tr/products/vortice-vort-commercial-in-line-circular;/tr/urunler/vortice-vort-commercial-in-line-circular;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari;/tr/urunler/vortice-vort-commercial-in-line-rectangular;308;aile;site-haritasi;
-/tr/products/vortice-vort-commercial-in-line-rectangular;/tr/urunler/vortice-vort-commercial-in-line-rectangular;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari;/tr/urunler/vortice-vort-commercial-in-line-circular;308;aile;site-haritasi;
-/tr/products/vortice-vort-e-atex;/tr/urunler/vortice-e-atex;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-vort-e-atex-fanlar;/tr/urunler/vortice-e-atex;308;aile;site-haritasi;
-/tr/products/vortice-vort-heatmaster-slimroof-roof;/tr/urunler/vortice-slimroof-es;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-vort-heatmaster-slimroof-smoke;/tr/urunler/vortice-heatmaster-f400;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-vort-hr-isi-geri-kazanim;/tr/urunler/vortice-isi-geri-kazanim;308;aile;site-haritasi;
+/tr/products/vortice-bravo-s;/tr/urunler/vortice-bravo-s;308;aile;site-haritasi;
+/tr/products/vortice-deumido-nem-alma-cihazlari;/tr/urunler/vortice-deumido-nem-alma-cihazlari;308;aile;site-haritasi;
+/tr/products/vortice-deumido-range;/tr/urunler/vortice-deumido-nem-alma-cihazlari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-h-ad-elektrikli;/tr/urunler/vortice-h-ad-elektrikli-isiticili-hava-perdeleri;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-h-ad-elektrikli-isiticili-hava-perdeleri;/tr/urunler/vortice-h-ad-elektrikli-isiticili-hava-perdeleri;308;aile;site-haritasi;
+/tr/products/vortice-hava-perdesi;/tr/urunler/vortice-ad-isiticisiz-hava-perdeleri;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-heatmaster-duman-egzoz-fanlari;/tr/urunler/vortice-heatmaster-duman-egzoz-fanlari;308;aile;site-haritasi;
+/tr/products/vortice-isi-geri-kazanim;/tr/urunler/vortice-vort-hr-isi-geri-kazanim;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-lineo;/tr/urunler/vortice-lineo-kanal-fanlari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-lineo-100-quiet;/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/tr/products/vortice-lineo-125-quiet;/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/tr/products/vortice-lineo-150-quiet;/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/tr/products/vortice-lineo-200-quiet;/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/tr/products/vortice-lineo-250-quiet;/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/tr/products/vortice-lineo-315-quiet;/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/tr/products/vortice-lineo-kanal-fanlari;/tr/urunler/vortice-lineo-kanal-fanlari;308;aile;site-haritasi;
+/tr/products/vortice-lineo-quiet;/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari;308;takma-ad;takma-ad;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider; Eski aile adı (url_takma_adlari / tohum)"
+/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari;/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari;308;aile;site-haritasi;"Aile Design'da vortice-lineo-quiet, vortice-lineo-quiet-es serilerine ayrıldı; vortice-lineo-quiet ötekini yeniKimlik olarak taşıyor, asıl seriye gider"
+/tr/products/vortice-nordik-hvls-hyperblade;/tr/urunler/vortice-nordik-hvls-hyperblade;308;aile;site-haritasi;
+/tr/products/vortice-punto-evo-flexo;/tr/urunler/vortice-punto-evo-flexo-banyo-fanlari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-punto-evo-flexo-banyo-fanlari;/tr/urunler/vortice-punto-evo-flexo-banyo-fanlari;308;aile;site-haritasi;
+/tr/products/vortice-radon-range-circular;/tr/urunler/vortice-radon-kanal-fanlari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-radon-range-roof;/tr/urunler/vortice-radon-cati-fanlari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-radon-serisi-cati-fanlari;/tr/urunler/vortice-radon-cati-fanlari;308;aile;site-haritasi;
+/tr/products/vortice-radon-serisi-kanal-fanlari;/tr/urunler/vortice-radon-kanal-fanlari;308;aile;site-haritasi;
+/tr/products/vortice-slimroof-cati-fanlari;/tr/urunler/vortice-slimroof-cati-fanlari;308;aile;site-haritasi;
+/tr/products/vortice-tiracamino-somine-ve-baca-fanlari;/tr/urunler/vortice-tiracamino-somine-ve-baca-fanlari;308;aile;site-haritasi;
+/tr/products/vortice-vort-commercial-in-line-circular;/tr/urunler/vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari;/tr/urunler/vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari;308;aile;site-haritasi;
+/tr/products/vortice-vort-commercial-in-line-rectangular;/tr/urunler/vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari;/tr/urunler/vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari;308;aile;site-haritasi;
+/tr/products/vortice-vort-e-atex;/tr/urunler/vortice-vort-e-atex-fanlar;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-vort-e-atex-fanlar;/tr/urunler/vortice-vort-e-atex-fanlar;308;aile;site-haritasi;
+/tr/products/vortice-vort-heatmaster-slimroof-roof;/tr/urunler/vortice-slimroof-cati-fanlari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-vort-heatmaster-slimroof-smoke;/tr/urunler/vortice-heatmaster-duman-egzoz-fanlari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-vort-hr-isi-geri-kazanim;/tr/urunler/vortice-vort-hr-isi-geri-kazanim;308;aile;site-haritasi;
 /tr/products/vortice-vort-industrial-ventilation-axial;/tr/urunler/vortice-vorticel-serisi;308;takma-ad;takma-ad;"Aile Design'da 3 seriye bölündü (vortice-vorticel-e, vortice-vorticel-a-e, vortice-vorticel-mp); hepsi vorticel aile sayfasında, oraya gider; Eski aile adı (url_takma_adlari / tohum)"
-/tr/products/vortice-vort-industrial-ventilation-roof;/tr/urunler/vortice-vort-industrial-ventilation-roof;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-vort-industrial-ventilation-roof;/tr/urunler/vortice-tiracamino-somine-ve-baca-fanlari;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
 /tr/products/vortice-vort-mono;/tr/urunler/vortice-vort-mono;308;aile;site-haritasi;
-/tr/products/vortice-vort-nordik-hvls;/tr/urunler/vortice-vort-nordik-hvls;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-vort-nordik-hvls;/tr/urunler/vortice-nordik-hvls-hyperblade;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
 /tr/products/vortice-vort-qbk-sal-kc-evo;/tr/urunler/vortice-vort-qbk-sal-kc-evo;308;aile;site-haritasi;
 /tr/products/vortice-vort-quadro-evo;/tr/urunler/vortice-vort-quadro-evo;308;aile;site-haritasi;
-/tr/products/vortice-vortice-bravo-s;/tr/urunler/vortice-vortice-bravo-s;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-vorticent-cms-atex;/tr/urunler/vortice-vorticent-cms-atex;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
-/tr/products/vortice-vorticent-cms-atex-santrifuj-fanlar;/tr/urunler/vortice-vorticent-cms-atex;308;aile;site-haritasi;
+/tr/products/vortice-vortice-bravo-s;/tr/urunler/vortice-bravo-s;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-vorticent-cms-atex;/tr/urunler/vortice-vorticent-cms-atex-santrifuj-fanlar;308;takma-ad;takma-ad;Eski aile adı (url_takma_adlari / tohum)
+/tr/products/vortice-vorticent-cms-atex-santrifuj-fanlar;/tr/urunler/vortice-vorticent-cms-atex-santrifuj-fanlar;308;aile;site-haritasi;
 /en/category/accessories;/en/products/accessories;308;kategori;canli-db;Eski aksesuarlar ve elektrik aksesuarları Design'da tek grupta birleşiyor (kontrol-ve-aksesuarlar)
 /en/category/acid-resistant-fans;/en/products/corrosion-and-acid-resistant-fans;308;takma-ad;takma-ad;
 /en/category/air-curtains;/en/products/air-curtains;308;kategori;canli-db;
@@ -1209,16 +1239,11 @@ eski;yeni;kod;tur;kaynak;not
 /tr/products/vortice-vorticent-cms-atex-santrifuj-fanlar?sku=VRT-253510106XN;/tr/urunler/vortice-vorticent-cms-atex-40-16-t4-7-5kw-radyal-fan-p-vrt-253510106xn;308;model;canli-db;
 /tr/products/vortice-vorticent-cms-atex-santrifuj-fanlar?sku=VRT-253530121XN;/tr/urunler/vortice-vorticent-cms-atex-45-18-t4-11kw-radyal-fan-p-vrt-253530121xn;308;model;canli-db;
 /tr/products/vorticent-cms-atex-35-14-t4-4kw-253490106xn;/tr/urunler/vortice-vorticent-cms-atex-35-14-t4-3kw-radyal-fan-p-vrt-253490106xn;308;takma-ad;takma-ad;Eski ürün adı (url_takma_adlari / next.config)
-/en/auth/login;/en/account;308;sabit;canli-db;"Giriş ve kayıt Design'da ayrı adres değil; girişsiz hesap adresi tek giriş sayfasına gider (kayıt aynı sayfada). noindex"
-/en/auth/register;/en/account;308;sabit;canli-db;"Giriş ve kayıt Design'da ayrı adres değil; girişsiz hesap adresi tek giriş sayfasına gider (kayıt aynı sayfada). noindex"
-/en/checkout;/en/cart;308;sabit;canli-db;"[gecici] Ödeme ekranı Design'da çizildi (templates/odeme) ama adres.json'da adresi yok; ödeme sepetten başlar. Adres verilince güncellenir. noindex"
-/en/payment-success;/en/account;308;sabit;canli-db;"[gecici] Ödeme sonucu ekranının Design adresi yok; oturumsuz açılınca anlamı olmayan sayfa, siparişler hesap sayfasında. Adres verilince güncellenir. noindex"
+/en/payment-success;/en/checkout/result;308;sabit;canli-db;noindex yüzey
 /tr/account;/tr/hesap;308;sabit;canli-db;noindex yüzey
-/tr/auth/login;/tr/hesap;308;sabit;canli-db;"Giriş ve kayıt Design'da ayrı adres değil; girişsiz hesap adresi tek giriş sayfasına gider (kayıt aynı sayfada). noindex"
-/tr/auth/register;/tr/hesap;308;sabit;canli-db;"Giriş ve kayıt Design'da ayrı adres değil; girişsiz hesap adresi tek giriş sayfasına gider (kayıt aynı sayfada). noindex"
 /tr/cart;/tr/sepet;308;sabit;canli-db;noindex yüzey
-/tr/checkout;/tr/sepet;308;sabit;canli-db;"[gecici] Ödeme ekranı Design'da çizildi (templates/odeme) ama adres.json'da adresi yok; ödeme sepetten başlar. Adres verilince güncellenir. noindex"
-/tr/payment-success;/tr/hesap;308;sabit;canli-db;"[gecici] Ödeme sonucu ekranının Design adresi yok; oturumsuz açılınca anlamı olmayan sayfa, siparişler hesap sayfasında. Adres verilince güncellenir. noindex"
+/tr/checkout;/tr/odeme;308;sabit;canli-db;noindex yüzey
+/tr/payment-success;/tr/odeme/sonuc;308;sabit;canli-db;noindex yüzey
 /en/destek/konular;/en/knowledge-hub;308;rehber;takma-ad;
 /en/destek/konular/air-curtain;/en/products/air-curtains;308;rehber;takma-ad;
 /en/destek/konular/hava-perdesi;/en/products/air-curtains;308;rehber;takma-ad;
@@ -1226,8 +1251,8 @@ eski;yeni;kod;tur;kaynak;not
 /en/destek/konular/jet-fan;/en/calculate;308;rehber;takma-ad;"[gecici] EN kapalıyken jet fan hesaplayıcısına gidiyordu; Design'da hesapla sayfası"
 /en/destek/merkez;/en/knowledge-hub;308;rehber;takma-ad;
 /tr/destek/konular;/tr/bilgi-merkezi;308;rehber;takma-ad;
-/tr/destek/konular/air-curtain;/tr/bilgi-merkezi/hava-perdesi;308;rehber;takma-ad;"[gecici] Konu yazının canlı adresine gider (adres kuralı korur); yazı Design rehber listesinde henüz yok, BLOG taşır"
-/tr/destek/konular/hava-perdesi;/tr/bilgi-merkezi/hava-perdesi;308;rehber;takma-ad;"[gecici] Konu yazının canlı adresine gider (adres kuralı korur); yazı Design rehber listesinde henüz yok, BLOG taşır"
+/tr/destek/konular/air-curtain;/tr/bilgi-merkezi/hava-perdesi;308;rehber;takma-ad;
+/tr/destek/konular/hava-perdesi;/tr/bilgi-merkezi/hava-perdesi;308;rehber;takma-ad;
 /tr/destek/konular/hrv;/tr/bilgi-merkezi/isi-geri-kazanim;308;rehber;takma-ad;"[gecici] Konu yazının canlı adresine gider (adres kuralı korur); yazı Design rehber listesinde henüz yok, BLOG taşır"
 /tr/destek/konular/jet-fan;/tr/bilgi-merkezi/otopark-jet-fan;308;rehber;takma-ad;"[gecici] Konu yazının canlı adresine gider (adres kuralı korur); yazı Design rehber listesinde henüz yok, BLOG taşır"
 /tr/destek/merkez;/tr/bilgi-merkezi;308;rehber;takma-ad;

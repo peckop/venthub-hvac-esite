@@ -34,7 +34,9 @@ Her satır hem TR hem EN için üretilir (EN canlıda 200 verir, `EN_YAYIN` kapa
 
 ## Geçici ve bekleyen satırlar
 
-10 Aralık sayımı (URN-181): CSV 1271 satır (308: 1271, 410: 0), değişmeyen 80, bekleyen 0, eşleşmeyen 2 (dilsiz). `[gecici]` CSV'de 21 satır (TR 12 + EN 9), `degismeyen.txt`'te 15 rehber yazısı (yalnız TR).
+**11 Aralık yeniden üretimi (URN-181, geçerli):** girdi prototip `adres.json` sha256 `e225071f…90fd42` (11 Aralık 19:37; seri adresleri uzun Türkçe adlarla, Recep kararıyla kalıcı). CSV 1296 satır (hepsi 308, 410 yok), değişmeyen 55, bekleyen 0, eşleşmeyen 2 (dilsiz), `[gecici]` 17 (TR 10 + EN 7: ürün seçici, hesaplayıcılar, eski konu adresleri). Bu dosyada Design giriş/kayıt (`/tr/auth/*`), ödeme (`/tr/odeme`) ve ödeme sonucu (`/tr/odeme/sonuc`) adreslerini verdi; eski giriş/kayıt ve EN sepet/ödeme yolları yeni sitede aynı yolla yaşıyor (200). 21 rehber yazısı aynı adreste. Üretici iki yerde düzeldi: yalnız `tr`/`en` alanları yeni adres sayılır (seri kaydındaki `canliTr` eski adrestir), Design'da aynı yolla yaşayan eski adres 200 olur.
+
+10 Aralık sayımı (URN-181, bayat): CSV 1271 satır (308: 1271, 410: 0), değişmeyen 80, bekleyen 0, eşleşmeyen 2 (dilsiz). `[gecici]` CSV'de 21 satır (TR 12 + EN 9), `degismeyen.txt`'te 15 rehber yazısı (yalnız TR).
 
 - `[gecici]` ile başlayan `not` satırları: hedef Design'da henüz tam karşılık bulmamış, en yakın sayfa yazıldı. Karşılığı gelince hedef güncellenir. Şu an:
   - 15 rehber yazısı aynı adreste kalır (adres kuralı `kural.rehber` canlı adresi korur) ama Design rehber listesinde yok; BLOG taşır. Taşınmayan yazı olursa hedefi liste olur. 4 eski konu adresi bu yazılara gider.
