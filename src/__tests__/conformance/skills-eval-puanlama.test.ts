@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import os from 'node:os'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -35,6 +36,11 @@ interface Puan {
 
 interface Lib {
   ESIK: number
+  cevapDosyalariniSec: (dosyaAdlari: string[], skillAd: string) => string[]
+  altAjanSonucu: (
+    skill: { ad: string; should_trigger: string[]; should_not_trigger: string[] },
+    cevapMetinleri: string[],
+  ) => Puan & { tur: number }
   cevabiCoz: (metin: unknown, adet: number) => Array<string | null>
   puanla: (
     skill: { ad: string; should_trigger: string[]; should_not_trigger: string[] },
@@ -285,10 +291,97 @@ describe('INV-SKILLS-EVAL-1 · rapor etiketi ve üzerine yazma reddi (ALT-160)',
     const k = kosucu()
     const kapi = k.indexOf('RAPOR ZATEN VAR, ÜZERİNE YAZILMAZ')
     expect(kapi, 'üzerine yazma kapısı yok').toBeGreaterThan(-1)
-    expect(kapi, 'kapı arka uç seçiminden sonra kalmış').toBeLessThan(k.indexOf('const arkaUc = arkaUcSec()'))
+    expect(kapi, 'kapı arka uç seçiminden sonra kalmış').toBeLessThan(k.indexOf("const arkaUc = altAjan === 'puan'"))
     expect(k).toMatch(/fs\.existsSync\(raporYolu\)[\s\S]{0,400}process\.exit\(2\)/)
     expect(k).toContain("flag: 'wx'")
     expect(k, 'eski tarih-yalnız rapor adı geri gelmiş').not.toMatch(/skills-eval-\$\{tarih\}\.json/)
+  })
+
+  it('⭐ALT AJAN: cevap dosyası seçimi ön ek tuzağına düşmez (supabase ≠ supabase-security)', () => {
+    const dosyalar = [
+      'cevap-supabase-1.txt',
+      'cevap-supabase-security-1.txt',
+      'cevap-supabase-security-2.txt',
+      'cevap-supabase-10.txt',
+      'cevap-supabase-2.txt',
+      'istem-supabase.txt',
+    ]
+    // tur sayıya göre sıralanır (10, 2'den SONRA gelir)
+    expect(lib.cevapDosyalariniSec(dosyalar, 'supabase')).toEqual([
+      'cevap-supabase-1.txt',
+      'cevap-supabase-2.txt',
+      'cevap-supabase-10.txt',
+    ])
+    expect(lib.cevapDosyalariniSec(dosyalar, 'supabase-security')).toEqual([
+      'cevap-supabase-security-1.txt',
+      'cevap-supabase-security-2.txt',
+    ])
+    expect(lib.cevapDosyalariniSec(dosyalar, 'tdd')).toEqual([])
+  })
+
+  it('⭐ALT AJAN: cevap dosyası YOKSA GEÇTİ değil OLCEMEDI (boş liste oranı 1 sayılmaz)', () => {
+    const s = skill('alfa', 12, 8)
+    const p = lib.altAjanSonucu(s, [])
+    expect(p.durum).toBe('OLCEMEDI')
+    expect(p.olcemedi).toBe(20)
+    expect(p.tur).toBe(0)
+  })
+
+  it('ALT AJAN: üç tur 36 + 24 cevabı toplar, tam doğru cevapta GECTI', () => {
+    const s = skill('alfa', 12, 8)
+    const tur = [
+      ...s.should_trigger.map((_, i) => `${i + 1}: alfa`),
+      ...s.should_not_trigger.map((_, i) => `${12 + i + 1}: NONE`),
+    ].join('\n')
+    const p = lib.altAjanSonucu(s, [tur, tur, tur])
+    expect(p.durum).toBe('GECTI')
+    expect(p.tetik).toMatchObject({ dogru: 36, toplam: 36 })
+    expect(p.tetiklemez).toMatchObject({ dogru: 24, toplam: 24 })
+    expect(p.tur).toBe(3)
+  })
+
+  it('ALT AJAN: bozuk tur cevabı OLCEMEDI verir, kalan turlar onu GECTI yapmaz; yanlış cevap DUSTU', () => {
+    const s = skill('alfa', 2, 2)
+    const iyi = '1: alfa\n2: alfa\n3: NONE\n4: NONE'
+    expect(lib.altAjanSonucu(s, [iyi, 'anlamadim']).durum).toBe('OLCEMEDI')
+    const kotu = '1: alfa\n2: NONE\n3: NONE\n4: NONE'
+    expect(lib.altAjanSonucu(s, [kotu]).durum).toBe('DUSTU')
+  })
+
+  it('ALT AJAN: istem adımı gerçek süreçte etiketsiz çalışır, istem dosyasını yazar, rapor yazmaz', () => {
+    const dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-eval-istem-'))
+    try {
+      const r = spawnSync(
+        process.execPath,
+        [
+          path.join(KOK, 'scripts/skills-eval-run.mjs'),
+          '--alt-ajan=istem',
+          `--dizin=${dizin}`,
+          '--agac=.claude/skills',
+          '--skill=design-pencere',
+        ],
+        { encoding: 'utf8', env: { ...process.env, ANTHROPIC_API_KEY: '' } },
+      )
+      expect(r.status, r.stderr).toBe(0)
+      const istem = fs.readFileSync(path.join(dizin, 'istem-design-pencere.txt'), 'utf8')
+      expect(istem).toContain('KATALOG:')
+      expect(istem).toContain('ISTEKLER:')
+    } finally {
+      fs.rmSync(dizin, { recursive: true, force: true })
+    }
+  })
+
+  it('ALT AJAN: --dizin yoksa, olmayan skill adı verilirse ve geçersiz değerde çıkış 2', () => {
+    const kos = (...a: string[]) =>
+      spawnSync(process.execPath, [path.join(KOK, 'scripts/skills-eval-run.mjs'), ...a], {
+        encoding: 'utf8',
+        env: { ...process.env, ANTHROPIC_API_KEY: '' },
+      })
+    expect(kos('--alt-ajan=istem').status).toBe(2)
+    expect(kos('--alt-ajan=baska', '--dizin=x').status).toBe(2)
+    const yokSkill = kos('--alt-ajan=istem', `--dizin=${os.tmpdir()}`, '--agac=.claude/skills', '--skill=yok-boyle-skill')
+    expect(yokSkill.status).toBe(2)
+    expect(yokSkill.stderr).toMatch(/sınavlı skill bulunamadı/)
   })
 
   it('CI çağrısı etiket veriyor', () => {
