@@ -46,6 +46,22 @@ sözlüğündeki etiket anahtarlarını (`ak.k-eposta`, `ca.tckn`, `ge.vkn`) ki�
 çıktı eski sitenin düzenine (`src/i18n/dictionaries/*.ts`) alındı. Anahtarlar yine düz noktalıdır (iç içe nesne değil).
 Boş değer kapısı sayıyı sabitler (TR 6, EN 8 bilinçli boş yuva; artarsa kırmızı).
 
+## Kabuk metin anahtarları (sözlük birleşince eklenecek)
+
+Kabuklar (`components/kabuk/`) düz Türkçe sabit yazmaz; erişilebilir adlar `metin` prop'undan gelir, verilmeyen anahtarın
+kendisi görünür. Birleşik sözlük (PR #2874) girince `i18n/sozluk/tr.ts` ve `en.ts`'e aynı 7 anahtar eklenecek, rota düzenleri
+`metin={...}` verecek:
+
+`kabuk.icerigeAtla` · `kabuk.menu` · `kabuk.vitrinGezinme` · `kabuk.dilSecici` · `kabuk.panelGezinme` ·
+`kabuk.panelKirinti` · `kabuk.panelAraclar` (tek kaynak: `components/kabuk/metin.ts`).
+
+## Token ve yazı tipi
+
+`styles/tokens/` elle düzenlenmez: `node apps/site/scripts/token-kopyala.mjs --kaynak <DS arşivi> --prototip <panel prototipi>`
+üretir, `KAYNAK.json` her dosyanın kaynağını ve dönüşümü (HEX → HSL, uzak `@import` çıkarma) yazar. Yazı tipleri
+`next/font/google` ile derleme anında indirilip kendi barındırmamızdan sunulur (`app/[lang]/layout.tsx`); token
+`--font-*` değişkenlerine bağlayan köprü `app/globals.css` sonundadır. Derleme Google'a erişebilen ortamda koşar.
+
 ### Rota modülü (`lib/rota/`, plan §2.8 madde 1-4)
 
 - Bağlantı ve sayfa adresi yalnız buradan: `rotaAdresi('kategori', 'konut', dil)`; tersi `adresCoz('/tr/urunler/x')`

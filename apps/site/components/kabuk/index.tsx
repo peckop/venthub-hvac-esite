@@ -1,13 +1,8 @@
-import type { ReactNode } from 'react'
-
 /**
- * İki kabuk (plan §2.4). İskelette yalnız sözleşme: imza sabit, içi Dalga 0 parça F (TASARIM) ile dolar.
- * Rota düzenleri bu iki adı içe aktarır; parça F dosyayı değiştirir, düzenlere dokunmaz.
+ * İki kabuk (plan §2.4). Korunan sözleşme: `SiteShell` ve `PanelShell` adları, `{ children }` imzası (README parça
+ * tablosu); rota düzenleri bu iki adı buradan içe aktarır. Dalga 0 parça F ile içleri doldu; ek prop'ların hepsi
+ * isteğe bağlıdır, `<SiteShell>{...}</SiteShell>` çağrıları değişmeden çalışır.
  */
-export function SiteShell({ children }: { children: ReactNode }) {
-  return <>{children}</>
-}
-
-export function PanelShell({ children }: { children: ReactNode }) {
-  return <>{children}</>
-}
+export { PanelShell, type PanelShellProps } from './panel-shell'
+export { SiteShell, type SiteShellProps } from './site-shell'
+export { KABUK_ANAHTARLARI, kabukMetni, type KabukAnahtari, type KabukMetni } from './metin'

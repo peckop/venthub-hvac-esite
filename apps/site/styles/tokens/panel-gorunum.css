@@ -1,0 +1,79 @@
+ /* 11-29 Recep (v4-41): görseldeki dar, sık yazı — yalnız panelin yeni görünümü */
+/* Panel · yeni görünüm renkleri (Recep 11-29, v4-27/28). Beğenilen görselden piksel okunarak alındı (uploads/pasted-1795962654133-0.png).
+   Kapsam: [data-gorsel="2"] (yalnız panelin yeni görünümü; müşteri sitesine dokunmaz).
+   Yükleme sırası: :root değerlerinden sonra, kiracı temalarından (tema-ornek, tema-galerisi) önce — kiracı teması seçiliyse onun renkleri geçerli kalır. */
+[data-gorsel="2"]{
+  --primary-navy: 195 52% 23%; /* @kind color */ /* #1C4A59 · üst şerit, seçili aşama, seçili hap · beyazla 9.6 */
+  --brand-cyan: 195 52% 23%; /* @kind color */
+  --brand-cyan-ink: 195 52% 23%; /* @kind color */
+  --action-terracotta: 18 85% 56%; /* @kind color */ /* #EE672F */
+  --action-terracotta-deep: 18 85% 43%; /* @kind color */ /* #CB4C10 · ana düğme zemini ve turuncu yazı · beyazla 4.7:1 (Recep 11-29 'renk için olur': görseldeki #EE672F 3.0:1 kalıyordu, aynı ton koyulaştı) */
+  --action-terracotta-ink: 18 85% 36%; /* @kind color */ /* açık zeminde turuncu yazı */
+  --surface-page: 48 16% 94%; /* @kind color */ /* #F2F1ED · sıcak gri sayfa zemini */
+  --surface-subtle: 60 14% 97%; /* @kind color */
+  --surface-inset: 48 11% 91%; /* @kind color */ /* #EBEAE6 */
+  --p2-tint: 70 8% 85%; /* @kind color */ /* #DADBD5 · bilgi kutusu, çip */
+  --border-hairline: 48 3% 70%; /* @kind color */ /* #B5B4B0 · kart kenarı */
+  --border-control: 48 3% 64%; /* @kind color */
+  --border-input: 48 3% 48%; /* @kind color */
+  --border-row: 48 5% 85%; /* @kind color */
+  --text-strong: 0 0% 5%; /* @kind color */
+  --text-body: 0 0% 20%; /* @kind color */
+  --text-muted: 0 0% 36%; /* @kind color */ /* sayfa zemininde 6.0 */
+  --text-on-dark-muted: 190 18% 88%; /* @kind color */
+  --yazi-panel-kayit: 32px /* 11-29 Recep (görsel 01): iri belge no */; /* @kind font */ /* iri kayıt başlığı (TK…) */
+  --font-sans: 'Roboto Condensed', 'Onest', system-ui, sans-serif; /* @kind font */
+  --font-baslik: 'Roboto Condensed', 'Onest', system-ui, sans-serif; /* @kind font */
+  --belge-iki-nokta: inline; /* @kind other */ /* görsel 05: etiket "Müşteri:" */
+  --belge-acik: 0px; /* @kind spacing */ /* belge formu alan biçimi açık; yazı boyu alanın kendi ölçüsünden (panel 14 px) hesaplanır */
+  /* belge formunun alan biçimi (11-29 yeniden yapı D; [data-ozellik-sutun] okur) */
+  --belge-alan-kenar: 0 solid transparent; /* @kind other */
+  --belge-alan-kenar-alt: 1px solid hsl(var(--border-input)) /* 11-29 Recep (görsel 01): alan çizgisi koyu ve belirgin */; /* @kind other */
+  --belge-alan-kose: 0; /* @kind radius */
+  --belge-alan-zemin: transparent; /* @kind color */
+  --belge-alan-boy: var(--bosluk-28); /* @kind spacing */
+  --belge-etiket-agirlik: 400; /* @kind font */
+  --belge-etiket-renk: hsl(var(--text-strong)); /* @kind color */
+  --belge-alan-yeni-gen: var(--bosluk-28); /* @kind spacing */
+  --belge-alan-yeni-kenar: 0 solid transparent; /* @kind other */
+  --belge-alan-yeni-zemin: transparent; /* @kind color */
+  --belge-hap-kap-zemin: transparent; /* @kind color */
+  --belge-hap-dolgu: 0; /* @kind spacing */
+  --belge-hap-gen: max-content; /* @kind spacing */
+  --belge-hap-sutun: max-content; /* @kind spacing */
+  --belge-hap-boy: var(--bosluk-22); /* @kind spacing */
+  --belge-hap-min: var(--bosluk-48); /* @kind spacing */
+  --belge-hap-kose: var(--bosluk-96); /* @kind radius */
+  --belge-hap-yan: var(--bosluk-14); /* @kind spacing */
+  --belge-hap-zemin: hsl(var(--surface-inset)); /* @kind color */
+  --belge-hap-secili-zemin: hsl(var(--primary-navy)); /* @kind color */
+  --belge-hap-secili-yazi: hsl(var(--text-on-dark)); /* @kind color */
+  --belge-hap-secili-golge: none; /* @kind other */
+  --panel-sag-sutun: calc(var(--bosluk-96) * 2 + var(--bosluk-64)); /* @kind spacing */ /* belge formunun sağ sütunu (Bilgi / Akış, kartlar) */
+  --sayfa-baslik-boy: 22px /* 11-30 Recep: liste ve kayıt başlığı küçük (görsel 01/02); iri yazı yalnız belge numarasında (--yazi-panel-kayit) */; /* @kind other */ /* PanelShell · PageTitle başlığı (11-29 yeniden yapı B) */
+  --sayfa-baslik-agirlik: 700; /* @kind other */
+  --sayfa-baslik-aralik: -.01em; /* @kind other */
+  --sayfa-baslik-satir: 1.3; /* @kind other */
+  --alan-yon: row; /* @kind other */
+  --alan-sar-ac: wrap; /* @kind other */ /* açıklama alt satıra (TextField) */ /* alan: etiket solda, değer sağda (TextField · SelectField · Segmented ortak değişkeni) */
+  --alan-hiza: center; /* @kind other */
+  --alan-etiket-esnek: 0 0 var(--bosluk-96); /* @kind other */
+  --alan-kontrol-esnek: 1 1 0; /* @kind other */
+  --kayit-max: none; /* @kind spacing */ /* 11-30 kayıt kartı (görsel 06): içerik sayfa genişliğinde; eski görünümde okuma genişliği */
+  --kayit-kart-zemin: hsl(var(--surface-card)); /* @kind color */ /* kayıt kartının tek beyaz kartı */
+  --kayit-kart-kenar: var(--cizgi-ince) solid hsl(var(--border-hairline)); /* @kind other */
+  --kayit-kart-dolgu: var(--bosluk-16); /* @kind spacing */
+  --kayit-bolum-ara: var(--bosluk-20); /* @kind spacing */
+  --kayit-alan-min: max(var(--kolon-dar), calc(50% - var(--bosluk-16))); /* @kind spacing */ /* 11-30 OPS (görsel 03): kayıt kartında alanlar iki sütun */
+  --kayit-izgara: repeat(auto-fill, minmax(min(100%, var(--kayit-alan-min)), 1fr)); /* @kind other */ /* 11-30: kayıt kartında form ızgarası iki sütun */
+  --kayit-ic-kenar: 0 solid transparent; /* @kind other */ /* kayıt kartı gövdesinde iç kart çerçevesiz ([data-kayit-govde] okur) */
+  --kayit-ic-dolgu: 0px; /* @kind spacing */
+  --kayit-ic-zemin: transparent; /* @kind color */
+  --kayit-bolum-boy: var(--size-body); /* @kind font */ /* bölüm başlığı gövde boyunda */
+  --kayit-bolum-agirlik: 700; /* @kind font */
+  --accent-air-green: 141 64% 32%; /* @kind color */ /* #1E8742 · kâr çubuğu */
+  --bilgi-kart-zemin: hsl(var(--surface-subtle)); /* @kind color */ --bilgi-kart-kenar: var(--cizgi-ince) solid hsl(var(--border-row)); /* @kind other */ --bilgi-kart-kose: 5px; /* @kind radius */ --bilgi-kart-dolgu: var(--bosluk-6) var(--bosluk-8); /* @kind spacing */ --bilgi-kart-aralik: var(--bosluk-4); /* @kind spacing */ /* 12-01 d-18 kalıp 14 .pt-yan-kutu: sağ sütun kutuları */
+  --bilgi-baslik-boy: var(--size-caption); /* @kind font */ --bilgi-baslik-harf: uppercase; /* @kind other */ --bilgi-baslik-aralik: .02em; /* @kind other */ /* 12-01 d-20 kalıp 14 kutu başlığı */
+  --asama-tamam: 195 40% 86%; /* @kind color */ /* 12-01 d-21 kalıp 14 .tamam: açık petrol (lacivert %14 kart zemininde) */
+  --durum-sari: 37 65% 47%; /* @kind color */ /* 12-01 d-18 kalıp 14: açık aşama oku zemini (üstünde koyu yazı) */
+}
