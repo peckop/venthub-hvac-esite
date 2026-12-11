@@ -40,8 +40,8 @@ const URN_KLASORU = path.join(DEPO_KOKU, 'docs/plans/rec-300-adres-esleme')
 const TOHUM_YOLU = path.join(import.meta.dirname, '../rota/tohum/adres.json')
 
 /** Haritanın üretildiği sayılar (kaynak-ozeti.json ile eşit olmalı). Değişirse üretici yeniden koşulur, sayı bilerek güncellenir. */
-const BEKLENEN_SATIR = 440
-const BEKLENEN_KAYNAK = { karar: 43, adres: 4, alt263: 72, urn157: 321 } as const
+const BEKLENEN_SATIR = 442
+const BEKLENEN_KAYNAK = { karar: 43, adres: 4, alt263: 72, urn157: 323 } as const
 /** Gerçekten 410 olan satır: URN-157'nin 9 adet 410'unun hepsi jet-fan, hepsi 308'e gitti (OPS 2878); sahibinin açık 410 kararı yok. */
 const BEKLENEN_GONE = 0
 

@@ -14,13 +14,13 @@
       "sha256": "e225071f4da75900f4b6fd73c5a8ebb8cae40f6d1c8fbe1c028809f38890fd42"
     },
     "urn157": {
-      "satir": 1296,
+      "satir": 1298,
       "sorgulu": 882,
-      "kod308": 414,
+      "kod308": 416,
       "kod410": 0,
       "tarih": "2026-12-10",
       "dosya": "docs/plans/rec-300-adres-esleme/eski-yeni.csv",
-      "sha256": "463cd1dc9f3b3b0fd8ff782940cc48faae5387b73c6297ddc12b829b6ccc4947"
+      "sha256": "88a7b6b9059aac161dd0c33c4304bd120de1c98e16b3f5f45c184966fab95b3a"
     },
     "alt263": {
       "satir": 260,
@@ -37,15 +37,15 @@
     }
   },
   "sayimlar": {
-    "harita": 440,
+    "harita": 442,
     "haritaKaynaga": {
       "karar": 43,
       "adres": 4,
       "alt263": 72,
-      "urn157": 321
+      "urn157": 323
     },
     "haritaDile": {
-      "tr": 243,
+      "tr": 245,
       "en": 197
     },
     "urn157HedefiGuncellenen": 2,
@@ -66,7 +66,7 @@
     "vitrinDisiKokAnahtar": 0,
     "eskiUygulamaKokAnahtar": 0,
     "oturumKaynakHedefiEngellenen": 0,
-    "kaynakCatismasi": 5
+    "kaynakCatismasi": 7
   },
   "kararGirdileri": [
     {
@@ -295,7 +295,7 @@
     "eksik": 0
   },
   "cikti": {
-    "harita.ts": "3d6029e62662f37535db2cae8960f1154dbfe59bece757b5461073bc69866a2f",
+    "harita.ts": "237ea70e8fbfe8680ed9aa1ac7cd0d26b6075a14bafe7c2492735069a7ef94f9",
     "gone.ts": "db0f1a464f91225395fbfa8093c80638b84bbd900e788adea29be824cc6aa252",
     "bekleyenler.ts": "fbaec9f0f275a299fac668b3207424ec5070387c6835e439ffc1b01a6375d28b"
   }

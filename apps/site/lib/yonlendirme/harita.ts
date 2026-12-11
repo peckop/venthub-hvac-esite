@@ -220,6 +220,8 @@ export const HARITA_SATIRLARI: readonly HaritaSatiri[] = [
   ['/tr/account/returns', '/tr/hesap', 'karar'],
   ['/tr/account/security', '/tr/hesap', 'karar'],
   ['/tr/account/shipments', '/tr/hesap', 'karar'],
+  ['/tr/bilgi-merkezi/isi-geri-kazanim', '/tr/bilgi-merkezi', 'urn157'],
+  ['/tr/bilgi-merkezi/otopark-jet-fan', '/tr/bilgi-merkezi', 'urn157'],
   ['/tr/brands', '/tr/markalar', 'urn157'],
   ['/tr/brands/avens', '/tr/markalar/avens', 'urn157'],
   ['/tr/brands/casals', '/tr/markalar/casals', 'urn157'],
