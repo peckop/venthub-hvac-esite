@@ -198,7 +198,7 @@ gelir; elle `/tr/` yazmak yasak (kural 7).
 `adres.json` (vitrin kopyası) **tohumdur**; canlı kaynak veritabanıdır (OPS kararı 10 Aralık). Dalga 0'da:
 
 1. `lib/rota/`: adres kuralı (`/tr/urunler/<slug>`, `/en/products/<slug>`, `/tr/uygulama-alanlari/<slug>`,
-   `/en/applications/<slug>`, `/tr/rehber/<slug>`, öneksiz sabitler) tek modülde; sayfa ve bağlantı üretimi buradan.
+   `/en/applications/<slug>`, `/tr/bilgi-merkezi/<slug>` ↔ `/en/knowledge-hub/<slug>`, öneksiz sabitler) tek modülde; sayfa ve bağlantı üretimi buradan.
 2. Rota çözümü veritabanından (`katalog_*` slug kolonları); `adres.json` yalnız tohum yüklemesi ve eşlik testi için.
 3. Eşlik testi: tohumdaki her adres rota modülünde aynı hedefe çözülür (1165 model, 104 aile, 33 kategori, 15 uygulama).
 4. Çakışma kapısı: iki kayıt aynı adresi üretirse kırmızı (bugün 0). **Bekleten karar:** döküm §4'teki "farklı önekte
