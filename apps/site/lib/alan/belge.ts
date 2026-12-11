@@ -4,6 +4,8 @@
  * Kaynak: prototip _kart/belge.js, ADM-16. Eşlik: `__eslik__/belge.json` (üretici `__eslik__/uret.mjs`, elle koşar);
  * davranış prototiple birebirdir, ayrışan nokta bilinçli olarak yoktur.
  * Kapsam dışı (başka kart): numara sayacı/sequence (veritabanı), belge durum makinesi, ekran kuralları, kaydetme.
+ * Taşınmayan prototip kuralı: prototip bağlantı yokken (çevrimdışı) numara vermez, boş döner. Burada bağlantı girdisi
+ * yoktur; çevrimdışında numara istememek çağıranın işidir (ADM-17).
  * UI metni yok: hata değil, değer döner.
  *
  * Tutar kuruş tamsayıyla hesaplanır. Girdi alanları form/JSON kökenli olabileceğinden sayı yerine metin de gelebilir
