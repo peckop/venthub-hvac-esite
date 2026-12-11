@@ -304,7 +304,7 @@ function sorunlar(setler, etkinMi, kullaniciDuzeyi, diskKB = () => null) {
     // diskte okunamayan (kullanıcı düzeyi) skill JSON `kb`'sine düşer.
     const kb = (x.onYukle || []).reduce((t, o) => {
       const d = diskKB(o.ad)
-      return t + (d == null ? o.kb || 0 : d)
+      return t + (d == null || d === 0 ? o.kb || 0 : d)
     }, 0)
     if (x.uret && sinir.onYuklemeButceKB && kb > sinir.onYuklemeButceKB + 0.05) s.push(`${ad}: ${kb.toFixed(1)} KB > ${sinir.onYuklemeButceKB}`)
     // toplamKB onYukle `kb` toplamıyla tutmalı (6 sette tutmuyordu, kapı alanı hiç okumuyordu)

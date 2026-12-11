@@ -8,8 +8,10 @@
  *   2. AYIRT EDİCİLİK — üretim kuralı ihlalleri (boş ön yükleme, bütçe aşımı, bilinmeyen skill, yazmayan türe yazma izni,
  *      `adiylaCagir`'ın `skills:` alanına sızması, modelsiz tanım) bilerek bozulmuş girdide yakalanır; yakalamazsa kapı kördür.
  */
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import os from 'node:os'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -315,9 +317,31 @@ describe('INV-AJAN-TANIM-1 — ayırt edicilik (sorunlar bilerek bozulmuş girdi
     expect(s.some((x) => /toplamKB .* ≠ onYukle kb toplamı/.test(x))).toBe(true)
   })
 
-  it('ARC-407: diskBoyutuKB var olan skill için sayı, olmayan için null verir (CRLF sayılmaz)', () => {
+  it('ARC-407: diskBoyutuKB var olan skill için sayı, olmayan için null verir; CRLF sayılmaz', () => {
     expect(uretici.diskBoyutuKB(kok, 'codegraph')).toBeGreaterThan(0)
     expect(uretici.diskBoyutuKB(kok, 'yok-boyle-bir-skill')).toBeNull()
+    const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'arc407-'))
+    try {
+      fs.mkdirSync(path.join(gecici, '.claude', 'skills', 'crlf'), { recursive: true })
+      fs.writeFileSync(path.join(gecici, '.claude', 'skills', 'crlf', 'SKILL.md'), 'a\r\nb\r\n')
+      expect(uretici.diskBoyutuKB(gecici, 'crlf')! * 1024).toBe(4)
+    } finally {
+      fs.rmSync(gecici, { recursive: true, force: true })
+    }
+  })
+
+  it('ARC-407: boş SKILL.md JSON kb\'yi yok saymaz (0 KB sayılıp aşım gizlenmez)', () => {
+    const k = kopya()
+    const x = k.setler.find((r) => r.uret)
+    if (x) x.onYukle = [{ ad: 'codegraph', kb: k.kural.onYuklemeButceKB + 5 }]
+    expect(uretici.sorunlar(k, etkinMi, uretici.KULLANICI_DUZEYI, () => 0).some((s) => /KB >/.test(s))).toBe(true)
+  })
+
+  it('ARC-407: CLI yolu (main) bütçeyi diskten bağlar: gerçek depoda çıkış 0, SORUN yok', () => {
+    const r = spawnSync(process.execPath, [path.join(kok, 'scripts', 'belge', 'ajan-tanimi-uret.cjs')], { encoding: 'utf8' })
+    expect(r.stderr).not.toMatch(/SORUN:/)
+    const kaynak = fs.readFileSync(path.join(kok, 'scripts', 'belge', 'ajan-tanimi-uret.cjs'), 'utf8')
+    expect(kaynak).toMatch(/sorunlar\(setler, etkinMi, KULLANICI_DUZEYI, \(ad\) => diskBoyutuKB\(kok, ad\)\)/)
   })
 
   it('etkin ağaçta ve bilinen kullanıcı düzeyi listesinde olmayan skill adını yakalar (yazım hatası)', () => {
