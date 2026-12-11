@@ -1,5 +1,5 @@
 {
-  "aciklama": "Yeni site Dalga 1 (TSR-105): DS çekirdek altı grup, 78 dışa aktarım (plan 79 saydı; YAZILAR bilgi merkezi verisi, Ürün'ün, OPS 12 Aralık) + altı grubun bağlı olduğu 18 Dalga-2 dosyası (bagimlilar; plan §4 Dalga 1 DS: 79+18=97, OPS 12 Ara). Kaynak: Yol A arşivinin _ds_manifest.json dosyası (10 Aralık 2026, VRP-21). Elle değiştirme; arşiv yenilenirse yeniden üretilir.",
+  "aciklama": "Yeni site Dalga 1 (TSR-105): DS çekirdek altı grup, 78 dışa aktarım (plan 79 saydı; YAZILAR bilgi merkezi verisi, Ürün'ün, OPS 12 Aralık) + altı grubun bağlı olduğu 25 Dalga-2 dosyası (bagimlilar: ilk sayım 18, uygulama sırasında ölçülen 7 dolaylı bağımlılık eklendi; plan §4 Dalga 1 DS ilk sayım 79+18=97, OPS 12 Ara). Kaynak: Yol A arşivinin _ds_manifest.json dosyası (10 Aralık 2026, VRP-21). Elle değiştirme; arşiv yenilenirse yeniden üretilir.",
   "bilesenler": [
     {"ad":"Button","grup":"button","kaynak":"button/Button.jsx"},
     {"ad":"CompareButton","grup":"button","kaynak":"button/CompareButton.jsx"},
@@ -98,6 +98,13 @@
     {"grup":"content","kaynak":"content/SectionHeading.jsx"},
     {"grup":"hierarchy","kaynak":"hierarchy/LevelIcon.jsx"},
     {"grup":"cover","kaynak":"cover/PageTitle.jsx"},
-    {"grup":"product","kaynak":"product/MobileBuyBar.jsx"}
+    {"grup":"product","kaynak":"product/MobileBuyBar.jsx"},
+    {"grup":"product","kaynak":"product/VariantPicker.jsx"},
+    {"grup":"product","kaynak":"product/FiyatNot.jsx"},
+    {"grup":"product","kaynak":"product/Performance.jsx"},
+    {"grup":"product","kaynak":"product/PqCurveNote.jsx"},
+    {"grup":"listing","kaynak":"listing/ModelRow.jsx"},
+    {"grup":"listing","kaynak":"listing/Pagination.jsx"},
+    {"grup":"listing","kaynak":"listing/AdetHap.jsx"}
   ]
 }

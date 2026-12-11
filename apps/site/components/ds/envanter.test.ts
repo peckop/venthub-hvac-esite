@@ -54,15 +54,18 @@ describe('envanter (T1)', () => {
 })
 
 describe('bağlı Dalga-2 dosyaları (T1b)', () => {
-  it('18 dosya, her biri kendi grup klasöründe; yerleşenin adı kaynakla aynı', () => {
-    expect(bagimlilar).toHaveLength(18)
+  it('25 dosya, her biri kendi grup klasöründe; yerleşenin adı kaynakla aynı', () => {
+    expect(bagimlilar).toHaveLength(25)
     const yerlesen = bagimlilar.filter((b) => existsSync(path.join(kok, b.kaynak.replace(/\.jsx$/, '.tsx'))))
     for (const b of yerlesen) {
       expect(b.kaynak.startsWith(`${b.grup}/`), b.kaynak).toBe(true)
     }
   })
   // Hepsi yerleşmeden Dalga 1 bitmez: altı grup bu dosyalara import ile bağlı.
-  it.todo('18 bağlı dosyanın hepsi yerleşti')
+  it('25 bağlı dosyanın hepsi yerleşti', () => {
+    const eksik = bagimlilar.filter((b) => !existsSync(path.join(kok, b.kaynak.replace(/\.jsx$/, '.tsx')))).map((b) => b.kaynak)
+    expect(eksik).toEqual([])
+  })
 })
 
 describe("'use client' sınırı (T5)", () => {

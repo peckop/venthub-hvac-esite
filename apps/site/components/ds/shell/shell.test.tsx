@@ -1,0 +1,314 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import React from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import { AyarKalipCtx } from './ayarKalip'
+import { CanliBelge } from './BelgePencere'
+import { FullMenu } from './FullMenu'
+import { KalipKabuk } from './KalipKabuk'
+import { BaslikBaglam, DurumCubuguBaglam, FiltreBaglam, GoruntuBaglam, KiyasBaglam, ListeBaglam, OlcuBaglam, OnizlemeBaglam, SecimBaglam, ToastBaglam } from './KiyasBaglam'
+import { MegaMenu } from './MegaMenu'
+import { OnayPenceresi } from './OnayPenceresi'
+import { PanelShell } from './PanelShell'
+import { QuotePanel } from './QuotePanel'
+import { SectionRail } from './SectionRail'
+import { ShellBand } from './ShellBand'
+
+/**
+ * Shell grubu duman testi (TSR-105 Dalga 1): her dışa aktarılan bileşen örnek proplarla hatasız çizilir, temel davranışı çalışır,
+ * axe 0 ihlal (jsdom'un ölçemediği kontrast hariç). Her bağlam için tanımlı + varsayılan değer + sağlayıcı testi.
+ * Dosyalar tek tek içe aktarılır, SiteShell dinamik: gezinme (navigation) grubu başka uygulayıcıdadır; yazılana dek yalnız SiteShell testleri kırmızı olur.
+ */
+afterEach(cleanup)
+
+const METIN: Record<string, string> = {
+  'js.MENÜ': 'Menü', 'js.SİTE GEZİNTİSİ': 'Site gezintisi', 'js.ÜRÜN GRUPLARI': 'Ürün grupları', 'js.Kapat': 'Kapat', 'js.Dil': 'Dil', 'js.Teklif iste': 'Teklif iste',
+  'f.urunler': 'Ürünler', 't.tumunu-gor': 'Tümünü gör', 'ds.n-model': '{n} model', 'ds.n-tur-model': '{t} tür · {n} model', 'ds.mega-kisa-yol': 'Kısa yol', 't.temizle': 'Temizle',
+  'pn.sil-sor-b': 'Silinsin mi?', 'pn.sil-sor-m': '{n} kayıt silinecek', 'pn.sil-sor-evet': 'Evet', 'pn.sor-vazgec': 'Vazgeç', 'pn.kapat': 'Kapat',
+}
+
+/** Bağlam değerini okuyan küçük tüketici: varsayılan ve sağlanan değeri sınar. */
+function Oku<T>({ baglam }: { baglam: React.Context<T> }) {
+  const v = React.useContext(baglam)
+  return <output data-testid="deger">{v === null ? 'bos' : JSON.stringify(v)}</output>
+}
+
+describe('bağlamlar', () => {
+  it('on bağlam ve AyarKalipCtx tanımlı, Provider taşır', () => {
+    const hepsi: ReadonlyArray<{ Provider: unknown }> = [KiyasBaglam, FiltreBaglam, OlcuBaglam, BaslikBaglam, GoruntuBaglam, OnizlemeBaglam, ListeBaglam, ToastBaglam, SecimBaglam, DurumCubuguBaglam, AyarKalipCtx]
+    expect(hepsi).toHaveLength(11)
+    for (const b of hepsi) {
+      expect(b).toBeTruthy()
+      expect(b.Provider).toBeTruthy()
+    }
+  })
+
+  it('KiyasBaglam varsayılan boş, sağlayıcı değeri iletir', () => {
+    const { unmount } = render(<Oku baglam={KiyasBaglam} />)
+    expect(screen.getByTestId('deger').textContent).toBe('bos')
+    unmount()
+    render(
+      <KiyasBaglam.Provider value={{ skular: ['A-1'], cevir: () => {} }}>
+        <Oku baglam={KiyasBaglam} />
+      </KiyasBaglam.Provider>,
+    )
+    expect(screen.getByTestId('deger').textContent).toBe('{"skular":["A-1"]}')
+  })
+
+  it('FiltreBaglam, BaslikBaglam, GoruntuBaglam, OnizlemeBaglam, ListeBaglam, ToastBaglam, SecimBaglam, DurumCubuguBaglam varsayılanı boş', () => {
+    const bos = [
+      <Oku key="f" baglam={FiltreBaglam} />, <Oku key="b" baglam={BaslikBaglam} />, <Oku key="g" baglam={GoruntuBaglam} />, <Oku key="o" baglam={OnizlemeBaglam} />,
+      <Oku key="l" baglam={ListeBaglam} />, <Oku key="t" baglam={ToastBaglam} />, <Oku key="s" baglam={SecimBaglam} />, <Oku key="d" baglam={DurumCubuguBaglam} />,
+    ]
+    for (const b of bos) {
+      const { unmount } = render(b)
+      expect(screen.getByTestId('deger').textContent).toBe('bos')
+      unmount()
+    }
+  })
+
+  it('OlcuBaglam varsayılan false, true sağlanınca true', () => {
+    const { unmount } = render(<Oku baglam={OlcuBaglam} />)
+    expect(screen.getByTestId('deger').textContent).toBe('false')
+    unmount()
+    render(
+      <OlcuBaglam.Provider value={true}>
+        <Oku baglam={OlcuBaglam} />
+      </OlcuBaglam.Provider>,
+    )
+    expect(screen.getByTestId('deger').textContent).toBe('true')
+  })
+
+  it('AyarKalipCtx varsayılan false', () => {
+    render(<Oku baglam={AyarKalipCtx} />)
+    expect(screen.getByTestId('deger').textContent).toBe('false')
+  })
+})
+
+describe('FullMenu', () => {
+  const baglantilar = [{ ad: 'Hakkımızda', href: '/h' }, { ad: 'Destek', alt: 'Yardım', href: '/d' }]
+  const gruplar = [{ id: 'g1', ad: 'Fanlar', href: '/f' }]
+
+  it('açıkken dialog, iki gezinti ve dil düğmeleri çizilir; axe 0', async () => {
+    const { container } = render(<FullMenu acik metin={METIN} baglantilar={baglantilar} gruplar={gruplar} onTeklif={() => {}} />)
+    expect(screen.getByRole('dialog', { name: 'Site gezintisi' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Site gezintisi' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Ürün grupları' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'TR' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Teklif iste' })).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('Esc kapatır, dil düğmesi onDil çağırır; kapalıyken dialog erişilebilir ağaçta yok', () => {
+    const kapat = vi.fn(), dil = vi.fn()
+    const { rerender } = render(<FullMenu acik onKapat={kapat} onDil={dil} metin={METIN} baglantilar={baglantilar} />)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(kapat).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(dil).toHaveBeenCalledWith('EN')
+    rerender(<FullMenu acik={false} metin={METIN} baglantilar={baglantilar} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('MegaMenu', () => {
+  const gruplar = [
+    { id: 'g1', ad: 'Fanlar', model: 12, href: '/f', turler: [{ id: 't1', ad: 'Aksiyal', model: 7, href: '/a' }, { id: 't2', ad: 'Boş tür', model: 0 }] },
+    { id: 'g2', ad: 'Menfezler', model: 3, turler: [{ id: 't3', ad: 'Kare', model: 3 }] },
+  ]
+
+  it('kapalıyken yalnız düğme; basınca grup, tür ve kısa yol çizilir; axe 0', async () => {
+    const { container } = render(<MegaMenu gruplar={gruplar} kisaYollar={[{ ad: 'Modeli ara', alt: 'Kodla' }]} tumu={{ ad: 'Tüm ağaç →' }} metin={METIN} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Ürünler/ }))
+    expect(screen.getByRole('dialog', { name: 'Ürünler' })).toBeTruthy()
+    expect(screen.getByText('Aksiyal')).toBeTruthy()
+    expect(screen.queryByText('Boş tür')).toBeNull()
+    expect(screen.getByText('Modeli ara →')).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('son baktıklarınız doluyken ürün satırı ve Temizle çizilir', () => {
+    const temizle = vi.fn()
+    render(<MegaMenu gruplar={gruplar} metin={METIN} sonBakilan={[{ sku: 'ABC-1', ad: 'Fan 1' }]} sonTemizle={temizle} />)
+    fireEvent.click(screen.getByRole('button', { name: /Ürünler/ }))
+    expect(screen.getByText('ABC-1')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Temizle' }))
+    expect(temizle).toHaveBeenCalledTimes(1)
+  })
+
+  it('boş grup listesinde panel açılmaz (hata yolu: boş veri)', () => {
+    render(<MegaMenu gruplar={[]} metin={METIN} />)
+    fireEvent.click(screen.getByRole('button', { name: /Ürünler/ }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('KalipKabuk', () => {
+  it('yuvalar yerine konur: ust, sekmeler, govde, sag, alt; sarmal çizilmez', async () => {
+    const { container } = render(
+      <KalipKabuk govdeEtiket="Gövde" sagEtiket="Sağ">
+        <div data-yuva="ust"><span>Üst</span></div>
+        <div data-yuva="sekmeler"><span>Sekmeler</span></div>
+        <div data-yuva="komut"><span>Komut</span></div>
+        <div data-yuva="govde"><p>Gövde içi</p></div>
+        <div data-yuva="sag"><p>Sağ içi</p></div>
+        <div data-yuva="alt"><span>Alt</span></div>
+      </KalipKabuk>,
+    )
+    expect(container.querySelector('header.pt-ust-serit')).toBeTruthy()
+    expect(container.querySelector('main')).toBeTruthy()
+    expect(container.querySelector('footer')).toBeTruthy()
+    expect(screen.getByRole('complementary', { name: 'Sağ' })).toBeTruthy()
+    expect(screen.getByText('Gövde içi')).toBeTruthy()
+    expect(container.querySelector('[data-yuva]')).toBeNull()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('icerik yuvası main içine olduğu gibi girer; boş yuva çizilmez', () => {
+    const { container } = render(
+      <KalipKabuk icerikSinif="pt-urun-cerceve">
+        <div data-yuva="icerik"><p>Kart</p></div>
+      </KalipKabuk>,
+    )
+    expect(container.querySelector('main.pt-urun-cerceve')?.textContent).toBe('Kart')
+    expect(container.querySelector('header')).toBeNull()
+    expect(container.querySelector('footer')).toBeNull()
+  })
+
+  it('ham kipinde çocuklar .vh-gem içinde olduğu gibi', () => {
+    const { container } = render(<KalipKabuk ham><p>Ham</p></KalipKabuk>)
+    expect(container.querySelector('.vh-gem')?.textContent).toBe('Ham')
+  })
+})
+
+describe('OnayPenceresi', () => {
+  it('olay gelene dek hiçbir şey çizmez; vh-onay-sor gelince sorar, Evet onEvet çağırır', () => {
+    const evet = vi.fn()
+    render(<OnayPenceresi metin={METIN} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    act(() => { window.dispatchEvent(new CustomEvent('vh-onay-sor', { detail: { n: 3, onEvet: evet } })) })
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByText('3 kayıt silinecek')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Evet' }))
+    expect(evet).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('CanliBelge', () => {
+  it('çerçeve adres ve başlıkla çizilir', () => {
+    const { container } = render(<CanliBelge href="/belge?gom=1" tur="teklif" veri={{ a: 1 }} ad="Teklif önizleme" />)
+    const f = container.querySelector('iframe')
+    expect(f?.getAttribute('src')).toBe('/belge?gom=1')
+    expect(f?.getAttribute('title')).toBe('Teklif önizleme')
+    expect(f?.hasAttribute('data-canli-belge')).toBe(true)
+  })
+})
+
+describe('SectionRail', () => {
+  it('masaüstünde bölüm bağlantıları çizilir; axe 0', async () => {
+    const { container } = render(
+      <SectionRail
+        metin={METIN}
+        konum={[{ ad: 'Ana sayfa', href: '/' }, { ad: 'Fanlar' }]}
+        bolumler={[{ id: 'b1', ad: 'Genel' }, { id: 'b2', ad: 'Teknik' }]}
+      />,
+    )
+    expect(screen.getAllByText('Genel').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Teknik').length).toBeGreaterThan(0)
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('bölümsüz çizilir (hata yolu: boş veri)', () => {
+    const { container } = render(<SectionRail bolumler={[]} />)
+    expect(container).toBeTruthy()
+  })
+})
+
+describe('ShellBand', () => {
+  it('header banner, footer contentinfo landmark verir; axe 0', async () => {
+    const { container } = render(
+      <>
+        <ShellBand rol="header" logoSrc="/logo.svg" logoHref="/" metin={METIN}>{null}</ShellBand>
+        <ShellBand rol="footer" logoSrc="/logo-koyu.svg" metin={METIN}><p>Alt bilgi</p></ShellBand>
+      </>,
+    )
+    expect(screen.getByRole('banner')).toBeTruthy()
+    expect(screen.getByRole('contentinfo')).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('QuotePanel', () => {
+  const urunler = [{ sku: 'AB-1', ad: 'Fan AB-1', adet: 2 }, { sku: 'CD-2', ad: 'Fan CD-2', adet: 1 }]
+
+  it('açıkken liste ürünleri çizilir; kapalıyken dialog yok', () => {
+    const { rerender } = render(<QuotePanel acik urunler={urunler} metin={METIN} />)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByText('Fan AB-1')).toBeTruthy()
+    rerender(<QuotePanel acik={false} urunler={urunler} metin={METIN} />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('boş liste hatasız çizilir', () => {
+    render(<QuotePanel acik urunler={[]} metin={METIN} />)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+})
+
+describe('PanelShell', () => {
+  it('landmark yapısı (navigation, main, h1) ve axe 0; çocuk çizilir', async () => {
+    const { container } = render(
+      <PanelShell
+        metin={METIN}
+        menu={[{ id: 'masa', ad: 'Masa', ana: true }, { id: 'teklifler', ad: 'Teklifler' }]}
+        secili="masa"
+        baslik="Masa"
+        alt="Günün özeti"
+      >
+        <p>Panel gövdesi</p>
+      </PanelShell>,
+    )
+    expect(screen.getByText('Panel gövdesi')).toBeTruthy()
+    expect(container.querySelector('main')).toBeTruthy()
+    expect(screen.getAllByRole('navigation').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('heading', { level: 1 }).length).toBeGreaterThan(0)
+    // Bilinen bulgu (ERP grubunun ModuleShell'i, arşivdeki işaretleme): modül bağlantılarında <a aria-pressed>. Yalnız bu kural ve bu öğeler süzülür.
+    const ihlaller = (await axe(container)).violations.filter((v) => !(v.id === 'aria-allowed-attr' && v.nodes.every((n) => n.target.join(' ').includes('a['))))
+    expect(ihlaller).toEqual([])
+  })
+
+  it('menüde olmayan sayfa erişim yok durumuna düşer, içerik çizilmez', () => {
+    render(
+      <PanelShell metin={{ ...METIN, 'pn.erisim-yok': 'Erişim yok' }} menu={[{ id: 'masa', ad: 'Masa', ana: true }]} secili="gizli" baslik="Gizli">
+        <p>Gizli gövde</p>
+      </PanelShell>,
+    )
+    expect(screen.queryByText('Gizli gövde')).toBeNull()
+    expect(screen.getAllByText('Erişim yok').length).toBeGreaterThan(0)
+  })
+})
+
+describe('SiteShell', () => {
+  it('landmark yapısı (banner, main, contentinfo) ve axe 0; çocuk çizilir', async () => {
+    const { SiteShell } = await import('./SiteShell')
+    const { container } = render(
+      <SiteShell metin={METIN} logoAcik="/a.svg" logoKoyu="/k.svg" anaHref="/" gruplar={[{ id: 'g1', ad: 'Fanlar', href: '/f' }]}>
+        <h1>Sayfa</h1>
+        <p>Sayfa gövdesi</p>
+      </SiteShell>,
+    )
+    expect(screen.getByText('Sayfa gövdesi')).toBeTruthy()
+    expect(screen.getAllByRole('banner').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('contentinfo').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('main')).toHaveLength(1)
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('çocuksuz da hatasız çizilir (boş veri yolu)', async () => {
+    const { SiteShell } = await import('./SiteShell')
+    const { container } = render(<SiteShell metin={METIN} />)
+    expect(container.firstChild).toBeTruthy()
+  })
+})
