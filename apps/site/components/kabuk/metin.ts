@@ -1,11 +1,13 @@
 /**
  * Kabuğun görünen/erişilebilir metin anahtarları (ALT-261 Dalga 0, parça F).
  *
- * Birleşik sözlük (parça D) henüz yok; kabuk düz Türkçe sabit YAZMAZ. Her kabuk bir `metin` sözlük parçası alır
- * (anahtar → çeviri). Verilmeyen ya da boş anahtarda anahtarın kendisi görünür: eksik çeviri sessiz kalmaz, gözle ve
- * testle yakalanır. Sözlük gelince rota düzenleri `metin={...}` verir; kabuğun içi değişmez.
+ * Kabuk düz Türkçe sabit YAZMAZ. Her kabuk bir `metin` sözlük parçası alır (anahtar → çeviri). Verilmeyen ya da boş
+ * anahtarda anahtarın kendisi görünür: eksik çeviri sessiz kalmaz, gözle ve testle yakalanır. Rota düzenleri
+ * `metin={...}` verir (`dilden-metin.ts`: dili doğrular, yalnız bu anahtarları sözlükten alır); kabuğun içi değişmez.
  *
- * Sözlüğe (tr.json + en.json, aynı anahtarlar) eklenecek anahtarlar: bu nesnenin değerleri.
+ * Bu nesnenin değerleri sözlükte vardır: TR ve EN çevirileri `i18n/sozluk/site-ek.ts`'te (üretilmiş `tr.ts`/`en.ts`
+ * prototipten üretildiği için bu anahtarları taşımaz). Her değerin iki dilde dolu olduğunu `i18n/site-ek.test.ts` ölçer;
+ * yeni anahtar buraya eklenince çevirisi site-ek'e de eklenmeden kapı kırmızıdır.
  */
 export const KABUK_ANAHTARLARI = {
   icerigeAtla: 'kabuk.icerigeAtla',

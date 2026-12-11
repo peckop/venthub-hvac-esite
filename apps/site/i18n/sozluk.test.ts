@@ -20,6 +20,7 @@ import {
 } from '../scripts/sozluk-birlestir.mjs'
 import { ANAHTAR_PARITESI, sozluk } from './index'
 import { en as enModulu } from './sozluk/en'
+import { enEk, trEk } from './sozluk/site-ek'
 import { tr as trModulu } from './sozluk/tr'
 
 /**
@@ -71,8 +72,9 @@ describe('INV-YENI-SITE-SOZLUK-1: üretilmiş birleşik sözlük', () => {
 
   it('tür düzeyinde de eşit: sozluk() iki dilde aynı anahtarları döndürür, derleme mührü doğru', () => {
     expect(ANAHTAR_PARITESI).toBe(true)
-    expect(Object.keys(sozluk('tr')).sort()).toEqual([...trAnahtar].sort())
-    expect(Object.keys(sozluk('en')).sort()).toEqual([...enAnahtar].sort())
+    // sozluk() = üretilmiş modül + site-ek (kesişmez; ek tarafını site-ek.test.ts ölçer).
+    expect(Object.keys(sozluk('tr')).sort()).toEqual([...trAnahtar, ...Object.keys(trEk)].sort())
+    expect(Object.keys(sozluk('en')).sort()).toEqual([...enAnahtar, ...Object.keys(enEk)].sort())
     expectTypeOf(sozluk('tr')).toHaveProperty('js.Tekliflerim')
     expect(() => sozluk('de' as never)).toThrow(RangeError)
   })

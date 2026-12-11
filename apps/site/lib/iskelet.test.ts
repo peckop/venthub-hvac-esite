@@ -42,7 +42,7 @@ describe('INV-YENI-SITE-ISKELET-1', () => {
 
   it('panel DÜZENİ kapıyı çağırır: kabuk çizilmeden 404 (çağrı silinirse ya da beklenmezse kırmızı)', async () => {
     const { default: PanelDuzeni } = await import('../app/[lang]/(panel)/panel/layout')
-    await expect(PanelDuzeni({ children: null })).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(PanelDuzeni({ children: null, params: Promise.resolve({ lang: 'tr' }) })).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
   it('rota tablosu çakışmasız; çakışma kapısı aynı adresi iki kayıtta yakalar', async () => {
