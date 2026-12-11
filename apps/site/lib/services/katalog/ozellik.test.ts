@@ -65,6 +65,15 @@ describe('ozellikleriCoz', () => {
     expect(gruplar[0]?.ozellikler.map((o) => o.etiket)).toEqual(['Airflow', 'Basınç'])
   })
 
+  it('İngilizce etiket yalnız boşluksa da Türkçe etikete düşer', () => {
+    const bosluklu: OzellikSozlugu = {
+      ...SOZLUK,
+      ozellikler: SOZLUK.ozellikler.map((o) => (o.anahtar === 'debi_m3h' ? { ...o, etiket_en: '   ' } : o)),
+    }
+    const [grup] = ozellikleriCoz({ debi_m3h: 260 }, bosluklu, 'en')
+    expect(grup?.ozellikler[0]?.etiket).toBe('Debi')
+  })
+
   it('sözlükte olmayan anahtar ve grubu sözlükte olmayan özellik gösterilmez', () => {
     const gruplar = ozellikleriCoz({ debi_m3h: 260, bilinmeyen_anahtar: 5, yetim: 7 }, SOZLUK, 'tr')
     const anahtarlar = gruplar.flatMap((g) => g.ozellikler.map((o) => o.anahtar))

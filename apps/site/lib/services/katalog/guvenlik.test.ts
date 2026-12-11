@@ -84,7 +84,16 @@ describe('katalog servis kaynakları', () => {
   it('iç kolon (kaynak) hiçbir üretim dosyasında dizgi olarak geçmez', () => {
     for (const { ad, kod } of KAYNAKLAR) {
       expect(kod, `${ad}: 'kaynak' dizgisi`).not.toMatch(/['"`][a-z_]*kaynak['"`]/)
+      // Dizgi içinde kolon listesine eklenmiş hâl de yasak: `secim(X) + ',kaynak'`, `'id,veri_kaynak,ad'` (doğrulayıcı çekincesi 3).
+      expect(kod, `${ad}: kolon listesinde 'kaynak'`).not.toMatch(/['"`](?:[^'"`\n]*,)?[a-z_]*kaynak(?:,[^'"`\n]*)?['"`]/)
     }
+  })
+
+  it('bekçi, kolon listesine birleştirilmiş kaynak kolonunu yakalar (sabotaj örnekleri)', () => {
+    const desen = /['"`](?:[^'"`\n]*,)?[a-z_]*kaynak(?:,[^'"`\n]*)?['"`]/
+    expect(".select(secim(X) + ',kaynak')").toMatch(desen)
+    expect(".select('id,veri_kaynak,ad')").toMatch(desen)
+    expect(".select(secim(X))").not.toMatch(desen)
   })
 
   it("her from() zinciri .eq('durum', YAYINDA) süzgecini taşır", () => {
