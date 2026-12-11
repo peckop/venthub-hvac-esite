@@ -135,6 +135,69 @@ describe('INV-KANBAN-TUTARLILIK-5 · ARC-102 kapı 2: üç yeni kural, yalnız r
   })
 })
 
+describe('INV-KANBAN-TUTARLILIK-6 · ARC-402: PR-farkındalıklı bayatlık', () => {
+  const simdi = new Date('2026-12-12T12:00:00Z')
+  type Ek = Partial<Kart> & { description?: string; notes?: { content: string; createdAt: string }[]; createdAt?: string }
+  const ac = (o: Ek): Kart & Ek => ({ ...kart({ columnId: 'backlog', status: 'pending', labels: [], completedAt: undefined, updatedAt: '2026-12-12T08:00:00Z', ...o }), ...o })
+  const ihl = (t: unknown, baglam?: unknown) => (betik.ihlaller as (t: unknown, s: Date, b?: unknown) => string[])(t, simdi, baglam)
+  const birlesti = (...pr: [number, string][]) => ({ prBirlesti: new Map(pr) })
+  const prNo = (betik as unknown as { prNumaralari: (t: unknown) => number[] }).prNumaralari
+
+  it('(a) PR numarası biçimleri: PR #N, PR N, PR N/M, NBSP, pulls/N; çıplak #N ve kısa sayı sayılmaz', () => {
+    expect(prNo({ description: 'PR #2734 ve PR 2736' }).sort()).toEqual([2734, 2736])
+    expect(prNo({ description: 'PR 2734/2736' }).sort()).toEqual([2734, 2736])
+    expect(prNo({ description: 'PR 2734' })).toEqual([2734])
+    expect(prNo({ notes: [{ content: 'gh api repos/x/y/pulls/2900/merge' }] })).toEqual([2900])
+    expect(prNo({ description: 'sorun #2734, 5 PR açıldı, ARC-380' })).toEqual([])
+  })
+
+  it('(a) açık kartta anılan PR kart açıldıktan sonra birleşmişse kırmızı; açık PR, eski PR, biten kart yeşil', () => {
+    const k = ac({ description: 'PR #2734 bekleniyor', createdAt: '2026-12-01T00:00:00Z' })
+    expect(ihl(k, birlesti([2734, '2026-12-02T10:00:00Z']))).toEqual(['prBirlesmisAcik'])
+    expect(ihl(k, birlesti())).toEqual([]) // birleşmemiş (haritada yok)
+    expect(ihl(k, birlesti([2734, '2026-11-20T10:00:00Z']))).toEqual([]) // kart açılmadan önce birleşmiş: bağlam atfı
+    expect(ihl(k)).toEqual([]) // bağlam yok (kanca tek kart modu): sessiz
+    expect(ihl({ ...k, columnId: 'done', status: 'completed', labels: ['hafta-49', 'kanit-muaf'], completedAt: '2026-12-03T00:00:00Z' }, birlesti([2734, '2026-12-02T10:00:00Z']))).toEqual([])
+    expect(ihl(ac({ description: 'PR 2734', createdAt: '2026-12-01T00:00:00Z' }), birlesti([2734, '2026-12-02T10:00:00Z']))).toEqual(['prBirlesmisAcik'])
+  })
+
+  it('(b) Recep cevabı soruyu izliyorsa recep-bekliyor kırmızı; yeni soru sonra geliyorsa yeşil; onarım etiketi düşürür', async () => {
+    const not = (content: string, createdAt: string) => ({ content, createdAt })
+    const cevapli = ac({ labels: ['recep-bekliyor', 'rafta'], notes: [not("Recep'te: menü yeri?", '2026-12-12T09:00:00Z'), not('Recep cevabı: Ürünler altında', '2026-12-12T10:00:00Z')] })
+    expect(ihl(cevapli)).toEqual(['recepCevapli'])
+    expect(ihl({ ...cevapli, notes: [...cevapli.notes!, not("Recep'te: ikinci soru", '2026-12-12T11:00:00Z')] })).toEqual([])
+    expect(ihl({ ...cevapli, labels: ['rafta'] })).toEqual([])
+    expect(ihl(ac({ labels: ['recep-bekliyor'], notes: [not('Recep onayladı', '2026-12-12T10:00:00Z')] }))).toEqual(['recepCevapli'])
+    const yazilan: [string, string[]][] = []
+    const s = await betik.calistir({ kartlar: [cevapli], simdi, yaz: { etiketle: async (t, l) => void yazilan.push([t.id, l]), tasi: async () => {} } })
+    expect(yazilan).toEqual([['k1', ['rafta']]])
+    expect(s.onarilan.map((o) => o.islem)).toEqual(['etiket-recep-bekliyor'])
+  })
+
+  it('(c) 3 günü aşan in_progress/recep-bekliyor bayat (yalnız rapor); son not sayacı sıfırlar; üç gün içinde yeşil', async () => {
+    const eski = '2026-12-08T09:00:00Z'
+    expect(ihl(ac({ status: 'in_progress', columnId: 'in_progress', updatedAt: eski }))).toEqual(['bayatBekliyor'])
+    expect(ihl(ac({ labels: ['recep-bekliyor'], updatedAt: eski }))).toEqual(['bayatBekliyor'])
+    expect(ihl(ac({ status: 'in_progress', columnId: 'in_progress', updatedAt: eski, notes: [{ content: 'ilerleme', createdAt: '2026-12-11T09:00:00Z' }] }))).toEqual([])
+    expect(ihl(ac({ status: 'in_progress', columnId: 'in_progress', updatedAt: '2026-12-10T09:00:00Z' }))).toEqual([])
+    expect(ihl(ac({ updatedAt: eski }))).toEqual([]) // sıradan Backlog kartı bayat sayılmaz
+    const yazilan: unknown[] = []
+    await betik.calistir({ kartlar: [ac({ status: 'in_progress', columnId: 'in_progress', updatedAt: eski })], simdi, yaz: { etiketle: async (...a) => void yazilan.push(a), tasi: async (...a) => void yazilan.push(a) } })
+    expect(yazilan).toEqual([]) // rapor: yazmaz
+  })
+
+  it('CLI eşlemesi: prBirlesmeHaritasi yalnız açık kartların PR\'ını sorar, birleşmemiş ve gh hatasını atlar', () => {
+    const haritala = (betik as unknown as { prBirlesmeHaritasi: (k: unknown[], gh: (n: number) => string) => Map<number, string> }).prBirlesmeHaritasi
+    const sorulan: number[] = []
+    const h = haritala([ac({ description: 'PR 2734 PR 2735 PR 2736' }), { ...ac({ description: 'PR 2999' }), columnId: 'done', status: 'completed' }], (n) => {
+      sorulan.push(n)
+      return n === 2734 ? '2026-12-02T10:00:00Z' : n === 2735 ? 'null' : ''
+    })
+    expect(sorulan.sort()).toEqual([2734, 2735, 2736])
+    expect([...h.keys()]).toEqual([2734])
+  })
+})
+
 describe('INV-KANBAN-TUTARLILIK-3 · onarım planı SINIRI aşmaz', () => {
   it('haftasız biten kart: yalnız hafta etiketi eklenir, mevcut etiketler KORUNUR', async () => {
     const yazilan: { id: string; etiketler?: string[]; tasindi?: string }[] = []
@@ -163,7 +226,7 @@ describe('INV-KANBAN-TUTARLILIK-3 · onarım planı SINIRI aşmaz', () => {
     expect(yazilan).toEqual([{ id: 'b', tasindi: 'todo' }])
   })
 
-  it('YALNIZ RAPOR kalan haller yazılmaz: biten+bekliyor, numarasız; To Do\'daki karar-verildi kart ihlal DEĞİLDİR (ARC-141)', async () => {
+  it('YALNIZ RAPOR kalan haller yazılmaz: numarasız; To Do\'daki karar-verildi kart ihlal DEĞİLDİR (ARC-141); biten+bekliyor ARC-402\'den beri onarılır', async () => {
     const yazilan: unknown[] = []
     const s = await betik.calistir({
       kartlar: [
@@ -171,12 +234,12 @@ describe('INV-KANBAN-TUTARLILIK-3 · onarım planı SINIRI aşmaz', () => {
         kart({ id: 'd', title: 'Numarasız', labels: ['hafta-42'] }),
         kart({ id: 'e', columnId: 'todo', status: 'pending', labels: ['karar-verildi'] }),
       ],
-      yaz: { etiketle: async (...a) => void yazilan.push(a), tasi: async (...a) => void yazilan.push(a) },
+      yaz: { etiketle: async (t, l) => void yazilan.push([t.id, l]), tasi: async (...a) => void yazilan.push(a) },
     })
-    expect(yazilan).toEqual([])
+    expect(yazilan).toEqual([['c', ['hafta-42']]])
     expect(s.tutarsiz).toBe(2)
     expect(s.ihlalli.map((i) => i.id)).toEqual(['c', 'd'])
-    expect(s.onarilan).toEqual([])
+    expect(s.onarilan).toEqual([{ id: 'c', kart: expect.any(String), islem: 'etiket-karar-bekliyor' }])
   })
 
   it('ARC-141 · 15 Ekim vakası: onarımdan sonra kart To Do + status pending kalır, aynı tarama 0 tutarsız bulur', async () => {
