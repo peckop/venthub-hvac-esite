@@ -52,7 +52,8 @@ const FIYAT_STOK_KOLONLARI = [
   'kdv_orani',
 ]
 
-const girisler = Object.entries(VITRIN_SECIMLERI)
+// Kolon adları dar birleşim tipindedir (derleme zamanında zaten sınırlıdır); çalışma zamanı sınaması için dizgiye genişletilir.
+const girisler: Array<[string, { tablo: string; kolonlar: readonly string[] }]> = Object.entries(VITRIN_SECIMLERI)
 
 describe('VITRIN_SECIMLERI', () => {
   it('on iki seçim tanımlar ve yalnız on bir okunabilir tabloya bakar (model iki seçim: liste ve detay)', () => {

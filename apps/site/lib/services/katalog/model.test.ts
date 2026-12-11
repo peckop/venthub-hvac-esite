@@ -1,0 +1,201 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { aileModelleri, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
+import { sahteVeritabani, type SatirVerisi } from './test-destek'
+
+/** Tablo satırı: fiyat ailesinden `kdv_orani` ve iç kaynak kolonları da vardır; servis bunları sızdırmamalı. */
+function model(ozellik: SatirVerisi): SatirVerisi {
+  return {
+    id: 'id',
+    tenant_id: 'kiraci-1',
+    aile_id: 'a-lineo',
+    sku: 'VRT-1',
+    model_kodu: null,
+    ad_tr: 'Ad',
+    ad_en: 'Name',
+    kisa_aciklama_tr: null,
+    kisa_aciklama_en: null,
+    slug_tr: 'slug-tr',
+    slug_en: 'slug-en',
+    teknik: { debi_m3h: 260 },
+    ekstra: [{ etiket: { tr: 'Not', en: 'Note' }, deger: 'x' }],
+    kontrol: 'kademeli',
+    hiz_profili: { kademeler: [1, 2] },
+    hiz_profili_kaynak: { sayfa: 12 },
+    isi_egrisi: { x: [0], y: [1] },
+    isi_egrisi_kaynak: { sayfa: 13 },
+    teklif_modu: true,
+    kdv_orani: 20,
+    durum: 'yayinda',
+    kaynak: 'ic-kaynak',
+    created_at: '2026-12-01T00:00:00Z',
+    updated_at: '2026-12-01T00:00:00Z',
+    ...ozellik,
+  }
+}
+
+const M2 = model({ id: 'm-2', sku: 'VRT-2', slug_tr: 'lineo-125-kanal-fani', slug_en: 'lineo-125-duct-fan', ad_tr: 'Lineo 125' })
+const M1 = model({ id: 'm-1', sku: 'VRT-1', slug_tr: 'lineo-100-kanal-fani', slug_en: 'lineo-100-duct-fan', ad_tr: 'Lineo 100' })
+const BASKA_AILE = model({ id: 'm-baska', aile_id: 'a-baska', sku: 'ZZZ-1', slug_tr: 'baska', slug_en: 'other' })
+const TASLAK = model({ id: 'm-taslak', sku: 'VRT-9', slug_tr: 'gizli', slug_en: 'hidden', durum: 'taslak' })
+// Slug tekil değildir: aynı slug iki farklı SKU'da bulunabilir (M1 yorumu).
+const ORTAK_A = model({ id: 'm-ortak-a', sku: 'ORT-A', slug_tr: 'ortak-slug', slug_en: 'shared-slug' })
+const ORTAK_B = model({ id: 'm-ortak-b', sku: 'ORT-B', slug_tr: 'ortak-slug', slug_en: 'shared-slug' })
+
+const IC_ALANLAR = ['tenant_id', 'durum', 'kaynak', 'hiz_profili_kaynak', 'isi_egrisi_kaynak', 'kdv_orani', 'created_at', 'updated_at']
+
+describe('aileModelleri', () => {
+  const tablolar = { katalog_model: [M2, BASKA_AILE, TASLAK, M1] }
+
+  it('yalnız o ailenin yayındaki modellerini SKU sırasıyla verir', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    const liste = await aileModelleri(istemci, 'a-lineo')
+    expect(liste.map((m) => m.sku)).toEqual(['VRT-1', 'VRT-2'])
+  })
+
+  it('liste görünümü teknik özelliği taşır, ağır eğrileri ve iç alanları taşımaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    const [ilk] = await aileModelleri(istemci, 'a-lineo')
+    expect(ilk).toMatchObject({ id: 'm-1', aile_id: 'a-lineo', teknik: { debi_m3h: 260 }, teklif_modu: true })
+    for (const yasak of [...IC_ALANLAR, 'hiz_profili', 'isi_egrisi', 'ekstra']) {
+      expect(ilk, `${yasak} sızdı`).not.toHaveProperty(yasak)
+    }
+  })
+
+  it('ailesi boş ya da bilinmiyorsa boş liste verir', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await aileModelleri(istemci, 'a-yok')).toEqual([])
+  })
+
+  it('veritabanı hatası yutulmaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar, hatalar: { katalog_model: { message: 'zaman aşımı', code: '57014' } } })
+    await expect(aileModelleri(istemci, 'a-lineo')).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_model', kod: '57014' })
+  })
+})
+
+describe('modelGetir', () => {
+  const tablolar = { katalog_model: [M1, M2, TASLAK] }
+
+  it('SKU ile modeli bulur; ürün sayfası alanları (eğriler, ekstra, kontrol) gelir', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await modelGetir(istemci, 'VRT-1')).toMatchObject({
+      id: 'm-1',
+      sku: 'VRT-1',
+      kontrol: 'kademeli',
+      hiz_profili: { kademeler: [1, 2] },
+      isi_egrisi: { x: [0], y: [1] },
+      ekstra: [{ etiket: { tr: 'Not', en: 'Note' }, deger: 'x' }],
+    })
+  })
+
+  it('fiyat ailesi (kdv_orani) ve iç kaynak alanları sızmaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    const bulunan = await modelGetir(istemci, 'VRT-1')
+    for (const yasak of IC_ALANLAR) expect(bulunan, `${yasak} sızdı`).not.toHaveProperty(yasak)
+  })
+
+  it('bilinmeyen SKU, taslak model ve boş SKU null verir; boş SKU sorgu atmaz', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    expect(await modelGetir(istemci, 'YOK-1')).toBeNull()
+    expect(await modelGetir(istemci, 'VRT-9')).toBeNull()
+    const once = cagrilar.length
+    expect(await modelGetir(istemci, '')).toBeNull()
+    expect(cagrilar).toHaveLength(once)
+  })
+
+  it('veritabanı hatası yutulmaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar, hatalar: { katalog_model: { message: 'izin yok', code: '42501' } } })
+    await expect(modelGetir(istemci, 'VRT-1')).rejects.toMatchObject({ tablo: 'katalog_model', kod: '42501' })
+  })
+})
+
+describe('modelAdresiylaGetir', () => {
+  const tablolar = { katalog_model: [M1, M2, TASLAK, ORTAK_A, ORTAK_B] }
+
+  it('Türkçe adres parçasını (slug-p-sku) slug_tr ve SKU ile çözer', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await modelAdresiylaGetir(istemci, 'lineo-100-kanal-fani-p-vrt-1', 'tr')).toMatchObject({ id: 'm-1', sku: 'VRT-1' })
+  })
+
+  it('İngilizce adres parçasını slug_en ile çözer; Türkçe slug İngilizce aramada bulunmaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await modelAdresiylaGetir(istemci, 'lineo-100-duct-fan-p-vrt-1', 'en')).toMatchObject({ id: 'm-1' })
+    expect(await modelAdresiylaGetir(istemci, 'lineo-100-kanal-fani-p-vrt-1', 'en')).toBeNull()
+  })
+
+  it('slug yanlışsa SKU doğru olsa da bulunmaz (kanonik olmayan adres sayfa üretmez)', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await modelAdresiylaGetir(istemci, 'yanlis-slug-p-vrt-1', 'tr')).toBeNull()
+  })
+
+  it('aynı slug iki SKU taşırken SKU doğru modeli seçer', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await modelAdresiylaGetir(istemci, 'ortak-slug-p-ort-a', 'tr')).toMatchObject({ id: 'm-ortak-a' })
+    expect(await modelAdresiylaGetir(istemci, 'ortak-slug-p-ort-b', 'tr')).toMatchObject({ id: 'm-ortak-b' })
+  })
+
+  it('taslak model bulunmaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await modelAdresiylaGetir(istemci, 'gizli-p-vrt-9', 'tr')).toBeNull()
+  })
+
+  it('kanonik olmayan parça sorgu atmadan null verir', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    for (const parca of ['', 'lineo-100-kanal-fani', 'Lineo-100-p-VRT-1', '-p-vrt-1']) {
+      expect(await modelAdresiylaGetir(istemci, parca, 'tr'), parca).toBeNull()
+    }
+    expect(cagrilar).toEqual([])
+  })
+
+  it('fiyat ve iç alanlar sızmaz; veritabanı hatası yutulmaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    const bulunan = await modelAdresiylaGetir(istemci, 'lineo-100-kanal-fani-p-vrt-1', 'tr')
+    for (const yasak of IC_ALANLAR) expect(bulunan, `${yasak} sızdı`).not.toHaveProperty(yasak)
+    const hatali = sahteVeritabani({ tablolar, hatalar: { katalog_model: { message: 'izin yok', code: '42501' } } })
+    await expect(modelAdresiylaGetir(hatali.istemci, 'lineo-100-kanal-fani-p-vrt-1', 'tr')).rejects.toMatchObject({ kod: '42501' })
+  })
+})
+
+describe('modelGorselleri', () => {
+  const gorsel = (ozellik: SatirVerisi): SatirVerisi => ({
+    id: 'g',
+    tenant_id: 'kiraci-1',
+    model_id: 'm-1',
+    yol: 'https://medya.venthub.com.tr/a.jpg',
+    foto_turu: 'model',
+    sira: 0,
+    alt_tr: null,
+    alt_en: null,
+    durum: 'yayinda',
+    kaynak: 'ic-kaynak',
+    created_at: '2026-12-01T00:00:00Z',
+    updated_at: '2026-12-01T00:00:00Z',
+    ...ozellik,
+  })
+  const tablolar = {
+    katalog_model_gorsel: [
+      gorsel({ id: 'g-2', sira: 2, yol: 'https://medya.venthub.com.tr/b.jpg' }),
+      gorsel({ id: 'g-1', sira: 1, foto_turu: 'seri', yol: 'https://medya.venthub.com.tr/c.jpg' }),
+      gorsel({ id: 'g-taslak', sira: 0, durum: 'taslak' }),
+      gorsel({ id: 'g-baska', model_id: 'm-baska' }),
+    ],
+  }
+
+  it('yalnız o modelin yayındaki görsellerini sıra ile verir; fotoğraf türü (model/seri) korunur', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    const liste = await modelGorselleri(istemci, 'm-1')
+    expect(liste.map((g) => [g.id, g.foto_turu])).toEqual([
+      ['g-1', 'seri'],
+      ['g-2', 'model'],
+    ])
+  })
+
+  it('iç alanlar sızmaz; görseli olmayan model boş liste alır; hata yutulmaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    const [ilk] = await modelGorselleri(istemci, 'm-1')
+    for (const yasak of ['tenant_id', 'durum', 'kaynak', 'created_at', 'updated_at']) expect(ilk, `${yasak} sızdı`).not.toHaveProperty(yasak)
+    expect(await modelGorselleri(istemci, 'm-yok')).toEqual([])
+    const hatali = sahteVeritabani({ tablolar, hatalar: { katalog_model_gorsel: { message: 'koptu', code: '08006' } } })
+    await expect(modelGorselleri(hatali.istemci, 'm-1')).rejects.toMatchObject({ tablo: 'katalog_model_gorsel', kod: '08006' })
+  })
+})

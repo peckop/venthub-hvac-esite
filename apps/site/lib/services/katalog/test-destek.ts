@@ -1,0 +1,161 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@db/database.types'
+
+/**
+ * Katalog servis testlerinin sahte veritabanı (URN-188 D2). YALNIZ testler içe alır; üretim kodu almaz.
+ *
+ * Neden bellek içi motor: testler "hangi zincir çağrıldı"yı değil "hangi satırlar döndü"yü sınar (durum tabanlı).
+ * Sahte, PostgREST'in davranışını bilerek taklit eder:
+ *  - `eq`, `in`, `order`, `maybeSingle` gerçekten çalışır; satırlar yalnız seçilen kolonlarla döner.
+ *  - Kolon düzeyi GRANT (M2 §11): `select('*')`, `kaynak` ve `*_kaynak` kolonları 42501 (yetki yok) verir.
+ *  - RLS taklit EDİLMEZ: taslak ve arşiv satırlar tabloda durur; servis kendi `durum` süzgecini koymazsa o satırlar
+ *    sonuca sızar ve test kırmızı olur (RLS'e ek savunmanın sınaması budur).
+ *  - Fiyat ve stok tabloları ile vitrin dışı her tablo `from` anında fırlatır (anon için GRANT'leri yoktur).
+ */
+
+export type SatirVerisi = Readonly<Record<string, unknown>>
+
+export interface SahteHata {
+  message: string
+  code: string
+}
+
+export interface CagriKaydi {
+  tablo: string
+  secim: string | undefined
+  suzgecler: Array<{ tur: 'eq' | 'in'; kolon: string; deger: unknown }>
+  siralar: Array<{ kolon: string; artan: boolean }>
+  tekil: boolean
+}
+
+interface SahteSecenek {
+  /** Tablo adı -> tablonun TÜM satırları (taslak ve arşiv dahil; yalnız servisin süzgeci onları eler). */
+  tablolar: Readonly<Record<string, readonly SatirVerisi[]>>
+  /** Tablo adı -> o tabloya her sorguda dönecek hata. */
+  hatalar?: Readonly<Record<string, SahteHata>>
+}
+
+export interface SahteVeritabani {
+  istemci: SupabaseClient<Database>
+  cagrilar: CagriKaydi[]
+}
+
+// Anon için GRANT'i olmayan tablolar (M1: stok, fiyat listesi, model fiyatı). Sabit bir izin listesi değil, sert yasaktır.
+const KAPALI_TABLOLAR: readonly string[] = ['katalog_model_fiyat', 'katalog_model_stok', 'katalog_fiyat_listesi']
+
+// Vitrinin okuyabildiği tablolar; bu listede olmayan her tablo fırlatır.
+const OKUNABILIR_TABLOLAR: readonly string[] = [
+  'katalog_aile',
+  'katalog_aile_uygulama',
+  'katalog_kategori',
+  'katalog_marka',
+  'katalog_model',
+  'katalog_model_gorsel',
+  'katalog_ozellik',
+  'katalog_ozellik_deger',
+  'katalog_ozellik_grup',
+  'katalog_ust_aile',
+  'uygulama_alani',
+]
+
+interface Sonuc {
+  data: SatirVerisi[] | SatirVerisi | null
+  error: SahteHata | null
+}
+
+function icKolonMu(kolon: string): boolean {
+  return kolon === 'kaynak' || kolon.endsWith('_kaynak')
+}
+
+function karsilastir(a: unknown, b: unknown): number {
+  if (a === b) return 0
+  if (a === null || a === undefined) return 1
+  if (b === null || b === undefined) return -1
+  if (typeof a === 'number' && typeof b === 'number') return a - b
+  return String(a) < String(b) ? -1 : 1
+}
+
+class SahteSorgu implements PromiseLike<Sonuc> {
+  private readonly kayit: CagriKaydi
+  private readonly eleyiciler: Array<(satir: SatirVerisi) => boolean> = []
+
+  constructor(
+    tablo: string,
+    private readonly satirlar: readonly SatirVerisi[],
+    private readonly hata: SahteHata | undefined,
+    cagrilar: CagriKaydi[],
+  ) {
+    this.kayit = { tablo, secim: undefined, suzgecler: [], siralar: [], tekil: false }
+    cagrilar.push(this.kayit)
+  }
+
+  select(secim?: string): this {
+    this.kayit.secim = secim
+    return this
+  }
+
+  eq(kolon: string, deger: unknown): this {
+    this.kayit.suzgecler.push({ tur: 'eq', kolon, deger })
+    this.eleyiciler.push((satir) => satir[kolon] === deger)
+    return this
+  }
+
+  in(kolon: string, degerler: readonly unknown[]): this {
+    this.kayit.suzgecler.push({ tur: 'in', kolon, deger: degerler })
+    this.eleyiciler.push((satir) => degerler.includes(satir[kolon]))
+    return this
+  }
+
+  order(kolon: string, secenek?: { ascending?: boolean }): this {
+    this.kayit.siralar.push({ kolon, artan: secenek?.ascending ?? true })
+    return this
+  }
+
+  maybeSingle(): this {
+    this.kayit.tekil = true
+    return this
+  }
+
+  then<T1 = Sonuc, T2 = never>(
+    onFulfilled?: ((deger: Sonuc) => T1 | PromiseLike<T1>) | null,
+    onRejected?: ((neden: unknown) => T2 | PromiseLike<T2>) | null,
+  ): PromiseLike<T1 | T2> {
+    return Promise.resolve(this.calistir()).then(onFulfilled, onRejected)
+  }
+
+  private calistir(): Sonuc {
+    if (this.hata !== undefined) return { data: null, error: this.hata }
+    const { secim } = this.kayit
+    if (secim === undefined || secim.trim() === '' || secim.trim() === '*') {
+      return { data: null, error: { message: 'permission denied for table (kolon düzeyi SELECT)', code: '42501' } }
+    }
+    const kolonlar = secim.split(',').map((kolon) => kolon.trim())
+    const ic = kolonlar.filter(icKolonMu)
+    if (ic.length > 0) {
+      return { data: null, error: { message: `permission denied for column ${ic.join(', ')}`, code: '42501' } }
+    }
+    let bulunan = this.satirlar.filter((satir) => this.eleyiciler.every((eleyici) => eleyici(satir)))
+    for (const sira of [...this.kayit.siralar].reverse()) {
+      bulunan = [...bulunan].sort((a, b) => (sira.artan ? 1 : -1) * karsilastir(a[sira.kolon], b[sira.kolon]))
+    }
+    const secili = bulunan.map((satir) => Object.fromEntries(kolonlar.map((kolon) => [kolon, satir[kolon] ?? null])))
+    if (!this.kayit.tekil) return { data: secili, error: null }
+    if (secili.length > 1) {
+      return { data: null, error: { message: 'JSON object requested, multiple (or no) rows returned', code: 'PGRST116' } }
+    }
+    return { data: secili[0] ?? null, error: null }
+  }
+}
+
+/** Testin sahte Supabase istemcisi. Tek tür dönüşümü burada: yalnız servislerin kullandığı zincir yüzeyi vardır. */
+export function sahteVeritabani(secenek: SahteSecenek): SahteVeritabani {
+  const cagrilar: CagriKaydi[] = []
+  const sahte = {
+    from(tablo: string): SahteSorgu {
+      if (KAPALI_TABLOLAR.includes(tablo)) throw new Error(`vitrin fiyat/stok tablosuna dokunamaz: ${tablo}`)
+      if (!OKUNABILIR_TABLOLAR.includes(tablo)) throw new Error(`vitrin dışı tablo: ${tablo}`)
+      return new SahteSorgu(tablo, secenek.tablolar[tablo] ?? [], secenek.hatalar?.[tablo], cagrilar)
+    },
+  }
+  return { istemci: sahte as unknown as SupabaseClient<Database>, cagrilar }
+}

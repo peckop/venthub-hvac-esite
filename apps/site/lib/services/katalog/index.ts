@@ -1,0 +1,29 @@
+/**
+ * Katalog okuma servisleri (URN-188 D2, yeni site Dalga 1). Cetvel: docs/standards/yeni-site-standard.md Y16.
+ * Her servis ilk parametre olarak `SupabaseClient<Database>` alır (kural 2), yalnız yayındaki satırı okur, fiyat ve
+ * stok tablolarına dokunmaz, hatayı yutmaz (`KatalogOkumaHatasi`). RSC'de tekrar eden okumalar için
+ * `./yukleyici` (React.cache sarmalı) kullanılır; bu giriş sunucu istemcisini ve `react`ı içe almaz.
+ */
+export { aileGetir } from './aile'
+export { KatalogOkumaHatasi } from './hata'
+export { kategoriAgaci, kategoriGetir } from './kategori'
+export type { KategoriDugumu } from './kategori'
+export { markaGetir, markaListesi } from './marka'
+export { aileModelleri, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
+export { modelOzellikleri, ozellikSozlugu, ozellikleriCoz } from './ozellik'
+export type { OzellikGrubu, OzellikSatiri, OzellikSozlugu } from './ozellik'
+export { aileUygulamaAlanlari, uygulamaAlanlari } from './uygulama'
+export type {
+  KatalogAile,
+  KatalogAileUygulama,
+  KatalogKategori,
+  KatalogMarka,
+  KatalogModel,
+  KatalogModelGorsel,
+  KatalogModelOzet,
+  KatalogOzellik,
+  KatalogOzellikDeger,
+  KatalogOzellikGrup,
+  KatalogUstAile,
+  KatalogUygulamaAlani,
+} from './tipler'
