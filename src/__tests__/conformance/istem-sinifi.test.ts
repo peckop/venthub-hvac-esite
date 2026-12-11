@@ -86,6 +86,9 @@ describe('INV-ISTEM-SINIFI-1 · ortak sınıflayıcı', () => {
     expect(enj.sorguMetni(YAN)).toBe('')
     expect(enj.sorguMetni('Tool loaded.')).toBe('')
     expect(enj.sorguMetni('<cross-session-message from="x">fiyat güncelle</cross-session-message>')).toBe('fiyat güncelle')
+    // ARC-409: ekip kipi zarfı da gövdeye iner; teammate_id/summary öznitelikleri sorguya girmez
+    expect(enj.sorguMetni('<teammate-message teammate_id="x" summary="oturum kilidi">kanca testini düzelt</teammate-message>')).toBe('kanca testini düzelt')
+    expect(enj.sorguMetni('<agent-message from="a">rapor gövdesi</agent-message>')).toBe('rapor gövdesi')
   })
 
   it('hafıza sorusu kancası: hatırlatma önekli pencere mesajında sessiz kalır', () => {
@@ -247,7 +250,7 @@ const YEREL_DESEN_BORCU: Record<string, number> = {
   '.claude/hooks/hafiza-sorusu-yonlendirme.cjs': 1, // kasıtlı yedek: sınıflayıcı yüklenemezse
   '.claude/hooks/son-konusma-dokumu.cjs': 2,
   'scripts/board/recep-sozu-defteri.cjs': 1,
-  'scripts/hijyen/hafiza-enjeksiyonu.cjs': 2,
+  'scripts/hijyen/hafiza-enjeksiyonu.cjs': 1, // ARC-409: zarf listesi sınıflayıcıdan türer (2 → 1)
 }
 
 function yerelDesenler(dosyalar: Array<[string, string]>): Record<string, number> {
