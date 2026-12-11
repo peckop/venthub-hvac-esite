@@ -6,7 +6,8 @@
  * Eşlik: `__eslik__/stok.json` (üretici `__eslik__/uret.mjs`, elle koşar); davranış prototiple birebirdir.
  * Bu dosya veri okumaz ve yazmaz: hareket ve rezervasyon listeleri, ayar ve bugünün tarihi girdidir. Stok bir sayaç değil,
  * hareketlerin toplamıdır; hareket silinmez, ters kayıtla düzeltilir. Sayım, belge geçişlerinin stoğa etkisi ve kayıt
- * (kimlik, kod, sayaç) kapsam dışıdır. UI metni yok: hata kodu döner.
+ * (kimlik, kod, sayaç) kapsam dışıdır. UI metni yok: hata kodu döner. Tek istisna `tersKayit`ın `not` alanındaki
+ * sabit "Ters kayıt: <kod>" metnidir; prototiple aynıdır ve eşlikte kilitlidir. Sözlüğe taşınması ekran dilimine kalır (ADM-17).
  */
 import type { Sayisal } from './belge'
 
