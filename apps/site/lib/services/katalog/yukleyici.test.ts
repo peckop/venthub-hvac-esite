@@ -200,7 +200,12 @@ describe('yukleyici.ts kaynağı', () => {
   })
 
   it('istemciyi modül düzeyinde değil, her yüklemede fabrikadan alır (kural 2)', () => {
-    expect(kaynak).toContain('await supabaseSunucuIstemcisi()')
+    expect(kaynak).toContain('await vitrinOkumaIstemcisi()')
     expect(kaynak).not.toMatch(/^const\s+\w+\s*=\s*(await\s+)?supabaseSunucuIstemcisi/m)
+  })
+
+  it('fabrika tek yerden çağrılır: çerezsiz fabrika gelince tek satır değişir (OPS kararı, URN-188)', () => {
+    expect(kaynak).toMatch(/^const vitrinOkumaIstemcisi = \(\) => \w+\(\)$/m)
+    expect(kaynak.match(/supabaseSunucuIstemcisi\(\)/g) ?? []).toHaveLength(1)
   })
 })

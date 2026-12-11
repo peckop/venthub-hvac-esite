@@ -38,32 +38,39 @@ import {
  *  - Hata yutulmaz: istemci kurulamazsa ya da sorgu hata verirse yükleyici aynı hatayla reddeder.
  */
 
-export const kategoriAgaciYukle = cache(async () => kategoriAgaci(await supabaseSunucuIstemcisi()))
+/**
+ * Vitrin okuma istemcisinin TEK giriş noktası. Bugün çerezli sunucu fabrikasını kullanır; bu çağrı `cookies()` okuduğu
+ * için statik/ISR vitrin sayfasını dinamiğe çevirir (rendering-cache-standard). OPS kararı (12 Ara, URN-188): ALTYAPI
+ * çerezsiz anon okuma fabrikasını Dalga 2 sayfalarından önce yazar; o gelince YALNIZ bu satır değişir.
+ */
+const vitrinOkumaIstemcisi = () => supabaseSunucuIstemcisi()
 
-export const kategoriYukle = cache(async (slug: string, dil: Dil) => kategoriGetir(await supabaseSunucuIstemcisi(), slug, dil))
+export const kategoriAgaciYukle = cache(async () => kategoriAgaci(await vitrinOkumaIstemcisi()))
 
-export const markaListesiYukle = cache(async () => markaListesi(await supabaseSunucuIstemcisi()))
+export const kategoriYukle = cache(async (slug: string, dil: Dil) => kategoriGetir(await vitrinOkumaIstemcisi(), slug, dil))
 
-export const markaYukle = cache(async (slug: string) => markaGetir(await supabaseSunucuIstemcisi(), slug))
+export const markaListesiYukle = cache(async () => markaListesi(await vitrinOkumaIstemcisi()))
 
-export const aileYukle = cache(async (slug: string, dil: Dil) => aileGetir(await supabaseSunucuIstemcisi(), slug, dil))
+export const markaYukle = cache(async (slug: string) => markaGetir(await vitrinOkumaIstemcisi(), slug))
 
-export const aileModelleriYukle = cache(async (aileId: string) => aileModelleri(await supabaseSunucuIstemcisi(), aileId))
+export const aileYukle = cache(async (slug: string, dil: Dil) => aileGetir(await vitrinOkumaIstemcisi(), slug, dil))
 
-export const modelYukle = cache(async (sku: string) => modelGetir(await supabaseSunucuIstemcisi(), sku))
+export const aileModelleriYukle = cache(async (aileId: string) => aileModelleri(await vitrinOkumaIstemcisi(), aileId))
+
+export const modelYukle = cache(async (sku: string) => modelGetir(await vitrinOkumaIstemcisi(), sku))
 
 export const modelAdresiyleYukle = cache(async (parca: string, dil: Dil) =>
-  modelAdresiylaGetir(await supabaseSunucuIstemcisi(), parca, dil),
+  modelAdresiylaGetir(await vitrinOkumaIstemcisi(), parca, dil),
 )
 
-export const modelGorselleriYukle = cache(async (modelId: string) => modelGorselleri(await supabaseSunucuIstemcisi(), modelId))
+export const modelGorselleriYukle = cache(async (modelId: string) => modelGorselleri(await vitrinOkumaIstemcisi(), modelId))
 
-export const ozellikSozlugunuYukle = cache(async () => ozellikSozlugu(await supabaseSunucuIstemcisi()))
+export const ozellikSozlugunuYukle = cache(async () => ozellikSozlugu(await vitrinOkumaIstemcisi()))
 
-export const uygulamaAlanlariYukle = cache(async () => uygulamaAlanlari(await supabaseSunucuIstemcisi()))
+export const uygulamaAlanlariYukle = cache(async () => uygulamaAlanlari(await vitrinOkumaIstemcisi()))
 
 export const aileUygulamaAlanlariYukle = cache(async (aileId: string) =>
-  aileUygulamaAlanlari(await supabaseSunucuIstemcisi(), aileId),
+  aileUygulamaAlanlari(await vitrinOkumaIstemcisi(), aileId),
 )
 
 /** Modelin teknik özelliği: sözlük istek başına bir kez okunur (bellekli), çözümleme her çağrıda saf yapılır. */
