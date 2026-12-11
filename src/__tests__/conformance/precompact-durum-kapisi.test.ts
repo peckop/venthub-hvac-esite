@@ -230,6 +230,26 @@ describe('INV-COMPACT-1 — PreCompact durum kapısı', () => {
     expect(r.stdout).toMatch(/kol-lane-day-2026-08-28\.md/)
   })
 
+  it('ARC-22: adında "state" geçen `type: feedback` ders dosyası durum sanılmaz; `type: project` durum dosyası kalır', () => {
+    const ders = `---\nname: onayli-eylem-state\nmetadata:\n  type: feedback\n  originSessionId: ${SID}\n---\n\n## Ders\nolcum yap\n`
+    const durum = TAM_DURUM.replace('metadata:\n', 'metadata:\n  type: project\n')
+    const { transcript, kok } = projeKur([
+      ['kol-lane-day-2026-08-28.md', durum],
+      ['onayli-eylem-ayni-turda-state-e.md', ders],
+    ])
+    nodeKos(`
+      const fs=require('fs'),path=require('path');
+      const y=path.join(${JSON.stringify(kok)},'memory','onayli-eylem-ayni-turda-state-e.md');
+      const t=new Date(Date.now()+600000); fs.utimesSync(y,t,t);
+    `)
+
+    const r = kapiKos(transcript)
+
+    expect(r.status).toBe(0)
+    expect(r.stdout, 'kapı type: feedback ders dosyasını durum sandı').not.toMatch(/state-e/)
+    expect(r.stdout).toMatch(/kol-lane-day-2026-08-28\.md/)
+  })
+
   it('MODÜL: require edilince kapı KOŞMAZ (session-board.cjs onu modül olarak çağırıyor)', () => {
     // Kanca require anında stdin okuyup process.exit çağırırsa ÇAĞIRANIN oturumunu öldürür.
     const cikti = nodeKos(`

@@ -405,6 +405,12 @@ function beklet(ms) {
   }
 }
 
+/** Frontmatter bloğunda (ilk `---` çifti) `type: feedback` satırı varsa ders dosyasıdır (ARC-22). */
+function dersDosyasiMi(govde) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(govde)
+  return !!m && /^[ \t]*type:[ \t]*["']?feedback["']?[ \t]*$/im.test(m[1])
+}
+
 function sidIleDosyalar(memoryDizinleri, sid) {
   okumaSorunu = 0
   // Eski çağrı biçimi (tek dizin dizgisi) çalışmaya devam eder; günlük alt klasörleri de tarar.
@@ -435,6 +441,8 @@ function sidIleDosyalar(memoryDizinleri, sid) {
         const govde = fs.readFileSync(tam, 'utf8')
         // Kimlik yalnız frontmatter'da aranır: gövdede geçen bir sid ATIFTIR, sahiplik değil.
         if (!sid || !govde.slice(0, 600).includes(sid)) continue
+        // ARC-22: `type: feedback` ders dosyasıdır; adında "state"/"durum" geçse de durum adayı sayılmaz.
+        if (dersDosyasiMi(govde)) continue
         const kayit = { ad, tam, mt: fs.statSync(tam).mtimeMs }
         // İçerik eşiği 1 — ÖLÇÜLDÜ 2026-08-28, ilk yazdığım 2 değeri ÖLÜ KATMAN üretiyordu:
         // filodaki gerçek durum dosyaları bu dört desenden yalnız BİRİNİ tutuyor
