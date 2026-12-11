@@ -1,9 +1,12 @@
 /**
- * Stok alanı: saf işlevler (ADM-16 dilim 3). KIRMIZI İSKELET: türler ve imzalar var, gövdeler boş değer döner;
- * gerçek mantık sonraki commit'te gelir.
+ * Stok alanı: saf işlevler (ADM-16 dilim 3): miktar (hareketlerden), rezerve, ürün satırı (ayrılan, bekleyen, kullanılabilir),
+ * hareket doğrulama ve ters kayıt üretimi.
  *
  * Kaynak tablo stok_hareket (ERP-2, ALT-276); yanında depo, stok_rezervasyon, stok_sayim. Kaynak: prototip _kart/stok.js, ADM-16.
- * Eşlik: `__eslik__/stok.json`.
+ * Eşlik: `__eslik__/stok.json` (üretici `__eslik__/uret.mjs`, elle koşar); davranış prototiple birebirdir.
+ * Bu dosya veri okumaz ve yazmaz: hareket ve rezervasyon listeleri, ayar ve bugünün tarihi girdidir. Stok bir sayaç değil,
+ * hareketlerin toplamıdır; hareket silinmez, ters kayıtla düzeltilir. Sayım, belge geçişlerinin stoğa etkisi ve kayıt
+ * (kimlik, kod, sayaç) kapsam dışıdır. UI metni yok: hata kodu döner.
  */
 import type { Sayisal } from './belge'
 
@@ -117,26 +120,112 @@ export interface YeniStokHareket {
 
 export type TersSonucu = { ok: true; hareket: YeniStokHareket } | { ok: false; hata: 'yok' }
 
-export function miktar(_hareketler: readonly HareketOzeti[], _sku: string, _depo?: string): number {
-  return 0
+/** Sayıya çevirir; sayı olmayan ya da boş değer 0. */
+const sayi = (x: Sayisal): number => Number(x) || 0
+
+/**
+ * Ürünün eldeki miktarı. Giriş artırır, çıkış azaltır; `depo` verilirse yalnız o depo. Transfer çıkan depodan düşer, hedef depoya
+ * eklenir; depo verilmezse transfer toplamı değiştirmez (net 0). Bilinmeyen hareket türü sayılmaz.
+ */
+export function miktar(hareketler: readonly HareketOzeti[], sku: string, depo?: string): number {
+  return hareketler.reduce((s, h) => {
+    if (h.sku !== sku) return s
+    const m = sayi(h.miktar)
+    if (h.tur === 'giris') return s + (!depo || h.depo === depo ? m : 0)
+    if (h.tur === 'cikis') return s - (!depo || h.depo === depo ? m : 0)
+    if (h.tur === 'transfer') return s + (!depo ? 0 : (h.hedef === depo ? m : 0) - (h.depo === depo ? m : 0))
+    return s
+  }, 0)
 }
 
-export function rezerve(_rezervasyonlar: readonly RezervasyonOzeti[], _sku: string, _depo?: string): number {
-  return 0
+/** Ürünün aktif rezervasyon toplamı (düşmüş ve kullanılmış sayılmaz); `depo` verilirse yalnız o depo. */
+export function rezerve(rezervasyonlar: readonly RezervasyonOzeti[], sku: string, depo?: string): number {
+  return rezervasyonlar
+    .filter((r) => r.durum === 'aktif' && r.sku === sku && (!depo || r.depo === depo))
+    .reduce((s, r) => s + sayi(r.miktar), 0)
 }
 
-export function urunSatirlari(_g: UrunSatiriGirdisi): UrunSatiri[] {
-  return []
+/**
+ * Ürün satırları: hareketi, rezervasyonu ya da kritik seviyesi olan her ürün (sıra: hareketler, rezervasyonlar, kritik).
+ * rezerve = ayrılan (eldeki stoktan karşılanan) + bekleyen (stok gelince karşılanacak talep); kullanılabilir = miktar - rezerve.
+ * Kritik seviyenin altında: kullanılabilir < kritik. Hareketsiz: bugünden son hareketin tarihine gün sayısı (hareket yoksa null).
+ */
+export function urunSatirlari(g: UrunSatiriGirdisi): UrunSatiri[] {
+  const kritikler = g.kritik || {}
+  const skular = new Set<string>([
+    ...g.hareketler.map((h) => h.sku),
+    ...g.rezervasyonlar.map((r) => r.sku),
+    ...Object.keys(kritikler),
+  ])
+  return [...skular]
+    .filter(Boolean)
+    .map((sku) => {
+      const H = g.hareketler.filter((h) => h.sku === sku)
+      const son = (tur: string): string =>
+        H.filter((h) => h.tur === tur)
+          .map((h) => h.tarih)
+          .sort()
+          .pop() || ''
+      const m = miktar(g.hareketler, sku, g.depo)
+      const r = rezerve(g.rezervasyonlar, sku, g.depo)
+      const k = sayi(kritikler[sku])
+      const ayrilan = Math.max(0, Math.min(r, m))
+      const sonTarih = H.map((h) => h.tarih).sort().pop()
+      return {
+        sku,
+        miktar: m,
+        rezerve: r,
+        ayrilan,
+        bekleyen: r - ayrilan,
+        kullanilabilir: m - r,
+        kritik: k || null,
+        altinda: !!k && m - r < k,
+        sonGiris: son('giris'),
+        sonCikis: son('cikis'),
+        hareketsiz: sonTarih ? Math.round((new Date(g.bugun).getTime() - new Date(sonTarih).getTime()) / 864e5) : null,
+      }
+    })
 }
 
+/**
+ * Yeni hareket doğrulaması; kontrol sırası: miktar (ürün dolu, miktar sıfırdan büyük) → eksi stok (giriş dışında, ayar izin
+ * vermiyorsa eldeki miktar yetmez; `mevcut` eldeki miktardır) → hedef (transferde hedef dolu ve kaynaktan farklı).
+ */
 export function hareketDogrula(
-  _h: HareketGirdisi,
-  _hareketler: readonly HareketOzeti[],
-  _ayar: StokAyari,
+  h: HareketGirdisi,
+  hareketler: readonly HareketOzeti[],
+  ayar: StokAyari,
 ): HareketSonucu {
-  return { ok: false, hata: 'miktar' }
+  if (!h.sku || !(sayi(h.miktar) > 0)) return { ok: false, hata: 'miktar' }
+  if (h.tur !== 'giris' && !ayar.eksi) {
+    const mevcut = miktar(hareketler, h.sku, h.depo)
+    if (mevcut - sayi(h.miktar) < 0) return { ok: false, hata: 'eksi', mevcut }
+  }
+  if (h.tur === 'transfer' && (!h.hedef || h.hedef === h.depo)) return { ok: false, hata: 'hedef' }
+  return { ok: true }
 }
 
-export function tersKayit(_h: StokHareket | null | undefined, _tarih: string): TersSonucu {
-  return { ok: false, hata: 'yok' }
+/**
+ * Ters kayıt: giriş çıkışa, çıkış girişe döner; transferde kaynak ve hedef yer değiştirir; aynı ürün, miktar, neden ve belge.
+ * Yeni kayıt asıl hareketin kimliğine bağlanır (`ters`). Hareket yoksa ya da zaten düzeltilmişse `yok`. `tarih` bugündür.
+ * Asıl hareketin `ters` alanını yeni kaydın kimliğiyle doldurmak (geri bağ) kaydeden katmanın işidir.
+ */
+export function tersKayit(h: StokHareket | null | undefined, tarih: string): TersSonucu {
+  if (!h || h.ters) return { ok: false, hata: 'yok' }
+  const tur: HareketTuru = h.tur === 'giris' ? 'cikis' : h.tur === 'cikis' ? 'giris' : 'transfer'
+  return {
+    ok: true,
+    hareket: {
+      tarih,
+      tur,
+      neden: h.neden,
+      sku: h.sku,
+      depo: h.tur === 'transfer' ? h.hedef : h.depo,
+      hedef: h.tur === 'transfer' ? h.depo : '',
+      miktar: h.miktar,
+      belge: h.belge,
+      ters: h.id,
+      not: 'Ters kayıt: ' + h.kod,
+    },
+  }
 }
