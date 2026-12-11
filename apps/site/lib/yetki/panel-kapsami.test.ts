@@ -68,10 +68,13 @@ describe('INV-YENI-SITE-PANEL-KAPI-1: her panel sayfası ve eylemi kapıyı kend
     expect(ihlaller).toEqual([])
   })
 
-  it('layout kapıyı çağırmaya devam eder (ikinci savunma hattı)', () => {
+  it('layout kapıyı çağırmaya devam eder (ikinci savunma hattı) ve kapı layout işlevinin İLK ifadesidir', () => {
     const layout = tumu.find((y) => y.endsWith(path.join('panel', 'layout.tsx')))
     expect(layout).toBeDefined()
-    expect(yorumsuz(readFileSync(layout ?? '', 'utf8'))).toMatch(/await panelKapisi\(\)/)
+    const temiz = yorumsuz(readFileSync(layout ?? '', 'utf8'))
+    expect(temiz).toMatch(/await panelKapisi\(\)/)
+    // Sayfalarla aynı denetleyici: içe aktarma, async işlev ve ilk ifade (düzen dile ya da başka işe kapıdan önce dokunamaz).
+    expect(kapiIhlalleri(temiz)).toEqual([])
   })
 
   describe('denetleyicinin kendisi (sabotaj kolları)', () => {
