@@ -136,8 +136,9 @@ jobs:
           echo "$!" > "$RUNNER_TEMP/site.pid"
           echo "sunucu süreci: $(cat "$RUNNER_TEMP/site.pid")"
 
-      # Zaman aşımlı bekleme: sağlık ucu 90 sn içinde 200 vermezse ya da süreç ölürse iş günlükle birlikte düşer.
-      - name: Hazır olana kadar bekle (/api/health, en çok 90 sn)
+      # Zaman aşımlı bekleme: sağlık ucu 90 denemede 200 vermezse ya da süreç ölürse iş günlükle birlikte düşer.
+      # Deneme başına en çok ~3 sn (curl --max-time 2 + sleep 1): döngü 90-270 sn sürer; tavan adımın timeout-minutes: 3 değeridir.
+      - name: Hazır olana kadar bekle (/api/health, en çok 90 deneme, tavan 3 dk)
         timeout-minutes: 3
         run: |
           for deneme in $(seq 1 90); do
@@ -152,7 +153,7 @@ jobs:
             fi
             sleep 1
           done
-          echo "::error::/api/health 90 sn içinde 200 vermedi; günlük:"
+          echo "::error::/api/health 90 denemede 200 vermedi; günlük:"
           cat "$RUNNER_TEMP/site.log"
           exit 1
 
