@@ -255,12 +255,12 @@ Katalog tabloları (17 `katalog_*` + `katalog_yukle`, M1/M2) canlıdadır, hepsi
 ## 6. Dalga kapısı
 
 **Y22 — Her sayfa PR'ında CI koşar; dalga sonunda ALTYAPI toplu sonucu okur; geçmeyen birleşmez.** Yerelde `next build` ve tam test koşulmaz, kapılar CI'dadır. Hedef düzen iki iştir: (a) hızlı iş (tip, lint, birim test, i18n parite, rota eşliği, sözleşme testleri) ve (b) tarayıcı işi (derleme HTML sayımı, gölge DB, gerçek tarayıcıda axe, kelime sayımı,
-piksel fark). **Bugün yalnız (a)'nın bir kısmı vardır** (`yeni-site.yml` tek iş). Tarayıcı işi AYRI PR'da kuruluyor; sabotaj kanıtı (bilerek kontrastsız düğme → (b) kırmızı): **sabotaj kanıtı: <PR, eklenecek>**.
+piksel fark). **Bugün (a)'nın bir kısmı ve (b)'nin yalnız axe maddesi vardır:** `yeni-site.yml` içinde `yeni-site` (hızlı iş) ve `tarayici` (derlenmiş uygulamada gerçek tarayıcıda axe) işleri. (b)'nin öteki maddeleri (HTML sayımı, gölge DB, kelime sayımı, piksel fark) kurulu değildir. Sabotaj kanıtı (bilerek kontrastsız düğme → yalnız `tarayici` kırmızı, geri alınınca yeşil): **PR 2886** (kırmızı koşu 48852499286, `color-contrast` 1.38:1; yeşil koşu 48853394644). Taranan sayfa listesi tek kaynaktır (`apps/site/e2e/sayfalar.ts`); eşlik testi INV-YENI-SITE-A11Y-2 listeyi `app/**/page.tsx` ile karşılaştırır, listeye girmeyen vitrin sayfası kırmızıdır.
 
 | # | Kapı maddesi | Bugün (11 Aralık 2026, ölçüldü) |
 |---|---|---|
 | 1 | Tip denetimi, lint (react-hooks 7 error, keyfi Tailwind değeri yok, `any` yok), değişen alanın birim testi | **Kurulu:** `yeni-site.yml` (tsc, ESLint `--max-warnings 0`, Vitest, `next build`); INV-YENI-SITE-ESLINT-1 (kök, `yeni-site-eslint.test.ts`) ve -2 |
-| 2 | a11y: değişen her sayfada axe **0 ihlal** (tavan yok), GERÇEK tarayıcıda `@axe-core/playwright`; kontrast (çerez bandı dahil) yalnız tarayıcı koşusunda | **Kurulu değil** (tarayıcı işi yok; jsdom'da `vitest-axe` var, kontrast ölçmez) |
+| 2 | a11y: değişen her sayfada axe **0 ihlal** (tavan yok), GERÇEK tarayıcıda `@axe-core/playwright`; kontrast (çerez bandı dahil) yalnız tarayıcı koşusunda | **Kurulu:** `yeni-site.yml` işi `tarayici` (INV-YENI-SITE-A11Y-1, `apps/site/e2e/a11y.e2e.ts`; /tr ve /en, 1440 ve 390 piksel); sabotaj kanıtı PR 2886. Sayfa listesi eşliği INV-YENI-SITE-A11Y-2. Sınır: axe'ın karar veremediği (`incomplete`) kontrast düğümleri sayılır ama kapıyı düşürmez; çerez bandı henüz yok |
 | 3 | i18n parite: TR ve EN anahtar kümeleri eşit, boş değer yok, sayfada sabit metin yok (`react/jsx-no-literals`) | **Kısmen:** parite ve boş değer INV-YENI-SITE-SOZLUK-1/2/3'te kurulu; `jsx-no-literals` `apps/site` ESLint yapılandırmasında YOK (ölçüldü) |
 | 4 | Rota: yeni sayfanın adresi rota modülünden; tohum eşliği ve çakışma kapısı yeşil; eşlik GÖLGE DB'de `katalog_*` üzerinde koşar, tohumda satır sayısı 0 ise kırmızı | **Kısmen:** tohum eşliği ve çakışma INV-YENI-SITE-ROTA-1/2'de (DB'siz, tohum JSON'dan; sayılar sabit). Gölge DB eşliği yok (rota henüz veritabanından gelmiyor). Çakışma kapısı K3'ün eski hâlini uygular (§2 Y6) |
 | 5 | Sunucu HTML'i: statik olması gereken sayfa derlemede HTML dosyası üretir; prototipteki aynı ekranın kelime sayısının en az %80'i, tek H1, kategori adı sunucuda; Suspense sınırı yalnız uçta | **Kurulu değil** (`next build` koşar, HTML dosya sayımı ve kelime sayımı kapısı yok) |
@@ -340,7 +340,7 @@ K19 (stokun tek kaynağı: plan önerisi hareket tablosu kaynak, `katalog_model_
 - K3 kapı güncellemesi geri alınırsa kural değil yalnız kapı eski hâle döner; kural bu cetvelde kalır.
 - G günü geri dönüşü: `docs/plans/gecis-gunu-kitabi-2026-12-14.md` §6.
 
-**Riskler.** (1) Kuralın kodu ve kapısı geride: K3 (§2 Y6), OAuth dönüşü (Y9), jsx-no-literals ve tarayıcı kapısı (Y22): bu cetvel "uygulanıyor" demez, §9 farkı gösterir. (2) Tasarım sistemi arşivi depo dışıdır; arşiv kaybolursa Yol B'ye düşülür (takvimi en çok kaydıran kalem). (3) Önizleme canlıyla aynı 2 GB sunucuda; 512 MB sınırı aşılırsa canlıya yan etki riski ölçülmedi. (4) Tazeleme etiketinin tüketicisi yok: Dalga 1'de katalog okuma servisleri yazılana kadar vitrin
+**Riskler.** (1) Kuralın kodu ve kapısı geride: K3 (§2 Y6), OAuth dönüşü (Y9), jsx-no-literals ve tarayıcı işinin axe dışındaki maddeleri (Y22): bu cetvel "uygulanıyor" demez, §9 farkı gösterir. (2) Tasarım sistemi arşivi depo dışıdır; arşiv kaybolursa Yol B'ye düşülür (takvimi en çok kaydıran kalem). (3) Önizleme canlıyla aynı 2 GB sunucuda; 512 MB sınırı aşılırsa canlıya yan etki riski ölçülmedi. (4) Tazeleme etiketinin tüketicisi yok: Dalga 1'de katalog okuma servisleri yazılana kadar vitrin
 tazelenmez (vitrin henüz katalog okumuyor). (5) Hiçbir kapı sabotajsız doğrulanmış sayılmaz (Y22 notu).
 
 ---
