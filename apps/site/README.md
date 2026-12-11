@@ -25,10 +25,28 @@ imzaları korur; yeni paket gerekirse iskeletin sahibine (ALTYAPI) gider, parça
 |---|---|---|
 | Kabuklar | `components/kabuk/` | `SiteShell`, `PanelShell` ({ children }) |
 | Oturum/rol kapısı | `lib/yetki/`, `lib/supabase/` | `panelKapisi(): Promise<void>` (geçmezse 404); iskelette KAPALI |
-| Rota modülü | `lib/rota/` | `ROTA_TABLOSU`, `RotaKaydi`, `adresCakismalari()` |
+| Rota modülü | `lib/rota/` | `ROTA_TABLOSU`, `RotaKaydi`, `RotaTuru`, `adresCakismalari()`; yeni: `adresUret(kayit, dil)`, `adresCoz(yol)`, `rotaAdresi(tur, kimlik, dil)`, `ortakSonParcalar()` |
 | Eski adres 308 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)` |
 | Dil öneki | `proxy.ts`, `lib/dil*` | `DILLER`, `dilMi()` |
 
 Kapı testi: `lib/iskelet.test.ts` (INV-YENI-SITE-ISKELET-1).
+
+### Rota modülü (`lib/rota/`, plan §2.8 madde 1-4)
+
+- Bağlantı ve sayfa adresi yalnız buradan: `rotaAdresi('kategori', 'konut', dil)`; tersi `adresCoz('/tr/urunler/x')`
+  → `{ tur, kimlik, dil }` ya da `null`. Çözüm tam eşleşmedir (sondaki `/`, büyük harf, kanonik olmayan model metni
+  `null`; bunların 308'i proxy ve sayfa katmanının işi). Elle `/tr/` yazmak yasak (kural 7).
+- **Dalga 0'da `ROTA_TABLOSU` tohumdan üretilir** (`lib/rota/tohum/adres.json`, Vitrin-ERP prototipinin adres dosyasının
+  değiştirilmemiş kopyası). Veritabanı yok; rota çözümünün `katalog_*` slug kolonlarından gelmesi sonraki dalgadır
+  (yalnız `AdresKaydi` kaynağı değişir, `kural.ts` ve tablo biçimi kalır).
+- Adres kuralı `kural.ts`: `/<dil>/<bölüm>/<ad>`; bölümler `urunler|products`, `uygulama-alanlari|applications`,
+  `markalar|brands`, `bilgi-merkezi|knowledge-hub`. Rehber adresi tohumdaki (prototip, 11-20) `bilgi-merkezi`dir; plan §2.8
+  ve `adres-semasi-standard.md` §1A hâlâ `/tr/rehber` yazar, K3 uyarınca prototip esastır.
+- `RotaKaydi.adres[dil]` sayfası çizilmeyen dilde (EN slug'ı olmayan 5 rehber yazısı) boş dizgedir; okuyan
+  `rotaAdresi()` ya da `kayitAdresi()` kullanır (`null` döner). `yonlenir` dolu kayıt (sığınak mekânı) ayrı sayfa çizmez.
+- Çakışma kapısı K3 (OPS-698): AYNI bölümde aynı ad YASAK, FARKLI bölümde aynı son parça İZİNLİ. Bölüm = dil önekiyle
+  son parça arasındaki yol (`adresParcala`). Testler: `rota.test.ts` (INV-YENI-SITE-ROTA-1, eşlik ve sayılar),
+  `cakisma.test.ts` (INV-YENI-SITE-ROTA-2, bölüm tanımı `kural` alanından türer + sabotaj), `kural.test.ts`.
+- Bu iş yönlendirmeyi (eski → yeni 308, parça E) ve A4 rezerve kelime kapısını kapsamaz.
 
 Yerelde: kökte `pnpm install --frozen-lockfile --prefer-offline`, sonra `pnpm --filter @venthub/site test` ya da `build`.
