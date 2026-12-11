@@ -51,13 +51,13 @@ Boş değer kapısı sayıyı sabitler (TR 6, EN 8 bilinçli boş yuva; artarsa 
 ## Kabuk metin anahtarları
 
 Kabuklar (`components/kabuk/`) düz Türkçe sabit yazmaz; erişilebilir adlar `metin` prop'undan gelir, verilmeyen anahtarın
-kendisi görünür. Yedi anahtar üretilmiş sözlükte değil, elle yazılan `i18n/sozluk/site-ek.ts`'tedir (yeni sitenin kendi
-metinleri; üretilmiş dosya yeniden üretimde ezilir). `sozluk(dil)` iki kaynağı birleştirir; çakışma ve TR/EN farkı derleme
-zamanı mührü ve testle kırmızıdır (INV-YENI-SITE-SOZLUK-2). Rota düzenleri `components/kabuk/dilden-metin.ts` ile yalnız bu
-yedi anahtarı kabuğa verir (tam sözlük istemci paketine gitmez):
-
-`kabuk.icerigeAtla` · `kabuk.menu` · `kabuk.vitrinGezinme` · `kabuk.dilSecici` · `kabuk.panelGezinme` ·
-`kabuk.panelKirinti` · `kabuk.panelAraclar` (tek kaynak: `components/kabuk/metin.ts`).
+kendisi görünür. Yedi anahtarın beşi prototipin mevcut anahtarına bağlıdır (prototip terimi esas): `pn.icerige-gec`,
+`pn.menu-kisa`, `f.dil`, `pn.menu`, `tx.e_konumN`. Prototipte karşılığı olmayan iki anahtar (`kabuk.vitrinGezinme`,
+`kabuk.panelAraclar`) elle yazılan `i18n/sozluk/site-ek.ts`'tedir (üretilmiş dosya yeniden üretimde ezilir). `sozluk(dil)` iki
+kaynağı birleştirir; çakışma, TR/EN farkı ve üretilmiş sözlükteki bir değeri yineleyen ek değer kırmızıdır (derleme zamanı mührü
++ INV-YENI-SITE-SOZLUK-2). Rota düzenleri `components/kabuk/dilden-metin.ts` ile yalnız bu yedi anahtarı kabuğa verir; bir
+`'use client'` dosyasının içe alma kapanışı `i18n/` ya da `dilden-metin`'e ulaşırsa kırmızı (INV-YENI-SITE-SOZLUK-3). Tek
+kaynak: `components/kabuk/metin.ts`.
 
 ## Token ve yazı tipi
 
