@@ -1,0 +1,27 @@
+{
+  "skill_name": "react-modern",
+  "should_trigger": [
+    "yeni bir React bileşeni yazacağım, nasıl yapılandırayım?",
+    "useEffect içinde veri çekiyorum, bunu nasıl düzeltirim?",
+    "bu sayfa RSC mi olmalı yoksa client mı?",
+    "useEffect bağımlılık dizisi yüzünden sonsuz döngü oluyor",
+    "React Compiler ile uyumlu bileşen yazımı nedir?",
+    "server component içinden client component'e nasıl veri geçirilir?",
+    "bu React bileşenindeki gereksiz useEffect'i kaldırır mısın?",
+    "'use client' sınırını nereye koymalıyım?",
+    "React 19'da useMemo ve useCallback hâlâ gerekli mi?",
+    "RSC ağacında state'i nerede tutmalıyım?",
+    "I need to refactor this React component to remove the effect",
+    "should this be a React server component or a client component?"
+  ],
+  "should_not_trigger": [
+    "tsconfig'te strict modunu aç ve any kullanımlarını temizle",
+    "ürün tablosu için yeni bir migration dosyası yaz",
+    "RLS policy yaz: kullanıcı yalnız kendi siparişini görsün",
+    "sayfa LCP süresini düşürmek için görselleri optimize et",
+    "çeviri anahtarını sözlüğe ekle",
+    "Tailwind ile yeni bir buton stili tanımla",
+    "bileşen kompozisyonu için compound component deseni öner",
+    "ödeme webhook imzasını doğrulayan handler yaz"
+  ]
+}
