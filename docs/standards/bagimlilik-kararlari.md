@@ -102,6 +102,18 @@ kurulur**; ondan sonra yalnız azalır. Bu bir gevşetme değil, ilk sayımın d
 | undici | >=7.29.0 <8.0.0 | 2026-09-13 | KARAR | REC-323 (`193db1437`): 7.29.0 CRITICAL kaydı kapattı. ⭐Üst sınır ölçülmüş bir dersten geliyor — açık uçlu yazıldığında `undici` **8.10.2**'ye atladı ve bu ancak kilit dosyası okunarak yakalandı (cetvel §4). |
 | sharp | >=0.35.4 | 2026-09-13 | KARAR | REC-323 (`193db1437`): 0.35.4 CRITICAL kaydı kapattı. Aynı işte "sharp'ı kaldır" önerisi **çürütüldü**: sekiz betik paketi `await import('sharp')` ile çalışma anında yüklüyor, kaldırılsaydı katalog görsel hattı kırılacak ve hiçbir kapı görmeyecekti (cetvel §5). |
 
+### 4b · Yeni site (apps/site) sabitleri — ALT-261, 2026-12-11
+
+Bu tablo kök `package.json`'u okur (kapı: `bagimlilik-karar-kaydi.test.ts`); `apps/site/package.json`'daki sabitler
+burada madde olarak kayıtlıdır, kapı onları henüz okumaz (açık iş, Dalga 0 parça I).
+
+- `next` 16.5.1 (KARAR): yeni sitenin ana çerçevesi; ara sürüm App Router ve derleme davranışını değiştirir, kökteki
+  15.5 kararıyla aynı gerekçe. 16.5.1 = 2026-12-10 npm kaydında en son kararlı; `@sentry/nextjs` 11.12 peer `next ^16`.
+- `@next/eslint-plugin-next` 16.5.1 (KARAR): `next` ile aynı sürümde, kökteki `eslint-config-next` kuralı.
+- `babel-plugin-react-compiler` 1.0.0 (KARAR): `next.config.ts` `reactCompiler: true` bu eklentiyi ister; 1.0.0 ilk
+  kararlı sürüm, derleyici çıktısı sürümle değiştiği için sabit.
+- `react` / `react-dom` ~19.2.9, `@types/react*` ~19.2: kökle aynı satır ve aynı sınır (fiber peer, 19.3 denenmez).
+
 ## 5 · Bu kaydın sınırları — adıyla
 
 - **Gerekçe metninin doğruluğu ölçülmez.** Kapı metnin var olduğunu, yeterince uzun olduğunu ve
