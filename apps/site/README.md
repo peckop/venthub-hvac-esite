@@ -11,6 +11,12 @@ Next 16.5 uygulaması, pnpm çalışma alanı üyesi (`@venthub/site`). Kökteki
   gövdede köşeli değer ve değer taşıyan varyant (`min-[`, `max-[`) error; yalnız seçici varyantlar (`data-[..]`, `aria-[..]`,
   `[&..]`, `has-[..]`, `supports-[..]`) serbest. Ölçen test: INV-YENI-SITE-ESLINT-2. Sınır: değişkene yazılıp verilen sınıf dizgisi görülmez;
 - ESLint (uyarı sınırı 0), tip denetimi, Vitest ve `next build` `.github/workflows/yeni-site.yml` işinde her PR'da koşar;
+- tarayıcı kapısı (ALT-273): aynı iş akışının ikinci işi `tarayici` derlenmiş uygulamayı `next start` ile başlatır ve gerçek Chromium'da
+  `@axe-core/playwright` koşar (`e2e/a11y.e2e.ts`, yapılandırma `playwright.config.ts`): `/tr` ve `/en` için WCAG 2.x A/AA kuralları,
+  `color-contrast` dahil, 0 ihlal, tavan yok. Yeni vitrin sayfasının adresi `e2e/a11y.e2e.ts` içindeki `SAYFALAR`'a eklenir. Playwright ve axe
+  paketleri kökün devDependencies'indedir (apps/site'a eklenmez); bu yüzden `e2e/` ve `playwright.config.ts` imajın bağlamında değildir
+  (`Dockerfile.dockerignore`). Yerelde: derle, `next start -p 3000 -H 127.0.0.1`, sonra kökten
+  `pnpm exec playwright test --config apps/site/playwright.config.ts`;
 - şema tipleri tek dosyadan okunur (`@db/*` → `src/types/`); kopya yok;
 - `VENTHUB_YAYIN=canli` verilmedikçe her yanıt `X-Robots-Tag: noindex, nofollow` taşır. Başlık **derleme anında**
   sabitlenir (ölçüldü: çalışma zamanı ortam değişkeni etkisiz); açmak imaj derleme argümanıdır, Coolify ortamı değil.

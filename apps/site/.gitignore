@@ -1,3 +1,6 @@
 # Next derlemesinin ürettiği tip bağı: .next/types'ı içe aktarır, derlemeden önce yoktur (yeni-site.yml'de tsc
 # derlemeden önce koşar). .next/ ve *.tsbuildinfo kök .gitignore'da.
 next-env.d.ts
+# Playwright çıktısı (apps/site/playwright.config.ts, ALT-273): yerel koşuda oluşur, hiçbir yere yüklenmez.
+test-results/
+playwright-report/
