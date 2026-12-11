@@ -63,7 +63,7 @@ function siniflandir(pv) {
 
 /** PR gövdesindeki `Kanban: ARC-262` (virgülle birden çok olabilir) → 'ARC-262' ya da ''. */
 function kanbanNo(body) {
-  const m = /^\s*Kanban:\s*([A-Z]{2,4}-\d+(?:\s*,\s*[A-Z]{2,4}-\d+)*)/m.exec(String(body || ''))
+  const m = /^\s*Kanban:\s*([A-Z][A-Z0-9]{1,3}-\d+(?:\s*,\s*[A-Z][A-Z0-9]{1,3}-\d+)*)/m.exec(String(body || ''))
   return m ? m[1].replace(/\s+/g, '') : ''
 }
 

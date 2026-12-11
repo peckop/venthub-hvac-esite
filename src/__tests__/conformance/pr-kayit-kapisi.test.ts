@@ -97,7 +97,8 @@ describe('INV-PR-KAYIT-KAPISI-2 · Kanban numarası ASIL yol (karar 219/220, ARC
   })
 
   it('2, 3 ve 4 harfli ön ekler geçer; liste koda gömülü DEĞİL (hiç bilinmeyen ön ek de geçer)', () => {
-    for (const no of ['OP-1', 'OPS-12', 'ARC-7', 'HRT-100', 'URN-2', 'ALT-3', 'ADM-4', 'KTL-5', 'SEO-9', 'ZZZZ-1']) {
+    // I18 ve A1C: ön ek büyük harfle başlar, rakam içerebilir (ARC-410; Tasarım PR 2911'de "Kanban: I18-7" geçmedi).
+    for (const no of ['OP-1', 'OPS-12', 'ARC-7', 'HRT-100', 'URN-2', 'ALT-3', 'ADM-4', 'KTL-5', 'SEO-9', 'ZZZZ-1', 'I18-7', 'A1C-2', 'A1-3']) {
       expect(kapi.degerlendir({ govde: `Kanban: ${no}` }), no).toMatchObject({ gecti: true, tur: 'kanban', kayitlar: [no] })
     }
   })
@@ -115,8 +116,8 @@ describe('INV-PR-KAYIT-KAPISI-2 · Kanban numarası ASIL yol (karar 219/220, ARC
     expect(kapi.degerlendir({ govde: 'Özet\r\n\r\nKanban: ARC-3\r\n' }).gecti).toBe(true)
   })
 
-  it('KIRMIZI kollar: küçük harfli numara, 1 ve 5 harfli ön ek, sayısız, boş, rakamlı ön ek, yapışık harf', () => {
-    for (const kotu of ['Kanban: arc-3', 'Kanban: A-1', 'Kanban: ABCDE-1', 'Kanban: ARC-', 'Kanban:', 'Kanban: A1C-2', 'Kanban: ARC-3x', 'Kanban: 123']) {
+  it('KIRMIZI kollar: küçük harfli numara, 1 ve 5 karakterli ön ek, sayısız, boş, rakamla başlayan ön ek, yapışık harf', () => {
+    for (const kotu of ['Kanban: arc-3', 'Kanban: A-1', 'Kanban: ABCDE-1', 'Kanban: A1234-1', 'Kanban: ARC-', 'Kanban:', 'Kanban: 1AB-2', 'Kanban: 18-7', 'Kanban: i18-7', 'Kanban: ARC-3x', 'Kanban: 123']) {
       expect(kapi.degerlendir({ govde: kotu }), kotu).toMatchObject({ gecti: false, tur: 'yok' })
     }
   })

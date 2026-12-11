@@ -25,11 +25,12 @@
 const KAPATAN_KELIME = '(?:fixes|closes|resolves)';
 const KAYIT_KALIBI = 'REC-\\d+';
 /**
- * Kanban numarası (karar 219/220): `<ÖN EK>-<sayı>`, ön ek 2-4 BÜYÜK HARF (ARC, HRT, URN, OPS, ...).
- * Departman listesi KODA GÖMÜLMEZ: yeni departman ön eki kapıyı kırmasın. Taşınan Linear kaydı
- * (`REC-554`) aynı kalıba uyar ve korunur. Küçük harf (`arc-3`) KABUL EDİLMEZ: numara büyük harfle yazılır.
+ * Kanban numarası (karar 219/220): `<ÖN EK>-<sayı>`, ön ek 2-4 karakter, BÜYÜK HARFle BAŞLAR, rakam içerebilir
+ * (ARC, HRT, URN, OPS, I18, ...; ARC-410). Departman listesi KODA GÖMÜLMEZ: yeni departman ön eki kapıyı
+ * kırmasın. Taşınan Linear kaydı (`REC-554`) aynı kalıba uyar ve korunur. Küçük harf (`arc-3`) ve rakamla
+ * başlayan ön ek (`1AB-2`) KABUL EDİLMEZ: numara büyük harfle yazılır.
  */
-const KANBAN_NO_KALIBI = '[A-Z]{2,4}-\\d+';
+const KANBAN_NO_KALIBI = '[A-Z][A-Z0-9]{1,3}-\\d+';
 /** Eski iki yol (`Fixes REC-nn`, `Kayıtsız:`) bu günün SONUNA kadar kabul; sonrası yalnız `Kanban:` (Ops, 10-01). */
 const ESKI_YOL_SON_GUN = '2026-10-08';
 const BOT_YAZARLAR = new Set(['dependabot[bot]', 'renovate[bot]']);

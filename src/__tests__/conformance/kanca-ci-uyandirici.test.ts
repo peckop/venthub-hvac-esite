@@ -80,6 +80,8 @@ describe('INV-CI-UYANDIRICI-1 · tetik ve mesaj', () => {
   it('Kanban numarası gövdeden okunur (çoklu dahil); yoksa boş', () => {
     expect(m.kanbanNo('x\nKanban: ARC-262\n')).toBe('ARC-262')
     expect(m.kanbanNo('Kanban: ARC-3, HRT-12')).toBe('ARC-3,HRT-12')
+    expect(m.kanbanNo('Kanban: I18-7')).toBe('I18-7') // rakam içeren ön ek (ARC-410)
+    expect(m.kanbanNo('Kanban: 1AB-2')).toBe('') // rakamla başlayan ön ek hâlâ geçmez
     expect(m.kanbanNo('Kanban yok')).toBe('')
     expect(m.kanbanNo(undefined)).toBe('')
   })

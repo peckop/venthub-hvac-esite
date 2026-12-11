@@ -34,6 +34,7 @@ describe('INV-WS-ETIKET-SATIRI-1 · satır kararı', () => {
   it('yeni etiket + kart yok → "kart aç"; kart varsa numarası; etiket yok / ölçülemedi / önbellek yok → sessiz', () => {
     expect(m.satir(yeni, [{ title: 'ARC-12 başka iş' }])).toMatch(/yeni etiket v1\.8\.4 \(taban v1\.8\.3\).*açık kart YOK: kart aç/)
     expect(m.satir(yeni, [{ title: 'ARC-380 WrongStack 1.8.4 yükselt mi bekle mi' }])).toMatch(/kart: ARC-380$/)
+    expect(m.satir(yeni, [{ title: 'I18-7 WrongStack 1.8.4 yükselt mi bekle mi' }])).toMatch(/kart: I18-7$/) // rakam içeren ön ek (ARC-410)
     expect(m.satir({ saat: T, durum: { durum: 'yok', taban: 'v1.8.3' } }, [])).toBe('')
     expect(m.satir({ saat: T, durum: { durum: 'belirsiz' } }, [])).toBe('')
     expect(m.satir(null, [])).toBe('')
