@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest'
  *  3. `select('*')` ve kolon dizgisi elle yazmak yoktur: tüm seçimler `secim(...)` ile izin listesinden gelir
  *     (M2 §11: yıldız anon için 42501 verir, iç kolon `kaynak` okunamaz).
  *  4. Her sorgu `durum = 'yayinda'` süzgecini AÇIKÇA koyar (RLS'e ek savunma).
+ *  5. (D4) `vitrin_fiyat` adı ve `.rpc(` çağrısı yalnız `fiyat.ts`tedir; barrel fiyatı dışa vermez; `from()` sayımı fiyat RPC'sinden
+ *     etkilenmez (RPC `from` zinciri değildir, durum süzgecini RPC'nin kendisi uygular).
  */
 const KLASOR = path.dirname(fileURLToPath(import.meta.url))
 
@@ -47,7 +49,7 @@ const KAYNAKLAR = uretimDosyalari().map((ad) => ({ ad, kod: kodOlarak(readFileSy
 describe('katalog servis kaynakları', () => {
   it('üretim dosyaları bulundu (boş tarama geçerli sayılmaz)', () => {
     const adlar = KAYNAKLAR.map((k) => k.ad)
-    for (const beklenen of ['aile.ts', 'hata.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'ozellik.ts', 'sorgu.ts', 'tipler.ts', 'uygulama.ts']) {
+    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'ozellik.ts', 'sorgu.ts', 'tipler.ts', 'uygulama.ts']) {
       expect(adlar).toContain(beklenen)
     }
   })
@@ -56,6 +58,27 @@ describe('katalog servis kaynakları', () => {
     for (const { ad, kod } of KAYNAKLAR) {
       for (const kapali of KAPALI_TABLOLAR) expect(kod, `${ad} → ${kapali}`).not.toContain(kapali)
     }
+  })
+
+  // URN-188 D4: fiyatın tek yolu `vitrin_fiyat` RPC'sidir ve tek dosyada yaşar; başka servis fiyat okuyamaz, RPC çağıramaz.
+  it("vitrin_fiyat adı ve rpc() çağrısı yalnız fiyat.ts'te geçer; orada tam bir çağrı vardır", () => {
+    for (const { ad, kod } of KAYNAKLAR) {
+      if (ad === 'fiyat.ts') continue
+      expect(kod, `${ad}: vitrin_fiyat`).not.toContain('vitrin_fiyat')
+      expect(kod, `${ad}: rpc(`).not.toMatch(/\.rpc\s*\(/)
+    }
+    const fiyat = KAYNAKLAR.find((kaynak) => kaynak.ad === 'fiyat.ts')
+    expect(fiyat, 'fiyat.ts bulunamadı').toBeDefined()
+    expect(fiyat?.kod.match(/\.rpc\s*\(/g) ?? []).toHaveLength(1)
+    expect(fiyat?.kod.match(/'vitrin_fiyat'/g) ?? []).toHaveLength(1)
+  })
+
+  it('barrel (index.ts) fiyat modülünü dışa vermez; fiyat.ts önbellek kullanmaz (sonuç oturuma bağlıdır)', () => {
+    const barrel = KAYNAKLAR.find((kaynak) => kaynak.ad === 'index.ts')
+    expect(barrel, 'index.ts bulunamadı').toBeDefined()
+    expect(barrel?.kod).not.toMatch(/\.\/fiyat/)
+    const fiyat = KAYNAKLAR.find((kaynak) => kaynak.ad === 'fiyat.ts')
+    expect(fiyat?.kod).not.toMatch(/unstable_cache|from 'react'|revalidate/)
   })
 
   it('from() yalnız vitrin tablolarına bakar ve en az bir servis her tabloyu okur', () => {

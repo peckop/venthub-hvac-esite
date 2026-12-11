@@ -156,8 +156,9 @@ describe('yükleyici sarmalı', () => {
   })
 
   it('her yükleyici React.cache ile sarılıdır (sarmal sayısı = bellekli yükleyici sayısı)', () => {
-    // 12 bellekli yükleyici; modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir.
-    expect(bellekleyici.depoSayisi()).toBe(YUKLEYICILER.length)
+    // 12 bellekli yükleyici + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
+    // modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir.
+    expect(bellekleyici.depoSayisi()).toBe(YUKLEYICILER.length + 1)
   })
 
   it('modelOzellikleriYukle: nesne argümanı bellek anahtarı değildir; sözlük iki çağrıda bir kez okunur', async () => {
@@ -167,6 +168,71 @@ describe('yükleyici sarmalı', () => {
     expect(ikinci[0]).toMatchObject({ etiket: 'Performance', ozellikler: [{ etiket: 'Airflow' }] })
     // Üç sözlük tablosu, bir kez.
     expect(sahte.cagrilar.map((c) => c.tablo).sort()).toEqual(['katalog_ozellik', 'katalog_ozellik_deger', 'katalog_ozellik_grup'])
+  })
+})
+
+describe('fiyat yükleyicileri (D4)', () => {
+  const FIYATLI = { model_id: 'mo-1', net: 1000, brut: 1200, para_birimi: 'TRY' }
+  const TEKLIFLI = { model_id: 'mo-2', net: null, brut: null, para_birimi: null }
+
+  beforeEach(() => {
+    sahte = sahteVeritabani({ tablolar: TABLOLAR, rpcler: { vitrin_fiyat: () => ({ data: [FIYATLI, TEKLIFLI], error: null }) } })
+  })
+
+  it('modelFiyatiYukle: tek modelin fiyatını verir; aynı kimlik ikinci çağrıda yeni RPC atmaz', async () => {
+    const ilk = await yukleyici.modelFiyatiYukle('mo-1')
+    expect(ilk).toEqual({ durum: 'fiyat', net: 1000, brut: 1200, para: 'TRY' })
+    expect(await yukleyici.modelFiyatiYukle('mo-1')).toBe(ilk)
+    expect(sahte.rpcCagrilari).toHaveLength(1)
+  })
+
+  it('modelFiyatiYukle: teklif modundaki model teklif döner ve fiyat alanı taşımaz', async () => {
+    expect(await yukleyici.modelFiyatiYukle('mo-2')).toEqual({ durum: 'teklif' })
+  })
+
+  it('vitrinFiyatlariYukle: aynı küme, sıra ve yineleme farkına rağmen tek RPC atar (dizi argümanı Object.is ile isabet etmezdi)', async () => {
+    const ilk = await yukleyici.vitrinFiyatlariYukle(['mo-2', 'mo-1'])
+    const ikinci = await yukleyici.vitrinFiyatlariYukle(['mo-1', 'mo-2', 'mo-1'])
+    expect(ikinci).toBe(ilk)
+    expect(sahte.rpcCagrilari).toHaveLength(1)
+    expect([...ilk.keys()].sort()).toEqual(['mo-1', 'mo-2'])
+  })
+
+  it('farklı küme ayrı RPC atar; tek model ile onu içeren kümenin önbelleği ayrıdır', async () => {
+    await yukleyici.vitrinFiyatlariYukle(['mo-1', 'mo-2'])
+    await yukleyici.vitrinFiyatlariYukle(['mo-1'])
+    expect(sahte.rpcCagrilari).toHaveLength(2)
+  })
+
+  it('modelFiyatiYukle ve vitrinFiyatlariYukle([id]) aynı önbelleği paylaşır', async () => {
+    await yukleyici.modelFiyatiYukle('mo-1')
+    await yukleyici.vitrinFiyatlariYukle(['mo-1'])
+    expect(sahte.rpcCagrilari).toHaveLength(1)
+  })
+
+  it('vitrinFiyatlariYukle([]) RPC atmaz ve boş sonuç verir', async () => {
+    const sonuc = await yukleyici.vitrinFiyatlariYukle([])
+    expect(sonuc.size).toBe(0)
+    expect(sahte.rpcCagrilari).toHaveLength(0)
+  })
+
+  it('101 benzersiz kimlik tipli hatayla reddedilir ve RPC atılmaz', async () => {
+    const cok = Array.from({ length: 101 }, (_, i) => `mo-${i}`)
+    await expect(yukleyici.vitrinFiyatlariYukle(cok)).rejects.toMatchObject({ name: 'FiyatKimlikSinirHatasi', istenen: 101 })
+    expect(sahte.rpcCagrilari).toHaveLength(0)
+  })
+
+  it('RPC hatası yutulmaz: KatalogOkumaHatasi olarak yükselir', async () => {
+    sahte = sahteVeritabani({
+      tablolar: TABLOLAR,
+      rpcler: { vitrin_fiyat: () => ({ data: null, error: { message: 'koptu', code: '08006' } }) },
+    })
+    await expect(yukleyici.modelFiyatiYukle('mo-1')).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'vitrin_fiyat', kod: '08006' })
+  })
+
+  it('sunucu istemcisi kurulamazsa hata aynen yükselir', async () => {
+    sunucuIstemcisi.mockRejectedValue(new Error('Supabase ortam değişkeni eksik: NEXT_PUBLIC_SUPABASE_URL'))
+    await expect(yukleyici.modelFiyatiYukle('mo-1')).rejects.toThrow('NEXT_PUBLIC_SUPABASE_URL')
   })
 })
 
@@ -207,5 +273,11 @@ describe('yukleyici.ts kaynağı', () => {
   it('fabrika tek yerden çağrılır: çerezsiz fabrika gelince tek satır değişir (OPS kararı, URN-188)', () => {
     expect(kaynak).toMatch(/^const vitrinOkumaIstemcisi = \(\) => \w+\(\)$/m)
     expect(kaynak.match(/supabaseSunucuIstemcisi\(\)/g) ?? []).toHaveLength(1)
+  })
+
+  it('fiyat yükleyicisi de istemciyi o tek girişten alır ve RPC adını taşımaz (yalnız fiyat.ts bilir)', () => {
+    expect(kod).toMatch(/vitrinFiyatlari\(await vitrinOkumaIstemcisi\(\)/)
+    expect(kod).not.toContain('vitrin_fiyat')
+    expect(kod).not.toMatch(/\.rpc\s*\(/)
   })
 })

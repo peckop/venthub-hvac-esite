@@ -11,6 +11,7 @@ import type { Database } from '@db/database.types'
  *  - RLS taklit EDİLMEZ: taslak ve arşiv satırlar tabloda durur; servis kendi `durum` süzgecini koymazsa o satırlar
  *    sonuca sızar ve test kırmızı olur (RLS'e ek savunmanın sınaması budur).
  *  - Fiyat ve stok tabloları ile vitrin dışı her tablo `from` anında fırlatır (anon için GRANT'leri yoktur).
+ *  - `rpc` yalnız `vitrin_fiyat` adını kabul eder (D4); yanıtı test `rpcler` ile üretir, çağrılar `rpcCagrilari`na düşer.
  */
 
 export type SatirVerisi = Readonly<Record<string, unknown>>
@@ -28,16 +29,29 @@ export interface CagriKaydi {
   tekil: boolean
 }
 
+/** Bir RPC çağrısı: ad ve gönderilen argüman nesnesi (URN-188 D4). */
+export interface RpcKaydi {
+  ad: string
+  args: Readonly<Record<string, unknown>>
+}
+
+/** RPC yanıt üreticisi: gelen argümana göre `{ data, error }` döndürür (gerçek RPC'nin yaptığını test yazar). */
+export type RpcYaniti = (args: Readonly<Record<string, unknown>>) => { data: unknown; error: SahteHata | null }
+
 interface SahteSecenek {
   /** Tablo adı -> tablonun TÜM satırları (taslak ve arşiv dahil; yalnız servisin süzgeci onları eler). */
   tablolar: Readonly<Record<string, readonly SatirVerisi[]>>
   /** Tablo adı -> o tabloya her sorguda dönecek hata. */
   hatalar?: Readonly<Record<string, SahteHata>>
+  /** RPC adı -> yanıt üreticisi. Yalnız OKUNABILIR_RPC adları çağrılabilir; kayıtsız yanıt çağrıda fırlatır. */
+  rpcler?: Readonly<Record<string, RpcYaniti>>
 }
 
 export interface SahteVeritabani {
   istemci: SupabaseClient<Database>
   cagrilar: CagriKaydi[]
+  /** `rpc` çağrıları (`cagrilar` yalnız `from` zincirlerini tutar). */
+  rpcCagrilari: RpcKaydi[]
 }
 
 // Anon için GRANT'i olmayan tablolar (M1: stok, fiyat listesi, model fiyatı). Sabit bir izin listesi değil, sert yasaktır.
@@ -57,6 +71,9 @@ const OKUNABILIR_TABLOLAR: readonly string[] = [
   'katalog_ust_aile',
   'uygulama_alani',
 ]
+
+// Vitrinin çağırabildiği RPC'ler: yalnız fiyat yüzeyi (taslak §2). Listeleyen RPC'ler fiyat döndürmez ve vitrin servislerinden çağrılmaz.
+const OKUNABILIR_RPC: readonly string[] = ['vitrin_fiyat']
 
 interface Sonuc {
   data: SatirVerisi[] | SatirVerisi | null
@@ -150,12 +167,20 @@ class SahteSorgu implements PromiseLike<Sonuc> {
 /** Testin sahte Supabase istemcisi. Tek tür dönüşümü burada: yalnız servislerin kullandığı zincir yüzeyi vardır. */
 export function sahteVeritabani(secenek: SahteSecenek): SahteVeritabani {
   const cagrilar: CagriKaydi[] = []
+  const rpcCagrilari: RpcKaydi[] = []
   const sahte = {
     from(tablo: string): SahteSorgu {
       if (KAPALI_TABLOLAR.includes(tablo)) throw new Error(`vitrin fiyat/stok tablosuna dokunamaz: ${tablo}`)
       if (!OKUNABILIR_TABLOLAR.includes(tablo)) throw new Error(`vitrin dışı tablo: ${tablo}`)
       return new SahteSorgu(tablo, secenek.tablolar[tablo] ?? [], secenek.hatalar?.[tablo], cagrilar)
     },
+    rpc(ad: string, args: Readonly<Record<string, unknown>>): Promise<{ data: unknown; error: SahteHata | null }> {
+      if (!OKUNABILIR_RPC.includes(ad)) throw new Error(`vitrin dışı rpc: ${ad}`)
+      const yanit = secenek.rpcler?.[ad]
+      if (yanit === undefined) throw new Error(`rpc yanıtı tanımlı değil: ${ad}`)
+      rpcCagrilari.push({ ad, args })
+      return Promise.resolve(yanit(args))
+    },
   }
-  return { istemci: sahte as unknown as SupabaseClient<Database>, cagrilar }
+  return { istemci: sahte as unknown as SupabaseClient<Database>, cagrilar, rpcCagrilari }
 }
