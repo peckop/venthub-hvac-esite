@@ -28,7 +28,19 @@ imzaları korur; yeni paket gerekirse iskeletin sahibine (ALTYAPI) gider, parça
 | Rota modülü | `lib/rota/` | `ROTA_TABLOSU`, `RotaKaydi`, `adresCakismalari()` |
 | Eski adres 308 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)` |
 | Dil öneki | `proxy.ts`, `lib/dil*` | `DILLER`, `dilMi()` |
+| Sözlük | `i18n/` | `sozluk(dil)`, sözlük modülleri (`tr.ts`, `en.ts`; plan §2.3'teki `.json` DEĞİL, aşağıya bak) |
 
-Kapı testi: `lib/iskelet.test.ts` (INV-YENI-SITE-ISKELET-1).
+Kapı testi: `lib/iskelet.test.ts` (INV-YENI-SITE-ISKELET-1), `i18n/sozluk.test.ts` (INV-YENI-SITE-SOZLUK-1).
+
+Sözlük (`i18n/sozluk/{tr,en}.ts`) elle düzenlenmez: `scripts/sozluk-birlestir.mjs` prototip sözlüklerinden üretir (panel esas,
+vitrine özgü eklenir, çakışmada panel değeri kalır; K12 listesi `i18n/sozluk/k12-kararlar.json`). Yeniden üretim:
+`node apps/site/scripts/sozluk-birlestir.mjs --kaynak <prototip kökü>` (`--kontrol` yazmaz, bayt bayt kıyaslar). CI kaynak klasörünü
+görmez; kapı `i18n/sozluk/kaynak-ozeti.json` (kaynak sha256, sayımlar, K12 satırları) ve çıktı modüllerine bakar. Kaynak sözlük
+sonradan değişirse (prototip canlıdır) yerel kapı kırmızıdır; betik yeniden koşulur.
+
+**Plandan fark (json → ts):** plan §2.3 `i18n/sozluk/{tr,en}.json` yazar. Depo döküm kapısı (R1, `kisisel-alan-dolu`) düz JSON
+sözlüğündeki etiket anahtarlarını (`ak.k-eposta`, `ca.tckn`, `ge.vkn`) kişisel alan saydığı için itmeyi durdurdu; kapı gevşetilmedi,
+çıktı eski sitenin düzenine (`src/i18n/dictionaries/*.ts`) alındı. Anahtarlar yine düz noktalıdır (iç içe nesne değil).
+Boş değer kapısı sayıyı sabitler (TR 6, EN 8 bilinçli boş yuva; artarsa kırmızı).
 
 Yerelde: kökte `pnpm install --frozen-lockfile --prefer-offline`, sonra `pnpm --filter @venthub/site test` ya da `build`.

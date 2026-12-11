@@ -1,0 +1,40 @@
+{
+  "karar": "K12 (OPS, 11 Aralık 2026): aynı anahtarda farklı değer çıkan satırların HEPSİNDE panel değeri kalır (TR 11, EN 20).",
+  "kaynak": "ALT-261 K12 sözlük çakışma listesi (ALTYAPI araştırması, 11 Aralık 2026); plan docs/plans/yeni-site-ortak-temel-2026-12-10.md §2.7 ve K12 satırı. Liste çakışma kümesinden hesaplanmadı; sözlük betiği hesaplananı bu listeyle birebir karşılaştırır.",
+  "not": "EN listesi, TR 11 anahtarın aynısı + yalnız EN'de ayrışan 9 anahtardır. TR'deki ilk anahtar listede \"js.Hesap oluşturursanız…\" diye kesikti; tam anahtar önekle tek eşleşme veriyor (tüm sözlükte 1 anahtar).",
+  "tr": [
+    "ds.teklif-alindi-3-ne",
+    "ds.teklif-hesap-olustur-not",
+    "hs.be-alt",
+    "hs.be-dosya",
+    "hs.be-dosya-ac",
+    "hs.taleplerim",
+    "hs.tekliflerim",
+    "js.Hesap oluşturursanız talebinizi “Tekliflerim”den izlersiniz; oluşturmazsanız e-posta yeterli.",
+    "js.Tekliflerim",
+    "t.taleplerim",
+    "tk.h-iptal-sure"
+  ],
+  "en": [
+    "ds.teklif-alindi-3-ne",
+    "ds.teklif-hesap-olustur-not",
+    "hs.be-alt",
+    "hs.be-dosya",
+    "hs.be-dosya-ac",
+    "hs.taleplerim",
+    "hs.tekliflerim",
+    "js.Hesap oluşturursanız talebinizi “Tekliflerim”den izlersiniz; oluşturmazsanız e-posta yeterli.",
+    "js.Tekliflerim",
+    "mua.kkeg-evet",
+    "pn.mu-banka",
+    "pn.mu-fatura",
+    "pn.mu-kasa",
+    "pn.mu-raporlar",
+    "pn.mu-tahsilat",
+    "pn.ur-kabul",
+    "pn.ur-maliyet",
+    "pn.ur-sevk",
+    "t.taleplerim",
+    "tk.h-iptal-sure"
+  ]
+}
