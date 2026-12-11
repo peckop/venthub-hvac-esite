@@ -36,7 +36,7 @@ import { tr as trModulu } from './sozluk/tr'
  * Azalmak serbesttir (boş yuva doldurulur); sabit o zaman aşağı çekilir, asla yukarı değil.
  */
 const KLASOR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'sozluk')
-const KAYNAK_KLASORU = process.env.VENTHUB_SOZLUK_KAYNAK ?? 'C:/tmp/ops653/site'
+const KAYNAK_KLASORU = process.env.VENTHUB_SOZLUK_KAYNAK // yalnız açıkça verilince; makineye özel varsayılan yok
 
 /** Ölçülmüş bilinçli boş yuvalar (ALT-261, 11 Aralık 2026). Yeni anahtar buraya EKLENMEZ: kapının amacı büyümeyi durdurmak. */
 const BOS_YUVA_TAVANI = {
@@ -151,7 +151,7 @@ describe('INV-YENI-SITE-SOZLUK-1: kaynak özeti (CI kaynak klasörünü görmez)
   })
 
   it('yeniden üretim: kaynak klasörü varsa çıktı bayt bayt aynı; yoksa özetin sha256ları dosyalarla tutar', () => {
-    if (existsSync(path.join(KAYNAK_KLASORU, KAYNAK_DOSYALARI['panel.en'] ?? ''))) {
+    if (KAYNAK_KLASORU && existsSync(path.join(KAYNAK_KLASORU, KAYNAK_DOSYALARI['panel.en'] ?? ''))) {
       const yeni = uret(KAYNAK_KLASORU, k12)
       expect(yeni.trMetin, 'kaynak değişmiş olabilir: betiği yeniden koş').toBe(trMetin)
       expect(yeni.enMetin).toBe(enMetin)
