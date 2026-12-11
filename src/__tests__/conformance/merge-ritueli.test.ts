@@ -455,7 +455,7 @@ describe('INV-RITUEL-5 · emekli harici kapı (Vercel) + eşdeğer imaj kapısı
 
   const GECEN = Array.from({ length: 18 }, (_, i) => ({ name: `kapi-${i}`, bucket: i % 3 === 0 ? 'skipping' : 'pass' }))
   const IMAJ_WF = 'Yayın İmajı (GHCR)' // canlı ölçüm (#2571): gh pr checks workflow alanı
-  const IMAJ = { ad: 'İmaj derle', workflow: IMAJ_WF, yollar: ['Dockerfile', '.dockerignore', '.github/workflows/yayin-imaji.yml', 'next.config.mjs'] }
+  const IMAJ = { ad: 'İmaj derle', workflow: IMAJ_WF, yollar: ['Dockerfile', '.dockerignore', '.github/workflows/yayin-imaji.yml', 'next.config.mjs', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'apps/**'] }
   const unstable = { ...PV_IYI, mergeStateStatus: 'UNSTABLE' }
   const girdi = (ek: Record<string, unknown> = {}): Record<string, unknown> => ({ ...tamGirdi(), cekirdek: ['ci'], ...ek })
   type Kapi = { name: string; bucket: string; workflow?: string }
@@ -640,7 +640,7 @@ describe('INV-RITUEL-5 · emekli harici kapı (Vercel) + eşdeğer imaj kapısı
       expect(s.maddeler.map((m) => m.no)).toEqual([1, 2, 3, 4, 5])
     })
 
-    it('GERÇEK repoda imaj kapısı yayin-imaji.yml\'den TÜRETİLİR (sabit yazılmaz): ad + dört yol', () => {
+    it('GERÇEK repoda imaj kapısı yayin-imaji.yml\'den TÜRETİLİR (sabit yazılmaz): ad + dosyadaki her yol', () => {
       const t = gercek.imajKapisiTuret(KOK)
       expect(t.sinir).toBeNull()
       expect(t.kapi?.ad).toBe('İmaj derle')
@@ -653,6 +653,19 @@ describe('INV-RITUEL-5 · emekli harici kapı (Vercel) + eşdeğer imaj kapısı
       expect(gercek.imajKapisiTuret(path.join(KOK, 'yok-boyle-dizin')).kapi).toBeNull()
       const okunur = gercek.imajKapisiCoz('name: Y\non:\n  pull_request:\n    paths: [Dockerfile, "a/**"]\njobs:\n  j:\n    name: J\n')
       expect(okunur.yollar).toEqual(['Dockerfile', 'a/**'])
+    })
+
+    it('liste içindeki yorum satırı yolları KESMEZ (ALT-261 denetçi B2: 7 yolun 3\'ü sessizce düşüyordu)', () => {
+      const y = 'name: Y\non:\n  pull_request:\n    paths:\n      - Dockerfile\n      # not\n      - pnpm-lock.yaml\n      - \'apps/**\'\njobs:\n  j:\n    name: J\n'
+      expect(gercek.imajKapisiCoz(y).yollar).toEqual(['Dockerfile', 'pnpm-lock.yaml', 'apps/**'])
+    })
+
+    it('GERÇEK yayin-imaji.yml\'deki her "- " girdisi türetilir (sayım dosyadan)', () => {
+      const metin = fs.readFileSync(path.join(KOK, '.github', 'workflows', 'yayin-imaji.yml'), 'utf8')
+      const blok = /^ {4}paths:\r?\n((?:^[ \t]*(?:-.*|#.*)?\r?\n)+)/m.exec(metin)
+      const girdi = (blok?.[1] ?? '').split(/\r?\n/).filter((s) => /^[ \t]*-/.test(s)).length
+      expect(girdi).toBeGreaterThan(0)
+      expect(gercek.imajKapisiTuret(KOK).kapi?.yollar.length).toBe(girdi)
     })
 
     it('yol deseni: düz yol tam eşleşir; ** ve * çalışır; ön ek/uzantı kayması eşleşmez', () => {
@@ -691,7 +704,8 @@ describe('INV-RITUEL-5 · emekli harici kapı (Vercel) + eşdeğer imaj kapısı
       expect(gercek.imajKapisiTuret(kok).kapi?.yollar).not.toContain('Dockerfile')
       // tabandan okuyan çağrı daraltmayı GÖRMEZ
       const t = gercek.imajKapisiTuret(kok, () => taban)
-      expect([...(t.kapi?.yollar ?? [])].sort()).toEqual([...IMAJ.yollar].sort())
+      // Bu testin kendi tabanı 4 yol taşır (gerçek dosyanın listesi IMAJ.yollar'dadır).
+      expect([...(t.kapi?.yollar ?? [])].sort()).toEqual(['Dockerfile', '.dockerignore', '.github/workflows/yayin-imaji.yml', 'next.config.mjs'].sort())
       expect(t.kapi?.ad).toBe('İmaj derle')
     })
 
