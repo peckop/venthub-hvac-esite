@@ -43,9 +43,11 @@ describe('INV-YENI-SITE-ISKELET-1', () => {
     expect(adresCakismalari([{ tur: 'sabit', kimlik: 's', adres: { tr: '/s', en: '/s' } }])).toEqual([])
   })
 
-  it('yönlendirme haritası iskelette boş; bilinmeyen yol null', async () => {
+  it('yönlendirme haritası dolu (üretilmiş, parça E); bilinmeyen yol null', async () => {
+    // Haritanın kendi kapısı lib/yonlendirme/harita.test.ts (INV-ADRES-HARITA-1); burada yalnız iskelet bağı: boş harita
+    // proxy'yi sessizce etkisiz bırakırdı.
     const { ESKI_ADRES_HARITASI, yonlendirmeHedefi } = await import('./yonlendirme')
-    expect(ESKI_ADRES_HARITASI.size).toBe(0)
+    expect(ESKI_ADRES_HARITASI.size).toBeGreaterThan(0)
     expect(yonlendirmeHedefi('/tr/eski')).toBeNull()
     expect(yonlendirmeHedefi('/tr/eski', new Map([['/tr/eski', '/tr/yeni']]))).toBe('/tr/yeni')
   })

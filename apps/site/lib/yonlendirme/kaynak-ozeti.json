@@ -1,0 +1,77 @@
+{
+  "_not": "ÜRETİLMİŞ DOSYA (scripts/yonlendirme-uret.mjs); elle düzenlenmez. Kaynak sha256 değerleri LF satır sonuyla hesaplanır.",
+  "kaynaklar": {
+    "prototip": {
+      "yonlenSabit": 4,
+      "yonlenSabitParcaAtilan": 2,
+      "yeniKimlikKaydi": 3,
+      "ceviriSku": 1060,
+      "sorun": 0,
+      "sayimYonlendirme": 2396,
+      "vrp37EskiAdAlani": 0,
+      "eskiAlanKimligi": 8,
+      "dosya": "vitrin/assets/veri/adres.json",
+      "sha256": "ce66a58dfa0a9590d30da401de8386097d0a4d80401465a8ab87d1c74645ca2f"
+    },
+    "urn157": {
+      "satir": 1259,
+      "sorgulu": 862,
+      "kod308": 388,
+      "kod410": 9,
+      "tarih": "2026-11-10",
+      "dosya": "docs/plans/rec-300-adres-esleme/eski-yeni.csv",
+      "sha256": "084ef2c9ecd0c220eba58b6425595d2e8d7be637ae79ac33e65cca2907c29018"
+    },
+    "alt263": {
+      "satir": 260,
+      "sorgulu": 0,
+      "tarih": "2026-12-11",
+      "dosya": "alt263-cekisme-tablosu.csv (depo dışı; tıklama sütunları depoya girmez)",
+      "sha256": "c4674082e3aa077be45c4799b8d27880f7ed753f29389841404cdd42c8bed2c2"
+    },
+    "siteHaritasi": {
+      "yolSayisi": 101,
+      "tarih": "2026-11-10",
+      "dosya": "docs/plans/rec-300-adres-esleme/canli-site-haritasi-2026-11-10.txt",
+      "sha256": "13b82f0070921538355228a2608f543e2a41efe3e1e0788bdb0ce60fb66ae1d9"
+    }
+  },
+  "sayimlar": {
+    "harita": 384,
+    "haritaKaynaga": {
+      "adres": 4,
+      "alt263": 158,
+      "urn157": 222
+    },
+    "haritaDile": {
+      "tr": 237,
+      "en": 147
+    },
+    "urn157HedefiGuncellenen": 24,
+    "geciciHedefli": 34,
+    "karar": 2,
+    "hedefsiz": 76,
+    "hedefsizNedene": {
+      "alt263-prototipte-yok": 31,
+      "alt263-prototipte-yok+urn157-eslesmeyen": 4,
+      "alt263-prototipte-yok-karar-gerek": 26,
+      "hedef-bayat": 2,
+      "urn157-410": 5,
+      "urn157-410+alt263-prototipte-yok-karar-gerek": 2,
+      "urn157-eslesmeyen": 6
+    },
+    "yeniAdresleCakisanAnahtar": 9,
+    "kaynakCatismasi": 2
+  },
+  "siteHaritasiKapsami": {
+    "harita": 93,
+    "yeni-adres-ayni-yol": 7,
+    "karar": 1,
+    "hedefsiz": 0,
+    "eksik": 0
+  },
+  "cikti": {
+    "harita.ts": "7d92605946ca541002db0ce501d5ee285bb061f8b9754d5f3ffdfb81444b8d8a",
+    "bekleyenler.ts": "80e7b77caa047a9c3f955ba423dea83150b5a22e3f8a004058cef65e0a53ea69"
+  }
+}

@@ -29,7 +29,7 @@ imzaları korur; yeni paket gerekirse iskeletin sahibine (ALTYAPI) gider, parça
 | Kabuklar | `components/kabuk/` | `SiteShell`, `PanelShell` ({ children }) |
 | Oturum/rol kapısı | `lib/yetki/`, `lib/supabase/` | `panelKapisi(): Promise<void>` (geçmezse 404); iskelette KAPALI |
 | Rota modülü | `lib/rota/` | `ROTA_TABLOSU`, `RotaKaydi`, `RotaTuru`, `adresCakismalari()`; yeni: `adresUret(kayit, dil)`, `adresCoz(yol)`, `rotaAdresi(tur, kimlik, dil)`, `ortakSonParcalar()` |
-| Eski adres 308 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)` |
+| Eski adres 308 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)`, `ESKI_ADRES_HARITASI` (üretilmiş harita; aşağıya bak) |
 | Dil öneki | `proxy.ts`, `lib/dil*` | `DILLER`, `dilMi()` |
 | Sözlük | `i18n/` | `sozluk(dil)`, sözlük modülleri (`tr.ts`, `en.ts`; plan §2.3'teki `.json` DEĞİL, aşağıya bak) |
 
@@ -63,5 +63,23 @@ Boş değer kapısı sayıyı sabitler (TR 6, EN 8 bilinçli boş yuva; artarsa 
   son parça arasındaki yol (`adresParcala`). Testler: `rota.test.ts` (INV-YENI-SITE-ROTA-1, eşlik ve sayılar),
   `cakisma.test.ts` (INV-YENI-SITE-ROTA-2, bölüm tanımı `kural` alanından türer + sabotaj), `kural.test.ts`.
 - Bu iş yönlendirmeyi (eski → yeni 308, parça E) ve A4 rezerve kelime kapısını kapsamaz.
+
+### Eski adres haritası (`lib/yonlendirme/`, plan §2.8 madde 5, parça E)
+
+- `harita.ts` (dil önekli eski yol → yeni yol, sorgusuz; sayı `kaynak-ozeti.json`'da) elle yazılmaz:
+  `node apps/site/scripts/yonlendirme-uret.mjs --kaynak <prototip kökü> --alt263 <csv>` üretir (`--kontrol` yazmaz, bayt bayt
+  kıyaslar). Kaynak sırası: prototip `adres.json` `yonlenSabit`, ALT-263 çekişme tablosu, URN-157 `eski-yeni.csv` (bayat hedefi
+  ALT-263'ün tek anlamlı yeni adıyla güncellenir). `cevir` (eski SKU), `aile[*].yeniKimlik` ve `_sayim.yonlendirme` (2396, yalnız
+  sayı) adres üretmez; ayrıntı betiğin başlığında.
+- Haritaya GİRMEYENLER `bekleyenler.ts`: `KARAR_BEKLIYOR` (hedef kararı yok) ve `HEDEFSIZ` (410, prototipte karşılığı yok, panel ve
+  oturum yolları, bayat hedef). Anahtarı yeni sitenin yaşayan adresi olan satır girmez (yeni adres yönlendirilemez). `?sku=` taşıyan
+  URN-157 model satırları da girmez: proxy yalnız yola bakar ve hedefte sorgu yoktur (A7), bu yüzden aile yolunun kendi satırı
+  geçerlidir.
+- Kapı INV-ADRES-HARITA-1 (`harita.test.ts`): hedef rota tablosunda ve 200 verecek bir sayfa, zincir yok, hedefte sondaki `/`, `//`,
+  `\`, `?`, `#`, boşluk, denetim karakteri ve DEL yok, anahtar yeni adres değil, sayı sabit; her satır proxy kararında tek 308 ve
+  ikinci istek 200. ALT-263 tablosu depoda yoktur (tıklama sütunları depoya girmez), CI yeniden üretemez; kapı çıktı ve özetteki
+  sha256 değerlerine bakar (sözlük deseni). Tohum, URN-157 tablosu (`docs/plans/rec-300-adres-esleme/eski-yeni.csv`) ya da canlı site
+  haritası görüntüsü değişirse harita bayatlamıştır ve kapı kırmızı olur; betik yeniden koşulur (prototip ya da ALT-263 tablosu
+  değişirse yalnız yerelde `--kontrol` kırmızı verir).
 
 Yerelde: kökte `pnpm install --frozen-lockfile --prefer-offline`, sonra `pnpm --filter @venthub/site test` ya da `build`.
