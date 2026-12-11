@@ -46,17 +46,17 @@
      "kaynak": "yetenek"
     },
     {
-     "ad": "testing",
-     "kb": 17.4,
-     "kaynak": "yetenek"
-    },
-    {
      "ad": "typescript-strict",
      "kb": 10.2,
      "kaynak": "yetenek"
+    },
+    {
+     "ad": "react-modern",
+     "kb": 13.7,
+     "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 31.1,
+   "toplamKB": 27.4,
    "adiylaCagir": [
     {
      "ad": "vercel-react-best-practices",
@@ -69,10 +69,6 @@
     {
      "ad": "debugging",
      "kb": 18.9
-    },
-    {
-     "ad": "react-modern",
-     "kb": 13.7
     },
     {
      "ad": "observability",
@@ -93,6 +89,14 @@
     {
      "ad": "vercel-composition-patterns",
      "kb": 4.8
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4
+    },
+    {
+     "ad": "supabase-security",
+     "kb": 16.3
     }
    ],
    "bekleyen": []
@@ -1342,17 +1346,17 @@
      "kaynak": "yetenek"
     },
     {
-     "ad": "testing",
-     "kb": 17.4,
-     "kaynak": "yetenek"
-    },
-    {
      "ad": "payments-webhooks",
      "kb": 9,
      "kaynak": "yetenek"
+    },
+    {
+     "ad": "react-modern",
+     "kb": 13.7,
+     "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 29.9,
+   "toplamKB": 26.2,
    "adiylaCagir": [
     {
      "ad": "supabase",
@@ -1374,6 +1378,14 @@
     {
      "ad": "incremental-implementation",
      "kb": 7.7
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4
+    },
+    {
+     "ad": "i18n-conventions",
+     "kb": 16.8
     }
    ],
    "bekleyen": [
@@ -1501,17 +1513,17 @@
      "kaynak": "yetenek"
     },
     {
-     "ad": "testing",
-     "kb": 17.4,
-     "kaynak": "yetenek"
-    },
-    {
      "ad": "venthub-tasarim-dili",
      "kb": 12.4,
      "kaynak": "departman"
+    },
+    {
+     "ad": "react-modern",
+     "kb": 13.7,
+     "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 33.3,
+   "toplamKB": 29.6,
    "adiylaCagir": [
     {
      "ad": "ui-ux-pro-max",
@@ -1530,12 +1542,16 @@
      "kb": 7.3
     },
     {
-     "ad": "react-modern",
-     "kb": 13.7
-    },
-    {
      "ad": "typescript-strict",
      "kb": 10.2
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4
+    },
+    {
+     "ad": "pdf",
+     "kb": 8.2
     }
    ],
    "bekleyen": []
@@ -1654,17 +1670,17 @@
      "kaynak": "yetenek"
     },
     {
-     "ad": "testing",
-     "kb": 17.4,
-     "kaynak": "yetenek"
-    },
-    {
      "ad": "react-modern",
      "kb": 13.7,
      "kaynak": "yetenek"
+    },
+    {
+     "ad": "i18n-conventions",
+     "kb": 16.8,
+     "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 34.6,
+   "toplamKB": 34,
    "adiylaCagir": [
     {
      "ad": "vercel-composition-patterns",
@@ -1695,12 +1711,16 @@
      "kb": 7.7
     },
     {
-     "ad": "i18n-conventions",
-     "kb": 16.8
-    },
-    {
      "ad": "venthub-tasarim-dili",
      "kb": 12.4
+    },
+    {
+     "ad": "testing",
+     "kb": 17.4
+    },
+    {
+     "ad": "supabase-security",
+     "kb": 16.3
     }
    ],
    "bekleyen": []
@@ -2207,5 +2227,5 @@
    "ne": "Arama görünürlüğü ölçümü: SERP, sıra, arama talebi (Trends), rakip sayfa kıyası (Y2.4); ölçmeden hüküm vermez. Müdür çalıştırır, çalışana ön yüklenmez."
   }
  ],
- "guncelleme": "2026-10-03 (YTN-11): WrongStack skill bağlama kararı + mudurCekirdegi; kb alanları diskten yenilendi; 2026-10-13 (BLG-11): rehber-yayin müdür çekirdeğine (BLOG, GEO-SEO); 2026-10-19 (HRT-61): blog-uygulayici, geo-seo-uygulayici ve yetenek-arastirmaci tanımları üretilecek (uret: true; onYukle dolduruldu, adiylaCagir'dan ön yüke taşınanlarla); 2026-10-26 (YTN-21 madde 6): incremental-implementation yeni skill, uygulayıcı setlerinde adıyla çağır; 2026-11-01 (YTN-24): write-seo-geo-content GEO-SEO araştırmacı ve çürütücü setlerinde adıyla çağır (E-E-A-T farkı ve anlamsal boşluk denetimi); 2026-11-03 (YTN-26): ce-uygunluk-dosyasi yeni skill, MEVZUAT müdür çekirdeğinde; 2026-11-03 (YTN-27): calisma-kopyasi-sil yeni skill, müdür çekirdeği (HEPSI); 2026-11-06 (YTN-41): dizin-takip ve seo-olcum yeni skill, GEO-SEO müdür çekirdeğinde; 2026-12-04 (HRT-145): MUHASEBE satırları MEVZUAT emsalinden (uygulayıcı yok; YETENEK ölçümü yapılmadı); 2026-12-04 (YTN-67, OPS-588): design-pencere yeni skill, OPS müdür çekirdeğinde; 2026-12-11 (YTN-69): yeni site Dalga 1 setleri ADMIN, SATIS, URUN, TASARIM; kb diskten; 2026-12-11 (YTN-70): i18n-conventions, venthub-tasarim-dili, react-modern, supabase-security gövdelerine yeni site (apps/site) yolları eklendi, kb diskten yenilendi"
+ "guncelleme": "2026-10-03 (YTN-11): WrongStack skill bağlama kararı + mudurCekirdegi; kb alanları diskten yenilendi; 2026-10-13 (BLG-11): rehber-yayin müdür çekirdeğine (BLOG, GEO-SEO); 2026-10-19 (HRT-61): blog-uygulayici, geo-seo-uygulayici ve yetenek-arastirmaci tanımları üretilecek (uret: true; onYukle dolduruldu, adiylaCagir'dan ön yüke taşınanlarla); 2026-10-26 (YTN-21 madde 6): incremental-implementation yeni skill, uygulayıcı setlerinde adıyla çağır; 2026-11-01 (YTN-24): write-seo-geo-content GEO-SEO araştırmacı ve çürütücü setlerinde adıyla çağır (E-E-A-T farkı ve anlamsal boşluk denetimi); 2026-11-03 (YTN-26): ce-uygunluk-dosyasi yeni skill, MEVZUAT müdür çekirdeğinde; 2026-11-03 (YTN-27): calisma-kopyasi-sil yeni skill, müdür çekirdeği (HEPSI); 2026-11-06 (YTN-41): dizin-takip ve seo-olcum yeni skill, GEO-SEO müdür çekirdeğinde; 2026-12-04 (HRT-145): MUHASEBE satırları MEVZUAT emsalinden (uygulayıcı yok; YETENEK ölçümü yapılmadı); 2026-12-04 (YTN-67, OPS-588): design-pencere yeni skill, OPS müdür çekirdeğinde; 2026-12-11 (YTN-69): yeni site Dalga 1 setleri ADMIN, SATIS, URUN, TASARIM; kb diskten; 2026-12-11 (YTN-70): i18n-conventions, venthub-tasarim-dili, react-modern, supabase-security gövdelerine yeni site (apps/site) yolları eklendi, kb diskten yenilendi; 2026-12-12 (YTN-74): Dalga 2 sayfa çağrıları için ÜRÜN, TASARIM, ADMIN, SATIŞ uygulayıcı setlerinde testing ön yükten çıktı (adıyla çağır), react-modern ön yüklendi (Satışta yeni), i18n-conventions Ürün ön yüküne alındı; tavan 35 KB değişmedi (OPS kararı)"
 }
