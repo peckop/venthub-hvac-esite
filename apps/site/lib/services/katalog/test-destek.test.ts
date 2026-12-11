@@ -1,6 +1,13 @@
 // @vitest-environment node
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@db/database.types'
 import { describe, expect, it } from 'vitest'
 import { sahteVeritabani } from './test-destek'
+
+/** `vitrin_fiyat` üretilmiş tipte yok (ALT-276); testte `rpc` yüzeyine yerel arayüzle bakılır. */
+function rpcYuzeyi(istemci: SupabaseClient<Database>) {
+  return istemci as unknown as { rpc(ad: string, args: Readonly<Record<string, unknown>>): PromiseLike<unknown> }
+}
 
 /** Sahte motorun kendi sınaması: servis testleri bu motorun doğruluğuna yaslanır. */
 const SATIRLAR = [
@@ -62,6 +69,20 @@ describe('sahteVeritabani', () => {
     const hatali = sahteVeritabani({ tablolar: {}, hatalar: { katalog_marka: { message: 'bağlantı koptu', code: '08006' } } })
     const yanit = await hatali.istemci.from('katalog_marka').select('id')
     expect(yanit).toEqual({ data: null, error: { message: 'bağlantı koptu', code: '08006' } })
+  })
+
+  it('rpc: yalnız kayıtlı vitrin RPC adı çağrılır, argümanlar kaydedilir, yanıtı test üretir; kayıtsız ad ve tanımsız yanıt fırlatır', async () => {
+    const { istemci, rpcCagrilari } = sahteVeritabani({
+      tablolar: {},
+      rpcler: { vitrin_fiyat: (args) => ({ data: [{ model_id: 'a', args }], error: null }) },
+    })
+    const rpc = rpcYuzeyi(istemci)
+    const yanit = await rpc.rpc('vitrin_fiyat', { p_model_idleri: ['a'] })
+    expect(yanit).toEqual({ data: [{ model_id: 'a', args: { p_model_idleri: ['a'] } }], error: null })
+    expect(rpcCagrilari).toEqual([{ ad: 'vitrin_fiyat', args: { p_model_idleri: ['a'] } }])
+    expect(() => rpc.rpc('get_display_prices', {})).toThrow(/vitrin dışı rpc/)
+    const tanimsiz = rpcYuzeyi(sahteVeritabani({ tablolar: {} }).istemci)
+    expect(() => tanimsiz.rpc('vitrin_fiyat', {})).toThrow(/yanıtı tanımlı değil/)
   })
 
   it('çağrı kaydı tabloyu, seçimi, süzgeçleri ve sırayı tutar', async () => {
