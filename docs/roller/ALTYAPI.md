@@ -19,7 +19,7 @@ Amaç ve Nasıl: `docs/roller/ALTYAPI-gorevler.md`.
 - 7 görev, tetiğe bağlı 6: `docs/roller/ALTYAPI-gorevler.md`.
 
 ## Dosyalar
-package.json, pnpm-lock.yaml, .github/workflows/**, scripts/board/board.cjs, conformance board-* ve bagimlilik-*, scripts/ci/**, .github/dependabot.yml, docs/standards/fleet-mechanism-standard.md, scripts/skills-eval-run.mjs ve scripts/skills-eval/** (ALT-160; skill içeriği YETENEK'te), scripts/hafiza/** (REC-363 ölçüm betikleri; ARAÇ ikincil: claude -p bütçe sınırı), apps/site/** ortak temeli (ALT-261: package.json, proxy.ts, next.config.ts, Dockerfile, lib/rota, lib/yonlendirme, lib/yetki, lib/dil*; kabuk ve token TASARIM'ın, sözlük I18N'in, tazeleme ucu EDGE'in), scripts/tasima/**.
+package.json, pnpm-lock.yaml, .github/workflows/**, scripts/board/board.cjs, conformance board-* ve bagimlilik-*, scripts/ci/**, .github/dependabot.yml, docs/standards/fleet-mechanism-standard.md, scripts/skills-eval-run.mjs ve scripts/skills-eval/** (ALT-160; skill içeriği YETENEK'te), scripts/hafiza/** (REC-363 ölçüm betikleri; ARAÇ ikincil: claude -p bütçe sınırı), apps/site/** ortak temeli (ALT-261: package.json, proxy.ts, next.config.ts, Dockerfile, lib/rota, lib/yonlendirme, lib/yetki, lib/dil*; kabuk kodu URUN'un, token TASARIM'ın, sözlük I18N'in, tazeleme ucu EDGE'in), scripts/tasima/**.
 
 ## Yetki
 CI ve bağımlılık değişikliği, dependabot PR'ları, güvenlik taraması; kendi cetveli için gözden geçirme.
