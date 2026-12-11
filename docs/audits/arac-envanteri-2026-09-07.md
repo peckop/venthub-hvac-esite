@@ -1101,6 +1101,7 @@ gerektirmez).
 | yazi-turleri-haritasi | Yazı Türleri Haritası (Harita) — v0.1 TASLAK (BLG-43; alan → kalıp → yazan → cetvel sahibi → SEO ölçüm/öneri/kapı) | HARİTA (biçim); satır sahipleri BLOG, URUN, GEO-SEO, KATALOG | cagiran-yok (docs/README.md satırını HARİTA ekler, kart verildi) | 2026-11-06 yazıldı; altı departman görüşü (BLG-43 kartı); belge-tazelik testi yerelde 19 yeşil | yok | KAL |
 | makine-tasima-standard | Makine Taşıma ve Düzenli Yedek — Cetvel v1.0 | OPS | docs/README.md, scripts/tasima/cekirdek.cjs (betik taramasi) | olculemedi (repo disi izler taranmadi) | src/__tests__/conformance/makine-tasima.test.ts | YENI |
 | pim-hatti-standard | PIM hattı cetveli: ürün verisi nerede doğar, siteye hangi kapıdan girer, hangi kolonu kim yazar | KATALOG | docs/README.md, docs/olcum/pim-unopim.md (betik taramasi) | olculemedi (repo disi izler taranmadi) | yok | YENI |
+| yeni-site-standard | Yeni Site Standardı (`apps/site`) — v1.0 | ALTYAPI | docs/README.md, docs/defter/yeni-site-gecis.md (betik taramasi) | olculemedi (repo disi izler taranmadi) | yok | AKTIF |
 
 ---
 
