@@ -1,0 +1,206 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { sahteVeritabani, type SatirVerisi, type SahteVeritabani } from './test-destek'
+
+/**
+ * URN-188 D3: RSC yükleyicileri (`React.cache` sarmalı). Not: `React.cache` yalnız bir sunucu render'ı (RSC) içinde
+ * önbellekler; vitest'te React'in istemci derlemesi yüklenir ve `cache` her çağrıda işlevi yeniden çalıştırır. Bu yüzden
+ * `react` burada, React.cache'in sözleşmesini aynen taklit eden bir bellekleyiciyle değiştirilir: sonuç, ARGÜMANLARIN
+ * `Object.is` ile eşitliğine göre saklanır (nesne argümanı her çağrıda yeni olduğundan hiç isabet etmez; yükleyici bu
+ * yüzden yalnız dizgi argüman alır). Gerçek RSC önbelleğinin isabeti vitest'te ölçülemez; bu test sarmalın DOĞRU
+ * argümanlarla ve her yükleyicide kurulduğunu kanıtlar.
+ */
+const { bellekleyici, sunucuIstemcisi } = vi.hoisted(() => {
+  const depolar: Array<Array<{ args: unknown[]; sonuc: unknown }>> = []
+  return {
+    bellekleyici: {
+      cache: <A extends unknown[], R>(islev: (...args: A) => R) => {
+        const depo: Array<{ args: unknown[]; sonuc: unknown }> = []
+        depolar.push(depo)
+        return (...args: A): R => {
+          const isabet = depo.find((g) => g.args.length === args.length && g.args.every((a, i) => Object.is(a, args[i])))
+          if (isabet !== undefined) return isabet.sonuc as R
+          const sonuc = islev(...args)
+          depo.push({ args, sonuc })
+          return sonuc
+        }
+      },
+      /** Her testin başında istek sınırını taklit eder: tüm bellekleri boşaltır. */
+      temizle: () => {
+        for (const depo of depolar) depo.length = 0
+      },
+      depoSayisi: () => depolar.length,
+    },
+    sunucuIstemcisi: vi.fn(),
+  }
+})
+
+vi.mock('react', async (asil) => ({ ...(await asil<typeof import('react')>()), cache: bellekleyici.cache }))
+vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: sunucuIstemcisi }))
+
+import * as yukleyici from './yukleyici'
+
+const ICLER = { tenant_id: 'kiraci-1', durum: 'yayinda', kaynak: 'ic-kaynak', created_at: 'x', updated_at: 'x' }
+const KATEGORI: SatirVerisi = {
+  id: 'k-fan', ust_id: null, kademe: 1, kod: 'fanlar', baslik: false, slug_tr: 'fanlar', slug_en: 'fans', ad_tr: 'Fanlar', ad_en: 'Fans',
+  kisa_ad_tr: null, kisa_ad_en: null, ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [], sira: 1, ...ICLER,
+}
+const MARKA: SatirVerisi = {
+  id: 'm-v', kod: 'vortice', slug: 'vortice', ad: 'Vortice', grup: null, merkez: null, mensei_tr: null, mensei_en: null, kurulus_yili: null,
+  yetkili_distributor: false, web_url: null, logo_yol: null, foto_yollari: [], sira: 1, ...ICLER,
+}
+const AILE: SatirVerisi = {
+  id: 'a-l', marka_id: 'm-v', kategori_id: 'k-fan', ust_aile_id: null, kod: 'lineo', seri_kodu: null, ad_tr: 'Lineo', ad_en: 'Lineo',
+  kisa_ad_tr: null, kisa_ad_en: null, slug_tr: 'lineo-tr', slug_en: 'lineo-en', aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 1, ...ICLER,
+}
+const MODEL: SatirVerisi = {
+  id: 'mo-1', aile_id: 'a-l', sku: 'VRT-1', model_kodu: null, ad_tr: 'M1', ad_en: 'M1', kisa_aciklama_tr: null, kisa_aciklama_en: null,
+  slug_tr: 'm1-tr', slug_en: 'm1-en', teknik: { debi_m3h: 260 }, ekstra: null, kontrol: null, hiz_profili: null, isi_egrisi: null,
+  teklif_modu: true, kdv_orani: 20, hiz_profili_kaynak: null, isi_egrisi_kaynak: null, ...ICLER,
+}
+const GORSEL: SatirVerisi = { id: 'g-1', model_id: 'mo-1', yol: 'https://medya.venthub.com.tr/a.jpg', foto_turu: 'model', sira: 1, alt_tr: null, alt_en: null, ...ICLER }
+const OZELLIK_GRUP: SatirVerisi = { id: 'og', kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1, ...ICLER }
+const OZELLIK: SatirVerisi = { id: 'oz', anahtar: 'debi_m3h', etiket_tr: 'Debi', etiket_en: 'Airflow', grup: 'performans', birim: 'm³/h', bicim: null, sira: 1, ...ICLER }
+const ALAN: SatirVerisi = { id: 'u-1', kume_id: null, kod: 'mutfak', sira: 1, ad_tr: 'Mutfak', ad_en: 'Kitchen', adres_tr: null, adres_en: null, onay: 'x', ...ICLER }
+const BAGLANTI: SatirVerisi = { id: 'b-1', aile_id: 'a-l', alan_id: 'u-1', ...ICLER }
+
+const TABLOLAR = {
+  katalog_kategori: [KATEGORI],
+  katalog_marka: [MARKA],
+  katalog_aile: [AILE],
+  katalog_model: [MODEL],
+  katalog_model_gorsel: [GORSEL],
+  katalog_ozellik_grup: [OZELLIK_GRUP],
+  katalog_ozellik: [OZELLIK],
+  katalog_ozellik_deger: [],
+  uygulama_alani: [ALAN],
+  katalog_aile_uygulama: [BAGLANTI],
+}
+
+let sahte: SahteVeritabani
+
+beforeEach(() => {
+  bellekleyici.temizle()
+  sunucuIstemcisi.mockReset()
+  sahte = sahteVeritabani({ tablolar: TABLOLAR })
+  sunucuIstemcisi.mockImplementation(async () => sahte.istemci)
+})
+
+describe('yükleyici sarmalı', () => {
+  it('aynı argümanla iki çağrı tek veritabanı sorgusu atar (art arda ve eşzamanlı)', async () => {
+    const ilk = await yukleyici.kategoriYukle('fanlar', 'tr')
+    const ikinci = await yukleyici.kategoriYukle('fanlar', 'tr')
+    expect(ikinci).toBe(ilk)
+    expect(sahte.cagrilar).toHaveLength(1)
+    expect(sunucuIstemcisi).toHaveBeenCalledTimes(1)
+
+    const [a, b] = await Promise.all([yukleyici.markaYukle('vortice'), yukleyici.markaYukle('vortice')])
+    expect(a).toBe(b)
+    expect(sahte.cagrilar.filter((c) => c.tablo === 'katalog_marka')).toHaveLength(1)
+  })
+
+  it('farklı dil ayrı sorgudur ve doğru slug kolonunu okur (önbellek anahtarında dil var)', async () => {
+    const tr = await yukleyici.kategoriYukle('fanlar', 'tr')
+    const en = await yukleyici.kategoriYukle('fans', 'en')
+    expect(tr).toMatchObject({ id: 'k-fan' })
+    expect(en).toMatchObject({ id: 'k-fan' })
+    expect(sahte.cagrilar).toHaveLength(2)
+    expect(sahte.cagrilar.map((c) => c.suzgecler.find((s) => s.kolon.startsWith('slug'))?.kolon)).toEqual(['slug_tr', 'slug_en'])
+
+    // Aynı slug, başka dil: Türkçe slug İngilizce kolonda yoktur; ayrı sorgu ve ayrı sonuç.
+    expect(await yukleyici.kategoriYukle('fanlar', 'en')).toBeNull()
+    expect(sahte.cagrilar).toHaveLength(3)
+  })
+
+  it('farklı slug ayrı sorgudur', async () => {
+    await yukleyici.aileYukle('lineo-tr', 'tr')
+    await yukleyici.aileYukle('baska-tr', 'tr')
+    expect(sahte.cagrilar).toHaveLength(2)
+  })
+
+  it('dil bağımsız yükleyiciler argümansız çağrılıp tekrarlandığında tek sorgu atar', async () => {
+    await yukleyici.kategoriAgaciYukle()
+    await yukleyici.kategoriAgaciYukle()
+    await yukleyici.markaListesiYukle()
+    await yukleyici.markaListesiYukle()
+    await yukleyici.uygulamaAlanlariYukle()
+    await yukleyici.uygulamaAlanlariYukle()
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_kategori', 'katalog_marka', 'uygulama_alani'])
+  })
+
+  const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
+    ['kategoriAgaciYukle', () => yukleyici.kategoriAgaciYukle()],
+    ['kategoriYukle', () => yukleyici.kategoriYukle('fanlar', 'tr')],
+    ['markaListesiYukle', () => yukleyici.markaListesiYukle()],
+    ['markaYukle', () => yukleyici.markaYukle('vortice')],
+    ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
+    ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
+    ['modelYukle', () => yukleyici.modelYukle('VRT-1')],
+    ['modelAdresiyleYukle', () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr')],
+    ['modelGorselleriYukle', () => yukleyici.modelGorselleriYukle('mo-1')],
+    ['ozellikSozlugunuYukle', () => yukleyici.ozellikSozlugunuYukle()],
+    ['uygulamaAlanlariYukle', () => yukleyici.uygulamaAlanlariYukle()],
+    ['aileUygulamaAlanlariYukle', () => yukleyici.aileUygulamaAlanlariYukle('a-l')],
+  ]
+
+  it.each(YUKLEYICILER)('%s: gerçekten sorgular ve ikinci çağrıda yeni sorgu atmaz', async (_ad, cagir) => {
+    const ilk = await cagir()
+    const sorguSayisi = sahte.cagrilar.length
+    expect(sorguSayisi).toBeGreaterThan(0)
+    const ikinci = await cagir()
+    expect(sahte.cagrilar).toHaveLength(sorguSayisi)
+    expect(ikinci).toBe(ilk)
+  })
+
+  it('her yükleyici React.cache ile sarılıdır (sarmal sayısı = bellekli yükleyici sayısı)', () => {
+    // 12 bellekli yükleyici; modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir.
+    expect(bellekleyici.depoSayisi()).toBe(YUKLEYICILER.length)
+  })
+
+  it('modelOzellikleriYukle: nesne argümanı bellek anahtarı değildir; sözlük iki çağrıda bir kez okunur', async () => {
+    const ilk = await yukleyici.modelOzellikleriYukle({ debi_m3h: 260 }, 'tr')
+    const ikinci = await yukleyici.modelOzellikleriYukle({ debi_m3h: 260 }, 'en')
+    expect(ilk[0]).toMatchObject({ etiket: 'Performans', ozellikler: [{ anahtar: 'debi_m3h', etiket: 'Debi', deger: 260 }] })
+    expect(ikinci[0]).toMatchObject({ etiket: 'Performance', ozellikler: [{ etiket: 'Airflow' }] })
+    // Üç sözlük tablosu, bir kez.
+    expect(sahte.cagrilar.map((c) => c.tablo).sort()).toEqual(['katalog_ozellik', 'katalog_ozellik_deger', 'katalog_ozellik_grup'])
+  })
+})
+
+describe('yükleyici hata yolları', () => {
+  it('sunucu istemcisi kurulamazsa (ortam eksik) hata aynen yükselir', async () => {
+    sunucuIstemcisi.mockRejectedValue(new Error('Supabase ortam değişkeni eksik: NEXT_PUBLIC_SUPABASE_URL'))
+    await expect(yukleyici.markaListesiYukle()).rejects.toThrow('NEXT_PUBLIC_SUPABASE_URL')
+  })
+
+  it('veritabanı hatası tipli hata olarak yükselir, boş sonuca çevrilmez', async () => {
+    sahte = sahteVeritabani({ tablolar: TABLOLAR, hatalar: { katalog_kategori: { message: 'koptu', code: '08006' } } })
+    await expect(yukleyici.kategoriAgaciYukle()).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_kategori', kod: '08006' })
+  })
+
+  it('veri boşken yükleyiciler boş dizi ya da null verir (hata değil)', async () => {
+    sahte = sahteVeritabani({ tablolar: {} })
+    expect(await yukleyici.kategoriAgaciYukle()).toEqual([])
+    expect(await yukleyici.kategoriYukle('yok', 'tr')).toBeNull()
+    expect(await yukleyici.modelAdresiyleYukle('yok-p-x-1', 'tr')).toBeNull()
+  })
+})
+
+describe('yukleyici.ts kaynağı', () => {
+  const kaynak = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'yukleyici.ts'), 'utf8')
+  // Yorumlar çıkarılır: kural kodu ölçer (açıklama unstable_cache'i anabilir).
+  const kod = kaynak.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+
+  it('unstable_cache kullanmaz (bu dilimde veri önbelleği yok; yalnız istek içi React.cache)', () => {
+    expect(kod).not.toContain('unstable_cache')
+    expect(kod).toContain("from 'react'")
+  })
+
+  it('istemciyi modül düzeyinde değil, her yüklemede fabrikadan alır (kural 2)', () => {
+    expect(kaynak).toContain('await supabaseSunucuIstemcisi()')
+    expect(kaynak).not.toMatch(/^const\s+\w+\s*=\s*(await\s+)?supabaseSunucuIstemcisi/m)
+  })
+})
