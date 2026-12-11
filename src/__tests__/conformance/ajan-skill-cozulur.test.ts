@@ -35,10 +35,9 @@ const DIS_BAGIMLILIK: Record<string, { kaynak: Kaynak; olcum: string }> = {
   'webapp-testing': { kaynak: 'kullanici', olcum: '2026-10-01: ~/.claude/skills/webapp-testing; Haiku alt ajanında yüklendi' },
   accessibility: { kaynak: 'kullanici', olcum: '2026-10-01: ~/.claude/skills/accessibility; Haiku alt ajanında yüklendi' },
   'search-console': { kaynak: 'kullanici', olcum: '2026-10-01: ~/.claude/skills/search-console (dosya var; canlı denenmedi)' },
+  tdd: { kaynak: 'kullanici', olcum: '2026-12-11: ~/.claude/skills/tdd (~/.agents/skills/tdd bağı; dosya var; alt ajan ön yüklemesi canlı ölçülemedi, YTN-69)' },
   pdf: { kaynak: 'kullanici', olcum: '2026-10-01: ~/.claude/skills/pdf (dosya var; canlı denenmedi)' },
   // "adıyla çağır" listelerinde geçenler (ön yüklenmez, Skill aracıyla çağrılır); aynı ölçüm: dosya ~/.claude/skills altında var
-  benchmark: { kaynak: 'kullanici', olcum: '2026-10-01: ~/.claude/skills/benchmark (adıyla çağır; dosya var)' },
-  canary: { kaynak: 'kullanici', olcum: '2026-10-01: ~/.claude/skills/canary (adıyla çağır; dosya var)' },
   'design-dna': { kaynak: 'kullanici', olcum: '2026-10-01: ~/.claude/skills/design-dna (adıyla çağır; dosya var)' },
   // HRT-61: BLOG uygulayıcı satırı artık üretilir (uret: true), adıyla çağır listesindeki diagram taranır
   diagram: { kaynak: 'kullanici', olcum: '2026-10-19: ~/.claude/skills/diagram/SKILL.md var (adıyla çağır; BLOG uygulayıcı)' },

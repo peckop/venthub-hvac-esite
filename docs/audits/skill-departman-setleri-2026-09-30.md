@@ -426,3 +426,57 @@ Bu belge yazıldıktan sonra işi yapmamış bağımsız bir doğrulayıcıya (s
 - **prd-complexity-audit** OPS Çürütücü setinde "adıyla çağır" idi; NotebookLM ikizi ve çok-ajanlı Workflow'a bağlı. Bekleyene alındı.
 
 "Kısmen" ve "uymaz" hükümlerinin işlenişi: EDGE Doğrulayıcı venthub-global-rontgen (bayat yollar) bekleyene; KATALOG Uygulayıcı xlsx (açıklaması pipeline betikleri için tetiklenmesin diyor) ön yüklemeden "adıyla çağır"a; accessibility, supabase-security, codegraph ve fallow için ilgili bölümlerde "dikkat" notu.
+
+## 11. Yeni site Dalga 1 setleri (YTN-69, OPS emri 11 Aralık 2026)
+
+Kaynak: `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §2, §4, §5; `execution-method-standard.md` §10. Dalga 1'in işi (plan §4): ÜRÜN katalog okuma servisleri, RSC yükleyicileri, fiyat süzgeci; TASARIM DS çekirdek grupları ve çerez bandı (kontrast); ADMIN `lib/alan` belge/cari/stok ve prototip eşlik testleri; SATIŞ sözleşme testlerinin eksik yarısı ve `lib/odeme`. Dalga 1'de sayfa (UI) yazılmıyor; migration yalnız ALTYAPI'nın ERP PR'larında.
+
+Yorum (OPS'a bildirildi): emirdeki "her rol tdd + testing" ön yükleme bütçesine (35 KB, en fazla 8) her çalışan türünde sığmaz. Uygulayıcıda tdd + testing ön yüklü (kodu yazan tür), doğrulayıcıda testing ön yüklü (test çıktısını okur), araştırmacı ve çürütücüde testing adıyla çağır. kb değerleri bu turda diskten ölçüldü (KiB, 1 ondalık).
+
+| Dept | Tür | Önce (ön yükleme) | Dalga 1 ön yükleme | KB | Adıyla çağır |
+|---|---|---|---|---|---|
+| ADMIN | araştırmacı | codegraph, venthub-architecture | codegraph | 5,4 | codebase-navigation, web-platform-baseline, testing |
+| ADMIN | uygulayıcı | i18n-conventions, venthub-architecture, vercel-composition-patterns | tdd, testing, typescript-strict | 31,1 | vercel-react-best-practices, ui-ux-pro-max, debugging, react-modern, observability, api-design, incremental-implementation, i18n-conventions, vercel-composition-patterns |
+| ADMIN | çürütücü | plan-challenger, supabase-security | aynı | 31,8 | chimera, bug-hunter, security-scanner, data-governance, testing |
+| ADMIN | doğrulayıcı | verify-before-done, web-design-guidelines, webapp-testing, accessibility | verify-before-done, testing | 30,4 | code-review, web-design-guidelines, webapp-testing, accessibility |
+| SATIŞ | araştırmacı | codegraph | codegraph | 5,4 | research-web, codebase-navigation, testing |
+| SATIŞ | uygulayıcı | create-migration, testing | tdd, testing, payments-webhooks | 29,9 | supabase, debugging, typescript-strict, api-design, incremental-implementation |
+| SATIŞ | çürütücü | plan-challenger, supabase-security | aynı | 31,8 | chimera, bug-hunter, security-scanner, data-governance, testing, payments-webhooks |
+| SATIŞ | doğrulayıcı | verify-before-done, webapp-testing, code-review | verify-before-done, testing | 30,4 | payments-webhooks, webapp-testing, code-review |
+| ÜRÜN | araştırmacı | codegraph, investigate, venthub-architecture | codegraph, investigate | 11,4 | codebase-navigation, web-platform-baseline, testing |
+| ÜRÜN | uygulayıcı | i18n-conventions, venthub-tasarim-dili, venthub-architecture | tdd, testing, react-modern | 33,5 | vercel-composition-patterns, vercel-react-best-practices, threejs-webgl-performance, debugging, typescript-strict, observability, incremental-implementation, i18n-conventions, venthub-tasarim-dili |
+| ÜRÜN | çürütücü | plan-challenger, supabase-security | aynı | 31,8 | chimera, bug-hunter, testing |
+| ÜRÜN | doğrulayıcı | verify-before-done, accessibility, web-design-guidelines, webapp-testing | verify-before-done, testing | 30,4 | code-review, web-performance, accessibility, web-design-guidelines, webapp-testing |
+| TASARIM | araştırmacı | venthub-tasarim-dili | aynı | 11,3 | web-platform-baseline, testing |
+| TASARIM | uygulayıcı | typography, venthub-tasarim-dili, react-modern | tdd, testing, venthub-tasarim-dili | 32,2 | ui-ux-pro-max, design-dna, incremental-implementation, typography, react-modern, typescript-strict |
+| TASARIM | çürütücü | plan-challenger, web-design-guidelines | aynı | 21,6 | testing, accessibility |
+| TASARIM | doğrulayıcı | verify-before-done, accessibility, webapp-testing | testing, accessibility | 31,9 | panel-gezinme, site-gorsel-inceleme, site-yolculuk-denetimi, verify-before-done, webapp-testing |
+
+Gerekçeler:
+
+- **testing, tdd:** plan §5'in kapıları (tip, axe, i18n parite, rota, sunucu HTML, fiyat sızıntısı, sözleşme testleri, görsel karşılaştırma, yetki, migration) test önce yazılan işle kapanır.
+- **typescript-strict (ADMIN):** belge/cari/stok alan kodu saf TypeScript; any yasağı plan §2.2.
+- **payments-webhooks (SATIŞ):** `lib/odeme` ve ödeme gövdesi sözleşmesi; HMAC, idempotency, tekilleştirme kuralları doğrudan uyuyor.
+- **react-modern (ÜRÜN):** RSC yükleyicileri; React 19 ve RSC sınırı kuralları uyuyor (dosyadaki token yolu bayat, aşağıda).
+- **accessibility (TASARIM doğrulayıcı):** çerez bandı kontrastı ve DS a11y, axe kapısı §5.2.
+- **Ön yüklemeden adıyla çağıra inenler:** i18n-conventions, web-design-guidelines, accessibility (TASARIM dışı), vercel-composition-patterns, typography, code-review, webapp-testing. Dalga 1'de sayfa yazılmıyor; Dalga 2 başında yeniden bütçelenir.
+- **Dört rolden tamamen çıkanlar:** venthub-architecture (eski `src/components`, `src/views`, `src/lib/services` yapısını anlatıyor; yeni site `apps/site`), create-migration (Dalga 1'de migration yalnız ALTYAPI'nın, kural 13), canary ve benchmark (yayın sonrası izleme; Dalga 1 kapıları CI'da).
+
+Bütçe: hepsi 35 KB altında, en fazla 3 skill. Bu turda ölçülen eski durum: ADMIN ve ÜRÜN doğrulayıcı setleri diskte 35,6 KB ile tavanı aşıyordu (JSON 34,9 yazıyordu); SATIŞ uygulayıcı, SATIŞ doğrulayıcı ve TASARIM doğrulayıcının toplamKB alanı onYukle toplamıyla tutmuyordu. Üretici (`scripts/belge/ajan-tanimi-uret.cjs`) bütçeyi JSON'daki kb'den okuyor, diskten değil; bu ayrı iş olarak OPS'a önerildi.
+
+tdd kullanıcı düzeyi skill'dir (`~/.claude/skills/tdd`, `~/.agents/skills/tdd` bağı; proje ağacında yok): `KULLANICI_DUZEYI` ve `DIS_BAGIMLILIK` tablosuna eklendi. Alt ajana ön yüklendiği canlı **ölçülemedi** (11 Aralık, `claude -p` oturumunun süresi dolmuştu); ilk Dalga 1 uygulayıcı çağrısında doğrulanır. tdd metni CONTEXT.md'yi (emekli) ve projede olmayan `codebase-design` skill'ini anıyor; müdür, test sınırlarını (plan §5.7) görev metninde verir.
+
+Bayat yol uyarısı (içerik değişmedi, skill-creator ile ayrı iş): i18n-conventions (`src/i18n/dictionaries/*.ts`; yeni site tek `tr.json`/`en.json`, plan §2.7), venthub-tasarim-dili ve react-modern (`src/design-system/tokens.js`; yeni site `apps/site/styles/tokens/`, §2.6), supabase-security (`middleware.ts`, Edge; yeni site `proxy.ts`, Node, §2.10). Kurallar geçerli, dosya yolları değil.
+
+Eksik skill adayları (yazımı yalnız skill-creator ile, ayrı kart):
+
+| Ad | Gerekçe | Plan |
+|---|---|---|
+| yeni-site-kapilari | §5'in on kapısını tek kontrol listesinde toplar; dört rolün doğrulayıcısına ön yük adayı | §5 |
+| yeni-site-sozlesme-testi | ödeme gövdesi, misafir teklif, kupon, hesabım sözleşme testleri ve tazeleme eşliği | §5.7 |
+| gorsel-karsilastirma | 1440/390 ekran görüntüsü, sabit veri, piksel eşiği; webapp-testing piksel farkı yapmıyor | §5.8 |
+| fiyat-sizinti-kapisi | teklif kipinde fiyatın anonim RSC yükünde ve RPC'de olmadığını tarar | §5.6 |
+| i18n-parite (ya da i18n-conventions güncellemesi) | tr.json/en.json anahtar eşitliği, boş değer, sabit metin | §5.3, §2.7 |
+
+Rol kartı Yetenek satırı HARİTA'nın (`scripts/belge/rol-karti-uret.cjs`); bu tabloyla uyumlu tutulması HARİTA'ya iletildi.
+
