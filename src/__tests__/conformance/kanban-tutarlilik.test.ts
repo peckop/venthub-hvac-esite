@@ -174,6 +174,49 @@ describe('INV-KANBAN-TUTARLILIK-6 · ARC-402: PR-farkındalıklı bayatlık', ()
     expect(s.onarilan.map((o) => o.islem)).toEqual(['etiket-recep-bekliyor'])
   })
 
+  it('B1 (denetçi): gerçek bekleyen kartın etiketi DÜŞMEZ: tek notta soru+cevap, soru cümlesinde cevap kalıbı, şartlı anlatım, sonra gelen yeni soru', () => {
+    const bekleyen = (...icerik: string[]) => ac({ labels: ['recep-bekliyor'], notes: icerik.map((content, i) => ({ content, createdAt: `2026-12-12T0${i + 1}:00:00Z` })) })
+    expect(ihl(bekleyen("Recep onayladı; Recep'te: yeni soru var"))).toEqual([])
+    expect(ihl(bekleyen("Recep'e sor: Recep onayladı mı?"))).toEqual([])
+    expect(ihl(bekleyen('Design kararı verdi mi? Recep onayladı mı'))).toEqual([])
+    expect(ihl(bekleyen('Recep cevabı: evet', "Recep'in onayı gerekiyor yeni konu"))).toEqual([])
+    expect(ihl(bekleyen("Recep cevabı: tamam. Recep'te: ikinci soru"))).toEqual([])
+    expect(ihl(bekleyen('Recep onaylarsa; Design kabul etti'))).toEqual([])
+    expect(ihl(bekleyen("REC-425 kapsamında Design önerisini kabul etti, Recep'te: son karar"))).toEqual([])
+    expect(ihl(bekleyen('Recep henüz karar vermedi'))).toEqual([])
+    // temiz cevap hâlâ yakalanır
+    expect(ihl(bekleyen("Recep'te: menü yeri?", 'Recep cevabı: Ürünler altında'))).toEqual(['recepCevapli'])
+  })
+
+  it('B1 (denetçi): not sırası createdAt\'in ZAMANINA göre (saat dilimi farkı), dizge sırasına göre değil; sıralama satırı sabotajı', () => {
+    const k = ac({
+      labels: ['recep-bekliyor'],
+      notes: [
+        { content: 'Recep cevabı: evet', createdAt: '2026-12-12T10:00:00Z' },
+        { content: "Recep'te: yeni soru", createdAt: '2026-12-12T12:30:00+03:00' }, // 09:30Z: cevaptan ÖNCE
+      ],
+    })
+    expect(ihl(k)).toEqual(['recepCevapli']) // soru cevaptan önce (UTC): cevap soruyu izliyor
+    const ters = { ...k, notes: [k.notes![0], { content: "Recep'te: yeni soru", createdAt: '2026-12-12T14:30:00+03:00' }] } // 11:30Z: cevaptan SONRA
+    expect(ihl(ters)).toEqual([])
+  })
+
+  it('B2 (denetçi): bağlam satırı ve «kapanmıyor» notu PR sayılmaz; «Not:» ile başlayan satır SAYILIR; PRD/Profil/Priz/print sayılmaz; ReDoS tavanı', () => {
+    expect(prNo({ description: 'KAYNAK: PR #2734 denetçi\nÖNCEKİ ÇALIŞMA: PR 2735\nNE: PR 2736 bekleniyor' })).toEqual([2736])
+    expect(prNo({ notes: [{ content: 'PR #2837 birleşti. KART KAPANMIYOR: (a) açık' }, { content: 'PR 2900' }] })).toEqual([2900])
+    expect(prNo({ description: 'Not: PR 2734 birleşti' })).toEqual([2734])
+    expect(prNo({ description: 'PRD 2026, Profil 500 mm, Priz 220, print 120, PROJE 2800' })).toEqual([])
+    expect(prNo({ description: "PR'ı 2734 ve PR 2735, PR 2734 ve 12 kart" }).sort()).toEqual([2734, 2735])
+    const t0 = Date.now()
+    prNo({ description: 'PR' + ' '.repeat(60_000) + 'x' })
+    expect(Date.now() - t0).toBeLessThan(500)
+  })
+
+  it('B3: createdAt yoksa PR birleşmesi bayrak kaldırmaz (taşınan kartta gürültü yok)', () => {
+    const k = { ...ac({ description: 'PR #2734' }), createdAt: undefined }
+    expect(ihl(k, birlesti([2734, '2026-12-02T10:00:00Z']))).toEqual([])
+  })
+
   it('(c) 3 günü aşan in_progress/recep-bekliyor bayat (yalnız rapor); son not sayacı sıfırlar; üç gün içinde yeşil', async () => {
     const eski = '2026-12-08T09:00:00Z'
     expect(ihl(ac({ status: 'in_progress', columnId: 'in_progress', updatedAt: eski }))).toEqual(['bayatBekliyor'])

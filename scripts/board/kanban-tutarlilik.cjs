@@ -55,35 +55,50 @@ const BAYAT_GUN = 3
  */
 // Kaynak/bağlam atfı PR'ı kartın bitişini göstermez (kartın doğduğu denetçi PR'ı, önceki iş): bu başlıklı açıklama satırları atlanır;
 // «KART KAPANMIYOR/kapanmıyor» diyen not (sahibi kasten açık tutuyor) sayılmaz. 12 Aralık ilk koşu: 105 uyarının çoğu bu gürültüydü.
-const BAGLAM_SATIRI = /^\s*(?:KAYNAK(?:\/CETVEL)?|ÖNCEKİ ÇALIŞMA|KİM İSTEDİ|GEREKÇE|SORUN|YÖNTEM|Not)\b/iu
+const BAGLAM_SATIRI = /^\s*(?:KAYNAK(?:\/CETVEL)?|ÖNCEKİ ÇALIŞMA|KİM İSTEDİ|GEREKÇE|SORUN|YÖNTEM)\s*:/iu
+const HARF = '(?<![\\p{L}\\d])'
+// `PR` ayrı sözcük olmalı (PRD, Profil, Priz, print sayılmaz); araya en çok 8 boşluk/NBSP (ReDoS tavanı); numara 3-5 hane.
+const PR_ARA = new RegExp(
+  `${HARF}PR(?:'[\\p{L}]{1,4})?(?![\\p{L}\\d])[\\s\\u00a0]{0,8}#?[\\s\\u00a0]{0,8}(\\d{3,5})((?:[\\s\\u00a0]{0,8}(?:[/,&]|ve)[\\s\\u00a0]{0,8}#?\\d{3,5}){0,8})`,
+  'giu',
+)
 function prNumaralari(t) {
   const aciklama = typeof (t && t.description) === 'string' ? t.description.split(/\r?\n/).filter((s) => !BAGLAM_SATIRI.test(s)).join('\n') : ''
   const notlar = (Array.isArray(t && t.notes) ? t.notes.map((n) => n && n.content) : []).filter((x) => typeof x === 'string' && !/kapanm[ıi]yor/iu.test(x))
   const metin = [aciklama, ...notlar].join('\n')
   const bulunan = new Set()
-  const ara = /\bPR(?:'?[a-zçğıöşü]{0,4})?[\s ]*#?[\s ]*(\d{2,5})((?:[\s ]*(?:[/,&]|ve)[\s ]*#?\d{2,5})*)/gi
-  for (const m of metin.matchAll(ara)) {
+  for (const m of metin.matchAll(PR_ARA)) {
     bulunan.add(Number(m[1]))
-    for (const x of (m[2] || '').matchAll(/\d{2,5}/g)) bulunan.add(Number(x[0]))
+    for (const x of (m[2] || '').matchAll(/\d{3,5}/g)) bulunan.add(Number(x[0]))
   }
-  for (const m of metin.matchAll(/\/pulls?\/(\d{2,5})/g)) bulunan.add(Number(m[1]))
+  for (const m of metin.matchAll(/\/pulls?\/(\d{3,5})/g)) bulunan.add(Number(m[1]))
   return [...bulunan]
 }
 
-const RECEP_SORULDU = /Recep'te:|Recep'e (?:sor|git)|Onayında|Önerim:|karar bekl/i
+// SORU kalıpları: bu notlar Recep'e soru ya da bekleme beyanıdır, ASLA cevap sayılmaz (soru işareti dahil).
+const RECEP_SORULDU = /Recep'te\s*:|Recep'e\s+(?:sor|git)|Recep'in\s+(?:onay|karar|cevab)|Onayında|Önerim\s*:|karar\s+bekl|cevap\s+bekl|\?/iu
+// Şartlı/olumsuz anlatım cevap değildir.
+const RECEP_SARTLI = /(?:onaylarsa|isterse|olursa|verirse|ederse|henüz|onaylamadı|vermedi|bekliyor)/iu
 // JS `\b` yalnız ASCII sözcük sınırıdır: «onayladı» sonundaki `ı` ile bozulur; bu yüzden harf lookahead'i ve `u` bayrağı.
 const RECEP_CEVAPLADI =
-  /(?<![\p{L}\d])(?:Recep|REC-425)(?![\p{L}\d])[^.\n]{0,80}?(?:cevap(?:ladı|ı| verdi)|onayladı|onay verdi|karar(?:ı)? verdi|evet dedi|hayır dedi|reddetti|kabul etti)(?![\p{L}\d])|(?<![\p{L}\d])Recep\s*(?:cevabı|kararı|sözü)\s*[:-]/iu
+  /(?<![\p{L}\d])(?:Recep|REC-425)(?![\p{L}\d])[^.\n;,?]{0,60}?(?:cevap(?:ladı|ı| verdi)|onayladı|onay verdi|karar(?:ı)? verdi|evet dedi|hayır dedi|reddetti|kabul etti)(?![\p{L}\d])|(?<![\p{L}\d])Recep\s*(?:cevabı|kararı|sözü)\s*[:-]/iu
 
-/** En son anılan sıraya göre: Recep'e soruldu mu, cevap geldi mi? Cevap soruyu izliyorsa (ya da soru yoksa) true. Saf. */
+/**
+ * Recep cevabı en son soruyu izliyor mu? YALNIZ temiz cevap notu sayılır: soru kalıbı/soru işareti/şartlı anlatım taşıyan not cevap SAYILMAZ
+ * (denetçi B1: tek notta soru+cevap, soru cümlesinde «onayladı mı?», «onaylarsa» gerçek bekleyen kartın etiketini düşürüyordu).
+ * Sıra createdAt'in Date.parse değerine göre (saat dilimi farkı), zaman yoksa dizi sırası. Saf.
+ */
 function recepCevapladiMi(t) {
   const notlar = (Array.isArray(t.notes) ? t.notes : []).filter((n) => n && typeof n.content === 'string')
-  const sirali = [...notlar].sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+  const sirali = notlar
+    .map((n, i) => ({ n, i, ts: Date.parse(n.createdAt) }))
+    .sort((a, b) => (Number.isFinite(a.ts) && Number.isFinite(b.ts) && a.ts !== b.ts ? a.ts - b.ts : a.i - b.i))
+    .map((x) => x.n)
   let soru = -1
   let cevap = -1
   sirali.forEach((n, i) => {
-    if (RECEP_CEVAPLADI.test(n.content)) cevap = i
-    else if (RECEP_SORULDU.test(n.content)) soru = i
+    if (RECEP_SORULDU.test(n.content)) soru = i
+    else if (!RECEP_SARTLI.test(n.content) && RECEP_CEVAPLADI.test(n.content)) cevap = i
   })
   return cevap >= 0 && cevap > soru
 }
@@ -129,7 +144,7 @@ function ihlaller(t, simdi = new Date(), baglam = {}) {
     const acilis = Date.parse(t.createdAt)
     const var_ = prNumaralari(t).some((n) => {
       const m = Date.parse(baglam.prBirlesti.get(n))
-      return Number.isFinite(m) && (!Number.isFinite(acilis) || m >= acilis)
+      return Number.isFinite(m) && Number.isFinite(acilis) && m >= acilis
     })
     if (var_) o.push('prBirlesmisAcik')
   }
@@ -234,19 +249,23 @@ function argumanlar(argv) {
 }
 
 const PR_SORGU_TAVANI = 200
+const PR_SORGU_SURESI_MS = 120_000
 
 /** Açık kartlarda anılan PR'ların birleşme zamanı: Map<no, merged_at>. gh yoksa/başarısızsa o PR atlanır (fail-open). */
 function prBirlesmeHaritasi(kartlar, calistirGh) {
   const sor =
     calistirGh ||
     ((no) => {
-      const r = require('node:child_process').spawnSync('gh', ['api', `repos/peckop/venthub-hvac-esite/pulls/${no}`, '--jq', '.merged_at'], { encoding: 'utf8', timeout: 15000 })
+      const r = require('node:child_process').spawnSync('gh', ['api', `repos/peckop/venthub-hvac-esite/pulls/${no}`, '--jq', '.merged_at'], { encoding: 'utf8', timeout: 8000 })
       return r.status === 0 ? String(r.stdout).trim() : ''
     })
   const adaylar = new Set()
   for (const t of kartlar) if (!bitmisMi(t) && t.status !== 'archived') for (const n of prNumaralari(t)) adaylar.add(n)
   const harita = new Map()
+  // Toplam süre tavanı (denetçi B4): sıralı gh çağrıları en kötü 200 x 8 sn = 27 dk sürmesin; süre dolunca kalan PR'lar sorulmaz.
+  const bitis = Date.now() + PR_SORGU_SURESI_MS
   for (const n of [...adaylar].slice(0, PR_SORGU_TAVANI)) {
+    if (Date.now() > bitis) break
     const m = sor(n)
     if (m && m !== 'null' && Number.isFinite(Date.parse(m))) harita.set(n, m)
   }
