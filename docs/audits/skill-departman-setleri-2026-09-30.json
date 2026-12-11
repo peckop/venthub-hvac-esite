@@ -233,7 +233,7 @@
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 18.9,
+   "toplamKB": 23.7,
    "adiylaCagir": [
     {
      "ad": "debugging",
@@ -323,7 +323,7 @@
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 23.3,
+   "toplamKB": 29.4,
    "adiylaCagir": [],
    "bekleyen": [
     {
@@ -465,7 +465,7 @@
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 23.3,
+   "toplamKB": 29.4,
    "adiylaCagir": [],
    "bekleyen": []
   },
@@ -584,7 +584,7 @@
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 18.9,
+   "toplamKB": 23.7,
    "adiylaCagir": [
     {
      "ad": "supabase",
@@ -683,7 +683,7 @@
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 23.3,
+   "toplamKB": 29.4,
    "adiylaCagir": [
     {
      "ad": "payments-webhooks",
@@ -758,7 +758,7 @@
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 13.9,
+   "toplamKB": 19.4,
    "adiylaCagir": [
     {
      "ad": "dizin-takip",
@@ -812,7 +812,7 @@
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 23.3,
+   "toplamKB": 29.4,
    "adiylaCagir": [
     {
      "ad": "accessibility",
@@ -1098,7 +1098,7 @@
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 23.3,
+   "toplamKB": 29.4,
    "adiylaCagir": [],
    "bekleyen": []
   },
@@ -1943,7 +1943,7 @@
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 19.4,
+   "toplamKB": 24.9,
    "adiylaCagir": [],
    "bekleyen": []
   },

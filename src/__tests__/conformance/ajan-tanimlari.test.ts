@@ -29,7 +29,8 @@ type Roller = Record<string, { gorev: string; dosyalar: string }>
 type Uretici = {
   uret: (s: Setler) => Record<string, string>
   tanim: (s: Satir) => string
-  sorunlar: (s: Setler, etkinMi: (ad: string) => boolean, kd: Set<string>) => string[]
+  sorunlar: (s: Setler, etkinMi: (ad: string) => boolean, kd: Set<string>, diskKB?: (ad: string) => number | null) => string[]
+  diskBoyutuKB: (kok: string, ad: string) => number | null
   dosyaAdi: (d: string, t: string) => string
   uretPencere: (s: Setler, roller: Roller) => Record<string, string>
   PENCERE_DEPARTMANLARI: string[]
@@ -95,7 +96,7 @@ describe('INV-AJAN-TANIM-1 — mandal', () => {
   })
 
   it('tablonun kendisi üretim kurallarına uyuyor (boş ön yükleme yok, bütçe ve sayı sınırı, bilinen skill)', () => {
-    expect(uretici.sorunlar(setler, etkinMi, uretici.KULLANICI_DUZEYI)).toEqual([])
+    expect(uretici.sorunlar(setler, etkinMi, uretici.KULLANICI_DUZEYI, (ad) => uretici.diskBoyutuKB(kok, ad))).toEqual([])
   })
 })
 
@@ -294,6 +295,29 @@ describe('INV-AJAN-TANIM-1 — ayırt edicilik (sorunlar bilerek bozulmuş girdi
       if (x) x.onYukle = [{ ad: 'codegraph', kb: k.kural.onYuklemeButceKB + 5 }]
     })
     expect(s.some((x) => /KB >/.test(x))).toBe(true)
+  })
+
+  it('ARC-407: bütçe JSON kb yerine diskten ölçülür (JSON eskirse aşım gizlenmez); diskte yoksa JSON kb esas', () => {
+    const k = kopya()
+    const x = k.setler.find((r) => r.uret)
+    if (x) x.onYukle = [{ ad: 'codegraph', kb: 1 }] // JSON 1 KB diyor
+    const hep = (kb: number | null) => () => kb
+    expect(uretici.sorunlar(k, etkinMi, uretici.KULLANICI_DUZEYI, hep(k.kural.onYuklemeButceKB + 5)).some((s) => /KB >/.test(s))).toBe(true)
+    expect(uretici.sorunlar(k, etkinMi, uretici.KULLANICI_DUZEYI, hep(null)).some((s) => /KB >/.test(s))).toBe(false)
+    expect(uretici.sorunlar(k, etkinMi, uretici.KULLANICI_DUZEYI, hep(1)).some((s) => /KB >/.test(s))).toBe(false)
+  })
+
+  it('ARC-407: toplamKB onYukle kb toplamıyla tutmazsa yakalar; tutuyorsa sessiz', () => {
+    const s = bozuk((k) => {
+      const x = k.setler.find((r) => r.uret && r.onYukle.length > 0)
+      if (x) (x as Satir & { toplamKB: number }).toplamKB = x.onYukle.reduce((t, o) => t + o.kb, 0) + 3
+    })
+    expect(s.some((x) => /toplamKB .* ≠ onYukle kb toplamı/.test(x))).toBe(true)
+  })
+
+  it('ARC-407: diskBoyutuKB var olan skill için sayı, olmayan için null verir (CRLF sayılmaz)', () => {
+    expect(uretici.diskBoyutuKB(kok, 'codegraph')).toBeGreaterThan(0)
+    expect(uretici.diskBoyutuKB(kok, 'yok-boyle-bir-skill')).toBeNull()
   })
 
   it('etkin ağaçta ve bilinen kullanıcı düzeyi listesinde olmayan skill adını yakalar (yazım hatası)', () => {

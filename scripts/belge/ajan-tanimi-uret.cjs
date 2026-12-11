@@ -286,8 +286,9 @@ function uretPencere(setler, roller) {
  * @param {object} setler
  * @param {(ad: string) => boolean} etkinMi `.claude/skills` altında var mı
  * @param {Set<string>} kullaniciDuzeyi etkin ağaç dışında bilinen skill adları (kullanıcı/eklenti düzeyi)
+ * @param {(ad: string) => number|null} [diskKB] skill'in diskteki KB'si (CRLF'siz); okunamazsa null (JSON `kb`'ye düşülür)
  */
-function sorunlar(setler, etkinMi, kullaniciDuzeyi) {
+function sorunlar(setler, etkinMi, kullaniciDuzeyi, diskKB = () => null) {
   const s = []
   const sinir = setler.kural || {}
   const adlar = new Set()
@@ -299,8 +300,16 @@ function sorunlar(setler, etkinMi, kullaniciDuzeyi) {
     if (x.uret && !(x.onYukle || []).length) s.push(`${ad}: uret:true ama onYukle boş`)
     if (!x.uret && (x.onYukle || []).length) s.push(`${ad}: uret:false ama onYukle dolu`)
     if (x.uret && sinir.enFazlaOnYukle && x.onYukle.length > sinir.enFazlaOnYukle) s.push(`${ad}: ${x.onYukle.length} skill > ${sinir.enFazlaOnYukle}`)
-    const kb = (x.onYukle || []).reduce((t, o) => t + (o.kb || 0), 0)
+    // ARC-407: bütçe diskten ölçülür (JSON `kb` eskiyebilir: 11 Aralık'ta ADMIN/URUN doğrulayıcı diskte 35,6 iken JSON 34,9 diyordu);
+    // diskte okunamayan (kullanıcı düzeyi) skill JSON `kb`'sine düşer.
+    const kb = (x.onYukle || []).reduce((t, o) => {
+      const d = diskKB(o.ad)
+      return t + (d == null ? o.kb || 0 : d)
+    }, 0)
     if (x.uret && sinir.onYuklemeButceKB && kb > sinir.onYuklemeButceKB + 0.05) s.push(`${ad}: ${kb.toFixed(1)} KB > ${sinir.onYuklemeButceKB}`)
+    // toplamKB onYukle `kb` toplamıyla tutmalı (6 sette tutmuyordu, kapı alanı hiç okumuyordu)
+    const jsonKb = (x.onYukle || []).reduce((t, o) => t + (o.kb || 0), 0)
+    if (x.uret && x.toplamKB != null && Math.abs(x.toplamKB - jsonKb) > 0.15) s.push(`${ad}: toplamKB ${x.toplamKB} ≠ onYukle kb toplamı ${jsonKb.toFixed(1)}`)
     // Ad çakışması: `supabase` ve `scrape` hangi kaynağa çözüldüğü ölçülmedi (YETENEK belgesi); ön yüklenemez.
     for (const o of x.onYukle || []) if (AD_CAKISMASI.has(o.ad)) s.push(`${ad}: "${o.ad}" ad çakışması var, ön yüklenemez`)
     for (const o of x.onYukle || []) if (!etkinMi(o.ad) && !kullaniciDuzeyi.has(o.ad)) s.push(`${ad}: ön yüklenen "${o.ad}" etkin ağaçta ve bilinen kullanıcı düzeyi listesinde yok`)
@@ -313,6 +322,15 @@ function sorunlar(setler, etkinMi, kullaniciDuzeyi) {
  * skill listesinde görülür). Mekanik doğrulama (alan geçerli mi, gövde bağlama giriyor mu) ARAÇ'ın işidir.
  */
 const KULLANICI_DUZEYI = new Set(['webapp-testing', 'accessibility', 'search-console', 'pdf', 'tdd'])
+
+/** `.claude/skills/<ad>/SKILL.md` boyutu KB (CRLF/LF farkından bağımsız); dosya yoksa null. */
+function diskBoyutuKB(kok, ad) {
+  try {
+    return Buffer.byteLength(fs.readFileSync(path.join(kok, '.claude', 'skills', ad, 'SKILL.md'), 'utf8').replace(/\r/g, '')) / 1024
+  } catch {
+    return null
+  }
+}
 
 function main() {
   const kok = path.resolve(__dirname, '..', '..')
@@ -348,7 +366,7 @@ function main() {
     }
   }
   const etkinMi = (ad) => fs.existsSync(path.join(kok, '.claude', 'skills', ad, 'SKILL.md'))
-  const s = sorunlar(setler, etkinMi, KULLANICI_DUZEYI)
+  const s = sorunlar(setler, etkinMi, KULLANICI_DUZEYI, (ad) => diskBoyutuKB(kok, ad))
   for (const x of s) console.error(`SORUN: ${x}`)
   if (yaz) console.log(`${Object.keys(tanimlar).length} tanım yazıldı (${Object.keys(calisanlar).length} çalışan, ${Object.keys(pencereler).length} pencere)`)
   process.exit(fark || s.length ? 1 : 0)
@@ -363,6 +381,7 @@ module.exports = {
   uret,
   tanim,
   sorunlar,
+  diskBoyutuKB,
   dosyaAdi,
   TURLER,
   TUR_MODEL,
