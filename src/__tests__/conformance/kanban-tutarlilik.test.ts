@@ -196,7 +196,7 @@ describe('INV-KANBAN-TUTARLILIK-6 · ARC-402: PR-farkındalıklı bayatlık', ()
     for (const k of ['Recep cevabı: evet', 'Recep cevabı: hayır', 'Recep cevabı: tamam, Ürünler altında', 'Recep onayladı', 'Recep kararı: olur'])
       expect(ihl(soruSonra(k)), k).toEqual(['recepCevapli'])
     // tur 3: karar sözcüğüyle başlayıp olumsuz/şartlı bitenler cevap DEĞİL; soru notu olmayan kartta cevap sayılmaz
-    for (const k of ['Recep cevabı: tamam değil, bekle', 'Recep cevabı: olur mu belli değil', 'Recep cevabı: ret edilirse', 'Recep cevabı: ret gelirse kapat', 'Recep cevabı: uygun görülmedi', 'Recep cevabı: kabul edilmedi', 'OPS: Recep cevabı: tamam, ama PR hâlâ açık'])
+    for (const k of ['Recep cevabı: tamam değil, bekle', 'Recep cevabı: olur mu belli değil', 'Recep cevabı: ret edilirse', 'Recep cevabı: ret gelirse kapat', 'Recep cevabı: uygun görülmedi', 'Recep cevabı: kabul edilmedi', 'OPS: Recep cevabı: tamam, ama PR hâlâ açık', 'Recep cevabı: evet demedi', 'Recep cevabı: olur denmedi', 'Recep cevabı: evet. Yeni konu: Recep önce bakmalı', 'Recep cevabı: hayır, vazgeçti; yerine yeni karar gerekiyor'])
       expect(ihl(soruSonra(k)), k).toEqual([])
     expect(ihl(ac({ labels: ['recep-bekliyor'], notes: [{ content: 'Recep cevabı: evet', createdAt: '2026-12-12T02:00:00Z' }] }))).toEqual([])
     // cevaptan SONRA herhangi bir not düşerse otomatik onarım susar (insan görsün)
