@@ -90,4 +90,4 @@
 - ADMIN: §4 Admin sütunundaki cari, stok, servis, ön muhasebe ve yönetim ekranları (PanelKullanicilar dahil); kod `apps/site/lib/alan/belge.ts`, `cari.ts`, `stok.ts`.
 - Belge numarası: kodun sahibi ADMIN (`lib/alan/belge.ts`); SATIS yalnız çağırır, değiştirmek isterse ADMIN'e yazar. Numaralandırma cetveli değişirse MUHASEBE okur.
 - Eski admin ekranları (sipariş, iade, kupon, kullanıcı) yeni panelde yok; K16 kararına göre eski uygulamada `/admin` yolunda yaşar ve eski düzene aittir. Yeni karşılık yazılırsa sipariş, iade ve kupon SATIS'a, kullanıcı ADMIN'e gider; K16 kapanışında ayrı kartla açılır.
-- Ortak bileşenler (DataTable, kabuk ve benzerleri) TASARIM'ındır; ADMIN ve SATIS yalnız kullanır.
+- Ortak bileşenler (DataTable ve benzerleri) ve kabuk görünüşü TASARIM'ındır; kabuk kodu URUN'da, panel kabuğu kodu ADMIN'de; ADMIN ve SATIS yalnız kullanır.

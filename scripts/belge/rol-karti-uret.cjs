@@ -319,6 +319,22 @@ const ERP_KAYDI_KURALI = [
 ].join('\n')
 
 /**
+ * YENİ SİTE DALGA 1 (HRT-158, OPS emri 11 Aralık, Recep onaylı): dört sayfa yazan departmanın Dalga 1 işi ve test-önce kuralı.
+ * Kaynak docs/plans/yeni-site-ortak-temel-2026-12-10.md §4 Dalga tablosu. Kartlar tavanda olduğu için ayrıntı kurallar dosyasına girer.
+ */
+const YENI_SITE_DALGA1_ROLLERI = ['URUN', 'TASARIM', 'ADMIN', 'SATIS']
+const YENI_SITE_DALGA1_KURALI = [
+  '## Yeni site Dalga 1 (HRT-158)',
+  '- Kaynak: `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §4 Dalga tablosu ve §2.3-2.5; `docs/standards/yeni-site-standard.md` Y1, Y15, Y16.',
+  '- Vitrin rota ağacı `apps/site/app/[lang]/(vitrin)/` URUN kartında desen olarak yazılmaz: içinde sepet, ödeme ve teklif rotaları SATIS\'ın, rota düzenleri (`layout.tsx`) ALTYAPI\'nın (yeni-site-standard Y1); kalan vitrin sayfalarına (plan §4 Ürün sütunu) URUN yazar.',
+  '- URUN: katalog okuma servisleri (`lib/services/katalog*`) ve RSC yükleyicileri (yeni `katalog_*`, gölge DB\'de `adres.json` tohumu), `vitrin_fiyat` süzgeci; vitrin rotaları `apps/site/app/[lang]/(vitrin)/`, kabuk kodu `components/kabuk/`. Dalga 2-4 vitrin sayfaları §4\'te. İşe başlarken `urun-yapisal-veri-standard` §2 ve `rendering-cache-standard` okunur. Eski vitrin (`src/`) G gününe kadar URUN\'da kalır; silinmesi plan §4 Dalga 6 (G+14..G+21).',
+  '- TASARIM: DS çekirdek grupları (shell, button, form, surface, navigation, data; 79 bileşen) `apps/site/components/ds/`, iki kabuğun (SiteShell, PanelShell) görünüşü ve çerez bandı; token `styles/tokens/` elle düzenlenmez, `token-kopyala.mjs` üretir, kaynak arşivdir (Y15). Kabuk kodu URUN\'da, panel kabuğu kodu ADMIN\'de; TASARIM görünüşü verir.',
+  '- ADMIN: `lib/alan/belge.ts`, `cari.ts`, `stok.ts` ve prototip eşlik testleri (Y16 ayna testi); ERP-1 ve ERP-2 taslaklarını ALTYAPI yazar, ADMIN okur.',
+  '- SATIS: 10 sözleşme testinin eksik yarısı (ödeme gövdesi, misafir teklif, kupon, hesabım servisleri) ve `lib/odeme/`.',
+  '- Yetenek (dört rol): tdd ve testing. Test önce: Dalga 1 işi tdd ile yazılır; önce kırmızı test (kural sınaması, sözleşme ya da ayna testi), sonra kod (10 Aralık karar 3).',
+].join('\n')
+
+/**
  * YENİ SİTE SAHİPLİK SINIRI (HRT-154, OPS-684 U4 kararı, 10 Aralık): ADMIN ile SATIS arasındaki ekran ve kod sınırı.
  * Sınır docs/plans/yeni-site-ortak-temel-2026-12-10.md §4 dalga tablosudur. Karta sığmaz (SATIS kartı tavanda), kurallar
  * dosyasına girer; okuyan dört departman: ADMIN, SATIS, TASARIM (ortak bileşen), MUHASEBE (numaralandırma cetveli).
@@ -331,7 +347,7 @@ const YENI_SITE_SINIR_KURALI = [
   '- ADMIN: §4 Admin sütunundaki cari, stok, servis, ön muhasebe ve yönetim ekranları (PanelKullanicilar dahil); kod `apps/site/lib/alan/belge.ts`, `cari.ts`, `stok.ts`.',
   '- Belge numarası: kodun sahibi ADMIN (`lib/alan/belge.ts`); SATIS yalnız çağırır, değiştirmek isterse ADMIN\'e yazar. Numaralandırma cetveli değişirse MUHASEBE okur.',
   '- Eski admin ekranları (sipariş, iade, kupon, kullanıcı) yeni panelde yok; K16 kararına göre eski uygulamada `/admin` yolunda yaşar ve eski düzene aittir. Yeni karşılık yazılırsa sipariş, iade ve kupon SATIS\'a, kullanıcı ADMIN\'e gider; K16 kapanışında ayrı kartla açılır.',
-  '- Ortak bileşenler (DataTable, kabuk ve benzerleri) TASARIM\'ındır; ADMIN ve SATIS yalnız kullanır.',
+  '- Ortak bileşenler (DataTable ve benzerleri) ve kabuk görünüşü TASARIM\'ındır; kabuk kodu URUN\'da, panel kabuğu kodu ADMIN\'de; ADMIN ve SATIS yalnız kullanır.',
 ].join('\n')
 const ICERIK_KURALI = [
   '## İçerik kuralı (HRT-46)',
@@ -511,6 +527,7 @@ function kuralDosyasi(ad) {
     ...(ICERIK_KURALI_ROLLERI.includes(ad) ? [ICERIK_KURALI, ''] : []),
     ...(ERP_KAYDI_ROLLERI.includes(ad) ? [ERP_KAYDI_KURALI, ''] : []),
     ...(YENI_SITE_SINIR_ROLLERI.includes(ad) ? [YENI_SITE_SINIR_KURALI, ''] : []),
+    ...(YENI_SITE_DALGA1_ROLLERI.includes(ad) ? [YENI_SITE_DALGA1_KURALI, ''] : []),
     ...(UNVAN_OLCUM_KURALI_ROLLERI.includes(ad) ? [UNVAN_OLCUM_KURALI, ''] : []),
     ...(OPS_YANIT_KURALI_ROLLERI.includes(ad) ? [OPS_YANIT_KURALI, ''] : []),
   ].join('\n')
@@ -632,9 +649,9 @@ const ROLLER = {
     durum: 'Açık.',
   },
   URUN: {
-    gorev: 'Vitrin: ürün, kategori ve marka sayfaları, arama sonuç sayfası (v3 ARAMA adresi), adres yönlendirmeleri, REC-300 adres paketi, yapısal veri (JSON-LD) üreticisi (GEO-SEO ölçer). Arama sayfasının rota dili satırı ve yönlendirmesi ALTYAPI\'da kalır. İşe başlarken urun-yapisal-veri-standard §2 ve rendering-cache-standard oku.',
-    gorevDegil: '3d/** (3D); çeviri altyapısı ve toplu göç (I18N, vitrin içeriğinin sözlük girişi ÜRÜN\'dür); token ve yazı tipi (TASARIM); ürün verisi (KATALOG); CI (ALTYAPI).',
-    dosyalar: 'src/components/products/** (3d/** hariç: 3D), src/views/category/**, src/data/brands.ts, src/config/markaYonlendirmeleri.mjs, next.config.mjs, docs/plans/rec-300*, src/lib/seo/jsonld.ts, src/lib/seo/indexnow.ts, src/app/_components/aileSayfasi.tsx, src/app/_components/ProductDetailPageView.tsx, src/data/sessizFan/**, src/lib/services/sessizFanKodlari.service.ts, src/components/category/sections/silent-fan/**, apps/site/components/kabuk/**.',
+    gorev: 'Vitrin: ürün, kategori ve marka sayfaları, arama sonuç sayfası (v3 ARAMA adresi), adres yönlendirmeleri, REC-300 adres paketi, yapısal veri (JSON-LD) üreticisi (GEO-SEO ölçer). Arama sayfasının rota dili satırı ve yönlendirmesi ALTYAPI\'da kalır. Yeni site vitrini Dalga 1-4 (kurallar dosyası).',
+    gorevDegil: '3d/** (3D); çeviri altyapısı ve toplu göç (I18N, vitrin içeriğinin sözlük girişi ÜRÜN\'dür); token, yazı tipi, DS (TASARIM); ürün verisi (KATALOG); CI (ALTYAPI).',
+    dosyalar: 'src/components/products/** (3d/** hariç: 3D), src/views/category/**, src/data/brands.ts, src/config/markaYonlendirmeleri.mjs, next.config.mjs, docs/plans/rec-300*, src/lib/seo/jsonld.ts, src/lib/seo/indexnow.ts, src/app/_components/aileSayfasi.tsx, src/app/_components/ProductDetailPageView.tsx, src/data/sessizFan/**, src/lib/services/sessizFanKodlari.service.ts, src/components/category/sections/silent-fan/**, apps/site/components/kabuk/**, apps/site/lib/services/katalog*.',
     yetki: 'Vitrin kodu ve yönlendirme; yayın sonrası canlı ölçüm.',
     yasak: 'Adres şeması değişikliği tek başına Recep\'e sorulur (paketlenmez); canlı veri yazımı Recep kapısıdır.' + ARKA_OFIS_YASAGI,
     yetenek: 'rendering-cache cetveli, i18n-conventions, tarayıcı ölçümü.',
@@ -647,7 +664,7 @@ const ROLLER = {
     dosyalar: 'Panel satış ekranları hariç (SATIS), apps/site/app/[lang]/(panel)/panel/**, apps/site/lib/alan/**, apps/site/components/kabuk/panel-shell.tsx, panel servisleri; src/ altı eski panel (G sonrası; süresi ALT-260 §6, Recep kararı bekliyor), src/views/admin/**, src/components/admin/**, src/app/admin/**, src/hooks/useAdminTable*, src/lib/services/admin*/**.',
     yetki: 'Admin arayüzü ve servis katmanı değişikliği (DI kuralı geçerli).',
     yasak: 'Admin işlemleri admin_audit_log\'a yazılır; yetki kararı yalnız app_metadata\'dan; canlı veri yazımı Recep kapısıdır.' + ARKA_OFIS_YASAGI,
-    yetenek: 'i18n-conventions, useAdminTable kiti, vitest + axe.',
+    yetenek: 'i18n-conventions, useAdminTable kiti, vitest + axe, tdd, testing.',
     durum: 'Açık; işler OPS\'tan gelir.',
   },
   KATALOG: {
@@ -724,7 +741,7 @@ const ROLLER = {
   TASARIM: {
     gorev: 'Tasarımın sahibi: Claude Design ile site ve kiracı paneli (ERP) arasındaki köprü. Design kararlarını kayda geçirir; tasarım sistemini (token, yazı tipi, temel bileşen) koda taşır; site, ürün sayfaları ve kiracı panelinin deneyimini (yerleşim, kabuk, gezinme, etkileşim, süreç akışı, iş aşaması görünürlüğü, görsel tutarlılık) tarayıcıda kullanıcı gözüyle sınar, raporu Design\'a geri bildirim olarak hazırlar, düzeltince yeniden sınar.',
     gorevDegil: 'sayfa, rota, adres, veri, SEO ve kabuk KODU (URUN); yönetici paneli KODU (ADMIN); marka kimliği (MARKA). Bu alanlarda kod yazmaz, tasarım ve deneyim değerlendirmesi yapar.',
-    dosyalar: '`src/design-system/**`, `src/components/ds/**`, `src/index.css`, `tailwind.config.js`, `src/app/layout.tsx` (yazı tipi + `data-gorunum` + `body` sınıfı), `apps/site/styles/**`, `docs/plans/tasarim-kod-plani-v2*`; Design Venthub New `surec/` deneme istek ve rapor dosyaları (depo dışı). Cetvel: marka token eşlemesi; storefront-design URUN\'da.',
+    dosyalar: '`src/design-system/**`, `src/components/ds/**`, `src/index.css`, `tailwind.config.js`, `src/app/layout.tsx` (yazı tipi + `data-gorunum` + `body` sınıfı), `apps/site/styles/**`, apps/site/components/ds/**, `docs/plans/tasarim-kod-plani-v2*`; Design Venthub New `surec/` deneme istek ve rapor dosyaları (depo dışı). Cetvel: marka token eşlemesi; storefront-design URUN\'da.',
     yetki: 'Faz 2a (token köprüsü), Faz 2b ve Faz 3 (DS bileşenleri) kodu; Faz 1 ve 4 için yalnız ölçüm. Design önerisi "öneri"dir, karar sayılmaz.',
     yasak: 'Adres şemasını değiştirmez (karar 118); Faz 2b ve K36 karar 271 kapsamında, bayrak arkasında merge edilir; canlı AÇILIŞ Recep önizleme kabulüyle (Cuma); yeni renk kaynağı açmaz.',
     yetenek: 'venthub-tasarim-dili, design-dna (yalnız Faz 1-2), plan-challenger, typography, accessibility; claude-in-chrome, DesignSync (OPS ve TASARIM; izin değil).',

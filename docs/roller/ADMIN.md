@@ -22,7 +22,7 @@ Admin arayüzü ve servis katmanı değişikliği (DI kuralı geçerli).
 Admin işlemleri admin_audit_log'a yazılır; yetki kararı yalnız app_metadata'dan; canlı veri yazımı Recep kapısıdır. Genel arka ofis modülünü (stok, satınalma, CRM, teknik servis) genişletmek = önce OPS'a sor (karar 181).
 
 ## Yetenek ve araç
-i18n-conventions, useAdminTable kiti, vitest + axe.
+i18n-conventions, useAdminTable kiti, vitest + axe, tdd, testing.
 
 ## Kurallar (17)
 - K1 Plan önce; K2 Tip güvenliği; K3 RLS-first; K4 Monoton durum; K5 Audit izi; K7 i18n; K9 MVVM/Gateway; K10 Design token; K11 content-auto; K12 focus-visible; K14 Suspense sınırı; K21 React Compiler (geçiş, uyarı); K22 React.cache (geçiş, katı); K24 Tenant izolasyonu; K26 app_metadata; K27 Feature flag / RSC; K31 super_admin pivotu.
