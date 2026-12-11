@@ -1,0 +1,196 @@
+import type { Database } from '@db/database.types'
+
+/**
+ * Katalog vitrin satır tipleri ve kolon izin listeleri (URN-188 D1, yeni site Dalga 1).
+ * Cetvel: docs/standards/yeni-site-standard.md Y16; docs/standards/rendering-cache-standard.md §2 (fiyat RSC yükünde
+ * taşınmaz); migration `20261208090000_katalog_tablolari_m1.sql` (okuma politikası) ve `20261208120000_katalog_yukle_m2.sql`
+ * §11 (iç kolon kilidi).
+ *
+ * Neden izin listesi: M2 §11'de anon ve authenticated için tablo düzeyi SELECT geri alındı, yalnız iç olmayan kolonlara
+ * kolon düzeyi SELECT verildi. Yani `select('*')` 42501 (yetki yok) verir ve `kaynak` ile `*_kaynak` kolonları okunamaz.
+ * Her sorgu bu listelerden üretilir; tip de aynı listeden türer (`Pick`), böylece sorgu ile tip ayrışamaz.
+ *
+ * Bilerek YOKTUR: stok, fiyat listesi ve model fiyatı tablolarının tipi (anon için GRANT'leri de yoktur; fiyatın tek
+ * görünür yolu ayrı bir yüzeydir) ve `kdv_orani` (vergi oranı fiyat yüzeyinin işidir). Eksen: yeni bir kolon vitrine
+ * açılacaksa önce buraya, sonra testteki beklentiye bilinçli olarak eklenir.
+ */
+
+type Tablolar = Database['public']['Tables']
+type Satir<T extends keyof Tablolar> = Tablolar[T]['Row']
+type Kolonlar<T extends keyof Tablolar> = readonly (keyof Satir<T>)[]
+
+export const KATEGORI_KOLONLARI = [
+  'id',
+  'ust_id',
+  'kademe',
+  'kod',
+  'baslik',
+  'slug_tr',
+  'slug_en',
+  'ad_tr',
+  'ad_en',
+  'kisa_ad_tr',
+  'kisa_ad_en',
+  'ikon',
+  'gorsel_yol',
+  'aciklama_tr',
+  'aciklama_en',
+  'kart_kolonlari',
+  'sira',
+] as const satisfies Kolonlar<'katalog_kategori'>
+
+export const MARKA_KOLONLARI = [
+  'id',
+  'kod',
+  'slug',
+  'ad',
+  'grup',
+  'merkez',
+  'mensei_tr',
+  'mensei_en',
+  'kurulus_yili',
+  'yetkili_distributor',
+  'web_url',
+  'logo_yol',
+  'foto_yollari',
+  'sira',
+] as const satisfies Kolonlar<'katalog_marka'>
+
+export const UST_AILE_KOLONLARI = [
+  'id',
+  'marka_id',
+  'kod',
+  'ad',
+  'slug_tr',
+  'slug_en',
+  'sira',
+] as const satisfies Kolonlar<'katalog_ust_aile'>
+
+export const AILE_KOLONLARI = [
+  'id',
+  'marka_id',
+  'kategori_id',
+  'ust_aile_id',
+  'kod',
+  'seri_kodu',
+  'ad_tr',
+  'ad_en',
+  'kisa_ad_tr',
+  'kisa_ad_en',
+  'slug_tr',
+  'slug_en',
+  'aciklama_tr',
+  'aciklama_en',
+  'kapak_gorsel_yol',
+  'sira',
+] as const satisfies Kolonlar<'katalog_aile'>
+
+/** Liste ve kart görünümü: teknik özellikler (kart kolonları için) var, ağır eğriler (hız profili, ısı eğrisi) yok. */
+export const MODEL_OZET_KOLONLARI = [
+  'id',
+  'aile_id',
+  'sku',
+  'model_kodu',
+  'ad_tr',
+  'ad_en',
+  'kisa_aciklama_tr',
+  'kisa_aciklama_en',
+  'slug_tr',
+  'slug_en',
+  'teknik',
+  'teklif_modu',
+] as const satisfies Kolonlar<'katalog_model'>
+
+/** Ürün sayfası: özetin üst kümesi. Eğri kaynakları (`*_kaynak`) iç kolondur ve yoktur. */
+export const MODEL_KOLONLARI = [
+  ...MODEL_OZET_KOLONLARI,
+  'ekstra',
+  'kontrol',
+  'hiz_profili',
+  'isi_egrisi',
+] as const satisfies Kolonlar<'katalog_model'>
+
+export const MODEL_GORSEL_KOLONLARI = [
+  'id',
+  'model_id',
+  'yol',
+  'foto_turu',
+  'sira',
+  'alt_tr',
+  'alt_en',
+] as const satisfies Kolonlar<'katalog_model_gorsel'>
+
+export const OZELLIK_GRUP_KOLONLARI = [
+  'id',
+  'kod',
+  'etiket_tr',
+  'etiket_en',
+  'sira',
+] as const satisfies Kolonlar<'katalog_ozellik_grup'>
+
+export const OZELLIK_KOLONLARI = [
+  'id',
+  'anahtar',
+  'etiket_tr',
+  'etiket_en',
+  'grup',
+  'birim',
+  'bicim',
+  'sira',
+] as const satisfies Kolonlar<'katalog_ozellik'>
+
+export const OZELLIK_DEGER_KOLONLARI = [
+  'id',
+  'ozellik_id',
+  'kod',
+  'etiket_tr',
+  'etiket_en',
+  'sira',
+] as const satisfies Kolonlar<'katalog_ozellik_deger'>
+
+export const AILE_UYGULAMA_KOLONLARI = [
+  'id',
+  'aile_id',
+  'alan_id',
+] as const satisfies Kolonlar<'katalog_aile_uygulama'>
+
+/** `onay` iç kolondur (M2 §11), vitrine çıkmaz. */
+export const UYGULAMA_ALANI_KOLONLARI = [
+  'id',
+  'kume_id',
+  'kod',
+  'sira',
+  'ad_tr',
+  'ad_en',
+  'adres_tr',
+  'adres_en',
+] as const satisfies Kolonlar<'uygulama_alani'>
+
+/** Servislerin okuduğu tek tablo ve kolon haritası; sorgu ve test buradan beslenir. */
+export const VITRIN_SECIMLERI = {
+  kategori: { tablo: 'katalog_kategori', kolonlar: KATEGORI_KOLONLARI },
+  marka: { tablo: 'katalog_marka', kolonlar: MARKA_KOLONLARI },
+  ustAile: { tablo: 'katalog_ust_aile', kolonlar: UST_AILE_KOLONLARI },
+  aile: { tablo: 'katalog_aile', kolonlar: AILE_KOLONLARI },
+  modelOzet: { tablo: 'katalog_model', kolonlar: MODEL_OZET_KOLONLARI },
+  model: { tablo: 'katalog_model', kolonlar: MODEL_KOLONLARI },
+  modelGorsel: { tablo: 'katalog_model_gorsel', kolonlar: MODEL_GORSEL_KOLONLARI },
+  ozellikGrup: { tablo: 'katalog_ozellik_grup', kolonlar: OZELLIK_GRUP_KOLONLARI },
+  ozellik: { tablo: 'katalog_ozellik', kolonlar: OZELLIK_KOLONLARI },
+  ozellikDeger: { tablo: 'katalog_ozellik_deger', kolonlar: OZELLIK_DEGER_KOLONLARI },
+  aileUygulama: { tablo: 'katalog_aile_uygulama', kolonlar: AILE_UYGULAMA_KOLONLARI },
+  uygulamaAlani: { tablo: 'uygulama_alani', kolonlar: UYGULAMA_ALANI_KOLONLARI },
+} as const
+
+export type KatalogKategori = Pick<Satir<'katalog_kategori'>, (typeof KATEGORI_KOLONLARI)[number]>
+export type KatalogMarka = Pick<Satir<'katalog_marka'>, (typeof MARKA_KOLONLARI)[number]>
+export type KatalogUstAile = Pick<Satir<'katalog_ust_aile'>, (typeof UST_AILE_KOLONLARI)[number]>
+export type KatalogAile = Pick<Satir<'katalog_aile'>, (typeof AILE_KOLONLARI)[number]>
+export type KatalogModelOzet = Pick<Satir<'katalog_model'>, (typeof MODEL_OZET_KOLONLARI)[number]>
+export type KatalogModel = Pick<Satir<'katalog_model'>, (typeof MODEL_KOLONLARI)[number]>
+export type KatalogModelGorsel = Pick<Satir<'katalog_model_gorsel'>, (typeof MODEL_GORSEL_KOLONLARI)[number]>
+export type KatalogOzellikGrup = Pick<Satir<'katalog_ozellik_grup'>, (typeof OZELLIK_GRUP_KOLONLARI)[number]>
+export type KatalogOzellik = Pick<Satir<'katalog_ozellik'>, (typeof OZELLIK_KOLONLARI)[number]>
+export type KatalogOzellikDeger = Pick<Satir<'katalog_ozellik_deger'>, (typeof OZELLIK_DEGER_KOLONLARI)[number]>
+export type KatalogAileUygulama = Pick<Satir<'katalog_aile_uygulama'>, (typeof AILE_UYGULAMA_KOLONLARI)[number]>
+export type KatalogUygulamaAlani = Pick<Satir<'uygulama_alani'>, (typeof UYGULAMA_ALANI_KOLONLARI)[number]>
