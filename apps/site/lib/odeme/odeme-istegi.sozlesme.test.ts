@@ -203,10 +203,11 @@ describe('odemeIstegiKur · değerler elle çözülmüş örnekle', () => {
     expect(govde.invoiceInfo).toEqual({ companyName: 'Acme', vkn: '1234567890', taxOffice: 'XYZ', type: 'corporate' })
   })
 
-  it('görsel: yalnız tam http(s) adresi taşınır; yol, boş ya da başka şema null olur', () => {
+  it('görsel: yalnız tam https adresi taşınır; http, yol, boş ya da başka şema null olur', () => {
     const gorsel = (gorselUrl: string | null | undefined) =>
       govdeAl(kur({ kalemler: [{ urunId: 'p1', ad: 'Ürün', adet: 2, birimFiyat: 150, gorselUrl }] })).cartItems[0]?.product_image_url
-    expect(gorsel('http://example.com/a.png')).toBe('http://example.com/a.png')
+    expect(gorsel('https://example.com/a.png')).toBe('https://example.com/a.png')
+    expect(gorsel('http://example.com/a.png')).toBeNull()
     expect(gorsel('product-images/a.png')).toBeNull()
     expect(gorsel('javascript:alert(1)')).toBeNull()
     expect(gorsel('')).toBeNull()
@@ -355,5 +356,17 @@ describe('odeme-istegi.ts · mimari karar: üretim kodu kök src\'yi içe aktarm
   it('sabotaj: kök src içe aktarması eklenirse bekçi KIRMIZI; yorumdaki ve @/ takma adlı satır yanlış alarm vermez (CRLF dahil)', () => {
     const bozuk = `import x from '../../../../src/lib/sozlesme/edgeSozlesmeleri'\r\nimport y from '@/lib/dil'\r\n// from '../../src/yorum'\r\n`
     expect(kokIcAktarmalar(bozuk)).toEqual([`import x from '../../../../src/lib/sozlesme/edgeSozlesmeleri'`])
+  })
+})
+
+describe('ODEME_HATA_ANAHTARLARI · sözlük anahtarları elle sabit (tablo kendisiyle sınanmaz)', () => {
+  it('her hata kodunun anahtarı yazılı değerle aynı', () => {
+    expect(ODEME_HATA_ANAHTARLARI).toEqual({
+      CART_ITEM_PRICE_MISSING: 'odeme.hata.kalem_fiyati_yok',
+      PAYMENT_AMOUNT_MISMATCH: 'odeme.hata.tutar_uyusmuyor',
+      CART_EMPTY: 'odeme.hata.sepet_bos',
+      AMOUNT_INVALID: 'odeme.hata.tutar_gecersiz',
+      ITEM_QUANTITY_INVALID: 'odeme.hata.adet_gecersiz',
+    })
   })
 })

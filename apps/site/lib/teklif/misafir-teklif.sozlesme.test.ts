@@ -349,3 +349,27 @@ describe('misafir-teklif.ts · mimari karar: üretim kodu kök src\'yi içe akta
     expect(kokIcAktarmalar(bozuk)).toEqual([`import x from '../../../../src/lib/sozlesme/edgeSozlesmeleri'`])
   })
 })
+
+describe('MISAFIR_TEKLIF_HATA_ANAHTARLARI · sözlük anahtarları elle sabit (tablo kendisiyle sınanmaz)', () => {
+  it('her hata kodunun anahtarı yazılı değerle aynı', () => {
+    expect(MISAFIR_TEKLIF_HATA_ANAHTARLARI).toEqual({
+      CONFIG_MISSING: 'teklif.misafir.hata.genel',
+      ayni_talep_yeni_gonderildi: 'teklif.misafir.hata.tekrar_gonderim',
+      cok_fazla_istek: 'teklif.misafir.hata.cok_fazla_istek',
+      gecersiz_kaynak: 'teklif.misafir.hata.genel',
+      iletisim_bilgisi_eksik: 'teklif.misafir.hata.iletisim_bilgisi_eksik',
+      invalid_json: 'teklif.misafir.hata.genel',
+      kalem_adedi_gecersiz: 'teklif.misafir.hata.genel',
+      kalem_kimligi_gecersiz: 'teklif.misafir.hata.genel',
+      kalem_sayisi_gecersiz: 'teklif.misafir.hata.genel',
+      kvkk_onay_gerekli: 'teklif.misafir.hata.kvkk_onay_gerekli',
+      method_not_allowed: 'teklif.misafir.hata.genel',
+      product_lookup_failed: 'teklif.misafir.hata.genel',
+      quote_insert_failed: 'teklif.misafir.hata.genel',
+      quote_items_insert_failed: 'teklif.misafir.hata.genel',
+      rate_limit_unavailable: 'teklif.misafir.hata.genel',
+      ag_hatasi: 'teklif.misafir.hata.ag',
+      bilinmiyor: 'teklif.misafir.hata.genel',
+    })
+  })
+})

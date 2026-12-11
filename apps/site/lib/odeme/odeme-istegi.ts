@@ -193,7 +193,7 @@ function adresGovdesi(adres: OdemeAdresi | null, tur: 'shipping' | 'billing'): O
 }
 
 function gorselUrlu(gorselUrl: string | null | undefined): string | null {
-  return typeof gorselUrl === 'string' && /^https?:\/\//.test(gorselUrl) ? gorselUrl : null
+  return typeof gorselUrl === 'string' && /^https:\/\//.test(gorselUrl) ? gorselUrl : null
 }
 
 export function odemeIstegiKur(girdi: OdemeIstegiGirdisi): OdemeIstegiSonucu {
