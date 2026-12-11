@@ -13,13 +13,13 @@ Görev değil (emir buraya ya da Görev dışına düşerse başlama, OPS'a "gö
 - Ayrıntı: `docs/standards/execution-method-standard.md` §Müdür (10).
 
 ## Amaç
-Siteye giren her değişikliğin otomatik kontrollerden geçmesini ve kullandığımız paketlerdeki bilinen güvenlik açıklarının zamanında kapanmasını sağlar; bozulursa hatalı kod canlıya girer ya da açık fark edilmeden kalır.
+Amaç ve Nasıl: `docs/roller/ALTYAPI-gorevler.md`.
 
 ## Düzenli görevler
 - 7 görev, tetiğe bağlı 6: `docs/roller/ALTYAPI-gorevler.md`.
 
 ## Dosyalar
-package.json, pnpm-lock.yaml, .github/workflows/**, scripts/board/board.cjs, conformance board-* ve bagimlilik-*, scripts/ci/**, .github/dependabot.yml, docs/standards/fleet-mechanism-standard.md, scripts/skills-eval-run.mjs ve scripts/skills-eval/** (ALT-160; skill içeriği YETENEK'te), scripts/hafiza/** (REC-363 ölçüm betikleri; ARAÇ ikincil: claude -p bütçe sınırı).
+package.json, pnpm-lock.yaml, .github/workflows/**, scripts/board/board.cjs, conformance board-* ve bagimlilik-*, scripts/ci/**, .github/dependabot.yml, docs/standards/fleet-mechanism-standard.md, scripts/skills-eval-run.mjs ve scripts/skills-eval/** (ALT-160; skill içeriği YETENEK'te), scripts/hafiza/** (REC-363 ölçüm betikleri; ARAÇ ikincil: claude -p bütçe sınırı), apps/site/** ortak temeli (ALT-261: package.json, proxy.ts, next.config.ts, Dockerfile, lib/rota, lib/yonlendirme, lib/yetki, lib/dil*; kabuk kodu URUN'un, token TASARIM'ın, sözlük I18N'in, tazeleme ucu EDGE'in), scripts/tasima/**.
 
 ## Yetki
 CI ve bağımlılık değişikliği, dependabot PR'ları, güvenlik taraması; kendi cetveli için gözden geçirme.
