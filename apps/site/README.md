@@ -7,7 +7,9 @@ Next 16.5 uygulaması, pnpm çalışma alanı üyesi (`@venthub/site`). Kökteki
 - kök `tsc`, ESLint, Vitest ve canlı imaj (`.dockerignore`) bu klasörü taramaz;
 - kendi ESLint'i `eslint.config.mjs` (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`): `any`, tip susturma yorumu ve `console`
   yasak; react-hooks ve React Compiler kuralları **error**; satır içi yorumla kural kapatılamaz. Ölçen test:
-  INV-YENI-SITE-ESLINT-1. i18n ve design token kuralları o katmanların kodu geldiğinde buraya eklenir;
+  INV-YENI-SITE-ESLINT-1. Tailwind keyfi değer yasağı (kural 8) yerel kural `eslint-kurallari/tailwind-keyfi-deger.mjs`:
+  gövdede köşeli değer ve değer taşıyan varyant (`min-[`, `max-[`) error; yalnız seçici varyantlar (`data-[..]`, `aria-[..]`,
+  `[&..]`, `has-[..]`, `supports-[..]`) serbest. Ölçen test: INV-YENI-SITE-ESLINT-2. Sınır: değişkene yazılıp verilen sınıf dizgisi görülmez;
 - ESLint (uyarı sınırı 0), tip denetimi, Vitest ve `next build` `.github/workflows/yeni-site.yml` işinde her PR'da koşar;
 - şema tipleri tek dosyadan okunur (`@db/*` → `src/types/`); kopya yok;
 - `VENTHUB_YAYIN=canli` verilmedikçe her yanıt `X-Robots-Tag: noindex, nofollow` taşır. Başlık **derleme anında**
@@ -31,7 +33,7 @@ imzaları korur; yeni paket gerekirse iskeletin sahibine (ALTYAPI) gider, parça
 | Rota modülü | `lib/rota/` | `ROTA_TABLOSU`, `RotaKaydi`, `RotaTuru`, `adresCakismalari()`; yeni: `adresUret(kayit, dil)`, `adresCoz(yol)`, `rotaAdresi(tur, kimlik, dil)`, `ortakSonParcalar()` |
 | Eski adres 308 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)` |
 | Dil öneki | `proxy.ts`, `lib/dil*` | `DILLER`, `dilMi()` |
-| Sözlük | `i18n/` | `sozluk(dil)`, sözlük modülleri (`tr.ts`, `en.ts`; plan §2.3'teki `.json` DEĞİL, aşağıya bak) |
+| Sözlük | `i18n/` | `sozluk(dil)`, sözlük modülleri (`tr.ts`, `en.ts` üretilmiş + `site-ek.ts` elle; plan §2.3'teki `.json` DEĞİL, aşağıya bak) |
 
 Kapı testi: `lib/iskelet.test.ts` (INV-YENI-SITE-ISKELET-1), `i18n/sozluk.test.ts` (INV-YENI-SITE-SOZLUK-1).
 
@@ -46,11 +48,13 @@ sözlüğündeki etiket anahtarlarını (`ak.k-eposta`, `ca.tckn`, `ge.vkn`) ki�
 çıktı eski sitenin düzenine (`src/i18n/dictionaries/*.ts`) alındı. Anahtarlar yine düz noktalıdır (iç içe nesne değil).
 Boş değer kapısı sayıyı sabitler (TR 6, EN 8 bilinçli boş yuva; artarsa kırmızı).
 
-## Kabuk metin anahtarları (sözlük birleşince eklenecek)
+## Kabuk metin anahtarları
 
 Kabuklar (`components/kabuk/`) düz Türkçe sabit yazmaz; erişilebilir adlar `metin` prop'undan gelir, verilmeyen anahtarın
-kendisi görünür. Birleşik sözlük (PR #2874) girince `i18n/sozluk/tr.ts` ve `en.ts`'e aynı 7 anahtar eklenecek, rota düzenleri
-`metin={...}` verecek:
+kendisi görünür. Yedi anahtar üretilmiş sözlükte değil, elle yazılan `i18n/sozluk/site-ek.ts`'tedir (yeni sitenin kendi
+metinleri; üretilmiş dosya yeniden üretimde ezilir). `sozluk(dil)` iki kaynağı birleştirir; çakışma ve TR/EN farkı derleme
+zamanı mührü ve testle kırmızıdır (INV-YENI-SITE-SOZLUK-2). Rota düzenleri `components/kabuk/dilden-metin.ts` ile yalnız bu
+yedi anahtarı kabuğa verir (tam sözlük istemci paketine gitmez):
 
 `kabuk.icerigeAtla` · `kabuk.menu` · `kabuk.vitrinGezinme` · `kabuk.dilSecici` · `kabuk.panelGezinme` ·
 `kabuk.panelKirinti` · `kabuk.panelAraclar` (tek kaynak: `components/kabuk/metin.ts`).
