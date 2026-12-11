@@ -75,6 +75,9 @@ const CLAUDE_MD_YUKLEME_PILOT = new Set(['HARITA/arastirmaci', 'HARITA/dogrulayi
 const CLAUDE_MD_SIGORTA = [
   "Talimat dosyaları sana yüklenmez; bu satırlar onların yerini tutar: kart açma, Recep'e yazma, sage'e yazma, compact notu üretme; açık PR dalına push yok; depo herkese açıktır, sır ve kişisel veri yazma; yerelde yalnız tek test dosyası ya da pnpm test:ilgili koş, tam vitest, tsc ve build koşma.",
 ]
+/** ALTYAPI çalışanlarının gövde satırı (ALT-268); EK_GOVDE dört türe de koyar. */
+const ALTYAPI_CALISAN_SATIRI =
+  'Açık PR dalına push yok (commit atarsın, iten müdürdür); kart açma, Recep\'e ve sage\'e yazma; depo herkese açıktır, sır ve kişisel veri yazma; yerelde kök tam vitest, kök tsc ve kök build koşma (tek test dosyası, pnpm test:ilgili ve apps/site paket komutları serbest).'
 /** Pilot anahtarı biçim ve tür denetimi; hatada fırlatır. Test kötü girdiyle çağırır. */
 function pilotDenetle(kume) {
   for (const k of kume) {
@@ -124,6 +127,10 @@ const EK_GOVDE = {
     'FAQPage ve ürün+yorum şeması önerme (alınmayacaklar listesi).',
     'Kaynak: msitarzewski/agency-agents marketing-seo-specialist @b37b5bb3 (MIT).',
   ],
+  // ALT-268 (ALT-267 öz-değerlendirmesi, OPS kabulü 2026-12-11): açık PR dalına push yasağı ALTYAPI'da üç kez çiğnendi
+  // (10-07 #1747, 10-14, 12-11); kural yalnız müdüre yüklü filo-ortak.md'deydi. HARİTA'nın CLAUDE_MD_SIGORTA kalıbı, talimat
+  // dosyası yüklenen çalışana uyarlandı: apps/site paket komutları (yeni sitenin kendi vitest, tsc, eslint) kök yasağına girmez.
+  ...Object.fromEntries(['arastirmaci', 'curutucu', 'dogrulayici', 'uygulayici'].map((tur) => [`ALTYAPI/${tur}`, [ALTYAPI_CALISAN_SATIRI]])),
 }
 
 function dosyaAdi(dept, tur) {
