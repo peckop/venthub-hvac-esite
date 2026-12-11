@@ -20,3 +20,8 @@ apps/site/e2e
 apps/site/playwright.config.ts
 apps/site/test-results
 apps/site/playwright-report
+# Birim ve sözleşme testleri (STS-7): sözleşme testleri kök şemayı (src/lib/sozlesme) ve Edge kaynağını göreli yolla okur
+# (Adım 0 kararı A: bağ yalnız testte); bunlar imaja girmez ve `next build` tip denetimi çözemeyip kırılırdı. Testler CI'da
+# (.github/workflows/yeni-site.yml: tsc + vitest) koşar, imaja girmez.
+apps/site/**/*.test.ts
+apps/site/**/*.test.tsx
