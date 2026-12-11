@@ -56,6 +56,11 @@ jobs:
       - name: Tip denetimi (apps/site)
         run: pnpm exec tsc -p apps/site/tsconfig.json --noEmit
 
+      # Yapılandırma açıkça verilir: `pnpm exec` kökte koşar ve ESLint kendi başına kök eslint.config.cjs'i
+      # bulurdu (o da apps/**'i yok sayar).
+      - name: ESLint (apps/site)
+        run: pnpm exec eslint --config apps/site/eslint.config.mjs --max-warnings 0 apps/site
+
       - name: Vitest (apps/site)
         run: pnpm --filter @venthub/site exec vitest run
 

@@ -5,7 +5,10 @@ Plan ve geçici cetvel: `docs/plans/yeni-site-ortak-temel-2026-12-10.md` (ALT-26
 Next 16.5 uygulaması, pnpm çalışma alanı üyesi (`@venthub/site`). Kökteki eski siteden **ayrıdır**:
 
 - kök `tsc`, ESLint, Vitest ve canlı imaj (`.dockerignore`) bu klasörü taramaz;
-- tip denetimi, Vitest ve `next build` `.github/workflows/yeni-site.yml` işinde her PR'da koşar;
+- kendi ESLint'i `eslint.config.mjs` (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`): `any`, tip susturma yorumu ve `console`
+  yasak; react-hooks ve React Compiler kuralları **error**; satır içi yorumla kural kapatılamaz. Ölçen test:
+  INV-YENI-SITE-ESLINT-1. i18n ve design token kuralları o katmanların kodu geldiğinde buraya eklenir;
+- ESLint (uyarı sınırı 0), tip denetimi, Vitest ve `next build` `.github/workflows/yeni-site.yml` işinde her PR'da koşar;
 - şema tipleri tek dosyadan okunur (`@db/*` → `src/types/`); kopya yok;
 - `VENTHUB_YAYIN=canli` verilmedikçe her yanıt `X-Robots-Tag: noindex, nofollow` taşır.
 
