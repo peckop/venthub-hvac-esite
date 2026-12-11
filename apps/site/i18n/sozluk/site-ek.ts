@@ -16,15 +16,23 @@
  *     aynıysa test kırmızıdır (ilk sürümde yedi kabuk metninin beşi böyle yinelenmişti: `pn.menu`, `pn.menu-kisa`,
  *     `pn.icerige-gec`, `tx.e_konumN`, `f.dil`; kabuk onlara bağlandı).
  *  4. Anahtarın öneki sahibi yüzeydir: `kabuk.*` (SiteShell ve PanelShell, tek kaynak `components/kabuk/metin.ts`).
+ *     İstisna, adıyla: `js.esles-onay` ve `js.esles-onayla` DS kabuğunundur (`components/ds/shell/SiteShell.tsx`, telefonla
+ *     tarama eşleşme onayı; TSR-105, I18-7). Sahipliği `i18n/site-ek.test.ts` `DS_SHELL_EKTE` listesi ve kaynakta kullanım
+ *     ölçümüyle tutulur; öksüz kalırsa test kırmızıdır.
  */
 
 /** Kabuğun prototipte karşılığı olmayan iki erişilebilir adı (gezinme ve araç grubu). Kalan beşi `KABUK_ANAHTARLARI`'nda mevcut anahtara bağlı. */
 export const trEk = {
   'kabuk.vitrinGezinme': 'Ana gezinme',
   'kabuk.panelAraclar': 'Araçlar',
+  // Telefonla tarama eşleşme onayı (SiteShell, ?tara=1&es=...): kullanıcı onaylamadan kamera ve eşleşme başlamaz (TSR-105, I18-7).
+  'js.esles-onay': 'Bu bağlantı telefonunuzun kamerasını bir eşleşme kanalına bağlamak istiyor. Yalnız bağlantıyı siz başlattıysanız devam edin.',
+  'js.esles-onayla': 'Taramayı başlat',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
   'kabuk.vitrinGezinme': 'Main navigation',
   'kabuk.panelAraclar': 'Tools',
+  'js.esles-onay': 'This link wants to connect your phone camera to a pairing channel. Continue only if you started it yourself.',
+  'js.esles-onayla': 'Start scan',
 } as const satisfies Readonly<Record<string, string>>

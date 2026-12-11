@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { KABUK_ANAHTARLARI } from '@/components/kabuk'
 import { metaMi } from '../scripts/sozluk-birlestir.mjs'
@@ -52,6 +55,10 @@ const KABUK_SOZLUKTE: readonly SozlukAnahtari[] = Object.values(KABUK_ANAHTARLAR
 /** Kabuk anahtarlarından site-ek'te duranlar (`kabuk.` önekli) ve prototipten bağlananlar. */
 const KABUK_EKTE = KABUK_SOZLUKTE.filter((anahtar) => anahtar.startsWith('kabuk.'))
 const KABUK_PROTOTIPTE = KABUK_SOZLUKTE.filter((anahtar) => !anahtar.startsWith('kabuk.'))
+
+/** DS kabuğunun (components/ds/shell/SiteShell.tsx) kendi metinleri: telefonla tarama eşleşme onayı (TSR-105, I18-7). Sahibi Dalga 0 kabuğu değil, DS kabuğudur. */
+const DS_SHELL_EKTE = ['js.esles-onay', 'js.esles-onayla'] as const
+const SITESHELL_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/ds/shell/SiteShell.tsx')
 
 describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', () => {
   it('üretilmiş sözlükle ÇAKIŞMAZ: hem derleme mührü hem çalışma zamanı, iki dilde', () => {
@@ -117,8 +124,17 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE].sort())
+  })
+
+  it('DS kabuğunun eşleşme onayı anahtarları SiteShell.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
+    const kaynak = readFileSync(SITESHELL_YOLU, 'utf8')
+    for (const anahtar of DS_SHELL_EKTE) {
+      expect(kaynak.includes(`M('${anahtar}')`), `SiteShell ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
   })
 
   it('kabuğun yedi anahtarının her biri iki dilde sözlükte dolu ve anahtarın kendisi değil', () => {
