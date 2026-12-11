@@ -1,0 +1,124 @@
+{
+  "damga": "2026-12-11T21:32:48.791Z",
+  "etiket": "ytn73-a",
+  "model": "claude-haiku-4-5-20251001",
+  "arkaUc": "cli",
+  "kuru": false,
+  "ornek": null,
+  "agaclar": [
+    {
+      "agac": ".claude/skills",
+      "skill": 79,
+      "sinavli": 61,
+      "sinavsiz": [
+        "api-design",
+        "bug-hunter",
+        "chimera",
+        "data-governance",
+        "database-migrations",
+        "debugging",
+        "git-flow",
+        "mnemosyne",
+        "multi-agent",
+        "node-modern",
+        "observability",
+        "prompt-engineering",
+        "refactor-planner",
+        "security-scanner",
+        "tech-stack",
+        "web-performance",
+        "web-platform-baseline",
+        "wrongstack-mailbox-mcp"
+      ]
+    }
+  ],
+  "istek": 61,
+  "sonuclar": [
+    {
+      "ad": "incremental-implementation",
+      "durum": "GECTI",
+      "tetik": {
+        "dogru": 11,
+        "toplam": 12,
+        "oran": 0.917
+      },
+      "tetiklemez": {
+        "dogru": 8,
+        "toplam": 8,
+        "oran": 1
+      },
+      "olcemedi": 0,
+      "yanlis": 1,
+      "dogru": 19,
+      "agac": ".claude/skills"
+    },
+    {
+      "ad": "payments-webhooks",
+      "durum": "DUSTU",
+      "tetik": {
+        "dogru": 10,
+        "toplam": 12,
+        "oran": 0.833
+      },
+      "tetiklemez": {
+        "dogru": 8,
+        "toplam": 8,
+        "oran": 1
+      },
+      "olcemedi": 0,
+      "yanlis": 2,
+      "dogru": 18,
+      "agac": ".claude/skills"
+    },
+    {
+      "ad": "testing",
+      "durum": "GECTI",
+      "tetik": {
+        "dogru": 11,
+        "toplam": 12,
+        "oran": 0.917
+      },
+      "tetiklemez": {
+        "dogru": 8,
+        "toplam": 8,
+        "oran": 1
+      },
+      "olcemedi": 0,
+      "yanlis": 1,
+      "dogru": 19,
+      "agac": ".claude/skills"
+    },
+    {
+      "ad": "typescript-strict",
+      "durum": "GECTI",
+      "tetik": {
+        "dogru": 12,
+        "toplam": 12,
+        "oran": 1
+      },
+      "tetiklemez": {
+        "dogru": 8,
+        "toplam": 8,
+        "oran": 1
+      },
+      "olcemedi": 0,
+      "yanlis": 0,
+      "dogru": 20,
+      "agac": ".claude/skills"
+    }
+  ],
+  "ozet": {
+    "toplam": 4,
+    "gecti": 3,
+    "dustu": 1,
+    "olcemedi": 0,
+    "cikis": 1
+  },
+  "sureSaniye": 117.2,
+  "maliyet": {
+    "girisJetonu": null,
+    "cikisJetonu": null,
+    "usd": null,
+    "not": "CLI arka ucu jeton kullanimini bildirmez -> OLCULEMEDI (abonelikten gider)"
+  }
+}
