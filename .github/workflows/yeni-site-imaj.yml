@@ -1,0 +1,103 @@
+# YENİ SİTE İMAJI — apps/site (Next 16) için Docker imajını derler ve GHCR'a iter (ALT-261 Dalga 0, OPS-699).
+# Canlı imajdan AYRIDIR: kök Dockerfile ve yayin-imaji.yml'e dokunulmaz, imaj adı ayrı (`<depo>-site`).
+#
+# ⚠ SIR YOK: imaja yalnız halka açık NEXT_PUBLIC_SUPABASE_* değerleri girer (canlı imajla aynı depo değişkenleri).
+#   GHCR'a yalnız GITHUB_TOKEN ile yazılır. Coolify sırrı yalnız dağıtım adımına girer.
+# ⚠ DİZİNE KAPALI: VENTHUB_YAYIN derleme argümanı VERİLMEZ; imaj her yanıta X-Robots-Tag noindex koyar.
+#
+# Tetik: PR'da yalnız DERLER (itmez); master'a itme ve elle tetikleme `:sha-<kısa>` ve `:latest` iter, sonra
+# Coolify'daki yeni site uygulamasına dağıtır (yeni.venthub.com.tr). Yol süzgeci: yalnız yeni siteyi etkileyen dosyalar.
+name: Yeni site imajı (GHCR)
+
+on:
+  pull_request:
+    paths:
+      - 'apps/site/**'
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - 'src/types/**'
+      - .github/workflows/yeni-site-imaj.yml
+  push:
+    branches: [master]
+    paths:
+      - 'apps/site/**'
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - 'src/types/**'
+      - .github/workflows/yeni-site-imaj.yml
+  workflow_dispatch:
+
+concurrency:
+  group: yeni-site-imaj-${{ github.ref }}
+  cancel-in-progress: true
+
+# Depo PUBLIC: `permissions:` yazılınca varsayılanlar düşer, `contents: read` ZORUNLU.
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  imaj:
+    name: Yeni site imajı
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: GHCR girişi
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: İmaj adı (küçük harf)
+        id: ad
+        run: |
+          echo "imaj=ghcr.io/${GITHUB_REPOSITORY,,}-site" >> "$GITHUB_OUTPUT"
+          echo "kisa=${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
+
+      - name: Derle ve (PR değilse) it
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/site/Dockerfile
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+          tags: |
+            ${{ steps.ad.outputs.imaj }}:sha-${{ steps.ad.outputs.kisa }}
+            ${{ steps.ad.outputs.imaj }}:latest
+          cache-from: type=gha,scope=yeni-site
+          cache-to: type=gha,mode=max,scope=yeni-site
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ vars.IMAJ_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.IMAJ_SUPABASE_ANON_KEY }}
+
+      # Dağıtım: canlı imajla aynı kalıp (OPS-286), ayrı uygulama kimliğiyle. COOLIFY_YENI_SITE_UUID değişkeni
+      # Coolify'da uygulama açılınca OPS tarafından tanımlanır; tanımsızken dağıtım UYARIYLA atlanır (imaj yine iter).
+      - name: Coolify'a dağıt (yeni site)
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+        env:
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          COOLIFY_UYGULAMA_UUID: ${{ vars.COOLIFY_YENI_SITE_UUID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${COOLIFY_UYGULAMA_UUID}" ]; then
+            echo "::warning::COOLIFY_YENI_SITE_UUID tanımsız: imaj itildi, dağıtım atlandı (uygulama henüz açılmadı)"
+            exit 0
+          fi
+          if [ -z "${COOLIFY_API_TOKEN}" ]; then
+            echo "COOLIFY_API_TOKEN sırrı tanımsız; dağıtım yapılamadı" >&2
+            exit 1
+          fi
+          kod=$(curl -sS -o /tmp/coolify-yanit.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
+            "https://coolify.venthub.com.tr/api/v1/deploy?uuid=${COOLIFY_UYGULAMA_UUID}&force=true")
+          echo "Coolify yanıt kodu: ${kod}"
+          [ "${kod}" = "200" ]
