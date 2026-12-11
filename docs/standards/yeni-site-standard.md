@@ -61,8 +61,8 @@ migration tek (`supabase/migrations/`, birleşince prod'a otomatik, kural 13); f
 **Y4 — Kök kapılar yeni uygulamayı taramaz, yeni uygulamanın kendi kapısı her PR'da koşar.**
 - Dışlama: kök `tsconfig.json` `exclude: apps`; kök ESLint `ignores: apps/**`; kök Vitest `exclude: apps/**` (`include` EKLENMEZ: eklenirse `supabase/functions`, `tests/e2e` ve
   `e2e/` testleri sessizce düşer, INV-TEST-KOSU-1); canlı imaj kök `.dockerignore`'da `apps`; `test-kosu-kapsami` `VITEST_DISI` tablosunda `apps/**` satırı.
-- Kapı: `.github/workflows/yeni-site.yml` tek iş, her PR'da ve master'a itmede: `tsc -p apps/site/tsconfig.json --noEmit`, ESLint (`--max-warnings 0`, yapılandırma `apps/site/eslint.config.mjs`),
-  Vitest, `next build`. `paths:` filtresi YOK, bilinçli: elle yazılmış yol listesi derleme grafiğini yansıtmaz; zorunlu iş filtreyle ilgisiz PR'ı kilitler ya da atlatılır.
+- Kapı: `.github/workflows/yeni-site.yml` iki iş (`yeni-site`, `tarayici`), her PR'da ve master'a itmede. `yeni-site`: `tsc -p apps/site/tsconfig.json --noEmit`, ESLint (`--max-warnings 0`, yapılandırma `apps/site/eslint.config.mjs`),
+  Vitest, `next build`. `tarayici`: derlenmiş uygulamada gerçek tarayıcıda axe (Y22 madde 2). `paths:` filtresi YOK, bilinçli: elle yazılmış yol listesi derleme grafiğini yansıtmaz; zorunlu iş filtreyle ilgisiz PR'ı kilitler ya da atlatılır.
   Kurulum `--ignore-scripts` (kök `postinstall`'ın tam tsc'si koşmasın). `permissions: contents: read` zorunlu (depo PUBLIC); self-hosted runner YOK.
 - `yayin-imaji.yml` PR süzgecinde `pnpm-lock.yaml`, `pnpm-workspace.yaml` ve `apps/**` vardır: kilide `apps/site` girdiren PR canlı imajı PR'da derler.
 - Dependabot kök girdiden gelir (çalışma alanı üyesi için ayrı girdi pnpm'de desteklenmez).
@@ -255,12 +255,12 @@ Katalog tabloları (17 `katalog_*` + `katalog_yukle`, M1/M2) canlıdadır, hepsi
 ## 6. Dalga kapısı
 
 **Y22 — Her sayfa PR'ında CI koşar; dalga sonunda ALTYAPI toplu sonucu okur; geçmeyen birleşmez.** Yerelde `next build` ve tam test koşulmaz, kapılar CI'dadır. Hedef düzen iki iştir: (a) hızlı iş (tip, lint, birim test, i18n parite, rota eşliği, sözleşme testleri) ve (b) tarayıcı işi (derleme HTML sayımı, gölge DB, gerçek tarayıcıda axe, kelime sayımı,
-piksel fark). **Bugün yalnız (a)'nın bir kısmı vardır** (`yeni-site.yml` tek iş). Tarayıcı işi AYRI PR'da kuruluyor; sabotaj kanıtı (bilerek kontrastsız düğme → (b) kırmızı): **sabotaj kanıtı: <PR, eklenecek>**.
+piksel fark). **Bugün (a)'nın bir kısmı ve (b)'nin yalnız axe maddesi vardır:** `yeni-site.yml` içinde `yeni-site` (hızlı iş) ve `tarayici` (derlenmiş uygulamada gerçek tarayıcıda axe) işleri. (b)'nin öteki maddeleri (HTML sayımı, gölge DB, kelime sayımı, piksel fark) kurulu değildir. Sabotaj kanıtı (bilerek kontrastsız düğme → yalnız `tarayici` kırmızı, geri alınınca yeşil): **PR 2886** (kırmızı koşu 48852499286, `color-contrast` 1.38:1; yeşil koşu 48853394644). Taranan sayfa listesi tek kaynaktır (`apps/site/e2e/sayfalar.ts`); eşlik testi INV-YENI-SITE-A11Y-2 listeyi `app/**/page.tsx` ile karşılaştırır, listeye girmeyen vitrin sayfası kırmızıdır.
 
 | # | Kapı maddesi | Bugün (11 Aralık 2026, ölçüldü) |
 |---|---|---|
 | 1 | Tip denetimi, lint (react-hooks 7 error, keyfi Tailwind değeri yok, `any` yok), değişen alanın birim testi | **Kurulu:** `yeni-site.yml` (tsc, ESLint `--max-warnings 0`, Vitest, `next build`); INV-YENI-SITE-ESLINT-1 (kök, `yeni-site-eslint.test.ts`) ve -2 |
-| 2 | a11y: değişen her sayfada axe **0 ihlal** (tavan yok), GERÇEK tarayıcıda `@axe-core/playwright`; kontrast (çerez bandı dahil) yalnız tarayıcı koşusunda | **Kurulu değil** (tarayıcı işi yok; jsdom'da `vitest-axe` var, kontrast ölçmez) |
+| 2 | a11y: değişen her sayfada axe **0 ihlal** (tavan yok), GERÇEK tarayıcıda `@axe-core/playwright`; kontrast (çerez bandı dahil) yalnız tarayıcı koşusunda | **Kurulu:** `yeni-site.yml` işi `tarayici` (INV-YENI-SITE-A11Y-1, `apps/site/e2e/a11y.e2e.ts`; /tr ve /en, 1440 ve 390 piksel); sabotaj kanıtı PR 2886. Sayfa listesi eşliği INV-YENI-SITE-A11Y-2. Sınır: axe'ın karar veremediği (`incomplete`) kontrast düğümleri sayılır ama kapıyı düşürmez; çerez bandı henüz yok |
 | 3 | i18n parite: TR ve EN anahtar kümeleri eşit, boş değer yok, sayfada sabit metin yok (`react/jsx-no-literals`) | **Kısmen:** parite ve boş değer INV-YENI-SITE-SOZLUK-1/2/3'te kurulu; `jsx-no-literals` `apps/site` ESLint yapılandırmasında YOK (ölçüldü) |
 | 4 | Rota: yeni sayfanın adresi rota modülünden; tohum eşliği ve çakışma kapısı yeşil; eşlik GÖLGE DB'de `katalog_*` üzerinde koşar, tohumda satır sayısı 0 ise kırmızı | **Kısmen:** tohum eşliği ve çakışma INV-YENI-SITE-ROTA-1/2'de (DB'siz, tohum JSON'dan; sayılar sabit). Gölge DB eşliği yok (rota henüz veritabanından gelmiyor). Çakışma kapısı K3'ün eski hâlini uygular (§2 Y6) |
 | 5 | Sunucu HTML'i: statik olması gereken sayfa derlemede HTML dosyası üretir; prototipteki aynı ekranın kelime sayısının en az %80'i, tek H1, kategori adı sunucuda; Suspense sınırı yalnız uçta | **Kurulu değil** (`next build` koşar, HTML dosya sayımı ve kelime sayımı kapısı yok) |
@@ -281,7 +281,7 @@ Ek: sabotaj kanıtı olmayan kapı kör sayılır (`belge-yonetimi-standard.md` 
 **Dalga 0 başlar:** OPS planı onaylamış (10 Aralık, yapıldı), K20 verilmiş (yapıldı), BELLEK uyarısı yok ya da OPS `pnpm install` için onay vermiş. Dalga 0'ın ilk PR'ı kök ayırmadır (Y4) ve sabotaj kanıtı olmadan yeni uygulama kodu yazılmaz.
 
 **Dalga 1 başlar** (dört departman paralel): Dalga 0 teslimi önizlemede açık ve CI'da yeşil; bu cetvel birleşmiş; K2 sonucu belli (yapıldı); K1, K3, K12, K13 ve K18 kararları verilmiş (**hepsi §4'te**; K1 ERP-2'yi, K13 yetki tohumunu belirler); Dalga 1 kartları dört departmanın panosunda açık ve her kartta `YÖNTEM:` ile `KAYNAK/CETVEL:` satırı var.
-Dalga 0 teslim kalemleri ve bugünkü hâl: iki kabuk ve panel kapısı VAR; dil öneki VAR; rota modülü VAR (tohumdan); birleşik sözlük VAR; token'lar VAR; tazeleme ucu VAR; `yeni-site.yml` ve imaj hattı VAR; önizleme açıldı (OPS-709 kaydı); bu cetvel VAR; **çıplak oturum formu YOK**, **tarayıcı işi YOK**, **görsel fark eşiği YOK**, **`@sentry/nextjs` (Sentry 11, ALT-46) `apps/site/package.json`'da YOK**.
+Dalga 0 teslim kalemleri ve bugünkü hâl: iki kabuk ve panel kapısı VAR; dil öneki VAR; rota modülü VAR (tohumdan); birleşik sözlük VAR; token'lar VAR; tazeleme ucu VAR; `yeni-site.yml` ve imaj hattı VAR; önizleme açıldı (OPS-709 kaydı); bu cetvel VAR; **çıplak oturum formu YOK**, tarayıcı işi yalnız axe maddesiyle VAR (Y22 madde 2), **görsel fark eşiği YOK**, **`@sentry/nextjs` (Sentry 11, ALT-46) `apps/site/package.json`'da YOK**.
 
 **Dalga 2 başlar:** Katalog M3 (tetikler), ERP-1 ve ERP-2 Recep sözüyle birleşmiş ve tip dosyası aynı saatte yenilenmiş; K19 stok kuralı bu cetvele yazılmış (karar henüz verilmediği için yazılamadı; §8). Dalga 2 ve 3'ün başlaması ERP migration'larının birleşmesine bağlıdır; söz gecikirse o departman UI'sız işe (servis, test) kayar.
 
@@ -340,7 +340,7 @@ K19 (stokun tek kaynağı: plan önerisi hareket tablosu kaynak, `katalog_model_
 - K3 kapı güncellemesi geri alınırsa kural değil yalnız kapı eski hâle döner; kural bu cetvelde kalır.
 - G günü geri dönüşü: `docs/plans/gecis-gunu-kitabi-2026-12-14.md` §6.
 
-**Riskler.** (1) Kuralın kodu ve kapısı geride: K3 (§2 Y6), OAuth dönüşü (Y9), jsx-no-literals ve tarayıcı kapısı (Y22): bu cetvel "uygulanıyor" demez, §9 farkı gösterir. (2) Tasarım sistemi arşivi depo dışıdır; arşiv kaybolursa Yol B'ye düşülür (takvimi en çok kaydıran kalem). (3) Önizleme canlıyla aynı 2 GB sunucuda; 512 MB sınırı aşılırsa canlıya yan etki riski ölçülmedi. (4) Tazeleme etiketinin tüketicisi yok: Dalga 1'de katalog okuma servisleri yazılana kadar vitrin
+**Riskler.** (1) Kuralın kodu ve kapısı geride: K3 (§2 Y6), OAuth dönüşü (Y9), jsx-no-literals ve tarayıcı işinin axe dışındaki maddeleri (Y22): bu cetvel "uygulanıyor" demez, §9 farkı gösterir. (2) Tasarım sistemi arşivi depo dışıdır; arşiv kaybolursa Yol B'ye düşülür (takvimi en çok kaydıran kalem). (3) Önizleme canlıyla aynı 2 GB sunucuda; 512 MB sınırı aşılırsa canlıya yan etki riski ölçülmedi. (4) Tazeleme etiketinin tüketicisi yok: Dalga 1'de katalog okuma servisleri yazılana kadar vitrin
 tazelenmez (vitrin henüz katalog okumuyor). (5) Hiçbir kapı sabotajsız doğrulanmış sayılmaz (Y22 notu).
 
 ---

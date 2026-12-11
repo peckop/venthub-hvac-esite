@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import type { Result } from 'axe-core'
+import { SAYFALAR } from './sayfalar'
 
 /**
  * INV-YENI-SITE-A11Y-1 (ALT-273) — derlenmiş yeni sitede (apps/site) her vitrin sayfası gerçek tarayıcıda axe taramasından
@@ -13,8 +14,8 @@ import type { Result } from 'axe-core'
  * (ör. `page-has-heading-one`, `region`) DIŞARIDA: iskelet sayfalar içeriksizdir ve bu kümeyi açmak ayrı bir karardır; küme genişletilirse
  * burada tek satırdır (ETIKETLER). Kural kimliğiyle kapatma (`disableRules`) kullanılmaz.
  *
- * SAYFALAR: vitrin kökünde bugün tek sayfa var (`app/[lang]/(vitrin)/page.tsx`) ve iki dilde sunulur. Yeni vitrin sayfası eklenince
- * adresi SAYFALAR'a girer (Dalga 1 sayfa PR'ları bunu yapar); panel sayfaları oturum ister, bu kapının kapsamı dışındadır.
+ * SAYFALAR: tek kaynak `./sayfalar.ts` (VITRIN_SAYFALARI). Yeni vitrin sayfası eklenince adresi oraya girer; girmezse eşlik testi
+ * (sayfalar.test.ts, INV-YENI-SITE-A11Y-2) kırmızıdır. Panel sayfaları oturum ister, bu kapının kapsamı dışındadır.
  *
  * DÜRÜSTLÜK SINIRI: axe'ın "karar veremedi" (`incomplete`) dediği `color-contrast` düğümleri (görsel ya da gradyan arka plan) İHLAL
  * SAYILMAZ ve geçti de DEĞİLDİR; sayı çıktıya basılır (Dalga 1'de bir sayfa artarsa görünür olsun), kapı onları ölçmez.
@@ -24,17 +25,14 @@ import type { Result } from 'axe-core'
  * tarayıcı yüzünden kontrast hesabı çalışmıyorsa 0 ihlal bir şey kanıtlamaz).
  */
 
-/** Taranacak vitrin adresleri (dil önekli). Yeni sayfa eklenince buraya. */
-const SAYFALAR = ['/tr', '/en'] as const
-
 /** WCAG 2.x A ve AA etiketli axe kuralları; `color-contrast` (wcag2aa) içeridedir. */
 const ETIKETLER = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** Sayfayı açar ve bizim uygulamamızın sayfası olduğunu doğrular (hata ya da koruma sayfası taranıp yeşil sayılmasın). */
-async function ac(page: Page, yol: (typeof SAYFALAR)[number]): Promise<void> {
+async function ac(page: Page, yol: string): Promise<void> {
   const yanit = await page.goto(yol, { waitUntil: 'networkidle' })
   expect(yanit?.status(), `${yol} HTTP durumu`).toBe(200)
-  await expect(page.locator('html')).toHaveAttribute('lang', yol.slice(1))
+  await expect(page.locator('html')).toHaveAttribute('lang', yol.split('/')[1] ?? '')
   await expect(page.locator('[data-kabuk="vitrin"]')).toBeAttached()
   // Yazı tipleri yüklenmeden ölçülürse yazı boyutu ve ağırlığı yedek yazı tipine göre hesaplanır.
   await page.evaluate(async () => {
