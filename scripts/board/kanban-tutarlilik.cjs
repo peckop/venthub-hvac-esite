@@ -13,8 +13,10 @@
  * NE ONARIR (SINIR — bunun dışında HİÇBİR şeye dokunmaz; kart içeriği, notlar, başka etiketler, Done'dan geri taşıma yok):
  *  1) `hafta-NN` etiketi olmayan BİTMİŞ kart → tamamlanma gününün ISO haftası eklenir (mevcut etiketler korunur).
  *  2) `karar-verildi` etiketli ve Backlog'da duran bitmemiş kart → To Do'ya taşınır (karar verildiyse iş sıradadır).
- * NE ONARMAZ, YALNIZ RAPORLAR (karar insan işidir): biten kartta `recep-bekliyor`/`karar-bekliyor` etiketi (hangi
- * sonucun doğru olduğunu bilmiyoruz), başlığında departman kodu olmayan kart (numarayı biz uyduramayız).
+ *  3) ARC-402: biten kartta `recep-bekliyor`/`karar-bekliyor` etiketi (biten iş kimseyi beklemez) ve notunda Recep cevabı
+ *     olan açık `recep-bekliyor` kartı → bu iki «bekliyor» etiketi düşer (başka etiket ve içerik korunur).
+ * NE ONARMAZ, YALNIZ RAPORLAR (karar insan işidir): başlığında departman kodu olmayan kart (numarayı biz uyduramayız);
+ *   ARC-402: açık kartta anılan PR kart açılışından sonra birleşmişse «kapat?» ve 3 gündür yazılmamış in_progress/recep-bekliyor kart.
  *
  * KULLANIM:
  *   node scripts/board/kanban-tutarlilik.cjs                 # tara + rapor (yazmaz)
@@ -37,9 +39,91 @@ const KURAL = Object.freeze({
   kanitsizDone: 'Son 14 günde Done olmuş ama kanıt (kabul ölçütü) kaydı olmayan kart',
   kararErtelendi: 'Hem «karar-bekliyor» hem «ertelendi» etiketli kart',
   ertelendiVadesiz: '«ertelendi» etiketli ama vadesi (dueDate) olmayan kart',
+  // ARC-402: ilk ikisi YALNIZ RAPOR; recepCevapli onarılır (etiket düşer).
+  prBirlesmisAcik: 'Açık kartta anılan PR kart açıldıktan sonra birleşmiş: kapat?',
+  bayatBekliyor: '3 gündür yazılmamış in_progress/recep-bekliyor kart',
+  recepCevapli: '«recep-bekliyor» etiketli ama Recep cevabı notta (etiket düşer)',
 })
 
 const KANITSIZ_GUN = 14
+const BAYAT_GUN = 3
+
+/**
+ * ARC-402 (11 Aralık kokpit denetimi: 89 kartın 55'i aslında yapılmıştı; OPS-524, PR 2734/2736 2 Aralık'ta birleşti, kart açık kaldı).
+ * Karttaki (açıklama + notlar) PR numaraları: `PR #2734`, `PR 2734`, `PR 2734/2736`, `PR 2734` (NBSP), `pulls/2734`, `pull/2734`.
+ * Çıplak `#2734` SAYILMAZ (sorun numarasıyla karışır). Saf.
+ */
+// Kaynak/bağlam atfı PR'ı kartın bitişini göstermez (kartın doğduğu denetçi PR'ı, önceki iş): bu başlıklı açıklama satırları atlanır;
+// «KART KAPANMIYOR/kapanmıyor» diyen not (sahibi kasten açık tutuyor) sayılmaz. 12 Aralık ilk koşu: 105 uyarının çoğu bu gürültüydü.
+const BAGLAM_SATIRI = /^\s*(?:KAYNAK(?:\/CETVEL)?|ÖNCEKİ ÇALIŞMA|KİM İSTEDİ|GEREKÇE|SORUN|YÖNTEM)\s*:/iu
+const HARF = '(?<![\\p{L}\\d])'
+// `PR` ayrı sözcük olmalı (PRD, Profil, Priz, print sayılmaz); araya en çok 8 boşluk/NBSP (ReDoS tavanı); numara 3-5 hane.
+const PR_ARA = new RegExp(
+  `${HARF}PR(?:'[\\p{L}]{1,4})?(?![\\p{L}\\d])[\\s\\u00a0]{0,8}[:(]?[\\s\\u00a0]{0,8}#?[\\s\\u00a0]{0,8}(\\d{3,5})((?:[\\s\\u00a0]{0,8}(?:[/,&]|ve)[\\s\\u00a0]{0,8}#?\\d{3,5}){0,8})`,
+  'giu',
+)
+function prNumaralari(t) {
+  const aciklama = typeof (t && t.description) === 'string' ? t.description.split(/\r?\n/).filter((s) => !BAGLAM_SATIRI.test(s)).join('\n') : ''
+  const notlar = (Array.isArray(t && t.notes) ? t.notes.map((n) => n && n.content) : []).filter((x) => typeof x === 'string' && !/kapanm[ıi]yor/iu.test(x))
+  const metin = [aciklama, ...notlar].join('\n')
+  const bulunan = new Set()
+  for (const m of metin.matchAll(PR_ARA)) {
+    bulunan.add(Number(m[1]))
+    for (const x of (m[2] || '').matchAll(/\d{3,5}/g)) bulunan.add(Number(x[0]))
+  }
+  for (const m of metin.matchAll(/\/pulls?\/(\d{3,5})/g)) bulunan.add(Number(m[1]))
+  return [...bulunan]
+}
+
+// SORU kalıpları: bu notlar Recep'e soru ya da bekleme beyanıdır, ASLA cevap sayılmaz (soru işareti dahil).
+const RECEP_SORULDU = /Recep'te\s*:|Recep'e\s+(?:sor|git)|Recep'in\s+(?:onay|karar|cevab)|Onayında|Önerim\s*:|karar\s+bekl|cevap\s+bekl|\?/iu
+// Şartlı/olumsuz anlatım cevap değildir.
+const RECEP_SARTLI = /(?:onaylarsa|isterse|olursa|verirse|ederse|henüz|onaylamadı|vermedi|bekliyor|bekleni|beklemede|yok|gelmedi|ulaşmadı|alınacak|sorulacak|sorulmadı|varsay|sanıl|taslak|geçersiz|verilmedi|yeniden\s+sor|bekle|edilirse|gelirse|değil|belli|görülmedi|edilmedi|\bama\b|ancak|fakat|şimdilik|sonra|demedi|denmedi|yeni\s+(?:karar|konu)|gerekiyor)/iu
+// «Recep cevabı:» kalıbı yalnız arkasından OLUMLU/OLUMSUZ KARAR sözcüğü gelirse cevaptır (bekleme anlatımı değil).
+const KARAR_SOZCUGU = /^\s*(?:evet|hayır|tamam|onay|ret|kabul|olur|uygun)(?![\p{L}\d])/iu
+// JS `\b` yalnız ASCII sözcük sınırıdır: «onayladı» sonundaki `ı` ile bozulur; bu yüzden harf lookahead'i ve `u` bayrağı.
+const RECEP_CEVAPLADI =
+  /(?<![\p{L}\d])(?:Recep|REC-425)(?![\p{L}\d])[^.\n;,?]{0,60}?(?:cevap(?:ladı|ı| verdi)|onayladı|onay verdi|karar(?:ı)? verdi|evet dedi|hayır dedi|reddetti|kabul etti)(?![\p{L}\d])/iu
+
+/**
+ * Recep cevabı en son soruyu izliyor mu? YALNIZ temiz cevap notu sayılır: soru kalıbı/soru işareti/şartlı anlatım taşıyan not cevap SAYILMAZ
+ * (denetçi B1: tek notta soru+cevap, soru cümlesinde «onayladı mı?», «onaylarsa» gerçek bekleyen kartın etiketini düşürüyordu).
+ * Sıra createdAt'in Date.parse değerine göre (saat dilimi farkı), zaman yoksa dizi sırası. Saf.
+ */
+// Kısa not (uzun tartışma cevap sayılmaz); fiil kalıbı ya da «Recep cevabı/kararı/sözü: <karar sözcüğü>».
+function cevapMi(metin) {
+  if (metin.length > 300) return false
+  if (RECEP_CEVAPLADI.test(metin)) return true
+  const m = /(?<![\p{L}\d])Recep\s*(?:cevabı|kararı|sözü)\s*[:-]([\s\S]*)/iu.exec(metin)
+  // Karar sözcüğünden sonra en çok 60 karakter (gerekçe/yer): uzun devam cümlesi şart/olumsuzluk taşıyabilir.
+  return !!m && KARAR_SOZCUGU.test(m[1]) && m[1].length <= 80
+}
+
+function recepCevapladiMi(t) {
+  const notlar = (Array.isArray(t.notes) ? t.notes : []).filter((n) => n && typeof n.content === 'string')
+  const sirali = notlar
+    .map((n, i) => ({ n, i, ts: Date.parse(n.createdAt) }))
+    .sort((a, b) => (Number.isFinite(a.ts) && Number.isFinite(b.ts) && a.ts !== b.ts ? a.ts - b.ts : a.i - b.i))
+    .map((x) => x.n)
+  let soru = -1
+  let cevap = -1
+  sirali.forEach((n, i) => {
+    if (RECEP_SORULDU.test(n.content)) soru = i
+    else if (!RECEP_SARTLI.test(n.content) && cevapMi(n.content)) cevap = i
+  })
+  // soru >= 0: Recep'e hiç soru notlanmamış kartta cevap sayılmaz (etiket başka sebeple konmuş olabilir).
+  return soru >= 0 && cevap > soru && cevap === sirali.length - 1
+}
+
+function sonYazma(t) {
+  let en = Date.parse(t.updatedAt)
+  if (!Number.isFinite(en)) en = 0
+  for (const n of Array.isArray(t.notes) ? t.notes : []) {
+    const x = Date.parse(n && n.createdAt)
+    if (Number.isFinite(x) && x > en) en = x
+  }
+  return en
+}
 
 function etiketler(t) {
   return (Array.isArray(t.labels) ? t.labels : []).map((l) => String(typeof l === 'string' ? l : (l && l.name) || '').toLowerCase())
@@ -50,7 +134,7 @@ function bitmisMi(t) {
 }
 
 /** Kartın ihlal ettiği kurallar (kokpit `tutarsizlariBul` ile aynı tanım). Arşivli/başlıksız kart sayılmaz. */
-function ihlaller(t, simdi = new Date()) {
+function ihlaller(t, simdi = new Date(), baglam = {}) {
   if (!t || typeof t.title !== 'string' || t.status === 'archived') return []
   const e = etiketler(t)
   const bitmis = bitmisMi(t)
@@ -67,6 +151,22 @@ function ihlaller(t, simdi = new Date()) {
   if (bitmis && kabulYok && !e.includes('kanit-muaf') && Number.isFinite(bitis) && simdi.getTime() - bitis <= KANITSIZ_GUN * 86_400_000) o.push('kanitsizDone')
   if (!bitmis && e.includes('karar-bekliyor') && e.includes('ertelendi')) o.push('kararErtelendi')
   if (!bitmis && e.includes('ertelendi') && !t.dueDate) o.push('ertelendiVadesiz')
+  // ARC-402 (a): PR birleşme zamanı kart açılışından SONRA ise (önceki işe bağlam atfı değil). prBirlesti: Map<PR no, merged_at ISO>.
+  if (!bitmis && baglam.prBirlesti instanceof Map) {
+    const acilis = Date.parse(t.createdAt)
+    const var_ = prNumaralari(t).some((n) => {
+      const m = Date.parse(baglam.prBirlesti.get(n))
+      return Number.isFinite(m) && Number.isFinite(acilis) && m >= acilis
+    })
+    if (var_) o.push('prBirlesmisAcik')
+  }
+  // (b) Recep cevabı notta ama bekliyor etiketi duruyor.
+  if (!bitmis && e.includes('recep-bekliyor') && recepCevapladiMi(t)) o.push('recepCevapli')
+  // (c) 3 gün yazmasız in_progress / recep-bekliyor. Yazma = updatedAt ya da son not.
+  if (!bitmis && (t.status === 'in_progress' || e.includes('recep-bekliyor'))) {
+    const son = sonYazma(t)
+    if (son > 0 && simdi.getTime() - son > BAYAT_GUN * 86_400_000) o.push('bayatBekliyor')
+  }
   return o
 }
 
@@ -95,14 +195,17 @@ function haftaEtiketi(t, simdi = new Date()) {
  * `todoyaTasi` yalnız columnId === 'backlog' iken. Kural da (ARC-141) yalnız Backlog sütununa bakar: To Do'daki
  * karar-verildi kart zaten sıradadır, ihlal sayılmaz; onarımdan sonra aynı tarama 0 kararAcik bulur.
  */
-function plan(t, simdi = new Date()) {
-  const ih = ihlaller(t, simdi)
-  const p = { etiketEkle: null, todoyaTasi: false, yalnizRapor: [] }
+function plan(t, simdi = new Date(), baglam = {}) {
+  const ih = ihlaller(t, simdi, baglam)
+  const p = { etiketEkle: null, etiketCikar: [], todoyaTasi: false, yalnizRapor: [] }
   for (const k of ih) {
     if (k === 'haftasiz') p.etiketEkle = haftaEtiketi(t, simdi)
     else if (k === 'kararAcik' && t.columnId === 'backlog') p.todoyaTasi = true
+    // ARC-402: biten kart artık kimseyi beklemez; Recep cevabı notta olan kart da beklemez. Yalnız bu iki «bekliyor» etiketi düşer.
+    else if (k === 'bitenBekliyor' || k === 'recepCevapli') p.etiketCikar.push('recep-bekliyor', 'karar-bekliyor')
     else p.yalnizRapor.push(k)
   }
+  p.etiketCikar = [...new Set(p.etiketCikar)]
   return p
 }
 
@@ -111,24 +214,27 @@ function plan(t, simdi = new Date()) {
  * @param {{kartlar: any[], yaz?: {etiketle: Function, tasi: Function}, simdi?: Date, kartKimligi?: string}} p
  * @returns {Promise<{taranan: number, tutarsiz: number, kurallar: Record<string, number>, onarilan: object[], hatalar: string[]}>}
  */
-async function calistir({ kartlar, yaz, simdi = new Date(), kartKimligi } = {}) {
+async function calistir({ kartlar, yaz, simdi = new Date(), kartKimligi, baglam = {} } = {}) {
   const sonuc = { taranan: 0, tutarsiz: 0, kurallar: {}, ihlalli: [], onarilan: [], hatalar: [] }
   for (const t of kartlar || []) {
     if (kartKimligi && t.id !== kartKimligi) continue
     sonuc.taranan++
-    const ih = ihlaller(t, simdi)
+    const ih = ihlaller(t, simdi, baglam)
     if (ih.length === 0) continue
     sonuc.tutarsiz++
     for (const k of ih) sonuc.kurallar[k] = (sonuc.kurallar[k] || 0) + 1
     sonuc.ihlalli.push({ id: t.id, kart: String(t.title).slice(0, 60), sutun: t.columnId, durum: t.status, kurallar: ih })
     if (!yaz) continue
-    const p = plan(t, simdi)
+    const p = plan(t, simdi, baglam)
     const ad = String(t.title).slice(0, 60)
     try {
-      if (p.etiketEkle) {
+      if (p.etiketEkle || p.etiketCikar.length) {
         const mevcut = Array.isArray(t.labels) ? t.labels.map((l) => (typeof l === 'string' ? l : l && l.name)).filter(Boolean) : []
-        await yaz.etiketle(t, [...new Set([...mevcut, p.etiketEkle])])
-        sonuc.onarilan.push({ id: t.id, kart: ad, islem: 'etiket+' + p.etiketEkle })
+        const yeni = [...new Set([...mevcut, ...(p.etiketEkle ? [p.etiketEkle] : [])])].filter((l) => !p.etiketCikar.includes(String(l).toLowerCase()))
+        await yaz.etiketle(t, yeni)
+        if (p.etiketEkle) sonuc.onarilan.push({ id: t.id, kart: ad, islem: 'etiket+' + p.etiketEkle })
+        const dusen = p.etiketCikar.filter((l) => mevcut.some((m) => String(m).toLowerCase() === l))
+        if (dusen.length) sonuc.onarilan.push({ id: t.id, kart: ad, islem: 'etiket-' + dusen.join(',') })
       }
       if (p.todoyaTasi) {
         await yaz.tasi(t, 'todo', "ARC-125 otomatik: karar-verildi etiketli kart Backlog'dan To Do'ya taşındı (karar verildiyse iş sıradadır).")
@@ -152,6 +258,30 @@ function argumanlar(argv) {
     else if (argv[i] === '--json') a.json = true
   }
   return a
+}
+
+const PR_SORGU_TAVANI = 200
+const PR_SORGU_SURESI_MS = 120_000
+
+/** Açık kartlarda anılan PR'ların birleşme zamanı: Map<no, merged_at>. gh yoksa/başarısızsa o PR atlanır (fail-open). */
+function prBirlesmeHaritasi(kartlar, calistirGh) {
+  const sor =
+    calistirGh ||
+    ((no) => {
+      const r = require('node:child_process').spawnSync('gh', ['api', `repos/peckop/venthub-hvac-esite/pulls/${no}`, '--jq', '.merged_at'], { encoding: 'utf8', timeout: 8000 })
+      return r.status === 0 ? String(r.stdout).trim() : ''
+    })
+  const adaylar = new Set()
+  for (const t of kartlar) if (!bitmisMi(t) && t.status !== 'archived') for (const n of prNumaralari(t)) adaylar.add(n)
+  const harita = new Map()
+  // Toplam süre tavanı (denetçi B4): sıralı gh çağrıları en kötü 200 x 8 sn = 27 dk sürmesin; süre dolunca kalan PR'lar sorulmaz.
+  const bitis = Date.now() + PR_SORGU_SURESI_MS
+  for (const n of [...adaylar].slice(0, PR_SORGU_TAVANI)) {
+    if (Date.now() > bitis) break
+    const m = sor(n)
+    if (m && m !== 'null' && Number.isFinite(Date.parse(m))) harita.set(n, m)
+  }
+  return harita
 }
 
 async function cli(argv) {
@@ -198,7 +328,9 @@ async function cli(argv) {
           tasi: (t, kolon, note) => cagir('kanban_manage', { action: 'move_task', boardId: t.boardId, taskId: t.id, targetColumnId: kolon, note, author: 'ARC-125' }),
         }
       : undefined
-    const sonuc = await calistir({ kartlar, yaz, kartKimligi: a.kart || undefined })
+    // ARC-402: PR birleşme sorgusu yalnız TAM taramada (tek kart modu kancada çağrılır, gh gecikmesi eklenmez); hata = sessiz atla.
+    const baglam = a.kart ? {} : { prBirlesti: prBirlesmeHaritasi(kartlar) }
+    const sonuc = await calistir({ kartlar, yaz, kartKimligi: a.kart || undefined, baglam })
     if (a.json) process.stdout.write(JSON.stringify(sonuc) + '\n')
     else {
       process.stdout.write(`[kanban-tutarlilik] taranan ${sonuc.taranan} · tutarsiz ${sonuc.tutarsiz}${a.onar ? ` · onarilan ${sonuc.onarilan.length}` : ' (yalniz rapor; --onar ile yazar)'}\n`)
@@ -227,4 +359,4 @@ if (require.main === module) {
     })
 }
 
-module.exports = { KURAL, DEPARTMAN_BASLIGI, ihlaller, plan, isoHafta, haftaEtiketi, calistir, bitmisMi }
+module.exports = { KURAL, DEPARTMAN_BASLIGI, ihlaller, plan, isoHafta, haftaEtiketi, calistir, bitmisMi, prNumaralari, recepCevapladiMi, prBirlesmeHaritasi }
