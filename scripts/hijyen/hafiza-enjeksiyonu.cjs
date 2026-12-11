@@ -135,7 +135,8 @@ const path = require('node:path')
 const defter = require('./sage-enjeksiyon-defteri.cjs')
 const istemSinifi = require('../board/istem-sinifi.cjs')
 /** Ders sorgusu kurulmayan saf bildirim türleri (ARC-368). */
-const SORGUSUZ_TURLER = new Set(['gorev-bildirimi', 'ci-olayi', 'yan-oturum', 'sistem-bildirimi', 'arac-yuklendi'])
+const GOVDE_ZARFLARI = istemSinifi.ZARFLAR.filter((z) => z[1] === 'pencere-mesaji' || z[1] === 'alt-ajan').map((z) => z[0])
+const SORGUSUZ_TURLER =new Set(['gorev-bildirimi', 'ci-olayi', 'yan-oturum', 'sistem-bildirimi', 'arac-yuklendi'])
 
 // ── SAYILAR (kapı bunları DEĞERLERİYLE ölçer; yorumda kalan bütçe bütçe değildir) ──
 /** Bundan kısa istem ("tamam", "evet", "devam") konu aramasını tetiklemez. */
@@ -283,7 +284,8 @@ function sorguMetni(istem) {
   // ARC-368: saf bildirim türleri ortak sınıflayıcıdan; gövdesi emir olan zarflar (pencere/alt ajan mesajı, zamanlanmış görev)
   // aşağıda gövdeye indirgenir.
   if (SORGUSUZ_TURLER.has(istemSinifi.makineTuru(t))) return ''
-  const zarf = t.match(/^<(cross-session-message|agent-message)\b[^>]*>([\s\S]*?)(?:<\/\1>|$)/)
+  // ARC-409: gövdesi emir olan zarf etiketleri (pencere/alt ajan/ekip kipi mesajı) ortak sınıflayıcıdan türer, yerel liste yok.
+  const zarf = t.match(new RegExp(`^<(${GOVDE_ZARFLARI.join('|')})\\b[^>]*>([\\s\\S]*?)(?:<\\/\\1>|$)`))
   if (zarf) t = zarf[2].trim()
   // ARC-361: zamanlanmış görevde etiket (name=, file= yolu) ve harness önsözü 12 sorgu teriminin 12'sini
   // dolduruyordu (10 benzersiz istemde 120/120); görev gövdesi derse hiç ulaşmıyordu. Etiket ve önsöz atılır.
