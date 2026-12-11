@@ -27,8 +27,10 @@ export type VitrinFiyati =
  * Fiyatın hangi yüzeyde istenebileceği (rendering-cache-standard §2 tablosu, birebir). Anahtar yüzey, değer "fiyat görünebilir mi".
  * `vitrin_fiyat`'ı çağıran kod önce `fiyatGosterilirMi` ile yüzeyini sorar; kart, kategori, keşif, marka, ana sayfa ve arama
  * HAYIR'dır (PS-042: kart fiyat taşımazsa keşif önbelleği fiyat değişiminden tazelenmek zorunda kalmaz).
- * Not: `admin` ve `hesabim` satırları cetveldeki EVET'i yansıtır; bu yüzeyler fiyatı sipariş anlık görüntüsünden/yetkili
- * okumadan alır, `vitrin_fiyat`'tan değil (taslak §2: yalnız PDP, JSON-LD Offer, sepet, checkout çağırır).
+ * Bu tablo "`vitrin_fiyat` buradan istenebilir mi" sorusunun cevabıdır; cetvel §2'deki EVET ise "fiyat görünür" demektir,
+ * kaynağı söylemez. OPS kararı (12 Ara, URN-188): `admin` ve `hesabim` fiyatı görür ama kendi servislerinden okur,
+ * `vitrin_fiyat`'ı çağırmaz → burada `false`. Statik vitrin kişiye özel olamaz: PDP ve JSON-LD anon standart liste
+ * gösterir; kademeli (tier) fiyat yalnız oturumlu yüzeylerde (sepet, ödeme) Satış'ın çerezli yolundan gelir.
  */
 export const FIYAT_YUZEYLERI = {
   pdp: true,
@@ -37,8 +39,8 @@ export const FIYAT_YUZEYLERI = {
   sepet: true,
   odeme: true,
   'siparis-ozeti': true,
-  hesabim: true,
-  admin: true,
+  hesabim: false,
+  admin: false,
   'aile-karti': false,
   'model-karti': false,
   kategori: false,

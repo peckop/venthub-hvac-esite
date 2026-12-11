@@ -134,7 +134,8 @@ describe('vitrinFiyatlari: sonuç eşleme (fiyat ya da teklif; yarım fiyat sız
 /**
  * rendering-cache-standard §2 tablosundan birebir (beklenen değerler cetvelden elle alınmıştır, koddan türetilmemiştir):
  *  PDP + varyant seçici EVET · kart, kategori, keşif, marka, ana sayfa, arama HAYIR · sepet, checkout, sipariş özeti EVET ·
- *  admin ve hesabım EVET. `json-ld-offer`: taslak §2 JSON-LD Offer'ı PDP ailesinde sayar.
+ *  admin ve hesabım cetvelde EVET (fiyat görünür) ama vitrin_fiyat'ı çağırmaz → HAYIR (OPS kararı 12 Ara).
+ *  `json-ld-offer`: taslak §2 JSON-LD Offer'ı PDP ailesinde sayar.
  */
 const BEKLENEN_YUZEYLER: ReadonlyArray<readonly [FiyatYuzeyi, boolean]> = [
   ['pdp', true],
@@ -143,8 +144,9 @@ const BEKLENEN_YUZEYLER: ReadonlyArray<readonly [FiyatYuzeyi, boolean]> = [
   ['sepet', true],
   ['odeme', true],
   ['siparis-ozeti', true],
-  ['hesabim', true],
-  ['admin', true],
+  // OPS kararı 12 Ara: fiyatı görürler ama vitrin_fiyat'tan değil, kendi servislerinden okurlar.
+  ['hesabim', false],
+  ['admin', false],
   ['aile-karti', false],
   ['model-karti', false],
   ['kategori', false],
