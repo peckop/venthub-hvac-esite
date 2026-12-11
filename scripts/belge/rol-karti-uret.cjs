@@ -614,7 +614,7 @@ const ROLLER = {
   ALTYAPI: {
     gorev: 'CI kapıları, bağımlılık ve güvenlik denetimi, fleet-mechanism cetvelinin sahibi; rota dili satırı ve yönlendirme (arama sonuç sayfasının kendisi URUN\'dur).',
     gorevDegil: 'arama sonuç sayfasının kendisi (URUN); kanca ve WrongStack aracı (ARAC); belge düzeni (HARİTA).',
-    dosyalar: 'package.json, pnpm-lock.yaml, .github/workflows/**, scripts/board/board.cjs, conformance board-* ve bagimlilik-*, scripts/ci/**, .github/dependabot.yml, docs/standards/fleet-mechanism-standard.md, scripts/skills-eval-run.mjs ve scripts/skills-eval/** (ALT-160; skill içeriği YETENEK\'te), scripts/hafiza/** (REC-363 ölçüm betikleri; ARAÇ ikincil: claude -p bütçe sınırı), apps/site/** ortak temeli (ALT-261: package.json, proxy.ts, next.config.ts, Dockerfile, lib/rota, lib/yonlendirme, lib/yetki, lib/dil*; kabuk kodu URUN\'un, token TASARIM\'ın, sözlük I18N\'in, tazeleme ucu EDGE\'in), scripts/tasima/**.',
+    dosyalar: 'package.json, pnpm-lock.yaml, .github/workflows/**, scripts/board/board.cjs, conformance board-* ve bagimlilik-*, scripts/ci/**, .github/dependabot.yml, docs/standards/fleet-mechanism-standard.md, scripts/skills-eval-run.mjs ve scripts/skills-eval/** (ALT-160; skill içeriği YETENEK\'te), scripts/hafiza/** (REC-363 ölçüm betikleri; ARAÇ ikincil: claude -p bütçe sınırı), apps/site/** ortak temeli (ALT-261: package.json, proxy.ts, next.config.ts, Dockerfile, lib/rota, lib/yonlendirme, lib/yetki, lib/dil*; kabuk kodu URUN\'un, token TASARIM\'ın, sözlük I18N\'in, lib/tazeleme EDGE\'in), apps/site/app/api/**, scripts/tasima/**.',
     pencereTetik: "Skill'leri Skill aracıyla adıyla çağır: worktree sil, C:/tmp temizliği, kopyaları kaldır → calisma-kopyasi-sil (ön yüklü); ödeme, sipariş, fiyat, yetki ya da webhook koduna dokunan PR'ı bağımsız doğrularken → mutasyon-testi; onlarca dosyayı ortak desene taşırken → maestro.",
     pencereSkills: ['calisma-kopyasi-sil'],
     yetki: 'CI ve bağımlılık değişikliği, dependabot PR\'ları, güvenlik taraması; kendi cetveli için gözden geçirme.',
@@ -634,8 +634,8 @@ const ROLLER = {
   URUN: {
     gorev: 'Vitrin: ürün, kategori ve marka sayfaları, arama sonuç sayfası (v3 ARAMA adresi), adres yönlendirmeleri, REC-300 adres paketi, yapısal veri (JSON-LD) üreticisi (GEO-SEO ölçer). Arama sayfasının rota dili satırı ve yönlendirmesi ALTYAPI\'da kalır. İşe başlarken urun-yapisal-veri-standard §2 ve rendering-cache-standard oku.',
     gorevDegil: '3d/** (3D); çeviri altyapısı ve toplu göç (I18N, vitrin içeriğinin sözlük girişi ÜRÜN\'dür); token ve yazı tipi (TASARIM); ürün verisi (KATALOG); CI (ALTYAPI).',
-    dosyalar: 'src/components/products/** (3d/** hariç: 3D), src/views/category/**, src/data/brands.ts, src/config/markaYonlendirmeleri.mjs, next.config.mjs, docs/plans/rec-300*, src/lib/seo/jsonld.ts, src/lib/seo/indexnow.ts, src/app/_components/aileSayfasi.tsx, src/app/_components/ProductDetailPageView.tsx, src/data/sessizFan/**, src/lib/services/sessizFanKodlari.service.ts, src/components/category/sections/silent-fan/**.',
-    yetki: 'Vitrin kodu ve yönlendirme; yayın sonrası canlı ölçüm (merge sonrası "indi != canlıda").',
+    dosyalar: 'src/components/products/** (3d/** hariç: 3D), src/views/category/**, src/data/brands.ts, src/config/markaYonlendirmeleri.mjs, next.config.mjs, docs/plans/rec-300*, src/lib/seo/jsonld.ts, src/lib/seo/indexnow.ts, src/app/_components/aileSayfasi.tsx, src/app/_components/ProductDetailPageView.tsx, src/data/sessizFan/**, src/lib/services/sessizFanKodlari.service.ts, src/components/category/sections/silent-fan/**, apps/site/components/kabuk/**.',
+    yetki: 'Vitrin kodu ve yönlendirme; yayın sonrası canlı ölçüm.',
     yasak: 'Adres şeması değişikliği tek başına Recep\'e sorulur (paketlenmez); canlı veri yazımı Recep kapısıdır.' + ARKA_OFIS_YASAGI,
     yetenek: 'rendering-cache cetveli, i18n-conventions, tarayıcı ölçümü.',
     durum: 'Açık.',
@@ -644,7 +644,7 @@ const ROLLER = {
     // HRT-154 (OPS-684, 10 Aralık): yeni sitede panel (ERP) ekranları; bölüşüm docs/plans/yeni-site-ortak-temel-2026-12-10.md §4.
     gorev: 'Yeni sitede kiracı paneli (ERP): cari, stok, ürün, ön muhasebe, servis ve yönetim ekranları ile alan kuralları (belge, cari, stok), yeni-site-ortak-temel planı §4. Eski yönetici paneli G günü sonrası kapanana dek bakımda.',
     gorevDegil: 'vitrin sayfaları (URUN); teklif, talep, sevkiyat, fiyat, bayi, fırsat, eşitleme ve satış özeti ekranları (SATIS); DS bileşeni ve görünüş (TASARIM); migration, ortak kalıp ve dalga kapısı (ALTYAPI); muhasebe kuralı (MUHASEBE okur); Edge fonksiyonları (EDGE); ürün verisi hattı (KATALOG).',
-    dosyalar: 'Panel satış ekranları hariç (SATIS), apps/site/app/[lang]/(panel)/panel/**, apps/site/lib/alan/**, panel servisleri; src/ altı eski panel (G sonrası; süresi ALT-260 §6, Recep kararı bekliyor), src/views/admin/**, src/components/admin/**, src/app/admin/**, src/hooks/useAdminTable*, src/lib/services/admin*/**.',
+    dosyalar: 'Panel satış ekranları hariç (SATIS), apps/site/app/[lang]/(panel)/panel/**, apps/site/lib/alan/**, apps/site/components/kabuk/panel-shell.tsx, panel servisleri; src/ altı eski panel (G sonrası; süresi ALT-260 §6, Recep kararı bekliyor), src/views/admin/**, src/components/admin/**, src/app/admin/**, src/hooks/useAdminTable*, src/lib/services/admin*/**.',
     yetki: 'Admin arayüzü ve servis katmanı değişikliği (DI kuralı geçerli).',
     yasak: 'Admin işlemleri admin_audit_log\'a yazılır; yetki kararı yalnız app_metadata\'dan; canlı veri yazımı Recep kapısıdır.' + ARKA_OFIS_YASAGI,
     yetenek: 'i18n-conventions, useAdminTable kiti, vitest + axe.',
@@ -724,7 +724,7 @@ const ROLLER = {
   TASARIM: {
     gorev: 'Tasarımın sahibi: Claude Design ile site ve kiracı paneli (ERP) arasındaki köprü. Design kararlarını kayda geçirir; tasarım sistemini (token, yazı tipi, temel bileşen) koda taşır; site, ürün sayfaları ve kiracı panelinin deneyimini (yerleşim, kabuk, gezinme, etkileşim, süreç akışı, iş aşaması görünürlüğü, görsel tutarlılık) tarayıcıda kullanıcı gözüyle sınar, raporu Design\'a geri bildirim olarak hazırlar, düzeltince yeniden sınar.',
     gorevDegil: 'sayfa, rota, adres, veri, SEO ve kabuk KODU (URUN); yönetici paneli KODU (ADMIN); marka kimliği (MARKA). Bu alanlarda kod yazmaz, tasarım ve deneyim değerlendirmesi yapar.',
-    dosyalar: '`src/design-system/**`, `src/components/ds/**`, `src/index.css`, `tailwind.config.js`, `src/app/layout.tsx` (yazı tipi + `data-gorunum` + `body` sınıfı), `docs/plans/tasarim-kod-plani-v2*`; Design Venthub New `surec/` deneme istek ve rapor dosyaları (depo dışı). Cetvel: marka token eşlemesi; storefront-design URUN\'da.',
+    dosyalar: '`src/design-system/**`, `src/components/ds/**`, `src/index.css`, `tailwind.config.js`, `src/app/layout.tsx` (yazı tipi + `data-gorunum` + `body` sınıfı), `apps/site/styles/**`, `docs/plans/tasarim-kod-plani-v2*`; Design Venthub New `surec/` deneme istek ve rapor dosyaları (depo dışı). Cetvel: marka token eşlemesi; storefront-design URUN\'da.',
     yetki: 'Faz 2a (token köprüsü), Faz 2b ve Faz 3 (DS bileşenleri) kodu; Faz 1 ve 4 için yalnız ölçüm. Design önerisi "öneri"dir, karar sayılmaz.',
     yasak: 'Adres şemasını değiştirmez (karar 118); Faz 2b ve K36 karar 271 kapsamında, bayrak arkasında merge edilir; canlı AÇILIŞ Recep önizleme kabulüyle (Cuma); yeni renk kaynağı açmaz.',
     yetenek: 'venthub-tasarim-dili, design-dna (yalnız Faz 1-2), plan-challenger, typography, accessibility; claude-in-chrome, DesignSync (OPS ve TASARIM; izin değil).',
@@ -733,7 +733,7 @@ const ROLLER = {
   EDGE: {
     gorev: 'Supabase Edge Function katmanı (`supabase/functions/**`, 29 fonksiyon + `_shared/`): güvenlik duruşu, deploy hattı, repo↔prod sapma denetimi; her fonksiyon çağıran sınıfına (a/b/c/d) yazılı bağlanır.',
     gorevDegil: 'ödeme ve bildirim iş kuralı (ALTYAPI kayıtları); e-posta şablonu kodu (URUN); CI (ALTYAPI).',
-    dosyalar: '`supabase/functions/**`, `supabase/config.toml`, `deploy-functions.yml`, `edge-shared-input-drift.yml`, `scripts/edge/*`, `edge-security.test.ts`, docs/standards/edge-function-security-standard.md (cetvel sahibi EDGE, OPS 09-30).',
+    dosyalar: '`supabase/functions/**`, `supabase/config.toml`, `deploy-functions.yml`, `edge-shared-input-drift.yml`, `scripts/edge/*`, `edge-security.test.ts`, `apps/site/lib/tazeleme/**`, edge-function-security-standard.md (cetvel EDGE).',
     yetki: 'Edge fonksiyon kodu, CORS/getUser(jwt)/rol kapısı, HMAC + replay koruması, `_shared/**`; fonksiyon başına çağıran sınıfı yorumu; INV-EDGE-* ve INV-KOKEN-* kapıları.',
     yasak: 'Argümansız `auth.getUser()`; CORS başlığı olmayan elle cevap; fonksiyon başına ayrı `supabase.toml`; imzasız JWT\'yi `atob` ile çözmek; sınıfı yazılmamış yeni fonksiyon; ham hata gövdesi dönmek (REC-355); "PROD İLERİ" raporuna bakmadan toplu deploy. Sınır: ödeme ve bildirim fonksiyonları ALTYAPI kayıtlarıyla (REC-355, REC-368) değişir, e-posta koduna URUN de commit atıyor (son 30 günde 16 commit: 11 ALTYAPI, 4 URUN): değiştirmeden önce o pencereye yaz. EDGE penceresi kapalıyken cetvel değişikliği OPS onayıyla.',
     yetenek: 'supabase, supabase-security, plan-challenger (ödeme yolunda zorunlu), diff-review, venthub-20-eksen-denetimi; `scripts/edge/drift-check.mjs`, `deno check --node-modules-dir=none`.',
@@ -742,7 +742,7 @@ const ROLLER = {
   I18N: {
     gorev: 'TR/EN dil katmanı: sözlükler (tr.ts kaynak, en.ts sadık çeviri), literal→t() göçü, para/sayı/tarih/kasa/rota yardımcıları ve bunları koruyan i18n kapıları; EN deyim pası ve TR yüzeyde İngilizce sızıntı taraması dahil.',
     gorevDegil: 'çevrilecek içeriğin üretimi (KATALOG, BLOG); sayfa düzeni (URUN).',
-    dosyalar: '`src/i18n/**`, `src/__tests__/conformance/i18n-*.test.ts`, docs/standards/i18n-localization-standard.md (cetvel sahibi I18N, OPS 09-30), `docs/plans/i18n-jsx-literals-cleanup-2026-06-14.md`. Paylaşılan: i18n-ters-yon ve kategori-adlandirma cetvelleri URUN\'da; tr.ts\'i fiilen düzenleyen URUN.',
+    dosyalar: '`src/i18n/**`, `apps/site/i18n/**`,`src/__tests__/conformance/i18n-*.test.ts`, docs/standards/i18n-localization-standard.md (cetvel sahibi I18N, OPS 09-30), `docs/plans/i18n-jsx-literals-cleanup-2026-06-14.md`. Paylaşılan: i18n-ters-yon ve kategori-adlandirma cetvelleri URUN\'da; tr.ts\'i fiilen düzenleyen URUN.',
     yetki: 'Sözlük ve i18n yardımcı değişikliği, yeni INV-x kapısı, çok dosyalı literal göçü (ajanlar sözlüğe yazmaz, müdür merkezi birleştirir), EN deyim pası, "meşru aynılık" listesine sınıf + gerekçeyle ekleme.',
     yasak: 'Sabit metin, elle `/${lang}/`, ham `Intl.*` / `toLocale*String`, noktalı düz anahtar, mevcut anahtarı körce yeniden tanımlama, `toLocaleLowerCase(\'tr\')`; dile bağlı DB metni için sütun/migration değil `metadata.<alan>_i18n`; canlılığı gösterilmeyen "KAPALI" ilanı yok.',
     yetenek: 'i18n-conventions skill\'i, maestro (çok dosyalı dalga), `pnpm run test:i18n`, `pnpm run type-check` (en: typeof tr mührü), ESLint react/jsx-no-literals.',
