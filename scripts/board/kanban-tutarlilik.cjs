@@ -59,7 +59,7 @@ const BAGLAM_SATIRI = /^\s*(?:KAYNAK(?:\/CETVEL)?|ÖNCEKİ ÇALIŞMA|KİM İSTED
 const HARF = '(?<![\\p{L}\\d])'
 // `PR` ayrı sözcük olmalı (PRD, Profil, Priz, print sayılmaz); araya en çok 8 boşluk/NBSP (ReDoS tavanı); numara 3-5 hane.
 const PR_ARA = new RegExp(
-  `${HARF}PR(?:'[\\p{L}]{1,4})?(?![\\p{L}\\d])[\\s\\u00a0]{0,8}#?[\\s\\u00a0]{0,8}(\\d{3,5})((?:[\\s\\u00a0]{0,8}(?:[/,&]|ve)[\\s\\u00a0]{0,8}#?\\d{3,5}){0,8})`,
+  `${HARF}PR(?:'[\\p{L}]{1,4})?(?![\\p{L}\\d])[\\s\\u00a0]{0,8}[:(]?[\\s\\u00a0]{0,8}#?[\\s\\u00a0]{0,8}(\\d{3,5})((?:[\\s\\u00a0]{0,8}(?:[/,&]|ve)[\\s\\u00a0]{0,8}#?\\d{3,5}){0,8})`,
   'giu',
 )
 function prNumaralari(t) {
@@ -78,16 +78,26 @@ function prNumaralari(t) {
 // SORU kalıpları: bu notlar Recep'e soru ya da bekleme beyanıdır, ASLA cevap sayılmaz (soru işareti dahil).
 const RECEP_SORULDU = /Recep'te\s*:|Recep'e\s+(?:sor|git)|Recep'in\s+(?:onay|karar|cevab)|Onayında|Önerim\s*:|karar\s+bekl|cevap\s+bekl|\?/iu
 // Şartlı/olumsuz anlatım cevap değildir.
-const RECEP_SARTLI = /(?:onaylarsa|isterse|olursa|verirse|ederse|henüz|onaylamadı|vermedi|bekliyor)/iu
+const RECEP_SARTLI = /(?:onaylarsa|isterse|olursa|verirse|ederse|henüz|onaylamadı|vermedi|bekliyor|bekleni|beklemede|yok|gelmedi|ulaşmadı|alınacak|sorulacak|sorulmadı|varsay|sanıl|taslak|geçersiz|verilmedi|yeniden\s+sor)/iu
+// «Recep cevabı:» kalıbı yalnız arkasından OLUMLU/OLUMSUZ KARAR sözcüğü gelirse cevaptır (bekleme anlatımı değil).
+const KARAR_SOZCUGU = /^\s*(?:evet|hayır|tamam|onay|ret|kabul|olur|uygun)(?![\p{L}\d])/iu
 // JS `\b` yalnız ASCII sözcük sınırıdır: «onayladı» sonundaki `ı` ile bozulur; bu yüzden harf lookahead'i ve `u` bayrağı.
 const RECEP_CEVAPLADI =
-  /(?<![\p{L}\d])(?:Recep|REC-425)(?![\p{L}\d])[^.\n;,?]{0,60}?(?:cevap(?:ladı|ı| verdi)|onayladı|onay verdi|karar(?:ı)? verdi|evet dedi|hayır dedi|reddetti|kabul etti)(?![\p{L}\d])|(?<![\p{L}\d])Recep\s*(?:cevabı|kararı|sözü)\s*[:-]/iu
+  /(?<![\p{L}\d])(?:Recep|REC-425)(?![\p{L}\d])[^.\n;,?]{0,60}?(?:cevap(?:ladı|ı| verdi)|onayladı|onay verdi|karar(?:ı)? verdi|evet dedi|hayır dedi|reddetti|kabul etti)(?![\p{L}\d])/iu
 
 /**
  * Recep cevabı en son soruyu izliyor mu? YALNIZ temiz cevap notu sayılır: soru kalıbı/soru işareti/şartlı anlatım taşıyan not cevap SAYILMAZ
  * (denetçi B1: tek notta soru+cevap, soru cümlesinde «onayladı mı?», «onaylarsa» gerçek bekleyen kartın etiketini düşürüyordu).
  * Sıra createdAt'in Date.parse değerine göre (saat dilimi farkı), zaman yoksa dizi sırası. Saf.
  */
+// Kısa not (uzun tartışma cevap sayılmaz); fiil kalıbı ya da «Recep cevabı/kararı/sözü: <karar sözcüğü>».
+function cevapMi(metin) {
+  if (metin.length > 300) return false
+  if (RECEP_CEVAPLADI.test(metin)) return true
+  const m = /(?<![\p{L}\d])Recep\s*(?:cevabı|kararı|sözü)\s*[:-]([\s\S]*)/iu.exec(metin)
+  return !!m && KARAR_SOZCUGU.test(m[1])
+}
+
 function recepCevapladiMi(t) {
   const notlar = (Array.isArray(t.notes) ? t.notes : []).filter((n) => n && typeof n.content === 'string')
   const sirali = notlar
@@ -98,9 +108,9 @@ function recepCevapladiMi(t) {
   let cevap = -1
   sirali.forEach((n, i) => {
     if (RECEP_SORULDU.test(n.content)) soru = i
-    else if (!RECEP_SARTLI.test(n.content) && RECEP_CEVAPLADI.test(n.content)) cevap = i
+    else if (!RECEP_SARTLI.test(n.content) && cevapMi(n.content)) cevap = i
   })
-  return cevap >= 0 && cevap > soru
+  return cevap >= 0 && cevap > soru && cevap === sirali.length - 1
 }
 
 function sonYazma(t) {

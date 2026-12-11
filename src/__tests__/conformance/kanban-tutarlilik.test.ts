@@ -163,7 +163,7 @@ describe('INV-KANBAN-TUTARLILIK-6 · ARC-402: PR-farkındalıklı bayatlık', ()
 
   it('(b) Recep cevabı soruyu izliyorsa recep-bekliyor kırmızı; yeni soru sonra geliyorsa yeşil; onarım etiketi düşürür', async () => {
     const not = (content: string, createdAt: string) => ({ content, createdAt })
-    const cevapli = ac({ labels: ['recep-bekliyor', 'rafta'], notes: [not("Recep'te: menü yeri?", '2026-12-12T09:00:00Z'), not('Recep cevabı: Ürünler altında', '2026-12-12T10:00:00Z')] })
+    const cevapli = ac({ labels: ['recep-bekliyor', 'rafta'], notes: [not("Recep'te: menü yeri?", '2026-12-12T09:00:00Z'), not('Recep cevabı: tamam, Ürünler altında', '2026-12-12T10:00:00Z')] })
     expect(ihl(cevapli)).toEqual(['recepCevapli'])
     expect(ihl({ ...cevapli, notes: [...cevapli.notes!, not("Recep'te: ikinci soru", '2026-12-12T11:00:00Z')] })).toEqual([])
     expect(ihl({ ...cevapli, labels: ['rafta'] })).toEqual([])
@@ -185,7 +185,25 @@ describe('INV-KANBAN-TUTARLILIK-6 · ARC-402: PR-farkındalıklı bayatlık', ()
     expect(ihl(bekleyen("REC-425 kapsamında Design önerisini kabul etti, Recep'te: son karar"))).toEqual([])
     expect(ihl(bekleyen('Recep henüz karar vermedi'))).toEqual([])
     // temiz cevap hâlâ yakalanır
-    expect(ihl(bekleyen("Recep'te: menü yeri?", 'Recep cevabı: Ürünler altında'))).toEqual(['recepCevapli'])
+    expect(ihl(bekleyen("Recep'te: menü yeri?", 'Recep cevabı: tamam, Ürünler altında'))).toEqual(['recepCevapli'])
+  })
+
+  it('B1 tur 2 (denetçi): «Recep cevabı:» ardından bekleme anlatımı cevap DEĞİL; yalnız karar sözcüğü + kartın SON notu', () => {
+    const soruSonra = (cevap: string) => ac({ labels: ['recep-bekliyor'], notes: [{ content: "Recep'te: menü yeri", createdAt: '2026-12-12T01:00:00Z' }, { content: cevap, createdAt: '2026-12-12T02:00:00Z' }] })
+    for (const k of ['Recep cevabı: bekleniyor', 'Recep cevabı - bekleniyor', 'Recep cevabı: yok', 'Recep cevabı: hâlâ yok', 'Recep cevabı: gelmedi', 'Recep cevabı: sorulacak', 'Recep cevabı: alınacak', 'Recep cevabı:', 'Recep cevabı: -', 'Recep kararı: bekleniyor', 'Recep sözü: tamamlanınca bakılacak', 'Recep onay verdi (taslak, geçersiz)', 'Recep onayladı varsayımıyla ilerledim', 'Recep karar verdi sanılıyordu ama verilmedi', 'Recep reddetti ama yeniden soruldu', 'Recep cevabı: pazartesi'])
+      expect(ihl(soruSonra(k)), k).toEqual([])
+    for (const k of ['Recep cevabı: evet', 'Recep cevabı: hayır', 'Recep cevabı: tamam, Ürünler altında', 'Recep onayladı', 'Recep kararı: olur'])
+      expect(ihl(soruSonra(k)), k).toEqual(['recepCevapli'])
+    // cevaptan SONRA herhangi bir not düşerse otomatik onarım susar (insan görsün)
+    const sonraNot = ac({ labels: ['recep-bekliyor'], notes: [{ content: 'Recep cevabı: evet', createdAt: '2026-12-12T01:00:00Z' }, { content: 'ikinci aşama başladı', createdAt: '2026-12-12T02:00:00Z' }] })
+    expect(ihl(sonraNot)).toEqual([])
+    // uzun not cevap sayılmaz
+    expect(ihl(soruSonra('Recep cevabı: evet. ' + 'x'.repeat(400)))).toEqual([])
+  })
+
+  it('PR biçimleri tur 2: «PR: N» ve «PR(N)» yakalanır', () => {
+    expect(prNo({ description: 'PR: 2734' })).toEqual([2734])
+    expect(prNo({ description: 'PR (2735) ve PR(2736)' }).sort()).toEqual([2735, 2736])
   })
 
   it('B1 (denetçi): not sırası createdAt\'in ZAMANINA göre (saat dilimi farkı), dizge sırasına göre değil; sıralama satırı sabotajı', () => {
