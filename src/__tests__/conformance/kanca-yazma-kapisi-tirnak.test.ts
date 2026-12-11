@@ -57,6 +57,12 @@ const GORULEN: Array<[string, string]> = [
   ['<"&" rm', '<"&" rm .env.local'],
   ["3<'&' sudo rm", "3<'&' sudo rm .env.local"],
   ['cp a .env.local <> g', 'cp a .env.local <> g'],
+  // denetçi 2. tur: `(` bitişik başlayan kısmen tırnaklı jeton (alt kabuk)
+  ["(<'&' rm)", "(<'&' rm .env.local)"],
+  ['(<"&" rm)', '(<"&" rm .env.local)'],
+  ["(<'>' rm)", "(<'>' rm .env.local)"],
+  ["((<'&' rm))", "((<'&' rm .env.local))"],
+  ["true; (<'&' rm)", "true; (<'&' rm .env.local)"],
   ['< a < b env VAR=1 rm', '< a < b env VAR=1 rm .env.local'],
   ['VAR=1 < x sudo -n rm', 'VAR=1 < x sudo -n rm .env.local'],
 ]
@@ -119,7 +125,8 @@ describe('INV-YAZMA-TIRNAK-1 · SABOTAJ', () => {
     // denetçi notu 2: `<<-` ve fd rakamlı bitişik biçim de önek döngüsünde soyulur
     ['önek döngüsü <<- işlecini tanımaz', 'GIRDI_AYRIK = /^\\d*(?:<{1,3}-?|<[&>])$/', 'GIRDI_AYRIK = /^\\d*(?:<{1,3}|<[&>])$/', ['<<- EOF time cp'], []],
     // ARC-401: `<&` ve `<>` ayrık işleneni tanınmazsa komut adı gizlenir
-    ['kısmen tırnaklı <& ayrık sayılır', 'const kismenGirdi = tirnakli && disarida && /^\\d*<[&>]$/.test(cari)', 'const kismenGirdi = false', ["<'&' rm", '<"&" rm'], []],
+    ['`(` önekli kısmen tırnaklı <& ayrık sayılır', 'tirnakli && disarida && /^[({]*\\d*<[&>]$/.test(cari)', 'tirnakli && disarida && /^\\d*<[&>]$/.test(cari)', ["(<'&' rm)", "((<'&' rm))", "true; (<'&' rm)"], []],
+    ['kısmen tırnaklı <& ayrık sayılır', 'const kismenGirdi = tirnakli && disarida && /^[({]*\\d*<[&>]$/.test(cari)', 'const kismenGirdi = false', ["<'&' rm", '<"&" rm'], []],
     ['<& ve <> ayrık işleneni tanınmaz', 'GIRDI_AYRIK = /^\\d*(?:<{1,3}-?|<[&>])$/', 'GIRDI_AYRIK = /^\\d*(?:<{1,3}-?)$/', ['<& 3 rm', '<> f rm', '3<& 0 sudo rm', 'cp a .env.local <& 3'], []],
     ['önek döngüsü fd rakamlı bitişik < tanımaz', '/^\\d*<{1,3}\\S/.test(s)) t.shift()', '/^<{1,3}\\S/.test(s)) t.shift()', ['0<x nohup rm'], []],
     ['önek döngüsü bitişik < da durur', '/^\\d*<{1,3}\\S/.test(s)) t.shift()', '/^\\d*<{1,3}\\S/.test(s)) break', ['<x nohup rm', '<<EOF time cp'], []],

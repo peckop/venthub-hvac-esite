@@ -49,7 +49,7 @@ function parcala(segment) {
   const it = () => {
     // ARC-401 (denetçi): kısmen tırnaklı `<'&'` / `<">"` bash'te `<` + dosya adı `&` demektir (işlenen AYNI sözcükte); ham `<&` gibi
     // ayrık işleç sayılırsa sıradaki komut adı işlenen sanılıp atılır. Sona işaret konur: bitişik biçim olur, işlenen aramaz.
-    const kismenGirdi = tirnakli && disarida && /^\d*<[&>]$/.test(cari)
+    const kismenGirdi = tirnakli && disarida && /^[({]*\d*<[&>]$/.test(cari)
     tokenlar.push(tirnakli && !disarida && /^(?:\d*[<>]|&>)/.test(cari) ? QUOTED_ISARET + cari : kismenGirdi ? cari + QUOTED_ISARET : cari)
     cari = ''
     tirnakli = false
