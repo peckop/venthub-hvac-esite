@@ -1,0 +1,89 @@
+/** sozluk-birlestir.mjs için tip bildirimi (kapı testi ve ileride başka TS tüketicileri için). Betikle birlikte güncellenir. */
+
+/** Kaynak JSON'un ham hâli: yapraklar dizgi, alt çizgi önekli anahtarlar damga (herhangi bir değer olabilir). */
+export type HamSozluk = Readonly<Record<string, unknown>>
+
+export interface Cakisma {
+  anahtar: string
+  panel: string
+  vitrin: string
+}
+
+export interface CakismaKumesi {
+  tr: Cakisma[]
+  en: Cakisma[]
+}
+
+export interface K12Karari {
+  tr: readonly string[]
+  en: readonly string[]
+}
+
+export interface BirlestirGirdisi {
+  panelTr: readonly HamSozluk[]
+  panelEn: readonly HamSozluk[]
+  vitrinTr: readonly HamSozluk[]
+  vitrinEn: readonly HamSozluk[]
+}
+
+export interface BirlestirSonucu {
+  tr: ReadonlyMap<string, string>
+  en: ReadonlyMap<string, string>
+  cakisma: CakismaKumesi
+  vitrineOzgu: { tr: string[]; en: string[] }
+  sayim: { panelTr: number; panelEn: number; vitrinTr: number; vitrinEn: number }
+}
+
+export interface KaynakKaydi {
+  dosya: string
+  sha256: string
+  ustAnahtar: number
+  yaprak: number
+  meta: string[]
+}
+
+export interface KaynakOzeti {
+  aciklama: string
+  kural: string
+  kaynaklar: Record<string, KaynakKaydi>
+  sayim: {
+    panelTr: number
+    panelEn: number
+    vitrinTr: number
+    vitrinEn: number
+    vitrineOzgu: number
+    cikti: number
+    cakismaTr: number
+    cakismaEn: number
+    trEsitEn: number
+  }
+  cakisma: { karar: 'panel' } & CakismaKumesi
+  vitrineOzgu: string[]
+  bosDeger: { olcumNotu: string; tr: string[]; en: string[] }
+  cikti: Record<'tr.ts' | 'en.ts', { sha256: string; yaprak: number }>
+}
+
+export interface UretimSonucu {
+  sonuc: BirlestirSonucu
+  trMetin: string
+  enMetin: string
+  ozet: KaynakOzeti
+  ozetMetin: string
+}
+
+export const KAYNAK_DOSYALARI: Readonly<Record<string, string>>
+export const CIKTI_KLASORU: string
+export const K12_DOSYASI: string
+
+export function satirSonuLF(metin: string): string
+export function ozetle(metin: string): string
+export function metaMi(anahtar: string): boolean
+export function kodBirimiSirasi(a: string, b: string): -1 | 0 | 1
+export function birlestir(girdi: BirlestirGirdisi): BirlestirSonucu
+export function sozlukMetni(harita: ReadonlyMap<string, string>, ad: 'tr' | 'en'): string
+export function bosDegerler(tr: ReadonlyMap<string, string>, en: ReadonlyMap<string, string>): { tr: string[]; en: string[] }
+export function yalnizBosluk(tr: ReadonlyMap<string, string>, en: ReadonlyMap<string, string>): { tr: string[]; en: string[] }
+export function trEsitEnSayisi(tr: ReadonlyMap<string, string>, en: ReadonlyMap<string, string>): number
+export function k12Dogrula(cakisma: CakismaKumesi, k12: K12Karari): string[]
+export function kaynaklariOku(klasor: string): Record<string, { dosya: string; metin: string; nesne: HamSozluk }>
+export function uret(klasor: string, k12: K12Karari): UretimSonucu

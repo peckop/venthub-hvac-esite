@@ -1,0 +1,53 @@
+/* Kaynak: brand/tokens.css (Karar 405 · 21 Ekim 2026). Değerler birebir; burada yeni değer yazılmaz. */
+:root{
+  --size-sekme: 13px; /* alt sekme çubuğu etiketi (10-27; 11-03: 13 px altı yazı yok kuralına çekildi) */
+  --size-h4: 20px; /* ara başlık: ana grup adı, sonuç sayısı (11-03) */
+  --size-simge-yazi: 18px; /* yazı karakterli simge: ✕ + (11-03) */
+  --size-simge-yazi-buyuk: 22px; /* × ‹ ✓ (11-03) */
+  --size-fiyat: 28px; /* ürün kapağında fiyat */
+  --size-dugme-buyuk: 18px; /* büyük düğme yazısı */
+  --size-panel-baslik: 22px; /* kart/panel başlığı (ürün bulucu) */
+  --size-bul-cumle: 27px; --size-bul-cumle-koyu: 29px; --size-bul-cumle-mobil: 21px; /* ürün bulucu cümlesi */
+  --size-bul-metin: 40px; --size-bul-metin-mobil: 26px; /* ürün bulucu metin kipi */
+  --size-bul-sayi: 56px; --size-bul-sayi-mobil: 36px;
+  --size-yazi-deger: clamp(var(--size-bul-sayi-mobil), 4vw, var(--size-bul-sayi)); /* yazı cevap kutusu değeri (11-08 · OPS-247 ikinci not) */
+  --size-yazi-cevap: clamp(var(--size-h4), 1.7vw, var(--size-h2)); /* yazının tek cümle cevabı */ /* ürün bulucu büyük sayı */
+  --size-yazi-soz: clamp(var(--size-h4), 2vw, var(--size-bul-baslik)); /* yazı kutusu: sözle değer (Yüksek debi) */
+  --size-bul-baslik: 28px; --size-bul-baslik-mobil: 22px;
+  --size-rozet: 11px; /* sayı rozeti / baş harf dairesi (tek istisna: 18–22 px daire içindeki sayı) */
+  --font-sans: 'Onest', system-ui, -apple-system, 'Helvetica Neue', sans-serif;   /* arayüz, uzun metin, teknik değer */
+  --font-baslik: 'Schibsted Grotesk', 'Onest', system-ui, sans-serif;             /* başlık */
+  --font-serif: var(--font-sans);        /* eski ad, depo okuyor: artık Onest */
+  --font-mono: var(--font-sans);         /* eski ad: teknik değer Onest + tabular-nums */
+  --font-wordmark: 'Archivo', sans-serif;/* YALNIZ logo dosyalarının <text>'i; 700 ağırlık yüklenir */
+  --wordmark-weight: 700;
+  --wordmark-tracking: -0.03em;
+  --size-overline: 13px; /* #10 madde 5.6: sayfada 13 px altı yazı yok (12.5 → 13) */
+  --lh-overline: 1.4; /* @kind other */
+  --track-overline: 0.08em;
+  --weight-overline: 600;
+  --size-caption: 14px;
+  /* Basılı belge (PDF) · Recep 11-01: sayfa varsayılan DİK A4; gövde 10 pt; sığmayan geniş tablo 8,5 pt'ye küçülür, yataya kendiliğinden dönmez (yatay yalnız çıktı aşamasında kullanıcı seçimiyle). */
+  --belge-yazi: 10pt; /* @kind font */
+  --belge-tablo-sik: 8.5pt; /* @kind font */ /* yalnız dik sayfaya sığmayan geniş tablo */
+  --belge-etiket: 9pt; /* @kind font */
+  --belge-kenar: 14mm; /* @kind spacing */
+  /* Belge önizleme (ekran · DocumentPreview · C-2 11-07): ekranda en küçük yazı 13 px; basılı ölçü yukarıdaki pt değerleri. */
+  --belge-ekran-yazi: 14px; --belge-ekran-kucuk: 13px; --belge-firma: 18px; --belge-tur: 26px; --belge-ara: 15px; --belge-genel: 16px; /* @kind font */
+  --belge-hucre: 6px; --belge-toplam-gen: 300px; --belge-kosul-ad: 140px; --belge-imza-boy: 110px; --belge-sira-gen: 4%; --belge-kunye-min: 120px; --belge-taraf-min: 220px; /* @kind spacing */
+  --belge-sayfa-gen: 210mm; /* @kind spacing */ /* A4 genişliği */
+  --size-body-small: 15px;
+  --size-body: 16px;
+  --size-editorial: 17px;
+  --weight-baslik: 600;                  /* h3 ve altı başlık, kart başlığı (S5) */
+  /* S5 veri/token.css (DESIGN-MENU 21 Ekim) */
+  --weight-govde: 400;
+  --weight-h1: 800;                      /* h1, h2 */
+  --lh-editorial: 1.6; /* @kind other */
+  --size-h3: 18px;
+  /* Başlık boyları (Recep onayı 26 Ekim · DESIGN-MARKA'ya öneri, brand/tokens.css'te henüz yok) */
+  --size-h1: 36px; /* 10-26: 44→36, ürün kapakları dahil tek boy */
+  --size-h1-mobil: 26px; /* 10-26: 30→26 */
+  --size-h2: 24px;
+  --size-h2-mobil: 20px;
+}

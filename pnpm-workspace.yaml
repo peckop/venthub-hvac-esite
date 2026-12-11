@@ -1,6 +1,8 @@
 packages:
   - '.'
   - 'avens-integration'
+  # ALT-261: yeni site (Next 16). Kök kapılar (tsc, ESLint, Vitest, canlı imaj) bu klasörü taramaz; kendi kapısı yeni-site.yml.
+  - 'apps/site'
 
 # ══════════════════════════════════════════════════════════════════════════════
 # OVERRIDES BURADA YAŞAR — package.json'daki `pnpm.overrides` alanı DEĞİL (2026-09-21).

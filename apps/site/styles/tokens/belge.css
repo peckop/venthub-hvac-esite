@@ -1,0 +1,190 @@
+/* Belge formu yerleşimi (teklif · sipariş · irsaliye · fatura · satınalma) — stilin TEK yeri (12-01 d-14, OPS-501).
+ * Kalıp: uploads/14-teklif-formu-1.html (görünüm kaynağı). Sınıflar vh-belge-*; !important yok; renk, boşluk, yazı token'dan.
+ * Adım 1: çalışma alanı kartı (bölge 4) · belge başlığı (5) · iki sütun alanlar (6). İç sekme, kalem, toplam, sağ sütun, alt özet sonraki adımlarda (surec/teklif-formu-kalip-esleme-2026-12-01.md). */
+
+/* Bölge 4 · çalışma alanı kartı. Telefonda önceki ölçü korunur (adım 5'te kalıba geçer). */
+.vh-belge{display:flex;flex-direction:column;gap:var(--bosluk-4);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--bosluk-8);padding:var(--bosluk-4) var(--bosluk-16) var(--bosluk-12)}
+[data-panel-shell]:not([data-olcu="mobil"]) .vh-belge{gap:var(--bosluk-10);border-radius:var(--radius-dugme);padding:var(--bosluk-10) var(--bosluk-12)}
+
+/* Bölge 5 · belge başlığı: iri no · Rev. ‖ (durum hapları kabuk başlığında) — alt çizgili satır */
+.vh-belge-rev:empty{display:none}
+
+/* Bölge 6 · iki sütun alanlar (kalıp: Müşteri | Teklif tarihi · Yetkili | Geçerlilik · Proje | Para birimi · Yer | Sorumlu). Her alan kendi kutusunda (data-kol sol/sağ); sütunlar yukarıdan dolar (dense), eksik alan boşluk bırakmaz. */
+.vh-belge-alanlar{display:flex;flex-direction:column;gap:var(--bosluk-8);min-width:0}
+[data-panel-shell]:not([data-olcu="mobil"]) .vh-belge-alanlar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;gap:var(--bosluk-6) var(--bosluk-24);align-items:start;padding:0}
+/* alan satırı: etiket solda 112 px, alan sağda (kalıp) — FieldLabel/TextField/SelectField değişkenleri, ayar kalıbıyla aynı düzenek */
+[data-teklif-baslik]{--alan-yon: row; /* @kind other */ --alan-sar: nowrap; /* @kind other */ --alan-hiza: center; /* @kind other */ --alan-etiket-esnek: 0 0 calc(var(--kolon-mini) - var(--bosluk-8)); /* @kind other */ --alan-kontrol-esnek: 1 1 0; /* @kind other */ --alan-aciklama-girinti: calc(var(--kolon-mini) - var(--bosluk-8)); /* @kind spacing */}
+/* telefonda etiket üstte kalır: panel.css telefon kuralı (347–348) alan yönünü sütuna zorlar; adım 5'te buraya taşınır */
+[data-panel-shell]:not([data-olcu="mobil"]) .vh-belge-a[data-kol="sol"]{grid-column:1}
+[data-panel-shell]:not([data-olcu="mobil"]) .vh-belge-a[data-kol="sag"]{grid-column:2}
+[data-panel-shell]:not([data-olcu="mobil"]) .vh-belge-alanlar>:is([data-teklif-sablon],sc-if:has(>[data-teklif-sablon]),[data-teslim-ozet],sc-if:has(>[data-teslim-ozet])){grid-column:1/-1}
+.vh-belge-a{min-width:0}
+.vh-belge-a:not(:has(*)){display:none} /* belge türünde olmayan alan (ör. siparişte Geçerlilik) hücre tutmaz */
+.vh-belge-cari-ozet{display:none;flex-wrap:wrap;align-items:center;gap:var(--bosluk-4) var(--bosluk-16)} /* cari özeti sağ sütunda (Müşteri özeti); aynı bilgi iki yerde yazılmaz. Panelin eski görünümünde (data-gorsel yok) görünür */
+html:not([data-gorsel="2"]) .vh-belge-cari-ozet{display:flex}
+.vh-belge-a[data-ust-kap]{display:none}
+html[data-gorsel="2"] [data-panel-shell]:not([data-olcu="mobil"]) [data-gf]:not([data-alt=""]) .vh-belge-a[data-ust-kap]{display:block} /* Proje · Yer · Geçerlilik başlıkta yalnız masaüstü sekmeli görünümde; öteki hâllerde Teslim bölümünde (data-ust-asil) — iki kez çizilmez (önce satır içi display:none + panel.css 204) */
+@media (max-width:900px){[data-panel-shell]:not([data-olcu="mobil"]) .vh-belge-alanlar{grid-template-columns:minmax(0,1fr)}[data-panel-shell]:not([data-olcu="mobil"]) .vh-belge-a[data-kol]{grid-column:1}}
+.vh-belge-alanlar[data-cari="yok"] [data-alan-yeni-kap]:has([aria-required="true"],[required]){outline:var(--cizgi-kalin) solid hsl(var(--action-terracotta-deep));outline-offset:var(--bosluk-2);border-radius:var(--bosluk-6)} /* müşteri seçilmemişse zorunlu alan işaretli (önce panel.css) */
+
+/* Adım 2 (12-01 d-15) · iç sekmeler (bölge 7): belge içi kutulu sekme (Segmented tur="sekme" kutulu) — Kalemler (n) · Teslim ve ödeme · Koşullar · Not (+ bizim Diğer bilgiler). Sekmesiz görünümde (data-alt="") gizli. Hatalı alan olan sekmede kırmızı nokta (Segmented secenekler[].uyari). */
+.vh-belge-sekmeler{display:none;align-items:flex-end;min-width:0;padding-top:var(--bosluk-2)}
+[data-gf]:not([data-alt=""]) .vh-belge-sekmeler{display:flex}
+[data-olcu="mobil"] .vh-belge-sekmeler{overflow-x:auto;scrollbar-width:none}
+[data-olcu="mobil"] .vh-belge-sekmeler [role=tab]{min-height:var(--hedef-min)}
+
+/* (b) Geçerlilik (kalıp): tarih ve kalan gün solda, 7 · 15 · 30 sağda küçük düğme */
+.vh-belge-gec{display:flex;flex-wrap:wrap;align-items:center;gap:var(--bosluk-4) var(--bosluk-8);min-width:0} /* sığmazsa 7 · 15 · 30 alt satıra iner, taşmaz */
+.vh-belge-gec>[data-gec-tarih]{flex:1 1 calc(var(--kolon-mini) * 2 - var(--bosluk-32));min-width:calc(var(--kolon-mini) * 2 - var(--bosluk-32))} /* etiket 112 + tarih en az ~96 */
+.vh-belge-gec-kalan{flex:none;font-size:var(--size-caption);color:hsl(var(--text-muted));white-space:nowrap}
+.vh-belge-gec-kalan:empty{display:none}
+.vh-belge-gec-kalan[data-gecti="evet"]{color:hsl(var(--status-danger));font-weight:600}
+.vh-belge-gec-hizli{flex:none}
+[data-gec-hizli]{--hap-min: var(--bosluk-28, 28px); /* @kind spacing */ --hap-dolgu: 0 var(--bosluk-6); /* @kind spacing */} /* küçük düğme; basma alanı Segmented katmanıyla 36 */
+[data-olcu="mobil"] .vh-belge-gec{flex-wrap:wrap}
+
+/* (a) sayfa dıştan kaymaz: kart ve sağ sütun kendi içinde kayar (yükseklik PanelTeklif.boyla, çalışma anı). Kaydırma çubuğu ince açık gri (listelerle aynı). */
+.vh-belge{box-sizing:border-box;max-height:var(--belge-h,none);overflow-y:auto;scrollbar-width:thin;scrollbar-color:hsl(var(--border-row)) transparent}
+[data-gf-durum]{max-height:var(--belge-yan-h,none);overflow-y:auto;scrollbar-width:thin;scrollbar-color:hsl(var(--border-row)) transparent}
+
+/* Adım 3 (12-01 d-16) · kalem tablosu (bölge 8) ve toplam kutusu (bölge 9) — kalıp 14. QuoteLineTable görünüşü değişkenden (--qlt-*): tablo kartın içinde çerçevesiz, başlık 26 px · 700 · gömme zemin; boş kalem tek satır (yazı + düğme), alçak. */
+[data-kalemler]{--qlt-kenar: 0; /* @kind other */ --qlt-kose: 0; /* @kind radius */ --qlt-zemin: transparent; /* @kind color */ --qlt-bas-boy: 26px; /* @kind spacing */ --qlt-bas-agirlik: 700; /* @kind font */ --qlt-bas-zemin: var(--surface-inset); /* @kind color */ --tablo-bas-renk: var(--text-strong); /* @kind color */ --qlt-bos-dolgu: var(--bosluk-12) var(--bosluk-16); /* @kind spacing */ --qlt-bos-yon: row; /* @kind other */ --qlt-hucre-dolgu: var(--bosluk-4) 5px; /* @kind spacing */ --qlt-bolum-zemin: hsl(var(--surface-subtle)); /* @kind color */ --qlt-bolum-renk: hsl(var(--primary-navy)); /* @kind color */ --qlt-bolum-dolgu: var(--bosluk-4) var(--bosluk-6); /* @kind spacing */ --qlt-bolum-boy: var(--size-caption); /* @kind font */}
+.vh-belge-alt{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--bosluk-8) var(--bosluk-24);padding-top:var(--bosluk-4)}
+.vh-belge-alt-sol{display:flex;flex-direction:column;gap:var(--bosluk-8);min-width:0}
+.vh-belge-ekle{display:flex;flex-wrap:wrap;align-items:center;gap:var(--bosluk-8);min-width:0}
+.vh-belge-ekle-ara{flex:1 1 calc(var(--kolon-dar) + var(--bosluk-40));min-width:0}
+.vh-belge-toplam-kap{display:flex;justify-content:flex-end;min-width:0}
+.vh-belge-toplam{width:calc(var(--kolon-dar) + var(--bosluk-8));max-width:100%;display:flex;flex-direction:column;gap:var(--bosluk-6)}
+.vh-belge-toplam-liste{display:flex;flex-direction:column;gap:var(--bosluk-4);padding:var(--bosluk-6) var(--bosluk-10);border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-dugme);background:hsl(var(--surface-subtle));font-size:var(--size-body-small);font-variant-numeric:tabular-nums}
+.vh-belge-toplam-satir{display:flex;justify-content:space-between;gap:var(--bosluk-16);white-space:nowrap}
+.vh-belge-toplam-satir>span:first-child{color:hsl(var(--text-body))}
+.vh-belge-toplam-genel{display:flex;justify-content:space-between;gap:var(--bosluk-16);padding-top:var(--bosluk-4);border-top:var(--cizgi-ince) solid hsl(var(--border-hairline));font-size:calc(var(--size-body) + 2px);font-weight:700;color:hsl(var(--text-strong));white-space:nowrap}
+.vh-belge-kar{display:flex;flex-direction:column;gap:var(--bosluk-2);padding:var(--bosluk-6) var(--bosluk-10);border-radius:var(--radius-dugme);background:hsl(var(--surface-inset));font-size:var(--size-caption);font-variant-numeric:tabular-nums}
+@media (max-width:1100px){.vh-belge-alt{grid-template-columns:minmax(0,1fr)}} /* dar pencerede toplam kutusu ekleme satırının altında, sağa yaslı */
+
+/* Adım 4 (d-16) · sağ sütun (bölge 11): kartlar kalıptaki gibi sık; katlanır kutu ortak parçada (InfoBox katlanir, OPS-504) */
+[data-gf-durum] [data-bilgi-kart]{padding:var(--bosluk-6) var(--bosluk-8)}
+
+/* (5) 909 px: sayfa başlığı tek satır, sığmazsa kısalır (sekmelere binmez) */
+[data-panel-shell]:has([data-vh-panel-teklif]) [data-panel-sayfa-ust] h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+[data-panel-shell]:has([data-vh-panel-teklif]) [data-panel-sayfa-ust]>div:first-child{min-width:0;flex:1 1 auto}
+
+/* Adım 5 (d-16) · telefon (kalıp 09): kart kenara yakın, kalem kartları, toplam tam genişlik; alt durum çubuğu kabukta */
+[data-olcu="mobil"] .vh-belge{padding:var(--bosluk-8) var(--bosluk-10);gap:var(--bosluk-8);border-radius:var(--radius-kart)}
+[data-olcu="mobil"] .vh-belge-alt{grid-template-columns:minmax(0,1fr)}
+[data-olcu="mobil"] .vh-belge-toplam{width:100%}
+[data-olcu="mobil"] .vh-belge-ekle{border:var(--cizgi-ince) dashed hsl(var(--primary-navy));border-radius:var(--radius-kucuk);padding:var(--bosluk-4) var(--bosluk-8)}
+
+/* 12-01 d-17 OPS-510 · tek satır (kalıp .pt-form-islem-bar): başlık satırı (komşu ‹ ›, Proje · Görüşme · Revizyon çipleri), işlemler ve aşama okları aynı kutuda. Belge no kart başlığında (h1 bu satırda gizli). */
+[data-baslik-komut]{display:contents}
+[data-baslik-komut][data-tek-satir]{display:flex;align-items:center;gap:var(--bosluk-10);min-width:0;padding:var(--bosluk-4) var(--bosluk-8);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-dugme)}
+/* d-18: kart başlığında çipler (Proje · Görüşme · Revizyon · Kâr · Geçerlilik) ve komşu kayıt ‹ › — tek satırda yer açılır */
+.vh-belge-cip{display:inline-flex;align-items:baseline;gap:var(--bosluk-4);min-height:var(--bosluk-24);padding:0;border:0;background:none;font:inherit;color:inherit;white-space:nowrap}
+.vh-belge-cip:not(:disabled){cursor:pointer}
+.vh-belge-cip:not(:disabled):hover>b{text-decoration:underline}
+.vh-belge-cip>b{font-weight:700;color:hsl(var(--text-strong))}
+.vh-belge-komsu>button{min-width:var(--kontrol-28,28px);height:var(--kontrol-28,28px);border:var(--cizgi-ince) solid hsl(var(--border-control));border-radius:var(--radius-kucuk);background:hsl(var(--surface-card));font:inherit;color:hsl(var(--text-strong));cursor:pointer}
+.vh-belge-komsu>button:disabled{opacity:.45;cursor:default}
+
+/* 12-01 d-19 kalıp 14: dar kartta önce Stok, sonra Kâr sütunu gizlenir (yatay kayma yok) */
+[data-kalemler]{container-type:inline-size;container-name:kalem}
+@container kalem (max-width:820px){[data-ql-stok-bas],[data-ql-stok]{display:none}}
+
+/* 12-01 d-20 kalıp 14 (.pt-belge-baslik-satir): kart başlığı tek satır — solda iri no · Rev. hapı · son değişiklik, sağda durum hapları · komşu kayıt; çipler altta (boş çip çizilmez) */
+.vh-belge-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-10);min-width:0;padding-bottom:var(--bosluk-6);border-bottom:var(--cizgi-ince) solid hsl(var(--border-row))}
+.vh-belge-bas-sol{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--bosluk-8);min-width:0}
+.vh-belge-bas-sag{flex:none;display:flex;align-items:center;gap:var(--bosluk-6)}
+.vh-belge-no{font-size:calc(var(--size-body) + 9px);font-weight:700;line-height:1.1;letter-spacing:-.01em;color:hsl(var(--text-strong));white-space:nowrap}
+.vh-belge-rev{padding:var(--bosluk-2) var(--bosluk-6);border-radius:var(--radius-kucuk);background:hsl(var(--surface-inset));font-size:var(--size-caption);font-weight:700;color:hsl(var(--text-strong));white-space:nowrap}
+.vh-belge-son{font-size:var(--size-caption);color:hsl(var(--text-muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.vh-belge-hap{display:inline-flex;align-items:center;min-height:var(--bosluk-20);padding:0 var(--bosluk-8);border-radius:var(--bosluk-96);font-size:var(--size-caption);font-weight:600;line-height:1;white-space:nowrap;background:hsl(var(--primary-navy));color:hsl(var(--text-on-dark))} /* boy 13 (OPS-516) */
+.vh-belge-hap[data-ton="uyari"],.vh-belge-hap[data-ton="bekle"]{background:hsl(var(--durum-sari,37 65% 47%));color:hsl(var(--text-strong))}
+.vh-belge-hap[data-ton="tehlike"],.vh-belge-hap[data-ton="red"]{background:hsl(var(--status-danger))}
+.vh-belge-hap[data-ton="ok"],.vh-belge-hap[data-ton="tamam"]{background:hsl(var(--accent-air-green))}
+.vh-belge-hap[data-durum]:not([data-durum=""]){background:var(--d,hsl(var(--primary-navy)));color:var(--d-yazi,hsl(var(--text-on-dark)))} /* 12-03 OPS-540: teklif durum hapı durum renginden (tokens/renk.css) */
+.vh-belge-cipler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--bosluk-2) var(--bosluk-12);min-width:0;font-size:var(--size-caption);color:hsl(var(--text-body))}
+.vh-belge-komsu{display:inline-flex;align-items:center;gap:var(--bosluk-2);font-size:var(--size-caption);color:hsl(var(--text-body));white-space:nowrap}
+
+/* 12-01 d-20 kalıp 14 alan dili: etiket gri orta kalın, değer koyu kalın, alt çizgi düz; kilitli belgede aynı çizgi (kesik çizgi ve gri zemin yok), yalnız imleç kapalı */
+[data-teklif-baslik],[data-kayit-govde] [data-teklif-baslik]{--alan-kenar: 0; /* @kind other */ --alan-kenar-alt: var(--cizgi-ince) solid hsl(var(--border-hairline)); /* @kind other */ --alan-zemin: transparent; /* @kind color */ --alan-yazi: hsl(var(--text-strong)); /* @kind color */ --alan-agirlik: 600; /* @kind font */ --alan-kose: 0; /* @kind radius */ --etiket-renk: hsl(var(--text-muted)); /* @kind color */ --etiket-agirlik: 600; /* @kind font */ --etiket-iki-nokta: none; /* @kind other */}
+[data-teklif-baslik] label{color:hsl(var(--text-muted));font-weight:600}
+[data-teklif-baslik] :is(input,select,[role=combobox]):disabled,[data-teklif-baslik] :is(input,[role=combobox])[readonly],[data-belge-kilit="1"] [data-teklif-baslik] :is(input,[role=combobox]){border-style:solid;background:transparent;color:hsl(var(--text-strong));cursor:default;-webkit-text-fill-color:hsl(var(--text-strong))}
+
+/* 12-01 d-20 kalıp: işlem satırı ve kart sayfa kenarına 10 px, kutular arası 8 */
+/* (d-21) kenar ve alt boşluk ortak değişkende: belge kayıt kabuğu [data-belge-kabuk] (öteki kayıt ekranları sırayla açılacak) */
+[data-panel-shell]:has([data-vh-panel-teklif]):not([data-olcu="mobil"]) [data-gf-kurucu]{column-gap:var(--bosluk-8)}
+.vh-belge-salt{display:flex;align-items:center;gap:var(--bosluk-24) /* 12-03 Recep görsel: salt okunur satır (Para birimi) değeri 16 px solda başlıyordu; alan satırı (TextField) etiket 112 + ara 24 — aynı ara */;min-height:var(--kontrol-28,28px);border-bottom:var(--cizgi-ince) solid hsl(var(--border-hairline))}
+.vh-belge-salt-et{flex:0 0 calc(var(--kolon-mini) - var(--bosluk-8));font-size:var(--size-body-small);font-weight:600;color:hsl(var(--text-muted))}
+.vh-belge-salt-d{flex:1 1 0;min-width:0;font-weight:600;color:hsl(var(--text-strong))}
+/* (4) geçerlilik: tarih + (n gün) yan yana; süresi dolmuşsa kırmızı */
+.vh-belge-gec-kalan{white-space:nowrap;color:hsl(var(--text-muted))}
+.vh-belge-gec-kalan[data-gecti="evet"]{color:hsl(var(--status-danger));font-weight:600}
+[data-gec-tarih]:has(+.vh-belge-gec-kalan[data-gecti="evet"]) input{color:hsl(var(--status-danger));-webkit-text-fill-color:hsl(var(--status-danger))}
+
+/* 12-01 d-20 telefon kalıbı (uploads/09-telefon-teklif-4.html): gövde 8 px, bölümler arası 7, kartlar köşe 6 ince kenar; aşama oku 28 px; bölüm başlığı 34 px gömme zemin */
+[data-olcu="mobil"] [data-vh-panel-teklif]{gap:var(--bosluk-6)}
+[data-olcu="mobil"] .vh-belge{padding:var(--bosluk-8);gap:7px;border-radius:var(--radius-dugme)}
+[data-olcu="mobil"] [data-erp-timeline="sik"] li>*{min-height:28px}
+[data-olcu="mobil"] [data-ql-bolum]{min-height:34px;background:hsl(var(--surface-inset))}
+[data-olcu="mobil"] .vh-belge-no{font-size:calc(var(--size-body) + 4px)}
+[data-olcu="mobil"] .vh-belge-bas{flex-wrap:wrap}
+
+/* 12-01 d-21 · ortak değişkenler (belge kayıt kabuğu): kenar 10, kart ile alt durum çubuğu arası 8 */
+[data-belge-kabuk]{--space-page: var(--bosluk-10); /* @kind spacing */ --kabuk-alt-bosluk: var(--bosluk-8); /* @kind spacing */}
+[data-belge-kabuk][data-olcu="mobil"]{--space-page: var(--space-page-mobile); /* @kind spacing */ --kabuk-alt-bosluk: var(--bosluk-40); /* @kind spacing */}
+/* (3) para birimi değeri öteki değerlerle aynı hizada (seçim kutusunun iç dolgusu yok) */
+[data-teklif-baslik]{--alan-ic-dolgu: 0; /* @kind spacing */}
+/* (6) satır aralığı 18 px (kalıp .pt-yan-kutu) */
+[data-belge-kabuk] [data-bilgi-kart]{line-height:18px}
+
+/* 12-01 d-21 telefon kayıt kabuğu (kalıp 09 .pt-tel-ust · .pt-kaydir-dort · .pt-musteri-kart): ortak — bütün telefon kayıt ekranları */
+.vh-tel-ust{display:flex;align-items:center;gap:var(--bosluk-4);min-height:var(--hedef-dokunma,44px);padding:0 var(--bosluk-4);margin:0 calc(var(--space-page-mobile) * -1) var(--bosluk-6);background:hsl(var(--primary-navy));color:hsl(var(--text-on-dark))}
+.vh-tel-geri{flex:none;min-width:var(--hedef-dokunma,44px);height:var(--hedef-dokunma,44px);border:0;background:transparent;color:inherit;font:inherit;font-size:calc(var(--size-body) + 8px);cursor:pointer}
+.vh-tel-no{flex:1 1 auto;min-width:0;font-size:var(--size-body);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-tel-rozet{flex:none;padding:var(--bosluk-2) var(--bosluk-6);margin-right:var(--bosluk-6);border:var(--cizgi-ince) solid hsl(var(--text-on-dark) / .4);border-radius:var(--radius-kucuk);background:hsl(var(--surface-card));color:hsl(var(--primary-navy));font-size:var(--size-caption);font-weight:700;white-space:nowrap}
+.vh-tel-ozet{display:flex;gap:var(--bosluk-6);overflow-x:auto;scrollbar-width:none;margin-bottom:var(--bosluk-6)}
+.vh-tel-ozet::-webkit-scrollbar{display:none}
+.vh-tel-ozet-k{flex:none;width:102px;display:flex;flex-direction:column;gap:var(--bosluk-2);padding:5px 7px;border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-dugme);background:hsl(var(--surface-card));font-size:var(--size-caption);color:hsl(var(--text-muted))}
+.vh-tel-ozet-k>b{font-size:var(--size-body-small);color:hsl(var(--text-strong));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-tel-ozet-k[data-tik]{cursor:pointer}
+[data-tel-kayit-ust] + [data-baslik-komut] [data-panel-sayfa-ust] :is(h1,[data-panel-sayi-dugme],[data-panel-sayi-cip]){display:none}
+.vh-tel-musteri{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-6);padding:7px var(--bosluk-8);border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-dugme);background:hsl(var(--surface-card))}
+.vh-tel-musteri-ad{display:flex;flex-direction:column;min-width:0}
+.vh-tel-musteri-ad>b{color:hsl(var(--text-strong));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-tel-musteri-ad>span{font-size:var(--size-caption);color:hsl(var(--text-muted))}
+.vh-tel-musteri-is{flex:none;display:inline-flex;gap:5px}
+.vh-tel-ara{min-width:var(--hedef-dokunma,44px);height:var(--hedef-dokunma,44px);padding:0 7px;display:inline-flex;align-items:center;justify-content:center;border:var(--cizgi-ince) solid hsl(var(--primary-navy));border-radius:var(--radius-kucuk);background:hsl(var(--surface-subtle));color:hsl(var(--primary-navy));font-size:var(--size-caption);font-weight:700;text-decoration:none}
+.vh-tel-ara[data-wa]{border-color:hsl(var(--accent-air-green));background:hsl(var(--accent-air-green) / .12);color:hsl(var(--accent-air-green-deep,var(--accent-air-green)))}
+
+/* 12-01 d-22 masaüstü kalanlar */
+[data-teklif-baslik] [data-belge-para] :is(button,input,select){padding-left:0;text-indent:0} /* para birimi değeri öteki değerlerle aynı hizada */
+[data-belge-kilit="evet"] [data-teklif-baslik] .vh-belge-a:has(*){border-bottom:var(--cizgi-ince) solid hsl(var(--border-hairline))} /* kilitli belgede bütün alanlarda düz ince çizgi (kalıp) */
+[data-belge-kilit="evet"] [data-teklif-baslik] .vh-belge-a :is(input,button,select,[role=combobox]),[data-belge-kilit="evet"] [data-teklif-baslik] .vh-belge-salt{border-bottom:0}
+.vh-belge-gec{display:flex;align-items:center;gap:var(--bosluk-6);min-width:0}
+.vh-belge-gec>[data-gec-tarih]{flex:0 0 calc(var(--kolon-mini) - var(--bosluk-8) + 96px + var(--bosluk-24));min-width:0} /* gün parantezi tarihin hemen yanında; f-65 gezi: kutu 208 px iken tarih alanı 44 px kalıp "25.11.20" kesiliyordu → +24 (tarih 10 hane sığar) */
+.vh-belge-gec>.vh-belge-gec-kalan{flex:0 1 auto}
+.vh-belge-gec>[data-gec-hizli]{margin-left:auto}
+
+/* 12-01 d-22 telefon kayıt kabuğu: başlık tek satır 44 px, sayfaya yapışık; eski hap ve iki satırlı sekme tekrar etmez; kayıt ekranında alt ana menü gizli (geri ve ⋯ ile ulaşılır) */
+[data-tel-kayit-ust]>.vh-tel-ust{flex-direction:row;align-items:center;justify-content:flex-start;height:var(--hedef-dokunma,44px);min-height:0;margin-top:calc(var(--bosluk-10) * -1)}
+[data-tel-kayit-ust]>.vh-tel-ust>.vh-tel-no{flex:0 1 auto}
+[data-tel-kayit-ust]>.vh-tel-ust>.vh-tel-uc{margin-left:auto}
+[data-tel-kayit-ust] + [data-baslik-komut] [data-panel-sayfa-ust] :is([data-panel-rozet],[data-panel-komsu]){display:none}
+[data-tel-kayit-ust] + [data-baslik-komut] [data-panel-sayfa-ust] [role=tablist]{flex-wrap:nowrap;white-space:nowrap}
+[data-erp-shell]:has([data-tel-kayit-ust]) [data-erp-alt-nav]{display:none}
+[data-erp-mobil-ust][data-gizle]>:not(header){display:none} /* kaydırınca modül menüsü gizlenir */
+
+/* f-126 OPS-579 (Recep onaylı B) teklif ekranı: 1 durum hapı ▾ + sıradaki adım (başlığın solu) · 2 işlem satırı kaydırınca sabit · 6 kalem tablosu ızgara çizgili, kendi içinde kayar (başlık satırı sabit) */
+.vh-durum-menu{position:relative;display:inline-flex;align-items:center}
+.vh-durum-hap{position:relative;gap:var(--bosluk-4);min-height:28px;border:0;font-family:inherit;cursor:pointer}
+.vh-durum-hap::after{content:"";position:absolute;inset:-8px -4px}
+.vh-durum-hap:disabled{cursor:default}
+.vh-durum-ok{font-size:var(--size-caption)}
+.vh-durum-perde{position:fixed;inset:0;z-index:44}
+.vh-durum-liste{position:absolute;top:calc(100% + var(--bosluk-4));left:0;z-index:45;display:flex;flex-direction:column;gap:var(--bosluk-2);min-width:200px;padding:var(--bosluk-4);background:hsl(var(--surface-card));border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);box-shadow:var(--shadow-overlay)}
+.vh-durum-satir{display:flex;align-items:center;min-height:var(--hedef-min);padding:0 var(--bosluk-8);border:0;border-radius:var(--radius-kucuk);background:none;font-family:inherit;text-align:left;cursor:pointer}
+.vh-durum-satir:hover,.vh-durum-satir:focus-visible{background:hsl(var(--surface-subtle))}
+[data-belge-kabuk] [data-baslik-komut][data-tek-satir]{position:sticky;top:0;z-index:30;background:hsl(var(--surface-page))}
+[data-vh-panel-teklif] [data-kalemler] [data-ql-kap]{max-height:min(60vh,560px);overflow-y:auto!important;border:var(--cizgi-ince) solid hsl(var(--border-row));border-radius:var(--radius-kucuk)}
+[data-vh-panel-teklif] [data-kalemler] [data-ql-kap] th,[data-vh-panel-teklif] [data-kalemler] [data-ql-kap] td{border:var(--cizgi-ince) solid hsl(var(--border-row))}
+[data-vh-panel-teklif] [data-kalemler] [data-ql-kap] thead th{position:sticky;top:0;z-index:2;background:hsl(var(--surface-inset))}

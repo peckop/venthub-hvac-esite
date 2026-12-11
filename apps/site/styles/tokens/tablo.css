@@ -1,0 +1,126 @@
+/* Teklif tablosu görünümü (DataTable doldur · grupla · solPanel/sagPanel; FilterRail; RecordPeek yerinde) — stilin TEK yeri (11-30 d-8).
+ * Kalıp: referans/gemini-2026-11-29/10-teklif-tablosu.html. Sınıflar vh-tablo-*, vh-rail-*, vh-onz-*; !important yok; renk, boşluk, yazı boyu token'dan; durum renkleri tokens/pano.css (--pano-renk-*).
+ * Kalıptan farklar: yazı en az 13 px (CLAUDE.md erişilebilirlik); basma alanı panel masaüstü 36 px (--hedef-min). */
+:root{--tablo-sol-g:calc(var(--kolon-kutu) + var(--bosluk-12)); /* @kind spacing */ --tablo-sag-g:calc(var(--kolon-dar) + var(--bosluk-20)); /* @kind spacing */}
+
+/* Çalışma alanı: süzgeç | tablo | önizleme; yükseklik görünür alanın kalanı (--tablo-h, çalışma anı), sayfa kaymaz */
+.vh-tablo-alan{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--bosluk-8);height:var(--tablo-h,var(--kolon-genis));min-height:0}
+.vh-tablo-alan[data-sol][data-sag]{grid-template-columns:var(--tablo-sol-g) minmax(0,1fr) var(--tablo-sag-g)}
+.vh-tablo-alan[data-sol]:not([data-sag]){grid-template-columns:var(--tablo-sol-g) minmax(0,1fr)}
+.vh-tablo-alan[data-sag]:not([data-sol]){grid-template-columns:minmax(0,1fr) var(--tablo-sag-g)}
+.vh-tablo-alan>*{min-width:0;min-height:0}
+/* 11-30 d-10 (kalıp): yan kabukta bölümler arası 8 px (başlık satırı → pay çubuğu → araç çubuğu → çalışma alanı). Kabuğun başlık altı 24 px aralığı bu listede 8'e iner. */
+[data-liste-kabuk="yan"]{--liste-aralik:var(--bosluk-8);margin-top:calc(var(--bosluk-8) - var(--bosluk-24))}
+[data-liste-kabuk="yan"]>[data-liste-cipler]{margin-bottom:0}
+[data-liste-kabuk="yan"]>[data-liste-cipler]:not(:has(*)){display:none}
+/* Kart ve Pano: süzgeç sütunu | içerik; sütun satırın boyunda (kendi boyu satırı uzatmaz) */
+.vh-liste-yan{display:grid;grid-template-columns:var(--tablo-sol-g) minmax(0,1fr);gap:var(--bosluk-8);align-items:stretch}
+.vh-liste-yan>.vh-rail{height:0;min-height:100%}
+.vh-liste-yan-ic{min-width:0}
+.vh-tablo-govde{height:100%}
+.vh-tablo-kaydir{flex:1 1 auto;min-height:0;overflow:auto}
+.vh-tablo-kaydir thead th{top:0}
+.vh-tablo-kaydir tfoot td{position:sticky;bottom:0;z-index:1;background:hsl(var(--surface-subtle))}
+
+/* İki satırlı hücre (ana + alt) ve satır */
+.vh-tablo-iki{display:flex;flex-direction:column;gap:0;min-width:0;line-height:1.25}
+.vh-tablo-ust{font-weight:600;white-space:nowrap}
+.vh-tablo-alt{font-size:var(--size-caption);color:hsl(var(--text-muted));white-space:nowrap}
+.vh-tablo-alt[data-ton="tehlike"]{color:hsl(var(--status-danger));font-weight:600}
+.vh-tablo-alt[data-ton="uyari"]{color:hsl(var(--text-strong));font-weight:600}
+tr.vh-tablo-gecikti>td:first-child{box-shadow:inset calc(var(--cizgi-ince) * 3) 0 0 hsl(var(--status-danger))}
+.vh-tablo-kar{display:inline-flex;flex-direction:column;align-items:flex-end;gap:var(--bosluk-2);font-weight:600;color:hsl(var(--text-strong));white-space:nowrap;font-variant-numeric:tabular-nums}
+.vh-tablo-kar[data-eksi]{color:hsl(var(--status-danger))}
+.vh-tablo-kar[data-eksi] .vh-pano-kar-cubuk>span{background:hsl(var(--status-danger))}
+
+/* Grup başlığı satırı (durum) */
+tr.vh-tablo-grup>td{padding:0 var(--bosluk-8);background:hsl(var(--surface-subtle));border-top:var(--cizgi-ince) solid hsl(var(--border-hairline));border-bottom:var(--cizgi-ince) solid hsl(var(--border-hairline))}
+.vh-tablo-grup-ic{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-8);min-width:0}
+.vh-tablo-grup-ac{display:inline-flex;align-items:center;gap:var(--bosluk-6);min-height:var(--hedef-min);min-width:0;padding:0 var(--bosluk-4);border:0;border-radius:var(--radius-kucuk);background:none;font:inherit;font-weight:700;color:hsl(var(--text-strong));cursor:pointer}
+.vh-tablo-ok{flex:none;width:var(--bosluk-12);color:hsl(var(--text-body))}
+.vh-tablo-nokta,.vh-rail-nokta{flex:none;width:var(--bosluk-8);height:var(--bosluk-8);border-radius:50%;background:var(--pano-renk-kapali)}
+.vh-tablo-grup-n{padding:0 var(--bosluk-6);border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--bosluk-96);background:hsl(var(--surface-card));font-variant-numeric:tabular-nums}
+.vh-tablo-grup-sag{flex:none;display:inline-flex;gap:var(--bosluk-12);font-weight:700;color:hsl(var(--text-strong));white-space:nowrap;font-variant-numeric:tabular-nums}
+.vh-tablo-grup-sag>span:first-child:not(:last-child){font-weight:600;color:hsl(var(--text-muted))}
+.vh-rail-nokta[data-durum],:is(tr.vh-tablo-grup,.vh-rail-oge)[data-durum] :is(.vh-tablo-nokta,.vh-rail-nokta){background:var(--d,var(--pano-renk-kapali))} /* 12-03 OPS-540: renk [data-durum] → --d (tokens/renk.css) */
+
+/* Süzgeç sütunu (FilterRail) */
+.vh-rail{display:flex;flex-direction:column;gap:var(--bosluk-12);height:100%;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;padding:var(--bosluk-8);border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);background:hsl(var(--surface-card));font-family:var(--font-sans);font-size:var(--size-caption);color:hsl(var(--text-body))} /* f-96: yatay kaydırma yok (Mutabakat 909) */
+.vh-rail-blok{display:flex;flex-direction:column;gap:var(--bosluk-2)}
+.vh-rail-baslik{margin:0 0 var(--bosluk-2);padding-bottom:var(--bosluk-4);border-bottom:var(--cizgi-ince) solid hsl(var(--border-row));font-size:var(--size-caption);font-weight:700;color:hsl(var(--text-muted))}
+.vh-rail-liste{display:flex;flex-direction:column;gap:0}
+.vh-rail-sat{display:flex;align-items:center;min-width:0}
+.vh-rail-sil{flex:none;min-width:var(--hedef-min);min-height:var(--hedef-min);padding:0;border:0;border-radius:var(--radius-kucuk);background:none;font:inherit;color:hsl(var(--text-muted));cursor:pointer}
+.vh-rail-sil:hover{color:hsl(var(--status-danger))}
+.vh-rail-oge{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-4);width:100%;min-height:var(--hedef-min);padding:0 var(--bosluk-6);border:0;border-radius:var(--radius-kucuk);background:none;font:inherit;color:hsl(var(--text-body));text-align:left;cursor:pointer}
+.vh-rail-oge:hover{background:hsl(var(--surface-subtle))}
+.vh-rail-oge[aria-pressed="true"]{background:hsl(var(--surface-inset));font-weight:700;color:hsl(var(--text-strong))}
+.vh-rail-sol{flex:1 1 auto;display:inline-flex;align-items:center;gap:var(--bosluk-6);min-width:0} /* f-94 denetçi: etiket satırın boş genişliğini kullanır (56 px'e sıkışıp "Cevapland/ı" kırılıyordu) */
+.vh-rail-ad{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:break-word;line-height:1.2;text-align:start} /* 11-30 d-10: uzun görünüm adı kesilmez, iki satıra iner */
+.vh-rail-oge{padding-block:var(--bosluk-2);min-width:0;box-sizing:border-box} /* f-96: × düğmeli satırda öge en uzun kelimeye kilitlenip sayıyı rayın dışına itiyordu; şimdi ad kırılır, sayı görünür */
+.vh-rail-n{flex:none;color:hsl(var(--text-muted));font-variant-numeric:tabular-nums}
+.vh-rail-haplar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--bosluk-4)}
+.vh-rail-hap{min-height:var(--hedef-min);padding:0 var(--bosluk-4);border:var(--cizgi-ince) solid hsl(var(--border-control));border-radius:var(--radius-kucuk);background:hsl(var(--surface-subtle));font:inherit;font-weight:600;color:hsl(var(--text-body));white-space:nowrap;cursor:pointer}
+.vh-rail-hap[aria-pressed="true"]{background:hsl(var(--primary-navy));border-color:hsl(var(--primary-navy));color:hsl(var(--text-on-dark))}
+
+/* Yerleşik önizleme (RecordPeek yerinde) */
+.vh-onz{display:flex;flex-direction:column;gap:var(--bosluk-8);height:100%;box-sizing:border-box;overflow-y:auto;padding:var(--bosluk-8) var(--bosluk-10);border:var(--cizgi-ince) solid hsl(var(--border-hairline));border-radius:var(--radius-kart);background:hsl(var(--surface-card));font-family:var(--font-sans);font-size:var(--size-caption);color:hsl(var(--text-body))}
+.vh-onz-ust{display:flex;flex-direction:column;gap:var(--bosluk-2);padding-bottom:var(--bosluk-6);border-bottom:var(--cizgi-ince) solid hsl(var(--border-row))}
+.vh-onz-ad{display:flex;align-items:center;justify-content:space-between;gap:var(--bosluk-6);min-width:0}
+.vh-onz-ad>strong{min-width:0;font-size:var(--size-body);color:hsl(var(--text-strong));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-onz-alt{color:hsl(var(--text-muted))}
+.vh-onz-bos{margin:0;color:hsl(var(--text-muted))}
+.vh-onz-bolum{display:flex;flex-direction:column;gap:0;padding:var(--bosluk-6) var(--bosluk-8);border:var(--cizgi-ince) solid hsl(var(--border-row));border-radius:var(--radius-kucuk);background:hsl(var(--surface-subtle))}
+.vh-onz-baslik{margin:0 0 var(--bosluk-2);font-size:var(--size-caption);font-weight:700;color:hsl(var(--text-muted))}
+.vh-onz-satir{display:flex;align-items:baseline;justify-content:space-between;gap:var(--bosluk-6);padding:var(--bosluk-2) 0;border-bottom:var(--cizgi-ince) solid hsl(var(--border-row))}
+.vh-onz-satir:last-child{border-bottom:0}
+.vh-onz-satir>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-onz-satir>strong{flex:none;color:hsl(var(--text-strong));font-variant-numeric:tabular-nums}
+/* 11-30 d-10: kaydırma çubuğu 8 px açık gri (süzgeç, tablo, önizleme · Pano ile aynı). Chromium ::-webkit-scrollbar'ı yalnız scrollbar-width/color auto iken uygular. */
+:is(.vh-rail,.vh-onz,.vh-tablo-kaydir,.vh-kart-izgara){scrollbar-width:auto;scrollbar-color:auto}
+:is(.vh-rail,.vh-onz,.vh-tablo-kaydir,.vh-kart-izgara)::-webkit-scrollbar{width:var(--bosluk-6);height:var(--bosluk-6)}
+:is(.vh-rail,.vh-onz,.vh-tablo-kaydir,.vh-kart-izgara)::-webkit-scrollbar-track{background:transparent}
+:is(.vh-rail,.vh-onz,.vh-tablo-kaydir,.vh-kart-izgara)::-webkit-scrollbar-thumb{background:hsl(var(--border-row));border-radius:var(--bosluk-4)} /* 12-01 d-11 Recep: ince açık gri (6 px, satır çizgisi rengi) */
+:is(.vh-rail,.vh-onz,.vh-tablo-kaydir,.vh-kart-izgara)::-webkit-scrollbar-thumb:hover{background:hsl(var(--border-hairline))}
+:is(.vh-rail,.vh-onz,.vh-tablo-kaydir,.vh-kart-izgara)::-webkit-scrollbar-button{display:none;width:0;height:0}
+@supports not selector(::-webkit-scrollbar){:is(.vh-rail,.vh-onz,.vh-tablo-kaydir,.vh-kart-izgara){scrollbar-width:thin;scrollbar-color:hsl(var(--border-row)) transparent}}
+.vh-tt-arac{display:flex;align-items:center;gap:var(--bosluk-8)}
+
+/* 12-01 d-11: yan kabukta çalışma alanı alt satıra (durum çubuğu) kadar iner — kabuğun alt dolgusu 8 px */
+[data-liste-kabuk="yan"]{margin-bottom:calc(var(--bosluk-8) - var(--bosluk-40))} /* kabuğun 40 px alt dolgusu bu listede 8 px'e iner */
+
+/* 12-01 d-11 Kart görünümü (kalıp uploads/10-teklif-kartlari-5.html): eşit sütunlu ızgara, kartlar eşit boyda, yalnız ızgara kayar. Kart parçası Pano ile aynı (PanoKart · tokens/pano.css); burada yalnız ızgara ve kart kipi farkları. */
+.vh-kart-govde{display:flex;flex-direction:column;gap:var(--bosluk-8);height:100%;min-height:0;font-family:var(--font-sans);font-size:var(--size-caption);color:hsl(var(--text-strong))}
+.vh-kart-izgara{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--kolon-kart-min,calc(var(--kolon-dar) - var(--bosluk-20)))),1fr));grid-auto-rows:1fr;align-content:start;gap:var(--bosluk-8);padding-right:var(--bosluk-2)}
+.vh-pano-kart[data-kip="kart"]{height:100%;box-sizing:border-box;justify-content:space-between}
+.vh-pano-kart[data-kip="kart"][data-bakilan]{outline:var(--cizgi-kalin) solid hsl(var(--primary-navy));outline-offset:calc(var(--cizgi-ince) * -1)}
+.vh-pano-kart[data-kip="kart"] .vh-pano-k-ust{flex-wrap:wrap;row-gap:var(--bosluk-2)}
+.vh-pano-kart[data-kip="kart"] .vh-pano-k-no{flex:0 1 auto;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25} /* 12-01 d-12: başlık kesilmez; rozet ve gün hapı sığmazsa ikinci satıra iner */
+.vh-pano-k-haplar{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:var(--bosluk-4)}
+.vh-pano-k-haplar>button{min-width:var(--bosluk-24);min-height:var(--bosluk-24)}
+
+/* 12-01 d-12 Telefon listesi (kalıp uploads/10-teklif-telefon-5.html): üstte durum hapları (yana kayar, çubuk görünmez) ve özet; kartlar alt alta. Altta + düğmesi son kartı örtmesin. Dokunma hedefi en az 44 px (--hedef-dokunma). */
+.vh-tel-liste{display:flex;flex-direction:column;gap:var(--bosluk-8);padding-bottom:calc(var(--hedef-dokunma, 44px) + var(--bosluk-24));font-family:var(--font-sans);font-size:var(--size-caption);color:hsl(var(--text-strong))}
+.vh-tel-ust{display:flex;flex-direction:column;gap:var(--bosluk-6);min-width:0}
+.vh-tel-ust .vh-pano-ozet{justify-content:space-between}
+.vh-rail-yatay{display:flex;gap:var(--bosluk-6);overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--space-page-mobile) * -1);padding-inline:var(--space-page-mobile)}
+.vh-rail-yatay::-webkit-scrollbar{display:none}
+.vh-rail-yhap{flex:none;display:inline-flex;align-items:center;gap:var(--bosluk-6);min-height:var(--hedef-dokunma, 44px);padding:0 var(--bosluk-12);border:var(--cizgi-ince) solid hsl(var(--border-control));border-radius:var(--bosluk-96);background:hsl(var(--surface-card));font:inherit;font-weight:600;color:hsl(var(--text-body));white-space:nowrap;cursor:pointer}
+.vh-rail-yhap[aria-pressed="true"]{background:hsl(var(--primary-navy));border-color:hsl(var(--primary-navy));color:hsl(var(--text-on-dark))}
+.vh-tel-kartlar{display:flex;flex-direction:column;gap:var(--bosluk-8)}
+.vh-pano-kart[data-kip="tel"]{gap:var(--bosluk-4);padding:var(--bosluk-8) var(--bosluk-10);min-height:var(--hedef-dokunma, 44px)}
+.vh-pano-kart[data-kip="tel"] .vh-pano-k-alt{justify-content:space-between}
+.vh-pano-kart[data-kip="tel"] .vh-pano-k-musteri{min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-pano-kart[data-kip="tel"] .vh-pano-k-tutar{flex:none;margin-left:auto}
+.vh-pano-kart[data-kip="tel"] .vh-pano-k-adim{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-pano-kart[data-kip="tel"] .vh-pano-k-ikincil{display:flex;align-items:center;gap:var(--bosluk-6);min-width:0;color:hsl(var(--text-muted))}
+.vh-pano-kart[data-kip="tel"] .vh-pano-k-ikincil>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 12-03 Recep: süzgeç sütunu katla düğmesi (sağ üst köşe, ilk başlığın hizası) · katlı hâlde dar şerit · sağ kenarda genişlik tutamağı */
+.vh-rail-katla{position:absolute;top:var(--bosluk-4);right:var(--bosluk-4);z-index:1;display:inline-flex;align-items:center;justify-content:center;width:var(--hedef-min);height:var(--hedef-min);padding:0;border:var(--cizgi-ince) solid transparent;border-radius:var(--radius-kucuk);background:transparent;color:hsl(var(--text-body));cursor:pointer}.vh-rail-katla:hover,.vh-rail-katla:focus-visible{border-color:hsl(var(--primary-navy));color:hsl(var(--primary-navy))}
+.vh-rail[data-rail-katli]{position:relative;padding:0;overflow:hidden}.vh-rail[data-rail-katli] .vh-rail-katla{position:static;margin:var(--bosluk-4) auto 0}
+.vh-rail-tutamak{position:absolute;top:0;bottom:0;right:calc(-1 * var(--bosluk-6));width:var(--bosluk-8);cursor:col-resize;touch-action:none;z-index:1}
+.vh-rail>.vh-rail-blok:first-of-type .vh-rail-baslik{padding-right:calc(var(--hedef-min) + var(--bosluk-4))}
+/* 12-08 s-17 (telefon taraması, Recep onayı): telefon kabuğunda süzgeç sütunu (Görünümler, Marka…) listenin üstüne iner; yan yana kalınca tablo/kart 170 px'e sıkışıyordu (Takip, Ürünler…). Teklifler'in kendi telefon listesi (vh-tel-liste) ayrı. */
+[data-panel-shell][data-olcu="mobil"] .vh-liste-yan,[data-panel-shell][data-olcu="mobil"] .vh-tablo-alan[data-sol]{grid-template-columns:minmax(0,1fr);height:auto}
+[data-panel-shell][data-olcu="mobil"] .vh-liste-yan>.vh-rail,[data-panel-shell][data-olcu="mobil"] .vh-tablo-alan[data-sol]>.vh-rail{height:auto;min-height:0}

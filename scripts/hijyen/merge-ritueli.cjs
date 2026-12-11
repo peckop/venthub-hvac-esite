@@ -285,6 +285,8 @@ function imajKapisiCoz(metin) {
     for (const s of pr.slice(bas.index + bas[0].length).split(/\r?\n/)) {
       const m = /^[ \t]*-[ \t]*(\S.*?)[ \t]*$/.exec(s)
       if (m) { yollar.push(m[1].replace(/^['"]|['"]$/g, '')); continue }
+      // Yorum satırı listeyi KESMEZ (ALT-261 denetçi B2: liste içi yorum 7 yolun 3'ünü sessizce düşürüyordu).
+      if (/^[ \t]*#/.test(s)) continue
       if (s.trim() !== '') break
     }
   }
