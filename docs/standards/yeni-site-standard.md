@@ -1,0 +1,350 @@
+# Yeni Site Standardı (`apps/site`) — v1.0
+
+> **Ne yönetir:** Yeni sitenin (vitrin + panel/ERP, `apps/site`) KALICI kuralları: kapsam ve dosya sahipliği, mimari (iki kabuk, rota
+> modülü, dil öneki, eski adres 308 haritası, yetki, tazeleme ucu, sözlük), dağıtım ve önizleme, dalga kapısı, dalga başlama şartları,
+> şema ve migration sırası, geri alma. Eski sitenin kodu (`src/`) ve korunan arka uç bu cetvelin konusu değildir.
+> **Niçin var:** 10 Aralık 2026'da yeni sitenin ortak temeli için cetvel yoktu; ALT-260 planı geçici cetvel işlevi gördü ve kalıcı cetveli
+> Dalga 0'ın teslimi olarak bıraktı. Plan süreyi, ekran dağılımını ve çürütme turlarını da taşıyan tek seferlik bir belgedir; kurallar orada
+> tarih ve tartışma arasında kalır. Bu cetvel yalnız bugün geçerli olan kuralı, kodda ölçülen karşılığıyla yazar; plan ile kod çeliştiğinde
+> kod esastır. Kuralı olup kodu ya da kapısı henüz olmayan yerler §9'da tek tabloda, ölçülmeyenler §8'de açıkça yazılıdır.
+> **Sahibi:** ALTYAPI (ortak temel; alt sahiplik §1)
+> **Kayıt:** ALT-273 (OPS-709, kararlar 11 Aralık 2026). Geçici cetvel: `docs/plans/yeni-site-ortak-temel-2026-12-10.md` (ALT-260; plan değişmez,
+> süre ve ekran dağılımı orada kalır).
+> **Son doğrulama:** 2026-12-11 (ölçüm tabanı: `master` c32c1b907; kod okuması `apps/site` ağacı, `.github/workflows/yeni-site*.yml`, kök kapı dosyaları)
+> **İlgili cetveller:** `erp-workspace-design-standard.md` (tek kabuk, paket ≠ rol, görünürlük sunucuda) · `rendering-cache-standard.md`
+> (tazeleme yolu) · `adres-semasi-standard.md` (§1A yeni site şeması; A12 için Y6'daki K3 notuna bak) · `rls-yetki-karari-standard.md` (karar
+> yardımcısı, bayat belirteç) · `quote-standard.md` · `migration-safety-standard.md` · `edge-function-security-standard.md` ·
+> `barindirma-standard.md` · `i18n-localization-standard.md` · `execution-method-standard.md`. Süreç defteri: `docs/defter/yeni-site-gecis.md`;
+> G günü: `docs/plans/gecis-gunu-kitabi-2026-12-14.md`; katalog şeması: `docs/plans/yeni-site-katalog-sema-taslak-2026-11-01.md`.
+
+**Dikkat (uygulama farkı):** K3 çakışma kuralı 11 Aralık 2026 akşamı DEĞİŞTİ (Y6 ve §4): farklı bölümlerde de adresin son parçası aynı olamaz.
+`apps/site` kodu henüz ESKİ kuralı (farklı bölümde izinli) uygular; kapı güncellemesi ayrı iştir. Bugünkü tohumda yeni kuralı kıran adres
+**0**'dır (ölçüm komutu Y6'da), yani güncelleme mevcut adresleri kırmaz.
+
+---
+
+## 1. Kapsam ve sahiplik
+
+**Y1 — Dosya sahipliği `docs/roller/DEPARTMAN-HARITASI.md`'dedir** (üretilmiş; çelişirse harita kazanır). Aşağıdaki tablo 11 Aralık 2026 okumasıdır.
+
+| Yol (`apps/site/` altında) | Sahip | Not |
+|---|---|---|
+| ortak temel: `package.json`, `proxy.ts`, `next.config.ts`, `Dockerfile`, `lib/rota/**`, `lib/yonlendirme/**`, `lib/yetki/**`, `lib/dil*`, rota düzenleri (`app/[lang]/**/layout.tsx`), `vitest.config.ts` | ALTYAPI | parçalar bu dosyalara dokunmaz; yeni paket gerekirse ALTYAPI'ya gider |
+| `app/api/**` (sağlık ucu, tazeleme ucunun `route.ts` dosyası) | ALTYAPI | |
+| `lib/tazeleme/**` (etiket, imza, olay, eşleme iş mantığı) | EDGE | `route.ts` yalnız ince bağdır, ALTYAPI'da |
+| `components/kabuk/**` (SiteShell ve ortak kabuk kodu) | URUN | `components/kabuk/panel-shell.tsx` ADMIN |
+| `styles/**` (token, yazı tipi köprüsü) | TASARIM | |
+| `i18n/**` (sözlük, üretici betik çıktısı, K12 kaydı) | I18N | |
+| `app/[lang]/(panel)/panel/**`, `lib/alan/**` | ADMIN | panel satış ekranları SATIS |
+| `lib/odeme/**`, teklif, sepet, ödeme ve panel satış rotaları | SATIS | |
+| `app/[lang]/(vitrin)/**` vitrin sayfaları | URUN (plan §4, K18) | `DEPARTMAN-HARITASI`'nda bu yol için dosya satırı yok; ölçüldü |
+| şema: `supabase/migrations/**` (ERP-n, Katalog M3-M5) | ALTYAPI yazar | Recep sözüyle birleşir (kural 13); tip dosyası URUN alanı |
+| `.github/workflows/yeni-site.yml`, `yeni-site-imaj.yml` | ALTYAPI | kanca ve ayar etkili PR kuralı (filo) geçerli |
+
+Depo dışı sahipler: tasarım sistemi arşivi, prototip ve kural sınamaları (`sinama_s11.py` gibi) Vitrin-ERP'nindir (Design sohbeti); ALTYAPI bunları
+değiştirmez, ölçer ve OPS üzerinden sahibine iletir.
+
+**Y2 — Sayfaları departmanlar yazar (K18).** Ürün, Tasarım, Admin ve Satış alt ajan ve maestro dalgalarıyla yazar; her departman kendi PR'ını §6 kapısından
+geçirip birleştirir. ALTYAPI ortak kalıbı, migration'ları ve kapıyı taşır, sayfa yazmaz. Aynı anda en çok dört **sayfa yazan** departman çalışır; ALTYAPI
+kapı ve migration işi, Katalog veri kartları ve EDGE işi bu sınıra girmez. Bir modülde Vitrin-ERP'nin PR ile yazması deneme olarak ölçülür (modülü OPS seçer);
+o modülde dış yazarın PR'ı `supabase/migrations/**`, `.github/**`, `Dockerfile` ve kök ayar dosyalarına dokunamaz, yazma kimliği ve izin kararı Recep'indir,
+birleştirmeyi modülün sahibi departman yapar.
+
+---
+
+## 2. Mimari kurallar
+
+**Y3 — Yer.** Aynı depo, ayrı uygulama: `apps/site`, pnpm çalışma alanı üyesi (`@venthub/site`; `pnpm-workspace.yaml`'da `apps/site`). Gerekçe (ölçülmüş): veritabanı ve
+migration tek (`supabase/migrations/`, birleşince prod'a otomatik, kural 13); filo kapıları bu depoda; şema tipleri tek dosya (`src/types/database.types.ts`,
+`apps/site` tsconfig yol takma adı `@db/*` → `../../src/types/*`, kopya yok). Ayrı depo önerisi (ALT-259 §8) K20 ile reddedildi. `apps/site` kalıcı yerdir; köke taşıma gerekmez.
+
+**Y4 — Kök kapılar yeni uygulamayı taramaz, yeni uygulamanın kendi kapısı her PR'da koşar.**
+- Dışlama: kök `tsconfig.json` `exclude: apps`; kök ESLint `ignores: apps/**`; kök Vitest `exclude: apps/**` (`include` EKLENMEZ: eklenirse `supabase/functions`, `tests/e2e` ve
+  `e2e/` testleri sessizce düşer, INV-TEST-KOSU-1); canlı imaj kök `.dockerignore`'da `apps`; `test-kosu-kapsami` `VITEST_DISI` tablosunda `apps/**` satırı.
+- Kapı: `.github/workflows/yeni-site.yml` tek iş, her PR'da ve master'a itmede: `tsc -p apps/site/tsconfig.json --noEmit`, ESLint (`--max-warnings 0`, yapılandırma `apps/site/eslint.config.mjs`),
+  Vitest, `next build`. `paths:` filtresi YOK, bilinçli: elle yazılmış yol listesi derleme grafiğini yansıtmaz; zorunlu iş filtreyle ilgisiz PR'ı kilitler ya da atlatılır.
+  Kurulum `--ignore-scripts` (kök `postinstall`'ın tam tsc'si koşmasın). `permissions: contents: read` zorunlu (depo PUBLIC); self-hosted runner YOK.
+- `yayin-imaji.yml` PR süzgecinde `pnpm-lock.yaml`, `pnpm-workspace.yaml` ve `apps/**` vardır: kilide `apps/site` girdiren PR canlı imajı PR'da derler.
+- Dependabot kök girdiden gelir (çalışma alanı üyesi için ayrı girdi pnpm'de desteklenmez).
+- Sabotaj kanıtı (iki yönlü): `apps/site`'a bilerek tip hatası → yeni iş kırmızı, kök `ci` yeşil; kök `src`'ye tip hatası → tersi. Kayıt: **sabotaj kanıtı: <PR, eklenecek>**.
+
+**Y5 — Sürümler.** Değişiklik cetvel değişikliğidir (tek satır + ölçüm); sürümde sırayı ve soruyu OPS kurar, ALTYAPI uygular. Ölçüm: `apps/site/package.json`, 11 Aralık 2026.
+
+| Paket | Sürüm | Kural |
+|---|---|---|
+| next | 16.5.1 (tam sürüm) | `middleware.ts` yerine `proxy.ts` (Node çalışma zamanı, Edge yok); `revalidateTag` iki argümanlı (Y13); `cacheComponents` KAPALI (açmak `rendering-cache-standard.md` değişikliğidir, ayrı kart) |
+| react, react-dom | ~19.2.9 (kökle aynı) | React Compiler açık (`reactCompiler: true`, `babel-plugin-react-compiler` 1.0.0) |
+| typescript | ^5.7.2, `strict` | `any` ve tip susturma yorumu yasak (ESLint error) |
+| zod | ^4.6.6 | |
+| eslint-plugin-react-hooks | ^7.1.1 | derleyici kuralları dahil HEPSİ error; satır içi yorumla kural kapatılamaz (`noInlineConfig`) |
+| tailwindcss | ^3.4.16 (kökle aynı) | token CSS değişkeni; keyfi değer yasağı yerel ESLint kuralıyla (kural 8) |
+| vitest | ^4.1.12 + jsdom + testing-library + vitest-axe | jsdom'daki axe `color-contrast` kuralını koşmaz; kontrast yalnız tarayıcı koşusunda ölçülür (Y22) |
+| Node, pnpm | 24, 10 | imaj ve CI |
+
+**Y6 — Rota modülü ve K3 (çakışma kuralı).** Bağlantı ve sayfa adresi yalnız `lib/rota/`'dan üretilir (`rotaAdresi`, `adresUret`, `adresCoz`); elle `/tr/` yazmak yasak (kural 7).
+Adres biçimi `/<dil>/<bölüm>/<ad>`; bölümler `urunler|products`, `uygulama-alanlari|applications`, `markalar|brands`, `bilgi-merkezi|knowledge-hub`; kök sayfalar ve öneksiz sabitlerde bölüm
+boştur. Rehber adresi `bilgi-merkezi`'dir (adreslerde esas Vitrin-ERP prototipidir). Tohum `lib/rota/tohum/adres.json` Vitrin-ERP prototipinin adres dosyasının değiştirilmemiş kopyasıdır (depodaki LF'li içeriğin sha256'sı
+`ce66a58d…`; Windows'ta CRLF'li çalışma kopyasının özeti farklı çıkar, `git show HEAD:<yol>` ile ölçülür); Dalga 0'da tablo bu tohumdan üretilir, veritabanı yoktur. Rota çözümünün `katalog_*` slug kolonlarından gelmesi
+Dalga 1 işidir (yalnız `AdresKaydi` kaynağı değişir, kural ve tablo biçimi kalır). Tohumdaki her adres kuralın yeniden ürettiği adresle birebir aynı olmalıdır; sapan tohum yüklemeyi durdurur (fail-closed).
+
+> **K3 (yeni site; OPS-698 kararı 11 Aralık 2026, OPS-709 ile değişti).** Bu K3, `adres-semasi-standard.md`'deki "K3-b" ile karıştırılmaz.
+> **GEÇERLİ KURAL:** adresin **son parçası** (`ad`) site genelinde tekildir. Aynı dilde iki ayrı kaydın adresi, bölümleri farklı olsa da aynı son parçayı taşıyamaz. Bir kaydın TR ve EN
+> adresinin son parçası aynı olabilir (aynı kaydın kendisidir). Anahtar: (dil, son parça) → kayıt kümesi; küme 1'den büyükse ihlal.
+> **⚠ UYGULAMA FARKI:** `apps/site` kodu HÂLÂ ESKİ kuralı uygular (aynı bölümde aynı ad yasak, FARKLI bölümde aynı son parça İZİNLİ): `lib/rota/tablo.ts` `adresCakismalari` anahtarı (dil, bölüm, ad);
+> `ortakSonParcalar()` yalnız rapordur, kapı değildir; `lib/rota/cakisma.test.ts` (INV-YENI-SITE-ROTA-2) "FARKLI bölüm, aynı son parça: yeşil (izinli)" ve "öneksiz sabit ile bölümlü bir kayıt aynı son
+> parçayı taşıyabilir: yeşil" testleriyle bugün yeni kuralın TERSİNİ doğrular; `apps/site/README.md` ("Çakışma kapısı K3") ve plan §6 K3 satırı ("Önek farklıysa izinli") da eski kuralı yazar. Kapı güncellemesi (anahtarı (dil, ad)
+> yapmak, iki testi ihlal beklentisine çevirmek, `ortakSonParcalar`'ı kapıya bağlamak, README'yi düzeltmek) **ayrı iştir**; bu cetvel kodu değiştirmez. Güncelleme gelene kadar K3'ün geçerli sözü bu
+> paragraftır, kod ve README değil.
+> **Ölçüm (bugünkü tohumda yeni kuralı kıran adres):** 1374 kayıt, 2743 adres; (dil, son parça) anahtarı 2743'ünde de tekil; paylaşılan son parça grubu **0**, paylaşan adres **0**. Aynı ölçü dilsiz
+> okunsa da (yalnız son parçaya göre, TR/EN farkı gözetilmeden) ihlal 0'dır. Ölçüm tarihi 11 Aralık 2026, tohum `ce66a58d…`. Komut aşağıdadır.
+> **Komşu cetvel:** `adres-semasi-standard.md` A12 "çakışma yalnız aynı önek içinde denetlenir" yazar (sahibi URUN); yeni K3 ile çelişir, güncelleme URUN'a gider. A4 rezerve kelime kapısı ayrı iştir ve kurulu
+> değildir (`apps/site/README.md`).
+
+K3 ölçüm komutu (depo kökünde koşar; kodu değiştirmez, dosya yazmaz). Beklenen değerler: `kayit` 1374, `adres` 2743, `tekilSonParca` 2743, `ihlalGrubu` 0, `ihlalAdresi` 0. Tohum (prototip) değişirse sayı yeniden ölçülür;
+sıfırdan farklıysa ihlal listesi tohumun sahibine (Vitrin-ERP) gider. Komutun ayırt ediciliği 11 Aralık 2026'da bellekte bozulmuş tohumla sınandı (bir rehber adresinin son parçası bir kategorinin son parçasına eşitlendi): `ihlalGrubu` 1, `ihlalAdresi` 2 döndü; tohum dosyası değiştirilmedi.
+
+```bash
+node - <<'EOF'
+const a = require('./apps/site/lib/rota/tohum/adres.json')
+const kayit = []
+const ekle = (tur, kimlik, uc) => kayit.push({ sahip: `${tur}:${kimlik}`, adres: [uc.tr, uc.en] })
+for (const t of ['kok', 'kategori', 'aileSayfa', 'aile', 'model', 'marka', 'rehber', 'sabit']) {
+  for (const [k, uc] of Object.entries(a[t])) ekle(t, k, uc)
+}
+for (const t of ['mekan', 'bina']) for (const [k, uc] of Object.entries(a.uygulama[t])) ekle('uygulama', k, uc)
+const gruplar = new Map()
+let adres = 0
+for (const k of kayit) {
+  k.adres.forEach((yol, i) => {
+    if (!yol) return
+    adres += 1
+    const anahtar = `${i === 0 ? 'tr' : 'en'}|${yol.split('/').pop()}`
+    if (!gruplar.has(anahtar)) gruplar.set(anahtar, new Set())
+    gruplar.get(anahtar).add(k.sahip)
+  })
+}
+const ihlal = [...gruplar].filter(([, s]) => s.size > 1)
+console.log({ kayit: kayit.length, adres, tekilSonParca: gruplar.size, ihlalGrubu: ihlal.length, ihlalAdresi: ihlal.reduce((n, [, s]) => n + s.size, 0) })
+EOF
+```
+
+**Y7 — Dil öneki (`proxy.ts`, `lib/dil-oneki.ts`).** Karar sırası değişmez (A9, tek sıçrama): (1) dilden bağımsız yol (`/api`, `/_next`) geçer; (2) eski adres haritası 308; (3) kalkmış adres 410; (4) dil önekli yol
+geçer (sondaki `/` varsa normalleştirilmiş yola tek 308; `skipTrailingSlashRedirect` açık, aksi ikinci sıçrama doğar); (5) dil önekli değilse dil tespiti ve önek enjeksiyonu: kök (`/`) dahil **307** (geçici, çünkü hedef
+çereze ve başlığa bağlı; `Vary: Accept-Language, Cookie`). Dil tespiti (A10): `NEXT_LOCALE` çerezi, yoksa `Accept-Language` (`q` ağırlığı, `q=0` seçilmez), yoksa `tr`. Desteklenen diller `lib/dil.ts` `DILLER`
+(`tr`, `en`); bilinmeyen önek dil sayılmaz. `proxy.ts` veritabanı sorgusu YAPMAZ (kural 12) ve `Location` yalnız isteğin kendi kökenine kurulur. Yanıt başlığı: yönlendirmelerde (308) ve 410'da `Cache-Control: max-age=0, must-revalidate`
+(A11); aynı başlık 307'de de vardır. Matcher dışı: `/api/*`, `/_next/*`, `favicon.ico`, `robots.txt`, site haritası, statik dosya uzantıları; dilden bağımsız yeni kök rota (`/auth/*`, Sentry tüneli) matcher'a ayrıca yazılır, yoksa dile 307'lenir.
+Kapı: INV-YENI-SITE-DIL-1 (`lib/dil-oneki.test.ts`).
+
+**Y8 — Eski adres 308 haritası (`lib/yonlendirme/`).** `harita.ts`, `gone.ts`, `bekleyenler.ts` ve `kaynak-ozeti.json` ELLE düzenlenmez; `apps/site/scripts/yonlendirme-uret.mjs` üretir (`--kontrol` yazmaz, bayt bayt kıyaslar).
+- Kaynak sırası (aynı eski adres için ilk geçerli hedef kazanır): karar girdisi, prototip `adres.json` `yonlenSabit`, ALT-263 çekişme tablosu, URN-157 `eski-yeni.csv`. `_sayim.yonlendirme` (2396) yalnız SAYIDIR; liste prototipte yoktur.
+- **Karar girdisi** (`KARAR_GIRDILERI`: `eski`, `hedef`, `dayanak`): kaynaklarda olmayan ya da kaynakla çelişen hedef tek yerde, sahibinin kararıyla yazılır; en yüksek önceliktir; hedefi yayında olmayan ya da hiçbir kaynakta karşılığı bulunmayan girdi üreticiyi
+  DURDURUR (bayat karar sessiz kalmaz). `GONE_GIRDILERI` aynı kalıpta kalkmış adres içindir (bugün boş).
+- Yasak anahtarlar: yeni sitenin yaşayan adresi, panel kökü (`/{tr,en}/panel*`), eski uygulamada yaşayan admin kökü (`/{tr,en}/admin*`). Hedefte `?`, `#`, `//`, `\`, boşluk, denetim karakteri yok; zincir yok (tek sıçrama); `?sku=` taşıyan satırlar girmez.
+- 410 yalnız gerçekten kalkmış adres içindir (hedefsiz, `X-Robots-Tag: noindex`); harita ile GONE kesişemez.
+- Kapı INV-ADRES-HARITA-1 (`lib/yonlendirme/harita.test.ts`): hedef rota tablosunda ve 200 verecek bir sayfa, her satır proxy kararında tek 308 ve ikinci istek 200, sayı sabit. ALT-263 tablosu depoda yoktur (tıklama sütunları depoya girmez); kapı çıktıya ve özetteki sha256'ya bakar,
+  yeniden üretim yalnız yerelde (`--alt263 <csv>`, `--kaynak <prototip kökü>`) koşar. Tohum, URN-157 tablosu ya da canlı site haritası görüntüsü değişirse harita bayatlar ve kapı kırmızı olur.
+- Bu depo durumunda (`master` c32c1b907) harita 419 satır, hedefsiz bekleyen 43; ayrıntı `kaynak-ozeti.json` (ölçülmüş sayılar orada, burada elle çoğaltılmaz).
+
+**Y9 — Oturum adresleri ve OAuth dönüşü (OPS-705).**
+- `/{tr,en}/auth/*` bugün haritaya YAZILMAZ ve 410 OLMAZ; hedefsizde (`vrp36-bekliyor`) bekler. Oturum anahtarı haritaya yalnız `KARAR_GIRDILERI` ile girer: kaynak tablolarından gelen oturum satırı hedefi geçerli olsa da haritaya alınmaz,
+  çünkü `callback` ve `confirm` gibi route handler'lar `app/[lang]/auth/**` altında yaşar, rota tablosu onları görmez ve proxy haritayı önce okuduğundan bir kaynak satırı OAuth dönüşünü vitrine 308'ler.
+- **Karar (OPS-705, 11 Aralık 2026):** Google ile girişten sonra kullanıcı, girişe başladığı sayfaya döner. Dönüş hedefi callback'in hedefidir: giriş başlarken geçerli sayfa (dil önekli, site içi yol) taşınır; callback oturumu kurduktan sonra oraya yönlendirir; hedef yoksa ya da geçersizse dilin ana sayfasına.
+- **Güvenlik kuralı (bu cetvelin eki; kararın kendisi yalnız dönüş sayfasını belirler):** dönüş hedefi yalnız aynı kökenli site içi yoldur (tek `/` ile başlar; `//`, `\`, boşluk ve denetim karakteri taşımaz; dil önekli olur; `/<dil>/auth/*` hedef olamaz, döngü) ve sunucuda doğrulanır; açık yönlendirme yasaktır
+  (aynı mantık `lib/dil-oneki.ts` `guvenliHedefMi`'de bugün harita hedefi için vardır).
+- Durum: `app/[lang]/auth/**` bugün YOKTUR (ölçüldü: yalnız `app/api/{health,webhook/supabase}` ve `(panel)`, `(vitrin)` düzenleri var); callback ve çıplak oturum formu yazılmadı. Dosya sahipliği `DEPARTMAN-HARITASI`'nda ayrıca yazılı değildir; yetki alanı (`lib/yetki`, `lib/supabase`) gereği ALTYAPI yazar, Giris sayfası Ürün'ün (Dalga 2).
+  Callback dilden bağımsız bir kök rota olarak açılırsa matcher kuralı Y7'ye göre yazılır.
+
+**Y10 — Yetki.**
+- Kimlik Supabase Auth; rol YALNIZ `app_metadata.user_role`'dür (kural 12; `raw_user_meta_data` / `user_metadata` hiçbir koldan okunmaz, `lib/yetki/kaynak-kapisi.test.ts` kaynakta o adların geçmediğini ölçer). Roller canlıdaki `user_profiles_role_check` ile birebir:
+  `super_admin`, `admin`, `moderator`, `warehouse`, `sales`, `viewer`, `user` (ayna testi `roller.test.ts`).
+- Doğrulama iki adım, ikisi şart (`lib/yetki/oturum.ts`): `getUser()` (iptal edilmiş oturum geçmez) ve `getClaims()` (rolün taşıyıcısı imzalı belirteç); `sub` eşleşmezse kimlik reddedilir. `getSession()` kullanılmaz. Hata ve oturum yokluğu fail-closed: kapı kapalıdır.
+- Panel kapısı `panelKapisi()` (oturum yok ya da rol yetkisiz → 404). Her `page.tsx`, `route.ts` ve `'use server'` dosyası kapıyı KENDİSİ çağırır (dışa açık her işlevin ilk ifadesi `await panelKapisi()`); layout tek başına yetmez, çünkü istemci gezinmesinde ortak düzen yeniden çizilmeyebilir. Kapı: INV-YENI-SITE-PANEL-KAPI-1.
+- **Panele giren roller bugün yalnız `super_admin` ve `admin`** (`PANEL_ROLLERI`); `user` plan gereği panelsizdir. Dar kümenin sebebi: modül×eylem izni DB'de henüz yok, dar rolleri kabuğun tüm modül menüsüyle içeri almak "UI izni ⊆ DB izni" ilkesini kırar. Genişletmek tek satırdır ve izin yardımcısı geldikten sonra yapılır.
+- **K13 (OPS-709, 11 Aralık 2026):** panelde izleyici (`viewer`) yalnız okur; moderatör (`moderator`) içerik düzenler. Bu bir rol kuralıdır: hangi modül ve eylemin "okuma" ya da "içerik" sayıldığı ERP-1 izin tohumunda yazılır (§5), kod bugün bu iki rolü panele almaz (yukarıdaki dar küme).
+- Modül×eylem izni (`{g,e,d,s}`) TEK KAYNAK DB'de olacaktır (`tenant_roles`, `role_permissions`, SECURITY DEFINER karar yardımcısı; yardımcı kendi tablosunu RLS'siz okur); arayüz aynı yardımcının sonucunu sunucuda alır, TS'te ikinci matris yoktur. İzin JWT'ye GİRMEZ (bayat belirteç,
+  `rls-yetki-karari-standard.md` §9). Her panel eylemi için "UI izni ⊆ DB izni" kapı testi Dalga 2+ şartıdır (Y22 madde 9). Henüz kurulu değildir.
+- Bilinen sınırlar (`lib/yetki/kapi.ts`): rolü düşürülen kullanıcının belirteci süresi dolana dek eski rolü taşır (oturum iptali prosedürü); kapı `tenant_id`'ye bakmaz (tek kiracı, Faz 2 PARK).
+
+**Y11 — Kiracı.** Vitrin render yolunda `headers()` OKUNMAZ (okumak statik sayfayı sessizce dinamik yapar, `rendering-cache-standard.md`); vitrin sabit varsayılan kiracıyla çizilir (Faz 2 park). Panel dinamiktir (`force-dynamic`); kiracı JWT'deki `tenant_id`'den gelir. `proxy.ts` DB sorgusu yapmaz.
+Kural 12'deki "Edge Config" Vercel'e özgüdür, Coolify'da yoktur; Faz 2 açılırsa kiracı çözümü ayrı karardır. Vitrin kiracı sabiti `lib/tazeleme/kiraci.ts`'te eski sitenin `DEFAULT_TENANT_ID`'sinin kopyasıdır; eşitliği INV-YENI-SITE-KIRACI-1 (kök test) ölçer ve eski site silinince (Dalga 6) tek sabite bağlanmalıdır (Dalga 1 işi).
+
+**Y12 — Tazeleme ucu.** `app/api/webhook/supabase/route.ts` eski sitenin AYNI yoludur: canlı DB tetiği hedef olarak bu yolu çağırır; yol değişirse tetik 404 alır ve vitrin sessizce bayatlar. Sözleşme: yöntem POST; imza `HMAC-SHA256(secret, "<zaman damgası>.<ham gövde>")` hex, ham gövde
+üzerinden, gövde boyut sınırı imzadan ÖNCE (aşan istek 413, olay kimliği tüketilmez); 5 dakikalık zaman penceresi; bellek içi ve DB (`webhook_olay_tuket`) tekrar koruması; **fail-closed**: sır yoksa 401, RPC yoksa 503 ("varsa kontrol et" fail-open'dır, yasak); sır rotasyonu için ikinci bir değer kabul edilir. Çağıran sınıfı (c) imzalı dış çağıran
+(`edge-function-security-standard.md` §2 karşılığı; bu uç Edge Function değil Next rotasıdır). İş mantığı DB'siz ve Next'siz test edilir (`lib/tazeleme/isle.ts`). Kapı: INV-YENI-SITE-TAZELEME-1..7.
+
+**Y13 — Etiket ve tazeleme profili (`lib/tazeleme/etiket.ts`, `esleme.ts`).** Etiket biçimi `vh:<kiracı>:<dil>:<alan>[:<kimlik>]`; kiracı ve dil HER etiketin içindedir (kural 12). Etiketi hem yazan (uç) hem tüketen (önbellekli okuma) yalnız bu kurucuları kullanır, etiket metni elle birleştirilmez.
+Profil: fiyat, satış kipi ve yayın durumu değişimi `anlik` (`revalidateTag(t, { expire: 0 })`, ilk ziyaretçi eski HTML'i görmez, karar 412); içerik `max`. Aynı etiket iki kuraldan gelirse güçlü profil kazanır; daraltılamayan değişim atlanmaz, genişletilir. Etiketi taşıyan önbellekli okuma yoksa `revalidateTag` sessiz no-op'tur: tüketicisi
+olmayan etiket alanı `lib/tazeleme/bekleme.ts` listesinde durur ve eşlik testi (`esleme.eslik.test.ts`) kaynak koddaki gerçek çağrılarla uyuşmazsa kırmızıdır. Bugün hiçbir alanın tüketicisi yazılmamıştır (Dalga 1: katalog okuma servisleri; yasal Dalga 3; site haritası Dalga 4). Statik vitrin sayfasında görünen HER tablonun DB tetiği ve eşleme dalı olmalıdır
+(`rendering-cache-standard.md`); katalog tablolarının tetikleri Katalog M3 migration'ındadır (§5).
+
+**Y14 — Sözlük (`i18n/`).** İki kaynaktan tek sözlük: üretilmiş birleşik sözlük `i18n/sozluk/{tr,en}.ts` (düz noktalı anahtarlar, elle düzenlenmez, `apps/site/scripts/sozluk-birlestir.mjs` üretir; plandaki `.json` değil `.ts`, çünkü depo döküm kapısı düz JSON sözlükteki etiket anahtarlarını kişisel alan sayar ve kapı gevşetilmedi) ve
+yeni sitenin elle yazılan `site-ek.ts`'i (ikisinin kesişimi boş olmak zorundadır; derleme mührü ve test). Birleşim kuralı: panel sözlüğü esas, yalnız vitrinde olan anahtarlar eklenir, iki tarafta farklı değerde **panel değeri kalır**.
+- **K12 (OPS, URN-183): KAPANDI.** Aynı anahtarda farklı değer taşıyan ölçülmüş 31 satırın (TR 11, EN 20) hepsinde PANEL değeri kalır. Kayıt `i18n/sozluk/k12-kararlar.json`; kapı `i18n/sozluk.test.ts` (INV-YENI-SITE-SOZLUK-1: çıktı 31 satırın hepsinde panel değerini taşır, kayıtla veri birebir).
+  Planın §1 ve §6'sındaki "TR 11, EN 24" sayısı ölçülmüş değerle (EN 20) uyuşmuyor; bu cetvelde 11/20 geçerlidir (plan dosyası değiştirilmedi).
+- Ölçülmüş sayılar (`i18n/sozluk/kaynak-ozeti.json`): birleşik sözlük TR ve EN 10022 yaprak; vitrine özgü 66; bilinçli boş yuva TR 6, EN 8 (kapı sayıyı sabitler, artarsa kırmızı); TR=EN aynı metinli 127 anahtar çeviri kalitesi için ayrı listedir, kapı değildir.
+- Kapı: TR ve EN anahtar kümeleri eşit (derleme mührü + `ANAHTAR_PARITESI` testi), boş değer yok (sabit istisna dışında), kaynak özeti ve çıktı modülleri uyuşur. Kaynak klasörü (prototip) CI'da yoktur; prototip değişirse yalnız yerel kapı kırmızıdır ve betik yeniden koşulur.
+- Kabuk metni düz Türkçe sabit yazmaz; erişilebilir adlar `metin` prop'undan gelir ve sözlükten yalnız kabuk anahtarları (`components/kabuk/metin.ts`) prop olarak geçer. Bir `'use client'` dosyasının içe alma kapanışı `i18n/` ya da `dilden-metin`'e ulaşırsa kırmızı (INV-YENI-SITE-SOZLUK-3). İki dilin tamamı yaklaşık 1 MB'tır; istemci bileşeni sözlüğü içe almaz.
+
+**Y15 — Token ve tasarım sistemi.** `styles/tokens/` elle düzenlenmez: `apps/site/scripts/token-kopyala.mjs` üretir, `KAYNAK.json` her dosyanın kaynağını ve dönüşümü yazar (HEX → HSL, uzak `@import` çıkarma); renkler HEX değil CSS özel özelliği (kural 8). Yazı tipleri `next/font/google` ile derleme
+anında indirilip kendi barındırmamızdan sunulur; derleme Google'a erişebilen ortamda koşar. Eski `src/design-system/tokens.js` yeni siteye taşınmaz. **Tasarım sistemi kaynağı (K2: Yol A):** 155 bileşenin JSX kaynağı çalışma makinesinin Belgeler klasöründeki `venthub-ds-kaynak-2026-12-10/` arşivindedir (depo dışı; tam yol OPS kaydında;
+zip sha256 `0f6d10ca534bf750…`; 409 dosya, 138 `.jsx`, kaynak = paket 138/138). Dalga 1 kaynağı **arşivden** alır, canlı tasarım sisteminden değil (`DataTable` düzeltmesi yalnız arşivdedir; canlıya yayın izni reddedildi). Dönüşüm mekaniktir (JSX → TSX, prop tipleri, `'use client'` yalnız etkileşimli bileşende). `apps/site/components/ds/` bugün YOKTUR.
+
+**Y16 — Servis katmanı ve alan kuralları (Dalga 1, henüz yazılmadı).** `lib/services/*` her fonksiyonu ilk parametre `supabase: SupabaseClient<Database>` alır (kural 2); RSC'de tekrar eden okumalar `React.cache()` ile (kural 6). `lib/alan/belge.ts`: prototip `DURUM` veri tablosu TS'e alınır; SQL tetiği bundan ÜRETİLMEZ (SQL elle yazılır, **ayna testi** TS tablosu ile DB geçiş listesini karşılaştırır; emsal `quote-machine-ssot.test.ts`).
+Durum değiştirmeyen eylemler (`hedef:null`) durum makinesi değil ayrı eylem sözleşmesidir. Geri kenarlar (kural 11 "yalnız ileri") iptal/iade belgesiyle ya da sahip kararıyla yazılı istisna olur (K17, açık). Stok miktarı = hareket toplamı − rezervasyon (plan önerisi; K19 henüz karara bağlanmadı, §8). Prototip davranışı aynı girdilerle aynı sonucu veren birim testle sabitlenir.
+
+---
+
+## 3. Dağıtım ve önizleme
+
+**Y17 — İmaj.** `apps/site/Dockerfile` (bağlam depo KÖKÜ; süzgeç `Dockerfile.dockerignore`, izin listesi: `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `apps/site`, `src/types`). **Derleme sunucuda yapılmaz:** `.github/workflows/yeni-site-imaj.yml` derler ve GHCR'a iter:
+`ghcr.io/peckop/venthub-hvac-esite-site` (etiketler `:sha-<kısa>` ve `:latest`); PR'da yalnız DERLER, itmez; master'a itme ve elle tetikleme iter ve dağıtır. İmaja yalnız halka açık `NEXT_PUBLIC_*` değerleri girer; `service_role` ve webhook sırrı bu imaja ve bu uygulamaya VERİLMEZ, sır yoktur. Kurulum `--ignore-scripts`, `--filter @venthub/site`
+(kök paketler kurulmaz). Çalışma kullanıcısı kök değil (uid 1001); sağlık kontrolü kapsayıcı içinde `curl` ister (`bookworm-slim`'de yok, kurulur).
+
+**Y18 — Sağlık ucu.** `GET /api/health` → 200 `{ "durum": "ok" }`, `Cache-Control: no-store`. Veritabanına GİTMEZ: süreç ayakta ve istek karşılıyorsa 200 (DB kesintisini görmez, bilerek). İmaj `HEALTHCHECK` (30 sn) ve Coolify sağlık kontrolü bunu kullanır.
+
+**Y19 — Coolify ve dağıtım.** Yeni site Coolify'da ayrı uygulamadır (**`venthub-yeni-site`**), canlı siteyle aynı sunucuda. Dağıtım master birleşmesinde imaj itildikten sonra `POST /api/v1/deploy` ile yapılır (GET istekleri Coolify tarafından reddedilir; OPS ölçümü 11 Aralık 2026). Uygulama kimliği depo
+değişkeninden, API belirteci depo sırrından gelir; ikisi de bu belgede YAZILMAZ (kimlik ve belirteç adı dahil). Kimlik tanımsızsa dağıtım uyarıyla atlanır (imaj yine itilir); belirteç tanımsızsa dağıtım hata verir. Workflow dağıtımı `force=true` ile ister ve yanıt kodu 200 değilse kırmızı biter.
+
+**Y20 — Önizleme ve dizine kapalılık.**
+- Önizleme adresi **https://yeni.venthub.com.tr** (Let's Encrypt sertifikası; 11 Aralık 2026'da kuruldu). **Kaynak: OPS-709 kaydı; sertifika, alan adı ve sunucu ayarı depoda ölçülmedi.**
+- **noindex:** `VENTHUB_YAYIN=canli` verilmedikçe her yanıt `X-Robots-Tag: noindex, nofollow` taşır (`next.config.ts`). Başlık DERLEME ANINDA sabitlenir (ölçüldü: çalışma zamanı ortam değişkeni etkisizdir); bu yüzden açmak imaj derleme argümanıdır, Coolify ortam değişkeni değil. Önizlemede `VENTHUB_YAYIN` VERİLMEZ, `Dockerfile` ve
+  `yeni-site-imaj.yml` onu bilerek vermez; açmak geçiş günü (G) adımıdır. Açılınca panel rotaları için `noindex` ayrıca sürmelidir (geçiş günü işi).
+- **Bellek:** uygulama bellek sınırı **512 MB**; canlı site ile aynı **2 GB** sunucuyu paylaşır (OPS-709 kaydı; sunucu tarafı depoda ölçülmedi). Derleme sunucuda yapılmadığı için sınır yalnız çalışma zamanı içindir; sınır altında gerçek bellek kullanımı ölçülmedi (§8).
+- Mevcut canlı site önizlemeden etkilenmez: ayrı uygulama, ayrı imaj, ayrı alan adı.
+
+---
+
+## 4. Karar kaydı (11 Aralık 2026, kaynak OPS-709)
+
+| No | Karar (kural olarak) | Kodda | Kapı |
+|---|---|---|---|
+| K1 | Eski sitede gerçek satış yoktur. Teklif ve sipariş MEVCUT tablolarında (`venthub_quotes`, `venthub_orders` ve kalem tabloları) kalır; ERP alanları bu tablolara genişletme olarak eklenir (ERP-2); `belge` yalnız irsaliye, fatura, alış, satınalma, mal kabul ve servis içindir. Eski iyzico test kayıtları yeni yapıya TAŞINMAZ | migration yok (ERP-2 bekliyor) | `quote-standard.md` değişikliği (`onay_bekliyor`, `kismi_siparis`) ve ayrı migration PR'ı (kural 13) |
+| K3 | Son parça site genelinde tekildir (Y6) | **ESKİ kural uygulanıyor, güncelleme ayrı iş** | INV-YENI-SITE-ROTA-2 eski kuralı doğruluyor |
+| K12 | Çakışan 31 sözlük satırında (TR 11, EN 20) panel değeri kalır (Y14) | uygulandı | INV-YENI-SITE-SOZLUK-1 |
+| K13 | Panelde izleyici yalnız okur, moderatör içerik düzenler (Y10) | modül×eylem tablosu yok; iki rol panele alınmıyor | ERP-1 izin tohumu ve "UI ⊆ DB" testi (kurulu değil) |
+| OPS-705 | Google ile girişten sonra kullanıcı girişe başladığı sayfaya döner (Y9) | `app/[lang]/auth/**` yok | callback ile birlikte |
+| K2 | Tasarım sistemi kaynağı Yol A, arşiv diskte (Y15) | arşiv depo dışı | — |
+| K18, K20 | Sayfaları departmanlar yazar (Y2); depo aynı depo, `apps/site` (Y3) | uygulandı | — |
+
+Başka karar bu tabloda yoksa verilmiş sayılmaz; açık kararlar §8'dedir.
+
+---
+
+## 5. Şema ve migration sırası
+
+**Y21 — Bütün yeni tablolarda:** `tenant_id uuid not null` (DEFAULT yok, karar 413); RLS açık ve **kolon grant'leri**; yeni fonksiyonda açık `revoke … from public, anon`; yalnız SECURITY DEFINER'ın yazdığı tabloda restrictive yasak politikası (ALT-173); durum kolonu monoton tetikli (SQL elle, ayna testi); olay tabloları yalnız ekleme; para `numeric(18,4)` + para birimi kolonu; CHECK kısıtları `NOT VALID` kalıbıyla (INV-MIGRATION-3);
+damga 14 hane. Her migration'dan sonra tip dosyası **aynı saatte** (INV-TIP-DRIFT-1) ve şema tabanı aynı gün (INV-TABAN-TAZE-1). **`tenant_id`'siz canlı tablo yeniden kullanılmaz** (`payment_transactions`, `site_settings`, `user_projects`, `project_items`): yalnız okunur ya da yeni tabloya kaynak alanıyla bağlanır. Her migration ayrı PR, ayrı Recep sözü, gölge DB'de tetik ve
+DEFINER davranışı denenir (`scripts/db/golge-kur.mjs`). Migration içeren PR'ı kapı "birleştirme şartı" saymaz, ENGEL sayar.
+
+**ERP-n sırası** (adlar katalog M-numaralarıyla çakışmasın diye ERP-n; her biri gerektiği dalga başlamadan önce Recep sözüyle birleşmiş olmalıdır):
+
+| Ad | İçerik | Gerektiği dalga |
+|---|---|---|
+| ERP-0 | iletişim formu RPC'si (sunucu tarafı uzunluk ve hız sınırı, ALT-173), ürün durumu değişince site haritası etiketi tetiği (SEO-68) | Dalga 1 sonu |
+| Katalog M3 | katalog tablolarının imzalı webhook tetikleri | Dalga 2 |
+| ERP-1 | yetki (`tenant_roles`, `role_permissions`, `tenant_modules`, karar yardımcısı), cari, proje/yer, ayar/tercih | Dalga 2 |
+| ERP-2 | stok (depo, hareket, rezervasyon, sayım), `teklif_urunu`, teklif/sipariş genişletmesi (K1) | Dalga 2 |
+| ERP-3 | belge (irsaliye…servis), ön muhasebe, `gelen_efatura`, aktivite, fırsat | Dalga 3 |
+| ERP-4 | servis kadro, cihaz | Dalga 4 |
+| Katalog M4 | 14 FK'nin `katalog_model`'e dönüşü, eski katalog tablolarının emekliliği | G günü; G-1..G+1 migration dondurması geçerli |
+
+Katalog tabloları (17 `katalog_*` + `katalog_yukle`, M1/M2) canlıdadır, hepsi `tenant_id`'li; `katalog_model` 0 satırdır (plan §1, 10 Aralık ölçümü; bugün yeniden ölçülmedi). Karar 413: `inventory_movements` eski `products`'a bağlı kalır, yeni stok modeli yeni katalog tablolarına bağlanır.
+
+---
+
+## 6. Dalga kapısı
+
+**Y22 — Her sayfa PR'ında CI koşar; dalga sonunda ALTYAPI toplu sonucu okur; geçmeyen birleşmez.** Yerelde `next build` ve tam test koşulmaz, kapılar CI'dadır. Hedef düzen iki iştir: (a) hızlı iş (tip, lint, birim test, i18n parite, rota eşliği, sözleşme testleri) ve (b) tarayıcı işi (derleme HTML sayımı, gölge DB, gerçek tarayıcıda axe, kelime sayımı,
+piksel fark). **Bugün yalnız (a)'nın bir kısmı vardır** (`yeni-site.yml` tek iş). Tarayıcı işi AYRI PR'da kuruluyor; sabotaj kanıtı (bilerek kontrastsız düğme → (b) kırmızı): **sabotaj kanıtı: <PR, eklenecek>**.
+
+| # | Kapı maddesi | Bugün (11 Aralık 2026, ölçüldü) |
+|---|---|---|
+| 1 | Tip denetimi, lint (react-hooks 7 error, keyfi Tailwind değeri yok, `any` yok), değişen alanın birim testi | **Kurulu:** `yeni-site.yml` (tsc, ESLint `--max-warnings 0`, Vitest, `next build`); INV-YENI-SITE-ESLINT-1 (kök, `yeni-site-eslint.test.ts`) ve -2 |
+| 2 | a11y: değişen her sayfada axe **0 ihlal** (tavan yok), GERÇEK tarayıcıda `@axe-core/playwright`; kontrast (çerez bandı dahil) yalnız tarayıcı koşusunda | **Kurulu değil** (tarayıcı işi yok; jsdom'da `vitest-axe` var, kontrast ölçmez) |
+| 3 | i18n parite: TR ve EN anahtar kümeleri eşit, boş değer yok, sayfada sabit metin yok (`react/jsx-no-literals`) | **Kısmen:** parite ve boş değer INV-YENI-SITE-SOZLUK-1/2/3'te kurulu; `jsx-no-literals` `apps/site` ESLint yapılandırmasında YOK (ölçüldü) |
+| 4 | Rota: yeni sayfanın adresi rota modülünden; tohum eşliği ve çakışma kapısı yeşil; eşlik GÖLGE DB'de `katalog_*` üzerinde koşar, tohumda satır sayısı 0 ise kırmızı | **Kısmen:** tohum eşliği ve çakışma INV-YENI-SITE-ROTA-1/2'de (DB'siz, tohum JSON'dan; sayılar sabit). Gölge DB eşliği yok (rota henüz veritabanından gelmiyor). Çakışma kapısı K3'ün eski hâlini uygular (§2 Y6) |
+| 5 | Sunucu HTML'i: statik olması gereken sayfa derlemede HTML dosyası üretir; prototipteki aynı ekranın kelime sayısının en az %80'i, tek H1, kategori adı sunucuda; Suspense sınırı yalnız uçta | **Kurulu değil** (`next build` koşar, HTML dosya sayımı ve kelime sayımı kapısı yok) |
+| 6 | Fiyat sızıntısı: teklif kipindeki ürünün fiyatı hiçbir anon yükte yok (RSC yükü + RPC dönüşü taraması, karar 412) | **Kurulu değil** (fiyat yüzeyi Dalga 1) |
+| 7 | Sözleşme testleri (10 sözleşme) yeşil; tazeleme eşlik testi yeşil | **Kısmen:** tazeleme eşliği kurulu (INV-YENI-SITE-TAZELEME-4, `esleme.eslik.test.ts`); 10 sözleşme testi yok (Dalga 1) |
+| 8 | Görsel karşılaştırma: Playwright ekran görüntüsü, 1440 ve 390 piksel, prototip ekranı ile yeni sayfa, iki taraf AYNI sabit veriyle; piksel fark eşiği Dalga 0'da üç örnek ekranda ölçülüp bu cetvele yazılır; eşik üstü fark listesi Tasarım'a | **Kurulu değil; eşik ölçülmedi** (§8) |
+| 9 | Yetki: yeni panel eylemlerinin her biri için UI izni ⊆ DB izni testi | **Kurulu değil** (modül×eylem tablosu ERP-1) |
+| 10 | Migration içeren PR ayrı ve Recep sözüyle birleşir; kapı bunu birleştirme şartı değil ENGEL sayar | **Kural:** birleştirmeyi Recep sözü belirler; `supabase-migrate.yml` birleşince prod'a otomatik uygular (kural 13), yeni-site kapısının ölçtüğü bir şey değildir |
+
+Ek: sabotaj kanıtı olmayan kapı kör sayılır (`belge-yonetimi-standard.md` B7.4): yeni kapı bilerek bozuk girdiyle kırmızı gösterilir, geri alınır, dosyanın özeti doğrulanır ve bozuk hâl commit edilmez; sabotaj yalnız çalışma kopyasında yapılır.
+
+---
+
+## 7. Dalga başlama şartları
+
+**14 Aralık 2026'dan önce** (Design projesi kapanıyor, OPS-228; Dalga 0'ı beklemez): (a) K2: tasarım sistemi kaynakları ALINMIŞ olmalı (Yol A, arşiv diskte: **kapandı**); (b) prototip yerel kopyası s-77..81 farklarıyla (s-81 Servis zaman çizelgesi dahil) güncellenip depo dışı kalıcı yere alınmış olmalı (**durum bu depoda ölçülemez**, OPS kaydı).
+
+**Dalga 0 başlar:** OPS planı onaylamış (10 Aralık, yapıldı), K20 verilmiş (yapıldı), BELLEK uyarısı yok ya da OPS `pnpm install` için onay vermiş. Dalga 0'ın ilk PR'ı kök ayırmadır (Y4) ve sabotaj kanıtı olmadan yeni uygulama kodu yazılmaz.
+
+**Dalga 1 başlar** (dört departman paralel): Dalga 0 teslimi önizlemede açık ve CI'da yeşil; bu cetvel birleşmiş; K2 sonucu belli (yapıldı); K1, K3, K12, K13 ve K18 kararları verilmiş (**hepsi §4'te**; K1 ERP-2'yi, K13 yetki tohumunu belirler); Dalga 1 kartları dört departmanın panosunda açık ve her kartta `YÖNTEM:` ile `KAYNAK/CETVEL:` satırı var.
+Dalga 0 teslim kalemleri ve bugünkü hâl: iki kabuk ve panel kapısı VAR; dil öneki VAR; rota modülü VAR (tohumdan); birleşik sözlük VAR; token'lar VAR; tazeleme ucu VAR; `yeni-site.yml` ve imaj hattı VAR; önizleme açıldı (OPS-709 kaydı); bu cetvel VAR; **çıplak oturum formu YOK**, **tarayıcı işi YOK**, **görsel fark eşiği YOK**, **`@sentry/nextjs` (Sentry 11, ALT-46) `apps/site/package.json`'da YOK**.
+
+**Dalga 2 başlar:** Katalog M3 (tetikler), ERP-1 ve ERP-2 Recep sözüyle birleşmiş ve tip dosyası aynı saatte yenilenmiş; K19 stok kuralı bu cetvele yazılmış (karar henüz verilmediği için yazılamadı; §8). Dalga 2 ve 3'ün başlaması ERP migration'larının birleşmesine bağlıdır; söz gecikirse o departman UI'sız işe (servis, test) kayar.
+
+**Dalga 6 (G+14..G+21, G sonrası):** eski vitrin kodunun ve testlerinin mekanik silinmesi (karar 413). Sahibi ALTYAPI; geri dönüş penceresi (geçiş kitabı §6, §7) kapanınca başlar. Bitiş ölçüsünün sayım komutu Dalga 6 kartında bu cetvele eklenir; bugün yazılı değildir.
+
+---
+
+## 8. Açık sorular ve ölçülmeyenler
+
+**Dalga 1'de Admin'e gidecek iki doğruluk sorusu (Mevzuat ile birlikte; OPS 11 Aralık 2026):** (1) banka ekstresi metni: Excel, fatura eşleşmesi ve eşleme penceresi ifadeleri; (2) e-Fatura iptal süresi ifadesi. İkisi de metin doğruluğudur; mevzuata dayanan sayı ve süre resmi kaynakla doğrulanmadan metne yazılmaz. Cevap gelince PanelEkstre ve ilgili ekran metinlerine işlenir.
+
+**Açık kararlar** (kayıtlı kapanışı bulunamadı; plan §6 okuması, 11 Aralık): K4 (E4 telefon teklif formu tam mı sade mi), K5 (sevkiyat A/B/C), K6 (belge şablonları ve e-postalar telefonda ölçeklensin mi), K7 (teklif ayarları etiketi), K8 (KDV "Varsayımlar" bölümü; Recep + Muhasebe), K9 (alan sözlüğü ekranı üst menüye),
+K10 (Belge-Kabugu boş), K14 (`product_costs` yeni şemada nerede), K15 (Tailwind 3.4 mü 4 mü: kod 3.4 ile başladı, 4 ölçülmedi), K16 (G'de eski admin eski uygulamada `/admin` yolunda geçici yaşar mı; kapanış ölçüsü yeni paneldeki dört karşılık ve ters vekil günlüğünde 7 gün `/admin/**` isteği 0, en geç G+30), K17 (prototipteki üç geri kenar),
+K19 (stokun tek kaynağı: plan önerisi hareket tablosu kaynak, `katalog_model_stok.stok_adedi` türetilmiş özet ve yalnız hareket tetiğiyle yazılır; **karar kaydı bulunmadığından kural olarak yazılmadı**; Dalga 2 bu kapanmadan başlamaz). K11 netleşti (Cari ekranlarının davranış eşlik testi düzeltilmiş `sinama_s11.py`'den beslenir).
+
+**Ölçülmeyenler / bilinen boşluklar:**
+- 512 MB sınırında uygulamanın gerçek bellek kullanımı; Let's Encrypt yenileme izleme; önizlemenin gerçek yanıt başlıkları (bu belgenin yazımında canlı istek atılmadı).
+- İki uygulama tek alan adı topolojisi (K16: `/_next` yolu çakışması, `assetPrefix`, eski imajın yeniden derlenmesi, `auth/{callback,signout}` ve `sb-claims-cache` çerezi): ölçülmedi, Dalga 0 önizleme alt alanında denenmedi.
+- `knip`'in çalışma alanını nasıl gördüğü ölçülmedi.
+- `user_projects`, `site_settings`, `order_attachments` kolon anlamları okunmadı; ERP-1 öncesi okunur. Sepet deposu prototipte yok; sepet canlıdaki sunucu sepeti sözleşmesiyle kurulur.
+- `next` sürümü tam sürüme sabit (16.5.1) ve `@next/eslint-plugin-next` aynı sürüme; sabitleme gerekçesi depoda yazılı değil (ölçülmedi). Gerekçesi ölçülmemiş sabitleme gevşetme adayıdır.
+- `lib/tazeleme/kiraci.ts` başlık yorumu kiracı eşitliğini ölçen kapı olmadığını söylüyor; kök testi INV-YENI-SITE-KIRACI-1 vardır (yorum eski kalmış; kod değiştirilmedi).
+- Süre tahminleri (Dalga 1-4 beşer iş günü, Yol B'de katlanır) ölçülmedi.
+- Prototip vitrin `belge.js`/`katalog.js` kopyaları panelden farklıdır (6 dosya); panel çekirdeği esastır, vitrine özgü davranışı Dalga 2'de Ürün listeler.
+- Plan ile kod çelişkileri (kod esas alındı): K12 sayısı (plan EN 24, ölçülmüş 20); K3 (plan §6 ve README eski kural, karar yeni); sabit sayfa sayısı (plan §1 22, tohumda 24); vitrine özgü sözlük anahtarı (plan 60, ölçülmüş 66); sözlük biçimi (plan `.json`, kod `.ts`); `@sentry/nextjs` (plan §2.2 ve §7 Dalga 0, kodda yok); çıplak oturum formu (plan §4 Dalga 0, kodda yok).
+  Planın kök ayırma tablosundaki satır numaraları (§2.1) bu turda yeniden okunmadı.
+
+---
+
+## 9. Uygulama durumu (tek bakış)
+
+| Kural | Hâl |
+|---|---|
+| Y3, Y4 (yer, kök kapılar, yeni kapı) | VAR |
+| Y5 sürümler | VAR (Sentry 11 eksik) |
+| Y6 rota modülü | VAR; **K3 yeni kuralı kodda YOK** |
+| Y7 dil öneki, Y8 eski adres haritası | VAR |
+| Y9 OAuth dönüşü (OPS-705) | **YOK** (`app/[lang]/auth/**` yok) |
+| Y10 yetki | KISMEN: kapı VAR, modül×eylem DB tablosu ve K13 izin içeriği YOK |
+| Y12, Y13 tazeleme | VAR; tüketen okuma YOK (bekleme listesinde) |
+| Y14 sözlük, K12 | VAR, kapalı |
+| Y15 token | VAR; `components/ds` YOK |
+| Y16 servis ve alan kuralları | YOK (Dalga 1) |
+| Y17-Y20 dağıtım, önizleme | VAR (önizleme OPS kaydı) |
+| Y22 dalga kapısı | KISMEN (tablo §6) |
+
+---
+
+## 10. Geri alma ve riskler
+
+**Geri alma.**
+- `apps/site` canlı siteye dokunmaz; önizleme ayrı uygulamadır. Önizleme sorunluysa Coolify'da uygulama durdurulur ya da önceki `:sha-<kısa>` imajına döndürülür (imaj etiketleri workflow'da itilir; **geri döndürme denenmedi**). Canlı site bundan etkilenmez.
+- Kök ayırma değişiklikleri (`tsconfig`, `.dockerignore`, ESLint, Vitest, `yayin-imaji.yml`) ayrı PR'lardır: geri alma `git revert` ile PR başınadır; geri alınınca yeni uygulama kök kapılara görünür hâle gelir ve canlı imaj derlemesini bozabilir (Y4 sabotaj kanıtının nedeni).
+- noindex'i kaldırmak (G): `VENTHUB_YAYIN=canli` derleme argümanı. Geri almak argümansız yeniden derleme ve dağıtımdır; yalnız çalışma zamanı ortamından değişkeni kaldırmak yetmez (başlık derlemede sabit).
+- Migration'lar: her biri ayrı PR ve Recep sözüyle; geri alma notu migration dosyasının başında yazılır (`create-migration`); migration birleşince prod'a otomatiktir, geri alma ancak yeni (ileri) migration ile olur.
+- K3 kapı güncellemesi geri alınırsa kural değil yalnız kapı eski hâle döner; kural bu cetvelde kalır.
+- G günü geri dönüşü: `docs/plans/gecis-gunu-kitabi-2026-12-14.md` §6.
+
+**Riskler.** (1) Kuralın kodu ve kapısı geride: K3 (§2 Y6), OAuth dönüşü (Y9), jsx-no-literals ve tarayıcı kapısı (Y22): bu cetvel "uygulanıyor" demez, §9 farkı gösterir. (2) Tasarım sistemi arşivi depo dışıdır; arşiv kaybolursa Yol B'ye düşülür (takvimi en çok kaydıran kalem). (3) Önizleme canlıyla aynı 2 GB sunucuda; 512 MB sınırı aşılırsa canlıya yan etki riski ölçülmedi. (4) Tazeleme etiketinin tüketicisi yok: Dalga 1'de katalog okuma servisleri yazılana kadar vitrin
+tazelenmez (vitrin henüz katalog okumuyor). (5) Hiçbir kapı sabotajsız doğrulanmış sayılmaz (Y22 notu).
+
+---
+
+## Değişiklik kaydı
+
+- **v1.0 (2026-12-11, ALT-273):** ilk sürüm. Geçici cetvel ALT-260 planından (§2, §5, §6, §7, §8, §10) kalıcı kurala çevrildi; kod `apps/site` ağacından doğrulandı. K1, K3 (yeni kural; kod henüz eski), K12 (kapandı, 11/20), K13 ve OPS-705 kararları (OPS-709, 11 Aralık 2026) işlendi.
