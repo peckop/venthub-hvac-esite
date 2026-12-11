@@ -326,7 +326,7 @@ const YENI_SITE_DALGA1_ROLLERI = ['URUN', 'TASARIM', 'ADMIN', 'SATIS']
 const YENI_SITE_DALGA1_KURALI = [
   '## Yeni site Dalga 1 (HRT-158)',
   '- Kaynak: `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §4 Dalga tablosu ve §2.3-2.5; `docs/standards/yeni-site-standard.md` Y1, Y15, Y16.',
-  '- Vitrin rota ağacı `apps/site/app/[lang]/(vitrin)/` URUN kartında desen olarak yazılmaz: içinde sepet ve ödeme SATIS\'ın, kök layout ALTYAPI\'nın (yeni-site-standard Y1 tablosu); URUN yalnız ürün, kategori, marka ve arama rotalarına yazar.',
+  '- Vitrin rota ağacı `apps/site/app/[lang]/(vitrin)/` URUN kartında desen olarak yazılmaz: içinde sepet, ödeme ve teklif rotaları SATIS\'ın, rota düzenleri (`layout.tsx`) ALTYAPI\'nın (yeni-site-standard Y1); kalan vitrin sayfalarına (plan §4 Ürün sütunu) URUN yazar.',
   '- URUN: katalog okuma servisleri (`lib/services/katalog*`) ve RSC yükleyicileri (yeni `katalog_*`, gölge DB\'de `adres.json` tohumu), `vitrin_fiyat` süzgeci; vitrin rotaları `apps/site/app/[lang]/(vitrin)/`, kabuk kodu `components/kabuk/`. Dalga 2-4 vitrin sayfaları §4\'te. İşe başlarken `urun-yapisal-veri-standard` §2 ve `rendering-cache-standard` okunur. Eski vitrin (`src/`) G gününe kadar URUN\'da kalır; silinmesi plan §4 Dalga 6 (G+14..G+21).',
   '- TASARIM: DS çekirdek grupları (shell, button, form, surface, navigation, data; 79 bileşen) `apps/site/components/ds/`, iki kabuğun (SiteShell, PanelShell) görünüşü ve çerez bandı; token `styles/tokens/` elle düzenlenmez, `token-kopyala.mjs` üretir, kaynak arşivdir (Y15). Kabuk kodu URUN\'da, panel kabuğu kodu ADMIN\'de; TASARIM görünüşü verir.',
   '- ADMIN: `lib/alan/belge.ts`, `cari.ts`, `stok.ts` ve prototip eşlik testleri (Y16 ayna testi); ERP-1 ve ERP-2 taslaklarını ALTYAPI yazar, ADMIN okur.',
