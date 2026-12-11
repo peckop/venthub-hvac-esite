@@ -1,7 +1,11 @@
 # Adres Şeması Standardı (K3-b)
 
-> **Durum:** v0.3 (tek önek) · 2026-11-09 · Şerit: URUN · **Uygulama öncesi cetvel** — şemanın kendisi REC-300 yayınıyla
+> **Durum:** v0.4 (tek önek, Bilgi Merkezi adresi) · 2026-12-11 · Şerit: URUN · **Uygulama öncesi cetvel** — şemanın kendisi REC-300 yayınıyla
 > canlıya çıkar; bugün canlıda olan kısımlar "CANLI", yayını bekleyenler "HEDEF" diye işaretlidir.
+> **v0.4 (ALT-261 #2873, sürüm satırı URN-185):** yeni sitede bilgi bölümünün adresi canlıdakiyle aynıdır:
+> `/tr/bilgi-merkezi` ↔ `/en/knowledge-hub` (karar 92, 18 Kasım bölüm adı kararı, tohum `kural.rehber`), yönlenmez;
+> `rehber` ↔ `guides` rezervde kalır. Eşleştirme tablosunda eski bilgi merkezi adresi yalnız canlı site haritasında yazı
+> olarak duruyorsa aynı adreste kalır, değilse liste sayfasına gider (URN-181).
 > **v0.3 (URN-159):** yeni sitenin şeması §1A'dır (2 Kasım tek önek kararı: `/tr/urunler`, `/tr/uygulama-alanlari`,
 > `/tr/bilgi-merkezi`; EN `products`, `applications`, `knowledge-hub`; kaynak Design `adres.json` "kural" bloğu, DESIGN-MENU
 > 2026-11-02). §1 eski sitenin (Next 15, K3-b/B-1) şemasıdır: bayraklar (`ADRES_SEMASI_K3B`, `EN_YAYIN`) kapalıdır,

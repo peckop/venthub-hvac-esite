@@ -1,0 +1,15 @@
+{
+  "girdi": {
+    "adresJsonSha256": "e225071f4da75900f4b6fd73c5a8ebb8cae40f6d1c8fbe1c028809f38890fd42",
+    "siteHaritasi": "canli-site-haritasi-2026-12-10.txt"
+  },
+  "csvSatir": 1298,
+  "kod308": 1298,
+  "kod410": 0,
+  "degismeyen": 53,
+  "bekleyen": 0,
+  "eslesmeyen": 2,
+  "geciciTr": 6,
+  "geciciEn": 7,
+  "siteHaritasiKapsam": "107/107"
+}
