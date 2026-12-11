@@ -27,7 +27,7 @@ imzaları korur; yeni paket gerekirse iskeletin sahibine (ALTYAPI) gider, parça
 | Parça | Klasör | Korunan imza |
 |---|---|---|
 | Kabuklar | `components/kabuk/` | `SiteShell`, `PanelShell` ({ children }) |
-| Oturum/rol kapısı | `lib/yetki/`, `lib/supabase/` | `panelKapisi(): Promise<void>` (geçmezse 404); iskelette KAPALI |
+| Oturum/rol kapısı | `lib/yetki/`, `lib/supabase/` | `panelKapisi(): Promise<void>` (geçmezse 404); her panel sayfası ve server action kapıyı kendisi çağırır |
 | Rota modülü | `lib/rota/` | `ROTA_TABLOSU`, `RotaKaydi`, `adresCakismalari()` |
 | Eski adres 308 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)` |
 | Dil öneki | `proxy.ts`, `lib/dil*` | `DILLER`, `dilMi()` |
