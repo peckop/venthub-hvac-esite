@@ -11,16 +11,16 @@
       "vrp37EskiAdAlani": 0,
       "eskiAlanKimligi": 8,
       "dosya": "vitrin/assets/veri/adres.json",
-      "sha256": "ce66a58dfa0a9590d30da401de8386097d0a4d80401465a8ab87d1c74645ca2f"
+      "sha256": "e225071f4da75900f4b6fd73c5a8ebb8cae40f6d1c8fbe1c028809f38890fd42"
     },
     "urn157": {
-      "satir": 1259,
-      "sorgulu": 862,
-      "kod308": 388,
-      "kod410": 9,
-      "tarih": "2026-11-10",
+      "satir": 1298,
+      "sorgulu": 882,
+      "kod308": 416,
+      "kod410": 0,
+      "tarih": "2026-12-10",
       "dosya": "docs/plans/rec-300-adres-esleme/eski-yeni.csv",
-      "sha256": "084ef2c9ecd0c220eba58b6425595d2e8d7be637ae79ac33e65cca2907c29018"
+      "sha256": "88a7b6b9059aac161dd0c33c4304bd120de1c98e16b3f5f45c184966fab95b3a"
     },
     "alt263": {
       "satir": 260,
@@ -30,44 +30,43 @@
       "sha256": "c4674082e3aa077be45c4799b8d27880f7ed753f29389841404cdd42c8bed2c2"
     },
     "siteHaritasi": {
-      "yolSayisi": 101,
-      "tarih": "2026-11-10",
-      "dosya": "docs/plans/rec-300-adres-esleme/canli-site-haritasi-2026-11-10.txt",
-      "sha256": "13b82f0070921538355228a2608f543e2a41efe3e1e0788bdb0ce60fb66ae1d9"
+      "yolSayisi": 107,
+      "tarih": "2026-12-10",
+      "dosya": "docs/plans/rec-300-adres-esleme/canli-site-haritasi-2026-12-10.txt",
+      "sha256": "b37f043be85bf6dc021d1b32a7b7f0d1abab17a8408bc600754ffbf547684987"
     }
   },
   "sayimlar": {
-    "harita": 419,
+    "harita": 442,
     "haritaKaynaga": {
       "karar": 43,
       "adres": 4,
-      "alt263": 158,
-      "urn157": 214
+      "alt263": 72,
+      "urn157": 323
     },
     "haritaDile": {
-      "tr": 255,
-      "en": 164
+      "tr": 245,
+      "en": 197
     },
-    "urn157HedefiGuncellenen": 20,
-    "geciciHedefli": 29,
+    "urn157HedefiGuncellenen": 2,
+    "geciciHedefli": 14,
     "gone": 0,
     "goneKaynaga": {
       "karar": 0,
       "urn157": 0
     },
     "karar": 0,
-    "hedefsiz": 43,
+    "hedefsiz": 29,
     "hedefsizNedene": {
       "alt263-prototipte-yok": 25,
-      "hedef-bayat": 2,
-      "urn157-eslesmeyen": 6,
-      "vrp36-bekliyor": 10
+      "urn157-eslesmeyen": 2,
+      "vrp36-bekliyor": 2
     },
-    "yeniAdresleCakisanAnahtar": 9,
+    "yeniAdresleCakisanAnahtar": 30,
     "vitrinDisiKokAnahtar": 0,
     "eskiUygulamaKokAnahtar": 0,
     "oturumKaynakHedefiEngellenen": 0,
-    "kaynakCatismasi": 9
+    "kaynakCatismasi": 7
   },
   "kararGirdileri": [
     {
@@ -172,7 +171,7 @@
     },
     {
       "eski": "/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari",
-      "hedef": "/en/products/vortice-lineo-quiet",
+      "hedef": "/en/products/vortice-lineo-quiet-inline-duct-fans",
       "dayanak": "OPS 2026-12-11 (PR 2878): ALT-263 önerisi doğru. Ölçüm: prototip seri kaydı modeller 12 = adres.json model aile 12 (vortice-lineo-quiet); _aileler.json seri kimlikleri vortice-lineo-quiet ve vortice-lineo-quiet-es"
     },
     {
@@ -282,22 +281,22 @@
     },
     {
       "eski": "/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari",
-      "hedef": "/tr/urunler/vortice-lineo-quiet",
+      "hedef": "/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari",
       "dayanak": "OPS 2026-12-11 (PR 2878): ALT-263 önerisi doğru. Ölçüm: prototip seri kaydı modeller 12 = adres.json model aile 12 (vortice-lineo-quiet); _aileler.json seri kimlikleri vortice-lineo-quiet ve vortice-lineo-quiet-es"
     }
   ],
   "goneGirdileri": [],
   "siteHaritasiKapsami": {
-    "harita": 94,
+    "harita": 87,
     "gone": 0,
-    "yeni-adres-ayni-yol": 7,
+    "yeni-adres-ayni-yol": 20,
     "karar": 0,
     "hedefsiz": 0,
     "eksik": 0
   },
   "cikti": {
-    "harita.ts": "276879b98ffc9603a123d671340b116a8852e4ac953d040303b7657312f69aae",
+    "harita.ts": "237ea70e8fbfe8680ed9aa1ac7cd0d26b6075a14bafe7c2492735069a7ef94f9",
     "gone.ts": "db0f1a464f91225395fbfa8093c80638b84bbd900e788adea29be824cc6aa252",
-    "bekleyenler.ts": "23a0647a3835b52002982f117c654f3cacdf401e42f684a9a955f684c255d50b"
+    "bekleyenler.ts": "fbaec9f0f275a299fac668b3207424ec5070387c6835e439ffc1b01a6375d28b"
   }
 }

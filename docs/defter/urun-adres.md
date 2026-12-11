@@ -1,6 +1,6 @@
 # URUN defteri: canlı adres şeması ve yönlendirmeler
 
-Sahibi: URUN · Son doğrulama: 2026-11-10 · Cetvel: `docs/standards/departman-defter-standard.md` · Kaynak: OPS-258, URN-158
+Sahibi: URUN · Son doğrulama: 2026-12-10 · Cetvel: `docs/standards/departman-defter-standard.md` · Kaynak: OPS-258, URN-158
 
 Alan: eski Next 15 sitedeki (canlı `venthub.com.tr`) adres şeması, yönlendirme katmanları ve kanonik adres kuralları; yeni siteye geçişte
 308 yönlendirmeyi yazan taraf URUN'dur (A6/A9). Depo herkese açıktır: burada yalnız sayı ve yol vardır, arama verisi ve ticari veri yoktur.
@@ -20,6 +20,7 @@ Sayı yanında "ölçülmedi" yazıyorsa o sayı başka kayıttan devralınmış
 
 | Tarih | İş | Sonuç | Kart |
 |---|---|---|---|
+| 2026-12-10 | Eşleştirme tablosu canlıya geçiş planı için Design'ın 9 Aralık `adres.json`'undan, 10 Aralık canlı DB ve site haritasından yeniden üretildi: 1271 satır (308: 1271, 410: 0), değişmeyen 80, bekleyen 0, eşleşmeyen 2 dilsiz adres. Site haritası 107/107, aktif model 441/441. 38 hedef değişti (Design kategori adları, `bilgi-merkezi` bölüm adı, Vorticel aile sayfası), 29 satır yeni (10 aktifleşen model, sepet/ödeme/giriş). Rehber yazıları adres kuralı gereği aynı adreste kalır. Yönlendirme yazılmadı | Yönlendirme kapısı 0 ihlal; geçici kalan: 15 yazı Design listesinde yok (BLOG), ödeme ve ödeme sonucu adresi, ürün seçici, hesaplayıcı araçları | URN-181 |
 | 2026-11-10 | Eski→yeni adres eşleştirme TABLOSU canlı şemadan üretildi: `docs/plans/rec-300-adres-esleme/eski-yeni.csv` (1261 satır: site haritası 101/101, kategori 36/36, aile 47/47, model 431/431, marka 8/8, rehber 13/13, GEO-SEO dizin listesi 198/200 yol; kalan 2 dilsiz adres ALTYAPI rota dilinde). 9 hedefte kasıtlı çoktan-bire birleşme, geçici hedefler README'de. Yönlendirme yazılmadı | ALTYAPI kapısı (ALT-177) bu dosyayı denetler; sepet/ödeme/giriş adresleri Design'dan gelince doldurulur | URN-157 |
 | 2026-11-09 | `adres-semasi-standard.md` v0.3: yeni sitenin tek önek şeması §1A (urunler, uygulama-alanlari, rehber; A12–A15), eski şema §1 "eski site" diye işaretlendi, §3 geçiş eski-adres gruplarını söyler; rota dili ve dil tespiti bölümlerine dokunulmadı | Cetvel ile karar ayrışıklığı kapandı | URN-159 |
 | 2026-11-09 | Marka, ana sayfa, sabit sayfa eşleme önerisi (A1–A7) ve 6 çakışan hedef için öneri (Ç1–Ç6) yazıldı; OPS düzeltmesiyle A6, A7 ve Ç1+Ç2 6 Kasım yol haritasına göre URN-157'ye bırakıldı, Recep'e soru yok | 3.1 | URN-160 |

@@ -5,7 +5,7 @@ import type { AdresKaydi, RotaKaydi, RotaTuru } from './tipler'
 
 /**
  * Tohum yükleyici (plan §2.8 madde 2). `tohum/adres.json` Vitrin-ERP prototipinin adres dosyasının OLDUĞU GİBİ
- * kopyasıdır (sha256 ce66a58d..., 11 Aralık 2026). Dalga 0'da veritabanı yoktur: `ROTA_TABLOSU` bu dosyadan üretilir.
+ * kopyasıdır (sha256 e225071f..., LF, 11 Aralık 2026 19:37 sürümü). Dalga 0'da veritabanı yoktur: `ROTA_TABLOSU` bu dosyadan üretilir.
  * Rota çözümünün veritabanından (`katalog_*` slug kolonları) gelmesi sonraki dalgadır; o gün `AdresKaydi` kaynağı
  * değişir, adres kuralı (`kural.ts`) ve tablo biçimi (`RotaKaydi`) değişmez.
  *
