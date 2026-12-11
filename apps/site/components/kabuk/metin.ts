@@ -5,17 +5,20 @@
  * anahtarda anahtarın kendisi görünür: eksik çeviri sessiz kalmaz, gözle ve testle yakalanır. Rota düzenleri
  * `metin={...}` verir (`dilden-metin.ts`: dili doğrular, yalnız bu anahtarları sözlükten alır); kabuğun içi değişmez.
  *
- * Bu nesnenin değerleri sözlükte vardır: TR ve EN çevirileri `i18n/sozluk/site-ek.ts`'te (üretilmiş `tr.ts`/`en.ts`
- * prototipten üretildiği için bu anahtarları taşımaz). Her değerin iki dilde dolu olduğunu `i18n/site-ek.test.ts` ölçer;
- * yeni anahtar buraya eklenince çevirisi site-ek'e de eklenmeden kapı kırmızıdır.
+ * Değerler SÖZLÜK anahtarlarıdır. Prototipte karşılığı olan beş terim üretilmiş sözlükteki mevcut anahtara bağlıdır
+ * (aynı metni ikinci kez yazmak yok; prototip terimi değişirse kabuk onunla değişir): `pn.icerige-gec`, `pn.menu-kisa`,
+ * `pn.menu`, `tx.e_konumN`, `f.dil`. Prototipte karşılığı olmayan iki terim (`vitrinGezinme`, `panelAraclar`) elle yazılan
+ * `i18n/sozluk/site-ek.ts`'tedir (`kabuk.` önekli). Her değerin iki dilde sözlükte dolu olduğunu, site-ek'te prototipte
+ * var olan bir metnin yinelenmediğini `i18n/site-ek.test.ts` ölçer; üretilmiş sözlükten bir anahtar kalkarsa tsc kırmızıdır
+ * (`dilden-metin.ts` anahtarı `Sozluk` türüyle okur).
  */
 export const KABUK_ANAHTARLARI = {
-  icerigeAtla: 'kabuk.icerigeAtla',
-  menu: 'kabuk.menu',
+  icerigeAtla: 'pn.icerige-gec',
+  menu: 'pn.menu-kisa',
   vitrinGezinme: 'kabuk.vitrinGezinme',
-  dilSecici: 'kabuk.dilSecici',
-  panelGezinme: 'kabuk.panelGezinme',
-  panelKirinti: 'kabuk.panelKirinti',
+  dilSecici: 'f.dil',
+  panelGezinme: 'pn.menu',
+  panelKirinti: 'tx.e_konumN',
   panelAraclar: 'kabuk.panelAraclar',
 } as const
 

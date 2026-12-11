@@ -8,17 +8,35 @@ import { KABUK_ANAHTARLARI, PanelShell, SiteShell, type KabukMetni } from './ind
 
 /**
  * Kabuk metni sözlükten gelir (ALT-261 Dalga 0, TSR-104). Önceki hâl: düzenler kabuğa `metin` vermiyordu, ekranda
- * anahtarın kendisi ('kabuk.icerigeAtla') görünüyordu. Bu dosya GERÇEK düzenleri ve GERÇEK sözlüğü çizer (kabuk.test.tsx
- * kabuğun mantığını elle verilen sözlükle sınar; burada sözlük bağlantısı sınanır).
+ * anahtarın kendisi ('kabuk.icerigeAtla' gibi) görünüyordu; şimdi beş terim prototipin mevcut anahtarına bağlı
+ * (`pn.icerige-gec` "İçeriğe geç", `tx.e_konumN` "Konum" gibi), ikisi site-ek'te. Bu dosya GERÇEK düzenleri ve GERÇEK
+ * sözlüğü çizer (kabuk.test.tsx kabuğun mantığını elle verilen sözlükle sınar; burada sözlük bağlantısı sınanır).
  * Panel düzeninin oturum kapısı DI dışı Supabase istemcisi kurar; bu testte kapı sahtelenir (kapının kendi testi
- * lib/yetki/*.test.ts). Sahte kapı çağrıldığı için düzenin kapıyı hâlâ ÇAĞIRDIĞI da ölçülür.
+ * lib/yetki/*.test.ts). Sahte kapı çağrıldığı için düzenin kapıyı hâlâ ÇAĞIRDIĞI da ölçülür; ayrıca kapının `params`
+ * okunmadan ÖNCE çağrıldığı (düzenin ilk işi olduğu) sıra kaydıyla ölçülür.
  */
-const kapi = vi.hoisted(() => ({ panelKapisi: vi.fn(async () => undefined) }))
+const kapi = vi.hoisted(() => ({ panelKapisi: vi.fn(async (): Promise<void> => undefined) }))
 vi.mock('@/lib/yetki', () => kapi)
+
+/** Olay sırası kaydı: kapı çağrısı ve `params`'ın beklenmesi. */
+const sira: string[] = []
+
+/** `await` edildiğinde sıra kaydına 'params' yazan gerçek bir Promise alt sınıfı (kapı ile okuma sırasını ölçer). */
+class IzlenenParametre extends Promise<{ lang: string }> {
+  override then<A = { lang: string }, B = never>(
+    cozulunce?: ((deger: { lang: string }) => A | PromiseLike<A>) | null,
+    reddedilince?: ((neden: unknown) => B | PromiseLike<B>) | null,
+  ): Promise<A | B> {
+    sira.push('params')
+    return super.then(cozulunce, reddedilince)
+  }
+}
 
 afterEach(() => {
   cleanup()
-  kapi.panelKapisi.mockClear()
+  kapi.panelKapisi.mockReset()
+  kapi.panelKapisi.mockImplementation(async () => undefined)
+  sira.length = 0
 })
 
 const SAYFA = <main id="icerik">Sayfa gövdesi</main>
@@ -27,17 +45,19 @@ const ANAHTAR_DEGERLERI = Object.values(KABUK_ANAHTARLARI)
 
 /** Çizilen DOM'da anahtarın kendisi yok: görünen metinde de erişilebilir adlarda da. */
 function anahtarGorunmez(kap: HTMLElement) {
-  expect(kap.textContent ?? '').not.toContain('kabuk.')
-  for (const oge of kap.querySelectorAll('[aria-label]')) {
-    expect(oge.getAttribute('aria-label') ?? '').not.toContain('kabuk.')
+  for (const anahtar of ANAHTAR_DEGERLERI) {
+    expect(kap.textContent ?? '', anahtar).not.toContain(anahtar)
+    for (const oge of kap.querySelectorAll('[aria-label]')) {
+      expect(oge.getAttribute('aria-label') ?? '', anahtar).not.toContain(anahtar)
+    }
   }
 }
 
 describe('düzenler: kabuk metni sözlükten gelir', () => {
-  it('vitrin düzeni TR: "İçeriğe atla" görünür, "kabuk.icerigeAtla" görünmez', async () => {
+  it('vitrin düzeni TR: "İçeriğe geç" görünür, "pn.icerige-gec" görünmez', async () => {
     const { container } = render(await VitrinDuzeni({ children: SAYFA, params: parametre('tr') }))
-    expect(screen.getByText('İçeriğe atla')).toBeTruthy()
-    expect(screen.queryByText('kabuk.icerigeAtla')).toBeNull()
+    expect(screen.getByText('İçeriğe geç')).toBeTruthy()
+    expect(screen.queryByText(KABUK_ANAHTARLARI.icerigeAtla)).toBeNull()
     expect(screen.getByText('Sayfa gövdesi')).toBeTruthy()
     anahtarGorunmez(container)
   })
@@ -45,14 +65,14 @@ describe('düzenler: kabuk metni sözlükten gelir', () => {
   it('vitrin düzeni EN: "Skip to content" görünür', async () => {
     const { container } = render(await VitrinDuzeni({ children: SAYFA, params: parametre('en') }))
     expect(screen.getByText('Skip to content')).toBeTruthy()
-    expect(screen.queryByText('İçeriğe atla')).toBeNull()
+    expect(screen.queryByText('İçeriğe geç')).toBeNull()
     anahtarGorunmez(container)
   })
 
   it('panel düzeni TR ve EN: kapı çağrılır, atla bağlantısı dile göre görünür', async () => {
     const tr = render(await PanelDuzeni({ children: SAYFA, params: parametre('tr') }))
-    expect(screen.getByText('İçeriğe atla')).toBeTruthy()
-    expect(screen.queryByText('kabuk.icerigeAtla')).toBeNull()
+    expect(screen.getByText('İçeriğe geç')).toBeTruthy()
+    expect(screen.queryByText(KABUK_ANAHTARLARI.icerigeAtla)).toBeNull()
     anahtarGorunmez(tr.container)
     cleanup()
     const en = render(await PanelDuzeni({ children: SAYFA, params: parametre('en') }))
@@ -77,6 +97,30 @@ describe('düzenler: kabuk metni sözlükten gelir', () => {
     }
     expect(vitrin.type).toBe(SiteShell)
     expect(panel.type).toBe(PanelShell)
+  })
+})
+
+describe('panel düzeni: kapı ilk iştir (kabuğa ve dile hiçbir şey ulaşmadan)', () => {
+  it('kapı reddederse params HİÇ okunmaz ve kabuk çizilmez', async () => {
+    kapi.panelKapisi.mockImplementationOnce(async () => {
+      sira.push('kapi')
+      throw new Error('NEXT_NOT_FOUND')
+    })
+    await expect(PanelDuzeni({ children: SAYFA, params: IzlenenParametre.resolve({ lang: 'tr' }) })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(sira).toEqual(['kapi'])
+  })
+
+  it('kapı geçince sıra: önce kapı, sonra params', async () => {
+    kapi.panelKapisi.mockImplementationOnce(async () => {
+      sira.push('kapi')
+    })
+    await PanelDuzeni({ children: SAYFA, params: IzlenenParametre.resolve({ lang: 'en' }) })
+    expect(sira).toEqual(['kapi', 'params'])
+  })
+
+  it('negatif çapa: izleyici gerçekten kaydeder (params beklenince sıraya düşer)', async () => {
+    await IzlenenParametre.resolve({ lang: 'tr' })
+    expect(sira).toEqual(['params'])
   })
 })
 
@@ -109,7 +153,7 @@ describe('kabuk metni: dolu yuvalarla gerçek sözlük', () => {
     const yuvalar = { marka: <span>P</span>, menu: <ul><li>T</li></ul>, araclar: <button type="button">B</button>, kirinti: <ol><li>P</li></ol> }
     const tr = render(<PanelShell metin={kabukMetniDilden('tr')} {...yuvalar}>{SAYFA}</PanelShell>)
     expect(screen.getByRole('navigation', { name: 'Panel menüsü' })).toBeTruthy()
-    expect(screen.getByRole('navigation', { name: 'Kırıntı' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Konum' })).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Araçlar' })).toBeTruthy()
     anahtarGorunmez(tr.container)
     cleanup()
@@ -122,7 +166,7 @@ describe('kabuk metni: dolu yuvalarla gerçek sözlük', () => {
 
   it('negatif çapa: metin verilmezse anahtarın kendisi görünür (dedektör gerçekten çalışıyor)', () => {
     const { container } = render(<SiteShell>{SAYFA}</SiteShell>)
-    expect(screen.getByText('kabuk.icerigeAtla')).toBeTruthy()
+    expect(screen.getByText(KABUK_ANAHTARLARI.icerigeAtla)).toBeTruthy()
     expect(() => anahtarGorunmez(container)).toThrow()
   })
 })

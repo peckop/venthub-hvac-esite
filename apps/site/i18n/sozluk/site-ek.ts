@@ -3,35 +3,28 @@
  *
  * Neden ayrı dosya: `tr.ts` ve `en.ts` ÜRETİLMİŞTİR (`scripts/sozluk-birlestir.mjs`, prototip sözlüklerinden). Elle
  * düzenlenmez: yeniden üretimde ezilir ve `kaynak-ozeti.json` sha256'sı tutmadığı için kapı kırmızı olur. Prototipte
- * bulunmayan, yalnız yeni sitenin yüzeylerine ait metin (kabuğun erişilebilir adları gibi) üretilmiş dosyaya giremez;
- * buraya girer. `sozluk(dil)` ikisini birleştirir (`i18n/index.ts`). Plan §2.7 tek `tr.json` + `en.json` yazar; bu ek,
- * o tek sözlüğün üretilmeyen kısmıdır, kullanıcı için ikisi tek sözlük gibi okunur.
+ * bulunmayan, yalnız yeni sitenin yüzeylerine ait metin üretilmiş dosyaya giremez; buraya girer. `sozluk(dil)` ikisini
+ * birleştirir (`i18n/index.ts`). Plan §2.7 tek `tr.json` + `en.json` yazar; bu ek, o tek sözlüğün üretilmeyen kısmıdır,
+ * kullanıcı için ikisi tek sözlük gibi okunur.
  *
  * Kurallar (ölçen test: `i18n/site-ek.test.ts`):
- *  - Anahtar üretilmiş sözlükte BULUNAMAZ. Çakışma derleme zamanında (`SITE_EK_CAKISMASI`) ve testte kırmızıdır;
- *    üretilmiş değer sessizce ezilmez.
- *  - TR ve EN anahtar kümeleri eşit (derleme zamanı mührü `SITE_EK_PARITESI` ve test); boş ya da yalnız-boşluk değer yok.
- *  - Önce üretilmiş sözlükte aranır: metin prototipte varsa orada durur, burada yalnız onda olmayan metin durur.
- *  - Anahtarın öneki sahibi yüzeydir: `kabuk.*` (SiteShell ve PanelShell, tek kaynak `components/kabuk/metin.ts`).
+ *  1. Anahtar üretilmiş sözlükte BULUNAMAZ. Çakışma derleme zamanında (`SITE_EK_CAKISMASI`) ve testte kırmızıdır;
+ *     üretilmiş değer sessizce ezilmez.
+ *  2. TR ve EN anahtar kümeleri eşit (derleme zamanı mührü `SITE_EK_PARITESI` ve test); boş ya da yalnız-boşluk değer yok.
+ *  3. Önce üretilmiş sözlükte aranır: metin prototipte varsa orada durur ve çağıran o anahtara bağlanır; burada YALNIZ
+ *     prototipte karşılığı olmayan metin durur. Ölçü: ek değer, üretilmiş sözlükte AYNI DİLDE başka bir anahtarın değeriyle
+ *     aynıysa test kırmızıdır (ilk sürümde yedi kabuk metninin beşi böyle yinelenmişti: `pn.menu`, `pn.menu-kisa`,
+ *     `pn.icerige-gec`, `tx.e_konumN`, `f.dil`; kabuk onlara bağlandı).
+ *  4. Anahtarın öneki sahibi yüzeydir: `kabuk.*` (SiteShell ve PanelShell, tek kaynak `components/kabuk/metin.ts`).
  */
 
-/** Kabuk (SiteShell, PanelShell) erişilebilir adları ve atla bağlantısı: yedi anahtarın tamamı `KABUK_ANAHTARLARI`ndadır. */
+/** Kabuğun prototipte karşılığı olmayan iki erişilebilir adı (gezinme ve araç grubu). Kalan beşi `KABUK_ANAHTARLARI`'nda mevcut anahtara bağlı. */
 export const trEk = {
-  'kabuk.icerigeAtla': 'İçeriğe atla',
-  'kabuk.menu': 'Menü',
   'kabuk.vitrinGezinme': 'Ana gezinme',
-  'kabuk.dilSecici': 'Dil',
-  'kabuk.panelGezinme': 'Panel menüsü',
-  'kabuk.panelKirinti': 'Kırıntı',
   'kabuk.panelAraclar': 'Araçlar',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
-  'kabuk.icerigeAtla': 'Skip to content',
-  'kabuk.menu': 'Menu',
   'kabuk.vitrinGezinme': 'Main navigation',
-  'kabuk.dilSecici': 'Language',
-  'kabuk.panelGezinme': 'Panel menu',
-  'kabuk.panelKirinti': 'Breadcrumb',
   'kabuk.panelAraclar': 'Tools',
 } as const satisfies Readonly<Record<string, string>>

@@ -114,6 +114,35 @@ describe('INV-YENI-SITE-ESLINT-2: kural gerçek yapılandırmayla', () => {
     for (const kod of yasakKodlar) expect((await kuralHatalari(kod)).length, kod).toBeGreaterThan(0)
   }, 60_000)
 
+  // Kuralın bildirdiği her çağrı adı BAĞIMSIZ bir satırla sınanır: listeden bir ad silinirse yalnız o satır kırmızı olur.
+  it.each(['cn', 'clsx', 'cx', 'twMerge', 'twJoin', 'cva', 'tv', 'ctl', 'classNames', 'classnames'])(
+    '%s("w-[1px]") çağrısı HATA verir (JSX dışında, düz dışa aktarım)',
+    async (ad) => {
+      expect(await kuralHatalari(`export const a = ${ad}('w-[1px]')\n`)).toHaveLength(1)
+    },
+    60_000,
+  )
+
+  // Aynı şey öznitelik adları için: her ad ayrı satır.
+  it.each([
+    ['class', '<div class="w-[1px]" />'],
+    ['className', '<div className="w-[1px]" />'],
+    ['classNames (nesne)', "<K classNames={{ a: 'w-[1px]' }} />"],
+    ['containerClassName', '<K containerClassName="w-[1px]" />'],
+    ['iconClassName', '<K iconClassName="w-[1px]" />'],
+  ])(
+    '%s özniteliği HATA verir',
+    async (_ad, govde) => {
+      expect(await kuralHatalari(bilesen(govde))).toHaveLength(1)
+    },
+    60_000,
+  )
+
+  it('negatif çapa: sınıf listesi olmayan çağrı ve öznitelik adı temiz (listede olmayan ad denetlenmez)', async () => {
+    expect(await kuralHatalari(`export const a = rastgele('w-[1px]')\n`)).toEqual([])
+    expect(await kuralHatalari(bilesen('<div title="w-[1px]" classy="w-[1px]" />'))).toEqual([])
+  }, 60_000)
+
   it('mesaj sınıfı ve çözümü söyler', async () => {
     const [mesaj] = await kuralHatalari(bilesen('<div className="w-[92vw]" />'))
     expect(mesaj).toContain("'w-[92vw]'")

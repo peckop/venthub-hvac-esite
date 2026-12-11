@@ -9,14 +9,15 @@ import { KABUK_ANAHTARLARI, PanelShell, SiteShell, kabukMetni, type KabukMetni }
  */
 afterEach(cleanup)
 
+/** Kabuğun mantığını sınamak için elle verilen sözlük (gerçek sözlük bağlantısı kabuk-sozluk.test.tsx'te). */
 const SOZLUK: KabukMetni = {
-  'kabuk.icerigeAtla': 'İçeriğe atla',
-  'kabuk.menu': 'Menü',
-  'kabuk.vitrinGezinme': 'Ana gezinme',
-  'kabuk.dilSecici': 'Dil',
-  'kabuk.panelGezinme': 'Panel menüsü',
-  'kabuk.panelKirinti': 'Kırıntı',
-  'kabuk.panelAraclar': 'Araçlar',
+  [KABUK_ANAHTARLARI.icerigeAtla]: 'İçeriğe atla',
+  [KABUK_ANAHTARLARI.menu]: 'Menü',
+  [KABUK_ANAHTARLARI.vitrinGezinme]: 'Ana gezinme',
+  [KABUK_ANAHTARLARI.dilSecici]: 'Dil',
+  [KABUK_ANAHTARLARI.panelGezinme]: 'Panel menüsü',
+  [KABUK_ANAHTARLARI.panelKirinti]: 'Kırıntı',
+  [KABUK_ANAHTARLARI.panelAraclar]: 'Araçlar',
 }
 
 const SAYFA = (
@@ -173,23 +174,24 @@ describe('menü düğmesi (tek etkileşimli uç)', () => {
   })
 })
 
-describe('metin anahtarı (sözlük henüz yok)', () => {
+describe('metin anahtarı (sözlük verilmezse)', () => {
   it('sözlük verilmezse düz Türkçe sabit değil anahtarın kendisi görünür', () => {
     render(<SiteShell>{SAYFA}</SiteShell>)
     expect(screen.getByRole('link', { name: KABUK_ANAHTARLARI.icerigeAtla })).toBeTruthy()
   })
 
   it('boş ya da boşluk değeri anahtara düşer, dolu değer çeviriyi verir', () => {
-    expect(kabukMetni(undefined, KABUK_ANAHTARLARI.menu)).toBe('kabuk.menu')
-    expect(kabukMetni({ 'kabuk.menu': '' }, KABUK_ANAHTARLARI.menu)).toBe('kabuk.menu')
-    expect(kabukMetni({ 'kabuk.menu': '   ' }, KABUK_ANAHTARLARI.menu)).toBe('kabuk.menu')
-    expect(kabukMetni({ 'kabuk.menu': 'Menü' }, KABUK_ANAHTARLARI.menu)).toBe('Menü')
+    const menu = KABUK_ANAHTARLARI.menu
+    expect(kabukMetni(undefined, menu)).toBe(menu)
+    expect(kabukMetni({ [menu]: '' }, menu)).toBe(menu)
+    expect(kabukMetni({ [menu]: '   ' }, menu)).toBe(menu)
+    expect(kabukMetni({ [menu]: 'Menü' }, menu)).toBe('Menü')
   })
 
-  it('anahtar nesnesi tutarlıdır: her değer kabuk. önekli ve benzersizdir', () => {
+  it('anahtar nesnesi tutarlıdır: her değer dolu bir sözlük kimliği (noktalı) ve benzersizdir', () => {
     const degerler = Object.values(KABUK_ANAHTARLARI)
     expect(new Set(degerler).size).toBe(degerler.length)
-    for (const d of degerler) expect(d.startsWith('kabuk.')).toBe(true)
+    for (const d of degerler) expect(d).toMatch(/^[A-Za-z]+\.\S+$/)
   })
 
   it('anahtarlarla çizilen kabuk da axe ihlali vermez (adsız öğe kalmaz)', async () => {

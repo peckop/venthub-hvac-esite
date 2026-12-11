@@ -9,8 +9,9 @@ import { tr } from './sozluk/tr'
 /**
  * INV-YENI-SITE-SOZLUK-2 (ALT-261 Dalga 0, TSR-104): yeni sitenin kendi elle yazılan metinleri (`sozluk/site-ek.ts`).
  * Üretilmiş sözlüğün kapısı INV-YENI-SITE-SOZLUK-1'dir (sozluk.test.ts); bu kapı ek tarafıdır: ek üretilmişle ÇAKIŞMAZ
- * (üretilmişi sessizce ezmez), TR/EN kümeleri eşit, boş değer yok, kabuğun her anahtarı iki dilde sözlükte dolu.
- * Her dedektör fikstürle de sınanır (pozitif ve negatif çapa): yalnız "temiz çıktı" olsaydı bozuk dedektör de geçerdi.
+ * (üretilmişi sessizce ezmez), prototipte karşılığı olan bir metni YİNELEMEZ (site-ek dosya başı kural 3), TR/EN kümeleri
+ * eşit, boş değer yok, kabuğun her anahtarı iki dilde sözlükte dolu. Her dedektör fikstürle de sınanır (pozitif ve negatif
+ * çapa): yalnız "temiz çıktı" olsaydı bozuk dedektör de geçerdi.
  */
 
 type Harita = Readonly<Record<string, string>>
@@ -21,10 +22,35 @@ const bosDeger = (harita: Harita): string[] =>
   Object.entries(harita).filter(([, deger]) => deger.trim() === '').map(([anahtar]) => anahtar)
 
 /**
+ * Ek değeri, üretilmiş sözlükte AYNI DİLDE başka bir anahtarın değeriyle aynı mı (büyük-küçük harf dile göre yok sayılır).
+ * Dönüş: ek anahtar → aynı değeri taşıyan üretilmiş anahtarlar. Boş dönüş = yineleme yok.
+ */
+function yinelenenler(ek: Harita, uretilmis: Harita, dil: 'tr' | 'en'): Record<string, string[]> {
+  const kucuk = (metin: string) => metin.trim().toLocaleLowerCase(dil)
+  const degerdenAnahtara = new Map<string, string[]>()
+  for (const [anahtar, deger] of Object.entries(uretilmis)) {
+    const k = kucuk(deger)
+    const liste = degerdenAnahtara.get(k)
+    if (liste) liste.push(anahtar)
+    else degerdenAnahtara.set(k, [anahtar])
+  }
+  const sonuc: Record<string, string[]> = {}
+  for (const [anahtar, deger] of Object.entries(ek)) {
+    const ayni = degerdenAnahtara.get(kucuk(deger))
+    if (ayni) sonuc[anahtar] = ayni
+  }
+  return sonuc
+}
+
+/**
  * Derleme zamanı: kabuğun her anahtarı sözlük anahtarıdır. `KABUK_ANAHTARLARI` değerleri tam dizgi türündedir (as const);
- * biri sözlükte yoksa bu atama tip hatasıdır.
+ * biri sözlükte yoksa bu atama tip hatasıdır (üretilmiş sözlükten bir anahtar kalkarsa da).
  */
 const KABUK_SOZLUKTE: readonly SozlukAnahtari[] = Object.values(KABUK_ANAHTARLARI)
+
+/** Kabuk anahtarlarından site-ek'te duranlar (`kabuk.` önekli) ve prototipten bağlananlar. */
+const KABUK_EKTE = KABUK_SOZLUKTE.filter((anahtar) => anahtar.startsWith('kabuk.'))
+const KABUK_PROTOTIPTE = KABUK_SOZLUKTE.filter((anahtar) => !anahtar.startsWith('kabuk.'))
 
 describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', () => {
   it('üretilmiş sözlükle ÇAKIŞMAZ: hem derleme mührü hem çalışma zamanı, iki dilde', () => {
@@ -39,6 +65,28 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
   it('çakışma dedektörü gerçekten yakalar (negatif çapa): üretilmiş bir anahtarı taşıyan ek kesişimde görünür', () => {
     expect(kesisim({ 'js.Tekliflerim': 'x', 'kabuk.yeni': 'y' }, tr)).toEqual(['js.Tekliflerim'])
     expect(kesisim({ 'kabuk.yeni': 'y' }, tr)).toEqual([])
+  })
+
+  it('prototipte karşılığı olan metin YİNELENMEZ: ek değerler üretilmiş sözlükte aynı dilde başka anahtarın değeri değil', () => {
+    expect(yinelenenler(trEk, tr, 'tr')).toEqual({})
+    expect(yinelenenler(enEk, en, 'en')).toEqual({})
+  })
+
+  it('yineleme dedektörü gerçekten yakalar (negatif çapa): ilk sürümdeki beş yineleme kırmızı olurdu', () => {
+    // İlk sürümde site-ek'te duran TR metinleri; her biri üretilmiş sözlükte hazırdı.
+    const eskiTr = { 'kabuk.icerigeAtla': 'İçeriğe geç', 'kabuk.menu': 'Menü', 'kabuk.dilSecici': 'Dil', 'kabuk.panelGezinme': 'Panel menüsü', 'kabuk.panelKirinti': 'Konum' }
+    const bulunanTr = yinelenenler(eskiTr, tr, 'tr')
+    expect(Object.keys(bulunanTr).sort()).toEqual(Object.keys(eskiTr).sort())
+    expect(bulunanTr['kabuk.icerigeAtla']).toContain('pn.icerige-gec')
+    expect(bulunanTr['kabuk.menu']).toContain('pn.menu-kisa')
+    expect(bulunanTr['kabuk.dilSecici']).toContain('f.dil')
+    expect(bulunanTr['kabuk.panelGezinme']).toContain('pn.menu')
+    expect(bulunanTr['kabuk.panelKirinti']).toContain('tx.e_konumN')
+    const bulunanEn = yinelenenler({ 'kabuk.icerigeAtla': 'Skip to content', 'kabuk.panelKirinti': 'BREADCRUMB' }, en, 'en')
+    expect(bulunanEn['kabuk.icerigeAtla']).toContain('pn.icerige-gec')
+    expect(bulunanEn['kabuk.panelKirinti']).toContain('tx.e_konumN')
+    // Özgün metin yinelenmez.
+    expect(yinelenenler({ 'kabuk.yeni': 'Hiçbir yerde olmayan metin 7' }, tr, 'tr')).toEqual({})
   })
 
   it('TR ve EN anahtar kümeleri eşit (iki yönde); derleme mührü doğru', () => {
@@ -57,8 +105,22 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     expect(bosDeger({ a: '', b: ' ', c: ' ', d: 'x' })).toEqual(['a', 'b', 'c'])
   })
 
-  it('kabuğun yedi anahtarının her biri iki dilde sözlükte dolu ve anahtarın kendisi değil', () => {
+  it('kabuk anahtarları: beşi prototipteki mevcut anahtara bağlı (iki dilde dolu, site-ek dışında), ikisi site-ek\'te', () => {
     expect(KABUK_SOZLUKTE).toHaveLength(7)
+    expect([...KABUK_PROTOTIPTE].sort()).toEqual(['f.dil', 'pn.icerige-gec', 'pn.menu', 'pn.menu-kisa', 'tx.e_konumN'])
+    expect([...KABUK_EKTE].sort()).toEqual(['kabuk.panelAraclar', 'kabuk.vitrinGezinme'])
+    for (const anahtar of KABUK_PROTOTIPTE) {
+      expect(Object.hasOwn(tr, anahtar), `tr ${anahtar}`).toBe(true)
+      expect(Object.hasOwn(en, anahtar), `en ${anahtar}`).toBe(true)
+      expect(Object.hasOwn(trEk, anahtar), `trEk ${anahtar}`).toBe(false)
+      expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
+    }
+    // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE].sort())
+  })
+
+  it('kabuğun yedi anahtarının her biri iki dilde sözlükte dolu ve anahtarın kendisi değil', () => {
     for (const dil of ['tr', 'en'] as const) {
       const sozlugu = sozluk(dil)
       for (const anahtar of KABUK_SOZLUKTE) {
@@ -70,21 +132,22 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     }
   })
 
-  it('kabuk değerleri sabit: TR kabuk testindeki metinler, EN karşılıkları', () => {
-    expect(sozluk('tr')['kabuk.icerigeAtla']).toBe('İçeriğe atla')
-    expect(sozluk('tr')['kabuk.menu']).toBe('Menü')
-    expect(sozluk('tr')['kabuk.vitrinGezinme']).toBe('Ana gezinme')
-    expect(sozluk('tr')['kabuk.dilSecici']).toBe('Dil')
-    expect(sozluk('tr')['kabuk.panelGezinme']).toBe('Panel menüsü')
-    expect(sozluk('tr')['kabuk.panelKirinti']).toBe('Kırıntı')
-    expect(sozluk('tr')['kabuk.panelAraclar']).toBe('Araçlar')
-    expect(sozluk('en')['kabuk.icerigeAtla']).toBe('Skip to content')
-    expect(sozluk('en')['kabuk.menu']).toBe('Menu')
-    expect(sozluk('en')['kabuk.vitrinGezinme']).toBe('Main navigation')
-    expect(sozluk('en')['kabuk.dilSecici']).toBe('Language')
-    expect(sozluk('en')['kabuk.panelGezinme']).toBe('Panel menu')
-    expect(sozluk('en')['kabuk.panelKirinti']).toBe('Breadcrumb')
-    expect(sozluk('en')['kabuk.panelAraclar']).toBe('Tools')
+  it('kabuk değerleri sabit: ekranda görünen TR ve EN metinler', () => {
+    const k = KABUK_ANAHTARLARI
+    expect(sozluk('tr')[k.icerigeAtla]).toBe('İçeriğe geç')
+    expect(sozluk('tr')[k.menu]).toBe('Menü')
+    expect(sozluk('tr')[k.vitrinGezinme]).toBe('Ana gezinme')
+    expect(sozluk('tr')[k.dilSecici]).toBe('Dil')
+    expect(sozluk('tr')[k.panelGezinme]).toBe('Panel menüsü')
+    expect(sozluk('tr')[k.panelKirinti]).toBe('Konum')
+    expect(sozluk('tr')[k.panelAraclar]).toBe('Araçlar')
+    expect(sozluk('en')[k.icerigeAtla]).toBe('Skip to content')
+    expect(sozluk('en')[k.menu]).toBe('Menu')
+    expect(sozluk('en')[k.vitrinGezinme]).toBe('Main navigation')
+    expect(sozluk('en')[k.dilSecici]).toBe('Language')
+    expect(sozluk('en')[k.panelGezinme]).toBe('Panel menu')
+    expect(sozluk('en')[k.panelKirinti]).toBe('Breadcrumb')
+    expect(sozluk('en')[k.panelAraclar]).toBe('Tools')
   })
 
   it('sozluk() birleşimi: üretilmiş anahtarlar bozulmadan durur, ek anahtarlar eklenir, sayı toplamdır', () => {
