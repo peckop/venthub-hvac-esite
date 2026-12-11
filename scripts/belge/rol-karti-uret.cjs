@@ -319,11 +319,6 @@ const ERP_KAYDI_KURALI = [
 ].join('\n')
 
 /**
- * YENİ SİTE SAHİPLİK SINIRI (HRT-154, OPS-684 U4 kararı, 10 Aralık): ADMIN ile SATIS arasındaki ekran ve kod sınırı.
- * Sınır docs/plans/yeni-site-ortak-temel-2026-12-10.md §4 dalga tablosudur. Karta sığmaz (SATIS kartı tavanda), kurallar
- * dosyasına girer; okuyan dört departman: ADMIN, SATIS, TASARIM (ortak bileşen), MUHASEBE (numaralandırma cetveli).
- */
-/**
  * YENİ SİTE DALGA 1 (HRT-158, OPS emri 11 Aralık, Recep onaylı): dört sayfa yazan departmanın Dalga 1 işi ve test-önce kuralı.
  * Kaynak docs/plans/yeni-site-ortak-temel-2026-12-10.md §4 Dalga tablosu. Kartlar tavanda olduğu için ayrıntı kurallar dosyasına girer.
  */
@@ -331,13 +326,19 @@ const YENI_SITE_DALGA1_ROLLERI = ['URUN', 'TASARIM', 'ADMIN', 'SATIS']
 const YENI_SITE_DALGA1_KURALI = [
   '## Yeni site Dalga 1 (HRT-158)',
   '- Kaynak: `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §4 Dalga tablosu ve §2.3-2.5; `docs/standards/yeni-site-standard.md` Y1, Y15, Y16.',
-  '- URUN: katalog okuma servisleri ve RSC yükleyicileri (yeni `katalog_*`, gölge DB\'de `adres.json` tohumu), `vitrin_fiyat` süzgeci; vitrin rotaları `apps/site/app/[lang]/(vitrin)/`, kabuk kodu `components/kabuk/`. Dalga 2-4 vitrin sayfaları §4\'te.',
-  '- TASARIM: DS çekirdek grupları (shell, button, form, surface, navigation, data; 79 bileşen) `apps/site/components/ds/`, iki kabuğun (SiteShell, PanelShell) görünüşü ve çerez bandı; token `styles/tokens/` (Y15). Kabuk kodu URUN\'da, panel kabuğu kodu ADMIN\'de; TASARIM görünüşü verir.',
+  '- Vitrin rota ağacı `apps/site/app/[lang]/(vitrin)/` URUN kartında desen olarak yazılmaz: içinde sepet ve ödeme SATIS\'ın, kök layout ALTYAPI\'nın (yeni-site-standard Y1 tablosu); URUN yalnız ürün, kategori, marka ve arama rotalarına yazar.',
+  '- URUN: katalog okuma servisleri ve RSC yükleyicileri (yeni `katalog_*`, gölge DB\'de `adres.json` tohumu), `vitrin_fiyat` süzgeci; vitrin rotaları `apps/site/app/[lang]/(vitrin)/`, kabuk kodu `components/kabuk/`. Dalga 2-4 vitrin sayfaları §4\'te. İşe başlarken `urun-yapisal-veri-standard` §2 ve `rendering-cache-standard` okunur. Eski vitrin (`src/`) G gününe kadar URUN\'da kalır; silinmesi plan §4 Dalga 6 (G+14..G+21).',
+  '- TASARIM: DS çekirdek grupları (shell, button, form, surface, navigation, data; 79 bileşen) `apps/site/components/ds/`, iki kabuğun (SiteShell, PanelShell) görünüşü ve çerez bandı; token `styles/tokens/` elle düzenlenmez, `token-kopyala.mjs` üretir, kaynak arşivdir (Y15). Kabuk kodu URUN\'da, panel kabuğu kodu ADMIN\'de; TASARIM görünüşü verir.',
   '- ADMIN: `lib/alan/belge.ts`, `cari.ts`, `stok.ts` ve prototip eşlik testleri (Y16 ayna testi); ERP-1 ve ERP-2 taslaklarını ALTYAPI yazar, ADMIN okur.',
   '- SATIS: 10 sözleşme testinin eksik yarısı (ödeme gövdesi, misafir teklif, kupon, hesabım servisleri) ve `lib/odeme/`.',
   '- Yetenek (dört rol): tdd ve testing. Test önce: Dalga 1 işi tdd ile yazılır; önce kırmızı test (kural sınaması, sözleşme ya da ayna testi), sonra kod (10 Aralık karar 3).',
 ].join('\n')
 
+/**
+ * YENİ SİTE SAHİPLİK SINIRI (HRT-154, OPS-684 U4 kararı, 10 Aralık): ADMIN ile SATIS arasındaki ekran ve kod sınırı.
+ * Sınır docs/plans/yeni-site-ortak-temel-2026-12-10.md §4 dalga tablosudur. Karta sığmaz (SATIS kartı tavanda), kurallar
+ * dosyasına girer; okuyan dört departman: ADMIN, SATIS, TASARIM (ortak bileşen), MUHASEBE (numaralandırma cetveli).
+ */
 const YENI_SITE_SINIR_ROLLERI = ['ADMIN', 'SATIS', 'TASARIM', 'MUHASEBE']
 const YENI_SITE_SINIR_KURALI = [
   '## Yeni site sahiplik sınırı: ADMIN ve SATIS (HRT-154, OPS-684)',
@@ -346,7 +347,7 @@ const YENI_SITE_SINIR_KURALI = [
   '- ADMIN: §4 Admin sütunundaki cari, stok, servis, ön muhasebe ve yönetim ekranları (PanelKullanicilar dahil); kod `apps/site/lib/alan/belge.ts`, `cari.ts`, `stok.ts`.',
   '- Belge numarası: kodun sahibi ADMIN (`lib/alan/belge.ts`); SATIS yalnız çağırır, değiştirmek isterse ADMIN\'e yazar. Numaralandırma cetveli değişirse MUHASEBE okur.',
   '- Eski admin ekranları (sipariş, iade, kupon, kullanıcı) yeni panelde yok; K16 kararına göre eski uygulamada `/admin` yolunda yaşar ve eski düzene aittir. Yeni karşılık yazılırsa sipariş, iade ve kupon SATIS\'a, kullanıcı ADMIN\'e gider; K16 kapanışında ayrı kartla açılır.',
-  '- Ortak bileşenler (DataTable, kabuk ve benzerleri) TASARIM\'ındır; ADMIN ve SATIS yalnız kullanır.',
+  '- Ortak bileşenler (DataTable ve benzerleri) ve kabuk görünüşü TASARIM\'ındır; kabuk kodu URUN\'da, panel kabuğu kodu ADMIN\'de; ADMIN ve SATIS yalnız kullanır.',
 ].join('\n')
 const ICERIK_KURALI = [
   '## İçerik kuralı (HRT-46)',
@@ -650,7 +651,7 @@ const ROLLER = {
   URUN: {
     gorev: 'Vitrin: ürün, kategori ve marka sayfaları, arama sonuç sayfası (v3 ARAMA adresi), adres yönlendirmeleri, REC-300 adres paketi, yapısal veri (JSON-LD) üreticisi (GEO-SEO ölçer). Arama sayfasının rota dili satırı ve yönlendirmesi ALTYAPI\'da kalır. Yeni site vitrini Dalga 1-4 (kurallar dosyası).',
     gorevDegil: '3d/** (3D); çeviri altyapısı ve toplu göç (I18N, vitrin içeriğinin sözlük girişi ÜRÜN\'dür); token, yazı tipi, DS (TASARIM); ürün verisi (KATALOG); CI (ALTYAPI).',
-    dosyalar: 'src/components/products/** (3d/** hariç: 3D), src/views/category/**, src/data/brands.ts, src/config/markaYonlendirmeleri.mjs, next.config.mjs, docs/plans/rec-300*, src/lib/seo/jsonld.ts, src/lib/seo/indexnow.ts, src/app/_components/aileSayfasi.tsx, src/app/_components/ProductDetailPageView.tsx, src/data/sessizFan/**, src/lib/services/sessizFanKodlari.service.ts, src/components/category/sections/silent-fan/**, apps/site/components/kabuk/**, apps/site/app/[lang]/(vitrin)/**.',
+    dosyalar: 'src/components/products/** (3d/** hariç: 3D), src/views/category/**, src/data/brands.ts, src/config/markaYonlendirmeleri.mjs, next.config.mjs, docs/plans/rec-300*, src/lib/seo/jsonld.ts, src/lib/seo/indexnow.ts, src/app/_components/aileSayfasi.tsx, src/app/_components/ProductDetailPageView.tsx, src/data/sessizFan/**, src/lib/services/sessizFanKodlari.service.ts, src/components/category/sections/silent-fan/**, apps/site/components/kabuk/**.',
     yetki: 'Vitrin kodu ve yönlendirme; yayın sonrası canlı ölçüm.',
     yasak: 'Adres şeması değişikliği tek başına Recep\'e sorulur (paketlenmez); canlı veri yazımı Recep kapısıdır.' + ARKA_OFIS_YASAGI,
     yetenek: 'rendering-cache cetveli, i18n-conventions, tarayıcı ölçümü.',
@@ -663,7 +664,7 @@ const ROLLER = {
     dosyalar: 'Panel satış ekranları hariç (SATIS), apps/site/app/[lang]/(panel)/panel/**, apps/site/lib/alan/**, apps/site/components/kabuk/panel-shell.tsx, panel servisleri; src/ altı eski panel (G sonrası; süresi ALT-260 §6, Recep kararı bekliyor), src/views/admin/**, src/components/admin/**, src/app/admin/**, src/hooks/useAdminTable*, src/lib/services/admin*/**.',
     yetki: 'Admin arayüzü ve servis katmanı değişikliği (DI kuralı geçerli).',
     yasak: 'Admin işlemleri admin_audit_log\'a yazılır; yetki kararı yalnız app_metadata\'dan; canlı veri yazımı Recep kapısıdır.' + ARKA_OFIS_YASAGI,
-    yetenek: 'i18n-conventions, useAdminTable kiti, vitest + axe.',
+    yetenek: 'i18n-conventions, useAdminTable kiti, vitest + axe, tdd, testing.',
     durum: 'Açık; işler OPS\'tan gelir.',
   },
   KATALOG: {
@@ -734,7 +735,7 @@ const ROLLER = {
     dosyalar: 'apps/site/lib/odeme/**, teklif, sepet, ödeme ve panel satış rotaları. Eski: migration `*quote*`, `*anon_definer*`; edge `quote-notification-webhook`, `quote-request-guest`; `quoteService.ts`, `adminQuoteService.ts`, `src/views/admin/quotes/**`; INV-QUOTE-YAYIM-1, INV-AUTH-DEFINER-ANON-1. Cetveller: checkout-payment, payment-ledger, satis-kipi-gecis, quote-standard (ADMIN ikincil), document-numbering.',
     yetki: 'Migration planı, gölge veritabanı kanıtı, çürütme; teklif servisini bağlama; konformans kapısı ve cetvel yazımı; birleştirme sonrası canlı salt-okuma ölçüm; migrationsız karar 98 sınıfı PR\'ı ritüelle kendisi birleştirir.',
     yasak: 'Kırmızı CI\'da birleştirme yok; yeni fonksiyonda anon\'a REVOKE; migration/DEFINER PR\'ında birleştirmeden önce diff-review + security-reviewer; test teklifi alıcısı Recep; birleştirme saati ALTYAPI\'ya yazılır; satış kipi yalnız `scripts/kip/satis-kipine-gec.mjs` ile. Bildirim cetveli (notification-standard) ALTYAPI, e-posta şablonu URUN, KVKK cetveli OPS: sahibi başkasıysa değiştirmeden önce ona yaz.',
-    yetenek: 'plan-challenger (iki tur), create-migration, diff-review, security-reviewer, gölge DB betiği, Supabase MCP salt-okuma, canlı e2e.',
+    yetenek: 'plan-challenger (iki tur), create-migration, diff-review ve security-reviewer, gölge veritabanı betiği, Supabase MCP salt-okuma, canlı e2e.',
     durum: 'Açık (asli görev). Kuyruk: Edge deploy, istemci yayım çağrısını kaldırma, REC-295, canlı doğrulama.',
   },
   TASARIM: {

@@ -22,7 +22,7 @@ Migration planı, gölge veritabanı kanıtı, çürütme; teklif servisini bağ
 Kırmızı CI'da birleştirme yok; yeni fonksiyonda anon'a REVOKE; migration/DEFINER PR'ında birleştirmeden önce diff-review + security-reviewer; test teklifi alıcısı Recep; birleştirme saati ALTYAPI'ya yazılır; satış kipi yalnız `scripts/kip/satis-kipine-gec.mjs` ile. Bildirim cetveli (notification-standard) ALTYAPI, e-posta şablonu URUN, KVKK cetveli OPS: sahibi başkasıysa değiştirmeden önce ona yaz.
 
 ## Yetenek ve araç
-plan-challenger (iki tur), create-migration, diff-review, security-reviewer, gölge DB betiği, Supabase MCP salt-okuma, canlı e2e.
+plan-challenger (iki tur), create-migration, diff-review ve security-reviewer, gölge veritabanı betiği, Supabase MCP salt-okuma, canlı e2e.
 
 ## Kurallar (7)
 - K1 Plan önce; K2 Tip güvenliği; K3 RLS-first; K4 Monoton durum; K6 HMAC; K8 Replay koruması; K26 app_metadata.
