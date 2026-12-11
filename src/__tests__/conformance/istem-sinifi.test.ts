@@ -50,6 +50,8 @@ function beklentiler(s: Sinif): string[] {
   bak('pencere bildirimi çerçevesi', s.makineTuru('[Cross-session idle notice] "ARAÇ", which you messaged, is idle'), 'pencere-mesaji')
   bak('yerel komut uyarısı', s.makineTuru('<local-command-caveat>Caveat: x</local-command-caveat>'), 'yerel-komut')
   bak('alt ajan mesajı', s.makineTuru('<agent-message from="aa2b">rapor</agent-message>'), 'alt-ajan')
+  bak('ekip kipi mesajı (ARC-380)', s.makineTuru('<teammate-message teammate_id="x" summary="s">gövde</teammate-message>'), 'pencere-mesaji')
+  bak('ekip kipi mesajı + önek', s.makineTuru(HATIRLATMA + '<teammate-message teammate_id="x">217 evet</teammate-message>'), 'pencere-mesaji')
   bak('değersiz/boşluklu öznitelik', s.makineTuru('<scheduled-task name = "a" sessiz>gövde</scheduled-task>'), 'zamanlanmis-gorev')
   bak('öz-kapanan zarf', s.makineTuru('<task-notification/>'), 'gorev-bildirimi')
   bak('etiketi anan cümle, içinde ok', s.makineTuru('<task-notification etiketi neden? A->B'), null)
@@ -227,6 +229,7 @@ describe('INV-ISTEM-SINIFI-1 · SABOTAJ', () => {
     ['bağlam atlanmaz', 'const s = m.replace(BASTAKI_BAGLAM, \'\')', 'const s = m'],
     ['gevşek etiket', '(?:\\s+[\\w:.-]+\\s*=[^>]*)?\\s*\\/?>/i', '\\b/i'],
     ['yan oturum eksik', "['side-sessions-event', 'yan-oturum'],", ''],
+    ['ekip kipi eksik', "['teammate-message', 'pencere-mesaji'],", ''],
     ['çerçeve yok', 'for (const [re, tur] of CERCEVELER) if (re.test(m)) return tur', ''],
   ])('%s → beklenti kırılır', (ad, eski, yeni) => {
     expect(beklentiler(sabotajli(ad.replace(/\s/g, '-'), eski, yeni)).length).toBeGreaterThan(0)
