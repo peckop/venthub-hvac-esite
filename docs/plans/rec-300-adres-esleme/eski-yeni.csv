@@ -1250,11 +1250,13 @@ eski;yeni;kod;tur;kaynak;not
 /en/destek/konular/hrv;/en/products/heat-recovery-units;308;rehber;takma-ad;
 /en/destek/konular/jet-fan;/en/calculate;308;rehber;takma-ad;"[gecici] EN kapalıyken jet fan hesaplayıcısına gidiyordu; Design'da hesapla sayfası"
 /en/destek/merkez;/en/knowledge-hub;308;rehber;takma-ad;
+/tr/bilgi-merkezi/isi-geri-kazanim;/tr/bilgi-merkezi;308;rehber;takma-ad;"Canlıda yazı değil (site haritasında yok, canlıda listeye yönleniyor); liste"
+/tr/bilgi-merkezi/otopark-jet-fan;/tr/bilgi-merkezi;308;rehber;takma-ad;"Canlıda yazı değil (site haritasında yok, canlıda listeye yönleniyor); liste"
 /tr/destek/konular;/tr/bilgi-merkezi;308;rehber;takma-ad;
 /tr/destek/konular/air-curtain;/tr/bilgi-merkezi/hava-perdesi;308;rehber;takma-ad;
 /tr/destek/konular/hava-perdesi;/tr/bilgi-merkezi/hava-perdesi;308;rehber;takma-ad;
-/tr/destek/konular/hrv;/tr/bilgi-merkezi/isi-geri-kazanim;308;rehber;takma-ad;"[gecici] Konu yazının canlı adresine gider (adres kuralı korur); yazı Design rehber listesinde henüz yok, BLOG taşır"
-/tr/destek/konular/jet-fan;/tr/bilgi-merkezi/otopark-jet-fan;308;rehber;takma-ad;"[gecici] Konu yazının canlı adresine gider (adres kuralı korur); yazı Design rehber listesinde henüz yok, BLOG taşır"
+/tr/destek/konular/hrv;/tr/bilgi-merkezi;308;rehber;takma-ad;"Konunun canlıda yazısı yok (canlıda listeye yönleniyor); liste"
+/tr/destek/konular/jet-fan;/tr/bilgi-merkezi;308;rehber;takma-ad;"Konunun canlıda yazısı yok (canlıda listeye yönleniyor); liste"
 /tr/destek/merkez;/tr/bilgi-merkezi;308;rehber;takma-ad;
 /en/destek;/en/support;308;sabit;canli-db;
 /en/destek/garanti-servis;/en/legal/warranty;308;sabit;canli-db;Destek alt sayfası Design'da yasal sayfaya karşılık geliyor (içerik eşlemesi)

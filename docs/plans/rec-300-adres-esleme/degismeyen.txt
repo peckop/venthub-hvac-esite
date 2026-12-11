@@ -1,5 +1,3 @@
-/tr/bilgi-merkezi/isi-geri-kazanim
-/tr/bilgi-merkezi/otopark-jet-fan
 /en
 /tr
 /en/about

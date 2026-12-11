@@ -1391,11 +1391,9 @@
 /tr/bilgi-merkezi/frekans-konvertoru-nedir
 /tr/bilgi-merkezi/hava-perdesi
 /tr/bilgi-merkezi/hucreli-aspirator-nedir-secerken-nelere-bakilir
-/tr/bilgi-merkezi/isi-geri-kazanim
 /tr/bilgi-merkezi/isi-geri-kazanim-cihazi-nedir-nasil-secilir
 /tr/bilgi-merkezi/kanal-tipi-fan-nedir-nerede-kullanilir
 /tr/bilgi-merkezi/mutfak-egzoz-fani-nasil-secilir
-/tr/bilgi-merkezi/otopark-jet-fan
 /tr/bilgi-merkezi/patlayici-ortamda-fan-secimi-atex-bolge-kategori
 /tr/bilgi-merkezi/plug-fan-nedir
 /tr/bilgi-merkezi/radyal-fan-mi-aksiyel-fan-mi

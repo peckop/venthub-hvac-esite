@@ -27,7 +27,8 @@ const L = ['tr', 'en']
 const adresMetni = readFileSync(adresYolu, 'utf8')
 const A = JSON.parse(adresMetni)
 const tohum = JSON.parse(readFileSync(join(KLASOR, '../../../src/data/eski-adres-tohum.json'), 'utf8'))
-const siteHaritasi = readFileSync(join(KLASOR, 'canli-site-haritasi-2026-12-10.txt'), 'utf8').split('\n').filter(Boolean)
+const siteHaritasi = readFileSync(join(KLASOR, 'canli-site-haritasi-2026-12-10.txt'), 'utf8').split(/\r?\n/).filter(Boolean)
+const canliYazi = (slug) => siteHaritasi.includes(`/tr/bilgi-merkezi/${slug}`)
 
 // ── Canlı anlık görüntü sayımı (sessiz yarım okumaya karşı) ───────────────────────────────
 const tumSku = Object.values(AILE_SKU).flat()
@@ -248,7 +249,12 @@ function coz(ham) {
     if (d) return { tur: 'rehber', yeni: d.tr, not: '' }
     // URN-181: Design adres kuralı (kural.rehber) yazının canlı adresini korur; yazı yeni siteye aynı adresle taşınır.
     // Listeye 308 yumuşak 404 olurdu. Yazı Design rehber listesine girene kadar satır geçici işaretlidir.
-    return { tur: 'rehber', yeni: `/tr/bilgi-merkezi/${s[1]}`, not: GECICI + 'Adres kuralı canlı adresi korur (adres.json kural.rehber); yazı Design rehber listesinde henüz yok, BLOG taşır. Taşınmazsa hedef liste olur' }
+    // Yalnız canlı site haritasında YAZI olarak duran adres korunur; canlıda zaten listeye yönlenen eski konu adresi
+    // (`isi-geri-kazanim`, `otopark-jet-fan`: canlıda 307 → liste, 11 Aralık ölçümü) yazı değildir, listeye gider.
+    if (canliYazi(s[1])) {
+      return { tur: 'rehber', yeni: `/tr/bilgi-merkezi/${s[1]}`, not: GECICI + 'Adres kuralı canlı adresi korur (adres.json kural.rehber); yazı Design rehber listesinde henüz yok, BLOG taşır. Taşınmazsa hedef liste olur' }
+    }
+    return { tur: 'rehber', yeni: rehberListe('tr'), not: 'Canlıda yazı değil (site haritasında yok, canlıda listeye yönleniyor); liste' }
   }
   if ((s = rest.match(/^\/destek\/konular\/([^/]+)$/))) {
     const konu = s[1]
@@ -256,7 +262,9 @@ function coz(ham) {
       const hedef = { 'hava-perdesi': 'hava-perdesi', 'air-curtain': 'hava-perdesi', 'jet-fan': 'otopark-jet-fan', hrv: 'isi-geri-kazanim' }[konu]
       if (!hedef) return { tur: 'rehber', yeni: rehberListe('tr'), not: 'Bilinmeyen konu, liste' }
       const d = rehberTr.get(hedef)
-      return d ? { tur: 'rehber', yeni: d.tr, not: '' } : { tur: 'rehber', yeni: `/tr/bilgi-merkezi/${hedef}`, not: GECICI + 'Konu yazının canlı adresine gider (adres kuralı korur); yazı Design rehber listesinde henüz yok, BLOG taşır' }
+      if (d) return { tur: 'rehber', yeni: d.tr, not: '' }
+      if (canliYazi(hedef)) return { tur: 'rehber', yeni: `/tr/bilgi-merkezi/${hedef}`, not: GECICI + 'Konu yazının canlı adresine gider (adres kuralı korur); yazı Design rehber listesinde henüz yok, BLOG taşır' }
+      return { tur: 'rehber', yeni: rehberListe('tr'), not: 'Konunun canlıda yazısı yok (canlıda listeye yönleniyor); liste' }
     }
     const enHedef = { 'hava-perdesi': 'air-curtains', 'air-curtain': 'air-curtains', hrv: 'heat-recovery-vmc' }[konu]
     if (enHedef) return { tur: 'rehber', ...katYeni(enHedef, 'en') }
