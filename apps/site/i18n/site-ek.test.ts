@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { KABUK_ANAHTARLARI } from '@/components/kabuk'
 import { metaMi } from '../scripts/sozluk-birlestir.mjs'
 import { SITE_EK_CAKISMASI, SITE_EK_PARITESI, sozluk, type SozlukAnahtari } from './index'
+import { DUZELTMELER } from './sozluk/duzeltme'
 import { en } from './sozluk/en'
 import { enEk, trEk } from './sozluk/site-ek'
 import { tr } from './sozluk/tr'
@@ -150,13 +151,19 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     expect(sozluk('en')[k.panelAraclar]).toBe('Tools')
   })
 
-  it('sozluk() birleşimi: üretilmiş anahtarlar bozulmadan durur, ek anahtarlar eklenir, sayı toplamdır', () => {
+  it('sozluk() birleşimi: üretilmiş anahtarlar bozulmadan durur (düzeltme katmanı hariç), ek anahtarlar eklenir, sayı toplamdır', () => {
+    // Düzeltme katmanı (sozluk/duzeltme.ts, INV-YENI-SITE-SOZLUK-4) üretilmiş değeri bilerek ezer ve prototipte olmayan
+    // anahtar ekleyebilir; o anahtarların değerini duzeltme.test.ts ölçer, burada yalnız sayıya girerler.
+    const duzeltilen = new Set(Object.keys(DUZELTMELER))
+    const katmaninEkledigi = Object.values(DUZELTMELER).filter((d) => d.kaynak === null).length
     for (const dil of ['tr', 'en'] as const) {
       const uretilmis: Harita = dil === 'tr' ? tr : en
       const ek: Harita = dil === 'tr' ? trEk : enEk
       const birlesim: Harita = sozluk(dil)
-      expect(Object.keys(birlesim).length, dil).toBe(Object.keys(uretilmis).length + Object.keys(ek).length)
-      for (const [anahtar, deger] of Object.entries(uretilmis)) expect(birlesim[anahtar], `${dil} ${anahtar}`).toBe(deger)
+      expect(Object.keys(birlesim).length, dil).toBe(Object.keys(uretilmis).length + Object.keys(ek).length + katmaninEkledigi)
+      for (const [anahtar, deger] of Object.entries(uretilmis)) {
+        if (!duzeltilen.has(anahtar)) expect(birlesim[anahtar], `${dil} ${anahtar}`).toBe(deger)
+      }
       for (const [anahtar, deger] of Object.entries(ek)) expect(birlesim[anahtar], `${dil} ${anahtar}`).toBe(deger)
     }
   })

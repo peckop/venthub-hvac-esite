@@ -19,6 +19,7 @@ import {
   type KaynakOzeti,
 } from '../scripts/sozluk-birlestir.mjs'
 import { ANAHTAR_PARITESI, sozluk } from './index'
+import { DUZELTMELER } from './sozluk/duzeltme'
 import { en as enModulu } from './sozluk/en'
 import { enEk, trEk } from './sozluk/site-ek'
 import { tr as trModulu } from './sozluk/tr'
@@ -72,9 +73,11 @@ describe('INV-YENI-SITE-SOZLUK-1: üretilmiş birleşik sözlük', () => {
 
   it('tür düzeyinde de eşit: sozluk() iki dilde aynı anahtarları döndürür, derleme mührü doğru', () => {
     expect(ANAHTAR_PARITESI).toBe(true)
-    // sozluk() = üretilmiş modül + site-ek (kesişmez; ek tarafını site-ek.test.ts ölçer).
-    expect(Object.keys(sozluk('tr')).sort()).toEqual([...trAnahtar, ...Object.keys(trEk)].sort())
-    expect(Object.keys(sozluk('en')).sort()).toEqual([...enAnahtar, ...Object.keys(enEk)].sort())
+    // sozluk() = üretilmiş modül + site-ek (kesişmez; ek tarafını site-ek.test.ts ölçer) + düzeltme katmanı
+    // (sozluk/duzeltme.ts; üretilmiş anahtarı ezer ya da yeni anahtar ekler, ölçen duzeltme.test.ts).
+    const katman = Object.keys(DUZELTMELER)
+    expect(Object.keys(sozluk('tr')).sort()).toEqual([...new Set([...trAnahtar, ...Object.keys(trEk), ...katman])].sort())
+    expect(Object.keys(sozluk('en')).sort()).toEqual([...new Set([...enAnahtar, ...Object.keys(enEk), ...katman])].sort())
     expectTypeOf(sozluk('tr')).toHaveProperty('js.Tekliflerim')
     expect(() => sozluk('de' as never)).toThrow(RangeError)
   })

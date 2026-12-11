@@ -1,4 +1,5 @@
 import { dilMi, type Dil } from '@/lib/dil'
+import { DUZELTMELER, enDuzeltme, trDuzeltme } from './sozluk/duzeltme'
 import { en } from './sozluk/en'
 import { enEk, trEk } from './sozluk/site-ek'
 import { tr } from './sozluk/tr'
@@ -8,6 +9,8 @@ import { tr } from './sozluk/tr'
  *  - üretilmiş birleşik sözlük `sozluk/{tr,en}.ts` (`scripts/sozluk-birlestir.mjs` ile üretilir, elle düzenlenmez);
  *  - yeni sitenin kendi elle yazılan metinleri `sozluk/site-ek.ts` (prototipte olmayan anahtarlar; neden ayrı olduğu
  *    o dosyanın başında). İki küme KESİŞMEZ: kesişme derleme zamanında (`SITE_EK_CAKISMASI`) ve testte kırmızıdır.
+ * Üstüne düzeltme katmanı `sozluk/duzeltme.ts` yazılır (ALT-275): prototip metni bir kurala aykırıysa doğrusu orada durur
+ * ve üretilmiş değeri EZER (bilerek; her satır ezdiği kaynak değeri taşır, kaynak değişince test kırmızıdır).
  * Plan §2.3 `.json` diyordu; modül `.ts`'dir çünkü depo döküm kapısı (R1) düz JSON sözlüğündeki etiket anahtarlarını
  * (eposta, tckn, vkn) kişisel alan sayar.
  *
@@ -20,7 +23,7 @@ import { tr } from './sozluk/tr'
  */
 
 /** Sözlükteki her anahtar (üretilmiş + site-ek); tür modüllerden türetilir, elle yazılmaz. */
-export type SozlukAnahtari = keyof typeof tr | keyof typeof trEk
+export type SozlukAnahtari = keyof typeof tr | keyof typeof trEk | keyof typeof DUZELTMELER
 
 export type Sozluk = Readonly<Record<SozlukAnahtari, string>>
 
@@ -44,9 +47,12 @@ export const SITE_EK_CAKISMASI: [Extract<keyof typeof trEk | keyof typeof enEk, 
   ? true
   : false = true
 
+/** Düzeltme anahtarı site-ek'te de varsa tip hatası: site-ek yeni sitenin kendi metnidir, düzeltilecek kaynak değildir. */
+export const DUZELTME_SITE_EK_CAKISMASI: [Extract<keyof typeof DUZELTMELER, keyof typeof trEk>] extends [never] ? true : false = true
+
 const SOZLUKLER: Readonly<Record<Dil, Sozluk>> = {
-  tr: { ...trEk, ...tr },
-  en: { ...enEk, ...en },
+  tr: { ...trEk, ...tr, ...trDuzeltme },
+  en: { ...enEk, ...en, ...enDuzeltme },
 }
 
 /** Dile göre sözlük. `dil` dışarıdan (URL) geliyorsa önce `dilMi` ile doğrulanmalı; geçersiz değer burada hata verir. */
