@@ -69,6 +69,57 @@
       "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
       "alinti": "are exclusively specified as operating for emergency use, for short periods of time",
       "alinti_dogrulandi": true
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32014R1253R%2801%29",
+      "son_url": "http://publications.europa.eu/resource/cellar/30d945ad-6f15-11e5-9317-01aa75ed71a1.0001.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-11",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs, Accept application/xhtml+xml, Accept-Language fin); düzeltme listesi: Accept'siz RDF + SPARQL (MVZ-28, 2026-12-11)",
+      "durum_satiri": "Düzeltme (corrigendum) 32014R1253R(01); ifade dilleri: FIN (İngilizce ifade YOK: İngilizce metin değişmedi); okunan dil: FIN. sha256 bu belge için İLK TABANdır.",
+      "bayt": 3422,
+      "sha256_ilk12": "13a5c123e5be",
+      "sha256_metin_ilk12": "9932e41477da",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "Sivulla 10, 1 artiklan 2 kohdan g alakohdassa: on: ”g) ovat koneita, joissa on lämmönsiirrin tai lämpöpumppu",
+      "alinti_dogrulandi": true
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32014R1253R%2802%29",
+      "son_url": "http://publications.europa.eu/resource/cellar/b4e32735-1edd-11e6-86d0-01aa75ed71a1.0001.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-11",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs, Accept application/xhtml+xml, Accept-Language fra); düzeltme listesi: Accept'siz RDF + SPARQL (MVZ-28, 2026-12-11)",
+      "durum_satiri": "Düzeltme (corrigendum) 32014R1253R(02); ifade dilleri: FRA (İngilizce ifade YOK: İngilizce metin değişmedi); okunan dil: FRA. sha256 bu belge için İLK TABANdır.",
+      "bayt": 3030,
+      "sha256_ilk12": "4969230f086a",
+      "sha256_metin_ilk12": "640f520faaf6",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "Page 21, annexe V, au point 1 o): au lieu de: «le taux de fuites externes maximal déclaré (%) du caisson des unités de",
+      "alinti_dogrulandi": true
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32014R1253R%2803%29",
+      "son_url": "http://publications.europa.eu/resource/cellar/edb017b1-55db-11e9-a8ed-01aa75ed71a1.0003.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-11",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs, Accept application/xhtml+xml, Accept-Language fra); düzeltme listesi: Accept'siz RDF + SPARQL (MVZ-28, 2026-12-11)",
+      "durum_satiri": "Düzeltme (corrigendum) 32014R1253R(03); ifade dilleri: 10 dil (İngilizce ifade YOK: İngilizce metin değişmedi); okunan dil: FRA. sha256 bu belge için İLK TABANdır.",
+      "bayt": 3712,
+      "sha256_ilk12": "e451c4a1b211",
+      "sha256_metin_ilk12": "a32f65e8554d",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "Page 10, article 2, au point 3): au lieu de: «3) “unité de ventilation non résidentielle” (UVNR), une unité de",
+      "alinti_dogrulandi": true
     }
   ]
 }

@@ -47,6 +47,23 @@
       "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
       "alinti": "COMMISSION REGULATION (EU) No 327/2011 of 30 March 2011 implementing Directive 2009/125/EC of the European Parliament and of the Council with regard to ecodesign requirements for fans driven by motors with an electric input power between 125 W and 500 kW",
       "alinti_dogrulandi": true
+    },
+    {
+      "url": "http://publications.europa.eu/resource/celex/32011R0327R%2801%29",
+      "son_url": "http://publications.europa.eu/resource/cellar/b54b263a-ede9-11e2-a22e-01aa75ed71a1.0001.03/DOC_1",
+      "http": 200,
+      "robots": "ölçülmedi",
+      "erisim_tarihi": "2026-12-11",
+      "yayinci": "publications.europa.eu",
+      "resmi": true,
+      "yontem": "AB Yayın Ofisi veri servisi, ham çekim (Node fetch, ham-cekim.cjs, Accept application/xhtml+xml, Accept-Language swe); düzeltme listesi: Accept'siz RDF + SPARQL (MVZ-28, 2026-12-11)",
+      "durum_satiri": "Düzeltme (corrigendum) 32011R0327R(01); ifade dilleri: SWE (İngilizce ifade YOK: İngilizce metin değişmedi); okunan dil: SWE. sha256 bu belge için İLK TABANdır.",
+      "bayt": 3382,
+      "sha256_ilk12": "a8e4dfe5d56d",
+      "sha256_metin_ilk12": "f675d658dc47",
+      "sha256_normalizasyon": "ham: sunucunun döndürdüğü bayt; metin: çözülüp betik/stil atılmış, etiketler soyulmuş, &nbsp; boşluk, boşluk tekil, NFC",
+      "alinti": "På sidan 13, bilaga I, avsnitt 1, punkt 15, ska det i stället för: ”15. målvärdet för verkningsgrad (η målvärde ) :",
+      "alinti_dogrulandi": true
     }
   ]
 }
