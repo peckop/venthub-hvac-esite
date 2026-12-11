@@ -78,7 +78,7 @@ function prNumaralari(t) {
 // SORU kalıpları: bu notlar Recep'e soru ya da bekleme beyanıdır, ASLA cevap sayılmaz (soru işareti dahil).
 const RECEP_SORULDU = /Recep'te\s*:|Recep'e\s+(?:sor|git)|Recep'in\s+(?:onay|karar|cevab)|Onayında|Önerim\s*:|karar\s+bekl|cevap\s+bekl|\?/iu
 // Şartlı/olumsuz anlatım cevap değildir.
-const RECEP_SARTLI = /(?:onaylarsa|isterse|olursa|verirse|ederse|henüz|onaylamadı|vermedi|bekliyor|bekleni|beklemede|yok|gelmedi|ulaşmadı|alınacak|sorulacak|sorulmadı|varsay|sanıl|taslak|geçersiz|verilmedi|yeniden\s+sor)/iu
+const RECEP_SARTLI = /(?:onaylarsa|isterse|olursa|verirse|ederse|henüz|onaylamadı|vermedi|bekliyor|bekleni|beklemede|yok|gelmedi|ulaşmadı|alınacak|sorulacak|sorulmadı|varsay|sanıl|taslak|geçersiz|verilmedi|yeniden\s+sor|bekle|edilirse|gelirse|değil|belli|görülmedi|edilmedi|\bama\b|ancak|fakat|şimdilik|sonra)/iu
 // «Recep cevabı:» kalıbı yalnız arkasından OLUMLU/OLUMSUZ KARAR sözcüğü gelirse cevaptır (bekleme anlatımı değil).
 const KARAR_SOZCUGU = /^\s*(?:evet|hayır|tamam|onay|ret|kabul|olur|uygun)(?![\p{L}\d])/iu
 // JS `\b` yalnız ASCII sözcük sınırıdır: «onayladı» sonundaki `ı` ile bozulur; bu yüzden harf lookahead'i ve `u` bayrağı.
@@ -95,7 +95,8 @@ function cevapMi(metin) {
   if (metin.length > 300) return false
   if (RECEP_CEVAPLADI.test(metin)) return true
   const m = /(?<![\p{L}\d])Recep\s*(?:cevabı|kararı|sözü)\s*[:-]([\s\S]*)/iu.exec(metin)
-  return !!m && KARAR_SOZCUGU.test(m[1])
+  // Karar sözcüğünden sonra en çok 60 karakter (gerekçe/yer): uzun devam cümlesi şart/olumsuzluk taşıyabilir.
+  return !!m && KARAR_SOZCUGU.test(m[1]) && m[1].length <= 80
 }
 
 function recepCevapladiMi(t) {
@@ -110,7 +111,8 @@ function recepCevapladiMi(t) {
     if (RECEP_SORULDU.test(n.content)) soru = i
     else if (!RECEP_SARTLI.test(n.content) && cevapMi(n.content)) cevap = i
   })
-  return cevap >= 0 && cevap > soru && cevap === sirali.length - 1
+  // soru >= 0: Recep'e hiç soru notlanmamış kartta cevap sayılmaz (etiket başka sebeple konmuş olabilir).
+  return soru >= 0 && cevap > soru && cevap === sirali.length - 1
 }
 
 function sonYazma(t) {
