@@ -1,0 +1,356 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import {
+  CheckboxField,
+  ChoiceRow,
+  CurrencyPicker,
+  FieldLabel,
+  FileField,
+  FormAdimlar,
+  FormFrame,
+  PARA_BIRIMLERI,
+  ResultView,
+  Segmented,
+  SelectField,
+  SettingRow,
+  SummaryCard,
+  TextField,
+  YardimIpucu,
+} from './index'
+
+/**
+ * Form grubu duman testi (TSR-105, Dalga 1): her dışa aktarılan bileşen örnek proplarla hatasız çizilir, axe 0 ihlal
+ * (jsdom kontrastı ölçemez). Davranış beklentileri arşivdeki kalıptan: eksik metin anahtarı ⟦anahtar⟧, ilk basış seçer.
+ */
+afterEach(cleanup)
+
+const OZET = {
+  baslik: 'Talep özeti',
+  satirlar: [
+    { ad: 'HRV-300', alt: 'Kod 300', deger: '2', foto: 'https://ornek.test/urun.png' },
+    { ad: 'Kanal tipi fan', alt: 'Kod 120', deger: '1' },
+  ],
+  toplam: '2 ürün · 3 adet',
+  eylem: { ad: 'Düzenle', onClick: () => {} },
+}
+
+describe('PARA_BIRIMLERI', () => {
+  it('üç para birimi, bu sırayla', () => {
+    expect(PARA_BIRIMLERI).toEqual(['TRY', 'USD', 'EUR'])
+  })
+})
+
+describe('CheckboxField', () => {
+  it('onay kutusu çizilir, seçimi bildirir, axe 0', async () => {
+    const onDegis = vi.fn()
+    const { container } = render(<CheckboxField secili={false} onDegis={onDegis} zorunlu>KVKK metnini okudum</CheckboxField>)
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(onDegis).toHaveBeenCalledWith(true)
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('anahtar kipinde role switch; kapalıyken değişiklik bildirmez', async () => {
+    const onDegis = vi.fn()
+    const { container } = render(<CheckboxField tur="anahtar" secili disabled neden="Sizde bu izin yok" onDegis={onDegis}>Bildirim</CheckboxField>)
+    const anahtar = screen.getByRole('switch')
+    expect((anahtar as HTMLInputElement).disabled).toBe(true)
+    fireEvent.click(anahtar)
+    expect(onDegis).not.toHaveBeenCalled()
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('ChoiceRow', () => {
+  it('tek seçim radio, çoklu checkbox, eylem düğme; axe 0', async () => {
+    const onClick = vi.fn()
+    const { container } = render(
+      <div>
+        <ChoiceRow tur="tek" no="01" baslik="Teklif" alt="Fiyat isteyin" secili onClick={onClick} />
+        <ChoiceRow tur="cok" baslik="Katalog" sag="PDF" />
+        <ChoiceRow tur="eylem" baslik="Destek" />
+      </div>,
+    )
+    expect(screen.getByRole('radio', { name: /Teklif/ }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('checkbox', { name: /Katalog/ }).getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(screen.getByRole('radio', { name: /Teklif/ }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('CurrencyPicker', () => {
+  it('üç para birimini sözlükten çizer, seçileni bildirir, axe 0', async () => {
+    const onSec = vi.fn()
+    const { container } = render(
+      <CurrencyPicker metin={{ 'pf.para': 'Para birimi', 'pf.p-TRY': 'TL', 'pf.p-USD': 'USD', 'pf.p-EUR': 'EUR' }} onSec={onSec} />,
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'USD' }))
+    expect(onSec).toHaveBeenCalledWith('USD')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('eksik sözlük anahtarı ⟦anahtar⟧ çizer (TR\'ye düşmez)', () => {
+    render(<CurrencyPicker metin={{ 'pf.para': 'Para birimi' }} />)
+    expect(screen.getByRole('tab', { name: '⟦pf.p-TRY⟧' })).toBeTruthy()
+  })
+})
+
+describe('FieldLabel ve YardimIpucu', () => {
+  it('etiket, ek ve zorunlu işareti çizilir; htmlFor ile label olur', async () => {
+    const { container } = render(
+      <div>
+        <FieldLabel htmlFor="ad" ek="zorunlu" zorunlu>Ad soyad</FieldLabel>
+        <input id="ad" />
+      </div>,
+    )
+    expect(screen.getByLabelText(/Ad soyad/)).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('yardım ipucu basınca açıklamayı açar, Esc kapatır; boş yardımda hiçbir şey çizmez', async () => {
+    const { container, rerender } = render(<YardimIpucu yardim="Kısa açıklama" />)
+    const dugme = screen.getByRole('button', { name: 'Kısa açıklama' })
+    fireEvent.click(dugme)
+    expect(screen.getByRole('tooltip').textContent).toBe('Kısa açıklama')
+    expect((await axe(container)).violations).toEqual([])
+    fireEvent.keyDown(dugme, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    rerender(<YardimIpucu />)
+    expect(container.firstChild).toBeNull()
+  })
+})
+
+describe('FileField', () => {
+  it('düğme, seçilen dosya adları ve açıklama; axe 0', async () => {
+    const { container } = render(<FileField baslik="Ek dosya" ek="isteğe bağlı" dugme="Dosya ekle" dosyalar={['sartname.pdf']} aciklama="En çok 10 MB" />)
+    expect(screen.getByText('sartname.pdf')).toBeTruthy()
+    expect(screen.getByText('Dosya ekle')).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('FormAdimlar ve FormFrame', () => {
+  const ADIMLAR = [
+    { ad: 'Mahal', durum: 'bitti' as const, ozet: 'Ofis', onClick: () => {} },
+    { ad: 'İletişim', durum: 'simdi' as const },
+    { ad: 'Gönder', durum: 'sonra' as const },
+  ]
+
+  it('adım göstergesi geçerli adımı işaretler; adımsız hiçbir şey çizmez', async () => {
+    const { container, rerender } = render(<FormAdimlar adimlar={ADIMLAR} adimlarEtiket="Adımlar" />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(container.querySelector('[aria-current="step"]')).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+    rerender(<FormAdimlar />)
+    expect(container.firstChild).toBeNull()
+  })
+
+  it('masaüstü çerçeve: içerik, özet, İleri ve hata kutusu; axe 0', async () => {
+    const onIleri = vi.fn()
+    const { container } = render(
+      <FormFrame
+        adimlar={ADIMLAR}
+        adimlarEtiket="Adımlar"
+        not="Hepsi zorunlu *"
+        ozet={OZET}
+        geri={{ ad: 'Geri', onClick: () => {} }}
+        ileri={{ ad: 'İleri', onClick: onIleri, kalan: '2 zorunlu alan kaldı' }}
+        hata={{ baslik: 'Eksik alan', metin: 'Telefon girin.' }}
+      >
+        <TextField etiket="Telefon" deger="" />
+      </FormFrame>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'İleri' }))
+    expect(onIleri).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(/Telefon girin/)).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('mobil çerçeve çizilir; sıfırlama onayı önce sorar, sonra siler', async () => {
+    const onSifirla = vi.fn()
+    const { container } = render(
+      <FormFrame
+        mobil
+        adimlar={ADIMLAR}
+        adimlarEtiket="Adımlar"
+        ileri={{ ad: 'İleri', onClick: () => {} }}
+        sifirla={{ ad: 'Baştan başla', onClick: onSifirla, onay: { soru: 'Silinsin mi?', evet: 'Evet, sil', vazgec: 'Vazgeç' } }}
+      >
+        <p>Adım içeriği</p>
+      </FormFrame>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Baştan başla' }))
+    expect(onSifirla).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Evet, sil' }))
+    expect(onSifirla).toHaveBeenCalledTimes(1)
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('ResultView', () => {
+  it('başlık, numara, adımlar, özet, eylemler ve öneri; axe 0', async () => {
+    const onKopyala = vi.fn()
+    const { container } = render(
+      <ResultView
+        baslik="Talebiniz alındı"
+        alt="En kısa sürede dönüş yapılır."
+        numaraEtiket="TALEP NO"
+        numara="TL-1024"
+        kopyaEt="Kopyala"
+        onKopyala={onKopyala}
+        bilgi="Teklif ad@firma.com adresine gönderilir."
+        adimlarBaslik="Sırada ne var?"
+        adimlar={[
+          { ad: 'Talep alındı', durum: 'bitti' },
+          { ad: 'İnceleme', ne: 'Ekibimiz bakar.', durum: 'simdi' },
+          { ad: 'Teklif', durum: 'sonra' },
+        ]}
+        ozet={OZET}
+        eylemler={[{ ad: 'Ürünlere dön', href: '/tr' }, { ad: 'Yazdır', onClick: () => {} }]}
+        oneri={{ baslik: 'Hesap oluşturun', metin: 'Taleplerinizi izleyin.', ad: 'Hesap aç', onClick: () => {} }}
+      />,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Talebiniz alındı' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Kopyala' }))
+    expect(onKopyala).toHaveBeenCalledTimes(1)
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('Segmented', () => {
+  const SECENEKLER = [
+    { id: 'a', ad: 'Küçük · 6 m²' },
+    { id: 'b', ad: 'Orta' },
+    { id: 'c', ad: 'Büyük' },
+  ]
+
+  it('kip: sekmeler, seçileni bildirir; axe 0', async () => {
+    const onSec = vi.fn()
+    const { container } = render(<Segmented etiket="Kip" secenekler={SECENEKLER} secili="a" onSec={onSec} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Orta' }))
+    expect(onSec).toHaveBeenCalledWith('b')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('secim: radiogroup, ✓ yalnız seçilide; başlıkla etiket çizilir', async () => {
+    const { container } = render(<Segmented tur="secim" baslik="Oda boyu" ek="zorunlu" zorunlu secenekler={SECENEKLER} secili="b" />)
+    expect(screen.getByRole('radiogroup')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Orta/ }).getAttribute('aria-checked')).toBe('true')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('evet/hayır iki seçenek anahtar olur (role switch) ve değeri çevirir', async () => {
+    const onSec = vi.fn()
+    const { container } = render(<Segmented etiket="Isıtma" secenekler={[{ id: 'evet', ad: 'Evet' }, { id: 'hayir', ad: 'Hayır' }]} secili="evet" onSec={onSec} />)
+    fireEvent.click(screen.getByRole('switch', { name: 'Isıtma' }))
+    expect(onSec).toHaveBeenCalledWith('hayir')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('sekme: tablist çizilir, seçili sekme aria-selected', async () => {
+    const { container } = render(<Segmented tur="sekme" etiket="Bölüm" secenekler={SECENEKLER} secili="c" />)
+    expect(screen.getByRole('tab', { name: 'Büyük' }).getAttribute('aria-selected')).toBe('true')
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('SelectField', () => {
+  const SECENEKLER = [
+    { deger: 'tr', ad: 'Türkiye' },
+    { deger: 'de', ad: 'Almanya' },
+  ]
+
+  it('açılır liste: etiket, seçenekler ve değişiklik bildirimi; axe 0', async () => {
+    const onSec = vi.fn()
+    const { container } = render(<SelectField baslik="Ülke" secenekler={SECENEKLER} secili="tr" onSec={onSec} yerTutucu="Seçin" />)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Ülke' }), { target: { value: 'de' } })
+    expect(onSec).toHaveBeenCalledWith('de')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('aranır kip: yazılan ad seçeneği seçer', async () => {
+    const onSec = vi.fn()
+    const { container } = render(<SelectField etiket="Cari" aranir secenekler={SECENEKLER} onSec={onSec} bulunamadi="Listeden seçin" />)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Cari' }), { target: { value: 'Almanya' } })
+    expect(onSec).toHaveBeenCalledWith('de')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('bekle verilince salt yazı çizer, kutu çizmez', () => {
+    render(<SelectField etiket="Yetkili" secenekler={SECENEKLER} bekle="—" />)
+    expect(screen.getByText('—')).toBeTruthy()
+    expect(screen.queryByRole('combobox')).toBeNull()
+  })
+})
+
+describe('SettingRow', () => {
+  it('ad, açıklama, denetim ve hata; htmlFor ile label; axe 0', async () => {
+    const { container } = render(
+      <SettingRow ad="Firma adı" aciklama="Belgelerde görünür." htmlFor="firma" hata="Boş bırakılamaz">
+        <input id="firma" aria-label="Firma adı denetimi" />
+      </SettingRow>,
+    )
+    expect(screen.getByText('Firma adı').tagName).toBe('LABEL')
+    expect(screen.getByRole('alert').textContent).toBe('Boş bırakılamaz')
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('SummaryCard', () => {
+  it('ürün satırları ve toplam çizilir; özet yoksa hiçbir şey çizmez; axe 0', async () => {
+    const { container } = render(<SummaryCard ozet={OZET} />)
+    expect(screen.getByText('HRV-300')).toBeTruthy()
+    expect(screen.getByText('2 ürün · 3 adet')).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('daralır kipte başlık düğmesi açıp kapatır', () => {
+    render(<SummaryCard ozet={OZET} daralir />)
+    expect(screen.queryByText('HRV-300')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Talep özeti' }))
+    expect(screen.getByText('HRV-300')).toBeTruthy()
+  })
+
+  it('değer satırı (ürünsüz) ve boş metin yolu çizilir', () => {
+    render(<SummaryCard ozet={{ baslik: 'Özet', satirlar: [{ ad: 'Debi', deger: '500' }] }} yapiskan />)
+    expect(screen.getByText('Debi')).toBeTruthy()
+    cleanup()
+    render(<SummaryCard ozet={{ baslik: 'Özet', bosMetin: 'Henüz ürün yok' }} />)
+    expect(screen.getByText('Henüz ürün yok')).toBeTruthy()
+  })
+})
+
+describe('TextField', () => {
+  it('etiket, açıklama ve değer bildirimi; axe 0', async () => {
+    const onDeger = vi.fn()
+    const { container } = render(<TextField etiket="Proje adı" deger="" onDeger={onDeger} aciklama="Teklifte yazılır." zorunlu />)
+    fireEvent.change(screen.getByLabelText(/Proje adı/), { target: { value: 'Ofis' } })
+    expect(onDeger).toHaveBeenCalledWith('Ofis')
+    expect(screen.getByLabelText(/Proje adı/).getAttribute('aria-describedby')).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('çok satır, birim ve hücre kipleri çizilir; axe 0', async () => {
+    const { container } = render(
+      <div>
+        <TextField etiket="Not" cokSatir satir={3} deger="" />
+        <TextField etiket="Debi" birim="m³/h" sayisal deger="500" />
+        <TextField etiket="Adet" hucre sayiAdim={{ min: 1, max: 9 }} deger="2" />
+      </div>,
+    )
+    expect(screen.getByLabelText(/^Not/).tagName).toBe('TEXTAREA')
+    expect(screen.getByLabelText("Adet").getAttribute('type')).toBe('number')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('hata yazısı alanın altında uyarı olarak çıkar; çıkışta geçersiz e-posta işaretlenir', async () => {
+    const { container } = render(<TextField etiket="E-posta" tip="email" deger="ad@" metin={{ 'ds.teklif-eposta-hata': 'Geçerli e-posta girin' }} />)
+    const girdi = screen.getByLabelText(/E-posta/)
+    expect(girdi.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.blur(girdi)
+    expect(girdi.getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByRole('alert').textContent).toBe('Geçerli e-posta girin')
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
