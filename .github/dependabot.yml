@@ -174,6 +174,11 @@ updates:
       - dependency-name: 'eslint-config-next'
         update-types: ['version-update:semver-major']
 
+  # Yeni site (ALT-261, apps/site): AYRI GİRDİ YOK. Kök girdi (/) pnpm-workspace.yaml üyelerinin package.json'larını
+  # da okur (dependabot-core npm_and_yarn file_fetcher: pnpm_workspace_package_jsons); alt dizin girdisi pnpm
+  # çalışma alanında desteklenmez ("Updating workspaces from inside a workspace subdirectory is not supported").
+  # Kökün ignore kuralları apps/site için de geçerli (ALT-261 denetçi B2).
+
   # İş akışlarındaki aksiyonlar — 2026-09-22'den beri SHA + sürüm yorumuyla sabitli (#1307,
   # cetvel §12, INV-AKSIYON-SHA-1); bot SHA'yı ve yorumu birlikte günceller.
   - package-ecosystem: github-actions

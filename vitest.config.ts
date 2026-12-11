@@ -75,7 +75,9 @@ export default defineConfig({
     // Burada kalsaydı `ci`'nin Test adımı onu sunucusuz toplayıp kırmızı verirdi.
     // Eskiden buradaydı ve `describe.skipIf` ile SIFIR test topluyordu — yani
     // kilit hiç koşmadı ve kontrol listesinde yeşil göründü.
-    exclude: ['**/node_modules/**', '**/dist/**', 'tests/e2e/empirical_*.test.ts', 'tests/smoke/**', ...dunyaDurumu.exclude],
+    // `apps/**` yeni sitedir (ALT-261): kendi Vitest'i var (`apps/site/vitest.config.ts`, Next 16 ve kendi `@` yolu),
+    // koştuğu yer `.github/workflows/yeni-site.yml`. Kök toplasaydı yanlış takma adla çözülür ve iki kez koşardı.
+    exclude: ['**/node_modules/**', '**/dist/**', 'tests/e2e/empirical_*.test.ts', 'tests/smoke/**', 'apps/**', ...dunyaDurumu.exclude],
     ...(dunyaDurumu.include ? { include: dunyaDurumu.include } : {}),
     ...(shardInclude ? { include: shardInclude } : {}),
     // Use threads pool (default) for better stability on Windows/CI

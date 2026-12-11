@@ -107,6 +107,12 @@ const VITEST_DISI: Array<{ desen: RegExp; neden: string; yer: string; kanit: str
     yer: 'vitest.smoke.config.ts (pnpm test:ssr-smoke) ve ssr-duman-alarmi.yml',
     kanit: ['vitest.smoke.config.ts', '.github/workflows/ssr-duman-alarmi.yml'],
   },
+  {
+    desen: /^apps\//,
+    neden: 'yeni site (ALT-261) ayrı uygulamadır: Next 16, kendi @ takma adı ve kendi Vitest yapılandırması; kök toplasaydı yanlış takma adla çözerdi',
+    yer: 'apps/site/vitest.config.ts, .github/workflows/yeni-site.yml işinde (her PR)',
+    kanit: ['apps/site/vitest.config.ts', '.github/workflows/yeni-site.yml'],
+  },
 ]
 
 function git(args: string[]): string {
@@ -609,7 +615,7 @@ describe('INV-TEST-KOSU-1 — her test dosyası bir yerde koşar, çıkan testin
     // Çift yıldızla başlayan süzgeç YALNIZ bağımlılık ve derleme çıktısı içindir; başka her biri (ör. belirli bir test dosyası adı) BELGESİZ dosya dışlamasıdır.
     expect(statik.filter((g) => g.startsWith('**/')).sort()).toEqual(['**/dist/**', '**/node_modules/**'])
     const dosyaGlobu = statik.filter((g) => !g.startsWith('**/'))
-    expect(dosyaGlobu.sort()).toEqual(['tests/e2e/empirical_*.test.ts', 'tests/smoke/**'])
+    expect(dosyaGlobu.sort()).toEqual(['apps/**', 'tests/e2e/empirical_*.test.ts', 'tests/smoke/**'])
     for (const v of VITEST_DISI) {
       const dosyalar = testDosyalari().filter((d) => v.desen.test(d))
       expect(dosyalar.length, `${v.desen} hiçbir dosyayla eşleşmiyor (tablo bayat)`).toBeGreaterThan(0)

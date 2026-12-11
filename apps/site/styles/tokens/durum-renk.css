@@ -1,0 +1,31 @@
+/* Durum renkleri — tek yer (12-03 f-59 OPS-540, Recep onaylı; f-60: renk.css marka kaynağıdır, yeni değer yazılmaz → ayrı dosya, K40). Teklif durum renkleri — 10 durum, her biri dolu zemin + üstündeki yazı (kontrast ölçüldü, en düşük 5.21:1 kabul). Marka rengi değildir; petrol ve kiremit (turuncu) durum rengi olarak kullanılmaz.
+ * Kod adı → anahtar eşlemesi tek yerde: VHBelge.DURUM_RENK (belge.js). [data-durum] öğesi --d / --d-yazi alır; rozet, pano sütunu, pay çubuğu, süzgeç noktası bunu okur. */
+:root{
+  --durum-talep:oklch(0.48 0.16 300); /* @kind color */ --durum-talep-yazi:hsl(0 0% 100%); /* @kind color */ /* mor · 7.05 */
+  --durum-taslak:oklch(0.50 0.01 250); /* @kind color */ --durum-taslak-yazi:hsl(0 0% 100%); /* @kind color */ /* gri · 5.99 */
+  --durum-onay:oklch(0.83 0.14 95); /* @kind color */ --durum-onay-yazi:oklch(0.25 0.03 95); /* @kind color */ /* sarı · 9.49 */
+  --durum-gonderildi:oklch(0.50 0.15 260); /* @kind color */ --durum-gonderildi-yazi:hsl(0 0% 100%); /* @kind color */ /* mavi · 6.12 */
+  --durum-kabul:oklch(0.52 0.13 145); /* @kind color */ --durum-kabul-yazi:hsl(0 0% 100%); /* @kind color */ /* yeşil · 5.21 */
+  --durum-siparis:oklch(0.40 0.09 155); /* @kind color */ --durum-siparis-yazi:hsl(0 0% 100%); /* @kind color */ /* koyu yeşil · 8.82 */
+  --durum-ret:oklch(0.50 0.17 25); /* @kind color */ --durum-ret-yazi:hsl(0 0% 100%); /* @kind color */ /* kırmızı · 6.55 */
+  --durum-iptal:oklch(0.36 0.005 250); /* @kind color */ --durum-iptal-yazi:hsl(0 0% 100%); /* @kind color */ /* koyu gri · 10.86 */
+  --durum-suresi:oklch(0.45 0.13 350); /* @kind color */ --durum-suresi-yazi:hsl(0 0% 100%); /* @kind color */ /* bordo · 8.01 */
+  --durum-yerine:oklch(0.88 0.02 250); /* @kind color */ --durum-yerine-yazi:oklch(0.30 0.02 250); /* @kind color */ /* açık gri-mavi · 9.50 */
+}
+[data-durum="talep"]{--d:var(--durum-talep);--d-yazi:var(--durum-talep-yazi)}
+[data-durum="taslak"]{--d:var(--durum-taslak);--d-yazi:var(--durum-taslak-yazi)}
+[data-durum="onay_bekliyor"]{--d:var(--durum-onay);--d-yazi:var(--durum-onay-yazi)}
+[data-durum="gonderildi"]{--d:var(--durum-gonderildi);--d-yazi:var(--durum-gonderildi-yazi)}
+[data-durum="kabul"]{--d:var(--durum-kabul);--d-yazi:var(--durum-kabul-yazi)}
+[data-durum="kismi_siparis"],[data-durum="siparise_dondu"],[data-durum="is_emrine_dondu"]{--d:var(--durum-siparis);--d-yazi:var(--durum-siparis-yazi)}
+[data-durum="kayip"]{--d:var(--durum-ret);--d-yazi:var(--durum-ret-yazi)}
+[data-durum="iptal"]{--d:var(--durum-iptal);--d-yazi:var(--durum-iptal-yazi)}
+[data-durum="suresi_doldu"]{--d:var(--durum-suresi);--d-yazi:var(--durum-suresi-yazi)}
+[data-durum="eski_surum"]{--d:var(--durum-yerine);--d-yazi:var(--durum-yerine-yazi)}
+
+/* f-64 (görünüş turu 7j): Tahsilat yaşlandırma payı — vade bandı, aynı 10 renkten (yeni değer yok) */
+[data-durum="yas-gelmemis"]{--d:var(--durum-kabul);--d-yazi:var(--durum-kabul-yazi)}
+[data-durum="yas-g30"]{--d:var(--durum-onay);--d-yazi:var(--durum-onay-yazi)}
+[data-durum="yas-g60"]{--d:var(--durum-ret);--d-yazi:var(--durum-ret-yazi)}
+[data-durum="yas-g90"]{--d:var(--durum-suresi);--d-yazi:var(--durum-suresi-yazi)}
+[data-durum="yas-g90p"]{--d:var(--durum-iptal);--d-yazi:var(--durum-iptal-yazi)}
