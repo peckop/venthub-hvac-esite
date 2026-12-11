@@ -17,12 +17,13 @@ import { PANEL_GRUBU, SAYFALAR, VITRIN_SAYFALARI } from './sayfalar'
 
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app')
 
-/** `app/` altındaki bütün page.tsx dosyalarının `app/`'e göreli yolları (ileri eğik çizgiyle). */
+/** `app/` altındaki bütün sayfa dosyalarının (page.tsx, .ts, .jsx, .js) `app/`'e göreli yolları (ileri eğik çizgiyle). */
 function sayfaDosyalari(dizin: string, onek = ''): string[] {
   return readdirSync(dizin, { withFileTypes: true }).flatMap((g) => {
     const goreli = onek ? `${onek}/${g.name}` : g.name
     if (g.isDirectory()) return sayfaDosyalari(path.join(dizin, g.name), goreli)
-    return g.name === 'page.tsx' ? [goreli] : []
+    // Next.js varsayılan sayfa uzantıları (pageExtensions: tsx, ts, jsx, js) dördü de sayfa sayılır.
+    return /^page\.(tsx|ts|jsx|js)$/.test(g.name) ? [goreli] : []
   })
 }
 

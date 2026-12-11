@@ -61,8 +61,8 @@ migration tek (`supabase/migrations/`, birleşince prod'a otomatik, kural 13); f
 **Y4 — Kök kapılar yeni uygulamayı taramaz, yeni uygulamanın kendi kapısı her PR'da koşar.**
 - Dışlama: kök `tsconfig.json` `exclude: apps`; kök ESLint `ignores: apps/**`; kök Vitest `exclude: apps/**` (`include` EKLENMEZ: eklenirse `supabase/functions`, `tests/e2e` ve
   `e2e/` testleri sessizce düşer, INV-TEST-KOSU-1); canlı imaj kök `.dockerignore`'da `apps`; `test-kosu-kapsami` `VITEST_DISI` tablosunda `apps/**` satırı.
-- Kapı: `.github/workflows/yeni-site.yml` tek iş, her PR'da ve master'a itmede: `tsc -p apps/site/tsconfig.json --noEmit`, ESLint (`--max-warnings 0`, yapılandırma `apps/site/eslint.config.mjs`),
-  Vitest, `next build`. `paths:` filtresi YOK, bilinçli: elle yazılmış yol listesi derleme grafiğini yansıtmaz; zorunlu iş filtreyle ilgisiz PR'ı kilitler ya da atlatılır.
+- Kapı: `.github/workflows/yeni-site.yml` iki iş (`yeni-site`, `tarayici`), her PR'da ve master'a itmede. `yeni-site`: `tsc -p apps/site/tsconfig.json --noEmit`, ESLint (`--max-warnings 0`, yapılandırma `apps/site/eslint.config.mjs`),
+  Vitest, `next build`. `tarayici`: derlenmiş uygulamada gerçek tarayıcıda axe (Y22 madde 2). `paths:` filtresi YOK, bilinçli: elle yazılmış yol listesi derleme grafiğini yansıtmaz; zorunlu iş filtreyle ilgisiz PR'ı kilitler ya da atlatılır.
   Kurulum `--ignore-scripts` (kök `postinstall`'ın tam tsc'si koşmasın). `permissions: contents: read` zorunlu (depo PUBLIC); self-hosted runner YOK.
 - `yayin-imaji.yml` PR süzgecinde `pnpm-lock.yaml`, `pnpm-workspace.yaml` ve `apps/**` vardır: kilide `apps/site` girdiren PR canlı imajı PR'da derler.
 - Dependabot kök girdiden gelir (çalışma alanı üyesi için ayrı girdi pnpm'de desteklenmez).
@@ -281,7 +281,7 @@ Ek: sabotaj kanıtı olmayan kapı kör sayılır (`belge-yonetimi-standard.md` 
 **Dalga 0 başlar:** OPS planı onaylamış (10 Aralık, yapıldı), K20 verilmiş (yapıldı), BELLEK uyarısı yok ya da OPS `pnpm install` için onay vermiş. Dalga 0'ın ilk PR'ı kök ayırmadır (Y4) ve sabotaj kanıtı olmadan yeni uygulama kodu yazılmaz.
 
 **Dalga 1 başlar** (dört departman paralel): Dalga 0 teslimi önizlemede açık ve CI'da yeşil; bu cetvel birleşmiş; K2 sonucu belli (yapıldı); K1, K3, K12, K13 ve K18 kararları verilmiş (**hepsi §4'te**; K1 ERP-2'yi, K13 yetki tohumunu belirler); Dalga 1 kartları dört departmanın panosunda açık ve her kartta `YÖNTEM:` ile `KAYNAK/CETVEL:` satırı var.
-Dalga 0 teslim kalemleri ve bugünkü hâl: iki kabuk ve panel kapısı VAR; dil öneki VAR; rota modülü VAR (tohumdan); birleşik sözlük VAR; token'lar VAR; tazeleme ucu VAR; `yeni-site.yml` ve imaj hattı VAR; önizleme açıldı (OPS-709 kaydı); bu cetvel VAR; **çıplak oturum formu YOK**, **tarayıcı işi YOK**, **görsel fark eşiği YOK**, **`@sentry/nextjs` (Sentry 11, ALT-46) `apps/site/package.json`'da YOK**.
+Dalga 0 teslim kalemleri ve bugünkü hâl: iki kabuk ve panel kapısı VAR; dil öneki VAR; rota modülü VAR (tohumdan); birleşik sözlük VAR; token'lar VAR; tazeleme ucu VAR; `yeni-site.yml` ve imaj hattı VAR; önizleme açıldı (OPS-709 kaydı); bu cetvel VAR; **çıplak oturum formu YOK**, tarayıcı işi yalnız axe maddesiyle VAR (Y22 madde 2), **görsel fark eşiği YOK**, **`@sentry/nextjs` (Sentry 11, ALT-46) `apps/site/package.json`'da YOK**.
 
 **Dalga 2 başlar:** Katalog M3 (tetikler), ERP-1 ve ERP-2 Recep sözüyle birleşmiş ve tip dosyası aynı saatte yenilenmiş; K19 stok kuralı bu cetvele yazılmış (karar henüz verilmediği için yazılamadı; §8). Dalga 2 ve 3'ün başlaması ERP migration'larının birleşmesine bağlıdır; söz gecikirse o departman UI'sız işe (servis, test) kayar.
 
