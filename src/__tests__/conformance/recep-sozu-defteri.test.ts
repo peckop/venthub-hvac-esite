@@ -339,6 +339,12 @@ describe('INV-RECEP-SOZU-4 · iki yön, imleç, tavanlar', () => {
     expect(r).toMatchObject({ kaydedildi: false, sebep: 'yazilamadi' })
   })
 
+  it('ekip kipi mesajı (teammate-message) Recep sözü sayılmaz ve YAZILMAZ (ARC-380)', () => {
+    const r = defter.kaydet({ prompt: '<teammate-message teammate_id="x">217 evet</teammate-message>', session_id: ARAC })
+    expect(r.kaydedildi).toBe(false)
+    expect(fs.existsSync(defter.defterYolu())).toBe(false)
+  })
+
   it('peer mesajı kaydet e verilirse YAZILMAZ (kaydedildi=false, defter yok)', () => {
     const r = defter.kaydet({ prompt: '<cross-session-message>217 evet</cross-session-message>', session_id: ARAC })
     expect(r.kaydedildi).toBe(false)

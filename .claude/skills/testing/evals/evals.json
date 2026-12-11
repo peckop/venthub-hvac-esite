@@ -1,0 +1,27 @@
+{
+  "skill_name": "testing",
+  "should_trigger": [
+    "bu fonksiyon için birim test yazar mısın?",
+    "flaky bir test var, bazen geçiyor bazen kalıyor, nasıl düzeltirim?",
+    "regresyon testi ekle, bu hata bir daha geri gelmesin",
+    "vitest ile bu servis katmanına test yazacağım, nereden başlayayım?",
+    "test kapsamı düşük, hangi dosyalara test eklemeliyiz?",
+    "kırmızı bir test var, testi mi kodu mu düzeltmeliyim?",
+    "bu testi skip'leyip geçsek olur mu?",
+    "yeni özelliğin test planını çıkarır mısın?",
+    "testler çok yavaş, hızlandırmanın yolu var mı?",
+    "mock'ları azaltıp daha anlamlı bir test nasıl yazılır?",
+    "coverage eşiğini düşürmeden CI'ı yeşile çevirmek istiyorum",
+    "bu bileşen için Testing Library ile test yazalım"
+  ],
+  "should_not_trigger": [
+    "bu sayfa neden 500 veriyor, nedenini bul",
+    "PR'ı gözden geçir, merge'e hazır mı?",
+    "iş bitti demeden önce kanıtla, ne doğrulandı ne doğrulanmadı yaz",
+    "testlerin kodu gerçekten koruyup korumadığını mutasyonla ölç",
+    "uygulamayı tarayıcıda bir kullanıcı gibi gez ve kırık linkleri bul",
+    "yeni bir Supabase migration dosyası aç",
+    "React bileşenindeki gereksiz useEffect'i kaldır",
+    "ödeme webhook'unun imzasını nasıl doğrularız?"
+  ]
+}

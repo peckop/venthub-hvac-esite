@@ -1,0 +1,27 @@
+{
+  "skill_name": "typescript-strict",
+  "should_trigger": [
+    "TypeScript'te tip hatası alıyorum, any kullanmadan nasıl çözerim?",
+    "strict modda bu null kontrolünü nasıl yazmalıyım?",
+    "bu @ts-ignore'u kaldırıp doğru tipi vermek istiyorum",
+    "zod ile API cevabını doğrulayıp tipini çıkarmak istiyorum",
+    "unknown ile any arasındaki fark nedir, hangisini kullanmalıyım?",
+    "discriminated union ile bu durum makinesini tipleyelim",
+    "tsconfig'de strict bayraklarını açınca yüzlerce hata çıktı, nasıl ilerleyelim?",
+    "as ile tip zorlama yerine daha güvenli bir yol var mı?",
+    "bu fonksiyonun dönüş tipini doğru çıkarsatmak istiyorum",
+    "dış kaynaktan gelen JSON'u tipli hâle getirmenin doğru yolu nedir?",
+    "generic bir yardımcı fonksiyon yazıyorum, kısıtları nasıl koyayım?",
+    "Record yerine daha dar bir tip kullanmam gerekiyor mu?"
+  ],
+  "should_not_trigger": [
+    "bu React bileşenini server component yapmak istiyorum",
+    "paket sürümünü yükseltmek güvenli mi, canlı kayıttan bak",
+    "yeni bir endpoint'in hata sözleşmesini tasarla",
+    "RLS policy'sini yazar mısın?",
+    "bu Node betiğini ESM'e çevirelim",
+    "PR'daki değişiklikleri incele",
+    "birim test yazar mısın?",
+    "bu sorgu neden yavaş, performansı ölç"
+  ]
+}

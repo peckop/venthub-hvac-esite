@@ -1,0 +1,27 @@
+{
+  "skill_name": "payments-webhooks",
+  "should_trigger": [
+    "İyzico ödeme webhook'unu nasıl güvenli işleriz?",
+    "callback imzasını ham gövde üzerinden doğrulamak istiyorum",
+    "aynı webhook iki kez gelirse siparişi çift işlememek için ne yapmalıyım?",
+    "idempotency anahtarını nasıl tasarlayalım?",
+    "iade akışını yazıyoruz, sipariş durumu geri gitmesin",
+    "ödeme sağlayıcıdan gelen bildirimi atomik olarak tekilleştirmek istiyorum",
+    "webhook replay saldırısına karşı zaman damgası kontrolü nasıl eklenir?",
+    "ödeme başarılı döndü ama webhook gecikti, sipariş durumunu nasıl uzlaştırırım?",
+    "HMAC ile webhook doğrulaması yazar mısın?",
+    "ödeme callback endpoint'inde hangi hataları 200, hangilerini 4xx dönmeliyiz?",
+    "kısmi iade geldiğinde tutar kontrolünü nasıl yaparız?",
+    "ödeme sağlayıcının bildirimini doğrulamadan siparişi ödendi yapıyoruz, ne eksik?"
+  ],
+  "should_not_trigger": [
+    "yeni bir ürün listeleme endpoint'i tasarla",
+    "tablolara RLS policy'si yazar mısın?",
+    "depoda sızmış sır var mı tara",
+    "KVKK için kişisel veri saklama süresini belirle",
+    "log ve Sentry izlemesi ekle",
+    "yeni bir migration dosyası aç",
+    "birim test yazar mısın?",
+    "bu bileşenin tipini düzelt"
+  ]
+}

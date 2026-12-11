@@ -17,6 +17,7 @@
 const ZARFLAR = [
   ['task-notification', 'gorev-bildirimi'],
   ['cross-session-message', 'pencere-mesaji'],
+  ['teammate-message', 'pencere-mesaji'],
   ['agent-message', 'alt-ajan'],
   ['scheduled-task', 'zamanlanmis-gorev'],
   ['ci-monitor-event', 'ci-olayi'],

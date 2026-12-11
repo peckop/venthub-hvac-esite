@@ -1,0 +1,96 @@
+{
+  "damga": "2026-12-11T21:20:05.339Z",
+  "etiket": "ytn72-a",
+  "model": "claude-haiku-4-5",
+  "modelKaynagi": "beyan (--model=), koşucu doğrulamadı",
+  "baglam": "alt ajan oturum bağlamı (skill listesi/araçlar olabilir); claude -p sade bağlamından farklı",
+  "arkaUc": "alt-ajan",
+  "kuru": false,
+  "ornek": null,
+  "agaclar": [
+    {
+      "agac": ".claude/skills",
+      "skill": 79,
+      "sinavli": 57,
+      "sinavsiz": [
+        "api-design",
+        "bug-hunter",
+        "chimera",
+        "data-governance",
+        "database-migrations",
+        "debugging",
+        "git-flow",
+        "incremental-implementation",
+        "mnemosyne",
+        "multi-agent",
+        "node-modern",
+        "observability",
+        "payments-webhooks",
+        "prompt-engineering",
+        "refactor-planner",
+        "security-scanner",
+        "tech-stack",
+        "testing",
+        "typescript-strict",
+        "web-performance",
+        "web-platform-baseline",
+        "wrongstack-mailbox-mcp"
+      ]
+    }
+  ],
+  "istek": 57,
+  "sonuclar": [
+    {
+      "ad": "design-pencere",
+      "durum": "GECTI",
+      "tetik": {
+        "dogru": 12,
+        "toplam": 12,
+        "oran": 1
+      },
+      "tetiklemez": {
+        "dogru": 8,
+        "toplam": 8,
+        "oran": 1
+      },
+      "olcemedi": 0,
+      "yanlis": 0,
+      "dogru": 20,
+      "tur": 1,
+      "agac": ".claude/skills"
+    },
+    {
+      "ad": "react-modern",
+      "durum": "GECTI",
+      "tetik": {
+        "dogru": 11,
+        "toplam": 12,
+        "oran": 0.917
+      },
+      "tetiklemez": {
+        "dogru": 8,
+        "toplam": 8,
+        "oran": 1
+      },
+      "olcemedi": 0,
+      "yanlis": 1,
+      "dogru": 19,
+      "tur": 1,
+      "agac": ".claude/skills"
+    }
+  ],
+  "ozet": {
+    "toplam": 2,
+    "gecti": 2,
+    "dustu": 0,
+    "olcemedi": 0,
+    "cikis": 0
+  },
+  "sureSaniye": 0,
+  "maliyet": {
+    "girisJetonu": null,
+    "cikisJetonu": null,
+    "usd": null,
+    "not": "Alt ajan kipi jeton kullanimini bildirmez -> OLCULEMEDI"
+  }
+}
