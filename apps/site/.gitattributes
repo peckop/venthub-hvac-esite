@@ -1,0 +1,4 @@
+# Üretilmiş sözlük çıktıları (scripts/sozluk-birlestir.mjs): her platformda LF. Kök .gitattributes `text=auto` yazar ve
+# Windows'ta CRLF'ye çevirirdi; kapı testi özetleri LF'ye çevirerek de karşılaştırır, bu satır ikinci savunmadır.
+i18n/sozluk/*.ts text eol=lf
+i18n/sozluk/*.json text eol=lf
