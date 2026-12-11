@@ -132,7 +132,7 @@ const EK_GOVDE = {
   ],
   // ALT-268 (ALT-267 öz-değerlendirmesi, OPS kabulü 2026-12-11): açık PR dalına push yasağı ALTYAPI'da üç kez çiğnendi
   // (10-07 #1747, 10-14, 12-11); kural yalnız müdüre yüklü filo-ortak.md'deydi. HARİTA'nın CLAUDE_MD_SIGORTA kalıbı, talimat
-  // dosyası yüklenen çalışana uyarlandı: apps/site paket komutları (yeni sitenin kendi vitest, tsc, eslint) kök yasağına girmez.
+  // dosyası yüklenmeyen çalışana uyarlandı; yerel komut yasağında istisna yok (apps/site dahil). Commit cümlesi yalnız uygulayıcıda.
   ...Object.fromEntries(['arastirmaci', 'curutucu', 'dogrulayici', 'uygulayici'].map((tur) => [`ALTYAPI/${tur}`, [altyapiCalisanSatiri(tur)]])),
 }
 
