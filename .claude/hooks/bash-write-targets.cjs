@@ -47,7 +47,10 @@ function parcala(segment) {
   // (ARC-398/399). Kısmen tırnaklı (`''>x`, `'2'>x`, `>"x"`) gerçek işleçtir. İşleç gibi başlayan literal sözcüğe
   // QUOTED_ISARET önü konur; önek hiçbir işleç desenine uymaz, ekle() yola yazarken soyar.
   const it = () => {
-    tokenlar.push(tirnakli && !disarida && /^(?:\d*[<>]|&>)/.test(cari) ? QUOTED_ISARET + cari : cari)
+    // ARC-401 (denetçi): kısmen tırnaklı `<'&'` / `<">"` bash'te `<` + dosya adı `&` demektir (işlenen AYNI sözcükte); ham `<&` gibi
+    // ayrık işleç sayılırsa sıradaki komut adı işlenen sanılıp atılır. Sona işaret konur: bitişik biçim olur, işlenen aramaz.
+    const kismenGirdi = tirnakli && disarida && /^[({]*\d*<[&>]$/.test(cari)
+    tokenlar.push(tirnakli && !disarida && /^(?:\d*[<>]|&>)/.test(cari) ? QUOTED_ISARET + cari : kismenGirdi ? cari + QUOTED_ISARET : cari)
     cari = ''
     tirnakli = false
     disarida = false
@@ -453,6 +456,10 @@ const ONEK_DEGERLI = /^-[A-Za-z]*[ughprtCDRTU]$/
  * Komut adının önündeki `(`, `{`, then/do/else/if, `VAR=x`, sudo/env/time soyulur; girdi yönlendirmeleri (`<<EOF`, `< dosya`)
  * atılır. Geri dönen dizinin ilk sözcüğü gerçek komuttur. Sonda `)`/`}` yalnız başta `(`/`{` varsa soyulur.
  */
+// ARC-401: işlenen alan AYRIK girdi işleçleri: `<`, `<<`, `<<<`, `<<-` ve fd kopyası `<&`, okuma-yazma `<>` (`<& 3`, `<> f`). Bitişik biçimler
+// (`<&3`, `<>f`, `<x`) tek jetondur, ayrı işlenen aramaz.
+const GIRDI_AYRIK = /^\d*(?:<{1,3}-?|<[&>])$/
+
 function soy(tokenlar) {
   const t = [...tokenlar]
   let kapanis = false
@@ -476,7 +483,7 @@ function soy(tokenlar) {
         // `exec -a ad cmd`: -a değer alır.
         while (t.length && /^-[a-zA-Z]+$/.test(t[0])) t.splice(0, s === 'exec' && /a$/.test(t[0]) ? 2 : 1)
       }
-    } else if (/^\d*<{1,3}-?$/.test(s)) {
+    } else if (GIRDI_AYRIK.test(s)) {
       // ARC-400: komuttan ÖNCE tırnaksız ayrık girdi yönlendirmesi (`< x sudo rm f`, `0< x exec ...`): işleneniyle birlikte
       // soyulur, önek soyma devam eder. Tırnaklı `"<"` işaretli olduğu için buraya girmez (argüman kalır).
       t.splice(0, 2)
@@ -497,7 +504,7 @@ function soy(tokenlar) {
   for (let i = 0; i < t.length; i++) {
     // Tırnaksız ayrık `<` / `<<` / `0<` işleneniyle birlikte atılır (`cp a .env.local < /dev/null`); tırnaklı `"<"` önekli
     // olduğu için bu desene uymaz ve argüman kalır (`cp a b "<" hedef`, ARC-394 4. tur). Bitişik `<<EOF` / `<dosya` düşer.
-    if (/^\d*<{1,3}-?$/.test(t[i])) i++
+    if (GIRDI_AYRIK.test(t[i])) i++
     else if (!/^\d*<{1,3}\S/.test(t[i]) && t[i] !== '') sonuc.push(t[i])
   }
   // Ayrık kapanış sözcüğü (`(cp a x )`) komut değildir.
