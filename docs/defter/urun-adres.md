@@ -1,6 +1,6 @@
 # URUN defteri: canlı adres şeması ve yönlendirmeler
 
-Sahibi: URUN · Son doğrulama: 2026-12-10 · Cetvel: `docs/standards/departman-defter-standard.md` · Kaynak: OPS-258, URN-158
+Sahibi: URUN · Son doğrulama: 2026-12-11 · Cetvel: `docs/standards/departman-defter-standard.md` · Kaynak: OPS-258, URN-158
 
 Alan: eski Next 15 sitedeki (canlı `venthub.com.tr`) adres şeması, yönlendirme katmanları ve kanonik adres kuralları; yeni siteye geçişte
 308 yönlendirmeyi yazan taraf URUN'dur (A6/A9). Depo herkese açıktır: burada yalnız sayı ve yol vardır, arama verisi ve ticari veri yoktur.
@@ -8,9 +8,16 @@ Sayı yanında "ölçülmedi" yazıyorsa o sayı başka kayıttan devralınmış
 
 ## 1 Ne yaptık
 
-<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:urun-adres etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs urun-adres --yaz · Üretildi: 2026-11-10 -->
+<!-- DEFTER-KANBAN:ne-yaptik BASLA — Kanban'dan üretilir (defter:urun-adres etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs urun-adres --yaz · Üretildi: 2026-12-11 -->
 | Kapanış | Kart | İş | Sahip |
 |---|---|---|---|
+| 2026-12-11 | URN-181 | Eski adres → yeni adres eşleştirme tablosunu Venthub New güncel adreslerinden… | URUN |
+| 2026-12-11 | URN-163 | Eşleştirme tablosundaki 13 [gecici] satırın sahibi | URUN |
+| 2026-12-11 | OPS-698 | K3 rota çakışma kuralı | Recep |
+| 2026-11-13 | URN-86 | Aile EN slug'ı | URUN |
+| 2026-11-13 | URN-85 | 3-C adres şeması açılış PR'ı | URUN |
+| 2026-11-10 | URN-157 | Yeni siteye geçişte eski→yeni adres eşleştirme tablosu + 308 yönlendirme | URUN |
+| 2026-11-10 | SEO-76 | Tek önekli adres şeması yayın öncesi ölçüm | GEO-SEO |
 | 2026-11-09 | URN-160 | Geçiş hazırlığı | URUN |
 | 2026-11-09 | URN-159 | adres-semasi-standard.md 2 Kasım tek önek kararına göre güncelle | URUN |
 | 2026-11-09 | URN-158 | OPS-258 pilot defteri "urun-adres" | URUN |
@@ -18,9 +25,15 @@ Sayı yanında "ölçülmedi" yazıyorsa o sayı başka kayıttan devralınmış
 | 2026-10-10 | SEO-35 | adres şeması karar belgesi | SEO |
 <!-- DEFTER-KANBAN:ne-yaptik BITIS -->
 
+<!-- URET-SAYIM:defter BASLA — docs/plans/rec-300-adres-esleme/uret.mjs --yaz üretir, elle düzenleme -->
+Eşleştirme tablosunun son üretimi: Girdi prototip `adres.json` sha256 `e225071f…90fd42`; CSV 1298 satır (308: 1298, 410: 0), değişmeyen 53, bekleyen 0, eşleşmeyen 2, `[gecici]` 13 (TR 6 + EN 7), site haritası kapsamı 107/107. Ayrıntı `docs/plans/rec-300-adres-esleme/README.md`.
+<!-- URET-SAYIM:defter BITIS -->
+
 | Tarih | İş | Sonuç | Kart |
 |---|---|---|---|
-| 2026-12-10 | Eşleştirme tablosu canlıya geçiş planı için Design'ın 9 Aralık `adres.json`'undan, 10 Aralık canlı DB ve site haritasından yeniden üretildi: 1271 satır (308: 1271, 410: 0), değişmeyen 80, bekleyen 0, eşleşmeyen 2 dilsiz adres. Site haritası 107/107, aktif model 441/441. 38 hedef değişti (Design kategori adları, `bilgi-merkezi` bölüm adı, Vorticel aile sayfası), 29 satır yeni (10 aktifleşen model, sepet/ödeme/giriş). Rehber yazıları adres kuralı gereği aynı adreste kalır. Yönlendirme yazılmadı | Yönlendirme kapısı 0 ihlal; geçici kalan: 15 yazı Design listesinde yok (BLOG), ödeme ve ödeme sonucu adresi, ürün seçici, hesaplayıcı araçları | URN-181 |
+| 2026-12-11 | Tablo kayıtları tek kaynağa bağlandı: üretici `sayim.json`'u ve README ile bu defterdeki `URET-SAYIM` bloklarını aynı sayılardan yazar, `--kontrol` ayrışmayı yakalar. Bayat sayılar düzeldi, `adres-semasi-standard.md` v0.4 (Bilgi Merkezi adresi, #2873'ün sürüm satırı) | Defterde ve README'de sayı elle yazılmaz | URN-185 |
+| 2026-12-11 | Tablo 11 Aralık 19:37 prototip `adres.json`'undan yeniden üretildi (sayılar yukarıdaki blokta). Sepet, ödeme, ödeme sonucu ve giriş kendi adreslerine bağlandı; canlıda yazı olan 18 rehber adresi aynı adreste, yazı olmayan eski adresler listeye gider. ALTYAPI yönlendirme haritasını bu tablodan üretti (442 satır) | #2856 birleşti, ritüel 7/7, yönlendirme kapısı 0 ihlal | URN-181, URN-163 |
+| 2026-12-10 | (Bayat, 11 Aralık'ta yeniden üretildi.) Eşleştirme tablosu Design'ın 9 Aralık `adres.json`'undan, 10 Aralık canlı DB ve site haritasından yeniden üretildi: 1271 satır (308: 1271, 410: 0), değişmeyen 80, bekleyen 0, eşleşmeyen 2 dilsiz adres. Site haritası 107/107, aktif model 441/441. 38 hedef değişti (Design kategori adları, `bilgi-merkezi` bölüm adı, Vorticel aile sayfası), 29 satır yeni (10 aktifleşen model, sepet/ödeme/giriş). Rehber yazıları adres kuralı gereği aynı adreste kalır. Yönlendirme yazılmadı | Yönlendirme kapısı 0 ihlal; geçici kalan: 15 yazı Design listesinde yok (BLOG), ödeme ve ödeme sonucu adresi, ürün seçici, hesaplayıcı araçları | URN-181 |
 | 2026-11-10 | Eski→yeni adres eşleştirme TABLOSU canlı şemadan üretildi: `docs/plans/rec-300-adres-esleme/eski-yeni.csv` (1261 satır: site haritası 101/101, kategori 36/36, aile 47/47, model 431/431, marka 8/8, rehber 13/13, GEO-SEO dizin listesi 198/200 yol; kalan 2 dilsiz adres ALTYAPI rota dilinde). 9 hedefte kasıtlı çoktan-bire birleşme, geçici hedefler README'de. Yönlendirme yazılmadı | ALTYAPI kapısı (ALT-177) bu dosyayı denetler; sepet/ödeme/giriş adresleri Design'dan gelince doldurulur | URN-157 |
 | 2026-11-09 | `adres-semasi-standard.md` v0.3: yeni sitenin tek önek şeması §1A (urunler, uygulama-alanlari, rehber; A12–A15), eski şema §1 "eski site" diye işaretlendi, §3 geçiş eski-adres gruplarını söyler; rota dili ve dil tespiti bölümlerine dokunulmadı | Cetvel ile karar ayrışıklığı kapandı | URN-159 |
 | 2026-11-09 | Marka, ana sayfa, sabit sayfa eşleme önerisi (A1–A7) ve 6 çakışan hedef için öneri (Ç1–Ç6) yazıldı; OPS düzeltmesiyle A6, A7 ve Ç1+Ç2 6 Kasım yol haritasına göre URN-157'ye bırakıldı, Recep'e soru yok | 3.1 | URN-160 |
@@ -80,27 +93,27 @@ Sayı yanında "ölçülmedi" yazıyorsa o sayı başka kayıttan devralınmış
 
 ### 2.5 Cetvel durumu
 
-`docs/standards/adres-semasi-standard.md` v0.3 (9 Kasım, URN-159) iki şemayı ayrı tutar: §1 eski site (K3-b/B-1, bayraklar kapalı), §1A yeni site tek önek
-(`/tr/urunler`, `/tr/uygulama-alanlari`, `/tr/rehber`; EN `products`, `applications`, `guides`). Kaynak Design Venthub New `assets/veri/adres.json`, 9 Kasım okuma (depo dışı).
+`docs/standards/adres-semasi-standard.md` v0.4 (11 Aralık; v0.3 9 Kasım, URN-159) iki şemayı ayrı tutar: §1 eski site (K3-b/B-1, bayraklar kapalı), §1A yeni site tek önek
+(`/tr/urunler`, `/tr/uygulama-alanlari`, `/tr/bilgi-merkezi`; EN `products`, `applications`, `knowledge-hub`). Bilgi Merkezi adresi ALT-261 (#2873) ile canlıdakine döndü, `rehber` rezervde; v0.4 sürüm satırı URN-185. Kaynak Vitrin-ERP prototipi `adres.json` (depo dışı).
 Rota dili cetveli (`rota-dili-standard.md`, ALTYAPI) §0 ile yeni sitenin tek kaynağının bu cetvel (v0.3) olduğunu, rota dili tablosunun eski siteyi yönettiğini yazıyor
 (ALT-179, #2450, 1d335bd04): tablo yeni önekleri taşımıyor, kod değişmedi, karar 412. URUN o dosyaya dokunmadı.
 
 ## 3 Sırada ve yapılabilecekler
 
-<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:urun-adres etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs urun-adres --yaz · Üretildi: 2026-11-10 -->
+<!-- DEFTER-KANBAN:sirada BASLA — Kanban'dan üretilir (defter:urun-adres etiketi), elle düzenleme; node scripts/hijyen/defter-kartlari.cjs urun-adres --yaz · Üretildi: 2026-12-11 -->
 | Kart | İş | Durum | Sahip |
 |---|---|---|---|
 | ALT-177 | Yeni site geçişi | In Progress | ALTYAPI |
-| SEO-76 | Tek önekli adres şeması yayın öncesi ölçüm | Backlog | GEO-SEO |
-| URN-85 | 3-C adres şeması açılış PR'ı | Backlog | URUN |
-| URN-86 | Aile EN slug'ı | Backlog | URUN |
-| URN-157 | Yeni siteye geçişte eski→yeni adres eşleştirme tablosu + 308 yönlendirme | Backlog | URUN |
+| ALT-265 | Yeni site: ?sku= sorgulu 862 eski model adresinin yönlendirmesi (proxy yalnız… | Backlog | ALTYAPI |
+| OPS-391 | 1165 model adres listesini REC-300 kuralıyla yeniden üret, Design Venthub New'e… | Backlog | OPS |
+| OPS-701 | Canlı adresler | To Do | Recep |
+| OPS-704 | Canlıda değişen 5 seri adresi | Backlog | Recep |
+| URN-185 | Adres tablosu kayıtları tek kaynaktan | Backlog | URUN |
 <!-- DEFTER-KANBAN:sirada BITIS -->
 
 | Madde | Gerekçe | Öncelik | Kart |
 |---|---|---|---|
-| Eşleştirme tablosu: sepet/ödeme/giriş adresleri Design'dan gelince doldurulacak, rehber ve ürün seçici geçici hedefleri kendi adreslerine güncellenecek | Tablo canlı şemadan ve GEO-SEO dizin listesinden üretildi (`docs/plans/rec-300-adres-esleme/`). Yönlendirme yazılmaz, tablo tamamlanmadan canlıya kural girmez (Recep kararı, 10 Kasım). Design adres.json değişince üretici yeniden koşulur | yüksek | URN-157 |
-| Rehber eşlemesi: canlı 13 yazı, Design 5 yazı; 5 yazı birebir slug, 8 yazı Design'da yok | 8 yazı geçici olarak `/tr/rehber` listesine gidiyor; yazılar Design'a girince kendi adreslerine güncellenir | orta | URN-157, BLOG |
+| Eşleştirme tablosu: kalan `[gecici]` satırlar (ürün seçici, hesaplayıcılar, EN eski jet fan konu adresi) prototip bu sayfalara adres verince kendi adreslerine güncellenecek | Prototip `adres.json` değişince üretici `--yaz` ile yeniden koşulur, ALTYAPI yönlendirme haritasını yeniden üretir. Sepet, ödeme, giriş ve rehber eşlemesi 11 Aralık'ta kapandı | orta | URN-181 (Done), açılacak |
 | Marka 7, ana sayfa, iletişim, hakkımızda, ürün seçici, sepet/hesap/ödeme eşleme önerisi (A1–A7) | Öneri yazıldı (3.1); A6 ve A7 Design adresleri verince URN-157'de çözülür, Recep'e soru yok | orta | URN-160 |
 | 6 çakışan hedef için önerili liste (Ç1–Ç6) | Liste yazıldı (3.1); Ç1+Ç2 kök kategori sorusu URN-157 sırasında çözülür, Recep'e soru yok | orta | URN-160 |
 | EN eski adres evreni sayısı ve EN açılış kararı | Sayı yok; EN açılış Recep kararı | orta | URN-86 |
