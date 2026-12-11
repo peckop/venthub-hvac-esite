@@ -36,6 +36,9 @@ export interface SozlukDuzeltmesi {
 const MUHASEBE_EFATURA_IPTAL =
   'Muhasebe kuralı: kural-notlari/banka-ekstre-ve-efatura-iptal-2026-12-11.md §4 (GİB e-Fatura İptal, İhtar/İtiraz Bildirim Kılavuzu V1.2 s.5 ve s.7; süre TBK 92/1, VUK 18/1)'
 
+const MUHASEBE_EFATURA_IPTAL_EK =
+  'Muhasebe kuralı: kural-notlari/banka-ekstre-ve-efatura-iptal-2026-12-11.md §5 (e-Arşiv Kılavuzu V1.1 s.5; e-Fatura Kılavuzu V1.2 s.5-6; defter B-18, B-23, B-29)'
+
 export const DUZELTMELER = {
   // Portaldan iptal yalnız Temel ve Hal senaryolarında ve e-Arşiv'de vardır; 8 gün alıcıya iletimden başlar, iletim
   // günü sayılmaz. Prototipteki "Düzeltme iade faturasıyla yapılır" cümlesi resmî metinde yok, kaldırıldı.
@@ -61,6 +64,49 @@ export const DUZELTMELER = {
     },
     yasak: { tr: ['iptal edilemez', 'iade fatura'], en: ['cannot be cancelled', 'return invoice', 'credit note'] },
     dayanak: MUHASEBE_EFATURA_IPTAL,
+    kart: 'ALT-275',
+  },
+  // e-Arşiv'de süre dolunca sistemden iptal yok (doğru); "düzeltme iade faturasıyla" kaynakta yok. Süre sonrası
+  // düzeltme yolu mali müşavire sorulacak; yanıt gelene dek panel yol göstermez (§5 "Açık").
+  'eb.sure-bitti-earsiv': {
+    kaynak: {
+      tr: 'Süre doldu: iptal edilemez; düzeltme iade faturasıyla.',
+      en: 'Period ended: cannot be cancelled; correct with a credit note.',
+    },
+    deger: {
+      tr: 'Süre doldu: bu e-Arşiv fatura sistemden iptal edilemez; düzeltme yolunu mali müşavirinizle belirleyin.',
+      en: 'Period ended: this e-Archive invoice can no longer be cancelled in the system; agree the correction route with your financial advisor.',
+    },
+    yasak: { tr: ['iade fatura'], en: ['return invoice', 'credit note'] },
+    dayanak: MUHASEBE_EFATURA_IPTAL_EK,
+    kart: 'ALT-275',
+  },
+  // İade faturasını alıcı düzenler, yalnız mal iadesinde; IADE tipi TICARIFATURA profilinde reddedilir.
+  'ga.n-iade': {
+    kaynak: {
+      tr: 'Kesilmiş e-Belge değişmez; iade faturasıyla düzeltilir',
+      en: 'Issued e-Document cannot change; corrected with a return invoice',
+    },
+    deger: {
+      tr: 'Kesilmiş e-Belge değiştirilemez; mal iadesi varsa iade faturasını alıcı düzenler, başka bir düzeltme için mali müşavirinize danışın.',
+      en: 'An issued e-Document cannot be changed; if goods are returned, the buyer issues the return invoice; for any other correction, consult your financial advisor.',
+    },
+    yasak: { tr: ['iade faturasıyla düzeltilir'], en: ['corrected with a return invoice'] },
+    dayanak: MUHASEBE_EFATURA_IPTAL_EK,
+    kart: 'ALT-275',
+  },
+  // Ticari faturada GİB'de iptal yoktur; iptal alıcının ret yanıtıyla olur. Portal iptali Temel ve Hal ile e-Arşiv'de.
+  'ga.n-gib8': {
+    kaynak: {
+      tr: "İletimden 8 gün geçmedi: alıcıyla GİB'de iptal de mümkün",
+      en: 'Within 8 days of delivery: cancellation at GİB with the buyer is also possible',
+    },
+    deger: {
+      tr: "İletimden 8 gün geçmedi: Temel ve Hal senaryosunda ve e-Arşiv'de portaldan iptal mümkün; ticari senaryoda iptal, alıcının ret yanıtıyla olur",
+      en: 'Within 8 days of delivery: portal cancellation is possible in the Basic and Hal scenarios and for e-Archive; in the commercial scenario, cancellation happens through the rejection response of the buyer',
+    },
+    yasak: { tr: ["alıcıyla GİB'de iptal de mümkün"], en: ['cancellation at GİB with the buyer is also possible'] },
+    dayanak: MUHASEBE_EFATURA_IPTAL_EK,
     kart: 'ALT-275',
   },
 } as const satisfies Readonly<Record<string, SozlukDuzeltmesi>>
