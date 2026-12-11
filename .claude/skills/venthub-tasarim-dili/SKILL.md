@@ -43,11 +43,16 @@ metadata:
 | Vitrin/menü/ürün sayfası kararları (K1–K39) | Linear belge "Kararlar — Vitrin 15A" `061e6113-0f57-4296-a327-4e0f1a07cd76`; ayna `docs/proje-takip/linear/kararlar-vitrin-15a-<tarih>.md` | Ayna gün kapanışında yenilenir; eski tarihli ayna BAYAT (recovery komutu) |
 | Kurumsal belge kararları | Linear belge "Kararlar — Kurumsal Belgeler" `9e95d258-98a2-4c51-9a2d-40576c87a7bf`; ayna `kararlar-kurumsal-belgeler-<tarih>.md` | |
 | Katalog / ürün verisi kararları (K1–K8: teknik alan, aile föyü) | Linear belge "Kararlar — Katalog ve Ürün Verisi" `935079bf-b265-49d2-854a-a334abea07af`; ayna `kararlar-katalog-<tarih>.md` | Vitrinde görünen her teknik değer buradan |
-| Tasarım token'ları | `src/design-system/tokens.js` + Tailwind ayarı | Kural 8: arbitrary Tailwind değeri YASAK; renk HEX değil CSS custom property (HSL); a11y `focus-visible:` |
+| Tasarım token'ları | `src/design-system/tokens.js` + Tailwind ayarı (eski site; yeni site: tablonun altındaki not) | Kural 8: arbitrary Tailwind değeri YASAK; renk HEX değil CSS custom property (HSL); a11y `focus-visible:` |
 | Claude Design projeleri (kum havuzu; kod değil) | MENU `be615496…` · BELGE `4e491d28…` · LOGO/MARKA `670f9f75…` · DS `31b0824c…` | Onaylanan tasarım koda geçince gerçek değer depodadır (REC-173 günlük arşiv) |
 | Marka kılavuzu | LOGO projesinde `1 Venthub Marka Kilavuzu.dc.html` (K32–K35: bölüm F5–F8) + `brand/logo/*.svg` | Logo elle çizilmez (K23) |
 
 > Doğrulama: docs/audits/rec176-skill-dogrulama-2026-09-07.md — her satır Kararlar gövdesiyle karşılaştırıldı (2026-09-07).
+
+**Token kaynağı, iki site** (K kuralları ikisinde de AYNEN geçerli; değişen yalnız yol):
+
+- **Eski site (`src/`, canlı):** `src/design-system/tokens.js` + Tailwind ayarı (yukarıdaki satır).
+- **Yeni site (`apps/site/`, plan `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §2.6):** token'lar `apps/site/styles/tokens/*.css` içindedir (DS `ds-tokens.css` + panel, belge, tablo vb.; HEX renkler HSL'e çevrilerek alınmıştır). Dosyalar elle düzenlenmez: `apps/site/scripts/token-kopyala.mjs` Design arşivinden üretir, her dosyanın kaynağı ve dönüşümü `styles/tokens/KAYNAK.json`'dadır; değer değişikliği emri kaynağa gider (K26), betik yeniden koşar. Tailwind teması `apps/site/tailwind.config.ts` bu değişkenlere bağlanır ve varsayılan renk/boşluk ölçeği kapalıdır (`bg-red-500`, `p-4` üretmez). Keyfi değer ve değer taşıyan varyant (`w-[92vw]`, `min-[…]`) ESLint `venthub/tailwind-keyfi-deger` ile error (INV-YENI-SITE-ESLINT-2). `src/design-system/tokens.js` yeni siteye taşınmaz.
 
 ## 2. Sert kurallar (K numarasıyla; ihlal = kare RET)
 

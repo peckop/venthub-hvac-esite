@@ -22,12 +22,14 @@ metadata:
 | `<nextsteps>` etiketi | **Hiç üretilmez.** Bizde ayrıştırıcı yok; Recep'e rapor akan cümledir |
 | React Compiler uyumu (satır ~38) | Uyumlu: depoda React 19 + Compiler var |
 | Örnek kodlardaki gömülü metinler (satır ~100-102) | **Kopyalanmaz**: kural 7 (kullanıcıya görünen metin sözlükten gelir); skill adımı değil örnektir |
-| `design-system` atfı | Bizde yok; atıf yok sayılır. Karşılığı: `src/design-system/tokens.js` (kural 8) ve `venthub-tasarim-dili` |
+| `design-system` atfı | Bizde yok; atıf yok sayılır. Karşılığı: `src/design-system/tokens.js` (eski site) ya da `apps/site/styles/tokens/` + `apps/site/tailwind.config.ts` (yeni site, plan §2.6), kural 8 ve `venthub-tasarim-dili` |
 
 ## VentHub ek kuralları (kaynak metinden ÖNCE okunur; çelişirse bunlar kazanır)
 
 1. RSC sınırı kural 4 ile uyumlu: `page.tsx` Server Component; `'use client'` yalnız etkileşimli uç bileşende.
 2. Kural 8: Tailwind'de arbitrary değer yasak, token kullan; renk HEX değil CSS custom property (HSL).
+3. **İki site, iki Next sürümü.** Eski site (`src/`, canlı): Next 15.5 + React 19.2 + Compiler; yukarıdaki ve aşağıdaki her kural aynen geçerli. Yeni site (`apps/site/`, plan `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §2.2): Next 16.5 + React 19.2 + Compiler. "Current React" bölümündeki 19.3 hedefi yeni sitede uygulanmaz (19.2'de kalır; 19.3 ayrıca denenmez). Sürümü bu satırlardan değil ilgili `package.json`'dan oku.
+4. **Yeni sitede ayrıca:** `eslint-plugin-react-hooks` 7.x ve Compiler kuralları error, satır içi yorumla kapatılamaz (`apps/site/eslint.config.mjs`); keyfi Tailwind değeri, `any` ve `console` da error. Next 16 adları: `middleware.ts` yerine `proxy.ts`, `revalidateTag` iki argümanlı (`'max'` ya da `{ expire: 0 }`, plan §2.11). `useSearchParams` kullanan her uç kendi `<Suspense>`'ıyla sarılır, sayfa kökü sarılmaz (kural 5). `'use client'` dosyası `apps/site/i18n/` içe almaz (`i18n-conventions`).
 
 ---
 
