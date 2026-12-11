@@ -1,6 +1,7 @@
 # Geçiş günü kitabı — yeni site ve Türkiye'deki veritabanı
 
-Sahibi: ALTYAPI · Son doğrulama: 2026-12-10 · Kart: ALT-259 (OPS-180 emri) · Durum: **ilk yazım, prova yapılmadı**
+Sahibi: ALTYAPI · Son doğrulama: 2026-12-10 · Kart: ALT-259 (OPS-180 emri); ALT-262 ile ortak temel planına
+(ALT-260) hizalandı · Durum: **prova yapılmadı**
 Cetvel: geçiş günü için cetvel yoktu; bu kitap o cetveldir. Barındırma kuralları `docs/standards/barindirma-standard.md`,
 migration kuralı CLAUDE.md kural 13, satış kipi `docs/standards/satis-kipi-gecis-standard.md`.
 
@@ -10,7 +11,8 @@ sistemlerin ne kadar tutulacağını yazar. Geçiş günü buna **G** denir; G g
 
 Dayandığı belgeler: `docs/plans/supabase-tr-kendi-barindirma-2026-12-08.md` (ALT-247, veritabanı taşıma yöntemi),
 `docs/plans/tasima-do-coolify-2026-11-15.md` (15 Kasım site taşıması, aynı sıranın ilk uygulaması),
-`docs/plans/yedek-barindirma-netlify-2026-11-15.md` (ALT-187 yedek barındırma),
+`docs/plans/yeni-site-ortak-temel-2026-12-10.md` (ALT-260: yeni sitenin yeri, dalgaları ve süresi; yeni site
+konusunda bu kitapla çelişirse plan kazanır),
 `docs/standards/barindirma-standard.md`, `docs/standards/makine-tasima-standard.md`.
 
 > **Süreler:** bu kitaptaki süreler **tahmindir**; hiçbiri ölçülmedi. Veritabanı döküm ve geri yükleme süresi,
@@ -21,10 +23,10 @@ Dayandığı belgeler: `docs/plans/supabase-tr-kendi-barindirma-2026-12-08.md` (
 
 | Parça | Bugün | G sonrası |
 |---|---|---|
-| Site | DigitalOcean Amsterdam AMS3, 2 GB, Coolify; GHCR imajı | Türkiye'deki sunucu, Coolify; yeni site (Next 16) imajı |
+| Site | DigitalOcean Amsterdam AMS3, 2 GB, Coolify; GHCR imajı | Türkiye'deki sunucu, Coolify; **iki imaj, bir alan adı**: yeni site (`apps/site`, Next 16) her yolu karşılar, eski uygulama yalnız `/admin/**` ve eski admin API'leri için geçici kalır (ALT-260 §2.1 ve K16, kapanış en geç G+30); ters vekil yol bazlı böler |
 | Veritabanı | Supabase bulutu, Frankfurt (eu-central-1); 281 MB, 3 kullanıcı, 1191 depolama nesnesi (8 Aralık ölçümü) | Türkiye'deki sunucuda kendi barındırılan Supabase |
 | Yeni katalog şeması | ALT-245 M1/M2, 9 Aralık'ta birleşti, Frankfurt'ta uygulandı | şema ve veriyle birlikte taşınır |
-| Yedek barındırma | Vercel projesi: `barindirma-standard.md` hesabın durduğunu yazar; projenin varlığı ve hesabın bugünkü durumu ölçülmedi. Netlify planı hesapsız | aynı |
+| Yedek barındırma | Vercel projesi: `barindirma-standard.md` hesabın durduğunu yazar; projenin varlığı ve hesabın bugünkü durumu ölçülmedi. Netlify planı emekli (hiç hesap açılmadı, ALT-262) | aynı |
 | Gece yedeği | `pg_dump -Fc` şifreli, Google Drive, 14 gün; kimlik Supabase bulut yönetim API'sinden alınıyor (`canli-db-yedek-kimlik.cjs`) | yeni veritabanına göre yeniden yazılmalı: kendi barındırmada bulut API'si yok; değiştirilmezse yedek Frankfurt'u almaya devam eder. Drive'ın yurt dışı aktarım sayılma riski ALT-247 §8'de açık |
 
 ## 1. G'ye girme şartları (hepsi evet olmadan G ilan edilmez)
@@ -32,16 +34,19 @@ Dayandığı belgeler: `docs/plans/supabase-tr-kendi-barindirma-2026-12-08.md` (
 1. Türkiye'deki sunucu alındı, Coolify ve Supabase yığını kuruldu (ALT-247 §2-§4). Sunucu alımı sahibin adımıdır.
 2. ALT-247 §10 ölçümleri yapıldı: boş veritabanına şema zinciri, uzantılar (pg_cron, pg_net, vault, pgroonga),
    canlı dökümün yerelde geri yükleme süresi ve satır sayısı kıyası.
-3. Yeni site iskeleti (bölüm 8) önizleme adresinde açılıyor, mevcut arka uca bağlı, temel akışlar (ürün sayfası,
-   sepet, giriş) önizlemede çalışıyor.
+3. Yeni site (ALT-260 planının G'den önceki dalgaları, bölüm 8) önizleme adresinde açılıyor, mevcut arka uca bağlı,
+   temel akışlar (ürün sayfası, sepet, giriş) önizlemede çalışıyor. İki uygulama topolojisi (`/admin/**` eski
+   uygulamada, `assetPrefix`, oturum çerezi) önizleme alt alanında denendi (ALT-260 §2.1, çürütme N3).
 4. Prova (bölüm 3) yapıldı ve süreleri yazıldı.
 5. Gece yedeğinin geri yüklenmesi bir kez denendi (ALT-247 §8: bugüne kadar sahada geri yüklenmedi).
 6. DNS TTL değeri ölçüldü ve G-1 gününden önce 60 saniyeye düşürüldü.
 7. İyzico test anahtarları ve test kartı hazır; geri çağrı adresi yeni hosta göre belirlendi (bölüm 5).
 8. **Bakım kipi mekanizması var ve provada denendi.** Bugün depoda "sipariş ve üyeliği kapatan" bir bakım kipi
    bulunamadı; var olan satış kipi anahtarı (`site_settings.satis_kipi`) üyeliği kapatmaz ve önizleme zorlaması yalnız
-   Vercel önizleme ortamında çalışır. Bakım kipi ya yazılır ya da satış kipiyle nasıl sağlanacağı bu kitaba eklenir.
-   Anahtar canlı veritabanı yazımıysa o adım OPS penceresinde koşar.
+   Vercel önizleme ortamında çalışır. Bu kitabın bakım kipi ile ALT-247 göç sırasının 2. adımındaki "yazım
+   dondurma" (`supabase-tr-kendi-barindirma-2026-12-08.md`: sipariş ve üyelik kapalı, vitrin açık) **aynı
+   mekanizmadır**: tek mekanizma yazılır, iki belge ona atıf verir. Yeni site anahtarı baştan okur; eski uygulama
+   G günü yalnız `/admin` taşıdığı için onda gerekmez. Anahtar canlı veritabanı yazımıysa o adım OPS penceresinde koşar.
 9. Gece yedeği, sağlık kapıları (bulut yönetim API'sine bağlı tip ve edge sapma kapıları) ve veritabanı iş
    akışlarının TLS ayarı yeni veritabanına göre hazırlandı (bölüm 2).
 10. Migration dondurma ilan edildi: G-1'den G+1'e kadar migration içeren PR birleşmez (kural 13; `SUPABASE_DB_URL`
@@ -108,6 +113,7 @@ Saatler tahmindir; G günü hafta içi düşük trafikli bir sabah seçilir. Her
 | 09:30 | DNS: `venthub.com.tr` A kaydı Türkiye'deki sunucuya; `www` yönlendirmesi; Coolify proxy yeniden başlatılır ve sertifika alınır | ALTYAPI | sertifika alınamazsa DNS geri çevrilir |
 | 09:45 | Duman testi (bölüm 5) | ALTYAPI, OPS | herhangi bir kırmızı → geri dönüş (durum A) |
 | 10:15 | Bakım kipi kalkar; OPS "geçiş tamam" duyurur | OPS | — |
+| 10:20 | Arama motoru adımları (bölüm 5a): canlıda `noindex` yok, site haritası yeni adreslerle, IndexNow ve Search Console bildirimi | GEO-SEO | canlıda `noindex` görünürse düzeltilene kadar bildirim yapılmaz |
 | 10:15-12:00 | İzleme: Sentry hataları, sipariş akışı, webhook günlükleri, cron koşuları | ALTYAPI | — |
 | G+1 | Gece yedeği yeni veritabanından alındı mı kontrol; CI iş akışları yeni adrese bağlandı mı kontrol | ALTYAPI | — |
 
@@ -134,9 +140,28 @@ geçici açılır, test bitince kapatılır (önizleme zorlaması yalnız Vercel
 6. Cron: bir cron işinin elle tetiklenmesi ve yeni adrese ulaşması.
 7. Alan adı: sertifika geçerli, `www` → apex 308, dil yönlendirmesi, önbellek başlıkları, eski bir adresin 308'i
    (15 Kasım duman listesi, `tasima-do-coolify-2026-11-15.md`).
+8. Ters vekil: `/admin` eski uygulamaya, diğer yollar yeni siteye düşüyor; iki uygulamanın `/_next/static`
+   dosyaları karışmıyor; oturum iki tarafta da geçerli.
 
 Duman testinin yazdığı kayıtlar (test siparişi, fiyat değişikliği) test bitince geri alınır ya da silinir; bu adım
 bakım kipi kalkmadan önceki son adımdır.
+
+## 5a. Arama motoru adımları (sahibi GEO-SEO)
+
+Cetvel: `docs/standards/dizin-sistemleri-standard.md` (dizin isteği, IndexNow) ve
+`docs/standards/yayin-gorunurluk-denetim-standard.md`. Bu kitap yalnız sırayı ve sahibini yazar; ayrıntı o
+cetvellerdedir. Dizin isteği için sahipten onay sorulmaz (GEO-SEO görevi).
+
+1. **Önizleme:** yeni sitenin önizleme alt alanı `noindex` ve `X-Robots-Tag: noindex` ile yayınlanır (ALT-260 §5);
+   prova bu başlığın önizlemede var olduğunu ölçer.
+2. **G günü 10:20:** canlı alan adında `noindex` başlığı ve meta etiketi **yok**, `robots.txt` canlı hâlinde.
+   Önizleme ayarının canlıya taşınması en pahalı hatadır, ilk bakılan budur.
+3. **Site haritası:** yeni sitenin sayfalı site haritası (ALT-260 Dalga 4) yeni adresleri verir; eski adresler 308
+   listesindedir (URN-157, rota dili ALTYAPI) ve site haritasına girmez.
+4. **Bildirim:** IndexNow ve Search Console'a site haritası bildirimi G günü yapılır; değişen adreslerin dizin
+   isteği `dizin-takip` akışıyla sürer.
+5. **G+1 ile G+14:** 308'lerin dizinde karşılık bulması ve 404 artışı GEO-SEO ölçümüyle izlenir; eski sunucu bu
+   sürede durduğu için (bölüm 7) geri dönüş açık kalır.
 
 ## 6. Geri dönüş yolu
 
@@ -151,9 +176,10 @@ yeni veritabanına sipariş ve üye yazılır; o noktadan sonra geri dönmek bu 
 - **Durum B, trafik açıldıktan sonra sorun:** önce yeni veritabanına G'den sonra yazılan sipariş ve üye kayıtları
   çıkarılır, sonra durum A uygulanır, çıkarılan kayıtlar Frankfurt'a elle yazılır. Bu yol canlı yazım olduğu için
   OPS penceresinden yürür.
-- **Son çare (ölçülmemiş yol):** DigitalOcean sunucusu da kullanılamazsa Vercel projesi ya da Netlify planı
-  (`yedek-barindirma-netlify-2026-11-15.md`) eski veritabanına bağlı açılır. `barindirma-standard.md` Vercel hesabının
-  durduğunu yazar; bu yol G'den önce ölçülmezse yok sayılır.
+- **Son çare (ölçülmemiş yol):** DigitalOcean sunucusu da kullanılamazsa Vercel projesi eski veritabanına bağlı
+  açılır. `barindirma-standard.md` Vercel hesabının durduğunu yazar; bu yol G'den önce ölçülmezse yok sayılır.
+  Netlify son çare değildir: plan hiç uygulanmadı ve emekli edildi (`yedek-barindirma-netlify-2026-11-15.md`,
+  ALT-262; 15 Kasım taşıması Netlify'ı dışarıda bıraktı, OPS-279).
 
 **Durum B tetiği:** bakım kipi kalktıktan sonraki iki saatte ödeme ya da sipariş akışında hata, ya da Sentry'de yeni
   ve tekrarlayan hata türü; karar OPS'ta verilir.
@@ -171,28 +197,23 @@ Hiçbir belgede yazılı değildi; aşağıdaki süreler önerimdir.
 
 Kapatma ve silme geri alınamaz işlerdir; her biri o gün sahibin sözüyle ve silme kapısından yapılır.
 
-## 8. 15 Aralık haftası: yeni site iskeleti hazırlık notu
+## 8. Yeni site: yeri, iskelet ve süre (ALT-260 planına bağlı)
 
-Kapsam (`docs/defter/yeni-site-gecis.md`): yeni site sıfırdan Next 16 ile kurulur, mevcut arka uca (Supabase)
-bağlanır, ürünler UnoPIM'den yüklenir, eski adresler yönlendirilir. Bu hafta yalnız **iskelet**: çalışan, dağıtılan,
-arka uca bağlı boş bir uygulama.
+Bu bölüm ilk yazımda (ALT-259) bir hazırlık notuydu; yeni sitenin yeri, dalgaları ve süresi artık
+`docs/plans/yeni-site-ortak-temel-2026-12-10.md` (ALT-260) planındadır. Burada yalnız G'yi ilgilendiren özet durur;
+çelişirse plan kazanır.
 
-**Gerekenler:**
-1. Yeni depo dizini ya da dal kararı (aynı depoda mı ayrı depoda mı). Ayrı depo önerilir: eski sitenin CI kapıları
-   ve 15.5 kilidi yeni siteyi bağlamaz.
-2. Next 16 ve React 19 iskeleti; App Router, TypeScript strict, Tailwind ve tasarım tokenları.
-3. Supabase istemci fabrikası ve servis katmanı (DI kuralı), mevcut şemadan üretilmiş tipler.
-4. i18n iskeleti: `/tr` ve `/en` rota öneki, sözlük dosyaları.
-5. CI: tip kontrolü, lint, birim test, imaj derleme (GHCR) iş akışları.
-6. Önizleme dağıtımı: Coolify'da ayrı bir uygulama, geçici alt alan adı.
-7. Next 16'nın bilinen değişikliği: `revalidateTag` iki argüman istiyor (bağımlılık defterinde 16 tip hatası olarak
-   görüldü); yeni sitede baştan doğru yazılır.
+- **Yer:** aynı depo, `apps/site` (plan K20, 10 Aralık kararı). İlk yazımdaki "ayrı depo önerilir" önerisi
+  geçersizdir. Kök ile yeni uygulamanın tip, lint ve CI ayrımı Dalga 0'ın ilk PR'ıdır (ALT-261, iki yönlü sabotaj
+  kanıtıyla); eski sitenin kapıları ve 15.5 kilidi yeni siteyi bu ayrımla bağlamaz.
+- **İskelet (Dalga 0, ALT-261):** Next 16 ve React 19, iki kabuk, token, sözlük ve `/tr` `/en` rota öneki, DI'lı
+  servis katmanı, yetki, webhook ucu, CI (`yeni-site.yml`), Coolify önizlemesi (`noindex`). Next 16'da
+  `revalidateTag` iki argüman ister; yeni sitede baştan doğru yazılır.
+- **Süre:** Dalga 0 için **6 iş günü** (plan §2, ölçülmedi). İlk yazımdaki 4 iş günü boş iskeleti sayıyordu; plan
+  kök ayırma, iki kabuk ve yetkiyi de içerdiği için 6 gündür. Sonraki dalgalar (1-4) ve G'den sonraki Dalga 6 (G+14
+  ile G+21) planın §4 ve §8'indedir; G günü G'den önceki dalgaların ölçülmüş bitişinden sonra ilan edilir.
 
-**Süre tahmini:** 3 iş günü iskelet + önizleme dağıtımı, 1 iş günü CI ve kapılar. Toplam 4 iş günü. Dayanak:
-15 Kasım site taşıması (imaj, Coolify, DNS) bir günde bitti; iskelette ürün ekranı yoktur. Bu tahmin ölçülmedi;
-iskeletin ilk günü sonunda yeniden yazılır.
-
-**Bu haftaya bağlı olmayan, ama G'yi belirleyen işler:** ürün ekranları ve UnoPIM yüklemesi (KATALOG, URUN),
+**Yeni sitenin dışında G'yi belirleyen işler:** ürün ekranları ve UnoPIM yüklemesi (KATALOG, URUN),
 eski adres yönlendirmeleri (ALTYAPI, rota dili), Türkiye sunucusunun alınması (sahip). G günü bunların
 ölçülmüş bitişinden sonra ilan edilir.
 
@@ -203,7 +224,8 @@ eski adres yönlendirmeleri (ALTYAPI, rota dili), Türkiye sunucusunun alınmas�
 - ALT-252 kapasite hesabı depoya belge olarak yazılmadı; kart notundaki sonuç: yaklaşık 13 GB kullanım, 16 GB
   sunucuya sığar, UnoPIM ayrı sunucuya önerildi.
 - Yetim 42 depolama nesnesi için karar kartı yok; taşımadan önce açılmalı.
-- Bakım kipi mekanizması (bölüm 1, şart 8).
+- Bakım kipi mekanizması (bölüm 1, şart 8): ALT-247 yazım dondurmasıyla tek mekanizma; yazan kart henüz yok.
+- İki uygulama topolojisi (bölüm 0, ALT-260 K16) önizlemede denenmedi; Dalga 0'da denenir.
 - Vercel hesabının bugünkü durumu ve canlı `categories.image_url` değerleri salt okuma ile ölçülecek.
 - `order-housekeeping` ve `admin-iyzico-reconcile` adres türetmesi EDGE'ye bildirilecek.
 - Design projesinin kapanış tarihi 14 Aralık; içerik ve görsellerin kalıcı depoya alınması geçişten önce bitmeli
