@@ -202,7 +202,7 @@ describe('INV-KANCA-DEFTER-3 · bagimlilik tarama tazeligi satiri', () => {
   it('⭐ASIL İDDİA — tarama TAZEYSE satır ⚠ TAŞIMAZ ve high sayısını YAZAR', () => {
     const r = kos(SATIR_KANCA, kayitliDepoKur(0, 11), panoKur(TAZE_ONBELLEK))
     const satir = r.stdout.split('\n').find((s) => s.includes('BAGIMLILIK')) ?? ''
-    expect(satir, `satir yok: ${r.stdout}`).toMatch(/^BAGIMLILIK: son tarama 0 gun · high 11$/)
+    expect(satir, `satir yok: ${r.stdout}`).toMatch(/^BAGIMLILIK: son kayit 0 gun · high 11$/)
   })
 
   it('⭐DEPODAKİ EN YENİ KAYIT GERÇEKTEN OKUNABİLİYOR (kurgu değil, asıl dosya)', () => {
@@ -244,7 +244,7 @@ describe('INV-KANCA-DEFTER-3 · bagimlilik tarama tazeligi satiri', () => {
   it('EŞİK AŞILIRSA ⚠ (varsayılan 14 gün)', () => {
     const r = kos(SATIR_KANCA, kayitliDepoKur(20, 0), panoKur(TAZE_ONBELLEK))
     const satir = r.stdout.split('\n').find((s) => s.includes('BAGIMLILIK')) ?? ''
-    expect(satir).toMatch(/^⚠BAGIMLILIK: son tarama 20 gun/)
+    expect(satir).toMatch(/^⚠BAGIMLILIK: son kayit 20 gun/)
   })
 
   it('EN YENİ KAYIT ölçülüyor — eski bir kayıt tazeliği gizlemez', () => {
@@ -254,7 +254,7 @@ describe('INV-KANCA-DEFTER-3 · bagimlilik tarama tazeligi satiri', () => {
     const bugun = new Date().toISOString().slice(0, 10)
     fs.writeFileSync(path.join(kok, 'docs', 'audits', `bagimlilik-${bugun}.md`), '# k\n\n| Yüksek önemde güvenlik kaydı (prod) | **7** | x |\n', 'utf8')
     const satir = kos(SATIR_KANCA, kok, panoKur(TAZE_ONBELLEK)).stdout.split('\n').find((s) => s.includes('BAGIMLILIK')) ?? ''
-    expect(satir).toMatch(/^BAGIMLILIK: son tarama 0 gun · high 7$/)
+    expect(satir).toMatch(/^BAGIMLILIK: son kayit 0 gun · high 7$/)
   })
 
   it('⭐ÖLÇEMEDİ ≠ TAZE — kayıt hiç yoksa satır SEBEBİ YAZAR', () => {
