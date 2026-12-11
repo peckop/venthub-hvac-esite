@@ -1,0 +1,485 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import {
+  BarChart,
+  CompareTable,
+  DataTable,
+  ELEMAN_PA,
+  FanEgrisi,
+  LoadingSkeleton,
+  OrderRow,
+  PARCA_ZETA,
+  PanoGorunum,
+  PanoKart,
+  PanoOzet,
+  PressureLoss,
+  QuantityStepper,
+  RowMenu,
+  SpecGrid,
+  ZincirDugmeleri,
+  ZincirNoktalari,
+} from './index'
+import { VariantPicker } from '../product/VariantPicker'
+import { FiyatNot } from '../product/FiyatNot'
+import type { DataTableSatir, DataTableSutun } from './DataTable'
+import { formatNumber, formatPrice } from './bicim'
+import { onayla } from './onay'
+
+/**
+ * data grubu duman testi (TSR-105, Dalga 1): her dışa aktarılan bileşen örnek proplarla hatasız çizilir, axe 0 ihlal
+ * (jsdom kontrastı ölçemez). Hesap dışa aktarımlarında beklenen değerler elle çözülmüş örneklerden gelir (formül kopyası değil).
+ * Davranış beklentileri arşivdeki kalıptan: boş veri çizilmez (K7), eksik metin anahtarı ⟦anahtar⟧.
+ */
+afterEach(cleanup)
+
+/**
+ * Arşiv kodu olduğu gibi yerleştiği için yalnız aşağıdaki axe kuralları, yalnız adı geçen bileşenlerin testinde kapatılır; başka
+ * hiçbir kural kapatılmaz. Bulgular raporda (TSR-105 Dalga 1): ilgili işaretleme arşivdeki kalıptan geliyor, düzeltme ayrı iştir.
+ *  - CompareTable: `role="table"` ızgarası satır (row) rolü olmadan hücre ve başlık dizer; aria-level rowheader'da, columnheader düğmede.
+ *  - DataTable: sütun genişliği tutamacı `role="separator"` + tabindex (odaklanabilir ayırıcı) aria-valuenow taşımaz; eylem (⋯) sütununun başlığı boştur (empty-table-header).
+ *  - PanoKart: `<article role="listitem">` (article için listitem rolüne izin yok, minor).
+ */
+const CMP_AXE = { rules: { 'aria-allowed-attr': { enabled: false }, 'aria-allowed-role': { enabled: false }, 'aria-required-children': { enabled: false }, 'aria-required-parent': { enabled: false }, 'empty-table-header': { enabled: false } } }
+const DT_AXE = { rules: { 'aria-required-attr': { enabled: false }, 'empty-table-header': { enabled: false } } }
+const KART_AXE = { rules: { 'aria-allowed-role': { enabled: false } } }
+
+describe('hesap dışa aktarımları', () => {
+  it('PARCA_ZETA ve ELEMAN_PA Recep tablosunun değerlerini taşır', () => {
+    expect(PARCA_ZETA).toEqual({ dirsek: 0.35, te: 0.7, damper: 0.6, girisCikis: 0.5 })
+    expect(ELEMAN_PA.davlumbaz).toBe(200)
+    expect(ELEMAN_PA.f9Filtre).toBe(200)
+    expect(Object.keys(ELEMAN_PA)).toHaveLength(15)
+  })
+
+  it('hat kaybı: eleman satırları toplanır, emniyet %15 eklenir (elle: 50 + 30 = 80 → 92)', () => {
+    const s = PressureLoss.hatKaybi([{ tur: 'eleman', ad: 'menfez' }, { tur: 'eleman', ad: 'özel', pa: 30 }])
+    expect(s.ara).toBe(80)
+    expect(s.emniyetPa).toBeCloseTo(12, 10)
+    expect(s.toplam).toBeCloseTo(92, 10)
+  })
+
+  it('kanal kaybı: Ø315 mm, 3600 m³/h → hız ≈ 12,83 m/s; iki dirsek ζ = 0,7', () => {
+    const k = PressureLoss.kanalKaybi({ debi: 3600, cap: 315, dirsek: 2 })
+    expect(k.Dh).toBe(315)
+    expect(k.hiz).toBeCloseTo(12.83, 2)
+    expect(k.zeta).toBeCloseTo(0.7, 10)
+    expect(k.Pv).toBeCloseTo(98.79, 1)
+    expect(k.parca).toBeCloseTo(69.15, 1)
+  })
+
+  it('fan eğrisi: doğrusal eğri 200 → 0 Pa, ihtiyaç 500 m³/h · 50 Pa → kesişim ≈ 618 m³/h, hüküm yeter', () => {
+    const c = FanEgrisi.calismaNoktasi([{ ad: '1. hız', pq: [[0, 200], [1000, 0]] }], 500, 50)
+    expect(c?.ad).toBe('1. hız')
+    expect(c?.x.q).toBeCloseTo(618.03, 1)
+    expect(c?.h).toBe('yeter')
+  })
+
+  it('hüküm eşikleri ve eğrisiz model', () => {
+    expect(FanEgrisi.hukum(1.5)).toBe('buyuk')
+    expect(FanEgrisi.hukum(1)).toBe('yeter')
+    expect(FanEgrisi.hukum(0.95)).toBe('sinirda')
+    expect(FanEgrisi.hukum(0.5)).toBe('yetmez')
+    expect(FanEgrisi.hukum(null)).toBe('yok')
+    expect(FanEgrisi.calismaNoktasi([], 500, 50)).toBeNull()
+    expect(FanEgrisi.kesisim([[0, 10]], 500, 50)).toBeNull()
+  })
+})
+
+describe('bicim ve onay yardımcıları', () => {
+  it('para ve sayı yazımı yerel binlik ayracıyla (TR nokta, EN virgül)', () => {
+    expect(formatPrice(70977.23)).toBe('₺70.977,23')
+    expect(formatNumber(1485, 0)).toBe('1.485')
+    expect(formatNumber(1485, 0, 'en-GB')).toBe('1,485')
+    expect(formatNumber(null)).toBeNull()
+  })
+
+  it('onay yoksa işlem hemen çalışır; onay varken kabuk yoksa tarayıcı sorusu', () => {
+    const fn = vi.fn()
+    onayla(undefined, fn)
+    expect(fn).toHaveBeenCalledTimes(1)
+    const sor = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    onayla(true, fn)
+    expect(fn).toHaveBeenCalledTimes(1)
+    sor.mockReturnValue(true)
+    onayla({ metin: 'Silinsin mi?' }, fn)
+    expect(fn).toHaveBeenCalledTimes(2)
+    sor.mockRestore()
+  })
+})
+
+describe('LoadingSkeleton', () => {
+  it('durum bölgesi olarak çizilir, etiketi okunur; axe 0', async () => {
+    const { container } = render(<LoadingSkeleton etiket="Yükleniyor" />)
+    expect(screen.getByRole('status', { name: 'Yükleniyor' })).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('kart türü verilen sayıda kart taslağı çizer', () => {
+    const { container } = render(<LoadingSkeleton tur="kart" adet={3} etiket="Yükleniyor" />)
+    expect(container.querySelector('[data-vh-iskelet]')).toBeTruthy()
+  })
+})
+
+describe('OrderRow', () => {
+  it('sıra numarası ve içerik bir liste satırında; axe 0', async () => {
+    const { container } = render(<ul><OrderRow no={1}>Hero bölümü</OrderRow><OrderRow no={2}>Öne çıkanlar</OrderRow></ul>)
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByText('Öne çıkanlar')).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('PanoOzet', () => {
+  it('düğme öğesi basılır, düz öğe yazıdır; axe 0', async () => {
+    const onClick = vi.fn()
+    const { container } = render(
+      <PanoOzet ozet={[{ ad: 'Gecikmiş', deger: '3', uyari: true, onClick }, { ad: 'Açık', deger: '12' }]} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Gecikmiş/ }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(/Açık/)).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('özet boşsa pay çubuğu; ad verilen paylar altında açıklanır', async () => {
+    const { container } = render(<PanoOzet payAd="Tutar payı" pay={[{ id: 'taslak', oran: 40, ad: 'Taslak', deger: '₺10' }, { id: 'kabul', oran: 60 }]} />)
+    expect(screen.getByRole('img', { name: 'Tutar payı' })).toBeTruthy()
+    expect(screen.getByText('Taslak')).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('özet ve pay boşken hiçbir şey çizmez', () => {
+    const { container } = render(<PanoOzet />)
+    expect(container.firstChild).toBeNull()
+  })
+})
+
+describe('QuantityStepper', () => {
+  it('kontrolsüz: + ve − adedi değiştirir, sınırda durur; değişimi bildirir; axe 0', async () => {
+    const onDegisim = vi.fn()
+    const { container } = render(<QuantityStepper varsayilan={2} min={1} max={3} ad="HRV-300" onDegisim={onDegisim} />)
+    const kutu = screen.getByRole('textbox', { name: 'Adet' }) as HTMLInputElement
+    expect(kutu.value).toBe('2')
+    fireEvent.click(screen.getByRole('button', { name: 'Adedi artır · HRV-300' }))
+    expect(onDegisim).toHaveBeenLastCalledWith(3)
+    expect((screen.getByRole('button', { name: 'Adedi artır · HRV-300' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Adedi azalt · HRV-300' }))
+    expect(onDegisim).toHaveBeenLastCalledWith(2)
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('sözlükten gelen düğme adları kullanılır; rest öznitelikleri kök öğeye geçer', () => {
+    render(<QuantityStepper deger={1} metin={{ 't.adedi-azalt': 'Azalt', 't.adedi-artir': 'Artır' }} data-ornek="x" />)
+    expect(screen.getByRole('button', { name: 'Azalt' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Artır' })).toBeTruthy()
+    expect(screen.getByRole('group').getAttribute('data-ornek')).toBe('x')
+  })
+})
+
+describe('RowMenu', () => {
+  it('açıkken menü satırlarını çizer, seçileni çalıştırıp kapatır; axe 0', async () => {
+    const onKapat = vi.fn()
+    const onClick = vi.fn()
+    const { container } = render(
+      <RowMenu acik konum={{ x: 20, y: 20 }} etiket="Eylemler" onKapat={onKapat} eylemler={[{ ad: 'Aç', onClick }, { ad: 'Sil', tehlike: true, onClick: () => {} }]} />,
+    )
+    expect(screen.getByRole('menu', { name: 'Eylemler' })).toBeTruthy()
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Aç' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(onKapat).toHaveBeenCalled()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('Esc kapatır; kapalıyken ya da konumsuzken hiçbir şey çizmez', () => {
+    const onKapat = vi.fn()
+    const { container, rerender } = render(<RowMenu acik konum={{ x: 0, y: 0 }} onKapat={onKapat} eylemler={[{ ad: 'Aç' }]} />)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onKapat).toHaveBeenCalledTimes(1)
+    rerender(<RowMenu acik={false} konum={{ x: 0, y: 0 }} eylemler={[{ ad: 'Aç' }]} />)
+    expect(container.firstChild).toBeNull()
+    rerender(<RowMenu acik eylemler={[{ ad: 'Aç' }]} />)
+    expect(container.firstChild).toBeNull()
+  })
+
+  it('silme gibi onaylı eylem kabuk yokken tarayıcı sorusuna bağlanır', () => {
+    const sor = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const sil = vi.fn()
+    render(<RowMenu acik konum={{ x: 0, y: 0 }} eylemler={[{ ad: 'Sil', onay: true, onClick: sil }]} />)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sil' }))
+    expect(sor).toHaveBeenCalled()
+    expect(sil).not.toHaveBeenCalled()
+    sor.mockRestore()
+  })
+})
+
+describe('SpecGrid', () => {
+  it('yalnız dolu değerler çizilir (boş satır yok); axe 0', async () => {
+    const { container } = render(
+      <SpecGrid satirlar={[{ ad: 'Motor', v: 'EC' }, { ad: 'Güç', v: 0 }, { ad: 'Boş', v: '' }, { ad: 'Yok', v: null }]} />,
+    )
+    expect(screen.getByText('Motor')).toBeTruthy()
+    expect(screen.getByText('Güç')).toBeTruthy()
+    expect(screen.queryByText('Boş')).toBeNull()
+    expect(screen.queryByText('Yok')).toBeNull()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('liste kipinde değer bağlantı olabilir; hiç dolu değer yoksa çizmez', () => {
+    const onClick = vi.fn()
+    const { container, rerender } = render(<SpecGrid liste satirlar={[{ ad: 'Sipariş', v: 'SP-1', onClick }]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'SP-1' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    rerender(<SpecGrid liste satirlar={[{ ad: 'Sipariş', v: null }]} />)
+    expect(container.firstChild).toBeNull()
+  })
+})
+
+const ZINCIR = [
+  { durum: 'tamam' as const, ad: 'Teklif', durumAd: 'Kabul', belgeler: [{ id: 't1', no: 'TK-1', ac: () => {} }] },
+  { durum: 'sirada' as const, ad: 'Sipariş', durumAd: 'Sırada', belgeler: [{ id: 's1', no: 'SP-1', ac: () => {} }, { id: 's2', no: 'SP-2', ac: () => {} }] },
+  { durum: 'bos' as const, ad: 'Fatura', durumAd: 'Yok' },
+]
+
+describe('ZincirNoktalari', () => {
+  it('belgeli zincir tek düğme olarak çizilir, basınca belge menüsü açılır; axe 0', async () => {
+    const { container } = render(<ZincirNoktalari zincir={ZINCIR} />)
+    fireEvent.click(screen.getByRole('button', { name: /belgeleri göster/ }))
+    expect(screen.getByRole('menu')).toBeTruthy()
+    expect(screen.getAllByRole('menuitem').length).toBeGreaterThanOrEqual(3)
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('kip a: her adım ayrı düğme, belgesiz adım basılmaz', () => {
+    render(<ZincirNoktalari zincir={ZINCIR} kip="a" />)
+    const dugmeler = screen.getAllByRole('button')
+    expect(dugmeler).toHaveLength(3)
+    expect((dugmeler[2] as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('belgeler hiç verilmediyse yalnız durum görseli (resim rolü); boş zincirde çizmez', () => {
+    const { container, rerender } = render(<ZincirNoktalari zincir={[{ durum: 'tamam', ad: 'Teklif', durumAd: 'Kabul' }]} />)
+    expect(screen.getByRole('img', { name: 'Teklif: Kabul' })).toBeTruthy()
+    rerender(<ZincirNoktalari zincir={[]} />)
+    expect(container.firstChild).toBeNull()
+  })
+})
+
+describe('ZincirDugmeleri', () => {
+  it('belgesi olan adım sayaçlı düğme olur; tek belge doğrudan açılır; axe 0', async () => {
+    const ac = vi.fn()
+    const zincir = [{ durum: 'tamam' as const, ad: 'Sipariş', durumAd: 'Var', belgeler: [{ id: 's1', no: 'SP-1', ac }] }, ...ZINCIR.slice(2)]
+    const { container } = render(<ZincirDugmeleri zincir={zincir} etiket="Belge zinciri" />)
+    fireEvent.click(screen.getByRole('button', { name: /Sipariş/ }))
+    expect(ac).toHaveBeenCalledTimes(1)
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('belgesi olan adım yoksa hiçbir şey çizmez', () => {
+    const { container } = render(<ZincirDugmeleri zincir={[{ durum: 'bos', ad: 'Fatura', durumAd: 'Yok' }]} />)
+    expect(container.firstChild).toBeNull()
+  })
+})
+
+describe('BarChart', () => {
+  const SERILER = [{ id: 'teklif', ad: 'Teklif' }, { id: 'siparis', ad: 'Sipariş' }]
+  const NOKTALAR = [
+    { id: 'k', ad: 'Kas', uzunAd: 'Kasım 2026', degerler: { teklif: 600, siparis: 300 } },
+    { id: 'a', ad: 'Ara', degerler: { teklif: 200, siparis: 0 } },
+  ]
+
+  it('figür ve gizli veri tablosu birlikte; tablo hücreleri biçimli değerdir; axe 0', async () => {
+    const { container } = render(<BarChart etiket="Aylık tutar" seriler={SERILER} noktalar={NOKTALAR} noktaAd="Ay" bicim={(v) => `${v} TL`} />)
+    expect(screen.getByLabelText('Aylık tutar')).toBeTruthy()
+    expect(screen.getByRole('cell', { name: '600 TL' })).toBeTruthy()
+    expect(screen.getByRole('rowheader', { name: 'Kasım 2026' })).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('bütün değerler 0 ise grafik yerine boş durum yazısı', () => {
+    render(<BarChart etiket="Aylık tutar" seriler={SERILER} noktalar={[{ id: 'k', ad: 'Kas', degerler: { teklif: 0, siparis: 0 } }]} bos="Veri yok" />)
+    expect(screen.getByText('Veri yok')).toBeTruthy()
+  })
+})
+
+const KOLONLAR = [{ marka: 'Vortice', kisa: 'Lineo', tam: 'Vortice Lineo' }, { kisa: 'Quiet', onAc: () => {} }]
+const SATIRLAR = [
+  { ad: 'Debi', birim: 'm³/h', degerler: ['260–2.890', '300'], grup: 'Performans' },
+  { ad: 'Güç', birim: 'W', degerler: [null, null] },
+  { ad: 'Ses', birim: 'dB(A)', degerler: ['32', undefined] },
+]
+
+describe('CompareTable', () => {
+  it('başlık, değer ve satır adları; hiç değeri olmayan satır çizilmez (K7); axe 0', async () => {
+    const { container } = render(<CompareTable kolonlar={KOLONLAR} satirlar={SATIRLAR} not="Aralıklar katalogdan." />)
+    expect(screen.getByText('Debi')).toBeTruthy()
+    expect(screen.getByText('260–2.890')).toBeTruthy()
+    expect(screen.queryByText('Güç')).toBeNull()
+    expect(screen.getByText('Aralıklar katalogdan.')).toBeTruthy()
+    expect((await axe(container, CMP_AXE)).violations).toEqual([])
+  })
+
+  it('kart içi kip ve mobil dar sütun kipi hatasız çizilir', () => {
+    const { container, rerender } = render(<CompareTable kartIci kolonlar={KOLONLAR} satirlar={SATIRLAR} secili={0} seciliEtiket="bu model" />)
+    expect(container.querySelector('[data-ic-kart]')).toBeTruthy()
+    rerender(<CompareTable kartIci mobil kolonlar={KOLONLAR} satirlar={SATIRLAR} secili={0} seciliEtiket="bu model" />)
+    expect(screen.getByText('bu model')).toBeTruthy()
+  })
+
+  it('iki sütundan az ya da dolu satırı olmayan tablo çizilmez', () => {
+    const { container, rerender } = render(<CompareTable kolonlar={[KOLONLAR[0]!]} satirlar={SATIRLAR} />)
+    expect(container.firstChild).toBeNull()
+    rerender(<CompareTable kolonlar={KOLONLAR} satirlar={[{ ad: 'Güç', degerler: [null, null] }]} />)
+    expect(container.firstChild).toBeNull()
+  })
+})
+
+const SUTUNLAR: DataTableSutun[] = [
+  { id: 'no', ad: 'No' },
+  { id: 'durum', ad: 'Durum' },
+  { id: 'tutar', ad: 'Tutar', hiza: 'sag', siralanir: true },
+]
+const SATIRLAR_DT: DataTableSatir[] = [
+  { id: 'a', pano: 'taslak', hucreler: { no: 'TK-1', durum: { rozetler: [{ ad: 'Taslak' }] }, tutar: '₺100,00' }, panoKart: { no: 'TK-1', musteri: 'Acme', tutar: '₺100,00' } },
+  { id: 'b', pano: 'kabul', hucreler: { no: 'TK-2', durum: { rozetler: [{ ad: 'Kabul' }] }, tutar: '₺250,00' }, panoKart: { no: 'TK-2', musteri: 'Beta', tutar: '₺250,00' } },
+]
+const METIN_DT = { 'dt.sutunlar': 'Sütunlar', 'dt.eylemler': 'Eylemler', 'dt.hepsini-sec': 'Hepsini seç', 'dt.satir-sec': 'Satırı seç', 'dt.satir-sec-ad': '{a} seç', 'dt.secili-n': '{n} seçili', 'dt.secili-yok': 'Seçili kayıt yok', 'dt.toplu': 'Toplu işlemler', 'dt.secimi-kaldir': 'Seçimi kaldır', 'dt.islemler': 'İşlemler' }
+
+describe('DataTable', () => {
+  it('başlık ve satırlar tablo olarak çizilir, satır seçilince bildirir; axe 0', async () => {
+    const onSecili = vi.fn()
+    const { container } = render(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} secili={[]} onSecili={onSecili} metin={METIN_DT} />)
+    expect(screen.getByRole('table', { name: 'Teklifler' })).toBeTruthy()
+    expect(screen.getByText('TK-2')).toBeTruthy()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'TK-1 seç' }))
+    expect(onSecili).toHaveBeenCalledWith(['a'])
+    expect((await axe(container, DT_AXE)).violations).toEqual([])
+  })
+
+  it('eksik sözlük anahtarı ⟦anahtar⟧ çizer; sözlük hiç yokken boş yazı', () => {
+    const { rerender } = render(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} secili={[]} onSecili={() => {}} metin={{ 'dt.sutunlar': 'Sütunlar' }} />)
+    expect(screen.getByRole('checkbox', { name: '⟦dt.hepsini-sec⟧' })).toBeTruthy()
+    rerender(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} secili={[]} onSecili={() => {}} />)
+    expect(screen.queryByText(/⟦/)).toBeNull()
+  })
+
+  it('satır yokken boş durum yazısı ve düğmesi; hata yolu: hücre değeri boşsa kutu çizilmez', () => {
+    const onClick = vi.fn()
+    render(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={[]} bos="Kayıt yok" bosEylem={{ ad: 'Yeni teklif', onClick }} />)
+    expect(screen.getByText('Kayıt yok')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni teklif' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('satıra tıklayınca onBak, "⋯" ile eylem menüsü açılır; axe 0', async () => {
+    const { container } = render(
+      <DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} metin={METIN_DT} eylemler={() => [{ ad: 'Aç', onClick: () => {} }]} />,
+    )
+    fireEvent.click(screen.getAllByRole('button', { name: 'Eylemler' })[0]!)
+    expect(screen.getByRole('menu')).toBeTruthy()
+    expect((await axe(container, DT_AXE)).violations).toEqual([])
+  })
+
+  it('mobilde satırlar kart listesi, kart kipi ve pano kipi hatasız çizilir', () => {
+    const { container, rerender } = render(<DataTable etiket="Teklifler" mobil sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} metin={METIN_DT} />)
+    expect(container.querySelector('[data-dt-kartlar]')).toBeTruthy()
+    rerender(<DataTable etiket="Teklifler" kip="kart" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} metin={METIN_DT} />)
+    expect(container.querySelector('[data-dt-kartlar]')).toBeTruthy()
+    rerender(
+      <DataTable etiket="Pano" kip="pano" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} metin={METIN_DT} pano={{ sutunlar: [{ id: 'taslak', ad: 'Taslak' }, { id: 'kabul', ad: 'Kabul' }] }} />,
+    )
+    expect(container.querySelector('[data-dt-pano]')).toBeTruthy()
+  })
+
+  it('toplam satırı yalnız satır varken çizilir; sütun yoksa gizlenen yazısı çıkmaz', () => {
+    const { container, rerender } = render(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={SATIRLAR_DT} toplam={{ tutar: '₺350,00' }} />)
+    expect(container.querySelector('[data-dt-toplam]')).toBeTruthy()
+    rerender(<DataTable etiket="Teklifler" sutunlar={SUTUNLAR} satirlar={[]} toplam={{ tutar: '₺350,00' }} />)
+    expect(container.querySelector('[data-dt-toplam]')).toBeNull()
+  })
+})
+
+describe('PanoKart ve PanoGorunum', () => {
+  const rozet = ({ rozetler }: { rozetler: Array<{ ad: string }> }) => <span>{rozetler.map((r) => r.ad).join(', ')}</span>
+  const sagTik = () => undefined
+
+  it('PanoKart: numara, müşteri ve tutar; basınca satırı açar; axe 0', async () => {
+    const onSatir = vi.fn()
+    const { container } = render(<ul><PanoKart r={SATIRLAR_DT[0]!} onSatir={onSatir} sagTik={sagTik} rozet={rozet} /></ul>)
+    expect(screen.getByText('Acme')).toBeTruthy()
+    fireEvent.click(screen.getByRole('listitem'))
+    expect(onSatir).toHaveBeenCalledWith('a')
+    expect((await axe(container, KART_AXE)).violations).toEqual([])
+  })
+
+  it('PanoKart telefon kalıbı ve kart kipi aynı veriyi çizer', () => {
+    const { rerender } = render(<ul><PanoKart r={SATIRLAR_DT[1]!} telKip sagTik={sagTik} rozet={rozet} /></ul>)
+    expect(screen.getByText('Beta')).toBeTruthy()
+    rerender(<ul><PanoKart r={SATIRLAR_DT[1]!} kartKip sagTik={sagTik} rozet={rozet} /></ul>)
+    expect(screen.getByText('Beta')).toBeTruthy()
+  })
+
+  it('PanoGorunum: sütun başına bölge, kart sütununda; axe 0', async () => {
+    const { container } = render(
+      <PanoGorunum
+        kokRef={() => {}}
+        pano={{ sutunlar: [{ id: 'taslak', ad: 'Taslak' }, { id: 'kabul', ad: 'Kabul' }] }}
+        satirlar={SATIRLAR_DT}
+        etiket="Teklif panosu"
+        sagTik={sagTik}
+        eskiKart={() => null}
+        rozet={rozet}
+        M={(k) => k}
+      />,
+    )
+    expect(screen.getByRole('region', { name: 'Teklif panosu' })).toBeTruthy()
+    expect(screen.getByRole('list', { name: 'Taslak' })).toBeTruthy()
+    expect(screen.getByText('Beta')).toBeTruthy()
+    expect((await axe(container, KART_AXE)).violations).toEqual([])
+  })
+})
+
+describe('VariantPicker', () => {
+  const EKSENLER = [
+    { id: 'cap', ad: 'Çap (mm)', secenekler: [{ deger: '100', ad: '100' }, { deger: '125', ad: 'Ø125' }] },
+    { id: 'motor', ad: 'Motor', secenekler: [{ deger: 'AC', ad: 'AC' }, { deger: 'EC', ad: 'EC' }] },
+  ]
+
+  it('eksen başına çip satırı; seçim bildirilir; axe 0', async () => {
+    const onSecim = vi.fn()
+    const { container } = render(<VariantPicker eksenler={EKSENLER} onSecim={onSecim} />)
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('radio', { name: /Ø125/ }))
+    expect(onSecim).toHaveBeenCalledWith({ cap: '125', motor: 'AC' }, 'cap')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('ikiden az seçenekli eksen çizilmez; hiç çizilecek eksen yoksa hiçbir şey çıkmaz', () => {
+    const { container } = render(<VariantPicker eksenler={[{ id: 'cap', ad: 'Çap', secenekler: [{ deger: '100', ad: '100' }] }]} />)
+    expect(container.firstChild).toBeNull()
+  })
+
+  it('satır yerleşimi: ilk eksen açılır liste, ikinci eksen anahtar; axe 0', async () => {
+    const { container } = render(<VariantPicker eksenler={EKSENLER} yerlesim="satir" etiket="Çap · Motor" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Çap (mm)' }))
+    expect(screen.getByRole('listbox', { name: 'Çap (mm)' })).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('FiyatNot', () => {
+  it('onClick varsa bağlantı düğmesi, yoksa düz satır; metin yoksa çizmez', () => {
+    const onClick = vi.fn()
+    const { container, rerender } = render(<FiyatNot not={{ metin: 'Bayi misiniz? Giriş yapın', onClick }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Bayi misiniz? Giriş yapın' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    rerender(<FiyatNot not={{ metin: 'Bayi fiyatınız ₺100' }} />)
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByText('Bayi fiyatınız ₺100')).toBeTruthy()
+    rerender(<FiyatNot not={{ metin: '' }} />)
+    expect(container.firstChild).toBeNull()
+    rerender(<FiyatNot />)
+    expect(container.firstChild).toBeNull()
+  })
+})
