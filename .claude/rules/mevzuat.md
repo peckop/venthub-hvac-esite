@@ -15,4 +15,4 @@ paths:
 5. Beyan alanları resmî metinden birebir doğrulanır. AB metni Yayın Ofisi CELEX servisinden, TR metni Resmî Gazete ve mevzuat.gov.tr'den okunur; ikincil site kanıt sayılmaz.
 6. Dış yazışma Recep'tedir. Kuruma, üreticiye ya da laboratuvara e-posta gönderilmez, taslak oluşturulmaz, yanıt yazılmaz; MEVZUAT yalnız ekleri.
 7. Çıktı biçimi sabittir. Belgeler docx, Türkçe.
-8. Çıktı depo dışında olduğundan kart kanıtı elle verilir.
+8. Kart kanıtı ve önceki çalışma satırı belgelenir. Kanban `file_exists` kanıtı mutlak yolu kabul etmez.

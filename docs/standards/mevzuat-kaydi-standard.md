@@ -156,6 +156,12 @@ demek kontrol değildir.
 | `yururlukte` | üç ayda bir |
 | `kaldirildi` | kontrol edilmez (yalnız `yerine_gelen` izlenir) |
 
+- **Düzeltme metni (MVZ-26):** AB kalemi kontrol edilirken CELEX'in yayımlanmış bütün düzeltme
+  metinleri (`<CELEX>R(01)`, `R(02)`…, Yayın Ofisi veri servisinden) listelenip okunur; tarih ve hüküm
+  ilk metinden değil, düzeltilmiş hâlden alınır ve okunan düzeltmeler kanıta yazılır.
+- **Açık çelişki (MVZ-26):** kalemin `acik_sorular` alanında çelişki ya da "okunmadı/ölçülmedi"
+  satırı kapanmadan `son_kontrol` yenilenmez; kapanan satır tarihle kapatıldığı yazılarak bırakılır.
+
 Takip düzeni önerisi M5.1'dedir; zamanlayıcı kurulmadan önce Recep'e sorulur (karar 53). O gelene
 kadar kontrol elle koşulur ve tarihi `son_kontrol`a yazılır.
 
@@ -226,6 +232,9 @@ Dayanak: uygunluk model bazında beyan edilir (1253/2014 ve 1254/2014 bilgi şar
 
 ## Ölçüm geçmişi
 
+- 2026-12-11 — M5: düzeltme metni ve açık çelişki satırları eklendi (MVZ-26 öz-değerlendirme, OPS onayı).
+  Olay: AB 2024/1834 R(05) 6 Kasım'da okunmadı; AB 2023/1230 R(01) okunmadan uygulama tarihi 14 Ocak
+  2027 yazıldı, doğrusu 20 Ocak 2027, çelişki 28 gün açık kaldı (PR #2741 düzeltti).
 - 2026-12-04 — M0: fatura, vergi ve muhasebe mevzuatı MUHASEBE alanı olarak ayrıldı (OPS-587; MVZ-24).
   Kaydın kapsamı değişmedi (bu metinler zaten kapsam dışıydı).
 - 2026-11-13 — v1.0: taslak ibaresi kalktı, yürürlük satırı eklendi (Recep onayı 13 Kasım, OPS-274).
