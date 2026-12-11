@@ -2,6 +2,7 @@ import { revalidateTag } from 'next/cache'
 import { NextResponse, type NextRequest } from 'next/server'
 
 import { nextProfili } from '@/lib/tazeleme/etiket'
+import { GOVDE_SINIRI_BAYT, sinirliGovdeOku } from '@/lib/tazeleme/govde'
 import { gunluk } from '@/lib/tazeleme/gunluk'
 import { webhookIstemcisi } from '@/lib/tazeleme/istemci'
 import { webhookIsle } from '@/lib/tazeleme/isle'
@@ -29,7 +30,13 @@ export const runtime = 'nodejs'
 export async function POST(request: NextRequest) {
   try {
     // ALT-76: imza HAM gövde üzerinden doğrulanır; gövde bir kez okunur, JSON olarak sonra çözülür.
-    const hamGovde = await request.text()
+    // Boyut sınırı imzadan ÖNCE (lib/tazeleme/govde.ts): aşan istek 413, olay kimliği tüketilmez.
+    const govde = await sinirliGovdeOku(request)
+    if (govde.tur === 'buyuk') {
+      gunluk('uyari', 'webhook-govde-buyuk', { sinir: GOVDE_SINIRI_BAYT })
+      return NextResponse.json({ error: 'Payload too large' }, { status: 413 })
+    }
+    const hamGovde = govde.metin
     const secrets = [process.env.SUPABASE_WEBHOOK_SECRET, process.env.SUPABASE_WEBHOOK_SECRET_NEXT].filter(
       (s): s is string => typeof s === 'string' && s.length > 0,
     )

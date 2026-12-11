@@ -91,6 +91,18 @@ describe('POST: kimlik doğrulama (eski uçla aynı ortam değişkenleri ve baş
     expect(mocks.revalidateTag).not.toHaveBeenCalled()
   })
 
+  it('imzadan önce boyut sınırı: sınırı aşan (doğru imzalı) gövde 413, olay tüketilmez, tazeleme yok', async () => {
+    const { POST } = await rota()
+    const { GOVDE_SINIRI_BAYT } = await import('./govde')
+    const dolgu = 'a'.repeat(GOVDE_SINIRI_BAYT)
+    const ham = govde('katalog_model_fiyat', { tenant_id: KIRACI, model_id: randomUUID(), dolgu })
+    const yanit = await POST(istek(ham, SIR))
+    expect(yanit.status).toBe(413)
+    expect(await yanit.json()).toEqual({ error: 'Payload too large' })
+    expect(mocks.rpc).not.toHaveBeenCalled()
+    expect(mocks.revalidateTag).not.toHaveBeenCalled()
+  })
+
   it('SUPABASE_WEBHOOK_SECRET_NEXT (rotasyon) ile imzalı istek kabul edilir', async () => {
     vi.stubEnv('SUPABASE_WEBHOOK_SECRET_NEXT', SIR_NEXT)
     const { POST } = await rota()
