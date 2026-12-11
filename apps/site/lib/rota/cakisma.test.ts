@@ -17,15 +17,16 @@ import type { RotaKaydi, RotaTuru } from './tipler'
  *   - bölüm : dil önekiyle son parça arasındaki yol. Öneksiz sabitlerde ve kök sayfalarda bölüm BOŞTUR ('').
  *   Bölüm adları `adres.json` `kural` alanından gelir: urunler/products (kategori, aile sayfası, seri, model),
  *   uygulama-alanlari/applications (mekân, bina), bilgi-merkezi/knowledge-hub (rehber), markalar/brands (marka);
- *   sabitlerin alt bölümleri (yasal/legal, teklif/quote, odeme/checkout) `kural.sabit`te yazılı değildir ("a.sabit"),
- *   tohumdaki sabit adreslerinden okunur ve aşağıda açıkça sayılır.
+ *   sabitlerin alt bölümleri (auth, yasal/legal, teklif/quote, odeme/checkout) `kural.sabit`te yazılı değildir ("a.sabit"),
+ *   tohumdaki sabit adreslerinden okunur ve aşağıda açıkça sayılır. `auth` (giriş, kayıt, şifre adımları: VRP-36, 11 Aralık
+ *   19:37 sürümü) prototipin `kural` metninde hiçbir yerde geçmez; bölüm olarak yalnız sabit adreslerin yolundan görünür.
  *   Çakışma anahtarı (dil, bölüm, ad). Bölüm tam yoldan türediği için bu, "aynı tam adres iki kayıtta" ile aynı
  *   kümeyi verir; K3'ün ayrıca söylediği şey: bölümler arası aynı son parça çakışma SAYILMAZ.
  */
 
 const SABIT_ALT_BOLUMLER: Readonly<Record<Dil, readonly string[]>> = {
-  tr: ['', 'odeme', 'teklif', 'yasal'],
-  en: ['', 'checkout', 'legal', 'quote'],
+  tr: ['', 'auth', 'odeme', 'teklif', 'yasal'],
+  en: ['', 'auth', 'checkout', 'legal', 'quote'],
 }
 
 function sonParca(adres: string | null): string {
@@ -120,7 +121,8 @@ describe('INV-YENI-SITE-ROTA-2: bugünkü tohum', () => {
         sahipler.set(anahtar, `${kayit.tur}:${kayit.kimlik}`)
       }
     }
-    expect(sahipler.size).toBe(2743)
+    // 11 Aralık 19:37 tohumunda 1391 kayıt x 2 dil - 18 (EN'siz rehber yazısı) = 2764 adres; hiçbiri başka kayıtla aynı üçlüyü paylaşmaz.
+    expect(sahipler.size).toBe(2764)
   })
 })
 

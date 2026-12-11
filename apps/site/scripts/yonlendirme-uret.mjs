@@ -65,17 +65,21 @@ const DILLER = ['tr', 'en']
  * KARAR GİRDİLERİ: bekleyen bir satır için sahibinin kararı gelince haritaya BURADAN alınır (harita.ts elle düzenlenmez).
  * Anahtar kaynaklarda (ALT-263 / URN-157) bulunmalı ve hedef yayında olmalı; aksi üretici durur (bayat karar sessiz kalmaz).
  * Kaynak kodu `karar` en yüksek önceliktir. Dayanak `kaynak-ozeti.json`'a yazılır.
+ *
+ * Hedef iki biçimde yazılır: sabit adres (`hedef`) ya da seri kimliği (`aile`). `aile` verilirse hedef, prototipin o anki
+ * `adres.aile[<kimlik>][<dil>]` adresinden çözülür; prototip seri adresini değiştirdiğinde karar bayatlamaz (VRP-39 uzun seri
+ * adresleri, 11 Aralık). Kimlik prototipte yoksa üretici durur.
  */
 const LINEO_KARARLARI = [
   {
     eski: '/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari',
-    hedef: '/en/products/vortice-lineo-quiet',
+    aile: 'vortice-lineo-quiet',
     dayanak:
       'OPS 2026-12-11 (PR 2878): ALT-263 önerisi doğru. Ölçüm: prototip seri kaydı modeller 12 = adres.json model aile 12 (vortice-lineo-quiet); _aileler.json seri kimlikleri vortice-lineo-quiet ve vortice-lineo-quiet-es',
   },
   {
     eski: '/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari',
-    hedef: '/tr/urunler/vortice-lineo-quiet',
+    aile: 'vortice-lineo-quiet',
     dayanak:
       'OPS 2026-12-11 (PR 2878): ALT-263 önerisi doğru. Ölçüm: prototip seri kaydı modeller 12 = adres.json model aile 12 (vortice-lineo-quiet); _aileler.json seri kimlikleri vortice-lineo-quiet ve vortice-lineo-quiet-es',
   },
@@ -276,13 +280,31 @@ function sirala(a, b) {
 }
 
 /**
+ * Karar girdisinin hedefini çözer: `hedef` sabitse aynen, `aile` verilmişse prototipteki seri adresinden (anahtarın dili).
+ * İkisi birden ya da hiçbiri yoksa, kimlik prototipte yoksa ya da o dilde adres yoksa durur (bayat karar sessiz kalmaz).
+ */
+export function kararHedefiCoz(girdi, adres) {
+  const sabit = typeof girdi.hedef === 'string'
+  const aileli = typeof girdi.aile === 'string'
+  if (sabit === aileli) throw new Error(`karar girdisi: hedef ya da aile alanından tam biri olmalı: ${girdi.eski}`)
+  if (sabit) return girdi
+  const dil = dilOnekiOf(girdi.eski)
+  const uc = adres.aile?.[girdi.aile]
+  if (uc === undefined) throw new Error(`karar girdisi: seri kimliği prototipte yok: ${girdi.eski} -> ${girdi.aile}`)
+  const hedef = dil === null ? undefined : uc[dil]
+  if (typeof hedef !== 'string') throw new Error(`karar girdisi: seri ${girdi.aile} için ${dil ?? 'dilsiz'} adres yok: ${girdi.eski}`)
+  return { ...girdi, hedef }
+}
+
+/**
  * Saf birleştirme. Girdi ham kaynak nesneleridir (dosya okuma yok); çıktı harita + GONE + bekleyen listeler + sayımlar.
- * @param {{adres: object, urn: Array<Record<string,string>>, alt263: Array<Record<string,string>>, eslesmeyen: Array<{yol: string, neden: string}>, siteHaritasi: string[], kararGirdileri?: ReadonlyArray<{eski: string, hedef: string, dayanak: string}>, goneGirdileri?: ReadonlyArray<{eski: string, dayanak: string}>}} girdi
+ * Karar girdisinde hedef `hedef` (sabit adres) ya da `aile` (seri kimliği) ile verilir; bkz. `kararHedefiCoz`.
+ * @param {{adres: object, urn: Array<Record<string,string>>, alt263: Array<Record<string,string>>, eslesmeyen: Array<{yol: string, neden: string}>, siteHaritasi: string[], kararGirdileri?: ReadonlyArray<{eski: string, hedef?: string, aile?: string, dayanak: string}>, goneGirdileri?: ReadonlyArray<{eski: string, dayanak: string}>}} girdi
  */
 export function haritaKur(girdi) {
   const { adres, urn, alt263, eslesmeyen, siteHaritasi, kararGirdileri = KARAR_GIRDILERI, goneGirdileri = GONE_GIRDILERI } = girdi
   const { tum, yayinda } = adresKumeleri(adres)
-  const kararHaritasi = new Map(kararGirdileri.map((g) => [g.eski, g]))
+  const kararHaritasi = new Map(kararGirdileri.map((g) => [g.eski, kararHedefiCoz(g, adres)]))
   const kararKullanilan = new Set()
   const goneHaritasi = new Map(goneGirdileri.map((g) => [g.eski, g]))
   const goneKullanilan = new Set()
@@ -535,7 +557,7 @@ export function haritaKur(girdi) {
       kaynakCatismasi: catismalar.length,
     },
     // Anahtara göre sıralı (kararlı çıktı; kapı testi haritadaki 'karar' satırlarıyla aynı sırada karşılaştırır).
-    kararGirdileri: kararGirdileri
+    kararGirdileri: [...kararHaritasi.values()]
       .map((g) => ({ eski: g.eski, hedef: g.hedef, dayanak: g.dayanak }))
       .sort((a, b) => sirala(a.eski, b.eski)),
     goneGirdileri: goneGirdileri.map((g) => ({ eski: g.eski, dayanak: g.dayanak })).sort((a, b) => sirala(a.eski, b.eski)),

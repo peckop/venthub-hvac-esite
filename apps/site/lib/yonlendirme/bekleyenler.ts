@@ -43,13 +43,5 @@ export const HEDEFSIZ: readonly HedefsizAdres[] = [
   ['/admin/webhook-events', 'alt263-prototipte-yok'],
   ['/category/jet-fans', 'urn157-eslesmeyen'],
   ['/en/auth/callback', 'vrp36-bekliyor'],
-  ['/en/auth/forgot-password', 'vrp36-bekliyor'],
-  ['/en/auth/login', 'vrp36-bekliyor'],
-  ['/en/auth/register', 'vrp36-bekliyor'],
-  ['/en/auth/reset-password', 'vrp36-bekliyor'],
   ['/tr/auth/callback', 'vrp36-bekliyor'],
-  ['/tr/auth/forgot-password', 'vrp36-bekliyor'],
-  ['/tr/auth/login', 'vrp36-bekliyor'],
-  ['/tr/auth/register', 'vrp36-bekliyor'],
-  ['/tr/auth/reset-password', 'vrp36-bekliyor'],
 ]

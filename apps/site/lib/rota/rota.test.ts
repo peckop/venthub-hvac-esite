@@ -12,8 +12,10 @@ import type { AdresKaydi, RotaTuru } from './tipler'
  * hedefe çözülür ve `adresUret` aynı adresi geri verir. Beklenen değer yükleyiciden değil, ham tohum dosyasından
  * (`ham-tohum.ts`) gelir.
  *
- * Sayılar 11 Aralık 2026'da `tohum/adres.json` (sha256 ce66a58d...) üzerinde ölçüldü. Plan §2.8 sabit için 22 yazar;
- * tohum 24 taşır (VRP-13: `odeme`, `odeme-sonuc` sonradan eklendi) ve tohumun kendi `_sayim.sabit` değeri 24'tür.
+ * Sayılar 11 Aralık 2026 19:37 sürümünde `tohum/adres.json` (sha256 e225071f..., LF) üzerinde ölçüldü. Plan §2.8 sabit için 22
+ * yazar; tohum 28 taşır (VRP-13: `odeme`, `odeme-sonuc`; VRP-36: `giris`, `kayit`, `sifremi-unuttum`, `sifre-yenile`) ve tohumun
+ * kendi `_sayim.sabit` değeri 28'dir. Rehber 5'ten 18'e çıktı (VRP-36: rehber.json'daki eksik 13 yazı eklendi; tohum `_damga`).
+ * Hepsinin EN karşılığı `null`dur (EN slug kararı bekliyor), bu yüzden adres sayısı kayıt sayısının iki katından 18 eksiktir.
  */
 const SAYIM: Readonly<Record<RotaTuru, number>> = {
   urun: 1165,
@@ -22,8 +24,8 @@ const SAYIM: Readonly<Record<RotaTuru, number>> = {
   kategori: 33,
   uygulama: 15,
   marka: 7,
-  rehber: 5,
-  sabit: 24,
+  rehber: 18,
+  sabit: 28,
   kok: 4,
 }
 
@@ -39,8 +41,8 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
       bina: 5,
       uygulama: 15,
       marka: 7,
-      rehber: 5,
-      sabit: 24,
+      rehber: 18,
+      sabit: 28,
       cakisma: 0,
     })
     expect(Object.keys(ham.kategori)).toHaveLength(33)
@@ -49,10 +51,10 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
     expect(Object.keys(ham.model)).toHaveLength(1165)
     expect(Object.keys(ham.uygulama.mekan)).toHaveLength(10)
     expect(Object.keys(ham.uygulama.bina)).toHaveLength(5)
-    expect(Object.keys(ham.sabit)).toHaveLength(24)
+    expect(Object.keys(ham.sabit)).toHaveLength(28)
     // `_liste` (liste sayfası) marka ve rehber sayımına girmez; kök kaydı olur.
     expect(Object.keys(ham.marka).filter((k) => k !== '_liste')).toHaveLength(7)
-    expect(Object.keys(ham.rehber).filter((k) => k !== '_liste')).toHaveLength(5)
+    expect(Object.keys(ham.rehber).filter((k) => k !== '_liste')).toHaveLength(18)
     expect(Object.keys(ham.kok)).toHaveLength(2)
   })
 
@@ -60,7 +62,7 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
     const sayim: Record<string, number> = {}
     for (const kayit of ROTA_TABLOSU) sayim[kayit.tur] = (sayim[kayit.tur] ?? 0) + 1
     expect(sayim).toEqual(SAYIM)
-    expect(ROTA_TABLOSU).toHaveLength(1374)
+    expect(ROTA_TABLOSU).toHaveLength(1391)
   })
 
   it('(tur, kimlik) tabloda tek; tohumdaki her kimlik tabloya girmiş', () => {
@@ -76,8 +78,8 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
 
   it('tohumdaki her adres aynı kayda çözülür ve adresUret aynı adresi geri verir', () => {
     const beklenenler = beklenenAdresler(hamTohum())
-    // 1374 kayıt x 2 dil - 5 (EN slug'ı olmayan rehber yazısı) = 2743 adres.
-    expect(beklenenler).toHaveLength(2743)
+    // 1391 kayıt x 2 dil - 18 (EN slug'ı olmayan rehber yazısı) = 2764 adres.
+    expect(beklenenler).toHaveLength(2764)
     const sorunlar: string[] = []
     for (const b of beklenenler) {
       const hedef = adresCoz(b.adres)
@@ -93,10 +95,10 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
     expect(sorunlar).toEqual([])
   })
 
-  it('EN slug kararı bekleyen 5 rehber yazısı yalnız TR adresi alır (EN sayfa çizilmez)', () => {
+  it('EN slug kararı bekleyen 18 rehber yazısı yalnız TR adresi alır (EN sayfa çizilmez)', () => {
     const ham = hamTohum()
     const yazilar = Object.entries(ham.rehber).filter(([k]) => k !== '_liste')
-    expect(yazilar).toHaveLength(5)
+    expect(yazilar).toHaveLength(18)
     for (const [kimlik, uc] of yazilar) {
       expect(uc.en).toBeNull()
       const kayit = ROTA_TABLOSU.find((r) => r.tur === 'rehber' && r.kimlik === kimlik)
@@ -107,6 +109,21 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
       // EN adresi tahmin edilse de çözülmez.
       expect(adresCoz(uc.tr.replace('/tr/bilgi-merkezi/', '/en/knowledge-hub/'))).toBeNull()
     }
+  })
+
+  it('seri kaydındaki canliTr ESKİ canlı adrestir: rota tablosuna yaşayan adres olarak girmez, hiçbir kayda çözülmez', () => {
+    // Tohum `aile.<kimlik>.canliTr` (eşlendiği canlı aile adresi, `kural.seriKimlik`): yükleyici yalnız `tr`/`en` okur (zod
+    // şeması fazla alanı atar). Yaşayan sayılırsa eski adres 200 sanılır ve 308 haritasından düşer.
+    const seriler = Object.entries(hamTohum().aile as Record<string, { tr: string; canliTr?: string | null }>)
+    const canliAdresler = seriler.flatMap(([, uc]) => (typeof uc.canliTr === 'string' ? [uc.canliTr] : []))
+    expect(canliAdresler).toHaveLength(46)
+    const tablodakiler = new Set(ROTA_TABLOSU.flatMap((kayit) => Object.values(kayit.adres)))
+    for (const canli of canliAdresler) {
+      expect(adresCoz(canli), canli).toBeNull()
+      expect(tablodakiler.has(canli), canli).toBe(false)
+    }
+    // Karşı örnek: serinin kendi (yeni) adresi çözülür; sınanan şey alanın yok sayılması, tablonun boşluğu değildir.
+    expect(seriler.every(([kimlik, uc]) => adresCoz(uc.tr)?.kimlik === kimlik)).toBe(true)
   })
 
   it('sığınak mekânı adres taşır ama ürün grubuna yönlenir (ayrı sayfa çizilmez)', () => {

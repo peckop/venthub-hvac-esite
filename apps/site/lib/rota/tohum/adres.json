@@ -1,8 +1,8 @@
 {
- "_damga": "DESIGN-MENU 2026-11-02 · Recep 11-02 (Venthub New surec/menu-istek-adres-gruplar-2026-11-02.md): düz adres, slug = aranan ifade, 11 ürün grubu, aile ≠ seri, mekân + bina. Önceki hâl arsiv/veri/adres-2026-11-02-oncesi.json. Slug anahtar kelime ölçümü yapılmadı (tahmin). · 11-02 (2): Recep önek kararı — ürün ağacı /urunler/ (EN /products/), mekân + bina /uygulama-alanlari/ (EN /applications/); düz adres yalnız bu iki önek altında. · 11-02 (3): aile sade ad, temel seri -serisi (Venthub New menu-istek-aile-slug madde 1). · 11-02 (4): ters çevrildi — aile -serisi / -range, seriler ek almaz (Venthub New menu-istek-aile-serisi). · 11-02 (5): kök, marka, rehber, sabit sayfalar eklendi (Venthub New menu-istek-eksik-adresler). · 11-02 (6): İçerik katalog serileri + modelleri (yeni seri 0, model 50). · 11-02 (7): 11 DB serisinin adresi eklendi (modeli olup serisi adressizdi); seri kimliği kuralı. · 11-07: sabit teklif-onay (/tr/teklif/{no} ↔ /en/quote/{no}, noindex, site haritasında yok); teklif, quote rezerve. · 11-17: Jet Fanlar (yeni), Ex-Proof Fanlar, Banyo Fanları, Sensörler ve Hız Anahtarları TR adresleri. · 11-17b: Aksesuarlar › Elektrik Aksesuarları · Mekanik Aksesuarlar (409/410); sensorler-ve-hiz-anahtarlari kalktı. · 11-18: elektrik-aksesuarlari adresi kalktı (ara kademe yalnız başlık); Korozyona ve Aside Dayanıklı Fanlar. · 11-18b: ad yazımı (baş harf), Sulu Bataryalı Kanal Isıtıcıları adresi, Sığınak Havalandırma Üniteleri. · 11-20: Bilgi Merkezi canlı adresi (/tr/bilgi-merkezi ↔ /en/knowledge-hub); /tr/rehber kalktı. · 11-24: avens-qe-b-kasa ayrı seri sayfası değil (Quadro Evo #kasalar), modellerin konumu Quadro Evo. · 11-24b: IGK tür adları ve adresleri (Merkezi / Tek Oda). · 11-24c: model görseli (OPS-389; gorsel, gorselKaynak model|seri|yok, fotografTuru); 40 EDF-* tekrar adresi silindi (VRT-EDF-* ile aynı model). · 12-08 (s-36 OPS, not s-49'da yazıldı): yinelenen DAN-80141 model kaydı çıkarıldı, cevir.80141 → AVE-80141, _sayim.model 1166 → 1165; 11 modelin aile alanı urun.f'ye göre. · 12-08 (s-49 OPS): _sayim veriye eşitlendi — mekan 9 → 10 (siginak kaydı sayılmamıştı; kendi sayfası yok, ürün grubuna yönlenir: mekanSayfa 9 ayrı yazıldı), uygulama 15 (10 mekân + 5 bina) eklendi; marka 7 doğru (marka nesnesinde 8 anahtar var, biri _liste = /tr/markalar liste sayfası; rehber 5 de _liste hariç). Model, kategori, yönlendirme kayıtlarına dokunulmadı. · 12-09 (s-53 OPS): sabit sepet eklendi (/tr/sepet ↔ /en/cart, şablon sepet, noindex; ikisi de zaten rezerve listesindeydi), _sayim.sabit 21 → 22; kural.sabit metninden \"şimdilik yok\" kalktı. · VRP-13 (12-10, OPS madde 3): ödeme adımı /tr/odeme ↔ /en/checkout ve ödeme sonucu /tr/odeme/sonuc ↔ /en/checkout/result (durum=basarili|basarisiz) sabit adres aldı; odeme · checkout rezerve.",
+ "_damga": "DESIGN-MENU 2026-11-02 · Recep 11-02 (Venthub New surec/menu-istek-adres-gruplar-2026-11-02.md): düz adres, slug = aranan ifade, 11 ürün grubu, aile ≠ seri, mekân + bina. Önceki hâl arsiv/veri/adres-2026-11-02-oncesi.json. Slug anahtar kelime ölçümü yapılmadı (tahmin). · 11-02 (2): Recep önek kararı — ürün ağacı /urunler/ (EN /products/), mekân + bina /uygulama-alanlari/ (EN /applications/); düz adres yalnız bu iki önek altında. · 11-02 (3): aile sade ad, temel seri -serisi (Venthub New menu-istek-aile-slug madde 1). · 11-02 (4): ters çevrildi — aile -serisi / -range, seriler ek almaz (Venthub New menu-istek-aile-serisi). · 11-02 (5): kök, marka, rehber, sabit sayfalar eklendi (Venthub New menu-istek-eksik-adresler). · 11-02 (6): İçerik katalog serileri + modelleri (yeni seri 0, model 50). · 11-02 (7): 11 DB serisinin adresi eklendi (modeli olup serisi adressizdi); seri kimliği kuralı. · 11-07: sabit teklif-onay (/tr/teklif/{no} ↔ /en/quote/{no}, noindex, site haritasında yok); teklif, quote rezerve. · 11-17: Jet Fanlar (yeni), Ex-Proof Fanlar, Banyo Fanları, Sensörler ve Hız Anahtarları TR adresleri. · 11-17b: Aksesuarlar › Elektrik Aksesuarları · Mekanik Aksesuarlar (409/410); sensorler-ve-hiz-anahtarlari kalktı. · 11-18: elektrik-aksesuarlari adresi kalktı (ara kademe yalnız başlık); Korozyona ve Aside Dayanıklı Fanlar. · 11-18b: ad yazımı (baş harf), Sulu Bataryalı Kanal Isıtıcıları adresi, Sığınak Havalandırma Üniteleri. · 11-20: Bilgi Merkezi canlı adresi (/tr/bilgi-merkezi ↔ /en/knowledge-hub); /tr/rehber kalktı. · 11-24: avens-qe-b-kasa ayrı seri sayfası değil (Quadro Evo #kasalar), modellerin konumu Quadro Evo. · 11-24b: IGK tür adları ve adresleri (Merkezi / Tek Oda). · 11-24c: model görseli (OPS-389; gorsel, gorselKaynak model|seri|yok, fotografTuru); 40 EDF-* tekrar adresi silindi (VRT-EDF-* ile aynı model). · 12-08 (s-36 OPS, not s-49'da yazıldı): yinelenen DAN-80141 model kaydı çıkarıldı, cevir.80141 → AVE-80141, _sayim.model 1166 → 1165; 11 modelin aile alanı urun.f'ye göre. · 12-08 (s-49 OPS): _sayim veriye eşitlendi — mekan 9 → 10 (siginak kaydı sayılmamıştı; kendi sayfası yok, ürün grubuna yönlenir: mekanSayfa 9 ayrı yazıldı), uygulama 15 (10 mekân + 5 bina) eklendi; marka 7 doğru (marka nesnesinde 8 anahtar var, biri _liste = /tr/markalar liste sayfası; rehber 5 de _liste hariç). Model, kategori, yönlendirme kayıtlarına dokunulmadı. · 12-09 (s-53 OPS): sabit sepet eklendi (/tr/sepet ↔ /en/cart, şablon sepet, noindex; ikisi de zaten rezerve listesindeydi), _sayim.sabit 21 → 22; kural.sabit metninden \"şimdilik yok\" kalktı. · VRP-13 (12-10, OPS madde 3): ödeme adımı /tr/odeme ↔ /en/checkout ve ödeme sonucu /tr/odeme/sonuc ↔ /en/checkout/result (durum=basarili|basarisiz) sabit adres aldı; odeme · checkout rezerve. · VRP-36 (12-11, OPS · ALT-263): rehber tablosuna rehber.json'daki eksik 13 yazı eklendi (/tr/bilgi-merkezi/<aynı slug>), _sayim.rehber 18; sabit giris, kayit, sifremi-unuttum, sifre-yenile canlı adresleriyle (/tr/auth/…) eklendi, _sayim.sabit 28. TR adlı giriş adresi ayrı karar. · VRP-36 (ALT-263 e): aileSayfa.lineo.seriler 3 → 4 (vortice-lineo-quiet-es eklendi; aileler.json ve aile kaydıyla aynı). · VRP-37b (12-11, Recep + OPS): §1A taraması — 104 seriden 8'inin TR ve EN adresi düzeltildi (Casals 4 marka, SEAT storm/jet/seat-serisi marka ve ek, vortice-deumido-range ek); iç kimlikler, model adresleri ve içerik dosyaları aynı. vortice-k-range ürün adı (K Range), ek sayılmadı. Eski → yeni listesi URN-157 için OPS'ta. · 12-11 OPS VRP-39 A (OPS-703 seçenek A): 104 seri adresi canlı Türkçe aile adresine geçti (46 canlı eşli, 58 canlıda yok → seri adı + tür); EN İngilizce anlamlı ad; anahtarlar değişmedi. Önceki hâl yalnız seri tr/en alanlarında.",
  "kural": {
   "kategori": "/tr/urunler/<slug> ↔ /en/products/<slug> (grup, tür, grup-tür)",
-  "seri": "/tr/urunler/<marka>-<seri> (temel seri dahil hiçbir seri ek almaz; tek serili ürün de); AC/EC: sitede ayrı seri sayfası olan her EC serisi ayrı adres (<seri>-es)",
+  "seri": "/tr/urunler/<seri-adresi> ↔ /en/products/<seri-adresi-en> (OPS-703 A, Recep 12-11): TR adres canlı sitedeki (venthub.com.tr /tr/products/<aile>) Türkçe aile adresidir; §1A düzeltmesiyle (katalog markası önekte, 'serisi' sözcüğü yok). Canlıda karşılığı olmayan seri: <marka>-<seri adı>-<tür adresi> (katalog-grup). EN adres İngilizce anlamlı addır (canlı seride katalog enSlug, 'series'/'range' sözcüğü yok; ötekinde seri adı + tür EN adresi); Türkçe harf yok. AC/EC: sitede ayrı seri sayfası olan her EC serisi ayrı adres.",
   "aile": "/tr/urunler/<marka>-<aile>-serisi ↔ /en/products/<marka>-<aile>-range (2+ seri)",
   "model": "/tr/urunler/<slug>-p-<sku>",
   "mekan": "/tr/uygulama-alanlari/<mekan>-havalandirmasi ↔ /en/applications/<…>-ventilation",
@@ -67,7 +67,7 @@
   "marka": "/tr/markalar/<marka> ↔ /en/brands/<marka>; marka sayfası serileri kart ve bağlantı olarak gösterir, ürün adresi tek (/urunler/); marka + tür adresi yok; marka içi süzgeç # ile; \"Tüm <marka> ürünleri\" → /tr/urunler#marka=<marka> (süzgeç # parçasında, §9; ?marka= kullanılmaz, ayrı canonical yok)",
   "sabit": "a.sabit; 404/hata adres almaz; sepet satış kipinde (K1a) açılır",
   "rezerveNot": "rehber ↔ guides rezerve kalır (yayımlanmadı, yönlendirme yok); nasil-teklif-alinir, sss ↔ faq yonlenSabit ile yönlenir",
-  "seriKimlik": "Seri adresi yalnız katalog (DB / katalog-grup) kimliğiyle: /tr/urunler/<seri-id>. İçerik kısa kimliği (punto, lineo) adreste kullanılmaz."
+  "seriKimlik": "Seri anahtarı (katalog / DB kimliği, ör. vortice-lineo) yalnız iç kimliktir; adres olarak kullanılmaz (OPS-703 A). İçerik dosyaları, modeller ve aile sayfaları anahtara bağlıdır. aile.<kimlik>.canliTr: eşlendiği canlı aile adresi (URN-157 eski-yeni.csv; yoksa null)."
  },
  "kategori": {
   "konut": {
@@ -345,7 +345,8 @@
    "seriler": [
     "vortice-lineo",
     "vortice-lineo-es",
-    "vortice-lineo-quiet"
+    "vortice-lineo-quiet",
+    "vortice-lineo-quiet-es"
    ]
   },
   "punto": {
@@ -529,721 +530,833 @@
  },
  "aile": {
   "vortice-lineo-quiet": {
-   "tr": "/tr/urunler/vortice-lineo-quiet",
-   "en": "/en/products/vortice-lineo-quiet",
+   "tr": "/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari",
+   "en": "/en/products/vortice-lineo-quiet-inline-duct-fans",
    "db": true,
    "seviye": "seri",
    "aile": "lineo",
    "yeniKimlik": [
     "vortice-lineo-quiet-es"
-   ]
+   ],
+   "canliTr": "/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari"
   },
   "vortice-lineo": {
-   "tr": "/tr/urunler/vortice-lineo",
-   "en": "/en/products/vortice-lineo",
+   "tr": "/tr/urunler/vortice-lineo-kanal-fanlari",
+   "en": "/en/products/vortice-lineo-inline-duct-fans",
    "db": true,
    "seviye": "seri",
-   "aile": "lineo"
+   "aile": "lineo",
+   "canliTr": "/tr/products/vortice-lineo-kanal-fanlari"
   },
   "vortice-vort-commercial-in-line-circular": {
-   "tr": "/tr/urunler/vortice-vort-commercial-in-line-circular",
-   "en": "/en/products/vortice-vort-commercial-in-line-circular",
+   "tr": "/tr/urunler/vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari",
+   "en": "/en/products/vortice-vort-commercial-in-line-circular-duct-fans",
    "db": true,
    "seviye": "seri",
-   "aile": "ca-md"
+   "aile": "ca-md",
+   "canliTr": "/tr/products/vortice-vort-commercial-in-line-yuvarlak-kanal-fanlari"
   },
   "vortice-vort-mono": {
    "tr": "/tr/urunler/vortice-vort-mono",
    "en": "/en/products/vortice-vort-mono",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": "/tr/products/vortice-vort-mono"
   },
   "vortice-isi-geri-kazanim": {
-   "tr": "/tr/urunler/vortice-isi-geri-kazanim",
-   "en": "/en/products/vortice-isi-geri-kazanim",
+   "tr": "/tr/urunler/vortice-vort-hr-isi-geri-kazanim",
+   "en": "/en/products/vortice-vort-hr-heat-recovery",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": "/tr/products/vortice-vort-hr-isi-geri-kazanim"
   },
   "vortice-punto": {
-   "tr": "/tr/urunler/vortice-punto",
-   "en": "/en/products/vortice-punto",
-   "db": false,
-   "seviye": "seri",
-   "aile": "punto"
-  },
-  "danfoss-fc51": {
-   "tr": "/tr/urunler/danfoss-fc51",
-   "en": "/en/products/danfoss-fc51",
-   "db": true,
-   "seviye": "seri"
-  },
-  "danfoss-fc101": {
-   "tr": "/tr/urunler/danfoss-fc101",
-   "en": "/en/products/danfoss-fc101",
-   "db": true,
-   "seviye": "seri"
-  },
-  "danfoss-fc102": {
-   "tr": "/tr/urunler/danfoss-fc102",
-   "en": "/en/products/danfoss-fc102",
-   "db": true,
-   "seviye": "seri"
-  },
-  "vortice-vario": {
-   "tr": "/tr/urunler/vortice-vario",
-   "en": "/en/products/vortice-vario",
-   "db": false,
-   "seviye": "seri",
-   "aile": "vario"
-  },
-  "vortice-vario-i": {
-   "tr": "/tr/urunler/vortice-vario-i",
-   "en": "/en/products/vortice-vario-i",
-   "db": false,
-   "seviye": "seri",
-   "aile": "vario"
-  },
-  "vortice-k-range": {
-   "tr": "/tr/urunler/vortice-k-range",
-   "en": "/en/products/vortice-k-range",
-   "db": false,
-   "seviye": "seri"
-  },
-  "vortice-vort-quadro": {
-   "tr": "/tr/urunler/vortice-vort-quadro",
-   "en": "/en/products/vortice-vort-quadro",
-   "db": false,
-   "seviye": "seri",
-   "aile": "vort-quadro"
-  },
-  "vortice-vort-quadro-i": {
-   "tr": "/tr/urunler/vortice-vort-quadro-i",
-   "en": "/en/products/vortice-vort-quadro-i",
-   "db": false,
-   "seviye": "seri",
-   "aile": "vort-quadro"
-  },
-  "vortice-punto-filo": {
-   "tr": "/tr/urunler/vortice-punto-filo",
-   "en": "/en/products/vortice-punto-filo",
-   "db": false,
-   "seviye": "seri",
-   "aile": "punto"
-  },
-  "vortice-punto-four": {
-   "tr": "/tr/urunler/vortice-punto-four",
-   "en": "/en/products/vortice-punto-four",
-   "db": false,
-   "seviye": "seri",
-   "aile": "punto"
-  },
-  "vortice-punto-ghost": {
-   "tr": "/tr/urunler/vortice-punto-ghost",
-   "en": "/en/products/vortice-punto-ghost",
-   "db": false,
-   "seviye": "seri",
-   "aile": "punto"
-  },
-  "vortice-punto-evo": {
-   "tr": "/tr/urunler/vortice-punto-evo",
-   "en": "/en/products/vortice-punto-evo",
-   "db": false,
-   "seviye": "seri",
-   "aile": "punto"
-  },
-  "vortice-punto-evo-es": {
-   "tr": "/tr/urunler/vortice-punto-evo-es",
-   "en": "/en/products/vortice-punto-evo-es",
+   "tr": "/tr/urunler/vortice-punto-banyo-fanlari",
+   "en": "/en/products/vortice-punto-bathroom-fans",
    "db": false,
    "seviye": "seri",
    "aile": "punto",
-   "ayriSayfa": true
+   "canliTr": null
   },
-  "vortice-punto-evo-gold": {
-   "tr": "/tr/urunler/vortice-punto-evo-gold",
-   "en": "/en/products/vortice-punto-evo-gold",
-   "db": false,
-   "seviye": "seri",
-   "aile": "punto"
-  },
-  "vortice-punto-evo-flexo": {
-   "tr": "/tr/urunler/vortice-punto-evo-flexo",
-   "en": "/en/products/vortice-punto-evo-flexo",
+  "danfoss-fc51": {
+   "tr": "/tr/urunler/danfoss-vlt-micro-drive-fc-51",
+   "en": "/en/products/danfoss-vlt-micro-drive-fc-51",
    "db": true,
    "seviye": "seri",
-   "aile": "punto"
+   "canliTr": "/tr/products/danfoss-vlt-micro-drive-fc-51"
+  },
+  "danfoss-fc101": {
+   "tr": "/tr/urunler/danfoss-vlt-hvac-basic-drive-fc-101",
+   "en": "/en/products/danfoss-vlt-hvac-basic-drive-fc-101",
+   "db": true,
+   "seviye": "seri",
+   "canliTr": "/tr/products/danfoss-vlt-hvac-basic-drive-fc-101"
+  },
+  "danfoss-fc102": {
+   "tr": "/tr/urunler/danfoss-vlt-hvac-drive-fc-102",
+   "en": "/en/products/danfoss-vlt-hvac-drive-fc-102",
+   "db": true,
+   "seviye": "seri",
+   "canliTr": "/tr/products/danfoss-vlt-hvac-drive-fc-102"
+  },
+  "vortice-vario": {
+   "tr": "/tr/urunler/vortice-vario-banyo-fanlari",
+   "en": "/en/products/vortice-vario-bathroom-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "vario",
+   "canliTr": null
+  },
+  "vortice-vario-i": {
+   "tr": "/tr/urunler/vortice-vario-i-banyo-fanlari",
+   "en": "/en/products/vortice-vario-i-bathroom-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "vario",
+   "canliTr": null
+  },
+  "vortice-k-range": {
+   "tr": "/tr/urunler/vortice-k-range-banyo-fanlari",
+   "en": "/en/products/vortice-k-range-bathroom-fans",
+   "db": false,
+   "seviye": "seri",
+   "canliTr": null
+  },
+  "vortice-vort-quadro": {
+   "tr": "/tr/urunler/vortice-vort-quadro-banyo-fanlari",
+   "en": "/en/products/vortice-vort-quadro-bathroom-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "vort-quadro",
+   "canliTr": null
+  },
+  "vortice-vort-quadro-i": {
+   "tr": "/tr/urunler/vortice-vort-quadro-i-banyo-fanlari",
+   "en": "/en/products/vortice-vort-quadro-i-bathroom-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "vort-quadro",
+   "canliTr": null
+  },
+  "vortice-punto-filo": {
+   "tr": "/tr/urunler/vortice-punto-filo-banyo-fanlari",
+   "en": "/en/products/vortice-punto-filo-bathroom-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "punto",
+   "canliTr": null
+  },
+  "vortice-punto-four": {
+   "tr": "/tr/urunler/vortice-punto-four-banyo-fanlari",
+   "en": "/en/products/vortice-punto-four-bathroom-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "punto",
+   "canliTr": null
+  },
+  "vortice-punto-ghost": {
+   "tr": "/tr/urunler/vortice-punto-ghost-banyo-fanlari",
+   "en": "/en/products/vortice-punto-ghost-bathroom-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "punto",
+   "canliTr": null
+  },
+  "vortice-punto-evo": {
+   "tr": "/tr/urunler/vortice-punto-evo-banyo-fanlari",
+   "en": "/en/products/vortice-punto-evo-bathroom-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "punto",
+   "canliTr": null
+  },
+  "vortice-punto-evo-es": {
+   "tr": "/tr/urunler/vortice-punto-evo-es-banyo-fanlari",
+   "en": "/en/products/vortice-punto-evo-es-bathroom-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "punto",
+   "ayriSayfa": true,
+   "canliTr": null
+  },
+  "vortice-punto-evo-gold": {
+   "tr": "/tr/urunler/vortice-punto-evo-gold-banyo-fanlari",
+   "en": "/en/products/vortice-punto-evo-gold-bathroom-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "punto",
+   "canliTr": null
+  },
+  "vortice-punto-evo-flexo": {
+   "tr": "/tr/urunler/vortice-punto-evo-flexo-banyo-fanlari",
+   "en": "/en/products/vortice-punto-evo-flexo-bathroom-fans",
+   "db": true,
+   "seviye": "seri",
+   "aile": "punto",
+   "canliTr": "/tr/products/vortice-punto-evo-flexo-banyo-fanlari"
   },
   "vortice-ca-es": {
-   "tr": "/tr/urunler/vortice-ca-es",
-   "en": "/en/products/vortice-ca-es",
+   "tr": "/tr/urunler/vortice-ca-es-kanal-tipi-fanlar",
+   "en": "/en/products/vortice-ca-es-in-duct-fans",
    "db": false,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": null
   },
   "vortice-ca-in-line": {
-   "tr": "/tr/urunler/vortice-ca-in-line",
-   "en": "/en/products/vortice-ca-in-line",
-   "db": false,
-   "seviye": "seri",
-   "aile": "ca-in-line"
-  },
-  "vortice-ca-in-line-quiet": {
-   "tr": "/tr/urunler/vortice-ca-in-line-quiet",
-   "en": "/en/products/vortice-ca-in-line-quiet",
-   "db": false,
-   "seviye": "seri",
-   "aile": "ca-in-line"
-  },
-  "vortice-ca-in-line-quiet-es": {
-   "tr": "/tr/urunler/vortice-ca-in-line-quiet-es",
-   "en": "/en/products/vortice-ca-in-line-quiet-es",
+   "tr": "/tr/urunler/vortice-ca-in-line-kanal-tipi-fanlar",
+   "en": "/en/products/vortice-ca-in-line-in-duct-fans",
    "db": false,
    "seviye": "seri",
    "aile": "ca-in-line",
-   "ayriSayfa": true
+   "canliTr": null
+  },
+  "vortice-ca-in-line-quiet": {
+   "tr": "/tr/urunler/vortice-ca-in-line-quiet-kanal-tipi-fanlar",
+   "en": "/en/products/vortice-ca-in-line-quiet-in-duct-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "ca-in-line",
+   "canliTr": null
+  },
+  "vortice-ca-in-line-quiet-es": {
+   "tr": "/tr/urunler/vortice-ca-in-line-quiet-es-kanal-tipi-fanlar",
+   "en": "/en/products/vortice-ca-in-line-quiet-es-in-duct-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "ca-in-line",
+   "ayriSayfa": true,
+   "canliTr": null
   },
   "vortice-ca-md-e-rf": {
-   "tr": "/tr/urunler/vortice-ca-md-e-rf",
-   "en": "/en/products/vortice-ca-md-e-rf",
+   "tr": "/tr/urunler/vortice-ca-md-e-rf-kanal-tipi-fanlar",
+   "en": "/en/products/vortice-ca-md-e-rf-in-duct-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "ca-md"
+   "aile": "ca-md",
+   "canliTr": null
   },
   "vortice-ca-md-e-w": {
-   "tr": "/tr/urunler/vortice-ca-md-e-w",
-   "en": "/en/products/vortice-ca-md-e-w",
+   "tr": "/tr/urunler/vortice-ca-md-e-w-kanal-tipi-fanlar",
+   "en": "/en/products/vortice-ca-md-e-w-in-duct-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "ca-md"
+   "aile": "ca-md",
+   "canliTr": null
   },
   "avens-enkelfan-ec-plug": {
-   "tr": "/tr/urunler/avens-enkelfan-ec-plug",
-   "en": "/en/products/avens-enkelfan-ec-plug",
+   "tr": "/tr/urunler/casals-enkelfan-ec-plug",
+   "en": "/en/products/casals-enkelfan-ec-plug",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "not": "VRP-37b (12-11): adres avens-enkelfan-ec-plug → casals-enkelfan-ec-plug; marka: katalogda Casals (VRP-37b · 1). İç kimlik aynı.",
+   "canliTr": "/tr/products/casals-enkelfan-ec-plug"
   },
   "avens-nimax": {
-   "tr": "/tr/urunler/avens-nimax",
-   "en": "/en/products/avens-nimax",
+   "tr": "/tr/urunler/casals-nimax",
+   "en": "/en/products/casals-nimax",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "not": "VRP-37b (12-11): adres avens-nimax → casals-nimax; marka: katalogda Casals (VRP-37b · 1). İç kimlik aynı.",
+   "canliTr": "/tr/products/casals-nimax"
   },
   "avens-nimus": {
-   "tr": "/tr/urunler/avens-nimus",
-   "en": "/en/products/avens-nimus",
+   "tr": "/tr/urunler/casals-nimus",
+   "en": "/en/products/casals-nimus",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "not": "VRP-37b (12-11): adres avens-nimus → casals-nimus; marka: katalogda Casals (VRP-37b · 1). İç kimlik aynı.",
+   "canliTr": "/tr/products/casals-nimus"
   },
   "avens-plug-fanlar": {
-   "tr": "/tr/urunler/avens-plug-fanlar",
-   "en": "/en/products/avens-plug-fanlar",
+   "tr": "/tr/urunler/casals-kentalfan-plug",
+   "en": "/en/products/casals-kentalfan-plug",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "not": "VRP-37b (12-11): adres avens-plug-fanlar → casals-kentalfan-plug; marka: katalogda Casals; seri adı KENTALFAN (VRP-37b · 1). İç kimlik aynı.",
+   "canliTr": "/tr/products/casals-kentalfan-plug"
   },
   "vortice-lineo-es": {
-   "tr": "/tr/urunler/vortice-lineo-es",
-   "en": "/en/products/vortice-lineo-es",
+   "tr": "/tr/urunler/vortice-lineo-es-kanal-tipi-fanlar",
+   "en": "/en/products/vortice-lineo-es-in-duct-fans",
    "db": false,
    "seviye": "seri",
    "aile": "lineo",
-   "ayriSayfa": true
+   "ayriSayfa": true,
+   "canliTr": null
   },
   "nicotra-gebhardt-adh": {
-   "tr": "/tr/urunler/nicotra-gebhardt-adh",
-   "en": "/en/products/nicotra-gebhardt-adh",
-   "db": true,
-   "seviye": "seri"
-  },
-  "nicotra-gebhardt-at": {
-   "tr": "/tr/urunler/nicotra-gebhardt-at",
-   "en": "/en/products/nicotra-gebhardt-at",
-   "db": true,
-   "seviye": "seri"
-  },
-  "nicotra-gebhardt-dd": {
-   "tr": "/tr/urunler/nicotra-gebhardt-dd",
-   "en": "/en/products/nicotra-gebhardt-dd",
-   "db": true,
-   "seviye": "seri"
-  },
-  "nicotra-gebhardt-rdh": {
-   "tr": "/tr/urunler/nicotra-gebhardt-rdh",
-   "en": "/en/products/nicotra-gebhardt-rdh",
-   "db": true,
-   "seviye": "seri"
-  },
-  "vortice-hava-perdesi": {
-   "tr": "/tr/urunler/vortice-hava-perdesi",
-   "en": "/en/products/vortice-hava-perdesi",
+   "tr": "/tr/urunler/nicotra-gebhardt-adh-sik-kanatli-radyal-fanlar",
+   "en": "/en/products/nicotra-gebhardt-adh-forward-curved-centrifugal-fans",
    "db": true,
    "seviye": "seri",
-   "aile": "air-door"
+   "canliTr": "/tr/products/nicotra-gebhardt-adh-sik-kanatli-radyal-fanlar"
+  },
+  "nicotra-gebhardt-at": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-cift-emisli-radyal-fanlar",
+   "en": "/en/products/nicotra-gebhardt-at-double-inlet-centrifugal-fans",
+   "db": true,
+   "seviye": "seri",
+   "canliTr": "/tr/products/nicotra-gebhardt-at-cift-emisli-radyal-fanlar"
+  },
+  "nicotra-gebhardt-dd": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-direkt-akuple-radyal-fanlar",
+   "en": "/en/products/nicotra-gebhardt-dd-direct-driven-centrifugal-fans",
+   "db": true,
+   "seviye": "seri",
+   "canliTr": "/tr/products/nicotra-gebhardt-dd-direkt-akuple-radyal-fanlar"
+  },
+  "nicotra-gebhardt-rdh": {
+   "tr": "/tr/urunler/nicotra-gebhardt-rdh-seyrek-kanatli-radyal-fanlar",
+   "en": "/en/products/nicotra-gebhardt-rdh-backward-inclined-centrifugal-fans",
+   "db": true,
+   "seviye": "seri",
+   "canliTr": "/tr/products/nicotra-gebhardt-rdh-seyrek-kanatli-radyal-fanlar"
+  },
+  "vortice-hava-perdesi": {
+   "tr": "/tr/urunler/vortice-ad-isiticisiz-hava-perdeleri",
+   "en": "/en/products/vortice-air-door-air-curtains",
+   "db": true,
+   "seviye": "seri",
+   "aile": "air-door",
+   "canliTr": "/tr/products/vortice-ad-isiticisiz-hava-perdeleri"
   },
   "vortice-h-ad-elektrikli": {
-   "tr": "/tr/urunler/vortice-h-ad-elektrikli",
-   "en": "/en/products/vortice-h-ad-elektrikli",
+   "tr": "/tr/urunler/vortice-h-ad-elektrikli-isiticili-hava-perdeleri",
+   "en": "/en/products/vortice-air-door-h-ad-electrically-heated-air-curtains",
    "db": true,
    "seviye": "seri",
    "aile": "air-door",
    "yeniKimlik": [
     "vortice-hava-perdesi"
-   ]
+   ],
+   "canliTr": "/tr/products/vortice-h-ad-elektrikli-isiticili-hava-perdeleri"
   },
   "vortice-vort-nordik-hvls": {
-   "tr": "/tr/urunler/vortice-vort-nordik-hvls",
-   "en": "/en/products/vortice-vort-nordik-hvls",
+   "tr": "/tr/urunler/vortice-nordik-hvls-hyperblade",
+   "en": "/en/products/vortice-nordik-hvls-hyperblade",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": "/tr/products/vortice-nordik-hvls-hyperblade"
   },
   "vortice-vort-qbk-sal-kc-evo": {
    "tr": "/tr/urunler/vortice-vort-qbk-sal-kc-evo",
    "en": "/en/products/vortice-vort-qbk-sal-kc-evo",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": "/tr/products/vortice-vort-qbk-sal-kc-evo"
   },
   "seat-serisi": {
-   "tr": "/tr/urunler/seat-serisi",
-   "en": "/en/products/seat-serisi",
+   "tr": "/tr/urunler/seat-seat",
+   "en": "/en/products/seat-seat-acid-resistant-fans",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "not": "VRP-37b (12-11): adres seat-serisi → seat-seat; \"-serisi\" eki (§1A); seri adı SEAT marka adıyla aynı, kural gereği iki kez (VRP-37b · 3). İç kimlik aynı.",
+   "canliTr": "/tr/products/seat-serisi"
   },
   "storm-serisi": {
-   "tr": "/tr/urunler/storm-serisi",
-   "en": "/en/products/storm-serisi",
+   "tr": "/tr/urunler/seat-storm",
+   "en": "/en/products/seat-storm-acid-resistant-fans",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "not": "VRP-37b (12-11): adres storm-serisi → seat-storm; marka eksik + \"-serisi\" eki (§1A; VRP-37b · 2). İç kimlik aynı.",
+   "canliTr": "/tr/products/storm-serisi"
   },
   "jet-serisi": {
-   "tr": "/tr/urunler/jet-serisi",
-   "en": "/en/products/jet-serisi",
+   "tr": "/tr/urunler/seat-jet",
+   "en": "/en/products/seat-jet-acid-resistant-fans",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "not": "VRP-37b (12-11): adres jet-serisi → seat-jet; marka eksik + \"-serisi\" eki (§1A; VRP-37b · 2). İç kimlik aynı.",
+   "canliTr": "/tr/products/jet-serisi"
   },
   "vortice-penta": {
-   "tr": "/tr/urunler/vortice-penta",
-   "en": "/en/products/vortice-penta",
-   "db": false,
-   "seviye": "seri"
-  },
-  "vortice-phantom": {
-   "tr": "/tr/urunler/vortice-phantom",
-   "en": "/en/products/vortice-phantom",
-   "db": false,
-   "seviye": "seri"
-  },
-  "vortice-hri-dh": {
-   "tr": "/tr/urunler/vortice-hri-dh",
-   "en": "/en/products/vortice-hri-dh",
+   "tr": "/tr/urunler/vortice-penta-merkezi-egzoz-uniteleri",
+   "en": "/en/products/vortice-penta-centralised-extract-units",
    "db": false,
    "seviye": "seri",
-   "aile": "vort-hri"
+   "canliTr": null
+  },
+  "vortice-phantom": {
+   "tr": "/tr/urunler/vortice-phantom-merkezi-isi-geri-kazanim-cihazlari",
+   "en": "/en/products/vortice-phantom-centralised-heat-recovery-units",
+   "db": false,
+   "seviye": "seri",
+   "canliTr": null
+  },
+  "vortice-hri-dh": {
+   "tr": "/tr/urunler/vortice-hri-dh-merkezi-isi-geri-kazanim-cihazlari",
+   "en": "/en/products/vortice-hri-dh-centralised-heat-recovery-units",
+   "db": false,
+   "seviye": "seri",
+   "aile": "vort-hri",
+   "canliTr": null
   },
   "vortice-vort-quadro-evo": {
    "tr": "/tr/urunler/vortice-vort-quadro-evo",
    "en": "/en/products/vortice-vort-quadro-evo",
    "db": true,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": "/tr/products/vortice-vort-quadro-evo"
   },
   "vortice-vorticent-cms": {
-   "tr": "/tr/urunler/vortice-vorticent-cms",
-   "en": "/en/products/vortice-vorticent-cms",
+   "tr": "/tr/urunler/vortice-vorticent-cms-radyal-fanlar",
+   "en": "/en/products/vortice-vorticent-cms-centrifugal-fans",
    "db": false,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": null
   },
   "vortice-ca-v0": {
-   "tr": "/tr/urunler/vortice-ca-v0",
-   "en": "/en/products/vortice-ca-v0",
+   "tr": "/tr/urunler/vortice-ca-v0-kanal-tipi-fanlar",
+   "en": "/en/products/vortice-ca-v0-in-duct-fans",
    "db": false,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": null
   },
   "vortice-notus": {
-   "tr": "/tr/urunler/vortice-notus",
-   "en": "/en/products/vortice-notus",
+   "tr": "/tr/urunler/vortice-notus-banyo-fanlari",
+   "en": "/en/products/vortice-notus-bathroom-fans",
    "db": false,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": null
   },
   "vortice-platt": {
-   "tr": "/tr/urunler/vortice-platt",
-   "en": "/en/products/vortice-platt",
+   "tr": "/tr/urunler/vortice-platt-merkezi-egzoz-uniteleri",
+   "en": "/en/products/vortice-platt-centralised-extract-units",
    "db": false,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": null
   },
   "vortice-hri-flat": {
-   "tr": "/tr/urunler/vortice-hri-flat",
-   "en": "/en/products/vortice-hri-flat",
+   "tr": "/tr/urunler/vortice-hri-flat-merkezi-isi-geri-kazanim-cihazlari",
+   "en": "/en/products/vortice-hri-flat-centralised-heat-recovery-units",
    "db": false,
    "seviye": "seri",
-   "aile": "vort-hri"
+   "aile": "vort-hri",
+   "canliTr": null
   },
   "vortice-sanikit": {
-   "tr": "/tr/urunler/vortice-sanikit",
-   "en": "/en/products/vortice-sanikit",
+   "tr": "/tr/urunler/vortice-sanikit-mekanik-aksesuarlar",
+   "en": "/en/products/vortice-sanikit-mechanical-accessories",
    "db": false,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": null
   },
   "vortice-ariett": {
-   "tr": "/tr/urunler/vortice-ariett",
-   "en": "/en/products/vortice-ariett",
+   "tr": "/tr/urunler/vortice-ariett-banyo-fanlari",
+   "en": "/en/products/vortice-ariett-bathroom-fans",
    "db": false,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": null
   },
   "vortice-vort-press": {
-   "tr": "/tr/urunler/vortice-vort-press",
-   "en": "/en/products/vortice-vort-press",
+   "tr": "/tr/urunler/vortice-vort-press-banyo-fanlari",
+   "en": "/en/products/vortice-vort-press-bathroom-fans",
    "db": false,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": null
   },
   "vortice-e-atex": {
-   "tr": "/tr/urunler/vortice-e-atex",
-   "en": "/en/products/vortice-e-atex",
+   "tr": "/tr/urunler/vortice-vort-e-atex-fanlar",
+   "en": "/en/products/vortice-vort-e-atex-fans",
    "db": false,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": "/tr/products/vortice-vort-e-atex-fanlar"
   },
   "vortice-vorticel-a-e-es": {
-   "tr": "/tr/urunler/vortice-vorticel-a-e-es",
-   "en": "/en/products/vortice-vorticel-a-e-es",
+   "tr": "/tr/urunler/vortice-vorticel-a-e-es-aksiyel-fanlar",
+   "en": "/en/products/vortice-vorticel-a-e-es-axial-fans",
    "db": false,
    "seviye": "seri",
-   "ayriSayfa": true
+   "ayriSayfa": true,
+   "canliTr": null
   },
   "vortice-heatmaster-f400": {
-   "tr": "/tr/urunler/vortice-heatmaster-f400",
-   "en": "/en/products/vortice-heatmaster-f400",
+   "tr": "/tr/urunler/vortice-heatmaster-duman-egzoz-fanlari",
+   "en": "/en/products/vortice-heatmaster-smoke-extract-fans",
    "db": false,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": "/tr/products/vortice-heatmaster-duman-egzoz-fanlari"
   },
   "vortice-slimroof-es": {
-   "tr": "/tr/urunler/vortice-slimroof-es",
-   "en": "/en/products/vortice-slimroof-es",
+   "tr": "/tr/urunler/vortice-slimroof-cati-fanlari",
+   "en": "/en/products/vortice-slimroof-roof-fans",
    "db": false,
-   "seviye": "seri"
+   "seviye": "seri",
+   "canliTr": "/tr/products/vortice-slimroof-cati-fanlari"
   },
   "vortice-qbk-he-sal": {
-   "tr": "/tr/urunler/vortice-qbk-he-sal",
-   "en": "/en/products/vortice-qbk-he-sal",
+   "tr": "/tr/urunler/vortice-qbk-he-sal-hucreli-aspiratorler",
+   "en": "/en/products/vortice-qbk-he-sal-cabinet-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vort-qbk-he"
+   "aile": "vort-qbk-he",
+   "canliTr": null
   },
   "vortice-qbk-he-comfort": {
-   "tr": "/tr/urunler/vortice-qbk-he-comfort",
-   "en": "/en/products/vortice-qbk-he-comfort",
+   "tr": "/tr/urunler/vortice-qbk-he-comfort-hucreli-aspiratorler",
+   "en": "/en/products/vortice-qbk-he-comfort-cabinet-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vort-qbk-he"
+   "aile": "vort-qbk-he",
+   "canliTr": null
   },
   "vortice-vorticel-a-e": {
-   "tr": "/tr/urunler/vortice-vorticel-a-e",
-   "en": "/en/products/vortice-vorticel-a-e",
+   "tr": "/tr/urunler/vortice-vorticel-a-e-aksiyel-fanlar",
+   "en": "/en/products/vortice-vorticel-a-e-axial-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vorticel"
+   "aile": "vorticel",
+   "canliTr": null
   },
   "vortice-vorticel-e": {
-   "tr": "/tr/urunler/vortice-vorticel-e",
-   "en": "/en/products/vortice-vorticel-e",
+   "tr": "/tr/urunler/vortice-vorticel-e-aksiyel-fanlar",
+   "en": "/en/products/vortice-vorticel-e-axial-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vorticel"
+   "aile": "vorticel",
+   "canliTr": null
   },
   "vortice-vorticel-mp": {
-   "tr": "/tr/urunler/vortice-vorticel-mp",
-   "en": "/en/products/vortice-vorticel-mp",
+   "tr": "/tr/urunler/vortice-vorticel-mp-aksiyel-fanlar",
+   "en": "/en/products/vortice-vorticel-mp-axial-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vorticel"
+   "aile": "vorticel",
+   "canliTr": null
   },
   "vortice-vorticel-mpc-e": {
-   "tr": "/tr/urunler/vortice-vorticel-mpc-e",
-   "en": "/en/products/vortice-vorticel-mpc-e",
+   "tr": "/tr/urunler/vortice-vorticel-mpc-e-aksiyel-fanlar",
+   "en": "/en/products/vortice-vorticel-mpc-e-axial-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vorticel"
+   "aile": "vorticel",
+   "canliTr": null
   },
   "vortice-mpc-ed": {
-   "tr": "/tr/urunler/vortice-mpc-ed",
-   "en": "/en/products/vortice-mpc-ed",
+   "tr": "/tr/urunler/vortice-mpc-ed-duman-egzoz-fanlari",
+   "en": "/en/products/vortice-mpc-ed-smoke-exhaust-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vort-mpc"
+   "aile": "vort-mpc",
+   "canliTr": null
   },
   "vortice-mpc-hp": {
-   "tr": "/tr/urunler/vortice-mpc-hp",
-   "en": "/en/products/vortice-mpc-hp",
+   "tr": "/tr/urunler/vortice-mpc-hp-aksiyel-fanlar",
+   "en": "/en/products/vortice-mpc-hp-axial-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vort-mpc"
+   "aile": "vort-mpc",
+   "canliTr": null
   },
   "vortice-mpc-ed-f400": {
-   "tr": "/tr/urunler/vortice-mpc-ed-f400",
-   "en": "/en/products/vortice-mpc-ed-f400",
+   "tr": "/tr/urunler/vortice-mpc-ed-f400-duman-egzoz-fanlari",
+   "en": "/en/products/vortice-mpc-ed-f400-smoke-exhaust-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vort-mpc"
+   "aile": "vort-mpc",
+   "canliTr": null
   },
   "vortice-jet-a": {
-   "tr": "/tr/urunler/vortice-jet-a",
-   "en": "/en/products/vortice-jet-a",
+   "tr": "/tr/urunler/vortice-jet-a-jet-fanlar",
+   "en": "/en/products/vortice-jet-a-jet-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vort-jet"
+   "aile": "vort-jet",
+   "canliTr": null
   },
   "vortice-jet-a-f400": {
-   "tr": "/tr/urunler/vortice-jet-a-f400",
-   "en": "/en/products/vortice-jet-a-f400",
+   "tr": "/tr/urunler/vortice-jet-a-f400-jet-fanlar",
+   "en": "/en/products/vortice-jet-a-f400-jet-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vort-jet"
+   "aile": "vort-jet",
+   "canliTr": null
   },
   "vortice-jet-r": {
-   "tr": "/tr/urunler/vortice-jet-r",
-   "en": "/en/products/vortice-jet-r",
+   "tr": "/tr/urunler/vortice-jet-r-jet-fanlar",
+   "en": "/en/products/vortice-jet-r-jet-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vort-jet"
+   "aile": "vort-jet",
+   "canliTr": null
   },
   "vortice-jet-r-f400": {
-   "tr": "/tr/urunler/vortice-jet-r-f400",
-   "en": "/en/products/vortice-jet-r-f400",
+   "tr": "/tr/urunler/vortice-jet-r-f400-jet-fanlar",
+   "en": "/en/products/vortice-jet-r-f400-jet-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vort-jet"
+   "aile": "vort-jet",
+   "canliTr": null
   },
   "vortice-vorticent-c-e": {
-   "tr": "/tr/urunler/vortice-vorticent-c-e",
-   "en": "/en/products/vortice-vorticent-c-e",
+   "tr": "/tr/urunler/vortice-vorticent-c-e-radyal-fanlar",
+   "en": "/en/products/vortice-vorticent-c-e-centrifugal-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vorticent-c"
+   "aile": "vorticent-c",
+   "canliTr": null
   },
   "vortice-c-atex": {
-   "tr": "/tr/urunler/vortice-c-atex",
-   "en": "/en/products/vortice-c-atex",
+   "tr": "/tr/urunler/vortice-c-atex-ex-proof-fanlar",
+   "en": "/en/products/vortice-c-atex-atex-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vorticent-c"
+   "aile": "vorticent-c",
+   "canliTr": null
   },
   "vortice-torrette-rf-eu": {
-   "tr": "/tr/urunler/vortice-torrette-rf-eu",
-   "en": "/en/products/vortice-torrette-rf-eu",
+   "tr": "/tr/urunler/vortice-torrette-rf-eu-cati-tipi-fanlar",
+   "en": "/en/products/vortice-torrette-rf-eu-roof-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "torrette"
+   "aile": "torrette",
+   "canliTr": null
   },
   "vortice-torrette-tr-e": {
-   "tr": "/tr/urunler/vortice-torrette-tr-e",
-   "en": "/en/products/vortice-torrette-tr-e",
+   "tr": "/tr/urunler/vortice-torrette-tr-e-cati-tipi-fanlar",
+   "en": "/en/products/vortice-torrette-tr-e-roof-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "torrette"
+   "aile": "torrette",
+   "canliTr": null
   },
   "vortice-torrette-tr-e-v": {
-   "tr": "/tr/urunler/vortice-torrette-tr-e-v",
-   "en": "/en/products/vortice-torrette-tr-e-v",
+   "tr": "/tr/urunler/vortice-torrette-tr-e-v-cati-tipi-fanlar",
+   "en": "/en/products/vortice-torrette-tr-e-v-roof-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "torrette"
+   "aile": "torrette",
+   "canliTr": null
   },
   "vortice-torrette-tr-ed": {
-   "tr": "/tr/urunler/vortice-torrette-tr-ed",
-   "en": "/en/products/vortice-torrette-tr-ed",
+   "tr": "/tr/urunler/vortice-torrette-tr-ed-duman-egzoz-fanlari",
+   "en": "/en/products/vortice-torrette-tr-ed-smoke-exhaust-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "torrette"
+   "aile": "torrette",
+   "canliTr": null
   },
   "vortice-torrette-tr-ed-v": {
-   "tr": "/tr/urunler/vortice-torrette-tr-ed-v",
-   "en": "/en/products/vortice-torrette-tr-ed-v",
+   "tr": "/tr/urunler/vortice-torrette-tr-ed-v-duman-egzoz-fanlari",
+   "en": "/en/products/vortice-torrette-tr-ed-v-smoke-exhaust-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "torrette"
+   "aile": "torrette",
+   "canliTr": null
   },
   "vortice-vorticel-elp": {
-   "tr": "/tr/urunler/vortice-vorticel-elp",
-   "en": "/en/products/vortice-vorticel-elp",
-   "db": false,
-   "seviye": "seri",
-   "aile": "vorticel-novita"
-  },
-  "vortice-vorticel-ehp": {
-   "tr": "/tr/urunler/vortice-vorticel-ehp",
-   "en": "/en/products/vortice-vorticel-ehp",
-   "db": false,
-   "seviye": "seri",
-   "aile": "vorticel-novita"
-  },
-  "vortice-vorticel-ehp-es": {
-   "tr": "/tr/urunler/vortice-vorticel-ehp-es",
-   "en": "/en/products/vortice-vorticel-ehp-es",
+   "tr": "/tr/urunler/vortice-vorticel-elp-aksiyel-fanlar",
+   "en": "/en/products/vortice-vorticel-elp-axial-fans",
    "db": false,
    "seviye": "seri",
    "aile": "vorticel-novita",
-   "ayriSayfa": true
+   "canliTr": null
+  },
+  "vortice-vorticel-ehp": {
+   "tr": "/tr/urunler/vortice-vorticel-ehp-aksiyel-fanlar",
+   "en": "/en/products/vortice-vorticel-ehp-axial-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "vorticel-novita",
+   "canliTr": null
+  },
+  "vortice-vorticel-ehp-es": {
+   "tr": "/tr/urunler/vortice-vorticel-ehp-es-aksiyel-fanlar",
+   "en": "/en/products/vortice-vorticel-ehp-es-axial-fans",
+   "db": false,
+   "seviye": "seri",
+   "aile": "vorticel-novita",
+   "ayriSayfa": true,
+   "canliTr": null
   },
   "vortice-vorticel-mhp": {
-   "tr": "/tr/urunler/vortice-vorticel-mhp",
-   "en": "/en/products/vortice-vorticel-mhp",
+   "tr": "/tr/urunler/vortice-vorticel-mhp-aksiyel-fanlar",
+   "en": "/en/products/vortice-vorticel-mhp-axial-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vorticel-novita"
+   "aile": "vorticel-novita",
+   "canliTr": null
   },
   "vortice-vorticent-crc-a": {
-   "tr": "/tr/urunler/vortice-vorticent-crc-a",
-   "en": "/en/products/vortice-vorticent-crc-a",
+   "tr": "/tr/urunler/vortice-vorticent-crc-a-radyal-fanlar",
+   "en": "/en/products/vortice-vorticent-crc-a-centrifugal-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vorticent-crc"
+   "aile": "vorticent-crc",
+   "canliTr": null
   },
   "vortice-vorticent-crc-r": {
-   "tr": "/tr/urunler/vortice-vorticent-crc-r",
-   "en": "/en/products/vortice-vorticent-crc-r",
+   "tr": "/tr/urunler/vortice-vorticent-crc-r-radyal-fanlar",
+   "en": "/en/products/vortice-vorticent-crc-r-centrifugal-fans",
    "db": false,
    "seviye": "seri",
-   "aile": "vorticent-crc"
+   "aile": "vorticent-crc",
+   "canliTr": null
   },
   "vortice-deumido-range": {
-   "tr": "/tr/urunler/vortice-deumido-range",
-   "en": "/en/products/vortice-deumido-range",
-   "db": false,
-   "seviye": "seri",
-   "durum": "uretildi · İçerik kaydı var, DB/adres.json yok"
-  },
-  "vortice-vorticent-cms-atex": {
-   "tr": "/tr/urunler/vortice-vorticent-cms-atex",
-   "en": "/en/products/vortice-vorticent-cms-atex",
-   "db": false,
-   "seviye": "seri",
-   "durum": "uretildi · İçerik kaydı var, DB/adres.json yok"
-  },
-  "vortice-radon-range-circular": {
-   "tr": "/tr/urunler/vortice-radon-range-circular",
-   "en": "/en/products/vortice-radon-range-circular",
+   "tr": "/tr/urunler/vortice-deumido-nem-alma-cihazlari",
+   "en": "/en/products/vortice-deumido-dehumidifiers",
    "db": false,
    "seviye": "seri",
    "durum": "uretildi · İçerik kaydı var, DB/adres.json yok",
-   "aile": "radon"
+   "not": "VRP-37b (12-11): adres vortice-deumido-range → vortice-deumido; \"-range\" eki (§1A; katalog adı Deumido) (VRP-37b · 3). İç kimlik aynı.",
+   "canliTr": "/tr/products/vortice-deumido-nem-alma-cihazlari"
+  },
+  "vortice-vorticent-cms-atex": {
+   "tr": "/tr/urunler/vortice-vorticent-cms-atex-santrifuj-fanlar",
+   "en": "/en/products/vortice-vorticent-cms-atex-centrifugal-fans",
+   "db": false,
+   "seviye": "seri",
+   "durum": "uretildi · İçerik kaydı var, DB/adres.json yok",
+   "canliTr": "/tr/products/vortice-vorticent-cms-atex-santrifuj-fanlar"
+  },
+  "vortice-radon-range-circular": {
+   "tr": "/tr/urunler/vortice-radon-kanal-fanlari",
+   "en": "/en/products/vortice-radon-duct-fans",
+   "db": false,
+   "seviye": "seri",
+   "durum": "uretildi · İçerik kaydı var, DB/adres.json yok",
+   "aile": "radon",
+   "canliTr": "/tr/products/vortice-radon-serisi-kanal-fanlari"
   },
   "vortice-radon-range-roof": {
-   "tr": "/tr/urunler/vortice-radon-range-roof",
-   "en": "/en/products/vortice-radon-range-roof",
+   "tr": "/tr/urunler/vortice-radon-cati-fanlari",
+   "en": "/en/products/vortice-radon-roof-fans",
    "db": false,
    "seviye": "seri",
    "durum": "uretildi · İçerik kaydı var, DB/adres.json yok",
    "aile": "radon",
    "yeniKimlik": [
     "vortice-radon-range-circular"
-   ]
+   ],
+   "canliTr": "/tr/products/vortice-radon-serisi-cati-fanlari"
   },
   "avens-qe-b-kasa": {
    "tr": "/tr/urunler/avens-qe-b-kasa",
-   "en": "/en/products/avens-qe-b-kasa",
+   "en": "/en/products/avens-qe-b-housing",
    "db": false,
    "seviye": "seri",
    "durum": "uretildi · İçerik kaydı var, DB/adres.json yok",
    "sayfa": false,
    "hedef": "vortice-vort-quadro-evo",
    "bolum": "kasalar",
-   "not": "Ayrı seri sayfası yok (Recep 11-24, OPS-383): Quadro Evo sayfası #kasalar. Adres yayında değil, yönlendirme gerekmez. Model adresleri kalır; konum satırı Banyo Fanları › Vort Quadro Evo."
+   "not": "Ayrı seri sayfası yok (Recep 11-24, OPS-383): Quadro Evo sayfası #kasalar. Adres yayında değil, yönlendirme gerekmez. Model adresleri kalır; konum satırı Banyo Fanları › Vort Quadro Evo.",
+   "canliTr": "/tr/products/avens-qe-b-kasa-serisi"
   },
   "vortice-vortice-bravo-s": {
-   "tr": "/tr/urunler/vortice-vortice-bravo-s",
-   "en": "/en/products/vortice-vortice-bravo-s",
+   "tr": "/tr/urunler/vortice-bravo-s",
+   "en": "/en/products/vortice-bravo-s",
    "db": false,
    "seviye": "seri",
-   "durum": "uretildi · İçerik kaydı var, DB/adres.json yok"
+   "durum": "uretildi · İçerik kaydı var, DB/adres.json yok",
+   "canliTr": "/tr/products/vortice-bravo-s"
   },
   "avens-isi-geri-kazanim": {
-   "tr": "/tr/urunler/avens-isi-geri-kazanim",
-   "en": "/en/products/avens-isi-geri-kazanim",
+   "tr": "/tr/urunler/avens-isi-geri-kazanim-cihazlari",
+   "en": "/en/products/avens-heat-recovery-units",
    "db": false,
    "seviye": "seri",
-   "durum": "uretildi · İçerik kaydı var, DB/adres.json yok"
+   "durum": "uretildi · İçerik kaydı var, DB/adres.json yok",
+   "canliTr": "/tr/products/avens-isi-geri-kazanim-cihazlari"
   },
   "vortice-lineo-quiet-es": {
-   "tr": "/tr/urunler/vortice-lineo-quiet-es",
-   "en": "/en/products/vortice-lineo-quiet-es",
+   "tr": "/tr/urunler/vortice-lineo-quiet-es-kanal-tipi-fanlar",
+   "en": "/en/products/vortice-lineo-quiet-es-in-duct-fans",
    "db": false,
    "seviye": "seri",
    "aile": "lineo",
    "katalogSeri": "vortice-lineo-quiet",
    "motor": "EC",
-   "durum": "uretildi · sitede ayrı seri sayfası (Recep 11-02); katalogda AC serisiyle aynı kayıt"
+   "durum": "uretildi · sitede ayrı seri sayfası (Recep 11-02); katalogda AC serisiyle aynı kayıt",
+   "canliTr": null
   },
   "vortice-vort-industrial-ventilation-roof": {
-   "tr": "/tr/urunler/vortice-vort-industrial-ventilation-roof",
-   "en": "/en/products/vortice-vort-industrial-ventilation-roof",
+   "tr": "/tr/urunler/vortice-tiracamino-somine-ve-baca-fanlari",
+   "en": "/en/products/vortice-tiracamino-chimney-and-flue-fans",
    "db": true,
    "seviye": "seri",
-   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)"
+   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
+   "canliTr": "/tr/products/vortice-tiracamino-somine-ve-baca-fanlari"
   },
   "avens-dikdortgen-kanal-radyal": {
-   "tr": "/tr/urunler/avens-dikdortgen-kanal-radyal",
-   "en": "/en/products/avens-dikdortgen-kanal-radyal",
+   "tr": "/tr/urunler/avens-dikdortgen-kanal-tipi-radyal-fanlar",
+   "en": "/en/products/avens-rectangular-duct-centrifugal-fans",
    "db": true,
    "seviye": "seri",
-   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)"
+   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
+   "canliTr": "/tr/products/avens-dikdortgen-kanal-tipi-radyal-fanlar"
   },
   "vortice-vort-commercial-in-line-rectangular": {
-   "tr": "/tr/urunler/vortice-vort-commercial-in-line-rectangular",
-   "en": "/en/products/vortice-vort-commercial-in-line-rectangular",
+   "tr": "/tr/urunler/vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari",
+   "en": "/en/products/vortice-vort-commercial-in-line-rectangular-duct-fans",
    "db": true,
    "seviye": "seri",
-   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)"
+   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
+   "canliTr": "/tr/products/vortice-vort-commercial-in-line-dikdortgen-kanal-fanlari"
   },
   "avens-hucreli-aspiratorler": {
-   "tr": "/tr/urunler/avens-hucreli-aspiratorler",
-   "en": "/en/products/avens-hucreli-aspiratorler",
+   "tr": "/tr/urunler/avens-hucreli-aspiratorler-hf-fw",
+   "en": "/en/products/avens-box-extract-fans-hf-fw",
    "db": true,
    "seviye": "seri",
-   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)"
+   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
+   "canliTr": "/tr/products/avens-hucreli-aspiratorler-hf-fw"
   },
   "avens-hucreli-hf-s": {
-   "tr": "/tr/urunler/avens-hucreli-hf-s",
-   "en": "/en/products/avens-hucreli-hf-s",
+   "tr": "/tr/urunler/avens-hucreli-aspiratorler-hf-s",
+   "en": "/en/products/avens-box-extract-fans-hf-s",
    "db": true,
    "seviye": "seri",
-   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)"
+   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
+   "canliTr": "/tr/products/avens-hucreli-aspiratorler-hf-s"
   },
   "avens-sulu-batarya": {
-   "tr": "/tr/urunler/avens-sulu-batarya",
-   "en": "/en/products/avens-sulu-batarya",
+   "tr": "/tr/urunler/avens-sulu-batarya-kanal-tipi",
+   "en": "/en/products/avens-duct-type-water-coils",
    "db": true,
    "seviye": "seri",
-   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)"
+   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
+   "canliTr": "/tr/products/avens-sulu-batarya-kanal-tipi"
   },
   "avens-elektrikli-isiticilar": {
-   "tr": "/tr/urunler/avens-elektrikli-isiticilar",
-   "en": "/en/products/avens-elektrikli-isiticilar",
+   "tr": "/tr/urunler/avens-elektrikli-kanal-isiticilari",
+   "en": "/en/products/avens-electric-duct-heaters",
    "db": true,
    "seviye": "seri",
-   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)"
+   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
+   "canliTr": "/tr/products/avens-elektrikli-kanal-isiticilari"
   },
   "avens-siginak-havalandirma-uniteleri": {
-   "tr": "/tr/urunler/avens-siginak-havalandirma-uniteleri",
-   "en": "/en/products/avens-siginak-havalandirma-uniteleri",
+   "tr": "/tr/urunler/avens-bvu-siginak-havalandirma-uniteleri",
+   "en": "/en/products/avens-shelter-ventilation-units",
    "db": true,
    "seviye": "seri",
-   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)"
+   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
+   "canliTr": "/tr/products/avens-bvu-siginak-havalandirma-uniteleri"
   },
   "avens-hiz-anahtarlari": {
    "tr": "/tr/urunler/avens-hiz-anahtarlari",
-   "en": "/en/products/avens-hiz-anahtarlari",
+   "en": "/en/products/avens-speed-switches",
    "db": true,
    "seviye": "seri",
-   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)"
+   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
+   "canliTr": "/tr/products/avens-hiz-anahtarlari"
   },
   "seat-atex-ptc-sensor": {
-   "tr": "/tr/urunler/seat-atex-ptc-sensor",
+   "tr": "/tr/urunler/seat-atex-ptc-sensoru",
    "en": "/en/products/seat-atex-ptc-sensor",
    "db": true,
    "seviye": "seri",
-   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)"
+   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
+   "canliTr": "/tr/products/seat-atex-ptc-sensoru"
   },
   "avens-bvu-ls": {
-   "tr": "/tr/urunler/avens-bvu-ls",
-   "en": "/en/products/avens-bvu-ls",
+   "tr": "/tr/urunler/avens-bvu-ls-kursun-seperator",
+   "en": "/en/products/avens-bvu-ls-bullet-separator",
    "db": true,
    "seviye": "seri",
-   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)"
+   "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
+   "canliTr": "/tr/products/avens-bvu-ls-kursun-seperator"
   }
  },
  "model": {
@@ -12996,8 +13109,8 @@
   "cakisma": 0,
   "rezerve": 0,
   "marka": 7,
-  "rehber": 5,
-  "sabit": 24
+  "rehber": 18,
+  "sabit": 28
  },
  "kok": {
   "urunler": {
@@ -13125,6 +13238,84 @@
    "en": null,
    "sablon": "yazi",
    "not": "EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "hava-perdesi": {
+   "tr": "/tr/bilgi-merkezi/hava-perdesi",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "fan-cesitleri": {
+   "tr": "/tr/bilgi-merkezi/fan-cesitleri",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "plug-fan-nedir": {
+   "tr": "/tr/bilgi-merkezi/plug-fan-nedir",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "asit-fani-nedir-korozyona-dayanikli-fan-secimi": {
+   "tr": "/tr/bilgi-merkezi/asit-fani-nedir-korozyona-dayanikli-fan-secimi",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "cati-tipi-fan-nedir": {
+   "tr": "/tr/bilgi-merkezi/cati-tipi-fan-nedir-nasil-secilir",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "patlayici-ortamda-fan-secimi-atex": {
+   "tr": "/tr/bilgi-merkezi/patlayici-ortamda-fan-secimi-atex-bolge-kategori",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "hucreli-aspirator-nedir": {
+   "tr": "/tr/bilgi-merkezi/hucreli-aspirator-nedir-secerken-nelere-bakilir",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "banyo-tuvalet-fani-secimi": {
+   "tr": "/tr/bilgi-merkezi/banyo-ve-tuvalet-fani-nasil-secilir",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "mutfak-egzoz-fani-secimi": {
+   "tr": "/tr/bilgi-merkezi/mutfak-egzoz-fani-nasil-secilir",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "depo-havalandirma-fani-secimi": {
+   "tr": "/tr/bilgi-merkezi/depo-havalandirma-fani-nasil-secilir",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "boyahane-havalandirma-fani-secimi": {
+   "tr": "/tr/bilgi-merkezi/boyahane-havalandirma-fani-nasil-secilir",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "atolye-havalandirma-fani-secimi": {
+   "tr": "/tr/bilgi-merkezi/atolye-havalandirma-fani-nasil-secilir",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
+  },
+  "demir-celik-isi-kontrolu-havalandirma": {
+   "tr": "/tr/bilgi-merkezi/demir-celik-tesisi-isi-kontrolu-havalandirma-kaynaklari",
+   "en": null,
+   "sablon": "yazi",
+   "not": "VRP-36 (ALT-263 a): rehber.json kaydından; EN slug yok; EN sayfa çizilmez · canlı adres aynı"
   }
  },
  "sabit": {
@@ -13286,6 +13477,40 @@
    },
    "sorgu": "k=<belirteç> (canlıda zorunlu; belirteçsiz açılmaz)",
    "not": "Firmanın gönderdiği teklif (C-3). teklif-listesi = müşterinin hazırladığı liste; ayrı sayfa (Design 11-07)."
+  },
+  "giris": {
+   "tr": "/tr/auth/login",
+   "en": "/en/auth/login",
+   "sablon": "giris",
+   "noindex": true,
+   "sitemap": false,
+   "not": "VRP-36 (ALT-263 b): canlı adres (src/app/[lang]/auth/login); TR adı (ör. /tr/giris) ayrı karar, yazılmadı"
+  },
+  "kayit": {
+   "tr": "/tr/auth/register",
+   "en": "/en/auth/register",
+   "sablon": "hesap",
+   "mod": "kayit",
+   "noindex": true,
+   "sitemap": false,
+   "not": "VRP-36 (ALT-263 b): canlı adres (auth/register); tasarımda Hesap sayfası kayıt kipi"
+  },
+  "sifremi-unuttum": {
+   "tr": "/tr/auth/forgot-password",
+   "en": "/en/auth/forgot-password",
+   "sablon": "giris",
+   "noindex": true,
+   "sitemap": false,
+   "not": "VRP-36 (ALT-263 b): canlı adres (auth/forgot-password); tasarımda Giriş sayfasındaki şifremi unuttum iletisi (s-49 A3)"
+  },
+  "sifre-yenile": {
+   "tr": "/tr/auth/reset-password",
+   "en": "/en/auth/reset-password",
+   "sablon": "sifre-yenile",
+   "noindex": true,
+   "sitemap": false,
+   "sorgu": "kimlik doğrulama sağlayıcısının bağlantı belirteci",
+   "not": "VRP-36 (ALT-263 b): canlı adres (auth/reset-password); tasarımda templates/giris/SifreYenile"
   }
  },
  "yonlenSabit": [

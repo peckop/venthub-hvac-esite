@@ -7,10 +7,12 @@ import { dilOnekiKarari } from '@/lib/dil-oneki'
 import { adresCoz, ROTA_TABLOSU } from '@/lib/rota'
 import { hamTohum } from '@/lib/rota/ham-tohum'
 import {
+  adresKumeleri,
   ESKI_UYGULAMA_KOKLERI as URETICI_ESKI_UYGULAMA_KOKLERI,
   GONE_GIRDILERI,
   haritaKur,
   KARAR_GIRDILERI,
+  kararHedefiCoz,
   VITRIN_DISI_KOKLER as URETICI_VITRIN_DISI_KOKLER,
 } from '../../scripts/yonlendirme-uret.mjs'
 import { HEDEFSIZ, KARAR_BEKLIYOR } from './bekleyenler'
@@ -38,8 +40,8 @@ const URN_KLASORU = path.join(DEPO_KOKU, 'docs/plans/rec-300-adres-esleme')
 const TOHUM_YOLU = path.join(import.meta.dirname, '../rota/tohum/adres.json')
 
 /** Haritanın üretildiği sayılar (kaynak-ozeti.json ile eşit olmalı). Değişirse üretici yeniden koşulur, sayı bilerek güncellenir. */
-const BEKLENEN_SATIR = 423
-const BEKLENEN_KAYNAK = { karar: 43, adres: 4, alt263: 158, urn157: 218 } as const
+const BEKLENEN_SATIR = 440
+const BEKLENEN_KAYNAK = { karar: 43, adres: 4, alt263: 72, urn157: 321 } as const
 /** Gerçekten 410 olan satır: URN-157'nin 9 adet 410'unun hepsi jet-fan, hepsi 308'e gitti (OPS 2878); sahibinin açık 410 kararı yok. */
 const BEKLENEN_GONE = 0
 
@@ -335,11 +337,17 @@ describe('INV-ADRES-HARITA-1 · gerçek harita', () => {
     expect(kararSatirlari.length).toBe(BEKLENEN_KAYNAK.karar)
     const hedefe = (hedef: string): string[] => kararSatirlari.filter((s) => s.hedef === hedef).map((s) => s.eski)
 
-    // Lineo Quiet: hedef serisinde 12 model var (boş sayfaya 308 yok).
-    expect(hedefe('/tr/urunler/vortice-lineo-quiet')).toEqual(['/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari'])
-    expect(hedefe('/en/products/vortice-lineo-quiet')).toEqual(['/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari'])
-    expect(hedefModelSayisi('/tr/urunler/vortice-lineo-quiet')).toBe(12)
-    expect(hedefModelSayisi('/en/products/vortice-lineo-quiet')).toBe(12)
+    // Lineo Quiet: hedef serisinde 12 model var (boş sayfaya 308 yok). Hedef, prototipin o anki seri adresidir (karar girdisi
+    // seri kimliğiyle yazılır, VRP-39 uzun adresleri: 11 Aralık 19:37); beklenen değer ham tohumdan okunur.
+    const lineoQuiet = ham.aile['vortice-lineo-quiet']
+    if (lineoQuiet?.en == null) throw new Error('tohumda vortice-lineo-quiet seri adresi (tr/en) yok')
+    expect(hedefe(lineoQuiet.tr)).toEqual(['/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari'])
+    expect(hedefe(lineoQuiet.en)).toEqual(['/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari'])
+    expect(hedefModelSayisi(lineoQuiet.tr)).toBe(12)
+    expect(hedefModelSayisi(lineoQuiet.en)).toBe(12)
+    // 11 Aralık öncesi KISA seri adresleri artık yeni sitede yok: hedef olamazlar (karar bayatlamadı, adres değişti).
+    expect(adresCoz('/tr/urunler/vortice-lineo-quiet')).toBeNull()
+    expect(adresCoz('/en/products/vortice-lineo-quiet')).toBeNull()
 
     // Hesap alt sayfaları (OPS 2878 madde 1): TR /tr/hesap, EN /en/account köküne.
     const hesapAlt = ['addresses', 'data-requests', 'favorites', 'invoices', 'orders', 'orders/detail', 'profile', 'projects', 'quotes', 'quotes/detail', 'returns', 'security', 'shipments']
@@ -380,13 +388,49 @@ describe('INV-ADRES-HARITA-1 · gerçek harita', () => {
     })
   })
 
-  it('değişmeden kalan satırlar (OPS 2878 madde 6): 253490106xn ve Avens/Casals kaynakları aynı', () => {
+  it('seri kaydındaki canliTr ESKİ canlı adrestir: yeni adres kümesinde yok, haritada anahtar ve hedefi serinin kendi (sayfasız seride hedef) adresi', () => {
+    // Prototip `aile.<kimlik>.canliTr`: eşlendiği CANLI aile adresi (tohum `kural.seriKimlik`). Yaşayan adres değildir; üretici ya da
+    // rota yükleyicisi bu alanı `tr`/`en` gibi toplarsa eski adres "yaşıyor" sanılır, `tum.has(eski)` ile haritadan düşer ve 46 satır
+    // sessizce kaybolur (URN-181, 11 Aralık: URN-157 üreticisinde aynı kusur düzeltildi). Beklenen değer ham tohumdandır.
+    type SeriUcu = { tr: string; en: string | null; canliTr?: string | null; sayfa?: boolean; hedef?: string }
+    const seriler = Object.entries(ham.aile as Record<string, SeriUcu>)
+    const canliOlanlar = seriler.filter(([, uc]) => typeof uc.canliTr === 'string')
+    expect(canliOlanlar.length).toBe(46)
+    const { tum, yayinda } = adresKumeleri(ham)
+    for (const [kimlik, uc] of canliOlanlar) {
+      const canli = uc.canliTr
+      if (typeof canli !== 'string') continue
+      expect(tum.has(canli), `${kimlik}: canliTr yeni adres kümesinde`).toBe(false)
+      expect(yayinda.has(canli), `${kimlik}: canliTr yayında adres kümesinde`).toBe(false)
+      expect(adresCoz(canli), `${kimlik}: canliTr rota tablosunda`).toBeNull()
+      const hedefKimlik = uc.sayfa === false ? uc.hedef : kimlik
+      const hedefUc = hedefKimlik === undefined ? undefined : seriler.find(([k]) => k === hedefKimlik)?.[1]
+      expect(hedefUc, `${kimlik}: hedef seri`).toBeDefined()
+      expect(ESKI_ADRES_HARITASI.get(canli), `${kimlik}: ${canli} haritada`).toBe(hedefUc?.tr)
+    }
+  })
+
+  it('değişmeden kalan satırlar (OPS 2878 madde 6): 253490106xn ve Avens/Casals kaynakları; Casals adresi VRP-37b ile yeni sitede yaşıyor', () => {
     const satir = (eski: string): Satir | undefined => HARITA_SATIRLARI.find((s) => s[0] === eski)
     expect(satir('/en/products/vorticent-cms-atex-35-14-t4-4kw-253490106xn')?.[2]).toBe('urn157')
     expect(satir('/tr/products/vorticent-cms-atex-35-14-t4-4kw-253490106xn')?.[2]).toBe('urn157')
     expect(satir('/en/products/avens-qe-b-kasa-serisi')).toEqual(['/en/products/avens-qe-b-kasa-serisi', '/en/products/vortice-vort-quadro-evo', 'alt263'])
-    expect(satir('/tr/products/casals-nimax')).toEqual(['/tr/products/casals-nimax', '/tr/urunler/avens-nimax', 'alt263'])
-    expect(satir('/en/products/casals-nimus')).toEqual(['/en/products/casals-nimus', '/en/products/avens-nimus', 'alt263'])
+    // Prototip 11 Aralık 19:37: avens-nimax/-nimus serilerinin adresi casals-* oldu (VRP-37b · 1; iç kimlik aynı). ALT-263 tablosu eski
+    // hedefi (`avens-nimax`) taşıyordu; o adres artık yok, geçerli hedefi URN-157 (aynı prototipten üretilmiş) verir. Eski sitenin
+    // `/en/products/casals-*` adresleri yeni sitede aynı yolda yaşar: anahtar olamaz.
+    const nimax = ham.aile['avens-nimax']
+    const nimus = ham.aile['avens-nimus']
+    if (nimax?.en == null || nimus?.en == null) throw new Error('tohumda avens-nimax/avens-nimus seri adresi (tr/en) yok')
+    expect(satir('/tr/products/casals-nimax')).toEqual(['/tr/products/casals-nimax', nimax.tr, 'urn157'])
+    expect(satir('/tr/products/casals-nimus')).toEqual(['/tr/products/casals-nimus', nimus.tr, 'urn157'])
+    expect(satir('/en/products/avens-nimax')).toEqual(['/en/products/avens-nimax', nimax.en, 'urn157'])
+    expect(satir('/en/products/avens-nimus')).toEqual(['/en/products/avens-nimus', nimus.en, 'urn157'])
+    expect(nimax.tr).toBe('/tr/urunler/casals-nimax')
+    expect(nimus.en).toBe('/en/products/casals-nimus')
+    expect(satir('/en/products/casals-nimax')).toBeUndefined()
+    expect(satir('/en/products/casals-nimus')).toBeUndefined()
+    expect(adresCoz('/en/products/casals-nimus')).toEqual({ tur: 'aile', kimlik: 'avens-nimus', dil: 'en' })
+    expect(adresCoz('/tr/urunler/avens-nimax')).toBeNull() // ALT-263'ün bayat hedefi artık yeni sitede yok
   })
 
   it('hiçbir hedef boş sayfa değil: her seri ve aile sayfası hedefinde en az bir model var', () => {
@@ -459,23 +503,43 @@ describe('INV-ADRES-HARITA-1 · gerçek harita', () => {
     expect(es('/de')).toBe(false)
   })
 
-  it('oturum adresleri (/<dil>/auth/*) bugün haritada ve GONE kümesinde YOK: hedefsizde "vrp36-bekliyor" (410 DEĞİL)', () => {
-    // OPS 2878 madde 2: yazma. VRP-36 adres.json'u bu prototip kopyasında yok. Gelince her oturum satırı için KARAR GİRDİSİ
-    // yazılır (kaynak satırları oturum anahtarını haritaya sokamaz). Proxy bugün dokunmadan geçirir (rota düzeyinde 404).
-    const beklenen: string[] = []
-    for (const dil of ['tr', 'en']) {
-      for (const sayfa of ['callback', 'forgot-password', 'login', 'register', 'reset-password']) {
+  it('oturum adresleri (/<dil>/auth/*): giriş, kayıt ve şifre adımları yeni sitede AYNI yolda yaşar (anahtar değil); callback hedefsizde "vrp36-bekliyor" (410 DEĞİL)', () => {
+    // VRP-36 (prototip 11 Aralık 19:37): Design giriş, kayıt, şifremi unuttum ve şifre yenile adreslerini canlı yollarıyla verdi
+    // (tohum sabit giris, kayit, sifremi-unuttum, sifre-yenile). Yaşayan adres anahtar olamaz (yeni adres yönlendirilemez), GONE da
+    // olamaz; proxy dokunmadan geçirir. Callback prototipte YOK (OAuth dönüş adresi sonraki karar): kaynak satırı hedef gösterse
+    // de haritaya girmez, hedefsizde bekler ve proxy dokunmadan geçirir; yalnız sahibinin açık KARAR girdisiyle haritaya girer.
+    const yasayanSabit: Readonly<Record<string, string>> = {
+      login: 'giris',
+      register: 'kayit',
+      'forgot-password': 'sifremi-unuttum',
+      'reset-password': 'sifre-yenile',
+    }
+    const sabit = ham.sabit as Record<string, { tr: string; en: string }>
+    for (const dil of ['tr', 'en'] as const) {
+      for (const [sayfa, kimlik] of Object.entries(yasayanSabit)) {
         const yol = `/${dil}/auth/${sayfa}`
-        beklenen.push(yol)
+        expect(sabit[kimlik]?.[dil], `tohum sabit.${kimlik}`).toBe(yol)
+        expect(adresCoz(yol), yol).toEqual({ tur: 'sabit', kimlik, dil })
         expect(ESKI_ADRES_HARITASI.has(yol), yol).toBe(false)
         expect(GONE_ADRESLERI.has(yol), yol).toBe(false)
+        expect(
+          HEDEFSIZ.some(([eski]) => eski === yol),
+          yol,
+        ).toBe(false)
         expect(dilOnekiKarari({ yol, harita: ESKI_ADRES_HARITASI, gone: GONE_ADRESLERI }), yol).toEqual({ tur: 'gec' })
       }
     }
+    const callback = ['/tr/auth/callback', '/en/auth/callback']
+    for (const yol of callback) {
+      expect(adresCoz(yol), yol).toBeNull() // prototipte callback adresi yok
+      expect(ESKI_ADRES_HARITASI.has(yol), yol).toBe(false)
+      expect(GONE_ADRESLERI.has(yol), yol).toBe(false)
+      expect(dilOnekiKarari({ yol, harita: ESKI_ADRES_HARITASI, gone: GONE_ADRESLERI }), yol).toEqual({ tur: 'gec' })
+    }
     const bekleyenAuth = HEDEFSIZ.filter(([eski]) => /^\/(?:tr|en)\/auth(?:\/|$)/.test(eski))
-    expect(bekleyenAuth.map(([eski]) => eski).sort()).toEqual(beklenen.sort())
+    expect(bekleyenAuth.map(([eski]) => eski).sort()).toEqual([...callback].sort())
     for (const [eski, neden] of bekleyenAuth) expect(neden, eski).toBe('vrp36-bekliyor')
-    expect(ozet.sayimlar.hedefsizNedene['vrp36-bekliyor']).toBe(10)
+    expect(ozet.sayimlar.hedefsizNedene['vrp36-bekliyor']).toBe(callback.length)
   })
 
   it('/admin/** haritada ve GONE kümesinde YOK: eski uygulamaya geçer (plan §2.1), hedefsizde kalır', () => {
@@ -711,7 +775,10 @@ describe('INV-ADRES-HARITA-1 · sabotaj: bozuk satır kapıyı kırmızı yapar'
   })
 
   it('hedef-bos: modeli olmayan seriye 308 kırmızı (model sayısı enjekte edilir; ham tohumda modelsiz seri yok)', () => {
-    const lineo = '/tr/urunler/vortice-lineo-quiet'
+    // Gerçek Lineo Quiet seri adresi (prototip 11 Aralık 19:37: uzun Türkçe ad); karar girdisi satırı bu adrese gider.
+    const lineo = ham.aile['vortice-lineo-quiet']?.tr
+    if (lineo === undefined) throw new Error('tohumda vortice-lineo-quiet seri adresi yok')
+    expect(adresCoz(lineo)).toEqual({ tur: 'aile', kimlik: 'vortice-lineo-quiet', dil: 'tr' })
     const bosluk = (hedef: string): number | null => (hedef === lineo ? 0 : hedefModelSayisi(hedef))
     const ihlaller = haritaIhlalleri([...HARITA_SATIRLARI, ['/tr/category/zz-sabotaj-bos', lineo, 'urn157']], bosluk)
     expect(kodlar(ihlaller)).toContain('hedef-bos')
@@ -887,6 +954,33 @@ describe('INV-ADRES-HARITA-1 · üretici: yasak kök, karar girdisi, GONE ve otu
       goneGirdileri: ekstra.goneGirdileri ?? [],
     })
 
+  it('yaşayan adres kümesi yalnız tr ve en alanlarını toplar: canliTr ve başka adres biçimli alanlar yeni adres sayılmaz', () => {
+    const seri = {
+      tr: '/tr/urunler/a-seri-uzun-ad',
+      en: '/en/products/a-seri-long-name',
+      canliTr: '/tr/products/a-seri-eski',
+      baska: '/tr/products/a-seri-baska',
+    }
+    const { tum, yayinda } = adresKumeleri({ ...adres, aile: { 'a-seri': seri } })
+    for (const kume of [tum, yayinda]) {
+      expect(kume.has('/tr/urunler/a-seri-uzun-ad')).toBe(true)
+      expect(kume.has('/en/products/a-seri-long-name')).toBe(true)
+      expect(kume.has('/tr/products/a-seri-eski')).toBe(false)
+      expect(kume.has('/tr/products/a-seri-baska')).toBe(false)
+    }
+    // Sonuç haritaya yansır: eski canlı adres anahtar olur (yeni adresle çakışıp düşmez) ve serinin kendi adresine gider.
+    const sonuc = haritaKur({
+      adres: { ...adres, aile: { 'a-seri': seri } },
+      urn: [urnSatiri('/tr/products/a-seri-eski', '/tr/urunler/a-seri-uzun-ad')],
+      alt263: [],
+      eslesmeyen: [],
+      siteHaritasi: [],
+      kararGirdileri: [],
+    })
+    expect(sonuc.satirlar).toEqual([['/tr/products/a-seri-eski', '/tr/urunler/a-seri-uzun-ad', 'urn157']])
+    expect(sonuc.ozet.sayimlar).toMatchObject({ yeniAdresleCakisanAnahtar: 0 })
+  })
+
   it('üreticideki yasak kök listeleri kapıdaki listelerle aynı', () => {
     expect([...URETICI_VITRIN_DISI_KOKLER].sort()).toEqual([...VITRIN_DISI_KOKLER].sort())
     expect([...URETICI_ESKI_UYGULAMA_KOKLERI].sort()).toEqual([...ESKI_UYGULAMA_KOKLERI].sort())
@@ -1043,9 +1137,41 @@ describe('INV-ADRES-HARITA-1 · üretici: yasak kök, karar girdisi, GONE ve otu
     ).toThrow(/yayında bir adres değil/)
   })
 
-  it('üreticinin gerçek karar girdileri özetteki karar girdileriyle birebir (özet anahtara göre sıralı)', () => {
-    const sirali = KARAR_GIRDILERI.map(({ eski, hedef, dayanak }) => ({ eski, hedef, dayanak })).sort((a, b) => (a.eski < b.eski ? -1 : a.eski > b.eski ? 1 : 0))
+  it('üreticinin gerçek karar girdileri (seri kimliği hedefleri çözülmüş) özetteki karar girdileriyle birebir (özet anahtara göre sıralı)', () => {
+    const cozulmus = KARAR_GIRDILERI.map((g) => kararHedefiCoz(g, ham))
+    const sirali = cozulmus.map(({ eski, hedef, dayanak }) => ({ eski, hedef, dayanak })).sort((a, b) => (a.eski < b.eski ? -1 : a.eski > b.eski ? 1 : 0))
     expect(sirali).toEqual(ozet.kararGirdileri)
     expect(new Set(KARAR_GIRDILERI.map((g) => g.eski)).size).toBe(KARAR_GIRDILERI.length) // anahtar tekil
+  })
+
+  it('karar girdisinin hedefi: sabit adres aynen, seri kimliği (aile) prototipin o anki adresinden ve anahtarın dilinde çözülür', () => {
+    const prototip = { ...adres, aile: { 'a-seri': { tr: '/tr/urunler/a-seri-uzun-ad', en: '/en/products/a-seri-long-name' }, 'yalniz-tr': { tr: '/tr/urunler/yalniz-tr', en: null } } }
+    expect(kararHedefiCoz({ eski: '/tr/x', hedef: '/tr/destek', dayanak: 't' }, prototip)).toMatchObject({ hedef: '/tr/destek' })
+    expect(kararHedefiCoz({ eski: '/tr/x', aile: 'a-seri', dayanak: 't' }, prototip)).toMatchObject({ hedef: '/tr/urunler/a-seri-uzun-ad' })
+    expect(kararHedefiCoz({ eski: '/en/x', aile: 'a-seri', dayanak: 't' }, prototip)).toMatchObject({ hedef: '/en/products/a-seri-long-name' })
+    // Prototip seri adresini değiştirirse karar yeni adrese gider (bayatlamaz).
+    const degisen = { ...prototip, aile: { 'a-seri': { tr: '/tr/urunler/baska-ad', en: '/en/products/other-name' } } }
+    expect(kararHedefiCoz({ eski: '/tr/x', aile: 'a-seri', dayanak: 't' }, degisen)).toMatchObject({ hedef: '/tr/urunler/baska-ad' })
+    // Bayat ya da bozuk karar sessiz kalmaz: kimlik yok, o dilde adres yok, dilsiz anahtar, hedef ve aile ikisi de var ya da ikisi de yok.
+    expect(() => kararHedefiCoz({ eski: '/tr/x', aile: 'yok-boyle-seri', dayanak: 't' }, prototip)).toThrow(/seri kimliği prototipte yok/)
+    expect(() => kararHedefiCoz({ eski: '/en/x', aile: 'yalniz-tr', dayanak: 't' }, prototip)).toThrow(/için en adres yok/)
+    expect(() => kararHedefiCoz({ eski: '/x', aile: 'a-seri', dayanak: 't' }, prototip)).toThrow(/dilsiz adres yok/)
+    expect(() => kararHedefiCoz({ eski: '/tr/x', hedef: '/tr/destek', aile: 'a-seri', dayanak: 't' } as never, prototip)).toThrow(/tam biri olmalı/)
+    expect(() => kararHedefiCoz({ eski: '/tr/x', dayanak: 't' } as never, prototip)).toThrow(/tam biri olmalı/)
+  })
+
+  it('gerçek karar girdilerinden seri kimlikli olanların hedefi ham tohumdaki adresle aynı ve 12 modelli (Lineo Quiet)', () => {
+    const serili = KARAR_GIRDILERI.filter((g) => g.aile !== undefined)
+    expect(serili.map((g) => g.eski).sort()).toEqual([
+      '/en/products/vortice-lineo-quiet-sessiz-kanal-fanlari',
+      '/tr/products/vortice-lineo-quiet-sessiz-kanal-fanlari',
+    ])
+    for (const g of serili) {
+      if (g.aile === undefined) continue
+      const uc = ham.aile[g.aile]
+      const dil = g.eski.startsWith('/tr/') ? 'tr' : 'en'
+      expect(kararHedefiCoz(g, ham).hedef, g.eski).toBe(uc?.[dil])
+      expect(hedefModelSayisi(kararHedefiCoz(g, ham).hedef), g.eski).toBe(12)
+    }
   })
 })

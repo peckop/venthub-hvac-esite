@@ -77,7 +77,7 @@ kaynak: `components/kabuk/metin.ts`.
 - Adres kuralı `kural.ts`: `/<dil>/<bölüm>/<ad>`; bölümler `urunler|products`, `uygulama-alanlari|applications`,
   `markalar|brands`, `bilgi-merkezi|knowledge-hub`. Rehber adresi tohumdaki (prototip, 11-20) `bilgi-merkezi`dir; plan §2.8
   ve `adres-semasi-standard.md` §1A hâlâ `/tr/rehber` yazar, K3 uyarınca prototip esastır.
-- `RotaKaydi.adres[dil]` sayfası çizilmeyen dilde (EN slug'ı olmayan 5 rehber yazısı) boş dizgedir; okuyan
+- `RotaKaydi.adres[dil]` sayfası çizilmeyen dilde (EN slug'ı olmayan 18 rehber yazısı, 11 Aralık 19:37 tohumu) boş dizgedir; okuyan
   `rotaAdresi()` ya da `kayitAdresi()` kullanır (`null` döner). `yonlenir` dolu kayıt (sığınak mekânı) ayrı sayfa çizmez.
 - Çakışma kapısı K3 (OPS-698): AYNI bölümde aynı ad YASAK, FARKLI bölümde aynı son parça İZİNLİ. Bölüm = dil önekiyle
   son parça arasındaki yol (`adresParcala`). Testler: `rota.test.ts` (INV-YENI-SITE-ROTA-1, eşlik ve sayılar),
@@ -97,12 +97,14 @@ kaynak: `components/kabuk/metin.ts`.
   (`/{tr,en}/panel*`) ve eski uygulamada yaşayan admin kökü (`/{tr,en}/admin*`, plan §2.1: `/admin/**` eski uygulamaya geçer);
   hem üretici hem kapı bunları reddeder. OPS 2878 kararları (hesap alt sayfaları → hesap kökü, jet-fan kategorileri →
   jet-fanlar, hesaplayıcı konuları → hesaplayıcı merkezi) bu listededir.
-- Oturum adresleri (`/{tr,en}/auth/*`): bugün haritaya YAZILMAZ ve 410 OLMAZ; hedefsizde `vrp36-bekliyor` nedeniyle bekler. Oturum
+- Oturum adresleri (`/{tr,en}/auth/*`): 19:37 tohumunda login, register, forgot-password ve reset-password yeni sitede aynı yolda
+  yaşayan sabit adreslerdir (anahtar olamaz). Yalnız `callback` hedefsizde `vrp36-bekliyor` nedeniyle bekler; 410 OLMAZ. Oturum
   anahtarı haritaya YALNIZ `KARAR_GIRDILERI` ile girer: URN-157, ALT-263 ve prototip `yonlenSabit` kaynaklı bir oturum satırı
   hedefi geçerli olsa bile hedefsize düşer (üreticide `oturumKaynakHedefiEngellenen` sayacı). Sebep: `callback` ve `confirm` gibi
   yaşayan route handler'ları `app/[lang]/auth/**` altında açılır, rota tablosu (`tum`/`adresCoz`) onları görmez ve proxy haritayı
-  önce okuduğu için kaynak satırı OAuth dönüşünü vitrine 308'ler. VRP-36 adres.json'u gelince yeni adresler sahibinin kararıyla
-  (`KARAR_GIRDILERI`) yazılır; kaynak tablolarına güvenilmez. Kapı ayrıca `app/[lang]/` altında `page.tsx` ya da `route.ts` taşıyan
+  önce okuduğu için kaynak satırı OAuth dönüşünü vitrine 308'ler. Kalan oturum adresi (callback) sahibinin kararıyla
+  (`KARAR_GIRDILERI`) yazılır; kaynak tablolarına güvenilmez. Karar girdisinin hedefi sabit adres (`hedef`) ya da prototipteki
+  seri kimliği (`aile`) olabilir; `aile` hedefi prototipin o anki seri adresinden çözülür (VRP-39 uzun seri adresleri). Kapı ayrıca `app/[lang]/` altında `page.tsx` ya da `route.ts` taşıyan
   her yolu (dinamik segmentler desen olarak) yaşayan adres sayar; böyle bir yol harita ya da GONE anahtarı olursa kırmızıdır.
 - 410 (GONE): harita yanında ayrı `gone.ts` (yalnız gerçekten kalkmış adresler; üretici yazar). Kaynak: URN-157'de 410 olup başka
   hiçbir kaynağın bir şey demediği satırlar ve betikteki `GONE_GIRDILERI` (sahibinin açık kararı). `/admin/**` ve oturum yolları
