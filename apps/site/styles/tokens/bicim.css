@@ -1,0 +1,32 @@
+/* Kaynak: brand/tokens.css (Karar 405 · 21 Ekim 2026). Değerler birebir; burada yeni değer yazılmaz. */
+:root{
+  /* Köşe */
+  --radius-dugme: 999px;                 /* düğme, çip, rozet, arama kutusu — oval */
+  --radius-kart: 16px;                   /* kart */
+  --radius-kart-buyuk: 24px;             /* yüzen panel, yan panel, sahne, büyük blok */
+  --radius-kucuk: 12px;                  /* giriş alanı, fotoğraf kutusu, küçük kutu */
+  --radius-panel: 8px 8px 0 0;           /* mobil alt panel üst köşeleri */
+  /* Gölge (yalnız bu dört yerde) */
+  --shadow-ince: 0 1px 3px hsl(var(--text-strong) / 0.10);          /* seçili düğme/çip */
+  --shadow-kart-hover: 0 10px 28px hsl(var(--text-strong) / 0.10);  /* kart üstüne gelince */
+  /* Etkileşim durumları (11-10, tek yer: tokens/taban.css [data-etkin]) */
+  --odak-halka: 2px solid hsl(var(--primary-navy)); /* @kind other */ /* klavye odağı: her tıklanan öğe */
+  --odak-pay: 2px;
+  --etkin-kalk: -2px; /* üstüne gelince kalkış (11-10 Recep "görmüyorum": 1 px fark edilmiyordu) */
+  --etkin-zemin: hsl(var(--surface-inset)); /* @kind other */ /* üstüne gelince zemin: açık gri (Recep 11-10 "üzerine gelince gri olsun"; seçili açık petrol p2-tint'ten ayrı kalsın) */
+  --etkin-bas: 0.98; /* @kind other */ /* basınca küçülme (masaüstü; mobil kabukta .96) */
+  --shadow-overlay: 0 8px 24px hsl(var(--primary-navy) / 0.14);     /* açılır katman, yan panel, menü */
+  --golge-acilir: 0 8px 24px -8px hsl(var(--text-strong) / .35); /* @kind shadow */ /* f-90 Recep "evet yap": açılır kutu / modül menüsü gölgesi (ModuleShell, katalog.js modulMenu) · önce bileşende sabit rgba */
+  --golge-yuzen: 0 4px 14px hsl(var(--text-strong) / .14); /* @kind shadow */ /* f-90: yüzen düğme gölgesi (SiteShell başa dön) */
+  --radius-kart-panel: 8px; /* @kind radius */ /* f-90: panel açılır kutu köşesi (ModuleShell; önce yalnız yedek değer) */
+  --shadow-urun-gorsel: drop-shadow(0 16px 14px hsl(var(--text-strong) / 0.18)); /* filter: yalnız ürün fotoğrafı */
+  /* Fotoğraf sahnesi (foto-ve-kart-kurali-2026-10-23 §1). Zemin gradyanı: inset → page, yukarıdan aşağı. */
+  /* Kapak zemini (Recep 10-27 · Vitrin, Ürün sayfası 4 referansı): kapak beyaz kart, sayfa tonlu. Tema düzeni bu iki token'la seçilir: Vitrin = kapak beyaz + sayfa #F2F7F9 · Açık = kapak --foto-sahne-zemin + sayfa beyaz. */
+  --kapak-zemin: hsl(var(--surface-card));
+  --foto-sahne-zemin: linear-gradient(180deg, hsl(var(--surface-inset)), hsl(var(--surface-page)));
+  --shadow-foto: drop-shadow(0 18px 14px hsl(var(--text-strong) / 0.20));        /* zeminsiz fotoğraf, kart ve kapak */
+  --shadow-foto-kucuk: drop-shadow(0 4px 4px hsl(var(--text-strong) / 0.18));    /* zeminsiz fotoğraf, 60 px model satırı (Foto Dili Akış 4) */
+}
+/* Mobil köşe (Recep 10-27 mobil dil 5B · VentHub teması): kart 14, küçük kutu 10, büyük blok 20. Kiracı teması [data-kiraci=…] [data-olcu="mobil"] ile kendi değerini verir. */
+[data-olcu="mobil"]{--radius-kart:14px;--radius-kucuk:10px;--radius-kart-buyuk:20px}
+

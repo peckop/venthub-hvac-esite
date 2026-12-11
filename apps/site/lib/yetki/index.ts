@@ -1,10 +1,14 @@
 import { notFound } from 'next/navigation'
+import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
+import { panelKarari } from './kapi'
 
 /**
- * Panel kapısı (plan §2.10). İskelette KAPALI: her çağrı 404 verir. Oturum ve `app_metadata` rolü okuması
- * Dalga 0 parça G'dir; o gelene kadar panel rotası kimseye açılmaz (açık saplama birleşirse panel herkese açılırdı).
- * Dönüş tipi `never` değil `Promise<void>`: parça G aynı imzayla geçişe izin verecek.
+ * Panel kapısı (plan §2.10): oturum yok ya da rol yetkisiz ise 404 (`notFound`), geçerse döner.
+ * Karar `panelKarari`'ndadır; burası kompozisyon kökü: sunucu istemcisini kurar, kararı uygular.
+ * Yapılandırma hatası (Supabase ortam değişkeni yok) 404'e çevrilmez, açık hata olarak yükselir; kapı yine kapalıdır.
+ * Dönüş tipi `Promise<void>`: layout `await panelKapisi()` ile geçişi sınar.
  */
 export async function panelKapisi(): Promise<void> {
-  notFound()
+  const supabase = await supabaseSunucuIstemcisi()
+  if ((await panelKarari(supabase)) !== 'gec') notFound()
 }

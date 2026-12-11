@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * INV-YENI-SITE-ISKELET-1 (ALT-261): iskeletin taşıdığı üç sözleşme.
  * 1. Dil listesi tek kaynak; öneksiz ya da bilinmeyen dil geçmez.
- * 2. Panel kapısı iskelette KAPALI: çağrı 404 (`notFound`) fırlatır, geçiş yok.
+ * 2. Panel kapısı OTURUMSUZ istekte kapalı: çağrı 404 (`notFound`) fırlatır. Parça G ile kapı oturuma bağlıdır;
+ *    burada gerçek sunucu fabrikası ve gerçek supabase-js koşar, çerez deposu boştur (istek oturumsuz).
+ *    Karar tablosu (rol, hata, sahte belirteç) `yetki/*.test.ts` dosyalarındadır.
  * 3. Rota tablosu çakışmasız; çakışma kapısı gerçek bir çakışmayı yakalar (sabotaj kolu).
  */
 vi.mock('next/navigation', () => ({
@@ -11,6 +13,18 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
 }))
+// İstek bağlamı dışında `cookies()` atar; boş çerez deposu "oturum çerezi yok" demektir.
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ getAll: () => [], set: () => undefined }),
+}))
+
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:54321')
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'sb_publishable_iskelet_testi')
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 describe('INV-YENI-SITE-ISKELET-1', () => {
   it('dil listesi tr ve en; başka değer dil sayılmaz', async () => {
@@ -21,7 +35,7 @@ describe('INV-YENI-SITE-ISKELET-1', () => {
     for (const d of ['', 'TR', 'de', 'tr-TR', 'panel']) expect(dilMi(d)).toBe(false)
   })
 
-  it('panel kapısı iskelette kapalı: her çağrı 404', async () => {
+  it('panel kapısı oturumsuz istekte kapalı: çağrı 404', async () => {
     const { panelKapisi } = await import('./yetki')
     await expect(panelKapisi()).rejects.toThrow('NEXT_NOT_FOUND')
   })

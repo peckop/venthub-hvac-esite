@@ -27,7 +27,7 @@ imzaları korur; yeni paket gerekirse iskeletin sahibine (ALTYAPI) gider, parça
 | Parça | Klasör | Korunan imza |
 |---|---|---|
 | Kabuklar | `components/kabuk/` | `SiteShell`, `PanelShell` ({ children }) |
-| Oturum/rol kapısı | `lib/yetki/`, `lib/supabase/` | `panelKapisi(): Promise<void>` (geçmezse 404); iskelette KAPALI |
+| Oturum/rol kapısı | `lib/yetki/`, `lib/supabase/` | `panelKapisi(): Promise<void>` (geçmezse 404); her panel sayfası ve server action kapıyı kendisi çağırır |
 | Rota modülü | `lib/rota/` | `ROTA_TABLOSU`, `RotaKaydi`, `RotaTuru`, `adresCakismalari()`; yeni: `adresUret(kayit, dil)`, `adresCoz(yol)`, `rotaAdresi(tur, kimlik, dil)`, `ortakSonParcalar()` |
 | Eski adres 308 | `lib/yonlendirme/` | `yonlendirmeHedefi(yol)`, `ESKI_ADRES_HARITASI` (üretilmiş harita; aşağıya bak) |
 | Dil öneki | `proxy.ts`, `lib/dil*` | `DILLER`, `dilMi()` |
@@ -45,6 +45,22 @@ sonradan değişirse (prototip canlıdır) yerel kapı kırmızıdır; betik yen
 sözlüğündeki etiket anahtarlarını (`ak.k-eposta`, `ca.tckn`, `ge.vkn`) kişisel alan saydığı için itmeyi durdurdu; kapı gevşetilmedi,
 çıktı eski sitenin düzenine (`src/i18n/dictionaries/*.ts`) alındı. Anahtarlar yine düz noktalıdır (iç içe nesne değil).
 Boş değer kapısı sayıyı sabitler (TR 6, EN 8 bilinçli boş yuva; artarsa kırmızı).
+
+## Kabuk metin anahtarları (sözlük birleşince eklenecek)
+
+Kabuklar (`components/kabuk/`) düz Türkçe sabit yazmaz; erişilebilir adlar `metin` prop'undan gelir, verilmeyen anahtarın
+kendisi görünür. Birleşik sözlük (PR #2874) girince `i18n/sozluk/tr.ts` ve `en.ts`'e aynı 7 anahtar eklenecek, rota düzenleri
+`metin={...}` verecek:
+
+`kabuk.icerigeAtla` · `kabuk.menu` · `kabuk.vitrinGezinme` · `kabuk.dilSecici` · `kabuk.panelGezinme` ·
+`kabuk.panelKirinti` · `kabuk.panelAraclar` (tek kaynak: `components/kabuk/metin.ts`).
+
+## Token ve yazı tipi
+
+`styles/tokens/` elle düzenlenmez: `node apps/site/scripts/token-kopyala.mjs --kaynak <DS arşivi> --prototip <panel prototipi>`
+üretir, `KAYNAK.json` her dosyanın kaynağını ve dönüşümü (HEX → HSL, uzak `@import` çıkarma) yazar. Yazı tipleri
+`next/font/google` ile derleme anında indirilip kendi barındırmamızdan sunulur (`app/[lang]/layout.tsx`); token
+`--font-*` değişkenlerine bağlayan köprü `app/globals.css` sonundadır. Derleme Google'a erişebilen ortamda koşar.
 
 ### Rota modülü (`lib/rota/`, plan §2.8 madde 1-4)
 

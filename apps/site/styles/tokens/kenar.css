@@ -1,0 +1,8 @@
+/* Kaynak: brand/tokens.css (Karar 405 · 21 Ekim 2026). Değerler birebir; burada yeni değer yazılmaz. */
+:root{
+  /* Beyaz üstünde: control 1.65 > hairline 1.31 > row 1.19 > inset 1.14 */
+  --border-control: 198 26.8% 78%; /* @kind color */       /* #B8CDD6 · düğme ve giriş kenarı */
+  --border-input: 198 26.8% 55%; /* @kind color */          /* 11-20 OPS görsel 10: yazı/seçim kutusu kenarı beyaz üstünde 3.1:1 (WCAG 1.4.11 alan sınırı ≥ 3:1); düğme kenarı control'da kalır */
+  --border-hairline: 198.9 30.2% 87.6%; /* @kind color */  /* #D6E3E9 · kart kenarı */
+  --border-row: 197.1 33.3% 91.8%; /* @kind color */       /* #E3EDF1 · tablo/liste satır ayırıcısı */
+}
