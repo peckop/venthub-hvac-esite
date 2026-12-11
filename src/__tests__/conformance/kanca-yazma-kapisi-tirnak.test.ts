@@ -37,6 +37,17 @@ const GORULEN: Array<[string, string]> = [
   ['komuttan önce ayrık <', '< /dev/null rm .env.local'],
   ['komuttan önce ayrık < ve cp', '< x cp a .env.local'],
   ['komuttan önce bitişik <x', '<x cp a .env.local'],
+  // ARC-400: girdi yönlendirmesi komut ADINDAN önce, ardından önek sözcük
+  ['< x sudo rm', '< x sudo rm .env.local'],
+  ["< /dev/null command rm '>'", "< /dev/null command rm '>' .env.local"],
+  ["0< x exec rm '>'", "0< x exec rm '>' .env.local"],
+  ['<x nohup rm', '<x nohup rm .env.local'],
+  ['<< EOF time cp', '<< EOF time cp a .env.local\nx\nEOF'],
+  ['<<EOF time cp', '<<EOF time cp a .env.local\nx\nEOF'],
+  ['<<- EOF time cp', '<<- EOF time cp a .env.local\nx\nEOF'],
+  ['0<x nohup rm', '0<x nohup rm .env.local'],
+  ['< a < b env VAR=1 rm', '< a < b env VAR=1 rm .env.local'],
+  ['VAR=1 < x sudo -n rm', 'VAR=1 < x sudo -n rm .env.local'],
 ]
 
 /** Tırnaklı `>` bir ARGÜMAN: sahte yazma hedefi üretmemeli. */
@@ -92,6 +103,12 @@ describe('INV-YAZMA-TIRNAK-1 · SABOTAJ', () => {
     ['kısmen tırnaklı da işaretlenir', 'tirnakli && !disarida &&', 'tirnakli &&', ['tırnaklı fd rakamı', 'çift tırnaklı fd rakamı'], []],
     // tırnaksız ayrık < işleneni atlanmaz
     ['ayrık < atlanmaz', 'if (/^\\d*<{1,3}-?$/.test(t[i])) i++', 'if (false) i++', ['ayrık < işleneni', 'ayrık 0< işleneni'], []],
+    // ARC-400: önek döngüsü ayrık girdi yönlendirmesinde durur → sudo/command/exec/env önekleri soyulmaz
+    ['önek döngüsü ayrık < da durur', 't.splice(0, 2)', 'break', ['< x sudo rm', "< /dev/null command rm '>'", "0< x exec rm '>'", '< a < b env VAR=1 rm', '<< EOF time cp'], []],
+    // denetçi notu 2: `<<-` ve fd rakamlı bitişik biçim de önek döngüsünde soyulur
+    ['önek döngüsü <<- işlecini tanımaz', '/^\\d*<{1,3}-?$/.test(s)', '/^\\d*<{1,3}$/.test(s)', ['<<- EOF time cp'], []],
+    ['önek döngüsü fd rakamlı bitişik < tanımaz', '/^\\d*<{1,3}\\S/.test(s)) t.shift()', '/^<{1,3}\\S/.test(s)) t.shift()', ['0<x nohup rm'], []],
+    ['önek döngüsü bitişik < da durur', '/^\\d*<{1,3}\\S/.test(s)) t.shift()', '/^\\d*<{1,3}\\S/.test(s)) break', ['<x nohup rm', '<<EOF time cp'], []],
   ] as Array<[string, string, string, string[], string[]]>)('%s → ilgili beklenti kırılır', (ad, eski, yeni, kacan, sahte) => {
     const k = kopya(ad.replace(/\W+/g, '-'), eski, yeni)
     for (const b of kacan) {
@@ -99,5 +116,12 @@ describe('INV-YAZMA-TIRNAK-1 · SABOTAJ', () => {
       expect(goruldu(k, komut), `${ad}: ${b}`).toBe(false)
     }
     for (const komut of sahte) expect(k.yazmaHedefleri(komut).hedefler.length, `${ad}: ${komut}`).toBeGreaterThan(0)
+  })
+
+  // ARC-400 (denetçi: ekle() önek soyma sabotaj kolu yoktu): tırnaklı literal hedefin adı işaret öneki olmadan yazılır.
+  it('ekle() işaret önekini soymazsa tırnaklı literal hedef adı bozulur', () => {
+    const k = kopya('ekle-onek', "String(yol).replace(QUOTED_ISARET, '')", 'String(yol)')
+    expect(k.yazmaHedefleri("mv '>x' y").hedefler).not.toContain('>x')
+    expect(gercek.yazmaHedefleri("mv '>x' y").hedefler).toContain('>x')
   })
 })
