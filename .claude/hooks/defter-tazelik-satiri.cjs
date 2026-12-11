@@ -101,7 +101,9 @@ try {
   const m = /Yüksek önemde güvenlik kaydı[^|]*\|\s*\*\*(\d+)\*\*/.exec(metin)
   const high = m ? m[1] : null
 
-  const satir = 'son tarama ' + gun + ' gun' + (high === null ? ' · high OKUNAMADI (kayitta tablo satiri yok)' : ' · high ' + high)
+  // Etiket "son kayıt": yaş, kayıt dosyasının adındaki tarihten gelir; taramanın kendisini ya da
+  // haftalık kapının son başarılı koşusunu ölçmez (o ölçüm iş akışının durum dosyası gelince, ARC-163).
+  const satir = 'son kayit ' + gun + ' gun' + (high === null ? ' · high OKUNAMADI (kayitta tablo satiri yok)' : ' · high ' + high)
   process.stdout.write((gun >= BAGIMLILIK_ESIK_GUN || high === null ? '⚠BAGIMLILIK: ' : 'BAGIMLILIK: ') + satir + '\n')
 } catch (e) {
   // ÖLÇEMEDİM ≠ TAZE.
