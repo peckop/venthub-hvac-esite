@@ -72,7 +72,7 @@
     },
     {
      "ad": "react-modern",
-     "kb": 11
+     "kb": 13.7
     },
     {
      "ad": "observability",
@@ -88,7 +88,7 @@
     },
     {
      "ad": "i18n-conventions",
-     "kb": 14.2
+     "kb": 16.8
     },
     {
      "ad": "vercel-composition-patterns",
@@ -109,11 +109,11 @@
     },
     {
      "ad": "supabase-security",
-     "kb": 14.4,
+     "kb": 16.3,
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 31.8,
+   "toplamKB": 33.7,
    "adiylaCagir": [
     {
      "ad": "chimera",
@@ -278,11 +278,11 @@
     },
     {
      "ad": "supabase-security",
-     "kb": 14.4,
+     "kb": 16.3,
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 31.7,
+   "toplamKB": 33.6,
    "adiylaCagir": [
     {
      "ad": "chimera",
@@ -638,11 +638,11 @@
     },
     {
      "ad": "supabase-security",
-     "kb": 14.4,
+     "kb": 16.3,
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 31.7,
+   "toplamKB": 33.6,
    "adiylaCagir": [
     {
      "ad": "chimera",
@@ -928,7 +928,7 @@
    "onYukle": [
     {
      "ad": "i18n-conventions",
-     "kb": 14.2,
+     "kb": 16.8,
      "kaynak": "yetenek"
     },
     {
@@ -937,7 +937,7 @@
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 26.8,
+   "toplamKB": 34.2,
    "adiylaCagir": [
     {
      "ad": "debugging",
@@ -987,11 +987,11 @@
     },
     {
      "ad": "i18n-conventions",
-     "kb": 14.2,
+     "kb": 16.8,
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 26.7,
+   "toplamKB": 29.3,
    "adiylaCagir": [
     {
      "ad": "code-review",
@@ -1065,11 +1065,11 @@
     },
     {
      "ad": "supabase-security",
-     "kb": 14.4,
+     "kb": 16.3,
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 31.7,
+   "toplamKB": 33.6,
    "adiylaCagir": [
     {
      "ad": "chimera",
@@ -1395,11 +1395,11 @@
     },
     {
      "ad": "supabase-security",
-     "kb": 14.4,
+     "kb": 16.3,
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 31.8,
+   "toplamKB": 33.7,
    "adiylaCagir": [
     {
      "ad": "chimera",
@@ -1473,11 +1473,11 @@
    "onYukle": [
     {
      "ad": "venthub-tasarim-dili",
-     "kb": 11.3,
+     "kb": 12.4,
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 11.3,
+   "toplamKB": 12.4,
    "adiylaCagir": [
     {
      "ad": "web-platform-baseline",
@@ -1507,11 +1507,11 @@
     },
     {
      "ad": "venthub-tasarim-dili",
-     "kb": 11.3,
+     "kb": 12.4,
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 32.2,
+   "toplamKB": 33.3,
    "adiylaCagir": [
     {
      "ad": "ui-ux-pro-max",
@@ -1531,7 +1531,7 @@
     },
     {
      "ad": "react-modern",
-     "kb": 12.6
+     "kb": 13.7
     },
     {
      "ad": "typescript-strict",
@@ -1660,11 +1660,11 @@
     },
     {
      "ad": "react-modern",
-     "kb": 12.6,
+     "kb": 13.7,
      "kaynak": "yetenek"
     }
    ],
-   "toplamKB": 33.5,
+   "toplamKB": 34.6,
    "adiylaCagir": [
     {
      "ad": "vercel-composition-patterns",
@@ -1696,11 +1696,11 @@
     },
     {
      "ad": "i18n-conventions",
-     "kb": 14.2
+     "kb": 16.8
     },
     {
      "ad": "venthub-tasarim-dili",
-     "kb": 11.3
+     "kb": 12.4
     }
    ],
    "bekleyen": []
@@ -1717,11 +1717,11 @@
     },
     {
      "ad": "supabase-security",
-     "kb": 14.4,
+     "kb": 16.3,
      "kaynak": "departman"
     }
    ],
-   "toplamKB": 31.8,
+   "toplamKB": 33.7,
    "adiylaCagir": [
     {
      "ad": "chimera",
@@ -2207,5 +2207,5 @@
    "ne": "Arama görünürlüğü ölçümü: SERP, sıra, arama talebi (Trends), rakip sayfa kıyası (Y2.4); ölçmeden hüküm vermez. Müdür çalıştırır, çalışana ön yüklenmez."
   }
  ],
- "guncelleme": "2026-10-03 (YTN-11): WrongStack skill bağlama kararı + mudurCekirdegi; kb alanları diskten yenilendi; 2026-10-13 (BLG-11): rehber-yayin müdür çekirdeğine (BLOG, GEO-SEO); 2026-10-19 (HRT-61): blog-uygulayici, geo-seo-uygulayici ve yetenek-arastirmaci tanımları üretilecek (uret: true; onYukle dolduruldu, adiylaCagir'dan ön yüke taşınanlarla); 2026-10-26 (YTN-21 madde 6): incremental-implementation yeni skill, uygulayıcı setlerinde adıyla çağır; 2026-11-01 (YTN-24): write-seo-geo-content GEO-SEO araştırmacı ve çürütücü setlerinde adıyla çağır (E-E-A-T farkı ve anlamsal boşluk denetimi); 2026-11-03 (YTN-26): ce-uygunluk-dosyasi yeni skill, MEVZUAT müdür çekirdeğinde; 2026-11-03 (YTN-27): calisma-kopyasi-sil yeni skill, müdür çekirdeği (HEPSI); 2026-11-06 (YTN-41): dizin-takip ve seo-olcum yeni skill, GEO-SEO müdür çekirdeğinde; 2026-12-04 (HRT-145): MUHASEBE satırları MEVZUAT emsalinden (uygulayıcı yok; YETENEK ölçümü yapılmadı); 2026-12-04 (YTN-67, OPS-588): design-pencere yeni skill, OPS müdür çekirdeğinde; 2026-12-11 (YTN-69): yeni site Dalga 1 setleri ADMIN, SATIS, URUN, TASARIM; kb diskten"
+ "guncelleme": "2026-10-03 (YTN-11): WrongStack skill bağlama kararı + mudurCekirdegi; kb alanları diskten yenilendi; 2026-10-13 (BLG-11): rehber-yayin müdür çekirdeğine (BLOG, GEO-SEO); 2026-10-19 (HRT-61): blog-uygulayici, geo-seo-uygulayici ve yetenek-arastirmaci tanımları üretilecek (uret: true; onYukle dolduruldu, adiylaCagir'dan ön yüke taşınanlarla); 2026-10-26 (YTN-21 madde 6): incremental-implementation yeni skill, uygulayıcı setlerinde adıyla çağır; 2026-11-01 (YTN-24): write-seo-geo-content GEO-SEO araştırmacı ve çürütücü setlerinde adıyla çağır (E-E-A-T farkı ve anlamsal boşluk denetimi); 2026-11-03 (YTN-26): ce-uygunluk-dosyasi yeni skill, MEVZUAT müdür çekirdeğinde; 2026-11-03 (YTN-27): calisma-kopyasi-sil yeni skill, müdür çekirdeği (HEPSI); 2026-11-06 (YTN-41): dizin-takip ve seo-olcum yeni skill, GEO-SEO müdür çekirdeğinde; 2026-12-04 (HRT-145): MUHASEBE satırları MEVZUAT emsalinden (uygulayıcı yok; YETENEK ölçümü yapılmadı); 2026-12-04 (YTN-67, OPS-588): design-pencere yeni skill, OPS müdür çekirdeğinde; 2026-12-11 (YTN-69): yeni site Dalga 1 setleri ADMIN, SATIS, URUN, TASARIM; kb diskten; 2026-12-11 (YTN-70): i18n-conventions, venthub-tasarim-dili, react-modern, supabase-security gövdelerine yeni site (apps/site) yolları eklendi, kb diskten yenilendi"
 }

@@ -33,6 +33,22 @@ VentHub çok dilli (TR/EN) bir **enterprise** üründür. Çeviri/copy kalitesi 
 değil" damgası. Bu skill, UI'a metin eklerken / hardcoded literalleri sözlüğe taşırken
 **ilk seferde doğru** yapman için kuralları + sahada-öğrenilen taktikleri verir.
 
+## Hangi site, hangi bölüm (önce bunu seç)
+
+- **Eski site (`src/`, canlı):** bu dosyanın geri kalanı (sözlük `src/i18n/dictionaries/tr.ts` + `en.ts`, `t()`/`useI18n`, `{{değişken}}`).
+- **Yeni site (`apps/site/`, plan `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §2.7):** hemen aşağıdaki bölüm. Eski sitenin sözlük ve `t()` mekaniği buraya UYMAZ; ilke ve kapı ayrıntısı `apps/site/README.md`.
+
+### Yeni site (`apps/site/`) i18n kuralları
+
+1. **Tek birleşik sözlük** `apps/site/i18n/sozluk/{tr,en}.ts`. Plan `tr.json` + `en.json` yazar; diskte `.ts`'tir (depo döküm kapısı R1 düz JSON'daki `ak.k-eposta` gibi etiket anahtarlarını kişisel alan sayar; README "Plandan fark"). Bu iki dosya ÜRETİLMİŞTİR (`apps/site/scripts/sozluk-birlestir.mjs`, prototip sözlüklerinden): elle düzenleme `kaynak-ozeti.json` sha256'sını bozar, kapı kırmızı olur.
+2. **Yeni metin nereye:** prototipte karşılığı olmayan elle yazılan metin `i18n/sozluk/site-ek.ts` (anahtar öneki sahibi yüzeydir, ör. `kabuk.*`). Prototip metni bir kurala aykırıysa doğrusu `i18n/sozluk/duzeltme.ts`'e (ezdiği kaynak değeri ve dayanağıyla) yazılır. Önce üretilmiş sözlükte ara: site-ek değeri aynı dilde üretilmiş başka bir anahtarın değeriyle aynıysa test kırmızıdır (var olan anahtara bağlan).
+3. **Biçim:** anahtarlar DÜZ noktalı dizgidir (`'tx.incele'`), yer tutucu tek süslüdür (`{n}`, `{a}`; `{{x}}` değil). Eski sitenin "içinde nokta düz anahtar YASAK, yalnız nested" kuralı yeni sitede GEÇMEZ: çözüm doğrudan özellik okumadır (`sozluk(dil)['x.y']`), nokta ile yola bölünmez.
+4. **Parite kapısı** (INV-YENI-SITE-SOZLUK-1, `i18n/sozluk.test.ts`): TR ve EN anahtar kümeleri eşit, boş değer sayısı sabit (artarsa kırmızı). Aynı anahtarda panel ile vitrin değeri farklıysa kör birleştirme yok: K12 kararı (`k12-kararlar.json`), çakışmada panel değeri kalır.
+5. **Hardcoded metin yasağı** (kural 7) yeni sitede de geçerli: kabuk bileşeni düz Türkçe sabit yazmaz, metni `metin` prop'undan alır (`components/kabuk/metin.ts`). `'use client'` dosyası `i18n/` ya da `components/kabuk/dilden-metin.ts` içe almaz (iki dil yaklaşık 1 MB; sunucu bileşeni gereken değeri prop geçer, INV-YENI-SITE-SOZLUK-3). `react/jsx-no-literals` kapısı plan §5 madde 3'te yazılı ama `apps/site/eslint.config.mjs`'te şimdilik YOK: lint temiz diye literal yok sanma.
+6. **Adres:** elle `/tr/` yazılmaz; bağlantı `apps/site/lib/rota/` içinden (`rotaAdresi(tur, kimlik, dil)`). `useLocalizedRoutes` eski sitenin aracıdır.
+
+Aşağıdaki bölümler (Temel Prensipler'den sona) ESKİ site içindir.
+
 ## Temel Prensipler
 
 1. **Hardcoded string YASAK** — kullanıcıya görünen TÜM metin i18n'den gelir.
