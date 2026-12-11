@@ -13,3 +13,10 @@ apps/site/next-env.d.ts
 **/*.tsbuildinfo
 **/.env
 **/.env.*
+# Tarayıcı testleri (ALT-273): @playwright/test ve @axe-core/playwright kökün devDependencies'indedir, bu imajın kurulumunda
+# (`--filter @venthub/site`) YOKTUR; `next build` tsconfig kapsamındaki her `.ts` dosyasının tipini denetler ve import'u
+# çözemeyip imaj derlemesini kırardı. Testler CI'da (.github/workflows/yeni-site.yml, iş `tarayici`) koşar, imaja girmez.
+apps/site/e2e
+apps/site/playwright.config.ts
+apps/site/test-results
+apps/site/playwright-report

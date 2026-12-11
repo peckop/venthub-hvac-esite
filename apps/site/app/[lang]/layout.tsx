@@ -1,6 +1,8 @@
+import type { Metadata } from 'next'
 import { Archivo, Onest, Roboto_Condensed, Schibsted_Grotesk } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { sozluk } from '@/i18n'
 import { DILLER, dilMi } from '@/lib/dil'
 import '../globals.css'
 
@@ -13,6 +15,18 @@ export function generateStaticParams() {
 }
 
 export const dynamicParams = false
+
+/**
+ * Varsayılan belge başlığı (ALT-273): Next varsayılanında `title` null'dır ve `<title>` basılmaz; axe `document-title`
+ * (WCAG 2.4.2) bunu ihlal sayar (INV-YENI-SITE-A11Y-1, ölçüldü). Marka adı sözlükten gelir; sayfa kendi başlığını
+ * verdiğinde şablon `<sayfa> · <marka>` üretir. Sayfa başlıklarının metni sayfa sahiplerinindir (Dalga 1).
+ */
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params
+  if (!dilMi(lang)) return {}
+  const marka = sozluk(lang)['ds.genel-kapak-ust']
+  return { title: { default: marka, template: `%s · ${marka}` } }
+}
 
 /**
  * Yazı tipleri (ALT-261 TSR-103): derleme anında Google'dan indirilir, kendi barındırmamızdan sunulur; tarayıcı Google'a
