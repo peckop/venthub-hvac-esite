@@ -2865,7 +2865,7 @@ Mantık `scripts/board/canlilik.cjs`, kablo `board.cjs` `summary`.
 | canlı | claim var + listede var | `●canlı/meşgul` ya da `●canlı/boşta`, ad `claude agents`'tan |
 | hayalet | claim var + listede yok | `○KAPALI(hayalet …)`; başlıkta sayılır; ad/şerit **çakışması** saymaz |
 | yeni süreç | claim'siz, `startedAt` < 5 dk | `◦YENİ SÜREÇ (henüz claim almadı, Ndk önce açıldı)` |
-| şeritsiz açık pencere | claim'siz, ≥ 5 dk (ya da `startedAt` yok) | `⚠ŞERİTSİZ AÇIK PENCERE` satırı |
+| şeritsiz açık pencere | claim'siz, ≥ 5 dk (ya da `startedAt` yok) | rolsüz/adsız pencerede `⚠ŞERİTSİZ AÇIK PENCERE`; rolü çözülen müdür penceresinde `◦ŞERİTSİZ MÜDÜR PENCERESİ(ROL)` bilgi satırı (ARC-113); risk anı `claimsiz-commit-uyarisi.cjs` |
 | alt süreç | claim'siz + (`kind` interaktif değil · ad `vh-…` · `cwd` son parçası `vh-…` worktree) | `◦ALT SÜREÇ N (ana pencere sayılmaz)`; **claim'i olan pencere asla alt süreç sayılmaz**; alt süreç "yeni" de sayılmaz |
 | ölçülemedi | `claude` yok · 8 sn'de dönmedi · JSON bozuk · çıkış kodu ≠ 0 | eski çıktı **aynen** + TEK satır `canlılık ölçülemedi (sebep)`; durum etiketi **basılmaz** |
 

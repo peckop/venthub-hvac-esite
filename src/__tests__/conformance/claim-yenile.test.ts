@@ -384,6 +384,11 @@ describe('INV-CLAIM-YENILE-9 · SAF KARAR ve glob çakışması (birim; kanca ç
   const cakisir = (a: string, b: string): boolean => board.globCakisir(a, b)
   const talep = (o: Record<string, unknown>) => ({ durum: 'talep', canli: false, lane: 'ARAC', globs: ['a/**'], ...o })
 
+  it('ARC-113 ölçümü: HİÇ talep geçmişi olmayan pencereye dokunulmaz (claim "icat" edilmez); "şeritsiz" satırı bu yüzden kalır, müdür penceresinde bilgiye iner (kanca-claimsiz-commit-uyarisi.test.ts)', () => {
+    // Pano'daki "ŞERİTSİZ AÇIK PENCERE" yenileme hatası DEĞİLDİR: o pencereler hiç claim almadı, yenilenecek geçmişleri yok.
+    expect(cy.karar({ sid: SID, gecmis: { durum: 'yok' }, canli: [], cakisir })).toMatchObject({ islem: 'dokunma', sebep: 'gecmis-yok' })
+  })
+
   it('karar(): yok/bırakılmış/canlı/glob-yok → dokunma; bayat + engel yok → yenile; şerit adı / desen çakışması → uyarı', () => {
     const k = (gecmis: unknown, canli: unknown[] = []) => cy.karar({ sid: SID, gecmis, canli, cakisir })
     expect(k({ durum: 'yok' })).toMatchObject({ islem: 'dokunma', sebep: 'gecmis-yok' })
