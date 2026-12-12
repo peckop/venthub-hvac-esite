@@ -60,6 +60,8 @@ const YAZILABILIR = new Set([
   'katalog_model',
   'katalog_model_gorsel',
 ])
+/** Dışarıya açık, donmuş liste (yayın doğrulaması tablo adlarını YALNIZ buradan alır). */
+export const YAZILABILIR_TABLOLAR = Object.freeze([...YAZILABILIR])
 /** Atıf (ebeveyn kimliği) çözülen tablolar ve iş anahtarı kolonları. */
 const ATIF_TABLOLARI = {
   katalog_marka: 'kod',
@@ -226,7 +228,7 @@ const yukleSql = (kiraci, tablo, yuk, kuru, { kaynak = PAKET_KAYNAGI, claims = '
   `select public.katalog_yukle('${kiraci}', '${tablo}', ${DOLAR_ETIKETI}${yuk}${DOLAR_ETIKETI}::jsonb, '${kaynak}', ${kuru ? 'true' : 'false'});\n`
 
 /** Koşucu çıktısının SON dolu satırı JSON'dur (önceki satırlar `set_config` yankısı). */
-function sonJson(metin, baglam) {
+export function sonJson(metin, baglam) {
   const satirlar = String(metin).split('\n').map((s) => s.trim()).filter(Boolean)
   const son = satirlar.at(-1) ?? ''
   try {

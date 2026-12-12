@@ -53,6 +53,17 @@
  * (`scripts/db/tohum/yazici.mjs`; satırlar TASLAK doğar). Kapılar veritabanı yaratılmadan önce koşar: kiracı
  * varsayılan kiracı olmalı (`--kiraci`), ad "golge" içermeli. Bayrak yoksa hiçbir şey değişmez. Tohum yazılamazsa
  * çıkış 1 (altyapı ölçülemediyse 2) ve gölge ayakta bırakılır.
+ *
+ * İSTEĞE BAĞLI `--yayinla` (URN-188 D6): YALNIZ `--tohum` ile birlikte geçerli (tek başına çıkış 2). Tohum satırlarını panelin
+ * YÖNETİCİ yolundan (`katalog_yukle(..., 'panel', ...)`) yayına alır: sıra kategori -> marka, üst aile -> uygulama alanı -> seri
+ * -> seri-uygulama -> model -> görsel -> kategori bağlantısı; her adım önce kuru koşu, sonra yazım; sonda ANON vitrin sayıları
+ * beklenenle karşılaştırılır (sapma = çıkış 1). Yer tutucu kategori dalı ve görselsiz modeller taslak kalır (sayıyla raporlanır).
+ *
+ * ⚠KALICI DEĞİŞİKLİK (doğrulayıcı notu): `--tohum` gölgede `auth.role()` fonksiyonunu, `--yayinla` ayrıca `auth.uid()`
+ * fonksiyonunu `request.jwt.claims` okuyan sürümlerle KALICI olarak değiştirir (önsözün NULL saplamasının yerine; yalnız
+ * adında "golge" geçen veritabanında, yalnız saplama varsa; gerçek Supabase gövdesine dokunulmaz) ve gölgeye sabit bir TEST
+ * yöneticisi (`auth.users` + `user_profiles`, parola ya da sır yok) ekler. Gölge, bayraksız kurulumda olduğu gibi şema/DDL
+ * ölçümü içindir; bu iki bayrakla kurulan gölgede YETKİ davranışı da claim ile taklit edilir, canlı yetki kanıtı DEĞİLDİR.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -60,6 +71,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { yayinaAlGolgede, yayinBaslikSatiri, yayinOzetSatirlari } from './tohum/yayin.mjs'
 import { ozetSatirlari, tohumOnKapi, tohumuGolgeyeYaz, VARSAYILAN_KIRACI } from './tohum/yazici.mjs'
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -122,6 +134,13 @@ if (!AD_DESENI.test(VERITABANI)) {
 function dur(kod, ...satirlar) {
   for (const s of satirlar) console.error(`${AD}: ${s}`)
   process.exit(kod)
+}
+
+// `--yayinla` tek başına anlamsızdır: panel yolu yeni satır yaratamaz, yayına alınacak satırları `--tohum` yazar.
+// Docker'a bakmadan, hiçbir şeye dokunmadan reddedilir.
+const YAYINLA = bayrak('yayinla')
+if (YAYINLA && !bayrak('tohum')) {
+  dur(2, 'REDDEDILDI — --yayinla yalniz --tohum ile birlikte gecerli (panel yolu yeni satir yaratamaz; satirlari --tohum yazar).', 'Hicbir seye dokunulmadi.')
 }
 
 /** Konteyner içinde SQL koşturur. `dur` = ON_ERROR_STOP değeri. */
@@ -356,6 +375,22 @@ if (TOHUM) {
     dur(
       e instanceof Error && e.name === 'OlcemediHatasi' ? 2 : 1,
       `IHLAL — adres tohumu yazilamadi: ${e instanceof Error ? e.message : String(e)}`,
+      `Golge AYAKTA birakildi (inceleyebilirsin): ${VERITABANI}`,
+    )
+  }
+}
+
+// ── --yayinla: tohumu panel yolundan yayına al (URN-188 D6). Bayrak yoksa bu blok koşmaz; --tohum yazımından SONRA. ──────
+if (YAYINLA) {
+  console.log(`${AD}: adres tohumu yayina aliniyor (--yayinla, panel yolu) -> ${VERITABANI}`)
+  try {
+    const sonuc = yayinaAlGolgede({ kok: KOK, kiraci: KIRACI, konteyner: KONTEYNER, veritabani: VERITABANI })
+    console.log(`${AD}: ${yayinBaslikSatiri(sonuc)}`)
+    for (const s of yayinOzetSatirlari(sonuc)) console.log(`${AD}: ${s.trim()}`)
+  } catch (e) {
+    dur(
+      e instanceof Error && e.name === 'OlcemediHatasi' ? 2 : 1,
+      `IHLAL — adres tohumu yayina alinamadi: ${e instanceof Error ? e.message : String(e)}`,
       `Golge AYAKTA birakildi (inceleyebilirsin): ${VERITABANI}`,
     )
   }
