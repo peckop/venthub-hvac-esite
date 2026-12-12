@@ -185,7 +185,7 @@ function tekSatir(metin) {
  */
 function rolSirasi(audience, rol) {
   if (!rol) return 0
-  const roller = ((audience && audience.roles) || []).map((r) => String(r).toLowerCase().replace(/-pencere$/, ''))
+  const roller = (Array.isArray(audience && audience.roles) ? audience.roles : []).map((r) => String(r).toLowerCase().replace(/-pencere$/, ''))
   if (!roller.length) return 0
   return roller.includes(rol.toLowerCase()) ? 2 : 1
 }
