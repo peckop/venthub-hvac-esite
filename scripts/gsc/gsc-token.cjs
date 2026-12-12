@@ -10,24 +10,15 @@
  *
  * Kullanım: GSC_SA_ANAHTAR=<hizmet-hesabı JSON anahtar dosyası (depo DIŞINDA)> node scripts/gsc/gsc-token.cjs
  *   → stdout'a YALNIZ erişim jetonu (1 saat geçerli). `--dene <site>` : sites listesini çekip siteye erişimi doğrular.
- * ⛔Anahtar dosyası sırdır: depo içindeyse betik REDDEDER (repo PUBLIC). İçeriği asla basılmaz.
+ * ⛔Anahtar dosyası sırdır: herkese açık depo içindeyse betik REDDEDER (repo PUBLIC; kural scripts/seo/depo-korumasi.cjs). İçeriği asla basılmaz.
  * Bağımlılık yok: JWT (RS256) Node `crypto` ile imzalanır.
  */
 const fs = require('node:fs')
-const path = require('node:path')
 const crypto = require('node:crypto')
+// Depo koruması TEK yerde (SEO-162): herkese açık ya da doğrulanamayan git deposu reddedilir, özel arşiv deposu serbest.
+const { depoIcindeMi, depoKorumasi } = require('../seo/depo-korumasi.cjs')
 
 const KAPSAM = 'https://www.googleapis.com/auth/webmasters.readonly'
-
-function depoIcindeMi(dosya) {
-  let d = path.dirname(path.resolve(dosya))
-  for (;;) {
-    if (fs.existsSync(path.join(d, '.git'))) return true
-    const ust = path.dirname(d)
-    if (ust === d) return false
-    d = ust
-  }
-}
 
 const b64url = (b) => Buffer.from(b).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
 
@@ -43,7 +34,8 @@ function jwtOlustur(anahtar, simdiSn = Math.floor(Date.now() / 1000)) {
 async function jeton() {
   const yol = process.env.GSC_SA_ANAHTAR
   if (!yol) throw new Error('GSC_SA_ANAHTAR tanimli degil')
-  if (depoIcindeMi(yol)) throw new Error('anahtar dosyasi bir git deposunun icinde — reddedildi (repo PUBLIC)')
+  const depo = depoKorumasi(yol)
+  if (!depo.izin) throw new Error(`anahtar dosyasi bir git deposunun icinde — reddedildi (${depo.neden})`)
   const anahtar = JSON.parse(fs.readFileSync(yol, 'utf8'))
   const r = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',

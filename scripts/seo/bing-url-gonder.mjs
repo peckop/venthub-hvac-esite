@@ -29,7 +29,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { adresKur, anahtarDosyasiYolu, anahtarOku, depoIcindeMi, maskele, yanitCoz } from './bing-webmaster-oku.mjs'
+import { adresKur, anahtarDosyasiYolu, anahtarOku, maskele, yanitCoz } from './bing-webmaster-oku.mjs'
+import { depoKorumasi } from './depo-korumasi.mjs'
 import { kanonikAdres } from './yayin-kapisi.mjs'
 
 /** Belge: tek toplu istekte en çok 500 adres (kotayı aşmamak şartıyla). */
@@ -175,8 +176,9 @@ async function calistir() {
     console.error('HATA: --kota ya da --gonder <adres,adres,... | liste.txt> verilmeli')
     process.exit(2)
   }
-  if (cikti && depoIcindeMi(join(resolve(cikti), 'x'))) {
-    console.error('HATA: --cikti bir git deposunun içinde (repo PUBLIC); depo dışı klasör ver')
+  const depo = cikti ? depoKorumasi(join(resolve(cikti), 'x')) : { izin: true, neden: '' }
+  if (!depo.izin) {
+    console.error(`HATA: --cikti bir git deposunun içinde (${depo.neden}); depo dışı klasör ya da özel arşiv deposu klasörü ver`)
     process.exit(2)
   }
   const k = anahtarOku(anahtarDosyasiYolu())
