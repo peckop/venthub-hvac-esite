@@ -187,6 +187,7 @@ Sınırlar ve dürüstlük:
 - `time` değeri `today 5-y` (haftalık), `today 12-m` (haftalık/günlük), `all` (2004'ten aylık) alabilir; kayıt
   dosyasında pencere ve terim sırası yazılır.
 - Sorgu ve sayfa verisi gibi bu seri de depo dışıdır (P6). Son arşiv: `~/VentHub-Olcum-Arsiv/geo-seo/supermetrics-son-2026-10-14/`.
+- **Depo dışı ne demek (2026-12-12, SEO-164):** ölçüm arşivi `~/VentHub-Olcum-Arsiv/` özel bir git deposudur (origin `peckop/venthub-olcum-arsiv`) ve depo dışı sayılır. Başka her git deposunun içi, özellikle herkese açık VentHub deposu, ham ölçüm için yasaktır. Betiklerdeki koruma izin listesiyle ve fail-closed çalışır; kural ve tek mantık `dizin-sistemleri-standard.md` D8 madde 9'dadır.
 
 ---
 
