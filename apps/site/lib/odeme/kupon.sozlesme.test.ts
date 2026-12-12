@@ -11,6 +11,7 @@ import {
   KUPON_RED_SEBEPLERI as KOK_KUPON_RED_SEBEPLERI,
   KUPON_YANITI_ALANLARI,
 } from '../../../../src/lib/sozlesme/edgeSozlesmeleri'
+import { kokIcAktarmalar } from '../hesap/mimari-bekci'
 import {
   KUPON_ALTYAPI_ANAHTARLARI,
   KUPON_ALTYAPI_HATALARI,
@@ -317,23 +318,25 @@ describe('INV-SOZLESME-KUPON-2 (yeni site) · red sebebi ve altyapı hatası eş
 
 describe('kupon.ts · mimari karar: üretim kodu kök src\'yi içe aktarmaz', () => {
   const yol = fileURLToPath(new URL('./kupon.ts', import.meta.url))
-  /**
-   * Yorum satırlarını sıyırıp (CRLF güvenli) kök `src/` klasörüne giden göreli içe aktarmaları arar. `@/...` yeni sitenin
-   * KENDİ takma adıdır (apps/site kökü), kök src değildir: yasak değil. `@db/...` yalnız tip içindir (tarayici.ts emsali).
-   */
-  const kokIcAktarmalar = (kaynak: string) =>
-    kaynak
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/(?<!:)\/\/[^\r\n]*/g, '')
-      .split(/\r?\n/)
-      .filter((satir) => /\bfrom\s+['"](?:\.\.\/)+src\//.test(satir))
+  const KOK_SRC = '../../../../src/lib/sozlesme/edgeSozlesmeleri'
 
+  // Bekçi artık ../hesap/mimari-bekci.ts'te ortaktır (yol çözer; dinamik import, require, yan etkili import ve `from` ile yolun
+  // ayrı satıra düştüğü biçimi de yakalar). Eski satır tabanlı kalıp bunların hiçbirini görmüyordu.
   it('gerçek dosyada kök src içe aktarması yok', () => {
-    expect(kokIcAktarmalar(fs.readFileSync(yol, 'utf8'))).toEqual([])
+    expect(kokIcAktarmalar(fs.readFileSync(yol, 'utf8'), yol)).toEqual([])
   })
 
-  it('sabotaj: kök src içe aktarması eklenirse bekçi KIRMIZI; yorumdaki ve @/ takma adlı satır yanlış alarm vermez (CRLF dahil)', () => {
-    const bozuk = `import x from '../../../../src/lib/sozlesme/edgeSozlesmeleri'\r\nimport y from '@/lib/dil'\r\n// from '../../src/yorum'\r\n`
-    expect(kokIcAktarmalar(bozuk)).toEqual([`import x from '../../../../src/lib/sozlesme/edgeSozlesmeleri'`])
+  it('sabotaj: her biçimden kök src içe aktarması eklenirse bekçi KIRMIZI; yorumdaki ve @/ takma adlı satır yanlış alarm vermez (CRLF dahil)', () => {
+    const bozukBicimler = [
+      `import x from '${KOK_SRC}'`,
+      `import x from\n  '${KOK_SRC}'`,
+      `import '${KOK_SRC}'`,
+      `const m = await import('${KOK_SRC}')`,
+      `const m = require('${KOK_SRC}')`,
+    ]
+    for (const bozuk of bozukBicimler) expect(kokIcAktarmalar(bozuk, yol)).toEqual([KOK_SRC])
+    const temiz = `import y from '@/lib/dil'\r\n// from '../../src/yorum'\r\n`
+    expect(kokIcAktarmalar(temiz, yol)).toEqual([])
+    expect(kokIcAktarmalar(`import x from '${KOK_SRC}'\r\n${temiz}`, yol)).toEqual([KOK_SRC])
   })
 })

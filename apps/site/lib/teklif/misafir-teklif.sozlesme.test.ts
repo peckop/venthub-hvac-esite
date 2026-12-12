@@ -14,6 +14,7 @@ import {
   MISAFIR_TEKLIF_YOK_SAYILAN_KALEM_ALANLARI,
   TEKLIF_KAYNAKLARI as KOK_TEKLIF_KAYNAKLARI,
 } from '../../../../src/lib/sozlesme/edgeSozlesmeleri'
+import { kokIcAktarmalar } from '../hesap/mimari-bekci'
 import {
   MISAFIR_TEKLIF_EDGE_HATALARI,
   MISAFIR_TEKLIF_HATA_ANAHTARLARI,
@@ -62,16 +63,26 @@ type InvokeSonucu = { data: unknown; error: unknown }
 type YanitUretici = InvokeSonucu | (() => Promise<InvokeSonucu>)
 
 function sahteIstemci(yanit: YanitUretici) {
-  const cagrilar: Array<{ ad: string; govde: unknown }> = []
+  // `secenek` BÜTÜN olarak izlenir (yalnız gövde değil): istemci başlık da gönderirse (ör. Idempotency-Key) görünür olsun.
+  const cagrilar: Array<{ ad: string; govde: unknown; secenek: Record<string, unknown> }> = []
   const istemci = {
     functions: {
-      invoke: async (ad: string, secenek: { body: unknown }) => {
-        cagrilar.push({ ad, govde: secenek.body })
+      invoke: async (ad: string, secenek: Record<string, unknown>) => {
+        cagrilar.push({ ad, govde: secenek.body, secenek })
         return typeof yanit === 'function' ? yanit() : yanit
       },
     },
   } as unknown as SupabaseClient<Database>
   return { istemci, cagrilar }
+}
+
+/** Uca giden seçenek nesnesinde (başlıklar dahil, iç içe) idempotency/nonce anlamlı anahtar ya da başlık adları. */
+function idempotencyIzleri(secenek: unknown, yol = 'secenek'): string[] {
+  if (secenek === null || typeof secenek !== 'object') return []
+  return Object.entries(secenek).flatMap(([ad, deger]) => {
+    const burada = /idempoten|nonce/i.test(ad) ? [`${yol}.${ad}`] : []
+    return [...burada, ...idempotencyIzleri(deger, `${yol}.${ad}`)]
+  })
 }
 
 /** supabase-js'in non-2xx cevabı: `error.context` bir Response benzeri, `json()` gövdeyi verir. */
@@ -203,6 +214,24 @@ describe('misafirTeklifGonder · uç çağrısı (DI: ilk parametre supabase)', 
     expect(govde).toEqual(govdeAl(misafirTeklifGovdesiKur(GIRDI)))
   })
 
+  it('idempotency: istemci anahtarı hiçbir yerde göndermez: seçenek yalnız { body }, başlık YOK (damga sunucuda: e-posta + sepet imzası, 10 dk)', async () => {
+    const { istemci, cagrilar } = sahteIstemci(basari('q-1'))
+    await misafirTeklifGonder(istemci, GIRDI)
+    const secenek = cagrilar[0]?.secenek
+    expect(Object.keys(secenek ?? {})).toEqual(['body'])
+    expect(secenek).not.toHaveProperty('headers')
+    expect(idempotencyIzleri(secenek)).toEqual([])
+    // Gövde ile başlık aynı dizgeye bakılır: büyük/küçük harf ve tire farkı kaçırmasın.
+    expect(JSON.stringify(secenek).toLowerCase()).not.toMatch(/idempotency|x-request-id/)
+  })
+
+  it('sabotaj: istemci Idempotency-Key BAŞLIĞI ya da gövde alanı gönderse iz denetimi KIRMIZI görür', () => {
+    expect(idempotencyIzleri({ body: {}, headers: { 'Idempotency-Key': 'abc' } })).toEqual(['secenek.headers.Idempotency-Key'])
+    expect(idempotencyIzleri({ body: { idempotencyKey: 'abc' } })).toEqual(['secenek.body.idempotencyKey'])
+    expect(idempotencyIzleri({ body: { items: [{ nonce: 'x' }] } })).toEqual(['secenek.body.items.0.nonce'])
+    expect(idempotencyIzleri({ body: { contact: { name: 'a' } } })).toEqual([])
+  })
+
   it('KVKK onaysız ya da kalemsiz talepte AĞ ÇAĞRISI YAPILMAZ', async () => {
     const a = sahteIstemci(basari('q-1'))
     expect(await misafirTeklifGonder(a.istemci, { ...GIRDI, kvkkOnay: false })).toMatchObject({ tur: 'hata', kod: 'kvkk_onay_gerekli' })
@@ -329,24 +358,26 @@ describe('INV-SOZLESME-TEKLIF-1 (yeni site) · istemcinin bildiği hata kodları
 
 describe('misafir-teklif.ts · mimari karar: üretim kodu kök src\'yi içe aktarmaz', () => {
   const yol = fileURLToPath(new URL('./misafir-teklif.ts', import.meta.url))
-  /**
-   * Yorum satırlarını sıyırıp (CRLF güvenli) kök `src/` klasörüne giden göreli içe aktarmaları arar. `@/...` yeni sitenin
-   * KENDİ takma adıdır (apps/site kökü), kök src değildir: yasak değil. `@db/...` yalnız tip içindir (tarayici.ts emsali).
-   */
-  const kokIcAktarmalar = (kaynak: string) =>
-    kaynak
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/(?<!:)\/\/[^\r\n]*/g, '')
-      .split(/\r?\n/)
-      .filter((satir) => /\bfrom\s+['"](?:\.\.\/)+src\//.test(satir))
+  const KOK_SRC = '../../../../src/lib/sozlesme/edgeSozlesmeleri'
 
+  // Bekçi artık ../hesap/mimari-bekci.ts'te ortaktır (yol çözer; dinamik import, require, yan etkili import ve `from` ile yolun
+  // ayrı satıra düştüğü biçimi de yakalar). Eski satır tabanlı kalıp bunların hiçbirini görmüyordu.
   it('gerçek dosyada kök src içe aktarması yok', () => {
-    expect(kokIcAktarmalar(fs.readFileSync(yol, 'utf8'))).toEqual([])
+    expect(kokIcAktarmalar(fs.readFileSync(yol, 'utf8'), yol)).toEqual([])
   })
 
-  it('sabotaj: kök src içe aktarması eklenirse bekçi KIRMIZI; yorumdaki ve @/ takma adlı satır yanlış alarm vermez (CRLF dahil)', () => {
-    const bozuk = `import x from '../../../../src/lib/sozlesme/edgeSozlesmeleri'\r\nimport y from '@/lib/dil'\r\n// from '../../src/yorum'\r\n`
-    expect(kokIcAktarmalar(bozuk)).toEqual([`import x from '../../../../src/lib/sozlesme/edgeSozlesmeleri'`])
+  it('sabotaj: her biçimden kök src içe aktarması eklenirse bekçi KIRMIZI; yorumdaki ve @/ takma adlı satır yanlış alarm vermez (CRLF dahil)', () => {
+    const bozukBicimler = [
+      `import x from '${KOK_SRC}'`,
+      `import x from\n  '${KOK_SRC}'`,
+      `import '${KOK_SRC}'`,
+      `const m = await import('${KOK_SRC}')`,
+      `const m = require('${KOK_SRC}')`,
+    ]
+    for (const bozuk of bozukBicimler) expect(kokIcAktarmalar(bozuk, yol)).toEqual([KOK_SRC])
+    const temiz = `import y from '@/lib/dil'\r\n// from '../../src/yorum'\r\n`
+    expect(kokIcAktarmalar(temiz, yol)).toEqual([])
+    expect(kokIcAktarmalar(`import x from '${KOK_SRC}'\r\n${temiz}`, yol)).toEqual([KOK_SRC])
   })
 })
 
