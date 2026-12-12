@@ -48,12 +48,19 @@
  *   1 = kuruldu AMA sadakat TUTMADI (eksik şema) — İHLAL
  *   2 = ÖLÇEMEDİ (Docker yok, konteyner yok, taban yok) — atlanmışla AYNI ŞEY DEĞİL
  *   3 = ad ÇAKIŞTI, hiçbir şeye dokunulmadı (akranın işi korundu)
+ *
+ * İSTEĞE BAĞLI `--tohum` (URN-188 D5): zincirden sonra adres.json tohumunu katalog_* tablolarına yazar
+ * (`scripts/db/tohum/yazici.mjs`; satırlar TASLAK doğar). Kapılar veritabanı yaratılmadan önce koşar: kiracı
+ * varsayılan kiracı olmalı (`--kiraci`), ad "golge" içermeli. Bayrak yoksa hiçbir şey değişmez. Tohum yazılamazsa
+ * çıkış 1 (altyapı ölçülemediyse 2) ve gölge ayakta bırakılır.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { ozetSatirlari, tohumOnKapi, tohumuGolgeyeYaz, VARSAYILAN_KIRACI } from './tohum/yazici.mjs'
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const AD = 'golge-kur'
@@ -223,6 +230,19 @@ if (!tabanAd) {
 }
 const tabanTarih = tabanAd.slice(0, 10)
 
+// ── --tohum KAPILARI: VERİTABANI YARATILMADAN (ve --yeniden ile düşürülmeden) ÖNCE ──────────────────
+// Kiracı ve hedef kapısı (URN-188 D5, scripts/db/tohum/yazici.mjs): yanlış kiracı ya da gölge olmayan ad, zincir
+// kurulduktan SONRA değil, hiçbir şeye dokunmadan reddedilir.
+const TOHUM = bayrak('tohum')
+const KIRACI = arg('kiraci', VARSAYILAN_KIRACI)
+if (TOHUM) {
+  try {
+    tohumOnKapi({ kiraci: KIRACI, konteyner: KONTEYNER, veritabani: VERITABANI })
+  } catch (e) {
+    dur(2, `REDDEDILDI — ${e instanceof Error ? e.message : String(e)}`, 'Hicbir seye dokunulmadi (--tohum kapisi).')
+  }
+}
+
 // ── AD ÇAKIŞMASI — AKRANIN İŞİ KORUNUR ───────────────────────────────────────
 const mevcut = tekDeger(
   `select count(*) from pg_database where datname = '${VERITABANI.replace(/'/g, "''")}'`,
@@ -324,6 +344,21 @@ if (ihlaller.length > 0) {
   console.error(`${AD}: IHLAL ${ihlaller.length} — golge EKSIK kuruldu:`)
   for (const i of ihlaller) console.error(`  - ${i}`)
   dur(1, `Golge AYAKTA birakildi (inceleyebilirsin): ${VERITABANI}`)
+}
+
+// ── --tohum: adres.json tohumu (URN-188 D5). Varsayılan akış DEĞİŞMEZ; bayrak yoksa bu blok koşmaz. ─────────────
+if (TOHUM) {
+  console.log(`${AD}: adres tohumu yaziliyor (--tohum) -> ${VERITABANI}`)
+  try {
+    const sonuc = tohumuGolgeyeYaz({ kok: KOK, kiraci: KIRACI, konteyner: KONTEYNER, veritabani: VERITABANI })
+    for (const s of ozetSatirlari(sonuc)) console.log(`${AD}: ${s.trim()}`)
+  } catch (e) {
+    dur(
+      e instanceof Error && e.name === 'OlcemediHatasi' ? 2 : 1,
+      `IHLAL — adres tohumu yazilamadi: ${e instanceof Error ? e.message : String(e)}`,
+      `Golge AYAKTA birakildi (inceleyebilirsin): ${VERITABANI}`,
+    )
+  }
 }
 
 console.log(`${AD}: GOLGE HAZIR -> ${VERITABANI}`)
