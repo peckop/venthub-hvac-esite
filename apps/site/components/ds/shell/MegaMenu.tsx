@@ -43,7 +43,16 @@ export function MegaMenu({ gruplar = [], kisaYollar = [], tumu, bulunulanGrup, s
   const n = (x: unknown) => M('ds.n-model', { n: Number(x || 0).toLocaleString(yerel) });
   const dug: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 'var(--bosluk-6)', height: '100%', padding: 0, border: 0, borderBottom: 'var(--cizgi-kalin) solid ' + (acik ? 'hsl(var(--primary-navy))' : 'transparent'), background: 'transparent', fontFamily: 'var(--font-sans)', fontSize: 'var(--size-body-small)', fontWeight: 700, color: 'hsl(var(--primary-navy))', cursor: 'pointer', whiteSpace: 'nowrap' };
   /* TSR-105: grup verisi henüz yokken açılmayan düğme yerine "Ürünler" düz bağlantısı (tumu adresi). */
-  if (!gruplar.length && tumu?.href) return <div style={{ display: 'flex', alignItems: 'stretch', ...style }}><a href={tumu.href} onClick={git(tumu.onClick)} style={{ ...dug, textDecoration: 'none' }}><LevelIcon seviye="urunler" boyut={18} />{M('f.urunler')}</a></div>;
+  if (!gruplar.length && tumu?.href) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'stretch', ...style }}>
+        <a href={tumu.href} onClick={git(tumu.onClick)} style={{ ...dug, textDecoration: 'none' }}>
+          <LevelIcon seviye="urunler" boyut={18} />
+          {M('f.urunler')}
+        </a>
+      </div>
+    );
+  }
   const etk: React.CSSProperties ={ fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: 'var(--track-overline, 0.08em)', textTransform: 'uppercase', color: 'hsl(var(--text-body))' };
   return (
     <div ref={kokR} style={{ display: 'flex', alignItems: 'stretch', ...style }}>

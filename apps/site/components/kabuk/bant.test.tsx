@@ -102,6 +102,65 @@ describe('bant: telefon', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  const menuyuAc = async () => {
+    fireEvent.click(screen.getByRole('button', { name: sozluk('tr')['t.menu-2'] }))
+    const pencere = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['js.MENÜ'] }))
+    return within(pencere)
+  }
+
+  /** Tıklamada tarayıcı gezinmesi engellendi mi: kabarcıklanmanın sonunda (React işleyicisinden sonra) ölçülür. */
+  const engellendiMi = (oge: Element) => {
+    let engellendi: boolean | undefined
+    const dinle = (olay: Event) => {
+      engellendi = olay.defaultPrevented
+      olay.preventDefault() // jsdom gezinmeyi uygulamaz
+    }
+    window.addEventListener('click', dinle)
+    fireEvent.click(oge)
+    window.removeEventListener('click', dinle)
+    return engellendi
+  }
+
+  it('menüdeki her bağlantı gerçek adrese gider: tıklama engellenmez, menü kapanır; "Ürünler" menüde', async () => {
+    ekran(true)
+    render(await duzen('tr'))
+    const menu = await menuyuAc()
+    const urunler = menu.getByRole('link', { name: new RegExp(`^${sozluk('tr')['tx.e_urunler']}`) })
+    expect(urunler.getAttribute('href')).toBe('/tr/urunler')
+    // "Çerez tercihleri" adres değil eylemdir (FullMenu onu "#" ile çizer): tıklaması engellenir, ayrı sınanır.
+    const eylem = menu.getByRole('link', { name: sozluk('tr')['f.cerezTercih'] })
+    const baglantilar = menu.getAllByRole('link').filter((a) => a !== eylem)
+    const hrefler = baglantilar.map((a) => a.getAttribute('href') ?? '')
+    expect(hrefler.length).toBeGreaterThan(10)
+    expect(hrefler.filter((h) => !h.startsWith('/tr/'))).toEqual([])
+    expect(baglantilar.filter((a) => engellendiMi(a) !== false).map((a) => a.textContent)).toEqual([])
+    expect(engellendiMi(eylem)).toBe(true)
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: sozluk('tr')['js.MENÜ'] })).toBeNull())
+  })
+
+  it('menüden "Çerez tercihleri" bandı açar ve odağı banda taşır', async () => {
+    ekran(true)
+    window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }))
+    render(await duzen('tr'))
+    expect(screen.queryByRole('region', { name: sozluk('tr')['t.cerez-tercihleri'] })).toBeNull()
+    const menu = await menuyuAc()
+    fireEvent.click(menu.getByText(sozluk('tr')['f.cerezTercih']))
+    const bolge = screen.getByRole('region', { name: sozluk('tr')['t.cerez-tercihleri'] })
+    expect(document.activeElement).toBe(bolge)
+  })
+
+  it('logo dosyası yokken başlıkta marka adı ana sayfaya bağlanır; arama kutusu çizilmez', async () => {
+    for (const mobil of [true, false]) {
+      ekran(mobil)
+      render(await duzen('en'))
+      const baslik = screen.getByRole('banner')
+      const marka = within(baslik).getByRole('link', { name: /^VentHub/ })
+      expect(marka.getAttribute('href')).toBe('/en')
+      expect(baslik.querySelector('input')).toBeNull()
+      cleanup()
+    }
+  })
+
   it('masaüstünde alt sekme çubuğu yok', async () => {
     ekran(false)
     render(await duzen('tr'))
@@ -209,6 +268,24 @@ describe('çerez bandı', () => {
     bas('Tercihleri yönet')
     const kutular = within(screen.getByRole('dialog')).getAllByRole<HTMLInputElement>('checkbox')
     expect(kutular.map((k) => k.checked)).toEqual([true, true, true])
+  })
+
+  it.each(DILLER)('%s: telefonda kutu işaretleyip pencereyi aşağı çekince onay ham anahtar göstermez', (dil) => {
+    ekran(true)
+    render(bandi(dil))
+    bas(T(dil, 't.tercihleri-yonet'))
+    const pencere = screen.getByRole('dialog')
+    const [, analitik] = within(pencere).getAllByRole('checkbox')
+    if (analitik) fireEvent.input(analitik)
+    if (analitik) fireEvent.click(analitik)
+    const baslik = within(pencere).getByText(T(dil, 't.cerez-tercihleri'))
+    fireEvent.touchStart(baslik, { touches: [{ clientY: 0 }] })
+    fireEvent.touchMove(baslik, { touches: [{ clientY: 200 }] })
+    fireEvent.touchEnd(baslik)
+    const onay = screen.getByRole('alertdialog')
+    expect(onay.textContent).not.toContain('⟦')
+    expect(onay.textContent).toContain(T(dil, 'pnl.kirli'))
+    expect(within(onay).getByRole('button', { name: T(dil, 'pnl.kirli-kal') })).toBeTruthy()
   })
 
   it.each([

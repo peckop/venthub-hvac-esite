@@ -28,6 +28,10 @@ export const CEREZ_ANAHTARLARI = [
   'cerez.taslak-aciklama',
   't.kapat',
   't.vazgec',
+  // Panel, telefonda kutu işaretlendikten sonra aşağı çekilince kapatma onayı sorar.
+  'pnl.kirli',
+  'pnl.kirli-kapat',
+  'pnl.kirli-kal',
 ] as const
 
 /** Depodaki metni seçime çevirir; yoksa, bozuksa ya da sürüm farklıysa `null`. */

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button } from '../ds/button/Button'
 import { CheckboxField } from '../ds/form/CheckboxField'
 import { Panel } from '../ds/surface/Panel'
@@ -30,21 +30,33 @@ export interface CerezBandiProps {
 
 /**
  * Çerez bandı + "Tercihler" penceresi. Zorunlu grup kapatılamaz; Analitik ve Pazarlama varsayılan KAPALIdır. "Reddet" ve
- * "Kabul et" eşit ağırlıktadır (aynı tür, yan yana). Bant odak çalmaz; alt bilgideki "Çerez tercihleri" onu yeniden açar.
+ * "Kabul et" eşit ağırlıktadır (aynı tür, yan yana). Kendiliğinden görünen bant odak çalmaz; kullanıcı "Çerez
+ * tercihleri" ile açınca odak banda taşınır. Bant akışta `sticky`dir: sayfa sonunda alt bilgiyi örtmez.
  */
 export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
   const ham = useSyncExternalStore(abone, hamOku, () => SUNUCU)
   const [kapatildi, setKapatildi] = useState(false)
   const [yeniden, setYeniden] = useState(false)
+  /** Kullanıcının her "Çerez tercihleri" isteği; 0 = henüz istenmedi. */
+  const [istek, setIstek] = useState(0)
+  const bantRef = useRef<HTMLElement>(null)
   const [taslak, setTaslak] = useState<CerezSecimi | null>(null)
   const mobil = useMobil()
   const m = (anahtar: string) => metin[anahtar] ?? anahtar
 
   useEffect(() => {
-    const ac = () => setYeniden(true)
+    const ac = () => {
+      setYeniden(true)
+      setIstek((n) => n + 1)
+    }
     window.addEventListener(CEREZ_AC_OLAYI, ac)
     return () => window.removeEventListener(CEREZ_AC_OLAYI, ac)
   }, [])
+
+  // Efekt sırası: tam ekran menü kapanırken odağı ☰'ya verir (temizlik), sonra burası banda taşır.
+  useEffect(() => {
+    if (istek > 0) bantRef.current?.focus()
+  }, [istek])
 
   const kayit = ham === SUNUCU ? null : kayitCoz(ham)
   const goster = ham !== SUNUCU && (yeniden || (!kapatildi && kayit === null))
@@ -60,9 +72,11 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
     <>
       {goster ? (
         <section
+          ref={bantRef}
+          tabIndex={-1}
           aria-label={m('t.cerez-tercihleri')}
           data-kabuk-cerez=""
-          className="fixed inset-x-0 bottom-bosluk-96 z-50 border-t border-border-hairline bg-surface-card px-page-mobile py-stack shadow-overlay md:bottom-0 md:px-page"
+          className="sticky bottom-bosluk-96 z-50 border-t border-border-hairline bg-surface-card px-page-mobile py-stack shadow-overlay md:bottom-0 md:px-page"
         >
           <div className="mx-auto flex w-full max-w-icerik flex-col gap-grid md:flex-row md:items-center md:justify-between">
             <p className="text-body-small text-text-body">

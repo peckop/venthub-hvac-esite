@@ -78,6 +78,10 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
         mobil={mobil}
         metin={bant.metin}
         logoSrc={bant.logoAcik}
+        // Logo dosyası henüz depoda yok: yerinde marka adı (ana sayfa bağlantısı).
+        logoMetni="VentHub"
+        // Arama bağlanana kadar kutu çizilmez (ölü denetim olmasın).
+        arama={false}
         logoHref={bantAdresi(bant, 'anasayfa')}
         kip={bant.kip ?? 'teklif'}
         sayac={bant.sayac ?? 0}

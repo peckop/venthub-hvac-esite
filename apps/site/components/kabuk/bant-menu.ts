@@ -102,6 +102,8 @@ export const YASAL: readonly BantBaglantisi[] = [
 
 /** Tam ekran menü (mobil ☰): site gezintisi. */
 export const TAM_MENU: readonly BantBaglantisi[] = [
+  // Telefonda "Ürünler" sekmesi bu menüyü açar; grup verisi yokken de ürün kökü burada olmalı.
+  { kimlik: 'urunler', anahtar: 'tx.e_urunler' },
   { kimlik: 'uygulama-alanlari', anahtar: 'ds.uygulama-alanlari' },
   { kimlik: 'markalar', anahtar: 'f.markalar' },
   { kimlik: 'nasil-teklif', anahtar: 'f.nasil' },
