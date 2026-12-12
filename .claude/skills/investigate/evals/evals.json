@@ -1,8 +1,8 @@
 {
   "should_trigger": [
-    "bu test neden bozuldu",
+    "bu test neden bozuldu, sadece sebebini söyle, koda dokunma",
     "kok sebebi bul",
-    "dun calisiyordu bugun 500 veriyor",
+    "dun calisiyordu bugun 500 veriyor, once teshis et, duzeltme yapma",
     "why is this failing, find the root cause",
     "kirmizi adimin sebebini olc",
     "sayfa 500 donuyor, sebebini bulalim",

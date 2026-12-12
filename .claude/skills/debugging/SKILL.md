@@ -1,6 +1,6 @@
 ---
 name: debugging
-description: "Nedeni bilinmeyen bozukluk (kırmızı test, çökme, yanlış çıktı, regresyon): kök sebebi bul, tek değişiklik yap, regresyon testi kırmızıdan yeşile. Tetik: \"neden bozuk\", \"stack trace\", \"dün çalışıyordu\", \"hata ayıkla\". WrongStack 1.1.0 uyarlaması."
+description: "Bozuk ya da çalışmayan her şeyin varsayılanı (kırmızı test, çökme, stack trace, \"dün çalışıyordu\"): kök sebep, tek düzeltme, regresyon testi. Yalnız teşhis istenirse investigate. Tetik: \"neden bozuk\", \"hata ayıkla\". WrongStack 1.1.0."
 category: quality
 metadata:
   kaynak: "WrongStack @wrongstack/core 1.1.0 skills/debugging/SKILL.md (MIT lisansı, telif WrongStack)"

@@ -1,0 +1,79 @@
+{
+  "damga": "2026-12-12T14:06:20.303Z",
+  "etiket": "ytn77-b",
+  "model": "claude-haiku-4-5-20251001",
+  "arkaUc": "cli",
+  "kuru": false,
+  "ornek": null,
+  "agaclar": [
+    {
+      "agac": ".claude/skills",
+      "skill": 79,
+      "sinavli": 70,
+      "sinavsiz": [
+        "database-migrations",
+        "git-flow",
+        "mnemosyne",
+        "multi-agent",
+        "node-modern",
+        "prompt-engineering",
+        "refactor-planner",
+        "tech-stack",
+        "wrongstack-mailbox-mcp"
+      ]
+    }
+  ],
+  "istek": 70,
+  "sonuclar": [
+    {
+      "ad": "debugging",
+      "durum": "GECTI",
+      "tetik": {
+        "dogru": 11,
+        "toplam": 12,
+        "oran": 0.917
+      },
+      "tetiklemez": {
+        "dogru": 8,
+        "toplam": 8,
+        "oran": 1
+      },
+      "olcemedi": 0,
+      "yanlis": 1,
+      "dogru": 19,
+      "agac": ".claude/skills"
+    },
+    {
+      "ad": "investigate",
+      "durum": "GECTI",
+      "tetik": {
+        "dogru": 12,
+        "toplam": 12,
+        "oran": 1
+      },
+      "tetiklemez": {
+        "dogru": 8,
+        "toplam": 8,
+        "oran": 1
+      },
+      "olcemedi": 0,
+      "yanlis": 0,
+      "dogru": 20,
+      "agac": ".claude/skills"
+    }
+  ],
+  "ozet": {
+    "toplam": 2,
+    "gecti": 2,
+    "dustu": 0,
+    "olcemedi": 0,
+    "cikis": 0
+  },
+  "sureSaniye": 69.8,
+  "maliyet": {
+    "girisJetonu": null,
+    "cikisJetonu": null,
+    "usd": null,
+    "not": "CLI arka ucu jeton kullanimini bildirmez -> OLCULEMEDI (abonelikten gider)"
+  }
+}
