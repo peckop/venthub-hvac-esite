@@ -416,6 +416,17 @@ function bicimlendir(adaylar, sorgu, ekAtlananlar = [], notlanan = new Set()) {
  * @param {(satir:string) => void} [p.log] gösterim günlüğü + yükleme tavanı satırları
  * @param {number} [p.butceMs] duvar saati tavanı (yükleme dahil); aşılırsa o istemde SESSİZ çıkılır
  */
+/** ARC-413: tek satır tanı günlüğü. Yalnız sayılar ve ders kimlikleri; istem ya da ders metni YOK. */
+function taniSatiri(t) {
+  const kimlik = (d) => (d && d.length ? d.slice(0, 3).join(',') + (d.length > 3 ? '+' + (d.length - 3) : '') : '-')
+  return (
+    'KONU tani — sage ' + t.aday + ' aday · istem terimi ' + (t.terim || 0) + ' (gerekli ortak ' + (t.gerekli == null ? '-' : t.gerekli) + ') · elenen: ' +
+    'bozuk ' + (t.bozuk || 0) + ', onem-dusuk ' + (t.onemDusuk || 0) + ', gorulmus ' + (t.gorulmus || 0) + ', bos ' + (t.bos || 0) +
+    ', ortak-terim-az ' + (t.terimAz || 0) + ' [' + kimlik(t.elenen && t.elenen.terimAz) + '], ayirt-edici-yok ' + (t.ayirtYok || 0) +
+    ' [' + kimlik(t.elenen && t.elenen.ayirtYok) + '], uzun ' + (t.uzun || 0) + ' · basilan ' + (t.basilan || 0)
+  )
+}
+
 async function konuEnjekte({
   girdi,
   portAc,
@@ -423,6 +434,8 @@ async function konuEnjekte({
   pano = defter.panoDizini(),
   simdi = Date.now,
   log = () => {},
+  // ARC-413: tanı satırı AYRI kanaldır (varsayılan sessiz); gösterim günlüğü (log) ve onu sayan testler değişmez.
+  taniLog = () => {},
   butceMs = KONU_BUTCE_MS,
 }) {
   try {
@@ -447,7 +460,10 @@ async function konuEnjekte({
       log(`KONU sure tavani asildi (arama sonrasi ${simdi() - t0} ms > ${butceMs} ms) — bu istemde ders basilmadi`)
       return ''
     }
-    if (!Array.isArray(sonuc) || !sonuc.length) return ''
+    if (!Array.isArray(sonuc) || !sonuc.length) {
+      taniLog(taniSatiri({ aday: 0, terim: terimler.length }))
+      return ''
+    }
 
     const okunan = defter.oku(girdi.session_id, { pano })
     const gorulen = new Set(okunan.satirlar.filter((s) => s.nesil === okunan.guncelNesil).map((s) => s.id))
@@ -457,23 +473,50 @@ async function konuEnjekte({
     const konuTerimleri = terimler.filter((t) => ayirtEdiciMi(t.kat))
     const adaylar = []
     const uzunlar = []
+    // ARC-413 TANI (davranış değişmez): her süzgeç basamağında kaç aday elendi + elenenlerin kimliği (istem/ders METNİ yazılmaz).
+    const tani = { aday: sonuc.length, terim: terimler.length, gerekli, bozuk: 0, onemDusuk: 0, gorulmus: 0, bos: 0, terimAz: 0, ayirtYok: 0, uzun: 0, elenen: { terimAz: [], ayirtYok: [] } }
     for (const m of sonuc) {
-      if (!m || typeof m.id !== 'string' || typeof m.text !== 'string') continue
-      if (Number(m.importance || 0) < ASGARI_ONEM) continue
-      if (gorulen.has(m.id)) continue
+      if (!m || typeof m.id !== 'string' || typeof m.text !== 'string') {
+        tani.bozuk++
+        continue
+      }
+      if (Number(m.importance || 0) < ASGARI_ONEM) {
+        tani.onemDusuk++
+        continue
+      }
+      if (gorulen.has(m.id)) {
+        tani.gorulmus++
+        continue
+      }
       const metin = tekSatir(m.text)
-      if (!metin) continue
-      if (ortakTerimSayisi(terimler, metin) < gerekli) continue
-      if (ortakTerimSayisi(konuTerimleri, metin) < 1) continue
+      if (!metin) {
+        tani.bos++
+        continue
+      }
+      if (ortakTerimSayisi(terimler, metin) < gerekli) {
+        tani.terimAz++
+        tani.elenen.terimAz.push(m.id)
+        continue
+      }
+      if (ortakTerimSayisi(konuTerimleri, metin) < 1) {
+        tani.ayirtYok++
+        tani.elenen.ayirtYok.push(m.id)
+        continue
+      }
       if (metin.length > DERS_BASINA_KARAKTER) {
+        tani.uzun++
         uzunlar.push({ id: m.id, metin }) // güvenlik tavanı: kırpılmaz, BASILMAZ, başlığı+sayısı nota gider
         continue
       }
       adaylar.push({ id: m.id, kind: typeof m.kind === 'string' ? m.kind : 'note', metin })
     }
-    if (!adaylar.length && !uzunlar.length) return ''
+    if (!adaylar.length && !uzunlar.length) {
+      taniLog(taniSatiri({ ...tani, basilan: 0 }))
+      return ''
+    }
 
     const { metin, basilan, yeniAtlananlar } = bicimlendir(adaylar, sorgu, uzunlar, defter.atlananlar(girdi.session_id, { pano }))
+    taniLog(taniSatiri({ ...tani, basilan: basilan.length }))
     if (!metin) return ''
     if (basilan.length) {
       defter.yaz(
@@ -924,6 +967,31 @@ function logaYaz(satir, pano = defter.panoDizini()) {
   }
 }
 
+const TANI_LOG_TAVAN_BAYT = 512 * 1024
+
+/**
+ * ARC-413: konu kolu tanı günlüğü (hafiza-tani.log, AYRI dosya). Tavanlı: 512 KB aşılınca son yarısı kalır. Vana: VENTHUB_KONU_TANI_KAPAT=1.
+ * Yalnız sayılar ve ders kimlikleri yazılır; yazılamazsa kanca bloklanmaz.
+ */
+function taniYaz(satir, pano = defter.panoDizini()) {
+  if (process.env.VENTHUB_KONU_TANI_KAPAT === '1') return
+  try {
+    fs.mkdirSync(pano, { recursive: true })
+    const yol = path.join(pano, 'hafiza-tani.log')
+    try {
+      if (fs.statSync(yol).size > TANI_LOG_TAVAN_BAYT) {
+        const govde = fs.readFileSync(yol, 'utf8')
+        fs.writeFileSync(yol, govde.slice(Math.floor(govde.length / 2)).replace(/^[^\n]*\n/, ''), 'utf8')
+      }
+    } catch {
+      /* dosya yok: ilk yazım */
+    }
+    fs.appendFileSync(yol, new Date().toISOString() + ' ' + satir + '\n', 'utf8')
+  } catch {
+    /* tanı yazılamıyorsa da kanca bloklanmaz */
+  }
+}
+
 /** Kanca gövdeleri: kablo + bütçe. `.claude/hooks/*.cjs` yalnız bunları çağırır. */
 /**
  * @param {object} girdi kanca stdin'i
@@ -942,6 +1010,7 @@ async function konuKancasi(girdi, bag = {}) {
       daemonCanli: () => daemonCanliMi(dbKok),
       portAc: () => gercekPortAc(dbKok),
       log: (s) => logaYaz(s),
+      taniLog: (s) => taniYaz(s),
     }),
     KONU_BUTCE_MS,
   )
@@ -985,6 +1054,9 @@ async function hijyenKancasi() {
 }
 
 module.exports = {
+  taniSatiri,
+  taniYaz,
+  TANI_LOG_TAVAN_BAYT,
   sorguMetni,
   ayirtEdiciMi,
   JENERIK_BELIRTEC,

@@ -1641,3 +1641,82 @@ describe('INV-HAFIZA-ENJEKSIYONU-8 · kullanım eşleşmesi: jenerik sözcük sa
     expect(D.oku(OTURUM, { pano }).satirlar).toHaveLength(2)
   })
 })
+
+// ── ARC-413: konu kolu TANI günlüğü (davranış DEĞİŞMEZ) ──────────────────────────────
+
+describe('INV-HAFIZA-ENJEKSIYONU-ARC413 · tanı günlüğü: süzgeçte kaç aday neden elendi', () => {
+  type TaniModul = {
+    taniYaz: (satir: string, pano: string) => void
+    TANI_LOG_TAVAN_BAYT: number
+    konuEnjekte: (p: Record<string, unknown>) => Promise<string>
+  }
+  const MT = M as unknown as TaniModul
+  const dersler = (): SageKaydi[] => [
+    ders('01OK', MIGRATION_DERSI),
+    ders('01DUSUK', MIGRATION_DERSI, 0.2),
+    ders('01ALAKASIZ', 'Tamamen baska bir konu: logo renkleri ve tipografi kurallari burada.'),
+  ]
+
+  it('tanı satırı sayıları ve elenen ders kimliklerini yazar; istem ya da ders METNİ yazmaz; çıktı tanı olmadan da AYNI', async () => {
+    const satirlar: string[] = []
+    const f1 = sahtePort(dersler())
+    const tanili = await MT.konuEnjekte({
+      girdi: { prompt: MIGRATION_ISTEMI, session_id: 'oturum-tani-1' },
+      portAc: f1.portAc,
+      daemonCanli: () => true,
+      pano: geciciDizin('tani1'),
+      taniLog: (s: string) => satirlar.push(s),
+    })
+    const f2 = sahtePort(dersler())
+    const taniSiz = await MT.konuEnjekte({
+      girdi: { prompt: MIGRATION_ISTEMI, session_id: 'oturum-tani-2' },
+      portAc: f2.portAc,
+      daemonCanli: () => true,
+      pano: geciciDizin('tani2'),
+    })
+    expect(tanili, 'tanı kanalı çıktıyı DEĞİŞTİRDİ').toBe(taniSiz)
+    expect(tanili).toContain(BASLIK)
+    expect(satirlar).toHaveLength(1)
+    const s = satirlar[0]
+    expect(s).toContain('KONU tani')
+    expect(s).toMatch(/sage 3 aday/)
+    expect(s).toMatch(/onem-dusuk 1/)
+    expect(s).toMatch(/ortak-terim-az 1 \[01ALAKASIZ\]/)
+    expect(s).toMatch(/basilan 1/)
+    expect(s, 'istem metni tanıya sızdı').not.toContain('veritabanina')
+    expect(s, 'ders metni tanıya sızdı').not.toContain('OTOMATIK')
+  })
+
+  it('sage boş dönünce de tanı satırı yazılır (aday 0)', async () => {
+    const satirlar: string[] = []
+    const f = sahtePort([])
+    const cikti = await MT.konuEnjekte({
+      girdi: { prompt: MIGRATION_ISTEMI, session_id: 'oturum-tani-3' },
+      portAc: f.portAc,
+      daemonCanli: () => true,
+      pano: geciciDizin('tani3'),
+      taniLog: (s: string) => satirlar.push(s),
+    })
+    expect(cikti).toBe('')
+    expect(satirlar).toHaveLength(1)
+    expect(satirlar[0]).toMatch(/sage 0 aday/)
+  })
+
+  it('taniYaz: günlük TAVANLI (512 KB aşılınca küçülür), vana yazmayı keser', () => {
+    const pano = geciciDizin('tani-log')
+    const yol = path.join(pano, 'hafiza-tani.log')
+    fs.writeFileSync(yol, 'x'.repeat(MT.TANI_LOG_TAVAN_BAYT + 10) + '\n', 'utf8')
+    MT.taniYaz('KONU tani — deneme', pano)
+    expect(fs.statSync(yol).size).toBeLessThan(MT.TANI_LOG_TAVAN_BAYT)
+    expect(fs.readFileSync(yol, 'utf8')).toContain('KONU tani — deneme')
+
+    const pano2 = geciciDizin('tani-vana')
+    process.env.VENTHUB_KONU_TANI_KAPAT = '1'
+    try {
+      MT.taniYaz('yazilmamali', pano2)
+    } finally {
+      delete process.env.VENTHUB_KONU_TANI_KAPAT
+    }
+    expect(fs.existsSync(path.join(pano2, 'hafiza-tani.log'))).toBe(false)
+  })
+})
