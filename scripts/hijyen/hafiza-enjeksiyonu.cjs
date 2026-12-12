@@ -580,7 +580,7 @@ function transkriptMesajlari(yol, kuyrukBayt = TRANSKRIPT_KUYRUK_BAYT) {
       // ARC-164: kart notunda ders kimliği geçmesi de kullanımdır. Nottan yalnız KİMLİKLER alınır (bulanık eşleşme nota bulaşmaz).
       const notKimlikleri = icerik
         .filter((b) => b && b.type === 'tool_use' && String(b.name) === 'mcp__wrongstack-kanban__kanban_manage')
-        .flatMap((b) => String((b.input && b.input.note) || '').match(/\b01[0-9A-HJKMNP-TV-Z]{24}\b/g) || [])
+        .flatMap((b) => `${(b.input && b.input.note) || ''} ${(b.input && b.input.description) || ''}`.match(/\b01[0-9A-HJKMNP-TV-Z]{24}\b/g) || [])
       const text = icerik
         .filter((b) => b && b.type === 'text' && typeof b.text === 'string')
         .map((b) => b.text)
