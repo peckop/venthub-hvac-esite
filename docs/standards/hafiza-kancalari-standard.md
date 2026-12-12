@@ -420,6 +420,16 @@ buldu (penceresi, durak süzgeci, zaman aşımı sarmalayıcısı, çıktı zarf
 purge anahtarı, <4 belirteç koruması); kollar eklendi. Sage paketi kurulu olmadan gerçek kanca kablosunu
 ölçmek için testler geçici proje köküne sahte `@wrongstack/sage` modülü ve canlı pid'li `server.json` koyar.
 
+**KABUL ÖLÇÜTÜ (ARC-89, 12 Aralık 2026 — konu kolunun doğruluğu):** ölçüm, son iki haftanın 10 GERÇEK Recep isteminde yapılır;
+her istem için beklenen ders (ya da ders sınıfı) sonuca BAKILMADAN önce yazılır ve sage'de var olduğu `memory_search` ile
+kanıtlanır; beklenen dersin varlığı kanıtlanamayan istem sete girmez. **Geçme: doğru ders kancanın bastığı ilk 3 dersin içinde,
+en az 8/10.** Komşu konunun dersi (ör. ERP isteminde bayi dersi) isabet sayılmaz. Ölçüm `konuEnjekte` üzerinden değil, kancanın
+gerçek stdin akışıyla (UserPromptSubmit) koşar; süzgeçte elenen aday sayısı tanı satırı olarak kaydedilmeden "süzgeç kaybı"
+sonucu varsayım sayılır. **Son ölçüm 12 Aralık 2026: 4/10 (sıkı okumada 3/10), ölçüt GEÇMEDİ.** Kayıp sebepleri: ortak terim
+süzgeci adayları eliyor, "OPS dersi" kalıplı kayıtlar sıralamada öne çıkıyor, sorguda yazım hatası ve dolgu sözcük var; ölçüm
+sınırı: tanı sorgusu kancanın sorgusunu birebir kurmadı, tek okuma, stdin akışı koşmadı (kart ARC-89 notu). Düzeltme
+(süzgeç/sorgu) kanca davranışını değiştirir: HARİTA + OPS kararıyla, önce tanı logu, sonra veriyle.
+
 ---
 
 ## §9 HAFIZA YEDEĞİ — kapanışa tek bağ yetmez (ARC-92, OPS-104 K-047, 2026-10-11)
