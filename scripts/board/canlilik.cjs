@@ -250,6 +250,20 @@ function dizinSonu(cwd) { return String(cwd || '').replace(/\\/g, '/').replace(/
  * Şerit satırlarının ALTINA eklenecek satırlar (şeritsiz pencere · alt süreç · ölçüm başlığı). SAF.
  * @param {string} [benSid] çağıranın oturumu — şeritsizse "(sen)" işaretlenir
  */
+/**
+ * ARC-113: rolü ÇÖZÜLEN müdür penceresi (departman ya da OPS). Rol, pencerenin cwd'sindeki settings.local.json agent anahtarından gelir;
+ * OPS miras anahtar taşıdığı için adıyla (ops-pencere) tanınır. Çözülemezse '' (adsız/rolsüz pencere: uyarı aynen kalır). Hata → ''.
+ */
+function mudurRolu(p) {
+  try {
+    if (/^ops-pencere$/i.test(String((p && p.name) || '').trim())) return 'OPS'
+    const pk = require('./pencere-kimligi.cjs')
+    return String(pk.rolAdi(pk.agentAnahtari(p && p.cwd)) || '')
+  } catch {
+    return ''
+  }
+}
+
 function ekSatirlar(birlesim, olcum, benSid, simdi = Date.now()) {
   const out = []
   for (const p of birlesim.yeniSurec) {
@@ -259,6 +273,12 @@ function ekSatirlar(birlesim, olcum, benSid, simdi = Date.now()) {
   }
   for (const p of birlesim.seritsiz) {
     const sen = benSid && p.sessionId === benSid ? ' (sen)' : ''
+    const rol = mudurRolu(p)
+    // Müdür penceresi claim almak ZORUNDA değildir (filo-ortak: çok dosyalı işten önce alınır); satır bilgidir. Risk anı: claimsiz-commit-uyarisi.cjs.
+    if (rol) {
+      out.push(`  ◦ŞERİTSİZ MÜDÜR PENCERESİ(${rol})${sen}: ${p.name || '(adsız)'} [${p.sessionId || 'sid yok'}] ${calismaSozu(p.status)}, ${dizinSonu(p.cwd)} — claim yok (çok dosyalı işte board.cjs claim)`)
+      continue
+    }
     out.push(`  ⚠ŞERİTSİZ AÇIK PENCERE${sen}: ${p.name || '(adsız)'} [${p.sessionId || 'sid yok'}] ${calismaSozu(p.status)}, ${dizinSonu(p.cwd)} — panoda claim yok`)
   }
   if (birlesim.altSurec.length > 0) {
