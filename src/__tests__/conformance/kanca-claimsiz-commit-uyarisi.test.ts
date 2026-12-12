@@ -36,6 +36,7 @@ interface Canlilik {
 interface Kanca {
   commitMi: (k: string) => boolean
   calismaAgaciMi: (k: string) => boolean
+  hedefDizin: (cwd: string, k: string) => string
   karar: (g: { komut: string; agentId?: string; claimVar: boolean; sayi: number | null; esik?: number }) => { uyar: boolean; sebep: string }
 }
 const canlilik: Canlilik = require_('../../../scripts/board/canlilik.cjs')
@@ -96,6 +97,11 @@ describe('INV-SERIT-BILGI-2: claimsiz-commit-uyarisi kararı', () => {
     expect(kanca.commitMi('git add . && git commit -F m.txt')).toBe(true)
     expect(kanca.commitMi('git -c core.x=1 commit -q')).toBe(true)
     expect(kanca.commitMi('git status')).toBe(false)
+    expect(kanca.commitMi('git --no-pager commit -m x')).toBe(true)
+    expect(kanca.commitMi('git commit-tree abc')).toBe(false)
+    expect(kanca.commitMi('git -C /x commit -m y')).toBe(true)
+    expect(kanca.hedefDizin(os.tmpdir(), 'git -C sub commit -m y')).toBe(path.resolve(os.tmpdir(), 'sub'))
+    expect(kanca.hedefDizin(os.tmpdir(), 'git commit -m y')).toBe(os.tmpdir())
     expect(kanca.calismaAgaciMi('git add -A && git commit -m x')).toBe(true)
     expect(kanca.calismaAgaciMi('git commit -am x')).toBe(true)
     expect(kanca.calismaAgaciMi('git commit -m x')).toBe(false)

@@ -15,7 +15,8 @@ const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 
 const ESIK = Number(process.env.VENTHUB_CLAIMSIZ_COMMIT_ESIK) > 0 ? Number(process.env.VENTHUB_CLAIMSIZ_COMMIT_ESIK) : 6
-const COMMIT = /(?:^|[\s;&|(])git(?:\s+-[cC]\s+\S+)*\s+commit\b/
+// `git commit-tree` commit DEĞİLDİR; `--no-pager`/`-P`/`-C dir`/`-c k=v` genel seçenekleri commit'ten önce gelebilir (denetçi bulguları, PR 2917).
+const COMMIT = /(?:^|[\s;&|(])git(?:\s+(?:-[cC]\s+\S+|--no-pager|-P))*\s+commit(?![\w-])/
 const EKLEME = /(?:^|[\s;&|(])git\s+add\b|\bcommit\b[^;&|]*\s(?:-[a-zA-Z]*a[a-zA-Z]*|--all)\b/
 
 function commitMi(komut) {
@@ -31,8 +32,15 @@ function git(cwd, args) {
   return String(r.stdout).split(/\r?\n/).filter(Boolean)
 }
 
+/** `git -C <dizin> commit` hedef deposu (cwd'ye göre çözülür); yoksa cwd. */
+function hedefDizin(cwd, komut) {
+  const m = /(?:^|[\s;&|(])git\s+(?:[^;&|]*?\s)?-C\s+("[^"]+"|'[^']+'|\S+)/.exec(String(komut || ''))
+  return m ? path.resolve(cwd, m[1].replace(/^["']|["']$/g, '')) : cwd
+}
+
 /** Commit'e girecek dosya sayısı; okunamazsa null. */
-function dosyaSayisi(cwd, komut) {
+function dosyaSayisi(cwdAna, komut) {
+  const cwd = hedefDizin(cwdAna, komut)
   const satirlar = calismaAgaciMi(komut) ? git(cwd, ['status', '--porcelain']) : git(cwd, ['diff', '--cached', '--name-only'])
   return satirlar === null ? null : satirlar.length
 }
@@ -88,6 +96,6 @@ function main() {
   })
 }
 
-module.exports = { commitMi, calismaAgaciMi, karar, uyariMetni, ESIK }
+module.exports = { commitMi, calismaAgaciMi, hedefDizin, karar, uyariMetni, ESIK }
 
 if (require.main === module) main()
