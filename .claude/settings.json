@@ -107,7 +107,6 @@
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/protect-config.cjs\"",
             "statusMessage": "config-protection",
             "onFailure": "block",
-
             "timeout": 30
           },
           {
@@ -119,7 +118,6 @@
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/sensitive-path-guard.cjs\"",
             "onFailure": "block",
-
             "timeout": 30
           },
           {
@@ -142,7 +140,6 @@
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/silme-baglanti-kapisi.cjs\"",
             "statusMessage": "silme-baglanti-kapisi",
             "onFailure": "block",
-
             "timeout": 30
           },
           {
@@ -150,7 +147,6 @@
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/gh-api-kapisi.cjs\"",
             "statusMessage": "gh-api-kapisi",
             "onFailure": "block",
-
             "timeout": 30
           },
           {
@@ -158,7 +154,6 @@
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/env-yazma-kapisi.cjs\"",
             "statusMessage": "env-yazma-kapisi",
             "onFailure": "block",
-
             "timeout": 30
           },
           {
@@ -171,6 +166,11 @@
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/push-kapisi.cjs\"",
             "statusMessage": "push-kapisi",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/claimsiz-commit-uyarisi.cjs\"",
+            "timeout": 10
           }
         ]
       },
@@ -194,7 +194,6 @@
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/sql-yazma-kapisi.cjs\"",
             "statusMessage": "sql-yazma-kapisi",
             "onFailure": "block",
-
             "timeout": 30
           }
         ]
@@ -406,6 +405,11 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/gorev-tazelik-satiri.cjs\""
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/recep-beklenti-uyarisi.cjs\"",
+            "timeout": 15
           }
         ]
       },
@@ -688,6 +692,11 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/kaynaksiz-hukum-uyarisi.cjs\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/recep-beklenti-uyarisi.cjs\"",
             "timeout": 15
           }
         ]
