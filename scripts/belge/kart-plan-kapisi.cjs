@@ -211,7 +211,7 @@ function oncekiCalismaSorunlari(deger) {
   // ASCII-katlı metinde aranır: JS /i bayrağı "İFADE:" (noktalı büyük İ) yazımını "ifade" ile eşleştirmez.
   const ifade = katli.match(/ifade(?:si)?[ \t]*:[ \t]*(\S.*)/)
   if (!ifade || bosluksuz(ifade[1]) < 3) sorunlar.push(`${ONCEKI_CALISMA}: arama ifadesi yok ("ifade: <aranan sözcükler>" yazılır; ifadesiz sonuç geçersiz)`)
-  const bulgu = /\b[A-Z]{2,5}-\d+\b|\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b|\b(docs|scripts|src|supabase)\/[\w./-]+/.test(deger.replace(/docs\/(plans|audits)\b(?![\w./-]*\.)/g, ''))
+  const bulgu = /\b[A-Z][A-Z0-9]{1,4}-\d+\b|\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b|\b(docs|scripts|src|supabase)\/[\w./-]+/.test(deger.replace(/docs\/(plans|audits)\b(?![\w./-]*\.)/g, ''))
   const yok = /(^|[^\p{L}])yok([^\p{L}]|$)/iu.test(deger)
   if (!bulgu && !yok) sorunlar.push(`${ONCEKI_CALISMA}: sonuç yok (bulunan kart/commit/dosya ya da "yok" yazılır)`)
   return sorunlar
@@ -224,7 +224,7 @@ function prGovdesindenNumaralar(govde) {
   const satirKalibi = /^[ \t>*_-]*kanban[ \t]*:[ \t]*(.*)$/gim
   let e
   while ((e = satirKalibi.exec(temiz)) !== null) {
-    for (const n of e[1].match(/\b[A-Z]{2,5}-\d+\b/g) || []) numaralar.add(n)
+    for (const n of e[1].match(/\b[A-Z][A-Z0-9]{1,4}-\d+\b/g) || []) numaralar.add(n)
   }
   return [...numaralar]
 }
@@ -237,7 +237,7 @@ function prGovdesindenNumaralar(govde) {
  */
 function prGovdeIlkSatiri(govde) {
   const ilk = String(govde).replace(/^﻿/, '').split(/\r?\n/).find((s) => s.trim() !== '') || ''
-  const tamam = /^[ \t>*_-]*(?:[Kk]anban|KANBAN)[ \t]*:[ \t]*[A-Z]{2,5}-\d+\b/.test(ilk)
+  const tamam = /^[ \t>*_-]*(?:[Kk]anban|KANBAN)[ \t]*:[ \t]*[A-Z][A-Z0-9]{1,4}-\d+\b/.test(ilk)
   return { tamam, ilk: ilk.trim().slice(0, 60) }
 }
 

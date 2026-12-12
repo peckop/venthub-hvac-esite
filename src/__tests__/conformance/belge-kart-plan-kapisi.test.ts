@@ -107,6 +107,11 @@ describe('INV-KART-PLAN-1 · degerlendir (saf işlev)', () => {
     expect(K.degerlendir(crlf(['Şablon örneği:', '```', TAM_PLAN, '```'].join('\n')))).toMatchObject({ gecti: false, tur: 'plan-yok' })
   })
 
+  it('rakamlı kart ön eki (I18-7) ÖNCEKİ ÇALIŞMA bulgusu sayılır (HRT-159)', () => {
+    const onceki = ONCEKI_BULUNDU.replace('HRT-14 kartı ve docs/standards/kart-plani-standard.md bulundu.', 'I18-7 kartı bulundu.')
+    expect(K.degerlendir(TAM_PLAN.replace(ONCEKI_YOK, onceki))).toEqual({ gecti: true, tur: 'plan', eksikler: [] })
+  })
+
   it('hiç PLAN yoksa tur plan-yok', () => {
     expect(K.degerlendir('Sadece bir açıklama.')).toMatchObject({ gecti: false, tur: 'plan-yok' })
     expect(K.degerlendir('')).toMatchObject({ gecti: false, tur: 'plan-yok' })
