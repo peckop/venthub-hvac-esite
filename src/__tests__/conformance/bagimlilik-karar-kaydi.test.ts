@@ -68,8 +68,9 @@ const KAYIT_YOLU = path.join(KOK, 'docs', 'standards', 'bagimlilik-kararlari.md'
  * 20 → 16 (2026-09-21): dört React satırı `^19.3.0`'a gevşetildi, evrenden çıktı — ilk sıkışma.
  * 16 → 15 (2026-09-22): `eslint-config-next` `next` ile aynı sürüme (15.5.25) geldi, KARAR oldu (#1293).
  * 15 → 10 (2026-11-03, OPS-209): `minimatch` üç satırı tek KARAR'a, `glob@10` `glob` KARAR'ına indi.
+ * 10 → 9 (2026-12-12, ALT-270): `ws` güvenlik yükseltmesiyle gerekçeli KARAR oldu.
  */
-const BORC_TAVANI = 10
+const BORC_TAVANI = 9
 
 /**
  * Cetvel §4: override DAİMA aralıklıdır, açık uçlu değil (">=7.29.0" ana sürüm atlatır —
@@ -78,8 +79,9 @@ const BORC_TAVANI = 10
  *
  * 17 → 14 (2026-11-03, OPS-209): `minimatch@3` ve `glob@10` açık uçluydu; ikisi de üst sınırlı
  * seçicisiz override'a çevrildi (ölçülen sayı 14).
+ * 14 → 13 (2026-12-12, ALT-270): `ws` `>=8.23.0 <9.0.0` oldu.
  */
-const ACIK_UCLU_TAVANI = 14
+const ACIK_UCLU_TAVANI = 13
 
 /**
  * ⭐GEVŞETME ADAYI = gerekçesi ölçülmemiş TAM PİN (kayıt §2.1, Recep kuralı 2026-09-19:

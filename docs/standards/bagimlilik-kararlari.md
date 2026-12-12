@@ -89,7 +89,7 @@ kurulur**; ondan sonra yalnız azalır. Bu bir gevşetme değil, ilk sayımın d
 | flatted | 3.4.2 | 2026-07-xx | KARAR | Commit `966043401`: yüksek önemde `flatted` güvenlik kaydı kapatıldı. 3.4.2 sabit yazıldı; dolaylı bağımlılık olduğu için doğrudan yükseltilemiyor, override şart. |
 | happy-dom | >=21.0.4 <22.0.0 | 2026-11-01 | KARAR | ALT-127: eski `>=20.8.8` override'ı, `package.json`'daki `^21.0.4`'ü (ALT-119, #2137) ezdi ve kilit 20.14.6'da kaldı; Dependabot #80 (import alias ile host kod çalıştırma, CVE-2026-33943 eksik düzeltme) ve #86 (SSRF) açık kaldı. Alt sınır 21.0.4 = iki kaydın düzeltildiği sürüm; üst sınır `<22.0.0` cetvel §4 gereği. Yalnız test ortamı (vitest `happy-dom` ortamı), canlıya girmez. Kaldırma şartı §8'de. |
 | dompurify | >=3.4.0 | 2026-07-xx | KARAR | Commit `39fe49991` (PR #126): XSS ve JSON-LD enjeksiyon açığı kapatıldı. Paket depoya `isomorphic-dompurify` üzerinden dolaylı giriyor, o yüzden override şart; alt sınır 3.4.0. |
-| ws | >=8.20.1 | — | BORÇ | — |
+| ws | >=8.23.0 <9.0.0 | 2026-12-12 | KARAR | ALT-270: `GHSA-37g9-w4hg-h9qr` (yüksek; otomatik pong yanıtlarıyla bellek tüketme, hizmet engelleme) 8.x hattında 8.23.0 ile kapandı; kilit 8.23.2. Tüketiciler `happy-dom` (`^8.21.0`) ve `@next/bundle-analyzer` → `webpack-bundle-analyzer` 4.10.1 (`^7.3.1`; override onu 8.x hattına taşıyor, önceki `>=8.20.1` satırında da böyleydi). İkisi de geliştirme ve derleme aracı; denetim kapısı yalnız üretim ağacını taradığı için kaydı görmedi. Üst sınır `<9.0.0` cetvel §4 gereği; önceki satır BORÇ ve açık uçluydu. Kaldırma şartı §8'de. |
 | uuid | >=11.1.1 | — | BORÇ | — |
 | picomatch | >=2.3.2 | — | BORÇ | — |
 | anymatch>picomatch | >=4.0.4 | — | BORÇ | — |
@@ -320,3 +320,4 @@ gerekçe ölçülür (§4).
 | brace-expansion@5 | aynı ölçüm, 5.x hattı için |
 | undici | `jsdom`'un kendi `undici` aralığının tabanı 7.29.0 ve üstü (`pnpm view jsdom dependencies`) |
 | sharp | `pnpm why sharp` doğrudan bağımlılık dışında tüketici göstermiyor (doğrudan bağımlılık zaten `^0.35.4` taşıyor, override o zaman tekrar olur) |
+| ws | `pnpm why ws` çıktısındaki her tüketicinin kendi aralığı 8.23.0 ve üstünü zorluyor (bugün `happy-dom` `^8.21.0`, `webpack-bundle-analyzer` 4.10.1 `^7.3.1` istiyor) |
