@@ -2,9 +2,9 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 
 /**
- * T7 (TSR-105): çerez bandı derlenmiş uygulamada, gerçek tarayıcıda. Bandın ilk açılıştaki axe taraması (kontrast dahil)
- * `a11y.e2e.ts` içinde zaten koşar; burada kalan iki söz ölçülür: (1) Tercihler penceresi açıkken axe 0, (2) tercih saklanır
- * ve bant yeniden açılmaz. Her test kendi tarayıcı bağlamında başlar, yani depo boştur.
+ * T7 (TSR-105): çerez bandı derlenmiş uygulamada, gerçek tarayıcıda. Üç söz ölçülür: (1) bant görünürken ve Tercihler
+ * penceresi açıkken axe 0 (kontrast dahil), (2) tercih saklanır ve bant yeniden açılmaz, (3) "Çerez tercihleri" ile
+ * yeniden açılır. Her test kendi tarayıcı bağlamında başlar, yani depo boştur.
  */
 
 const ETIKETLER = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -23,15 +23,31 @@ async function ac(page: Page): Promise<void> {
 
 const kayit = (page: Page) => page.evaluate((anahtar) => window.localStorage.getItem(anahtar), DEPO)
 
-test('Tercihler penceresi açıkken axe ihlali 0, Esc kapatır', async ({ page }) => {
+async function ihlaller(page: Page): Promise<string[]> {
+  const sonuc = await new AxeBuilder({ page }).withTags(ETIKETLER).analyze()
+  return sonuc.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' ; ')}`)
+}
+
+test('bant ve Tercihler penceresi açıkken axe ihlali 0, Esc kapatır', async ({ page }) => {
   await ac(page)
+  await expect(bant(page)).toBeVisible()
+  expect(await ihlaller(page)).toEqual([])
   await bant(page).getByRole('button', { name: 'Tercihleri yönet' }).click()
   const pencere = page.getByRole('dialog')
   await expect(pencere).toBeVisible()
-  const sonuc = await new AxeBuilder({ page }).withTags(ETIKETLER).analyze()
-  expect(sonuc.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' ; ')}`)).toEqual([])
+  expect(await ihlaller(page)).toEqual([])
   await page.keyboard.press('Escape')
   await expect(pencere).toBeHidden()
+})
+
+test('Tercihlerde yalnız Analitik seçilip "Kaydet" denince o seçim saklanır', async ({ page }) => {
+  await ac(page)
+  await bant(page).getByRole('button', { name: 'Tercihleri yönet' }).click()
+  const pencere = page.getByRole('dialog')
+  await pencere.getByRole('checkbox', { name: /^Analitik/ }).check()
+  await pencere.getByRole('button', { name: 'Kaydet' }).click()
+  await expect(bant(page)).toHaveCount(0)
+  expect(JSON.parse((await kayit(page)) ?? 'null')).toEqual({ surum: 1, analitik: true, pazarlama: false })
 })
 
 for (const [ad, sira, izin] of [
