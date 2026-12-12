@@ -57,7 +57,7 @@
  *
  * KULLANIM:
  *   node scripts/hijyen/agac-silme-kapisi.cjs                    # tüm ağaçları değerlendir
- *   node scripts/hijyen/agac-silme-kapisi.cjs --agac a,b,c       # yalnız bunları
+ *   node scripts/hijyen/agac-silme-kapisi.cjs --agac a,b,c       # yalnız bunları (ad YA DA worktree yolu, birebir eşleşme; ARC-414)
  *   node scripts/hijyen/agac-silme-kapisi.cjs --ilan a,b,c       # itiraz penceresini BAŞLAT
  *   node scripts/hijyen/agac-silme-kapisi.cjs --json
  * Çıkış kodu: 0 = en az bir ağaç SİLİNEBİLİR · 1 = hiçbiri · 2 = kullanım hatası
@@ -75,8 +75,9 @@ const deger = (ad) => {
 }
 
 const JSON_CIKTI = bayrak('--json')
-const ILAN = (deger('--ilan') || '').split(',').map((s) => s.trim()).filter(Boolean)
-const SUZ = (deger('--agac') || '').split(',').map((s) => s.trim()).filter(Boolean)
+const liste = (v) => (v || '').split(',').map((s) => s.trim()).filter(Boolean)
+const ILAN = adaCevir(liste(deger('--ilan')))
+const SUZ = adaCevir(liste(deger('--agac')))
 
 /** İtiraz penceresi: iki cron turu. OPS kuralı, hatırdan değil buradan okunur. */
 const PENCERE_DK = 40
@@ -89,6 +90,30 @@ function git(args, cwd) {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
     windowsHide: true,
+  })
+}
+
+/** Yol karşılaştırması: eğik çizgi biçimi ve sondaki ayırıcı yok sayılır; büyük/küçük harf yalnız Windows'ta. */
+function yolAnahtari(p) {
+  const d = path.resolve(p).replace(/\\/g, '/').replace(/\/+$/, '')
+  return process.platform === 'win32' ? d.toLowerCase() : d
+}
+
+/**
+ * ARC-414: --agac/--ilan değeri ağaç ADI ya da YOL olabilir. Ayırıcı içeren değer worktree listesindeki kayıtlarla BİREBİR yol
+ * eşleşmesiyle ada çevrilir; eşleşmezse reddedilir. Gevşeme yok: yol, adla verilebilecek ağaçtan başkasını açmaz.
+ */
+function adaCevir(tokenler) {
+  return tokenler.map((t) => {
+    if (!/[\\/]/.test(t)) return t
+    const hedef = yolAnahtari(t)
+    const bulunan = agaclar().find((w) => yolAnahtari(w) === hedef)
+    if (!bulunan) {
+      console.error('HATA: yol hicbir worktree ile BIREBIR eslesmedi: ' + t)
+      console.error('Agaci ADIYLA ver (ornek: --agac ' + path.basename(t) + ') ya da worktree listesindeki yolu aynen yaz.')
+      process.exit(2)
+    }
+    return path.basename(bulunan)
   })
 }
 
