@@ -36,6 +36,10 @@ const SEKME_ADRESI: Partial<Record<AltSekme, BantKimligi>> = {
 /**
  * Vitrin bandının etkileşimli ucu (sunucu kabuğundan `bant` verisiyle beslenir): DS `ShellBand` (üst), telefonda DS
  * `BottomTabBar`, ☰ ile DS `FullMenu`. Elle bant çizilmez. Ürün grupları Dalga 2'de `bant` ile gelir.
+ *
+ * İlk çizim ekran genişliğine CSS ile uyar (TSR-106): başlığın telefon ve masaüstü varyantı ile alt sekme çubuğu sunucu
+ * çıktısında hazırdır, görünürlüğü `md` kırılımı seçer (`useMobil` ile aynı sınır). JS ölçümü yerleşimi belirlemez;
+ * `useMobil` yalnız tıklamayla kurulan `FullMenu` içindir (tek örnek).
  */
 export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const mobil = useMobil()
@@ -69,22 +73,31 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const urunlerAdresi = bantAdresi(bant, 'urunler')
   const gruplar = bant.urunGruplari ?? []
 
+  /** İki başlık varyantının ortak ayarı. */
+  const ortak = {
+    rol: 'header' as const,
+    yapiskan: true,
+    metin: bant.metin,
+    logoSrc: bant.logoAcik,
+    // Logo dosyası henüz depoda yok: yerinde marka adı (ana sayfa bağlantısı).
+    logoMetni: 'VentHub',
+    // Arama bağlanana kadar kutu çizilmez (ölü denetim olmasın).
+    arama: false,
+    logoHref: bantAdresi(bant, 'anasayfa'),
+    kip: bant.kip ?? ('teklif' as const),
+    sayac: bant.sayac ?? 0,
+    onMenu: menuAc,
+  }
+
   return (
     <>
+      {/* Telefon: 48px tek kat. */}
+      <ShellBand {...ortak} mobil className="md:hidden" />
+      {/* Masaüstü: iki kat. */}
       <ShellBand
-        rol="header"
+        {...ortak}
+        className="hidden md:block"
         ikiKat
-        yapiskan
-        mobil={mobil}
-        metin={bant.metin}
-        logoSrc={bant.logoAcik}
-        // Logo dosyası henüz depoda yok: yerinde marka adı (ana sayfa bağlantısı).
-        logoMetni="VentHub"
-        // Arama bağlanana kadar kutu çizilmez (ölü denetim olmasın).
-        arama={false}
-        logoHref={bantAdresi(bant, 'anasayfa')}
-        kip={bant.kip ?? 'teklif'}
-        sayac={bant.sayac ?? 0}
         // Grup verisi yokken MegaMenu "Ürünler" düz bağlantısı çizer; adres de yoksa ikinci kat hiç çizilmez.
         urunMenu={
           gruplar.length > 0 || urunlerAdresi
@@ -99,8 +112,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
         ikinciSag={ikinciSag}
         onSayacClick={git('teklif')}
         onHesap={git('hesap')}
-        onIndir={mobil ? undefined : git('belgeler')}
-        onMenu={menuAc}
+        onIndir={git('belgeler')}
       />
       {menuKurulu ? (
         <FullMenu
@@ -139,7 +151,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           }
         />
       ) : null}
-      {mobil ? (
+      <div className="md:hidden">
         <BottomTabBar
           metin={bant.metin}
           isaretSrc={bant.logoIsaret}
@@ -147,13 +159,20 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           sayac={bant.sayac ?? 0}
           // Kabuk hangi sayfada olduğunu bilmez: hiçbir sekme "bulunulan sayfa" işaretlenmez (`yardim` çubukta çizilmez).
           secili="yardim"
+          // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.
+          hrefs={{
+            anasayfa: bantAdresi(bant, 'anasayfa'),
+            urunler: urunlerAdresi,
+            iletisim: bantAdresi(bant, 'iletisim'),
+            hesap: bantAdresi(bant, 'hesap'),
+          }}
           onSec={(sekme) => {
             if (sekme === 'urunler') return menuAc()
             const kimlik = sekme === 'liste' ? 'teklif' : SEKME_ADRESI[sekme]
             if (kimlik) git(kimlik)()
           }}
         />
-      ) : null}
+      </div>
     </>
   )
 }
