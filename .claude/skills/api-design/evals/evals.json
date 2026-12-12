@@ -1,0 +1,27 @@
+{
+  "skill_name": "api-design",
+  "should_trigger": [
+    "sipariş iptali için endpoint tasarla",
+    "hata gövdesi nasıl olmalı, ortak bir sözleşme yazalım",
+    "bu rotaya idempotency anahtarı ekleyelim, tasarımı nasıl olur?",
+    "API sürümlemeyi nasıl yapacağız?",
+    "kaynak adlandırmada /getUser mı /users mı kullanalım?",
+    "teklif servisi için REST uç noktaları öner",
+    "sayfalama parametrelerini nasıl tasarlayalım?",
+    "dış sisteme açacağımız API nin sözleşmesini yaz",
+    "para alanını API de nasıl taşıyalım, kuruş mu ondalık mı?",
+    "POST tekrar gönderilirse ne dönmeli?",
+    "uc nokta isimlendirmesi tutarsiz, duzenleyelim",
+    "bir edge function için istek ve yanıt şekli tasarla"
+  ],
+  "should_not_trigger": [
+    "webhook ham gövdesinde HMAC doğrulaması yaz",
+    "RLS politikası oluştur",
+    "API çağrısı 500 veriyor, hata ayıkla",
+    "bu servisteki any tiplerini temizle",
+    "paketi yükseltelim, kırıcı değişiklik var mı?",
+    "API anahtarı koda sızmış mı tara",
+    "React bileşeni için veri çekme deseni",
+    "migration dosyası aç"
+  ]
+}

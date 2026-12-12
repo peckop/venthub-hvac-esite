@@ -1,0 +1,27 @@
+{
+  "skill_name": "data-governance",
+  "should_trigger": [
+    "müşteri e-postalarını ne kadar saklayabiliriz, KVKK açısından?",
+    "kişisel veri hangi tablolarda duruyor?",
+    "imha politikası yazalım",
+    "saklama süresi dolan teklif kayıtları ne olacak?",
+    "aydınlatma metni için hangi verileri topladığımızı çıkar",
+    "kullanıcı hesabını silerse verisi ne olur?",
+    "bu tablonun sahibi kim, veri sahipliğini belirle",
+    "KVKK ya uygun muyuz?",
+    "kisisel veri loga dusuyor mu, politika ne diyor",
+    "veri sorumlusu olarak yükümlülüklerimiz neler?",
+    "yurt dışına veri aktarımı var mı?",
+    "telefon numarasını maskeli mi saklamalıyız?"
+  ],
+  "should_not_trigger": [
+    "RLS politikası yaz, kullanıcı yalnız kendi siparişini görsün",
+    "yeni tablo için migration aç",
+    "Sentry ye log gönderelim",
+    "güvenlik taraması yap",
+    "şifreleri nasıl hash leriz kodda?",
+    "CE uygunluk beyanı taslağı hazırla",
+    "mesafeli satış sözleşmesi metni",
+    "vitest ile RLS testi yaz"
+  ]
+}

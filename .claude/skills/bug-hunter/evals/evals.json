@@ -1,0 +1,27 @@
+{
+  "skill_name": "bug-hunter",
+  "should_trigger": [
+    "bug avı yap",
+    "aynı hata başka yerde de var mı, tara",
+    "kod tabanında kusur örüntülerini bul",
+    "güvenlik açığı ara, sınır hatalarına bak",
+    "kaynak sızıntısı ve yarış durumu taraması yap",
+    "bu hata sınıfını projede sistematik olarak ara",
+    "enjeksiyona açık yer var mı kod genelinde?",
+    "servislerde hata yutulan noktaları bul",
+    "her bulguyu hangi girdiyle kırıldığını yazarak listele",
+    "timezone hatalarını tüm projede tara",
+    "ayni mantik hatasi kopyalanmis mi diye bak",
+    "off-by-one hatalarını ara"
+  ],
+  "should_not_trigger": [
+    "değişen dosyalara bak, güvenli mi",
+    "bu PR ı merge öncesi incele",
+    "testim kırmızı, sebebini bul",
+    "pnpm audit ile bağımlılık açıklarını raporla",
+    "kullanılmayan kodu bul",
+    "bu fonksiyonu refactor et",
+    "log ekleyelim",
+    "planın zayıf noktalarını çıkar"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "skill_name": "chimera",
+  "should_trigger": [
+    "chimera çalıştır",
+    "yaptığımız değişiklik güvenli mi?",
+    "merge öncesi bir gözden geçir",
+    "neyi kaçırdık bu değişiklikte?",
+    "diff'e bak, risk var mı?",
+    "commit etmeden önce değişen dosyaları tara",
+    "az önce yazdığımız kodda patlayacak bir şey görüyor musun?",
+    "değişiklikleri şiddet sırasıyla hata olarak listele",
+    "bu değişiklik başka yeri bozar mı, salt okuma bak",
+    "son halini hızlıca incele, düzeltme yazma",
+    "yaptiklarimizi bir kontrol et, acik kaldi mi",
+    "bu çalışma dalındaki farkı hata açısından süz"
+  ],
+  "should_not_trigger": [
+    "tüm kod tabanında aynı hata örüntüsünü ara",
+    "bu PR ı code review ile incele, merge e hazır mı?",
+    "bu testi yazar mısın",
+    "güvenlik taraması yap, bağımlılık açıkları",
+    "şu 500 hatasının sebebini bul",
+    "refactor planı çıkar",
+    "planı çürüt, red team yap",
+    "commit mesajı yaz"
+  ]
+}

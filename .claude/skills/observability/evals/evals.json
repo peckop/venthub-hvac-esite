@@ -1,0 +1,27 @@
+{
+  "skill_name": "observability",
+  "should_trigger": [
+    "bu servise yapılandırılmış log ekle",
+    "Sentry e hangi hataları gönderelim?",
+    "ödeme akışında izleme kuralım, nerede takıldığını görelim",
+    "log larda kişisel veri sızmasın, nasıl maskeleriz?",
+    "edge function hatalarını nasıl takip ederiz?",
+    "metrik toplayalım, kaç sipariş başarısız oluyor?",
+    "trace ile yavaş sorguyu izleyebilir miyiz?",
+    "canlıda bir şey patlarsa nasıl haberimiz olur?",
+    "console.log yerine ne kullanmalıyız?",
+    "webhook çağrılarının kaydını tutalım",
+    "sentryde gurultu cok, hangi olaylari susturalim?",
+    "sunucu tarafında istek kimliği ile log zincirleyelim"
+  ],
+  "should_not_trigger": [
+    "KVKK saklama süresi ne olmalı?",
+    "sayfanın LCP sini düşür",
+    "şu hatanın kök sebebini bul",
+    "güvenlik taraması yap, sır sızmış mı bak",
+    "webhook imza doğrulaması yaz",
+    "API hata sözleşmesi tasarla",
+    "vitest ile test yaz",
+    "kullanıcı tablosuna RLS ekle"
+  ]
+}

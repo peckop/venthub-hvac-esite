@@ -1,0 +1,27 @@
+{
+  "skill_name": "debugging",
+  "should_trigger": [
+    "test kırmızı, kök sebebi bulup düzelt ve regresyon testi ekle",
+    "dün çalışıyordu bugün 500 veriyor, neden bozuk?",
+    "şu stack trace i incele, nereden patlıyor?",
+    "sepet toplamı yanlış hesaplanıyor, hata ayıkla",
+    "uygulama açılışta çöküyor, logu yapıştırıyorum",
+    "CI de geçiyor yerelde kalıyor, fark nerede?",
+    "bu fonksiyon bazen undefined dönüyor, bulup düzelt",
+    "güncellemeden sonra regresyon var, hangi değişiklik bozdu?",
+    "hata mesajı anlamsız, ayıklayıp çözelim",
+    "kargo takip numarası kaydedilmiyor, hatayı bulup düzelt",
+    "arama sonuçları boş geliyor ama veri var, debug et",
+    "neden calismiyor bu, bir bak"
+  ],
+  "should_not_trigger": [
+    "bu PR ı birleştirmeden önce gözden geçir",
+    "yeni bir özellik için test planı yaz",
+    "kod tabanında aynı hata örüntüsünü tara, başka nerede var?",
+    "bu kodu daha okunur hale getir",
+    "log ekleyelim, Sentry ye neleri gönderelim?",
+    "sayfa yavaş, LCP yi ölçelim",
+    "API uç noktası tasarlayalım",
+    "bu 500 hatasının kök sebebini bul ama koda dokunma, yalnız teşhis"
+  ]
+}

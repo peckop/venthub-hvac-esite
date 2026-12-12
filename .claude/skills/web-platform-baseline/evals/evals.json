@@ -1,0 +1,27 @@
+{
+  "skill_name": "web-platform-baseline",
+  "should_trigger": [
+    "container query kullanabilir miyiz, hangi tarayıcılar destekliyor?",
+    "bu CSS :has seçicisi safari de çalışıyor mu?",
+    "modern CSS ile masonry düzeni yapılabiliyor mu artık?",
+    "tarayıcı desteği nedir, popover API yi prodda kullanalım mı?",
+    "view transitions desteği hangi sürümlerde var?",
+    "dialog elemanı yerine kütüphaneye gerek var mı, destek yeterli mi?",
+    "dvh birimini eski iphone safari destekler mi?",
+    "css nesting artık yerel olarak kullanılabilir mi, güncel durumu doğrula",
+    "bu html özelliği baseline mı, polyfill gerekir mi?",
+    "scroll-driven animations tarayıcı desteği ne durumda?",
+    "ayni ozellik firefox ta calisiyor mu, kontrol et",
+    "yeni JS array yöntemlerini kullanmak için hedef tarayıcı desteği yeterli mi?"
+  ],
+  "should_not_trigger": [
+    "ana sayfanın LCP süresi 4 saniye, nasıl düşürürüz?",
+    "React bileşeninde useEffect ile veri çekiyorum, doğru mu?",
+    "bu formda odak halkası görünmüyor, erişilebilirlik kontrolü yap",
+    "next.js paket sürümünü yükseltelim mi, geçiş notlarını oku",
+    "tailwind tokenlarına göre renk paleti öner",
+    "endpoint tasarla, hata gövdesi nasıl olsun?",
+    "vitest ile snapshot testi nasıl yazılır?",
+    "supabase RLS politikası yaz"
+  ]
+}
