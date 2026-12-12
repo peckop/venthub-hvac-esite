@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import type React from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -330,10 +333,99 @@ describe('CompareTable', () => {
     ]
     for (const kip of kipler) {
       const { container, unmount } = render(kip)
-      expect(container.querySelector('[role=table] [role=row] [role=columnheader]')).toBeTruthy()
+      expect(container.querySelector('table > thead > tr > th[scope=col]')).toBeTruthy()
       expect((await axe(container)).violations).toEqual([])
       unmount()
     }
+  })
+
+  /* TSR-105: gerçek table yapısı (display: contents + role=row sarmalayıcıları yerine). Beş kip aynı sözleşmeyi taşır. */
+  const BES_KOLON = ['A', 'B', 'C', 'D', 'E'].map((kisa) => ({ kisa, onAc: () => {} }))
+  const KARTLI_KOLON = [{ marka: 'Vortice', kisa: 'Lineo', kod: 'L-1', eylemler: [{ ad: 'Çıkar', onClick: () => {}, tur: 'kaldir' as const }, { ad: 'Teklif', onClick: () => {} }] }, { kisa: 'Quiet', foto: '/a.png' }]
+  const SATIR_G = [...SATIRLAR, { ad: 'Ağırlık', degerler: ['4', '5'], grup: 'Mekanik' }]
+  const BES_SATIR = [{ ad: 'Debi', degerler: ['1', '2', '3', '4', '5'] }]
+  const KIPLER: Array<[string, React.ReactElement]> = [
+    ['varsayılan', <CompareTable kolonlar={KOLONLAR} satirlar={SATIR_G} />],
+    ['varsayılan EN', <CompareTable kolonlar={KOLONLAR} satirlar={SATIR_G} dil="EN" />],
+    ['kart içi', <CompareTable kartIci kolonlar={KOLONLAR} satirlar={SATIR_G} secili={0} seciliEtiket="bu model" />],
+    ['model kartı', <CompareTable kartIci kolonlar={KARTLI_KOLON} satirlar={SATIR_G} />],
+    ['mobil', <CompareTable kartIci mobil kolonlar={KOLONLAR} satirlar={SATIR_G} secili={1} seciliEtiket="bu model" />],
+    ['mobil 5+', <CompareTable kartIci mobil kolonlar={BES_KOLON} satirlar={BES_SATIR} secili={1} seciliEtiket="bu model" />],
+  ]
+
+  it.each(KIPLER)('%s: table > thead > tr > th[scope] ve tbody > tr > (th[scope=row|rowgroup] | td) yapısı', (_ad, kip) => {
+    const { container } = render(kip)
+    const tablolar = container.querySelectorAll('table')
+    expect(tablolar.length).toBeGreaterThan(0)
+    for (const t of Array.from(tablolar)) {
+      const basliklar = t.querySelectorAll(':scope > thead > tr > th')
+      expect(basliklar.length).toBeGreaterThan(0)
+      for (const th of Array.from(basliklar)) expect(['col', 'colgroup']).toContain(th.getAttribute('scope'))
+      const govdeSatir = t.querySelectorAll(':scope > tbody > tr')
+      expect(govdeSatir.length).toBeGreaterThan(0)
+      for (const tr of Array.from(govdeSatir)) {
+        expect(tr.children.length).toBeGreaterThan(0)
+        for (const h of Array.from(tr.children)) {
+          if (h.tagName === 'TH') expect(['row', 'rowgroup']).toContain(h.getAttribute('scope'))
+          else expect(h.tagName).toBe('TD')
+        }
+      }
+    }
+  })
+
+  it.each(KIPLER)('%s: gereksiz ARIA rolü yok (native table anlamı yeter)', (_ad, kip) => {
+    const { container } = render(kip)
+    expect(container.querySelectorAll('[role]')).toHaveLength(0)
+  })
+
+  it('masaüstü kiplerinde her veri satırı sütun sayısı kadar td taşır; satır adı th[scope=row]', () => {
+    for (const kip of [<CompareTable key="a" kolonlar={KOLONLAR} satirlar={SATIR_G} />, <CompareTable key="b" kartIci kolonlar={KOLONLAR} satirlar={SATIR_G} />]) {
+      const { container, unmount } = render(kip)
+      const veri = Array.from(container.querySelectorAll('tbody > tr')).filter((tr) => tr.querySelector('th[scope=row]'))
+      expect(veri).toHaveLength(3) // Debi, Ses, Ağırlık; Güç hiç değeri olmadığı için çizilmez (K7)
+      for (const tr of veri) expect(tr.querySelectorAll(':scope > td')).toHaveLength(2)
+      unmount()
+    }
+  })
+
+  it('satır grubu başlığı th[scope=rowgroup] ve tüm sütunları kaplar', () => {
+    const { container } = render(<CompareTable kolonlar={KOLONLAR} satirlar={SATIR_G} />)
+    const g = container.querySelector('th[scope=rowgroup]')
+    expect(g?.textContent).toBe('Performans')
+    expect(g?.getAttribute('colspan')).toBe('3')
+  })
+
+  it('görünmez özellik başlığı: dile göre varsayılan ve ozellikEtiketi', () => {
+    const tr = render(<CompareTable kolonlar={KOLONLAR} satirlar={SATIRLAR} />)
+    expect(tr.container.querySelector('thead th')?.textContent).toBe('Özellik')
+    tr.unmount()
+    const en = render(<CompareTable kolonlar={KOLONLAR} satirlar={SATIRLAR} dil="EN" />)
+    expect(en.container.querySelector('thead th')?.textContent).toBe('Feature')
+    en.unmount()
+    const ozel = render(<CompareTable kartIci kolonlar={KOLONLAR} satirlar={SATIRLAR} ozellikEtiketi="Teknik alan" />)
+    expect(ozel.container.querySelector('thead th')?.textContent).toBe('Teknik alan')
+  })
+
+  it('eylem düğmeleri başlık hücresinde button olarak kalır', () => {
+    render(<CompareTable kartIci kolonlar={KARTLI_KOLON} satirlar={SATIR_G} />)
+    const th = screen.getByRole('button', { name: 'Çıkar' }).closest('th')
+    expect(th?.getAttribute('scope')).toBe('col')
+    expect(screen.getByRole('button', { name: 'Teklif' }).closest('th')).toBe(th)
+  })
+
+  it('mobil kipte değer hücreleri sütun ve satır başlığına headers ile bağlanır', () => {
+    const { container } = render(<CompareTable kartIci mobil kolonlar={KOLONLAR} satirlar={SATIRLAR} />)
+    const td = container.querySelector('tbody td')
+    const ids = (td?.getAttribute('headers') ?? '').split(' ')
+    expect(ids).toHaveLength(2)
+    for (const id of ids) expect(container.ownerDocument.getElementById(id)?.tagName).toBe('TH')
+  })
+
+  it('kaynakta display: contents ve ARIA tablo rolü kalmadı', () => {
+    const kaynak = readFileSync(resolve(process.cwd(), 'components/ds/data/CompareTable.tsx'), 'utf8')
+    expect(kaynak).not.toMatch(/display\s*:\s*['"]contents['"]/)
+    expect(kaynak).not.toMatch(/role=\{?\s*['"](table|row|rowgroup|columnheader|rowheader|cell|grid|gridcell)['"]/)
+    expect(kaynak).not.toMatch(/\[role=/)
   })
 
   it('iki sütundan az ya da dolu satırı olmayan tablo çizilmez', () => {
