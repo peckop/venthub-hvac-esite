@@ -67,11 +67,12 @@ const YAZMAYAN = new Set(['arastirmaci', 'curutucu', 'dogrulayici'])
  * TALİMAT DOSYASI YÜKLEMEME (HRT-152, OPS-603): `omitClaudeMd: true` alt ajanı kullanıcı, proje ve yerel CLAUDE.md olmadan başlatır;
  * yönetilen politika dosyaları ve çalıştığı alt dizinin CLAUDE.md'si ile eşleşen yol kapsamlı kurallar yine yüklenir; ana oturum
  * ajanında yok sayılır (code.claude.com/docs/en/sub-agents, 6 Aralık okundu; Claude Code v2.1.271+). Görev metninin yettiği ARAÇ
- * ölçümüyle doğrulanınca liste diğer okuma ajanlarına açılır. Yalnız YAZMAYAN türlere konur; uygulayıcı kapsam dışı: pilotDenetle()
- * modül yüklenirken listeyi denetler (satır üretilmese bile). Talimat dosyası düşünce yalnız orada duran çalışan kuralları
+ * ölçümü (ARC-374, docs/audits/omitclaudemd-pilot-2026-12-07.md, 8 Aralık eki): kod okumada doğruluk farkı yok, giriş %19-24 az;
+ * kural hükmü gereken soruda alanlı ajan cevap veremiyor. Bu yüzden alan YALNIZ araştırmacı türünde açık; çürütücü ve doğrulayıcı
+ * (kurala uyuyor mu hükmü verenler) talimat dosyasını yükler. turDenetle() modül yüklenirken kümeyi denetler. Talimat dosyası düşünce yalnız orada duran çalışan kuralları
  * CLAUDE_MD_SIGORTA ile gövdeye girer (filo-ortak.md çalışan satırı, açık PR dalına push yok, ağır komut yok; HRT-152 denetçi U2).
  */
-const CLAUDE_MD_YUKLEME_PILOT = new Set(['HARITA/arastirmaci', 'HARITA/dogrulayici'])
+const CLAUDE_MD_YUKLEMEYEN_TURLER = new Set(['arastirmaci'])
 const CLAUDE_MD_SIGORTA = [
   "Talimat dosyaları sana yüklenmez; bu satırlar onların yerini tutar: kart açma, Recep'e yazma, sage'e yazma, compact notu üretme; açık PR dalına push yok; depo herkese açıktır, sır ve kişisel veri yazma; yerelde yalnız tek test dosyası ya da pnpm test:ilgili koş, tam vitest, tsc ve build koşma.",
 ]
@@ -81,15 +82,13 @@ const CLAUDE_MD_SIGORTA = [
  */
 const altyapiCalisanSatiri = (tur) =>
   `Kart açma, Recep'e yazma, sage'e yazma, compact notu üretme; açık PR dalına push yok${tur === 'uygulayici' ? ' (commit atarsın, iten müdürdür)' : ''}; depo herkese açıktır, sır ve kişisel veri yazma; yerelde yalnız tek test dosyası ya da pnpm test:ilgili koş, tam vitest, tsc ve build koşma.`
-/** Pilot anahtarı biçim ve tür denetimi; hatada fırlatır. Test kötü girdiyle çağırır. */
-function pilotDenetle(kume) {
-  for (const k of kume) {
-    const m = /^([A-Z0-9-]+)\/([a-z]+)$/.exec(k)
-    if (!m) throw new Error(`${k}: omitClaudeMd pilot anahtarı DEPT/tur biçiminde olmalı (departman büyük harf)`)
-    if (!YAZMAYAN.has(m[2])) throw new Error(`${k}: omitClaudeMd yalnız okuma ajanına konur (uygulayıcı kapsam dışı)`)
+/** Tür kümesi denetimi; hatada fırlatır. Test kötü girdiyle çağırır. */
+function turDenetle(kume) {
+  for (const tur of kume) {
+    if (!YAZMAYAN.has(tur)) throw new Error(`${tur}: omitClaudeMd yalnız okuma türüne konur (uygulayıcı kapsam dışı)`)
   }
 }
-pilotDenetle(CLAUDE_MD_YUKLEME_PILOT)
+turDenetle(CLAUDE_MD_YUKLEMEYEN_TURLER)
 
 /**
  * DEPARTMAN-TÜR EK GÖVDESİ (HRT-82, YTN-23 karar 416): belirli bir çalışan türüne departmana özgü kontrol eklenir; anahtar `DEPT/tur`.
@@ -159,7 +158,7 @@ function tanim(satir) {
   ]
   if (YAZMAYAN.has(satir.tur)) f.push('disallowedTools: Edit, Write, NotebookEdit')
   const anahtar = `${String(satir.dept).toUpperCase()}/${satir.tur}`
-  const claudeMdYok = CLAUDE_MD_YUKLEME_PILOT.has(anahtar)
+  const claudeMdYok = CLAUDE_MD_YUKLEMEYEN_TURLER.has(satir.tur)
   if (claudeMdYok) f.push('omitClaudeMd: true')
   const skills = (satir.onYukle || []).map((o) => o.ad)
   if (skills.length) {
@@ -373,9 +372,9 @@ function main() {
 }
 
 module.exports = {
-  CLAUDE_MD_YUKLEME_PILOT,
+  CLAUDE_MD_YUKLEMEYEN_TURLER,
   CLAUDE_MD_SIGORTA,
-  pilotDenetle,
+  turDenetle,
   ACILIS_ISTEMI,
   ACILIS_ISTEMI_PILOT,
   uret,

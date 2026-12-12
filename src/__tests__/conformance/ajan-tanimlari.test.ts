@@ -139,21 +139,23 @@ describe('INV-AJAN-TANIM-1 — departman pencere tanımları', () => {
     expect(() => uretici.uretPencere(setler, eksik)).toThrow(/ROLLER içinde/)
   })
 
-  it('HRT-152 pilot: omitClaudeMd yalnız HARITA araştırmacı ve doğrulayıcıda; uygulayıcıda ve pencerelerde yok', () => {
+  it('HRT-152: omitClaudeMd yalnız araştırmacı tanımlarında; diğer türlerde ve pencerelerde yok', () => {
     const onBolum = (t: string): string => t.replace(/\r\n/g, '\n').split('---')[1] ?? ''
     const cikti = { ...uretici.uret(setler), ...pencere }
     const isaretli = Object.keys(cikti).filter((f) => onBolum(cikti[f]).split('\n').includes('omitClaudeMd: true'))
-    expect(isaretli.sort()).toEqual(['harita-arastirmaci.md', 'harita-dogrulayici.md'])
+    const arastirmacilar = Object.keys(cikti).filter((f) => f.endsWith('-arastirmaci.md'))
+    expect(arastirmacilar.length).toBeGreaterThan(0)
+    expect(isaretli.sort()).toEqual(arastirmacilar.sort())
     for (const f of isaretli) expect(onBolum(cikti[f]), f).toContain('disallowedTools: Edit, Write, NotebookEdit')
-    const ek = uretici as unknown as { CLAUDE_MD_SIGORTA: string[]; pilotDenetle: (k: Iterable<string>) => void }
+    const ek = uretici as unknown as { CLAUDE_MD_SIGORTA: string[]; turDenetle: (k: Iterable<string>) => void }
     // Talimat dosyası düşünce çalışan kuralları gövdede kalır (sigorta); işaretsiz tanımda sigorta satırı yok.
     for (const f of isaretli) for (const s of ek.CLAUDE_MD_SIGORTA) expect(cikti[f].replace(/\r\n/g, '\n'), f).toContain(s)
     expect(cikti['harita-curutucu.md']).not.toContain(ek.CLAUDE_MD_SIGORTA[0])
     expect(ek.CLAUDE_MD_SIGORTA[0]).toContain('açık PR dalına push yok')
-    // Hata yolu: uygulayıcı (üretilmese bile) ve yanlış biçimli anahtar reddedilir.
-    expect(() => ek.pilotDenetle(['HARITA/uygulayici'])).toThrow(/yalnız okuma ajanına/)
-    expect(() => ek.pilotDenetle(['harita/dogrulayici'])).toThrow(/DEPT\/tur biçiminde/)
-    expect(() => ek.pilotDenetle(['HARITA/arastirmaci', 'GEO-SEO/curutucu'])).not.toThrow()
+    expect(cikti['harita-dogrulayici.md']).not.toContain(ek.CLAUDE_MD_SIGORTA[0])
+    // Hata yolu: uygulayıcı reddedilir, okuma türleri kabul edilir.
+    expect(() => ek.turDenetle(['uygulayici'])).toThrow(/yalnız okuma türüne/)
+    expect(() => ek.turDenetle(['arastirmaci', 'curutucu'])).not.toThrow()
   })
 
   it('ALT-268: dört ALTYAPI çalışanı push, compact ve yerel komut yasağını taşır; commit cümlesi yalnız uygulayıcıda', () => {
