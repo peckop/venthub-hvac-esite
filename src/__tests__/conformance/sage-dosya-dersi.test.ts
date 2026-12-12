@@ -123,6 +123,44 @@ function kancayiKos(
   return { kod: r.status, stdout: r.stdout ?? '', sureMs: Date.now() - t0 }
 }
 
+describe('INV-SAGE-DERS-1 · ARC-164 rol sırası', () => {
+  it('kendi rolünün dersi önce, etiketsiz sonda; rol bilinmiyorsa yalnız puan; hiçbir ders düşmez', () => {
+    const kok = depoKur()
+    const { DatabaseSync } = require_('node:sqlite') as { DatabaseSync: new (p: string) => SqliteDb }
+    const db = new DatabaseSync(path.join(kok, '.wrongstack', 'memories', 'sage.db'))
+    const ekle = (id: string, importance: number, roles: string[]) =>
+      db
+        .prepare(
+          `insert into memories (id,data,status,kind,scope,importance,confidence,freshness,updated_at,created_at)
+           values (?,?,'active','fact','project',?,0.9,1,'2026-09-18','2026-09-18')`,
+        )
+        .run(id, JSON.stringify({ text: id, anchors: [{ type: 'file', path: 'src/lib/hedef.ts' }], audience: { roles } }), importance)
+    ekle('m-arac', 0.6, ['arac-pencere'])
+    ekle('m-ops', 0.7, ['ops'])
+    db.close()
+    const bul = (rol: string) =>
+      (require_(MODUL_YOLU) as { dersleriBul: (k: string, d: string, s: number, db: string, r: string) => { id: string }[] })
+        .dersleriBul(kok, path.join(kok, 'src', 'lib', 'hedef.ts'), Date.now(), kok, rol)
+        .map((d) => d.id)
+    expect(bul('ARAC').slice(0, 2)).toEqual(['m-arac', 'm-ops'])
+    expect(bul('')[0], 'rol yoksa en yüksek puan önde').toBe('m-dosya')
+    expect(bul('ARAC')).toContain('m-dosya')
+
+    // Kablo: kanca rolü cwd'deki ajan anahtarından okuyup sıraya uygular (silinirse kırmızı).
+    fs.mkdirSync(path.join(kok, '.claude'), { recursive: true })
+    fs.writeFileSync(path.join(kok, '.claude', 'settings.local.json'), JSON.stringify({ agent: 'arac-pencere' }), 'utf8')
+    const r = spawnSync(process.execPath, [KANCA], {
+      input: JSON.stringify({ session_id: 'oturum-rol', cwd: kok, tool_name: 'Read', tool_input: { file_path: path.join(kok, 'src', 'lib', 'hedef.ts') } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: kok, VENTHUB_BOARD_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'vh-sage-pano-')) },
+      timeout: 30_000,
+    })
+    const metin = (JSON.parse(r.stdout) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext
+    expect(metin.indexOf('m-arac')).toBeGreaterThan(-1)
+    expect(metin.indexOf('m-arac'), 'rol kancaya geçmedi: sıra yalnız puana kaldı').toBeLessThan(metin.indexOf('DOSYA DERSI'))
+  })
+})
+
 describe('INV-SAGE-DERS-1 · capali sage dersi dokunulan dosyada gorunur', () => {
   it('⭐ASIL İDDİA — gercek veritabani: ILK dokunusta ders GORUNUR, IKINCIDE gorunmez, compact SONRASI tekrar gorunur', () => {
     const kok = depoKur()

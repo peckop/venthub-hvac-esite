@@ -39,7 +39,15 @@ try {
   const dbKok = anaKok()
   const kok = agacKoku(path.dirname(tamYol))
   const { satir } = require(path.join(__dirname, '..', '..', 'scripts', 'hijyen', 'sage-dosya-dersi.cjs'))
-  const metin = satir({ kok, dbKok, dosya: tamYol, oturum: girdi.session_id })
+  // ARC-164: pencerenin rolü (worktree ajan anahtarı) bilinirse kendi rolünün dersleri önce basılır.
+  let rol = ''
+  try {
+    const k = require(path.join(__dirname, '..', '..', 'scripts', 'board', 'pencere-kimligi.cjs'))
+    rol = k.rolAdi(k.agentAnahtari(girdi.cwd))
+  } catch {
+    /* rol bilinmiyor: sıra yalnız puan */
+  }
+  const metin = satir({ kok, dbKok, dosya: tamYol, oturum: girdi.session_id, rol })
   if (!metin) process.exit(0)
 
   // ARC-326: aynı dosya + aynı ders metni oturumda bir kez (metin değişirse ya da başka dosyaysa yeniden görünür).
