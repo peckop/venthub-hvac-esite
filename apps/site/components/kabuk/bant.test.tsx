@@ -19,8 +19,28 @@ const DILLER = ['tr', 'en'] as const
 const SAYFA = <main id="icerik">Sayfa gövdesi</main>
 const duzen = (lang: string) => VitrinDuzeni({ children: SAYFA, params: Promise.resolve({ lang }) })
 
+/**
+ * jsdom Tailwind yüklemez: kırılımın (`md`, 768px) görünürlük sınıfları sayfaya stil olarak yazılır. Rol sorguları ve axe
+ * gizli varyantı gerçek tarayıcıdaki gibi (display:none) dışlar.
+ */
+function kirilim(mobil: boolean) {
+  document.getElementById('kirilim')?.remove()
+  const stil = document.createElement('style')
+  stil.id = 'kirilim'
+  stil.textContent = mobil ? '.hidden{display:none}' : '.md\\:hidden{display:none}.hidden{display:none}.hidden.md\\:block{display:block}'
+  document.head.appendChild(stil)
+}
+
+/** Öğe ve atalarından hiçbiri display:none değil. */
+function gorunur(oge: Element): boolean {
+  for (let e: Element | null = oge; e; e = e.parentElement) if (getComputedStyle(e).display === 'none') return false
+  return true
+}
+const gorunenler = (kok: ParentNode, secici: string) => [...kok.querySelectorAll(secici)].filter(gorunur)
+
 /** `matchMedia` sahtesi: telefon sorgusu (max-width) `mobil`, geniş sorgu (min-width 1180) `genis`. */
 function ekran(mobil: boolean, genis = !mobil) {
+  kirilim(mobil)
   vi.stubGlobal('matchMedia', (sorgu: string) => ({
     matches: sorgu.includes('max-width') ? mobil : sorgu.includes('min-width') ? genis : false,
     media: sorgu,
@@ -31,6 +51,7 @@ function ekran(mobil: boolean, genis = !mobil) {
 
 beforeEach(() => {
   window.localStorage.clear()
+  kirilim(false)
 })
 afterEach(() => {
   cleanup()
@@ -50,7 +71,7 @@ describe('bant: sözlük', () => {
 describe('bant: gerçek vitrin düzeni (masaüstü)', () => {
   it.each(DILLER)('%s: axe 0, tek header ve footer, kabuk main üretmez, gezinme adlı', async (dil) => {
     const { container } = render(await duzen(dil))
-    expect(container.querySelectorAll('header')).toHaveLength(1)
+    expect(gorunenler(container, 'header')).toHaveLength(1)
     expect(container.querySelectorAll('footer')).toHaveLength(1)
     expect(container.querySelectorAll('main')).toHaveLength(1)
     expect(screen.getByRole('banner')).toBeTruthy()
@@ -185,6 +206,64 @@ describe('bant: hidrasyon (ilk istemci çıktısı sunucuyla aynı)', () => {
     const kok = await act(async () => hydrateRoot(kap, agac, { onRecoverableError: (e) => void hatalar.push(e) }))
     expect(hatalar).toEqual([])
     await act(async () => kok.unmount())
+  })
+})
+
+describe('bant: ilk çizim ekran genişliğine CSS ile uyar (TSR-106, başlık sıçraması)', () => {
+  const sunucuda = async () => {
+    const kap = document.createElement('div')
+    kap.innerHTML = renderToString(await duzen('tr'))
+    return kap
+  }
+  const telefonBasligi = (kap: Element) => kap.querySelector('.md\\:hidden > header')
+  const masaustuBasligi = (kap: Element) => kap.querySelector('.hidden.md\\:block > header')
+  const altCubuk = (kap: Element) => kap.querySelector(`.md\\:hidden > nav[aria-label="${sozluk('tr')['ds.tab-menu']}"]`)
+
+  it('sunucu çıktısında telefon başlığı (48px, ikinci katsız) ve alt sekme çubuğu zaten var', async () => {
+    const kap = await sunucuda()
+    const telefon = telefonBasligi(kap)
+    expect(telefon?.getAttribute('style')).toContain('min-height:48px')
+    expect(telefon?.parentElement?.querySelector('nav')).toBeNull()
+    expect(masaustuBasligi(kap)?.getAttribute('style')).toContain('min-height:74px')
+    expect(altCubuk(kap)).toBeTruthy()
+    expect(kap.querySelectorAll('header')).toHaveLength(2)
+  })
+
+  it('alt sekme bağlantıları hidrasyondan önce de gerçek adrese gider', async () => {
+    const hrefler = [...(altCubuk(await sunucuda())?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('href') ?? '')
+    expect(hrefler.length).toBe(4)
+    expect(hrefler.filter((h) => h !== '/tr' && !h.startsWith('/tr/'))).toEqual([])
+  })
+
+  it.each([
+    ['390', true, false],
+    ['1280', false, true],
+  ])('%spx: hidrasyon görünen başlığı ve alt çubuğu değiştirmez; tek başlık görünür', async (_ad, mobil, genis) => {
+    const agac = await duzen('tr')
+    const kap = document.createElement('div')
+    kap.innerHTML = renderToString(agac)
+    document.body.appendChild(kap)
+    ekran(mobil, genis)
+    const gorunenCikti = () =>
+      gorunenler(kap, 'header, nav[aria-label]')
+        .map((e) => e.outerHTML)
+        .join('')
+    const once = gorunenCikti()
+    const hatalar: unknown[] = []
+    vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => void hatalar.push(a[0]))
+    const kok = await act(async () => hydrateRoot(kap, agac, { onRecoverableError: (e) => void hatalar.push(e) }))
+    expect(hatalar).toEqual([])
+    expect(gorunenCikti()).toBe(once)
+    expect(gorunenler(kap, 'header')).toHaveLength(1)
+    await act(async () => kok.unmount())
+  })
+
+  it('☰ tek bir tam ekran menü kurar', async () => {
+    ekran(true)
+    const { container } = render(await duzen('tr'))
+    fireEvent.click(screen.getByRole('button', { name: sozluk('tr')['t.menu-2'] }))
+    await waitFor(() => expect(screen.getByRole('dialog', { name: sozluk('tr')['js.MENÜ'] })).toBeTruthy())
+    expect(container.querySelectorAll('[role="dialog"]')).toHaveLength(1)
   })
 })
 
