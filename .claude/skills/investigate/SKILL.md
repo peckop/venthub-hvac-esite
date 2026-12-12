@@ -1,9 +1,6 @@
 ---
 name: investigate
-description: Bir arızanın KÖK SEBEBİNİ hipotez-çürütme disipliniyle bulur; kök sebep
-  bulunmadan düzeltme yazılmaz. Kırmızı test, 500, "dün çalışıyordu", sahte bulgu
-  şüphesi gibi durumlarda kullanın. Düzeltme uygulamak, kod yazmak ya da PR açmak
-  için KULLANMAYIN — bu skill teşhis eder, tedavi etmez.
+description: "Yalnız TEŞHİS: \"sadece sebebini söyle\", \"kök sebebi bul ama dokunma\", \"teşhis et\", sahte bulgu şüphesi. Hipotez çürütür, kodu değiştirmez. Düzeltme de istenen bozukluk debugging işidir."
 category: audit
 metadata:
   triggers:
