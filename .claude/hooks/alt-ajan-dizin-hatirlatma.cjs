@@ -14,15 +14,20 @@ const YAZAN = /(^$|-uygulayici$|^general-purpose$|^claude$|^fork$)/
 function uyari(girdi) {
   const g = (girdi && girdi.tool_input) || {}
   if (girdi.tool_name !== 'Agent' || !YAZAN.test(String(g.subagent_type || ''))) return null
-  if (g.isolation === 'worktree') return null // kendi ağacını alır
   const metin = String(g.prompt || '').toLocaleLowerCase('tr')
-  const dizin = /çalışma dizini|depo dizini|show-toplevel/.test(metin)
-  const dal = /\bdal[ıa]?\b|show-current|branch/.test(metin)
+  if (/salt[ -]okuma/.test(metin)) return null // yazmayacak görev
+  // worktree yalnız dizini karşılar: ARC-120'de ayrı ağaç yanlış daldan açıldı, dal yine istenir.
+  // Yol da dizindir (son 7 günde "dizin yok" denen çağrıların çoğunda mutlak yol zaten vardı).
+  const dizin =
+    g.isolation === 'worktree' ||
+    /çalışma (dizini|ağacı)|depo dizini|worktree|show-toplevel|cwd|[a-z]:[\\/][^\s"'`]*(venthub|vh-|worktrees)/.test(metin)
+  const dal = /(^|[^a-zçğıöşü])dal(ı|a|da|dan|ın|ında)?(?![a-zçğıöşü])|show-current|branch/.test(metin)
   if (dizin && dal) return null
+  // PreToolUse bağlamı araç sonucuyla birlikte görünür: ajan açılmıştır, metin buna göre konuşur.
   return (
-    'ALT AJAN: görev metninde ' + [dizin ? null : 'çalışma dizini', dal ? null : 'dal'].filter(Boolean).join(' ve ') +
-    ' yok. Ekle: "çalışma dizini: <yol>, dal: <ad>; işe başlamadan git rev-parse --show-toplevel ve git branch --show-current ' +
-    'ile doğrula, uymuyorsa dur ve açana yaz" (ARAC-kurallar 7).'
+    'ALT AJAN: az önceki görev metninde ' + [dizin ? null : 'çalışma dizini', dal ? null : 'dal'].filter(Boolean).join(' ve ') +
+    ' yoktu. Ajan sürüyorsa SendMessage ile gönder; sonraki görev metnine ekle: "çalışma dizini: <yol>, dal: <ad>; işe başlamadan ' +
+    'git rev-parse --show-toplevel ve git branch --show-current ile doğrula, uymuyorsa dur ve açana yaz" (ARAC-kurallar 7).'
   )
 }
 
