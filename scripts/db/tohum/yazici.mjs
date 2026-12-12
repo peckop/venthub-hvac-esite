@@ -3,29 +3,36 @@
  * URN-188 D5 — adres tohumunu GÖLGE veritabanına yazar (`katalog_yukle`, M2). Saf satır üreticisi `adres-tohum.mjs`'tedir;
  * burada yalnız: iki KAPI, kimlik çözümü, parçalama ve "önce kuru koşu, sonra yazım".
  *
- * Kullanım (gölge zaten kuruluysa; kurarken `golge-kur.mjs --tohum`):
+ * Kullanım (gölge zaten kuruluysa; kurarken `golge-kur.mjs --tohum`). YALNIZ Docker kipi vardır:
  *   node scripts/db/tohum/yazici.mjs --konteyner <docker-konteyneri> --ad <golge-veritabani> [--kuru] [--kiraci <uuid>]
- *   node scripts/db/tohum/yazici.mjs --url <yerel-baglanti-adresi> [--kuru]     (psql gerekir)
- * Çıkış: 0 = yazıldı (ya da --kuru ile doğrulandı) · 1 = veri reddedildi (kuru koşu ya da yazım) · 2 = kapı REDDETTİ ya da ÖLÇÜLEMEDİ
- * (Docker/psql yok, konteyner ayakta değil). `golge-kur.mjs` sözleşmesiyle aynı: 2, "atlanmış" ile aynı şey DEĞİLDİR.
+ * ⛔ URL kipi YOKTUR (kaldırıldı): `--url` açık bir ret ve çıkış 2 verir. Sebep: libpq bağlantı adresindeki `#` ve sorgu
+ * parçalarını parametre okur ve ana makineyi ezebilir; adres süzmek bu sınıfı kapatamadı (doğrulayıcı, 12 Aralık: `...@localhost/golge_x#?host=<uzak>`
+ * kapıdan geçiyordu). `docker exec` bağlantısı konteynerin kendi unix soketidir: uzak ana makine kavramı yoktur.
+ * Çıkış: 0 = TÜM satırlar yazıldı (ya da --kuru ile TÜM satırlar doğrulandı) · 1 = veri reddedildi (kuru koşu ya da yazım) ·
+ * 2 = kapı REDDETTİ, ÖLÇÜLEMEDİ (Docker yok, konteyner ayakta değil) ya da --kuru KISMEN doğruladı. `golge-kur.mjs` sözleşmesiyle
+ * aynı: 2, "atlanmış" ile aynı şey DEĞİLDİR.
+ * ⚠ --kuru boş gölgede KISMİDİR: kategori, aile ve model satırları ebeveyn kimliği ister ve kuru koşu yazmadığı için kimlik
+ * çıkmaz; o adımlar "atlandi" sayılır ve çıktı "KISMI: x/y satir doğrulandı" der. Kısmi doğrulama TAM doğrulama değildir:
+ * çıkış 2 (ölçemedi sınıfı). 0 yalnız her satırın doğrulandığı koşuya aittir (ör. tohum bir kez yazıldıktan sonraki --kuru).
  *
  * ══════════════════════════════════════════════════════════════════════════════
  * İKİ KAPI (ikisi de HİÇBİR SQL koşmadan önce)
  * ══════════════════════════════════════════════════════════════════════════════
  * 1. KİRACI: `p_tenant_id` yalnız varsayılan kiracı olabilir. Sebep: anon vitrin okuması `jwt_tenant_id()` ile kiracı
  *    süzer ve claim yokken varsayılan kiracıya düşer (M1); başka kiracıya yazılan satır SESSİZCE boş vitrin verir.
- * 2. BAĞLANTI: yalnız yerel gölge. URL ise ana makine döngü adresi (localhost, 127.0.0.1, [::1], *.localhost) olmalı;
- *    libpq'nin ana makineyi ezen sorgu parametreleri (host, hostaddr, service...) ve çoklu ana makine reddedilir.
- *    Veritabanı adı gölge adı olmalı (adında "golge" geçer; postgres, _supabase, şablonlar REDDEDİLİR). Docker kipinde
- *    konteyner adı bayrak olamaz. supabase.co, havuz uç noktası ve prod ref ayrıca adıyla reddedilir (allowlist zaten yeterli;
- *    ileti nedeni açık yazsın diye).
+ * 2. BAĞLANTI: yalnız yerel gölge, Docker kipi. Veritabanı adı gölge adı olmalı (adında "golge" geçer; postgres, _supabase,
+ *    şablonlar REDDEDİLİR); konteyner adı bayrak olamaz.
  *
  * ══════════════════════════════════════════════════════════════════════════════
  * ⚠ PAKET YAZICI `durum` VE `sira` YAZAMAZ (M2: panel kolonları) -> tohum satırları TASLAK doğar. Anon vitrin okuması
  * yalnız `durum = 'yayinda'` satırı görür; tohum yazıldı diye vitrin DOLMAZ. Yayına alma panel yolu ve kardeş tablolar
  * (model görseli, seri-uygulama etiketi) ister; bu dilimin işi değil.
- * ⚠ `service_role` claim'i oturum ayarıyla (`request.jwt.claims`) verilir: bu SADECE gölgede anlamlıdır; kapı 2 bunu
- *   canlıya karşı kullanılamaz kılar.
+ * ⚠ GÖLGEDE `auth.role()` claim OKUMAZ (`supabase/baselines/00_golge_onsoz.sql`: NULL dönen stub) ve M2 kapısı
+ * (`katalog_yetki_coz`) `coalesce(auth.role(), '')` ister. Bu yüzden iki kapıdan SONRA, yazımdan ÖNCE `authRolSql()`
+ * koşar: `request.jwt.claims` içindeki `role`ü okuyan bir yerine koyma (emsal: docs/audits/ktl141-paket-kuru-kosu-2026-12-10.md).
+ * Canlıya yol AÇILMAZ: ifade `current_database()` adında "golge" geçmiyorsa İSTİSNA fırlatır ve yalnız gölge önsözünün
+ * NULL stub'ını (ya da hiç tanımsız fonksiyonu) değiştirir; gerçek Supabase `auth.role()` fonksiyonuna dokunmaz. Gölgede
+ * kalıcıdır (idempotent); claim verilmeyen oturumda eskisi gibi NULL döner.
  */
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
@@ -51,8 +58,6 @@ const UUID_DESENI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 const VERITABANI_DESENI = /^[a-z_][a-z0-9_]{0,62}$/
 const KONTEYNER_DESENI = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/
 const KORUMALI_VERITABANLARI = new Set(['postgres', '_supabase', 'template0', 'template1'])
-const YEREL_ANA_MAKINELER = new Set(['localhost', '127.0.0.1', '[::1]'])
-const IZINLI_SORGU = new Set(['sslmode', 'connect_timeout', 'application_name'])
 
 export class KapiHatasi extends Error {
   constructor(mesaj) {
@@ -91,40 +96,17 @@ function golgeAdiKapisi(ad) {
   return ad
 }
 
-function urlKapisi(url) {
-  let u
-  try {
-    u = new URL(url)
-  } catch {
-    throw new KapiHatasi('baglanti kapisi: URL ayristirilamadi')
+/**
+ * Hedef yalnız yerel gölge, Docker kipi: `{konteyner, veritabani}`. URL kipi KALDIRILDI: `url` anahtarı HER değerle
+ * (boş dize ve undefined değerli anahtar dahil) reddedilir; kapı çıktısı (`{tur:'docker', konteyner, veritabani}`)
+ * kendi kendine geri verilebilir (idempotent), bu yüzden `tur` yok sayılır.
+ */
+export function baglantiKapisi(hedef = {}) {
+  if (Object.hasOwn(hedef, 'url')) {
+    throw new KapiHatasi('baglanti kapisi: URL kipi YOK (kaldirildi: libpq `#` ve sorgu parcalariyla ana makineyi ezebilir); yalniz --konteyner ve --ad')
   }
-  if (u.protocol !== 'postgres:' && u.protocol !== 'postgresql:') throw new KapiHatasi(`baglanti kapisi: sema postgres/postgresql degil: ${u.protocol}`)
-  const ana = u.hostname.toLowerCase()
-  if (/supabase\.(co|com|net|in)$/.test(ana) || /pooler/.test(ana) || /^db\.[a-z]{20}\./.test(ana)) {
-    throw new KapiHatasi(`baglanti kapisi: CANLI Supabase ana makinesi reddedildi: ${ana}`)
-  }
-  if (!YEREL_ANA_MAKINELER.has(ana) && !ana.endsWith('.localhost')) {
-    throw new KapiHatasi(`baglanti kapisi: ana makine yerel degil: ${JSON.stringify(ana).slice(0, 80)}`)
-  }
-  for (const anahtar of u.searchParams.keys()) {
-    if (!IZINLI_SORGU.has(anahtar)) throw new KapiHatasi(`baglanti kapisi: sorgu parametresi izinli degil (ana makineyi ezebilir): ${anahtar}`)
-  }
-  let ad
-  try {
-    ad = decodeURIComponent(u.pathname.replace(/^\//, ''))
-  } catch {
-    throw new KapiHatasi('baglanti kapisi: veritabani adi cozulemedi')
-  }
-  return { tur: 'url', url: u.href, veritabani: golgeAdiKapisi(ad) }
-}
-
-/** Hedef yalnız yerel gölge olabilir. `{url}` ya da `{konteyner, veritabani}`; ikisi birden belirsizdir. */
-export function baglantiKapisi({ url, konteyner, veritabani } = {}) {
-  if (url !== undefined && (konteyner !== undefined || veritabani !== undefined)) {
-    throw new KapiHatasi('baglanti kapisi: url ile konteyner/veritabani birlikte verilemez')
-  }
-  if (url !== undefined) return urlKapisi(url)
-  if (konteyner === undefined && veritabani === undefined) throw new KapiHatasi('baglanti kapisi: hedef yok (--konteyner ve --ad ya da --url)')
+  const { konteyner, veritabani } = hedef
+  if (konteyner === undefined && veritabani === undefined) throw new KapiHatasi('baglanti kapisi: hedef yok (--konteyner ve --ad)')
   if (typeof konteyner !== 'string' || !KONTEYNER_DESENI.test(konteyner)) {
     throw new KapiHatasi(`baglanti kapisi: konteyner adi gecersiz: ${JSON.stringify(String(konteyner)).slice(0, 80)}`)
   }
@@ -158,23 +140,41 @@ export function dockerArgumanlari({ konteyner, veritabani }) {
   return ['exec', '-i', konteyner, 'psql', '-U', 'postgres', '-d', veritabani, '-v', 'ON_ERROR_STOP=1', '-At', '-q']
 }
 
-/** libpq'nin ana makineyi dışarıdan değiştirebilen ortam değişkenleri temizlenir (URL kipinde). */
-export function temizPsqlOrtami(env) {
-  const kopya = { ...env }
-  for (const ad of ['PGHOST', 'PGHOSTADDR', 'PGSERVICE', 'PGSERVICEFILE', 'PGPASSFILE']) delete kopya[ad]
-  return kopya
-}
-
-export function urlArgumanlari(url) {
-  return ['--dbname', url, '-v', 'ON_ERROR_STOP=1', '-At', '-q']
-}
-
+/** Kapıdan geçmiş Docker hedefi için koşucu. Başka tür hedef yoktur (URL kipi kaldırıldı). */
 export function kosucuOlustur(baglanti) {
-  if (baglanti.tur === 'docker') return (sql) => calistir('docker', dockerArgumanlari(baglanti), sql, process.env)
-  return (sql) => calistir('psql', urlArgumanlari(baglanti.url), sql, temizPsqlOrtami(process.env))
+  if (baglanti.tur !== 'docker') throw new KapiHatasi(`baglanti kapisi: koşucu yalniz docker hedefi icin: ${String(baglanti.tur)}`)
+  return (sql) => calistir('docker', dockerArgumanlari(baglanti), sql, process.env)
 }
 
 // ── SQL ÜRETİMİ (kimlikler allowlist'ten, değerler yalnız doğrulanmış kiracı uuid'si ve dolar-etiketli JSON) ─────────────
+/**
+ * Gölgede `auth.role()` yerine koyma (B1). Gölge önsözü (supabase/baselines/00_golge_onsoz.sql) `auth.role()`ü NULL dönen
+ * stub olarak tanımlar; M2 kapısı `coalesce(auth.role(), '')` ister, bu yüzden `request.jwt.claims` ayarı tek başına işe
+ * yaramaz. Üç koruma, hepsi SQL İÇİNDE (koşucu yanlış hedefe bağlansa bile): (1) `current_database()` adında "golge" yoksa
+ * İSTİSNA; (2) yalnız önsözün NULL stub'ı (ya da hiç tanımsız) değiştirilir, gerçek Supabase fonksiyonuna dokunulmaz;
+ * (3) yalnız `auth.role()`: başka nesne yok. İki kapıdan SONRA koşar; canlıya yol açmaz.
+ */
+export function authRolSql() {
+  return (
+    `do $tohum_auth$\n` +
+    `declare\n` +
+    `  v_kaynak text;\n` +
+    `begin\n` +
+    `  if current_database() !~ 'golge' then\n` +
+    `    raise exception 'tohum: auth.role() yerine koyma yalniz golge veritabaninda (su an: %)', current_database() using errcode = '42501';\n` +
+    `  end if;\n` +
+    `  select p.prosrc into v_kaynak from pg_proc p join pg_namespace n on n.oid = p.pronamespace\n` +
+    `   where n.nspname = 'auth' and p.proname = 'role' and p.pronargs = 0;\n` +
+    `  if v_kaynak is null or v_kaynak ~ 'null::text' then\n` +
+    `    create or replace function auth.role() returns text language sql stable as $tohum_rol$\n` +
+    `      select nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'\n` +
+    `    $tohum_rol$;\n` +
+    `  end if;\n` +
+    `end\n` +
+    `$tohum_auth$;\n`
+  )
+}
+
 const kiraciSql = (kiraci) =>
   `insert into public.tenants (id, name, subdomain, is_active) values ('${kiraci}', 'Default Tenant', 'default', true) on conflict (id) do nothing;\n`
 
@@ -249,9 +249,10 @@ function redAyrintisi(tablo, rapor, evre) {
  */
 export function tohumuYaz({ adimlar, kiraci, kosucu, baglanti, yaz = true, parcaBoyu = PARCA_BOYU }) {
   const k = kiraciKapisi(kiraci)
-  if (baglanti !== undefined) baglantiKapisi(baglanti)
+  baglantiKapisi(baglanti) // hedef ZORUNLU: kapı çıktısı kendi kendine geri verilebilir (docker kipinde idempotent)
   onDogrula(adimlar)
 
+  kosucu(authRolSql()) // iki kapıdan SONRA, ilk katalog_yukle'den ÖNCE (B1)
   kosucu(kiraciSql(k))
   const tablolar = []
   for (const adim of adimlar) {
@@ -284,12 +285,42 @@ export function tohumuYaz({ adimlar, kiraci, kosucu, baglanti, yaz = true, parca
   return { tablolar, yazildi: yaz }
 }
 
-/** adres.json -> satırlar -> kapılar -> yaz. `golge-kur.mjs --tohum` ve CLI bunu çağırır. */
-export function tohumuGolgeyeYaz({ kok = process.cwd(), kiraci = VARSAYILAN_KIRACI, yaz = true, ...hedef }) {
+/**
+ * adres.json -> satırlar -> kapılar -> yaz. `golge-kur.mjs --tohum` ve CLI bunu çağırır. `kosucu` yalnız sınama içindir
+ * (sahte veritabanı); verilmezse kapıdan geçen Docker hedefi için gerçek koşucu kurulur.
+ */
+export function tohumuGolgeyeYaz({ kok = process.cwd(), kiraci = VARSAYILAN_KIRACI, yaz = true, kosucu, ...hedef }) {
   const { kiraci: k, baglanti } = tohumOnKapi({ kiraci, ...hedef })
   const uretim = tohumSatirlari(adresJsonOku(kok))
-  const sonuc = tohumuYaz({ adimlar: uretim.adimlar, kiraci: k, kosucu: kosucuOlustur(baglanti), baglanti, yaz })
+  const sonuc = tohumuYaz({ adimlar: uretim.adimlar, kiraci: k, kosucu: kosucu ?? kosucuOlustur(baglanti), baglanti, yaz })
   return { ...sonuc, rapor: uretim.rapor }
+}
+
+/**
+ * Doğrulama kapsamı: kaç satır gerçekten doğrulandı/yazıldı, kaç satır ATLANDI (ebeveyn kimliği olmadığı için kuru koşuda
+ * doğrulanamadı). `tam` = atlanan yok. Kısmi doğrulama TAM doğrulama değildir.
+ */
+export function kapsam({ tablolar }) {
+  const toplam = tablolar.reduce((t, x) => t + x.toplam, 0)
+  const atlanan = tablolar.filter((x) => x.atlandi).reduce((t, x) => t + x.toplam, 0)
+  return { toplam, dogrulanan: toplam - atlanan, atlanan, tam: atlanan === 0 }
+}
+
+/** Başlık satırı: YAZILDI · KURU KOSU TAMAM (x/x) · KURU KOSU KISMI (x/y). Çıkış kodu: tam ise 0, kısmi ise 2. */
+export function baslikSatiri(sonuc) {
+  const { toplam, dogrulanan, atlanan, tam } = kapsam(sonuc)
+  if (sonuc.yazildi) return `YAZILDI (${dogrulanan}/${toplam} satir)`
+  return tam
+    ? `KURU KOSU TAMAM: ${dogrulanan}/${toplam} satir dogrulandi`
+    : `KURU KOSU KISMI: ${dogrulanan}/${toplam} satir dogrulandi, ${atlanan} satir ATLANDI (ebeveyn kimligi veritabaninda yok; tam dogrulama icin once yazim)`
+}
+
+/**
+ * Çıkış kodu: 0 yalnız TÜM satırlar yazıldı ya da doğrulandı ise. Kısmi kuru koşu 2'dir ("ölçemedi" sınıfı; golge-kur.mjs
+ * sözleşmesi: 2, "atlanmış" ile aynı şey DEĞİLDİR): çıkış 0 görüp "tohum doğrulandı" sanmak yanlış güvence verirdi.
+ */
+export function cikisKodu(sonuc) {
+  return kapsam(sonuc).tam ? 0 : 2
 }
 
 /** Okunur özet satırları (konsol). */
@@ -304,7 +335,11 @@ export function ozetSatirlari({ tablolar, yazildi, rapor }) {
     `  YER TUTUCU: marka.ad ${y.markaAd.length} (kod) · kategori.ad_tr ${y.kategoriAd.length} (kod) · seri.ad_tr ${y.aileAd} (kod) · model.ad_tr ${y.modelAd} (sku) · seri.kategori -> ${y.kategoriSatiri ?? '-'} ${y.aileKategori.length} seri`,
   )
   for (const a of rapor.atlanan) satirlar.push(`  URETILEMEDI: ${a.tablo} ${a.anahtar} — ${a.neden}`)
-  satirlar.push(yazildi ? '  ⚠ satirlar TASLAK doner (durum/sira panel kolonu): anon vitrin okumaz' : '  kuru kosu: hicbir satir yazilmadi')
+  satirlar.push(
+    yazildi
+      ? '  ⚠ satirlar TASLAK doner (durum/sira panel kolonu): anon vitrin okumaz'
+      : '  kuru kosu: KATALOG satiri yazilmadi. Golgede EKLENEN: tenants kiraci satiri (idempotent) ve auth.role() yerine koyma (yalniz onsoz stub\'i varsa)',
+  )
   return satirlar
 }
 
@@ -316,12 +351,14 @@ function main(argv) {
     return argv[i].includes('=') ? argv[i].split('=').slice(1).join('=') : argv[i + 1]
   }
   const kok = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
-  const hedef = arg('url') !== undefined ? { url: arg('url') } : { konteyner: arg('konteyner'), veritabani: arg('ad') }
+  // `--url` (her biçimiyle) kapıya olduğu gibi iletilir: kapı URL kipini açıkça REDDEDER (çıkış 2).
+  const urlVar = argv.some((x) => x === '--url' || x.startsWith('--url='))
+  const hedef = urlVar ? { url: arg('url') } : { konteyner: arg('konteyner'), veritabani: arg('ad') }
   try {
     const sonuc = tohumuGolgeyeYaz({ kok, kiraci: arg('kiraci') ?? VARSAYILAN_KIRACI, yaz: !argv.includes('--kuru'), ...hedef })
-    console.log(`adres-tohum: ${sonuc.yazildi ? 'YAZILDI' : 'KURU KOSU TAMAM'}`)
+    console.log(`adres-tohum: ${baslikSatiri(sonuc)}`)
     for (const s of ozetSatirlari(sonuc)) console.log(s)
-    process.exit(0)
+    process.exit(cikisKodu(sonuc))
   } catch (e) {
     const mesaj = e instanceof Error ? e.message : String(e)
     if (e instanceof KapiHatasi) {
