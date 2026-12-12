@@ -328,8 +328,8 @@ DB'de tetik/DEFINER davranışı:
 
 | Ad | İçerik | Gerektiği dalga (birleşmesi bu dalganın başından önce) |
 |---|---|---|
-| ERP-0 | iletişim formu RPC'si (uzunluk + hız sınırı, ALT-173), ürün durumu değişince site haritası etiketi tetiği (SEO-68) | Dalga 1 sonu (Ürün'ün Dalga 3 formu ve Dalga 4 haritası buna dayanır; söz Dalga 1 içinde alınır) |
-| Katalog M3 (taslak §6) | katalog tablolarının imzalı webhook tetikleri | Dalga 2 (Ürün katalog sayfaları) |
+| ERP-0 | iletişim formu RPC'si (uzunluk + hız sınırı, ALT-173) ve `contact_messages.tenant_id`; site haritası tetiği (SEO-68) **M3'e taşındı** (OPS kararı, 12 Aralık 2026: `handle_supabase_webhook` adresi eski siteyi gösteriyor, katalog taslağı tetiği handler ve toplu yükleme sonrasına bağlıyor) | Dalga 1 sonu (Ürün'ün Dalga 3 formu ve Dalga 4 haritası buna dayanır; söz Dalga 1 içinde alınır) |
+| Katalog M3 (taslak §6) | katalog tablolarının imzalı webhook tetikleri; `katalog_model` durum/adres değişince site haritası etiketi (SEO-68, ERP-0'dan taşındı) ve webhook adresinin yeni siteye geçişi aynı migration'da | Dalga 2 (Ürün katalog sayfaları) |
 | ERP-1 | yetki (`tenant_roles`, `role_permissions`, `tenant_modules`, karar yardımcısı), cari, proje/yer, ayar/tercih | Dalga 2 (Admin cari, panel yetkisi) |
 | ERP-2 | stok (depo, hareket, rezervasyon, sayım), teklif_urunu, teklif/sipariş genişletmesi | Dalga 2 (PanelStok, PanelTeklif) |
 | ERP-3 | belge (irsaliye…servis), ön muhasebe, gelen_efatura, aktivite, fırsat | Dalga 3 |

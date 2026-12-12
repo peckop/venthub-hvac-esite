@@ -31,8 +31,10 @@
 --     IP başına hız sınırı 5 istek / 600 sn (PT429 → HTTP 429). Sayaç doğrulamalardan SONRA artar (geçersiz istek kova yemez).
 --
 -- SÖZLEŞME (yeni site formu): çağrı TARAYICIDAN anon istemciyle yapılır. Sunucudan (server action) çağrılırsa bütün ziyaretçiler
--- sunucunun IP'siyle tek kovaya düşer. IP kaynağı sırası: cf-connecting-ip → x-real-ip → x-forwarded-for'un SON öğesi (ilk öğeyi
--- istemci yazar; emsal supabase/functions/quote-request-guest/index.ts:196-209). Başlık yoksa anahtar 'bilinmeyen' (paylaşılan kova).
+-- sunucunun IP'siyle tek kovaya düşer. IP kaynağı sırası: cf-connecting-ip → x-forwarded-for'un SON öğesi (ilk öğeyi istemci yazar;
+-- emsal supabase/functions/quote-request-guest/index.ts:196-209). x-real-ip kullanılmaz (vekilin ezdiği ölçülmedi).
+-- Başlık yoksa anahtar 'bilinmeyen' (paylaşılan kova). Kiracıya göre küresel tavan YOK (OPS kararı 12 Aralık 2026: anonim
+-- ziyaretçilerin hepsi varsayılan kiracıda tek kova olur, taklitle form herkese kapanırdı); birleştirme sonrası ölçüm koşulu aşağıda.
 -- Kova anahtarında ham IP saklanmaz: md5(kiracı + ip) (rate_limits kişisel veri tutmaz).
 -- ⚠Ölçülemeyen: cf-connecting-ip'in PostgREST request.headers'a ulaştığı; birleştirme sonrası ilk gönderimde rate_limits anahtarı
 -- service_role ile okunarak ölçülür ('bilinmeyen' kovası doluyorsa başlık gelmiyordur).
@@ -191,14 +193,12 @@ begin
     raise exception 'alan uzunlugu siniri asildi' using errcode = '22001';
   end if;
 
-  -- İstemci IP'si: cf-connecting-ip → x-real-ip → x-forwarded-for'un SON öğesi. Boş ya da bozuk başlık güvenle atlanır.
+  -- İstemci IP'si: cf-connecting-ip → x-forwarded-for'un SON öğesi. Boş ya da bozuk başlık güvenle atlanır.
+  -- x-real-ip KULLANILMAZ: Supabase vekilinin onu ezdiği ölçülmedi, istemci yazabilir (güvenlik taraması 12 Aralık 2026).
   v_ham := nullif(current_setting('request.headers', true), '');
   if v_ham is not null and pg_catalog.pg_input_is_valid(v_ham, 'jsonb') then
     v_basliklar := v_ham::jsonb;
     v_ip := nullif(btrim(v_basliklar ->> 'cf-connecting-ip'), '');
-    if v_ip is null then
-      v_ip := nullif(btrim(v_basliklar ->> 'x-real-ip'), '');
-    end if;
     if v_ip is null then
       v_ip := nullif(btrim(pg_catalog.split_part(coalesce(v_basliklar ->> 'x-forwarded-for', ''), ',', -1)), '');
     end if;
