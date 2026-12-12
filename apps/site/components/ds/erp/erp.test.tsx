@@ -65,6 +65,50 @@ describe('CommandPalette', () => {
   })
 })
 
+describe('CommandPalette yerleşim ölçümü', () => {
+  function kutuKur() {
+    const b = document.createElement('button')
+    b.setAttribute('aria-keyshortcuts', 'Control+K')
+    document.body.appendChild(b)
+    const olc = vi.spyOn(b, 'getBoundingClientRect').mockReturnValue({ width: 200, height: 30, top: 10, bottom: 40, left: 700, right: 900, x: 700, y: 10, toJSON: () => ({}) })
+    return { b, olc }
+  }
+  afterEach(() => { document.body.querySelectorAll('[aria-keyshortcuts]').forEach((e) => e.remove()) })
+
+  it('kapalıyken ölçmez; açılışta ölçer ve pencere kutunun altına oturur', () => {
+    const { olc } = kutuKur()
+    const { rerender } = render(<CommandPalette acik={false} bos={GRUPLAR} metin={METIN} />)
+    expect(olc).toHaveBeenCalledTimes(0)
+    rerender(<CommandPalette acik bos={GRUPLAR} metin={METIN} />)
+    expect(olc.mock.calls.length).toBeGreaterThan(0)
+    const katman = screen.getByRole('dialog') as HTMLElement
+    // jsdom var() içeren padding kısayolunu ayrıştırmaz; yazılan değer style özniteliğinden okunur
+    expect(katman.getAttribute('style')).toContain('padding: 46px ' + Math.max(16, Math.round(window.innerWidth - 900)) + 'px')
+  })
+
+  it('aynı proplarla yeniden çizim fazladan ölçüm üretmez', () => {
+    const { olc } = kutuKur()
+    const { rerender } = render(<CommandPalette acik bos={GRUPLAR} metin={METIN} />)
+    const n = olc.mock.calls.length
+    for (let k = 0; k < 5; k++) rerender(<CommandPalette acik bos={GRUPLAR} metin={METIN} yerTutucu={'Ara ' + k} />)
+    expect(olc.mock.calls.length).toBe(n)
+  })
+
+  it('acik ya da mobil değişince yeniden ölçer; mobilde ölçmez', () => {
+    const { olc } = kutuKur()
+    const { rerender } = render(<CommandPalette acik bos={GRUPLAR} metin={METIN} />)
+    const n1 = olc.mock.calls.length
+    rerender(<CommandPalette acik={false} bos={GRUPLAR} metin={METIN} />)
+    rerender(<CommandPalette acik bos={GRUPLAR} metin={METIN} />)
+    expect(olc.mock.calls.length).toBeGreaterThan(n1)
+    const n2 = olc.mock.calls.length
+    rerender(<CommandPalette acik mobil bos={GRUPLAR} metin={METIN} />)
+    expect(olc.mock.calls.length).toBe(n2)
+    rerender(<CommandPalette acik bos={GRUPLAR} metin={METIN} />)
+    expect(olc.mock.calls.length).toBeGreaterThan(n2)
+  })
+})
+
 describe('Timeline', () => {
   const ADIMLAR = [
     { id: 'a', ad: 'Talep', durum: 'tamam' as const },
