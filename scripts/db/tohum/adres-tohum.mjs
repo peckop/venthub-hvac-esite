@@ -6,10 +6,26 @@
  * NE ÜRETİR
  * ══════════════════════════════════════════════════════════════════════════════
  * `[{ tablo, satirlar }]` — FK sırasıyla: marka -> kategori (kademe başına ayrı adım) -> kategori bağlantısı -> üst aile
- * -> aile (seri) -> model. Satırlar yalnız PAKET yazıcının yazabildiği kolonları taşır (M2 `katalog_tablo_kurali`);
+ * -> uygulama alanı -> aile (seri) -> seri-uygulama etiketi -> model -> model görseli. Satırlar yalnız PAKET yazıcının
+ * yazabildiği kolonları taşır (M2 `katalog_tablo_kurali`);
  * `durum`, `sira`, `id`, `tenant_id` hiçbir satırda yoktur: paket satırı `taslak` doğar (panel kolonu), kiracı
  * yalnız `p_tenant_id` parametresinden gelir. Ebeveyne bağlanan kolonlar `{ $ref: <tablo>, anahtar: [<kod>] }` taşır;
  * yazıcı bunları veritabanı kimliğine çevirir (`id` sistem kolonudur, istemci veremez).
+ *
+ * ══════════════════════════════════════════════════════════════════════════════
+ * D6 — YAYINA ALMA İÇİN EK SATIRLAR (YALNIZ GÖLGE; gerçek değerler Katalog paketinden gelecek)
+ * ══════════════════════════════════════════════════════════════════════════════
+ * Yayına geçişin M1/M2 ön koşulları (taslakta gerekmez, yayında şart): `ad_en` (kategori, seri, model, uygulama alanı),
+ * seri için uygulama etiketi (`katalog_aile_uygulama`, M2 satır 474), model için görsel (`katalog_model_gorsel`, satır 496).
+ * OPS kararları (12 Aralık, URN-188 D6):
+ *   1. ad_en yer tutucu: model = SKU, seri = seri kodu (ad_tr'deki yer tutucuyla aynı); kategori = mevcut EN ad, yoksa kod.
+ *   2. Her seri TEK yer tutucu uygulama alanına bağlanır (kod `tohum-yer-tutucu`; ad_tr ve ad_en'de "YER TUTUCU" yazar).
+ *      adres.json `uygulama.bina` kayıtları gerçek alan olarak ayrıca yazılır ama seri eşlemesi yalnız yer tutucuyadır.
+ *   3. foto_turu: seri-foto -> 'seri', model-foto -> 'model', boş -> 'model'.
+ *   4. Görseli olmayan model için görsel satırı YAZILMAZ (görsel uydurulmaz); o model taslak kalır.
+ *   5. `tohum-yer-tutucu` kategorisi ve ona bağlı seriler/modeller taslak kalır (`yayinPlani` bunları dışarıda bırakır).
+ * ⛔ Bu değerler (kod `tohum-yer-tutucu`, ad "YER TUTUCU") canlıya yazan hiçbir yüzeyde bulunamaz:
+ * `src/__tests__/conformance/tohum-yer-tutucu-kapisi.test.ts` depoyu tarar.
  *
  * ══════════════════════════════════════════════════════════════════════════════
  * SLUG KURALI (apps/site/lib/rota/kural.ts, A1-A3)
@@ -42,11 +58,23 @@ export const ADRES_JSON_GORELI = 'apps/site/lib/rota/tohum/adres.json'
 /** `kaynak` kolonu: tohum satırlarının izi (silinirken ve denetimde ayırt edilsin). */
 export const KAYNAK_ETIKETI = 'adres-tohum'
 export const YER_TUTUCU_KATEGORI = 'tohum-yer-tutucu'
+/** D6: her serinin bağlandığı TEK yer tutucu uygulama alanı (kod, kategori yer tutucusuyla aynı dizgi). */
+export const YER_TUTUCU_ALAN = 'tohum-yer-tutucu'
+export const YER_TUTUCU_ALAN_AD_TR = 'YER TUTUCU: uygulama alanı atanmadı (adres tohumu)'
+export const YER_TUTUCU_ALAN_AD_EN = 'YER TUTUCU: application area not assigned (address seed)'
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const SKU = /^[A-Z0-9-]+$/
-const BOLUMLER = { urunler: { tr: 'urunler', en: 'products' }, markalar: { tr: 'markalar', en: 'brands' } }
+const BOLUMLER = {
+  urunler: { tr: 'urunler', en: 'products' },
+  markalar: { tr: 'markalar', en: 'brands' },
+  uygulama: { tr: 'uygulama-alanlari', en: 'applications' },
+}
 const EN_FAZLA_KADEME = 3
+/** M1 `katalog_model_gorsel_yol_medya_ck`: görsel yolu yalnız medya.venthub.com.tr (https). */
+const MEDYA_YOLU = /^https:\/\/medya\.venthub\.com\.tr\/[^\s"'()<>\\]+$/
+/** OPS kararı 3: adres.json `fotografTuru` -> `foto_turu` (M1 CHECK: 'model' | 'seri'). Boş değer 'model'dir. */
+const FOTO_TURU = { 'seri-foto': 'seri', 'model-foto': 'model' }
 
 const ref = (tablo, kod) => ({ $ref: tablo, anahtar: [kod] })
 const doluMetin = (v) => typeof v === 'string' && v.trim() !== ''
@@ -149,7 +177,8 @@ function kategorileriKur(adres, atlanan) {
       slug_tr: tr,
       slug_en: en,
       ad_tr: adTr ?? kod,
-      ...(v.ad && doluMetin(v.ad.en) ? { ad_en: v.ad.en } : {}),
+      // D6 (OPS kararı 1): yayında ad_en zorunlu; mevcut EN ad varsa o, yoksa kod.
+      ad_en: v.ad && doluMetin(v.ad.en) ? v.ad.en : kod,
       kaynak: KAYNAK_ETIKETI,
     }
   })
@@ -234,6 +263,7 @@ function aileleriKur(adres, markaKodlari, kategori) {
       ...(ustAile === null ? {} : { ust_aile_id: ref('katalog_ust_aile', ustAile) }),
       kod,
       ad_tr: kod,
+      ad_en: kod,
       slug_tr: tr,
       slug_en: en,
       kaynak: KAYNAK_ETIKETI,
@@ -242,8 +272,47 @@ function aileleriKur(adres, markaKodlari, kategori) {
   return { satirlar, yerTutucuKategori }
 }
 
+/**
+ * D6: uygulama alanları. Yer tutucu alan (her seri buna bağlanır) + adres.json `uygulama.bina` kayıtları (gerçek bina
+ * alanları; mekân kayıtları bu dilimde yazılmaz). Bina adresi `/tr/uygulama-alanlari/<slug>` ve `/en/applications/<slug>`.
+ */
+function uygulamaAlanlariKur(adres) {
+  const satirlar = [{ kod: YER_TUTUCU_ALAN, ad_tr: YER_TUTUCU_ALAN_AD_TR, ad_en: YER_TUTUCU_ALAN_AD_EN, kaynak: KAYNAK_ETIKETI }]
+  for (const [kod, b] of Object.entries(adres.uygulama?.bina ?? {})) {
+    slugKurala('uygulama', kod, kod, 'kod')
+    if (kod === YER_TUTUCU_ALAN) throw hata('uygulama', kod, 'bina kodu yer tutucu alan koduyla cakisiyor')
+    adresSlugu('uygulama', kod, 'tr', b.tr, 'uygulama')
+    adresSlugu('uygulama', kod, 'en', b.en, 'uygulama')
+    if (!b.ad || !doluMetin(b.ad.tr) || !doluMetin(b.ad.en)) throw hata('uygulama', kod, 'ad.tr ve ad.en zorunlu (alan adi uydurulmaz)')
+    satirlar.push({ kod, ad_tr: b.ad.tr, ad_en: b.ad.en, adres_tr: b.tr, adres_en: b.en, kaynak: KAYNAK_ETIKETI })
+  }
+  return satirlar
+}
+
+/** D6 (OPS kararı 2): her seri tek yer tutucu alana bağlanır. */
+function aileUygulamaKur(adres) {
+  return Object.keys(adres.aile).map((kod) => ({
+    aile_id: ref('katalog_aile', kod),
+    alan_id: ref('uygulama_alani', YER_TUTUCU_ALAN),
+    kaynak: KAYNAK_ETIKETI,
+  }))
+}
+
+/** D6: model görseli satırı. Görsel yoksa satır YOKTUR (uydurma yok); bilinmeyen foto türü ve medya dışı yol fırlatır. */
+function gorselKur(sku, m, atlanan) {
+  if (!doluMetin(m.gorsel)) {
+    atlanan.push({ tablo: 'katalog_model_gorsel', anahtar: sku, neden: 'adres.json model kaydinda gorsel yok (gorsel uydurulmaz; model yayina alinmaz)' })
+    return null
+  }
+  if (!MEDYA_YOLU.test(m.gorsel)) throw hata('model', sku, `gorsel medya.venthub.com.tr https adresi degil: ${JSON.stringify(m.gorsel).slice(0, 100)}`)
+  const tur = m.fotografTuru === null || m.fotografTuru === undefined ? 'model' : FOTO_TURU[m.fotografTuru]
+  if (tur === undefined) throw hata('model', sku, `fotografTuru taninmiyor: ${JSON.stringify(m.fotografTuru)}`)
+  return { model_id: ref('katalog_model', sku), yol: m.gorsel, foto_turu: tur, kaynak: KAYNAK_ETIKETI }
+}
+
 function modelleriKur(adres, atlanan) {
   const satirlar = []
+  const gorseller = []
   for (const [sku, m] of Object.entries(adres.model)) {
     if (!SKU.test(sku)) throw hata('model', sku, 'SKU deseni ^[A-Z0-9-]+$ degil')
     if (!m.aile) {
@@ -262,12 +331,15 @@ function modelleriKur(adres, atlanan) {
       aile_id: ref('katalog_aile', m.aile),
       sku,
       ad_tr: sku,
+      ad_en: sku,
       slug_tr: slugDil('tr'),
       slug_en: slugDil('en'),
       kaynak: KAYNAK_ETIKETI,
     })
+    const gorsel = gorselKur(sku, m, atlanan)
+    if (gorsel !== null) gorseller.push(gorsel)
   }
-  return satirlar
+  return { satirlar, gorseller }
 }
 
 /**
@@ -279,7 +351,9 @@ export function tohumSatirlari(adres) {
   const marka = markalariKur(adres)
   const kategori = kategorileriKur(adres, atlanan)
   const ustAile = ustAileleriKur(adres)
+  const alan = uygulamaAlanlariKur(adres)
   const aile = aileleriKur(adres, marka.kodlar, kategori)
+  const aileUygulama = aileUygulamaKur(adres)
   const model = modelleriKur(adres, atlanan)
 
   const kategoriSatirlari = [...kategori.satirlar]
@@ -299,8 +373,11 @@ export function tohumSatirlari(adres) {
     ...kademeler.map((k) => ({ tablo: 'katalog_kategori', satirlar: kategoriSatirlari.filter((s) => s.kademe === k) })),
     { tablo: 'katalog_kategori_baglanti', satirlar: kategori.baglanti },
     { tablo: 'katalog_ust_aile', satirlar: ustAile },
+    { tablo: 'uygulama_alani', satirlar: alan },
     { tablo: 'katalog_aile', satirlar: aile.satirlar },
-    { tablo: 'katalog_model', satirlar: model },
+    { tablo: 'katalog_aile_uygulama', satirlar: aileUygulama },
+    { tablo: 'katalog_model', satirlar: model.satirlar },
+    { tablo: 'katalog_model_gorsel', satirlar: model.gorseller },
   ].filter((a) => a.satirlar.length > 0)
 
   const sayim = {}
@@ -313,11 +390,79 @@ export function tohumSatirlari(adres) {
         markaAd: marka.yerTutucu,
         kategoriAd: kategori.yerTutucuAd,
         aileAd: aile.satirlar.length,
-        modelAd: model.length,
+        modelAd: model.satirlar.length,
         aileKategori: aile.yerTutucuKategori,
         kategoriSatiri: aile.yerTutucuKategori.length > 0 ? YER_TUTUCU_KATEGORI : null,
       },
       atlanan,
     },
   }
+}
+
+/**
+ * D6 — YAYIN PLANI (saf). `tohumSatirlari` çıktısından, PANEL yolundan (`katalog_yukle(..., 'panel', ...)`) yayına
+ * alınacak satırları üretir. Satır = iş anahtarı kolonları + `durum: 'yayinda'` (M2: panel yazıcı kümesi). Yeni satır
+ * YARATMAZ: yalnız paket yolundan gelmiş satırın durumunu günceller.
+ *
+ * Adım sırası (ebeveyn önce, M2 §A "yayındaki satırın ebeveyni yayında olmalı"):
+ *   kategori (kademe artan) -> marka -> üst aile -> uygulama alanı -> aile -> seri-uygulama -> model -> görsel -> kategori bağlantısı.
+ * Dışarıda kalanlar (taslak): yer tutucu kategori ve ona bağlı seriler/modeller (OPS kararı 5), görseli olmayan modeller
+ * (kararı 4), gerçek bina alanları (seri eşlemesi yok). `atlanan` bunları tablo tablo SAYIYLA söyler.
+ */
+export function yayinPlani({ adimlar }) {
+  const tablo = (t) => adimlar.filter((a) => a.tablo === t).flatMap((a) => a.satirlar)
+  const kategoriler = tablo('katalog_kategori')
+  if (kategoriler.length === 0) throw new Error('adres-tohum: yayin plani kurulamaz: uretimde kategori yok (bos uretimden plan cikmaz)')
+  const yayinda = 'yayinda'
+  const kodlu = (s) => ({ kod: s.kod, durum: yayinda })
+
+  const yayinKategoriler = kategoriler.filter((k) => k.kod !== YER_TUTUCU_KATEGORI)
+  const yayinKategoriKodlari = new Set(yayinKategoriler.map((k) => k.kod))
+  const kademeler = [...new Set(yayinKategoriler.map((k) => k.kademe))].sort((a, b) => a - b)
+
+  const aileler = tablo('katalog_aile')
+  const yayinAileler = aileler.filter((s) => s.kategori_id.anahtar[0] !== YER_TUTUCU_KATEGORI)
+  for (const s of yayinAileler) {
+    if (!yayinKategoriKodlari.has(s.kategori_id.anahtar[0])) throw hata('aile', s.kod, `kategori ${s.kategori_id.anahtar[0]} uretimde yok: yayin plani kurulamaz`)
+  }
+  const yayinAileKodlari = new Set(yayinAileler.map((s) => s.kod))
+  const aileUygulamalari = tablo('katalog_aile_uygulama').filter((b) => yayinAileKodlari.has(b.aile_id.anahtar[0]))
+
+  const gorselliModeller = new Set(tablo('katalog_model_gorsel').map((g) => g.model_id.anahtar[0]))
+  const yayinModeller = tablo('katalog_model').filter((m) => yayinAileKodlari.has(m.aile_id.anahtar[0]) && gorselliModeller.has(m.sku))
+  const yayinModelKodlari = new Set(yayinModeller.map((m) => m.sku))
+  const gorseller = tablo('katalog_model_gorsel').filter((g) => yayinModelKodlari.has(g.model_id.anahtar[0]))
+  const baglantilar = tablo('katalog_kategori_baglanti').filter(
+    (b) => yayinKategoriKodlari.has(b.kategori_id.anahtar[0]) && yayinKategoriKodlari.has(b.ebeveyn_id.anahtar[0]),
+  )
+  // Yer tutucu alan yalnız bir yayın serisi ona bağlıysa yayına alınır (vitrin bağlantıyı görsün diye; OPS kararı 2).
+  const yayinAlanlari = aileUygulamalari.length > 0 ? tablo('uygulama_alani').filter((a) => a.kod === YER_TUTUCU_ALAN) : []
+
+  const adim = (t, satirlar) => ({ tablo: t, satirlar })
+  const plan = [
+    ...kademeler.map((k) => adim('katalog_kategori', yayinKategoriler.filter((x) => x.kademe === k).map(kodlu))),
+    adim('katalog_marka', tablo('katalog_marka').map(kodlu)),
+    adim('katalog_ust_aile', tablo('katalog_ust_aile').map(kodlu)),
+    adim('uygulama_alani', yayinAlanlari.map(kodlu)),
+    adim('katalog_aile', yayinAileler.map(kodlu)),
+    adim('katalog_aile_uygulama', aileUygulamalari.map((b) => ({ aile_id: b.aile_id, alan_id: b.alan_id, durum: yayinda }))),
+    adim('katalog_model', yayinModeller.map((m) => ({ sku: m.sku, durum: yayinda }))),
+    adim('katalog_model_gorsel', gorseller.map((g) => ({ model_id: g.model_id, yol: g.yol, durum: yayinda }))),
+    adim('katalog_kategori_baglanti', baglantilar.map((b) => ({ kategori_id: b.kategori_id, ebeveyn_id: b.ebeveyn_id, durum: yayinda }))),
+  ].filter((a) => a.satirlar.length > 0)
+
+  const sayim = {}
+  for (const a of plan) sayim[a.tablo] = (sayim[a.tablo] ?? 0) + a.satirlar.length
+  const atlanan = []
+  const yer = (t, neden) => {
+    const adet = tablo(t).length - (sayim[t] ?? 0)
+    if (adet > 0) atlanan.push({ tablo: t, adet, neden })
+  }
+  yer('katalog_kategori', 'yer tutucu kategori (OPS karari 5): kategorisi atanmamis seriler icin; yayina alinmaz')
+  yer('uygulama_alani', 'gercek bina alanlari: seri eslemesi yok (OPS karari 2); taslak kalir')
+  yer('katalog_aile', 'seri yer tutucu kategorisinde (OPS karari 5)')
+  yer('katalog_aile_uygulama', 'seri yer tutucu kategorisinde (OPS karari 5)')
+  yer('katalog_model', 'seri yer tutucu kategorisinde (OPS karari 5) ya da modelin gorseli yok (OPS karari 4)')
+  yer('katalog_model_gorsel', 'modeli yayina alinmiyor')
+  return { adimlar: plan, sayim, atlanan }
 }
