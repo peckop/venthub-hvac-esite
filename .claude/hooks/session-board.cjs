@@ -502,6 +502,15 @@ if (source === 'compact' || source === 'clear') {
     /* sıfırlanamadıysa süre dolunca yenilenir */
   }
 }
+// ARC-327: açılışta 14 günden eski oturum kayıt dosyaları silinir. Testte gerçek panoya dokunulmaz.
+if (source === 'startup' && !process.env.VITEST) {
+  try {
+    const temizlik = require('../../scripts/hijyen/pano-kayit-temizligi.cjs')
+    temizlik.temizle(require('../../scripts/hijyen/sage-enjeksiyon-defteri.cjs').panoDizini())
+  } catch {
+    /* temizlik açılışı bozmaz */
+  }
+}
 /**
  * Durum dosyasının SON bloğu. compact'ta oturum kimliğiyle bulunur; startup/clear'da kimlik YENİDİR (ARC-344, OPS-593),
  * dosya `ipucu` ile ajan anahtarından (rol adı) bulunur. Dosya yoksa üç açılışta da SÖYLENİR (sessizlik "blok basılmadı" sanıldı).
