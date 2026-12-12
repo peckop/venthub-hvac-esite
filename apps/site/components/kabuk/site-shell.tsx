@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 import { AtlaBaglantisi } from './atla-baglantisi'
+import type { BantAyari } from './bant-menu'
 import { MenuDugmesi } from './menu-dugmesi'
 import { KABUK_ANAHTARLARI, kabukMetni, type KabukMetni } from './metin'
+import { SiteAltBant } from './site-alt-bant'
+import { SiteUstBant } from './site-ust-bant'
 
 export interface SiteShellProps {
   children: ReactNode
@@ -17,6 +20,12 @@ export interface SiteShellProps {
   altBilgi?: ReactNode
   /** Sayfanın üstünde duran katmanlar: çerez bandı, sepet çekmecesi (Dalga 1). */
   ekler?: ReactNode
+  /**
+   * Prototip görünümü (TSR-105 Dalga 1): verilirse başlık DS `ShellBand` + telefonda alt sekme çubuğu + tam ekran menü,
+   * alt bilgi DS `ShellBand rol="footer"` olur. `marka` ve `menu` yuvaları bu modda kullanılmaz (logo ve menü `bant`tan
+   * gelir); `dilSecici` alt bilgi satırında, `altBilgi` verilirse sütunların yerinde çizilir.
+   */
+  bant?: BantAyari
 }
 
 /**
@@ -25,7 +34,29 @@ export interface SiteShellProps {
  * `<main id="icerik">` öğesini verir (atla bağlantısı oraya gider); iki `main` landmark'ı erişilebilirlik hatasıdır.
  * `useSearchParams` kullanan uçlar kendi Suspense sınırıyla sarılır, kabuk sayfa kökünü sarmaz (kural 5).
  */
-export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, ekler }: SiteShellProps) {
+export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, ekler, bant }: SiteShellProps) {
+  if (bant) {
+    return (
+      <div data-kabuk="vitrin" className="flex min-h-screen flex-col bg-surface-page font-sans text-text-body">
+        <AtlaBaglantisi metin={metin} />
+        <SiteUstBant bant={bant} />
+        {/* Telefonda sabit alt sekme çubuğu içeriği örtmesin. */}
+        <div className="flex flex-1 flex-col pb-bosluk-96 md:pb-0">{children}</div>
+        <SiteAltBant
+          bant={bant}
+          icerik={altBilgi}
+          dil={
+            dilSecici ? (
+              <div role="group" aria-label={kabukMetni(metin, KABUK_ANAHTARLARI.dilSecici)} className="flex items-center gap-grid">
+                {dilSecici}
+              </div>
+            ) : undefined
+          }
+        />
+        {ekler}
+      </div>
+    )
+  }
   return (
     <div data-kabuk="vitrin" className="flex min-h-screen flex-col bg-surface-page font-sans text-text-body">
       <AtlaBaglantisi metin={metin} />

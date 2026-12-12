@@ -6,3 +6,4 @@
 export { PanelShell, type PanelShellProps } from './panel-shell'
 export { SiteShell, type SiteShellProps } from './site-shell'
 export { KABUK_ANAHTARLARI, kabukMetni, type KabukAnahtari, type KabukMetni } from './metin'
+export { CerezBandi, type CerezBandiProps } from './cerez-bandi'
