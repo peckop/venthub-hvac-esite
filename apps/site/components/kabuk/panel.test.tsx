@@ -191,3 +191,42 @@ describe('PanelShell modül: hidrasyon', () => {
     kap.remove()
   })
 })
+
+describe('PanelShell modül: telefona geçiş ve başlık alanı (TSR-107)', () => {
+  const agac = (
+    <PanelShell modul={modul('tr')}>
+      <main id="icerik">
+        <input aria-label="not" />
+      </main>
+    </PanelShell>
+  )
+
+  it('390 px: hidrasyonda telefon kabuğuna geçilirken sayfa içeriği sökülmez, yazılan değer kalır', async () => {
+    genislik(null)
+    const html = renderToString(agac)
+    expect(html).toContain('max-md:invisible')
+    genislik(390)
+    const kap = document.createElement('div')
+    kap.innerHTML = html
+    document.body.appendChild(kap)
+    const kutu = kap.querySelector('input') as HTMLInputElement
+    kutu.value = 'yarım not'
+    let kokReact: ReturnType<typeof hydrateRoot> | undefined
+    await act(async () => {
+      kokReact = hydrateRoot(kap, agac)
+    })
+    expect(kap.querySelector('[data-erp-mobil-ust]')).toBeTruthy()
+    expect(kap.querySelector('input')).toBe(kutu)
+    expect(kutu.value).toBe('yarım not')
+    expect(kap.querySelector('[data-panel-shell]')?.className).not.toContain('max-md:invisible')
+    await act(async () => kokReact?.unmount())
+    kap.remove()
+  })
+
+  it('masaüstü üst menü tek bir header (banner) içindedir', () => {
+    const { container } = render(agac)
+    const basliklar = container.querySelectorAll('header')
+    expect(basliklar).toHaveLength(1)
+    expect(basliklar[0]?.querySelector('[data-erp-ustnav]')).toBeTruthy()
+  })
+})

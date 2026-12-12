@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { ModuleShell, type ModuleShellItem, type ModuleShellModule, type ModuleShellProps } from '../ds/erp/ModuleShell'
 import { OlcuBaglam } from '../ds/shell/KiyasBaglam'
 import { useMobil } from './mobil-mi'
@@ -38,10 +38,17 @@ export interface PanelModul {
  * `html[data-gorsel="2"]` seçicileri için aynı işaret `<html>` üstüne de yazılır (istemcide, ayrılınca geri alınır).
  *
  * Telefon/masaüstü ayrımı `useMobil` ile: sunucu ve ilk istemci çizimi masaüstüdür (hidrasyon eşit), telefonda
- * sonra telefon kabuğuna geçilir. `ModuleShell` tek ağaçtır, ayrım CSS ile yapılamaz (çocuklar iki kez çizilemez).
+ * sonra telefon kabuğuna geçilir. `ModuleShell` tek ağaçtır, ayrım CSS ile yapılamaz (çocuklar iki kez çizilemez). Bu yüzden
+ * telefonda ilk (masaüstü) çizim görünmez tutulur (`max-md:invisible`): görünen ilk yerleşim telefon kabuğudur (TSR-107).
  */
+const bosAbone = () => () => {}
+
+/** Sunucuda ve ilk istemci çiziminde false, hemen ardından true. */
+const useHazir = () => useSyncExternalStore(bosAbone, () => true, () => false)
+
 export function PanelModulKabugu({ modul, children }: { modul: PanelModul; children: ReactNode }) {
   const mobil = useMobil()
+  const hazir = useHazir()
   const router = useRouter()
 
   useEffect(() => {
@@ -65,7 +72,7 @@ export function PanelModulKabugu({ modul, children }: { modul: PanelModul; child
 
   return (
     <OlcuBaglam.Provider value={mobil}>
-      <div data-panel-shell="" data-olcu={mobil ? 'mobil' : 'panel'} data-gorsel="2" className="flex flex-1 flex-col">
+      <div data-panel-shell="" data-olcu={mobil ? 'mobil' : 'panel'} data-gorsel="2" className={hazir ? 'flex flex-1 flex-col' : 'flex flex-1 flex-col max-md:invisible'}>
         <ModuleShell
           yeniGorunum
           mobil={mobil}
