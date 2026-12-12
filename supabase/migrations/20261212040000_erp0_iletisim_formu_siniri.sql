@@ -21,7 +21,7 @@
 -- ═════════════════════════════════════════════════════════════════════════════
 -- NE YAPAR
 -- ═════════════════════════════════════════════════════════════════════════════
---  1) contact_messages.tenant_id uuid NOT NULL (DEFAULT yok), FK tenants(id), indeks. Satırlar varsa varsayılan kiracıyla dolar.
+--  1) contact_messages.tenant_id uuid NOT NULL (DEFAULT yok), FK tenants(id); indeks yok (bkz. 1. bölüm). Satırlar varsa varsayılan kiracıyla dolar.
 --  2) Uzunluk CHECK'leri (NOT VALID + VALIDATE kalıbı).
 --  3) Yetki: anon hiçbir yetki; authenticated yalnız SELECT (admin okuma politikası için). Admin politikası kiracı süzgeçli.
 --     Restrictive yasak: INSERT ve DELETE (anon, authenticated). UPDATE yasaklanmaz: ileride mesaj durumu akışı ('new' → işlendi)
@@ -79,8 +79,8 @@ alter table public.contact_messages validate constraint contact_messages_tenant_
 alter table public.contact_messages alter column tenant_id set not null;
 alter table public.contact_messages drop constraint if exists contact_messages_tenant_id_nn_ck;
 
-create index if not exists contact_messages_tenant_created_idx
-  on public.contact_messages (tenant_id, created_at desc);
+-- İndeks bilerek YOK: tablo 0 satır, kiracıya göre okuyan ekran yok; işlem içinde CONCURRENTLY yazılamaz ve squawk
+-- (require-concurrent-index-creation) düz CREATE INDEX'i reddeder. Panel okuması gelince ayrı, işlemsiz migration'la eklenir.
 
 -- ───────── 2) uzunluk sınırları ─────────
 -- Dürüst yorum: aynı migration işleminde NOT VALID kilit kazancı yoktur; tablo 0 satır (ölçüldü 12 Aralık 2026).
