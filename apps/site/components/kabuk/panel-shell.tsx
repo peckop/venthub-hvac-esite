@@ -2,11 +2,10 @@ import type { ReactNode } from 'react'
 import { AtlaBaglantisi } from './atla-baglantisi'
 import { MenuDugmesi } from './menu-dugmesi'
 import { KABUK_ANAHTARLARI, kabukMetni, type KabukMetni } from './metin'
+import { PanelModulKabugu, type PanelModul } from './panel-modul'
 
-export interface PanelShellProps {
-  children: ReactNode
-  /** Kabuğun erişilebilir adları için sözlük parçası (bkz. metin.ts). Verilmezse anahtarlar görünür. */
-  metin?: KabukMetni
+interface IskeletYuvalari {
+  modul?: undefined
   /** Üst çubuğun solu: marka/modül adı yeri. */
   marka?: ReactNode
   /**
@@ -20,13 +19,36 @@ export interface PanelShellProps {
   kirinti?: ReactNode
 }
 
+/** Modül menüsü verilince krom `ModuleShell`dir; iskelet yuvaları (marka, menü, araçlar, kırıntı) çizilmez, verilemez. */
+interface ModulYuvalari {
+  modul: PanelModul
+  marka?: never
+  menu?: never
+  araclar?: never
+  kirinti?: never
+}
+
+export type PanelShellProps = {
+  children: ReactNode
+  /** Kabuğun erişilebilir adları için sözlük parçası (bkz. metin.ts). Verilmezse anahtarlar görünür. */
+  metin?: KabukMetni
+} & (IskeletYuvalari | ModulYuvalari)
+
 /**
  * Panel kabuğu (ERP, üst menülü; plan §2.4): krom tek yerde: üst menü, araçlar, kırıntı; altında sayfa içeriği.
- * Sunucu bileşeni; etkileşimli tek uç menu-dugmesi.tsx. Kabuk `<main>` ÜRETMEZ: her panel ekranı kendi
+ * Sunucu bileşeni; etkileşimli uçlar menu-dugmesi.tsx ve (modül menüsü verilince) panel-modul.tsx. Kabuk `<main>` ÜRETMEZ: her panel ekranı kendi
  * `<main id="icerik">` öğesini verir. Oturum ve rol kapısı rota düzenindedir (`panelKapisi`), kabuğa yalnız kapıdan
  * geçen istek ulaşır. Vitrin kabuğuna girmez; iki kabuk yalnız token ve DS bileşenlerini paylaşır.
  */
-export function PanelShell({ children, metin, marka, menu, araclar, kirinti }: PanelShellProps) {
+export function PanelShell({ children, metin, modul, marka, menu, araclar, kirinti }: PanelShellProps) {
+  if (modul) {
+    return (
+      <div data-kabuk="panel" className="flex min-h-screen flex-col bg-surface-page font-sans text-text-body">
+        <AtlaBaglantisi metin={metin} />
+        <PanelModulKabugu modul={modul}>{children}</PanelModulKabugu>
+      </div>
+    )
+  }
   return (
     <div data-kabuk="panel" className="flex min-h-screen flex-col bg-surface-page font-sans text-text-body">
       <AtlaBaglantisi metin={metin} />
