@@ -36,6 +36,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { yoldanSlug } from '../../icerik-hatti/adres-haritasi-kurallar.mjs'
 
 export const ADRES_JSON_GORELI = 'apps/site/lib/rota/tohum/adres.json'
 /** `kaynak` kolonu: tohum satırlarının izi (silinirken ve denetimde ayırt edilsin). */
@@ -250,11 +251,12 @@ function modelleriKur(adres, atlanan) {
       continue
     }
     if (!Object.hasOwn(adres.aile, m.aile)) throw hata('model', sku, `aile ${JSON.stringify(m.aile)} tohumda yok`)
-    const sonek = `-p-${sku.toLowerCase()}`
+    // Model ayırıcısı tek kaynaktan (INV-YAYINDA-MODEL-6a): adres-haritasi-kurallar.mjs SON ayırıcıdan böler ve sku'yu doğrular.
     const slugDil = (dil) => {
       const tam = adresSlugu('model', sku, dil, m[dil], 'urunler')
-      if (!tam.endsWith(sonek) || tam.length === sonek.length) throw hata('model', sku, `(${dil}) slug "${sonek}" ile bitmeli ve onunde metin olmali: ${tam}`)
-      return slugKurala('model', sku, tam.slice(0, -sonek.length), dil)
+      const sonuc = yoldanSlug(tam, dil, sku)
+      if (sonuc.hata) throw hata('model', sku, `(${dil}) ${sonuc.hata}: ${tam}`)
+      return slugKurala('model', sku, sonuc.slug, dil)
     }
     satirlar.push({
       aile_id: ref('katalog_aile', m.aile),
