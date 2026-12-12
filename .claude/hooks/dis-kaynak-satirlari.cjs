@@ -24,6 +24,7 @@
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
+const { highAyikla, guvenlikSatiri } = require('../../scripts/hijyen/guvenlik-yasi.cjs')
 
 const ONBELLEK_ADI = '.dis-kaynak-onbellek.json'
 const TAZELE_SAAT = 24
@@ -114,6 +115,8 @@ function skillKaynaklari(depo) {
 function satirlar(veri, simdi = Date.now()) {
   const v = veri || {}
   const cikti = []
+  const g = guvenlikSatiri(v.guvenlik, simdi) // ARC-115: yaş OKUMA anında hesaplanır, önbellek günde bir yazılır
+  if (g) cikti.push(g)
   const c = v.claude || {}
   const ck = surumTemiz(c.kurulu)
   const cs = surumTemiz(c.son)
@@ -263,6 +266,13 @@ async function olc(girdi) {
     hatalar.push('gh ' + String(e && e.message).slice(0, 20))
   }
   try {
+    // Dependabot uyarıları kimlik ister: yalnız `gh api` (anahtarsız fetch yolu yok).
+    const cikti = await calistir('gh', ['api', 'repos/peckop/venthub-hvac-esite/dependabot/alerts?state=open&per_page=100'], 30000)
+    sonuc.guvenlik = highAyikla(JSON.parse(cikti))
+  } catch (e) {
+    hatalar.push('guvenlik ' + String(e && e.message).slice(0, 20))
+  }
+  try {
     if (typeof girdi.bellekGB === 'number' && girdi.bellekGB < 3) throw new Error('bellek dusuk, mcp atlandi')
     const m = mcpAyristir(await calistir('claude', ['mcp', 'list'], 120000))
     sonuc.mcp = { baglanamayan: m.baglanamayan, kimlik: m.kimlik, toplam: m.toplam, oncekiKimlik: girdi.oncekiKimlik }
@@ -307,7 +317,7 @@ async function yaz(pano, girdi) {
   const oncekiKimlik = eski.durum === 'tamam' && eski.veri.mcp ? sayiTemiz(eski.veri.mcp.kimlik) : null
   const yeni = await olc({ ...girdi, oncekiKimlik })
   // Alan ölçülemediyse eski bilinen değer korunur (hata alanı bunu söyler).
-  if (eski.durum === 'tamam') for (const k of ['claude', 'guncellemePr', 'mcp', 'seo', 'skills']) if (yeni[k] === undefined && eski.veri[k] !== undefined) yeni[k] = eski.veri[k]
+  if (eski.durum === 'tamam') for (const k of ['claude', 'guncellemePr', 'guvenlik', 'mcp', 'seo', 'skills']) if (yeni[k] === undefined && eski.veri[k] !== undefined) yeni[k] = eski.veri[k]
   fs.mkdirSync(pano, { recursive: true })
   const yol = onbellekYolu(pano)
   const gecici = yol + '.' + process.pid + '.tmp'
