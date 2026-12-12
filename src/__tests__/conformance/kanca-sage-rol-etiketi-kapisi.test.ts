@@ -23,15 +23,16 @@ describe('INV-KANCA-SAGE-ROL-1', () => {
     }
   })
 
-  it('alt ajan no_auto_audience ile etiketsiz yazamaz', () => {
-    const r = kos({ tool_name: AD, agent_type: 'arac-arastirmaci', tool_input: { text: 'x', no_auto_audience: true } })
-    expect(r.stdout).toContain('deny')
+  it('müdür penceresi ve alt ajan (agent_type dolu) da etiketsiz yazamaz', () => {
+    for (const agent_type of ['arac-pencere', 'arac-arastirmaci', 'general-purpose']) {
+      const r = kos({ tool_name: AD, agent_type, tool_input: { text: 'x' } })
+      expect(r.stdout, agent_type).toContain('deny')
+    }
   })
 
-  it('geçer: etiketli, alt ajanın otomatik rolü, başka araç, bozuk girdi, vana', () => {
+  it('geçer: etiketli, başka araç, bozuk girdi, vana', () => {
     for (const [girdi, env] of [
       [{ tool_name: AD, tool_input: { text: 'x', audience: { roles: ['arac'] } } }, {}],
-      [{ tool_name: AD, agent_type: 'arac-arastirmaci', tool_input: { text: 'x' } }, {}],
       [{ tool_name: 'mcp__wrongstack-sage__memory_search', tool_input: {} }, {}],
       ['bozuk{', {}],
       ['null', {}],
