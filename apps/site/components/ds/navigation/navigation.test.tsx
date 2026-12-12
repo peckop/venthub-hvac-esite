@@ -2,6 +2,18 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import * as navigation from './index'
+
+const zxKur = vi.hoisted(() => vi.fn())
+vi.mock('@zxing/library', () => ({
+  BrowserMultiFormatReader: class {
+    constructor() {
+      zxKur()
+    }
+    decodeFromConstraints = () => Promise.resolve()
+    decodeFromImageUrl = () => Promise.resolve(null)
+    reset = () => {}
+  },
+}))
 import { basaKaydir } from './basaKaydir'
 import {
   BottomTabBar,
@@ -397,5 +409,15 @@ describe('ScanSheet', () => {
     expect(onBul).not.toHaveBeenCalled()
     expect(screen.getByRole('img', { name: 'ds.tara-tel' })).toBeTruthy()
     expect(screen.getByText('ds.tara-tel-bagli')).toBeTruthy()
+  })
+
+  it('kütüphaneler paketten içe aktarılır: dış betik eklenmez, QR çizilir, okuyucu paketten kurulur', async () => {
+    const kamera = vi.fn()
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: kamera } })
+    render(<ScanSheet metin={METIN} esAdres="https://ornek.test/tara" />)
+    await vi.waitFor(() => expect(screen.getByRole('img', { name: 'ds.tara-tel' }).querySelector('svg')).toBeTruthy())
+    await vi.waitFor(() => expect(zxKur).toHaveBeenCalled())
+    expect(document.querySelectorAll('script[src]')).toHaveLength(0)
+    Reflect.deleteProperty(navigator, 'mediaDevices')
   })
 })
