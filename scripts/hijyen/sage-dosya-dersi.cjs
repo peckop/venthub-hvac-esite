@@ -180,6 +180,17 @@ function tekSatir(metin) {
 }
 
 /**
+ * ARC-164: ders atılmaz, yalnız SIRALANIR (bütçe dolunca kimin dersi önce basılır). Kendi rolü 2, başka rol 1,
+ * etiketsiz 0. Pencerenin rolü bilinmiyorsa hepsi 0: sıra yalnız puandır.
+ */
+function rolSirasi(audience, rol) {
+  if (!rol) return 0
+  const roller = ((audience && audience.roles) || []).map((r) => String(r).toLowerCase().replace(/-pencere$/, ''))
+  if (!roller.length) return 0
+  return roller.includes(rol.toLowerCase()) ? 2 : 1
+}
+
+/**
  * Verilen dosyaya çapalı aktif dersleri puanlayıp sıralar.
  * @returns {{id:string, kind:string, puan:number, metin:string}[]}
  * Ölçemezse FIRLATIR — çağıran sessiz düşer, "ders yok" DEMEZ.
@@ -189,7 +200,7 @@ function tekSatir(metin) {
  * @param {string} dbKok VERİNİN ağacının kökü (ana ağaç). Worktree'de `.wrongstack` YOKTUR;
  *   ikisini eşitlemek, worktree penceresinde dersin sessizce hiç görünmemesi demekti (ölçüldü).
  */
-function dersleriBul(kok, dosya, simdi = Date.now(), dbKok = kok) {
+function dersleriBul(kok, dosya, simdi = Date.now(), dbKok = kok, rol = '') {
   const goreli = goreliYol(kok, dosya)
   if (!goreli) return []
   const yol = dbYolu(dbKok)
@@ -229,9 +240,9 @@ function dersleriBul(kok, dosya, simdi = Date.now(), dbKok = kok) {
       if (!alakaliMi(d.anchors, goreli, d.text)) continue // ARC-204: geniş dizin çapasıyla gelen ilgisiz ders basılmaz
       // Puan yalnız SIRALAMA için; süzgeç `asgari önem` (bkz. başlık, 0.72 niçin alınmadı).
       const puan = g * Number(s.importance || 0)
-      dersler.push({ id: s.id, kind: s.kind, puan, metin: tekSatir(d.text) })
+      dersler.push({ id: s.id, kind: s.kind, puan, sira: rolSirasi(d.audience, rol), metin: tekSatir(d.text) })
     }
-    dersler.sort((a, b) => b.puan - a.puan)
+    dersler.sort((a, b) => b.sira - a.sira || b.puan - a.puan)
     return dersler.slice(0, EN_FAZLA_DERS)
   } finally {
     try {
@@ -345,14 +356,14 @@ function isaretle(oturum, goreli) {
  * Kancanın tek girişi. Ölçemezse ya da ders yoksa BOŞ dize döner (sessizlik kuralı).
  * @param {{kok:string, dosya:string, oturum:string}} girdi
  */
-function satir({ kok, dosya, oturum, dbKok = kok }) {
+function satir({ kok, dosya, oturum, dbKok = kok, rol = '' }) {
   const t0 = Date.now()
   const goreli = goreliYol(kok, dosya)
   if (!goreli) return ''
   if (gorulduMu(oturum, goreli)) return ''
   let dersler
   try {
-    dersler = dersleriBul(kok, dosya, t0, dbKok)
+    dersler = dersleriBul(kok, dosya, t0, dbKok, rol)
   } catch {
     return '' // fail-open: ölçemedik, turu bloklamıyoruz
   }
