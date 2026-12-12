@@ -33,16 +33,6 @@ import { onayla } from './onay'
  */
 afterEach(cleanup)
 
-/**
- * Arşiv kodu olduğu gibi yerleştiği için yalnız aşağıdaki axe kuralları, yalnız adı geçen bileşenlerin testinde kapatılır; başka
- * hiçbir kural kapatılmaz. Bulgular raporda (TSR-105 Dalga 1): ilgili işaretleme arşivdeki kalıptan geliyor, düzeltme ayrı iştir.
- *  - CompareTable: `role="table"` ızgarası satır (row) rolü olmadan hücre ve başlık dizer; aria-level rowheader'da, columnheader düğmede.
- *  - DataTable: sütun genişliği tutamacı `role="separator"` + tabindex (odaklanabilir ayırıcı) aria-valuenow taşımaz; eylem (⋯) sütununun başlığı boştur (empty-table-header).
- *  - PanoKart: `<article role="listitem">` (article için listitem rolüne izin yok, minor).
- */
-const CMP_AXE = { rules: { 'aria-allowed-attr': { enabled: false }, 'aria-allowed-role': { enabled: false }, 'aria-required-children': { enabled: false }, 'aria-required-parent': { enabled: false }, 'empty-table-header': { enabled: false } } }
-const DT_AXE = { rules: { 'aria-required-attr': { enabled: false }, 'empty-table-header': { enabled: false } } }
-const KART_AXE = { rules: { 'aria-allowed-role': { enabled: false } } }
 
 describe('hesap dışa aktarımları', () => {
   it('PARCA_ZETA ve ELEMAN_PA Recep tablosunun değerlerini taşır', () => {
@@ -317,7 +307,7 @@ describe('CompareTable', () => {
     expect(screen.getByText('260–2.890')).toBeTruthy()
     expect(screen.queryByText('Güç')).toBeNull()
     expect(screen.getByText('Aralıklar katalogdan.')).toBeTruthy()
-    expect((await axe(container, CMP_AXE)).violations).toEqual([])
+    expect((await axe(container)).violations).toEqual([])
   })
 
   it('kart içi kip ve mobil dar sütun kipi hatasız çizilir', () => {
@@ -325,6 +315,25 @@ describe('CompareTable', () => {
     expect(container.querySelector('[data-ic-kart]')).toBeTruthy()
     rerender(<CompareTable kartIci mobil kolonlar={KOLONLAR} satirlar={SATIRLAR} secili={0} seciliEtiket="bu model" />)
     expect(screen.getByText('bu model')).toBeTruthy()
+  })
+
+  it('bütün kipler (kart içi, model kartı, mobil, mobil 5+) tablo anlamını korur; axe 0', async () => {
+    const BES = ['A', 'B', 'C', 'D', 'E'].map((kisa) => ({ kisa, onAc: () => {} }))
+    const KARTLI = [{ marka: 'Vortice', kisa: 'Lineo', kod: 'L-1', eylemler: [{ ad: 'Çıkar', onClick: () => {}, tur: 'kaldir' as const }, { ad: 'Teklif', onClick: () => {} }] }, { kisa: 'Quiet', foto: '/a.png' }]
+    const SATIRLAR2 = [...SATIRLAR, { ad: 'Ağırlık', degerler: ['4', '5'], grup: 'Mekanik' }]
+    const kipler = [
+      <CompareTable key="1" kartIci kolonlar={KOLONLAR} satirlar={SATIRLAR2} secili={0} seciliEtiket="bu model" />,
+      <CompareTable key="2" kartIci kolonlar={KARTLI} satirlar={SATIRLAR2} />,
+      <CompareTable key="3" kartIci mobil kolonlar={KOLONLAR} satirlar={SATIRLAR2} secili={1} seciliEtiket="bu model" />,
+      <CompareTable key="4" kartIci mobil kolonlar={BES} satirlar={[{ ad: 'Debi', degerler: ['1', '2', '3', '4', '5'] }]} secili={1} seciliEtiket="bu model" />,
+      <CompareTable key="5" kolonlar={KOLONLAR} satirlar={SATIRLAR2} dil="EN" />,
+    ]
+    for (const kip of kipler) {
+      const { container, unmount } = render(kip)
+      expect(container.querySelector('[role=table] [role=row] [role=columnheader]')).toBeTruthy()
+      expect((await axe(container)).violations).toEqual([])
+      unmount()
+    }
   })
 
   it('iki sütundan az ya da dolu satırı olmayan tablo çizilmez', () => {
@@ -354,7 +363,7 @@ describe('DataTable', () => {
     expect(screen.getByText('TK-2')).toBeTruthy()
     fireEvent.click(screen.getByRole('checkbox', { name: 'TK-1 seç' }))
     expect(onSecili).toHaveBeenCalledWith(['a'])
-    expect((await axe(container, DT_AXE)).violations).toEqual([])
+    expect((await axe(container)).violations).toEqual([])
   })
 
   it('eksik sözlük anahtarı ⟦anahtar⟧ çizer; sözlük hiç yokken boş yazı', () => {
@@ -378,7 +387,7 @@ describe('DataTable', () => {
     )
     fireEvent.click(screen.getAllByRole('button', { name: 'Eylemler' })[0]!)
     expect(screen.getByRole('menu')).toBeTruthy()
-    expect((await axe(container, DT_AXE)).violations).toEqual([])
+    expect((await axe(container)).violations).toEqual([])
   })
 
   it('mobilde satırlar kart listesi, kart kipi ve pano kipi hatasız çizilir', () => {
@@ -410,7 +419,7 @@ describe('PanoKart ve PanoGorunum', () => {
     expect(screen.getByText('Acme')).toBeTruthy()
     fireEvent.click(screen.getByRole('listitem'))
     expect(onSatir).toHaveBeenCalledWith('a')
-    expect((await axe(container, KART_AXE)).violations).toEqual([])
+    expect((await axe(container)).violations).toEqual([])
   })
 
   it('PanoKart telefon kalıbı ve kart kipi aynı veriyi çizer', () => {
@@ -436,7 +445,7 @@ describe('PanoKart ve PanoGorunum', () => {
     expect(screen.getByRole('region', { name: 'Teklif panosu' })).toBeTruthy()
     expect(screen.getByRole('list', { name: 'Taslak' })).toBeTruthy()
     expect(screen.getByText('Beta')).toBeTruthy()
-    expect((await axe(container, KART_AXE)).violations).toEqual([])
+    expect((await axe(container)).violations).toEqual([])
   })
 })
 

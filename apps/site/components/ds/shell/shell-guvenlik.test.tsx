@@ -1,12 +1,17 @@
 import { act, cleanup, render } from '@testing-library/react'
 import React from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 /**
  * SiteShell window 'message' dinleyicisi gönderen doğrulaması (TSR-105 güvenlik):
  * yabancı origin ya da kıyas çerçevesi dışındaki kaynak ne olay tetikler ne paneli kapatır.
  */
 afterEach(cleanup)
+
+// SiteShell'in içe aktarma zinciri ağırdır; paralel koşuda ilk testin 5 sn sınırını aşmasın diye önceden ısıtılır.
+beforeAll(async () => {
+  await import('./SiteShell')
+}, 60_000)
 
 const KIYAS_CERCEVE = 'iframe[name="vh-kiyas"]'
 
@@ -38,14 +43,38 @@ describe('SiteShell message dinleyicisi', () => {
     expect(onay).not.toHaveBeenCalled()
   })
 
-  it('doğru origin, çerçeve yokken: vh-yasal-onay olayı tetiklenir', async () => {
+  it('doğru origin, çerçeve yokken kaynak kabuğun kendi penceresi ya da başka bir pencere: vh-yasal-onay olayı tetiklenmez', async () => {
     await kabukAc()
     expect(document.querySelector(KIYAS_CERCEVE)).toBeNull()
     const onay = vi.fn()
     window.addEventListener('vh-yasal-onay', onay)
     mesaj({ tip: 'vh-yasal-onay', sayfa: 'kvkk' }, window.location.origin, window)
+    mesaj({ tip: 'vh-yasal-onay', sayfa: 'kvkk' }, window.location.origin, null)
+    const baska = document.createElement('iframe')
+    document.body.appendChild(baska)
+    mesaj({ tip: 'vh-yasal-onay', sayfa: 'kvkk' }, window.location.origin, baska.contentWindow)
+    baska.remove()
     window.removeEventListener('vh-yasal-onay', onay)
-    expect(onay).toHaveBeenCalledTimes(1)
+    expect(onay).not.toHaveBeenCalled()
+  })
+
+  it('doğru origin, çerçeve yokken kaynak üst pencere (kabuk bir çerçevenin içinde): vh-yasal-onay olayı tetiklenir', async () => {
+    const ust = document.createElement('iframe')
+    document.body.appendChild(ust)
+    const orijinal = Object.getOwnPropertyDescriptor(window, 'parent')
+    Object.defineProperty(window, 'parent', { configurable: true, get: () => ust.contentWindow })
+    try {
+      await kabukAc()
+      const onay = vi.fn()
+      window.addEventListener('vh-yasal-onay', onay)
+      mesaj({ tip: 'vh-yasal-onay', sayfa: 'kvkk' }, window.location.origin, ust.contentWindow)
+      window.removeEventListener('vh-yasal-onay', onay)
+      expect(onay).toHaveBeenCalledTimes(1)
+    } finally {
+      if (orijinal) Object.defineProperty(window, 'parent', orijinal)
+      else Reflect.deleteProperty(window, 'parent')
+      ust.remove()
+    }
   })
 
   it('yabancı origin: vh-kiyas-kapat kıyas panelini kapatmaz', async () => {
@@ -147,5 +176,64 @@ describe('SiteShell eşleşme kanalı', () => {
     act(() => { dugme!.click() })
     expect(document.body.textContent).not.toContain('Taramayı başlat')
     expect(taraSayfasi()).toHaveLength(1)
+  })
+})
+
+/**
+ * SiteShell sunucu ve istemci ilk çıktısı (TSR-105 U1): tarayıcıdan okunan değerler (ses tanıma desteği, adres sorgusu,
+ * pencere genişliği) çizimde doğrudan okunmaz; sunucu anlık görüntüsüyle istemcinin ilk çıktısı aynıdır.
+ */
+describe('SiteShell sunucu ve istemci ilk çıktısı', () => {
+  const METIN = { 'ds.sesle': 'Sesle ara' }
+
+  afterEach(() => {
+    window.history.replaceState(null, '', '/')
+    Reflect.deleteProperty(window, 'SpeechRecognition')
+  })
+
+  /** Sunucu çıktısını üretir, aynı çıktının üstüne hidrasyon yapar; çizim sırasında aramaKur'a giden sorguları ve hidrasyon hatalarını döner. */
+  async function sunucudanBaglan() {
+    const { SiteShell } = await import('./SiteShell')
+    const { renderToString } = await import('react-dom/server')
+    const { hydrateRoot } = await import('react-dom/client')
+    const sorgular: string[] = []
+    const eleman = <SiteShell metin={METIN} yasalPanel={(id: string) => '/yasal/' + id} aramaKur={(q: string) => { sorgular.push(q); return {} }} />
+    const sunucuHtml = renderToString(eleman)
+    const sunucuSorgulari = sorgular.splice(0)
+    const kap = document.createElement('div')
+    kap.innerHTML = sunucuHtml
+    document.body.appendChild(kap)
+    const hatalar: unknown[] = []
+    let kok!: ReturnType<typeof hydrateRoot>
+    await act(async () => {
+      kok = hydrateRoot(kap, eleman, { onRecoverableError: (e) => { hatalar.push(e) } })
+    })
+    const kapat = () => { act(() => { kok.unmount() }); kap.remove() }
+    return { sunucuHtml, sunucuSorgulari, sorgular, hatalar, kap, kapat }
+  }
+
+  it('tarayıcı ses tanımayı bildirse de sunucu çıktısında "Sesle ara" yok; bağlanınca görünür, hidrasyon uyuşmazlığı yok', async () => {
+    Object.assign(window, { SpeechRecognition: function SpeechRecognition() {} })
+    const s = await sunucudanBaglan()
+    expect(s.sunucuHtml).not.toContain('Sesle ara')
+    expect(s.hatalar).toEqual([])
+    expect(s.kap.innerHTML).toContain('Sesle ara')
+    s.kapat()
+  })
+
+  it('ses tanıma yoksa "Sesle ara" hiç görünmez', async () => {
+    const s = await sunucudanBaglan()
+    expect(s.kap.innerHTML).not.toContain('Sesle ara')
+    s.kapat()
+  })
+
+  it('arama sayfasında adres sorgusu: sunucu ilk çıktısında boş, hidrasyon hatasız, bağlanınca sorgu kutuya gelir', async () => {
+    window.history.replaceState(null, '', '/tr/arama/?q=menfez')
+    const s = await sunucudanBaglan()
+    expect(s.sunucuSorgulari).toEqual([''])
+    expect(s.hatalar).toEqual([])
+    expect(s.sorgular[0]).toBe('')
+    expect(s.sorgular[s.sorgular.length - 1]).toBe('menfez')
+    s.kapat()
   })
 })

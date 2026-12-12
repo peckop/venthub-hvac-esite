@@ -262,13 +262,7 @@ describe('ModuleShell', () => {
     const secili = container.querySelector('[data-erp-menu="teklifler"]')
     expect(secili?.getAttribute('aria-current')).toBe('page')
     expect(container.querySelector('[data-erp-menu="rapor"]')?.getAttribute('aria-disabled')).toBe('true')
-    /* Bilinen arşiv kusuru (TSR-105 raporu): şerit modül bağlantıları (<a href>) aria-pressed taşıyor; bağlantı rolünde bu öznitelik
-     * geçersiz (aria-allowed-attr). Arşiv olduğu gibi yerleştiği için burada yalnız bu kusur kabul edilir, başka her ihlal kırmızıdır. */
-    const ihlaller = (await axe(container)).violations
-    expect(ihlaller.filter((v) => v.id !== 'aria-allowed-attr')).toEqual([])
-    const bilinen = ihlaller.flatMap((v) => v.nodes.map((n) => n.html))
-    expect(bilinen.length).toBeGreaterThan(0)
-    expect(bilinen.every((h) => h.includes('data-erp-modul') && h.includes('aria-pressed'))).toBe(true)
+    expect((await axe(container)).violations).toEqual([])
   })
 
   it('belge sekmeleri çizilir, kapatma çağırana gider; sekme yokken açık kayıt yok yazılır', () => {

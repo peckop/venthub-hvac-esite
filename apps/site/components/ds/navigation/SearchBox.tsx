@@ -167,7 +167,7 @@ export function SearchBox({ genisKutu = false, deger, onDeger, gruplar = [], dog
   return (
     <div ref={kok} style={{ position: 'relative', flex: '1 1 auto' /* 10-27: sabit taban sütun içinde yükseklik oluyordu (Bilgi Merkezi 196 px boşluk); header genişliği SiteShell style ile verir */, minWidth: 0, display: 'flex', fontFamily: 'var(--font-sans)', ...style }}>
       {kutu(false)}
-      {A && (yeter || bosAcilir) ? <div role="listbox" style={{ position: 'absolute', left: 0, right: 0, top: 'calc(100% + var(--bosluk-8))', zIndex: 40, maxHeight: 'var(--panel-en)', overflowY: 'auto', padding: 'var(--bosluk-12)', boxSizing: 'border-box', background: 'hsl(var(--surface-card))', borderRadius: 'var(--radius-kart)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxShadow: '0 var(--bosluk-12) var(--bosluk-32) hsl(var(--primary-navy) / 0.18)' }}>{sonuclar}</div> : null}
+      {A && (yeter || bosAcilir) ? <div role="listbox" aria-label={M('t.ara-2')} style={{ position: 'absolute', left: 0, right: 0, top: 'calc(100% + var(--bosluk-8))', zIndex: 40, maxHeight: 'var(--panel-en)', overflowY: 'auto', padding: 'var(--bosluk-12)', boxSizing: 'border-box', background: 'hsl(var(--surface-card))', borderRadius: 'var(--radius-kart)', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxShadow: '0 var(--bosluk-12) var(--bosluk-32) hsl(var(--primary-navy) / 0.18)' }}>{sonuclar}</div> : null}
     </div>
   );
 }

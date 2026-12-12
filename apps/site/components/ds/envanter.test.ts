@@ -49,7 +49,8 @@ describe('envanter (T1)', () => {
       const olan = Object.keys(modul).filter((a) => a !== 'default').sort()
       const beklenen = envanter.filter((k) => k.grup === g).map((k) => k.ad).sort()
       expect(olan).toEqual(beklenen)
-    })
+      // Grup dizini ağır bir içe aktarma zinciri taşır (shell, 19 dosya); paralel koşuda 5 sn varsayılanını aşabilir.
+    }, 60_000)
   }
 })
 

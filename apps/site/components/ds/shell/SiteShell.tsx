@@ -50,6 +50,15 @@ const esleMi = (x: unknown): x is Eslesme => typeof x === 'object' && x !== null
 /** vh-global.ts'te git tek parametreli tipli; kabuk (tip, id) verir. */
 const gitIkiMi = (x: unknown): x is (tip: string, id?: string) => void => typeof x === 'function';
 const VHK = (): VhPencere['VHKatalog'] => (typeof window === 'undefined' ? undefined : (window as VhPencere).VHKatalog);
+/* TSR-105 U1 (SSR/hidrasyon): çizimde tarayıcıdan okunan değerler useSyncExternalStore ile okunur; sunucu anlık görüntüsü sabit olduğundan ilk çıktı iki tarafta aynıdır. */
+const sessizAbone = (): (() => void) => () => {};
+const bosSorgu = (): string => '';
+const yokDeger = (): boolean => false;
+const adresSorgusu = (): string => { try { return /\/arama\//.test(location.pathname) ? new URLSearchParams(location.search).get('q') || '' : ''; } catch { return ''; } };
+const sesTanimaVar = (): boolean => !!((window as VhPencere).SpeechRecognition || (window as VhPencere).webkitSpeechRecognition);
+const genislikAbone = (f: () => void): (() => void) => { window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); };
+const pencereGenisligi = (): number => window.innerWidth;
+const varsayilanGenislik = (): number => 1440;
 
 /** SiteShell — bütün şablonların ortak kabuğu: header · içerik kabı (en çok 1440) · footer; mobilde alt sekme çubuğu + yüzen düğme. Header ve alt çubuk aşağı kaydırınca gizlenir. Yapışkan alt öğeler top: var(--kabuk-ust) kullanır. Şablon yalnız içeriği verir. */
 export interface SiteShellProps {
@@ -196,7 +205,9 @@ export function SiteShell({ firma, kiyasGizle = false, listeTepsi = false, agacY
   const [hataY, setHataY] = React.useState<string | null>(null);
   React.useEffect(() => { if (typeof location === 'undefined' || !/onizleme|vercel\.app/i.test(location.hostname)) return undefined; const yaz = (m: unknown) => setHataY(String(m || '').slice(0, 220) + ' · ' + (navigator.userAgent.match(/(iPhone OS [\d_]+|Android [\d.]+|Version\/[\d.]+)/g) || []).join(' ')); const e1 = (e: ErrorEvent) => yaz((e.message || e.type) + (e.filename ? ' @ ' + (String(e.filename).split('/').pop() ?? '') + ':' + e.lineno : '')), e2 = (e: PromiseRejectionEvent) => yaz('promise: ' + ((e.reason && (e.reason.message || e.reason)) || '')); window.addEventListener('error', e1); window.addEventListener('unhandledrejection', e2); return () => { window.removeEventListener('error', e1); window.removeEventListener('unhandledrejection', e2); }; }, []);
   const [menuAcik, setMenuAcik] = React.useState(false);
-  const [aramaAcik, setAramaAcik] = React.useState(false), [hq, setHq] = React.useState(() => { try { return /\/arama\//.test(location.pathname) ? new URLSearchParams(location.search).get('q') || '' : ''; } catch { return ''; } }); /* 11-26 tur9: arama sonuç sayfasında kutu sorguyu gösterir (boş kalıyordu) */ /* header araması kabukta (Recep 10-27): sorgu burada, satırlar aramaKur'dan; 30 ms bekleme SearchBox'ta */
+  const [aramaAcik, setAramaAcik] = React.useState(false), [hqYaz, setHq] = React.useState<string | null>(null); /* 11-26 tur9: arama sonuç sayfasında kutu sorguyu gösterir (boş kalıyordu) */
+  /* TSR-105 U1 (SSR/hidrasyon): adres çubuğundaki sorgu useSyncExternalStore ile okunur; sunucu anlık görüntüsü '' olduğundan sunucu ve istemci ilk çıktısı aynıdır, bağlanınca sorgu görünür. Kullanıcı yazınca (hqYaz) yazdığı değer önceliklidir. Davranış farkı: arama sayfasında kutu ilk çizimde boş, bağlanınca bir çizim sonra dolar. */
+  const adresQ = React.useSyncExternalStore(sessizAbone, adresSorgusu, bosSorgu), hq = hqYaz ?? adresQ; /* header araması kabukta (Recep 10-27): sorgu burada, satırlar aramaKur'dan; 30 ms bekleme SearchBox'ta */
   const [, kTik] = React.useReducer((x: number) => x + 1, 0); const kAbone = kiyas && kiyas.abone; React.useEffect(() => (kAbone ? kAbone(kTik) : undefined), [kAbone]);
   const KL: KiyasOge[] = kiyas && kiyas.al ? kiyas.al() : [];
   const [agacAcik, setAgacAcik] = React.useState(false);
@@ -211,7 +222,7 @@ export function SiteShell({ firma, kiyasGizle = false, listeTepsi = false, agacY
   /* Arama tek davranış (Recep 10-30): "Model koduyla ara" gibi kısa yollar ayrı sayfaya değil header aramasına götürür — masaüstünde kutuya odak, mobilde arama penceresi açılır. Tam liste için öneri penceresinin "Tüm sonuçlar" satırı Arama sayfasını açar. */
   React.useEffect(() => { const f = () => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch {} const i = document.querySelector<HTMLInputElement>('header input[type="search"]'); if (i) { i.focus(); return; } const b = document.querySelector<HTMLButtonElement>('header button[aria-label="' + M('t.ara-2') + '"]'); if (b) b.click(); }; window.addEventListener('vh-arama-ac', f); return () => window.removeEventListener('vh-arama-ac', f); }, [M]);
   React.useEffect(() => { const f = (ev: Event) => { const e = ev as CustomEvent<{ sayfa?: string } | null>; const id = (e.detail && e.detail.sayfa) || 'kvkk'; if (yasalPanel) setKiyasP(yasalPanel(id)); else if (onGit) onGit('metin', id); }; window.addEventListener('vh-yasal-ac', f); return () => window.removeEventListener('vh-yasal-ac', f); }, [yasalPanel, onGit]); /* KVKK açılır pencere (Recep 10-30): aynı çerçeve yöntemi; yoksa sayfaya gider */
-  React.useEffect(() => { const f = (e: MessageEvent) => { if (e.origin !== window.location.origin) return; /* TSR-105 güvenlik: yalnız aynı kaynak */ const kf = document.querySelector<HTMLIFrameElement>('iframe[name="vh-kiyas"]'); if (kf && e.source !== kf.contentWindow) return; /* kıyas çerçevesi açıkken yalnız o çerçevenin mesajı */ const d = e && e.data; if (d === 'vh-kiyas-kapat') { setKiyasP(null); return; } if (d && d.tip === 'vh-yasal-onay') { window.dispatchEvent(new CustomEvent('vh-yasal-onay', { detail: { sayfa: d.sayfa } })); return; } if (!d || d.tip !== 'vh-kiyas-degis') return; const K = kiyasR.current; if (!K) return; const y = d.skular || []; if (!y.length) { if (K.temizle) K.temizle(); } else { (K.al ? K.al() : []).forEach((x) => { if (y.indexOf(x.sku) < 0 && K.cevir) K.cevir(x.sku); }); } if (d.kapat) setKiyasP(null); }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); }, []);
+  React.useEffect(() => { const f = (e: MessageEvent) => { if (e.origin !== window.location.origin) return; /* TSR-105 güvenlik: yalnız aynı kaynak */ const kf = document.querySelector<HTMLIFrameElement>('iframe[name="vh-kiyas"]'); if (kf ? e.source !== kf.contentWindow : (!e.source || window.parent === window || e.source !== window.parent)) return; /* kıyas çerçevesi açıkken yalnız o çerçevenin mesajı; çerçeve yokken yalnız üst pencere (kabuk bir çerçevenin içindeyse) — kendi penceresi ve aynı kökenli başka kaynak reddedilir (TSR-105 U3) */ const d = e && e.data; if (d === 'vh-kiyas-kapat') { setKiyasP(null); return; } if (d && d.tip === 'vh-yasal-onay') { window.dispatchEvent(new CustomEvent('vh-yasal-onay', { detail: { sayfa: d.sayfa } })); return; } if (!d || d.tip !== 'vh-kiyas-degis') return; const K = kiyasR.current; if (!K) return; const y = d.skular || []; if (!y.length) { if (K.temizle) K.temizle(); } else { (K.al ? K.al() : []).forEach((x) => { if (y.indexOf(x.sku) < 0 && K.cevir) K.cevir(x.sku); }); } if (d.kapat) setKiyasP(null); }; window.addEventListener('message', f); return () => window.removeEventListener('message', f); }, []);
   const kiyasDeger = kiyas ? { skular: KL.map((x) => x.sku), cevir: kiyas.cevir } : null;
   React.useEffect(() => { if (!manifest || typeof document === 'undefined' || document.querySelector('link[rel="manifest"]')) return; const l = document.createElement('link'); l.rel = 'manifest'; l.href = manifest; document.head.appendChild(l); const nv = getComputedStyle(document.documentElement).getPropertyValue('--primary-navy').trim(); if (nv) { const m = document.createElement('meta'); m.name = 'theme-color'; m.content = 'hsl(' + nv + ')'; document.head.appendChild(m); } /* renk yalnız token'dan (#0B3D58 yedeği kalktı · DESIGN-MENU 10-27) */ }, [manifest]); /* Ana ekrana ekle (PWA · Ada 10-27): kiracı manifesti */
   React.useEffect(() => { if (!manifest || typeof navigator === 'undefined' || !navigator.serviceWorker || location.protocol !== 'https:') return; try { navigator.serviceWorker.register(new URL('../../sw.js', new URL(manifest, location.href)).toString(), { scope: new URL('../../', new URL(manifest, location.href)).pathname }).catch(() => {}); } catch {} }, [manifest]); /* çevrimdışı (Ada 10-27): sw.js — yalnız HTTPS */
@@ -219,7 +230,8 @@ export function SiteShell({ firma, kiyasGizle = false, listeTepsi = false, agacY
   const [tost, setTost] = React.useState<Tost | null>(null);
   const tostB = React.useMemo(() => ({ goster: (t: TostIstek) => { setTost({ ...t, k: Date.now() }); } }), []);
   React.useEffect(() => { if (!tost || tost.dinle) return; const z = setTimeout(() => setTost(null), 6000); return () => clearTimeout(z); }, [tost]); /* 6 sn sonra kapanır; "dinliyor" tostu kendi onend'iyle kapanır */
-  const sesVar = typeof window !== 'undefined' && ((window as VhPencere).SpeechRecognition || (window as VhPencere).webkitSpeechRecognition);
+  /* TSR-105 U1 (SSR/hidrasyon): ses tanıma desteği çizimde window'dan okunmaz; sunucu ve istemci ilk çıktısı aynı (düğme yok), destek bağlanınca efektle işaretlenir. Davranış farkı: "Sesle ara" düğmesi bağlandıktan sonra bir çizim sonra görünür. */
+  const sesVar = React.useSyncExternalStore(sessizAbone, sesTanimaVar, yokDeger);
   const koyHq = React.useCallback((v: string) => { setHq(v); setAramaAcik(true); }, []);
   const AK = React.useMemo(() => (aramaKur ? aramaKur(hq, koyHq) : null), [hq, aramaKur, koyHq]);
   const AP: SearchBoxProps | null = aramaProps || (AK ? { ...AK, deger: hq, onDeger: koyHq, acik: aramaAcik, onAcik: (v: boolean) => setAramaAcik(!!v) } : null);
@@ -248,8 +260,7 @@ export function SiteShell({ firma, kiyasGizle = false, listeTepsi = false, agacY
   const lAbone = liste && liste.abone;
   React.useEffect(() => (lAbone ? lAbone(tik) : undefined), [lAbone]);
   const LU = liste ? (typeof liste.urunler === 'function' ? liste.urunler() : liste.urunler || []) : null; /* ☰ menü paneli (Recep 10-27): kabukta, ortak Panel; bağlantılar alt bilgi sütunlarıyla aynı veri (tekrar yok) */
-  const [gen, setGen] = React.useState(typeof window !== 'undefined' ? window.innerWidth : 1440);
-  React.useEffect(() => { const f = () => setGen(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  const gen = React.useSyncExternalStore(genislikAbone, pencereGenisligi, varsayilanGenislik); /* TSR-105 U1: sunucu anlık görüntüsü 1440; gerçek genişlik bağlanınca okunur */
   const tablet = !mobil && gen < 1180; /* ekran eşiği (VHKatalog.ekran): tablette marka üstte, bağlantı sütunları tek satır */
   const hR = React.useRef<HTMLDivElement>(null);
   const [hH, setHH] = React.useState(mobil ? 48 : 74);

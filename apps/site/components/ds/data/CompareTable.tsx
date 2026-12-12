@@ -59,6 +59,8 @@ export interface CompareTableProps {
   /** kartIci: seçili sütun başlığının altındaki yazı ("bu model"). */
   seciliEtiket?: string;
   style?: React.CSSProperties;
+  /** Satır adı sütununun başlığı görünmez; ekran okuyucuya okunan ad (varsayılan: dile göre "Özellik" / "Feature"). */
+  ozellikEtiketi?: string;
 }
 
 
@@ -77,11 +79,16 @@ const KART_ICI_AD = { masaustu: 240, mobil: 130, kart: 160 };
 /* E-2 (Recep 10-25): satırda isteğe bağlı `grup` → grup değişince tam genişlik ara başlık (sola hizalı, 13/600 büyük harf text-body, altta tek 1 px border-row; değere göre renk yok). Sayfa ayrıca çizmez. */
 type HucreDeger = CompareTableSatir['degerler'][number];
 const grupBas = (gor: CompareTableSatir[], ri: number) => { const g = gor[ri]!.grup; return g && (ri === 0 || gor[ri - 1]!.grup !== g) ? g : null; };
-const GrupSatir = ({ ad, dil, pad }: { ad: string | null | undefined; dil?: 'TR' | 'EN'; pad: string }) => <span role="rowheader" aria-level={1} lang={dil === 'EN' ? 'en' : 'tr'} style={{ gridColumn: '1 / -1', display: 'block', padding: pad, borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))', fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', lineHeight: 1.3, color: 'hsl(var(--text-body))', textAlign: 'left' }}>{ad}</span>;
-interface CardIciTabloProps { yaziHucre?: boolean; kolonlar: CompareTableKolon[]; gor: CompareTableSatir[]; not?: string; mobil: boolean; dil: 'TR' | 'EN'; dolu: (v: HucreDeger) => boolean; secili?: number; seciliEtiket?: string; style?: React.CSSProperties }
+/* TSR-105 axe: ızgara hücreleri role="row" kabına alınır; kap `display: contents` olduğundan yerleşim değişmez. */
+const SATIR_ICERIK: React.CSSProperties = { display: 'contents' };
+/* Boş sütun başlığının erişilebilir adı: görsel olarak gizli metin (boş başlık hücresi ekran okuyucuda adsızdı). */
+const GIZLI_METIN: React.CSSProperties = { position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 };
+const OZELLIK_ETIKETI = { TR: 'Özellik', EN: 'Feature' };
+const GrupSatir = ({ ad, dil, pad }: { ad: string | null | undefined; dil?: 'TR' | 'EN'; pad: string }) => <div role="row" style={SATIR_ICERIK}><span role="rowheader" lang={dil === 'EN' ? 'en' : 'tr'} style={{ gridColumn: '1 / -1', display: 'block', padding: pad, borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))', fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', lineHeight: 1.3, color: 'hsl(var(--text-body))', textAlign: 'left' }}>{ad}</span></div>;
+interface CardIciTabloProps { yaziHucre?: boolean; kolonlar: CompareTableKolon[]; gor: CompareTableSatir[]; not?: string; mobil: boolean; dil: 'TR' | 'EN'; dolu: (v: HucreDeger) => boolean; secili?: number; seciliEtiket?: string; style?: React.CSSProperties; ozellikEtiketi?: string }
 /** Gezinme izi: üstündeki satır ve sütun (null: o eksen yok). */
 type GezinmeIzi = { r?: number | null; c?: number | null };
-function CardIciTablo({ yaziHucre = false, kolonlar, gor, not, mobil, dil, dolu, secili, seciliEtiket, style }: CardIciTabloProps) {
+function CardIciTablo({ yaziHucre = false, kolonlar, gor, not, mobil, dil, dolu, secili, seciliEtiket, style, ozellikEtiketi }: CardIciTabloProps) {
   const [hv, setHv0] = React.useState<GezinmeIzi>({}), setHv = mobil ? () => {} : setHv0; /* Recep 10-27: dokunmatikte gezinme izi (çerçeveli hücre) dokunulan yerde takılı kalıyordu; mobilde iz yok */
   /* Kaydırma ipucu (Recep 10-27 · tablo standardı): sağda gizli sütun varsa sağ kenarda solma; satır adı sütunu yerinde durur (sticky). */
   const kayR = React.useRef<HTMLDivElement>(null), [devam, setDevam] = React.useState(false), [kayH, setKayH] = React.useState(0) /* LINT-DÜZELTME (react-hooks/refs): kaydırma kabının boyu çizimde ref'ten okunuyordu; ölçüm efekte taşındı, solma şeridi aynı boyda çizilir. */;
@@ -113,7 +120,7 @@ function CardIciTablo({ yaziHucre = false, kolonlar, gor, not, mobil, dil, dolu,
         </div>
         {gor.map((r, ri) => (
           <React.Fragment key={ri}>
-            {grupBas(gor, ri) ? <span role="rowgroup" lang={dil === 'EN' ? 'en' : 'tr'} style={{ display: 'block', padding: 'var(--bosluk-18) 0 var(--bosluk-4)', fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'hsl(var(--primary-navy))' }}>{grupBas(gor, ri)}</span> : null}
+            {grupBas(gor, ri) ? <div role="row"><span role="rowheader" lang={dil === 'EN' ? 'en' : 'tr'} style={{ display: 'block', padding: 'var(--bosluk-18) 0 var(--bosluk-4)', fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'hsl(var(--primary-navy))' }}>{grupBas(gor, ri)}</span></div> : null}
             <div role="row" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-10) 0', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>
               <span role="rowheader" style={{ fontSize: 'var(--size-caption)', lineHeight: 1.3, color: 'hsl(var(--text-body))' }}>{r.ad}{r.birim ? ' · ' + r.birim : ''}</span>
               <div style={izg}>{kolonlar.map((k, ci) => { const v = (r.degerler || [])[ci]; return <span key={ci} role="cell" style={{ minWidth: 0, margin: '0 calc(-1 * var(--bosluk-6))', padding: '0 var(--bosluk-6)', borderRadius: 'var(--bosluk-6)', background: ci === secili ? 'hsl(var(--p2-tint))' : 'transparent', fontSize: 'var(--size-body)', fontWeight: 600, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-strong))', overflowWrap: 'anywhere' }}>{dolu(v) ? v : '\u2014'}</span>; })}</div>
@@ -130,7 +137,7 @@ function CardIciTablo({ yaziHucre = false, kolonlar, gor, not, mobil, dil, dolu,
         {kolonlar.map((k, ci) => (
           <div key={ci} role="rowgroup" style={{ display: 'flex', flexDirection: 'column', borderRadius: 'var(--bosluk-10)', background: ci === secili ? 'hsl(var(--p2-tint))' : 'hsl(var(--surface-subtle))', padding: 'var(--bosluk-10) var(--bosluk-12)' }}>
             <div role="row" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)', paddingBottom: 'var(--bosluk-6)', borderBottom: 'var(--cizgi-orta) solid hsl(var(--primary-navy))' }}>
-              <button type="button" role="columnheader" onClick={k.onAc} disabled={!k.onAc} title={k.tam || k.kisa} style={{ position: 'relative', padding: 0, border: 0, background: 'transparent', font: 'inherit', textAlign: 'left', cursor: k.onAc ? 'pointer' : 'default', fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.25, color: 'hsl(var(--text-strong))', minWidth: 0, overflowWrap: 'anywhere' }}><span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 'calc(var(--hedef-dokunma, 44px) + 1px)', minHeight: '100%', transform: 'translateY(-50%)' }}></span>{k.marka ? k.marka + ' ' : ''}{k.kisa}</button>
+              <div role="columnheader" style={SATIR_ICERIK}><button type="button" onClick={k.onAc} disabled={!k.onAc} title={k.tam || k.kisa} style={{ position: 'relative', padding: 0, border: 0, background: 'transparent', font: 'inherit', textAlign: 'left', cursor: k.onAc ? 'pointer' : 'default', fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.25, color: 'hsl(var(--text-strong))', minWidth: 0, overflowWrap: 'anywhere' }}><span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 'calc(var(--hedef-dokunma, 44px) + 1px)', minHeight: '100%', transform: 'translateY(-50%)' }}></span>{k.marka ? k.marka + ' ' : ''}{k.kisa}</button></div>
               {ci === secili && seciliEtiket ? <span style={{ flex: 'none', fontSize: 'var(--size-overline)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>{seciliEtiket}</span> : null}
             </div>
             {gor.map((r, ri) => { const v = (r.degerler || [])[ci]; return (
@@ -151,7 +158,8 @@ function CardIciTablo({ yaziHucre = false, kolonlar, gor, not, mobil, dil, dolu,
     <div data-ic-kart="" style={{ position: 'relative', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart, var(--bosluk-16))', overflow: sigar ? 'clip' : 'hidden', fontFamily: 'var(--font-sans)', ...style }}>
       <div ref={kayR} data-vh-tablo-kay="" onMouseLeave={() => setHv({})} style={{ overflowX: sigar ? 'visible' : 'auto', overflowY: sigar ? 'visible' : 'hidden' /* 11-20 OPS görsel 3: tablo sığıyorsa kaydırma kabı yok → model başlığı sayfa kayarken yapışık kalır */, scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch', overscrollBehaviorX: 'contain' }}><style>{'[data-vh-tablo-kay]::-webkit-scrollbar{display:none}'}</style>
         <div role="table" style={{ display: 'grid', gridTemplateColumns: cols, minWidth: (ad + n * kMin) + 'px' }}>
-          <span role="columnheader" style={{ ...yapis, ...(sigar ? { position: 'sticky', top: 'var(--yapis-ust, calc(-1 * var(--kaydirma-ust, 0px)))' /* 11-21 OPS ek6 4: kart başlıklı (sığar) düzende de Panel dolgusu örtülür */ } : {}), zIndex: 3, background: 'hsl(var(--surface-card))', borderBottom: 'var(--cizgi-kalin) solid hsl(var(--border-hairline))' }}></span>
+          <div role="row" style={SATIR_ICERIK}>
+          <span role="columnheader" style={{ ...yapis, ...(sigar ? { position: 'sticky', top: 'var(--yapis-ust, calc(-1 * var(--kaydirma-ust, 0px)))' /* 11-21 OPS ek6 4: kart başlıklı (sığar) düzende de Panel dolgusu örtülür */ } : {}), zIndex: 3, background: 'hsl(var(--surface-card))', borderBottom: 'var(--cizgi-kalin) solid hsl(var(--border-hairline))' }}><span style={GIZLI_METIN}>{ozellikEtiketi ?? OZELLIK_ETIKETI[dil]}</span></span>
           {kart ? kolonlar.map((k, ci) => { const ey = k.eylemler || [], sil = ey.find((x) => x.tur === 'kaldir'), dig = ey.filter((x) => x.tur !== 'kaldir'); return (
             <div key={ci} role="columnheader" title={k.tam || k.kisa} onMouseEnter={() => setHv({ r: null, c: ci })} style={{ position: sigar ? 'sticky' : 'relative', ...(sigar ? { top: 'var(--yapis-ust, calc(-1 * var(--kaydirma-ust, 0px)))' /* 11-21 OPS ek6 4: kart başlıklı (sığar) düzende de Panel dolgusu örtülür */, zIndex: 2, background: 'hsl(var(--surface-card))' } : {}), display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--bosluk-4)', minWidth: 0, padding: mobil ? 'var(--bosluk-12) var(--bosluk-14)' : 'var(--bosluk-16) var(--bosluk-16) var(--bosluk-14)', boxSizing: 'border-box', borderBottom: 'var(--cizgi-kalin) solid ' + (hv.c === ci || ci === secili ? 'hsl(var(--primary-navy))' : 'hsl(var(--border-hairline))'), background: hv.c === ci ? 'hsl(var(--surface-subtle))' : ci === secili ? 'hsl(var(--p2-tint))' : sigar ? 'hsl(var(--surface-card))' : 'transparent' /* 11-20 OPS ek3 2: yapışıkken zemin dolu (satır yazısı altından okunuyordu) */, transition: 'background 140ms, border-color 140ms' }}>
               {sil ? <Button tur="kapat" aria-label={sil.ad} title={sil.ad} onClick={sil.onClick} style={{ position: 'absolute', top: 'var(--bosluk-4)', right: 'var(--bosluk-4)' }}>✕</Button> : null}
@@ -163,20 +171,23 @@ function CardIciTablo({ yaziHucre = false, kolonlar, gor, not, mobil, dil, dolu,
               {ci === secili && seciliEtiket ? <span style={{ fontSize: 'var(--size-overline)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>{seciliEtiket}</span> : null}
             </div>
           ); }) : kolonlar.map((k, ci) => (
-            <button key={ci} type="button" role="columnheader" title={k.tam || k.kisa} onClick={k.onAc} aria-disabled={k.onAc ? undefined : 'true'} /* 11-06 denetim: işi olmayan başlık basılmaz (disabled değil: sütun vurgusu üzerine gelince çalışsın) */ onMouseEnter={() => setHv({ r: null, c: ci })} style={{ ...(sigar ? { position: 'sticky', top: 'var(--yapis-ust, calc(-1 * var(--kaydirma-ust, 0px)))' /* 11-21 OPS ek6 4: kart başlıklı (sığar) düzende de Panel dolgusu örtülür */, zIndex: 2, background: 'hsl(var(--surface-card))' } : {}), display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-end', gap: '3px', minWidth: 0, minHeight: 'var(--kontrol-56)', padding: mobil ? 'var(--bosluk-10) var(--bosluk-12)' : 'var(--bosluk-10) var(--bosluk-16)', boxSizing: 'border-box', border: 0, borderBottom: 'var(--cizgi-kalin) solid ' + (hv.c === ci || ci === secili ? 'hsl(var(--primary-navy))' : 'hsl(var(--border-hairline))'), background: hv.c === ci ? 'hsl(var(--surface-subtle))' : ci === secili ? 'hsl(var(--p2-tint))' : 'transparent', font: 'inherit', textAlign: 'right', cursor: k.onAc ? 'pointer' : 'default', transition: 'background 140ms, border-color 140ms' }}>
+            <div key={ci} role="columnheader" style={SATIR_ICERIK}><button type="button" title={k.tam || k.kisa} onClick={k.onAc} aria-disabled={k.onAc ? undefined : 'true'} /* 11-06 denetim: işi olmayan başlık basılmaz (disabled değil: sütun vurgusu üzerine gelince çalışsın) */ onMouseEnter={() => setHv({ r: null, c: ci })} style={{ ...(sigar ? { position: 'sticky', top: 'var(--yapis-ust, calc(-1 * var(--kaydirma-ust, 0px)))' /* 11-21 OPS ek6 4: kart başlıklı (sığar) düzende de Panel dolgusu örtülür */, zIndex: 2, background: 'hsl(var(--surface-card))' } : {}), display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-end', gap: '3px', minWidth: 0, minHeight: 'var(--kontrol-56)', padding: mobil ? 'var(--bosluk-10) var(--bosluk-12)' : 'var(--bosluk-10) var(--bosluk-16)', boxSizing: 'border-box', border: 0, borderBottom: 'var(--cizgi-kalin) solid ' + (hv.c === ci || ci === secili ? 'hsl(var(--primary-navy))' : 'hsl(var(--border-hairline))'), background: hv.c === ci ? 'hsl(var(--surface-subtle))' : ci === secili ? 'hsl(var(--p2-tint))' : 'transparent', font: 'inherit', textAlign: 'right', cursor: k.onAc ? 'pointer' : 'default', transition: 'background 140ms, border-color 140ms' }}>
               {k.marka ? <span lang="en" /* 11-26 tur9: marka özel ad, TR büyük harfte VORTİCE olmasın */ style={{ fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'hsl(var(--text-body))' }}>{k.marka}</span> : null}
               <span style={{ maxWidth: '100%', fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.25, color: 'hsl(var(--text-strong))', textWrap: 'balance', overflowWrap: 'break-word' /* 11-02: tek sözcük ('Punto') bölünmez */, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' /* Recep 10-27: tek satırda komşu sütunun üstüne taşıyordu; en çok 2 satır, tam ad title'da */ }}>{k.kisa}</span>
               {ci === secili && seciliEtiket ? <span style={{ fontSize: 'var(--size-overline)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>{seciliEtiket}</span> : null}
-            </button>
+            </button></div>
           ))}
+          </div>
           {gor.map((r, ri) => (
             <React.Fragment key={ri}>
               {grupBas(gor, ri) ? <GrupSatir ad={grupBas(gor, ri)} dil={dil} pad="18px 20px 8px" /> : null}
+              <div role="row" style={SATIR_ICERIK}>
               <span role="rowheader" onMouseEnter={() => setHv({ r: ri, c: null })} style={{ ...hucre, ...yapis, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 'var(--cizgi-ince)', padding: mobil ? '8px 14px' : '8px 20px', background: ton(ri, null) === 'transparent' ? 'hsl(var(--surface-card))' : ton(ri, null) }}>
                 <span title={r.ad} style={{ fontSize: 'var(--size-body-small)', fontWeight: 400, lineHeight: 1.3, color: 'hsl(var(--text-body))', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.ad}</span>
                 {r.birim ? <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{r.birim}</span> : null}
               </span>
               {kolonlar.map((k, ci) => { const v = (r.degerler || [])[ci], ust = hv.r === ri && hv.c === ci; return <span key={ci} role="cell" onMouseEnter={() => setHv({ r: ri, c: ci })} style={{ ...hucre, justifyContent: kart ? 'flex-start' : 'flex-end', padding: yaziHucre ? 'var(--bosluk-10) var(--bosluk-16)' : '0 var(--bosluk-16)', whiteSpace: yaziHucre || String(v == null ? '' : v).length > 18 ? 'normal' : 'nowrap' /* 11-21 OPS ek5 8: uzun değer (Ölçüler: A · B · C · Ø…) komşu sütuna taşıyordu; kısa sayı bölünmez */, minWidth: 0, overflowWrap: 'anywhere', lineHeight: yaziHucre || String(v == null ? '' : v).length > 18 ? 1.4 : undefined, background: ton(ri, ci), outline: 'var(--cizgi-kalin) solid ' + (ust ? 'hsl(var(--primary-navy))' : 'transparent'), outlineOffset: 'calc(-1 * var(--bosluk-2))', fontSize: 'var(--size-body-small)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-strong))' }}>{dolu(v) ? v : '\u2014' /* 11-26 tur9: boş hücre her tabloda aynı (—) */}</span>; })}
+              </div>
             </React.Fragment>
           ))}
         </div>
@@ -186,29 +197,32 @@ function CardIciTablo({ yaziHucre = false, kolonlar, gor, not, mobil, dil, dolu,
     </div>
   );
 }
-export function CompareTable({ yaziHucre = false, kolonlar = [], satirlar = [], not, baslik, altBaslik, acik, onAcik, mobil = false, dil = 'TR', kartIci = false, secili, seciliEtiket, style }: CompareTableProps) {
+export function CompareTable({ yaziHucre = false, kolonlar = [], satirlar = [], not, baslik, altBaslik, acik, onAcik, mobil = false, dil = 'TR', kartIci = false, secili, seciliEtiket, style, ozellikEtiketi }: CompareTableProps) {
   const [hv, setHv] = React.useState<GezinmeIzi>({});
   const [icA, setIcA] = React.useState(false);
   const dolu = (v: HucreDeger) => v !== undefined && v !== null && String(v).trim() !== '';
   const gor = satirlar.filter((r) => r && (r.degerler || []).some(dolu));
   if (kolonlar.length < 2 || !gor.length) return null;
-  if (kartIci && !baslik) return <CardIciTablo yaziHucre={yaziHucre} kolonlar={kolonlar} gor={gor} not={not} mobil={mobil} dil={dil} dolu={dolu} secili={secili} seciliEtiket={seciliEtiket} style={style} />;
+  if (kartIci && !baslik) return <CardIciTablo yaziHucre={yaziHucre} kolonlar={kolonlar} gor={gor} not={not} mobil={mobil} dil={dil} dolu={dolu} secili={secili} seciliEtiket={seciliEtiket} style={style} ozellikEtiketi={ozellikEtiketi} />;
   const A = acik ?? icA;
   const ilk = mobil ? 130 : 170, kol = mobil ? 104 : 108;
   const tablo = (
     <>{/* kaydırma çubuğu gizli (Recep 10-25) */}<style>{'[data-vh-tablo-kay]::-webkit-scrollbar{display:none}'}</style>
     <div data-vh-tablo-kay="" onMouseLeave={() => setHv({})} style={{ overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch', overscrollBehaviorX: 'contain', padding: baslik ? '12px 14px 16px' : 0, borderTop: baslik ? '1px solid hsl(var(--border-row))' : 0 }}>
       <div role="table" style={{ display: 'grid', gridTemplateColumns: (mobil ? ilk + 'px' : 'minmax(180px,260px)') + ' repeat(' + kolonlar.length + ', ' + (mobil ? 'minmax(' + kol + 'px, 1fr)' : (yaziHucre ? 'minmax(160px,1fr)' : 'minmax(108px,150px)')) + ')', gap: 'var(--bosluk-4)', justifyContent: 'start', minWidth: (mobil ? ilk + kolonlar.length * (kol + 4) : 180 + kolonlar.length * 112) + 'px' /* değer 108–150 (11-02: '220–1.700' ve iki sözcüklü ad kırılmasın), ad 180–260, boşluk sağda */ }}>
-        <span role="columnheader"></span>
+        <div role="row" style={SATIR_ICERIK}>
+        <span role="columnheader"><span style={GIZLI_METIN}>{ozellikEtiketi ?? OZELLIK_ETIKETI[dil]}</span></span>
         {kolonlar.map((k, ci) => (
-          <button key={ci} type="button" role="columnheader" title={k.tam || k.kisa} onClick={k.onAc} aria-disabled={k.onAc ? undefined : 'true'} /* 11-06 denetim: işi olmayan başlık basılmaz (disabled değil: sütun vurgusu üzerine gelince çalışsın) */ onMouseEnter={() => setHv({ r: null, c: ci })} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: '3px', height: '100%', minHeight: 'var(--bosluk-64)', padding: 'var(--bosluk-10) var(--bosluk-12)', boxSizing: 'border-box', border: 0, borderBottom: 'var(--cizgi-kalin) solid ' + (hv.c === ci ? 'hsl(var(--primary-navy))' : 'hsl(var(--border-hairline))'), borderRadius: 'var(--radius-kucuk) var(--radius-kucuk) 0 0', background: hv.c === ci ? 'hsl(var(--surface-inset))' : 'transparent', font: 'inherit', textAlign: 'left', cursor: k.onAc ? 'pointer' : 'default', transition: 'background 140ms, border-color 140ms' }}>
+          <div key={ci} role="columnheader" style={SATIR_ICERIK}><button type="button" title={k.tam || k.kisa} onClick={k.onAc} aria-disabled={k.onAc ? undefined : 'true'} /* 11-06 denetim: işi olmayan başlık basılmaz (disabled değil: sütun vurgusu üzerine gelince çalışsın) */ onMouseEnter={() => setHv({ r: null, c: ci })} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: '3px', height: '100%', minHeight: 'var(--bosluk-64)', padding: 'var(--bosluk-10) var(--bosluk-12)', boxSizing: 'border-box', border: 0, borderBottom: 'var(--cizgi-kalin) solid ' + (hv.c === ci ? 'hsl(var(--primary-navy))' : 'hsl(var(--border-hairline))'), borderRadius: 'var(--radius-kucuk) var(--radius-kucuk) 0 0', background: hv.c === ci ? 'hsl(var(--surface-inset))' : 'transparent', font: 'inherit', textAlign: 'left', cursor: k.onAc ? 'pointer' : 'default', transition: 'background 140ms, border-color 140ms' }}>
             {k.marka ? <span lang="en" /* 11-26 tur9: marka özel ad, TR büyük harfte VORTİCE olmasın */ style={{ fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'hsl(var(--text-body))' }}>{k.marka}</span> : null}
             <span style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.25, color: 'hsl(var(--text-strong))', textWrap: 'balance', overflowWrap: 'break-word' /* 11-02: tek sözcük ('Punto') bölünmez */ }}>{k.kisa}</span>
-          </button>
+          </button></div>
         ))}
+        </div>
         {gor.map((r, ri) => (
           <React.Fragment key={ri}>
             {grupBas(gor, ri) ? <GrupSatir ad={grupBas(gor, ri)} dil={dil} pad={ri === 0 ? '10px 10px 6px' : '18px 10px 6px'} /> : null}
+            <div role="row" style={SATIR_ICERIK}>
             <span role="rowheader" onMouseEnter={() => setHv({ r: ri, c: null })} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 'var(--cizgi-ince)', padding: '0 var(--bosluk-10)', minHeight: 'var(--bosluk-48)', borderRadius: 'var(--radius-kucuk)', background: hv.r === ri ? 'hsl(var(--surface-inset))' : 'transparent', transition: 'background 140ms' }}>
               <span title={r.ad} style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.25, color: 'hsl(var(--text-strong))', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.ad}</span>
               {r.birim ? <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{r.birim}</span> : null}
@@ -217,6 +231,7 @@ export function CompareTable({ yaziHucre = false, kolonlar = [], satirlar = [], 
               const v = (r.degerler || [])[ci], ust = hv.r === ri && hv.c === ci, iz = hv.r === ri || hv.c === ci;
               return <span key={ci} role="cell" onMouseEnter={() => setHv({ r: ri, c: ci })} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', minHeight: 'var(--bosluk-48)', padding: yaziHucre ? 'var(--bosluk-10) var(--bosluk-12)' : '0 var(--bosluk-12)', whiteSpace: yaziHucre || String(v == null ? '' : v).length > 18 ? 'normal' : 'nowrap' /* 11-21 OPS ek5 8: uzun değer (Ölçüler: A · B · C · Ø…) komşu sütuna taşıyordu; kısa sayı bölünmez */, minWidth: 0, overflowWrap: 'anywhere', lineHeight: yaziHucre || String(v == null ? '' : v).length > 18 ? 1.4 : undefined, borderRadius: 'var(--radius-kucuk)', background: ust ? 'hsl(var(--p2-tint))' : iz ? 'hsl(var(--surface-inset))' : 'hsl(var(--surface-subtle))', outline: 'var(--cizgi-kalin) solid ' + (ust ? 'hsl(var(--primary-navy))' : 'transparent'), outlineOffset: 'calc(-1 * var(--bosluk-2))', fontSize: 'var(--size-body-small)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-strong))', transition: 'background 140ms, outline-color 140ms' }}>{dolu(v) ? v : '\u2014' /* 11-26 tur9: boş hücre her tabloda aynı (—) */}</span>;
             })}
+            </div>
           </React.Fragment>
         ))}
       </div>
