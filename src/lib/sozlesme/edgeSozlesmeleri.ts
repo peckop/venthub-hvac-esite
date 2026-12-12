@@ -93,3 +93,150 @@ export function anahtarFarki(
     fazla: [...g].filter((k) => !b.has(k)).sort(),
   }
 }
+
+// ── (4) HESABIM: yeni vitrinin hesabım servisleri (apps/site/lib/hesap/*) ↔ tablolar ──────────────────────
+//
+// STS-7 PR-2, plan sözleşme 9 (docs/plans/yeni-site-gecis-tek-resim-2026-11-01.md). Bu bölüm Edge Function DEĞİL,
+// doğrudan tablo erişimi sözleşmesidir: hesabım ekranı PostgREST ile okur ve yazar, kapıyı RLS ve tetikler tutar.
+// Listeler ESKİ ekranların ve servislerin gerçek kullanımından çıkarıldı (eski ayak:
+// src/__tests__/conformance/sozlesme-hesabim.test.ts); yeni servisler yalnız bunları seçer ve yazar
+// (yeni ayak: apps/site/lib/hesap/*.sozlesme.test.ts). Her ad tablodaki gerçek kolon adıdır (ÇEVRİLMEZ).
+//
+// OKUNAN = ekranın dokunduğu kolonlar (`select('*')` yerine açık liste: tenant_id, user_id, iç alanlar istemciye gitmez).
+// YAZILAN = INSERT yükünün anahtarları; GUNCELLENEN = UPDATE yamasının anahtarları (user_id, tenant_id yamada YOK).
+// `user_id` yeni serviste ÇAĞIRANDAN değil oturumdan gelir (yükte bulunur, girdide bulunmaz).
+
+/** user_addresses: adres defteri. Varsayılan bayraklar kullanıcı başına tekil kısmi indekslidir. */
+export const HESAP_ADRES_OKUNAN_KOLONLAR = [
+  'id',
+  'label',
+  'full_name',
+  'phone',
+  'address_line',
+  'city',
+  'district',
+  'postal_code',
+  'country',
+  'is_default_shipping',
+  'is_default_billing',
+] as const
+export const HESAP_ADRES_YAZILAN_KOLONLAR = [
+  'user_id',
+  'address_type',
+  'label',
+  'full_name',
+  'phone',
+  'address_line',
+  'street_address',
+  'city',
+  'district',
+  'postal_code',
+  'country',
+  'is_default_shipping',
+  'is_default_billing',
+] as const
+export const HESAP_ADRES_GUNCELLENEN_KOLONLAR = [
+  'label',
+  'full_name',
+  'phone',
+  'address_line',
+  'street_address',
+  'city',
+  'district',
+  'postal_code',
+  'country',
+  'is_default_shipping',
+  'is_default_billing',
+] as const
+
+/** user_invoice_profiles: fatura bilgi profilleri (bireysel/kurumsal). Gerçek fatura belgesi değildir. */
+export const HESAP_FATURA_PROFILI_OKUNAN_KOLONLAR = [
+  'id',
+  'profile_type',
+  'first_name',
+  'last_name',
+  'company_name',
+  'tax_number',
+  'tax_office',
+  'city',
+  'district',
+  'address_line',
+  'is_default',
+] as const
+export const HESAP_FATURA_PROFILI_YAZILAN_KOLONLAR = [
+  'user_id',
+  'profile_type',
+  'first_name',
+  'last_name',
+  'company_name',
+  'tax_number',
+  'tax_office',
+  'city',
+  'district',
+  'address_line',
+  'is_default',
+  'country',
+] as const
+export const HESAP_FATURA_PROFILI_GUNCELLENEN_KOLONLAR = [
+  'profile_type',
+  'first_name',
+  'last_name',
+  'company_name',
+  'tax_number',
+  'tax_office',
+  'city',
+  'district',
+  'address_line',
+  'is_default',
+  'country',
+] as const
+
+/**
+ * order_invoices: fatura DEFTERİ, hesabım yüzeyi YALNIZ OKUMA. Yönetici ve iç kolonlar (issued_by, note, created_at) yok.
+ * ⚠ ÖLÇÜLEN DURUM: tabloda müşteri SELECT politikası bugün YOKTUR (yalnız yönetici okur); müşteri oturumuyla bu okuma
+ * sessizce boş döner. Politika URUN/Recep kararıdır (migration); eklenince eski ayaktaki pin testi ile birlikte güncellenir.
+ */
+export const HESAP_FATURA_OKUNAN_KOLONLAR = ['id', 'order_id', 'invoice_no', 'invoice_date', 'invoice_type'] as const
+
+/**
+ * venthub_orders: fatura okumasından ÖNCE sipariş sahipliği doğrulaması (güvenlik bulgusu D1). Yalnız `id`, her zaman
+ * `user_id = oturum kullanıcısı` süzgeciyle; order_invoices'ta kullanıcı kolonu olmadığı için sahiplik bu ayrı okumayla kurulur.
+ * Yazma yok. Sipariş ekranı kolonları (numara, tutar, durum...) bu şemanın konusu değildir (sipariş servisi ayrı PR).
+ */
+export const HESAP_SIPARIS_SAHIPLIK_OKUNAN_KOLONLAR = ['id'] as const
+
+/** user_projects: proje listesi. Güncelleme yolu yoktur (eski servis de yazmaz). */
+export const HESAP_PROJE_OKUNAN_KOLONLAR = ['id', 'name', 'description'] as const
+export const HESAP_PROJE_YAZILAN_KOLONLAR = ['user_id', 'name', 'description'] as const
+
+/** project_items: proje kalemleri. Ürün bilgisi bu tablodan değil katalogdan çözülür (gömülü products birleşimi YOK). */
+export const HESAP_PROJE_KALEM_OKUNAN_KOLONLAR = ['id', 'product_id', 'quantity'] as const
+export const HESAP_PROJE_KALEM_YAZILAN_KOLONLAR = ['project_id', 'product_id', 'quantity'] as const
+
+/**
+ * data_subject_requests (KVKK): müşteri kendi talebini açar ve izler. Süreç alanları (status, due_at, outcome, completed_at,
+ * identity_verified_at, handled_by, retained_data_note) INSERT'te yazılmaz: p_dsr_insert politikasının with check bloğu
+ * onları DB varsayılanına sabitler; `applicant_email` JWT e-postasına, `user_id` oturuma eşit olmak zorundadır.
+ */
+export const HESAP_VERI_TALEBI_OKUNAN_KOLONLAR = [
+  'id',
+  'request_type',
+  'status',
+  'received_at',
+  'due_at',
+  'completed_at',
+  'outcome',
+  'retained_data_note',
+] as const
+export const HESAP_VERI_TALEBI_YAZILAN_KOLONLAR = ['applicant_email', 'request_type', 'user_id'] as const
+/** DB CHECK kısıtlarının kopyası (eski servis: REQUEST_TYPES / REQUEST_STATUSES). */
+export const HESAP_VERI_TALEBI_TURLERI = ['access', 'rectification', 'erasure', 'portability', 'objection', 'restriction'] as const
+export const HESAP_VERI_TALEBI_DURUMLARI = ['received', 'identity_pending', 'in_progress', 'completed', 'rejected'] as const
+
+/**
+ * venthub_returns: müşteri iadeleri OKUR ve talep AÇAR; durumu istemci YAZMAZ (kural 11, monoton). iade_istemci_kayit_bekcisi
+ * tetiği istemciden status ≠ 'requested', refund_amount, admin_notes, approved_at, processed_at, completed_at yazımını
+ * reddeder ve istemci UPDATE'ini tümden reddeder. Güncelleme/silme yüzeyi bu sözleşmede YOKTUR.
+ */
+export const HESAP_IADE_OKUNAN_KOLONLAR = ['id', 'order_id', 'reason', 'description', 'status', 'created_at'] as const
+export const HESAP_IADE_YAZILAN_KOLONLAR = ['user_id', 'order_id', 'reason', 'description'] as const

@@ -13,10 +13,12 @@ import {
   ODEME_MUSTERI_ALANLARI,
   ODEME_SONUC_DURUMLARI as KOK_ODEME_SONUC_DURUMLARI,
 } from '../../../../src/lib/sozlesme/edgeSozlesmeleri'
+import { kokIcAktarmalar } from '../hesap/mimari-bekci'
 import {
   ODEME_HATA_ANAHTARLARI,
   ODEME_SONUC_DURUMLARI,
   odemeIstegiKur,
+  type OdemeHataKodu,
   type OdemeIstegiGirdisi,
   type OdemeIstegiSonucu,
   type OdemeSonucDurumu,
@@ -227,7 +229,12 @@ describe('odemeIstegiKur · tutar ve fiyat otoritesi (checkout-payment cetveli, 
   it('kalem fiyatı YALNIZ doğrulanmış birimFiyat\'tan gelir: ham ürün fiyatı alanları okunmaz', () => {
     const hamAlanli = { urunId: 'p1', ad: 'Ürün', adet: 2, fiyat: 999, price: 999 } as unknown as OdemeIstegiGirdisi['kalemler'][number]
     const sonuc = kur({ kalemler: [hamAlanli] })
-    expect(sonuc).toMatchObject({ tur: 'hata', kod: 'CART_ITEM_PRICE_MISSING', urunIdleri: ['p1'] })
+    expect(sonuc).toEqual({
+      tur: 'hata',
+      kod: 'CART_ITEM_PRICE_MISSING',
+      sozlukAnahtari: ODEME_HATA_ANAHTARLARI.CART_ITEM_PRICE_MISSING,
+      urunIdleri: ['p1'],
+    })
   })
 
   it.each([
@@ -256,7 +263,7 @@ describe('odemeIstegiKur · tutar ve fiyat otoritesi (checkout-payment cetveli, 
   })
 
   it('tutar kalem toplamının ALTINA inemez: 299,98 < 300 hata; 299,99 (1 kuruş tolerans) ve 300 geçer', () => {
-    expect(kur({ tutar: 299.98 })).toMatchObject({
+    expect(kur({ tutar: 299.98 })).toEqual({
       tur: 'hata',
       kod: 'PAYMENT_AMOUNT_MISMATCH',
       sozlukAnahtari: ODEME_HATA_ANAHTARLARI.PAYMENT_AMOUNT_MISMATCH,
@@ -280,11 +287,39 @@ describe('odemeIstegiKur · tutar ve fiyat otoritesi (checkout-payment cetveli, 
     ['NaN', Number.NaN],
     ['sonsuz', Number.POSITIVE_INFINITY],
   ])('geçersiz tutar (%s): istek KURULMAZ', (_ad, tutar) => {
-    expect(kur({ tutar })).toMatchObject({ tur: 'hata', kod: 'AMOUNT_INVALID', sozlukAnahtari: ODEME_HATA_ANAHTARLARI.AMOUNT_INVALID })
+    expect(kur({ tutar })).toEqual({ tur: 'hata', kod: 'AMOUNT_INVALID', sozlukAnahtari: ODEME_HATA_ANAHTARLARI.AMOUNT_INVALID })
   })
 
   it('boş sepet: istek KURULMAZ', () => {
-    expect(kur({ kalemler: [] })).toMatchObject({ tur: 'hata', kod: 'CART_EMPTY', sozlukAnahtari: ODEME_HATA_ANAHTARLARI.CART_EMPTY })
+    expect(kur({ kalemler: [] })).toEqual({ tur: 'hata', kod: 'CART_EMPTY', sozlukAnahtari: ODEME_HATA_ANAHTARLARI.CART_EMPTY })
+  })
+
+  // Her satır KENDİ kuralını ve kendinden SONRAKİ tüm kuralları birlikte çiğner; beklenen hata sıradaki ilk kapıdır.
+  const KAPI_SIRASI: Array<{ ad: string; ek: Partial<OdemeIstegiGirdisi>; kod: OdemeHataKodu; urunIdleri?: string[] }> = [
+    { ad: 'tutar geçersiz + sepet boş: önce tutar', ek: { tutar: 0, kalemler: [] }, kod: 'AMOUNT_INVALID' },
+    { ad: 'tutar geçerli + sepet boş: boş sepet', ek: { tutar: 300, kalemler: [] }, kod: 'CART_EMPTY' },
+    {
+      ad: 'adet geçersiz + fiyatsız + tutar yetersiz: önce adet',
+      ek: { tutar: 10, kalemler: [{ urunId: 'p1', ad: 'A', adet: 0 }] },
+      kod: 'ITEM_QUANTITY_INVALID',
+      urunIdleri: ['p1'],
+    },
+    {
+      ad: 'fiyatsız + tutar yetersiz: önce fiyat',
+      ek: { tutar: 10, kalemler: [{ urunId: 'p1', ad: 'A', adet: 1 }] },
+      kod: 'CART_ITEM_PRICE_MISSING',
+      urunIdleri: ['p1'],
+    },
+    {
+      ad: 'yalnız tutar yetersiz: tutar uyuşmazlığı',
+      ek: { tutar: 10, kalemler: [{ urunId: 'p1', ad: 'A', adet: 1, birimFiyat: 150 }] },
+      kod: 'PAYMENT_AMOUNT_MISMATCH',
+    },
+  ]
+
+  it.each(KAPI_SIRASI)('kapı sırası sabit: $ad', ({ ek, kod, urunIdleri }) => {
+    const temel = { tur: 'hata', kod, sozlukAnahtari: ODEME_HATA_ANAHTARLARI[kod] }
+    expect(kur(ek)).toEqual(urunIdleri === undefined ? temel : { ...temel, urunIdleri })
   })
 
   it.each([
@@ -294,7 +329,7 @@ describe('odemeIstegiKur · tutar ve fiyat otoritesi (checkout-payment cetveli, 
     ['NaN', Number.NaN],
   ])('geçersiz adet (%s): istek KURULMAZ (negatif adet kalem toplamını küçültüp tutar korumasını zayıflatırdı)', (_ad, adet) => {
     const sonuc = kur({ kalemler: [{ urunId: 'p1', ad: 'Ürün', adet, birimFiyat: 150 }] })
-    expect(sonuc).toMatchObject({
+    expect(sonuc).toEqual({
       tur: 'hata',
       kod: 'ITEM_QUANTITY_INVALID',
       sozlukAnahtari: ODEME_HATA_ANAHTARLARI.ITEM_QUANTITY_INVALID,
@@ -338,24 +373,58 @@ describe('odemeIstegiKur · satış kipi kapalıyken istek ÜRETİLMEZ (fail-clo
 
 describe('odeme-istegi.ts · mimari karar: üretim kodu kök src\'yi içe aktarmaz', () => {
   const yol = fileURLToPath(new URL('./odeme-istegi.ts', import.meta.url))
-  /**
-   * Yorum satırlarını sıyırıp (CRLF güvenli) kök `src/` klasörüne giden göreli içe aktarmaları arar. `@/...` yeni sitenin
-   * KENDİ takma adıdır (apps/site kökü), kök src değildir: yasak değil. `@db/...` yalnız tip içindir (tarayici.ts emsali).
-   */
-  const kokIcAktarmalar = (kaynak: string) =>
-    kaynak
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/(?<!:)\/\/[^\r\n]*/g, '')
-      .split(/\r?\n/)
-      .filter((satir) => /\bfrom\s+['"](?:\.\.\/)+src\//.test(satir))
+  const KOK_SRC = '../../../../src/lib/sozlesme/edgeSozlesmeleri'
 
+  // Bekçi artık ../hesap/mimari-bekci.ts'te ortaktır (yol çözer; dinamik import, require, yan etkili import ve `from` ile yolun
+  // ayrı satıra düştüğü biçimi de yakalar). Eski satır tabanlı kalıp bunların hiçbirini görmüyordu.
   it('gerçek dosyada kök src içe aktarması yok', () => {
-    expect(kokIcAktarmalar(fs.readFileSync(yol, 'utf8'))).toEqual([])
+    expect(kokIcAktarmalar(fs.readFileSync(yol, 'utf8'), yol)).toEqual([])
   })
 
-  it('sabotaj: kök src içe aktarması eklenirse bekçi KIRMIZI; yorumdaki ve @/ takma adlı satır yanlış alarm vermez (CRLF dahil)', () => {
-    const bozuk = `import x from '../../../../src/lib/sozlesme/edgeSozlesmeleri'\r\nimport y from '@/lib/dil'\r\n// from '../../src/yorum'\r\n`
-    expect(kokIcAktarmalar(bozuk)).toEqual([`import x from '../../../../src/lib/sozlesme/edgeSozlesmeleri'`])
+  it('sabotaj: her biçimden kök src içe aktarması eklenirse bekçi KIRMIZI; yorumdaki ve @/ takma adlı satır yanlış alarm vermez (CRLF dahil)', () => {
+    const bozukBicimler = [
+      `import x from '${KOK_SRC}'`,
+      `import x from\n  '${KOK_SRC}'`,
+      `import '${KOK_SRC}'`,
+      `const m = await import('${KOK_SRC}')`,
+      `const m = require('${KOK_SRC}')`,
+    ]
+    for (const bozuk of bozukBicimler) expect(kokIcAktarmalar(bozuk, yol)).toEqual([KOK_SRC])
+    const temiz = `import y from '@/lib/dil'\r\n// from '../../src/yorum'\r\n`
+    expect(kokIcAktarmalar(temiz, yol)).toEqual([])
+    expect(kokIcAktarmalar(`import x from '${KOK_SRC}'\r\n${temiz}`, yol)).toEqual([KOK_SRC])
+  })
+})
+
+describe('OdemeKarari tipi · kökteki src/lib/kip/odemeKapisi.ts ile aynı biçim', () => {
+  // Tip yalnız burada KOPYADIR (üretim kodu kök src'yi içe aktaramaz). Bağ, kökteki tanımın ve buradakinin YAZIM olarak aynı
+  // olmasıyla ölçülür (tsc kök config/legal'i bu programa çekmesin diye metin okuması; derleme anı bağı yerine geçer).
+  const KOK_METNI = fs.readFileSync(fileURLToPath(new URL('../../../../src/lib/kip/odemeKapisi.ts', import.meta.url)), 'utf8')
+  const BU_METNI = fs.readFileSync(fileURLToPath(new URL('./odeme-istegi.ts', import.meta.url)), 'utf8')
+  const tipBlogu = (metin: string) => {
+    const blok = /export type OdemeKarari =([\s\S]*?)\r?\n\s*\r?\n/.exec(metin)?.[1]
+    if (blok === undefined) throw new Error('OdemeKarari tanımı bulunamadı')
+    return blok.replace(/\s+/g, ' ').trim()
+  }
+
+  it('birleşim üyeleri yazım olarak aynı (açık, anahtar-kapali, satici-bilgisi-eksik + eksikAlanlar)', () => {
+    expect(tipBlogu(BU_METNI)).toBe(tipBlogu(KOK_METNI))
+    // Elle yazılmış beklenti: tipin iki ucunda da bu üç üye var (tablo kendisiyle sınanmaz).
+    expect(tipBlogu(KOK_METNI)).toBe(
+      "| { acik: true } | { acik: false; neden: 'anahtar-kapali' } | { acik: false; neden: 'satici-bilgisi-eksik'; eksikAlanlar: string[] }",
+    )
+  })
+
+  it('kapalı neden değerleri: kökteki `neden` yazımları = burada OdemeKapaliNedeni', () => {
+    const kokNedenler = [...tipBlogu(KOK_METNI).matchAll(/neden: '([a-z-]+)'/g)].map((m) => m[1])
+    const buNedenler = /export type OdemeKapaliNedeni = ([^\r\n]+)/.exec(BU_METNI)?.[1]?.match(/'([a-z-]+)'/g)?.map((m) => m.replace(/'/g, ''))
+    expect(buNedenler).toEqual(kokNedenler)
+  })
+
+  it('sabotaj: kökte yeni bir üye ya da neden eklenirse ölçüt KIRMIZI', () => {
+    const bozukKok = KOK_METNI.replace("| { acik: false; neden: 'anahtar-kapali' }", "| { acik: false; neden: 'anahtar-kapali' }\n  | { acik: false; neden: 'bakim' }")
+    expect(bozukKok).not.toBe(KOK_METNI)
+    expect(tipBlogu(bozukKok)).not.toBe(tipBlogu(BU_METNI))
   })
 })
 
