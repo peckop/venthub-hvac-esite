@@ -75,3 +75,32 @@ jobs:
 
       - name: Uretim agaci guvenlik taramasi (kabul listesiyle iki yonlu)
         run: node scripts/hijyen/bagimlilik-denetimi.cjs
+
+      # ALT-270 (2026-12-12): yukarıdaki kapı yalnız üretim ağacını (`--prod`) tarar. Geliştirme
+      # ağacındaki `ws` yüksek kaydı (GHSA-37g9-w4hg-h9qr) bu yüzden hiçbir yüzeye çıkmadı ve
+      # ALT-287'de elle görüldü. Bu adım KIRMIZI VERMEZ (geliştirme ağacında kabullü kayıt var:
+      # zod, OPS-225); her yüksek/kritik kaydı uyarı olarak ve iş özetine yazar. Ölçüldüğü yer:
+      # docs/audits/bagimlilik-2026-12-12.md §2.
+      - name: Gelistirme agaci taramasi (uyari, kirmizi vermez)
+        if: always()
+        continue-on-error: true
+        run: |
+          pnpm audit --json > audit-tum.json || true
+          node -e '
+            const fs = require("fs")
+            let j
+            try { j = JSON.parse(fs.readFileSync("audit-tum.json", "utf8")) } catch (e) {
+              console.log("::warning title=Gelistirme agaci::audit ciktisi okunamadi: " + e.message); process.exit(0)
+            }
+            const agir = Object.values(j.advisories || {}).filter((a) => a.severity === "high" || a.severity === "critical")
+            const satirlar = agir.map((a) => {
+              const yol = [...new Set((a.findings || []).flatMap((f) => f.paths || []))].slice(0, 3).join(" | ")
+              const surum = [...new Set((a.findings || []).map((f) => f.version))].join(",")
+              return { id: a.github_advisory_id, paket: a.module_name, surum, onem: a.severity, yol }
+            })
+            for (const s of satirlar) console.log("::warning title=Gelistirme agaci " + s.onem + "::" + s.id + " " + s.paket + "@" + s.surum + " (" + s.yol + ")")
+            const ozet = ["### Gelistirme agaci (yuksek/kritik): " + satirlar.length, "", "| kimlik | paket | onem | yol |", "|---|---|---|---|",
+              ...satirlar.map((s) => "| " + s.id + " | " + s.paket + "@" + s.surum + " | " + s.onem + " | " + s.yol + " |")]
+            if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, ozet.join("\n") + "\n")
+            console.log("gelistirme agaci yuksek/kritik: " + satirlar.length)
+          '
