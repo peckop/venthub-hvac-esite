@@ -7,7 +7,7 @@ import VitrinDuzeni from '@/app/[lang]/(vitrin)/layout'
 import { sozluk } from '@/i18n'
 import { BANT_ANAHTARLARI } from './bant-menu'
 import { CEREZ_ANAHTARLARI, CEREZ_DEPO_ANAHTARI, CEREZ_SURUMU, kayitCoz } from './cerez-kayit'
-import { bantAdresleriDilden, cerezMetniDilden } from './dilden-metin'
+import { bantAdresleriDilden, bantAyariDilden, cerezMetniDilden } from './dilden-metin'
 import { CerezBandi } from './index'
 import { cerezBandiniAc } from './cerez-olayi'
 
@@ -388,5 +388,11 @@ describe('çerez bandı', () => {
     expect(bant()).toBeTruthy()
     bas('Reddet')
     expect(bant()).toBeNull()
+  })
+})
+
+describe('alt sekme marka işareti (TSR-106)', () => {
+  it('iki dilde de bant ayarı işaret dosyasının adresini verir', () => {
+    for (const dil of ['tr', 'en'] as const) expect(bantAyariDilden(dil).logoIsaret).toBeTruthy()
   })
 })

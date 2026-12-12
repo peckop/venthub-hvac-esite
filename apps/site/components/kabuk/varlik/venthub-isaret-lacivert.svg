@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none">
+  <defs><clipPath id="mlacivert"><circle cx="100" cy="100" r="100"></circle></clipPath></defs>
+  <g clip-path="url(#mlacivert)">
+  <polygon points="0,0 200,12.5 200,37.5 0,25" fill="#1a2b4a"></polygon>
+  <polygon points="0,50 200,62.5 200,87.5 0,75" fill="#1a2b4a"></polygon>
+  <polygon points="0,100 200,112.5 200,137.5 0,125" fill="#1a2b4a"></polygon>
+  <polygon points="0,150 200,162.5 200,187.5 0,175" fill="#1a2b4a"></polygon>
+  </g>
+</svg>
