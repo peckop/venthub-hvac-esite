@@ -25,7 +25,7 @@ const { turuOku } = require('./kartsiz-beklenti-kapisi.cjs')
 
 const ETIKETLER = ['recep-bekliyor', 'karar-bekliyor', 'recep-teyidi-bekliyor']
 // "senden bir şey istemiyor/istemiyorum/beklemiyor/beklemiyorum/beklenmiyor/istenmiyor" (+ "şu an"/"şimdi"/"hiçbir").
-const SENDEN_YOK = /\bsenden\s+(?:şu\s+an\s+|şimdi\s+)?(?:bir|hiçbir)\s+(?:şey|beklentim)\s+(?:isten(?:m)?iyor(?:um)?|istemiyor(?:um)?|beklemiyor(?:um)?|beklenmiyor|yok)\b/i
+const SENDEN_YOK = /\bsenden\s+(?:şu\s+an\s+|şimdi\s+)?(?:bir|hiçbir)\s+(?:şey|beklentim)\s+(?:istenmiyor|istemiyor(?:um)?|beklemiyor(?:um)?|beklenmiyor|yok)\b/i
 const TIRNAK = /«[^»]*»|"[^"]*"|“[^”]*”|`[^`]*`/g
 const SEPARATOR = /^\s*\|[\s:|-]+\|\s*$/
 
@@ -88,7 +88,8 @@ function acikBeklentiKartlari(rol) {
     return { olculemedi: 'Kanban cevabı çözülemedi' }
   }
   if (!govde || govde.ok === false || !Array.isArray(govde.tasks)) return { olculemedi: 'Kanban okunamadı' }
-  const rolAscii = ascii(rol)
+  // GEO-SEO rolünün panosu 'VentHub SEO' (denetçi bulgusu, ölçüldü).
+  const rolAscii = ascii(rol) === 'geo-seo' ? 'seo' : ascii(rol)
   const kartlar = []
   for (const t of govde.tasks) {
     const task = t && t.task
@@ -138,6 +139,10 @@ function main() {
       input = JSON.parse(raw)
     } catch {
       process.stderr.write('[recep-beklenti-uyarisi] stdin okunamadi, karisilmadi\n')
+      process.exit(0)
+    }
+    if (!input || typeof input !== 'object') {
+      process.stderr.write('[recep-beklenti-uyarisi] girdi nesne degil, karisilmadi\n')
       process.exit(0)
     }
     const oturum = input.session_id || 'x'

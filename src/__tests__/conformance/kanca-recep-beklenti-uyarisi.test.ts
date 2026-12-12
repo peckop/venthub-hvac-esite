@@ -81,7 +81,7 @@ describe('INV-RECEP-BEKLENTI-1: "senden bir şey istemiyor" kalıbı', () => {
     'Senden hiçbir şey istemiyor',
   ])('yakalar: %s', (m) => expect(kanca.sendenYokMu(m)).toBe(true))
 
-  it.each(['Senden bir şey istiyorum: onay ver.', 'Senden onay bekliyorum.', 'Kural: «senden bir şey istemiyor» yazılmaz.', '`senden bir şey istemiyor`'])(
+  it.each(['Senden bir şey istiyorum: onay ver.', 'Senden onay bekliyorum.', 'Senden bir şey isteniyor: onay ver.', 'Kural: «senden bir şey istemiyor» yazılmaz.', '`senden bir şey istemiyor`'])(
     'yakalamaz: %s',
     (m) => expect(kanca.sendenYokMu(m)).toBe(false),
   )
@@ -134,6 +134,11 @@ describe('INV-RECEP-BEKLENTI-3: pano süzgeci (yalnız o pencerenin panosu, yaln
     expect(r.kartlar).toEqual(['ARC-10 · açık'])
   })
 
+  it('GEO-SEO rolü "VentHub SEO" panosuna eşlenir', () => {
+    kanbanYaz({ ok: true, tasks: [gorev('SEO-4 · açık', 'VentHub SEO'), gorev('ARC-10 · başka', 'VentHub ARAÇ')] })
+    expect(kanca.acikBeklentiKartlari('GEO-SEO').kartlar).toEqual(['SEO-4 · açık'])
+  })
+
   it('rol okunamazsa (boş) pano sorulmaz', () => {
     expect(kanca.acikBeklentiKartlari('').kartlar).toEqual([])
   })
@@ -170,6 +175,7 @@ describe('INV-RECEP-BEKLENTI-4: iki aşama, geri çevirmez, uyarı bir kez', () 
 
   it('bozuk girdi ve vana: fail-open', () => {
     expect(spawnSync(process.execPath, [KANCA], { input: 'bozuk', encoding: 'utf8' }).status).toBe(0)
+    expect(spawnSync(process.execPath, [KANCA], { input: 'null', encoding: 'utf8' }).status).toBe(0)
     const m = `${SENDEN_YOK}\n\n| İş | Durum |\n|---|---|\n| x | Onayında |\n`
     const vana = spawnSync(process.execPath, [KANCA], {
       input: JSON.stringify({ session_id: 's3', hook_event_name: 'Stop', transcript_path: transkript(m) }),
