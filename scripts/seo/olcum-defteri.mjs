@@ -20,7 +20,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { depoIcindeMi } from './bing-webmaster-oku.mjs'
+import { depoKorumasi } from './depo-korumasi.mjs'
 
 export const VARSAYILAN_DEFTER = join(homedir(), 'VentHub-Olcum-Arsiv', 'geo-seo', 'olcumler.jsonl').replace(/\\/g, '/')
 export const MOTORLAR = ['google', 'bing', 'yandex', 'trends', 'gsc']
@@ -154,7 +154,8 @@ function defterOku(yol) {
 }
 
 function yolKontrol(yol) {
-  if (depoIcindeMi(resolve(yol))) { console.error('HATA: --defter bir git deposunun içinde (repo PUBLIC, P6); depo dışı yol ver'); process.exit(2) }
+  const depo = depoKorumasi(resolve(yol))
+  if (!depo.izin) { console.error(`HATA: --defter bir git deposunun içinde (${depo.neden}, P6); depo dışı yol ya da özel arşiv deposu yolu ver`); process.exit(2) }
 }
 
 async function ana() {

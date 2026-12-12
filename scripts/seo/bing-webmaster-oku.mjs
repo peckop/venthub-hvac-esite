@@ -9,7 +9,8 @@
  *
  * ⛔ ANAHTAR yalnız dosyadan okunur (BING_WEBMASTER_ANAHTAR_DOSYASI, yoksa ~/.claude/bing-webmaster-anahtar.txt; 32 onaltılı
  * hane). Hiçbir çıktıya, hata mesajına, loga ve JSON'a yazılmaz: anahtar adres sorgusunda taşındığı için ağ hatası metni de
- * maskelenir (`maskele`). Çıktı depoya GİRMEZ (repo PUBLIC; pazar-olcum P6): --cikti depo içindeyse betik REDDEDER.
+ * maskelenir (`maskele`). Çıktı depoya GİRMEZ (repo PUBLIC; pazar-olcum P6): --cikti herkese açık bir depo içindeyse betik REDDEDER
+ * (depo dışı ve özel arşiv deposu `peckop/venthub-olcum-arsiv` serbest; kural `depo-korumasi.cjs`, SEO-162).
  * "KÖR KAPI YOK": boş yanıt OLCULEMEDI yazılır, sıfır sayılmaz. Her yöntemin en son veri tarihi çıktıda görünür (Bing
  * sayaçları günlerce gecikmeli; tarihi olmayan sayı tazelik kanıtı değildir).
  *
@@ -19,10 +20,11 @@
  *           yeni mi) ve bing-webmaster-fark-<tarih>.json üretir. Bozuk taban dosyası çıkış 2 (API'ye gitmeden).
  * Çıkış: 0 tüm yöntemler TAMAM ya da OLCULEMEDI · 1 en az bir HATA (anahtar geçersiz, yetki, ağ, bozuk yanıt) · 2 araç koşmadı.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { depoKorumasi } from './depo-korumasi.mjs'
 
 const API = 'https://ssl.bing.com/webmaster/api.svc/json'
 const ANAHTAR_DESENI = /^[0-9a-f]{32}$/i
@@ -282,19 +284,10 @@ export const cikisKodu = (sonuc) =>
   sonuc.durdu || Object.values(sonuc.yontemler).some((y) => HATA_DURUMLARI.has(y.durum)) || sonuc.urlBilgi.some((u) => HATA_DURUMLARI.has(u.durum)) ? 1 : 0
 
 /**
- * Yol bir git deposunun içindeyse true (anahtar dosyası ve ham çıktı depoya girmesin; gsc-token.cjs ile aynı kural).
- * @param {string} yol
- * @param {(yol: string) => boolean} [varMi] testte sahte dosya sistemi
+ * Eski dışa aktarım (testler ve başka betikler buradan alıyordu). Kural TEK yerde: `depo-korumasi.cjs` (SEO-162; gsc-token.cjs ile ortak).
+ * true → yol herkese açık ya da doğrulanamayan bir git deposunun içinde, REDDEDİLİR; depo dışı ve özel arşiv deposu serbest.
  */
-export function depoIcindeMi(yol, varMi = existsSync) {
-  let d = dirname(resolve(yol))
-  for (;;) {
-    if (varMi(join(d, '.git'))) return true
-    const ust = dirname(d)
-    if (ust === d) return false
-    d = ust
-  }
-}
+export { depoIcindeMi } from './depo-korumasi.mjs'
 
 async function calistir() {
   const arg = process.argv.slice(2)
@@ -303,7 +296,8 @@ async function calistir() {
   const siteUrl = deger('--site') || 'https://venthub.com.tr/'
   const gun = Number(deger('--gun') || 30)
   if (!cikti) { console.error('HATA: --cikti <depo-dışı klasör> zorunlu'); process.exit(2) }
-  if (depoIcindeMi(join(resolve(cikti), 'x'))) { console.error('HATA: --cikti bir git deposunun içinde (repo PUBLIC); depo dışı klasör ver'); process.exit(2) }
+  const depo = depoKorumasi(join(resolve(cikti), 'x'))
+  if (!depo.izin) { console.error(`HATA: --cikti bir git deposunun içinde (${depo.neden}); depo dışı klasör ya da özel arşiv deposu klasörü ver`); process.exit(2) }
   if (!Number.isFinite(gun) || gun < 1) { console.error('HATA: --gun pozitif sayı olmalı'); process.exit(2) }
   const k = anahtarOku(anahtarDosyasiYolu())
   if (k.hata) { console.error(`HATA: ${k.hata} (BING_WEBMASTER_ANAHTAR_DOSYASI ya da varsayılan dosya; 32 onaltılı hane beklenir)`); process.exit(2) }

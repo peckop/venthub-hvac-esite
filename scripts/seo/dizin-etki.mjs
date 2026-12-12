@@ -37,7 +37,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSyn
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { depoIcindeMi } from './bing-webmaster-oku.mjs'
+import { depoKorumasi } from './depo-korumasi.mjs'
 import { GIT_GECMISI, hareketGecerliMi, HUKUMLER, satirYaz, SITE, tarihAl, VADE_GUNLERI, VARSAYILAN_DEFTER, yedekAl } from './dizin-takip.mjs'
 import { atomikYaz, indeksYaz } from './etki-son-kosu.mjs'
 import { ciktiYoluKontrol } from './gsc-sayfa-oku.mjs'
@@ -61,10 +61,11 @@ export const gunFarki = (a, b) => Math.round((Date.parse(`${a}T00:00:00Z`) - Dat
 const yuvarla1 = (x) => Math.round(x * 10) / 10
 
 // ---------------------------------------------------------------- yol kapısı
-/** Depo içi yol REDDEDİLİR (P6). İki mevcut yardımcı birlikte: bir git deposunun içinde mi (`depoIcindeMi`) + bu deponun köküne göre (`ciktiYoluKontrol`). */
+/** Depo içi yol REDDEDİLİR (P6). İki mevcut yardımcı birlikte: bir git deposunun içinde mi (`depoKorumasi`; özel arşiv deposu serbest, SEO-162) + bu deponun köküne göre (`ciktiYoluKontrol`). */
 export function etkiYoluKontrol(yol, kok = KOK) {
   const r = resolve(String(yol))
-  if (depoIcindeMi(join(r, 'x'))) return { gecerli: false, neden: `${yol} bir git deposunun içinde (repo PUBLIC, P6); depo dışı yol ver` }
+  const depo = depoKorumasi(join(r, 'x'))
+  if (!depo.izin) return { gecerli: false, neden: `${yol} bir git deposunun içinde (${depo.neden}, P6); depo dışı yol ya da özel arşiv deposu yolu ver` }
   const k = ciktiYoluKontrol(r, kok, false)
   return k.gecerli ? { gecerli: true, neden: null } : { gecerli: false, neden: k.neden }
 }

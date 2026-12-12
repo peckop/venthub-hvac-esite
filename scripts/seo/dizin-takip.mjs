@@ -37,14 +37,16 @@
  *   node scripts/seo/dizin-takip.mjs --etki-doldur [--baslangic 2026-08-28] [--kuru]   (tek seferlik/idempotent: mevcut degisim satırlarına kart+pr, git geçmişinden eksik değişiklikler; önce yedek)
  *   node scripts/seo/dizin-takip.mjs --etki [--cikti <depo-dışı klasör>] [--arsiv <geo-seo klasörü>] [--yeniden] [--kuru]   (vadeler, hüküm, sayfa-zaman/<slug>.json, ozet.json, son koşu saati)
  * Çıkış: 0 temiz · 1 ölçüm hatası (Google/Bing/harita okunamadı) · 2 araç koşmadı (bozuk girdi, depo içi çıktı, anahtar yok).
- * Defter ve çıktı depoya GİRMEZ (repo PUBLIC; pazar-olcum P6): depo içi yol REDDEDİLİR.
+ * Defter ve çıktı depoya GİRMEZ (repo PUBLIC; pazar-olcum P6): herkese açık depo içi yol REDDEDİLİR (depo dışı ve özel arşiv
+ * deposu `peckop/venthub-olcum-arsiv` serbest; kural `depo-korumasi.cjs`, SEO-162).
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { adresKur, anahtarDosyasiYolu, anahtarOku, depoIcindeMi, maskele, urlBilgiOzet, yanitCoz } from './bing-webmaster-oku.mjs'
+import { adresKur, anahtarDosyasiYolu, anahtarOku, maskele, urlBilgiOzet, yanitCoz } from './bing-webmaster-oku.mjs'
+import { depoKorumasi } from './depo-korumasi.mjs'
 import { satirCikar } from './gsc-url-denetim.mjs'
 
 export const SITE = 'https://venthub.com.tr'
@@ -560,7 +562,8 @@ function defterOku(yol) {
 }
 
 function yolKontrol(yol, ad) {
-  if (depoIcindeMi(join(resolve(yol), 'x'))) { console.error(`HATA: ${ad} bir git deposunun içinde (repo PUBLIC); depo dışı yol ver`); process.exit(2) }
+  const depo = depoKorumasi(join(resolve(yol), 'x'))
+  if (!depo.izin) { console.error(`HATA: ${ad} bir git deposunun içinde (${depo.neden}); depo dışı yol ya da özel arşiv deposu yolu ver`); process.exit(2) }
 }
 
 async function googleOlc(adresler) {
