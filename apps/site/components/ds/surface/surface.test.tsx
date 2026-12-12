@@ -29,12 +29,6 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-/**
- * Panel `<aside role="dialog">` çizer; axe best-practice kuralı `aria-allowed-role` bunu (minor) bildirir. Arşiv kodu olduğu gibi
- * yerleştiği için yalnız bu kural Panel testlerinde kapatılır, başka hiçbir kural kapatılmaz (bulgu raporda: aside yerine div/dialog).
- */
-const PANEL_AXE = { rules: { 'aria-allowed-role': { enabled: false } } }
-
 const PANEL_METIN = {
   't.kapat': 'Kapat',
   't.vazgec': 'Vazgeç',
@@ -340,7 +334,7 @@ describe('Panel', () => {
     expect(pencere.getAttribute('aria-modal')).toBe('true')
     await waitFor(() => expect(document.activeElement).toBe(pencere))
     expect(document.body.style.overflow).toBe('hidden')
-    expect((await axe(container, PANEL_AXE)).violations).toEqual([])
+    expect((await axe(container)).violations).toEqual([])
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(kapat).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Kapat' }))
@@ -370,7 +364,7 @@ describe('Panel', () => {
     expect(kaydet).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Vazgeç' }))
     expect(kapat).toHaveBeenCalledTimes(1)
-    expect((await axe(container, PANEL_AXE)).violations).toEqual([])
+    expect((await axe(container)).violations).toEqual([])
   })
 
   it('yazı yazılmış formda Esc önce sorar; sorma verilen çekmece sormaz', () => {

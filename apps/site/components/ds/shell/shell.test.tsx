@@ -274,9 +274,7 @@ describe('PanelShell', () => {
     expect(container.querySelector('main')).toBeTruthy()
     expect(screen.getAllByRole('navigation').length).toBeGreaterThan(0)
     expect(screen.getAllByRole('heading', { level: 1 }).length).toBeGreaterThan(0)
-    // Bilinen bulgu (ERP grubunun ModuleShell'i, arşivdeki işaretleme): modül bağlantılarında <a aria-pressed>. Yalnız bu kural ve bu öğeler süzülür.
-    const ihlaller = (await axe(container)).violations.filter((v) => !(v.id === 'aria-allowed-attr' && v.nodes.every((n) => n.target.join(' ').includes('a['))))
-    expect(ihlaller).toEqual([])
+    expect((await axe(container)).violations).toEqual([])
   })
 
   it('menüde olmayan sayfa erişim yok durumuna düşer, içerik çizilmez', () => {

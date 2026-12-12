@@ -9,9 +9,6 @@ import { MobileBuyBar } from './MobileBuyBar'
  */
 afterEach(cleanup)
 
-// Arşivdeki Panel <aside role="dialog"> üretir; axe bunu minor en iyi uygulama (aria-allowed-role) sayar. Hazır kod değişmedi, yalnız bu kural kapalı; bulgu TSR-105 kartında kayıtlı.
-const PANEL_AXE = { rules: { 'aria-allowed-role': { enabled: false } } }
-
 const METIN = {
   't.adet': 'Adet',
   't.model-secin': 'Model seçin',
@@ -34,7 +31,7 @@ describe('MobileBuyBar', () => {
     expect(cip.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(cip)
     expect(acildi).toHaveBeenCalledWith(true)
-    expect((await axe(container, PANEL_AXE)).violations).toEqual([])
+    expect((await axe(container)).violations).toEqual([])
   })
 
   it('teklif kipinde fiyat çizilmez; satış kipinde fiyat ve KDV etiketi görünür', () => {

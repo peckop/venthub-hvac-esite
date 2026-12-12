@@ -327,8 +327,7 @@ describe('SearchBox', () => {
     expect(kutu.getAttribute('aria-activedescendant')).toBe('vh-ara-0')
     fireEvent.keyDown(kutu, { key: 'Enter' })
     expect(ilkTikla).toHaveBeenCalledTimes(1)
-    /* Arşiv bulgusu (olduğu gibi yerleşti, düzeltilmedi): açılan `role="listbox"` kutusunun erişilebilir adı yok. Düzelince bu satır [] olur. */
-    expect((await axe(container)).violations.map((v) => v.id)).toEqual(['aria-input-field-name'])
+    expect((await axe(container)).violations).toEqual([])
   })
 
   it('kapalıyken axe 0', async () => {
