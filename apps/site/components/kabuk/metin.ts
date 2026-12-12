@@ -32,3 +32,19 @@ export function kabukMetni(metin: KabukMetni | undefined, anahtar: KabukAnahtari
   const deger = metin?.[anahtar]
   return deger && deger.trim() !== '' ? deger : anahtar
 }
+
+/**
+ * Panel modül menüsünün (DS `ModuleShell`) çizdiği anahtarlar; hepsi üretilmiş sözlükte (prototipin `pn.*`, `ks.*`, `t.*`).
+ * Yalnız Dalga 1 yüzeyleri: modül menüsü, üst menü, telefon alt çubuğu, kısayol paneli. Tek kutu, bildirim, hesap, belge
+ * sekmeleri ve yardım Dalga 2'dir; o gelince listeye kendi anahtarları eklenir. Listede olmayan anahtar ekranda
+ * `⟦anahtar⟧` görünür. `ModuleShell`'in `pn.kapat`'ı prototip sözlüğünde yok: `modulMetniDilden` onu `t.kapat`'a bağlar.
+ * `panel.test.tsx` eksik anahtarı ölçer. `modulMetniDilden` (dilden-metin.ts) okur.
+ */
+export const PANEL_MODUL_ANAHTARLARI = [
+  'pn.moduller', 'pn.ac', 'pn.ust-diger', 'pn.yakinda', 'pn.plan', 'pn.plan-ac', 'pn.daha-fazla',
+  'pn.alt-ana', 'pn.alt-menu', 'pn.isler', 'pn.menu-ac', 'pn.menu-katla', 'pn.menu-sabitle', 'pn.serit-ac',
+  'pn.serit-daralt', 'pn.daralt', 'pn.siteyi-gor', 'pn.vitrin', 'pn.vitrin-don', 'pn.hesap-menu',
+  'ks.baslik', 'ks.ara', 'ks.yeni', 'ks.liste-ara', 'ks.kaydet', 'ks.gez', 'ks.ac', 'ks.sec', 'ks.aralik', 'ks.sekme',
+  'ks.komsu', 'ks.kapat', 'ks.yardim', 'ks.akis', 'ks.liste', 'ks.t-bosluk', 'ks.t-tik',
+  't.kapat', 't.vazgec',
+] as const

@@ -1,10 +1,10 @@
 import { notFound } from 'next/navigation'
-import { sozluk } from '@/i18n'
+import { sozluk, type SozlukAnahtari } from '@/i18n'
 import { dilMi, type Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
 import { CEREZ_ANAHTARLARI } from './cerez-kayit'
-import { KABUK_ANAHTARLARI, type KabukAnahtari, type KabukMetni } from './metin'
+import { KABUK_ANAHTARLARI, PANEL_MODUL_ANAHTARLARI, type KabukAnahtari, type KabukMetni } from './metin'
 
 /**
  * Rota düzenleri ile kabuk arasındaki sözlük köprüsü (ALT-261 Dalga 0, TSR-104). SUNUCU tarafıdır.
@@ -68,6 +68,15 @@ export function bantAdresleriDilden(dil: Dil): Partial<Record<BantKimligi, strin
     teklif: rotaAdresi('sabit', 'teklif-listesi', dil),
   }
   return Object.fromEntries(Object.entries(adaylar).filter(([, adres]) => adres !== null)) as Partial<Record<BantKimligi, string>>
+}
+
+/** Panel modül menüsünün (`ModuleShell`) metni. Anahtarlar sözlükte yoksa derleme kırmızıdır. */
+export function modulMetniDilden(dil: Dil): Record<string, string> {
+  const anahtarlar: readonly SozlukAnahtari[] = PANEL_MODUL_ANAHTARLARI
+  const metin = parcaSozluk(dil, anahtarlar)
+  // `ModuleShell` açılır listenin örtü düğmesine `pn.kapat` yazar; prototip sözlüğünde yok, aynı metin `t.kapat`'tır.
+  metin['pn.kapat'] = sozluk(dil)['t.kapat']
+  return metin
 }
 
 /** Vitrin düzeninin bant ayarı: metin, adresler ve çerez tercihi tetikleyicisi. */
