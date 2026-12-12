@@ -1,0 +1,143 @@
+'use client'
+
+import { useState } from 'react'
+import { BottomTabBar, type AltSekme } from '../ds/navigation/BottomTabBar'
+import { FullMenu } from '../ds/shell/FullMenu'
+import { ShellBand } from '../ds/shell/ShellBand'
+import {
+  ALT_SUTUNLAR,
+  IKINCI_SAG,
+  IKINCI_SIRA,
+  TAM_MENU,
+  YASAL,
+  bantAdresi,
+  bantMetni,
+  type BantAyari,
+  type BantBaglantisi,
+  type BantKimligi,
+} from './bant-menu'
+import { cerezBandiniAc } from './cerez-olayi'
+import { useMobil } from './mobil-mi'
+
+/** İkinci kat simgeleri (prototip `venthub-ui-*` dosyaları); yalnız `ikonKok` verilince. */
+const IKINCI_SAG_SIMGESI: Partial<Record<BantKimligi, string>> = {
+  'bilgi-merkezi': 'venthub-ui-yardim-22.svg',
+  hesapla: 'venthub-ui-hesapla-22.svg',
+  belgeler: 'venthub-ui-indir-22.svg',
+}
+
+/** Alt sekme → bant kimliği. `urunler` menü açar, `liste` teklif/sepet adresine gider. */
+const SEKME_ADRESI: Partial<Record<AltSekme, BantKimligi>> = {
+  anasayfa: 'anasayfa',
+  iletisim: 'iletisim',
+  hesap: 'hesap',
+}
+
+/**
+ * Vitrin bandının etkileşimli ucu (sunucu kabuğundan `bant` verisiyle beslenir): DS `ShellBand` (üst), telefonda DS
+ * `BottomTabBar`, ☰ ile DS `FullMenu`. Elle bant çizilmez. Menü verisi ve adresler Dalga 2'de `bant` ile gelir.
+ */
+export function SiteUstBant({ bant }: { bant: BantAyari }) {
+  const mobil = useMobil()
+  const [menuKurulu, setMenuKurulu] = useState(false)
+  const [menuAcik, setMenuAcik] = useState(false)
+  const m = (anahtar: string) => bantMetni(bant, anahtar)
+  const baglanti = (b: BantBaglantisi) => ({ ad: m(b.anahtar), href: bantAdresi(bant, b.kimlik) })
+  const git = (kimlik: BantKimligi) => () => {
+    const adres = bant.adresler?.[kimlik]
+    if (adres) window.location.assign(adres)
+  }
+  const menuAc = () => {
+    setMenuKurulu(true)
+    // Önce kapalı halde bağlanır, sonraki karede açılır: açılış geçişi ilk basışta da çalışır.
+    requestAnimationFrame(() => setMenuAcik(true))
+  }
+
+  const tel = bant.iletisim?.tel
+  const whatsapp = bant.iletisim?.whatsapp
+  const simge = (ad: string) => (bant.ikonKok ? `${bant.ikonKok}ui/${ad}` : undefined)
+  const ikinciSag = [
+    ...IKINCI_SAG.map((b) => {
+      const dosya = IKINCI_SAG_SIMGESI[b.kimlik]
+      return { ...baglanti(b), ikon: dosya ? simge(dosya) : undefined }
+    }),
+    ...(tel ? [{ ad: m('ds.telefonla-ara'), ikon: simge('ui-telefon.svg'), href: `tel:${tel.replace(/\s/g, '')}` }] : []),
+    ...(whatsapp
+      ? [{ ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: `https://wa.me/${whatsapp}`, dis: true }]
+      : []),
+  ]
+
+  return (
+    <>
+      <ShellBand
+        rol="header"
+        ikiKat
+        yapiskan
+        mobil={mobil}
+        metin={bant.metin}
+        logoSrc={bant.logoAcik}
+        logoHref={bant.adresler?.anasayfa}
+        kip={bant.kip ?? 'teklif'}
+        sayac={bant.sayac ?? 0}
+        urunMenu={{
+          gruplar: bant.urunGruplari ?? [],
+          tumu: { ad: m('tx.e_agac'), href: bantAdresi(bant, 'urunler') },
+          yerel: bant.dil === 'EN' ? 'en-GB' : 'tr-TR',
+        }}
+        ikinciSira={IKINCI_SIRA.map(baglanti)}
+        ikinciSag={ikinciSag}
+        onSayacClick={git('teklif')}
+        onHesap={git('hesap')}
+        onIndir={mobil ? undefined : git('belgeler')}
+        onMenu={menuAc}
+      />
+      {menuKurulu ? (
+        <FullMenu
+          acik={menuAcik}
+          onKapat={() => setMenuAcik(false)}
+          mobil={mobil}
+          dil={bant.dil}
+          logo={bant.logoKoyu}
+          metin={bant.metin}
+          iletisim={bant.iletisim}
+          gruplar={(bant.urunGruplari ?? []).map((g) => ({ id: g.id, ad: g.ad, href: g.href }))}
+          baglantilar={TAM_MENU.map(baglanti)}
+          altBaglantilar={
+            mobil
+              ? [
+                  {
+                    b: m('t.yardim'),
+                    l: ALT_SUTUNLAR.filter((s) => s.baslik === 'f.destek')
+                      .flatMap((s) => s.baglantilar)
+                      .map(baglanti),
+                  },
+                  {
+                    b: m('ds.yasal'),
+                    l: [
+                      ...YASAL.map(baglanti),
+                      ...(bant.cerezTercihi ? [{ ad: m('f.cerezTercih'), onClick: cerezBandiniAc }] : []),
+                    ],
+                  },
+                ]
+              : undefined
+          }
+        />
+      ) : null}
+      {mobil ? (
+        <BottomTabBar
+          metin={bant.metin}
+          isaretSrc={bant.logoIsaret}
+          kip={bant.kip ?? 'teklif'}
+          sayac={bant.sayac ?? 0}
+          // Kabuk hangi sayfada olduğunu bilmez: hiçbir sekme "bulunulan sayfa" işaretlenmez (`yardim` çubukta çizilmez).
+          secili="yardim"
+          onSec={(sekme) => {
+            if (sekme === 'urunler') return menuAc()
+            const kimlik = sekme === 'liste' ? 'teklif' : SEKME_ADRESI[sekme]
+            if (kimlik) git(kimlik)()
+          }}
+        />
+      ) : null}
+    </>
+  )
+}

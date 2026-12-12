@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
 import { dilMi, type Dil } from '@/lib/dil'
+import { BANT_ANAHTARLARI } from './bant-menu'
 import { KABUK_ANAHTARLARI, type KabukAnahtari, type KabukMetni } from './metin'
 
 /**
@@ -18,6 +19,15 @@ export function kabukMetniDilden(dil: Dil): KabukMetni {
   const metin: Partial<Record<KabukAnahtari, string>> = {}
   for (const anahtar of Object.values(KABUK_ANAHTARLARI)) metin[anahtar] = kaynak[anahtar]
   return metin
+}
+
+/**
+ * Vitrin bandının metni (`bant.metin`): yalnız `BANT_ANAHTARLARI` (yüzden az dizgi), tam sözlük değil (kural 4). Eksik
+ * anahtar anahtarın kendisi olur; her anahtarın iki dilde dolu olduğunu `bant.test.tsx` ölçer.
+ */
+export function bantMetniDilden(dil: Dil): Record<string, string> {
+  const kaynak: Readonly<Record<string, string>> = sozluk(dil)
+  return Object.fromEntries(BANT_ANAHTARLARI.map((anahtar) => [anahtar, kaynak[anahtar] ?? anahtar]))
 }
 
 /**

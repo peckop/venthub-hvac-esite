@@ -1,0 +1,165 @@
+import type { MegaMenuGrup } from '../ds/shell/MegaMenu'
+
+/**
+ * Vitrin bandının VARSAYILAN menüsü (TSR-105 Dalga 1): prototipin (katalog.js kabuk + SiteHaritasi `bolumler`) sırası ve
+ * adları, SÖZLÜK ANAHTARLARIYLA. Burada düz Türkçe yoktur; her ad bir sözlük anahtarıdır, çevirisi sunucuda
+ * `bantMetniDilden` (dilden-metin.ts) ile alınıp `bant.metin` olarak verilir. Bu modül i18n'e DOKUNMAZ: istemci
+ * bileşenleri de içe alır (sozluk-sizma kapısı). Menü verisi (ürün grupları, adresler) Dalga 2'de bağlanır: adresler
+ * `bant.adresler` ile kimliğe göre verilir, verilmeyen kimlik `#` kalır, adres uydurulmaz (karar 118).
+ *
+ * Satış kipi satırları (garanti, teslimat, iade, mesafeli satış, ön bilgilendirme) YALNIZ satış kipindedir; bu sürüme girmez.
+ */
+
+/** Adreslenebilir yerlerin kimlikleri (adres Dalga 2'de `bant.adresler` ile verilir). */
+export type BantKimligi =
+  | 'anasayfa'
+  | 'urunler'
+  | 'uygulama-alanlari'
+  | 'markalar'
+  | 'nasil-teklif'
+  | 'bilgi-merkezi'
+  | 'hesapla'
+  | 'belgeler'
+  | 'soru'
+  | 'sss'
+  | 'hakkimizda'
+  | 'iletisim'
+  | 'kvkk'
+  | 'gizlilik'
+  | 'cerez'
+  | 'kullanim'
+  | 'hesap'
+  | 'teklif'
+
+export interface BantBaglantisi {
+  kimlik: BantKimligi
+  /** Sözlük anahtarı. */
+  anahtar: string
+}
+
+/** Header ikinci katı, solda: "Ürünler ⌄" yanındaki doğrudan bağlantılar. */
+export const IKINCI_SIRA: readonly BantBaglantisi[] = [
+  { kimlik: 'uygulama-alanlari', anahtar: 'ds.uygulama-alanlari' },
+  { kimlik: 'markalar', anahtar: 'f.markalar' },
+  { kimlik: 'nasil-teklif', anahtar: 'f.nasil' },
+]
+
+/** Header ikinci katı, sağda (simge + ad). Telefon ve WhatsApp iletişim verisiyle (`bant.iletisim`) eklenir. */
+export const IKINCI_SAG: readonly BantBaglantisi[] = [
+  { kimlik: 'bilgi-merkezi', anahtar: 'ds.rehberler' },
+  { kimlik: 'hesapla', anahtar: 't.hesapla' },
+  { kimlik: 'belgeler', anahtar: 'ds.belgeler' },
+]
+
+export interface BantSutunu {
+  baslik: string
+  baglantilar: readonly BantBaglantisi[]
+}
+
+/** Alt bilgi sütunları: SiteHaritasi `bolumler` ile aynı anahtarlar (keşfet, kurumsal) ve Destek. */
+export const ALT_SUTUNLAR: readonly BantSutunu[] = [
+  {
+    baslik: 'f.urunler',
+    baglantilar: [
+      { kimlik: 'urunler', anahtar: 'tx.e_agac' },
+      { kimlik: 'uygulama-alanlari', anahtar: 'ds.uygulama-alanlari' },
+      { kimlik: 'markalar', anahtar: 'f.markalar' },
+    ],
+  },
+  {
+    baslik: 'ds.kaynaklar',
+    baglantilar: [
+      { kimlik: 'bilgi-merkezi', anahtar: 'ds.rehberler' },
+      { kimlik: 'hesapla', anahtar: 't.hesapla' },
+      { kimlik: 'belgeler', anahtar: 'ds.belgeler' },
+    ],
+  },
+  {
+    baslik: 'f.destek',
+    baglantilar: [
+      { kimlik: 'soru', anahtar: 'f.soru' },
+      { kimlik: 'sss', anahtar: 'f.sss' },
+      { kimlik: 'nasil-teklif', anahtar: 'f.nasil' },
+    ],
+  },
+  {
+    baslik: 'f.sirket',
+    baglantilar: [
+      { kimlik: 'hakkimizda', anahtar: 'f.hak' },
+      { kimlik: 'iletisim', anahtar: 'f.iletisim' },
+    ],
+  },
+]
+
+/** Yasal bağlantılar (alt bilgi alt satırı; mobilde tam ekran menüde). Çerez tercihleri ayrı tetikleyicidir. */
+export const YASAL: readonly BantBaglantisi[] = [
+  { kimlik: 'kvkk', anahtar: 'f.kvkk' },
+  { kimlik: 'gizlilik', anahtar: 'f.gizlilik' },
+  { kimlik: 'cerez', anahtar: 'f.cerez' },
+  { kimlik: 'kullanim', anahtar: 'f.kullanim' },
+]
+
+/** Tam ekran menü (mobil ☰): site gezintisi. */
+export const TAM_MENU: readonly BantBaglantisi[] = [
+  { kimlik: 'uygulama-alanlari', anahtar: 'ds.uygulama-alanlari' },
+  { kimlik: 'markalar', anahtar: 'f.markalar' },
+  { kimlik: 'nasil-teklif', anahtar: 'f.nasil' },
+  { kimlik: 'bilgi-merkezi', anahtar: 'ds.rehberler' },
+  { kimlik: 'hesapla', anahtar: 't.hesapla' },
+  { kimlik: 'belgeler', anahtar: 'ds.belgeler' },
+  { kimlik: 'hakkimizda', anahtar: 'f.hak' },
+  { kimlik: 'iletisim', anahtar: 'f.iletisim' },
+]
+
+/** Bant bileşenlerinin kendi okuduğu anahtarlar; kaynak: ds/shell ve ds/navigation `M('...')` çağrıları. */
+const DS_ANAHTARLARI = [
+  'ds.belgeler', 'ds.geri', 'f.urunler', 't.ara-2', 't.giris-yap', 't.hesabim-2', 't.iletisim', 't.menu-2', 't.sepet', 't.teklif',
+  'tx.aramaIpucu', 'tx.e_anasayfa', 'ds.mega-kisa-yol', 'ds.n-model', 'ds.n-tur-model', 'ds.son-baktiklariniz', 't.temizle',
+  't.tumunu-gor', 'ds.filtrele-n', 'ds.tab-menu', 'js.Ana sayfa', 'tx.e_urunler', 't.hesapla', 'tx.teklif', 't.yardim',
+  'ds.tab-hesap', 'ds.tab-iletisim', 'ds.ulas-baslik', 'ds.ulas-kanallar', 'js.Dil', 'js.Kapat', 'js.Teklif iste',
+  'js.ÜRÜN GRUPLARI', 'js.MENÜ', 'js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
+] as const
+
+/** Bandın ihtiyaç duyduğu TÜM sözlük anahtarları (tekrarsız, sıralı). Sunucu bu listeyle `bant.metin` üretir. */
+export const BANT_ANAHTARLARI: readonly string[] = [
+  ...new Set<string>([
+    ...DS_ANAHTARLARI,
+    ...IKINCI_SIRA.map((b) => b.anahtar),
+    ...IKINCI_SAG.map((b) => b.anahtar),
+    ...ALT_SUTUNLAR.flatMap((s) => [s.baslik, ...s.baglantilar.map((b) => b.anahtar)]),
+    ...YASAL.map((b) => b.anahtar),
+    ...TAM_MENU.map((b) => b.anahtar),
+  ]),
+].sort()
+
+/** Vitrin bandının ayarı; `SiteShell` `bant` prop'u. Tamamı sunucudan istemciye geçebilen (serileştirilebilir) veridir. */
+export interface BantAyari {
+  /** `bantMetniDilden(dil)` çıktısı. Eksik anahtar DS bileşeninde `⟦anahtar⟧` çizilir. */
+  metin: Record<string, string>
+  dil: 'TR' | 'EN'
+  adresler?: Partial<Record<BantKimligi, string>>
+  /** Logo dosyaları (DS varlığı; elle çizilmez, Design K23). */
+  logoAcik?: string
+  logoKoyu?: string
+  logoIsaret?: string
+  /** Simge dosyalarının kök yolu (`ui/...` eklenir). Verilmezse ikinci kat simgesiz çizilir. */
+  ikonKok?: string
+  /** Ürün grupları (Dalga 2 verisi). Boşsa "Ürünler ⌄" düğmesi çizilir, açılır panel boş kalır. */
+  urunGruplari?: MegaMenuGrup[]
+  iletisim?: { tel?: string; whatsapp?: string }
+  kip?: 'teklif' | 'satis'
+  sayac?: number
+  /** Alt bilgide ve mobil menüde "Çerez tercihleri" tetikleyicisi (sayfada `CerezBandi` varsa). */
+  cerezTercihi?: boolean
+}
+
+/** Kimliğin adresi; verilmediyse `#` (adres uydurulmaz). */
+export function bantAdresi(bant: BantAyari, kimlik: BantKimligi): string {
+  return bant.adresler?.[kimlik] ?? '#'
+}
+
+/** Anahtarın çevirisi; yoksa anahtarın kendisi (kabukMetni ile aynı davranış: eksik çeviri görünür). */
+export function bantMetni(bant: BantAyari, anahtar: string): string {
+  const deger = bant.metin[anahtar]
+  return deger && deger.trim() !== '' ? deger : anahtar
+}
