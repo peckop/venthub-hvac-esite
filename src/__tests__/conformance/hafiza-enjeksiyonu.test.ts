@@ -179,6 +179,18 @@ const MIGRATION_DERSI =
 
 // ── INV-1..3: konu kolu ───────────────────────────────────────────────────────
 
+describe('INV-HAFIZA-ENJEKSIYONU-12 · ARC-164: kart notundaki ders kimliği kullanım metnine girer', () => {
+  it('yalnız kimlik alınır; not metni ve başka araç girdisi alınmaz', () => {
+    const id = '01M4DEQPKQD4K1XW6PCWEJ01C5'
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'vh-not-')), 't.jsonl')
+    const cagri = (name: string, note: string) =>
+      JSON.stringify({ type: 'assistant', timestamp: '2026-12-12T10:00:00Z', message: { content: [{ type: 'tool_use', name, input: { note } }] } })
+    fs.writeFileSync(f, [cagri('mcp__wrongstack-kanban__kanban_manage', 'gizli not ' + id), cagri('Bash', id)].join('\n') + '\n', 'utf8')
+    const oku = (M as unknown as { transkriptMesajlari: (y: string) => { text: string }[] }).transkriptMesajlari
+    expect(oku(f).map((m) => m.text)).toEqual([id])
+  })
+})
+
 describe('INV-HAFIZA-ENJEKSIYONU-1 · kisa istem / komut arama YAPMAZ', () => {
   it('kisa, bos ve /komut istemlerde ne arama ne port acilisi olur; ARAMA YAPAN istem kontrolu (UZUN istem aranir)', async () => {
     const f = sahtePort([ders('01AAA', MIGRATION_DERSI)])
