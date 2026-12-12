@@ -319,7 +319,10 @@ function izleyici() {
 
 /** `anahtarlar` ile dolu (değerleri 'x') bir nesne: ekranın verdiği alanların eski servise aynen girişi. */
 const doldur = (anahtarlar: readonly string[]) => Object.fromEntries(anahtarlar.map((k) => [k, 'x']))
-const yukAnahtarlari = (kayit: Kayit | undefined): string[] => (kayit?.yuk !== null && typeof kayit?.yuk === 'object' ? Object.keys(kayit.yuk) : [])
+function yukAnahtarlari(kayit: Kayit | undefined): string[] {
+  const yuk = kayit?.yuk
+  return yuk !== null && typeof yuk === 'object' ? Object.keys(yuk) : []
+}
 const islemKaydi = (kayitlar: Kayit[], tablo: string, islem: Kayit['islem']) => kayitlar.find((k) => k.tablo === tablo && k.islem === islem)
 
 describe('INV-SOZLESME-HESABIM-1 (a) · adres: eski ekran + eski servis = şema', () => {

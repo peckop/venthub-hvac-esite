@@ -25,6 +25,7 @@ import {
   sirali,
   tipKolonlari,
   yukAnahtarlari,
+  yukDegeri,
   type TabloYuzeyi,
 } from './test-destek'
 import {
@@ -139,7 +140,7 @@ describe('veriTalebiOlustur', () => {
   it.each(VERI_TALEBI_TURLERI)('her sözlük türü kabul edilir ve aynen yazılır: %s', async (tur) => {
     const db = sahteVeritabani({ yanit: sirali(basari({ ...TALEP, request_type: tur })) })
     expect((await veriTalebiOlustur(db.istemci, tur)).tur).toBe('tamam')
-    expect(Reflect.get(bul(db.cagrilar, 'data_subject_requests', 'insert')?.yuk ?? {}, 'request_type')).toBe(tur)
+    expect(yukDegeri(bul(db.cagrilar, 'data_subject_requests', 'insert'), 'request_type')).toBe(tur)
   })
 
   it.each([['sözlükte olmayan tür', 'sil-hepsini'], ['boş', ''], ['büyük harf', 'ACCESS']])('%s: gecersiz_girdi; ağa ve oturuma çıkılmaz', async (_ad, tur) => {

@@ -20,6 +20,7 @@ import {
   sirali,
   tipKolonlari,
   yukAnahtarlari,
+  yukDegeri,
   type CagriKaydi,
   type TabloYuzeyi,
 } from './test-destek'
@@ -116,7 +117,7 @@ describe('iadeTalebiOlustur', () => {
     await iadeTalebiOlustur(db.istemci, kotu)
     const insert = bul(db.cagrilar, 'venthub_returns', 'insert')
     expect(yukAnahtarlari(insert).sort()).toEqual(['description', 'order_id', 'reason', 'user_id'])
-    expect(Reflect.get(insert?.yuk ?? {}, 'user_id')).toBe('u-1')
+    expect(yukDegeri(insert, 'user_id')).toBe('u-1')
   })
 
   it.each([
@@ -126,7 +127,7 @@ describe('iadeTalebiOlustur', () => {
   ])('açıklama %s: null yazılır', async (_ad, description) => {
     const db = sahteVeritabani({ yanit: sirali(basari(IADE)) })
     await iadeTalebiOlustur(db.istemci, description === undefined ? { order_id: 'o-1', reason: 'x' } : { order_id: 'o-1', reason: 'x', description })
-    expect(Reflect.get(bul(db.cagrilar, 'venthub_returns', 'insert')?.yuk ?? {}, 'description')).toBeNull()
+    expect(yukDegeri(bul(db.cagrilar, 'venthub_returns', 'insert'), 'description')).toBeNull()
   })
 
   it.each([

@@ -35,6 +35,7 @@ import {
   sirali,
   tipKolonlari,
   yukAnahtarlari,
+  yukDegeri,
   type TabloYuzeyi,
 } from './test-destek'
 
@@ -206,7 +207,7 @@ describe('adresOlustur', () => {
   ])('adres türü (%s) → %s', async (_ad, ek, tur) => {
     const db = sahteVeritabani({ yanit: sirali(basari(SATIR), basari({ id: 'a-1' }), basari(null), basari(SATIR), basari({ id: 'a-1' }), basari(null), basari(SATIR)) })
     await adresOlustur(db.istemci, { ...GIRDI, ...ek })
-    expect(Reflect.get(bul(db.cagrilar, 'user_addresses', 'insert')?.yuk ?? {}, 'address_type')).toBe(tur)
+    expect(yukDegeri(bul(db.cagrilar, 'user_addresses', 'insert'), 'address_type')).toBe(tur)
   })
 
   it('varsayılan istenirse INSERT bayrakları false yazar; bayrak ARDINDAN sıralı UPDATE ile atanır (kısmi tekil indeks: önce kaldır, sonra ata)', async () => {

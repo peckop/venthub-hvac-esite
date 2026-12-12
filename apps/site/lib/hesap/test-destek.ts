@@ -209,8 +209,16 @@ export const bulHepsi = (cagrilar: readonly CagriKaydi[], tablo: string, islem: 
 export const secilenKolonlar = (kayit: CagriKaydi | undefined): string[] => (kayit?.secim === undefined ? [] : kayit.secim.split(','))
 
 /** insert/update yükünün anahtarları. */
-export const yukAnahtarlari = (kayit: CagriKaydi | undefined): string[] =>
-  kayit?.yuk !== null && typeof kayit?.yuk === 'object' ? Object.keys(kayit.yuk) : []
+export function yukAnahtarlari(kayit: CagriKaydi | undefined): string[] {
+  const yuk = kayit?.yuk
+  return yuk !== null && typeof yuk === 'object' ? Object.keys(yuk) : []
+}
+
+/** insert/update yükünde bir kolonun değeri (yük yoksa ya da kolon yoksa undefined). */
+export function yukDegeri(kayit: CagriKaydi | undefined, kolon: string): unknown {
+  const yuk = kayit?.yuk
+  return yuk !== null && typeof yuk === 'object' ? Reflect.get(yuk, kolon) : undefined
+}
 
 /** Bir tablonun sözleşmedeki yüzeyi. `yazilan`/`guncellenen`/`silinebilir` yoksa o işlem YASAKTIR (ihlal sayılır). */
 export interface TabloYuzeyi {
