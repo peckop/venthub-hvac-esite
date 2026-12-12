@@ -65,8 +65,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 10
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -92,9 +90,17 @@ jobs:
             try { j = JSON.parse(fs.readFileSync("audit-tum.json", "utf8")) } catch (e) {
               console.log("::warning title=Gelistirme agaci::audit ciktisi okunamadi: " + e.message); process.exit(0)
             }
-            const agir = Object.values(j.advisories || {}).filter((a) => a.severity === "high" || a.severity === "critical")
+            // ÖLÇEMEDİM ≠ TEMİZ (ARAÇ notu, #2954): audit kayıt yerine hata nesnesi döndürürse
+            // `advisories` alanı olmaz; "0" yazmak yerine uyarı basılır.
+            if (!j || typeof j !== "object" || !j.advisories || typeof j.advisories !== "object") {
+              const neden = j && j.error ? JSON.stringify(j.error).slice(0, 200) : "advisories alani yok"
+              console.log("::warning title=Gelistirme agaci::audit kayit dondurmedi, OLCULEMEDI: " + neden)
+              process.exit(0)
+            }
+            const agir = Object.values(j.advisories).filter((a) => a.severity === "high" || a.severity === "critical")
             const satirlar = agir.map((a) => {
-              const yol = [...new Set((a.findings || []).flatMap((f) => f.paths || []))].slice(0, 3).join(" | ")
+              // Tablo hücresinde "|" sütunu kaydırır (ARAÇ notu, #2954): yollar "; " ile birleşir.
+              const yol = [...new Set((a.findings || []).flatMap((f) => f.paths || []))].slice(0, 3).join("; ").replace(/\|/g, "/")
               const surum = [...new Set((a.findings || []).map((f) => f.version))].join(",")
               return { id: a.github_advisory_id, paket: a.module_name, surum, onem: a.severity, yol }
             })

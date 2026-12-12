@@ -18,7 +18,7 @@ FROM node:${NODE_SURUMU} AS derleme
 ENV NEXT_TELEMETRY_DISABLED=1 \
     PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH
-RUN npm install --global pnpm@10
+RUN npm install --global pnpm@10.34.10
 WORKDIR /uygulama
 COPY . .
 # `postinstall` tüm tsc'yi koşturur (8 GB); imaj derlemesinde gereksiz — tip denetimini ci.yml yapar.
