@@ -267,7 +267,7 @@ async function olc(girdi) {
   }
   try {
     // Dependabot uyarıları kimlik ister: yalnız `gh api` (anahtarsız fetch yolu yok).
-    const cikti = await calistir('gh', ['api', 'repos/peckop/venthub-hvac-esite/dependabot/alerts?state=open&per_page=100'], 30000)
+    const cikti = await calistir('gh', ['api', 'repos/peckop/venthub-hvac-esite/dependabot/alerts?state=open&severity=high,critical&direction=asc&per_page=100'], 30000) // en eski önce: 100 sınırında yaşlı uyarı düşmez
     sonuc.guvenlik = highAyikla(JSON.parse(cikti))
   } catch (e) {
     hatalar.push('guvenlik ' + String(e && e.message).slice(0, 20))

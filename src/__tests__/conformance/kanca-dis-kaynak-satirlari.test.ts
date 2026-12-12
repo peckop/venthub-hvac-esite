@@ -299,6 +299,35 @@ describe('INV-KANCA-DIS-KAYNAK-1 · işçi (sahte ağ ve sahte komut)', () => {
     }
   })
 
+  it('ARC-115: işçi dependabot uyarısını önbellek alanına yazar; gh düşerse alan boş kalır ve hata adı söylenir', async () => {
+    const uyarili = async (komut: string, args: string[]) =>
+      komut === 'gh' && args[1]?.includes('dependabot')
+        ? JSON.stringify([{ number: 8, state: 'open', created_at: '2026-10-20T00:00:00Z', security_advisory: { severity: 'high' } }])
+        : calistir(komut, args)
+    const v = await m.olc({ fetchFn: sahteAg('ahead'), calistir: uyarili, depo: depoKur(), kurulumDosyasi: kurulum() })
+    expect(v.guvenlik).toEqual([{ no: 8, acildi: '2026-10-20T00:00:00.000Z' }])
+    const dusen = async (komut: string, args: string[]) => {
+      if (komut === 'gh' && args[1]?.includes('dependabot')) throw new Error('HTTP 403')
+      return calistir(komut, args)
+    }
+    const d = await m.olc({ fetchFn: sahteAg('ahead'), calistir: dusen, depo: depoKur(), kurulumDosyasi: kurulum() })
+    expect(d.guvenlik).toBeUndefined()
+    expect(d.hata).toMatch(/guvenlik/)
+  })
+
+  it('ARC-115: yeni ölçüm güvenliği okuyamazsa önbellekteki eski uyarı korunur', async () => {
+    const pano = fs.mkdtempSync(path.join(gecici, 'pano-guv-'))
+    const eskiUyari = [{ no: 8, acildi: '2026-10-20T00:00:00.000Z' }]
+    fs.writeFileSync(m.onbellekYolu(pano), JSON.stringify({ olculdu: TAZE, guvenlik: eskiUyari }))
+    const dusen = async (komut: string, args: string[]) => {
+      if (komut === 'gh' && args[1]?.includes('dependabot')) throw new Error('HTTP 403')
+      return calistir(komut, args)
+    }
+    const yaz = (m as unknown as { yaz: (p: string, g: Record<string, unknown>) => Promise<Veri> }).yaz
+    const v = await yaz(pano, { fetchFn: sahteAg('ahead'), calistir: dusen, depo: depoKur(), kurulumDosyasi: kurulum() })
+    expect(v.guvenlik).toEqual(eskiUyari)
+  })
+
   it('biri düşünce diğerleri yaşar ve hata alanı sebebi söyler (sessiz sıfır YOK)', async () => {
     const bozukGh = async (komut: string, args: string[]) => {
       if (komut === 'gh') throw new Error('gh yok')
