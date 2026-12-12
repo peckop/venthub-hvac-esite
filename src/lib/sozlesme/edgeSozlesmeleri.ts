@@ -198,6 +198,13 @@ export const HESAP_FATURA_PROFILI_GUNCELLENEN_KOLONLAR = [
  */
 export const HESAP_FATURA_OKUNAN_KOLONLAR = ['id', 'order_id', 'invoice_no', 'invoice_date', 'invoice_type'] as const
 
+/**
+ * venthub_orders: fatura okumasından ÖNCE sipariş sahipliği doğrulaması (güvenlik bulgusu D1). Yalnız `id`, her zaman
+ * `user_id = oturum kullanıcısı` süzgeciyle; order_invoices'ta kullanıcı kolonu olmadığı için sahiplik bu ayrı okumayla kurulur.
+ * Yazma yok. Sipariş ekranı kolonları (numara, tutar, durum...) bu şemanın konusu değildir (sipariş servisi ayrı PR).
+ */
+export const HESAP_SIPARIS_SAHIPLIK_OKUNAN_KOLONLAR = ['id'] as const
+
 /** user_projects: proje listesi. Güncelleme yolu yoktur (eski servis de yazmaz). */
 export const HESAP_PROJE_OKUNAN_KOLONLAR = ['id', 'name', 'description'] as const
 export const HESAP_PROJE_YAZILAN_KOLONLAR = ['user_id', 'name', 'description'] as const

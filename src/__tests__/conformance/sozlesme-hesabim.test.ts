@@ -36,6 +36,7 @@ import {
   HESAP_PROJE_KALEM_YAZILAN_KOLONLAR,
   HESAP_PROJE_OKUNAN_KOLONLAR,
   HESAP_PROJE_YAZILAN_KOLONLAR,
+  HESAP_SIPARIS_SAHIPLIK_OKUNAN_KOLONLAR,
   HESAP_VERI_TALEBI_DURUMLARI,
   HESAP_VERI_TALEBI_OKUNAN_KOLONLAR,
   HESAP_VERI_TALEBI_TURLERI,
@@ -78,6 +79,7 @@ const DERLEME_BAGI = [
   HESAP_FATURA_PROFILI_YAZILAN_KOLONLAR satisfies readonly EkleKolonu<'user_invoice_profiles'>[],
   HESAP_FATURA_PROFILI_GUNCELLENEN_KOLONLAR satisfies readonly GuncelleKolonu<'user_invoice_profiles'>[],
   HESAP_FATURA_OKUNAN_KOLONLAR satisfies readonly SatirKolonu<'order_invoices'>[],
+  HESAP_SIPARIS_SAHIPLIK_OKUNAN_KOLONLAR satisfies readonly SatirKolonu<'venthub_orders'>[],
   HESAP_PROJE_OKUNAN_KOLONLAR satisfies readonly SatirKolonu<'user_projects'>[],
   HESAP_PROJE_YAZILAN_KOLONLAR satisfies readonly EkleKolonu<'user_projects'>[],
   HESAP_PROJE_KALEM_OKUNAN_KOLONLAR satisfies readonly SatirKolonu<'project_items'>[],
@@ -126,6 +128,7 @@ const SEMALAR: TabloSemasi[] = [
     guncellenen: HESAP_FATURA_PROFILI_GUNCELLENEN_KOLONLAR,
   },
   { tablo: 'order_invoices', okunan: HESAP_FATURA_OKUNAN_KOLONLAR },
+  { tablo: 'venthub_orders', okunan: HESAP_SIPARIS_SAHIPLIK_OKUNAN_KOLONLAR },
   { tablo: 'user_projects', okunan: HESAP_PROJE_OKUNAN_KOLONLAR, yazilan: HESAP_PROJE_YAZILAN_KOLONLAR },
   { tablo: 'project_items', okunan: HESAP_PROJE_KALEM_OKUNAN_KOLONLAR, yazilan: HESAP_PROJE_KALEM_YAZILAN_KOLONLAR },
   { tablo: 'data_subject_requests', okunan: HESAP_VERI_TALEBI_OKUNAN_KOLONLAR, yazilan: HESAP_VERI_TALEBI_YAZILAN_KOLONLAR },
@@ -134,7 +137,7 @@ const SEMALAR: TabloSemasi[] = [
 
 describe('INV-SOZLESME-HESABIM-1 (b) · şemadaki her kolon database.types.ts tablosunda var', () => {
   it('derleme anı bağı kuruldu (bloğun kendisi tsc içindir)', () => {
-    expect(DERLEME_BAGI).toHaveLength(15)
+    expect(DERLEME_BAGI).toHaveLength(16)
   })
 
   it('tip ayrıştırıcısı bilinen tabloyu doğru okur (elle yazılmış beklenti), olmayan tabloda fırlatır', () => {
@@ -184,6 +187,7 @@ describe('INV-SOZLESME-HESABIM-1 (b) · şemadaki her kolon database.types.ts ta
       user_addresses: ['tenant_id', 'user_id'],
       user_invoice_profiles: ['tenant_id', 'user_id'],
       order_invoices: ['issued_by', 'note'],
+      venthub_orders: ['user_id', 'tenant_id', 'payment_token', 'payment_debug', 'customer_email', 'customer_phone'],
       data_subject_requests: ['applicant_email', 'handled_by', 'tenant_id', 'user_id', 'identity_verified_at'],
       venthub_returns: ['admin_notes', 'refund_amount', 'tenant_id', 'user_id'],
     }
@@ -411,6 +415,16 @@ describe('INV-SOZLESME-HESABIM-1 (a) · fatura (order_invoices): müşteri okuma
     await listInvoicesForOrder(istemci, 'o-1')
     expect(islemKaydi(kayitlar, 'order_invoices', 'select')?.secim).toBe('*')
     expect([...HESAP_FATURA_OKUNAN_KOLONLAR].sort()).toEqual(['id', 'invoice_date', 'invoice_no', 'invoice_type', 'order_id'])
+  })
+
+  it('sipariş sahipliği okuması (venthub_orders): yeni servis fatura sorgusundan önce yalnız `id` okur; eski iade ekranı aynı tabloyu `id` dahil ve user_id süzgeciyle zaten okuyor', () => {
+    // GEREKÇE (güvenlik bulgusu D1): order_invoices'ta kullanıcı kolonu yok; çağıranın verdiği sipariş kimliğinin oturum
+    // kullanıcısına ait olduğu AYRI bir okumayla doğrulanır. Şemaya yalnız bu okuma girer: tek kolon, yazma yok.
+    expect([...HESAP_SIPARIS_SAHIPLIK_OKUNAN_KOLONLAR]).toEqual(['id'])
+    const sayfa = yorumsuz(oku('src/views/account/AccountReturnsPage.tsx'))
+    const ilkOkuma = /\.from\('venthub_orders'\)\s*\.select\('([^']+)'\)\s*\.eq\('user_id'/.exec(sayfa)?.[1]
+    expect(ilkOkuma).toBeDefined()
+    expect((ilkOkuma ?? '').split(',').map((k) => k.trim())).toContain('id')
   })
 
   it('ÖLÇÜLEN DURUM: order_invoices üzerinde müşteri SELECT politikası YOK (yalnız yönetici okur); politika eklenirse bu test ve şema birlikte güncellenir', () => {
