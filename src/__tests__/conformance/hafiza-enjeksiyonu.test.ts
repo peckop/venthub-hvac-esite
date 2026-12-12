@@ -1720,3 +1720,65 @@ describe('INV-HAFIZA-ENJEKSIYONU-ARC413 · tanı günlüğü: süzgeçte kaç ad
     expect(fs.existsSync(path.join(pano2, 'hafiza-tani.log'))).toBe(false)
   })
 })
+
+describe('INV-HAFIZA-ENJEKSIYONU-ARC413b · tanı sayaçlarının her kolu ölçülür (denetçi bulgusu: yalnız iki kol sınanıyordu)', () => {
+  type TaniModul = {
+    taniYaz: (satir: string, pano: string) => void
+    TANI_LOG_TAVAN_BAYT: number
+    konuEnjekte: (p: Record<string, unknown>) => Promise<string>
+  }
+  const MT = M as unknown as TaniModul
+  const kosTani = async (sonuc: unknown[], istem: string, oturum: string, pano = geciciDizin('tani-b')) => {
+    const satirlar: string[] = []
+    const f = sahtePort(sonuc as SageKaydi[])
+    const cikti = await MT.konuEnjekte({
+      girdi: { prompt: istem, session_id: oturum },
+      portAc: f.portAc,
+      daemonCanli: () => true,
+      pano,
+      taniLog: (s: string) => satirlar.push(s),
+    })
+    return { cikti, satir: satirlar[satirlar.length - 1] ?? '' }
+  }
+
+  it('bozuk kayıt, boş metin ve 700 karakteri aşan ders ayrı sayılır', async () => {
+    const uzunDers = MIGRATION_DERSI + ' ' + 'ek bilgi '.repeat(120)
+    const { satir } = await kosTani(
+      [{ id: 5, text: 'bozuk kayit' }, ders('01BOS', '   '), ders('01UZUN', uzunDers), ders('01OK', MIGRATION_DERSI)],
+      MIGRATION_ISTEMI,
+      'oturum-tani-b1',
+    )
+    expect(satir).toMatch(/bozuk 1/)
+    expect(satir).toMatch(/bos 1/)
+    expect(satir).toMatch(/uzun 1/)
+    expect(satir).toMatch(/basilan 1/)
+  })
+
+  it('aynı oturumda ikinci istemde zaten basılmış ders "gorulmus" sayılır', async () => {
+    const pano = geciciDizin('tani-b-gorulmus')
+    await kosTani([ders('01OK', MIGRATION_DERSI)], MIGRATION_ISTEMI, 'oturum-tani-b2', pano)
+    const { satir } = await kosTani([ders('01OK', MIGRATION_DERSI)], MIGRATION_ISTEMI, 'oturum-tani-b2', pano)
+    expect(satir).toMatch(/gorulmus 1/)
+    expect(satir).toMatch(/basilan 0/)
+  })
+
+  it('yalnız jenerik sözcük paylaşan ders "ayirt-edici-yok" sayılır ve kimliği yazılır', async () => {
+    const jenerik = 'Recep karar: kart sorumlu sirada beklemede bitti diye rapor edilir.'
+    const { satir } = await kosTani([ders('01JENERIK', jenerik)], 'kart sorumlu sirada beklemede rapor bitti mi migration', 'oturum-tani-b3')
+    expect(satir).toMatch(/ayirt-edici-yok 1 \[01JENERIK\]/)
+    expect(satir).toMatch(/basilan 0/)
+  })
+
+  it('taniYaz: çok satırlı dosyada tavan aşılınca SON satırlar kalır, baştan yarısı gider', () => {
+    const pano = geciciDizin('tani-b-tavan')
+    const yol = path.join(pano, 'hafiza-tani.log')
+    const satir = 's'.repeat(99) + '\n'
+    const adet = Math.ceil(MT.TANI_LOG_TAVAN_BAYT / 100) + 20
+    fs.writeFileSync(yol, Array.from({ length: adet }, (_, i) => String(i % 10) + satir.slice(1)).join(''), 'utf8')
+    MT.taniYaz('KONU tani — son', pano)
+    const kalan = fs.readFileSync(yol, 'utf8')
+    expect(kalan.length).toBeLessThan(MT.TANI_LOG_TAVAN_BAYT)
+    expect(kalan.length, 'yarısı kalmalıydı, hepsi silinmemeli').toBeGreaterThan(MT.TANI_LOG_TAVAN_BAYT / 4)
+    expect(kalan.trimEnd().endsWith('KONU tani — son')).toBe(true)
+  })
+})
