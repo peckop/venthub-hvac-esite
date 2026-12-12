@@ -209,18 +209,6 @@ const PENCERE_DEPARTMANLARI = ['OPS', 'ARAC', 'ALTYAPI', 'HARITA', 'URUN', 'KATA
 const PENCERE_MODEL = { OPS: 'claude-opus-5-5', ADMIN: 'claude-opus-5-5', SATIS: 'claude-opus-5-5' }
 const PENCERE_MODEL_VARSAYILAN = 'claude-sonnet-5-5'
 const CALISAN_TUR_SIRASI = ['arastirmaci', 'curutucu', 'dogrulayici', 'uygulayici']
-/**
- * AÇILIŞ İSTEMİ (HRT-151, OPS-602): `initialPrompt` ajan ana oturum olarak açılınca (`agent` ayarı ya da `--agent`) ilk kullanıcı turu
- * olarak kendiliğinden gönderilir ve kullanıcının yazdığı istemin önüne eklenir (code.claude.com/docs/en/sub-agents, 6 Aralık okundu).
- * Alt ajan çağrısında, sürdürmede (resume) ve compact sonrasında davranışı belgede yok; masaüstü Code sekmesinde de açık yazılı değil.
- * Bu yüzden önce pilot: yalnız listedeki pencerelere yazılır; yeni açılan pencerede ilk turun geldiği ölçülünce liste tüm pencerelere açılır.
- */
-const ACILIS_ISTEMI_PILOT = ['OPS', 'HARITA']
-const ACILIS_ISTEMI =
-  "Açılış: durum dosyanın yalnız SON bloğunu oku (kanca açılışta basar, dosyayı baştan okuma), sonra Kanban panondaki açık kartlarına bak. Bu turda Recep'in mesajı varsa önce ona cevap ver; yoksa sırası belli işe geç."
-// YAML çift tırnak içine ham gömülür: tırnak, ters bölü ya da satır sonu ön bölümü bozar (HRT-151 denetçi U4).
-if (/["\\\r\n]/.test(ACILIS_ISTEMI)) throw new Error('ACILIS_ISTEMI: istemde tırnak, ters bölü ya da satır sonu olamaz (YAML çift tırnak)')
-
 function pencereDosyaAdi(dept) {
   return `${String(dept).toLowerCase()}-pencere`
 }
@@ -246,7 +234,6 @@ function pencereTanimi(dept, rol, calisanlar) {
     // Ajan hafızası KULLANICI kapsamında (depo PUBLIC; project/local hafızayı depoya yazar). Araç kısıtı yok: müdür yazar.
     'memory: user',
   ]
-  if (ACILIS_ISTEMI_PILOT.includes(dept)) f.push(`initialPrompt: "${ACILIS_ISTEMI}"`)
   // Pilot (YTN-47, OPS onaylı): ön yüklenecek skill'ler rol verisinden gelir (ROLLER[dept].pencereSkills).
   if ((rol.pencereSkills || []).length) {
     f.push('skills:')
@@ -375,8 +362,6 @@ module.exports = {
   CLAUDE_MD_YUKLEMEYEN_TURLER,
   CLAUDE_MD_SIGORTA,
   turDenetle,
-  ACILIS_ISTEMI,
-  ACILIS_ISTEMI_PILOT,
   uret,
   tanim,
   sorunlar,
