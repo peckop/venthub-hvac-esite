@@ -184,7 +184,8 @@ export async function faturaProfiliOlustur(
     is_default: false,
     country: girdi.country ?? 'TR',
   }
-  const eklendi = await sorgula(supabase.from('user_invoice_profiles').insert(yuk).select(SECIM).single())
+  // Tür açıkça verilir: tek satır kurucusunun birleşik yanıt tipinden çıkarım `never` veriyordu (CI tsc TS2339).
+  const eklendi = await sorgula<HesapFaturaProfili>(supabase.from('user_invoice_profiles').insert(yuk).select(SECIM).single())
   if (eklendi.tur === 'hata') return eklendi
   if (eklendi.data === null) return hata('veri_hatasi')
   if (girdi.is_default !== true) return { tur: 'tamam', profil: eklendi.data }
