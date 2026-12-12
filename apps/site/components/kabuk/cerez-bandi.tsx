@@ -28,9 +28,9 @@ export interface CerezBandiProps {
   politikaHref?: string
 }
 
-/* TSR-106 (OPS Tur 7 ölçüsü): düğme boyu 44, masaüstünde her biri 276 (telefonda iki eşit sütun ≈166). Eşit ağırlık korunur. */
+/* TSR-106 (OPS Tur 7 ölçüsü): düğme boyu 44, 1180 px ve üstünde her biri 276 (telefonda iki eşit sütun; 1180 altında içerik genişliği, 768-1179 px taşmasın). Eşit ağırlık korunur. */
 const DUGME_BOYU = { minHeight: 'var(--hedef-min)', height: 'var(--hedef-min)' } as const
-const MASAUSTU_DUGME_ENI = '@media (min-width:768px){[data-cerez-eylem]{grid-template-columns:repeat(2,276px)}}'
+const MASAUSTU_DUGME_ENI = '@media (min-width:1180px){[data-cerez-eylem]{grid-template-columns:repeat(2,276px)}}'
 
 /**
  * Çerez bandı + "Tercihler" penceresi. Zorunlu grup kapatılamaz; Analitik ve Pazarlama varsayılan KAPALIdır. "Reddet" ve
