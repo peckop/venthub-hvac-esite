@@ -108,7 +108,7 @@ describe('INV-KANCA-KART-ALANI-1 · kural', () => {
   })
 
   it('kendi alanındaki yol ve ARAC kartı için başka uyarı yok', () => {
-    const tamKart = 'KAYNAK/CETVEL: cetvel yok.\nYÖNTEM: elle.\nÖNCEKİ ÇALIŞMA: arandı.\nkanca .claude/hooks/a.cjs ve tools/x/y.cjs'
+    const tamKart = 'Ne: x\nNiçin: y\nKim: ARAC\nNe zaman: vade yok, sırada\nNerede: z\nKAYNAK/CETVEL: cetvel yok.\nYÖNTEM: elle.\nÖNCEKİ ÇALIŞMA: arandı.\nkanca .claude/hooks/a.cjs ve tools/x/y.cjs'
     const s = k.incele(ekle({ title: 'ARC-5 · x', assignee: 'ARAC', description: tamKart }), harita)
     expect(s).toHaveLength(1)
   })
@@ -216,6 +216,24 @@ describe('INV-KANCA-KART-ALANI-3 · kart satırları UYARISI (ARC-150, OPS 16 Ek
     expect(eksikler({ action: 'update_task', description: 'x' })).toEqual([])
     const s = k.incele(ekle({ title: 'ARC-9 · x', assignee: 'ARAC', description: 'kısa' }), harita)
     expect(s.some((x) => /KART SATIRLARI UYARI/.test(x))).toBe(true)
+  })
+})
+
+describe('INV-KANCA-KART-ALANI-4 · 5N1K alanları (ARC-174)', () => {
+  const eksik = (o: Record<string, unknown>) => (gerek(KANCA) as { eksik5n1k: (g: Record<string, unknown>) => string[] }).eksik5n1k(o)
+
+  it('boş kartta beş alan da eksik', () => {
+    expect(eksik({ description: 'serbest metin, nerede olduğu belirsiz' })).toEqual(['Ne', 'Niçin', 'Kim', 'Ne zaman', 'Nerede'])
+  })
+
+  it('satır etiketleri (kalın, madde, Neden) ve assignee/dueDate yeter', () => {
+    const description = '**Ne:** iş\n- Neden: değer\n5. Nerede: scripts/board'
+    expect(eksik({ description, assignee: 'ARAC', dueDate: '2026-12-31' })).toEqual([])
+    expect(eksik({ description: description + '\nKim: ARAÇ\nNe zaman: vade yok, sırada' })).toEqual([])
+  })
+
+  it('"Ne zaman:" satırı "Ne" yerine geçmez', () => {
+    expect(eksik({ description: 'Ne zaman: yarın' })).toContain('Ne')
   })
 })
 

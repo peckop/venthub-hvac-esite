@@ -7,6 +7,7 @@
  *   · açılan kartların KAYNAK/CETVEL, YÖNTEM ve ÖNCEKİ ÇALIŞMA satırı oranı (.claude/rules/filo-ortak.md "İş ve kart");
  *   · açılan kartların kanıt komutu oranı (successCriteria içinde manual OLMAYAN en az bir kontrol);
  *   · Done'a giren kartların verify_completion `passed` raporu taşıma oranı (kanit-muaf / karar-verildi etiketli kart paydadan düşer);
+ *   · (ARC-174) açık kartlarda 5N1K alanı eksik sayısı (besN1k; yalnız sayım, kırmızı değil);
  *   · In Progress / Review'da 5+ gündür hareketsiz kartlar;
  *   · (ARC-235) birleşmiş PR'i olup hâlâ açık kartlar: PR gövdesinde `Kanban: <no>` olan birleşmiş PR'ler `gh pr list` ile okunur
  *     (ağ/gh yoksa bu ölçüm ATLANIR ve çıktıya `birlesmisPrliAcik: null` yazılır, kırmızı üretmez).
@@ -24,6 +25,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 const { birlesmisPrliAcikKartlar } = require('./kart-kapat.cjs')
+const { eksik5n1k } = require('../../.claude/hooks/kart-alani-kapisi.cjs')
 
 const GUN_MS = 24 * 60 * 60 * 1000
 const EN_AZ_ORNEK = 3
@@ -101,6 +103,10 @@ function uyumHesapla(panolar, simdiMs, secenek = {}) {
 
     const hareketsiz = kartlar.filter((t) => IZLENEN_SUTUN.has(t.columnId) && simdiMs - zaman(t.updatedAt) >= HAREKETSIZ_GUN * GUN_MS)
 
+    // ARC-174: açık kartlarda 5N1K alanı eksik olanlar (yalnız sayım, kırmızı üretmez).
+    const acik = kartlar.filter((t) => t.columnId !== 'done' && t.status !== 'completed')
+    const eksikli = acik.filter((t) => eksik5n1k(t).length > 0)
+
     const kirmizi = []
     for (const ad of Object.keys(sayim)) {
       if (acilan.length >= EN_AZ_ORNEK && oranlar[ad] < esik[ad]) kirmizi.push(`${ad} ${yuzde(oranlar[ad])} (eşik ${yuzde(esik[ad])}, ${acilan.length} kart)`)
@@ -122,6 +128,7 @@ function uyumHesapla(panolar, simdiMs, secenek = {}) {
       acilan: acilan.length,
       oranlar,
       done: { n: done.length, verifyli: verifyli.length, oran: doneOran },
+      besN1k: { acik: acik.length, eksik: eksikli.length },
       hareketsiz: { n: hareketsiz.length, kartlar: hareketsiz.slice(0, 10).map((t) => kartNo(t.title)) },
       birlesmisPrliAcik: birlesmis && { tek: birlesmis.tek.map((k) => k.no), cok: birlesmis.cok.map((k) => k.no) },
       kirmizi,
@@ -160,10 +167,10 @@ function panolariOku(yol) {
 }
 
 function metinTablosu(panolar) {
-  const sat = ['pano | açılan | KAYNAK | YÖNTEM | ÖNCEKİ | kanıt | Done verify | hareketsiz | kırmızı']
+  const sat = ['pano | açılan | KAYNAK | YÖNTEM | ÖNCEKİ | kanıt | Done verify | 5N1K eksik/açık | hareketsiz | kırmızı']
   const y = (o) => (o === null ? '-' : yuzde(o))
   for (const p of panolar) {
-    sat.push([p.ad, p.acilan, y(p.oranlar.kaynakCetvel), y(p.oranlar.yontem), y(p.oranlar.oncekiCalisma), y(p.oranlar.kanitKomutu), `${p.done.verifyli}/${p.done.n}`, p.hareketsiz.n, p.kirmizi.length].join(' | '))
+    sat.push([p.ad, p.acilan, y(p.oranlar.kaynakCetvel), y(p.oranlar.yontem), y(p.oranlar.oncekiCalisma), y(p.oranlar.kanitKomutu), `${p.done.verifyli}/${p.done.n}`, `${p.besN1k.eksik}/${p.besN1k.acik}`, p.hareketsiz.n, p.kirmizi.length].join(' | '))
   }
   return sat.join('\n')
 }

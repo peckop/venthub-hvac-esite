@@ -213,6 +213,13 @@ function incele(girdi, harita, kartOku = () => null) {
     }
   }
   satirlar.push(...eksikSatirlar(girdi))
+  const bes = eksik5n1k(girdi)
+  if (bes.length) {
+    satirlar.push(
+      `KART 5N1K UYARI: ${bes.join(', ')} alanı yok (is-kayit-duzeni-standard §2). Açıklamaya "Ad: …" satırı olarak ekle ` +
+        '(vade yoksa "Ne zaman: vade yok, sırada").',
+    )
+  }
   const metin = `${girdi.title || ''}\n${girdi.description || ''}`
   // Anahtar kelime sezgisi (4 Ekim olayı: "mod/kanca/eklenti" işi ARAÇ'ındı, YETENEK'e açılmıştı). Yalnız ARAÇ için,
   // yalnız harita ARAC'ı tanıyorsa; "model/modül" gibi sözcükleri yakalamasın diye `mod` TAM sözcük aranır.
@@ -254,6 +261,26 @@ function eksikSatirlar(girdi) {
     `KART SATIRLARI UYARI: kart açıklamasında ${eksik.join(', ')} satırı yok (filo-ortak "İş ve kart": her kartta üçü bulunur; ` +
       'cetvel yoksa "cetvel yok — yazımı bu işin kapsamında" yaz, önceki çalışma yoksa aradığın beş yeri say). Kartı güncelle.',
   ]
+}
+
+/**
+ * 5N1K (ARC-174; alan adları docs/standards/is-kayit-duzeni-standard.md §2): Ne, Niçin (Neden), Kim, Ne zaman, Nerede satır
+ * etiketi olarak "Ad:" biçiminde aranır. Nasıl = KAYNAK/CETVEL + YÖNTEM, onu eksikSatirlar ölçer. Kim için assignee,
+ * Ne zaman için dueDate de yeter. SAF; kart nesnesi ve add_task girdisi aynı alan adlarını taşır (kanban-uyum da çağırır).
+ */
+const ALAN_5N1K = [
+  ['Ne', 'NE', null],
+  ['Niçin', 'N(?:[İI][ÇC][İI]N|EDEN)', null],
+  ['Kim', 'K[İI]M', 'assignee'],
+  ['Ne zaman', 'NE\\s+ZAMAN', 'dueDate'],
+  ['Nerede', 'NEREDE', null],
+]
+
+function eksik5n1k(kart) {
+  const m = String((kart && kart.description) || '').toLocaleUpperCase('tr')
+  return ALAN_5N1K.filter(
+    ([, desen, alan]) => !(alan && kart && kart[alan]) && !new RegExp(`(?:^|\\n)[\\s#>*_\\-\\d.)]*${desen}[\\s*_]*:`).test(m),
+  ).map(([isim]) => isim)
 }
 
 function calistir() {
@@ -314,4 +341,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { haritayiOku, yollar, sahibi, departman, incele, ad, gorevDegilOku, gorevDisi, eksikSatirlar, GOREV_DEGIL_SATIRI, HARITA, ONEK }
+module.exports = { haritayiOku, yollar, sahibi, departman, incele, ad, gorevDegilOku, gorevDisi, eksikSatirlar, eksik5n1k, GOREV_DEGIL_SATIRI, HARITA, ONEK }
