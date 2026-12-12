@@ -353,6 +353,12 @@ describe('CompareTable', () => {
     ['mobil 5+', <CompareTable kartIci mobil kolonlar={BES_KOLON} satirlar={BES_SATIR} secili={1} seciliEtiket="bu model" />],
   ]
 
+  it('mobil 5+: her model kendi tablosunda ve her tablonun erişilebilir adı model adıdır (adsız tablo yok)', () => {
+    const { container } = render(<CompareTable kartIci mobil kolonlar={BES_KOLON} satirlar={BES_SATIR} secili={1} />)
+    const adlar = Array.from(container.querySelectorAll('table')).map((t) => t.getAttribute('aria-label'))
+    expect(adlar).toEqual(['A', 'B', 'C', 'D', 'E'])
+  })
+
   it.each(KIPLER)('%s: table > thead > tr > th[scope] ve tbody > tr > (th[scope=row|rowgroup] | td) yapısı', (_ad, kip) => {
     const { container } = render(kip)
     const tablolar = container.querySelectorAll('table')

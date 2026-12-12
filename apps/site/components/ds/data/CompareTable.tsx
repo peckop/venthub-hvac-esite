@@ -149,7 +149,7 @@ function CardIciTablo({ yaziHucre = false, kolonlar, gor, not, mobil, dil, dolu,
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', fontFamily: 'var(--font-sans)', ...style }}>
         {kolonlar.map((k, ci) => (
-          <table key={ci} style={{ ...TABLO_SIFIR, width: '100%', borderRadius: 'var(--bosluk-10)', background: ci === secili ? 'hsl(var(--p2-tint))' : 'hsl(var(--surface-subtle))', padding: 'var(--bosluk-10) var(--bosluk-12)' }}>
+          <table key={ci} aria-label={k.tam || k.kisa} style={{ ...TABLO_SIFIR, width: '100%', borderRadius: 'var(--bosluk-10)', background: ci === secili ? 'hsl(var(--p2-tint))' : 'hsl(var(--surface-subtle))', padding: 'var(--bosluk-10) var(--bosluk-12)' }}>
             <thead>
               <tr>
                 <th scope="col" colSpan={2} style={{ padding: '0 0 var(--bosluk-6)', borderBottom: 'var(--cizgi-orta) solid hsl(var(--primary-navy))', textAlign: 'left', fontWeight: 400 }}>
