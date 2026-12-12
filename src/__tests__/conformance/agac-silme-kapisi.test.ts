@@ -29,6 +29,7 @@ const KAPI = path.join(KOK, 'scripts/hijyen/agac-silme-kapisi.cjs')
 type Sonuc = {
   ad: string
   karar: string
+  engeller: string[]
   erisilemeyenCommit: number | null
   kirli: number | null
   kosullar: { k2_uzakta_var: boolean; k3_temiz: boolean }
@@ -197,5 +198,62 @@ describe('INV-AGAC-SILME-1 · sabotaj: kapı bozulunca aynı ölçüt KIRMIZI', 
     const betik = sabotajliKopya('uall', (k) => k.replace("['status', '--porcelain', '--untracked-files=all']", "['status', '--porcelain']"))
     const s = kos(betik, ['wt-kirli'])
     expect(bul(s, 'wt-kirli').kirli).not.toBe(3)
+  })
+})
+
+describe('INV-AGAC-SILME-2 · ARC-414: --agac ağacı ADLA ya da YOL ile alır; yol gevşetme değildir', () => {
+  function kosHam(agac: string, betik = KAPI) {
+    return spawnSync(process.execPath, [betik, '--agac', agac, '--json'], { cwd: ana, encoding: 'utf8', windowsHide: true })
+  }
+
+  it('worktree listesindeki YOL ile verilen ağaç, ADLA verilenle AYNI karar ve engelleri üretir', () => {
+    const yolSonuc = JSON.parse(kosHam(path.join(tmp, 'wt-ileri')).stdout).sonuclar[0] as Sonuc
+    const adSonuc = bul(kos(KAPI, ['wt-ileri']), 'wt-ileri')
+    expect(yolSonuc.ad).toBe('wt-ileri')
+    expect(yolSonuc.karar).toBe(adSonuc.karar)
+    expect(yolSonuc.engeller).toEqual(adSonuc.engeller)
+  })
+
+  it('sondaki ayırıcı ve ters eğik çizgi biçimi aynı ağaca çözülür', () => {
+    const yol = path.join(tmp, 'wt-temiz')
+    // Ters eğik çizgi yalnız Windows'ta ayırıcıdır; Linux'ta dosya adı karakteridir (CI'da bu biçim ayrı bir yol olur).
+    const biçimler = process.platform === 'win32' ? [yol + '/', yol.replace(/\//g, '\\')] : [yol + '/']
+    for (const v of biçimler) {
+      const r = kosHam(v)
+      expect(r.status, r.stderr).not.toBe(2)
+      expect((JSON.parse(r.stdout).sonuclar as Sonuc[])[0].ad).toBe('wt-temiz')
+    }
+  })
+
+  it('hiçbir worktree ile birebir eşleşmeyen YOL reddedilir (çıkış 2) ve "ADIYLA ver" der; kapı açılmaz', () => {
+    const r = kosHam(path.join(tmp, 'listede-olmayan-agac'))
+    expect(r.status).toBe(2)
+    expect(r.stderr).toMatch(/BIREBIR eslesmedi/)
+    expect(r.stderr).toMatch(/ADIYLA ver/)
+    expect(r.stdout).toBe('')
+  })
+
+  it('üst dizin ya da kardeş yol ağaç sayılmaz: yalnız listedeki birebir yol ada çevrilir', () => {
+    expect(kosHam(tmp).status).toBe(2)
+    expect(kosHam(path.join(tmp, 'wt-temiz', '..', 'wt-ileri', 'alt')).status).toBe(2)
+  })
+
+  it('BİREBİR: aynı ada ama başka üst dizine sahip yol reddedilir (yalnız basename eşleşmesi yetmez)', () => {
+    const r = kosHam(path.join(tmp, 'baska-dizin', 'wt-temiz'))
+    expect(r.status).toBe(2)
+    expect(r.stderr).toMatch(/BIREBIR eslesmedi/)
+  })
+
+  it('sabotaj: eşleşme yalnız basename ile yapılırsa aynı adlı başka yol yanlışla kabul edilir (birebir testi kırmızı)', () => {
+    const betik = sabotajliKopya('basename-esleme', (k) => k.replace('yolAnahtari(w) === hedef', 'path.basename(w) === path.basename(t)'))
+    const r = kosHam(path.join(tmp, 'baska-dizin', 'wt-temiz'), betik)
+    expect(r.status, 'sabotajlı kapı başka üst dizinli yolu kabul etti: birebir testi bunu yakalamalı').not.toBe(2)
+  })
+
+  it('sabotaj: yol çevirisi kapatılırsa yol değeri eskisi gibi "worktree listesinde YOK" ile düşer', () => {
+    const betik = sabotajliKopya('yol-cevirisi', (k) => k.replace("if (!/[\\\\/]/.test(t)) return t", 'return t'))
+    const r = kosHam(path.join(tmp, 'wt-temiz'), betik)
+    expect(r.status).toBe(2)
+    expect(r.stderr).toMatch(/YOK/)
   })
 })
