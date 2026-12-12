@@ -11,7 +11,9 @@
  * nesnesinden yalnız bilinen alanlar kopyalanır (fazladan `user_id`, `tenant_id`, `id` yüke giremez).
  *
  * TUTARLI PROFİL: bireysel profilde firma adı, kurumsalda ad ve soyad HER ZAMAN null yazılır (ekran yalnız türe uygun alanı
- * gösterir; tutarsız satır "null null" başlığı üretirdi). Eski sayfa bunu kendi yapıyordu; kural servise taşındı.
+ * gösterir; tutarsız satır "null null" başlığı üretirdi). Eski sayfa bunu kendi yapıyordu; kural servise taşındı. "Her zaman" =
+ * ad alanlarını yazan üç yol: oluşturma, tür yamada olan güncelleme ve tür yamada olmayan güncelleme (satırın türü okunur;
+ * STS-23, `fatura-profili.sozlesme.test.ts` "TUTARLI PROFİL" bloğu). Ad alanı hiç yamada değilse ad alanlarına dokunulmaz.
  *
  * VARSAYILAN: bayrak INSERT/UPDATE yükünde ASLA `true` yazılmaz; önce kullanıcının başka satırlardaki bayrağı kaldırılır, sonra
  * hedefe atanır (tek varsayılan tetiği ve olası tekil indeks için güvenli sıra). Sahiplik bayrak kaldırılmadan ÖNCE doğrulanır;
@@ -193,8 +195,10 @@ export async function faturaProfiliOlustur(
 }
 
 /**
- * Profili günceller. Yama yalnız GUNCELLENEN kolonlardan oluşur; tür verilirse türe aykırı alanlar null yazılır; `true`
- * varsayılan bayrağı yamaya girmez (sıralı kaldır-ata). Satır bulunamaz ya da RLS gizlerse `bulunamadi`.
+ * Profili günceller. Yama yalnız GUNCELLENEN kolonlardan oluşur; tür verilirse türe aykırı alanlar null yazılır; tür verilmeyip
+ * bir ad alanı (`first_name`, `last_name`, `company_name`) yamadaysa satırın mevcut türü okunur ve aynı kural ona göre uygulanır
+ * (okuma başarısızsa hata döner, yazılmaz); `true` varsayılan bayrağı yamaya girmez (sıralı kaldır-ata). Satır bulunamaz ya da
+ * RLS gizlerse `bulunamadi`.
  */
 export async function faturaProfiliGuncelle(
   supabase: SupabaseClient<Database>,
@@ -230,6 +234,25 @@ export async function faturaProfiliGuncelle(
 
   const oturum = await oturumKullanicisi(supabase)
   if (oturum.tur === 'hata') return oturum
+
+  // Tür yamada yoksa ama bir ad alanı yamadaysa tür satırdan okunur: bireysel satıra firma adı, kurumsal satıra ad/soyad yazılamaz.
+  // Okuma başarısızsa yazmaya geçilmez ("okuyamadım" hatası döner). Okuma ile yazma arasında tür değişirse (başka sekme) kural
+  // eski türe göre uygulanır: iki adım atomik değildir (dosya başı notu).
+  if (yama.profile_type === undefined && (yama.first_name !== undefined || yama.last_name !== undefined || yama.company_name !== undefined)) {
+    const mevcut = await sorgula<Pick<HesapFaturaProfili, 'profile_type'>>(
+      supabase.from('user_invoice_profiles').select('profile_type').eq('id', id).eq('user_id', oturum.kullaniciId).maybeSingle(),
+    )
+    if (mevcut.tur === 'hata') return mevcut
+    if (mevcut.data === null) return hata('bulunamadi')
+    if (mevcut.data.profile_type === 'individual') {
+      patch.company_name = null
+    } else if (mevcut.data.profile_type === 'corporate') {
+      patch.first_name = null
+      patch.last_name = null
+    } else {
+      return hata('veri_hatasi')
+    }
+  }
 
   let profil: HesapFaturaProfili | null = null
   if (yamaVar) {
