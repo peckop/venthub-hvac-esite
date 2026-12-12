@@ -232,6 +232,17 @@ describe('INV-KANCA-KART-ALANI-4 · 5N1K alanları (ARC-174)', () => {
     expect(eksik({ description: description + '\nKim: ARAÇ\nNe zaman: vade yok, sırada' })).toEqual([])
   })
 
+  it('şablon biçimi, parantezli ve tek satır etiketler dolu sayılır; boş etiket sayılmaz', () => {
+    expect(eksik({ description: '1. **Ne** — iş · Niçin (ölçüm): değer\nKim (sahip): ARAÇ\n## Ne zaman: yarın\n| Nerede: tools |' })).toEqual([])
+    expect(eksik({ description: 'Ne:\nNiçin:\nKim:\nNe zaman:\nNerede:' })).toHaveLength(5)
+  })
+
+  it('uyarı kart açılışında kancanın çıktısına girer', () => {
+    const k = gerek(KANCA) as { incele: (g: unknown, h: unknown) => string[]; haritayiOku: (m: string) => unknown; HARITA: string }
+    const harita = k.haritayiOku(fs.readFileSync(k.HARITA, 'utf8'))
+    expect(k.incele({ action: 'add_task', title: 'ARC-5 · x', description: 'x' }, harita).join('\n')).toContain('KART 5N1K UYARI')
+  })
+
   it('"Ne zaman:" satırı "Ne" yerine geçmez', () => {
     expect(eksik({ description: 'Ne zaman: yarın' })).toContain('Ne')
   })

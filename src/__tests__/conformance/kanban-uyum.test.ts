@@ -195,3 +195,14 @@ describe('INV-KANBAN-UYUM-1 · gerçek süreç (geçici sqlite, salt-okuma, UTF-
     expect(JSON.parse(r.stdout)).toEqual({ hata: 'pano dosyası yok' })
   })
 })
+
+describe('INV-KANBAN-UYUM · 5N1K sayımı (ARC-174)', () => {
+  it('yalnız açık kartlarda eksik sayar', () => {
+    const k = createRequire(import.meta.url)('../../../scripts/board/kanban-uyum.cjs') as {
+      uyumHesapla: (p: unknown[], s: number) => { besN1k: { acik: number; eksik: number } }[]
+    }
+    const tam = 'Ne: a\nNiçin: b\nKim: c\nNe zaman: d\nNerede: e'
+    const [p] = k.uyumHesapla([{ title: 'VentHub ARAÇ', tasks: [{ columnId: 'backlog', description: tam }, { columnId: 'backlog' }, { columnId: 'done' }] }], Date.now())
+    expect(p.besN1k).toEqual({ acik: 2, eksik: 1 })
+  })
+})

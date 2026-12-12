@@ -279,7 +279,10 @@ const ALAN_5N1K = [
 function eksik5n1k(kart) {
   const m = String((kart && kart.description) || '').toLocaleUpperCase('tr')
   return ALAN_5N1K.filter(
-    ([, desen, alan]) => !(alan && kart && kart[alan]) && !new RegExp(`(?:^|\\n)[\\s#>*_\\-\\d.)]*${desen}[\\s*_]*:`).test(m),
+    // Etiket satır başında ya da " · " ayracından sonra; "(açıklama)" ve "**Ne** —" biçimi kabul; boş etiket sayılmaz.
+    ([, desen, alan]) =>
+      !(alan && kart && kart[alan]) &&
+      !new RegExp(`(?:^|\\n|·|\\|)[ \\t\\r#>*_\\-\\d.)]*${desen}[ \\t*_]*(?:\\([^)\\n]*\\)[ \\t*_]*)?[:—][ \\t\\r*_]*[^ \\t\\r\\n*_|]`).test(m),
   ).map(([isim]) => isim)
 }
 
