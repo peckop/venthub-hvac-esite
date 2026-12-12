@@ -20,14 +20,28 @@ describe('INV-KANCA-PANO-TEMIZLIK-1 · pano kayıt temizliği', () => {
       fs.writeFileSync(path.join(pano, ad), '{}')
       if (zaman) fs.utimesSync(path.join(pano, ad), zaman, zaman)
     }
-    const silinecek = ['.bir-kez.k.s.json', '.uyari-gosterildi.sage.s.json', '.sage-dersi-s-0.json', '.sage-dersi-nesil-s']
-    const kalacak = ['events.s', '.bash-audit-1.json', 'x.bir-kez.json', '.bir-kez.taze.s.json']
+    const silinecek = ['.bir-kez.k.s.json', '.uyari-gosterildi.sage.s.json', '.sage-dersi-s-0.json']
+    const kalacak = ['events.s', '.bash-audit-1.json', 'x.bir-kez.json', '.bir-kez.taze.s.json', '.sage-dersi-nesil-s', '.bir-kez.onuc.s.json']
     silinecek.forEach((a) => yaz(a, eski))
-    kalacak.forEach((a) => yaz(a, a.includes('taze') ? undefined : eski))
+    kalacak.forEach((a) => yaz(a, a.includes('taze') ? undefined : a.includes('onuc') ? new Date(Date.now() - 13 * 864e5) : eski))
     fs.mkdirSync(path.join(pano, '.sage-dersi-dizin'))
 
     expect(temizle(pano, Date.now())).toBe(silinecek.length)
     expect(fs.readdirSync(pano).sort()).toEqual([...kalacak, '.sage-dersi-dizin'].sort())
+    fs.rmSync(pano, { recursive: true, force: true })
+  })
+
+  it('vana açıkken hiçbir şey silinmez', () => {
+    const pano = fs.mkdtempSync(path.join(os.tmpdir(), 'pano-vana-'))
+    const yol = path.join(pano, '.bir-kez.k.s.json')
+    fs.writeFileSync(yol, '{}')
+    process.env.VENTHUB_PANO_TEMIZLIK_KAPAT = '1'
+    try {
+      expect(temizle(pano, Date.now() + 30 * 864e5)).toBe(0)
+    } finally {
+      delete process.env.VENTHUB_PANO_TEMIZLIK_KAPAT
+    }
+    expect(fs.existsSync(yol)).toBe(true)
     fs.rmSync(pano, { recursive: true, force: true })
   })
 
