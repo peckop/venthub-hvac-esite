@@ -29,6 +29,7 @@ const KAPI = path.join(KOK, 'scripts/hijyen/agac-silme-kapisi.cjs')
 type Sonuc = {
   ad: string
   karar: string
+  engeller: string[]
   erisilemeyenCommit: number | null
   kirli: number | null
   kosullar: { k2_uzakta_var: boolean; k3_temiz: boolean }
