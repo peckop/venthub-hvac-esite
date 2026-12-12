@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react';
+import type { BrowserMultiFormatReader } from '@zxing/library';
 import { Button } from '../button/Button';
 
 /* ScanSheet — etiket / QR tarama (Tara · Ada 5 · 10-27): tam ekran kamera, çerçeve, okunan kod → onBul(kod). Tarayıcıda BarcodeDetector yoksa ya da kamera izni verilmezse yalnız elle kod girişi.
@@ -17,22 +18,13 @@ export interface ScanSheetProps {
   style?: React.CSSProperties;
 }
 
-/* Tarayıcı ve harici betik yüzeyi (arşivde tipsiz `window.*`): yalnız burada kullanılan kısım. */
+/* Tarayıcı yüzeyi (arşivde tipsiz `window.*`): yalnız burada kullanılan kısım. */
 interface OkunanKod { rawValue?: string }
 interface KodOkuyucu { detect: (kaynak: ImageBitmapSource) => Promise<OkunanKod[]> }
-interface ZxSonuc { getText: () => string }
-interface ZxOkuyucu {
-  decodeFromImageUrl: (url: string) => Promise<ZxSonuc | null>;
-  decodeFromConstraints: (kisit: MediaStreamConstraints, video: HTMLVideoElement | null, geri: (sonuc: ZxSonuc | null) => void) => Promise<unknown>;
-  reset: () => void;
-}
-interface ZxKutuphane { BrowserMultiFormatReader: new () => ZxOkuyucu }
-interface QrUretici { addData: (veri: string) => void; make: () => void; createSvgTag: (o: { cellSize: number; margin: number; scalable: boolean }) => string }
-type TaraPencere = Window & typeof globalThis & {
-  qrcode?: (tur: number, duzey: string) => QrUretici;
-  ZXing?: ZxKutuphane;
-  BarcodeDetector?: new (o: { formats: string[] }) => KodOkuyucu;
-};
+type TaraPencere = Window & typeof globalThis & { BarcodeDetector?: new (o: { formats: string[] }) => KodOkuyucu };
+
+/* 10-28: BarcodeDetector her tarayıcıda yok (iPhone Safari, Firefox, Windows) → ZXing. TSR-105: kütüphane paketten ve yalnız gerekince içe aktarılır (dış adresten betik yüklenmez). */
+const zx = () => import('@zxing/library');
 
 export function ScanSheet({ onKapat, onBul, metin, esAdres, esTel = false, style }: ScanSheetProps) {
   const M = (k: string): string => { const s = metin && metin[k]; return s == null ? (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : '') /* 11-19: sözlük yüklenirken boş */ : s; };
@@ -40,17 +32,17 @@ export function ScanSheet({ onKapat, onBul, metin, esAdres, esTel = false, style
   const [qr, setQr] = React.useState('');
   const onBulR = React.useRef(onBul), onKapatR = React.useRef(onKapat); /* kamera efekti bir kez kurulur; güncel geri çağrılar buradan okunur */
   React.useEffect(() => { onBulR.current = onBul; onKapatR.current = onKapat; });
-  React.useEffect(() => { if (!esAdres) return; const W = window as TaraPencere; const yap = () => { try { const q = W.qrcode!(0, 'M'); q.addData(esAdres); q.make(); setQr(q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })); } catch { /* QR çizilemezse kutu boş kalır (arşivle aynı) */ } }; if (W.qrcode) yap(); else { const sc = document.createElement('script'); sc.src = 'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js'; sc.onload = yap; document.head.appendChild(sc); } }, [esAdres]); /* QR çizimi: sabit sürüm, yalnız masaüstünde yüklenir */
+  React.useEffect(() => { if (!esAdres) return; let iptal = false; /* QR çizimi: paketten, yalnız adres verilince içe aktarılır */
+    import('qrcode-generator').then(({ default: qrcode }) => { const q = qrcode(0, 'M'); q.addData(esAdres); q.make(); if (!iptal) setQr(q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })); }).catch(() => { /* QR çizilemezse kutu boş kalır (arşivle aynı) */ });
+    return () => { iptal = true; }; }, [esAdres]);
   const ayikla = (s: unknown): string => { const t = String(s); const m = t.match(/sku=([\w-]+)/i) || t.match(/([A-Z]{2,5}-[\w-]+)/); return m ? m[1] ?? t : t; };
-  /* 10-28: BarcodeDetector her tarayıcıda yok (iPhone Safari, Firefox, Windows) → ZXing (sabit sürüm, yalnız gerekince yüklenir). */
-  const zx = (): Promise<ZxKutuphane> => { const W = window as TaraPencere; return W.ZXing ? Promise.resolve(W.ZXing) : new Promise<ZxKutuphane>((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js'; sc.onload = () => { const Z = (window as TaraPencere).ZXing; if (Z) ok(Z); else no(); }; sc.onerror = no; document.head.appendChild(sc); }); };
   const fotoOku = async (file: File | null | undefined) => { if (!file) return; setFotoYok(false); const url = URL.createObjectURL(file); try { const W = window as TaraPencere; if (W.BarcodeDetector) { const img = await createImageBitmap(file); const r = await new W.BarcodeDetector({ formats: ['qr_code', 'code_128', 'ean_13', 'code_39'] }).detect(img); if (r && r[0] && r[0].rawValue) { onBul?.(ayikla(r[0].rawValue)); return; } } const Z = await zx(); const res = await new Z.BrowserMultiFormatReader().decodeFromImageUrl(url); if (res && res.getText()) { onBul?.(ayikla(res.getText())); return; } setFotoYok(true); } catch { setFotoYok(true); } finally { URL.revokeObjectURL(url); } };
-  React.useEffect(() => { let akis: MediaStream | null = null, dur = false, zr: ZxOkuyucu | null = null;
-    const bas = async () => { try { const W = window as TaraPencere; if (!navigator.mediaDevices) throw new Error('yok'); if (!W.BarcodeDetector) { const Z = await zx(); if (dur) return; zr = new Z.BrowserMultiFormatReader(); await zr.decodeFromConstraints({ video: { facingMode: 'environment' } }, vR.current, (res) => { if (res && !dur) { dur = true; try { navigator.vibrate?.(20); } catch { /* titreşim yoksa geç */ } onBulR.current?.(ayikla(res.getText())); } }); return; } const bd = new W.BarcodeDetector({ formats: ['qr_code', 'code_128', 'ean_13', 'code_39'] }); akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); const v = vR.current; if (!v) return; v.srcObject = akis; await v.play();
+  React.useEffect(() => { let akis: MediaStream | null = null, dur = false, kapandi = false /* pencere kapandı: sonradan gelen kamera akışı hemen kapatılır */, zr: BrowserMultiFormatReader | null = null;
+    const bas = async () => { try { const W = window as TaraPencere; if (!navigator.mediaDevices) throw new Error('yok'); if (!W.BarcodeDetector) { const Z = await zx(); const video = vR.current; if (kapandi || !video) return; zr = new Z.BrowserMultiFormatReader(); await zr.decodeFromConstraints({ video: { facingMode: 'environment' } }, video, (res) => { if (res && !dur && !kapandi) { dur = true; try { navigator.vibrate?.(20); } catch { /* titreşim yoksa geç */ } onBulR.current?.(ayikla(res.getText())); } }); if (kapandi) zr.reset(); return; } const bd = new W.BarcodeDetector({ formats: ['qr_code', 'code_128', 'ean_13', 'code_39'] }); akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); const v = vR.current; if (kapandi || !v) { akis.getTracks().forEach((t) => t.stop()); return; } v.srcObject = akis; await v.play();
       const dongu = async () => { if (dur) return; try { const r = await bd.detect(v); if (r && r[0] && r[0].rawValue) { try { navigator.vibrate?.(20); } catch { /* titreşim yoksa geç */ } onBulR.current?.(ayikla(r[0].rawValue)); return; } } catch { /* bu karede okunamadı, sonrakini dene */ } setTimeout(dongu, 250); }; dongu();
     } catch { setHata(true); } };
     bas(); const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onKapatR.current?.(); }; window.addEventListener('keydown', esc);
-    return () => { dur = true; window.removeEventListener('keydown', esc); if (akis) akis.getTracks().forEach((t) => t.stop()); try { zr?.reset(); } catch { /* okuyucu zaten kapalı */ } };
+    return () => { dur = true; kapandi = true; window.removeEventListener('keydown', esc); if (akis) akis.getTracks().forEach((t) => t.stop()); try { zr?.reset(); } catch { /* okuyucu zaten kapalı */ } };
   }, []);
   const kose = (s: React.CSSProperties) => <span aria-hidden="true" style={{ position: 'absolute', width: 'var(--hedef-min)', height: 'var(--hedef-min)', ...s }}></span>, b = '4px solid hsl(var(--text-on-dark))';
   return (
