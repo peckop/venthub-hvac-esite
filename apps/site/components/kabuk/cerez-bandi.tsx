@@ -28,6 +28,10 @@ export interface CerezBandiProps {
   politikaHref?: string
 }
 
+/* TSR-106 (OPS Tur 7 ölçüsü): düğme boyu 44, 1180 px ve üstünde her biri 276 (telefonda iki eşit sütun; 1180 altında içerik genişliği, 768-1179 px taşmasın). Eşit ağırlık korunur. */
+const DUGME_BOYU = { minHeight: 'var(--hedef-min)', height: 'var(--hedef-min)' } as const
+const MASAUSTU_DUGME_ENI = '@media (min-width:1180px){[data-cerez-eylem]{grid-template-columns:repeat(2,276px)}}'
+
 /**
  * Çerez bandı + "Tercihler" penceresi. Zorunlu grup kapatılamaz; Analitik ve Pazarlama varsayılan KAPALIdır. "Reddet" ve
  * "Kabul et" eşit ağırlıktadır (aynı tür, yan yana). Kendiliğinden görünen bant odak çalmaz; kullanıcı "Çerez
@@ -90,19 +94,20 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
                 </>
               ) : null}
             </p>
-            <div className="flex flex-col gap-grid md:flex-row md:items-center">
+            <div className="flex shrink-0 flex-col gap-grid md:flex-row md:items-center">
               <Button tur="baglanti" onClick={() => setTaslak(kayit ?? BOS_SECIM)}>
                 {m('t.tercihleri-yonet')}
               </Button>
-              <div className="grid grid-cols-2 gap-grid">
-                <Button tur="cerceveli" tam onClick={() => sec(BOS_SECIM)}>
+              <div data-cerez-eylem="" className="grid grid-cols-2 gap-grid">
+                <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec(BOS_SECIM)}>
                   {m('bb.reddet')}
                 </Button>
-                <Button tur="cerceveli" tam onClick={() => sec({ analitik: true, pazarlama: true })}>
+                <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec({ analitik: true, pazarlama: true })}>
                   {m('ge.kabul')}
                 </Button>
               </div>
             </div>
+            <style>{MASAUSTU_DUGME_ENI}</style>
           </div>
         </section>
       ) : null}
