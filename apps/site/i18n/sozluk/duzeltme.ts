@@ -123,6 +123,20 @@ export const DUZELTMELER = {
     dayanak: MUHASEBE_EFATURA_IPTAL_EK,
     kart: 'ALT-275',
   },
+  // Çerez bandı yer adı vermez: telefonda alt bilgi çizilmez, "Çerez tercihleri" tam ekran menüdedir (site-alt-bant.tsx).
+  't.site-calismasi-icin-gerekli-kayitlari-tarayicini': {
+    kaynak: {
+      tr: 'Site, çalışması için gerekli kayıtları tarayıcınıza yazar. Ölçüm isteğe bağlıdır; seçiminizi altbilgideki “Çerez tercihleri” bağlantısından istediğiniz zaman değiştirebilirsiniz.',
+      en: 'The site writes the records it needs to work to your browser. Measurement is optional; you can change your choice at any time from the “Cookie preferences” link in the footer.',
+    },
+    deger: {
+      tr: 'Site, çalışması için gerekli kayıtları tarayıcınıza yazar. Ölçüm isteğe bağlıdır; seçiminizi “Çerez tercihleri” bağlantısından istediğiniz zaman değiştirebilirsiniz.',
+      en: 'The site writes the records it needs to work to your browser. Measurement is optional; you can change your choice at any time from the “Cookie preferences” link.',
+    },
+    yasak: { tr: ['altbilgi'], en: ['footer'] },
+    dayanak: 'OPS kararı 12.12.2026: metin her ekran genişliğinde doğru olmalı, yer adı verilmez',
+    kart: 'TSR-110',
+  },
 } as const satisfies Readonly<Record<string, SozlukDuzeltmesi>>
 
 export type DuzeltmeAnahtari = keyof typeof DUZELTMELER
