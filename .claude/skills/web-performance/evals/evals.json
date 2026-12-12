@@ -1,0 +1,27 @@
+{
+  "skill_name": "web-performance",
+  "should_trigger": [
+    "sayfa çok yavaş, LCP yi düşürelim",
+    "INP kötü, tıklamalar geç tepki veriyor",
+    "CLS var, görseller yüklenince sayfa kayıyor",
+    "Core Web Vitals raporumuz kırmızı",
+    "üretim derlemesinde önce sonra ölçümü yap",
+    "ana sayfa JS paketi çok büyük, performansı iyileştir",
+    "mobilde site geç açılıyor",
+    "resim optimizasyonuyla LCP iyileşir mi?",
+    "lighthouse skorunu yükseltelim, ölçerek",
+    "font yüklemesi ilk boyamayı geciktiriyor",
+    "sayfa yuklenmesi yavas, olcup duzeltelim",
+    "hydration süresi uzun, ölç"
+  ],
+  "should_not_trigger": [
+    "veritabanı sorgusu yavaş, indeks ekleyelim",
+    "bu CSS özelliğini safari destekliyor mu?",
+    "erişilebilirlik denetimi yap",
+    "React bileşenini modern kurallara göre yaz",
+    "sitemap durumunu search console dan çek",
+    "testler yavaş, hızlandır",
+    "sunucu loglarını topla",
+    "3D sahnede draw call sayısını azalt"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "skill_name": "security-scanner",
+  "should_trigger": [
+    "güvenlik tara",
+    "repoda sır veya API anahtarı sızmış mı?",
+    "pnpm audit çalıştır, açıkları raporla",
+    "yetki kontrolü eksik uç nokta var mı?",
+    "enjeksiyon riski taraması yap, kanıtla",
+    "bağımlılıklarda bilinen açık var mı?",
+    "env dosyası commit edilmiş mi kontrol et",
+    "yayın öncesi güvenlik taraması",
+    "public repo olduk, geçmişte sır kalmış mı?",
+    "guvenlik acigi var mi kontrol et, sizinti taramasi",
+    "token ve parola kalıplarını kodda ara",
+    "üçüncü parti paketlerde zararlı bir şey var mı?"
+  ],
+  "should_not_trigger": [
+    "RLS politikası yaz",
+    "KVKK saklama süresi belirle",
+    "bu değişiklik güvenli mi, diff e bak",
+    "webhook imzasını doğrulayan kod yaz",
+    "hatayı ayıkla, 401 dönüyor",
+    "performans ölçümü yap",
+    "kod tabanında yarış durumu ara",
+    "güvenlik denetimi planını çürüt"
+  ]
+}
