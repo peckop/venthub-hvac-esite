@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import type { Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
+import { supabaseOkumaIstemcisi } from '@/lib/supabase/okuma'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { vitrinFiyatlari, type VitrinFiyati } from './fiyat'
 import {
@@ -21,8 +22,8 @@ import {
 
 /**
  * RSC yükleyicileri (URN-188 D3; CLAUDE.md kural 6: ağaçta tekrarlanabilen Supabase sorguları `React.cache` ile
- * tekilleştirilir). Servisler (`./index`) saf kalır ve istemciyi parametre alır (kural 2); bu modül istemciyi sunucu
- * fabrikasından (`supabaseSunucuIstemcisi`) alıp servise bağlar. Bir sayfa ağacında aynı veriyi isteyen N bileşen tek
+ * tekilleştirilir). Servisler (`./index`) saf kalır ve istemciyi parametre alır (kural 2); bu modül istemciyi fabrikadan
+ * alıp servise bağlar: katalog için çerezsiz `supabaseOkumaIstemcisi`, fiyat için çerezli `supabaseSunucuIstemcisi`. Bir sayfa ağacında aynı veriyi isteyen N bileşen tek
  * sorgu atar (örnek: breadcrumb ve sayfa gövdesi aynı kategoriyi ister).
  *
  * Kurallar:
@@ -40,38 +41,44 @@ import {
  */
 
 /**
- * Vitrin okuma istemcisinin TEK giriş noktası. Bugün çerezli sunucu fabrikasını kullanır; bu çağrı `cookies()` okuduğu
- * için statik/ISR vitrin sayfasını dinamiğe çevirir (rendering-cache-standard). OPS kararı (12 Ara, URN-188): ALTYAPI
- * çerezsiz anon okuma fabrikasını Dalga 2 sayfalarından önce yazar; o gelince YALNIZ bu satır değişir.
+ * Vitrin KATALOG okumasının TEK giriş noktası: çerezsiz anon fabrikası (ALT-280, #2938). `cookies()` okumadığı için
+ * statik/ISR vitrin sayfası statik kalır (rendering-cache-standard). Katalog okuması oturuma bağlı değildir (RLS: anon + yayında).
  */
-const vitrinOkumaIstemcisi = () => supabaseSunucuIstemcisi()
+const vitrinOkumaIstemcisi = () => supabaseOkumaIstemcisi()
 
-export const kategoriAgaciYukle = cache(async () => kategoriAgaci(await vitrinOkumaIstemcisi()))
+/**
+ * FİYAT okumasının TEK giriş noktası: ÇEREZLİ sunucu fabrikası. OPS kararı (12 Ara, URN-188): fiyat oturuma bağlıdır
+ * (kademeli/bayi fiyatı); çerezsiz istemci burada sessizce anon standart fiyatı döndürürdü. Bu satır çerezsiz fabrikaya
+ * ÇEVRİLMEZ; yukleyici.test.ts bunu ölçer.
+ */
+const fiyatOkumaIstemcisi = () => supabaseSunucuIstemcisi()
 
-export const kategoriYukle = cache(async (slug: string, dil: Dil) => kategoriGetir(await vitrinOkumaIstemcisi(), slug, dil))
+export const kategoriAgaciYukle = cache(async () => kategoriAgaci(vitrinOkumaIstemcisi()))
 
-export const markaListesiYukle = cache(async () => markaListesi(await vitrinOkumaIstemcisi()))
+export const kategoriYukle = cache(async (slug: string, dil: Dil) => kategoriGetir(vitrinOkumaIstemcisi(), slug, dil))
 
-export const markaYukle = cache(async (slug: string) => markaGetir(await vitrinOkumaIstemcisi(), slug))
+export const markaListesiYukle = cache(async () => markaListesi(vitrinOkumaIstemcisi()))
 
-export const aileYukle = cache(async (slug: string, dil: Dil) => aileGetir(await vitrinOkumaIstemcisi(), slug, dil))
+export const markaYukle = cache(async (slug: string) => markaGetir(vitrinOkumaIstemcisi(), slug))
 
-export const aileModelleriYukle = cache(async (aileId: string) => aileModelleri(await vitrinOkumaIstemcisi(), aileId))
+export const aileYukle = cache(async (slug: string, dil: Dil) => aileGetir(vitrinOkumaIstemcisi(), slug, dil))
 
-export const modelYukle = cache(async (sku: string) => modelGetir(await vitrinOkumaIstemcisi(), sku))
+export const aileModelleriYukle = cache(async (aileId: string) => aileModelleri(vitrinOkumaIstemcisi(), aileId))
+
+export const modelYukle = cache(async (sku: string) => modelGetir(vitrinOkumaIstemcisi(), sku))
 
 export const modelAdresiyleYukle = cache(async (parca: string, dil: Dil) =>
-  modelAdresiylaGetir(await vitrinOkumaIstemcisi(), parca, dil),
+  modelAdresiylaGetir(vitrinOkumaIstemcisi(), parca, dil),
 )
 
-export const modelGorselleriYukle = cache(async (modelId: string) => modelGorselleri(await vitrinOkumaIstemcisi(), modelId))
+export const modelGorselleriYukle = cache(async (modelId: string) => modelGorselleri(vitrinOkumaIstemcisi(), modelId))
 
-export const ozellikSozlugunuYukle = cache(async () => ozellikSozlugu(await vitrinOkumaIstemcisi()))
+export const ozellikSozlugunuYukle = cache(async () => ozellikSozlugu(vitrinOkumaIstemcisi()))
 
-export const uygulamaAlanlariYukle = cache(async () => uygulamaAlanlari(await vitrinOkumaIstemcisi()))
+export const uygulamaAlanlariYukle = cache(async () => uygulamaAlanlari(vitrinOkumaIstemcisi()))
 
 export const aileUygulamaAlanlariYukle = cache(async (aileId: string) =>
-  aileUygulamaAlanlari(await vitrinOkumaIstemcisi(), aileId),
+  aileUygulamaAlanlari(vitrinOkumaIstemcisi(), aileId),
 )
 
 /**
@@ -81,7 +88,7 @@ export const aileUygulamaAlanlariYukle = cache(async (aileId: string) =>
  * sınırlıdır ve kullanıcılar arasında taşımaz. `unstable_cache` fiyatta ASLA kullanılmaz.
  * Yüzey kuralı çağıranındır: önce `fiyatGosterilirMi(yuzey)` (fiyat.ts); liste, kart ve arama yüzeyleri bu yükleyiciyi çağırmaz.
  */
-const fiyatlariAnahtarlaYukle = cache(async (anahtar: string) => vitrinFiyatlari(await vitrinOkumaIstemcisi(), anahtar.split(',')))
+const fiyatlariAnahtarlaYukle = cache(async (anahtar: string) => vitrinFiyatlari(await fiyatOkumaIstemcisi(), anahtar.split(',')))
 
 /** Model kümesinin fiyatı: sonuç, istenen her kimlik için fiyat ya da teklif taşır. Boş küme RPC atmaz. */
 export async function vitrinFiyatlariYukle(modelIdleri: readonly string[]): Promise<ReadonlyMap<string, VitrinFiyati>> {

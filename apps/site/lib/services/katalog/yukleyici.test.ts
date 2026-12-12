@@ -13,7 +13,7 @@ import { sahteVeritabani, type SatirVerisi, type SahteVeritabani } from './test-
  * yüzden yalnız dizgi argüman alır). Gerçek RSC önbelleğinin isabeti vitest'te ölçülemez; bu test sarmalın DOĞRU
  * argümanlarla ve her yükleyicide kurulduğunu kanıtlar.
  */
-const { bellekleyici, sunucuIstemcisi } = vi.hoisted(() => {
+const { bellekleyici, sunucuIstemcisi, okumaIstemcisi } = vi.hoisted(() => {
   const depolar: Array<Array<{ args: unknown[]; sonuc: unknown }>> = []
   return {
     bellekleyici: {
@@ -35,11 +35,13 @@ const { bellekleyici, sunucuIstemcisi } = vi.hoisted(() => {
       depoSayisi: () => depolar.length,
     },
     sunucuIstemcisi: vi.fn(),
+    okumaIstemcisi: vi.fn(),
   }
 })
 
 vi.mock('react', async (asil) => ({ ...(await asil<typeof import('react')>()), cache: bellekleyici.cache }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: sunucuIstemcisi }))
+vi.mock('@/lib/supabase/okuma', () => ({ supabaseOkumaIstemcisi: okumaIstemcisi }))
 
 import * as yukleyici from './yukleyici'
 
@@ -87,6 +89,8 @@ beforeEach(() => {
   sunucuIstemcisi.mockReset()
   sahte = sahteVeritabani({ tablolar: TABLOLAR })
   sunucuIstemcisi.mockImplementation(async () => sahte.istemci)
+  okumaIstemcisi.mockReset()
+  okumaIstemcisi.mockImplementation(() => sahte.istemci)
 })
 
 describe('yükleyici sarmalı', () => {
@@ -95,7 +99,8 @@ describe('yükleyici sarmalı', () => {
     const ikinci = await yukleyici.kategoriYukle('fanlar', 'tr')
     expect(ikinci).toBe(ilk)
     expect(sahte.cagrilar).toHaveLength(1)
-    expect(sunucuIstemcisi).toHaveBeenCalledTimes(1)
+    expect(okumaIstemcisi).toHaveBeenCalledTimes(1)
+    expect(sunucuIstemcisi).not.toHaveBeenCalled()
 
     const [a, b] = await Promise.all([yukleyici.markaYukle('vortice'), yukleyici.markaYukle('vortice')])
     expect(a).toBe(b)
@@ -230,6 +235,30 @@ describe('fiyat yükleyicileri (D4)', () => {
     await expect(yukleyici.modelFiyatiYukle('mo-1')).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'vitrin_fiyat', kod: '08006' })
   })
 
+  it('fiyat ÇEREZLİ sunucu istemcisinden okunur, çerezsiz okuma istemcisinden ASLA (bayi fiyatı sessizce standarda düşmesin)', async () => {
+    await yukleyici.modelFiyatiYukle('mo-1')
+    expect(sunucuIstemcisi).toHaveBeenCalledTimes(1)
+    expect(okumaIstemcisi).not.toHaveBeenCalled()
+  })
+
+  it('katalog yükleyicileri çerezsiz okuma istemcisini kullanır, çerezli sunucu istemcisini değil (statik/ISR vitrin)', async () => {
+    await Promise.all([
+      yukleyici.kategoriAgaciYukle(),
+      yukleyici.kategoriYukle('fanlar', 'tr'),
+      yukleyici.markaListesiYukle(),
+      yukleyici.markaYukle('vortice'),
+      yukleyici.aileYukle('lineo-tr', 'tr'),
+      yukleyici.aileModelleriYukle('a-l'),
+      yukleyici.modelYukle('VRT-1'),
+      yukleyici.modelGorselleriYukle('mo-1'),
+      yukleyici.ozellikSozlugunuYukle(),
+      yukleyici.uygulamaAlanlariYukle(),
+      yukleyici.aileUygulamaAlanlariYukle('a-l'),
+    ])
+    expect(okumaIstemcisi).toHaveBeenCalledTimes(11)
+    expect(sunucuIstemcisi).not.toHaveBeenCalled()
+  })
+
   it('sunucu istemcisi kurulamazsa hata aynen yükselir', async () => {
     sunucuIstemcisi.mockRejectedValue(new Error('Supabase ortam değişkeni eksik: NEXT_PUBLIC_SUPABASE_URL'))
     await expect(yukleyici.modelFiyatiYukle('mo-1')).rejects.toThrow('NEXT_PUBLIC_SUPABASE_URL')
@@ -237,8 +266,10 @@ describe('fiyat yükleyicileri (D4)', () => {
 })
 
 describe('yükleyici hata yolları', () => {
-  it('sunucu istemcisi kurulamazsa (ortam eksik) hata aynen yükselir', async () => {
-    sunucuIstemcisi.mockRejectedValue(new Error('Supabase ortam değişkeni eksik: NEXT_PUBLIC_SUPABASE_URL'))
+  it('okuma istemcisi kurulamazsa (ortam eksik) hata aynen yükselir', async () => {
+    okumaIstemcisi.mockImplementation(() => {
+      throw new Error('Supabase ortam değişkeni eksik: NEXT_PUBLIC_SUPABASE_URL')
+    })
     await expect(yukleyici.markaListesiYukle()).rejects.toThrow('NEXT_PUBLIC_SUPABASE_URL')
   })
 
@@ -266,17 +297,21 @@ describe('yukleyici.ts kaynağı', () => {
   })
 
   it('istemciyi modül düzeyinde değil, her yüklemede fabrikadan alır (kural 2)', () => {
-    expect(kaynak).toContain('await vitrinOkumaIstemcisi()')
+    expect(kod).toMatch(/\(vitrinOkumaIstemcisi\(\)/)
     expect(kaynak).not.toMatch(/^const\s+\w+\s*=\s*(await\s+)?supabaseSunucuIstemcisi/m)
   })
 
-  it('fabrika tek yerden çağrılır: çerezsiz fabrika gelince tek satır değişir (OPS kararı, URN-188)', () => {
-    expect(kaynak).toMatch(/^const vitrinOkumaIstemcisi = \(\) => \w+\(\)$/m)
-    expect(kaynak.match(/supabaseSunucuIstemcisi\(\)/g) ?? []).toHaveLength(1)
+  it('iki giriş, her fabrika tek yerden: katalog çerezsiz, fiyat çerezli (OPS kararı, URN-188; ALT-280)', () => {
+    expect(kod).toMatch(/^const vitrinOkumaIstemcisi = \(\) => supabaseOkumaIstemcisi\(\)$/m)
+    expect(kod).toMatch(/^const fiyatOkumaIstemcisi = \(\) => supabaseSunucuIstemcisi\(\)$/m)
+    expect(kod.match(/supabaseOkumaIstemcisi\(\)/g) ?? []).toHaveLength(1)
+    expect(kod.match(/supabaseSunucuIstemcisi\(\)/g) ?? []).toHaveLength(1)
+    expect(kod.match(/await fiyatOkumaIstemcisi\(\)/g) ?? []).toHaveLength(1)
   })
 
-  it('fiyat yükleyicisi de istemciyi o tek girişten alır ve RPC adını taşımaz (yalnız fiyat.ts bilir)', () => {
-    expect(kod).toMatch(/vitrinFiyatlari\(await vitrinOkumaIstemcisi\(\)/)
+  it('fiyat yükleyicisi istemciyi çerezli girişten alır ve RPC adını taşımaz (yalnız fiyat.ts bilir)', () => {
+    expect(kod).toMatch(/vitrinFiyatlari\(await fiyatOkumaIstemcisi\(\)/)
+    expect(kod).not.toMatch(/vitrinFiyatlari\((await )?vitrinOkumaIstemcisi/)
     expect(kod).not.toContain('vitrin_fiyat')
     expect(kod).not.toMatch(/\.rpc\s*\(/)
   })
