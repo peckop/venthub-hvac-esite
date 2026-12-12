@@ -18,7 +18,8 @@
  *  4. Anahtarın öneki sahibi yüzeydir: `kabuk.*` (SiteShell ve PanelShell, tek kaynak `components/kabuk/metin.ts`).
  *     İstisna, adıyla: `js.esles-onay` ve `js.esles-onayla` DS kabuğunundur (`components/ds/shell/SiteShell.tsx`, telefonla
  *     tarama eşleşme onayı; TSR-105, I18-7). Sahipliği `i18n/site-ek.test.ts` `DS_SHELL_EKTE` listesi ve kaynakta kullanım
- *     ölçümüyle tutulur; öksüz kalırsa test kırmızıdır.
+ *     ölçümüyle tutulur; öksüz kalırsa test kırmızıdır. `cerez.*` çerez bandınındır (`components/kabuk/cerez-bandi.tsx`,
+ *     `CEREZ_EKTE` listesi).
  */
 
 /** Kabuğun prototipte karşılığı olmayan iki erişilebilir adı (gezinme ve araç grubu). Kalan beşi `KABUK_ANAHTARLARI`'nda mevcut anahtara bağlı. */
@@ -28,6 +29,10 @@ export const trEk = {
   // Telefonla tarama eşleşme onayı (SiteShell, ?tara=1&es=...): kullanıcı onaylamadan kamera ve eşleşme başlamaz (TSR-105, I18-7).
   'js.esles-onay': 'Bu bağlantı telefonunuzun kamerasını bir eşleşme kanalına bağlamak istiyor. Yalnız bağlantıyı siz başlattıysanız devam edin.',
   'js.esles-onayla': 'Taramayı başlat',
+  // Çerez bandı (TSR-105 Dalga 1): grup adları; açıklama metinleri mevzuat onayı bekliyor.
+  'cerez.analitik': 'Analitik',
+  'cerez.pazarlama': 'Pazarlama',
+  'cerez.taslak-aciklama': 'TASLAK: Mevzuat metni bekleniyor',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -35,4 +40,7 @@ export const enEk = {
   'kabuk.panelAraclar': 'Tools',
   'js.esles-onay': 'This link wants to connect your phone camera to a pairing channel. Continue only if you started it yourself.',
   'js.esles-onayla': 'Start scan',
+  'cerez.analitik': 'Analytics',
+  'cerez.pazarlama': 'Marketing',
+  'cerez.taslak-aciklama': 'DRAFT: legal text pending',
 } as const satisfies Readonly<Record<string, string>>

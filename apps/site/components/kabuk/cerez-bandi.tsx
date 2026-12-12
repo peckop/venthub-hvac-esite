@@ -1,0 +1,122 @@
+'use client'
+
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Button } from '../ds/button/Button'
+import { CheckboxField } from '../ds/form/CheckboxField'
+import { Panel } from '../ds/surface/Panel'
+import { CEREZ_DEGISTI_OLAYI, hamOku, kayitCoz, secimYaz, type CerezSecimi } from './cerez-kayit'
+import { CEREZ_AC_OLAYI } from './cerez-olayi'
+import { useMobil } from './mobil-mi'
+
+/** Sunucu anlık görüntüsü: sunucuda bant çizilmez, ilk istemci çıktısı sunucuyla aynıdır. */
+const SUNUCU = ' sunucu'
+const BOS_SECIM: CerezSecimi = { analitik: false, pazarlama: false }
+
+function abone(bildir: () => void): () => void {
+  window.addEventListener(CEREZ_DEGISTI_OLAYI, bildir)
+  window.addEventListener('storage', bildir)
+  return () => {
+    window.removeEventListener(CEREZ_DEGISTI_OLAYI, bildir)
+    window.removeEventListener('storage', bildir)
+  }
+}
+
+export interface CerezBandiProps {
+  /** `CEREZ_ANAHTARLARI` anahtarı → yazı (sunucudan). */
+  metin: Record<string, string>
+  /** Çerez politikası sayfasının adresi; verilmezse bağlantı çizilmez. */
+  politikaHref?: string
+}
+
+/**
+ * Çerez bandı + "Tercihler" penceresi. Zorunlu grup kapatılamaz; Analitik ve Pazarlama varsayılan KAPALIdır. "Reddet" ve
+ * "Kabul et" eşit ağırlıktadır (aynı tür, yan yana). Bant odak çalmaz; alt bilgideki "Çerez tercihleri" onu yeniden açar.
+ */
+export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
+  const ham = useSyncExternalStore(abone, hamOku, () => SUNUCU)
+  const [kapatildi, setKapatildi] = useState(false)
+  const [yeniden, setYeniden] = useState(false)
+  const [taslak, setTaslak] = useState<CerezSecimi | null>(null)
+  const mobil = useMobil()
+  const m = (anahtar: string) => metin[anahtar] ?? anahtar
+
+  useEffect(() => {
+    const ac = () => setYeniden(true)
+    window.addEventListener(CEREZ_AC_OLAYI, ac)
+    return () => window.removeEventListener(CEREZ_AC_OLAYI, ac)
+  }, [])
+
+  const kayit = ham === SUNUCU ? null : kayitCoz(ham)
+  const goster = ham !== SUNUCU && (yeniden || (!kapatildi && kayit === null))
+
+  function sec(secim: CerezSecimi) {
+    secimYaz(secim)
+    setKapatildi(true)
+    setYeniden(false)
+    setTaslak(null)
+  }
+
+  return (
+    <>
+      {goster ? (
+        <section
+          aria-label={m('t.cerez-tercihleri')}
+          data-kabuk-cerez=""
+          className="fixed inset-x-0 bottom-bosluk-96 z-50 border-t border-border-hairline bg-surface-card px-page-mobile py-stack shadow-overlay md:bottom-0 md:px-page"
+        >
+          <div className="mx-auto flex w-full max-w-icerik flex-col gap-grid md:flex-row md:items-center md:justify-between">
+            <p className="text-body-small text-text-body">
+              {m('t.site-calismasi-icin-gerekli-kayitlari-tarayicini')}
+              {politikaHref ? (
+                <>
+                  {' '}
+                  <a href={politikaHref} className="text-primary-navy underline">
+                    {m('t.cerez-politikasi')}
+                  </a>
+                </>
+              ) : null}
+            </p>
+            <div className="flex flex-col gap-grid md:flex-row md:items-center">
+              <Button tur="baglanti" onClick={() => setTaslak(kayit ?? BOS_SECIM)}>
+                {m('t.tercihleri-yonet')}
+              </Button>
+              <div className="grid grid-cols-2 gap-grid">
+                <Button tur="cerceveli" tam onClick={() => sec(BOS_SECIM)}>
+                  {m('bb.reddet')}
+                </Button>
+                <Button tur="cerceveli" tam onClick={() => sec({ analitik: true, pazarlama: true })}>
+                  {m('ge.kabul')}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
+      <Panel
+        acik={taslak !== null}
+        onKapat={() => setTaslak(null)}
+        baslik={m('t.cerez-tercihleri')}
+        mobil={mobil}
+        sorma
+        metin={metin}
+        eylemler={{ ana: { ad: m('t.secimi-kaydet'), tur: 'cerceveli', onClick: () => taslak && sec(taslak) } }}
+      >
+        <CheckboxField secili disabled>
+          <b>{m('t.zorunlu')}</b> · {m('cerez.taslak-aciklama')}
+        </CheckboxField>
+        <CheckboxField
+          secili={taslak?.analitik ?? false}
+          onDegis={(analitik) => setTaslak((t) => (t ? { ...t, analitik } : t))}
+        >
+          <b>{m('cerez.analitik')}</b> · {m('cerez.taslak-aciklama')}
+        </CheckboxField>
+        <CheckboxField
+          secili={taslak?.pazarlama ?? false}
+          onDegis={(pazarlama) => setTaslak((t) => (t ? { ...t, pazarlama } : t))}
+        >
+          <b>{m('cerez.pazarlama')}</b> · {m('cerez.taslak-aciklama')}
+        </CheckboxField>
+      </Panel>
+    </>
+  )
+}

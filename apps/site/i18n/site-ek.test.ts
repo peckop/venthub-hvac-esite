@@ -58,6 +58,9 @@ const KABUK_PROTOTIPTE = KABUK_SOZLUKTE.filter((anahtar) => !anahtar.startsWith(
 
 /** DS kabuğunun (components/ds/shell/SiteShell.tsx) kendi metinleri: telefonla tarama eşleşme onayı (TSR-105, I18-7). Sahibi Dalga 0 kabuğu değil, DS kabuğudur. */
 const DS_SHELL_EKTE = ['js.esles-onay', 'js.esles-onayla'] as const
+/** Çerez bandının (components/kabuk/cerez-bandi.tsx) prototipte karşılığı olmayan metinleri (TSR-105 Dalga 1). */
+const CEREZ_EKTE = ['cerez.analitik', 'cerez.pazarlama', 'cerez.taslak-aciklama'] as const
+const CEREZ_BANDI_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/cerez-bandi.tsx')
 const SITESHELL_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/ds/shell/SiteShell.tsx')
 
 describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', () => {
@@ -124,14 +127,23 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE].sort())
   })
 
   it('DS kabuğunun eşleşme onayı anahtarları SiteShell.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
     const kaynak = readFileSync(SITESHELL_YOLU, 'utf8')
     for (const anahtar of DS_SHELL_EKTE) {
       expect(kaynak.includes(`M('${anahtar}')`), `SiteShell ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
+  })
+
+  it('çerez bandının ek anahtarları cerez-bandi.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
+    const kaynak = readFileSync(CEREZ_BANDI_YOLU, 'utf8')
+    for (const anahtar of CEREZ_EKTE) {
+      expect(kaynak.includes(`m('${anahtar}')`), `cerez-bandi ${anahtar}`).toBe(true)
       expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
       expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
     }

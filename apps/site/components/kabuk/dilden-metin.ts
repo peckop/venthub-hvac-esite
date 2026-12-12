@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
 import { dilMi, type Dil } from '@/lib/dil'
-import { BANT_ANAHTARLARI } from './bant-menu'
+import { rotaAdresi } from '@/lib/rota'
+import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
+import { CEREZ_ANAHTARLARI } from './cerez-kayit'
 import { KABUK_ANAHTARLARI, type KabukAnahtari, type KabukMetni } from './metin'
 
 /**
@@ -21,13 +23,62 @@ export function kabukMetniDilden(dil: Dil): KabukMetni {
   return metin
 }
 
+function parcaSozluk(dil: Dil, anahtarlar: readonly string[]): Record<string, string> {
+  const kaynak: Readonly<Record<string, string>> = sozluk(dil)
+  return Object.fromEntries(anahtarlar.map((anahtar) => [anahtar, kaynak[anahtar] ?? anahtar]))
+}
+
 /**
  * Vitrin bandının metni (`bant.metin`): yalnız `BANT_ANAHTARLARI` (yüzden az dizgi), tam sözlük değil (kural 4). Eksik
  * anahtar anahtarın kendisi olur; her anahtarın iki dilde dolu olduğunu `bant.test.tsx` ölçer.
  */
 export function bantMetniDilden(dil: Dil): Record<string, string> {
-  const kaynak: Readonly<Record<string, string>> = sozluk(dil)
-  return Object.fromEntries(BANT_ANAHTARLARI.map((anahtar) => [anahtar, kaynak[anahtar] ?? anahtar]))
+  return parcaSozluk(dil, BANT_ANAHTARLARI)
+}
+
+/** Çerez bandının metni: yalnız `CEREZ_ANAHTARLARI`. */
+export function cerezMetniDilden(dil: Dil): Record<string, string> {
+  return parcaSozluk(dil, CEREZ_ANAHTARLARI)
+}
+
+/**
+ * Bandın adresleri rota tablosundan (kural 7: elle adres yazılmaz; `lib/dil-oneki` dil öneki düzeniyle aynı). Tabloda
+ * karşılığı olmayan kimlik (`nasil-teklif`) eklenmez, çizilmez. Ana sayfa yalnız dil önekidir. SSS ayrı sayfa değildir:
+ * destek sayfasının `#sss` bölümüdür (tohum notu).
+ */
+export function bantAdresleriDilden(dil: Dil): Partial<Record<BantKimligi, string>> {
+  const destek = rotaAdresi('sabit', 'destek', dil)
+  const adaylar: Partial<Record<BantKimligi, string | null>> = {
+    anasayfa: `/${dil}`,
+    urunler: rotaAdresi('kok', 'urunler', dil),
+    'uygulama-alanlari': rotaAdresi('kok', 'uygulama-alanlari', dil),
+    markalar: rotaAdresi('kok', 'markalar', dil),
+    'bilgi-merkezi': rotaAdresi('kok', 'bilgi-merkezi', dil),
+    hesapla: rotaAdresi('sabit', 'hesapla', dil),
+    belgeler: rotaAdresi('sabit', 'belgeler', dil),
+    soru: destek,
+    sss: destek === null ? null : `${destek}#sss`,
+    hakkimizda: rotaAdresi('sabit', 'hakkimizda', dil),
+    iletisim: rotaAdresi('sabit', 'iletisim', dil),
+    kvkk: rotaAdresi('sabit', 'yasal-kvkk', dil),
+    gizlilik: rotaAdresi('sabit', 'yasal-gizlilik', dil),
+    cerez: rotaAdresi('sabit', 'yasal-cerez', dil),
+    kullanim: rotaAdresi('sabit', 'yasal-kullanim', dil),
+    hesap: rotaAdresi('sabit', 'hesap', dil),
+    teklif: rotaAdresi('sabit', 'teklif-listesi', dil),
+  }
+  return Object.fromEntries(Object.entries(adaylar).filter(([, adres]) => adres !== null)) as Partial<Record<BantKimligi, string>>
+}
+
+/** Vitrin düzeninin bant ayarı: metin, adresler ve çerez tercihi tetikleyicisi. */
+export function bantAyariDilden(dil: Dil): BantAyari {
+  return { dil: dil === 'en' ? 'EN' : 'TR', metin: bantMetniDilden(dil), adresler: bantAdresleriDilden(dil), cerezTercihi: true }
+}
+
+async function dilParametreden(params: Promise<{ lang: string }>): Promise<Dil> {
+  const { lang } = await params
+  if (!dilMi(lang)) notFound()
+  return lang
 }
 
 /**
@@ -35,7 +86,16 @@ export function bantMetniDilden(dil: Dil): Record<string, string> {
  * içe düzenleri paralel çizdiği için her düzen kendi doğrulamasını yapar) ve kabuk metnini döner.
  */
 export async function kabukMetniParametreden(params: Promise<{ lang: string }>): Promise<KabukMetni> {
-  const { lang } = await params
-  if (!dilMi(lang)) notFound()
-  return kabukMetniDilden(lang)
+  return kabukMetniDilden(await dilParametreden(params))
+}
+
+/** Vitrin düzeninin tüm kabuk verisi (kabuk metni, bant, çerez bandı); dil bir kez doğrulanır. */
+export async function vitrinAyariParametreden(params: Promise<{ lang: string }>) {
+  const dil = await dilParametreden(params)
+  const bant = bantAyariDilden(dil)
+  return {
+    metin: kabukMetniDilden(dil),
+    bant,
+    cerez: { metin: cerezMetniDilden(dil), politikaHref: bant.adresler?.cerez },
+  }
 }

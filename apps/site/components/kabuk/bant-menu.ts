@@ -4,13 +4,14 @@ import type { MegaMenuGrup } from '../ds/shell/MegaMenu'
  * Vitrin bandının VARSAYILAN menüsü (TSR-105 Dalga 1): prototipin (katalog.js kabuk + SiteHaritasi `bolumler`) sırası ve
  * adları, SÖZLÜK ANAHTARLARIYLA. Burada düz Türkçe yoktur; her ad bir sözlük anahtarıdır, çevirisi sunucuda
  * `bantMetniDilden` (dilden-metin.ts) ile alınıp `bant.metin` olarak verilir. Bu modül i18n'e DOKUNMAZ: istemci
- * bileşenleri de içe alır (sozluk-sizma kapısı). Menü verisi (ürün grupları, adresler) Dalga 2'de bağlanır: adresler
- * `bant.adresler` ile kimliğe göre verilir, verilmeyen kimlik `#` kalır, adres uydurulmaz (karar 118).
+ * bileşenleri de içe alır (sozluk-sizma kapısı). Menü verisi (ürün grupları) Dalga 2'de bağlanır. Adresler
+ * `bant.adresler` ile kimliğe göre verilir (rota tablosundan, `dilden-metin.ts`); adresi olmayan kimlik ÇİZİLMEZ (ölü
+ * bağlantı yok, adres uydurulmaz: karar 118).
  *
  * Satış kipi satırları (garanti, teslimat, iade, mesafeli satış, ön bilgilendirme) YALNIZ satış kipindedir; bu sürüme girmez.
  */
 
-/** Adreslenebilir yerlerin kimlikleri (adres Dalga 2'de `bant.adresler` ile verilir). */
+/** Adreslenebilir yerlerin kimlikleri (adres `bant.adresler` ile verilir). */
 export type BantKimligi =
   | 'anasayfa'
   | 'urunler'
@@ -144,7 +145,7 @@ export interface BantAyari {
   logoIsaret?: string
   /** Simge dosyalarının kök yolu (`ui/...` eklenir). Verilmezse ikinci kat simgesiz çizilir. */
   ikonKok?: string
-  /** Ürün grupları (Dalga 2 verisi). Boşsa "Ürünler ⌄" düğmesi çizilir, açılır panel boş kalır. */
+  /** Ürün grupları (Dalga 2 verisi). Boşsa "Ürünler ⌄" yerine "Ürünler" düz bağlantısı çizilir (MegaMenu). */
   urunGruplari?: MegaMenuGrup[]
   iletisim?: { tel?: string; whatsapp?: string }
   kip?: 'teklif' | 'satis'
@@ -153,9 +154,17 @@ export interface BantAyari {
   cerezTercihi?: boolean
 }
 
-/** Kimliğin adresi; verilmediyse `#` (adres uydurulmaz). */
-export function bantAdresi(bant: BantAyari, kimlik: BantKimligi): string {
-  return bant.adresler?.[kimlik] ?? '#'
+/** Kimliğin adresi; verilmediyse `undefined` (adres uydurulmaz). */
+export function bantAdresi(bant: BantAyari, kimlik: BantKimligi): string | undefined {
+  return bant.adresler?.[kimlik]
+}
+
+/** Yalnız adresi olan bağlantılar (ad + adres); adresi olmayan çizilmez. */
+export function bantBaglantilari(bant: BantAyari, liste: readonly BantBaglantisi[]): { kimlik: BantKimligi; ad: string; href: string }[] {
+  return liste.flatMap((b) => {
+    const href = bantAdresi(bant, b.kimlik)
+    return href === undefined ? [] : [{ kimlik: b.kimlik, ad: bantMetni(bant, b.anahtar), href }]
+  })
 }
 
 /** Anahtarın çevirisi; yoksa anahtarın kendisi (kabukMetni ile aynı davranış: eksik çeviri görünür). */

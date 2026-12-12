@@ -81,10 +81,9 @@ const ILETISIM = <path d="M3.5 5h15v10H11l-4 3.5V15H3.5z"></path>;
 const HESAP = <><circle cx="11" cy="7.5" r="3.4"></circle><path d="M4.5 18.5c0-3.6 2.9-5.8 6.5-5.8s6.5 2.2 6.5 5.8"></path></>;
 const INDIR = <><path d="M11 3.5v9.5M7 9l4 4 4-4"></path><path d="M4 14v3.5h14V14"></path></>; /* İndirme Merkezi (Recep 10-27) · assets/icons/ui/venthub-ui-indir-22.svg */
 const MENU = <path d="M3.5 6h15M3.5 11h15M3.5 16h15"></path>; /* S5 header satır içi çizimi (ds-cevap 10-23b madde 2): 18 px, çizgi 1.6 */
-const genis = () => typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(min-width: 1180px)').matches : true;
 export function ShellBand({ firma, kullanici, onIndir, geri, genisOrta = false, kucukBaslik, rol = 'header', logoSrc, logoHref, onLogo, children, arama, aramaDeger, onArama, sayac, sayacEtiketi, kip = 'teklif', onSayacClick, onIletisim, onHesap, onMenu, girisYapildi = false, sayacMobil = false, sonEk, ikiKat = false, urunMenu, ikinciSira, ikinciSag, yapiskan = false, mobil = false, metin, style, ...rest }: ShellBandProps) {
   const M = (k: string, v?: Record<string, string | number>): string => { let s: string | null | undefined = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s; }; /* metin: sözlük anahtarı → yazı (çağıran verir). Eksik anahtar ⟦anahtar⟧ çizilir; TR'ye düşülmez (ds-kural-metin 10-24). */
-  const [buyuk, setBuyuk] = React.useState(genis);
+  const [buyuk, setBuyuk] = React.useState(true); /* TSR-105: sunucu ile ilk istemci çıktısı aynı (hidrasyon); gerçek genişlik efektte okunur */
   const [ustS, setUstS] = React.useState(false); /* footer erken dönüşünden önce: hook sırası her kipte aynı */
   React.useEffect(() => {
     if (!ikiKat || typeof window === 'undefined' || !window.matchMedia) return;
