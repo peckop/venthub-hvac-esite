@@ -30,6 +30,7 @@ interface Veri {
   mcp?: { baglanamayan: string[]; kimlik: number; toplam?: number; oncekiKimlik?: number | null }
   seo?: { kurulu?: string; son?: string }
   skills?: Skill[]
+  guvenlik?: { no: number; acildi: string }[]
 }
 interface Modul {
   claudeGeride: (k: string, s: string) => boolean
@@ -127,6 +128,34 @@ describe('INV-KANCA-DIS-KAYNAK-1 · satır kararları (eşikli)', () => {
     expect(cikti).not.toMatch(/ignore|rm -rf/)
     expect(cikti).toContain('son 2.1.311 ')
     expect(cikti).toContain('iyi.ad-1')
+  })
+})
+
+describe('INV-KANCA-DIS-KAYNAK-1 · güvenlik high yaşı (ARC-115)', () => {
+  const g = req(path.resolve(KOK, 'scripts', 'hijyen', 'guvenlik-yasi.cjs')) as {
+    highAyikla: (l: unknown) => { no: number; acildi: string }[]
+    guvenlikSatiri: (u: unknown, simdi: number) => string | null
+  }
+  const uyari = (no: number, severity: string, gun: number, state = 'open') => ({
+    number: no,
+    state,
+    created_at: new Date(SIMDI - gun * 86400000).toISOString(),
+    security_advisory: { severity },
+  })
+
+  it('yalnız açık high/critical alınır; liste değilse ölçülemedi (sessiz sıfır YOK)', () => {
+    const l = g.highAyikla([uyari(1, 'high', 9), uyari(2, 'medium', 9), uyari(3, 'critical', 1), uyari(4, 'high', 9, 'fixed')])
+    expect(l.map((u) => u.no)).toEqual([1, 3])
+    expect(() => g.highAyikla({ message: 'Bad credentials' })).toThrow()
+  })
+
+  it('3 gün ve altı susar; 3 günden fazla uyarı numarasıyla konuşur; dış veriden serbest metin sızmaz', () => {
+    expect(g.guvenlikSatiri(g.highAyikla([uyari(1, 'high', 3)]), SIMDI)).toBeNull()
+    expect(g.guvenlikSatiri([{ no: '7; rm', acildi: '2026-01-01' }], SIMDI)).toBeNull()
+    const s = g.guvenlikSatiri(g.highAyikla([uyari(5, 'high', 4), uyari(8, 'high', 7)]), SIMDI)
+    expect(s).toContain('⛔GUVENLIK: high 7 gun')
+    expect(s).toContain('#8 (7 gun), #5 (4 gun)')
+    expect(m.satirlar({ olculdu: TAZE, guvenlik: g.highAyikla([uyari(8, 'high', 7)]) } as Veri, SIMDI)).toHaveLength(1)
   })
 })
 
@@ -239,6 +268,7 @@ describe('INV-KANCA-DIS-KAYNAK-1 · işçi (sahte ağ ve sahte komut)', () => {
   const calistir = async (komut: string, args: string[]): Promise<string> => {
     if (komut === 'claude' && args[0] === '--version') return '2.1.296 (Claude Code)\n'
     if (komut === 'claude') return 'x: https://a - ✔ Connected\ny: https://b - ✗ Failed to connect\nz: https://c - ! Needs authentication\n'
+    if (komut === 'gh' && args[0] === 'api' && args[1].includes('dependabot')) return '[]'
     if (komut === 'gh' && args[0] === 'api') throw new Error('gh api yok (fetch yedeği denensin)')
     if (komut === 'gh') return JSON.stringify([{ author: { login: 'dependabot[bot]' } }, { author: { login: 'peckop' } }, { author: { login: 'app/renovate' } }])
     throw new Error('beklenmeyen komut')
@@ -269,6 +299,35 @@ describe('INV-KANCA-DIS-KAYNAK-1 · işçi (sahte ağ ve sahte komut)', () => {
     }
   })
 
+  it('ARC-115: işçi dependabot uyarısını önbellek alanına yazar; gh düşerse alan boş kalır ve hata adı söylenir', async () => {
+    const uyarili = async (komut: string, args: string[]) =>
+      komut === 'gh' && args[1]?.includes('dependabot')
+        ? JSON.stringify([{ number: 8, state: 'open', created_at: '2026-10-20T00:00:00Z', security_advisory: { severity: 'high' } }])
+        : calistir(komut, args)
+    const v = await m.olc({ fetchFn: sahteAg('ahead'), calistir: uyarili, depo: depoKur(), kurulumDosyasi: kurulum() })
+    expect(v.guvenlik).toEqual([{ no: 8, acildi: '2026-10-20T00:00:00.000Z' }])
+    const dusen = async (komut: string, args: string[]) => {
+      if (komut === 'gh' && args[1]?.includes('dependabot')) throw new Error('HTTP 403')
+      return calistir(komut, args)
+    }
+    const d = await m.olc({ fetchFn: sahteAg('ahead'), calistir: dusen, depo: depoKur(), kurulumDosyasi: kurulum() })
+    expect(d.guvenlik).toBeUndefined()
+    expect(d.hata).toMatch(/guvenlik/)
+  })
+
+  it('ARC-115: yeni ölçüm güvenliği okuyamazsa önbellekteki eski uyarı korunur', async () => {
+    const pano = fs.mkdtempSync(path.join(gecici, 'pano-guv-'))
+    const eskiUyari = [{ no: 8, acildi: '2026-10-20T00:00:00.000Z' }]
+    fs.writeFileSync(m.onbellekYolu(pano), JSON.stringify({ olculdu: TAZE, guvenlik: eskiUyari }))
+    const dusen = async (komut: string, args: string[]) => {
+      if (komut === 'gh' && args[1]?.includes('dependabot')) throw new Error('HTTP 403')
+      return calistir(komut, args)
+    }
+    const yaz = (m as unknown as { yaz: (p: string, g: Record<string, unknown>) => Promise<Veri> }).yaz
+    const v = await yaz(pano, { fetchFn: sahteAg('ahead'), calistir: dusen, depo: depoKur(), kurulumDosyasi: kurulum() })
+    expect(v.guvenlik).toEqual(eskiUyari)
+  })
+
   it('biri düşünce diğerleri yaşar ve hata alanı sebebi söyler (sessiz sıfır YOK)', async () => {
     const bozukGh = async (komut: string, args: string[]) => {
       if (komut === 'gh') throw new Error('gh yok')
@@ -289,7 +348,7 @@ describe('INV-KANCA-DIS-KAYNAK-1 · işçi (sahte ağ ve sahte komut)', () => {
   it('⭐GitHub okuması önce KİMLİK DOĞRULAMALI gh api ile (anahtarsız sınır canlıda 403 verdi); fetch yalnız yedek', async () => {
     const ghCagrilari: string[] = []
     const ghApiVar = async (komut: string, args: string[]) => {
-      if (komut === 'gh' && args[0] === 'api') {
+      if (komut === 'gh' && args[0] === 'api' && !args[1].includes('dependabot')) {
         ghCagrilari.push(args[1])
         if (args[1].includes('releases/latest')) return JSON.stringify({ tag_name: 'v2.7.0' })
         if (args[1].includes('/compare/')) return JSON.stringify({ status: 'ahead' })
@@ -330,7 +389,9 @@ describe('INV-KANCA-DIS-KAYNAK-1 · işçi (sahte ağ ve sahte komut)', () => {
     const hedef = "degisti: !(c && (c.status === 'ahead' || c.status === 'identical'))"
     expect(kaynak, 'sabotaj hedefi kaynakta yok').toContain(hedef)
     const sabote = path.join(gecici, 'dis-kaynak.sabote.cjs')
-    fs.writeFileSync(sabote, kaynak.replace(hedef, 'degisti: true'), 'utf8')
+    // Kopya geçici klasörde: göreli require mutlak yola çevrilir.
+    const mutlak = kaynak.replace("require('../../scripts/hijyen/guvenlik-yasi.cjs')", `require(${JSON.stringify(path.resolve(KOK, 'scripts', 'hijyen', 'guvenlik-yasi.cjs'))})`)
+    fs.writeFileSync(sabote, mutlak.replace(hedef, 'degisti: true'), 'utf8')
     const bozuk = req(sabote) as Modul
     const v = await bozuk.olc({ fetchFn: sahteAg('ahead'), calistir, depo: depoKur(), kurulumDosyasi: kurulum() })
     expect(v.skills?.[0].degisti, 'sabote işçi değişmemiş skill\'i değişmiş saydı: asıl kol bunu yakalar').toBe(true)
