@@ -4,14 +4,16 @@ import { axe } from 'vitest-axe'
 import * as navigation from './index'
 
 const zxKur = vi.hoisted(() => vi.fn())
+const zxSifirla = vi.hoisted(() => vi.fn())
+const zxAkis = vi.hoisted(() => ({ soz: () => Promise.resolve() }))
 vi.mock('@zxing/library', () => ({
   BrowserMultiFormatReader: class {
     constructor() {
       zxKur()
     }
-    decodeFromConstraints = () => Promise.resolve()
+    decodeFromConstraints = () => zxAkis.soz()
     decodeFromImageUrl = () => Promise.resolve(null)
-    reset = () => {}
+    reset = () => zxSifirla()
   },
 }))
 import { basaKaydir } from './basaKaydir'
@@ -418,6 +420,37 @@ describe('ScanSheet', () => {
     await vi.waitFor(() => expect(screen.getByRole('img', { name: 'ds.tara-tel' }).querySelector('svg')).toBeTruthy())
     await vi.waitFor(() => expect(zxKur).toHaveBeenCalled())
     expect(document.querySelectorAll('script[src]')).toHaveLength(0)
+    Reflect.deleteProperty(navigator, 'mediaDevices')
+  })
+
+  it('pencere kamera izni beklerken kapanırsa gelen akış durdurulur (BarcodeDetector yolu)', async () => {
+    const dur = vi.fn()
+    let ver: (a: unknown) => void = () => {}
+    const kamera = vi.fn(() => new Promise((c) => { ver = c }))
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: kamera } })
+    Object.defineProperty(window, 'BarcodeDetector', { configurable: true, value: class { detect = () => Promise.resolve([]) } })
+    const { unmount } = render(<ScanSheet metin={METIN} />)
+    await vi.waitFor(() => expect(kamera).toHaveBeenCalled())
+    unmount()
+    ver({ getTracks: () => [{ stop: dur }] })
+    await vi.waitFor(() => expect(dur).toHaveBeenCalled())
+    Reflect.deleteProperty(window, 'BarcodeDetector')
+    Reflect.deleteProperty(navigator, 'mediaDevices')
+  })
+
+  it('pencere okuyucu kamerayı açarken kapanırsa açılan akış sonradan sıfırlanır (paket yolu)', async () => {
+    let ac: () => void = () => {}
+    const bekleyen = new Promise<void>((c) => { ac = c })
+    const soz = vi.fn(() => bekleyen)
+    zxAkis.soz = soz
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn() } })
+    const { unmount } = render(<ScanSheet metin={METIN} />)
+    await vi.waitFor(() => expect(soz).toHaveBeenCalled())
+    unmount()
+    zxSifirla.mockClear() /* kapanıştaki ilk sıfırlama: akış henüz yok */
+    ac()
+    await vi.waitFor(() => expect(zxSifirla).toHaveBeenCalledTimes(1))
+    zxAkis.soz = () => Promise.resolve()
     Reflect.deleteProperty(navigator, 'mediaDevices')
   })
 })
