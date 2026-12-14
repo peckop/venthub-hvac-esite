@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -52,8 +52,13 @@ type Uretici = {
   kontrolEt: (kok: string, testler: string[], harita?: Harita | null, metin?: string | null) => { sorunlar: string[]; bilgi: { bayat: string[]; kayitsiz: string[]; hayalet: string[] } }
   kodGlobTaramasi: (kok: string, dosyalar: string[], testMi: (d: string) => boolean) => { desenler: string[]; belirsiz: string[] }
   argumanlariCoz: (argv: string[]) => { bayat: boolean; esik: number | null; kontrol: boolean; yalniz: string[] }
-  vitestKoku: (kok: string) => string
+  vitestPaketDizini: (kok: string) => string
   vitestSurumu: (kok: string) => string
+  kilitVitestSurumu: (kok: string) => string
+  surumKilitleEsit: (kurulu: string, kilit: string) => void
+  olcumSurumKapisi: (s: { kontrol: boolean }, kok: string) => void
+  olcumKos: (kok: string, s: { devam: string | null; parti: number; isci: number }, hedefler: string[]) => { klasor: string; eksik: number[] }
+  calistir: (argv: string[], kok?: string) => Promise<number>
 }
 type Secici = {
   TEST_DESENI: RegExp
@@ -516,21 +521,42 @@ describe('INV-TEST-HARITA-1 · 6. DEPODAKİ HARİTA (scripts/ci/test-haritasi.js
   // ÜST KÜMESİ; dışlanan testler kayıtsız sayılır: eşiğe sabit bir pay ekler, bozmaz).
   // ALT-294 (14 Aralık): `apps/**` bu listeden ÇIKAR. Yeni sitenin testlerini kök vitest hiç toplamaz (`vitest.config.ts` exclude `apps/**`,
   // kendi vitest'i `yeni-site.yml`'de koşar); üretici onları ölçemez, `--yalniz` ile bile haritaya giremezler. "Sabit pay" varsayımı yeni site
-  // büyüyünce çöktü: 14 Aralık'ta git listesindeki 144 kayıtsızın 97'si apps/** idi, üreticinin kendi `--kontrol`ü (vitest evreni) 47 gördü ve
-  // yeni test ekleyen her yeni site PR'ı (2970: 222, 2971: 218, eşik 217) kod hatası olmadan kırmızı oldu. Eşik oranı (%20) aynı kalır;
-  // sayılan evren üreticinin ölçebildiği evrene hizalanır. Kök bir gün `apps/**`'i toplarsa aşağıdaki bekçi kırmızı olur, süzgeç yeniden düşünülür.
-  it('`apps/**` kök vitest\'in dışında (bu süzgecin dayanağı; kalkarsa süzgeç de kalkmalı)', () => {
-    expect(readFileSync(path.join(KOK, 'vitest.config.ts'), 'utf8')).toMatch(/exclude: \[[^\]]*'apps\/\*\*'/)
+  // büyüyünce çöktü: 14 Aralık'ta git listesindeki 144 kayıtsız test = 84 `apps/**` + 60 kök (ölçüldü). Kökteki 60'ın 13'ü vitest evreninin
+  // DIŞINDA (tests/smoke, tests/e2e/empirical_*, dünya durumu dosyaları), 47'si içinde; üreticinin kendi `--kontrol`ü yalnız bu 47'yi görür.
+  // Yeni test ekleyen her yeni site PR'ı kod hatası olmadan kırmızı oldu (2970: 222, 2971: 218, eşik 217). Eşik oranı (%20) aynı kalır;
+  // sayılan evren üreticinin ölçebildiği evrene hizalanır. `apps/**`'in kök vitest'in dışında kaldığını `src/__tests__/conformance/test-kosu-kapsami.test.ts`
+  // korur (statik exclude tablosu ve tam kip denetimi); burada kalan risk, hiçbir vitest'in toplamadığı YETİM test dosyasıdır: aşağıdaki bekçi onu yakalar.
+  // TAVAN 190: süzgeç eşiği gevşetir. Aynı ağaçta apps dahilken %20 × 1081 = 216 ve bunun 84'ü apps kayıtsızıydı (kök için etkin tavan 132);
+  // süzgeçle %20 × 997 = 199. 190, `.github/workflows/harita-nobetci.yml`de belgelenen "kapı 190"dır; tavan o gevşemeyi nöbetçinin kapısıyla sınırlar.
+  const KAPI_TAVANI = 190
+
+  it('YETİM BEKÇİSİ: git listesindeki her `apps/**` test dosyası `apps/site/**/*.test.ts(x)` desenine uyar (uymayan hiçbir vitest\'te koşmaz)', () => {
+    const apps = execFileSync('git', ['ls-files', '-z', 'apps'], { cwd: KOK, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+      .split('\0')
+      .filter((y) => y !== '' && S.TEST_DESENI.test(y))
+    expect(apps.length, '`apps/**` altında test dosyası yok: apps süzgeci ve bu bekçi artık gereksiz, birlikte kaldır').toBeGreaterThan(0)
+    const yetim = apps.filter((y) => !/^apps\/site\/.+\.test\.tsx?$/.test(y))
+    expect(yetim, `kök vitest apps/** toplamaz; yeni site yalnız apps/site/**/*.test.ts(x) toplar. Bu dosyalar hiçbir yerde koşmaz: ${yetim.join(', ')}`).toEqual([])
   })
 
-  it('bayat + kayıtsız test sayısı git listesinin %20\'sini AŞMAZ (haritayı tazele: node scripts/ci/test-haritasi-uret.cjs --bayat)', () => {
+  it('yetim bekçisinin dayanağı: apps/site/vitest.config.ts her `*.test.{ts,tsx}`i toplar ve yeni-site.yml bunu koşar (biri değişirse desen yeniden düşünülür)', () => {
+    expect(readFileSync(path.join(KOK, 'apps/site/vitest.config.ts'), 'utf8')).toMatch(/include: \['\*\*\/\*\.test\.\{ts,tsx\}'\]/)
+    expect(readFileSync(path.join(KOK, '.github/workflows/yeni-site.yml'), 'utf8')).toMatch(/pnpm --filter @venthub\/site exec vitest run/)
+  })
+
+  it('eşik tavanı harita nöbetçisinin belgelediği kapıyla aynı sayıdır (kapı 190)', () => {
+    expect(readFileSync(path.join(KOK, '.github/workflows/harita-nobetci.yml'), 'utf8')).toContain(`kapı ${KAPI_TAVANI}`)
+  })
+
+  it('bayat + kayıtsız test sayısı git listesinin %20\'sini ve nöbetçi kapısını (190) AŞMAZ (haritayı tazele: node scripts/ci/test-haritasi-uret.cjs --bayat)', () => {
     const liste = execFileSync('git', ['ls-files', '-z'], { cwd: KOK, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
       .split('\0')
       .filter((y) => y !== '' && S.TEST_DESENI.test(y) && !y.startsWith('apps/'))
     expect(liste.length).toBeGreaterThan(300)
     const k = U.kontrolEt(KOK, liste, harita, metin)
     const toplam = k.bilgi.bayat.length + k.bilgi.kayitsiz.length
-    const esik = Math.floor(liste.length * 0.2)
+    const esik = Math.min(Math.floor(liste.length * 0.2), KAPI_TAVANI)
+    expect(esik, `eşik nöbetçinin kapısını (${KAPI_TAVANI}) aşamaz: apps süzgeci tavanı gevşetmiştir, Math.min(…, ${KAPI_TAVANI}) kalkmış olamaz`).toBeLessThanOrEqual(KAPI_TAVANI)
     expect(
       toplam,
       `harita çürüdü: bayat ${k.bilgi.bayat.length} + kayıtsız ${k.bilgi.kayitsiz.length} = ${toplam} test, eşik ${esik} (git listesi ${liste.length}). Tazele: node scripts/ci/test-haritasi-uret.cjs --bayat\n` +
@@ -591,35 +617,166 @@ describe('INV-TEST-HARITA-1 · 7. sabotaj: üretici kaynağına konan her tek ha
   })
 })
 
-describe('INV-TEST-HARITA-1 · 8. vitest kökü (ALT-294): node_modules\'u olmayan worktree ana deponun kurulumuyla ölçebilir', () => {
-  function ortamla<T>(deger: string | undefined, f: () => T): T {
-    const eski = process.env.VENTHUB_VITEST_KOK
-    if (deger === undefined) delete process.env.VENTHUB_VITEST_KOK
-    else process.env.VENTHUB_VITEST_KOK = deger
+describe('INV-TEST-HARITA-1 · 8. vitest çözümü ve sürüm kilidi (ALT-294): ağaç içi worktree ana depoya çözülür, kurulu sürüm kilitle eşit olmalı', () => {
+  const SEMVER = /^\d+\.\d+\.\d+$/
+
+  /** Yalnız package.json taşıyan geçici bir kök kurar, `kur` ile doldurur, `f`yi koşar ve dizini DAİMA siler. */
+  function geciciKok<T>(kur: (kok: string) => void, f: (kok: string) => T): T {
+    const kok = mkdtempSync(path.join(tmpdir(), 'vitest-kok-'))
     try {
-      return f()
+      writeFileSync(path.join(kok, 'package.json'), '{"name":"gecici"}', 'utf8')
+      kur(kok)
+      return f(kok)
     } finally {
-      if (eski === undefined) delete process.env.VENTHUB_VITEST_KOK
-      else process.env.VENTHUB_VITEST_KOK = eski
+      rmSync(kok, { recursive: true, force: true })
     }
   }
+  /** Köke sahte bir `node_modules/vitest` paketi koyar (`ikili`: vitest.mjs de var mı). */
+  function sahteVitest(kok: string, surum: string, ikili: boolean): void {
+    const dizin = path.join(kok, 'node_modules', 'vitest')
+    mkdirSync(dizin, { recursive: true })
+    writeFileSync(path.join(dizin, 'package.json'), JSON.stringify({ name: 'vitest', version: surum }), 'utf8')
+    if (ikili) writeFileSync(path.join(dizin, 'vitest.mjs'), '', 'utf8')
+  }
+  /** Sahte kilit: `packages:` başlığındaki sürümler `surumler`, `snapshots:` ve `importers:` satırları sürüm kapsamı dışı örneklerdir. */
+  function sahteKilit(kok: string, surumler: string[], satirSonu = '\n'): void {
+    const satirlar = [
+      "lockfileVersion: '9.0'",
+      '',
+      'importers:',
+      '  .:',
+      '    devDependencies:',
+      '      vitest:',
+      '        specifier: ^1.0.0',
+      '        version: 1.0.0(@types/node@1.0.0)',
+      '',
+      'packages:',
+      '',
+      '  vitest-axe@0.1.0:',
+      '    resolution: {integrity: x}',
+      ...surumler.flatMap((v) => ['', `  vitest@${v}:`, '    resolution: {integrity: y}']),
+      '',
+      'snapshots:',
+      '',
+      '  vitest@1.0.0(@types/node@1.0.0):',
+      '    dependencies: {}',
+      '',
+    ]
+    writeFileSync(path.join(kok, 'pnpm-lock.yaml'), satirlar.join(satirSonu), 'utf8')
+  }
+  const yetimHaritaDizinleri = (): string[] => readdirSync(tmpdir()).filter((a) => a.startsWith('vh-harita-'))
 
-  it('değişken yok ya da boşsa kök deponun kendisi', () => {
-    expect(ortamla(undefined, () => U.vitestKoku(KOK))).toBe(KOK)
-    expect(ortamla('   ', () => U.vitestKoku(KOK))).toBe(KOK)
+  it('kök, kurulu vitest paketine çözülür: dizin var, ikili var, sürüm semver, test-sec.cjs oturumunun çözdüğü kurulumla aynı', () => {
+    const dizin = U.vitestPaketDizini(KOK)
+    expect(statSync(dizin).isDirectory()).toBe(true)
+    expect(existsSync(path.join(dizin, 'vitest.mjs'))).toBe(true)
+    expect(U.vitestSurumu(KOK)).toMatch(SEMVER)
+    // `vitestOturumuAc` vitest'i `createRequire(kok/package.json).resolve('vitest/node')` ile çözer: o da bu dizinin içine düşmeli.
+    const oturumun = createRequire(path.join(KOK, 'package.json')).resolve('vitest/node')
+    expect(oturumun.startsWith(`${dizin}${path.sep}`), `${oturumun} ${dizin} içinde değil: ölçüm ikilisi ile test listesi ayrı kurulumlardan gelir`).toBe(true)
   })
 
-  it('değişken verilince o kök (mutlak yola çevrilir) ve sürüm oradan okunur', () => {
-    const baska = mkdtempSync(path.join(tmpdir(), 'vitest-kok-'))
-    mkdirSync(path.join(baska, 'node_modules', 'vitest'), { recursive: true })
-    writeFileSync(path.join(baska, 'node_modules', 'vitest', 'package.json'), '{"version":"0.0.0-deneme"}', 'utf8')
-    expect(ortamla(baska, () => U.vitestKoku(KOK))).toBe(path.resolve(baska))
-    expect(ortamla(baska, () => U.vitestSurumu(KOK))).toBe('0.0.0-deneme')
+  it('kurulumu olmayan kökte vitestPaketDizini açık hata verir, vitestSurumu bilinmiyor döner', () => {
+    geciciKok(
+      () => undefined,
+      (kok) => {
+        expect(() => U.vitestPaketDizini(kok)).toThrow(/vitest bulunamadı/)
+        expect(U.vitestSurumu(kok)).toBe('bilinmiyor')
+      },
+    )
   })
 
-  it('kaynakta vitest ikili yolu ve sürüm aynı kökten (vitestKoku) gelir; kurulum yoksa sessiz değil açık hata', () => {
-    expect(KAYNAK).toMatch(/const vitestBin = path\.join\(vitestKoku\(kok\), 'node_modules', 'vitest', 'vitest\.mjs'\)/)
-    expect(KAYNAK).toMatch(/jsonOku\(path\.join\(vitestKoku\(kok\), 'node_modules', 'vitest', 'package\.json'\)\)/)
-    expect(KAYNAK).toMatch(/throw new Error\(`vitest bulunamadı: /)
+  it('kökün kendi node_modules\'undaki paket kullanılır ve sürüm oradan okunur', () => {
+    geciciKok(
+      (kok) => sahteVitest(kok, '0.0.0-deneme', false),
+      (kok) => {
+        expect(realpathSync(U.vitestPaketDizini(kok))).toBe(realpathSync(path.join(kok, 'node_modules', 'vitest')))
+        expect(U.vitestSurumu(kok)).toBe('0.0.0-deneme')
+      },
+    )
+  })
+
+  const kurulumsuzKoklar: Array<[string, (kok: string) => void]> = [
+    ['kurulum hiç yok', () => undefined],
+    ['paket var ama vitest.mjs yok', (kok) => sahteVitest(kok, '0.0.0-deneme', false)],
+  ]
+  it.each(kurulumsuzKoklar)('olcumKos: %s → açık hata ve geride yetim `vh-harita-*` geçici dizini YOK', (_ad, kur) => {
+    geciciKok(kur, (kok) => {
+      const once = new Set(yetimHaritaDizinleri())
+      expect(() => U.olcumKos(kok, { devam: null, parti: 1, isci: 1 }, [])).toThrow(/vitest bulunamadı/)
+      expect(yetimHaritaDizinleri().filter((a) => !once.has(a)), 'kurulum denetimi geçici dizin açıldıktan SONRA koşmuş').toEqual([])
+    })
+  })
+
+  it('kilitVitestSurumu(KOK): pnpm-lock.yaml\'ın importers bölümündeki kök vitest sürümüyle aynı (bağımsız yoldan okunur)', () => {
+    const kilit = readFileSync(path.join(KOK, 'pnpm-lock.yaml'), 'utf8')
+    const beklenen = /^ {6}vitest:\r?\n {8}specifier: [^\r\n]+\r?\n {8}version: (\d+\.\d+\.\d+)/m.exec(kilit)?.[1]
+    expect(beklenen, 'importers bölümünde vitest satırı bulunamadı (kilit biçimi değişti)').toMatch(SEMVER)
+    expect(U.kilitVitestSurumu(KOK)).toBe(beklenen)
+  })
+
+  it.each([
+    ['LF', '\n'],
+    ['CRLF (Windows çalışma ağacı)', '\r\n'],
+  ])('kilitVitestSurumu: packages başlığından okur, snapshots ve importers satırlarını saymaz (%s)', (_ad, satirSonu) => {
+    geciciKok(
+      (kok) => sahteKilit(kok, ['9.8.7'], satirSonu),
+      (kok) => expect(U.kilitVitestSurumu(kok)).toBe('9.8.7'),
+    )
+  })
+
+  it('kilitVitestSurumu fail-closed: kilit yok, vitest başlığı yok ya da birden çok sürüm → bilinmiyor', () => {
+    geciciKok(
+      () => undefined,
+      (kok) => expect(U.kilitVitestSurumu(kok), 'kilit dosyası yok').toBe('bilinmiyor'),
+    )
+    geciciKok(
+      (kok) => sahteKilit(kok, []),
+      (kok) => expect(U.kilitVitestSurumu(kok), 'packages bölümünde vitest yok').toBe('bilinmiyor'),
+    )
+    geciciKok(
+      (kok) => sahteKilit(kok, ['9.8.7', '9.9.0']),
+      (kok) => expect(U.kilitVitestSurumu(kok), 'iki farklı sürüm').toBe('bilinmiyor'),
+    )
+  })
+
+  it('surumKilitleEsit: yalnız eşit ve bilinen sürüm geçer; farklı sürüm ve bilinmiyor (ikisi de bilinmiyorken dahi) fırlatır', () => {
+    expect(() => U.surumKilitleEsit('4.1.12', '4.1.12')).not.toThrow()
+    expect(() => U.surumKilitleEsit('4.1.11', '4.1.12')).toThrow('kurulu vitest 4.1.11, kilit 4.1.12: kurulumu güncelle')
+    expect(() => U.surumKilitleEsit('bilinmiyor', '4.1.12')).toThrow(/kurulu vitest bilinmiyor, kilit 4\.1\.12/)
+    expect(() => U.surumKilitleEsit('4.1.12', 'bilinmiyor')).toThrow(/kurulu vitest 4\.1\.12, kilit bilinmiyor/)
+    expect(() => U.surumKilitleEsit('bilinmiyor', 'bilinmiyor')).toThrow(/kurulumu güncelle/)
+  })
+
+  it('olcumSurumKapisi: ölçüm kiplerinde sapmayı yakalar, --kontrol ve eşit sürümde geçer', () => {
+    geciciKok(
+      (kok) => {
+        sahteVitest(kok, '1.2.3', false)
+        sahteKilit(kok, ['9.8.7'])
+      },
+      (kok) => {
+        expect(() => U.olcumSurumKapisi({ kontrol: false }, kok)).toThrow(/kurulu vitest 1\.2\.3, kilit 9\.8\.7: kurulumu güncelle/)
+        expect(() => U.olcumSurumKapisi({ kontrol: true }, kok)).not.toThrow()
+      },
+    )
+    geciciKok(
+      (kok) => {
+        sahteVitest(kok, '9.8.7', false)
+        sahteKilit(kok, ['9.8.7'])
+      },
+      (kok) => expect(() => U.olcumSurumKapisi({ kontrol: false }, kok)).not.toThrow(),
+    )
+  })
+
+  it('calistir: ölçüm kipi sürüm sapmasında HİÇBİR şey koşmadan durur (git, vitest ve harita yazımından önce)', async () => {
+    const kok = mkdtempSync(path.join(tmpdir(), 'vitest-kok-'))
+    try {
+      writeFileSync(path.join(kok, 'package.json'), '{"name":"gecici"}', 'utf8')
+      sahteVitest(kok, '1.2.3', false)
+      sahteKilit(kok, ['9.8.7'])
+      await expect(U.calistir(['--yalniz', 'a.test.ts'], kok)).rejects.toThrow(/kurulu vitest 1\.2\.3, kilit 9\.8\.7: kurulumu güncelle/)
+    } finally {
+      rmSync(kok, { recursive: true, force: true })
+    }
   })
 })

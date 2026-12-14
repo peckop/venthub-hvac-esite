@@ -16,6 +16,10 @@
  *   node scripts/ci/test-haritasi-uret.cjs --kontrol              depodaki haritayı ağaçla karşılaştır (yazmaz; sorun varsa çıkış 1)
  *   Seçenekler: --isci N (varsayılan 6) · --parti N (varsayılan 12) · --cikti yol (varsayılan scripts/ci/test-haritasi.json) · --ham-sil
  *
+ * KURULUM (ALT-294): vitest, `test-sec.cjs`in oturumuyla AYNI yoldan çözülür (kökün package.json'undan Node çözümlemesi); ağaç içindeki
+ * worktree kendi `node_modules`'u yoksa ana depoya çözülür, kurulum yoksa açık hata verir. Ölçüm kiplerinde (--kontrol hariç) kurulu vitest
+ * sürümü `pnpm-lock.yaml`daki sürüme EŞİT olmalıdır; değilse üretici ölçmeden durur (haritadaki `uretim.vitest` kilitle uyuşur).
+ *
  * ELE ALINAN KÖR NOKTALAR (ölçüldü; sessiz kaçtığı için burada yazılı):
  *   1. `import.meta.glob(..., { query: '?raw' })` vite'ın ANA SÜRECİNDE okunur (78 test): kaydedici göremez. Desenler kaynaktan çıkarılır
  *      (köke göreli desen; yeni eklenen dosya da kapsanır), ölçülen `?raw` genişlemesiyle doğrulanır: ölçülen bir yol desenlerle
@@ -28,6 +32,7 @@
 
 const childProcess = require('node:child_process');
 const fs = require('node:fs');
+const { createRequire } = require('node:module');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -596,22 +601,66 @@ function partilereBol(liste, n) {
 }
 
 /**
- * Vitest'in kurulu olduğu kök. Varsayılan bu deponun kökü; `VENTHUB_VITEST_KOK` verilirse oradaki `node_modules/vitest` kullanılır
- * (ALT-294). NİÇİN: kendi `node_modules`'u olmayan bir worktree, bellek ya da ağır komut kilidi yüzünden `pnpm install` koşamadığında
- * ana deponun kurulumuyla ölçüm yapabilsin. Ana depoya bağlantı (junction) kurmak YASAK (karar 88); bu yalnız yol seçimidir.
- * Sürüm de aynı kökten okunur: haritadaki `uretim.vitest` gerçekten koşan vitest'i yazar.
+ * Kurulu vitest paketinin dizini (ALT-294). `kok`ün package.json'undan Node çözümlemesiyle (`vitest/package.json`) bulunur: `test-sec.cjs`
+ * `vitestOturumuAc` aynı yolla çözer, yani test listesi, ölçüm ikilisi ve `uretim.vitest` sürümü AYNI kurulumdan gelir. Kendi `node_modules`'u
+ * olmayan ama ağaç içindeki bir worktree (`<depo>/.claude/worktrees/<ad>`) üst dizinlerdeki ana deponun kurulumuna çözülür; ana depoya
+ * bağlantı (junction) kurmak YASAK (karar 88), çözümleme bağlantı gerektirmez. Depo dışındaki ağaç (`C:/tmp` altı) ana depoya ÇÖZÜLMEZ:
+ * sessiz geçilmez, açık hata verilir.
  */
-function vitestKoku(kok) {
-  const v = process.env.VENTHUB_VITEST_KOK;
-  return v && v.trim() ? path.resolve(v.trim()) : kok;
+function vitestPaketDizini(kok) {
+  try {
+    return path.dirname(createRequire(path.join(kok, 'package.json')).resolve('vitest/package.json'));
+  } catch (e) {
+    throw new Error(`vitest bulunamadı: ${kok}'tan çözülemedi (kendi kurulumunu yap: pnpm install --frozen-lockfile --prefer-offline; C:/tmp altındaki ağaç ana depoya çözülmez)`, { cause: e });
+  }
 }
 
+/** Kurulu vitest sürümü; çözülemezse ya da paket sürüm taşımıyorsa 'bilinmiyor' (ölçüm kiplerinde `surumKilitleEsit` onu hata sayar). */
 function vitestSurumu(kok) {
   try {
-    return jsonOku(path.join(vitestKoku(kok), 'node_modules', 'vitest', 'package.json')).version;
+    const surum = jsonOku(path.join(vitestPaketDizini(kok), 'package.json')).version;
+    return typeof surum === 'string' && surum !== '' ? surum : 'bilinmiyor';
   } catch {
     return 'bilinmiyor';
   }
+}
+
+/** `pnpm-lock.yaml`ın `packages:` bölümündeki vitest başlığı (`  vitest@X.Y.Z:`). `snapshots:` satırları (`vitest@X.Y.Z(...)`) ve `importers:` satırları uymaz. */
+const KILIT_VITEST_BASLIGI = /^ {2}vitest@(\d+\.\d+\.\d+):$/gm;
+
+/**
+ * Kilitli vitest sürümü. FAIL-CLOSED: kilit okunamazsa, `packages:` bölümü yoksa ya da bölümde TEK bir vitest sürümü yoksa 'bilinmiyor'.
+ * Windows çalışma ağacı kilidi CRLF'e çevirmiş olabilir (`* text=auto`); satır sonu normalleştirilir.
+ */
+function kilitVitestSurumu(kok) {
+  let metin;
+  try {
+    metin = fs.readFileSync(path.join(kok, 'pnpm-lock.yaml'), 'utf8').split('\r\n').join('\n');
+  } catch {
+    return 'bilinmiyor';
+  }
+  const bas = metin.indexOf('\npackages:\n');
+  if (bas === -1) return 'bilinmiyor';
+  const son = metin.indexOf('\nsnapshots:\n', bas);
+  const bolum = metin.slice(bas, son === -1 ? metin.length : son);
+  const surumler = new Set([...bolum.matchAll(KILIT_VITEST_BASLIGI)].map((m) => m[1]));
+  return surumler.size === 1 ? [...surumler][0] : 'bilinmiyor';
+}
+
+/**
+ * Kurulu sürüm kilitteki sürüme EŞİT değilse fırlatır. 'bilinmiyor' (iki yönde de, ikisi de bilinmiyorken dahi) HATADIR: kilitle
+ * uyuşmayan ya da sürümü bilinmeyen vitest ile ölçülen haritanın `uretim.vitest` alanı kilidi yansıtmaz; CI kilitten kurar, ölçüm de öyle olmalı.
+ */
+function surumKilitleEsit(kurulu, kilit) {
+  if (kurulu === 'bilinmiyor' || kilit === 'bilinmiyor' || kurulu !== kilit) {
+    throw new Error(`kurulu vitest ${kurulu}, kilit ${kilit}: kurulumu güncelle`);
+  }
+}
+
+/** Ölçüm koşturan kiplerde (`--kontrol` hariç: o yalnız okur ve karşılaştırır) sürüm kapısı. */
+function olcumSurumKapisi(s, kok) {
+  if (s.kontrol) return;
+  surumKilitleEsit(vitestSurumu(kok), kilitVitestSurumu(kok));
 }
 
 function uretimBilgisi(kok) {
@@ -626,16 +675,17 @@ function uretimBilgisi(kok) {
  * Dönüş: { klasor, eksik: [parça numaraları] }.
  */
 function olcumKos(kok, s, hedefler) {
+  // Kurulum denetimi geçici dizini ve parti.json'u yazmadan ÖNCE: kurulum yoksa geride yetim `vh-harita-*` dizini kalmaz.
+  const vitestBin = path.join(vitestPaketDizini(kok), 'vitest.mjs');
+  if (!fs.existsSync(vitestBin)) {
+    throw new Error(`vitest bulunamadı: ${vitestBin} (kendi kurulumunu yap: pnpm install --frozen-lockfile --prefer-offline)`);
+  }
   const devam = s.devam !== null;
   const klasor = devam ? path.resolve(s.devam) : fs.mkdtempSync(path.join(os.tmpdir(), 'vh-harita-'));
   if (devam && !fs.existsSync(path.join(klasor, 'parti.json'))) throw new Error(`--devam klasöründe parti.json yok: ${klasor}`);
   const manifestYolu = path.join(klasor, 'parti.json');
   const partiler = devam ? jsonOku(manifestYolu).partiler : partilereBol(hedefler, s.parti);
   if (!devam) fs.writeFileSync(manifestYolu, `${JSON.stringify({ partiler })}\n`, 'utf8');
-  const vitestBin = path.join(vitestKoku(kok), 'node_modules', 'vitest', 'vitest.mjs');
-  if (!fs.existsSync(vitestBin)) {
-    throw new Error(`vitest bulunamadı: ${vitestBin} (kurulum yoksa VENTHUB_VITEST_KOK=<node_modules'u olan kök> ver)`);
-  }
   const env = { ...process.env, VENTHUB_DUNYA_DURUMU: 'dislan', VENTHUB_HARITA_KLASOR: klasor, VENTHUB_HARITA_KOK: kok, CI: 'true' };
   process.stdout.write(`[harita] ölçüm koşusu: ${partiler.length} parça, işçi ${s.isci}, ham klasör: ${klasor}\n`);
   const eksik = [];
@@ -672,6 +722,7 @@ async function testListesi(kok) {
 
 async function calistir(argv, kok = path.resolve(__dirname, '..', '..')) {
   const s = argumanlariCoz(argv);
+  olcumSurumKapisi(s, kok);
   const dosyalar = gitDosyalari(kok);
   if (s.kontrol) {
     const sonuc = kontrolEt(kok, await testListesi(kok));
@@ -741,8 +792,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  vitestKoku,
-  vitestSurumu,
   argumanlariCoz,
   ESIK,
   HARITA_YOLU,
@@ -754,12 +803,18 @@ module.exports = {
   haritaKur,
   hamKlasoruOku,
   kayitKur,
+  kilitVitestSurumu,
   kodGlobTaramasi,
   kontrolEt,
+  olcumKos,
+  olcumSurumKapisi,
   partilereBol,
   rawYolu,
   serilestir,
   sikistir,
   surecEtiketi,
+  surumKilitleEsit,
+  vitestPaketDizini,
+  vitestSurumu,
   yoksayilanYollar,
 };
