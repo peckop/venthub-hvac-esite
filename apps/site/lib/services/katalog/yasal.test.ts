@@ -12,7 +12,7 @@ import { YASAL_KOD_KALIBI, bugunTarihi, isoTarihGecerliMi, yasalKoduGecerliMi, y
  * URN-197: yasal metin (`icerik_yasal`) okuma servisi. SÜRÜM KURALI (OPS onayı, kod ile testte aynı):
  *  - Aynı yasal kod için gösterilen sürüm, `durum = 'yayinda'` olanlar içinde `yururluk <= bugün` olan EN YENİ yürürlüklü sürümdür.
  *  - `yururluk = null` "yürürlük tarihi belirtilmemiş" demektir: yayındaki sürüm yürürlükte sayılır, ama tarihli bir yürürlükte sürümün
- *    HER ZAMAN arkasına düşer (tarihli sürüm varsa onu geçemez); hepsi null ise en yeni `surum` (doğal sayısal sıra: 1.10 > 1.9).
+ *    HER ZAMAN arkasına düşer (tarihli sürüm varsa onu geçemez); hepsi null ise en yeni `surum` (doğal sayısal sıra: 1.10 > 1.9; sayısal eşitte ham dizgi: 1.1 > 1.01).
  *  - Yürürlükte hiç sürüm yoksa (yalnız gelecek tarihli ya da hiç kayıt yok) sonuç `null` olur; boş metin DÖNMEZ.
  * Beklenen değerler kodun kendisinden değil, bu kuraldan elle yazılmıştır.
  */
@@ -86,6 +86,27 @@ describe('yururluktekiSurum (saf sürüm seçimi)', () => {
     const dizilisler = permutasyonlar(dortlu)
     expect(dizilisler).toHaveLength(24)
     for (const dizilis of dizilisler) expect(yururluktekiSurum(dizilis, BUGUN)?.surum).toBe('2.0')
+  })
+
+  // Doğal sayısal karşılaştırma '1.1' ile '1.01'i (ve '1' ile '01'i) EŞİT sayar, ama M1 tekilliği metin üzerindendir: ikisi aynı kodda, aynı günde (ya da ikisi
+  // de tarihsiz) bir arada bulunabilir. Eşitlikte sonucu veritabanı satır sırası belirlerse "girdi sırasından bağımsız" sözü çiğnenir; ikinci anahtar ham dizgidir.
+  it.each([
+    ['1.1', '1.01', '1.1'],
+    ['1', '01', '1'],
+    ['v2', 'v02', 'v2'],
+  ])('sayısal olarak eşit etiketler (%s, %s): ham dizgi sırası belirler (%s), iki giriş sırasında da, aynı günde ve tarihsizde', (a, b, beklenen) => {
+    for (const yururluk of ['2026-01-01', null]) {
+      for (const dizilis of permutasyonlar([{ surum: a, yururluk }, { surum: b, yururluk }])) {
+        expect(yururluktekiSurum(dizilis, BUGUN)?.surum, `${yururluk} ${dizilis.map((s) => s.surum).join(' ')}`).toBe(beklenen)
+      }
+    }
+  })
+
+  it('üç sayısal eşdeğer etiket (1.1, 1.01, 1.001): altı diziliş de 1.1 seçer', () => {
+    const uclu = [surum('1.01', '2026-01-01'), surum('1.1', '2026-01-01'), surum('1.001', '2026-01-01')]
+    const dizilisler = permutasyonlar(uclu)
+    expect(dizilisler).toHaveLength(6)
+    for (const dizilis of dizilisler) expect(yururluktekiSurum(dizilis, BUGUN)?.surum).toBe('1.1')
   })
 
   it('girdiyi değiştirmez (dondurulmuş dizi ve satır), seçilen satırı olduğu gibi (aynı nesne) döner', () => {
@@ -165,6 +186,15 @@ describe('yasalMetinGetir', () => {
     expect((await yasalMetinGetir(istemci, 'kvkk', '2026-12-14'))?.surum).toBe('2.0')
     expect((await yasalMetinGetir(istemci, 'kvkk', '2026-12-15'))?.surum).toBe('4.0')
     expect((await yasalMetinGetir(istemci, 'kvkk', '2027-06-01'))?.surum).toBe('4.0')
+  })
+
+  it('sayısal eşdeğer etiketler (1.1 ve 1.01, aynı gün): veritabanı satır sırası ne olursa olsun aynı sürüm gelir', async () => {
+    const a = satir({ id: 'e-1', surum: '1.1', yururluk: '2026-06-01', govde_tr: 'bir nokta bir' })
+    const b = satir({ id: 'e-2', surum: '1.01', yururluk: '2026-06-01', govde_tr: 'bir nokta sıfır bir' })
+    const ileri = sahteVeritabani({ tablolar: { icerik_yasal: [a, b] } })
+    const geri = sahteVeritabani({ tablolar: { icerik_yasal: [b, a] } })
+    expect((await yasalMetinGetir(ileri.istemci, 'kvkk', BUGUN))?.id).toBe('e-1')
+    expect((await yasalMetinGetir(geri.istemci, 'kvkk', BUGUN))?.id).toBe('e-1')
   })
 
   it('yayından kalkan (arşivlenen) en yeni sürümün yerine bir önceki yürürlüklü sürüm gelir', async () => {

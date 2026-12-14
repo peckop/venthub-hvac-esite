@@ -13,7 +13,8 @@ import { YASAL_KOLONLARI, YASAL_OZET_KOLONLARI, type KatalogYasalMetin, type Kat
  *  2. Aralarında `yururluk <= bugün` olanlar yürürlüktedir; EN YENİ yürürlük tarihli olan seçilir (gelecek tarihli sürüm yürürlük gününe kadar görünmez).
  *  3. `yururluk = null` "yürürlük tarihi belirtilmemiş" demektir: yayındaki sürüm yürürlükte sayılır, AMA tarihli bir yürürlükte sürümün her zaman
  *     arkasına düşer (tarihsiz sürüm, tarihli sürümü sürüm numarası ne olursa olsun geçemez). Hepsi tarihsizse (ya da aynı yürürlük gününde
- *     birden çok sürüm varsa) en yeni `surum` seçilir; sıra doğal sayısaldır (1.10 > 1.9).
+ *     birden çok sürüm varsa) en yeni `surum` seçilir; sıra doğal sayısaldır (1.10 > 1.9), sayısal olarak eşit etiketlerde (1.1 ve 1.01) ham dizgi sırası
+ *     bakar (1.1 > 1.01), böylece sonuç hiçbir durumda satır sırasına bağlı değildir.
  *  4. Yürürlükte hiç sürüm yoksa (yalnız gelecek tarihli sürüm ya da hiç kayıt) sonuç `null`dur: çağıran bunu notFound yoluna bağlar. Boş metin
  *     ya da boş nesne DÖNMEZ. Hata ("okuyamadım", `KatalogOkumaHatasi`) ile "yok" (`null`) ayrı durumlardır.
  *
@@ -75,14 +76,24 @@ export interface YasalSurumAlanlari {
 
 const SURUM_SIRASI = new Intl.Collator('en', { numeric: true })
 
-/** `a`, `b`den daha YENİ mi? İkisi de yürürlüktedir. Tarihli > tarihsiz; ardından yürürlük günü; eşitse sürüm numarası (doğal sayısal sıra). */
+/**
+ * `a`, `b`den daha YENİ mi? İkisi de yürürlüktedir. Tarihli > tarihsiz; ardından yürürlük günü; eşitse sürüm numarası (doğal sayısal sıra).
+ *
+ * İKİNCİ ANAHTAR: doğal sayısal karşılaştırma `1.1` ile `1.01`i (ve `1` ile `01`i) EŞİT sayar, ama M1 tekilliği (`(kiracı, kod, sürüm)`) metin
+ * üzerindendir: iki etiket aynı kodda ve aynı günde (ya da ikisi de tarihsiz) bir arada bulunabilir. Eşitlikte "yeni mi" iki yönde de `false` olsaydı
+ * satır sırası kazanır, sonuç girdi sırasına bağlı olurdu. Bu yüzden eşitlikte HAM DİZGİ (UTF-16 kod birimi) sırası bakar ve büyük dizgi yenidir
+ * (`1.1` > `1.01`, `1` > `01`, `v2` > `v02`: sıfırla doldurulmuş etiket, sade etiketin ESKİ biçimi sayılır). İki dizgi birbirine eşit olamaz
+ * (tekillik), yani sıra TAMDIR.
+ */
 function yenidirMi(a: YasalSurumAlanlari, b: YasalSurumAlanlari): boolean {
   if (a.yururluk !== b.yururluk) {
     if (a.yururluk === null) return false
     if (b.yururluk === null) return true
     return a.yururluk > b.yururluk
   }
-  return SURUM_SIRASI.compare(a.surum, b.surum) > 0
+  const sayisal = SURUM_SIRASI.compare(a.surum, b.surum)
+  if (sayisal !== 0) return sayisal > 0
+  return a.surum > b.surum
 }
 
 /**
