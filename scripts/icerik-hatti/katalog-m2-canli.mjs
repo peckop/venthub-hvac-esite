@@ -3,13 +3,18 @@
  * KTL-148 · Gölgede üretilen katalog paketini (paket.json) canlı katalog_* tablolarına katalog_yukle ile yükler.
  * Bayraksız koşu yalnız KURU KOŞUDUR (hiçbir satır yazılmaz). Yazım sahibin "yaz" sözünden sonra OPS tarafından koşulur.
  *
- *   node scripts/icerik-hatti/katalog-m2-canli.mjs --paket <paket.json> --kiraci <uuid> --cikti <klasör> [--yaz] [--izinli-hata N]
+ *   node scripts/icerik-hatti/katalog-m2-canli.mjs --paket <paket.json> --kiraci <uuid> --cikti <klasör> [--yaz] [--devam] [--izinli-hata N]
  *
  * Ortam: SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY. Değerler basılmaz.
  *
+ * Kuru koşunun sınırı: üst kaydı canlıda henüz olmayan (yalnız pakette olan) satır veritabanında önizlenemez; "sınanmadı" diye
+ * sayılır. Bu satırların tam doğrulaması gölge veritabanı koşusudur (katalog-m2-golge.mjs).
+ *
  * Kilitler:
- *  - İlk yükleme içindir: katalog_model boş değilse --yaz durur.
+ *  - İlk yükleme içindir: katalog_model boş değilse --yaz durur. Yarım kalan yüklemeyi --devam sürdürür; yalnız canlıdaki her
+ *    model taslaksa ve pakette varsa izin verir.
  *  - Hatalı ya da üst kaydı bulunamayan satır sayısı --izinli-hata'yı (varsayılan 0) aşarsa o tablo yazılmadan durur.
+ *  - Yazımda günlük her parçadan sonra diske yazılır; hata olursa nerede durduğu günlükte kalır.
  *  - Eğri listesi ve atlanan modeller paket üretilirken belirlenir; bu betik paketi değiştirmez.
  *
  * Geri alma: satır silme veritabanında engelli. Yüklenen satırlar durum=taslak doğar, vitrinde görünmez;
@@ -24,19 +29,59 @@ export const KIMLIK_ALANI = {
   katalog_model: 'sku', uygulama_kumesi: 'kod', uygulama_alani: 'kod', uygulama_mahal: 'kod', uygulama_bolumu: 'alan/kod',
 }
 const PARCA = 400
+const BAYT = 2_000_000 // RPC çağrı tavanı 4 MB; yarısında kalınır.
+
+/** Satırın iş anahtarı: atıflar üst kaydı bununla gösterir. */
+export function isAnahtari(tablo, satir) {
+  if (tablo === 'uygulama_bolumu') return `${satir.alan_id?.anahtar?.join('/')}/${satir.kod}`
+  return KIMLIK_ALANI[tablo] ? String(satir[KIMLIK_ALANI[tablo]]) : null
+}
+
+/** Çağrı parçaları. Soru-cevap tablosu kategori başına sil-yaz olduğu için bir kategori iki parçaya bölünmez. */
+export function parcala(tablo, satirlar, { tavan = PARCA, bayt = BAYT } = {}) {
+  const obekler = new Map()
+  satirlar.forEach((s, i) => {
+    const k = tablo === 'katalog_kategori_sss' ? s.kategori_id : i
+    obekler.set(k, [...(obekler.get(k) ?? []), s])
+  })
+  const parcalar = []
+  let parca = []
+  let boy = 0
+  for (const obek of obekler.values()) {
+    const b = Buffer.byteLength(JSON.stringify(obek))
+    if (parca.length && (parca.length + obek.length > tavan || boy + b > bayt)) { parcalar.push(parca); parca = []; boy = 0 }
+    parca.push(...obek)
+    boy += b
+  }
+  if (parca.length) parcalar.push(parca)
+  return parcalar
+}
+
+/** Canlıda model varken yazıma izin verilip verilmeyeceği; engel yoksa null. */
+export function devamEngeli(mevcut, paket, devam) {
+  if (!mevcut.length) return null
+  if (!devam) return `katalog_model boş değil (${mevcut.length} model): yarım kalan yüklemeyi sürdürmek için --devam`
+  const skular = new Set(paket.filter((t) => t.tablo === 'katalog_model').flatMap((t) => t.satirlar.map((s) => s.sku)))
+  const yabanci = mevcut.filter((m) => m.durum !== 'taslak' || !skular.has(m.sku))
+  return yabanci.length ? `--devam reddedildi: ${yabanci.length} model taslak değil ya da pakette yok` : null
+}
 
 /** $ref atıflarını kimlik haritasıyla çözer; null alanlar gönderilmez. */
 export function atifCoz(satir, harita) {
   const yeni = {}
   const eksik = []
+  const eksikAtif = []
   for (const [k, v] of Object.entries(satir)) {
     if (v && typeof v === 'object' && v.$ref) {
       const id = harita(v.$ref).get(v.anahtar.join('/'))
       if (id) yeni[k] = id
-      else eksik.push(`${k}: ${v.$ref} "${v.anahtar.join('/')}" yok`)
+      else {
+        eksik.push(`${k}: ${v.$ref} "${v.anahtar.join('/')}" yok`)
+        eksikAtif.push({ tablo: v.$ref, anahtar: v.anahtar.join('/') })
+      }
     } else if (v !== null) yeni[k] = v
   }
-  return { yeni, eksik }
+  return { yeni, eksik, eksikAtif }
 }
 
 /**
@@ -44,50 +89,65 @@ export function atifCoz(satir, harita) {
  * @param {{yukle: (tablo: string, satirlar: object[], kuru: boolean) => Promise<any>,
  *          kimlikler: (tablo: string) => Promise<Map<string, string>>}} kapi
  */
-export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0 } = {}) {
+export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, kaydet = () => {} } = {}) {
+  if (!Number.isInteger(izinliHata) || izinliHata < 0) throw new Error('--izinli-hata sıfır ya da pozitif tam sayı olmalı')
   const rapor = []
   const hatalar = []
+  const paketteki = new Map() // tablo → paketin önceki adımlarında hatasız geçen iş anahtarları
   for (const { tablo, satirlar } of paket) {
-    const gerekli = new Set(satirlar.flatMap((s) => Object.values(s).filter((v) => v?.$ref).map((v) => v.$ref)))
-    const haritalar = new Map()
-    for (const t of gerekli) haritalar.set(t, await kapi.kimlikler(t))
-    let temiz = []
-    const oz = { tablo, gelen: satirlar.length, atif_yok: 0, hata: 0, ekle: 0, guncelle: 0, degismez: 0 }
-    for (const satir of satirlar) {
-      const { yeni, eksik } = atifCoz(satir, (t) => haritalar.get(t))
-      if (eksik.length) { oz.atif_yok++; hatalar.push({ tablo, hatalar: eksik }) } else temiz.push(yeni)
-    }
-    // Önce tablonun tamamı önizlenir; rapor en çok 50 hatalı satır döndürdüğü için temiz kalana dek yinelenir.
-    const gecen = []
-    for (let i = 0; i < temiz.length; i += PARCA) {
-      let parca = temiz.slice(i, i + PARCA)
-      while (parca.length) {
-        const r = await kapi.yukle(tablo, parca, true)
-        const kotu = new Set()
-        ;(r.satirlar || []).forEach((x, n) => {
-          if (!x.hatalar?.length) return
-          const sira = Number.isInteger(x.sira) ? x.sira - 1 : n
-          kotu.add(sira)
-          hatalar.push({ tablo, satir: parca[sira]?.sku ?? parca[sira]?.kod, hatalar: x.hatalar })
-        })
-        if (!kotu.size) {
-          if (r.ozet?.hata) throw new Error(`${tablo}: önizleme ${r.ozet.hata} hata bildirdi ama satır vermedi`)
-          if (!yaz) { oz.ekle += r.ozet?.ekle ?? 0; oz.guncelle += r.ozet?.guncelle ?? 0; oz.degismez += r.ozet?.degismez ?? 0 }
-          break
-        }
-        oz.hata += kotu.size
-        parca = parca.filter((_, n) => !kotu.has(n))
-      }
-      gecen.push(parca)
-    }
+    const oz = { tablo, gelen: satirlar.length, sinanmadi: 0, atif_yok: 0, hata: 0, ekle: 0, guncelle: 0, degismez: 0 }
     rapor.push(oz)
-    if (!yaz) continue
-    if (hatalar.length > izinliHata) return { rapor, hatalar, durdu: `${tablo}: hata ${hatalar.length} > izinli ${izinliHata}` }
-    for (const parca of gecen) {
-      if (!parca.length) continue
-      const r = await kapi.yukle(tablo, parca, false)
-      if (r.ozet?.hata) return { rapor, hatalar, durdu: `${tablo}: yazımda ${r.ozet.hata} hata` }
-      oz.ekle += r.ozet?.ekle ?? 0; oz.guncelle += r.ozet?.guncelle ?? 0; oz.degismez += r.ozet?.degismez ?? 0
+    const say = (r) => { oz.ekle += r.ozet?.ekle ?? 0; oz.guncelle += r.ozet?.guncelle ?? 0; oz.degismez += r.ozet?.degismez ?? 0 }
+    try {
+      const gerekli = new Set(satirlar.flatMap((s) => Object.values(s).filter((v) => v?.$ref).map((v) => v.$ref)))
+      const haritalar = new Map()
+      for (const t of gerekli) haritalar.set(t, await kapi.kimlikler(t))
+      const temiz = []
+      const ham = new Map()
+      const gecerli = []
+      for (const satir of satirlar) {
+        const { yeni, eksik, eksikAtif } = atifCoz(satir, (t) => haritalar.get(t))
+        if (!eksik.length) { temiz.push(yeni); ham.set(yeni, satir) }
+        else if (!yaz && eksikAtif.every((e) => paketteki.get(e.tablo)?.has(e.anahtar))) { oz.sinanmadi++; gecerli.push(satir) }
+        else { oz.atif_yok++; hatalar.push({ tablo, hatalar: eksik }) }
+      }
+      // Önce tablonun tamamı önizlenir; rapor en çok 50 hatalı satır döndürdüğü için temiz kalana dek yinelenir.
+      const gecen = []
+      for (let parca of parcala(tablo, temiz)) {
+        while (parca.length) {
+          const r = await kapi.yukle(tablo, parca, true)
+          const kotu = new Set()
+          ;(r.satirlar || []).forEach((x, n) => {
+            if (!x.hatalar?.length) return
+            const sira = Number.isInteger(x.sira) ? x.sira - 1 : n
+            kotu.add(sira)
+            hatalar.push({ tablo, satir: parca[sira]?.sku ?? parca[sira]?.kod, hatalar: x.hatalar })
+          })
+          if (!kotu.size) {
+            if (r.ozet?.hata) throw new Error(`önizleme ${r.ozet.hata} hata bildirdi ama satır vermedi`)
+            if (!yaz) say(r)
+            break
+          }
+          oz.hata += kotu.size
+          parca = parca.filter((_, n) => !kotu.has(n))
+        }
+        gecen.push(parca)
+        gecerli.push(...parca.map((s) => ham.get(s)))
+      }
+      if (!paketteki.has(tablo)) paketteki.set(tablo, new Set())
+      for (const satir of gecerli) paketteki.get(tablo).add(isAnahtari(tablo, satir))
+      if (!yaz) continue
+      if (hatalar.length > izinliHata) return { rapor, hatalar, durdu: `${tablo}: hata ${hatalar.length} > izinli ${izinliHata}` }
+      for (const parca of gecen) {
+        if (!parca.length) continue
+        const r = await kapi.yukle(tablo, parca, false)
+        if (r.ozet?.hata) return { rapor, hatalar, durdu: `${tablo}: yazımda ${r.ozet.hata} hata` }
+        say(r)
+        kaydet({ rapor, hatalar, durdu: null, bitti: false })
+      }
+    } catch (e) {
+      if (!yaz) throw e
+      return { rapor, hatalar, durdu: `${tablo}: ${e.message}` }
     }
   }
   return { rapor, hatalar, durdu: null }
@@ -121,7 +181,7 @@ function restKapisi(adres, anahtar, kiraci) {
       const satirlar = await hepsi(`${tablo}?select=${sec}&tenant_id=eq.${kiraci}&order=id`)
       return new Map(satirlar.map((s) => [tablo === 'uygulama_bolumu' ? `${s.uygulama_alani.kod}/${s.kod}` : String(s[alan]), s.id]))
     },
-    modelSayisi: async () => (await iste(`katalog_model?select=id&tenant_id=eq.${kiraci}&limit=1`)).length,
+    modeller: () => hepsi(`katalog_model?select=sku,durum&tenant_id=eq.${kiraci}&order=sku`),
   }
 }
 
@@ -137,13 +197,19 @@ async function main() {
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!adres || !anahtar) throw new Error('SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY ortamda olmalı')
   const kapi = restKapisi(adres, anahtar, kiraci)
-  if (yaz && (await kapi.modelSayisi()) > 0) throw new Error('katalog_model boş değil: bu betik yalnız ilk yükleme içindir')
   const paket = JSON.parse(readFileSync(paketYolu, 'utf8'))
-  const sonuc = await paketiYukle(paket, kapi, { yaz, izinliHata })
+  if (yaz) {
+    const engel = devamEngeli(await kapi.modeller(), paket, process.argv.includes('--devam'))
+    if (engel) throw new Error(engel)
+  }
   mkdirSync(cikti, { recursive: true })
   const dosya = join(cikti, `${yaz ? 'yazim' : 'kuru'}-gunlugu-${new Date().toISOString().replace(/[:.]/g, '-')}.json`)
-  writeFileSync(dosya, JSON.stringify(sonuc, null, 1))
+  const kaydet = (sonuc) => writeFileSync(dosya, JSON.stringify(sonuc, null, 1))
+  const sonuc = await paketiYukle(paket, kapi, { yaz, izinliHata, kaydet })
+  kaydet(sonuc)
   for (const r of sonuc.rapor) console.log(JSON.stringify(r))
+  const sinanmadi = sonuc.rapor.reduce((t, r) => t + r.sinanmadi, 0)
+  if (sinanmadi) console.log(`SINANMADI ${sinanmadi} satır: üst kaydı yalnız pakette, canlıda önizlenemedi (tam doğrulama gölge koşusunda)`)
   console.log(`${yaz ? 'YAZIM' : 'KURU KOŞU'} · hata ${sonuc.hatalar.length} · ${sonuc.durdu ? `DURDU: ${sonuc.durdu}` : 'tamamlandı'} · günlük ${dosya}`)
   if (sonuc.durdu) process.exitCode = 1
 }
