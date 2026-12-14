@@ -28,8 +28,8 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
 }
 
 /**
- * Veritabanı okuyan vitrin şablonları: eşlik testine girer ama DB'siz tarayıcı kapısı TARAMAZ. Tarayıcı işi Supabase
- * değişkeni olmadan derler ve çalışır; bu sayfalar orada önceden üretilmez (katalog okunamıyor) ve 404 verir, taramanın
+ * Veritabanı okuyan vitrin şablonları: eşlik testine girer ama DB'siz tarayıcı kapısı TARAMAZ. Tarayıcı işi yalnız
+ * sahte Supabase değişkeniyle (127.0.0.1, ALT-290) derler ve çalışır, veritabanına ulaşamaz; bu sayfalar orada önceden üretilmez (katalog okunamıyor) ve 404 verir, taramanın
  * "HTTP 200" şartı yeşil olamaz. Gölge DB'li tarayıcı işi gelince şablon buradan çıkarılır ve axe kapsamına girer
  * (o güne kadar bu sayfaların kontrast ve a11y ölçümü YOKTUR).
  *

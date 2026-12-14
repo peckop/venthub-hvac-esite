@@ -6,7 +6,7 @@ import React from 'react'
 import type { Sayisal } from '@/lib/alan/belge'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { bankaSatirlari, bedelAdi, belgeToplami, EKSIK, fiyatYaz, iskontoYaz, kalemNetYaz, kartliMi, kurusOku, kurusYaz, miktarSayi, tarihYaz, tutarYaz, yerelSec } from './hesap'
+import { bankaSatirlari, bedelAdi, belgeToplami, EKSIK, fiyatYaz, iskontoYaz, kalemNetYaz, kartliMi, kurusOku, kurusYaz, miktarSayi, tarihYaz, tutarYaz, yerelSec, yuzdeYaz } from './hesap'
 import { KareKod } from './KareKod'
 import { belgeM, type BelgeAnahtar, type BelgeM, type BelgeMetni } from './metin'
 import { BilgiSeridi, BolumBasligi, KalemTablosu, KosulListesi, ToplamBlogu } from './parcalar'
@@ -292,8 +292,8 @@ export function EFatura({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: EFa
                 </React.Fragment>,
                 miktarSayi(k.miktar, yerel) + ' ' + birimAdi(k.birim, M),
                 fiyatsiz ? '–' : fiyatYaz(k.fiyat, yerel),
-                ...(iskontoVar ? [fiyatsiz ? '–' : iskontoYaz(k.isk)] : []),
-                '%' + k.kdv,
+                ...(iskontoVar ? [fiyatsiz ? '–' : iskontoYaz(k.isk, yerel)] : []),
+                yuzdeYaz(k.kdv, yerel),
                 fiyatsiz ? '–' : net === EKSIK ? EKSIK : kurusYaz(satirTutar(k).kdv, yerel),
                 fiyatsiz ? bedelAdi(k.bedel!, M) : net,
               ],

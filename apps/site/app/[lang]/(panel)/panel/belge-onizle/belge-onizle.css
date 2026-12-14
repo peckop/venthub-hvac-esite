@@ -1,0 +1,12 @@
+/*
+ * Belge önizleme rotası (TSR-113): panel düzenine dokunmadan, gömme kipinde ve yazdırmada panel kabuğunun üst çubuğu
+ * ve içeriğe atlama bağlantısı görünmez. Yalnız bu rotanın işareti (`main[data-belge-gomme]`, `.vh-bc-onizle`) varken.
+ */
+[data-kabuk='panel']:has(main[data-belge-gomme]) > header,
+[data-kabuk='panel']:has(main[data-belge-gomme]) > a { display: none; }
+
+@media print {
+  [data-kabuk='panel']:has(.vh-bc-onizle) > header,
+  [data-kabuk='panel']:has(.vh-bc-onizle) > a { display: none; }
+  [data-kabuk='panel']:has(.vh-bc-onizle) { min-height: 0; }
+}

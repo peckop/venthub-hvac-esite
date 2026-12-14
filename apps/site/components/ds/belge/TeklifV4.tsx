@@ -4,7 +4,7 @@
  */
 import React from 'react'
 import { guvenliAdres } from '../listing/guvenliAdres'
-import { bedelAdi, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, miktarYaz, tarihYaz, toplamSatirlari, vergiSatiri, yaziylaTutar } from './hesap'
+import { bedelAdi, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, miktarYaz, tarihYaz, toplamSatirlari, vergiSatiri, yaziylaTutar, yuzdeYaz, yerelSec } from './hesap'
 import { belgeM } from './metin'
 import type { BelgeAnahtar } from './metin'
 import { teklifOrtak, type TeklifProps, type TeklifVeri } from './TeklifV3'
@@ -17,8 +17,9 @@ export interface TeklifV4Veri extends TeklifVeri {
 
 const PARA_ANAHTARI: Record<string, BelgeAnahtar> = { TRY: 'bg.para-TRY', USD: 'bg.para-USD', EUR: 'bg.para-EUR' }
 
-export function TeklifV4({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: TeklifProps<TeklifV4Veri>) {
+export function TeklifV4({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: TeklifProps<TeklifV4Veri>) {
   const M = belgeM(metin)
+  const yerel = yerelSec(dil, verilenYerel)
   const { rev, T, no, genel, kosullar, imzaAd } = teklifOrtak(v, M, yerel)
   const st = v.satici
   const al = v.alici
@@ -125,8 +126,15 @@ export function TeklifV4({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: Teklif
                               <td className="pt-ort">{k.birim || M('bg.birim-adet')}</td>
                               <td className="pt-sag">{miktarYaz(k.miktar, undefined, yerel)}</td>
                               <td className="pt-sag">{fiyatsiz ? '–' : fiyatYaz(k.fiyat, yerel)}</td>
-                              <td className="pt-sag">{fiyatsiz ? '–' : iskontoYaz(k.isk)}</td>
-                              <td className="pt-sag">{'%' + k.kdv}</td>
+                              <td className="pt-sag pt-isk">
+                                {(fiyatsiz ? '–' : iskontoYaz(k.isk, yerel)).split(' + ').map((oran, j) => (
+                                  <React.Fragment key={j}>
+                                    {j ? ' ' : null}
+                                    <span className="pt-isk-parca">{j ? '+ ' + oran : oran}</span>
+                                  </React.Fragment>
+                                ))}
+                              </td>
+                              <td className="pt-sag">{yuzdeYaz(k.kdv, yerel)}</td>
                               <td className="pt-sag">{fiyatsiz ? bedelAdi(k.bedel!, M) : kalemNetYaz(k, yerel)}</td>
                             </tr>
                           </React.Fragment>
@@ -141,7 +149,8 @@ export function TeklifV4({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: Teklif
                   <div className="pt-ust-finans-kosul-blok">
                     <div className="pt-toplam-bolge">
                       <div className="pt-sol-finans-sutun">
-                        {T.genel ? <div className="pt-yazi-tutar-kutu">{M('bg.yaziyla', { yazi: yaziMetni, tutar: genel })}</div> : null}
+                        {/* Yazıyla toplam yalnız Türkçe belgede: sayı okunuşu Türkçe üretilir (yazi.ts ile aynı kural). */}
+                        {dil === 'tr' && T.genel ? <div className="pt-yazi-tutar-kutu">{M('bg.yaziyla', { yazi: yaziMetni, tutar: genel })}</div> : null}
                       </div>
                       <table className="pt-toplam-tablo">
                         <tbody>

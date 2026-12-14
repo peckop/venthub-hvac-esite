@@ -26,8 +26,9 @@ const bekle = (ms) => new Promise((r) => setTimeout(r, ms))
 async function iste(method, yol, govde) {
   for (let i = 0; ; i++) {
     const r = await api(method, yol, govde)
-    if (r.durum !== 429 || i >= 8) return r
-    await bekle(5000)
+    // UnoPIM hız sınırı dakikalık pencerede çalışır: kısa beklemeler yetmez (14 Aralık yazımında 429 ile durdu).
+    if (r.durum !== 429 || i >= 12) return r
+    await bekle(15000)
   }
 }
 async function tumKategoriler() {
@@ -116,10 +117,17 @@ async function yaz(dizin) {
       code, parent: g.json.parent, additional_data: { ...ad, common: { ...mevcut, ...deger } },
     })
     if (r.durum >= 300) throw new Error(`${code}: ${r.durum} ${JSON.stringify(r.json || r.metin)}; ${n} yazıldı, durdu`)
-    const geri = (await iste('GET', `categories/${code}`)).json
-    const tamam = Object.keys(deger).every((a) => geri.additional_data?.common?.[a] === deger[a])
-      && JSON.stringify(geri.additional_data?.locale_specific) === JSON.stringify(ad.locale_specific)
-      && geri.parent === g.json.parent
+    // Geri okuma isteğin kendisi düşebilir (hız sınırı ya da geçici hata): yalnız 200 dönen yanıt kıyaslanır.
+    let geri
+    for (let i = 0; i < 6; i++) {
+      geri = await iste('GET', `categories/${code}`)
+      if (geri.durum === 200) break
+      await bekle(10000)
+    }
+    if (geri.durum !== 200) throw new Error(`${code}: geri okunamadı (${geri.durum}); ${n + 1} yazıldı, durdu`)
+    const tamam = Object.keys(deger).every((a) => geri.json.additional_data?.common?.[a] === deger[a])
+      && JSON.stringify(geri.json.additional_data?.locale_specific) === JSON.stringify(ad.locale_specific)
+      && geri.json.parent === g.json.parent
     if (!tamam) throw new Error(`${code}: geri okuma farklı; ${n + 1} yazıldı, durdu`)
     n++
   }
