@@ -657,6 +657,39 @@ export type Database = {
           },
         ]
       }
+      erp_sayac: {
+        Row: {
+          created_at: string
+          son: number
+          tenant_id: string
+          tur: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          son?: number
+          tenant_id: string
+          tur: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          son?: number
+          tenant_id?: string
+          tur?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "erp_sayac_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       error_groups: {
         Row: {
           assigned_to: string | null
@@ -710,6 +743,39 @@ export type Database = {
             columns: ["assigned_to"]
             isOneToOne: false
             referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      firma_ayar: {
+        Row: {
+          alan: string
+          created_at: string
+          deger: NonNullable<Json>
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          alan: string
+          created_at?: string
+          deger?: NonNullable<Json>
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          alan?: string
+          created_at?: string
+          deger?: NonNullable<Json>
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "firma_ayar_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -2274,6 +2340,96 @@ export type Database = {
           },
           {
             foreignKeyName: "katalog_ust_aile_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kullanici_rol: {
+        Row: {
+          created_at: string
+          kullanici_id: string
+          rol_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          kullanici_id: string
+          rol_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          kullanici_id?: string
+          rol_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kullanici_rol_kullanici_fk"
+            columns: ["kullanici_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kullanici_rol_rol_fk"
+            columns: ["tenant_id", "rol_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_roles"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "kullanici_rol_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kullanici_tercih: {
+        Row: {
+          anahtar: string
+          created_at: string
+          deger: NonNullable<Json>
+          kullanici_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anahtar: string
+          created_at?: string
+          deger?: NonNullable<Json>
+          kullanici_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          anahtar?: string
+          created_at?: string
+          deger?: NonNullable<Json>
+          kullanici_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kullanici_tercih_kullanici_fk"
+            columns: ["kullanici_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kullanici_tercih_tenant_fk"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -4048,6 +4204,61 @@ export type Database = {
           },
         ]
       }
+      role_permissions: {
+        Row: {
+          alan: string
+          created_at: string
+          d: boolean
+          e: boolean
+          g: boolean
+          rol_id: string
+          rol_sistem: boolean
+          s: boolean
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          alan: string
+          created_at?: string
+          d?: boolean
+          e?: boolean
+          g?: boolean
+          rol_id: string
+          rol_sistem?: boolean
+          s?: boolean
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          alan?: string
+          created_at?: string
+          d?: boolean
+          e?: boolean
+          g?: boolean
+          rol_id?: string
+          rol_sistem?: boolean
+          s?: boolean
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_rol_fk"
+            columns: ["tenant_id", "rol_id", "rol_sistem"]
+            isOneToOne: false
+            referencedRelation: "tenant_roles"
+            referencedColumns: ["tenant_id", "id", "sistem"]
+          },
+          {
+            foreignKeyName: "role_permissions_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       search_reindex_queue: {
         Row: {
           eklenme: string
@@ -4349,8 +4560,84 @@ export type Database = {
           },
         ]
       }
+      tenant_modules: {
+        Row: {
+          created_at: string
+          modul: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          modul: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          modul?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_modules_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_roles: {
+        Row: {
+          ad: string
+          created_at: string
+          eylemler: string[]
+          id: string
+          kod: string
+          moduller: string[]
+          sistem: boolean
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad: string
+          created_at?: string
+          eylemler?: string[]
+          id?: string
+          kod: string
+          moduller?: string[]
+          sistem?: boolean
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          ad?: string
+          created_at?: string
+          eylemler?: string[]
+          id?: string
+          kod?: string
+          moduller?: string[]
+          sistem?: boolean
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_roles_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenants: {
         Row: {
+          abonelik_plani: string | null
           config: NonNullable<Json>
           created_at: string
           custom_domain: string | null
@@ -4364,6 +4651,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          abonelik_plani?: string | null
           config?: NonNullable<Json>
           created_at?: string
           custom_domain?: string | null
@@ -4376,6 +4664,7 @@ export type Database = {
           theme_config?: NonNullable<Json>
         }
         Update: {
+          abonelik_plani?: string | null
           config?: NonNullable<Json>
           created_at?: string
           custom_domain?: string | null
@@ -6324,6 +6613,31 @@ export type Database = {
           >
         }
         Returns: boolean
+      }
+      erp_alan_modul_mu: {
+        Args: { p_alan: string; p_modul: string }
+        Returns: boolean
+      }
+      erp_eylem_k: { Args: { p_eylem: string }; Returns: boolean }
+      erp_kiracim: { Args: Record<PropertyKey, never>; Returns: string }
+      erp_sayac_al: {
+        Args: { p_tenant_id: string; p_tur: string }
+        Returns: number
+      }
+      erp_yetki_ic: {
+        Args: { p_eylem: string; p_modul: string }
+        Returns: boolean
+      }
+      erp_yetki_k: {
+        Args: { p_eylem: string; p_modul: string }
+        Returns: boolean
+      }
+      erp_yetkilerim: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          eylem: string
+          modul: string
+        }[]
       }
       fn_admin_get_orders: {
         Args: {
