@@ -171,6 +171,31 @@ describe('MobileTree', () => {
     expect(container.innerHTML).toBe('')
   })
 
+  /* URN-196 (TSR-56 H1): iki sütunda gruba dokununca kayan ata başa dönmezse yeni grubun bağlantıları görünür alanın
+   * üstünde kalır ve "dokununca kayıyor, açılmıyor" hatası geri gelir. */
+  it('panel kipi: gruba dokununca kayan ata başa döner (TSR-56 H1)', async () => {
+    render(<MobileTree panel dugumler={AGAC} metin={METIN} onKapat={() => {}} />)
+    const sol = screen.getByRole('navigation', { name: 'ds.kategoriler' })
+    const ata = (sol.parentElement as HTMLElement).parentElement as HTMLElement
+    ata.style.overflowY = 'auto'
+    Object.defineProperty(ata, 'scrollHeight', { configurable: true, get: () => 1000 })
+    Object.defineProperty(ata, 'clientHeight', { configurable: true, get: () => 400 })
+    ata.scrollTop = 300
+    expect(ata.scrollTop).toBe(300)
+    fireEvent.click(screen.getByRole('button', { name: 'Isı Geri Kazanım' }))
+    await new Promise((bitti) => setTimeout(bitti, 0))
+    expect(ata.scrollTop).toBe(0)
+  })
+
+  it('panel kipi: iki sütundaki her bağlantının href değeri dolu (TSR-56)', () => {
+    render(<MobileTree panel dugumler={AGAC} metin={METIN} onKapat={() => {}} />)
+    const iki = screen.getByRole('navigation', { name: 'ds.kategoriler' }).parentElement as HTMLElement
+    fireEvent.click(screen.getByRole('button', { name: /Kanal Tipi Fanlar/ }))
+    const baglantilar = Array.from(iki.querySelectorAll('a'))
+    expect(baglantilar.length).toBeGreaterThanOrEqual(4)
+    expect(baglantilar.filter((a) => !a.getAttribute('href'))).toEqual([])
+  })
+
   it('yan kipi: açıkken "Ağaçta ara" ve ağaç, dar kayıtta şerit düğmesi; axe 0', async () => {
     window.localStorage.removeItem('vh-agac-dar')
     const { container, unmount } = render(<MobileTree yan genisEsik={100} dugumler={AGAC} bulunulan="g:fan" metin={METIN} />)
