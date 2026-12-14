@@ -1,0 +1,41 @@
+import {
+  aileYukle,
+  kategoriAgaciYukle,
+  kategoriYukle,
+  modelAdresiyleYukle,
+  uygulamaAlanlariYukle,
+} from '@/lib/services/katalog/yukleyici'
+import { ortamiOku } from '@/lib/supabase/ortam'
+import type { SayfaYukleyicileri } from './cozum'
+import type { HazirlikBagimliliklari } from './hazirlik'
+
+/**
+ * `[bolum]/[slug]` sayfasının gerçek bağlamaları (URN-189 D0): URN-188 D3 yükleyicileri (`React.cache` sarmalı, çerezsiz anon
+ * okuma istemcisi; `cookies()` okunmaz, sayfa statik kalır). Fiyat yükleyicisi BİLEREK içe alınmaz: bu sayfa fiyat göstermez
+ * ve fiyat çerezli sunucu istemcisiyle okunur (sayfayı dinamik yapardı).
+ */
+export const SAYFA_YUKLEYICILERI: SayfaYukleyicileri = {
+  kategori: kategoriYukle,
+  aile: aileYukle,
+  model: modelAdresiyleYukle,
+  uygulamalar: uygulamaAlanlariYukle,
+}
+
+/**
+ * Supabase okuma ortamı kurulu mu? `process.env.NEXT_PUBLIC_*` burada DOĞRUDAN yazılır (Next bunları derlemede yalnız bu
+ * biçimde satır içine alır; bkz. `lib/supabase/ortam.ts`). Doğrulama okuma fabrikasıyla aynı kuraldır (`ortamiOku`).
+ */
+function okumaOrtamiHazirMi(): boolean {
+  try {
+    ortamiOku({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, anahtar: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Önceden üretim kapısı: ortam kurulu ve kategori ağacı (33 satır) okunabiliyorsa katalog hazırdır. */
+export const KATALOG_HAZIRLIGI: HazirlikBagimliliklari = {
+  ortamHazirMi: okumaOrtamiHazirMi,
+  sondaj: () => kategoriAgaciYukle(),
+}

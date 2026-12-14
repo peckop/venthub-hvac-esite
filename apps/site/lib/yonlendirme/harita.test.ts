@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { dilOnekiKarari } from '@/lib/dil-oneki'
-import { adresCoz, ROTA_TABLOSU } from '@/lib/rota'
+import { adresCoz, kayitAdresi, ROTA_TABLOSU } from '@/lib/rota'
 import { hamTohum } from '@/lib/rota/ham-tohum'
 import {
   adresKumeleri,
@@ -125,27 +125,48 @@ function appRotaDosyalari(dizin: string = APP_DIZINI, onek = ''): string[] {
 }
 
 /**
- * Rota dosyası listesinden adres desenleri: `[lang]` → tr|en, `(grup)` ve `@slot` URL'de yok, `[x]` → tek parça,
- * `[...x]` → bir ya da çok parça, `[[...x]]` → sıfır ya da çok parça. Dinamik segmentler DESEN olarak yaşayan adres sayılır.
+ * Bir rota dosyasının adres kolu. `agac`: yaşayan adres yalnız dosya yolundan türeyen desendir (statik rotalar ve katalog dışı
+ * dinamik rotalar: `urun/[slug]`, `belge/[...yol]`). `katalog`: yeni sitenin ürünler ve uygulama alanları sayfası
+ * (`[lang]/[bolum]/[slug]`); desen `/<dil>/<x>/<y>` eski adres anahtarlarının çoğunu da kapsar, bu yüzden bu rotanın yaşayan
+ * adresi desenle değil rota tablosuyla tanımlıdır (`adresCoz(yol) !== null`, URN-189 D0, ALT-298).
  */
-function rotaDesenleri(dosyalar: readonly string[]): RegExp[] {
+interface RotaDeseni {
+  readonly desen: RegExp
+  readonly kol: 'agac' | 'katalog'
+}
+
+/** Katalog rotasının URL segmentleri (grup ve slot segmentleri URL'de yok): `app/[lang]/(vitrin)/[bolum]/[slug]/page.tsx`. */
+const KATALOG_ROTA_SEGMENTLERI = '[lang]/[bolum]/[slug]'
+
+/**
+ * Rota dosyası listesinden adres desenleri: `[lang]` → tr|en, `(grup)` ve `@slot` URL'de yok, `[x]` → tek parça,
+ * `[...x]` → bir ya da çok parça, `[[...x]]` → sıfır ya da çok parça. Dinamik segmentler DESEN olarak yaşayan adres sayılır;
+ * tek istisna `[lang]/[bolum]/[slug]` katalog rotasıdır (`RotaDeseni.kol`).
+ */
+function rotaDesenleri(dosyalar: readonly string[]): RotaDeseni[] {
   return dosyalar.map((dosya) => {
-    const parcalar = dosya.split('/').slice(0, -1)
+    const parcalar = dosya
+      .split('/')
+      .slice(0, -1)
+      .filter((p) => !((p.startsWith('(') && p.endsWith(')')) || p.startsWith('@')))
     let desen = ''
     for (const p of parcalar) {
-      if ((p.startsWith('(') && p.endsWith(')')) || p.startsWith('@')) continue
       if (p === '[lang]') desen += '/(?:tr|en)'
       else if (/^\[\[\.\.\.[^\]]+\]\]$/.test(p)) desen += '(?:/.+)?'
       else if (/^\[\.\.\.[^\]]+\]$/.test(p)) desen += '/.+'
       else if (/^\[[^\].]+\]$/.test(p)) desen += '/[^/]+'
       else desen += `/${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`
     }
-    return new RegExp(desen === '' ? '^/$' : `^${desen}/?$`)
+    return {
+      desen: new RegExp(desen === '' ? '^/$' : `^${desen}/?$`),
+      kol: parcalar.join('/') === KATALOG_ROTA_SEGMENTLERI ? 'katalog' : 'agac',
+    }
   })
 }
 
 const GERCEK_ROTA_DESENLERI = rotaDesenleri(appRotaDosyalari())
-const yasayanRotaMi = (yol: string, desenler: readonly RegExp[]): boolean => desenler.some((d) => d.test(yol))
+const yasayanRotaMi = (yol: string, desenler: readonly RotaDeseni[]): boolean =>
+  desenler.some(({ desen, kol }) => desen.test(yol) && (kol === 'agac' || adresCoz(yol) !== null))
 
 function lf(metin: string): string {
   return metin.replace(/\r\n/g, '\n')
@@ -230,7 +251,7 @@ interface Ihlal {
 function haritaIhlalleri(
   satirlar: readonly Satir[],
   modelSayisi: (hedef: string) => number | null = hedefModelSayisi,
-  rotalar: readonly RegExp[] = GERCEK_ROTA_DESENLERI,
+  rotalar: readonly RotaDeseni[] = GERCEK_ROTA_DESENLERI,
 ): Ihlal[] {
   const ihlaller: Ihlal[] = []
   const ekle = (kod: IhlalKodu, eski: string, ayrinti: string): void => {
@@ -277,7 +298,7 @@ function haritaIhlalleri(
 function goneIhlalleri(
   goneSatirlari: readonly GoneSatir[],
   haritaSatirlari: readonly Satir[],
-  rotalar: readonly RegExp[] = GERCEK_ROTA_DESENLERI,
+  rotalar: readonly RotaDeseni[] = GERCEK_ROTA_DESENLERI,
 ): Ihlal[] {
   const ihlaller: Ihlal[] = []
   const ekle = (kod: IhlalKodu, eski: string, ayrinti: string): void => {
@@ -854,6 +875,89 @@ describe('INV-ADRES-HARITA-1 · sabotaj: oturum route handler\'ları ve dinamik 
 
   it('oturum olmayan anahtar için "oturum-anahtar-kaynak" yok (segment sınırı)', () => {
     expect(kodlar(haritaIhlalleri([...HARITA_SATIRLARI, ['/tr/authority', yeni0, 'urn157']]))).not.toContain('oturum-anahtar-kaynak')
+  })
+})
+
+/**
+ * URN-189 D0 (ALT-298): yeni sitenin ürünler ve uygulama alanları sayfası TEK dinamik rotadır
+ * (`app/[lang]/(vitrin)/[bolum]/[slug]/page.tsx`). Desen olarak `/<dil>/<x>/<y>` her iki parçalı yolu "yaşayan" sayardı;
+ * eski adres anahtarlarının çoğu (`/tr/products/<slug>`, `/tr/category/<slug>`, `/tr/account/orders` ...) tam bu biçimdedir ve
+ * 308 ALMAK ZORUNDA (proxy haritayı sayfadan önce okur, A9). Bu rotanın yaşayan adresi desenle değil rota tablosuyla
+ * (`adresCoz`) tanımlıdır: tabloda olan adres yaşar, tabloda olmayan eski adres yaşamaz ve 308 kapsamında kalır.
+ * Katalog dışı dinamik rotalar (`urun/[slug]`, `belge/[...yol]`) ve statik rotalar AYNEN desen kolunda kalır.
+ */
+describe('INV-ADRES-HARITA-1 · dinamik katalog rotası ([bolum]/[slug]): yaşayan adres rota tablosuyla çözülür', () => {
+  const KATALOG_SAYFASI = '[lang]/(vitrin)/[bolum]/[slug]/page.tsx'
+  /** Katalog rotasının desen biçimi: `/<dil>/<parça>/<parça>`. */
+  const IKI_PARCALI = /^\/(?:tr|en)\/[^/]+\/[^/]+$/
+  const yeniMap = (satir: Satir): ReadonlyMap<string, string> => new Map<string, string>([...HARITA_SATIRLARI.map(([e, y]): [string, string] => [e, y]), [satir[0], satir[1]]])
+
+  it('gerçek ağaçta katalog sayfası var; haritada desene uyan çok sayıda eski adres anahtarı var (bu sayı sabotajı anlamlı kılar)', () => {
+    expect(appRotaDosyalari()).toContain(KATALOG_SAYFASI)
+    expect(HARITA_SATIRLARI.filter(([eski]) => IKI_PARCALI.test(eski)).length).toBeGreaterThan(100)
+  })
+
+  it('kol seçimi dosya yolundan: grup (vitrin) olsa da olmasa da katalog kolu; başka dinamik rotalar desen kolunda kalır', () => {
+    const tabloAdresi = (ham.model as Record<string, { tr: string }>)[Object.keys(ham.model)[0] ?? '']?.tr ?? ''
+    expect(adresCoz(tabloAdresi)).not.toBeNull()
+    expect(IKI_PARCALI.test(tabloAdresi)).toBe(true)
+    for (const dosya of [KATALOG_SAYFASI, '[lang]/[bolum]/[slug]/page.tsx']) {
+      const d = rotaDesenleri([dosya])
+      const es = (y: string): boolean => yasayanRotaMi(y, d)
+      expect(es(tabloAdresi), `${dosya} tablo adresi`).toBe(true)
+      expect(es('/tr/products/zz-tabloda-yok'), `${dosya} tabloda olmayan eski adres`).toBe(false)
+      expect(es('/en/category/zz-tabloda-yok'), `${dosya} tabloda olmayan eski kategori adresi`).toBe(false)
+      expect(es(`${tabloAdresi}/x`), `${dosya} üç parça`).toBe(false)
+      expect(es('/de/x/y'), `${dosya} desteklenmeyen dil`).toBe(false)
+    }
+    // Katalog dışı dinamik rota: desen kolu, tabloya bakılmaz (herhangi bir slug yaşar).
+    const baska = rotaDesenleri(['[lang]/(vitrin)/urun/[slug]/page.tsx'])
+    expect(yasayanRotaMi('/tr/urun/zz-tabloda-yok', baska)).toBe(true)
+    // Aynı parça sayısı ama [bolum]/[slug] değil: statik bölüm adı + [slug] desen kolunda kalır.
+    const statikBolum = rotaDesenleri(['[lang]/(vitrin)/urunler/[slug]/page.tsx'])
+    expect(yasayanRotaMi('/tr/urunler/zz-tabloda-yok', statikBolum)).toBe(true)
+    // Katalog sayfası ağaçta yoksa desen yok: tablo adresi bile yapısal olarak yaşayan sayılmaz.
+    expect(yasayanRotaMi(tabloAdresi, rotaDesenleri(['[lang]/(vitrin)/page.tsx']))).toBe(false)
+  })
+
+  it('rota tablosunun her adresi (iki dilde) katalog kolunda yaşayan; yapısal kapı yeni-adres-anahtar kapısıyla aynı kümeyi görür', () => {
+    let sayi = 0
+    for (const kayit of ROTA_TABLOSU) {
+      for (const dil of ['tr', 'en'] as const) {
+        const adres = kayitAdresi(kayit, dil)
+        if (adres === null || !IKI_PARCALI.test(adres)) continue
+        sayi += 1
+        expect(adresCoz(adres), adres).not.toBeNull()
+        expect(yasayanRotaMi(adres, GERCEK_ROTA_DESENLERI), adres).toBe(true)
+      }
+    }
+    expect(sayi).toBeGreaterThan(1000)
+  })
+
+  it('rota tablosunda OLMAYAN, desene uyan eski adres anahtarları yaşayan sayılmaz ve 308 kapsamında kalır (tek sıçrama)', () => {
+    const eskiler = HARITA_SATIRLARI.filter(([eski]) => IKI_PARCALI.test(eski))
+    for (const [eski, yeni] of eskiler) {
+      expect(adresCoz(eski), eski).toBeNull()
+      expect(yasayanRotaMi(eski, GERCEK_ROTA_DESENLERI), eski).toBe(false)
+      expect(dilOnekiKarari({ yol: eski, harita: ESKI_ADRES_HARITASI }), eski).toEqual({ tur: 'eski-adres', durum: 308, hedefYol: yeni })
+    }
+  })
+
+  it('yeni eski-adres satırı (tabloda yok, desene uyuyor) kapıyı kırmızı yapmaz: ihlal yok, tek 308; GONE adayı da yapısal kapıya takılmaz', () => {
+    for (const satir of [
+      ['/tr/products/zz-katalog-eski-adres', '/tr/urunler', 'urn157'],
+      ['/en/category/zz-katalog-eski-adres', '/en/products', 'urn157'],
+    ] satisfies Satir[]) {
+      expect(haritaIhlalleri([...HARITA_SATIRLARI, satir]), satir[0]).toEqual([])
+      expect(dilOnekiKarari({ yol: satir[0], harita: yeniMap(satir) }), satir[0]).toEqual({ tur: 'eski-adres', durum: 308, hedefYol: satir[1] })
+      expect(kodlar(goneIhlalleri([[satir[0], 'karar']], HARITA_SATIRLARI)), satir[0]).not.toContain('gone-yasayan-rota')
+    }
+  })
+
+  it('tabloda olan adres anahtar yapılırsa hem yeni-adres-anahtar hem yapısal kapı kırmızı; GONE da kırmızı', () => {
+    const adres = Object.values(ham.model)[0]?.tr ?? ''
+    expect(kodlar(haritaIhlalleri([...HARITA_SATIRLARI, [adres, '/tr/urunler', 'urn157']]))).toEqual(expect.arrayContaining(['yeni-adres-anahtar', 'yasayan-rota-anahtar']))
+    expect(kodlar(goneIhlalleri([[adres, 'karar']], HARITA_SATIRLARI))).toEqual(expect.arrayContaining(['gone-yeni-adres', 'gone-yasayan-rota']))
   })
 })
 
