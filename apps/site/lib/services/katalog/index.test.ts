@@ -27,6 +27,8 @@ describe('katalog servis girişi', () => {
         'ustAileGetir',
         'ustAileSerileri',
         'vitrinAyari',
+        'yasalMetinGetir',
+        'yasalMetinleri',
       ].sort(),
     )
   })

@@ -84,6 +84,12 @@ const AYAR: SatirVerisi = {
   id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle', sirket: { unvan: 'ic' }, yasal_deger: {}, satis_kipi: 'ic', ...ICLER,
 }
 
+const YASAL: SatirVerisi = {
+  id: 'y-1', kod: 'kvkk', baslik_tr: 'KVKK', baslik_en: 'Privacy', govde_tr: 'Gövde', govde_en: 'Body', surum: '1.0', yururluk: '2026-01-01', ...ICLER,
+}
+/** Yasal metin okumalarının sabit günü (sürüm kuralının "bugün"ü; yükleyici anahtarında gün vardır). */
+const BUGUN = '2026-12-14'
+
 const TABLOLAR = {
   katalog_kategori: [KATEGORI],
   katalog_marka: [MARKA],
@@ -99,6 +105,7 @@ const TABLOLAR = {
   katalog_model_kademe: [KADEME],
   katalog_kategori_sss: [SSS],
   vitrin_ayari: [AYAR],
+  icerik_yasal: [YASAL, { ...YASAL, id: 'y-2', surum: '2.0', yururluk: '2027-01-01' }],
 }
 
 let sahte: SahteVeritabani
@@ -106,8 +113,8 @@ const kalici = sahteNextOnbellegi()
 afterAll(() => kalici.sok())
 
 /**
- * Bellekli (React.cache) 17 katalog yükleyicisi (URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
- * kategoriSssYukle ve vitrinAyariYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
+ * Bellekli (React.cache) 19 katalog yükleyicisi (URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
+ * kategoriSssYukle ve vitrinAyariYukle; URN-197: yasalMetniYukle ve yasalMetinleriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
  * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
  * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
  */
@@ -129,6 +136,8 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['modelKademeleriYukle', () => yukleyici.modelKademeleriYukle('mo-1')],
   ['kategoriSssYukle', () => yukleyici.kategoriSssYukle('k-fan')],
   ['vitrinAyariYukle', () => yukleyici.vitrinAyariYukle()],
+  ['yasalMetniYukle', () => yukleyici.yasalMetniYukle('kvkk', BUGUN)],
+  ['yasalMetinleriYukle', () => yukleyici.yasalMetinleriYukle(BUGUN)],
 ]
 
 beforeEach(() => {
@@ -214,6 +223,38 @@ describe('yükleyici sarmalı', () => {
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['vitrin_ayari'])
   })
 
+  it('yasalMetniYukle: yürürlükteki sürümü verir (gelecek tarihli gelmez), iç kolon sızmaz; aynı gün tek sorgu, başka gün ayrı sorgu; kod ayrı sorgudur (URN-197)', async () => {
+    const ilk = await yukleyici.yasalMetniYukle('kvkk', BUGUN)
+    expect(ilk).toEqual({ id: 'y-1', kod: 'kvkk', baslik_tr: 'KVKK', baslik_en: 'Privacy', govde_tr: 'Gövde', govde_en: 'Body', surum: '1.0', yururluk: '2026-01-01' })
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBe(ilk)
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['icerik_yasal'])
+
+    // Yürürlük günü: 2027-01-01'de 2.0 görünür; bu ayrı bir gün anahtarıdır, dünkü girdi onu yanıtlamaz.
+    expect((await yukleyici.yasalMetniYukle('kvkk', '2027-01-01'))?.surum).toBe('2.0')
+    expect(sahte.cagrilar).toHaveLength(2)
+    expect(await yukleyici.yasalMetniYukle('cerez', BUGUN)).toBeNull()
+    expect(sahte.cagrilar).toHaveLength(3)
+    expect(sahte.cagrilar.map((c) => c.suzgecler[0])).toEqual([
+      { tur: 'eq', kolon: 'kod', deger: 'kvkk' },
+      { tur: 'eq', kolon: 'kod', deger: 'kvkk' },
+      { tur: 'eq', kolon: 'kod', deger: 'cerez' },
+    ])
+  })
+
+  it('yasalMetniYukle: bugün verilmezse gerçek tarih kullanılır ve aynı gün içinde tekrar sorgu atmaz', async () => {
+    await yukleyici.yasalMetniYukle('kvkk')
+    await yukleyici.yasalMetniYukle('kvkk')
+    expect(sahte.cagrilar).toHaveLength(1)
+  })
+
+  it('yasalMetinleriYukle: gövdesiz özet verir, aynı gün tek sorgu; sürümü gelecekte olan kod yok (URN-197)', async () => {
+    const liste = await yukleyici.yasalMetinleriYukle(BUGUN)
+    expect(liste).toEqual([{ id: 'y-1', kod: 'kvkk', baslik_tr: 'KVKK', baslik_en: 'Privacy', surum: '1.0', yururluk: '2026-01-01' }])
+    expect(await yukleyici.yasalMetinleriYukle(BUGUN)).toBe(liste)
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['icerik_yasal'])
+    expect((await yukleyici.yasalMetinleriYukle('2027-01-01')).map((m) => m.surum)).toEqual(['2.0'])
+  })
+
   it('dil bağımsız yükleyiciler argümansız çağrılıp tekrarlandığında tek sorgu atar', async () => {
     await yukleyici.kategoriAgaciYukle()
     await yukleyici.kategoriAgaciYukle()
@@ -234,8 +275,9 @@ describe('yükleyici sarmalı', () => {
   })
 
   it('her yükleyici React.cache ile sarılıdır (sarmal sayısı = bellekli yükleyici sayısı)', () => {
-    // 14 bellekli yükleyici + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
-    // modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir.
+    // 19 bellekli yükleyici + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
+    // modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir; yasalMetniYukle ve yasalMetinleriYukle "bugün" varsayılanını
+    // sarmalın DIŞINDA çözüp günü argüman olarak bellekli sarmala verir (URN-197), yani her biri tek sarmaldır.
     expect(bellekleyici.depoSayisi()).toBe(YUKLEYICILER.length + 1)
   })
 
@@ -329,8 +371,10 @@ describe('fiyat yükleyicileri (D4)', () => {
       yukleyici.ozellikSozlugunuYukle(),
       yukleyici.uygulamaAlanlariYukle(),
       yukleyici.aileUygulamaAlanlariYukle('a-l'),
+      yukleyici.yasalMetniYukle('kvkk', BUGUN),
+      yukleyici.yasalMetinleriYukle(BUGUN),
     ])
-    expect(okumaIstemcisi).toHaveBeenCalledTimes(13)
+    expect(okumaIstemcisi).toHaveBeenCalledTimes(15)
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 
@@ -341,7 +385,7 @@ describe('fiyat yükleyicileri (D4)', () => {
 })
 
 describe('yükleyici hata yolları', () => {
-  // 17 yükleyicinin HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
+  // 19 yükleyicinin HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
   // değilse atış eşzamanlı olur (`cagir()` satırı testi düşürür): `.then/.catch` ile ya da `await` olmadan kullanan çağıranlar
   // reddedilen söz yerine istisna alır, hata yolu çağırana göre ayrışır.
   it.each(YUKLEYICILER)('%s: okuma istemcisi kurulamazsa (ortam eksik) hata aynen yükselir (reddedilen söz)', async (_ad, cagir) => {
@@ -369,6 +413,9 @@ describe('yükleyici hata yolları', () => {
     expect(await yukleyici.modelKademeleriYukle('mo-1')).toEqual([])
     expect(await yukleyici.kategoriSssYukle('k-fan')).toEqual([])
     expect(await yukleyici.vitrinAyariYukle()).toBeNull()
+    // URN-197: yürürlükte sürüm yoksa metin null (boş metin değil), liste boş dizi.
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBeNull()
+    expect(await yukleyici.yasalMetinleriYukle(BUGUN)).toEqual([])
   })
 })
 
