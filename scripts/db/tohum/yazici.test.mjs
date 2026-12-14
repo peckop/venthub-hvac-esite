@@ -32,6 +32,14 @@ import {
 
 const KOK = process.cwd()
 const M1 = readFileSync(join(KOK, 'supabase/migrations/20261208090000_katalog_tablolari_m1.sql'), 'utf8').replace(/\r\n/g, '\n')
+const M2 = readFileSync(join(KOK, 'supabase/migrations/20261208120000_katalog_yukle_m2.sql'), 'utf8').replace(/\r\n/g, '\n')
+
+/** M2 katalog_tablo_kurali: satırı tanımlayan iş anahtarı kolonları (sahte veritabanı anahtarı bunlardan kurar). */
+function anahtarKolonlari(tablo) {
+  const m = new RegExp(`\\('${tablo}',\\s*'([^']*)'`).exec(M2)
+  if (m === null) throw new Error(`M2 kuralında tablo yok: ${tablo}`)
+  return m[1].split(',')
+}
 const YANLIS_KIRACI = '11111111-1111-1111-1111-111111111111'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const KAPALI_LISTE = ['panel', 'katalog_betigi', 'unopim_paketi']
@@ -98,7 +106,7 @@ function sahteVeritabani({ dryRunReddi = () => false, veritabaniAdi = 'golge_170
         const kimlikler = new Set((depo.get(ebeveyn) ?? new Map()).values())
         if (typeof satir[kolon] !== 'string' || !UUID.test(satir[kolon]) || !kimlikler.has(satir[kolon])) hatalar.push(`ebeveyn kaydi yok: ${kolon}`)
       }
-      const anahtar = satir.kod ?? satir.sku ?? `${satir.kategori_id}|${satir.ebeveyn_id}`
+      const anahtar = anahtarKolonlari(tablo).map((k) => String(satir[k])).join('|')
       return { sira: i + 1, anahtar, hatalar, var: tablom.has(anahtar) }
     })
     const hata = rapor.filter((r) => r.hatalar.length > 0 || (kuru && dryRunReddi(tablo))).length
@@ -402,12 +410,13 @@ describe('kuru koşu kapsamı (N1) ve ifadeler (N2)', () => {
     expect(yukleCagrilari(db).every((c) => c.kuru)).toBe(true)
     expect(db.depo.size).toBe(0)
     const k = kapsam(sonuc)
-    expect(k.toplam).toBe(1327)
-    expect(k.dogrulanan).toBe(20) // marka 7 + kategori kademe 1 (13): ebeveyn atıfı olmayan adımlar
-    expect(k.atlanan).toBe(1307)
+    // D6 toplamı: marka 7 + kategori 34 + bağlantı 1 + üst aile 17 + uygulama alanı 6 + seri 104 + seri-uygulama 104 + model 1164 + görsel 1161
+    expect(k.toplam).toBe(2598)
+    expect(k.dogrulanan).toBe(26) // marka 7 + kategori kademe 1 (13) + uygulama alanı 6: ebeveyn atıfı olmayan adımlar
+    expect(k.atlanan).toBe(2572)
     expect(k.tam).toBe(false)
     const baslik = baslikSatiri(sonuc)
-    expect(baslik).toMatch(/KURU KOSU KISMI: 20\/1327 satir dogrulandi, 1307 satir ATLANDI/)
+    expect(baslik).toMatch(/KURU KOSU KISMI: 26\/2598 satir dogrulandi, 2572 satir ATLANDI/)
     expect(baslik).not.toMatch(/TAMAM/)
     expect(cikisKodu(sonuc)).toBe(2)
     const aile = sonuc.tablolar.find((x) => x.tablo === 'katalog_aile')
@@ -415,13 +424,13 @@ describe('kuru koşu kapsamı (N1) ve ifadeler (N2)', () => {
     expect(sonuc.tablolar.find((x) => x.tablo === 'katalog_marka')).toMatchObject({ toplam: 7, hata: 0 })
   })
 
-  it('tohum bir kez yazıldıktan sonra kuru koşu TAMDIR: 1327/1327, çıkış 0', () => {
+  it('tohum bir kez yazıldıktan sonra kuru koşu TAMDIR: 2598/2598, çıkış 0', () => {
     const db = sahteVeritabani()
     yaz(db)
     const sonuc = yaz(db, { yaz: false })
     const k = kapsam(sonuc)
-    expect(k).toEqual({ toplam: 1327, dogrulanan: 1327, atlanan: 0, tam: true })
-    expect(baslikSatiri(sonuc)).toBe('KURU KOSU TAMAM: 1327/1327 satir dogrulandi')
+    expect(k).toEqual({ toplam: 2598, dogrulanan: 2598, atlanan: 0, tam: true })
+    expect(baslikSatiri(sonuc)).toBe('KURU KOSU TAMAM: 2598/2598 satir dogrulandi')
     expect(cikisKodu(sonuc)).toBe(0)
   })
 
@@ -455,14 +464,18 @@ describe('TAM AKIŞ: tohumOnKapi -> tohumuGolgeyeYaz (Docker kipi, sahte koşucu
     const db = sahteVeritabani()
     const sonuc = tohumuGolgeyeYaz({ kok: KOK, ...BAGLANTI, kosucu: db.kosucu })
     expect(sonuc.yazildi).toBe(true)
-    expect(kapsam(sonuc)).toEqual({ toplam: 1327, dogrulanan: 1327, atlanan: 0, tam: true })
+    expect(kapsam(sonuc)).toEqual({ toplam: 2598, dogrulanan: 2598, atlanan: 0, tam: true })
     expect(db.depo.get('katalog_marka')?.size).toBe(7)
     expect(db.depo.get('katalog_kategori')?.size).toBe(34)
     expect(db.depo.get('katalog_kategori_baglanti')?.size).toBe(1)
     expect(db.depo.get('katalog_ust_aile')?.size).toBe(17)
+    expect(db.depo.get('uygulama_alani')?.size).toBe(6)
     expect(db.depo.get('katalog_aile')?.size).toBe(104)
+    expect(db.depo.get('katalog_aile_uygulama')?.size).toBe(104)
     expect(db.depo.get('katalog_model')?.size).toBe(1164)
-    expect(sonuc.rapor.atlanan.map((a) => a.anahtar)).toEqual(['konut -> dehumidifiers', 'SEA-61102010'])
+    expect(db.depo.get('katalog_model_gorsel')?.size).toBe(1161)
+    // Yazılamayanlar: kategori bağlantısı, aile'siz model ve görseli olmayan üç model (görsel uydurulmaz).
+    expect(sonuc.rapor.atlanan.map((a) => a.anahtar).sort()).toEqual(['AVE-13050', 'AVE-13051', 'SEA-61102010', 'SEA-810105', 'konut -> dehumidifiers'])
     expect(db.cagrilar[0].tur).toBe('auth')
   })
 
