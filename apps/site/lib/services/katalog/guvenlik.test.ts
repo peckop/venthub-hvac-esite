@@ -49,7 +49,7 @@ const KAYNAKLAR = uretimDosyalari().map((ad) => ({ ad, kod: kodOlarak(readFileSy
 describe('katalog servis kaynakları', () => {
   it('üretim dosyaları bulundu (boş tarama geçerli sayılmaz)', () => {
     const adlar = KAYNAKLAR.map((k) => k.ad)
-    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'ozellik.ts', 'sorgu.ts', 'tipler.ts', 'ust-aile.ts', 'uygulama.ts']) {
+    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'onbellek.ts', 'ozellik.ts', 'sorgu.ts', 'tipler.ts', 'ust-aile.ts', 'uygulama.ts', 'yukleyici.ts']) {
       expect(adlar).toContain(beklenen)
     }
   })
@@ -78,7 +78,28 @@ describe('katalog servis kaynakları', () => {
     expect(barrel, 'index.ts bulunamadı').toBeDefined()
     expect(barrel?.kod).not.toMatch(/\.\/fiyat/)
     const fiyat = KAYNAKLAR.find((kaynak) => kaynak.ad === 'fiyat.ts')
-    expect(fiyat?.kod).not.toMatch(/unstable_cache|from 'react'|revalidate/)
+    expect(fiyat?.kod).not.toMatch(/unstable_cache|from 'react'|revalidate|onbellek/)
+  })
+
+  // URN-193: kalıcı veri önbelleği tek dosyadadır ve çerezsizdir. Fiyat oturuma bağlıdır, önbelleğe girmez (INV-FIYAT-SIZINTI-3).
+  // Satış kipinin ve stokun tüketicisi bu kartta yazılmadı (önbelleğe girip girmeyecekleri ayrı karar); bu kapı onların da
+  // sessizce eklenmesini durdurur, eklenirse bilinçli olarak bu kapı güncellenir.
+  it('next/cache yalnız onbellek.ts içinde geçer; orada çerez, başlık, oturum, istemci fabrikası ve sorgu yok (çerez/oturum önbelleğe sızamaz)', () => {
+    for (const { ad, kod } of KAYNAKLAR) {
+      if (ad === 'onbellek.ts') continue
+      expect(kod, `${ad}: next/cache ya da unstable_cache`).not.toMatch(/next\/cache|unstable_cache/)
+    }
+    const onbellek = KAYNAKLAR.find((kaynak) => kaynak.ad === 'onbellek.ts')
+    expect(onbellek, 'onbellek.ts bulunamadı').toBeDefined()
+    expect(onbellek?.kod).toMatch(/from 'next\/cache'/)
+    expect(onbellek?.kod.match(/unstable_cache\(/g) ?? []).toHaveLength(1)
+    expect(onbellek?.kod).not.toMatch(/next\/headers|cookies|supabase|sunucu|\.from\(|\.rpc\(/)
+  })
+
+  it('fiyat, stok ve satış kipi etiketi hiçbir servis dosyasında kurulmaz (fiyat bilerek önbelleksiz; stok ve satış kipi tüketicisi bu kartta yok)', () => {
+    for (const { ad, kod } of KAYNAKLAR) {
+      expect(kod, `${ad}: etiket.fiyat/stok/satisKipi`).not.toMatch(/etiket\.(fiyat|stok|satisKipi)\(/)
+    }
   })
 
   it('from() yalnız vitrin tablolarına bakar ve en az bir servis her tabloyu okur', () => {

@@ -1,0 +1,472 @@
+// @vitest-environment node
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DILLER, type Dil } from '@/lib/dil'
+import { tazelemeKarari, type OlayTuru, type WebhookOlayi } from '@/lib/tazeleme/esleme'
+import { etiket, etiketCoz } from '@/lib/tazeleme/etiket'
+import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
+// test-destek, `next/cache`i içe alan './yukleyici'den ÖNCE gelir (AsyncLocalStorage kurulumu, test-destek.ts başı).
+import { sahteNextOnbellegi, sahteVeritabani, type SahteVeritabani, type SatirVerisi } from './test-destek'
+import * as yukleyici from './yukleyici'
+
+/**
+ * URN-193: katalog yükleyicilerinin kalıcı önbelleği ile webhook'un tazeleme eşlemesinin UYUMU.
+ * `unstable_cache` gerçektir; depo (`globalThis.__incrementalCache`) bellek içi taklittir (test-destek.ts).
+ *
+ *  A. Her katalog yükleyicisi kalıcı önbelleğe yazar; ikinci çağrı (başka istek) veritabanına gitmez.
+ *  B. Etiketler tam olarak beklenen kiracı, dil, alan ve kimliği taşır (kural 12).
+ *  C. Tablo -> etiket: yükleyicinin OKUDUĞU her tablonun INSERT/UPDATE/DELETE olayı (gerçek `tazelemeKarari`), yükleyicinin
+ *     taşıdığı etiketlerden en az birini her dilde çeker. Okunan tablolar yükleyici ÇALIŞTIRILARAK bulunur, elle yazılmaz.
+ *  D. Uçtan uca: olay gelmeden sayfa eski veriyi gösterir, olay gelince (karardaki etiketler geçersiz kılınınca) yenisini.
+ *  E. Hata yolları, fiyatın ve çerezli istemcinin önbelleğe girmemesi.
+ */
+const { sunucuIstemcisi, okumaIstemcisi } = vi.hoisted(() => ({ sunucuIstemcisi: vi.fn(), okumaIstemcisi: vi.fn() }))
+vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: sunucuIstemcisi }))
+vi.mock('@/lib/supabase/okuma', () => ({ supabaseOkumaIstemcisi: okumaIstemcisi }))
+
+const K = VITRIN_KIRACI_ID
+const BASKA_KIRACI = '99999999-9999-4999-8999-999999999999'
+const uuid = (n: number): string => `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, '0')}`
+
+const TEMEL = { tenant_id: K, durum: 'yayinda' }
+const KATEGORI: SatirVerisi = {
+  ...TEMEL, id: uuid(1), ust_id: null, kademe: 1, kod: 'fans', baslik: false, slug_tr: 'fanlar', slug_en: 'fans', ad_tr: 'Fanlar', ad_en: 'Fans', sira: 1,
+}
+const MARKA: SatirVerisi = { ...TEMEL, id: uuid(2), kod: 'vortice', slug: 'vortice', ad: 'Vortice', sira: 1 }
+const UST_AILE: SatirVerisi = { ...TEMEL, id: uuid(3), marka_id: uuid(2), kod: 'lineo-hat', ad: 'Lineo', slug_tr: 'lineo-serisi', slug_en: 'lineo-range', sira: 1 }
+const AILE: SatirVerisi = {
+  ...TEMEL, id: uuid(4), marka_id: uuid(2), kategori_id: uuid(1), ust_aile_id: uuid(3), kod: 'lineo', ad_tr: 'Lineo', ad_en: 'Lineo', slug_tr: 'lineo-tr', slug_en: 'lineo-en', sira: 1,
+}
+const MODEL: SatirVerisi = {
+  ...TEMEL, id: uuid(5), aile_id: uuid(4), sku: 'VRT-1', ad_tr: 'M1', ad_en: 'M1', slug_tr: 'm1-tr', slug_en: 'm1-en', teknik: {}, teklif_modu: true,
+}
+const GORSEL: SatirVerisi = { ...TEMEL, id: uuid(6), model_id: uuid(5), yol: 'https://medya.venthub.com.tr/a.jpg', foto_turu: 'model', sira: 1 }
+const OZELLIK_GRUP: SatirVerisi = { ...TEMEL, id: uuid(7), kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1 }
+const OZELLIK: SatirVerisi = { ...TEMEL, id: uuid(8), anahtar: 'debi_m3h', etiket_tr: 'Debi', etiket_en: 'Airflow', grup: 'performans', sira: 1 }
+const OZELLIK_DEGER: SatirVerisi = { ...TEMEL, id: uuid(9), ozellik_id: uuid(8), kod: 'a', etiket_tr: 'A', etiket_en: 'A', sira: 1 }
+const ALAN: SatirVerisi = {
+  ...TEMEL, id: uuid(10), kume_id: null, kod: 'mutfak', sira: 1, ad_tr: 'Mutfak', ad_en: 'Kitchen', adres_tr: '/tr/uygulama-alanlari/mutfak', adres_en: '/en/applications/mutfak',
+}
+const BAGLANTI: SatirVerisi = { ...TEMEL, id: uuid(11), aile_id: uuid(4), alan_id: uuid(10) }
+
+type Tablolar = Record<string, SatirVerisi[]>
+const temelTablolar = (): Tablolar => ({
+  katalog_kategori: [KATEGORI],
+  katalog_marka: [MARKA],
+  katalog_ust_aile: [UST_AILE],
+  katalog_aile: [AILE],
+  katalog_model: [MODEL],
+  katalog_model_gorsel: [GORSEL],
+  katalog_ozellik_grup: [OZELLIK_GRUP],
+  katalog_ozellik: [OZELLIK],
+  katalog_ozellik_deger: [OZELLIK_DEGER],
+  uygulama_alani: [ALAN],
+  katalog_aile_uygulama: [BAGLANTI],
+})
+
+const depo = sahteNextOnbellegi()
+let tablolar: Tablolar
+let sahte: SahteVeritabani
+
+function veritabaniKur(rpcler?: Parameters<typeof sahteVeritabani>[0]['rpcler']): void {
+  sahte = sahteVeritabani({ tablolar, ...(rpcler === undefined ? {} : { rpcler }) })
+}
+
+beforeEach(() => {
+  depo.temizle()
+  tablolar = temelTablolar()
+  veritabaniKur()
+  sunucuIstemcisi.mockReset()
+  sunucuIstemcisi.mockImplementation(async () => sahte.istemci)
+  okumaIstemcisi.mockReset()
+  okumaIstemcisi.mockImplementation(() => sahte.istemci)
+})
+afterAll(() => depo.sok())
+
+const ikiDil = (uret: (dil: Dil) => string[]): string[] => DILLER.flatMap(uret)
+
+interface Yukleyici {
+  ad: string
+  cagir(): Promise<unknown>
+  /** Yükleyicinin taşıması gereken etiketlerin TAMAMI (elle yazılmış beklenti). */
+  etiketler: string[]
+  /** Yükleyicinin okuduğu her tablo ve o tablonun bu okumayla ilgili satırı (webhook kaydı olarak). */
+  olaylar: ReadonlyArray<{ tablo: string; kayit: SatirVerisi }>
+  /** Etiketlerin kapsaması gereken diller. */
+  diller: readonly Dil[]
+}
+
+const YUKLEYICILER: Yukleyici[] = [
+  {
+    ad: 'kategoriAgaciYukle',
+    cagir: () => yukleyici.kategoriAgaciYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'kategori')]),
+    olaylar: [{ tablo: 'katalog_kategori', kayit: KATEGORI }],
+    diller: DILLER,
+  },
+  {
+    ad: 'kategoriYukle',
+    cagir: () => yukleyici.kategoriYukle('fanlar', 'tr'),
+    etiketler: [etiket.sayfa(K, 'tr', '/tr/urunler/fanlar')],
+    olaylar: [{ tablo: 'katalog_kategori', kayit: KATEGORI }],
+    diller: ['tr'],
+  },
+  {
+    // EN satırları: tek dilli yükleyicinin İngilizce kolonu ve etiketi (`/en/products/...`). Yalnız TR satırı olsaydı
+    // EN etiketini bozan mutant sağ kalırdı (N1).
+    ad: 'kategoriYukle (en)',
+    cagir: () => yukleyici.kategoriYukle('fans', 'en'),
+    etiketler: [etiket.sayfa(K, 'en', '/en/products/fans')],
+    olaylar: [{ tablo: 'katalog_kategori', kayit: KATEGORI }],
+    diller: ['en'],
+  },
+  {
+    ad: 'markaListesiYukle',
+    cagir: () => yukleyici.markaListesiYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'marka')]),
+    olaylar: [{ tablo: 'katalog_marka', kayit: MARKA }],
+    diller: DILLER,
+  },
+  {
+    ad: 'markaYukle',
+    cagir: () => yukleyici.markaYukle('vortice'),
+    etiketler: [etiket.sayfa(K, 'tr', '/tr/markalar/vortice'), etiket.sayfa(K, 'en', '/en/brands/vortice')],
+    olaylar: [{ tablo: 'katalog_marka', kayit: MARKA }],
+    diller: DILLER,
+  },
+  {
+    ad: 'aileYukle',
+    cagir: () => yukleyici.aileYukle('lineo-tr', 'tr'),
+    etiketler: [etiket.sayfa(K, 'tr', '/tr/urunler/lineo-tr')],
+    olaylar: [{ tablo: 'katalog_aile', kayit: AILE }],
+    diller: ['tr'],
+  },
+  {
+    ad: 'aileYukle (en)',
+    cagir: () => yukleyici.aileYukle('lineo-en', 'en'),
+    etiketler: [etiket.sayfa(K, 'en', '/en/products/lineo-en')],
+    olaylar: [{ tablo: 'katalog_aile', kayit: AILE }],
+    diller: ['en'],
+  },
+  {
+    ad: 'aileModelleriYukle',
+    cagir: () => yukleyici.aileModelleriYukle(uuid(4)),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'urun')]),
+    olaylar: [{ tablo: 'katalog_model', kayit: MODEL }],
+    diller: DILLER,
+  },
+  {
+    ad: 'ustAileYukle',
+    cagir: () => yukleyici.ustAileYukle('lineo-serisi', 'tr'),
+    etiketler: [etiket.sayfa(K, 'tr', '/tr/urunler/lineo-serisi')],
+    olaylar: [{ tablo: 'katalog_ust_aile', kayit: UST_AILE }],
+    diller: ['tr'],
+  },
+  {
+    ad: 'ustAileYukle (en)',
+    cagir: () => yukleyici.ustAileYukle('lineo-range', 'en'),
+    etiketler: [etiket.sayfa(K, 'en', '/en/products/lineo-range')],
+    olaylar: [{ tablo: 'katalog_ust_aile', kayit: UST_AILE }],
+    diller: ['en'],
+  },
+  {
+    ad: 'ustAileSerileriYukle',
+    cagir: () => yukleyici.ustAileSerileriYukle(uuid(3)),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile')]),
+    olaylar: [{ tablo: 'katalog_aile', kayit: AILE }],
+    diller: DILLER,
+  },
+  {
+    // SKU ile okuma sayfa adresini bilmez: katalog_model olayının HER ZAMAN çektiği liste etiketini taşır (fazla tazeler, bayat kalmaz).
+    ad: 'modelYukle',
+    cagir: () => yukleyici.modelYukle('VRT-1'),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'urun')]),
+    olaylar: [{ tablo: 'katalog_model', kayit: MODEL }],
+    diller: DILLER,
+  },
+  {
+    ad: 'modelAdresiyleYukle',
+    cagir: () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr'),
+    etiketler: [etiket.sayfa(K, 'tr', '/tr/urunler/m1-tr-p-vrt-1')],
+    olaylar: [{ tablo: 'katalog_model', kayit: MODEL }],
+    diller: ['tr'],
+  },
+  {
+    ad: 'modelAdresiyleYukle (en)',
+    cagir: () => yukleyici.modelAdresiyleYukle('m1-en-p-vrt-1', 'en'),
+    etiketler: [etiket.sayfa(K, 'en', '/en/products/m1-en-p-vrt-1')],
+    olaylar: [{ tablo: 'katalog_model', kayit: MODEL }],
+    diller: ['en'],
+  },
+  {
+    // Çocuk okuma: ebeveyn satırın kimliğiyle ve kimliksiz GENİŞ etiketle (UUID olmayan FK geniş etiket çeker).
+    ad: 'modelGorselleriYukle',
+    cagir: () => yukleyici.modelGorselleriYukle(uuid(5)),
+    etiketler: ikiDil((d) => [etiket.gorsel(K, d, uuid(5)), etiket.gorsel(K, d)]),
+    olaylar: [{ tablo: 'katalog_model_gorsel', kayit: GORSEL }],
+    diller: DILLER,
+  },
+  {
+    ad: 'ozellikSozlugunuYukle',
+    cagir: () => yukleyici.ozellikSozlugunuYukle(),
+    etiketler: ikiDil((d) => [etiket.ozellik(K, d)]),
+    olaylar: [
+      { tablo: 'katalog_ozellik_grup', kayit: OZELLIK_GRUP },
+      { tablo: 'katalog_ozellik', kayit: OZELLIK },
+      { tablo: 'katalog_ozellik_deger', kayit: OZELLIK_DEGER },
+    ],
+    diller: DILLER,
+  },
+  {
+    ad: 'uygulamaAlanlariYukle',
+    cagir: () => yukleyici.uygulamaAlanlariYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'uygulama')]),
+    olaylar: [{ tablo: 'uygulama_alani', kayit: ALAN }],
+    diller: DILLER,
+  },
+  {
+    ad: 'aileUygulamaAlanlariYukle',
+    cagir: () => yukleyici.aileUygulamaAlanlariYukle(uuid(4)),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'uygulama')]),
+    olaylar: [
+      { tablo: 'katalog_aile_uygulama', kayit: BAGLANTI },
+      { tablo: 'uygulama_alani', kayit: ALAN },
+    ],
+    diller: DILLER,
+  },
+]
+
+function olay(tur: OlayTuru, tablo: string, kayit: SatirVerisi, eski: SatirVerisi = kayit): WebhookOlayi {
+  return { type: tur, table: tablo, record: tur === 'DELETE' ? null : kayit, old_record: tur === 'INSERT' ? null : eski }
+}
+
+function olayEtiketleri(o: WebhookOlayi): string[] {
+  const karar = tazelemeKarari(o)
+  if (karar.sonuc !== 'tazele') throw new Error(`${o.table}: ${karar.sonuc}`)
+  return karar.etiketler.map((e) => e.etiket)
+}
+
+const sirali = (liste: readonly string[]): string[] => [...liste].sort()
+
+describe('A. kalıcı önbellek: her katalog yükleyicisi yazar, ikinci çağrı (başka istek) veritabanına gitmez', () => {
+  it.each(YUKLEYICILER)('$ad', async ({ cagir }) => {
+    const ilk = await cagir()
+    expect(depo.yazimlar).toHaveLength(1)
+    const sorgu = sahte.cagrilar.length
+    expect(sorgu).toBeGreaterThan(0)
+    expect(await cagir()).toEqual(ilk)
+    expect(sahte.cagrilar).toHaveLength(sorgu)
+    expect(depo.yazimlar).toHaveLength(1)
+  })
+})
+
+describe('B. etiketler: kiracı, dil, alan ve kimlik (kural 12)', () => {
+  it.each(YUKLEYICILER)('$ad: etiket kümesi beklenenle tam eşleşir', async ({ cagir, etiketler }) => {
+    await cagir()
+    expect(sirali(depo.yazimlar[0]?.etiketler ?? [])).toEqual(sirali(etiketler))
+  })
+
+  it.each(YUKLEYICILER)('$ad: her etiket çözülür, kiracısı vitrin kiracısıdır, dili kapsanan dillerdendir; fiyat ve satış kipi etiketi yoktur', async ({ cagir, diller }) => {
+    await cagir()
+    const cozulen = (depo.yazimlar[0]?.etiketler ?? []).map((e) => etiketCoz(e))
+    expect(cozulen.length).toBeGreaterThan(0)
+    for (const parca of cozulen) {
+      expect(parca).not.toBeNull()
+      expect(parca?.kiraciId).toBe(K)
+      expect(diller).toContain(parca?.dil)
+      expect(['fiyat', 'satis-kipi', 'stok']).not.toContain(parca?.alan)
+    }
+    expect(new Set(cozulen.map((p) => p?.dil))).toEqual(new Set(diller))
+  })
+
+  it.each(YUKLEYICILER)('$ad: önbellek anahtarı vitrin kiracısını ve kapsadığı dilleri taşır', async ({ cagir, diller }) => {
+    await cagir()
+    const ham = depo.yazimlar[0]?.ham ?? ''
+    expect(ham).toContain(K)
+    expect(ham).toContain(diller.join('+'))
+  })
+
+  it('girdi ömrü emniyet kemeridir: 24 saat', async () => {
+    await yukleyici.kategoriAgaciYukle()
+    expect(depo.yazimlar.map((y) => y.revalidate)).toEqual([86400])
+  })
+})
+
+describe('C. tablo -> etiket: yükleyicinin okuduğu her tablonun olayı onun etiketini çeker (gerçek tazelemeKarari)', () => {
+  it.each(YUKLEYICILER)('$ad', async ({ cagir, olaylar, diller }) => {
+    await cagir()
+    // Okunan tablolar yükleyici çalıştırılarak bulunur: tabloya bakan yeni bir sorgu eklenirse bu test onun olayını da ister.
+    const okunan = [...new Set(sahte.cagrilar.map((c) => c.tablo))].sort()
+    expect(okunan).toEqual([...new Set(olaylar.map((o) => o.tablo))].sort())
+
+    const yazilan = depo.yazimlar[0]?.etiketler ?? []
+    for (const { tablo, kayit } of olaylar) {
+      for (const tur of ['INSERT', 'UPDATE', 'DELETE'] as const) {
+        const cekilen = olayEtiketleri(olay(tur, tablo, kayit))
+        for (const dil of diller) {
+          const bu = cekilen.filter((e) => etiketCoz(e)?.dil === dil)
+          expect(bu.some((e) => yazilan.includes(e)), `${tablo} ${tur} (${dil}) yükleyicinin etiketini çekmiyor`).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('negatif kontrol: başka tablonun olayı bu yükleyicinin etiketini çekmez (kesişim ayırt edicidir)', async () => {
+    await yukleyici.markaListesiYukle()
+    const yazilan = depo.yazimlar[0]?.etiketler ?? []
+    const cekilen = olayEtiketleri(olay('UPDATE', 'katalog_kategori', KATEGORI))
+    expect(cekilen.some((e) => yazilan.includes(e))).toBe(false)
+  })
+})
+
+describe('D. uçtan uca: webhook olayı geçersiz kılınca sayfa yeni veriyi okur', () => {
+  it('kategori: olay gelmeden önbellekten eski ad, olaydan sonra yeni ad', async () => {
+    expect((await yukleyici.kategoriYukle('fanlar', 'tr'))?.ad_tr).toBe('Fanlar')
+    const yeni = { ...KATEGORI, ad_tr: 'Havalandırma Fanları' }
+    tablolar.katalog_kategori = [yeni]
+
+    expect((await yukleyici.kategoriYukle('fanlar', 'tr'))?.ad_tr).toBe('Fanlar')
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_kategori', yeni, KATEGORI)))).toBe(1)
+    expect((await yukleyici.kategoriYukle('fanlar', 'tr'))?.ad_tr).toBe('Havalandırma Fanları')
+  })
+
+  it('bulunamayan sayfa (null) önbelleklenir; satırın INSERT olayı onu düşürür ve sayfa görünür', async () => {
+    tablolar.katalog_kategori = []
+    expect(await yukleyici.kategoriYukle('fanlar', 'tr')).toBeNull()
+    tablolar.katalog_kategori = [KATEGORI]
+    expect(await yukleyici.kategoriYukle('fanlar', 'tr')).toBeNull()
+    expect(depo.gecersizKil(olayEtiketleri(olay('INSERT', 'katalog_kategori', KATEGORI)))).toBe(1)
+    expect(await yukleyici.kategoriYukle('fanlar', 'tr')).toMatchObject({ id: uuid(1) })
+  })
+
+  it('slug değişimi: eski adresin girdisi de düşer (UPDATE eski adresi etiketler)', async () => {
+    expect(await yukleyici.kategoriYukle('fanlar', 'tr')).toMatchObject({ id: uuid(1) })
+    const yeni = { ...KATEGORI, slug_tr: 'fan-sistemleri' }
+    tablolar.katalog_kategori = [yeni]
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_kategori', yeni, KATEGORI)))).toBe(1)
+    expect(await yukleyici.kategoriYukle('fanlar', 'tr')).toBeNull()
+    expect(await yukleyici.kategoriYukle('fan-sistemleri', 'tr')).toMatchObject({ id: uuid(1) })
+  })
+
+  it('liste: yeni marka eklenince marka listesi yenilenir', async () => {
+    expect(await yukleyici.markaListesiYukle()).toHaveLength(1)
+    const yeni = { ...MARKA, id: uuid(20), kod: 'sodeca', slug: 'sodeca', ad: 'Sodeca', sira: 2 }
+    tablolar.katalog_marka = [MARKA, yeni]
+    expect(await yukleyici.markaListesiYukle()).toHaveLength(1)
+    depo.gecersizKil(olayEtiketleri(olay('INSERT', 'katalog_marka', yeni)))
+    expect(await yukleyici.markaListesiYukle()).toHaveLength(2)
+  })
+
+  it('çocuk satır: model görseli olayı yalnız o modelin galerisini düşürür, başka modelinkini değil', async () => {
+    const baskaModel = uuid(30)
+    tablolar.katalog_model_gorsel = [GORSEL, { ...GORSEL, id: uuid(31), model_id: baskaModel, sira: 1 }]
+    expect(await yukleyici.modelGorselleriYukle(uuid(5))).toHaveLength(1)
+    expect(await yukleyici.modelGorselleriYukle(baskaModel)).toHaveLength(1)
+
+    const yeni = { ...GORSEL, id: uuid(32), sira: 2 }
+    tablolar.katalog_model_gorsel = [GORSEL, yeni, { ...GORSEL, id: uuid(31), model_id: baskaModel, sira: 1 }]
+    const cekilen = olayEtiketleri(olay('INSERT', 'katalog_model_gorsel', yeni))
+    expect(cekilen).toContain(etiket.gorsel(K, 'tr', uuid(5)))
+    depo.gecersizKil(cekilen)
+    expect(await yukleyici.modelGorselleriYukle(uuid(5))).toHaveLength(2)
+    const sorgu = sahte.cagrilar.length
+    expect(await yukleyici.modelGorselleriYukle(baskaModel)).toHaveLength(1)
+    expect(sahte.cagrilar).toHaveLength(sorgu)
+  })
+
+  it('özellik sözlüğü: üç tablodan birindeki değişim sözlüğü yeniler', async () => {
+    expect((await yukleyici.ozellikSozlugunuYukle()).ozellikler).toHaveLength(1)
+    const yeni = { ...OZELLIK, id: uuid(40), anahtar: 'guc_w', etiket_tr: 'Güç', etiket_en: 'Power', sira: 2 }
+    tablolar.katalog_ozellik = [OZELLIK, yeni]
+    depo.gecersizKil(olayEtiketleri(olay('INSERT', 'katalog_ozellik', yeni)))
+    expect((await yukleyici.ozellikSozlugunuYukle()).ozellikler).toHaveLength(2)
+  })
+
+  it('dil ayrımı: Türkçe etiketin düşmesi İngilizce girdiyi düşürmez', async () => {
+    await yukleyici.kategoriYukle('fanlar', 'tr')
+    await yukleyici.kategoriYukle('fans', 'en')
+    expect(depo.yazimlar).toHaveLength(2)
+    expect(depo.gecersizKil([etiket.sayfa(K, 'tr', '/tr/urunler/fanlar')])).toBe(1)
+    const sorgu = sahte.cagrilar.length
+    await yukleyici.kategoriYukle('fans', 'en')
+    expect(sahte.cagrilar).toHaveLength(sorgu)
+    await yukleyici.kategoriYukle('fanlar', 'tr')
+    expect(sahte.cagrilar).toHaveLength(sorgu + 1)
+  })
+
+  it('kiracı ayrımı: başka kiracının olayı bu kiracının girdisini düşürmez', async () => {
+    await yukleyici.kategoriYukle('fanlar', 'tr')
+    await yukleyici.markaListesiYukle()
+    const baskasi = olayEtiketleri(olay('UPDATE', 'katalog_kategori', { ...KATEGORI, tenant_id: BASKA_KIRACI }))
+    expect(baskasi.every((e) => etiketCoz(e)?.kiraciId === BASKA_KIRACI)).toBe(true)
+    expect(depo.gecersizKil(baskasi)).toBe(0)
+  })
+
+  it('başka sayfanın olayı bu sayfanın girdisini düşürmez (sayfa etiketi satırın kendi adresidir)', async () => {
+    await yukleyici.kategoriYukle('fanlar', 'tr')
+    const baskaKategori = { ...KATEGORI, id: uuid(50), kod: 'iklimlendirme', slug_tr: 'iklimlendirme', slug_en: 'hvac' }
+    // Kategori olayı `liste kategori` etiketini de çeker; tek kayıt okuması onu taşımaz.
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_kategori', baskaKategori)))).toBe(0)
+  })
+})
+
+describe('E. hata yolları ve önbelleğe GİRMEYENLER', () => {
+  it('veritabanı hatası önbelleğe yazılmaz: hata yükselir, düzelince sağlam sonuç okunur ve yazılır', async () => {
+    sahte = sahteVeritabani({ tablolar, hatalar: { katalog_kategori: { message: 'koptu', code: '08006' } } })
+    await expect(yukleyici.kategoriAgaciYukle()).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_kategori', kod: '08006' })
+    await expect(yukleyici.kategoriYukle('fanlar', 'tr')).rejects.toMatchObject({ name: 'KatalogOkumaHatasi' })
+    expect(depo.yazimlar).toHaveLength(0)
+
+    veritabaniKur()
+    expect(await yukleyici.kategoriAgaciYukle()).toHaveLength(1)
+    expect(depo.yazimlar).toHaveLength(1)
+  })
+
+  it('okuma istemcisi kurulamazsa (ortam eksik) hata yükselir ve bir şey yazılmaz', async () => {
+    okumaIstemcisi.mockImplementation(() => {
+      throw new Error('Supabase ortam değişkeni eksik: NEXT_PUBLIC_SUPABASE_URL')
+    })
+    await expect(yukleyici.markaListesiYukle()).rejects.toThrow('NEXT_PUBLIC_SUPABASE_URL')
+    expect(depo.yazimlar).toHaveLength(0)
+  })
+
+  it('kural dışı slug önbellek girdisi açmaz: önbelleksiz okunur (null), her çağrıda sorgu atılır', async () => {
+    expect(await yukleyici.kategoriYukle('Büyük Harf', 'tr')).toBeNull()
+    expect(await yukleyici.kategoriYukle('Büyük Harf', 'tr')).toBeNull()
+    expect(await yukleyici.aileYukle('../etc/passwd', 'en')).toBeNull()
+    expect(depo.yazimlar).toHaveLength(0)
+    expect(depo.okumaSayisi()).toBe(0)
+    expect(sahte.cagrilar).toHaveLength(3)
+  })
+
+  it('kanonik olmayan model adresi sorgu atmaz ve girdi açmaz', async () => {
+    expect(await yukleyici.modelAdresiyleYukle('m1-tr', 'tr')).toBeNull()
+    expect(depo.yazimlar).toHaveLength(0)
+    expect(sahte.cagrilar).toHaveLength(0)
+  })
+
+  it('FİYAT önbelleğe girmez: her istekte RPC atılır, depoya ne yazılır ne sorulur (oturuma bağlı sonuç paylaşılmaz)', async () => {
+    veritabaniKur({ vitrin_fiyat: () => ({ data: [{ model_id: uuid(5), net: 1000, brut: 1200, para_birimi: 'TRY' }], error: null }) })
+    const ilk = await yukleyici.modelFiyatiYukle(uuid(5))
+    const ikinci = await yukleyici.modelFiyatiYukle(uuid(5))
+    const toplu = await yukleyici.vitrinFiyatlariYukle([uuid(5)])
+    expect(ilk).toEqual({ durum: 'fiyat', net: 1000, brut: 1200, para: 'TRY' })
+    expect(ikinci).toEqual(ilk)
+    expect(toplu.get(uuid(5))).toEqual(ilk)
+    // `React.cache` vitest'te sürmez (her çağrı yeniden çalışır): üç çağrı, üç RPC. Kalıcı önbellek olsaydı biri yeterdi.
+    expect(sahte.rpcCagrilari).toHaveLength(3)
+    expect(depo.yazimlar).toHaveLength(0)
+    expect(depo.okumaSayisi()).toBe(0)
+  })
+
+  it('fiyat çerezli sunucu istemcisiyle, katalog çerezsiz okuma istemcisiyle okunur: çerezli istemci önbelleğe sızmaz', async () => {
+    veritabaniKur({ vitrin_fiyat: () => ({ data: [], error: null }) })
+    await Promise.all(YUKLEYICILER.map((y) => y.cagir()))
+    expect(sunucuIstemcisi).not.toHaveBeenCalled()
+    expect(okumaIstemcisi).toHaveBeenCalled()
+    expect(depo.yazimlar).toHaveLength(YUKLEYICILER.length)
+
+    await yukleyici.modelFiyatiYukle(uuid(5))
+    expect(sunucuIstemcisi).toHaveBeenCalledTimes(1)
+    expect(depo.yazimlar).toHaveLength(YUKLEYICILER.length)
+  })
+})

@@ -424,6 +424,87 @@ kaynağın varlığını doğruluyor.
 - **Aile slug'ı her tetikte ayrı SELECT ile çözülüyor** (N+1). Mevcut desen; hacim artarsa
   toplu çözüm gerekir.
 
+## 5. Yeni site (`apps/site`) — katalog okumaları ve etiketle tazeleme (URN-193, 14 Aralık 2026)
+
+§3 eski sitenin (`src/`, canlı) tablosudur: webhook yolu ve `unstable_cache` etiketi tazeler. **Yeni site (Next 16.5.1, plan
+`docs/plans/yeni-site-ortak-temel-2026-12-10.md` §2.11) yalnız ETİKETLE tazelenir** ve §3'teki ana kural burada da geçerlidir:
+`revalidateTag` yalnız o etiketi taşıyan önbellekli bir okuma varsa iş görür (yukarıdaki `familyTag` dersi). Etiketi YAZAN taraf
+`apps/site/lib/tazeleme/esleme.ts` (tablo → etiket), OKUYAN taraf `apps/site/lib/services/katalog/yukleyici.ts`; ikisi de etiketi
+`lib/tazeleme/etiket.ts` kurucularıyla üretir, elle birleştirmez.
+
+### 5.1 Önbellek API'si ve kurallar
+
+- **API: `unstable_cache` (`next/cache`).** `'use cache'` bu projede KAPALI: Next 16.5.1 onu `cacheComponents` (`experimental.useCache`)
+  bayrağına bağlar, `apps/site/next.config.ts` ikisini de açmaz ve açmak tüm sitenin üretim modelini değiştirir. Eski sitenin kalıbı
+  (`unstable_cache(fn, [anahtar…], { tags, revalidate })()`, her çağrıda kurulan sarmal) izlenir.
+- **Tek yer:** `lib/services/katalog/onbellek.ts` `katalogOnbellegi()`; yalnız `yukleyici.ts` çağırır, servisler (DI, kural 2) önbelleği
+  bilmez. İki katman: dışta `React.cache` (bir render içinde tekilleştirir), içte `unstable_cache` (istekler arası kalır).
+- **Anahtar ve etiketlerde kiracı ve dil vardır (kural 12).** Anahtar: `['vh-katalog', ad, kiracı, diller, …girdiler]`. Tek dilli okuma
+  (slug dile göre kolon seçer) yalnız kendi dilinin etiketini taşır; iki dilin kolonlarını birlikte getiren okuma iki dilin etiketini
+  taşır ve anahtarında `tr+en` yazar. **Kiracı tek kaynaktan gelir:** `lib/tazeleme/kiraci.ts` `VITRIN_KIRACI_ID` (kapı:
+  `kiraci-kaynak.test.ts`; sabit UUID, ortam değişkeni ya da başka kiracı kaynağı kırmızı verir). `VITRIN_KIRACI_ID` ile RLS'in
+  `jwt_tenant_id()` değerinin eşitliğini ölçen kapı YOKTUR (`kiraci.ts` notu); Faz 2'de kiracı çözülünce yükleyicilere argüman olur.
+- **Hata önbelleğe YAZILMAZ** (`unstable_cache` fırlatan okumayı yazmaz; hata yükselir, sonraki çağrı yeniden okur). Boş sonuç (`null`,
+  `[]`) yazılır; o satırın INSERT'ü sayfa etiketini zaten çeker. Kural dışı slug ya da etiketi üretilemeyen girdi (UUID olmayan kiracı)
+  önbelleksiz okunur: çöp slug ile sınırsız girdi açılamaz.
+- **Yalnız çerezsiz okuma istemcisi** (`supabaseOkumaIstemcisi`) önbelleğe girer; `unstable_cache` içinde `cookies()` zaten reddedilir.
+- **FİYAT önbelleksizdir** (INV-FIYAT-SIZINTI-3 / §2): oturuma bağlı sonuç (kademeli, bayi fiyatı) kullanıcılar arasında paylaşılırdı.
+  `fiyat.ts` ve `fiyatlariAnahtarlaYukle` yalnız `React.cache` kullanır (bir istekle sınırlı), çerezli sunucu istemcisiyle okur. Kapı:
+  `yukleyici.test.ts` (kaynak: fiyat sarmalı `katalogOnbellegi`, `unstable_cache`, `etiket.*` içermez), `yukleyici.tazeleme.test.ts` E
+  (üç fiyat çağrısı üç RPC, depoya yazım ve okuma 0), `guvenlik.test.ts`.
+- **Emniyet kemeri:** veri girdisi `revalidate: 86400` (24 saat, eski sitenin ALT-187 değeri). Sayfa ISR'si (`revalidate = 86400`) ile
+  birleşince webhook düşerse en kötü bayatlık yaklaşık **48 saattir** (ISR yeniden üretim anında 24 saate kadar eski veri girdisini
+  okuyabilir ve ürettiği sayfa 24 saat daha sunulur).
+
+### 5.2 Alan → yükleyici → etiket (14 katalog yükleyicisi, `lib/services/katalog/yukleyici.ts`)
+
+Etiketler `esleme.ts` tablo → etiket eşlemesinden çıkarılmıştır; bu tablo yazım tarihlidir (14 Aralık 2026, satırlar `1ef2623f8`),
+kaynak `esleme.ts` ve `yukleyici.ts`tir. "Çeken olaylar" `esleme.ts`te o etiketi üreten tablolardır.
+
+| Etiket alanı | Yükleyici (`yukleyici.ts` satır) | Servis → okuduğu tablo | Taşıdığı etiket | Çeken olaylar (tablo) |
+|---|---|---|---|---|
+| `liste` | `kategoriAgaciYukle` (71) | `kategoriAgaci` → `katalog_kategori` | `liste(kategori)`, tr+en | `katalog_kategori`, `katalog_kategori_baglanti`, `katalog_kategori_aile_baglanti` |
+| `sayfa` | `kategoriYukle(slug, dil)` (82) | `kategoriGetir` → `katalog_kategori` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_kategori` |
+| `liste` | `markaListesiYukle` (93) | `markaListesi` → `katalog_marka` | `liste(marka)`, tr+en | `katalog_marka` |
+| `sayfa` | `markaYukle(slug)` (105) | `markaGetir` → `katalog_marka` | `sayfa(/tr/markalar/<m>)` + `sayfa(/en/brands/<m>)` | `katalog_marka` |
+| `sayfa` | `aileYukle(slug, dil)` (116) | `aileGetir` → `katalog_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_aile` |
+| `liste` | `aileModelleriYukle(aileId)` (128) | `aileModelleri` → `katalog_model` | `liste(urun)`, tr+en | `katalog_model`, `katalog_model_gorsel`, `katalog_model_kademe` |
+| `sayfa` | `ustAileYukle(slug, dil)` (140) | `ustAileGetir` → `katalog_ust_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_ust_aile` |
+| `liste` | `ustAileSerileriYukle(ustAileId)` (152) | `ustAileSerileri` → `katalog_aile` | `liste(aile)`, tr+en | `katalog_aile`, `katalog_kategori_aile_baglanti`, `katalog_aile_uygulama`, `icerik_yazi_aile` |
+| `liste` | `modelYukle(sku)` (164) | `modelGetir` → `katalog_model` | `liste(urun)`, tr+en (SKU okuması sayfa adresini bilmez: fazla tazeler, bayat bırakmaz) | `katalog_model`, `katalog_model_gorsel`, `katalog_model_kademe` |
+| `sayfa` | `modelAdresiyleYukle(parca, dil)` (176) | `modelAdresiylaGetir` → `katalog_model` | `sayfa(<dil>/urunler/<slug>-p-<sku>)`, tek dil | `katalog_model` |
+| `gorsel` | `modelGorselleriYukle(modelId)` (192) | `modelGorselleri` → `katalog_model_gorsel` | `gorsel(<modelId>)` + kimliksiz geniş `gorsel`, tr+en | `katalog_model_gorsel` |
+| `ozellik` | `ozellikSozlugunuYukle` (203) | `ozellikSozlugu` → `katalog_ozellik_grup`, `katalog_ozellik`, `katalog_ozellik_deger` | `ozellik`, tr+en | aynı üç tablo |
+| `liste` | `uygulamaAlanlariYukle` (214) | `uygulamaAlanlari` → `uygulama_alani` | `liste(uygulama)`, tr+en | `uygulama_alani`, `uygulama_mahal`, `katalog_aile_uygulama`, `uygulama_kumesi`, `uygulama_bolumu`, `uygulama_bolum_kalemi`, `uygulama_mahal_parca` |
+| `liste` | `aileUygulamaAlanlariYukle(aileId)` (226) | `aileUygulamaAlanlari` → `katalog_aile_uygulama`, `uygulama_alani` | `liste(uygulama)`, tr+en | yukarıdaki satırla aynı |
+
+Bu dilimde BAĞLANMAYAN etiket alanları (`lib/tazeleme/bekleme.ts` listesinde durur, eşlik testi `esleme.eslik.test.ts` her birini ayrıca
+gösterir):
+
+| Etiket alanı | Durum |
+|---|---|
+| `fiyat` | Önbelleğe GİRMEZ (yukarıda, INV-FIYAT-SIZINTI-3). Etiket emniyet olarak çekilir, alan bu yüzden listede kalır. |
+| `stok` | Tazeleme tetiği ALT-301 (K19 Adım B): kullanılabilir stok (fiziki − aktif rezerv) var/yok geçişinde, bekliyor. Yalnız `stok_adedi` ya da `stok_hareket` geçişi yetmez: rezerv ödemede alınır, fiziki çıkış sevkte yazılır (ALT-302 çürütmesi); tablo ve tetikleri Adım B planı belirler. Vitrin sayıyı değil evet/hayır RPC'sini okur (`yeni-site-standard.md` Y23). Okuma servisi de yok (anon GRANT'i yok); tüketici bugünkü yazma yoluna özel yazılmaz, `esleme.ts` eşlemesine bağlanır. |
+| `kademe`, `sss`, `vitrin-ayari` | Okuma servisi yok (kolon izin listesi, tip ve servis yazılmadı), ayrı kart. Tabloların anon SELECT'i ve politikası M1'de var. |
+| `satis-kipi` | Tüketicisi bu kartta yazılmadı; önbelleğe girip girmeyeceği ayrı karardır. |
+| `yasal`, `sitemap` | Tüketici sonraki dalgada: yasal metin sayfaları Dalga 3, site haritası Dalga 4. |
+
+### 5.3 Webhook tetikleri ve kapılar
+
+- **Katalog tablolarının webhook TETİKLERİ katalog M3 migration'ına bağlıdır ve bekliyor** (`esleme.ts` başı, katalog şema taslağı §6).
+  O güne dek canlıda katalog olayı gelmez: yeni sitenin tek tazelemesi emniyet kemeridir (§5.1, yaklaşık 48 saat). §3'ün "her tablonun
+  tetiği ve handler dalı" kuralı yeni site için `esleme.ts` (handler tarafı) + M3 (tetik tarafı) çiftidir; ikisinden biri eksik
+  olduğu sürece vitrin tabloları için §3'ün garantisi YOKTUR.
+- **Kapılar (`apps/site`):** `lib/tazeleme/esleme.eslik.test.ts` (sayfa → tablo → etiket → sayfa; her alan bir tablodan üretilir;
+  AST ile tüketen okuma taraması: tüketicisi olan alan bekleme listesinde durursa, olmayan alan listede değilse kırmızı);
+  `lib/services/katalog/yukleyici.tazeleme.test.ts` (yükleyicinin etiketi ile gerçek `tazelemeKarari` çıktısının kesişimi, olay
+  gelince sayfanın yeni veriyi okuması, kiracı ve dil ayrımı, hata ve fiyat yolları); `onbellek.test.ts` (anahtar, etiket, hata
+  önbelleğe yazılmaz); `kiraci-kaynak.test.ts` (kiracı tek kaynak); `guvenlik.test.ts` (`next/cache` yalnız `onbellek.ts`te).
+- **Ölçülmemiş (dürüstçe):** `unstable_cache` içindeki varsayılan no-store fetch'in sayfayı dinamikleştirmediği Next 16.5.1 kaynağı
+  okunarak doğrulandı (`dynamic-rendering.js` `markCurrentScopeAsDynamic`: `unstable-cache` kapsamında etkisiz), `next build` ile
+  ölçülmedi (kanıt CI imajı/önizleme). `revalidateTag(t, 'max')` profilinin bayat sunması testte taklit edilmez; yalnız anlık düşme
+  (`{ expire: 0 }`) vardır.
+
 ---
 
 > v1.0 · 2026-08-15 · Bu cetvelin doğuş sebebi ölçülmüş bir olaydır, teorik bir tercih değil:

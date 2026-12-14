@@ -10,9 +10,11 @@ export interface HazirlikBagimliliklari {
 }
 
 /**
- * Derleme anında katalog hazır mı? Sayfa gövdesi her adres için veritabanından okur. Ortam değişkeni yoksa (CI hızlı işi ve
- * tarayıcı işi değişkensiz derler) ya da katalog tabloları o ortamda okunamıyorsa (imaj işi PR'da canlı değişkenle derler;
- * migration henüz uygulanmamış olabilir) 2668 önceden üretim sayfasının tamamı hata verir ve derleme düşer.
+ * Derleme anında katalog hazır mı? Sayfa gövdesi her adres için veritabanından okur. Ortam değişkeni yoksa (yerel derleme) ya da
+ * katalog okunamıyorsa (CI hızlı işi ve tarayıcı işi ALT-290'dan beri sahte 127.0.0.1 adresiyle derler, okuma 'fetch failed' ile
+ * düşer; imaj işi PR'da canlı değişkenle derler ve migration henüz uygulanmamış olabilir) önceden üretilecek 2668 sayfanın
+ * hepsi hata verir ve derleme düşer. Sondaj (`kategoriAgaciYukle`) URN-193'ten beri `unstable_cache`'ten geçer: hata önbelleğe
+ * yazılmaz, aynen yükselir ve burada yakalanır.
  *
  * Bu durumda `false` döner (çağıran boş liste verir, sayfalar üretilmez) ve neden `process.emitWarning` ile derleme
  * çıktısına YAZILIR: hata yutulur ama görünmez kalmaz. Katalog hazırsa `true`; satır eksikliği (yayında olmayan kayıt)

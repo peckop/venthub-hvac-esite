@@ -2,11 +2,15 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { sahteVeritabani, type SatirVerisi, type SahteVeritabani } from './test-destek'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+// test-destek, `next/cache`i içe alan './yukleyici'den ÖNCE gelir (AsyncLocalStorage kurulumu, test-destek.ts başı).
+import { sahteNextOnbellegi, sahteVeritabani, type SatirVerisi, type SahteVeritabani } from './test-destek'
 
 /**
- * URN-188 D3: RSC yükleyicileri (`React.cache` sarmalı). Not: `React.cache` yalnız bir sunucu render'ı (RSC) içinde
+ * URN-188 D3: RSC yükleyicileri (`React.cache` sarmalı). URN-193: katalog yükleyicilerinin içinde kalıcı veri önbelleği de
+ * vardır (`unstable_cache`, gerçek; depo `sahteNextOnbellegi` ile taklit). Bu dosya `React.cache` katmanını ve yükleyici
+ * davranışını sınar, önce her testte kalıcı depo boşaltılır (kalıcı önbellek testler arasında taşınmaz). Etiket, anahtar ve
+ * webhook uyumu `yukleyici.tazeleme.test.ts`'tedir. Not: `React.cache` yalnız bir sunucu render'ı (RSC) içinde
  * önbellekler; vitest'te React'in istemci derlemesi yüklenir ve `cache` her çağrıda işlevi yeniden çalıştırır. Bu yüzden
  * `react` burada, React.cache'in sözleşmesini aynen taklit eden bir bellekleyiciyle değiştirilir: sonuç, ARGÜMANLARIN
  * `Object.is` ile eşitliğine göre saklanır (nesne argümanı her çağrıda yeni olduğundan hiç isabet etmez; yükleyici bu
@@ -87,6 +91,8 @@ const TABLOLAR = {
 }
 
 let sahte: SahteVeritabani
+const kalici = sahteNextOnbellegi()
+afterAll(() => kalici.sok())
 
 /**
  * Bellekli (React.cache) 14 katalog yükleyicisi (URN-190: ustAileYukle ve ustAileSerileriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
@@ -112,6 +118,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
 
 beforeEach(() => {
   bellekleyici.temizle()
+  kalici.temizle()
   sunucuIstemcisi.mockReset()
   sahte = sahteVeritabani({ tablolar: TABLOLAR })
   sunucuIstemcisi.mockImplementation(async () => sahte.istemci)
@@ -330,9 +337,31 @@ describe('yukleyici.ts kaynağı', () => {
   // Yorumlar çıkarılır: kural kodu ölçer (açıklama unstable_cache'i anabilir).
   const kod = kaynak.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 
-  it('unstable_cache kullanmaz (bu dilimde veri önbelleği yok; yalnız istek içi React.cache)', () => {
+  // URN-193: bu dosyanın eski sözleşmesi "unstable_cache kullanmaz (veri önbelleği yok)" idi. Yeni sözleşme: kalıcı önbellek
+  // YALNIZ katalog yükleyicilerinde ve YALNIZ `./onbellek` sarmalı üzerinden; fiyat sarmalı ona girmez. Gevşetme değil, bölünme:
+  // `unstable_cache` bu dosyada hâlâ geçmez, fiyat hâlâ önbelleksizdir ve ikisi de aşağıda ölçülür.
+  it('unstable_cache bu dosyada geçmez; kalıcı önbellek ./onbellek üzerinden ve her katalog yükleyicisinde vardır', () => {
     expect(kod).not.toContain('unstable_cache')
     expect(kod).toContain("from 'react'")
+    expect(kod).toContain("from './onbellek'")
+    expect(kod.match(/katalogOnbellegi\(/g) ?? []).toHaveLength(YUKLEYICILER.length)
+  })
+
+  it('fiyat sarmalı kalıcı önbelleğe ve etiketlere HİÇ girmez (oturuma bağlı sonuç kullanıcılar arasında paylaşılmaz)', () => {
+    const baslangic = kod.indexOf('const fiyatlariAnahtarlaYukle')
+    expect(baslangic).toBeGreaterThan(0)
+    const fiyatBolumu = kod.slice(baslangic)
+    expect(fiyatBolumu).not.toMatch(/katalogOnbellegi|unstable_cache|etiket\.|onbellek/)
+    // Dosyanın tamamında fiyat etiketi, stok etiketi ve satış kipi etiketi hiç kurulmaz.
+    expect(kod).not.toMatch(/etiket\.(fiyat|stok|satisKipi)\(/)
+  })
+
+  it('kalıcı önbellekteki her okuma çerezsiz istemciyi kullanır; çerezli fabrika yalnız fiyat sarmalındadır', () => {
+    const okumalar = kod.match(/oku: \(\) => \w+\((\w+)\(\)/g) ?? []
+    expect(okumalar).toHaveLength(YUKLEYICILER.length)
+    for (const okuma of okumalar) expect(okuma).toContain('(vitrinOkumaIstemcisi()')
+    expect(kod.match(/fiyatOkumaIstemcisi/g) ?? []).toHaveLength(2)
+    expect(kod.slice(0, kod.indexOf('const fiyatlariAnahtarlaYukle'))).not.toMatch(/fiyatOkumaIstemcisi\(\)\s*[,)]/)
   })
 
   it('istemciyi modül düzeyinde değil, her yüklemede fabrikadan alır (kural 2)', () => {
