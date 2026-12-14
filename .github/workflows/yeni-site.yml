@@ -75,6 +75,10 @@ jobs:
       - name: Derleme (apps/site)
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+          # Sahte, biçimi geçerli değerler (ALT-290): oturumlu sayfalar (hesap) Supabase ortamı yoksa bilerek fırlatır.
+          # JWT biçimli değer konmaz (sır tarayıcısı yanlış alarm verir); gerçek ağ çağrısı yapılmaz.
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-sahte-anon-anahtar
         run: pnpm --filter @venthub/site build
 
   # ══════════════════════════════════════════════════════════════════════════════
@@ -116,6 +120,9 @@ jobs:
       - name: Derleme (apps/site)
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+          # Sahte değerler (ALT-290); açıklama yeni-site işindeki derleme adımında.
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-sahte-anon-anahtar
         run: pnpm --filter @venthub/site build
 
       # apt asılması bu depoda üç kez ölçüldü (ci-runner-install-standard.md §2); `--with-deps` apt çağırır, bu yüzden
@@ -131,6 +138,10 @@ jobs:
       # Sunucu arka planda; günlüğü dosyaya gider (hata olursa aşağıda basılır). 127.0.0.1: localhost'un ::1'e
       # çözülmesinden doğan belirsizlik yok, test aynı adresi kullanır (E2E_BASE_URL).
       - name: Uygulamayı başlat (next start, port 3000, arka planda)
+        env:
+          # Sahte değerler (ALT-290): çerezsiz istekte getUser ağsız oturum-yok verir, hesap sayfası "giriş yapın" çizer.
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-sahte-anon-anahtar
         run: |
           nohup pnpm --filter @venthub/site exec next start -p 3000 -H 127.0.0.1 > "$RUNNER_TEMP/site.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/site.pid"

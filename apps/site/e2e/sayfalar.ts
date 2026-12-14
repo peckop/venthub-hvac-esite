@@ -17,6 +17,7 @@ export const PANEL_GRUBU = '(panel)'
 /** Rota şablonu → taranacak somut adresler. Yeni vitrin sayfası eklenince buraya. */
 export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>> = {
   '[lang]': ['/tr', '/en'],
+  '[lang]/hesap': ['/tr/hesap', '/en/hesap'],
 }
 
 /** Taranacak bütün adresler (dil önekli). */
