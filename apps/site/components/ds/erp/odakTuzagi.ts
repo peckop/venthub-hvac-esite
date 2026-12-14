@@ -17,7 +17,8 @@ export function useOdakTuzagi(ref: React.RefObject<HTMLElement | null>, acik: bo
     const pencereler = document.querySelectorAll('[role="dialog"]')
     const sahip = kap.contains(etkin) || pencereler[pencereler.length - 1] === kap
     if (!sahip) return
-    if (e.key === 'Escape') { e.preventDefault(); onKapat?.(); return }
+    /* Açık bir menü varken Esc menünündür. */
+    if (e.key === 'Escape') { if (document.querySelector('[role="menu"]')) return; e.preventDefault(); onKapat?.(); return }
     if (e.key !== 'Tab' || !tuzak) return
     const L = [...kap.querySelectorAll<HTMLElement>(ODAKLANIR)].filter((x) => !x.closest('[hidden]') && x.style.display !== 'none')
     const bas = L[0], son = L[L.length - 1]
