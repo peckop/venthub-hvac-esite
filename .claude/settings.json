@@ -294,6 +294,26 @@
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/done-kanit-kapisi.cjs\""
           }
         ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/alt-ajan-dizin-hatirlatma.cjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__wrongstack-sage__remember",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/sage-rol-etiketi-kapisi.cjs\"",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "SessionStart": [
