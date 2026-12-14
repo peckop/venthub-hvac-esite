@@ -52,6 +52,8 @@ type Uretici = {
   kontrolEt: (kok: string, testler: string[], harita?: Harita | null, metin?: string | null) => { sorunlar: string[]; bilgi: { bayat: string[]; kayitsiz: string[]; hayalet: string[] } }
   kodGlobTaramasi: (kok: string, dosyalar: string[], testMi: (d: string) => boolean) => { desenler: string[]; belirsiz: string[] }
   argumanlariCoz: (argv: string[]) => { bayat: boolean; esik: number | null; kontrol: boolean; yalniz: string[] }
+  vitestKoku: (kok: string) => string
+  vitestSurumu: (kok: string) => string
 }
 type Secici = {
   TEST_DESENI: RegExp
@@ -577,5 +579,38 @@ describe('INV-TEST-HARITA-1 · 7. sabotaj: üretici kaynağına konan her tek ha
     const kopya = sabotajliModul(sabotaj, dizin, sira)
     const hatalar = senaryoHatalari(kopya)
     expect(hatalar.length, `sabotaj HİÇBİR senaryoyu kırmızıya çevirmedi: "${sabotaj.ad}" — bu karar testle korunmuyor`).toBeGreaterThan(0)
+  })
+})
+
+describe('INV-TEST-HARITA-1 · 8. vitest kökü (ALT-294): node_modules\'u olmayan worktree ana deponun kurulumuyla ölçebilir', () => {
+  function ortamla<T>(deger: string | undefined, f: () => T): T {
+    const eski = process.env.VENTHUB_VITEST_KOK
+    if (deger === undefined) delete process.env.VENTHUB_VITEST_KOK
+    else process.env.VENTHUB_VITEST_KOK = deger
+    try {
+      return f()
+    } finally {
+      if (eski === undefined) delete process.env.VENTHUB_VITEST_KOK
+      else process.env.VENTHUB_VITEST_KOK = eski
+    }
+  }
+
+  it('değişken yok ya da boşsa kök deponun kendisi', () => {
+    expect(ortamla(undefined, () => U.vitestKoku(KOK))).toBe(KOK)
+    expect(ortamla('   ', () => U.vitestKoku(KOK))).toBe(KOK)
+  })
+
+  it('değişken verilince o kök (mutlak yola çevrilir) ve sürüm oradan okunur', () => {
+    const baska = mkdtempSync(path.join(tmpdir(), 'vitest-kok-'))
+    mkdirSync(path.join(baska, 'node_modules', 'vitest'), { recursive: true })
+    writeFileSync(path.join(baska, 'node_modules', 'vitest', 'package.json'), '{"version":"0.0.0-deneme"}', 'utf8')
+    expect(ortamla(baska, () => U.vitestKoku(KOK))).toBe(path.resolve(baska))
+    expect(ortamla(baska, () => U.vitestSurumu(KOK))).toBe('0.0.0-deneme')
+  })
+
+  it('kaynakta vitest ikili yolu ve sürüm aynı kökten (vitestKoku) gelir; kurulum yoksa sessiz değil açık hata', () => {
+    expect(KAYNAK).toMatch(/const vitestBin = path\.join\(vitestKoku\(kok\), 'node_modules', 'vitest', 'vitest\.mjs'\)/)
+    expect(KAYNAK).toMatch(/jsonOku\(path\.join\(vitestKoku\(kok\), 'node_modules', 'vitest', 'package\.json'\)\)/)
+    expect(KAYNAK).toMatch(/throw new Error\(`vitest bulunamadı: /)
   })
 })

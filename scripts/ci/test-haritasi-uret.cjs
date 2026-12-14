@@ -595,9 +595,20 @@ function partilereBol(liste, n) {
   return partiler;
 }
 
+/**
+ * Vitest'in kurulu olduğu kök. Varsayılan bu deponun kökü; `VENTHUB_VITEST_KOK` verilirse oradaki `node_modules/vitest` kullanılır
+ * (ALT-294). NİÇİN: kendi `node_modules`'u olmayan bir worktree, bellek ya da ağır komut kilidi yüzünden `pnpm install` koşamadığında
+ * ana deponun kurulumuyla ölçüm yapabilsin. Ana depoya bağlantı (junction) kurmak YASAK (karar 88); bu yalnız yol seçimidir.
+ * Sürüm de aynı kökten okunur: haritadaki `uretim.vitest` gerçekten koşan vitest'i yazar.
+ */
+function vitestKoku(kok) {
+  const v = process.env.VENTHUB_VITEST_KOK;
+  return v && v.trim() ? path.resolve(v.trim()) : kok;
+}
+
 function vitestSurumu(kok) {
   try {
-    return jsonOku(path.join(kok, 'node_modules', 'vitest', 'package.json')).version;
+    return jsonOku(path.join(vitestKoku(kok), 'node_modules', 'vitest', 'package.json')).version;
   } catch {
     return 'bilinmiyor';
   }
@@ -621,7 +632,10 @@ function olcumKos(kok, s, hedefler) {
   const manifestYolu = path.join(klasor, 'parti.json');
   const partiler = devam ? jsonOku(manifestYolu).partiler : partilereBol(hedefler, s.parti);
   if (!devam) fs.writeFileSync(manifestYolu, `${JSON.stringify({ partiler })}\n`, 'utf8');
-  const vitestBin = path.join(kok, 'node_modules', 'vitest', 'vitest.mjs');
+  const vitestBin = path.join(vitestKoku(kok), 'node_modules', 'vitest', 'vitest.mjs');
+  if (!fs.existsSync(vitestBin)) {
+    throw new Error(`vitest bulunamadı: ${vitestBin} (kurulum yoksa VENTHUB_VITEST_KOK=<node_modules'u olan kök> ver)`);
+  }
   const env = { ...process.env, VENTHUB_DUNYA_DURUMU: 'dislan', VENTHUB_HARITA_KLASOR: klasor, VENTHUB_HARITA_KOK: kok, CI: 'true' };
   process.stdout.write(`[harita] ölçüm koşusu: ${partiler.length} parça, işçi ${s.isci}, ham klasör: ${klasor}\n`);
   const eksik = [];
@@ -727,6 +741,8 @@ if (require.main === module) {
 }
 
 module.exports = {
+  vitestKoku,
+  vitestSurumu,
   argumanlariCoz,
   ESIK,
   HARITA_YOLU,
