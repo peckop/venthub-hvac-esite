@@ -74,7 +74,8 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: '1'
           # Sahte, biçimi geçerli değerler (ALT-290): oturumlu sayfalar (hesap) Supabase ortamı yoksa bilerek fırlatır.
-          # JWT biçimli değer konmaz (sır tarayıcısı yanlış alarm verir); gerçek ağ çağrısı yapılmaz.
+          # JWT biçimli değer konmaz (sır tarayıcısı yanlış alarm verir). Dışarıya ağ çağrısı çıkmaz; derlemedeki
+          # katalog okuma denemesi 127.0.0.1'de `fetch failed` ile biter ve sayfa üretimi atlanır.
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-sahte-anon-anahtar
         run: pnpm --filter @venthub/site build
@@ -86,7 +87,8 @@ jobs:
   # Derleme ikinci kez yapılır (hızlı işin çıktısı paylaşılmaz): iş bağımsız kalsın diye artefakt aktarımı yok, ve
   # Playwright çıktısı HİÇBİR yerde yüklenmez (INV-E2E-CIKTI-1; bu işte sır ve giriş yok, kural yine de aynı).
   # Sunucu: `next start` (output: 'standalone' için Next yalnız uyarı basar, çalışır); sağlık ucu /api/health.
-  # Bu işte Supabase değişkeni YOK: vitrin sayfaları veritabanına gitmez, derleme de değişkensiz geçer (hızlı iş aynı).
+  # Bu işte Supabase değişkeni yalnız SAHTE (127.0.0.1, ALT-290; hızlı iş aynı): veritabanına ulaşılmaz, katalog okuyan
+  # sayfalar önceden üretilmez, oturumlu sayfalar (hesap) "oturum yok" çizer.
   # ══════════════════════════════════════════════════════════════════════════════
   tarayici:
     runs-on: ubuntu-latest
