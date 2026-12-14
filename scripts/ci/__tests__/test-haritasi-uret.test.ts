@@ -514,10 +514,19 @@ describe('INV-TEST-HARITA-1 · 6. DEPODAKİ HARİTA (scripts/ci/test-haritasi.js
   // ve CI shard'ları sessizce genişler (14 Ekim: 739 testin 231'i her zaman koşuyordu, 8 Ekim'den beri hiç kimse haritayı tazelememişti).
   // Bakım kuralı yazılıydı ("birleşmeden sonra --yalniz"); tetikleyen yoktu. Bu eşik tetikleyicidir. Liste `git ls-files` ile kurulur (vitest'in listesinin
   // ÜST KÜMESİ; dışlanan testler kayıtsız sayılır: eşiğe sabit bir pay ekler, bozmaz).
+  // ALT-294 (14 Aralık): `apps/**` bu listeden ÇIKAR. Yeni sitenin testlerini kök vitest hiç toplamaz (`vitest.config.ts` exclude `apps/**`,
+  // kendi vitest'i `yeni-site.yml`'de koşar); üretici onları ölçemez, `--yalniz` ile bile haritaya giremezler. "Sabit pay" varsayımı yeni site
+  // büyüyünce çöktü: 14 Aralık'ta git listesindeki 144 kayıtsızın 97'si apps/** idi, üreticinin kendi `--kontrol`ü (vitest evreni) 47 gördü ve
+  // yeni test ekleyen her yeni site PR'ı (2970: 222, 2971: 218, eşik 217) kod hatası olmadan kırmızı oldu. Eşik oranı (%20) aynı kalır;
+  // sayılan evren üreticinin ölçebildiği evrene hizalanır. Kök bir gün `apps/**`'i toplarsa aşağıdaki bekçi kırmızı olur, süzgeç yeniden düşünülür.
+  it('`apps/**` kök vitest\'in dışında (bu süzgecin dayanağı; kalkarsa süzgeç de kalkmalı)', () => {
+    expect(readFileSync(path.join(KOK, 'vitest.config.ts'), 'utf8')).toMatch(/exclude: \[[^\]]*'apps\/\*\*'/)
+  })
+
   it('bayat + kayıtsız test sayısı git listesinin %20\'sini AŞMAZ (haritayı tazele: node scripts/ci/test-haritasi-uret.cjs --bayat)', () => {
     const liste = execFileSync('git', ['ls-files', '-z'], { cwd: KOK, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
       .split('\0')
-      .filter((y) => y !== '' && S.TEST_DESENI.test(y))
+      .filter((y) => y !== '' && S.TEST_DESENI.test(y) && !y.startsWith('apps/'))
     expect(liste.length).toBeGreaterThan(300)
     const k = U.kontrolEt(KOK, liste, harita, metin)
     const toplam = k.bilgi.bayat.length + k.bilgi.kayitsiz.length
