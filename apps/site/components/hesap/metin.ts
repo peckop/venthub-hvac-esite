@@ -51,6 +51,7 @@ export const HESAP_HAZIR_ANAHTARLAR = [
   'hf.tckn',
   'hf.vkn',
   'hf.vd',
+  'hf.h-tckn',
   'hf.oldu',
 ] as const
 
@@ -63,6 +64,7 @@ export const HESAP_EK_ANAHTARLAR = [
   'hesap.hata.gecersiz_girdi',
   'hesap.hata.bulunamadi',
   'hesap.form.duzelt',
+  'hesap.form.uzun',
   'hesap.adres.duzenle',
   'hesap.adres.varsayilan_teslimat',
   'hesap.adres.varsayilan_fatura',
@@ -80,6 +82,7 @@ export const HESAP_EK_ANAHTARLAR = [
   'hesap.fatura.ulke_ipucu',
   'hesap.fatura.hata.ulke',
   'hesap.fatura.hata.tur_ad',
+  'hesap.fatura.hata.vkn',
   'hesap.fatura.varsayilan',
   'hesap.fatura.silindi',
   'hesap.fatura.varsayilan_oldu',

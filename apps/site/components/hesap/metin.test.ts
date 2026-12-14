@@ -59,7 +59,10 @@ describe('hata anahtarları kümededir (servis sonucu ve form doğrulaması ekra
   it('servis hata anahtarları ve form hata anahtarları site-ek önekiyle yazılı: hesap.* ya da hazır zorunlu metni', () => {
     expect(HESAP_EK_ANAHTARLAR).toEqual(expect.arrayContaining([...Object.values(HESAP_HATA_ANAHTARLARI)]))
     expect(HESAP_HAZIR_ANAHTARLAR).toContain(FORM_HATA_ANAHTARLARI.zorunlu)
-    expect(HESAP_EK_ANAHTARLAR).toEqual(expect.arrayContaining([FORM_HATA_ANAHTARLARI.ulke, FORM_HATA_ANAHTARLARI.turAd]))
+    expect(HESAP_HAZIR_ANAHTARLAR).toContain(FORM_HATA_ANAHTARLARI.tckn)
+    expect(HESAP_EK_ANAHTARLAR).toEqual(
+      expect.arrayContaining([FORM_HATA_ANAHTARLARI.ulke, FORM_HATA_ANAHTARLARI.turAd, FORM_HATA_ANAHTARLARI.uzun, FORM_HATA_ANAHTARLARI.vkn]),
+    )
   })
 })
 

@@ -76,6 +76,7 @@ const HESAP_EKTE = [
   'hesap.hata.gecersiz_girdi',
   'hesap.hata.bulunamadi',
   'hesap.form.duzelt',
+  'hesap.form.uzun',
   'hesap.adres.duzenle',
   'hesap.adres.varsayilan_teslimat',
   'hesap.adres.varsayilan_fatura',
@@ -93,6 +94,7 @@ const HESAP_EKTE = [
   'hesap.fatura.ulke_ipucu',
   'hesap.fatura.hata.ulke',
   'hesap.fatura.hata.tur_ad',
+  'hesap.fatura.hata.vkn',
   'hesap.fatura.varsayilan',
   'hesap.fatura.silindi',
   'hesap.fatura.varsayilan_oldu',
@@ -194,6 +196,11 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     expect(sozluk('en')['hesap.fatura.hata.ulke']).toBe('The country code must be two capital letters, for example TR.')
     expect(sozluk('tr')['hesap.fatura.hata.tur_ad']).toBe('Seçtiğiniz fatura türüne uygun ad bilgisini girin.')
     expect(sozluk('en')['hesap.fatura.hata.tur_ad']).toBe('Enter the name details that match the invoice type you selected.')
+    // Güvenlik incelemesi #2970 (a, c): alan uzunluğu ve vergi no biçimi alan hatasıdır; T.C. kimlik no metni prototipin hazır anahtarıdır.
+    expect(sozluk('tr')['hesap.form.uzun']).toBe('Bu alan çok uzun.')
+    expect(sozluk('en')['hesap.form.uzun']).toBe('This field is too long.')
+    expect(sozluk('tr')['hesap.fatura.hata.vkn']).toBe('Vergi no yalnız rakamdan oluşmalı: 10 hane (şahıs firmasında 11 hane).')
+    expect(sozluk('en')['hesap.fatura.hata.vkn']).toBe('The tax number must be digits only: 10 digits (11 digits for a sole proprietorship).')
   })
 
   it('çerez bandının ek anahtarları cerez-bandi.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
