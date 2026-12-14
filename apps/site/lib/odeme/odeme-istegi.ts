@@ -210,8 +210,19 @@ export function odemeIstegiKur(girdi: OdemeIstegiGirdisi): OdemeIstegiSonucu {
   const kapali = kapaliSonuc(girdi.kip)
   if (kapali) return kapali
 
-  // YALNIZ boolean true onay sayılır ("true" dizgesi, 1, undefined, null eksiktir); eksikse ağa gidecek istek hiç kurulmaz.
-  const eksikOnaylar = ZORUNLU_YASAL_ONAYLAR.filter((alan) => girdi.yasalOnaylar?.[alan] !== true)
+  // Onaylar BİR KEZ okunup normalize edilir: yalnız nesnenin KENDİ alanındaki boolean true sayılır (kalıtılan özellik,
+  // "true" dizgesi, 1, undefined, null eksiktir). Kapı da gövde de bu yerel nesneden üretilir (iki okuma ayrışamaz).
+  const hamOnaylar: unknown = girdi.yasalOnaylar
+  const kabulMu = (alan: keyof YasalOnaylar): boolean =>
+    typeof hamOnaylar === 'object' && hamOnaylar !== null && Object.hasOwn(hamOnaylar, alan) && Reflect.get(hamOnaylar, alan) === true
+  const onaylar = {
+    kvkk: kabulMu('kvkk'),
+    mesafeliSatis: kabulMu('mesafeliSatis'),
+    onBilgilendirme: kabulMu('onBilgilendirme'),
+    siparisOnayi: kabulMu('siparisOnayi'),
+    pazarlama: kabulMu('pazarlama'),
+  }
+  const eksikOnaylar = ZORUNLU_YASAL_ONAYLAR.filter((alan) => !onaylar[alan])
   if (eksikOnaylar.length > 0) {
     return {
       tur: 'hata',
@@ -257,8 +268,7 @@ export function odemeIstegiKur(girdi: OdemeIstegiGirdisi): OdemeIstegiSonucu {
   const musteriAdi = girdi.musteri.tamAd || `${girdi.musteri.ad ?? ''} ${girdi.musteri.soyad ?? ''}`.trim()
 
   const damga = (girdi.simdi ?? new Date()).toISOString()
-  const onay = (kabul: boolean): OnayGovdesi => ({ accepted: !!kabul, ts: damga })
-  const onaylar = girdi.yasalOnaylar
+  const onay = (kabul: boolean): OnayGovdesi => ({ accepted: kabul, ts: damga })
 
   return {
     tur: 'hazir',
@@ -277,7 +287,7 @@ export function odemeIstegiKur(girdi: OdemeIstegiGirdisi): OdemeIstegiSonucu {
         preInfo: onay(onaylar.onBilgilendirme),
         orderConfirm: onay(onaylar.siparisOnayi),
         // Pazarlama isteğe bağlıdır: verilmediyse damga atılmaz (kabul yoksa zaman da yoktur).
-        marketing: { accepted: !!onaylar.pazarlama, ts: onaylar.pazarlama ? damga : null },
+        marketing: { accepted: onaylar.pazarlama, ts: onaylar.pazarlama ? damga : null },
       },
       shippingMethod: girdi.teslimatYontemi || 'standard',
       couponCode: girdi.kuponKodu || null,

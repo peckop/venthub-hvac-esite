@@ -202,6 +202,28 @@ describe('odemeIstegiKur · zorunlu yasal onaylar (OPS-715, STS-26): eksikse ist
     })
   })
 
+  it('kalıtılan (prototip) onay sayılmaz: boş nesne kapıdan geçmez', () => {
+    const kalitimli = Object.create({ kvkk: true, mesafeliSatis: true, onBilgilendirme: true, siparisOnayi: true }) as YasalOnaylar
+    const sonuc = kur({ yasalOnaylar: kalitimli })
+    expect(sonuc.tur).toBe('hata')
+    expect(sonuc.tur === 'hata' && sonuc.kod === 'LEGAL_CONSENT_MISSING' ? sonuc.eksikOnaylar : []).toEqual([
+      'kvkk',
+      'mesafeliSatis',
+      'onBilgilendirme',
+      'siparisOnayi',
+    ])
+  })
+
+  it.each<[string, unknown]>([
+    ['"true" dizgesi', 'true'],
+    ['"on" dizgesi', 'on'],
+    ['"false" dizgesi', 'false'],
+    ['1', 1],
+  ])('pazarlama izni yalnız boolean true ile kabul: %s kabul DEĞİL (accepted:false, ts:null)', (_ad, deger) => {
+    const govde = govdeAl(kur({ yasalOnaylar: { ...TAM, pazarlama: deger } as unknown as YasalOnaylar }))
+    expect(govde.legalConsents.marketing).toEqual({ accepted: false, ts: null })
+  })
+
   it('pazarlama izninin eksikliği reddetmez', () => {
     expect(kur({ yasalOnaylar: { ...TAM, pazarlama: false } }).tur).toBe('hazir')
   })
