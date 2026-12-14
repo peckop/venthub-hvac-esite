@@ -6,7 +6,7 @@ import React from 'react'
 import type { Sayisal } from '@/lib/alan/belge'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { EKSIK, fiyatYaz, tarihYaz, tutarYaz, yerelSec } from './hesap'
+import { EKSIK, fiyatYaz, tarihYaz, tutarYaz, yerelSec, yuzdeYaz } from './hesap'
 import { belgeM, type BelgeMetni } from './metin'
 import { BolumBasligi, KalemTablosu, KosulListesi } from './parcalar'
 import type { BelgeAlicisi, BelgeSaticisi, Kosul } from './tipler'
@@ -68,7 +68,7 @@ export function FiyatListesi({ veri: v, metin, dil = 'tr', yerel: verilenYerel }
     const yazi = fiyatYaz(n, yerel)
     return yazi !== EKSIK && para && para !== v.para ? yazi + ' ' + para : yazi
   }
-  const iskonto = (n: Sayisal): string => (Number(n) ? '%' + String(n).replace('.', yerel.startsWith('tr') ? ',' : '.') : EKSIK)
+  const iskonto = (n: Sayisal): string => (Number(n) ? yuzdeYaz(String(n).replace('.', yerel.startsWith('tr') ? ',' : '.'), yerel) : EKSIK)
 
   const kurMetni = [kur.USD ? 'USD ' + tutarYaz(kur.USD, yerel) : '', kur.EUR ? 'EUR ' + tutarYaz(kur.EUR, yerel) : ''].filter(Boolean).join(' · ')
   const kurAlt = [kur.kaynak, kur.tarih ? tarihYaz(kur.tarih, yerel) : ''].filter(Boolean).join(' · ')

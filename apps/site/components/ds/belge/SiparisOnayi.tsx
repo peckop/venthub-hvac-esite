@@ -2,7 +2,7 @@
 import React from 'react'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { bankaSatirlari, bedelAdi, belgeNoYaz, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kartliMi,kosulSatirlari, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, tutarYaz, vergiSatiri, yerelKarsilik } from './hesap'
+import { bankaSatirlari, bedelAdi, belgeNoYaz, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kartliMi,kosulSatirlari, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, tutarYaz, vergiSatiri, yerelKarsilik, yuzdeYaz, yerelSec } from './hesap'
 import { belgeM, type BelgeAnahtar, type BelgeMetni } from './metin'
 import { BilgiSeridi, Blok, BolumBasligi, ImzaCizgisi, KalemTablosu, KosulListesi, ToplamBlogu } from './parcalar'
 import type { BelgeAlicisi, BelgeKalemi, BelgeSaticisi, Kosul } from './tipler'
@@ -50,8 +50,9 @@ export interface SiparisOnayiProps {
   yerel?: string
 }
 
-export function SiparisOnayi({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: SiparisOnayiProps) {
+export function SiparisOnayi({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: SiparisOnayiProps) {
   const M = belgeM(metin)
+  const yerel = yerelSec(dil, verilenYerel)
   const T = belgeToplami(v.kalemler)
   const al = v.alici
   const yabanci = v.para !== 'TRY'
@@ -134,8 +135,8 @@ export function SiparisOnayi({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: Si
               </React.Fragment>,
               miktarYaz(k.miktar, k.birim, yerel),
               fiyatsiz ? '–' : fiyatYaz(k.fiyat, yerel),
-              ...(iskontoVar ? [fiyatsiz ? '–' : iskontoYaz(k.isk)] : []),
-              '%' + k.kdv,
+              ...(iskontoVar ? [fiyatsiz ? '–' : iskontoYaz(k.isk, yerel)] : []),
+              yuzdeYaz(k.kdv, yerel),
               fiyatsiz ? bedelAdi(k.bedel!, M) : kalemNetYaz(k, yerel),
             ],
           }

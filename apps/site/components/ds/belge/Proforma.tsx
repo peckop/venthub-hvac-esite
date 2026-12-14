@@ -5,7 +5,7 @@
 import React from 'react'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { bedelAdi, belgeToplami, EKSIK, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, vergiSatiri } from './hesap'
+import { bedelAdi, belgeToplami, EKSIK, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, vergiSatiri, yuzdeYaz, yerelSec } from './hesap'
 import { belgeM, type BelgeMetni } from './metin'
 import { BilgiSeridi, Blok, BolumBasligi, ImzaCizgisi, KalemTablosu, KosulListesi, ToplamBlogu } from './parcalar'
 import type { BelgeAlicisi, BelgeKalemi, BelgeSaticisi } from './tipler'
@@ -36,8 +36,9 @@ export interface ProformaProps {
   yerel?: string
 }
 
-export function Proforma({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: ProformaProps) {
+export function Proforma({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: ProformaProps) {
   const M = belgeM(metin)
+  const yerel = yerelSec(dil, verilenYerel)
   const T = belgeToplami(v.kalemler)
   const iskontoVar = v.kalemler.some((k) => (k.isk ?? []).some((x) => Number(x)))
   const kargo = v.kargo && /\d/.test(v.kargo) ? EKSIK : v.kargo
@@ -113,8 +114,8 @@ export function Proforma({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: Profor
               </React.Fragment>,
               miktarYaz(k.miktar, k.birim, yerel),
               fiyatsiz ? '–' : fiyatYaz(k.fiyat, yerel),
-              ...(iskontoVar ? [fiyatsiz ? '–' : iskontoYaz(k.isk)] : []),
-              '%' + k.kdv,
+              ...(iskontoVar ? [fiyatsiz ? '–' : iskontoYaz(k.isk, yerel)] : []),
+              yuzdeYaz(k.kdv, yerel),
               fiyatsiz ? bedelAdi(k.bedel!, M) : kalemNetYaz(k, yerel),
             ],
           }

@@ -2,7 +2,7 @@
 import React from 'react'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { bedelAdi, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kurusYaz, miktarSayi, tarihYaz, toplamSatirlari, yerelSec } from './hesap'
+import { bedelAdi, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kurusYaz, miktarSayi, tarihYaz, toplamSatirlari, yerelSec, yuzdeYaz } from './hesap'
 import { belgeM, type BelgeAnahtar, type BelgeMetni } from './metin'
 import { BilgiSeridi, Blok, BolumBasligi, ImzaKutulari, KalemTablosu, SatirIzgara, ToplamBlogu } from './parcalar'
 import { birimAdi, tedarikciVergi, type Tedarikci } from './satinalma'
@@ -124,8 +124,8 @@ export function SatinalmaSiparisi({ veri: v, metin, dil = 'en', yerel: verilenYe
                 miktarSayi(k.miktar, yerel),
                 birimAdi(k.birim, M),
                 fiyatsiz ? '–' : fiyatYaz(k.fiyat, yerel),
-                ...(iskontoVar ? [fiyatsiz ? '–' : iskontoYaz(k.isk)] : []),
-                '%' + k.kdv,
+                ...(iskontoVar ? [fiyatsiz ? '–' : iskontoYaz(k.isk, yerel)] : []),
+                yuzdeYaz(k.kdv, yerel),
                 fiyatsiz ? bedelAdi(k.bedel!, M) : kalemNetYaz(k, yerel),
               ],
             }
