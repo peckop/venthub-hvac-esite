@@ -5,13 +5,15 @@ import { enBelge } from '@/i18n/sozluk/belge'
 import { EFatura } from './EFatura'
 import { FiyatListesi } from './FiyatListesi'
 import { iskontoYaz, yuzdeYaz } from './hesap'
-import { belgeMetni } from './metin'
+import { belgeM, belgeMetni } from './metin'
 import { Proforma } from './Proforma'
 import { SatinalmaSiparisi } from './SatinalmaSiparisi'
 import { ServisIsEmri } from './ServisIsEmri'
 import { SiparisOnayi } from './SiparisOnayi'
 import { TeklifV3 } from './TeklifV3'
+import { TahsilatMakbuzu } from './TahsilatMakbuzu'
 import { TeklifV4 } from './TeklifV4'
+import { yaziCumlesi } from './yazi'
 import { SATICI } from './ornek.fikstur'
 
 /** TSR-113: İngilizce belgede yüzde "20%", tarih ve sayı İngilizce; Türkçe yazıyla tutar basılmaz. */
@@ -48,7 +50,14 @@ describe('İngilizce belge', () => {
     expect(t).toContain('1,234.50')
     expect(t).toContain('12 September 2026')
     expect(t).not.toContain('⟦')
-    expect(t).not.toContain('Onbin')
+  })
+
+  it.each([
+    ['e-fatura', <EFatura key="f" veri={{ ...ortak, no: 'F1', eBelge: { tip: 'earsiv' } }} metin={EN} dil="en" />, 133326],
+    ['tahsilat', <TahsilatMakbuzu key="t" veri={{ no: 'C1', tarih: '2026-09-12', para: 'TRY', tutar: 1333.26, satici: SATICI, alici: ALICI }} metin={EN} dil="en" />, 133326],
+  ])('%s: İngilizcede Türkçe yazıyla tutar basılmaz', (_ad, belge, kurus) => {
+    const t = render(belge).container.textContent ?? ''
+    expect(t).not.toContain(yaziCumlesi(kurus, 'TRY', belgeM(EN)))
   })
 
   it('fiyat listesi iskontosu "7.5%"', () => {

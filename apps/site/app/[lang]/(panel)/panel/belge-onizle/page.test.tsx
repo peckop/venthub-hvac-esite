@@ -60,6 +60,11 @@ describe('belge önizleme sayfası', () => {
     expect(p).toMatchObject({ dil: 'en', gom: true, yazdir: true, surum: 4, tur: 'teklif' })
   })
 
+  it('kaynaktaki v=4 adresi de yeni görünümü açar', async () => {
+    const { p } = await ac('tr', { v: '4' })
+    expect(p.surum).toBe(4)
+  })
+
   it('tanınmayan sorgu değerleri kapalı sayılır; yinelenen anahtarda ilk değer', async () => {
     const { p } = await ac('tr', { gom: '0', yazdir: '', surum: '5', tur: ['fatura', 'teklif'] })
     expect(p).toMatchObject({ gom: false, yazdir: false, tur: 'fatura' })

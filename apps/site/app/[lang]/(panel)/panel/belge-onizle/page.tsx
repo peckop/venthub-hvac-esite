@@ -16,7 +16,7 @@ const ilk = (deger: string | string[] | undefined): string | undefined => (Array
 
 /**
  * Belge önizleme (TSR-113). Gömme (`?gom=1`): veri açan sayfadan postMessage ile gelir (BelgePencere / CanliBelge
- * sözleşmesi). `?yazdir=1` bir kez yazdırır, `?surum=4` teklifin yeni görünümü, `?tur=` belge türü.
+ * sözleşmesi). `?yazdir=1` bir kez yazdırır, `?surum=4` (kaynaktaki `?v=4` de) teklifin yeni görünümü, `?tur=` belge türü.
  * Veri adresten okunmaz. Belge stilleri bu rota tarafından basılır (bileşen içe almaz).
  */
 export default async function BelgeOnizleSayfasi({
@@ -36,7 +36,7 @@ export default async function BelgeOnizleSayfasi({
         metin={belgeMetniDilden(lang)}
         dil={lang}
         tur={ilk(sorgu.tur)}
-        surum={ilk(sorgu.surum) === '4' ? 4 : undefined}
+        surum={ilk(sorgu.surum) === '4' || ilk(sorgu.v) === '4' ? 4 : undefined}
         gom={ilk(sorgu.gom) === '1'}
         yazdir={ilk(sorgu.yazdir) === '1'}
       />
