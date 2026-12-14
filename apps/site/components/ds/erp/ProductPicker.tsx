@@ -66,10 +66,10 @@ export function ProductPicker({ acik = false, onKapat, baslik, agac = [], kok, s
   if (!acik) return null
   const n = secilenler.length
   const sec = (id: string, on: boolean) => { const y = { ...secim }; if (on) y[id] = y[id] || 1; else delete y[id]; onSecim?.(y) }
-  /* Adet tam sayı: "1.000" binliktir; diğer ayraçlarda ayraçtan sonrası atılır. */
+  /* Adet tam sayı: "1.000" ve "1,000" binliktir; diğer ayraçlarda ayraçtan sonrası atılır. */
   const adet = (id: string, v: string) => {
     setAdetTaslak(/[.,]/.test(v) ? { id, v } : null)
-    const tam = /^[1-9]\d{0,2}(\.\d{3})+$/.test(v) ? v : v.split(/[.,]/)[0] ?? ''
+    const tam = /^[1-9]\d{0,2}([.,]\d{3})+$/.test(v) ? v : v.split(/[.,]/)[0] ?? ''
     onSecim?.({ ...secim, [id]: Math.max(1, parseInt(tam.replace(/\D/g, ''), 10) || 1) })
   }
   const hepsi = satirlar.length > 0 && satirlar.every((r) => secim[r.id])

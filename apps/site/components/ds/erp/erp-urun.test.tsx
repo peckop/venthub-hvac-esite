@@ -288,7 +288,7 @@ describe('ProductPicker adet yazımı', () => {
   }
   const kutu = () => screen.getByRole('textbox', { name: 'Adet' }) as HTMLInputElement
 
-  it.each([['2,5', 2], ['2.5', 2], ['1.000', 1000], ['12', 12]])('%s → %i', (girdi, beklenen) => {
+  it.each([['2,5', 2], ['2.5', 2], ['1.000', 1000], ['1,000', 1000], ['12', 12]])('%s → %i', (girdi, beklenen) => {
     const son = vi.fn()
     render(<Sar son={son} />)
     act(() => kutu().focus())
