@@ -45,6 +45,8 @@
 .vh-belge-kalip .pt-col-isk{width: 28px;}
 .vh-belge-kalip .pt-col-kdv{width: 30px;}
 .vh-belge-kalip .pt-col-tutar{width: 70px;}
+/* TSR-116 (kalıpta yok): birden çok iskonto 28px sütuna sığmaz; hücrede satıra kırılır, "%12,5" sığsın diye yan boşluk 1px. */
+.vh-belge-kalip .pt-kalem-tablo td.pt-sag.pt-isk{white-space: normal; padding-left: 1px; padding-right: 1px;}
 .vh-belge-kalip .pt-urun-hucre{display: flex; align-items: center; gap: 5px; min-width: 0;}
 .vh-belge-kalip .pt-urun-gorsel{width: 10mm; height: 10mm; flex-shrink: 0; border: 1px solid hsl(var(--primary-navy) / 0.35); border-radius: 3px; background-color: hsl(var(--surface-subtle)); color: hsl(var(--primary-navy));}
 .vh-belge-kalip .pt-urun-metin{display: flex; flex-direction: column; gap: 0.5px; min-width: 0; flex: 1;}

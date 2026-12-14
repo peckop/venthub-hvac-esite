@@ -209,6 +209,14 @@ describe('Teklif v4', () => {
     expect(metinsiz(container)).toContain('Kod: ORN-KOD')
     expect(metinsiz(container)).toContain('Çevrimiçi Teklif Onayı')
   })
+
+  // jsdom yerleşim ölçmez; taşma gerçek tarayıcıda ölçülür, burada yalnız kırılma izni korunur (TSR-116).
+  it('iskonto hücresi satıra kırılabilir', () => {
+    const { container } = render(<TeklifV4 veri={TEKLIF4} metin={METIN} />)
+    expect(container.querySelector('td.pt-isk')?.textContent).toBe('%10 + %5')
+    const css = readFileSync(resolve(__dirname, '../../../styles/belge-teklif-v4.css'), 'utf8')
+    expect(css).toMatch(/td\.pt-sag\.pt-isk\{[^}]*white-space:\s*normal/)
+  })
 })
 
 describe('Sipariş Onayı v2', () => {
