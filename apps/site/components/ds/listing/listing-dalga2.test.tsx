@@ -244,6 +244,16 @@ describe('FilterRail', () => {
     const { container } = render(<FilterRail bloklar={BLOKLAR} />)
     expect(container.querySelector('[data-rail-katli]')).toBeTruthy()
   })
+  it('katla, aç ve genişlik yazıları metin ile değişir; varsayılan Türkçe', () => {
+    render(<FilterRail bloklar={BLOKLAR} etiket="Filters" metin={{ ac: 'open', katla: 'collapse', genislik: 'width' }} />)
+    expect(screen.getByRole('separator', { name: 'Filters · width' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Filters · collapse' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Filters · open' }))
+    expect(screen.getByRole('button', { name: 'Filters · collapse' })).toBeTruthy()
+    cleanup()
+    render(<FilterRail bloklar={BLOKLAR} etiket="Süzgeçler" />)
+    expect(screen.getByRole('separator', { name: 'Süzgeçler · genişlik' })).toBeTruthy()
+  })
   it('yatay kipte tek sıra hap; blok yoksa null', () => {
     const { container, rerender } = render(<FilterRail bloklar={BLOKLAR} yatay />)
     expect(screen.getByRole('button', { name: 'Onaylı (3)' })).toBeTruthy()
@@ -312,6 +322,19 @@ describe('ListToolbar (panel kipi)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Alanı kaldır/ }))
     expect(alan).toHaveBeenLastCalledWith('')
     vi.useRealTimers()
+  })
+  it('büyüteç ve alan çipi yazısı girişi odaklar; çip × düğmesi odaklamaz', () => {
+    const kutu = { onAlan: vi.fn(), alan: 'musteri', alanlar: [{ id: 'musteri', ad: 'Müşteri' }] }
+    const { container } = render(<ListToolbar kip="panel" sayi={0} aramaKutu={kutu} />)
+    const giris = screen.getByRole('combobox')
+    for (const hedef of [container.querySelector('[data-vh-ara] svg path')!, screen.getByText('Müşteri')]) {
+      giris.blur()
+      fireEvent.click(hedef)
+      expect(document.activeElement).toBe(giris)
+    }
+    giris.blur()
+    fireEvent.click(screen.getByRole('button', { name: /Alanı kaldır/ }))
+    expect(document.activeElement).not.toBe(giris)
   })
   it('görünüm kaydedilir, sekme olur, silinir', () => {
     render(<ListToolbar kip="panel" sayi={0} gorunumler={[{ id: 't', ad: 'Hepsi', onSec: () => {} }]} />)
