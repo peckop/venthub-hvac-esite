@@ -195,7 +195,7 @@ saklamaz. Karar: OPS yönü onayladı, 14 Aralık 2026.
 | `yontem` | `egri` · `debi` · `maks_debi` · `girilmedi` | Seçimin nasıl yapıldığı |
 | `debiM3h` | sayı `> 0` ya da `null` | Girilen debi, m³/h |
 | `basincPa` | sayı `>= 0` ya da `null` | Girilen/hesaplanan basınç kaybı, Pa |
-| `kademe` | 1–40 karakter dize ya da `null` | Seçilen hız kademesinin adı (serbest metin değil; uzunluk sınırlı) |
+| `kademe` | 1–40 karakter dize ya da `null`; HTML-özel karakter (`<` `>` `&` `"` `'` ve ters tırnak), kontrol karakteri ve eşsiz vekil içermez | Seçilen hız kademesinin adı. **Katalogdaki fan eğrisi verisinden gelen ad** (`fanEgrisi.ts` `k.ad`); kapalı liste kurulamaz, bu yüzden uzunluk ve karakter kümesi sınırlıdır. Bu sınır şablon güvenliğinin yerini tutmaz (aşağıda "Şablon kuralı") |
 | `calismaNoktasi` | `{ q, p }` iki sayı ya da `null` | Fan eğrisi ile sistem eğrisinin kesişimi: debi (m³/h), basınç (Pa) |
 | `hat` | `{ elemanlar, emniyetYuzde }` ya da `null` | Hat parçaları (kapalı liste: `kanal` + DS `ELEMAN_PA` kimlikleri, en çok 32) ve emniyet payı (yüzde) |
 | `hukum` | `buyuk` · `yeter` · `sinirda` · `yetmez` · `yok` ya da `null` | `fanEgrisi.hukum()` çıktısı; `yok` = kesişim yok |
@@ -205,6 +205,21 @@ saklamaz. Karar: OPS yönü onayladı, 14 Aralık 2026.
 `hukum = 'yok'` (eğri sistem eğrisini kesmedi: gerçek girdidir, geçerlidir). `debi` ve `maks_debi`:
 `debiM3h` dolu (ikisi de debiye dayanan seçimdir; debisiz kayıt `girilmedi` olurdu) ve `basincPa` boş.
 `girilmedi`: `debiM3h`, `basincPa`, `calismaNoktasi`, `hat`, `hukum` boş.
+
+**Kademe adı karakter kümesi.** Reddedilenler: HTML'de özel anlamı olanlar (`<`, `>`, `&`, `"`, `'`, ters tırnak), kontrol
+karakterleri (U+0000–U+001F ve U+007F–U+009F) ve eşsiz vekil (lone surrogate). Zod hepsini reddeder. DB CHECK, NUL ve eşsiz vekil
+hariç hepsini reddeder; ikisi jsonb **girişinde** zaten düşer (`unsupported Unicode escape sequence`, `invalid input syntax for
+type json`) ve kısıta ulaşmaz. CHECK sınıfı `[:cntrl:]` değil açık aralıktır (`[\x01-\x1f\x7f-\x9f]`): `[:cntrl:]` yerel ayara
+bağlıdır (ICU biçim karakterlerini, glibc U+2028/U+2029'u da kapsar); kayıt her ortamda aynı kararı vermelidir. Uzunluk kod noktası
+sayar (zod ve Postgres `char_length` aynı).
+
+**Şablon kuralı.** Bu kaydı HTML e-postaya ya da PDF şablonuna basan **her şablon değeri kaçışlar** (kademe adı dahil). Karakter kümesi
+sınırı derinlemesine savunmadır; kaçışın yerini tutmaz: ileride sınıfa girmeyen bir karakter ya da başka bir alan eklenirse tek koruma
+şablondur.
+
+**Zod ⟹ DB şartı jsonb girişi için de geçerlidir.** Zod'un kabul ettiği her kayıt DB'den de geçmek zorundadır; bu yalnız CHECK'i değil
+jsonb **girişini** de kapsar: NUL ve eşsiz vekil içeren dize CHECK'e hiç varmadan jsonb'de düşer ve PostgREST kalem INSERT'ini reddeder
+(ticari talep kaybolur). Bu yüzden zod bunları da reddeder.
 
 **Anlamlar.**
 - **Kolon `NULL` = kayıt yok** (eski teklif ya da bağlam taşımayan istek). `yontem = 'girilmedi'` başka
@@ -225,7 +240,11 @@ kolon düzeyinde SELECT daraltmasıdır ve ayrı iştir.
 **Geçersiz kayıt teklifi düşürmez.** Edge bağlamı başlık yazımından ÖNCE doğrular; geçersizse `selection_context = NULL`
 yazar, uyarı kaydeder ve teklifi reddetmez (tanısal bir alan satış talebini bloklamamalı). DB CHECK kısıtı bilerek
 zod şemasından **gevşektir**: zod'un kabul ettiği her kayıt DB'den de geçer; fazla anahtar, hat parça kümesi ve parça
-sayısı yalnız uygulamada denetlenir, DB tür, aralık, yöntem tutarlılığı ve boyutu (4096 bayt) tutar.
+sayısı yalnız uygulamada denetlenir; DB tür, aralık, yöntem tutarlılığı, kademe karakter kümesi ve boyutu tutar. **Boyut ölçüsü:**
+`octet_length(selection_context::text) <= 4096`, yani jsonb'nin METİN hâlinin UTF-8 baytı (`pg_column_size` değil: sıkıştırmaya ve
+TOAST'a bağlıdır). jsonb metni `", "` ve `": "` ayraçlarıyla yazılır ve sayıları tam ondalık açar (`5e-324` 326 karakter), yani
+`JSON.stringify` çıktısından uzundur. Zod'un geçirdiği en kötü kayıt bu ölçüde **2746 bayttır** (Postgres 17.4'te ölçüldü, 14 Aralık
+2026; bütün alanlar dolu, 32 parçalık hat, 40 karakterlik 4 baytlık kademe, her sayı en çok hane tutan değerde); sınırın altındadır.
 
 **Dağıtım sırası.** (1) Migration (`*_secim_baglami.sql`) Recep onayıyla birleşir ve prod'a uygulanır; (2) ondan SONRA Edge PR'ı
 birleşir (kolon yokken `selection_context` gönderen Edge, kalem INSERT'ini "column not found" ile düşürürdü ve ticari
