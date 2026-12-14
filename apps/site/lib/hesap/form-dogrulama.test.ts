@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ADRES_ZORUNLU_ALANLAR,
+  ALAN_SINIRLARI,
   FORM_HATA_ANAHTARLARI,
   adresDogrula,
   bosAdresAlanlari,
   bosFaturaProfiliAlanlari,
   faturaProfiliDogrula,
+  gorunurFaturaAlanlari,
   type AdresAlanlari,
   type FaturaProfiliAlanlari,
 } from './form-dogrulama'
@@ -54,12 +56,124 @@ const kurumsal = (ek: Partial<FaturaProfiliAlanlari> = {}): FaturaProfiliAlanlar
 })
 
 describe('FORM_HATA_ANAHTARLARI · sözlük anahtarları elle sabit', () => {
-  it('zorunlu alan hazır (prototipteki) anahtara, ülke ve tür-ad hesap.* anahtarlarına bağlı', () => {
+  it('zorunlu ve T.C. kimlik no hazır (prototipteki) anahtara, kalanı hesap.* anahtarlarına bağlı', () => {
     expect(FORM_HATA_ANAHTARLARI).toEqual({
       zorunlu: 'hs.k-adr-zorunlu',
       ulke: 'hesap.fatura.hata.ulke',
       turAd: 'hesap.fatura.hata.tur_ad',
+      uzun: 'hesap.form.uzun',
+      tckn: 'hf.h-tckn',
+      vkn: 'hesap.fatura.hata.vkn',
     })
+  })
+})
+
+describe('ALAN_SINIRLARI · savunma amaçlı üst sınırlar (güvenlik incelemesi #2970 a), değerler elle sabit', () => {
+  it('etiket 50, ad ve unvan ve adres satırı 300, il ve ilçe ve vergi dairesi 100, telefon 32, vergi no 11', () => {
+    expect(ALAN_SINIRLARI).toEqual({
+      label: 50,
+      full_name: 300,
+      phone: 32,
+      address_line: 300,
+      city: 100,
+      district: 100,
+      first_name: 300,
+      last_name: 300,
+      company_name: 300,
+      tax_number: 11,
+      tax_office: 100,
+    })
+  })
+})
+
+describe('adresDogrula · uzunluk sınırı: sınırda geçer, bir fazlası ALAN hatasıdır (sunucuya genel hata gitmesin)', () => {
+  it.each([
+    ['label', 50],
+    ['full_name', 300],
+    ['phone', 32],
+    ['address_line', 300],
+    ['city', 100],
+    ['district', 100],
+  ] as const)('%s: sınırda (%i) geçer, bir fazlası uzun', (alan, sinir) => {
+    expect(adresDogrula(adres({ [alan]: 'a'.repeat(sinir) }))).toEqual({})
+    expect(adresDogrula(adres({ [alan]: 'a'.repeat(sinir + 1) }))).toEqual({ [alan]: 'hesap.form.uzun' })
+  })
+
+  it('uzunluk hatası zorunlu hatasının yerine geçmez: boş alan hâlâ zorunlu hatasıdır', () => {
+    expect(adresDogrula(adres({ city: '', label: 'a'.repeat(51) }))).toEqual({ city: ZORUNLU, label: 'hesap.form.uzun' })
+  })
+})
+
+describe('faturaProfiliDogrula · uzunluk sınırı (ad alanları yalnız görünür türde sayılır)', () => {
+  it.each([
+    ['bireysel', 'first_name', 300],
+    ['bireysel', 'last_name', 300],
+    ['kurumsal', 'company_name', 300],
+    ['kurumsal', 'tax_office', 100],
+    ['bireysel', 'city', 100],
+    ['bireysel', 'district', 100],
+    ['bireysel', 'address_line', 300],
+  ] as const)('%s %s: sınırda (%i) geçer, bir fazlası uzun', (tur, alan, sinir) => {
+    const kur = tur === 'bireysel' ? bireysel : kurumsal
+    expect(faturaProfiliDogrula(kur({ [alan]: 'a'.repeat(sinir) }))).toEqual({})
+    expect(faturaProfiliDogrula(kur({ [alan]: 'a'.repeat(sinir + 1) }))).toEqual({ [alan]: 'hesap.form.uzun' })
+  })
+})
+
+describe('faturaProfiliDogrula · vergi no yalnız RAKAM: bireysel 11 hane, kurumsal 10 ya da 11 hane (şahıs firması) (güvenlik incelemesi #2970 c)', () => {
+  const TCKN = 'hf.h-tckn'
+  const VKN = 'hesap.fatura.hata.vkn'
+
+  it.each([
+    ['11 rakam', '11111111111', true],
+    ['baştaki sıfırlar korunur', '00123456789', true],
+    ['kırpılır', ' 11111111111 ', true],
+    ['10 rakam', '1111111111', false],
+    ['12 rakam', '111111111111', false],
+    ['harf', 'abcdefghijk', false],
+    ['bir harf karışmış', '1111111111a', false],
+    ['araya boşluk', '1111 1111111', false],
+    ['tire', '111-1111-111', false],
+    ['Arapça-Hintçe rakam (yalnız ASCII 0-9)', '١١١١١١١١١١١', false],
+    ['ondalık', '1111111111.', false],
+  ])('bireysel: %s → %s', (_ad, deger, gecer) => {
+    expect(faturaProfiliDogrula(bireysel({ tax_number: deger }))).toEqual(gecer ? {} : { tax_number: TCKN })
+  })
+
+  it.each([
+    ['10 rakam (VKN)', '1111111111', true],
+    ['11 rakam (şahıs firması, T.C. kimlik no)', '11111111111', true],
+    ['9 rakam', '111111111', false],
+    ['12 rakam', '111111111111', false],
+    ['harf', 'abcdefghij', false],
+    ['bir harf karışmış', '111111111a', false],
+    ['araya boşluk', '11111 11111', false],
+  ])('kurumsal: %s → %s', (_ad, deger, gecer) => {
+    expect(faturaProfiliDogrula(kurumsal({ tax_number: deger }))).toEqual(gecer ? {} : { tax_number: VKN })
+  })
+
+  it('boş vergi no hâlâ ZORUNLU hatasıdır (biçim hatası değil)', () => {
+    expect(faturaProfiliDogrula(bireysel({ tax_number: '' }))).toEqual({ tax_number: ZORUNLU })
+    expect(faturaProfiliDogrula(kurumsal({ tax_number: '  ' }))).toEqual({ tax_number: ZORUNLU })
+  })
+})
+
+describe('gorunurFaturaAlanlari · gizli türün alanları gönderilmez (uzunluk ve tutarlılık için)', () => {
+  it('bireysel: firma unvanı ve vergi dairesi boşaltılır; ad, soyad ve ortak alanlar aynen', () => {
+    const girdi = bireysel({ company_name: 'Eski Unvan', tax_office: 'Eski Daire' })
+    expect(gorunurFaturaAlanlari(girdi)).toEqual({ ...girdi, company_name: '', tax_office: '' })
+  })
+
+  it('kurumsal: ad ve soyad boşaltılır; unvan ve vergi dairesi aynen', () => {
+    const girdi = kurumsal({ first_name: 'Eski', last_name: 'Ad' })
+    expect(gorunurFaturaAlanlari(girdi)).toEqual({ ...girdi, first_name: '', last_name: '' })
+  })
+
+  it('girdiyi değiştirmez (yeni nesne döner: yazılanlar tür değişince form durumunda korunur)', () => {
+    const girdi = bireysel({ company_name: 'Eski Unvan' })
+    const kopya = { ...girdi }
+    gorunurFaturaAlanlari(girdi)
+    expect(girdi).toEqual(kopya)
   })
 })
 

@@ -3,37 +3,44 @@
  * ve buraya devreder; bu modül Next'e ve çerezlere bağlı değildir, böylece DB'siz test edilir (kural 2: ilk parametre `supabase`).
  *
  * İLKELER:
- *  - Girdi AĞDAN gelir: `unknown` alınır ve zod ile doğrulanır (fazladan alan, yanlış tip, boş kimlik = `gecersiz_girdi`).
- *    Katı nesne: istemci `user_id` ya da `tenant_id` yollayamaz (servis zaten bilinen alanları kopyalar; bu ikinci savunma).
+ *  - Girdi AĞDAN gelir: `unknown` alınır ve zod ile doğrulanır (fazladan alan, yanlış tip, UUID olmayan kimlik, alan sınırını
+ *    aşan metin = `gecersiz_girdi`). Katı nesne: istemci `user_id` ya da `tenant_id` yollayamaz (servis zaten bilinen alanları
+ *    kopyalar; bu ikinci savunma). Alan sınırları `ALAN_SINIRLARI`'nda (gerekçesiyle), istemci doğrulamasıyla tek kaynaktır.
  *  - Alan doğrulaması (`form-dogrulama.ts`) sunucuda yeniden koşar; geçmezse ağa ÇIKILMAZ, oturum bile sorulmaz.
  *  - Servise yalnız kırpılmış değer gider; isteğe bağlı boşlar null olur (boş dizge değil).
  *  - Sonuç serileştirilebilir ve satır VERİSİ taşımaz (`{ tur: 'tamam' }`): kişisel veri eylem yanıtına girmez, istemci
  *    listeyi yeniden okur. Hatalar servisin sonuç birleşimiyle aynen döner (ham mesaj sızmaz, `ortak.ts`).
- *  - Fatura profili: servisin ağa çıkmadan reddettiği her boşluk burada önceden elenir, bu yüzden doğrulamadan SONRA servisten
- *    `gecersiz_girdi` dönmesi yalnız DB CHECK ihlalidir (23514, ALT-289 tür-ad kısıtı). Bu, `veri_hatasi` yerine tür-ad alan
- *    hatasına eşlenir: kullanıcı hangi alanları düzelteceğini görür. Bilinen sınır: tek CHECK bilinir; ikinci bir kısıt gelirse
- *    kısıt adı gerekir (ham mesaj sonuca girmediği için bugün okunmaz) ve bu eşleme gözden geçirilir.
+ *  - Fatura profili: DB CHECK ihlali (23514) `veri_hatasi` değil `gecersiz_girdi` olur (`ortak.ts`). Tür-ad kısıtı
+ *    (`user_invoice_profiles_tur_ad_tutarliligi_check`, ALT-289) KISIT ADIYLA tanınırsa tür-ad ALAN hatasına eşlenir: kullanıcı
+ *    hangi alanları düzelteceğini görür. Adı eşleşmeyen ya da okunamayan 23514 `gecersiz_girdi` kalır, hiçbir alana bağlanmaz.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import type { Database } from '@db/database.types'
 import { adresGuncelle, adresOlustur, adresSil, varsayilanAdresYap } from './adres'
 import { faturaProfiliGuncelle, faturaProfiliOlustur, faturaProfiliSil, varsayilanFaturaProfiliYap } from './fatura-profili'
-import { FORM_HATA_ANAHTARLARI, adresDogrula, faturaProfiliDogrula, turunAdAlanlari } from './form-dogrulama'
-import { hata, type HesapHatasi } from './ortak'
+import { ALAN_SINIRLARI, FORM_HATA_ANAHTARLARI, adresDogrula, faturaProfiliDogrula, turunAdAlanlari } from './form-dogrulama'
+import { TUR_AD_KISITI, hata, type HesapHatasi } from './ortak'
 
 /** Form eyleminin sonucu: tamam, alan düzeyinde hata (alan → sözlük anahtarı) ya da servisin hata birleşimi. */
 export type FormSonucu = { tur: 'tamam' } | { tur: 'alan_hatasi'; alanlar: Readonly<Record<string, string>> } | HesapHatasi
 
-const KIMLIK = z.string().refine((deger) => deger.trim() !== '')
+/** Kimlik UUID olmak ZORUNDA (güvenlik incelemesi #2970 c): kayıt kimlikleri `gen_random_uuid()`; dizge kimlik ağa çıkmadan reddedilir. */
+const KIMLIK = z.uuid()
+
+/**
+ * Metin alanı: önce kırpılır, sonra alan sınırı (`ALAN_SINIRLARI`, gerekçesi orada) uygulanır. İstemci doğrulaması da kırpılmış
+ * uzunluğa bakar, bu yüzden meşru girdi sunucuda sınır yüzünden düşmez; sınırı aşan ham istek `gecersiz_girdi` alır.
+ */
+const sinirli = (alan: keyof typeof ALAN_SINIRLARI) => z.string().trim().max(ALAN_SINIRLARI[alan])
 
 const ADRES_ALANLARI = z.strictObject({
-  label: z.string(),
-  full_name: z.string(),
-  phone: z.string(),
-  address_line: z.string(),
-  city: z.string(),
-  district: z.string(),
+  label: sinirli('label'),
+  full_name: sinirli('full_name'),
+  phone: sinirli('phone'),
+  address_line: sinirli('address_line'),
+  city: sinirli('city'),
+  district: sinirli('district'),
   is_default_shipping: z.boolean(),
   is_default_billing: z.boolean(),
 })
@@ -42,14 +49,15 @@ const ADRES_GIRDISI = z.strictObject({ id: KIMLIK.optional(), alanlar: ADRES_ALA
 
 const FATURA_PROFILI_ALANLARI = z.strictObject({
   profile_type: z.enum(['individual', 'corporate']),
-  first_name: z.string(),
-  last_name: z.string(),
-  company_name: z.string(),
-  tax_number: z.string(),
-  tax_office: z.string(),
-  city: z.string(),
-  district: z.string(),
-  address_line: z.string(),
+  first_name: sinirli('first_name'),
+  last_name: sinirli('last_name'),
+  company_name: sinirli('company_name'),
+  tax_number: sinirli('tax_number'),
+  tax_office: sinirli('tax_office'),
+  city: sinirli('city'),
+  district: sinirli('district'),
+  address_line: sinirli('address_line'),
+  // Ülke sınırlanmaz: biçim denetimi (`faturaProfiliDogrula`, iki büyük harf) kullanıcıya ALAN hatası verir; zod sınırı bunu genel hataya çevirirdi.
   country: z.string(),
   is_default: z.boolean(),
 })
@@ -123,8 +131,9 @@ export async function faturaProfiliFormuKaydet(supabase: SupabaseClient<Database
   }
   const sonuc = id === undefined ? await faturaProfiliOlustur(supabase, yuk) : await faturaProfiliGuncelle(supabase, id, yuk)
   if (sonuc.tur === 'tamam') return { tur: 'tamam' }
-  if (sonuc.kod === 'gecersiz_girdi') {
-    // Doğrulamadan geçen girdi servisten ağa çıkmadan reddedilmez: bu, DB CHECK ihlalidir (dosya başı notu).
+  // YALNIZ bilinen tür-ad kısıtı (ad iletiden dar kalıpla çıkarılan allowlist sabiti, `ortak.ts`) alana bağlanır. Başka bir 23514
+  // (ya da adı okunamayan) `gecersiz_girdi` olarak kalır: hangi alanın hatalı olduğu bilinmeden alan işaretlenmez.
+  if (sonuc.kod === 'gecersiz_girdi' && sonuc.kisit === TUR_AD_KISITI) {
     return { tur: 'alan_hatasi', alanlar: Object.fromEntries(turunAdAlanlari(alanlar.profile_type).map((alan) => [alan, FORM_HATA_ANAHTARLARI.turAd])) }
   }
   return sonuc
