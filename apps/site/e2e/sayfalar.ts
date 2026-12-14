@@ -17,7 +17,24 @@ export const PANEL_GRUBU = '(panel)'
 /** Rota şablonu → taranacak somut adresler. Yeni vitrin sayfası eklenince buraya. */
 export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>> = {
   '[lang]': ['/tr', '/en'],
+  // URN-189 D0: ürünler ve uygulama alanları (kategori, uygulama alanı). Adresler rota tablosundan (lib/rota) seçilmiş gerçek kayıtlardır.
+  '[lang]/[bolum]/[slug]': [
+    '/tr/urunler/konut-havalandirma-urunleri',
+    '/en/products/residential-ventilation-products',
+    '/tr/uygulama-alanlari/banyo-havalandirmasi',
+    '/en/applications/bathroom-ventilation',
+  ],
 }
 
-/** Taranacak bütün adresler (dil önekli). */
-export const SAYFALAR: readonly `/${string}`[] = Object.values(VITRIN_SAYFALARI).flat()
+/**
+ * Veritabanı okuyan vitrin şablonları: eşlik testine girer ama DB'siz tarayıcı kapısı TARAMAZ. Tarayıcı işi Supabase
+ * değişkeni olmadan derler ve çalışır; bu sayfalar orada önceden üretilmez (katalog okunamıyor) ve 404 verir, taramanın
+ * "HTTP 200" şartı yeşil olamaz. Gölge DB'li tarayıcı işi gelince şablon buradan çıkarılır ve axe kapsamına girer
+ * (o güne kadar bu sayfaların kontrast ve a11y ölçümü YOKTUR).
+ */
+export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]/[slug]']
+
+/** Taranacak bütün adresler (dil önekli); veritabanı isteyen şablonlar hariç. */
+export const SAYFALAR: readonly `/${string}`[] = Object.entries(VITRIN_SAYFALARI)
+  .filter(([sablon]) => !VERI_ISTEYEN_SABLONLAR.includes(sablon))
+  .flatMap(([, adresler]) => adresler)
