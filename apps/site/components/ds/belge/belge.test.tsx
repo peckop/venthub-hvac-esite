@@ -285,6 +285,12 @@ describe('onarım: geçersiz tutar sessizce 0,00 basılmaz', () => {
 })
 
 describe('onarım: kartlı ödeme ve koşul adları', () => {
+  it.each([{ odeme: 'Havale / EFT · Kartal Şubesi' }, { odeme: 'Havale (kredi kartı değil)', kartli: false }])('havalede banka basılır: %o', (ek) => {
+    const hesap = { banka: 'Örnek Banka', iban: 'TR00 0000', para: 'TRY' }
+    const { container } = render(<SiparisOnayi veri={{ ...SIPARIS, ...ek, satici: { ...SATICI, banka: [hesap] } }} metin={METIN} />)
+    expect(metinsiz(container)).toContain('TR00 0000')
+  })
+
   it.each(['Kredi kartı ile ödendi', 'KART (3D)', 'Credit card'])('bayraksız "%s" ödeme metninde banka basılmaz', (odeme) => {
     const hesap = { banka: 'Örnek Banka', iban: 'TR00 0000', para: 'TRY' }
     const { container } = render(<SiparisOnayi veri={{ ...SIPARIS, odeme, satici: { ...SATICI, banka: [hesap] } }} metin={METIN} />)

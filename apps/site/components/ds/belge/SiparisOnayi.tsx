@@ -59,8 +59,8 @@ export function SiparisOnayi({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: Si
   const odeme = [v.odeme, v.vade ? M('bg.vade', { tarih: tarihYaz(v.vade, yerel) }) : ''].filter(Boolean).join(' · ') || '—'
   const bag = v.bagliBelgeler ?? []
   const bankalar = bankaSatirlari(v.satici.banka, v.para)
-  // Bayrak unutulsa da kartlı ödemede IBAN basılmasın: kaynak gibi ödeme metninden de tanınır.
-  const kartli = v.kartli || /kart|card/i.test(v.odeme ?? '')
+  // Bayrak verilmezse ödeme metninden tanınır (kartlıda IBAN basılmasın); açık bayrak kazanır, "Kartal Şubesi" kart sayılmaz.
+  const kartli = v.kartli ?? /(^|[^\p{L}])(kart([ıiI]\p{L}*|la)?|card)([^\p{L}]|$)/iu.test(v.odeme ?? '')
   const no = belgeNoYaz(v.no, v.revizyon)
   const yerelTutar = yerelKarsilik(T.genel, v.para, v.kur, yerel)
   const kosullar: Kosul[] = [
