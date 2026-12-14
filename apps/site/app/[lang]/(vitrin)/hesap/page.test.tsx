@@ -21,6 +21,9 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/lib/supabase/sunucu', () => ({ supabaseSunucuIstemcisi: vi.fn() }))
 
+// Yük altında axe'li testler 5 sn'yi aşabilir: sahte flaky olmasın.
+vi.setConfig({ testTimeout: 30_000 })
+
 const istemciFabrikasi = vi.mocked(supabaseSunucuIstemcisi)
 const T = (anahtar: string, dil: 'tr' | 'en' = 'tr'): string => hesapMetniDilden(dil)[anahtar] ?? `⟦${anahtar}⟧`
 

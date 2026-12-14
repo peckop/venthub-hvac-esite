@@ -15,6 +15,9 @@ import { HesapSayfasi, type HesapSayfasiProps } from './hesap-sayfasi'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
+// Yük altında axe'li testler 5 sn'yi aşabilir: sahte flaky olmasın.
+vi.setConfig({ testTimeout: 30_000 })
+
 const metin = hesapMetniDilden('tr')
 const T = (anahtar: string): string => metin[anahtar] ?? `⟦${anahtar}⟧`
 

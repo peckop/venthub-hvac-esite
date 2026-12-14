@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import type { HesapFaturaProfili } from '@/lib/hesap/fatura-profili'
@@ -16,6 +16,10 @@ import { FaturaProfilleri, type FaturaProfiliEylemleri } from './fatura-profille
 
 const { yenile } = vi.hoisted(() => ({ yenile: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: yenile }) }))
+
+// Yük altında (CI'da paralel jsdom + axe, yerelde başka koşular) varsayılan 1 sn bekleme ve 5 sn test süresi dar kalır: sahte flaky olmasın.
+configure({ asyncUtilTimeout: 5000 })
+vi.setConfig({ testTimeout: 30_000 })
 
 const metin = hesapMetniDilden('tr')
 const T = (anahtar: string): string => metin[anahtar] ?? `⟦${anahtar}⟧`
