@@ -477,15 +477,16 @@ URN-195 `kademe`, `sss` ve `vitrin-ayari`, URN-197 iki `yasal` satırını ekled
 | `kademe` | `modelKademeleriYukle(modelId)` (224) | `modelKademeleri` → `katalog_model_kademe` | `kademe(<modelId>)` + kimliksiz geniş `kademe`, tr+en | `katalog_model_kademe` |
 | `sss` | `kategoriSssYukle(kategoriId)` (239) | `kategoriSss` → `katalog_kategori_sss` | `sss(<kategoriId>)` + kimliksiz geniş `sss`, tr+en | `katalog_kategori_sss` (paket kategori başına sil-yazar: DELETE ve INSERT olayları aynı `kategori_id`yi taşır) |
 | `vitrin-ayari` | `vitrinAyariYukle` (251) | `vitrinAyari` → `vitrin_ayari` | `vitrin-ayari`, tr+en | `vitrin_ayari` |
-| `yasal` | `yasalMetniYukle(kod, bugün)` (267) | `yasalMetinGetir` → `icerik_yasal` | kimliksiz geniş `yasal`, tr+en; anahtarda kod VE gün | `icerik_yasal` |
-| `yasal` | `yasalMetinleriYukle(bugün)` (286) | `yasalMetinleri` → `icerik_yasal` | kimliksiz geniş `yasal`, tr+en; anahtarda gün | `icerik_yasal` |
+| `yasal` | `yasalMetniYukle(kod, bugün)` (281) | `yasalMetinGetir` → `icerik_yasal` | kimliksiz geniş `yasal`, tr+en; anahtarda kod VE gün | `icerik_yasal` |
+| `yasal` | `yasalMetinleriYukle(bugün)` (300) | `yasalMetinleri` → `icerik_yasal` | kimliksiz geniş `yasal`, tr+en; anahtarda gün | `icerik_yasal` |
 | `ozellik` | `ozellikSozlugunuYukle` (304) | `ozellikSozlugu` → `katalog_ozellik_grup`, `katalog_ozellik`, `katalog_ozellik_deger` | `ozellik`, tr+en | aynı üç tablo |
 | `liste` | `uygulamaAlanlariYukle` (315) | `uygulamaAlanlari` → `uygulama_alani` | `liste(uygulama)`, tr+en | `uygulama_alani`, `uygulama_mahal`, `katalog_aile_uygulama`, `uygulama_kumesi`, `uygulama_bolumu`, `uygulama_bolum_kalemi`, `uygulama_mahal_parca` |
 | `liste` | `aileUygulamaAlanlariYukle(aileId)` (327) | `aileUygulamaAlanlari` → `katalog_aile_uygulama`, `uygulama_alani` | `liste(uygulama)`, tr+en | yukarıdaki satırla aynı |
 
 **Yasal metin SÜRÜM KURALI (URN-197, OPS onayı; tek uygulama `lib/services/katalog/yasal.ts` `yururluktekiSurum`, kapı `yasal.test.ts`):** aynı yasal kod için
 gösterilen sürüm, `durum = 'yayinda'` sürümler içinde `yururluk <= bugün` olan EN YENİ yürürlüklü sürümdür; `yururluk = null` sürüm yürürlükte sayılır ama
-tarihli yürürlükteki sürümün her zaman arkasına düşer (hepsi null ise ya da aynı gün birden çok sürüm varsa en yeni `surum`, doğal sayısal sıra: 1.10 > 1.9);
+tarihli yürürlükteki sürümün her zaman arkasına düşer (hepsi null ise ya da aynı gün birden çok sürüm varsa en yeni `surum`, doğal sayısal sıra: 1.10 > 1.9; sayısal olarak eşit etiketlerde,
+1.1 ve 1.01, ham dizgi sırası bakar ve büyük dizgi yenidir: sonuç satır sırasına bağlı değildir);
 yürürlükte hiç sürüm yoksa (yalnız gelecek tarihli ya da hiç kayıt) servis ve yükleyici `null` verir, sayfa notFound'a düşer, boş metin dönmez. "Bugün"
 `Europe/Istanbul` takvim günüdür (UTC+3; yürürlük günü gece 00:00 İstanbul'da başlar). **Tarih bayatlığı:** gün dönünce veritabanında olay yoktur, webhook onu
 düşüremez; bu yüzden yükleyicinin önbellek anahtarına GÜN girer (gün dönünce yeni anahtar, yeni okuma). Önbelleğin KENDİSİ bu yüzden bayatlamaz; **sayfanın ISR
