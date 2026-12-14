@@ -22,15 +22,23 @@ const OKUNABILIR_TABLOLAR = [
   'katalog_aile',
   'katalog_aile_uygulama',
   'katalog_kategori',
+  'katalog_kategori_sss',
   'katalog_marka',
   'katalog_model',
   'katalog_model_gorsel',
+  'katalog_model_kademe',
   'katalog_ozellik',
   'katalog_ozellik_deger',
   'katalog_ozellik_grup',
   'katalog_ust_aile',
   'uygulama_alani',
+  'vitrin_ayari',
 ]
+
+// M2 §11: tabloya özel iç kolonlar. Hiçbir üretim dosyasında dizgi olarak geçmez (geçerse select listesine sızmış olabilir;
+// anon için kolon düzeyinde kapalıdır, canlıda sorgu 42501 verir). `uygulama_alani.onay` genel bir sözcük olduğundan burada aranmaz,
+// `tipler.test.ts` seçim kümesinde ölçer.
+const VITRIN_AYARI_IC_KOLONLARI = ['sirket', 'yasal_deger', 'satis_kipi']
 
 /** Üretim dosyaları: test, test yardımcısı ve yükleyici (React.cache sarmalı; sorgusu yok) hariç. */
 function uretimDosyalari(): string[] {
@@ -49,7 +57,7 @@ const KAYNAKLAR = uretimDosyalari().map((ad) => ({ ad, kod: kodOlarak(readFileSy
 describe('katalog servis kaynakları', () => {
   it('üretim dosyaları bulundu (boş tarama geçerli sayılmaz)', () => {
     const adlar = KAYNAKLAR.map((k) => k.ad)
-    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'onbellek.ts', 'ozellik.ts', 'sorgu.ts', 'tipler.ts', 'ust-aile.ts', 'uygulama.ts', 'yukleyici.ts']) {
+    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kademe.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'onbellek.ts', 'ozellik.ts', 'sorgu.ts', 'sss.ts', 'tipler.ts', 'ust-aile.ts', 'uygulama.ts', 'vitrin-ayari.ts', 'yukleyici.ts']) {
       expect(adlar).toContain(beklenen)
     }
   })
@@ -133,6 +141,25 @@ describe('katalog servis kaynakları', () => {
     }
   })
 
+  // URN-195: `vitrin_ayari` üç kolonu iç kolondur (şirket, yasal değer, yer tutucu satış kipi). Seçim izin listesinden gelir; bu kapı
+  // adlarının koda dizgi olarak yazılmasını (elle seçim, filtre, sıralama) ayrıca durdurur.
+  it('vitrin_ayari iç kolonları (sirket, yasal_deger, satis_kipi) hiçbir üretim dosyasında dizgi olarak geçmez', () => {
+    for (const { ad, kod } of KAYNAKLAR) {
+      for (const kolon of VITRIN_AYARI_IC_KOLONLARI) {
+        expect(kod, `${ad}: '${kolon}' dizgisi`).not.toMatch(new RegExp(`['"\`][^'"\`\\n]*\\b${kolon}\\b[^'"\`\\n]*['"\`]`))
+      }
+    }
+  })
+
+  it('iç kolon dizgi bekçisi sızıntıyı yakalar, izin listesini yakalamaz (sabotaj örnekleri)', () => {
+    const desen = (kolon: string): RegExp => new RegExp(`['"\`][^'"\`\\n]*\\b${kolon}\\b[^'"\`\\n]*['"\`]`)
+    expect(".select('id,satis_kipi')").toMatch(desen('satis_kipi'))
+    expect(".select(secim(X) + ',sirket')").toMatch(desen('sirket'))
+    expect(".eq('yasal_deger', 1)").toMatch(desen('yasal_deger'))
+    expect(".select(secim(VITRIN_AYARI_KOLONLARI))").not.toMatch(desen('satis_kipi'))
+    expect("'garanti_yil'").not.toMatch(desen('sirket'))
+  })
+
   it('bekçi, kolon listesine birleştirilmiş kaynak kolonunu yakalar (sabotaj örnekleri)', () => {
     const desen = /['"`](?:[^'"`\n]*,)?[a-z_]*kaynak(?:,[^'"`\n]*)?['"`]/
     expect(".select(secim(X) + ',kaynak')").toMatch(desen)
@@ -150,7 +177,8 @@ describe('katalog servis kaynakları', () => {
         expect(parca, `${ad}: durum süzgeci yok → .from(${parca.slice(0, 30).trim()}`).toContain(".eq('durum', YAYINDA)")
       }
     }
-    // Servis zincir sayısı: kategori 2, marka 2, aile 1, üst aile 2 (üst aile + serileri), model 4, ozellik 3, uygulama 3 = 17.
-    expect(zincir).toBe(17)
+    // Servis zincir sayısı: kategori 2, marka 2, aile 1, üst aile 2 (üst aile + serileri), model 4, ozellik 3, uygulama 3,
+    // kademe 1, sss 1, vitrin ayarı 1 (URN-195) = 20.
+    expect(zincir).toBe(20)
   })
 })

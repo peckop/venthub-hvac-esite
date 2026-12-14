@@ -47,6 +47,13 @@ const ALAN: SatirVerisi = {
   ...TEMEL, id: uuid(10), kume_id: null, kod: 'mutfak', sira: 1, ad_tr: 'Mutfak', ad_en: 'Kitchen', adres_tr: '/tr/uygulama-alanlari/mutfak', adres_en: '/en/applications/mutfak',
 }
 const BAGLANTI: SatirVerisi = { ...TEMEL, id: uuid(11), aile_id: uuid(4), alan_id: uuid(10) }
+const KADEME: SatirVerisi = {
+  ...TEMEL, id: uuid(12), model_id: uuid(5), kademe_no: 1, etiket_tr: 'En düşük', etiket_en: 'Lowest', guc_w: 12, debi_m3h: 180, ses_lp_dba: 28, basinc_turu: 'statik',
+}
+const SSS: SatirVerisi = {
+  ...TEMEL, id: uuid(13), kategori_id: uuid(1), sira: 1, soru_tr: 'Fan nasıl seçilir?', soru_en: 'How to choose a fan?', cevap_tr: 'Debiye göre.', cevap_en: 'By airflow.',
+}
+const AYAR: SatirVerisi = { ...TEMEL, id: uuid(14), garanti_yil: 2, stok_gosterimi: 'gizle' }
 
 type Tablolar = Record<string, SatirVerisi[]>
 const temelTablolar = (): Tablolar => ({
@@ -61,6 +68,9 @@ const temelTablolar = (): Tablolar => ({
   katalog_ozellik_deger: [OZELLIK_DEGER],
   uygulama_alani: [ALAN],
   katalog_aile_uygulama: [BAGLANTI],
+  katalog_model_kademe: [KADEME],
+  katalog_kategori_sss: [SSS],
+  vitrin_ayari: [AYAR],
 })
 
 const depo = sahteNextOnbellegi()
@@ -233,6 +243,30 @@ const YUKLEYICILER: Yukleyici[] = [
     ],
     diller: DILLER,
   },
+  {
+    // URN-195. Üç yükleyici de iki dilin kolonlarını birlikte getirir: etiketleri her iki dili (TR ve EN) kapsar, anahtarında `tr+en` yazar.
+    // Çocuk okuma (kademe, SSS): ebeveyn satırın kimliğiyle ve kimliksiz GENİŞ etiketle (UUID olmayan FK geniş etiket çeker).
+    ad: 'modelKademeleriYukle',
+    cagir: () => yukleyici.modelKademeleriYukle(uuid(5)),
+    etiketler: ikiDil((d) => [etiket.kademe(K, d, uuid(5)), etiket.kademe(K, d)]),
+    olaylar: [{ tablo: 'katalog_model_kademe', kayit: KADEME }],
+    diller: DILLER,
+  },
+  {
+    ad: 'kategoriSssYukle',
+    cagir: () => yukleyici.kategoriSssYukle(uuid(1)),
+    etiketler: ikiDil((d) => [etiket.sss(K, d, uuid(1)), etiket.sss(K, d)]),
+    olaylar: [{ tablo: 'katalog_kategori_sss', kayit: SSS }],
+    diller: DILLER,
+  },
+  {
+    // Geniş okuma: tek satırlı ayar tablosunun kimliği yoktur, etiket yalnız kiracı ve dildir.
+    ad: 'vitrinAyariYukle',
+    cagir: () => yukleyici.vitrinAyariYukle(),
+    etiketler: ikiDil((d) => [etiket.vitrinAyari(K, d)]),
+    olaylar: [{ tablo: 'vitrin_ayari', kayit: AYAR }],
+    diller: DILLER,
+  },
 ]
 
 function olay(tur: OlayTuru, tablo: string, kayit: SatirVerisi, eski: SatirVerisi = kayit): WebhookOlayi {
@@ -373,6 +407,63 @@ describe('D. uçtan uca: webhook olayı geçersiz kılınca sayfa yeni veriyi ok
     expect(sahte.cagrilar).toHaveLength(sorgu)
   })
 
+  it('çocuk satır: kademe olayı yalnız o modelin kademelerini düşürür, başka modelinkini değil (URN-195)', async () => {
+    const baskaModel = uuid(33)
+    const baskaKademe = { ...KADEME, id: uuid(34), model_id: baskaModel }
+    tablolar.katalog_model_kademe = [KADEME, baskaKademe]
+    expect(await yukleyici.modelKademeleriYukle(uuid(5))).toHaveLength(1)
+    expect(await yukleyici.modelKademeleriYukle(baskaModel)).toHaveLength(1)
+
+    const yeni = { ...KADEME, id: uuid(35), kademe_no: 2, etiket_tr: 'Orta', etiket_en: 'Medium' }
+    tablolar.katalog_model_kademe = [KADEME, yeni, baskaKademe]
+    // Olay gelmeden sayfa önbellekteki eski kademe listesini görür.
+    expect(await yukleyici.modelKademeleriYukle(uuid(5))).toHaveLength(1)
+    const cekilen = olayEtiketleri(olay('INSERT', 'katalog_model_kademe', yeni))
+    expect(cekilen).toContain(etiket.kademe(K, 'tr', uuid(5)))
+    expect(cekilen).toContain(etiket.kademe(K, 'en', uuid(5)))
+    expect(depo.gecersizKil(cekilen)).toBe(1)
+    expect((await yukleyici.modelKademeleriYukle(uuid(5))).map((k) => k.kademe_no)).toEqual([1, 2])
+    const sorgu = sahte.cagrilar.length
+    expect(await yukleyici.modelKademeleriYukle(baskaModel)).toHaveLength(1)
+    expect(sahte.cagrilar).toHaveLength(sorgu)
+  })
+
+  it('çocuk satır (sil-yaz): SSS paketi kategorinin satırlarını silip yeniden yazınca yalnız o kategorinin SSS girdisi düşer (URN-195)', async () => {
+    const baskaKategori = uuid(36)
+    const baskaSss = { ...SSS, id: uuid(37), kategori_id: baskaKategori }
+    tablolar.katalog_kategori_sss = [SSS, baskaSss]
+    expect(await yukleyici.kategoriSssYukle(uuid(1))).toHaveLength(1)
+    expect(await yukleyici.kategoriSssYukle(baskaKategori)).toHaveLength(1)
+
+    // M2: kategori başına SİL-YAZ, kimlikler her yüklemede yenilenir (eski satır DELETE, yeni satırlar INSERT olayıdır).
+    const yeni1 = { ...SSS, id: uuid(38), sira: 1, soru_tr: 'Yeni soru' }
+    const yeni2 = { ...SSS, id: uuid(39), sira: 2 }
+    tablolar.katalog_kategori_sss = [yeni1, yeni2, baskaSss]
+    expect(await yukleyici.kategoriSssYukle(uuid(1))).toHaveLength(1)
+    const silme = olayEtiketleri(olay('DELETE', 'katalog_kategori_sss', SSS))
+    expect(silme).toContain(etiket.sss(K, 'tr', uuid(1)))
+    expect(silme).toContain(etiket.sss(K, 'en', uuid(1)))
+    expect(depo.gecersizKil(silme)).toBe(1)
+    expect((await yukleyici.kategoriSssYukle(uuid(1))).map((s) => s.id)).toEqual([uuid(38), uuid(39)])
+    const sorgu = sahte.cagrilar.length
+    expect(await yukleyici.kategoriSssYukle(baskaKategori)).toHaveLength(1)
+    expect(sahte.cagrilar).toHaveLength(sorgu)
+  })
+
+  it('vitrin ayarı: garanti süresi değişince ve ayar yayından kalkınca yenilenir (URN-195)', async () => {
+    expect(await yukleyici.vitrinAyariYukle()).toMatchObject({ garanti_yil: 2, stok_gosterimi: 'gizle' })
+    const yeni = { ...AYAR, garanti_yil: 5 }
+    tablolar.vitrin_ayari = [yeni]
+    expect(await yukleyici.vitrinAyariYukle()).toMatchObject({ garanti_yil: 2 })
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'vitrin_ayari', yeni, AYAR)))).toBe(1)
+    expect(await yukleyici.vitrinAyariYukle()).toMatchObject({ garanti_yil: 5 })
+
+    const arsiv = { ...yeni, durum: 'arsiv' }
+    tablolar.vitrin_ayari = [arsiv]
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'vitrin_ayari', arsiv, yeni)))).toBe(1)
+    expect(await yukleyici.vitrinAyariYukle()).toBeNull()
+  })
+
   it('özellik sözlüğü: üç tablodan birindeki değişim sözlüğü yeniler', async () => {
     expect((await yukleyici.ozellikSozlugunuYukle()).ozellikler).toHaveLength(1)
     const yeni = { ...OZELLIK, id: uuid(40), anahtar: 'guc_w', etiket_tr: 'Güç', etiket_en: 'Power', sira: 2 }
@@ -436,6 +527,35 @@ describe('E. hata yolları ve önbelleğe GİRMEYENLER', () => {
     expect(depo.yazimlar).toHaveLength(0)
     expect(depo.okumaSayisi()).toBe(0)
     expect(sahte.cagrilar).toHaveLength(3)
+  })
+
+  it.each<[string, () => Promise<unknown>, (deger: unknown) => void]>([
+    ['katalog_model_kademe', () => yukleyici.modelKademeleriYukle(uuid(5)), (deger) => expect(deger).toHaveLength(1)],
+    ['katalog_kategori_sss', () => yukleyici.kategoriSssYukle(uuid(1)), (deger) => expect(deger).toHaveLength(1)],
+    ['vitrin_ayari', () => yukleyici.vitrinAyariYukle(), (deger) => expect(deger).toMatchObject({ garanti_yil: 2 })],
+  ])('%s okunamazsa hata yükselir ve önbelleğe yazılmaz; düzelince sağlam sonuç okunur ve yazılır (URN-195)', async (tablo, cagir, sagliklimi) => {
+    sahte = sahteVeritabani({ tablolar, hatalar: { [tablo]: { message: 'koptu', code: '08006' } } })
+    await expect(cagir()).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo, kod: '08006' })
+    expect(depo.yazimlar).toHaveLength(0)
+
+    veritabaniKur()
+    sagliklimi(await cagir())
+    expect(depo.yazimlar).toHaveLength(1)
+  })
+
+  it('kural dışı ya da boş kimlik önbellek girdisi açmaz: kademe ve SSS okuması önbelleksiz yapılır (URN-195)', async () => {
+    // Kimlik ':' içeremez (etiket ayrıştırması belirsizleşir) ve boş olamaz: etiket üretilemez, okuma önbelleksiz kalır.
+    expect(await yukleyici.modelKademeleriYukle('a:b')).toEqual([])
+    expect(await yukleyici.kategoriSssYukle('a:b')).toEqual([])
+    expect(depo.yazimlar).toHaveLength(0)
+    expect(depo.okumaSayisi()).toBe(0)
+    expect(sahte.cagrilar).toHaveLength(2)
+
+    // Boş kimlik sorguyu hiç atmaz (servis kapısı) ve girdi açmaz.
+    expect(await yukleyici.modelKademeleriYukle('')).toEqual([])
+    expect(await yukleyici.kategoriSssYukle('')).toEqual([])
+    expect(depo.yazimlar).toHaveLength(0)
+    expect(sahte.cagrilar).toHaveLength(2)
   })
 
   it('kanonik olmayan model adresi sorgu atmaz ve girdi açmaz', async () => {

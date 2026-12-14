@@ -456,27 +456,38 @@ kaynağın varlığını doğruluyor.
   birleşince webhook düşerse en kötü bayatlık yaklaşık **48 saattir** (ISR yeniden üretim anında 24 saate kadar eski veri girdisini
   okuyabilir ve ürettiği sayfa 24 saat daha sunulur).
 
-### 5.2 Alan → yükleyici → etiket (14 katalog yükleyicisi, `lib/services/katalog/yukleyici.ts`)
+### 5.2 Alan → yükleyici → etiket (17 katalog yükleyicisi, `lib/services/katalog/yukleyici.ts`)
 
-Etiketler `esleme.ts` tablo → etiket eşlemesinden çıkarılmıştır; bu tablo yazım tarihlidir (14 Aralık 2026, satırlar `1ef2623f8`),
-kaynak `esleme.ts` ve `yukleyici.ts`tir. "Çeken olaylar" `esleme.ts`te o etiketi üreten tablolardır.
+Etiketler `esleme.ts` tablo → etiket eşlemesinden çıkarılmıştır; bu tablo yazım tarihlidir (14 Aralık 2026, satırlar `19518168e`;
+URN-195 `kademe`, `sss` ve `vitrin-ayari` satırlarını ekledi), kaynak `esleme.ts` ve `yukleyici.ts`tir. "Çeken olaylar" `esleme.ts`te o etiketi üreten tablolardır.
 
 | Etiket alanı | Yükleyici (`yukleyici.ts` satır) | Servis → okuduğu tablo | Taşıdığı etiket | Çeken olaylar (tablo) |
 |---|---|---|---|---|
-| `liste` | `kategoriAgaciYukle` (71) | `kategoriAgaci` → `katalog_kategori` | `liste(kategori)`, tr+en | `katalog_kategori`, `katalog_kategori_baglanti`, `katalog_kategori_aile_baglanti` |
-| `sayfa` | `kategoriYukle(slug, dil)` (82) | `kategoriGetir` → `katalog_kategori` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_kategori` |
-| `liste` | `markaListesiYukle` (93) | `markaListesi` → `katalog_marka` | `liste(marka)`, tr+en | `katalog_marka` |
-| `sayfa` | `markaYukle(slug)` (105) | `markaGetir` → `katalog_marka` | `sayfa(/tr/markalar/<m>)` + `sayfa(/en/brands/<m>)` | `katalog_marka` |
-| `sayfa` | `aileYukle(slug, dil)` (116) | `aileGetir` → `katalog_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_aile` |
-| `liste` | `aileModelleriYukle(aileId)` (128) | `aileModelleri` → `katalog_model` | `liste(urun)`, tr+en | `katalog_model`, `katalog_model_gorsel`, `katalog_model_kademe` |
-| `sayfa` | `ustAileYukle(slug, dil)` (140) | `ustAileGetir` → `katalog_ust_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_ust_aile` |
-| `liste` | `ustAileSerileriYukle(ustAileId)` (152) | `ustAileSerileri` → `katalog_aile` | `liste(aile)`, tr+en | `katalog_aile`, `katalog_kategori_aile_baglanti`, `katalog_aile_uygulama`, `icerik_yazi_aile` |
-| `liste` | `modelYukle(sku)` (164) | `modelGetir` → `katalog_model` | `liste(urun)`, tr+en (SKU okuması sayfa adresini bilmez: fazla tazeler, bayat bırakmaz) | `katalog_model`, `katalog_model_gorsel`, `katalog_model_kademe` |
-| `sayfa` | `modelAdresiyleYukle(parca, dil)` (176) | `modelAdresiylaGetir` → `katalog_model` | `sayfa(<dil>/urunler/<slug>-p-<sku>)`, tek dil | `katalog_model` |
-| `gorsel` | `modelGorselleriYukle(modelId)` (192) | `modelGorselleri` → `katalog_model_gorsel` | `gorsel(<modelId>)` + kimliksiz geniş `gorsel`, tr+en | `katalog_model_gorsel` |
-| `ozellik` | `ozellikSozlugunuYukle` (203) | `ozellikSozlugu` → `katalog_ozellik_grup`, `katalog_ozellik`, `katalog_ozellik_deger` | `ozellik`, tr+en | aynı üç tablo |
-| `liste` | `uygulamaAlanlariYukle` (214) | `uygulamaAlanlari` → `uygulama_alani` | `liste(uygulama)`, tr+en | `uygulama_alani`, `uygulama_mahal`, `katalog_aile_uygulama`, `uygulama_kumesi`, `uygulama_bolumu`, `uygulama_bolum_kalemi`, `uygulama_mahal_parca` |
-| `liste` | `aileUygulamaAlanlariYukle(aileId)` (226) | `aileUygulamaAlanlari` → `katalog_aile_uygulama`, `uygulama_alani` | `liste(uygulama)`, tr+en | yukarıdaki satırla aynı |
+| `liste` | `kategoriAgaciYukle` (77) | `kategoriAgaci` → `katalog_kategori` | `liste(kategori)`, tr+en | `katalog_kategori`, `katalog_kategori_baglanti`, `katalog_kategori_aile_baglanti` |
+| `sayfa` | `kategoriYukle(slug, dil)` (88) | `kategoriGetir` → `katalog_kategori` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_kategori` |
+| `liste` | `markaListesiYukle` (99) | `markaListesi` → `katalog_marka` | `liste(marka)`, tr+en | `katalog_marka` |
+| `sayfa` | `markaYukle(slug)` (111) | `markaGetir` → `katalog_marka` | `sayfa(/tr/markalar/<m>)` + `sayfa(/en/brands/<m>)` | `katalog_marka` |
+| `sayfa` | `aileYukle(slug, dil)` (122) | `aileGetir` → `katalog_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_aile` |
+| `liste` | `aileModelleriYukle(aileId)` (134) | `aileModelleri` → `katalog_model` | `liste(urun)`, tr+en | `katalog_model`, `katalog_model_gorsel`, `katalog_model_kademe` |
+| `sayfa` | `ustAileYukle(slug, dil)` (146) | `ustAileGetir` → `katalog_ust_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_ust_aile` |
+| `liste` | `ustAileSerileriYukle(ustAileId)` (158) | `ustAileSerileri` → `katalog_aile` | `liste(aile)`, tr+en | `katalog_aile`, `katalog_kategori_aile_baglanti`, `katalog_aile_uygulama`, `icerik_yazi_aile` |
+| `liste` | `modelYukle(sku)` (170) | `modelGetir` → `katalog_model` | `liste(urun)`, tr+en (SKU okuması sayfa adresini bilmez: fazla tazeler, bayat bırakmaz) | `katalog_model`, `katalog_model_gorsel`, `katalog_model_kademe` |
+| `sayfa` | `modelAdresiyleYukle(parca, dil)` (182) | `modelAdresiylaGetir` → `katalog_model` | `sayfa(<dil>/urunler/<slug>-p-<sku>)`, tek dil | `katalog_model` |
+| `gorsel` | `modelGorselleriYukle(modelId)` (198) | `modelGorselleri` → `katalog_model_gorsel` | `gorsel(<modelId>)` + kimliksiz geniş `gorsel`, tr+en | `katalog_model_gorsel` |
+| `kademe` | `modelKademeleriYukle(modelId)` (213) | `modelKademeleri` → `katalog_model_kademe` | `kademe(<modelId>)` + kimliksiz geniş `kademe`, tr+en | `katalog_model_kademe` |
+| `sss` | `kategoriSssYukle(kategoriId)` (228) | `kategoriSss` → `katalog_kategori_sss` | `sss(<kategoriId>)` + kimliksiz geniş `sss`, tr+en | `katalog_kategori_sss` (paket kategori başına sil-yazar: DELETE ve INSERT olayları aynı `kategori_id`yi taşır) |
+| `vitrin-ayari` | `vitrinAyariYukle` (240) | `vitrinAyari` → `vitrin_ayari` | `vitrin-ayari`, tr+en | `vitrin_ayari` |
+| `ozellik` | `ozellikSozlugunuYukle` (251) | `ozellikSozlugu` → `katalog_ozellik_grup`, `katalog_ozellik`, `katalog_ozellik_deger` | `ozellik`, tr+en | aynı üç tablo |
+| `liste` | `uygulamaAlanlariYukle` (262) | `uygulamaAlanlari` → `uygulama_alani` | `liste(uygulama)`, tr+en | `uygulama_alani`, `uygulama_mahal`, `katalog_aile_uygulama`, `uygulama_kumesi`, `uygulama_bolumu`, `uygulama_bolum_kalemi`, `uygulama_mahal_parca` |
+| `liste` | `aileUygulamaAlanlariYukle(aileId)` (274) | `aileUygulamaAlanlari` → `katalog_aile_uygulama`, `uygulama_alani` | `liste(uygulama)`, tr+en | yukarıdaki satırla aynı |
+
+Üç yeni okumanın (URN-195) kolon izin listeleri `lib/services/katalog/tipler.ts`tedir. Kademe: `kademe_no`, ölçü kolonları (güç, akım, devir, debi,
+basınç, ses), eğriler (`egri_pq`, `egri_pw`, `ses_lw`, `ses_lp`) ve `basinc_turu`. SSS: soru ve cevap, iki dilde. Vitrin ayarı: yalnız `garanti_yil` ve
+`stok_gosterimi`. Listelerde BULUNMAYANLAR: `kaynak` (üçünde de iç kolon), kademede `kalite` (eğri veri aktarımının güvence derecesi; vitrinde gösterim
+kararı yazılı değil, gösterilecekse bilinçli eklenir) ve `vitrin_ayari.sirket`, `yasal_deger`, `satis_kipi` (M2 §11: anon için kolon düzeyinde kapalı;
+`satis_kipi` ayrıca yer tutucudur, tek kaynak `site_settings`). `stok_gosterimi` yalnız gösterim kipidir (`sor`, `goster`, `gizle`), stok sayısı değildir:
+vitrinin "stokta yok" kuralı ondan bağımsızdır (`yeni-site-standard.md` Y23). Kapılar: `tipler.test.ts`, `guvenlik.test.ts`, `test-destek.ts` (sahte
+motor iç kolonu 42501 ile reddeder).
 
 Bu dilimde BAĞLANMAYAN etiket alanları (`lib/tazeleme/bekleme.ts` listesinde durur, eşlik testi `esleme.eslik.test.ts` her birini ayrıca
 gösterir):
@@ -485,7 +496,6 @@ gösterir):
 |---|---|
 | `fiyat` | Önbelleğe GİRMEZ (yukarıda, INV-FIYAT-SIZINTI-3). Etiket emniyet olarak çekilir, alan bu yüzden listede kalır. |
 | `stok` | Tazeleme tetiği ALT-301 (K19 Adım B): kullanılabilir stok (fiziki − aktif rezerv) var/yok geçişinde, bekliyor. Yalnız `stok_adedi` ya da `stok_hareket` geçişi yetmez: rezerv ödemede alınır, fiziki çıkış sevkte yazılır (ALT-302 çürütmesi); tablo ve tetikleri Adım B planı belirler. Vitrin sayıyı değil evet/hayır RPC'sini okur (`yeni-site-standard.md` Y23). Okuma servisi de yok (anon GRANT'i yok); tüketici bugünkü yazma yoluna özel yazılmaz, `esleme.ts` eşlemesine bağlanır. |
-| `kademe`, `sss`, `vitrin-ayari` | Okuma servisi yok (kolon izin listesi, tip ve servis yazılmadı), ayrı kart. Tabloların anon SELECT'i ve politikası M1'de var. |
 | `satis-kipi` | Tüketicisi bu kartta yazılmadı; önbelleğe girip girmeyeceği ayrı karardır. |
 | `yasal`, `sitemap` | Tüketici sonraki dalgada: yasal metin sayfaları Dalga 3, site haritası Dalga 4. |
 
