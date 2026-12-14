@@ -484,7 +484,7 @@ gösterir):
 | Etiket alanı | Durum |
 |---|---|
 | `fiyat` | Önbelleğe GİRMEZ (yukarıda, INV-FIYAT-SIZINTI-3). Etiket emniyet olarak çekilir, alan bu yüzden listede kalır. |
-| `stok` | Tazeleme tetiği ALT-301 (K19) `stok_hareket` tetiği, bekliyor. Okuma servisi de yok (anon GRANT'i yok); tüketici bugünkü yazma yoluna özel yazılmaz, `esleme.ts` eşlemesine bağlanır. |
+| `stok` | Tazeleme tetiği ALT-301 (K19 Adım B): kullanılabilir stok (fiziki − aktif rezerv) var/yok geçişinde, bekliyor. Yalnız `stok_adedi` ya da `stok_hareket` geçişi yetmez: rezerv ödemede alınır, fiziki çıkış sevkte yazılır (ALT-302 çürütmesi); tablo ve tetikleri Adım B planı belirler. Vitrin sayıyı değil evet/hayır RPC'sini okur (`yeni-site-standard.md` Y23). Okuma servisi de yok (anon GRANT'i yok); tüketici bugünkü yazma yoluna özel yazılmaz, `esleme.ts` eşlemesine bağlanır. |
 | `kademe`, `sss`, `vitrin-ayari` | Okuma servisi yok (kolon izin listesi, tip ve servis yazılmadı), ayrı kart. Tabloların anon SELECT'i ve politikası M1'de var. |
 | `satis-kipi` | Tüketicisi bu kartta yazılmadı; önbelleğe girip girmeyeceği ayrı karardır. |
 | `yasal`, `sitemap` | Tüketici sonraki dalgada: yasal metin sayfaları Dalga 3, site haritası Dalga 4. |
