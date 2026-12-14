@@ -15,6 +15,10 @@
  *      (kırpma, Unicode normalleştirme, İ/I dönüşümü yok); satır sonu LF, BOM yok.
  *   7. Çıktı TypeScript modülüdür (tr.ts, en.ts), JSON değil: depo döküm kapısı (R1) düz JSON sözlüğündeki etiket
  *      anahtarlarını kişisel alan sayar; eski sitenin sözlükleri de .ts'dir. Kapı gevşetilmedi.
+ *   8. ÇIKARILAN ANAHTARLAR (STS-30): prototipte olup yeni sitenin sözlüğüne ALINMAYAN anahtarlar `cikarilan-anahtarlar.json`
+ *      kaydındadır; birleştirmeden sonra iki dilden de düşürülür. Prototip kaynağı depoda olmadığı için metin kaynaktan
+ *      silinemez; kayıt, yeniden üretimin düşürdüğü anahtarı geri getirmemesini sağlar. Her satır düşürdüğü kaynak değeri
+ *      taşır: anahtar kaynakta yoksa ya da değeri değişmişse, K12 çakışma ya da vitrine özgü kümesindeyse betik hata verir.
  *
  * Kullanım (kaynak klasörü CI'da YOK; betik yerelde, prototip kopyasıyla koşar):
  *   node apps/site/scripts/sozluk-birlestir.mjs --kaynak C:/tmp/ops653/site            # yazar
@@ -43,6 +47,7 @@ export const KAYNAK_DOSYALARI = Object.freeze({
 const BU_KLASOR = path.dirname(fileURLToPath(import.meta.url))
 export const CIKTI_KLASORU = path.resolve(BU_KLASOR, '../i18n/sozluk')
 export const K12_DOSYASI = path.join(CIKTI_KLASORU, 'k12-kararlar.json')
+export const CIKARILAN_DOSYASI = path.join(CIKTI_KLASORU, 'cikarilan-anahtarlar.json')
 
 export function satirSonuLF(metin) {
   return metin.replace(/\r\n/g, '\n')
@@ -198,6 +203,36 @@ export function k12Dogrula(cakisma, k12) {
   return sorunlar
 }
 
+/**
+ * Çıkarılan anahtar kaydının kaynakla uyumu: `sonuc` birleştirme çıktısıdır (düşürmeden ÖNCE). Dönen dizi boşsa tutuyor;
+ * doluysa her eleman bir sorundur. Anahtar iki dilde de kaynakta bulunmalı ve değeri kayıttaki kaynak değerine eşit olmalı
+ * (prototip düzelmişse ya da değişmişse kayıt gözden geçirilir); K12 çakışma ya da vitrine özgü kümesindeki anahtar
+ * çıkarılamaz, çünkü özetin o listeleri çıktıyla tutmaz.
+ */
+export function cikarmaSorunlari(sonuc, cikarilan) {
+  const sorunlar = []
+  const cakisanlar = new Set(['tr', 'en'].flatMap((dil) => sonuc.cakisma[dil].map((satir) => satir.anahtar)))
+  const ozguler = new Set([...sonuc.vitrineOzgu.tr, ...sonuc.vitrineOzgu.en])
+  for (const [anahtar, satir] of Object.entries(cikarilan.anahtarlar)) {
+    for (const dil of ['tr', 'en']) {
+      if (!sonuc[dil].has(anahtar)) sorunlar.push(`${dil} ${anahtar}: kaynakta yok (prototip düzelmiş olabilir); satırı sil`)
+      else if (sonuc[dil].get(anahtar) !== satir.kaynak[dil]) {
+        sorunlar.push(`${dil} ${anahtar}: prototip metni değişti; kaydı yeni metne göre gözden geçir ya da sil`)
+      }
+    }
+    if (cakisanlar.has(anahtar)) sorunlar.push(`${anahtar}: K12 çakışma kümesinde; çıkarılırsa özet çıktıyla tutmaz`)
+    if (ozguler.has(anahtar)) sorunlar.push(`${anahtar}: vitrine özgü; çıkarılırsa özet çıktıyla tutmaz`)
+  }
+  return sorunlar
+}
+
+/** Kayıttaki anahtarları iki dilden düşürür; girdi haritalarına dokunmaz, yeni haritalar döner. */
+export function cikar(sonuc, cikarilan) {
+  const anahtarlar = new Set(Object.keys(cikarilan.anahtarlar))
+  const dusur = (harita) => new Map([...harita].filter(([anahtar]) => !anahtarlar.has(anahtar)))
+  return { tr: dusur(sonuc.tr), en: dusur(sonuc.en) }
+}
+
 /** Kaynak klasöründen yedi dosyayı okur: { ad: { dosya, metin, nesne } }. Eksik dosya açık hata verir. */
 export function kaynaklariOku(klasor) {
   const sonuc = {}
@@ -211,10 +246,10 @@ export function kaynaklariOku(klasor) {
 }
 
 /**
- * Kaynak klasöründen üç çıktının METNİNİ üretir; hiçbir dosyaya yazmaz. K12 uyuşmazlığında hata fırlatır.
- * Aynı kaynak + aynı K12 dosyası = bayt bayt aynı çıktı.
+ * Kaynak klasöründen üç çıktının METNİNİ üretir; hiçbir dosyaya yazmaz. K12 ya da çıkarılan anahtar kaydı uyuşmazlığında
+ * hata fırlatır. Aynı kaynak + aynı K12 dosyası + aynı çıkarılan anahtar kaydı = bayt bayt aynı çıktı.
  */
-export function uret(klasor, k12) {
+export function uret(klasor, k12, cikarilan) {
   const k = kaynaklariOku(klasor)
   const sonuc = birlestir({
     panelTr: [k['panel.tr.s5'].nesne, k['panel.tr.ek'].nesne],
@@ -224,10 +259,15 @@ export function uret(klasor, k12) {
   })
   const sorunlar = k12Dogrula(sonuc.cakisma, k12)
   if (sorunlar.length) throw new Error(`K12 listesiyle çakışma kümesi uyuşmuyor (${sorunlar.length}):\n  ${sorunlar.join('\n  ')}`)
+  const cikarSorunlari = cikarmaSorunlari(sonuc, cikarilan)
+  if (cikarSorunlari.length) {
+    throw new Error(`Çıkarılan anahtar kaydı kaynakla uyuşmuyor (${cikarSorunlari.length}):\n  ${cikarSorunlari.join('\n  ')}`)
+  }
+  const cikti = cikar(sonuc, cikarilan)
 
-  const trMetin = sozlukMetni(sonuc.tr, 'tr')
-  const enMetin = sozlukMetni(sonuc.en, 'en')
-  const bos = bosDegerler(sonuc.tr, sonuc.en)
+  const trMetin = sozlukMetni(cikti.tr, 'tr')
+  const enMetin = sozlukMetni(cikti.en, 'en')
+  const bos = bosDegerler(cikti.tr, cikti.en)
   const kaynaklar = {}
   for (const [ad, { dosya, metin, nesne }] of Object.entries(k)) {
     const anahtarlar = Object.keys(nesne)
@@ -251,24 +291,26 @@ export function uret(klasor, k12) {
       vitrinTr: sonuc.sayim.vitrinTr,
       vitrinEn: sonuc.sayim.vitrinEn,
       vitrineOzgu: sonuc.vitrineOzgu.tr.length,
-      cikti: sonuc.tr.size,
+      cikarilan: Object.keys(cikarilan.anahtarlar).length,
+      cikti: cikti.tr.size,
       cakismaTr: sonuc.cakisma.tr.length,
       cakismaEn: sonuc.cakisma.en.length,
-      trEsitEn: trEsitEnSayisi(sonuc.tr, sonuc.en),
+      trEsitEn: trEsitEnSayisi(cikti.tr, cikti.en),
     },
     cakisma: { karar: 'panel', tr: sonuc.cakisma.tr, en: sonuc.cakisma.en },
     vitrineOzgu: sonuc.vitrineOzgu.tr,
+    cikarilan: Object.keys(cikarilan.anahtarlar).sort(kodBirimiSirasi),
     bosDeger: {
       olcumNotu:
         'Kaynaktaki bilinçli boş yuvalar (cümle öneki/soneki dile göre değişir). Kapı sayıyı sabitler (sozluk.test.ts): artarsa kırmızı.',
       ...bos,
     },
     cikti: {
-      'tr.ts': { sha256: ozetle(trMetin), yaprak: sonuc.tr.size },
-      'en.ts': { sha256: ozetle(enMetin), yaprak: sonuc.en.size },
+      'tr.ts': { sha256: ozetle(trMetin), yaprak: cikti.tr.size },
+      'en.ts': { sha256: ozetle(enMetin), yaprak: cikti.en.size },
     },
   }
-  return { sonuc, trMetin, enMetin, ozet, ozetMetin: `${JSON.stringify(ozet, null, 2)}\n` }
+  return { sonuc, cikti, trMetin, enMetin, ozet, ozetMetin: `${JSON.stringify(ozet, null, 2)}\n` }
 }
 
 function argumanlar(argv) {
@@ -293,11 +335,13 @@ function main() {
     return
   }
   const k12 = JSON.parse(readFileSync(K12_DOSYASI, 'utf8'))
-  const { sonuc, trMetin, enMetin, ozet, ozetMetin } = uret(path.resolve(arg.kaynak), k12)
+  const cikarilan = JSON.parse(readFileSync(CIKARILAN_DOSYASI, 'utf8'))
+  const { sonuc, cikti, trMetin, enMetin, ozet, ozetMetin } = uret(path.resolve(arg.kaynak), k12, cikarilan)
 
   yaz(`Kaynak yaprak (alt çizgi önekli meta hariç): panel TR ${sonuc.sayim.panelTr}, panel EN ${sonuc.sayim.panelEn}, vitrin TR ${sonuc.sayim.vitrinTr}, vitrin EN ${sonuc.sayim.vitrinEn}`)
   yaz(`Vitrine özgü: TR ${sonuc.vitrineOzgu.tr.length}, EN ${sonuc.vitrineOzgu.en.length}`)
-  yaz(`Çıktı yaprak: TR ${sonuc.tr.size}, EN ${sonuc.en.size} (eşit)`)
+  yaz(`Çıkarılan anahtar (kayıtta, kaynakta bulundu ve düşürüldü): ${Object.keys(cikarilan.anahtarlar).length} [${Object.keys(cikarilan.anahtarlar).join(', ')}]`)
+  yaz(`Çıktı yaprak: TR ${cikti.tr.size}, EN ${cikti.en.size} (eşit)`)
   yaz(`Çakışma (panel değeri kaldı): TR ${sonuc.cakisma.tr.length}, EN ${sonuc.cakisma.en.length}`)
   for (const dil of ['tr', 'en']) {
     for (const { anahtar, panel, vitrin } of sonuc.cakisma[dil]) {

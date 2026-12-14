@@ -1,0 +1,21 @@
+{
+  "aciklama": "Prototip sözlüğünde bulunan ama yeni sitenin sözlüğüne ALINMAYAN anahtarlar. Prototip kaynağı depoda değil (Design projesi), bu yüzden metin kaynaktan silinemez; sozluk-birlestir.mjs bu listedeki anahtarları üretimde düşürür. Her satır düşürdüğü kaynak değeri aynen taşır: yerel üretimde değer değişmişse ya da anahtar kaynakta artık yoksa betik hata verir, satır silinir ya da yeni metne göre gözden geçirilir. Düzeltme katmanından (duzeltme.ts) farkı: o metni değiştirir, bu anahtarı kaldırır. Ölçen test: i18n/sozluk.test.ts (INV-YENI-SITE-SOZLUK-5).",
+  "anahtarlar": {
+    "ck.tut": {
+      "kaynak": {
+        "tr": "Ürünler sizin için ayrıldı · {n} dk kaldı",
+        "en": "Items reserved for you · {n} min left"
+      },
+      "dayanak": "OPS-732 kararı: ödeme öncesinde geçici stok ayırma yapılmaz. Metin süreli bir ayırma vaat eder; ayırma olmadığı için yanlış vaattir.",
+      "kart": "STS-30"
+    },
+    "ck.tut-bitti": {
+      "kaynak": {
+        "tr": "Ayırma süresi doldu; stok yeniden kontrol edildi ve ürünler yeniden ayrıldı.",
+        "en": "The reservation expired; stock was checked again and the items are reserved again."
+      },
+      "dayanak": "OPS-732 kararı: ödeme öncesinde geçici stok ayırma yapılmaz. Metin ayırma süresinin dolduğunu ve ürünlerin yeniden ayrıldığını söyler; ayırma olmadığı için yanlış vaattir.",
+      "kart": "STS-30"
+    }
+  }
+}
