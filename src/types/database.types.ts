@@ -5640,6 +5640,7 @@ export type Database = {
           product_name: string
           qty: number
           quote_id: string
+          selection_context: Json | null
           tax_rate: number | null
           tenant_id: string
           unit_price: number | null
@@ -5660,6 +5661,7 @@ export type Database = {
           product_name: string
           qty: number
           quote_id: string
+          selection_context?: Json | null
           tax_rate?: number | null
           tenant_id?: string
           unit_price?: number | null
@@ -5679,6 +5681,7 @@ export type Database = {
           product_name?: string
           qty?: number
           quote_id?: string
+          selection_context?: Json | null
           tax_rate?: number | null
           tenant_id?: string
           unit_price?: number | null
