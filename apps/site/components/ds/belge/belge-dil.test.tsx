@@ -35,7 +35,7 @@ describe('yüzde yazımı', () => {
 describe('İngilizce belge', () => {
   it.each([
     ['e-fatura', <EFatura key="f" veri={{ ...ortak, no: 'F1', eBelge: { tip: 'earsiv' } }} metin={EN} dil="en" />],
-    ['proforma', <Proforma key="p" veri={{ ...ortak, no: 'P1' }} metin={EN} dil="en" />],
+    ['proforma', <Proforma key="p" veri={{ ...ortak, no: 'P1', siparisNo: 'S1' }} metin={EN} dil="en" />],
     ['sipariş onayı', <SiparisOnayi key="s" veri={{ ...ortak, no: 'S1', durum: 'acik' }} metin={EN} dil="en" />],
     ['teklif v3', <TeklifV3 key="3" veri={teklif} metin={EN} dil="en" />],
     ['teklif v4', <TeklifV4 key="4" veri={teklif} metin={EN} dil="en" />],
