@@ -1,5 +1,5 @@
 /**
- * form grubu — Yol A arşivinden (components/form) olduğu gibi yerleşen 15 dışa aktarım (TSR-105 Dalga 1).
+ * form grubu — Yol A arşivinden (components/form) olduğu gibi yerleşen 15 dışa aktarım (TSR-105 Dalga 1) + ilkHata (STS-27).
  * Adlar envanter.json ile birebir; tip dışa aktarımları çalışma zamanında yer tutmaz.
  */
 export { CheckboxField } from './CheckboxField'
@@ -12,7 +12,7 @@ export { FieldLabel, YardimIpucu } from './FieldLabel'
 export type { FieldLabelProps } from './FieldLabel'
 export { FileField } from './FileField'
 export type { FileFieldProps } from './FileField'
-export { FormAdimlar, FormFrame } from './FormFrame'
+export { FormAdimlar, FormFrame, ilkHata } from './FormFrame'
 export type { FormFrameAdim, FormFrameOzet, FormFrameProps } from './FormFrame'
 export { ResultView } from './ResultView'
 export type { ResultViewProps } from './ResultView'
