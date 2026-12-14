@@ -103,8 +103,11 @@ export function bosFaturaProfiliAlanlari(): FaturaProfiliAlanlari {
   }
 }
 
+/** Ad alanları: metin alanlarıdır (tür ve bayrak değil), bu yüzden doğrulama bunlara `trim()` uygulayabilir. */
+export type FaturaProfiliAdAlani = 'first_name' | 'last_name' | 'company_name'
+
 /** Türün ad alanları: bireysel = ad ve soyad, kurumsal = firma unvanı. Öbür türün alanı gizlidir. */
-export function turunAdAlanlari(tur: FaturaProfiliTuru): readonly FaturaProfiliAlani[] {
+export function turunAdAlanlari(tur: FaturaProfiliTuru): readonly FaturaProfiliAdAlani[] {
   return tur === 'individual' ? ['first_name', 'last_name'] : ['company_name']
 }
 
