@@ -78,7 +78,7 @@ const zorunluDoldur = () => {
 }
 
 /**
- * Alanın DS hata satırı (STS-27): DS `TextField` `hata` yazısı verilince girişin altına `role="alert"` + `data-alan-hata` işaretli
+ * Alanın DS hata satırı (STS-27): DS `TextField` `hata` yazısı verilince girişin altına `data-alan-hata` işaretli, `aria-live="polite"`
  * bir satır çizer ve `aria-describedby`'a ekler. Hata metni `aciklama` ile (düz açıklama satırı) taşınırsa bu satır YOKTUR.
  */
 const hataSatiri = (girdi: HTMLElement): HTMLElement | undefined =>
@@ -88,9 +88,9 @@ const hataSatiri = (girdi: HTMLElement): HTMLElement | undefined =>
     .map((id) => document.getElementById(id))
     .find((oge): oge is HTMLElement => oge !== null && oge.hasAttribute('data-alan-hata'))
 
-/** Form özeti ("düzeltin" kutusu): alan hata satırları da `role="alert"` taşıdığı için özet onlardan ayrılır ve TEK olmalıdır. */
+/** Form özeti ("düzeltin" kutusu): `role="alert"` taşıyan TEK öğe odur; alan hata satırları yalnız polite duyurulur (TSR-114). */
 const ozetUyari = (): HTMLElement => {
-  const ozetler = screen.getAllByRole('alert').filter((oge) => !oge.hasAttribute('data-alan-hata'))
+  const ozetler = screen.getAllByRole('alert')
   expect(ozetler).toHaveLength(1)
   return ozetler[0] as HTMLElement
 }
@@ -214,7 +214,7 @@ describe('AdresDefteri · yeni adres formu', () => {
     await waitFor(() => expect(document.activeElement).toBe(alan(T('ck.adres-satir'))))
   })
 
-  it('alan hatası DS hata satırıdır: girişin altında role="alert", metin sözlükten, aria-describedby ile bağlı; isteğe bağlı alanda satır yok, özet tek', () => {
+  it('alan hatası DS hata satırıdır: girişin altında polite satır, metin sözlükten, aria-describedby ile bağlı; isteğe bağlı alanda satır yok, özet tek', () => {
     ciz([])
     formuAc()
     fireEvent.click(dugme(T('hf.kaydet')))
@@ -222,12 +222,12 @@ describe('AdresDefteri · yeni adres formu', () => {
     for (const ad of hatali) {
       const satir = hataSatiri(alan(ad))
       expect(satir, ad).toBeDefined()
-      expect(satir?.getAttribute('role'), ad).toBe('alert')
+      expect(satir?.getAttribute('aria-live'), ad).toBe('polite')
       expect(satir?.textContent, ad).toBe(T('hs.k-adr-zorunlu'))
     }
     expect(hataSatiri(alan(T('ck.tel')))).toBeUndefined()
-    // Üç alan satırı + bir özet: özet alan satırlarından ayrı ve tek.
-    expect(screen.getAllByRole('alert')).toHaveLength(hatali.length + 1)
+    // Alan satırları alert değil: tek alert özet kutusu.
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(ozetUyari().textContent).toContain(T('hesap.form.duzelt'))
   })
 

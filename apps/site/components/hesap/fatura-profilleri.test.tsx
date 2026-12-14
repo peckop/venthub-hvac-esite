@@ -101,7 +101,7 @@ const aciklamalar = (girdi: HTMLElement): string[] =>
     .map((id) => document.getElementById(id)?.textContent ?? '')
 
 /**
- * Alanın DS hata satırı (STS-27): DS `TextField` `hata` yazısı verilince girişin altına `role="alert"` + `data-alan-hata` işaretli
+ * Alanın DS hata satırı (STS-27): DS `TextField` `hata` yazısı verilince girişin altına `data-alan-hata` işaretli, `aria-live="polite"`
  * bir satır çizer ve `aria-describedby`'a ekler. Hata metni `aciklama` ile (düz açıklama satırı) taşınırsa bu satır YOKTUR.
  */
 const hataSatiri = (girdi: HTMLElement): HTMLElement | undefined =>
@@ -111,9 +111,9 @@ const hataSatiri = (girdi: HTMLElement): HTMLElement | undefined =>
     .map((id) => document.getElementById(id))
     .find((oge): oge is HTMLElement => oge !== null && oge.hasAttribute('data-alan-hata'))
 
-/** Form özeti ("düzeltin" kutusu): alan hata satırları da `role="alert"` taşıdığı için özet onlardan ayrılır ve TEK olmalıdır. */
+/** Form özeti ("düzeltin" kutusu): `role="alert"` taşıyan TEK öğe odur; alan hata satırları yalnız polite duyurulur (TSR-114). */
 const ozetUyari = (): HTMLElement => {
-  const ozetler = screen.getAllByRole('alert').filter((oge) => !oge.hasAttribute('data-alan-hata'))
+  const ozetler = screen.getAllByRole('alert')
   expect(ozetler).toHaveLength(1)
   return ozetler[0] as HTMLElement
 }
@@ -252,7 +252,7 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     await waitFor(() => expect(document.activeElement).toBe(alan(T('hesap.fatura.ad'))))
   })
 
-  it('alan hatası DS hata satırıdır: girişin altında role="alert", metin sözlükten, aria-describedby ile bağlı; düzeltilen alanın satırı kalkar, özet tek', () => {
+  it('alan hatası DS hata satırıdır: girişin altında polite satır, metin sözlükten, aria-describedby ile bağlı; düzeltilen alanın satırı kalkar, özet tek', () => {
     ciz([])
     formuAc()
     kaydet()
@@ -260,16 +260,16 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     for (const ad of hatali) {
       const satir = hataSatiri(alan(ad))
       expect(satir, ad).toBeDefined()
-      expect(satir?.getAttribute('role'), ad).toBe('alert')
+      expect(satir?.getAttribute('aria-live'), ad).toBe('polite')
       expect(satir?.textContent, ad).toBe(ZORUNLU)
     }
     expect(hataSatiri(alan(T('hesap.fatura.ulke')))).toBeUndefined()
-    // Altı alan satırı + bir özet: özet alan satırlarından ayrı ve tek.
-    expect(screen.getAllByRole('alert')).toHaveLength(hatali.length + 1)
+    // Alan satırları alert değil: tek alert özet kutusu.
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(ozetUyari().textContent).toContain(T('hesap.form.duzelt'))
     doldur(T('ck.il'), 'İstanbul')
     expect(hataSatiri(alan(T('ck.il')))).toBeUndefined()
-    expect(screen.getAllByRole('alert')).toHaveLength(hatali.length)
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
   })
 
   it('kurumsal: yalnız unvan zorunlu ad alanıdır (gizli ad soyad hata vermez); boş unvan hata verir', () => {

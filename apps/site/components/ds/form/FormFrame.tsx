@@ -5,10 +5,11 @@ import { Card } from '../surface/Card';
 import { Button } from '../button/Button';
 import { VerdictBox } from '../surface/VerdictBox';
 import { SummaryCard } from './SummaryCard';
+import { FormOzetCtx } from './alanHata';
 import type { SummaryCardOzet } from './SummaryCard';
 
 /* İlk hatalı alana git (S2 · 11-26, tek yer): kök içindeki ilk aria-invalid alan görünmüyorsa kaydırılır (üstte kabuk başlığı, altta mobil eylem çubuğu payı), odak ona verilir. FormFrame İleri'den ve QuotePanel Gönder'den sonra çağrılır. */
-export function ilkHata(kok: Element | null | undefined, ust = 96, alt = 180) { setTimeout(() => { try { if (!kok) return; const W = window as unknown as Window & { VHBolumeKaydir?: (el: Element) => void }; const el = kok.querySelector<HTMLElement>('[aria-invalid]:not([aria-invalid="false"])') /* hata yazı olarak verilince aria-invalid yazıyı taşır */; if (!el) { const al = kok.querySelector<HTMLElement>('[role="alert"]'); if (!al) return; const r0 = al.getBoundingClientRect(); if (r0.top < ust || r0.bottom > window.innerHeight - alt) { if (W.VHBolumeKaydir) W.VHBolumeKaydir(al); else window.scrollTo({ top: r0.top + window.scrollY - ust - 16, behavior: 'smooth' }); } if (!al.hasAttribute('tabindex')) al.setAttribute('tabindex', '-1'); al.focus({ preventScroll: true }); return; } /* 11-26: alan işaretlenmemişse (Ödeme teslim şekli) eksik kutusuna */ const g = el.matches('input,select,textarea,button') ? el : el.querySelector<HTMLElement>('input,select,textarea,button') || el; const b = g.getBoundingClientRect(), sk = (() => { let p = g.parentElement; while (p && p !== document.body) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; p = p.parentElement; } return null; })(); if (sk) { const r = sk.getBoundingClientRect(); if (b.top < r.top + 16 || b.bottom > r.bottom - 16) sk.scrollTo({ top: sk.scrollTop + b.top - r.top - 24, behavior: 'smooth' }); } else if (b.top < ust || b.bottom > window.innerHeight - alt) { if (W.VHBolumeKaydir) W.VHBolumeKaydir(g); else window.scrollTo({ top: b.top + window.scrollY - ust - 16, behavior: 'smooth' }); } /* 11-28 TSR-94 sınıfı: pencere kaydırması ortak yardımcıdan (yapışık üst bandı ölçer); 96 px yalnız "görünüyor mu" sınaması ve yardımcı yoksa yedek */ if (g.focus) g.focus({ preventScroll: true }); } catch {} }, 80); }
+export function ilkHata(kok: Element | null | undefined, ust = 96, alt = 180) { setTimeout(() => { try { if (!kok) return; const W = window as unknown as Window & { VHBolumeKaydir?: (el: Element) => void }; const el = kok.querySelector<HTMLElement>('[aria-invalid]:not([aria-invalid="false"])') /* hata yazı olarak verilince aria-invalid yazıyı taşır */; if (!el) { const al = kok.querySelector<HTMLElement>('[role="alert"],[data-ayar-hata]'); if (!al) return; const r0 = al.getBoundingClientRect(); if (r0.top < ust || r0.bottom > window.innerHeight - alt) { if (W.VHBolumeKaydir) W.VHBolumeKaydir(al); else window.scrollTo({ top: r0.top + window.scrollY - ust - 16, behavior: 'smooth' }); } if (!al.hasAttribute('tabindex')) al.setAttribute('tabindex', '-1'); al.focus({ preventScroll: true }); return; } /* 11-26: alan işaretlenmemişse (Ödeme teslim şekli) eksik kutusuna */ const g = el.matches('input,select,textarea,button') ? el : el.querySelector<HTMLElement>('input,select,textarea,button') || el; const b = g.getBoundingClientRect(), sk = (() => { let p = g.parentElement; while (p && p !== document.body) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; p = p.parentElement; } return null; })(); if (sk) { const r = sk.getBoundingClientRect(); if (b.top < r.top + 16 || b.bottom > r.bottom - 16) sk.scrollTo({ top: sk.scrollTop + b.top - r.top - 24, behavior: 'smooth' }); } else if (b.top < ust || b.bottom > window.innerHeight - alt) { if (W.VHBolumeKaydir) W.VHBolumeKaydir(g); else window.scrollTo({ top: b.top + window.scrollY - ust - 16, behavior: 'smooth' }); } /* 11-28 TSR-94 sınıfı: pencere kaydırması ortak yardımcıdan (yapışık üst bandı ölçer); 96 px yalnız "görünüyor mu" sınaması ve yardımcı yoksa yedek */ if (g.focus) g.focus({ preventScroll: true }); } catch {} }, 80); }
 
 /* FormAdimlar — adım göstergesi (şerit + numara + ad); FormFrame ve QuotePanel ortak. */
 export interface FormFrameAdim {
@@ -110,7 +111,7 @@ export function FormFrame({ adimlar = [], adimlarEtiket, not, ozet, geri, ileri,
       {adimMob}
       {oz}
       {not ? <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{String(not).split('*').map((p, i, L) => <React.Fragment key={i}>{p}{i < L.length - 1 ? <span aria-hidden="true" style={{ color: 'hsl(var(--field-required))', fontWeight: 700 }}>*</span> : null}</React.Fragment>)}</span> : null}
-      {children}
+      <FormOzetCtx.Provider value={!!hata}>{children}</FormOzetCtx.Provider>
       {hata ? <VerdictBox hal="yetmez" etiket={hata.baslik} dil={dil}>{hata.metin}</VerdictBox> : null}
       {cubukMob}
     </div>
@@ -122,7 +123,7 @@ export function FormFrame({ adimlar = [], adimlarEtiket, not, ozet, geri, ileri,
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', maxWidth: 'var(--form-sutun)', minWidth: 0 }}>
           {adimGos}
           {not ? <span style={{ marginBottom: 'calc(var(--form-aralik) * -0.5)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{String(not).split('*').map((p, i, L) => <React.Fragment key={i}>{p}{i < L.length - 1 ? <span aria-hidden="true" style={{ color: 'hsl(var(--field-required))', fontWeight: 700 }}>*</span> : null}</React.Fragment>)}</span> : null /* nottaki * alan etiketindekiyle aynı (--field-required, 700) — Recep 10-27 */}
-          {children}
+          <FormOzetCtx.Provider value={!!hata}>{children}</FormOzetCtx.Provider>
           {hata ? <VerdictBox hal="yetmez" etiket={hata.baslik} dil={dil}>{hata.metin}</VerdictBox> : null}
           {cubuk}
         </div>
