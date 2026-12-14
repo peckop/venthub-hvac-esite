@@ -80,6 +80,24 @@ const ADIMLAR = [
   ['uygulama_bolum_kalemi', u.kalem], ['katalog_aile_uygulama', u.aileUyg], ['uygulama_mahal', u.mahal], ['uygulama_mahal_parca', u.parca],
 ]
 
+const atlanan = [
+  ...aile.atlanan.map((x) => ({ tablo: 'katalog_aile', ...x })), ...model.atlanan.map((x) => ({ tablo: 'katalog_model', ...x })),
+  ...gorsel.atlanan.map((x) => ({ tablo: 'katalog_model_gorsel', ...x })), ...sssP.atlanan.map((x) => ({ tablo: 'katalog_kategori_sss', ...x })),
+  ...u.atlanan.map((x) => ({ tablo: 'uygulama', ...x })), ...kat.atlanan.map((x) => ({ tablo: 'katalog_kategori_baglanti', ...x })),
+]
+
+// --yalniz-paket: veritabanı (Docker) istemeden paket.json üretir; canlı betiğin girdisi budur.
+if (process.argv.includes('--yalniz-paket')) {
+  mkdirSync(CIKTI, { recursive: true })
+  writeFileSync(join(CIKTI, 'paket.json'), JSON.stringify(ADIMLAR.map(([tablo, satirlar]) => ({ tablo, satirlar }))))
+  const gorselli = new Set(gorsel.satirlar.map((g) => g.model_id.anahtar.join('/')))
+  writeFileSync(join(CIKTI, 'atlanan.json'), JSON.stringify(atlanan, null, 1))
+  const tabloBasina = atlanan.reduce((t, x) => ({ ...t, [x.tablo]: (t[x.tablo] ?? 0) + 1 }), {})
+  console.log(`atlanan ${atlanan.length} ${JSON.stringify(tabloBasina)}`)
+  console.log(`model ${model.satirlar.length} · görselsiz model ${model.satirlar.filter((m) => !gorselli.has(m.sku)).length} · eğri kademesi ${model.kademeler.length} · gizlenen eğri SKU ${gizliEgri.size}`)
+  process.exit(0)
+}
+
 function psql(sql) {
   return execFileSync('docker', ['exec', '-i', KONTEYNER, 'psql', '-U', 'postgres', '-d', DB, '-At', '-q', '-v', 'ON_ERROR_STOP=1'], {
     input: sql, encoding: 'utf8', maxBuffer: 1 << 27,
@@ -163,11 +181,6 @@ for (const [tablo, satirlar] of ADIMLAR) {
   console.log(JSON.stringify(oz))
 }
 
-const atlanan = [
-  ...aile.atlanan.map((x) => ({ tablo: 'katalog_aile', ...x })), ...model.atlanan.map((x) => ({ tablo: 'katalog_model', ...x })),
-  ...gorsel.atlanan.map((x) => ({ tablo: 'katalog_model_gorsel', ...x })), ...sssP.atlanan.map((x) => ({ tablo: 'katalog_kategori_sss', ...x })),
-  ...u.atlanan.map((x) => ({ tablo: 'uygulama', ...x })), ...kat.atlanan.map((x) => ({ tablo: 'katalog_kategori_baglanti', ...x })),
-]
 mkdirSync(CIKTI, { recursive: true })
 writeFileSync(join(CIKTI, 'paket.json'), JSON.stringify(ADIMLAR.map(([tablo, satirlar]) => ({ tablo, satirlar }))))
 writeFileSync(join(CIKTI, 'rapor.json'), JSON.stringify({ rapor, hatalar, atlanan }, null, 1))

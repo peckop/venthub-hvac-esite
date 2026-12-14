@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  gorselSatirlari, kategoriSatirlari, modelSatirlari, teknikDonustur,
+  gorselSatirlari, kategoriSatirlari, modelSatirlari, teknikDonustur, uygulamaSatirlari,
 } from '../katalog-m2-paket-kurallar.mjs'
 
 const medya = (ad: string) => `https://medya.venthub.com.tr/urun/${ad}.webp`
@@ -43,5 +43,14 @@ describe('katalog M2 paket kuralları (KTL-141)', () => {
     expect(r.baglanti).toEqual([])
     expect(r.aileBaglanti).toEqual([])
     expect(r.atlanan).toHaveLength(1)
+  })
+
+  it('sığınak mekân EN adresi yalnız çakışan eski değerdeyse düzeltilir', () => {
+    const mahalAdresi = (en: string) => uygulamaSatirlari(
+      { kumeler: {}, alanlar: [], mahaller: [{ id: 'siginak', tip: 't', ad: { tr: 'Sığınak' }, adres: { en } }] },
+      {}, new Set(),
+    ).mahal[0].adres_en
+    expect(mahalAdresi('/en/application/shelter-ventilation')).toBe('/en/application/shelter-room-ventilation')
+    expect(mahalAdresi('/en/application/bunker')).toBe('/en/application/bunker')
   })
 })
