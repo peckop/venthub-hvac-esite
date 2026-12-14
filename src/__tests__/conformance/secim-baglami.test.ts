@@ -138,8 +138,8 @@ const BEKLENEN: Record<(typeof DALLAR)[number], string> = {
   hukum: bosVeyaKume('hukum', HUKUMLER),
   kaydedildi: `jsonb_typeof(selection_context -> 'kaydedildi') = 'string' and (selection_context ->> 'kaydedildi') ~ '${KALIP}'`,
   'egri-tutarlilik': `when 'egri' then (${dolu('debiM3h')} and ${dolu('basincPa')} and (${dolu('calismaNoktasi')} or (selection_context ->> 'hukum') is not distinct from 'yok'))`,
-  'debi-tutarlilik': `when 'debi' then ${bos('basincPa')}`,
-  'maks-debi-tutarlilik': `when 'maks_debi' then ${bos('basincPa')}`,
+  'debi-tutarlilik': `when 'debi' then (${dolu('debiM3h')} and ${bos('basincPa')})`,
+  'maks-debi-tutarlilik': `when 'maks_debi' then (${dolu('debiM3h')} and ${bos('basincPa')})`,
   'girilmedi-tutarlilik': `when 'girilmedi' then (${bos('debiM3h')} and ${bos('basincPa')} and ${bos('calismaNoktasi')} and ${bos('hat')} and ${bos('hukum')})`,
 }
 
@@ -438,8 +438,12 @@ describe('INV-SECIM-BAGLAMI-1 · sabotaj: her dedektör bilerek bozulunca KIRMIZ
     ['⭐TUTARLILIK DALI KALDIRILDI: egri kolu söküldü', (s) => boz(s, /when 'egri' then \(.*?'yok'\)\)\s*/, ''), 'dal:egri-tutarlilik'],
     ['egri kolunda hüküm şartı söküldü (kesişimsiz kayıt hükümsüz geçer)', (s) => boz(s, " or (selection_context ->> 'hukum') is not distinct from 'yok'", ''), 'dal:egri-tutarlilik'],
     ['egri kolunda basınç şartı söküldü', (s) => boz(s, /and coalesce\(jsonb_typeof\(selection_context -> 'basincPa'\), 'null'\) <> 'null' and/, 'and'), 'dal:egri-tutarlilik'],
-    ['debi kolunda basınç boş şartı söküldü', (s) => boz(s, /when 'debi' then coalesce\(jsonb_typeof\(selection_context -> 'basincPa'\), 'null'\) = 'null'/, "when 'debi' then true"), 'dal:debi-tutarlilik'],
-    ['maks_debi kolu söküldü', (s) => boz(s, /when 'maks_debi' then coalesce\(jsonb_typeof\(selection_context -> 'basincPa'\), 'null'\) = 'null'\s*/, ''), 'dal:maks-debi-tutarlilik'],
+    ['debi kolunda basınç boş şartı söküldü', (s) => boz(s, /(when 'debi' then \(coalesce\(jsonb_typeof\(selection_context -> 'debiM3h'\), 'null'\) <> 'null' and )coalesce\(jsonb_typeof\(selection_context -> 'basincPa'\), 'null'\) = 'null'\)/, '$1true)'), 'dal:debi-tutarlilik'],
+    ['⭐debi kolunda DEBİ DOLU şartı söküldü (debisiz debi kaydı geçer)', (s) => boz(s, /when 'debi' then \(coalesce\(jsonb_typeof\(selection_context -> 'debiM3h'\), 'null'\) <> 'null' and /, "when 'debi' then ("), 'dal:debi-tutarlilik'],
+    ['debi kolu söküldü', (s) => boz(s, /when 'debi' then \(coalesce\(jsonb_typeof\(selection_context -> 'debiM3h'\), 'null'\) <> 'null' and coalesce\(jsonb_typeof\(selection_context -> 'basincPa'\), 'null'\) = 'null'\)\s*/, ''), 'dal:debi-tutarlilik'],
+    ['maks_debi kolunda basınç boş şartı söküldü', (s) => boz(s, /(when 'maks_debi' then \(coalesce\(jsonb_typeof\(selection_context -> 'debiM3h'\), 'null'\) <> 'null' and )coalesce\(jsonb_typeof\(selection_context -> 'basincPa'\), 'null'\) = 'null'\)/, '$1true)'), 'dal:maks-debi-tutarlilik'],
+    ['⭐maks_debi kolunda DEBİ DOLU şartı söküldü (debisiz maks_debi kaydı geçer)', (s) => boz(s, /when 'maks_debi' then \(coalesce\(jsonb_typeof\(selection_context -> 'debiM3h'\), 'null'\) <> 'null' and /, "when 'maks_debi' then ("), 'dal:maks-debi-tutarlilik'],
+    ['maks_debi kolu söküldü', (s) => boz(s, /when 'maks_debi' then \(coalesce\(jsonb_typeof\(selection_context -> 'debiM3h'\), 'null'\) <> 'null' and coalesce\(jsonb_typeof\(selection_context -> 'basincPa'\), 'null'\) = 'null'\)\s*/, ''), 'dal:maks-debi-tutarlilik'],
     ['girilmedi kolunda hat şartı söküldü', (s) => boz(s, / and coalesce\(jsonb_typeof\(selection_context -> 'hat'\), 'null'\) = 'null' and coalesce\(jsonb_typeof\(selection_context -> 'hukum'\), 'null'\) = 'null'\)/, " and coalesce(jsonb_typeof(selection_context -> 'hukum'), 'null') = 'null')"), 'dal:girilmedi-tutarlilik'],
     ['CASE else false yerine else true', (s) => boz(s, /else false\s+end/, 'else true end'), 'tutarlilik-else-false'],
     // anahtar yazımı (harf duyarlı)

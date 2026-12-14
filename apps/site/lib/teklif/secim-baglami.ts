@@ -60,7 +60,7 @@ export type HatParcaKimligi = (typeof HAT_PARCA_KIMLIKLERI)[number]
  *
  * Yöntem tutarlılığı:
  *  - egri: debiM3h ve basincPa dolu; calismaNoktasi dolu YA DA (calismaNoktasi boş VE hukum 'yok': eğri sistem eğrisini kesmedi);
- *  - debi, maks_debi: basincPa boş;
+ *  - debi, maks_debi: debiM3h dolu (ikisi de debiye dayanır), basincPa boş;
  *  - girilmedi: debiM3h, basincPa, calismaNoktasi, hat, hukum boş.
  */
 export const secimBaglamiSemasi = z
@@ -94,6 +94,8 @@ export const secimBaglamiSemasi = z
         break
       case 'debi':
       case 'maks_debi':
+        // İkisi de debiye dayanan seçimdir: debi dolu, basınç boş (debisiz kayıt 'girilmedi' olurdu).
+        if (kayit.debiM3h === null) tutarsiz('debiM3h', `${kayit.yontem}-debi-dolu`)
         if (kayit.basincPa !== null) tutarsiz('basincPa', `${kayit.yontem}-basinc-bos`)
         break
       case 'girilmedi':

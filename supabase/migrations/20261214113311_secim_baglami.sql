@@ -22,7 +22,7 @@
 --    yontem egri, debi, maks_debi ya da girilmedi; debiM3h sıfırdan büyük sayı; basincPa sıfır ya da büyük sayı; kademe 1 ile 40 karakter
 --    arası dize; calismaNoktasi {q, p} iki sayı; hat nesne (elemanlar dizi, emniyetYuzde sayı); hukum buyuk, yeter, sinirda, yetmez ya da yok;
 --    kaydedildi ISO-8601 kalıbı. YÖNTEM TUTARLILIĞI: egri → debiM3h ve basincPa dolu, calismaNoktasi dolu YA DA hukum yok (eğri sistem
---    eğrisini kesmedi: gerçek girdi, reddedilirse satış talebi düşerdi); debi ve maks_debi → basincPa boş; girilmedi → debiM3h, basincPa,
+--    eğrisini kesmedi: gerçek girdi, reddedilirse satış talebi düşerdi); debi ve maks_debi → debiM3h dolu (ikisi de debiye dayanan seçim), basincPa boş; girilmedi → debiM3h, basincPa,
 --    calismaNoktasi, hat, hukum boş.
 --    ⭐NULL TUZAĞI: CHECK ifadesi NULL dönerse kısıttan GEÇER (anahtar eksikken karşılaştırma NULL'dır). Bu yüzden bütün gövde
 --    "selection_context is null or coalesce((...), false)" ile sarılıdır (NULL asla geçmez) ve eşitlikler "is not distinct from" ile yazılıdır.
@@ -115,10 +115,16 @@ begin
                   or (selection_context ->> 'hukum') is not distinct from 'yok'
                 )
               )
-              -- [debi-tutarlilik] yalnız debi girildi: basınç boş
-              when 'debi' then coalesce(jsonb_typeof(selection_context -> 'basincPa'), 'null') = 'null'
-              -- [maks-debi-tutarlilik] en yüksek debiye göre seçim: basınç boş
-              when 'maks_debi' then coalesce(jsonb_typeof(selection_context -> 'basincPa'), 'null') = 'null'
+              -- [debi-tutarlilik] yalnız debi girildi: debi dolu (debiye dayanan seçim), basınç boş
+              when 'debi' then (
+                coalesce(jsonb_typeof(selection_context -> 'debiM3h'), 'null') <> 'null'
+                and coalesce(jsonb_typeof(selection_context -> 'basincPa'), 'null') = 'null'
+              )
+              -- [maks-debi-tutarlilik] en yüksek debiye göre seçim: debi dolu (modelin en yüksek debisi), basınç boş
+              when 'maks_debi' then (
+                coalesce(jsonb_typeof(selection_context -> 'debiM3h'), 'null') <> 'null'
+                and coalesce(jsonb_typeof(selection_context -> 'basincPa'), 'null') = 'null'
+              )
               -- [girilmedi-tutarlilik] müşteri değer girmeden istedi: ölçü alanlarının hepsi boş
               when 'girilmedi' then (
                 coalesce(jsonb_typeof(selection_context -> 'debiM3h'), 'null') = 'null'

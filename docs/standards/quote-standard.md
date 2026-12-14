@@ -203,8 +203,8 @@ saklamaz. Karar: OPS yönü onayladı, 14 Aralık 2026.
 
 **Yöntem tutarlılığı.** `egri`: `debiM3h` ve `basincPa` dolu; `calismaNoktasi` dolu **ya da** boş ve
 `hukum = 'yok'` (eğri sistem eğrisini kesmedi: gerçek girdidir, geçerlidir). `debi` ve `maks_debi`:
-`basincPa` boş. `girilmedi`: `debiM3h`, `basincPa`, `calismaNoktasi`, `hat`, `hukum` boş. Bu sürümde `debi` ve
-`maks_debi` için `debiM3h` zorunlu kılınmaz (yalnız basınç boş olmalıdır).
+`debiM3h` dolu (ikisi de debiye dayanan seçimdir; debisiz kayıt `girilmedi` olurdu) ve `basincPa` boş.
+`girilmedi`: `debiM3h`, `basincPa`, `calismaNoktasi`, `hat`, `hukum` boş.
 
 **Anlamlar.**
 - **Kolon `NULL` = kayıt yok** (eski teklif ya da bağlam taşımayan istek). `yontem = 'girilmedi'` başka

@@ -57,7 +57,7 @@
     },
     {
       "ad": "debi-yalniz",
-      "neden": "Yalnız debi girildi: basınç boş olmak zorunda; çalışma noktası, hat ve hüküm hesaplanamadı (boş).",
+      "neden": "Yalnız debi girildi: debi dolu, basınç boş olmak zorunda; çalışma noktası, hat ve hüküm hesaplanamadı (boş).",
       "zod": true,
       "db": true,
       "kural": "debi-tutarlilik",
@@ -75,7 +75,7 @@
     },
     {
       "ad": "maks-debi",
-      "neden": "En yüksek debiye göre seçim: basınç boş; debi seçilen modelin en yüksek değeridir.",
+      "neden": "En yüksek debiye göre seçim: debi dolu, basınç boş; debi seçilen modelin en yüksek değeridir.",
       "zod": true,
       "db": true,
       "kural": "maks-debi-tutarlilik",
@@ -584,6 +584,42 @@
         "yontem": "maks_debi",
         "debiM3h": 12000,
         "basincPa": 150,
+        "kademe": null,
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "debi-debi-bos",
+      "neden": "'debi' yöntemi debiye dayanan bir seçimdir: debiM3h dolu olmak zorunda. Debisiz 'debi' kaydı seçim hakkında hiçbir şey söylemez (müşteri değer girmediyse yöntem 'girilmedi' olur).",
+      "zod": false,
+      "db": false,
+      "kural": "debi-tutarlilik",
+      "deger": {
+        "surum": 1,
+        "yontem": "debi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": null,
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "maks-debi-debi-bos",
+      "neden": "'maks_debi' yöntemi de debiye dayanır (modelin en yüksek debisi): debiM3h dolu olmak zorunda.",
+      "zod": false,
+      "db": false,
+      "kural": "maks-debi-tutarlilik",
+      "deger": {
+        "surum": 1,
+        "yontem": "maks_debi",
+        "debiM3h": null,
+        "basincPa": null,
         "kademe": null,
         "calismaNoktasi": null,
         "hat": null,
