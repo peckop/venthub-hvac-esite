@@ -209,9 +209,9 @@ saklamaz. Karar: OPS yönü onayladı, 14 Aralık 2026.
 **Kademe adı karakter kümesi.** Reddedilenler: HTML'de özel anlamı olanlar (`<`, `>`, `&`, `"`, `'`, ters tırnak), kontrol
 karakterleri (U+0000–U+001F ve U+007F–U+009F) ve eşsiz vekil (lone surrogate). Zod hepsini reddeder. DB CHECK, NUL ve eşsiz vekil
 hariç hepsini reddeder; ikisi jsonb **girişinde** zaten düşer (`unsupported Unicode escape sequence`, `invalid input syntax for
-type json`) ve kısıta ulaşmaz. CHECK sınıfı `[:cntrl:]` değil açık aralıktır (`[\x01-\x1f\x7f-\x9f]`): `[:cntrl:]` yerel ayara
-bağlıdır (ICU biçim karakterlerini, glibc U+2028/U+2029'u da kapsar); kayıt her ortamda aynı kararı vermelidir. Uzunluk kod noktası
-sayar (zod ve Postgres `char_length` aynı).
+type json`) ve kısıta ulaşmaz. CHECK sınıfı `[:cntrl:]` değil açık aralıktır (`[\x01-\x1f\x7f-\x9f]`): `[:cntrl:]` ctype tanımına,
+yani yerel ayara bağlıdır; kayıt her ortamda aynı kararı vermelidir (Postgres 17.4'te C yerel ayarında ve ICU tr-TR'de `[:cntrl:]`
+aynı 64 kod noktasını eşledi, yani bugün fark yok; glibc ölçülmedi). Uzunluk kod noktası sayar (zod ve Postgres `char_length` aynı).
 
 **Şablon kuralı.** Bu kaydı HTML e-postaya ya da PDF şablonuna basan **her şablon değeri kaçışlar** (kademe adı dahil). Karakter kümesi
 sınırı derinlemesine savunmadır; kaçışın yerini tutmaz: ileride sınıfa girmeyen bir karakter ya da başka bir alan eklenirse tek koruma
@@ -241,8 +241,8 @@ kolon düzeyinde SELECT daraltmasıdır ve ayrı iştir.
 yazar, uyarı kaydeder ve teklifi reddetmez (tanısal bir alan satış talebini bloklamamalı). DB CHECK kısıtı bilerek
 zod şemasından **gevşektir**: zod'un kabul ettiği her kayıt DB'den de geçer; fazla anahtar, hat parça kümesi ve parça
 sayısı yalnız uygulamada denetlenir; DB tür, aralık, yöntem tutarlılığı, kademe karakter kümesi ve boyutu tutar. **Boyut ölçüsü:**
-`octet_length(selection_context::text) <= 4096`, yani jsonb'nin METİN hâlinin UTF-8 baytı (`pg_column_size` değil: sıkıştırmaya ve
-TOAST'a bağlıdır). jsonb metni `", "` ve `": "` ayraçlarıyla yazılır ve sayıları tam ondalık açar (`5e-324` 326 karakter), yani
+`octet_length(selection_context::text) <= 4096`, yani jsonb'nin METİN hâlinin UTF-8 baytı (`pg_column_size` değil: saklama biçimini ölçer ve sıkıştırmaya
+bağlıdır; Postgres 17.4'te aynı jsonb bellekte 5644, tabloda saklanınca 128 bayt çıktı). jsonb metni `", "` ve `": "` ayraçlarıyla yazılır ve sayıları tam ondalık açar (`5e-324` 326 karakter), yani
 `JSON.stringify` çıktısından uzundur. Zod'un geçirdiği en kötü kayıt bu ölçüde **2746 bayttır** (Postgres 17.4'te ölçüldü, 14 Aralık
 2026; bütün alanlar dolu, 32 parçalık hat, 40 karakterlik 4 baytlık kademe, her sayı en çok hane tutan değerde); sınırın altındadır.
 

@@ -30,14 +30,15 @@
 --    "selection_context is null or coalesce((...), false)" ile sarılıdır (NULL asla geçmez) ve eşitlikler "is not distinct from" ile yazılıdır.
 --    ⭐CHECK BİLEREK ZOD'DAN GEVŞEKTİR: Edge'in kabul ettiği her kayıt buradan da geçer, tersi gerekmez. Fazla anahtar, hat parça kümesi
 --    (DS ELEMAN_PA listesi değişince migration gerekmesin) ve parça sayısı yalnız uygulamada denetlenir; DB boyut sınırını (4096) tutar.
---    ⭐BOYUT ÖLÇÜSÜ: octet_length(selection_context::text) = jsonb'nin METİN hâli. pg_column_size kullanılmadı: saklama biçimini ölçer, sıkıştırma
---    ve TOAST'a bağlıdır, aynı kayıt için tutarlı bir sayı vermez. jsonb metni ", " ve ": " ayraçlarıyla yazılır (JSON.stringify'dan uzundur)
+--    ⭐BOYUT ÖLÇÜSÜ: octet_length(selection_context::text) = jsonb'nin METİN hâli. pg_column_size kullanılmadı: saklama biçimini ölçer ve
+--    sıkıştırmaya bağlıdır, aynı değer için tutarlı sayı vermez (Postgres 17.4 ölçümü: aynı jsonb bellekte 5644, tabloda saklanınca 128 bayt). jsonb metni ", " ve ": " ayraçlarıyla yazılır (JSON.stringify'dan uzundur)
 --    ve sayıları TAM ONDALIKLA açar (5e-324 → 326 karakter). Zod'un geçirdiği EN KÖTÜ kayıt bu ölçüde 2746 bayttır (Postgres 17.4'te ölçüldü;
 --    test aynı sayıyı yeniden hesaplar), yani sınırın altındadır: Edge-geçerli kayıt boyuttan düşmez.
 --    ⭐KADEME KARAKTERLERİ: kademe adı katalogdaki fan eğrisi verisinden gelir (kapalı liste kurulamaz) ve ileride HTML e-postaya ya da PDF
 --    şablonuna basılabilir. HTML'de özel anlamı olanlar (< > & " ' `) ile kontrol karakterleri kayıtta reddedilir. Sınıf AÇIK yazılıdır
---    ([\x01-\x1f\x7f-\x9f]), [:cntrl:] değil: [:cntrl:] yerel ayara bağlıdır (ICU'da biçim karakterlerini, glibc'de U+2028/U+2029'u da kapsar),
---    kayıt ise her ortamda aynı kararı vermeli. NUL (U+0000) ve eşsiz vekil (lone surrogate) jsonb GİRİŞİNDE zaten düşer ("unsupported
+--    ([\x01-\x1f\x7f-\x9f]), [:cntrl:] değil: [:cntrl:] ctype tanımına, yani yerel ayara bağlıdır; kayıt ise her ortamda aynı kararı vermeli.
+--    Ölçüm (Postgres 17.4, Windows): C yerel ayarında ve ICU tr-TR sağlayıcısında [:cntrl:] aynı 64 kod noktasını eşler (U+0001-U+001F,
+--    U+007F-U+009F), yani bugün fark yok; glibc ölçülmedi, açık aralık bu belirsizliği ortadan kaldırır. NUL (U+0000) ve eşsiz vekil (lone surrogate) jsonb GİRİŞİNDE zaten düşer ("unsupported
 --    Unicode escape sequence", "invalid input syntax for type json"); kısıta ulaşmaz ama zod şeması bunları da reddeder (aksi hâlde
 --    PostgREST kalem INSERT'i düşer ve ticari talep kaybolur).
 -- 3) CHECK NOT VALID eklenir ve VALIDATE AYNI İŞLEMİN İÇİNDE, COMMIT'ten ÖNCE koşar (INV-MIGRATION-3: squawk "prefer-robust-stmts: Missing

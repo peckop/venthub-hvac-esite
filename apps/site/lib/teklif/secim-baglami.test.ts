@@ -514,7 +514,7 @@ describe('INV-SECIM-BAGLAMI-2 · şema sabitleri = migration CHECK metni', () =>
       expect(sqlSinifi.length).toBeGreaterThan(10)
     })
 
-    it('kalıp = KADEME_HTML_OZEL_KARAKTERLER + açık aralık; [:cntrl:] DEĞİL (yerel ayara bağlı: ICU ve glibc farklı karar verir)', () => {
+    it('kalıp = KADEME_HTML_OZEL_KARAKTERLER + açık aralık; [:cntrl:] DEĞİL (ctype tanımına, yani yerel ayara bağlı)', () => {
       expect(sqlSinifi).toBe(`[${KADEME_HTML_OZEL_KARAKTERLER.replaceAll("'", "''")}\\x01-\\x1f\\x7f-\\x9f]`)
       expect(sql).not.toContain('[:cntrl:]')
     })

@@ -444,7 +444,7 @@ describe('INV-SECIM-BAGLAMI-1 · sabotaj: her dedektör bilerek bozulunca KIRMIZ
     ['kademe karakter sınıfından küçüktür düştü (HTML etiketi geçer)', (s) => boz(s, '[<>&"', '[>&"'), 'dal:kademe'],
     ['kademe kontrol aralığı daraldı (C1 U+0080-U+009F düştü)', (s) => boz(s, '\\x7f-\\x9f]', '\\x7f]'), 'dal:kademe'],
     ['kademe kontrol aralığı daraldı (U+0001-U+001F düştü)', (s) => boz(s, '\\x01-\\x1f', '\\x7f-\\x7f'), 'dal:kademe'],
-    ['kademe sınıfı yerel ayara bağlı [:cntrl:] yapıldı (ICU ve glibc farklı karar verir)', (s) => boz(s, '\\x01-\\x1f\\x7f-\\x9f', '[:cntrl:]'), 'dal:kademe'],
+    ['kademe sınıfı yerel ayara bağlı [:cntrl:] yapıldı (ctype tanımı; ortam başına karar değişebilir)', (s) => boz(s, '\\x01-\\x1f\\x7f-\\x9f', '[:cntrl:]'), 'dal:kademe'],
     ['kademe karakter şartı = yerine !~ ters çevrildi (yasaklılar GEÇER)', (s) => boz(s, "'kademe') !~ '", "'kademe') ~ '"), 'dal:kademe'],
     ['çalışma noktasından p kontrolü söküldü', (s) => boz(s, / and jsonb_typeof\(selection_context -> 'calismaNoktasi' -> 'p'\) = 'number'/, ''), 'dal:calisma-noktasi'],
     ['hat elemanlar dizi kontrolü söküldü', (s) => boz(s, / and jsonb_typeof\(selection_context -> 'hat' -> 'elemanlar'\) = 'array'/, ''), 'dal:hat'],

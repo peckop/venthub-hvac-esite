@@ -755,7 +755,7 @@
     },
     {
       "ad": "kademe-ters-tirnak",
-      "neden": "Kademe adında ters tırnak (`) da HTML'de özel anlamı olan karakterler kümesindedir (eski tarayıcılarda öznitelik sınırlayıcısı); kayıtta reddedilir.",
+      "neden": "Kademe adında ters tırnak (`) da yasak kümenin parçasıdır (< > & \" ' ve ters tırnak); kayıtta reddedilir.",
       "zod": false,
       "db": false,
       "kural": "kademe",
@@ -809,7 +809,7 @@
     },
     {
       "ad": "kaydedildi-sonunda-satir-sonu",
-      "neden": "Sona eklenen satır sonu da kaydı geçersiz kılar: kalıbın `$` çapası dizenin gerçek sonunu arar (bazı motorlarda sondaki satır sonundan önce eşleşir; Postgres ve JS eşleşmez).",
+      "neden": "Sona eklenen satır sonu da kaydı geçersiz kılar: kalıbın `$` çapası dizenin gerçek sonunu arar (Postgres 17.4 ve JS'te ölçüldü: sondaki satır sonu kaydı geçersiz kılar).",
       "zod": false,
       "db": false,
       "kural": "kaydedildi",
