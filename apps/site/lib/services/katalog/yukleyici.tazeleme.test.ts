@@ -111,6 +111,15 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: ['tr'],
   },
   {
+    // EN satırları: tek dilli yükleyicinin İngilizce kolonu ve etiketi (`/en/products/...`). Yalnız TR satırı olsaydı
+    // EN etiketini bozan mutant sağ kalırdı (N1).
+    ad: 'kategoriYukle (en)',
+    cagir: () => yukleyici.kategoriYukle('fans', 'en'),
+    etiketler: [etiket.sayfa(K, 'en', '/en/products/fans')],
+    olaylar: [{ tablo: 'katalog_kategori', kayit: KATEGORI }],
+    diller: ['en'],
+  },
+  {
     ad: 'markaListesiYukle',
     cagir: () => yukleyici.markaListesiYukle(),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'marka')]),
@@ -132,6 +141,13 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: ['tr'],
   },
   {
+    ad: 'aileYukle (en)',
+    cagir: () => yukleyici.aileYukle('lineo-en', 'en'),
+    etiketler: [etiket.sayfa(K, 'en', '/en/products/lineo-en')],
+    olaylar: [{ tablo: 'katalog_aile', kayit: AILE }],
+    diller: ['en'],
+  },
+  {
     ad: 'aileModelleriYukle',
     cagir: () => yukleyici.aileModelleriYukle(uuid(4)),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'urun')]),
@@ -144,6 +160,13 @@ const YUKLEYICILER: Yukleyici[] = [
     etiketler: [etiket.sayfa(K, 'tr', '/tr/urunler/lineo-serisi')],
     olaylar: [{ tablo: 'katalog_ust_aile', kayit: UST_AILE }],
     diller: ['tr'],
+  },
+  {
+    ad: 'ustAileYukle (en)',
+    cagir: () => yukleyici.ustAileYukle('lineo-range', 'en'),
+    etiketler: [etiket.sayfa(K, 'en', '/en/products/lineo-range')],
+    olaylar: [{ tablo: 'katalog_ust_aile', kayit: UST_AILE }],
+    diller: ['en'],
   },
   {
     ad: 'ustAileSerileriYukle',
@@ -166,6 +189,13 @@ const YUKLEYICILER: Yukleyici[] = [
     etiketler: [etiket.sayfa(K, 'tr', '/tr/urunler/m1-tr-p-vrt-1')],
     olaylar: [{ tablo: 'katalog_model', kayit: MODEL }],
     diller: ['tr'],
+  },
+  {
+    ad: 'modelAdresiyleYukle (en)',
+    cagir: () => yukleyici.modelAdresiyleYukle('m1-en-p-vrt-1', 'en'),
+    etiketler: [etiket.sayfa(K, 'en', '/en/products/m1-en-p-vrt-1')],
+    olaylar: [{ tablo: 'katalog_model', kayit: MODEL }],
+    diller: ['en'],
   },
   {
     // Çocuk okuma: ebeveyn satırın kimliğiyle ve kimliksiz GENİŞ etiketle (UUID olmayan FK geniş etiket çeker).
