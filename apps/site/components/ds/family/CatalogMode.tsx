@@ -68,7 +68,7 @@ export function CatalogMode({ adEsle, modelBul, onUrun, onTeklif, onKiyas, kiyas
   const M = (k: string, v?: Record<string, string | number>) => { let s = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s; }; /* metin: sözlük anahtarı → yazı (çağıran verir). Eksik anahtar ⟦anahtar⟧ çizilir; TR'ye düşülmez (ds-kural-metin 10-24). */
   const [icS, setIcS] = React.useState(sayfalar[0] ? sayfalar[0].no : 1);
   const cur = sayfa ?? icS, i = Math.max(0, sayfalar.findIndex((p) => p.no === cur)), P = sayfalar[i];
-  const git = (no) => { if (sayfa === undefined) setIcS(no); onSayfa?.(no); };
+  const git = (no: number) => { if (sayfa === undefined) setIcS(no); onSayfa?.(no); };
   const [panel, setPanel] = React.useState(false);
   const araId = React.useId();
   /* 11-28 TSR-58 (Recep): telefonda iki parmakla 6 kata kadar büyütme, bileşenin kendisinde. Sayfa gerçekten genişler (katman yazısı cqw ile yeniden dizilir → keskin); tarayıcının kendi büyütmesi 5 katta durup en küçük tablo yazısını ~12 px'te bırakıyordu. Çift dokunuş 1 ↔ 3 kat. Düğme yok. */
