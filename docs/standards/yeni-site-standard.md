@@ -1,4 +1,4 @@
-# Yeni Site Standardı (`apps/site`) — v1.0
+# Yeni Site Standardı (`apps/site`) — v1.1
 
 > **Ne yönetir:** Yeni sitenin (vitrin + panel/ERP, `apps/site`) KALICI kuralları: kapsam ve dosya sahipliği, mimari (iki kabuk, rota
 > modülü, dil öneki, eski adres 308 haritası, yetki, tazeleme ucu, sözlük), dağıtım ve önizleme, dalga kapısı, dalga başlama şartları,
@@ -192,6 +192,17 @@ zip sha256 `0f6d10ca534bf750…`; 409 dosya, 138 `.jsx`, kaynak = paket 138/138)
 **Y16 — Servis katmanı ve alan kuralları (Dalga 1, henüz yazılmadı).** `lib/services/*` her fonksiyonu ilk parametre `supabase: SupabaseClient<Database>` alır (kural 2); RSC'de tekrar eden okumalar `React.cache()` ile (kural 6). `lib/alan/belge.ts`: prototip `DURUM` veri tablosu TS'e alınır; SQL tetiği bundan ÜRETİLMEZ (SQL elle yazılır, **ayna testi** TS tablosu ile DB geçiş listesini karşılaştırır; emsal `quote-machine-ssot.test.ts`).
 Durum değiştirmeyen eylemler (`hedef:null`) durum makinesi değil ayrı eylem sözleşmesidir. Geri kenarlar (kural 11 "yalnız ileri") iptal/iade belgesiyle ya da sahip kararıyla yazılı istisna olur (K17, açık). Stok miktarı = hareket toplamı − rezervasyon (plan önerisi; K19 henüz karara bağlanmadı, §8). Prototip davranışı aynı girdilerle aynı sonucu veren birim testle sabitlenir.
 
+**Y23 — Vitrinde stok bitince (OPS-723, 14 Aralık 2026).** Kullanılabilir miktarı biten modelde sepet düğmesi kapanır, teklif düğmesi açık kalır;
+ürün ve seri sayfasında "Stokta yok, teklif isteyin" metni görünür (metin sözlükten, Y14). Ölçü fiziki stok değil **kullanılabilir miktardır**
+(K19 plan v2: `stok_adedi` − aktif `stok_rezervasyon` toplamı; ödemesi alınan sipariş, kapora dahil, rezerv doğurur, OPS-727). Vitrin bu değeri
+kendisi hesaplamaz ve sayıyı okumaz: okuma yalnız evet/hayır döndüren ayrı bir "stokta mı" RPC'sinden gelir (K19 plan F12; imzası K19 Adım B'de
+URUN ile yazılır, ALT-301). Kural `vitrin_ayari.stok_gosterimi` değerinden bağımsızdır: `gizle` yalnız stok sayısını gizler, bu davranışı kapatmaz.
+Tazeleme her `stok_hareket` satırında değil yalnız var/yok geçişinde tetiklenir: `katalog_model_stok` AFTER UPDATE, eski ve yeni değerin `> 0`
+sonucu farklıysa (K19 plan v2 §1 madde 7; `rendering-cache-standard.md` §5.2 stok satırı). Kapsam dışı: "gelince haber ver" ve kapora rezervi
+(kapora rezervi K19 Adım B'de, OPS-727). Prototip (Vitrin-ERP) stoksuz modelde sepeti açık gösterir; kural kazanır, fark Vitrin-ERP'ye iletildi.
+Sahibi URUN (görünüm Tasarım ile: `QuoteRequestButton` ve model satırı); uygulama kaydı URN-194. Numara notu: Y17-Y22 §3, §5 ve §6'da kullanıldığı
+için bu kural Y23'tür.
+
 ---
 
 ## 3. Dağıtım ve önizleme
@@ -225,6 +236,7 @@ değişkeninden, API belirteci depo sırrından gelir; ikisi de bu belgede YAZIL
 | OPS-705 | Google ile girişten sonra kullanıcı girişe başladığı sayfaya döner (Y9) | `app/[lang]/auth/**` yok | callback ile birlikte |
 | K2 | Tasarım sistemi kaynağı Yol A, arşiv diskte (Y15) | arşiv depo dışı | — |
 | K18, K20 | Sayfaları departmanlar yazar (Y2); depo aynı depo, `apps/site` (Y3) | uygulandı | — |
+| OPS-723 (14 Aralık 2026) | Kullanılabilir miktarı biten modelde sepet kapanır, teklif açık kalır; ürün ve seri sayfasında "Stokta yok, teklif isteyin" (Y23). Gelince haber ver ve kapora rezervi (K19 Adım B, OPS-727) kapsam dışı | YOK (evet/hayır RPC'si K19 Adım B'yi, ALT-301'i bekliyor) | URN-194 uygulama PR'ında birim test: stokta değil → sepet yok, teklif var, metin var; `gizle` iken de aynı |
 
 Başka karar bu tabloda yoksa verilmiş sayılmaz; açık kararlar §8'dedir.
 
@@ -327,6 +339,7 @@ K19 (stokun tek kaynağı: plan önerisi hareket tablosu kaynak, `katalog_model_
 | Y16 servis ve alan kuralları | YOK (Dalga 1) |
 | Y17-Y20 dağıtım, önizleme | VAR (önizleme OPS kaydı) |
 | Y22 dalga kapısı | KISMEN (tablo §6) |
+| Y23 vitrin stok kuralı (OPS-723) | YOK (ALT-301 bekliyor; kayıt URN-194) |
 
 ---
 
@@ -347,4 +360,5 @@ tazelenmez (vitrin henüz katalog okumuyor). (5) Hiçbir kapı sabotajsız doğr
 
 ## Değişiklik kaydı
 
+- **v1.1 (2026-12-14, URN-194):** Y23 vitrin stok kuralı (OPS-723) eklendi; §4 ve §9'a satır. Yazan URUN, sahip ALTYAPI onayıyla (ölçü kullanılabilir miktar, evet/hayır RPC'si, var/yok geçişinde tazeleme, kapora OPS-727 düzeltmeleri ALTYAPI'nın).
 - **v1.0 (2026-12-11, ALT-273):** ilk sürüm. Geçici cetvel ALT-260 planından (§2, §5, §6, §7, §8, §10) kalıcı kurala çevrildi; kod `apps/site` ağacından doğrulandı. K1, K3 (yeni kural; kod henüz eski), K12 (kapandı, 11/20), K13 ve OPS-705 kararları (OPS-709, 11 Aralık 2026) işlendi.
