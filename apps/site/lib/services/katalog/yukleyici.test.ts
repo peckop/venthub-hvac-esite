@@ -84,6 +84,26 @@ const TABLOLAR = {
 
 let sahte: SahteVeritabani
 
+/**
+ * Bellekli (React.cache) 12 katalog yükleyicisi, her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
+ * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
+ * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
+ */
+const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
+  ['kategoriAgaciYukle', () => yukleyici.kategoriAgaciYukle()],
+  ['kategoriYukle', () => yukleyici.kategoriYukle('fanlar', 'tr')],
+  ['markaListesiYukle', () => yukleyici.markaListesiYukle()],
+  ['markaYukle', () => yukleyici.markaYukle('vortice')],
+  ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
+  ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
+  ['modelYukle', () => yukleyici.modelYukle('VRT-1')],
+  ['modelAdresiyleYukle', () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr')],
+  ['modelGorselleriYukle', () => yukleyici.modelGorselleriYukle('mo-1')],
+  ['ozellikSozlugunuYukle', () => yukleyici.ozellikSozlugunuYukle()],
+  ['uygulamaAlanlariYukle', () => yukleyici.uygulamaAlanlariYukle()],
+  ['aileUygulamaAlanlariYukle', () => yukleyici.aileUygulamaAlanlariYukle('a-l')],
+]
+
 beforeEach(() => {
   bellekleyici.temizle()
   sunucuIstemcisi.mockReset()
@@ -135,21 +155,6 @@ describe('yükleyici sarmalı', () => {
     await yukleyici.uygulamaAlanlariYukle()
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_kategori', 'katalog_marka', 'uygulama_alani'])
   })
-
-  const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
-    ['kategoriAgaciYukle', () => yukleyici.kategoriAgaciYukle()],
-    ['kategoriYukle', () => yukleyici.kategoriYukle('fanlar', 'tr')],
-    ['markaListesiYukle', () => yukleyici.markaListesiYukle()],
-    ['markaYukle', () => yukleyici.markaYukle('vortice')],
-    ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
-    ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
-    ['modelYukle', () => yukleyici.modelYukle('VRT-1')],
-    ['modelAdresiyleYukle', () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr')],
-    ['modelGorselleriYukle', () => yukleyici.modelGorselleriYukle('mo-1')],
-    ['ozellikSozlugunuYukle', () => yukleyici.ozellikSozlugunuYukle()],
-    ['uygulamaAlanlariYukle', () => yukleyici.uygulamaAlanlariYukle()],
-    ['aileUygulamaAlanlariYukle', () => yukleyici.aileUygulamaAlanlariYukle('a-l')],
-  ]
 
   it.each(YUKLEYICILER)('%s: gerçekten sorgular ve ikinci çağrıda yeni sorgu atmaz', async (_ad, cagir) => {
     const ilk = await cagir()
@@ -266,11 +271,18 @@ describe('fiyat yükleyicileri (D4)', () => {
 })
 
 describe('yükleyici hata yolları', () => {
-  it('okuma istemcisi kurulamazsa (ortam eksik) hata aynen yükselir', async () => {
+  // 12 yükleyicinin HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
+  // değilse atış eşzamanlı olur (`cagir()` satırı testi düşürür): `.then/.catch` ile ya da `await` olmadan kullanan çağıranlar
+  // reddedilen söz yerine istisna alır, hata yolu çağırana göre ayrışır.
+  it.each(YUKLEYICILER)('%s: okuma istemcisi kurulamazsa (ortam eksik) hata aynen yükselir (reddedilen söz)', async (_ad, cagir) => {
     okumaIstemcisi.mockImplementation(() => {
       throw new Error('Supabase ortam değişkeni eksik: NEXT_PUBLIC_SUPABASE_URL')
     })
-    await expect(yukleyici.markaListesiYukle()).rejects.toThrow('NEXT_PUBLIC_SUPABASE_URL')
+    const sonuc = cagir()
+    expect(sonuc).toBeInstanceOf(Promise)
+    await expect(sonuc).rejects.toThrow('NEXT_PUBLIC_SUPABASE_URL')
+    // Hata istemci kurulumunda doğdu: veritabanına hiç sorgu gitmedi.
+    expect(sahte.cagrilar).toHaveLength(0)
   })
 
   it('veritabanı hatası tipli hata olarak yükselir, boş sonuca çevrilmez', async () => {
