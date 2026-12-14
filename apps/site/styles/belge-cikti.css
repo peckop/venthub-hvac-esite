@@ -51,8 +51,10 @@
 .vh-bc .vh-bc-kalemler thead th { background: hsl(var(--surface-inset)); padding: 8px 6px; line-height: 1.3; border-top: 1px solid hsl(var(--primary-navy)); border-bottom: 1px solid hsl(var(--border-hairline)); font-size: 13.33px; font-weight: 500; letter-spacing: 0.04em; color: hsl(var(--text-body)); text-align: left; vertical-align: bottom; text-wrap: balance; hyphens: manual; }
 .vh-bc .vh-bc-kalemler tbody td { font-size: 13.33px; padding: 9px 6px; line-height: 1.4; border-bottom: 1px solid hsl(var(--border-hairline)); vertical-align: top; }
 .vh-bc .vh-bc-kalemler thead th.vh-bc-sag, .vh-bc .vh-bc-kalemler td.vh-bc-sag { text-align: right; }
-/* TSR-121: uzun kod kırılır; aksi hâlde yüzde genişlikler uygulanmaz ve açıklama sütunu ezilir. */
-.vh-bc .vh-bc-kalemler td.vh-bc-kod { overflow-wrap: anywhere; }
+/* TSR-121: kod tireden iki satıra bölünmez; sütun otomatik yerleşimde kodu sığdıracak kadar genişler (yüzde alt sınır değildir). */
+.vh-bc .vh-bc-kalemler td.vh-bc-kod { white-space: nowrap; }
+/* TSR-121: dokuz sütunlu tabloda (mal kabul) yan dolgu daralır; kod bölünmeden sayfaya sığar. */
+.vh-bc .vh-bc-kalemler:has(thead th:nth-child(9)) thead th, .vh-bc .vh-bc-kalemler:has(thead th:nth-child(9)) tbody td { padding-left: 4px; padding-right: 4px; }
 .vh-bc .vh-bc-kalemler td.vh-bc-nowrap { white-space: nowrap; }
 .vh-bc .vh-bc-kalemler td.vh-bc-toplam-hucre { font-weight: 600; white-space: nowrap; }
 .vh-bc .vh-bc-kalemler tr.vh-bc-grup td { padding: 14px 6px 4px; letter-spacing: 0.06em; text-transform: uppercase; color: hsl(var(--primary-navy)); font-weight: 500; }

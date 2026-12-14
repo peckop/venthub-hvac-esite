@@ -49,10 +49,10 @@ describe('teklif v4 yazdırma yapısı', () => {
 })
 
 describe('akan belge sütunları', () => {
-  it('uzun kod kırılabilir, para hücreleri bölünmez', () => {
+  it('kod ve para hücreleri bölünmez, dokuz sütunlu tabloda dolgu daralır', () => {
     const s = css('belge-cikti.css')
-    expect(s).toMatch(/td\.vh-bc-kod \{[^}]*overflow-wrap: anywhere;/)
-    expect(s).not.toMatch(/td\.vh-bc-kod \{[^}]*nowrap/)
+    expect(s).toMatch(/td\.vh-bc-kod \{[^}]*white-space: nowrap;/)
+    expect(s).toMatch(/nth-child\(9\)[^{]*\{ padding-left: 4px/)
     expect(s).toMatch(/td\.vh-bc-toplam-hucre \{[^}]*nowrap/)
   })
 
