@@ -6,7 +6,8 @@
 /* Teklif belgesi kalıbı (9) — kalıptan aynen, .vh-belge-kalip kapsamında (12-02 d-46). Müşteriye giden A4 belge. */
 .vh-belge-kalip{--primary-navy: 195 52% 23%; --action-terracotta: 18 85% 56%; --action-terracotta-deep: 18 85% 43%; --surface-page: 48 16% 94%; --surface-card: 0 0% 100%; --surface-subtle: 60 14% 97%; --surface-inset: 48 11% 91%; --p2-tint: 70 8% 85%; --border-hairline: 48 3% 70%; --border-control: 48 3% 64%; --border-row: 48 5% 85%; --text-strong: 0 0% 5%; --text-body: 0 0% 20%; --text-muted: 0 0% 36%; --text-on-dark: 0 0% 100%; --accent-air-green: 141 64% 32%; --accent-air-green-deep: 141 68% 21%; --durum-sari: 37 65% 47%; --durum-kirmizi: 358 63% 38%;}
 .vh-belge-kalip *, .vh-belge-kalip *::before, .vh-belge-kalip *::after{box-sizing: border-box;}
-@page vh-teklif{size: A4 portrait; margin: 0;}
+/* TSR-121: yazıcı güvenli kenarı 8 mm her sayfada; yanlar .pt-sayfa dolgusunda. */
+@page vh-teklif{size: A4 portrait; margin: 8mm 0;}
 .vh-belge-kalip{page: vh-teklif;}
 .vh-belge-kalip, .vh-belge-kalip{margin: 0; padding: 0; font-family: var(--font-dar), sans-serif; font-size: 9.2pt; line-height: 1.24; color: hsl(var(--text-body)); background-color: hsl(var(--surface-page));}
 .vh-belge-kalip .pt-sprite{display: none;}
@@ -44,7 +45,7 @@
 .vh-belge-kalip .pt-col-fiyat{width: 62px;}
 .vh-belge-kalip .pt-col-isk{width: 42px;}
 .vh-belge-kalip .pt-col-kdv{width: 30px;}
-.vh-belge-kalip .pt-col-tutar{width: 70px;}
+.vh-belge-kalip .pt-col-tutar{width: 72px;}
 /* TSR-116: kademeli iskonto yalnız "+" önünden ikinci satıra iner; tek oran bölünmez (her parça nowrap). */
 .vh-belge-kalip .pt-kalem-tablo td.pt-sag.pt-isk{white-space: normal;}
 .vh-belge-kalip .pt-isk-parca{white-space: nowrap;}
@@ -72,7 +73,7 @@
 .vh-belge-kalip .pt-ek-ozellik-satir{display: flex; justify-content: space-between; gap: 6px; font-size: 7.4pt; padding: 1px 0; border-bottom: 1px solid hsl(var(--border-row));}
 .vh-belge-kalip .pt-ek-ozellik-satir:last-child{border-bottom: 0;}
 .vh-belge-kalip .pt-ust-finans-kosul-blok{margin-top: 7mm; display: flex; flex-direction: column; gap: 7mm;}
-.vh-belge-kalip .pt-toplam-bolge{display: grid; grid-template-columns: 1fr 224px; gap: 7mm; align-items: stretch;}
+.vh-belge-kalip .pt-toplam-bolge{display: grid; grid-template-columns: 1fr minmax(224px, max-content); gap: 7mm; align-items: stretch;}
 .vh-belge-kalip .pt-sol-finans-sutun{display: flex; flex-direction: column; gap: 7mm; justify-content: space-between;}
 .vh-belge-kalip .pt-yazi-tutar-kutu{border: 1px solid hsl(var(--border-hairline)); border-radius: 4px; background-color: hsl(var(--surface-subtle)); padding: 4mm; font-size: 8.3pt; font-weight: 700; color: hsl(var(--primary-navy));}
 .vh-belge-kalip .pt-odeme-plani-kutu{flex: 1; border: 1px solid hsl(var(--border-hairline)); border-radius: 4px; background-color: hsl(var(--surface-subtle)); padding: 4mm; display: flex; flex-direction: column; justify-content: space-between; gap: 4mm;}
@@ -137,7 +138,10 @@
 .vh-belge-kalip .pt-baski-tablo{width:100%;border-collapse:collapse}
 .vh-belge-kalip .pt-baski-tablo > * > tr > td{padding:0;vertical-align:top}
 @media print{.vh-belge-kalip .pt-baski-tablo thead{display:table-header-group}.vh-belge-kalip .pt-baski-tablo tfoot{display:table-footer-group}}
-/* f-79 (12-03): yazdırmada sayfa kutusu 297 mm + overflow:hidden idi → uzun teklifte kalemler kırpılıyor, ikinci sayfa (antet/paraf tekrarı) hiç oluşmuyordu. Yazdırmada kutu en az bir A4, gerekirse uzar; tablo sayfalara bölünür, thead/tfoot her sayfada. */
-@media print{.vh-belge-kalip .pt-sayfa{height:auto;min-height:calc(297mm - 1px);overflow:visible}}
+/* f-79 (12-03) ve TSR-121: yazdırmada sayfa kutusu sabit yükseklik ve esnek kutu taşımaz (11-12 kalemde 1. sayfa boş kalıyordu). Tablo sayfalara bölünür;
+   thead yalnız anteti (firma adı, teklif no) ve tfoot paraf satırını her sayfada tekrarlar. Dikey kenar @page kenarından gelir. */
+@media print{.vh-belge-kalip .pt-sayfa{display:block;height:auto;min-height:0;overflow:visible;padding-top:0;padding-bottom:0;}}
+@media print{.vh-belge-kalip .pt-kalem-tablo tr, .vh-belge-kalip .pt-toplam-bolge, .vh-belge-kalip .pt-kosul-tek-kutu, .vh-belge-kalip .pt-sayfa-taban{break-inside:avoid}}
+.vh-belge-kalip .pt-sayfa-bas{padding-bottom:3.5px}
 .vh-belge-kalip h1.pt-teklif-sozcuk{margin: 0; font-family: inherit; line-height: inherit;}
 @media print{.vh-belge-kalip{-webkit-print-color-adjust: exact; print-color-adjust: exact;}.vh-belge-kalip .pt-sayfa-no{display: none;}}

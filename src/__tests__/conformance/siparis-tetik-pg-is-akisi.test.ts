@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * INV-SIPARIS-MONOTON-PG-2 · `siparis-tetik-pg.yml` gerçek-Postgres testlerini GERÇEKTEN zorunlu kipte koşturuyor mu
- * (OPS-221; ALT-155 ile ikinci test dosyası `yetki-davranis-pg.test.ts`, ALT-276 ile üçüncüsü `erp1a-yetki-pg.test.ts` de kapsama girdi).
+ * (OPS-221; ALT-155 ile ikinci test dosyası `yetki-davranis-pg.test.ts`, ALT-276 ile üçüncüsü `erp1a-yetki-pg.test.ts`, ALT-301 ile dördüncüsü
+ * `k19-stok-adedi-pg.test.ts` de kapsama girdi).
  *
  * NİÇİN VAR: `siparis-monoton-tetik-pg.test.ts`, `yetki-davranis-pg.test.ts` ve `erp1a-yetki-pg.test.ts` adres yokken kendilerini ATLAR. İş akışı
  * sessizce bozulursa (zorunlu bayrak düşer, servis silinir, yol süzgecinden migration dizini çıkar, adımlardan biri
@@ -20,9 +21,15 @@ const YOL = path.join(KOK, '.github/workflows/siparis-tetik-pg.yml')
 const SIPARIS_TEST = 'src/__tests__/conformance/siparis-monoton-tetik-pg.test.ts'
 const YETKI_TEST = 'src/__tests__/conformance/yetki-davranis-pg.test.ts'
 const ERP1A_TEST = 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
-const TESTLER = [SIPARIS_TEST, YETKI_TEST, ERP1A_TEST]
+const K19_TEST = 'src/__tests__/conformance/k19-stok-adedi-pg.test.ts'
+const TESTLER = [SIPARIS_TEST, YETKI_TEST, ERP1A_TEST, K19_TEST]
 /** ERP-1a testinin okuduğu betik ve önsöz: değişince test yeniden koşmalı (yol süzgecinde olmak zorunda). */
 const ERP1A_BAGIMLILIKLARI = ['scripts/db/checks/erp1a_yetki.sql', 'supabase/baselines/00_golge_onsoz.sql', 'supabase/baselines/2026-12-09_public_schema.sql']
+/**
+ * K19 (ALT-301) testinin okuduğu betik: önsöz ve taban ERP-1a ile ortak (yukarıdaki listede zaten denetlenir); M1 ve M2 migration dizinindedir
+ * (`supabase/migrations/**` süzgeci, yukarıda denetlenir).
+ */
+const K19_BAGIMLILIKLARI = ['scripts/db/checks/k19_stok_adedi.sql']
 
 const kacis = (s: string) => s.replace(/[.]/g, '\\.')
 
@@ -49,6 +56,10 @@ function ihlaller(yml: string): string[] {
   for (const b of ERP1A_BAGIMLILIKLARI) {
     if (!pr.includes(`'${b}'`)) out.push(`pull_request yol suzgecinde ERP-1a bagimliligi yok: ${b}`)
     if (!push.includes(`'${b}'`)) out.push(`push yol suzgecinde ERP-1a bagimliligi yok: ${b}`)
+  }
+  for (const b of K19_BAGIMLILIKLARI) {
+    if (!pr.includes(`'${b}'`)) out.push(`pull_request yol suzgecinde K19 bagimliligi yok: ${b}`)
+    if (!push.includes(`'${b}'`)) out.push(`push yol suzgecinde K19 bagimliligi yok: ${b}`)
   }
   if (!/^permissions:\s*\n\s+contents:\s*read/m.test(yml)) out.push('permissions/contents: read yok')
   if (/continue-on-error:\s*true/.test(yml)) out.push('continue-on-error: true — kirmizi sessizlesir')
@@ -91,6 +102,13 @@ describe('INV-SIPARIS-MONOTON-PG-2 · iş akışı bağları', () => {
     ['ERP-1a adımı || true ile sessizleşir', (s) => s.replace(`vitest run ${ERP1A_TEST}`, `vitest run ${ERP1A_TEST} || true`), 'cikis kodu yutuluyor'],
     ['yetki adımı ; true ile sessizleşir', (s) => s.replace(`vitest run ${YETKI_TEST}`, `vitest run ${YETKI_TEST}; true`), 'cikis kodu yutuluyor'],
     ['ERP-1a taban dosyası push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(ERP1A_BAGIMLILIKLARI[2] ?? '')}'\\n`), '$1'), `push yol suzgecinde ERP-1a bagimliligi yok: ${ERP1A_BAGIMLILIKLARI[2]}`],
+    ['K19 testi yerine başka test koşar', (s) => s.replace(`vitest run ${K19_TEST}`, 'vitest run src/__tests__/conformance/baska.test.ts'), `test dosyasi kosturulmuyor: ${K19_TEST}`],
+    ['K19 adımı silinir', (s) => s.replace(/\n      # K19 \(ALT-301\)[\s\S]*$/, '\n'), `test dosyasi kosturulmuyor: ${K19_TEST}`],
+    ['K19 testi pull_request süzgecinden çıkar', (s) => s.replace(`      - '${K19_TEST}'\n`, ''), `pull_request yol suzgecinde test dosyasi yok: ${K19_TEST}`],
+    ['K19 testi push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(K19_TEST)}'\\n`), '$1'), `push yol suzgecinde test dosyasi yok: ${K19_TEST}`],
+    ['K19 gölge betiği pull_request süzgecinden çıkar', (s) => s.replace(`      - '${K19_BAGIMLILIKLARI[0]}'\n`, ''), `pull_request yol suzgecinde K19 bagimliligi yok: ${K19_BAGIMLILIKLARI[0]}`],
+    ['K19 gölge betiği push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(K19_BAGIMLILIKLARI[0] ?? '')}'\\n`), '$1'), `push yol suzgecinde K19 bagimliligi yok: ${K19_BAGIMLILIKLARI[0]}`],
+    ['K19 adımı || true ile sessizleşir', (s) => s.replace(`vitest run ${K19_TEST}`, `vitest run ${K19_TEST} || true`), 'cikis kodu yutuluyor'],
   ]
   for (const [ad, boz, beklenen] of SABOTAJLAR) {
     it(`SABOTAJ: ${ad} → kırmızı`, () => {

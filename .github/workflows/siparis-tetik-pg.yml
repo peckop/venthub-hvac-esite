@@ -28,6 +28,12 @@ name: Gercek Postgres davranis testleri — siparis monoton tetigi + yetki (Y4/Y
 # ikinci uygulamasini ve bilerek bozulmus kopyalarin kirmizi verdigini olcer. Test: src/__tests__/conformance/erp1a-yetki-pg.test.ts
 # Test kendi gecici veritabanlarini acar ("golge" adli; betik bunu ister) ve siler; servisin ana veritabanina yazmaz.
 #
+# INV-K19-STOK-PG-1 (ALT-301 · K19 Adim A): dorduncu adim ayni servisi kullanir. M1 ve M2'yi, ardindan K19 migration'ini
+# (katalog_model_stok.stok_adedi panel/paket yolundan kapali, dorduncu etiket stok_hareket, denetimde atla, service_role TRUNCATE yok)
+# OLDUGU GIBI uygular, scripts/db/checks/k19_stok_adedi.sql golge betigini kosar ("IHLAL 0"), K19 oncesi durumda betigin kirmizi
+# verdigini (before-proof), migration'in ikinci uygulamasini, M2 disi govdeyi ezmeyen suruklenme kapisini ve bilerek bozulmus
+# kopyalarin kirmizi verdigini olcer. Test: src/__tests__/conformance/k19-stok-adedi-pg.test.ts
+#
 # Sir YOK: servis yalniz bu isin icinde yasar, prod'a baglanmaz. Parola koşucuya ozel ve gecicidir.
 # ---------------------------------------------------------------------------
 
@@ -40,6 +46,8 @@ on:
       - 'src/__tests__/conformance/yetki-davranis-pg.test.ts'
       - 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
       - 'scripts/db/checks/erp1a_yetki.sql'
+      - 'src/__tests__/conformance/k19-stok-adedi-pg.test.ts'
+      - 'scripts/db/checks/k19_stok_adedi.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
@@ -52,6 +60,8 @@ on:
       - 'src/__tests__/conformance/yetki-davranis-pg.test.ts'
       - 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
       - 'scripts/db/checks/erp1a_yetki.sql'
+      - 'src/__tests__/conformance/k19-stok-adedi-pg.test.ts'
+      - 'scripts/db/checks/k19_stok_adedi.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
@@ -119,3 +129,8 @@ jobs:
       - name: ERP-1a yetki ve ayar davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/erp1a-yetki-pg.test.ts
+
+      # K19 (ALT-301): onceki adimlar kirmizi olsa da kosar; M1 + M2 + K19 migration'i + golge betigi + before-proof + suruklenme kapisi + sabotajlar.
+      - name: K19 stok adedi davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/k19-stok-adedi-pg.test.ts

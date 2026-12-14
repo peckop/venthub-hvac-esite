@@ -59,7 +59,7 @@ reddedilir. Ayrım RPC'ye verilen çağrı kaynağıyla yapılır (§5).
 | katalog_marka | `kod`, `ad`, `slug`, `logo_yol`, `foto_yollari[]`, `mensei_tr/en`, `kurulus_yili`, `merkez`, `grup`, `web_url` | `yetkili_distributor`, `sira` | — | — |
 | katalog_aile | `kod` (seri kimliği = Design adres.json aile anahtarı; upsert hedefi, §4 adres dondurmasına tabi), `marka_id`, `kategori_id`, `ust_aile_id`, `seri_kodu` (nullable), `ad_tr/en`, `kisa_ad_tr/en`, `slug_tr/en`, `aciklama_tr/en`, `kapak_gorsel_yol` | `sira` | — | — |
 | katalog_model | `aile_id`, `sku`, `model_kodu`, `ad_tr/en`, `kisa_aciklama_tr/en`, `slug_tr/en`, `teknik` (jsonb), `ekstra`, `kontrol`, M2: `hiz_profili`, `isi_egrisi` (+ kaynak) | `teklif_modu`, `kdv_orani` | — | — |
-| katalog_model_stok (ortak satırın istisnası: `model_id` PK; `id`, `durum`, `kaynak` yok, `tenant_id` var) | — | `stok_adedi`, `dusuk_stok_esigi`, `depo_yeri`, `barkod` | `model_id`, `tenant_id`, `created_at`, `updated_at` | — |
+| katalog_model_stok (ortak satırın istisnası: `model_id` PK; `id`, `durum`, `kaynak` yok, `tenant_id` var) | — | `dusuk_stok_esigi`, `depo_yeri`, `barkod` | `model_id`, `tenant_id`, `created_at`, `updated_at`, `stok_adedi` (türetilmiş özet: panel ve paket yazamaz; **yalnız stok_hareket tetiği (K19, ALT-301)**, etiket `stok_hareket`; tetik Adım B'de gelir, o güne dek kimse yazmaz) | — |
 | katalog_model_gorsel | `model_id`, `yol`, `foto_turu` (`model`/`seri`), `sira`, `alt_tr/en` | — | — | — |
 | katalog_model_kademe | tüm kolonlar (`model_id`, `kademe_no` … `kalite`, `etiket_tr/en`, `basinc_turu`, `ses_lw/lp`) | — | — | — |
 | katalog_ozellik (+_deger, +_grup) | tüm kolonlar | — | — | — |
