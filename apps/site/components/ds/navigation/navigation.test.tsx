@@ -369,6 +369,37 @@ describe('SearchBox', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('kapsam çipleri listenin dışında, her seçenek listbox içinde; axe 0', async () => {
+    const kapsam = { secili: 'a', secenekler: [{ deger: 'a', ad: 'Fanlar içinde' }, { deger: 'b', ad: 'Bütün katalogda' }] }
+    const { container } = render(<SearchBox metin={METIN} deger="kanal" acik gruplar={SONUC_GRUPLARI} tumSonuc={{ metin: 'Tüm sonuçlar' }} kapsam={kapsam} />)
+    expect(screen.getByRole('radiogroup').closest('[role="listbox"]')).toBeNull()
+    const liste = screen.getByRole('listbox', { name: 't.ara-2' })
+    screen.getAllByRole('option').forEach((o) => expect(liste.contains(o)).toBe(true))
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('seçenek yoksa listbox çizilmez (sonuçsuz hâl); axe 0', async () => {
+    const { container } = render(<SearchBox metin={METIN} deger="zzz" acik gruplar={[]} bos={{ gruplar: [{ ad: 'Fanlar' }], onTeklif: () => {} }} />)
+    expect(screen.getByText('ds.arama-yok-baslik')).toBeTruthy()
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('boş kutu: son aramalar ve grup çipleri listenin dışında, son bakılanlar içinde; axe 0', async () => {
+    const { container } = render(<SearchBox metin={METIN} deger="" acik sonAramalar={{ liste: ['lineo'], onTemizle: () => {} }} sonBakilan={[{ ad: 'VRT-17170' }]} bos={{ gruplar: [{ ad: 'Fanlar' }] }} />)
+    const liste = screen.getByRole('listbox')
+    expect(liste.contains(screen.getByRole('option', { name: /VRT-17170/ }))).toBe(true)
+    expect(liste.querySelectorAll('button')).toHaveLength(0)
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('mobil pencerede seçenekler listbox içinde; axe 0', async () => {
+    const { container } = render(<SearchBox mobil metin={METIN} deger="kanal" acik gruplar={SONUC_GRUPLARI} tumSonuc={{ metin: 'Tüm sonuçlar' }} />)
+    const liste = screen.getByRole('listbox', { name: 't.ara-2' })
+    screen.getAllByRole('option').forEach((o) => expect(liste.contains(o)).toBe(true))
+    expect((await axe(container)).violations).toEqual([])
+  })
+
   it('kapalıyken axe 0', async () => {
     const { container } = render(<SearchBox metin={METIN} gruplar={SONUC_GRUPLARI} />)
     expect((await axe(container)).violations).toEqual([])
