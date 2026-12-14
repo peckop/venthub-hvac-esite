@@ -205,6 +205,11 @@ export function sssSatirlari(sss, kategoriKodlari) {
 }
 
 /** Uygulama alanları, bölümler, bölüm kalemleri, seri etiketleri, mekân ve bina sayfaları. */
+// Onaylı adres düzeltmesi (OPS kararı, 14 Aralık 2026): sığınak mekân sayfasının EN adresi uygulama alanıyla
+// aynıydı. Yalnız Design değeri hâlâ çakışan eski değerse uygulanır; kaynak düzelince kendiliğinden etkisiz kalır.
+const MAHAL_ADRES_EN = { siginak: { eski: '/en/application/shelter-ventilation', yeni: '/en/application/shelter-room-ventilation' } }
+const mahalAdresEn = (kod, deger) => (MAHAL_ADRES_EN[kod]?.eski === deger ? MAHAL_ADRES_EN[kod].yeni : deger)
+
 export function uygulamaSatirlari(uyg, etiket, aileKodlari, mekanGorsel = {}) {
   const kume = []
   const alan = []
@@ -253,7 +258,7 @@ export function uygulamaSatirlari(uyg, etiket, aileKodlari, mekanGorsel = {}) {
     mahal.push({
       kod: m.id, tip: m.tip, ad_tr: m.ad.tr, ad_en: ya(m.ad.en), mekanlar: m.mekanlar?.length ? m.mekanlar : null,
       baslik_tr: ya(m.baslik?.tr), baslik_en: ya(m.baslik?.en), alt_tr: ya(m.alt?.tr), alt_en: ya(m.alt?.en),
-      adres_tr: ya(m.adres?.tr), adres_en: ya(m.adres?.en), hikaye_gorsel: mekanGorsel[`${h.gorsel}|${m.id}`] || null,
+      adres_tr: ya(m.adres?.tr), adres_en: mahalAdresEn(m.id, ya(m.adres?.en)), hikaye_gorsel: mekanGorsel[`${h.gorsel}|${m.id}`] || null,
       hikaye_ust_tr: ya(h.ust?.tr), hikaye_ust_en: ya(h.ust?.en), hikaye_baslik_tr: ya(h.baslik?.tr), hikaye_baslik_en: ya(h.baslik?.en),
       hikaye_metin_tr: ya(h.metin?.tr), hikaye_metin_en: ya(h.metin?.en), kaynak: 'design-uygulama-alani',
     })
