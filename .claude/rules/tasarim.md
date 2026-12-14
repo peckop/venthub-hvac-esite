@@ -12,3 +12,4 @@ paths:
 2. Recep isteği aynı turda kart olur, Design'a aynen gider.
 3. Design "yapıldı" deyince önce tamamlama sorusu sorulur.
 4. Recep'in sözüne eklenti yapılmaz. Recep'in sözü genişletilmez, yorumlanıp söylemediği bir istek eklenmez.
+5. Belge ve DS dilimleri Done olmadan önce Chrome'da ölçülür.
