@@ -9,7 +9,8 @@
  * NE ÖLÇER: depodaki (izlenen + izlenmeyen, .gitignore dışı) TÜM dosyalarda üç tam dizgi aranır: kod, alan adı TR, alan adı EN.
  * Dizgiler testte elle yazılmaz, tohum modülünün kaynağından OKUNUR (`adres-tohum.mjs`); modülde değişirse tarama kendiliğinden
  * yeni değeri arar. Çıplak "YER TUTUCU" aranmaz: `CategoryShowcaseView.tsx` gibi ilgisiz yorumlarda geçer ve yanlış kırmızı verirdi.
- * İzinli yerler: `scripts/db/tohum/` (üretici ve yazıcı), test dosyaları ve `docs/`. Başka her yer KIRMIZI.
+ * İzinli yerler: `scripts/db/tohum/` (üretici ve yazıcı), adı `.test.`/`.spec.` olan test dosyaları ve `docs/` altındaki
+ * `.md` belgeler. Başka her yer KIRMIZI (`__tests__/` içindeki test olmayan dosya ve docs/ altındaki betik dahil).
  *
  * ⚠ÖN KOŞUL KOLU: tarama boş bir evrende "ihlal yok" derse yalan söyler (git yok, yanlış kök, dizgi değişti). Bu yüzden önce
  * evrenin dolu olduğu (izlenen dosya sayısı, canlıya yazan yüzeylerin her birinde dosya) ve dizgilerin tohum modülünde GERÇEKTEN
@@ -47,14 +48,19 @@ const YER_TUTUCU_DEGERLERI: readonly string[] = [
   modulDegeri('YER_TUTUCU_ALAN_AD_EN'),
 ]
 
-/** İzinli ön ekler. Sondaki "/" zorunlu: `scripts/db/tohum-baska/` izinli sayılmaz. */
-const IZINLI_ON_EKLER = ['scripts/db/tohum/', 'docs/'] as const
-/** Test dosyası: adı ya da klasörü test. Canlıya yazan kod değildir. */
-const TEST_DOSYASI = /(^|\/)__tests__\/|\.(test|spec)\.[cm]?[jt]sx?$/
+/** İzinli ön ek: tohumun kendisi. Sondaki "/" zorunlu: `scripts/db/tohum-baska/` izinli sayılmaz. */
+const IZINLI_ON_EKLER = ['scripts/db/tohum/'] as const
+/**
+ * Test dosyası: YALNIZ adı `.test.`/`.spec.` olan dosya (D6 doğrulayıcı N1: `__tests__/` klasöründeki test olmayan
+ * yardımcı dosyalar da çalıştırılabilir, izinli sayılmaz).
+ */
+const TEST_DOSYASI = /\.(test|spec)\.[cm]?[jt]sx?$/
+/** Belge: YALNIZ `docs/` altındaki `.md` (docs/ altında çalıştırılabilir .mjs/.cjs da var, onlar izinli değil). */
+const BELGE = /^docs\/.+\.md$/
 
 /** Saf karar: bu yolda yer tutucu dizgisi bulunmasına izin var mı? */
 function izinliMi(yol: string): boolean {
-  return IZINLI_ON_EKLER.some((o) => yol.startsWith(o)) || TEST_DOSYASI.test(yol)
+  return IZINLI_ON_EKLER.some((o) => yol.startsWith(o)) || TEST_DOSYASI.test(yol) || BELGE.test(yol)
 }
 
 /** Canlıya yazan yüzeyler (evren ön koşulu: her birinde dosya var; hepsinde dizgi YOK). */
@@ -128,6 +134,9 @@ describe('INV-TOHUM-YER-TUTUCU-1 — ön koşul: tarama evreni dolu ve dizgiler 
       'apps/site/lib/rota/tohum/adres.json',
       '.github/workflows/x.yml',
       'docs-baska/x.md',
+      'docs/audits/x.mjs',
+      'supabase/functions/__tests__/yardimci.mjs',
+      'src/__tests__/fixtures/x.ts',
     ]) {
       expect(izinliMi(kotu), kotu).toBe(false)
     }
