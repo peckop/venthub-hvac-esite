@@ -2,7 +2,7 @@
 import React from 'react'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { bankaSatirlari, bedelAdi, belgeNoYaz, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kosulSatirlari, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, tutarYaz, vergiSatiri, yerelKarsilik } from './hesap'
+import { bankaSatirlari, bedelAdi, belgeNoYaz, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kartliMi,kosulSatirlari, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, tutarYaz, vergiSatiri, yerelKarsilik } from './hesap'
 import { belgeM, type BelgeAnahtar, type BelgeMetni } from './metin'
 import { BilgiSeridi, Blok, BolumBasligi, ImzaCizgisi, KalemTablosu, KosulListesi, ToplamBlogu } from './parcalar'
 import type { BelgeAlicisi, BelgeKalemi, BelgeSaticisi, Kosul } from './tipler'
@@ -60,7 +60,7 @@ export function SiparisOnayi({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: Si
   const bag = v.bagliBelgeler ?? []
   const bankalar = bankaSatirlari(v.satici.banka, v.para)
   // Bayrak verilmezse ödeme metninden tanınır (kartlıda IBAN basılmasın); açık bayrak kazanır, "Kartal Şubesi" kart sayılmaz.
-  const kartli = v.kartli ?? /(^|[^\p{L}])(kart([ıiI]\p{L}*|la)?|card)([^\p{L}]|$)/iu.test(v.odeme ?? '')
+  const kartli = v.kartli ?? kartliMi(v.odeme)
   const no = belgeNoYaz(v.no, v.revizyon)
   const yerelTutar = yerelKarsilik(T.genel, v.para, v.kur, yerel)
   const kosullar: Kosul[] = [
