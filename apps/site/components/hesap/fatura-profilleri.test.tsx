@@ -57,6 +57,7 @@ const FIRMA: HesapFaturaProfili = {
 const TAMAM: FormSonucu = { tur: 'tamam' }
 const ZORUNLU = T('hs.k-adr-zorunlu')
 const ULKE_HATASI = T('hesap.fatura.hata.ulke')
+const ULKE_IPUCU = T('hesap.fatura.ulke_ipucu')
 const TUR_AD_HATASI = T('hesap.fatura.hata.tur_ad')
 
 type SahteEylemler = FaturaProfiliEylemleri & {
@@ -98,6 +99,24 @@ const aciklamalar = (girdi: HTMLElement): string[] =>
     .split(' ')
     .filter((id) => id !== '')
     .map((id) => document.getElementById(id)?.textContent ?? '')
+
+/**
+ * Alanın DS hata satırı (STS-27): DS `TextField` `hata` yazısı verilince girişin altına `role="alert"` + `data-alan-hata` işaretli
+ * bir satır çizer ve `aria-describedby`'a ekler. Hata metni `aciklama` ile (düz açıklama satırı) taşınırsa bu satır YOKTUR.
+ */
+const hataSatiri = (girdi: HTMLElement): HTMLElement | undefined =>
+  (girdi.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .filter((id) => id !== '')
+    .map((id) => document.getElementById(id))
+    .find((oge): oge is HTMLElement => oge !== null && oge.hasAttribute('data-alan-hata'))
+
+/** Form özeti ("düzeltin" kutusu): alan hata satırları da `role="alert"` taşıdığı için özet onlardan ayrılır ve TEK olmalıdır. */
+const ozetUyari = (): HTMLElement => {
+  const ozetler = screen.getAllByRole('alert').filter((oge) => !oge.hasAttribute('data-alan-hata'))
+  expect(ozetler).toHaveLength(1)
+  return ozetler[0] as HTMLElement
+}
 
 beforeEach(() => {
   yenile.mockClear()
@@ -229,8 +248,28 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
       expect(aciklamalar(alan(ad)), ad).toContain(ZORUNLU)
     }
     expect(alan(T('hesap.fatura.ulke')).getAttribute('aria-invalid')).toBeNull()
-    expect(screen.getByRole('alert').textContent).toContain(T('hesap.form.duzelt'))
+    expect(ozetUyari().textContent).toContain(T('hesap.form.duzelt'))
     await waitFor(() => expect(document.activeElement).toBe(alan(T('hesap.fatura.ad'))))
+  })
+
+  it('alan hatası DS hata satırıdır: girişin altında role="alert", metin sözlükten, aria-describedby ile bağlı; düzeltilen alanın satırı kalkar, özet tek', () => {
+    ciz([])
+    formuAc()
+    kaydet()
+    const hatali = [T('hesap.fatura.ad'), T('hesap.fatura.soyad'), T('hf.tckn'), T('ck.il'), T('ck.ilce'), T('ck.adres-satir')]
+    for (const ad of hatali) {
+      const satir = hataSatiri(alan(ad))
+      expect(satir, ad).toBeDefined()
+      expect(satir?.getAttribute('role'), ad).toBe('alert')
+      expect(satir?.textContent, ad).toBe(ZORUNLU)
+    }
+    expect(hataSatiri(alan(T('hesap.fatura.ulke')))).toBeUndefined()
+    // Altı alan satırı + bir özet: özet alan satırlarından ayrı ve tek.
+    expect(screen.getAllByRole('alert')).toHaveLength(hatali.length + 1)
+    expect(ozetUyari().textContent).toContain(T('hesap.form.duzelt'))
+    doldur(T('ck.il'), 'İstanbul')
+    expect(hataSatiri(alan(T('ck.il')))).toBeUndefined()
+    expect(screen.getAllByRole('alert')).toHaveLength(hatali.length)
   })
 
   it('kurumsal: yalnız unvan zorunlu ad alanıdır (gizli ad soyad hata vermez); boş unvan hata verir', () => {
@@ -277,6 +316,7 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     const girdi = alan(T('hf.tckn'))
     expect(girdi.getAttribute('aria-invalid')).toBe('true')
     expect(aciklamalar(girdi)).toEqual([T('hf.h-tckn')])
+    expect(hataSatiri(girdi)?.textContent).toBe(T('hf.h-tckn'))
   })
 
   it.each([
@@ -297,6 +337,7 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     const girdi = alan(T('hf.vkn'))
     expect(girdi.getAttribute('aria-invalid')).toBe('true')
     expect(aciklamalar(girdi)).toEqual([T('hesap.fatura.hata.vkn')])
+    expect(hataSatiri(girdi)?.textContent).toBe(T('hesap.fatura.hata.vkn'))
   })
 
   it('kurumsal şahıs firması: 11 haneli vergi no kabul edilir', async () => {
@@ -328,6 +369,7 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     const girdi = alan(T(etiket))
     expect(girdi.getAttribute('aria-invalid')).toBe('true')
     expect(aciklamalar(girdi)).toEqual([T('hesap.form.uzun')])
+    expect(hataSatiri(girdi)?.textContent).toBe(T('hesap.form.uzun'))
     doldur(T(etiket), 'a'.repeat(uzunluk - 1))
     kaydet()
     await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
@@ -351,6 +393,7 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     const girdi = alan(T(etiket))
     expect(girdi.getAttribute('aria-invalid')).toBe('true')
     expect(aciklamalar(girdi)).toEqual([T('hesap.form.uzun')])
+    expect(hataSatiri(girdi)?.textContent).toBe(T('hesap.form.uzun'))
     doldur(T(etiket), 'a'.repeat(uzunluk - 1))
     kaydet()
     await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
@@ -402,23 +445,28 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     expect(e.kaydet).not.toHaveBeenCalled()
     const girdi = alan(T('hesap.fatura.ulke'))
     expect(girdi.getAttribute('aria-invalid')).toBe('true')
-    expect(aciklamalar(girdi)).toEqual([ULKE_HATASI])
-    expect(screen.getByRole('alert').textContent).toContain(T('hesap.form.duzelt'))
+    expect(aciklamalar(girdi)).toEqual([ULKE_IPUCU, ULKE_HATASI])
+    expect(hataSatiri(girdi)?.textContent).toBe(ULKE_HATASI)
+    expect(ozetUyari().textContent).toContain(T('hesap.form.duzelt'))
     await waitFor(() => expect(document.activeElement).toBe(girdi))
   })
 
-  it('ülke kodu hatasız iken ipucu metnine bağlıdır; düzeltilince hata kalkar ve ipucu geri gelir', () => {
+  it('ülke kodu hatasız iken ipucu metnine bağlıdır; hatalıyken ipucu YERİNDE kalır ve hata satırı eklenir; düzeltilince hata satırı kalkar', () => {
     ciz([])
     formuAc()
     const girdi = alan(T('hesap.fatura.ulke'))
-    expect(aciklamalar(girdi)).toEqual([T('hesap.fatura.ulke_ipucu')])
+    expect(aciklamalar(girdi)).toEqual([ULKE_IPUCU])
+    expect(hataSatiri(girdi)).toBeUndefined()
     bireyselDoldur()
     doldur(T('hesap.fatura.ulke'), 'tr')
     kaydet()
-    expect(aciklamalar(girdi)).toEqual([ULKE_HATASI])
+    // Hata ipucunun yerine geçmez: ikisi birden okunur (önce ipucu, sonra hata).
+    expect(aciklamalar(girdi)).toEqual([ULKE_IPUCU, ULKE_HATASI])
+    expect(hataSatiri(girdi)?.textContent).toBe(ULKE_HATASI)
     doldur(T('hesap.fatura.ulke'), 'TR')
     expect(girdi.getAttribute('aria-invalid')).toBeNull()
-    expect(aciklamalar(girdi)).toEqual([T('hesap.fatura.ulke_ipucu')])
+    expect(aciklamalar(girdi)).toEqual([ULKE_IPUCU])
+    expect(hataSatiri(girdi)).toBeUndefined()
   })
 
   it('axe: hatasız ve hatalı açık formda ihlal yok (bireysel ve firma)', async () => {
@@ -529,8 +577,11 @@ describe('FaturaProfilleri · sunucu sonucu (STS-25 DB CHECK ihlali dahil) ve ha
     })
     await gonder(e)
     await waitFor(() => expect(alan(T('hesap.fatura.ad')).getAttribute('aria-invalid')).toBe('true'))
-    for (const ad of [T('hesap.fatura.ad'), T('hesap.fatura.soyad')]) expect(aciklamalar(alan(ad)), ad).toEqual([TUR_AD_HATASI])
-    expect(screen.getByRole('alert').textContent).toContain(T('hesap.form.duzelt'))
+    for (const ad of [T('hesap.fatura.ad'), T('hesap.fatura.soyad')]) {
+      expect(aciklamalar(alan(ad)), ad).toEqual([TUR_AD_HATASI])
+      expect(hataSatiri(alan(ad))?.textContent, ad).toBe(TUR_AD_HATASI)
+    }
+    expect(ozetUyari().textContent).toContain(T('hesap.form.duzelt'))
     expect(document.body.textContent).not.toContain(T('hesap.hata.genel'))
     expect((alan(T('ck.il')) as HTMLInputElement).value).toBe('İstanbul')
     expect(yenile).not.toHaveBeenCalled()
@@ -540,7 +591,8 @@ describe('FaturaProfilleri · sunucu sonucu (STS-25 DB CHECK ihlali dahil) ve ha
   it('sunucu ülke alan hatası dönerse ülke alanı işaretlenir', async () => {
     const e = eylemler({ kaydet: vi.fn(async (): Promise<FormSonucu> => ({ tur: 'alan_hatasi', alanlar: { country: 'hesap.fatura.hata.ulke' } })) })
     await gonder(e)
-    await waitFor(() => expect(aciklamalar(alan(T('hesap.fatura.ulke')))).toEqual([ULKE_HATASI]))
+    await waitFor(() => expect(aciklamalar(alan(T('hesap.fatura.ulke')))).toEqual([ULKE_IPUCU, ULKE_HATASI]))
+    expect(hataSatiri(alan(T('hesap.fatura.ulke')))?.textContent).toBe(ULKE_HATASI)
   })
 
   it.each([
@@ -644,8 +696,9 @@ describe('FaturaProfilleri · düzenleme', () => {
     const girdi = alan(T('hesap.fatura.ulke')) as HTMLInputElement
     expect(girdi.value).toBe(kayitli)
     expect(girdi.getAttribute('aria-invalid')).toBe('true')
-    expect(aciklamalar(girdi)).toEqual([ULKE_HATASI])
-    expect(screen.getByRole('alert').textContent).toContain(T('hesap.form.duzelt'))
+    expect(aciklamalar(girdi)).toEqual([ULKE_IPUCU, ULKE_HATASI])
+    expect(hataSatiri(girdi)?.textContent).toBe(ULKE_HATASI)
+    expect(ozetUyari().textContent).toContain(T('hesap.form.duzelt'))
     await waitFor(() => expect(document.activeElement).toBe(girdi))
     kaydet()
     expect(e.kaydet).not.toHaveBeenCalled()

@@ -20,6 +20,18 @@ export interface Durum {
   girisGerek?: boolean
 }
 
+/** Alan hataları: alan adı → sözlük anahtarı (hatasız alan yok). İstemci doğrulaması ve sunucunun `alan_hatasi` sonucu aynı biçimi verir. */
+export type Hatalar = Readonly<Record<string, string | undefined>>
+
+/**
+ * Alanın hata yazısı (sözlükten çözülmüş) ya da alan hatasızsa `undefined`. DS `TextField.hata`ya doğrudan verilir: DS yazıyı
+ * girişin altına çizer, `aria-invalid` ve `aria-describedby` bağlarını kendisi kurar (formda elle bağ kurulmaz).
+ */
+export function hataMetni(metin: HesapMetni, hatalar: Hatalar, alan: string): string | undefined {
+  const anahtar = hatalar[alan]
+  return anahtar === undefined ? undefined : hesapMetni(metin, anahtar)
+}
+
 /**
  * Sunucu eylemini çağırır; eylem REDDEDİLİRSE (ağ koptu, sunucu hatası, ortam eksik) sonuç ağ hatasıdır. Ham hata (mesaj,
  * istisna) ekrana ve konsola ASLA gitmez: kullanıcı yalnız sözlük metnini görür (kural 7, KVKK).

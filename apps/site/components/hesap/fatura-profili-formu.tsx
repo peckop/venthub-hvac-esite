@@ -3,8 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ds/button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { CheckboxField, Segmented, TextField } from '@/components/ds/form'
-import { ilkHata } from '@/components/ds/form/FormFrame'
+import { CheckboxField, Segmented, TextField, ilkHata } from '@/components/ds/form'
 import type { FaturaProfiliTuru } from '@/lib/hesap/fatura-profili'
 import {
   FORM_HATA_ANAHTARLARI,
@@ -16,7 +15,7 @@ import {
 } from '@/lib/hesap/form-dogrulama'
 import type { FormSonucu } from '@/lib/hesap/form-islemleri'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
-import { DurumKutusu, eylemiCalistir, hataDurumu, type Durum } from './ortak'
+import { DurumKutusu, eylemiCalistir, hataDurumu, hataMetni, type Durum, type Hatalar } from './ortak'
 
 /**
  * Fatura bilgisi ekleme ve düzenleme formu (STS-27). Gönderimden ÖNCE istemcide denetlenir (`faturaProfiliDogrula`, sunucu aynı
@@ -24,7 +23,8 @@ import { DurumKutusu, eylemiCalistir, hataDurumu, type Durum } from './ortak'
  *  - ÜLKE KODU boş ya da bozuksa (iki büyük harf bekleniyor, ör. TR) ülke alanı hata alır;
  *  - TÜR ile AD tutarlıdır (STS-25 CHECK kısıtının karşılığı): bireyselde ad ve soyad, firmada unvan zorunludur; öbür türün alanı
  *    gizlidir. Tür değişince yazılanlar korunur (geri dönülürse kaybolmaz), servis türe aykırı alanı null yazar.
- * Hata metni alana `aria-describedby` ile bağlanır (DS `TextField.aciklama`), alan `aria-invalid` olur, ilk hatalı alana odak gider.
+ * Hata yazısı DS `TextField.hata` olarak verilir: DS yazıyı girişin altına çizer, alanı `aria-invalid` yapar ve yazıyı
+ * `aria-describedby` ile bağlar (formda elle bağ yok; ülke ipucu hatanın yanında kalır). İlk hatalı alana odak DS `ilkHata` ile gider.
  * Sunucu alan hatası dönerse (DB CHECK ihlali: tür-ad) aynı alanlarda görünür. Eylem reddedilirse (ağ yok) form ve değerler korunur.
  *
  * Düzenlemede ülke KAYITLI değerle açılır (güvenlik incelemesi #2970 b). Kayıtlı değer iki büyük harf değilse (eski kayıt, ör. "Turkey")
@@ -41,8 +41,6 @@ export interface FaturaProfiliFormuProps {
   onKaydedildi: () => void
   onVazgec: () => void
 }
-
-type Hatalar = Readonly<Record<string, string | undefined>>
 
 function turMu(deger: string): deger is FaturaProfiliTuru {
   return deger === 'individual' || deger === 'corporate'
@@ -78,11 +76,8 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
     setDurum(null)
   }
 
-  /** Alanın hata durumu: bayrak ve açıklama (aria-describedby ile bağlanan metin). */
-  function hataOzellikleri(alan: FaturaProfiliAlani): { hata?: boolean; aciklama?: string } {
-    const anahtar = hatalar[alan]
-    return anahtar === undefined ? {} : { hata: true, aciklama: hesapMetni(metin, anahtar) }
-  }
+  /** Alanın hata yazısı (DS `TextField.hata`); alan adı `FaturaProfiliAlani` ile sınırlıdır, yanlış yazım derleyicide yakalanır. */
+  const hataYazisi = (alan: FaturaProfiliAlani) => hataMetni(metin, hatalar, alan)
 
   async function gonder(olay: FormEvent<HTMLFormElement>) {
     olay.preventDefault()
@@ -114,8 +109,6 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
     setDurum(hataDurumu(sonuc))
   }
 
-  const ulkeHatasi = hataOzellikleri('country')
-
   return (
     <form
       ref={formRef}
@@ -143,7 +136,7 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
             deger={alanlar.first_name}
             onDeger={(d) => yaz('first_name', d)}
             otomatik="given-name"
-            {...hataOzellikleri('first_name')}
+            hata={hataYazisi('first_name')}
           />
           <TextField
             etiket={m('hesap.fatura.soyad')}
@@ -151,7 +144,7 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
             deger={alanlar.last_name}
             onDeger={(d) => yaz('last_name', d)}
             otomatik="family-name"
-            {...hataOzellikleri('last_name')}
+            hata={hataYazisi('last_name')}
           />
         </>
       ) : (
@@ -161,7 +154,7 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
           deger={alanlar.company_name}
           onDeger={(d) => yaz('company_name', d)}
           otomatik="organization"
-          {...hataOzellikleri('company_name')}
+          hata={hataYazisi('company_name')}
         />
       )}
       <TextField
@@ -171,10 +164,10 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
         deger={alanlar.tax_number}
         onDeger={(d) => yaz('tax_number', d)}
         otomatik="off"
-        {...hataOzellikleri('tax_number')}
+        hata={hataYazisi('tax_number')}
       />
       {bireysel ? null : (
-        <TextField etiket={m('hf.vd')} deger={alanlar.tax_office} onDeger={(d) => yaz('tax_office', d)} otomatik="off" {...hataOzellikleri('tax_office')} />
+        <TextField etiket={m('hf.vd')} deger={alanlar.tax_office} onDeger={(d) => yaz('tax_office', d)} otomatik="off" hata={hataYazisi('tax_office')} />
       )}
       <TextField
         etiket={m('ck.il')}
@@ -182,7 +175,7 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
         deger={alanlar.city}
         onDeger={(d) => yaz('city', d)}
         otomatik="address-level1"
-        {...hataOzellikleri('city')}
+        hata={hataYazisi('city')}
       />
       <TextField
         etiket={m('ck.ilce')}
@@ -190,7 +183,7 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
         deger={alanlar.district}
         onDeger={(d) => yaz('district', d)}
         otomatik="address-level2"
-        {...hataOzellikleri('district')}
+        hata={hataYazisi('district')}
       />
       <TextField
         etiket={m('ck.adres-satir')}
@@ -200,7 +193,7 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
         deger={alanlar.address_line}
         onDeger={(d) => yaz('address_line', d)}
         otomatik="street-address"
-        {...hataOzellikleri('address_line')}
+        hata={hataYazisi('address_line')}
       />
       <TextField
         etiket={m('hesap.fatura.ulke')}
@@ -209,7 +202,7 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
         onDeger={(d) => yaz('country', d)}
         otomatik="country"
         aciklama={m('hesap.fatura.ulke_ipucu')}
-        {...ulkeHatasi}
+        hata={hataYazisi('country')}
       />
       <CheckboxField secili={alanlar.is_default} onDegis={(s) => yaz('is_default', s)}>
         {m('hesap.fatura.varsayilan')}

@@ -77,6 +77,24 @@ const zorunluDoldur = () => {
   doldur(T('ck.ilce'), 'Bornova')
 }
 
+/**
+ * Alanın DS hata satırı (STS-27): DS `TextField` `hata` yazısı verilince girişin altına `role="alert"` + `data-alan-hata` işaretli
+ * bir satır çizer ve `aria-describedby`'a ekler. Hata metni `aciklama` ile (düz açıklama satırı) taşınırsa bu satır YOKTUR.
+ */
+const hataSatiri = (girdi: HTMLElement): HTMLElement | undefined =>
+  (girdi.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .filter((id) => id !== '')
+    .map((id) => document.getElementById(id))
+    .find((oge): oge is HTMLElement => oge !== null && oge.hasAttribute('data-alan-hata'))
+
+/** Form özeti ("düzeltin" kutusu): alan hata satırları da `role="alert"` taşıdığı için özet onlardan ayrılır ve TEK olmalıdır. */
+const ozetUyari = (): HTMLElement => {
+  const ozetler = screen.getAllByRole('alert').filter((oge) => !oge.hasAttribute('data-alan-hata'))
+  expect(ozetler).toHaveLength(1)
+  return ozetler[0] as HTMLElement
+}
+
 beforeEach(() => {
   yenile.mockClear()
   window.scrollTo = vi.fn()
@@ -191,19 +209,40 @@ describe('AdresDefteri · yeni adres formu', () => {
     }
     // İsteğe bağlı alanlar işaretlenmez.
     expect(alan(T('ck.tel')).getAttribute('aria-invalid')).toBeNull()
-    expect(screen.getByRole('alert').textContent).toContain(T('hesap.form.duzelt'))
+    expect(ozetUyari().textContent).toContain(T('hesap.form.duzelt'))
     // İlk hatalı alana odak (DS ilkHata: kısa gecikmeyle).
     await waitFor(() => expect(document.activeElement).toBe(alan(T('ck.adres-satir'))))
   })
 
-  it('alan düzeltilince o alanın hatası kalkar (aria-invalid ve açıklama)', () => {
+  it('alan hatası DS hata satırıdır: girişin altında role="alert", metin sözlükten, aria-describedby ile bağlı; isteğe bağlı alanda satır yok, özet tek', () => {
+    ciz([])
+    formuAc()
+    fireEvent.click(dugme(T('hf.kaydet')))
+    const hatali = [T('ck.adres-satir'), T('ck.il'), T('ck.ilce')]
+    for (const ad of hatali) {
+      const satir = hataSatiri(alan(ad))
+      expect(satir, ad).toBeDefined()
+      expect(satir?.getAttribute('role'), ad).toBe('alert')
+      expect(satir?.textContent, ad).toBe(T('hs.k-adr-zorunlu'))
+    }
+    expect(hataSatiri(alan(T('ck.tel')))).toBeUndefined()
+    // Üç alan satırı + bir özet: özet alan satırlarından ayrı ve tek.
+    expect(screen.getAllByRole('alert')).toHaveLength(hatali.length + 1)
+    expect(ozetUyari().textContent).toContain(T('hesap.form.duzelt'))
+  })
+
+  it('alan düzeltilince o alanın hatası kalkar (aria-invalid, açıklama bağı ve hata satırı)', () => {
     ciz([])
     formuAc()
     fireEvent.click(dugme(T('hf.kaydet')))
     expect(alan(T('ck.il')).getAttribute('aria-invalid')).toBe('true')
+    expect(hataSatiri(alan(T('ck.il')))).toBeDefined()
     doldur(T('ck.il'), 'İzmir')
     expect(alan(T('ck.il')).getAttribute('aria-invalid')).toBeNull()
+    expect(alan(T('ck.il')).hasAttribute('aria-describedby')).toBe(false)
+    expect(hataSatiri(alan(T('ck.il')))).toBeUndefined()
     expect(alan(T('ck.ilce')).getAttribute('aria-invalid')).toBe('true')
+    expect(hataSatiri(alan(T('ck.ilce')))).toBeDefined()
   })
 
   it.each([
@@ -224,6 +263,7 @@ describe('AdresDefteri · yeni adres formu', () => {
     expect(girdi.getAttribute('aria-invalid')).toBe('true')
     const bagli = (girdi.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent)
     expect(bagli).toContain(T('hesap.form.uzun'))
+    expect(hataSatiri(girdi)?.textContent).toBe(T('hesap.form.uzun'))
     doldur(T(etiket), 'a'.repeat(uzunluk - 1))
     fireEvent.click(dugme(T('hf.kaydet')))
     await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
@@ -300,6 +340,7 @@ describe('AdresDefteri · form hata yolları (sunucu sonucu ve ağ)', () => {
     const e = eylemler({ kaydet: vi.fn(async (): Promise<FormSonucu> => ({ tur: 'alan_hatasi', alanlar: { city: 'hs.k-adr-zorunlu' } })) })
     await gonder(e)
     await waitFor(() => expect(alan(T('ck.il')).getAttribute('aria-invalid')).toBe('true'))
+    expect(hataSatiri(alan(T('ck.il')))?.textContent).toBe(T('hs.k-adr-zorunlu'))
     expect((alan(T('ck.il')) as HTMLInputElement).value).toBe('İzmir')
     expect(screen.getByRole('form')).toBeTruthy()
     expect(yenile).not.toHaveBeenCalled()

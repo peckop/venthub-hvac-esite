@@ -3,18 +3,18 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ds/button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
-import { CheckboxField, TextField } from '@/components/ds/form'
-import { ilkHata } from '@/components/ds/form/FormFrame'
+import { CheckboxField, TextField, ilkHata } from '@/components/ds/form'
 import { adresDogrula, type AdresAlani, type AdresAlanlari } from '@/lib/hesap/form-dogrulama'
 import type { FormSonucu } from '@/lib/hesap/form-islemleri'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
-import { DurumKutusu, eylemiCalistir, hataDurumu, type Durum } from './ortak'
+import { DurumKutusu, eylemiCalistir, hataDurumu, hataMetni, type Durum, type Hatalar } from './ortak'
 
 /**
  * Adres ekleme ve düzenleme formu (STS-27). Alan doğrulaması gönderimden ÖNCE istemcide koşar (`adresDogrula`, sunucu aynı işlevi
- * yeniden koşar); geçmezse eylem çağrılmaz, hatalı alanlar `aria-invalid` olur ve hata metni alana `aria-describedby` ile
- * bağlanır (DS `TextField.aciklama`), ilk hatalı alana odak gider (DS `ilkHata`). Tarayıcının kendi doğrulaması kapalıdır
- * (`noValidate`): hata metni tarayıcıdan değil sözlükten gelir. Eylem reddedilirse (ağ yok) form ve değerler korunur.
+ * yeniden koşar); geçmezse eylem çağrılmaz. Hatalı alana sözlükten çözülen hata yazısı DS `TextField.hata` olarak verilir: DS
+ * yazıyı girişin altına çizer, alanı `aria-invalid` yapar ve yazıyı `aria-describedby` ile bağlar (formda elle bağ yok). İlk
+ * hatalı alana odak DS `ilkHata` ile gider. Tarayıcının kendi doğrulaması kapalıdır (`noValidate`): hata metni tarayıcıdan
+ * değil sözlükten gelir. Eylem reddedilirse (ağ yok) form ve değerler korunur.
  */
 
 export interface AdresFormuProps {
@@ -28,8 +28,6 @@ export interface AdresFormuProps {
   onKaydedildi: () => void
   onVazgec: () => void
 }
-
-type Hatalar = Readonly<Record<string, string | undefined>>
 
 export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onKaydedildi, onVazgec }: AdresFormuProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
@@ -47,11 +45,8 @@ export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onK
     setHatalar((onceki) => (onceki[alan] === undefined ? onceki : { ...onceki, [alan]: undefined }))
   }
 
-  /** Alanın hata durumu: bayrak ve açıklama (aria-describedby ile bağlanan metin). */
-  function hataOzellikleri(alan: AdresAlani): { hata?: boolean; aciklama?: string } {
-    const anahtar = hatalar[alan]
-    return anahtar === undefined ? {} : { hata: true, aciklama: hesapMetni(metin, anahtar) }
-  }
+  /** Alanın hata yazısı (DS `TextField.hata`); alan adı `AdresAlani` ile sınırlıdır, yanlış yazım derleyicide yakalanır. */
+  const hataYazisi = (alan: AdresAlani) => hataMetni(metin, hatalar, alan)
 
   async function gonder(olay: FormEvent<HTMLFormElement>) {
     olay.preventDefault()
@@ -100,10 +95,10 @@ export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onK
         deger={alanlar.label}
         onDeger={(d) => yaz('label', d)}
         otomatik="off"
-        {...hataOzellikleri('label')}
+        hata={hataYazisi('label')}
       />
-      <TextField etiket={m('ck.ad')} deger={alanlar.full_name} onDeger={(d) => yaz('full_name', d)} otomatik="name" {...hataOzellikleri('full_name')} />
-      <TextField etiket={m('ck.tel')} tip="tel" deger={alanlar.phone} onDeger={(d) => yaz('phone', d)} otomatik="tel" {...hataOzellikleri('phone')} />
+      <TextField etiket={m('ck.ad')} deger={alanlar.full_name} onDeger={(d) => yaz('full_name', d)} otomatik="name" hata={hataYazisi('full_name')} />
+      <TextField etiket={m('ck.tel')} tip="tel" deger={alanlar.phone} onDeger={(d) => yaz('phone', d)} otomatik="tel" hata={hataYazisi('phone')} />
       <TextField
         etiket={m('ck.adres-satir')}
         cokSatir
@@ -112,7 +107,7 @@ export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onK
         deger={alanlar.address_line}
         onDeger={(d) => yaz('address_line', d)}
         otomatik="street-address"
-        {...hataOzellikleri('address_line')}
+        hata={hataYazisi('address_line')}
       />
       <TextField
         etiket={m('ck.il')}
@@ -120,7 +115,7 @@ export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onK
         deger={alanlar.city}
         onDeger={(d) => yaz('city', d)}
         otomatik="address-level1"
-        {...hataOzellikleri('city')}
+        hata={hataYazisi('city')}
       />
       <TextField
         etiket={m('ck.ilce')}
@@ -128,7 +123,7 @@ export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onK
         deger={alanlar.district}
         onDeger={(d) => yaz('district', d)}
         otomatik="address-level2"
-        {...hataOzellikleri('district')}
+        hata={hataYazisi('district')}
       />
       <CheckboxField secili={alanlar.is_default_shipping} onDegis={(s) => yaz('is_default_shipping', s)}>
         {m('hesap.adres.varsayilan_teslimat')}
