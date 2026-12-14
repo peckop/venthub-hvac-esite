@@ -5,9 +5,9 @@ import { Button } from '../button/Button'
 import { ZincirNoktalari, type ZincirAdim } from '../data/ZincirNoktalari'
 import { sozluk, type Metin, type Sozluk } from './metin'
 import { useOdakTuzagi } from './odakTuzagi'
-import './teklif-tablosu.css'
 
 /* TeklifTablosu · Teklif tablosu (f-30). Kalıp uploads/10-teklif-tablosu-7.html: HTML yapısı ve sınıfları, stil ./teklif-tablosu.css (kapsam .vh-tt).
+ * Stili bileşen içe almaz (kalip.css kuralı): ilk tüketici sayfa `components/ds/erp/teklif-tablosu.css`'i içe alır; her sayfaya inmez.
  * Davranış kalıbın kendi betiğiyle aynı (arama, Hepsi/Benim/Süresi doldu, durum, sorumlu, kâr aralığı, satır seçince önizleme).
  * Yazılar sözlükten (tt.*); sözlük gelmeden tablo çizilmez (adsız düğme olmasın). Özellik anahtarları (ozellik.kar …) varsayılan açık. */
 type Durum = 'taslak' | 'onay' | 'gonderildi' | 'kabul' | 'siparis' | 'kaybedildi' | 'iptal'
