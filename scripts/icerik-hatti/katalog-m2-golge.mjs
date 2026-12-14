@@ -80,6 +80,15 @@ const ADIMLAR = [
   ['uygulama_bolum_kalemi', u.kalem], ['katalog_aile_uygulama', u.aileUyg], ['uygulama_mahal', u.mahal], ['uygulama_mahal_parca', u.parca],
 ]
 
+// --yalniz-paket: veritabanı (Docker) istemeden paket.json üretir; canlı betiğin girdisi budur.
+if (process.argv.includes('--yalniz-paket')) {
+  mkdirSync(CIKTI, { recursive: true })
+  writeFileSync(join(CIKTI, 'paket.json'), JSON.stringify(ADIMLAR.map(([tablo, satirlar]) => ({ tablo, satirlar }))))
+  const gorselli = new Set(gorsel.satirlar.map((g) => g.model_id.anahtar.join('/')))
+  console.log(`model ${model.satirlar.length} · görselsiz model ${model.satirlar.filter((m) => !gorselli.has(m.sku)).length} · eğri kademesi ${model.kademeler.length} · gizlenen eğri SKU ${gizliEgri.size}`)
+  process.exit(0)
+}
+
 function psql(sql) {
   return execFileSync('docker', ['exec', '-i', KONTEYNER, 'psql', '-U', 'postgres', '-d', DB, '-At', '-q', '-v', 'ON_ERROR_STOP=1'], {
     input: sql, encoding: 'utf8', maxBuffer: 1 << 27,
