@@ -11,12 +11,13 @@ import { YASAL_KOLONLARI, YASAL_OZET_KOLONLARI, type KatalogYasalMetin, type Kat
  * SÜRÜM KURALI (OPS onayı):
  *  1. Aday kümesi `durum = 'yayinda'` sürümlerdir (taslak ve arşiv hiçbir koşulda seçilmez).
  *  2. Aralarında `yururluk <= bugün` olanlar yürürlüktedir; EN YENİ yürürlük tarihli olan seçilir (gelecek tarihli sürüm yürürlük gününe kadar görünmez).
- *  3. `yururluk = null` "yürürlük tarihi belirtilmemiş" demektir: yayındaki sürüm yürürlükte sayılır, AMA tarihli bir yürürlükte sürümün her zaman
- *     arkasına düşer (tarihsiz sürüm, tarihli sürümü sürüm numarası ne olursa olsun geçemez). Hepsi tarihsizse (ya da aynı yürürlük gününde
- *     birden çok sürüm varsa) en yeni `surum` seçilir; sıra doğal sayısaldır (1.10 > 1.9), sayısal olarak eşit etiketlerde (1.1 ve 1.01) ham dizgi sırası
- *     bakar (1.1 > 1.01), böylece sonuç hiçbir durumda satır sırasına bağlı değildir.
- *  4. Yürürlükte hiç sürüm yoksa (yalnız gelecek tarihli sürüm ya da hiç kayıt) sonuç `null`dur: çağıran bunu notFound yoluna bağlar. Boş metin
- *     ya da boş nesne DÖNMEZ. Hata ("okuyamadım", `KatalogOkumaHatasi`) ile "yok" (`null`) ayrı durumlardır.
+ *  3. `yururluk = null` "yürürlük tarihi belirtilmemiş" demektir (OPS kararı c): böyle bir sürüm aday DEĞİLDİR ve hiç gösterilmez; sürüm numarası ne
+ *     olursa olsun, tek başına da tarihli bir sürümle birlikte de. Bir sürümün görünmesi için yürürlük tarihinin yazılı olması gerekir (yürürlüğü bilinmeyen
+ *     bir yasal metin "yürürlükte" sayılmaz: emin olunmayan sürüm göstermemek, belirsiz bir sürümü gösterip yanlış metni yürürlükte sunmaktan güvenlidir).
+ *     Aynı yürürlük gününde birden çok sürüm varsa en yeni `surum` seçilir; sıra doğal sayısaldır (1.10 > 1.9), sayısal olarak eşit etiketlerde (1.1 ve 1.01)
+ *     ham dizgi sırası bakar (1.1 > 1.01), böylece sonuç hiçbir durumda satır sırasına bağlı değildir.
+ *  4. Yürürlükte tarihli sürüm yoksa (yalnız gelecek tarihli sürüm, yalnız tarihsiz sürüm ya da hiç kayıt) sonuç `null`dur: çağıran bunu notFound yoluna
+ *     bağlar. Boş metin ya da boş nesne DÖNMEZ. Hata ("okuyamadım", `KatalogOkumaHatasi`) ile "yok" (`null`) ayrı durumlardır.
  *
  * BUGÜN: `yururluk` bir takvim günüdür (`date`); "bugün" Türkiye'nin takvim günüdür (`Europe/Istanbul`, UTC+3, yaz saati yok), sunucunun UTC günü
  * değil: yürürlük günü gece 00:00 (İstanbul) başlar. Parametre `YYYY-AA-GG` dizgisidir ve test için verilebilir; verilmezse gerçek saat kullanılır.
@@ -76,21 +77,23 @@ export interface YasalSurumAlanlari {
 
 const SURUM_SIRASI = new Intl.Collator('en', { numeric: true })
 
+/** Yürürlük tarihi yazılı (aday) sürüm: tarihsiz (`null`) sürüm aday olmadığı için karşılaştırmaya hiç girmez. */
+interface TarihliSurum {
+  surum: string
+  yururluk: string
+}
+
 /**
- * `a`, `b`den daha YENİ mi? İkisi de yürürlüktedir. Tarihli > tarihsiz; ardından yürürlük günü; eşitse sürüm numarası (doğal sayısal sıra).
+ * `a`, `b`den daha YENİ mi? İkisi de yürürlüktedir ve tarihlidir: önce yürürlük günü, eşitse sürüm numarası (doğal sayısal sıra).
  *
  * İKİNCİ ANAHTAR: doğal sayısal karşılaştırma `1.1` ile `1.01`i (ve `1` ile `01`i) EŞİT sayar, ama M1 tekilliği (`(kiracı, kod, sürüm)`) metin
- * üzerindendir: iki etiket aynı kodda ve aynı günde (ya da ikisi de tarihsiz) bir arada bulunabilir. Eşitlikte "yeni mi" iki yönde de `false` olsaydı
- * satır sırası kazanır, sonuç girdi sırasına bağlı olurdu. Bu yüzden eşitlikte HAM DİZGİ (UTF-16 kod birimi) sırası bakar ve büyük dizgi yenidir
+ * üzerindendir: iki etiket aynı kodda ve aynı günde bir arada bulunabilir. Eşitlikte "yeni mi" iki yönde de `false` olsaydı satır sırası kazanır,
+ * sonuç girdi sırasına bağlı olurdu. Bu yüzden eşitlikte HAM DİZGİ (UTF-16 kod birimi) sırası bakar ve büyük dizgi yenidir
  * (`1.1` > `1.01`, `1` > `01`, `v2` > `v02`: sıfırla doldurulmuş etiket, sade etiketin ESKİ biçimi sayılır). İki dizgi birbirine eşit olamaz
  * (tekillik), yani sıra TAMDIR.
  */
-function yenidirMi(a: YasalSurumAlanlari, b: YasalSurumAlanlari): boolean {
-  if (a.yururluk !== b.yururluk) {
-    if (a.yururluk === null) return false
-    if (b.yururluk === null) return true
-    return a.yururluk > b.yururluk
-  }
+function yenidirMi(a: TarihliSurum, b: TarihliSurum): boolean {
+  if (a.yururluk !== b.yururluk) return a.yururluk > b.yururluk
   const sayisal = SURUM_SIRASI.compare(a.surum, b.surum)
   if (sayisal !== 0) return sayisal > 0
   return a.surum > b.surum
@@ -98,28 +101,28 @@ function yenidirMi(a: YasalSurumAlanlari, b: YasalSurumAlanlari): boolean {
 
 /**
  * SÜRÜM KURALININ tek uygulaması (dosya başı): `bugun` günü yürürlükte olan en yeni sürüm ya da `null`. Saftır; girdiyi değiştirmez, seçilen satırı
- * olduğu gibi (aynı nesne) döner, sonuç girdi sırasından bağımsızdır. Veritabanından gelen yürürlük değeri ISO tarihi değilse sessizce
+ * olduğu gibi (aynı nesne) döner, sonuç girdi sırasından bağımsızdır. Yürürlük tarihi `null` olan sürüm aday değildir (kural 3): ilk süzgeç budur ve
+ * sorguda değil BELLEKTE yapılır, çünkü kural tek yerde ve testle kalmalıdır. Veritabanından gelen yürürlük değeri ISO tarihi değilse sessizce
  * sıralanmaz, `RangeError` fırlatır (kolon `date` olduğundan bu bir sözleşme ihlalidir).
  */
 export function yururluktekiSurum<T extends YasalSurumAlanlari>(surumler: readonly T[], bugun: string): T | null {
   bugunuDenetle(bugun)
-  let secilen: T | null = null
-  for (const aday of surumler) {
-    if (aday.yururluk !== null) {
-      if (!isoTarihGecerliMi(aday.yururluk)) {
-        throw new RangeError(`sürümün yürürlük tarihi geçerli bir YYYY-AA-GG değil: ${JSON.stringify(aday.yururluk)}`)
-      }
-      if (aday.yururluk > bugun) continue
+  const tarihliler = surumler.filter((s): s is T & TarihliSurum => s.yururluk !== null)
+  let secilen: (T & TarihliSurum) | null = null
+  for (const aday of tarihliler) {
+    if (!isoTarihGecerliMi(aday.yururluk)) {
+      throw new RangeError(`sürümün yürürlük tarihi geçerli bir YYYY-AA-GG değil: ${JSON.stringify(aday.yururluk)}`)
     }
+    if (aday.yururluk > bugun) continue
     if (secilen === null || yenidirMi(aday, secilen)) secilen = aday
   }
   return secilen
 }
 
 /**
- * Bir yasal kodun `bugun` günü yürürlükteki metni; yürürlükte sürüm yoksa ya da kod kural dışıysa `null` (dosya başındaki kural 4). Kural dışı kod
+ * Bir yasal kodun `bugun` günü yürürlükteki metni; yürürlükte tarihli sürüm yoksa ya da kod kural dışıysa `null` (dosya başındaki kural 4). Kural dışı kod
  * sorgu atmadan `null` verir. Tek sorgu: kodun yayındaki TÜM sürümleri gelir (kodun birkaç sürümü vardır), seçim `yururluktekiSurum`dadır:
- * tarih süzgeci sorguya konmaz, çünkü tarihsiz (`null`) sürümün konumu kuralda ayrıca yazılıdır ve bu iş tek yerde, testle kalmalıdır.
+ * tarih ve tarihsiz sürüm süzgeci sorguya konmaz, çünkü sürüm kuralı tek yerde, testle kalmalıdır (sorguda tekrarlanırsa iki yerde yaşar).
  */
 export async function yasalMetinGetir(
   supabase: SupabaseClient<Database>,

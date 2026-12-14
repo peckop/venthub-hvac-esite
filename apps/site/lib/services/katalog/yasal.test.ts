@@ -11,9 +11,9 @@ import { YASAL_KOD_KALIBI, bugunTarihi, isoTarihGecerliMi, yasalKoduGecerliMi, y
 /**
  * URN-197: yasal metin (`icerik_yasal`) okuma servisi. SÜRÜM KURALI (OPS onayı, kod ile testte aynı):
  *  - Aynı yasal kod için gösterilen sürüm, `durum = 'yayinda'` olanlar içinde `yururluk <= bugün` olan EN YENİ yürürlüklü sürümdür.
- *  - `yururluk = null` "yürürlük tarihi belirtilmemiş" demektir: yayındaki sürüm yürürlükte sayılır, ama tarihli bir yürürlükte sürümün
- *    HER ZAMAN arkasına düşer (tarihli sürüm varsa onu geçemez); hepsi null ise en yeni `surum` (doğal sayısal sıra: 1.10 > 1.9; sayısal eşitte ham dizgi: 1.1 > 1.01).
- *  - Yürürlükte hiç sürüm yoksa (yalnız gelecek tarihli ya da hiç kayıt yok) sonuç `null` olur; boş metin DÖNMEZ.
+ *  - `yururluk = null` (OPS kararı c) "yürürlük tarihi belirtilmemiş" demektir: böyle bir sürüm aday DEĞİLDİR ve hiç gösterilmez (sürüm numarası ne olursa olsun,
+ *    tek başına da, tarihli sürümle birlikte de). Aynı gün birden çok sürüm varsa en yeni `surum` (doğal sayısal sıra: 1.10 > 1.9; sayısal eşitte ham dizgi: 1.1 > 1.01).
+ *  - Yürürlükte hiç tarihli sürüm yoksa (yalnız gelecek tarihli, yalnız tarihsiz ya da hiç kayıt yok) sonuç `null` olur; boş metin DÖNMEZ.
  * Beklenen değerler kodun kendisinden değil, bu kuraldan elle yazılmıştır.
  */
 const BUGUN = '2026-12-14'
@@ -64,10 +64,8 @@ describe('yururluktekiSurum (saf sürüm seçimi)', () => {
     ['gelecek tarihli sürüm atlanır, eskisi kalır', [surum('1.0', '2025-01-01'), surum('2.0', '2027-01-01')], '1.0'],
     ['sınır: yürürlük günü bugünün KENDİSİ dahildir', [surum('1.0', '2025-01-01'), surum('2.0', '2026-12-14')], '2.0'],
     ['sınır: yürürlük yarın ise henüz dahil değildir', [surum('1.0', '2025-01-01'), surum('2.0', '2026-12-15')], '1.0'],
-    ['yalnız tarihsiz (null) sürüm yürürlükte sayılır', [surum('1.0', null)], '1.0'],
-    ['tarihli sürüm tarihsizi geçer (tarihsizin sürüm numarası daha büyük olsa da)', [surum('9.0', null), surum('1.0', '2025-01-01')], '1.0'],
-    ['tarihsiz sürüm, yalnız gelecek tarihli sürüm varken yürürlükte kalır', [surum('1.0', null), surum('2.0', '2027-01-01')], '1.0'],
-    ['hepsi tarihsiz: en yeni sürüm (doğal sayısal sıra, 1.10 > 1.9 > 1.2)', [surum('1.9', null), surum('1.10', null), surum('1.2', null)], '1.10'],
+    ['tarihsiz sürüm aday değildir: tarihli olan seçilir (tarihsizin sürüm numarası daha büyük olsa da)', [surum('9.0', null), surum('1.0', '2025-01-01')], '1.0'],
+    ['tarihsiz sürüm aday değildir: tarihli yürürlükte olan, daha yeni numaralı tarihsizi ve gelecek tarihliyi geçer', [surum('9.0', null), surum('1.0', '2025-01-01'), surum('2.0', '2027-01-01')], '1.0'],
     ['aynı yürürlük günü: en yeni sürüm numarası (1.10 > 1.9)', [surum('1.9', '2026-01-01'), surum('1.10', '2026-01-01')], '1.10'],
   ])('%s', (_ad, girdi, beklenen) => {
     expect(yururluktekiSurum(girdi, BUGUN)?.surum).toBe(beklenen)
@@ -77,8 +75,18 @@ describe('yururluktekiSurum (saf sürüm seçimi)', () => {
     ['yalnız gelecek tarihli sürüm', [surum('2.0', '2027-01-01')]],
     ['yürürlük yarın', [surum('2.0', '2026-12-15')]],
     ['hiç sürüm yok', []],
+    ['tek sürüm ve o tarihsiz (null)', [surum('1.0', null)]],
+    ['yalnız tarihsiz sürümler (sürüm numarası ne olursa olsun)', [surum('1.9', null), surum('1.10', null), surum('1.2', null)]],
+    ['tarihsiz sürüm ve yalnız gelecek tarihli sürüm', [surum('1.0', null), surum('2.0', '2027-01-01')]],
   ])('bulunamadı: %s -> null (boş metin ya da boş nesne değil)', (_ad, girdi) => {
     expect(yururluktekiSurum(girdi, BUGUN)).toBeNull()
+  })
+
+  it('biri tarihli (yürürlükte), biri tarihsiz iki sürüm: tarihli olan döner, iki giriş sırasında da', () => {
+    const tarihli = surum('1.0', '2025-01-01')
+    const tarihsiz = surum('2.0', null)
+    expect(yururluktekiSurum([tarihli, tarihsiz], BUGUN)).toBe(tarihli)
+    expect(yururluktekiSurum([tarihsiz, tarihli], BUGUN)).toBe(tarihli)
   })
 
   it('sonuç girdi sırasından bağımsızdır: dört sürümün 24 dizilişi de aynı sürümü seçer', () => {
@@ -88,17 +96,15 @@ describe('yururluktekiSurum (saf sürüm seçimi)', () => {
     for (const dizilis of dizilisler) expect(yururluktekiSurum(dizilis, BUGUN)?.surum).toBe('2.0')
   })
 
-  // Doğal sayısal karşılaştırma '1.1' ile '1.01'i (ve '1' ile '01'i) EŞİT sayar, ama M1 tekilliği metin üzerindendir: ikisi aynı kodda, aynı günde (ya da ikisi
-  // de tarihsiz) bir arada bulunabilir. Eşitlikte sonucu veritabanı satır sırası belirlerse "girdi sırasından bağımsız" sözü çiğnenir; ikinci anahtar ham dizgidir.
+  // Doğal sayısal karşılaştırma '1.1' ile '1.01'i (ve '1' ile '01'i) EŞİT sayar, ama M1 tekilliği metin üzerindendir: ikisi aynı kodda ve aynı günde bir arada
+  // bulunabilir. Eşitlikte sonucu veritabanı satır sırası belirlerse "girdi sırasından bağımsız" sözü çiğnenir; ikinci anahtar ham dizgidir.
   it.each([
     ['1.1', '1.01', '1.1'],
     ['1', '01', '1'],
     ['v2', 'v02', 'v2'],
-  ])('sayısal olarak eşit etiketler (%s, %s): ham dizgi sırası belirler (%s), iki giriş sırasında da, aynı günde ve tarihsizde', (a, b, beklenen) => {
-    for (const yururluk of ['2026-01-01', null]) {
-      for (const dizilis of permutasyonlar([{ surum: a, yururluk }, { surum: b, yururluk }])) {
-        expect(yururluktekiSurum(dizilis, BUGUN)?.surum, `${yururluk} ${dizilis.map((s) => s.surum).join(' ')}`).toBe(beklenen)
-      }
+  ])('sayısal olarak eşit etiketler (%s, %s): ham dizgi sırası belirler (%s), iki giriş sırasında da, aynı günde', (a, b, beklenen) => {
+    for (const dizilis of permutasyonlar([{ surum: a, yururluk: '2026-01-01' }, { surum: b, yururluk: '2026-01-01' }])) {
+      expect(yururluktekiSurum(dizilis, BUGUN)?.surum, dizilis.map((s) => s.surum).join(' ')).toBe(beklenen)
     }
   })
 
@@ -213,12 +219,16 @@ describe('yasalMetinGetir', () => {
     expect(await yasalMetinGetir(yalnizTaslak.istemci, 'kvkk', BUGUN)).toBeNull()
   })
 
-  it('tarihsiz (null yürürlük) sürüm: tarihli yürürlüklü sürüm varken geçemez, tek başına yürürlüktedir', async () => {
+  it('tarihsiz (null yürürlük) sürüm aday değildir: tarihli yürürlükteki sürüm iki satır sırasında da döner, tek başına tarihsiz sürüm bulunamadıdır (null)', async () => {
     const tarihsiz = satir({ id: 'y-n', surum: '9.0', yururluk: null, govde_tr: 'tarihsiz gövde' })
-    const ikisi = sahteVeritabani({ tablolar: { icerik_yasal: [tarihsiz, S1] } })
-    expect((await yasalMetinGetir(ikisi.istemci, 'kvkk', BUGUN))?.surum).toBe('1.0')
+    const ileri = sahteVeritabani({ tablolar: { icerik_yasal: [tarihsiz, S1] } })
+    const geri = sahteVeritabani({ tablolar: { icerik_yasal: [S1, tarihsiz] } })
+    expect((await yasalMetinGetir(ileri.istemci, 'kvkk', BUGUN))?.id).toBe('y-1')
+    expect((await yasalMetinGetir(geri.istemci, 'kvkk', BUGUN))?.id).toBe('y-1')
     const tek = sahteVeritabani({ tablolar: { icerik_yasal: [tarihsiz] } })
-    expect(await yasalMetinGetir(tek.istemci, 'kvkk', BUGUN)).toMatchObject({ surum: '9.0', yururluk: null })
+    expect(await yasalMetinGetir(tek.istemci, 'kvkk', BUGUN)).toBeNull()
+    const cok = sahteVeritabani({ tablolar: { icerik_yasal: [tarihsiz, { ...tarihsiz, id: 'y-n2', surum: '10.0' }] } })
+    expect(await yasalMetinGetir(cok.istemci, 'kvkk', BUGUN)).toBeNull()
   })
 
   it('iki dilin kolonları olduğu gibi döner: eksik dil Türkçeyle DOLDURULMAZ, null kalır', async () => {
@@ -319,6 +329,18 @@ describe('yasalMetinleri (yürürlükteki her kodun tek sürümü)', () => {
       for (const yasak of ['govde_tr', 'govde_en', 'tenant_id', 'durum', 'kaynak', 'created_at', 'updated_at']) expect(kayit, `${yasak} sızdı`).not.toHaveProperty(yasak)
       expect(Object.keys(kayit).sort()).toEqual([...YASAL_OZET_KOLONLARI].sort())
     }
+  })
+
+  it('yalnız tarihsiz (null yürürlük) sürümü olan kod listede yoktur; tarihli sürümü de varsa o sürümle listededir', async () => {
+    const yalnizTarihsiz = satir({ id: 't-1', kod: 'tarihsiz-metin', surum: '1.0', yururluk: null })
+    const karisik = satir({ id: 'k-9', kod: 'cerez', surum: '9.0', yururluk: null })
+    const { istemci } = sahteVeritabani({ tablolar: { icerik_yasal: [yalnizTarihsiz, karisik, CEREZ, S2] } })
+    expect((await yasalMetinleri(istemci, BUGUN)).map((m) => [m.kod, m.surum])).toEqual([
+      ['cerez', '1.0'],
+      ['kvkk', '2.0'],
+    ])
+    const sadece = sahteVeritabani({ tablolar: { icerik_yasal: [yalnizTarihsiz] } })
+    expect(await yasalMetinleri(sadece.istemci, BUGUN)).toEqual([])
   })
 
   it('gelecek sürüm yürürlük gününde listeye girer (aynı seçim kuralı, aynı bugün)', async () => {

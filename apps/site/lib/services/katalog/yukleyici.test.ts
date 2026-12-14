@@ -241,6 +241,15 @@ describe('yükleyici sarmalı', () => {
     ])
   })
 
+  it('yürürlük tarihi null olan sürüm hiç gösterilmez: metin yükleyicisi null verir, liste yükleyicisi o kodu dışarıda bırakır (OPS kararı c, URN-197)', async () => {
+    const tarihsizYeni = { ...YASAL, id: 'y-n9', surum: '9.0', yururluk: null }
+    const yalnizTarihsiz = { ...YASAL, id: 'y-t1', kod: 'tarihsiz-metin', yururluk: null }
+    sahte = sahteVeritabani({ tablolar: { ...TABLOLAR, icerik_yasal: [tarihsizYeni, YASAL, yalnizTarihsiz] } })
+    expect((await yukleyici.yasalMetniYukle('kvkk', BUGUN))?.id).toBe('y-1')
+    expect(await yukleyici.yasalMetniYukle('tarihsiz-metin', BUGUN)).toBeNull()
+    expect((await yukleyici.yasalMetinleriYukle(BUGUN)).map((m) => [m.kod, m.surum])).toEqual([['kvkk', '1.0']])
+  })
+
   it('yasalMetniYukle: bugün verilmezse gerçek tarih kullanılır ve aynı gün içinde tekrar sorgu atmaz', async () => {
     await yukleyici.yasalMetniYukle('kvkk')
     await yukleyici.yasalMetniYukle('kvkk')

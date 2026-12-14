@@ -546,6 +546,20 @@ describe('D. uçtan uca: webhook olayı geçersiz kılınca sayfa yeni veriyi ok
     expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBeNull()
   })
 
+  it('yasal metin, yürürlük tarihi: tarihsiz (null) sürüm görünmez; yürürlük tarihi yazılınca UPDATE olayı onu görünür yapar (OPS kararı c)', async () => {
+    const tarihsiz = { ...YASAL, yururluk: null }
+    tablolar.icerik_yasal = [tarihsiz]
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBeNull()
+    expect(await yukleyici.yasalMetinleriYukle(BUGUN)).toEqual([])
+
+    tablolar.icerik_yasal = [YASAL]
+    // Olay gelmeden önbellekteki "bulunamadı" sunulur; olay iki girdiyi (metin ve liste) de düşürür.
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBeNull()
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'icerik_yasal', YASAL, tarihsiz)))).toBe(2)
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toMatchObject({ id: uuid(15), yururluk: '2026-01-01' })
+    expect((await yukleyici.yasalMetinleriYukle(BUGUN)).map((m) => m.kod)).toEqual(['kvkk'])
+  })
+
   it('yasal metin, yayından kaldırma: en yeni sürüm arşive alınınca bir önceki yürürlüklü sürüm görünür', async () => {
     const yeni = { ...YASAL, id: uuid(63), surum: '2.0', yururluk: '2026-12-01' }
     tablolar.icerik_yasal = [YASAL, yeni]
