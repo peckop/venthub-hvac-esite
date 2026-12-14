@@ -59,12 +59,14 @@ export function MalKabulFisi({ veri: v, metin, dil = 'en', yerel: verilenYerel }
   const yerel = yerelSec(dil, verilenYerel)
   const t = v.tedarikci
   // Aşırı kabul veritabanında imkânsızdır; negatif kalan geçersiz veridir ve basılmaz.
+  // Veri önizlemeden `unknown` gelir: metin miktar birleştirilip sayı sanılmasın, tire basılsın.
+  const sayi = (n: unknown): number => (typeof n === 'number' ? n : NaN)
   const kalanlar = v.kalemler.map((k) => {
-    const kalan = yuvarla(k.siparis - k.oncekiKabul - k.bu + (k.red ?? 0))
+    const kalan = yuvarla(sayi(k.siparis) - sayi(k.oncekiKabul) - sayi(k.bu) + sayi(k.red ?? 0))
     return kalan < 0 ? NaN : kalan
   })
-  const toplamBu = yuvarla(v.kalemler.reduce((s, k) => s + k.bu, 0))
-  const kabul = yuvarla(v.kalemler.reduce((s, k) => s + k.bu - (k.red ?? 0), 0))
+  const toplamBu = yuvarla(v.kalemler.reduce((s, k) => s + sayi(k.bu), 0))
+  const kabul = yuvarla(v.kalemler.reduce((s, k) => s + sayi(k.bu) - sayi(k.red ?? 0), 0))
   const durum = durumAnahtari(kalanlar)
   const miktar = (n: number) => miktarSayi(n, yerel)
 
