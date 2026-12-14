@@ -1,6 +1,6 @@
 /**
- * Teklif v4: müşteriye giden A4 teklif (kalıp 9; stil `styles/belge-teklif-v4.css`). Antet ve paraf satırı yazdırmada
- * her sayfada tekrarlanır (dış tablonun thead/tfoot'u). Ödeme planı bloğu kaynakta kapalıdır (`odemeVar: false`), taşınmadı.
+ * Teklif v4: müşteriye giden A4 teklif (kalıp 9; stil `styles/belge-teklif-v4.css`). Antet (firma adı, teklif numarası) ve paraf satırı
+ * yazdırmada her sayfada tekrarlanır (dış tablonun thead/tfoot'u); gövde tbody'dedir, yoksa sayfaya bölünemez. Ödeme planı bloğu kaynakta kapalıdır (`odemeVar: false`), taşınmadı.
  */
 import React from 'react'
 import { guvenliAdres } from '../listing/guvenliAdres'
@@ -36,7 +36,7 @@ export function TeklifV4({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: Te
           <thead>
             <tr>
               <td>
-                <div className="pt-sayfa-ust">
+                <div className="pt-sayfa-bas">
                   <header className="pt-antet">
                     <img className="pt-logo-resim" src={guvenliAdres(st.logo) ?? VARSAYILAN_ISARET} alt={st.unvan ?? ''} width={52} height={52} />
                     <div className="pt-firma-kunye">
@@ -64,6 +64,14 @@ export function TeklifV4({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: Te
                       ))}
                     </div>
                   </header>
+                </div>
+              </td>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div className="pt-sayfa-ust">
                   <div className="pt-adres-grid">
                     <div className="pt-adres-kutu">
                       <div className="pt-adres-baslik">{M('bg.musteri')}</div>
@@ -185,34 +193,6 @@ export function TeklifV4({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: Te
                     <div className="pt-iptal-capraz-cizgi" aria-hidden="true" />
                   </div>
                 </div>
-              </td>
-            </tr>
-          </thead>
-          <tfoot>
-            <tr>
-              <td>
-                <div className="pt-sayfa-altbilgi">
-                  <div className="pt-altbilgi-sol">
-                    <span className="pt-sayfa-no">{M('bg.sayfa', { no: '1 / 1' })}</span>
-                    {kod ? <span>{M('bg.dogrulama', { kod })}</span> : null}
-                  </div>
-                  <div className="pt-altbilgi-sag">
-                    <span className="pt-paraf-kutu">
-                      {M('bg.satici-paraf')}
-                      <span className="pt-paraf-cizgi" />
-                    </span>
-                    <span className="pt-paraf-kutu">
-                      {M('bg.musteri-paraf')}
-                      <span className="pt-paraf-cizgi" />
-                    </span>
-                  </div>
-                </div>
-              </td>
-            </tr>
-          </tfoot>
-          <tbody>
-            <tr>
-              <td>
                 <div className="pt-sayfa-taban">
                   <div className="pt-imza-ustu-ozet">{M('bg.imza-ozet', { no: numara, n: v.kalemler.length, tutar: genel })}</div>
                   <div className="pt-imza-satir-3">
@@ -248,6 +228,28 @@ export function TeklifV4({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: Te
               </td>
             </tr>
           </tbody>
+          <tfoot>
+            <tr>
+              <td>
+                <div className="pt-sayfa-altbilgi">
+                  <div className="pt-altbilgi-sol">
+                    <span className="pt-sayfa-no">{M('bg.sayfa', { no: '1 / 1' })}</span>
+                    {kod ? <span>{M('bg.dogrulama', { kod })}</span> : null}
+                  </div>
+                  <div className="pt-altbilgi-sag">
+                    <span className="pt-paraf-kutu">
+                      {M('bg.satici-paraf')}
+                      <span className="pt-paraf-cizgi" />
+                    </span>
+                    <span className="pt-paraf-kutu">
+                      {M('bg.musteri-paraf')}
+                      <span className="pt-paraf-cizgi" />
+                    </span>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </tfoot>
         </table>
       </section>
     </div>
