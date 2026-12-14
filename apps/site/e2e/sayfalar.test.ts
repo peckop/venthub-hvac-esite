@@ -3,7 +3,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { DILLER } from '../lib/dil'
-import { PANEL_GRUBU, SAYFALAR, VITRIN_SAYFALARI } from './sayfalar'
+import { adresCoz } from '../lib/rota'
+import { PANEL_GRUBU, SAYFALAR, VERI_ISTEYEN_SABLONLAR, VITRIN_SAYFALARI } from './sayfalar'
 
 /**
  * INV-YENI-SITE-A11Y-2 (ALT-273) — tarayıcı kapısının sayfa listesi (sayfalar.ts) ile `app/**\/page.tsx` eşliği.
@@ -75,5 +76,38 @@ describe('INV-YENI-SITE-A11Y-2 — tarayıcı kapısı sayfa listesi ile app/**/
 
   it('SAYFALAR tekrarsız', () => {
     expect(new Set(SAYFALAR).size).toBe(SAYFALAR.length)
+  })
+})
+
+/**
+ * URN-189 D0: veritabanı okuyan vitrin şablonları. Tarayıcı işi Supabase DEĞİŞKENİ OLMADAN derler ve çalıştırır
+ * (.github/workflows/yeni-site.yml `tarayici`); katalog sayfaları orada önceden üretilmez ve 404 verir, taramanın "HTTP 200"
+ * şartı yeşil olamaz. Şablon eşlik tablosunda KALIR (eklenen sayfa listeye girmeden birleşemesin), ama taranan SAYFALAR'a girmez;
+ * gölge DB'li tarayıcı işi gelince buradan çıkarılır. Bu kapı, taranmayan alanın büyümesini görünür tutar.
+ */
+describe('INV-YENI-SITE-A11Y-2b — veritabanı isteyen şablonlar (DB\'siz tarayıcı kapısı dışı)', () => {
+  it('her veri isteyen şablon eşlik tablosunda var ve sayfası app/ altında', () => {
+    expect(VERI_ISTEYEN_SABLONLAR.length).toBeGreaterThan(0)
+    for (const sablon of VERI_ISTEYEN_SABLONLAR) {
+      expect(Object.keys(VITRIN_SAYFALARI), `${sablon} eşlik tablosunda yok`).toContain(sablon)
+      expect(vitrinSablonlari, `${sablon} için app/ altında sayfa yok`).toContain(sablon)
+    }
+  })
+
+  it('veri isteyen şablonların adresleri taranan SAYFALAR\'da YOKTUR; diğer her şablonun adresi vardır', () => {
+    for (const [sablon, adresler] of Object.entries(VITRIN_SAYFALARI)) {
+      const veriIsteyen = (VERI_ISTEYEN_SABLONLAR as readonly string[]).includes(sablon)
+      for (const adres of adresler) expect(SAYFALAR.includes(adres), `${sablon}: ${adres}`).toBe(!veriIsteyen)
+    }
+  })
+
+  it('veri isteyen şablonların adresleri rota tablosunda gerçek bir kayda çözülür (gölge DB\'li tarama için hazır)', () => {
+    for (const sablon of VERI_ISTEYEN_SABLONLAR) {
+      for (const adres of VITRIN_SAYFALARI[sablon] ?? []) {
+        const hedef = adresCoz(adres)
+        expect(hedef, `${adres} rota tablosunda yok`).not.toBeNull()
+        expect(`/${hedef?.dil}/`, adres).toBe(adres.slice(0, 4))
+      }
+    }
   })
 })

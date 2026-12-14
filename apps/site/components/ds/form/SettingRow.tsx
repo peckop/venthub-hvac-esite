@@ -11,6 +11,8 @@ interface VHPencere {
   VHModul?: { ayarDurum?: (htmlFor: string) => AyarDurumu | null };
   VHKatalog?: { sozlukAnlik?: () => Record<string, string> };
 }
+/** Satırın hata yazısının kimliği: içteki alan bunu aria-describedby'ına ekler (STS-27). */
+export const AyarHataCtx = React.createContext<string | undefined>(undefined);
 export interface SettingRowProps {
   ad: string;
   aciklama?: string;
@@ -27,6 +29,7 @@ export interface SettingRowProps {
 }
 export function SettingRow({ ad, aciklama, htmlFor, genis = false, ilk = false, hata, children, style }: SettingRowProps) {
   const Ad: React.ElementType = htmlFor ? 'label' : 'span';
+  const otoHata = React.useId(), hataId = hata ? 'vh-ay-' + otoHata.replace(/[^a-zA-Z0-9_-]/g, '') + '-hata' : undefined;
   const VP = (typeof window !== 'undefined' ? window : {}) as unknown as VHPencere;
   /* f-117 karar 52/53: ayar durumu tek yerden (VHModul.ayarDurum): varsayılandan farklı rozeti · son değiştiren kim/ne zaman · etkilediği yer. Metinler sözlükten (VHKatalog.metin). */
   const D = typeof window !== 'undefined' && htmlFor && VP.VHModul?.ayarDurum ? VP.VHModul.ayarDurum(htmlFor) : null, T = (k: string, o?: Record<string, string>) => { const M0: Record<string, string> = VP.VHKatalog?.sozlukAnlik ? VP.VHKatalog.sozlukAnlik() : {}; let x = M0[k] || k; Object.entries(o || {}).forEach(([a, b]) => { x = x.replace('{' + a + '}', b); }); return x; };
@@ -34,8 +37,8 @@ export function SettingRow({ ad, aciklama, htmlFor, genis = false, ilk = false, 
   if (React.useContext(AyarKalipCtx)) return ( /* f-5 d-62: ayarlar kalıbının ayar satırı (pt-ayar-satir); kim / ne zaman sütunu verisi yok */
     <div data-ayar-satiri="" className={'pt-ayar-satir' + (genis ? ' genis' : '')} style={style}>
       <div className="pt-ayar-bilgi"><div className="pt-ayar-ad-satir"><Ad htmlFor={htmlFor}>{ad}</Ad></div>{aciklama ? <div className="pt-ayar-aciklama">{aciklama}</div> : null}{durumEl}</div>
-      <div className="pt-ayar-kontrol">{children}</div>
-      {hata ? <p role="alert" data-ayar-hata="" className="pt-ayar-hata">{hata}</p> : null}
+      <div className="pt-ayar-kontrol"><AyarHataCtx.Provider value={hataId}>{children}</AyarHataCtx.Provider></div>
+      {hata ? <p id={hataId} role="alert" data-ayar-hata="" className="pt-ayar-hata">{hata}</p> : null}
     </div>
   );
   return (
@@ -44,8 +47,8 @@ export function SettingRow({ ad, aciklama, htmlFor, genis = false, ilk = false, 
         <Ad htmlFor={htmlFor} style={{ fontSize: 'var(--size-body)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>{ad}</Ad>
         {aciklama ? <span style={{ fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{aciklama}</span> : null}{durumEl}
       </div>
-      <div style={{ flex: genis ? '1 1 100%' : '0 1 var(--ayar-kontrol)', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>{children}</div>
-      {hata ? <p role="alert" data-ayar-hata="" style={{ flex: '1 1 100%', margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.45, color: 'hsl(var(--status-danger))', textWrap: 'pretty' }}>{hata}</p> : null /* 11-15 tur 11: hata satırın tam genişliğinde (denetim sütununda 5 satıra kırılıyordu) */}
+      <div style={{ flex: genis ? '1 1 100%' : '0 1 var(--ayar-kontrol)', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}><AyarHataCtx.Provider value={hataId}>{children}</AyarHataCtx.Provider></div>
+      {hata ? <p id={hataId} role="alert" data-ayar-hata="" style={{ flex: '1 1 100%', margin: 0, fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.45, color: 'hsl(var(--status-danger))', textWrap: 'pretty' }}>{hata}</p> : null /* 11-15 tur 11: hata satırın tam genişliğinde (denetim sütununda 5 satıra kırılıyordu) */}
     </div>
   );
 }

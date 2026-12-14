@@ -13,7 +13,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { tohumSatirlari } from './adres-tohum.mjs'
+import { tohumSatirlari, yayinPlani } from './adres-tohum.mjs'
 
 /** Vitest depo kökünden koşar (golge-kurucu.test.ts aynı kalıbı kullanır). */
 const KOK = process.cwd()
@@ -63,7 +63,31 @@ function paketKolonlari(tablo) {
   return m[1].split(',')
 }
 
-const TABLOLAR = ['katalog_marka', 'katalog_kategori', 'katalog_kategori_baglanti', 'katalog_ust_aile', 'katalog_aile', 'katalog_model']
+/** M2 katalog_tablo_kurali: iş anahtarı kolonları (a) ve PANEL yazıcının yazabildiği kolonlar (y). */
+function kuralKolonlari(tablo) {
+  const m = new RegExp(`\\('${tablo}',\\s*'([^']*)',\\s*'[^']*',\\s*'([^']*)'`).exec(M2)
+  if (m === null) throw new Error(`M2 kuralında tablo yok: ${tablo}`)
+  return { anahtar: m[1].split(','), panel: m[2].split(',') }
+}
+
+/** M1 CHECK ifadesindeki PostgreSQL desen dizgisini JS regex'ine çevirir (`''` -> `'`). */
+function m1Deseni(kisitAdi, kolon) {
+  const m = new RegExp(`constraint ${kisitAdi} check \\((?:[a-z_]+ is null or )?${kolon} ~ '((?:[^']|'')*)'\\)`).exec(M1)
+  if (m === null) throw new Error(`M1'de kısıt yok: ${kisitAdi}`)
+  return new RegExp(m[1].replace(/''/g, "'"))
+}
+
+const TABLOLAR = [
+  'katalog_marka',
+  'katalog_kategori',
+  'katalog_kategori_baglanti',
+  'katalog_ust_aile',
+  'uygulama_alani',
+  'katalog_aile',
+  'katalog_aile_uygulama',
+  'katalog_model',
+  'katalog_model_gorsel',
+]
 const satirlarDe = (cikti, tablo) => cikti.adimlar.filter((a) => a.tablo === tablo).flatMap((a) => a.satirlar)
 
 describe('adres-tohum — saf üretici', () => {
@@ -305,13 +329,19 @@ describe('adres-tohum — saf üretici', () => {
       if (k.kod === 'tohum-yer-tutucu') continue
       const ad = a.kategori[k.kod].ad
       expect(k.ad_tr).toBe(ad?.tr ?? k.kod)
-      if (ad?.en) expect(k.ad_en).toBe(ad.en)
-      else expect(k).not.toHaveProperty('ad_en')
+      // D6 (OPS kararı 1): yayında ad_en zorunlu (M2 §B); mevcut EN ad varsa o, yoksa kod. Boş ad_en HİÇ üretilmez.
+      expect(k.ad_en).toBe(ad?.en ?? k.kod)
     }
     expect(c.rapor.yerTutucu.kategoriAd.sort()).toEqual(Object.keys(a.kategori).filter((k) => !a.kategori[k].ad).sort())
-    // aile ve model: adres.json ad taşımaz -> kimlik.
-    for (const s of satirlarDe(c, 'katalog_aile')) expect(s.ad_tr).toBe(s.kod)
-    for (const m of satirlarDe(c, 'katalog_model')) expect(m.ad_tr).toBe(m.sku)
+    // aile ve model: adres.json ad taşımaz -> kimlik (TR ve EN aynı yer tutucu: seri kodu / SKU).
+    for (const s of satirlarDe(c, 'katalog_aile')) {
+      expect(s.ad_tr).toBe(s.kod)
+      expect(s.ad_en).toBe(s.kod)
+    }
+    for (const m of satirlarDe(c, 'katalog_model')) {
+      expect(m.ad_tr).toBe(m.sku)
+      expect(m.ad_en).toBe(m.sku)
+    }
     expect(c.rapor.yerTutucu.aileAd).toBe(104)
     expect(c.rapor.yerTutucu.modelAd).toBe(1164)
     // üst aile adı adres.json'dadır.
@@ -340,5 +370,235 @@ describe('adres-tohum — saf üretici', () => {
     expect(bozuk((a) => { a.aileSayfa.lineo.marka = 'Bilinmeyen Marka' })).toThrow(/Bilinmeyen Marka/)
     expect(bozuk((a) => { a.aile['vortice-lineo'].tr = '/tr/urunler/baska-marka-lineo' })).toThrow(/vortice-lineo/)
     expect(bozuk((a) => { delete a.marka.vortice })).toThrow()
+  })
+})
+
+describe('D6 — yayın için gereken kardeş satırlar (uygulama alanı, seri-uygulama etiketi, model görseli)', () => {
+  const bozuk = (degistir) => {
+    const a = adresJson()
+    degistir(a)
+    return () => tohumSatirlari(a)
+  }
+
+  it('uygulama alanı: 1 yer tutucu + adres.json bina kayıtları; yer tutucu adı iki dilde YER TUTUCU der ve adres taşımaz', () => {
+    const a = adresJson()
+    const c = tohumSatirlari(a)
+    const alanlar = satirlarDe(c, 'uygulama_alani')
+    expect(Object.keys(a.uygulama.bina)).toHaveLength(5)
+    expect(alanlar.map((x) => x.kod).sort()).toEqual(['tohum-yer-tutucu', ...Object.keys(a.uygulama.bina)].sort())
+    const yt = alanlar.find((x) => x.kod === 'tohum-yer-tutucu')
+    expect(yt.ad_tr).toContain('YER TUTUCU')
+    expect(yt.ad_en).toContain('YER TUTUCU')
+    expect(yt).not.toHaveProperty('adres_tr')
+    expect(yt).not.toHaveProperty('adres_en')
+    const trDeseni = m1Deseni('uygulama_alani_adres_tr_ck', 'adres_tr')
+    const enDeseni = m1Deseni('uygulama_alani_adres_en_ck', 'adres_en')
+    for (const [kod, b] of Object.entries(a.uygulama.bina)) {
+      const s = alanlar.find((x) => x.kod === kod)
+      expect(s).toMatchObject({ ad_tr: b.ad.tr, ad_en: b.ad.en, adres_tr: b.tr, adres_en: b.en })
+      expect(s.adres_tr).toMatch(trDeseni)
+      expect(s.adres_en).toMatch(enDeseni)
+    }
+  })
+
+  it('her seri TEK yer tutucu uygulama alanına bağlanır; gerçek (bina) alana bağlanmaz (OPS kararı 2)', () => {
+    const a = adresJson()
+    const c = tohumSatirlari(a)
+    const bag = satirlarDe(c, 'katalog_aile_uygulama')
+    expect(bag).toHaveLength(104)
+    expect(new Set(bag.map((b) => b.aile_id.anahtar[0]))).toEqual(new Set(Object.keys(a.aile)))
+    for (const b of bag) {
+      expect(b.alan_id).toEqual({ $ref: 'uygulama_alani', anahtar: ['tohum-yer-tutucu'] })
+      expect(b.aile_id.$ref).toBe('katalog_aile')
+    }
+  })
+
+  it('model görseli: görseli olan her model TEK satır; yol adres.json\'dan, foto_turu OPS eşlemesi (seri-foto->seri, model-foto->model, boş->model)', () => {
+    const a = adresJson()
+    const c = tohumSatirlari(a)
+    const gorseller = satirlarDe(c, 'katalog_model_gorsel')
+    const beklenen = Object.entries(a.model).filter(([, m]) => m.aile && m.gorsel)
+    expect(beklenen).toHaveLength(1161)
+    expect(gorseller).toHaveLength(beklenen.length)
+    const medya = m1Deseni('katalog_model_gorsel_yol_medya_ck', 'yol')
+    const tur = { 'seri-foto': 'seri', 'model-foto': 'model' }
+    for (const [sku, m] of beklenen) {
+      const s = gorseller.find((g) => g.model_id.anahtar[0] === sku)
+      expect(s, sku).toEqual({ model_id: { $ref: 'katalog_model', anahtar: [sku] }, yol: m.gorsel, foto_turu: tur[m.fotografTuru] ?? 'model', kaynak: 'adres-tohum' })
+      expect(s.yol).toMatch(medya)
+    }
+    // Uydurma yok: alt metin ve sıra adres.json'da olmadığı için HİÇ yazılmaz.
+    for (const g of gorseller) {
+      expect(g).not.toHaveProperty('alt_tr')
+      expect(g).not.toHaveProperty('alt_en')
+      expect(g).not.toHaveProperty('sira')
+    }
+  })
+
+  it('görseli olmayan model için satır YAZILMAZ ve rapor.atlanan\'da adıyla durur (görsel uydurulmaz, OPS kararı 4)', () => {
+    const a = adresJson()
+    const c = tohumSatirlari(a)
+    const gorselsiz = Object.entries(a.model).filter(([, m]) => m.aile && !m.gorsel).map(([sku]) => sku).sort()
+    expect(gorselsiz).toEqual(['AVE-13050', 'AVE-13051', 'SEA-810105'])
+    for (const sku of gorselsiz) expect(satirlarDe(c, 'katalog_model_gorsel').some((g) => g.model_id.anahtar[0] === sku)).toBe(false)
+    expect(c.rapor.atlanan.filter((x) => x.tablo === 'katalog_model_gorsel').map((x) => x.anahtar).sort()).toEqual(gorselsiz)
+  })
+
+  it('fail-closed: bilinmeyen foto türü, medya dışı görsel ve bozuk bina adresi sessizce düzeltilmez', () => {
+    expect(bozuk((a) => { a.model['VRT-17160'].fotografTuru = 'tanimsiz-tur' })).toThrow(/VRT-17160/)
+    expect(bozuk((a) => { a.model['VRT-17160'].gorsel = 'https://baska.example.com/VRT-17160.webp' })).toThrow(/VRT-17160/)
+    expect(bozuk((a) => { a.model['VRT-17160'].gorsel = 'http://medya.venthub.com.tr/VRT-17160.webp' })).toThrow(/VRT-17160/)
+    expect(bozuk((a) => { a.uygulama.bina.konut.tr = '/tr/urunler/konut-havalandirmasi' })).toThrow(/konut/)
+    expect(bozuk((a) => { a.uygulama.bina.konut.ad.en = '' })).toThrow(/konut/)
+  })
+})
+
+describe('yayinPlani — panel yolundan yayına alınacak satırlar (URN-188 D6)', () => {
+  const paket = () => tohumSatirlari(adresJson())
+  const plan = () => yayinPlani(paket())
+  const planSatirlari = (p, tablo) => p.adimlar.filter((x) => x.tablo === tablo).flatMap((x) => x.satirlar)
+  const yt = 'tohum-yer-tutucu'
+
+  it('adım sırası OPS sırasıdır: kategori (kademe artan) -> marka -> üst aile -> uygulama alanı -> seri -> seri-uygulama -> model -> görsel -> kategori bağlantısı', () => {
+    const p = plan()
+    expect(p.adimlar.map((x) => x.tablo)).toEqual([
+      'katalog_kategori',
+      'katalog_kategori',
+      'katalog_marka',
+      'katalog_ust_aile',
+      'uygulama_alani',
+      'katalog_aile',
+      'katalog_aile_uygulama',
+      'katalog_model',
+      'katalog_model_gorsel',
+      'katalog_kategori_baglanti',
+    ])
+    // Kademe 1 ve 2 ayrı adım (ebeveyn yayında olmadan çocuk yayına geçemez, M2 §A).
+    expect(p.adimlar.slice(0, 2).map((x) => x.satirlar.length)).toEqual([12, 21])
+  })
+
+  it('sayılar adres.json\'dan bağımsız türetilir: yer tutucu dal (1 kategori, 46 seri, 439 model) ve görselsiz modeller dışarıda', () => {
+    const a = adresJson()
+    const p = plan()
+    const say = {}
+    for (const x of p.adimlar) say[x.tablo] = (say[x.tablo] ?? 0) + x.satirlar.length
+    const yayinSeri = Object.keys(a.aile).filter((k) => !a.aile[k].canliTr)
+    const yayinModel = Object.entries(a.model).filter(([, m]) => m.aile && !a.aile[m.aile].canliTr && m.gorsel)
+    expect(yayinSeri).toHaveLength(58)
+    expect(say).toEqual({
+      katalog_kategori: Object.keys(a.kategori).length,
+      katalog_marka: 7,
+      katalog_ust_aile: Object.keys(a.aileSayfa).length,
+      uygulama_alani: 1,
+      katalog_aile: yayinSeri.length,
+      katalog_aile_uygulama: yayinSeri.length,
+      katalog_model: yayinModel.length,
+      katalog_model_gorsel: yayinModel.length,
+      katalog_kategori_baglanti: 1,
+    })
+    expect(yayinModel).toHaveLength(725)
+    expect(p.sayim).toEqual(say)
+  })
+
+  it('her satır YALNIZ iş anahtarı kolonları + durum taşır; durum panel kolonudur (kaynak: M2 katalog_tablo_kurali)', () => {
+    for (const adim of plan().adimlar) {
+      const { anahtar, panel } = kuralKolonlari(adim.tablo)
+      expect(panel, adim.tablo).toContain('durum')
+      for (const satir of adim.satirlar) {
+        expect(Object.keys(satir).sort(), adim.tablo).toEqual([...anahtar, 'durum'].sort())
+        expect(satir.durum).toBe('yayinda')
+      }
+    }
+  })
+
+  it('ebeveyn önce: her satırın başvurduğu ebeveyn, aynı ya da ÖNCEKİ adımda yayına alınır (M2 §A: yayındaki satırın ebeveyni yayında olmalı)', () => {
+    const c = paket()
+    const p = yayinPlani(c)
+    const bul = (tablo, satir) => {
+      const adaylar = satirlarDe(c, tablo)
+      if (satir.kod !== undefined) return adaylar.find((x) => x.kod === satir.kod)
+      if (satir.sku !== undefined) return adaylar.find((x) => x.sku === satir.sku)
+      return satir // refli satır (seri-uygulama, görsel, bağlantı): paket satırıyla aynı atıfları taşır
+    }
+    const yayinda = {}
+    for (const adim of p.adimlar) {
+      yayinda[adim.tablo] ??= new Set()
+      for (const satir of adim.satirlar) {
+        const kaynak = bul(adim.tablo, satir)
+        expect(kaynak, `${adim.tablo} paket satırı`).toBeDefined()
+        // Aynı adımdaki satırlar birbirinin ebeveyni olamaz: kademe adımları ayrı.
+        for (const [kolon, deger] of Object.entries(kaynak)) {
+          if (deger === null || typeof deger !== 'object' || !('$ref' in deger)) continue
+          expect(yayinda[deger.$ref]?.has(deger.anahtar[0]), `${adim.tablo}.${kolon} -> ${deger.$ref}:${deger.anahtar[0]} henüz yayında değil`).toBe(true)
+        }
+      }
+      for (const satir of adim.satirlar) yayinda[adim.tablo].add(satir.kod ?? satir.sku ?? 'ref')
+    }
+  })
+
+  it('yer tutucu kategori, ona bağlı seriler ve onların modelleri planda YOK; görselsiz modeller de yok (OPS kararı 4 ve 5)', () => {
+    const c = paket()
+    const p = yayinPlani(c)
+    expect(planSatirlari(p, 'katalog_kategori').some((k) => k.kod === yt)).toBe(false)
+    const yayinSeriler = new Set(planSatirlari(p, 'katalog_aile').map((s) => s.kod))
+    for (const s of satirlarDe(c, 'katalog_aile')) {
+      const yerTutucuMu = s.kategori_id.anahtar[0] === yt
+      expect(yayinSeriler.has(s.kod), s.kod).toBe(!yerTutucuMu)
+    }
+    const modelAile = new Map(satirlarDe(c, 'katalog_model').map((m) => [m.sku, m.aile_id.anahtar[0]]))
+    const gorselli = new Set(satirlarDe(c, 'katalog_model_gorsel').map((g) => g.model_id.anahtar[0]))
+    for (const m of planSatirlari(p, 'katalog_model')) {
+      expect(yayinSeriler.has(modelAile.get(m.sku)), m.sku).toBe(true)
+      expect(gorselli.has(m.sku), m.sku).toBe(true)
+    }
+    for (const sku of ['AVE-13050', 'AVE-13051', 'SEA-810105']) expect(planSatirlari(p, 'katalog_model').some((m) => m.sku === sku)).toBe(false)
+    // Yer tutucu alan yayında (bağlantıyı vitrin görsün diye), gerçek (bina) alanlar planda DEĞİL.
+    expect(planSatirlari(p, 'uygulama_alani')).toEqual([{ kod: yt, durum: 'yayinda' }])
+  })
+
+  it('yayına geçişin M1 ve M2 ön koşulları paket satırlarında HAZIRDIR: ad_en, slug_en, seri-uygulama etiketi, model görseli', () => {
+    const c = paket()
+    const p = yayinPlani(c)
+    const doluMu = (v) => typeof v === 'string' && v.trim() !== ''
+    for (const [tablo, anahtar] of [['katalog_kategori', 'kod'], ['katalog_aile', 'kod'], ['katalog_model', 'sku'], ['uygulama_alani', 'kod']]) {
+      for (const y of planSatirlari(p, tablo)) {
+        const s = satirlarDe(c, tablo).find((x) => x[anahtar] === y[anahtar])
+        expect(doluMu(s.ad_en), `${tablo} ${y[anahtar]} ad_en`).toBe(true) // M1 *_yayinda_en_ck + M2 §B
+      }
+    }
+    for (const [tablo, anahtar] of [['katalog_aile', 'kod'], ['katalog_ust_aile', 'kod'], ['katalog_model', 'sku']]) {
+      for (const y of planSatirlari(p, tablo)) {
+        const s = satirlarDe(c, tablo).find((x) => x[anahtar] === y[anahtar])
+        expect(doluMu(s.slug_en), `${tablo} ${y[anahtar]} slug_en`).toBe(true)
+      }
+    }
+    const etiketli = new Set(satirlarDe(c, 'katalog_aile_uygulama').map((b) => b.aile_id.anahtar[0]))
+    for (const s of planSatirlari(p, 'katalog_aile')) expect(etiketli.has(s.kod), `${s.kod} uygulama etiketi`).toBe(true) // M2 satır 474
+    const gorselli = new Set(satirlarDe(c, 'katalog_model_gorsel').map((g) => g.model_id.anahtar[0]))
+    for (const m of planSatirlari(p, 'katalog_model')) expect(gorselli.has(m.sku), `${m.sku} görsel`).toBe(true) // M2 satır 496
+  })
+
+  it('atlanan dal tablo tablo SAYIYLA raporlanır (yer tutucu kategori dalı + gerçek bina alanları taslak kalır)', () => {
+    const p = plan()
+    expect(Object.fromEntries(p.atlanan.map((x) => [x.tablo, x.adet]))).toEqual({
+      katalog_kategori: 1,
+      uygulama_alani: 5,
+      katalog_aile: 46,
+      katalog_aile_uygulama: 46,
+      katalog_model: 439,
+      katalog_model_gorsel: 436,
+    })
+    for (const x of p.atlanan) expect(x.neden).toMatch(/\S/)
+  })
+
+  it('belirlenimci ve girdiyi değiştirmez', () => {
+    const c = paket()
+    const once = JSON.stringify(c)
+    expect(JSON.stringify(yayinPlani(c))).toBe(JSON.stringify(yayinPlani(c)))
+    expect(JSON.stringify(c)).toBe(once)
+  })
+
+  it('fail-closed: boş üretimden plan kurulamaz (sessizce boş plan dönmez)', () => {
+    expect(() => yayinPlani({ adimlar: [], rapor: { atlanan: [] } })).toThrow(/yayin/)
   })
 })

@@ -49,9 +49,28 @@ const GOVDE_TAVANI_BAYT = 4 * 1024 * 1024 - 64 * 1024
 const DOLAR_ETIKETI = '$tohum$'
 
 /** Yazılabilir tablolar: SQL kimliği YALNIZ bu listeden gelir (kimlikler parametrelenemez). */
-const YAZILABILIR = new Set(['katalog_marka', 'katalog_kategori', 'katalog_kategori_baglanti', 'katalog_ust_aile', 'katalog_aile', 'katalog_model'])
+const YAZILABILIR = new Set([
+  'katalog_marka',
+  'katalog_kategori',
+  'katalog_kategori_baglanti',
+  'katalog_ust_aile',
+  'uygulama_alani',
+  'katalog_aile',
+  'katalog_aile_uygulama',
+  'katalog_model',
+  'katalog_model_gorsel',
+])
+/** Dışarıya açık, donmuş liste (yayın doğrulaması tablo adlarını YALNIZ buradan alır). */
+export const YAZILABILIR_TABLOLAR = Object.freeze([...YAZILABILIR])
 /** Atıf (ebeveyn kimliği) çözülen tablolar ve iş anahtarı kolonları. */
-const ATIF_TABLOLARI = { katalog_marka: 'kod', katalog_kategori: 'kod', katalog_ust_aile: 'kod', katalog_aile: 'kod' }
+const ATIF_TABLOLARI = {
+  katalog_marka: 'kod',
+  katalog_kategori: 'kod',
+  katalog_ust_aile: 'kod',
+  uygulama_alani: 'kod',
+  katalog_aile: 'kod',
+  katalog_model: 'sku',
+}
 const YASAK_KOLONLAR = ['id', 'tenant_id']
 
 const UUID_DESENI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -175,18 +194,41 @@ export function authRolSql() {
   )
 }
 
-const kiraciSql = (kiraci) =>
+export const kiraciSql = (kiraci) =>
   `insert into public.tenants (id, name, subdomain, is_active) values ('${kiraci}', 'Default Tenant', 'default', true) on conflict (id) do nothing;\n`
 
 const kimlikSql = (tablo, kiraci) =>
   `select coalesce(jsonb_object_agg(t.${ATIF_TABLOLARI[tablo]}, t.id), '{}'::jsonb) from public.${tablo} t where t.tenant_id = '${kiraci}';\n`
 
-const yukleSql = (kiraci, tablo, yuk, kuru) =>
-  `select set_config('request.jwt.claims', '{"role":"service_role"}', false);\n` +
-  `select public.katalog_yukle('${kiraci}', '${tablo}', ${DOLAR_ETIKETI}${yuk}${DOLAR_ETIKETI}::jsonb, '${PAKET_KAYNAGI}', ${kuru ? 'true' : 'false'});\n`
+/**
+ * D6: gölge koruması SQL İÇİNDE (koşucu yanlış hedefe bağlansa bile): `current_database()` adında "golge" yoksa İSTİSNA.
+ * `eylem` yalnız sabit bir ad olabilir (tırnak, dolar ve satır sonu taşıyamaz): SQL metnine gömülür.
+ */
+export function golgeKorumaSql(eylem) {
+  if (typeof eylem !== 'string' || !/^[a-z0-9][a-z0-9 ._()-]{0,79}$/.test(eylem)) throw new KapiHatasi(`golge koruma: eylem adi gecersiz: ${JSON.stringify(String(eylem)).slice(0, 60)}`)
+  return (
+    `do $tohum_koruma$\n` +
+    `begin\n` +
+    `  if current_database() !~ 'golge' then\n` +
+    `    raise exception 'tohum: % yalniz golge veritabaninda (su an: %)', '${eylem}', current_database() using errcode = '42501';\n` +
+    `  end if;\n` +
+    `end\n` +
+    `$tohum_koruma$;\n`
+  )
+}
+
+/**
+ * `katalog_yukle` çağrısı. Varsayılan: PAKET yolu (service_role, `katalog_betigi`). D6 panel yolu `kaynak: 'panel'` ve
+ * oturumlu yönetici claim'iyle gelir; panel SQL'inin başına gölge koruması konur (canlıya yol yok).
+ * `claims` JSON metnidir ve tek tırnak taşıyamaz (SQL metnine gömülür).
+ */
+const yukleSql = (kiraci, tablo, yuk, kuru, { kaynak = PAKET_KAYNAGI, claims = '{"role":"service_role"}', korumali = false } = {}) =>
+  (korumali ? golgeKorumaSql(`${kaynak} yolundan katalog_yukle`) : '') +
+  `select set_config('request.jwt.claims', '${claims}', false);\n` +
+  `select public.katalog_yukle('${kiraci}', '${tablo}', ${DOLAR_ETIKETI}${yuk}${DOLAR_ETIKETI}::jsonb, '${kaynak}', ${kuru ? 'true' : 'false'});\n`
 
 /** Koşucu çıktısının SON dolu satırı JSON'dur (önceki satırlar `set_config` yankısı). */
-function sonJson(metin, baglam) {
+export function sonJson(metin, baglam) {
   const satirlar = String(metin).split('\n').map((s) => s.trim()).filter(Boolean)
   const son = satirlar.at(-1) ?? ''
   try {
@@ -248,12 +290,21 @@ function redAyrintisi(tablo, rapor, evre) {
  * sonrası için yazım çağrısı YAPILMAZ. `yaz:false` yalnız doğrular (ebeveyni DB'de olmayan adımlar "atlandi" raporlanır).
  */
 export function tohumuYaz({ adimlar, kiraci, kosucu, baglanti, yaz = true, parcaBoyu = PARCA_BOYU }) {
+  return adimlariYurut({ adimlar, kiraci, kosucu, baglanti, yaz, parcaBoyu, hazirlik: (k) => [authRolSql(), kiraciSql(k)] })
+}
+
+/**
+ * Genel adım yürütücü (D5 paket yolu ve D6 panel yolu aynı kapıları ve aynı "önce kuru koşu" kuralını paylaşır).
+ * `hazirlik(kiraci)`: iki kapıdan SONRA, ilk `katalog_yukle`den ÖNCE koşan SQL dizisi (auth yerine koyma, kiracı satırı...).
+ * `yukleSecenek`: `yukleSql`e geçer (kaynak, claims, korumali); verilmezse paket yolu.
+ */
+export function adimlariYurut({ adimlar, kiraci, kosucu, baglanti, yaz = true, parcaBoyu = PARCA_BOYU, hazirlik, yukleSecenek }) {
   const k = kiraciKapisi(kiraci)
   baglantiKapisi(baglanti) // hedef ZORUNLU: kapı çıktısı kendi kendine geri verilebilir (docker kipinde idempotent)
   onDogrula(adimlar)
+  if (yukleSecenek?.claims !== undefined && yukleSecenek.claims.includes("'")) throw new KapiHatasi('tohum: claims tek tirnak tasiyamaz (SQL metnine gomulur)')
 
-  kosucu(authRolSql()) // iki kapıdan SONRA, ilk katalog_yukle'den ÖNCE (B1)
-  kosucu(kiraciSql(k))
+  for (const sql of hazirlik(k)) kosucu(sql) // iki kapıdan SONRA, ilk katalog_yukle'den ÖNCE (B1)
   const tablolar = []
   for (const adim of adimlar) {
     const toplam = adim.satirlar.length
@@ -271,11 +322,11 @@ export function tohumuYaz({ adimlar, kiraci, kosucu, baglanti, yaz = true, parca
     for (let i = 0; i < cozulmus.length; i += parcaBoyu) {
       const yuk = JSON.stringify(cozulmus.slice(i, i + parcaBoyu))
       if (Buffer.byteLength(yuk, 'utf8') > GOVDE_TAVANI_BAYT) throw new Error(`tohum: ${adim.tablo}: parca ${String(i)} govde tavanini asiyor; parcaBoyu kucultulmeli`)
-      const kuru = sonJson(kosucu(yukleSql(k, adim.tablo, yuk, true)), `${adim.tablo} kuru kosu`)
+      const kuru = sonJson(kosucu(yukleSql(k, adim.tablo, yuk, true, yukleSecenek)), `${adim.tablo} kuru kosu`)
       if (kuru.ok !== true) throw new Error(redAyrintisi(adim.tablo, kuru, 'kuru kosu'))
       let sonuc = kuru
       if (yaz) {
-        sonuc = sonJson(kosucu(yukleSql(k, adim.tablo, yuk, false)), `${adim.tablo} yazim`)
+        sonuc = sonJson(kosucu(yukleSql(k, adim.tablo, yuk, false, yukleSecenek)), `${adim.tablo} yazim`)
         if (sonuc.ok !== true || sonuc.yazildi !== true) throw new Error(redAyrintisi(adim.tablo, sonuc, 'yazim'))
       }
       for (const alan of ['ekle', 'guncelle', 'degismez', 'hata']) ozet[alan] += Number(sonuc.ozet?.[alan] ?? 0)
