@@ -17,6 +17,11 @@
 --   alter table public.user_invoice_profiles drop constraint if exists user_invoice_profiles_tur_ad_tutarliligi_check;
 --   alter table public.user_invoice_profiles alter column country set default 'Turkey';
 
+set lock_timeout = '5s';
+set statement_timeout = '60s';
+
+begin;
+
 do $$
 begin
   if not exists (
@@ -45,3 +50,5 @@ end $$;
 alter table public.user_invoice_profiles validate constraint user_invoice_profiles_tur_ad_tutarliligi_check;
 
 alter table public.user_invoice_profiles alter column country set default 'TR';
+
+commit;
