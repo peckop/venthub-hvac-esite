@@ -45,7 +45,7 @@ describe('tahsilat makbuzu', () => {
     expect(metinsiz(container)).not.toContain('Türk lirası')
     rerender(<TahsilatMakbuzu veri={TAHSILAT} metin={METIN} dil="en" />)
     expect(metinsiz(container)).toContain('125,000.00 TRY')
-    expect(metinsiz(container)).toContain('November 15, 2026')
+    expect(metinsiz(container)).toContain('15 November 2026')
     expect(metinsiz(container)).not.toContain('Yüzyirmi')
   })
 

@@ -35,7 +35,20 @@ export function tarihYaz(x: string | undefined | null, yerel = 'tr-TR'): string 
 }
 
 /** Yerel verilmezse belge dilinden seçilir (İngilizce belgede tarih ve sayı da İngilizce). */
-export const yerelSec = (dil: 'tr' | 'en', yerel?: string): string => yerel ?? (dil === 'en' ? 'en-US' : 'tr-TR')
+export const yerelSec = (dil: 'tr' | 'en', yerel?: string): string => yerel ?? (dil === 'en' ? 'en-GB' : 'tr-TR')
+
+/** Uzun tarih; saat de verilmişse İstanbul saatiyle eklenir. */
+export function tarihSaatYaz(x: string | undefined | null, yerel = 'tr-TR'): string {
+  if (!x) return '—'
+  if (String(x).length <= 10) return tarihYaz(x, yerel)
+  const d = new Date(x)
+  if (Number.isNaN(d.getTime())) return String(x)
+  const gun = d.toLocaleDateString(yerel, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' })
+  return gun + ', ' + d.toLocaleTimeString(yerel, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })
+}
+
+/** Miktar (en çok üç ondalık); sayı değilse tire. */
+export const miktarSayi = (n: number, yerel = 'tr-TR'): string => (Number.isFinite(n) ? new Intl.NumberFormat(yerel, { maximumFractionDigits: 3 }).format(n) : EKSIK)
 
 /** Kısa (sayısal) tarih; boşsa boş, okunamazsa olduğu gibi. */
 export function kisaTarihYaz(x: string | undefined | null, yerel = 'tr-TR'): string {

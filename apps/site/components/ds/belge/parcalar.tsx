@@ -56,9 +56,9 @@ export interface TabloSatiri {
 }
 
 /** Başlık her basılı sayfada tekrarlanır, satır sayfaya bölünmez (belge-cikti.css). */
-export function KalemTablosu({ kolonlar, satirlar, ustBaslik, sik }: { kolonlar: Kolon[]; satirlar: TabloSatiri[]; ustBaslik?: string; sik?: boolean }) {
+export function KalemTablosu({ kolonlar, satirlar, ustBaslik, sik, bosSatir }: { kolonlar: Kolon[]; satirlar: TabloSatiri[]; ustBaslik?: string; sik?: boolean; bosSatir?: boolean }) {
   return (
-    <table className={'vh-bc-kalemler' + (sik ? ' vh-bc-sik' : '')}>
+    <table className={'vh-bc-kalemler' + (sik ? ' vh-bc-sik' : '') + (bosSatir ? ' vh-bc-doldurulacak' : '')}>
       <thead>
         {ustBaslik ? (
           <tr className="vh-bc-ust-baslik">
@@ -148,17 +148,33 @@ export function ImzaCizgisi({ metin }: { metin: string }) {
 }
 
 export interface ImzaKutusu {
-  baslik: string
-  aciklama?: string
+  baslik: React.ReactNode
+  aciklama?: React.ReactNode
   cizgi: string
+}
+
+/** Satınalma belgelerinde etiket ve değer ızgarası; boş değerli satır basılmaz. */
+export function SatirIzgara({ satirlar }: { satirlar: ReadonlyArray<readonly [string, React.ReactNode]> }) {
+  return (
+    <div className="vh-bc-satir">
+      {satirlar
+        .filter(([, d]) => d !== undefined && d !== '')
+        .map(([ad, d]) => (
+          <React.Fragment key={ad}>
+            <div>{ad}</div>
+            <div>{d}</div>
+          </React.Fragment>
+        ))}
+    </div>
+  )
 }
 
 /** Yan yana iki imza kartı (makbuz, mutabakat, fiş belgeleri). */
 export function ImzaKutulari({ kutular }: { kutular: readonly ImzaKutusu[] }) {
   return (
     <div className="vh-bc-imza-ikili">
-      {kutular.map((k) => (
-        <div key={k.baslik} className="vh-bc-imza-kart vh-bc-imza-esit">
+      {kutular.map((k, i) => (
+        <div key={i} className="vh-bc-imza-kart vh-bc-imza-esit">
           <div className="vh-bc-et">{k.baslik}</div>
           {k.aciklama ? <div className="vh-bc-soluk">{k.aciklama}</div> : null}
           <div className="vh-bc-esnek" />

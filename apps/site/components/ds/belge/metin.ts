@@ -36,6 +36,15 @@ export const BELGE_ANAHTARLARI = [
   'bg.cm-baslik', 'bg.cm-alt', 'bg.cm-ref', 'bg.cm-no', 'bg.cm-duzenleme', 'bg.cm-donem', 'bg.cm-sayin', 'bg.cm-giris', 'bg.cm-sure-gun', 'bg.cm-sure-en-kisa',
   'bg.cm-itibariyla', 'bg.cm-yon-borc', 'bg.cm-yon-alacak', 'bg.cm-yon-yok', 'bg.cm-hesap-ozeti', 'bg.cm-ozet', 'bg.cm-borc', 'bg.cm-alacak', 'bg.cm-bakiye',
   'bg.cm-b', 'bg.cm-a', 'bg.cm-devir', 'bg.cm-cevap', 'bg.cm-mutabik', 'bg.cm-mutabik-degil', 'bg.cm-tutar-yon', 'bg.cm-fark', 'bg.cm-gonderen', 'bg.cm-cevaplayan',
+  // Satınalma belgeleri (mal kabul, sipariş, teklif isteği)
+  'bg.br-adet', 'bg.br-paket', 'bg.br-koli', 'bg.sa-ad', 'bg.sa-adres', 'bg.sa-yetkili', 'bg.sa-eposta', 'bg.sa-tel', 'bg.sa-vergi-no', 'bg.sa-firma', 'bg.sa-vkn', 'bg.sa-tedarikci', 'bg.sa-aciklama', 'bg.sa-imza',
+  'bg.gr-baslik', 'bg.gr-alt', 'bg.gr-ref', 'bg.gr-irs-no', 'bg.gr-irs-not', 'bg.gr-fis-no', 'bg.gr-ettn', 'bg.gr-depo-yeri', 'bg.gr-kabul-zamani', 'bg.gr-kabul-eden', 'bg.gr-po-no', 'bg.gr-po-tarih', 'bg.gr-tasiyici', 'bg.gr-son-durum', 'bg.gr-kismi', 'bg.gr-tam',
+  'bg.gr-kalemler', 'bg.gr-satir', 'bg.gr-siparis', 'bg.gr-once', 'bg.gr-bu', 'bg.gr-red', 'bg.gr-acik', 'bg.gr-satir-say', 'bg.gr-adet-say', 'bg.gr-kabul-adet', 'bg.gr-kontrol', 'bg.gr-k1', 'bg.gr-k2', 'bg.gr-k3', 'bg.gr-k4', 'bg.gr-notlar', 'bg.gr-not-notu', 'bg.gr-depo', 'bg.gr-kontrol-eden', 'bg.gr-kanit',
+  'bg.po-baslik', 'bg.po-alt', 'bg.po-ref', 'bg.po-no', 'bg.po-tarih', 'bg.po-termin', 'bg.po-alici', 'bg.po-teslim-yeri', 'bg.po-kalemler', 'bg.po-ozet', 'bg.po-miktar', 'bg.po-genel', 'bg.po-incoterms', 'bg.po-ambalaj', 'bg.po-ambalaj-metni', 'bg.po-belgeler', 'bg.po-belgeler-metni', 'bg.po-kabul', 'bg.po-kabul-metni', 'bg.po-durum',
+  'bg.po-durum-draft', 'bg.po-durum-ordered', 'bg.po-durum-partially', 'bg.po-durum-received', 'bg.po-onaylayan', 'bg.po-ted-onay', 'bg.po-ted-onay-metni',
+  'bg.rf-baslik', 'bg.rf-alt', 'bg.rf-ref', 'bg.rf-no', 'bg.rf-tarih', 'bg.rf-son-tarih', 'bg.rf-para', 'bg.rf-kime', 'bg.rf-kimden', 'bg.rf-giris', 'bg.rf-kalemler', 'bg.rf-satir', 'bg.rf-miktar', 'bg.rf-termin', 'bg.rf-moq', 'bg.rf-bos', 'bg.rf-not', 'bg.rf-belirtin',
+  'bg.rf-i1-ad', 'bg.rf-i1', 'bg.rf-i2-ad', 'bg.rf-i2', 'bg.rf-i3-ad', 'bg.rf-i3', 'bg.rf-i4-ad', 'bg.rf-i4', 'bg.rf-i5-ad', 'bg.rf-i5', 'bg.rf-i6-ad', 'bg.rf-i6',
+  'bg.rf-isteyen', 'bg.rf-ted-ref', 'bg.rf-ted-no', 'bg.rf-ted-gecerlilik',
   // Fiyat listesi
   'bg.fl-baslik', 'bg.fl-ref', 'bg.fl-ref-numarasiz', 'bg.fl-bayi', 'bg.fl-cari', 'bg.fl-no', 'bg.fl-grup', 'bg.fl-kapsam', 'bg.fl-kapsam-tum', 'bg.fl-fiyatlar',
   'bg.fl-kdv-dahil', 'bg.fl-kdv-haric', 'bg.fl-gecerlilik', 'bg.fl-kur', 'bg.fl-ozet', 'bg.fl-urunler', 'bg.fl-liste-fiyati', 'bg.fl-bayi-fiyati', 'bg.fl-adet', 'bg.fl-not',
