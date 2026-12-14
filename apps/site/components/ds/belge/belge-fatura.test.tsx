@@ -25,7 +25,7 @@ describe('e-fatura görünümü', () => {
   it('tevkifat ve sıfır KDV: satır ile toplam tutarlı, yazıyla tutar', () => {
     const { container } = render(<EFatura veri={FATURA} metin={METIN} />)
     const s = metinsiz(container)
-    expect(container.querySelector('h1')?.textContent).toBe('e‑Fatura')
+    expect(container.querySelector('h1')?.textContent).toBe('e-Fatura')
     expect(s).toContain('e-Fatura · ticari · TICARIFATURA · TEVKIFAT')
     expect(hucreler(container)[0]!.slice(2)).toEqual(['1 iş', '18.500,00', '%20', '3.700,00', '18.500,00'])
     expect(s).toContain('KDV tevkifatı 603 · 7/10 · Makine')
@@ -87,7 +87,7 @@ describe('belge önizleme', () => {
 
   it('türe göre belgeyi basar; taslak filigranı', () => {
     const { container } = render(<BelgeOnizle metin={METIN} tur="fatura" veri={FATURA} taslak="bagsiz" />)
-    expect(container.querySelector('h1')?.textContent).toBe('e‑Fatura')
+    expect(container.querySelector('h1')?.textContent).toBe('e-Fatura')
     expect(metinsiz(container)).toContain(METIN['bg.on-filigran'])
     expect(metinsiz(container)).toContain(METIN['bg.on-not-bagsiz'])
   })
@@ -100,7 +100,7 @@ describe('belge önizleme', () => {
     mesaj({ tip: 'vh-belge-veri', tur: 'fatura', veri: FATURA }, window.location.origin, null)
     expect(container.querySelector('h1')).toBeNull()
     mesaj({ tip: 'vh-belge-veri', tur: 'fatura', veri: JSON.stringify(FATURA) })
-    expect(container.querySelector('h1')?.textContent).toBe('e‑Fatura')
+    expect(container.querySelector('h1')?.textContent).toBe('e-Fatura')
     gonder.mockRestore()
   })
 
