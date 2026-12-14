@@ -423,6 +423,7 @@ export type Database = {
           phone: string | null
           status: Database["public"]["Enums"]["contact_status"]
           subject: string
+          tenant_id: string
         }
         ComputedFields: never
         Insert: {
@@ -441,6 +442,7 @@ export type Database = {
           phone?: string | null
           status?: Database["public"]["Enums"]["contact_status"]
           subject?: string
+          tenant_id: string
         }
         Update: {
           application_area?: string | null
@@ -458,8 +460,17 @@ export type Database = {
           phone?: string | null
           status?: Database["public"]["Enums"]["contact_status"]
           subject?: string
+          tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "contact_messages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       coupons: {
         Row: {

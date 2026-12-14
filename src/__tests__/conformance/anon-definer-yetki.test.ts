@@ -314,6 +314,24 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
         'url_takma_adlari_listele PUBLIC icin acik — hedefli grant yerine herkese acilmis',
       ).toBe(true)
     })
+
+    // ALT-276 ERP-0: müşteri-yüzü iletişim/talep formunun tek yazma kapısı (form-submission-standard §6). Kapanırsa eski sitenin
+    // LeadModal ve ContactPage formları ile yeni sitenin iletişim formu SESSİZCE ölür (her gönderim "gönderilemedi"); bu kol
+    // yorumda sayılıyordu ama sınanmıyordu (plan-challenger 12 Aralık 2026). Hız sınırı ve uzunluk denetimi gövdededir.
+    it('⭐submit_contact_message: SECURITY DEFINER, anon + authenticated AÇIK, PUBLIC KAPALI', () => {
+      const IMZA = ['text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'bool']
+      expect(sonKip(zincir, 'submit_contact_message'), 'submit_contact_message tanimi zincirde yok — okuyucu kor').toBe('definer')
+      for (const rol of ['anon', 'authenticated']) {
+        expect(
+          sonHalKapali(zincir, 'submit_contact_message', rol, IMZA),
+          `submit_contact_message ${rol} icin KAPANMIS — iletisim formlari sessizce olur`,
+        ).toBe(false)
+      }
+      expect(
+        sonHalKapali(zincir, 'submit_contact_message', 'public', IMZA),
+        'submit_contact_message PUBLIC icin acik — hedefli grant yerine herkese acilmis',
+      ).toBe(true)
+    })
   })
 
   describe('AYIRT EDİCİLİK — değerlendirici her geri kaçışı reddediyor', () => {
