@@ -680,6 +680,13 @@ describe('INV-TEST-HARITA-1 · 8. vitest çözümü ve sürüm kilidi (ALT-294):
     geciciKok(
       () => undefined,
       (kok) => {
+        let bulunan: string | null = null
+        try {
+          bulunan = U.vitestPaketDizini(kok)
+        } catch {
+          bulunan = null
+        }
+        expect(bulunan, `boş kök ${kok} bir vitest'e çözüldü: ${bulunan} (ağaç dışı kaynak sızıyor)`).toBeNull()
         expect(() => U.vitestPaketDizini(kok)).toThrow(/vitest bulunamadı/)
         expect(U.vitestSurumu(kok)).toBe('bilinmiyor')
       },

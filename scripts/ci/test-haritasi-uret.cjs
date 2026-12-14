@@ -32,7 +32,6 @@
 
 const childProcess = require('node:child_process');
 const fs = require('node:fs');
-const { createRequire } = require('node:module');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -608,11 +607,18 @@ function partilereBol(liste, n) {
  * sessiz geçilmez, açık hata verilir.
  */
 function vitestPaketDizini(kok) {
-  try {
-    return path.dirname(createRequire(path.join(kok, 'package.json')).resolve('vitest/package.json'));
-  } catch (e) {
-    throw new Error(`vitest bulunamadı: ${kok}'tan çözülemedi (kendi kurulumunu yap: pnpm install --frozen-lockfile --prefer-offline; C:/tmp altındaki ağaç ana depoya çözülmez)`, { cause: e });
+  // Yalnız AĞAÇ: kökten yukarı `node_modules/vitest` aranır. Node'un küresel yolları (NODE_PATH, ~/.node_modules, $PREFIX/lib/node)
+  // BİLEREK dışarıda: CI koşucusunda boş geçici kök bile oradan bir vitest'e çözülüyordu (14 Aralık, #2972 shard 4) ve kurulumsuz ağaç
+  // sessizce başka bir kurulumla ölçerdi. pnpm bağlantısı realpath ile açılır (createRequire'ın döndürdüğü yol da gerçek yoldur).
+  let dizin = path.resolve(kok);
+  for (;;) {
+    const aday = path.join(dizin, 'node_modules', 'vitest');
+    if (fs.existsSync(path.join(aday, 'package.json'))) return fs.realpathSync(aday);
+    const ust = path.dirname(dizin);
+    if (ust === dizin) break;
+    dizin = ust;
   }
+  throw new Error(`vitest bulunamadı: ${kok}'tan yukarı hiçbir node_modules/vitest yok (kendi kurulumunu yap: pnpm install --frozen-lockfile --prefer-offline; C:/tmp altındaki ağaç ana depoya çözülmez)`);
 }
 
 /** Kurulu vitest sürümü; çözülemezse ya da paket sürüm taşımıyorsa 'bilinmiyor' (ölçüm kiplerinde `surumKilitleEsit` onu hata sayar). */
