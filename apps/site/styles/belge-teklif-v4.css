@@ -42,9 +42,12 @@
 .vh-belge-kalip .pt-col-birim{width: 30px;}
 .vh-belge-kalip .pt-col-adet{width: 26px;}
 .vh-belge-kalip .pt-col-fiyat{width: 62px;}
-.vh-belge-kalip .pt-col-isk{width: 28px;}
+.vh-belge-kalip .pt-col-isk{width: 42px;}
 .vh-belge-kalip .pt-col-kdv{width: 30px;}
 .vh-belge-kalip .pt-col-tutar{width: 70px;}
+/* TSR-116: kademeli iskonto yalnız "+" önünden ikinci satıra iner; tek oran bölünmez (her parça nowrap). */
+.vh-belge-kalip .pt-kalem-tablo td.pt-sag.pt-isk{white-space: normal;}
+.vh-belge-kalip .pt-isk-parca{white-space: nowrap;}
 .vh-belge-kalip .pt-urun-hucre{display: flex; align-items: center; gap: 5px; min-width: 0;}
 .vh-belge-kalip .pt-urun-gorsel{width: 10mm; height: 10mm; flex-shrink: 0; border: 1px solid hsl(var(--primary-navy) / 0.35); border-radius: 3px; background-color: hsl(var(--surface-subtle)); color: hsl(var(--primary-navy));}
 .vh-belge-kalip .pt-urun-metin{display: flex; flex-direction: column; gap: 0.5px; min-width: 0; flex: 1;}

@@ -66,8 +66,8 @@ export function kisaTarihYaz(x: string | undefined | null, yerel = 'tr-TR'): str
 /** Kuruş tamsayı; boş 0, sayı olmayan NaN (yazımda tire). */
 export const kurusOku = (x: Sayisal): number => (x == null || x === '' ? 0 : sayiMi(x) ? kurus(x) : NaN)
 
-/** Yüzde yazımı: Türkçede "%20", İngilizcede "20%". */
-export const yuzdeYaz = (x: Sayisal, yerel = 'tr-TR'): string => (yerel.startsWith('tr') ? '%' + x : x + '%')
+/** Yüzde yazımı: Türkçede "%12,5", İngilizcede "12.5%". */
+export const yuzdeYaz = (x: Sayisal, yerel = 'tr-TR'): string => (yerel.startsWith('tr') ? '%' + String(x).replace('.', ',') : x + '%')
 
 export function iskontoYaz(isk: readonly Sayisal[] | null | undefined, yerel = 'tr-TR'): string {
   return (isk ?? []).filter((x) => Number(x)).map((x) => yuzdeYaz(x, yerel)).join(' + ') || '—'

@@ -32,6 +32,13 @@ describe('yüzde yazımı', () => {
     expect(iskontoYaz([5, 10], 'en-GB')).toBe('5% + 10%')
     expect(iskontoYaz([5, 10])).toBe('%5 + %10')
   })
+
+  it('ondalık oran TR\'de virgüllü, EN\'de noktalı', () => {
+    expect(yuzdeYaz(12.5)).toBe('%12,5')
+    expect(yuzdeYaz('12.5', 'en-GB')).toBe('12.5%')
+    expect(iskontoYaz([12.5, 7.5])).toBe('%12,5 + %7,5')
+    expect(iskontoYaz(['12.5'], 'en-GB')).toBe('12.5%')
+  })
 })
 
 describe('İngilizce belge', () => {

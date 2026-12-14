@@ -209,6 +209,19 @@ describe('Teklif v4', () => {
     expect(metinsiz(container)).toContain('Kod: ORN-KOD')
     expect(metinsiz(container)).toContain('Çevrimiçi Teklif Onayı')
   })
+
+  // jsdom yerleşim ölçmez; taşma gerçek tarayıcıda ölçülür, burada yalnız kırılma izni korunur (TSR-116).
+  it('iskonto yalnız "+" önünden kırılır: her oran kendi nowrap parçasında', () => {
+    const kalemler = [{ ...KALEMLER[0]!, isk: [12.5, 5] }]
+    const { container } = render(<TeklifV4 veri={{ ...TEKLIF4, kalemler }} metin={METIN} />)
+    const hucre = container.querySelector('td.pt-isk')!
+    expect(hucre.textContent).toBe('%12,5 + %5')
+    expect([...hucre.querySelectorAll('.pt-isk-parca')].map((p) => p.textContent)).toEqual(['%12,5', '+ %5'])
+    const css = readFileSync(resolve(__dirname, '../../../styles/belge-teklif-v4.css'), 'utf8')
+    expect(css).toMatch(/td\.pt-sag\.pt-isk\{white-space:\s*normal;\}/)
+    expect(css).toMatch(/\.pt-isk-parca\{white-space:\s*nowrap;\}/)
+    expect(css).toMatch(/\.pt-col-isk\{width:\s*42px;\}/)
+  })
 })
 
 describe('Sipariş Onayı v2', () => {
