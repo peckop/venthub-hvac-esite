@@ -43,7 +43,9 @@ const robotoCondensed = Roboto_Condensed({
   preload: false,
   variable: '--yazi-roboto-condensed',
 })
-const YAZI_SINIFLARI = [onest.variable, schibsted.variable, archivo.variable, robotoCondensed.variable].join(' ')
+/** Katalog kipi (ds/family/CatalogMode): 400–700 ve genişlik ekseni; yalnız katalog açılınca iner. */
+const archivoKatalog = Archivo({ subsets: ['latin', 'latin-ext'], axes: ['wdth'], display: 'swap', preload: false, variable: '--yazi-katalog' })
+const YAZI_SINIFLARI = [onest.variable, schibsted.variable, archivo.variable, robotoCondensed.variable, archivoKatalog.variable].join(' ')
 
 export default async function KokDuzen({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {
   const { lang } = await params
