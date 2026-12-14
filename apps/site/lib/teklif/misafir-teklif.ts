@@ -18,10 +18,18 @@
  * IDEMPOTENCY: istemci anahtar GÖNDERMEZ. Çift gönderim koruması sunucudadır (e-posta + sepet imzası, 10 dakika; ikinci
  * istek 409 `ayni_talep_yeni_gonderildi`). Eski istemci de böyleydi; gövdeye anahtar eklemek şema dışı alandır.
  *
+ * SEÇİM BAĞLAMI (STS-3, quote-standard §3.2.1): kalem başına İSTEĞE BAĞLI `secimBaglami` gövdede `selectionContext` olarak gider
+ * (DB kolonu `venthub_quote_items.selection_context`). Bağlam yoksa anahtar HİÇ gönderilmez (null değil): eski tel biçimi bozulmaz.
+ * İstemci bağlamı doğrulamadan taşır (tip derleme anında, şema `secim-baglami.ts`); GEÇERSİZ kaydı NULL'a çeviren ve teklifi
+ * reddetmeyen taraf Edge'dir (tanısal alan satış talebini düşürmez). Edge okuması ayrı PR ve migration'dan SONRA gelir: o güne dek
+ * Edge alanı yok sayar (bağ testi: src/__tests__/conformance/sozlesme-misafir-teklif.test.ts).
+ *
  * KULLANICI METNİ: bu modül i18n'e erişmez; hatalar makine kodu ve sözlük ANAHTARI taşır (metin Dalga 3 / I18N).
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
+
+import type { SecimBaglami } from './secim-baglami'
 
 export const MISAFIR_TEKLIF_UCU = 'quote-request-guest'
 
@@ -89,6 +97,8 @@ export interface MisafirTeklifKalemi {
   urunAdi: string
   adet: number
   not?: string | null
+  /** Müşterinin seçim ekranında girdiği bilgi (yöntem, debi, basınç, kademe, çalışma noktası, hat, hüküm). Yoksa verilmez. */
+  secimBaglami?: SecimBaglami
 }
 
 export interface MisafirTeklifGirdisi {
@@ -105,7 +115,7 @@ export interface MisafirTeklifGirdisi {
 export type MisafirTeklifGovdesi = {
   contact: { name: string; email: string; phone: string }
   source: TeklifKaynagi
-  items: Array<{ productId: string; productName: string; qty: number; note: string | null }>
+  items: Array<{ productId: string; productName: string; qty: number; note: string | null; selectionContext?: SecimBaglami }>
   kvkkOnay: true
   website: string
 }
@@ -145,6 +155,8 @@ export function misafirTeklifGovdesiKur(girdi: MisafirTeklifGirdisi): MisafirTek
         qty: kalem.adet,
         // Şema alanı hiç düşmez: not yoksa null gider (Edge `metin(null)` → null okur).
         note: kalem.not ?? null,
+        // Bağlam yoksa anahtar HİÇ yok (null değil): isteğe bağlı alan, eski tel biçimi aynen kalır.
+        ...(kalem.secimBaglami ? { selectionContext: kalem.secimBaglami } : {}),
       })),
       kvkkOnay: true,
       website: girdi.website ?? '',

@@ -10,6 +10,7 @@ import {
   anahtarFarki,
   MISAFIR_TEKLIF_GOVDE_ALANLARI,
   MISAFIR_TEKLIF_ILETISIM_ALANLARI,
+  MISAFIR_TEKLIF_ISTEGE_BAGLI_KALEM_ALANLARI,
   MISAFIR_TEKLIF_KALEM_ALANLARI,
   MISAFIR_TEKLIF_YOK_SAYILAN_KALEM_ALANLARI,
   TEKLIF_KAYNAKLARI as KOK_TEKLIF_KAYNAKLARI,
@@ -26,6 +27,7 @@ import {
   type MisafirTeklifGovdeSonucu,
   type TeklifKaynagi,
 } from './misafir-teklif'
+import { secimBaglamiSemasi, type SecimBaglami } from './secim-baglami'
 
 /**
  * INV-SOZLESME-TEKLIF-1 (yeni site) · misafir teklif sözleşmesi, İSTEMCİ ayağı (STS-7 PR-1, ALT-126 devamı).
@@ -51,6 +53,24 @@ const GIRDI: MisafirTeklifGirdisi = {
 }
 
 const TEMIZ = { eksik: [], fazla: [] }
+
+/** Bağlam YOKKEN gövdede bulunan kalem alanları: isteğe bağlılar (`selectionContext`) anahtar olarak hiç gönderilmez. */
+const ZORUNLU_KALEM_ALANLARI: readonly string[] = MISAFIR_TEKLIF_KALEM_ALANLARI.filter(
+  (a) => !(MISAFIR_TEKLIF_ISTEGE_BAGLI_KALEM_ALANLARI as readonly string[]).includes(a),
+)
+
+/** Elle yazılmış geçerli seçim bağlamı (eğri yöntemi); şemadan geçtiği ayrıca sınanır. */
+const SECIM: SecimBaglami = {
+  surum: 1,
+  yontem: 'egri',
+  debiM3h: 4200,
+  basincPa: 180,
+  kademe: '2',
+  calismaNoktasi: { q: 4350, p: 172 },
+  hat: { elemanlar: ['kanal', 'menfez'], emniyetYuzde: 15 },
+  hukum: 'yeter',
+  kaydedildi: '2026-12-14T11:13:08.123Z',
+}
 
 function govdeAl(sonuc: MisafirTeklifGovdeSonucu) {
   if (sonuc.tur !== 'hazir') throw new Error(`hazır gövde beklendi, gelen: ${JSON.stringify(sonuc)}`)
@@ -98,7 +118,7 @@ describe('INV-SOZLESME-TEKLIF-1 (yeni site) · gövde ortak şemaya birebir uyar
   it('gövde alanları = şema (contact, source, items, kvkkOnay, website); iletişim ve kalem alanları şemada', () => {
     expect(anahtarFarki(Object.keys(govde), MISAFIR_TEKLIF_GOVDE_ALANLARI)).toEqual(TEMIZ)
     expect(anahtarFarki(Object.keys(govde.contact), MISAFIR_TEKLIF_ILETISIM_ALANLARI)).toEqual(TEMIZ)
-    expect(anahtarFarki(Object.keys(govde.items[0] ?? {}), MISAFIR_TEKLIF_KALEM_ALANLARI)).toEqual(TEMIZ)
+    expect(anahtarFarki(Object.keys(govde.items[0] ?? {}), ZORUNLU_KALEM_ALANLARI)).toEqual(TEMIZ)
   })
 
   it('elle yazılmış örnek: tel biçimi birebir', () => {
@@ -113,7 +133,7 @@ describe('INV-SOZLESME-TEKLIF-1 (yeni site) · gövde ortak şemaya birebir uyar
 
   it('not verilmediyse kalemde note anahtarı yine VARDIR ve null olur (şema alanı düşmez)', () => {
     const notsuz = govdeAl(misafirTeklifGovdesiKur({ ...GIRDI, kalemler: [{ urunId: URUN_1, urunAdi: 'Ürün', adet: 1 }] }))
-    expect(anahtarFarki(Object.keys(notsuz.items[0] ?? {}), MISAFIR_TEKLIF_KALEM_ALANLARI)).toEqual(TEMIZ)
+    expect(anahtarFarki(Object.keys(notsuz.items[0] ?? {}), ZORUNLU_KALEM_ALANLARI)).toEqual(TEMIZ)
     expect(notsuz.items[0]?.note).toBeNull()
   })
 
@@ -129,7 +149,53 @@ describe('INV-SOZLESME-TEKLIF-1 (yeni site) · gövde ortak şemaya birebir uyar
     )
     expect(cok.items.map((k) => k.productId)).toEqual([URUN_1, URUN_2])
     expect(cok.items.map((k) => k.qty)).toEqual([1, 9999])
-    for (const kalem of cok.items) expect(anahtarFarki(Object.keys(kalem), MISAFIR_TEKLIF_KALEM_ALANLARI)).toEqual(TEMIZ)
+    for (const kalem of cok.items) expect(anahtarFarki(Object.keys(kalem), ZORUNLU_KALEM_ALANLARI)).toEqual(TEMIZ)
+  })
+
+  describe('seçim bağlamı (STS-3): kalem başına isteğe bağlı `selectionContext`', () => {
+    it('elle yazılmış örnek: bağlam verilen kalemde `selectionContext` AYNEN taşınır, öteki alanlar değişmez; tel adı camelCase', () => {
+      const bagli = govdeAl(misafirTeklifGovdesiKur({ ...GIRDI, kalemler: [{ urunId: URUN_1, urunAdi: 'Ürün', adet: 2, not: 'not', secimBaglami: SECIM }] }))
+      expect(bagli.items).toEqual([{ productId: URUN_1, productName: 'Ürün', qty: 2, note: 'not', selectionContext: SECIM }])
+      expect(anahtarFarki(Object.keys(bagli.items[0] ?? {}), MISAFIR_TEKLIF_KALEM_ALANLARI)).toEqual(TEMIZ)
+    })
+
+    it('bağlam verilmeyen kalemde anahtar HİÇ yoktur (null DEĞİL): eski tel biçimi bozulmaz', () => {
+      const bagsiz = govdeAl(misafirTeklifGovdesiKur(GIRDI))
+      expect(Object.keys(bagsiz.items[0] ?? {})).not.toContain('selectionContext')
+      expect(JSON.stringify(bagsiz)).not.toContain('selectionContext')
+    })
+
+    it('karışık sepet: yalnız bağlam verilen kalemde anahtar var; sıra korunur', () => {
+      const karisik = govdeAl(
+        misafirTeklifGovdesiKur({
+          ...GIRDI,
+          kalemler: [
+            { urunId: URUN_1, urunAdi: 'A', adet: 1 },
+            { urunId: URUN_2, urunAdi: 'B', adet: 3, secimBaglami: { ...SECIM, yontem: 'girilmedi', debiM3h: null, basincPa: null, calismaNoktasi: null, hat: null, hukum: null } },
+          ],
+        }),
+      )
+      expect(karisik.items.map((k) => Object.keys(k).includes('selectionContext'))).toEqual([false, true])
+      expect(karisik.items.map((k) => k.productId)).toEqual([URUN_1, URUN_2])
+    })
+
+    it('elle yazılmış bağlam şemadan geçer (örnek, istemci tipiyle şema aynı kaydı kabul eder)', () => {
+      expect(secimBaglamiSemasi.safeParse(SECIM).success).toBe(true)
+    })
+
+    it('misafirTeklifGonder bağlamı uca iletir: uca giden gövdenin kaleminde selectionContext var', async () => {
+      const { istemci, cagrilar } = sahteIstemci(basari('q-1'))
+      await misafirTeklifGonder(istemci, { ...GIRDI, kalemler: [{ urunId: URUN_1, urunAdi: 'Ürün', adet: 1, secimBaglami: SECIM }] })
+      const govde = cagrilar[0]?.govde as { items: Array<Record<string, unknown>> }
+      expect(govde.items[0]?.selectionContext).toEqual(SECIM)
+    })
+
+    it('sabotaj: bağlam anahtarı ortak şemada yoksa ya da başka adla gönderilirse ölçüt KIRMIZI', () => {
+      const bagli = govdeAl(misafirTeklifGovdesiKur({ ...GIRDI, kalemler: [{ urunId: URUN_1, urunAdi: 'Ürün', adet: 1, secimBaglami: SECIM }] }))
+      const anahtarlar = Object.keys(bagli.items[0] ?? {})
+      expect(anahtarFarki(anahtarlar.filter((a) => a !== 'selectionContext'), MISAFIR_TEKLIF_KALEM_ALANLARI).eksik).toEqual(['selectionContext'])
+      expect(anahtarFarki([...anahtarlar, 'secimBaglami'], MISAFIR_TEKLIF_KALEM_ALANLARI).fazla).toEqual(['secimBaglami'])
+    })
   })
 
   it('productName gövdede taşınır (Edge bilerek okumaz: ad veritabanından çözülür, güvenlik bulgusu 1)', () => {
@@ -171,7 +237,7 @@ describe('INV-SOZLESME-TEKLIF-1 (yeni site) · gövde ortak şemaya birebir uyar
     expect(anahtarFarki(eksikAnahtarlar, MISAFIR_TEKLIF_GOVDE_ALANLARI).eksik).toEqual(['website'])
     expect(anahtarFarki([...Object.keys(govde), 'idempotencyKey'], MISAFIR_TEKLIF_GOVDE_ALANLARI).fazla).toEqual(['idempotencyKey'])
     const adetsizAnahtarlar = Object.keys(govde.items[0] ?? {}).filter((a) => a !== 'qty')
-    expect(anahtarFarki(adetsizAnahtarlar, MISAFIR_TEKLIF_KALEM_ALANLARI).eksik).toEqual(['qty'])
+    expect(anahtarFarki(adetsizAnahtarlar, ZORUNLU_KALEM_ALANLARI).eksik).toEqual(['qty'])
     expect(anahtarFarki([...Object.keys(govde.contact), 'company'], MISAFIR_TEKLIF_ILETISIM_ALANLARI).fazla).toEqual(['company'])
   })
 })
