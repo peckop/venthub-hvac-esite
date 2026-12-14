@@ -23,6 +23,22 @@ export const BELGE_ANAHTARLARI = [
   'bg.tk-durum-taslak', 'bg.tk-durum-gonderildi', 'bg.tk-durum-kabul', 'bg.tk-durum-kayip', 'bg.tk-durum-iptal', 'bg.tk-durum-suresi-doldu', 'bg.tk-durum-eski-surum',
   'bg.tk-kapanis-kayip', 'bg.tk-kapanis-iptal', 'bg.tk-kapanis-suresi-doldu', 'bg.tk-kapanis-eski-surum',
   'bg.tk-kabul-notu', 'bg.tk-kanal', 'bg.tk-toplam-notu', 'bg.tk-revizyon-metni', 'bg.tk-revizyon-ref', 'bg.tk-numarasiz',
+  'bg.vade-ad', 'bg.aciklama', 'bg.belge',
+  // Tahsilat makbuzu / ödeme dekontu
+  'bg.th-baslik', 'bg.th-baslik-odeme', 'bg.th-alt', 'bg.th-alt-odeme', 'bg.th-ref', 'bg.th-ref-odeme', 'bg.th-makbuz-no', 'bg.th-dekont-no', 'bg.th-kur',
+  'bg.th-taraf', 'bg.th-taraf-odeme', 'bg.th-tutar', 'bg.th-tutar-odeme', 'bg.th-yalniz', 'bg.th-tl', 'bg.th-odeme-bilgisi', 'bg.th-sekil',
+  'bg.th-sekil-nakit', 'bg.th-sekil-havale', 'bg.th-sekil-kredi-karti', 'bg.th-sekil-cek', 'bg.th-sekil-senet', 'bg.th-hesap', 'bg.th-portfoy',
+  'bg.th-cek-no', 'bg.th-cek-banka', 'bg.th-kesideci', 'bg.th-senet-no', 'bg.th-borclu', 'bg.th-odeme-yeri',
+  'bg.th-kapatilan', 'bg.th-kapatilan-tutar', 'bg.th-tur-fatura', 'bg.th-tur-alis', 'bg.th-tur-iade',
+  'bg.th-imza-sol', 'bg.th-imza-sol-odeme', 'bg.th-imza-sag', 'bg.th-imza-sag-odeme', 'bg.th-cizgi-sol', 'bg.th-cizgi-sag',
+  'bg.th-birim-TRY', 'bg.th-alt-birim-TRY', 'bg.th-birim-USD', 'bg.th-alt-birim-USD', 'bg.th-birim-EUR', 'bg.th-alt-birim-EUR', 'bg.th-sifir',
+  // Cari mutabakat
+  'bg.cm-baslik', 'bg.cm-alt', 'bg.cm-ref', 'bg.cm-no', 'bg.cm-duzenleme', 'bg.cm-donem', 'bg.cm-sayin', 'bg.cm-giris', 'bg.cm-sure-gun', 'bg.cm-sure-en-kisa',
+  'bg.cm-itibariyla', 'bg.cm-yon-borc', 'bg.cm-yon-alacak', 'bg.cm-yon-yok', 'bg.cm-hesap-ozeti', 'bg.cm-ozet', 'bg.cm-borc', 'bg.cm-alacak', 'bg.cm-bakiye',
+  'bg.cm-b', 'bg.cm-a', 'bg.cm-devir', 'bg.cm-cevap', 'bg.cm-mutabik', 'bg.cm-mutabik-degil', 'bg.cm-tutar-yon', 'bg.cm-fark', 'bg.cm-gonderen', 'bg.cm-cevaplayan',
+  // Fiyat listesi
+  'bg.fl-baslik', 'bg.fl-ref', 'bg.fl-ref-numarasiz', 'bg.fl-bayi', 'bg.fl-cari', 'bg.fl-no', 'bg.fl-grup', 'bg.fl-kapsam', 'bg.fl-kapsam-tum', 'bg.fl-fiyatlar',
+  'bg.fl-kdv-dahil', 'bg.fl-kdv-haric', 'bg.fl-gecerlilik', 'bg.fl-kur', 'bg.fl-ozet', 'bg.fl-urunler', 'bg.fl-liste-fiyati', 'bg.fl-bayi-fiyati', 'bg.fl-adet', 'bg.fl-not',
 ] as const
 
 export type BelgeAnahtar = (typeof BELGE_ANAHTARLARI)[number]

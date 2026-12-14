@@ -34,6 +34,19 @@ export function tarihYaz(x: string | undefined | null, yerel = 'tr-TR'): string 
   return Number.isNaN(d.getTime()) ? String(x) : d.toLocaleDateString(yerel, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
+/** Yerel verilmezse belge dilinden seçilir (İngilizce belgede tarih ve sayı da İngilizce). */
+export const yerelSec = (dil: 'tr' | 'en', yerel?: string): string => yerel ?? (dil === 'en' ? 'en-US' : 'tr-TR')
+
+/** Kısa (sayısal) tarih; boşsa boş, okunamazsa olduğu gibi. */
+export function kisaTarihYaz(x: string | undefined | null, yerel = 'tr-TR'): string {
+  if (!x) return ''
+  const d = new Date(String(x).slice(0, 10) + 'T00:00:00Z')
+  return Number.isNaN(d.getTime()) ? String(x) : d.toLocaleDateString(yerel, { timeZone: 'UTC' })
+}
+
+/** Kuruş tamsayı; boş 0, sayı olmayan NaN (yazımda tire). */
+export const kurusOku = (x: Sayisal): number => (x == null || x === '' ? 0 : sayiMi(x) ? kurus(x) : NaN)
+
 export function iskontoYaz(isk: readonly Sayisal[] | null | undefined): string {
   return (isk ?? []).filter((x) => Number(x)).map((x) => '%' + x).join(' + ') || '—'
 }

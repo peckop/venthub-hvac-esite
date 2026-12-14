@@ -9,9 +9,9 @@ export interface Hucre {
   sinif?: 'mono' | 'kalin' | 'orta'
 }
 
-export function BilgiSeridi({ hucreler }: { hucreler: Hucre[] }) {
+export function BilgiSeridi({ hucreler, sutun }: { hucreler: Hucre[]; sutun?: 3 }) {
   return (
-    <div className="vh-bc-serit">
+    <div className={'vh-bc-serit' + (sutun ? ' vh-bc-serit-3' : '')}>
       {hucreler.map((h) => (
         <div key={h.ad} className="vh-bc-sutun">
           <div className="vh-bc-et">{h.ad}</div>
@@ -56,10 +56,17 @@ export interface TabloSatiri {
 }
 
 /** Başlık her basılı sayfada tekrarlanır, satır sayfaya bölünmez (belge-cikti.css). */
-export function KalemTablosu({ kolonlar, satirlar }: { kolonlar: Kolon[]; satirlar: TabloSatiri[] }) {
+export function KalemTablosu({ kolonlar, satirlar, ustBaslik, sik }: { kolonlar: Kolon[]; satirlar: TabloSatiri[]; ustBaslik?: string; sik?: boolean }) {
   return (
-    <table className="vh-bc-kalemler">
+    <table className={'vh-bc-kalemler' + (sik ? ' vh-bc-sik' : '')}>
       <thead>
+        {ustBaslik ? (
+          <tr className="vh-bc-ust-baslik">
+            <th colSpan={kolonlar.length} scope="colgroup">
+              {ustBaslik}
+            </th>
+          </tr>
+        ) : null}
         <tr>
           {kolonlar.map((k) => (
             <th key={k.ad} scope="col" className={k.sag ? 'vh-bc-sag' : undefined} style={k.genislik ? { width: k.genislik } : undefined}>
@@ -138,4 +145,26 @@ export function KosulListesi({ baslik, satirlar }: { baslik: string; satirlar: K
 
 export function ImzaCizgisi({ metin }: { metin: string }) {
   return <div className="vh-bc-imza-cizgi">{metin}</div>
+}
+
+export interface ImzaKutusu {
+  baslik: string
+  aciklama?: string
+  cizgi: string
+}
+
+/** Yan yana iki imza kartı (makbuz, mutabakat, fiş belgeleri). */
+export function ImzaKutulari({ kutular }: { kutular: readonly ImzaKutusu[] }) {
+  return (
+    <div className="vh-bc-imza-ikili">
+      {kutular.map((k) => (
+        <div key={k.baslik} className="vh-bc-imza-kart vh-bc-imza-esit">
+          <div className="vh-bc-et">{k.baslik}</div>
+          {k.aciklama ? <div className="vh-bc-soluk">{k.aciklama}</div> : null}
+          <div className="vh-bc-esnek" />
+          <ImzaCizgisi metin={k.cizgi} />
+        </div>
+      ))}
+    </div>
+  )
 }

@@ -84,6 +84,39 @@
 .vh-bc .vh-bc-kunye-alt { display: flex; align-items: baseline; gap: 20px; }
 .vh-bc .vh-bc-kunye-ref { flex: 1; min-width: 0; }
 
+/* Makbuz, mutabakat ve fiyat listesi parçaları */
+.vh-bc .vh-bc-serit.vh-bc-serit-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vh-bc .vh-bc-taraf-tek { padding: 20px 0; border-bottom: 1px solid hsl(var(--border-hairline)); }
+.vh-bc .vh-bc-kir { overflow-wrap: anywhere; }
+.vh-bc .vh-bc-giris { padding-top: 20px; font-size: 14px; line-height: 1.6; text-wrap: pretty; }
+.vh-bc .vh-bc-tutar-kart { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; padding: 24px 22px; border: 1px solid hsl(var(--primary-navy)); background: hsl(var(--surface-inset)); border-radius: var(--radius-kart); box-shadow: var(--shadow-ince); break-inside: avoid; }
+.vh-bc .vh-bc-tutar-ust { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 24px; }
+.vh-bc .vh-bc-tutar-ust .vh-bc-et { white-space: nowrap; }
+.vh-bc .vh-bc-tutar-buyuk { font-family: var(--font-baslik); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: hsl(var(--primary-navy)); white-space: nowrap; font-variant-numeric: lining-nums proportional-nums; }
+.vh-bc .vh-bc-bakiye-kart { flex-direction: row; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 24px; margin-top: 20px; padding: 20px 22px; }
+.vh-bc .vh-bc-bakiye-kart .vh-bc-tutar-buyuk { font-size: 28px; }
+.vh-bc .vh-bc-kosullar.vh-bc-odeme { gap: 10px; padding-top: 24px; }
+.vh-bc .vh-bc-imza-ikili { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding-top: 28px; break-inside: avoid; }
+.vh-bc .vh-bc-imza-kart.vh-bc-imza-esit { width: auto; min-height: 120px; }
+.vh-bc .vh-bc-cevap { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; padding: 16px; border: 1px solid hsl(var(--border-hairline)); border-radius: var(--radius-kart); box-shadow: var(--shadow-ince); break-inside: avoid; }
+.vh-bc .vh-bc-cevap-govde { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; }
+.vh-bc .vh-bc-secenek { display: flex; align-items: center; gap: 10px; }
+.vh-bc .vh-bc-secenek-ust { align-items: flex-start; }
+.vh-bc .vh-bc-kutucuk { flex: none; width: 14px; height: 14px; border: 1px solid hsl(var(--primary-navy)); }
+.vh-bc .vh-bc-secenek-ust .vh-bc-kutucuk { margin-top: 3px; }
+.vh-bc .vh-bc-cevap-alan { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.vh-bc .vh-bc-bos-satirlar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: end; font-size: 13.33px; color: hsl(var(--text-body)); }
+.vh-bc .vh-bc-cizgi-bos { height: 20px; border-bottom: 1px solid hsl(var(--border-hairline)); }
+.vh-bc .vh-bc-liste-kunye { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr); gap: 16px 32px; padding: 16px 0; border-bottom: 1px solid hsl(var(--border-hairline)); }
+.vh-bc .vh-bc-liste-ozet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.vh-bc .vh-bc-fiyat-listesi .vh-bc-et { font-family: var(--font-mono); }
+.vh-bc .vh-bc-fiyat-listesi .vh-bc-bolum { padding: 20px 0 4px; }
+.vh-bc .vh-bc-fiyat-listesi .vh-bc-bolum-sag { font-family: var(--font-mono); }
+.vh-bc .vh-bc-kalemler.vh-bc-sik { margin-top: 12px; table-layout: fixed; }
+.vh-bc .vh-bc-kalemler.vh-bc-sik thead th { padding: 5px 6px; }
+.vh-bc .vh-bc-kalemler.vh-bc-sik tbody td { padding: 4px 6px; line-height: 1.35; }
+.vh-bc .vh-bc-kalemler.vh-bc-sik thead .vh-bc-ust-baslik th { padding: 6px 0; background: hsl(var(--surface-card)); border-top: 0; border-bottom: 1px solid hsl(var(--primary-navy)); font-family: var(--font-sans); font-size: 14px; font-weight: 600; letter-spacing: 0; color: hsl(var(--text-strong)); }
+
 @media print {
   .vh-bc { orphans: 3; widows: 3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .vh-bc .vh-bc-kagit { width: auto; margin: 0; padding: 0 var(--vh-bc-kenar); box-shadow: none; border-radius: 0; }
