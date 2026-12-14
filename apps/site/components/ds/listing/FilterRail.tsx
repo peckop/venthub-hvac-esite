@@ -13,6 +13,8 @@ export interface FilterRailProps {
   yatay?: boolean
   /** Erişilebilir ad. */
   etiket?: string
+  /** Katla, aç ve genişlik yazıları (varsayılan Türkçe). */
+  metin?: { ac?: string; katla?: string; genislik?: string }
 }
 
 const EN_AZ = 160
@@ -28,7 +30,8 @@ const sakliKatliOku = () => !!oku(':katli')
 const sinirla = (g: number) => Math.max(EN_AZ, Math.min(EN_COK, Math.round(g)))
 const sakliGenOku = () => { const v = oku(':gen'); return typeof v === 'number' && Number.isFinite(v) ? sinirla(v) : null }
 
-export function FilterRail({ bloklar = [], etiket, yatay = false }: FilterRailProps) {
+export function FilterRail({ bloklar = [], etiket, yatay = false, metin }: FilterRailProps) {
+  const ek = (k: 'ac' | 'katla' | 'genislik', y: string) => (etiket || '') + ' · ' + (metin?.[k] ?? y)
   const B = bloklar.filter((b) => b && ((b.ogeler && b.ogeler.length) || (b.haplar && b.haplar.length)))
   /* 12-03 Recep: süzgeç sütunu katlanır ve genişliği sürüklenir; son hâl liste başına kendiliğinden saklanır (çift tık varsayılan genişlik). Genişlik kabın --tablo-sol-g değişkenine yazılır (tablo.css ızgarası değişmez).
    * Saklı hâl useSyncExternalStore ile okunur: sunucu çizimi ile ilk istemci çizimi aynı kalır. */
@@ -55,10 +58,10 @@ export function FilterRail({ bloklar = [], etiket, yatay = false }: FilterRailPr
   const klavye = (e: React.KeyboardEvent) => { const d = e.key === 'ArrowRight' ? 16 : e.key === 'ArrowLeft' ? -16 : 0; if (!d) return; e.preventDefault(); const n = sinirla((gen || olcu()) + d); setGen(n); yaz(':gen', n) }
   const ok = (yon: 'sol' | 'sag') => <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={yon === 'sol' ? 'M10 4l-4 4 4 4' : 'M6 4l4 4-4 4'}></path></svg>
   if (!B.length) return null
-  if (!yatay && katli) return <aside ref={ref} className="vh-rail" data-rail-katli="" aria-label={etiket || undefined}><button type="button" className="vh-rail-katla" aria-expanded="false" aria-label={(etiket || '') + ' · aç'} title={(etiket || '') + ' · aç'} onClick={() => katla(false)}>{ok('sag')}</button></aside>
+  if (!yatay && katli) return <aside ref={ref} className="vh-rail" data-rail-katli="" aria-label={etiket || undefined}><button type="button" className="vh-rail-katla" aria-expanded="false" aria-label={ek('ac', 'aç')} title={ek('ac', 'aç')} onClick={() => katla(false)}>{ok('sag')}</button></aside>
   if (yatay) return <div className="vh-rail-yatay" role="group" aria-label={etiket || undefined}>{B.flatMap((b) => (b.ogeler || []).map((o, i) => <button key={(b.id || '') + ':' + (o.id != null ? o.id : i)} type="button" className="vh-rail-yhap" aria-pressed={o.secili ? 'true' : 'false'} onClick={o.onClick}>{o.nokta ? <span className="vh-rail-nokta" data-durum={o.nokta} aria-hidden="true"></span> : null}{o.ad}{o.n != null ? ' (' + o.n + ')' : ''}</button>))}</div> /* 12-01 d-12: telefonda tek satır, yana kayan haplar (aynı bloklar) */
   return (
-    <aside ref={ref} className="vh-rail" aria-label={etiket || undefined} style={{ position: 'relative' }}><button type="button" className="vh-rail-katla" aria-expanded="true" aria-label={(etiket || '') + ' · katla'} title={(etiket || '') + ' · katla'} onClick={() => katla(true)}>{ok('sol')}</button><span role="separator" aria-orientation="vertical" aria-label={(etiket || '') + ' · genişlik'} aria-valuemin={EN_AZ} aria-valuemax={EN_COK} aria-valuenow={gen || VARSAYILAN_G} tabIndex={0} onPointerDown={surukle} onKeyDown={klavye} onDoubleClick={() => { setGen(null); yaz(':gen', null) }} className="vh-rail-tutamak"></span>
+    <aside ref={ref} className="vh-rail" aria-label={etiket || undefined} style={{ position: 'relative' }}><button type="button" className="vh-rail-katla" aria-expanded="true" aria-label={ek('katla', 'katla')} title={ek('katla', 'katla')} onClick={() => katla(true)}>{ok('sol')}</button><span role="separator" aria-orientation="vertical" aria-label={ek('genislik', 'genişlik')} aria-valuemin={EN_AZ} aria-valuemax={EN_COK} aria-valuenow={gen || VARSAYILAN_G} tabIndex={0} onPointerDown={surukle} onKeyDown={klavye} onDoubleClick={() => { setGen(null); yaz(':gen', null) }} className="vh-rail-tutamak"></span>
       {B.map((b, bi) => (
         <section key={b.id || bi} className="vh-rail-blok" aria-label={b.baslik}>
           <h3 className="vh-rail-baslik">{b.baslik}</h3>

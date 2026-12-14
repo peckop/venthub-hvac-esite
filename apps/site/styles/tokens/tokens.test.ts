@@ -241,10 +241,11 @@ describe('yazı tipi köprüsü (next/font)', () => {
     expect(globals).toMatch(/\[data-gorsel='2'\]\s*\{[^}]*--font-sans[^}]*--font-baslik/)
   })
 
-  it('layout aynı dört değişkeni next/font/google ile (kendi barındırma) tanımlar ve html sınıfına verir', () => {
+  // --yazi-katalog köprüde değil: CatalogMode doğrudan okur (yoksa --font-wordmark).
+  it('layout köprünün dört değişkenini ve katalog yüzünü next/font/google ile (kendi barındırma) tanımlar ve html sınıfına verir', () => {
     expect(duzen).toContain("from 'next/font/google'")
     const degiskenler = [...duzen.matchAll(/variable:\s*'(--yazi-[a-z-]+)'/g)].map((m) => m[1]).sort()
-    expect(degiskenler).toEqual(['--yazi-archivo', '--yazi-onest', '--yazi-roboto-condensed', '--yazi-schibsted'])
+    expect(degiskenler).toEqual(['--yazi-archivo', '--yazi-katalog', '--yazi-onest', '--yazi-roboto-condensed', '--yazi-schibsted'])
     expect(duzen).toMatch(/<html[^>]*className=\{YAZI_SINIFLARI\}/)
     expect(duzen).not.toMatch(/googleapis|gstatic|<link[^>]*fonts/)
   })
