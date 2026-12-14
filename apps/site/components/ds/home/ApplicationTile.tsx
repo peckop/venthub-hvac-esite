@@ -3,7 +3,7 @@
 import React from 'react'
 import { guvenliAdres } from '../listing/guvenliAdres'
 import { Card } from '../surface/Card'
-import { kartOznitelikleri } from './kartBaglanti'
+import { kartOznitelikleri, tarayiciyaBirak } from './kartBaglanti'
 
 /* ApplicationTile — uygulama alanı kutusu: simge · ad → · alt satır · sayı. Kart yüzeyi Card'dan; simge yoksa kutu çizilmez, kart 2 px petrol üst kuralla başlar (§3).
  * Seçici (secili verilirse): ok çizilmez; mobilde sıkıştırılmış düğme (3 sütun ızgara). Adres varsa bağlantı (aria-current), yoksa düğme (aria-pressed). */
@@ -33,7 +33,7 @@ export function ApplicationTile({ ad, alt, sayi, ikon, href, onClick, secili, mo
       </>
     )
     return adres
-      ? <a href={adres} onClick={onClick ? (e) => { e.preventDefault(); onClick(e) } : undefined} aria-current={secili ? 'true' : undefined} data-etkin="secim" style={stil}>{icerik}</a>
+      ? <a href={adres} onClick={onClick ? (e) => { if (tarayiciyaBirak(e)) return; e.preventDefault(); onClick(e) } : undefined} aria-current={secili ? 'true' : undefined} data-etkin="secim" style={stil}>{icerik}</a>
       : <button type="button" onClick={onClick} aria-pressed={secili} data-etkin="secim" style={stil}>{icerik}</button>
   }
   const kutu = mobil ? 48 : 72, sim = mobil ? 36 : 48

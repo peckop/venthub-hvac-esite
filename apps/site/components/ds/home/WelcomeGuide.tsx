@@ -4,6 +4,7 @@ import React from 'react'
 import { guvenliAdres } from '../listing/guvenliAdres'
 import { ProductCard, type ProductCardProps } from '../listing/ProductCard'
 import { MedyaImg } from '../photo/MedyaImg'
+import { tarayiciyaBirak } from './kartBaglanti'
 
 /* WelcomeGuide — ana sayfa kimlik bandı (derin petrol): mekân sekmeleri · üst satır · kimlik cümlesi (h1) · açıklama · aşağı iniş listesi ·
  * rol hapları · sağda ürün fotoğrafı · kısa yollar (sabitYol: bandın alt kenarından taşan köprü kartlar). Bant ekrandan çıkınca header altında yapışan mekân şeridi.
@@ -87,7 +88,7 @@ const seciliSira = (k: Element) => [...k.children].findIndex((x) => x.hasAttribu
 function Secenek({ o, stil, sekme, onSecildi, children }: { o: WelcomeGuideSecenek; stil: React.CSSProperties; sekme?: number; onSecildi?: (el: HTMLElement) => void; children: React.ReactNode }) {
   const adres = guvenliAdres(o.href)
   const tik = (e: React.MouseEvent<HTMLElement>) => {
-    if (!o.onClick) return
+    if (!o.onClick || (adres && tarayiciyaBirak(e))) return
     e.preventDefault()
     onSecildi?.(e.currentTarget)
     o.onClick(e)
@@ -179,11 +180,11 @@ export function WelcomeGuide({ ust, baslik, alt, rolEtiket, roller = [], kisaYol
         {(atla?.liste ?? []).slice(0, (listeSatir - 1) * 2).map((x) => {
           const adres = guvenliAdres(x.href)
           return adres
-            ? <a key={x.ad} href={adres} onClick={x.onClick ? (e) => { e.preventDefault(); x.onClick?.() } : undefined} style={satirStili}>{satirIc(x.ad)}</a>
+            ? <a key={x.ad} href={adres} onClick={x.onClick ? (e) => { if (tarayiciyaBirak(e)) return; e.preventDefault(); x.onClick?.() } : undefined} style={satirStili}>{satirIc(x.ad)}</a>
             : <button data-ds-ozel="ozel" key={x.ad} type="button" onClick={x.onClick} style={satirStili}>{satirIc(x.ad)}</button>
         })}
       </div>
-      {tumu ? <a href={guvenliAdres(tumu.href) || '#'} onClick={tumu.onClick ? (e) => { e.preventDefault(); tumu.onClick?.(e) } : undefined} style={{ position: 'relative', alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--rozet-boy-genis)', color: 'hsl(var(--text-on-dark))', fontSize: 'var(--size-body-small)', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{HEDEF}{tumu.ad}</a> : null}
+      {tumu ? <a href={guvenliAdres(tumu.href) || '#'} onClick={tumu.onClick ? (e) => { if (tarayiciyaBirak(e)) return; e.preventDefault(); tumu.onClick?.(e) } : undefined} style={{ position: 'relative', alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--rozet-boy-genis)', color: 'hsl(var(--text-on-dark))', fontSize: 'var(--size-body-small)', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{HEDEF}{tumu.ad}</a> : null}
     </nav>
   ) : null
 
@@ -217,7 +218,7 @@ export function WelcomeGuide({ ust, baslik, alt, rolEtiket, roller = [], kisaYol
     if (j !== i) (sekR.current?.children[j] as HTMLElement | undefined)?.click()
   }
 
-  const yolTik = (y: WelcomeGuideKisaYol) => (y.onClick ? (e: React.MouseEvent) => { e.preventDefault(); y.onClick?.(e) } : undefined)
+  const yolTik = (y: WelcomeGuideKisaYol) => (y.onClick ? (e: React.MouseEvent) => { if (tarayiciyaBirak(e)) return; e.preventDefault(); y.onClick?.(e) } : undefined)
   const yolIkon = (y: WelcomeGuideKisaYol, boy: string, zemin: string, stil?: React.CSSProperties) => (y.ikon ? <span aria-hidden="true" style={{ flex: 'none', width: boy, height: boy, borderRadius: '50%', background: zemin, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background-color var(--hareket-hizli) var(--hareket-egri)' }}><img src={guvenliAdres(y.ikon)} alt="" width={20} height={20} style={stil} /></span> : null)
   const uzerinde = (k: string) => ({ onMouseEnter: () => setHv(k), onMouseLeave: () => setHv(null) })
 
@@ -225,7 +226,7 @@ export function WelcomeGuide({ ust, baslik, alt, rolEtiket, roller = [], kisaYol
   const yollar = mobil && KOP ? (
     <nav aria-label={rolEtiket || baslik} style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 'var(--bosluk-8)', transform: 'translateY(38px)', position: 'relative', zIndex: 1 }}>
       {kisaYollar.filter((y) => !y.mobilYok).slice(0, 4).map((y) => (
-        <a key={y.ad} href={guvenliAdres(y.href) || '#'} onClick={yolTik(y)} aria-label={y.ad} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'var(--bosluk-8)', minHeight: '76px', padding: 'var(--bosluk-12) var(--bosluk-4)', boxSizing: 'border-box', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxShadow: '0 4px 14px hsl(var(--primary-navy) / 0.10)', color: 'hsl(var(--text-strong))', textDecoration: 'none' }}>
+        <a key={y.ad} href={guvenliAdres(y.href) || '#'} onClick={yolTik(y)} aria-label={y.kisa && !y.ad.toLocaleLowerCase('tr').includes(y.kisa.toLocaleLowerCase('tr')) ? y.kisa + ', ' + y.ad : y.ad} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'var(--bosluk-8)', minHeight: '76px', padding: 'var(--bosluk-12) var(--bosluk-4)', boxSizing: 'border-box', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', boxShadow: '0 4px 14px hsl(var(--primary-navy) / 0.10)', color: 'hsl(var(--text-strong))', textDecoration: 'none' }}>
           {yolIkon(y, '36px', 'hsl(var(--p2-tint))')}
           <span style={{ fontSize: 'var(--size-caption)', fontWeight: 600, lineHeight: 1.2, textAlign: 'center' }}>{y.kisa || y.ad}</span>
         </a>

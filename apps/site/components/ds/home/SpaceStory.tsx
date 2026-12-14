@@ -3,6 +3,7 @@
 import React from 'react'
 import { guvenliAdres } from '../listing/guvenliAdres'
 import { MedyaImg } from '../photo/MedyaImg'
+import { tarayiciyaBirak } from './kartBaglanti'
 
 /* SpaceStory — mekân tanıtımı: fotoğraf · üst satır · sorun (başlık) · çözüm · düğme. Görsel yoksa kesik çizgili yer tutucu.
  * Mobil: görsel üstte. ters: görsel sağda. tam: yüksek çözünürlüklü fotoğraf kenardan kenara, metin derin petrol degrade üstünde. */
@@ -32,7 +33,7 @@ export function SpaceStory({ ust, baslik, metin: govde, dugme, gorsel, gorselAlt
     const doluYazi = koyu ? 'hsl(var(--primary-navy))' : 'hsl(var(--text-on-dark))'
     const { onClick } = dugme
     return (
-      <a href={guvenliAdres(dugme.href) || '#'} onClick={onClick ? (e) => { e.preventDefault(); onClick(e) } : undefined} onMouseEnter={() => setHv(true)} onMouseLeave={() => setHv(false)} style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 'var(--bosluk-8)', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-20)', borderRadius: 'var(--radius-dugme)', border: 'var(--cizgi-ince) solid ' + ana, background: hv ? dolu : 'transparent', color: hv ? doluYazi : ana, fontSize: 'var(--size-body-small)', fontWeight: 600, whiteSpace: 'nowrap', textDecoration: 'none', transition: 'background-color var(--hareket-hizli) var(--hareket-egri), color var(--hareket-hizli) var(--hareket-egri)' }}>
+      <a href={guvenliAdres(dugme.href) || '#'} onClick={onClick ? (e) => { if (tarayiciyaBirak(e)) return; e.preventDefault(); onClick(e) } : undefined} onMouseEnter={() => setHv(true)} onMouseLeave={() => setHv(false)} style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 'var(--bosluk-8)', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-20)', borderRadius: 'var(--radius-dugme)', border: 'var(--cizgi-ince) solid ' + ana, background: hv ? dolu : 'transparent', color: hv ? doluYazi : ana, fontSize: 'var(--size-body-small)', fontWeight: 600, whiteSpace: 'nowrap', textDecoration: 'none', transition: 'background-color var(--hareket-hizli) var(--hareket-egri), color var(--hareket-hizli) var(--hareket-egri)' }}>
         {dugme.ad}
         <span aria-hidden="true">→</span>
       </a>

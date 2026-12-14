@@ -43,7 +43,7 @@ export function SeriesHeader({ marka, markaLogo, markaHref, seriAdi, seriTanimi,
   const logo = logoAdres ? <img src={logoAdres} alt="" aria-hidden="true" style={{ display: 'block', height: mobil ? '20px' : '22px', width: 'auto', maxWidth: '160px', objectFit: 'contain', objectPosition: 'left' }} /> : null
   const baslikIcerik = (
     <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', alignItems: 'flex-start' }}>
-      {logo ? (markaAdres ? <a href={markaAdres} aria-label={marka} style={{ display: 'flex', alignItems: 'center', minHeight: 'var(--hedef-min)', margin: 'calc((var(--bosluk-20) - var(--hedef-min)) / 2) 0' }}>{logo}</a> : logo) : null}
+      {logo ? (markaAdres && marka ? <a href={markaAdres} aria-label={marka} style={{ display: 'flex', alignItems: 'center', minHeight: 'var(--hedef-min)', margin: 'calc((var(--bosluk-20) - var(--hedef-min)) / 2) 0' }}>{logo}</a> : logo) : null}
       <span>{marka ? <span style={logo ? GIZLI : undefined}>{marka + ' '}</span> : null}{seriAdi}</span>
     </span>
   )

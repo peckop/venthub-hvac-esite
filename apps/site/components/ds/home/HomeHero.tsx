@@ -3,6 +3,7 @@
 import React from 'react'
 import { guvenliAdres, guvenliGorselCss } from '../listing/guvenliAdres'
 import { ucusHedefi } from '../shell/KiyasBaglam'
+import { tarayiciyaBirak } from './kartBaglanti'
 
 /* HomeHero — ana sayfa üst sahnesi: ürün grupları yarım çemberde döner; öndeki grubun adı, sırası, üç ürün türü; "Teklif iste" (tek dolu kiremit, K5) + "İncele →".
  * Masaüstü 500 px sürüklenir (170 px = bir grup), 4 sn'de bir döner; mobil 420 px, parmakla döner, görünür olduktan 2 sn sonra bir adım, sonra 6 sn'de bir.
@@ -83,7 +84,8 @@ type Ic = {
   dragM: { x: number; y: number; f: number; yon: 'x' | 'y' | null } | null
   sonEl: number
   yut: boolean
-  uzerinde: boolean
+  fare: boolean
+  odakta: boolean
   gecT: ReturnType<typeof setTimeout> | undefined
   yutT: ReturnType<typeof setTimeout> | undefined
   klon: HTMLElement | null
@@ -100,7 +102,7 @@ export function HomeHero({ urunler = [], kip = 'teklif', onTeklif, teklifHref, m
   const sR = React.useRef(s)
   React.useLayoutEffect(() => { sR.current = s }, [s])
   const set = (x: Partial<Durum>) => setS((o) => ({ ...o, ...x }))
-  const R = React.useRef<Ic>({ drag: null, dragM: null, sonEl: 0, yut: false, uzerinde: false, gecT: undefined, yutT: undefined, klon: null, olu: false })
+  const R = React.useRef<Ic>({ drag: null, dragM: null, sonEl: 0, yut: false, fare: false, odakta: false, gecT: undefined, yutT: undefined, klon: null, olu: false })
 
   React.useEffect(() => {
     const r = R.current
@@ -136,13 +138,13 @@ export function HomeHero({ urunler = [], kip = 'teklif', onTeklif, teklifHref, m
       tik++
       if (mobil) {
         const now = Date.now()
-        if (r.uzerinde || o.gec) return
+        if (r.fare || r.odakta || o.gec) return
         if (gorT == null) { if (tik * 40 >= 1500 && !document.querySelector('[data-vh-acilis]')) gorT = now; return }
         if (!tur) { if (now - gorT >= 2000) { tur = true; adimT = now; if (!r.sonEl) setS((y) => ({ ...y, dmI: (y.dmI + 1) % n })) } return }
         if (now - adimT >= 6000 && now - r.sonEl > 6000) { adimT = now; setS((y) => ({ ...y, dmI: (y.dmI + 1) % n })) }
         return
       }
-      if (tik % 100 !== 0 || r.drag || o.gec || r.uzerinde) return
+      if (tik % 100 !== 0 || r.drag || o.gec || r.fare || r.odakta) return
       if (!o.dDur) setS((y) => ({ ...y, dI: (y.dI + 1) % n }))
       else if (Date.now() - r.sonEl > 6000) setS((y) => ({ ...y, dDur: false }))
     }, 40)
@@ -203,7 +205,7 @@ export function HomeHero({ urunler = [], kip = 'teklif', onTeklif, teklifHref, m
     const adres = guvenliAdres(teklifHref)
     const s2: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', borderRadius: 'var(--radius-kart-buyuk)', background: T('--action-terracotta-deep'), color: T('--surface-card'), font: 'inherit', fontWeight: 600, textDecoration: 'none', cursor: 'pointer', whiteSpace: 'nowrap', ...stil }
     return adres
-      ? <a href={adres} onClick={onTeklif ? (e) => { e.preventDefault(); onTeklif() } : undefined} style={s2}>{tTeklif}</a>
+      ? <a href={adres} onClick={onTeklif ? (e) => { if (tarayiciyaBirak(e)) return; e.preventDefault(); onTeklif() } : undefined} style={s2}>{tTeklif}</a>
       : <button data-ds-ozel="ozel" type="button" onClick={() => onTeklif?.()} style={s2}>{tTeklif}</button>
   }
   const incele = (g: HomeHeroUrun, stil: React.CSSProperties) => {
@@ -213,7 +215,7 @@ export function HomeHero({ urunler = [], kip = 'teklif', onTeklif, teklifHref, m
     const kaynak = (e: React.MouseEvent) => e.currentTarget.closest('[data-vh-sahne]')?.querySelector(`[data-sahne-urun="${G.indexOf(g)}"]`) ?? null
     if (!adres) return <button data-ds-ozel="ozel" type="button" onClick={(e) => git(g, kaynak(e))} style={s2}>{tIncele}</button>
     return (
-      <a href={adres} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; if (!g.onAc) { ucusYaz(g.foto, g.kisaAd || g.ad); return } e.preventDefault(); git(g, kaynak(e)) }} style={s2}>{tIncele}</a>
+      <a href={adres} onClick={(e) => { if (tarayiciyaBirak(e)) return; if (!g.onAc) { ucusYaz(g.foto, g.kisaAd || g.ad); return } e.preventDefault(); git(g, kaynak(e)) }} style={s2}>{tIncele}</a>
     )
   }
   const noktalar = (sel: number, mob: boolean) => G.map((g, i) => {
@@ -270,8 +272,8 @@ export function HomeHero({ urunler = [], kip = 'teklif', onTeklif, teklifHref, m
     return kat.map((k, i) => <div key={i} aria-hidden="true" style={{ position: 'absolute', ...k }}></div>)
   }
   const odak = {
-    onFocus: () => { R.current.uzerinde = true },
-    onBlur: (e: React.FocusEvent<HTMLElement>) => { if (!e.currentTarget.contains(e.relatedTarget)) R.current.uzerinde = false },
+    onFocus: () => { R.current.odakta = true },
+    onBlur: (e: React.FocusEvent<HTMLElement>) => { if (!e.currentTarget.contains(e.relatedTarget)) R.current.odakta = false },
   }
   const zemin = (dur: string) => 'linear-gradient(180deg,' + T('--sahne-ton-1') + ' 0%,' + T('--sahne-ton-2') + ' ' + dur + ',' + T('--sahne-ton-3') + ' 100%)'
 
@@ -308,8 +310,8 @@ export function HomeHero({ urunler = [], kip = 'teklif', onTeklif, teklifHref, m
         onPointerMove={pm}
         onPointerUp={pu}
         onPointerCancel={pu}
-        onMouseEnter={() => { R.current.uzerinde = true }}
-        onMouseLeave={() => { R.current.uzerinde = false; R.current.drag = null; setSurukle(false) }}
+        onMouseEnter={() => { R.current.fare = true }}
+        onMouseLeave={() => { R.current.fare = false; R.current.drag = null; setSurukle(false) }}
         {...odak}
         onClickCapture={(e) => { if (R.current.yut) { R.current.yut = false; e.stopPropagation(); e.preventDefault() } }}
         style={{ position: 'relative', height: '500px', overflow: 'hidden', borderRadius: 'var(--radius-kart-buyuk)', cursor: surukle ? 'grabbing' : 'grab', userSelect: 'none', touchAction: 'pan-y', background: zemin('56%'), perspective: '1100px', ...style }}

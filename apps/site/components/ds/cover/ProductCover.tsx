@@ -115,12 +115,14 @@ export function ProductCover({ guven, iletisim, ozellikler, secimEtiketi, marka,
   const ik: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 'var(--bosluk-8)', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-16)', boxSizing: 'border-box', borderRadius: 'var(--radius-kart-buyuk)', border: 'var(--cizgi-ince) solid hsl(var(--primary-navy))', background: 'hsl(var(--surface-card))', color: 'hsl(var(--primary-navy))', fontFamily: 'var(--font-sans)', fontSize: 'var(--size-caption)', fontWeight: 600, whiteSpace: 'nowrap', textDecoration: 'none', cursor: 'pointer' }
   const kodDugme = kod ? (
     <>
-      <Button tur="ikon" type="button" onClick={kopyala} aria-label={M('ds.kodu-kopyala')} title={M('ds.kodu-kopyala')} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'var(--bosluk-28)', height: 'var(--bosluk-28)', marginLeft: 'var(--space-inline)', padding: 0, border: 'var(--cizgi-ince) solid hsl(var(--border-control))', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))', color: 'hsl(var(--primary-navy))', cursor: 'pointer', verticalAlign: 'middle' }}>
-        <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: 'var(--hedef-min)', height: 'var(--hedef-min)', transform: 'translate(-50%,-50%)' }}></span>
-        {kopya
-          ? <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg>
-          : <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1.5"></rect><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"></path></svg>}
-      </Button>
+      {M('ds.kodu-kopyala') ? (
+        <Button tur="ikon" type="button" onClick={kopyala} aria-label={M('ds.kodu-kopyala')} title={M('ds.kodu-kopyala')} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'var(--bosluk-28)', height: 'var(--bosluk-28)', marginLeft: 'var(--space-inline)', padding: 0, border: 'var(--cizgi-ince) solid hsl(var(--border-control))', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-card))', color: 'hsl(var(--primary-navy))', cursor: 'pointer', verticalAlign: 'middle' }}>
+          <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: 'var(--hedef-min)', height: 'var(--hedef-min)', transform: 'translate(-50%,-50%)' }}></span>
+          {kopya
+            ? <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg>
+            : <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1.5"></rect><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"></path></svg>}
+        </Button>
+      ) : null /* sözlük yokken adsız düğme çizilmez */}
       <span aria-live="polite" style={{ marginLeft: 'var(--space-inline)', fontSize: 'var(--size-overline)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>{kopya ? M('ds.kopyalandi') : ''}</span>
     </>
   ) : null

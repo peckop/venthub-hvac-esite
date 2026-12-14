@@ -29,14 +29,17 @@ export interface TermTextProps {
 const HARF = /[\p{L}\p{N}]/u
 const sinir = (c: string | undefined) => !c || !HARF.test(c)
 
+/** Uzunluğu koruyan küçültme ('İ' en yerelinde iki kod birimine açılır; indeksler kaymasın). */
+const kucult = (s: string, yerel: string) => Array.from(s, (c) => c.toLocaleLowerCase(yerel).slice(0, c.length)).join('')
+
 /** Her terimin (ya da eşinin) kelime olarak ilk geçişi; çakışanlardan ilk tanımlanan kalır. */
 function eslesmeler(s: string, terimler: TermTextTerim[], yerel: string) {
-  const low = s.toLocaleLowerCase(yerel)
+  const low = kucult(s, yerel)
   const bul: Array<{ i: number; n: number; t: TermTextTerim }> = []
   for (const t of terimler) {
     let en = -1, uz = 0
     for (const a of [t.terim, ...(t.esler || [])].filter(Boolean)) {
-      const al = a.toLocaleLowerCase(yerel)
+      const al = kucult(a, yerel)
       let i = low.indexOf(al)
       while (i >= 0 && !(sinir(low[i - 1]) && sinir(low[i + al.length]))) i = low.indexOf(al, i + 1)
       if (i >= 0 && (en < 0 || i < en)) { en = i; uz = a.length }
