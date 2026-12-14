@@ -63,6 +63,11 @@ describe('FeatureSlot', () => {
     }
   })
 
+  it('görsel varyantta başlık yoksa boş h2 çizilmez', () => {
+    const { container } = render(<FeatureSlot gorseller={[{ src: '/a.png', alt: 'AC', etiket: 'AC' }]} />)
+    expect(container.querySelector('h2')).toBeNull()
+  })
+
   it('görsel varyant: src yoksa o görsel çizilmez; numara yalnız işaretli görselde; axe 0', async () => {
     const { container } = render(
       <FeatureSlot

@@ -1,9 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import type { ReactElement } from 'react'
+import { type ReactElement, useState } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { ImageViewer } from '../photo/ImageViewer'
+import { GoruntuBaglam, type GoruntuAc } from '../shell/KiyasBaglam'
 import { CatalogMode, type CatalogSayfa } from './CatalogMode'
 import { CutawayView } from './CutawayView'
 import { SeriesPicker } from './SeriesPicker'
@@ -233,5 +235,65 @@ describe('CatalogMode', () => {
     const p = { baslik: 'Lineo', sayfalar: SAYFALAR, modelBul, onModel: () => {}, metin: METIN }
     expect(await hydrateHatalari(<CatalogMode {...p} />)).toEqual([])
     expect(await hydrateHatalari(<CatalogMode {...p} mobil />)).toEqual([])
+  })
+})
+
+describe('doğrulayıcı bulguları', () => {
+  it('kabuk görüntüleyicisinde işaret seçilir, ikinci dokunuş kaldırır, liste senkron; axe 0', async () => {
+    function Kabuk() {
+      const [o, setO] = useState<GoruntuAc | null>(null)
+      return (
+        <GoruntuBaglam.Provider value={{ ac: setO }}>
+          <CutawayView gorsel="/k.png" alt="Kesit" isaretler={ISARETLER} acik metin={METIN} />
+          {o ? <ImageViewer acik gorseller={o.gorseller} baslik={o.baslik} metin={METIN} /> : null}
+        </GoruntuBaglam.Provider>
+      )
+    }
+    const { container } = render(<Kabuk />)
+    fireEvent.click(screen.getByRole('button', { name: 'Tam ekran görüntü' }))
+    const pencere = screen.getByRole('dialog')
+    const isaret = within(pencere).getByRole('button', { name: '1. Pervane' })
+    const liste = screen.getByRole('button', { name: /Pervane\s*Geriye eğik/ })
+    fireEvent.pointerEnter(isaret, { pointerType: 'touch' })
+    fireEvent.click(isaret)
+    expect(isaret.getAttribute('aria-pressed')).toBe('true')
+    expect(within(pencere).getByRole('status').textContent).toContain('Geriye eğik')
+    expect(liste.getAttribute('aria-pressed')).toBe('true')
+    expect((await axe(container)).violations).toEqual([])
+    fireEvent.click(isaret)
+    expect(isaret.getAttribute('aria-pressed')).toBe('false')
+    expect(within(pencere).queryByRole('status')).toBeNull()
+    expect(liste.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('odak ve ardından tıklama (dokunma sırası) seçimi hemen geri almaz', () => {
+    render(<CutawayView gorsel="/k.png" isaretler={ISARETLER} acik metin={METIN} />)
+    const liste = screen.getByRole('button', { name: /Pervane\s*Geriye eğik/ })
+    fireEvent.focus(liste)
+    fireEvent.click(liste)
+    expect(liste.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(liste)
+    expect(liste.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('telefonda klavyeyle (koordinatsız) tıklama model kartını açar', () => {
+    render(<CatalogMode baslik="Lineo" sayfalar={SAYFALAR} modelBul={modelBul} onModel={vi.fn()} mobil metin={METIN} />)
+    const kod = screen.getByRole('button', { name: 'ME 100' })
+    /* jsdom bütün kutuları 0,0'da verir; gerçek sayfadaki gibi kod (0,0)'dan uzakta olsun. */
+    kod.getBoundingClientRect = () => new DOMRect(100, 100, 40, 10)
+    fireEvent.click(kod, { detail: 0 })
+    expect(screen.getByRole('dialog', { name: 'ME 100' })).toBeTruthy()
+  })
+
+  it('açılışta kaydırma yardımcısı ani: true ile çağrılır', () => {
+    vi.useFakeTimers()
+    const kaydir = vi.fn()
+    const W = window as { VHBolumeKaydir?: unknown }
+    W.VHBolumeKaydir = kaydir
+    render(<CatalogMode baslik="Lineo" sayfalar={SAYFALAR} metin={METIN} />)
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(kaydir).toHaveBeenCalledWith(expect.any(HTMLElement), { ani: true })
+    delete W.VHBolumeKaydir
+    vi.useRealTimers()
   })
 })

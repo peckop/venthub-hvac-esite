@@ -59,7 +59,7 @@ export interface VhGlobal {
   VHKatalog?: VhKatalog
   VHModul?: VhModul
   VHBelge?: VhBelge
-  VHBolumeKaydir?: (el: Element) => void
+  VHBolumeKaydir?: (el: Element, ek?: { pay?: number; ani?: boolean; odak?: boolean | HTMLElement }) => void
   SpeechRecognition?: new () => VhKonusma
   webkitSpeechRecognition?: new () => VhKonusma
 }
