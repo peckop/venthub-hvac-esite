@@ -331,7 +331,7 @@ DB'de tetik/DEFINER davranışı:
 | ERP-0 | iletişim formu RPC'si (uzunluk + hız sınırı, ALT-173) ve `contact_messages.tenant_id`; site haritası tetiği (SEO-68) **M3'e taşındı** (OPS kararı, 12 Aralık 2026: `handle_supabase_webhook` adresi eski siteyi gösteriyor, katalog taslağı tetiği handler ve toplu yükleme sonrasına bağlıyor) | Dalga 1 sonu (Ürün'ün Dalga 3 formu ve Dalga 4 haritası buna dayanır; söz Dalga 1 içinde alınır) |
 | Katalog M3 (taslak §6) | katalog tablolarının imzalı webhook tetikleri; `katalog_model` durum/adres değişince site haritası etiketi (SEO-68, ERP-0'dan taşındı) ve webhook adresinin yeni siteye geçişi aynı migration'da | Dalga 2 (Ürün katalog sayfaları) |
 | ERP-1 | yetki (`tenant_roles`, `role_permissions`, `tenant_modules`, karar yardımcısı), cari, proje/yer, ayar/tercih | Dalga 2 (Admin cari, panel yetkisi) |
-| ERP-2 | stok (depo, hareket, rezervasyon, sayım), teklif_urunu, teklif/sipariş genişletmesi | Dalga 2 (PanelStok, PanelTeklif) |
+| ERP-2 | stok (depo, hareket, rezervasyon, sayım), teklif/sipariş genişletmesi (katalog dışı kalem = pasif ürün kaydı, ayrı tablo yok; `quote-standard.md` §3.2, K1) | Dalga 2 (PanelStok, PanelTeklif) |
 | ERP-3 | belge (irsaliye…servis), ön muhasebe, gelen_efatura, aktivite, fırsat | Dalga 3 |
 | ERP-4 | servis kadro, cihaz | Dalga 4 |
 | Katalog M4 (taslak §6, devir) | 14 FK'nin `katalog_model`'e dönüşü, eski katalog tablolarının emekliliği | G günü (geçiş kitabı §4); G-1..G+1 migration dondurması geçerli |
