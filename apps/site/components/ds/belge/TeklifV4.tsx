@@ -126,7 +126,14 @@ export function TeklifV4({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: Te
                               <td className="pt-ort">{k.birim || M('bg.birim-adet')}</td>
                               <td className="pt-sag">{miktarYaz(k.miktar, undefined, yerel)}</td>
                               <td className="pt-sag">{fiyatsiz ? '–' : fiyatYaz(k.fiyat, yerel)}</td>
-                              <td className="pt-sag pt-isk">{fiyatsiz ? '–' : iskontoYaz(k.isk, yerel)}</td>
+                              <td className="pt-sag pt-isk">
+                                {(fiyatsiz ? '–' : iskontoYaz(k.isk, yerel)).split(' + ').map((oran, j) => (
+                                  <React.Fragment key={j}>
+                                    {j ? ' ' : null}
+                                    <span className="pt-isk-parca">{j ? '+ ' + oran : oran}</span>
+                                  </React.Fragment>
+                                ))}
+                              </td>
                               <td className="pt-sag">{yuzdeYaz(k.kdv, yerel)}</td>
                               <td className="pt-sag">{fiyatsiz ? bedelAdi(k.bedel!, M) : kalemNetYaz(k, yerel)}</td>
                             </tr>
