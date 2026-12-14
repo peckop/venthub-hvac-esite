@@ -1,0 +1,144 @@
+/**
+ * Hesabım form işlemleri (STS-27): sunucu eyleminin DI'lı çekirdeği. Eylem dosyası (`'use server'`) yalnız istemciyi kurar
+ * ve buraya devreder; bu modül Next'e ve çerezlere bağlı değildir, böylece DB'siz test edilir (kural 2: ilk parametre `supabase`).
+ *
+ * İLKELER:
+ *  - Girdi AĞDAN gelir: `unknown` alınır ve zod ile doğrulanır (fazladan alan, yanlış tip, boş kimlik = `gecersiz_girdi`).
+ *    Katı nesne: istemci `user_id` ya da `tenant_id` yollayamaz (servis zaten bilinen alanları kopyalar; bu ikinci savunma).
+ *  - Alan doğrulaması (`form-dogrulama.ts`) sunucuda yeniden koşar; geçmezse ağa ÇIKILMAZ, oturum bile sorulmaz.
+ *  - Servise yalnız kırpılmış değer gider; isteğe bağlı boşlar null olur (boş dizge değil).
+ *  - Sonuç serileştirilebilir ve satır VERİSİ taşımaz (`{ tur: 'tamam' }`): kişisel veri eylem yanıtına girmez, istemci
+ *    listeyi yeniden okur. Hatalar servisin sonuç birleşimiyle aynen döner (ham mesaj sızmaz, `ortak.ts`).
+ *  - Fatura profili: servisin ağa çıkmadan reddettiği her boşluk burada önceden elenir, bu yüzden doğrulamadan SONRA servisten
+ *    `gecersiz_girdi` dönmesi yalnız DB CHECK ihlalidir (23514, ALT-289 tür-ad kısıtı). Bu, `veri_hatasi` yerine tür-ad alan
+ *    hatasına eşlenir: kullanıcı hangi alanları düzelteceğini görür. Bilinen sınır: tek CHECK bilinir; ikinci bir kısıt gelirse
+ *    kısıt adı gerekir (ham mesaj sonuca girmediği için bugün okunmaz) ve bu eşleme gözden geçirilir.
+ */
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { z } from 'zod'
+import type { Database } from '@db/database.types'
+import { adresGuncelle, adresOlustur, adresSil, varsayilanAdresYap } from './adres'
+import { faturaProfiliGuncelle, faturaProfiliOlustur, faturaProfiliSil, varsayilanFaturaProfiliYap } from './fatura-profili'
+import { FORM_HATA_ANAHTARLARI, adresDogrula, faturaProfiliDogrula, turunAdAlanlari } from './form-dogrulama'
+import { hata, type HesapHatasi } from './ortak'
+
+/** Form eyleminin sonucu: tamam, alan düzeyinde hata (alan → sözlük anahtarı) ya da servisin hata birleşimi. */
+export type FormSonucu = { tur: 'tamam' } | { tur: 'alan_hatasi'; alanlar: Readonly<Record<string, string>> } | HesapHatasi
+
+const KIMLIK = z.string().refine((deger) => deger.trim() !== '')
+
+const ADRES_ALANLARI = z.strictObject({
+  label: z.string(),
+  full_name: z.string(),
+  phone: z.string(),
+  address_line: z.string(),
+  city: z.string(),
+  district: z.string(),
+  is_default_shipping: z.boolean(),
+  is_default_billing: z.boolean(),
+})
+
+const ADRES_GIRDISI = z.strictObject({ id: KIMLIK.optional(), alanlar: ADRES_ALANLARI })
+
+const FATURA_PROFILI_ALANLARI = z.strictObject({
+  profile_type: z.enum(['individual', 'corporate']),
+  first_name: z.string(),
+  last_name: z.string(),
+  company_name: z.string(),
+  tax_number: z.string(),
+  tax_office: z.string(),
+  city: z.string(),
+  district: z.string(),
+  address_line: z.string(),
+  country: z.string(),
+  is_default: z.boolean(),
+})
+
+const FATURA_PROFILI_GIRDISI = z.strictObject({ id: KIMLIK.optional(), alanlar: FATURA_PROFILI_ALANLARI })
+
+const VARSAYILAN_TURU = z.enum(['shipping', 'billing'])
+
+/** Kırpılmış değer; yalnız boşluktan oluşuyorsa null (isteğe bağlı alanlar boş dizge olarak yazılmaz). */
+function bosIseNull(deger: string): string | null {
+  const kirpilmis = deger.trim()
+  return kirpilmis === '' ? null : kirpilmis
+}
+
+export async function adresFormuKaydet(supabase: SupabaseClient<Database>, girdi: unknown): Promise<FormSonucu> {
+  const okunan = ADRES_GIRDISI.safeParse(girdi)
+  if (!okunan.success) return hata('gecersiz_girdi')
+  const { id, alanlar } = okunan.data
+
+  const hatalar = adresDogrula(alanlar)
+  if (Object.keys(hatalar).length > 0) return { tur: 'alan_hatasi', alanlar: hatalar }
+
+  const yuk = {
+    label: bosIseNull(alanlar.label),
+    full_name: bosIseNull(alanlar.full_name),
+    phone: bosIseNull(alanlar.phone),
+    address_line: alanlar.address_line.trim(),
+    city: alanlar.city.trim(),
+    district: alanlar.district.trim(),
+    is_default_shipping: alanlar.is_default_shipping,
+    is_default_billing: alanlar.is_default_billing,
+  }
+  const sonuc = id === undefined ? await adresOlustur(supabase, yuk) : await adresGuncelle(supabase, id, yuk)
+  return sonuc.tur === 'tamam' ? { tur: 'tamam' } : sonuc
+}
+
+export async function adresKaldir(supabase: SupabaseClient<Database>, id: unknown): Promise<FormSonucu> {
+  const kimlik = KIMLIK.safeParse(id)
+  if (!kimlik.success) return hata('gecersiz_girdi')
+  return adresSil(supabase, kimlik.data)
+}
+
+export async function adresVarsayilanYap(supabase: SupabaseClient<Database>, tur: unknown, id: unknown): Promise<FormSonucu> {
+  const turu = VARSAYILAN_TURU.safeParse(tur)
+  const kimlik = KIMLIK.safeParse(id)
+  if (!turu.success || !kimlik.success) return hata('gecersiz_girdi')
+  const sonuc = await varsayilanAdresYap(supabase, turu.data, kimlik.data)
+  return sonuc.tur === 'tamam' ? { tur: 'tamam' } : sonuc
+}
+
+export async function faturaProfiliFormuKaydet(supabase: SupabaseClient<Database>, girdi: unknown): Promise<FormSonucu> {
+  const okunan = FATURA_PROFILI_GIRDISI.safeParse(girdi)
+  if (!okunan.success) return hata('gecersiz_girdi')
+  const { id, alanlar } = okunan.data
+
+  const hatalar = faturaProfiliDogrula(alanlar)
+  if (Object.keys(hatalar).length > 0) return { tur: 'alan_hatasi', alanlar: hatalar }
+
+  const yuk = {
+    profile_type: alanlar.profile_type,
+    first_name: bosIseNull(alanlar.first_name),
+    last_name: bosIseNull(alanlar.last_name),
+    company_name: bosIseNull(alanlar.company_name),
+    tax_number: alanlar.tax_number.trim(),
+    tax_office: bosIseNull(alanlar.tax_office),
+    city: alanlar.city.trim(),
+    district: alanlar.district.trim(),
+    address_line: alanlar.address_line.trim(),
+    country: alanlar.country.trim(),
+    is_default: alanlar.is_default,
+  }
+  const sonuc = id === undefined ? await faturaProfiliOlustur(supabase, yuk) : await faturaProfiliGuncelle(supabase, id, yuk)
+  if (sonuc.tur === 'tamam') return { tur: 'tamam' }
+  if (sonuc.kod === 'gecersiz_girdi') {
+    // Doğrulamadan geçen girdi servisten ağa çıkmadan reddedilmez: bu, DB CHECK ihlalidir (dosya başı notu).
+    return { tur: 'alan_hatasi', alanlar: Object.fromEntries(turunAdAlanlari(alanlar.profile_type).map((alan) => [alan, FORM_HATA_ANAHTARLARI.turAd])) }
+  }
+  return sonuc
+}
+
+export async function faturaProfiliKaldir(supabase: SupabaseClient<Database>, id: unknown): Promise<FormSonucu> {
+  const kimlik = KIMLIK.safeParse(id)
+  if (!kimlik.success) return hata('gecersiz_girdi')
+  return faturaProfiliSil(supabase, kimlik.data)
+}
+
+export async function faturaProfiliVarsayilanYap(supabase: SupabaseClient<Database>, id: unknown): Promise<FormSonucu> {
+  const kimlik = KIMLIK.safeParse(id)
+  if (!kimlik.success) return hata('gecersiz_girdi')
+  const sonuc = await varsayilanFaturaProfiliYap(supabase, kimlik.data)
+  return sonuc.tur === 'tamam' ? { tur: 'tamam' } : sonuc
+}
