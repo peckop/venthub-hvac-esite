@@ -165,7 +165,7 @@ export function PageCover({ akis, cekmece = false, baslikBoy, sutunlar, seviye, 
         </span>
       ) : etiketli ? <LevelLabel seviye={etiketli} marka={etiketli === 'seri' || etiketli === 'model' || etiketli === 'urun-ailesi' ? marka : undefined} metin={metin} dil={dil} /> : null}
       <h1 style={{ margin: 0, display: seviye === 'urunler' ? 'flex' : undefined, alignItems: 'center', gap: '0.28em', fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--size-h1-mobil)' : (baslikBoy || 'var(--size-h1)'), fontWeight: 'var(--weight-h1)', letterSpacing: '-0.03em', lineHeight: 1.02, color: 'hsl(var(--text-strong))', textWrap: 'balance' }}>
-        {seviye === 'urunler' ? <LevelIcon seviye="urunler" boyut="0.82em" /> : null}
+        {seviye === 'urunler' ? <LevelIcon seviye="urunler" style={{ width: '0.82em', height: '0.82em' }} /> : null}
         {baslikIcerik ?? baslik}
       </h1>
       {altSatir ? (
