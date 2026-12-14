@@ -14,10 +14,16 @@ const sayiMi = (x: Sayisal): boolean => x != null && x !== '' && Number.isFinite
 /** Fiyatlı satırın fiyatı ve miktarı sayı mı (alan kuralı geçersizi sessizce 0 sayar; ekranda saklanmaz). */
 const kalemGecerli = (k: BelgeKalemi): boolean => sayiMi(k.fiyat) && sayiMi(k.miktar)
 
+/** Tevkifat oranı boş ya da 0..1 arası olmalı (alan kuralı okunamayanı sessizce 0, "70"i 70 kat sayar). */
+const tevkifatGecerli = (k: BelgeKalemi): boolean => {
+  const oran = Number(k.tevkifat ?? 0)
+  return oran >= 0 && oran <= 1
+}
+
 /** Toplama giren satırlardan biri geçersizse bütün toplamlar NaN olur (yazımda tire). */
 export function belgeToplami(kalemler: readonly BelgeKalemi[]): BelgeToplami {
   const T = toplam({ satirlar: kalemler })
-  if (kalemler.every((k) => !toplamda(k) || kalemGecerli(k))) return T
+  if (kalemler.every((k) => !toplamda(k) || (kalemGecerli(k) && tevkifatGecerli(k)))) return T
   const kdvOran = Object.fromEntries(Object.keys(T.kdvOran).map((oran) => [oran, NaN]))
   return { brut: NaN, iskonto: NaN, net: NaN, kdv: NaN, tevkifat: NaN, genel: NaN, kdvOran }
 }
@@ -33,6 +39,32 @@ export function tarihYaz(x: string | undefined | null, yerel = 'tr-TR'): string 
   const d = new Date(String(x).slice(0, 10) + 'T00:00:00Z')
   return Number.isNaN(d.getTime()) ? String(x) : d.toLocaleDateString(yerel, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
+
+/** Yerel verilmezse belge dilinden seçilir (İngilizce belgede tarih ve sayı da İngilizce). */
+export const yerelSec = (dil: 'tr' | 'en', yerel?: string): string => yerel ?? (dil === 'en' ? 'en-GB' : 'tr-TR')
+
+/** Uzun tarih; saat de verilmişse İstanbul saatiyle eklenir. */
+export function tarihSaatYaz(x: string | undefined | null, yerel = 'tr-TR'): string {
+  if (!x) return '—'
+  if (String(x).length <= 10) return tarihYaz(x, yerel)
+  const d = new Date(x)
+  if (Number.isNaN(d.getTime())) return String(x)
+  const gun = d.toLocaleDateString(yerel, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' })
+  return gun + ', ' + d.toLocaleTimeString(yerel, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })
+}
+
+/** Miktar (en çok üç ondalık); sayı değilse tire. */
+export const miktarSayi = (n: number, yerel = 'tr-TR'): string => (Number.isFinite(n) ? new Intl.NumberFormat(yerel, { maximumFractionDigits: 3 }).format(n) : EKSIK)
+
+/** Kısa (sayısal) tarih; boşsa boş, okunamazsa olduğu gibi. */
+export function kisaTarihYaz(x: string | undefined | null, yerel = 'tr-TR'): string {
+  if (!x) return ''
+  const d = new Date(String(x).slice(0, 10) + 'T00:00:00Z')
+  return Number.isNaN(d.getTime()) ? String(x) : d.toLocaleDateString(yerel, { timeZone: 'UTC' })
+}
+
+/** Kuruş tamsayı; boş 0, sayı olmayan NaN (yazımda tire). */
+export const kurusOku = (x: Sayisal): number => (x == null || x === '' ? 0 : sayiMi(x) ? kurus(x) : NaN)
 
 export function iskontoYaz(isk: readonly Sayisal[] | null | undefined): string {
   return (isk ?? []).filter((x) => Number(x)).map((x) => '%' + x).join(' + ') || '—'
@@ -61,7 +93,7 @@ export function toplamSatirlari(
     { ad: M(adlar.ara), tutar: kurusYaz(T.brut, yerel) },
     ...(T.iskonto ? [{ ad: M('bg.iskonto'), tutar: '− ' + kurusYaz(T.iskonto, yerel) }, { ad: M('bg.net'), tutar: kurusYaz(T.net, yerel) }] : []),
     ...oranlar.map((oran) => ({ ad: M(adlar.kdv, { oran }), tutar: kurusYaz(T.kdvOran[oran] ?? 0, yerel) })),
-    ...(T.tevkifat ? [{ ad: M('bg.tevkifat'), tutar: '− ' + kurusYaz(T.tevkifat, yerel) }] : []),
+    ...(T.tevkifat !== 0 ? [{ ad: M('bg.tevkifat'), tutar: '− ' + kurusYaz(T.tevkifat, yerel) }] : []),
   ]
 }
 
@@ -141,6 +173,9 @@ export function kosulSatirlari(kosullar: readonly Kosul[] | undefined, M: BelgeM
       return { ad: anahtar ? M(anahtar) : ad, metin: k.metin }
     })
 }
+
+/** Kartlı ödeme mi: ödeme metninde "kart" sözcüğü ("Kartal Şubesi" sayılmaz). */
+export const kartliMi = (odeme: string | undefined): boolean => /(^|[^\p{L}])(kart([ıiI]\p{L}*|la)?|card)([^\p{L}]|$)/iu.test(odeme ?? '')
 
 /** Belgenin para birimindeki hesaplar (para verilmeyen hesap her belgede görünür). */
 export function bankaSatirlari(banka: readonly BankaHesabi[] | undefined, para: string): string[] {

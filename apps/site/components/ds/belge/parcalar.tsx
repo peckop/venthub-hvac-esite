@@ -9,9 +9,9 @@ export interface Hucre {
   sinif?: 'mono' | 'kalin' | 'orta'
 }
 
-export function BilgiSeridi({ hucreler }: { hucreler: Hucre[] }) {
+export function BilgiSeridi({ hucreler, sutun }: { hucreler: Hucre[]; sutun?: 3 }) {
   return (
-    <div className="vh-bc-serit">
+    <div className={'vh-bc-serit' + (sutun ? ' vh-bc-serit-3' : '')}>
       {hucreler.map((h) => (
         <div key={h.ad} className="vh-bc-sutun">
           <div className="vh-bc-et">{h.ad}</div>
@@ -56,10 +56,17 @@ export interface TabloSatiri {
 }
 
 /** Başlık her basılı sayfada tekrarlanır, satır sayfaya bölünmez (belge-cikti.css). */
-export function KalemTablosu({ kolonlar, satirlar }: { kolonlar: Kolon[]; satirlar: TabloSatiri[] }) {
+export function KalemTablosu({ kolonlar, satirlar, ustBaslik, sik, bosSatir }: { kolonlar: Kolon[]; satirlar: TabloSatiri[]; ustBaslik?: string; sik?: boolean; bosSatir?: boolean }) {
   return (
-    <table className="vh-bc-kalemler">
+    <table className={'vh-bc-kalemler' + (sik ? ' vh-bc-sik' : '') + (bosSatir ? ' vh-bc-doldurulacak' : '')}>
       <thead>
+        {ustBaslik ? (
+          <tr className="vh-bc-ust-baslik">
+            <th colSpan={kolonlar.length} scope="colgroup">
+              {ustBaslik}
+            </th>
+          </tr>
+        ) : null}
         <tr>
           {kolonlar.map((k) => (
             <th key={k.ad} scope="col" className={k.sag ? 'vh-bc-sag' : undefined} style={k.genislik ? { width: k.genislik } : undefined}>
@@ -93,9 +100,10 @@ export function KalemTablosu({ kolonlar, satirlar }: { kolonlar: Kolon[]; satirl
   )
 }
 
-export function ToplamBlogu({ satirlar, genelAd, genel, yerel, not, genis }: { satirlar: ToplamSatiri[]; genelAd: string; genel: string; yerel?: ToplamSatiri; not?: string; genis?: boolean }) {
+export function ToplamBlogu({ satirlar, genelAd, genel, yerel, not, genis, sol }: { satirlar: ToplamSatiri[]; genelAd: string; genel: string; yerel?: ToplamSatiri; not?: string; genis?: boolean; sol?: React.ReactNode }) {
   return (
-    <div className="vh-bc-toplam">
+    <div className={'vh-bc-toplam' + (sol ? ' vh-bc-toplam-iki' : '')}>
+      {sol ? <div className="vh-bc-toplam-sol">{sol}</div> : null}
       <div className={'vh-bc-toplam-kutu' + (genis ? ' vh-bc-toplam-genis' : '')}>
         {satirlar.map((t) => (
           <div key={t.ad} className="vh-bc-toplam-satir">
@@ -138,4 +146,42 @@ export function KosulListesi({ baslik, satirlar }: { baslik: string; satirlar: K
 
 export function ImzaCizgisi({ metin }: { metin: string }) {
   return <div className="vh-bc-imza-cizgi">{metin}</div>
+}
+
+export interface ImzaKutusu {
+  baslik: React.ReactNode
+  aciklama?: React.ReactNode
+  cizgi: string
+}
+
+/** Satınalma belgelerinde etiket ve değer ızgarası; boş değerli satır basılmaz. */
+export function SatirIzgara({ satirlar }: { satirlar: ReadonlyArray<readonly [string, React.ReactNode]> }) {
+  return (
+    <div className="vh-bc-satir">
+      {satirlar
+        .filter(([, d]) => d !== undefined && d !== '')
+        .map(([ad, d]) => (
+          <React.Fragment key={ad}>
+            <div>{ad}</div>
+            <div>{d}</div>
+          </React.Fragment>
+        ))}
+    </div>
+  )
+}
+
+/** Yan yana iki imza kartı (makbuz, mutabakat, fiş belgeleri). */
+export function ImzaKutulari({ kutular }: { kutular: readonly ImzaKutusu[] }) {
+  return (
+    <div className="vh-bc-imza-ikili">
+      {kutular.map((k, i) => (
+        <div key={i} className="vh-bc-imza-kart vh-bc-imza-esit">
+          <div className="vh-bc-et">{k.baslik}</div>
+          {k.aciklama ? <div className="vh-bc-soluk">{k.aciklama}</div> : null}
+          <div className="vh-bc-esnek" />
+          <ImzaCizgisi metin={k.cizgi} />
+        </div>
+      ))}
+    </div>
+  )
 }
