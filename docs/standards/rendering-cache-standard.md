@@ -484,10 +484,12 @@ URN-195 `kademe`, `sss` ve `vitrin-ayari`, URN-197 iki `yasal` satırını ekled
 | `liste` | `aileUygulamaAlanlariYukle(aileId)` (327) | `aileUygulamaAlanlari` → `katalog_aile_uygulama`, `uygulama_alani` | `liste(uygulama)`, tr+en | yukarıdaki satırla aynı |
 
 **Yasal metin SÜRÜM KURALI (URN-197, OPS onayı; tek uygulama `lib/services/katalog/yasal.ts` `yururluktekiSurum`, kapı `yasal.test.ts`):** aynı yasal kod için
-gösterilen sürüm, `durum = 'yayinda'` sürümler içinde `yururluk <= bugün` olan EN YENİ yürürlüklü sürümdür; `yururluk = null` sürüm yürürlükte sayılır ama
-tarihli yürürlükteki sürümün her zaman arkasına düşer (hepsi null ise ya da aynı gün birden çok sürüm varsa en yeni `surum`, doğal sayısal sıra: 1.10 > 1.9; sayısal olarak eşit etiketlerde,
+gösterilen sürüm, `durum = 'yayinda'` sürümler içinde `yururluk <= bugün` olan EN YENİ yürürlüklü sürümdür; `yururluk = null` olan sürüm
+(OPS kararı c) aday DEĞİLDİR ve hiç gösterilmez: tek başına da, tarihli sürümle birlikte de, sürüm numarası ne olursa olsun (yürürlük tarihi yazılı değilse
+yürürlükte sayılmaz); aynı gün birden çok sürüm varsa en yeni `surum` seçilir (doğal sayısal sıra: 1.10 > 1.9; sayısal olarak eşit etiketlerde,
 1.1 ve 1.01, ham dizgi sırası bakar ve büyük dizgi yenidir: sonuç satır sırasına bağlı değildir);
-yürürlükte hiç sürüm yoksa (yalnız gelecek tarihli ya da hiç kayıt) servis ve yükleyici `null` verir, sayfa notFound'a düşer, boş metin dönmez. "Bugün"
+yürürlükte tarihli sürüm yoksa (yalnız gelecek tarihli, yalnız tarihsiz ya da hiç kayıt) servis ve yükleyici `null` verir, sayfa notFound'a düşer, boş metin dönmez;
+liste (`yasalMetinleri`) yalnız tarihsiz sürümü olan kodu dışarıda bırakır. Süzgeç bellekte, `yururluktekiSurum`da tek yerdedir (sorguya tekrarlanmaz). "Bugün"
 `Europe/Istanbul` takvim günüdür (UTC+3; yürürlük günü gece 00:00 İstanbul'da başlar). **Tarih bayatlığı:** gün dönünce veritabanında olay yoktur, webhook onu
 düşüremez; bu yüzden yükleyicinin önbellek anahtarına GÜN girer (gün dönünce yeni anahtar, yeni okuma). Önbelleğin KENDİSİ bu yüzden bayatlamaz; **sayfanın ISR
 çıktısı** bayatlayabilir (gün dönünce sayfa en geç kendi `revalidate` penceresi kadar eski sürümü sunar): yasal sayfa sahibi (Dalga 3) pencereyi bilerek seçer.
