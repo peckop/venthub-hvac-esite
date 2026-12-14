@@ -23,6 +23,11 @@ name: Gercek Postgres davranis testleri — siparis monoton tetigi + yetki (Y4/Y
 # ZORUNLU KIP: `VENTHUB_TEST_PG_ZORUNLU=1` — veritabani adresi yoksa test KIRMIZIDIR; normal
 # test paketinde (adres yok) kol gorunur bicimde ATLANIR, atlanmis kol yesil degildir.
 #
+# INV-ERP1A-PG-1 (ALT-276 · ERP-1a): ucuncu adim ayni servisi kullanir. ERP-1a yetki ve ayar migration'ini taban + onsoz
+# ustune OLDUGU GIBI uygular, scripts/db/checks/erp1a_yetki.sql golge betigini (K1-K11) kosar ("IHLAL 0"), migration'in
+# ikinci uygulamasini ve bilerek bozulmus kopyalarin kirmizi verdigini olcer. Test: src/__tests__/conformance/erp1a-yetki-pg.test.ts
+# Test kendi gecici veritabanlarini acar ("golge" adli; betik bunu ister) ve siler; servisin ana veritabanina yazmaz.
+#
 # Sir YOK: servis yalniz bu isin icinde yasar, prod'a baglanmaz. Parola koşucuya ozel ve gecicidir.
 # ---------------------------------------------------------------------------
 
@@ -33,6 +38,10 @@ on:
       - 'supabase/functions/_shared/siparis_gecis.ts'
       - 'src/__tests__/conformance/siparis-monoton-tetik-pg.test.ts'
       - 'src/__tests__/conformance/yetki-davranis-pg.test.ts'
+      - 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
+      - 'scripts/db/checks/erp1a_yetki.sql'
+      - 'supabase/baselines/00_golge_onsoz.sql'
+      - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
   push:
     branches: [master]
@@ -41,6 +50,10 @@ on:
       - 'supabase/functions/_shared/siparis_gecis.ts'
       - 'src/__tests__/conformance/siparis-monoton-tetik-pg.test.ts'
       - 'src/__tests__/conformance/yetki-davranis-pg.test.ts'
+      - 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
+      - 'scripts/db/checks/erp1a_yetki.sql'
+      - 'supabase/baselines/00_golge_onsoz.sql'
+      - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
   workflow_dispatch:
 
@@ -56,8 +69,8 @@ jobs:
   tetik-pg:
     name: Davranis testleri (postgres:16)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # Iki adim da zorunlu kipte kosar; adres tek yerde durur (ikinci test bu adresi yalniz
+    timeout-minutes: 15
+    # Uc adim da zorunlu kipte kosar; adres tek yerde durur (ikinci test bu adresi yalniz
     # "gercek veritabani degil" korumasi ve create database icin kullanir, icine yazmaz).
     env:
       VENTHUB_TEST_PG_URL: postgres://postgres:postgres@localhost:5432/vh_tetik_test
@@ -101,3 +114,8 @@ jobs:
       - name: Yetki davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/yetki-davranis-pg.test.ts
+
+      # ERP-1a (ALT-276): onceki adimlar kirmizi olsa da kosar; migration + golge betigi + bozulmus kopya sabotajlari.
+      - name: ERP-1a yetki ve ayar davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/erp1a-yetki-pg.test.ts
