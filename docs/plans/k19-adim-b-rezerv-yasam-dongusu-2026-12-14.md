@@ -36,17 +36,21 @@ Durum: **taslak; ayrı çürütme turu ve OPS onayı bekliyor.** Kural metni sta
 2. **Rezerv tam adettir ve kendiliğinden düşmez (OPS-733).** Ön ödemeli (kapora) siparişte de rezerv sipariş satırının tam adedidir
    (stok tutarla orantılanmaz). Hiçbir rezerv süre dolumuyla düşmez; otomatik iptal ya da iade yoktur. `bitis` alanı varsa yalnız
    bilgidir (bakiye vadesi hatırlatması), durum değiştirmez. Rezervi yalnız iptal, iade ve sevk değiştirir.
-2a. **Ön ödeme oranı veri modelindedir (OPS-733).** Ürün türü başına `on_odeme_orani` alanı (yüzde, 0-100, kiracı başına; varsayılan
-   100 = peşin). Sipariş açılırken oran sipariş satırına kopyalanır (sonradan oran değişirse açık sipariş etkilenmez). Hangi tabloya
-   (ürün türü/kategori ya da katalog ailesi) gireceği KATALOG ve Satış ile belirlenir.
+2a. **Ön ödeme oranı ve bekleme süresi kiracı ayarıdır (OPS-733, OPS sahiplik kararı).** ERP-1a `firma_ayar` tablosunda (OPS-718)
+   yeni alan `siparis` (jsonb): `on_odeme_orani` = ürün türü → yüzde (0-100; eşlemede olmayan tür 100 = peşin) ve
+   `bekleme_is_gunu` (OPS-734, varsayılan 2). Katalog tablosuna kolon eklenmez: katalog kiracılar arası ortaktır, oran firmaya özeldir.
+   Ürün türü listesi katalogdan gelir. Yazma: `satis` modülünde `ayar` eylemi (bugün yalnız super_admin ve admin taşır); ayar ekranı
+   ADMIN'in; Satış yalnız okur. Bu, `firma_ayar_alan_ck` kümesine `siparis` eklenmesini ve biçim kısıtını ister (ERP-2 migration'ı).
+   Sipariş açılırken oran sipariş satırına kopyalanır (sonradan oran değişirse açık sipariş etkilenmez). STS-29'dan önce hazır olmalı.
 2b. **Sevk öncesi bakiye kapısı (OPS-733).** İrsaliye (madde 5) yazılmadan önce siparişin kalan bakiyesi 0 olmalıdır; değilse sevk
    veritabanı katında reddedilir. İstisna: yetkili kişinin o sipariş için verdiği **"açık hesapla gönder"** onayı. Onay ayrı bir kayıttır
-   (sipariş, onaylayan kullanıcı, zaman, gerekçe; değiştirilemez, denetim izine yazılır) ve yalnız ERP-1a yetki kararındaki ilgili
-   eylemi taşıyan rol verebilir. Onay sevk kapısını yalnız o sipariş için açar.
+   (sipariş, onaylayan kullanıcı, zaman, gerekçe; değiştirilemez, denetim izine yazılır). Yetki: ERP-1a modelinde `satis` modülünde
+   `onayla` eylemi (OPS: rol adı ALTYAPI seçer). Bugün sistem rollerinden super_admin (firma sahibi) ve admin taşır; `sales` rolü
+   taşımaz. Firma bir "satış yöneticisi" firma rolü açıp `satis` + `onayla` verebilir. Onay sevk kapısını yalnız o sipariş için açar.
 3. **Ödeme öncesi red (OPS-732).** Hold yoktur. Kullanılabilir miktar (fiziki − aktif rezerv) sepet onayında ve ödeme isteğinden hemen
    önce kontrol edilir; yetmezse sipariş açılmaz. Bu kontrol yarışı kapatmaz (iki müşteri aynı anda geçebilir); kapatan madde 4'tür.
 4. **Ödeme sonrası yetersizlik (OPS-734).** Ödeme alınmışsa rezerv **koşulsuz** yazılır; kullanılabilir miktarı aşan kısım `bekleyen`
-   olarak işaretlenir (stok.ts `bekleyen = rezerve − ayrılan`), alarm üretilir. Süre kiracı ayarıdır (`stok_bekleme_is_gunu`,
+   olarak işaretlenir (stok.ts `bekleyen = rezerve − ayrılan`), alarm üretilir. Süre kiracı ayarıdır (`firma_ayar.siparis.bekleme_is_gunu`, madde 2a;
    varsayılan 2); süre dolunca karar ekranı açılır (mal gelişi ya da iade), otomatik para iadesi yapılmaz. `bekleyen` sipariş durumu
    değil bayraktır (`venthub_orders_status_check` ve monoton tetik haritası değişmez).
 5. **Sevk tek olaydır.** Çıkış yalnız irsaliye (sevk belgesi) satırıyla yazılır: rezerv `kullanildi`, `stok_hareket` `cikis`
@@ -81,7 +85,7 @@ Durum: **taslak; ayrı çürütme turu ve OPS onayı bekliyor.** Kural metni sta
 ## 5. Uygulama dilimleri (her biri taslak PR, migration'lılar Recep sözüyle)
 
 1. ERP-2 stok tabloları: `depo`, `stok_hareket`, `stok_rezervasyon` (kısmi tüketim alanı), `stok_sayim`; özet tetiği (`stok_hareket`
-   etiketini kurar, Adım A kapısı); `>= 0` CHECK; tekrarsızlık kısıtları; kiracı ayarı `stok_bekleme_is_gunu`.
+   etiketini kurar, Adım A kapısı); `>= 0` CHECK; tekrarsızlık kısıtları; `firma_ayar` alanı `siparis` (on_odeme_orani, bekleme_is_gunu).
 2. Rezerv RPC'si (ödeme geçişi ve ERP onayı, aynı işlem) + `bekleyen` bayrağı + alarm; ödeme kimliği tekil kısıtı.
 3. Sevk (irsaliye) ve mal iade kabulü yazıcıları; sevk öncesi bakiye kapısı ve "açık hesapla gönder" onay kaydı; iptal yolunun
    para iadesi kuralı. Ön ödeme oranı alanı (`on_odeme_orani`) ve sipariş satırına kopyası.
@@ -92,9 +96,10 @@ iadesi (hareket yok), takipsiz ürün.
 
 ## 6. Açık
 
-- `on_odeme_orani` alanının yeri (ürün türü tablosu) ve "açık hesapla gönder" onayını verecek rol/eylem adı (ERP-1a yetki matrisi).
-- Kısmi ödeme durumu: bugün `payment_status` sözlüğünde ve monoton tetikte ön ödeme/kısmi ödeme durumu yok; ikinci tahsilat
-  `iyzico-callback`'te tekrar sayılıyor (ALT-302 Ö3). Bakiye tahsilatının modeli Satış ile yazılır.
+- Tahsilat modeli (OPS kararı: Satış ile birlikte): bir sipariş birden çok tahsilat taşır (ön ödeme + bakiye). Her tahsilat
+  `(tenant_id, odeme_saglayici, payment_id)` tekil anahtarıyla aynı sipariş kaydına bağlanır; ikinci tahsilatın callback'te "tekrar"
+  sayılması kusurdur ve bu anahtarla çözülür (madde 7 ile aynı yer). Bakiye = sipariş toplamı − Σ başarılı tahsilat. Bugün
+  `payment_status` sözlüğünde ve monoton tetikte kısmi ödeme durumu yok (ALT-302 Ö3); ayrıntı Satış ile yazılır.
 - ERP onaylı sipariş belgesinin tablo adı ve onay olayı ERP-2/ERP-3 planına bağlı.
 - `stok.ts` (ADMIN) kısmi tüketim ve `kullanildi → aktif` geri dönüşü için genişler; ADMIN bu hafta kapalı, OPS'a yazılır.
 
