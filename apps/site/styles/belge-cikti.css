@@ -137,6 +137,18 @@
 .vh-bc .vh-bc-bos-notu { padding-top: 7px; text-align: right; }
 .vh-bc .vh-bc-not-satiri { padding-top: 20px; }
 
+/* Servis iş emri, sevk irsaliyesi ve uygunsuzluk raporu */
+.vh-bc .vh-bc-bolum-blok { display: flex; flex-direction: column; gap: 10px; padding: 20px 0; border-bottom: 1px solid hsl(var(--border-hairline)); break-inside: avoid; }
+.vh-bc .vh-bc-bolum-blok.vh-bc-bolum-blok-son { padding-bottom: 0; border-bottom: 0; }
+.vh-bc .vh-bc-kosul-izgara.vh-bc-servis-izgara { font-size: 14px; line-height: 1.5; }
+.vh-bc .vh-bc-bos-kutu { height: 72px; border: 1px solid hsl(var(--border-hairline)); border-radius: var(--radius-kart); }
+.vh-bc .vh-bc-mono-etiket .vh-bc-et { font-family: var(--font-mono); }
+.vh-bc .vh-bc-tasima { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; }
+.vh-bc .vh-bc-kare { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin-top: 6px; }
+.vh-bc .vh-bc-kare svg { width: 100%; height: 100%; fill: hsl(var(--text-strong)); }
+.vh-bc .vh-bc-kare-bos { border: 1px solid hsl(var(--border-hairline)); font-family: var(--font-mono); font-size: 13.33px; line-height: 1.3; text-align: center; color: hsl(var(--text-body)); }
+.vh-bc .vh-bc-kutucuk.vh-bc-kutucuk-isaret { display: flex; align-items: center; justify-content: center; width: 13px; height: 13px; font-size: 12px; line-height: 1; font-weight: 700; color: hsl(var(--primary-navy)); }
+
 @media print {
   .vh-bc { orphans: 3; widows: 3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .vh-bc .vh-bc-kagit { width: auto; margin: 0; padding: 0 var(--vh-bc-kenar); box-shadow: none; border-radius: 0; }
