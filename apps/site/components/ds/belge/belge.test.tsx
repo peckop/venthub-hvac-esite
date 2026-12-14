@@ -4,7 +4,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { sozluk } from '@/i18n'
-import { iskontoYaz, tarihYaz, toplamSatirlari, tutarYaz, kurusYaz, yaziylaTutar, belgeToplami } from './hesap'
+import { fiyatYaz, miktarYaz, iskontoYaz, tarihYaz, toplamSatirlari, tutarYaz, kurusYaz, yaziylaTutar, belgeToplami } from './hesap'
 import { BELGE_SOZLUK_KARSILIGI, belgeM, belgeMetni } from './metin'
 import { BelgeBaslik } from './BelgeKabugu'
 import { Proforma, type ProformaVeri } from './Proforma'
@@ -234,6 +234,78 @@ describe('Sipariş Onayı v2', () => {
     const banka = render(<SiparisOnayi veri={{ ...SIPARIS, satici: { ...SATICI, banka: [hesap] } }} metin={METIN} />)
     expect(metinsiz(banka.container)).toContain('Örnek Banka · TR00 0000 · TRY')
     expect(metinsiz(banka.container)).not.toContain('IBAN eksik')
+  })
+})
+
+describe('onarım: Proforma satır işaretleri ve toplam (PR 2977)', () => {
+  const kalemler: ProformaVeri['kalemler'] = [
+    { ad: 'Fiyatlı', miktar: 2, fiyat: 100, isk: [10], kdv: 20, tevkifat: 0.5 },
+    { ad: 'Ek seçenek', miktar: 1, fiyat: 50, kdv: 20, opsiyonel: true },
+    { ad: 'Montaj', miktar: 1, fiyat: 999, kdv: 20, bedel: 'dahil' },
+  ]
+
+  it('opsiyonel işaretli, dahil satır fiyatsız, iskonto ve tevkifat toplamda görünür', () => {
+    const { container } = render(<Proforma veri={{ ...PROFORMA, kalemler }} metin={METIN} />)
+    const satirlar = [...container.querySelectorAll('.vh-bc-kalemler tbody tr')].map(metinsiz)
+    expect(satirlar[0]).toContain('%10')
+    expect(satirlar[0]).toContain('180,00')
+    expect(satirlar[1]).toContain('Opsiyonel')
+    expect(satirlar[2]).toContain('Dahil')
+    expect(satirlar[2]).not.toContain('999')
+    const t = metinsiz(container)
+    expect(t).toContain('Mal / hizmet toplamı200,00İskonto− 20,00Net180,00Hesaplanan KDV %2036,00KDV tevkifatı− 18,00')
+    expect(t).toContain('Ödenecek tutar198,00')
+    expect(container.querySelectorAll('thead th')).toHaveLength(8)
+    bosYok(container)
+  })
+
+  it('kargo yalnız metindir, toplama girmez; tutar verilirse görünür tire', () => {
+    const tutarli = render(<Proforma veri={{ ...PROFORMA, kargo: '250,00 TL' }} metin={METIN} />)
+    expect(metinsiz(tutarli.container)).toContain('Kargo—Ödenecek tutar361,80')
+  })
+})
+
+describe('onarım: geçersiz tutar sessizce 0,00 basılmaz', () => {
+  it('yazım işlevleri tire döner', () => {
+    expect(tutarYaz(Number.NaN)).toBe('—')
+    expect(fiyatYaz('abc')).toBe('—')
+    expect(fiyatYaz(Number.NaN)).toBe('—')
+    expect(fiyatYaz(undefined)).toBe('—')
+    expect(fiyatYaz(0)).toBe('0,00')
+    expect(miktarYaz(Number.NaN, 'adet')).toBe('—')
+    expect(yaziylaTutar(Number.NaN)).toEqual({ lira: '—', kurus: '' })
+  })
+
+  it('geçersiz fiyatlı satır ve ona bağlı toplamlar tire basar', () => {
+    const veri = { ...PROFORMA, kalemler: [{ ad: 'Bozuk', miktar: 1, fiyat: Number.NaN, kdv: 20 }, KALEMLER[0]!] }
+    const { container } = render(<Proforma veri={veri} metin={METIN} />)
+    expect(metinsiz(container.querySelector('.vh-bc-kalemler tbody tr')!)).not.toContain('0,00')
+    expect(metinsiz(container)).toContain('Ödenecek tutar—')
+  })
+})
+
+describe('onarım: kartlı ödeme ve koşul adları', () => {
+  it.each(['Kredi kartı ile ödendi', 'KART (3D)', 'Credit card'])('bayraksız "%s" ödeme metninde banka basılmaz', (odeme) => {
+    const hesap = { banka: 'Örnek Banka', iban: 'TR00 0000', para: 'TRY' }
+    const { container } = render(<SiparisOnayi veri={{ ...SIPARIS, odeme, satici: { ...SATICI, banka: [hesap] } }} metin={METIN} />)
+    expect(metinsiz(container)).not.toContain('TR00 0000')
+    expect(metinsiz(container)).not.toContain('IBAN eksik')
+  })
+
+  const kosullar = [
+    { ad: 'odeme', metin: 'Peşin' },
+    { ad: '', tur: 'kur_esasi', metin: 'Sabit' },
+    { ad: 'Özel koşul', metin: 'Aynen' },
+  ]
+
+  it.each([
+    ['Teklif v3', <TeklifV3 key="3" veri={{ ...TEKLIF3, kosullar }} metin={METIN} />],
+    ['Sipariş Onayı', <SiparisOnayi key="s" veri={{ ...SIPARIS, kosullar }} metin={METIN} />],
+  ])('%s: anahtar adlı koşul etikete çevrilir', (_ad, belge) => {
+    const t = metinsiz(render(belge).container)
+    expect(t).toContain('ÖdemePeşin')
+    expect(t).toContain('Kur esasıSabit')
+    expect(t).toContain('Özel koşulAynen')
   })
 })
 

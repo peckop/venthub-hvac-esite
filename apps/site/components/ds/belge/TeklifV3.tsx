@@ -5,7 +5,7 @@
 import React from 'react'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { bankaSatirlari, bedelAdi, belgeNoYaz, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, tutarYaz, vergiSatiri, yerelKarsilik } from './hesap'
+import { bankaSatirlari, bedelAdi, belgeNoYaz, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kosulSatirlari, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, tutarYaz, vergiSatiri, yerelKarsilik } from './hesap'
 import { belgeM, type BelgeAnahtar, type BelgeM, type BelgeMetni } from './metin'
 import { BilgiSeridi, Blok, BolumBasligi, ImzaCizgisi, KalemTablosu, KosulListesi, ToplamBlogu } from './parcalar'
 import type { BelgeAlicisi, BelgeKalemi, BelgeSaticisi, Kosul } from './tipler'
@@ -86,7 +86,7 @@ export function teklifOrtak(v: TeklifVeri, M: BelgeM, yerel: string) {
     genel: kurusYaz(T.genel, yerel) + (v.para !== 'TRY' ? ' ' + v.para : ''),
     kosullar: [
       ...(v.teslimSekli ? [{ ad: M('bg.teslim-sekli'), metin: v.teslimSekli }] : []),
-      ...(v.kosullar ?? []).filter((k) => k.metin.trim()),
+      ...kosulSatirlari(v.kosullar, M),
       ...bankaSatirlari(v.satici.banka, v.para).map((metin, i) => ({ ad: i ? '' : M('bg.banka'), metin })),
     ] satisfies Kosul[],
     imzaAd: [v.imza?.ad, v.imza?.unvan].filter(Boolean).join(' · '),

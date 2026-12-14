@@ -1,8 +1,11 @@
-/** Proforma v2: tek taraflı bildirim; iskonto ve tevkifat yoktur (kaynak belgede de yok). */
+/**
+ * Proforma v2: tek taraflı bildirim. Satır işaretleme ve toplam satırları Teklif ile ortaktır: alternatif, opsiyonel
+ * ve fiyatsız satır işaretlenir; iskonto ve tevkifat varsa toplam bloğunda görünür (kaynak örnekte ikisi de yoktur).
+ */
 import React from 'react'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { belgeToplami, fiyatYaz, kalemNetYaz, kurusYaz, miktarYaz, tarihYaz, vergiSatiri } from './hesap'
+import { bedelAdi, belgeToplami, EKSIK, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, vergiSatiri } from './hesap'
 import { belgeM, type BelgeMetni } from './metin'
 import { BilgiSeridi, Blok, BolumBasligi, ImzaCizgisi, KalemTablosu, KosulListesi, ToplamBlogu } from './parcalar'
 import type { BelgeAlicisi, BelgeKalemi, BelgeSaticisi } from './tipler'
@@ -16,8 +19,8 @@ export interface ProformaVeri {
   alici: BelgeAlicisi
   teslimAdresi?: string
   dayanakTeklif?: string
-  kalemler: ReadonlyArray<Omit<BelgeKalemi, 'isk' | 'tevkifat'>>
-  /** Kargo satırının metni ("Alıcıya ait" ya da tutar); verilmezse satır yok. */
+  kalemler: readonly BelgeKalemi[]
+  /** Yalnız metin ("Alıcıya ait"); toplama girmez, rakam içerirse tire basılır. Tutarlı kargo kalem satırı olur. */
   kargo?: string
   gecerlilik?: string
   odemeMetni?: string
@@ -36,7 +39,8 @@ export interface ProformaProps {
 export function Proforma({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: ProformaProps) {
   const M = belgeM(metin)
   const T = belgeToplami(v.kalemler)
-  const oranlar = Object.keys(T.kdvOran).sort((a, b) => Number(a) - Number(b))
+  const iskontoVar = v.kalemler.some((k) => (k.isk ?? []).some((x) => Number(x)))
+  const kargo = v.kargo && /\d/.test(v.kargo) ? EKSIK : v.kargo
   const kosullar = [
     { ad: M('bg.gecerlilik'), metin: v.gecerlilik ?? '' },
     { ad: M('bg.odeme'), metin: v.odemeMetni ?? '' },
@@ -91,27 +95,35 @@ export function Proforma({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: Profor
           { ad: M('bg.mal-hizmet') },
           { ad: M('bg.adet'), genislik: '7%', sag: true },
           { ad: M('bg.birim'), genislik: '13%', sag: true, sinif: 'vh-bc-nowrap' },
+          ...(iskontoVar ? [{ ad: M('bg.iskonto-kisa'), genislik: '7%', sag: true, sinif: 'vh-bc-soluk' }] : []),
           { ad: M('bg.kdv'), genislik: '7%', sag: true, sinif: 'vh-bc-soluk' },
           { ad: M('bg.tutar'), genislik: '14%', sag: true, sinif: 'vh-bc-toplam-hucre' },
         ]}
-        satirlar={v.kalemler.map((k, i) => ({
-          anahtar: String(k.no ?? i + 1),
-          hucreler: [
-            k.no ?? i + 1,
-            k.kod,
-            k.ad,
-            miktarYaz(k.miktar, k.birim, yerel),
-            fiyatYaz(k.fiyat, yerel),
-            '%' + k.kdv,
-            kalemNetYaz(k, yerel),
-          ],
-        }))}
+        satirlar={v.kalemler.map((k, i) => {
+          const fiyatsiz = (k.bedel || 'fiyatli') !== 'fiyatli'
+          const not = kalemNotu(k, M)
+          return {
+            anahtar: String(k.no ?? i + 1),
+            hucreler: [
+              k.no ?? i + 1,
+              k.kod,
+              <React.Fragment key="ad">
+                <div>{k.ad}</div>
+                {not ? <div className="vh-bc-soluk vh-bc-kalem-not">{not}</div> : null}
+              </React.Fragment>,
+              miktarYaz(k.miktar, k.birim, yerel),
+              fiyatsiz ? '–' : fiyatYaz(k.fiyat, yerel),
+              ...(iskontoVar ? [fiyatsiz ? '–' : iskontoYaz(k.isk)] : []),
+              '%' + k.kdv,
+              fiyatsiz ? bedelAdi(k.bedel!, M) : kalemNetYaz(k, yerel),
+            ],
+          }
+        })}
       />
       <ToplamBlogu
         satirlar={[
-          { ad: M('bg.mal-toplami'), tutar: kurusYaz(T.net, yerel) },
-          ...oranlar.map((oran) => ({ ad: M('bg.hesaplanan-kdv', { oran }), tutar: kurusYaz(T.kdvOran[oran] ?? 0, yerel) })),
-          ...(v.kargo ? [{ ad: M('bg.kargo'), tutar: v.kargo }] : []),
+          ...toplamSatirlari(T, M, yerel, { ara: 'bg.mal-toplami', kdv: 'bg.hesaplanan-kdv' }),
+          ...(kargo ? [{ ad: M('bg.kargo'), tutar: kargo }] : []),
         ]}
         genelAd={M('bg.odenecek')}
         genel={kurusYaz(T.genel, yerel)}

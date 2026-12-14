@@ -53,6 +53,9 @@ export interface BelgeKalemi extends BelgeSatiri {
 }
 
 export interface Kosul {
+  /** Görünen etiket ya da panel anahtarı ('odeme', 'kur_esasi' …). */
   ad: string
+  /** `ad` boşsa anahtar buradan okunur. */
+  tur?: string
   metin: string
 }

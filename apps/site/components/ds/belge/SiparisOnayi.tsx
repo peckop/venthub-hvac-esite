@@ -2,7 +2,7 @@
 import React from 'react'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { bankaSatirlari, bedelAdi, belgeNoYaz, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, tutarYaz, vergiSatiri, yerelKarsilik } from './hesap'
+import { bankaSatirlari, bedelAdi, belgeNoYaz, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kosulSatirlari, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, tutarYaz, vergiSatiri, yerelKarsilik } from './hesap'
 import { belgeM, type BelgeAnahtar, type BelgeMetni } from './metin'
 import { BilgiSeridi, Blok, BolumBasligi, ImzaCizgisi, KalemTablosu, KosulListesi, ToplamBlogu } from './parcalar'
 import type { BelgeAlicisi, BelgeKalemi, BelgeSaticisi, Kosul } from './tipler'
@@ -30,7 +30,7 @@ export interface SiparisOnayiVeri {
   /** Ödeme yolu metni ("Havale / EFT ile ödendi" gibi). */
   odeme?: string
   vade?: string
-  /** Kartlı ödemede banka/IBAN satırı basılmaz. */
+  /** Kartlı ödemede banka/IBAN satırı basılmaz; verilmezse `odeme` metninde "kart" aranır. */
   kartli?: boolean
   satici: BelgeSaticisi
   alici: BelgeAlicisi
@@ -59,12 +59,14 @@ export function SiparisOnayi({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: Si
   const odeme = [v.odeme, v.vade ? M('bg.vade', { tarih: tarihYaz(v.vade, yerel) }) : ''].filter(Boolean).join(' · ') || '—'
   const bag = v.bagliBelgeler ?? []
   const bankalar = bankaSatirlari(v.satici.banka, v.para)
+  // Bayrak unutulsa da kartlı ödemede IBAN basılmasın: kaynak gibi ödeme metninden de tanınır.
+  const kartli = v.kartli || /kart|card/i.test(v.odeme ?? '')
   const no = belgeNoYaz(v.no, v.revizyon)
   const yerelTutar = yerelKarsilik(T.genel, v.para, v.kur, yerel)
   const kosullar: Kosul[] = [
     ...(v.teslimSekli ? [{ ad: M('bg.teslim-sekli'), metin: v.teslimSekli }] : []),
-    ...(v.kosullar ?? []).filter((k) => k.metin.trim()),
-    ...(v.kartli
+    ...kosulSatirlari(v.kosullar, M),
+    ...(kartli
       ? []
       : bankalar.length
         ? bankalar.map((m, i) => ({ ad: i ? '' : M('bg.banka'), metin: m }))

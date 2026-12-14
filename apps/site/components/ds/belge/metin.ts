@@ -10,7 +10,7 @@ export const BELGE_ANAHTARLARI = [
   'bg.kalemler', 'bg.kalem-sayisi', 'bg.kalem-sayisi-kdvli', 'bg.kalem-adet', 'bg.sira', 'bg.kod', 'bg.urun', 'bg.mal-hizmet', 'bg.adet', 'bg.birim', 'bg.birim-adet', 'bg.birim-fiyat', 'bg.iskonto-kisa', 'bg.kdv', 'bg.tutar',
   'bg.ara-toplam', 'bg.mal-toplami', 'bg.iskonto', 'bg.net', 'bg.kdv-oran', 'bg.hesaplanan-kdv', 'bg.tevkifat', 'bg.kargo', 'bg.odenecek', 'bg.genel-toplam', 'bg.genel-toplam-buyuk', 'bg.yerel',
   'bg.bedel-dahil', 'bg.bedel-haric', 'bg.bedel-bedelsiz', 'bg.alternatif', 'bg.opsiyonel',
-  'bg.kosullar', 'bg.gecerlilik', 'bg.odeme', 'bg.teslim', 'bg.teslim-sekli', 'bg.banka', 'bg.iban-eksik', 'bg.vade',
+  'bg.kosullar', 'bg.gecerlilik', 'bg.odeme', 'bg.teslim', 'bg.teslim-sekli', 'bg.kosul-fiyat', 'bg.kosul-kur', 'bg.kosul-nakliye', 'bg.kosul-garanti', 'bg.banka', 'bg.iban-eksik', 'bg.vade',
   'bg.tarih', 'bg.para-birimi', 'bg.teslim-adresi', 'bg.fatura-adresi', 'bg.fatura-bilgisi', 'bg.proje', 'bg.bagli-belgeler',
   'bg.imza-kase', 'bg.kase-imza', 'bg.ad-tarih-imza', 'bg.ad-tarih-kase-imza', 'bg.musteri-kabulu', 'bg.mali-degil',
   'bg.pf-baslik', 'bg.pf-alt-baslik', 'bg.pf-no', 'bg.pf-ref', 'bg.siparis-no', 'bg.satici', 'bg.alici', 'bg.dayanak-teklif', 'bg.belge-niteligi', 'bg.pf-nitelik', 'bg.duzenleyen',

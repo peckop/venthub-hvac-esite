@@ -2,16 +2,31 @@
  * Belge çıktılarının saf yazım ve hesap işlevleri. Tutar kuralı TEK yerde: `lib/alan/belge.ts` (kuruş tamsayı,
  * prototiple eşlik testli); burada yalnız satır listesine ve ekran metnine çevrilir. Sunucuda da çalışır.
  */
-import { kurus, satirTutar, toplam, type BelgeToplami, type Sayisal } from '@/lib/alan/belge'
-import type { BelgeM } from './metin'
-import type { BankaHesabi, BelgeKalemi } from './tipler'
+import { kurus, satirTutar, toplam, toplamda, type BelgeToplami, type Sayisal } from '@/lib/alan/belge'
+import type { BelgeAnahtar, BelgeM } from './metin'
+import type { BankaHesabi, BelgeKalemi, Kosul } from './tipler'
 
-export const belgeToplami = (kalemler: readonly BelgeKalemi[]): BelgeToplami => toplam({ satirlar: kalemler })
+/** Geçersiz ya da eksik tutar "0,00" gibi okunmasın diye bu işaretle basılır. */
+export const EKSIK = '—'
 
-/** Ana birim tutar: iki ondalık, sıfır "0,00" görünür. */
-export const tutarYaz = (n: number, yerel = 'tr-TR'): string => new Intl.NumberFormat(yerel, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0)
+const sayiMi = (x: Sayisal): boolean => x != null && x !== '' && Number.isFinite(Number(x))
+
+/** Fiyatlı satırın fiyatı ve miktarı sayı mı (alan kuralı geçersizi sessizce 0 sayar; ekranda saklanmaz). */
+const kalemGecerli = (k: BelgeKalemi): boolean => sayiMi(k.fiyat) && sayiMi(k.miktar)
+
+/** Toplama giren satırlardan biri geçersizse bütün toplamlar NaN olur (yazımda tire). */
+export function belgeToplami(kalemler: readonly BelgeKalemi[]): BelgeToplami {
+  const T = toplam({ satirlar: kalemler })
+  if (kalemler.every((k) => !toplamda(k) || kalemGecerli(k))) return T
+  const kdvOran = Object.fromEntries(Object.keys(T.kdvOran).map((oran) => [oran, NaN]))
+  return { brut: NaN, iskonto: NaN, net: NaN, kdv: NaN, tevkifat: NaN, genel: NaN, kdvOran }
+}
+
+/** Ana birim tutar: iki ondalık, sıfır "0,00" görünür; sayı değilse tire. */
+export const tutarYaz = (n: number, yerel = 'tr-TR'): string =>
+  Number.isFinite(n) ? new Intl.NumberFormat(yerel, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0) : EKSIK
 export const kurusYaz = (k: number, yerel = 'tr-TR'): string => tutarYaz(k / 100, yerel)
-export const fiyatYaz = (fiyat: Sayisal, yerel = 'tr-TR'): string => kurusYaz(kurus(fiyat), yerel)
+export const fiyatYaz = (fiyat: Sayisal, yerel = 'tr-TR'): string => (sayiMi(fiyat) ? kurusYaz(kurus(fiyat), yerel) : EKSIK)
 
 export function tarihYaz(x: string | undefined | null, yerel = 'tr-TR'): string {
   if (!x) return '—'
@@ -24,6 +39,7 @@ export function iskontoYaz(isk: readonly Sayisal[] | null | undefined): string {
 }
 
 export function miktarYaz(miktar: number, birim: string | undefined, yerel = 'tr-TR'): string {
+  if (!Number.isFinite(miktar)) return EKSIK
   const ayrac = yerel.startsWith('tr') ? ',' : '.'
   return String(miktar).replace('.', ayrac) + (birim && birim !== 'adet' ? ' ' + birim : '')
 }
@@ -34,12 +50,17 @@ export interface ToplamSatiri {
 }
 
 /** Genel toplam dışındaki satırlar: ara toplam, (iskonto, net), oran oran KDV, tevkifat. */
-export function toplamSatirlari(T: BelgeToplami, M: BelgeM, yerel = 'tr-TR'): ToplamSatiri[] {
+export function toplamSatirlari(
+  T: BelgeToplami,
+  M: BelgeM,
+  yerel = 'tr-TR',
+  adlar: { ara: BelgeAnahtar; kdv: BelgeAnahtar } = { ara: 'bg.ara-toplam', kdv: 'bg.kdv-oran' },
+): ToplamSatiri[] {
   const oranlar = Object.keys(T.kdvOran).sort((a, b) => Number(a) - Number(b))
   return [
-    { ad: M('bg.ara-toplam'), tutar: kurusYaz(T.brut, yerel) },
+    { ad: M(adlar.ara), tutar: kurusYaz(T.brut, yerel) },
     ...(T.iskonto ? [{ ad: M('bg.iskonto'), tutar: '− ' + kurusYaz(T.iskonto, yerel) }, { ad: M('bg.net'), tutar: kurusYaz(T.net, yerel) }] : []),
-    ...oranlar.map((oran) => ({ ad: M('bg.kdv-oran', { oran }), tutar: kurusYaz(T.kdvOran[oran] ?? 0, yerel) })),
+    ...oranlar.map((oran) => ({ ad: M(adlar.kdv, { oran }), tutar: kurusYaz(T.kdvOran[oran] ?? 0, yerel) })),
     ...(T.tevkifat ? [{ ad: M('bg.tevkifat'), tutar: '− ' + kurusYaz(T.tevkifat, yerel) }] : []),
   ]
 }
@@ -69,6 +90,7 @@ function tamsayiYazi(n: number): string {
 
 /** Kuruş tamsayıdan lira ve kuruş okunuşu; kuruş sıfırsa boş. */
 export function yaziylaTutar(kurusTutar: number): { lira: string; kurus: string } {
+  if (!Number.isFinite(kurusTutar)) return { lira: EKSIK, kurus: '' }
   const k = Math.abs(Math.round(kurusTutar))
   return { lira: tamsayiYazi(Math.floor(k / 100)), kurus: k % 100 ? tamsayiYazi(k % 100) : '' }
 }
@@ -83,7 +105,7 @@ export function vergiSatiri(t: { vergiDairesi?: string; vkn?: string } | undefin
 export const belgeNoYaz = (no: string | undefined, revizyon?: number): string => (!no ? '' : no + ((revizyon ?? 0) > 1 ? 'R' + revizyon : ''))
 
 /** Satırın iskontolu net tutarı (alternatif ve opsiyonel satır da kendi tutarını gösterir). */
-export const kalemNetYaz = (k: BelgeKalemi, yerel = 'tr-TR'): string => kurusYaz(satirTutar(k).net, yerel)
+export const kalemNetYaz = (k: BelgeKalemi, yerel = 'tr-TR'): string => (kalemGecerli(k) ? kurusYaz(satirTutar(k).net, yerel) : EKSIK)
 
 export const kalemNotu = (k: BelgeKalemi, M: BelgeM): string =>
   [k.alternatif ? M('bg.alternatif') : '', k.opsiyonel ? M('bg.opsiyonel') : '', k.not ?? ''].filter(Boolean).join(' · ')
@@ -93,6 +115,31 @@ export function bedelAdi(bedel: string, M: BelgeM): string {
   if (bedel === 'dahil') return M('bg.bedel-dahil')
   if (bedel === 'haric') return M('bg.bedel-haric')
   return bedel === 'bedelsiz' ? M('bg.bedel-bedelsiz') : bedel
+}
+
+/** Panel koşulu anahtarla da gelebilir (`ad` ya da `tur`: 'odeme'); kaynaktaki KOSUL_AD eşlemesi. */
+const KOSUL_ANAHTARI: ReadonlyMap<string, BelgeAnahtar> = new Map([
+  ['odeme', 'bg.odeme'],
+  ['teslim', 'bg.teslim'],
+  ['teslim_suresi', 'bg.teslim'],
+  ['fiyat', 'bg.kosul-fiyat'],
+  ['fiyat_esasi', 'bg.kosul-fiyat'],
+  ['kur', 'bg.kosul-kur'],
+  ['kur_esasi', 'bg.kosul-kur'],
+  ['nakliye', 'bg.kosul-nakliye'],
+  ['garanti', 'bg.kosul-garanti'],
+  ['gecerlilik', 'bg.gecerlilik'],
+])
+
+/** Boş olmayan koşullar, anahtar adları etikete çevrilmiş. */
+export function kosulSatirlari(kosullar: readonly Kosul[] | undefined, M: BelgeM): Kosul[] {
+  return (kosullar ?? [])
+    .filter((k) => k.metin.trim())
+    .map((k) => {
+      const ad = String(k.ad || k.tur || '')
+      const anahtar = KOSUL_ANAHTARI.get(ad) ?? KOSUL_ANAHTARI.get(ad.toLowerCase())
+      return { ad: anahtar ? M(anahtar) : ad, metin: k.metin }
+    })
 }
 
 /** Belgenin para birimindeki hesaplar (para verilmeyen hesap her belgede görünür). */
