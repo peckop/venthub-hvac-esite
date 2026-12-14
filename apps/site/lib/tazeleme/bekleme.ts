@@ -4,8 +4,10 @@ import type { EtiketAlani } from './etiket'
  * TÜKETEN OKUMA BEKLEME LİSTESİ (plan §2.11; rendering-cache-standard.md satır ~141).
  *
  * `revalidateTag` yalnız o etiketi taşıyan ÖNBELLEKLİ bir okuma varsa iş görür; yoksa çağrı sessiz bir no-op'tur (eski
- * sitede `familyTag` böyle yıllarca ölü kaldı). Dalga 0'da yeni sitede önbellekli okuma yok: aşağıdaki HER etiket alanı
- * tazeleme ucundan çıkar ama onu tüketen okuma henüz yazılmadı. Liste bu durumu açık tutar:
+ * sitede `familyTag` böyle yıllarca ölü kaldı). Dalga 0'da yeni sitede önbellekli okuma yoktu; URN-193 ile katalog
+ * yükleyicileri (`lib/services/katalog/yukleyici.ts`) `sayfa`, `liste`, `gorsel` ve `ozellik` etiketlerini tüketir ve bu
+ * dört alan listeden çıktı. Aşağıdaki alanlar tazeleme ucundan çıkar ama onları tüketen okuma yazılmadı; `fiyat` ve
+ * `satis-kipi` için BİLEREK yazılmaz (oturuma bağlıdır, önbelleğe girmez; etiket emniyet olarak çekilir). Liste bu durumu açık tutar:
  *
  *  - Bir alanın tüketicisi (`etiket.<kurucu>(…)` çağrısı, `lib/tazeleme` ve testler dışında) yazılınca alan BURADAN SİLİNİR;
  *    silinmezse `esleme.eslik.test.ts` kırmızıdır ("tüketen var, listede duruyor").
@@ -16,14 +18,10 @@ import type { EtiketAlani } from './etiket'
  * sayfaları Dalga 3, site haritası Dalga 4.
  */
 export const TUKETEN_OKUMA_BEKLEYEN = {
-  sayfa: { dalga: 1, tuketen: 'katalog okuma servisleri (satırın kendi sayfası)' },
-  liste: { dalga: 1, tuketen: 'katalog okuma servisleri (ana sayfa, keşif, seri/kategori/marka listeleri)' },
   fiyat: { dalga: 1, tuketen: 'vitrin_fiyat okuma servisi (PDP, JSON-LD Offer)' },
   stok: { dalga: 1, tuketen: 'katalog okuma servisleri (stokta bilgisi)' },
-  gorsel: { dalga: 1, tuketen: 'katalog okuma servisleri (model galerisi)' },
   kademe: { dalga: 1, tuketen: 'katalog okuma servisleri (hız kademesi, ses ve eğri)' },
   sss: { dalga: 1, tuketen: 'katalog okuma servisleri (kategori SSS)' },
-  ozellik: { dalga: 1, tuketen: 'katalog okuma servisleri (özellik sözlüğü)' },
   'vitrin-ayari': { dalga: 1, tuketen: 'katalog okuma servisleri (garanti, stok gösterimi, şirket)' },
   'satis-kipi': { dalga: 1, tuketen: 'satış kipi okuması (`site_settings`, karar 412)' },
   yasal: { dalga: 3, tuketen: 'yasal metin sayfaları (Ürün, Dalga 3)' },
