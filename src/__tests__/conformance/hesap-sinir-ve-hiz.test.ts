@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest'
  * ekler: (a) iki tabloda BEFORE INSERT sayım tetiği (adres 50, fatura profili 20), (b) paylaşımlı `rate_limits` deposu üstünde
  * kullanıcı başına yazma sayacı RPC'si (`hesap_hiz_siniri_kontrol`, 20 / 60 sn). Bu kapı kararların geri kaçmadığını metinden ölçer.
  * CI'da DB yok: DAVRANIŞ kanıtı gölge DB'dedir (migration dosyasının sonundaki doğrulama satırları); bu dosya yalnız metni korur.
+ * ⭐KİRACI KAPSAMI (kural 12; #2973 güvenlik incelemesi bulgu 3): iki tetikte hem SAYIM (`user_id` + `tenant_id`) hem danışma kilidi
+ * anahtarı (`'hesap_sinir:' || coalesce(tenant_id) || ':' || user_id`) kiracı kapsamlıdır; `sayim-kiraci` ve `kilit-kiraci` etiketleri tutar.
  *
  * ⭐YÖNTEM: `denetle(sql)` migration metnini (yorumlar DİZGELERİ tanıyarak sıyrılır, CRLF güvenli) etiketlerle denetler; boş dizi =
  * temiz. Her dedektör fikstürle de sınanır (aşağıda "sabotaj"): yalnız "temiz çıktı" olsaydı bozuk dedektör de geçerdi. Fikstür
@@ -115,17 +117,23 @@ function denetle(ham: string): string[] {
     else {
       kilitAnahtarlari.push(kilit[1] ?? '')
       if (!/new\.user_id/.test(kilit[1] ?? '') || !/pg_catalog\.hashtextextended\(/.test(kilit[1] ?? '')) ih.push(`kilit-anahtari:${t.fonk}`)
+      // ⭐KİRACI (kural 12; güvenlik gözden geçiricisi bulgu 3): anahtar kiracı + kullanıcıdır. `coalesce` şart: BEFORE tetikte NOT NULL
+      // henüz denetlenmediği için açık NULL kiracı gelebilir; null anahtar `pg_advisory_xact_lock(null)` ile HİÇ kilit almaz (sessiz).
+      if (!/'hesap_sinir:' \|\| coalesce\(new\.tenant_id::text, ''\) \|\| ':' \|\| new\.user_id::text/.test(kilit[1] ?? '')) ih.push(`kilit-kiraci:${t.fonk}`)
     }
     const kilitSirasi = f.govde.indexOf('pg_advisory_xact_lock(')
     const sayimSirasi = f.govde.indexOf('count(*)')
     if (sayimSirasi === -1 || !new RegExp(`from public\\.${t.tablo} where user_id = new\\.user_id`).test(f.govde)) ih.push(`sayim-yok:${t.fonk}`)
+    // ⭐KİRACI KAPSAMI: sayım `user_id`nin YANINDA `tenant_id` ile de daralır (aynı kullanıcı kimliği başka kiracının tavanını tüketmesin).
+    // `=` yeterli: iki tabloda tenant_id NOT NULL (aşağıdaki çapraz bağ testi tabandan ölçer); NOT NULL düşerse `is not distinct from` gerekir.
+    if (!new RegExp(`from public\\.${t.tablo} where user_id = new\\.user_id and tenant_id = new\\.tenant_id;`).test(f.govde)) ih.push(`sayim-kiraci:${t.fonk}`)
     if (kilitSirasi !== -1 && sayimSirasi !== -1 && kilitSirasi > sayimSirasi) ih.push(`kilit-sirasi:${t.fonk}`)
 
     if (!new RegExp(`\\bc_sinir constant integer := ${t.sinir};`).test(f.govde)) ih.push(`sinir-sabiti:${t.fonk}`)
     if (!/\bv_adet >= c_sinir\b/.test(f.govde)) ih.push(`sinir-karsilastirma:${t.fonk}`)
     // Ayırt edilebilir SQLSTATE: PT422. P0001 (genel raise) ve başka kod yok; mesaj kullanıcı verisi taşımaz (yalnız sabit ve c_sinir).
     if (!/raise exception '[^']*'(?:\s*,\s*c_sinir)?\s+using errcode = 'pt422'/.test(f.govde)) ih.push(`sqlstate:${t.fonk}`)
-    if (/\bp0001\b/.test(f.govde) || /\bnew\.(?!user_id\b)/.test(f.govde)) ih.push(`govde-yabanci:${t.fonk}`)
+    if (/\bp0001\b/.test(f.govde) || /\bnew\.(?!user_id\b|tenant_id\b)/.test(f.govde)) ih.push(`govde-yabanci:${t.fonk}`)
     if (!/\breturn new;/.test(f.govde)) ih.push(`new-donmuyor:${t.fonk}`)
 
     if (!new RegExp(`revoke all on function public\\.${t.fonk}\\(\\) from public, anon, authenticated;`).test(m)) ih.push(`revoke:${t.fonk}`)
@@ -213,6 +221,11 @@ function bozFonk(metin: string, ad: string, kalip: RegExp | string, yerine: stri
   const son = sonrakiAday === -1 ? metin.length : sonrakiAday
   const bolum = metin.slice(bas, son)
   return metin.slice(0, bas) + boz(bolum, kalip, yerine) + metin.slice(son)
+}
+
+/** Taban metninde `tablo`nun CREATE TABLE gövdesi `tenant_id uuid ... NOT NULL` taşıyor mu (`[^;]*?` tabloyu aşıp başkasının kolonunu yakalamaz). */
+function tenantNotNull(taban: string, tablo: string): boolean {
+  return new RegExp(`CREATE TABLE IF NOT EXISTS "public"\\."${tablo}" \\([^;]*?"tenant_id" "uuid" DEFAULT '[0-9a-f-]{36}'::"uuid" NOT NULL`).test(taban)
 }
 
 const dosyalar = fs.readdirSync(MIG_DIZIN).filter((a) => a.endsWith('.sql')).sort()
@@ -306,6 +319,15 @@ describe('INV-HESAP-SINIR-1 · SQLSTATE ve RPC adı servis katmanıyla birebir a
     expect(taban).toMatch(/CREATE TABLE IF NOT EXISTS "public"\."user_invoice_profiles" \([^;]*?"user_id" "uuid" NOT NULL/)
   })
 
+  it('⭐tenant_id iki tabloda NOT NULL (sayımdaki `tenant_id = new.tenant_id` null güvenli sayılır); NOT NULL düşerse bu kırmızı olur ve `is not distinct from` gerekir', () => {
+    const taban = fs.readFileSync(TABAN, 'utf8')
+    for (const t of TETIKLER) {
+      expect(tenantNotNull(taban, t.tablo), `${t.tablo} tenant_id NOT NULL degil`).toBe(true)
+      // negatif çapa: NOT NULL düşmüş taban metni dedektörde KIRMIZI verir
+      expect(tenantNotNull(boz(taban, new RegExp(`("public"\\."${t.tablo}" \\([^;]*?"tenant_id" "uuid" DEFAULT '[0-9a-f-]{36}'::"uuid") NOT NULL`), '$1'), t.tablo)).toBe(false)
+    }
+  })
+
   it('⭐zincirde başka bir migration RPC\'yi anon/public\'e AÇMAZ ve rate_limits RLS\'ini kapatmaz (geri kaçma)', () => {
     for (const a of dosyalar) {
       const s = sadelestir(fs.readFileSync(path.join(MIG_DIZIN, a), 'utf8'))
@@ -328,6 +350,12 @@ describe('INV-HESAP-SINIR-1 · sabotaj: her dedektör bilerek bozulunca KIRMIZI 
     ['karşılaştırma >= yerine > (sınır +1 aşılır)', (s) => bozFonk(s, 'user_addresses_sinir_kontrol', 'v_adet >= c_sinir', 'v_adet > c_sinir'), 'sinir-karsilastirma:user_addresses_sinir_kontrol'],
     ['SQLSTATE PT422 yerine genel P0001', (s) => bozFonk(s, 'user_addresses_sinir_kontrol', "errcode = 'pt422'", "errcode = 'p0001'"), 'sqlstate:user_addresses_sinir_kontrol'],
     ['sayım başka kullanıcıyı da sayar', (s) => bozFonk(s, 'user_invoice_profiles_sinir_kontrol', 'where user_id = new.user_id', 'where user_id is not null'), 'sayim-yok:user_invoice_profiles_sinir_kontrol'],
+    ['adres sayımından kiracı koşulu söküldü (başka kiracının satırları da sayılır)', (s) => bozFonk(s, 'user_addresses_sinir_kontrol', ' and tenant_id = new.tenant_id', ''), 'sayim-kiraci:user_addresses_sinir_kontrol'],
+    ['fatura sayımından kiracı koşulu söküldü', (s) => bozFonk(s, 'user_invoice_profiles_sinir_kontrol', ' and tenant_id = new.tenant_id', ''), 'sayim-kiraci:user_invoice_profiles_sinir_kontrol'],
+    ['sayımdaki kiracı koşulu başka alana bağlandı', (s) => bozFonk(s, 'user_addresses_sinir_kontrol', 'tenant_id = new.tenant_id', 'tenant_id = new.user_id'), 'sayim-kiraci:user_addresses_sinir_kontrol'],
+    ['adres kilit anahtarından kiracı çıkarıldı', (s) => bozFonk(s, 'user_addresses_sinir_kontrol', "coalesce(new.tenant_id::text, '') || ':' || ", ''), 'kilit-kiraci:user_addresses_sinir_kontrol'],
+    ['fatura kilit anahtarından kiracı çıkarıldı', (s) => bozFonk(s, 'user_invoice_profiles_sinir_kontrol', "coalesce(new.tenant_id::text, '') || ':' || ", ''), 'kilit-kiraci:user_invoice_profiles_sinir_kontrol'],
+    ['kilit anahtarında coalesce yok (kiracı NULL gelirse anahtar NULL olur, kilit hiç alınmaz)', (s) => bozFonk(s, 'user_invoice_profiles_sinir_kontrol', "coalesce(new.tenant_id::text, '')", 'new.tenant_id::text'), 'kilit-kiraci:user_invoice_profiles_sinir_kontrol'],
     ['adres tetiği kaldırıldı', (s) => boz(s, /create or replace trigger trg_user_addresses_sinir before insert on public\.user_addresses for each row execute function public\.user_addresses_sinir_kontrol\(\);/, ''), 'tetik-yok:user_addresses'],
     ['fatura tetiği BEFORE yerine AFTER', (s) => boz(s, 'trg_user_invoice_profiles_sinir before insert', 'trg_user_invoice_profiles_sinir after insert'), 'tetik-yok:user_invoice_profiles'],
     ['tetik fonksiyonunda REVOKE düştü', (s) => boz(s, 'revoke all on function public.user_addresses_sinir_kontrol() from public, anon, authenticated;', ''), 'revoke:user_addresses_sinir_kontrol'],

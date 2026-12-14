@@ -42,12 +42,27 @@
 --        görmez. 20 fatura profili: bir hesapta birden çok şirket ya da şube için yeterli. İKİ SAYI DA YARGIDIR, ölçülmüş
 --        kullanım dağılımına dayanmaz (canlı ölçülemedi); sayıların kaynağı STS-28 kartı önerisidir. Amaç, makul sahibin
 --        dokunmayacağı ama sınırsız yazımı kesen bir tavandır.
---      · SAYIM, `user_id = NEW.user_id` içindir. Sayımdan ÖNCE kullanıcı başına danışma kilidi alınır
+--      · SAYIM, `user_id = NEW.user_id AND tenant_id = NEW.tenant_id` içindir (kural 12: tenant-scoped; #2973 güvenlik
+--        incelemesi bulgu 3). Kiracı koşulu BİLİNÇLİDİR: auth.users tek kimlik uzayıdır ama veri kiracıya bağlıdır; aynı
+--        user_id'nin başka kiracıdaki satırı bu kiracının tavanını tüketmemeli (ve service_role BYPASSRLS ile tüm kiracıları
+--        sayardı; RLS'e güvenmek yetmez, sayım kendisi kapsamlı olur). `=` yeterlidir, `is not distinct from` GEREKMEZ: iki
+--        tabloda tenant_id uuid NOT NULL DEFAULT 'd3b07384-d113-495f-a558-8c38634e0000' (20260530220000_tenant_schema_setup.sql
+--        satır 140 ve 144; supabase/baselines/2026-12-09_public_schema.sql satır 7612 ve 7641; src/types/database.types.ts Row
+--        tenant_id: string). Kolon NULL'lanamaz; bekçi bunu tabandan ölçer. Yalnız BEFORE tetik NOT NULL denetiminden ÖNCE
+--        çalışır (PostgreSQL yürütme sırası; gölge DB'de SINANMADI, belgeli davranış): açık NULL kiracıyla gelen INSERT'te
+--        sayım `tenant_id = NULL` → 0 satır sayar, tetik geçer, satır hemen ardından NOT NULL ihlaliyle (23502) reddedilir;
+--        yani null karşılaştırma tavanı delmez. Kilit anahtarındaki coalesce
+--        başka sebepten gereklidir (aşağıda). Kiracı koşulu user_addresses'ta mevcut idx_user_addresses_tenant_id'yi
+--        planlayıcıya açar; EXPLAIN ölçülmedi, bu bir iddia değil bir olasılıktır.
+--        Sayımdan ÖNCE kullanıcı başına danışma kilidi alınır
 --        (pg_advisory_xact_lock): iki eşzamanlı ekleme ikisi de "49" görüp 51'e çıkamaz. Kilit İŞLEM SONUNA kadar tutulur
 --        ve SAYIM yeni bir deyimdir (READ COMMITTED'da kilit beklerken biten işlemin satırı sayıma girer). Anahtar iki
---        tabloda AYNIDIR ('hesap_sinir:' + user_id): tek işlemde iki tabloya yazan çağrı iki farklı kilidi ters sırada alıp
---        ölümcül kilitlenmeye düşemez. Ad alanı öneki ve 64 bit (hashtextextended), başka kodun kilit anahtarıyla
---        rastlantısal çakışmayı önler (emsal 20261103140000: 'user_profiles:super_admin_sayisi').
+--        tabloda AYNIDIR ('hesap_sinir:' + kiracı + ':' + user_id): tek işlemde iki tabloya yazan çağrı iki farklı kilidi
+--        ters sırada alıp ölümcül kilitlenmeye düşemez. Kiracı anahtara GİRER: sayım kiracı kapsamlıysa kilit de olmalı, yoksa
+--        iki kiracının aynı user_id'si birbirini boşuna bekler. `coalesce(new.tenant_id::text, '')` zorunlu: açık NULL kiracıda
+--        `'...' || NULL` NULL olur, hashtextextended(NULL) NULL döner ve pg_advisory_xact_lock(NULL) HİÇ kilit almaz (hata da
+--        vermez); coalesce anahtarı boş kiracıyla yine kullanıcıya bağlar. Ad alanı öneki ve 64 bit (hashtextextended), başka
+--        kodun kilit anahtarıyla rastlantısal çakışmayı önler (emsal 20261103140000: 'user_profiles:super_admin_sayisi').
 --      · Çok satırlı tek INSERT: tetik satır başına çalışır; aynı deyimde önceki satırlar sonraki satırın sayımına girer
 --        (PostgreSQL: BEFORE ROW tetikleri aynı komutun önceki satırlarının etkisini görür). Gölgede 51 satırlık tek INSERT ile
 --        sınanır.
@@ -112,10 +127,12 @@ declare
   v_adet integer;
 begin
   -- Eşzamanlı eklemede aşımı önler: kilit işlem sonuna kadar tutulur, sayım kilitten SONRA yeni bir deyimdir.
-  -- Anahtar iki tabloda aynıdır (ters sırada iki kilit = ölümcül kilitlenme olmasın).
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('hesap_sinir:' || new.user_id::text, 0));
+  -- Anahtar iki tabloda aynıdır (ters sırada iki kilit = ölümcül kilitlenme olmasın). Kiracı + kullanıcı: sayımla aynı kapsam;
+  -- coalesce: açık NULL kiracıda anahtar NULL olup kilit hiç alınmasın (NOT NULL denetimi BEFORE tetikten sonra gelir).
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('hesap_sinir:' || coalesce(new.tenant_id::text, '') || ':' || new.user_id::text, 0));
 
-  select count(*) into v_adet from public.user_addresses where user_id = new.user_id;
+  -- Kiracı kapsamlı sayım (kural 12). tenant_id NOT NULL olduğundan `=` yeterli; NOT NULL düşerse `is not distinct from` gerekir.
+  select count(*) into v_adet from public.user_addresses where user_id = new.user_id and tenant_id = new.tenant_id;
 
   if v_adet >= c_sinir then
     raise exception 'user_addresses: kullanici basina en cok % kayit', c_sinir using errcode = 'PT422';
@@ -144,9 +161,10 @@ declare
   c_sinir constant integer := 20;
   v_adet integer;
 begin
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('hesap_sinir:' || new.user_id::text, 0));
+  -- Anahtar ve sayım user_addresses ile aynı kapsamdadır (kiracı + kullanıcı; gerekçe yukarıdaki fonksiyonda).
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('hesap_sinir:' || coalesce(new.tenant_id::text, '') || ':' || new.user_id::text, 0));
 
-  select count(*) into v_adet from public.user_invoice_profiles where user_id = new.user_id;
+  select count(*) into v_adet from public.user_invoice_profiles where user_id = new.user_id and tenant_id = new.tenant_id;
 
   if v_adet >= c_sinir then
     raise exception 'user_invoice_profiles: kullanici basina en cok % kayit', c_sinir using errcode = 'PT422';
