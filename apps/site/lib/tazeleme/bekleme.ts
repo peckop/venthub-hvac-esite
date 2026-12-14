@@ -6,8 +6,9 @@ import type { EtiketAlani } from './etiket'
  * `revalidateTag` yalnız o etiketi taşıyan ÖNBELLEKLİ bir okuma varsa iş görür; yoksa çağrı sessiz bir no-op'tur (eski
  * sitede `familyTag` böyle yıllarca ölü kaldı). Dalga 0'da yeni sitede önbellekli okuma yoktu; URN-193 ile katalog
  * yükleyicileri (`lib/services/katalog/yukleyici.ts`) `sayfa`, `liste`, `gorsel` ve `ozellik` etiketlerini tüketir ve bu
- * dört alan listeden çıktı. Aşağıdaki alanlar tazeleme ucundan çıkar ama onları tüketen okuma yazılmadı; `fiyat` ve
- * `satis-kipi` için BİLEREK yazılmaz (oturuma bağlıdır, önbelleğe girmez; etiket emniyet olarak çekilir). Liste bu durumu açık tutar:
+ * dört alan listeden çıktı. Aşağıdaki alanlar tazeleme ucundan çıkar ama onları tüketen okuma yazılmadı. `fiyat` oturuma
+ * bağlı olduğu için önbelleğe GİRMEZ (INV-FIYAT-SIZINTI-3); etiketi emniyet olarak çekilir ve alan bu yüzden listede durur.
+ * `satis-kipi`'nin tüketicisi URN-193'te yazılmadı; önbelleğe girip girmeyeceği ayrı karardır. Liste bu durumu açık tutar:
  *
  *  - Bir alanın tüketicisi (`etiket.<kurucu>(…)` çağrısı, `lib/tazeleme` ve testler dışında) yazılınca alan BURADAN SİLİNİR;
  *    silinmezse `esleme.eslik.test.ts` kırmızıdır ("tüketen var, listede duruyor").
