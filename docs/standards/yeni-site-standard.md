@@ -257,7 +257,7 @@ DEFINER davranışı denenir (`scripts/db/golge-kur.mjs`). Migration içeren PR'
 | ERP-0 | iletişim formu RPC'si (sunucu tarafı uzunluk ve hız sınırı, ALT-173) ve `contact_messages.tenant_id`; site haritası tetiği M3'e taşındı (OPS, 12 Aralık 2026) | Dalga 1 sonu |
 | Katalog M3 | katalog tablolarının imzalı webhook tetikleri, site haritası etiketi (SEO-68) ve webhook adresinin yeni siteye geçişi | Dalga 2 |
 | ERP-1 | yetki (`tenant_roles`, `role_permissions`, `tenant_modules`, karar yardımcısı), cari, proje/yer, ayar/tercih | Dalga 2 |
-| ERP-2 | stok (depo, hareket, rezervasyon, sayım), `teklif_urunu`, teklif/sipariş genişletmesi (K1) | Dalga 2 |
+| ERP-2 | stok (depo, hareket, rezervasyon, sayım), teklif/sipariş genişletmesi (K1; katalog dışı kalem = pasif ürün kaydı, ayrı tablo yok, `quote-standard.md` §3.2) | Dalga 2 |
 | ERP-3 | belge (irsaliye…servis), ön muhasebe, `gelen_efatura`, aktivite, fırsat | Dalga 3 |
 | ERP-4 | servis kadro, cihaz | Dalga 4 |
 | Katalog M4 | 14 FK'nin `katalog_model`'e dönüşü, eski katalog tablolarının emekliliği | G günü; G-1..G+1 migration dondurması geçerli |

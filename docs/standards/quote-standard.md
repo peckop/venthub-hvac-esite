@@ -172,7 +172,93 @@ Bunun üç sonucu var:
 
 Kalem tarafına eklenecekler: `line_no` (sıra), `discount_rate`, `tax_rate`, `line_total`,
 ve `group_label` (bina/kat/faz — dealer-network §5'in grup kavramı). Bundle/kit **v2 kapsamı
-dışıdır** (§14).
+dışıdır** (§14). Müşterinin seçim ekranında girdiği bilgi için `selection_context` kolonu ayrıdır
+ve küçük, bağımsız bir migration'dır (§3.2.1).
+
+### 3.2.1 Kalem seçim bağlamı — `selection_context` (STS-3)
+
+> **DURUM (14 Aralık 2026): migration, zod şeması ve istemci sözleşmesi PR-1'de (migration Recep onayıyla birleşir);
+> Edge okuması ve yazımı HEDEF (PR-2, migration prod'a uygulandıktan sonra).** "Edge … yazar/doğrular" diyen cümleler
+> PR-2'nin varacağı yeri tarif eder.
+
+Müşteri teklif isterken seçim ekranında debi, basınç, yöntem, hız kademesi ve hat girer; mühendis
+teklifi bu kayda bakarak kontrol eder. Kayıt kalemle birlikte `venthub_quote_items.selection_context`
+(**jsonb, NULL'lanabilir**) kolonunda saklanır. Ayrı tablo seçilmedi (dört politika, tetik ve yeni
+tablo ister; yeni-site-standard K1: mevcut tablo genişletilir); yalnız uygulama katmanında tutmak
+saklamaz. Karar: OPS yönü onayladı, 14 Aralık 2026.
+
+**Alanlar (sürüm 1).** Her anahtar kayıtta bulunur; boşluk açıkça `null` yazılır.
+
+| Anahtar | Kural | Anlam |
+|---|---|---|
+| `surum` | sayı `1` | Şema sürümü. Yeni sürüm kendi migration'ını ister |
+| `yontem` | `egri` · `debi` · `maks_debi` · `girilmedi` | Seçimin nasıl yapıldığı |
+| `debiM3h` | sayı `> 0` ya da `null` | Girilen debi, m³/h |
+| `basincPa` | sayı `>= 0` ya da `null` | Girilen/hesaplanan basınç kaybı, Pa |
+| `kademe` | 1–40 karakter dize ya da `null`; HTML-özel karakter (`<` `>` `&` `"` `'` ve ters tırnak), kontrol karakteri ve eşsiz vekil içermez | Seçilen hız kademesinin adı. **Katalogdaki fan eğrisi verisinden gelen ad** (`fanEgrisi.ts` `k.ad`); kapalı liste kurulamaz, bu yüzden uzunluk ve karakter kümesi sınırlıdır. Bu sınır şablon güvenliğinin yerini tutmaz (aşağıda "Şablon kuralı") |
+| `calismaNoktasi` | `{ q, p }` iki sayı ya da `null` | Fan eğrisi ile sistem eğrisinin kesişimi: debi (m³/h), basınç (Pa) |
+| `hat` | `{ elemanlar, emniyetYuzde }` ya da `null` | Hat parçaları (kapalı liste: `kanal` + DS `ELEMAN_PA` kimlikleri, en çok 32) ve emniyet payı (yüzde) |
+| `hukum` | `buyuk` · `yeter` · `sinirda` · `yetmez` · `yok` ya da `null` | `fanEgrisi.hukum()` çıktısı; `yok` = kesişim yok |
+| `kaydedildi` | ISO-8601 dize | Seçimin yapıldığı an (tarayıcı saati) |
+
+**Yöntem tutarlılığı.** `egri`: `debiM3h` ve `basincPa` dolu; `calismaNoktasi` dolu **ya da** boş ve
+`hukum = 'yok'` (eğri sistem eğrisini kesmedi: gerçek girdidir, geçerlidir). `debi` ve `maks_debi`:
+`debiM3h` dolu (ikisi de debiye dayanan seçimdir; debisiz kayıt `girilmedi` olurdu) ve `basincPa` boş.
+`girilmedi`: `debiM3h`, `basincPa`, `calismaNoktasi`, `hat`, `hukum` boş.
+
+**Kademe adı karakter kümesi.** Reddedilenler: HTML'de özel anlamı olanlar (`<`, `>`, `&`, `"`, `'`, ters tırnak), kontrol
+karakterleri (U+0000–U+001F ve U+007F–U+009F) ve eşsiz vekil (lone surrogate). Zod hepsini reddeder. DB CHECK, NUL ve eşsiz vekil
+hariç hepsini reddeder; ikisi jsonb **girişinde** zaten düşer (`unsupported Unicode escape sequence`, `invalid input syntax for
+type json`) ve kısıta ulaşmaz. CHECK sınıfı `[:cntrl:]` değil açık aralıktır (`[\x01-\x1f\x7f-\x9f]`): `[:cntrl:]` ctype tanımına,
+yani yerel ayara bağlıdır; kayıt her ortamda aynı kararı vermelidir (Postgres 17.4'te C yerel ayarında ve ICU tr-TR'de `[:cntrl:]`
+aynı 64 kod noktasını eşledi, yani bugün fark yok; glibc ölçülmedi). Uzunluk kod noktası sayar (zod ve Postgres `char_length` aynı).
+
+**Şablon kuralı.** Bu kaydı HTML e-postaya ya da PDF şablonuna basan **her şablon değeri kaçışlar** (kademe adı dahil). Karakter kümesi
+sınırı derinlemesine savunmadır; kaçışın yerini tutmaz: ileride sınıfa girmeyen bir karakter ya da başka bir alan eklenirse tek koruma
+şablondur.
+
+**Zod ⟹ DB şartı jsonb girişi için de geçerlidir.** Zod'un kabul ettiği her kayıt DB'den de geçmek zorundadır; bu yalnız CHECK'i değil
+jsonb **girişini** de kapsar: NUL ve eşsiz vekil içeren dize CHECK'e hiç varmadan jsonb'de düşer ve PostgREST kalem INSERT'ini reddeder
+(ticari talep kaybolur). Bu yüzden zod bunları da reddeder.
+
+**Anlamlar.**
+- **Kolon `NULL` = kayıt yok** (eski teklif ya da bağlam taşımayan istek). `yontem = 'girilmedi'` başka
+  şeydir: müşteri seçim ekranında bilerek değer girmeden teklif istedi. İkisi birbirinin yerine yazılmaz.
+- Kayıt **istemci beyanıdır**: debi, basınç, hüküm ve `kaydedildi` tarayıcıdan gelir. Mühendis kontrol aracıdır;
+  kanıt ya da fiyat girdisi değildir. Fiyat otoritesi tekliftir (Q3/R5); şema fiyat taşıyamaz (SIKI nesne).
+- **Tekrar gönderimde ilk seçim korunur.** Edge'in çift gönderim damgası e-posta + sepet imzasıdır (10 dakika);
+  aynı sepet farklı seçimle yeniden gelirse ikinci istek tekrar sayılır ve yeni bağlam yazılmaz. Bağlamı damgaya
+  katmak çift gönderim korumasını fiilen kapatırdı; belgelenmiş ödünleşimdir.
+
+**Yazım ve yetki.** Kolonu yazan tek yol Edge `quote-request-guest`'tir (`service_role`). `authenticated` rolüne bu kolon
+için **INSERT/UPDATE hakkı verilmedi** (oturumlu yazar bugün yok; hak yalnız yüzeyi açardı); oturumlu yazım STS-15'te kendi
+migration'ıyla gelir. Okuma: `authenticated` tablo düzeyinde SELECT sahibidir; oturumlu müşteri **kendi** kaleminin kaydını
+okuyabilir (politika `tenant_id = jwt_tenant_id()` ve sahiplik). Misafir teklifler `user_id IS NULL` olduğundan müşteriye
+görünmez. Kaydın müşteriye gösterilip gösterilmeyeceği Recep kararıdır; "gösterme" kararı çıkarsa çözüm arayüz değil
+kolon düzeyinde SELECT daraltmasıdır ve ayrı iştir.
+
+**Geçersiz kayıt teklifi düşürmez.** Edge bağlamı başlık yazımından ÖNCE doğrular; geçersizse `selection_context = NULL`
+yazar, uyarı kaydeder ve teklifi reddetmez (tanısal bir alan satış talebini bloklamamalı). DB CHECK kısıtı bilerek
+zod şemasından **gevşektir**: zod'un kabul ettiği her kayıt DB'den de geçer; fazla anahtar, hat parça kümesi ve parça
+sayısı yalnız uygulamada denetlenir; DB tür, aralık, yöntem tutarlılığı, kademe karakter kümesi ve boyutu tutar. **Boyut ölçüsü:**
+`octet_length(selection_context::text) <= 4096`, yani jsonb'nin METİN hâlinin UTF-8 baytı (`pg_column_size` değil: saklama biçimini ölçer ve sıkıştırmaya
+bağlıdır; Postgres 17.4'te aynı jsonb bellekte 5644, tabloda saklanınca 128 bayt çıktı). jsonb metni `", "` ve `": "` ayraçlarıyla yazılır ve sayıları tam ondalık açar (`5e-324` 326 karakter), yani
+`JSON.stringify` çıktısından uzundur. Zod'un geçirdiği en kötü kayıt bu ölçüde **2746 bayttır** (Postgres 17.4'te ölçüldü, 14 Aralık
+2026; bütün alanlar dolu, 32 parçalık hat, 40 karakterlik 4 baytlık kademe, her sayı en çok hane tutan değerde); sınırın altındadır.
+
+**Dağıtım sırası.** (1) Migration (`*_secim_baglami.sql`) Recep onayıyla birleşir ve prod'a uygulanır; (2) ondan SONRA Edge PR'ı
+birleşir (kolon yokken `selection_context` gönderen Edge, kalem INSERT'ini "column not found" ile düşürürdü ve ticari
+talep kaybolurdu); (3) tip dosyası (`src/types/database.types.ts`) ve şema tabanı tazelemesi merge saatine göre ayrıca
+yapılır. Geri alma sırası tersidir: önce Edge, sonra migration.
+
+**Bekçiler.** Üç doğrulayıcı (zod: `apps/site/lib/teklif/secim-baglami.ts`, Edge, migration CHECK) tek örnek kümesine
+(`apps/site/lib/teklif/secim-baglami.ornekler.json`) bağlıdır. INV-SECIM-BAGLAMI-1
+(`src/__tests__/conformance/secim-baglami.test.ts`): migration metni, CHECK dalları, NULL sarmalayıcısı, GRANT yokluğu, örnek↔dal
+bağı. INV-SECIM-BAGLAMI-2 (`apps/site/lib/teklif/secim-baglami.test.ts`): zod şeması ↔ örnekler ↔ migration sabitleri.
+Sözleşme anahtarı `selectionContext` (`MISAFIR_TEKLIF_KALEM_ALANLARI`, isteğe bağlı) INV-SOZLESME-TEKLIF-1 ile bağlıdır.
+
+**Köprü.** Teklif kabul edilip taslak siparişe dönüşürken (§10, STS-9) bağlam sipariş kalemine kopyalanır; bu migration
+sipariş tarafına dokunmaz.
 
 ### 3.3 RLS — v2 şartları
 
@@ -766,6 +852,9 @@ sonra **tek bir migration** olarak iner:
    politikada olduğu için süresi geçmiş teklif cron hiç koşmasa bile kabul edilemez
 7. **Muhatap kimliği (§2.5):** `user_id` NULLABLE'a çekilir; `contact_name`/`contact_email`/
    `contact_phone` NOT NULL eklenir; muhatap kilidi `enforce_quote_status_transition` içine yazılır
+
+⚠ **İSTİSNA — bu tek migration'ın parçası olmayan şey:** `venthub_quote_items.selection_context` (§3.2.1) STS-3'ün küçük ve
+bağımsız migration'ıdır; ERP-2'yi beklemez ve bu listeye girmez.
 
 ⚠ **NOT NULL kısıtı MEVCUT satırlarda da koşar.** Bugün `venthub_quotes` 0 satır olduğu için
 bedeli sıfır; modül kullanılmaya başladıktan sonra aynı kısıt geriye dönük ihlal üretir. Kısıt
