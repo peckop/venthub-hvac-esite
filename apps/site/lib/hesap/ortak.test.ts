@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 
-import { hata, HESAP_HATA_ANAHTARLARI, oturumKullanicisi, secim, sorgula, veritabaniHatasi } from './ortak'
+import { hata, HESAP_HATA_ANAHTARLARI, oturumKullanicisi, secim, sorgula, TUR_AD_KISITI, veritabaniHatasi } from './ortak'
 import { sahteVeritabani } from './test-destek'
 
 /**
@@ -50,6 +50,10 @@ describe('veritabaniHatasi · sınıflama (ham hata sonuca girmez)', () => {
     ['üst sınır PT422, durum bilinmiyor', { message: SIZINTI, code: 'PT422' }, undefined, 'sinir_asildi'],
     ['genel raise exception P0001 sınır SAYILMAZ (migration zincirinde 28 yerde kullanılan genel kod)', { message: SIZINTI, code: 'P0001' }, 400, 'veri_hatasi'],
     ['başka bir PT kodu (PT429) sınır SAYILMAZ', { message: SIZINTI, code: 'PT429' }, 429, 'veri_hatasi'],
+    // STS-27 / ALT-289: CHECK kısıtı (tür-ad tutarlılığı) kullanıcının düzeltebileceği girdi hatasıdır, "veri okunamadı" değil.
+    ['CHECK kısıtı ihlali 23514', { message: SIZINTI, code: '23514' }, 400, 'gecersiz_girdi'],
+    ['CHECK ihlali, durum bilinmiyor', { message: SIZINTI, code: '23514' }, undefined, 'gecersiz_girdi'],
+    ['NOT NULL ihlali 23502 hâlâ veri hatası (yalnız CHECK girdi hatasına eşlenir)', { message: SIZINTI, code: '23502' }, 400, 'veri_hatasi'],
     ['kodsuz hata', { message: SIZINTI }, 500, 'veri_hatasi'],
     ['boş hata nesnesi', {}, undefined, 'veri_hatasi'],
   ])('%s → %s', (_ad, ham, durum, beklenen) => {
@@ -57,6 +61,54 @@ describe('veritabaniHatasi · sınıflama (ham hata sonuca girmez)', () => {
     expect(sonuc).toEqual({ tur: 'hata', kod: beklenen, sozlukAnahtari: HESAP_HATA_ANAHTARLARI[beklenen as keyof typeof HESAP_HATA_ANAHTARLARI] })
     expect(JSON.stringify(sonuc)).not.toContain('ayse')
     expect(JSON.stringify(sonuc)).not.toContain('ECONNREFUSED')
+  })
+})
+
+describe('veritabaniHatasi · CHECK ihlalinde kısıt ADI (23514; STS-27 güvenlik düzeltmesi d)', () => {
+  /** PostgREST'in check_violation iletisi: yalnız tablo ve kısıt adı taşır (satır verisi `details`te olur). */
+  const kisitMesaji = (ad: string) => `new row for relation "user_invoice_profiles" violates check constraint "${ad}"`
+  const TEMIZ_ANAHTARLAR = ['kod', 'sozlukAnahtari', 'tur']
+
+  it('bilinen tür-ad kısıtı (ALT-289, #2967) iletide geçerse sonuç yalnız allowlist sabitini taşır', () => {
+    expect(TUR_AD_KISITI).toBe('user_invoice_profiles_tur_ad_tutarliligi_check')
+    const sonuc = veritabaniHatasi({ message: kisitMesaji('user_invoice_profiles_tur_ad_tutarliligi_check'), code: '23514' }, 400)
+    expect(sonuc).toEqual({ tur: 'hata', kod: 'gecersiz_girdi', sozlukAnahtari: 'hesap.hata.gecersiz_girdi', kisit: 'user_invoice_profiles_tur_ad_tutarliligi_check' })
+  })
+
+  it.each([
+    ['bilinmeyen kısıt adı', kisitMesaji('user_addresses_baska_check')],
+    ['kısıt adı büyük harfli (dar kalıp)', kisitMesaji('USER_INVOICE_PROFILES_TUR_AD_TUTARLILIGI_CHECK')],
+    ['bilinen adın öneki (tam eşleşme şart)', kisitMesaji('user_invoice_profiles_tur_ad_tutarliligi')],
+    ['bilinen adın sonuna eklenmiş ad', kisitMesaji('user_invoice_profiles_tur_ad_tutarliligi_check_x')],
+    ['kalıp yok, ad iletide geçiyor', 'user_invoice_profiles_tur_ad_tutarliligi_check ihlal edildi'],
+    ['63 karakterden uzun ad', kisitMesaji('a'.repeat(64))],
+    ['ileti boş', ''],
+  ])('%s: kısıt eşlenmez, sonuç yine gecersiz_girdi ve alana bağlı değil', (_ad, mesaj) => {
+    const sonuc = veritabaniHatasi({ message: mesaj, code: '23514' }, 400)
+    expect(sonuc).toEqual({ tur: 'hata', kod: 'gecersiz_girdi', sozlukAnahtari: 'hesap.hata.gecersiz_girdi' })
+    expect(Object.keys(sonuc).sort()).toEqual(TEMIZ_ANAHTARLAR)
+  })
+
+  it('kısıt adı `details`te (satır verisinin yanında) geçse de okunmaz: kullanıcı verisi iletiyi taklit edebilir', () => {
+    const sonuc = veritabaniHatasi({ message: SIZINTI, details: `Failing row contains (${kisitMesaji(TUR_AD_KISITI)})`, code: '23514' }, 400)
+    expect(Object.keys(sonuc).sort()).toEqual(TEMIZ_ANAHTARLAR)
+  })
+
+  it('ileti kişisel veriyle başlasa da sonuca yalnız sabit girer; ham ileti ve ayrıntı sızmaz', () => {
+    const sonuc = veritabaniHatasi({ message: `${SIZINTI} ${kisitMesaji(TUR_AD_KISITI)}`, details: SIZINTI, code: '23514' }, 400)
+    expect(sonuc).toMatchObject({ kod: 'gecersiz_girdi', kisit: TUR_AD_KISITI })
+    expect(Object.keys(sonuc).sort()).toEqual(['kisit', 'kod', 'sozlukAnahtari', 'tur'])
+    for (const parca of ['ayse', 'ECONNREFUSED', '10.0.0.5', 'new row for relation']) expect(JSON.stringify(sonuc)).not.toContain(parca)
+  })
+
+  it('kod 23514 değilse ileti okunmaz (aynı ileti başka kodda kısıt sayılmaz)', () => {
+    const sonuc = veritabaniHatasi({ message: kisitMesaji(TUR_AD_KISITI), code: '23505' }, 409)
+    expect(sonuc).toEqual({ tur: 'hata', kod: 'veri_hatasi', sozlukAnahtari: 'hesap.hata.genel' })
+  })
+
+  it('sorgula üzerinden de taşınır (servislerin kullandığı yol)', async () => {
+    const sonuc = await sorgula(Promise.resolve({ data: null, error: { message: kisitMesaji(TUR_AD_KISITI), code: '23514' }, status: 400 }))
+    expect(sonuc).toMatchObject({ tur: 'hata', kod: 'gecersiz_girdi', kisit: TUR_AD_KISITI })
   })
 })
 

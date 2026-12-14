@@ -144,6 +144,19 @@ describe('faturaProfilleriniListele', () => {
     expect(semaIhlalleri(db.cagrilar, YUZEYLER, KULLANICI)).toEqual([])
   })
 
+  it('liste ÜST SINIRLIDIR: limit(100) (savunma amaçlı, güvenlik incelemesi #2970 a; STS-28 tavanı 20 profil)', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari([])) })
+    await faturaProfilleriniListele(db.istemci)
+    expect(db.cagrilar[0]?.limit).toBe(100)
+  })
+
+  it('ÜLKE okunur: düzenleme formu kayıtlı değeri gösterir, sessizce TR yazmaz (güvenlik incelemesi #2970 b)', async () => {
+    expect(FATURA_PROFILI_OKUNAN_KOLONLAR).toContain('country')
+    const db = sahteVeritabani({ yanit: sirali(basari([])) })
+    await faturaProfilleriniListele(db.istemci)
+    expect(secilenKolonlar(db.cagrilar[0])).toContain('country')
+  })
+
   it('boş veri hata DEĞİL; oturum yok → oturum_yok ve tabloya dokunulmaz', async () => {
     expect(await faturaProfilleriniListele(sahteVeritabani({ yanit: sirali(basari(null)) }).istemci)).toEqual({ tur: 'tamam', profiller: [] })
     const db = sahteVeritabani({ kullanici: null })

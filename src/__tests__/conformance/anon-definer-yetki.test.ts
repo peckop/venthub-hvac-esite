@@ -334,6 +334,52 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // ALT-276 ERP-1a (14 Aralık 2026): ERP yetki karar yardımcıları ve kayıt kodu sayacı. Yeni fonksiyona varsayılan ACL anon dahil EXECUTE
+  // verir; migration açıkça kapatır. Dört istemci fonksiyonu YALNIZ authenticated'a açıktır (politikalar ve arayüz çağırır: erp_kiracim,
+  // erp_yetki_k, erp_eylem_k, erp_yetkilerim); anon'a ve PUBLIC'e KAPALI. Üçü hiçbir istemci rolüne açık değildir: erp_sayac_al
+  // (her çağrı sayacı kalıcı artırır: authenticated açılırsa kod aralığı tüketilir, aynı sınıf generate_order_number açığı) ve iki iç
+  // yardımcı (erp_yetki_ic karar noktası, erp_alan_modul_mu). ERP-1a'da tetik fonksiyonu YOK (kod tetikleri ERP-1b'de gelir ve o PR
+  // bu listeye eklenir). Gövde ve ACL ayrıntısı erp1a-yetki-ayar.test.ts'tedir; bu kollar yalnız zincirin SON hâlini sabitler.
+  describe('ALT-276 ERP-1a · ERP karar yardımcıları ve sayaç', () => {
+    const ISTEMCIYE_ACIK: Array<[string, string[]]> = [
+      ['erp_kiracim', []],
+      ['erp_yetki_k', ['text', 'text']],
+      ['erp_eylem_k', ['text']],
+      ['erp_yetkilerim', []],
+    ]
+    const HICBIRINE_ACIK_DEGIL: Array<[string, string[], 'definer' | 'invoker']> = [
+      ['erp_sayac_al', ['uuid', 'text'], 'definer'],
+      ['erp_yetki_ic', ['text', 'text'], 'definer'],
+      ['erp_alan_modul_mu', ['text', 'text'], 'invoker'],
+    ]
+
+    it('BOŞLUK MUHAFIZI — yedi fonksiyonun tanımı zincirde okunuyor', () => {
+      for (const [fonk, imza] of [...ISTEMCIYE_ACIK, ...HICBIRINE_ACIK_DEGIL.map(([f, i]): [string, string[]] => [f, i])]) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐erp_kiracim, erp_yetki_k, erp_eylem_k, erp_yetkilerim: SECURITY DEFINER; public + anon KAPALI; authenticated AÇIK', () => {
+      for (const [fonk, imza] of ISTEMCIYE_ACIK) {
+        expect(sonKip(zincir, fonk), `${fonk} DEFINER degil`).toBe('definer')
+        for (const rol of ['public', 'anon']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — ziyaretci yetki kararini cagirabilir`).toBe(true)
+        }
+        expect(sonHalKapali(zincir, fonk, 'authenticated', imza), `${fonk} authenticated icin KAPANMIS — politikalar ve arayuz bozulur`).toBe(false)
+      }
+    })
+
+    it('⭐erp_sayac_al ve iç yardımcılar: public, anon, authenticated, service_role için son hâl KAPALI', () => {
+      for (const [fonk, imza, kip] of HICBIRINE_ACIK_DEGIL) {
+        expect(sonKip(zincir, fonk), `${fonk} guvenlik kipi beklenenden farkli`).toBe(kip)
+        for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — sayac tuketilebilir ya da karar noktasi dogrudan cagrilabilir`).toBe(true)
+        }
+      }
+    })
+  })
+
   describe('AYIRT EDİCİLİK — değerlendirici her geri kaçışı reddediyor', () => {
     const taban: Mig[] = [
       { ad: '1.sql', sql: `create function public.${GON}() returns text language sql security definer as $$ select 'x' $$;` },
@@ -406,6 +452,22 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
 
     it('başka rolün GRANT\'ı bu rolü açmaz (anon ≠ authenticated)', () => {
       expect(sonHalKapali(ekle(`grant execute on function public.${GON}() to authenticated;`), GON, 'anon', [])).toBe(true)
+    })
+
+    // ALT-276 ERP-1a: sayaç fonksiyonunun authenticated'a açılması (REVOKE sonrası GRANT) ve yeniden doğumu bu kapıda kırmızıdır.
+    it('erp_sayac_al: authenticated GRANT ve DROP+CREATE yetkiyi açar; aynı imzalı CREATE OR REPLACE korur', () => {
+      const imza = ['uuid', 'text']
+      const t: Mig[] = [
+        { ad: '1.sql', sql: 'create or replace function public.erp_sayac_al(p_tenant_id uuid, p_tur text) returns integer language plpgsql security definer as $f$ begin return 1; end $f$;' },
+        { ad: '2.sql', sql: 'revoke all on function public.erp_sayac_al(uuid, text) from public, anon, authenticated, service_role;' },
+      ]
+      for (const rol of ['public', 'anon', 'authenticated', 'service_role']) expect(sonHalKapali(t, 'erp_sayac_al', rol, imza)).toBe(true)
+      const ac = [...t, { ad: '3.sql', sql: 'grant execute on function public.erp_sayac_al(uuid, text) to authenticated;' }]
+      expect(sonHalKapali(ac, 'erp_sayac_al', 'authenticated', imza)).toBe(false)
+      const yenidenDogum = [...t, { ad: '3.sql', sql: 'drop function public.erp_sayac_al(uuid, text); create function public.erp_sayac_al(p_tenant_id uuid, p_tur text) returns integer language sql as $f$ select 1 $f$;' }]
+      expect(sonHalKapali(yenidenDogum, 'erp_sayac_al', 'authenticated', imza)).toBe(false)
+      const ayniImza = [...t, { ad: '3.sql', sql: 'create or replace function public.erp_sayac_al(p_tenant_id uuid, p_tur text) returns integer language plpgsql security definer as $f$ begin return 2; end $f$;' }]
+      expect(sonHalKapali(ayniImza, 'erp_sayac_al', 'authenticated', imza)).toBe(true)
     })
 
     it('admin_publish_quote imza eşlemesi: gerçek imzalı CREATE OR REPLACE yetkiyi korur', () => {

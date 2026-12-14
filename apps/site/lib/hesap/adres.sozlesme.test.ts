@@ -125,6 +125,12 @@ describe('adresleriListele', () => {
     expect(semaIhlalleri(db.cagrilar, YUZEYLER, KULLANICI)).toEqual([])
   })
 
+  it('liste ÜST SINIRLIDIR: limit(100) (savunma amaçlı, güvenlik incelemesi #2970 a; STS-28 tavanı 50 adres)', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari([])) })
+    await adresleriListele(db.istemci)
+    expect(db.cagrilar[0]?.limit).toBe(100)
+  })
+
   it('sıralama kolonları tabloda var (typo sessiz kalmaz)', async () => {
     const db = sahteVeritabani({ yanit: sirali(basari([])) })
     await adresleriListele(db.istemci)

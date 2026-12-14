@@ -17,6 +17,8 @@ import {
   modelGorselleri,
   ozellikSozlugu,
   ozellikleriCoz,
+  ustAileGetir,
+  ustAileSerileri,
   uygulamaAlanlari,
 } from './index'
 
@@ -31,7 +33,7 @@ import {
  *    çağrıda yeni olur ve hiç isabet etmez). Bu yüzden `modelOzellikleriYukle` `teknik` nesnesini bellek anahtarı
  *    yapmaz; bellekli olan `ozellikSozlugunuYukle` sözlüğüdür, çözümleme saf ve ucuzdur.
  *  - Önbellek anahtarında dil: slug dile göre kolon seçtiği için dil argümanı olan yükleyicilerde (`kategoriYukle`,
- *    `aileYukle`, `modelAdresiyleYukle`) dil anahtarın parçasıdır. Dil bağımsız yükleyiciler (ağaç, liste, sözlük)
+ *    `aileYukle`, `ustAileYukle`, `modelAdresiyleYukle`) dil anahtarın parçasıdır. Dil bağımsız yükleyiciler (ağaç, liste, sözlük)
  *    iki dilin kolonlarını birlikte getirir; seçimi çizen taraf yapar. Kiracı bilinmez: okuma RLS'te
  *    `jwt_tenant_id()` ile kapsanır (anon için varsayılan kiracı); Faz 2'de kiracı çözülünce argüman olarak eklenir.
  *  - `React.cache` yalnız bir sunucu render'ı içinde önbellekler ve render bitince düşer: kiracılar arası ya da
@@ -64,6 +66,11 @@ export const markaYukle = cache(async (slug: string) => markaGetir(vitrinOkumaIs
 export const aileYukle = cache(async (slug: string, dil: Dil) => aileGetir(vitrinOkumaIstemcisi(), slug, dil))
 
 export const aileModelleriYukle = cache(async (aileId: string) => aileModelleri(vitrinOkumaIstemcisi(), aileId))
+
+/** Üst aile sayfası (URN-190): slug dile göre kolon seçtiği için dil anahtarın parçasıdır. */
+export const ustAileYukle = cache(async (slug: string, dil: Dil) => ustAileGetir(vitrinOkumaIstemcisi(), slug, dil))
+
+export const ustAileSerileriYukle = cache(async (ustAileId: string) => ustAileSerileri(vitrinOkumaIstemcisi(), ustAileId))
 
 export const modelYukle = cache(async (sku: string) => modelGetir(vitrinOkumaIstemcisi(), sku))
 

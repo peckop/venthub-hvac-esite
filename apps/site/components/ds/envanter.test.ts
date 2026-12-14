@@ -28,6 +28,9 @@ function indeksDosyasi(grup: string): string | null {
   return null
 }
 
+/** Manifest bileşen olmayan, sonradan dışa açılan yardımcılar (envanter.json arşivden üretilir, elle değişmez). */
+const EK_YARDIMCILAR: Partial<Record<(typeof GRUPLAR)[number], string[]>> = { form: ['ilkHata'] }
+
 describe('envanter (T1)', () => {
   it('78 dışa aktarım, grup sayıları plana eşit, ad tekrarı yok', () => {
     expect(envanter).toHaveLength(78)
@@ -47,7 +50,7 @@ describe('envanter (T1)', () => {
     it(`${g}: dışa aktarımlar envanterle birebir (eksik 0, fazla 0)`, async () => {
       const modul = (await import(/* @vite-ignore */ dizin)) as Record<string, unknown>
       const olan = Object.keys(modul).filter((a) => a !== 'default').sort()
-      const beklenen = envanter.filter((k) => k.grup === g).map((k) => k.ad).sort()
+      const beklenen = [...envanter.filter((k) => k.grup === g).map((k) => k.ad), ...(EK_YARDIMCILAR[g] ?? [])].sort()
       expect(olan).toEqual(beklenen)
       // Grup dizini ağır bir içe aktarma zinciri taşır (shell, 19 dosya); paralel koşuda 5 sn varsayılanını aşabilir.
     }, 60_000)

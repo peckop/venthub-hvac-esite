@@ -383,7 +383,10 @@ describe('INV-SOZLESME-HESABIM-1 (a) · fatura profili: eski ekran + eski servis
     await listInvoiceProfiles(istemci)
     await fetchDefaultInvoiceProfile(istemci)
     expect(kayitlar.filter((k) => k.islem === 'select').map((k) => k.secim)).toEqual(['*', '*'])
-    expect(anahtarFarki(alanErisimleri(SAYFA, 'p'), HESAP_FATURA_PROFILI_OKUNAN_KOLONLAR)).toEqual(TEMIZ)
+    // BİLİNÇLİ FARK (STS-27 güvenlik incelemesi b): yeni ekran düzenlemede KAYITLI ülke kodunu gösterir, bu yüzden `country` ortak
+    // OKUNAN listededir. Eski ekran `country`yi hiç okumaz (oluştururken ve güncellerken yükte 'TR' sabit yazar): fark yalnız bu kolondur.
+    expect(anahtarFarki(alanErisimleri(SAYFA, 'p'), HESAP_FATURA_PROFILI_OKUNAN_KOLONLAR)).toEqual({ eksik: ['country'], fazla: [] })
+    expect(sayfaYuk).toContain('country')
   })
 
   it('oluşturma: ekran yükü = YAZILAN (user_id dahil: ekran ve servis user_id yazar)', async () => {

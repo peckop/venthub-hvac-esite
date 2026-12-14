@@ -58,6 +58,9 @@ const AILE: SatirVerisi = {
   id: 'a-l', marka_id: 'm-v', kategori_id: 'k-fan', ust_aile_id: null, kod: 'lineo', seri_kodu: null, ad_tr: 'Lineo', ad_en: 'Lineo',
   kisa_ad_tr: null, kisa_ad_en: null, slug_tr: 'lineo-tr', slug_en: 'lineo-en', aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 1, ...ICLER,
 }
+const UST_AILE: SatirVerisi = {
+  id: 'ua-l', marka_id: 'm-v', kod: 'lineo-hat', ad: 'Lineo', slug_tr: 'lineo-serisi', slug_en: 'lineo-range', sira: 1, ...ICLER,
+}
 const MODEL: SatirVerisi = {
   id: 'mo-1', aile_id: 'a-l', sku: 'VRT-1', model_kodu: null, ad_tr: 'M1', ad_en: 'M1', kisa_aciklama_tr: null, kisa_aciklama_en: null,
   slug_tr: 'm1-tr', slug_en: 'm1-en', teknik: { debi_m3h: 260 }, ekstra: null, kontrol: null, hiz_profili: null, isi_egrisi: null,
@@ -72,7 +75,8 @@ const BAGLANTI: SatirVerisi = { id: 'b-1', aile_id: 'a-l', alan_id: 'u-1', ...IC
 const TABLOLAR = {
   katalog_kategori: [KATEGORI],
   katalog_marka: [MARKA],
-  katalog_aile: [AILE],
+  katalog_aile: [AILE, { ...AILE, id: 'a-l-ust', kod: 'lineo-ust', slug_tr: 'lineo-ust-tr', slug_en: 'lineo-ust-en', ust_aile_id: 'ua-l' }],
+  katalog_ust_aile: [UST_AILE],
   katalog_model: [MODEL],
   katalog_model_gorsel: [GORSEL],
   katalog_ozellik_grup: [OZELLIK_GRUP],
@@ -83,6 +87,28 @@ const TABLOLAR = {
 }
 
 let sahte: SahteVeritabani
+
+/**
+ * Bellekli (React.cache) 14 katalog yükleyicisi (URN-190: ustAileYukle ve ustAileSerileriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
+ * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
+ * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
+ */
+const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
+  ['kategoriAgaciYukle', () => yukleyici.kategoriAgaciYukle()],
+  ['kategoriYukle', () => yukleyici.kategoriYukle('fanlar', 'tr')],
+  ['markaListesiYukle', () => yukleyici.markaListesiYukle()],
+  ['markaYukle', () => yukleyici.markaYukle('vortice')],
+  ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
+  ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
+  ['ustAileYukle', () => yukleyici.ustAileYukle('lineo-serisi', 'tr')],
+  ['ustAileSerileriYukle', () => yukleyici.ustAileSerileriYukle('ua-l')],
+  ['modelYukle', () => yukleyici.modelYukle('VRT-1')],
+  ['modelAdresiyleYukle', () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr')],
+  ['modelGorselleriYukle', () => yukleyici.modelGorselleriYukle('mo-1')],
+  ['ozellikSozlugunuYukle', () => yukleyici.ozellikSozlugunuYukle()],
+  ['uygulamaAlanlariYukle', () => yukleyici.uygulamaAlanlariYukle()],
+  ['aileUygulamaAlanlariYukle', () => yukleyici.aileUygulamaAlanlariYukle('a-l')],
+]
 
 beforeEach(() => {
   bellekleyici.temizle()
@@ -126,6 +152,25 @@ describe('yükleyici sarmalı', () => {
     expect(sahte.cagrilar).toHaveLength(2)
   })
 
+  it('ustAileYukle: dil önbellek anahtarındadır, doğru slug kolonunu okur ve başka dilin slug\'ını bulmaz', async () => {
+    const tr = await yukleyici.ustAileYukle('lineo-serisi', 'tr')
+    const en = await yukleyici.ustAileYukle('lineo-range', 'en')
+    expect(tr).toMatchObject({ id: 'ua-l', ad: 'Lineo' })
+    expect(en).toMatchObject({ id: 'ua-l', ad: 'Lineo' })
+    expect(sahte.cagrilar.map((c) => c.suzgecler.find((s) => s.kolon.startsWith('slug'))?.kolon)).toEqual(['slug_tr', 'slug_en'])
+    expect(await yukleyici.ustAileYukle('lineo-range', 'tr')).toBeNull()
+    expect(sahte.cagrilar).toHaveLength(3)
+    expect(sahte.cagrilar.every((c) => c.tablo === 'katalog_ust_aile')).toBe(true)
+  })
+
+  it('ustAileSerileriYukle: üst aile kimliğine bağlı serileri verir; farklı kimlik ayrı sorgudur', async () => {
+    const seriler = await yukleyici.ustAileSerileriYukle('ua-l')
+    expect(seriler.map((s) => s.id)).toEqual(['a-l-ust'])
+    expect(await yukleyici.ustAileSerileriYukle('ua-yok')).toEqual([])
+    expect(sahte.cagrilar).toHaveLength(2)
+    expect(sahte.cagrilar.every((c) => c.tablo === 'katalog_aile')).toBe(true)
+  })
+
   it('dil bağımsız yükleyiciler argümansız çağrılıp tekrarlandığında tek sorgu atar', async () => {
     await yukleyici.kategoriAgaciYukle()
     await yukleyici.kategoriAgaciYukle()
@@ -135,21 +180,6 @@ describe('yükleyici sarmalı', () => {
     await yukleyici.uygulamaAlanlariYukle()
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_kategori', 'katalog_marka', 'uygulama_alani'])
   })
-
-  const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
-    ['kategoriAgaciYukle', () => yukleyici.kategoriAgaciYukle()],
-    ['kategoriYukle', () => yukleyici.kategoriYukle('fanlar', 'tr')],
-    ['markaListesiYukle', () => yukleyici.markaListesiYukle()],
-    ['markaYukle', () => yukleyici.markaYukle('vortice')],
-    ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
-    ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
-    ['modelYukle', () => yukleyici.modelYukle('VRT-1')],
-    ['modelAdresiyleYukle', () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr')],
-    ['modelGorselleriYukle', () => yukleyici.modelGorselleriYukle('mo-1')],
-    ['ozellikSozlugunuYukle', () => yukleyici.ozellikSozlugunuYukle()],
-    ['uygulamaAlanlariYukle', () => yukleyici.uygulamaAlanlariYukle()],
-    ['aileUygulamaAlanlariYukle', () => yukleyici.aileUygulamaAlanlariYukle('a-l')],
-  ]
 
   it.each(YUKLEYICILER)('%s: gerçekten sorgular ve ikinci çağrıda yeni sorgu atmaz', async (_ad, cagir) => {
     const ilk = await cagir()
@@ -161,7 +191,7 @@ describe('yükleyici sarmalı', () => {
   })
 
   it('her yükleyici React.cache ile sarılıdır (sarmal sayısı = bellekli yükleyici sayısı)', () => {
-    // 12 bellekli yükleyici + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
+    // 14 bellekli yükleyici + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
     // modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir.
     expect(bellekleyici.depoSayisi()).toBe(YUKLEYICILER.length + 1)
   })
@@ -249,13 +279,15 @@ describe('fiyat yükleyicileri (D4)', () => {
       yukleyici.markaYukle('vortice'),
       yukleyici.aileYukle('lineo-tr', 'tr'),
       yukleyici.aileModelleriYukle('a-l'),
+      yukleyici.ustAileYukle('lineo-serisi', 'tr'),
+      yukleyici.ustAileSerileriYukle('ua-l'),
       yukleyici.modelYukle('VRT-1'),
       yukleyici.modelGorselleriYukle('mo-1'),
       yukleyici.ozellikSozlugunuYukle(),
       yukleyici.uygulamaAlanlariYukle(),
       yukleyici.aileUygulamaAlanlariYukle('a-l'),
     ])
-    expect(okumaIstemcisi).toHaveBeenCalledTimes(11)
+    expect(okumaIstemcisi).toHaveBeenCalledTimes(13)
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 
@@ -266,11 +298,18 @@ describe('fiyat yükleyicileri (D4)', () => {
 })
 
 describe('yükleyici hata yolları', () => {
-  it('okuma istemcisi kurulamazsa (ortam eksik) hata aynen yükselir', async () => {
+  // 14 yükleyicinin HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
+  // değilse atış eşzamanlı olur (`cagir()` satırı testi düşürür): `.then/.catch` ile ya da `await` olmadan kullanan çağıranlar
+  // reddedilen söz yerine istisna alır, hata yolu çağırana göre ayrışır.
+  it.each(YUKLEYICILER)('%s: okuma istemcisi kurulamazsa (ortam eksik) hata aynen yükselir (reddedilen söz)', async (_ad, cagir) => {
     okumaIstemcisi.mockImplementation(() => {
       throw new Error('Supabase ortam değişkeni eksik: NEXT_PUBLIC_SUPABASE_URL')
     })
-    await expect(yukleyici.markaListesiYukle()).rejects.toThrow('NEXT_PUBLIC_SUPABASE_URL')
+    const sonuc = cagir()
+    expect(sonuc).toBeInstanceOf(Promise)
+    await expect(sonuc).rejects.toThrow('NEXT_PUBLIC_SUPABASE_URL')
+    // Hata istemci kurulumunda doğdu: veritabanına hiç sorgu gitmedi.
+    expect(sahte.cagrilar).toHaveLength(0)
   })
 
   it('veritabanı hatası tipli hata olarak yükselir, boş sonuca çevrilmez', async () => {

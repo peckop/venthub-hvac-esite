@@ -27,13 +27,30 @@ export const HESAP_HATA_ANAHTARLARI: Record<HesapHataKodu, string> = {
   sinir_asildi: 'hesap.hata.sinir_asildi',
 }
 
-export type HesapHatasi = { tur: 'hata'; kod: HesapHataKodu; sozlukAnahtari: string }
+/**
+ * Liste okumalarının ÜST SINIRI (güvenlik incelemesi #2970, savunma amaçlı): kullanıcı başına satır sayısı kaynaksız büyürse bir
+ * okuma tüm tabloyu çekmesin. 100, STS-28'in ekleme tavanının (50 adres, 20 fatura profili) ÜSTÜNDEDİR: tavan çalıştığında bu sınır
+ * hiçbir meşru satırı kesmez; yalnız tavanı aşmış (kötüye kullanılmış) hesapta devreye girer. İş kuralı değildir, hız sınırı da değildir.
+ */
+export const LISTE_UST_SINIRI = 100
+
+/**
+ * Bilinen CHECK kısıtları (ALLOWLIST). Sonuca ham ileti girmez; yalnız bu sabitlerden biri girer. Fatura profilinde tür ile ad
+ * alanlarının tutarlılığı (ALT-289, #2967): bireyselde firma adı boş ad ve soyad dolu, kurumsalda tersi.
+ */
+export const TUR_AD_KISITI = 'user_invoice_profiles_tur_ad_tutarliligi_check'
+const BILINEN_KISITLAR = [TUR_AD_KISITI] as const
+export type KisitAdi = (typeof BILINEN_KISITLAR)[number]
+
+/** `kisit` yalnız CHECK ihlalinde (23514) ve ad allowlist'teyse vardır; arayüz hangi alanı işaretleyeceğini bundan bilir. */
+export type HesapHatasi = { tur: 'hata'; kod: HesapHataKodu; sozlukAnahtari: string; kisit?: KisitAdi }
 export type HesapSonucu<T extends object> = ({ tur: 'tamam' } & T) | HesapHatasi
 
-/** Postgrest hatasının kullandığımız kesiti (mesaj ve ayrıntı OKUNMAZ; yalnız kod). */
+/** Postgrest hatasının kullandığımız kesiti (yalnız kod; `message` YALNIZ 23514'te kısıt adı için, `details` HİÇ okunmaz). */
 export interface HamHata {
   message?: string
   code?: string
+  details?: string
 }
 
 /** supabase-js sorgu yanıtının kullandığımız kesiti. */
@@ -56,13 +73,34 @@ export function hata(kod: HesapHataKodu): HesapHatasi {
 export const SINIR_ASILDI_SQLSTATE = 'PT422'
 
 /**
- * RLS reddi (42501), geçersiz ya da anonim JWT (PGRST301/302) = yetki; durum 0 = istek yanıt almadı = ağ; kullanıcı başına üst
- * sınır tetiği (PT422, STS-28) = sınır aşıldı; kalan = veri hatası.
+ * Kısıt adı kalıbı: PostgreSQL check_violation iletisi `... violates check constraint "<ad>"` (ad en çok 63 karakter, küçük harf,
+ * rakam, alt çizgi). Dar tutulur: yalnız bu biçim ve allowlist'teki tam ad kabul edilir.
+ */
+const KISIT_KALIBI = /violates check constraint "([a-z0-9_]{1,63})"/
+
+/**
+ * `message` içindeki kısıt adı allowlist'teyse o sabit, değilse undefined. YALNIZ `message` okunur: check_violation iletisi
+ * tablo ve kısıt adından başka bir şey taşımaz, oysa `details` ("Failing row contains (...)") KULLANICI VERİSİ taşır (hem kişisel
+ * veri sızar hem de yazılan metin iletiyi taklit edebilir). Sonuca ham ileti ASLA girmez, yalnız dönen sabit girer.
+ */
+function bilinenKisit(ham: HamHata): KisitAdi | undefined {
+  const ad = KISIT_KALIBI.exec(ham.message ?? '')?.[1]
+  return BILINEN_KISITLAR.find((kisit) => kisit === ad)
+}
+
+/**
+ * RLS reddi (42501), geçersiz ya da anonim JWT (PGRST301/302) = yetki; durum 0 = istek yanıt almadı = ağ; CHECK kısıtı
+ * ihlali (23514) = kullanıcının düzeltebileceği girdi hatası, kısıt allowlist'teyse adıyla (alan eşlemesi için); kullanıcı başına
+ * üst sınır tetiği (PT422, STS-28) = sınır aşıldı; kalan = veri hatası.
  */
 export function veritabaniHatasi(ham: HamHata, durum?: number): HesapHatasi {
   if (durum === 0) return hata('ag_hatasi')
   if (ham.code === '42501' || ham.code === 'PGRST301' || ham.code === 'PGRST302') return hata('yetki_yok')
   if (ham.code === SINIR_ASILDI_SQLSTATE) return hata('sinir_asildi')
+  if (ham.code === '23514') {
+    const kisit = bilinenKisit(ham)
+    return kisit === undefined ? hata('gecersiz_girdi') : { ...hata('gecersiz_girdi'), kisit }
+  }
   return hata('veri_hatasi')
 }
 
