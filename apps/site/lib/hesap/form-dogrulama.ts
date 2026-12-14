@@ -63,6 +63,14 @@ function uzunMu(alan: SinirliAlan, deger: string): boolean {
 /** Ülke kodu: tam iki büyük ASCII harf. Kırpılmış değere uygulanır. */
 const ULKE_KODU = /^[A-Z]{2}$/
 
+/**
+ * Ülke kodu geçerli mi (kırpılmış değer iki büyük ASCII harf). Doğrulamanın ve kayıtlı değeri form açılırken sınayan ekranın
+ * ortak ölçütüdür: kayıtlı ülke bu ölçüte uymuyorsa form hatayla açılır, değer sessizce başka bir değere çevrilmez.
+ */
+export function ulkeKoduGecerliMi(deger: string): boolean {
+  return ULKE_KODU.test(deger.trim())
+}
+
 /** Bireysel: T.C. kimlik no, tam 11 rakam. Kurumsal: vergi no 10 rakam; şahıs firması T.C. kimlik no ile (11 rakam) da yazılır. `\d` yalnız ASCII 0-9 eşler. */
 const BIREYSEL_VERGI_NO = /^\d{11}$/
 const KURUMSAL_VERGI_NO = /^\d{10,11}$/
@@ -187,7 +195,7 @@ export function faturaProfiliDogrula(alanlar: FaturaProfiliAlanlari): FaturaProf
   if (hatalar.tax_number === undefined && !(bireysel ? BIREYSEL_VERGI_NO : KURUMSAL_VERGI_NO).test(alanlar.tax_number.trim())) {
     hatalar.tax_number = bireysel ? FORM_HATA_ANAHTARLARI.tckn : FORM_HATA_ANAHTARLARI.vkn
   }
-  if (!ULKE_KODU.test(alanlar.country.trim())) hatalar.country = FORM_HATA_ANAHTARLARI.ulke
+  if (!ulkeKoduGecerliMi(alanlar.country)) hatalar.country = FORM_HATA_ANAHTARLARI.ulke
   return hatalar
 }
 

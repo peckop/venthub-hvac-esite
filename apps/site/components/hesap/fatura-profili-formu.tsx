@@ -1,12 +1,19 @@
 'use client'
 
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ds/button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { CheckboxField, Segmented, TextField } from '@/components/ds/form'
 import { ilkHata } from '@/components/ds/form/FormFrame'
 import type { FaturaProfiliTuru } from '@/lib/hesap/fatura-profili'
-import { faturaProfiliDogrula, type FaturaProfiliAlani, type FaturaProfiliAlanlari } from '@/lib/hesap/form-dogrulama'
+import {
+  FORM_HATA_ANAHTARLARI,
+  faturaProfiliDogrula,
+  gorunurFaturaAlanlari,
+  ulkeKoduGecerliMi,
+  type FaturaProfiliAlani,
+  type FaturaProfiliAlanlari,
+} from '@/lib/hesap/form-dogrulama'
 import type { FormSonucu } from '@/lib/hesap/form-islemleri'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
 import { DurumKutusu, eylemiCalistir, hataDurumu, type Durum } from './ortak'
@@ -19,6 +26,10 @@ import { DurumKutusu, eylemiCalistir, hataDurumu, type Durum } from './ortak'
  *    gizlidir. Tür değişince yazılanlar korunur (geri dönülürse kaybolmaz), servis türe aykırı alanı null yazar.
  * Hata metni alana `aria-describedby` ile bağlanır (DS `TextField.aciklama`), alan `aria-invalid` olur, ilk hatalı alana odak gider.
  * Sunucu alan hatası dönerse (DB CHECK ihlali: tür-ad) aynı alanlarda görünür. Eylem reddedilirse (ağ yok) form ve değerler korunur.
+ *
+ * Düzenlemede ülke KAYITLI değerle açılır (güvenlik incelemesi #2970 b). Kayıtlı değer iki büyük harf değilse (eski kayıt, ör. "Turkey")
+ * form ülke alan hatasıyla açılır ve odak ülkeye gider; değer sessizce başka bir değere çevrilmez, kullanıcı düzeltmeden kaydedemez.
+ * Gönderilen alanlar `gorunurFaturaAlanlari` süzgecinden geçer: öbür türün gizli alanı sunucuya gitmez.
  */
 
 export interface FaturaProfiliFormuProps {
@@ -41,11 +52,17 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
   const baslikId = useId()
   const formRef = useRef<HTMLFormElement>(null)
+  const baslangicUlkeHatali = !ulkeKoduGecerliMi(baslangic.country)
   const [alanlar, setAlanlar] = useState<FaturaProfiliAlanlari>(baslangic)
-  const [hatalar, setHatalar] = useState<Hatalar>({})
-  const [durum, setDurum] = useState<Durum | null>(null)
+  const [hatalar, setHatalar] = useState<Hatalar>(() => (baslangicUlkeHatali ? { country: FORM_HATA_ANAHTARLARI.ulke } : {}))
+  const [durum, setDurum] = useState<Durum | null>(() => (baslangicUlkeHatali ? { tur: 'hata', anahtar: 'hesap.form.duzelt' } : null))
   const [bekliyor, setBekliyor] = useState(false)
   const bireysel = alanlar.profile_type === 'individual'
+
+  // Eski kayıtta geçersiz ülke varsa form hatayla açılır: odak ilk hatalı alana (ülke) gider.
+  useEffect(() => {
+    if (baslangicUlkeHatali) ilkHata(formRef.current)
+  }, [baslangicUlkeHatali])
 
   function yaz<K extends keyof FaturaProfiliAlanlari>(alan: K, deger: FaturaProfiliAlanlari[K]) {
     setAlanlar((onceki) => ({ ...onceki, [alan]: deger }))
@@ -70,7 +87,9 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
   async function gonder(olay: FormEvent<HTMLFormElement>) {
     olay.preventDefault()
     if (bekliyor) return
-    const bulunan = faturaProfiliDogrula(alanlar)
+    // Yalnız görünen türün alanları doğrulanır ve gönderilir; gizli alandaki eski değer isteği düşürmez, sunucuya gitmez.
+    const gonderilecek = gorunurFaturaAlanlari(alanlar)
+    const bulunan = faturaProfiliDogrula(gonderilecek)
     if (Object.keys(bulunan).length > 0) {
       setHatalar(bulunan)
       setDurum({ tur: 'hata', anahtar: 'hesap.form.duzelt' })
@@ -80,7 +99,7 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
     setHatalar({})
     setDurum(null)
     setBekliyor(true)
-    const sonuc = await eylemiCalistir(() => kaydet(alanlar))
+    const sonuc = await eylemiCalistir(() => kaydet(gonderilecek))
     setBekliyor(false)
     if (sonuc.tur === 'tamam') {
       onKaydedildi()
@@ -154,7 +173,9 @@ export function FaturaProfiliFormu({ metin, baslangic, duzenleme, girisHref, kay
         otomatik="off"
         {...hataOzellikleri('tax_number')}
       />
-      {bireysel ? null : <TextField etiket={m('hf.vd')} deger={alanlar.tax_office} onDeger={(d) => yaz('tax_office', d)} otomatik="off" />}
+      {bireysel ? null : (
+        <TextField etiket={m('hf.vd')} deger={alanlar.tax_office} onDeger={(d) => yaz('tax_office', d)} otomatik="off" {...hataOzellikleri('tax_office')} />
+      )}
       <TextField
         etiket={m('ck.il')}
         zorunlu

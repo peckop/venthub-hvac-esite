@@ -206,6 +206,29 @@ describe('AdresDefteri · yeni adres formu', () => {
     expect(alan(T('ck.ilce')).getAttribute('aria-invalid')).toBe('true')
   })
 
+  it.each([
+    ['ad (etiket)', 'hs.k-adr-ad', 51],
+    ['ad soyad', 'ck.ad', 301],
+    ['telefon', 'ck.tel', 33],
+    ['adres satırı', 'ck.adres-satir', 301],
+    ['il', 'ck.il', 101],
+    ['ilçe', 'ck.ilce', 101],
+  ])('%s sınırı aşılırsa (güvenlik incelemesi #2970 a): eylem ÇAĞRILMAZ, alan "çok uzun" metnine bağlı; sınırda geçer', async (_ad, etiket, uzunluk) => {
+    const { e } = ciz([])
+    formuAc()
+    zorunluDoldur()
+    doldur(T(etiket), 'a'.repeat(uzunluk))
+    fireEvent.click(dugme(T('hf.kaydet')))
+    expect(e.kaydet).not.toHaveBeenCalled()
+    const girdi = alan(T(etiket))
+    expect(girdi.getAttribute('aria-invalid')).toBe('true')
+    const bagli = (girdi.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent)
+    expect(bagli).toContain(T('hesap.form.uzun'))
+    doldur(T(etiket), 'a'.repeat(uzunluk - 1))
+    fireEvent.click(dugme(T('hf.kaydet')))
+    await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
+  })
+
   it('geçerli gönderim: eylem alanlarla çağrılır (id yok), başarıda form kapanır, durum mesajı ve liste yenilemesi', async () => {
     const { e } = ciz([])
     formuAc()

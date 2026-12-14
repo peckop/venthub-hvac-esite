@@ -10,6 +10,7 @@ import {
   bosFaturaProfiliAlanlari,
   faturaProfiliDogrula,
   gorunurFaturaAlanlari,
+  ulkeKoduGecerliMi,
   type AdresAlanlari,
   type FaturaProfiliAlanlari,
 } from './form-dogrulama'
@@ -155,6 +156,23 @@ describe('faturaProfiliDogrula · vergi no yalnız RAKAM: bireysel 11 hane, kuru
   it('boş vergi no hâlâ ZORUNLU hatasıdır (biçim hatası değil)', () => {
     expect(faturaProfiliDogrula(bireysel({ tax_number: '' }))).toEqual({ tax_number: ZORUNLU })
     expect(faturaProfiliDogrula(kurumsal({ tax_number: '  ' }))).toEqual({ tax_number: ZORUNLU })
+  })
+})
+
+describe('ulkeKoduGecerliMi · kayıtlı ülke kodunu form açılırken sınamak için dışa açık ölçüt', () => {
+  it.each(['TR', 'DE', ' TR '])('%j geçerli (iki büyük harf, kırpılmış)', (kod) => {
+    expect(ulkeKoduGecerliMi(kod)).toBe(true)
+  })
+
+  it.each(['', '   ', 'tr', 'Tr', 'TUR', 'T', 'T1', 'Turkey', 'TÜ'])('%j geçersiz', (kod) => {
+    expect(ulkeKoduGecerliMi(kod)).toBe(false)
+  })
+
+  it('faturaProfiliDogrula ile aynı ölçüt: ikisi de aynı kodda aynı sonucu verir', () => {
+    for (const kod of ['TR', 'tr', '', 'TUR', ' DE ']) {
+      const hatali = faturaProfiliDogrula({ ...bosFaturaProfiliAlanlari(), country: kod }).country !== undefined
+      expect(ulkeKoduGecerliMi(kod), kod).toBe(!hatali)
+    }
   })
 })
 

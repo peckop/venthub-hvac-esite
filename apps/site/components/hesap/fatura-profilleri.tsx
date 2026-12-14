@@ -19,8 +19,8 @@ import { DurumKutusu, eylemiCalistir, hataDurumu, type Durum } from './ortak'
  * Eylem sonucu `tamam` ise liste sunucudan yeniden okunur (`router.refresh`). Hata yolları adres defteriyle aynıdır
  * (`adres-defteri.tsx` dosya başı): ham hata ekrana gitmez, eylem reddi ağ metnine çevrilir.
  *
- * Okunan kolonlar arasında `country` YOKTUR (ortak şema sözleşmesi, `FATURA_PROFILI_OKUNAN_KOLONLAR`): düzenleme formunda ülke
- * kodu varsayılan 'TR' ile açılır ve kaydedilirken yazılır.
+ * Ülke kodu okunan kolonlardadır (`FATURA_PROFILI_OKUNAN_KOLONLAR`, ortak şema sözleşmesi): düzenleme formu KAYITLI değerle
+ * açılır. Değer iki büyük harf değilse (eski kayıt) form ülke alan hatasıyla açılır, değer sessizce değiştirilmez.
  */
 
 export interface FaturaProfiliEylemleri {
@@ -59,8 +59,8 @@ function alanlaraCevir(profil: HesapFaturaProfili): FaturaProfiliAlanlari {
     city: profil.city,
     district: profil.district,
     address_line: profil.address_line,
-    // Ülke okunan kolonlarda yok (sınıf başı notu): varsayılan TR (STS-25), kullanıcı formda değiştirebilir.
-    country: 'TR',
+    // Kayıtlı ülke olduğu gibi gelir (güvenlik incelemesi #2970 b): sessizce TR yazılmaz. Geçersizse form hatayla açılır.
+    country: profil.country,
     is_default: profil.is_default,
   }
 }

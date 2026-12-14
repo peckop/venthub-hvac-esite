@@ -94,9 +94,16 @@ export function AdresFormu({ metin, baslangic, duzenleme, girisHref, kaydet, onK
       <p id={ipucuId} style={{ margin: 0, fontSize: 'var(--size-caption)', lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>
         {m('hs.k-adr-ekle-ac')}
       </p>
-      <TextField etiket={m('hs.k-adr-ad')} yerTutucu={m('hs.k-adr-ad-ph')} deger={alanlar.label} onDeger={(d) => yaz('label', d)} otomatik="off" />
-      <TextField etiket={m('ck.ad')} deger={alanlar.full_name} onDeger={(d) => yaz('full_name', d)} otomatik="name" />
-      <TextField etiket={m('ck.tel')} tip="tel" deger={alanlar.phone} onDeger={(d) => yaz('phone', d)} otomatik="tel" />
+      <TextField
+        etiket={m('hs.k-adr-ad')}
+        yerTutucu={m('hs.k-adr-ad-ph')}
+        deger={alanlar.label}
+        onDeger={(d) => yaz('label', d)}
+        otomatik="off"
+        {...hataOzellikleri('label')}
+      />
+      <TextField etiket={m('ck.ad')} deger={alanlar.full_name} onDeger={(d) => yaz('full_name', d)} otomatik="name" {...hataOzellikleri('full_name')} />
+      <TextField etiket={m('ck.tel')} tip="tel" deger={alanlar.phone} onDeger={(d) => yaz('phone', d)} otomatik="tel" {...hataOzellikleri('phone')} />
       <TextField
         etiket={m('ck.adres-satir')}
         cokSatir

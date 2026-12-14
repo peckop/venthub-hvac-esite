@@ -46,6 +46,7 @@ const PROFIL: HesapFaturaProfili = {
   city: 'İstanbul',
   district: 'Kadıköy',
   address_line: 'Gül Sk. 1',
+  country: 'TR',
   is_default: true,
 }
 
