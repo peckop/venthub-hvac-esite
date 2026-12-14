@@ -11,7 +11,8 @@ import type { Database } from '@db/database.types'
  * Her sorgu bu listelerden üretilir; tip de aynı listeden türer (`Pick`), böylece sorgu ile tip ayrışamaz.
  *
  * Bilerek YOKTUR: stok, fiyat listesi ve model fiyatı tablolarının tipi (anon için GRANT'leri de yoktur; fiyatın tek
- * görünür yolu ayrı bir yüzeydir) ve `kdv_orani` (vergi oranı fiyat yüzeyinin işidir). Eksen: yeni bir kolon vitrine
+ * görünür yolu ayrı bir yüzeydir), `kdv_orani` (vergi oranı fiyat yüzeyinin işidir) ve M2 §11 iç kolonları (`kaynak`, `*_kaynak`,
+ * `vitrin_ayari.sirket/yasal_deger/satis_kipi`, `uygulama_alani.onay`). Eksen: yeni bir kolon vitrine
  * açılacaksa önce buraya, sonra testteki beklentiye bilinçli olarak eklenir.
  */
 
@@ -166,6 +167,53 @@ export const UYGULAMA_ALANI_KOLONLARI = [
   'adres_en',
 ] as const satisfies Kolonlar<'uygulama_alani'>
 
+/**
+ * Hız kademesi başına ses ve eğri verisi (URN-195). `kaynak` (jsonb, zorunlu) iç kolondur ve yoktur. `kalite` da bilerek YOKTUR:
+ * eğri veri aktarımının güvence derecesidir (aktarım betiğinde `egriBilgi.kalite`, ör. 'B'), vitrinde gösterim kararı yazılı
+ * değildir; gösterilecekse önce buraya, sonra testteki beklentiye bilinçli eklenir.
+ */
+export const KADEME_KOLONLARI = [
+  'id',
+  'model_id',
+  'kademe_no',
+  'etiket_tr',
+  'etiket_en',
+  'guc_w',
+  'akim_a',
+  'devir_dk',
+  'debi_m3h',
+  'basinc_pa',
+  'ses_lp_dba',
+  'egri_pq',
+  'egri_pw',
+  'ses_lw',
+  'ses_lp',
+  'basinc_turu',
+] as const satisfies Kolonlar<'katalog_model_kademe'>
+
+/** Kategori soru-cevapları (yayında iki dil de dolu, CHECK). `kaynak` iç kolondur ve yoktur. */
+export const SSS_KOLONLARI = [
+  'id',
+  'kategori_id',
+  'sira',
+  'soru_tr',
+  'soru_en',
+  'cevap_tr',
+  'cevap_en',
+] as const satisfies Kolonlar<'katalog_kategori_sss'>
+
+/**
+ * Kiracı başına tek satır vitrin ayarı. `sirket`, `yasal_deger` ve `satis_kipi` M2 §11'de iç kolondur (anon ve authenticated için
+ * kolon düzeyinde kapalı: listeye girerse sorgu 42501 verir); `satis_kipi` ayrıca yer tutucudur, tek kaynak `site_settings`tir
+ * (OPS hükmü, M2 yorumu). Stok SAYISI burada yoktur: `stok_gosterimi` yalnız gösterim kipidir (sor, goster, gizle) ve vitrin
+ * "stokta yok" kuralı bu değerden bağımsızdır (yeni-site-standard.md Y23).
+ */
+export const VITRIN_AYARI_KOLONLARI = [
+  'id',
+  'garanti_yil',
+  'stok_gosterimi',
+] as const satisfies Kolonlar<'vitrin_ayari'>
+
 /** Servislerin okuduğu tek tablo ve kolon haritası; sorgu ve test buradan beslenir. */
 export const VITRIN_SECIMLERI = {
   kategori: { tablo: 'katalog_kategori', kolonlar: KATEGORI_KOLONLARI },
@@ -180,6 +228,9 @@ export const VITRIN_SECIMLERI = {
   ozellikDeger: { tablo: 'katalog_ozellik_deger', kolonlar: OZELLIK_DEGER_KOLONLARI },
   aileUygulama: { tablo: 'katalog_aile_uygulama', kolonlar: AILE_UYGULAMA_KOLONLARI },
   uygulamaAlani: { tablo: 'uygulama_alani', kolonlar: UYGULAMA_ALANI_KOLONLARI },
+  kademe: { tablo: 'katalog_model_kademe', kolonlar: KADEME_KOLONLARI },
+  sss: { tablo: 'katalog_kategori_sss', kolonlar: SSS_KOLONLARI },
+  vitrinAyari: { tablo: 'vitrin_ayari', kolonlar: VITRIN_AYARI_KOLONLARI },
 } as const
 
 export type KatalogKategori = Pick<Satir<'katalog_kategori'>, (typeof KATEGORI_KOLONLARI)[number]>
@@ -194,3 +245,6 @@ export type KatalogOzellik = Pick<Satir<'katalog_ozellik'>, (typeof OZELLIK_KOLO
 export type KatalogOzellikDeger = Pick<Satir<'katalog_ozellik_deger'>, (typeof OZELLIK_DEGER_KOLONLARI)[number]>
 export type KatalogAileUygulama = Pick<Satir<'katalog_aile_uygulama'>, (typeof AILE_UYGULAMA_KOLONLARI)[number]>
 export type KatalogUygulamaAlani = Pick<Satir<'uygulama_alani'>, (typeof UYGULAMA_ALANI_KOLONLARI)[number]>
+export type KatalogModelKademe = Pick<Satir<'katalog_model_kademe'>, (typeof KADEME_KOLONLARI)[number]>
+export type KatalogKategoriSss = Pick<Satir<'katalog_kategori_sss'>, (typeof SSS_KOLONLARI)[number]>
+export type KatalogVitrinAyari = Pick<Satir<'vitrin_ayari'>, (typeof VITRIN_AYARI_KOLONLARI)[number]>

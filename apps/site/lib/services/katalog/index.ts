@@ -6,25 +6,31 @@
  */
 export { aileGetir } from './aile'
 export { KatalogOkumaHatasi } from './hata'
+export { modelKademeleri } from './kademe'
 export { kategoriAgaci, kategoriGetir } from './kategori'
 export type { KategoriDugumu } from './kategori'
 export { markaGetir, markaListesi } from './marka'
 export { aileModelleri, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
 export { modelOzellikleri, ozellikSozlugu, ozellikleriCoz } from './ozellik'
 export type { OzellikGrubu, OzellikSatiri, OzellikSozlugu } from './ozellik'
+export { kategoriSss } from './sss'
 export { ustAileGetir, ustAileSerileri } from './ust-aile'
 export { aileUygulamaAlanlari, uygulamaAlanlari } from './uygulama'
+export { vitrinAyari } from './vitrin-ayari'
 export type {
   KatalogAile,
   KatalogAileUygulama,
   KatalogKategori,
+  KatalogKategoriSss,
   KatalogMarka,
   KatalogModel,
   KatalogModelGorsel,
+  KatalogModelKademe,
   KatalogModelOzet,
   KatalogOzellik,
   KatalogOzellikDeger,
   KatalogOzellikGrup,
   KatalogUstAile,
   KatalogUygulamaAlani,
+  KatalogVitrinAyari,
 } from './tipler'

@@ -13,16 +13,19 @@ import {
   aileUygulamaAlanlari,
   kategoriAgaci,
   kategoriGetir,
+  kategoriSss,
   markaGetir,
   markaListesi,
   modelAdresiylaGetir,
   modelGetir,
   modelGorselleri,
+  modelKademeleri,
   ozellikSozlugu,
   ozellikleriCoz,
   ustAileGetir,
   ustAileSerileri,
   uygulamaAlanlari,
+  vitrinAyari,
 } from './index'
 import { katalogOnbellegi, sayfaAdresi } from './onbellek'
 
@@ -52,6 +55,9 @@ import { katalogOnbellegi, sayfaAdresi } from './onbellek'
  *  - Sayfa sahibi tek satır okumaları (`kategoriYukle`, `aileYukle`, `ustAileYukle`, `markaYukle`, `modelAdresiyleYukle`) satırın
  *    KENDİ sayfa adresinin etiketini taşır (`sayfaAdresi`, webhook ile aynı adres kurucusu). SKU ile okuma (`modelYukle`) adresi
  *    bilmez: katalog_model olayının her zaman çektiği `liste(urun)` etiketini taşır (fazla tazeler, bayat kalmaz).
+ *  - Çocuk okumalar (`modelGorselleriYukle`, `modelKademeleriYukle`, `kategoriSssYukle`) EBEVEYN satırın kimliğiyle ve kimliksiz geniş
+ *    etiketle etiketlenir (olay yalnız FK taşır, adres değil). Tek satırlı ayar okuması (`vitrinAyariYukle`) kimliksizdir:
+ *    `vitrin-ayari` etiketi yalnız kiracı ve dildir.
  *  - Hata yutulmaz: istemci kurulamazsa ya da sorgu hata verirse yükleyici aynı hatayla reddeder; hata önbelleğe YAZILMAZ.
  */
 
@@ -197,6 +203,48 @@ export const modelGorselleriYukle = cache(async (modelId: string) =>
     girdiler: [modelId],
     etiketler: (kiraciId, dil) => [etiket.gorsel(kiraciId, dil, modelId), etiket.gorsel(kiraciId, dil)],
     oku: () => modelGorselleri(vitrinOkumaIstemcisi(), modelId),
+  }),
+)
+
+/**
+ * Hız kademeleri (URN-195), çocuk okuma: ebeveyn modelin kimliğiyle etiketlenir; kimliksiz geniş etiket de (UUID olmayan FK geniş etiket çeker).
+ * İki dilin kolonlarını (`etiket_tr/en`) birlikte getirir: iki dilin etiketini taşır, seçimi çizen taraf yapar.
+ */
+export const modelKademeleriYukle = cache(async (modelId: string) =>
+  katalogOnbellegi({
+    ad: 'model-kademeleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [modelId],
+    etiketler: (kiraciId, dil) => [etiket.kademe(kiraciId, dil, modelId), etiket.kademe(kiraciId, dil)],
+    oku: () => modelKademeleri(vitrinOkumaIstemcisi(), modelId),
+  }),
+)
+
+/**
+ * Kategori soru-cevapları (URN-195), çocuk okuma: ebeveyn kategorinin kimliğiyle etiketlenir (paket kategori başına sil-yazar, her
+ * satır olayı o kimliği taşır); kimliksiz geniş etiket de eklenir. Soru ve cevap iki dilde gelir: iki dilin etiketini taşır.
+ */
+export const kategoriSssYukle = cache(async (kategoriId: string) =>
+  katalogOnbellegi({
+    ad: 'kategori-sss',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [kategoriId],
+    etiketler: (kiraciId, dil) => [etiket.sss(kiraciId, dil, kategoriId), etiket.sss(kiraciId, dil)],
+    oku: () => kategoriSss(vitrinOkumaIstemcisi(), kategoriId),
+  }),
+)
+
+/** Vitrin ayarı (URN-195, garanti süresi ve stok gösterim kipi): kiracı başına tek satır, kimliksiz geniş etiket `vitrin-ayari`. */
+export const vitrinAyariYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'vitrin-ayari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.vitrinAyari(kiraciId, dil)],
+    oku: () => vitrinAyari(vitrinOkumaIstemcisi()),
   }),
 )
 

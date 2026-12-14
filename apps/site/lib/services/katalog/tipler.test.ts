@@ -8,10 +8,13 @@ import {
   VITRIN_SECIMLERI,
   type KatalogAile,
   type KatalogKategori,
+  type KatalogKategoriSss,
   type KatalogMarka,
   type KatalogModel,
+  type KatalogModelKademe,
   type KatalogModelOzet,
   type KatalogUygulamaAlani,
+  type KatalogVitrinAyari,
 } from './tipler'
 
 /**
@@ -24,14 +27,26 @@ const OKUNABILIR_TABLOLAR = [
   'katalog_aile',
   'katalog_aile_uygulama',
   'katalog_kategori',
+  'katalog_kategori_sss',
   'katalog_marka',
   'katalog_model',
   'katalog_model_gorsel',
+  'katalog_model_kademe',
   'katalog_ozellik',
   'katalog_ozellik_deger',
   'katalog_ozellik_grup',
   'katalog_ust_aile',
   'uygulama_alani',
+  'vitrin_ayari',
+]
+
+// M2 §11 (`katalog_ic_kolon`): anon ve authenticated için kolon düzeyinde KAPALI iç kolonlar. `kaynak` ve `*_kaynak` her tabloda
+// ayrıca ölçülür; buradakiler tabloya özel olanlardır (migration yorumundan elle yazıldı, koddan türetilmedi).
+const TABLOYA_OZEL_IC_KOLONLAR: ReadonlyArray<readonly [string, string]> = [
+  ['uygulama_alani', 'onay'],
+  ['vitrin_ayari', 'sirket'],
+  ['vitrin_ayari', 'yasal_deger'],
+  ['vitrin_ayari', 'satis_kipi'],
 ]
 
 // Anon için GRANT'i hiç olmayan üç tablo (M1: stok, fiyat listesi, model fiyatı).
@@ -56,8 +71,8 @@ const FIYAT_STOK_KOLONLARI = [
 const girisler: Array<[string, { tablo: string; kolonlar: readonly string[] }]> = Object.entries(VITRIN_SECIMLERI)
 
 describe('VITRIN_SECIMLERI', () => {
-  it('on iki seçim tanımlar ve yalnız on bir okunabilir tabloya bakar (model iki seçim: liste ve detay)', () => {
-    expect(girisler).toHaveLength(12)
+  it('on beş seçim tanımlar ve yalnız on dört okunabilir tabloya bakar (model iki seçim: liste ve detay)', () => {
+    expect(girisler).toHaveLength(15)
     const tablolar = [...new Set(girisler.map(([, secim]) => secim.tablo))].sort()
     expect(tablolar).toEqual(OKUNABILIR_TABLOLAR)
   })
@@ -72,6 +87,15 @@ describe('VITRIN_SECIMLERI', () => {
       const ic = secim.kolonlar.filter((kolon) => kolon === 'kaynak' || kolon.endsWith('_kaynak'))
       expect(ic, `${ad} iç kolon taşıyor`).toEqual([])
     }
+  })
+
+  it('hiçbir seçimde tabloya özel iç kolon yoktur (vitrin_ayari: sirket, yasal_deger, satis_kipi; uygulama_alani: onay)', () => {
+    for (const [ad, secim] of girisler) {
+      const ic = TABLOYA_OZEL_IC_KOLONLAR.filter(([tablo, kolon]) => secim.tablo === tablo && secim.kolonlar.includes(kolon))
+      expect(ic, `${ad} tabloya özel iç kolon taşıyor`).toEqual([])
+    }
+    // Bekçi boş değil: iç kolonun ait olduğu tabloların seçimi gerçekten var.
+    for (const [tablo] of TABLOYA_OZEL_IC_KOLONLAR) expect(girisler.some(([, secim]) => secim.tablo === tablo), tablo).toBe(true)
   })
 
   it('hiçbir seçimde fiyat, stok ya da vergi kolonu yoktur', () => {
@@ -108,7 +132,48 @@ describe('tipler.ts kaynağı', () => {
   })
 })
 
+describe('kademe, SSS ve vitrin ayarı seçimleri (URN-195)', () => {
+  it('kademe: ölçü ve eğri kolonları var; iç kaynak yok, kolonlar kademe_no ile kimliği içerir', () => {
+    const kolonlar = VITRIN_SECIMLERI.kademe.kolonlar as readonly string[]
+    expect(VITRIN_SECIMLERI.kademe.tablo).toBe('katalog_model_kademe')
+    for (const beklenen of ['id', 'model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'guc_w', 'akim_a', 'devir_dk', 'debi_m3h', 'basinc_pa', 'ses_lp_dba', 'egri_pq', 'egri_pw', 'ses_lw', 'ses_lp', 'basinc_turu']) {
+      expect(kolonlar, beklenen).toContain(beklenen)
+    }
+    for (const yasak of ['kaynak', 'durum', 'tenant_id', 'created_at', 'updated_at']) expect(kolonlar, yasak).not.toContain(yasak)
+  })
+
+  it('SSS: soru ve cevap iki dilde var; kaynak, durum ve kiracı yok', () => {
+    const kolonlar = VITRIN_SECIMLERI.sss.kolonlar as readonly string[]
+    expect(VITRIN_SECIMLERI.sss.tablo).toBe('katalog_kategori_sss')
+    for (const beklenen of ['id', 'kategori_id', 'sira', 'soru_tr', 'soru_en', 'cevap_tr', 'cevap_en']) expect(kolonlar, beklenen).toContain(beklenen)
+    for (const yasak of ['kaynak', 'durum', 'tenant_id', 'created_at', 'updated_at']) expect(kolonlar, yasak).not.toContain(yasak)
+  })
+
+  it('vitrin ayarı: yalnız garanti süresi ve stok gösterim kipi okunur (şirket, yasal değer ve satış kipi iç kolondur)', () => {
+    expect(VITRIN_SECIMLERI.vitrinAyari.tablo).toBe('vitrin_ayari')
+    expect([...VITRIN_SECIMLERI.vitrinAyari.kolonlar].sort()).toEqual(['garanti_yil', 'id', 'stok_gosterimi'])
+  })
+})
+
 describe('vitrin satır tipleri (derleme zamanı; tsc ile doğrulanır)', () => {
+  it('yeni tiplerde iç kolon yoktur ve kolon tipleri veritabanından türer', () => {
+    expectTypeOf<KatalogModelKademe>().not.toHaveProperty('kaynak')
+    expectTypeOf<KatalogModelKademe>().not.toHaveProperty('tenant_id')
+    expectTypeOf<KatalogModelKademe['kademe_no']>().toEqualTypeOf<number>()
+    expectTypeOf<KatalogModelKademe['debi_m3h']>().toEqualTypeOf<number | null>()
+    expectTypeOf<KatalogModelKademe['egri_pq']>().toEqualTypeOf<Json | null>()
+    expectTypeOf<KatalogKategoriSss>().not.toHaveProperty('kaynak')
+    expectTypeOf<KatalogKategoriSss['soru_tr']>().toEqualTypeOf<string>()
+    expectTypeOf<KatalogKategoriSss['cevap_en']>().toEqualTypeOf<string | null>()
+    expectTypeOf<KatalogVitrinAyari>().not.toHaveProperty('sirket')
+    expectTypeOf<KatalogVitrinAyari>().not.toHaveProperty('yasal_deger')
+    expectTypeOf<KatalogVitrinAyari>().not.toHaveProperty('satis_kipi')
+    expectTypeOf<KatalogVitrinAyari>().not.toHaveProperty('kaynak')
+    expectTypeOf<KatalogVitrinAyari['garanti_yil']>().toEqualTypeOf<number | null>()
+    expectTypeOf<KatalogVitrinAyari['stok_gosterimi']>().toEqualTypeOf<string>()
+    expect(true).toBe(true)
+  })
+
   it('model tipinde fiyat, stok, vergi ve iç kaynak alanı yoktur', () => {
     expectTypeOf<KatalogModel>().not.toHaveProperty('kdv_orani')
     expectTypeOf<KatalogModel>().not.toHaveProperty('stok_adedi')

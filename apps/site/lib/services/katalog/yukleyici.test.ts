@@ -75,6 +75,14 @@ const OZELLIK_GRUP: SatirVerisi = { id: 'og', kod: 'performans', etiket_tr: 'Per
 const OZELLIK: SatirVerisi = { id: 'oz', anahtar: 'debi_m3h', etiket_tr: 'Debi', etiket_en: 'Airflow', grup: 'performans', birim: 'm³/h', bicim: null, sira: 1, ...ICLER }
 const ALAN: SatirVerisi = { id: 'u-1', kume_id: null, kod: 'mutfak', sira: 1, ad_tr: 'Mutfak', ad_en: 'Kitchen', adres_tr: null, adres_en: null, onay: 'x', ...ICLER }
 const BAGLANTI: SatirVerisi = { id: 'b-1', aile_id: 'a-l', alan_id: 'u-1', ...ICLER }
+const KADEME: SatirVerisi = {
+  id: 'kd-1', model_id: 'mo-1', kademe_no: 1, etiket_tr: 'En düşük', etiket_en: 'Lowest', guc_w: 12, akim_a: null, devir_dk: null, debi_m3h: 180, basinc_pa: null,
+  ses_lp_dba: 28, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: 'statik', kalite: 'B', ...ICLER,
+}
+const SSS: SatirVerisi = { id: 's-1', kategori_id: 'k-fan', sira: 1, soru_tr: 'Soru', soru_en: 'Question', cevap_tr: 'Cevap', cevap_en: 'Answer', ...ICLER }
+const AYAR: SatirVerisi = {
+  id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle', sirket: { unvan: 'ic' }, yasal_deger: {}, satis_kipi: 'ic', ...ICLER,
+}
 
 const TABLOLAR = {
   katalog_kategori: [KATEGORI],
@@ -88,6 +96,9 @@ const TABLOLAR = {
   katalog_ozellik_deger: [],
   uygulama_alani: [ALAN],
   katalog_aile_uygulama: [BAGLANTI],
+  katalog_model_kademe: [KADEME],
+  katalog_kategori_sss: [SSS],
+  vitrin_ayari: [AYAR],
 }
 
 let sahte: SahteVeritabani
@@ -95,7 +106,8 @@ const kalici = sahteNextOnbellegi()
 afterAll(() => kalici.sok())
 
 /**
- * Bellekli (React.cache) 14 katalog yükleyicisi (URN-190: ustAileYukle ve ustAileSerileriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
+ * Bellekli (React.cache) 17 katalog yükleyicisi (URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
+ * kategoriSssYukle ve vitrinAyariYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
  * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
  * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
  */
@@ -114,6 +126,9 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['ozellikSozlugunuYukle', () => yukleyici.ozellikSozlugunuYukle()],
   ['uygulamaAlanlariYukle', () => yukleyici.uygulamaAlanlariYukle()],
   ['aileUygulamaAlanlariYukle', () => yukleyici.aileUygulamaAlanlariYukle('a-l')],
+  ['modelKademeleriYukle', () => yukleyici.modelKademeleriYukle('mo-1')],
+  ['kategoriSssYukle', () => yukleyici.kategoriSssYukle('k-fan')],
+  ['vitrinAyariYukle', () => yukleyici.vitrinAyariYukle()],
 ]
 
 beforeEach(() => {
@@ -176,6 +191,27 @@ describe('yükleyici sarmalı', () => {
     expect(await yukleyici.ustAileSerileriYukle('ua-yok')).toEqual([])
     expect(sahte.cagrilar).toHaveLength(2)
     expect(sahte.cagrilar.every((c) => c.tablo === 'katalog_aile')).toBe(true)
+  })
+
+  it('modelKademeleriYukle ve kategoriSssYukle: ebeveyn kimliğine bağlıdır, farklı kimlik ayrı sorgudur, kendi tablosunu okur (URN-195)', async () => {
+    expect((await yukleyici.modelKademeleriYukle('mo-1')).map((k) => k.id)).toEqual(['kd-1'])
+    expect(await yukleyici.modelKademeleriYukle('mo-yok')).toEqual([])
+    expect((await yukleyici.kategoriSssYukle('k-fan')).map((s) => s.id)).toEqual(['s-1'])
+    expect(await yukleyici.kategoriSssYukle('k-yok')).toEqual([])
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_model_kademe', 'katalog_model_kademe', 'katalog_kategori_sss', 'katalog_kategori_sss'])
+    expect(sahte.cagrilar.map((c) => c.suzgecler[0])).toEqual([
+      { tur: 'eq', kolon: 'model_id', deger: 'mo-1' },
+      { tur: 'eq', kolon: 'model_id', deger: 'mo-yok' },
+      { tur: 'eq', kolon: 'kategori_id', deger: 'k-fan' },
+      { tur: 'eq', kolon: 'kategori_id', deger: 'k-yok' },
+    ])
+  })
+
+  it('vitrinAyariYukle: tek sorgu, iç kolon sızmaz (şirket, yasal değer, satış kipi); argümansız tekrarda sorgu atmaz (URN-195)', async () => {
+    const ilk = await yukleyici.vitrinAyariYukle()
+    expect(ilk).toEqual({ id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle' })
+    expect(await yukleyici.vitrinAyariYukle()).toBe(ilk)
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['vitrin_ayari'])
   })
 
   it('dil bağımsız yükleyiciler argümansız çağrılıp tekrarlandığında tek sorgu atar', async () => {
@@ -305,7 +341,7 @@ describe('fiyat yükleyicileri (D4)', () => {
 })
 
 describe('yükleyici hata yolları', () => {
-  // 14 yükleyicinin HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
+  // 17 yükleyicinin HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
   // değilse atış eşzamanlı olur (`cagir()` satırı testi düşürür): `.then/.catch` ile ya da `await` olmadan kullanan çağıranlar
   // reddedilen söz yerine istisna alır, hata yolu çağırana göre ayrışır.
   it.each(YUKLEYICILER)('%s: okuma istemcisi kurulamazsa (ortam eksik) hata aynen yükselir (reddedilen söz)', async (_ad, cagir) => {
@@ -329,6 +365,10 @@ describe('yükleyici hata yolları', () => {
     expect(await yukleyici.kategoriAgaciYukle()).toEqual([])
     expect(await yukleyici.kategoriYukle('yok', 'tr')).toBeNull()
     expect(await yukleyici.modelAdresiyleYukle('yok-p-x-1', 'tr')).toBeNull()
+    // URN-195: kademe ve SSS boş dizi, ayar satırı yoksa null (hata değil).
+    expect(await yukleyici.modelKademeleriYukle('mo-1')).toEqual([])
+    expect(await yukleyici.kategoriSssYukle('k-fan')).toEqual([])
+    expect(await yukleyici.vitrinAyariYukle()).toBeNull()
   })
 })
 

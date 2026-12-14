@@ -54,6 +54,31 @@ describe('sahteVeritabani', () => {
     expect((await istemci.from('katalog_kategori').select('id,hiz_profili_kaynak')).error?.code).toBe('42501')
   })
 
+  it('kolon grant\'i tabloya özeldir (M2 §11): vitrin_ayari.sirket, yasal_deger, satis_kipi ve uygulama_alani.onay 42501 verir; aynı ad başka tabloda iç kolon değildir', async () => {
+    const { istemci } = sahteVeritabani({
+      tablolar: {
+        vitrin_ayari: [{ id: 'v', garanti_yil: 2, stok_gosterimi: 'gizle', sirket: { ad: 'x' }, yasal_deger: {}, satis_kipi: 'kapali' }],
+        uygulama_alani: [{ id: 'u', kod: 'k', onay: 'x' }],
+        katalog_kategori: [{ id: 'k', onay: 'x', sirket: 'y' }],
+      },
+    })
+    for (const kolon of ['sirket', 'yasal_deger', 'satis_kipi']) {
+      expect((await istemci.from('vitrin_ayari').select(`id,${kolon}`)).error?.code, kolon).toBe('42501')
+    }
+    expect((await istemci.from('uygulama_alani').select('id,onay')).error?.code).toBe('42501')
+    // Açık kolonlar okunur; aynı kolon adı iç kolon olmayan tabloda sorgu hatası değildir.
+    expect((await istemci.from('vitrin_ayari').select('id,garanti_yil,stok_gosterimi')).data).toEqual([{ id: 'v', garanti_yil: 2, stok_gosterimi: 'gizle' }])
+    expect((await istemci.from('katalog_kategori').select('id,onay,sirket')).error).toBeNull()
+  })
+
+  it('vitrin tabloları arasında kademe, SSS ve vitrin ayarı vardır; fiyat ve stok hâlâ kapalıdır', () => {
+    const { istemci } = sorgu({})
+    expect(() => istemci.from('katalog_model_kademe')).not.toThrow()
+    expect(() => istemci.from('katalog_kategori_sss')).not.toThrow()
+    expect(() => istemci.from('vitrin_ayari')).not.toThrow()
+    expect(() => istemci.from('katalog_model_stok')).toThrow(/fiyat\/stok/)
+  })
+
   it('RLS taklit edilmez: taslak satır, servis süzmedikçe sonuçtadır', async () => {
     const { istemci } = sorgu()
     const yanit = await istemci.from('katalog_kategori').select('id')

@@ -12,7 +12,8 @@ import type { Database } from '@db/database.types'
  * Neden bellek içi motor: testler "hangi zincir çağrıldı"yı değil "hangi satırlar döndü"yü sınar (durum tabanlı).
  * Sahte, PostgREST'in davranışını bilerek taklit eder:
  *  - `eq`, `in`, `order`, `maybeSingle` gerçekten çalışır; satırlar yalnız seçilen kolonlarla döner.
- *  - Kolon düzeyi GRANT (M2 §11): `select('*')`, `kaynak` ve `*_kaynak` kolonları 42501 (yetki yok) verir.
+ *  - Kolon düzeyi GRANT (M2 §11): `select('*')`, `kaynak` ve `*_kaynak` kolonları ile tabloya özel iç kolonlar
+ *    (`vitrin_ayari.sirket/yasal_deger/satis_kipi`, `uygulama_alani.onay`) 42501 (yetki yok) verir.
  *  - RLS taklit EDİLMEZ: taslak ve arşiv satırlar tabloda durur; servis kendi `durum` süzgecini koymazsa o satırlar
  *    sonuca sızar ve test kırmızı olur (RLS'e ek savunmanın sınaması budur).
  *  - Fiyat ve stok tabloları ile vitrin dışı her tablo `from` anında fırlatır (anon için GRANT'leri yoktur).
@@ -67,15 +68,27 @@ const OKUNABILIR_TABLOLAR: readonly string[] = [
   'katalog_aile',
   'katalog_aile_uygulama',
   'katalog_kategori',
+  'katalog_kategori_sss',
   'katalog_marka',
   'katalog_model',
   'katalog_model_gorsel',
+  'katalog_model_kademe',
   'katalog_ozellik',
   'katalog_ozellik_deger',
   'katalog_ozellik_grup',
   'katalog_ust_aile',
   'uygulama_alani',
+  'vitrin_ayari',
 ]
+
+// M2 §11 `katalog_ic_kolon`: `kaynak` ve `*_kaynak` her tabloda iç kolondur (aşağıda `icKolonMu`); bunlar TABLOYA ÖZEL olanlardır.
+// Aynı ad başka tabloda iç kolon değildir (ör. `onay` yalnız `uygulama_alani`nda kapalıdır), bu yüzden anahtar `tablo.kolon`dur.
+const TABLOYA_OZEL_IC_KOLONLAR: ReadonlySet<string> = new Set([
+  'uygulama_alani.onay',
+  'vitrin_ayari.sirket',
+  'vitrin_ayari.yasal_deger',
+  'vitrin_ayari.satis_kipi',
+])
 
 // Vitrinin çağırabildiği RPC'ler: yalnız fiyat yüzeyi (taslak §2). Listeleyen RPC'ler fiyat döndürmez ve vitrin servislerinden çağrılmaz.
 const OKUNABILIR_RPC: readonly string[] = ['vitrin_fiyat']
@@ -174,8 +187,8 @@ interface Sonuc {
   error: SahteHata | null
 }
 
-function icKolonMu(kolon: string): boolean {
-  return kolon === 'kaynak' || kolon.endsWith('_kaynak')
+function icKolonMu(tablo: string, kolon: string): boolean {
+  return kolon === 'kaynak' || kolon.endsWith('_kaynak') || TABLOYA_OZEL_IC_KOLONLAR.has(`${tablo}.${kolon}`)
 }
 
 function karsilastir(a: unknown, b: unknown): number {
@@ -236,12 +249,12 @@ class SahteSorgu implements PromiseLike<Sonuc> {
 
   private calistir(): Sonuc {
     if (this.hata !== undefined) return { data: null, error: this.hata }
-    const { secim } = this.kayit
+    const { secim, tablo } = this.kayit
     if (secim === undefined || secim.trim() === '' || secim.trim() === '*') {
       return { data: null, error: { message: 'permission denied for table (kolon düzeyi SELECT)', code: '42501' } }
     }
     const kolonlar = secim.split(',').map((kolon) => kolon.trim())
-    const ic = kolonlar.filter(icKolonMu)
+    const ic = kolonlar.filter((kolon) => icKolonMu(tablo, kolon))
     if (ic.length > 0) {
       return { data: null, error: { message: `permission denied for column ${ic.join(', ')}`, code: '42501' } }
     }
