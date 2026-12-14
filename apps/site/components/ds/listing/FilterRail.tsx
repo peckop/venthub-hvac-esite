@@ -25,7 +25,8 @@ const oku = (k: string): unknown => { try { const v = localStorage.getItem(rayAn
 const yaz = (k: string, v: unknown) => { try { if (v == null) localStorage.removeItem(rayAnahtari() + k); else localStorage.setItem(rayAnahtari() + k, JSON.stringify(v)) } catch {} }
 const sabitAbone = () => () => {}
 const sakliKatliOku = () => !!oku(':katli')
-const sakliGenOku = () => { const v = oku(':gen'); return typeof v === 'number' ? v : null }
+const sinirla = (g: number) => Math.max(EN_AZ, Math.min(EN_COK, Math.round(g)))
+const sakliGenOku = () => { const v = oku(':gen'); return typeof v === 'number' && Number.isFinite(v) ? sinirla(v) : null }
 
 export function FilterRail({ bloklar = [], etiket, yatay = false }: FilterRailProps) {
   const B = bloklar.filter((b) => b && ((b.ogeler && b.ogeler.length) || (b.haplar && b.haplar.length)))
@@ -49,7 +50,6 @@ export function FilterRail({ bloklar = [], etiket, yatay = false }: FilterRailPr
     return () => { kap.style.removeProperty('--tablo-sol-g') }
   }, [katli, gen, yatay])
   const katla = (v: boolean) => { setKatli(v); yaz(':katli', v || null) }
-  const sinirla = (g: number) => Math.max(EN_AZ, Math.min(EN_COK, Math.round(g)))
   const olcu = () => ref.current?.getBoundingClientRect().width ?? VARSAYILAN_G
   const surukle = (e: React.PointerEvent) => { e.preventDefault(); const x0 = e.clientX, w0 = olcu(); let son = w0; const mv = (ev: PointerEvent) => { son = sinirla(w0 + ev.clientX - x0); setGen(son) }; const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); yaz(':gen', son) }; window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up) }
   const klavye = (e: React.KeyboardEvent) => { const d = e.key === 'ArrowRight' ? 16 : e.key === 'ArrowLeft' ? -16 : 0; if (!d) return; e.preventDefault(); const n = sinirla((gen || olcu()) + d); setGen(n); yaz(':gen', n) }

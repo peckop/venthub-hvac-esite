@@ -8,9 +8,12 @@ const IZINLI_ADRES = new Set(['http', 'https', 'mailto', 'tel'])
 
 const sema = (adres: string): string | null => SEMA.exec(adres.replace(DENETIM_KARAKTERI, ''))?.[1]?.toLowerCase() ?? null
 
-/** Göreli adres ya da http, https, mailto, tel; diğer her şey `undefined`. */
+/** `//host` ve tarayıcının aynı saydığı ters bölü biçimleri: şemasız ama başka siteye gider. */
+const PROTOKOL_GORELI = /^[\\/]{2}/
+
+/** Göreli adres ya da http, https, mailto, tel; diğer her şey (`//host` dahil) `undefined`. */
 export function guvenliAdres(adres: string | null | undefined): string | undefined {
-  if (!adres) return undefined
+  if (!adres || PROTOKOL_GORELI.test(adres.replace(DENETIM_KARAKTERI, ''))) return undefined
   const s = sema(adres)
   return s === null || IZINLI_ADRES.has(s) ? adres : undefined
 }

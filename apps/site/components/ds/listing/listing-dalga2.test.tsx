@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
+import { hydrateRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { OlcuBaglam } from '../shell/KiyasBaglam'
@@ -50,7 +51,7 @@ describe('envanter ve istemci sınırı', () => {
 describe('adres şeması kontrolü', () => {
   it('göreli, http, https, mailto, tel geçer; betik ve veri şemaları düşer', () => {
     for (const iyi of ['/urunler', 'seri-x', '#a', '?q=1', 'https://a.com/x', 'http://a.com', 'mailto:a@b.c', 'tel:+90']) expect(guvenliAdres(iyi), iyi).toBe(iyi)
-    for (const kotu of ['javascript:alert(1)', ' JavaScript:alert(1)', 'java\tscript:alert(1)', 'data:text/html,x', 'vbscript:x', '', undefined, null]) expect(guvenliAdres(kotu), String(kotu)).toBeUndefined()
+    for (const kotu of ['javascript:alert(1)', ' JavaScript:alert(1)', 'java\tscript:alert(1)', 'data:text/html,x', 'vbscript:x', '//evil.example/x', ' /\t/evil', '\\\\evil', '/\\evil', '', undefined, null]) expect(guvenliAdres(kotu), String(kotu)).toBeUndefined()
   })
   it('görsel adresi CSS url() içinden kaçamaz', () => {
     expect(guvenliGorselCss('/a.jpg')).toBe('url("/a.jpg")')
@@ -276,14 +277,14 @@ describe('ListToolbar (panel kipi)', () => {
     const suz = { baslik: 'Rol', secenekler: [{ deger: '', ad: 'Tümü' }, { deger: 'm', ad: 'Müşteri' }], secili: '', onSec: sec }
     const { container, rerender } = render(<ListToolbar kip="panel" sayi={0} sayiMetin="3 kayıt" suzgecler={[suz]} gorunumler={[{ id: 't', ad: 'Hepsi', n: 3, secili: true, onSec: sekme }]} />)
     expect(screen.getByText('3 kayıt')).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: /Hepsi/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Hepsi/ }))
     expect(sekme).toHaveBeenCalled()
     expect((await axe(container)).violations).toEqual([])
     fireEvent.click(screen.getByRole('button', { name: /Rol/ }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Müşteri' }))
     expect(sec).toHaveBeenCalledWith('m')
     rerender(<ListToolbar kip="panel" sayi={0} suzgecler={[{ ...suz, secili: 'm' }]} />)
-    fireEvent.click(screen.getByRole('button', { name: '×' }))
+    fireEvent.click(screen.getByRole('button', { name: '× · Rol' }))
     expect(sec).toHaveBeenLastCalledWith('')
   })
   it('aralık süzgeci yalnız rakam gönderir', () => {
@@ -318,10 +319,10 @@ describe('ListToolbar (panel kipi)', () => {
     const ad = screen.getByRole('textbox', { name: 'Görünüm adı' })
     fireEvent.change(ad, { target: { value: 'Pasif' } })
     fireEvent.keyDown(ad, { key: 'Enter' })
-    expect(screen.getByRole('tab', { name: '★ Pasif' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '★ Pasif' })).toBeTruthy()
     expect(ListToolbar.gorunumKayit.liste()).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Görünümü sil: Pasif' }))
-    expect(screen.queryByRole('tab', { name: '★ Pasif' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '★ Pasif' })).toBeNull()
   })
   it('bozuk saklı görünüm yok sayılır; arama işlevi ListToolbar üstünden erişilir', () => {
     localStorage.setItem(ListToolbar.gorunumKayit.anahtar(), '{bozuk')
@@ -329,5 +330,83 @@ describe('ListToolbar (panel kipi)', () => {
     localStorage.setItem(ListToolbar.gorunumKayit.anahtar(), '{"a":1}')
     expect(ListToolbar.gorunumKayit.liste()).toEqual([])
     expect(ListToolbar.arama.norm('Ş')).toBe('s')
+  })
+})
+
+describe('TSR-111 doğrulayıcı bulguları', () => {
+  const KAYITLI = () => ListToolbar.gorunumKayit.yaz([{ id: '1', ad: 'Pasif', q: '?d=p' }])
+  const SEKMELER = [{ id: 't', ad: 'Hepsi', n: 3, secili: true, onSec: () => {} }, { id: 'm', ad: 'Müşteri', onSec: () => {} }]
+  const genislik = (w: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: w })
+  afterEach(() => {
+    genislik(1024)
+    delete document.documentElement.dataset.gorsel
+  })
+
+  it.each([[500, '2'], [1200, undefined]])('hydration uyuşmazlığı yok (genişlik %s, gorsel %s)', async (w, gorsel) => {
+    KAYITLI()
+    const oge = <ListToolbar kip="panel" sayi={0} sayiMetin="3 kayıt" gorunumler={SEKMELER} suzgecler={[{ baslik: 'Rol', secenekler: [] }]} aramaKutu={{ yerTutucu: 'Ara' }} sutunDugme />
+    genislik(1024)
+    const kap = document.createElement('div')
+    kap.innerHTML = renderToString(oge) /* sunucu: pencere genişliği ve data-gorsel bilinmez */
+    document.body.appendChild(kap)
+    genislik(w)
+    if (gorsel) document.documentElement.dataset.gorsel = gorsel
+    const hata = vi.fn()
+    const konsol = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const kok = await act(async () => hydrateRoot(kap, oge, { onRecoverableError: hata }))
+    expect(hata).not.toHaveBeenCalled()
+    expect(konsol).not.toHaveBeenCalled()
+    konsol.mockRestore()
+    act(() => kok.unmount())
+    kap.remove()
+  })
+
+  it('yeniGorunum prop data-gorsel yerine geçer', () => {
+    const { container, rerender } = render(<ListToolbar kip="panel" sayi={0} yeniGorunum />)
+    expect(container.querySelector('[data-tek-satir]')).toBeTruthy()
+    document.documentElement.dataset.gorsel = '2'
+    rerender(<ListToolbar kip="panel" sayi={0} yeniGorunum={false} />)
+    expect(container.querySelector('[data-tek-satir]')).toBeNull()
+  })
+
+  it.each([false, true])('kayıtlı görünüm varken axe ihlali yok (yeniGorunum %s)', async (yeni) => {
+    KAYITLI()
+    const { container } = render(<ListToolbar kip="panel" sayi={0} yeniGorunum={yeni} gorunumler={SEKMELER} />)
+    expect(screen.getByRole('button', { name: '★ Pasif' }).getAttribute('aria-pressed')).toBe('false')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('yeni görünümde hazır sekmeler panel.css seçicisindeki yerinde kalır', () => {
+    KAYITLI()
+    const { container } = render(<ListToolbar kip="panel" sayi={0} yeniGorunum gorunumler={SEKMELER} />)
+    expect(container.querySelectorAll('[data-liste-arac]>[role="tablist"]>button')).toHaveLength(2)
+  })
+
+  it('arama kutusunun kökü label değildir; boşluğa tıklamak girişe odaklar', () => {
+    const { container } = render(<ListToolbar kip="panel" sayi={0} aramaKutu={{ yerTutucu: 'Ara' }} />)
+    const kutu = container.querySelector('[data-vh-ara]')!
+    expect(kutu.tagName).toBe('DIV')
+    fireEvent.click(kutu)
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'))
+  })
+
+  it('saklı sütun genişliği sınırlanır', () => {
+    localStorage.setItem('vh-rail:' + location.pathname + ':gen', '9999')
+    render(<FilterRail bloklar={[{ baslik: 'D', ogeler: [{ ad: 'a' }] }]} />)
+    expect(screen.getByRole('separator').getAttribute('aria-valuenow')).toBe('420')
+  })
+
+  it('localStorage yazımı başarısızsa görünüm oturumda kalır', () => {
+    const yaz = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('dolu') })
+    render(<ListToolbar kip="panel" sayi={0} gorunumler={SEKMELER} />)
+    fireEvent.click(screen.getByRole('button', { name: '+ Görünümü kaydet' }))
+    const ad = screen.getByRole('textbox', { name: 'Görünüm adı' })
+    fireEvent.change(ad, { target: { value: 'Geçici' } })
+    fireEvent.keyDown(ad, { key: 'Enter' })
+    expect(screen.getByRole('button', { name: '★ Geçici' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Görünümü sil: Geçici' }))
+    expect(screen.queryByRole('button', { name: '★ Geçici' })).toBeNull()
+    yaz.mockRestore()
+    ListToolbar.gorunumKayit.yaz([])
   })
 })

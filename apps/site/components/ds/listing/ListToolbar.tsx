@@ -71,6 +71,8 @@ export interface ListToolbarProps {
   metin?: Record<string, string | null>
   /** Sayı biçimi (Intl yerel kodu). Varsayılan 'tr-TR'. */
   yerel?: string
+  /** Panel kipi: yeni görünüm (ModuleShell ile aynı prop). Verilmezse bağlandıktan sonra `<html data-gorsel="2">` okunur; sunucu çiziminde kapalıdır. */
+  yeniGorunum?: boolean
   style?: React.CSSProperties
 }
 
@@ -82,12 +84,15 @@ export type KayitliGorunum = { id: string; ad: string; q: string; sutun?: { a: s
 
 const kayitMi = (x: unknown): x is KayitliGorunum => !!x && typeof x === 'object' && 'id' in x && typeof x.id === 'string' && 'ad' in x && typeof x.ad === 'string' && 'q' in x && typeof x.q === 'string'
 
+/** localStorage yazılamazsa (dolu, kapalı) görünümler oturum boyunca burada tutulur. */
+const bellek = new Map<string, string>()
+
 const gorunumKayit = {
   anahtar: (): string => 'vh-gorunum:' + (typeof location !== 'undefined' ? location.pathname : ''),
-  ham: (): string => { try { return localStorage.getItem(gorunumKayit.anahtar()) || '[]' } catch { return '[]' } },
+  ham: (): string => { const k = gorunumKayit.anahtar(), b = bellek.get(k); if (b !== undefined) return b; try { return localStorage.getItem(k) || '[]' } catch { return '[]' } },
   coz: (ham: string): KayitliGorunum[] => { try { const L: unknown = JSON.parse(ham); return Array.isArray(L) ? L.filter(kayitMi) : [] } catch { return [] } },
   liste: (): KayitliGorunum[] => gorunumKayit.coz(gorunumKayit.ham()),
-  yaz: (L: KayitliGorunum[]) => { try { localStorage.setItem(gorunumKayit.anahtar(), JSON.stringify(L)) } catch {} try { window.dispatchEvent(new Event('vh-gorunum')) } catch {} },
+  yaz: (L: KayitliGorunum[]) => { const k = gorunumKayit.anahtar(), v = JSON.stringify(L); try { localStorage.setItem(k, v); bellek.delete(k) } catch { bellek.set(k, v) } try { window.dispatchEvent(new Event('vh-gorunum')) } catch {} },
   ekle: (k: Omit<KayitliGorunum, 'id'>) => gorunumKayit.yaz([...gorunumKayit.liste(), { ...k, id: String(Date.now()) }]),
   sil: (id: string) => gorunumKayit.yaz(gorunumKayit.liste().filter((x) => x.id !== id)),
   sorgu: (): string => { try { const q = new URLSearchParams(location.search); ['id', 'srcmap', '_omeo'].forEach((x) => q.delete(x)); const s = q.toString(); return s ? '?' + s : '' } catch { return '' } },
@@ -96,6 +101,14 @@ const gorunumKayit = {
 }
 
 const gorunumAbone = (f: () => void) => { window.addEventListener('vh-gorunum', f); return () => window.removeEventListener('vh-gorunum', f) } /* 11-30 d-9: süzgeç sütunundan silinince de güncel */
+
+/* Pencere genişliği ve data-gorsel yalnız istemcide bilinir: sunucu çizimi ve ilk istemci çizimi `false` görür (hydration uyuşmaz olmaz). */
+const boyutAbone = (f: () => void) => { window.addEventListener('resize', f); return () => window.removeEventListener('resize', f) }
+const darOku = () => window.innerWidth < 768
+const genisOku = () => window.innerWidth >= 768
+const gorselAbone = (f: () => void) => { const g = new MutationObserver(f); g.observe(document.documentElement, { attributes: true, attributeFilter: ['data-gorsel'] }); return () => g.disconnect() }
+const gorselOku = () => document.documentElement.dataset.gorsel === '2'
+const kapali = () => false
 
 /* f-69 (Recep 12-03 R1): aralık süzgeci — sabit bantlar yerine "en az / en çok" sayı kutusu. Süzgeç nesnesinde aralik verilince menü yerine bu kutu açılır; secenekler (ör. "Fiyatı yok") altında kalır. Enter ya da Uygula yazar, Esc / dışarı tık kapatır. */
 function AralikMenu({ s, x, y, onKapat }: { s: ListToolbarSuzgec; x: number; y: number; onKapat: () => void }) {
@@ -130,7 +143,7 @@ function AramaKutu({ arama, T, kutuStil }: { arama: AramaKutuOz; T: Cevir; kutuS
   if (yerel != null && yerel === dis) setYerel(null) /* dışarıdaki değer yakaladı: kendi kopyasını bırak */
   React.useEffect(() => () => clearTimeout(zR.current), [])
   const yaz = (v: string) => { setYerel(v); clearTimeout(zR.current); zR.current = setTimeout(() => { arama.onDeger?.(v) }, 150) } /* f-100 Recep (hız): yazarken 150 ms bekleme; kutu anında, liste duruşta süzülür */
-  const q = yerel != null ? yerel : dis, AL = arama.alanlar || [], sec = arama.alan ? AL.find((a) => a.id === arama.alan) : null, [acik, setAcik] = React.useState(false), [i, setI] = React.useState(-1), R = React.useRef<HTMLLabelElement>(null), id = React.useId()
+  const q = yerel != null ? yerel : dis, AL = arama.alanlar || [], sec = arama.alan ? AL.find((a) => a.id === arama.alan) : null, [acik, setAcik] = React.useState(false), [i, setI] = React.useState(-1), R = React.useRef<HTMLDivElement>(null), id = React.useId()
   const O: Array<{ id: string; ad: string; hepsi?: boolean }> = !sec && AL.length && String(q).trim() ? [...aramaOner(q, AL), { id: '', ad: T('lt.ara-hepsi', 'Bütün alanlarda'), hepsi: true }] : []
   const [onceQ, setOnceQ] = React.useState(q)
   if (onceQ !== q) { setOnceQ(q); setI(-1) }
@@ -139,7 +152,7 @@ function AramaKutu({ arama, T, kutuStil }: { arama: AramaKutuOz; T: Cevir; kutuS
   const tus = (e: React.KeyboardEvent) => { if (e.key === 'Backspace' && !q && sec && arama.onAlan) { arama.onAlan(''); return } if (!O.length || !acik) { if (e.key === 'ArrowDown' && O.length) { setAcik(true); e.preventDefault() } return } if (e.key === 'ArrowDown') { e.preventDefault(); setI((x) => (x + 1) % O.length) } else if (e.key === 'ArrowUp') { e.preventDefault(); setI((x) => (x <= 0 ? O.length - 1 : x - 1)) } else if (e.key === 'Enter') { e.preventDefault(); sec2(i >= 0 ? O[i] : null) } else if (e.key === 'Escape') { setAcik(false) } }
   const cip: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 'var(--bosluk-4)', flex: 'none', maxWidth: '50%', minHeight: 'var(--bosluk-24)', padding: '0 var(--bosluk-2) 0 var(--bosluk-8)', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-inset))', fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--text-strong))', whiteSpace: 'nowrap' }
   return (
-    <label ref={R} data-vh-ara="" style={{ ...kutuStil, position: 'relative' }}>
+    <div ref={R} data-vh-ara="" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.querySelector('input')?.focus() }} style={{ ...kutuStil, position: 'relative' }}>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true" style={{ flex: 'none', stroke: 'hsl(var(--text-body))', strokeWidth: 1.8, strokeLinecap: 'round' }}><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
       {sec ? <span data-vh-ara-alan="" style={cip}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{sec.ad}</span><button type="button" data-vh-kapat="" aria-label={T('lt.ara-alan-kaldir', 'Alanı kaldır') + ': ' + sec.ad} onClick={(e) => { e.preventDefault(); arama.onAlan?.('') }} style={{ position: 'relative', display: 'grid', placeItems: 'center', width: 'var(--bosluk-20)', height: 'var(--bosluk-20)', padding: 0, border: 0, borderRadius: 'var(--radius-kucuk)', background: 'transparent', font: 'inherit', color: 'hsl(var(--text-body))', cursor: 'pointer' }}><span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: 'var(--hedef-min)', height: 'var(--hedef-min)', transform: 'translate(-50%, -50%)' }}></span>×</button></span> : null}
       <input data-cercevesiz="" type="search" role={AL.length ? 'combobox' : undefined} aria-expanded={AL.length ? (acik && O.length > 0 ? 'true' : 'false') : undefined} aria-controls={AL.length ? id : undefined} aria-activedescendant={acik && i >= 0 ? id + '-' + i : undefined} aria-autocomplete={AL.length ? 'list' : undefined} value={q} onChange={(e) => { yaz(e.target.value); setAcik(true) }} onFocus={() => setAcik(true)} onKeyDown={tus} placeholder={sec ? T('lt.ara-alanda', '{a} içinde ara').replace('{a}', sec.ad) : arama.yerTutucu} aria-label={(sec ? sec.ad + ': ' : '') + (arama.etiket || arama.yerTutucu || '')} style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', font: 'inherit', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))' }} />
@@ -147,15 +160,17 @@ function AramaKutu({ arama, T, kutuStil }: { arama: AramaKutuOz; T: Cevir; kutuS
         <span aria-hidden="true" style={{ padding: 'var(--bosluk-4) var(--bosluk-8)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{T('lt.ara-oner', 'Nerede aransın')}</span>
         {O.map((o, j) => <div key={o.id || '*'} id={id + '-' + j} role="option" aria-selected={j === i ? 'true' : 'false'} onPointerDown={(e) => e.preventDefault()} onClick={(e) => { e.preventDefault(); sec2(o) }} onPointerEnter={() => setI(j)} style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-6)', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-8)', borderRadius: 'var(--radius-kucuk)', background: j === i ? 'hsl(var(--surface-subtle))' : 'transparent', borderTop: o.hepsi && j ? 'var(--cizgi-ince) solid hsl(var(--border-row))' : 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-strong))', cursor: 'pointer', whiteSpace: 'nowrap' }}><b style={{ fontWeight: 600 }}>{o.ad}</b><span style={{ color: 'hsl(var(--text-body))', overflow: 'hidden', textOverflow: 'ellipsis' }}>{q}</span></div>)}
       </div> : null}
-    </label>
+    </div>
   )
 }
 
-function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler, gorunumYanda = false, sayiMetin, sutunDugme = false, metin, style }: ListToolbarProps) {
+function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler, gorunumYanda = false, sayiMetin, sutunDugme = false, metin, yeniGorunum, style }: ListToolbarProps) {
   const OLM = React.useContext(OlcuBaglam) /* 11-30 OPS (B5): kabuk mobil (önizlemedeki mobil düğmesi) pencere genişliğinden önce gelir */
-  const TEL = OLM || (typeof window !== 'undefined' && window.innerWidth < 768) /* 11-30 OPS: telefonda tablo kart; Sütunlar işe yaramaz, Görünümü kaydet ⋯ içinde */
+  const dar = React.useSyncExternalStore(boyutAbone, darOku, kapali), genis = React.useSyncExternalStore(boyutAbone, genisOku, kapali)
+  const TEL = OLM || dar /* 11-30 OPS: telefonda tablo kart; Sütunlar işe yaramaz, Görünümü kaydet ⋯ içinde */
   const [telMen, setTelMen] = React.useState<Konum | null>(null)
-  const G2 = typeof document !== 'undefined' && document.documentElement.dataset.gorsel === '2' /* 11-30 OPS (görsel 16): yeni görünümde görünüm sekmeleri, arama, süzgeç ve Sütunlar tek satır; sığmazsa alta kayar */
+  const gorsel2 = React.useSyncExternalStore(gorselAbone, gorselOku, kapali)
+  const G2 = yeniGorunum ?? gorsel2 /* 11-30 OPS (görsel 16): yeni görünümde görünüm sekmeleri, arama, süzgeç ve Sütunlar tek satır; sığmazsa alta kayar */
   const [men, setMen] = React.useState<(Konum & { i: number }) | null>(null)
   /* 11-13 (5b): kabukta durum çubuğu varsa kayıt sayısı oraya yazılır; burada gösterilmez. */
   const DC = React.useContext(DurumCubuguBaglam)
@@ -176,32 +191,34 @@ function PanelToolbar({ aramaKutu, arama: aramaEski, suzgecler = [], gorunumler,
   const kaydet = () => { if (!yeni?.trim()) return; gorunumKayit.ekle({ ad: yeni.trim(), q: gorunumKayit.sorgu(), sutun: sutunAl() }); setYeni(null) }
   const adKutusu = (stil: React.CSSProperties) => <input autoFocus value={yeni ?? ''} placeholder={T('lt.gorunum-ad', 'Görünüm adı')} aria-label={T('lt.gorunum-ad', 'Görünüm adı')} onChange={(e) => setYeni(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') kaydet(); else if (e.key === 'Escape') setYeni(null) }} onBlur={() => setYeni(null)} style={{ height: 'calc(var(--hedef-min) - 8px)', padding: '0 var(--bosluk-8)', border: 'var(--cizgi-ince) solid hsl(var(--primary-navy))', borderRadius: 'var(--radius-kucuk)', font: 'inherit', fontSize: 'var(--size-body-small)', ...stil }} />
   const kaydetDugmesi = (kenar: React.CSSProperties['marginLeft']) => <button data-ds-ozel="ozel" type="button" onClick={() => setYeni('')} title={T('lt.gorunum-kaydet-alt', 'O anki süzgeç ve aramayı adla kaydeder')} style={{ flex: 'none', marginLeft: kenar, minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-8)', border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: 600, color: 'hsl(var(--primary-navy))', cursor: 'pointer', whiteSpace: 'nowrap' }}>{T('lt.gorunum-kaydet', '+ Görünümü kaydet')}</button>
-  const sekmeKutusu: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: G2 ? 0 : 'var(--bosluk-4)', rowGap: 'var(--bosluk-4)', overflowX: 'auto', scrollbarWidth: 'none', borderBottom: G2 ? 0 : 'var(--cizgi-ince) solid hsl(var(--border-hairline))', paddingLeft: G2 ? '1px' : 0, ...(typeof window !== 'undefined' && window.innerWidth >= 768 && !TEL ? { flexWrap: 'wrap', overflowX: 'visible' } : null) /* 11-23 OPS tur3 4: masaüstü ve tablette sekmeler alt satıra iner; telefonda yatay kayar */, ...(G2 ? { flex: 'none', maxWidth: '100%' } : null) }
+  const sekmeKutusu: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: G2 ? 0 : 'var(--bosluk-4)', rowGap: 'var(--bosluk-4)', overflowX: 'auto', scrollbarWidth: 'none', borderBottom: G2 ? 0 : 'var(--cizgi-ince) solid hsl(var(--border-hairline))', paddingLeft: G2 ? '1px' : 0, ...(genis && !TEL ? { flexWrap: 'wrap', overflowX: 'visible' } : null) /* 11-23 OPS tur3 4: masaüstü ve tablette sekmeler alt satıra iner; telefonda yatay kayar */, ...(G2 ? { flex: 'none', maxWidth: '100%' } : null) }
   /* 11-23 OPS dış göz 29: dar ekranda etkin sekme görünür alana kayar */
-  const etkineKaydir = (e: HTMLDivElement | null) => { if (!e) return; const on = e.querySelector<HTMLElement>('[aria-selected="true"]'); if (on && e.scrollWidth > e.clientWidth) { const l = on.offsetLeft - e.offsetLeft, r = l + on.offsetWidth; if (l < e.scrollLeft || r > e.scrollLeft + e.clientWidth) e.scrollLeft = Math.max(0, l - 16) } }
-  const sekmeler = (
-    <>
-      {G2
+  const etkineKaydir = (e: HTMLDivElement | null) => { if (!e) return; const on = e.querySelector<HTMLElement>('[aria-selected="true"],[aria-pressed="true"]'); if (on && e.scrollWidth > e.clientWidth) { const l = on.offsetLeft - e.offsetLeft, r = l + on.offsetWidth; if (l < e.scrollLeft || r > e.scrollLeft + e.clientWidth) e.scrollLeft = Math.max(0, l - 16) } }
+  /* TSR-111: kayıtlı görünümdeki × düğmesi tablist içinde duramaz (axe aria-required-children); görünümler role="group" + aria-pressed.
+   * Tek istisna yeni görünümün hazır sekmeleri: panel.css `[data-liste-arac]>[role="tablist"]>button` seçicisine bağlı, orada tablist/tab kalır. */
+  const hazir = G2
         /* 11-30 Recep (görsel 02): sayaç kartı yerine bitişik ince düğme grubu (32 px, ad + sayı); 11-29 önizleme 'gorsel 2': hızlı süzgeçler durum sayacı kartı */
         ? (gorunumler || []).map((g) => <button key={g.id} type="button" role="tab" data-lt-sayac="" data-lt-sifir={g.n === 0 ? '' : undefined} aria-selected={!!g.secili} onClick={g.onSec} style={{ position: 'relative', flex: '0 0 auto', height: 'var(--kontrol-32, 32px)', display: 'inline-flex', alignItems: 'center', gap: 'var(--bosluk-6)', padding: '0 var(--bosluk-12)', border: 'var(--cizgi-ince) solid ' + (g.secili ? 'hsl(var(--primary-navy))' : 'hsl(var(--border-control))'), marginLeft: '-1px', background: g.secili ? 'hsl(var(--primary-navy))' : 'hsl(var(--surface-card))', fontFamily: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: g.secili ? 700 : 500, color: g.secili ? 'hsl(var(--text-on-dark))' : 'hsl(var(--text-strong))', cursor: 'pointer', whiteSpace: 'nowrap' }}><span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 'var(--hedef-min)', transform: 'translateY(-50%)' }}></span><span>{g.ad}</span>{g.n != null ? <b style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: g.secili ? 'hsl(var(--text-on-dark))' : 'hsl(var(--text-body))' }}>{g.n}</b> : null}</button>)
-        : (gorunumler || []).map((g) => <button key={g.id} type="button" role="tab" aria-selected={!!g.secili} onClick={g.onSec} style={{ flex: 'none', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-12)', border: 0, borderBottom: 'var(--cizgi-kalin, 2px) solid ' + (g.secili ? 'hsl(var(--primary-navy))' : 'transparent'), marginBottom: '-1px', background: 'transparent', fontFamily: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: g.secili ? 700 : 500, color: g.secili ? 'hsl(var(--text-strong))' : 'hsl(var(--text-body))', cursor: 'pointer', whiteSpace: 'nowrap' }}>{g.ad}{g.n != null ? <span style={{ marginLeft: 'var(--bosluk-6)', fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-body))', fontWeight: 500 }}>{g.n}</span> : null}</button>)}
-      {kay.map((g) => { const on = gorunumKayit.sorgu() === g.q; return <span key={g.id} style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', borderBottom: 'var(--cizgi-kalin, 2px) solid ' + (on ? 'hsl(var(--primary-navy))' : 'transparent'), marginBottom: '-1px' }}><button type="button" role="tab" aria-selected={on} onClick={() => gorunumKayit.ac(g)} style={{ minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-4) 0 var(--bosluk-12)', border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: on ? 700 : 500, color: on ? 'hsl(var(--text-strong))' : 'hsl(var(--text-body))', cursor: 'pointer', whiteSpace: 'nowrap' }}>{'★ ' + g.ad}</button><button data-vh-kapat="" type="button" aria-label={T('lt.gorunum-sil', 'Görünümü sil') + ': ' + g.ad} onClick={() => gorunumKayit.yaz(kay.filter((x) => x.id !== g.id))} style={{ position: 'relative', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-8)', border: 0, background: 'transparent', color: 'hsl(var(--text-muted))', cursor: 'pointer' }}><span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: 'var(--hedef-min)', height: 'var(--hedef-min)', transform: 'translate(-50%,-50%)' }}></span>×</button>{/* 11-23 OPS dış göz 22: basma alanı 23 → 44 (görünmez katman) */}</span> })}
-    </>
-  )
+        : (gorunumler || []).map((g) => <button key={g.id} type="button" aria-pressed={!!g.secili} onClick={g.onSec} style={{ flex: 'none', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-12)', border: 0, borderBottom: 'var(--cizgi-kalin, 2px) solid ' + (g.secili ? 'hsl(var(--primary-navy))' : 'transparent'), marginBottom: '-1px', background: 'transparent', fontFamily: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: g.secili ? 700 : 500, color: g.secili ? 'hsl(var(--text-strong))' : 'hsl(var(--text-body))', cursor: 'pointer', whiteSpace: 'nowrap' }}>{g.ad}{g.n != null ? <span style={{ marginLeft: 'var(--bosluk-6)', fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-body))', fontWeight: 500 }}>{g.n}</span> : null}</button>)
+  const kayitli = kay.map((g) => { const on = gorunumKayit.sorgu() === g.q; return <span key={g.id} style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', borderBottom: 'var(--cizgi-kalin, 2px) solid ' + (on ? 'hsl(var(--primary-navy))' : 'transparent'), marginBottom: '-1px' }}><button type="button" aria-pressed={on} onClick={() => gorunumKayit.ac(g)} style={{ minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-4) 0 var(--bosluk-12)', border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 'var(--size-body-small)', fontWeight: on ? 700 : 500, color: on ? 'hsl(var(--text-strong))' : 'hsl(var(--text-body))', cursor: 'pointer', whiteSpace: 'nowrap' }}>{'★ ' + g.ad}</button><button data-vh-kapat="" type="button" aria-label={T('lt.gorunum-sil', 'Görünümü sil') + ': ' + g.ad} onClick={() => gorunumKayit.yaz(kay.filter((x) => x.id !== g.id))} style={{ position: 'relative', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-8)', border: 0, background: 'transparent', color: 'hsl(var(--text-muted))', cursor: 'pointer' }}><span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: 'var(--hedef-min)', height: 'var(--hedef-min)', transform: 'translate(-50%,-50%)' }}></span>×</button>{/* 11-23 OPS dış göz 22: basma alanı 23 → 44 (görünmez katman) */}</span> })
+  /* 11-30 OPS: telefonda kayıt sayısı sekme satırında */
+  const sayiYazi = TEL && sayiMetin ? <span data-lt-sayi="" style={{ flex: 'none', marginLeft: 'auto', paddingInline: 'var(--bosluk-8)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{sayiMetin}</span> : null
+  const hazirVar = !!(gorunumler && gorunumler.length)
   return (
     <div data-liste-arac="" data-tek-satir={G2 ? '' : undefined} style={{ display: 'flex', flexDirection: G2 ? 'row' : 'column', ...(G2 ? { flexWrap: 'wrap', alignItems: 'center' } : null), gap: G2 ? 'var(--bosluk-8)' : 'var(--bosluk-10)', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))', ...style }}>
       {/* 11-30 d-9: gorunumYanda → görünümler süzgeç sütununda (FilterRail ilk bloğu) */}
-      {!gorunumYanda && ((gorunumler && gorunumler.length) || kay.length) ? (G2
-        /* yeni görünümde sekme kutusu doğrudan tablist (panel.css bu seçiciye bağlı) */
-        ? <div role="tablist" ref={etkineKaydir} style={sekmeKutusu}>{sekmeler}{TEL && sayiMetin ? <span data-lt-sayi="" style={{ flex: 'none', marginLeft: 'auto', paddingInline: 'var(--bosluk-8)', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{sayiMetin}</span> : null /* 11-30 OPS: telefonda kayıt sayısı sekme satırında */}</div>
-        /* TSR-111: kaydet düğmesi tablist'in dışında (axe aria-required-children); tablist display:contents, görünüş aynı */
-        : <div ref={etkineKaydir} style={sekmeKutusu}><div role="tablist" style={{ display: 'contents' }}>{sekmeler}</div>{yeni != null ? adKutusu({ flex: 'none', width: '160px' }) : kaydetDugmesi('auto')}</div>) : null}
+      {!gorunumYanda && (hazirVar || kay.length) ? (G2
+        ? <>
+          {hazirVar ? <div role="tablist" ref={etkineKaydir} style={sekmeKutusu}>{hazir}{sayiYazi}</div> : null}
+          {kay.length ? <div role="group" ref={etkineKaydir} style={sekmeKutusu}>{kayitli}{hazirVar ? null : sayiYazi}</div> : null}
+        </>
+        : <div role="group" ref={etkineKaydir} style={sekmeKutusu}>{hazir}{kayitli}{yeni != null ? adKutusu({ flex: 'none', width: '160px' }) : kaydetDugmesi('auto')}</div>) : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)', ...(G2 ? { flex: '1 1 0', minWidth: 'min(100%, var(--kolon-genis))' } : null), ...(G2 && TEL && liste.length <= 2 && !(sayiMetin && !sutunlu) ? { flexWrap: 'nowrap' } : null) /* 11-30 c-4: sayı yazısı aynı satırdaysa satır kırılır, süzgeç kısalmaz; c-2: telefonda ⋯ arama satırında kalır */ }}>
         {arama ? <AramaKutu arama={arama} T={T} kutuStil={{ flex: G2 && TEL ? '1 1 var(--kolon-mini)' : '1 1 var(--kolon-kutu)', ...(G2 && TEL ? { minWidth: 'calc(var(--hedef-min) * 2)' } : null), maxWidth: 'var(--kolon-kart)' /* 11-30 OPS */, display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-12)', boxSizing: 'border-box', border: 'var(--cizgi-ince) solid hsl(var(--border-input, var(--border-control)))', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-card))' }} /> : null}
         {liste.map((s, i) => { const b = bos(s); return (
           <span key={s.baslik || i} style={{ display: 'inline-flex', ...(G2 && TEL ? { minWidth: 'calc(var(--hedef-min) * 1.5)', flex: '0 1 auto' } : null) /* 11-30 c-3: süzgeç düğmesi 0'a inmez */ }}>
             <button type="button" aria-haspopup="menu" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMen(men && men.i === i ? null : { i, x: r.left, y: r.bottom + 4 }) }} style={{ ...btn, borderColor: b ? 'hsl(var(--border-input, var(--border-control)))' : 'hsl(var(--primary-navy))', color: b ? 'hsl(var(--text-strong))' : 'hsl(var(--primary-navy))', borderRadius: b ? btn.borderRadius : 'var(--radius-dugme) 0 0 var(--radius-dugme)', ...(G2 && TEL ? { minWidth: 0 } : null) }}><span style={G2 && TEL ? { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } : undefined}>{b ? s.baslik : s.baslik + ': ' + adi(s)}</span><span aria-hidden="true" style={{ fontSize: 'var(--size-caption)', lineHeight: 1 }}>▾</span></button>
-            {!b ? <button data-vh-kapat="" type="button" aria-label={metin?.['pu.temizle'] || '×'} onClick={() => { s.aralik?.onDeger?.('', ''); s.onSec?.(s.secenekler[0]?.deger ?? '') }} style={{ ...btn, position: 'relative', padding: '0 var(--bosluk-8)', borderColor: 'hsl(var(--primary-navy))', borderLeft: 0, borderRadius: '0 var(--radius-dugme) var(--radius-dugme) 0', color: 'hsl(var(--primary-navy))' }}><span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: '50%', width: 'var(--hedef-min)', transform: 'translateX(-50%)' }}></span>×</button> : null}
+            {!b ? <button data-vh-kapat="" type="button" aria-label={(metin?.['pu.temizle'] || '×') + ' · ' + s.baslik} onClick={() => { s.aralik?.onDeger?.('', ''); s.onSec?.(s.secenekler[0]?.deger ?? '') }} style={{ ...btn, position: 'relative', padding: '0 var(--bosluk-8)', borderColor: 'hsl(var(--primary-navy))', borderLeft: 0, borderRadius: '0 var(--radius-dugme) var(--radius-dugme) 0', color: 'hsl(var(--primary-navy))' }}><span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: '50%', width: 'var(--hedef-min)', transform: 'translateX(-50%)' }}></span>×</button> : null}
           </span>) })}
         {men && liste[men.i] ? (liste[men.i]!.aralik
           ? <AralikMenu s={liste[men.i]!} x={men.x} y={men.y} onKapat={() => setMen(null)} />
