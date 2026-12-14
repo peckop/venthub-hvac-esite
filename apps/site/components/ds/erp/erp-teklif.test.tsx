@@ -82,6 +82,22 @@ describe('TeklifTablosu', () => {
     expect(ac).toHaveBeenCalledWith('t2')
   })
 
+  it('sorumlu düğmesi açık listeyi kapatır', () => {
+    render(<TeklifTablosu teklifler={L} kullanicilar={[{ ad: 'Ali' }]} metin={METIN} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'TK-2 seç' }))
+    const tetik = screen.getByRole('button', { name: 'sorumluDegistir' })
+    fireEvent.click(tetik)
+    fireEvent.mouseDown(tetik)
+    fireEvent.click(tetik)
+    expect(screen.queryByRole('button', { name: 'Ali' })).toBeNull()
+  })
+
+  it('yüzde yuvarlaması ve eksi işaretinin yeri arşivle aynı', () => {
+    render(<TeklifTablosu teklifler={[SATIR({ oran: 1.45 }), SATIR({ id: 't2', no: 'TK-2', oran: -5 })]} metin={METIN} />)
+    expect(screen.getAllByText('%1,5').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('%-5,0').length).toBeGreaterThan(0)
+  })
+
   it('T kısayolu: yazı alanında ve değiştiriciyle çalışmaz; dinleyici sökülünce kalkar', () => {
     const yeni = vi.fn()
     const { unmount } = render(<TeklifTablosu teklifler={L} metin={METIN} on={{ yeni }} />)

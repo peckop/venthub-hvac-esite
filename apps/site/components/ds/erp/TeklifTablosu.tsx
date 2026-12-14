@@ -79,7 +79,13 @@ export function kurusYaz(k: number | null | undefined, yerel = 'tr-TR', kisa = f
   if (kisa && s.endsWith('00') && /\D00$/.test(s)) s = s.slice(0, -3)
   return s + ' ' + para
 }
-const yuzde = (x: number | null | undefined, yerel: string) => (x == null ? '—' : new Intl.NumberFormat(yerel, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(x) / 100))
+/** Değer zaten yüzde: bölmeden biçimlenir (bölme 1,45'i 1,4'e düşürüyordu). Eksi, yüzde simgesinden sonra yazılır (arşiv: "%-5,0"). */
+const yuzde = (x: number | null | undefined, yerel: string) => {
+  if (x == null) return '—'
+  const p = new Intl.NumberFormat(yerel, { style: 'unit', unit: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).formatToParts(Number(x))
+  const [a, b, ...kalan] = p
+  return (a?.type === 'minusSign' && b?.type === 'unit' ? [b, a, ...kalan] : p).map((y) => y.value).join('')
+}
 const wSinif = (o: number) => {
   const L = [56, 64, 72, 80, 88], h = Math.max(0, Math.min(100, o * 3.7))
   return 'w-' + L.reduce((e, x) => (Math.abs(x - h) < Math.abs(e - h) ? x : e), 56)
@@ -107,7 +113,8 @@ const duz: React.CSSProperties = { border: 0, background: 'transparent', padding
 function SorumluListesi({ konum, kullanicilar, etiket, onSec, onKapat }: { konum: { x: number; y: number }; kullanicilar: { ad: string }[]; etiket: string; onSec: (ad: string) => void; onKapat: () => void }) {
   const ref = React.useRef<HTMLDivElement>(null)
   useOdakTuzagi(ref, true, onKapat, { tuzak: false, ilk: 'button' })
-  const disari = React.useEffectEvent((e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) onKapat() })
+  /* Açan düğme dış tık sayılmaz: yoksa mousedown kapatır, click yeniden açar. */
+  const disari = React.useEffectEvent((e: MouseEvent) => { const h = e.target as Element; if (!ref.current?.contains(h) && !h.closest?.('[data-sorumlu-tetik]')) onKapat() })
   React.useEffect(() => {
     const f = (e: MouseEvent) => disari(e)
     document.addEventListener('mousedown', f)
@@ -219,7 +226,7 @@ function Tablo({ teklifler = [], menu = [], modulAd = '', sekmeler = [], ben = '
               <button data-ds-ozel="ozel" type="button" className={'pt-ikincil-dugme' + (onAcik ? ' aktif' : '')} aria-pressed={onAcik} onClick={() => setOnAcik((v) => !v)}>{t('onizleme')}</button>
             </div>
           </div>
-          {oz('secim') && sec.length > 0 && <div className="pt-secim-serit"><div className="pt-secim-sol"><span>{t('secili', { n: sec.length })}</span><button data-ds-ozel="ozel" type="button" className="pt-secim-eylem" onClick={() => on.gonder?.(sec)}>{t('gonder')}</button><button data-ds-ozel="ozel" type="button" className="pt-secim-eylem" onClick={() => on.pdf?.(sec)}>{t('pdf')}</button>{oz('sorumlu') && <button data-ds-ozel="ozel" type="button" className="pt-secim-eylem" aria-expanded={!!sorPop} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSorPop(sorPop ? null : { x: r.left, y: r.bottom + 4 }) }}>{t('sorumluDegistir')}</button>}</div><button data-ds-ozel="ozel" type="button" className="pt-sil-dugme" onClick={() => on.sil?.(sec, () => setSec([]))}>{t('sil')}</button></div>}
+          {oz('secim') && sec.length > 0 && <div className="pt-secim-serit"><div className="pt-secim-sol"><span>{t('secili', { n: sec.length })}</span><button data-ds-ozel="ozel" type="button" className="pt-secim-eylem" onClick={() => on.gonder?.(sec)}>{t('gonder')}</button><button data-ds-ozel="ozel" type="button" className="pt-secim-eylem" onClick={() => on.pdf?.(sec)}>{t('pdf')}</button>{oz('sorumlu') && <button data-ds-ozel="ozel" type="button" className="pt-secim-eylem" data-sorumlu-tetik="" aria-expanded={!!sorPop} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSorPop(sorPop ? null : { x: r.left, y: r.bottom + 4 }) }}>{t('sorumluDegistir')}</button>}</div><button data-ds-ozel="ozel" type="button" className="pt-sil-dugme" onClick={() => on.sil?.(sec, () => setSec([]))}>{t('sil')}</button></div>}
           {sorPop && sec.length > 0 && <SorumluListesi konum={sorPop} kullanicilar={kullanicilar} etiket={t('sorumluDegistir')} onKapat={() => setSorPop(null)} onSec={(u) => { setSorPop(null); if (u !== '—') on.sorumlu?.(sec, u) }} />}
           <div className="pt-calisma-alani">
             <aside className="pt-suzgec-panel" aria-label={t('suzgecler')}>

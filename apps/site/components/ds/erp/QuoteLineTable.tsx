@@ -125,6 +125,14 @@ export function iskontoDagit(isk: Array<number | string> | undefined, i: number,
   return a
 }
 
+/** Yerel binlik ayraçlı yazımı ("1.234,5") noktalı sayı yazısına çevirir; ayraç kalıba uymuyorsa virgül ondalık sayılır. */
+function sayiCoz(v: string, binlik: string, ondalik: string): string {
+  const [tam = '', ...kesir] = v.split(ondalik)
+  const [ilk = '', ...uc] = tam.split(binlik)
+  const gruplu = kesir.length < 2 && uc.length > 0 && /^-?[1-9]\d{0,2}$/.test(ilk) && uc.every((x) => /^\d{3}$/.test(x))
+  return gruplu ? [[ilk, ...uc].join(''), ...kesir].join('.') : v.replace(',', '.')
+}
+
 const AY = ' › '
 const uyariRenk = 'hsl(var(--uyari-renk, var(--action-terracotta-deep)))'
 const fkRenk = 'hsl(var(--action-terracotta-deep))'
@@ -139,6 +147,11 @@ export function QuoteLineTable({ stok = false, satirlar = [], kademe = 1, fiyats
   const telKapat = () => setTelId(null)
   const telR = mobil && telId ? satirlar.find((x) => String(x.id) === telId) ?? null : null
   useOdakTuzagi(telRef, !!telR, telKapat)
+  /* Görsel panelin üstünde açılır: en son açılan pencere Esc ve Tab'ı alır. */
+  const buyRef = React.useRef<HTMLDivElement>(null)
+  useOdakTuzagi(buyRef, !!buy, () => setBuy(null), { ilk: '[data-vh-kapat]' })
+  /* Yarım yazım (odaktaki hücre): "10+" kademesi ve binlik ayraçlı sayı, değer dönüşümünde kaybolmasın. */
+  const [taslak, setTaslak] = React.useState<{ k: string; v: string } | null>(null)
   const M = sozluk(metin)
   const [men, setMen] = React.useState<{ L: RowMenuAction[]; x: number; y: number } | null>(null)
   const [tasi, setTasi] = React.useState<string | null>(null), [hedef, setHedef] = React.useState<string | null>(null)
@@ -146,6 +159,7 @@ export function QuoteLineTable({ stok = false, satirlar = [], kademe = 1, fiyats
   const [sonSecilen, setSonSecilen] = React.useState<string | null>(null)
   const [iskOdak, setIskOdak] = React.useState<string | null>(null)
   const ondalik = (1.1).toLocaleString(yerel).charAt(1)
+  const binlik = new Intl.NumberFormat(yerel).formatToParts(11111).find((p) => p.type === 'group')?.value ?? '.'
   const menAc = (id: string, x: number, y: number) => {
     const S0 = secili || []
     if (toplu && toplu.length && S0.length > 1 && S0.includes(id)) { setMen({ L: toplu.map((t) => ({ ad: t.ad, tehlike: t.tehlike, onClick: () => t.onClick(S0) })), x, y }); return }
@@ -162,16 +176,20 @@ export function QuoteLineTable({ stok = false, satirlar = [], kademe = 1, fiyats
   const trS = (v: unknown, para2: boolean) => { const n = sayi(v); return Number.isFinite(n) ? n.toLocaleString(yerel, para2 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 3 }) : String(v) }
   const hucre = (r: QuoteLine, k: 'miktar' | 'fiyat' | 'kdv', et: string) => (kilit
     ? <span style={{ ...rakam, color: fk(r, k) ? fkRenk : undefined, fontWeight: fk(r, k) ? 700 : undefined }}>{r[k] === '' || r[k] == null ? '–' : trS(r[k], k === 'fiyat')}{fk(r, k) ? ' ▲' : ''}</span>
-    : <TextField hucre sayisal etiket={et} deger={r[k] == null ? '' : String(r[k]).replace('.', ondalik)} onDeger={(v) => d(r.id, k)(v.replace(',', '.'))} metin={metin} hata={hucreHata(r, k)} />)
+    : <span onBlur={() => setTaslak(null)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') setTaslak(null) }} style={{ display: 'block' }}><TextField hucre sayisal etiket={et} deger={taslak?.k === r.id + ':' + k ? taslak.v : r[k] == null ? '' : String(r[k]).replace('.', ondalik)} onDeger={(v) => { setTaslak(v.includes(binlik) ? { k: r.id + ':' + k, v } : null); d(r.id, k)(sayiCoz(v, binlik, ondalik)) }} metin={metin} hata={hucreHata(r, k)} /></span>)
   const iskH = (r: QuoteLine, i: number) => {
     const deger = r.isk?.[i], anahtar = r.id + ':' + i
     if (kilit) return <span style={{ color: fk(r, 'isk') ? fkRenk : undefined, fontWeight: fk(r, 'isk') ? 700 : undefined }}>{Number(deger) ? '%' + deger : ''}{fk(r, 'isk') && Number(deger) ? ' ▲' : ''}</span>
     const ac = () => { if (r.iskUyari) setIskOdak(anahtar) }
-    const alan: Partial<TextFieldProps> = { yerTutucu: '0', onDeger: (v) => onDegis?.(r.id, { isk: iskontoDagit(r.isk, i, v, K.length) }) }
-    return <span data-isk-hucre="" onFocus={ac} onBlur={() => setIskOdak(null)} onMouseEnter={ac} onMouseLeave={(e) => { if (!e.currentTarget.contains(document.activeElement)) setIskOdak(null) }} style={{ position: 'relative', display: 'block' }}><TextField hucre sayisal hata={iskHata(r, i) || !!r.iskUyari} etiket={M('ql.isk', null, '%') + ' ' + (i + 1)} deger={deger == null || deger === 0 ? '' : String(deger)} metin={metin} {...alan} />{r.iskUyari && iskOdak === anahtar ? <span role="status" data-isk-balon="" style={{ position: 'absolute', zIndex: 40, top: 'calc(100% + var(--bosluk-6))', right: 0, width: 'max-content', maxWidth: 'min(300px, 80vw)', display: 'flex', gap: 'var(--bosluk-8)', alignItems: 'flex-start', padding: 'var(--bosluk-10) var(--bosluk-12)', boxSizing: 'border-box', borderRadius: 'var(--radius-kucuk)', border: 'var(--cizgi-ince) solid ' + fkRenk, background: 'hsl(var(--surface-card))', boxShadow: '0 var(--bosluk-8) var(--bosluk-24) calc(-1 * var(--bosluk-8)) hsl(var(--text-strong) / 0.35)', fontSize: 'var(--size-caption)', lineHeight: 1.45, color: 'hsl(var(--text-strong))', textAlign: 'left', whiteSpace: 'normal', textWrap: 'pretty' }}><span aria-hidden="true" style={{ flex: 'none', display: 'grid', placeItems: 'center', width: 'var(--bosluk-20)', height: 'var(--bosluk-20)', borderRadius: '50%', background: fkRenk, color: 'hsl(var(--surface-card))', fontWeight: 700 }}>!</span><span style={{ minWidth: 0 }}><b style={{ display: 'block', color: fkRenk, fontSize: 'var(--size-body-small)' }}>{M('ql.isk-asim')}</b>{r.iskUyari}</span></span> : null}</span>
+    const yarim = taslak?.k === anahtar ? taslak.v : null
+    const dagit = (v: string) => onDegis?.(r.id, { isk: iskontoDagit(r.isk, i, v, K.length) })
+    /* "+" içeren yazım odaktayken bekler; blur, Enter ya da Esc'te dağıtılır. */
+    const bitir = () => { if (yarim != null) { setTaslak(null); dagit(yarim) } }
+    const alan: Partial<TextFieldProps> = { yerTutucu: '0', onDeger: (v) => { if (v.includes('+')) setTaslak({ k: anahtar, v }); else { setTaslak(null); dagit(v) } } }
+    return <span data-isk-hucre="" onFocus={ac} onBlur={() => { setIskOdak(null); bitir() }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') bitir() }} onMouseEnter={ac} onMouseLeave={(e) => { if (!e.currentTarget.contains(document.activeElement)) setIskOdak(null) }} style={{ position: 'relative', display: 'block' }}><TextField hucre sayisal hata={iskHata(r, i) || !!r.iskUyari} etiket={M('ql.isk', null, '%') + ' ' + (i + 1)} deger={yarim ?? (deger == null || deger === 0 ? '' : String(deger))} metin={metin} {...alan} />{r.iskUyari && iskOdak === anahtar ? <span role="status" data-isk-balon="" style={{ position: 'absolute', zIndex: 40, top: 'calc(100% + var(--bosluk-6))', right: 0, width: 'max-content', maxWidth: 'min(300px, 80vw)', display: 'flex', gap: 'var(--bosluk-8)', alignItems: 'flex-start', padding: 'var(--bosluk-10) var(--bosluk-12)', boxSizing: 'border-box', borderRadius: 'var(--radius-kucuk)', border: 'var(--cizgi-ince) solid ' + fkRenk, background: 'hsl(var(--surface-card))', boxShadow: '0 var(--bosluk-8) var(--bosluk-24) calc(-1 * var(--bosluk-8)) hsl(var(--text-strong) / 0.35)', fontSize: 'var(--size-caption)', lineHeight: 1.45, color: 'hsl(var(--text-strong))', textAlign: 'left', whiteSpace: 'normal', textWrap: 'pretty' }}><span aria-hidden="true" style={{ flex: 'none', display: 'grid', placeItems: 'center', width: 'var(--bosluk-20)', height: 'var(--bosluk-20)', borderRadius: '50%', background: fkRenk, color: 'hsl(var(--surface-card))', fontWeight: 700 }}>!</span><span style={{ minWidth: 0 }}><b style={{ display: 'block', color: fkRenk, fontSize: 'var(--size-body-small)' }}>{M('ql.isk-asim')}</b>{r.iskUyari}</span></span> : null}</span>
   }
   const tG = (iso: string | undefined) => (iso ? iso.split('-').reverse().join('.') : '')
-  const teslimH = (r: QuoteLine) => (kilit ? <span style={rakam}>{tG(r.teslim)}</span> : <TextField hucre etiket={M('ql.teslim')} deger={r._teslimYaz != null ? r._teslimYaz : tG(r.teslim)} yerTutucu="GG.AA.YYYY" onDeger={(v) => onDegis?.(r.id, /^\d{2}\.\d{2}\.\d{4}$/.test(v) ? { teslim: v.split('.').reverse().join('-'), _teslimYaz: null } : !v ? { teslim: '', _teslimYaz: null } : { _teslimYaz: v })} metin={metin} />)
+  const teslimH = (r: QuoteLine) => (kilit ? <span style={rakam}>{tG(r.teslim)}</span> : <TextField hucre etiket={M('ql.teslim')} deger={r._teslimYaz != null ? r._teslimYaz : tG(r.teslim)} yerTutucu={metin?.['ql.teslim-ipucu'] ?? (yerel.startsWith('tr') ? 'GG.AA.YYYY' : 'DD.MM.YYYY')} onDeger={(v) => onDegis?.(r.id, /^\d{2}\.\d{2}\.\d{4}$/.test(v) ? { teslim: v.split('.').reverse().join('-'), _teslimYaz: null } : !v ? { teslim: '', _teslimYaz: null } : { _teslimYaz: v })} metin={metin} />)
   const ucNokta = (id: string) => (eylemler ? <button type="button" aria-label={M('dt.eylemler', null, '⋯')} aria-haspopup="menu" onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); menAc(id, b.right - 240, b.bottom + 4) }} style={kutuDugme}>⋯</button> : null)
   const rozet = (r: QuoteLine) => {
     const L = [r.alternatif ? M('ql.alternatif') : r.opsiyonel ? M('ql.opsiyonel') : '', r.bedel && r.bedel !== 'fiyatli' ? M('ql.bedel-' + r.bedel) : '', r.setAna ? M('ql.set', { n: r.setAna }) : '', r.not || ''].filter(Boolean)
@@ -216,7 +234,7 @@ export function QuoteLineTable({ stok = false, satirlar = [], kademe = 1, fiyats
     return <div data-ql-bolum={b} data-ql-alt-bolum={alt ? '' : undefined} style={{ ...(alt ? { marginInlineStart: 'var(--bosluk-20)' } : {}), display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', padding: 'var(--qlt-bolum-dolgu, var(--bosluk-8) var(--bosluk-4) var(--bosluk-4) var(--bosluk-4))', background: 'var(--qlt-bolum-zemin, transparent)', color: 'var(--qlt-bolum-renk, inherit)', fontSize: 'var(--qlt-bolum-boy, inherit)' }}><button type="button" aria-expanded={!kp} onClick={() => setKapali((x) => ({ ...x, [b]: !kp }))} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--bosluk-6)', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-8)', border: 0, borderRadius: 'var(--radius-kucuk)', background: 'none', fontFamily: 'inherit', fontSize: 'var(--size-caption)', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'hsl(var(--primary-navy))', cursor: 'pointer' }}><span aria-hidden="true">{kp ? '▸' : '▾'}</span>{bAd}</button><span style={caption}>{ek}</span><span style={{ flex: 1 }}></span>{o.ara ? <span style={{ ...caption, ...rakam }}>{M('ql.ara-toplam')} <b style={{ color: 'hsl(var(--text-strong))' }}>{o.ara}</b></span> : null}{bolumEylem && !kilit ? <button type="button" aria-label={M('ql.bolum-eylem', { b }, '⋯ ' + b)} aria-haspopup="menu" onClick={(e) => { const L = bolumEylem(b); const r0 = e.currentTarget.getBoundingClientRect(); if (L && L.length) setMen({ L, x: r0.right - 240, y: r0.bottom + 4 }) }} style={kutuDugme}>⋯</button> : null}</div>
   }
   const menEl = men ? <RowMenu acik eylemler={men.L} konum={{ x: men.x, y: men.y }} onKapat={() => setMen(null)} etiket={M('dt.eylemler', null, '⋯')} /> : null
-  const buyEl = buy ? <ImageViewer acik gorseller={[{ src: buy.src, alt: buy.ad }]} baslik={buy.ad} metin={metin} onKapat={() => setBuy(null)} /> : null
+  const buyEl = buy ? <div ref={buyRef}><ImageViewer acik gorseller={[{ src: buy.src, alt: buy.ad }]} baslik={buy.ad} metin={metin} onKapat={() => setBuy(null)} /></div> : null
   const bosEl = !satirlar.length ? <div data-satir-bos="" style={{ flex: 'none', minHeight: 'max-content', padding: 'var(--qlt-bos-dolgu, var(--bosluk-24) var(--bosluk-16))', display: 'flex', flexDirection: 'var(--qlt-bos-yon, column)' as React.CSSProperties['flexDirection'], flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 'var(--bosluk-8) var(--bosluk-12)', textAlign: 'center', color: 'hsl(var(--text-body))' }}><span style={{ flex: 'none', textWrap: 'pretty', maxWidth: '52ch', lineHeight: 1.45 }}>{bos || ''}</span>{bosEylem?.onClick ? <Button tur="cerceveli" onClick={bosEylem.onClick}>{bosEylem.ad}</Button> : null}</div> : null
   const alternatifZemin = (r: QuoteLine) => (r.alternatif || r.opsiyonel ? 'hsl(var(--surface-subtle))' : '')
 

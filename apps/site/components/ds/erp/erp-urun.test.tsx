@@ -198,3 +198,115 @@ describe('QuoteLineTable seçim', () => {
     expect(container.querySelector('output')?.textContent).toBe('a,b,c')
   })
 })
+
+/** Tuş tuş yazım: her karakter kutudaki güncel değere eklenir. */
+const yaz = (el: () => HTMLInputElement, metin: string) => { for (const c of metin) fireEvent.change(el(), { target: { value: el().value + c } }) }
+
+function Canli({ ilk, son, ...p }: { ilk: QuoteLine; son: (r: QuoteLine) => void } & Partial<Parameters<typeof QuoteLineTable>[0]>) {
+  const [r, setR] = useState(ilk)
+  return <QuoteLineTable {...p} satirlar={[r]} etiket="K" metin={METIN} onDegis={(_id, patch) => { const y = { ...r, ...patch }; setR(y); son(y) }} />
+}
+
+describe('QuoteLineTable yazım', () => {
+  const SATIR: QuoteLine = { id: 'r1', ad: 'Fan', kod: 'F1', miktar: 1, fiyat: '', kdv: 20, tutar: '0' }
+  const kutu = (ad: string) => () => screen.getByRole('textbox', { name: ad }) as HTMLInputElement
+
+  it('kademeli iskonto tuş tuş yazılır, odaktan çıkınca dağılır', () => {
+    const son = vi.fn()
+    render(<Canli ilk={SATIR} son={son} kademe={1} />)
+    const isk = kutu('İsk 1')
+    act(() => isk().focus())
+    yaz(isk, '10+15')
+    expect(isk().value).toBe('10+15')
+    fireEvent.blur(isk())
+    expect(son.mock.lastCall?.[0].isk).toEqual(['23.5', 0, 0])
+    expect(isk().value).toBe('23.5')
+  })
+
+  it('kademeli iskonto Enter ile dağılır (son satırda da)', () => {
+    const son = vi.fn()
+    render(<Canli ilk={SATIR} son={son} kademe={3} />)
+    const isk = kutu('İsk 1')
+    act(() => isk().focus())
+    yaz(isk, '1+5')
+    expect(son).not.toHaveBeenCalledWith(expect.objectContaining({ isk: ['15', 0, 0] }))
+    fireEvent.keyDown(isk(), { key: 'Enter' })
+    expect(son.mock.lastCall?.[0].isk).toEqual(['1', '5', 0])
+  })
+
+  it('tr yerelinde binlik noktalı fiyat tuş tuş yazılır; tek nokta ondalık kalır', () => {
+    const son = vi.fn()
+    render(<Canli ilk={SATIR} son={son} />)
+    const fiyat = kutu('Fiyat')
+    act(() => fiyat().focus())
+    yaz(fiyat, '1.234,5')
+    expect(son.mock.lastCall?.[0].fiyat).toBe('1234.5')
+    fireEvent.blur(fiyat())
+    expect(fiyat().value).toBe('1234,5')
+    fireEvent.change(fiyat(), { target: { value: '' } })
+    yaz(fiyat, '1.5')
+    expect(son.mock.lastCall?.[0].fiyat).toBe('1.5')
+  })
+
+  it('en yerelinde binlik virgül çözülür', () => {
+    const son = vi.fn()
+    render(<Canli ilk={SATIR} son={son} yerel="en-US" />)
+    yaz(kutu('Fiyat'), '1,234.5')
+    expect(son.mock.lastCall?.[0].fiyat).toBe('1234.5')
+  })
+
+  it('teslim yer tutucusu yerelden ya da sözlükten gelir', () => {
+    const { rerender } = render(<QuoteLineTable satirlar={[SATIR]} teslim yerel="en-US" />)
+    expect(screen.getByPlaceholderText('DD.MM.YYYY')).toBeTruthy()
+    rerender(<QuoteLineTable satirlar={[SATIR]} teslim metin={{ ...METIN, 'ql.teslim': 'Teslim', 'ql.teslim-ipucu': 'gün.ay.yıl' }} />)
+    expect(screen.getByPlaceholderText('gün.ay.yıl')).toBeTruthy()
+  })
+
+  it('telefon panelinden açılan görsel üstte: Tab içinde gezer, Esc yalnız görseli kapatır', () => {
+    render(<QuoteLineTable satirlar={[{ ...SATIR, gorsel: '/x.png' }]} mobil etiket="K" metin={{ ...METIN, 'ql.gorsel-buyut': 'Büyüt {a}', 't.kapat': 'Görseli kapat' }} />)
+    act(() => { fireEvent.click(screen.getByRole('button', { name: /Fan/ })) })
+    const kucuk = screen.getByRole('button', { name: 'Büyüt Fan' })
+    kucuk.focus()
+    act(() => { fireEvent.click(kucuk) })
+    const kapa = screen.getByRole('button', { name: 'Görseli kapat' })
+    expect(document.activeElement).toBe(kapa)
+    fireEvent.keyDown(kapa, { key: 'Tab' })
+    expect(document.activeElement).toBe(kapa)
+    act(() => { fireEvent.keyDown(kapa, { key: 'Escape' }) })
+    expect(screen.queryByRole('button', { name: 'Görseli kapat' })).toBeNull()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(document.activeElement).toBe(kucuk)
+    act(() => { fireEvent.keyDown(kucuk, { key: 'Escape' }) })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('ProductPicker adet yazımı', () => {
+  function Sar({ son }: { son: (n: number) => void }) {
+    const [s, setS] = useState<Record<string, number>>({ a: 1 })
+    return <ProductPicker acik satirlar={[{ id: 'a', ad: 'Fan A' }]} secim={s} onSecim={(y) => { setS(y); son(y.a ?? 0) }} metin={METIN} />
+  }
+  const kutu = () => screen.getByRole('textbox', { name: 'Adet' }) as HTMLInputElement
+
+  it.each([['2,5', 2], ['2.5', 2], ['1.000', 1000], ['12', 12]])('%s → %i', (girdi, beklenen) => {
+    const son = vi.fn()
+    render(<Sar son={son} />)
+    act(() => kutu().focus())
+    fireEvent.change(kutu(), { target: { value: '' } })
+    fireEvent.change(kutu(), { target: { value: girdi.charAt(0) } })
+    yaz(kutu, girdi.slice(1))
+    expect(son.mock.lastCall?.[0]).toBe(beklenen)
+    fireEvent.blur(kutu())
+    expect(kutu().value).toBe(String(beklenen))
+  })
+})
+
+describe('ProductQuickAdd Esc', () => {
+  it('liste açıkken Esc tüketilir, kapalıyken dışarıya geçer', () => {
+    render(<ProductQuickAdd deger="fan" oneriler={[{ id: 'a', ad: 'Fan A' }]} etiket="Ürün" metin={METIN} />)
+    const kutu = screen.getByRole('combobox')
+    fireEvent.focus(kutu)
+    expect(fireEvent.keyDown(kutu, { key: 'Escape' })).toBe(false)
+    expect(fireEvent.keyDown(kutu, { key: 'Escape' })).toBe(true)
+  })
+})

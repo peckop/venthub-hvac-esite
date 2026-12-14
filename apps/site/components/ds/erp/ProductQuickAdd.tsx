@@ -62,7 +62,7 @@ export function ProductQuickAdd({ yeni, pencere, deger = '', onDeger, oneriler =
   const tus = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setAcik(true); setI(Math.min(toplam - 1, aktif + 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setI(Math.max(0, aktif - 1)) }
-    else if (e.key === 'Escape') { setAcik(false) }
+    else if (e.key === 'Escape') { if (goster) e.preventDefault(); setAcik(false) }
     else if (e.key === 'Enter') {
       e.preventDefault()
       if (onCoklu && deger.includes('+')) { const P = deger.split('+').map(hizliYaziCoz).filter((x) => x.q); if (P.length) { onCoklu(P); onDeger?.(''); setAcik(false); return } }
