@@ -49,11 +49,12 @@ export function CariMutabakat({ veri: v, metin, dil = 'tr', yerel: verilenYerel 
   const E = v.ekstre ?? []
   const devir = kurusOku(v.devir)
   const devirVar = devir !== 0
-  let yuruyen = devir
+  // Yürüyen bakiye: her satır kendisinden öncekilerin toplamını taşır.
+  const yuruyenler = E.reduce<number[]>((birikim, e) => [...birikim, (birikim.at(-1) ?? devir) + kurusOku(e.borc) - kurusOku(e.alacak)], [])
   const ekstreSatirlari = [
-    ...(devirVar ? [{ anahtar: 'devir', hucreler: [kisaTarihYaz(d.bas, yerel), M('bg.cm-devir'), '', '', '', kurusYaz(yuruyen, yerel)] }] : []),
+    ...(devirVar ? [{ anahtar: 'devir', hucreler: [kisaTarihYaz(d.bas, yerel), M('bg.cm-devir'), '', '', '', kurusYaz(devir, yerel)] }] : []),
     ...E.map((e, i) => {
-      yuruyen += kurusOku(e.borc) - kurusOku(e.alacak)
+      const yuruyen = yuruyenler[i]!
       const sonek = yuruyen > 0 ? ' ' + M('bg.cm-b') : yuruyen < 0 ? ' ' + M('bg.cm-a') : ''
       return {
         anahtar: String(i),
@@ -68,7 +69,7 @@ export function CariMutabakat({ veri: v, metin, dil = 'tr', yerel: verilenYerel 
       }
     }),
   ]
-  const bakiye = v.bakiye != null ? kurusOku(v.bakiye) : yuruyen
+  const bakiye = v.bakiye != null ? kurusOku(v.bakiye) : (yuruyenler.at(-1) ?? devir)
   const sure = v.cevapSuresi ? M('bg.cm-sure-gun', { n: v.cevapSuresi }) : M('bg.cm-sure-en-kisa')
   const bitis = tarihYaz(d.bit, yerel)
   const yon = !Number.isFinite(bakiye) ? EKSIK : M(bakiye > 0 ? 'bg.cm-yon-borc' : bakiye < 0 ? 'bg.cm-yon-alacak' : 'bg.cm-yon-yok')
