@@ -16,6 +16,7 @@ const M = belgeM(METIN)
 const css = (dosya: string) => readFileSync(resolve(__dirname, '../../../styles', dosya), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 const VERI: TeklifV4Veri = {
+  durum: 'gonderildi',
   no: 'TK-ORN-1',
   tarih: '2026-09-12',
   gecerlilik: '2026-09-26',
