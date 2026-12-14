@@ -16,12 +16,21 @@ export interface UygulamaSatiri extends AdliSatir {
 }
 
 /**
- * Sayfanın DB'den okuduğu dört yükleyici (URN-188 D3, `React.cache` sarmalı). Çözüm mantığı bunlara DI ile bağlanır:
+ * Üst aile satırı (URN-190): adı TEK kolondur (`katalog_ust_aile.ad`, hat adı: Lineo, Punto). Dile göre çevrilen `ad_tr` /
+ * `ad_en` kolonu yoktur; hat adı iki dilde de aynıdır (başka dilden ödünç alma değil, tek kaynak). Boşsa sayfa yoktur.
+ */
+export interface UstAileSatiri {
+  readonly ad: string
+}
+
+/**
+ * Sayfanın DB'den okuduğu beş yükleyici (URN-188 D3, `React.cache` sarmalı). Çözüm mantığı bunlara DI ile bağlanır:
  * saf ve sahtelenebilir kalır; gerçek bağlama `yukleyiciler.ts`'te. Hepsi hatayı aynen yükseltir (yutulmaz).
  */
 export interface SayfaYukleyicileri {
   kategori(slug: string, dil: Dil): Promise<AdliSatir | null>
   aile(slug: string, dil: Dil): Promise<AdliSatir | null>
+  ustAile(slug: string, dil: Dil): Promise<UstAileSatiri | null>
   /** Modelde `slug` değil adresin TAM son parçası (`<slug>-p-<sku>`) verilir; ayırmayı yükleyici yapar. */
   model(parca: string, dil: Dil): Promise<AdliSatir | null>
   uygulamalar(): Promise<readonly UygulamaSatiri[]>
@@ -73,6 +82,11 @@ async function satiriYukle(tur: SayfaTuru, dil: Dil, slug: string, adres: string
       return yukleyiciler.kategori(slug, dil)
     case 'aile':
       return yukleyiciler.aile(slug, dil)
+    case 'aileSayfa': {
+      // Hat adı dil bağımsızdır: iki dilin adı da aynı kolondur. Boşluk ve boş ad `dilAdi`de elenir (404).
+      const ustAile = await yukleyiciler.ustAile(slug, dil)
+      return ustAile === null ? null : { ad_tr: ustAile.ad, ad_en: ustAile.ad }
+    }
     case 'urun':
       return yukleyiciler.model(slug, dil)
     case 'uygulama': {

@@ -3,6 +3,7 @@ import {
   kategoriAgaciYukle,
   kategoriYukle,
   modelAdresiyleYukle,
+  ustAileYukle,
   uygulamaAlanlariYukle,
 } from '@/lib/services/katalog/yukleyici'
 import { ortamiOku } from '@/lib/supabase/ortam'
@@ -17,6 +18,7 @@ import type { HazirlikBagimliliklari } from './hazirlik'
 export const SAYFA_YUKLEYICILERI: SayfaYukleyicileri = {
   kategori: kategoriYukle,
   aile: aileYukle,
+  ustAile: ustAileYukle,
   model: modelAdresiyleYukle,
   uygulamalar: uygulamaAlanlariYukle,
 }

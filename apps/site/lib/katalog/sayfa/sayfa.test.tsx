@@ -13,6 +13,7 @@ import { sozluk } from '@/i18n'
 const sahte = vi.hoisted(() => ({
   kategoriYukle: vi.fn(),
   aileYukle: vi.fn(),
+  ustAileYukle: vi.fn(),
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
   kategoriAgaciYukle: vi.fn(),
@@ -44,13 +45,21 @@ function ozellik(adres: string): { params: Promise<{ lang: string; bolum: string
 }
 
 function cagriSayisi(): number {
-  return sahte.kategoriYukle.mock.calls.length + sahte.aileYukle.mock.calls.length + sahte.modelAdresiyleYukle.mock.calls.length + sahte.uygulamaAlanlariYukle.mock.calls.length
+  return (
+    sahte.kategoriYukle.mock.calls.length +
+    sahte.aileYukle.mock.calls.length +
+    sahte.ustAileYukle.mock.calls.length +
+    sahte.modelAdresiyleYukle.mock.calls.length +
+    sahte.uygulamaAlanlariYukle.mock.calls.length
+  )
 }
 
 beforeEach(() => {
   vi.resetAllMocks()
   sahte.kategoriYukle.mockResolvedValue({ ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products' })
   sahte.aileYukle.mockResolvedValue({ ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet EN' })
+  // Üst ailenin adı tek kolondur (`katalog_ust_aile.ad`): iki dilde de aynı hat adı.
+  sahte.ustAileYukle.mockResolvedValue({ ad: 'Lineo' })
   sahte.modelAdresiyleYukle.mockResolvedValue({ ad_tr: 'Lineo 100 Quiet', ad_en: 'Lineo 100 Quiet EN' })
   sahte.uygulamaAlanlariYukle.mockResolvedValue([
     { ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', adres_tr: UYGULAMA.tr, adres_en: UYGULAMA.en },
@@ -68,6 +77,8 @@ describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>'
     ['kategori', 'en', KATEGORI, 'kategori', 'Category', 'Residential Ventilation Products'],
     ['seri', 'tr', SERI, 'aile', 'Seri', 'Lineo Quiet'],
     ['seri', 'en', SERI, 'aile', 'Series', 'Lineo Quiet EN'],
+    ['üst aile', 'tr', UST_AILE, 'aileSayfa', 'Ürün ailesi', 'Lineo'],
+    ['üst aile', 'en', UST_AILE, 'aileSayfa', 'Product family', 'Lineo'],
     ['model', 'tr', MODEL, 'urun', 'Model', 'Lineo 100 Quiet'],
     ['model', 'en', MODEL, 'urun', 'Model', 'Lineo 100 Quiet EN'],
     ['uygulama', 'tr', UYGULAMA, 'uygulama', 'Uygulama alanı', 'Banyo ve tuvalet'],
@@ -93,19 +104,29 @@ describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>'
     }
   })
 
-  it('fiyat çizilmez ve fiyat yükleyicisine hiç gidilmez (yalnız dört katalog yükleyicisi sahtede var)', async () => {
+  it('fiyat çizilmez ve fiyat yükleyicisine hiç gidilmez (yalnız beş katalog yükleyicisi sahtede var)', async () => {
     render(await KatalogSayfasi(ozellik(MODEL.tr)))
     expect(document.body.textContent).not.toMatch(/₺|TL\b|\bTRY\b|fiyat/i)
   })
 })
 
 describe('sayfa: bulunamayan ve yönlenen adresler', () => {
-  it('DB\'de olmayan kayıt (yükleyici null) notFound çağırır: kategori, seri, model', async () => {
+  it('DB\'de olmayan kayıt (yükleyici null) notFound çağırır: kategori, seri, üst aile, model', async () => {
     sahte.kategoriYukle.mockResolvedValue(null)
     sahte.aileYukle.mockResolvedValue(null)
+    sahte.ustAileYukle.mockResolvedValue(null)
     sahte.modelAdresiyleYukle.mockResolvedValue(null)
-    for (const adres of [KATEGORI.tr, SERI.en, MODEL.tr]) {
+    for (const adres of [KATEGORI.tr, SERI.en, UST_AILE.tr, UST_AILE.en, MODEL.tr]) {
       await expect(KatalogSayfasi(ozellik(adres))).rejects.toThrow('NEXT_NOT_FOUND')
+    }
+  })
+
+  it('üst ailenin adı boşsa (boş, yalnız boşluk) notFound çağırır; başka bir dilden ad ödünç alınmaz', async () => {
+    for (const bos of ['', '   ']) {
+      sahte.ustAileYukle.mockResolvedValue({ ad: bos })
+      for (const dil of ['tr', 'en'] as const) {
+        await expect(KatalogSayfasi(ozellik(UST_AILE[dil]))).rejects.toThrow('NEXT_NOT_FOUND')
+      }
     }
   })
 
@@ -119,8 +140,8 @@ describe('sayfa: bulunamayan ve yönlenen adresler', () => {
     ['tr', 'bölüm adı dile uymuyor', '/tr/products/residential-ventilation-products'],
     ['tr', 'tabloda olmayan slug', '/tr/urunler/olmayan-bir-slug'],
     ['tr', 'başka rotanın bölümü', '/tr/markalar/vortice'],
-    ['tr', 'üst aile sayfası D0\'da çizilmez', UST_AILE.tr],
-    ['en', 'üst aile sayfası D0\'da çizilmez', UST_AILE.en],
+    ['tr', 'üst aile slug\'ı yanlış bölümde (uygulama-alanlari)', '/tr/uygulama-alanlari/vortice-lineo-serisi'],
+    ['en', 'üst aile slug\'ı başka dilin bölümünde', '/en/urunler/vortice-lineo-range'],
     ['xx', 'bilinmeyen dil', '/xx/urunler/konut-havalandirma-urunleri'],
   ] as const)('%s: %s -> notFound, DB\'ye gidilmez', async (_dil, _neden, adres) => {
     await expect(KatalogSayfasi(ozellik(adres))).rejects.toThrow('NEXT_NOT_FOUND')
@@ -140,6 +161,13 @@ describe('sayfa: bulunamayan ve yönlenen adresler', () => {
     sahte.kategoriYukle.mockRejectedValue(new Error('Supabase ortam değişkeni eksik: NEXT_PUBLIC_SUPABASE_URL'))
     await expect(KatalogSayfasi(ozellik(KATEGORI.tr))).rejects.toThrow('NEXT_PUBLIC_SUPABASE_URL')
   })
+
+  it('üst aile yükleyicisinin hatası (Supabase hatası, ortam yok) notFound\'a çevrilmez: aynen yükselir', async () => {
+    sahte.ustAileYukle.mockRejectedValue(new Error('katalog okuma hatası (katalog_ust_aile): izin yok'))
+    for (const dil of ['tr', 'en'] as const) {
+      await expect(KatalogSayfasi(ozellik(UST_AILE[dil]))).rejects.toThrow('katalog_ust_aile')
+    }
+  })
 })
 
 describe('generateMetadata: başlık ad\'dan, canonical ve hreflang rota modülünden', () => {
@@ -148,6 +176,8 @@ describe('generateMetadata: başlık ad\'dan, canonical ve hreflang rota modül�
     ['en', KATEGORI, 'Residential Ventilation Products'],
     ['tr', MODEL, 'Lineo 100 Quiet'],
     ['en', UYGULAMA, 'Bathroom and toilet'],
+    ['tr', UST_AILE, 'Lineo'],
+    ['en', UST_AILE, 'Lineo'],
   ] as const)('%s: title kaydın adı, canonical kendi dilinin adresi, languages iki dilin adresi', async (dil, adresler, ad) => {
     const ust = await generateMetadata(ozellik(adresler[dil]))
     expect(ust.title).toBe(ad)
@@ -171,9 +201,17 @@ describe('generateMetadata: başlık ad\'dan, canonical ve hreflang rota modül�
     expect(await generateMetadata(ozellik('/tr/products/residential-ventilation-products'))).toEqual({})
   })
 
+  it('üst aile DB\'de yoksa üst veri boştur (sayfa 404 verir)', async () => {
+    sahte.ustAileYukle.mockResolvedValue(null)
+    expect(await generateMetadata(ozellik(UST_AILE.tr))).toEqual({})
+    expect(await generateMetadata(ozellik(UST_AILE.en))).toEqual({})
+  })
+
   it('yükleyici hatası burada da yutulmaz', async () => {
     sahte.kategoriYukle.mockRejectedValue(new Error('koptu'))
     await expect(generateMetadata(ozellik(KATEGORI.tr))).rejects.toThrow('koptu')
+    sahte.ustAileYukle.mockRejectedValue(new Error('ust aile koptu'))
+    await expect(generateMetadata(ozellik(UST_AILE.tr))).rejects.toThrow('ust aile koptu')
   })
 })
 
@@ -191,10 +229,10 @@ describe('generateStaticParams: katalog hazırsa her dilin adresleri, değilse b
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'sb_publishable_sayfa_testi')
   }
 
-  it.each(['tr', 'en'] as const)('%s: ortam ve katalog hazırsa 1317 adres', async (lang) => {
+  it.each(['tr', 'en'] as const)('%s: ortam ve katalog hazırsa 1334 adres (1317 + 17 üst aile)', async (lang) => {
     ortamKur()
     const parametreler = await generateStaticParams({ params: { lang } })
-    expect(parametreler).toHaveLength(1317)
+    expect(parametreler).toHaveLength(1334)
     expect(sahte.kategoriAgaciYukle).toHaveBeenCalledTimes(1)
     expect(uyari).not.toHaveBeenCalled()
     const ilk = parametreler[0]

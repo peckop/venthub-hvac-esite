@@ -10,17 +10,17 @@ import { statikParametreler } from './statik-parametreler'
  * tohum dosyasından (`lib/rota/ham-tohum.ts`, JSON'u zod ve adres kuralı olmadan okur) dize ayırmayla çıkarılır:
  * yükleyici ya da kural bir adresi düşürse test bunu görür.
  *
- * Sayılar (tohum 11 Aralık 2026 sürümü): kategori 33 + seri 104 + model 1165 + uygulama 15 (10 mekân + 5 bina) = 1317
- * adres her dilde, iki dilde 2634. Üst aile sayfaları (`aileSayfa`, 17 kayıt, dil başına 17 adres, toplam 34) D0'da
- * YOKTUR ve burada bilerek dışarıdadır: üst aile için katalog yükleyicisi yok (`katalog_ust_aile` hiçbir serviste okunmaz,
- * `lib/services/katalog/guvenlik.test.ts` bunu bilinçli dışlar), yani adın DB'de olup olmadığı doğrulanamaz.
+ * Sayılar (tohum 11 Aralık 2026 sürümü): kategori 33 + üst aile 17 + seri 104 + model 1165 + uygulama 15 (10 mekân + 5 bina)
+ * = 1334 adres her dilde, iki dilde 2668. URN-190 ÖNCESİ üst aile sayfaları (`aileSayfa`, 17 kayıt, dil başına 17 adres,
+ * toplam 34) bu kümenin DIŞINDAYDI (üst aile için katalog yükleyicisi yoktu: adın DB'de olup olmadığı doğrulanamıyordu) ve
+ * küme 1317 / 2634 idi. Yükleyici (`ustAileYukle`) gelince üst aile adresleri de önceden üretilir.
  */
 const SAYFA_BOLUMLERI_HAM: Readonly<Record<Dil, readonly string[]>> = {
   tr: ['urunler', 'uygulama-alanlari'],
   en: ['products', 'applications'],
 }
 
-const BEKLENEN_DIL_BASINA = 1317
+const BEKLENEN_DIL_BASINA = 1334
 const BEKLENEN_UST_AILE_DIL_BASINA = 17
 
 interface Cift {
@@ -49,7 +49,7 @@ const anahtar = (c: Cift): string => `${c.bolum}/${c.slug}`
 
 describe('statikParametreler: adres tablosundan {bolum, slug} çiftleri', () => {
   const ham = hamTohum()
-  const sayfaBolumleri = [ham.kategori, ham.aile, ham.model, ham.uygulama.mekan, ham.uygulama.bina]
+  const sayfaBolumleri = [ham.kategori, ham.aileSayfa, ham.aile, ham.model, ham.uygulama.mekan, ham.uygulama.bina]
 
   it.each(DILLER)('%s: çiftler ham tohumdaki adreslerle birebir aynı kümedir (eksik de fazla da yok)', (dil) => {
     const beklenen = hamCiftler(dil, sayfaBolumleri).map(anahtar).sort()
@@ -59,9 +59,9 @@ describe('statikParametreler: adres tablosundan {bolum, slug} çiftleri', () => 
     expect(gelen).toEqual(beklenen)
   })
 
-  it('iki dilde toplam 2634 adres; her dilde çiftler tekil', () => {
+  it('iki dilde toplam 2668 adres; her dilde çiftler tekil', () => {
     const toplam = DILLER.reduce((n, dil) => n + statikParametreler(dil).length, 0)
-    expect(toplam).toBe(2634)
+    expect(toplam).toBe(2668)
     for (const dil of DILLER) {
       const anahtarlar = statikParametreler(dil).map(anahtar)
       expect(new Set(anahtarlar).size).toBe(anahtarlar.length)
@@ -78,8 +78,8 @@ describe('statikParametreler: adres tablosundan {bolum, slug} çiftleri', () => 
       expect(hedef?.dil).toBe(dil)
       turler.add(hedef?.tur ?? 'yok')
     }
-    // Dört tür birlikte: kategori, seri (aile), model (urun) ve uygulama.
-    expect([...turler].sort()).toEqual(['aile', 'kategori', 'urun', 'uygulama'])
+    // Beş tür birlikte: kategori, üst aile (aileSayfa), seri (aile), model (urun) ve uygulama.
+    expect([...turler].sort()).toEqual(['aile', 'aileSayfa', 'kategori', 'urun', 'uygulama'])
   })
 
   it('başka dilin bölüm adı sızmaz: tr çiftleri products/applications, en çiftleri urunler/uygulama-alanlari taşımaz', () => {
@@ -87,12 +87,15 @@ describe('statikParametreler: adres tablosundan {bolum, slug} çiftleri', () => 
     expect(statikParametreler('en').filter((c) => c.bolum === 'urunler' || c.bolum === 'uygulama-alanlari')).toEqual([])
   })
 
-  it('üst aile sayfaları D0 dışıdır: her dilde 17 adres çiftlere girmez (yükleyici gelince bu test bilerek güncellenir)', () => {
+  it('üst aile sayfaları (URN-190) çiftlerdedir: her dilde 17 adresin hepsi var ve çözülünce aileSayfa türü verir', () => {
     for (const dil of DILLER) {
       const ustAile = hamCiftler(dil, [ham.aileSayfa])
       expect(ustAile).toHaveLength(BEKLENEN_UST_AILE_DIL_BASINA)
       const gelen = new Set(statikParametreler(dil).map(anahtar))
-      for (const c of ustAile) expect(gelen.has(anahtar(c)), `${dil}: ${anahtar(c)} çiftlerde olmamalı`).toBe(false)
+      for (const c of ustAile) {
+        expect(gelen.has(anahtar(c)), `${dil}: ${anahtar(c)} çiftlerde olmalı`).toBe(true)
+        expect(adresCoz(`/${dil}/${c.bolum}/${c.slug}`)?.tur, `${dil}: ${anahtar(c)}`).toBe('aileSayfa')
+      }
     }
   })
 
