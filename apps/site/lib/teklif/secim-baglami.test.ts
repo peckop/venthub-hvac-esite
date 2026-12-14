@@ -11,6 +11,8 @@ import {
   HAT_EN_COK_PARCA,
   HAT_PARCA_KIMLIKLERI,
   KADEME_EN_UZUN,
+  KADEME_HTML_OZEL_KARAKTERLER,
+  KADEME_YASAKLI_KARAKTER_KALIBI,
   KAYDEDILDI_KALIBI,
   KAYIT_BAYT_SINIRI,
   SECIM_BAGLAMI_SURUMU,
@@ -64,6 +66,49 @@ const TABAN: SecimBaglami = {
 }
 
 const gecerliMi = (deger: unknown): boolean => secimBaglamiSemasi.safeParse(deger).success
+
+/**
+ * Postgres `jsonb`nin SAYI metni: numeric tam ONDALIK açılır (üslü gösterim yok): `5e-324` → `0.` + 323 sıfır + `5` (326 karakter), en büyük çift
+ * `1.7976931348623157e+308` → 309 hane. Postgres 17.4 çıktısıyla birebir doğrulandı (14 Aralık 2026); aşağıdaki "emülatör" testi ölçülmüş
+ * değerleri sabit yazar.
+ */
+function tamOndalik(sayi: number): string {
+  const e = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(JSON.stringify(sayi))
+  if (e === null) throw new Error(`sayı biçimi tanınmadı: ${String(sayi)}`)
+  const eksi = e[1] ?? ''
+  const tam = e[2] ?? ''
+  const us = Number(e[4] ?? '0')
+  let rakamlar = tam + (e[3] ?? '')
+  let nokta = tam.length + us
+  if (nokta <= 0) {
+    rakamlar = '0'.repeat(-nokta) + rakamlar
+    nokta = 0
+  } else if (nokta > rakamlar.length) {
+    rakamlar += '0'.repeat(nokta - rakamlar.length)
+  }
+  const ic = rakamlar.slice(0, nokta).replace(/^0+(?=\d)/, '') || '0'
+  const kesir = rakamlar.slice(nokta).replace(/0+$/, '')
+  return eksi + ic + (kesir === '' ? '' : `.${kesir}`)
+}
+
+/**
+ * `jsonb::text` çıktısı: anahtarlar önce bayt uzunluğuna, sonra bayt sırasına göre dizilir; ayraçlar `", "` ve `": "` (JSON.stringify'ın `","`
+ * ve `":"`sinden UZUN); sayılar tam ondalık. DB CHECK boyutu bu metnin UTF-8 bayt sayısıyla (`octet_length(selection_context::text)`) ölçer.
+ */
+function jsonbMetni(deger: unknown): string {
+  if (deger === null) return 'null'
+  if (typeof deger === 'number') return tamOndalik(deger)
+  if (typeof deger === 'boolean') return String(deger)
+  if (typeof deger === 'string') return JSON.stringify(deger)
+  if (Array.isArray(deger)) return `[${deger.map((oge: unknown) => jsonbMetni(oge)).join(', ')}]`
+  if (typeof deger === 'object') {
+    const girdiler: Array<[string, unknown]> = Object.entries(deger)
+    girdiler.sort(([a], [b]) => Buffer.byteLength(a) - Buffer.byteLength(b) || Buffer.compare(Buffer.from(a), Buffer.from(b)))
+    return `{${girdiler.map(([anahtar, deg]) => `${JSON.stringify(anahtar)}: ${jsonbMetni(deg)}`).join(', ')}}`
+  }
+  throw new Error('jsonb metni: desteklenmeyen değer')
+}
+const jsonbBayti = (deger: unknown): number => Buffer.byteLength(jsonbMetni(deger), 'utf8')
 
 describe('INV-SECIM-BAGLAMI-2 · ortak örnek dosyası sağlam', () => {
   it('BOŞ EVREN MUHAFIZI: dosya okundu, yeterince örnek var, adlar tekil', () => {
@@ -244,23 +289,153 @@ describe('INV-SECIM-BAGLAMI-2 · hat parçaları KAPALI listeden (DS basinc.ts E
     expect(gecerliMi(hatli(Array.from({ length: 33 }, () => 'kanal')))).toBe(false)
   })
 
-  it('YAPI KANITI: şemayı geçen EN KÖTÜ kayıt (en uzun parça × 32, en uzun kademe, en büyük sayılar) boyut sınırının yarısının altında', () => {
-    // DB CHECK boyutu pg_column_size <= 4096 ile keser; zod'un geçirdiği hiçbir kayıt buna takılamaz (aksi hâlde Edge-geçerli kayıt teklifi düşürürdü).
-    const enUzun = [...HAT_PARCA_KIMLIKLERI].sort((a, b) => b.length - a.length)[0] ?? 'kanal'
-    const buyuk = Number.MAX_VALUE
-    const enKotu: SecimBaglami = {
-      surum: 1,
-      yontem: 'egri',
-      debiM3h: buyuk,
-      basincPa: buyuk,
-      kademe: 'ç'.repeat(KADEME_EN_UZUN),
-      calismaNoktasi: { q: -buyuk, p: -buyuk },
-      hat: { elemanlar: Array.from({ length: HAT_EN_COK_PARCA }, () => enUzun), emniyetYuzde: -buyuk },
-      hukum: 'yetmez',
-      kaydedildi: '2026-12-14T11:13:08.123456+03:00',
-    }
+})
+
+describe('INV-SECIM-BAGLAMI-2 · boyut: DB CHECK jsonb METİN baytını ölçer (octet_length(selection_context::text) <= 4096)', () => {
+  /** Postgres 17.4'te `select octet_length('<kayıt>'::jsonb::text)` ile ölçüldü (14 Aralık 2026); bu testin bağımsız doğruluk kaynağıdır. */
+  const TABAN_JSONB_METNI =
+    '{"hat": {"elemanlar": ["kanal", "menfez"], "emniyetYuzde": 15}, "hukum": "yeter", "surum": 1, "kademe": "2", "yontem": "egri", ' +
+    '"debiM3h": 4200, "basincPa": 180, "kaydedildi": "2026-12-14T11:13:08.123Z", "calismaNoktasi": {"p": 172, "q": 4350}}'
+  const EN_KOTU_KAYIT_PG_BAYTI = 2746
+
+  const enUzunParca = [...HAT_PARCA_KIMLIKLERI].sort((a, b) => b.length - a.length)[0] ?? 'kanal'
+  const enUzunHukum = [...SECIM_HUKUMLERI].sort((a, b) => b.length - a.length)[0] ?? 'yetmez'
+  // 5e-324 (en küçük pozitif çift) jsonb'de 326 karakterdir (eksi işaretiyle 327): kayıtta beş sayı alanı var.
+  const kucuk = Number.MIN_VALUE
+  const enKotuHat = { elemanlar: Array.from({ length: HAT_EN_COK_PARCA }, () => enUzunParca), emniyetYuzde: -kucuk }
+  /** zod'un geçirdiği EN KÖTÜ kayıt: bütün alanlar dolu, en uzun parça × 32, en çok bayt tutan 40 karakterlik kademe (4 baytlık, BMP dışı), en çok hane tutan sayılar. */
+  const enKotu: SecimBaglami = {
+    surum: 1,
+    yontem: 'egri',
+    debiM3h: kucuk,
+    basincPa: kucuk,
+    kademe: '😀'.repeat(KADEME_EN_UZUN),
+    calismaNoktasi: { q: -kucuk, p: -kucuk },
+    hat: enKotuHat,
+    hukum: enUzunHukum,
+    kaydedildi: '2026-12-14T11:13:08.123456+03:00',
+  }
+
+  it('EMÜLATÖR DOĞRULUĞU: jsonb metni Postgres çıktısıyla birebir (ölçülmüş sabitler)', () => {
+    expect(jsonbMetni(TABAN)).toBe(TABAN_JSONB_METNI)
+    // Postgres 17.4 ölçümü: bu iki kayıt TABAN'a sayı alanları eklenerek kurulur ve octet_length 1843 ve 1758 verdi.
+    const sayilar = (n: number): SecimBaglami => ({
+      ...TABAN,
+      debiM3h: Math.abs(n),
+      basincPa: Math.abs(n),
+      calismaNoktasi: { q: -Math.abs(n), p: -Math.abs(n) },
+      hat: { elemanlar: [], emniyetYuzde: -Math.abs(n) },
+    })
+    expect(tamOndalik(5e-324)).toHaveLength(326)
+    expect(tamOndalik(-5e-324)).toHaveLength(327)
+    expect(tamOndalik(Number.MAX_VALUE)).toHaveLength(309)
+    expect(jsonbBayti(sayilar(5e-324))).toBe(1843)
+    expect(jsonbBayti(sayilar(Number.MAX_VALUE))).toBe(1758)
+    // Üslü yazılan sayılar tam ondalığa açılır.
+    expect(tamOndalik(1e21)).toBe('1000000000000000000000')
+    expect(tamOndalik(1e-7)).toBe('0.0000001')
+    expect(tamOndalik(-1234.5)).toBe('-1234.5')
+  })
+
+  it('YAPI KANITI: şemayı geçen EN KÖTÜ kayıt jsonb METİN boyutunda sınırın ALTINDA (2746 bayt, Postgres 17.4 ölçümü)', () => {
     expect(gecerliMi(enKotu)).toBe(true)
-    expect(Buffer.byteLength(JSON.stringify(enKotu), 'utf8')).toBeLessThan(KAYIT_BAYT_SINIRI / 2)
+    const bayt = jsonbBayti(enKotu)
+    expect(bayt).toBe(EN_KOTU_KAYIT_PG_BAYTI)
+    expect(bayt).toBeLessThan(KAYIT_BAYT_SINIRI)
+    // JSON.stringify ile ölçmek yanıltırdı: aynı kayıt orada çok daha kısa görünür (ayraçlar ve üslü sayılar).
+    expect(Buffer.byteLength(JSON.stringify(enKotu), 'utf8')).toBeLessThan(bayt / 2)
+  })
+
+  it('rakip adaylar en kötüden uzun DEĞİL: büyük sayılar, 4 baytlık kademe, ters bölü kademe, diğer yöntemler', () => {
+    const buyuk = Number.MAX_VALUE
+    const adaylar: Array<[string, SecimBaglami]> = [
+      ['en büyük çift sayılar', { ...enKotu, debiM3h: buyuk, basincPa: buyuk, calismaNoktasi: { q: -buyuk, p: -buyuk }, hat: { ...enKotuHat, emniyetYuzde: -buyuk } }],
+      ['3 baytlık kademe (40 × BMP CJK)', { ...enKotu, kademe: '日'.repeat(KADEME_EN_UZUN) }],
+      ['ters bölü kademe (jsonb metninde iki bayta çıkar)', { ...enKotu, kademe: '\\'.repeat(KADEME_EN_UZUN) }],
+      ['maks_debi (basınç, çalışma noktası ve hüküm boş)', { ...enKotu, yontem: 'maks_debi', basincPa: null, calismaNoktasi: null, hukum: null }],
+      ['en kısa hüküm', { ...enKotu, hukum: 'yok' }],
+    ]
+    for (const [ad, aday] of adaylar) {
+      expect(gecerliMi(aday), ad).toBe(true)
+      expect(jsonbBayti(aday), ad).toBeLessThanOrEqual(EN_KOTU_KAYIT_PG_BAYTI)
+    }
+  })
+
+  it('ORTAK ÖRNEKLER boyutla tutarlı: db:true örnek sınırın İÇİNDE, kural `boyut` örnek sınırın DIŞINDA; sınır çifti tam 4096 ve 4097 bayt', () => {
+    for (const o of ORNEKLER) {
+      if (o.deger === null) continue
+      const bayt = jsonbBayti(o.deger)
+      if (o.db) expect(bayt, o.ad).toBeLessThanOrEqual(KAYIT_BAYT_SINIRI)
+      if (o.kural === 'boyut') expect(bayt, o.ad).toBeGreaterThan(KAYIT_BAYT_SINIRI)
+    }
+    const sinirda = ORNEKLER.find((o) => o.ad === 'boyut-tam-4096-bayt')
+    const asan = ORNEKLER.find((o) => o.ad === 'boyut-4097-bayt')
+    expect([sinirda?.db, sinirda?.zod, asan?.db, asan?.zod]).toEqual([true, false, false, false])
+    expect(jsonbBayti(sinirda?.deger)).toBe(KAYIT_BAYT_SINIRI)
+    expect(jsonbBayti(asan?.deger)).toBe(KAYIT_BAYT_SINIRI + 1)
+  })
+
+  it('ölçü sınırı gerçekten ayırır: 4096 bayttan uzun şişirilmiş kayıt sınırı aşar (zod SIKI nesneyle de reddeder)', () => {
+    const sisik = { ...TABAN, yorum: 'x'.repeat(KAYIT_BAYT_SINIRI) }
+    expect(gecerliMi(sisik)).toBe(false)
+    expect(jsonbBayti(sisik)).toBeGreaterThan(KAYIT_BAYT_SINIRI)
+  })
+})
+
+describe('INV-SECIM-BAGLAMI-2 · kademe adı karakter kümesi: HTML-özel, kontrol ve eşsiz vekil reddedilir', () => {
+  const kademeli = (kademe: unknown) => ({ ...TABAN, kademe })
+  const kodNoktasi = (n: number) => `U+${n.toString(16).toUpperCase().padStart(4, '0')}`
+
+  it('HTML-özel altı karakter (< > & " \' ve ters tırnak) her konumda reddedilir', () => {
+    expect([...KADEME_HTML_OZEL_KARAKTERLER].sort()).toEqual(['"', '&', "'", '<', '>', '`'])
+    for (const c of KADEME_HTML_OZEL_KARAKTERLER) {
+      for (const kademe of [c, `${c}2`, `2${c}`, `2${c}3`, `<b>${c}`]) {
+        expect(gecerliMi(kademeli(kademe)), JSON.stringify(kademe)).toBe(false)
+      }
+    }
+    expect(gecerliMi(kademeli('2<script>alert(1)</script>'))).toBe(false)
+  })
+
+  it('kontrol karakterleri reddedilir: U+0000-U+001F ve U+007F-U+009F, her kod noktası ayrı (NUL dahil)', () => {
+    for (let n = 0; n <= 0x9f; n += 1) {
+      const ch = String.fromCodePoint(n)
+      const kontrol = n <= 0x1f || n >= 0x7f
+      expect(gecerliMi(kademeli(`a${ch}b`)), kodNoktasi(n)).toBe(!kontrol && !KADEME_HTML_OZEL_KARAKTERLER.includes(ch))
+    }
+    // Sınırın hemen dışı kabul: U+00A0 (bölünmez boşluk) ve U+00A1 kontrol değildir.
+    for (const n of [0xa0, 0xa1]) expect(gecerliMi(kademeli(`a${String.fromCodePoint(n)}b`)), kodNoktasi(n)).toBe(true)
+  })
+
+  it('NUL ve eşsiz vekil: zod reddeder. DB beklentisi: "jsonb GİRİŞİ reddeder" (kısıta hiç ulaşmaz)', () => {
+    // Postgres 17.4: '{"k":"a\\u0000b"}'::jsonb → "unsupported Unicode escape sequence"; '{"k":"\\ud800"}'::jsonb ve '\\udc00' → "invalid input
+    // syntax for type json". Bu değerler örnek JSON dosyasına KONAMAZ (dosyadan jsonb'ye giren sınama betiği de düşerdi), bu yüzden yalnız burada.
+    // Zod geçirseydi PostgREST kalem INSERT'i düşer ve ticari talep kaybolurdu (zod'un kabul ettiği her kayıt DB'den de geçmek zorunda).
+    for (const kotu of ['a\u0000b', '\u0000', '\ud800', 'x\udc00', 'a\udc00\ud800b', 'ab\ud83d']) {
+      expect(gecerliMi(kademeli(kotu)), JSON.stringify(kotu)).toBe(false)
+    }
+    // JSON.parse'tan gelen kaçışlı yazım da aynı: Edge gövdeyi JSON.parse ile çözer.
+    for (const metin of ['"a\\u0000b"', '"\\ud800"', '"x\\udc00"', '"\\u003c"', '"\\u0060"']) {
+      expect(gecerliMi(kademeli(JSON.parse(metin) as unknown)), metin).toBe(false)
+    }
+  })
+
+  it('geçerli vekil çifti (emoji) ve BMP dışı karakterler kabul; uzunluk KOD NOKTASI sayar (zod 4 ve Postgres char_length aynı: 40 emoji kabul, 41 ret)', () => {
+    expect(gecerliMi(kademeli('😀'))).toBe(true)
+    expect(gecerliMi(kademeli('2😀3'))).toBe(true)
+    expect(gecerliMi(kademeli('😀'.repeat(KADEME_EN_UZUN)))).toBe(true)
+    expect(gecerliMi(kademeli('😀'.repeat(KADEME_EN_UZUN + 1)))).toBe(false)
+  })
+
+  it('gerçek kademe adları kabul: rakam, harf, boşluk, noktalama ve Türkçe karakter', () => {
+    for (const iyi of ['2', 'I', 'III', 'Hız 3', 'Kademe 2', '3. Hız', 'Yüksek (II)', 'ç', 'İ-2 / 3', '日本語', 'a\\b', '2 - 3 %', 'Kademe: 2;']) {
+      expect(gecerliMi(kademeli(iyi)), iyi).toBe(true)
+    }
+  })
+
+  it('kalıp bayrağı u ve sabit durumsuz (test() ardışık çağrıda aynı sonucu verir)', () => {
+    expect(KADEME_YASAKLI_KARAKTER_KALIBI.flags).toBe('u')
+    expect(KADEME_YASAKLI_KARAKTER_KALIBI.global).toBe(false)
+    for (let i = 0; i < 3; i += 1) expect(KADEME_YASAKLI_KARAKTER_KALIBI.test('a<b')).toBe(true)
   })
 })
 
@@ -322,8 +497,47 @@ describe('INV-SECIM-BAGLAMI-2 · şema sabitleri = migration CHECK metni', () =>
     expect(/\(selection_context ->> 'kaydedildi'\) ~ '([^']*)'/.exec(sql)?.[1]).toBe(KAYDEDILDI_KALIBI.source)
   })
 
-  it('sürüm ve boyut sınırı = SECIM_BAGLAMI_SURUMU ve KAYIT_BAYT_SINIRI', () => {
+  it('sürüm ve boyut sınırı = SECIM_BAGLAMI_SURUMU ve KAYIT_BAYT_SINIRI; boyut ölçüsü jsonb METNİNİN baytıdır (pg_column_size değil)', () => {
     expect(/\(selection_context -> 'surum'\) is not distinct from '(\d+)'::jsonb/.exec(sql)?.[1]).toBe(String(SECIM_BAGLAMI_SURUMU))
-    expect(/pg_column_size\(selection_context\) <= (\d+)/.exec(sql)?.[1]).toBe(String(KAYIT_BAYT_SINIRI))
+    expect(/octet_length\(selection_context::text\) <= (\d+)/.exec(sql)?.[1]).toBe(String(KAYIT_BAYT_SINIRI))
+    // pg_column_size saklama biçimini ölçer (sıkıştırma ve TOAST'a bağlı): aynı kayıt için tutarlı sayı vermez.
+    expect(sql).not.toContain('pg_column_size')
+  })
+
+  describe('kademe karakter sınıfı: SQL kalıbı = HTML-özel altı + açık kontrol aralığı; davranışı zod ile hizalı', () => {
+    /** SQL dizge hâli (`''` = bir tek tırnak) ve JS RegExp hâli. Kalıp ARE ile JS'te aynı yazılır: yalnız bracket, \xHH ve düz karakter içerir. */
+    const sqlSinifi = /\(selection_context ->> 'kademe'\) !~ '((?:[^']|'')*)'/.exec(sql)?.[1] ?? ''
+    const sqlRegex = new RegExp(sqlSinifi.replaceAll("''", "'"))
+    const kademeli = (kademe: string) => ({ ...TABAN, kademe })
+
+    it('BOŞLUK MUHAFIZI: kalıp bulundu', () => {
+      expect(sqlSinifi.length).toBeGreaterThan(10)
+    })
+
+    it('kalıp = KADEME_HTML_OZEL_KARAKTERLER + açık aralık; [:cntrl:] DEĞİL (yerel ayara bağlı: ICU ve glibc farklı karar verir)', () => {
+      expect(sqlSinifi).toBe(`[${KADEME_HTML_OZEL_KARAKTERLER.replaceAll("'", "''")}\\x01-\\x1f\\x7f-\\x9f]`)
+      expect(sql).not.toContain('[:cntrl:]')
+    })
+
+    it('⭐zod reddettiği ⊇ DB reddettiği: U+0000-U+02FF her kod noktasında iki karar aynı (tek fark NUL: jsonb girişinde zaten düşer)', () => {
+      for (let n = 0; n <= 0x2ff; n += 1) {
+        const ch = String.fromCodePoint(n)
+        const dbReddeder = sqlRegex.test(`a${ch}b`)
+        const zodReddeder = !gecerliMi(kademeli(`a${ch}b`))
+        if (n === 0) {
+          expect(dbReddeder, 'NUL kısıta ulaşmaz').toBe(false)
+          expect(zodReddeder, 'NUL zod reddeder').toBe(true)
+        } else {
+          expect(zodReddeder, `U+${n.toString(16).toUpperCase().padStart(4, '0')}`).toBe(dbReddeder)
+        }
+      }
+    })
+
+    it('DB sınıfı yerel ayara bağlı olmadığından U+2028, biçim karakterleri ve NBSP her ortamda aynı karar: kısıtta GEÇER, zod da geçirir', () => {
+      for (const ch of [' ', ' ', '­', '​', ' ']) {
+        expect(sqlRegex.test(`a${ch}b`), JSON.stringify(ch)).toBe(false)
+        expect(gecerliMi(kademeli(`a${ch}b`)), JSON.stringify(ch)).toBe(true)
+      }
+    })
   })
 })

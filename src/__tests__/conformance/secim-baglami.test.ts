@@ -31,21 +31,23 @@ import { z } from 'zod'
  *
  * ⭐ÖRNEK BAĞI: apps/site/lib/teklif/secim-baglami.ornekler.json üç doğrulayıcının ORTAK örnek kümesidir. Burada: (a) örneklerin anahtarları
  * CHECK'in baktığı anahtarlarla birebir, (b) `db:false` örneklerin `kural` etiketi CHECK içindeki `-- [etiket]` işaretiyle aynı ad, ve
- * her işaretin (boyut hariç) bir reddeden örneği var (kapsama iki yönlü), (c) yöntem ve hüküm değerleri CHECK listeleriyle ortaklaşır.
- * ÖLÇÜLMEYEN: örneklerin `db` beklentisinin gerçek Postgres'te doğrulandığı (gölge DB ayrı adımdır; bu PR'da koşulmadı).
+ * her işaretin (boyut DAHİL: 4097 baytlık örnek) bir reddeden örneği var (kapsama iki yönlü), (c) yöntem ve hüküm değerleri CHECK listeleriyle ortaklaşır.
+ * ÖLÇÜLDÜ (bu test ölçmez; 14 Aralık 2026 elle): migration dosyası geçici bir YEREL Postgres 17.4 kümesinde uygulandı (iki kez: idempotent; kısıt
+ * validated) ve 63 örneğin hepsi kısıt tanımına karşı koşuldu, `db` beklentisiyle 63/63 eşleşti; kademe için U+0001-U+02FF her kod noktası ayrı ayrı
+ * (767/767) ve boyut sınırı (4096 geçer, 4097 reddedilir; zod'un en kötü kaydı 2746 bayt) gerçek kısıtta ölçüldü. ÖLÇÜLMEYEN: Supabase gölgesi (Docker kapalıydı).
  */
 const KOK = path.resolve(__dirname, '..', '..', '..')
 const MIG_DIZIN = path.join(KOK, 'supabase', 'migrations')
 const ORNEK_YOLU = path.join(KOK, 'apps', 'site', 'lib', 'teklif', 'secim-baglami.ornekler.json')
 
-/** STS-3 öncesi en yeni migration (ERP-1a, origin/master a1a0a4f4c). Damga bunun ÜSTÜNDE olmak zorunda; sonradan gelenler bu eşiği değiştirmez. */
-const ONCEKI_EN_YENI_DAMGA = '20261214083243'
+/** STS-3 öncesi en yeni migration (ALT-299 user_addresses indeksi, origin/master 0a4d9eef7; ölçüldü 14 Aralık 2026). Damga bunun ÜSTÜNDE olmak zorunda; sonradan gelenler bu eşiği değiştirmez. */
+const ONCEKI_EN_YENI_DAMGA = '20261214092050'
 const DOSYA_DESENI = /^(\d{14})_secim_baglami\.sql$/
 
 const KISIT = 'venthub_quote_items_selection_context_check'
 const TABLO = 'public.venthub_quote_items'
 
-/** CHECK içindeki `-- [etiket]` işaretleri (dallar). `boyut` yalnız metin ve zod kanıtıyla sınanır (reddeden örnek üretmek 4 KB'lık dosya ister). */
+/** CHECK içindeki `-- [etiket]` işaretleri (dallar). `boyut` dalının reddeden örneği 4097 baytlıktır (jsonb::text); kabul eden sınır örneği tam 4096 baytlıktır. */
 const DALLAR = [
   'nesne',
   'boyut',
@@ -63,7 +65,8 @@ const DALLAR = [
   'maks-debi-tutarlilik',
   'girilmedi-tutarlilik',
 ] as const
-const ORNEKSIZ_DALLAR: readonly string[] = ['boyut']
+/** Reddeden örneği olmayan dal YOK (boyut dahil). Birine örnek yazılamıyorsa buraya adıyla ve gerekçeyle eklenir. */
+const ORNEKSIZ_DALLAR: readonly string[] = []
 
 const UST_ANAHTARLAR = ['surum', 'yontem', 'debiM3h', 'basincPa', 'kademe', 'calismaNoktasi', 'hat', 'hukum', 'kaydedildi']
 const IC_ANAHTARLAR: Record<string, string[]> = { calismaNoktasi: ['q', 'p'], hat: ['elemanlar', 'emniyetYuzde'] }
@@ -121,18 +124,21 @@ const bosVeyaKume = (anahtar: string, liste: readonly string[]): string =>
   `(${bos(anahtar)} or (jsonb_typeof(selection_context -> '${anahtar}') = 'string' and (selection_context ->> '${anahtar}') in (${liste.map((d) => `'${d}'`).join(', ')})))`
 const YONTEMLER = ['egri', 'debi', 'maks_debi', 'girilmedi'] as const
 const HUKUMLER = ['buyuk', 'yeter', 'sinirda', 'yetmez', 'yok'] as const
+/** Kademe adında yasak karakter sınıfı (SQL dizge hâli: `''` bir tek tırnaktır): HTML-özel altısı + U+0001-U+001F + U+007F-U+009F. Açık aralık: [:cntrl:] yerel ayara bağlıdır. */
+const KADEME_SINIFI = '[<>&"\'\'`\\x01-\\x1f\\x7f-\\x9f]'
 const KALIP = '^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,6})?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$'
 
 /** Dal etiketi → CHECK içinde BİREBİR bulunması gereken ifade (korunmus metinde). */
 const BEKLENEN: Record<(typeof DALLAR)[number], string> = {
   nesne: "jsonb_typeof(selection_context) = 'object'",
   // Sondaki ` and` BİLEREK: `<= 4096` yalnız `<= 40960`ın önekidir ve öneğe bakan kalıp 10 kat gevşetilmiş sınırı sessizce kabul ederdi.
-  boyut: 'pg_column_size(selection_context) <= 4096 and',
+  // Ölçü jsonb'nin METİN hâlidir (pg_column_size değil: saklama biçimini ölçer, sıkıştırmaya ve TOAST'a bağlıdır, tutarlı sayı vermez).
+  boyut: 'octet_length(selection_context::text) <= 4096 and',
   surum: "(selection_context -> 'surum') is not distinct from '1'::jsonb",
   yontem: `jsonb_typeof(selection_context -> 'yontem') = 'string' and (selection_context ->> 'yontem') in (${YONTEMLER.map((d) => `'${d}'`).join(', ')})`,
   debi: bosVeyaSayi('debiM3h', "> '0'::jsonb"),
   basinc: bosVeyaSayi('basincPa', ">= '0'::jsonb"),
-  kademe: `(${bos('kademe')} or (jsonb_typeof(selection_context -> 'kademe') = 'string' and char_length(selection_context ->> 'kademe') between 1 and 40))`,
+  kademe: `(${bos('kademe')} or (jsonb_typeof(selection_context -> 'kademe') = 'string' and char_length(selection_context ->> 'kademe') between 1 and 40 and (selection_context ->> 'kademe') !~ '${KADEME_SINIFI}'))`,
   'calisma-noktasi': `(${bos('calismaNoktasi')} or (jsonb_typeof(selection_context -> 'calismaNoktasi') = 'object' and jsonb_typeof(selection_context -> 'calismaNoktasi' -> 'q') = 'number' and jsonb_typeof(selection_context -> 'calismaNoktasi' -> 'p') = 'number'))`,
   hat: `(${bos('hat')} or (jsonb_typeof(selection_context -> 'hat') = 'object' and jsonb_typeof(selection_context -> 'hat' -> 'elemanlar') = 'array' and jsonb_typeof(selection_context -> 'hat' -> 'emniyetYuzde') = 'number'))`,
   hukum: bosVeyaKume('hukum', HUKUMLER),
@@ -158,7 +164,7 @@ function denetle(ham: string): string[] {
   if (/\badd column (?:if not exists )?selection_context json\b/.test(m)) ih.push('kolon-json-degil-jsonb')
   if (!m.includes('comment on column public.venthub_quote_items.selection_context is ')) ih.push('kolon-aciklamasi-yok')
 
-  // ── kısıt: ad, NOT VALID, DO bloğu, idempotent, VALIDATE bloğun dışında ve COMMIT sonrası ──────
+  // ── kısıt: ad, NOT VALID, DO bloğu, idempotent, VALIDATE DO bloğunun dışında ama işlemin İÇİNDE (COMMIT'ten önce) ──────
   const kisitEkle = new RegExp(`add constraint ${KISIT} check \\(`)
   if (!kisitEkle.test(m)) ih.push('kisit-yok')
   if (!/\) not valid;/.test(m)) ih.push('kisit-not-valid-degil')
@@ -170,8 +176,11 @@ function denetle(ham: string): string[] {
   if (dogrulaSirasi === -1) ih.push('validate-yok')
   else {
     if (!govdesiz(m).includes(dogrula)) ih.push('validate-do-blogunda')
+    // ⭐squawk `prefer-robust-stmts: Missing transaction` işlem DIŞI ifadeye uyarı verir (CI, 14 Aralık 2026): VALIDATE begin; ile commit; ARASINDA koşar.
+    const baslangicSirasi = m.indexOf('begin;')
     const commitSirasi = m.indexOf('commit;')
-    if (commitSirasi === -1 || dogrulaSirasi < commitSirasi) ih.push('validate-islem-icinde')
+    if (baslangicSirasi === -1 || commitSirasi === -1 || dogrulaSirasi < baslangicSirasi || dogrulaSirasi > commitSirasi) ih.push('validate-islem-disinda')
+    if (dogrulaSirasi < m.indexOf(`add constraint ${KISIT}`)) ih.push('validate-kisitten-once')
   }
 
   // ── NULL tuzağı: tüm gövde `selection_context is null or coalesce((...), false)` ───────────────
@@ -353,7 +362,7 @@ describe('INV-SECIM-BAGLAMI-1 · ortak örnekler ↔ CHECK dalları', () => {
     for (const o of ORNEKLER.filter((x) => !x.db)) expect(isaretler, `${o.ad} → ${o.kural}`).toContain(o.kural)
   })
 
-  it('⭐her dalı (boyut hariç) reddeden en az bir örnek VAR: dal kaldırılırsa/etkisizse sınanmamış kalmaz', () => {
+  it('⭐her dalı reddeden en az bir örnek VAR (boyut dahil): dal kaldırılırsa/etkisizse sınanmamış kalmaz', () => {
     for (const dal of DALLAR) {
       if (ORNEKSIZ_DALLAR.includes(dal)) continue
       expect(
@@ -413,7 +422,9 @@ describe('INV-SECIM-BAGLAMI-1 · sabotaj: her dedektör bilerek bozulunca KIRMIZ
     ['kısıt ekleme koruması (idempotent) söküldü', (s) => boz(s, /and conrelid = 'public\.venthub_quote_items'::regclass/, ''), 'kisit-idempotent-degil'],
     ['kısıt adı değişti', (s) => boz(s, /add constraint venthub_quote_items_selection_context_check check/, 'add constraint secim_ck check'), 'kisit-yok'],
     ['VALIDATE söküldü', (s) => boz(s, /alter table public\.venthub_quote_items validate constraint venthub_quote_items_selection_context_check;/, ''), 'validate-yok'],
-    ['VALIDATE COMMIT\'ten ÖNCE (aynı işlemde kilit)', (s) => boz(s, /commit;([\s\S]*?)(alter table public\.venthub_quote_items validate constraint venthub_quote_items_selection_context_check;)/, '$2 commit; $1'), 'validate-islem-icinde'],
+    ['⭐VALIDATE COMMIT\'ten SONRAYA taşındı (işlem dışı: squawk prefer-robust-stmts CI kırmızısı)', (s) => boz(s, /(alter table public\.venthub_quote_items validate constraint venthub_quote_items_selection_context_check;) commit;/, 'commit; $1'), 'validate-islem-disinda'],
+    ['VALIDATE BEGIN\'den ÖNCEYE taşındı (işlem dışı ve kısıttan önce)', (s) => boz(boz(s, /alter table public\.venthub_quote_items validate constraint venthub_quote_items_selection_context_check;/, ''), /begin;/, 'alter table public.venthub_quote_items validate constraint venthub_quote_items_selection_context_check; begin;'), 'validate-islem-disinda'],
+    ['VALIDATE kısıt eklenmeden ÖNCEYE alındı (henüz yok olan kısıtı doğrular)', (s) => boz(boz(s, /alter table public\.venthub_quote_items validate constraint venthub_quote_items_selection_context_check;/, ''), /comment on column/, 'alter table public.venthub_quote_items validate constraint venthub_quote_items_selection_context_check; comment on column'), 'validate-kisitten-once'],
     ['VALIDATE DO bloğunun içine alındı', (s) => boz(s, /alter table public\.venthub_quote_items validate constraint venthub_quote_items_selection_context_check;/, 'do $f$ begin alter table public.venthub_quote_items validate constraint venthub_quote_items_selection_context_check; end $f$;'), 'validate-do-blogunda'],
     // NULL tuzağı
     ['coalesce sarmalayıcı söküldü (NULL ifade kısıttan GEÇER)', (s) => boz(s, 'or coalesce(', 'or ('), 'sarmalayici'],
@@ -428,12 +439,22 @@ describe('INV-SECIM-BAGLAMI-1 · sabotaj: her dedektör bilerek bozulunca KIRMIZ
     ['basınç >= 0 yerine > 0', (s) => boz(s, "(selection_context -> 'basincPa') >= '0'::jsonb", "(selection_context -> 'basincPa') > '0'::jsonb"), 'dal:basinc'],
     ['kademe sınırı 40 → 400', (s) => boz(s, 'between 1 and 40', 'between 1 and 400'), 'dal:kademe'],
     ['kademe alt sınırı 1 → 0 (boş dize geçer)', (s) => boz(s, 'between 1 and 40', 'between 0 and 40'), 'dal:kademe'],
+    ['⭐kademe KARAKTER şartı söküldü (< > & " \' ` ve kontrol karakteri geçer)', (s) => boz(s, / and \(selection_context ->> 'kademe'\) !~ '(?:[^']|'')*'/, ''), 'dal:kademe'],
+    ['kademe karakter sınıfından ters tırnak düştü', (s) => boz(s, "[<>&\"''`\\x01", "[<>&\"''\\x01"), 'dal:kademe'],
+    ['kademe karakter sınıfından küçüktür düştü (HTML etiketi geçer)', (s) => boz(s, '[<>&"', '[>&"'), 'dal:kademe'],
+    ['kademe kontrol aralığı daraldı (C1 U+0080-U+009F düştü)', (s) => boz(s, '\\x7f-\\x9f]', '\\x7f]'), 'dal:kademe'],
+    ['kademe kontrol aralığı daraldı (U+0001-U+001F düştü)', (s) => boz(s, '\\x01-\\x1f', '\\x7f-\\x7f'), 'dal:kademe'],
+    ['kademe sınıfı yerel ayara bağlı [:cntrl:] yapıldı (ICU ve glibc farklı karar verir)', (s) => boz(s, '\\x01-\\x1f\\x7f-\\x9f', '[:cntrl:]'), 'dal:kademe'],
+    ['kademe karakter şartı = yerine !~ ters çevrildi (yasaklılar GEÇER)', (s) => boz(s, "'kademe') !~ '", "'kademe') ~ '"), 'dal:kademe'],
     ['çalışma noktasından p kontrolü söküldü', (s) => boz(s, / and jsonb_typeof\(selection_context -> 'calismaNoktasi' -> 'p'\) = 'number'/, ''), 'dal:calisma-noktasi'],
     ['hat elemanlar dizi kontrolü söküldü', (s) => boz(s, / and jsonb_typeof\(selection_context -> 'hat' -> 'elemanlar'\) = 'array'/, ''), 'dal:hat'],
     ['hüküm kümesine yeni değer', (s) => boz(s, "'yetmez', 'yok')", "'yetmez', 'yok', 'mukemmel')"), 'dal:hukum'],
     ['zaman damgası kalıbı gevşetildi', (s) => boz(s, /~ '\^\\d\{4\}-/, "~ '\\d{4}-"), 'dal:kaydedildi'],
     ['zaman damgası kalıbı küçük harfli (t, z)', (s) => boz(s, /\)T\(\?:\[01\]/, ')t(?:[01]'), 'dal:kaydedildi'],
     ['boyut sınırı 4096 → 40960', (s) => boz(s, '<= 4096', '<= 40960'), 'dal:boyut'],
+    ['⭐boyut ölçüsü octet_length yerine pg_column_size (sıkıştırmaya bağlı sayı)', (s) => boz(s, 'octet_length(selection_context::text)', 'pg_column_size(selection_context)'), 'dal:boyut'],
+    ['boyut ölçüsü metin yerine karakter sayısı (char_length: çok baytlı karakter eksik sayılır)', (s) => boz(s, 'octet_length(selection_context::text)', 'char_length(selection_context::text)'), 'dal:boyut'],
+    ['boyut kolu söküldü', (s) => boz(s, / and octet_length\(selection_context::text\) <= 4096/, ''), 'dal:boyut'],
     ['kök nesne kontrolü söküldü', (s) => boz(s, "jsonb_typeof(selection_context) = 'object'", 'true'), 'dal:nesne'],
     ['⭐TUTARLILIK DALI KALDIRILDI: egri kolu söküldü', (s) => boz(s, /when 'egri' then \(.*?'yok'\)\)\s*/, ''), 'dal:egri-tutarlilik'],
     ['egri kolunda hüküm şartı söküldü (kesişimsiz kayıt hükümsüz geçer)', (s) => boz(s, " or (selection_context ->> 'hukum') is not distinct from 'yok'", ''), 'dal:egri-tutarlilik'],

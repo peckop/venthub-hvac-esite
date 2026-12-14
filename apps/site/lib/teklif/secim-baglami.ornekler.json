@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Teklif kalemi seçim bağlamı (venthub_quote_items.selection_context) için ORTAK örnek kümesi (STS-3). Üç tüketici aynı dosyayı okur: (1) apps/site/lib/teklif/secim-baglami.test.ts zod şemasını koşar, (2) src/__tests__/conformance/secim-baglami.test.ts örnekleri migration CHECK dallarına bağlar, (3) Edge doğrulayıcısı (PR-2, supabase/functions/_shared) aynı dosyaya karşı sınanır. Her örnek: `zod` = apps/site zod şeması kabul eder mi; `db` = veritabanı CHECK kısıtı kabul eder mi (CHECK bilerek zod'dan GEVŞEKTİR: Edge'in kabul ettiği her kayıt DB'den de geçmeli, tersi gerekmez; böylece tanısal bir kayıt satış talebini düşürmez); `kural` = örneğin sınadığı kural (db=false ise migration CHECK içindeki `[kural]` işaretiyle aynı ad); `neden` = örneğin neden geçerli ya da geçersiz olduğu. `db` değerleri BU PR'DA gerçek bir Postgres'te koşulmadı (yalnız metin düzeyinde bekçiyle bağlandı); gölge DB sınaması müdürün kararındadır. `deger: null` = kolon NULL (kayıt yok).",
+  "_aciklama": "Teklif kalemi seçim bağlamı (venthub_quote_items.selection_context) için ORTAK örnek kümesi (STS-3). Üç tüketici aynı dosyayı okur: (1) apps/site/lib/teklif/secim-baglami.test.ts zod şemasını koşar, (2) src/__tests__/conformance/secim-baglami.test.ts örnekleri migration CHECK dallarına bağlar, (3) Edge doğrulayıcısı (PR-2, supabase/functions/_shared) aynı dosyaya karşı sınanır. Her örnek: `zod` = apps/site zod şeması kabul eder mi; `db` = veritabanı CHECK kısıtı kabul eder mi (CHECK bilerek zod'dan GEVŞEKTİR: Edge'in kabul ettiği her kayıt DB'den de geçmeli, tersi gerekmez; böylece tanısal bir kayıt satış talebini düşürmez); `kural` = örneğin sınadığı kural (db=false ise migration CHECK içindeki `[kural]` işaretiyle aynı ad); `neden` = örneğin neden geçerli ya da geçersiz olduğu. `db` değerleri 14 Aralık 2026'da yerel ve geçici bir Postgres 17.4 kümesinde, migration dosyası uygulanıp kısıt tanımına karşı koşuldu: 63 örneğin 63'ü beklentiyle eşleşti (Supabase gölgesinde, Docker ile, koşulmadı). NUL ya da eşsiz vekil içeren kademe bu dosyaya KONAMAZ (jsonb girişi reddeder, kısıta ulaşmaz); onlar yalnız zod testindedir (secim-baglami.test.ts). `deger: null` = kolon NULL (kayıt yok).",
   "ornekler": [
     {
       "ad": "egri-tam",
@@ -677,6 +677,350 @@
         "kademe": null,
         "calismaNoktasi": null,
         "hat": { "elemanlar": [], "emniyetYuzde": 15 },
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "girilmedi-basinc-dolu",
+      "neden": "'girilmedi' yönteminde basınç da boş olmak zorunda; yalnız basınç dolu (debi boş). Basınç girildiyse yöntem 'girilmedi' olamaz.",
+      "zod": false,
+      "db": false,
+      "kural": "girilmedi-tutarlilik",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": 150,
+        "kademe": null,
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "girilmedi-calisma-noktasi-dolu",
+      "neden": "'girilmedi' yönteminde çalışma noktası boş olmak zorunda; girdi yokken fan eğrisi ile sistem eğrisinin kesişimi üretilemez.",
+      "zod": false,
+      "db": false,
+      "kural": "girilmedi-tutarlilik",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": null,
+        "calismaNoktasi": { "q": 1000, "p": 100 },
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kademe-bos-dize",
+      "neden": "Kademe adı en az 1 karakter olmak zorunda; boş dize anlamsızdır, boşluk null ile yazılır (alt sınır 1).",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kademe-kucuktur-isareti",
+      "neden": "Kademe adı katalog verisinden gelir ve ileride HTML e-postaya basılabilir: HTML'de özel anlamı olan karakterler (< > & \" ' ve ters tırnak) kayıtta reddedilir. Burada '<'.",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "<2",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kademe-ters-tirnak",
+      "neden": "Kademe adında ters tırnak (`) da HTML'de özel anlamı olan karakterler kümesindedir (eski tarayıcılarda öznitelik sınırlayıcısı); kayıtta reddedilir.",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "2`3",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kademe-c1-kontrol-karakteri",
+      "neden": "Kademe adında kontrol karakteri yok: U+0001-U+001F ve U+007F-U+009F aralığı reddedilir. Burada U+0085 (C1 satır sonu); DB sınıfı yerel ayara bağlı [:cntrl:] değil açık aralıktır.",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "2\u00853",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kaydedildi-sonda-cop",
+      "neden": "Zaman damgası kalıbı sondan çapalıdır: geçerli bir damganın ardına eklenen her karakter kaydı geçersiz kılar.",
+      "zod": false,
+      "db": false,
+      "kural": "kaydedildi",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": null,
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Zxyz"
+      }
+    },
+    {
+      "ad": "kaydedildi-sonunda-satir-sonu",
+      "neden": "Sona eklenen satır sonu da kaydı geçersiz kılar: kalıbın `$` çapası dizenin gerçek sonunu arar (bazı motorlarda sondaki satır sonundan önce eşleşir; Postgres ve JS eşleşmez).",
+      "zod": false,
+      "db": false,
+      "kural": "kaydedildi",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": null,
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08Z\n"
+      }
+    },
+    {
+      "ad": "kademe-buyuktur-isareti",
+      "neden": "HTML-özel karakterlerin HER BİRİ ayrı sınanır: burada yalnız '>' (sınıftan tek karakter düşerse ancak tek karakterli örnek yakalar).",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "2>",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kademe-ve-isareti",
+      "neden": "HTML-özel karakterlerin HER BİRİ ayrı sınanır: burada yalnız '&' (varlık başlatır: &lt; gibi).",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "2&3",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kademe-cift-tirnak",
+      "neden": "HTML-özel karakterlerin HER BİRİ ayrı sınanır: burada yalnız çift tırnak (öznitelik sınırlayıcısı).",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "2\"3",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kademe-tek-tirnak",
+      "neden": "HTML-özel karakterlerin HER BİRİ ayrı sınanır: burada yalnız tek tırnak (öznitelik sınırlayıcısı).",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "2'",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "boyut-tam-4096-bayt",
+      "neden": "Boyut sınırı jsonb METİN baytıyla ölçülür ve 4096 DAHİLDİR: bu kayıt jsonb::text hâlinde tam 4096 bayttır (fazla 'yorum' anahtarı yüzünden zod reddeder; DB yalnız boyuta bakar ve kabul eder).",
+      "zod": false,
+      "db": true,
+      "kural": "boyut-siniri",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": null,
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z",
+        "yorum": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "ad": "boyut-4097-bayt",
+      "neden": "Aynı kayıt bir bayt büyük: jsonb::text hâlinde 4097 bayt; DB boyut dalı reddeder (fazla anahtar tek başına DB'yi düşürmez, yalnız boyut düşürür).",
+      "zod": false,
+      "db": false,
+      "kural": "boyut",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": null,
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z",
+        "yorum": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "ad": "kademe-kontrol-alt-uc-u0001",
+      "neden": "Kontrol aralığının ALT ucu: U+0001 reddedilir (U+0000 jsonb girişinde zaten düşer, bu yüzden aralık U+0001 ile başlar).",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "2\u00013",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kademe-kontrol-ust-uc-u001f",
+      "neden": "Kontrol aralığının C0 ÜST ucu: U+001F reddedilir; U+0020 (boşluk) ise kabul edilir (sonraki örnek).",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "2\u001f3",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kademe-del-u007f",
+      "neden": "DEL (U+007F) kontrol aralığının başıdır ve reddedilir; aralık C1 (U+0080-U+009F) ile bitişik devam eder.",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "2\u007f3",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kademe-kontrol-c1-ust-uc-u009f",
+      "neden": "Kontrol aralığının C1 ÜST ucu: U+009F reddedilir; U+00A0 (bölünmez boşluk) ise kabul edilir (sonraki örnek).",
+      "zod": false,
+      "db": false,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "2\u009f3",
+        "calismaNoktasi": null,
+        "hat": null,
+        "hukum": null,
+        "kaydedildi": "2026-12-14T11:13:08.123Z"
+      }
+    },
+    {
+      "ad": "kademe-aralik-disi-kabul",
+      "neden": "Aralığın hemen DIŞINDAKİ karakterler kabul edilir: boşluk (U+0020), bölünmez boşluk (U+00A0), Türkçe harf ve noktalama. Sınıf bu karakterleri reddederse gerçek kademe adları düşer.",
+      "zod": true,
+      "db": true,
+      "kural": "kademe",
+      "deger": {
+        "surum": 1,
+        "yontem": "girilmedi",
+        "debiM3h": null,
+        "basincPa": null,
+        "kademe": "Hız 3\u00a0- ç, İ.",
+        "calismaNoktasi": null,
+        "hat": null,
         "hukum": null,
         "kaydedildi": "2026-12-14T11:13:08.123Z"
       }

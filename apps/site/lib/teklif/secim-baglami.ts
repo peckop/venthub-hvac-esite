@@ -13,6 +13,11 @@
  * KAYIT = İSTEMCİ BEYANI: debi, basınç, hüküm ve `kaydedildi` tarayıcıdan gelir; mühendis kontrol aracıdır, kanıt ya da fiyat girdisi
  * değildir. Fiyat otoritesi tekliftir (quote-standard Q3/R5); bu alanlar fiyat taşımaz ve taşıyamaz (şema SIKI).
  *
+ * KADEME ADI = KATALOG VERİSİ, KAÇIŞSIZ BASILMAZ: ad fan eğrisi verisinden gelir (kapalı liste kurulamaz); uzunluk ve karakter kümesi
+ * sınırlıdır ama ŞABLON GÜVENLİĞİNİN YERİNİ TUTMAZ. Bu kaydı HTML e-postaya ya da PDF şablonuna basan her şablon her değeri kaçışlar
+ * (quote-standard §3.2.1). Zod'un kabul ettiği her kayıt DB'den de geçmek zorundadır; bu şart jsonb GİRİŞİ için de geçerlidir
+ * (NUL ve eşsiz vekil zod'u geçip jsonb'de düşerdi, bu yüzden zod bunları reddeder).
+ *
  * `hat.elemanlar` KAPALI LİSTE: hat parçası kimlikleri DS tablosundan (components/ds/data/basinc.ts `ELEMAN_PA`) TÜRETİLİR, burada
  * kopyalanmaz; DS yeni bir eleman eklerse liste kendiliğinden genişler. `kanal` parça türünü gösterir (kanal kesiti DS'te `tur:'kanal'`).
  * DB CHECK bu listeyi KOPYALAMAZ (DS listesi her değiştiğinde migration gerekmesin); DB yalnız dizi olduğuna ve toplam boyuta bakar.
@@ -35,10 +40,29 @@ export type SecimHukmu = (typeof SECIM_HUKUMLERI)[number]
 /** Hız kademesi adı: kısa dizge (serbest metin kapısı). Alt sınır 1: boş dize anlamsızdır, boşluk `null` ile yazılır. */
 export const KADEME_EN_UZUN = 40
 
+/**
+ * Kademe adında YASAK HTML-özel karakterler: `<` `>` `&` `"` `'` ve ters tırnak. Migration CHECK'teki sınıfın başıyla AYNI küme
+ * (test SQL metninden okuyup karşılaştırır). Kademe adı katalogdaki fan eğrisi verisinden gelir (`fanEgrisi.ts` `k.ad`): KAPALI LİSTE
+ * KURULAMAZ, bu yüzden uzunluk (40) ve karakter kümesi sınırlıdır.
+ */
+export const KADEME_HTML_OZEL_KARAKTERLER = '<>&"\'`'
+
+/**
+ * Kademe adında yasak karakter kalıbı: HTML-özel altısı + kontrol karakterleri (`\p{Cc}`: U+0000-U+001F ve U+007F-U+009F, NUL dahil)
+ * + EŞSİZ VEKİL (`\p{Cs}`; `u` bayrağıyla yalnız eşleşmemiş yarım vekil bu sınıfa düşer, geçerli çift tek kod noktasıdır).
+ * DB CHECK'in sınıfı bunun alt kümesidir (HTML-özel + U+0001-U+001F + U+007F-U+009F); NUL ve eşsiz vekil jsonb GİRİŞİNDE zaten düşer
+ * ("unsupported Unicode escape sequence", "invalid input syntax for type json"), kısıta ulaşmaz. Zod bunları da reddeder: aksi hâlde
+ * Edge-geçerli sayılan kayıt PostgREST'te kalem INSERT'ini düşürür ve ticari talep kaybolur. Kural: zod reddettiği ⊇ DB reddettiği.
+ */
+export const KADEME_YASAKLI_KARAKTER_KALIBI = /[<>&"'`\p{Cc}\p{Cs}]/u
+
 /** Bir hatta en çok parça. Recep'in hat tablosunda hat başına on civarı parça var; 32 bol paydır ve boyut sınırının çok altında kalır. */
 export const HAT_EN_COK_PARCA = 32
 
-/** DB CHECK sınırı: `pg_column_size(selection_context) <= 4096`. Şemayı geçen hiçbir kayıt buna takılamaz (test kanıtlar). */
+/**
+ * DB CHECK sınırı: `octet_length(selection_context::text) <= 4096`, yani jsonb'nin METİN hâli (`", "` ve `": "` ayraçlı, sayılar tam
+ * ondalık açılmış: `5e-324` 326 karakter). Şemayı geçen hiçbir kayıt buna takılamaz; en kötü kaydın boyutunu test yeniden hesaplar.
+ */
 export const KAYIT_BAYT_SINIRI = 4096
 
 /**
@@ -71,7 +95,13 @@ export const secimBaglamiSemasi = z
     debiM3h: z.number().gt(0).nullable(),
     /** Basınç kaybı, Pa; sıfır dahil. */
     basincPa: z.number().gte(0).nullable(),
-    kademe: z.string().min(1).max(KADEME_EN_UZUN).nullable(),
+    /** 1-40 karakter; HTML-özel karakter, kontrol karakteri ve eşsiz vekil içermez (bkz. `KADEME_YASAKLI_KARAKTER_KALIBI`). */
+    kademe: z
+      .string()
+      .min(1)
+      .max(KADEME_EN_UZUN)
+      .refine((ad) => !KADEME_YASAKLI_KARAKTER_KALIBI.test(ad), { message: 'yasakli-karakter' })
+      .nullable(),
     /** Fan eğrisi ile sistem eğrisinin kesişimi: debi q (m³/h) ve basınç p (Pa). */
     calismaNoktasi: z.strictObject({ q: z.number(), p: z.number() }).nullable(),
     hat: z
