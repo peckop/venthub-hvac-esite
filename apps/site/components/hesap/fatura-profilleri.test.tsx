@@ -1,0 +1,550 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import type { HesapFaturaProfili } from '@/lib/hesap/fatura-profili'
+import type { FaturaProfiliAlanlari } from '@/lib/hesap/form-dogrulama'
+import type { FormSonucu } from '@/lib/hesap/form-islemleri'
+import { hesapMetniDilden } from './dilden-metin'
+import { FaturaProfilleri, type FaturaProfiliEylemleri } from './fatura-profilleri'
+
+/**
+ * Fatura bilgisi ekranı (STS-27): liste, ekleme/düzenleme formu (tür seçimi, ülke kodu, tür-ad tutarlılığı), silme onayı,
+ * varsayılan atama. Kartın istediği hata yolu: ülke kodu boş ya da bozuksa ve tür ile ad tutarsızsa kullanıcı gönderimden ÖNCE
+ * anlamlı bir ALAN hatası görür; sunucudan DB CHECK ihlali (alan hatası) dönerse aynı alanlarda görünür. Eylemler sahte işlevdir;
+ * ekran metni sözlükten gelir (`T` aynı sözlüğü okur), beklenen DAVRANIŞ elle yazılmıştır.
+ */
+
+const { yenile } = vi.hoisted(() => ({ yenile: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: yenile }) }))
+
+const metin = hesapMetniDilden('tr')
+const T = (anahtar: string): string => metin[anahtar] ?? `⟦${anahtar}⟧`
+
+const AYSE: HesapFaturaProfili = {
+  id: 'p-1',
+  profile_type: 'individual',
+  first_name: 'Ayşe',
+  last_name: 'Kaya',
+  company_name: null,
+  tax_number: '11111111111',
+  tax_office: null,
+  city: 'İstanbul',
+  district: 'Kadıköy',
+  address_line: 'Gül Sk. 1',
+  is_default: true,
+}
+
+const FIRMA: HesapFaturaProfili = {
+  id: 'p-2',
+  profile_type: 'corporate',
+  first_name: null,
+  last_name: null,
+  company_name: 'Örnek Havalandırma A.Ş.',
+  tax_number: '1111111111',
+  tax_office: 'Bornova',
+  city: 'İzmir',
+  district: 'Bornova',
+  address_line: 'Sanayi Cd. 5',
+  is_default: false,
+}
+
+const TAMAM: FormSonucu = { tur: 'tamam' }
+const ZORUNLU = T('hs.k-adr-zorunlu')
+const ULKE_HATASI = T('hesap.fatura.hata.ulke')
+const TUR_AD_HATASI = T('hesap.fatura.hata.tur_ad')
+
+type SahteEylemler = FaturaProfiliEylemleri & {
+  kaydet: ReturnType<typeof vi.fn>
+  sil: ReturnType<typeof vi.fn>
+  varsayilanYap: ReturnType<typeof vi.fn>
+}
+
+function eylemler(ek: Partial<FaturaProfiliEylemleri> = {}): SahteEylemler {
+  return { kaydet: vi.fn(async () => TAMAM), sil: vi.fn(async () => TAMAM), varsayilanYap: vi.fn(async () => TAMAM), ...ek } as SahteEylemler
+}
+
+function ciz(profiller: readonly HesapFaturaProfili[] = [AYSE, FIRMA], e = eylemler(), ek: { hataAnahtari?: string } = {}) {
+  const sonuc = render(<FaturaProfilleri metin={metin} profiller={profiller} eylemler={e} girisHref="/tr/auth/login" yenileHref="/tr/hesap" {...ek} />)
+  return { ...sonuc, e }
+}
+
+const alan = (ad: string) => screen.getByRole('textbox', { name: ad })
+const alanVar = (ad: string) => screen.queryByRole('textbox', { name: ad }) !== null
+const doldur = (ad: string, deger: string) => fireEvent.change(alan(ad), { target: { value: deger } })
+const dugme = (ad: string | RegExp) => screen.getByRole('button', { name: ad })
+const tur = (ad: string) => screen.getByRole('radio', { name: ad })
+const formuAc = () => fireEvent.click(dugme(T('hesap.fatura.ekle')))
+const kaydet = () => fireEvent.click(dugme(T('hf.kaydet')))
+
+/** Bireysel profilin zorunlu alanlarını doldurur (ülke varsayılanı TR kalır). */
+function bireyselDoldur() {
+  doldur(T('hesap.fatura.ad'), 'Ayşe')
+  doldur(T('hesap.fatura.soyad'), 'Kaya')
+  doldur(T('hf.tckn'), '11111111111')
+  doldur(T('ck.il'), 'İstanbul')
+  doldur(T('ck.ilce'), 'Kadıköy')
+  doldur(T('ck.adres-satir'), 'Gül Sk. 1')
+}
+
+/** Alanın aria-describedby ile bağlı metinleri. */
+const aciklamalar = (girdi: HTMLElement): string[] =>
+  (girdi.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .filter((id) => id !== '')
+    .map((id) => document.getElementById(id)?.textContent ?? '')
+
+beforeEach(() => {
+  yenile.mockClear()
+  window.scrollTo = vi.fn()
+})
+afterEach(cleanup)
+
+describe('FaturaProfilleri · liste', () => {
+  it('bölüm başlığı, açıklama ve ekleme düğmesi; her profil bir madde', () => {
+    ciz()
+    const bolum = screen.getByRole('region', { name: T('hf.fatura-b') })
+    expect(within(bolum).getByRole('heading', { level: 2, name: T('hf.fatura-b') })).toBeTruthy()
+    expect(within(bolum).getByText(T('hf.fatura-ac'))).toBeTruthy()
+    expect(within(bolum).getAllByRole('listitem')).toHaveLength(2)
+    expect(dugme(T('hesap.fatura.ekle'))).toBeTruthy()
+  })
+
+  it('bireysel profil: ad soyad başlık; tür ve varsayılan rozeti; T.C. kimlik no, adres satırları', () => {
+    ciz()
+    const ilk = screen.getAllByRole('listitem')[0] as HTMLElement
+    expect(within(ilk).getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
+    expect(within(ilk).getByText(T('hf.bireysel'))).toBeTruthy()
+    expect(within(ilk).getByText(T('fm.varsayilan'))).toBeTruthy()
+    expect(within(ilk).getByText(`${T('hf.tckn')}: 11111111111`)).toBeTruthy()
+    expect(within(ilk).getByText('Gül Sk. 1')).toBeTruthy()
+    expect(within(ilk).getByText('Kadıköy / İstanbul')).toBeTruthy()
+    expect(within(ilk).queryByText(new RegExp(T('hf.vd')))).toBeNull()
+  })
+
+  it('kurumsal profil: unvan başlık; firma rozeti, varsayılan rozeti yok; vergi no ve vergi dairesi', () => {
+    ciz()
+    const ikinci = screen.getAllByRole('listitem')[1] as HTMLElement
+    expect(within(ikinci).getByRole('heading', { level: 3, name: 'Örnek Havalandırma A.Ş.' })).toBeTruthy()
+    expect(within(ikinci).getByText(T('hf.firma'))).toBeTruthy()
+    expect(within(ikinci).queryByText(T('fm.varsayilan'))).toBeNull()
+    expect(within(ikinci).getByText(`${T('hf.vkn')}: 1111111111`)).toBeTruthy()
+    expect(within(ikinci).getByText(`${T('hf.vd')}: Bornova`)).toBeTruthy()
+    expect(ikinci.textContent).not.toContain('null')
+  })
+
+  it('boş liste: boş durum metni, madde yok', () => {
+    ciz([])
+    expect(screen.getByText(T('hesap.fatura.bos'))).toBeTruthy()
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+  })
+
+  it('düğme adları hangi profile ait olduğunu söyler', () => {
+    ciz()
+    expect(dugme(`${T('hs.duzenle')}: Ayşe Kaya`)).toBeTruthy()
+    expect(dugme(`${T('hs.sil')}: Örnek Havalandırma A.Ş.`)).toBeTruthy()
+    expect(dugme(`${T('fm.varsayilan-yap')}: Örnek Havalandırma A.Ş.`)).toBeTruthy()
+    // Varsayılan olan profilde "varsayılan yap" düğmesi yok.
+    expect(screen.queryByRole('button', { name: `${T('fm.varsayilan-yap')}: Ayşe Kaya` })).toBeNull()
+  })
+
+  it('axe: liste ve boş durumda ihlal yok', async () => {
+    const dolu = ciz()
+    expect((await axe(dolu.container)).violations).toEqual([])
+    dolu.unmount()
+    const bos = ciz([])
+    expect((await axe(bos.container)).violations).toEqual([])
+  })
+})
+
+describe('FaturaProfilleri · okunamayan liste (hata yolu)', () => {
+  it('mesaj ve "tekrar dene" bağlantısı görünür; liste ve ekleme formu yok; ham hata sızmaz', () => {
+    ciz([], eylemler(), { hataAnahtari: 'hesap.hata.yetki_yok' })
+    expect(screen.getByRole('alert').textContent).toBe(T('hesap.hata.yetki_yok'))
+    expect(screen.getByRole('link', { name: T('ck.r-tekrar') }).getAttribute('href')).toBe('/tr/hesap')
+    expect(screen.queryByRole('button', { name: T('hesap.fatura.ekle') })).toBeNull()
+    expect(screen.queryByText(T('hesap.fatura.bos'))).toBeNull()
+  })
+})
+
+describe('FaturaProfilleri · form: tür seçimi alanları değiştirir', () => {
+  it('varsayılan tür bireysel: ad ve soyad, T.C. kimlik no; unvan yok; ülke TR', () => {
+    ciz([])
+    formuAc()
+    expect(screen.getByRole('form', { name: T('hesap.fatura.ekle') })).toBeTruthy()
+    expect(tur(T('hf.bireysel')).getAttribute('aria-checked')).toBe('true')
+    expect(tur(T('hf.firma')).getAttribute('aria-checked')).toBe('false')
+    expect(alanVar(T('hesap.fatura.ad'))).toBe(true)
+    expect(alanVar(T('hesap.fatura.soyad'))).toBe(true)
+    expect(alanVar(T('hf.tckn'))).toBe(true)
+    expect(alanVar(T('hf.unvan'))).toBe(false)
+    expect((alan(T('hesap.fatura.ulke')) as HTMLInputElement).value).toBe('TR')
+  })
+
+  it('firma seçilince: unvan ve vergi dairesi, vergi no; ad soyad gizlenir; bireysele dönünce yazılanlar korunur', () => {
+    ciz([])
+    formuAc()
+    doldur(T('hesap.fatura.ad'), 'Ayşe')
+    fireEvent.click(tur(T('hf.firma')))
+    expect(tur(T('hf.firma')).getAttribute('aria-checked')).toBe('true')
+    expect(alanVar(T('hf.unvan'))).toBe(true)
+    expect(alanVar(T('hf.vkn'))).toBe(true)
+    expect(alanVar(T('hesap.fatura.ad'))).toBe(false)
+    expect(alanVar(T('hf.tckn'))).toBe(false)
+    fireEvent.click(tur(T('hf.bireysel')))
+    expect((alan(T('hesap.fatura.ad')) as HTMLInputElement).value).toBe('Ayşe')
+  })
+
+  it('zorunlu alanlar aria-required; vergi dairesi ve ülke dışındaki isteğe bağlılar işaretsiz', () => {
+    ciz([])
+    formuAc()
+    for (const ad of [T('hesap.fatura.ad'), T('hesap.fatura.soyad'), T('hf.tckn'), T('ck.il'), T('ck.ilce'), T('ck.adres-satir'), T('hesap.fatura.ulke')]) {
+      expect(alan(ad).getAttribute('aria-required'), ad).toBe('true')
+    }
+    fireEvent.click(tur(T('hf.firma')))
+    expect(alan(T('hf.vd')).getAttribute('aria-required')).toBeNull()
+    expect(alan(T('hf.unvan')).getAttribute('aria-required')).toBe('true')
+  })
+
+  it('tarayıcı doğrulaması kapalı (noValidate)', () => {
+    ciz([])
+    formuAc()
+    expect(screen.getByRole('form', { name: T('hesap.fatura.ekle') }).hasAttribute('novalidate')).toBe(true)
+  })
+})
+
+describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve tür-ad tutarlılığı)', () => {
+  it('bireysel boş gönderim: eylem ÇAĞRILMAZ; ad, soyad, vergi no, il, ilçe, adres aria-invalid ve hata metnine bağlı', async () => {
+    const { e } = ciz([])
+    formuAc()
+    kaydet()
+    expect(e.kaydet).not.toHaveBeenCalled()
+    for (const ad of [T('hesap.fatura.ad'), T('hesap.fatura.soyad'), T('hf.tckn'), T('ck.il'), T('ck.ilce'), T('ck.adres-satir')]) {
+      expect(alan(ad).getAttribute('aria-invalid'), ad).toBe('true')
+      expect(aciklamalar(alan(ad)), ad).toContain(ZORUNLU)
+    }
+    expect(alan(T('hesap.fatura.ulke')).getAttribute('aria-invalid')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toContain(T('hesap.form.duzelt'))
+    await waitFor(() => expect(document.activeElement).toBe(alan(T('hesap.fatura.ad'))))
+  })
+
+  it('kurumsal: yalnız unvan zorunlu ad alanıdır (gizli ad soyad hata vermez); boş unvan hata verir', () => {
+    const { e } = ciz([])
+    formuAc()
+    fireEvent.click(tur(T('hf.firma')))
+    doldur(T('hf.vkn'), '1111111111')
+    doldur(T('ck.il'), 'İzmir')
+    doldur(T('ck.ilce'), 'Bornova')
+    doldur(T('ck.adres-satir'), 'Sanayi Cd. 5')
+    kaydet()
+    expect(e.kaydet).not.toHaveBeenCalled()
+    expect(alan(T('hf.unvan')).getAttribute('aria-invalid')).toBe('true')
+    expect(aciklamalar(alan(T('hf.unvan')))).toContain(ZORUNLU)
+    expect(alan(T('hf.vkn')).getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('tür-ad tutarsızlığı: bireyselde ad boş (yalnız boşluk) ise hata; firma unvanı dolu olması kurtarmaz', () => {
+    const { e } = ciz([])
+    formuAc()
+    fireEvent.click(tur(T('hf.firma')))
+    doldur(T('hf.unvan'), 'Örnek A.Ş.')
+    fireEvent.click(tur(T('hf.bireysel')))
+    bireyselDoldur()
+    doldur(T('hesap.fatura.ad'), '   ')
+    kaydet()
+    expect(e.kaydet).not.toHaveBeenCalled()
+    expect(alan(T('hesap.fatura.ad')).getAttribute('aria-invalid')).toBe('true')
+    expect(alan(T('hesap.fatura.soyad')).getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it.each([
+    ['boş', ''],
+    ['yalnız boşluk', '   '],
+    ['küçük harf', 'tr'],
+    ['uzun ad', 'Turkey'],
+    ['üç harf', 'TUR'],
+    ['tek harf', 'T'],
+    ['rakam', 'T1'],
+  ])('ülke kodu %s: eylem ÇAĞRILMAZ, ülke alanı aria-invalid ve anlamlı metne bağlı', async (_ad, ulke) => {
+    const { e } = ciz([])
+    formuAc()
+    bireyselDoldur()
+    doldur(T('hesap.fatura.ulke'), ulke)
+    kaydet()
+    expect(e.kaydet).not.toHaveBeenCalled()
+    const girdi = alan(T('hesap.fatura.ulke'))
+    expect(girdi.getAttribute('aria-invalid')).toBe('true')
+    expect(aciklamalar(girdi)).toEqual([ULKE_HATASI])
+    expect(screen.getByRole('alert').textContent).toContain(T('hesap.form.duzelt'))
+    await waitFor(() => expect(document.activeElement).toBe(girdi))
+  })
+
+  it('ülke kodu hatasız iken ipucu metnine bağlıdır; düzeltilince hata kalkar ve ipucu geri gelir', () => {
+    ciz([])
+    formuAc()
+    const girdi = alan(T('hesap.fatura.ulke'))
+    expect(aciklamalar(girdi)).toEqual([T('hesap.fatura.ulke_ipucu')])
+    bireyselDoldur()
+    doldur(T('hesap.fatura.ulke'), 'tr')
+    kaydet()
+    expect(aciklamalar(girdi)).toEqual([ULKE_HATASI])
+    doldur(T('hesap.fatura.ulke'), 'TR')
+    expect(girdi.getAttribute('aria-invalid')).toBeNull()
+    expect(aciklamalar(girdi)).toEqual([T('hesap.fatura.ulke_ipucu')])
+  })
+
+  it('axe: hatasız ve hatalı açık formda ihlal yok (bireysel ve firma)', async () => {
+    const { container } = ciz([])
+    formuAc()
+    expect((await axe(container)).violations).toEqual([])
+    kaydet()
+    expect((await axe(container)).violations).toEqual([])
+    fireEvent.click(tur(T('hf.firma')))
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('FaturaProfilleri · geçerli gönderim', () => {
+  it('bireysel: eylem tam alan kümesiyle çağrılır (id yok); başarıda form kapanır, "kaydedildi" mesajı ve liste yenilemesi', async () => {
+    const { e } = ciz([])
+    formuAc()
+    bireyselDoldur()
+    fireEvent.click(screen.getByRole('checkbox', { name: T('hesap.fatura.varsayilan') }))
+    kaydet()
+    await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
+    const beklenen: FaturaProfiliAlanlari = {
+      profile_type: 'individual',
+      first_name: 'Ayşe',
+      last_name: 'Kaya',
+      company_name: '',
+      tax_number: '11111111111',
+      tax_office: '',
+      city: 'İstanbul',
+      district: 'Kadıköy',
+      address_line: 'Gül Sk. 1',
+      country: 'TR',
+      is_default: true,
+    }
+    expect(e.kaydet).toHaveBeenCalledWith({ alanlar: beklenen })
+    await waitFor(() => expect(screen.queryByRole('form')).toBeNull())
+    expect(screen.getByText(T('hf.oldu'))).toBeTruthy()
+    expect(yenile).toHaveBeenCalledTimes(1)
+  })
+
+  it('firma: tür, unvan ve vergi dairesi gider', async () => {
+    const { e } = ciz([])
+    formuAc()
+    fireEvent.click(tur(T('hf.firma')))
+    doldur(T('hf.unvan'), 'Örnek A.Ş.')
+    doldur(T('hf.vkn'), '1111111111')
+    doldur(T('hf.vd'), 'Bornova')
+    doldur(T('ck.il'), 'İzmir')
+    doldur(T('ck.ilce'), 'Bornova')
+    doldur(T('ck.adres-satir'), 'Sanayi Cd. 5')
+    kaydet()
+    await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
+    expect(e.kaydet).toHaveBeenCalledWith({
+      alanlar: {
+        profile_type: 'corporate',
+        first_name: '',
+        last_name: '',
+        company_name: 'Örnek A.Ş.',
+        tax_number: '1111111111',
+        tax_office: 'Bornova',
+        city: 'İzmir',
+        district: 'Bornova',
+        address_line: 'Sanayi Cd. 5',
+        country: 'TR',
+        is_default: false,
+      },
+    })
+  })
+
+  it('bekleme: eylem çözülene dek kaydet düğmesi kapalı (çift gönderim yok)', async () => {
+    let coz: (s: FormSonucu) => void = () => undefined
+    const bekleyen = vi.fn(() => new Promise<FormSonucu>((c) => { coz = c }))
+    ciz([], eylemler({ kaydet: bekleyen }))
+    formuAc()
+    bireyselDoldur()
+    kaydet()
+    await waitFor(() => expect((dugme(T('hf.kaydet')) as HTMLButtonElement).disabled).toBe(true))
+    kaydet()
+    expect(bekleyen).toHaveBeenCalledTimes(1)
+    await act(async () => { coz(TAMAM) })
+    await waitFor(() => expect(screen.queryByRole('form')).toBeNull())
+  })
+
+  it('vazgeç: form kapanır, eylem çağrılmaz', () => {
+    const { e } = ciz([])
+    formuAc()
+    fireEvent.click(dugme(T('t.vazgec')))
+    expect(screen.queryByRole('form')).toBeNull()
+    expect(e.kaydet).not.toHaveBeenCalled()
+  })
+})
+
+describe('FaturaProfilleri · sunucu sonucu (STS-25 DB CHECK ihlali dahil) ve hata yolları', () => {
+  const gonder = async (e: SahteEylemler) => {
+    ciz([], e)
+    formuAc()
+    bireyselDoldur()
+    kaydet()
+    await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
+  }
+
+  it('DB CHECK ihlali (sunucu: tür-ad alan hatası): ad ve soyad alanları anlamlı metinle işaretlenir; veri_hatasi görünmez; form korunur', async () => {
+    const e = eylemler({
+      kaydet: vi.fn(async (): Promise<FormSonucu> => ({
+        tur: 'alan_hatasi',
+        alanlar: { first_name: 'hesap.fatura.hata.tur_ad', last_name: 'hesap.fatura.hata.tur_ad' },
+      })),
+    })
+    await gonder(e)
+    await waitFor(() => expect(alan(T('hesap.fatura.ad')).getAttribute('aria-invalid')).toBe('true'))
+    for (const ad of [T('hesap.fatura.ad'), T('hesap.fatura.soyad')]) expect(aciklamalar(alan(ad)), ad).toEqual([TUR_AD_HATASI])
+    expect(screen.getByRole('alert').textContent).toContain(T('hesap.form.duzelt'))
+    expect(document.body.textContent).not.toContain(T('hesap.hata.genel'))
+    expect((alan(T('ck.il')) as HTMLInputElement).value).toBe('İstanbul')
+    expect(yenile).not.toHaveBeenCalled()
+    await waitFor(() => expect(document.activeElement).toBe(alan(T('hesap.fatura.ad'))))
+  })
+
+  it('sunucu ülke alan hatası dönerse ülke alanı işaretlenir', async () => {
+    const e = eylemler({ kaydet: vi.fn(async (): Promise<FormSonucu> => ({ tur: 'alan_hatasi', alanlar: { country: 'hesap.fatura.hata.ulke' } })) })
+    await gonder(e)
+    await waitFor(() => expect(aciklamalar(alan(T('hesap.fatura.ulke')))).toEqual([ULKE_HATASI]))
+  })
+
+  it.each([
+    ['yetki_yok', 'hesap.hata.yetki_yok'],
+    ['ag_hatasi', 'hesap.hata.ag'],
+    ['veri_hatasi', 'hesap.hata.genel'],
+    ['gecersiz_girdi', 'hesap.hata.gecersiz_girdi'],
+    ['bulunamadi', 'hesap.hata.bulunamadi'],
+  ] as const)('servis hatası %s: %s uyarı olarak görünür, form ve değerler korunur', async (kod, anahtar) => {
+    const e = eylemler({ kaydet: vi.fn(async (): Promise<FormSonucu> => ({ tur: 'hata', kod, sozlukAnahtari: anahtar })) })
+    await gonder(e)
+    expect((await screen.findByRole('alert')).textContent).toContain(T(anahtar))
+    expect((alan(T('ck.il')) as HTMLInputElement).value).toBe('İstanbul')
+    expect(yenile).not.toHaveBeenCalled()
+  })
+
+  it('oturum düştüyse giriş bağlantısı çıkar', async () => {
+    const e = eylemler({ kaydet: vi.fn(async (): Promise<FormSonucu> => ({ tur: 'hata', kod: 'oturum_yok', sozlukAnahtari: 'hesap.hata.oturum_yok' })) })
+    await gonder(e)
+    expect((await screen.findByRole('link', { name: T('hs.giris') })).getAttribute('href')).toBe('/tr/auth/login')
+  })
+
+  it('eylem REDDEDİLİRSE (ağ koptu): ağ metni görünür, ham hata görünmez, değerler korunur, yeniden denenebilir', async () => {
+    const e = eylemler({ kaydet: vi.fn(async () => { throw new Error('Failed to fetch 11111111111') }) })
+    await gonder(e)
+    expect((await screen.findByRole('alert')).textContent).toContain(T('hesap.hata.ag'))
+    expect(document.body.textContent).not.toContain('Failed to fetch')
+    expect((alan(T('hf.tckn')) as HTMLInputElement).value).toBe('11111111111')
+    expect((dugme(T('hf.kaydet')) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('axe: sunucu alan hatasıyla açık formda ihlal yok', async () => {
+    const e = eylemler({ kaydet: vi.fn(async (): Promise<FormSonucu> => ({ tur: 'alan_hatasi', alanlar: { first_name: 'hesap.fatura.hata.tur_ad' } })) })
+    const { container } = render(<FaturaProfilleri metin={metin} profiller={[]} eylemler={e} />)
+    formuAc()
+    bireyselDoldur()
+    kaydet()
+    await waitFor(() => expect(alan(T('hesap.fatura.ad')).getAttribute('aria-invalid')).toBe('true'))
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('FaturaProfilleri · düzenleme', () => {
+  it('bireysel düzenle: tür ve alanlar dolu gelir; ülke TR (okunan kolonlarda yok, varsayılan)', () => {
+    ciz()
+    fireEvent.click(dugme(`${T('hs.duzenle')}: Ayşe Kaya`))
+    expect(screen.getByRole('form', { name: T('hesap.fatura.duzenle') })).toBeTruthy()
+    expect(tur(T('hf.bireysel')).getAttribute('aria-checked')).toBe('true')
+    expect((alan(T('hesap.fatura.ad')) as HTMLInputElement).value).toBe('Ayşe')
+    expect((alan(T('hesap.fatura.soyad')) as HTMLInputElement).value).toBe('Kaya')
+    expect((alan(T('hf.tckn')) as HTMLInputElement).value).toBe('11111111111')
+    expect((alan(T('ck.il')) as HTMLInputElement).value).toBe('İstanbul')
+    expect((alan(T('hesap.fatura.ulke')) as HTMLInputElement).value).toBe('TR')
+    expect((screen.getByRole('checkbox', { name: T('hesap.fatura.varsayilan') }) as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('firma düzenle: firma türü seçili, unvan ve vergi dairesi dolu; null alanlar "null" yazmaz; kaydet id ile çağrılır', async () => {
+    const { e } = ciz()
+    fireEvent.click(dugme(`${T('hs.duzenle')}: Örnek Havalandırma A.Ş.`))
+    expect(tur(T('hf.firma')).getAttribute('aria-checked')).toBe('true')
+    expect((alan(T('hf.unvan')) as HTMLInputElement).value).toBe('Örnek Havalandırma A.Ş.')
+    expect((alan(T('hf.vd')) as HTMLInputElement).value).toBe('Bornova')
+    doldur(T('ck.ilce'), 'Karşıyaka')
+    kaydet()
+    await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
+    expect(e.kaydet).toHaveBeenCalledWith({
+      id: 'p-2',
+      alanlar: {
+        profile_type: 'corporate',
+        first_name: '',
+        last_name: '',
+        company_name: 'Örnek Havalandırma A.Ş.',
+        tax_number: '1111111111',
+        tax_office: 'Bornova',
+        city: 'İzmir',
+        district: 'Karşıyaka',
+        address_line: 'Sanayi Cd. 5',
+        country: 'TR',
+        is_default: false,
+      },
+    })
+  })
+
+  it('vergi dairesi boş (null) profil boş dizgeyle yüklenir', () => {
+    ciz()
+    fireEvent.click(dugme(`${T('hs.duzenle')}: Ayşe Kaya`))
+    fireEvent.click(tur(T('hf.firma')))
+    expect((alan(T('hf.vd')) as HTMLInputElement).value).toBe('')
+  })
+})
+
+describe('FaturaProfilleri · silme ve varsayılan atama', () => {
+  it('sil önce onay sorar; vazgeç eylemi çağırmaz; onay id ile siler ve liste yenilenir', async () => {
+    const { e } = ciz()
+    fireEvent.click(dugme(`${T('hs.sil')}: Ayşe Kaya`))
+    const onay = screen.getByRole('group', { name: (ad) => ad.startsWith(T('pn.sil-sor-b')) })
+    fireEvent.click(within(onay).getByRole('button', { name: T('t.vazgec') }))
+    expect(e.sil).not.toHaveBeenCalled()
+    fireEvent.click(dugme(`${T('hs.sil')}: Ayşe Kaya`))
+    fireEvent.click(dugme(T('pn.sil-sor-evet')))
+    await waitFor(() => expect(e.sil).toHaveBeenCalledWith('p-1'))
+    await waitFor(() => expect(screen.getByText(T('hesap.fatura.silindi'))).toBeTruthy())
+    expect(yenile).toHaveBeenCalledTimes(1)
+  })
+
+  it('silme hatası ve ağ reddi: uyarı görünür, liste yenilenmez', async () => {
+    const hata = eylemler({ sil: vi.fn(async (): Promise<FormSonucu> => ({ tur: 'hata', kod: 'yetki_yok', sozlukAnahtari: 'hesap.hata.yetki_yok' })) })
+    const a = ciz([AYSE], hata)
+    fireEvent.click(dugme(`${T('hs.sil')}: Ayşe Kaya`))
+    fireEvent.click(dugme(T('pn.sil-sor-evet')))
+    expect((await screen.findByRole('alert')).textContent).toContain(T('hesap.hata.yetki_yok'))
+    a.unmount()
+    const ag = eylemler({ sil: vi.fn(async () => { throw new Error('boom') }) })
+    ciz([AYSE], ag)
+    fireEvent.click(dugme(`${T('hs.sil')}: Ayşe Kaya`))
+    fireEvent.click(dugme(T('pn.sil-sor-evet')))
+    expect((await screen.findByRole('alert')).textContent).toContain(T('hesap.hata.ag'))
+    expect(yenile).not.toHaveBeenCalled()
+  })
+
+  it('varsayılan yap: eylem id ile çağrılır; durum mesajı ve liste yenilemesi; hata uyarı olur', async () => {
+    const { e } = ciz()
+    fireEvent.click(dugme(`${T('fm.varsayilan-yap')}: Örnek Havalandırma A.Ş.`))
+    await waitFor(() => expect(e.varsayilanYap).toHaveBeenCalledWith('p-2'))
+    await waitFor(() => expect(screen.getByText(T('hesap.fatura.varsayilan_oldu'))).toBeTruthy())
+    expect(yenile).toHaveBeenCalledTimes(1)
+  })
+
+  it('varsayılan yap hatası: uyarı görünür, liste yenilenmez', async () => {
+    const e = eylemler({ varsayilanYap: vi.fn(async (): Promise<FormSonucu> => ({ tur: 'hata', kod: 'bulunamadi', sozlukAnahtari: 'hesap.hata.bulunamadi' })) })
+    ciz([FIRMA], e)
+    fireEvent.click(dugme(`${T('fm.varsayilan-yap')}: Örnek Havalandırma A.Ş.`))
+    expect((await screen.findByRole('alert')).textContent).toContain(T('hesap.hata.bulunamadi'))
+    expect(yenile).not.toHaveBeenCalled()
+  })
+})
