@@ -46,10 +46,14 @@ export function hata(kod: HesapHataKodu): HesapHatasi {
   return { tur: 'hata', kod, sozlukAnahtari: HESAP_HATA_ANAHTARLARI[kod] }
 }
 
-/** RLS reddi (42501), geçersiz ya da anonim JWT (PGRST301/302) = yetki; durum 0 = istek yanıt almadı = ağ; kalan = veri hatası. */
+/**
+ * RLS reddi (42501), geçersiz ya da anonim JWT (PGRST301/302) = yetki; durum 0 = istek yanıt almadı = ağ; CHECK kısıtı
+ * ihlali (23514, ör. fatura profilinde tür-ad tutarlılığı, STS-25) = kullanıcının düzeltebileceği girdi hatası; kalan = veri hatası.
+ */
 export function veritabaniHatasi(ham: HamHata, durum?: number): HesapHatasi {
   if (durum === 0) return hata('ag_hatasi')
   if (ham.code === '42501' || ham.code === 'PGRST301' || ham.code === 'PGRST302') return hata('yetki_yok')
+  if (ham.code === '23514') return hata('gecersiz_girdi')
   return hata('veri_hatasi')
 }
 

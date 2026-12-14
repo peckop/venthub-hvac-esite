@@ -43,6 +43,10 @@ describe('veritabaniHatasi · sınıflama (ham hata sonuca girmez)', () => {
     ['anonim erişim kapalı PGRST302', { message: SIZINTI, code: 'PGRST302' }, undefined, 'yetki_yok'],
     ['istek yanıt almadı (durum 0)', { message: `TypeError: ${SIZINTI}`, code: '' }, 0, 'ag_hatasi'],
     ['tekillik ihlali 23505', { message: SIZINTI, code: '23505' }, 409, 'veri_hatasi'],
+    // STS-27 / ALT-289: CHECK kısıtı (tür-ad tutarlılığı) kullanıcının düzeltebileceği girdi hatasıdır, "veri okunamadı" değil.
+    ['CHECK kısıtı ihlali 23514', { message: SIZINTI, code: '23514' }, 400, 'gecersiz_girdi'],
+    ['CHECK ihlali, durum bilinmiyor', { message: SIZINTI, code: '23514' }, undefined, 'gecersiz_girdi'],
+    ['NOT NULL ihlali 23502 hâlâ veri hatası (yalnız CHECK girdi hatasına eşlenir)', { message: SIZINTI, code: '23502' }, 400, 'veri_hatasi'],
     ['kodsuz hata', { message: SIZINTI }, 500, 'veri_hatasi'],
     ['boş hata nesnesi', {}, undefined, 'veri_hatasi'],
   ])('%s → %s', (_ad, ham, durum, beklenen) => {
