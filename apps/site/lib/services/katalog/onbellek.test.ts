@@ -50,7 +50,7 @@ describe('katalogOnbellegi: kalıcı önbellek', () => {
     expect(oku).toHaveBeenCalledTimes(1)
   })
 
-  it('emniyet kemeri: girdi ömrü ONBELLEK_EMNIYET_SN (webhook düşerse bayatlık üst sınırı)', async () => {
+  it('emniyet kemeri: veri girdisinin ömrü ONBELLEK_EMNIYET_SN (24 saat; sayfa ISR\'si ile birleşince en kötü bayatlık yaklaşık 48 saat)', async () => {
     await katalogOnbellegi(girdi(async () => 1))
     expect(ONBELLEK_EMNIYET_SN).toBe(86400)
     expect(depo.yazimlar.map((y) => y.revalidate)).toEqual([ONBELLEK_EMNIYET_SN])
@@ -181,7 +181,7 @@ describe('katalogOnbellegi: hata yolları', () => {
     expect(depo.yazimlar).toHaveLength(0)
   })
 
-  it('etiketsiz girdi önbelleğe alınmaz (düşürülemeyen girdi 24 saat bayat kalırdı)', async () => {
+  it('etiketsiz girdi önbelleğe alınmaz (düşürülemeyen girdi yalnız emniyet kemeriyle tazelenirdi)', async () => {
     const oku = vi.fn(async () => 'x')
     const etiketsiz = girdi(oku, { etiketler: () => [] })
     await katalogOnbellegi(etiketsiz)

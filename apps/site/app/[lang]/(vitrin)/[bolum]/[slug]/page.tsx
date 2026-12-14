@@ -18,8 +18,13 @@ import { KATALOG_HAZIRLIGI, SAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukl
  * olmayan adres 404'tür. Middleware ve rewrite yoktur.
  *
  * Statik: `cookies`, `headers` ve `searchParams` okunmaz; katalog çerezsiz anon istemciyle okunur (`yukleyiciler.ts`).
- * `revalidate` 24 saatlik YEDEKTİR; birincil tazeleme webhook etiketidir ve BU İŞTE BAĞLI DEĞİLDİR (açık iş: `lib/tazeleme/etiket.ts`
- * `etiket.sayfa(kiraci, dil, adres)` ve `etiket.liste` değerlerini bu sayfanın okumalarına bağlamak, Dalga 1 okuma yazarının işi).
+ * `revalidate` 24 saatlik YEDEKTİR; birincil tazeleme webhook etiketidir ve URN-193'ten beri BAĞLIDIR: bu sayfanın katalog okumaları
+ * (`lib/services/katalog/yukleyici.ts`, `unstable_cache`) kalıcı veri önbelleğine yazar ve `lib/tazeleme/etiket.ts` kurucularıyla
+ * etiketlenir: satırın kendi sayfasını okuyan kategori, üst aile, seri ve model yükleyicileri `etiket.sayfa(kiraci, dil, adres)`,
+ * uygulama alanı listesi ve derleme sondajındaki kategori ağacı `etiket.liste` taşır. Galeri (`etiket.gorsel`), özellik sözlüğü
+ * (`etiket.ozellik`) ve serinin model listesi aynı kalıpla etiketlidir; bu sayfa onları içerik dilimleri gelince okur.
+ * Webhook TETİKLERİ katalog M3 migration'ına kadar canlıda yoktur: o güne dek olay gelmez, tek tazeleme 24 saatlik emniyet
+ * kemeridir (veri önbelleği `ONBELLEK_EMNIYET_SN` ve bu `revalidate` birleşince en kötü bayatlık yaklaşık 48 saat).
  *
  * `dynamicParams` BİLEREK dışa verilmez. Next 16.5.1 yolun etkin değerini TÜM katmanların `!== false` olmasıyla (`every`) hesaplar
  * (node_modules/next/dist/build/static-paths/app.js:716); `[lang]/layout.tsx` zaten `false` verdiğinden bu sayfada `true` ölü bir

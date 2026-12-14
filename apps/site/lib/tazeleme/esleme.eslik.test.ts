@@ -21,7 +21,8 @@ import { ETIKET_ALANLARI, ETIKET_KURUCUSU, etiketCoz, type EtiketAlani } from '.
  *     çıktısı kanıt sayılmaz; tohumda satır sayısı 0 ise kırmızı).
  *  B. her etiket alanı bir tabloyla üretilir ve her tablo kayıtlı alan üretir (eşlemede ölü alan ya da kayıtsız etiket yok).
  *  C. tüketen okuma: etiket yalnız onu tüketen önbellekli okuma varsa iş görür (rendering-cache-standard.md satır ~141).
- *     Dalga 0'da yeni sitede önbellekli okuma yok; hangi alanların tüketicisi beklendiği `bekleme.ts`'te açıkça durur.
+ *     URN-193'ten beri katalog yükleyicileri (`lib/services/katalog/yukleyici.ts`) sayfa, liste, gorsel ve ozellik etiketlerini
+ *     tüketir; tüketicisi henüz yazılmayan alanlar `bekleme.ts`'te açıkça durur.
  *     Eşik/atlama YOK: liste kaynak koddaki gerçek `etiket.<kurucu>(…)` çağrılarıyla birebir uyuşmalıdır.
  */
 const KIRACI = randomUUID()

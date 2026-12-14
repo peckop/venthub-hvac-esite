@@ -81,7 +81,9 @@ describe('katalog servis kaynakları', () => {
     expect(fiyat?.kod).not.toMatch(/unstable_cache|from 'react'|revalidate|onbellek/)
   })
 
-  // URN-193: kalıcı veri önbelleği tek dosyadadır ve çerezsizdir. Fiyat ve satış kipi oturuma bağlıdır, önbelleğe girmez.
+  // URN-193: kalıcı veri önbelleği tek dosyadadır ve çerezsizdir. Fiyat oturuma bağlıdır, önbelleğe girmez (INV-FIYAT-SIZINTI-3).
+  // Satış kipinin ve stokun tüketicisi bu kartta yazılmadı (önbelleğe girip girmeyecekleri ayrı karar); bu kapı onların da
+  // sessizce eklenmesini durdurur, eklenirse bilinçli olarak bu kapı güncellenir.
   it('next/cache yalnız onbellek.ts içinde geçer; orada çerez, başlık, oturum, istemci fabrikası ve sorgu yok (çerez/oturum önbelleğe sızamaz)', () => {
     for (const { ad, kod } of KAYNAKLAR) {
       if (ad === 'onbellek.ts') continue
@@ -94,7 +96,7 @@ describe('katalog servis kaynakları', () => {
     expect(onbellek?.kod).not.toMatch(/next\/headers|cookies|supabase|sunucu|\.from\(|\.rpc\(/)
   })
 
-  it('fiyat ve satış kipi etiketi hiçbir servis dosyasında kurulmaz (önbellek tüketicisi yoktur, bilerek)', () => {
+  it('fiyat, stok ve satış kipi etiketi hiçbir servis dosyasında kurulmaz (fiyat bilerek önbelleksiz; stok ve satış kipi tüketicisi bu kartta yok)', () => {
     for (const { ad, kod } of KAYNAKLAR) {
       expect(kod, `${ad}: etiket.fiyat/stok/satisKipi`).not.toMatch(/etiket\.(fiyat|stok|satisKipi)\(/)
     }

@@ -20,18 +20,24 @@ import type { RotaTuru } from '@/lib/rota/tipler'
  *  - Etiketler çağıranın `etiket.*` kurucularıyla (`@/lib/tazeleme/etiket`) üretilir, burada elle birleştirilmez. Kurucular
  *    kiracıyı bu modülden alır: anahtardaki ve etiketteki kiracı aynı değerdir.
  *  - Okuma `unstable_cache`in İÇİNDE çalışır: içeride çerez ya da oturum okunamaz (Next `cookies()`i bu kapsamda reddeder).
- *    Yalnız çerezsiz anon okuma istemcisi (`supabaseOkumaIstemcisi`) önbelleğe girer; fiyat ve satış kipi BURAYA HİÇ GELMEZ.
+ *    Yalnız çerezsiz anon okuma istemcisi (`supabaseOkumaIstemcisi`) önbelleğe girer; fiyat (oturuma bağlı) BURAYA HİÇ GELMEZ; satış kipi okumasının önbelleğe
+ *    girip girmeyeceği ayrı karardır, bu kartta yazılmadı.
  *  - HATA YAZILMAZ: okuma fırlatırsa `unstable_cache` girdiyi yazmaz (hata yükselir, sonraki çağrı yeniden okur). Hata
  *    önbelleklenseydi sayfa kalıcı bozuk kalırdı. Boş sonuç (`null`, `[]`) hata değildir ve yazılır; satırın INSERT'ü
  *    sayfa etiketini zaten çeker.
  *  - Etiket üretilemezse (kural dışı slug, UUID olmayan kiracı) ya da hiç etiket yoksa okuma önbelleksiz yapılır: yanlış
  *    ya da düşürülemeyen girdi yazılmaz (kural dışı girdiyle sınırsız önbellek girdisi açılamaz).
- *  - `revalidate: ONBELLEK_EMNIYET_SN` emniyet kemeridir (eski sitenin ALT-187 değeri): webhook düşerse bayatlık üst sınırı
- *    24 saattir. Asıl tazeleme etikettedir.
+ *  - `revalidate: ONBELLEK_EMNIYET_SN` emniyet kemeridir (eski sitenin ALT-187 değeri): veri önbelleğindeki girdi en çok 24 saat
+ *    yaşar. Webhook düşerse bayatlığın üst sınırı 24 saat DEĞİL, yaklaşık 48 saattir: sayfa ISR'si (`revalidate = 86400`)
+ *    yeniden üretim anında 24 saate kadar eski bir veri girdisini okuyabilir ve ürettiği sayfa 24 saat daha sunulur. Asıl tazeleme
+ *    etikettedir.
  *  - `unstable_cache` sonucu JSON'a çevirip geri okur: servis sonuçları düz satırlardır (Map, Date, undefined taşımaz).
  */
 
-/** Webhook düşerse önbellekteki girdinin en çok yaşayacağı süre (saniye): 24 saat. */
+/**
+ * Veri önbelleğindeki girdinin en çok yaşayacağı süre (saniye): 24 saat. Webhook düşerse sayfa ISR'si ile birleşince en kötü
+ * bayatlık yaklaşık 48 saattir (yukarıdaki emniyet kemeri maddesi).
+ */
 export const ONBELLEK_EMNIYET_SN = 86400
 
 const ANAHTAR_ONEKI = 'vh-katalog'

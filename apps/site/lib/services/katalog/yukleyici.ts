@@ -239,7 +239,8 @@ export const aileUygulamaAlanlariYukle = cache(async (aileId: string) =>
  * kümeyi sıralı ve tekilleştirilmiş, virgülle birleşik bir dizgiye çeviririz (kimlikler UUID'dir, virgül içermez). Sonuç
  * oturuma bağlı olabilir (taslak §2: anon standart liste, oturumlu organizations.tier_level); `React.cache` bir sunucu isteğiyle
  * sınırlıdır ve kullanıcılar arasında taşımaz. `unstable_cache` fiyatta ASLA kullanılmaz (URN-193 sonrası da: kalıcı önbellek
- * katmanı `./onbellek` bu sarmala girmez; `fiyat` ve `satis-kipi` etiketlerinin tüketicisi yoktur ve bilerek yoktur).
+ * katmanı `./onbellek` bu sarmala girmez; `fiyat` etiketinin tüketicisi yoktur ve bilerek yoktur; `satis-kipi` tüketicisi bu kartta
+ * yazılmadı, önbelleğe girip girmeyeceği ayrı karardır).
  * Yüzey kuralı çağıranındır: önce `fiyatGosterilirMi(yuzey)` (fiyat.ts); liste, kart ve arama yüzeyleri bu yükleyiciyi çağırmaz.
  */
 const fiyatlariAnahtarlaYukle = cache(async (anahtar: string) => vitrinFiyatlari(await fiyatOkumaIstemcisi(), anahtar.split(',')))
