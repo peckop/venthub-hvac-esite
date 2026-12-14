@@ -31,6 +31,11 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
  * değişkeni olmadan derler ve çalışır; bu sayfalar orada önceden üretilmez (katalog okunamıyor) ve 404 verir, taramanın
  * "HTTP 200" şartı yeşil olamaz. Gölge DB'li tarayıcı işi gelince şablon buradan çıkarılır ve axe kapsamına girer
  * (o güne kadar bu sayfaların kontrast ve a11y ölçümü YOKTUR).
+ *
+ * Bu sayfaların axe ölçümünü bugün HİÇBİR kapı yapmıyor. Ölçecek olan: URN-189 içerik dilimleri (D1-D4), gölge tohumlu CI.
+ * D0 iskeleti yalnız başlık çizer; ölçülecek içerik D1-D4 ile gelir, tarayıcı işi gölge DB'yi tohumlayıp derlediğinde şablon
+ * VERI_ISTEYEN_SABLONLAR'dan çıkarılır. `VITRIN_SAYFALARI['[lang]/[bolum]/[slug]']` altındaki 4 adres rota tablosundan seçilmiş
+ * gerçek kayıtlardır; veri geldiğinde ilk taranacak adresler bunlardır.
  */
 export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]/[slug]']
 
