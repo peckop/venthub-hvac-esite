@@ -2,7 +2,7 @@
 import React from 'react'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { bedelAdi, belgeToplami, EKSIK, fiyatYaz, kalemNetYaz, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, yerelSec } from './hesap'
+import { bedelAdi, belgeToplami, EKSIK, fiyatYaz, kalemNetYaz, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, yerelSec, yuzdeYaz } from './hesap'
 import { belgeM, type BelgeAnahtar, type BelgeMetni } from './metin'
 import { BilgiSeridi, Blok, BolumBasligi, ImzaKutulari, KalemTablosu, ToplamBlogu } from './parcalar'
 import type { BelgeAlicisi, BelgeKalemi, BelgeSaticisi } from './tipler'
@@ -133,7 +133,7 @@ export function ServisIsEmri({ veri: v, metin, dil = 'tr', yerel: verilenYerel }
               k.ad || EKSIK,
               miktarYaz(k.miktar, k.birim, yerel),
               fiyatsiz ? '–' : fiyatYaz(k.fiyat, yerel),
-              fiyatsiz ? '–' : '%' + k.kdv,
+              fiyatsiz ? '–' : yuzdeYaz(k.kdv, yerel),
               fiyatsiz ? (k.bedel === 'bedelsiz' && garantide ? M('bg.se-garanti-satiri') : bedelAdi(k.bedel!, M)) : kalemNetYaz(k, yerel),
             ],
           }

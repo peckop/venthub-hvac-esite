@@ -5,7 +5,7 @@
 import React from 'react'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { bankaSatirlari, bedelAdi, belgeNoYaz, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kosulSatirlari, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, tutarYaz, vergiSatiri, yerelKarsilik } from './hesap'
+import { bankaSatirlari, bedelAdi, belgeNoYaz, belgeToplami, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, kosulSatirlari, kurusYaz, miktarYaz, tarihYaz, toplamSatirlari, tutarYaz, vergiSatiri, yerelKarsilik, yuzdeYaz, yerelSec } from './hesap'
 import { belgeM, type BelgeAnahtar, type BelgeM, type BelgeMetni } from './metin'
 import { BilgiSeridi, Blok, BolumBasligi, ImzaCizgisi, KalemTablosu, KosulListesi, ToplamBlogu } from './parcalar'
 import type { BelgeAlicisi, BelgeKalemi, BelgeSaticisi, Kosul } from './tipler'
@@ -93,8 +93,9 @@ export function teklifOrtak(v: TeklifVeri, M: BelgeM, yerel: string) {
   }
 }
 
-export function TeklifV3({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: TeklifProps<TeklifVeri>) {
+export function TeklifV3({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: TeklifProps<TeklifVeri>) {
   const M = belgeM(metin)
+  const yerel = yerelSec(dil, verilenYerel)
   const { rev, sinif, T, no, durumMetni, genel, kosullar, imzaAd } = teklifOrtak(v, M, yerel)
   const al = v.alici
   const bagli = (v.bagliBelgeler ?? []).map((b) => b.tur + ' ' + b.no).join(' · ')
@@ -178,8 +179,8 @@ export function TeklifV3({ veri: v, metin, dil = 'tr', yerel = 'tr-TR' }: Teklif
               </React.Fragment>,
               miktarYaz(k.miktar, k.birim, yerel),
               fiyatsiz ? '–' : fiyatYaz(k.fiyat, yerel),
-              fiyatsiz ? '–' : iskontoYaz(k.isk),
-              '%' + k.kdv,
+              fiyatsiz ? '–' : iskontoYaz(k.isk, yerel),
+              yuzdeYaz(k.kdv, yerel),
               fiyatsiz ? bedelAdi(k.bedel!, M) : kalemNetYaz(k, yerel),
             ],
           }
