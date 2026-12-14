@@ -168,6 +168,9 @@ export function kosulSatirlari(kosullar: readonly Kosul[] | undefined, M: BelgeM
     })
 }
 
+/** Kartlı ödeme mi: ödeme metninde "kart" sözcüğü ("Kartal Şubesi" sayılmaz). */
+export const kartliMi = (odeme: string | undefined): boolean => /(^|[^\p{L}])(kart([ıiI]\p{L}*|la)?|card)([^\p{L}]|$)/iu.test(odeme ?? '')
+
 /** Belgenin para birimindeki hesaplar (para verilmeyen hesap her belgede görünür). */
 export function bankaSatirlari(banka: readonly BankaHesabi[] | undefined, para: string): string[] {
   return (banka ?? [])

@@ -100,9 +100,10 @@ export function KalemTablosu({ kolonlar, satirlar, ustBaslik, sik, bosSatir }: {
   )
 }
 
-export function ToplamBlogu({ satirlar, genelAd, genel, yerel, not, genis }: { satirlar: ToplamSatiri[]; genelAd: string; genel: string; yerel?: ToplamSatiri; not?: string; genis?: boolean }) {
+export function ToplamBlogu({ satirlar, genelAd, genel, yerel, not, genis, sol }: { satirlar: ToplamSatiri[]; genelAd: string; genel: string; yerel?: ToplamSatiri; not?: string; genis?: boolean; sol?: React.ReactNode }) {
   return (
-    <div className="vh-bc-toplam">
+    <div className={'vh-bc-toplam' + (sol ? ' vh-bc-toplam-iki' : '')}>
+      {sol ? <div className="vh-bc-toplam-sol">{sol}</div> : null}
       <div className={'vh-bc-toplam-kutu' + (genis ? ' vh-bc-toplam-genis' : '')}>
         {satirlar.map((t) => (
           <div key={t.ad} className="vh-bc-toplam-satir">

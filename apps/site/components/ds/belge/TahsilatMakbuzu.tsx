@@ -3,8 +3,9 @@ import React from 'react'
 import type { Sayisal } from '@/lib/alan/belge'
 import { BelgeBaslik, BelgeKunye } from './BelgeKabugu'
 import { BelgeSayfa } from './BelgeSayfa'
-import { EKSIK, kisaTarihYaz, kurusOku, kurusYaz, tarihYaz, tutarYaz, vergiSatiri, yaziylaTutar, yerelSec } from './hesap'
-import { belgeM, type BelgeAnahtar, type BelgeM, type BelgeMetni } from './metin'
+import { kisaTarihYaz, kurusOku, kurusYaz, tarihYaz, tutarYaz, vergiSatiri, yerelSec } from './hesap'
+import { belgeM, type BelgeAnahtar, type BelgeMetni } from './metin'
+import { yaziCumlesi } from './yazi'
 import { BilgiSeridi, Blok, BolumBasligi, ImzaKutulari, KalemTablosu } from './parcalar'
 import type { BelgeAlicisi, BelgeSaticisi } from './tipler'
 
@@ -44,28 +45,11 @@ const SEKIL: Record<OdemeSekli, BelgeAnahtar> = {
   cek: 'bg.th-sekil-cek',
   senet: 'bg.th-sekil-senet',
 }
-const PARA: ReadonlyMap<string, readonly [BelgeAnahtar, BelgeAnahtar]> = new Map([
-  ['TRY', ['bg.th-birim-TRY', 'bg.th-alt-birim-TRY']],
-  ['USD', ['bg.th-birim-USD', 'bg.th-alt-birim-USD']],
-  ['EUR', ['bg.th-birim-EUR', 'bg.th-alt-birim-EUR']],
-])
 const TUR: ReadonlyMap<string, BelgeAnahtar> = new Map([
   ['fatura', 'bg.th-tur-fatura'],
   ['alis', 'bg.th-tur-alis'],
   ['iade_fatura', 'bg.th-tur-iade'],
 ])
-
-/** Kaynaktaki yazım: bitişik küçük harf, baş harf büyük; kuruş sıfırsa "sıfır kuruş". Yalnız Türkçe. */
-function yaziCumlesi(k: number, para: string, M: BelgeM): string {
-  if (!Number.isFinite(k)) return EKSIK
-  const { lira, kurus } = yaziylaTutar(k)
-  const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR')
-  const adlar = PARA.get(para)
-  const birim = adlar ? M(adlar[0]) : para
-  const alt = adlar ? M(adlar[1]) : ''
-  const s = kucuk(lira) + ' ' + birim + ', ' + (kurus ? kucuk(kurus) : M('bg.th-sifir')) + ' ' + alt
-  return s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1).trimEnd() + '.'
-}
 
 export function TahsilatMakbuzu({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: TahsilatMakbuzuProps) {
   const M = belgeM(metin)

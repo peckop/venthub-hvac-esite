@@ -57,6 +57,16 @@ export const BELGE_ANAHTARLARI = [
   // Tedarikçi uygunsuzluk raporu
   'bg.ur-baslik', 'bg.ur-alt', 'bg.ur-ref', 'bg.ur-no', 'bg.ur-tarih', 'bg.ur-acan', 'bg.ur-cevap', 'bg.ur-dayanak', 'bg.ur-mk-no', 'bg.ur-irs', 'bg.ur-kalemler', 'bg.ur-kaynak', 'bg.ur-gelen', 'bg.ur-kabul', 'bg.ur-neden', 'bg.ur-nitelik', 'bg.ur-bulgu', 'bg.ur-eylem', 'bg.ur-eylem-metni', 'bg.ur-acan-b', 'bg.ur-ted-cevap', 'bg.ur-ted-ref', 'bg.ur-onlem',
   'bg.ur-tip-eksik', 'bg.ur-tip-hasar', 'bg.ur-tip-yanlis', 'bg.ur-tip-teknik', 'bg.ur-tip-belge', 'bg.ur-tip-ambalaj', 'bg.ur-ey-degistir', 'bg.ur-ey-eksik', 'bg.ur-ey-iade-fatura', 'bg.ur-ey-iade-al', 'bg.ur-ey-belge',
+  // E-fatura görünümü ve önizleme
+  'bg.th-birim-GBP', 'bg.th-alt-birim-GBP',
+  'bg.ef-tip-kagit', 'bg.ef-tip-earsiv', 'bg.ef-tip-temel', 'bg.ef-tip-ticari', 'bg.ef-baslik-kagit', 'bg.ef-baslik-earsiv', 'bg.ef-baslik-efatura',
+  'bg.ef-fatura-no', 'bg.ef-ettn-bekliyor', 'bg.ef-irs-no', 'bg.ef-irs-tarih', 'bg.ef-alici', 'bg.ef-vergi-no', 'bg.ef-yurtdisi', 'bg.ef-vergi-dairesi', 'bg.ef-kalemler', 'bg.ef-aciklama', 'bg.ef-kdv-tutari',
+  'bg.ef-istisna-satiri', 'bg.ef-istisna-eksik', 'bg.ef-tevkifat-satiri', 'bg.ef-ara', 'bg.ef-iskonto', 'bg.ef-matrah', 'bg.ef-vergili', 'bg.ef-tevkifat-toplam', 'bg.ef-yalniz',
+  'bg.ef-notlar', 'bg.ef-sip', 'bg.ef-istisna', 'bg.ef-istisna-not', 'bg.ef-kodsuz', 'bg.ef-tevkifat', 'bg.ef-tevkifat-not', 'bg.ef-koli', 'bg.ef-internet', 'bg.ef-internet-ibare', 'bg.ef-web', 'bg.ef-araci', 'bg.ef-odeme-tarihi', 'bg.ef-tasiyan', 'bg.ef-gonderim', 'bg.ef-ifa', 'bg.ef-belge-kagit', 'bg.ef-belge-earsiv', 'bg.ef-belge-efatura',
+  'bg.ef-iade', 'bg.ef-iade-ad', 'bg.ef-iade-adres', 'bg.ef-iade-imza', 'bg.ef-iade-cinsi', 'bg.ef-iade-miktar', 'bg.ef-iade-fiyat', 'bg.ef-iade-tutar',
+  'bg.ef-ist-301', 'bg.ef-ist-302', 'bg.ef-ist-350', 'bg.ef-ist-351',
+  'bg.ef-tvk-601', 'bg.ef-tvk-602', 'bg.ef-tvk-603', 'bg.ef-tvk-612', 'bg.ef-tvk-613', 'bg.ef-tvk-614', 'bg.ef-tvk-615', 'bg.ef-tvk-624', 'bg.ef-tvk-625', 'bg.ef-tvk-626', 'bg.ef-tvk-627',
+  'bg.on-kayit-yok', 'bg.on-tur-yok', 'bg.on-veri-bozuk', 'bg.on-geri', 'bg.on-filigran', 'bg.on-not-bagsiz', 'bg.on-not-esitlenmedi',
   // Fiyat listesi
   'bg.fl-baslik', 'bg.fl-ref', 'bg.fl-ref-numarasiz', 'bg.fl-bayi', 'bg.fl-cari', 'bg.fl-no', 'bg.fl-grup', 'bg.fl-kapsam', 'bg.fl-kapsam-tum', 'bg.fl-fiyatlar',
   'bg.fl-kdv-dahil', 'bg.fl-kdv-haric', 'bg.fl-gecerlilik', 'bg.fl-kur', 'bg.fl-ozet', 'bg.fl-urunler', 'bg.fl-liste-fiyati', 'bg.fl-bayi-fiyati', 'bg.fl-adet', 'bg.fl-not',

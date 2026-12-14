@@ -149,6 +149,29 @@
 .vh-bc .vh-bc-kare-bos { border: 1px solid hsl(var(--border-hairline)); font-family: var(--font-mono); font-size: 13.33px; line-height: 1.3; text-align: center; color: hsl(var(--text-body)); }
 .vh-bc .vh-bc-kutucuk.vh-bc-kutucuk-isaret { display: flex; align-items: center; justify-content: center; width: 13px; height: 13px; font-size: 12px; line-height: 1; font-weight: 700; color: hsl(var(--primary-navy)); }
 
+/* E-fatura */
+.vh-bc .vh-bc-alici-izgara { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 8px 32px; font-size: 14px; line-height: 1.5; }
+.vh-bc .vh-bc-toplam.vh-bc-toplam-iki { justify-content: space-between; align-items: flex-start; gap: 32px; }
+.vh-bc .vh-bc-toplam-sol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 6px; text-wrap: pretty; }
+.vh-bc .vh-bc-toplam-iki .vh-bc-toplam-kutu.vh-bc-toplam-genis { flex: none; width: 320px; }
+.vh-bc .vh-bc-iade-tablo { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); font-size: 13.4px; line-height: 1.55; }
+.vh-bc .vh-bc-iade-baslik { padding: 6px; border-bottom: 1px solid hsl(var(--border-hairline)); font-weight: 600; text-align: right; }
+.vh-bc .vh-bc-iade-baslik:first-child { text-align: left; }
+.vh-bc .vh-bc-iade-bos { min-height: 28px; border-bottom: 1px solid hsl(var(--border-hairline)); }
+
+/* Önizleme sarmalayıcısı (BelgeOnizle) */
+.vh-bc-onizle { font-family: var(--font-sans); }
+.vh-bc-onizle .vh-bc-yok { margin: 0; padding: var(--bosluk-24); font-size: var(--size-body); color: hsl(var(--text-body)); }
+.vh-bc-onizle .vh-bc-geri { display: flex; padding: var(--bosluk-8) var(--bosluk-24); }
+.vh-bc-onizle .vh-bc-geri button { min-height: var(--hedef-min); padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--size-body-small); font-weight: 600; color: hsl(var(--primary-navy)); }
+.vh-bc-onizle .vh-bc-taslak-not { margin: 0; padding: var(--bosluk-8) var(--bosluk-24); font-size: var(--size-body-small); font-weight: 600; color: hsl(var(--status-danger)); }
+.vh-bc-onizle .vh-bc-filigran { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none; }
+.vh-bc-onizle .vh-bc-filigran span { transform: rotate(-30deg); white-space: nowrap; font-size: calc(var(--size-display, 48px) * 2.5); font-weight: 800; letter-spacing: 0.12em; color: hsl(var(--status-danger)); opacity: 0.16; }
+@media print {
+  .vh-bc-onizle .vh-bc-geri, .vh-bc-onizle .vh-bc-taslak-not { display: none; }
+  .vh-bc-onizle .vh-bc-kagit, .vh-bc-onizle .pt-sayfa { zoom: 1 !important; }
+}
+
 @media print {
   .vh-bc { orphans: 3; widows: 3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .vh-bc .vh-bc-kagit { width: auto; margin: 0; padding: 0 var(--vh-bc-kenar); box-shadow: none; border-radius: 0; }
