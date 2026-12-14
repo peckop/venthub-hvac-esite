@@ -169,11 +169,13 @@ export function BelgeOnizle(p: BelgeOnizleProps) {
   React.useEffect(() => {
     if (!yazdir || !hazir || yazdirildi.current) return undefined
     const t = setTimeout(() => {
+      // Belge hata sınırına düştüyse hata sayfası yazdırılmaz; düzgün veri gelince yeniden denenir.
+      if (kap.current?.querySelector('[data-belge-hata]')) return
       yazdirildi.current = true
       window.print()
     }, 1500)
     return () => clearTimeout(t)
-  }, [yazdir, hazir])
+  }, [yazdir, hazir, icerik?.tur, icerik?.veri])
 
   // Gömmede veri henüz gelmemişse sayfa boş bekler.
   const yokMetni = !icerik ? (gom ? '' : M('bg.on-kayit-yok')) : !nesne ? M('bg.on-kayit-yok') : M('bg.on-tur-yok')
@@ -196,7 +198,7 @@ export function BelgeOnizle(p: BelgeOnizleProps) {
         </div>
       ) : null}
       {belge ? (
-        <HataSiniri key={icerik!.tur + JSON.stringify(nesne)} mesaj={<p className="vh-bc-yok">{M('bg.on-veri-bozuk')}</p>}>
+        <HataSiniri key={icerik!.tur + JSON.stringify(nesne)} mesaj={<p className="vh-bc-yok" data-belge-hata="">{M('bg.on-veri-bozuk')}</p>}>
           {belge}
         </HataSiniri>
       ) : yokMetni ? (

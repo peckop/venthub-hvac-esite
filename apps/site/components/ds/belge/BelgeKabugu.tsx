@@ -7,10 +7,7 @@ import { guvenliAdres } from '../listing/guvenliAdres'
 import type { BelgeM } from './metin'
 import type { BelgeSaticisi } from './tipler'
 import { vergiSatiri } from './hesap'
-import isaretDosyasi from './varlik/venthub-isaret-tamrenk.svg'
-
-/** next derlemesi `{ src }`, vite testi dizgi verir. */
-const VARSAYILAN_ISARET: string = typeof isaretDosyasi === 'string' ? isaretDosyasi : (isaretDosyasi as { src: string }).src
+import { ISARET_TAMRENK as VARSAYILAN_ISARET } from './varlik/isaret'
 
 export function eksikKunye(st: BelgeSaticisi): Array<'unvan' | 'adres' | 'vkn' | 'vergiDairesi' | 'mersis'> {
   const dolu = (x: string | undefined) => !!x?.trim()

@@ -8,9 +8,8 @@ import { bedelAdi, fiyatYaz, iskontoYaz, kalemNetYaz, kalemNotu, miktarYaz, tari
 import { belgeM } from './metin'
 import type { BelgeAnahtar } from './metin'
 import { teklifOrtak, type TeklifProps, type TeklifVeri } from './TeklifV3'
-import isaretDosyasi from './varlik/venthub-isaret-lacivert.svg'
+import { ISARET_LACIVERT as VARSAYILAN_ISARET } from './varlik/isaret'
 
-const VARSAYILAN_ISARET: string = typeof isaretDosyasi === 'string' ? isaretDosyasi : (isaretDosyasi as { src: string }).src
 
 export interface TeklifV4Veri extends TeklifVeri {
   dogrulamaKodu?: string

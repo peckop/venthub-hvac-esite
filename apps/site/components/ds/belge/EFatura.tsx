@@ -94,12 +94,14 @@ const TEVKIFAT: ReadonlyMap<string, BelgeAnahtar> = new Map(
   (['601', '602', '603', '612', '613', '614', '615', '624', '625', '626', '627'] as const).map((k) => [k, `bg.ef-tvk-${k}`] as const),
 )
 
-/** "7/10" → 0,7; boş 0; okunamayan NaN. */
-function oranOku(x: string | number | undefined): number {
-  if (x == null || x === '') return 0
-  const [pay, payda] = String(x).split('/').map(Number)
-  if (payda === undefined) return Number(x)
-  return payda ? (pay ?? NaN) / payda : NaN
+/** "7/10" ya da ondalık ("0,7") → 0,7; boşsa `undefined`; okunamayan ya da 0..1 dışı NaN (toplamlar tire olur). */
+function oranOku(x: string | number | undefined): number | undefined {
+  const metin = String(x ?? '').trim()
+  if (!metin) return undefined
+  const parcalar = metin.split('/').map((p) => (p.trim() ? Number(p.trim().replace(',', '.')) : NaN))
+  const [pay = NaN, payda = 1] = parcalar
+  const oran = parcalar.length > 2 ? NaN : pay / payda
+  return oran >= 0 && oran <= 1 ? oran : NaN
 }
 
 const istisnaMetni = (k: FaturaKalemi, M: BelgeM): string => {
@@ -129,7 +131,7 @@ function toplamlariBul(v: EFaturaVeri, kalemler: readonly BelgeKalemi[]): Toplam
       ara,
       iskonto,
       net: ara - iskonto,
-      kdv: t.kdv.map((k) => ({ oran: String(k.oran), tutar: kurusOku(k.tutar) })),
+      kdv: (t.kdv || []).map((k) => ({ oran: String(k.oran), tutar: kurusOku(k.tutar) })),
       tevkifat: kurusOku(t.tevkifat),
       genel: kurusOku(t.genel),
       yerel: t.yerelPara != null && t.yerelPara !== '' ? kurusOku(t.yerelPara) : undefined,
@@ -158,7 +160,11 @@ export function EFatura({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: EFa
   const eBelgeMi = eb.tip !== 'kagit'
   const sv = v.sevk ?? {}
   const tarih = (x: string | undefined) => tarihYaz(x, yerel)
-  const kalemler = v.kalemler.map((k) => ({ ...k, tevkifat: oranOku(k.tevkifatOran) }))
+  // Oran boşsa satırın kendi `tevkifat` alanı korunur.
+  const kalemler = v.kalemler.map((k) => {
+    const oran = oranOku(k.tevkifatOran)
+    return oran === undefined ? k : { ...k, tevkifat: oran }
+  })
   const T = toplamlariBul(v, kalemler)
   const pr = (k: number) => kurusYaz(k, yerel) + (v.para !== 'TRY' && Number.isFinite(k) ? ' ' + v.para : '')
 
@@ -310,7 +316,7 @@ export function EFatura({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: EFa
             { ad: M('bg.ef-matrah'), tutar: pr(T.net) },
             ...T.kdv.map((k) => ({ ad: M('bg.hesaplanan-kdv', { oran: k.oran }), tutar: pr(k.tutar) })),
             { ad: M('bg.ef-vergili'), tutar: pr(T.net + T.kdv.reduce((a, k) => a + k.tutar, 0)) },
-            ...(T.tevkifat ? [{ ad: M('bg.ef-tevkifat-toplam'), tutar: '− ' + pr(T.tevkifat) }] : []),
+            ...(T.tevkifat !== 0 ? [{ ad: M('bg.ef-tevkifat-toplam'), tutar: '− ' + pr(T.tevkifat) }] : []),
           ]}
           genelAd={M('bg.odenecek')}
           genel={pr(T.genel)}

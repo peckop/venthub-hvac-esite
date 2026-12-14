@@ -51,17 +51,20 @@ function durumAnahtari(kalanlar: readonly number[]): 'bg.gr-kismi' | 'bg.gr-tam'
   return kalanlar.some((k) => k > 0) ? 'bg.gr-kismi' : 'bg.gr-tam'
 }
 
+/** Miktarlar üç ondalığa yuvarlanır: 1 - 0,9 - 0,1 sıfırdır (`+ 0`: eksi sıfır basılmaz). */
+const yuvarla = (n: number): number => Math.round(n * 1000) / 1000 + 0
+
 export function MalKabulFisi({ veri: v, metin, dil = 'en', yerel: verilenYerel }: MalKabulFisiProps) {
   const M = belgeM(metin)
   const yerel = yerelSec(dil, verilenYerel)
   const t = v.tedarikci
   // Aşırı kabul veritabanında imkânsızdır; negatif kalan geçersiz veridir ve basılmaz.
   const kalanlar = v.kalemler.map((k) => {
-    const kalan = k.siparis - k.oncekiKabul - k.bu + (k.red ?? 0)
+    const kalan = yuvarla(k.siparis - k.oncekiKabul - k.bu + (k.red ?? 0))
     return kalan < 0 ? NaN : kalan
   })
-  const toplamBu = v.kalemler.reduce((s, k) => s + k.bu, 0)
-  const kabul = v.kalemler.reduce((s, k) => s + k.bu - (k.red ?? 0), 0)
+  const toplamBu = yuvarla(v.kalemler.reduce((s, k) => s + k.bu, 0))
+  const kabul = yuvarla(v.kalemler.reduce((s, k) => s + k.bu - (k.red ?? 0), 0))
   const durum = durumAnahtari(kalanlar)
   const miktar = (n: number) => miktarSayi(n, yerel)
 

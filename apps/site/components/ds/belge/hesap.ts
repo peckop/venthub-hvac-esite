@@ -14,10 +14,16 @@ const sayiMi = (x: Sayisal): boolean => x != null && x !== '' && Number.isFinite
 /** Fiyatlı satırın fiyatı ve miktarı sayı mı (alan kuralı geçersizi sessizce 0 sayar; ekranda saklanmaz). */
 const kalemGecerli = (k: BelgeKalemi): boolean => sayiMi(k.fiyat) && sayiMi(k.miktar)
 
+/** Tevkifat oranı boş ya da 0..1 arası olmalı (alan kuralı okunamayanı sessizce 0, "70"i 70 kat sayar). */
+const tevkifatGecerli = (k: BelgeKalemi): boolean => {
+  const oran = Number(k.tevkifat ?? 0)
+  return oran >= 0 && oran <= 1
+}
+
 /** Toplama giren satırlardan biri geçersizse bütün toplamlar NaN olur (yazımda tire). */
 export function belgeToplami(kalemler: readonly BelgeKalemi[]): BelgeToplami {
   const T = toplam({ satirlar: kalemler })
-  if (kalemler.every((k) => !toplamda(k) || kalemGecerli(k))) return T
+  if (kalemler.every((k) => !toplamda(k) || (kalemGecerli(k) && tevkifatGecerli(k)))) return T
   const kdvOran = Object.fromEntries(Object.keys(T.kdvOran).map((oran) => [oran, NaN]))
   return { brut: NaN, iskonto: NaN, net: NaN, kdv: NaN, tevkifat: NaN, genel: NaN, kdvOran }
 }
@@ -87,7 +93,7 @@ export function toplamSatirlari(
     { ad: M(adlar.ara), tutar: kurusYaz(T.brut, yerel) },
     ...(T.iskonto ? [{ ad: M('bg.iskonto'), tutar: '− ' + kurusYaz(T.iskonto, yerel) }, { ad: M('bg.net'), tutar: kurusYaz(T.net, yerel) }] : []),
     ...oranlar.map((oran) => ({ ad: M(adlar.kdv, { oran }), tutar: kurusYaz(T.kdvOran[oran] ?? 0, yerel) })),
-    ...(T.tevkifat ? [{ ad: M('bg.tevkifat'), tutar: '− ' + kurusYaz(T.tevkifat, yerel) }] : []),
+    ...(T.tevkifat !== 0 ? [{ ad: M('bg.tevkifat'), tutar: '− ' + kurusYaz(T.tevkifat, yerel) }] : []),
   ]
 }
 

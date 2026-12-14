@@ -9,6 +9,7 @@ import { EKSIK, miktarSayi, tarihYaz, vergiSatiri, yerelSec } from './hesap'
 import { KareKod } from './KareKod'
 import { belgeM, type BelgeAnahtar, type BelgeM, type BelgeMetni } from './metin'
 import { BilgiSeridi, Blok, BolumBasligi, ImzaKutulari, KalemTablosu } from './parcalar'
+import { birimAdi } from './satinalma'
 import type { BelgeAlicisi, BelgeSaticisi } from './tipler'
 
 export type TasimaTipi = 'kara' | 'deniz' | 'hava' | 'demir' | 'posta'
@@ -72,7 +73,7 @@ const bagMetni = (bag: SevkIrsaliyesiVeri['bagliBelgeler'], M: BelgeM): string =
 function birimToplamlari(kalemler: readonly SevkKalemi[], M: BelgeM, yerel: string): string {
   const toplam = new Map<string, number>()
   for (const k of kalemler) {
-    const birim = k.birim || M('bg.br-adet')
+    const birim = birimAdi(k.birim, M)
     toplam.set(birim, (toplam.get(birim) ?? 0) + k.miktar)
   }
   return [...toplam].map(([birim, n]) => miktarSayi(n, yerel) + ' ' + birim).join(' · ')
@@ -177,7 +178,7 @@ export function SevkIrsaliyesi({ veri: v, metin, dil = 'tr', yerel: verilenYerel
                   ))}
                 </React.Fragment>,
                 miktarSayi(k.miktar, yerel),
-                k.birim || M('bg.br-adet'),
+                birimAdi(k.birim, M),
               ],
             }
           })}
