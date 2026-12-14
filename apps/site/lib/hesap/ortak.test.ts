@@ -93,6 +93,35 @@ describe('oturumKullanicisi · kimlik İSTEMCİDEN değil oturumdan gelir', () =
     expect(await oturumKullanicisi(firlat.istemci)).toMatchObject({ tur: 'hata', kod: 'ag_hatasi' })
   })
 
+  it('istisna yolu (getUser FIRLATIR): sonuç yalnız ag_hatasi; istisna mesajı, ayrıntısı ve nedeni sonuca ve konsola SIZMAZ', async () => {
+    const firlatanlar: Array<[string, () => Promise<unknown>]> = [
+      ['eşzamansız Error', () => Promise.reject(new Error(SIZINTI))],
+      [
+        'eşzamanlı Error (nedenli)',
+        () => {
+          throw new Error(SIZINTI, { cause: SIZINTI })
+        },
+      ],
+      ['düz dizge', () => Promise.reject(SIZINTI)],
+      ['kodlu nesne', () => Promise.reject({ name: 'AuthRetryableFetchError', message: SIZINTI, code: 'ECONNREFUSED' })],
+    ]
+    const yuzeyler = (['log', 'info', 'warn', 'error', 'debug', 'trace'] as const).map((ad) => vi.spyOn(console, ad).mockImplementation(() => undefined))
+    try {
+      for (const [ad, firlat] of firlatanlar) {
+        const db = sahteVeritabani()
+        db.ham.auth.getUser = firlat
+        const sonuc = await oturumKullanicisi(db.istemci)
+        expect({ ad, sonuc }).toEqual({ ad, sonuc: { tur: 'hata', kod: 'ag_hatasi', sozlukAnahtari: 'hesap.hata.ag' } })
+        // Alan kümesi de sabit: ileride `ayrinti`/`neden` gibi bir alan eklenirse (ve içine istisna konursa) bu test kırılır.
+        expect(Object.keys(sonuc).sort()).toEqual(['kod', 'sozlukAnahtari', 'tur'])
+        for (const parca of ['ayse', 'u-1', 'ECONNREFUSED', '10.0.0.5']) expect({ ad, sizdi: JSON.stringify(sonuc).includes(parca) }).toEqual({ ad, sizdi: false })
+      }
+      for (const y of yuzeyler) expect(y).not.toHaveBeenCalled()
+    } finally {
+      for (const y of yuzeyler) y.mockRestore()
+    }
+  })
+
   it('hiçbir yolda konsola yazmaz (günlük yoluyla kişisel veri sızmasın)', async () => {
     const yuzeyler = (['log', 'info', 'warn', 'error', 'debug'] as const).map((ad) => vi.spyOn(console, ad).mockImplementation(() => undefined))
     try {
