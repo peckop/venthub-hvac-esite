@@ -140,7 +140,10 @@ describe('ustAileGetir', () => {
 })
 
 describe('ustAileSerileri', () => {
-  const LQ = seri({ id: 'a-lq', kod: 'vortice-lineo-quiet', ust_aile_id: 'ua-lineo', sira: 2, slug_tr: 'lq-tr', slug_en: 'lq-en' })
+  // Fikstür iki sıra anahtarını davranışla ayırır: LQ'nun kodu L ile LES arasına düşer (yalnız `kod` sırası
+  // L, LQ, LES verir) ve LES tabloda L'den önce gelir (yalnız `sira` sırası LES, L, LQ verir). Böylece
+  // `.order('sira')` ya da `.order('kod')` tek başına kalkarsa sonuç beklenen sıradan sapar.
+  const LQ = seri({ id: 'a-lq', kod: 'vortice-lineo-akustik', ust_aile_id: 'ua-lineo', sira: 2, slug_tr: 'lq-tr', slug_en: 'lq-en' })
   const L = seri({ id: 'a-l', kod: 'vortice-lineo', ust_aile_id: 'ua-lineo', sira: 1, slug_tr: 'l-tr', slug_en: 'l-en' })
   // Aynı `sira`: ikinci anahtar `kod` kararlı sıra verir.
   const LES = seri({ id: 'a-les', kod: 'vortice-lineo-es', ust_aile_id: 'ua-lineo', sira: 1, slug_tr: 'les-tr', slug_en: 'les-en' })
@@ -148,7 +151,7 @@ describe('ustAileSerileri', () => {
   const LARSIV = seri({ id: 'a-la', kod: 'vortice-lineo-eski', ust_aile_id: 'ua-lineo', sira: 0, durum: 'arsiv' })
   const PUNTO_SERI = seri({ id: 'a-p', kod: 'vortice-punto', ust_aile_id: 'ua-punto', sira: 1 })
   const BAGSIZ = seri({ id: 'a-b', kod: 'avens-bagsiz', ust_aile_id: null, sira: 0 })
-  const tablolar = { katalog_aile: [LQ, PUNTO_SERI, LTASLAK, L, BAGSIZ, LARSIV, LES] }
+  const tablolar = { katalog_aile: [LQ, PUNTO_SERI, LTASLAK, LES, BAGSIZ, LARSIV, L] }
 
   it('yalnız o üst aileye bağlı ve yayındaki serileri verir, sira sonra kod sırasıyla', async () => {
     const { istemci } = sahteVeritabani({ tablolar })
