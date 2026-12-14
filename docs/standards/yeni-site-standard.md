@@ -197,8 +197,10 @@ Durum değiştirmeyen eylemler (`hedef:null`) durum makinesi değil ayrı eylem 
 (K19 plan v2: `stok_adedi` − aktif `stok_rezervasyon` toplamı; ödemesi alınan sipariş, kapora dahil, rezerv doğurur, OPS-727). Vitrin bu değeri
 kendisi hesaplamaz ve sayıyı okumaz: okuma yalnız evet/hayır döndüren ayrı bir "stokta mı" RPC'sinden gelir (K19 plan F12; imzası K19 Adım B'de
 URUN ile yazılır, ALT-301). Kural `vitrin_ayari.stok_gosterimi` değerinden bağımsızdır: `gizle` yalnız stok sayısını gizler, bu davranışı kapatmaz.
-Tazeleme her `stok_hareket` satırında değil yalnız var/yok geçişinde tetiklenir: `katalog_model_stok` AFTER UPDATE, eski ve yeni değerin `> 0`
-sonucu farklıysa (K19 plan v2 §1 madde 7; `rendering-cache-standard.md` §5.2 stok satırı). Kapsam dışı: "gelince haber ver" ve kapora rezervi
+Tazeleme, kullanılabilir stok var/yok geçişinde tetiklenir (K19 Adım B). Yalnız `stok_adedi` geçişine bağlanmaz: rezerv ödemede alınır,
+fiziki çıkış sevkte yazılır, o yüzden son birim rezerve edildiğinde `stok_adedi` değişmez ve vitrin "stokta" göstermeye devam ederdi (ALT-302
+çürütmesi). Hangi tablo ve tetiklerin (`katalog_model_stok`'a ek olarak `stok_rezervasyon`) bu geçişi yakalayacağını Adım B planı belirler
+(`rendering-cache-standard.md` §5.2 stok satırı). Kapsam dışı: "gelince haber ver" ve kapora rezervi
 (kapora rezervi K19 Adım B'de, OPS-727). Prototip (Vitrin-ERP) stoksuz modelde sepeti açık gösterir; kural kazanır, fark Vitrin-ERP'ye iletildi.
 Sahibi URUN (görünüm Tasarım ile: `QuoteRequestButton` ve model satırı); uygulama kaydı URN-194. Numara notu: Y17-Y22 §3, §5 ve §6'da kullanıldığı
 için bu kural Y23'tür.
