@@ -162,6 +162,8 @@ export const HESAP_FATURA_PROFILI_OKUNAN_KOLONLAR = [
   'district',
   'address_line',
   'is_default',
+  // STS-27 güvenlik incelemesi (b): yeni düzenleme formu kayıtlı ülke kodunu gösterir (eski ekran okumaz, yükte 'TR' sabit yazar).
+  'country',
 ] as const
 export const HESAP_FATURA_PROFILI_YAZILAN_KOLONLAR = [
   'user_id',

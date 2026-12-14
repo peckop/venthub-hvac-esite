@@ -175,11 +175,15 @@ export const basari = (data: unknown): SahteYanit => ({ data, error: null, statu
 
 /** Veritabanı hatası; mesaj KİŞİSEL VERİ taşır (sızıntı testleri bunu sonuçta arar). */
 export const SIZINTI_METNI = 'ayse@example.com u-1 ECONNREFUSED 10.0.0.5'
-export const dbHatasi = (code: string, status = 400): SahteYanit => ({
+export const dbHatasi = (code: string, status = 400, mesaj: string = SIZINTI_METNI): SahteYanit => ({
   data: null,
-  error: { message: SIZINTI_METNI, code, details: SIZINTI_METNI },
+  error: { message: mesaj, code, details: SIZINTI_METNI },
   status,
 })
+
+/** PostgREST'in check_violation yanıtı: ileti tablo ve kısıt adı taşır, `details` kişisel veri taşır (SIZINTI_METNI). */
+export const kisitYaniti = (kisitAdi: string): SahteYanit =>
+  dbHatasi('23514', 400, `new row for relation "user_invoice_profiles" violates check constraint "${kisitAdi}"`)
 
 /** Postgrest'in ağ hatasını bildirdiği biçim: durum 0, kodsuz. */
 export const agYaniti = (): SahteYanit => ({ data: null, error: { message: `TypeError: ${SIZINTI_METNI}`, code: '' }, status: 0 })

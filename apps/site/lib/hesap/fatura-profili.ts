@@ -22,7 +22,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Tables, TablesInsert, TablesUpdate } from '@db/database.types'
-import { hata, oturumKullanicisi, secim, sorgula, type HesapSonucu } from './ortak'
+import { hata, LISTE_UST_SINIRI, oturumKullanicisi, secim, sorgula, type HesapSonucu } from './ortak'
 
 export const FATURA_PROFILI_OKUNAN_KOLONLAR = [
   'id',
@@ -36,6 +36,8 @@ export const FATURA_PROFILI_OKUNAN_KOLONLAR = [
   'district',
   'address_line',
   'is_default',
+  // STS-27 güvenlik incelemesi (b): düzenleme formu kayıtlı ülkeyi göstermeli, sessizce 'TR' yazmamalı.
+  'country',
 ] as const
 
 /** INSERT yükünün anahtarları (user_id oturumdan). */
@@ -136,7 +138,8 @@ export async function faturaProfilleriniListele(supabase: SupabaseClient<Databas
       .select(SECIM)
       .eq('user_id', oturum.kullaniciId)
       .order('is_default', { ascending: false })
-      .order('created_at', { ascending: false }),
+      .order('created_at', { ascending: false })
+      .limit(LISTE_UST_SINIRI),
   )
   if (yanit.tur === 'hata') return yanit
   return { tur: 'tamam', profiller: yanit.data ?? [] }

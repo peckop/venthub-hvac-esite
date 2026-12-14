@@ -1,0 +1,125 @@
+import { act, cleanup, render } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import { BelgeOnizle } from './BelgeOnizle'
+import { EFatura, type EFaturaVeri } from './EFatura'
+import { METIN, SATICI } from './ornek.fikstur'
+
+afterEach(cleanup)
+
+const metinsiz = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ')
+const hucreler = (el: Element) => [...el.querySelectorAll('.vh-bc-kalemler tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent))
+const ALICI = { unvan: 'Örnek Alıcı Ltd. Şti.', vergiDairesi: 'Örnek', vkn: '0000000000', adres: 'Örnek adres' }
+
+const FATURA: EFaturaVeri = {
+  no: 'FTR1', tarih: '2026-09-14', vade: '2026-10-14', para: 'TRY', odeme: 'Havale / EFT', satici: { ...SATICI, banka: [{ banka: 'Örnek Bankası', iban: 'TR00', para: 'TRY' }] }, alici: ALICI,
+  eBelge: { tip: 'efatura_ticari', ettn: 'ornek-ettn' },
+  bagliBelgeler: [{ tur: 'irsaliye', no: 'IRS1', tarih: '2026-09-13' }, { tur: 'siparis', no: 'SP1' }],
+  kalemler: [
+    { kod: 'A', ad: 'Hizmet', miktar: 1, birim: 'iş', fiyat: 18500, kdv: 20, tevkifatKod: '603', tevkifatOran: '7/10' },
+    { kod: 'B', ad: 'Parça', miktar: 2, fiyat: 100, kdv: 0 },
+  ],
+}
+
+describe('e-fatura görünümü', () => {
+  it('tevkifat ve sıfır KDV: satır ile toplam tutarlı, yazıyla tutar', () => {
+    const { container } = render(<EFatura veri={FATURA} metin={METIN} />)
+    const s = metinsiz(container)
+    expect(container.querySelector('h1')?.textContent).toBe('e‑Fatura')
+    expect(s).toContain('e-Fatura · ticari · TICARIFATURA · TEVKIFAT')
+    expect(hucreler(container)[0]!.slice(2)).toEqual(['1 iş', '18.500,00', '%20', '3.700,00', '18.500,00'])
+    expect(s).toContain('KDV tevkifatı 603 · 7/10 · Makine')
+    expect(s).toContain('KDV %0 · istisna kodu eksik')
+    expect(s).toContain('Mal hizmet toplam tutarı18.700,00')
+    expect(s).toContain('Vergiler dahil toplam22.400,00')
+    expect(s).toContain('Tevkif edilen KDV− 2.590,00')
+    expect(s).toContain('Ödenecek tutar19.810,00')
+    expect(s).toContain('Ondokuzbinsekizyüzon Türk lirası, sıfır kuruş.')
+    expect(s).toContain('Örnek Bankası · TR00 · TRY')
+    expect(s).toContain('IRS1')
+  })
+
+  it('entegratör toplamı kazanır; yabancı para sonekli ve TL karşılığı; internet satışında iade bölümü', () => {
+    const { container } = render(
+      <EFatura
+        veri={{ ...FATURA, para: 'EUR', kur: 40, odeme: 'Kredi kartı', eBelge: { tip: 'earsiv' }, toplam: { ara: 100, iskonto: 0, kdv: [{ oran: '20', tutar: 20 }], genel: 120, yerelPara: 4800 }, internet: { web: 'https://example.com', iade: true, mal: false, gonderimTarihi: '2026-09-15' } }}
+        metin={METIN}
+      />,
+    )
+    const s = metinsiz(container)
+    expect(s).toContain('Ödenecek tutar120,00 EUR')
+    expect(s).toContain('4.800,00 TRY')
+    expect(s).toContain('Yüzyirmi avro, sıfır sent.')
+    expect(s).toContain('İfa tarihi')
+    expect(s).not.toContain('Taşıyan')
+    expect(s).not.toContain('Örnek Bankası')
+    expect(container.querySelector('[data-iade-bolumu]')).not.toBeNull()
+  })
+
+  it('geçersiz tutar tire; İngilizcede Türkçe yazı yok; kâğıtta ETTN ve kare kod yok', () => {
+    const { container, rerender } = render(<EFatura veri={{ ...FATURA, eBelge: { tip: 'kagit' }, kalemler: [{ ad: 'x', miktar: 1, fiyat: NaN, kdv: 20 }] }} metin={METIN} />)
+    expect(metinsiz(container)).toContain('Ödenecek tutar—')
+    expect(metinsiz(container)).not.toContain('ETTN')
+    expect(container.querySelector('.vh-bc-kare')).toBeNull()
+    rerender(<EFatura veri={FATURA} metin={METIN} dil="en" />)
+    expect(metinsiz(container)).not.toContain('Türk lirası')
+    expect(metinsiz(container)).toContain('19,810.00')
+  })
+
+  it('erişilebilir', async () => {
+    const { container } = render(<EFatura veri={FATURA} metin={METIN} />)
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+const mesaj = (data: unknown, origin = window.location.origin, source: MessageEventSource | null = window.parent) =>
+  act(() => {
+    window.dispatchEvent(new MessageEvent('message', { data, origin, source }))
+  })
+
+describe('belge önizleme', () => {
+  it('veri yoksa ve gömme değilse kayıt yok, bilinmeyen tür ayrı mesaj', () => {
+    const { container, rerender } = render(<BelgeOnizle metin={METIN} />)
+    expect(metinsiz(container)).toContain(METIN['bg.on-kayit-yok'])
+    rerender(<BelgeOnizle metin={METIN} tur="bilinmeyen" veri={{}} />)
+    expect(metinsiz(container)).toContain(METIN['bg.on-tur-yok'])
+  })
+
+  it('türe göre belgeyi basar; taslak filigranı', () => {
+    const { container } = render(<BelgeOnizle metin={METIN} tur="fatura" veri={FATURA} taslak="bagsiz" />)
+    expect(container.querySelector('h1')?.textContent).toBe('e‑Fatura')
+    expect(metinsiz(container)).toContain(METIN['bg.on-filigran'])
+    expect(metinsiz(container)).toContain(METIN['bg.on-not-bagsiz'])
+  })
+
+  it('gömmede hazır bildirir, yalnız üst sayfanın aynı kökenli mesajını alır', () => {
+    const gonder = vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {})
+    const { container } = render(<BelgeOnizle metin={METIN} gom />)
+    expect(gonder).toHaveBeenCalledWith({ tip: 'vh-belge-hazir' }, window.location.origin)
+    mesaj({ tip: 'vh-belge-veri', tur: 'fatura', veri: FATURA }, 'https://example.org')
+    mesaj({ tip: 'vh-belge-veri', tur: 'fatura', veri: FATURA }, window.location.origin, null)
+    expect(container.querySelector('h1')).toBeNull()
+    mesaj({ tip: 'vh-belge-veri', tur: 'fatura', veri: JSON.stringify(FATURA) })
+    expect(container.querySelector('h1')?.textContent).toBe('e‑Fatura')
+    gonder.mockRestore()
+  })
+
+  it('bozuk veri çökmez, tür hatası mesajı basar', () => {
+    const hata = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { container, rerender } = render(<BelgeOnizle metin={METIN} tur="fatura" veri={{}} />)
+    expect(metinsiz(container)).toContain(METIN['bg.on-veri-bozuk'])
+    rerender(<BelgeOnizle metin={METIN} tur="fatura" veri="{bozuk" />)
+    expect(metinsiz(container)).toContain(METIN['bg.on-kayit-yok'])
+    hata.mockRestore()
+  })
+
+  it('yazdir bayrağı bir kez yazdırır', () => {
+    vi.useFakeTimers()
+    const bas = vi.spyOn(window, 'print').mockImplementation(() => {})
+    render(<BelgeOnizle metin={METIN} tur="fatura" veri={FATURA} yazdir />)
+    act(() => void vi.advanceTimersByTime(5000))
+    expect(bas).toHaveBeenCalledTimes(1)
+    bas.mockRestore()
+    vi.useRealTimers()
+  })
+})

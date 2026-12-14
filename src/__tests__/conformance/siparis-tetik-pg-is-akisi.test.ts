@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest'
 
 /**
  * INV-SIPARIS-MONOTON-PG-2 · `siparis-tetik-pg.yml` gerçek-Postgres testlerini GERÇEKTEN zorunlu kipte koşturuyor mu
- * (OPS-221; ALT-155 ile ikinci test dosyası `yetki-davranis-pg.test.ts` de kapsama girdi).
+ * (OPS-221; ALT-155 ile ikinci test dosyası `yetki-davranis-pg.test.ts`, ALT-276 ile üçüncüsü `erp1a-yetki-pg.test.ts` de kapsama girdi).
  *
- * NİÇİN VAR: `siparis-monoton-tetik-pg.test.ts` ve `yetki-davranis-pg.test.ts` adres yokken kendilerini ATLAR. İş akışı
+ * NİÇİN VAR: `siparis-monoton-tetik-pg.test.ts`, `yetki-davranis-pg.test.ts` ve `erp1a-yetki-pg.test.ts` adres yokken kendilerini ATLAR. İş akışı
  * sessizce bozulursa (zorunlu bayrak düşer, servis silinir, yol süzgecinden migration dizini çıkar, adımlardan biri
  * silinir ya da `continue-on-error` ile sessizleşir) normal paket yeşil kalır ve karne P1 kilit (c) ile Y4/Y5-b/K5
  * hiçbir yerde koşmaz. Bu kapı iş akışının bağlarını metinden ölçer; sabotaj kolu her bağ koparıldığında kapının
@@ -19,7 +19,10 @@ const KOK = path.resolve(__dirname, '../../..')
 const YOL = path.join(KOK, '.github/workflows/siparis-tetik-pg.yml')
 const SIPARIS_TEST = 'src/__tests__/conformance/siparis-monoton-tetik-pg.test.ts'
 const YETKI_TEST = 'src/__tests__/conformance/yetki-davranis-pg.test.ts'
-const TESTLER = [SIPARIS_TEST, YETKI_TEST]
+const ERP1A_TEST = 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
+const TESTLER = [SIPARIS_TEST, YETKI_TEST, ERP1A_TEST]
+/** ERP-1a testinin okuduğu betik ve önsöz: değişince test yeniden koşmalı (yol süzgecinde olmak zorunda). */
+const ERP1A_BAGIMLILIKLARI = ['scripts/db/checks/erp1a_yetki.sql', 'supabase/baselines/00_golge_onsoz.sql', 'supabase/baselines/2026-12-09_public_schema.sql']
 
 const kacis = (s: string) => s.replace(/[.]/g, '\\.')
 
@@ -43,8 +46,18 @@ function ihlaller(yml: string): string[] {
     if (!pr.includes(`'${t}'`)) out.push(`pull_request yol suzgecinde test dosyasi yok: ${t}`)
     if (!push.includes(`'${t}'`)) out.push(`push yol suzgecinde test dosyasi yok: ${t}`)
   }
+  for (const b of ERP1A_BAGIMLILIKLARI) {
+    if (!pr.includes(`'${b}'`)) out.push(`pull_request yol suzgecinde ERP-1a bagimliligi yok: ${b}`)
+    if (!push.includes(`'${b}'`)) out.push(`push yol suzgecinde ERP-1a bagimliligi yok: ${b}`)
+  }
   if (!/^permissions:\s*\n\s+contents:\s*read/m.test(yml)) out.push('permissions/contents: read yok')
   if (/continue-on-error:\s*true/.test(yml)) out.push('continue-on-error: true — kirmizi sessizlesir')
+  // Çıkış kodunu yutan ek (`|| true`, `|| :`, `; true`, `|| exit 0`): adım yeşil görünür, test kırmızısı kaybolur.
+  for (const satir of yml.split('\n')) {
+    if (/vitest run/.test(satir) && /(\|\|\s*(true|:|exit\s+0)\b|;\s*(true|exit\s+0)\b)/.test(satir)) {
+      out.push(`cikis kodu yutuluyor (|| true): ${satir.trim()}`)
+    }
+  }
   return out
 }
 
@@ -67,8 +80,17 @@ describe('INV-SIPARIS-MONOTON-PG-2 · iş akışı bağları', () => {
     ['migration yolu push süzgecinden çıkar', (s) => s.replace("branches: [master]\n    paths:\n      - 'supabase/migrations/**'\n", 'branches: [master]\n    paths:\n'), 'push yol suzgecinde migration dizini yok'],
     ['yetki testi pull_request süzgecinden çıkar', (s) => s.replace(`      - '${YETKI_TEST}'\n`, ''), `pull_request yol suzgecinde test dosyasi yok: ${YETKI_TEST}`],
     ['yetki testi push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(YETKI_TEST)}'\\n`), '$1'), `push yol suzgecinde test dosyasi yok: ${YETKI_TEST}`],
+    ['ERP-1a testi yerine başka test koşar', (s) => s.replace(`vitest run ${ERP1A_TEST}`, 'vitest run src/__tests__/conformance/baska.test.ts'), `test dosyasi kosturulmuyor: ${ERP1A_TEST}`],
+    ['ERP-1a testi adımı silinir', (s) => s.replace(/\n      # ERP-1a \(ALT-276\)[\s\S]*$/, '\n'), `test dosyasi kosturulmuyor: ${ERP1A_TEST}`],
+    ['ERP-1a testi pull_request süzgecinden çıkar', (s) => s.replace(`      - '${ERP1A_TEST}'\n`, ''), `pull_request yol suzgecinde test dosyasi yok: ${ERP1A_TEST}`],
+    ['ERP-1a testi push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(ERP1A_TEST)}'\\n`), '$1'), `push yol suzgecinde test dosyasi yok: ${ERP1A_TEST}`],
+    ['ERP-1a gölge betiği pull_request süzgecinden çıkar', (s) => s.replace(`      - '${ERP1A_BAGIMLILIKLARI[0]}'\n`, ''), `pull_request yol suzgecinde ERP-1a bagimliligi yok: ${ERP1A_BAGIMLILIKLARI[0]}`],
+    ['ERP-1a önsözü push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(ERP1A_BAGIMLILIKLARI[1])}'\\n`), '$1'), `push yol suzgecinde ERP-1a bagimliligi yok: ${ERP1A_BAGIMLILIKLARI[1]}`],
     ['izin bloğu silinir', (s) => s.replace(/^permissions:\s*\n\s+contents:\s*read\n/m, ''), 'permissions/contents: read yok'],
     ['yetki adımı sessizleşir', (s) => s.replace('        if: ${{ !cancelled() }}\n', '        continue-on-error: true\n'), 'continue-on-error: true'],
+    ['ERP-1a adımı || true ile sessizleşir', (s) => s.replace(`vitest run ${ERP1A_TEST}`, `vitest run ${ERP1A_TEST} || true`), 'cikis kodu yutuluyor'],
+    ['yetki adımı ; true ile sessizleşir', (s) => s.replace(`vitest run ${YETKI_TEST}`, `vitest run ${YETKI_TEST}; true`), 'cikis kodu yutuluyor'],
+    ['ERP-1a taban dosyası push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(ERP1A_BAGIMLILIKLARI[2] ?? '')}'\\n`), '$1'), `push yol suzgecinde ERP-1a bagimliligi yok: ${ERP1A_BAGIMLILIKLARI[2]}`],
   ]
   for (const [ad, boz, beklenen] of SABOTAJLAR) {
     it(`SABOTAJ: ${ad} → kırmızı`, () => {

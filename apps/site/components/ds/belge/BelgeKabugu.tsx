@@ -7,10 +7,7 @@ import { guvenliAdres } from '../listing/guvenliAdres'
 import type { BelgeM } from './metin'
 import type { BelgeSaticisi } from './tipler'
 import { vergiSatiri } from './hesap'
-import isaretDosyasi from './varlik/venthub-isaret-tamrenk.svg'
-
-/** next derlemesi `{ src }`, vite testi dizgi verir. */
-const VARSAYILAN_ISARET: string = typeof isaretDosyasi === 'string' ? isaretDosyasi : (isaretDosyasi as { src: string }).src
+import { ISARET_TAMRENK as VARSAYILAN_ISARET } from './varlik/isaret'
 
 export function eksikKunye(st: BelgeSaticisi): Array<'unvan' | 'adres' | 'vkn' | 'vergiDairesi' | 'mersis'> {
   const dolu = (x: string | undefined) => !!x?.trim()
@@ -27,10 +24,12 @@ export interface BelgeBaslikProps {
   altBaslik?: string
   /** Satış kipi kapalı belge şeridi (künye eksik şeridinden ayrı). */
   kapali?: boolean
+  /** e-Belgede başlığın altına basılan kare kod. */
+  kareKod?: React.ReactNode
   M: BelgeM
 }
 
-export function BelgeBaslik({ satici: st, baslik, altBaslik, kapali = false, M }: BelgeBaslikProps) {
+export function BelgeBaslik({ satici: st, baslik, altBaslik, kapali = false, kareKod, M }: BelgeBaslikProps) {
   const eksik = eksikKunye(st)
   const marka = st.marka || st.unvan || ''
   const ust = [st.unvan, st.adres, vergiSatiri(st, M), [st.tel, st.eposta].filter(Boolean).join(' · ')].filter((s): s is string => !!s)
@@ -59,6 +58,7 @@ export function BelgeBaslik({ satici: st, baslik, altBaslik, kapali = false, M }
         <div className="vh-bc-baslik-sag">
           <h1>{baslik.replace(/-/g, '‑')}</h1>
           {altBaslik ? <div className="vh-bc-alt-baslik">{altBaslik}</div> : null}
+          {kareKod}
         </div>
       </div>
     </div>
