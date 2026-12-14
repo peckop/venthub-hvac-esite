@@ -1,6 +1,9 @@
 import { cache } from 'react'
 import type { Json } from '@db/database.types'
-import type { Dil } from '@/lib/dil'
+import { DILLER, type Dil } from '@/lib/dil'
+import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
+import { etiket } from '@/lib/tazeleme/etiket'
+import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { supabaseOkumaIstemcisi } from '@/lib/supabase/okuma'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { vitrinFiyatlari, type VitrinFiyati } from './fiyat'
@@ -21,6 +24,7 @@ import {
   ustAileSerileri,
   uygulamaAlanlari,
 } from './index'
+import { katalogOnbellegi, sayfaAdresi } from './onbellek'
 
 /**
  * RSC yükleyicileri (URN-188 D3; CLAUDE.md kural 6: ağaçta tekrarlanabilen Supabase sorguları `React.cache` ile
@@ -28,18 +32,27 @@ import {
  * alıp servise bağlar: katalog için çerezsiz `supabaseOkumaIstemcisi`, fiyat için çerezli `supabaseSunucuIstemcisi`. Bir sayfa ağacında aynı veriyi isteyen N bileşen tek
  * sorgu atar (örnek: breadcrumb ve sayfa gövdesi aynı kategoriyi ister).
  *
+ * İKİ KATMAN (katalog yükleyicileri):
+ *  - DIŞTA `React.cache`: bir render içinde tekilleştirir, render bitince düşer.
+ *  - İÇTE kalıcı veri önbelleği (URN-193, `./onbellek`: `unstable_cache`, etiketli): istekler arası kalır ve webhook'un
+ *    `revalidateTag`ı onu düşürür. Etiketler `etiket.*` kurucularıyla ve `lib/tazeleme/esleme.ts`'in tablo -> etiket
+ *    eşlemesine göre seçilir: bir tabloyu okuyan yükleyici, o tablonun olayının çektiği etiketlerden en az birini taşır
+ *    (kanıt: `yukleyici.tazeleme.test.ts` C). Anahtar ve etiketlerde kiracı ve dil vardır (kural 12).
+ *  - FİYAT BU KATMANA GİRMEZ (aşağıda): oturuma bağlıdır.
+ *
  * Kurallar:
  *  - `React.cache` argümanları `Object.is` ile karşılaştırır: yükleyiciler YALNIZ dizgi argüman alır (nesne her
  *    çağrıda yeni olur ve hiç isabet etmez). Bu yüzden `modelOzellikleriYukle` `teknik` nesnesini bellek anahtarı
  *    yapmaz; bellekli olan `ozellikSozlugunuYukle` sözlüğüdür, çözümleme saf ve ucuzdur.
- *  - Önbellek anahtarında dil: slug dile göre kolon seçtiği için dil argümanı olan yükleyicilerde (`kategoriYukle`,
- *    `aileYukle`, `ustAileYukle`, `modelAdresiyleYukle`) dil anahtarın parçasıdır. Dil bağımsız yükleyiciler (ağaç, liste, sözlük)
- *    iki dilin kolonlarını birlikte getirir; seçimi çizen taraf yapar. Kiracı bilinmez: okuma RLS'te
- *    `jwt_tenant_id()` ile kapsanır (anon için varsayılan kiracı); Faz 2'de kiracı çözülünce argüman olarak eklenir.
- *  - `React.cache` yalnız bir sunucu render'ı içinde önbellekler ve render bitince düşer: kiracılar arası ya da
- *    istekler arası veri taşımaz. Kalıcı veri önbelleği (`unstable_cache`, etiketler, webhook) BU dilimde YOKTUR;
- *    gerektiğinde anahtarına dil ve kiracı girer (kural 12).
- *  - Hata yutulmaz: istemci kurulamazsa ya da sorgu hata verirse yükleyici aynı hatayla reddeder.
+ *  - Dile göre kolon seçen yükleyicilerde (`kategoriYukle`, `aileYukle`, `ustAileYukle`, `modelAdresiyleYukle`) dil argümandır ve
+ *    kalıcı girdi tek dilli ve tek dil etiketlidir. Dil bağımsız yükleyiciler (ağaç, liste, sözlük, kimlikle okuma) iki dilin
+ *    kolonlarını birlikte getirir; kalıcı girdisi iki dilin etiketini birlikte taşır (anahtarda `tr+en`), seçimi çizen taraf yapar.
+ *    Kiracı bilinmez: okuma RLS'te `jwt_tenant_id()` ile kapsanır (anon için varsayılan kiracı); anahtar ve etiket vitrin
+ *    kiracısını (`VITRIN_KIRACI_ID`, plan §2.10) taşır, Faz 2'de kiracı çözülünce argüman olur.
+ *  - Sayfa sahibi tek satır okumaları (`kategoriYukle`, `aileYukle`, `ustAileYukle`, `markaYukle`, `modelAdresiyleYukle`) satırın
+ *    KENDİ sayfa adresinin etiketini taşır (`sayfaAdresi`, webhook ile aynı adres kurucusu). SKU ile okuma (`modelYukle`) adresi
+ *    bilmez: katalog_model olayının her zaman çektiği `liste(urun)` etiketini taşır (fazla tazeler, bayat kalmaz).
+ *  - Hata yutulmaz: istemci kurulamazsa ya da sorgu hata verirse yükleyici aynı hatayla reddeder; hata önbelleğe YAZILMAZ.
  */
 
 /**
@@ -55,44 +68,178 @@ const vitrinOkumaIstemcisi = () => supabaseOkumaIstemcisi()
  */
 const fiyatOkumaIstemcisi = () => supabaseSunucuIstemcisi()
 
-export const kategoriAgaciYukle = cache(async () => kategoriAgaci(vitrinOkumaIstemcisi()))
-
-export const kategoriYukle = cache(async (slug: string, dil: Dil) => kategoriGetir(vitrinOkumaIstemcisi(), slug, dil))
-
-export const markaListesiYukle = cache(async () => markaListesi(vitrinOkumaIstemcisi()))
-
-export const markaYukle = cache(async (slug: string) => markaGetir(vitrinOkumaIstemcisi(), slug))
-
-export const aileYukle = cache(async (slug: string, dil: Dil) => aileGetir(vitrinOkumaIstemcisi(), slug, dil))
-
-export const aileModelleriYukle = cache(async (aileId: string) => aileModelleri(vitrinOkumaIstemcisi(), aileId))
-
-/** Üst aile sayfası (URN-190): slug dile göre kolon seçtiği için dil anahtarın parçasıdır. */
-export const ustAileYukle = cache(async (slug: string, dil: Dil) => ustAileGetir(vitrinOkumaIstemcisi(), slug, dil))
-
-export const ustAileSerileriYukle = cache(async (ustAileId: string) => ustAileSerileri(vitrinOkumaIstemcisi(), ustAileId))
-
-export const modelYukle = cache(async (sku: string) => modelGetir(vitrinOkumaIstemcisi(), sku))
-
-export const modelAdresiyleYukle = cache(async (parca: string, dil: Dil) =>
-  modelAdresiylaGetir(vitrinOkumaIstemcisi(), parca, dil),
+export const kategoriAgaciYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'kategori-agaci',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'kategori')],
+    oku: () => kategoriAgaci(vitrinOkumaIstemcisi()),
+  }),
 )
 
-export const modelGorselleriYukle = cache(async (modelId: string) => modelGorselleri(vitrinOkumaIstemcisi(), modelId))
+export const kategoriYukle = cache(async (slug: string, dil: Dil) =>
+  katalogOnbellegi({
+    ad: 'kategori',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: [dil],
+    girdiler: [slug],
+    etiketler: (kiraciId, d) => [etiket.sayfa(kiraciId, d, sayfaAdresi('kategori', slug, slug, d))],
+    oku: () => kategoriGetir(vitrinOkumaIstemcisi(), slug, dil),
+  }),
+)
 
-export const ozellikSozlugunuYukle = cache(async () => ozellikSozlugu(vitrinOkumaIstemcisi()))
+export const markaListesiYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'marka-listesi',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'marka')],
+    oku: () => markaListesi(vitrinOkumaIstemcisi()),
+  }),
+)
 
-export const uygulamaAlanlariYukle = cache(async () => uygulamaAlanlari(vitrinOkumaIstemcisi()))
+/** Marka slug'ı dilden bağımsızdır (`/tr/markalar/<m>` ↔ `/en/brands/<m>`): iki dilin sayfa etiketini taşır. */
+export const markaYukle = cache(async (slug: string) =>
+  katalogOnbellegi({
+    ad: 'marka',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [slug],
+    etiketler: (kiraciId, dil) => [etiket.sayfa(kiraciId, dil, sayfaAdresi('marka', slug, slug, dil))],
+    oku: () => markaGetir(vitrinOkumaIstemcisi(), slug),
+  }),
+)
 
+export const aileYukle = cache(async (slug: string, dil: Dil) =>
+  katalogOnbellegi({
+    ad: 'aile',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: [dil],
+    girdiler: [slug],
+    etiketler: (kiraciId, d) => [etiket.sayfa(kiraciId, d, sayfaAdresi('aile', slug, slug, d))],
+    oku: () => aileGetir(vitrinOkumaIstemcisi(), slug, dil),
+  }),
+)
+
+/** Serinin model listesi (kart görünümü): model satırlarını listeler, `liste(urun)` etiketini taşır. */
+export const aileModelleriYukle = cache(async (aileId: string) =>
+  katalogOnbellegi({
+    ad: 'aile-modelleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [aileId],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
+    oku: () => aileModelleri(vitrinOkumaIstemcisi(), aileId),
+  }),
+)
+
+/** Üst aile sayfası (URN-190): slug dile göre kolon seçtiği için dil anahtarın parçasıdır. */
+export const ustAileYukle = cache(async (slug: string, dil: Dil) =>
+  katalogOnbellegi({
+    ad: 'ust-aile',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: [dil],
+    girdiler: [slug],
+    etiketler: (kiraciId, d) => [etiket.sayfa(kiraciId, d, sayfaAdresi('aileSayfa', slug, slug, d))],
+    oku: () => ustAileGetir(vitrinOkumaIstemcisi(), slug, dil),
+  }),
+)
+
+/** Üst ailenin serileri: seri (`katalog_aile`) satırlarını listeler, `liste(aile)` etiketini taşır. */
+export const ustAileSerileriYukle = cache(async (ustAileId: string) =>
+  katalogOnbellegi({
+    ad: 'ust-aile-serileri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [ustAileId],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile')],
+    oku: () => ustAileSerileri(vitrinOkumaIstemcisi(), ustAileId),
+  }),
+)
+
+/** SKU ile okuma sayfa adresini bilmez (slug satırdadır): `liste(urun)` etiketini taşır, bkz. dosya başı. */
+export const modelYukle = cache(async (sku: string) =>
+  katalogOnbellegi({
+    ad: 'model',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [sku],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
+    oku: () => modelGetir(vitrinOkumaIstemcisi(), sku),
+  }),
+)
+
+/** Ürün sayfası: adres parçası `<slug>-p-<sku>`; kanonik olmayan parça etiket üretmez ve önbelleksiz okunur (sorgu da atılmaz). */
+export const modelAdresiyleYukle = cache(async (parca: string, dil: Dil) =>
+  katalogOnbellegi({
+    ad: 'model-adresi',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: [dil],
+    girdiler: [parca],
+    etiketler: (kiraciId, d) => {
+      const ayrik = modelAdresiniAyir(parca)
+      if (ayrik === null) throw new Error('kanonik olmayan model adresi')
+      return [etiket.sayfa(kiraciId, d, sayfaAdresi('urun', ayrik.sku, parca, d))]
+    },
+    oku: () => modelAdresiylaGetir(vitrinOkumaIstemcisi(), parca, dil),
+  }),
+)
+
+/** Çocuk okuma: ebeveyn modelin kimliğiyle etiketlenir; kimliksiz geniş etiket de (UUID olmayan FK geniş etiket çeker). */
+export const modelGorselleriYukle = cache(async (modelId: string) =>
+  katalogOnbellegi({
+    ad: 'model-gorselleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [modelId],
+    etiketler: (kiraciId, dil) => [etiket.gorsel(kiraciId, dil, modelId), etiket.gorsel(kiraciId, dil)],
+    oku: () => modelGorselleri(vitrinOkumaIstemcisi(), modelId),
+  }),
+)
+
+export const ozellikSozlugunuYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'ozellik-sozlugu',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.ozellik(kiraciId, dil)],
+    oku: () => ozellikSozlugu(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const uygulamaAlanlariYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'uygulama-alanlari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => uygulamaAlanlari(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/** Serinin uygulama alanları: bağlantı (`katalog_aile_uygulama`) ve alan (`uygulama_alani`) olayları `liste(uygulama)` çeker. */
 export const aileUygulamaAlanlariYukle = cache(async (aileId: string) =>
-  aileUygulamaAlanlari(vitrinOkumaIstemcisi(), aileId),
+  katalogOnbellegi({
+    ad: 'aile-uygulama-alanlari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [aileId],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => aileUygulamaAlanlari(vitrinOkumaIstemcisi(), aileId),
+  }),
 )
 
 /**
  * Fiyat (URN-188 D4). TEK `React.cache` sarmalı, ANAHTARI dizgidir: dizi argümanı `Object.is` ile hiç isabet etmez, bu yüzden
  * kümeyi sıralı ve tekilleştirilmiş, virgülle birleşik bir dizgiye çeviririz (kimlikler UUID'dir, virgül içermez). Sonuç
  * oturuma bağlı olabilir (taslak §2: anon standart liste, oturumlu organizations.tier_level); `React.cache` bir sunucu isteğiyle
- * sınırlıdır ve kullanıcılar arasında taşımaz. `unstable_cache` fiyatta ASLA kullanılmaz.
+ * sınırlıdır ve kullanıcılar arasında taşımaz. `unstable_cache` fiyatta ASLA kullanılmaz (URN-193 sonrası da: kalıcı önbellek
+ * katmanı `./onbellek` bu sarmala girmez; `fiyat` ve `satis-kipi` etiketlerinin tüketicisi yoktur ve bilerek yoktur).
  * Yüzey kuralı çağıranındır: önce `fiyatGosterilirMi(yuzey)` (fiyat.ts); liste, kart ve arama yüzeyleri bu yükleyiciyi çağırmaz.
  */
 const fiyatlariAnahtarlaYukle = cache(async (anahtar: string) => vitrinFiyatlari(await fiyatOkumaIstemcisi(), anahtar.split(',')))

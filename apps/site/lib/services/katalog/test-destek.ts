@@ -1,3 +1,8 @@
+import { createHash } from 'node:crypto'
+// Next'in kendi "başka her şeyden önce içe alınır" dosyası: `AsyncLocalStorage`ı global'e koyar. `next/cache` bu olmadan
+// yüklenince `unstable_cache` render dışında "AsyncLocalStorage accessed in runtime where it is not available" ile düşer.
+// Bu dosya `next/cache`i (onbellek.ts, yukleyici.ts) içe alan modüllerden ÖNCE içe alınmalıdır (testlerde ilk satırlar).
+import 'next/dist/server/node-environment-baseline'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 
@@ -74,6 +79,95 @@ const OKUNABILIR_TABLOLAR: readonly string[] = [
 
 // Vitrinin çağırabildiği RPC'ler: yalnız fiyat yüzeyi (taslak §2). Listeleyen RPC'ler fiyat döndürmez ve vitrin servislerinden çağrılmaz.
 const OKUNABILIR_RPC: readonly string[] = ['vitrin_fiyat']
+
+// ---- Next kalıcı veri önbelleğinin sahtesi (URN-193) --------------------------------------------------------------------
+
+/** `unstable_cache`in kalıcı depoya yazdığı bir girdi: sonuç bir kez yazılır, hata yolunda hiç yazılmaz. */
+export interface OnbellekYazimi {
+  /** Next'in `generateSimpleCacheKey` girdisi: `<kapanış kaynağı>-<keyParts>-<argümanlar>` (anahtar içeriği bu dizgiden okunur). */
+  ham: string
+  etiketler: readonly string[]
+  /** Girdinin saniye cinsinden ömrü (emniyet kemeri). */
+  revalidate: number | undefined
+}
+
+export interface SahteNextOnbellegi {
+  yazimlar: OnbellekYazimi[]
+  /** `incrementalCache.get` çağrı sayısı (isabet ve kaçırma birlikte); önbelleğe hiç sorulmadığını ölçer. */
+  okumaSayisi(): number
+  /** `revalidateTag(t, { expire: 0 })` karşılığı: bu etiketlerden birini taşıyan girdiler düşer; düşen girdi sayısını verir. */
+  gecersizKil(etiketler: readonly string[]): number
+  /** Girdileri, yazım kayıtlarını ve sayaçları boşaltır (her testin başında: kalıcı önbellek testler arasında taşınmaz). */
+  temizle(): void
+  /** `globalThis.__incrementalCache` bağını söker. */
+  sok(): void
+}
+
+interface DepolananGirdi {
+  deger: unknown
+  etiketler: readonly string[]
+}
+
+/**
+ * Next'in `unstable_cache`i render dışında (iş deposu yok) `globalThis.__incrementalCache` üzerinden çalışır; bu sahte o
+ * yüzeyi (anahtar üretimi, `get`, `set`) bellek içi taklit eder. `unstable_cache`in KENDİSİ gerçektir: hata fırlatan okumanın
+ * yazılmadığı, anahtarın argümanlardan kurulduğu ve etiketlerin depoya iletildiği Next'in kodundan gelir, sahteden değil.
+ * Taklit edilmeyen: bayat sunma (`'max'` profili); yalnız anlık düşme (`{ expire: 0 }`) vardır.
+ */
+export function sahteNextOnbellegi(): SahteNextOnbellegi {
+  const depo = new Map<string, DepolananGirdi>()
+  const hamlar = new Map<string, string>()
+  const yazimlar: OnbellekYazimi[] = []
+  let okumalar = 0
+
+  const nesne = {
+    generateSimpleCacheKey(girdi: string): Promise<string> {
+      const anahtar = createHash('sha256').update(girdi).digest('hex')
+      hamlar.set(anahtar, girdi)
+      return Promise.resolve(anahtar)
+    },
+    get(anahtar: string): Promise<{ value: unknown; isStale: boolean } | null> {
+      okumalar += 1
+      const girdi = depo.get(anahtar)
+      return Promise.resolve(girdi === undefined ? null : { value: girdi.deger, isStale: false })
+    },
+    set(anahtar: string, deger: unknown, baglam: { tags?: readonly string[] }): Promise<void> {
+      const etiketler = baglam.tags ?? []
+      depo.set(anahtar, { deger, etiketler })
+      const revalidate =
+        typeof deger === 'object' && deger !== null && 'revalidate' in deger && typeof deger.revalidate === 'number'
+          ? deger.revalidate
+          : undefined
+      yazimlar.push({ ham: hamlar.get(anahtar) ?? '', etiketler, revalidate })
+      return Promise.resolve()
+    },
+  }
+  Reflect.set(globalThis, '__incrementalCache', nesne)
+
+  return {
+    yazimlar,
+    okumaSayisi: () => okumalar,
+    gecersizKil(etiketler) {
+      let dusen = 0
+      for (const [anahtar, girdi] of [...depo]) {
+        if (girdi.etiketler.some((etiket) => etiketler.includes(etiket))) {
+          depo.delete(anahtar)
+          dusen += 1
+        }
+      }
+      return dusen
+    },
+    temizle() {
+      depo.clear()
+      hamlar.clear()
+      yazimlar.length = 0
+      okumalar = 0
+    },
+    sok() {
+      Reflect.deleteProperty(globalThis, '__incrementalCache')
+    },
+  }
+}
 
 interface Sonuc {
   data: SatirVerisi[] | SatirVerisi | null
