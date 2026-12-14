@@ -292,7 +292,7 @@ describe('SettingRow', () => {
       </SettingRow>,
     )
     expect(screen.getByText('Firma adı').tagName).toBe('LABEL')
-    expect(screen.getByRole('alert').textContent).toBe('Boş bırakılamaz')
+    expect(screen.getByText('Boş bırakılamaz').getAttribute('aria-live')).toBe('polite')
     expect((await axe(container)).violations).toEqual([])
   })
 })
@@ -350,7 +350,7 @@ describe('TextField', () => {
     expect(girdi.getAttribute('aria-invalid')).toBeNull()
     fireEvent.blur(girdi)
     expect(girdi.getAttribute('aria-invalid')).toBe('true')
-    expect(screen.getByRole('alert').textContent).toBe('Geçerli e-posta girin')
+    expect(screen.getByText('Geçerli e-posta girin').getAttribute('aria-live')).toBe('polite')
     expect((await axe(container)).violations).toEqual([])
   })
 })
