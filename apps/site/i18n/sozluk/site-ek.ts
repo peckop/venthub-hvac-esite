@@ -33,6 +33,9 @@ export const trEk = {
   'cerez.analitik': 'Analitik',
   'cerez.pazarlama': 'Pazarlama',
   'cerez.taslak-aciklama': 'TASLAK: Mevzuat metni bekleniyor',
+  // Hesabım servisleri (lib/hesap/ortak.ts, STS-28): kullanıcı başına üst sınır (adres 50, fatura profili 20) ya da yazma hız sınırı.
+  'hesap.hata.sinir_asildi':
+    'Kayıt sınırına ulaştınız ya da kısa sürede çok fazla işlem yaptınız. Kullanmadığınız kayıtları silin ya da biraz sonra tekrar deneyin.',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -43,4 +46,6 @@ export const enEk = {
   'cerez.analitik': 'Analytics',
   'cerez.pazarlama': 'Marketing',
   'cerez.taslak-aciklama': 'DRAFT: legal text pending',
+  'hesap.hata.sinir_asildi':
+    'You have reached the record limit or made too many changes in a short time. Delete records you no longer use, or try again shortly.',
 } as const satisfies Readonly<Record<string, string>>

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { KABUK_ANAHTARLARI } from '@/components/kabuk'
+import { HESAP_HATA_ANAHTARLARI } from '@/lib/hesap/ortak'
 import { metaMi } from '../scripts/sozluk-birlestir.mjs'
 import { SITE_EK_CAKISMASI, SITE_EK_PARITESI, sozluk, type SozlukAnahtari } from './index'
 import { DUZELTMELER } from './sozluk/duzeltme'
@@ -60,6 +61,8 @@ const KABUK_PROTOTIPTE = KABUK_SOZLUKTE.filter((anahtar) => !anahtar.startsWith(
 const DS_SHELL_EKTE = ['js.esles-onay', 'js.esles-onayla'] as const
 /** Çerez bandının (components/kabuk/cerez-bandi.tsx) prototipte karşılığı olmayan metinleri (TSR-105 Dalga 1). */
 const CEREZ_EKTE = ['cerez.analitik', 'cerez.pazarlama', 'cerez.taslak-aciklama'] as const
+/** Hesabım servislerinin (lib/hesap/ortak.ts) kullanıcı başına üst sınır hatası metni (STS-28); prototipte karşılığı yok. */
+const HESAP_EKTE = ['hesap.hata.sinir_asildi'] as const
 const CEREZ_BANDI_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/cerez-bandi.tsx')
 const SITESHELL_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/ds/shell/SiteShell.tsx')
 
@@ -127,8 +130,22 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE].sort())
+  })
+
+  it('hesabım üst sınır anahtarı ortak.ts hata tablosunun değeridir, iki dilde dolu ve metin sabit (hem kayıt sınırı hem sıklık sınırı söylenir)', () => {
+    for (const anahtar of HESAP_EKTE) {
+      expect(Object.values(HESAP_HATA_ANAHTARLARI), `ortak.ts ${anahtar}`).toContain(anahtar)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
+    expect(sozluk('tr')['hesap.hata.sinir_asildi']).toBe(
+      'Kayıt sınırına ulaştınız ya da kısa sürede çok fazla işlem yaptınız. Kullanmadığınız kayıtları silin ya da biraz sonra tekrar deneyin.',
+    )
+    expect(sozluk('en')['hesap.hata.sinir_asildi']).toBe(
+      'You have reached the record limit or made too many changes in a short time. Delete records you no longer use, or try again shortly.',
+    )
   })
 
   it('DS kabuğunun eşleşme onayı anahtarları SiteShell.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {

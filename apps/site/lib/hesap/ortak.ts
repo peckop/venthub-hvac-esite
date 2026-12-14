@@ -14,7 +14,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 
-export type HesapHataKodu = 'oturum_yok' | 'yetki_yok' | 'ag_hatasi' | 'veri_hatasi' | 'gecersiz_girdi' | 'bulunamadi'
+export type HesapHataKodu = 'oturum_yok' | 'yetki_yok' | 'ag_hatasi' | 'veri_hatasi' | 'gecersiz_girdi' | 'bulunamadi' | 'sinir_asildi'
 
 /** Hata kodu → kullanıcıya gösterilecek metnin SÖZLÜK ANAHTARI. Metin burada yazılmaz (Dalga 3 / I18N ekler). */
 export const HESAP_HATA_ANAHTARLARI: Record<HesapHataKodu, string> = {
@@ -24,6 +24,7 @@ export const HESAP_HATA_ANAHTARLARI: Record<HesapHataKodu, string> = {
   veri_hatasi: 'hesap.hata.genel',
   gecersiz_girdi: 'hesap.hata.gecersiz_girdi',
   bulunamadi: 'hesap.hata.bulunamadi',
+  sinir_asildi: 'hesap.hata.sinir_asildi',
 }
 
 export type HesapHatasi = { tur: 'hata'; kod: HesapHataKodu; sozlukAnahtari: string }
@@ -46,10 +47,22 @@ export function hata(kod: HesapHataKodu): HesapHatasi {
   return { tur: 'hata', kod, sozlukAnahtari: HESAP_HATA_ANAHTARLARI[kod] }
 }
 
-/** RLS reddi (42501), geçersiz ya da anonim JWT (PGRST301/302) = yetki; durum 0 = istek yanıt almadı = ağ; kalan = veri hatası. */
+/**
+ * Kullanıcı başına üst sınır tetiklerinin SQLSTATE'i (STS-28; migration `hesap_sinir_ve_hiz`: adres 50, fatura profili 20).
+ * Neden P0001 değil: genel `raise exception` kodudur, migration zincirinde 28 yerde kullanılır ve tek başına sınırı ayırt etmez; mesaj önekine
+ * bakmak kırılgandır. Neden PT422: özel kod, hiçbir mevcut anlamla çakışmaz ve PostgREST HTTP 422 verir (eşleme yine de YALNIZ koda
+ * bakar). Kod DB'de tetik fonksiyonlarında `using errcode = 'PT422'` olarak yazılıdır; ikisi birlikte değişir.
+ */
+export const SINIR_ASILDI_SQLSTATE = 'PT422'
+
+/**
+ * RLS reddi (42501), geçersiz ya da anonim JWT (PGRST301/302) = yetki; durum 0 = istek yanıt almadı = ağ; kullanıcı başına üst
+ * sınır tetiği (PT422, STS-28) = sınır aşıldı; kalan = veri hatası.
+ */
 export function veritabaniHatasi(ham: HamHata, durum?: number): HesapHatasi {
   if (durum === 0) return hata('ag_hatasi')
   if (ham.code === '42501' || ham.code === 'PGRST301' || ham.code === 'PGRST302') return hata('yetki_yok')
+  if (ham.code === SINIR_ASILDI_SQLSTATE) return hata('sinir_asildi')
   return hata('veri_hatasi')
 }
 

@@ -273,6 +273,13 @@ describe('faturaProfiliOlustur', () => {
     expect(await faturaProfiliOlustur(sahteVeritabani().istemci, { ...GIRDI_KURUMSAL, company_name: '  ' })).toEqual(HATA('gecersiz_girdi'))
   })
 
+  it('üst sınır tetiği (PT422, STS-28) INSERT\'i reddederse sinir_asildi döner; tek INSERT, varsayılan atamaya geçilmez', async () => {
+    const db = sahteVeritabani({ yanit: sirali(dbHatasi('PT422', 422)) })
+    expect(await faturaProfiliOlustur(db.istemci, { ...GIRDI_BIREYSEL, is_default: true })).toEqual(HATA('sinir_asildi'))
+    expect(db.cagrilar).toHaveLength(1)
+    expect(db.cagrilar[0]?.islem).toBe('insert')
+  })
+
   it('oturum yok, yetki reddi, satır dönmedi, ağ: hata yolları', async () => {
     expect(await faturaProfiliOlustur(sahteVeritabani({ kullanici: null }).istemci, GIRDI_BIREYSEL)).toEqual(HATA('oturum_yok'))
     expect(await faturaProfiliOlustur(sahteVeritabani({ yanit: sirali(dbHatasi('42501', 403)) }).istemci, GIRDI_BIREYSEL)).toEqual(HATA('yetki_yok'))

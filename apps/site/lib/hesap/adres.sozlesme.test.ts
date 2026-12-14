@@ -275,6 +275,13 @@ describe('adresOlustur', () => {
     expect(await adresOlustur(c.istemci, GIRDI)).toEqual(HATA('veri_hatasi'))
   })
 
+  it('üst sınır tetiği (PT422, STS-28) INSERT\'i reddederse sinir_asildi döner; yazma denemesi tek INSERT, varsayılan atamaya geçilmez', async () => {
+    const db = sahteVeritabani({ yanit: sirali(dbHatasi('PT422', 422)) })
+    expect(await adresOlustur(db.istemci, { ...GIRDI, is_default_shipping: true })).toEqual(HATA('sinir_asildi'))
+    expect(db.cagrilar).toHaveLength(1)
+    expect(db.cagrilar[0]?.islem).toBe('insert')
+  })
+
   it('varsayılan atama yarıda hata verirse hata DÖNER (satır yazılmış olsa da başarı gösterilmez)', async () => {
     const db = sahteVeritabani({ yanit: sirali(basari({ ...SATIR, id: 'a-9' }), basari({ id: 'a-9' }), basari(null), dbHatasi('XX000', 500)) })
     expect(await adresOlustur(db.istemci, { ...GIRDI, is_default_shipping: true })).toEqual(HATA('veri_hatasi'))
