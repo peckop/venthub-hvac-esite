@@ -25,7 +25,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 export const KIMLIK_ALANI = {
-  katalog_ozellik: 'anahtar', katalog_marka: 'kod', katalog_kategori: 'kod', katalog_ust_aile: 'kod', katalog_aile: 'kod',
+  katalog_ozellik_grup: 'kod', katalog_ozellik: 'anahtar', katalog_marka: 'kod', katalog_kategori: 'kod', katalog_ust_aile: 'kod', katalog_aile: 'kod',
   katalog_model: 'sku', uygulama_kumesi: 'kod', uygulama_alani: 'kod', uygulama_mahal: 'kod', uygulama_bolumu: 'alan/kod',
 }
 const PARCA = 400
@@ -102,12 +102,16 @@ export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, ka
       const gerekli = new Set(satirlar.flatMap((s) => Object.values(s).filter((v) => v?.$ref).map((v) => v.$ref)))
       const haritalar = new Map()
       for (const t of gerekli) haritalar.set(t, await kapi.kimlikler(t))
+      // katalog_ozellik.grup atıf değil, metin kodlu yabancı anahtardır; kuru koşuda grup henüz yazılmamış olabilir.
+      const canliGrup = !yaz && tablo === 'katalog_ozellik' ? await kapi.kimlikler('katalog_ozellik_grup') : null
       const temiz = []
       const ham = new Map()
       const gecerli = []
       for (const satir of satirlar) {
         const { yeni, eksik, eksikAtif } = atifCoz(satir, (t) => haritalar.get(t))
-        if (!eksik.length) { temiz.push(yeni); ham.set(yeni, satir) }
+        const grupBekliyor = canliGrup && !canliGrup.has(satir.grup) && paketteki.get('katalog_ozellik_grup')?.has(satir.grup)
+        if (grupBekliyor) { oz.sinanmadi++; gecerli.push(satir) }
+        else if (!eksik.length) { temiz.push(yeni); ham.set(yeni, satir) }
         else if (!yaz && eksikAtif.every((e) => paketteki.get(e.tablo)?.has(e.anahtar))) { oz.sinanmadi++; gecerli.push(satir) }
         else { oz.atif_yok++; hatalar.push({ tablo, hatalar: eksik }) }
       }
@@ -158,7 +162,7 @@ function restKapisi(adres, anahtar, kiraci) {
   async function iste(yol, secenek = {}) {
     const r = await fetch(`${adres}/rest/v1/${yol}`, { ...secenek, headers: { ...baslik, ...secenek.headers } })
     const metin = await r.text()
-    if (!r.ok) throw new Error(`${yol.split('?')[0]} ${r.status}: ${metin.slice(0, 300)}`)
+    if (!r.ok) throw new Error(`${yol.split('?')[0]} ${r.status}: ${metin.slice(0, 4000)}`)
     return metin ? JSON.parse(metin) : null
   }
   async function hepsi(yol) {
@@ -210,8 +214,9 @@ async function main() {
   for (const r of sonuc.rapor) console.log(JSON.stringify(r))
   const sinanmadi = sonuc.rapor.reduce((t, r) => t + r.sinanmadi, 0)
   if (sinanmadi) console.log(`SINANMADI ${sinanmadi} satır: üst kaydı yalnız pakette, canlıda önizlenemedi (tam doğrulama gölge koşusunda)`)
-  console.log(`${yaz ? 'YAZIM' : 'KURU KOŞU'} · hata ${sonuc.hatalar.length} · ${sonuc.durdu ? `DURDU: ${sonuc.durdu}` : 'tamamlandı'} · günlük ${dosya}`)
-  if (sonuc.durdu) process.exitCode = 1
+  const hatali = sonuc.hatalar.length > izinliHata
+  console.log(`${yaz ? 'YAZIM' : 'KURU KOŞU'} · hata ${sonuc.hatalar.length} · ${sonuc.durdu ? `DURDU: ${sonuc.durdu}` : hatali ? 'HATALI SATIR VAR' : 'tamamlandı'} · günlük ${dosya}`)
+  if (sonuc.durdu || hatali) process.exitCode = 1
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

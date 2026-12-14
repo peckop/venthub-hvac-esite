@@ -98,4 +98,16 @@ describe('katalog M2 canlı yükleme (KTL-148)', () => {
     expect(devamEngeli([{ sku: 'S1', durum: 'yayinda' }], modeller, true)).toContain('reddedildi')
     expect(devamEngeli([{ sku: 'S2', durum: 'taslak' }], modeller, true)).toContain('reddedildi')
   })
+
+  it('kuru koşu grubu yalnız pakette olan özelliği hata saymaz', async () => {
+    const ozellikli = [
+      { tablo: 'katalog_ozellik_grup', satirlar: [{ kod: 'g' }] },
+      { tablo: 'katalog_ozellik', satirlar: [{ anahtar: 'o', grup: 'g' }] },
+      { tablo: 'katalog_ozellik_deger', satirlar: [{ kod: 'd', ozellik_id: { $ref: 'katalog_ozellik', anahtar: ['o'] } }] },
+    ]
+    const kapi = { ...sahte(), kimlikler: async () => new Map<string, string>() }
+    const s = await paketiYukle(ozellikli, kapi)
+    expect(s.hatalar).toEqual([])
+    expect(s.rapor.map((r) => r.sinanmadi)).toEqual([0, 1, 1])
+  })
 })
