@@ -22,6 +22,7 @@ import {
   type OdemeIstegiGirdisi,
   type OdemeIstegiSonucu,
   type OdemeSonucDurumu,
+  type YasalOnaylar,
 } from './odeme-istegi'
 
 /**
@@ -150,12 +151,66 @@ describe('odemeIstegiKur · değerler elle çözülmüş örnekle', () => {
     })
   })
 
-  it('pazarlama onayı verilirse damgalanır; verilmemiş zorunlu onay accepted:false olarak yazılır', () => {
+  it('pazarlama onayı verilirse damgalanır; zorunlu onaylar accepted:true yazılır', () => {
     const govde = govdeAl(
-      kur({ yasalOnaylar: { kvkk: true, mesafeliSatis: false, onBilgilendirme: true, siparisOnayi: true, pazarlama: true } }),
+      kur({ yasalOnaylar: { kvkk: true, mesafeliSatis: true, onBilgilendirme: true, siparisOnayi: true, pazarlama: true } }),
     )
     expect(govde.legalConsents.marketing).toEqual({ accepted: true, ts: DAMGA })
-    expect(govde.legalConsents.distanceSales.accepted).toBe(false)
+    expect(govde.legalConsents.distanceSales).toEqual({ accepted: true, ts: DAMGA })
+  })
+
+  it('pazarlama izni zorunlu değil: verilmezse istek yine kurulur ve marketing accepted:false, ts:null', () => {
+    const govde = govdeAl(kur({ yasalOnaylar: { kvkk: true, mesafeliSatis: true, onBilgilendirme: true, siparisOnayi: true } }))
+    expect(govde.legalConsents.marketing).toEqual({ accepted: false, ts: null })
+  })
+})
+
+describe('odemeIstegiKur · zorunlu yasal onaylar (OPS-715, STS-26): eksikse istek KURULMAZ', () => {
+  const TAM: YasalOnaylar = { kvkk: true, mesafeliSatis: true, onBilgilendirme: true, siparisOnayi: true }
+
+  it.each<[keyof YasalOnaylar, string]>([
+    ['kvkk', 'kvkk'],
+    ['mesafeliSatis', 'mesafeliSatis'],
+    ['onBilgilendirme', 'onBilgilendirme'],
+    ['siparisOnayi', 'siparisOnayi'],
+  ])('%s false ise LEGAL_CONSENT_MISSING ve eksik listesinde yalnız o onay', (alan, beklenen) => {
+    expect(kur({ yasalOnaylar: { ...TAM, [alan]: false } })).toEqual({
+      tur: 'hata',
+      kod: 'LEGAL_CONSENT_MISSING',
+      sozlukAnahtari: 'odeme.hata.yasal_onay_eksik',
+      eksikOnaylar: [beklenen],
+    })
+  })
+
+  it('birden çok eksik onay sabit sırayla listelenir', () => {
+    expect(kur({ yasalOnaylar: { kvkk: false, mesafeliSatis: true, onBilgilendirme: false, siparisOnayi: false } })).toEqual({
+      tur: 'hata',
+      kod: 'LEGAL_CONSENT_MISSING',
+      sozlukAnahtari: 'odeme.hata.yasal_onay_eksik',
+      eksikOnaylar: ['kvkk', 'onBilgilendirme', 'siparisOnayi'],
+    })
+  })
+
+  it('YALNIZ boolean true onay sayılır: "true" dizgesi, 1, undefined ve null eksiktir', () => {
+    const bozuk = { ...TAM, kvkk: 'true', mesafeliSatis: 1, onBilgilendirme: undefined, siparisOnayi: null } as unknown as YasalOnaylar
+    const sonuc = kur({ yasalOnaylar: bozuk })
+    expect(sonuc).toEqual({
+      tur: 'hata',
+      kod: 'LEGAL_CONSENT_MISSING',
+      sozlukAnahtari: 'odeme.hata.yasal_onay_eksik',
+      eksikOnaylar: ['kvkk', 'mesafeliSatis', 'onBilgilendirme', 'siparisOnayi'],
+    })
+  })
+
+  it('pazarlama izninin eksikliği reddetmez', () => {
+    expect(kur({ yasalOnaylar: { ...TAM, pazarlama: false } }).tur).toBe('hazir')
+  })
+
+  it('satış kipi kapalıysa önce kip kararı döner (onay denetimi kipten sonra)', () => {
+    expect(kur({ kip: { acik: false, neden: 'anahtar-kapali' }, yasalOnaylar: { ...TAM, kvkk: false } })).toEqual({
+      tur: 'kapali',
+      neden: 'anahtar-kapali',
+    })
   })
 
   it('fatura adresi ayrıysa ve eşitleme kapalıysa fatura adresi kullanılır', () => {
@@ -436,6 +491,7 @@ describe('ODEME_HATA_ANAHTARLARI · sözlük anahtarları elle sabit (tablo kend
       CART_EMPTY: 'odeme.hata.sepet_bos',
       AMOUNT_INVALID: 'odeme.hata.tutar_gecersiz',
       ITEM_QUANTITY_INVALID: 'odeme.hata.adet_gecersiz',
+      LEGAL_CONSENT_MISSING: 'odeme.hata.yasal_onay_eksik',
     })
   })
 })

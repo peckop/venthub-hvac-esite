@@ -38,6 +38,7 @@ export type OdemeHataKodu =
   | 'CART_EMPTY'
   | 'AMOUNT_INVALID'
   | 'ITEM_QUANTITY_INVALID'
+  | 'LEGAL_CONSENT_MISSING'
 
 /** Hata kodu → kullanıcıya gösterilecek metnin SÖZLÜK ANAHTARI. Metin burada yazılmaz (Dalga 3 / I18N ekler). */
 export const ODEME_HATA_ANAHTARLARI: Record<OdemeHataKodu, string> = {
@@ -46,7 +47,15 @@ export const ODEME_HATA_ANAHTARLARI: Record<OdemeHataKodu, string> = {
   CART_EMPTY: 'odeme.hata.sepet_bos',
   AMOUNT_INVALID: 'odeme.hata.tutar_gecersiz',
   ITEM_QUANTITY_INVALID: 'odeme.hata.adet_gecersiz',
+  LEGAL_CONSENT_MISSING: 'odeme.hata.yasal_onay_eksik',
 }
+
+/**
+ * Ödemeden önce ZORUNLU yasal onaylar, sabit sırayla (OPS-715, Recep onayı 14 Aralık: eksikse istek kurulmaz).
+ * Pazarlama izni zorunlu değildir ve listede yoktur.
+ */
+export const ZORUNLU_YASAL_ONAYLAR = ['kvkk', 'mesafeliSatis', 'onBilgilendirme', 'siparisOnayi'] as const
+export type ZorunluYasalOnay = (typeof ZORUNLU_YASAL_ONAYLAR)[number]
 
 export type FaturaTuru = 'individual' | 'corporate'
 
@@ -154,7 +163,8 @@ export type OdemeIstegiSonucu =
   | { tur: 'hazir'; govde: OdemeIstegiGovdesi }
   | { tur: 'kapali'; neden: 'anahtar-kapali' }
   | { tur: 'kapali'; neden: 'satici-bilgisi-eksik'; eksikAlanlar: string[] }
-  | { tur: 'hata'; kod: OdemeHataKodu; sozlukAnahtari: string; urunIdleri?: string[] }
+  | { tur: 'hata'; kod: Exclude<OdemeHataKodu, 'LEGAL_CONSENT_MISSING'>; sozlukAnahtari: string; urunIdleri?: string[] }
+  | { tur: 'hata'; kod: 'LEGAL_CONSENT_MISSING'; sozlukAnahtari: string; eksikOnaylar: ZorunluYasalOnay[] }
 
 /** Kuruş toleransı: kargo/ek ücret tutarı BÜYÜTEBİLİR, küçültme yönü tehlikelidir (eski davranış, 1 kuruş pay). */
 const TUTAR_TOLERANSI = 0.01
@@ -168,7 +178,7 @@ function gecerliAdetMi(adet: number): boolean {
   return Number.isInteger(adet) && adet >= 1
 }
 
-function hata(kod: OdemeHataKodu, urunIdleri?: string[]): OdemeIstegiSonucu {
+function hata(kod: Exclude<OdemeHataKodu, 'LEGAL_CONSENT_MISSING'>, urunIdleri?: string[]): OdemeIstegiSonucu {
   const temel = { tur: 'hata' as const, kod, sozlukAnahtari: ODEME_HATA_ANAHTARLARI[kod] }
   return urunIdleri === undefined ? temel : { ...temel, urunIdleri }
 }
@@ -199,6 +209,17 @@ function gorselUrlu(gorselUrl: string | null | undefined): string | null {
 export function odemeIstegiKur(girdi: OdemeIstegiGirdisi): OdemeIstegiSonucu {
   const kapali = kapaliSonuc(girdi.kip)
   if (kapali) return kapali
+
+  // YALNIZ boolean true onay sayılır ("true" dizgesi, 1, undefined, null eksiktir); eksikse ağa gidecek istek hiç kurulmaz.
+  const eksikOnaylar = ZORUNLU_YASAL_ONAYLAR.filter((alan) => girdi.yasalOnaylar?.[alan] !== true)
+  if (eksikOnaylar.length > 0) {
+    return {
+      tur: 'hata',
+      kod: 'LEGAL_CONSENT_MISSING',
+      sozlukAnahtari: ODEME_HATA_ANAHTARLARI.LEGAL_CONSENT_MISSING,
+      eksikOnaylar,
+    }
+  }
 
   if (!Number.isFinite(girdi.tutar) || girdi.tutar <= 0) return hata('AMOUNT_INVALID')
   if (girdi.kalemler.length === 0) return hata('CART_EMPTY')
