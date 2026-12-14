@@ -12,7 +12,7 @@ export interface HazirlikBagimliliklari {
 /**
  * Derleme anında katalog hazır mı? Sayfa gövdesi her adres için veritabanından okur. Ortam değişkeni yoksa (CI hızlı işi ve
  * tarayıcı işi değişkensiz derler) ya da katalog tabloları o ortamda okunamıyorsa (imaj işi PR'da canlı değişkenle derler;
- * migration henüz uygulanmamış olabilir) 2634 önceden üretim sayfasının tamamı hata verir ve derleme düşer.
+ * migration henüz uygulanmamış olabilir) 2668 önceden üretim sayfasının tamamı hata verir ve derleme düşer.
  *
  * Bu durumda `false` döner (çağıran boş liste verir, sayfalar üretilmez) ve neden `process.emitWarning` ile derleme
  * çıktısına YAZILIR: hata yutulur ama görünmez kalmaz. Katalog hazırsa `true`; satır eksikliği (yayında olmayan kayıt)

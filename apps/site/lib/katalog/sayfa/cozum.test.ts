@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { hamTohum } from '@/lib/rota/ham-tohum'
-import { sayfaCoz, type AdliSatir, type SayfaYukleyicileri, type UygulamaSatiri } from './cozum'
+import { sayfaCoz, type AdliSatir, type SayfaYukleyicileri, type UstAileSatiri, type UygulamaSatiri } from './cozum'
 
 /**
  * URN-189 D0: adres -> sayfa kararı. Rota tablosu GERÇEKTİR (tohum); yükleyiciler sahtedir ve çağrıları sayılır.
  * Beklenen adresler (kategori, seri, model, uygulama, sığınak, üst aile) ham tohumdan bağımsız okunup sabit tutulur
  * (`tohumAdresi` testi bu sabitlerin tohumda olduğunu ayrıca doğrular).
+ *
+ * URN-190: üst aile (`aileSayfa`) artık çizilir. Üst ailenin adı TEK kolondur (`katalog_ust_aile.ad`: hat adı, ör. Lineo);
+ * dile göre çevrilen `ad_tr`/`ad_en` yoktur, bu yüzden iki dilde de aynı ad gelir.
  */
 const ADRES = {
   kategori: { tr: '/tr/urunler/konut-havalandirma-urunleri', en: '/en/products/residential-ventilation-products' },
@@ -31,19 +34,26 @@ function parcala(adres: string): [dil: 'tr' | 'en', bolum: string, slug: string]
 
 const kategoriYukle = vi.fn<SayfaYukleyicileri['kategori']>()
 const aileYukle = vi.fn<SayfaYukleyicileri['aile']>()
+const ustAileYukle = vi.fn<SayfaYukleyicileri['ustAile']>()
 const modelYukle = vi.fn<SayfaYukleyicileri['model']>()
 const uygulamalarYukle = vi.fn<SayfaYukleyicileri['uygulamalar']>()
 const YUKLEYICILER: SayfaYukleyicileri = {
   kategori: kategoriYukle,
   aile: aileYukle,
+  ustAile: ustAileYukle,
   model: modelYukle,
   uygulamalar: uygulamalarYukle,
 }
 
 const cagrilar = (): number =>
-  kategoriYukle.mock.calls.length + aileYukle.mock.calls.length + modelYukle.mock.calls.length + uygulamalarYukle.mock.calls.length
+  kategoriYukle.mock.calls.length +
+  aileYukle.mock.calls.length +
+  ustAileYukle.mock.calls.length +
+  modelYukle.mock.calls.length +
+  uygulamalarYukle.mock.calls.length
 
 const satir = (ad_tr: string, ad_en: string | null): AdliSatir => ({ ad_tr, ad_en })
+const ustAileSatiri = (ad: string): UstAileSatiri => ({ ad })
 const alan = (ad_tr: string, ad_en: string | null, adres_tr: string | null, adres_en: string | null): UygulamaSatiri => ({
   ad_tr,
   ad_en,
@@ -55,6 +65,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   kategoriYukle.mockResolvedValue(satir('Konut Havalandırma Ürünleri', 'Residential Ventilation Products'))
   aileYukle.mockResolvedValue(satir('Lineo Quiet', 'Lineo Quiet EN'))
+  ustAileYukle.mockResolvedValue(ustAileSatiri('Lineo'))
   modelYukle.mockResolvedValue(satir('Lineo 100 Quiet', 'Lineo 100 Quiet EN'))
   uygulamalarYukle.mockResolvedValue([
     alan('Banyo ve tuvalet', 'Bathroom and toilet', ADRES.uygulama.tr, ADRES.uygulama.en),
@@ -62,12 +73,15 @@ beforeEach(() => {
   ])
 })
 
-describe('sayfaCoz: dört tür, iki dil', () => {
+describe('sayfaCoz: beş tür, iki dil', () => {
   it.each([
     ['kategori', 'tr', 'Konut Havalandırma Ürünleri'],
     ['kategori', 'en', 'Residential Ventilation Products'],
     ['aile', 'tr', 'Lineo Quiet'],
     ['aile', 'en', 'Lineo Quiet EN'],
+    // Üst aile: tek `ad` kolonu iki dilde de aynı hat adını verir (çeviri kolonu yoktur, ödünç alma değildir).
+    ['ustAile', 'tr', 'Lineo'],
+    ['ustAile', 'en', 'Lineo'],
     ['model', 'tr', 'Lineo 100 Quiet'],
     ['model', 'en', 'Lineo 100 Quiet EN'],
     ['uygulama', 'tr', 'Banyo ve tuvalet'],
@@ -75,19 +89,22 @@ describe('sayfaCoz: dört tür, iki dil', () => {
   ] as const)('%s (%s): kayıt DB\'de varsa o dilin adıyla çözülür', async (anahtar, dil, ad) => {
     const [, bolum, slug] = parcala(ADRES[anahtar][dil])
     const sonuc = await sayfaCoz(dil, bolum, slug, YUKLEYICILER)
-    const beklenenTur = { kategori: 'kategori', aile: 'aile', model: 'urun', uygulama: 'uygulama' }[anahtar]
+    const beklenenTur = { kategori: 'kategori', aile: 'aile', ustAile: 'aileSayfa', model: 'urun', uygulama: 'uygulama' }[anahtar]
     expect(sonuc).toMatchObject({ durum: 'var', tur: beklenenTur, ad, adres: ADRES[anahtar][dil], dil })
     if (sonuc.durum !== 'var') throw new Error('beklenmeyen durum')
     // Diğer dilin adresi alternates için taşınır (iki dil de sayfa çiziyorsa ikisi de dolu).
     expect(sonuc.adresler).toEqual({ tr: ADRES[anahtar].tr, en: ADRES[anahtar].en })
   })
 
-  it('yükleyici doğru argümanlarla çağrılır: kategori ve seri slug+dil, model adresin TAM son parçası, uygulama tüm liste', async () => {
+  it('yükleyici doğru argümanlarla çağrılır: kategori, seri ve üst aile slug+dil, model adresin TAM son parçası, uygulama tüm liste', async () => {
     await sayfaCoz('en', 'products', 'residential-ventilation-products', YUKLEYICILER)
     expect(kategoriYukle).toHaveBeenCalledExactlyOnceWith('residential-ventilation-products', 'en')
 
     await sayfaCoz('tr', 'urunler', 'vortice-lineo-quiet-sessiz-kanal-fanlari', YUKLEYICILER)
     expect(aileYukle).toHaveBeenCalledExactlyOnceWith('vortice-lineo-quiet-sessiz-kanal-fanlari', 'tr')
+
+    await sayfaCoz('en', 'products', 'vortice-lineo-range', YUKLEYICILER)
+    expect(ustAileYukle).toHaveBeenCalledExactlyOnceWith('vortice-lineo-range', 'en')
 
     await sayfaCoz('tr', 'urunler', 'vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160', YUKLEYICILER)
     expect(modelYukle).toHaveBeenCalledExactlyOnceWith('vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160', 'tr')
@@ -98,6 +115,38 @@ describe('sayfaCoz: dört tür, iki dil', () => {
     expect(kategoriYukle).toHaveBeenCalledTimes(1)
     expect(aileYukle).toHaveBeenCalledTimes(1)
     expect(modelYukle).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('sayfaCoz: tohumdaki 17 üst aile adresi (iki dilde 34) kayıt döndürür', () => {
+  it('her adres, kayıt DB\'de varsa aileSayfa türüyle çözülür; yükleyiciye (slug, dil) gider ve iki dilin adresi taşınır', async () => {
+    const ham = hamTohum().aileSayfa
+    expect(Object.keys(ham)).toHaveLength(17)
+    ustAileYukle.mockImplementation((slug) => Promise.resolve(ustAileSatiri(`ad:${slug}`)))
+    let kayitli = 0
+    for (const uc of Object.values(ham)) {
+      for (const dil of ['tr', 'en'] as const) {
+        const adres = uc[dil]
+        if (adres === null) throw new Error(`tohumda ${dil} adresi yok`)
+        const [, bolum, slug] = parcala(adres)
+        const sonuc = await sayfaCoz(dil, bolum, slug, YUKLEYICILER)
+        expect(sonuc, adres).toEqual({
+          durum: 'var',
+          tur: 'aileSayfa',
+          dil,
+          ad: `ad:${slug}`,
+          adres,
+          adresler: { tr: uc.tr, en: uc.en },
+        })
+        expect(ustAileYukle).toHaveBeenLastCalledWith(slug, dil)
+        kayitli += 1
+      }
+    }
+    expect(kayitli).toBe(34)
+    expect(ustAileYukle).toHaveBeenCalledTimes(34)
+    // Üst aile adresi başka yükleyiciyi ÇAĞIRMAZ (seri ya da kategori tablosunda aranmaz).
+    expect(kategoriYukle).not.toHaveBeenCalled()
+    expect(aileYukle).not.toHaveBeenCalled()
   })
 })
 
@@ -120,21 +169,23 @@ describe('sayfaCoz: bulunamayan adres yükleyiciye hiç gitmez', () => {
     expect(cagrilar(), neden).toBe(0)
   })
 
-  it('üst aile sayfası (aileSayfa) D0\'da çizilmez: adres tabloda olsa da yok, yükleyici çağrılmaz', async () => {
-    for (const dil of ['tr', 'en'] as const) {
-      const [, bolum, slug] = parcala(ADRES.ustAile[dil])
-      expect(await sayfaCoz(dil, bolum, slug, YUKLEYICILER)).toEqual({ durum: 'yok' })
-    }
+  it('üst aile slug\'ı yanlış bölümde ya da yanlış dilde elenir; üst aile yükleyicisine gidilmez', async () => {
+    // tr slug'ı en bölümünde, en slug'ı tr bölümünde, uygulama bölümünde: tabloda bu adres yok.
+    expect(await sayfaCoz('en', 'products', 'vortice-lineo-serisi', YUKLEYICILER)).toEqual({ durum: 'yok' })
+    expect(await sayfaCoz('tr', 'urunler', 'vortice-lineo-range', YUKLEYICILER)).toEqual({ durum: 'yok' })
+    expect(await sayfaCoz('tr', 'uygulama-alanlari', 'vortice-lineo-serisi', YUKLEYICILER)).toEqual({ durum: 'yok' })
+    expect(ustAileYukle).not.toHaveBeenCalled()
     expect(cagrilar()).toBe(0)
   })
 })
 
 describe('sayfaCoz: DB\'de olmayan kayıt', () => {
-  it('kategori, seri ve model yükleyicisi null verirse yok', async () => {
+  it('kategori, seri, üst aile ve model yükleyicisi null verirse yok', async () => {
     kategoriYukle.mockResolvedValue(null)
     aileYukle.mockResolvedValue(null)
+    ustAileYukle.mockResolvedValue(null)
     modelYukle.mockResolvedValue(null)
-    for (const anahtar of ['kategori', 'aile', 'model'] as const) {
+    for (const anahtar of ['kategori', 'aile', 'ustAile', 'model'] as const) {
       const [, bolum, slug] = parcala(ADRES[anahtar].tr)
       expect(await sayfaCoz('tr', bolum, slug, YUKLEYICILER)).toEqual({ durum: 'yok' })
     }
@@ -164,6 +215,18 @@ describe('sayfaCoz: DB\'de olmayan kayıt', () => {
     kategoriYukle.mockResolvedValue(satir('   ', 'Residential Ventilation Products'))
     const [, trBolum, trSlug] = parcala(ADRES.kategori.tr)
     expect(await sayfaCoz('tr', trBolum, trSlug, YUKLEYICILER)).toEqual({ durum: 'yok' })
+  })
+
+  it('üst ailenin adı boşsa (boş, yalnız boşluk) sayfa yok; dolu ad iki dilde aynen gelir', async () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const [, bolum, slug] = parcala(ADRES.ustAile[dil])
+      for (const bos of ['', '   ']) {
+        ustAileYukle.mockResolvedValue(ustAileSatiri(bos))
+        expect(await sayfaCoz(dil, bolum, slug, YUKLEYICILER), `${dil}: "${bos}"`).toEqual({ durum: 'yok' })
+      }
+      ustAileYukle.mockResolvedValue(ustAileSatiri('  Vort Quadro  '))
+      expect(await sayfaCoz(dil, bolum, slug, YUKLEYICILER)).toMatchObject({ durum: 'var', tur: 'aileSayfa', ad: 'Vort Quadro' })
+    }
   })
 
   it('ad kırpılır (başta ve sonda boşluk başlığa girmez)', async () => {
@@ -198,6 +261,12 @@ describe('sayfaCoz: hata yolu', () => {
     uygulamalarYukle.mockRejectedValue(new Error('koptu'))
     const [, ub, us] = parcala(ADRES.uygulama.tr)
     await expect(sayfaCoz('tr', ub, us, YUKLEYICILER)).rejects.toThrow('koptu')
+
+    ustAileYukle.mockRejectedValue(new Error('katalog_ust_aile: izin yok'))
+    for (const dil of ['tr', 'en'] as const) {
+      const [, bolum, slug] = parcala(ADRES.ustAile[dil])
+      await expect(sayfaCoz(dil, bolum, slug, YUKLEYICILER)).rejects.toThrow('katalog_ust_aile: izin yok')
+    }
   })
 })
 

@@ -49,7 +49,7 @@ const KAYNAKLAR = uretimDosyalari().map((ad) => ({ ad, kod: kodOlarak(readFileSy
 describe('katalog servis kaynakları', () => {
   it('üretim dosyaları bulundu (boş tarama geçerli sayılmaz)', () => {
     const adlar = KAYNAKLAR.map((k) => k.ad)
-    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'ozellik.ts', 'sorgu.ts', 'tipler.ts', 'uygulama.ts']) {
+    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'ozellik.ts', 'sorgu.ts', 'tipler.ts', 'ust-aile.ts', 'uygulama.ts']) {
       expect(adlar).toContain(beklenen)
     }
   })
@@ -90,8 +90,8 @@ describe('katalog servis kaynakları', () => {
         okunan.add(tablo)
       }
     }
-    // Ust aile tablosunun servisi bu dilimde yoktur (tipi vardır); kalan on tablo okunur.
-    expect([...okunan].sort()).toEqual(OKUNABILIR_TABLOLAR.filter((tablo) => tablo !== 'katalog_ust_aile'))
+    // URN-190: üst aile tablosunun servisi (`ust-aile.ts`) var; on bir okunabilir tablonun HEPSİ en az bir serviste okunur.
+    expect([...okunan].sort()).toEqual(OKUNABILIR_TABLOLAR)
   })
 
   it("select('*'), argümansız select ve elle yazılmış kolon dizgisi yoktur; seçim secim() ile gelir", () => {
@@ -129,7 +129,7 @@ describe('katalog servis kaynakları', () => {
         expect(parca, `${ad}: durum süzgeci yok → .from(${parca.slice(0, 30).trim()}`).toContain(".eq('durum', YAYINDA)")
       }
     }
-    // Servis zincir sayısı: kategori 2, marka 2, aile 1, model 4, ozellik 3, uygulama 3 = 15.
-    expect(zincir).toBe(15)
+    // Servis zincir sayısı: kategori 2, marka 2, aile 1, üst aile 2 (üst aile + serileri), model 4, ozellik 3, uygulama 3 = 17.
+    expect(zincir).toBe(17)
   })
 })

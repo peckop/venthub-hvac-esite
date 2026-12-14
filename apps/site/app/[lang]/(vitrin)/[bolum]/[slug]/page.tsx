@@ -13,7 +13,7 @@ import { KATALOG_HAZIRLIGI, SAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukl
  * fiyat ve görsel sonraki dilimlerdir). Cetvel: docs/standards/rendering-cache-standard.md §1 (statik + ISR) ve
  * adres-semasi-standard.md; plan docs/plans/yeni-site-ortak-temel-2026-12-10.md §2.8.
  *
- * Tek dinamik rota dört türü karşılar (kategori, seri, model, uygulama alanı). Bölüm adı dile göre doğrulanır
+ * Tek dinamik rota beş türü karşılar (kategori, üst aile, seri, model, uygulama alanı; üst aile URN-190'dan beri). Bölüm adı dile göre doğrulanır
  * (`lib/katalog/sayfa/bolum.ts`), adres `adresCoz` ile çözülür (`lib/katalog/sayfa/cozum.ts`); çözülemeyen ya da DB'de
  * olmayan adres 404'tür. Middleware ve rewrite yoktur.
  *

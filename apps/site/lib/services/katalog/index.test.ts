@@ -22,6 +22,8 @@ describe('katalog servis girişi', () => {
         'ozellikSozlugu',
         'ozellikleriCoz',
         'uygulamaAlanlari',
+        'ustAileGetir',
+        'ustAileSerileri',
       ].sort(),
     )
   })

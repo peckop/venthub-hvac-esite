@@ -12,6 +12,7 @@ export { markaGetir, markaListesi } from './marka'
 export { aileModelleri, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
 export { modelOzellikleri, ozellikSozlugu, ozellikleriCoz } from './ozellik'
 export type { OzellikGrubu, OzellikSatiri, OzellikSozlugu } from './ozellik'
+export { ustAileGetir, ustAileSerileri } from './ust-aile'
 export { aileUygulamaAlanlari, uygulamaAlanlari } from './uygulama'
 export type {
   KatalogAile,
