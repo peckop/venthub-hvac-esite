@@ -41,6 +41,7 @@ on:
       - 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
       - 'scripts/db/checks/erp1a_yetki.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
+      - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
   push:
     branches: [master]
@@ -52,6 +53,7 @@ on:
       - 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
       - 'scripts/db/checks/erp1a_yetki.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
+      - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
   workflow_dispatch:
 
