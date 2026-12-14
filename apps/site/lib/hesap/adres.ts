@@ -21,7 +21,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Tables, TablesInsert, TablesUpdate } from '@db/database.types'
-import { hata, oturumKullanicisi, secim, sorgula, type HesapSonucu } from './ortak'
+import { hata, LISTE_UST_SINIRI, oturumKullanicisi, secim, sorgula, type HesapSonucu } from './ortak'
 
 export const ADRES_OKUNAN_KOLONLAR = [
   'id',
@@ -134,7 +134,8 @@ export async function adresleriListele(supabase: SupabaseClient<Database>): Prom
       .select(SECIM)
       .eq('user_id', oturum.kullaniciId)
       .order('is_default_shipping', { ascending: false })
-      .order('created_at', { ascending: false }),
+      .order('created_at', { ascending: false })
+      .limit(LISTE_UST_SINIRI),
   )
   if (yanit.tur === 'hata') return yanit
   return { tur: 'tamam', adresler: yanit.data ?? [] }

@@ -1,8 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { KABUK_ANAHTARLARI } from '@/components/kabuk'
+import { FORM_HATA_ANAHTARLARI } from '@/lib/hesap/form-dogrulama'
+import { HESAP_HATA_ANAHTARLARI } from '@/lib/hesap/ortak'
 import { metaMi } from '../scripts/sozluk-birlestir.mjs'
 import { SITE_EK_CAKISMASI, SITE_EK_PARITESI, sozluk, type SozlukAnahtari } from './index'
 import { DUZELTMELER } from './sozluk/duzeltme'
@@ -61,6 +63,43 @@ const DS_SHELL_EKTE = ['js.esles-onay', 'js.esles-onayla'] as const
 /** Çerez bandının (components/kabuk/cerez-bandi.tsx) prototipte karşılığı olmayan metinleri (TSR-105 Dalga 1). */
 const CEREZ_EKTE = ['cerez.analitik', 'cerez.pazarlama', 'cerez.taslak-aciklama'] as const
 const CEREZ_BANDI_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/cerez-bandi.tsx')
+/**
+ * Hesabım ekranlarının (components/hesap/**, STS-27) prototipte karşılığı olmayan metinleri. Hesabım servislerinin hata
+ * anahtarları (`hesap.hata.*`, lib/hesap/ortak.ts `HESAP_HATA_ANAHTARLARI`) ve form hata anahtarları (lib/hesap/form-dogrulama.ts)
+ * buradadır; kalan hesabım metni prototipin mevcut anahtarlarına bağlıdır (components/hesap/metin.ts), yinelenmez.
+ */
+const HESAP_EKTE = [
+  'hesap.hata.oturum_yok',
+  'hesap.hata.yetki_yok',
+  'hesap.hata.ag',
+  'hesap.hata.genel',
+  'hesap.hata.gecersiz_girdi',
+  'hesap.hata.bulunamadi',
+  'hesap.form.duzelt',
+  'hesap.form.uzun',
+  'hesap.adres.duzenle',
+  'hesap.adres.varsayilan_teslimat',
+  'hesap.adres.varsayilan_fatura',
+  'hesap.adres.teslimat_yap',
+  'hesap.adres.fatura_yap',
+  'hesap.adres.kaydedildi',
+  'hesap.adres.silindi',
+  'hesap.adres.varsayilan_oldu',
+  'hesap.fatura.bos',
+  'hesap.fatura.ekle',
+  'hesap.fatura.duzenle',
+  'hesap.fatura.ad',
+  'hesap.fatura.soyad',
+  'hesap.fatura.ulke',
+  'hesap.fatura.ulke_ipucu',
+  'hesap.fatura.hata.ulke',
+  'hesap.fatura.hata.tur_ad',
+  'hesap.fatura.hata.vkn',
+  'hesap.fatura.varsayilan',
+  'hesap.fatura.silindi',
+  'hesap.fatura.varsayilan_oldu',
+] as const
+const HESAP_BILESEN_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/hesap')
 const SITESHELL_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/ds/shell/SiteShell.tsx')
 
 describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', () => {
@@ -127,8 +166,8 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE].sort())
   })
 
   it('DS kabuğunun eşleşme onayı anahtarları SiteShell.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
@@ -138,6 +177,30 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
       expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
     }
+  })
+
+  it('hesabım ek anahtarları components/hesap altında gerçekten kullanılır (öksüz yok), iki dilde dolu ve metinleri sabit', () => {
+    const kaynaklar = readdirSync(HESAP_BILESEN_DIZINI)
+      .filter((ad) => /\.tsx?$/.test(ad) && !/\.test\.tsx?$/.test(ad) && ad !== 'metin.ts')
+      .map((ad) => readFileSync(path.join(HESAP_BILESEN_DIZINI, ad), 'utf8'))
+    expect(kaynaklar.length).toBeGreaterThan(0)
+    // Servis ve form doğrulaması anahtarı DEĞER olarak taşır (`m(sonuc.sozlukAnahtari)`): bileşende düz yazı olarak geçmeyebilir.
+    const dinamik = new Set<string>([...Object.values(HESAP_HATA_ANAHTARLARI), ...Object.values(FORM_HATA_ANAHTARLARI)])
+    for (const anahtar of HESAP_EKTE) {
+      expect(dinamik.has(anahtar) || kaynaklar.some((kaynak) => kaynak.includes(`'${anahtar}'`)), `kullanılmıyor: ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
+    // Kartın (STS-27) açıkça istediği iki alan hatası: ekranda görünen TR ve EN metin elle sabit.
+    expect(sozluk('tr')['hesap.fatura.hata.ulke']).toBe('Ülke kodu iki büyük harften oluşmalı, örneğin TR.')
+    expect(sozluk('en')['hesap.fatura.hata.ulke']).toBe('The country code must be two capital letters, for example TR.')
+    expect(sozluk('tr')['hesap.fatura.hata.tur_ad']).toBe('Seçtiğiniz fatura türüne uygun ad bilgisini girin.')
+    expect(sozluk('en')['hesap.fatura.hata.tur_ad']).toBe('Enter the name details that match the invoice type you selected.')
+    // Güvenlik incelemesi #2970 (a, c): alan uzunluğu ve vergi no biçimi alan hatasıdır; T.C. kimlik no metni prototipin hazır anahtarıdır.
+    expect(sozluk('tr')['hesap.form.uzun']).toBe('Bu alan çok uzun.')
+    expect(sozluk('en')['hesap.form.uzun']).toBe('This field is too long.')
+    expect(sozluk('tr')['hesap.fatura.hata.vkn']).toBe('Vergi no yalnız rakamdan oluşmalı: 10 hane (şahıs firmasında 11 hane).')
+    expect(sozluk('en')['hesap.fatura.hata.vkn']).toBe('The tax number must be digits only: 10 digits (11 digits for a sole proprietorship).')
   })
 
   it('çerez bandının ek anahtarları cerez-bandi.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
