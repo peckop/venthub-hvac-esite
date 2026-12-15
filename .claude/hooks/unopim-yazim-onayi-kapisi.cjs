@@ -45,7 +45,7 @@ const GERI_AL = /--geri-al\b/
 const SOZ_OLUMLU = /\b(?:evet|tamam|onay\w*|olur|kabul|serbest|yazabilirsin\w*)\b/
 const SOZ_OLUMSUZ = /\?|\bm[iu]\b|\b(?:hayir|ret|reddet\w*|yok|degil|yasak|olmaz|dokunma\w*|yapma\w*|verme\w*|durdur\w*|iptal|bekle\w*|yazma\w*|\w{2,}(?:ma|me)(?:yin|yiniz|sin|yacak|yacagiz|dan|z)|\w{2,}m[ie]yor\w*)\b/
 // Olumsuzluk taramasından önce açık isim kalıpları ayıklanır ("yazma islemini onayliyorum" olumsuz değildir).
-const SOZ_ISIM = /\byazma\s+(?:islem\w*|onay\w*|izn?i|yetki\w*|is\w*)\b/g
+const SOZ_ISIM = /\byazma\s+(?:islem(?:i|ini|in)?|onay(?:i|ini|in)?|izn?i(?:ni)?|yetki(?:si|sini)?|is(?:i|ini)?)\b/g
 
 function katla(m) {
   return require(path.join(__dirname, '..', '..', 'scripts', 'board', 'pencere-adlari.cjs')).katla(String(m || '')).toLowerCase()
