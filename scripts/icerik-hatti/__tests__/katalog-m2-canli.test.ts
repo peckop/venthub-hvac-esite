@@ -129,24 +129,20 @@ describe('katalog M2 canlı yükleme (KTL-148)', () => {
       const { paket: p, elenen } = yayinPaketi(yayin)
       const sat = (ad: string) => p.find((t: { tablo: string }) => t.tablo === ad).satirlar
       expect(sat('katalog_marka')).toEqual([{ kod: 'm', durum: 'yayinda' }])
-      expect(sat('katalog_aile').map((s: { kod: string }) => s.kod)).toEqual(['etiketli'])
-      // A2'nin görseli yok: modeller içinde yalnız A1 girer; B1 serisinde etiket yok; C1 görselsiz
-      expect(sat('katalog_model').map((s: { sku: string }) => s.sku)).toEqual(['A1'])
-      expect(sat('katalog_model_gorsel')).toHaveLength(1)
-      expect(sat('katalog_model_kademe')).toHaveLength(1)
+      // etiket zorunlu değil: etiketsiz seri de görselli modeliyle yayına girer (ürün ağacında görünür, uygulama sayfasında görünmez)
+      expect(sat('katalog_aile').map((s: { kod: string }) => s.kod)).toEqual(['etiketli', 'etiketsiz'])
+      // A2 ve C1'in görseli yok: modeller içinde A1 ve B1 girer
+      expect(sat('katalog_model').map((s: { sku: string }) => s.sku)).toEqual(['A1', 'B1'])
+      expect(sat('katalog_model_gorsel')).toHaveLength(2)
+      expect(sat('katalog_model_kademe')).toHaveLength(2)
       expect(sat('katalog_aile_uygulama')).toHaveLength(1)
-      expect(sat('uygulama_bolum_kalemi')).toHaveLength(1)
+      expect(sat('uygulama_bolum_kalemi')).toHaveLength(2)
       expect(p.every((t: { satirlar: { durum: string }[] }) => t.satirlar.every((s) => s.durum === 'yayinda'))).toBe(true)
       expect(elenen.map((e: { tablo: string; anahtar: string; neden: string }) => `${e.tablo}|${e.anahtar}|${e.neden}`)).toEqual([
-        'katalog_aile|etiketsiz|serinin uygulama etiketi yok',
         'katalog_aile|gorselsiz-seri|yayına girebilecek modeli yok',
         'katalog_model|A2|görseli yok',
-        'katalog_model|B1|serisinde uygulama etiketi yok',
         'katalog_model|C1|görseli yok',
-        'katalog_model_gorsel|B1|modeli yayına girmiyor',
-        'katalog_model_kademe|B1|modeli yayına girmiyor',
         'katalog_aile_uygulama|gorselsiz-seri|serisi yayına girmiyor',
-        'uygulama_bolum_kalemi|etiketsiz|serisi yayına girmiyor',
       ])
     })
 

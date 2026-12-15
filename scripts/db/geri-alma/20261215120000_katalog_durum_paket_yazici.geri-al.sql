@@ -8,6 +8,15 @@ begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '60s';
 
+-- ön-guard: yalnız KTL-148 gövdesi geri alınır; sonradan başka migration fonksiyonu değiştirdiyse onu ezme
+do $on$
+begin
+  if md5((select p.prosrc from pg_proc p where p.oid = to_regprocedure('public.katalog_tablo_kurali(text)'))) is distinct from '7e0a8d236b958bde8d64f2ce86cd0c2b' then
+    raise exception 'geri alma ön-guard: katalog_tablo_kurali gövdesi KTL-148 gövdesi değil (md5 7e0a8d236b958bde8d64f2ce86cd0c2b beklenir); başka değişiklik ezilmesin';
+  end if;
+end
+$on$;
+
 create or replace function public.katalog_tablo_kurali(p_tablo text)
 returns jsonb
 language sql

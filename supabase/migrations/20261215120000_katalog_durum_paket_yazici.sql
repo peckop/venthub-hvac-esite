@@ -51,7 +51,7 @@ begin
   if v_govde is null then
     raise exception 'KTL-148 ön-guard: katalog_tablo_kurali yok (M2/K19 uygulanmamış)';
   end if;
-  if md5(v_govde) is distinct from '3691db7b1a06d5e533883ee626f7c7fe' and v_govde not like '%KTL-148 (durum paket yazıcısı)%' then
+  if md5(v_govde) is distinct from '3691db7b1a06d5e533883ee626f7c7fe' and md5(v_govde) is distinct from '7e0a8d236b958bde8d64f2ce86cd0c2b' then
     raise exception 'KTL-148 ön-guard: katalog_tablo_kurali gövdesi K19 gövdesi değil ve KTL-148 işaretli de değil (md5 %, beklenen 3691db7b1a06d5e533883ee626f7c7fe); başka bir değişiklik ezilmesin diye migration düşer',
       md5(v_govde);
   end if;

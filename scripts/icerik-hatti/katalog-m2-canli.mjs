@@ -94,23 +94,23 @@ const sonAnahtar = (v) => v?.anahtar?.[v.anahtar.length - 1]
 /**
  * Yayına alma adımının satırları (KTL-148, OPS 15 Aralık 2026): yüklenen taslak satırların hangisi görünür (durum = yayinda) yapılabilir.
  * Veritabanı kuralları (katalog_satir_dogrula) önceden uygulanır, çünkü katalog_yukle bir parçada tek hatalı satır varsa hiçbir satırı yazmaz:
- *  - serinin en az bir uygulama etiketi ve yayına girebilecek en az bir modeli olmalı;
+ *  - serinin yayına girebilecek en az bir modeli olmalı (uygulama etiketi ZORUNLU DEĞİL: migration 20261215120100 etiket kuralını kaldırır;
+ *    etiketsiz seri ürün ağacında görünür, uygulama sayfasında görünmez);
  *  - modelin görseli olmalı ve serisi yayına girebilmeli; görsel, kademe, etiket ve bölüm kalemi ebeveyni yayında olan satıra bağlanır.
  * Dönüş: `paket` (aynı sırada, her satıra `durum: 'yayinda'` eklenmiş), `elenen` (yayına alınmayan satır ve nedeni).
  */
 export function yayinPaketi(paket) {
   const sat = (ad) => paket.filter((t) => t.tablo === ad).flatMap((t) => t.satirlar)
-  const etiketli = new Set(sat('katalog_aile_uygulama').map((x) => sonAnahtar(x.aile_id)))
   const gorselli = new Set(sat('katalog_model_gorsel').map((x) => sonAnahtar(x.model_id)))
-  const modelUygun = new Set(sat('katalog_model').filter((m) => etiketli.has(sonAnahtar(m.aile_id)) && gorselli.has(m.sku)).map((m) => m.sku))
+  const modelUygun = new Set(sat('katalog_model').filter((m) => gorselli.has(m.sku)).map((m) => m.sku))
   const aileUygun = new Set(sat('katalog_model').filter((m) => modelUygun.has(m.sku)).map((m) => sonAnahtar(m.aile_id)))
   const elenen = []
   const neden = {
-    katalog_aile: (s) => (!etiketli.has(s.kod) ? 'serinin uygulama etiketi yok' : !aileUygun.has(s.kod) ? 'yayına girebilecek modeli yok' : null),
+    katalog_aile: (s) => (!aileUygun.has(s.kod) ? 'yayına girebilecek modeli yok' : null),
     katalog_aile_uygulama: (s) => (aileUygun.has(sonAnahtar(s.aile_id)) ? null : 'serisi yayına girmiyor'),
     uygulama_bolum_kalemi: (s) => (aileUygun.has(sonAnahtar(s.aile_id)) ? null : 'serisi yayına girmiyor'),
     katalog_kategori_aile_baglanti: (s) => (aileUygun.has(sonAnahtar(s.aile_id)) ? null : 'serisi yayına girmiyor'),
-    katalog_model: (s) => (modelUygun.has(s.sku) ? null : !etiketli.has(sonAnahtar(s.aile_id)) ? 'serisinde uygulama etiketi yok' : !gorselli.has(s.sku) ? 'görseli yok' : null),
+    katalog_model: (s) => (modelUygun.has(s.sku) ? null : 'görseli yok'),
     katalog_model_gorsel: (s) => (modelUygun.has(sonAnahtar(s.model_id)) ? null : 'modeli yayına girmiyor'),
     katalog_model_kademe: (s) => (modelUygun.has(sonAnahtar(s.model_id)) ? null : 'modeli yayına girmiyor'),
   }
