@@ -66,6 +66,8 @@ describe('ModelRow', () => {
       const dolu = render(<ModelRow urun={{ ...fiyatsiz, teklifNot: NOT }} kip="satis" metin={METIN} {...ek} />)
       expect(dolu.container.textContent, ad).toContain(NOT)
       expect(dolu.container.textContent, ad).not.toContain('Fiyat için teklif isteyin')
+      const notEl = Array.from(dolu.container.querySelectorAll('span')).find((e) => e.children.length === 0 && e.textContent === NOT) as HTMLElement
+      expect(notEl.style.overflowWrap, ad + ' uzun kırılmaz sözcük satır dışına taşmaz').toBe('anywhere')
       dolu.unmount()
       const yok = render(<ModelRow urun={fiyatsiz} kip="satis" metin={METIN} {...ek} />)
       expect(yok.container.textContent, ad).toContain('Fiyat için teklif isteyin')
