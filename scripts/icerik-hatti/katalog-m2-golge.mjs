@@ -69,7 +69,7 @@ const model = K.modelSatirlari(urunler, katalog, adres, { ...sozluk.ozellik, ...
 const gorsel = K.gorselSatirlari(model.satirlar.map((m) => m.sku), katalog)
 const kategoriKodlari = new Set([...kat.kademe1, ...kat.kademe2].map((k) => k.kod))
 const sssP = K.sssSatirlari(sss, kategoriKodlari)
-const u = K.uygulamaSatirlari(uyg, etiket, aileKodlari)
+const u = K.uygulamaSatirlari(uyg, etiket, aileKodlari, {}, kat.aileKategori)
 
 const ADIMLAR = [
   ['katalog_ozellik_grup', s.grup], ['katalog_ozellik', s.ozellik], ['katalog_ozellik_deger', s.deger], ['katalog_marka', marka],
