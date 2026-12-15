@@ -1,4 +1,4 @@
--- KTL-151 · KATALOG: vitrin_ayari.sosyal jsonb (Instagram ve LinkedIn bağlantıları) — Ürün URN-200 için, OPS emri 15 Aralık 2026
+-- KTL-151 · KATALOG: vitrin_ayari.sosyal jsonb (kiracının sosyal hesap bağlantıları, dizi) — Ürün URN-200 için, OPS emri 15 Aralık 2026
 --
 -- ═════════════════════════════════════════════════════════════════════════════
 -- NİÇİN
@@ -9,10 +9,14 @@
 -- ═════════════════════════════════════════════════════════════════════════════
 -- NE YAPAR (tek işlem, idempotent)
 -- ═════════════════════════════════════════════════════════════════════════════
--- 1) vitrin_ayari.sosyal jsonb not null default '{}'. İki CHECK:
---    · vitrin_ayari_sosyal_nesne_ck: değer bir nesnedir ve anahtarları yalnız instagram ve linkedin olabilir (başka anahtar reddedilir).
---    · vitrin_ayari_sosyal_https_ck: her değer bir metindir, küçük harfli `https://` ile başlar, ana makine adı boştur DEĞİL, `kullanıcı:parola@` (kullanıcı bilgisi)
---      biçimi, boşluk ve denetim karakteri içermez. Kullanıcı bilgisi yetki bölümünde (ilk `/`, `?` ya da `#` öncesi) `@` demektir; yoldaki `@` (ör. /@hesap) serbesttir.
+-- 1) vitrin_ayari.sosyal jsonb not null default '[]'. TEK CHECK (vitrin_ayari_sosyal_ck), sabit platform listesi YOK (Recep isteği, 15 Aralık: kiracı istediği kadar bağlantı ekler):
+--    · değer bir DİZİDİR (sıra dizi sırasıdır), en çok 12 öğe;
+--    · her öğe yalnız `ad` ve `url` anahtarlı nesnedir, ikisi de metin;
+--    · `ad`: 1-40 karakter, yalnız harf (ASCII + Türkçe harfler), rakam, boşluk ve . _ + ( ) & -; `<`, `>`, tırnak, ters bölü ve görünmez karakter giremez;
+--    · `url`: küçük harfli `https://` ile başlar, ana makine adı boş değil, yalnız yazdırılabilir ASCII (Türkçe harfli adres yüzde kodlamalı yazılır), en çok 255 karakter,
+--      `kullanıcı:parola@` (kullanıcı bilgisi; yetki bölümünde ilk `/`, `?` ya da `#` öncesi `@`) ve boşluk içermez; yoldaki `@` (ör. /@hesap) serbesttir;
+--    · tüm değerde `<`, `>`, `'` ve `\` yok (okuyan tarafta betik enjeksiyonu yüzeyini daraltır).
+--    Mevcut satırlarda kolon henüz yoktu (bu migration kolonu getirir); varsayılan [] geçerlidir.
 -- 2) Okuma: `grant select (sosyal)` anon ve authenticated'a (M2 §11: tablo düzeyi SELECT geri alınmıştı, kolon düzeyi yetki kolon kolon verilir; yeni kolon kendiliğinden
 --    görünmez). Kiracı ve yayında süzgecini mevcut RLS politikası (vitrin_ayari_okuma_yayinda) uygular; politika değişmez. İç kolonlar (sirket, yasal_deger, satis_kipi)
 --    HÂLÂ anon için kapalıdır. Tabloya yeni yetki verilmez: tablo ACL'si (relacl) uygulamadan önce ve sonra karşılaştırılır, farklıysa işlem düşer.
@@ -55,22 +59,22 @@ create temp table if not exists _ktl151_acl on commit drop as
   select c.relacl::text as tablo_acl from pg_class c where c.oid = 'public.vitrin_ayari'::regclass;
 
 -- 1) kolon ve kısıtlar
-alter table public.vitrin_ayari add column if not exists sosyal jsonb not null default '{}';
+alter table public.vitrin_ayari add column if not exists sosyal jsonb not null default '[]';
+alter table public.vitrin_ayari alter column sosyal set default '[]';
 
 alter table public.vitrin_ayari drop constraint if exists vitrin_ayari_sosyal_nesne_ck;
-alter table public.vitrin_ayari add constraint vitrin_ayari_sosyal_nesne_ck
-  check (jsonb_typeof(sosyal) = 'object' and (sosyal - 'instagram' - 'linkedin') = '{}'::jsonb) not valid;
-alter table public.vitrin_ayari validate constraint vitrin_ayari_sosyal_nesne_ck;
-
 alter table public.vitrin_ayari drop constraint if exists vitrin_ayari_sosyal_https_ck;
-alter table public.vitrin_ayari add constraint vitrin_ayari_sosyal_https_ck
-  check (case when jsonb_typeof(sosyal) = 'object'
-    then not jsonb_path_exists(sosyal, 'strict $.* ? (@.type() != "string" || !(@ like_regex "^https://[^/@?#[:space:][:cntrl:]]+([/?#][^[:space:][:cntrl:]]*)?$"))')
-         and sosyal::text ~ '^[ -~]*$' and sosyal::text !~ '[<>\\'']' and length(sosyal::text) <= 1000
+alter table public.vitrin_ayari drop constraint if exists vitrin_ayari_sosyal_ck;
+alter table public.vitrin_ayari add constraint vitrin_ayari_sosyal_ck
+  check (case when jsonb_typeof(sosyal) = 'array'
+    then jsonb_array_length(sosyal) <= 12
+         and not jsonb_path_exists(sosyal, 'strict $[*] ? (@.type() != "object")')
+         and not jsonb_path_exists(sosyal, '$[*] ? (@.type() != "object" || !(@.ad.type() == "string") || !(@.url.type() == "string") || exists(@.keyvalue() ? (@.key != "ad" && @.key != "url")) || !(@.ad like_regex "^[A-Za-z0-9ÇçĞğİıÖöŞşÜü ._+()&-]{1,40}$") || !(@.url like_regex "^.{1,255}$") || !(@.url like_regex "^[ -~]*$") || !(@.url like_regex "^https://[^/@?#[:space:][:cntrl:]]+([/?#][^[:space:][:cntrl:]]*)?$"))')
+         and sosyal::text !~ '[<>\\'']'
     else false end) not valid;
-alter table public.vitrin_ayari validate constraint vitrin_ayari_sosyal_https_ck;
+alter table public.vitrin_ayari validate constraint vitrin_ayari_sosyal_ck;
 
-comment on column public.vitrin_ayari.sosyal is 'Sosyal hesap bağlantıları (KTL-151): yalnız instagram ve linkedin anahtarı; her değer küçük harfli https:// ile başlar, kullanıcı:parola@ biçimi yok (CHECK). Anon okuyabilir (kolon düzeyi SELECT); yazıcı panel (Mağaza > Site bilgileri).';
+comment on column public.vitrin_ayari.sosyal is 'Sosyal hesap bağlantıları (KTL-151): en çok 12 öğelik dizi, sıra dizi sırasıdır; öğe {"ad": görünen platform adı (1-40 karakter, harf rakam boşluk . _ + ( ) & -), "url": https:// ile başlayan ASCII adres, en çok 255 karakter, kullanıcı:parola@ yok} (CHECK). Anon okuyabilir (kolon düzeyi SELECT); yazıcı panel (Mağaza > Site bilgileri).';
 
 -- 2) okuma: yalnız bu kolon (tablo düzeyi yetki değişmez)
 grant select (sosyal) on table public.vitrin_ayari to anon, authenticated;

@@ -14,6 +14,7 @@ begin
 end
 $on$;
 
+alter table public.vitrin_ayari drop constraint if exists vitrin_ayari_sosyal_ck;
 alter table public.vitrin_ayari drop constraint if exists vitrin_ayari_sosyal_https_ck;
 alter table public.vitrin_ayari drop constraint if exists vitrin_ayari_sosyal_nesne_ck;
 do $rv$

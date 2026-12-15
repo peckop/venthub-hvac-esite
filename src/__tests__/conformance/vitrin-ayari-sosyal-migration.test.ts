@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
  *
  * Metin kapıları (veritabanı gerektirmez): damga tekliği, yalnız vitrin_ayari'na dokunma, tablo düzeyi yetki YOK (yalnız `grant select (sosyal)`), yeni gövde md5 zinciri
  * (KTL-148 gövdesi → tek dize değişir → 66a0302c…), geri alma aynı dizeyi tersine çevirir.
- * Davranış kapısı (`VENTHUB_TEST_PG_URL` varsa): migration'daki iki CHECK ifadesi OLDUĞU GİBİ geçici tabloya konur ve https, kullanıcı bilgisi, anahtar listesi, tür
+ * Davranış kapısı (`VENTHUB_TEST_PG_URL` varsa): migration'daki CHECK ifadesi OLDUĞU GİBİ geçici tabloya konur ve https, kullanıcı bilgisi, anahtar listesi, tür
  * kuralları satır satır sınanır. Tam zincir (M1 + M2 + KTL-148 + bu migration) gölge Postgres'te iki kez uygulanıp geri alındı (15 Aralık).
  * ⚠SINIR: bu davranış kolu yalnız `VENTHUB_TEST_PG_URL` varken koşar; o adres bugün yalnız `siparis-tetik-pg.yml` iş akışında tanımlı ve o iş akışı bu dosyayı koşmaz.
  * Yani CI bu dosyanın yalnız METİN kapılarını ölçer; CHECK davranışı gölge ölçümüne (PR gövdesi) dayanır. ATLANMIŞ KOL YEŞİL DEĞİLDİR.
@@ -60,11 +60,20 @@ describe('INV-KTL151-SOSYAL-1 · metin değişmezleri', () => {
     expect(MIG).toContain("has_column_privilege('anon', 'public.vitrin_ayari', 'sirket', 'select')")
   })
 
-  it('iki CHECK: yalnız instagram ve linkedin anahtarı; strict yol ile her değer https (kullanıcı bilgisi yok)', () => {
-    expect(MIG).toContain("(sosyal - 'instagram' - 'linkedin') = '{}'::jsonb")
-    expect(MIG).toContain("jsonb_typeof(sosyal) = 'object'")
-    expect(MIG).toContain("'strict $.* ?")
-    expect(MIG).toContain('^https://[^/@?#[:space:][:cntrl:]]+')
+  it('tek CHECK: sabit platform listesi yok; dizi (en çok 12), öğe yalnız ad+url, url https (kullanıcı bilgisi yok), ad kısıtlı', () => {
+    const k = kod(MIG)
+    expect(k).toContain('add constraint vitrin_ayari_sosyal_ck')
+    expect(k).toContain("jsonb_typeof(sosyal) = 'array'")
+    expect(k).toContain('jsonb_array_length(sosyal) <= 12')
+    expect(k).toContain("'strict $[*] ? (@.type() != \"object\")'")
+    expect(k).toContain('@.key != "ad" && @.key != "url"')
+    expect(k).toContain('^https://[^/@?#[:space:][:cntrl:]]+')
+    expect(k).toContain("default '[]'")
+    // sabit anahtar listesi (instagram/linkedin) kısıta GİRMEZ: kiracı istediği platformu ekler
+    const kisit = k.slice(k.indexOf('add constraint vitrin_ayari_sosyal_ck'), k.indexOf('validate constraint vitrin_ayari_sosyal_ck'))
+    expect(kisit).not.toMatch(/instagram|linkedin/i)
+    // regex tavanı Postgres sınırı 255'tir ({1,300} "invalid repetition count" verir; gölgede ölçüldü)
+    expect(kisit).not.toMatch(/\{\d+,(\d{4,}|2[6-9]\d|[3-9]\d\d)\}/)
   })
 
   it('gövde zinciri: KTL-148 gövdesi (md5 7e0a8d23…) tek dize değişince 66a0302c… olur; ön-guard ve geri alma bu sabitleri taşır', () => {
@@ -84,6 +93,7 @@ describe('INV-KTL151-SOSYAL-1 · metin değişmezleri', () => {
 
   it('geri alma: kısıtları, kolon yetkisini ve kolonu düşürür, kuralı eski dizeye çevirir; idempotent', () => {
     const k = kod(GERI)
+    expect(k).toContain('drop constraint if exists vitrin_ayari_sosyal_ck')
     expect(k).toContain('drop constraint if exists vitrin_ayari_sosyal_https_ck')
     expect(k).toContain('drop constraint if exists vitrin_ayari_sosyal_nesne_ck')
     expect(k).toContain('drop column if exists sosyal')
@@ -120,38 +130,48 @@ describe.skipIf(!URL_)('INV-KTL151-SOSYAL-1 · CHECK davranışı gerçek Postgr
     await c.connect()
     try {
       await c.query('begin')
-      await c.query(`create temp table ktl151_sosyal (sosyal jsonb not null default '{}',
-        constraint nesne_ck check (${ifade('vitrin_ayari_sosyal_nesne_ck')}), constraint https_ck check (${ifade('vitrin_ayari_sosyal_https_ck')}))`)
+      await c.query(`create temp table ktl151_sosyal (sosyal jsonb not null default '[]',
+        constraint sosyal_ck check (${ifade('vitrin_ayari_sosyal_ck')}))`)
+      const o = (ad: string, url: string): { ad: string; url: string } => ({ ad, url })
       const gecer: unknown[] = [
-        {},
-        { instagram: 'https://www.instagram.com/venthub' },
-        { instagram: 'https://instagram.com/v', linkedin: 'https://www.linkedin.com/company/venthub/' },
-        { instagram: 'https://instagram.com/@venthub' },
-        { linkedin: 'https://linkedin.com/in/ad?x=1#y' },
+        [],
+        [o('Instagram', 'https://www.instagram.com/venthub')],
+        [o('Instagram', 'https://instagram.com/v'), o('LinkedIn', 'https://www.linkedin.com/company/venthub/'), o('X (Twitter)', 'https://x.com/venthub')],
+        [o('Google Haritalar Şirket', 'https://maps.google.com/?cid=1')],
+        [o('Threads', 'https://threads.net/@venthub')],
+        Array.from({ length: 12 }, (_, i) => o(`P${i}`, `https://a.com/${i}`)),
       ]
       const reddedilir: unknown[] = [
-        { instagram: 'http://instagram.com/v' },
-        { instagram: 'HTTPS://instagram.com/v' },
-        { instagram: 'https://kullanici:parola@instagram.com/v' },
-        { instagram: 'https://kullanici@instagram.com' },
-        { instagram: 'https:///v' },
-        { instagram: 'https://' },
-        { instagram: '' },
-        { instagram: 'https://insta gram.com/v' },
-        { instagram: 'https://instagram.com/v\nx' },
-        { instagram: 'https://a.com/</script><script>alert(1)</script>' },
-        { instagram: 'https://a.com/x?y="z"' },
-        { instagram: "https://a.com/'x" },
-        { instagram: 'https://a.com/​x' },
-        { instagram: 'https://a.com/‮x' },
-        { instagram: `https://a.com/${'x'.repeat(1100)}` },
-        { facebook: 'https://facebook.com/v' },
-        { instagram: 5 },
-        { instagram: null },
-        { instagram: ['https://a.com'] },
-        { instagram: { u: 'https://a.com' } },
+        Array.from({ length: 13 }, (_, i) => o(`P${i}`, `https://a.com/${i}`)),
+        { instagram: 'https://instagram.com/v' },
+        [o('A', 'http://a.com')],
+        [o('A', 'HTTPS://a.com')],
+        [o('A', 'https://k:p@a.com/x')],
+        [o('A', 'https://k@a.com')],
+        [o('A', 'https:///x')],
+        [o('A', 'https://')],
+        [o('A', 'https://a .com')],
+        [o('A', 'https://a.com/</script>')],
+        [o('<b>', 'https://a.com')],
+        [o('A"B', 'https://a.com')],
+        [o('', 'https://a.com')],
+        [o('a'.repeat(41), 'https://a.com')],
+        [o('A', `https://a.com/${'x'.repeat(300)}`)],
+        [o('A\u200b', 'https://a.com')],
+        [o('A', 'https://a.com/\u202e')],
+        [o('A', 'https://a.com/ş')],
+        [{ ad: 'A', url: 'https://a.com', sira: 1 }],
+        [{ ad: 'A' }],
+        [{ url: 'https://a.com' }],
+        [{ ad: 'A', url: 5 }],
+        [{ ad: ['A'], url: 'https://a.com' }],
+        [{ ad: 'A', url: ['https://a.com'] }],
         ['https://a.com'],
+        [null],
+        [[o('A', 'https://a.com')]],
         'https://a.com',
+        null,
+        5,
       ]
       for (const d of gecer) expect(await dene(c, d), `geçmeliydi: ${JSON.stringify(d)}`).toBe(true)
       for (const d of reddedilir) expect(await dene(c, d), `reddedilmeliydi: ${JSON.stringify(d)}`).toBe(false)
