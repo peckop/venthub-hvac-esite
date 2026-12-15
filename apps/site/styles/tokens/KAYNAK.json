@@ -172,12 +172,12 @@
       "dosya": "tablo.css",
       "kaynak": "tokens/tablo.css",
       "kaynakTuru": "prototip",
-      "prototip": "yalnız ekleme: 3 satır eklendi (prototip satır 124, 125, 126)",
+      "prototip": "yalnız ekleme: 3 satır eklendi (prototip satır 124, 125, 126); 15 Aralık prototip tablo.css'i aynen alındı (VRP-12 tablo standardı, VRP-15), TSR-130",
       "adSayisi": 3,
       "hexDonusen": 0,
       "kaldirilanImport": 0,
-      "kaynakSha256": "3b7a920fb63d8611aecb4ec563bfbeb6559edd64332abaef858552a1b8a704b8",
-      "ciktiSha256": "3b7a920fb63d8611aecb4ec563bfbeb6559edd64332abaef858552a1b8a704b8"
+      "kaynakSha256": "44dea3ef754d324ce8e43ef1250726d372ae52d21b8c3ce0e2f72d83299d50e7",
+      "ciktiSha256": "44dea3ef754d324ce8e43ef1250726d372ae52d21b8c3ce0e2f72d83299d50e7"
     },
     {
       "dosya": "tema-galerisi.css",
