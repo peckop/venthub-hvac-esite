@@ -1,0 +1,142 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { altKategoriler, dilAdi, kategoriKartlari, modelBaglantilari, seriKartlari, urunlerAdresi, urunlerKokuMu } from './icerik'
+
+/** URN-189 kök + D1 + D2: liste içeriği. Adresler GERÇEK rota tablosundan (tohum) doğrulanır; sahte tablo yok. */
+
+function kategori(o: Partial<KategoriDugumu>): KategoriDugumu {
+  return {
+    id: 'k', ust_id: null, kademe: 1, kod: 'kod', baslik: false, slug_tr: null, slug_en: null, ad_tr: 'Ad', ad_en: 'Name',
+    kisa_ad_tr: null, kisa_ad_en: null, ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: null,
+    sira: 0, cocuklar: [], ...o,
+  } as KategoriDugumu
+}
+
+function aile(o: Partial<KatalogAile>): KatalogAile {
+  return {
+    id: 'a', marka_id: 'm', kategori_id: 'k', ust_aile_id: null, kod: 'kod', seri_kodu: null, ad_tr: 'Seri', ad_en: 'Series',
+    kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null,
+    sira: 0, ...o,
+  } as KatalogAile
+}
+
+function model(o: Partial<KatalogModelOzet>): KatalogModelOzet {
+  return {
+    id: 'm', aile_id: 'a', sku: 'AVE-01801', model_kodu: null, ad_tr: 'Model', ad_en: 'Model', kisa_aciklama_tr: null,
+    kisa_aciklama_en: null, slug_tr: null, slug_en: null, teknik: {}, teklif_modu: false, ...o,
+  } as KatalogModelOzet
+}
+
+describe('urunlerKokuMu', () => {
+  it('yalnız dilin kendi bölüm adı geçer', () => {
+    expect(urunlerKokuMu('tr', 'urunler')).toBe(true)
+    expect(urunlerKokuMu('en', 'products')).toBe(true)
+    expect(urunlerKokuMu('tr', 'products')).toBe(false)
+    expect(urunlerKokuMu('en', 'urunler')).toBe(false)
+    expect(urunlerKokuMu('tr', 'markalar')).toBe(false)
+    expect(urunlerKokuMu('tr', 'Urunler')).toBe(false)
+  })
+})
+
+describe('dilAdi', () => {
+  it('o dilin kolonu kırpılır; boşsa null, ödünç yok', () => {
+    expect(dilAdi(' Fan ', 'Fan EN', 'tr')).toBe('Fan')
+    expect(dilAdi('Fan', null, 'en')).toBeNull()
+    expect(dilAdi('Fan', '   ', 'en')).toBeNull()
+  })
+})
+
+describe('urunlerAdresi', () => {
+  it('tabloda olan kategori, seri ve model adresi verilir', () => {
+    expect(urunlerAdresi('tr', 'banyo-fanlari', ['kategori'])).toBe('/tr/urunler/banyo-fanlari')
+    expect(urunlerAdresi('en', 'residential-ventilation-products', ['kategori'])).toBe('/en/products/residential-ventilation-products')
+    expect(urunlerAdresi('tr', 'avens-5a-hiz-anahtari-p-ave-01801', ['urun'])).toBe('/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801')
+  })
+
+  it('tabloda olmayan, yanlış dilde ya da beklenmeyen türde adres verilmez', () => {
+    expect(urunlerAdresi('tr', 'olmayan-kategori-xyz', ['kategori'])).toBeUndefined()
+    expect(urunlerAdresi('tr', 'residential-ventilation-products', ['kategori'])).toBeUndefined()
+    expect(urunlerAdresi('tr', 'banyo-fanlari', ['aile'])).toBeUndefined()
+    expect(urunlerAdresi('tr', '', ['kategori'])).toBeUndefined()
+    expect(urunlerAdresi('tr', null, ['kategori'])).toBeUndefined()
+  })
+})
+
+describe('kategoriKartlari', () => {
+  const agac = [
+    kategori({
+      id: 'k-konut', kod: 'konut', ad_tr: 'Konut', ad_en: 'Residential', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products',
+      cocuklar: [
+        kategori({ id: 'k-banyo', ust_id: 'k-konut', kademe: 2, ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', slug_en: 'yok-en-xyz' }),
+        kategori({ id: 'k-bos', ust_id: 'k-konut', kademe: 2, ad_tr: '  ', ad_en: '', slug_tr: 'bos' }),
+      ],
+    }),
+    kategori({ id: 'k-adsiz', ad_tr: '', ad_en: 'Only EN', slug_tr: 'x' }),
+    kategori({ id: 'k-tablosuz', kod: 'tablosuz', ad_tr: 'Tablosuz', slug_tr: 'olmayan-kategori-xyz' }),
+  ]
+
+  it('adı olan kökler sırasıyla gelir; bağlantı yalnız tabloda çözülen adrese', () => {
+    const kartlar = kategoriKartlari(agac, 'tr')
+    expect(kartlar.map((k) => k.ad)).toEqual(['Konut', 'Tablosuz'])
+    expect(kartlar[0]).toMatchObject({ href: '/tr/urunler/konut-havalandirma-urunleri' })
+    expect(kartlar[1]?.href).toBeUndefined()
+  })
+
+  it('alt kategoriler: adı boş olan girmez, bağlantı tabloya göre', () => {
+    const [konut] = kategoriKartlari(agac, 'tr')
+    expect(konut?.altlar).toEqual([{ ad: 'Banyo Fanları', href: '/tr/urunler/banyo-fanlari' }])
+    const [konutEn] = kategoriKartlari(agac, 'en')
+    expect(konutEn?.altlar).toEqual([{ ad: 'Bathroom Fans' }])
+  })
+})
+
+describe('altKategoriler', () => {
+  it('kökte ve derinde bulur; yoksa boş', () => {
+    const cocuk = kategori({ id: 'k-2' })
+    const agac = [kategori({ id: 'k-1', cocuklar: [cocuk] })]
+    expect(altKategoriler(agac, 'k-1')).toEqual([cocuk])
+    expect(altKategoriler(agac, 'k-2')).toEqual([])
+    expect(altKategoriler(agac, 'yok')).toEqual([])
+  })
+})
+
+describe('seriKartlari', () => {
+  it('seri bağlantısı yalnız seri türüne çözülürse; kısa ad addan farklıysa taşınır; adsız seri girmez', () => {
+    const kartlar = seriKartlari(
+      [
+        aile({ id: 'a-1', ad_tr: 'Lineo Quiet', kisa_ad_tr: 'LQ', slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari' }),
+        aile({ id: 'a-2', ad_tr: 'Kategori Adı', kisa_ad_tr: 'Kategori Adı', slug_tr: 'banyo-fanlari' }),
+        aile({ id: 'a-3', ad_tr: ' ' }),
+      ],
+      'tr',
+    )
+    expect(kartlar).toEqual([
+      { slug: 'vortice-lineo-quiet-sessiz-kanal-fanlari', ad: 'Lineo Quiet', kisaAd: 'LQ', href: '/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari' },
+      { slug: 'banyo-fanlari', ad: 'Kategori Adı' },
+    ])
+  })
+})
+
+describe('modelBaglantilari', () => {
+  it('model adresi <slug>-p-<sku küçük>; tabloda yoksa bağlantısız; adsız model girmez', () => {
+    const liste = modelBaglantilari(
+      [
+        model({ sku: 'AVE-01801', ad_tr: '5 A Hız Anahtarı', slug_tr: 'avens-5a-hiz-anahtari', ad_en: 'Speed', slug_en: 'avens-5a-speed-controller' }),
+        model({ sku: 'XXX-1', ad_tr: 'Tablosuz', slug_tr: 'olmayan' }),
+        model({ sku: 'XXX-2', ad_tr: '', slug_tr: 'a' }),
+        model({ sku: 'XXX-3', ad_tr: 'Slugsuz', slug_tr: '  ' }),
+      ],
+      'tr',
+    )
+    expect(liste).toEqual([
+      { sku: 'AVE-01801', ad: '5 A Hız Anahtarı', href: '/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801' },
+      { sku: 'XXX-1', ad: 'Tablosuz' },
+      { sku: 'XXX-3', ad: 'Slugsuz' },
+    ])
+    expect(modelBaglantilari([model({ ad_en: 'Speed', slug_en: 'avens-5a-speed-controller' })], 'en')[0]?.href).toBe(
+      '/en/products/avens-5a-speed-controller-p-ave-01801',
+    )
+  })
+})
