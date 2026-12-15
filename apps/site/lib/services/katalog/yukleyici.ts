@@ -13,6 +13,7 @@ import {
   aileUygulamaAlanlari,
   kategoriAgaci,
   kategoriGetir,
+  kategoriSerileri,
   kategoriSss,
   markaGetir,
   markaListesi,
@@ -174,6 +175,21 @@ export const ustAileSerileriYukle = cache(async (ustAileId: string) =>
     girdiler: [ustAileId],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile')],
     oku: () => ustAileSerileri(vitrinOkumaIstemcisi(), ustAileId),
+  }),
+)
+
+/**
+ * Kategorinin serileri (URN-189 D1, kategori sayfasının seri kartları): seri (`katalog_aile`) satırlarını listeler, üst aile
+ * serileriyle aynı `liste(aile)` etiketini taşır (seri eklenince, kalkınca ya da kategorisi değişince olay `katalog_aile`'den gelir).
+ */
+export const kategoriSerileriYukle = cache(async (kategoriId: string) =>
+  katalogOnbellegi({
+    ad: 'kategori-serileri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [kategoriId],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile')],
+    oku: () => kategoriSerileri(vitrinOkumaIstemcisi(), kategoriId),
   }),
 )
 

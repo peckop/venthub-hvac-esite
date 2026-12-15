@@ -196,6 +196,14 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // URN-189 D1: kategori sayfasının seri listesi. Seri eklenince, çıkınca ya da kategorisi değişince katalog_aile olayı gelir.
+    ad: 'kategoriSerileriYukle',
+    cagir: () => yukleyici.kategoriSerileriYukle(uuid(1)),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile')]),
+    olaylar: [{ tablo: 'katalog_aile', kayit: AILE }],
+    diller: DILLER,
+  },
+  {
     // SKU ile okuma sayfa adresini bilmez: katalog_model olayının HER ZAMAN çektiği liste etiketini taşır (fazla tazeler, bayat kalmaz).
     ad: 'modelYukle',
     cagir: () => yukleyici.modelYukle('VRT-1'),
