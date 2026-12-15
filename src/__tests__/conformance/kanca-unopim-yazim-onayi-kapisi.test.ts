@@ -30,6 +30,7 @@ describe('INV-KANCA-UNOPIM-ONAY-1 · kalıp', () => {
   it('UnoPIM geçmeyen, geri alan ya da olumsuz mesaj yakalanmaz', () => {
     expect(k.yazimOnayi('Katalog yazım onayı: --uygula koşabilirsin')).toBe('')
     expect(k.yazimOnayi('UnoPIM --geri-al --uygula')).toBe('')
+    expect(k.yazimOnayi('UnoPIM yazımı onaylandı, gerekirse geri alırız')).not.toBe('')
     expect(k.yazimOnayi('UnoPIM yazım onayı yok, önce Recep’e sor')).toBe('')
     expect(k.yazimOnayi('UnoPIM sürümü 3.1.3, ölçüm bitti')).toBe('')
   })
@@ -55,6 +56,13 @@ describe('INV-KANCA-UNOPIM-ONAY-1 · karar', () => {
     expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(45), soz: 'unopim e yaz', no: '' }], SIMDI)).not.toBeNull()
     expect(k.degerlendir(girdi(`${MESAJ} Karar 744.`), [{ ts: dkOnce(5), soz: '744 hayır', no: '744', cevap: 'hayir' }], SIMDI)).not.toBeNull()
     expect(k.degerlendir(girdi(`${MESAJ} Karar 744.`), [{ ts: dkOnce(5), soz: '700 evet', no: '700', cevap: 'evet' }], SIMDI)).not.toBeNull()
+  })
+
+  it('çıplak anma ve olumsuz söz onay sayılmaz; numaralar harf önekli olmalı', () => {
+    expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(5), soz: "UnoPIM'e dokunma", no: '' }], SIMDI)).not.toBeNull()
+    expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(5), soz: 'unopim nasıl gidiyor', no: '' }], SIMDI)).not.toBeNull()
+    expect(k.degerlendir(girdi('UnoPIM yazım onayı 2026-12 --uygula'), [{ ts: dkOnce(5), soz: '2026-12 tamam', no: '' }], SIMDI)).not.toBeNull()
+    expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(5), soz: 'KTL-153 hayır', no: '' }], SIMDI)).not.toBeNull()
   })
 
   it('başka araç ve metin olmayan mesaj geçer', () => {

@@ -35,7 +35,10 @@ const ONAY_KALIPLARI = [
   /\bunopim\W{0,4}\w{0,3}\s+(?:\w+\s+){0,2}yaz\b/g,
 ]
 const OLUMSUZ = /\b(?:yok|degil|yasak|olmaz|verme\w*)\b/
-const GERI_AL = /--geri-al\b|\bgeri[\s-]?al(?:ma|in|indi|ik)?\b/
+// Yalnız bayrak muaf eder; doğal dilde "geri al" geçmesi başka bir yazım onayını aklamaz (güvenlik taraması).
+const GERI_AL = /--geri-al\b/
+const SOZ_OLUMLU = /\b(?:evet|tamam|onay\w*|olur|kabul|serbest|yaz\w*|uygula\w*)\b/
+const SOZ_OLUMSUZ = /\b(?:hayir|ret|reddet\w*|yok|degil|yasak|olmaz|dokunma\w*|yazma\w*|verme\w*|durdur\w*|iptal)\b/
 
 function katla(m) {
   return require(path.join(__dirname, '..', '..', 'scripts', 'board', 'pencere-adlari.cjs')).katla(String(m || '')).toLowerCase()
@@ -65,7 +68,7 @@ function yazimOnayi(mesaj) {
 /** Mesajdaki kart ve karar numaraları (katlanmış metin). */
 function numaralar(mesaj) {
   const m = katla(mesaj)
-  const kartlar = new Set(m.match(/\b[a-z0-9]{2,4}-\d{1,5}\b/g) || [])
+  const kartlar = new Set(m.match(/\b(?:[a-z]{2,4}|3d)-\d{1,5}\b/g) || [])
   const kararlar = new Set((m.match(/(?<![\d\-:/.])\d{3,4}(?!\d|[\-:/]|\.\d)/g) || []))
   return { kartlar, kararlar }
 }
@@ -77,8 +80,10 @@ function sozVarMi(mesaj, kayitlar, simdi) {
     const ts = Date.parse(k.ts)
     if (!Number.isFinite(ts) || simdi - ts > PENCERE || ts > simdi + 60000) continue
     const soz = katla(k.soz)
-    if (soz.includes('unopim')) return true
-    if ([...kartlar].some((kart) => soz.includes(kart))) return true
+    // Çıplak anma yetmez: söz olumlu olmalı, olumsuzlama taşımamalı ("UnoPIM'e dokunma" onay değildir).
+    const olumlu = SOZ_OLUMLU.test(soz) && !SOZ_OLUMSUZ.test(soz)
+    if (olumlu && soz.includes('unopim')) return true
+    if (olumlu && [...kartlar].some((kart) => new RegExp('(?<![a-z0-9-])' + kart + '(?![0-9])').test(soz))) return true
     if (k.no && kararlar.has(String(k.no)) && OLUMLU.has(katla(k.cevap))) return true
   }
   return false
