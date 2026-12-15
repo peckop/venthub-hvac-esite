@@ -210,7 +210,7 @@ export function sssSatirlari(sss, kategoriKodlari) {
 const MAHAL_ADRES_EN = { siginak: { eski: '/en/application/shelter-ventilation', yeni: '/en/application/shelter-room-ventilation' } }
 const mahalAdresEn = (kod, deger) => (MAHAL_ADRES_EN[kod]?.eski === deger ? MAHAL_ADRES_EN[kod].yeni : deger)
 
-export function uygulamaSatirlari(uyg, etiket, aileKodlari, mekanGorsel = {}) {
+export function uygulamaSatirlari(uyg, etiket, aileKodlari, mekanGorsel = {}, aileKategori = new Map()) {
   const kume = []
   const alan = []
   const bolum = []
@@ -250,6 +250,27 @@ export function uygulamaSatirlari(uyg, etiket, aileKodlari, mekanGorsel = {}) {
     for (const a of alanlar) {
       if (!alanKodlari.has(a)) { atlanan.push({ anahtar: `${aileKodu}:${a}`, neden: 'uygulama alanı yok' }); continue }
       aileUyg.push({ aile_id: ref('katalog_aile', aileKodu), alan_id: ref('uygulama_alani', a), kaynak: 'design-seri-uygulama-etiket' })
+    }
+  }
+  // KTL-148 (OPS, 15 Aralık 2026): açık seri etiketi (seri-uygulama-etiket.json) olmayan seriye, uygulama bölümlerinin kuralından etiket türetilir.
+  // Bölümün `kural.tur` listesinde seri kategorisi varsa ya da seri bölümün `icerik` listesinde geçiyorsa alan etiketi olur; bölümün `cikar` listesindeki seri
+  // hariçtir. Açık etiketi olan seriye dokunulmaz (açık etiket kuralı ezer). Yayına geçen her serinin en az bir etiketi olmalıdır (veritabanı kuralı).
+  const acikEtiketli = new Set(aileUyg.map((x) => x.aile_id.anahtar[0]))
+  const turetilen = new Set()
+  for (const a of uyg.alanlar) {
+    for (const b of a.bolumler || []) {
+      // `icerik` girişi üç biçimde: çıplak tür kodu (o türün tüm serileri), `tür:seri` (yalnız o seri) ya da çıplak seri kodu.
+      const girisler = (b.icerik || []).map(String)
+      const turler = new Set([...(b.kural?.tur || []), ...girisler.filter((g) => !g.includes(':'))])
+      const icerik = new Set(girisler.map((g) => (g.includes(':') ? g.split(':')[1] : g)))
+      const haric = new Set(b.cikar || [])
+      for (const aileKodu of aileKodlari) {
+        if (acikEtiketli.has(aileKodu) || haric.has(aileKodu)) continue
+        if (!turler.has(aileKategori.get(aileKodu)) && !icerik.has(aileKodu)) continue
+        if (turetilen.has(`${aileKodu}:${a.id}`)) continue
+        turetilen.add(`${aileKodu}:${a.id}`)
+        aileUyg.push({ aile_id: ref('katalog_aile', aileKodu), alan_id: ref('uygulama_alani', a.id), kaynak: 'design-uygulama-kural' })
+      }
     }
   }
   const bolumAnahtar = new Set(bolum.map((b) => `${b.alan_id.anahtar[0]}/${b.kod}`))

@@ -45,6 +45,33 @@ describe('katalog M2 paket kuralları (KTL-141)', () => {
     expect(r.atlanan).toHaveLength(1)
   })
 
+  it('açık etiketi olmayan seriye bölüm kuralından etiket türetilir; açık etiket ve hariç tutma kuralı ezer', () => {
+    const uyg = {
+      kumeler: {},
+      mahaller: [],
+      alanlar: [
+        { id: 'konut', ad: { tr: 'Konut' }, bolumler: [
+          { id: 'b1', ad: { tr: 'B1' }, kural: { etiket: 'konut', tur: ['banyo'] }, icerik: ['banyo'], cikar: ['haric-seri'] },
+          { id: 'b2', ad: { tr: 'B2' }, kural: { etiket: 'konut', tur: [] }, icerik: ['elle-seri'], cikar: [] },
+        ] },
+        { id: 'ofis', ad: { tr: 'Ofis' }, bolumler: [{ id: 'b3', ad: { tr: 'B3' }, kural: { etiket: 'ofis', tur: ['banyo'] }, icerik: [], cikar: [] }] },
+      ],
+    }
+    const aileler = new Set(['turetilen', 'haric-seri', 'acik', 'elle-seri', 'kuralsiz'])
+    const kategori = new Map([['turetilen', 'banyo'], ['haric-seri', 'banyo'], ['acik', 'banyo'], ['elle-seri', 'baska'], ['kuralsiz', 'baska']])
+    const r = uygulamaSatirlari(uyg, { seri: { acik: ['ofis'] } }, aileler, {}, kategori)
+    const cift = r.aileUyg.map((x: { aile_id: { anahtar: string[] }; alan_id: { anahtar: string[] }; kaynak: string }) => `${x.aile_id.anahtar[0]}:${x.alan_id.anahtar[0]}:${x.kaynak}`)
+    expect(cift.sort()).toEqual([
+      'acik:ofis:design-seri-uygulama-etiket',
+      'elle-seri:konut:design-uygulama-kural',
+      'haric-seri:ofis:design-uygulama-kural',
+      'turetilen:konut:design-uygulama-kural',
+      'turetilen:ofis:design-uygulama-kural',
+    ])
+    // kategori bilgisi verilmeyince (eski çağrı) yalnız bölüm içeriğinden türetilir
+    expect(uygulamaSatirlari(uyg, {}, aileler).aileUyg.map((x: { aile_id: { anahtar: string[] } }) => x.aile_id.anahtar[0])).toEqual(['elle-seri'])
+  })
+
   it('sığınak mekân EN adresi yalnız çakışan eski değerdeyse düzeltilir', () => {
     const mahalAdresi = (en: string) => uygulamaSatirlari(
       { kumeler: {}, alanlar: [], mahaller: [{ id: 'siginak', tip: 't', ad: { tr: 'Sığınak' }, adres: { en } }] },

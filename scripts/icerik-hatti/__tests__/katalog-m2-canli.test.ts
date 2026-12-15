@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { devamEngeli, paketiYukle, parcala } from '../katalog-m2-canli.mjs'
+import { devamEngeli, paketiYukle, parcala, yayinPaketi } from '../katalog-m2-canli.mjs'
 
 const paket = [
   { tablo: 'katalog_marka', satirlar: [{ kod: 'a', ad: 'A', logo_yol: null }] },
@@ -97,6 +97,82 @@ describe('katalog M2 canlı yükleme (KTL-148)', () => {
     expect(devamEngeli([{ sku: 'S1', durum: 'taslak' }], modeller, true)).toBeNull()
     expect(devamEngeli([{ sku: 'S1', durum: 'yayinda' }], modeller, true)).toContain('reddedildi')
     expect(devamEngeli([{ sku: 'S2', durum: 'taslak' }], modeller, true)).toContain('reddedildi')
+  })
+
+  describe('yayına alma adımı (yayinPaketi)', () => {
+    const r = (tablo: string, ...anahtar: string[]) => ({ $ref: tablo, anahtar })
+    const yayin = [
+      { tablo: 'katalog_marka', satirlar: [{ kod: 'm' }] },
+      { tablo: 'katalog_aile', satirlar: [{ kod: 'etiketli' }, { kod: 'etiketsiz' }, { kod: 'gorselsiz-seri' }] },
+      { tablo: 'katalog_model', satirlar: [
+        { sku: 'A1', aile_id: r('katalog_aile', 'etiketli') },
+        { sku: 'A2', aile_id: r('katalog_aile', 'etiketli') },
+        { sku: 'B1', aile_id: r('katalog_aile', 'etiketsiz') },
+        { sku: 'C1', aile_id: r('katalog_aile', 'gorselsiz-seri') },
+      ] },
+      { tablo: 'katalog_model_gorsel', satirlar: [
+        { model_id: r('katalog_model', 'A1'), yol: 'u1' }, { model_id: r('katalog_model', 'B1'), yol: 'u2' },
+      ] },
+      { tablo: 'katalog_model_kademe', satirlar: [
+        { model_id: r('katalog_model', 'A1'), kademe_no: 1 }, { model_id: r('katalog_model', 'B1'), kademe_no: 1 },
+      ] },
+      { tablo: 'katalog_aile_uygulama', satirlar: [
+        { aile_id: r('katalog_aile', 'etiketli'), alan_id: r('uygulama_alani', 'x') },
+        { aile_id: r('katalog_aile', 'gorselsiz-seri'), alan_id: r('uygulama_alani', 'x') },
+      ] },
+      { tablo: 'uygulama_bolum_kalemi', satirlar: [
+        { aile_id: r('katalog_aile', 'etiketli') }, { aile_id: r('katalog_aile', 'etiketsiz') },
+      ] },
+    ]
+
+    it('yalnız veritabanı kuralını sağlayan satırlar yayına girer ve durum yayinda olur', () => {
+      const { paket: p, elenen } = yayinPaketi(yayin)
+      const sat = (ad: string) => p.find((t: { tablo: string }) => t.tablo === ad).satirlar
+      expect(sat('katalog_marka')).toEqual([{ kod: 'm', durum: 'yayinda' }])
+      // etiket zorunlu değil: etiketsiz seri de görselli modeliyle yayına girer (ürün ağacında görünür, uygulama sayfasında görünmez)
+      expect(sat('katalog_aile').map((s: { kod: string }) => s.kod)).toEqual(['etiketli', 'etiketsiz'])
+      // A2 ve C1'in görseli yok: modeller içinde A1 ve B1 girer
+      expect(sat('katalog_model').map((s: { sku: string }) => s.sku)).toEqual(['A1', 'B1'])
+      expect(sat('katalog_model_gorsel')).toHaveLength(2)
+      expect(sat('katalog_model_kademe')).toHaveLength(2)
+      expect(sat('katalog_aile_uygulama')).toHaveLength(1)
+      expect(sat('uygulama_bolum_kalemi')).toHaveLength(2)
+      expect(p.every((t: { satirlar: { durum: string }[] }) => t.satirlar.every((s) => s.durum === 'yayinda'))).toBe(true)
+      expect(elenen.map((e: { tablo: string; anahtar: string; neden: string }) => `${e.tablo}|${e.anahtar}|${e.neden}`)).toEqual([
+        'katalog_aile|gorselsiz-seri|yayına girebilecek modeli yok',
+        'katalog_model|A2|görseli yok',
+        'katalog_model|C1|görseli yok',
+        'katalog_aile_uygulama|gorselsiz-seri|serisi yayına girmiyor',
+      ])
+    })
+
+    it('paketin kendisini değiştirmez; satır sırası ve tablo sırası korunur', () => {
+      const once = JSON.stringify(yayin)
+      const { paket: p } = yayinPaketi(yayin)
+      expect(JSON.stringify(yayin)).toBe(once)
+      expect(p.map((t: { tablo: string }) => t.tablo)).toEqual(yayin.map((t) => t.tablo))
+    })
+
+    it('yayına alma yazımı üstten alta gider ve durum alanı çağrıya girer', async () => {
+      const kapi = sahte()
+      const { paket: p } = yayinPaketi([{ tablo: 'katalog_marka', satirlar: [{ kod: 'a', ad: 'A' }] }])
+      const s = await paketiYukle(p, kapi, { yaz: true })
+      expect(s.durdu).toBeNull()
+      expect(kapi.yazilan).toEqual([{ tablo: 'katalog_marka', satirlar: [{ kod: 'a', ad: 'A', durum: 'yayinda' }] }])
+    })
+
+    it('kural migration\'ı yokken (durum panel kolonu) önizleme hata verir ve hiçbir satır yazılmaz', async () => {
+      const kapi = sahte()
+      const asil = kapi.yukle
+      kapi.yukle = async (tablo: string, satirlar: Record<string, unknown>[], kuru: boolean) => {
+        if ('durum' in (satirlar[0] ?? {})) return { satirlar: satirlar.map((_, i) => ({ sira: i + 1, hatalar: ['kolon bu kaynağın yazıcı kümesinde değil: durum (panel kolonu)'] })), ozet: { ekle: 0, hata: satirlar.length } }
+        return asil(tablo, satirlar, kuru)
+      }
+      const { paket: p } = yayinPaketi([{ tablo: 'katalog_marka', satirlar: [{ kod: 'a' }] }])
+      const s = await paketiYukle(p, kapi, { yaz: true })
+      expect(s.durdu).toContain('katalog_marka')
+      expect(kapi.yazilan).toEqual([])
+    })
   })
 
   it('kuru koşu grubu yalnız pakette olan özelliği hata saymaz', async () => {

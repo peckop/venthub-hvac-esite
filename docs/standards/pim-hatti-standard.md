@@ -50,7 +50,9 @@ reddedilir. Ayrım RPC'ye verilen çağrı kaynağıyla yapılır (§5).
 
 | Tablo | P (paket) | Y (panel) | S (sistem) | F |
 |---|---|---|---|---|
-| ortak (her tablo) | `kaynak` | `durum` (taslak/yayinda/arsiv) | `id`, `tenant_id`, `created_at`, `updated_at` | — |
+| ortak (her tablo) | `kaynak`; `durum` yalnız yayına alma adımında (aşağıdaki not) | `durum` (taslak/yayinda/arsiv) | `id`, `tenant_id`, `created_at`, `updated_at` | — |
+
+> **`durum` iki yazıcılıdır (KTL-148, migration 20261215120000).** "Bir kolonun tek yazıcısı vardır" kuralının tek istisnası budur: panel durumu elle değiştirir; paket ise yalnız yayına alma adımında (`katalog-m2-canli.mjs --yayinla`, kural `yayinPaketi`) `durum:'yayinda'` gönderir. İlk yükleme `durum` göndermez, satırlar `taslak` doğar. Kapsam 19 katalog ve uygulama tablosudur; `vitrin_ayari`, `katalog_fiyat_listesi`, `katalog_model_stok` ve `katalog_kategori_sss` dışındadır. Yayına yalnız etiketli seri ve görselli model girer; görsel, kademe ve uygulama kalemi ebeveyni yayında olana bağlanır, elenenler `yayina-alinmayan-*.json` dosyasına nedenle yazılır. Etiketi açık verilmeyen serinin uygulama etiketi `uygulama-alani.json` bölüm kuralından türetilir (`kaynak = 'design-uygulama-kural'`).
 | katalog_kategori | `ust_id` (birincil ebeveyn), `kademe`, `kod`, `baslik`, `slug_tr/en`, `ad_tr/en`, `kisa_ad_tr/en`, `ikon`, `gorsel_yol`, `aciklama_tr/en`, `kart_kolonlari[]` | `sira` | — | — |
 | katalog_kategori_baglanti (ikinci yerleşim, kategori → kategori) | `kategori_id`, `ebeveyn_id`, `sira` | — | — | — |
 | katalog_kategori_aile_baglanti (M2; seri → kategori çapraz bağı) | `kategori_id`, `aile_id`, `sira` | — | — | — |

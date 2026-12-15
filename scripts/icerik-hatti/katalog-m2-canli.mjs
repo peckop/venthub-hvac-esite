@@ -4,6 +4,11 @@
  * Bayraksız koşu yalnız KURU KOŞUDUR (hiçbir satır yazılmaz). Yazım sahibin "yaz" sözünden sonra OPS tarafından koşulur.
  *
  *   node scripts/icerik-hatti/katalog-m2-canli.mjs --paket <paket.json> --kiraci <uuid> --cikti <klasör> [--yaz] [--devam] [--izinli-hata N]
+ *        [--yayinla | --yalniz-yayinla]
+ *
+ * Yayına alma (görünür yazım): `--yayinla` yüklemeden sonra, `--yalniz-yayinla` yükleme olmadan, taslak satırları üstten alta `durum = yayinda` yapar
+ * (yayinPaketi: yalnız veritabanı kuralını sağlayan satırlar; elenenler günlüğe yazılır). `--yaz` olmadan yalnız sayım verir. Bu adım,
+ * `katalog_tablo_kurali`nın paket kaynağına `durum` yazma hakkı veren migration'ı (20261215120000) ister; o yoksa önizleme "panel kolonu" hatası verir ve hiçbir şey yazılmaz.
  *
  * Ortam: SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY. Değerler basılmaz.
  *
@@ -82,6 +87,42 @@ export function atifCoz(satir, harita) {
     } else if (v !== null) yeni[k] = v
   }
   return { yeni, eksik, eksikAtif }
+}
+
+const sonAnahtar = (v) => v?.anahtar?.[v.anahtar.length - 1]
+
+/**
+ * Yayına alma adımının satırları (KTL-148, OPS 15 Aralık 2026): yüklenen taslak satırların hangisi görünür (durum = yayinda) yapılabilir.
+ * Veritabanı kuralları (katalog_satir_dogrula) önceden uygulanır, çünkü katalog_yukle bir parçada tek hatalı satır varsa hiçbir satırı yazmaz:
+ *  - serinin yayına girebilecek en az bir modeli olmalı (uygulama etiketi ZORUNLU DEĞİL: migration 20261215120100 etiket kuralını kaldırır;
+ *    etiketsiz seri ürün ağacında görünür, uygulama sayfasında görünmez);
+ *  - modelin görseli olmalı ve serisi yayına girebilmeli; görsel, kademe, etiket ve bölüm kalemi ebeveyni yayında olan satıra bağlanır.
+ * Dönüş: `paket` (aynı sırada, her satıra `durum: 'yayinda'` eklenmiş), `elenen` (yayına alınmayan satır ve nedeni).
+ */
+export function yayinPaketi(paket) {
+  const sat = (ad) => paket.filter((t) => t.tablo === ad).flatMap((t) => t.satirlar)
+  const gorselli = new Set(sat('katalog_model_gorsel').map((x) => sonAnahtar(x.model_id)))
+  const modelUygun = new Set(sat('katalog_model').filter((m) => gorselli.has(m.sku)).map((m) => m.sku))
+  const aileUygun = new Set(sat('katalog_model').filter((m) => modelUygun.has(m.sku)).map((m) => sonAnahtar(m.aile_id)))
+  const elenen = []
+  const neden = {
+    katalog_aile: (s) => (!aileUygun.has(s.kod) ? 'yayına girebilecek modeli yok' : null),
+    katalog_aile_uygulama: (s) => (aileUygun.has(sonAnahtar(s.aile_id)) ? null : 'serisi yayına girmiyor'),
+    uygulama_bolum_kalemi: (s) => (aileUygun.has(sonAnahtar(s.aile_id)) ? null : 'serisi yayına girmiyor'),
+    katalog_kategori_aile_baglanti: (s) => (aileUygun.has(sonAnahtar(s.aile_id)) ? null : 'serisi yayına girmiyor'),
+    katalog_model: (s) => (modelUygun.has(s.sku) ? null : 'görseli yok'),
+    katalog_model_gorsel: (s) => (modelUygun.has(sonAnahtar(s.model_id)) ? null : 'modeli yayına girmiyor'),
+    katalog_model_kademe: (s) => (modelUygun.has(sonAnahtar(s.model_id)) ? null : 'modeli yayına girmiyor'),
+  }
+  const cikti = paket.map(({ tablo, satirlar }) => ({
+    tablo,
+    satirlar: satirlar.flatMap((s) => {
+      const n = neden[tablo]?.(s) ?? null
+      if (n) { elenen.push({ tablo, anahtar: isAnahtari(tablo, s) ?? sonAnahtar(s.model_id) ?? sonAnahtar(s.aile_id) ?? '?', neden: n }); return [] }
+      return [{ ...s, durum: 'yayinda' }]
+    }),
+  }))
+  return { paket: cikti, elenen }
 }
 
 /**
@@ -195,6 +236,8 @@ async function main() {
   const kiraci = arg('kiraci')
   const cikti = arg('cikti')
   const yaz = process.argv.includes('--yaz')
+  const yalnizYayin = process.argv.includes('--yalniz-yayinla')
+  const yayinla = yalnizYayin || process.argv.includes('--yayinla')
   const izinliHata = Number(arg('izinli-hata') ?? 0)
   if (!paketYolu || !/^[0-9a-f-]{36}$/.test(kiraci || '') || !cikti) throw new Error('--paket, --kiraci <uuid> ve --cikti zorunlu')
   const adres = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -202,21 +245,45 @@ async function main() {
   if (!adres || !anahtar) throw new Error('SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY ortamda olmalı')
   const kapi = restKapisi(adres, anahtar, kiraci)
   const paket = JSON.parse(readFileSync(paketYolu, 'utf8'))
-  if (yaz) {
+  if (yaz && !yalnizYayin) {
     const engel = devamEngeli(await kapi.modeller(), paket, process.argv.includes('--devam'))
     if (engel) throw new Error(engel)
   }
   mkdirSync(cikti, { recursive: true })
-  const dosya = join(cikti, `${yaz ? 'yazim' : 'kuru'}-gunlugu-${new Date().toISOString().replace(/[:.]/g, '-')}.json`)
-  const kaydet = (sonuc) => writeFileSync(dosya, JSON.stringify(sonuc, null, 1))
-  const sonuc = await paketiYukle(paket, kapi, { yaz, izinliHata, kaydet })
-  kaydet(sonuc)
-  for (const r of sonuc.rapor) console.log(JSON.stringify(r))
-  const sinanmadi = sonuc.rapor.reduce((t, r) => t + r.sinanmadi, 0)
-  if (sinanmadi) console.log(`SINANMADI ${sinanmadi} satır: üst kaydı yalnız pakette, canlıda önizlenemedi (tam doğrulama gölge koşusunda)`)
-  const hatali = sonuc.hatalar.length > izinliHata
-  console.log(`${yaz ? 'YAZIM' : 'KURU KOŞU'} · hata ${sonuc.hatalar.length} · ${sonuc.durdu ? `DURDU: ${sonuc.durdu}` : hatali ? 'HATALI SATIR VAR' : 'tamamlandı'} · günlük ${dosya}`)
-  if (sonuc.durdu || hatali) process.exitCode = 1
+  const damga = new Date().toISOString().replace(/[:.]/g, '-')
+  let basarisiz = false
+  const bitir = (ad, sonuc, dosya, sinanmadiYaz) => {
+    for (const r of sonuc.rapor) console.log(JSON.stringify(r))
+    const sinanmadi = sonuc.rapor.reduce((t, r) => t + r.sinanmadi, 0)
+    if (sinanmadiYaz && sinanmadi) console.log(`SINANMADI ${sinanmadi} satır: üst kaydı yalnız pakette, canlıda önizlenemedi (tam doğrulama gölge koşusunda)`)
+    const hatali = sonuc.hatalar.length > izinliHata
+    console.log(`${ad} · hata ${sonuc.hatalar.length} · ${sonuc.durdu ? `DURDU: ${sonuc.durdu}` : hatali ? 'HATALI SATIR VAR' : 'tamamlandı'} · günlük ${dosya}`)
+    if (sonuc.durdu || hatali) basarisiz = true
+  }
+  if (!yalnizYayin) {
+    const dosya = join(cikti, `${yaz ? 'yazim' : 'kuru'}-gunlugu-${damga}.json`)
+    const kaydet = (sonuc) => writeFileSync(dosya, JSON.stringify(sonuc, null, 1))
+    const sonuc = await paketiYukle(paket, kapi, { yaz, izinliHata, kaydet })
+    kaydet(sonuc)
+    bitir(yaz ? 'YAZIM' : 'KURU KOŞU', sonuc, dosya, true)
+  }
+  if (yayinla && !basarisiz) {
+    const y = yayinPaketi(paket)
+    const dosya = join(cikti, `yayin-gunlugu-${damga}.json`)
+    const sayim = y.paket.map((t) => `${t.tablo} ${t.satirlar.length}`).join(' · ')
+    console.log(`YAYINA ALINACAK: ${sayim}`)
+    const nedenSayim = y.elenen.reduce((t, e) => ({ ...t, [`${e.tablo}: ${e.neden}`]: (t[`${e.tablo}: ${e.neden}`] ?? 0) + 1 }), {})
+    console.log(`YAYINA ALINMAYAN ${y.elenen.length} satır ${JSON.stringify(nedenSayim)}`)
+    writeFileSync(join(cikti, `yayina-alinmayan-${damga}.json`), JSON.stringify(y.elenen, null, 1))
+    if (!yaz) console.log('YAYIN ÖNİZLEMESİ yalnız sayımdır: ebeveyn satırlar yayında olmadan alt satırlar önizlenemez; yazım sırasıyla (üstten alta) yapılır')
+    else {
+      const kaydet = (sonuc) => writeFileSync(dosya, JSON.stringify(sonuc, null, 1))
+      const sonuc = await paketiYukle(y.paket, kapi, { yaz, izinliHata, kaydet })
+      kaydet(sonuc)
+      bitir('YAYINA ALMA', sonuc, dosya, false)
+    }
+  } else if (yayinla) console.log('YAYINA ALMA ATLANDI: yükleme adımı başarısız')
+  if (basarisiz) process.exitCode = 1
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
