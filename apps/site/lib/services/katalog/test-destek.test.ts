@@ -71,12 +71,21 @@ describe('sahteVeritabani', () => {
     expect((await istemci.from('katalog_kategori').select('id,onay,sirket')).error).toBeNull()
   })
 
-  it('vitrin tabloları arasında kademe, SSS ve vitrin ayarı vardır; fiyat ve stok hâlâ kapalıdır', () => {
+  it('vitrin tabloları arasında kademe, SSS, vitrin ayarı ve yasal metin vardır; fiyat ve stok hâlâ kapalıdır', () => {
     const { istemci } = sorgu({})
     expect(() => istemci.from('katalog_model_kademe')).not.toThrow()
     expect(() => istemci.from('katalog_kategori_sss')).not.toThrow()
     expect(() => istemci.from('vitrin_ayari')).not.toThrow()
+    expect(() => istemci.from('icerik_yasal')).not.toThrow()
     expect(() => istemci.from('katalog_model_stok')).toThrow(/fiyat\/stok/)
+  })
+
+  it('icerik_yasal: kaynak kolonu 42501 verir (M2 §11 iç kolon), açık kolonlar ve yürürlük tarihi okunur', async () => {
+    const { istemci } = sahteVeritabani({
+      tablolar: { icerik_yasal: [{ id: 'y', kod: 'kvkk', surum: '1.0', yururluk: '2026-01-01', kaynak: 'ic-not', tenant_id: 't' }] },
+    })
+    expect((await istemci.from('icerik_yasal').select('id,kaynak')).error?.code).toBe('42501')
+    expect((await istemci.from('icerik_yasal').select('id,kod,surum,yururluk')).data).toEqual([{ id: 'y', kod: 'kvkk', surum: '1.0', yururluk: '2026-01-01' }])
   })
 
   it('RLS taklit edilmez: taslak satır, servis süzmedikçe sonuçtadır', async () => {

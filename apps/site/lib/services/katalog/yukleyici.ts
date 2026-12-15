@@ -26,8 +26,13 @@ import {
   ustAileSerileri,
   uygulamaAlanlari,
   vitrinAyari,
+  yasalMetinGetir,
+  yasalMetinleri,
+  type KatalogYasalMetin,
+  type KatalogYasalOzet,
 } from './index'
 import { katalogOnbellegi, sayfaAdresi } from './onbellek'
+import { bugunTarihi, isoTarihGecerliMi, yasalKoduGecerliMi } from './yasal'
 
 /**
  * RSC yükleyicileri (URN-188 D3; CLAUDE.md kural 6: ağaçta tekrarlanabilen Supabase sorguları `React.cache` ile
@@ -58,6 +63,12 @@ import { katalogOnbellegi, sayfaAdresi } from './onbellek'
  *  - Çocuk okumalar (`modelGorselleriYukle`, `modelKademeleriYukle`, `kategoriSssYukle`) EBEVEYN satırın kimliğiyle ve kimliksiz geniş
  *    etiketle etiketlenir (olay yalnız FK taşır, adres değil). Tek satırlı ayar okuması (`vitrinAyariYukle`) kimliksizdir:
  *    `vitrin-ayari` etiketi yalnız kiracı ve dildir.
+ *  - Yasal metin okumaları (`yasalMetniYukle`, `yasalMetinleriYukle`, URN-197) TARİHE bağlı sonuç verir (hangi sürümün yürürlükte olduğu "bugün"e
+ *    göre seçilir, `./yasal` sürüm kuralı); gün dönünce veritabanında hiçbir olay olmaz, yani webhook bu bayatlığı düşüremez. Bu yüzden
+ *    önbellek girdisinin ANAHTARINA gün girer (`girdiler: [kod, bugün]`): gün dönünce yeni anahtar, yeni okuma, dünkü girdi ise (24 saat
+ *    emniyet süresine kadar) yalnız dünün gününü sorana hizmet eder. Gün anahtarı İstanbul takvim günüdür (`bugunTarihi`). Başlık ve gövde iki
+ *    dilde birlikte geldiği için etiket ikisini de taşır; etiket kimliksiz geniş `yasal`dır (tablo olayı kod ve sürüm değil yalnız kiracı ve dil
+ *    taşır). Kural dışı kod ya da bozuk tarih girdi açmaz (kod `null`, tarih `RangeError`), aksi hâlde uydurma girdilerle sınırsız önbellek açılırdı.
  *  - Hata yutulmaz: istemci kurulamazsa ya da sorgu hata verirse yükleyici aynı hatayla reddeder; hata önbelleğe YAZILMAZ.
  */
 
@@ -247,6 +258,48 @@ export const vitrinAyariYukle = cache(async () =>
     oku: () => vitrinAyari(vitrinOkumaIstemcisi()),
   }),
 )
+
+/**
+ * Yasal metin (URN-197): kodun BUGÜN yürürlükte olan tek sürümü ya da `null` (yürürlükte sürüm yok: çağıranın notFound yolu; boş metin değil).
+ * "Bugün" varsayılanı sarmalın DIŞINDA çözülür ve günlük sarmala argüman olarak girer: `React.cache` ve kalıcı önbellek anahtarı gün taşır
+ * (dosya başı). Parametre test içindir; sürüm kuralı ve geçersiz parametre davranışı `./yasal`dadır.
+ */
+const yasalMetniGunluk = cache(async (kod: string, bugun: string) =>
+  katalogOnbellegi({
+    ad: 'yasal-metin',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [kod, bugun],
+    etiketler: (kiraciId, dil) => {
+      if (!yasalKoduGecerliMi(kod) || !isoTarihGecerliMi(bugun)) throw new Error('kural dışı yasal metin girdisi')
+      return [etiket.yasal(kiraciId, dil)]
+    },
+    oku: () => yasalMetinGetir(vitrinOkumaIstemcisi(), kod, bugun),
+  }),
+)
+
+export async function yasalMetniYukle(kod: string, bugun: string = bugunTarihi()): Promise<KatalogYasalMetin | null> {
+  return yasalMetniGunluk(kod, bugun)
+}
+
+/** Bugün yürürlükte sürümü olan her yasal kodun özeti (kod sırasıyla; gövde yok): sayfa listesi ve site haritası için. Gün anahtarı yukarıdaki gibidir. */
+const yasalMetinleriGunluk = cache(async (bugun: string) =>
+  katalogOnbellegi({
+    ad: 'yasal-metinleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [bugun],
+    etiketler: (kiraciId, dil) => {
+      if (!isoTarihGecerliMi(bugun)) throw new Error('kural dışı yasal metin girdisi')
+      return [etiket.yasal(kiraciId, dil)]
+    },
+    oku: () => yasalMetinleri(vitrinOkumaIstemcisi(), bugun),
+  }),
+)
+
+export async function yasalMetinleriYukle(bugun: string = bugunTarihi()): Promise<KatalogYasalOzet[]> {
+  return yasalMetinleriGunluk(bugun)
+}
 
 export const ozellikSozlugunuYukle = cache(async () =>
   katalogOnbellegi({

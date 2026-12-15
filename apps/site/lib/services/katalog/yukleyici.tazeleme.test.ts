@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DILLER, type Dil } from '@/lib/dil'
 import { tazelemeKarari, type OlayTuru, type WebhookOlayi } from '@/lib/tazeleme/esleme'
 import { etiket, etiketCoz } from '@/lib/tazeleme/etiket'
@@ -17,6 +17,7 @@ import * as yukleyici from './yukleyici'
  *  C. Tablo -> etiket: yükleyicinin OKUDUĞU her tablonun INSERT/UPDATE/DELETE olayı (gerçek `tazelemeKarari`), yükleyicinin
  *     taşıdığı etiketlerden en az birini her dilde çeker. Okunan tablolar yükleyici ÇALIŞTIRILARAK bulunur, elle yazılmaz.
  *  D. Uçtan uca: olay gelmeden sayfa eski veriyi gösterir, olay gelince (karardaki etiketler geçersiz kılınınca) yenisini.
+ *     Yasal metin (URN-197) ayrıca TARİHE bağlıdır: yürürlük günü dönünce olay yoktur, anahtardaki gün değişince yeni sürüm görünür.
  *  E. Hata yolları, fiyatın ve çerezli istemcinin önbelleğe girmemesi.
  */
 const { sunucuIstemcisi, okumaIstemcisi } = vi.hoisted(() => ({ sunucuIstemcisi: vi.fn(), okumaIstemcisi: vi.fn() }))
@@ -54,6 +55,11 @@ const SSS: SatirVerisi = {
   ...TEMEL, id: uuid(13), kategori_id: uuid(1), sira: 1, soru_tr: 'Fan nasıl seçilir?', soru_en: 'How to choose a fan?', cevap_tr: 'Debiye göre.', cevap_en: 'By airflow.',
 }
 const AYAR: SatirVerisi = { ...TEMEL, id: uuid(14), garanti_yil: 2, stok_gosterimi: 'gizle' }
+const YASAL: SatirVerisi = {
+  ...TEMEL, id: uuid(15), kod: 'kvkk', baslik_tr: 'KVKK Aydınlatma Metni', baslik_en: 'Privacy Notice', govde_tr: 'Gövde', govde_en: 'Body', surum: '1.0', yururluk: '2026-01-01',
+}
+/** Yasal metin okumalarının "bugün"ü: sürüm kuralının günü (yururluk <= bugün); anahtarın parçasıdır. */
+const BUGUN = '2026-12-14'
 
 type Tablolar = Record<string, SatirVerisi[]>
 const temelTablolar = (): Tablolar => ({
@@ -71,6 +77,7 @@ const temelTablolar = (): Tablolar => ({
   katalog_model_kademe: [KADEME],
   katalog_kategori_sss: [SSS],
   vitrin_ayari: [AYAR],
+  icerik_yasal: [YASAL],
 })
 
 const depo = sahteNextOnbellegi()
@@ -91,6 +98,9 @@ beforeEach(() => {
   okumaIstemcisi.mockImplementation(() => sahte.istemci)
 })
 afterAll(() => depo.sok())
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 const ikiDil = (uret: (dil: Dil) => string[]): string[] => DILLER.flatMap(uret)
 
@@ -265,6 +275,22 @@ const YUKLEYICILER: Yukleyici[] = [
     cagir: () => yukleyici.vitrinAyariYukle(),
     etiketler: ikiDil((d) => [etiket.vitrinAyari(K, d)]),
     olaylar: [{ tablo: 'vitrin_ayari', kayit: AYAR }],
+    diller: DILLER,
+  },
+  {
+    // URN-197. Başlık ve gövde iki dilde birlikte gelir (TR ve EN): etiketi her iki dili kapsar, anahtarda `tr+en` yazar. Kimliksiz geniş etiket
+    // `yasal` (tablo olayı kod ve sürüm değil yalnız kiracı ve dil taşır); anahtar ayrıca kodu ve BUGÜNÜ taşır (tarih bayatlığı: bkz. D).
+    ad: 'yasalMetniYukle',
+    cagir: () => yukleyici.yasalMetniYukle('kvkk', BUGUN),
+    etiketler: ikiDil((d) => [etiket.yasal(K, d)]),
+    olaylar: [{ tablo: 'icerik_yasal', kayit: YASAL }],
+    diller: DILLER,
+  },
+  {
+    ad: 'yasalMetinleriYukle',
+    cagir: () => yukleyici.yasalMetinleriYukle(BUGUN),
+    etiketler: ikiDil((d) => [etiket.yasal(K, d)]),
+    olaylar: [{ tablo: 'icerik_yasal', kayit: YASAL }],
     diller: DILLER,
   },
 ]
@@ -464,6 +490,96 @@ describe('D. uçtan uca: webhook olayı geçersiz kılınca sayfa yeni veriyi ok
     expect(await yukleyici.vitrinAyariYukle()).toBeNull()
   })
 
+  it('yasal metin: yeni sürüm yayınlanınca olay yeni metni getirir; olay gelmeden önbellekteki eski sürüm sunulur (URN-197)', async () => {
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toMatchObject({ surum: '1.0', govde_tr: 'Gövde', govde_en: 'Body' })
+    const yeni = { ...YASAL, id: uuid(60), surum: '2.0', yururluk: '2026-12-01', govde_tr: 'Yeni gövde', govde_en: 'New body' }
+    tablolar.icerik_yasal = [YASAL, yeni]
+
+    expect((await yukleyici.yasalMetniYukle('kvkk', BUGUN))?.surum).toBe('1.0')
+    expect(depo.gecersizKil(olayEtiketleri(olay('INSERT', 'icerik_yasal', yeni)))).toBe(1)
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toMatchObject({ id: uuid(60), surum: '2.0', govde_tr: 'Yeni gövde', govde_en: 'New body' })
+  })
+
+  it('yasal metin, TARİH: gelecek tarihli sürümün olayı onu erken göstermez; yürürlük günü olay GELMEDEN yeni gün anahtarıyla görünür (tarih bayatlığı yok)', async () => {
+    const yarin = { ...YASAL, id: uuid(61), surum: '2.0', yururluk: '2026-12-15', govde_tr: 'Yarının gövdesi' }
+    tablolar.icerik_yasal = [YASAL, yarin]
+    expect((await yukleyici.yasalMetniYukle('kvkk', '2026-12-14'))?.surum).toBe('1.0')
+
+    // Yeni sürümün INSERT olayı girdiyi düşürür ama yeniden okuma yine 1.0 verir: sürüm henüz yürürlükte değil.
+    expect(depo.gecersizKil(olayEtiketleri(olay('INSERT', 'icerik_yasal', yarin)))).toBe(1)
+    expect((await yukleyici.yasalMetniYukle('kvkk', '2026-12-14'))?.surum).toBe('1.0')
+
+    // Gün dönünce hiçbir olay yoktur; anahtar günü taşıdığı için dünkü girdi yeni günün okumasına hizmet etmez.
+    const sorgu = sahte.cagrilar.length
+    expect(await yukleyici.yasalMetniYukle('kvkk', '2026-12-15')).toMatchObject({ surum: '2.0', govde_tr: 'Yarının gövdesi' })
+    expect(sahte.cagrilar).toHaveLength(sorgu + 1)
+    // Aynı gün ikinci okuma önbellekten gelir.
+    expect((await yukleyici.yasalMetniYukle('kvkk', '2026-12-15'))?.surum).toBe('2.0')
+    expect(sahte.cagrilar).toHaveLength(sorgu + 1)
+    // Dün hâlâ dünün cevabını verir (girdi günlüdür, bugünün sonucu dünün girdisini ezmez).
+    expect((await yukleyici.yasalMetniYukle('kvkk', '2026-12-14'))?.surum).toBe('1.0')
+    expect(sahte.cagrilar).toHaveLength(sorgu + 1)
+  })
+
+  it('yasal metin, varsayılan gün: bugün verilmezse İstanbul takvim günü anahtara girer; gece yarısı (UTC 21:00) anahtar değişir', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-14T20:59:59Z'))
+    await yukleyici.yasalMetniYukle('kvkk')
+    vi.setSystemTime(new Date('2026-12-14T21:00:00Z'))
+    await yukleyici.yasalMetniYukle('kvkk')
+    expect(depo.yazimlar).toHaveLength(2)
+    expect(depo.yazimlar[0]?.ham).toContain('2026-12-14')
+    expect(depo.yazimlar[1]?.ham).toContain('2026-12-15')
+  })
+
+  it('yasal metin, bulunamadı: null önbelleklenir (boş metin değil); yürürlükteki sürümün INSERT olayı onu düşürür ve metin görünür', async () => {
+    tablolar.icerik_yasal = []
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBeNull()
+    tablolar.icerik_yasal = [YASAL]
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBeNull()
+    expect(depo.gecersizKil(olayEtiketleri(olay('INSERT', 'icerik_yasal', YASAL)))).toBe(1)
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toMatchObject({ id: uuid(15), surum: '1.0' })
+
+    // Yalnız gelecek tarihli sürüm: bulunamadı, olaydan sonra da (tarih gelmedikçe).
+    tablolar.icerik_yasal = [{ ...YASAL, id: uuid(62), yururluk: '2027-01-01' }]
+    depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'icerik_yasal', YASAL)))
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBeNull()
+  })
+
+  it('yasal metin, yürürlük tarihi: tarihsiz (null) sürüm görünmez; yürürlük tarihi yazılınca UPDATE olayı onu görünür yapar (OPS kararı c)', async () => {
+    const tarihsiz = { ...YASAL, yururluk: null }
+    tablolar.icerik_yasal = [tarihsiz]
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBeNull()
+    expect(await yukleyici.yasalMetinleriYukle(BUGUN)).toEqual([])
+
+    tablolar.icerik_yasal = [YASAL]
+    // Olay gelmeden önbellekteki "bulunamadı" sunulur; olay iki girdiyi (metin ve liste) de düşürür.
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toBeNull()
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'icerik_yasal', YASAL, tarihsiz)))).toBe(2)
+    expect(await yukleyici.yasalMetniYukle('kvkk', BUGUN)).toMatchObject({ id: uuid(15), yururluk: '2026-01-01' })
+    expect((await yukleyici.yasalMetinleriYukle(BUGUN)).map((m) => m.kod)).toEqual(['kvkk'])
+  })
+
+  it('yasal metin, yayından kaldırma: en yeni sürüm arşive alınınca bir önceki yürürlüklü sürüm görünür', async () => {
+    const yeni = { ...YASAL, id: uuid(63), surum: '2.0', yururluk: '2026-12-01' }
+    tablolar.icerik_yasal = [YASAL, yeni]
+    expect((await yukleyici.yasalMetniYukle('kvkk', BUGUN))?.surum).toBe('2.0')
+    const arsiv = { ...yeni, durum: 'arsiv' }
+    tablolar.icerik_yasal = [YASAL, arsiv]
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'icerik_yasal', arsiv, yeni)))).toBe(1)
+    expect((await yukleyici.yasalMetniYukle('kvkk', BUGUN))?.surum).toBe('1.0')
+  })
+
+  it('yasal liste: yeni kod eklenince liste yenilenir; yürürlüğü gelmemiş kod listede görünmez; başka kodun girdisi bu kodun olayından etkilenmez (geniş etiket)', async () => {
+    expect((await yukleyici.yasalMetinleriYukle(BUGUN)).map((m) => m.kod)).toEqual(['kvkk'])
+    const yeni = { ...YASAL, id: uuid(64), kod: 'cerez', baslik_tr: 'Çerez Politikası', baslik_en: 'Cookie Policy' }
+    const gelecek = { ...YASAL, id: uuid(65), kod: 'iade', yururluk: '2027-01-01' }
+    tablolar.icerik_yasal = [YASAL, yeni, gelecek]
+    expect((await yukleyici.yasalMetinleriYukle(BUGUN)).map((m) => m.kod)).toEqual(['kvkk'])
+    depo.gecersizKil(olayEtiketleri(olay('INSERT', 'icerik_yasal', yeni)))
+    expect((await yukleyici.yasalMetinleriYukle(BUGUN)).map((m) => m.kod)).toEqual(['cerez', 'kvkk'])
+  })
+
   it('özellik sözlüğü: üç tablodan birindeki değişim sözlüğü yeniler', async () => {
     expect((await yukleyici.ozellikSozlugunuYukle()).ozellikler).toHaveLength(1)
     const yeni = { ...OZELLIK, id: uuid(40), anahtar: 'guc_w', etiket_tr: 'Güç', etiket_en: 'Power', sira: 2 }
@@ -533,7 +649,9 @@ describe('E. hata yolları ve önbelleğe GİRMEYENLER', () => {
     ['katalog_model_kademe', () => yukleyici.modelKademeleriYukle(uuid(5)), (deger) => expect(deger).toHaveLength(1)],
     ['katalog_kategori_sss', () => yukleyici.kategoriSssYukle(uuid(1)), (deger) => expect(deger).toHaveLength(1)],
     ['vitrin_ayari', () => yukleyici.vitrinAyariYukle(), (deger) => expect(deger).toMatchObject({ garanti_yil: 2 })],
-  ])('%s okunamazsa hata yükselir ve önbelleğe yazılmaz; düzelince sağlam sonuç okunur ve yazılır (URN-195)', async (tablo, cagir, sagliklimi) => {
+    ['icerik_yasal', () => yukleyici.yasalMetniYukle('kvkk', BUGUN), (deger) => expect(deger).toMatchObject({ kod: 'kvkk', surum: '1.0' })],
+    ['icerik_yasal', () => yukleyici.yasalMetinleriYukle(BUGUN), (deger) => expect(deger).toHaveLength(1)],
+  ])('%s okunamazsa hata yükselir ve önbelleğe yazılmaz; düzelince sağlam sonuç okunur ve yazılır (URN-195, URN-197)', async (tablo, cagir, sagliklimi) => {
     sahte = sahteVeritabani({ tablolar, hatalar: { [tablo]: { message: 'koptu', code: '08006' } } })
     await expect(cagir()).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo, kod: '08006' })
     expect(depo.yazimlar).toHaveLength(0)
@@ -556,6 +674,23 @@ describe('E. hata yolları ve önbelleğe GİRMEYENLER', () => {
     expect(await yukleyici.kategoriSssYukle('')).toEqual([])
     expect(depo.yazimlar).toHaveLength(0)
     expect(sahte.cagrilar).toHaveLength(2)
+  })
+
+  it('yasal metin: kural dışı kod ya da tarih önbellek girdisi açmaz; kod null (sorgusuz), tarih RangeError verir (URN-197)', async () => {
+    // Kod CHECK kalıbına uymuyorsa veritabanında olamaz: sınırsız önbellek girdisi açılamasın diye önbelleksiz okunur, servis sorgu da atmaz.
+    expect(await yukleyici.yasalMetniYukle('KVKK', BUGUN)).toBeNull()
+    expect(await yukleyici.yasalMetniYukle('../etc/passwd', BUGUN)).toBeNull()
+    expect(await yukleyici.yasalMetniYukle('', BUGUN)).toBeNull()
+    expect(depo.yazimlar).toHaveLength(0)
+    expect(depo.okumaSayisi()).toBe(0)
+    expect(sahte.cagrilar).toHaveLength(0)
+
+    // Bozuk gün anahtar kurmaz (her uydurma tarih ayrı girdi açardı) ve sessizce yanlış sürüm seçmez.
+    await expect(yukleyici.yasalMetniYukle('kvkk', '14.12.2026')).rejects.toThrow(RangeError)
+    await expect(yukleyici.yasalMetinleriYukle('2026-13-45')).rejects.toThrow(RangeError)
+    expect(depo.yazimlar).toHaveLength(0)
+    expect(depo.okumaSayisi()).toBe(0)
+    expect(sahte.cagrilar).toHaveLength(0)
   })
 
   it('kanonik olmayan model adresi sorgu atmaz ve girdi açmaz', async () => {

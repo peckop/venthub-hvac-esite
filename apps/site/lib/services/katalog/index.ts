@@ -17,6 +17,7 @@ export { kategoriSss } from './sss'
 export { ustAileGetir, ustAileSerileri } from './ust-aile'
 export { aileUygulamaAlanlari, uygulamaAlanlari } from './uygulama'
 export { vitrinAyari } from './vitrin-ayari'
+export { yasalMetinGetir, yasalMetinleri } from './yasal'
 export type {
   KatalogAile,
   KatalogAileUygulama,
@@ -33,4 +34,6 @@ export type {
   KatalogUstAile,
   KatalogUygulamaAlani,
   KatalogVitrinAyari,
+  KatalogYasalMetin,
+  KatalogYasalOzet,
 } from './tipler'

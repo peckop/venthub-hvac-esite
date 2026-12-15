@@ -19,6 +19,7 @@ const KLASOR = path.dirname(fileURLToPath(import.meta.url))
 
 const KAPALI_TABLOLAR = ['katalog_model_fiyat', 'katalog_model_stok', 'katalog_fiyat_listesi']
 const OKUNABILIR_TABLOLAR = [
+  'icerik_yasal',
   'katalog_aile',
   'katalog_aile_uygulama',
   'katalog_kategori',
@@ -57,7 +58,7 @@ const KAYNAKLAR = uretimDosyalari().map((ad) => ({ ad, kod: kodOlarak(readFileSy
 describe('katalog servis kaynakları', () => {
   it('üretim dosyaları bulundu (boş tarama geçerli sayılmaz)', () => {
     const adlar = KAYNAKLAR.map((k) => k.ad)
-    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kademe.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'onbellek.ts', 'ozellik.ts', 'sorgu.ts', 'sss.ts', 'tipler.ts', 'ust-aile.ts', 'uygulama.ts', 'vitrin-ayari.ts', 'yukleyici.ts']) {
+    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kademe.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'onbellek.ts', 'ozellik.ts', 'sorgu.ts', 'sss.ts', 'tipler.ts', 'ust-aile.ts', 'uygulama.ts', 'vitrin-ayari.ts', 'yasal.ts', 'yukleyici.ts']) {
       expect(adlar).toContain(beklenen)
     }
   })
@@ -119,7 +120,8 @@ describe('katalog servis kaynakları', () => {
         okunan.add(tablo)
       }
     }
-    // URN-190: üst aile tablosunun servisi (`ust-aile.ts`) var; on bir okunabilir tablonun HEPSİ en az bir serviste okunur.
+    // URN-190: üst aile tablosunun servisi (`ust-aile.ts`) var; URN-197: yasal metin tablosunun servisi (`yasal.ts`) var; on beş okunabilir tablonun
+    // HEPSİ en az bir serviste okunur.
     expect([...okunan].sort()).toEqual(OKUNABILIR_TABLOLAR)
   })
 
@@ -178,7 +180,7 @@ describe('katalog servis kaynakları', () => {
       }
     }
     // Servis zincir sayısı: kategori 2, marka 2, aile 1, üst aile 2 (üst aile + serileri), model 4, ozellik 3, uygulama 3,
-    // kademe 1, sss 1, vitrin ayarı 1 (URN-195) = 20.
-    expect(zincir).toBe(20)
+    // kademe 1, sss 1, vitrin ayarı 1 (URN-195), yasal metin 2 (URN-197: tek metin ve liste) = 22.
+    expect(zincir).toBe(22)
   })
 })

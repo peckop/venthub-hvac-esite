@@ -15,6 +15,8 @@ import {
   type KatalogModelOzet,
   type KatalogUygulamaAlani,
   type KatalogVitrinAyari,
+  type KatalogYasalMetin,
+  type KatalogYasalOzet,
 } from './tipler'
 
 /**
@@ -24,6 +26,7 @@ import {
  * Beklenen değerler kodun kendisinden değil, şema belgesinden (M1/M2 migration yorumları) elle yazılmıştır.
  */
 const OKUNABILIR_TABLOLAR = [
+  'icerik_yasal',
   'katalog_aile',
   'katalog_aile_uygulama',
   'katalog_kategori',
@@ -71,8 +74,8 @@ const FIYAT_STOK_KOLONLARI = [
 const girisler: Array<[string, { tablo: string; kolonlar: readonly string[] }]> = Object.entries(VITRIN_SECIMLERI)
 
 describe('VITRIN_SECIMLERI', () => {
-  it('on beş seçim tanımlar ve yalnız on dört okunabilir tabloya bakar (model iki seçim: liste ve detay)', () => {
-    expect(girisler).toHaveLength(15)
+  it('on yedi seçim tanımlar ve yalnız on beş okunabilir tabloya bakar (model ve yasal metin ikişer seçim: liste ve detay)', () => {
+    expect(girisler).toHaveLength(17)
     const tablolar = [...new Set(girisler.map(([, secim]) => secim.tablo))].sort()
     expect(tablolar).toEqual(OKUNABILIR_TABLOLAR)
   })
@@ -155,7 +158,46 @@ describe('kademe, SSS ve vitrin ayarı seçimleri (URN-195)', () => {
   })
 })
 
+describe('yasal metin seçimleri (URN-197)', () => {
+  it('yasal: iki dilin başlığı ve gövdesi ile sürüm ve yürürlük var; iç kaynak, kiracı, durum ve zaman damgası yok', () => {
+    const kolonlar = VITRIN_SECIMLERI.yasal.kolonlar as readonly string[]
+    expect(VITRIN_SECIMLERI.yasal.tablo).toBe('icerik_yasal')
+    expect([...kolonlar].sort()).toEqual(['baslik_en', 'baslik_tr', 'govde_en', 'govde_tr', 'id', 'kod', 'surum', 'yururluk'])
+    for (const yasak of ['kaynak', 'durum', 'tenant_id', 'created_at', 'updated_at']) expect(kolonlar, yasak).not.toContain(yasak)
+  })
+
+  it('yasalOzet: yasalın üst kümesi değil alt kümesidir; ağır gövde yalnız tam seçimdedir', () => {
+    const ozet = VITRIN_SECIMLERI.yasalOzet.kolonlar as readonly string[]
+    const tam = VITRIN_SECIMLERI.yasal.kolonlar as readonly string[]
+    expect(VITRIN_SECIMLERI.yasalOzet.tablo).toBe('icerik_yasal')
+    expect([...ozet].sort()).toEqual(['baslik_en', 'baslik_tr', 'id', 'kod', 'surum', 'yururluk'])
+    for (const kolon of ozet) expect(tam).toContain(kolon)
+    expect(ozet).not.toContain('govde_tr')
+    expect(ozet).not.toContain('govde_en')
+    expect(tam).toContain('govde_tr')
+    expect(tam).toContain('govde_en')
+  })
+})
+
 describe('vitrin satır tipleri (derleme zamanı; tsc ile doğrulanır)', () => {
+  it('yasal metin tiplerinde iç kolon yoktur ve kolon tipleri veritabanından türer (URN-197)', () => {
+    expectTypeOf<KatalogYasalMetin>().not.toHaveProperty('kaynak')
+    expectTypeOf<KatalogYasalMetin>().not.toHaveProperty('tenant_id')
+    expectTypeOf<KatalogYasalMetin>().not.toHaveProperty('durum')
+    expectTypeOf<KatalogYasalMetin['kod']>().toEqualTypeOf<string>()
+    expectTypeOf<KatalogYasalMetin['baslik_tr']>().toEqualTypeOf<string>()
+    expectTypeOf<KatalogYasalMetin['baslik_en']>().toEqualTypeOf<string | null>()
+    expectTypeOf<KatalogYasalMetin['govde_tr']>().toEqualTypeOf<string | null>()
+    expectTypeOf<KatalogYasalMetin['govde_en']>().toEqualTypeOf<string | null>()
+    expectTypeOf<KatalogYasalMetin['surum']>().toEqualTypeOf<string>()
+    expectTypeOf<KatalogYasalMetin['yururluk']>().toEqualTypeOf<string | null>()
+    expectTypeOf<KatalogYasalOzet>().not.toHaveProperty('govde_tr')
+    expectTypeOf<KatalogYasalOzet>().not.toHaveProperty('govde_en')
+    expectTypeOf<KatalogYasalOzet>().not.toHaveProperty('kaynak')
+    expectTypeOf<KatalogYasalOzet['yururluk']>().toEqualTypeOf<string | null>()
+    expect(true).toBe(true)
+  })
+
   it('yeni tiplerde iç kolon yoktur ve kolon tipleri veritabanından türer', () => {
     expectTypeOf<KatalogModelKademe>().not.toHaveProperty('kaynak')
     expectTypeOf<KatalogModelKademe>().not.toHaveProperty('tenant_id')

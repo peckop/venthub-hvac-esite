@@ -456,30 +456,45 @@ kaynağın varlığını doğruluyor.
   birleşince webhook düşerse en kötü bayatlık yaklaşık **48 saattir** (ISR yeniden üretim anında 24 saate kadar eski veri girdisini
   okuyabilir ve ürettiği sayfa 24 saat daha sunulur).
 
-### 5.2 Alan → yükleyici → etiket (17 katalog yükleyicisi, `lib/services/katalog/yukleyici.ts`)
+### 5.2 Alan → yükleyici → etiket (19 katalog yükleyicisi, `lib/services/katalog/yukleyici.ts`)
 
-Etiketler `esleme.ts` tablo → etiket eşlemesinden çıkarılmıştır; bu tablo yazım tarihlidir (14 Aralık 2026, satırlar `19518168e`;
-URN-195 `kademe`, `sss` ve `vitrin-ayari` satırlarını ekledi), kaynak `esleme.ts` ve `yukleyici.ts`tir. "Çeken olaylar" `esleme.ts`te o etiketi üreten tablolardır.
+Etiketler `esleme.ts` tablo → etiket eşlemesinden çıkarılmıştır; bu tablo yazım tarihlidir (14 Aralık 2026, satırlar `3c16e80ad`;
+URN-195 `kademe`, `sss` ve `vitrin-ayari`, URN-197 iki `yasal` satırını ekledi), kaynak `esleme.ts` ve `yukleyici.ts`tir. "Çeken olaylar" `esleme.ts`te o etiketi üreten tablolardır.
 
 | Etiket alanı | Yükleyici (`yukleyici.ts` satır) | Servis → okuduğu tablo | Taşıdığı etiket | Çeken olaylar (tablo) |
 |---|---|---|---|---|
-| `liste` | `kategoriAgaciYukle` (77) | `kategoriAgaci` → `katalog_kategori` | `liste(kategori)`, tr+en | `katalog_kategori`, `katalog_kategori_baglanti`, `katalog_kategori_aile_baglanti` |
-| `sayfa` | `kategoriYukle(slug, dil)` (88) | `kategoriGetir` → `katalog_kategori` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_kategori` |
-| `liste` | `markaListesiYukle` (99) | `markaListesi` → `katalog_marka` | `liste(marka)`, tr+en | `katalog_marka` |
-| `sayfa` | `markaYukle(slug)` (111) | `markaGetir` → `katalog_marka` | `sayfa(/tr/markalar/<m>)` + `sayfa(/en/brands/<m>)` | `katalog_marka` |
-| `sayfa` | `aileYukle(slug, dil)` (122) | `aileGetir` → `katalog_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_aile` |
-| `liste` | `aileModelleriYukle(aileId)` (134) | `aileModelleri` → `katalog_model` | `liste(urun)`, tr+en | `katalog_model`, `katalog_model_gorsel`, `katalog_model_kademe` |
-| `sayfa` | `ustAileYukle(slug, dil)` (146) | `ustAileGetir` → `katalog_ust_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_ust_aile` |
-| `liste` | `ustAileSerileriYukle(ustAileId)` (158) | `ustAileSerileri` → `katalog_aile` | `liste(aile)`, tr+en | `katalog_aile`, `katalog_kategori_aile_baglanti`, `katalog_aile_uygulama`, `icerik_yazi_aile` |
-| `liste` | `modelYukle(sku)` (170) | `modelGetir` → `katalog_model` | `liste(urun)`, tr+en (SKU okuması sayfa adresini bilmez: fazla tazeler, bayat bırakmaz) | `katalog_model`, `katalog_model_gorsel`, `katalog_model_kademe` |
-| `sayfa` | `modelAdresiyleYukle(parca, dil)` (182) | `modelAdresiylaGetir` → `katalog_model` | `sayfa(<dil>/urunler/<slug>-p-<sku>)`, tek dil | `katalog_model` |
-| `gorsel` | `modelGorselleriYukle(modelId)` (198) | `modelGorselleri` → `katalog_model_gorsel` | `gorsel(<modelId>)` + kimliksiz geniş `gorsel`, tr+en | `katalog_model_gorsel` |
-| `kademe` | `modelKademeleriYukle(modelId)` (213) | `modelKademeleri` → `katalog_model_kademe` | `kademe(<modelId>)` + kimliksiz geniş `kademe`, tr+en | `katalog_model_kademe` |
-| `sss` | `kategoriSssYukle(kategoriId)` (228) | `kategoriSss` → `katalog_kategori_sss` | `sss(<kategoriId>)` + kimliksiz geniş `sss`, tr+en | `katalog_kategori_sss` (paket kategori başına sil-yazar: DELETE ve INSERT olayları aynı `kategori_id`yi taşır) |
-| `vitrin-ayari` | `vitrinAyariYukle` (240) | `vitrinAyari` → `vitrin_ayari` | `vitrin-ayari`, tr+en | `vitrin_ayari` |
-| `ozellik` | `ozellikSozlugunuYukle` (251) | `ozellikSozlugu` → `katalog_ozellik_grup`, `katalog_ozellik`, `katalog_ozellik_deger` | `ozellik`, tr+en | aynı üç tablo |
-| `liste` | `uygulamaAlanlariYukle` (262) | `uygulamaAlanlari` → `uygulama_alani` | `liste(uygulama)`, tr+en | `uygulama_alani`, `uygulama_mahal`, `katalog_aile_uygulama`, `uygulama_kumesi`, `uygulama_bolumu`, `uygulama_bolum_kalemi`, `uygulama_mahal_parca` |
-| `liste` | `aileUygulamaAlanlariYukle(aileId)` (274) | `aileUygulamaAlanlari` → `katalog_aile_uygulama`, `uygulama_alani` | `liste(uygulama)`, tr+en | yukarıdaki satırla aynı |
+| `liste` | `kategoriAgaciYukle` (88) | `kategoriAgaci` → `katalog_kategori` | `liste(kategori)`, tr+en | `katalog_kategori`, `katalog_kategori_baglanti`, `katalog_kategori_aile_baglanti` |
+| `sayfa` | `kategoriYukle(slug, dil)` (99) | `kategoriGetir` → `katalog_kategori` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_kategori` |
+| `liste` | `markaListesiYukle` (110) | `markaListesi` → `katalog_marka` | `liste(marka)`, tr+en | `katalog_marka` |
+| `sayfa` | `markaYukle(slug)` (122) | `markaGetir` → `katalog_marka` | `sayfa(/tr/markalar/<m>)` + `sayfa(/en/brands/<m>)` | `katalog_marka` |
+| `sayfa` | `aileYukle(slug, dil)` (133) | `aileGetir` → `katalog_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_aile` |
+| `liste` | `aileModelleriYukle(aileId)` (145) | `aileModelleri` → `katalog_model` | `liste(urun)`, tr+en | `katalog_model`, `katalog_model_gorsel`, `katalog_model_kademe` |
+| `sayfa` | `ustAileYukle(slug, dil)` (157) | `ustAileGetir` → `katalog_ust_aile` | `sayfa(<dil>/urunler/<slug>)`, tek dil | `katalog_ust_aile` |
+| `liste` | `ustAileSerileriYukle(ustAileId)` (169) | `ustAileSerileri` → `katalog_aile` | `liste(aile)`, tr+en | `katalog_aile`, `katalog_kategori_aile_baglanti`, `katalog_aile_uygulama`, `icerik_yazi_aile` |
+| `liste` | `modelYukle(sku)` (181) | `modelGetir` → `katalog_model` | `liste(urun)`, tr+en (SKU okuması sayfa adresini bilmez: fazla tazeler, bayat bırakmaz) | `katalog_model`, `katalog_model_gorsel`, `katalog_model_kademe` |
+| `sayfa` | `modelAdresiyleYukle(parca, dil)` (193) | `modelAdresiylaGetir` → `katalog_model` | `sayfa(<dil>/urunler/<slug>-p-<sku>)`, tek dil | `katalog_model` |
+| `gorsel` | `modelGorselleriYukle(modelId)` (209) | `modelGorselleri` → `katalog_model_gorsel` | `gorsel(<modelId>)` + kimliksiz geniş `gorsel`, tr+en | `katalog_model_gorsel` |
+| `kademe` | `modelKademeleriYukle(modelId)` (224) | `modelKademeleri` → `katalog_model_kademe` | `kademe(<modelId>)` + kimliksiz geniş `kademe`, tr+en | `katalog_model_kademe` |
+| `sss` | `kategoriSssYukle(kategoriId)` (239) | `kategoriSss` → `katalog_kategori_sss` | `sss(<kategoriId>)` + kimliksiz geniş `sss`, tr+en | `katalog_kategori_sss` (paket kategori başına sil-yazar: DELETE ve INSERT olayları aynı `kategori_id`yi taşır) |
+| `vitrin-ayari` | `vitrinAyariYukle` (251) | `vitrinAyari` → `vitrin_ayari` | `vitrin-ayari`, tr+en | `vitrin_ayari` |
+| `yasal` | `yasalMetniYukle(kod, bugün)` (281) | `yasalMetinGetir` → `icerik_yasal` | kimliksiz geniş `yasal`, tr+en; anahtarda kod VE gün | `icerik_yasal` |
+| `yasal` | `yasalMetinleriYukle(bugün)` (300) | `yasalMetinleri` → `icerik_yasal` | kimliksiz geniş `yasal`, tr+en; anahtarda gün | `icerik_yasal` |
+| `ozellik` | `ozellikSozlugunuYukle` (304) | `ozellikSozlugu` → `katalog_ozellik_grup`, `katalog_ozellik`, `katalog_ozellik_deger` | `ozellik`, tr+en | aynı üç tablo |
+| `liste` | `uygulamaAlanlariYukle` (315) | `uygulamaAlanlari` → `uygulama_alani` | `liste(uygulama)`, tr+en | `uygulama_alani`, `uygulama_mahal`, `katalog_aile_uygulama`, `uygulama_kumesi`, `uygulama_bolumu`, `uygulama_bolum_kalemi`, `uygulama_mahal_parca` |
+| `liste` | `aileUygulamaAlanlariYukle(aileId)` (327) | `aileUygulamaAlanlari` → `katalog_aile_uygulama`, `uygulama_alani` | `liste(uygulama)`, tr+en | yukarıdaki satırla aynı |
+
+**Yasal metin SÜRÜM KURALI (URN-197, OPS onayı; tek uygulama `lib/services/katalog/yasal.ts` `yururluktekiSurum`, kapı `yasal.test.ts`):** aynı yasal kod için
+gösterilen sürüm, `durum = 'yayinda'` sürümler içinde `yururluk <= bugün` olan EN YENİ yürürlüklü sürümdür; `yururluk = null` olan sürüm
+(OPS kararı c) aday DEĞİLDİR ve hiç gösterilmez: tek başına da, tarihli sürümle birlikte de, sürüm numarası ne olursa olsun (yürürlük tarihi yazılı değilse
+yürürlükte sayılmaz); aynı gün birden çok sürüm varsa en yeni `surum` seçilir (doğal sayısal sıra: 1.10 > 1.9; sayısal olarak eşit etiketlerde,
+1.1 ve 1.01, ham dizgi sırası bakar ve büyük dizgi yenidir: sonuç satır sırasına bağlı değildir);
+yürürlükte tarihli sürüm yoksa (yalnız gelecek tarihli, yalnız tarihsiz ya da hiç kayıt) servis ve yükleyici `null` verir, sayfa notFound'a düşer, boş metin dönmez;
+liste (`yasalMetinleri`) yalnız tarihsiz sürümü olan kodu dışarıda bırakır. Süzgeç bellekte, `yururluktekiSurum`da tek yerdedir (sorguya tekrarlanmaz). "Bugün"
+`Europe/Istanbul` takvim günüdür (UTC+3; yürürlük günü gece 00:00 İstanbul'da başlar). **Tarih bayatlığı:** gün dönünce veritabanında olay yoktur, webhook onu
+düşüremez; bu yüzden yükleyicinin önbellek anahtarına GÜN girer (gün dönünce yeni anahtar, yeni okuma). Önbelleğin KENDİSİ bu yüzden bayatlamaz; **sayfanın ISR
+çıktısı** bayatlayabilir (gün dönünce sayfa en geç kendi `revalidate` penceresi kadar eski sürümü sunar): yasal sayfa sahibi (Dalga 3) pencereyi bilerek seçer.
+Kolon izin listesi `tipler.ts` (`YASAL_KOLONLARI`: `id`, `kod`, `baslik_tr/en`, `govde_tr/en`, `surum`, `yururluk`; liste özeti gövdesizdir); `kaynak` (M2 §11
+iç kolon), `tenant_id`, `durum`, `created_at` ve `updated_at` listede YOKTUR. İki dilin kolonları olduğu gibi döner, eksik dil Türkçeyle doldurulmaz.
 
 Üç yeni okumanın (URN-195) kolon izin listeleri `lib/services/katalog/tipler.ts`tedir. Kademe: `kademe_no`, ölçü kolonları (güç, akım, devir, debi,
 basınç, ses), eğriler (`egri_pq`, `egri_pw`, `ses_lw`, `ses_lp`) ve `basinc_turu`. SSS: soru ve cevap, iki dilde. Vitrin ayarı: yalnız `garanti_yil` ve
@@ -497,7 +512,7 @@ gösterir):
 | `fiyat` | Önbelleğe GİRMEZ (yukarıda, INV-FIYAT-SIZINTI-3). Etiket emniyet olarak çekilir, alan bu yüzden listede kalır. |
 | `stok` | Tazeleme tetiği ALT-301 (K19 Adım B): kullanılabilir stok (fiziki − aktif rezerv) var/yok geçişinde, bekliyor. Yalnız `stok_adedi` ya da `stok_hareket` geçişi yetmez: rezerv ödemede alınır, fiziki çıkış sevkte yazılır (ALT-302 çürütmesi); tablo ve tetikleri Adım B planı belirler. Vitrin sayıyı değil evet/hayır RPC'sini okur (`yeni-site-standard.md` Y23). Okuma servisi de yok (anon GRANT'i yok); tüketici bugünkü yazma yoluna özel yazılmaz, `esleme.ts` eşlemesine bağlanır. |
 | `satis-kipi` | Tüketicisi bu kartta yazılmadı; önbelleğe girip girmeyeceği ayrı karardır. |
-| `yasal`, `sitemap` | Tüketici sonraki dalgada: yasal metin sayfaları Dalga 3, site haritası Dalga 4. |
+| `sitemap` | Tüketici sonraki dalgada: site haritası Dalga 4. (`yasal` URN-197 ile bağlandı ve listeden çıktı; sayfa tüketicisi Dalga 3.) |
 
 ### 5.3 Webhook tetikleri ve kapılar
 
@@ -509,7 +524,8 @@ gösterir):
   AST ile tüketen okuma taraması: tüketicisi olan alan bekleme listesinde durursa, olmayan alan listede değilse kırmızı);
   `lib/services/katalog/yukleyici.tazeleme.test.ts` (yükleyicinin etiketi ile gerçek `tazelemeKarari` çıktısının kesişimi, olay
   gelince sayfanın yeni veriyi okuması, kiracı ve dil ayrımı, hata ve fiyat yolları); `onbellek.test.ts` (anahtar, etiket, hata
-  önbelleğe yazılmaz); `kiraci-kaynak.test.ts` (kiracı tek kaynak); `guvenlik.test.ts` (`next/cache` yalnız `onbellek.ts`te).
+  önbelleğe yazılmaz); `kiraci-kaynak.test.ts` (kiracı tek kaynak); `guvenlik.test.ts` (`next/cache` yalnız `onbellek.ts`te);
+  `yasal.test.ts` (yasal sürüm kuralı, tarih sınırı, bulunamadı yolu; `yukleyici.tazeleme.test.ts` D: gün anahtarı).
 - **Ölçülmemiş (dürüstçe):** `unstable_cache` içindeki varsayılan no-store fetch'in sayfayı dinamikleştirmediği Next 16.5.1 kaynağı
   okunarak doğrulandı (`dynamic-rendering.js` `markCurrentScopeAsDynamic`: `unstable-cache` kapsamında etkisiz), `next build` ile
   ölçülmedi (kanıt CI imajı/önizleme). `revalidateTag(t, 'max')` profilinin bayat sunması testte taklit edilmez; yalnız anlık düşme

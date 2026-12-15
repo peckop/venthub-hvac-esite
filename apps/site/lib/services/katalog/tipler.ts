@@ -214,6 +214,32 @@ export const VITRIN_AYARI_KOLONLARI = [
   'stok_gosterimi',
 ] as const satisfies Kolonlar<'vitrin_ayari'>
 
+/**
+ * Yasal metin (URN-197, `icerik_yasal`): iki dilin başlığı ve gövdesi olduğu gibi döner (TR/EN bölünmesi çizen tarafın işidir), `surum` ve
+ * `yururluk` sürüm seçiminin girdisidir ve çizen tarafın "sürüm, yürürlük tarihi" satırıdır. `kaynak` (M2 §11) iç kolondur ve yoktur.
+ * `tenant_id` (kiracıyı RLS kapsar), `durum` (yalnız süzgeç), `created_at` ve `updated_at` da yoktur.
+ */
+export const YASAL_KOLONLARI = [
+  'id',
+  'kod',
+  'baslik_tr',
+  'baslik_en',
+  'govde_tr',
+  'govde_en',
+  'surum',
+  'yururluk',
+] as const satisfies Kolonlar<'icerik_yasal'>
+
+/** Liste ve harita görünümü (kod, başlık, sürüm, yürürlük): ağır gövde yoktur (model özeti ile aynı ayrım). */
+export const YASAL_OZET_KOLONLARI = [
+  'id',
+  'kod',
+  'baslik_tr',
+  'baslik_en',
+  'surum',
+  'yururluk',
+] as const satisfies Kolonlar<'icerik_yasal'>
+
 /** Servislerin okuduğu tek tablo ve kolon haritası; sorgu ve test buradan beslenir. */
 export const VITRIN_SECIMLERI = {
   kategori: { tablo: 'katalog_kategori', kolonlar: KATEGORI_KOLONLARI },
@@ -231,6 +257,8 @@ export const VITRIN_SECIMLERI = {
   kademe: { tablo: 'katalog_model_kademe', kolonlar: KADEME_KOLONLARI },
   sss: { tablo: 'katalog_kategori_sss', kolonlar: SSS_KOLONLARI },
   vitrinAyari: { tablo: 'vitrin_ayari', kolonlar: VITRIN_AYARI_KOLONLARI },
+  yasal: { tablo: 'icerik_yasal', kolonlar: YASAL_KOLONLARI },
+  yasalOzet: { tablo: 'icerik_yasal', kolonlar: YASAL_OZET_KOLONLARI },
 } as const
 
 export type KatalogKategori = Pick<Satir<'katalog_kategori'>, (typeof KATEGORI_KOLONLARI)[number]>
@@ -248,3 +276,5 @@ export type KatalogUygulamaAlani = Pick<Satir<'uygulama_alani'>, (typeof UYGULAM
 export type KatalogModelKademe = Pick<Satir<'katalog_model_kademe'>, (typeof KADEME_KOLONLARI)[number]>
 export type KatalogKategoriSss = Pick<Satir<'katalog_kategori_sss'>, (typeof SSS_KOLONLARI)[number]>
 export type KatalogVitrinAyari = Pick<Satir<'vitrin_ayari'>, (typeof VITRIN_AYARI_KOLONLARI)[number]>
+export type KatalogYasalMetin = Pick<Satir<'icerik_yasal'>, (typeof YASAL_KOLONLARI)[number]>
+export type KatalogYasalOzet = Pick<Satir<'icerik_yasal'>, (typeof YASAL_OZET_KOLONLARI)[number]>
