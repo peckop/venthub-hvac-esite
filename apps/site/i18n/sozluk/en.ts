@@ -951,8 +951,6 @@ export const en = {
   "ck.siparislerim": "My orders",
   "ck.tel": "Phone",
   "ck.toplam": "Total {t}",
-  "ck.tut": "Items reserved for you · {n} min left",
-  "ck.tut-bitti": "The reservation expired; stock was checked again and the items are reserved again.",
   "ck.urunler": "Browse products",
   "ck.ver": "Place order",
   "ck.y-kargo": "Courier",
