@@ -28,6 +28,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { slugSonekHatalari } from './katalog-m2-paket-kurallar.mjs'
 
 export const KIMLIK_ALANI = {
   katalog_ozellik_grup: 'kod', katalog_ozellik: 'anahtar', katalog_marka: 'kod', katalog_kategori: 'kod', katalog_ust_aile: 'kod', katalog_aile: 'kod',
@@ -130,9 +131,13 @@ export function yayinPaketi(paket) {
  * @param {{yukle: (tablo: string, satirlar: object[], kuru: boolean) => Promise<any>,
  *          kimlikler: (tablo: string) => Promise<Map<string, string>>}} kapi
  */
-export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, kaydet = () => {}, parca: parcaBoyu = PARCA } = {}) {
+export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, kaydet = () => {}, parca: parcaBoyu = PARCA, sonekIzni = false } = {}) {
   if (!Number.isInteger(parcaBoyu) || parcaBoyu < 1 || parcaBoyu > 500) throw new Error("--parca 1 ile 500 arasında tam sayı olmalı")
   if (!Number.isInteger(izinliHata) || izinliHata < 0) throw new Error('--izinli-hata sıfır ya da pozitif tam sayı olmalı')
+  // sonekIzni YALNIZ KTL-152 düzeltmesinin 1. adımı içindir: yayındaki satır önce taslağa çekilirken eski (sonekli) slug değişmeden taşınır,
+  // çünkü yayındaki satırın slug'ı değiştirilemez (cetvel §4). 2. adımda slug soneksiz yazılır.
+  const sonekli = sonekIzni ? [] : slugSonekHatalari(paket)
+  if (sonekli.length) throw new Error(`KTL-152: model slug'ı adres sonekiyle (ayırıcı + sku) bitemez (${sonekli.length} alan, ilk: ${sonekli.slice(0, 3).join(', ')})`)
   const rapor = []
   const hatalar = []
   const paketteki = new Map() // tablo → paketin önceki adımlarında hatasız geçen iş anahtarları
@@ -241,6 +246,7 @@ async function main() {
   const yayinla = yalnizYayin || process.argv.includes('--yayinla')
   const izinliHata = Number(arg('izinli-hata') ?? 0)
   const parca = Number(arg("parca") ?? PARCA)
+  const sonekIzni = process.argv.includes('--eski-slug-izni') // yalnız KTL-152 1. adımı (modeli taslağa çek, eski slug aynen)
   if (!paketYolu || !/^[0-9a-f-]{36}$/.test(kiraci || '') || !cikti) throw new Error('--paket, --kiraci <uuid> ve --cikti zorunlu')
   const adres = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -265,7 +271,7 @@ async function main() {
   if (!yalnizYayin) {
     const dosya = join(cikti, `${yaz ? 'yazim' : 'kuru'}-gunlugu-${damga}.json`)
     const kaydet = (sonuc) => writeFileSync(dosya, JSON.stringify(sonuc, null, 1))
-    const sonuc = await paketiYukle(paket, kapi, { yaz, izinliHata, kaydet, parca })
+    const sonuc = await paketiYukle(paket, kapi, { yaz, izinliHata, kaydet, parca, sonekIzni })
     kaydet(sonuc)
     bitir(yaz ? 'YAZIM' : 'KURU KOŞU', sonuc, dosya, true)
   }
