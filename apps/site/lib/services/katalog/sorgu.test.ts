@@ -1,7 +1,20 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { KatalogOkumaHatasi } from './hata'
-import { YAYINDA, listeSonucu, secim, slugKolonu, tekilSonucu } from './sorgu'
+import { KatalogOkumaHatasi, type KatalogHataKaynagi } from './hata'
+import {
+  EN_COK_YENIDEN_DENEME,
+  YAYINDA,
+  YENIDEN_DENEME_BEKLEMELERI_MS,
+  dayanikliOku,
+  gecicidirMi,
+  listeOku,
+  listeSonucu,
+  secim,
+  slugKolonu,
+  tekilOku,
+  tekilSonucu,
+  type Bekle,
+} from './sorgu'
 import { VITRIN_SECIMLERI } from './tipler'
 
 describe('secim', () => {
@@ -81,5 +94,223 @@ describe('tekilSonucu', () => {
     expect(() => tekilSonucu('katalog_kategori', { data: null, error: { message: 'çok satır', code: 'PGRST116' } })).toThrow(
       KatalogOkumaHatasi,
     )
+  })
+})
+
+// ---- URN-199: sınırlı yeniden deneme ---------------------------------------------------------------------------------------------
+
+type SatirListesi = Array<{ id: string }>
+
+interface Yanit<D = SatirListesi> {
+  data: D | null
+  error: KatalogHataKaynagi | null
+}
+
+const ZAMAN_ASIMI: KatalogHataKaynagi = { message: 'canceling statement due to statement timeout', code: '57014' }
+const YETKI_YOK: KatalogHataKaynagi = { message: 'permission denied for table katalog_marka', code: '42501' }
+// supabase-js'in ağ hatası için GERÇEKTE döndürdüğü şekil (yerel sunucuda ölçüldü): kod boş, ileti hep aynı, neden `details`te.
+const agHatasi = (neden: string): KatalogHataKaynagi => ({
+  message: 'TypeError: fetch failed',
+  code: '',
+  details: `TypeError: fetch failed\n\nCaused by: Error: ${neden}`,
+})
+const BASARI: Yanit = { data: [{ id: 'a' }], error: null }
+const hatali = (error: KatalogHataKaynagi): Yanit<never> => ({ data: null, error })
+
+/**
+ * Sorgu kurucusunun taklidi: supabase-js gibi her await'te YENİ istek atar (ölçüldü) ve sıradaki yanıtı verir; yanıtlar bitince sonuncuyu
+ * tekrarlar. `istek()` kaç kez çalıştırıldığını söyler.
+ */
+function sayanSorgu<D = SatirListesi>(yanitlar: readonly Yanit<D>[]) {
+  let istek = 0
+  const sorgu: PromiseLike<Yanit<D>> = {
+    then<A = Yanit<D>, B = never>(
+      onFulfilled?: ((deger: Yanit<D>) => A | PromiseLike<A>) | null,
+      onRejected?: ((neden: unknown) => B | PromiseLike<B>) | null,
+    ): PromiseLike<A | B> {
+      istek += 1
+      const yanit = yanitlar[Math.min(istek, yanitlar.length) - 1]
+      if (yanit === undefined) throw new Error('sayanSorgu: yanıt tanımlı değil')
+      return Promise.resolve(yanit).then(onFulfilled, onRejected)
+    },
+  }
+  return { sorgu, istek: () => istek }
+}
+
+/** Gerçekten beklemez; istenen süreleri kaydeder. */
+function kayitliBekle() {
+  const beklemeler: number[] = []
+  const bekle: Bekle = (ms) => {
+    beklemeler.push(ms)
+    return Promise.resolve()
+  }
+  return { bekle, beklemeler }
+}
+
+describe('gecicidirMi: yeniden denenecek hatalar KAPALI listedir', () => {
+  it.each([
+    ['statement timeout', ZAMAN_ASIMI],
+    ['PGRST000 (veritabanına bağlanılamadı)', { message: 'Database client error. Retrying the connection.', code: 'PGRST000' }],
+    ['PGRST001 (veritabanına bağlanılamadı)', { message: 'Could not connect with the database.', code: 'PGRST001' }],
+    ['PGRST002 (şema önbelleği yüklenemedi)', { message: 'Could not query the database for the schema cache. Retrying.', code: 'PGRST002' }],
+    ['ağ: bağlantı sıfırlandı (ECONNRESET)', agHatasi('read ECONNRESET (ECONNRESET)')],
+    ['ağ: zaman aşımı (ETIMEDOUT)', agHatasi('connect ETIMEDOUT 104.18.0.1:443 (ETIMEDOUT)')],
+    ['ağ: geçici DNS hatası (EAI_AGAIN)', agHatasi('getaddrinfo EAI_AGAIN xyz.supabase.co (EAI_AGAIN)')],
+    ['ağ: karşı taraf bağlantıyı kapattı (UND_ERR_SOCKET)', agHatasi('other side closed (UND_ERR_SOCKET)')],
+    ['ağ: bağlanma zaman aşımı (UND_ERR_CONNECT_TIMEOUT)', agHatasi('Connect Timeout Error (UND_ERR_CONNECT_TIMEOUT)')],
+    ['ağ: kod tanımsız, neden iletinin içinde', { message: 'request to https://x failed, reason: read ECONNRESET' }],
+    ['ağ: nedeni küçük harfle yazan iletici', { message: 'socket hang up (econnreset)', code: '' }],
+  ] satisfies Array<[string, KatalogHataKaynagi]>)('geçicidir: %s', (_ad, hata) => {
+    expect(gecicidirMi(hata)).toBe(true)
+  })
+
+  it.each([
+    ['yetki yok (42501)', YETKI_YOK],
+    ['tekil sorguda birden çok satır (PGRST116)', { message: 'JSON object requested, multiple (or no) rows returned', code: 'PGRST116' }],
+    ['havuz bağlantı zaman aşımı (PGRST003), bu kartta istenmedi', { message: 'Timed out acquiring connection from the connection pool.', code: 'PGRST003' }],
+    ['bağlantı hatası SQLSTATE 08006: bu kartta istenen listede yok, şüpheli sayılmaz', { message: 'connection failure', code: '08006' }],
+    ['benzersizlik ihlali (23505)', { message: 'duplicate key value', code: '23505' }],
+    ['kolon yok (42703)', { message: 'column does not exist', code: '42703' }],
+    ['kodu olan hata, iletide ağ nedeni geçse de KODA bakılır', { message: 'read ECONNRESET', code: '42501' }],
+    ['neden bilinmeyen çıplak fetch failed (ayrıntı yok)', { message: 'TypeError: fetch failed', code: '' }],
+    ['ad çözülemedi (ENOTFOUND): yanlış adres kalıcıdır', agHatasi('getaddrinfo ENOTFOUND yanlis.supabase.co (ENOTFOUND)')],
+    ['bağlantı reddedildi (ECONNREFUSED): şüpheli, sayılmaz', agHatasi('connect ECONNREFUSED 127.0.0.1:5432 (ECONNREFUSED)')],
+    ['geçersiz bağlantı noktası', agHatasi('bad port')],
+    ['gövdesi JSON olmayan 502 (kod yok, neden yok)', { message: '<html>Bad gateway</html>' }],
+    ['gövdesi JSON olmayan 504 (kod yok, neden yok)', { message: '<html>Gateway Time-out</html>' }],
+    ['boş ileti', { message: '' }],
+  ] satisfies Array<[string, KatalogHataKaynagi]>)('geçici SAYILMAZ: %s', (_ad, hata) => {
+    expect(gecicidirMi(hata)).toBe(false)
+  })
+})
+
+describe('yeniden deneme sabitleri', () => {
+  it('en çok iki yeniden deneme (toplam üç çağrı), bekleme 250 ms sonra 750 ms ve artan', () => {
+    expect(YENIDEN_DENEME_BEKLEMELERI_MS).toEqual([250, 750])
+    expect(EN_COK_YENIDEN_DENEME).toBe(2)
+    const [ilk, ikinci] = YENIDEN_DENEME_BEKLEMELERI_MS
+    expect(ilk).toBeLessThan(ikinci)
+  })
+})
+
+describe('dayanikliOku', () => {
+  it('57014 bir kez gelirse ikinci denemede başarı döner: çağrı sayısı 2, tek bekleme (250 ms)', async () => {
+    const { sorgu, istek } = sayanSorgu([hatali(ZAMAN_ASIMI), BASARI])
+    const { bekle, beklemeler } = kayitliBekle()
+    expect(await dayanikliOku(sorgu, bekle)).toBe(BASARI)
+    expect(istek()).toBe(2)
+    expect(beklemeler).toEqual([250])
+  })
+
+  it('57014 üç kez gelirse denemeler tükenir: son hatalı yanıt döner, çağrı sayısı 3, beklemeler 250 ve 750', async () => {
+    const son = hatali(ZAMAN_ASIMI)
+    const { sorgu, istek } = sayanSorgu([hatali(ZAMAN_ASIMI), hatali(ZAMAN_ASIMI), son])
+    const { bekle, beklemeler } = kayitliBekle()
+    expect(await dayanikliOku(sorgu, bekle)).toBe(son)
+    expect(istek()).toBe(3)
+    expect(beklemeler).toEqual([250, 750])
+  })
+
+  it('kalıcı 57014 dördüncü çağrıyı yapmaz', async () => {
+    const { sorgu, istek } = sayanSorgu([hatali(ZAMAN_ASIMI)])
+    await dayanikliOku(sorgu, kayitliBekle().bekle)
+    expect(istek()).toBe(1 + EN_COK_YENIDEN_DENEME)
+  })
+
+  it('geçici sayılmayan hata (42501) ilk denemede döner: çağrı sayısı 1, bekleme yok', async () => {
+    const { sorgu, istek } = sayanSorgu([hatali(YETKI_YOK), BASARI])
+    const { bekle, beklemeler } = kayitliBekle()
+    expect((await dayanikliOku(sorgu, bekle)).error).toEqual(YETKI_YOK)
+    expect(istek()).toBe(1)
+    expect(beklemeler).toEqual([])
+  })
+
+  it('geçici bağlantı hatası bir kez gelirse ikinci denemede başarı döner', async () => {
+    const { sorgu, istek } = sayanSorgu([hatali(agHatasi('read ECONNRESET (ECONNRESET)')), BASARI])
+    const { bekle, beklemeler } = kayitliBekle()
+    expect(await dayanikliOku(sorgu, bekle)).toBe(BASARI)
+    expect(istek()).toBe(2)
+    expect(beklemeler).toEqual([250])
+  })
+
+  it('PostgREST bağlantı kodu (PGRST002) bir kez gelirse ikinci denemede başarı döner', async () => {
+    const { sorgu, istek } = sayanSorgu([hatali({ message: 'schema cache', code: 'PGRST002' }), BASARI])
+    expect(await dayanikliOku(sorgu, kayitliBekle().bekle)).toBe(BASARI)
+    expect(istek()).toBe(2)
+  })
+
+  it('beklemeler ARTAR: ikinci bekleme birinciden büyüktür', async () => {
+    const { sorgu } = sayanSorgu([hatali(ZAMAN_ASIMI), hatali(ZAMAN_ASIMI), BASARI])
+    const { bekle, beklemeler } = kayitliBekle()
+    await dayanikliOku(sorgu, bekle)
+    expect(beklemeler).toHaveLength(2)
+    const [birinci, ikinci] = beklemeler
+    expect(birinci).toBeLessThan(ikinci ?? 0)
+  })
+
+  it('ilk denemede başarı: tek çağrı, bekleme yok', async () => {
+    const { sorgu, istek } = sayanSorgu([BASARI])
+    const { bekle, beklemeler } = kayitliBekle()
+    expect(await dayanikliOku(sorgu, bekle)).toBe(BASARI)
+    expect(istek()).toBe(1)
+    expect(beklemeler).toEqual([])
+  })
+
+  it('geçici hatadan sonra KALICI hata gelirse orada durur (üçüncü çağrı yok)', async () => {
+    const kalici = hatali(YETKI_YOK)
+    const { sorgu, istek } = sayanSorgu([hatali(ZAMAN_ASIMI), kalici, BASARI])
+    expect(await dayanikliOku(sorgu, kayitliBekle().bekle)).toBe(kalici)
+    expect(istek()).toBe(2)
+  })
+
+  it('beklenmedik istisna (sorgu reddedilir) yeniden denenmez ve yükselir', async () => {
+    let istek = 0
+    const sorgu: PromiseLike<Yanit> = {
+      then<A = Yanit, B = never>(
+        _onFulfilled?: ((deger: Yanit) => A | PromiseLike<A>) | null,
+        onRejected?: ((neden: unknown) => B | PromiseLike<B>) | null,
+      ): PromiseLike<A | B> {
+        istek += 1
+        return Promise.reject(new Error('beklenmedik')).then(undefined, onRejected)
+      },
+    }
+    await expect(dayanikliOku(sorgu, kayitliBekle().bekle)).rejects.toThrow('beklenmedik')
+    expect(istek).toBe(1)
+  })
+})
+
+describe('listeOku ve tekilOku: yeniden dene, sonra KatalogOkumaHatasi', () => {
+  it('57014 üç kez gelirse KatalogOkumaHatasi fırlatır (tablo ve kod ile); çağrı sayısı 3', async () => {
+    const { sorgu, istek } = sayanSorgu([hatali(ZAMAN_ASIMI)])
+    const hata = await listeOku('katalog_marka', sorgu, kayitliBekle().bekle).then(() => null, (h: unknown) => h)
+    expect(hata).toBeInstanceOf(KatalogOkumaHatasi)
+    expect(hata).toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_marka', kod: '57014' })
+    expect(istek()).toBe(3)
+  })
+
+  it('başka kod (42501) ilk denemede KatalogOkumaHatasi fırlatır; ikinci çağrı yapılmaz', async () => {
+    const { sorgu, istek } = sayanSorgu([hatali(YETKI_YOK), BASARI])
+    const { bekle, beklemeler } = kayitliBekle()
+    await expect(tekilOku('katalog_marka', sorgu, bekle)).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_marka', kod: '42501' })
+    expect(istek()).toBe(1)
+    expect(beklemeler).toEqual([])
+  })
+
+  it('57014 bir kez gelirse satırlar döner (liste) ve satır döner (tekil)', async () => {
+    const liste = sayanSorgu([hatali(ZAMAN_ASIMI), { data: [{ id: 'a' }, { id: 'b' }], error: null }])
+    expect(await listeOku('katalog_marka', liste.sorgu, kayitliBekle().bekle)).toEqual([{ id: 'a' }, { id: 'b' }])
+    expect(liste.istek()).toBe(2)
+    const tekil = sayanSorgu<{ id: string }>([hatali(ZAMAN_ASIMI), { data: { id: 'a' }, error: null }])
+    expect(await tekilOku('katalog_marka', tekil.sorgu, kayitliBekle().bekle)).toEqual({ id: 'a' })
+    expect(tekil.istek()).toBe(2)
+  })
+
+  it('veri yoksa hata değildir: liste boş dizi, tekil null; yeniden deneme yok', async () => {
+    const liste = sayanSorgu([{ data: null, error: null }])
+    expect(await listeOku('katalog_marka', liste.sorgu, kayitliBekle().bekle)).toEqual([])
+    expect(liste.istek()).toBe(1)
+    const tekil = sayanSorgu<{ id: string }>([{ data: null, error: null }])
+    expect(await tekilOku('katalog_marka', tekil.sorgu, kayitliBekle().bekle)).toBeNull()
+    expect(tekil.istek()).toBe(1)
   })
 })
