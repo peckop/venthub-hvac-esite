@@ -71,8 +71,22 @@ Bu yüzden Satış Projesi **VentHub'ın özgün cetvel alanıdır** ve şu kura
    (Q1). Satış Projesi **satıcı tarafının** sahayı temsil eden CRM nesnesidir. İkisi
    karıştırılmaz; bağ kurulacaksa yönü satıcıdan müşteriye doğrudur ve izlenebilirliktir.
 2. **Muhatap rolü zorunludur.** Bir teklif bir Satış Projesine bağlanıyorsa muhatabın rolü
-   (`isveren` / `ana_yuklenici` / `alt_yuklenici` / `kiraci`) yazılır. Rolsüz bağ kurulamaz —
-   çünkü çakışma uyarısı (§9) ve fiyat tutarlılığı bu role dayanır.
+   yazılır. Rolsüz bağ kurulamaz — çünkü çakışma uyarısı (§9) ve fiyat tutarlılığı bu role
+   dayanır. **Rol listesi (kapalı, beş değer; 2026-12-15, STS-38):**
+
+   | Değer | TR | EN |
+   |---|---|---|
+   | `isveren` | İşveren | Employer |
+   | `muteahhit` | Müteahhit | Contractor |
+   | `mekanik` | Mekanik firma | Mechanical contractor |
+   | `musavir` | Müşavir | Consultant |
+   | `isletmeci` | İşletmeci | Operator |
+
+   Kaynak: Vitrin-ERP prototipi `satis/templates/_kart/proje.js:15` (`ROL`) ve sözlük
+   `pj.rol-*` anahtarları. Önceki dört değerli liste (`isveren` / `ana_yuklenici` /
+   `alt_yuklenici` / `kiraci`) hiçbir kodda ya da DB kısıtında kullanılmadı ve bu listeyle
+   **değiştirildi**; eski değerden yeniye eşleme yoktur. DB `party_role` CHECK'i (ERP-2a) bu
+   listeden kurulur.
 3. **⭐ ÇATI GÖRÜNMEZ.** Her muhatap **yalnız kendi teklifini** görür; Satış Projesinin
    varlığını, diğer muhatapları, onların fiyatlarını **asla** göremez. Bu bir yüzey kararı
    değil **RLS şartıdır** — sızması ticari felakettir (aynı sahada rakip tarafların fiyatı).
