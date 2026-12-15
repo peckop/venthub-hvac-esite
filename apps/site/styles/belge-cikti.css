@@ -53,6 +53,9 @@
 .vh-bc .vh-bc-kalemler thead th.vh-bc-sag, .vh-bc .vh-bc-kalemler td.vh-bc-sag { text-align: right; }
 /* TSR-121: kod tireden iki satıra bölünmez; sütun otomatik yerleşimde kodu sığdıracak kadar genişler (yüzde alt sınır değildir). */
 .vh-bc .vh-bc-kalemler td.vh-bc-kod { white-space: nowrap; }
+/* TSR-128: yalnız Fiyat Listesi. 30+ karakterlik tek parça kod nowrap ile sütunu kâğıda yakın genişliğe açıyor, ürün adı sütunu birkaç pikseli kalıyordu; bu sütunda kod kendi sütununda satıra bölünür, ad da uzun sözcükte kırılır. Diğer belgelerde kod bölünmez kalır. */
+.vh-bc .vh-bc-kalemler td.vh-bc-kod-sar { white-space: normal; overflow-wrap: anywhere; word-break: break-word; min-width: 16ch; }
+.vh-bc .vh-bc-kalemler td.vh-bc-ad-sar { overflow-wrap: anywhere; }
 /* TSR-121: dokuz sütunlu tabloda (mal kabul) yan dolgu daralır; kod bölünmeden sayfaya sığar. */
 .vh-bc .vh-bc-kalemler:has(thead th:nth-child(9)) thead th, .vh-bc .vh-bc-kalemler:has(thead th:nth-child(9)) tbody td { padding-left: 4px; padding-right: 4px; }
 .vh-bc .vh-bc-kalemler td.vh-bc-nowrap { white-space: nowrap; }

@@ -17,6 +17,11 @@ export interface TeklifV4Veri extends TeklifVeri {
 
 const PARA_ANAHTARI: Record<string, BelgeAnahtar> = { TRY: 'bg.para-TRY', USD: 'bg.para-USD', EUR: 'bg.para-EUR' }
 
+/** CSS dizesi: " ve \ kaçışlanır, < \3c olur (stil öğesinden çıkış yok), denetim karakteri boşluk olur. */
+function cssDizesi(d: string): string {
+  return '"' + d.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/["\\]/g, (c) => '\\' + c).replace(/</g, '\\3c ') + '"'
+}
+
 export function TeklifV4({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: TeklifProps<TeklifV4Veri>) {
   const M = belgeM(metin)
   const yerel = yerelSec(dil, verilenYerel)
@@ -31,6 +36,8 @@ export function TeklifV4({ veri: v, metin, dil = 'tr', yerel: verilenYerel }: Te
 
   return (
     <div className="vh-belge-kalip" lang={dil}>
+      {/* TSR-128: sayfa kenar kutusu (@page @bottom-left) değeri belge öğesinden değil kök (<html>) öğesinden kalıtır; özellik bu yüzden :root'ta tanımlanır. Yalnız teklif v4'ün adlı sayfasındaki kutu okur. */}
+      <style data-pt-sayfa-etiket="" dangerouslySetInnerHTML={{ __html: ':root{--pt-sayfa-etiket:' + cssDizesi(M('bg.sayfa-etiket')) + '}' }} />
       <section className="pt-sayfa pt-sayfa-tek-kalem">
         <table className="pt-baski-tablo" role="presentation">
           <thead>

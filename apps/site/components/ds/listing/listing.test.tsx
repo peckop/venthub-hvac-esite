@@ -102,6 +102,23 @@ describe('ProductCard', () => {
     expect(container.textContent).not.toContain('₺')
   })
 
+  it('satış kipinde fiyatsız kart teklifNot varsa gerekçeyi yazar; teklif kipinde, fiyatlıda ve gerekçesizde yazmaz (TSR-128)', () => {
+    const NOT = 'Stokta yok, teklif isteyin'
+    const ara = (u: ProductCardUrun, kip: 'teklif' | 'satis') => render(<ProductCard urun={u} kip={kip} metin={METIN} />).container
+    const dolu = ara({ ...URUN, fiyat: null, teklifNot: NOT }, 'satis')
+    expect(dolu.querySelector('[data-ds-teklif-not]')?.textContent).toBe(NOT)
+    cleanup()
+    expect(ara({ ...URUN, fiyat: null }, 'satis').querySelector('[data-ds-teklif-not]')).toBeNull()
+    cleanup()
+    expect(ara({ ...URUN, fiyat: null, teklifNot: '' }, 'satis').querySelector('[data-ds-teklif-not]')).toBeNull()
+    cleanup()
+    expect(ara({ ...URUN, fiyat: null, teklifNot: NOT }, 'teklif').textContent).not.toContain(NOT)
+    cleanup()
+    const fiyatli = ara({ ...URUN, teklifNot: NOT }, 'satis')
+    expect(fiyatli.querySelector('[data-ds-teklif-not]')).toBeNull()
+    expect(fiyatli.textContent).toContain('₺1.250,00')
+  })
+
   it('ürün yoksa null; ayrıntılı kart ilk değerleri yazar; serinin bağlantısı kartı açmaz', () => {
     const git = vi.fn(), ac = vi.fn()
     const { container, rerender } = render(<ProductCard urun={undefined as never} metin={METIN} />)

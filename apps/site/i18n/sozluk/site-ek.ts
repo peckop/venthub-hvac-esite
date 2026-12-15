@@ -29,6 +29,9 @@ export const trEk = {
   // Telefonla tarama eşleşme onayı (SiteShell, ?tara=1&es=...): kullanıcı onaylamadan kamera ve eşleşme başlamaz (TSR-105, I18-7).
   'js.esles-onay': 'Bu bağlantı telefonunuzun kamerasını bir eşleşme kanalına bağlamak istiyor. Yalnız bağlantıyı siz başlattıysanız devam edin.',
   'js.esles-onayla': 'Taramayı başlat',
+  // Alt bilgideki sosyal bağlantılar (SiteShell `sosyal`, TSR-128): grup adı ve yeni sekme notu; prototipte DS kabuğu için tanımlı, üretilmiş sözlükte yok.
+  'ds.sosyal': 'Sosyal medya',
+  'ds.yeni-sekme': 'yeni sekmede açılır',
   // Çerez bandı (TSR-105 Dalga 1): grup adları; açıklama metinleri mevzuat onayı bekliyor.
   'cerez.analitik': 'Analitik',
   'cerez.pazarlama': 'Pazarlama',
@@ -71,6 +74,8 @@ export const enEk = {
   'kabuk.panelAraclar': 'Tools',
   'js.esles-onay': 'This link wants to connect your phone camera to a pairing channel. Continue only if you started it yourself.',
   'js.esles-onayla': 'Start scan',
+  'ds.sosyal': 'Social media',
+  'ds.yeni-sekme': 'opens in a new tab',
   'cerez.analitik': 'Analytics',
   'cerez.pazarlama': 'Marketing',
   'cerez.taslak-aciklama': 'DRAFT: legal text pending',
