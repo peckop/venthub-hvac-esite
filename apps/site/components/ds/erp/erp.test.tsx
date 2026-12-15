@@ -309,10 +309,26 @@ describe('ModuleShell', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('belge sekmeleri liste olarak çizilir (kapat düğmesiyle tablist olmaz), açık olan aria-current; kaydedilmemiş nokta adlı simge; axe 0', async () => {
+    const { container } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={{ ...SHELL_METIN, 'pn.sekme-degisti': 'Kaydedilmemiş değişiklik' }} tekKutu={{ bos: [] }} belgeler={[{ id: 'b1', ad: 'TK-0141' }, { id: 'b2', ad: 'TK-0142', nokta: true }]} belgeSecili="b1" onBelgeKapat={() => {}}><main><h1>Teklifler</h1></main></ModuleShell>)
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.getByRole('list', { name: 'Açık belgeler' }).querySelectorAll('[role="listitem"]')).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'TK-0141' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: /TK-0142/ }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('img', { name: 'Kaydedilmemiş değişiklik' }).textContent).toBe('')
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('hesap ve tek kutu düğmelerinin erişilebilir adı görünen yazıyı içerir', () => {
+    render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={{ ...SHELL_METIN, 'cp.kutu': 'Ara ya da yaz', 'pn.hesap-menu': 'Hesap ve firma' }} tekKutu={{ bos: [] }} kullaniciHarf="RV" kullaniciAd="Örnek">{null}</ModuleShell>)
+    expect(screen.getByRole('button', { name: 'RV · Örnek · Hesap ve firma' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ara ya da yaz' }).getAttribute('aria-keyshortcuts')).toBe('Control+K')
+  })
+
   it('belge sekmeleri çizilir, kapatma çağırana gider; sekme yokken açık kayıt yok yazılır', () => {
     const kapat = vi.fn()
     const { container, rerender } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} tekKutu={{ bos: [] }} belgeler={[{ id: 'b1', ad: 'TK-0141' }, { id: 'b2', ad: 'TK-0142', nokta: true }]} belgeSecili="b1" onBelgeKapat={kapat}>{null}</ModuleShell>)
-    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(2)
+    expect(container.querySelectorAll('[data-erp-sekme]')).toHaveLength(2)
     fireEvent.click(container.querySelector('[data-vh-kapat]') as HTMLElement)
     expect(kapat).toHaveBeenCalledWith('b1')
     rerender(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} tekKutu={{ bos: [] }} belgeler={[]}>{null}</ModuleShell>)
