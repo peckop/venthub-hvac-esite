@@ -142,6 +142,428 @@ export type Database = {
           },
         ]
       }
+      cari: {
+        Row: {
+          aciklama: string | null
+          ana_cari_id: string | null
+          bayi: boolean
+          created_at: string
+          e_irsaliye: boolean
+          efatura: boolean
+          etiket: string | null
+          fatura_eposta: string | null
+          fatura_etiket: string | null
+          fatura_unvan: string | null
+          grup: string | null
+          id: string
+          kanal: string[]
+          kisa_ad: string | null
+          kod: string
+          kullanici_id: string | null
+          para: string
+          pasif: boolean
+          roller: string[]
+          sektor: string | null
+          senaryo: string
+          sorumlu_id: string | null
+          tenant_id: string
+          teslim: string | null
+          tur: string
+          unvan: string
+          updated_at: string
+          uyari: string | null
+          vergi_dairesi: string | null
+          vergi_no: string | null
+          web: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aciklama?: string | null
+          ana_cari_id?: string | null
+          bayi?: boolean
+          created_at?: string
+          e_irsaliye?: boolean
+          efatura?: boolean
+          etiket?: string | null
+          fatura_eposta?: string | null
+          fatura_etiket?: string | null
+          fatura_unvan?: string | null
+          grup?: string | null
+          id?: string
+          kanal?: string[]
+          kisa_ad?: string | null
+          kod: string
+          kullanici_id?: string | null
+          para?: string
+          pasif?: boolean
+          roller?: string[]
+          sektor?: string | null
+          senaryo?: string
+          sorumlu_id?: string | null
+          tenant_id: string
+          teslim?: string | null
+          tur?: string
+          unvan: string
+          updated_at?: string
+          uyari?: string | null
+          vergi_dairesi?: string | null
+          vergi_no?: string | null
+          web?: string | null
+        }
+        Update: {
+          aciklama?: string | null
+          ana_cari_id?: string | null
+          bayi?: boolean
+          created_at?: string
+          e_irsaliye?: boolean
+          efatura?: boolean
+          etiket?: string | null
+          fatura_eposta?: string | null
+          fatura_etiket?: string | null
+          fatura_unvan?: string | null
+          grup?: string | null
+          id?: string
+          kanal?: string[]
+          kisa_ad?: string | null
+          kod?: string
+          kullanici_id?: string | null
+          para?: string
+          pasif?: boolean
+          roller?: string[]
+          sektor?: string | null
+          senaryo?: string
+          sorumlu_id?: string | null
+          tenant_id?: string
+          teslim?: string | null
+          tur?: string
+          unvan?: string
+          updated_at?: string
+          uyari?: string | null
+          vergi_dairesi?: string | null
+          vergi_no?: string | null
+          web?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cari_ana_cari_fk"
+            columns: ["tenant_id", "ana_cari_id"]
+            isOneToOne: false
+            referencedRelation: "cari"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "cari_kullanici_fk"
+            columns: ["kullanici_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cari_sorumlu_fk"
+            columns: ["sorumlu_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cari_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cari_adres: {
+        Row: {
+          ad: string | null
+          adres: string | null
+          birincil: boolean
+          cari_id: string
+          created_at: string
+          id: string
+          il: string | null
+          ilce: string | null
+          posta_kodu: string | null
+          tenant_id: string
+          tur: string
+          ulke: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad?: string | null
+          adres?: string | null
+          birincil?: boolean
+          cari_id: string
+          created_at?: string
+          id?: string
+          il?: string | null
+          ilce?: string | null
+          posta_kodu?: string | null
+          tenant_id: string
+          tur: string
+          ulke?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ad?: string | null
+          adres?: string | null
+          birincil?: boolean
+          cari_id?: string
+          created_at?: string
+          id?: string
+          il?: string | null
+          ilce?: string | null
+          posta_kodu?: string | null
+          tenant_id?: string
+          tur?: string
+          ulke?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cari_adres_cari_fk"
+            columns: ["tenant_id", "cari_id"]
+            isOneToOne: false
+            referencedRelation: "cari"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "cari_adres_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cari_banka: {
+        Row: {
+          banka: string | null
+          birincil: boolean
+          cari_id: string
+          created_at: string
+          iban: string | null
+          id: string
+          para: string
+          sube: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          banka?: string | null
+          birincil?: boolean
+          cari_id: string
+          created_at?: string
+          iban?: string | null
+          id?: string
+          para?: string
+          sube?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          banka?: string | null
+          birincil?: boolean
+          cari_id?: string
+          created_at?: string
+          iban?: string | null
+          id?: string
+          para?: string
+          sube?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cari_banka_cari_fk"
+            columns: ["tenant_id", "cari_id"]
+            isOneToOne: false
+            referencedRelation: "cari"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "cari_banka_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cari_finans: {
+        Row: {
+          blokaj: boolean
+          blokaj_neden: string | null
+          cari_id: string
+          created_at: string
+          id: string
+          muhasebe_kodu: string | null
+          odeme: string | null
+          risk_limiti: number | null
+          tenant_id: string
+          tevkifat: string | null
+          updated_at: string
+          vade_gun: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          blokaj?: boolean
+          blokaj_neden?: string | null
+          cari_id: string
+          created_at?: string
+          id?: string
+          muhasebe_kodu?: string | null
+          odeme?: string | null
+          risk_limiti?: number | null
+          tenant_id: string
+          tevkifat?: string | null
+          updated_at?: string
+          vade_gun?: number | null
+        }
+        Update: {
+          blokaj?: boolean
+          blokaj_neden?: string | null
+          cari_id?: string
+          created_at?: string
+          id?: string
+          muhasebe_kodu?: string | null
+          odeme?: string | null
+          risk_limiti?: number | null
+          tenant_id?: string
+          tevkifat?: string | null
+          updated_at?: string
+          vade_gun?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cari_finans_cari_fk"
+            columns: ["tenant_id", "cari_id"]
+            isOneToOne: true
+            referencedRelation: "cari"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "cari_finans_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cari_teminat: {
+        Row: {
+          aciklama: string | null
+          cari_id: string
+          created_at: string
+          id: string
+          para: string
+          tenant_id: string
+          tur: string
+          tutar: number | null
+          updated_at: string
+          vade: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aciklama?: string | null
+          cari_id: string
+          created_at?: string
+          id?: string
+          para?: string
+          tenant_id: string
+          tur: string
+          tutar?: number | null
+          updated_at?: string
+          vade?: string | null
+        }
+        Update: {
+          aciklama?: string | null
+          cari_id?: string
+          created_at?: string
+          id?: string
+          para?: string
+          tenant_id?: string
+          tur?: string
+          tutar?: number | null
+          updated_at?: string
+          vade?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cari_teminat_cari_fk"
+            columns: ["tenant_id", "cari_id"]
+            isOneToOne: false
+            referencedRelation: "cari"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "cari_teminat_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cari_yetkili: {
+        Row: {
+          ad: string | null
+          birincil: boolean
+          cari_id: string
+          created_at: string
+          eposta: string | null
+          id: string
+          tel: string | null
+          tenant_id: string
+          unvan: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad?: string | null
+          birincil?: boolean
+          cari_id: string
+          created_at?: string
+          eposta?: string | null
+          id?: string
+          tel?: string | null
+          tenant_id: string
+          unvan?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ad?: string | null
+          birincil?: boolean
+          cari_id?: string
+          created_at?: string
+          eposta?: string | null
+          id?: string
+          tel?: string | null
+          tenant_id?: string
+          unvan?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cari_yetkili_cari_fk"
+            columns: ["tenant_id", "cari_id"]
+            isOneToOne: false
+            referencedRelation: "cari"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "cari_yetkili_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cart_items: {
         Row: {
           cart_id: string
@@ -3782,6 +4204,114 @@ export type Database = {
           },
         ]
       }
+      proje: {
+        Row: {
+          aciklama: string | null
+          ad: string
+          asama: string
+          created_at: string
+          durum: string
+          id: string
+          kapanis: string | null
+          kod: string
+          sorumlu_id: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aciklama?: string | null
+          ad: string
+          asama?: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kapanis?: string | null
+          kod: string
+          sorumlu_id?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          aciklama?: string | null
+          ad?: string
+          asama?: string
+          created_at?: string
+          durum?: string
+          id?: string
+          kapanis?: string | null
+          kod?: string
+          sorumlu_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proje_sorumlu_fk"
+            columns: ["sorumlu_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proje_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proje_yer: {
+        Row: {
+          created_at: string
+          id: string
+          proje_id: string
+          tenant_id: string
+          updated_at: string
+          yer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          proje_id: string
+          tenant_id: string
+          updated_at?: string
+          yer_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          proje_id?: string
+          tenant_id?: string
+          updated_at?: string
+          yer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proje_yer_proje_fk"
+            columns: ["tenant_id", "proje_id"]
+            isOneToOne: false
+            referencedRelation: "proje"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "proje_yer_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proje_yer_yer_fk"
+            columns: ["tenant_id", "yer_id"]
+            isOneToOne: false
+            referencedRelation: "yer"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       project_items: {
         Row: {
           created_at: string | null
@@ -6234,6 +6764,67 @@ export type Database = {
           },
         ]
       }
+      yer: {
+        Row: {
+          aciklama: string | null
+          ad: string
+          adres: string | null
+          created_at: string
+          id: string
+          il: string | null
+          ilce: string | null
+          kod: string
+          tenant_id: string
+          tur: string
+          updated_at: string
+          ust_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aciklama?: string | null
+          ad: string
+          adres?: string | null
+          created_at?: string
+          id?: string
+          il?: string | null
+          ilce?: string | null
+          kod: string
+          tenant_id: string
+          tur?: string
+          updated_at?: string
+          ust_id?: string | null
+        }
+        Update: {
+          aciklama?: string | null
+          ad?: string
+          adres?: string | null
+          created_at?: string
+          id?: string
+          il?: string | null
+          ilce?: string | null
+          kod?: string
+          tenant_id?: string
+          tur?: string
+          updated_at?: string
+          ust_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "yer_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "yer_ust_fk"
+            columns: ["tenant_id", "ust_id"]
+            isOneToOne: false
+            referencedRelation: "yer"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
     }
     Views: {
       admin_users: {
@@ -6592,6 +7183,149 @@ export type Database = {
           reset_at: string
         }[]
       }
+      cari_banka_oku: {
+        Args: { p_cari_id: string }
+        Returns: {
+          banka: string
+          birincil: boolean
+          iban: string
+          id: string
+          para: string
+          sube: string
+          updated_at: string
+        }[]
+      }
+      cari_banka_sil: { Args: { p_id: string }; Returns: undefined }
+      cari_banka_yaz: {
+        Args: {
+          p_banka: string
+          p_beklenen: string
+          p_birincil: boolean
+          p_cari_id: string
+          p_iban: string
+          p_id: string
+          p_para: string
+          p_sube: string
+        }
+        Returns: {
+          banka: string
+          birincil: boolean
+          iban: string
+          id: string
+          para: string
+          sube: string
+          updated_at: string
+        }[]
+      }
+      cari_blokaj_mi: { Args: { p_cari_id: string }; Returns: boolean }
+      cari_finans_liste: {
+        Args: { p_limit: number; p_sonra_kod: string }
+        Returns: {
+          blokaj: boolean
+          blokaj_neden: string
+          cari_id: string
+          kod: string
+          muhasebe_kodu: string
+          odeme: string
+          risk_limiti: number
+          tevkifat: string
+          unvan: string
+          updated_at: string
+          vade_gun: number
+        }[]
+      }
+      cari_finans_oku: {
+        Args: { p_cari_idler: string[] }
+        Returns: {
+          blokaj: boolean
+          blokaj_neden: string
+          cari_id: string
+          kod: string
+          muhasebe_kodu: string
+          odeme: string
+          risk_limiti: number
+          tevkifat: string
+          unvan: string
+          updated_at: string
+          vade_gun: number
+        }[]
+      }
+      cari_finans_yaz: {
+        Args: {
+          p_beklenen: string
+          p_blokaj: boolean
+          p_blokaj_neden: string
+          p_cari_id: string
+          p_muhasebe_kodu: string
+          p_odeme: string
+          p_risk_limiti: number
+          p_tevkifat: string
+          p_vade_gun: number
+        }
+        Returns: {
+          blokaj: boolean
+          blokaj_neden: string
+          cari_id: string
+          kod: string
+          muhasebe_kodu: string
+          odeme: string
+          risk_limiti: number
+          tevkifat: string
+          unvan: string
+          updated_at: string
+          vade_gun: number
+        }[]
+      }
+      cari_kimlik_oku: {
+        Args: { p_cari_idler: string[] }
+        Returns: {
+          cari_id: string
+          kod: string
+          unvan: string
+        }[]
+      }
+      cari_risk_ozet_oku: {
+        Args: { p_cari_idler: string[] }
+        Returns: {
+          cari_id: string
+          kullanim_orani: number
+          risk_limiti: number
+        }[]
+      }
+      cari_teminat_oku: {
+        Args: { p_cari_id: string }
+        Returns: {
+          aciklama: string
+          id: string
+          para: string
+          tur: string
+          tutar: number
+          updated_at: string
+          vade: string
+        }[]
+      }
+      cari_teminat_sil: { Args: { p_id: string }; Returns: undefined }
+      cari_teminat_yaz: {
+        Args: {
+          p_aciklama: string
+          p_beklenen: string
+          p_cari_id: string
+          p_id: string
+          p_para: string
+          p_tur: string
+          p_tutar: number
+          p_vade: string
+        }
+        Returns: {
+          aciklama: string
+          id: string
+          para: string
+          tur: string
+          tutar: number
+          updated_at: string
+          vade: string
+        }[]
+      }
       create_quote_with_items: {
         Args: { p_items: Json; p_quote: Json }
         Returns: string
@@ -6623,6 +7357,12 @@ export type Database = {
       }
       erp_eylem_k: { Args: { p_eylem: string }; Returns: boolean }
       erp_kiracim: { Args: Record<PropertyKey, never>; Returns: string }
+      erp_kvkk_temizle: {
+        Args: { p_dry_run: boolean; p_user_id: string }
+        Returns: Json
+      }
+      erp_maske_ilk4_son4: { Args: { p_deger: string }; Returns: string }
+      erp_maske_son4: { Args: { p_deger: string }; Returns: string }
       erp_sayac_al: {
         Args: { p_tenant_id: string; p_tur: string }
         Returns: number
