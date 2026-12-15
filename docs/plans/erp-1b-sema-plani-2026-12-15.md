@@ -265,7 +265,7 @@ Servis sözleşmesi (ADMIN): birincili değiştirirken önce eskiyi düşürüp 
 
 ### 4.5 `cari_banka` (finans sınıfı: istemciye grant yok, §5)
 
-`id`, `tenant_id`, `cari_id` (CASCADE), `banka`, `sube`, `iban` (`char_length <= 34`, ISO 13616 üst sınırı; sağlama toplamı doğrulaması yok, TS'te de yok), `para` (3 değer), `birincil`, zaman damgaları.
+`id`, `tenant_id`, `cari_id` (CASCADE), `banka`, `sube`, `iban` (`char_length between 15 and 34`, ISO 13616 aralığı; sağlama toplamı doğrulaması yok, TS'te de yok; alt sınır için §16 madde 7), `para` (3 değer), `birincil`, zaman damgaları.
 Kısmi tekil `(tenant_id, cari_id) where birincil` (en çok bir birincil banka, §4.4 ile aynı kural); **destek indeksi `(tenant_id, cari_id)`** (O4). IBAN tablodaki satırda TAM saklanır (ödeme için gerekir) ve yetkili RPC çağıranına tam döner; maskeleme yalnız denetim izindedir (§8.1).
 Satıra yalnız RPC ile erişilir (§7): birincili RPC kendisi düşürüp yenisini işaretler (aynı işlemde); iki işlemin aynı anda birincil işaretlemesi kısmi tekil indekse takılır ve 23505 döner (RPC çevirmez, istemci yeniden okuyup dener; sözlük §7).
 
@@ -585,3 +585,34 @@ Bilinenler (OPS 15 Aralık, `quote-standard.md` §2):
 ## 15. Geri alma (özet)
 
 Yalnız yeni nesne yaratılır; tek istisna `anonymize_user_personal_data` gövdesidir (md5 ile geri alınır, LF normalize, §10). Mevcut `user_projects`, `project_items`, `user_profiles`, `tenants`, `katalog_*` tablolarına dokunulmaz. Geri alma sırası: önce ERP-2a nesneleri (varsa), sonra KVKK dosyası, sonra tablolar (ters bağımlılık sırası), sonra fonksiyonlar. Veri girildikten sonra drop veri kaybıdır; geri alma yalnız tablolar boşken ya da dökümle yapılır.
+
+## 16. Uygulama sapmaları (ALT-307, 15 Aralık 2026; yukarıdaki plan metni DEĞİŞMEDİ)
+
+Planın uygulanması sırasında ölçülen ve plandan ayrılan noktalar. Kural davranışı değişmedi; her madde ölçümle bağlıdır.
+
+1. **`erp_kullanici_kiraci_kapisi`: `cari.kullanici_id` denetimi iç içe `if`.** Plan §7 satırı gövde ayrıntısını yazmıyordu; ilk uygulama taslağı tek koşullu biçimi kullandı (`tg_table_name = 'cari' and new.kullanici_id is not null ...`). PL/pgSQL
+   bir ifadede kısa devre GARANTİ ETMEZ: `proje` satırında `new.kullanici_id` alanı olmadığından `record "new" has no field "kullanici_id"` hatası doğardı. Gölge betiği (proje kolları) yakaladı;
+   gövde `if tg_table_name = 'cari' then if new.kullanici_id is not null and not exists (...) then raise ... end if; end if;` biçiminde yazıldı. Davranış planla aynı.
+2. **KVKK gövdesi: "üç ekleme noktası" yerine dört ek blok.** `declare` satırı (`v_erp jsonb`) ayrı bir ekleme oldu; sayım, rapor ve gerçek temizlik planlandığı gibi. Eski gövdenin hiçbir satırı değişmedi ya da silinmedi;
+   metin bekçisi (`erp1b-cari-proje.test.ts`, K16 aynası) eski gövde ve sekiz izinli satırın dışında bir farkı reddeder (md5 `e78aa5b47c1e2b1a57ce44fd2bfe8413` eski `prosrc`).
+   `legal-promise-backing.test.ts` KVKK bulucusu "ilk tanımı" değil "gövdeyi SON tanımlayan migration"ı sınar (aksi hâlde canlıda çalışmayan eski gövdeyi denetlerdi).
+3. **`__eslik__/cari.json` elle düzenlendi.** Plan §10 madde 6: "üretici varsa onunla, yoksa elle". Üretici (`__eslik__/uret.mjs`) VAR ama prototip klasörü depo dışıdır ve bu çalışma ortamında yoktur; `cariKod` vakaları elle `C-0001` biçimine çevrildi.
+   Prototip `kayit.js` kod üretimi `C-0001` biçimini verdiği için üreticinin yeniden koşusunun aynı değerleri üretmesi beklenir; ÖLÇÜLMEDİ (prototip erişilemedi).
+4. **Gerçek-Postgres testinde geçici veritabanı bırakma.** `erp1b-cari-proje-pg.test.ts` her testten sonra o testin açtığı geçici veritabanlarını (ana ve şablon hariç) bırakır: ilk koşuda her sabotaj klonunun bağlantısı testin sonuna kadar açık kalıp
+   `max_connections = 40` yerel sınırına çarptı (`too many clients already`, 17 test düştü); düzeltme sonrası 58/58.
+5. **Yerel ölçüm ortamı: PostgreSQL 17.4.** CI hattı `postgres:16`'dır (`siparis-tetik-pg.yml`). Gölge betiği ve gerçek-Postgres testi yerelde bu iş için açılan geçici yerel bir PostgreSQL 17.4 kümesinde koşuldu (Docker ve depo gölge aracı kullanılmadı); sürüm farkından
+   etkilenen bir davranış gözlenmedi ama `postgres:16` koşusu CI'dadır, yerelde ÖLÇÜLMEDİ.
+6. **Gölge betiği 395 kol.** Betik kol sayısı planda sabit yazılmamıştı; `erp1b-cari-proje-pg.test.ts` "tanımlı her sıra bir sonuç üretti ve OZET sayıyı doğruladı" kapısıyla sayıyı betikten okur (ilk yazımda 386 kol; denetim düzeltmeleriyle 395 OK / 0 IHLAL; ölçü: 15 Aralık, yerel PostgreSQL 17.4).
+7. **IBAN uzunluğu 15..34 (denetim bulgusu 2).** İlk yazım yalnız üst sınırı (34) koymuştu. Kısa değer denetim izindeki maskeyi anlamsız kılar: 9..14 karakterlik bir değerde "ilk 4 + son 4" değerin neredeyse tamamını açar, 8 karakter ve altı ise
+   tamamen yıldız olur (izlenecek bir şey kalmaz). `cari_banka_iban_ck` ve `cari_banka_yaz` doğrulaması (22023) ISO 13616 aralığına (15..34) çekildi; gölge betiğinde sınır kolları (14 ret, 15 kabul, 15 boşluk btrim kolu, 34 kabul, 35 ret) ve RPC
+   kolları var. Eski testlerdeki 3 karakterlik yer tutucu IBAN'lar (RPC kolunda yanlış sebepten geçmesin diye) geçerli uzunluğa çıkarıldı. Servis katmanı (TS) aynı aralığı ön doğrulamada kullanmalıdır.
+8. **`erp_kullanici_kiraci_kapisi` yalnız eklemede ve DEĞİŞEN alanlarda denetler (denetim bulgusu 4).** KVKK temizliği (`erp_kvkk_temizle`: `update cari set kullanici_id = null`) tetiği tetikler; tetik değişmeyen `sorumlu_id`'yi de yeniden denetliyordu.
+   Sorumlunun profili sonradan başka kiracıya taşınmışsa 23514 doğar ve `anonymize_user_personal_data` bütünüyle geri alınırdı (hata yakalayıcı yok). Düzeltme: INSERT'te her iki alan, UPDATE'te `sorumlu_id` / `kullanici_id` değişince
+   ya da `tenant_id` değişince denetlenir (bayraklar `v_sorumlu_bak`, `v_kullanici_bak`; OLD yalnız UPDATE'te okunur). Ölçü (before-proof): düzeltmeden ÖNCE gölge betiği 2015 (anonymize hata 23514, bağ 0), 2016 ve 2017'de KIRMIZIydı,
+   düzeltmeden sonra yeşil; yabancı kullanıcıya gerçek değişim (2018, 2019) ve `tenant_id` değişimi (2020) hâlâ 23514 verir; üç sabotaj (her güncellemede denetim, kullanıcı için tenant bacağı yok) kırmızı.
+9. **Çok satırlı içe aktarımda 40P01 olabilir (denetim bulgusu 3; okumayla belirlendi, ÖLÇÜLMEDİ).** Ağaç tablolarında advisory kilidi ile kod sayacının satır kilidi (`erp_sayac`) birden çok satırlı bir içe aktarımda iki oturum arasında
+   farklı sırayla alınabilir; Postgres kurbanı `40P01 deadlock_detected` ile geri alır, VERİ BOZULMAZ. İçe aktarım yazan servis `40P01`'i sınırlı sayıda yeniden denemelidir (artan bekleme, deneme sayısı üst sınırlı).
+10. **Doğrudan cari yazımında CHECK ihlali `vergi_no`'yu sunucu günlüğüne yazabilir (denetim bulgusu 5).** PG, CHECK ihlalinde "Failing row contains (...)" DETAIL satırını sunucu günlüğüne yazar ve satır `vergi_no` içerir (denetim izi maskeli,
+    sunucu günlüğü değil; §8.1 kabul kaydının uygulama yükümlülüğü). Servis katmanı `vergi_no`'yu (10 ya da 11 hane) ve `iban`'ı (15..34) YAZMADAN ön doğrulamalıdır; CHECK yalnız son savunma hattıdır, ham değer ona hiç ulaşmamalıdır.
+11. **Gölge betiğinde kişisel alanlara dize literal'i yazılmaz (depo döküm kapısı).** `INV-DEPO-DOKUM-1` kuralı R2 (`.sql` veri ifadesinde `vergi_no`, `tckn`, `iban`, `customer_name` dolu dize literal'i) izin yolu olmayan bir kapıdır ve itme
+    öncesi kancada koşar. Değerler `pg_temp.s_sayi`, `s_iban`, `s_iban_kisa`, `s_ad` yardımcılarıyla üretilir (`INSERT ... SELECT`, kişisel kolon öğesinde dize literal'i yok); beklenen maske dizeleri SELECT tarafında kalır.
