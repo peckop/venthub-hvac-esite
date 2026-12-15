@@ -1,5 +1,5 @@
 {
- "_damga": "DESIGN-MENU 2026-11-02 · Recep 11-02 (Venthub New surec/menu-istek-adres-gruplar-2026-11-02.md): düz adres, slug = aranan ifade, 11 ürün grubu, aile ≠ seri, mekân + bina. Önceki hâl arsiv/veri/adres-2026-11-02-oncesi.json. Slug anahtar kelime ölçümü yapılmadı (tahmin). · 11-02 (2): Recep önek kararı — ürün ağacı /urunler/ (EN /products/), mekân + bina /uygulama-alanlari/ (EN /applications/); düz adres yalnız bu iki önek altında. · 11-02 (3): aile sade ad, temel seri -serisi (Venthub New menu-istek-aile-slug madde 1). · 11-02 (4): ters çevrildi — aile -serisi / -range, seriler ek almaz (Venthub New menu-istek-aile-serisi). · 11-02 (5): kök, marka, rehber, sabit sayfalar eklendi (Venthub New menu-istek-eksik-adresler). · 11-02 (6): İçerik katalog serileri + modelleri (yeni seri 0, model 50). · 11-02 (7): 11 DB serisinin adresi eklendi (modeli olup serisi adressizdi); seri kimliği kuralı. · 11-07: sabit teklif-onay (/tr/teklif/{no} ↔ /en/quote/{no}, noindex, site haritasında yok); teklif, quote rezerve. · 11-17: Jet Fanlar (yeni), Ex-Proof Fanlar, Banyo Fanları, Sensörler ve Hız Anahtarları TR adresleri. · 11-17b: Aksesuarlar › Elektrik Aksesuarları · Mekanik Aksesuarlar (409/410); sensorler-ve-hiz-anahtarlari kalktı. · 11-18: elektrik-aksesuarlari adresi kalktı (ara kademe yalnız başlık); Korozyona ve Aside Dayanıklı Fanlar. · 11-18b: ad yazımı (baş harf), Sulu Bataryalı Kanal Isıtıcıları adresi, Sığınak Havalandırma Üniteleri. · 11-20: Bilgi Merkezi canlı adresi (/tr/bilgi-merkezi ↔ /en/knowledge-hub); /tr/rehber kalktı. · 11-24: avens-qe-b-kasa ayrı seri sayfası değil (Quadro Evo #kasalar), modellerin konumu Quadro Evo. · 11-24b: IGK tür adları ve adresleri (Merkezi / Tek Oda). · 11-24c: model görseli (OPS-389; gorsel, gorselKaynak model|seri|yok, fotografTuru); 40 EDF-* tekrar adresi silindi (VRT-EDF-* ile aynı model). · 12-08 (s-36 OPS, not s-49'da yazıldı): yinelenen DAN-80141 model kaydı çıkarıldı, cevir.80141 → AVE-80141, _sayim.model 1166 → 1165; 11 modelin aile alanı urun.f'ye göre. · 12-08 (s-49 OPS): _sayim veriye eşitlendi — mekan 9 → 10 (siginak kaydı sayılmamıştı; kendi sayfası yok, ürün grubuna yönlenir: mekanSayfa 9 ayrı yazıldı), uygulama 15 (10 mekân + 5 bina) eklendi; marka 7 doğru (marka nesnesinde 8 anahtar var, biri _liste = /tr/markalar liste sayfası; rehber 5 de _liste hariç). Model, kategori, yönlendirme kayıtlarına dokunulmadı. · 12-09 (s-53 OPS): sabit sepet eklendi (/tr/sepet ↔ /en/cart, şablon sepet, noindex; ikisi de zaten rezerve listesindeydi), _sayim.sabit 21 → 22; kural.sabit metninden \"şimdilik yok\" kalktı. · VRP-13 (12-10, OPS madde 3): ödeme adımı /tr/odeme ↔ /en/checkout ve ödeme sonucu /tr/odeme/sonuc ↔ /en/checkout/result (durum=basarili|basarisiz) sabit adres aldı; odeme · checkout rezerve. · VRP-36 (12-11, OPS · ALT-263): rehber tablosuna rehber.json'daki eksik 13 yazı eklendi (/tr/bilgi-merkezi/<aynı slug>), _sayim.rehber 18; sabit giris, kayit, sifremi-unuttum, sifre-yenile canlı adresleriyle (/tr/auth/…) eklendi, _sayim.sabit 28. TR adlı giriş adresi ayrı karar. · VRP-36 (ALT-263 e): aileSayfa.lineo.seriler 3 → 4 (vortice-lineo-quiet-es eklendi; aileler.json ve aile kaydıyla aynı). · VRP-37b (12-11, Recep + OPS): §1A taraması — 104 seriden 8'inin TR ve EN adresi düzeltildi (Casals 4 marka, SEAT storm/jet/seat-serisi marka ve ek, vortice-deumido-range ek); iç kimlikler, model adresleri ve içerik dosyaları aynı. vortice-k-range ürün adı (K Range), ek sayılmadı. Eski → yeni listesi URN-157 için OPS'ta. · 12-11 OPS VRP-39 A (OPS-703 seçenek A): 104 seri adresi canlı Türkçe aile adresine geçti (46 canlı eşli, 58 canlıda yok → seri adı + tür); EN İngilizce anlamlı ad; anahtarlar değişmedi. Önceki hâl yalnız seri tr/en alanlarında.",
+ "_damga": "DESIGN-MENU 2026-11-02 · Recep 11-02 (Venthub New surec/menu-istek-adres-gruplar-2026-11-02.md): düz adres, slug = aranan ifade, 11 ürün grubu, aile ≠ seri, mekân + bina. Önceki hâl arsiv/veri/adres-2026-11-02-oncesi.json. Slug anahtar kelime ölçümü yapılmadı (tahmin). · 11-02 (2): Recep önek kararı — ürün ağacı /urunler/ (EN /products/), mekân + bina /uygulama-alanlari/ (EN /applications/); düz adres yalnız bu iki önek altında. · 11-02 (3): aile sade ad, temel seri -serisi (Venthub New menu-istek-aile-slug madde 1). · 11-02 (4): ters çevrildi — aile -serisi / -range, seriler ek almaz (Venthub New menu-istek-aile-serisi). · 11-02 (5): kök, marka, rehber, sabit sayfalar eklendi (Venthub New menu-istek-eksik-adresler). · 11-02 (6): İçerik katalog serileri + modelleri (yeni seri 0, model 50). · 11-02 (7): 11 DB serisinin adresi eklendi (modeli olup serisi adressizdi); seri kimliği kuralı. · 11-07: sabit teklif-onay (/tr/teklif/{no} ↔ /en/quote/{no}, noindex, site haritasında yok); teklif, quote rezerve. · 11-17: Jet Fanlar (yeni), Ex-Proof Fanlar, Banyo Fanları, Sensörler ve Hız Anahtarları TR adresleri. · 11-17b: Aksesuarlar › Elektrik Aksesuarları · Mekanik Aksesuarlar (409/410); sensorler-ve-hiz-anahtarlari kalktı. · 11-18: elektrik-aksesuarlari adresi kalktı (ara kademe yalnız başlık); Korozyona ve Aside Dayanıklı Fanlar. · 11-18b: ad yazımı (baş harf), Sulu Bataryalı Kanal Isıtıcıları adresi, Sığınak Havalandırma Üniteleri. · 11-20: Bilgi Merkezi canlı adresi (/tr/bilgi-merkezi ↔ /en/knowledge-hub); /tr/rehber kalktı. · 11-24: avens-qe-b-kasa ayrı seri sayfası değil (Quadro Evo #kasalar), modellerin konumu Quadro Evo. · 11-24b: IGK tür adları ve adresleri (Merkezi / Tek Oda). · 11-24c: model görseli (OPS-389; gorsel, gorselKaynak model|seri|yok, fotografTuru); 40 EDF-* tekrar adresi silindi (VRT-EDF-* ile aynı model). · 12-08 (s-36 OPS, not s-49'da yazıldı): yinelenen DAN-80141 model kaydı çıkarıldı, cevir.80141 → AVE-80141, _sayim.model 1166 → 1165; 11 modelin aile alanı urun.f'ye göre. · 12-08 (s-49 OPS): _sayim veriye eşitlendi — mekan 9 → 10 (siginak kaydı sayılmamıştı; kendi sayfası yok, ürün grubuna yönlenir: mekanSayfa 9 ayrı yazıldı), uygulama 15 (10 mekân + 5 bina) eklendi; marka 7 doğru (marka nesnesinde 8 anahtar var, biri _liste = /tr/markalar liste sayfası; rehber 5 de _liste hariç). Model, kategori, yönlendirme kayıtlarına dokunulmadı. · 12-09 (s-53 OPS): sabit sepet eklendi (/tr/sepet ↔ /en/cart, şablon sepet, noindex; ikisi de zaten rezerve listesindeydi), _sayim.sabit 21 → 22; kural.sabit metninden \"şimdilik yok\" kalktı. · VRP-13 (12-10, OPS madde 3): ödeme adımı /tr/odeme ↔ /en/checkout ve ödeme sonucu /tr/odeme/sonuc ↔ /en/checkout/result (durum=basarili|basarisiz) sabit adres aldı; odeme · checkout rezerve. · VRP-36 (12-11, OPS · ALT-263): rehber tablosuna rehber.json'daki eksik 13 yazı eklendi (/tr/bilgi-merkezi/<aynı slug>), _sayim.rehber 18; sabit giris, kayit, sifremi-unuttum, sifre-yenile canlı adresleriyle (/tr/auth/…) eklendi, _sayim.sabit 28. TR adlı giriş adresi ayrı karar. · VRP-36 (ALT-263 e): aileSayfa.lineo.seriler 3 → 4 (vortice-lineo-quiet-es eklendi; aileler.json ve aile kaydıyla aynı). · VRP-37b (12-11, Recep + OPS): §1A taraması — 104 seriden 8'inin TR ve EN adresi düzeltildi (Casals 4 marka, SEAT storm/jet/seat-serisi marka ve ek, vortice-deumido-range ek); iç kimlikler, model adresleri ve içerik dosyaları aynı. vortice-k-range ürün adı (K Range), ek sayılmadı. Eski → yeni listesi URN-157 için OPS'ta. · 12-11 OPS VRP-39 A (OPS-703 seçenek A): 104 seri adresi canlı Türkçe aile adresine geçti (46 canlı eşli, 58 canlıda yok → seri adı + tür); EN İngilizce anlamlı ad; anahtarlar değişmedi. Önceki hâl yalnız seri tr/en alanlarında. · VRP-52 Tur 8 (12-12, OPS f-VRP52h madde 2): ayrılmış sabit site-haritasi adresine (/tr/site-haritasi ↔ /en/sitemap, değişmedi) şablon site-haritasi bağlandı; sayım değişmedi.",
  "kural": {
   "kategori": "/tr/urunler/<slug> ↔ /en/products/<slug> (grup, tür, grup-tür)",
   "seri": "/tr/urunler/<seri-adresi> ↔ /en/products/<seri-adresi-en> (OPS-703 A, Recep 12-11): TR adres canlı sitedeki (venthub.com.tr /tr/products/<aile>) Türkçe aile adresidir; §1A düzeltmesiyle (katalog markası önekte, 'serisi' sözcüğü yok). Canlıda karşılığı olmayan seri: <marka>-<seri adı>-<tür adresi> (katalog-grup). EN adres İngilizce anlamlı addır (canlı seride katalog enSlug, 'series'/'range' sözcüğü yok; ötekinde seri adı + tür EN adresi); Türkçe harf yok. AC/EC: sitede ayrı seri sayfası olan her EC serisi ayrı adres.",
@@ -1357,6 +1357,13 @@
    "seviye": "seri",
    "durum": "DB serisi, İçerik seri tablosunda yok (11-02 eklendi)",
    "canliTr": "/tr/products/avens-bvu-ls-kursun-seperator"
+  },
+  "vortice-ca-we-d": {
+   "tr": "/tr/urunler/vortice-ca-we-d-kanal-tipi-fanlar",
+   "en": "/en/products/vortice-ca-we-d-in-duct-fans",
+   "db": false,
+   "seviye": "seri",
+   "canliTr": null
   }
  },
  "model": {
@@ -11894,6 +11901,1284 @@
    "gorsel": "https://medya.venthub.com.tr/avens-qe-b-kasa/AVE-11569.webp",
    "gorselKaynak": "model",
    "fotografTuru": "model-foto"
+  },
+  "AVE-NS311471": {
+   "tr": "/tr/urunler/casals-nimus-311-t4-0-37kw-p-ave-ns311471",
+   "en": "/en/products/casals-nimus-311-t4-0-37kw-p-ave-ns311471",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS501680": {
+   "tr": "/tr/urunler/casals-nimus-501-t6-0-37kw-p-ave-ns501680",
+   "en": "/en/products/casals-nimus-501-t6-0-37kw-p-ave-ns501680",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS561690": {
+   "tr": "/tr/urunler/casals-nimus-561-t6-0-75kw-p-ave-ns561690",
+   "en": "/en/products/casals-nimus-561-t6-0-75kw-p-ave-ns561690",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS6316100": {
+   "tr": "/tr/urunler/casals-nimus-631-t6-1-5kw-p-ave-ns6316100",
+   "en": "/en/products/casals-nimus-631-t6-1-5kw-p-ave-ns6316100",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS7116112": {
+   "tr": "/tr/urunler/casals-nimus-711-t6-2-2kw-p-ave-ns7116112",
+   "en": "/en/products/casals-nimus-711-t6-2-2kw-p-ave-ns7116112",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS8016132": {
+   "tr": "/tr/urunler/casals-nimus-801-t6-4kw-p-ave-ns8016132",
+   "en": "/en/products/casals-nimus-801-t6-4kw-p-ave-ns8016132",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS9016160": {
+   "tr": "/tr/urunler/casals-nimus-901-t6-7-5kw-p-ave-ns9016160",
+   "en": "/en/products/casals-nimus-901-t6-7-5kw-p-ave-ns9016160",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS10016180": {
+   "tr": "/tr/urunler/casals-nimus-1001-t6-15kw-p-ave-ns10016180",
+   "en": "/en/products/casals-nimus-1001-t6-15kw-p-ave-ns10016180",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS501611281": {
+   "tr": "/tr/urunler/casals-nimus-1121-t6-30kw-p-ave-ns501611281",
+   "en": "/en/products/casals-nimus-1121-t6-30kw-p-ave-ns501611281",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS501611282": {
+   "tr": "/tr/urunler/casals-nimus-1122-t6-37kw-p-ave-ns501611282",
+   "en": "/en/products/casals-nimus-1122-t6-37kw-p-ave-ns501611282",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS501612586": {
+   "tr": "/tr/urunler/casals-nimus-1251-t6-55kw-p-ave-ns501612586",
+   "en": "/en/products/casals-nimus-1251-t6-55kw-p-ave-ns501612586",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS501612588": {
+   "tr": "/tr/urunler/casals-nimus-1252-t6-75kw-p-ave-ns501612588",
+   "en": "/en/products/casals-nimus-1252-t6-75kw-p-ave-ns501612588",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS501614106": {
+   "tr": "/tr/urunler/casals-nimus-1401-t6-90kw-p-ave-ns501614106",
+   "en": "/en/products/casals-nimus-1401-t6-90kw-p-ave-ns501614106",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NS501614107": {
+   "tr": "/tr/urunler/casals-nimus-1402-t6-110kw-p-ave-ns501614107",
+   "en": "/en/products/casals-nimus-1402-t6-110kw-p-ave-ns501614107",
+   "aile": "avens-nimus",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-11936": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-12-12-p-nic-11936",
+   "en": "/en/products/nicotra-gebhardt-at-12-12-p-nic-11936",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-11937": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-15-11-p-nic-11937",
+   "en": "/en/products/nicotra-gebhardt-at-15-11-p-nic-11937",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-11940": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-18-18-p-nic-11940",
+   "en": "/en/products/nicotra-gebhardt-at-18-18-p-nic-11940",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-AT-20-15": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-20-15-p-nic-at-20-15",
+   "en": "/en/products/nicotra-gebhardt-at-20-15-p-nic-at-20-15",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-AT-20-20": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-20-20-p-nic-at-20-20",
+   "en": "/en/products/nicotra-gebhardt-at-20-20-p-nic-at-20-20",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-AT-22-15": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-22-15-p-nic-at-22-15",
+   "en": "/en/products/nicotra-gebhardt-at-22-15-p-nic-at-22-15",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-AT-22-22": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-22-22-p-nic-at-22-22",
+   "en": "/en/products/nicotra-gebhardt-at-22-22-p-nic-at-22-22",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-AT-25-20": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-25-20-p-nic-at-25-20",
+   "en": "/en/products/nicotra-gebhardt-at-25-20-p-nic-at-25-20",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-AT-25-25": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-25-25-p-nic-at-25-25",
+   "en": "/en/products/nicotra-gebhardt-at-25-25-p-nic-at-25-25",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-AT-28-20": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-28-20-p-nic-at-28-20",
+   "en": "/en/products/nicotra-gebhardt-at-28-20-p-nic-at-28-20",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-AT-28-28": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-28-28-p-nic-at-28-28",
+   "en": "/en/products/nicotra-gebhardt-at-28-28-p-nic-at-28-28",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-AT-30-20": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-30-20-p-nic-at-30-20",
+   "en": "/en/products/nicotra-gebhardt-at-30-20-p-nic-at-30-20",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-AT-30-28": {
+   "tr": "/tr/urunler/nicotra-gebhardt-at-30-28-p-nic-at-30-28",
+   "en": "/en/products/nicotra-gebhardt-at-30-28-p-nic-at-30-28",
+   "aile": "nicotra-gebhardt-at",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15312": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-315-t2-1-5-kw-80-c-p-vrt-15312",
+   "en": "/en/products/vortice-heatmaster-f400-315-t2-1-5-kw-80-c-p-vrt-15312",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15313": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-315-t4-0-25-kw-80-c-p-vrt-15313",
+   "en": "/en/products/vortice-heatmaster-f400-315-t4-0-25-kw-80-c-p-vrt-15313",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15314": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-355-t4-0-25-kw-80-c-p-vrt-15314",
+   "en": "/en/products/vortice-heatmaster-f400-355-t4-0-25-kw-80-c-p-vrt-15314",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15315": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-400-t4-0-55-kw-80-c-p-vrt-15315",
+   "en": "/en/products/vortice-heatmaster-f400-400-t4-0-55-kw-80-c-p-vrt-15315",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15316": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-450-t4-1-1-kw-80-c-p-vrt-15316",
+   "en": "/en/products/vortice-heatmaster-f400-450-t4-1-1-kw-80-c-p-vrt-15316",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15317": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-500-t4-1-5-kw-80-c-p-vrt-15317",
+   "en": "/en/products/vortice-heatmaster-f400-500-t4-1-5-kw-80-c-p-vrt-15317",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15318": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-560-t4-3-kw-80-c-p-vrt-15318",
+   "en": "/en/products/vortice-heatmaster-f400-560-t4-3-kw-80-c-p-vrt-15318",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15319": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-630-t4-5-5-kw-80-c-p-vrt-15319",
+   "en": "/en/products/vortice-heatmaster-f400-630-t4-5-5-kw-80-c-p-vrt-15319",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15320": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-500-t6-0-55-kw-80-c-p-vrt-15320",
+   "en": "/en/products/vortice-heatmaster-f400-500-t6-0-55-kw-80-c-p-vrt-15320",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15321": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-560-t6-1-1-kw-80-c-p-vrt-15321",
+   "en": "/en/products/vortice-heatmaster-f400-560-t6-1-1-kw-80-c-p-vrt-15321",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15322": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-630-t6-1-5-kw-80-c-p-vrt-15322",
+   "en": "/en/products/vortice-heatmaster-f400-630-t6-1-5-kw-80-c-p-vrt-15322",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15323": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-315-m4-0-25-kw-80-c-p-vrt-15323",
+   "en": "/en/products/vortice-heatmaster-f400-315-m4-0-25-kw-80-c-p-vrt-15323",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15324": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-355-m4-0-25-kw-80-c-p-vrt-15324",
+   "en": "/en/products/vortice-heatmaster-f400-355-m4-0-25-kw-80-c-p-vrt-15324",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15325": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-400-m4-0-55-kw-80-c-p-vrt-15325",
+   "en": "/en/products/vortice-heatmaster-f400-400-m4-0-55-kw-80-c-p-vrt-15325",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15326": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-315-t4-t8-0-25-0-03-kw-80-c-p-vrt-15326",
+   "en": "/en/products/vortice-heatmaster-f400-315-t4-t8-0-25-0-03-kw-80-c-p-vrt-15326",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15327": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-355-t4-t8-0-25-0-03-kw-80-c-p-vrt-15327",
+   "en": "/en/products/vortice-heatmaster-f400-355-t4-t8-0-25-0-03-kw-80-c-p-vrt-15327",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15328": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-400-t4-t8-0-75-0-12-kw-80-c-p-vrt-15328",
+   "en": "/en/products/vortice-heatmaster-f400-400-t4-t8-0-75-0-12-kw-80-c-p-vrt-15328",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15329": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-450-t4-t8-1-1-0-18-kw-80-c-p-vrt-15329",
+   "en": "/en/products/vortice-heatmaster-f400-450-t4-t8-1-1-0-18-kw-80-c-p-vrt-15329",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15330": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-500-t4-t8-1-5-0-25-kw-80-c-p-vrt-15330",
+   "en": "/en/products/vortice-heatmaster-f400-500-t4-t8-1-5-0-25-kw-80-c-p-vrt-15330",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15331": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-560-t4-t8-3-0-55-kw-80-c-p-vrt-15331",
+   "en": "/en/products/vortice-heatmaster-f400-560-t4-t8-3-0-55-kw-80-c-p-vrt-15331",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-15332": {
+   "tr": "/tr/urunler/vortice-heatmaster-f400-630-t4-t8-5-5-1-1-kw-80-c-p-vrt-15332",
+   "en": "/en/products/vortice-heatmaster-f400-630-t4-t8-5-5-1-1-kw-80-c-p-vrt-15332",
+   "aile": "vortice-heatmaster-f400",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-17147": {
+   "tr": "/tr/urunler/vortice-lineo-160-p-vrt-17147",
+   "en": "/en/products/vortice-lineo-160-p-vrt-17147",
+   "aile": "vortice-lineo",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-17148": {
+   "tr": "/tr/urunler/vortice-lineo-200-q-p-vrt-17148",
+   "en": "/en/products/vortice-lineo-200-q-p-vrt-17148",
+   "aile": "vortice-lineo",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-17149": {
+   "tr": "/tr/urunler/vortice-lineo-250-q-p-vrt-17149",
+   "en": "/en/products/vortice-lineo-250-q-p-vrt-17149",
+   "aile": "vortice-lineo",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-17177": {
+   "tr": "/tr/urunler/vortice-lineo-200-t-p-vrt-17177",
+   "en": "/en/products/vortice-lineo-200-t-p-vrt-17177",
+   "aile": "vortice-lineo",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-17184": {
+   "tr": "/tr/urunler/vortice-lineo-100-q-t-p-vrt-17184",
+   "en": "/en/products/vortice-lineo-100-q-t-p-vrt-17184",
+   "aile": "vortice-lineo",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-17185": {
+   "tr": "/tr/urunler/vortice-lineo-100-t-p-vrt-17185",
+   "en": "/en/products/vortice-lineo-100-t-p-vrt-17185",
+   "aile": "vortice-lineo",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-17186": {
+   "tr": "/tr/urunler/vortice-lineo-125-t-p-vrt-17186",
+   "en": "/en/products/vortice-lineo-125-t-p-vrt-17186",
+   "aile": "vortice-lineo",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-17187": {
+   "tr": "/tr/urunler/vortice-lineo-150-t-p-vrt-17187",
+   "en": "/en/products/vortice-lineo-150-t-p-vrt-17187",
+   "aile": "vortice-lineo",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-17188": {
+   "tr": "/tr/urunler/vortice-lineo-160-t-p-vrt-17188",
+   "en": "/en/products/vortice-lineo-160-t-p-vrt-17188",
+   "aile": "vortice-lineo",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-17189": {
+   "tr": "/tr/urunler/vortice-lineo-200-q-t-p-vrt-17189",
+   "en": "/en/products/vortice-lineo-200-q-t-p-vrt-17189",
+   "aile": "vortice-lineo",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-17197": {
+   "tr": "/tr/urunler/vortice-lineo-250-q-t-p-vrt-17197",
+   "en": "/en/products/vortice-lineo-250-q-t-p-vrt-17197",
+   "aile": "vortice-lineo",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NX314471": {
+   "tr": "/tr/urunler/casals-nimax-314-t4-0-37kw-p-ave-nx314471",
+   "en": "/en/products/casals-nimax-314-t4-0-37kw-p-ave-nx314471",
+   "aile": "avens-nimax",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NX504680": {
+   "tr": "/tr/urunler/casals-nimax-504-t6-0-55kw-p-ave-nx504680",
+   "en": "/en/products/casals-nimax-504-t6-0-55kw-p-ave-nx504680",
+   "aile": "avens-nimax",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NX564690": {
+   "tr": "/tr/urunler/casals-nimax-564-t6-1-1kw-p-ave-nx564690",
+   "en": "/en/products/casals-nimax-564-t6-1-1kw-p-ave-nx564690",
+   "aile": "avens-nimax",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NX6346112": {
+   "tr": "/tr/urunler/casals-nimax-634-t6-2-2kw-p-ave-nx6346112",
+   "en": "/en/products/casals-nimax-634-t6-2-2kw-p-ave-nx6346112",
+   "aile": "avens-nimax",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NX7146132": {
+   "tr": "/tr/urunler/casals-nimax-714-t6-3kw-p-ave-nx7146132",
+   "en": "/en/products/casals-nimax-714-t6-3kw-p-ave-nx7146132",
+   "aile": "avens-nimax",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NX8046132": {
+   "tr": "/tr/urunler/casals-nimax-804-t6-5-5kw-p-ave-nx8046132",
+   "en": "/en/products/casals-nimax-804-t6-5-5kw-p-ave-nx8046132",
+   "aile": "avens-nimax",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NX9046160": {
+   "tr": "/tr/urunler/casals-nimax-904-t6-11kw-p-ave-nx9046160",
+   "en": "/en/products/casals-nimax-904-t6-11kw-p-ave-nx9046160",
+   "aile": "avens-nimax",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "AVE-NX10046200": {
+   "tr": "/tr/urunler/casals-nimax-1004-t6-18-5kw-p-ave-nx10046200",
+   "en": "/en/products/casals-nimax-1004-t6-18-5kw-p-ave-nx10046200",
+   "aile": "avens-nimax",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-71203006": {
+   "tr": "/tr/urunler/seat-jet-20-atex-2870-d-dk-1-1-kw-230-400-v-p-sea-71203006",
+   "en": "/en/products/seat-jet-20-atex-2870-rpm-1-1-kw-230-400-v-p-sea-71203006",
+   "aile": "jet-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-71203011": {
+   "tr": "/tr/urunler/seat-jet-20-2800-d-dk-1-1-kw-230-v-p-sea-71203011",
+   "en": "/en/products/seat-jet-20-2800-rpm-1-1-kw-230-v-p-sea-71203011",
+   "aile": "jet-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-71253300": {
+   "tr": "/tr/urunler/seat-jet-25-2870-d-dk-3-kw-230-400-v-p-sea-71253300",
+   "en": "/en/products/seat-jet-25-2870-rpm-3-kw-230-400-v-p-sea-71253300",
+   "aile": "jet-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-72202010": {
+   "tr": "/tr/urunler/seat-jet-20-ec-1720-d-dk-0-45-kw-220-277-v-p-sea-72202010",
+   "en": "/en/products/seat-jet-20-ec-1720-rpm-0-45-kw-220-277-v-p-sea-72202010",
+   "aile": "jet-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-72203010": {
+   "tr": "/tr/urunler/seat-jet-20-ec-2100-d-dk-0-45-kw-220-277-v-p-sea-72203010",
+   "en": "/en/products/seat-jet-20-ec-2100-rpm-0-45-kw-220-277-v-p-sea-72203010",
+   "aile": "jet-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-72252010": {
+   "tr": "/tr/urunler/seat-jet-25-ec-1720-d-dk-0-45-kw-220-277-v-p-sea-72252010",
+   "en": "/en/products/seat-jet-25-ec-1720-rpm-0-45-kw-220-277-v-p-sea-72252010",
+   "aile": "jet-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-72302010": {
+   "tr": "/tr/urunler/seat-jet-30-ec-1720-d-dk-1-kw-220-277-v-p-sea-72302010",
+   "en": "/en/products/seat-jet-30-ec-1720-rpm-1-kw-220-277-v-p-sea-72302010",
+   "aile": "jet-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-16087": {
+   "tr": "/tr/urunler/vortice-ca-150-we-d-e-p-vrt-16087",
+   "en": "/en/products/vortice-ca-150-we-d-e-p-vrt-16087",
+   "aile": "vortice-ca-we-d",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-16088": {
+   "tr": "/tr/urunler/vortice-ca-160-we-d-e-p-vrt-16088",
+   "en": "/en/products/vortice-ca-160-we-d-e-p-vrt-16088",
+   "aile": "vortice-ca-we-d",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-16089": {
+   "tr": "/tr/urunler/vortice-ca-200-we-d-e-p-vrt-16089",
+   "en": "/en/products/vortice-ca-200-we-d-e-p-vrt-16089",
+   "aile": "vortice-ca-we-d",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-16091": {
+   "tr": "/tr/urunler/vortice-ca-100-we-d-p-vrt-16091",
+   "en": "/en/products/vortice-ca-100-we-d-p-vrt-16091",
+   "aile": "vortice-ca-we-d",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-16092": {
+   "tr": "/tr/urunler/vortice-ca-125-we-d-p-vrt-16092",
+   "en": "/en/products/vortice-ca-125-we-d-p-vrt-16092",
+   "aile": "vortice-ca-we-d",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-16093": {
+   "tr": "/tr/urunler/vortice-ca-150-q-we-d-p-vrt-16093",
+   "en": "/en/products/vortice-ca-150-q-we-d-p-vrt-16093",
+   "aile": "vortice-ca-we-d",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-11903": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-9-9-420w-1f-4p-3v-6m0669-p-nic-11903",
+   "en": "/en/products/nicotra-gebhardt-dd-9-9-420w-1f-4p-3v-6m0669-p-nic-11903",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-610303": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-7-7-62w-1f-6p-1v-610303-p-nic-610303",
+   "en": "/en/products/nicotra-gebhardt-dd-7-7-62w-1f-6p-1v-610303-p-nic-610303",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6106Z6": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-7-7-147w-1f-6p-3v-6106z6-p-nic-6106z6",
+   "en": "/en/products/nicotra-gebhardt-dd-7-7-147w-1f-6p-3v-6106z6-p-nic-6106z6",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-61090R": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-146-220-40w-1f-4p-3v-rd-fl-61090r-p-nic-61090r",
+   "en": "/en/products/nicotra-gebhardt-dd-146-220-40w-1f-4p-3v-rd-fl-61090r-p-nic-61090r",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-610929": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-185-240-750w-3f-2p-1v-sct-610929-p-nic-610929",
+   "en": "/en/products/nicotra-gebhardt-dd-185-240-750w-3f-2p-1v-sct-610929-p-nic-610929",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-61092M": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-9-1500w-3f-4p-1v-sct-61092m-p-nic-61092m",
+   "en": "/en/products/nicotra-gebhardt-dd-12-9-1500w-3f-4p-1v-sct-61092m-p-nic-61092m",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-610937": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-185-176-45w-1f-4p-3v-fl-610937-p-nic-610937",
+   "en": "/en/products/nicotra-gebhardt-dd-185-176-45w-1f-4p-3v-fl-610937-p-nic-610937",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-61096X": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-15-11-2200w-3f-6p-1v-61096x-p-nic-61096x",
+   "en": "/en/products/nicotra-gebhardt-dd-15-11-2200w-3f-6p-1v-61096x-p-nic-61096x",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-610974": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-185-176-105w-1f-4p-2v-fl-610974-p-nic-610974",
+   "en": "/en/products/nicotra-gebhardt-dd-185-176-105w-1f-4p-2v-fl-610974-p-nic-610974",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-61099N": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-9-1500w-3f-4p-2v-sct-61099n-p-nic-61099n",
+   "en": "/en/products/nicotra-gebhardt-dd-12-9-1500w-3f-4p-2v-sct-61099n-p-nic-61099n",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-61099Z": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-12-1100w-3f-6p-2v-sct-61099z-p-nic-61099z",
+   "en": "/en/products/nicotra-gebhardt-dd-12-12-1100w-3f-6p-2v-sct-61099z-p-nic-61099z",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6109A9": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-10-10-1500w-3f-4p-1v-sct-6109a9-p-nic-6109a9",
+   "en": "/en/products/nicotra-gebhardt-dd-10-10-1500w-3f-4p-1v-sct-6109a9-p-nic-6109a9",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6109C7": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-185-240-1000w-1f-2p-1v-fl-6109c7-p-nic-6109c7",
+   "en": "/en/products/nicotra-gebhardt-dd-185-240-1000w-1f-2p-1v-fl-6109c7-p-nic-6109c7",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6109CG": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-7-7-147w-1f-6p-1v-sct-6109cg-p-nic-6109cg",
+   "en": "/en/products/nicotra-gebhardt-dd-7-7-147w-1f-6p-1v-sct-6109cg-p-nic-6109cg",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6109FT": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-9-1100w-3f-6p-2v-sct-6109ft-p-nic-6109ft",
+   "en": "/en/products/nicotra-gebhardt-dd-12-9-1100w-3f-6p-2v-sct-6109ft-p-nic-6109ft",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6109GH": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-185-240-900w-1f-2p-1v-fl-6109gh-p-nic-6109gh",
+   "en": "/en/products/nicotra-gebhardt-dd-185-240-900w-1f-2p-1v-fl-6109gh-p-nic-6109gh",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6109GK": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-12-1100w-3f-6p-2v-sct-6109gk-p-nic-6109gk",
+   "en": "/en/products/nicotra-gebhardt-dd-12-12-1100w-3f-6p-2v-sct-6109gk-p-nic-6109gk",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6109HE": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-7-7-147w-1f-4p-1v-sct-6109he-p-nic-6109he",
+   "en": "/en/products/nicotra-gebhardt-dd-7-7-147w-1f-4p-1v-sct-6109he-p-nic-6109he",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6109W2": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-15-15-2200w-3f-6p-1v-sct-6109w2-p-nic-6109w2",
+   "en": "/en/products/nicotra-gebhardt-dd-15-15-2200w-3f-6p-1v-sct-6109w2-p-nic-6109w2",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6109Y8": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-185-176-92w-1f-4p-1v-fl-6109y8-p-nic-6109y8",
+   "en": "/en/products/nicotra-gebhardt-dd-185-176-92w-1f-4p-1v-fl-6109y8-p-nic-6109y8",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0306": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-9-7-147w-1f-6p-1v-6m0306-p-nic-6m0306",
+   "en": "/en/products/nicotra-gebhardt-dd-9-7-147w-1f-6p-1v-6m0306-p-nic-6m0306",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0308": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-9-9-147w-1f-6p-1v-6m0308-p-nic-6m0308",
+   "en": "/en/products/nicotra-gebhardt-dd-9-9-147w-1f-6p-1v-6m0308-p-nic-6m0308",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0312": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-10-8-245w-1f-6p-1v-6m0312-p-nic-6m0312",
+   "en": "/en/products/nicotra-gebhardt-dd-10-8-245w-1f-6p-1v-6m0312-p-nic-6m0312",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0314": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-10-10-245w-1f-6p-1v-6m0314-p-nic-6m0314",
+   "en": "/en/products/nicotra-gebhardt-dd-10-10-245w-1f-6p-1v-6m0314-p-nic-6m0314",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0318": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-9-1100w-3f-6p-1v-6m0318-p-nic-6m0318",
+   "en": "/en/products/nicotra-gebhardt-dd-12-9-1100w-3f-6p-1v-6m0318-p-nic-6m0318",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0320": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-12-1100w-3f-6p-1v-6m0320-p-nic-6m0320",
+   "en": "/en/products/nicotra-gebhardt-dd-12-12-1100w-3f-6p-1v-6m0320-p-nic-6m0320",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0648": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-10-8-245w-1f-6p-3v-6m0648-p-nic-6m0648",
+   "en": "/en/products/nicotra-gebhardt-dd-10-8-245w-1f-6p-3v-6m0648-p-nic-6m0648",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0652": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-10-8-373w-1f-4p-1v-6m0652-p-nic-6m0652",
+   "en": "/en/products/nicotra-gebhardt-dd-10-8-373w-1f-4p-1v-6m0652-p-nic-6m0652",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0656": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-9-1300w-3f-6p-1v-sct-6m0656-p-nic-6m0656",
+   "en": "/en/products/nicotra-gebhardt-dd-12-9-1300w-3f-6p-1v-sct-6m0656-p-nic-6m0656",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0662": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-9-9-245w-1f-6p-3v-6m0662-p-nic-6m0662",
+   "en": "/en/products/nicotra-gebhardt-dd-9-9-245w-1f-6p-3v-6m0662-p-nic-6m0662",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0664": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-9-9-147w-1f-6p-3v-6m0664-p-nic-6m0664",
+   "en": "/en/products/nicotra-gebhardt-dd-9-9-147w-1f-6p-3v-6m0664-p-nic-6m0664",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0667": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-9-7-245w-1f-6p-3v-6m0667-p-nic-6m0667",
+   "en": "/en/products/nicotra-gebhardt-dd-9-7-245w-1f-6p-3v-6m0667-p-nic-6m0667",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0677": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-12-1300w-3f-6p-1v-sct-6m0677-p-nic-6m0677",
+   "en": "/en/products/nicotra-gebhardt-dd-12-12-1300w-3f-6p-1v-sct-6m0677-p-nic-6m0677",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0687": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-10-10-245w-1f-6p-1v-sct-6m0687-p-nic-6m0687",
+   "en": "/en/products/nicotra-gebhardt-dd-10-10-245w-1f-6p-1v-sct-6m0687-p-nic-6m0687",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0698": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-9-9-245w-1f-6p-1v-6m0698-p-nic-6m0698",
+   "en": "/en/products/nicotra-gebhardt-dd-9-9-245w-1f-6p-1v-6m0698-p-nic-6m0698",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M06A3": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-9-7-147w-1f-6p-3v-6m06a3-p-nic-6m06a3",
+   "en": "/en/products/nicotra-gebhardt-dd-9-7-147w-1f-6p-3v-6m06a3-p-nic-6m06a3",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M06A6": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-9-736w-1f-6p-3v-6m06a6-p-nic-6m06a6",
+   "en": "/en/products/nicotra-gebhardt-dd-12-9-736w-1f-6p-3v-6m06a6-p-nic-6m06a6",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M06E4": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-9-7-373w-1f-4p-1v-6m06e4-p-nic-6m06e4",
+   "en": "/en/products/nicotra-gebhardt-dd-9-7-373w-1f-4p-1v-6m06e4-p-nic-6m06e4",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M06G0": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-9-9-245w-1f-6p-1v-sct-6m06g0-p-nic-6m06g0",
+   "en": "/en/products/nicotra-gebhardt-dd-9-9-245w-1f-6p-1v-sct-6m06g0-p-nic-6m06g0",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M06L2": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-12-590w-1f-6p-1v-6m06l2-p-nic-6m06l2",
+   "en": "/en/products/nicotra-gebhardt-dd-12-12-590w-1f-6p-1v-6m06l2-p-nic-6m06l2",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M06L4": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-9-590w-1f-6p-1v-6m06l4-p-nic-6m06l4",
+   "en": "/en/products/nicotra-gebhardt-dd-12-9-590w-1f-6p-1v-6m06l4-p-nic-6m06l4",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M06Z4": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-10-10-245w-1f-6p-3v-6m06z4-p-nic-6m06z4",
+   "en": "/en/products/nicotra-gebhardt-dd-10-10-245w-1f-6p-3v-6m06z4-p-nic-6m06z4",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M06Z5": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-10-10-500w-1f-6p-3v-6m06z5-p-nic-6m06z5",
+   "en": "/en/products/nicotra-gebhardt-dd-10-10-500w-1f-6p-3v-6m06z5-p-nic-6m06z5",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M0961": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-12-736w-1f-6p-1v-6m0961-p-nic-6m0961",
+   "en": "/en/products/nicotra-gebhardt-dd-12-12-736w-1f-6p-1v-6m0961-p-nic-6m0961",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M09CU": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-10-10-550w-1f-4p-1v-sct-6m09cu-p-nic-6m09cu",
+   "en": "/en/products/nicotra-gebhardt-dd-10-10-550w-1f-4p-1v-sct-6m09cu-p-nic-6m09cu",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M09HF": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-9-7-245w-1f-6p-1v-sct-6m09hf-p-nic-6m09hf",
+   "en": "/en/products/nicotra-gebhardt-dd-9-7-245w-1f-6p-1v-sct-6m09hf-p-nic-6m09hf",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M09HG": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-12-9-736w-1f-6p-1v-6m09hg-p-nic-6m09hg",
+   "en": "/en/products/nicotra-gebhardt-dd-12-9-736w-1f-6p-1v-6m09hg-p-nic-6m09hg",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "NIC-6M09Y3": {
+   "tr": "/tr/urunler/nicotra-gebhardt-dd-10-8-1500w-3f-4p-1v-sct-6m09y3-p-nic-6m09y3",
+   "en": "/en/products/nicotra-gebhardt-dd-10-8-1500w-3f-4p-1v-sct-6m09y3-p-nic-6m09y3",
+   "aile": "nicotra-gebhardt-dd",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-51203006": {
+   "tr": "/tr/urunler/seat-20-atex-2870-d-dk-1-1-kw-230-400-v-p-sea-51203006",
+   "en": "/en/products/seat-20-atex-2870-rpm-1-1-kw-230-400-v-p-sea-51203006",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-51203011": {
+   "tr": "/tr/urunler/seat-20-2870-d-dk-1-1-kw-230-v-p-sea-51203011",
+   "en": "/en/products/seat-20-2870-rpm-1-1-kw-230-v-p-sea-51203011",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-51252055": {
+   "tr": "/tr/urunler/seat-25-1450-d-dk-0-55-kw-230-400-v-p-sea-51252055",
+   "en": "/en/products/seat-25-1450-rpm-0-55-kw-230-400-v-p-sea-51252055",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-51253007": {
+   "tr": "/tr/urunler/seat-25-atex-2870-d-dk-3-kw-230-400-v-p-sea-51253007",
+   "en": "/en/products/seat-25-atex-2870-rpm-3-kw-230-400-v-p-sea-51253007",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-51301003": {
+   "tr": "/tr/urunler/seat-30-atex-950-d-dk-0-55-kw-230-400-v-p-sea-51301003",
+   "en": "/en/products/seat-30-atex-950-rpm-0-55-kw-230-400-v-p-sea-51301003",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-52152000": {
+   "tr": "/tr/urunler/seat-15-ec-3440-d-dk-1-2-kw-360-460-v-p-sea-52152000",
+   "en": "/en/products/seat-15-ec-3440-rpm-1-2-kw-360-460-v-p-sea-52152000",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-52202000": {
+   "tr": "/tr/urunler/seat-20-ec-3440-d-dk-1-2-kw-360-460-v-p-sea-52202000",
+   "en": "/en/products/seat-20-ec-3440-rpm-1-2-kw-360-460-v-p-sea-52202000",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-52252000": {
+   "tr": "/tr/urunler/seat-25-ec-1720-d-dk-0-6-kw-360-460-v-p-sea-52252000",
+   "en": "/en/products/seat-25-ec-1720-rpm-0-6-kw-360-460-v-p-sea-52252000",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-52253000": {
+   "tr": "/tr/urunler/seat-25-ec-3200-d-dk-2-6-kw-360-460-v-p-sea-52253000",
+   "en": "/en/products/seat-25-ec-3200-rpm-2-6-kw-360-460-v-p-sea-52253000",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-52302000": {
+   "tr": "/tr/urunler/seat-30-ec-1720-d-dk-1-3-kw-360-460-v-p-sea-52302000",
+   "en": "/en/products/seat-30-ec-1720-rpm-1-3-kw-360-460-v-p-sea-52302000",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-52302010": {
+   "tr": "/tr/urunler/seat-30-ec-1720-d-dk-1-kw-220-277-v-p-sea-52302010",
+   "en": "/en/products/seat-30-ec-1720-rpm-1-kw-220-277-v-p-sea-52302010",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "SEA-52352000": {
+   "tr": "/tr/urunler/seat-35-ec-1720-d-dk-4-kw-360-460-v-p-sea-52352000",
+   "en": "/en/products/seat-35-ec-1720-rpm-4-kw-360-460-v-p-sea-52352000",
+   "aile": "seat-serisi",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-10916": {
+   "tr": "/tr/urunler/vortice-vort-hri-200-flat-iot-p-vrt-10916",
+   "en": "/en/products/vortice-vort-hri-200-flat-iot-p-vrt-10916",
+   "aile": "vortice-hri-flat",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
+  },
+  "VRT-10920": {
+   "tr": "/tr/urunler/vortice-vort-hri-200-flat-iot-h-p-vrt-10920",
+   "en": "/en/products/vortice-vort-hri-200-flat-iot-h-p-vrt-10920",
+   "aile": "vortice-hri-flat",
+   "durum": "uretildi · İçerik (f-VRP53n 2026-12-15)",
+   "gorsel": null,
+   "gorselKaynak": null,
+   "fotografTuru": null
   }
  },
  "uygulama": {
@@ -11986,6 +13271,14 @@
     "yonlen": "grup",
     "hedef": "siginak",
     "not": "Ayrı sayfa açılmaz (Recep 11-02): mekân \"Sığınak\" ürün grubu sayfasına bağlanır; bina türlerinde (Konut, Ofis, AVM) bağlantı grup sayfasına gider. Adres yalnız eski yönlendirme için."
+   },
+   "otopark": {
+    "tr": "/tr/uygulama-alanlari/otopark-havalandirmasi",
+    "en": "/en/applications/car-park-ventilation",
+    "ad": {
+     "tr": "Otopark",
+     "en": "Car park"
+    }
    }
   },
   "bina": {
@@ -13100,11 +14393,11 @@
   "kategori": 33,
   "aileSayfa": 17,
   "seri": 104,
-  "model": 1165,
-  "mekan": 10,
-  "mekanSayfa": 9,
+  "model": 1307,
+  "mekan": 11,
+  "mekanSayfa": 10,
   "bina": 5,
-  "uygulama": 15,
+  "uygulama": 16,
   "yonlendirme": 2396,
   "cakisma": 0,
   "rezerve": 0,
@@ -13410,7 +14703,9 @@
   },
   "site-haritasi": {
    "tr": "/tr/site-haritasi",
-   "en": "/en/sitemap"
+   "en": "/en/sitemap",
+   "sablon": "site-haritasi",
+   "not": "VRP-52 Tur 8 (f-VRP52h): insan için site haritası sayfası (katalog ağacı + kurumsal + yasal); alt bilgideki Site haritası buraya gelir. XML site haritası (/sitemap.xml) ayrıdır."
   },
   "yasal-kvkk": {
    "tr": "/tr/yasal/kvkk",

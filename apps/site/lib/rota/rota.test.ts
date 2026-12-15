@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DILLER, type Dil } from '@/lib/dil'
+import { MODEL_ADRES_AYIRICISI, modelAdresParcasi, modelAdresiniAyir } from '@/lib/katalog/model-adresi'
 import { beklenenAdresler, hamTohum } from './ham-tohum'
 import { adresCoz, rotaAdresi } from './cozucu'
 import { adresUret, markaTumUrunleriAdresi } from './kural'
@@ -12,17 +13,20 @@ import type { AdresKaydi, RotaTuru } from './tipler'
  * hedefe çözülür ve `adresUret` aynı adresi geri verir. Beklenen değer yükleyiciden değil, ham tohum dosyasından
  * (`ham-tohum.ts`) gelir.
  *
- * Sayılar 11 Aralık 2026 19:37 sürümünde `tohum/adres.json` (sha256 e225071f..., LF) üzerinde ölçüldü. Plan §2.8 sabit için 22
+ * Sayılar 15 Aralık 2026 sürümünde `tohum/adres.json` (sha256 dd259850..., LF) üzerinde ölçüldü (URN-201; önceki sürüm 11 Aralık 19:37,
+ * sha256 e225071f...). Fark: model 1165 -> 1307 (f-VRP53n 2026-12-15 partisi, +142), seri (`aile`) 104 -> 105 (`vortice-ca-we-d`),
+ * mekân 10 -> 11 (`otopark`); kategori, üst aile, bina, marka, rehber, sabit, kök değişmedi. Plan §2.8 sabit için 22
  * yazar; tohum 28 taşır (VRP-13: `odeme`, `odeme-sonuc`; VRP-36: `giris`, `kayit`, `sifremi-unuttum`, `sifre-yenile`) ve tohumun
  * kendi `_sayim.sabit` değeri 28'dir. Rehber 5'ten 18'e çıktı (VRP-36: rehber.json'daki eksik 13 yazı eklendi; tohum `_damga`).
  * Hepsinin EN karşılığı `null`dur (EN slug kararı bekliyor), bu yüzden adres sayısı kayıt sayısının iki katından 18 eksiktir.
+ * Toplam kayıt = 1307 + 105 + 17 + 33 + 16 + 7 + 18 + 28 + 4 = 1535; adres = 1535 x 2 - 18 = 3052.
  */
 const SAYIM: Readonly<Record<RotaTuru, number>> = {
-  urun: 1165,
-  aile: 104,
+  urun: 1307,
+  aile: 105,
   aileSayfa: 17,
   kategori: 33,
-  uygulama: 15,
+  uygulama: 16,
   marka: 7,
   rehber: 18,
   sabit: 28,
@@ -32,14 +36,16 @@ const SAYIM: Readonly<Record<RotaTuru, number>> = {
 describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
   it('tohum dosyası kendi sayım bloğuyla tutarlı (ölçülen sayılar sabit)', () => {
     const ham = hamTohum()
+    // `seri: 104` prototipin KENDİ sayım alanıdır ve bayat kalmıştır (15 Aralık dosyasında `aile` anahtarı 105; `vortice-ca-we-d` sayıma
+    // girmedi). Değer bilerek eski bırakıldı: prototip `_sayim.seri`yi düzeltince bu satır da güncellenir; gerçek sayı aşağıda `aile` anahtarlarından.
     expect(ham._sayim).toMatchObject({
       kategori: 33,
       aileSayfa: 17,
       seri: 104,
-      model: 1165,
-      mekan: 10,
+      model: 1307,
+      mekan: 11,
       bina: 5,
-      uygulama: 15,
+      uygulama: 16,
       marka: 7,
       rehber: 18,
       sabit: 28,
@@ -47,9 +53,9 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
     })
     expect(Object.keys(ham.kategori)).toHaveLength(33)
     expect(Object.keys(ham.aileSayfa)).toHaveLength(17)
-    expect(Object.keys(ham.aile)).toHaveLength(104)
-    expect(Object.keys(ham.model)).toHaveLength(1165)
-    expect(Object.keys(ham.uygulama.mekan)).toHaveLength(10)
+    expect(Object.keys(ham.aile)).toHaveLength(105)
+    expect(Object.keys(ham.model)).toHaveLength(1307)
+    expect(Object.keys(ham.uygulama.mekan)).toHaveLength(11)
     expect(Object.keys(ham.uygulama.bina)).toHaveLength(5)
     expect(Object.keys(ham.sabit)).toHaveLength(28)
     // `_liste` (liste sayfası) marka ve rehber sayımına girmez; kök kaydı olur.
@@ -62,7 +68,7 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
     const sayim: Record<string, number> = {}
     for (const kayit of ROTA_TABLOSU) sayim[kayit.tur] = (sayim[kayit.tur] ?? 0) + 1
     expect(sayim).toEqual(SAYIM)
-    expect(ROTA_TABLOSU).toHaveLength(1391)
+    expect(ROTA_TABLOSU).toHaveLength(1535)
   })
 
   it('(tur, kimlik) tabloda tek; tohumdaki her kimlik tabloya girmiş', () => {
@@ -78,8 +84,8 @@ describe('INV-YENI-SITE-ROTA-1: eşlik', () => {
 
   it('tohumdaki her adres aynı kayda çözülür ve adresUret aynı adresi geri verir', () => {
     const beklenenler = beklenenAdresler(hamTohum())
-    // 1391 kayıt x 2 dil - 18 (EN slug'ı olmayan rehber yazısı) = 2764 adres.
-    expect(beklenenler).toHaveLength(2764)
+    // 1535 kayıt x 2 dil - 18 (EN slug'ı olmayan rehber yazısı) = 3052 adres.
+    expect(beklenenler).toHaveLength(3052)
     const sorunlar: string[] = []
     for (const b of beklenenler) {
       const hedef = adresCoz(b.adres)
@@ -179,6 +185,72 @@ describe('tohum yükleyici: bozuk girdi sessizce geçmez', () => {
   it('tabloUret, slug null olan dil için boş adres yazar', () => {
     const tablo = tabloUret([{ tur: 'rehber', kimlik: 'x', slug: { tr: 'x-nedir', en: null } }])
     expect(tablo).toEqual([{ tur: 'rehber', kimlik: 'x', adres: { tr: '/tr/bilgi-merkezi/x-nedir', en: '' } }])
+  })
+})
+
+/**
+ * KTL-152 uyumu. Model adresinin son parçası `<slug>-p-<sku küçük>`dir; veritabanında `slug_<dil>` SONEKSİZ saklanır ve
+ * `modelAdresiylaGetir` parçayı `modelAdresiniAyir` ile (slug, SKU) çiftine bölüp iki kolonu ayrı eşler. Tohum adresi sonek
+ * taşımalı ama TEK sonek: çift sonek (`<slug>-p-<sku>-p-<sku>`) soyulduktan sonra bir sonek daha kalır ve sorgu hiçbir satırı
+ * bulamaz. Adres kuralı (`adresUret`) yalnız "sonekle biter ve önünde metin var" der; çift soneği YAKALAMAZ (aşağıda sınanır).
+ * Slug'ın kendi içinde `-p-` taşıması (15 Aralık tohumunda 7 model: "9 P LL S", "CMS ... P R" adları) çift sonek DEĞİLDİR; son `-p-` ayırır.
+ * Geri dönen değer sorunun adıdır, sorun yoksa `null`.
+ */
+function modelSonekSorunu(sku: string, parca: string): string | null {
+  const sonek = `${MODEL_ADRES_AYIRICISI}${sku.toLowerCase()}`
+  if (!parca.endsWith(sonek)) return `"${sonek}" ile bitmiyor`
+  const govde = parca.slice(0, parca.length - sonek.length)
+  if (govde === '') return 'sonekten önce slug yok'
+  if (govde.endsWith(sonek)) return 'çift sonek'
+  if (govde.includes(sonek)) return 'sonek slug içinde de geçiyor'
+  const ayrik = modelAdresiniAyir(parca)
+  if (ayrik === null) return 'modelAdresiniAyir parçayı çözemedi'
+  if (ayrik.sku !== sku || ayrik.slug !== govde) return `ayırma "${ayrik.slug}" / ${ayrik.sku} verdi, beklenen "${govde}" / ${sku}`
+  if (modelAdresParcasi(ayrik.slug, ayrik.sku) !== parca) return 'yeniden kurulan parça farklı'
+  return null
+}
+
+describe('INV-YENI-SITE-ROTA-1: model adres soneki (KTL-152)', () => {
+  it('denetim işlevi iyi ve kötü sentetik girdiyi ayırır (kendi kendini sınar)', () => {
+    expect(modelSonekSorunu('VRT-17160', 'vortice-lineo-100-p-vrt-17160')).toBeNull()
+    // Slug kendi içinde `-p-` taşıyabilir: son `-p-` ayırıcıdır.
+    expect(modelSonekSorunu('VRT-12454', 'vortice-vario-230-9-p-ll-s-p-vrt-12454')).toBeNull()
+    expect(modelSonekSorunu('VRT-17160', 'vortice-lineo-100-p-vrt-17160-p-vrt-17160')).toBe('çift sonek')
+    expect(modelSonekSorunu('VRT-17160', 'vortice-lineo-100')).toMatch(/ile bitmiyor/)
+    expect(modelSonekSorunu('VRT-17160', 'vortice-lineo-100-p-vrt-99999')).toMatch(/ile bitmiyor/)
+    expect(modelSonekSorunu('VRT-17160', '-p-vrt-17160')).toBe('sonekten önce slug yok')
+    expect(modelSonekSorunu('VRT-17160', 'vortice-p-vrt-17160-lineo-p-vrt-17160')).toBe('sonek slug içinde de geçiyor')
+  })
+
+  it('tohumdaki her model adresi (TR ve EN) TAM BİR sonek taşır, çift sonek yok; model.ts sorgusunun (slug, SKU) çifti geri kurulur', () => {
+    const sorunlar: string[] = []
+    let adresSayisi = 0
+    for (const [sku, uc] of Object.entries(hamTohum().model)) {
+      for (const dil of DILLER) {
+        const adres = uc[dil]
+        if (adres === null) {
+          sorunlar.push(`${sku} (${dil}): adres yok`)
+          continue
+        }
+        adresSayisi++
+        const sorun = modelSonekSorunu(sku, adres.split('/').at(-1) ?? '')
+        if (sorun !== null) sorunlar.push(`${sku} (${dil}): ${sorun}`)
+      }
+    }
+    expect(sorunlar).toEqual([])
+    // 1307 model x 2 dil (15 Aralık tohumu).
+    expect(adresSayisi).toBe(2614)
+  })
+
+  it('sabotaj: tohum kopyasında bir modelin adresine ikinci sonek eklenirse yükleyici GEÇER ama bu kapı kırmızı verir', () => {
+    const ham = hamTohum()
+    const model = ham.model['VRT-17160']
+    if (model === undefined) throw new Error('tohumda VRT-17160 yok')
+    const sonek = `${MODEL_ADRES_AYIRICISI}vrt-17160`
+    model.tr = `${model.tr}${sonek}`
+    // Yükleyici ve adres kuralı yalnız "sonekle biter" der: çift sonek sessizce geçerdi (kapının varlık sebebi).
+    expect(() => tohumdanTablo(tohumSemasi.parse(ham))).not.toThrow()
+    expect(modelSonekSorunu('VRT-17160', model.tr.split('/').at(-1) ?? '')).toBe('çift sonek')
   })
 })
 
