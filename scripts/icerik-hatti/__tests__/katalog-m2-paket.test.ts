@@ -1,12 +1,26 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  gorselSatirlari, kategoriSatirlari, modelSatirlari, teknikDonustur, uygulamaSatirlari,
+  gorselSatirlari, kategoriSatirlari, modelSatirlari, modelSlug, slugSonekHatalari, teknikDonustur, uygulamaSatirlari,
 } from '../katalog-m2-paket-kurallar.mjs'
 
 const medya = (ad: string) => `https://medya.venthub.com.tr/urun/${ad}.webp`
 
 describe('katalog M2 paket kuralları (KTL-141)', () => {
+  it('KTL-152: model slug\'ından -p-<sku> soneki soyulur; soneksiz ya da boş adres olduğu gibi kalır; kapı sonekli satırı yakalar', () => {
+    expect(modelSlug('/tr/urunler/vortice-lineo-100-260m3h-p-vrt-17160', 'VRT-17160')).toBe('vortice-lineo-100-260m3h')
+    expect(modelSlug('/en/products/avens-5a-switch-p-ave-01801', 'AVE-01801')).toBe('avens-5a-switch')
+    expect(modelSlug('/tr/urunler/zaten-soneksiz', 'X-1')).toBe('zaten-soneksiz')
+    expect(modelSlug(undefined, 'X-1')).toBeNull()
+    const katalog = { urun: { 'VRT-1': { f: 's', a: 'A' } } }
+    const urun = { sku: 'VRT-1', values: { common: {}, channel_locale_specific: { default: {} } } }
+    const r = modelSatirlari([urun], katalog, { model: { 'VRT-1': { tr: '/tr/urunler/ad-p-vrt-1', en: '/en/products/name-p-vrt-1' } } }, {})
+    expect([r.satirlar[0].slug_tr, r.satirlar[0].slug_en]).toEqual(['ad', 'name'])
+    expect(slugSonekHatalari([{ tablo: 'katalog_model', satirlar: r.satirlar }])).toEqual([])
+    expect(slugSonekHatalari([{ tablo: 'katalog_model', satirlar: [{ sku: 'VRT-1', slug_tr: 'ad-p-vrt-1', slug_en: 'name' }] }])).toEqual(['VRT-1.slug_tr'])
+    expect(slugSonekHatalari([{ tablo: 'katalog_aile', satirlar: [{ sku: 'VRT-1', slug_tr: 'ad-p-vrt-1' }] }])).toEqual([])
+  })
+
   it('ölçü nesnesini sayıya, metin mantıksalı boolean\'a çevirir; ticari ve adres alanları tekniğe girmez', () => {
     const { teknik } = teknikDonustur(
       { weight_kg: { amount: '3.8000', unit: 'KILOGRAM' }, has_timer: 'false', motor_poles: '2', list_price_eur: '162', adres_tr: '/tr/x', image: 'a.png' },

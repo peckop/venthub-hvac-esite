@@ -187,6 +187,17 @@ describe('katalog M2 canlı yükleme (KTL-148)', () => {
     })
   })
 
+  it('KTL-152: model slug\'ı -p-<sku> ile biten paket hiçbir satır yazılmadan reddedilir; yalnız sonekIzni ile geçer', async () => {
+    const sonekli = [{ tablo: 'katalog_model', satirlar: [{ sku: 'VRT-1', kod: 'm1', slug_tr: 'ad-p-vrt-1', slug_en: 'name' }] }]
+    const kapi = sahte()
+    await expect(paketiYukle(sonekli, kapi, { yaz: true })).rejects.toThrow('KTL-152')
+    expect(kapi.yazilan).toEqual([])
+    const kapi2 = sahte()
+    const s = await paketiYukle(sonekli, kapi2, { yaz: true, sonekIzni: true })
+    expect(s.durdu).toBeNull()
+    expect(kapi2.yazilan).toHaveLength(1)
+  })
+
   it('kuru koşu grubu yalnız pakette olan özelliği hata saymaz', async () => {
     const ozellikli = [
       { tablo: 'katalog_ozellik_grup', satirlar: [{ kod: 'g' }] },
