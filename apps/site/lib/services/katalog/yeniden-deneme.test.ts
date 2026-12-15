@@ -158,8 +158,10 @@ describe('kontrat: gerçek supabase-js sorgu kurucusu her await’te yeni istek 
   function istemciKur(yanitlar: ReadonlyArray<() => Response | Error>) {
     let sira = 0
     const istekler: string[] = []
-    const sahteFetch = (girdi: string | URL | Request): Promise<Response> => {
+    const sinyaller: Array<AbortSignal | null | undefined> = []
+    const sahteFetch = (girdi: string | URL | Request, init?: RequestInit): Promise<Response> => {
       istekler.push(String(girdi instanceof Request ? girdi.url : girdi))
+      sinyaller.push(init?.signal)
       const yanit = yanitlar[Math.min(sira, yanitlar.length - 1)]
       sira += 1
       if (yanit === undefined) throw new Error('sahte fetch: yanıt tanımlı değil')
@@ -170,7 +172,7 @@ describe('kontrat: gerçek supabase-js sorgu kurucusu her await’te yeni istek 
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       global: { fetch: sahteFetch },
     })
-    return { istemci, istekler }
+    return { istemci, istekler, sinyaller }
   }
 
   const zamanAsimiYaniti = () =>
@@ -202,6 +204,32 @@ describe('kontrat: gerçek supabase-js sorgu kurucusu her await’te yeni istek 
     expect(yanit.data).toEqual([{ id: 'm-1' }])
     expect(istekler).toHaveLength(2)
     expect(beklemeler).toEqual([250])
+  })
+
+  // Next 16 render içinde global fetch'i `createDedupeFetch` ile sarar: aynı istekte aynı GET'e (sinyalsiz) ilk yanıtın klonunu
+  // döndürür, durum koduna bakmaz. Sinyalsiz yeniden deneme bu yüzden render içinde ilk 57014'ün kopyasını alırdı (URN-199 doğrulayıcı
+  // ölçümü: Next createDedupeFetch + Flight render simülasyonu; sinyal verilince iki gerçek istek). Kapı: her HTTP isteği sinyal taşır
+  // ve bizim her denememiz TAZE sinyal kullanır; kütüphanenin kendi denemeleri de sinyalli gider.
+  it('her deneme taze bir sinyalle gider: Next istek tekilleştirmesi yeniden denemeyi ilk hatanın kopyasıyla karşılayamaz', async () => {
+    const { istemci, istekler, sinyaller } = istemciKur([zamanAsimiYaniti, zamanAsimiYaniti, basariYaniti])
+    const yanit = await dayanikliOku(istemci.from('katalog_model').select('id').eq('sku', 'x').maybeSingle(), () => Promise.resolve())
+    expect(yanit.error).toBeNull()
+    expect(istekler).toHaveLength(3)
+    expect(sinyaller.every((s) => s instanceof AbortSignal && !s.aborted)).toBe(true)
+    expect(new Set(sinyaller).size).toBe(3)
+  })
+
+  it('kütüphanenin kendi yeniden denemesi de sinyalli gider (503 bir kez, sonra başarı)', async () => {
+    const hizmetYok = () =>
+      new Response(JSON.stringify({ code: 'PGRST002', message: 'Could not query the database for the schema cache', details: null, hint: null }), {
+        status: 503,
+        headers: { 'content-type': 'application/json', 'retry-after': '0' },
+      })
+    const { istemci, istekler, sinyaller } = istemciKur([hizmetYok, basariYaniti])
+    const yanit = await dayanikliOku(istemci.from('katalog_marka').select('id'), () => Promise.resolve())
+    expect(yanit.error).toBeNull()
+    expect(istekler).toHaveLength(2)
+    expect(sinyaller.every((s) => s instanceof AbortSignal)).toBe(true)
   })
 
   it('kalıcı 57014 gerçek kurucuyla üç istekte biter ve son yanıt hata olarak döner', async () => {

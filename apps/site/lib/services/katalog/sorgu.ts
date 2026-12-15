@@ -100,22 +100,39 @@ export function gecicidirMi(hata: KatalogHataKaynagi): boolean {
  * Sorguyu çalıştırır; geçici hatada sınırlı yeniden dener ve SON yanıtı (başarılı ya da hatalı) döner; hatayı fırlatmaz (çağıran
  * `listeSonucu` / `tekilSonucu` ile çevirir). Fırlatan bir sorguyu (beklenmedik istisna) yakalamaz: o bugünkü gibi yükselir.
  */
-export async function dayanikliOku<T extends { error: KatalogHataKaynagi | null }>(sorgu: PromiseLike<T>, bekle: Bekle = gercekBekle): Promise<T> {
-  let yanit = await sorgu
+export async function dayanikliOku<T extends { error: KatalogHataKaynagi | null }>(
+  sorgu: PromiseLike<T> & SinyalAlabilir,
+  bekle: Bekle = gercekBekle,
+): Promise<T> {
+  let yanit = await tazeSinyalle(sorgu)
   for (const ms of YENIDEN_DENEME_BEKLEMELERI_MS) {
     if (yanit.error === null || !gecicidirMi(yanit.error)) return yanit
     await bekle(ms)
-    yanit = await sorgu
+    yanit = await tazeSinyalle(sorgu)
   }
   return yanit
 }
 
+/** supabase-js kurucusu `abortSignal` taşır (her zincir halkası aynı nesneyi döner); sahte kurucular taşımayabilir. */
+type SinyalAlabilir = { abortSignal?: (sinyal: AbortSignal) => unknown }
+
+/**
+ * Her denemeden önce kurucuya TAZE bir sinyal verir. Niçin: Next 16 render içinde global fetch'i `createDedupeFetch` ile sarar ve
+ * aynı istekteki sinyalsiz, aynı GET'e ilk yanıtın klonunu döndürür (durum koduna bakmaz). Sinyalsiz yeniden deneme render içinde ilk
+ * 57014'ün kopyasını alır, kütüphanenin kendi denemeleri de öyle (URN-199 doğrulayıcı ölçümü). Sinyal hiç iptal edilmez; yalnız
+ * isteği tekilleştirmenin dışına çıkarır. Bizim tekilleştirmemiz (`React.cache`, `unstable_cache`) bundan etkilenmez.
+ */
+function tazeSinyalle<T>(sorgu: PromiseLike<T> & SinyalAlabilir): PromiseLike<T> {
+  if (typeof sorgu.abortSignal === 'function') sorgu.abortSignal(new AbortController().signal)
+  return sorgu
+}
+
 /** Liste okuması: sınırlı yeniden dener, sonra `listeSonucu` gibi davranır (hata `KatalogOkumaHatasi`, veri yoksa boş dizi). */
-export async function listeOku<T>(tablo: string, sorgu: PromiseLike<Yanit<T[]>>, bekle?: Bekle): Promise<T[]> {
+export async function listeOku<T>(tablo: string, sorgu: PromiseLike<Yanit<T[]>> & SinyalAlabilir, bekle?: Bekle): Promise<T[]> {
   return listeSonucu(tablo, await dayanikliOku(sorgu, bekle))
 }
 
 /** Tekil okuma: sınırlı yeniden dener, sonra `tekilSonucu` gibi davranır (hata `KatalogOkumaHatasi`, satır yoksa null). */
-export async function tekilOku<T>(tablo: string, sorgu: PromiseLike<Yanit<T>>, bekle?: Bekle): Promise<T | null> {
+export async function tekilOku<T>(tablo: string, sorgu: PromiseLike<Yanit<T>> & SinyalAlabilir, bekle?: Bekle): Promise<T | null> {
   return tekilSonucu(tablo, await dayanikliOku(sorgu, bekle))
 }
