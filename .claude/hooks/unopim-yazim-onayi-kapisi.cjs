@@ -32,13 +32,13 @@ const ONAY = '(?:onay\\w*|izn?i\\w*|izin\\w*|serbest\\w*|tamam\\w*)'
 const ONAY_KALIPLARI = [
   /--uygula\b/g,
   new RegExp(YAZIM + '\\s+(?:\\w+\\s+){0,2}' + ONAY, 'g'),
-  new RegExp(ONAY + '\\s+(?:\\w+\\s+){0,3}' + YAZIM, 'g'),
+  new RegExp(ONAY + '\\s+(?:(?!kart|rapor|not)\\w+\\s+){0,3}' + YAZIM, 'g'),
   /\b(?:yazabilirsin|yazabilirsiniz|yazilabilir|yazilsin|yazin|yazdir\w*|uygulayabilirsin|uygula)\b/g,
   /\bunopim\W{0,4}\w{0,3}\s+(?:\w+\s+){0,2}yaz\b/g,
 ]
 const OLUMSUZ = /\b(?:yok|degil|yasak|olmaz|verme\w*|bekle\w*|alinmadi|sor(?:uyorum|ulmal\w*|ulacak|un)?|durdur\w*)\b/
 // "sorun yok", "engel yok", "yasak degil" onayı pekiştirir; olumsuz sayılmaz.
-const PEKISTIRICI = /\b(?:sorun|engel|mahzur|sakinca|problem|risk)\s+yok\b|\byasak\s+degil\b/g
+const PEKISTIRICI = /\b(?:sorun|engel\w*|mahzur\w*|sakinca\w*|problem|risk)\s+(?:yok|olmaz|degil)\b|\bproblem\s+degil\b|\byasak\s+degil\b/g
 // Yalnız bayrak muaf eder; doğal dilde "geri al" geçmesi başka bir yazım onayını aklamaz (güvenlik taraması).
 const GERI_AL = /--geri-al\b/
 // Yalnız açık onay sözcükleri; "yaz"/"uygula" gövdesi onay sayılmaz ("yazma" ile karışır). Olumsuzlama kümesi geniştir.

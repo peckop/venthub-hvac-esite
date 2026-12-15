@@ -41,6 +41,8 @@ describe('INV-KANCA-UNOPIM-ONAY-1 · kalıp', () => {
     }
     expect(k.yazimOnayi('UnoPIM yazım onayı verme, önce sor')).toBe('')
     expect(k.yazimOnayi('UnoPIM yazılabilir mi?')).toBe('')
+    for (const s of ['UnoPIM yazım onayı verildi, sakıncası yok', 'UnoPIM yazım onayı verildi, sorun olmaz', 'UnoPIM yazım onayı verildi, mahzuru yok', 'UnoPIM yazım onayı verildi, engeli yok', 'UnoPIM yazım onayı verildi, problem değil']) expect(k.yazimOnayi(s), s).not.toBe('')
+    expect(k.yazimOnayi('UnoPIM salt-okuma; rapor onayı için kartı güncelledim')).toBe('')
     expect(k.yazimOnayi('Tamam mı? UnoPIM yazım onayı verildi')).not.toBe('')
     expect(k.yazimOnayi('UnoPIM yazım onayı verildi, sorun yok --uygula yok')).not.toBe('')
   })
@@ -76,7 +78,7 @@ describe('INV-KANCA-UNOPIM-ONAY-1 · karar', () => {
   })
 
   it('serbest "yaz" ve olumsuz çekim onay sayılmaz', () => {
-    for (const soz of ['unopim e yaz', 'unopim e yazmıyoruz', 'unopim yazabilirsin mi?', 'unopim yazımı tamam mı', 'unopim e yazmayın', 'unopim yazımı tamam değil', 'unopim yazımı bekleyelim tamam']) {
+    for (const soz of ['unopim e yaz', 'unopim e yazmıyoruz', 'evet unopim yazmanı onaylamıyorum', 'unopim yazılmasın evet tamam', 'tamam, unopim güncellemesin', 'unopim yazabilirsin mi?', 'unopim yazımı tamam mı', 'unopim e yazmayın', 'unopim yazımı tamam değil', 'unopim yazımı bekleyelim tamam']) {
       expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(5), soz, no: '' }], SIMDI)).not.toBeNull()
     }
   })
