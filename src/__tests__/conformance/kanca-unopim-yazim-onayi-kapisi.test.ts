@@ -47,13 +47,13 @@ describe('INV-KANCA-UNOPIM-ONAY-1 · karar', () => {
   })
 
   it('30 dk içinde UnoPIM’i anan Recep sözü ya da olumlu karar numarası geçirir', () => {
-    expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(10), soz: 'unopim e yaz', no: '' }], SIMDI)).toBeNull()
+    expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(10), soz: 'unopim yazımı tamam, evet', no: '' }], SIMDI)).toBeNull()
     expect(k.degerlendir(girdi(`${MESAJ} Karar 744.`), [{ ts: dkOnce(5), soz: '744 evet', no: '744', cevap: 'evet' }], SIMDI)).toBeNull()
     expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(5), soz: 'KTL-153 tamam', no: '' }], SIMDI)).toBeNull()
   })
 
   it('eski söz, olumsuz karar ve başka karar numarası geçirmez', () => {
-    expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(45), soz: 'unopim e yaz', no: '' }], SIMDI)).not.toBeNull()
+    expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(45), soz: 'unopim yazımı tamam, evet', no: '' }], SIMDI)).not.toBeNull()
     expect(k.degerlendir(girdi(`${MESAJ} Karar 744.`), [{ ts: dkOnce(5), soz: '744 hayır', no: '744', cevap: 'hayir' }], SIMDI)).not.toBeNull()
     expect(k.degerlendir(girdi(`${MESAJ} Karar 744.`), [{ ts: dkOnce(5), soz: '700 evet', no: '700', cevap: 'evet' }], SIMDI)).not.toBeNull()
   })
@@ -63,6 +63,12 @@ describe('INV-KANCA-UNOPIM-ONAY-1 · karar', () => {
     expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(5), soz: 'unopim nasıl gidiyor', no: '' }], SIMDI)).not.toBeNull()
     expect(k.degerlendir(girdi('UnoPIM yazım onayı 2026-12 --uygula'), [{ ts: dkOnce(5), soz: '2026-12 tamam', no: '' }], SIMDI)).not.toBeNull()
     expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(5), soz: 'KTL-153 hayır', no: '' }], SIMDI)).not.toBeNull()
+  })
+
+  it('serbest "yaz" ve olumsuz çekim onay sayılmaz', () => {
+    for (const soz of ['unopim e yaz', 'unopim e yazmayın', 'unopim yazımı tamam değil', 'unopim yazımı bekleyelim tamam']) {
+      expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(5), soz, no: '' }], SIMDI)).not.toBeNull()
+    }
   })
 
   it('başka araç ve metin olmayan mesaj geçer', () => {

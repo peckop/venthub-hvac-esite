@@ -37,8 +37,9 @@ const ONAY_KALIPLARI = [
 const OLUMSUZ = /\b(?:yok|degil|yasak|olmaz|verme\w*)\b/
 // Yalnız bayrak muaf eder; doğal dilde "geri al" geçmesi başka bir yazım onayını aklamaz (güvenlik taraması).
 const GERI_AL = /--geri-al\b/
-const SOZ_OLUMLU = /\b(?:evet|tamam|onay\w*|olur|kabul|serbest|yaz\w*|uygula\w*)\b/
-const SOZ_OLUMSUZ = /\b(?:hayir|ret|reddet\w*|yok|degil|yasak|olmaz|dokunma\w*|yazma\w*|verme\w*|durdur\w*|iptal)\b/
+// Yalnız açık onay sözcükleri; "yaz"/"uygula" gövdesi onay sayılmaz ("yazma" ile karışır). Olumsuzlama kümesi geniştir.
+const SOZ_OLUMLU = /\b(?:evet|tamam|onay\w*|olur|kabul|serbest)\b/
+const SOZ_OLUMSUZ = /\b(?:hayir|ret|reddet\w*|yok|degil|yasak|olmaz|dokunma\w*|yazma\w*|yapma\w*|verme\w*|durdur\w*|iptal|bekle\w*|\w{2,}(?:ma|me)(?:yin|yiniz|sin|yacak|yacagiz|z)?)\b/
 
 function katla(m) {
   return require(path.join(__dirname, '..', '..', 'scripts', 'board', 'pencere-adlari.cjs')).katla(String(m || '')).toLowerCase()
