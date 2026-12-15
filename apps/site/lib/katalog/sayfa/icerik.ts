@@ -3,6 +3,7 @@ import { modelAdresParcasi } from '@/lib/katalog/model-adresi'
 import { BOLUMLER, adresCoz, type RotaTuru } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { sayfaYolu } from './cozum'
 
 /**
  * Ürünler kökü, kategori ve seri sayfalarının liste içeriği (URN-189 kök + D1 + D2, OPS-754). SAF: DB satırlarını alır,
@@ -33,7 +34,7 @@ export function dilAdi(tr: string | null, en: string | null, dil: Dil): string |
 export function urunlerAdresi(dil: Dil, slug: string | null, turler: readonly RotaTuru[]): string | undefined {
   const temiz = slug?.trim() ?? ''
   if (temiz === '') return undefined
-  const yol = `/${dil}/${BOLUMLER.urunler[dil]}/${temiz}`
+  const yol = sayfaYolu(dil, BOLUMLER.urunler[dil], temiz)
   const hedef = adresCoz(yol)
   if (hedef === null || hedef.dil !== dil || !turler.includes(hedef.tur)) return undefined
   return yol

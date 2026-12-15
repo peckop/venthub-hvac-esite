@@ -135,8 +135,12 @@ interface RotaDeseni {
   readonly kol: 'agac' | 'katalog'
 }
 
-/** Katalog rotasının URL segmentleri (grup ve slot segmentleri URL'de yok): `app/[lang]/(vitrin)/[bolum]/[slug]/page.tsx`. */
-const KATALOG_ROTA_SEGMENTLERI = '[lang]/[bolum]/[slug]'
+/**
+ * Katalog rotalarının URL segmentleri (grup ve slot segmentleri URL'de yok): `app/[lang]/(vitrin)/[bolum]/[slug]/page.tsx`
+ * (URN-189 D0) ve bölüm kökü `app/[lang]/(vitrin)/[bolum]/page.tsx` (URN-189 ürünler kökü, OPS-754; ALTYAPI izni). İkisinin de
+ * deseni (`/<dil>/<x>/<y>`, `/<dil>/<x>`) eski adres anahtarlarının çoğunu kapsar; yaşayan adresleri rota tablosuyla tanımlıdır.
+ */
+const KATALOG_ROTA_SEGMENTLERI: ReadonlySet<string> = new Set(['[lang]/[bolum]/[slug]', '[lang]/[bolum]'])
 
 /**
  * Rota dosyası listesinden adres desenleri: `[lang]` → tr|en, `(grup)` ve `@slot` URL'de yok, `[x]` → tek parça,
@@ -159,7 +163,7 @@ function rotaDesenleri(dosyalar: readonly string[]): RotaDeseni[] {
     }
     return {
       desen: new RegExp(desen === '' ? '^/$' : `^${desen}/?$`),
-      kol: parcalar.join('/') === KATALOG_ROTA_SEGMENTLERI ? 'katalog' : 'agac',
+      kol: KATALOG_ROTA_SEGMENTLERI.has(parcalar.join('/')) ? 'katalog' : 'agac',
     }
   })
 }
@@ -495,10 +499,13 @@ describe('INV-ADRES-HARITA-1 · gerçek harita', () => {
   it('yapısal rota taraması: app/ ağacının page ve route dosyaları desen olarak yaşayan adres; haritada hiçbiri anahtar değil', () => {
     const dosyalar = appRotaDosyalari()
     expect(dosyalar).toEqual(expect.arrayContaining(['[lang]/(vitrin)/page.tsx', '[lang]/(panel)/panel/page.tsx', 'api/health/route.ts']))
-    for (const yol of ['/tr', '/en', '/tr/panel', '/en/panel', '/api/health', '/api/webhook/supabase']) {
+    // URN-189 (OPS-754): ürünler kökü artık sayfa (`[lang]/(vitrin)/[bolum]/page.tsx`, katalog kolu).
+    for (const yol of ['/tr', '/en', '/tr/panel', '/en/panel', '/api/health', '/api/webhook/supabase', '/tr/urunler', '/en/products']) {
       expect(yasayanRotaMi(yol, GERCEK_ROTA_DESENLERI), yol).toBe(true)
     }
-    for (const yol of ['/', '/de', '/tr/panelist', '/tr/panel/x', '/tr/urunler']) expect(yasayanRotaMi(yol, GERCEK_ROTA_DESENLERI), yol).toBe(false)
+    for (const yol of ['/', '/de', '/tr/panelist', '/tr/panel/x', '/tr/zz-tek-parca-tabloda-yok', '/en/urunler']) {
+      expect(yasayanRotaMi(yol, GERCEK_ROTA_DESENLERI), yol).toBe(false)
+    }
     expect(HARITA_SATIRLARI.filter(([eski]) => yasayanRotaMi(eski, GERCEK_ROTA_DESENLERI)).map(([eski]) => eski)).toEqual([])
     expect(GONE_SATIRLARI.filter(([eski]) => yasayanRotaMi(eski, GERCEK_ROTA_DESENLERI)).map(([eski]) => eski)).toEqual([])
   })
@@ -958,6 +965,49 @@ describe('INV-ADRES-HARITA-1 · dinamik katalog rotası ([bolum]/[slug]): yaşay
     const adres = Object.values(ham.model)[0]?.tr ?? ''
     expect(kodlar(haritaIhlalleri([...HARITA_SATIRLARI, [adres, '/tr/urunler', 'urn157']]))).toEqual(expect.arrayContaining(['yeni-adres-anahtar', 'yasayan-rota-anahtar']))
     expect(kodlar(goneIhlalleri([[adres, 'karar']], HARITA_SATIRLARI))).toEqual(expect.arrayContaining(['gone-yeni-adres', 'gone-yasayan-rota']))
+  })
+})
+
+/**
+ * URN-189 ürünler kökü (OPS-754, ALTYAPI izni): `app/[lang]/(vitrin)/[bolum]/page.tsx` deseni `/<dil>/<x>` her tek parçalı yolu
+ * "yaşayan" sayardı; tek parçalı eski adres anahtarları (`/tr/products`, `/tr/category` ...) 308 almak ZORUNDA. Bu segment de
+ * katalog kolundadır: yaşayan adresi rota tablosuyla (`adresCoz`) tanımlıdır. Kümeye girmeyen yeni bir `[lang]/[x]` sayfa
+ * dosyası desen koluna düşer ve tek parçalı eski anahtarları yaşayan sayar: gerçek harita taraması (yukarıdaki "haritada
+ * hiçbiri anahtar değil" satırı) kırmızı olur; bu blok o kırmızının anlamlı olduğunu (anahtar sayısı > 0) ölçer.
+ */
+describe('INV-ADRES-HARITA-1 · bölüm kökü ([bolum]): yaşayan adres rota tablosuyla çözülür', () => {
+  const KOK_SAYFASI = '[lang]/(vitrin)/[bolum]/page.tsx'
+  const TEK_PARCALI = /^\/(?:tr|en)\/[^/]+$/
+
+  it('gerçek ağaçta kök sayfası var; haritada tek parçalı eski adres anahtarı var (kümeye girmeyen dosya bunları yaşayan sayardı)', () => {
+    expect(appRotaDosyalari()).toContain(KOK_SAYFASI)
+    expect(HARITA_SATIRLARI.filter(([eski]) => TEK_PARCALI.test(eski)).length).toBeGreaterThan(0)
+  })
+
+  it('katalog kolu: tablodaki kök adresi yaşar; tabloda olmayan tek parça, iki parça ve desteklenmeyen dil yaşamaz', () => {
+    for (const dosya of [KOK_SAYFASI, '[lang]/[bolum]/page.tsx']) {
+      const es = (y: string): boolean => yasayanRotaMi(y, rotaDesenleri([dosya]))
+      expect(es('/tr/urunler'), dosya).toBe(true)
+      expect(es('/en/products'), dosya).toBe(true)
+      expect(es('/tr/zz-tek-parca-tabloda-yok'), dosya).toBe(false)
+      expect(es('/tr/urunler/x'), dosya).toBe(false)
+      expect(es('/de/urunler'), dosya).toBe(false)
+    }
+  })
+
+  it('tek parçalı eski adres anahtarlarının hiçbiri tabloda değil ve gerçek ağaçta yaşayan sayılmaz (308 kapsamında kalır)', () => {
+    for (const [eski] of HARITA_SATIRLARI.filter(([e]) => TEK_PARCALI.test(e))) {
+      expect(adresCoz(eski), eski).toBeNull()
+      expect(yasayanRotaMi(eski, GERCEK_ROTA_DESENLERI), eski).toBe(false)
+    }
+  })
+
+  it('sabotaj: kümeye girmeyen yeni bir [lang]/[x] sayfa dosyası desen koluna düşer ve tek parçalı eski anahtarı yaşayan sayar', () => {
+    const [eski] = HARITA_SATIRLARI.find(([e]) => TEK_PARCALI.test(e)) ?? ['']
+    expect(eski).not.toBe('')
+    const kumeDisi = rotaDesenleri(['[lang]/(vitrin)/[baska]/page.tsx'])
+    expect(yasayanRotaMi(eski, kumeDisi), eski).toBe(true)
+    expect(yasayanRotaMi(eski, [...GERCEK_ROTA_DESENLERI, ...kumeDisi]), eski).toBe(true)
   })
 })
 

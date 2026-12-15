@@ -5,8 +5,11 @@ import { DILLER, dilMi } from '@/lib/dil'
 import { sayfaCoz } from '@/lib/katalog/sayfa/cozum'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { statikParametreler } from '@/lib/katalog/sayfa/statik-parametreler'
+import { listeIcerigi } from '@/lib/katalog/sayfa/liste'
+import { BASLIK_ANAHTARLARI, kartMetniDilden } from '@/lib/katalog/sayfa/metin'
 import { TUR_ETIKETI } from '@/lib/katalog/sayfa/tur'
-import { KATALOG_HAZIRLIGI, SAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
+import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, SAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
+import { KategoriIzgarasi, ModelListesi, SeriIzgarasi } from '../_bilesen/liste-bolumleri'
 
 /**
  * Ürünler ve uygulama alanları: `/<dil>/<bölüm>/<ad>` (URN-189 D0, YALNIZ ROTA İSKELETİ; liste, seri ve model içeriği,
@@ -67,12 +70,19 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
   const cozum = await sayfaCoz(lang, bolum, slug, SAYFA_YUKLEYICILERI)
   if (cozum.durum === 'yok') notFound()
   if (cozum.durum === 'yonlen') permanentRedirect(cozum.adres)
-  const etiket = sozluk(lang)[TUR_ETIKETI[cozum.tur]]
+  const s = sozluk(lang)
+  const etiket = s[TUR_ETIKETI[cozum.tur]]
+  // Liste içeriği (URN-189 D1 + D2, OPS-754): kategori → alt kategoriler + seriler, üst aile → seriler, seri → modeller.
+  const icerik = await listeIcerigi(cozum.tur, slug, lang, LISTE_YUKLEYICILERI)
+  const metin = kartMetniDilden(lang)
   return (
     <main id="icerik" data-tur={cozum.tur}>
       <h1>
         <span>{etiket}</span> <span>{cozum.ad}</span>
       </h1>
+      <KategoriIzgarasi kartlar={icerik.altKategoriler} baslik={s[BASLIK_ANAHTARLARI.altKategoriler]} dil={lang} metin={metin} />
+      <SeriIzgarasi kartlar={icerik.seriler} baslik={s[BASLIK_ANAHTARLARI.seriler]} dil={lang} metin={metin} />
+      <ModelListesi modeller={icerik.modeller} baslik={s[BASLIK_ANAHTARLARI.modeller]} />
     </main>
   )
 }

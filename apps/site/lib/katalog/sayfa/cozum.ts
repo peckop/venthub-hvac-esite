@@ -64,7 +64,7 @@ const KAYIT_DIZINI: ReadonlyMap<string, RotaKaydi> = new Map(ROTA_TABLOSU.map((k
  * sonuç, rota modülünün ürettiği kanonik adresle TAM eşit değilse sayfa 404'tür (`sayfaCoz`). `lib/rota` birleştirme
  * yönünü de sunarsa (`adresBirlestir` gibi) bu işlev ona devredilir ve kaynak bekçisindeki "tek birleştirme" satırı kalkar.
  */
-function sayfaYolu(dil: Dil, bolum: string, slug: string): string {
+export function sayfaYolu(dil: Dil, bolum: string, slug: string): string {
   return `/${dil}/${bolum}/${slug}`
 }
 

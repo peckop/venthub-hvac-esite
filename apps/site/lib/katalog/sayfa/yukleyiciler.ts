@@ -1,14 +1,18 @@
 import {
+  aileModelleriYukle,
   aileYukle,
   kategoriAgaciYukle,
+  kategoriSerileriYukle,
   kategoriYukle,
   modelAdresiyleYukle,
+  ustAileSerileriYukle,
   ustAileYukle,
   uygulamaAlanlariYukle,
 } from '@/lib/services/katalog/yukleyici'
 import { ortamiOku } from '@/lib/supabase/ortam'
 import type { SayfaYukleyicileri } from './cozum'
 import type { HazirlikBagimliliklari } from './hazirlik'
+import type { ListeYukleyicileri } from './liste'
 
 /**
  * `[bolum]/[slug]` sayfasının gerçek bağlamaları (URN-189 D0): URN-188 D3 yükleyicileri (`React.cache` sarmalı, çerezsiz anon
@@ -21,6 +25,17 @@ export const SAYFA_YUKLEYICILERI: SayfaYukleyicileri = {
   ustAile: ustAileYukle,
   model: modelAdresiyleYukle,
   uygulamalar: uygulamaAlanlariYukle,
+}
+
+/** Liste içeriğinin bağlamaları (URN-189 kök + D1 + D2): aynı çerezsiz yükleyiciler; çözümde okunan satır önbellekten gelir. */
+export const LISTE_YUKLEYICILERI: ListeYukleyicileri = {
+  kategoriAgaci: kategoriAgaciYukle,
+  kategori: kategoriYukle,
+  kategoriSerileri: kategoriSerileriYukle,
+  aile: aileYukle,
+  aileModelleri: aileModelleriYukle,
+  ustAile: ustAileYukle,
+  ustAileSerileri: ustAileSerileriYukle,
 }
 
 /**
