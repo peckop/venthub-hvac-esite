@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
@@ -90,6 +92,28 @@ describe('belge önizleme', () => {
     expect(container.querySelector('h1')?.textContent).toBe('e-Fatura')
     expect(metinsiz(container)).toContain(METIN['bg.on-filigran'])
     expect(metinsiz(container)).toContain(METIN['bg.on-not-bagsiz'])
+  })
+
+  it('VE-149: dar pencerede A4 kâğıt ekrana göre küçülür (CSS zoom), sığıyorsa dokunulmaz, yazdırmada CSS 1 yapar', () => {
+    const kagitGen = 794
+    const gen = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(kagitGen)
+    const pencere = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(390)
+    try {
+      const { container } = render(<BelgeOnizle metin={METIN} tur="fatura" veri={FATURA} />)
+      const kagit = container.querySelector<HTMLElement>('.vh-bc-kagit, .pt-sayfa')
+      expect(Number(kagit?.style.zoom)).toBeCloseTo((390 - 2) / kagitGen, 5)
+      pencere.mockReturnValue(1280)
+      window.dispatchEvent(new Event('resize'))
+      expect(kagit?.style.zoom).toBe('')
+      pencere.mockReturnValue(100)
+      window.dispatchEvent(new Event('resize'))
+      expect(Number(kagit?.style.zoom)).toBeCloseTo(0.3, 5)
+    } finally {
+      gen.mockRestore()
+      pencere.mockRestore()
+    }
+    const css = readFileSync(resolve(__dirname, '../../../styles/belge-cikti.css'), 'utf8')
+    expect(css).toMatch(/@media print[\s\S]*?\.vh-bc-onizle \.vh-bc-kagit[^{]*\{\s*zoom:\s*1\s*!important/)
   })
 
   it('gömmede hazır bildirir, yalnız üst sayfanın aynı kökenli mesajını alır', () => {
