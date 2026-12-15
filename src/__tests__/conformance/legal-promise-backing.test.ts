@@ -249,9 +249,21 @@ describe('INV-LEGAL-3 · taahhüt ↔ mekanizma bağı', () => {
 
   // ── Kural 6 · KVKK anonimleştirme ──────────────────────────────────────────────
   describe('KVKK anonimleştirme mekanizması', () => {
-    const ham = Object.entries(MIGRATIONS).find(([yol]) =>
-      yol.includes('kvkk_data_subject_requests'),
-    )?.[1]
+    /**
+     * ⭐Bulucu GÖVDEYİ SON TANIMLAYAN migration'dır (ALT-307, ERP-1b): `anonymize_user_personal_data` önce
+     * 20260816120000_kvkk_data_subject_requests.sql'de tanımlandı, 20261215130100_erp1b_anonimlestirme_govde.sql gövdeyi
+     * (eski gövde + ERP kayıtlarını temizleyen dört ekleme) yeniden tanımlıyor. İlk tanımı bulan eski bulucu, canlıda
+     * ARTIK ÇALIŞMAYAN gövdeyi denetleyip bekçiyi sessizce körleştirirdi. Yorum satırı sayılmaz (başka bir migration'ın
+     * açıklaması tanım sanılmasın); ad sırası = damga sırasıdır.
+     */
+    const ham = Object.entries(MIGRATIONS)
+      .filter(([, sql]) =>
+        /create\s+(?:or\s+replace\s+)?function\s+public\.anonymize_user_personal_data\s*\(/i.test(
+          sql.replace(/--[^\r\n]*/g, ''),
+        ),
+      )
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .at(-1)?.[1]
 
     /**
      * SQL yorumları ATILIR — yoksa bekçi kodu değil kendi açıklamasını doğrular.
