@@ -951,8 +951,6 @@ export const tr = {
   "ck.siparislerim": "Siparişlerim",
   "ck.tel": "Telefon",
   "ck.toplam": "Toplam {t}",
-  "ck.tut": "Ürünler sizin için ayrıldı · {n} dk kaldı",
-  "ck.tut-bitti": "Ayırma süresi doldu; stok yeniden kontrol edildi ve ürünler yeniden ayrıldı.",
   "ck.urunler": "Ürünlere göz atın",
   "ck.ver": "Siparişi ver",
   "ck.y-kargo": "Kargo",

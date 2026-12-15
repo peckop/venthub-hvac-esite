@@ -76,7 +76,8 @@
     "vitrinTr": 9689,
     "vitrinEn": 9689,
     "vitrineOzgu": 66,
-    "cikti": 10022,
+    "cikarilan": 2,
+    "cikti": 10020,
     "cakismaTr": 11,
     "cakismaEn": 20,
     "trEsitEn": 127
@@ -311,6 +312,10 @@
     "sy.yeni-ph",
     "t.adet-tam-sayi"
   ],
+  "cikarilan": [
+    "ck.tut",
+    "ck.tut-bitti"
+  ],
   "bosDeger": {
     "olcumNotu": "Kaynaktaki bilinçli boş yuvalar (cümle öneki/soneki dile göre değişir). Kapı sayıyı sabitler (sozluk.test.ts): artarsa kırmızı.",
     "tr": [
@@ -334,12 +339,12 @@
   },
   "cikti": {
     "tr.ts": {
-      "sha256": "ea065355e4b642bdf5bcbeb90e803c9924bebb1b542e5daf2700314124e7d456",
-      "yaprak": 10022
+      "sha256": "a2bf42a2d468048d312d91079d55fdb77fe405276913ef12661e99cb4b509c96",
+      "yaprak": 10020
     },
     "en.ts": {
-      "sha256": "0a12e8aaf2d99283cdd8109408e139fadbcc145ec56db15f1ec73ece52c2230b",
-      "yaprak": 10022
+      "sha256": "d5ef4da4c6d0b3f1c93cfd267f544f0bb8067df50e1718d0c95c7e16bbe610b1",
+      "yaprak": 10020
     }
   }
 }

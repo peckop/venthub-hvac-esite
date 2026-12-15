@@ -304,6 +304,71 @@ describe('SiteShell', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  describe('sosyal bağlantılar (TSR-128)', () => {
+    const SOZLUK = { ...METIN, 'ds.sosyal': 'Sosyal medya', 'ds.yeni-sekme': 'yeni sekmede açılır' }
+    const SOSYAL = [{ k: 'instagram', ad: 'Instagram', href: 'https://www.instagram.com/venthub' }, { k: 'linkedin', ad: 'LinkedIn', href: 'http://linkedin.com/company/venthub' }]
+    const ESKI_SEMA = ['java', 'script'].join('') + ':alert(1)' // lint kuralına takılmasın diye parçalardan
+
+    it('dizi doluysa alt bilgide nav çizilir; her bağlantı yeni sekmede, noopener noreferrer, görsel gizli yeni-sekme notuyla', async () => {
+      const { SiteShell } = await import('./SiteShell')
+      const { container } = render(<SiteShell metin={SOZLUK} sosyal={SOSYAL} />)
+      const nav = container.querySelector('nav[data-ds-sosyal]')
+      expect(nav?.getAttribute('aria-label')).toBe('Sosyal medya')
+      expect(nav?.closest('footer, [role="contentinfo"]')).toBeTruthy()
+      const baglar = Array.from(nav!.querySelectorAll('a'))
+      expect(baglar).toHaveLength(2)
+      expect(baglar.map((a) => a.getAttribute('data-sosyal'))).toEqual(['instagram', 'linkedin'])
+      expect(baglar.map((a) => a.getAttribute('href'))).toEqual(['https://www.instagram.com/venthub', 'http://linkedin.com/company/venthub'])
+      for (const a of baglar) {
+        expect(a.getAttribute('target')).toBe('_blank')
+        expect(a.getAttribute('rel')).toBe('noopener noreferrer')
+      }
+      expect(baglar[0]!.textContent).toBe('Instagram ↗ (yeni sekmede açılır)')
+      expect(baglar[0]!.textContent).not.toContain('⟦')
+    })
+
+    it('dizi verilmezse ya da boşsa hiçbir şey çizilmez', async () => {
+      const { SiteShell } = await import('./SiteShell')
+      const yok = render(<SiteShell metin={SOZLUK} />)
+      expect(yok.container.querySelector('[data-ds-sosyal]')).toBeNull()
+      yok.unmount()
+      const bos = render(<SiteShell metin={SOZLUK} sosyal={[]} />)
+      expect(bos.container.querySelector('[data-ds-sosyal]')).toBeNull()
+    })
+
+    it('yalnız http ve https kabul: tehlikeli şema, data:, mailto:, göreli ve protokol-göreli adresli öğe atlanır; hiç geçerli kalmazsa nav yok', async () => {
+      const { SiteShell } = await import('./SiteShell')
+      const kotu = [
+        { k: 'js', ad: 'Kötü', href: ESKI_SEMA },
+        { k: 'js2', ad: 'Kötü', href: ' JaVa\nScRiPt:alert(1)' },
+        { k: 'veri', ad: 'Kötü', href: 'data:text/html,x' },
+        { k: 'posta', ad: 'Kötü', href: 'mailto:a@b.c' },
+        { k: 'goreli', ad: 'Kötü', href: '/instagram' },
+        { k: 'pgoreli', ad: 'Kötü', href: '//evil.example/x' },
+        { k: 'bos', ad: 'Kötü', href: '' },
+      ]
+      const karisik = render(<SiteShell metin={SOZLUK} sosyal={[kotu[0]!, SOSYAL[0]!, ...kotu.slice(1)]} />)
+      const baglar = Array.from(karisik.container.querySelectorAll('[data-ds-sosyal] a'))
+      expect(baglar.map((a) => a.getAttribute('data-sosyal'))).toEqual(['instagram'])
+      expect(karisik.container.innerHTML).not.toMatch(/script:/i)
+      karisik.unmount()
+      const hepsiKotu = render(<SiteShell metin={SOZLUK} sosyal={kotu} />)
+      expect(hepsiKotu.container.querySelector('[data-ds-sosyal]')).toBeNull()
+    })
+
+    it('mobilde alt bilgi çizilmediği için sosyal alan da çizilmez', async () => {
+      const { SiteShell } = await import('./SiteShell')
+      const { container } = render(<SiteShell metin={SOZLUK} sosyal={SOSYAL} mobil />)
+      expect(container.querySelector('[data-ds-sosyal]')).toBeNull()
+    })
+
+    it('axe: sosyal alanlı kabukta ihlal yok', async () => {
+      const { SiteShell } = await import('./SiteShell')
+      const { container } = render(<SiteShell metin={SOZLUK} sosyal={SOSYAL} logoAcik="/a.svg" logoKoyu="/k.svg" anaHref="/"><h1>Sayfa</h1></SiteShell>)
+      expect((await axe(container)).violations).toEqual([])
+    })
+  })
+
   it('çocuksuz da hatasız çizilir (boş veri yolu)', async () => {
     const { SiteShell } = await import('./SiteShell')
     const { container } = render(<SiteShell metin={METIN} />)

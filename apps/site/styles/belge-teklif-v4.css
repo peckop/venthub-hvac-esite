@@ -7,7 +7,7 @@
 .vh-belge-kalip{--primary-navy: 195 52% 23%; --action-terracotta: 18 85% 56%; --action-terracotta-deep: 18 85% 43%; --surface-page: 48 16% 94%; --surface-card: 0 0% 100%; --surface-subtle: 60 14% 97%; --surface-inset: 48 11% 91%; --p2-tint: 70 8% 85%; --border-hairline: 48 3% 70%; --border-control: 48 3% 64%; --border-row: 48 5% 85%; --text-strong: 0 0% 5%; --text-body: 0 0% 20%; --text-muted: 0 0% 36%; --text-on-dark: 0 0% 100%; --accent-air-green: 141 64% 32%; --accent-air-green-deep: 141 68% 21%; --durum-sari: 37 65% 47%; --durum-kirmizi: 358 63% 38%;}
 .vh-belge-kalip *, .vh-belge-kalip *::before, .vh-belge-kalip *::after{box-sizing: border-box;}
 /* TSR-121: yazıcı güvenli kenarı 8 mm her sayfada; yanlar .pt-sayfa dolgusunda. */
-@page vh-teklif{size: A4 portrait; margin: 8mm 0;}
+@page vh-teklif{size: A4 portrait; margin: 8mm 0; @bottom-left{content: var(--pt-sayfa-etiket) " " counter(page) " / " counter(pages); font-size: 9px; color: hsl(var(--text-muted)); margin-left: 9.5mm; vertical-align: top;}}
 .vh-belge-kalip{page: vh-teklif;}
 .vh-belge-kalip, .vh-belge-kalip{margin: 0; padding: 0; font-family: var(--font-dar), sans-serif; font-size: 9.2pt; line-height: 1.24; color: hsl(var(--text-body)); background-color: hsl(var(--surface-page));}
 .vh-belge-kalip .pt-sprite{display: none;}

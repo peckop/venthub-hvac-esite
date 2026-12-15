@@ -19,6 +19,18 @@ export interface K12Karari {
   en: readonly string[]
 }
 
+/** `cikarilan-anahtarlar.json` satırı: düşürülen anahtarın kaynak değeri, dayanağı ve kartı. */
+export interface CikarilanSatiri {
+  kaynak: { tr: string; en: string }
+  dayanak: string
+  kart: string
+}
+
+export interface CikarilanKaydi {
+  aciklama: string
+  anahtarlar: Record<string, CikarilanSatiri>
+}
+
 export interface BirlestirGirdisi {
   panelTr: readonly HamSozluk[]
   panelEn: readonly HamSozluk[]
@@ -52,6 +64,7 @@ export interface KaynakOzeti {
     vitrinTr: number
     vitrinEn: number
     vitrineOzgu: number
+    cikarilan: number
     cikti: number
     cakismaTr: number
     cakismaEn: number
@@ -59,12 +72,15 @@ export interface KaynakOzeti {
   }
   cakisma: { karar: 'panel' } & CakismaKumesi
   vitrineOzgu: string[]
+  cikarilan: string[]
   bosDeger: { olcumNotu: string; tr: string[]; en: string[] }
   cikti: Record<'tr.ts' | 'en.ts', { sha256: string; yaprak: number }>
 }
 
 export interface UretimSonucu {
   sonuc: BirlestirSonucu
+  /** Çıkarılan anahtarlar düşürüldükten sonraki, dosyaya yazılan sözlük. */
+  cikti: { tr: ReadonlyMap<string, string>; en: ReadonlyMap<string, string> }
   trMetin: string
   enMetin: string
   ozet: KaynakOzeti
@@ -74,6 +90,7 @@ export interface UretimSonucu {
 export const KAYNAK_DOSYALARI: Readonly<Record<string, string>>
 export const CIKTI_KLASORU: string
 export const K12_DOSYASI: string
+export const CIKARILAN_DOSYASI: string
 
 export function satirSonuLF(metin: string): string
 export function ozetle(metin: string): string
@@ -85,5 +102,7 @@ export function bosDegerler(tr: ReadonlyMap<string, string>, en: ReadonlyMap<str
 export function yalnizBosluk(tr: ReadonlyMap<string, string>, en: ReadonlyMap<string, string>): { tr: string[]; en: string[] }
 export function trEsitEnSayisi(tr: ReadonlyMap<string, string>, en: ReadonlyMap<string, string>): number
 export function k12Dogrula(cakisma: CakismaKumesi, k12: K12Karari): string[]
+export function cikarmaSorunlari(sonuc: BirlestirSonucu, cikarilan: CikarilanKaydi): string[]
+export function cikar(sonuc: BirlestirSonucu, cikarilan: CikarilanKaydi): { tr: Map<string, string>; en: Map<string, string> }
 export function kaynaklariOku(klasor: string): Record<string, { dosya: string; metin: string; nesne: HamSozluk }>
-export function uret(klasor: string, k12: K12Karari): UretimSonucu
+export function uret(klasor: string, k12: K12Karari, cikarilan: CikarilanKaydi): UretimSonucu

@@ -58,6 +58,31 @@ describe('ModelRow', () => {
     expect(container.textContent).not.toContain('₺')
   })
 
+  it('satırın kendi teklif gerekçesi (teklifNot) üç düzende de varsayılan "fiyat için teklif" metninin yerine yazılır (TSR-128)', () => {
+    const NOT = 'Stokta yok, teklif isteyin'
+    const fiyatsiz = { ...URUN, fiyat: null }
+    const duzenler: Array<[string, { mobil?: boolean; boy?: 'genis' }]> = [['masaüstü', {}], ['mobil sık', { mobil: true }], ['mobil geniş', { mobil: true, boy: 'genis' }]]
+    for (const [ad, ek] of duzenler) {
+      const dolu = render(<ModelRow urun={{ ...fiyatsiz, teklifNot: NOT }} kip="satis" metin={METIN} {...ek} />)
+      expect(dolu.container.textContent, ad).toContain(NOT)
+      expect(dolu.container.textContent, ad).not.toContain('Fiyat için teklif isteyin')
+      dolu.unmount()
+      const yok = render(<ModelRow urun={fiyatsiz} kip="satis" metin={METIN} {...ek} />)
+      expect(yok.container.textContent, ad).toContain('Fiyat için teklif isteyin')
+      expect(yok.container.textContent, ad).not.toContain(NOT)
+      yok.unmount()
+      const bos = render(<ModelRow urun={{ ...fiyatsiz, teklifNot: '' }} kip="satis" metin={METIN} {...ek} />)
+      expect(bos.container.textContent, ad + ' boş gerekçe').toContain('Fiyat için teklif isteyin')
+      bos.unmount()
+    }
+  })
+
+  it('fiyatlı satırda teklifNot yok sayılır', () => {
+    const { container } = render(<ModelRow urun={{ ...URUN, teklifNot: 'Stokta yok, teklif isteyin' }} kip="satis" metin={METIN} />)
+    expect(container.textContent).toContain('₺1.234,50')
+    expect(container.textContent).not.toContain('Stokta yok')
+  })
+
   it('sonuç etiketi kademeyi ve durum rozetini yazar', () => {
     const { container } = render(<ModelRow urun={URUN} metin={METIN} sonuc={{ metin: '3. hız · 28,5 dB(A)', durum: 'sinirda' }} />)
     expect(container.textContent).toContain('3. hız · 28,5 dB(A)')
