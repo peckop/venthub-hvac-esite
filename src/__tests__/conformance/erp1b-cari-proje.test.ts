@@ -954,6 +954,8 @@ describe('AYIRT EDİCİLİK — TS aynaları: her sabotaj beklenen sebepten kır
  * sessizce geri gelir ve yalnız tek dosyaya bakan bir test bunu görmez. Bu blok TÜM migration dosyalarını ada göre sırayla tarar, (tablo, tetik adı) başına
  * SON durumu çıkarır (create kurar, drop kaldırır) ve üç finans tablosunda ZİNCİR SONUNDA tam bir denetim tetiğinin, beklenen fonksiyonla ve beklenen
  * bağımsız değişkenlerle durduğunu doğrular. Emsal: anon-definer-yetki.test.ts `gercekZincir`.
+ * Gövde kolu (denetçi #3023 Ö-2): tetik argümanı doğru olsa da zincirin sonuna gövdeyi ham yazan bir migration eklenirse sızıntı geri gelir; bu yüzden iki denetim
+ * fonksiyonunun SON gövdesi (dosya sırası, guard ile aynı md5 normalizasyonu) izinli pinlerle (GOVDE_PINLERI) karşılaştırılır. BİLİNÇLİ SONUÇ: gövdeyi değiştiren her PR pinleri güncellemek zorundadır.
  * Beklenen değerler migration'dan DEĞİL plandan (docs/plans/alt311-finans-denetim-izi-2026-12-15.md v3 §5) bağımsız yazıldı.
  */
 const FINANS_ACIK = ['acik:id', 'acik:tenant_id', 'acik:cari_id', 'acik:created_at', 'acik:updated_at']
@@ -967,6 +969,16 @@ const FINANS_SON_HAL: Record<string, { fonk: string; arg: string[] }> = {
 /** ALT-311 gövde özetleri: md5(prosrc), `$f$` iki işaret arası aynen (guard'daki pin ile aynı; migration'dan DEĞİL ölçümden). */
 const M3_YAZ_MD5 = '751cba04882c31515056963973f89138'
 const M3_MASKE_MD5 = '523c4c829e1035ef9f5ee0c341de94e5'
+/**
+ * ⭐ZİNCİRİN SON GÖVDESİ İÇİN İZİNLİ PİNLER (BİLİNÇLİ SONUÇ, denetçi #3023 Ö-2): iki denetim fonksiyonunun gövdesini DEĞİŞTİREN her migration bu pinleri güncellemek
+ * zorundadır; yani bu kapı gelecekteki her gövde değişikliğini bilerek kırmızıya çevirir ve PR'a "gövde değişti, finans gizli kipi hâlâ korunuyor mu"
+ * sorusunu zorlar (sızıntının geri geldiği yol: tetik argümanı doğru, gövde ham yazan). Pini sessizce güncellemek yetmez: ALT-311 gölge betiği (K17) ve
+ * migration guard'ı da aynı gövdeye bağlıdır.
+ */
+const GOVDE_PINLERI: Record<string, string[]> = {
+  denetim_izi_yaz: [M3_YAZ_MD5],
+  denetim_izi_maskeli_yaz: [M3_MASKE_MD5],
+}
 
 type TetikDurumu = { dosya: string; tablo: string; ad: string; fonk: string; arg: string[] }
 
@@ -1007,7 +1019,39 @@ function ihlallerZincir(dosyalar: { ad: string; sql: string }[]): string[] {
     const hedef = [...beklenen.arg].sort()
     if (JSON.stringify(gercek) !== JSON.stringify(hedef)) h.push(`${tablo}: zincir sonunda bağımsız değişkenler [${gercek.join(', ')}] (${t.dosya}); beklenen [${hedef.join(', ')}]`)
   }
+  // Gövde pini (denetçi #3023 Ö-2): tetik argümanı doğru olsa da gövde ham yazan bir migration zincirin sonuna eklenirse sızıntı geri gelir.
+  const govdeler = zincirGovdeleri(dosyalar)
+  for (const [fonk, izinli] of Object.entries(GOVDE_PINLERI)) {
+    const g = govdeler.get(fonk)
+    if (!g) continue // zincirde tanım yok (kısmi zincir): kıyaslanacak gövde yok; gerçek zincirde BOŞLUK MUHAFIZI iki tanımı da arar
+    if (!izinli.includes(g.md5)) {
+      h.push(
+        `${fonk}: zincir sonunda gövde md5 ${g.md5} (${g.dosya}); izinli pin [${izinli.join(', ')}]. Gövdeyi değiştiren her migration bu pinleri (ve guard'ını) BİLİNÇLİ olarak güncellemek zorundadır`,
+      )
+    }
+  }
   return h
+}
+
+/**
+ * Zincirin SON gövdesi: her `create or replace function public.<ad>()` için SON tanım (dosya adı sırası, dosya içinde konum sırası); md5, migration guard'ının kullandığı
+ * normalizasyonla hesaplanır: `md5(replace(prosrc, E'\\r', ''))`, prosrc = `as $tag$` ile kapanan `$tag$` arası, aynen (yorumlar dahil).
+ */
+function zincirGovdeleri(dosyalar: { ad: string; sql: string }[]): Map<string, { dosya: string; md5: string }> {
+  const son = new Map<string, { dosya: string; md5: string }>()
+  for (const d of [...dosyalar].sort((a, b) => (a.ad < b.ad ? -1 : a.ad > b.ad ? 1 : 0))) {
+    const metin = d.sql.replace(/\r/g, '')
+    for (const m of metin.matchAll(/^create or replace function public\.(denetim_izi_yaz|denetim_izi_maskeli_yaz)\(\)/gim)) {
+      const bas = (m.index ?? 0) + m[0].length
+      const ac = /\bas\s+(\$[A-Za-z_0-9]*\$)/.exec(metin.slice(bas))
+      if (!ac || ac.index === undefined) continue
+      const govdeBas = bas + ac.index + ac[0].length
+      const govdeSon = metin.indexOf(ac[1] ?? '', govdeBas)
+      if (govdeSon < 0) continue
+      son.set((m[1] ?? '').toLowerCase(), { dosya: d.ad, md5: md5(metin.slice(govdeBas, govdeSon)) })
+    }
+  }
+  return son
 }
 
 function tumMigrasyonlar(): { ad: string; sql: string }[] {
@@ -1069,6 +1113,10 @@ describe('INV-ERP1B-1 · ALT-311 denetim tetikleri: migration metni ve ZİNCİR�
     expect(zincir.length, 'migration dizini beklenenden küçük').toBeGreaterThan(200)
     expect(zincir.map((d) => d.ad)).toContain(M1.ad)
     expect(zincir.map((d) => d.ad)).toContain(M3.ad)
+    const govdeler = zincirGovdeleri(zincir)
+    expect([...govdeler.keys()].sort(), 'zincirde iki denetim fonksiyonunun da son gövdesi okunmalı').toEqual(['denetim_izi_maskeli_yaz', 'denetim_izi_yaz'])
+    expect(govdeler.get('denetim_izi_yaz')?.dosya).toBe(M3.ad)
+    expect(govdeler.get('denetim_izi_maskeli_yaz')?.dosya).toBe(M3.ad)
     expect(zincirTetikleri(zincir).filter((t) => ['cari', 'cari_finans', 'cari_teminat', 'cari_banka'].includes(t.tablo) && t.fonk.startsWith('denetim_izi_'))).toHaveLength(4)
   })
 
@@ -1076,7 +1124,8 @@ describe('INV-ERP1B-1 · ALT-311 denetim tetikleri: migration metni ve ZİNCİR�
     expect(ihlallerM3(M3.ad, M3.sql)).toEqual([])
   })
 
-  it('⭐ZİNCİR SON HÂLİ: üç finans tablosunda tek denetim tetiği, gizli kipte; cari değişmedi', () => {
+  // ⭐BİLİNÇLİ SONUÇ: bu test iki denetim fonksiyonunun SON gövdesini md5 ile pinler (GOVDE_PINLERI). Gövdeyi değiştiren her migration/PR pinleri güncellemek zorundadır.
+  it('⭐ZİNCİR SON HÂLİ: üç finans tablosunda tek denetim tetiği, gizli kipte; cari değişmedi; iki denetim fonksiyonunun SON gövdesi izinli pinde (gövdeyi değiştiren her PR pinleri bilinçle günceller)', () => {
     expect(ihlallerZincir(tumMigrasyonlar())).toEqual([])
   })
 
@@ -1109,6 +1158,19 @@ describe('AYIRT EDİCİLİK — ALT-311 zinciri: her sabotaj beklenen sebepten k
       () => sonraki("drop trigger if exists denetim_izi_cari_finans on public.cari_finans;\ncreate trigger denetim_izi_cari_finans after insert or update or delete on public.cari_finans\n  for each row execute function public.denetim_izi_maskeli_yaz('acik:id', 'acik:tenant_id', 'acik:cari_id', 'acik:created_at', 'acik:updated_at', 'acik:odeme');\n"),
       'cari_finans: zincir sonunda bağımsız değişkenler',
     ],
+    [
+      'sonradan gelen migration denetim_izi_maskeli_yaz gövdesini HAM yazan bir gövdeyle değiştirir (tetik argümanları doğru kalır)',
+      () =>
+        sonraki(
+          "create or replace function public.denetim_izi_maskeli_yaz()\nreturns trigger\nlanguage plpgsql\nsecurity definer\nset search_path = ''\nas $f$\nbegin\n  insert into public.admin_audit_log (table_name, action, before, after, tenant_id) values (tg_table_name, tg_op, to_jsonb(old), to_jsonb(new), coalesce((to_jsonb(new) ->> 'tenant_id')::uuid, (to_jsonb(old) ->> 'tenant_id')::uuid));\n  return case when tg_op = 'DELETE' then old else new end;\nend;\n$f$;\n",
+        ),
+      'denetim_izi_maskeli_yaz: zincir sonunda gövde md5',
+    ],
+    [
+      'sonradan gelen migration denetim_izi_yaz gövdesini bir karakter değiştirir',
+      () => sonraki("create or replace function public.denetim_izi_yaz()\nreturns trigger\nlanguage plpgsql\nsecurity definer\nset search_path = public, pg_temp\nas $f$\nbegin\n  return case when tg_op = 'DELETE' then old else new end;\nend;\n$f$;\n"),
+      'denetim_izi_yaz: zincir sonunda gövde md5',
+    ],
     ['sonradan gelen migration cari_banka tetiğini siler', () => sonraki('drop trigger denetim_izi_cari_banka on public.cari_banka;\n'), 'cari_banka: zincir sonunda 0 denetim tetiği'],
     [
       'sonradan gelen migration cari_finans için ikinci denetim tetiği ekler (başka adla)',
@@ -1126,6 +1188,11 @@ describe('AYIRT EDİCİLİK — ALT-311 zinciri: her sabotaj beklenen sebepten k
       'cari: zincir sonunda bağımsız değişkenler',
     ],
   ]
+  it('KONTROL (zincir): ALT-311 gövdelerini AYNEN yeniden yazan sonraki migration (CRLF satır sonlarıyla da) temiz kalır: pin metne değil gövde özetine bağlı', () => {
+    expect(ihlallerZincir(sonraki(M3.sql))).toEqual([])
+    expect(ihlallerZincir(sonraki(M3.sql.replace(/\n/g, '\r\n')))).toEqual([])
+  })
+
   for (const [ad, kur, beklenen] of SABOTAJLAR) {
     it(`SABOTAJ (zincir): ${ad} → kırmızı`, () => {
       const bulunan = ihlallerZincir(kur())

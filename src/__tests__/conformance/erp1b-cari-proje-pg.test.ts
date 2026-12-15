@@ -628,42 +628,42 @@ const BETIK_SABOTAJLARI: BetikSabotaji[] = [
     dosya: 'm3',
     boz: AYNEN,
     sonra: govdeSonra('denetim_izi_maskeli_yaz', 'v_gizli := cardinality(v_acik) > 0;', 'v_gizli := false;'),
-    bolge: [[2701, 2707], [2726, 2728]],
+    bolge: [[2701, 2707], [2724, 2724], [2726, 2728]],
   },
   {
     ad: 'ALT-311 S-C cari_finans tetiği denetim_izi_yaz()\'a döner (finans değeri açık)',
     dosya: 'm3',
     boz: AYNEN,
     sonra: () => tetikKur('cari_finans', 'denetim_izi_yaz', ''),
-    bolge: [[2701, 2707], [2318, 2318], [2719, 2720]],
+    bolge: [[2701, 2707], [2318, 2318], [2719, 2720], [2724, 2724]],
   },
   {
     ad: 'ALT-311 S-D1 cari_finans tetiğine acik:blokaj_neden eklenir',
     dosya: 'm3',
     boz: AYNEN,
     sonra: () => tetikKur('cari_finans', 'denetim_izi_maskeli_yaz', `${TETIK_AC5}, 'acik:blokaj_neden'`),
-    bolge: [[2701, 2707], [2720, 2720]],
+    bolge: [[2701, 2707], [2720, 2720], [2724, 2724]],
   },
   {
     ad: 'ALT-311 S-D2 cari_teminat tetiğine acik:aciklama eklenir',
     dosya: 'm3',
     boz: AYNEN,
     sonra: () => tetikKur('cari_teminat', 'denetim_izi_maskeli_yaz', `${TETIK_AC5}, 'acik:aciklama'`),
-    bolge: [[2706, 2710], [2720, 2720]],
+    bolge: [[2706, 2710], [2720, 2720], [2724, 2724]],
   },
   {
     ad: 'ALT-311 S-D3 cari_banka tetiğine acik:sube eklenir',
     dosya: 'm3',
     boz: AYNEN,
     sonra: () => tetikKur('cari_banka', 'denetim_izi_maskeli_yaz', `${TETIK_AC5}, 'acik:sube', 'maske:iban=ilk4_son4'`),
-    bolge: [[2706, 2713], [2720, 2720]],
+    bolge: [[2706, 2713], [2720, 2720], [2724, 2724]],
   },
   {
     ad: 'ALT-311 S-J cari_teminat tablosuna ikinci (maskesiz) denetim tetiği',
     dosya: 'm3',
     boz: AYNEN,
     sonra: () => 'create trigger denetim_izi_cari_teminat_ikinci after insert or update or delete on public.cari_teminat for each row execute function public.denetim_izi_yaz();',
-    bolge: [[2719, 2719], [2706, 2708]],
+    bolge: [[2719, 2719], [2706, 2708], [2724, 2724]],
   },
   {
     ad: 'ALT-311 S-A admin_audit_log okuma politikası using (true): user claim okur',
@@ -672,6 +672,14 @@ const BETIK_SABOTAJLARI: BetikSabotaji[] = [
     sonra: () =>
       'drop policy admin_audit_log_select_v2 on public.admin_audit_log; create policy admin_audit_log_select_v2 on public.admin_audit_log for select to authenticated using (true);',
     bolge: [[2725, 2725]],
+  },
+  {
+    ad: 'ALT-311 S-A2 admin_audit_log okuma politikası using (false): admin claim da okuyamaz (K17-4 pozitif kontrolü: okuyabildiğini kanıtlamayan kol yeşil kalmamalı)',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: () =>
+      'drop policy admin_audit_log_select_v2 on public.admin_audit_log; create policy admin_audit_log_select_v2 on public.admin_audit_log for select to authenticated using (false);',
+    bolge: [[2724, 2724]],
   },
   {
     ad: 'ALT-311 S-L1 listelenen acik/maske kolonu satırda yok denetimi düşer (yazım hatası sessiz geçer)',

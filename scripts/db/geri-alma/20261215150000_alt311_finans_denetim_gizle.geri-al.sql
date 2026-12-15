@@ -8,8 +8,11 @@
 -- ve bu dosyaya ihtiyaç duymaz: geri1 tabloları, tetikleri ve denetim_izi_maskeli_yaz'ı düşürür).
 --
 -- ⚠ GÜVENLİK GERİLEMESİDİR: geri aldıktan sonra cari_finans ve cari_teminat değerleri denetim izine yeniden AÇIK yazılır (admin_audit_log okuyucusu
--- finans değerini görür) ve denetim_izi_yaz tanımadığı bağımsız değişkeni yeniden sessizce yok sayar. Bu yüzden açık onay ister:
---   select set_config('alt311.geri_alma_onayi', 'evet', true);   -- begin'den SONRA, aynı işlemde (ya da oturum düzeyinde, false)
+-- finans değerini görür) ve denetim_izi_yaz tanımadığı bağımsız değişkeni yeniden sessizce yok sayar. Bu yüzden açık onay ister. Onay, dosyayı koşturan
+-- OTURUMDA, dosyadan ÖNCE, OTURUM düzeyinde verilir (üçüncü bağımsız değişken false):
+--   select set_config('alt311.geri_alma_onayi', 'evet', false);   -- sonra bu dosya aynı oturumda koşturulur
+-- İşlem-yerel (true) onay İŞE YARAMAZ: dosya kendi begin;'iyle başlar ve onay ifadesi dosyanın İÇİNE, begin;'den sonraya konamaz (dosya değişirdi);
+-- dosyadan önce verilen true onay işlem bitince kaybolur. Test aynı yöntemi kullanır (erp1b-cari-proje-pg.test.ts, geri3 kolu).
 -- Onay yoksa ön-guard işlemi düşürür. Gövdeler bu dosyanın bildiği "yeni" tanım değilse (md5) işlem düşer: bilinmeyen bir gövdeyi ezmeyiz.
 -- ledger satırı (public._migration_ledger) elle yönetilir: bu dosya dokunmaz.
 -- SIRA: bu dosya ancak 20261215150000_alt311_finans_denetim_gizle.sql uygulanmışken anlamlıdır. scripts/db/rollback/20261208120000_katalog_yukle_m2_geri_al.sql
