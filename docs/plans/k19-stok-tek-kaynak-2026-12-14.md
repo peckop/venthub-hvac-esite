@@ -1,7 +1,7 @@
 # K19 — Stokun tek kaynağı (ALT-301, 14 Aralık 2026)
 
 Yöneten cetveller: `docs/standards/yeni-site-standard.md` §8 (K19 açık karar), `docs/plans/yeni-site-ortak-temel-2026-12-10.md`
-§3 (stokun tek kaynağı, satır 303-307) ve karar tablosu (K19: ALTYAPI + Satış, OPS onayı, Dalga 2), `migration-safety-standard.md`,
+§3 (stokun tek kaynağı, satır 303-307) ve karar tablosu (K19: ALTYAPI + Satış, OPS onayı, P2; ALT-260 planı §4), `migration-safety-standard.md`,
 `rendering-cache-standard.md` (tazeleme tetiği; sahibi URUN), `pim-hatti-standard.md` (kolon sahipliği; sahibi KATALOG).
 Durum: **taslak v2, çürütme (14 Aralık, şartlı onay) bulgularıyla düzeltildi; OPS onayı bekliyor.**
 
