@@ -90,6 +90,18 @@ describe('katalog M2 canlı yükleme (KTL-148)', () => {
     expect(p.map((x) => x.map((s) => s.kategori_id))).toEqual([['x', 'x'], ['y', 'y', 'y']])
   })
 
+  it('varsayılan parça 100 satırdır (15 Aralık: 400 satır canlıda 8 sn sınırını aştı) ve --parca ile değişir', async () => {
+    const satirlar = Array.from({ length: 250 }, (_, i) => ({ kod: `S${i}` }))
+    expect(parcala('katalog_model', satirlar).map((p) => p.length)).toEqual([100, 100, 50])
+    expect(parcala('katalog_model', satirlar, { tavan: 40 }).map((p) => p.length)).toEqual([40, 40, 40, 40, 40, 40, 10])
+    const kapi = sahte()
+    const sonuc = await paketiYukle([{ tablo: 'katalog_marka', satirlar }], kapi, { yaz: true, parca: 60 })
+    expect(sonuc.durdu).toBeNull()
+    expect(kapi.yazilan.map((y: { satirlar: unknown[] }) => y.satirlar.length)).toEqual([60, 60, 60, 60, 10])
+    await expect(paketiYukle([], kapi, { parca: 0 })).rejects.toThrow('--parca')
+    await expect(paketiYukle([], kapi, { parca: 501 })).rejects.toThrow('--parca')
+  })
+
   it('dolu katalogda yazım yalnız --devam ile ve paketin taslak modelleri varken sürer', () => {
     const modeller = [{ tablo: 'katalog_model', satirlar: [{ sku: 'S1' }] }]
     expect(devamEngeli([], modeller, false)).toBeNull()

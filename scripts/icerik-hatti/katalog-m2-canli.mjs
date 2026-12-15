@@ -3,7 +3,7 @@
  * KTL-148 · Gölgede üretilen katalog paketini (paket.json) canlı katalog_* tablolarına katalog_yukle ile yükler.
  * Bayraksız koşu yalnız KURU KOŞUDUR (hiçbir satır yazılmaz). Yazım sahibin "yaz" sözünden sonra OPS tarafından koşulur.
  *
- *   node scripts/icerik-hatti/katalog-m2-canli.mjs --paket <paket.json> --kiraci <uuid> --cikti <klasör> [--yaz] [--devam] [--izinli-hata N]
+ *   node scripts/icerik-hatti/katalog-m2-canli.mjs --paket <paket.json> --kiraci <uuid> --cikti <klasör> [--yaz] [--devam] [--izinli-hata N] [--parca N]
  *        [--yayinla | --yalniz-yayinla]
  *
  * Yayına alma (görünür yazım): `--yayinla` yüklemeden sonra, `--yalniz-yayinla` yükleme olmadan, taslak satırları üstten alta `durum = yayinda` yapar
@@ -33,7 +33,7 @@ export const KIMLIK_ALANI = {
   katalog_ozellik_grup: 'kod', katalog_ozellik: 'anahtar', katalog_marka: 'kod', katalog_kategori: 'kod', katalog_ust_aile: 'kod', katalog_aile: 'kod',
   katalog_model: 'sku', uygulama_kumesi: 'kod', uygulama_alani: 'kod', uygulama_mahal: 'kod', uygulama_bolumu: 'alan/kod',
 }
-const PARCA = 400
+const PARCA = 100 // 15 Aralık 2026: 400 satırlık model parçası canlıda 8 sn sınırını aştı (57014; gölge 5 kat hızlıydı, ölçüldü); varsayılan 100, --parca ile değişir.
 const BAYT = 2_000_000 // RPC çağrı tavanı 4 MB; yarısında kalınır.
 
 /** Satırın iş anahtarı: atıflar üst kaydı bununla gösterir. */
@@ -130,7 +130,8 @@ export function yayinPaketi(paket) {
  * @param {{yukle: (tablo: string, satirlar: object[], kuru: boolean) => Promise<any>,
  *          kimlikler: (tablo: string) => Promise<Map<string, string>>}} kapi
  */
-export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, kaydet = () => {} } = {}) {
+export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, kaydet = () => {}, parca: parcaBoyu = PARCA } = {}) {
+  if (!Number.isInteger(parcaBoyu) || parcaBoyu < 1 || parcaBoyu > 500) throw new Error("--parca 1 ile 500 arasında tam sayı olmalı")
   if (!Number.isInteger(izinliHata) || izinliHata < 0) throw new Error('--izinli-hata sıfır ya da pozitif tam sayı olmalı')
   const rapor = []
   const hatalar = []
@@ -158,7 +159,7 @@ export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, ka
       }
       // Önce tablonun tamamı önizlenir; rapor en çok 50 hatalı satır döndürdüğü için temiz kalana dek yinelenir.
       const gecen = []
-      for (let parca of parcala(tablo, temiz)) {
+      for (let parca of parcala(tablo, temiz, { tavan: parcaBoyu })) {
         while (parca.length) {
           const r = await kapi.yukle(tablo, parca, true)
           const kotu = new Set()
@@ -239,6 +240,7 @@ async function main() {
   const yalnizYayin = process.argv.includes('--yalniz-yayinla')
   const yayinla = yalnizYayin || process.argv.includes('--yayinla')
   const izinliHata = Number(arg('izinli-hata') ?? 0)
+  const parca = Number(arg("parca") ?? PARCA)
   if (!paketYolu || !/^[0-9a-f-]{36}$/.test(kiraci || '') || !cikti) throw new Error('--paket, --kiraci <uuid> ve --cikti zorunlu')
   const adres = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -263,7 +265,7 @@ async function main() {
   if (!yalnizYayin) {
     const dosya = join(cikti, `${yaz ? 'yazim' : 'kuru'}-gunlugu-${damga}.json`)
     const kaydet = (sonuc) => writeFileSync(dosya, JSON.stringify(sonuc, null, 1))
-    const sonuc = await paketiYukle(paket, kapi, { yaz, izinliHata, kaydet })
+    const sonuc = await paketiYukle(paket, kapi, { yaz, izinliHata, kaydet, parca })
     kaydet(sonuc)
     bitir(yaz ? 'YAZIM' : 'KURU KOŞU', sonuc, dosya, true)
   }
@@ -278,7 +280,7 @@ async function main() {
     if (!yaz) console.log('YAYIN ÖNİZLEMESİ yalnız sayımdır: ebeveyn satırlar yayında olmadan alt satırlar önizlenemez; yazım sırasıyla (üstten alta) yapılır')
     else {
       const kaydet = (sonuc) => writeFileSync(dosya, JSON.stringify(sonuc, null, 1))
-      const sonuc = await paketiYukle(y.paket, kapi, { yaz, izinliHata, kaydet })
+      const sonuc = await paketiYukle(y.paket, kapi, { yaz, izinliHata, kaydet, parca })
       kaydet(sonuc)
       bitir('YAYINA ALMA', sonuc, dosya, false)
     }
