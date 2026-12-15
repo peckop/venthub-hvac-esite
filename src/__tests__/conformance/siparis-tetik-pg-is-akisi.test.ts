@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 /**
  * INV-SIPARIS-MONOTON-PG-2 · `siparis-tetik-pg.yml` gerçek-Postgres testlerini GERÇEKTEN zorunlu kipte koşturuyor mu
  * (OPS-221; ALT-155 ile ikinci test dosyası `yetki-davranis-pg.test.ts`, ALT-276 ile üçüncüsü `erp1a-yetki-pg.test.ts`, ALT-301 ile dördüncüsü
- * `k19-stok-adedi-pg.test.ts` de kapsama girdi).
+ * `k19-stok-adedi-pg.test.ts`, ALT-307 ile beşincisi `erp1b-cari-proje-pg.test.ts` de kapsama girdi).
  *
  * NİÇİN VAR: `siparis-monoton-tetik-pg.test.ts`, `yetki-davranis-pg.test.ts` ve `erp1a-yetki-pg.test.ts` adres yokken kendilerini ATLAR. İş akışı
  * sessizce bozulursa (zorunlu bayrak düşer, servis silinir, yol süzgecinden migration dizini çıkar, adımlardan biri
@@ -22,7 +22,8 @@ const SIPARIS_TEST = 'src/__tests__/conformance/siparis-monoton-tetik-pg.test.ts
 const YETKI_TEST = 'src/__tests__/conformance/yetki-davranis-pg.test.ts'
 const ERP1A_TEST = 'src/__tests__/conformance/erp1a-yetki-pg.test.ts'
 const K19_TEST = 'src/__tests__/conformance/k19-stok-adedi-pg.test.ts'
-const TESTLER = [SIPARIS_TEST, YETKI_TEST, ERP1A_TEST, K19_TEST]
+const ERP1B_TEST = 'src/__tests__/conformance/erp1b-cari-proje-pg.test.ts'
+const TESTLER = [SIPARIS_TEST, YETKI_TEST, ERP1A_TEST, K19_TEST, ERP1B_TEST]
 /** ERP-1a testinin okuduğu betik ve önsöz: değişince test yeniden koşmalı (yol süzgecinde olmak zorunda). */
 const ERP1A_BAGIMLILIKLARI = ['scripts/db/checks/erp1a_yetki.sql', 'supabase/baselines/00_golge_onsoz.sql', 'supabase/baselines/2026-12-09_public_schema.sql']
 /**
@@ -30,6 +31,15 @@ const ERP1A_BAGIMLILIKLARI = ['scripts/db/checks/erp1a_yetki.sql', 'supabase/bas
  * (`supabase/migrations/**` süzgeci, yukarıda denetlenir).
  */
 const K19_BAGIMLILIKLARI = ['scripts/db/checks/k19_stok_adedi.sql']
+/**
+ * ERP-1b (ALT-307) testinin okuduğu dosyalar: gölge betiği ve iki geri alma dosyası (migration'lar `supabase/migrations/**` süzgecindedir; önsöz ve taban
+ * ERP-1a listesinde denetlenir). Geri alma dosyası değişince test yeniden koşmalı: geri alma ölçülmeden kalırsa sessizce bozulur.
+ */
+const ERP1B_BAGIMLILIKLARI = [
+  'scripts/db/checks/erp1b_cari_proje.sql',
+  'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql',
+  'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql',
+]
 
 const kacis = (s: string) => s.replace(/[.]/g, '\\.')
 
@@ -60,6 +70,10 @@ function ihlaller(yml: string): string[] {
   for (const b of K19_BAGIMLILIKLARI) {
     if (!pr.includes(`'${b}'`)) out.push(`pull_request yol suzgecinde K19 bagimliligi yok: ${b}`)
     if (!push.includes(`'${b}'`)) out.push(`push yol suzgecinde K19 bagimliligi yok: ${b}`)
+  }
+  for (const b of ERP1B_BAGIMLILIKLARI) {
+    if (!pr.includes(`'${b}'`)) out.push(`pull_request yol suzgecinde ERP-1b bagimliligi yok: ${b}`)
+    if (!push.includes(`'${b}'`)) out.push(`push yol suzgecinde ERP-1b bagimliligi yok: ${b}`)
   }
   if (!/^permissions:\s*\n\s+contents:\s*read/m.test(yml)) out.push('permissions/contents: read yok')
   if (/continue-on-error:\s*true/.test(yml)) out.push('continue-on-error: true — kirmizi sessizlesir')
@@ -109,6 +123,15 @@ describe('INV-SIPARIS-MONOTON-PG-2 · iş akışı bağları', () => {
     ['K19 gölge betiği pull_request süzgecinden çıkar', (s) => s.replace(`      - '${K19_BAGIMLILIKLARI[0]}'\n`, ''), `pull_request yol suzgecinde K19 bagimliligi yok: ${K19_BAGIMLILIKLARI[0]}`],
     ['K19 gölge betiği push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(K19_BAGIMLILIKLARI[0] ?? '')}'\\n`), '$1'), `push yol suzgecinde K19 bagimliligi yok: ${K19_BAGIMLILIKLARI[0]}`],
     ['K19 adımı || true ile sessizleşir', (s) => s.replace(`vitest run ${K19_TEST}`, `vitest run ${K19_TEST} || true`), 'cikis kodu yutuluyor'],
+    ['ERP-1b testi yerine başka test koşar', (s) => s.replace(`vitest run ${ERP1B_TEST}`, 'vitest run src/__tests__/conformance/baska.test.ts'), `test dosyasi kosturulmuyor: ${ERP1B_TEST}`],
+    ['ERP-1b adımı silinir', (s) => s.replace(/\n      # ERP-1b \(ALT-307\)[\s\S]*$/, '\n'), `test dosyasi kosturulmuyor: ${ERP1B_TEST}`],
+    ['ERP-1b testi pull_request süzgecinden çıkar', (s) => s.replace(`      - '${ERP1B_TEST}'\n`, ''), `pull_request yol suzgecinde test dosyasi yok: ${ERP1B_TEST}`],
+    ['ERP-1b testi push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(ERP1B_TEST)}'\\n`), '$1'), `push yol suzgecinde test dosyasi yok: ${ERP1B_TEST}`],
+    ['ERP-1b gölge betiği pull_request süzgecinden çıkar', (s) => s.replace(`      - '${ERP1B_BAGIMLILIKLARI[0]}'\n`, ''), `pull_request yol suzgecinde ERP-1b bagimliligi yok: ${ERP1B_BAGIMLILIKLARI[0]}`],
+    ['ERP-1b gölge betiği push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(ERP1B_BAGIMLILIKLARI[0] ?? '')}'\\n`), '$1'), `push yol suzgecinde ERP-1b bagimliligi yok: ${ERP1B_BAGIMLILIKLARI[0]}`],
+    ['ERP-1b 1b-1 geri alma dosyası pull_request süzgecinden çıkar', (s) => s.replace(`      - '${ERP1B_BAGIMLILIKLARI[1]}'\n`, ''), `pull_request yol suzgecinde ERP-1b bagimliligi yok: ${ERP1B_BAGIMLILIKLARI[1]}`],
+    ['ERP-1b 1b-2 geri alma dosyası push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(ERP1B_BAGIMLILIKLARI[2] ?? '')}'\\n`), '$1'), `push yol suzgecinde ERP-1b bagimliligi yok: ${ERP1B_BAGIMLILIKLARI[2]}`],
+    ['ERP-1b adımı || true ile sessizleşir', (s) => s.replace(`vitest run ${ERP1B_TEST}`, `vitest run ${ERP1B_TEST} || true`), 'cikis kodu yutuluyor'],
   ]
   for (const [ad, boz, beklenen] of SABOTAJLAR) {
     it(`SABOTAJ: ${ad} → kırmızı`, () => {

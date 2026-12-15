@@ -1,6 +1,6 @@
 # RLS Yetki Kararı Cetveli — bir politika "bu kullanıcı yönetici mi" sorusunu nereden okur
 
-**Sürüm 1.0 · 2026-09-14 · Şerit: ALTYAPI · Kaynak: REC-322 (REC-321 adım 1 ölçümünden çıktı)**
+**Sürüm 1.1 · 2026-09-14 (§10 eklendi 2026-12-15) · Şerit: ALTYAPI · Kaynak: REC-322 (REC-321 adım 1 ölçümünden çıktı); §10: ALT-307**
 
 Bu cetvel tek bir soruya cevap verir: **bir RLS politikası ya da yetki yardımcısı,
 uygulama rolünü (admin / moderator / user) hangi JWT talebinden okur.** Cetvel
@@ -266,3 +266,36 @@ bir `GRANT` ya da `CREATE OR REPLACE` ile ACL sıfırlanırsa kapı gövdede yok
 
 ⚠Bu bölüm **ölçüm ve hüküm**dür; hiçbir fonksiyon değiştirilmedi. Değişiklik gerektiren seçenekler (C ve üç fonksiyonun
 rol listesi/kiracı süzgeci) migration olduğundan kural 13 ve karar sahibi Recep/ADMIN'dir.
+
+## 10 · RPC HATA KODLARI — istemcinin ayırt edebileceği yedi SQLSTATE (ALT-307 ERP-1b, 2026-12-15)
+
+**Cetvel sahibi: ALTYAPI.** Yetki kapısı olan DEFINER RPC'ler (ERP-1b: `cari_finans_*`, `cari_banka_*`, `cari_teminat_*`, `cari_blokaj_mi`,
+`cari_risk_ozet_oku`, `cari_kimlik_oku`; kaynak: `supabase/migrations/20261215130000_erp1b_cari_proje_yer.sql`) hata iletisini değil
+**SQLSTATE'i** sözleşme sayar: istemci kodu iletiye bakmaz, kodla dallanır. Yeni bir ERP RPC'si bu tablodaki anlamların dışında bir
+anlam yüklemeden önce tabloya satır eklenir (aynı SQLSTATE'e ikinci bir anlam yüklemek aşağıdaki 40001 çakışmasının sebebidir).
+
+**RPC içindeki denetim sırası (her RPC aynı sırayı izler):** kiracı çözülür (42501) → kapı (42501) → argüman, önce zorunlu NULL (22004)
+sonra değer (22023) → veri (P0002 ya da 40001). Kapı argümandan ÖNCE olduğu için yetkisiz çağıran, argüman hatasından kuralın
+varlığını öğrenemez.
+
+| SQLSTATE | Anlam | Kim fırlatır | İstemcinin yapması gereken |
+|---|---|---|---|
+| `42501` | Yetki yok ya da kiracı çözülemedi (oturumsuz, kiracısız, modül/eylem yetkisi eksik, yabancı kiracı) | Her RPC'nin ilk iki adımı; ağaç tetiği kiracı kapısı | "Yetkiniz yok" iletisi; yeniden denemez, yetki kararı değişmeden sonuç değişmez |
+| `22023` | Geçersiz argüman DEĞERİ (negatif vade, tanımsız ödeme türü, aralık dışı limit, boş ya da çok uzun metin, geçersiz IBAN) | RPC içi doğrulama (CHECK'in aynası; ihlal veritabanı günlüğüne satır dökmeden bu kodla döner) | Alan hatası olarak gösterir; kullanıcı değeri düzeltir |
+| `22004` | Zorunlu argüman NULL (`p_beklenen`, `p_blokaj`, `p_cari_id`...) | RPC içi doğrulama | Programlama hatasıdır (form zorunlu alanı vermemiş): kullanıcıya genel hata gösterilir, hata günlüğüne yazılır |
+| `P0002` | Yazma ya da silme hedefi bu kiracıda YOK (olmayan kimlik ile başka kiracının kimliği AYNI kodu alır; varlık sızdırılmaz) | Yazma ve silme RPC'leri | "Kayıt bulunamadı"; listeyi yeniler. **Okuma RPC'leri bu kodu fırlatmaz:** yabancı ya da olmayan kimlik okumada 0 satır, `cari_blokaj_mi`'de NULL döner |
+| `40001` | İyimser kilit: `p_beklenen` (milisaniyeye kırpılmış `updated_at`) satırın güncel değeriyle uyuşmuyor, yani aynı kayıt arada değişti | Finans, banka ve teminat yazma RPC'leri (`for update` satır kilidiyle) | Kaydı **yeniden okur**, kullanıcıya "başkası değiştirdi" der; otomatik tekrar YOK (tekrar, başkasının yazısını ezerdi) |
+| `23505` | Tekillik ihlali: kayıt kodu kopyası, `cari.kullanici_id` kiracıda ikinci cari, birincil banka ya da yetkili yarışı | Tablo kısıtı (RPC çevirmez) | Yeniden okuyup dener (RPC çevirmez) |
+| `23514` | CHECK ya da tetik kuralı: kod değiştirilemez, kod 9 haneyi aştı, cari/yer ağacında döngü, proje `kazanildi` durumundan çıkış, bağlı kullanıcı bu kiracıda değil | Tetikler (`erp_kod_tetigi`, `erp_agac_dongu_kapisi`, `erp_proje_durum_tetigi`, `erp_kullanici_kiraci_kapisi`) ve CHECK'ler | Kuralı ileti metnine bakmadan kullanıcıya "bu işlem kurala aykırı" olarak gösterir; ileti yalnız Sentry içindir |
+
+**⚠40001 ÇAKIŞMASI (açık yazılır):** `maliyet_yenile` (`denetim-izi-standard.md` "Yarım yenileme yok" satırı) AYNI SQLSTATE'i başka anlamda
+kullanır: "yazılan satır sayısı beklenenden az, TÜM parti geri alındı". İki anlam bugün **hangi RPC çağrıldığına göre** ayrışır, ileti metnine
+göre değil: `maliyet_yenile`'de 40001 = parti geri alındı (hiçbir satır yazılmadı); cari yazmalarında 40001 = belirteç bayat, önce yeniden
+oku, aynı yükü körlemesine tekrarlama. İki anlam tek bir ortak yakalayıcıda birleştirilmez; istemci hata ayıklayıcısı RPC adıyla dallanır.
+Üçüncü bir 40001 anlamı gerekirse önce bu çakışma çözülür (ör. cari yazmalarına özel bir kod, yeni bir kod yükleme = bu tablonun güncellenmesi).
+
+**Kapsam dışı (adıyla):** (1) `P0001` migration zamanı nöbetçisinin kodudur (`erp1b guard: ...`); istemci hiç görmez. (2) Tablo yolundaki
+`23503` (bileşik FK) ve `23502` (NOT NULL) istemci yazma yolunun hatalarıdır, RPC sözleşmesi değil. (3) Bu tablo yalnız ERP-1b RPC'lerini
+ve `maliyet_yenile` çakışmasını ölçer; diğer RPC'lerin (`katalog_yukle`, `submit_contact_message` vb.) kod kümesi bu cetvele KARIŞTIRILMADI.
+(4) Tablonun doğruluk ölçüsü gölge betiğidir (`scripts/db/checks/erp1b_cari_proje.sql`, "HATA <sqlstate>" kolları); bu bölüm metindir, çalıştırılan
+şey betiktir.
