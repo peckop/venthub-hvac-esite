@@ -36,8 +36,10 @@ name: Gercek Postgres davranis testleri — siparis monoton tetigi + yetki (Y4/Y
 #
 # INV-ERP1B-PG-1 (ALT-307 · ERP-1b): besinci adim ayni servisi kullanir. M1a (ERP-1a) uzerine ERP-1b'nin iki migration'ini (cari, cari_finans, cari_yetkili,
 # cari_adres, cari_banka, cari_teminat, yer, proje, proje_yer + 21 fonksiyon; anonymize_user_personal_data govde eki) OLDUGU GIBI uygular,
-# scripts/db/checks/erp1b_cari_proje.sql golge betigini kosar ("IHLAL 0", 386 kol), migration'larin ikinci uygulamasini, iki geri alma dosyasini,
+# scripts/db/checks/erp1b_cari_proje.sql golge betigini kosar ("IHLAL 0"), migration'larin ikinci uygulamasini, geri alma dosyalarini,
 # iki baglantili kollari (advisory kilit, kiraci kapisi, iyimser kilit) ve bilerek bozulmus kopyalarin kirmizi verdigini olcer.
+# ALT-311 (finans tablolarinda denetim izi gizli kip): ayni test ucuncu migration'i (20261215150000_alt311_finans_denetim_gizle.sql), onun geri
+# alma dosyasini (geri3), gizli kip davranisini (K17 kollari), denetim_izi_yaz'in eski govdeyle diferansiyel esligini ve on-guard reddini de olcer.
 # Test: src/__tests__/conformance/erp1b-cari-proje-pg.test.ts
 #
 # Sir YOK: servis yalniz bu isin icinde yasar, prod'a baglanmaz. Parola koşucuya ozel ve gecicidir.
@@ -58,6 +60,7 @@ on:
       - 'scripts/db/checks/erp1b_cari_proje.sql'
       - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
       - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
+      - 'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
@@ -76,6 +79,7 @@ on:
       - 'scripts/db/checks/erp1b_cari_proje.sql'
       - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
       - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
+      - 'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
