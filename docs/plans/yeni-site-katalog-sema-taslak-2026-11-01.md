@@ -50,7 +50,7 @@ Plan ajanı, 1 Kasım ~18:25. Kaynak: Venthub New veri dosyaları (yerel önizle
 | uygulama_alani, uygulama_kumesi, uygulama_bolumu, uygulama_bolum_kalemi, katalog_aile_uygulama, uygulama_mahal, uygulama_mahal_parca | Uygulama alanları, bölümler, mahaller | uygulama-alani.json yapısı | kalem aile_id o kategoride olmalı |
 | icerik_yazi, icerik_yazi_aile | Rehber/blog | kod, tur, raf, slug/baslik/ozet tr/en, govde/sss/vurgu jsonb, kaynaklar[], yayin_tarihi, okuma_dk | jsonb dizi CHECK |
 | icerik_yasal | Yasal metinler | kod (9 anahtar), baslik/govde tr/en, surum, yururluk | onay kaydı sürüme bağlı |
-| vitrin_ayari | Kiracı başına tek satır | garanti_yil, stok_gosterimi (sor/goster/gizle), sirket jsonb, yasal_deger jsonb, satis_kipi | garanti 0-10 |
+| vitrin_ayari | Kiracı başına tek satır | garanti_yil, stok_gosterimi (sor/goster/gizle), sirket jsonb, yasal_deger jsonb, satis_kipi, sosyal jsonb (KTL-151: yalnız instagram ve linkedin, https) | garanti 0-10; sosyal değerleri https |
 
 Kapsam dışı: il listesi (kod sabiti), birim.json, urun-secici.json, mutfak-havalandirma-dw172.json (kodda kalır; dal kimlikleri yayın testiyle katalog_kategori.kod'a karşı denetlenir).
 
