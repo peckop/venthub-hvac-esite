@@ -59,11 +59,13 @@ alter table public.vitrin_ayari add column if not exists sosyal jsonb not null d
 
 alter table public.vitrin_ayari drop constraint if exists vitrin_ayari_sosyal_nesne_ck;
 alter table public.vitrin_ayari add constraint vitrin_ayari_sosyal_nesne_ck
-  check (jsonb_typeof(sosyal) = 'object' and (sosyal - 'instagram' - 'linkedin') = '{}'::jsonb);
+  check (jsonb_typeof(sosyal) = 'object' and (sosyal - 'instagram' - 'linkedin') = '{}'::jsonb) not valid;
+alter table public.vitrin_ayari validate constraint vitrin_ayari_sosyal_nesne_ck;
 
 alter table public.vitrin_ayari drop constraint if exists vitrin_ayari_sosyal_https_ck;
 alter table public.vitrin_ayari add constraint vitrin_ayari_sosyal_https_ck
-  check (not jsonb_path_exists(sosyal, 'strict $.* ? (@.type() != "string" || !(@ like_regex "^https://[^/@?#[:space:][:cntrl:]]+([/?#][^[:space:][:cntrl:]]*)?$"))'));
+  check (not jsonb_path_exists(sosyal, 'strict $.* ? (@.type() != "string" || !(@ like_regex "^https://[^/@?#[:space:][:cntrl:]]+([/?#][^[:space:][:cntrl:]]*)?$"))')) not valid;
+alter table public.vitrin_ayari validate constraint vitrin_ayari_sosyal_https_ck;
 
 comment on column public.vitrin_ayari.sosyal is 'Sosyal hesap bağlantıları (KTL-151): yalnız instagram ve linkedin anahtarı; her değer küçük harfli https:// ile başlar, kullanıcı:parola@ biçimi yok (CHECK). Anon okuyabilir (kolon düzeyi SELECT); yazıcı panel (Mağaza > Site bilgileri).';
 

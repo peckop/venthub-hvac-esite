@@ -95,7 +95,7 @@ const URL_ = (process.env.VENTHUB_TEST_PG_URL ?? '').trim()
 
 describe.skipIf(!URL_)('INV-KTL151-SOSYAL-1 · CHECK davranışı gerçek Postgres\'te (geçici tablo)', () => {
   const ifade = (ad: string): string => {
-    const m = new RegExp(`add constraint ${ad}\\s+check \\((.*?)\\);\\n`, 's').exec(MIG)
+    const m = new RegExp(`add constraint ${ad}\\s+check \\((.*?)\\) not valid;\\n`, 's').exec(MIG)
     if (!m) throw new Error(`kısıt bulunamadı: ${ad}`)
     return m[1]
   }
