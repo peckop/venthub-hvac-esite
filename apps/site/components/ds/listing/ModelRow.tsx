@@ -37,6 +37,8 @@ export interface ModelRowUrun {
   /** Görsel modelin değil serinin (urun.gs): "Seri görseli" yazılır (11-21). */
   seriGorseli?: boolean;
   fiyat?: number | null;
+  /** Satırın kendi teklif gerekçesi, ör. "Stokta yok, teklif isteyin". Fiyatsız satış satırında varsayılan "fiyat için teklif" metninin yerine yazılır; yoksa davranış değişmez. */
+  teklifNot?: string;
 }
 export interface ModelRowSonuc {
   /** "3. hız · 28,5 dB(A)". */
@@ -163,7 +165,7 @@ export function ModelRow({ urun, kip = 'teklif', listede, karsilastirmada: karsi
             {adBlokMobil}
             {ana ? <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 'var(--bosluk-10)', maxHeight: '2.8em', overflow: 'hidden', lineHeight: 1.35, marginTop: 'var(--bosluk-2)' }}><span style={{ fontSize: 'var(--size-body-small)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-strong))' }}><b style={{ fontWeight: 700 }}>{ana.v}</b>{ana.birim ? ' ' + ana.birim : ''}</span>{oteki.map(degerYaz)}</span> : null}
             <span style={{ marginTop: 'auto', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 'var(--bosluk-8)', paddingTop: 'var(--bosluk-6)' }}>
-              <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>{showPrice ? <>{fiyatEl(17)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : satis && !secim ? <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{M('ds.fiyat-icin-teklif')}</span> : null}</span>
+              <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>{showPrice ? <>{fiyatEl(17)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : satis && !secim ? <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{urun.teklifNot || M('ds.fiyat-icin-teklif')}</span> : null}</span>
               {eylemler}
             </span>
           </span>
@@ -180,7 +182,7 @@ export function ModelRow({ urun, kip = 'teklif', listede, karsilastirmada: karsi
         {ikiKat ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-6) var(--bosluk-10)', paddingLeft: 'var(--bosluk-6)', paddingTop: 'var(--bosluk-6)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-row))', minWidth: 0 }}>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 'var(--bosluk-6)' }}>
-              {showPrice ? <>{fiyatEl(17)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : bilgi ? null : <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{M('ds.fiyat-icin-teklif')}</span>}
+              {showPrice ? <>{fiyatEl(17)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : bilgi ? null : <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{urun.teklifNot || M('ds.fiyat-icin-teklif')}</span>}
             </span>
             {React.cloneElement(eylemler, { style: { ...eylemler.props.style, flex: '0 1 auto', minWidth: 0, flexWrap: 'wrap', justifyContent: 'flex-end', marginLeft: 'auto' } }) /* 11-28 TSR-85 (Recep: kart yana çekiliyor, Karşılaştır yarım): iki düğme 390'da satırı 422 px'e itiyordu; sığmazsa alt alta */}
           </div>
@@ -193,7 +195,7 @@ export function ModelRow({ urun, kip = 'teklif', listede, karsilastirmada: karsi
       {fotoEl}
       {adBlok}
       {degerler.map(degerYaz)}
-      {secim || bilgi ? null : <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 'var(--cizgi-ince)' }}>{showPrice ? <>{fiyatEl(16)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : satis ? <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', textAlign: 'right' }}>{M('ds.fiyat-icin-teklif')}</span> : null}</span>}
+      {secim || bilgi ? null : <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 'var(--cizgi-ince)' }}>{showPrice ? <>{fiyatEl(16)}<span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></> : satis ? <span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', textAlign: 'right' }}>{urun.teklifNot || M('ds.fiyat-icin-teklif')}</span> : null}</span>}
       <span style={{ display: 'flex', justifyContent: 'flex-end' }}>{eylemler}</span>
     </div>
   );

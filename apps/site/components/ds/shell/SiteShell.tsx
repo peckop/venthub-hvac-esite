@@ -25,6 +25,7 @@ import type { MegaMenuTur } from './MegaMenu';
 import type { VhPencere } from './vh-global';
 import { basaKaydir } from '../navigation/basaKaydir';
 import { MobileBuyBar, type MobileBuyBarProps } from '../product/MobileBuyBar';
+import { guvenliAdres } from '../listing/guvenliAdres';
 
 type Metin = Record<string, string | null>;
 type MouseOlay = (e: React.MouseEvent) => void;
@@ -36,6 +37,8 @@ type Tost = TostIstek & { k: number };
 /** Beni arayın (geri arama talebi) paneli durumu. */
 interface GeriArama { tel: string; zaman: string; bitti: boolean; hata?: boolean }
 /** Alt bilgi bağlantısı. */
+/** Kiracının sosyal bağlantısı (Mağaza ayarları › Instagram, LinkedIn): `k` kısa anahtar (data-sosyal), `ad` görünen ad. */
+export interface SosyalBaglanti { k: string; ad: string; href: string }
 interface AltBaglanti { ad: string; href?: string; onClick?: (e?: { preventDefault?: () => void }) => void }
 /** Telefonla devam et (VHKatalog.esle) taşıyıcısı: önizlemede aynı tarayıcı, canlıda Supabase Realtime kanalı. vh-global.ts'te esle işlev olarak tipli; kabuk nesne olarak kullanır, bu yüzden çalışma anı denetimiyle daraltılır. */
 interface Eslesme {
@@ -132,6 +135,8 @@ export interface SiteShellProps {
   /** Marka işareti (mobil alt çubuk Ana sayfa simgesi). */
   logoIsaret?: string;
   logoHref?: string;
+  /** Masaüstü alt bilgide yasal satırın altına yeni sekmede açılan sosyal bağlantılar. Boşsa hiçbir şey çizilmez; yalnız http ve https adresli öğe çizilir (diğeri atlanır). Mobilde alt bilgi çizilmediği için etkisizdir. */
+  sosyal?: SosyalBaglanti[];
   /** Header arama öğesi (masaüstü; verilmezse yerleşik kutu). */
   arama?: React.ReactNode;
   /** Header araması: SearchBox props olduğu gibi. Verilirse aramaKur/arama/aramaMobil yok sayılır. (d.ts: Record<string, unknown>; SearchBoxProps'a daraltıldı.) */
@@ -195,7 +200,7 @@ function BasaDon({ metin }: { metin?: Metin }) {
   return <button type="button" data-vh-basa-don="" aria-label={ad} title={ad} tabIndex={on ? 0 : -1} aria-hidden={on ? undefined : 'true'} onClick={(e) => basaKaydir(e.currentTarget)} style={{ position: 'fixed', right: 'var(--bosluk-24)', bottom: 'var(--bosluk-24)', zIndex: 40, width: 'var(--hedef-48, 48px)', height: 'var(--hedef-48, 48px)', borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', boxShadow: 'var(--golge-yuzen)', color: 'hsl(var(--primary-navy))', fontSize: 'var(--size-h4, 20px)', cursor: 'pointer', opacity: on ? 1 : 0, transform: on ? 'none' : 'translateY(8px)', pointerEvents: on ? 'auto' : 'none', transition: 'opacity var(--hareket-normal, 250ms) var(--hareket-egri), transform var(--hareket-normal, 250ms) var(--hareket-egri)' }}><span aria-hidden="true">↑</span></button>;
 }
 
-export function SiteShell({ firma, kiyasGizle = false, listeTepsi = false, agacYer, bayiBasvuru = false, kullanici, duyuru, aramaKutu = false, oturumVar, hesapPanel, yasalPanel, iletisim, kiyas, manifest, children, serit, liste, metin, dil = 'TR', kip = 'teklif', sayac, mobil = false, logoAcik, logoKoyu, logoIsaret, logoHref, arama, aramaProps, aramaKur, gruplar = [], agac, sonBakilan, sonTemizle, anaHref, ikonKok, bulunulanGrup, onGit, onDil, altSekme = 'urunler', satinAl, yuzen, gizlenir = true, onizleme = false, style }: SiteShellProps) {
+export function SiteShell({ firma, kiyasGizle = false, listeTepsi = false, agacYer, bayiBasvuru = false, kullanici, duyuru, aramaKutu = false, oturumVar, hesapPanel, yasalPanel, iletisim, kiyas, manifest, children, serit, liste, metin, dil = 'TR', kip = 'teklif', sayac, mobil = false, logoAcik, logoKoyu, logoIsaret, logoHref, sosyal = [], arama, aramaProps, aramaKur, gruplar = [], agac, sonBakilan, sonTemizle, anaHref, ikonKok, bulunulanGrup, onGit, onDil, altSekme = 'urunler', satinAl, yuzen, gizlenir = true, onizleme = false, style }: SiteShellProps) {
   const SAFB_GoruntuBaglam = SAFB(GoruntuBaglam); const SAFB_BaslikBaglam = SAFB(BaslikBaglam); const SAFB_OlcuBaglam = SAFB(OlcuBaglam); const SAFB_OnizlemeBaglam = SAFB(OnizlemeBaglam); const SAFB_ListeBaglam = SAFB(ListeBaglam); const SAFB_ToastBaglam = SAFB(ToastBaglam); const SAFB_SecimBaglam = SAFB(SecimBaglam); const SAFB_KiyasBaglam = SAFB(KiyasBaglam); const SAFB_FiltreBaglam = SAFB(FiltreBaglam);
   const M = React.useCallback((k: string, v?: Record<string, string | number>): string => { let x = metin && metin[k]; if (x == null) return (metin && Object.keys(metin).length ? '\u27E6' + k + '\u27E7' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const z in v) x = String(x).split('{' + z + '}').join(String(v[z])); return x; }, [metin]);
   const DL = String(dil).toUpperCase() as 'TR' | 'EN';
@@ -322,6 +327,7 @@ export function SiteShell({ firma, kiyasGizle = false, listeTepsi = false, agacY
   const lnk: React.CSSProperties = { position: 'relative', minHeight: 'var(--rozet-boy-genis)', display: 'flex', alignItems: 'center', padding: '2px 0', boxSizing: 'border-box', lineHeight: 1.35, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-on-dark-muted))', textDecoration: 'none' };
   const dilEl = <span role="group" aria-label={M('f.dil')} style={{ display: 'flex', gap: 'var(--bosluk-4)', marginLeft: mobil ? 0 : '-6px' }}>{(['TR', 'EN'] as const).map((d) => <button key={d} type="button" onClick={onDil ? () => onDil(d) : undefined} aria-pressed={d === DL} style={{ minWidth: 'var(--hedef-min)', minHeight: 'var(--hedef-min)', padding: '0 var(--bosluk-6)', border: 0, borderBottom: 'var(--cizgi-ince) solid ' + (d === DL ? 'hsl(var(--text-on-dark))' : 'transparent'), background: 'transparent', fontFamily: 'var(--font-mono)', fontSize: 'var(--size-caption)', fontWeight: 600, letterSpacing: '0.06em', color: d === DL ? 'hsl(var(--text-on-dark))' : 'hsl(var(--text-on-dark-muted))', cursor: 'pointer' }}>{d}</button>)}</span>;
   const telif = <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-on-dark-muted))', whiteSpace: 'nowrap' }}>{M('f.telif')}</span>;
+  const sosyalL = (Array.isArray(sosyal) ? sosyal : []).flatMap((x) => { const h = x && typeof x.href === 'string' ? guvenliAdres(x.href) : undefined; return h && /^https?:\/\//i.test(h.trim()) ? [{ ...x, href: h.trim() }] : []; }); /* yalnız http ve https: göreli, //host, mailto, tel ve tehlikeli şema atlanır */
   const destek = sutunlar[2]!.l, yasalL = yasal.map(([k, id]) => ({ ad: M(k), onClick: git('metin', id) }));
   /* Mobil alt bilgi (DESIGN-MENU paket-B Alt Bilgi): logo, açıklama ve ürün sütunları yok (ürünler alt sekme çubuğunda). İki sütun bağlantı: Soru sor · SSS · yasal · Çerez tercihleri · Nasıl teklif alınır; altta telif + dil. */
   const altBilgi = mobil ? (
@@ -350,6 +356,7 @@ export function SiteShell({ firma, kiyasGizle = false, listeTepsi = false, agacY
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 var(--bosluk-20)', flex: '1 1 auto', minWidth: 0 }}>{yasalL.map((x, j) => <a key={j} href="#" onClick={x.onClick} style={{ ...lnk, position: 'relative', padding: 0, fontSize: 'var(--size-caption)', whiteSpace: 'nowrap' }}>{hedef}{x.ad}</a>) /* 11-10 dar ölçüm: yasal satırı 32 px, basma alanı 44 görünmez katmanla */}</div>
         {telif}
       </div>
+      {sosyalL.length ? <nav data-ds-sosyal="" aria-label={M('ds.sosyal')} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8) var(--bosluk-24)', fontSize: 'var(--size-body-small)' }}>{sosyalL.map((x) => <a key={x.k + x.href} href={x.href} target="_blank" rel="noopener noreferrer" data-sosyal={x.k} style={{ ...lnk, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{x.ad} {'\u2197'}<span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}> ({M('ds.yeni-sekme')})</span></a>)}</nav> : null /* TSR-128 (Tur 44): kiracının sosyal bağlantıları; boşsa çizilmez */}
     </>
   );
   React.useEffect(() => { const d = document.documentElement; d.setAttribute('data-yuz', 'site'); return () => d.removeAttribute('data-yuz'); }, []); /* 11-20 OPS ek3 10/8: site yüzü işareti; 44 px basma alanı kuralı masaüstü sitede de (tokens/taban.css) */

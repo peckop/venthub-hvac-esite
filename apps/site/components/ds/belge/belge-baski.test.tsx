@@ -5,8 +5,10 @@ import { resolve } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { BelgeBaslik } from './BelgeKabugu'
+import { FiyatListesi } from './FiyatListesi'
 import { belgeM } from './metin'
 import { KalemTablosu } from './parcalar'
+import { Proforma } from './Proforma'
 import { TeklifV4, type TeklifV4Veri } from './TeklifV4'
 import { KALEMLER, METIN, SATICI } from './ornek.fikstur'
 
@@ -70,6 +72,37 @@ describe('akan belge sütunları', () => {
     expect(s).toMatch(/\.vh-bc-toplam-kutu \{[^}]*min-width: 300px/)
     // Yazıyla toplam bitişik tek sözcüktür; kırılamazsa e-faturada tablo kâğıdın dışına taşar.
     expect(s).toMatch(/\.vh-bc-toplam-sol \{[^}]*overflow-wrap: anywhere/)
+  })
+})
+
+describe('fiyat listesi uzun kod (TSR-128)', () => {
+  const KOD = 'ORNKNLFANSANTRIFUJYUKSEKBASINCEC400V3PH50HZ'
+  const LISTE = { satici: SATICI, tarih: '2026-09-12', para: 'TRY', alici: { unvan: 'Örnek Alıcı' }, satirlar: [{ grup: 'G', tur: 'T', seri: 'S1', kod: KOD, ad: 'Fan', listeFiyati: 100, bayiFiyati: 70 }] }
+
+  it('kod ve ad sütunu yalnız fiyat listesinde sarar: kod hücresi vh-bc-kod-sar (vh-bc-kod değil), ad hücresi vh-bc-ad-sar', () => {
+    const { container } = render(<FiyatListesi veri={LISTE as never} metin={METIN} />)
+    const hucreler = [...[...container.querySelectorAll('tbody td')].find((td) => td.textContent === KOD)!.parentElement!.querySelectorAll('td')]
+    expect(hucreler[0]!.className).toContain('vh-bc-kod-sar')
+    expect(hucreler[0]!.className).not.toMatch(/(^|\s)vh-bc-kod(\s|$)/)
+    expect(hucreler[0]!.textContent).toBe(KOD)
+    expect(hucreler[1]!.className).toContain('vh-bc-ad-sar')
+  })
+
+  it('başka belgelerin kod sütunu bölünmez kalır (vh-bc-kod, nowrap kuralı yerinde)', () => {
+    const { container } = render(<Proforma veri={{ satici: SATICI, alici: { unvan: 'Örnek Alıcı' }, no: 'P1', siparisNo: 'S1', tarih: '2026-09-12', para: 'TRY', kalemler: KALEMLER } as never} metin={METIN} />)
+    expect(container.querySelector('td.vh-bc-kod')).not.toBeNull()
+    expect(container.querySelector('td.vh-bc-kod-sar')).toBeNull()
+    expect(css('belge-cikti.css')).toMatch(/td\.vh-bc-kod \{[^}]*white-space: nowrap;/)
+  })
+
+  it('CSS: kod-sar hücresi satıra bölünür, uzun tek parça kodu kırar; kısa kod tireden bölünmesin diye en az 16ch; ad hücresi uzun sözcükte kırılır', () => {
+    const s = css('belge-cikti.css')
+    const kod = /td\.vh-bc-kod-sar \{([^}]*)\}/.exec(s)?.[1] ?? ''
+    expect(kod).toMatch(/white-space:\s*normal;/)
+    expect(kod).toMatch(/overflow-wrap:\s*anywhere;/)
+    expect(kod).toMatch(/word-break:\s*break-word;/)
+    expect(kod).toMatch(/min-width:\s*16ch;/)
+    expect(s).toMatch(/td\.vh-bc-ad-sar \{[^}]*overflow-wrap:\s*anywhere;/)
   })
 })
 
