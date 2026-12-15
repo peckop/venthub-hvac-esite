@@ -35,6 +35,14 @@ describe('INV-KANCA-UNOPIM-ONAY-1 · kalıp', () => {
     expect(k.yazimOnayi('UnoPIM sürümü 3.1.3, ölçüm bitti')).toBe('')
   })
 
+  it('pekiştirici "sorun yok" onayı aklamaz; çekim ve sözcük sırası boşlukları kapalı', () => {
+    for (const s of ['UnoPIM’e yaz, sorun yok.', 'UnoPIM yazmayı onayladım', 'UnoPIM yazma onayı verildi', 'UnoPIM yazım izni var', 'Uygula UnoPIM 720 ad', 'UnoPIM güncellemeyi onaylıyorum']) {
+      expect(k.yazimOnayi(s.replace('’', "'")), s).not.toBe('')
+    }
+    expect(k.yazimOnayi('UnoPIM yazım onayı verme, önce sor')).toBe('')
+    expect(k.yazimOnayi('UnoPIM yazılabilir mi?')).toBe('')
+  })
+
   it('UnoPIM onay kalıbından çok uzaktaysa yakalanmaz', () => {
     expect(k.yazimOnayi(`UnoPIM ölçümü bitti. ${'x '.repeat(100)} karta yazın.`)).toBe('')
   })
@@ -71,6 +79,12 @@ describe('INV-KANCA-UNOPIM-ONAY-1 · karar', () => {
     }
   })
 
+  it('Recep’in gerçek onayı isim kullanımı yüzünden durmaz', () => {
+    for (const soz of ['evet unopim yazma işlemini onaylıyorum', 'evet, markalama KTL-153 onay', 'unopim yazabilirsin']) {
+      expect(k.degerlendir(girdi(MESAJ), [{ ts: dkOnce(5), soz, no: '' }], SIMDI), soz).toBeNull()
+    }
+  })
+
   it('başka araç ve metin olmayan mesaj geçer', () => {
     expect(k.degerlendir({ tool_name: 'Bash', tool_input: { message: MESAJ } }, [], SIMDI)).toBeNull()
     expect(k.degerlendir({ tool_name: 'SendMessage', tool_input: { message: { x: 1 } } }, [], SIMDI)).toBeNull()
@@ -91,6 +105,10 @@ describe('INV-KANCA-UNOPIM-ONAY-1 · gerçek süreç', () => {
     expect(red.status).toBe(0)
     expect(JSON.parse(red.stdout).hookSpecificOutput.permissionDecision).toBe('deny')
 
+    // destekli defter kolu: gerçek dosyada son 30 dk içinde olumlu söz varsa sessiz geçer (kayitlariOku → [] sabotajını yakalar)
+    fs.writeFileSync(defter, JSON.stringify({ ts: new Date(Date.now() - 60000).toISOString(), sid: '7c1f9a52-3b8e-4d60-a1f4-2e9b5c8d0a37', rol: 'OPS', soz: 'unopim yazımı tamam, evet', no: '' }) + '\n')
+    expect(kos(girdi(MESAJ), ops).stdout).toBe('')
+    fs.writeFileSync(defter, '')
     expect(kos(girdi(MESAJ), { ...ops, VENTHUB_UNOPIM_KAPI_KAPAT: '1' }).stdout).toBe('')
     expect(kos(girdi(MESAJ), { ...ops, VENTHUB_PENCERE_AGENT: 'katalog-pencere' }).stdout).toBe('')
     expect(kos(girdi(MESAJ), { ...ops, VENTHUB_RECEP_DEFTER: path.join(dizin, 'yok.jsonl') }).stdout).toBe('')

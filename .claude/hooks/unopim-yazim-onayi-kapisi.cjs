@@ -27,19 +27,23 @@ const PENCERE = 30 * 60 * 1000
 const YAKIN = 120
 const OLUMLU = new Set(['evet', 'kabul', 'onay', 'olur', 'tamam'])
 // Katlanmış (ASCII, küçük harf) metinde yazım onayı kalıpları.
+const YAZIM = '(?:yazim\\w*|yazma\\w*|yazil\\w*|guncelle\\w*|uygula\\w*)'
+const ONAY = '(?:onay\\w*|izn?i\\w*|izin\\w*|serbest\\w*|tamam\\w*)'
 const ONAY_KALIPLARI = [
   /--uygula\b/g,
-  /yazim\w*\s+(?:onay|izin|serbest|tamam)\w*/g,
-  /(?:onay|izin|serbest)\w*\s+(?:\w+\s+){0,3}yazim\w*/g,
-  /\b(?:yazabilirsin|yazabilirsiniz|yazilabilir|yazilsin|yazin|yazdir\w*)\b/g,
+  new RegExp(YAZIM + '\\s+(?:\\w+\\s+){0,2}' + ONAY, 'g'),
+  new RegExp(ONAY + '\\s+(?:\\w+\\s+){0,3}' + YAZIM, 'g'),
+  /\b(?:yazabilirsin|yazabilirsiniz|yazilabilir|yazilsin|yazin|yazdir\w*|uygulayabilirsin|uygula)\b/g,
   /\bunopim\W{0,4}\w{0,3}\s+(?:\w+\s+){0,2}yaz\b/g,
 ]
-const OLUMSUZ = /\b(?:yok|degil|yasak|olmaz|verme\w*)\b/
+const OLUMSUZ = /\b(?:yok|degil|yasak|olmaz|verme\w*|bekle\w*|alinmadi|sor(?:uyorum|ulmal\w*|ulacak|un)?|durdur\w*)\b|\?/
+// "sorun yok", "engel yok", "yasak degil" onayı pekiştirir; olumsuz sayılmaz.
+const PEKISTIRICI = /\b(?:sorun|engel|mahzur|sakinca|problem|risk)\s+yok\b|\byasak\s+degil\b/g
 // Yalnız bayrak muaf eder; doğal dilde "geri al" geçmesi başka bir yazım onayını aklamaz (güvenlik taraması).
 const GERI_AL = /--geri-al\b/
 // Yalnız açık onay sözcükleri; "yaz"/"uygula" gövdesi onay sayılmaz ("yazma" ile karışır). Olumsuzlama kümesi geniştir.
-const SOZ_OLUMLU = /\b(?:evet|tamam|onay\w*|olur|kabul|serbest)\b/
-const SOZ_OLUMSUZ = /\b(?:hayir|ret|reddet\w*|yok|degil|yasak|olmaz|dokunma\w*|yazma\w*|yapma\w*|verme\w*|durdur\w*|iptal|bekle\w*|\w{2,}(?:ma|me)(?:yin|yiniz|sin|yacak|yacagiz|z)?)\b/
+const SOZ_OLUMLU = /\b(?:evet|tamam|onay\w*|olur|kabul|serbest|yazabilirsin\w*|yazilabilir)\b/
+const SOZ_OLUMSUZ = /\b(?:hayir|ret|reddet\w*|yok|degil|yasak|olmaz|dokunma\w*|yapma\w*|verme\w*|durdur\w*|iptal|bekle\w*|yazma(?:yin|yiniz|sin|yacak|yacagiz|dan)|yazma(?!\s+(?:islem|onay|izn?i|yetki|is)))\b/
 
 function katla(m) {
   return require(path.join(__dirname, '..', '..', 'scripts', 'board', 'pencere-adlari.cjs')).katla(String(m || '')).toLowerCase()
@@ -59,7 +63,7 @@ function yazimOnayi(mesaj) {
   for (const k of konumlar) {
     const yakin = m.slice(Math.max(0, k.bas - YAKIN), k.bit + YAKIN)
     if (!yakin.includes('unopim')) continue
-    const cevre = m.slice(Math.max(0, k.bas - 25), k.bit + 25)
+    const cevre = m.slice(Math.max(0, k.bas - 30), k.bit + 30).replace(PEKISTIRICI, ' ')
     if (OLUMSUZ.test(cevre.replace(k.metin, ' '))) continue
     return k.metin
   }
