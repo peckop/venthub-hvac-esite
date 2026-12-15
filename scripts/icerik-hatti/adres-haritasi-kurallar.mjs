@@ -18,6 +18,9 @@
  */
 export const MODEL_DESENI = /-p-([a-z0-9][a-z0-9._-]*)\/?$/i
 
+/** KTL-152: modelin adres soneki (ayırıcı + küçük harf sku); paket üreticisi ve yükleme kapısı bunu buradan alır. */
+export const modelSoneki = (sku) => `-p-${String(sku).toLowerCase()}`
+
 export const SLUG_DESEN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 export function slugDenetle(slug, dil) {

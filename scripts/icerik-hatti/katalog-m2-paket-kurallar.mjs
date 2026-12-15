@@ -5,6 +5,8 @@
  * yükleyici bunları veritabanı kimliğine çevirir.
  */
 
+import { modelSoneki } from './adres-haritasi-kurallar.mjs'
+
 export const MEDYA = /^https:\/\/medya\.venthub\.com\.tr\/[^\s"'()<>\\]+$/
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
@@ -20,7 +22,7 @@ export const sonParca = (yol) => (bos(yol) ? null : String(yol).split('/').filte
 export const modelSlug = (yol, sku) => {
   const s = sonParca(yol)
   if (s === null) return null
-  const sonek = `-p-${String(sku).toLowerCase()}`
+  const sonek = modelSoneki(sku)
   return s.endsWith(sonek) ? s.slice(0, -sonek.length) : s
 }
 
@@ -30,7 +32,7 @@ export function slugSonekHatalari(paket) {
   for (const { tablo, satirlar } of paket) {
     if (tablo !== 'katalog_model') continue
     for (const s of satirlar) {
-      const sonek = `-p-${String(s.sku).toLowerCase()}`
+      const sonek = modelSoneki(s.sku)
       for (const alan of ['slug_tr', 'slug_en']) {
         if (typeof s[alan] === 'string' && s[alan].endsWith(sonek)) hatali.push(`${s.sku}.${alan}`)
       }

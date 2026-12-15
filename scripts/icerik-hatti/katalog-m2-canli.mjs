@@ -137,7 +137,7 @@ export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, ka
   // sonekIzni YALNIZ KTL-152 düzeltmesinin 1. adımı içindir: yayındaki satır önce taslağa çekilirken eski (sonekli) slug değişmeden taşınır,
   // çünkü yayındaki satırın slug'ı değiştirilemez (cetvel §4). 2. adımda slug soneksiz yazılır.
   const sonekli = sonekIzni ? [] : slugSonekHatalari(paket)
-  if (sonekli.length) throw new Error(`KTL-152: model slug'ı -p-<sku> ile bitemez (${sonekli.length} alan, ilk: ${sonekli.slice(0, 3).join(', ')})`)
+  if (sonekli.length) throw new Error(`KTL-152: model slug'ı adres sonekiyle (ayırıcı + sku) bitemez (${sonekli.length} alan, ilk: ${sonekli.slice(0, 3).join(', ')})`)
   const rapor = []
   const hatalar = []
   const paketteki = new Map() // tablo → paketin önceki adımlarında hatasız geçen iş anahtarları
