@@ -64,7 +64,10 @@ alter table public.vitrin_ayari validate constraint vitrin_ayari_sosyal_nesne_ck
 
 alter table public.vitrin_ayari drop constraint if exists vitrin_ayari_sosyal_https_ck;
 alter table public.vitrin_ayari add constraint vitrin_ayari_sosyal_https_ck
-  check (not jsonb_path_exists(sosyal, 'strict $.* ? (@.type() != "string" || !(@ like_regex "^https://[^/@?#[:space:][:cntrl:]]+([/?#][^[:space:][:cntrl:]]*)?$"))')) not valid;
+  check (case when jsonb_typeof(sosyal) = 'object'
+    then not jsonb_path_exists(sosyal, 'strict $.* ? (@.type() != "string" || !(@ like_regex "^https://[^/@?#[:space:][:cntrl:]]+([/?#][^[:space:][:cntrl:]]*)?$"))')
+         and sosyal::text ~ '^[ -~]*$' and sosyal::text !~ '[<>\\'']' and length(sosyal::text) <= 1000
+    else false end) not valid;
 alter table public.vitrin_ayari validate constraint vitrin_ayari_sosyal_https_ck;
 
 comment on column public.vitrin_ayari.sosyal is 'Sosyal hesap bağlantıları (KTL-151): yalnız instagram ve linkedin anahtarı; her değer küçük harfli https:// ile başlar, kullanıcı:parola@ biçimi yok (CHECK). Anon okuyabilir (kolon düzeyi SELECT); yazıcı panel (Mağaza > Site bilgileri).';
@@ -128,7 +131,9 @@ begin
     raise exception 'bekçi: sosyal kolonu anon/authenticated okuyabilmeli';
   end if;
   if has_column_privilege('anon', 'public.vitrin_ayari', 'sirket', 'select') or has_column_privilege('anon', 'public.vitrin_ayari', 'yasal_deger', 'select')
-     or has_column_privilege('anon', 'public.vitrin_ayari', 'satis_kipi', 'select') then
+     or has_column_privilege('anon', 'public.vitrin_ayari', 'satis_kipi', 'select')
+     or has_column_privilege('authenticated', 'public.vitrin_ayari', 'sirket', 'select') or has_column_privilege('authenticated', 'public.vitrin_ayari', 'yasal_deger', 'select')
+     or has_column_privilege('authenticated', 'public.vitrin_ayari', 'satis_kipi', 'select') then
     raise exception 'bekçi: iç kolonlar (sirket, yasal_deger, satis_kipi) anon için kapalı kalmalı';
   end if;
   -- fonksiyon ACL'i kapalı, INVOKER

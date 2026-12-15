@@ -12,7 +12,9 @@ import { describe, expect, it } from 'vitest'
  * Metin kapıları (veritabanı gerektirmez): damga tekliği, yalnız vitrin_ayari'na dokunma, tablo düzeyi yetki YOK (yalnız `grant select (sosyal)`), yeni gövde md5 zinciri
  * (KTL-148 gövdesi → tek dize değişir → 66a0302c…), geri alma aynı dizeyi tersine çevirir.
  * Davranış kapısı (`VENTHUB_TEST_PG_URL` varsa): migration'daki iki CHECK ifadesi OLDUĞU GİBİ geçici tabloya konur ve https, kullanıcı bilgisi, anahtar listesi, tür
- * kuralları satır satır sınanır. Tam zincir (M1 + M2 + KTL-148 + bu migration) gölge Postgres'te iki kez uygulanıp geri alındı (15 Aralık); CI bu dosyada yalnız CHECK'i ölçer.
+ * kuralları satır satır sınanır. Tam zincir (M1 + M2 + KTL-148 + bu migration) gölge Postgres'te iki kez uygulanıp geri alındı (15 Aralık).
+ * ⚠SINIR: bu davranış kolu yalnız `VENTHUB_TEST_PG_URL` varken koşar; o adres bugün yalnız `siparis-tetik-pg.yml` iş akışında tanımlı ve o iş akışı bu dosyayı koşmaz.
+ * Yani CI bu dosyanın yalnız METİN kapılarını ölçer; CHECK davranışı gölge ölçümüne (PR gövdesi) dayanır. ATLANMIŞ KOL YEŞİL DEĞİLDİR.
  */
 
 const KOK = path.resolve(__dirname, '../../..')
@@ -137,6 +139,12 @@ describe.skipIf(!URL_)('INV-KTL151-SOSYAL-1 · CHECK davranışı gerçek Postgr
         { instagram: '' },
         { instagram: 'https://insta gram.com/v' },
         { instagram: 'https://instagram.com/v\nx' },
+        { instagram: 'https://a.com/</script><script>alert(1)</script>' },
+        { instagram: 'https://a.com/x?y="z"' },
+        { instagram: "https://a.com/'x" },
+        { instagram: 'https://a.com/​x' },
+        { instagram: 'https://a.com/‮x' },
+        { instagram: `https://a.com/${'x'.repeat(1100)}` },
         { facebook: 'https://facebook.com/v' },
         { instagram: 5 },
         { instagram: null },
