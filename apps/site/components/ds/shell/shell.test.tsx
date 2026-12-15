@@ -286,6 +286,30 @@ describe('PanelShell', () => {
     expect(screen.queryByText('Gizli gövde')).toBeNull()
     expect(screen.getAllByText('Erişim yok').length).toBeGreaterThan(0)
   })
+
+  it('VE-151: 1280 → 390 → 1280 geçişinde ve erişim yok ↔ açık geçişinde kanca sırası bozulmaz (React #310 yok)', () => {
+    const hata = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const menu = [{ id: 'masa', ad: 'Masa', ana: true }]
+      const ciz = (mobil: boolean, secili: string, onizleme = false) => (
+        <PanelShell metin={{ ...METIN, 'pn.erisim-yok': 'Erişim yok' }} menu={menu} secili={secili} baslik="Masa" mobil={mobil} onizleme={onizleme}>
+          <p>Panel gövdesi</p>
+        </PanelShell>
+      )
+      const { rerender } = render(ciz(false, 'masa'))
+      expect(screen.getByText('Panel gövdesi')).toBeTruthy()
+      rerender(ciz(true, 'masa'))
+      expect(screen.getByText('Panel gövdesi')).toBeTruthy()
+      rerender(ciz(true, 'masa', true))
+      rerender(ciz(true, 'gizli'))
+      expect(screen.queryByText('Panel gövdesi')).toBeNull()
+      rerender(ciz(false, 'masa'))
+      expect(screen.getByText('Panel gövdesi')).toBeTruthy()
+      expect(hata).not.toHaveBeenCalled()
+    } finally {
+      hata.mockRestore()
+    }
+  })
 })
 
 describe('SiteShell', () => {
