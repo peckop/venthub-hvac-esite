@@ -1,12 +1,7 @@
-/**
- * Postgrest ya da ağ kaynaklı hatanın servis katmanındaki karşılığı; kod yoksa `undefined`. `details` yalnız supabase-js'in AĞ
- * hatasında doludur ve nedeni taşır (`TypeError: fetch failed` + `Caused by: ... (ECONNRESET)`); yeniden deneme kararı onu okur
- * (`sorgu.ts` `gecicidirMi`).
- */
+/** Postgrest ya da ağ kaynaklı hatanın servis katmanındaki karşılığı; kod yoksa `undefined`. */
 export interface KatalogHataKaynagi {
   message: string
   code?: string
-  details?: string
 }
 
 /**

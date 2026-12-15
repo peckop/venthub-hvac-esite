@@ -108,12 +108,11 @@ interface Yanit<D = SatirListesi> {
 
 const ZAMAN_ASIMI: KatalogHataKaynagi = { message: 'canceling statement due to statement timeout', code: '57014' }
 const YETKI_YOK: KatalogHataKaynagi = { message: 'permission denied for table katalog_marka', code: '42501' }
-// supabase-js'in ağ hatası için GERÇEKTE döndürdüğü şekil (yerel sunucuda ölçüldü): kod boş, ileti hep aynı, neden `details`te.
-const agHatasi = (neden: string): KatalogHataKaynagi => ({
-  message: 'TypeError: fetch failed',
-  code: '',
-  details: `TypeError: fetch failed\n\nCaused by: Error: ${neden}`,
-})
+// supabase-js'in ağ hatası için GERÇEKTE döndürdüğü şekil (yerel sunucuda ölçüldü): kod boş, ileti hep aynı (neden `details`te, bu katman
+// onu okumaz). Bu hata KÜTÜPHANENİN kendi yeniden denemesindedir; bu katmanda tekrarlanmaz.
+const AG_HATASI: KatalogHataKaynagi = { message: 'TypeError: fetch failed', code: '' }
+// PostgREST bağlantı kodları (HTTP 503): kütüphane 503'ü kendisi dener, bu katmanda tekrarlanmaz.
+const PGRST_BAGLANTI_KODLARI = ['PGRST000', 'PGRST001', 'PGRST002'] as const
 const BASARI: Yanit = { data: [{ id: 'a' }], error: null }
 const hatali = (error: KatalogHataKaynagi): Yanit<never> => ({ data: null, error })
 
@@ -147,37 +146,27 @@ function kayitliBekle() {
   return { bekle, beklemeler }
 }
 
-describe('gecicidirMi: yeniden denenecek hatalar KAPALI listedir', () => {
-  it.each([
-    ['statement timeout', ZAMAN_ASIMI],
-    ['PGRST000 (veritabanına bağlanılamadı)', { message: 'Database client error. Retrying the connection.', code: 'PGRST000' }],
-    ['PGRST001 (veritabanına bağlanılamadı)', { message: 'Could not connect with the database.', code: 'PGRST001' }],
-    ['PGRST002 (şema önbelleği yüklenemedi)', { message: 'Could not query the database for the schema cache. Retrying.', code: 'PGRST002' }],
-    ['ağ: bağlantı sıfırlandı (ECONNRESET)', agHatasi('read ECONNRESET (ECONNRESET)')],
-    ['ağ: zaman aşımı (ETIMEDOUT)', agHatasi('connect ETIMEDOUT 104.18.0.1:443 (ETIMEDOUT)')],
-    ['ağ: geçici DNS hatası (EAI_AGAIN)', agHatasi('getaddrinfo EAI_AGAIN xyz.supabase.co (EAI_AGAIN)')],
-    ['ağ: karşı taraf bağlantıyı kapattı (UND_ERR_SOCKET)', agHatasi('other side closed (UND_ERR_SOCKET)')],
-    ['ağ: bağlanma zaman aşımı (UND_ERR_CONNECT_TIMEOUT)', agHatasi('Connect Timeout Error (UND_ERR_CONNECT_TIMEOUT)')],
-    ['ağ: kod tanımsız, neden iletinin içinde', { message: 'request to https://x failed, reason: read ECONNRESET' }],
-    ['ağ: nedeni küçük harfle yazan iletici', { message: 'socket hang up (econnreset)', code: '' }],
-  ] satisfies Array<[string, KatalogHataKaynagi]>)('geçicidir: %s', (_ad, hata) => {
-    expect(gecicidirMi(hata)).toBe(true)
+describe('gecicidirMi: bu katmanda YALNIZ 57014 yeniden denenir (OPS kararı; kütüphane ağ ve 503\'ü kendisi dener)', () => {
+  it('statement timeout (57014) geçicidir', () => {
+    expect(gecicidirMi(ZAMAN_ASIMI)).toBe(true)
+    expect(gecicidirMi({ message: 'iptal edildi', code: '57014' })).toBe(true)
   })
 
   it.each([
+    ['PGRST000 (veritabanına bağlanılamadı, HTTP 503): kütüphane dener', { message: 'Database client error. Retrying the connection.', code: 'PGRST000' }],
+    ['PGRST001 (veritabanına bağlanılamadı, HTTP 503): kütüphane dener', { message: 'Could not connect with the database.', code: 'PGRST001' }],
+    ['PGRST002 (şema önbelleği yüklenemedi, HTTP 503): kütüphane dener', { message: 'Could not query the database for the schema cache. Retrying.', code: 'PGRST002' }],
+    ['ağ hatası (TypeError: fetch failed, kod boş): kütüphane dener', AG_HATASI],
+    ['ağ hatası, kod tanımsız, neden iletinin içinde (ECONNRESET)', { message: 'request to https://x failed, reason: read ECONNRESET' }],
+    ['ağ hatası, neden iletide küçük harfle (econnreset)', { message: 'socket hang up (econnreset)', code: '' }],
     ['yetki yok (42501)', YETKI_YOK],
     ['tekil sorguda birden çok satır (PGRST116)', { message: 'JSON object requested, multiple (or no) rows returned', code: 'PGRST116' }],
-    ['havuz bağlantı zaman aşımı (PGRST003), bu kartta istenmedi', { message: 'Timed out acquiring connection from the connection pool.', code: 'PGRST003' }],
-    ['bağlantı hatası SQLSTATE 08006: bu kartta istenen listede yok, şüpheli sayılmaz', { message: 'connection failure', code: '08006' }],
+    ['havuz bağlantı zaman aşımı (PGRST003)', { message: 'Timed out acquiring connection from the connection pool.', code: 'PGRST003' }],
+    ['bağlantı hatası SQLSTATE 08006', { message: 'connection failure', code: '08006' }],
     ['benzersizlik ihlali (23505)', { message: 'duplicate key value', code: '23505' }],
     ['kolon yok (42703)', { message: 'column does not exist', code: '42703' }],
-    ['kodu olan hata, iletide ağ nedeni geçse de KODA bakılır', { message: 'read ECONNRESET', code: '42501' }],
-    ['neden bilinmeyen çıplak fetch failed (ayrıntı yok)', { message: 'TypeError: fetch failed', code: '' }],
-    ['ad çözülemedi (ENOTFOUND): yanlış adres kalıcıdır', agHatasi('getaddrinfo ENOTFOUND yanlis.supabase.co (ENOTFOUND)')],
-    ['bağlantı reddedildi (ECONNREFUSED): şüpheli, sayılmaz', agHatasi('connect ECONNREFUSED 127.0.0.1:5432 (ECONNREFUSED)')],
-    ['geçersiz bağlantı noktası', agHatasi('bad port')],
-    ['gövdesi JSON olmayan 502 (kod yok, neden yok)', { message: '<html>Bad gateway</html>' }],
-    ['gövdesi JSON olmayan 504 (kod yok, neden yok)', { message: '<html>Gateway Time-out</html>' }],
+    ['gövdesi JSON olmayan 502 (kod yok)', { message: '<html>Bad gateway</html>' }],
+    ['gövdesi JSON olmayan 504 (kod yok)', { message: '<html>Gateway Time-out</html>' }],
     ['boş ileti', { message: '' }],
   ] satisfies Array<[string, KatalogHataKaynagi]>)('geçici SAYILMAZ: %s', (_ad, hata) => {
     expect(gecicidirMi(hata)).toBe(false)
@@ -225,18 +214,24 @@ describe('dayanikliOku', () => {
     expect(beklemeler).toEqual([])
   })
 
-  it('geçici bağlantı hatası bir kez gelirse ikinci denemede başarı döner', async () => {
-    const { sorgu, istek } = sayanSorgu([hatali(agHatasi('read ECONNRESET (ECONNRESET)')), BASARI])
+  // OPS kararı: ağ hatası ve 503 (PGRST000/001/002) kütüphanenin kendi yeniden denemesindedir; bu katman onları İKİNCİ KAT olarak
+  // tekrarlamaz (kesintide yalnız bekleme eklerdi). Kütüphanenin onları denediği `yeniden-deneme.test.ts` kontratında kilitlidir.
+  it('ağ hatası bu katmanda yeniden denenmez: çağrı sayısı 1, bekleme yok (sonraki başarı hiç görülmez)', async () => {
+    const hata = hatali(AG_HATASI)
+    const { sorgu, istek } = sayanSorgu([hata, BASARI])
     const { bekle, beklemeler } = kayitliBekle()
-    expect(await dayanikliOku(sorgu, bekle)).toBe(BASARI)
-    expect(istek()).toBe(2)
-    expect(beklemeler).toEqual([250])
+    expect(await dayanikliOku(sorgu, bekle)).toBe(hata)
+    expect(istek()).toBe(1)
+    expect(beklemeler).toEqual([])
   })
 
-  it('PostgREST bağlantı kodu (PGRST002) bir kez gelirse ikinci denemede başarı döner', async () => {
-    const { sorgu, istek } = sayanSorgu([hatali({ message: 'schema cache', code: 'PGRST002' }), BASARI])
-    expect(await dayanikliOku(sorgu, kayitliBekle().bekle)).toBe(BASARI)
-    expect(istek()).toBe(2)
+  it.each(PGRST_BAGLANTI_KODLARI)('PostgREST bağlantı kodu %s (503) bu katmanda yeniden denenmez: çağrı sayısı 1, bekleme yok', async (kod) => {
+    const hata = hatali({ message: 'bağlantı', code: kod })
+    const { sorgu, istek } = sayanSorgu([hata, BASARI])
+    const { bekle, beklemeler } = kayitliBekle()
+    expect(await dayanikliOku(sorgu, bekle)).toBe(hata)
+    expect(istek()).toBe(1)
+    expect(beklemeler).toEqual([])
   })
 
   it('beklemeler ARTAR: ikinci bekleme birinciden büyüktür', async () => {

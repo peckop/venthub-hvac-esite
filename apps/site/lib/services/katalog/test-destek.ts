@@ -25,8 +25,6 @@ export type SatirVerisi = Readonly<Record<string, unknown>>
 export interface SahteHata {
   message: string
   code: string
-  /** supabase-js ağ hatasında nedeni taşır (`Caused by: ... (ECONNRESET)`); sunucu hatalarında yoktur. */
-  details?: string
 }
 
 export interface CagriKaydi {

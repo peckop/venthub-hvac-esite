@@ -64,10 +64,10 @@ export function tekilSonucu<T>(tablo: string, yanit: Yanit<T>): T | null {
  * sonucu saklamaz (postgrest-js 2.120.0 ölçüldü: aynı kurucu iki kez await edilince iki istek). Bu varsayım `yeniden-deneme.test.ts`
  * içinde GERÇEK supabase-js kurucusuyla kilitlidir; kütüphane bir gün sonucu önbelleğe alırsa o test kırmızı verir.
  *
- * ÖRTÜŞME (ölçüldü, postgrest-js 2.120.0 `fetchWithRetry`): kütüphane KENDİSİ GET isteğinde fetch reddini (ağ hatası) ve HTTP 503/520'yi
- * 1, 2, 4 sn arayla en çok 3 kez yeniden dener (503'te `Retry-After`'a uyar); 57014 (HTTP 500) kütüphanede yeniden DENENMEZ, bu katman
- * onun içindir. Ağ hatası ve PGRST000/001/002 (503) burada ikinci kat olarak sayılır: kütüphane denemeleri tükettikten sonra bir tur
- * daha. Bedeli: sürekli kesintide sorgu başına en çok yaklaşık 3 x 7 sn beklenir, sonra yine hata yükselir.
+ * NEDEN YALNIZ 57014 (OPS kararı): postgrest-js 2.120.0 `fetchWithRetry` GET isteğinde ağ hatasını (fetch reddi) ve HTTP 503/520'yi
+ * (PGRST000/001/002 dahil) KENDİSİ 1, 2, 4 sn arayla 3 kez dener, 57014'ü (HTTP 500) DENEMEZ (yerelde ölçüldü); ikinci bir katman
+ * kesintide yalnız bekleme eklerdi, bu yüzden burada yalnız 57014 yeniden denenir. Kütüphane bu davranışı bırakırsa
+ * `yeniden-deneme.test.ts` kontrat testi kırmızı verir (o gün liste yeniden düşünülür).
  */
 
 /** PostgreSQL `query_canceled`: anon rolünün `statement_timeout` (3 sn) ile iptal ettiği sorgu. */
@@ -84,30 +84,16 @@ export type Bekle = (ms: number) => Promise<void>
 
 const gercekBekle: Bekle = (ms) => new Promise((coz) => setTimeout(coz, ms))
 
-/** Kodu olan hatalardan geçici sayılanlar: statement timeout ve PostgREST bağlantı kodları (HTTP 503). */
-const GECICI_POSTGREST_KODLARI: readonly string[] = [ZAMAN_ASIMI_KODU, 'PGRST000', 'PGRST001', 'PGRST002']
-
-/** Kodsuz (ağ) hatada ileti ya da ayrıntıda aranan geçici nedenler; küçük harf (arama `toLocaleLowerCase('en-US')` ile yapılır). */
-const GECICI_AG_NEDENLERI: readonly string[] = ['econnreset', 'etimedout', 'eai_again', 'und_err_socket', 'und_err_connect_timeout']
+/** Bu katmanın yeniden denediği hata kodları (KAPALI liste): yalnız statement timeout. */
+const GECICI_KODLAR: readonly string[] = [ZAMAN_ASIMI_KODU]
 
 /**
- * Yeniden denenecek hata mı? KAPALI liste; şüpheli durum GEÇİCİ SAYILMAZ. Sayılanlar:
- *  1. `57014`: statement timeout (sorgu iptal edildi).
- *  2. PostgREST bağlantı kodları `PGRST000`, `PGRST001`, `PGRST002` (veritabanına bağlanılamadı, şema önbelleği yüklenemedi; HTTP 503).
- *  3. Ağ hatası: supabase-js'in döndürdüğü hatada kod YOKTUR (boş ya da tanımsız) ve ileti ya da ayrıntı bilinen geçici bir neden
- *     taşır: `ECONNRESET`, `ETIMEDOUT`, `EAI_AGAIN` (geçici DNS hatası), `UND_ERR_SOCKET` (karşı taraf bağlantıyı kapattı),
- *     `UND_ERR_CONNECT_TIMEOUT`.
- * Sayılmayanlar (yerelde ölçüldü, postgrest-js 2.120.0): NEDENİ BİLİNMEYEN `TypeError: fetch failed` (adı çözülemeyen sunucu,
- * geçersiz bağlantı noktası ve TLS hatası da aynı iletiyi verir; nedeni `details`te aranır), `ENOTFOUND`, `ECONNREFUSED`, gövdesi
- * JSON olmayan 502/504 (kod yok, neden yok), `PGRST003` (havuz bağlantı zaman aşımı) ve SQLSTATE `08006` (bu kartta istenmedi), `42501`,
- * `PGRST116` ve kodu olan her başka sunucu hatası.
+ * Bu katmanda yeniden denenecek hata mı? Yalnız `57014` (statement timeout). Başka her hata geçici SAYILMAZ: `42501`, `PGRST116`,
+ * kolon ya da RLS hatası kalıcıdır; PGRST000/001/002 (503) ve ağ hataları (`TypeError: fetch failed`) kütüphanenin kendi yeniden
+ * denemesindedir (yukarıdaki NEDEN YALNIZ 57014 notu), burada tekrarlanmaz.
  */
 export function gecicidirMi(hata: KatalogHataKaynagi): boolean {
-  const kod = hata.code ?? ''
-  if (kod !== '') return GECICI_POSTGREST_KODLARI.includes(kod)
-  // Kodsuz hata: yalnız supabase-js'in ağ hatası (fetch reddedildi). Neden küçük harfle aranır (Türkçe İ tuzağı için en-US).
-  const metin = `${hata.message}\n${hata.details ?? ''}`.toLocaleLowerCase('en-US')
-  return GECICI_AG_NEDENLERI.some((neden) => metin.includes(neden))
+  return GECICI_KODLAR.includes(hata.code ?? '')
 }
 
 /**

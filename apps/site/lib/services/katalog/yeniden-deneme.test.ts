@@ -16,9 +16,9 @@ import { sahteVeritabani, type SatirVerisi } from './test-destek'
  */
 const MARKA: SatirVerisi = { id: 'm-vortice', tenant_id: 'kiraci-1', kod: 'vortice', slug: 'vortice', ad: 'Vortice', sira: 1, durum: 'yayinda' }
 const ZAMAN_ASIMI = { message: 'canceling statement due to statement timeout', code: '57014' }
-// supabase-js'in ağ hatası için GERÇEKTE döndürdüğü şekil (yerel sunucuda ölçüldü, postgrest-js 2.120.0): kod boş, ileti sabit,
-// neden `details` içinde.
-const AG_KOPTU = { message: 'TypeError: fetch failed', code: '', details: 'TypeError: fetch failed\n\nCaused by: Error: read ECONNRESET (ECONNRESET)' }
+// supabase-js'in ağ hatası için GERÇEKTE döndürdüğü şekil (yerel sunucuda ölçüldü, postgrest-js 2.120.0): kod boş, ileti sabit.
+const AG_KOPTU = { message: 'TypeError: fetch failed', code: '' }
+const PGRST002 = { message: 'Could not query the database for the schema cache. Retrying.', code: 'PGRST002' }
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -65,14 +65,26 @@ describe('servis: geçici hatada yeniden deneme', () => {
     expect(istekler).toHaveLength(3)
   })
 
-  it('geçici bağlantı hatası (ağ koptu) bir kez gelirse ikinci denemede sonuç döner', async () => {
+  // OPS kararı (URN-199): ağ hatası ve 503 (PGRST000/001/002) kütüphanenin kendi yeniden denemesindedir; bu katmanda İKİNCİ KAT yoktur.
+  // `istekler` bu katmanın attığı sorgu sayısıdır (sahte veritabanı kütüphanenin kendi denemelerini taklit ETMEZ); kütüphanenin onları
+  // gerçekten denediği aşağıdaki kontrat bölümünde GERÇEK supabase-js ile kilitlidir.
+  it('ağ hatası bu katmanda yeniden denenmez: KatalogOkumaHatasi ilk denemede yükselir, tek istek', async () => {
     const { istemci, istekler } = sahteVeritabani({
       tablolar: { katalog_marka: [MARKA] },
       gecicihatalar: { katalog_marka: [AG_KOPTU] },
     })
-    const sonuc = await zamanla(markaListesi(istemci))
-    expect(sonuc.map((m) => m.kod)).toEqual(['vortice'])
-    expect(istekler).toHaveLength(2)
+    // Zamanlayıcı İLERLETİLMEZ: yeniden deneme olsaydı bekleme yüzünden söz bu satırda asılı kalırdı.
+    await expect(markaListesi(istemci)).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_marka', kod: '' })
+    expect(istekler).toHaveLength(1)
+  })
+
+  it.each(['PGRST000', 'PGRST001', 'PGRST002'])('PostgREST bağlantı kodu %s (503) bu katmanda yeniden denenmez: tek istek', async (kod) => {
+    const { istemci, istekler } = sahteVeritabani({
+      tablolar: { katalog_marka: [MARKA] },
+      gecicihatalar: { katalog_marka: [{ ...PGRST002, code: kod }] },
+    })
+    await expect(markaListesi(istemci)).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_marka', kod })
+    expect(istekler).toHaveLength(1)
   })
 
   it('geçici sayılmayan hata (42501 yetki yok) İLK denemede yükselir; ikinci istek atılmaz ve beklenmez', async () => {
@@ -142,7 +154,8 @@ describe('kontrat: gerçek supabase-js sorgu kurucusu her await’te yeni istek 
     vi.useRealTimers()
   })
 
-  function istemciKur(yanitlar: ReadonlyArray<() => Response>) {
+  /** Sahte fetch'in sıradaki adımı: yanıt üretir ya da (Error ise) ağ hatasıyla reddeder; adımlar bitince sonuncuyu tekrarlar. */
+  function istemciKur(yanitlar: ReadonlyArray<() => Response | Error>) {
     let sira = 0
     const istekler: string[] = []
     const sahteFetch = (girdi: string | URL | Request): Promise<Response> => {
@@ -150,7 +163,8 @@ describe('kontrat: gerçek supabase-js sorgu kurucusu her await’te yeni istek 
       const yanit = yanitlar[Math.min(sira, yanitlar.length - 1)]
       sira += 1
       if (yanit === undefined) throw new Error('sahte fetch: yanıt tanımlı değil')
-      return Promise.resolve(yanit())
+      const sonuc = yanit()
+      return sonuc instanceof Error ? Promise.reject(sonuc) : Promise.resolve(sonuc)
     }
     const istemci = createClient('http://localhost:54321', 'anon-test-anahtari', {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -194,6 +208,97 @@ describe('kontrat: gerçek supabase-js sorgu kurucusu her await’te yeni istek 
     const { istemci, istekler } = istemciKur([zamanAsimiYaniti])
     const yanit = await dayanikliOku(istemci.from('katalog_marka').select('id'), () => Promise.resolve())
     expect(yanit.error?.code).toBe('57014')
+    expect(istekler).toHaveLength(3)
+  })
+
+  /**
+   * KÜTÜPHANENİN KENDİ YENİDEN DENEMESİ (OPS kararı: bu katman yalnız 57014 dener, ağ hatası ve 503 kütüphanede kalır). postgrest-js
+   * 2.120.0 `fetchWithRetry`: GET'te fetch reddi ve HTTP 503/520, 1, 2, 4 sn arayla 3 kez yeniden denenir (503'te `Retry-After`'a uyar);
+   * 57014 (HTTP 500) DENENMEZ. Burada gerçek supabase-js ve sahte fetch ile kilitlenir: kütüphane bu davranışı bırakırsa (ya da
+   * sürüm yükseltmesiyle değiştirirse) bu bölüm kırmızı verir ve "yalnız 57014" kararı yeniden düşünülür. `kutuphaneIstegi` kütüphanenin
+   * attığı HTTP istek sayısıdır; `bizAwait` bu katmanın sorguyu kaç kez beklediğidir (deneme sayacımız: hep 1).
+   */
+  function sayanSorgu<T>(sorgu: PromiseLike<T>) {
+    let awaitSayisi = 0
+    const sarili: PromiseLike<T> = {
+      then<A = T, B = never>(
+        onFulfilled?: ((deger: T) => A | PromiseLike<A>) | null,
+        onRejected?: ((neden: unknown) => B | PromiseLike<B>) | null,
+      ): PromiseLike<A | B> {
+        awaitSayisi += 1
+        return sorgu.then(onFulfilled, onRejected)
+      },
+    }
+    return { sarili, bizAwait: () => awaitSayisi }
+  }
+
+  const baglantiYaniti503 = () =>
+    new Response(JSON.stringify({ code: 'PGRST002', message: 'Could not query the database for the schema cache. Retrying.', details: null, hint: null }), {
+      status: 503,
+      // `Retry-After: 0` kütüphanenin beklemesini 0 yapar (başlık yoksa 1, 2, 4 sn).
+      headers: { 'content-type': 'application/json', 'retry-after': '0' },
+    })
+  const agKoptu = () => new TypeError('fetch failed', { cause: Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }) })
+
+  it('503 (PGRST002): kütüphane KENDİSİ dener (kalıcı 503 = 4 HTTP isteği), bu katman tek await yapar ve beklemez', async () => {
+    const { istemci, istekler } = istemciKur([baglantiYaniti503])
+    const { sarili, bizAwait } = sayanSorgu(istemci.from('katalog_marka').select('id'))
+    const beklemeler: number[] = []
+    const yanit = await dayanikliOku(sarili, (ms) => {
+      beklemeler.push(ms)
+      return Promise.resolve()
+    })
+    expect(yanit.error?.code).toBe('PGRST002')
+    expect(istekler).toHaveLength(4)
+    expect(bizAwait()).toBe(1)
+    expect(beklemeler).toEqual([])
+  })
+
+  it('503 bir kez gelirse kütüphane ikinci HTTP isteğiyle başarıyı yakalar; bu katman yine tek await', async () => {
+    const { istemci, istekler } = istemciKur([baglantiYaniti503, basariYaniti])
+    const { sarili, bizAwait } = sayanSorgu(istemci.from('katalog_marka').select('id'))
+    const yanit = await dayanikliOku(sarili, () => Promise.resolve())
+    expect(yanit.error).toBeNull()
+    expect(yanit.data).toEqual([{ id: 'm-1' }])
+    expect(istekler).toHaveLength(2)
+    expect(bizAwait()).toBe(1)
+  })
+
+  it('ağ hatası (fetch reddi): kütüphane KENDİSİ dener (kalıcı hata = 4 HTTP isteği), bu katman tek await yapar ve beklemez', async () => {
+    vi.useFakeTimers() // kütüphanenin kendi beklemesi 1 + 2 + 4 sn: sahte zamanlayıcıyla geçer
+    const { istemci, istekler } = istemciKur([agKoptu])
+    const { sarili, bizAwait } = sayanSorgu(istemci.from('katalog_marka').select('id'))
+    const beklemeler: number[] = []
+    const [yanit] = await Promise.all([
+      dayanikliOku(sarili, (ms) => {
+        beklemeler.push(ms)
+        return Promise.resolve()
+      }),
+      vi.advanceTimersByTimeAsync(10_000),
+    ])
+    expect(yanit.error).toMatchObject({ code: '', message: 'TypeError: fetch failed' })
+    expect(istekler).toHaveLength(4)
+    expect(bizAwait()).toBe(1)
+    expect(beklemeler).toEqual([])
+  })
+
+  it('ağ hatası bir kez gelirse kütüphane ikinci HTTP isteğiyle başarıyı yakalar; bu katman yine tek await', async () => {
+    vi.useFakeTimers()
+    const { istemci, istekler } = istemciKur([agKoptu, basariYaniti])
+    const { sarili, bizAwait } = sayanSorgu(istemci.from('katalog_marka').select('id'))
+    const [yanit] = await Promise.all([dayanikliOku(sarili, () => Promise.resolve()), vi.advanceTimersByTimeAsync(10_000)])
+    expect(yanit.error).toBeNull()
+    expect(yanit.data).toEqual([{ id: 'm-1' }])
+    expect(istekler).toHaveLength(2)
+    expect(bizAwait()).toBe(1)
+  })
+
+  it('57014 (HTTP 500) kütüphanede DENENMEZ: bu katman yalnız onun için vardır (kalıcı 57014 = 3 bizim await, 3 HTTP isteği)', async () => {
+    const { istemci, istekler } = istemciKur([zamanAsimiYaniti])
+    const { sarili, bizAwait } = sayanSorgu(istemci.from('katalog_marka').select('id'))
+    await dayanikliOku(sarili, () => Promise.resolve())
+    // Kütüphane kendi başına olsaydı 1 istek olurdu; 3'e çıkaran bu katmandır (her await bir istek, kütüphane içinde ek deneme yok).
+    expect(bizAwait()).toBe(3)
     expect(istekler).toHaveLength(3)
   })
 })
