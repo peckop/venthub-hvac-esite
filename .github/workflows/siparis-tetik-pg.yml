@@ -34,6 +34,12 @@ name: Gercek Postgres davranis testleri — siparis monoton tetigi + yetki (Y4/Y
 # verdigini (before-proof), migration'in ikinci uygulamasini, M2 disi govdeyi ezmeyen suruklenme kapisini ve bilerek bozulmus
 # kopyalarin kirmizi verdigini olcer. Test: src/__tests__/conformance/k19-stok-adedi-pg.test.ts
 #
+# INV-ERP1B-PG-1 (ALT-307 · ERP-1b): besinci adim ayni servisi kullanir. M1a (ERP-1a) uzerine ERP-1b'nin iki migration'ini (cari, cari_finans, cari_yetkili,
+# cari_adres, cari_banka, cari_teminat, yer, proje, proje_yer + 21 fonksiyon; anonymize_user_personal_data govde eki) OLDUGU GIBI uygular,
+# scripts/db/checks/erp1b_cari_proje.sql golge betigini kosar ("IHLAL 0", 386 kol), migration'larin ikinci uygulamasini, iki geri alma dosyasini,
+# iki baglantili kollari (advisory kilit, kiraci kapisi, iyimser kilit) ve bilerek bozulmus kopyalarin kirmizi verdigini olcer.
+# Test: src/__tests__/conformance/erp1b-cari-proje-pg.test.ts
+#
 # Sir YOK: servis yalniz bu isin icinde yasar, prod'a baglanmaz. Parola koşucuya ozel ve gecicidir.
 # ---------------------------------------------------------------------------
 
@@ -48,6 +54,10 @@ on:
       - 'scripts/db/checks/erp1a_yetki.sql'
       - 'src/__tests__/conformance/k19-stok-adedi-pg.test.ts'
       - 'scripts/db/checks/k19_stok_adedi.sql'
+      - 'src/__tests__/conformance/erp1b-cari-proje-pg.test.ts'
+      - 'scripts/db/checks/erp1b_cari_proje.sql'
+      - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
+      - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
@@ -62,6 +72,10 @@ on:
       - 'scripts/db/checks/erp1a_yetki.sql'
       - 'src/__tests__/conformance/k19-stok-adedi-pg.test.ts'
       - 'scripts/db/checks/k19_stok_adedi.sql'
+      - 'src/__tests__/conformance/erp1b-cari-proje-pg.test.ts'
+      - 'scripts/db/checks/erp1b_cari_proje.sql'
+      - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
+      - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
@@ -80,7 +94,7 @@ jobs:
     name: Davranis testleri (postgres:16)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Uc adim da zorunlu kipte kosar; adres tek yerde durur (ikinci test bu adresi yalniz
+    # Bes adim da zorunlu kipte kosar; adres tek yerde durur (ikinci test bu adresi yalniz
     # "gercek veritabani degil" korumasi ve create database icin kullanir, icine yazmaz).
     env:
       VENTHUB_TEST_PG_URL: postgres://postgres:postgres@localhost:5432/vh_tetik_test
@@ -134,3 +148,9 @@ jobs:
       - name: K19 stok adedi davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/k19-stok-adedi-pg.test.ts
+
+      # ERP-1b (ALT-307): onceki adimlar kirmizi olsa da kosar; M1a + iki ERP-1b migration'i + golge betigi + ikinci uygulama + geri alma dosyalari
+      # + iki baglantili kollar + bilerek bozulmus kopya sabotajlari. Test her sabotaj icin gecici veritabani acar ve hemen birakir (max_connections).
+      - name: ERP-1b cari, yer ve proje davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/erp1b-cari-proje-pg.test.ts
