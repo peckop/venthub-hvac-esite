@@ -107,6 +107,7 @@ describe('ProductCard', () => {
     const ara = (u: ProductCardUrun, kip: 'teklif' | 'satis') => render(<ProductCard urun={u} kip={kip} metin={METIN} />).container
     const dolu = ara({ ...URUN, fiyat: null, teklifNot: NOT }, 'satis')
     expect(dolu.querySelector('[data-ds-teklif-not]')?.textContent).toBe(NOT)
+    expect((dolu.querySelector('[data-ds-teklif-not]') as HTMLElement).style.overflowWrap, 'uzun kırılmaz sözcük kart dışına taşmaz').toBe('anywhere')
     cleanup()
     expect(ara({ ...URUN, fiyat: null }, 'satis').querySelector('[data-ds-teklif-not]')).toBeNull()
     cleanup()

@@ -346,6 +346,8 @@ describe('SiteShell', () => {
         { k: 'goreli', ad: 'Kötü', href: '/instagram' },
         { k: 'pgoreli', ad: 'Kötü', href: '//evil.example/x' },
         { k: 'bos', ad: 'Kötü', href: '' },
+        { k: 'kullanici', ad: 'Kötü', href: 'https://kullanici:parola@instagram.example/x' },
+        { k: 'kullanici2', ad: 'Kötü', href: 'https://kullanici@instagram.example/x' },
       ]
       const karisik = render(<SiteShell metin={SOZLUK} sosyal={[kotu[0]!, SOSYAL[0]!, ...kotu.slice(1)]} />)
       const baglar = Array.from(karisik.container.querySelectorAll('[data-ds-sosyal] a'))
