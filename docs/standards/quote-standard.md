@@ -319,10 +319,12 @@ GEÇİŞLER
   pending_approval     → quoted | draft (İSTİSNA, §4.1) | cancelled
   quoted               → accepted | rejected | expired | superseded | cancelled
   accepted             → converted | partially_converted
-  partially_converted  → converted
+  partially_converted  → converted | accepted (GERİ SARMA, §4.1)
+  converted            → partially_converted | accepted (GERİ SARMA, §4.1)
 
 SOĞURUCU TERMİNALLER
-  rejected · expired · cancelled · superseded · converted
+  rejected · expired · cancelled · superseded
+  (converted yalnız sipariş iptalinin geri sarmasıyla açılır; elle çıkış yoktur)
 ```
 
 ### 4.1) İç onay ve kısmi dönüşüm (2026-12-15, STS-38)
@@ -348,19 +350,28 @@ gibidir.
 
 **İleri yön (kural 11 ile ilişki).** Kural 11 metni sipariş ve iade durumları içindir; teklif
 makinesi yine de yalnız ileri gidecek biçimde tasarlanmıştır (soğurucu terminaller,
-`enforce_quote_status_transition`). Yeni durumlar bu tasarımı korur, **tek istisna** dışında:
+`enforce_quote_status_transition`). Yeni durumlar bu tasarımı korur, **iki istisna** dışında;
+bu ikisinin dışında hiçbir kenar önceki bir duruma dönmez:
 
-- **İSTİSNA — `pending_approval → draft`.** Geri yönlü tek kenardır. Gerekçe: teklif bu noktada
-  müşteriye hiç iletilmemiştir, müşteri tarafında bir durum ya da para hareketi yoktur; geri dönüş
-  satıcının iç düzeltmesidir. Kenar yalnız onay yetkili role açıktır ve neden zorunludur.
-  Başka hiçbir kenar `draft`'a ya da önceki bir duruma dönmez.
-- `partially_converted` yalnız `converted`'a ilerler; `accepted`'a dönmez.
+- **BİRİNCİ İSTİSNA — `pending_approval → draft`.** Gerekçe: teklif bu noktada müşteriye hiç
+  iletilmemiştir, müşteri tarafında bir durum ya da para hareketi yoktur; geri dönüş satıcının
+  iç düzeltmesidir. Kenar yalnız onay yetkili role açıktır ve neden zorunludur.
 
-**Sipariş iptalinde teklif — RECEP KARARI BEKLİYOR.** Prototip, teklifinden doğan sipariş iptal
-edilince teklifi `converted`'dan `partially_converted`'a ya da `accepted`'a geri açıyor
-(`belge.js` `kaynakAc`). Bu kenar soğurucu `converted` terminalini kırar; bu cetvele **alınmadı**.
-Önerilen kural: sipariş iptal edilse de teklif `converted` kalır, yeni iş revizyon ya da çoğaltma
-ile açılır. Karar gelince bu paragraf ya kesinleşir ya da değişir.
+- **İKİNCİ İSTİSNA — sipariş iptalinde geri sarma.** Dayanak Recep kararlarıdır: iptal edilen
+  belgede zincir görünür kalır ve yönlendirici çıkar (30 Kasım, OPS-443 Yol 1); iade ve iptal
+  sondan başa sırayla geri sarılır (karar 547). Kural (prototip `satis/templates/_kart/belge.js`
+  `kaynakAc` satır 581, çağrıları satır 825 ve geri alma planı satır 600/607):
+  - Bir sipariş iptal edilince, ona bağlı ve durumu `converted` ya da `partially_converted`
+    olan her teklif yeniden hesaplanır. İptal edilen siparişin taşıdığı satırlar teklifin
+    "siparişe geçti" listesinden çıkar.
+  - Siparişe geçmiş satır kalıyorsa ya da teklifin iptal edilmemiş başka bir siparişi varsa
+    teklif `partially_converted` olur; hiçbiri yoksa `accepted` olur.
+  - Geçişi **yalnız sistem** yapar (sipariş iptali ya da geri alma planının "kaynak teklifi aç"
+    adımı); teklif üzerinde elle bir "geri aç" eylemi yoktur. **Neden zorunludur** ve durum
+    geçmişine `kaynak_ac` eylemi, eski ve yeni durum, iptal edilen siparişin kimliğiyle yazılır.
+  - Geri alma planı zinciri sondan başa kurar (fatura, irsaliye, sipariş, en son teklif) ve
+    hepsi ya da hiçbiri uygulanır. Kullanıcı planı tek onayla uygular, ardından belgeye yönlenir.
+  - Kapsam dışı: `rejected`, `expired`, `cancelled`, `superseded` teklif hiçbir koşulda açılmaz.
 
 **Açık şema sorusu — kısmi dönüşüm birden çok sipariş doğurur.** §10'daki "dönüşüm bir kezdir"
 güvencesi `converted_order_id` UNIQUE tek kolonuna dayanıyor. `partially_converted` bir tekliften
