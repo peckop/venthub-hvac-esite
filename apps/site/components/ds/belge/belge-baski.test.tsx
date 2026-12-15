@@ -75,6 +75,33 @@ describe('akan belge sütunları', () => {
   })
 })
 
+describe('teklif v4 sayfa numarası (TSR-128)', () => {
+  const stil = (c: HTMLElement) => c.querySelector('style[data-pt-sayfa-etiket]')?.textContent ?? ''
+
+  it('etiket sözlükten gelir: :root özelliği CSS dizesi olarak basılır (TR Sayfa, EN Page)', () => {
+    const tr = render(<TeklifV4 veri={VERI} metin={METIN} />)
+    expect(stil(tr.container)).toBe(':root{--pt-sayfa-etiket:"Sayfa"}')
+    tr.unmount()
+    const en = render(<TeklifV4 veri={VERI} metin={{ ...METIN, 'bg.sayfa-etiket': 'Page' }} dil="en" />)
+    expect(stil(en.container)).toBe(':root{--pt-sayfa-etiket:"Page"}')
+  })
+
+  it('değer CSS dizesine kaçışlanır: tırnak, ters bölü, < ve satır sonu stil öğesinden çıkaramaz', () => {
+    const { container } = render(<TeklifV4 veri={VERI} metin={{ ...METIN, 'bg.sayfa-etiket': 'a"b\\c</style><x>\nd' }} />)
+    const t = stil(container)
+    expect(t).not.toContain('<')
+    expect(t).toBe(':root{--pt-sayfa-etiket:"a\\"b\\\\c\\3c /style>\\3c x> d"}')
+  })
+
+  it('CSS: @page vh-teklif alt-sol kutusu etiketi ve sayfa sayaçlarını basar, renk token', () => {
+    const s = css('belge-teklif-v4.css')
+    const kutu = /@page vh-teklif\{[^]*?@bottom-left\{([^}]*)\}/.exec(s)?.[1] ?? ''
+    expect(kutu).toMatch(/content:\s*var\(--pt-sayfa-etiket\) "\s" counter\(page\) " \/ " counter\(pages\);/)
+    expect(kutu).toMatch(/margin-left:\s*9\.5mm/)
+    expect(kutu).not.toMatch(/#[0-9a-f]{3,6}/i)
+  })
+})
+
 describe('fiyat listesi uzun kod (TSR-128)', () => {
   const KOD = 'ORNKNLFANSANTRIFUJYUKSEKBASINCEC400V3PH50HZ'
   const LISTE = { satici: SATICI, tarih: '2026-09-12', para: 'TRY', alici: { unvan: 'Örnek Alıcı' }, satirlar: [{ grup: 'G', tur: 'T', seri: 'S1', kod: KOD, ad: 'Fan', listeFiyati: 100, bayiFiyati: 70 }] }
