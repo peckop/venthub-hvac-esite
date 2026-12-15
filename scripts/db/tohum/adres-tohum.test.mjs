@@ -25,6 +25,8 @@ const M2 = oku('supabase/migrations/20261208120000_katalog_yukle_m2.sql')
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const SKU = /^[A-Z0-9-]+$/
+/** 15 Aralık f-VRP53n partisinden ÖNCE de görseli olmayan (aile'li) üç model. */
+const GORSELSIZ_ESKI = ['AVE-13050', 'AVE-13051', 'SEA-810105']
 
 /** M1 `create table` gövdesini döndürür. */
 function tabloGovdesi(tablo) {
@@ -96,7 +98,12 @@ describe('adres-tohum — saf üretici', () => {
     const c = tohumSatirlari(a)
     const markaN = Object.keys(a.marka).filter((k) => k !== '_liste').length
     // Bağımsız beklenti: dosyanın kendi `_sayim` alanı ile aynı kaynak çiftlenir (üretici sayısına bakılmaz).
-    expect(a._sayim).toMatchObject({ kategori: 33, aileSayfa: 17, seri: 104, model: 1165, marka: 7 })
+    // 15 Aralık 2026 tohumu (URN-201, sha256 dd259850...): model 1165 -> 1307 (f-VRP53n partisi 142), `aile` anahtarı 104 -> 105
+    // (vortice-ca-we-d). Prototipin kendi `_sayim.seri` alanı 104'te KALDI (bayat: aile anahtar sayısı 105); sabit tutulur ki prototip
+    // düzeltilince bu satır bilerek güncellensin.
+    expect(a._sayim).toMatchObject({ kategori: 33, aileSayfa: 17, seri: 104, model: 1307, marka: 7 })
+    expect(Object.keys(a.aile)).toHaveLength(105)
+    expect(Object.keys(a.model)).toHaveLength(1307)
     expect(markaN).toBe(7)
     expect(satirlarDe(c, 'katalog_marka')).toHaveLength(markaN)
     expect(satirlarDe(c, 'katalog_kategori')).toHaveLength(Object.keys(a.kategori).length + 1)
@@ -237,8 +244,8 @@ describe('adres-tohum — saf üretici', () => {
     for (const k of ['kod', 'slug']) tekil('katalog_marka', k, 7)
     for (const k of ['kod', 'slug_tr', 'slug_en']) tekil('katalog_kategori', k)
     for (const k of ['kod', 'slug_tr', 'slug_en']) tekil('katalog_ust_aile', k, 17)
-    for (const k of ['kod', 'slug_tr', 'slug_en']) tekil('katalog_aile', k, 104)
-    tekil('katalog_model', 'sku', 1164)
+    for (const k of ['kod', 'slug_tr', 'slug_en']) tekil('katalog_aile', k, 105)
+    tekil('katalog_model', 'sku', 1306) // 1307 model - aile'siz SEA-61102010
     // M1 adres dizgisi UNIQUE: (slug || '-p-' || lower(sku)) hem TR hem EN
     for (const dil of ['slug_tr', 'slug_en']) {
       const adresler = satirlarDe(c, 'katalog_model').map((m) => `${m[dil]}-p-${m.sku.toLowerCase()}`)
@@ -305,7 +312,7 @@ describe('adres-tohum — saf üretici', () => {
       else turedi.push(s.kod)
     }
     const canliYok = Object.keys(a.aile).filter((k) => !a.aile[k].canliTr)
-    expect(canliYok).toHaveLength(58)
+    expect(canliYok).toHaveLength(59) // 15 Aralık tohumu: 58 + vortice-ca-we-d (canliTr null); canlı eşli 46 aynı
     expect(turedi.sort()).toEqual(canliYok.sort()) // kural: <marka>-<seri adı>-<tür adresi>
     expect(yerTutucu).toHaveLength(46)
     for (const kod of canliYok) {
@@ -342,8 +349,8 @@ describe('adres-tohum — saf üretici', () => {
       expect(m.ad_tr).toBe(m.sku)
       expect(m.ad_en).toBe(m.sku)
     }
-    expect(c.rapor.yerTutucu.aileAd).toBe(104)
-    expect(c.rapor.yerTutucu.modelAd).toBe(1164)
+    expect(c.rapor.yerTutucu.aileAd).toBe(105)
+    expect(c.rapor.yerTutucu.modelAd).toBe(1306)
     // üst aile adı adres.json'dadır.
     for (const u of satirlarDe(c, 'katalog_ust_aile')) expect(u.ad).toBe(a.aileSayfa[u.kod].ad)
   })
@@ -405,7 +412,7 @@ describe('D6 — yayın için gereken kardeş satırlar (uygulama alanı, seri-u
     const a = adresJson()
     const c = tohumSatirlari(a)
     const bag = satirlarDe(c, 'katalog_aile_uygulama')
-    expect(bag).toHaveLength(104)
+    expect(bag).toHaveLength(105)
     expect(new Set(bag.map((b) => b.aile_id.anahtar[0]))).toEqual(new Set(Object.keys(a.aile)))
     for (const b of bag) {
       expect(b.alan_id).toEqual({ $ref: 'uygulama_alani', anahtar: ['tohum-yer-tutucu'] })
@@ -439,7 +446,11 @@ describe('D6 — yayın için gereken kardeş satırlar (uygulama alanı, seri-u
     const a = adresJson()
     const c = tohumSatirlari(a)
     const gorselsiz = Object.entries(a.model).filter(([, m]) => m.aile && !m.gorsel).map(([sku]) => sku).sort()
-    expect(gorselsiz).toEqual(['AVE-13050', 'AVE-13051', 'SEA-810105'])
+    // Bağımsız beklenti (adres.json): önceki üç model + 15 Aralık f-VRP53n partisinin 142 modeli (`durum` alanı partiyi adlandırır; hiçbirinde görsel yok).
+    const parti = Object.entries(a.model).filter(([, m]) => String(m.durum).includes('f-VRP53n 2026-12-15')).map(([sku]) => sku)
+    expect(parti).toHaveLength(142)
+    expect(gorselsiz).toEqual([...GORSELSIZ_ESKI, ...parti].sort())
+    expect(gorselsiz).toHaveLength(145)
     for (const sku of gorselsiz) expect(satirlarDe(c, 'katalog_model_gorsel').some((g) => g.model_id.anahtar[0] === sku)).toBe(false)
     expect(c.rapor.atlanan.filter((x) => x.tablo === 'katalog_model_gorsel').map((x) => x.anahtar).sort()).toEqual(gorselsiz)
   })
@@ -477,14 +488,15 @@ describe('yayinPlani — panel yolundan yayına alınacak satırlar (URN-188 D6)
     expect(p.adimlar.slice(0, 2).map((x) => x.satirlar.length)).toEqual([12, 21])
   })
 
-  it('sayılar adres.json\'dan bağımsız türetilir: yer tutucu dal (1 kategori, 46 seri, 439 model) ve görselsiz modeller dışarıda', () => {
+  it('sayılar adres.json\'dan bağımsız türetilir: yer tutucu dal (1 kategori, 46 seri, 581 model) ve görselsiz modeller dışarıda', () => {
     const a = adresJson()
     const p = plan()
     const say = {}
     for (const x of p.adimlar) say[x.tablo] = (say[x.tablo] ?? 0) + x.satirlar.length
     const yayinSeri = Object.keys(a.aile).filter((k) => !a.aile[k].canliTr)
     const yayinModel = Object.entries(a.model).filter(([, m]) => m.aile && !a.aile[m.aile].canliTr && m.gorsel)
-    expect(yayinSeri).toHaveLength(58)
+    // 15 Aralık tohumu: 58 + vortice-ca-we-d. Yeni serinin 6 modeli de f-VRP53n partisinde (görselsiz) olduğundan yayın planında seri var, modeli yok.
+    expect(yayinSeri).toHaveLength(59)
     expect(say).toEqual({
       katalog_kategori: Object.keys(a.kategori).length,
       katalog_marka: 7,
@@ -585,7 +597,7 @@ describe('yayinPlani — panel yolundan yayına alınacak satırlar (URN-188 D6)
       uygulama_alani: 5,
       katalog_aile: 46,
       katalog_aile_uygulama: 46,
-      katalog_model: 439,
+      katalog_model: 581, // 436 (yer tutucu serilerin görselli modeli) + 145 görselsiz (3 eski + 142 f-VRP53n)
       katalog_model_gorsel: 436,
     })
     for (const x of p.atlanan) expect(x.neden).toMatch(/\S/)

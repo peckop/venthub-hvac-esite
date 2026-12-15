@@ -10,8 +10,8 @@ import { statikParametreler } from './statik-parametreler'
  * tohum dosyasından (`lib/rota/ham-tohum.ts`, JSON'u zod ve adres kuralı olmadan okur) dize ayırmayla çıkarılır:
  * yükleyici ya da kural bir adresi düşürse test bunu görür.
  *
- * Sayılar (tohum 11 Aralık 2026 sürümü): kategori 33 + üst aile 17 + seri 104 + model 1165 + uygulama 15 (10 mekân + 5 bina)
- * = 1334 adres her dilde, iki dilde 2668. URN-190 ÖNCESİ üst aile sayfaları (`aileSayfa`, 17 kayıt, dil başına 17 adres,
+ * Sayılar (tohum 15 Aralık 2026 sürümü, URN-201): kategori 33 + üst aile 17 + seri 105 + model 1307 + uygulama 16 (11 mekân + 5 bina)
+ * = 1478 adres her dilde, iki dilde 2956 (11 Aralık sürümünde 1334 / 2668: seri 104, model 1165, mekân 10). URN-190 ÖNCESİ üst aile sayfaları (`aileSayfa`, 17 kayıt, dil başına 17 adres,
  * toplam 34) bu kümenin DIŞINDAYDI (üst aile için katalog yükleyicisi yoktu: adın DB'de olup olmadığı doğrulanamıyordu) ve
  * küme 1317 / 2634 idi. Yükleyici (`ustAileYukle`) gelince üst aile adresleri de önceden üretilir.
  */
@@ -20,7 +20,7 @@ const SAYFA_BOLUMLERI_HAM: Readonly<Record<Dil, readonly string[]>> = {
   en: ['products', 'applications'],
 }
 
-const BEKLENEN_DIL_BASINA = 1334
+const BEKLENEN_DIL_BASINA = 1478
 const BEKLENEN_UST_AILE_DIL_BASINA = 17
 
 interface Cift {
@@ -59,9 +59,9 @@ describe('statikParametreler: adres tablosundan {bolum, slug} çiftleri', () => 
     expect(gelen).toEqual(beklenen)
   })
 
-  it('iki dilde toplam 2668 adres; her dilde çiftler tekil', () => {
+  it('iki dilde toplam 2956 adres; her dilde çiftler tekil', () => {
     const toplam = DILLER.reduce((n, dil) => n + statikParametreler(dil).length, 0)
-    expect(toplam).toBe(2668)
+    expect(toplam).toBe(2956)
     for (const dil of DILLER) {
       const anahtarlar = statikParametreler(dil).map(anahtar)
       expect(new Set(anahtarlar).size).toBe(anahtarlar.length)
