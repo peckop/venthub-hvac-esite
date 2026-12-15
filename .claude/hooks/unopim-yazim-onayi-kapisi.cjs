@@ -36,14 +36,16 @@ const ONAY_KALIPLARI = [
   /\b(?:yazabilirsin|yazabilirsiniz|yazilabilir|yazilsin|yazin|yazdir\w*|uygulayabilirsin|uygula)\b/g,
   /\bunopim\W{0,4}\w{0,3}\s+(?:\w+\s+){0,2}yaz\b/g,
 ]
-const OLUMSUZ = /\b(?:yok|degil|yasak|olmaz|verme\w*|bekle\w*|alinmadi|sor(?:uyorum|ulmal\w*|ulacak|un)?|durdur\w*)\b|\?/
+const OLUMSUZ = /\b(?:yok|degil|yasak|olmaz|verme\w*|bekle\w*|alinmadi|sor(?:uyorum|ulmal\w*|ulacak|un)?|durdur\w*)\b/
 // "sorun yok", "engel yok", "yasak degil" onayı pekiştirir; olumsuz sayılmaz.
 const PEKISTIRICI = /\b(?:sorun|engel|mahzur|sakinca|problem|risk)\s+yok\b|\byasak\s+degil\b/g
 // Yalnız bayrak muaf eder; doğal dilde "geri al" geçmesi başka bir yazım onayını aklamaz (güvenlik taraması).
 const GERI_AL = /--geri-al\b/
 // Yalnız açık onay sözcükleri; "yaz"/"uygula" gövdesi onay sayılmaz ("yazma" ile karışır). Olumsuzlama kümesi geniştir.
-const SOZ_OLUMLU = /\b(?:evet|tamam|onay\w*|olur|kabul|serbest|yazabilirsin\w*|yazilabilir)\b/
-const SOZ_OLUMSUZ = /\b(?:hayir|ret|reddet\w*|yok|degil|yasak|olmaz|dokunma\w*|yapma\w*|verme\w*|durdur\w*|iptal|bekle\w*|yazma(?:yin|yiniz|sin|yacak|yacagiz|dan)|yazma(?!\s+(?:islem|onay|izn?i|yetki|is)))\b/
+const SOZ_OLUMLU = /\b(?:evet|tamam|onay\w*|olur|kabul|serbest|yazabilirsin\w*)\b/
+const SOZ_OLUMSUZ = /\?|\bm[iu]\b|\b(?:hayir|ret|reddet\w*|yok|degil|yasak|olmaz|dokunma\w*|yapma\w*|verme\w*|durdur\w*|iptal|bekle\w*|yazma\w*|\w{2,}(?:ma|me)(?:yin|yiniz|sin|yacak|yacagiz|dan|z)|\w{2,}m[ie]yor\w*)\b/
+// Olumsuzluk taramasından önce açık isim kalıpları ayıklanır ("yazma islemini onayliyorum" olumsuz değildir).
+const SOZ_ISIM = /\byazma\s+(?:islem\w*|onay\w*|izn?i|yetki\w*|is\w*)\b/g
 
 function katla(m) {
   return require(path.join(__dirname, '..', '..', 'scripts', 'board', 'pencere-adlari.cjs')).katla(String(m || '')).toLowerCase()
@@ -64,7 +66,11 @@ function yazimOnayi(mesaj) {
     const yakin = m.slice(Math.max(0, k.bas - YAKIN), k.bit + YAKIN)
     if (!yakin.includes('unopim')) continue
     const cevre = m.slice(Math.max(0, k.bas - 30), k.bit + 30).replace(PEKISTIRICI, ' ')
-    if (OLUMSUZ.test(cevre.replace(k.metin, ' '))) continue
+    // --uygula bayrağı hiçbir olumsuz sözcükle aklanmaz; kalıbı izleyen cümle soru ise onay değildir
+    if (!/--uygula/.test(k.metin)) {
+      if (OLUMSUZ.test(cevre.replace(k.metin, ' '))) continue
+      if (/^[^.!\n]{0,40}\?/.test(m.slice(k.bit))) continue
+    }
     return k.metin
   }
   return ''
@@ -86,7 +92,7 @@ function sozVarMi(mesaj, kayitlar, simdi) {
     if (!Number.isFinite(ts) || simdi - ts > PENCERE || ts > simdi + 60000) continue
     const soz = katla(k.soz)
     // Çıplak anma yetmez: söz olumlu olmalı, olumsuzlama taşımamalı ("UnoPIM'e dokunma" onay değildir).
-    const olumlu = SOZ_OLUMLU.test(soz) && !SOZ_OLUMSUZ.test(soz)
+    const olumlu = SOZ_OLUMLU.test(soz) && !SOZ_OLUMSUZ.test(soz.replace(SOZ_ISIM, ' '))
     if (olumlu && soz.includes('unopim')) return true
     if (olumlu && [...kartlar].some((kart) => new RegExp('(?<![a-z0-9-])' + kart + '(?![0-9])').test(soz))) return true
     if (k.no && kararlar.has(String(k.no)) && OLUMLU.has(katla(k.cevap))) return true
