@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
-import { YAYINDA, listeSonucu, secim } from './sorgu'
+import { YAYINDA, listeOku, secim } from './sorgu'
 import {
   OZELLIK_DEGER_KOLONLARI,
   OZELLIK_GRUP_KOLONLARI,
@@ -39,31 +39,22 @@ export interface OzellikGrubu {
 
 /** Sözlüğü üç tablodan paralel okur; hepsi yayındaki satırlarla, `sira` ve kod sırasıyla. */
 export async function ozellikSozlugu(supabase: SupabaseClient<Database>): Promise<OzellikSozlugu> {
+  // Her sorgu KENDİ başına yeniden denenir (üçü paralel; geçici hata veren yalnız kendini tekrarlar).
   const [gruplar, ozellikler, degerler] = await Promise.all([
-    supabase
-      .from('katalog_ozellik_grup')
-      .select(secim(OZELLIK_GRUP_KOLONLARI))
-      .eq('durum', YAYINDA)
-      .order('sira')
-      .order('kod'),
-    supabase
-      .from('katalog_ozellik')
-      .select(secim(OZELLIK_KOLONLARI))
-      .eq('durum', YAYINDA)
-      .order('sira')
-      .order('anahtar'),
-    supabase
-      .from('katalog_ozellik_deger')
-      .select(secim(OZELLIK_DEGER_KOLONLARI))
-      .eq('durum', YAYINDA)
-      .order('sira')
-      .order('kod'),
+    listeOku(
+      'katalog_ozellik_grup',
+      supabase.from('katalog_ozellik_grup').select(secim(OZELLIK_GRUP_KOLONLARI)).eq('durum', YAYINDA).order('sira').order('kod'),
+    ),
+    listeOku(
+      'katalog_ozellik',
+      supabase.from('katalog_ozellik').select(secim(OZELLIK_KOLONLARI)).eq('durum', YAYINDA).order('sira').order('anahtar'),
+    ),
+    listeOku(
+      'katalog_ozellik_deger',
+      supabase.from('katalog_ozellik_deger').select(secim(OZELLIK_DEGER_KOLONLARI)).eq('durum', YAYINDA).order('sira').order('kod'),
+    ),
   ])
-  return {
-    gruplar: listeSonucu('katalog_ozellik_grup', gruplar),
-    ozellikler: listeSonucu('katalog_ozellik', ozellikler),
-    degerler: listeSonucu('katalog_ozellik_deger', degerler),
-  }
+  return { gruplar, ozellikler, degerler }
 }
 
 /** Dile göre etiket; İngilizce etiket boşsa Türkçeye düşer (EN zorunluluğu yalnız yayındaki kategori, seri ve modelde vardır). */

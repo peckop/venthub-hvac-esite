@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { aileModelleri, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
 
@@ -44,6 +44,10 @@ const ORTAK_B = model({ id: 'm-ortak-b', sku: 'ORT-B', slug_tr: 'ortak-slug', sl
 
 const IC_ALANLAR = ['tenant_id', 'durum', 'kaynak', 'hiz_profili_kaynak', 'isi_egrisi_kaynak', 'kdv_orani', 'created_at', 'updated_at']
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 describe('aileModelleri', () => {
   const tablolar = { katalog_model: [M2, BASKA_AILE, TASLAK, M1] }
 
@@ -67,9 +71,20 @@ describe('aileModelleri', () => {
     expect(await aileModelleri(istemci, 'a-yok')).toEqual([])
   })
 
-  it('veritabanı hatası yutulmaz', async () => {
-    const { istemci } = sahteVeritabani({ tablolar, hatalar: { katalog_model: { message: 'zaman aşımı', code: '57014' } } })
-    await expect(aileModelleri(istemci, 'a-lineo')).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_model', kod: '57014' })
+  // URN-199: 57014 artık geçicidir ve iki kez yeniden denenir; hata HÂLÂ yutulmaz, denemeler tükenince tipli hata olarak yükselir.
+  it('veritabanı hatası yutulmaz: kalıcı 57014, iki yeniden denemeden sonra KatalogOkumaHatasi olarak yükselir (üç istek)', async () => {
+    vi.useFakeTimers()
+    const { istemci, istekler } = sahteVeritabani({ tablolar, hatalar: { katalog_model: { message: 'zaman aşımı', code: '57014' } } })
+    const hata = aileModelleri(istemci, 'a-lineo').then(() => null, (h: unknown) => h)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(await hata).toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_model', kod: '57014' })
+    expect(istekler).toHaveLength(3)
+  })
+
+  it('veritabanı hatası yutulmaz: kalıcı hata (42501) ilk denemede yükselir, yeniden deneme yok', async () => {
+    const { istemci, istekler } = sahteVeritabani({ tablolar, hatalar: { katalog_model: { message: 'izin yok', code: '42501' } } })
+    await expect(aileModelleri(istemci, 'a-lineo')).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_model', kod: '42501' })
+    expect(istekler).toHaveLength(1)
   })
 })
 

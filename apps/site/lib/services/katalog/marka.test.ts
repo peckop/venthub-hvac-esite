@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { markaGetir, markaListesi } from './marka'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
 
@@ -34,6 +34,10 @@ const SIRASIZ_B = satir({ id: 'm-b', kod: 'b-marka', slug: 'b-marka', ad: 'B Mar
 const SIRASIZ_A = satir({ id: 'm-a', kod: 'a-marka', slug: 'a-marka', ad: 'A Marka', sira: 5 })
 const TASLAK = satir({ id: 'm-taslak', kod: 'gizli', slug: 'gizli', ad: 'Gizli', durum: 'taslak' })
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 describe('markaListesi', () => {
   it('yalnız yayındaki markaları sıra, sonra kod ile dizer', async () => {
     const { istemci } = sahteVeritabani({ tablolar: { katalog_marka: [SIRASIZ_B, VORTICE, TASLAK, SIRASIZ_A, AVENS] } })
@@ -55,9 +59,20 @@ describe('markaListesi', () => {
     expect(await markaListesi(istemci)).toEqual([])
   })
 
-  it('veritabanı hatası yutulmaz', async () => {
-    const { istemci } = sahteVeritabani({ tablolar: {}, hatalar: { katalog_marka: { message: 'zaman aşımı', code: '57014' } } })
-    await expect(markaListesi(istemci)).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_marka', kod: '57014' })
+  // URN-199: 57014 artık geçicidir ve iki kez yeniden denenir; hata HÂLÂ yutulmaz, denemeler tükenince tipli hata olarak yükselir.
+  it('veritabanı hatası yutulmaz: kalıcı 57014, iki yeniden denemeden sonra KatalogOkumaHatasi olarak yükselir (üç istek)', async () => {
+    vi.useFakeTimers()
+    const { istemci, istekler } = sahteVeritabani({ tablolar: {}, hatalar: { katalog_marka: { message: 'zaman aşımı', code: '57014' } } })
+    const hata = markaListesi(istemci).then(() => null, (h: unknown) => h)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(await hata).toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_marka', kod: '57014' })
+    expect(istekler).toHaveLength(3)
+  })
+
+  it('veritabanı hatası yutulmaz: kalıcı hata (42501) ilk denemede yükselir, yeniden deneme yok', async () => {
+    const { istemci, istekler } = sahteVeritabani({ tablolar: {}, hatalar: { katalog_marka: { message: 'izin yok', code: '42501' } } })
+    await expect(markaListesi(istemci)).rejects.toMatchObject({ name: 'KatalogOkumaHatasi', tablo: 'katalog_marka', kod: '42501' })
+    expect(istekler).toHaveLength(1)
   })
 })
 

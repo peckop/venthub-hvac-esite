@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
-import { YAYINDA, listeSonucu, secim, slugKolonu, tekilSonucu } from './sorgu'
+import { YAYINDA, listeOku, secim, slugKolonu, tekilOku } from './sorgu'
 import {
   MODEL_GORSEL_KOLONLARI,
   MODEL_KOLONLARI,
@@ -18,25 +18,16 @@ import {
  * Ailesi olmayan ya da hiç yayında modeli bulunmayan seri için boş liste.
  */
 export async function aileModelleri(supabase: SupabaseClient<Database>, aileId: string): Promise<KatalogModelOzet[]> {
-  const yanit = await supabase
-    .from('katalog_model')
-    .select(secim(MODEL_OZET_KOLONLARI))
-    .eq('aile_id', aileId)
-    .eq('durum', YAYINDA)
-    .order('sku')
-  return listeSonucu('katalog_model', yanit)
+  return listeOku(
+    'katalog_model',
+    supabase.from('katalog_model').select(secim(MODEL_OZET_KOLONLARI)).eq('aile_id', aileId).eq('durum', YAYINDA).order('sku'),
+  )
 }
 
 /** SKU (kanonik, büyük harf) ile model; ürün sayfası alanlarının tamamı. Boş SKU sorgu atmaz. */
 export async function modelGetir(supabase: SupabaseClient<Database>, sku: string): Promise<KatalogModel | null> {
   if (sku === '') return null
-  const yanit = await supabase
-    .from('katalog_model')
-    .select(secim(MODEL_KOLONLARI))
-    .eq('sku', sku)
-    .eq('durum', YAYINDA)
-    .maybeSingle()
-  return tekilSonucu('katalog_model', yanit)
+  return tekilOku('katalog_model', supabase.from('katalog_model').select(secim(MODEL_KOLONLARI)).eq('sku', sku).eq('durum', YAYINDA).maybeSingle())
 }
 
 /**
@@ -47,14 +38,10 @@ export async function modelGetir(supabase: SupabaseClient<Database>, sku: string
 export async function modelAdresiylaGetir(supabase: SupabaseClient<Database>, parca: string, dil: Dil): Promise<KatalogModel | null> {
   const ayrik = modelAdresiniAyir(parca)
   if (ayrik === null) return null
-  const yanit = await supabase
-    .from('katalog_model')
-    .select(secim(MODEL_KOLONLARI))
-    .eq('sku', ayrik.sku)
-    .eq(slugKolonu(dil), ayrik.slug)
-    .eq('durum', YAYINDA)
-    .maybeSingle()
-  return tekilSonucu('katalog_model', yanit)
+  return tekilOku(
+    'katalog_model',
+    supabase.from('katalog_model').select(secim(MODEL_KOLONLARI)).eq('sku', ayrik.sku).eq(slugKolonu(dil), ayrik.slug).eq('durum', YAYINDA).maybeSingle(),
+  )
 }
 
 /**
@@ -62,12 +49,8 @@ export async function modelAdresiylaGetir(supabase: SupabaseClient<Database>, pa
  * (M1 yorumu); ayrımı çizen taraf yapar.
  */
 export async function modelGorselleri(supabase: SupabaseClient<Database>, modelId: string): Promise<KatalogModelGorsel[]> {
-  const yanit = await supabase
-    .from('katalog_model_gorsel')
-    .select(secim(MODEL_GORSEL_KOLONLARI))
-    .eq('model_id', modelId)
-    .eq('durum', YAYINDA)
-    .order('sira')
-    .order('id')
-  return listeSonucu('katalog_model_gorsel', yanit)
+  return listeOku(
+    'katalog_model_gorsel',
+    supabase.from('katalog_model_gorsel').select(secim(MODEL_GORSEL_KOLONLARI)).eq('model_id', modelId).eq('durum', YAYINDA).order('sira').order('id'),
+  )
 }

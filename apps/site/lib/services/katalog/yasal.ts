@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
-import { YAYINDA, listeSonucu, secim } from './sorgu'
+import { YAYINDA, listeOku, secim } from './sorgu'
 import { YASAL_KOLONLARI, YASAL_OZET_KOLONLARI, type KatalogYasalMetin, type KatalogYasalOzet } from './tipler'
 
 /**
@@ -131,8 +131,8 @@ export async function yasalMetinGetir(
 ): Promise<KatalogYasalMetin | null> {
   bugunuDenetle(bugun)
   if (!yasalKoduGecerliMi(kod)) return null
-  const yanit = await supabase.from('icerik_yasal').select(secim(YASAL_KOLONLARI)).eq('kod', kod).eq('durum', YAYINDA)
-  return yururluktekiSurum(listeSonucu('icerik_yasal', yanit), bugun)
+  const satirlar = await listeOku('icerik_yasal', supabase.from('icerik_yasal').select(secim(YASAL_KOLONLARI)).eq('kod', kod).eq('durum', YAYINDA))
+  return yururluktekiSurum(satirlar, bugun)
 }
 
 /**
@@ -141,9 +141,9 @@ export async function yasalMetinGetir(
  */
 export async function yasalMetinleri(supabase: SupabaseClient<Database>, bugun: string = bugunTarihi()): Promise<KatalogYasalOzet[]> {
   bugunuDenetle(bugun)
-  const yanit = await supabase.from('icerik_yasal').select(secim(YASAL_OZET_KOLONLARI)).eq('durum', YAYINDA)
+  const satirlar = await listeOku('icerik_yasal', supabase.from('icerik_yasal').select(secim(YASAL_OZET_KOLONLARI)).eq('durum', YAYINDA))
   const kodlara = new Map<string, KatalogYasalOzet[]>()
-  for (const satir of listeSonucu('icerik_yasal', yanit)) {
+  for (const satir of satirlar) {
     const grup = kodlara.get(satir.kod)
     if (grup === undefined) kodlara.set(satir.kod, [satir])
     else grup.push(satir)

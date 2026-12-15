@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
-import { YAYINDA, listeSonucu, secim } from './sorgu'
+import { YAYINDA, listeOku, secim } from './sorgu'
 import { KADEME_KOLONLARI, type KatalogModelKademe } from './tipler'
 
 /**
@@ -12,11 +12,8 @@ import { KADEME_KOLONLARI, type KatalogModelKademe } from './tipler'
  */
 export async function modelKademeleri(supabase: SupabaseClient<Database>, modelId: string): Promise<KatalogModelKademe[]> {
   if (modelId === '') return []
-  const yanit = await supabase
-    .from('katalog_model_kademe')
-    .select(secim(KADEME_KOLONLARI))
-    .eq('model_id', modelId)
-    .eq('durum', YAYINDA)
-    .order('kademe_no')
-  return listeSonucu('katalog_model_kademe', yanit)
+  return listeOku(
+    'katalog_model_kademe',
+    supabase.from('katalog_model_kademe').select(secim(KADEME_KOLONLARI)).eq('model_id', modelId).eq('durum', YAYINDA).order('kademe_no'),
+  )
 }

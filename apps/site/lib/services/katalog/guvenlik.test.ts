@@ -169,6 +169,43 @@ describe('katalog servis kaynakları', () => {
     expect(".select(secim(X))").not.toMatch(desen)
   })
 
+  // URN-199: sınırlı yeniden deneme TEK yerdedir (`sorgu.ts` `dayanikliOku`). Bir servis sorguyu çıplak `await supabase.from(...)` ile
+  // atarsa o sorgu geçici hatada (57014) yine derlemeyi düşürür ve hiçbir test görmez: bu kapı çıplak sorguyu yasaklar.
+  const SARILI_SORGU = /\b(?:listeOku|tekilOku)\(\s*'([a-z_]+)'\s*,\s*supabase\s*\.from\(\s*'([a-z_]+)'\s*\)/g
+
+  it('her from() zinciri listeOku/tekilOku içinden geçer (yeniden deneme tek yerde) ve okuma adı tabloyla aynıdır', () => {
+    let toplam = 0
+    for (const { ad, kod } of KAYNAKLAR) {
+      const zincir = kod.match(/\.from\(/g)?.length ?? 0
+      const sarili = [...kod.matchAll(SARILI_SORGU)]
+      expect(sarili.length, `${ad}: çıplak from() zinciri var (listeOku/tekilOku ile sarılı değil)`).toBe(zincir)
+      for (const eslesme of sarili) expect(eslesme[1], `${ad}: okuma adı from() tablosundan farklı`).toBe(eslesme[2])
+      toplam += zincir
+    }
+    expect(toplam).toBeGreaterThan(0)
+  })
+
+  it('listeSonucu/tekilSonucu çıplak çağrılmaz ve yalnız sorgu.ts bekler (zamanlayıcı başka dosyada yok)', () => {
+    for (const { ad, kod } of KAYNAKLAR) {
+      if (ad === 'sorgu.ts') continue
+      expect(kod, `${ad}: listeSonucu/tekilSonucu çağrısı (yeniden denemeyi atlar)`).not.toMatch(/\b(?:listeSonucu|tekilSonucu)\(/)
+      expect(kod, `${ad}: setTimeout`).not.toMatch(/\bsetTimeout\b/)
+    }
+    const sorgu = KAYNAKLAR.find((kaynak) => kaynak.ad === 'sorgu.ts')
+    expect(sorgu, 'sorgu.ts bulunamadı').toBeDefined()
+    expect(sorgu?.kod.match(/\bsetTimeout\(/g) ?? []).toHaveLength(1)
+  })
+
+  it('çıplak sorgu bekçisi sızıntıyı yakalar, sarılı sorguyu yakalamaz (sabotaj örnekleri)', () => {
+    const sarili = (kod: string): number => [...kod.matchAll(SARILI_SORGU)].length
+    expect(sarili("return listeOku('katalog_marka', supabase.from('katalog_marka').select(secim(X)))")).toBe(1)
+    expect(sarili("const yanit = await supabase.from('katalog_marka').select(secim(X))")).toBe(0)
+    expect(sarili("return tekilOku(\n    'katalog_aile',\n    supabase.from('katalog_aile').select(secim(X)))")).toBe(1)
+    // Okuma adı başka tabloyu gösteriyorsa eşleşme bulunur ama ad ayrımı testte kırmızı verir.
+    const [yanlis] = [...("listeOku('katalog_marka', supabase.from('katalog_aile')").matchAll(SARILI_SORGU)]
+    expect(yanlis?.[1]).not.toBe(yanlis?.[2])
+  })
+
   it("her from() zinciri .eq('durum', YAYINDA) süzgecini taşır", () => {
     let zincir = 0
     for (const { ad, kod } of KAYNAKLAR) {

@@ -447,6 +447,24 @@ kaynağın varlığını doğruluyor.
 - **Hata önbelleğe YAZILMAZ** (`unstable_cache` fırlatan okumayı yazmaz; hata yükselir, sonraki çağrı yeniden okur). Boş sonuç (`null`,
   `[]`) yazılır; o satırın INSERT'ü sayfa etiketini zaten çeker. Kural dışı slug ya da etiketi üretilemeyen girdi (UUID olmayan kiracı)
   önbelleksiz okunur: çöp slug ile sınırsız girdi açılamaz.
+- **Derleme okumasında SINIRLI YENİDEN DENEME (URN-199, 15 Aralık 2026).** Sebep ölçülmüş bir olaydır: 14 Aralık 14:02-14:04 UTC prod
+  migration penceresinde anon `statement_timeout` (3 sn) TEK bir katalog sorgusunu iptal etti (Postgres `57014`) ve bütün `apps/site`
+  derlemesi düştü; aynı sorgu normalde ortalama 0,3 ms sürer. Kural: her katalog sorgusu `lib/services/katalog/sorgu.ts` `listeOku` /
+  `tekilOku` içinden geçer (kapı: `guvenlik.test.ts`, çıplak `supabase.from(` yok; servis imzaları ve DI değişmez). **Yalnız `57014`**
+  yeniden denenir: en çok iki kez (toplam çağrı en çok 3), bekleme artarak 250 ms sonra 750 ms (`YENIDEN_DENEME_BEKLEMELERI_MS`).
+  Başka her hata (`42501`, `PGRST116`, kolon ya da RLS hatası, `PGRST000/001/002`, ağ hatası `TypeError: fetch failed`, `PGRST003`, `08006`)
+  İLK denemede `KatalogOkumaHatasi` ile yükselir, ikinci çağrı yapılmaz; denemeler tükenirse son hata yine `KatalogOkumaHatasi`dir (geçici
+  hata sessizce boş sonuca çevrilmez). Ağ hatası ve PGRST000/001/002 (503) burada yeniden DENENMEZ çünkü postgrest-js 2.120.0
+  `fetchWithRetry` GET'te fetch reddini ve HTTP 503/520'yi kendisi 1, 2, 4 sn arayla 3 kez dener (ölçüldü) ve `57014`ü (HTTP 500) DENEMEZ;
+  ikinci bir katman kesintide yalnız bekleme eklerdi. Her deneme kurucuya TAZE bir `abortSignal` verir: Next 16 render içinde global
+  fetch'i `createDedupeFetch` ile sarar ve aynı istekteki sinyalsiz aynı GET'e ilk yanıtın klonunu döndürür (durum koduna bakmaz); sinyalsiz
+  yeniden deneme, kütüphanenin kendi denemeleri dahil, render içinde ilk hatanın kopyasını alırdı (URN-199 doğrulayıcı ölçümü, simülasyon;
+  gerçek `next build`'de ölçülmedi). Şüpheli hata geçici sayılmaz: listeyi genişletmek bilinçli karardır ve `sorgu.test.ts`
+  sınıflandırma tablosunu da değiştirir. Yeniden deneme önbelleğin ALTINDADIR: `unstable_cache` yalnız nihai sonucu görür ve hata yine
+  yazılmaz. Fiyat (oturuma bağlı RPC) bu yola girmez. Kapılar: `sorgu.test.ts` (sınıflandırma, bekleme enjeksiyonu),
+  `yeniden-deneme.test.ts` (servis düzeyi; gerçek supabase-js ile kontrat: sorgu kurucusu her await'te yeni istek atar, kütüphane ağ hatasını
+  ve 503'ü kendisi dener, 57014'ü denemez: kütüphane bu davranışı bırakırsa kırmızı verir; her HTTP isteği sinyal taşır ve her denemenin
+  sinyali farklıdır), `guvenlik.test.ts`.
 - **Yalnız çerezsiz okuma istemcisi** (`supabaseOkumaIstemcisi`) önbelleğe girer; `unstable_cache` içinde `cookies()` zaten reddedilir.
 - **FİYAT önbelleksizdir** (INV-FIYAT-SIZINTI-3 / §2): oturuma bağlı sonuç (kademeli, bayi fiyatı) kullanıcılar arasında paylaşılırdı.
   `fiyat.ts` ve `fiyatlariAnahtarlaYukle` yalnız `React.cache` kullanır (bir istekle sınırlı), çerezli sunucu istemcisiyle okur. Kapı:
