@@ -25,6 +25,8 @@ export type SatirVerisi = Readonly<Record<string, unknown>>
 export interface SahteHata {
   message: string
   code: string
+  /** supabase-js ağ hatasında nedeni taşır (`Caused by: ... (ECONNRESET)`); sunucu hatalarında yoktur. */
+  details?: string
 }
 
 export interface CagriKaydi {
@@ -47,15 +49,26 @@ export type RpcYaniti = (args: Readonly<Record<string, unknown>>) => { data: unk
 interface SahteSecenek {
   /** Tablo adı -> tablonun TÜM satırları (taslak ve arşiv dahil; yalnız servisin süzgeci onları eler). */
   tablolar: Readonly<Record<string, readonly SatirVerisi[]>>
-  /** Tablo adı -> o tabloya her sorguda dönecek hata. */
+  /** Tablo adı -> o tabloya her sorguda dönecek hata (kalıcı hata). */
   hatalar?: Readonly<Record<string, SahteHata>>
+  /**
+   * Tablo adı -> SIRAYLA dönecek geçici hatalar (URN-199): tabloya yapılan i. ÇALIŞTIRMA (i. await) i. hatayı alır; dizi bitince tablo
+   * normal yanıt verir (ya da `hatalar`daki kalıcı hatayı). Kuyruk tabloya özeldir ve veritabanı örneği boyunca paylaşılır.
+   */
+  gecicihatalar?: Readonly<Record<string, readonly SahteHata[]>>
   /** RPC adı -> yanıt üreticisi. Yalnız OKUNABILIR_RPC adları çağrılabilir; kayıtsız yanıt çağrıda fırlatır. */
   rpcler?: Readonly<Record<string, RpcYaniti>>
 }
 
 export interface SahteVeritabani {
   istemci: SupabaseClient<Database>
+  /** Sorgu KURUCUSU başına bir kayıt (`from()` anında); aynı kurucu yeniden await edilince yeni kayıt eklenmez. */
   cagrilar: CagriKaydi[]
+  /**
+   * Her ÇALIŞTIRMA (await) için bir tablo adı (URN-199): supabase-js her await'te bir HTTP isteği atar, sahte de öyle sayar. Yeniden
+   * denemenin kaç istek attığı buradan okunur; `cagrilar` bunu ölçemez.
+   */
+  istekler: string[]
   /** `rpc` çağrıları (`cagrilar` yalnız `from` zincirlerini tutar). */
   rpcCagrilari: RpcKaydi[]
 }
@@ -207,8 +220,10 @@ class SahteSorgu implements PromiseLike<Sonuc> {
   constructor(
     tablo: string,
     private readonly satirlar: readonly SatirVerisi[],
-    private readonly hata: SahteHata | undefined,
+    /** Her ÇALIŞTIRMADA çağrılır: sıradaki geçici hata, yoksa kalıcı hata, yoksa `undefined` (yanıt normal). */
+    private readonly hataVer: () => SahteHata | undefined,
     cagrilar: CagriKaydi[],
+    private readonly istekler: string[],
   ) {
     this.kayit = { tablo, secim: undefined, suzgecler: [], siralar: [], tekil: false }
     cagrilar.push(this.kayit)
@@ -249,7 +264,9 @@ class SahteSorgu implements PromiseLike<Sonuc> {
   }
 
   private calistir(): Sonuc {
-    if (this.hata !== undefined) return { data: null, error: this.hata }
+    this.istekler.push(this.kayit.tablo)
+    const hata = this.hataVer()
+    if (hata !== undefined) return { data: null, error: hata }
     const { secim, tablo } = this.kayit
     if (secim === undefined || secim.trim() === '' || secim.trim() === '*') {
       return { data: null, error: { message: 'permission denied for table (kolon düzeyi SELECT)', code: '42501' } }
@@ -275,12 +292,16 @@ class SahteSorgu implements PromiseLike<Sonuc> {
 /** Testin sahte Supabase istemcisi. Tek tür dönüşümü burada: yalnız servislerin kullandığı zincir yüzeyi vardır. */
 export function sahteVeritabani(secenek: SahteSecenek): SahteVeritabani {
   const cagrilar: CagriKaydi[] = []
+  const istekler: string[] = []
   const rpcCagrilari: RpcKaydi[] = []
+  // Geçici hata kuyrukları tablo başınadır ve her çalıştırmada bir eleman tüketir (sorgu kurucusu değil, örnek paylaşır).
+  const gecici = new Map<string, SahteHata[]>(Object.entries(secenek.gecicihatalar ?? {}).map(([tablo, hatalar]) => [tablo, [...hatalar]]))
   const sahte = {
     from(tablo: string): SahteSorgu {
       if (KAPALI_TABLOLAR.includes(tablo)) throw new Error(`vitrin fiyat/stok tablosuna dokunamaz: ${tablo}`)
       if (!OKUNABILIR_TABLOLAR.includes(tablo)) throw new Error(`vitrin dışı tablo: ${tablo}`)
-      return new SahteSorgu(tablo, secenek.tablolar[tablo] ?? [], secenek.hatalar?.[tablo], cagrilar)
+      const hataVer = (): SahteHata | undefined => gecici.get(tablo)?.shift() ?? secenek.hatalar?.[tablo]
+      return new SahteSorgu(tablo, secenek.tablolar[tablo] ?? [], hataVer, cagrilar, istekler)
     },
     rpc(ad: string, args: Readonly<Record<string, unknown>>): Promise<{ data: unknown; error: SahteHata | null }> {
       if (!OKUNABILIR_RPC.includes(ad)) throw new Error(`vitrin dışı rpc: ${ad}`)
@@ -290,5 +311,5 @@ export function sahteVeritabani(secenek: SahteSecenek): SahteVeritabani {
       return Promise.resolve(yanit(args))
     },
   }
-  return { istemci: sahte as unknown as SupabaseClient<Database>, cagrilar, rpcCagrilari }
+  return { istemci: sahte as unknown as SupabaseClient<Database>, cagrilar, istekler, rpcCagrilari }
 }

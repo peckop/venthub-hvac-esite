@@ -105,6 +105,35 @@ describe('sahteVeritabani', () => {
     expect(yanit).toEqual({ data: null, error: { message: 'bağlantı koptu', code: '08006' } })
   })
 
+  // URN-199: yeniden deneme testleri "bir kez hata, sonra başarı" ister. supabase-js her await'te yeni HTTP isteği atar (ölçüldü:
+  // postgrest-js 2.120.0 `then`, aynı sorgu kurucusu iki kez await edilince iki istek); sahte de aynısını yapar ve her çalıştırmayı sayar.
+  it('geçici hata kuyruğu: i. çalıştırma i. hatayı alır, kuyruk bitince yanıt normaldir; aynı sorgu yeniden await edilince yeni istek sayılır', async () => {
+    const { istemci, istekler, cagrilar } = sahteVeritabani({
+      tablolar: { katalog_marka: [{ id: 'm', durum: 'yayinda' }] },
+      gecicihatalar: { katalog_marka: [{ message: 'zaman aşımı', code: '57014' }, { message: 'bağlantı', code: 'PGRST002' }] },
+    })
+    const sorgu = istemci.from('katalog_marka').select('id')
+    expect((await sorgu).error).toEqual({ message: 'zaman aşımı', code: '57014' })
+    expect((await sorgu).error).toEqual({ message: 'bağlantı', code: 'PGRST002' })
+    expect(await sorgu).toEqual({ data: [{ id: 'm' }], error: null })
+    expect(istekler).toEqual(['katalog_marka', 'katalog_marka', 'katalog_marka'])
+    // Çağrı kaydı kurucu başınadır (bir zincir, üç çalıştırma): var olan testlerin beklentisi değişmez.
+    expect(cagrilar).toHaveLength(1)
+  })
+
+  it('geçici hata kuyruğu tabloya özeldir ve kalıcı hatadan öncedir; kalıcı hata her çalıştırmada döner ve sayılır', async () => {
+    const { istemci, istekler } = sahteVeritabani({
+      tablolar: { katalog_marka: [{ id: 'm', durum: 'yayinda' }], uygulama_alani: [{ id: 'u', durum: 'yayinda' }] },
+      gecicihatalar: { katalog_marka: [{ message: 'geçici', code: '57014' }] },
+      hatalar: { katalog_marka: { message: 'kalıcı', code: '42501' } },
+    })
+    expect((await istemci.from('uygulama_alani').select('id')).error).toBeNull()
+    expect((await istemci.from('katalog_marka').select('id')).error).toEqual({ message: 'geçici', code: '57014' })
+    expect((await istemci.from('katalog_marka').select('id')).error).toEqual({ message: 'kalıcı', code: '42501' })
+    expect((await istemci.from('katalog_marka').select('id')).error).toEqual({ message: 'kalıcı', code: '42501' })
+    expect(istekler).toEqual(['uygulama_alani', 'katalog_marka', 'katalog_marka', 'katalog_marka'])
+  })
+
   it('rpc: yalnız kayıtlı vitrin RPC adı çağrılır, argümanlar kaydedilir, yanıtı test üretir; kayıtsız ad ve tanımsız yanıt fırlatır', async () => {
     const { istemci, rpcCagrilari } = sahteVeritabani({
       tablolar: {},
