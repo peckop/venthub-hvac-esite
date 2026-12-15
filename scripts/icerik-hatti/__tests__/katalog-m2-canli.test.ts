@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { devamEngeli, paketiYukle, parcala, yayinPaketi } from '../katalog-m2-canli.mjs'
+import { devamEngeli, guncelleEngeli, paketiYukle, parcala, yayinPaketi } from '../katalog-m2-canli.mjs'
 
 const paket = [
   { tablo: 'katalog_marka', satirlar: [{ kod: 'a', ad: 'A', logo_yol: null }] },
@@ -196,6 +196,15 @@ describe('katalog M2 canlı yükleme (KTL-148)', () => {
     const s = await paketiYukle(sonekli, kapi2, { yaz: true, sonekIzni: true })
     expect(s.durdu).toBeNull()
     expect(kapi2.yazilan).toHaveLength(1)
+  })
+
+  it('KTL-152: --yalniz-guncelle dolu katalogda yalnız mevcut modelleri günceller, yeni model eklemeye izin vermez', () => {
+    const mevcut = [{ sku: 'A', durum: 'yayinda' }, { sku: 'B', durum: 'taslak' }]
+    const paketi = (...skular: string[]) => [{ tablo: 'katalog_model', satirlar: skular.map((sku) => ({ sku })) }, { tablo: 'katalog_marka', satirlar: [{ sku: 'X' }] }]
+    expect(guncelleEngeli(mevcut, paketi('A'))).toBeNull()
+    expect(guncelleEngeli(mevcut, paketi('A', 'B'))).toBeNull()
+    expect(guncelleEngeli(mevcut, paketi('A', 'C'))).toContain('1 model')
+    expect(guncelleEngeli([], paketi('A'))).toContain('1 model')
   })
 
   it('kuru koşu grubu yalnız pakette olan özelliği hata saymaz', async () => {

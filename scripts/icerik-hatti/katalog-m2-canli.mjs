@@ -72,6 +72,16 @@ export function devamEngeli(mevcut, paket, devam) {
   return yabanci.length ? `--devam reddedildi: ${yabanci.length} model taslak değil ya da pakette yok` : null
 }
 
+/**
+ * KTL-152 düzeltme kipi (--yalniz-guncelle): dolu katalogda YALNIZ mevcut modelleri günceller. Paketteki her model canlıda olmalıdır
+ * (yeni model eklenmez); canlıdaki modellerin pakette olması gerekmez (9 taslak model 3. adımda yoktur). Engel yoksa null.
+ */
+export function guncelleEngeli(mevcut, paket) {
+  const canli = new Set(mevcut.map((m) => m.sku))
+  const yeni = paket.filter((t) => t.tablo === 'katalog_model').flatMap((t) => t.satirlar.map((s) => s.sku)).filter((s) => !canli.has(s))
+  return yeni.length ? `--yalniz-guncelle reddedildi: pakette canlıda olmayan ${yeni.length} model var (ilk: ${yeni.slice(0, 3).join(', ')})` : null
+}
+
 /** $ref atıflarını kimlik haritasıyla çözer; null alanlar gönderilmez. */
 export function atifCoz(satir, harita) {
   const yeni = {}
@@ -254,7 +264,8 @@ async function main() {
   const kapi = restKapisi(adres, anahtar, kiraci)
   const paket = JSON.parse(readFileSync(paketYolu, 'utf8'))
   if (yaz && !yalnizYayin) {
-    const engel = devamEngeli(await kapi.modeller(), paket, process.argv.includes('--devam'))
+    const mevcut = await kapi.modeller()
+    const engel = process.argv.includes('--yalniz-guncelle') ? guncelleEngeli(mevcut, paket) : devamEngeli(mevcut, paket, process.argv.includes('--devam'))
     if (engel) throw new Error(engel)
   }
   mkdirSync(cikti, { recursive: true })
