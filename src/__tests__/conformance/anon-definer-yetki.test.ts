@@ -441,7 +441,7 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
       }
     })
 
-    it('⭐denetim_izi_yaz: ERP-1b gövdeye DOKUNMADI ve anon/authenticated/public kapalı KALDI (maskeli yazıcı ayrı fonksiyon)', () => {
+    it('⭐denetim_izi_yaz: ALT-311 gövdeyi değiştirdi (yalnız bilinmeyen bağımsız değişken 22023) ve anon/authenticated/public kapalı KALDI (ACL create or replace ile korunur, maskeli yazıcı ayrı fonksiyon)', () => {
       for (const rol of ['public', 'anon', 'authenticated']) {
         expect(sonHalKapali(zincir, 'denetim_izi_yaz', rol, []), `denetim_izi_yaz ${rol} icin ACIK`).toBe(true)
       }

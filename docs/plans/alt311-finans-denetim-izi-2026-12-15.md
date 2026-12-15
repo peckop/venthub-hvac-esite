@@ -1,13 +1,36 @@
-# ALT-311: finans tablolarında denetim izi sızıntısı, varsayılan gizli `acik:` kipi (v2, 15 Aralık 2026)
+# ALT-311: finans tablolarında denetim izi sızıntısı, varsayılan gizli `acik:` kipi (v3, 15 Aralık 2026)
 
-> Kart: ALT-311. Sahip: ALTYAPI. Durum: v2, plan-challenger üçüncü tur (yalnız değişen bölümler) öncesi. Bu belge plandır; migration, test ve betik YAZILMADI.
-> Sürümler: v1 = `b5a1e1a8f` (taslak). v2 = bu belge: bağımsız çürütme raporu (düzeltmeyle geçer: 1 engelleyici, 3 önemli, 10 küçük; ortak not `alt311-curutme-2026-12-15.txt`) ve OPS'un iki kararı işlendi: `acik:` kipi (varsayılan gizli) ve `denetim_izi_yaz`'ın tanımadığı argümanı sessiz yok saymaması.
+> Kart: ALT-311. Sahip: ALTYAPI. Durum: v3 + UYGULAMA aynı dalda yazıldı (migration, geri alma, gölge betik, testler, cetvel §9); bağımsız denetçi değişen bölümleri okuyacak (ayrı üçüncü çürütme turu YOK, koordinatör kararı). Push ve PR koordinatörde; birleştirme kural 13 gereği yalnız Recep onayıyla.
+> Sürümler: v1 = `b5a1e1a8f` (taslak). v2 = `ae628b953`: ilk çürütme (düzeltmeyle geçer: 1 engelleyici, 3 önemli, 10 küçük) ve OPS'un iki kararı. v3 = bu belge: ikinci çürütme (düzeltmeyle geçer: 0 engelleyici, 6 önemli, 11 küçük; ortak not `alt311-curutme2-2026-12-15.txt`) işlendi (aşağıdaki v2 → v3 tablosu) ve §14 uygulama sapmaları eklendi.
 > Taban: `151223e21` (ERP-1b master'da, prod'da). Dal: `altyapi/alt311-finans-denetim`.
-> YÖNTEM: tek şerit, elle; bölünecek bağımsız parça yok. Migration planı: plan-challenger zorunlu (v1 için yapıldı, v2 değişen bölümler için tekrarlanır).
+> YÖNTEM: tek şerit, elle; bölünecek bağımsız parça yok. Migration planı: plan-challenger iki tur yapıldı (v1, v2); üçüncü tur yapılmaz, bağımsız denetçi uygulamadan sonra değişen bölümleri okur.
 > KAYNAK/CETVEL: aşağıda §11. Yeni cetvel yazılmaz; `denetim-izi-standard.md`'ye §9 girer (sahibi ALTYAPI).
 > ÖNCEKİ ÇALIŞMA (15 Aralık, beş yer arandı): **Kanban** ALT-311 (OPS kararı notu: seçenek 2), ALT-310 (canlı kapı `KAPSAM` 9 ERP tablosu, backlog), ALT-312 (cari kişisel veri denetim izinde açık, backlog), OPS-751 (ERP-1b birleştirme);
 > **git** `git log --all --grep=ALT-311` ve `git grep "gizle:"` (v1 öncesi) boş; **docs/plans** `erp-1b-sema-plani-2026-12-15.md` §8.1 (`:432` finans değerlerinin açık yazılmasını kabul etti; bu plan o kabulü geri alır) ve §16; **docs/audits** `git grep ALT-311` boş;
 > **sage** `memory_search` ilgili kayıt döndürmedi; **Linear arşivi** aranmadı (donuk, karar 324). Defter: ölçülmedi. Kaynak kod: `supabase/migrations/20261215130000_erp1b_cari_proje_yer.sql` (`denetim_izi_maskeli_yaz` `:330-476`), `supabase/baselines/2026-12-09_public_schema.sql:1534` (`denetim_izi_yaz`; son tanım `20261208120000_katalog_yukle_m2.sql:1190`).
+
+## v2 → v3 değişiklik tablosu (ikinci çürütme: DÜZELTMEYLE GEÇER, 0 engelleyici)
+
+| Bulgu | Ne değişti | Yer |
+|---|---|---|
+| Ö1 | Ön-guard iki fonksiyonun gövde md5'ini ölçer: `md5(prosrc) in (eski, yeni)`; arada başka migration gövdeyi değiştirdiyse migration atomik düşer (gövde son 3 ayda 3 kez değişti: `20260909071451:64`, `20260929110000:88`, `20261208120000:1190`). `geri3` md5 yeni değilse "ALT-311 tanımı değil" ile reddeder. Merge öncesi md5 SELECT'i dosya sonuna ve §7'ye girdi | §6, §7, §14 |
+| Ö2 | Zincir-son-hâl testi PR içinde (emsal `anon-definer-yetki.test.ts` `gercekZincir`): TÜM migration dosyalarını sırayla tarar; üç finans tablosunda ve `cari`'de zincir sonunda YALNIZ BİR denetim tetiği, beklenen fonksiyon ve bağımsız değişken kümesiyle durur (create kurar, drop kaldırır). `ERP-1b` ilk hâli ayrı ölçülür | §8, `erp1b-cari-proje.test.ts` |
+| Ö3 | Sayım DELTA ile: ön-guard `alt311.yaz_sayi`, `maske_sayi` ve geçen tablo sayısını kaydeder; son-guard `yaz = önce - geçen`, `maskeli = önce + geçen` doğrular (mutlak 47/4 yok; ikinci uygulamada delta 0) | §6.1, §6.5 |
+| Ö4 | Diferansiyel eşlik tanımlandı: eski gövde taban dosyasından `denetim_izi_yaz_eski_golge` adıyla kurulur; yedi senaryo aynı DML'i iki gövdeyle koşar, `admin_audit_log` satırları (action, row_pk, before, after, comment, tenant_id, cagiran_kaynak) birebir eşit olmalı; izinli fark YOK (boş küme). Beş eşlik sabotajı (S-H1..S-H5) farkı görmek zorunda | §8, §14 |
+| Ö5 | Sabotaj kataloğu yeniden: guard'ın uygulama anında düşürdüğü sabotajlar iki biçimde yapılır: durum sabotajı (migration sağlam uygulanır, bozulma sonradan SQL ile; betik satırı görür) ya da nöbetçi (migration metni bozulur, guard/md5 pini uygulamayı atomik düşürür). Kartın KANIT cümlesi (K17-4) bağlı: S-A (`select_v2 using (true)`) ve S-B. Yeni S-K..S-P karşılıkları aşağıda | §8 |
+| Ö6 | Ön-guard reddi kolu: M3 öncesi gölgede 10 kötü argümanlı geçici tetik, her biri tek tek M3'ü ATOMİK düşürür; geçerli beş biçim pozitif kol | §8, §14 |
+| K1 | Gizli kipte `coalesce(...)` iki yanda (eski ve yeni) uygulanır | §5.1 |
+| K2 | Ön-guard `tgnargs > 0` süzgeci | §6.1 |
+| K3 | Sonradan eklenen `atla:` tetikleri: Ö2 zincir testi karşılar | §8 |
+| K4 | Guard içinde gerçek çağrı YAPILMADI (gerekçe §14) | §14 |
+| K5 | Nöbetçi atomiklik kolu M3 için `denetim_izi_yaz` md5'ine ve `cari_finans` tetiğine bakar (`m3AtomikKalan`) | §8 |
+| K6, K11 | Harness: kurulum ve `GOREL` satırları (`geri3`, `m3`) | §8 |
+| K7 | `comment on function denetim_izi_yaz()` güncellendi (ALT-311 sözleşmesi) | §6.2 |
+| K8 | `scripts/db/rollback/20261208120000_katalog_yukle_m2_geri_al.sql:32` `denetim_izi_yaz` gövdesini ESKİ tanıma yazar: bu dosyadan sonra koşarsa M3'ü ezer. Sıra notu M3 ve `geri3` başlığında: önce `geri3`, sonra M2 geri alması | §6 |
+| K9 | K17-4 claim `app_metadata.tenant_id` + `user_role`; `anon` 42501 | §8 |
+| K10 | `acik:`/`maske:` çakışması iki sırada; `maske:` mükerrer de 22023 (M1'de tutarsızdı) | §5.1 |
+| Dosya adı | `…_acik_kipi.sql` → `20261215150000_alt311_finans_denetim_gizle.sql` (ad kararı: tetiklerin işlevi gizli denetimdir) | §6, §14 |
+| Test dosyası | YENİ `alt311-finans-denetim-migration.test.ts` YAZILMADI: metin kolları `erp1b-cari-proje.test.ts` içindedir (zincir testi M1 yardımcılarını kullanır) | §8 |
 
 ## v1 → v2 değişiklik tablosu
 
@@ -143,16 +166,16 @@ select proname, arg, count(*) as tetik_sayisi, string_agg(tablo, ',' order by ta
 
 ## 6. Yeni migration, tetik değişimi, geri alma
 
-Dosya (14 haneli damga, INV-MIGRATION-2): `supabase/migrations/20261215150000_alt311_finans_denetim_acik_kipi.sql`. ERP-1b dosyası DEĞİŞMEZ: prod defteri (`public._migration_ledger`) dosyayı ADIYLA tutar (ölçüldü: `…130000` 12:26:36 UTC, `…130100` 12:26:39 UTC), uygulanmış dosyayı düzenlemek depoyu prod'dan ayırır. Damga merge anında defterdeki son adın üstünde olmalı; değilse yeniden numaralanır. Ad `_erp1b_cari_proje_yer.sql`, `_erp1b_anonimlestirme_govde.sql` ya da `_kvkk_` ile BİTMEZ/İÇERMEZ (mevcut testlerin dosya seçicisi son ek eşler).
+Dosya (14 haneli damga, INV-MIGRATION-2): `supabase/migrations/20261215150000_alt311_finans_denetim_gizle.sql`. ERP-1b dosyası DEĞİŞMEZ: prod defteri (`public._migration_ledger`) dosyayı ADIYLA tutar (ölçüldü: `…130000` 12:26:36 UTC, `…130100` 12:26:39 UTC), uygulanmış dosyayı düzenlemek depoyu prod'dan ayırır. Damga merge anında defterdeki son adın üstünde olmalı; değilse yeniden numaralanır. Ad `_erp1b_cari_proje_yer.sql`, `_erp1b_anonimlestirme_govde.sql` ya da `_kvkk_` ile BİTMEZ/İÇERMEZ (mevcut testlerin dosya seçicisi son ek eşler).
 
 İçerik, `begin; ... commit;` (INV-MIGRATION-1), `lock_timeout 5s`, `statement_timeout 60s` (M1 kalıbı), bu sırayla:
-1. **Ön-guard** (`do $guard$`): `tgfoid in ('public.denetim_izi_yaz()'::regprocedure, 'public.denetim_izi_maskeli_yaz()'::regprocedure)` ölçütüyle (ad ya da tetik adı kalıbıyla DEĞİL) bütün tetikleri gezer; `tgargs` `encode(tgargs, 'escape')` ile çözülür ve `\000` ile bölünür (`convert_from(tgargs, 'UTF8')` YASAK: canlıda 22021 ile düşer, çürütücü ölçtü). Her argüman gramere uymalı: `denetim_izi_yaz` için `yontem:iste` ya da `atla:<ad>`; `denetim_izi_maskeli_yaz` için ek olarak `acik:<ad>` ve `maske:<ad>=ilk4_son4|son4`. Her `atla:`, `acik:`, `maske:` adı tetiğin tablosunda `pg_attribute`'a karşı doğrulanır (canlıda `computed_at` ve `stok_adedi` dahil). Uymayan tetik varsa migration atomik düşer, hiçbir şey değişmez. Aynı adımda `denetim_izi_yaz`'ın `proacl`, `proowner` ve `proconfig` değerleri işlem-yerel ayara kaydedilir (`set_config('alt311.*', ..., true)`); son-guard bunları karşılaştırır (ortam bağımsız: gölgede Supabase varsayılan yetkileri prod ACL'inden farklı bir `proacl` üretebilir).
+1. **Ön-guard** (`do $guard$`): önce iki fonksiyonun `md5(replace(prosrc, E'\r', ''))` değeri `in (eski, yeni)` olmalı (Ö1: eski `b46118fd…` ve `026f192e…`, yeni `751cba04…` ve `523c4c82…`; arada başka migration gövdeyi değiştirdiyse atomik düşer ve sessizce ezmez). Sonra `tgnargs > 0` süzgeciyle (K2) `tgfoid in ('public.denetim_izi_yaz()'::regprocedure, 'public.denetim_izi_maskeli_yaz()'::regprocedure)` ölçütüyle (ad ya da tetik adı kalıbıyla DEĞİL) bütün tetikleri gezer; `tgargs` `encode(tgargs, 'escape')` ile çözülür ve `\000` ile bölünür (`convert_from(tgargs, 'UTF8')` YASAK: canlıda 22021 ile düşer, çürütücü ölçtü). Her argüman gramere uymalı: `denetim_izi_yaz` için `yontem:iste` ya da `atla:<ad>`; `denetim_izi_maskeli_yaz` için ek olarak `acik:<ad>` ve `maske:<ad>=ilk4_son4|son4`. Her `atla:`, `acik:`, `maske:` adı tetiğin tablosunda `pg_attribute`'a karşı doğrulanır (canlıda `computed_at` ve `stok_adedi` dahil). Uymayan tetik varsa migration atomik düşer, hiçbir şey değişmez. Aynı adımda `denetim_izi_yaz`'ın `proacl`, `proowner` ve `proconfig` değerleri işlem-yerel ayara kaydedilir (`set_config('alt311.*', ..., true)`); son-guard bunları karşılaştırır (ortam bağımsız: gölgede Supabase varsayılan yetkileri prod ACL'inden farklı bir `proacl` üretebilir).
 2. `create or replace function public.denetim_izi_yaz()`: gövde eskisi + yalnız bilinmeyen-argüman dalı (§5.2); `security definer`, `set search_path = public, pg_temp` yeniden yazılır; ACL'e dokunulmaz.
 3. `create or replace function public.denetim_izi_maskeli_yaz()` (§5.1).
 4. `drop trigger if exists` + `create trigger`: `denetim_izi_cari_finans` ve `denetim_izi_cari_teminat` (`denetim_izi_yaz()` → `denetim_izi_maskeli_yaz` + beş `acik:`), `denetim_izi_cari_banka` (beş `acik:` + `maske:iban=ilk4_son4`). `cari` tetiği DEĞİŞMEZ. Tek işlemde: açık pencere yok. Yeni tablo, kolon ya da fonksiyon imzası yok: `database.types.ts` etkilenmez (tip takibi: yok).
-5. **Son-guard** (`do $guard$`): her finans tablosunda `tgfoid` ölçütüyle YALNIZ BİR denetim tetiği ve fonksiyonu `denetim_izi_maskeli_yaz`; `tgargs` beklenen küme (beş `acik:` ve, banka için, `maske:`); `denetim_izi_maskeli_yaz` için `prosecdef` true ve `proconfig` `search_path=""`; `denetim_izi_yaz` için `prosecdef` true, `proconfig` `search_path=public, pg_temp` ve `proacl`, `proowner`, `proconfig` ön-guard'da kaydedilenle EŞİT; maskeli yazıcıda EXECUTE `public`, `anon`, `authenticated`, `service_role` kapalı; `prosrc`'de hata yakalayıcı yok; sayım: `denetim_izi_yaz` 47, `denetim_izi_maskeli_yaz` 4. Finans denetim satırı sayısı `raise warning` ile basılır (engellemez: §7). Guard'da gerçek çağrı (şablon E) YAPILMAZ: geçici tablo ve tetik `admin_audit_log`'a, migration commit edildiğinde kalacak bir satır yazardı; gerçek çağrı gölge K17'dedir, canlıda ise merge sonrası salt-SELECT doğrulaması (md5, `pg_get_triggerdef`) vardır.
+5. **Son-guard** (`do $guard$`): her finans tablosunda `tgfoid` ölçütüyle YALNIZ BİR denetim tetiği ve fonksiyonu `denetim_izi_maskeli_yaz`; `tgargs` beklenen küme (beş `acik:` ve, banka için, `maske:`); `denetim_izi_maskeli_yaz` için `prosecdef` true ve `proconfig` `search_path=""`; `denetim_izi_yaz` için `prosecdef` true, `proconfig` `search_path=public, pg_temp` ve `proacl`, `proowner`, `proconfig` ön-guard'da kaydedilenle EŞİT; maskeli yazıcıda EXECUTE `public`, `anon`, `authenticated`, `service_role` kapalı; `prosrc`'de hata yakalayıcı yok; sayım DELTA ile (Ö3): `denetim_izi_yaz` = önce − geçen tablo sayısı, `denetim_izi_maskeli_yaz` = önce + geçen (canlıda 49 → 47 ve 2 → 4; ikinci uygulamada delta 0); gövde md5 yeni değerlere EŞİT. Finans denetim satırı sayısı `raise warning` ile basılır (engellemez: §7). Guard'da gerçek çağrı (şablon E) YAPILMAZ: geçici tablo ve tetik `admin_audit_log`'a, migration commit edildiğinde kalacak bir satır yazardı; gerçek çağrı gölge K17'dedir, canlıda ise merge sonrası salt-SELECT doğrulaması (md5, `pg_get_triggerdef`) vardır.
 
-**Geri alma:** `scripts/db/geri-alma/20261215150000_alt311_finans_denetim_acik_kipi.geri-al.sql`. İKİ gövdeyi önceki tanımlara BİREBİR döndürür (`denetim_izi_maskeli_yaz` md5 `026f192e67cdf747fe25c172dc33c7f9`, `denetim_izi_yaz` md5 `b46118fdcbb66253848410facd94e394`, `\r` silinmiş) ve üç tetiği eski hâline getirir (`cari_finans`, `cari_teminat`: `denetim_izi_yaz()`; `cari_banka`: `maske:iban=ilk4_son4`). Başlığına yazılır: "ledger satırı elle yönetilir" (geri alma `public._migration_ledger`'a dokunmaz). Geri alma bir GÜVENLİK GERİLEMESİDİR (finans değeri yeniden açık yazılır, bilinmeyen argüman yeniden sessiz kalır): açık onay bayrağı olmadan reddeder (M1 geri alma emsali).
+**Geri alma (`geri3`):** `scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql`. Ön-guard: onay bayrağı `alt311.geri_alma_onayi = evet` yoksa P0001; iki gövdenin md5'i M3'ün "yeni" tanımı değilse "ALT-311 tanımı değil" ile reddeder (Ö1). Sıra notu (K8): `scripts/db/rollback/20261208120000_katalog_yukle_m2_geri_al.sql:32` `denetim_izi_yaz` gövdesini ESKİ tanıma yazar; o dosya bu migration'dan sonra koşulursa M3 gövdesini ezer, önce `geri3` koşulur. İKİ gövdeyi önceki tanımlara BİREBİR döndürür (`denetim_izi_maskeli_yaz` md5 `026f192e67cdf747fe25c172dc33c7f9`, `denetim_izi_yaz` md5 `b46118fdcbb66253848410facd94e394`, `\r` silinmiş) ve üç tetiği eski hâline getirir (`cari_finans`, `cari_teminat`: `denetim_izi_yaz()`; `cari_banka`: `maske:iban=ilk4_son4`). Başlığına yazılır: "ledger satırı elle yönetilir" (geri alma `public._migration_ledger`'a dokunmaz). Geri alma bir GÜVENLİK GERİLEMESİDİR (finans değeri yeniden açık yazılır, bilinmeyen argüman yeniden sessiz kalır): açık onay bayrağı olmadan reddeder (M1 geri alma emsali).
 - `geri1` (`…130000…geri-al.sql`) **DEĞİŞMEZ**: tabloları, tetikleri ve `denetim_izi_maskeli_yaz()`'ı ad ve imzayla düşürür; M3 varken de çalışır. `geri3` yalnız "M3'ü geri al, M1 kalsın" içindir; tam geri alma `geri2 → geri1` ile yapılır ve bu yolda `denetim_izi_yaz` M3 gövdesinde kalır (zararsız: yalnız bilinmeyen anahtarı reddeder; tam dönüş için `geri3`). Yeni pg test kolu: m1 + m2 + m3 uygulanır, `geri2`, sonra `geri1` BAŞARILI.
 - Birleştirme: migration'lı PR, kural 13: yalnız Recep onayıyla; PR açıklamasında `⚠ MIGRATION İÇERİR` satırı. Taban: `migration-safety-standard.md` "Şema tabanı" maddesi salt tanım değişikliğini de kapsar; `sema-tabani-uret.yml` aynı gün koşturulur (M1 sonrası taban tazelenip tazelenmediği ölçülmedi).
 
@@ -210,7 +233,7 @@ Gerçekte kırılan ve değişenler:
 |---|---|---|
 | `scripts/db/checks/erp1b_cari_proje.sql:1331-1334` (2311, 2312) | `after ->> 'banka'` ile işaretçi ('Null IBAN', 'Kisa IBAN'); banka gizlenince kaybolur | Fixture `insert`'lerine (`:1298-1299`) açık `id` (`pg_temp.k(...)`) verilir; 2311/2312 `row_pk`'ye bağlanır (iban NULL satırı yalnız `row_pk` ile ayırt edilebilir) |
 | aynı betik: yeni bölüm **K17** (`27xx`; K16 betikte `:25` ve pg testte `:18`/`:694` olarak zaten kullanımda) | M3 davranışı | Aşağıdaki kollar |
-| aynı betik, başı | Eksik önkoşul: betik "M3 uygulanmamışken REDDEDER" (m1 için `:690`, m2 için `:706` benzeri var) | `denetim_izi_maskeli_yaz` gövdesi `acik:` içermiyorsa "once 20261215150000_alt311_finans_denetim_acik_kipi.sql golgede uygulanmali" |
+| aynı betik, başı | Eksik önkoşul: betik "M3 uygulanmamışken REDDEDER" (m1 için `:690`, m2 için `:706` benzeri var) | `denetim_izi_maskeli_yaz` gövdesi `acik:` içermiyorsa "once 20261215150000_alt311_finans_denetim_gizle.sql golgede uygulanmali" |
 | `erp1b-cari-proje-pg.test.ts:123-129` (`kurulumSql`) | Gölgede `admin_audit_log` RLS'siz kurulur (user ya da anon da okur), bu yüzden K17-4'ün "admin okur" yarısı ölçülemiyordu | Tabandan çekilir: `jwt_tenant_id` fonksiyonu (`baselines/2026-12-09_public_schema.sql:1692`), `ENABLE ROW LEVEL SECURITY` (`:11414`) ve `admin_audit_log_select_v2` (`:11421`) |
 | aynı dosya `:48-58` GOREL, `:296` `Sabotaj.dosya`, `:285` | m3, geri3 | İki giriş; birlik `'m3'`; katalog `m3` |
 | aynı dosya `:712-714`, `:754-755`, `:883-884`, `:893-894`, `:903-904`, `:916-918`, `:930-951`, `:959-960`, `:972-973`, `:994-995`, `:1013-1014` | Zincir uygulamaları m1+m2 | m3 eklenir (tek `zincirUygula(c)` yardımcısı); `:701-707` gibi yeni kol: "yalnız m1+m2 iken betik REDDEDER" |
@@ -219,7 +242,7 @@ Gerçekte kırılan ve değişenler:
 | aynı dosya `:281`, `:21-28` | Kol sayısı tabanı ve başlık | Taban yükseltilir; başlık güncellenir |
 | `.github/workflows/siparis-tetik-pg.yml:59-60`, `:77-78`; `:39` yorumu | `paths` listesi geri alma dosyalarını sayar | `…150000…geri-al.sql` iki blokta eklenir; kol sayısı yorumu güncellenir |
 | `src/__tests__/conformance/siparis-tetik-pg-is-akisi.test.ts:39-41` | yml `paths` listesini pinler | Yeni geri alma yolu eklenir |
-| YENİ `src/__tests__/conformance/alt311-finans-denetim-migration.test.ts` | M3 metin bekçisi (veritabanı gerekmez) | Tetik argümanları aynen (beş `acik:` ve banka `maske:`); `exception when` yok (gövde ve yorum, iki fonksiyon); `search_path` ve `security definer` her iki fonksiyonda; ACL satırları; guard `encode(tgargs, 'escape')` kullanır, `convert_from` YOK; `denetim_izi_yaz` gövde aynası (eski gövde taban dosyasından aynen; M3 gövdesi = eski + yalnız izinli dal; emsal `erp1b-cari-proje.test.ts:646-700`); geri alma md5; sabotajlar |
+| `src/__tests__/conformance/erp1b-cari-proje.test.ts` (YENİ DOSYA YOK: M1 yardımcıları orada) | M3 metin bekçisi ve zincir son hâli (veritabanı gerekmez) | `ihlallerM3`: damga 14 hane, `lock_timeout`/`statement_timeout` `begin;` öncesi, `commit;`, iki nöbetçi, `exception when` yok, `grant` yok, maskeli `revoke` var, `denetim_izi_yaz` revoke YOK, `security definer` ve `search_path` iki fonksiyonda, iki gövdenin md5'i guard pinleriyle aynı (`$f$` iki işaret arası). `ihlallerZincir` (Ö2): tüm migration dosyaları sırayla, (tablo, tetik adı) başına son durum; dört tabloda (üç finans + `cari`) YALNIZ BİR denetim tetiği, beklenen fonksiyon ve argüman kümesi; M3 zincirden çıkarılırsa, sonradan yeniden kurulursa, argüman düşer ya da eklenirse, tetik silinir ya da ikinci tetik eklenirse kırmızı (8 zincir sabotajı) + 13 metin sabotajı |
 | `docs/standards/denetim-izi-standard.md` yeni §9; `docs/plans/erp-1b-sema-plani-2026-12-15.md:133`, `:423`, `:432` | Cetvel ve plan düzeltmesi | §9 (bkz. §11); eski plana "DÜZELTME (ALT-311)" notları |
 
 Yeni test dosyası eklenince test haritası (`scripts/ci/test-haritasi-uret.cjs`) yenilemesinin ve `git add`'in gerekip gerekmediği uygulamada ölçülür.
@@ -246,24 +269,33 @@ Yeni test dosyası eklenince test haritası (`scripts/ci/test-haritasi-uret.cjs`
 
 ### Sabotaj kataloğu (before-proof; her tabloda en az bir, her biri beklenen sebepten kırmızı)
 
-| No | Sabotaj | Beklenen kırmızı |
-|---|---|---|
-| S-A | Gölgede `select_v2` `using (true)`: user ya da anon okur | K17-4 "user okuyamaz" |
-| S-B | Gizli kip kapanır (liste dışı kolon ham yazılır) | K17-5 yeni kolon, K17-3 canary |
-| S-C | `cari_finans` tetiği `denetim_izi_yaz()`'a döner; ayrıca `denetim_izi_yaz('gizle:tutar')` ile yanlış bağlama | K17-12, K17-3; ikincisi ilk yazımda 22023 (K17-11) |
-| S-D1 | Finans tetiğine `acik:blokaj_neden` eklenir | K17-3 (finans) |
-| S-D2 | Teminat tetiğine `acik:aciklama` eklenir | K17-3 (teminat) |
-| S-D3 | Banka tetiğine `acik:sube` eklenir; ayrı sabotaj: `maske:iban` düşer | K17-3 (banka); 2309/2310 |
-| S-E | Guard `convert_from(tgargs, 'UTF8')` kullanır | Uygulama 22021 ile atomik düşer (nöbetçi kolu) |
-| S-F | `geri1`'e M3'ü reddeden ön-guard eklenir | m1+m2+m3 → `geri2` → `geri1` kolu |
-| S-G | `denetim_izi_yaz` bilinmeyen-argüman dalı düşer (sessiz yok sayma geri gelir) | K17-11 |
-| S-H | `denetim_izi_yaz` `atla:`/`yontem:` ayrıştırması bozulur (öneki yanlış keser) | K17-11 eşlik kolu |
-| S-I | Maskeli gövdeye hata yakalayıcı eklenir; `security definer` düşer | K17-13; son-guard |
-| S-J | Teminat tablosuna ikinci denetim tetiği | K17-12 "yalnız bir" |
+Sınıflar (Ö5): **durum** = migration SAĞLAM uygulanır, bozulma ondan sonra SQL ile yapılır ve gölge betiği satırı görür; **nöbetçi** = migration metni bozulur, guard ya da md5 pini uygulamayı ATOMİK düşürür (betik satırına ulaşmaz; migration sonrası durum M3 öncesiyle aynı kalır); **eşlik** = `denetim_izi_yaz` gövdesi bozulur, eski gövdeyle diferansiyel kıyas farkı görür; **metin** = DB'siz metin kolu. Uygulamada tümü `erp1b-cari-proje-pg.test.ts` ve `erp1b-cari-proje.test.ts` içindedir.
+
+| No | Sabotaj | Sınıf | Beklenen kırmızı |
+|---|---|---|---|
+| (M1'den) | Banka tetiği maskesiz; maskeli gövde fail-open; no-op elemesi yok | durum (M3 sonrası) | 2309/2310; fail-closed kolu; no-op kolu |
+| S-A | Gölgede `admin_audit_log_select_v2` `using (true)`: user claim okur | durum | K17-4 "user okuyamaz" |
+| S-B | Gizli kip kapanır (liste dışı kolon ham yazılır) | durum | K17-5 yeni kolon, K17-3 canary |
+| S-C | `cari_finans` tetiği `denetim_izi_yaz()`'a döner | durum | K17-12, K17-3 |
+| S-D1, S-D2, S-D3 | Finans tetiğine `acik:blokaj_neden`, teminata `acik:aciklama`, bankaya `acik:sube` | durum | K17-3 (tablo başına) |
+| S-J | Teminat tablosuna ikinci (maskesiz) denetim tetiği | durum | K17-12 "yalnız bir" |
+| S-L1, S-L2 | Listelenen kolonun satırda olmaması denetimi düşer; boş, tekrarlanan, çakışan `acik:` denetimi düşer | durum | K17-10 hata kolları (22023 beklenir, yazım geçer) |
+| S-M | `<kolon>_degisti` işareti yazılmaz | durum | K17-2 (dolu aynı kalınca değişim görünmez) |
+| S-G | `denetim_izi_yaz` bilinmeyen-argüman dalı düşer | durum | K17-11 |
+| S-O, S-I | `denetim_izi_yaz` ve `denetim_izi_maskeli_yaz` `security definer` düşer | durum | K17-14 ACL/definer; 2721 |
+| S-H1..S-H5 | `atla:` ayrıştırması, `yontem=BILINMIYOR` etiketi, `katalog_model_stok` satır kimliği, `katalog.cagiran` atfı, no-op elemesi bozulur | eşlik | diferansiyel kıyas farkı (en az bir senaryoda) |
+| S-E | Ön-guard `convert_from(tgargs, 'UTF8')` kullanır | nöbetçi | uygulama 22021 ile atomik düşer |
+| (md5) | Maskeli gövde md5 pininden farklı (yorum satırı oynadı, pin yamalanmadı) | nöbetçi | ön-guard/son-guard md5 reddi |
+| S-I2 | Maskeli ya da `denetim_izi_yaz` gövdesine hata yakalayıcı eklenir (md5 pini de yamalı) | nöbetçi | son-guard regex nöbetçisi |
+| (tetik tanımı) | Teminat tetik değişimi eksik (drop ve create yok, eski maskesiz tetik kalır); banka tetiğinde `acik:updated_at` düşer; `denetim_izi_yaz` `security definer` düşer (create or replace düşürür) | nöbetçi | son-guard (tetik tanımı, `prosecdef`) |
+| S-N (geri3) | Geri alma: onaysız; ALT-311 yokken; bilinmeyen gövdede; sıfırlanmış durumda (kolu tek testte, `ALT-311 geri alma (geri3)`) | geri alma kolu | P0001 "onay yok"/"ALT-311 tanımı değil"; onayla iki gövde ESKİ md5'e, üç tetik eski tanıma döner, ACL kapalı kalır, yeniden ileri sarılır |
+| S-K, S-P (Ö6) | Ön-guard: 10 kötü argümanlı geçici tetik TEK TEK M3'ü ATOMİK düşürür, hata kodu 22023, ileti `alt311 guard:` ve bozuk argümanı taşır: `denetim_izi_yaz` için `gizle:x`, olmayan kolon `atla:`, boş `atla:`, `yontem:foo`; maskeli için olmayan kolon `acik:`, `acik:` tekrarı, `acik` + `maske` çakışması (iki sırada), bilinmeyen maske biçimi, `maske:` tekrarı; her kolda `m3AtomikKalan`. Geçerli beş biçim (canlıdaki 49 tetiğin kullandığı) pozitif kol | nöbetçi | uygulama 22023 ile düşer, durum M3 öncesiyle aynı |
+| S-F | `geri1` M3 varken de çalışır (ad ve imzayla düşürür): sabotaj YAZILMADI, `geri2 → geri1` BAŞARILI kolu bunu ölçer | geri alma kolu | m1+m2+m3 → `geri2` → `geri1` |
+| Zincir (8) ve metin (13) | `erp1b-cari-proje.test.ts` | metin | `ihlallerZincir`, `ihlallerM3` |
 
 Yeni kapının kırmızı verdiği, bilerek bozulmuş girdiyle görülür; yalnız çalışma ağacında yapılır ve sha256 ile geri alınır.
 
-Yerelde koşulacaklar (ilgili test): yeni metin testi, `erp1b-cari-proje.test.ts`, `anon-definer-yetki.test.ts`, `siparis-tetik-pg-is-akisi.test.ts`. PG davranış testi `VENTHUB_TEST_PG_URL` ister; çürütücü de yerelde koşturamadı, CI `postgres:16`.
+Yerelde koşulacaklar (ilgili test; uygulamada koşuldu, sonuçlar §14): `erp1b-cari-proje.test.ts` (metin ve zincir), `erp1b-cari-proje-pg.test.ts` (gerçek PG; yerel PostgreSQL 17.4 kümesinde ve CI `postgres:16`'da), `anon-definer-yetki.test.ts`, `siparis-tetik-pg-is-akisi.test.ts`.
 
 ## 9. CI
 
@@ -292,18 +324,41 @@ Ek ölçü: `denetim_izi_yaz` 49 canlı tetikte kullanıldığından gövde değ
 | M1 ile M3 arasındaki pencere: M1 12:26 UTC'den beri tablolar açık | §7: sıfır ölçüldü, merge öncesi iki SELECT yeniden |
 | `denetim_izi_yaz` değişikliği 49 canlı tetiği etkiler | Ön-guard (gramer ve kolon doğrulaması), K17-11 eşlik, geri alma `geri3`; taramada 49 tetiğin hiçbiri yeni 22023 yoluna düşmez |
 | `create or replace` `security definer` ve `search_path`'i düşürür | A9, son-guard (`prosecdef`, `proconfig`, `proacl`), metin testi |
-| `acik:` argümanları silinirse tetik eski açık kipe döner | §5.1 artık risk; üç kapı örter, ALT-310'a not |
+| `acik:` argümanları silinirse tetik eski açık kipe döner | §5.1 artık risk; dört kapı örter: guard (`tgargs` tam eşit), metin testi, gölge kolları ve ZİNCİR SON HÂLİ testi (sonradan gelen migration tetiği yeniden kurarsa kırmızı, Ö2); ALT-310'a not |
 | `acik:` listesindeki kolon sonradan düşürülürse finans yazımı 22023 ile düşer (fail-closed) | Kabul; kolon düşüren migration'ın preflight'ı tetiği de görmeli (migration-safety süpürme 2 bu tetikleri `pg_trigger`'dan okur) |
 | `blokaj` ve `birincil` iki durumlu alanlardır: varsayılan `false` ve her `_degisti` bir geçiştir, yani geçiş sayısından güncel değer türetilebilir (çürütme K-7) | Bilgi: "değişti mi" yazılsın kararının doğal sonucu; bilgi olarak kayıtlı |
 | Postgres sunucu günlüğü CHECK ihlalinde satır değerini yazabilir (örn. `tutar`) | ERP-1b planı `:433` a kabulü aynen geçerli, bu planın dışında |
 | `cari` açık kipte: `cari.para`, `fatura_eposta`, `unvan` açık | Finans değeri değil (`fatura_eposta`: ALT-312) |
 | Canlı kapı `KAPSAM` cari tabloları görmez | ALT-310 (backlog) |
 | Gölge DB gerçek Supabase değil (RLS taklit, `auth.uid()` claim) | ERP-1b pg testi sınırları aynen; v2 `admin_audit_log` RLS'ini gölgeye ekler (§8) |
-| Yerel PG: ALT-307 geçici PostgreSQL 17.4 kümesiyle koştu, CI `postgres:16` (ERP-1b planı §16 madde 5) | Bu çalışma kopyasında ve çürütmede yerel küme ölçülmedi; CI |
+| Yerel PG: ALT-307 geçici PostgreSQL 17.4 kümesiyle koştu, CI `postgres:16` (ERP-1b planı §16 madde 5) | v3 uygulamasında aynı yöntem kullanıldı (yerel 17.4 kümesi, bellek ölçüldü); CI `postgres:16` ayrıca koşar ve kapıdır (§14) |
 | Depo döküm kapısı R2 (`INV-DEPO-DOKUM-1`): `.sql` veri ifadesinde kişisel alan (`vergi_no`, `tckn`, `iban`, `customer_name`) dolu dize literal'i kırmızı; kapı itme öncesi iki kipte koşar (ağaç ve `--yeni-nesneler`; geçmişteki ihlalli blob'u sonradan düzeltme silmez) | K17 fixture'ı ERP-1b emsaliyle `INSERT ... SELECT` ve `pg_temp.s_sayi`/`s_iban` yardımcılarıyla, kişisel kolon öğesinde dize yok; ilk commit'ten temiz yazılır (ERP-1b planı §16 madde 11) |
 | `create or replace` davranışı (ACL ve sahibin korunması) belgeden, yerelde ölçülmedi | Son-guard ve K17-14 ölçer |
-| plan-challenger üçüncü tur | Yapılmadı; bu sürümden sonra |
+| plan-challenger üçüncü tur | Yapılmaz (koordinatör kararı); bağımsız denetçi uygulamadan sonra değişen bölümleri okur |
 
 ## 13. Uygulama sırası
 
-1. plan-challenger üçüncü tur (yalnız §5, §6, §8). 2. M3 + geri alma. 3. Gölge kurulum (`admin_audit_log` RLS), K17 ve 2311/2312/2313/2318 uyarlaması. 4. pg testi zinciri, sabotajlar, geri alma kolu. 5. Yeni metin testi, cetvel §9, eski plana düzeltme notları. 6. Yerel ilgili testler. 7. PR (`Kanban: ALT-311`, tip takibi: yok, MIGRATION satırı); ayrı küçük PR, ERP-2a'dan ÖNCE birleşir (OPS notu 15 Aralık 11:42: ERP-2a aynı tablolara dokunur). 8. Merge öncesi §7'deki iki SELECT ve §5.2 tarama sorgusu yeniden; Recep onayı (kural 13); merge sonrası aynı gün taban ve canlı salt-SELECT doğrulaması (md5, `pg_get_triggerdef`).
+1. (YAPILDI) v3 plan. 2. (YAPILDI) M3 + geri alma (`geri3`). 3. (YAPILDI) Gölge kurulum (`admin_audit_log` RLS), K17 (2701-2728) ve 2311/2312/2313/2318 uyarlaması. 4. (YAPILDI) pg testi zinciri, sabotajlar, geri alma, ön-guard, diferansiyel eşlik. 5. (YAPILDI) Metin ve zincir testi, cetvel §9, eski plana düzeltme notları, workflow `paths`. 6. (YAPILDI) Yerel ilgili testler (§14). 7. Bağımsız denetçi değişen bölümleri okur (üçüncü çürütme turu yok). 8. PR (`Kanban: ALT-311`, tip takibi: yok, MIGRATION satırı; push ve PR koordinatörde); ayrı küçük PR, ERP-2a'dan ÖNCE birleşir (OPS notu 15 Aralık 11:42: ERP-2a aynı tablolara dokunur). 9. Merge öncesi §7'deki iki SELECT, md5 SELECT'i ve §5.2 tarama sorgusu yeniden; Recep onayı (kural 13); merge sonrası aynı gün taban (`sema-tabani-uret.yml`) ve canlı salt-SELECT doğrulaması (md5, `pg_get_triggerdef`).
+
+## 14. Uygulama sapmaları ve ölçümler (15 Aralık 2026)
+
+**Sapmalar (adıyla):**
+1. **K4 uygulanmadı:** ön-guard ya da son-guard içinde gerçek çağrı (geçici tablo, tetik, `insert`, P9999 ile geri alma) YOK. Gerekçe: (a) `admin_audit_log.tenant_id` varsayılanı ve prod davranışı guard içinde test edilemez; (b) guard hatası `supabase-migrate`'te SONRAKİ TÜM migration'ları tıkar, yani gerçek çağrı hatası maliyetlidir; (c) gerçek çağrı gölge K17'dedir (28 kol) ve CI'da `postgres:16`'da koşar; canlıda merge sonrası salt-SELECT doğrulaması vardır (md5, `pg_get_triggerdef`). Guard bu yüzden yapısal doğrulama yapar: gövde md5, `prosecdef`, `proconfig`, ACL ve sahip eşitliği, tetik tanımı (`tgtype` 29, `tgenabled`, `tgargs` tam eşit).
+2. **Yerel PG kullanıldı** (koordinatör mesajındaki "gölge PG yerelde yok" cümlesi bilgi olarak okundu): ALT-307'de scratchpad'e kurulan PostgreSQL 17.4 kümesi (`trust` kimlik doğrulaması, `127.0.0.1:54329`, `fsync=off`; bellek ölçüldü: 8,43 GB boş / 31,83 GB) bu oturumda yalnız benim sürecim olarak açıldı ve iş bitince DURDURULDU; prod'a ya da başka veritabanına bağlanılmadı. CI `postgres:16` ayrıca koşar ve kapıdır; PG 17 ile 16 arasında bu dosyanın kullandığı davranışlarda (`create or replace` ACL ve sahibi korur, `encode(tgargs,'escape')`, `jsonb_set` katılığı) fark beklenmez ama ölçülmedi.
+3. **Dosya adı:** `…_gizle.sql` (v2'deki `_acik_kipi` yerine); yeni test dosyası YOK (metin ve zincir kolları `erp1b-cari-proje.test.ts` içinde).
+4. **`maske:` tekrarı artık 22023** ve `atla:` boş adı `denetim_izi_maskeli_yaz`'da da 22023 (M1'de bu iki yol tutarsızdı, çürütme K10). Canlıda hiçbir tetik bu iki yola düşmez (ön-guard ölçer).
+5. **Sayım delta ile**, mutlak 47/4 değil (Ö3); ikinci uygulamada delta 0.
+
+**Yerel ölçüm (15 Aralık, 18:0x TSİ; komut ve sonuç):**
+
+| Komut | Sonuç |
+|---|---|
+| `VENTHUB_TEST_PG_URL=postgres://postgres@127.0.0.1:54329/postgres VENTHUB_TEST_PG_ZORUNLU=1 node …/vitest.mjs run src/__tests__/conformance/erp1b-cari-proje-pg.test.ts` | **105/105 geçti** (225 sn): gölge betik `9999 OZET 423 kol, 423 OK / 0 IHLAL` (önceki 395 + 28 K17 satırı), geri3, ön-guard (10 kötü tetik + pozitif), diferansiyel eşlik (7 senaryo) ve tüm sabotajlar |
+| `vitest run src/__tests__/conformance/erp1b-cari-proje.test.ts` | **101/101 geçti** (metin, zincir son hâli, 8 zincir ve 13 metin sabotajı) |
+| `vitest run …/siparis-tetik-pg-is-akisi.test.ts …/anon-definer-yetki.test.ts` | geçti (yml `paths` listesine `geri3` ve iki sabotaj eklendi: 40/40 ve 43/43) |
+| `vitest run migration-atomicity, denetim-izi-kapisi, arac-envanteri, taban-tazeligi, alt136-definer-kiraci, rec355-yetki-dongusu, belge-kart-plan-kapisi` | geçti (7 dosya) |
+| `vitest run …/taban-tazeligi-dunya.test.ts` | KIRMIZI, bu işin alanı DEĞİL: dünya durumu testi ("PR kapısında değil"), şema tabanı 2026-12-09, ondan sonra 9 migration; onarım `sema-tabani-uret.yml` (§6 "Taban" maddesi) |
+| `node scripts/security/depo-dokum-kapisi.cjs` (ağaç) | ihlal 0, izinli 4, ölçülemedi 0 |
+| `node scripts/ci/test-sec.cjs --yerel` | TAM (`.github/` küresel yol): yerelde tam paket koşturulmaz, CI koşar |
+
+**CI'a bırakılanlar:** tam vitest paketi, `postgres:16` üzerinde `erp1b-cari-proje-pg.test.ts` (tek kapı), `--yeni-nesneler` kipi (itme anında), `tsc` ve `build` (yerelde koşturulmadı).

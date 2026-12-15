@@ -39,6 +39,8 @@ const ERP1B_BAGIMLILIKLARI = [
   'scripts/db/checks/erp1b_cari_proje.sql',
   'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql',
   'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql',
+  // ALT-311: üçüncü migration'ın geri alma dosyası (geri3) aynı testte ölçülür; değişince test yeniden koşmalı.
+  'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql',
 ]
 
 const kacis = (s: string) => s.replace(/[.]/g, '\\.')
@@ -131,7 +133,9 @@ describe('INV-SIPARIS-MONOTON-PG-2 · iş akışı bağları', () => {
     ['ERP-1b gölge betiği push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(ERP1B_BAGIMLILIKLARI[0] ?? '')}'\\n`), '$1'), `push yol suzgecinde ERP-1b bagimliligi yok: ${ERP1B_BAGIMLILIKLARI[0]}`],
     ['ERP-1b 1b-1 geri alma dosyası pull_request süzgecinden çıkar', (s) => s.replace(`      - '${ERP1B_BAGIMLILIKLARI[1]}'\n`, ''), `pull_request yol suzgecinde ERP-1b bagimliligi yok: ${ERP1B_BAGIMLILIKLARI[1]}`],
     ['ERP-1b 1b-2 geri alma dosyası push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(ERP1B_BAGIMLILIKLARI[2] ?? '')}'\\n`), '$1'), `push yol suzgecinde ERP-1b bagimliligi yok: ${ERP1B_BAGIMLILIKLARI[2]}`],
-    ['ERP-1b adımı || true ile sessizleşir', (s) => s.replace(`vitest run ${ERP1B_TEST}`, `vitest run ${ERP1B_TEST} || true`), 'cikis kodu yutuluyor'],
+    ['ALT-311 geri alma dosyası (geri3) pull_request süzgecinden çıkar', (s) => s.replace(`      - '${ERP1B_BAGIMLILIKLARI[3]}'\n`, ''), `pull_request yol suzgecinde ERP-1b bagimliligi yok: ${ERP1B_BAGIMLILIKLARI[3]}`],
+    ['ALT-311 geri alma dosyası (geri3) push süzgecinden çıkar', (s) => s.replace(new RegExp(`(push:[\\s\\S]*?)      - '${kacis(ERP1B_BAGIMLILIKLARI[3] ?? '')}'\\n`), '$1'), `push yol suzgecinde ERP-1b bagimliligi yok: ${ERP1B_BAGIMLILIKLARI[3]}`],
+    ['ERP-1b adımı || true ile sessizleşir',(s) => s.replace(`vitest run ${ERP1B_TEST}`, `vitest run ${ERP1B_TEST} || true`), 'cikis kodu yutuluyor'],
   ]
   for (const [ad, boz, beklenen] of SABOTAJLAR) {
     it(`SABOTAJ: ${ad} → kırmızı`, () => {

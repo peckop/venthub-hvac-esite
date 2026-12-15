@@ -245,3 +245,32 @@ Kapı ayrıca `ZORUNLU_TETIKLER`'i ADIYLA arar (`denetim_izi_maliyet_ozet`, `den
 Bilinen sınır: aynı ifadede maliyet kolonlarıyla birlikte satır tetiğinin izlediği BAŞKA kolon değişirse (bugün hiçbir yolda yok)
 satır iki kez görünebilir. Kapı kapsamı: kolon adı `.update(…)` argümanında DOĞRUDAN geçmeyen (önce değişkene konan) yazımı istemci
 tarayıcısı göremez; DB tetiği yine yazar ama parti özeti sözleşmesi o yolda kaybolur.
+
+## 9. Finans sınıfı tablolar — gizli kip ve `denetim_izi_yaz` bağımsız değişken sözleşmesi (ALT-311, 2026-12-15)
+
+**Niçin.** ERP-1b finans tabloları (`cari_finans`, `cari_teminat`, `cari_banka`) istemciye grant vermez; erişim yalnız yetkili `SECURITY DEFINER` RPC'dendir (rol: `erp_yetki_k`, yani `kullanici_rol` ve `tenant_roles`). `admin_audit_log` okuması ise `is_admin_user()` ile yapılır (JWT `user_role` claim'i): iki ayrı rol modeli. Finans değerini denetim satırına AÇIK yazmak, finans kapısının dışında ikinci bir okuma yolu açar (bayat token ile rolü düşürülmüş admin; claim `admin` iken `kullanici_rol`'de daha düşük firma rolü). §3.1'in "denetim izi okuyucusu kapının alt kümesidir" varsayımı bu iki modelde doğru DEĞİLDİR. Okuma politikası DEĞİŞMEZ; çözüm yazım tarafındadır: değer hiç yazılmaz.
+
+### 9.1 Finans sınıfı ölçütü
+
+Bir tablo **finans sınıfındadır** ancak ve ancak üçü birden doğruysa: (a) istemci rollerine (`anon`, `authenticated`) tablo grant'i YOK, (b) `restrictive` `using (false) with check (false)` politikası var, (c) okuma ve yazma yalnız yetkili `SECURITY DEFINER` RPC'dendir. Ölçüt ERP-1b migration'ının cari finans tabloları bölümündedir (`20261215130000_erp1b_cari_proje_yer.sql`). Fiyat tabloları (§8) bu sınıfta DEĞİLDİR: istemci okuyabilir, vitrin fiyatıdır ve açık yazmaya devam eder.
+
+### 9.2 Kural
+
+Finans sınıfı tablo `denetim_izi_maskeli_yaz()` ile, **gizli kipte** denetlenir: tetik yalnız `acik:<kolon>` bağımsız değişkenlerini taşır (bugün: `id`, `tenant_id`, `cari_id`, `created_at`, `updated_at`; kimlik ve tarih damgası, finans değeri değil) ve listede OLMAYAN her kolon `{"dolu": true|false}` yazılır. Değer ASLA yazılmaz.
+
+| Parça | Sözleşme |
+|---|---|
+| Kip | En az bir `acik:` bağımsız değişkeni varsa gizli kip; hiç yoksa eski açık kip (`cari` tetiği bunda kalır). `maske:<kolon>=<biçim>` bağımsız değişkeni gizli kipte de çalışır (`cari_banka.iban` ilk4_son4) |
+| Yeni kolon | Tabloya sonradan eklenen kolon HİÇBİR değişiklik gerekmeden gizli doğar; açık yazılması için tetiğe bilinçli `acik:` satırı eklenir |
+| UPDATE | Fark HAM değerde hesaplanır; gizli kolon değişirse `after`'a `<kolon>_degisti: true` yazılır (`dolu` iki yanda aynı çıkabilir); yalnız `updated_at` değişirse satır yazılmaz |
+| `dolu` | NULL, JSON null ve boşluktan ibaret metin `false`; boolean `false` `true` sayılır (`blokaj` ve `birincil` iki durumlu, `not null`: bilgi `_degisti` işaretindedir) |
+| Hata | Boş ad, aynı kolonun iki kez `acik:`'ı ya da `maske:`'ı, `acik` ile `maske` çakışması (iki sırada), listelenen kolonun satırda olmaması: 22023 (yazım hatası yazımı durdurur); hata yakalayıcı YOK (fail-closed, §4) |
+| Kayıp | Gizli kolonun eski ve yeni değeri hiçbir yerde saklanmaz; gerekirse finans yetkili RPC'den okunur (OPS kararı, 15 Aralık) |
+
+### 9.3 `denetim_izi_yaz` tanımadığı bağımsız değişkeni reddeder
+
+`denetim_izi_yaz()` yalnız `atla:<kolon>` ve `yontem:iste`'yi tanır. Başka her bağımsız değişken (bilinmeyen anahtar, boş `atla:` adı, `yontem:` ile `iste` dışı değer, sondaki boşluk dahil) **22023** verir; eskiden sessizce yok sayılırdı ve yanlış yazılmış bir tetik ne hata verir ne beklenen davranışı sağlardı. `atla:<kolon>` kolonunun varlığı çalışma zamanında DOĞRULANMAZ (sonradan düşürülen kolon sıcak tablonun denetimini kırmasın); doğrulama migration anında ön-guard'da ve CI'dadır. Argümansız, `yontem:iste`, `atla:<kolon>` ve ikisi birden için davranış eskisiyle AYNIDIR (CI'daki diferansiyel eşlik testi eski gövdeyle aynı DML dizisinin aynı satırları yazdığını ölçer).
+
+### 9.4 Kapı
+
+Zincirin SON hâli ölçülür (`erp1b-cari-proje.test.ts`, "ALT-311 zincir son hâli"): tüm migration dosyaları sırayla taranır; üç finans tablosunda ve `cari`'de zincir sonunda YALNIZ BİR denetim tetiği, beklenen fonksiyon ve bağımsız değişken kümesiyle durmalıdır (uygulanmış migration değişmez; sonradan gelen bir migration tetiği yeniden kurarsa sızıntı sessizce geri gelirdi). Canlı kapının (`denetim-izi-tetik-kapisi.mjs`, `KAPSAM` 11 tablo) cari tabloları görmesi ALT-310'dadır ve `tgargs`'taki `acik:` listesini de sorgulamalıdır. Bu sınıfa yeni tablo eklenirken tetik `acik:` listesiyle yazılır, zincir testinin beklenen kümesine ve gölge betiğine (K17) satır eklenir.

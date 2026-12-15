@@ -1,4 +1,5 @@
 // @vitest-environment node
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -16,7 +17,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
  * ÖLÇÜLENLER (hepsi geçici veritabanlarında; adlarında "golge" geçer):
  *   1) Ortam sadakati: Supabase varsayılan yetkileri (ALTER DEFAULT PRIVILEGES) tabandan çekilir; yoksa "anon çağıramaz" kapıları boş geçerdi.
  *   2) Betiğin kendi korumaları: migration yokken REDDEDER, adında "golge" geçmeyen veritabanında REDDEDER.
- *   3) Migration'lar sırayla uygulanır (ERP-1a → 1b-1 cari/proje/yer → 1b-2 anonimleştirme gövdesi): 9 tablo, 21 fonksiyon, nöbetçiler geçer.
+ *   3) Migration'lar sırayla uygulanır (ERP-1a → 1b-1 cari/proje/yer → 1b-2 anonimleştirme gövdesi → ALT-311 finans denetim GİZLİ KİP): 9 tablo,
+ *      21 fonksiyon, nöbetçiler geçer. ALT-311 ayrıca: ön-guard (canlı tetik argümanları gramere uymuyorsa atomik düşer), denetim_izi_yaz eski gövdesiyle
+ *      DİFERANSİYEL eşlik (aynı DML dizisi iki gövdede aynı denetim satırını yazar), admin_audit_log RLS taklidiyle "rolü düşürülmüş admin" kolu.
  *   4) Gölge betiği: HER satır OK ("IHLAL 0"), tanımlı ve üretilen her sıra numarası bir sonuç satırı verdi, OZET satırı sayıyı doğruladı.
  *   5) K13 idempotency: iki migration İKİNCİ kez uygulanır, hatasız; tablo içeriği, politika, kısıt, indeks, tetik, fonksiyon ACL ve gövde
  *      özeti DEĞİŞMEZ; betik yeniden koşar ve aynı satırlar yeniden OK.
@@ -43,9 +46,11 @@ const GOREL = {
   m1a: 'supabase/migrations/20261214083243_erp1a_yetki_ayar.sql',
   m1: 'supabase/migrations/20261215130000_erp1b_cari_proje_yer.sql',
   m2: 'supabase/migrations/20261215130100_erp1b_anonimlestirme_govde.sql',
+  m3: 'supabase/migrations/20261215150000_alt311_finans_denetim_gizle.sql',
   eskiKvkk: 'supabase/migrations/20260816120000_kvkk_data_subject_requests.sql',
   geri1: 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql',
   geri2: 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql',
+  geri3: 'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql',
   betik: 'scripts/db/checks/erp1b_cari_proje.sql',
   onsoz: 'supabase/baselines/00_golge_onsoz.sql',
   taban: 'supabase/baselines/2026-12-09_public_schema.sql',
@@ -57,10 +62,14 @@ const ZORUNLU = process.env.VENTHUB_TEST_PG_ZORUNLU === '1'
 
 const DOKUZ_TABLO = ['cari', 'cari_finans', 'cari_yetkili', 'cari_adres', 'cari_banka', 'cari_teminat', 'yer', 'proje', 'proje_yer']
 const ESKI_ANONYMIZE_MD5 = 'e78aa5b47c1e2b1a57ce44fd2bfe8413'
+// ALT-311: iki denetim fonksiyonunun önceki (ERP-1b / katalog M2) ve ALT-311 gövde özetleri. Eski değerler canlıda ölçüldü (15 Aralık, prod md5).
+const YAZ_ESKI_MD5 = 'b46118fdcbb66253848410facd94e394'
+const MASKE_ESKI_MD5 = '026f192e67cdf747fe25c172dc33c7f9'
 
 type Satir = { sira: number; etiket: string; beklenen: string | null; gozlenen: string | null; sonuc: string }
 
 const lf = (yol: string): string => fs.readFileSync(yol, 'utf8').replace(/\r/g, '')
+const md5 = (s: string): string => crypto.createHash('md5').update(s, 'utf8').digest('hex')
 // protect-config kancası `any` sözcüğünü generic aralığında bloklar: SQL'deki karşılığı parçalardan kurulur.
 const ANY = 'an' + 'y'
 
@@ -128,6 +137,15 @@ function kurulumSql(): string {
     ifade('CREATE OR REPLACE TRIGGER "admin_audit_log_cagiran_kapisi_tg"'),
     tabanFonksiyon(taban, 'denetim_izi_yaz'),
     tabanFonksiyon(taban, 'is_admin_user'),
+    // ALT-311: admin_audit_log OKUMA kapısı (rolü düşürülmüş admin kolu): RLS, okuma ve service_role politikası, jwt_tenant_id ve prod'daki tablo yetkileri
+    // (anon'un SELECT'i YOK; Supabase varsayılan yetkileri ile gelen "herkese her şey" taban sapmasını kapatan revoke + prod grant satırları).
+    tabanFonksiyon(taban, 'jwt_tenant_id'),
+    ifade('ALTER TABLE "public"."admin_audit_log" ENABLE ROW LEVEL SECURITY'),
+    ifade('CREATE POLICY "admin_audit_log_select_v2"'),
+    ifade('CREATE POLICY "admin_audit_log_service_role"'),
+    'revoke all on table public.admin_audit_log from anon, authenticated, service_role;',
+    'grant insert, references, delete, trigger, truncate, update on table public.admin_audit_log to anon;',
+    'grant all on table public.admin_audit_log to authenticated, service_role;',
     // KVKK ön-durumu: gövdenin dokunduğu asgari tablolar + ESKİ gövde + o dönemin ACL'i
     'create table if not exists public.venthub_orders (id uuid primary key default gen_random_uuid(), user_id uuid, created_at timestamptz not null default now(), updated_at timestamptz, customer_name text, customer_email text, customer_phone text, shipping_address jsonb, billing_address jsonb, invoice_info jsonb);',
     'create table if not exists public.user_addresses (id uuid primary key default gen_random_uuid(), user_id uuid);',
@@ -175,6 +193,30 @@ function boz(metin: string, hedef: string, yerine: string, adet = 1): string {
   return parcalar.join(yerine)
 }
 
+/** Bir migration'daki `create or replace function public.<ad>()` ifadesi (`$f$` ile kapanan): başlık + gövde. */
+function fonksiyonIfadesi(m: string, ad: string): string {
+  const bas = m.indexOf(`create or replace function public.${ad}()`)
+  if (bas < 0) throw new Error(`migration fonksiyonu yok: ${ad}`)
+  const ac = m.indexOf('as $f$', bas)
+  const kapat = m.indexOf('$f$;', ac + 6)
+  if (ac < 0 || kapat < 0) throw new Error(`fonksiyon ifadesi kapanmiyor: ${ad}`)
+  return m.slice(bas, kapat + 4)
+}
+
+/**
+ * Migration metninde bir fonksiyonun GÖVDESİNİ değiştirir ve guard'lardaki pinli md5 değerini de yeni gövdeye çevirir (çift düzenleme): sabotajlı
+ * migration uygulanır, bozulmayı md5 pini değil GÖLGE BETİĞİ ya da eşlik testi görmek zorundadır. (md5 pini gövdeyi yamaksız oynatan sabotajı zaten durdurur: nöbetçi.)
+ */
+function govdeyiDegistir(m: string, ad: string, f: (govde: string) => string): string {
+  const bas = m.indexOf(`create or replace function public.${ad}()`)
+  const ac = m.indexOf('as $f$', bas) + 6
+  const kapat = m.indexOf('$f$;', ac)
+  const eski = m.slice(ac, kapat)
+  const yeni = f(eski)
+  if (yeni === eski) throw new Error(`govde sabotaji metni degistirmedi: ${ad}`)
+  return (m.slice(0, ac) + yeni + m.slice(kapat)).split(md5(eski)).join(md5(yeni))
+}
+
 /** Betik sonuç tablosu: çok ifadeli sorgunun yalnız `sonuc` kolonlu sonucu. Hata olursa açık işlemi geri alır ve hatayı yeniden fırlatır. */
 async function betikKos(c: Client): Promise<Satir[]> {
   let ham: unknown
@@ -205,13 +247,34 @@ async function migrasyonUygula(c: Client, metin: string): Promise<void> {
   await c.query('reset statement_timeout; reset lock_timeout')
 }
 
+/** ERP-1b + ALT-311 zinciri (ERP-1a şablonda): 1b-1, 1b-2, ALT-311 finans denetim gizli kip. */
+async function zincirUygula(c: Client, kimler: ('m1' | 'm2' | 'm3')[] = ['m1', 'm2', 'm3']): Promise<void> {
+  for (const k of kimler) await migrasyonUygula(c, lf(YOL[k]))
+}
+
+/** ALT-311 başarısız uygulamasından sonra HİÇBİR şey kalıcı değil: iki gövde ESKİ özette, üç finans tetiği ESKİ tanımda (atomiklik). */
+async function m3AtomikKalan(c: Client): Promise<void> {
+  const r = await c.query<{ yaz: string; maske: string; finans: string }>(`
+    select (select md5(replace(prosrc, E'\\r', '')) from pg_proc where oid = 'public.denetim_izi_yaz()'::regprocedure) as yaz,
+           (select md5(replace(prosrc, E'\\r', '')) from pg_proc where oid = 'public.denetim_izi_maskeli_yaz()'::regprocedure) as maske,
+           (select string_agg(t.tgname || ':' || p.proname, '|' order by t.tgname) from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+             where t.tgname in ('denetim_izi_cari_finans', 'denetim_izi_cari_teminat', 'denetim_izi_cari_banka') and not t.tgisinternal) as finans
+  `)
+  expect(r.rows[0], 'ALT-311 atomik degil: gövde ya da tetik kalici degismis').toEqual({
+    yaz: YAZ_ESKI_MD5,
+    maske: MASKE_ESKI_MD5,
+    finans: 'denetim_izi_cari_banka:denetim_izi_maskeli_yaz|denetim_izi_cari_finans:denetim_izi_yaz|denetim_izi_cari_teminat:denetim_izi_yaz',
+  })
+}
+
 const TABLO_LISTESI = DOKUZ_TABLO.map((t) => `'public.${t}'::regclass`).join(', ')
 const FONKSIYON_ADLARI = [
   'erp_kod_tetigi', 'erp_agac_dongu_kapisi', 'erp_proje_durum_tetigi', 'erp_kullanici_kiraci_kapisi', 'erp_cari_finans_tohumu', 'denetim_izi_maskeli_yaz',
   'erp_maske_ilk4_son4', 'erp_maske_son4', 'cari_finans_oku', 'cari_finans_liste', 'cari_finans_yaz', 'cari_blokaj_mi', 'cari_risk_ozet_oku', 'cari_kimlik_oku',
   'cari_banka_oku', 'cari_banka_yaz', 'cari_banka_sil', 'cari_teminat_oku', 'cari_teminat_yaz', 'cari_teminat_sil', 'erp_kvkk_temizle',
 ]
-const FN_LISTESI = [...FONKSIYON_ADLARI, 'anonymize_user_personal_data'].map((f) => `'${f}'`).join(', ')
+// ALT-311: denetim_izi_yaz da özete girer (gövde md5 ve ACL ikinci uygulamada DEĞİŞMEMELİ: create or replace ACL'i korur)
+const FN_LISTESI = [...FONKSIYON_ADLARI, 'anonymize_user_personal_data', 'denetim_izi_yaz'].map((f) => `'${f}'`).join(', ')
 
 /** Durum özeti: iki uygulama arasında DEĞİŞMEMESİ gereken her şey. */
 async function durumOzeti(c: Client): Promise<Record<string, string>> {
@@ -252,6 +315,8 @@ describe('INV-ERP1B-PG-1 · koşum koşulu ve DB gerektirmeyen kapılar', () => 
       'CREATE TABLE IF NOT EXISTS "public"."admin_audit_log" (',
       'CREATE OR REPLACE FUNCTION "public"."denetim_izi_yaz"(',
       'CREATE OR REPLACE FUNCTION "public"."is_admin_user"(',
+      'CREATE OR REPLACE FUNCTION "public"."jwt_tenant_id"(',
+      'CREATE POLICY "admin_audit_log_select_v2"',
       'create or replace function public.anonymize_user_personal_data(',
       'ALTER DEFAULT PRIVILEGES IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "anon";',
     ]) {
@@ -282,20 +347,63 @@ describe('INV-ERP1B-PG-1 · koşum koşulu ve DB gerektirmeyen kapılar', () => 
   })
 
   it('bozulma hedefleri kataloğu: her sabotaj hedefi migration metninde TAM beklenen kez geçer (veritabanı gerekmez)', () => {
-    const m = { m1: lf(YOL.m1), m2: lf(YOL.m2) }
-    for (const s of [...BETIK_SABOTAJLARI, ...NOBETCI_SABOTAJLARI, ...ESZAMANLI_SABOTAJLARI]) {
+    const m = { m1: lf(YOL.m1), m2: lf(YOL.m2), m3: lf(YOL.m3) }
+    for (const s of [...BETIK_SABOTAJLARI, ...NOBETCI_SABOTAJLARI, ...ESZAMANLI_SABOTAJLARI, ...ESLIK_SABOTAJLARI]) {
       expect(() => s.boz(m[s.dosya]), `sabotaj uygulanamiyor: ${s.ad}`).not.toThrow()
-      expect(s.boz(m[s.dosya]), `sabotaj metni DEGISTIRMIYOR: ${s.ad}`).not.toBe(m[s.dosya])
+      if (s.sonra) {
+        // durum sabotajı: migration sağlam uygulanır, bozulma SONRADAN SQL ile yapılır; hedef metinde TAM beklenen kez geçmeli (boz() fırlatır)
+        expect(() => s.sonra?.(m.m3), `durum sabotaji uygulanamiyor: ${s.ad}`).not.toThrow()
+        expect(s.sonra(m.m3).length, `durum sabotaji bos: ${s.ad}`).toBeGreaterThan(20)
+      } else {
+        expect(s.boz(m[s.dosya]), `sabotaj metni DEGISTIRMIYOR: ${s.ad}`).not.toBe(m[s.dosya])
+      }
     }
+  })
+
+  it('ALT-311 migration gövdeleri ve pinli özetleri: dosyadaki md5 değerleri gerçek gövdelerle eşleşir; eski gövdeler geri alma dosyasında BİREBİR', () => {
+    const m3 = lf(YOL.m3)
+    const g3 = lf(YOL.geri3)
+    const govde = (m: string, ad: string): string => {
+      const bas = m.indexOf(`create or replace function public.${ad}()`)
+      const ac = m.indexOf('as $f$', bas) + 6
+      return m.slice(ac, m.indexOf('$f$;', ac))
+    }
+    const yazYeni = md5(govde(m3, 'denetim_izi_yaz'))
+    const maskeYeni = md5(govde(m3, 'denetim_izi_maskeli_yaz'))
+    expect(m3, 'migration yeni denetim_izi_yaz ozetini pinlemeli').toContain(`'${yazYeni}'`)
+    expect(m3, 'migration yeni denetim_izi_maskeli_yaz ozetini pinlemeli').toContain(`'${maskeYeni}'`)
+    expect(m3).toContain(`'${YAZ_ESKI_MD5}'`)
+    expect(m3).toContain(`'${MASKE_ESKI_MD5}'`)
+    // eski gövdeler geri alma dosyasında bayt bayt: denetim_izi_yaz taban dosyasından, maskeli M1'den
+    expect(md5(govde(g3, 'denetim_izi_yaz')), 'geri alma denetim_izi_yaz eski govdeye donmuyor').toBe(YAZ_ESKI_MD5)
+    expect(md5(govde(g3, 'denetim_izi_maskeli_yaz')), 'geri alma denetim_izi_maskeli_yaz eski govdeye donmuyor').toBe(MASKE_ESKI_MD5)
+    expect(g3).toContain(`'${yazYeni}'`)
+    expect(g3).toContain(`'${maskeYeni}'`)
+    // eski gövdenin kaynağı: taban (denetim_izi_yaz) ve M1 (maskeli): ayna testi
+    const taban = lf(YOL.taban)
+    const bas = taban.indexOf('CREATE OR REPLACE FUNCTION "public"."denetim_izi_yaz"(')
+    const ac = taban.indexOf('AS $_$', bas) + 6
+    expect(md5(taban.slice(ac, taban.indexOf('\n$_$;', ac) + 1)), 'taban denetim_izi_yaz govdesi prod md5 degil').toBe(YAZ_ESKI_MD5)
+    expect(md5(govde(lf(YOL.m1), 'denetim_izi_maskeli_yaz')), 'M1 denetim_izi_maskeli_yaz govdesi prod md5 degil').toBe(MASKE_ESKI_MD5)
   })
 })
 
 // ───────────────────────────── sabotaj kataloğu ─────────────────────────────
 
 type Aralik = [number, number]
-type Sabotaj = { ad: string; dosya: 'm1' | 'm2'; boz: (m: string) => string }
+// `sonra`: DURUM sabotajı. Migration SAĞLAM uygulanır, bozulma sonradan bu SQL ile yapılır (ALT-311 tetik ve gövde sabotajları: son-guard bunları uygulama
+// anında durdururdu; ölçülmek istenen şey betiğin ve eşlik testinin bozulmayı GÖRÜP görmediğidir). `sonra` doğrudan `m3` metninden türetilir.
+type Sabotaj = { ad: string; dosya: 'm1' | 'm2' | 'm3'; boz: (m: string) => string; sonra?: (m3: string) => string }
 type BetikSabotaji = Sabotaj & { bolge: Aralik[]; dusebilir?: boolean; dusmeIletisi?: string }
-type NobetciSabotaji = Sabotaj & { ileti: string }
+type NobetciSabotaji = Sabotaj & { ileti: string; kod?: string }
+
+const TETIK_AC5 = "'acik:id', 'acik:tenant_id', 'acik:cari_id', 'acik:created_at', 'acik:updated_at'"
+/** Finans tetiğini (yeniden) kuran SQL: `create or replace trigger` (PG 14+). */
+const tetikKur = (tablo: string, fn: string, args: string): string =>
+  `create or replace trigger denetim_izi_${tablo} after insert or update or delete on public.${tablo} for each row execute function public.${fn}(${args});`
+/** Durum sabotajı: M3'ün fonksiyon ifadesinde TAM bir hedefi değiştirir ve yeniden kurar (`create or replace`: ACL korunur). */
+const govdeSonra = (ad: string, hedef: string, yerine: string, adet = 1) => (m3: string) => boz(fonksiyonIfadesi(m3, ad), hedef, yerine, adet)
+const AYNEN = (m: string): string => m
 
 const BETIK_SABOTAJLARI: BetikSabotaji[] = [
   {
@@ -445,37 +553,10 @@ const BETIK_SABOTAJLARI: BetikSabotaji[] = [
     bolge: [[1514, 1514], [2151, 2151]],
   },
   {
-    ad: 'banka denetimi ham IBAN yazar (maskesiz tetik)',
-    dosya: 'm1',
-    boz: (m) => boz(m, "execute function public.denetim_izi_maskeli_yaz('maske:iban=ilk4_son4');", 'execute function public.denetim_izi_yaz();'),
-    bolge: [[2309, 2310]],
-  },
-  {
     ad: 'cari denetimi ham vergi_no yazar (maskesiz tetik)',
     dosya: 'm1',
     boz: (m) => boz(m, "execute function public.denetim_izi_maskeli_yaz('maske:vergi_no=son4');", 'execute function public.denetim_izi_yaz();'),
     bolge: [[2303, 2306]],
-  },
-  {
-    ad: 'maskeli tetik denetim hatasını yutar (fail-open)',
-    dosya: 'm1',
-    boz: (m) =>
-      boz(
-        boz(
-          m,
-          '  -- Hata yakalayıcı YOK: fail-closed, kasıtlı (denetim yazılamazsa asıl yazım da düşer).\n  insert into public.admin_audit_log',
-          '  begin\n  insert into public.admin_audit_log',
-        ),
-        "      || v_ek,\n    v_tenant\n  );\n\n  return case when tg_op = 'DELETE' then old else new end;",
-        "      || v_ek,\n    v_tenant\n  );\n  exception when others then null;\n  end;\n\n  return case when tg_op = 'DELETE' then old else new end;",
-      ),
-    bolge: [[2315, 2316]],
-  },
-  {
-    ad: 'anlamsız UPDATE denetim satırı yazar (no-op elemesi yok)',
-    dosya: 'm1',
-    boz: (m) => boz(m, "    if v_after = '{}'::jsonb then\n      return new;\n    end if;\n", ''),
-    bolge: [[2307, 2307]],
   },
   {
     ad: 'finans tohumu vadeyi 6 haneye kadar kabul eder',
@@ -503,6 +584,178 @@ const BETIK_SABOTAJLARI: BetikSabotaji[] = [
     dosya: 'm1',
     boz: (m) => boz(m, "using (tenant_id = (select public.erp_kiracim()) and (select public.erp_yetki_k('cari', 'gor')));", "using (tenant_id = public.erp_kiracim() and public.erp_yetki_k('cari', 'gor'));", 3),
     bolge: [[2158, 2158], [2501, 2503]],
+  },
+  // ───────── ALT-311 (M3) durum sabotajları: migration sağlam uygulanır, bozulma sonradan yapılır ─────────
+  {
+    ad: 'ALT-311 banka denetimi ham IBAN yazar (maskesiz tetik)',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: () => tetikKur('cari_banka', 'denetim_izi_yaz', ''),
+    bolge: [[2309, 2310], [2711, 2713], [2719, 2720]],
+  },
+  {
+    ad: 'ALT-311 banka tetiğinde maske:iban düşer (ham IBAN ve gizli kip duruyor)',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: () => tetikKur('cari_banka', 'denetim_izi_maskeli_yaz', TETIK_AC5),
+    bolge: [[2309, 2310], [2711, 2711], [2720, 2720]],
+  },
+  {
+    ad: 'ALT-311 maskeli tetik denetim hatasını yutar (fail-open)',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: (m3) =>
+      boz(
+        boz(
+          fonksiyonIfadesi(m3, 'denetim_izi_maskeli_yaz'),
+          '  -- Hata yakalayıcı YOK: fail-closed, kasıtlı (denetim yazılamazsa asıl yazım da düşer).\n  insert into public.admin_audit_log',
+          '  begin\n  insert into public.admin_audit_log',
+        ),
+        "      || v_ek,\n    v_tenant\n  );\n\n  return case when tg_op = 'DELETE' then old else new end;",
+        "      || v_ek,\n    v_tenant\n  );\n  exception when others then null;\n  end;\n\n  return case when tg_op = 'DELETE' then old else new end;",
+      ),
+    bolge: [[2315, 2316], [2721, 2721], [2723, 2723]],
+  },
+  {
+    ad: 'ALT-311 anlamsız UPDATE denetim satırı yazar (no-op elemesi yok)',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra('denetim_izi_maskeli_yaz', "    if v_after = '{}'::jsonb then\n      return new;\n    end if;\n", ''),
+    bolge: [[2307, 2307], [2715, 2715]],
+  },
+  {
+    ad: 'ALT-311 S-B gizli kip kapanır (listede olmayan kolon ham yazılır): yeni kolon ve canary sızar',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra('denetim_izi_maskeli_yaz', 'v_gizli := cardinality(v_acik) > 0;', 'v_gizli := false;'),
+    bolge: [[2701, 2707], [2726, 2728]],
+  },
+  {
+    ad: 'ALT-311 S-C cari_finans tetiği denetim_izi_yaz()\'a döner (finans değeri açık)',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: () => tetikKur('cari_finans', 'denetim_izi_yaz', ''),
+    bolge: [[2701, 2707], [2318, 2318], [2719, 2720]],
+  },
+  {
+    ad: 'ALT-311 S-D1 cari_finans tetiğine acik:blokaj_neden eklenir',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: () => tetikKur('cari_finans', 'denetim_izi_maskeli_yaz', `${TETIK_AC5}, 'acik:blokaj_neden'`),
+    bolge: [[2701, 2707], [2720, 2720]],
+  },
+  {
+    ad: 'ALT-311 S-D2 cari_teminat tetiğine acik:aciklama eklenir',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: () => tetikKur('cari_teminat', 'denetim_izi_maskeli_yaz', `${TETIK_AC5}, 'acik:aciklama'`),
+    bolge: [[2706, 2710], [2720, 2720]],
+  },
+  {
+    ad: 'ALT-311 S-D3 cari_banka tetiğine acik:sube eklenir',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: () => tetikKur('cari_banka', 'denetim_izi_maskeli_yaz', `${TETIK_AC5}, 'acik:sube', 'maske:iban=ilk4_son4'`),
+    bolge: [[2706, 2713], [2720, 2720]],
+  },
+  {
+    ad: 'ALT-311 S-J cari_teminat tablosuna ikinci (maskesiz) denetim tetiği',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: () => 'create trigger denetim_izi_cari_teminat_ikinci after insert or update or delete on public.cari_teminat for each row execute function public.denetim_izi_yaz();',
+    bolge: [[2719, 2719], [2706, 2708]],
+  },
+  {
+    ad: 'ALT-311 S-A admin_audit_log okuma politikası using (true): user claim okur',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: () =>
+      'drop policy admin_audit_log_select_v2 on public.admin_audit_log; create policy admin_audit_log_select_v2 on public.admin_audit_log for select to authenticated using (true);',
+    bolge: [[2725, 2725]],
+  },
+  {
+    ad: 'ALT-311 S-L1 listelenen acik/maske kolonu satırda yok denetimi düşer (yazım hatası sessiz geçer)',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra('denetim_izi_maskeli_yaz', 'if not (coalesce(v_yeni, v_eski) ? v_kolon) then', 'if false then'),
+    bolge: [[2314, 2314], [2717, 2717]],
+  },
+  {
+    ad: 'ALT-311 S-L2 boş, tekrarlanan ve çakışan acik: denetimi düşer',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra('denetim_izi_maskeli_yaz', "if v_kolon = '' or v_acik @> array[v_kolon] or v_maske ? v_kolon then", 'if false then'),
+    bolge: [[2717, 2717]],
+  },
+  {
+    ad: 'ALT-311 S-M <kolon>_degisti işareti gizli kolonda yazılmaz (dolu aynı kalınca değişim görünmez)',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra('denetim_izi_maskeli_yaz', 'elsif v_gizli and not (v_acik @> array[v_anahtar]) then', 'elsif false then'),
+    bolge: [[2703, 2703], [2705, 2705], [2709, 2709], [2712, 2712], [2726, 2726]],
+  },
+  {
+    ad: 'ALT-311 S-G denetim_izi_yaz bilinmeyen-argüman dalı düşer (sessiz yok sayma geri gelir)',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra(
+      'denetim_izi_yaz',
+      "      else\n        raise exception 'denetim_izi_yaz: bilinmeyen ya da bicimsiz bagimsiz degisken' using errcode = '22023';\n",
+      '',
+    ),
+    bolge: [[2718, 2718]],
+  },
+  {
+    ad: 'ALT-311 S-O denetim_izi_yaz security definer düşer',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra('denetim_izi_yaz', 'security definer\nset search_path = public, pg_temp', 'set search_path = public, pg_temp'),
+    bolge: [[2722, 2722]],
+  },
+  {
+    ad: 'ALT-311 S-I denetim_izi_maskeli_yaz security definer düşer',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra('denetim_izi_maskeli_yaz', "security definer\nset search_path = ''", "set search_path = ''"),
+    bolge: [[2721, 2721]],
+  },
+]
+
+/** Eşlik (diferansiyel) sabotajları: denetim_izi_yaz gövdesi bozulur; ESKİ gövdeyle aynı DML dizisinin farkı görünmek zorunda. */
+const ESLIK_SABOTAJLARI: (Sabotaj & { sonra: (m3: string) => string })[] = [
+  {
+    ad: 'ALT-311 S-H1 denetim_izi_yaz atla: ayrıştırması öneki yanlış keser (kolon atlanmaz)',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra('denetim_izi_yaz', 'v_atla := v_atla || substr(v_arg, 6);', 'v_atla := v_atla || substr(v_arg, 5);'),
+  },
+  {
+    ad: 'ALT-311 S-H2 denetim_izi_yaz yontem=BILINMIYOR etiketi düşer',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra('denetim_izi_yaz', "when v_iste then ' | yontem=BILINMIYOR'", "when false then ' | yontem=BILINMIYOR'"),
+  },
+  {
+    ad: 'ALT-311 S-H3 denetim_izi_yaz katalog_model_stok satır kimliği dalı düşer',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra(
+      'denetim_izi_yaz',
+      "case when tg_table_name = 'katalog_model_stok' then coalesce(v_yeni->>'model_id', v_eski->>'model_id') end",
+      'null',
+    ),
+  },
+  {
+    ad: 'ALT-311 S-H4 denetim_izi_yaz katalog.cagiran atfı düşer',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra('denetim_izi_yaz', "v_cagiran := nullif(current_setting('katalog.cagiran', true), '');", 'v_cagiran := null;'),
+  },
+  {
+    ad: 'ALT-311 S-H5 denetim_izi_yaz no-op UPDATE elemesi düşer',
+    dosya: 'm3',
+    boz: AYNEN,
+    sonra: govdeSonra('denetim_izi_yaz', "    if v_after = '{}'::jsonb then\n      return new;\n    end if;\n", ''),
   },
 ]
 
@@ -561,6 +814,79 @@ const NOBETCI_SABOTAJLARI: NobetciSabotaji[] = [
     boz: (m) => boz(m, 'do $guard$\ndeclare', 'grant execute on function public.anonymize_user_personal_data(uuid, uuid, boolean) to anon;\ndo $guard$\ndeclare'),
     ileti: 'erp1b kvkk guard: anon anonymize_user_personal_data cagirabiliyor',
   },
+  // ───────── ALT-311 (M3) nöbetçileri: migration uygulama anında düşer, HİÇBİR ŞEY kalıcı olmaz ─────────
+  {
+    ad: 'ALT-311 ön-guard tgargs\'ı convert_from ile çözer (canlıda 22021: NUL baytı)',
+    dosya: 'm3',
+    boz: (m) => boz(m, "encode(v_t.tgargs, 'escape')", "convert_from(v_t.tgargs, 'UTF8')"),
+    ileti: 'invalid byte sequence',
+    kod: '22021',
+  },
+  {
+    ad: 'ALT-311 maskeli gövde md5 pininden farklı (gövdede yorum satırı oynadı, pin yamalanmadı)',
+    dosya: 'm3',
+    boz: (m) =>
+      boz(
+        m,
+        '  -- Hata yakalayıcı YOK: fail-closed, kasıtlı (denetim yazılamazsa asıl yazım da düşer).\n  insert into public.admin_audit_log',
+        '  -- Hata yakalayıcı YOK: fail-closed (oynatildi).\n  insert into public.admin_audit_log',
+      ),
+    ileti: 'alt311 son-guard: denetim_izi_maskeli_yaz govdesi beklenen tanim degil',
+  },
+  {
+    ad: 'ALT-311 maskeli gövdeye hata yakalayıcı eklenir (md5 pini de yamalı: regex nöbetçisi)',
+    dosya: 'm3',
+    boz: (m) =>
+      govdeyiDegistir(m, 'denetim_izi_maskeli_yaz', (g) =>
+        boz(
+          boz(g, '  -- Hata yakalayıcı YOK: fail-closed, kasıtlı (denetim yazılamazsa asıl yazım da düşer).\n  insert into public.admin_audit_log', '  begin\n  insert into public.admin_audit_log'),
+          "      || v_ek,\n    v_tenant\n  );\n\n  return case when tg_op = 'DELETE' then old else new end;",
+          "      || v_ek,\n    v_tenant\n  );\n  exception when others then null;\n  end;\n\n  return case when tg_op = 'DELETE' then old else new end;",
+        ),
+      ),
+    ileti: 'denetim_izi_maskeli_yaz govdesi beklenen tanim degil ya da hata yakalayici iceriyor',
+  },
+  {
+    ad: 'ALT-311 denetim_izi_yaz gövdesine hata yakalayıcı eklenir (md5 pini yamalı)',
+    dosya: 'm3',
+    boz: (m) =>
+      govdeyiDegistir(m, 'denetim_izi_yaz', (g) =>
+        boz(
+          boz(g, "  if v_tenant is null then\n    insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, cagiran_kaynak)", "  begin\n  if v_tenant is null then\n    insert into public.admin_audit_log (actor, table_name, row_pk, action, before, after, comment, cagiran_kaynak)"),
+          "  end if;\n\n  return case when tg_op = 'DELETE' then old else new end;",
+          "  end if;\n  exception when others then null;\n  end;\n\n  return case when tg_op = 'DELETE' then old else new end;",
+        ),
+      ),
+    ileti: 'denetim_izi_yaz govdesi beklenen tanim degil ya da hata yakalayici iceriyor',
+  },
+  {
+    ad: 'ALT-311 cari_teminat tetik değişimi eksik (drop ve create satırları yok: eski maskesiz tetik kalır)',
+    dosya: 'm3',
+    boz: (m) =>
+      boz(
+        m,
+        "drop trigger if exists denetim_izi_cari_teminat on public.cari_teminat;\ncreate trigger denetim_izi_cari_teminat after insert or update or delete on public.cari_teminat\n  for each row execute function public.denetim_izi_maskeli_yaz('acik:id', 'acik:tenant_id', 'acik:cari_id', 'acik:created_at', 'acik:updated_at');\n",
+        '',
+      ),
+    ileti: 'alt311 son-guard: cari_teminat denetim tetigi beklenen tanimda degil',
+  },
+  {
+    ad: 'ALT-311 banka tetiğinde acik:updated_at düşmüş (argüman kümesi beklenenden farklı)',
+    dosya: 'm3',
+    boz: (m) => boz(m, "'acik:created_at', 'acik:updated_at', 'maske:iban=ilk4_son4'", "'acik:created_at', 'maske:iban=ilk4_son4'"),
+    ileti: 'alt311 son-guard: cari_banka denetim tetigi beklenen tanimda degil',
+  },
+  {
+    ad: 'ALT-311 denetim_izi_yaz security definer düşer (create or replace düşürür; son-guard görür)',
+    dosya: 'm3',
+    boz: (m) =>
+      boz(
+        m,
+        'create or replace function public.denetim_izi_yaz()\nreturns trigger\nlanguage plpgsql\nsecurity definer\nset search_path = public, pg_temp',
+        'create or replace function public.denetim_izi_yaz()\nreturns trigger\nlanguage plpgsql\nset search_path = public, pg_temp',
+      ),
+    ileti: 'alt311 son-guard: denetim_izi_yaz security definer ya da search_path ayari dustu',
+  },
 ]
 
 type EszamanliSabotaj = Sabotaj & { senaryo: 'agac' | 'kapi' | 'finans' }
@@ -589,6 +915,150 @@ const ESZAMANLI_SABOTAJLARI: EszamanliSabotaj[] = [
     boz: (m) => boz(m, 'where f.tenant_id = v_kiraci and f.cari_id = p_cari_id\n     for update;', 'where f.tenant_id = v_kiraci and f.cari_id = p_cari_id;'),
   },
 ]
+
+// ───────────────────────────── ALT-311: denetim_izi_yaz diferansiyel eşlik ─────────────────────────────
+
+const ESLIK_KIRACI = '00000000-0000-4000-8000-0000000000a1'
+const ESLIK_ID = (n: number): string => `00000000-0000-4000-8000-000000000${String(n).padStart(3, '0')}`
+type EslikSenaryo = { ad: string; tablo: string; ddl: string; args: string; dml: string[]; satir: number }
+/**
+ * Her senaryo AYNI DML dizisini önce yeni (ALT-311) gövdeyle, sonra eski gövdeyle (taban dosyasından `denetim_izi_yaz_eski_golge` adıyla kurulur) koşturur;
+ * admin_audit_log satırları (action, row_pk, before, after, comment, tenant_id, cagiran_kaynak) birebir eşit olmalı. İzin verilen fark YOK: geçerli
+ * argümanlarda (argümansız, yontem:iste, atla:<kolon>) iki gövde aynı davranır; fark yalnız GEÇERSİZ argümanda (22023) doğar ve onu K17-11 ölçer.
+ * `satir`: senaryonun yazması gereken denetim satırı sayısı (no-op güncellemeler satır YAZMAZ; sessiz küçülme olmasın).
+ */
+const ESLIK_SENARYOLARI: EslikSenaryo[] = [
+  {
+    ad: 'tenantlı tablo: ekleme (2), güncelleme, no-op güncelleme, yalnız updated_at, silme',
+    tablo: 't_tenant',
+    // updated_at SABİT yazılır: iki koşumda now() farklı olur ve fark zaman damgasından doğardı (gövde farkı sanılırdı)
+    ddl: "create table eslik.t_tenant (id uuid primary key, tenant_id uuid, ad text, tutar numeric, updated_at timestamptz not null default '2026-01-01T00:00:00Z')",
+    args: '',
+    dml: [
+      `insert into eslik.t_tenant (id, tenant_id, ad, tutar) values ('${ESLIK_ID(1)}', '${ESLIK_KIRACI}', 'a', 1), ('${ESLIK_ID(2)}', '${ESLIK_KIRACI}', 'b', 2)`,
+      `update eslik.t_tenant set ad = 'a2' where id = '${ESLIK_ID(1)}'`,
+      `update eslik.t_tenant set ad = ad where id = '${ESLIK_ID(1)}'`,
+      `update eslik.t_tenant set updated_at = '2026-01-02T00:00:00Z' where id = '${ESLIK_ID(2)}'`,
+      `delete from eslik.t_tenant where id = '${ESLIK_ID(2)}'`,
+    ],
+    satir: 4,
+  },
+  {
+    ad: 'tenant_id kolonu olmayan tablo: tenant DAMGASI VARSAYILANDIR dalı',
+    tablo: 't_tensiz',
+    ddl: 'create table eslik.t_tensiz (id uuid primary key, ad text)',
+    args: '',
+    dml: [
+      `insert into eslik.t_tensiz (id, ad) values ('${ESLIK_ID(3)}', 'a')`,
+      `update eslik.t_tensiz set ad = 'b' where id = '${ESLIK_ID(3)}'`,
+      `update eslik.t_tensiz set ad = ad where id = '${ESLIK_ID(3)}'`,
+      `delete from eslik.t_tensiz where id = '${ESLIK_ID(3)}'`,
+    ],
+    satir: 3,
+  },
+  {
+    ad: 'atla:tutar: yalnız atlanan kolon değişirse satır yok; ad ile birlikte değişirse farkta yok',
+    tablo: 't_atla',
+    ddl: 'create table eslik.t_atla (id uuid primary key, tenant_id uuid, ad text, tutar numeric)',
+    args: "'atla:tutar'",
+    dml: [
+      `insert into eslik.t_atla (id, tenant_id, ad, tutar) values ('${ESLIK_ID(4)}', '${ESLIK_KIRACI}', 'a', 1)`,
+      `update eslik.t_atla set tutar = 5 where id = '${ESLIK_ID(4)}'`,
+      `update eslik.t_atla set ad = 'b', tutar = 6 where id = '${ESLIK_ID(4)}'`,
+    ],
+    satir: 2,
+  },
+  {
+    ad: 'yontem:iste: başlıksız BILINMIYOR, geçerli başlık (yontem ve oturum), geçersiz başlık',
+    tablo: 't_yontem',
+    ddl: 'create table eslik.t_yontem (id uuid primary key, tenant_id uuid, ad text)',
+    args: "'yontem:iste'",
+    dml: [
+      `insert into eslik.t_yontem (id, tenant_id, ad) values ('${ESLIK_ID(5)}', '${ESLIK_KIRACI}', 'a')`,
+      `select set_config('request.headers', '{"x-degisiklik-yontemi":"csv","x-degisiklik-oturumu":"${ESLIK_ID(9)}"}', false)`,
+      `update eslik.t_yontem set ad = 'b' where id = '${ESLIK_ID(5)}'`,
+      `select set_config('request.headers', '{"x-degisiklik-yontemi":"gecersiz","x-degisiklik-oturumu":"degil-uuid"}', false)`,
+      `update eslik.t_yontem set ad = 'c' where id = '${ESLIK_ID(5)}'`,
+      `select set_config('request.headers', '', false)`,
+      `delete from eslik.t_yontem where id = '${ESLIK_ID(5)}'`,
+    ],
+    satir: 4,
+  },
+  {
+    ad: 'yontem:iste + atla:tutar birlikte',
+    tablo: 't_ya',
+    ddl: 'create table eslik.t_ya (id uuid primary key, tenant_id uuid, ad text, tutar numeric)',
+    args: "'yontem:iste', 'atla:tutar'",
+    dml: [
+      `insert into eslik.t_ya (id, tenant_id, ad, tutar) values ('${ESLIK_ID(6)}', '${ESLIK_KIRACI}', 'a', 1)`,
+      `update eslik.t_ya set tutar = 2 where id = '${ESLIK_ID(6)}'`,
+      `update eslik.t_ya set ad = 'b' where id = '${ESLIK_ID(6)}'`,
+    ],
+    satir: 2,
+  },
+  {
+    ad: 'katalog_model_stok: satır kimliği model_id, atla:stok_adedi',
+    tablo: 'katalog_model_stok',
+    ddl: 'create table eslik.katalog_model_stok (model_id uuid primary key, stok_adedi integer, ad text)',
+    args: "'atla:stok_adedi'",
+    dml: [
+      `insert into eslik.katalog_model_stok (model_id, stok_adedi, ad) values ('${ESLIK_ID(7)}', 3, 'a')`,
+      `update eslik.katalog_model_stok set stok_adedi = 4 where model_id = '${ESLIK_ID(7)}'`,
+      `update eslik.katalog_model_stok set ad = 'b' where model_id = '${ESLIK_ID(7)}'`,
+      `delete from eslik.katalog_model_stok where model_id = '${ESLIK_ID(7)}'`,
+    ],
+    satir: 3,
+  },
+  {
+    ad: 'katalog.cagiran atfı: geçerli iki değer cagiran_kaynak\'a yazılır, geçersiz değer NULL',
+    tablo: 't_cagiran',
+    ddl: 'create table eslik.t_cagiran (id uuid primary key, tenant_id uuid, ad text)',
+    args: '',
+    dml: [
+      `select set_config('katalog.cagiran', 'katalog_betigi', false)`,
+      `insert into eslik.t_cagiran (id, tenant_id, ad) values ('${ESLIK_ID(8)}', '${ESLIK_KIRACI}', 'a')`,
+      `select set_config('katalog.cagiran', 'panel', false)`,
+      `update eslik.t_cagiran set ad = 'b' where id = '${ESLIK_ID(8)}'`,
+      `select set_config('katalog.cagiran', 'gecersiz', false)`,
+      `update eslik.t_cagiran set ad = 'c' where id = '${ESLIK_ID(8)}'`,
+      `select set_config('katalog.cagiran', '', false)`,
+      `delete from eslik.t_cagiran where id = '${ESLIK_ID(8)}'`,
+    ],
+    satir: 4,
+  },
+]
+
+async function eslikKos(c: Client, s: EslikSenaryo, fn: string): Promise<string[]> {
+  await c.query(s.ddl)
+  await c.query(`create trigger eslik_tg after insert or update or delete on eslik.${s.tablo} for each row execute function public.${fn}(${s.args})`)
+  for (const q of s.dml) await c.query(q)
+  const r = await c.query(
+    'select action, row_pk, before, after, comment, tenant_id, cagiran_kaynak from public.admin_audit_log where table_name = $1 order by at, action, row_pk, after::text',
+    [s.tablo],
+  )
+  await c.query(`drop table eslik.${s.tablo}`)
+  await c.query('delete from public.admin_audit_log where table_name = $1', [s.tablo])
+  await c.query("select set_config('request.headers', '', false), set_config('katalog.cagiran', '', false)")
+  return r.rows.map((x) => JSON.stringify(x))
+}
+
+/** Eski gövdeyi taban dosyasından `denetim_izi_yaz_eski_golge` adıyla kurar; her senaryoyu iki gövdeyle koşar; farkları (boşsa fark yok) döner. */
+async function eslikFarklari(c: Client): Promise<string[]> {
+  await c.query('create schema if not exists eslik')
+  await c.query(
+    `insert into public.tenants (id, name) values ('${ESLIK_KIRACI}', 'eslik'), ('d3b07384-d113-495f-a558-8c38634e0000', 'eslik-varsayilan') on conflict do nothing`,
+  )
+  const eski = tabanFonksiyon(lf(YOL.taban), 'denetim_izi_yaz').replace('"public"."denetim_izi_yaz"(', '"public"."denetim_izi_yaz_eski_golge"(')
+  await c.query(eski)
+  const farklar: string[] = []
+  for (const s of ESLIK_SENARYOLARI) {
+    const yeni = await eslikKos(c, s, 'denetim_izi_yaz')
+    const onceki = await eslikKos(c, s, 'denetim_izi_yaz_eski_golge')
+    if (yeni.length !== s.satir) farklar.push(`${s.ad}: beklenen ${s.satir} satir, yeni govde ${yeni.length} satir yazdi`)
+    if (JSON.stringify(yeni) !== JSON.stringify(onceki)) farklar.push(`${s.ad}: eski govde ${onceki.length} satir, yeni govde ${yeni.length} satir ve icerik FARKLI`)
+  }
+  return farklar
+}
 
 // ───────────────────────────── gerçek Postgres ─────────────────────────────
 
@@ -705,12 +1175,28 @@ describe.skipIf(!URL_)("INV-ERP1B-PG-1 · ERP-1b migration'ları + gölge betiğ
       expect(hata, 'betik 1b-2 olmadan GECTI').not.toBeNull()
       expect(hata?.mesaj).toContain('once 20261215130100_erp1b_anonimlestirme_govde.sql golgede uygulanmali')
     })
+
+    it('betik ALT-311 uygulanmamışken (yalnız 1b-1 ve 1b-2) REDDEDER: finans denetimi gizli kipte değilken boş yeşil yok', async () => {
+      const c = await klonla(`vh_golge_erp1b_alt311yok_${son}`)
+      await zincirUygula(c, ['m1', 'm2'])
+      const hata = await yakala(() => betikKos(c))
+      expect(hata, 'betik ALT-311 olmadan GECTI').not.toBeNull()
+      expect(hata?.mesaj).toContain('once 20261215150000_alt311_finans_denetim_gizle.sql golgede uygulanmali')
+    })
+
+    it('betik admin_audit_log RLS taklidi kurulumda yoksa REDDEDER (rolü düşürülmüş admin kolu boş geçmesin)', async () => {
+      const c = await klonla(`vh_golge_erp1b_rlsyok_${son}`)
+      await zincirUygula(c)
+      await c.query('alter table public.admin_audit_log disable row level security')
+      const hata = await yakala(() => betikKos(c))
+      expect(hata, 'betik RLS olmadan GECTI').not.toBeNull()
+      expect(hata?.mesaj).toContain('admin_audit_log RLS, admin_audit_log_select_v2 ve jwt_tenant_id kurulumda yok')
+    })
   })
 
   describe('migration\'lar + gölge betiği', () => {
-    it('migration\'lar sırayla uygulanır: 9 tablo (RLS açık, FORCE kapalı), 21 fonksiyon, gövde değişti', async () => {
-      await migrasyonUygula(ana, lf(YOL.m1))
-      await migrasyonUygula(ana, lf(YOL.m2))
+    it('migration\'lar sırayla uygulanır: 9 tablo (RLS açık, FORCE kapalı), 21 fonksiyon, gövde değişti; finans tetikleri gizli kipte', async () => {
+      await zincirUygula(ana)
       ilkOzet = await durumOzeti(ana) // ikinci uygulamayla karşılaştırılacak taban (betik rollback'li: durumu değiştirmez)
       const r = await ana.query<{ tablo: string; rls: string; fonk: string; govde: string; anon_acik: string }>(`
         select (select count(*) from pg_class where oid in (${TABLO_LISTESI}))::text as tablo,
@@ -720,6 +1206,26 @@ describe.skipIf(!URL_)("INV-ERP1B-PG-1 · ERP-1b migration'ları + gölge betiğ
                (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname in (${FONKSIYON_ADLARI.map((f) => `'${f}'`).join(', ')}) and has_function_privilege('anon', oid, 'execute'))::text as anon_acik
       `)
       expect(r.rows[0]).toEqual({ tablo: '9', rls: '9', fonk: '21', govde: 'true', anon_acik: '0' })
+      // ALT-311: dört finans tetiğinin hepsi maskeli yazıcıda; denetim_izi_yaz ve maskeli gövdeleri ALT-311 tanımında; ACL kapalı
+      const d = await ana.query<{ tetik: string; yaz_md5: string; maske_md5: string; acik: string }>(`
+        select (select string_agg(t.tgname || ':' || p.proname, '|' order by t.tgname) from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+                 where t.tgname in ('denetim_izi_cari', 'denetim_izi_cari_banka', 'denetim_izi_cari_finans', 'denetim_izi_cari_teminat') and not t.tgisinternal) as tetik,
+               (select md5(replace(prosrc, E'\\r', '')) from pg_proc where oid = 'public.denetim_izi_yaz()'::regprocedure) as yaz_md5,
+               (select md5(replace(prosrc, E'\\r', '')) from pg_proc where oid = 'public.denetim_izi_maskeli_yaz()'::regprocedure) as maske_md5,
+               (select (has_function_privilege('anon', 'public.denetim_izi_maskeli_yaz()', 'execute') or has_function_privilege('authenticated', 'public.denetim_izi_maskeli_yaz()', 'execute'))::text) as acik
+      `)
+      const m3 = lf(YOL.m3)
+      const g = (ad: string): string => {
+        const bas = m3.indexOf(`create or replace function public.${ad}()`)
+        const ac = m3.indexOf('as $f$', bas) + 6
+        return m3.slice(ac, m3.indexOf('$f$;', ac))
+      }
+      expect(d.rows[0].tetik).toBe('denetim_izi_cari:denetim_izi_maskeli_yaz|denetim_izi_cari_banka:denetim_izi_maskeli_yaz|denetim_izi_cari_finans:denetim_izi_maskeli_yaz|denetim_izi_cari_teminat:denetim_izi_maskeli_yaz')
+      expect(d.rows[0].yaz_md5, 'denetim_izi_yaz gövdesi dosyadaki ALT-311 tanımı olmalı (ve eski prod md5 DEĞİL)').toBe(md5(g('denetim_izi_yaz')))
+      expect(d.rows[0].yaz_md5).not.toBe(YAZ_ESKI_MD5)
+      expect(d.rows[0].maske_md5).toBe(md5(g('denetim_izi_maskeli_yaz')))
+      expect(d.rows[0].maske_md5).not.toBe(MASKE_ESKI_MD5)
+      expect(d.rows[0].acik, 'maskeli yazıcıyı anon/authenticated çağıramaz').toBe('false')
     }, 60_000)
 
     it('gölge betiği: IHLAL satırı 0, tanımlı her sıra bir sonuç üretti, OZET sayıyı doğruladı', async () => {
@@ -750,9 +1256,8 @@ describe.skipIf(!URL_)("INV-ERP1B-PG-1 · ERP-1b migration'ları + gölge betiğ
       expect(stub.rows[0].uid, 'auth.uid() onsozun NULL saplamasina donmeli (betik degisikligi geri alindi)').toBeNull()
     })
 
-    it('K13 migration\'lar İKİNCİ kez uygulanır: hatasız; içerik, politika, kısıt, indeks, tetik, fonksiyon ACL ve gövde özeti DEĞİŞMEZ', async () => {
-      await migrasyonUygula(ana, lf(YOL.m1))
-      await migrasyonUygula(ana, lf(YOL.m2))
+    it('K13 migration\'lar İKİNCİ kez uygulanır (ALT-311 dahil): hatasız; içerik, politika, kısıt, indeks, tetik, fonksiyon ACL ve gövde özeti DEĞİŞMEZ', async () => {
+      await zincirUygula(ana)
       expect(await durumOzeti(ana)).toEqual(ilkOzet)
     }, 60_000)
 
@@ -880,8 +1385,7 @@ describe.skipIf(!URL_)("INV-ERP1B-PG-1 · ERP-1b migration'ları + gölge betiğ
     it('K6 ağaç döngüsü: ikinci işlem advisory kilidi BEKLER, ilk commit\'ten sonra döngüyü görür ve 23514 alır', async () => {
       const ad = `vh_golge_erp1b_esz_agac_${son}`
       const c = await klonla(ad)
-      await migrasyonUygula(c, lf(YOL.m1))
-      await migrasyonUygula(c, lf(YOL.m2))
+      await zincirUygula(c)
       await eszamanliKur(c)
       const s = await agacKilidi(ad)
       expect(s, 'ikinci islem kilidi beklemeli (bekledi) ve dongu kapisindan 23514 almali').toEqual({ hata: '23514', bekledi: true })
@@ -890,8 +1394,7 @@ describe.skipIf(!URL_)("INV-ERP1B-PG-1 · ERP-1b migration'ları + gölge betiğ
     it('K6b kiracı kapısı: yabancı kiracı kilide GİRMEDEN 42501 alır (ilk işlem kilidi tutarken bile)', async () => {
       const ad = `vh_golge_erp1b_esz_kapi_${son}`
       const c = await klonla(ad)
-      await migrasyonUygula(c, lf(YOL.m1))
-      await migrasyonUygula(c, lf(YOL.m2))
+      await zincirUygula(c)
       await eszamanliKur(c)
       const s = await kiraciKapisi(ad)
       expect(s.hata, 'yabanci kiraci kilidi beklemeden 42501 almali (57014 = kilide girdi)').toBe('42501')
@@ -900,8 +1403,7 @@ describe.skipIf(!URL_)("INV-ERP1B-PG-1 · ERP-1b migration'ları + gölge betiğ
     it('K8 iyimser kilit: ikinci yazma 40001 alır, ilk yazma kaybolmaz (vade 11)', async () => {
       const ad = `vh_golge_erp1b_esz_finans_${son}`
       const c = await klonla(ad)
-      await migrasyonUygula(c, lf(YOL.m1))
-      await migrasyonUygula(c, lf(YOL.m2))
+      await zincirUygula(c)
       await eszamanliKur(c)
       const s = await finansEszamanli(ad)
       expect(s, 'ikinci yazma satir kilidini beklemeli ve 40001 almali; ilk yazma kalmali').toEqual({ hata: '40001', bekledi: true, deger: '11' })
@@ -913,8 +1415,7 @@ describe.skipIf(!URL_)("INV-ERP1B-PG-1 · ERP-1b migration'ları + gölge betiğ
   describe('geri alma dosyaları', () => {
     it('1b-2 geri alma: gövde önceki tanıma BİREBİR döner (md5), anon çağıramaz; migration yeniden uygulanır', async () => {
       const c = await klonla(`vh_golge_erp1b_geri2_${son}`)
-      await migrasyonUygula(c, lf(YOL.m1))
-      await migrasyonUygula(c, lf(YOL.m2))
+      await zincirUygula(c)
       await migrasyonUygula(c, lf(YOL.geri2))
       const r = await c.query<{ md5: string; kvkk_cagri: boolean }>(
         "select md5(replace(prosrc, E'\\r', '')) as md5, position('erp_kvkk_temizle' in prosrc) > 0 as kvkk_cagri from pg_proc where proname = 'anonymize_user_personal_data'",
@@ -927,8 +1428,7 @@ describe.skipIf(!URL_)("INV-ERP1B-PG-1 · ERP-1b migration'ları + gölge betiğ
 
     it('1b-1 geri alma: 1b-2 geri alınmadan REDDEDER; veri varken onaysız REDDEDER; onayla 9 tablo ve 21 fonksiyon düşer; ERP-1a kalır; yeniden uygulanır', async () => {
       const c = await klonla(`vh_golge_erp1b_geri1_${son}`)
-      await migrasyonUygula(c, lf(YOL.m1))
-      await migrasyonUygula(c, lf(YOL.m2))
+      await zincirUygula(c) // ALT-311 (M3) uygulanmış: geri2 → geri1 yolu M3 varken de BAŞARILI olmalı (geri1 M3'ü bilmez, ad ve imzayla düşürür)
       // sıra koruması: anonymize gövdesi hâlâ erp_kvkk_temizle'yi çağırıyor
       const sira = await yakala(() => migrasyonUygula(c, lf(YOL.geri1)))
       expect(sira, 'geri alma 1b-2 geri alinmadan GECTI').not.toBeNull()
@@ -956,11 +1456,139 @@ describe.skipIf(!URL_)("INV-ERP1B-PG-1 · ERP-1b migration'ları + gölge betiğ
       `)
       expect(r.rows[0], 'geri alma sonrasi: 0 tablo, 0 fonksiyon, ERP-1a ve denetim_izi_yaz yerinde').toEqual({ tablo: '0', fonk: '0', bira: '3' })
       // yeniden uygulama (geri alma + ileri sarma döngüsü)
-      await migrasyonUygula(c, lf(YOL.m1))
-      await migrasyonUygula(c, lf(YOL.m2))
+      await zincirUygula(c) // m3: gövde zaten ALT-311 tanımında (geri1 denetim_izi_yaz'a dokunmaz), maskeli yazıcı M1'den yeniden kurulur
       const yeniden = await c.query<{ tablo: string }>(`select count(*)::text as tablo from pg_class where oid in (${TABLO_LISTESI})`)
       expect(yeniden.rows[0].tablo).toBe('9')
     }, 90_000)
+  })
+
+  // ───────────── ALT-311: geri alma (geri3), ön-guard, diferansiyel eşlik ─────────────
+
+  describe('ALT-311 geri alma (geri3)', () => {
+    it('onaysız REDDEDER; ALT-311 yokken REDDEDER; bilinmeyen gövdede REDDEDER; onayla iki gövde ESKİ özete ve üç tetik eski tanıma döner; yeniden ileri sarılır', async () => {
+      const c = await klonla(`vh_golge_erp1b_geri3_${son}`)
+      await zincirUygula(c, ['m1', 'm2'])
+      // (1) onay yok
+      const onaysiz = await yakala(() => migrasyonUygula(c, lf(YOL.geri3)))
+      expect(onaysiz, 'geri3 onaysiz GECTI').not.toBeNull()
+      expect(onaysiz?.mesaj).toContain('guvenlik gerilemesi onayi yok')
+      // (2) onay var ama ALT-311 uygulanmamış: gövdeler bilinen "yeni" tanım değil
+      await c.query("select set_config('alt311.geri_alma_onayi', 'evet', false)")
+      const yok = await yakala(() => migrasyonUygula(c, lf(YOL.geri3)))
+      expect(yok, 'geri3 ALT-311 yokken GECTI').not.toBeNull()
+      expect(yok?.mesaj).toContain('ALT-311 tanimi degil')
+      // (3) ALT-311 uygulanır, sonra gövde yerelde oynatılır: bilinmeyen gövdeyi ezmez
+      await migrasyonUygula(c, lf(YOL.m3))
+      const oynatilmis = boz(fonksiyonIfadesi(lf(YOL.m3), 'denetim_izi_yaz'), '-- TG_ARGV sözleşmesi', '-- TG_ARGV sozlesmesi (yerel degisiklik)')
+      await c.query(oynatilmis)
+      const bilinmeyen = await yakala(() => migrasyonUygula(c, lf(YOL.geri3)))
+      expect(bilinmeyen, 'geri3 bilinmeyen govdeyi ezdi').not.toBeNull()
+      expect(bilinmeyen?.mesaj).toContain('denetim_izi_yaz govdesi ALT-311 tanimi degil')
+      await c.query(fonksiyonIfadesi(lf(YOL.m3), 'denetim_izi_yaz')) // ALT-311 tanımı geri konur
+      // (4) onaysız (bayrak sıfırlandı): reddeder
+      await c.query("select set_config('alt311.geri_alma_onayi', '', false)")
+      const sifirlanmis = await yakala(() => migrasyonUygula(c, lf(YOL.geri3)))
+      expect(sifirlanmis?.mesaj).toContain('guvenlik gerilemesi onayi yok')
+      // (5) onayla geri alınır
+      await c.query("select set_config('alt311.geri_alma_onayi', 'evet', false)")
+      await migrasyonUygula(c, lf(YOL.geri3))
+      await m3AtomikKalan(c) // iki gövde eski md5, üç tetik eski tanım
+      const acl = await c.query<{ anon: boolean; auth: boolean; srv: boolean }>(
+        "select has_function_privilege('anon', 'public.denetim_izi_maskeli_yaz()', 'execute') as anon, has_function_privilege('authenticated', 'public.denetim_izi_maskeli_yaz()', 'execute') as auth, has_function_privilege('service_role', 'public.denetim_izi_maskeli_yaz()', 'execute') as srv",
+      )
+      expect(acl.rows[0], 'geri3 sonrasi maskeli yazici ACL kapali kalmali').toEqual({ anon: false, auth: false, srv: false })
+      // (6) ileri sarma: ALT-311 yeniden uygulanır, durum ilk uygulamayla aynı
+      await migrasyonUygula(c, lf(YOL.m3))
+      const yeniden = await c.query<{ yaz: string; maske: string }>(
+        "select (select md5(replace(prosrc, E'\\r', '')) from pg_proc where oid = 'public.denetim_izi_yaz()'::regprocedure) as yaz, (select md5(replace(prosrc, E'\\r', '')) from pg_proc where oid = 'public.denetim_izi_maskeli_yaz()'::regprocedure) as maske",
+      )
+      expect(yeniden.rows[0].yaz).not.toBe(YAZ_ESKI_MD5)
+      expect(yeniden.rows[0].maske).not.toBe(MASKE_ESKI_MD5)
+    }, 90_000)
+  })
+
+  describe('ALT-311 ön-guard: canlı denetim tetiklerinin bağımsız değişkenleri gramere ve kolonlara uymuyorsa migration ATOMİK düşer (Ö6)', () => {
+    const KOTU: { ad: string; fn: string; args: string; ileti: string }[] = [
+      { ad: 'denetim_izi_yaz bilinmeyen anahtar (gizle:x)', fn: 'denetim_izi_yaz', args: "'gizle:x'", ileti: 'gizle:x' },
+      { ad: 'denetim_izi_yaz atla: kolonu tabloda yok', fn: 'denetim_izi_yaz', args: "'atla:yok_kolon'", ileti: 'atla:yok_kolon' },
+      { ad: 'denetim_izi_yaz boş atla:', fn: 'denetim_izi_yaz', args: "'atla:'", ileti: 'atla:' },
+      { ad: 'denetim_izi_yaz yontem: başka değer', fn: 'denetim_izi_yaz', args: "'yontem:foo'", ileti: 'yontem:foo' },
+      { ad: 'maskeli acik: kolonu tabloda yok', fn: 'denetim_izi_maskeli_yaz', args: "'acik:id', 'acik:yok_kolon'", ileti: 'acik:yok_kolon' },
+      { ad: 'maskeli acik: tekrarı', fn: 'denetim_izi_maskeli_yaz', args: "'acik:id', 'acik:id'", ileti: 'acik:id' },
+      { ad: 'maskeli acik + maske çakışması (acik önce)', fn: 'denetim_izi_maskeli_yaz', args: "'acik:ad', 'maske:ad=son4'", ileti: 'maske:ad=son4' },
+      { ad: 'maskeli maske + acik çakışması (maske önce)', fn: 'denetim_izi_maskeli_yaz', args: "'maske:ad=son4', 'acik:ad'", ileti: 'acik:ad' },
+      { ad: 'maskeli maske: biçimi bilinmiyor', fn: 'denetim_izi_maskeli_yaz', args: "'maske:ad=xyz'", ileti: 'maske:ad=xyz' },
+      { ad: 'maskeli maske: tekrarı', fn: 'denetim_izi_maskeli_yaz', args: "'maske:ad=son4', 'maske:ad=ilk4_son4'", ileti: 'maske:ad=ilk4_son4' },
+    ]
+    KOTU.forEach((k, i) => {
+      it(`${k.ad}: 22023, hiçbir şey değişmez`, async () => {
+        const c = await klonla(`vh_golge_erp1b_pg${i}_${son}`)
+        await zincirUygula(c, ['m1', 'm2'])
+        await c.query('create table public.zz_alt311_kotu (id uuid primary key default gen_random_uuid(), tenant_id uuid, ad text)')
+        await c.query(`create trigger zz_kotu after insert on public.zz_alt311_kotu for each row execute function public.${k.fn}(${k.args})`)
+        const hata = await yakala(() => c.query(lf(YOL.m3)))
+        await c.query('rollback').catch(() => undefined)
+        expect(hata, `ALT-311 kotu tetikle UYGULANDI: ${k.ad}`).not.toBeNull()
+        expect(hata?.kod).toBe('22023')
+        expect(hata?.mesaj).toContain('alt311 guard:')
+        expect(hata?.mesaj).toContain(k.ileti)
+        await m3AtomikKalan(c)
+      }, 60_000)
+    })
+
+    it('geçerli beş biçim (canlıdaki 49 tetiğin kullandığı) ön-guard\'dan geçer: tetik tanımları değişmez, sayılar delta ile uyar', async () => {
+      const c = await klonla(`vh_golge_erp1b_pgok_${son}`)
+      await zincirUygula(c, ['m1', 'm2'])
+      await c.query(`
+        create table public.zz_a (id uuid primary key default gen_random_uuid(), tenant_id uuid, ad text, computed_at timestamptz, stok_adedi integer, vergi_no text);
+        create trigger zz_t1 after insert or update or delete on public.zz_a for each row execute function public.denetim_izi_yaz();
+        create table public.zz_b (id uuid primary key default gen_random_uuid(), tenant_id uuid, ad text);
+        create trigger zz_t2 after insert or update or delete on public.zz_b for each row execute function public.denetim_izi_yaz('yontem:iste');
+        create table public.zz_c (id uuid primary key default gen_random_uuid(), tenant_id uuid, ad text, computed_at timestamptz);
+        create trigger zz_t3 after insert or update or delete on public.zz_c for each row execute function public.denetim_izi_yaz('yontem:iste', 'atla:computed_at');
+        create table public.zz_d (id uuid primary key default gen_random_uuid(), tenant_id uuid, stok_adedi integer);
+        create trigger zz_t4 after insert or update or delete on public.zz_d for each row execute function public.denetim_izi_yaz('atla:stok_adedi');
+        create table public.zz_e (id uuid primary key default gen_random_uuid(), tenant_id uuid, vergi_no text);
+        create trigger zz_t5 after insert or update or delete on public.zz_e for each row execute function public.denetim_izi_maskeli_yaz('maske:vergi_no=son4');
+      `)
+      const tanim = async (): Promise<string> =>
+        (await c.query<{ t: string }>("select string_agg(pg_get_triggerdef(oid), '|' order by tgname) as t from pg_trigger where tgname like 'zz_t%' and not tgisinternal")).rows[0].t
+      const sayim = async (): Promise<{ yaz: number; maske: number }> => {
+        const r = await c.query<{ yaz: string; maske: string }>(
+          "select count(*) filter (where tgfoid = 'public.denetim_izi_yaz()'::regprocedure)::text as yaz, count(*) filter (where tgfoid = 'public.denetim_izi_maskeli_yaz()'::regprocedure)::text as maske from pg_trigger where not tgisinternal",
+        )
+        return { yaz: Number(r.rows[0].yaz), maske: Number(r.rows[0].maske) }
+      }
+      const once = await tanim()
+      const oncekiSayim = await sayim()
+      await migrasyonUygula(c, lf(YOL.m3))
+      expect(await tanim(), 'gecerli tetik tanimlari degismemeli').toBe(once)
+      // delta: cari_finans ve cari_teminat denetim_izi_yaz'dan maskeliye geçti
+      expect(await sayim()).toEqual({ yaz: oncekiSayim.yaz - 2, maske: oncekiSayim.maske + 2 })
+      // geçerli argümanlı tetikler çalışır: yeni gövde 22023 vermez
+      await c.query("insert into public.tenants (id, name) values ('00000000-0000-4000-8000-0000000000e1', 'pg-ok')")
+      for (const t of ['zz_a', 'zz_b', 'zz_c', 'zz_d', 'zz_e']) {
+        await c.query(`insert into public.${t} (tenant_id) values ('00000000-0000-4000-8000-0000000000e1')`)
+      }
+    }, 60_000)
+  })
+
+  describe('ALT-311 denetim_izi_yaz diferansiyel eşlik: ESKİ gövdeyle aynı DML dizisi AYNI denetim satırlarını yazar (geçerli argümanlarda)', () => {
+    it('yedi senaryo (tenantlı, tenantsız, atla:, yontem:iste, ikisi, katalog_model_stok, katalog.cagiran): fark yok', async () => {
+      const c = await klonla(`vh_golge_erp1b_eslik_${son}`)
+      await zincirUygula(c)
+      expect(await eslikFarklari(c), 'yeni govde eskisinden gecerli argumanlarda FARKLI satir yaziyor').toEqual([])
+    }, 90_000)
+
+    ESLIK_SABOTAJLARI.forEach((s, i) => {
+      it(`SABOTAJ (eşlik testi görür): ${s.ad}`, async () => {
+        const c = await klonla(`vh_golge_erp1b_esk${i}_${son}`)
+        await zincirUygula(c)
+        await c.query(s.sonra(lf(YOL.m3)))
+        const farklar = await eslikFarklari(c)
+        expect(farklar.length, 'bozuk denetim_izi_yaz govdesi eslik testinden TEMIZ gecti').toBeGreaterThan(0)
+      }, 90_000)
+    })
   })
 
   // ───────────── ölçü duyarlılığı (before-proof) ─────────────
@@ -971,6 +1599,8 @@ describe.skipIf(!URL_)("INV-ERP1B-PG-1 · ERP-1b migration'ları + gölge betiğ
         const c = await klonla(`vh_golge_erp1b_sb${i}_${son}`)
         await migrasyonUygula(c, s.dosya === 'm1' ? s.boz(lf(YOL.m1)) : lf(YOL.m1))
         await migrasyonUygula(c, s.dosya === 'm2' ? s.boz(lf(YOL.m2)) : lf(YOL.m2))
+        await migrasyonUygula(c, s.dosya === 'm3' ? s.boz(lf(YOL.m3)) : lf(YOL.m3))
+        if (s.sonra) await c.query(s.sonra(lf(YOL.m3))) // durum sabotajı: migration sağlam uygulandı, bozulma sonradan
         let satirlar: Satir[] = []
         const hata = await yakala(async () => {
           satirlar = await betikKos(c)
@@ -992,16 +1622,20 @@ describe.skipIf(!URL_)("INV-ERP1B-PG-1 · ERP-1b migration'ları + gölge betiğ
       it(`SABOTAJ (nöbetçi düşürür): ${s.ad} → migration reddedilir ve HİÇBİR ŞEY kalıcı olmaz`, async () => {
         const c = await klonla(`vh_golge_erp1b_nb${i}_${son}`)
         if (s.dosya === 'm2') await migrasyonUygula(c, lf(YOL.m1))
-        const hata = await yakala(() => c.query(s.dosya === 'm1' ? s.boz(lf(YOL.m1)) : s.boz(lf(YOL.m2))))
+        if (s.dosya === 'm3') await zincirUygula(c, ['m1', 'm2'])
+        const hata = await yakala(() => c.query(s.boz(lf(YOL[s.dosya]))))
         await c.query('rollback').catch(() => undefined)
         expect(hata, 'sabotajli migration UYGULANDI: nobetci gormedi').not.toBeNull()
         expect(hata?.mesaj).toContain(s.ileti)
+        if (s.kod) expect(hata?.kod).toBe(s.kod)
         if (s.dosya === 'm1') {
           const kalan = await c.query<{ t: string | null }>("select to_regclass('public.cari')::text as t")
           expect(kalan.rows[0].t, 'migration atomik degil: nesneler kalmis').toBeNull()
-        } else {
+        } else if (s.dosya === 'm2') {
           const govde = await c.query<{ md5: string }>("select md5(replace(prosrc, E'\\r', '')) as md5 from pg_proc where proname = 'anonymize_user_personal_data'")
           expect(govde.rows[0].md5, 'migration atomik degil: anonymize govdesi degismis').toBe(ESKI_ANONYMIZE_MD5)
+        } else {
+          await m3AtomikKalan(c)
         }
       }, 60_000)
     })

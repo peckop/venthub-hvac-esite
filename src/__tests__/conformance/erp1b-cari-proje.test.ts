@@ -33,6 +33,7 @@ function migrasyon(son: string): { ad: string; sql: string } {
 
 const M1 = migrasyon('_erp1b_cari_proje_yer.sql')
 const M2 = migrasyon('_erp1b_anonimlestirme_govde.sql')
+const M3 = migrasyon('_alt311_finans_denetim_gizle.sql')
 const ESKI_KVKK = migrasyon('_kvkk_data_subject_requests.sql')
 const CARI_TS = lf(fs.readFileSync(path.join(KOK, 'apps', 'site', 'lib', 'alan', 'cari.ts'), 'utf8'))
 
@@ -292,7 +293,11 @@ function kapiMetni(kume: string, fonk: string): string {
   return `if ${kosul} then raise exception '${fonk}: yetki yok' using errcode = '42501'; end if;`
 }
 
-/** Denetim tetikleri: tablo → beklenen tetik çağrısı (YALNIZ BİR denetim tetiği; cari ve cari_banka maskeli). */
+/**
+ * Denetim tetikleri: tablo → beklenen tetik çağrısı (YALNIZ BİR denetim tetiği; cari ve cari_banka maskeli).
+ * ⭐BU İLK HÂLDİR (ERP-1b dosyası): cari_finans ve cari_teminat burada denetim_izi_yaz()'dır. ALT-311 (20261215150000_alt311_finans_denetim_gizle.sql)
+ * ikisini gizli kipe (denetim_izi_maskeli_yaz + acik:) taşır ve cari_banka'ya acik: ekler. Zincirin SON hâli aşağıdaki "ALT-311 zincir son hâli" bloğundadır.
+ */
 const DENETIM_TETIKLERI: Record<string, string> = {
   cari: "denetim_izi_maskeli_yaz('maske:vergi_no=son4')",
   cari_finans: 'denetim_izi_yaz()',
@@ -938,5 +943,224 @@ describe('AYIRT EDİCİLİK — TS aynaları: her sabotaj beklenen sebepten kır
     const bozuk = M1.sql.replace('  kisa_ad text,\n', '')
     expect(bozuk).not.toBe(M1.sql)
     expect(ihlallerTs(CARI_TS, bozuk).join(' | ')).toContain('cari.kisa_ad kolonu migration')
+  })
+})
+
+// ═════════════════════════════ ALT-311: finans denetim tetikleri, zincirin SON hâli ═════════════════════════════
+
+/**
+ * ⭐NİÇİN ZİNCİR TESTİ: ERP-1b dosyası cari_finans ve cari_teminat denetimini denetim_izi_yaz() ile kurar (bu dosyanın ilk blokları o hâli ölçer).
+ * ALT-311 üç tetiği gizli kipe taşır. Uygulanmış migration dosyası değişmez; sonradan gelen bir migration tetiği yeniden kurarsa (drop + create) sızıntı
+ * sessizce geri gelir ve yalnız tek dosyaya bakan bir test bunu görmez. Bu blok TÜM migration dosyalarını ada göre sırayla tarar, (tablo, tetik adı) başına
+ * SON durumu çıkarır (create kurar, drop kaldırır) ve üç finans tablosunda ZİNCİR SONUNDA tam bir denetim tetiğinin, beklenen fonksiyonla ve beklenen
+ * bağımsız değişkenlerle durduğunu doğrular. Emsal: anon-definer-yetki.test.ts `gercekZincir`.
+ * Beklenen değerler migration'dan DEĞİL plandan (docs/plans/alt311-finans-denetim-izi-2026-12-15.md v3 §5) bağımsız yazıldı.
+ */
+const FINANS_ACIK = ['acik:id', 'acik:tenant_id', 'acik:cari_id', 'acik:created_at', 'acik:updated_at']
+const FINANS_SON_HAL: Record<string, { fonk: string; arg: string[] }> = {
+  cari_finans: { fonk: 'denetim_izi_maskeli_yaz', arg: FINANS_ACIK },
+  cari_teminat: { fonk: 'denetim_izi_maskeli_yaz', arg: FINANS_ACIK },
+  cari_banka: { fonk: 'denetim_izi_maskeli_yaz', arg: [...FINANS_ACIK, 'maske:iban=ilk4_son4'] },
+  // Kapsam dışı: cari tetiği DEĞİŞMEZ (açık kip: acik: yok), ALT-311 ona dokunmaz.
+  cari: { fonk: 'denetim_izi_maskeli_yaz', arg: ['maske:vergi_no=son4'] },
+}
+/** ALT-311 gövde özetleri: md5(prosrc), `$f$` iki işaret arası aynen (guard'daki pin ile aynı; migration'dan DEĞİL ölçümden). */
+const M3_YAZ_MD5 = '751cba04882c31515056963973f89138'
+const M3_MASKE_MD5 = '523c4c829e1035ef9f5ee0c341de94e5'
+
+type TetikDurumu = { dosya: string; tablo: string; ad: string; fonk: string; arg: string[] }
+
+/** `create trigger` ve `drop trigger` ifadelerini dosya sırasıyla işler; (tablo, ad) başına son durumu döner. */
+function zincirTetikleri(dosyalar: { ad: string; sql: string }[]): TetikDurumu[] {
+  const durum = new Map<string, TetikDurumu>()
+  for (const d of [...dosyalar].sort((a, b) => (a.ad < b.ad ? -1 : a.ad > b.ad ? 1 : 0))) {
+    const s = sade(d.sql)
+    const olaylar: { i: number; uygula: () => void }[] = []
+    for (const m of s.matchAll(/create (?:or replace )?trigger (\S+) (?:before|after|instead of) [^;]*? on (?:public\.)?([a-z_0-9]+)\b[^;]*? execute (?:function|procedure) (?:public\.)?([a-z_0-9]+)\(([^)]*)\)/g)) {
+      const [, ad = '', tablo = '', fonk = '', ham = ''] = m
+      const arg = [...ham.matchAll(/'([^']*)'/g)].map((x) => x[1] ?? '')
+      olaylar.push({ i: m.index ?? 0, uygula: () => durum.set(`${tablo}|${ad}`, { dosya: d.ad, tablo, ad, fonk, arg }) })
+    }
+    for (const m of s.matchAll(/drop trigger (?:if exists )?(\S+) on (?:public\.)?([a-z_0-9]+)/g)) {
+      const [, ad = '', tablo = ''] = m
+      olaylar.push({ i: m.index ?? 0, uygula: () => durum.delete(`${tablo}|${ad}`) })
+    }
+    for (const o of olaylar.sort((a, b) => a.i - b.i)) o.uygula()
+  }
+  return [...durum.values()]
+}
+
+/** Zincir sonunda her finans tablosunda YALNIZ BİR denetim tetiği: fonksiyonu ve bağımsız değişken kümesi beklenen. Boş dizi = temiz. */
+function ihlallerZincir(dosyalar: { ad: string; sql: string }[]): string[] {
+  const h: string[] = []
+  const tetikler = zincirTetikleri(dosyalar)
+  for (const [tablo, beklenen] of Object.entries(FINANS_SON_HAL)) {
+    const denetim = tetikler.filter((t) => t.tablo === tablo && t.fonk.startsWith('denetim_izi_'))
+    if (denetim.length !== 1) {
+      h.push(`${tablo}: zincir sonunda ${denetim.length} denetim tetiği (${denetim.map((t) => `${t.ad}→${t.fonk}`).join(', ') || 'yok'}; beklenen YALNIZ BİR)`)
+      continue
+    }
+    const t = denetim[0]
+    if (!t) continue
+    if (t.fonk !== beklenen.fonk) h.push(`${tablo}: zincir sonunda denetim tetiği ${t.fonk}() (${t.dosya}); beklenen ${beklenen.fonk}`)
+    const gercek = [...t.arg].sort()
+    const hedef = [...beklenen.arg].sort()
+    if (JSON.stringify(gercek) !== JSON.stringify(hedef)) h.push(`${tablo}: zincir sonunda bağımsız değişkenler [${gercek.join(', ')}] (${t.dosya}); beklenen [${hedef.join(', ')}]`)
+  }
+  return h
+}
+
+function tumMigrasyonlar(): { ad: string; sql: string }[] {
+  return fs
+    .readdirSync(MIG_DIZIN)
+    .filter((f) => f.endsWith('.sql'))
+    .sort()
+    .map((ad) => ({ ad, sql: lf(fs.readFileSync(path.join(MIG_DIZIN, ad), 'utf8')) }))
+}
+
+/** ALT-311 dosyasının METİN kolu: başlık, atomiklik, gövde özetleri, ACL ve hata yakalayıcı yasağı. Boş dizi = temiz. */
+function ihlallerM3(ad: string, sql: string): string[] {
+  const h: string[] = []
+  const n = sade(sql)
+  if (!/^\d{14}_/.test(ad)) h.push(`dosya damgası 14 hane değil: ${ad} (INV-MIGRATION-2)`)
+  const timeout = n.indexOf("set lock_timeout = '5s';")
+  const stmt = n.indexOf("set statement_timeout = '60s';")
+  const basla = n.indexOf('begin;')
+  if (timeout < 0 || stmt < 0 || basla < 0 || !(timeout < basla && stmt < basla)) h.push("başlık: set lock_timeout = '5s' ve set statement_timeout = '60s' begin;'den ÖNCE olmalı (INV-MIGRATION-3)")
+  if (!/\ncommit;\n/.test(sql)) h.push('sonlandırma: commit; yok (tek işlem)')
+  const guardlar = (sql.match(/\ndo \$guard\$/g) ?? []).length
+  if (guardlar !== 2) h.push(`nöbetçi sayısı ${guardlar} (beklenen 2: ön-guard ve son-guard)`)
+  if (/exception\s+when/.test(n)) h.push('"exception when" var (fail-closed olmalı: denetim yazılamazsa asıl yazım da düşer; gövde düz metin taranır)')
+  if (/\bgrant\b/.test(n)) h.push('GRANT yazılmaz (ACL create or replace ile korunur; bu dosya yetki vermez)')
+  if (!n.includes('revoke all on function public.denetim_izi_maskeli_yaz() from public, anon, authenticated, service_role;')) {
+    h.push('denetim_izi_maskeli_yaz: revoke all ... from public, anon, authenticated, service_role yok')
+  }
+  if (/revoke [^;]*denetim_izi_yaz\(\)/.test(n)) h.push('denetim_izi_yaz: revoke yazılmaz (ACL ve sahip olduğu gibi kalır; son-guard öncesiyle eşitliği doğrular)')
+  const fonks = fonksiyonlariCikar(n)
+  const yaz = fonks.find((f) => f.ad === 'denetim_izi_yaz')
+  const maske = fonks.find((f) => f.ad === 'denetim_izi_maskeli_yaz')
+  if (fonks.length !== 2 || !yaz || !maske) h.push(`fonksiyon sayısı ${fonks.length} (beklenen 2: denetim_izi_yaz ve denetim_izi_maskeli_yaz)`)
+  if (yaz && !(/\bsecurity definer\b/.test(yaz.baslik) && /set search_path = public, pg_temp\b/.test(yaz.baslik))) h.push('denetim_izi_yaz: security definer ve set search_path = public, pg_temp yazılmalı (create or replace düşürür)')
+  if (maske && !(/\bsecurity definer\b/.test(maske.baslik) && /set search_path = ''/.test(maske.baslik))) h.push("denetim_izi_maskeli_yaz: security definer ve set search_path = '' yazılmalı (create or replace düşürür)")
+  // Gövde özetleri: `$f$` iki işaret arası (prosrc) aynen; guard'daki pin ile ölçülen sabit aynı olmalı.
+  const govdeMd5 = (adi: string): string => {
+    const bas = sql.indexOf(`create or replace function public.${adi}()`)
+    const a = bas < 0 ? -1 : sql.indexOf('as $f$', bas)
+    const b = a < 0 ? -1 : sql.indexOf('$f$;', a + 6)
+    return a < 0 || b < 0 ? '' : md5(sql.slice(a + 6, b))
+  }
+  const yazMd5 = govdeMd5('denetim_izi_yaz')
+  const maskeMd5 = govdeMd5('denetim_izi_maskeli_yaz')
+  if (yazMd5 !== M3_YAZ_MD5) h.push(`denetim_izi_yaz gövde md5 ${yazMd5 || '(okunamadı)'} (beklenen ${M3_YAZ_MD5}): gövde değişti ya da guard pini bayat`)
+  if (maskeMd5 !== M3_MASKE_MD5) h.push(`denetim_izi_maskeli_yaz gövde md5 ${maskeMd5 || '(okunamadı)'} (beklenen ${M3_MASKE_MD5}): gövde değişti ya da guard pini bayat`)
+  // Guard'daki pinler gövdelerle aynı (üç yer: yaz yeni, maskeli yeni; eski md5'ler ön-guard'da)
+  for (const pin of [M3_YAZ_MD5, M3_MASKE_MD5]) {
+    if (!sql.includes(`'${pin}'`)) h.push(`guard pini ${pin} dosyada yok`)
+  }
+  if (!sql.includes("'b46118fdcbb66253848410facd94e394'") || !sql.includes("'026f192e67cdf747fe25c172dc33c7f9'")) h.push("ön-guard: önceki gövde özetleri (denetim_izi_yaz b46118fd…, maskeli 026f192e…) yok")
+  return h
+}
+
+describe('INV-ERP1B-1 · ALT-311 denetim tetikleri: migration metni ve ZİNCİRİN SON HÂLİ', () => {
+  it('BOŞLUK MUHAFIZI — ALT-311 dosyası ve zincir okunuyor', () => {
+    expect(M3.ad, 'ALT-311 migration dosyası bulunamadı ya da birden fazla').toBe('20261215150000_alt311_finans_denetim_gizle.sql')
+    expect(M3.sql.length).toBeGreaterThan(20000)
+    const zincir = tumMigrasyonlar()
+    expect(zincir.length, 'migration dizini beklenenden küçük').toBeGreaterThan(200)
+    expect(zincir.map((d) => d.ad)).toContain(M1.ad)
+    expect(zincir.map((d) => d.ad)).toContain(M3.ad)
+    expect(zincirTetikleri(zincir).filter((t) => ['cari', 'cari_finans', 'cari_teminat', 'cari_banka'].includes(t.tablo) && t.fonk.startsWith('denetim_izi_'))).toHaveLength(4)
+  })
+
+  it('⭐temiz ALT-311 metni: ihlal yok', () => {
+    expect(ihlallerM3(M3.ad, M3.sql)).toEqual([])
+  })
+
+  it('⭐ZİNCİR SON HÂLİ: üç finans tablosunda tek denetim tetiği, gizli kipte; cari değişmedi', () => {
+    expect(ihlallerZincir(tumMigrasyonlar())).toEqual([])
+  })
+
+  it('ERP-1b ilk hâli hâlâ ölçülüyor: M1 tek başına cari_finans ve cari_teminat için denetim_izi_yaz() (ALT-311 onu değiştirir, dosya değişmez)', () => {
+    const yalnizM1 = ihlallerZincir([{ ad: M1.ad, sql: M1.sql }])
+    expect(yalnizM1.join(' | ')).toContain('cari_finans: zincir sonunda denetim tetiği denetim_izi_yaz()')
+    expect(yalnizM1.join(' | ')).toContain('cari_teminat: zincir sonunda denetim tetiği denetim_izi_yaz()')
+    expect(yalnizM1.join(' | ')).toContain('cari_banka: zincir sonunda bağımsız değişkenler')
+  })
+})
+
+describe('AYIRT EDİCİLİK — ALT-311 zinciri: her sabotaj beklenen sebepten kırmızı verir', () => {
+  const zincir = (): { ad: string; sql: string }[] => tumMigrasyonlar()
+  const sonraki = (sql: string): { ad: string; sql: string }[] => [...zincir(), { ad: '99990101000000_sabotaj.sql', sql }]
+
+  const SABOTAJLAR: [string, () => { ad: string; sql: string }[], string][] = [
+    ['ALT-311 dosyası zincirde yok (cari_finans açık kipte kalır)', () => zincir().filter((d) => d.ad !== M3.ad), 'cari_finans: zincir sonunda denetim tetiği denetim_izi_yaz()'],
+    [
+      'sonradan gelen migration cari_teminat tetiğini yeniden kurar (denetim_izi_yaz)',
+      () => sonraki('drop trigger if exists denetim_izi_cari_teminat on public.cari_teminat;\ncreate trigger denetim_izi_cari_teminat after insert or update or delete on public.cari_teminat\n  for each row execute function public.denetim_izi_yaz();\n'),
+      'cari_teminat: zincir sonunda denetim tetiği denetim_izi_yaz()',
+    ],
+    [
+      'sonradan gelen migration cari_finans tetiğinden bir acik: düşürür (yeni açıklık değil, sessiz daralma)',
+      () => sonraki("drop trigger if exists denetim_izi_cari_finans on public.cari_finans;\ncreate trigger denetim_izi_cari_finans after insert or update or delete on public.cari_finans\n  for each row execute function public.denetim_izi_maskeli_yaz('acik:id', 'acik:tenant_id', 'acik:cari_id', 'acik:created_at');\n"),
+      'cari_finans: zincir sonunda bağımsız değişkenler',
+    ],
+    [
+      'sonradan gelen migration cari_finans tetiğine açık kolon ekler (finans değeri: odeme)',
+      () => sonraki("drop trigger if exists denetim_izi_cari_finans on public.cari_finans;\ncreate trigger denetim_izi_cari_finans after insert or update or delete on public.cari_finans\n  for each row execute function public.denetim_izi_maskeli_yaz('acik:id', 'acik:tenant_id', 'acik:cari_id', 'acik:created_at', 'acik:updated_at', 'acik:odeme');\n"),
+      'cari_finans: zincir sonunda bağımsız değişkenler',
+    ],
+    ['sonradan gelen migration cari_banka tetiğini siler', () => sonraki('drop trigger denetim_izi_cari_banka on public.cari_banka;\n'), 'cari_banka: zincir sonunda 0 denetim tetiği'],
+    [
+      'sonradan gelen migration cari_finans için ikinci denetim tetiği ekler (başka adla)',
+      () => sonraki('create trigger zz_ek_denetim after insert or update or delete on public.cari_finans\n  for each row execute function public.denetim_izi_yaz();\n'),
+      'cari_finans: zincir sonunda 2 denetim tetiği',
+    ],
+    [
+      'sonradan gelen migration cari_banka maskesini düşürür (ham IBAN)',
+      () => sonraki("drop trigger if exists denetim_izi_cari_banka on public.cari_banka;\ncreate trigger denetim_izi_cari_banka after insert or update or delete on public.cari_banka\n  for each row execute function public.denetim_izi_maskeli_yaz('acik:id', 'acik:tenant_id', 'acik:cari_id', 'acik:created_at', 'acik:updated_at', 'acik:iban');\n"),
+      'cari_banka: zincir sonunda bağımsız değişkenler',
+    ],
+    [
+      'sonradan gelen migration cari tetiğini gizli kipe çevirir (kapsam dışı: cari değişmez)',
+      () => sonraki("drop trigger if exists denetim_izi_cari on public.cari;\ncreate trigger denetim_izi_cari after insert or update or delete on public.cari\n  for each row execute function public.denetim_izi_maskeli_yaz('maske:vergi_no=son4', 'acik:id');\n"),
+      'cari: zincir sonunda bağımsız değişkenler',
+    ],
+  ]
+  for (const [ad, kur, beklenen] of SABOTAJLAR) {
+    it(`SABOTAJ (zincir): ${ad} → kırmızı`, () => {
+      const bulunan = ihlallerZincir(kur())
+      expect(bulunan.length, 'sabotaj zincir kapısından TEMİZ geçti').toBeGreaterThan(0)
+      expect(bulunan.join(' | '), 'sabotaj kırmızı verdi ama BEKLENEN sebepten değil').toContain(beklenen)
+    })
+  }
+})
+
+describe('AYIRT EDİCİLİK — ALT-311 metni: her sabotaj beklenen sebepten kırmızı verir', () => {
+  const SABOTAJLAR: [string, (s: string) => string, string][] = [
+    ["lock_timeout düşer", (s) => s.replace("set lock_timeout = '5s';\n", ''), 'başlık'],
+    ['statement_timeout begin;den sonraya taşınır', (s) => s.replace("set statement_timeout = '60s';\n\nbegin;", "begin;\nset statement_timeout = '60s';"), 'başlık'],
+    ['commit düşer', (s) => s.replace(/\ncommit;\n/, '\n'), 'sonlandırma'],
+    ['son-guard silinir', (s) => s.replace(/\ndo \$guard\$\ndeclare\n {2}v_yaz oid := to_regprocedure\('public\.denetim_izi_yaz\(\)'\);\n {2}v_mask oid := to_regprocedure\('public\.denetim_izi_maskeli_yaz\(\)'\);\n {2}v_p record;/, '\ndo $gozcu$\ndeclare\n  v_yaz oid := to_regprocedure(\'public.denetim_izi_yaz()\');\n  v_mask oid := to_regprocedure(\'public.denetim_izi_maskeli_yaz()\');\n  v_p record;').replace(/\n\$guard\$;\n\ncommit;/, '\n$gozcu$;\n\ncommit;'), 'nöbetçi sayısı'],
+    ['gövdeye hata yakalayıcı eklenir', (s) => s.replace('  return case when tg_op = \'DELETE\' then old else new end;\nend;\n$f$;\ncomment on function public.denetim_izi_maskeli_yaz()', '  return case when tg_op = \'DELETE\' then old else new end;\nexception when others then return new;\nend;\n$f$;\ncomment on function public.denetim_izi_maskeli_yaz()'), '"exception when" var'],
+    ['GRANT eklenir', (s) => s.replace('revoke all on function public.denetim_izi_maskeli_yaz() from public, anon, authenticated, service_role;', 'revoke all on function public.denetim_izi_maskeli_yaz() from public, anon, authenticated, service_role;\ngrant execute on function public.denetim_izi_maskeli_yaz() to authenticated;'), 'GRANT yazılmaz'],
+    ['maskeli revoke satırı düşer', (s) => s.replace('revoke all on function public.denetim_izi_maskeli_yaz() from public, anon, authenticated, service_role;\n', ''), 'denetim_izi_maskeli_yaz: revoke all'],
+    ['denetim_izi_yaz için revoke yazılır (ACL oynar)', (s) => s.replace('revoke all on function public.denetim_izi_maskeli_yaz() from public, anon, authenticated, service_role;', 'revoke all on function public.denetim_izi_maskeli_yaz() from public, anon, authenticated, service_role;\nrevoke all on function public.denetim_izi_yaz() from public;'), 'denetim_izi_yaz: revoke yazılmaz'],
+    ['denetim_izi_yaz security definer düşer', (s) => s.replace('create or replace function public.denetim_izi_yaz()\nreturns trigger\nlanguage plpgsql\nsecurity definer\nset search_path = public, pg_temp', 'create or replace function public.denetim_izi_yaz()\nreturns trigger\nlanguage plpgsql\nset search_path = public, pg_temp'), 'denetim_izi_yaz: security definer'],
+    ["maskeli search_path boşluğu düşer", (s) => s.replace("security definer\nset search_path = ''\nas $f$\ndeclare\n  v_eski jsonb;", "security definer\nas $f$\ndeclare\n  v_eski jsonb;"), "denetim_izi_maskeli_yaz: security definer ve set search_path"],
+    ['maskeli gövde bir karakter değişir (özet uyuşmaz)', (s) => s.replace("raise exception 'denetim_izi_maskeli_yaz", "raise exception  'denetim_izi_maskeli_yaz"), 'denetim_izi_maskeli_yaz gövde md5'],
+    ['denetim_izi_yaz gövdesi değişir (özet uyuşmaz)', (s) => s.replace("v_atla    text[] := array['updated_at'];", "v_atla    text[] := array['updated_at', 'created_at'];"), 'denetim_izi_yaz gövde md5'],
+  ]
+  for (const [ad, boz, beklenen] of SABOTAJLAR) {
+    it(`SABOTAJ: ${ad} → kırmızı`, () => {
+      const bozuk = boz(M3.sql)
+      expect(bozuk, 'sabotaj metni değiştirmedi (desen eskidi)').not.toBe(M3.sql)
+      const bulunan = ihlallerM3(M3.ad, bozuk)
+      expect(bulunan.length, 'sabotaj metin kapısından TEMİZ geçti').toBeGreaterThan(0)
+      expect(bulunan.join(' | '), 'sabotaj kırmızı verdi ama BEKLENEN sebepten değil').toContain(beklenen)
+    })
+  }
+
+  it('SABOTAJ: dosya damgası 8 haneli → kırmızı', () => {
+    expect(ihlallerM3('20261215_alt311_finans_denetim_gizle.sql', M3.sql).join(' | ')).toContain('14 hane')
   })
 })

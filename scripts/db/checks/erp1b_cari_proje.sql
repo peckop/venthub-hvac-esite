@@ -8,19 +8,20 @@
 -- `auth.uid()` fonksiyonunu YENİDEN TANIMLAR. Üç koruma SQL İÇİNDE: (1) `current_database()` adında "golge" yoksa İSTİSNA; (2) auth.uid()/auth.role()
 -- yalnız önsözün sabit NULL stub'ıysa değiştirilir; (3) her şey tek işlemde, sonunda ROLLBACK.
 --
--- ÖN KOŞUL: 20261214083243_erp1a_yetki_ayar.sql, 20261215130000_erp1b_cari_proje_yer.sql ve 20261215130100_erp1b_anonimlestirme_govde.sql gölgede
--- uygulanmış olmalı; K9 için ESKİ anonymize_user_personal_data gövdesi ve gövdenin dokunduğu asgari kopya tablolar test kurulumunda hazırdır
+-- ÖN KOŞUL: 20261214083243_erp1a_yetki_ayar.sql, 20261215130000_erp1b_cari_proje_yer.sql, 20261215130100_erp1b_anonimlestirme_govde.sql ve
+-- 20261215150000_alt311_finans_denetim_gizle.sql gölgede uygulanmış olmalı; K17 için ayrıca admin_audit_log RLS, admin_audit_log_select_v2 ve jwt_tenant_id (taban taklidi); K9 için ESKİ anonymize_user_personal_data gövdesi ve gövdenin dokunduğu asgari kopya tablolar test kurulumunda hazırdır
 -- (venthub_orders, user_addresses, user_invoice_profiles, shopping_carts, user_projects, wizard_selections, contact_messages, data_subject_requests).
 --
 -- ÇIKTI: sira | etiket | beklenen | gozlenen | sonuc. Tek bir 'IHLAL' = migration ya da karar mantığı yanlış. Son satır özet (sira 9999).
 -- Hata kodları: 'HATA <sqlstate>' (42501 yetki/RLS, 23514 CHECK/tetik, 23503 FK, 23505 tekillik, 22023 geçersiz argüman, 22004 boş argüman,
 -- P0002 kayıt yok, 40001 eşzamanlı değişiklik). Yazma kolları CTE ile ve RETURNING ile sayılır (RLS UPDATE'i sessizce 0 satıra düşürür).
 -- Sıra numaraları: K1 1000-1099 (döngüyle üretilir), K2 1200, K2b 1300, K3 1400, K4 1500, K5 1600, K6 1700, K7 1800, K8 1900, K9 2000,
--- K10 2100, K11 2200, K12 2300, K15 2400, K14 2500 (en sonda: 10 bin satır ekler).
+-- K10 2100, K11 2200, K12 2300, K15 2400, K17 2700 (ALT-311), K14 2500 (en sonda: 10 bin satır ekler; K17 ondan önce koşar).
 --
 -- KOLLAR: K1 tablo × komut × rol matrisi · K2 kiracılar arası ve bileşik FK · K2b RPC kiracı süzgeci ve argüman · K3 panelsiz, oturumsuz ve rol × RPC
 --   matrisi · K4 finans gizleme · K5 kod sayacı · K6 ağaç döngüsü · K7 proje durumu (4×4) · K8 finans RPC eşzamanlılığı (tek bağlantı kolu) ·
---   K9 KVKK (gerçek gövde) · K10 ACL · K11 CHECK ve RPC ret kolu · K12 denetim izi ve maske · K15 finans tohumu · K14 başarım (initplan).
+--   K9 KVKK (gerçek gövde) · K10 ACL · K11 CHECK ve RPC ret kolu · K12 denetim izi ve maske · K15 finans tohumu · K17 finans denetimi GİZLİ KİP
+--   (ALT-311: canary tarama, rolü düşürülmüş admin, yeni kolon otomatik gizli, bilinmeyen argüman 22023) · K14 başarım (initplan).
 -- ⚠ÖLÇMEDİĞİ (adıyla): iki bağlantılı eşzamanlılık (TS testi ölçer); canlıdaki gerçek auth.uid() (burada claim okuyan taklit); PostgREST ve GoTrue;
 --   sunucu günlüğüne düşen "Failing row contains" satırları (kabul kaydı, plan §8.1); K16 gövde ayna (metin; TS testi).
 
@@ -36,6 +37,16 @@ begin
   end if;
   if position('erp_kvkk_temizle' in (select p.prosrc from pg_proc p where p.oid = to_regprocedure('public.anonymize_user_personal_data(uuid,uuid,boolean)'))) = 0 then
     raise exception 'erp1b_cari_proje: once 20261215130100_erp1b_anonimlestirme_govde.sql golgede uygulanmali';
+  end if;
+  -- ALT-311: finans tablolarının denetimi gizli kipte (acik: yönergesi maskeli yazıcıda yoksa migration uygulanmamıştır).
+  if position('acik:' in (select p.prosrc from pg_proc p where p.oid = to_regprocedure('public.denetim_izi_maskeli_yaz()'))) = 0 then
+    raise exception 'erp1b_cari_proje: once 20261215150000_alt311_finans_denetim_gizle.sql golgede uygulanmali';
+  end if;
+  -- K17 admin_audit_log okuma kapısını ölçer: kurulumda RLS ve okuma politikası (taban taklidi) açık olmalı; yoksa "rolü düşürülmüş admin" kolu boş geçerdi.
+  if not exists (select 1 from pg_class c where c.oid = 'public.admin_audit_log'::regclass and c.relrowsecurity)
+     or not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'admin_audit_log' and policyname = 'admin_audit_log_select_v2')
+     or to_regprocedure('public.jwt_tenant_id()') is null then
+    raise exception 'erp1b_cari_proje: admin_audit_log RLS, admin_audit_log_select_v2 ve jwt_tenant_id kurulumda yok (golge kurulumu taban taklidini icermeli)';
   end if;
 end $$;
 
@@ -81,7 +92,7 @@ select t, ('00000000-0000-0000-0000-' || lpad(to_hex(n), 12, '0'))::uuid
     ('c_a1', 64), ('c_a2', 65), ('c_a3', 66), ('c_k8', 67), ('c_x', 68), ('c_y', 69), ('c_b1', 70),
     ('yt_a1', 72), ('yt_a2', 73), ('ad_a1', 74), ('ad_a2', 75),
     ('bk_a1', 76), ('bk_a2', 77), ('bk_k8', 78), ('bk_b1', 79),
-    ('tm_a1', 80), ('tm_k8', 81), ('tm_b1', 82),
+    ('tm_a1', 80), ('tm_k8', 81), ('tm_b1', 82), ('bk_n1', 83), ('bk_n2', 84), ('tm_k17', 85), ('bk_k17', 86), ('c_k17', 71), ('c_k17d', 92), ('c_k17y', 93),
     ('y_a1', 88), ('y_a2', 89), ('y_a3', 90), ('y_b1', 91),
     ('p_a1', 96), ('p_a2', 97), ('p_b1', 98), ('py_a1', 99), ('py_a2', 100),
     ('yok', 127)
@@ -1295,8 +1306,9 @@ $f$;
 select set_config('request.jwt.claims', '', true) is not null as claim_temiz_k12;
 update public.cari set vergi_no = pg_temp.s_sayi(11) where id = pg_temp.k('c_a3');
 update public.cari set vergi_no = pg_temp.s_sayi(11, 2) where id = pg_temp.k('c_a3');
-insert into public.cari_banka (tenant_id, cari_id, banka, iban) select pg_temp.k('A'), pg_temp.k('c_a3'), 'Null IBAN', null;
-insert into public.cari_banka (tenant_id, cari_id, banka, iban) select pg_temp.k('A'), pg_temp.k('c_a3'), 'Kisa IBAN', pg_temp.s_iban_kisa();
+-- ALT-311: banka adı artık denetimde gizli ({"dolu": true}); iki işaretçi satır row_pk ile ayırt edilir (açık id).
+insert into public.cari_banka (id, tenant_id, cari_id, banka, iban) select pg_temp.k('bk_n1'), pg_temp.k('A'), pg_temp.k('c_a3'), 'Null IBAN', null;
+insert into public.cari_banka (id, tenant_id, cari_id, banka, iban) select pg_temp.k('bk_n2'), pg_temp.k('A'), pg_temp.k('c_a3'), 'Kisa IBAN', pg_temp.s_iban_kisa();
 select pg_temp.dene('u_sales', $q$with u as (update public.cari set unvan = 'A Cari 3b' where id = '{c_a3}' returning 1) select count(*)::text from u$q$) is not null as sales_guncelledi;
 
 insert into sonuc (sira, etiket, beklenen, gozlenen) values
@@ -1329,10 +1341,10 @@ insert into sonuc (sira, etiket, beklenen, gozlenen) values
   (2310, 'K12 ham IBAN denetim izinin hiçbir yerinde yok', '0',
         (select count(*)::text from public.admin_audit_log where (coalesce(before::text, '') || coalesce(after::text, '') || coalesce(comment, '')) like '%' || right(pg_temp.s_iban(1), 22) || '%')),
   (2311, 'K12 NULL IBAN denetimde JSON null (jsonb_set tuzağı: nesne NULL olmaz)', '1',
-        (select count(*)::text from public.admin_audit_log where table_name = 'cari_banka' and action = 'INSERT' and after ->> 'banka' = 'Null IBAN' and (after -> 'iban') = 'null'::jsonb)),
+        (select count(*)::text from public.admin_audit_log where table_name = 'cari_banka' and action = 'INSERT' and row_pk = pg_temp.k('bk_n1')::text and (after -> 'iban') = 'null'::jsonb)),
   (2312, 'K12 en kısa geçerli IBAN (15 karakter): ilk 4 + 7 yıldız + son 4', 'TR33*******5197',
-        (select after ->> 'iban' from public.admin_audit_log where table_name = 'cari_banka' and action = 'INSERT' and after ->> 'banka' = 'Kisa IBAN')),
-  (2313, 'K12 denetim_izi_yaz gövdesine dokunulmadı (md5 ERP-1b öncesiyle aynı)', 'b46118fdcbb66253848410facd94e394',
+        (select after ->> 'iban' from public.admin_audit_log where table_name = 'cari_banka' and action = 'INSERT' and row_pk = pg_temp.k('bk_n2')::text)),
+  (2313, 'K12 denetim_izi_yaz gövdesi ALT-311 tanımında (bilinmeyen argüman dalı; eski md5 b46118fd… yalnız geri alma testinde)', '751cba04882c31515056963973f89138',
         (select md5(replace(prosrc, E'\r', '')) from pg_proc where proname = 'denetim_izi_yaz' and pronamespace = 'public'::regnamespace)),
   (2314, 'K12 maskeli tetik: satırda olmayan kolon, bilinmeyen biçim, bilinmeyen argüman hepsi 22023; geçerli argüman kabul', 'HATA 22023|HATA 22023|HATA 22023|KABUL',
         pg_temp.zincir(array['create temp table k12_t (id uuid default gen_random_uuid(), tenant_id uuid, vergi_no text)',
@@ -1348,7 +1360,7 @@ insert into sonuc (sira, etiket, beklenen, gozlenen) values
                              $q$create trigger k12_a after insert on pg_temp.k12_t for each row execute function public.denetim_izi_maskeli_yaz('maske:vergi_no=son4')$q$,
                              $q$insert into pg_temp.k12_t (tenant_id, vergi_no) values ('{A}', '1')$q$])),
   (2317, 'K12 istek başlığı x-degisiklik-yontemi denetim satırı yorumuna girer (yontem=csv)', '1', pg_temp.k12_baslik()),
-  (2318, 'K12 finans tabloları denetimli: cari_finans, cari_teminat denetim_izi_yaz; cari_banka maskeli; cari maskeli', 'denetim_izi_cari:denetim_izi_maskeli_yaz|denetim_izi_cari_banka:denetim_izi_maskeli_yaz|denetim_izi_cari_finans:denetim_izi_yaz|denetim_izi_cari_teminat:denetim_izi_yaz',
+  (2318, 'K12 finans tabloları denetimli ve dördü de maskeli yazıcıda (ALT-311: cari_finans ve cari_teminat artık gizli kipte)', 'denetim_izi_cari:denetim_izi_maskeli_yaz|denetim_izi_cari_banka:denetim_izi_maskeli_yaz|denetim_izi_cari_finans:denetim_izi_maskeli_yaz|denetim_izi_cari_teminat:denetim_izi_maskeli_yaz',
         (select string_agg(t.tgname || ':' || p.proname, '|' order by t.tgname) from pg_trigger t join pg_proc p on p.oid = t.tgfoid
           where t.tgname in ('denetim_izi_cari', 'denetim_izi_cari_banka', 'denetim_izi_cari_finans', 'denetim_izi_cari_teminat') and not t.tgisinternal)),
   (2319, 'K12 dokuz tablonun hepsinde denetim tetiği var', '9',
@@ -1398,6 +1410,242 @@ insert into sonuc (sira, etiket, beklenen, gozlenen) values
         (select count(*)::text from public.cari c where not exists (select 1 from public.cari_finans f where f.tenant_id = c.tenant_id and f.cari_id = c.id))),
   (2408, 'K15 her finans satırının carisi var (yetim yok)', '0',
         (select count(*)::text from public.cari_finans f where not exists (select 1 from public.cari c where c.tenant_id = f.tenant_id and c.id = f.cari_id)));
+
+-- ═════════ K17 · finans denetim izi GİZLİ KİPTE (ALT-311): cari_finans, cari_teminat, cari_banka ═════════
+-- Karar (OPS): acik: listesindeki kolonlar (id, tenant_id, cari_id, created_at, updated_at) ham; listede OLMAYAN her kolon {"dolu": bool}; UPDATE'te
+-- <kolon>_degisti = true. Banka iban ilk4_son4 maskeli kalır. Okuyucu admin_audit_log select_v2 (JWT claim) finans RPC'sinden AYRI rol modelidir:
+-- rolü düşürülmüş admin denetim izini okur, finans değeri orada OLMAMALI. Her K17 satırı sonuç tablosuna yazılır; sıra numaraları 27xx.
+-- En sonda `alter table cari_finans add column` yeni kolonun OTOMATİK gizli doğduğunu ölçer (E1 kapanışı); o yüzden kolon eklemesi son statement.
+select set_config('request.jwt.claims', '', true) is not null as claim_temiz_k17;
+
+create function pg_temp.k17_fid() returns text language sql as $f$
+  select id::text from public.cari_finans where cari_id = pg_temp.k('c_k17')
+$f$;
+
+-- k17_sizinti: gizli kolonun anahtarı nesne OLMAYAN bir değerle (dize, sayı, boolean, null) yazılmışsa o denetim satırlarını sayar; gizli kolon yalnız {"dolu": bool} olabilir.
+create function pg_temp.k17_sizinti() returns bigint language sql as $f$
+  select count(*) from public.admin_audit_log a
+   where (a.table_name = 'cari_finans' and (coalesce(a.before::text, '') || coalesce(a.after::text, '')) ~ '"(vade_gun|odeme|risk_limiti|blokaj|blokaj_neden|muhasebe_kodu|tevkifat)": [^{]')
+      or (a.table_name = 'cari_teminat' and (coalesce(a.before::text, '') || coalesce(a.after::text, '')) ~ '"(tur|tutar|para|vade|aciklama)": [^{]')
+      or (a.table_name = 'cari_banka' and (coalesce(a.before::text, '') || coalesce(a.after::text, '')) ~ '"(banka|sube|para|birincil)": [^{]')
+$f$;
+
+-- k17_canary: fixture'daki ayırt edici ham değerler (tutar, açıklama, banka adı ve IBAN sonu) üç tablonun denetim satırlarında (before, after, row_pk, comment) var mı.
+create function pg_temp.k17_canary() returns bigint language sql as $f$
+  select count(*) from public.admin_audit_log a
+   where a.table_name in ('cari_finans', 'cari_teminat', 'cari_banka')
+     and (coalesce(a.before::text, '') || coalesce(a.after::text, '') || coalesce(a.row_pk, '') || coalesce(a.comment, ''))
+         ~ ('k17-canary|7654321|4321987|1234567|2031-07-19|K17 Canary|' || right(pg_temp.s_iban(5), 22))
+$f$;
+
+create function pg_temp.k17_nooop() returns text language plpgsql as $f$
+declare
+  v_once int;
+  v_sonra int;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  select count(*) into v_once from public.admin_audit_log where table_name = 'cari_finans' and row_pk = pg_temp.k17_fid();
+  update public.cari_finans set vade_gun = vade_gun where cari_id = pg_temp.k('c_k17');
+  update public.cari_finans set updated_at = updated_at where cari_id = pg_temp.k('c_k17');
+  select count(*) into v_sonra from public.admin_audit_log where table_name = 'cari_finans' and row_pk = pg_temp.k17_fid();
+  return v_once || '>' || v_sonra;
+end
+$f$;
+
+create function pg_temp.k17_baslik() returns text language plpgsql as $f$
+declare
+  v text;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  begin
+    perform set_config('request.headers', '{"x-degisiklik-yontemi":"csv"}', true);
+    update public.cari_finans set tevkifat = 'k17-canary-baslik' where cari_id = pg_temp.k('c_k17');
+    select (count(*) filter (where comment like '%yontem=csv%'))::text into v
+      from public.admin_audit_log where table_name = 'cari_finans' and row_pk = pg_temp.k17_fid() and action = 'UPDATE';
+    raise exception 'geri al' using errcode = 'P9999';
+  exception when sqlstate 'P9999' then
+    return v;
+  end;
+end
+$f$;
+
+-- k17_yonerge: geçici tabloya verilen tetik bağımsız değişkenini ilk yazımda dener (hepsi geri alınır): 'KABUL' ya da 'HATA <sqlstate>'.
+create function pg_temp.k17_yonerge(p_fn text, p_args text) returns text language sql as $f$
+  select pg_temp.zincir(array[
+    'create temp table k17_t (id uuid default gen_random_uuid(), tenant_id uuid, tutar numeric)',
+    'create trigger k17_a after insert on pg_temp.k17_t for each row execute function public.' || p_fn || '(' || p_args || ')',
+    $q$insert into pg_temp.k17_t (tenant_id, tutar) values ('{A}', 1)$q$])
+$f$;
+
+-- k17_ek: JWT claim eki (app_metadata.tenant_id ve user_role); is_admin_user() ve jwt_tenant_id() bunu okur.
+create function pg_temp.k17_ek(p_rol text, p_kiraci text default 'A') returns jsonb language sql as $f$
+  select jsonb_build_object('app_metadata', jsonb_build_object('tenant_id', pg_temp.k(p_kiraci), 'user_role', p_rol))
+$f$;
+
+-- Fixture (oturumsuz, tetikler açık): cari + tohum finans satırı, canary değerli güncellemeler, teminat ve banka.
+insert into public.cari (id, tenant_id, unvan) values (pg_temp.k('c_k17'), pg_temp.k('A'), 'A Cari K17');
+update public.cari_finans set vade_gun = 7777, odeme = 'senet', risk_limiti = 7654321.1234, blokaj = true, blokaj_neden = 'k17-canary-neden',
+       muhasebe_kodu = 'k17-canary-muh', tevkifat = 'k17-canary-tev'
+ where cari_id = pg_temp.k('c_k17');
+update public.cari_finans set vade_gun = 8888 where cari_id = pg_temp.k('c_k17');
+insert into public.cari_teminat (id, tenant_id, cari_id, tur, tutar, para, vade, aciklama)
+  values (pg_temp.k('tm_k17'), pg_temp.k('A'), pg_temp.k('c_k17'), 'senet', 4321987.6543, 'EUR', date '2031-07-19', 'k17-canary-aciklama');
+update public.cari_teminat set tutar = 1234567.8912, aciklama = 'k17-canary-aciklama-2' where id = pg_temp.k('tm_k17');
+insert into public.cari_banka (id, tenant_id, cari_id, banka, sube, iban, para, birincil)
+  select pg_temp.k('bk_k17'), pg_temp.k('A'), pg_temp.k('c_k17'), 'K17 Canary Banka', 'K17 Canary Sube', pg_temp.s_iban(5), 'USD', true;
+update public.cari_banka set banka = 'K17 Canary Banka 2', birincil = false where id = pg_temp.k('bk_k17');
+-- DELETE satırlarını okumadan önce silinir (ölçümler satır-pk ile bağlanır; silinen satırın denetimi kalır)
+delete from public.cari_teminat where id = pg_temp.k('tm_k17');
+delete from public.cari_banka where id = pg_temp.k('bk_k17');
+insert into public.cari (id, tenant_id, unvan) values (pg_temp.k('c_k17d'), pg_temp.k('A'), 'A Cari K17 D');
+delete from public.cari where id = pg_temp.k('c_k17d');
+
+insert into sonuc (sira, etiket, beklenen, gozlenen) values
+  (2701, 'K17 cari_finans INSERT: yedi gizli kolon {"dolu": bool} (blokaj false bile dolu: NOT NULL), tohumun vade ve odeme değeri dolu',
+        'blokaj={"dolu": true}|blokaj_neden={"dolu": false}|muhasebe_kodu={"dolu": false}|odeme={"dolu": true}|risk_limiti={"dolu": false}|tevkifat={"dolu": false}|vade_gun={"dolu": true}',
+        (select string_agg(e.key || '=' || e.value::text, '|' order by e.key collate "C")
+           from public.admin_audit_log a, jsonb_each(a.after) e
+          where a.table_name = 'cari_finans' and a.action = 'INSERT' and a.row_pk = pg_temp.k17_fid()
+            and e.key in ('vade_gun', 'odeme', 'risk_limiti', 'blokaj', 'blokaj_neden', 'muhasebe_kodu', 'tevkifat'))),
+  (2702, 'K17 cari_finans INSERT: açık anahtarlar tam beş (id, tenant_id, cari_id, created_at, updated_at); tenant_id, cari_id ve id ham', 'cari_id,created_at,id,tenant_id,updated_at|true',
+        (select string_agg(e.key, ',' order by e.key collate "C")
+           from public.admin_audit_log a, jsonb_each(a.after) e
+          where a.table_name = 'cari_finans' and a.action = 'INSERT' and a.row_pk = pg_temp.k17_fid()
+            and e.key not in ('vade_gun', 'odeme', 'risk_limiti', 'blokaj', 'blokaj_neden', 'muhasebe_kodu', 'tevkifat'))
+        || '|' || (select ((a.after ->> 'cari_id') = pg_temp.k('c_k17')::text and (a.after ->> 'tenant_id') = pg_temp.k('A')::text and (a.after ->> 'id') = a.row_pk)::text
+                     from public.admin_audit_log a where a.table_name = 'cari_finans' and a.action = 'INSERT' and a.row_pk = pg_temp.k17_fid())),
+  (2703, 'K17 cari_finans ilk UPDATE (yedi kolon değişti): yedi {"dolu": true}, yedi <kolon>_degisti = true, başka anahtar yok', '7|7|0',
+        (select (count(*) filter (where e.value = '{"dolu": true}'::jsonb))::text
+                || '|' || (count(*) filter (where e.key like '%\_degisti' and e.value = 'true'::jsonb))::text
+                || '|' || (count(*) filter (where e.value is distinct from '{"dolu": true}'::jsonb and not (e.key like '%\_degisti' and e.value = 'true'::jsonb)))::text
+           from public.admin_audit_log a, jsonb_each(a.after) e
+          where a.table_name = 'cari_finans' and a.action = 'UPDATE' and a.row_pk = pg_temp.k17_fid() and a.after ? 'blokaj_neden')),
+  (2704, 'K17 cari_finans UPDATE before tarafı da gizli: yedi kolonun hepsi nesne ({"dolu"}), ham eski değer yok', '7/7',
+        (select (count(*) filter (where jsonb_typeof(e.value) = 'object'))::text || '/' || count(*)::text
+           from public.admin_audit_log a, jsonb_each(a.before) e
+          where a.table_name = 'cari_finans' and a.action = 'UPDATE' and a.row_pk = pg_temp.k17_fid() and a.after ? 'blokaj_neden')),
+  (2705, 'K17 dolu aynı kalsa da değişim görünür: vade_gun 7777 → 8888 satırında before ve after {"dolu": true}, vade_gun_degisti = true', 'true|true|true',
+        (select ((a.before -> 'vade_gun') = '{"dolu": true}'::jsonb)::text || '|' || ((a.after -> 'vade_gun') = '{"dolu": true}'::jsonb)::text
+                || '|' || ((a.after -> 'vade_gun_degisti') = 'true'::jsonb)::text
+           from public.admin_audit_log a
+          where a.table_name = 'cari_finans' and a.action = 'UPDATE' and a.row_pk = pg_temp.k17_fid() and not (a.after ? 'blokaj_neden'))),
+  (2706, 'K17 hiçbir finans denetim satırında gizli kolon ham değerle yok (üç tablo; anahtar:değer deseni, nesne olmayan her değer)', '0', pg_temp.k17_sizinti()::text),
+  (2707, 'K17 canary ham değerler (risk limiti, teminat tutarı ve açıklaması, banka ve şube adı, IBAN) üç tablonun denetim satırlarında hiçbir yerde yok', '0', pg_temp.k17_canary()::text),
+  (2708, 'K17 cari_teminat INSERT: beş gizli kolon {"dolu": true} (tur, tutar, para, vade, aciklama); açık anahtarlar ham', 'aciklama,para,tur,tutar,vade|cari_id,created_at,id,tenant_id,updated_at',
+        (select (string_agg(e.key, ',' order by e.key collate "C") filter (where e.value = '{"dolu": true}'::jsonb))
+                || '|' || (string_agg(e.key, ',' order by e.key collate "C") filter (where jsonb_typeof(e.value) <> 'object'))
+           from public.admin_audit_log a, jsonb_each(a.after) e
+          where a.table_name = 'cari_teminat' and a.action = 'INSERT' and a.row_pk = pg_temp.k('tm_k17')::text)),
+  (2709, 'K17 cari_teminat UPDATE (tutar, açıklama): yalnız iki gizli kolon ve iki <kolon>_degisti anahtarı', 'aciklama,aciklama_degisti,tutar,tutar_degisti',
+        (select string_agg(e.key, ',' order by e.key collate "C")
+           from public.admin_audit_log a, jsonb_each(a.after) e
+          where a.table_name = 'cari_teminat' and a.action = 'UPDATE' and a.row_pk = pg_temp.k('tm_k17')::text)),
+  (2710, 'K17 cari_teminat DELETE: before beş gizli kolon {"dolu": true}', '5',
+        (select (count(*) filter (where e.value = '{"dolu": true}'::jsonb))::text
+           from public.admin_audit_log a, jsonb_each(a.before) e
+          where a.table_name = 'cari_teminat' and a.action = 'DELETE' and a.row_pk = pg_temp.k('tm_k17')::text)),
+  (2711, 'K17 cari_banka INSERT: banka, sube, para, birincil gizli; iban ilk 4 + son 4 maskeli (TR77 + 18 yıldız + 1330)', 'banka,birincil,para,sube|TR77******************1330',
+        (select (string_agg(e.key, ',' order by e.key collate "C") filter (where e.value = '{"dolu": true}'::jsonb)) || '|' || min(a.after ->> 'iban')
+           from public.admin_audit_log a, jsonb_each(a.after) e
+          where a.table_name = 'cari_banka' and a.action = 'INSERT' and a.row_pk = pg_temp.k('bk_k17')::text)),
+  (2712, 'K17 cari_banka UPDATE (banka, birincil): yalnız iki gizli kolon ve iki <kolon>_degisti anahtarı', 'banka,banka_degisti,birincil,birincil_degisti',
+        (select string_agg(e.key, ',' order by e.key collate "C")
+           from public.admin_audit_log a, jsonb_each(a.after) e
+          where a.table_name = 'cari_banka' and a.action = 'UPDATE' and a.row_pk = pg_temp.k('bk_k17')::text)),
+  (2713, 'K17 cari_banka DELETE: before dört gizli kolon {"dolu": true}, iban maskeli', '4|TR77******************1330',
+        (select (count(*) filter (where e.value = '{"dolu": true}'::jsonb))::text || '|' || min(a.before ->> 'iban')
+           from public.admin_audit_log a, jsonb_each(a.before) e
+          where a.table_name = 'cari_banka' and a.action = 'DELETE' and a.row_pk = pg_temp.k('bk_k17')::text)),
+  (2714, 'K17 cari silinince CASCADE finans satırı DELETE denetimi: before yedi gizli kolon (nesne), tek satır', '7|1',
+        (select (count(*) filter (where jsonb_typeof(e.value) = 'object'))::text || '|' || count(distinct a.id)::text
+           from public.admin_audit_log a, jsonb_each(a.before) e
+          where a.table_name = 'cari_finans' and a.action = 'DELETE' and (a.before ->> 'cari_id') = pg_temp.k('c_k17d')::text
+            and e.key in ('vade_gun', 'odeme', 'risk_limiti', 'blokaj', 'blokaj_neden', 'muhasebe_kodu', 'tevkifat'))),
+  (2715, 'K17 anlamsız UPDATE (aynı vade, yalnız updated_at) cari_finans denetim satırı yazmaz: sayı değişmez', 'EŞİT',
+        (select case when split_part(x, '>', 1) = split_part(x, '>', 2) then 'EŞİT' else x end from (select pg_temp.k17_nooop() as x) y)),
+  (2716, 'K17 istek başlığı x-degisiklik-yontemi cari_finans denetim satırı yorumuna girer (yontem=csv)', '1', pg_temp.k17_baslik()),
+  (2717, 'K17 maskeli yönergeler: boş acik:, tekrarlanan acik:, acik + maske çakışması (iki sırada), tekrarlanan maske:, satırda olmayan acik:, gizle:x (artık tanımsız), boş atla: hepsi 22023; geçerli acik listesi KABUL',
+        'HATA 22023|HATA 22023|HATA 22023|HATA 22023|HATA 22023|HATA 22023|HATA 22023|HATA 22023|KABUL',
+        pg_temp.k17_yonerge('denetim_izi_maskeli_yaz', $a$'acik:'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_maskeli_yaz', $a$'acik:id', 'acik:id'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_maskeli_yaz', $a$'acik:tutar', 'maske:tutar=son4'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_maskeli_yaz', $a$'maske:tutar=son4', 'acik:tutar'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_maskeli_yaz', $a$'maske:tutar=son4', 'maske:tutar=ilk4_son4'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_maskeli_yaz', $a$'acik:yok'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_maskeli_yaz', $a$'gizle:tutar'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_maskeli_yaz', $a$'acik:id', 'atla:'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_maskeli_yaz', $a$'acik:id', 'acik:tenant_id'$a$)),
+  (2718, 'K17 denetim_izi_yaz bilinmeyen argüman (OPS ek şartı): gizle:x, atlla:y, "yontem:iste " (sondaki boşluk), yontem:foo, boş atla: ilk yazımda 22023; argümansız, yontem:iste, atla:<kolon>, ikisi birden ve atla:yok (kolon varlığı çalışma zamanında doğrulanmaz) KABUL',
+        'HATA 22023|HATA 22023|HATA 22023|HATA 22023|HATA 22023|KABUL|KABUL|KABUL|KABUL|KABUL',
+        pg_temp.k17_yonerge('denetim_izi_yaz', $a$'gizle:x'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_yaz', $a$'atlla:y'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_yaz', $a$'yontem:iste '$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_yaz', $a$'yontem:foo'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_yaz', $a$'atla:'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_yaz', '')
+        || '|' || pg_temp.k17_yonerge('denetim_izi_yaz', $a$'yontem:iste'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_yaz', $a$'atla:tutar'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_yaz', $a$'yontem:iste', 'atla:tutar'$a$)
+        || '|' || pg_temp.k17_yonerge('denetim_izi_yaz', $a$'atla:yok'$a$)),
+  (2719, 'K17 finans tablolarında YALNIZ BİR denetim tetiği ve fonksiyonu denetim_izi_maskeli_yaz', 'cari_banka:1:denetim_izi_maskeli_yaz|cari_finans:1:denetim_izi_maskeli_yaz|cari_teminat:1:denetim_izi_maskeli_yaz',
+        (select string_agg(x, '|' order by x collate "C") from (
+           select c.relname || ':' || count(*)::text || ':' || string_agg(p.proname, ',' order by p.proname) as x
+             from pg_trigger t join pg_proc p on p.oid = t.tgfoid join pg_class c on c.oid = t.tgrelid
+            where p.pronamespace = 'public'::regnamespace and p.proname in ('denetim_izi_yaz', 'denetim_izi_maskeli_yaz') and not t.tgisinternal
+              and c.relname in ('cari_finans', 'cari_teminat', 'cari_banka')
+            group by c.relname) q)),
+  (2720, 'K17 finans tetiklerinin bağımsız değişkenleri: acik: beş kolon (id, tenant_id, cari_id, created_at, updated_at); banka ayrıca maske:iban=ilk4_son4',
+        'cari_banka=acik:id,acik:tenant_id,acik:cari_id,acik:created_at,acik:updated_at,maske:iban=ilk4_son4|cari_finans=acik:id,acik:tenant_id,acik:cari_id,acik:created_at,acik:updated_at|cari_teminat=acik:id,acik:tenant_id,acik:cari_id,acik:created_at,acik:updated_at',
+        (select string_agg(c.relname || '=' || array_to_string(string_to_array(regexp_replace(encode(t.tgargs, 'escape'), '\\000$', ''), '\000'), ','), '|' order by c.relname collate "C")
+           from pg_trigger t join pg_proc p on p.oid = t.tgfoid join pg_class c on c.oid = t.tgrelid
+          where p.pronamespace = 'public'::regnamespace and p.proname = 'denetim_izi_maskeli_yaz' and not t.tgisinternal
+            and c.relname in ('cari_finans', 'cari_teminat', 'cari_banka'))),
+  (2721, 'K17 denetim_izi_maskeli_yaz: security definer, search_path boş, ACL kapalı; gövde md5 ALT-311 tanımı ve hata yakalayıcı yok', 'true|search_path=""|anon=false,auth=false,srv=false,public_kapali=true|523c4c829e1035ef9f5ee0c341de94e5|true',
+        (select p.prosecdef::text || '|' || array_to_string(p.proconfig, ',') || '|' || pg_temp.fn_acl_ad('denetim_izi_maskeli_yaz')
+                || '|' || md5(replace(p.prosrc, E'\r', '')) || '|' || (p.prosrc !~* 'exception\s+when')::text
+           from pg_proc p where p.oid = 'public.denetim_izi_maskeli_yaz()'::regprocedure)),
+  (2722, 'K17 denetim_izi_yaz: security definer, search_path public + pg_temp, gövdede hata yakalayıcı yok', 'true|search_path=public, pg_temp|true',
+        (select p.prosecdef::text || '|' || array_to_string(p.proconfig, ',') || '|' || (p.prosrc !~* 'exception\s+when')::text
+           from pg_proc p where p.oid = 'public.denetim_izi_yaz()'::regprocedure));
+
+-- FAIL-CLOSED AYRI ifadede (K12 notu: ALTER TABLE admin_audit_log, tabloyu açık tutan bir sorguda 55006 verir).
+insert into sonuc (sira, etiket, beklenen, gozlenen) values
+  (2723, 'K17 FAIL-CLOSED (gizli kip, cari_finans): admin_audit_log reddederse finans güncellemesi düşer; kontrol: reddetmezse kabul', 'HATA 23514|KABUL',
+        pg_temp.zincir(array['alter table public.admin_audit_log add constraint zz_reddet check (false) not valid',
+                             $q$update public.cari_finans set vade_gun = 9 where cari_id = '{c_k17}'$q$])
+        || '|' || pg_temp.zincir(array[$q$update public.cari_finans set vade_gun = 9 where cari_id = '{c_k17}'$q$]));
+
+-- K17 okuma kapısı: rolü düşürülmüş admin (JWT admin, user_profiles sales): finans RPC'si 42501, denetim izi OKUNUR (pozitif kontrol) ama finans değeri yok.
+-- claim user_role=user okuyamaz; anon 42501; başka kiracının admin claim'i bu kiracının satırlarını göremez.
+insert into sonuc (sira, etiket, beklenen, gozlenen) values
+  (2724, 'K17 rolü düşürülmüş admin (JWT admin, firma rolü sales): cari_finans_oku 42501; admin_audit_log finans satırlarını OKUR (pozitif kontrol); canary değer okunan satırlarda YOK', 'HATA 42501|true|0|0',
+        pg_temp.dene('u_sales', $q$select count(*)::text from public.cari_finans_oku(array['{c_k17}']::uuid[])$q$, 'authenticated', pg_temp.k17_ek('admin'))
+        || '|' || pg_temp.dene('u_sales', $q$select (count(*) >= 1)::text from public.admin_audit_log where table_name = 'cari_finans' and tenant_id = '{A}'$q$, 'authenticated', pg_temp.k17_ek('admin'))
+        || '|' || pg_temp.dene('u_sales', $q$select count(*)::text from public.admin_audit_log where (coalesce(before::text, '') || coalesce(after::text, '') || coalesce(comment, '')) ~ 'k17-canary|7654321|4321987'$q$, 'authenticated', pg_temp.k17_ek('admin'))
+        || '|' || pg_temp.dene('u_sales', $q$select count(*)::text from public.admin_audit_log where table_name in ('cari_finans', 'cari_teminat', 'cari_banka') and (coalesce(before::text, '') || coalesce(after::text, '')) ~ '"(vade_gun|odeme|risk_limiti|blokaj_neden|muhasebe_kodu|tevkifat|tutar|aciklama|banka|sube)": [^{]'$q$, 'authenticated', pg_temp.k17_ek('admin'))),
+  (2725, 'K17 claim user_role=user admin_audit_log okuyamaz (0 satır); anon 42501; başka kiracının admin claim''i bu kiracının cari_finans denetim satırını görmez (0)', '0|HATA 42501|0',
+        pg_temp.dene('u_sales', 'select count(*)::text from public.admin_audit_log', 'authenticated', pg_temp.k17_ek('user'))
+        || '|' || pg_temp.dene('u_sales', 'select count(*)::text from public.admin_audit_log', 'anon')
+        || '|' || pg_temp.dene('u_sales', $q$select count(*)::text from public.admin_audit_log where table_name = 'cari_finans' and tenant_id = '{A}'$q$, 'authenticated', pg_temp.k17_ek('admin', 'B')));
+
+-- Yeni kolon OTOMATİK gizli doğar (E1 kapanışı): kolon AYRI ifadede eklenir (aynı ifadede denetim tablosunu okuyan sorgu 55006 verir).
+alter table public.cari_finans add column iskonto numeric;
+select set_config('request.jwt.claims', '', true) is not null as claim_temiz_k17y;
+update public.cari_finans set iskonto = 12.5 where cari_id = pg_temp.k('c_k17');
+insert into public.cari (id, tenant_id, unvan) values (pg_temp.k('c_k17y'), pg_temp.k('A'), 'A Cari K17 Y');
+
+insert into sonuc (sira, etiket, beklenen, gozlenen) values
+  (2726, 'K17 yeni kolon (iskonto, migration sonrası eklendi) UPDATE satırında HAM yazılmaz: after tam {"iskonto": {"dolu": true}, "iskonto_degisti": true}', 'true',
+        (select (a.after = '{"iskonto": {"dolu": true}, "iskonto_degisti": true}'::jsonb)::text
+           from public.admin_audit_log a
+          where a.table_name = 'cari_finans' and a.action = 'UPDATE' and a.row_pk = pg_temp.k17_fid() and a.after ? 'iskonto')),
+  (2727, 'K17 yeni kolon INSERT satırında gizli: iskonto {"dolu": false} (NULL), ham değer yok', 'true',
+        (select ((a.after -> 'iskonto') = '{"dolu": false}'::jsonb)::text
+           from public.admin_audit_log a
+          where a.table_name = 'cari_finans' and a.action = 'INSERT' and (a.after ->> 'cari_id') = pg_temp.k('c_k17y')::text)),
+  (2728, 'K17 yeni kolonun ham değeri (12.5) hiçbir finans denetim satırında yok; gizli kolon sızıntısı yine 0', '0|0',
+        (select count(*)::text from public.admin_audit_log a where a.table_name = 'cari_finans' and (coalesce(a.before::text, '') || coalesce(a.after::text, '')) ~ '"iskonto": [^{]')
+        || '|' || pg_temp.k17_sizinti()::text);
 
 -- ═════════ K14 · başarım: politikalar initplan (kiracı ve yetki fonksiyonu sorgu başına bir kez, satır başına değil) ═════════
 -- EN SONDA: 10 bin cari satırı ekler (tetikler kapalı; yalnız tarama ölçülür). Ölçüm pg_stat_get_xact_function_calls ile; ölçer çalışıyor mu
