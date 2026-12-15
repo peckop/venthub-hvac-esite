@@ -65,7 +65,7 @@ function yazimOnayi(mesaj) {
   for (const k of konumlar) {
     const yakin = m.slice(Math.max(0, k.bas - YAKIN), k.bit + YAKIN)
     if (!yakin.includes('unopim')) continue
-    if (/(?:kart|rapor|not)\w*\s+$/.test(m.slice(Math.max(0, k.bas - 25), k.bas))) continue // "rapor güncellemesi tamam" kart/rapor bakımıdır
+    if (/^guncelle/.test(k.metin) && /\b(?:kart|rapor|not)\w*\s+$/.test(m.slice(Math.max(0, k.bas - 25), k.bas))) continue // "rapor güncellemesi tamam" kart/rapor bakımıdır
     const cevre = m.slice(Math.max(0, k.bas - 30), k.bit + 30).replace(PEKISTIRICI, ' ')
     // --uygula bayrağı hiçbir olumsuz sözcükle aklanmaz; kalıbı izleyen cümle soru ise onay değildir
     if (!/--uygula/.test(k.metin)) {
