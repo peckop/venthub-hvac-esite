@@ -300,14 +300,59 @@ GİRİŞLER
   (müşteri)  → requested            [RFQ yolu korunur]
 
 GEÇİŞLER
-  requested  → draft | rejected
-  draft      → quoted | cancelled
-  quoted     → accepted | rejected | expired | superseded | cancelled
-  accepted   → converted
+  requested            → draft | rejected
+  draft                → quoted | pending_approval | cancelled
+  pending_approval     → quoted | draft (İSTİSNA, §4.1) | cancelled
+  quoted               → accepted | rejected | expired | superseded | cancelled
+  accepted             → converted | partially_converted
+  partially_converted  → converted
 
 SOĞURUCU TERMİNALLER
   rejected · expired · cancelled · superseded · converted
 ```
+
+### 4.1) İç onay ve kısmi dönüşüm (2026-12-15, STS-38)
+
+İki durum ERP panelinde (Vitrin-ERP prototipi, `satis/templates/_kart/belge.js` DURUM tablosu)
+kullanılıyordu ve bu cetvelde yoktu. Panel kod adları Türkçedir; cetvel ve DB adı aşağıdaki
+gibidir.
+
+| Cetvel / DB adı | Panel kod adı | Anlamı |
+|---|---|---|
+| `pending_approval` | `onay_bekliyor` | Teklifin tutarı ya da iskontosu kiracının onay kuralını aşıyor; teklif müşteriye gitmeden önce onay yetkili rolün onayını bekler. Tutar ikinci eşiği aşarsa iki kademe onay istenir. **Müşteri bu durumu görmez** (iç aşama). |
+| `partially_converted` | `kismi_siparis` | Kabul edilmiş teklifin satırlarının bir kısmı siparişe geçmiştir; kalan satırlar teklifte açık durur. |
+
+**Geçişler:**
+
+- `draft → pending_approval`: "Gönder" eylemi onay kuralı tutan teklifte "Onaya gönder" olur.
+- `pending_approval → quoted`: onay verilir, teklif müşteriye iletilir (`sent_at` damgası bu anda).
+- `pending_approval → draft`: onay reddedilir; **neden zorunludur**, durum geçmişine yazılır.
+- `pending_approval → cancelled`: teklif iptal edilir (neden zorunlu).
+- `accepted → partially_converted`: seçilen satırlarla sipariş açılır, kalan satır vardır.
+- `accepted → converted` ve `partially_converted → converted`: kalan satırların hepsi siparişe
+  geçer ya da "kalanı kapat" seçilir (neden zorunlu; vazgeçilen satırlar siparişe geçmez).
+
+**İleri yön (kural 11 ile ilişki).** Kural 11 metni sipariş ve iade durumları içindir; teklif
+makinesi yine de yalnız ileri gidecek biçimde tasarlanmıştır (soğurucu terminaller,
+`enforce_quote_status_transition`). Yeni durumlar bu tasarımı korur, **tek istisna** dışında:
+
+- **İSTİSNA — `pending_approval → draft`.** Geri yönlü tek kenardır. Gerekçe: teklif bu noktada
+  müşteriye hiç iletilmemiştir, müşteri tarafında bir durum ya da para hareketi yoktur; geri dönüş
+  satıcının iç düzeltmesidir. Kenar yalnız onay yetkili role açıktır ve neden zorunludur.
+  Başka hiçbir kenar `draft`'a ya da önceki bir duruma dönmez.
+- `partially_converted` yalnız `converted`'a ilerler; `accepted`'a dönmez.
+
+**Sipariş iptalinde teklif — RECEP KARARI BEKLİYOR.** Prototip, teklifinden doğan sipariş iptal
+edilince teklifi `converted`'dan `partially_converted`'a ya da `accepted`'a geri açıyor
+(`belge.js` `kaynakAc`). Bu kenar soğurucu `converted` terminalini kırar; bu cetvele **alınmadı**.
+Önerilen kural: sipariş iptal edilse de teklif `converted` kalır, yeni iş revizyon ya da çoğaltma
+ile açılır. Karar gelince bu paragraf ya kesinleşir ya da değişir.
+
+**Açık şema sorusu — kısmi dönüşüm birden çok sipariş doğurur.** §10'daki "dönüşüm bir kezdir"
+güvencesi `converted_order_id` UNIQUE tek kolonuna dayanıyor. `partially_converted` bir tekliften
+birden çok sipariş açılmasına izin verir; tek kolon bu bağı taşıyamaz. Teklif–sipariş bağının
+biçimi (bağ tablosu ya da satır düzeyinde kaynak) ERP-2a şema işinin konusudur; DB `status`
+CHECK genişletmesi bu soruyla birlikte ele alınır.
 
 **İki giriş durumu vardır ve bu bilinçlidir.** `draft` satıcının başlattığı ERP yoludur;
 `requested` müşterinin vitrinden başlattığı RFQ yoludur ve **canlıdır** (PDP/sepet CTA'sı
@@ -691,7 +736,9 @@ Aynı projede farklı taraflara farklı fiyat uyarısı için satıcı-tarafı p
   fiyat listesinden **yeniden çözülmez**. Aksi hâlde müşteri kabul ettiğinden başka bir tutar
   görür — anlaşmanın kendisi bozulur.
 - **Dönüşüm bir kezdir.** Garanti şema kısıtından gelir: `converted_order_id` UNIQUE +
-  `accepted` → `converted` monoton geçiş.
+  `accepted` → `converted` monoton geçiş. **Kısmi dönüşümde** (`partially_converted`, §4.1) bir
+  tekliften birden çok sipariş doğar; bu güvencenin o durumdaki biçimi ERP-2a şema işinde
+  yeniden yazılır.
 - **Adres/fatura bilgisi teklifte YOKTUR** (T105 ölçümü: `venthub_orders.shipping_address` ve
   `billing_address` NOT NULL, teklifte karşılıkları yok). Köprü bunları **uydurmaz**; taslak
   sipariş bu alanlar tamamlanana kadar sevk edilemez.
