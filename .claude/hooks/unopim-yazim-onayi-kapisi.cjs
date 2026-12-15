@@ -43,7 +43,7 @@ const PEKISTIRICI = /\b(?:sorun|engel\w*|mahzur\w*|sakinca\w*|problem|risk)\s+(?
 const GERI_AL = /--geri-al\b/
 // Yalnız açık onay sözcükleri; "yaz"/"uygula" gövdesi onay sayılmaz ("yazma" ile karışır). Olumsuzlama kümesi geniştir.
 const SOZ_OLUMLU = /\b(?:evet|tamam|onay\w*|olur|kabul|serbest|yazabilirsin\w*)\b/
-const SOZ_OLUMSUZ = /\?|\bm[iu]\b|\b(?:hayir|ret|reddet\w*|yok|degil|yasak|olmaz|dokunma\w*|yapma\w*|verme\w*|durdur\w*|iptal|bekle\w*|yazma\w*|\w{2,}(?:ma|me)(?:yin|yiniz|sin|yacak|yacagiz|dan|z)|\w{2,}m[ie]yor\w*)\b/
+const SOZ_OLUMSUZ = /\?|\bm[iu]\b|\b(?:hayir|ret|reddet\w*|yok|degil|yasak|olmaz|dokunma\w*|yapma\w*|verme\w*|durdur\w*|iptal|bekle\w*|yazma\w*|\w{2,}(?:ma|me)(?:yin|yiniz|sin|yacak|yacagiz|dan|z)|\w{2,}m[ie]yor\w*|\w*m[ae]m[ae]\w*|\w*mad[ie]\w*)\b/
 // Olumsuzluk taramasından önce açık isim kalıpları ayıklanır ("yazma islemini onayliyorum" olumsuz değildir).
 const SOZ_ISIM = /\byazma\s+(?:islem(?:i|ini|in)?|onay(?:i|ini|in)?|izn?i(?:ni)?|yetki(?:si|sini)?|is(?:i|ini)?)\b/g
 
@@ -65,6 +65,7 @@ function yazimOnayi(mesaj) {
   for (const k of konumlar) {
     const yakin = m.slice(Math.max(0, k.bas - YAKIN), k.bit + YAKIN)
     if (!yakin.includes('unopim')) continue
+    if (/(?:kart|rapor|not)\w*\s+$/.test(m.slice(Math.max(0, k.bas - 25), k.bas))) continue // "rapor güncellemesi tamam" kart/rapor bakımıdır
     const cevre = m.slice(Math.max(0, k.bas - 30), k.bit + 30).replace(PEKISTIRICI, ' ')
     // --uygula bayrağı hiçbir olumsuz sözcükle aklanmaz; kalıbı izleyen cümle soru ise onay değildir
     if (!/--uygula/.test(k.metin)) {
