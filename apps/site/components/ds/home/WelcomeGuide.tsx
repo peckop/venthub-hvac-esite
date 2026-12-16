@@ -52,6 +52,10 @@ export interface WelcomeGuideProps {
   mahaller?: WelcomeGuideSecenek[]
   mahalEtiket?: string
   mekanlar?: { etiket?: string; liste: WelcomeGuideSecenek[] }
+  /** Kapakta kısa hikâye (bağlantısız): başlık 1 satır, metin 2 satır. Yalnız atlaBicim="serit" iken çizilir (prototip: liste biçiminde hikâye yok). */
+  hikaye?: { baslik: string; metin?: string }
+  /** Atlama kısayollarının biçimi: 'liste' (varsayılan; iki sütun düz liste) · 'serit' (tek satır hap + hikâye kutusu). */
+  atlaBicim?: 'liste' | 'serit'
   atla?: { etiket?: string; liste: Array<{ ad: string; href?: string; onClick?: () => void }>; tumu?: { ad: string; href?: string; onClick?: (e: React.MouseEvent) => void } }
   /** Bandın altında dizilen ürünler (en çok 4). */
   urunler?: ProductCardProps[]
@@ -99,7 +103,7 @@ function Secenek({ o, stil, sekme, onSecildi, children }: { o: WelcomeGuideSecen
     : <button {...ortak} type="button" aria-pressed={!!o.secili}>{children}</button>
 }
 
-export function WelcomeGuide({ ust, baslik, alt, rolEtiket, roller = [], kisaYollar = [], sabitYol = false, gorsel, gorselKart = false, arkaPlan, mahaller, mahalEtiket, mekanlar, atla, urunler, mobil = false, style }: WelcomeGuideProps) {
+export function WelcomeGuide({ ust, baslik, alt, rolEtiket, roller = [], kisaYollar = [], sabitYol = false, gorsel, gorselKart = false, arkaPlan, mahaller, mahalEtiket, mekanlar, hikaye, atlaBicim = 'liste', atla, urunler, mobil = false, style }: WelcomeGuideProps) {
   const [hv, setHv] = React.useState<string | null>(null)
   const kokR = React.useRef<HTMLElement>(null)
   const [dar, setDar] = React.useState(false)
@@ -185,6 +189,28 @@ export function WelcomeGuide({ ust, baslik, alt, rolEtiket, roller = [], kisaYol
         })}
       </div>
       {tumu ? <a href={guvenliAdres(tumu.href) || '#'} onClick={tumu.onClick ? (e) => { if (tarayiciyaBirak(e)) return; e.preventDefault(); tumu.onClick?.(e) } : undefined} style={{ position: 'relative', alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--rozet-boy-genis)', color: 'hsl(var(--text-on-dark))', fontSize: 'var(--size-body-small)', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{HEDEF}{tumu.ad}</a> : null}
+    </nav>
+  ) : null
+
+  const hikayeVar = !!hikaye?.baslik
+  const hikayeEl = hikayeVar || SABIT ? (
+    <div data-hikaye="" aria-hidden={hikayeVar ? undefined : true} style={{ visibility: hikayeVar ? 'visible' : 'hidden', boxSizing: 'border-box', height: 'calc(var(--size-body) * 1.4 + var(--size-body-small) * 3 + var(--bosluk-4) + 2 * var(--bosluk-12))', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', padding: 'var(--bosluk-12) var(--bosluk-16)', borderLeft: 'var(--cizgi-vurgu) solid hsl(var(--action-terracotta))', borderRadius: '0 var(--radius-kart) var(--radius-kart) 0', background: 'hsl(var(--text-on-dark) / 0.08)', maxWidth: '52ch' }}>
+      <b style={{ fontSize: 'var(--size-body)', lineHeight: 1.4, fontWeight: 700, ...KIRP(1) }}>{hikaye?.baslik}</b>
+      {hikaye?.metin ? <span style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-on-dark-muted))', ...KIRP(2) }}>{hikaye.metin}</span> : null}
+    </div>
+  ) : null
+  const seritHap: React.CSSProperties = { ...hap(false), minHeight: 'var(--rozet-no)', padding: '0 var(--bosluk-10)', fontSize: 'var(--size-caption)', background: 'hsl(var(--text-on-dark) / 0.10)', border: 0 }
+  const seritEl = atlaVar || SABIT ? (
+    <nav aria-label={atlaVar ? atla?.etiket : undefined} aria-hidden={atlaVar ? undefined : true} style={{ visibility: atlaVar ? 'visible' : 'hidden', boxSizing: 'border-box', height: 'calc(var(--rozet-no) + var(--bosluk-14) + var(--bosluk-4) + var(--bosluk-6))', display: 'flex', flexWrap: 'nowrap', overflowX: 'auto', scrollbarWidth: 'none', alignItems: 'center', gap: 'var(--bosluk-6)', marginTop: 'var(--bosluk-4)', paddingTop: 'var(--bosluk-14)', borderTop: CIZGI }}>
+      {atlaVar && atla?.etiket ? <span style={{ flex: 'none', marginRight: 'var(--bosluk-4)', fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--text-on-dark-muted))' }}>{atla.etiket}</span> : null}
+      {(atla?.liste ?? []).map((x) => {
+        const adres = guvenliAdres(x.href)
+        const icerik = <>{HEDEF}{x.ad}<span aria-hidden="true" style={{ marginLeft: 'var(--bosluk-6)' }}>↓</span></>
+        return adres
+          ? <a key={x.ad} href={adres} onClick={x.onClick ? (e) => { if (tarayiciyaBirak(e)) return; e.preventDefault(); x.onClick?.() } : undefined} style={seritHap}>{icerik}</a>
+          : <button data-ds-ozel="ozel" key={x.ad} type="button" onClick={x.onClick} style={seritHap}>{icerik}</button>
+      })}
+      {tumu ? <a href={guvenliAdres(tumu.href) || '#'} onClick={tumu.onClick ? (e) => { if (tarayiciyaBirak(e)) return; e.preventDefault(); tumu.onClick?.(e) } : undefined} style={{ ...hap(false), border: 0, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{HEDEF}{tumu.ad}</a> : null}
     </nav>
   ) : null
 
@@ -300,7 +326,7 @@ export function WelcomeGuide({ ust, baslik, alt, rolEtiket, roller = [], kisaYol
               </div>
             ) : null}
             {alt && !mobil ? <p style={{ margin: 0, ...(SABIT ? { height: 'calc(2 * 1.55em)', ...KIRP(2) } : {}), fontSize: 'var(--size-editorial)', lineHeight: 1.55, color: 'hsl(var(--text-on-dark-muted))', textWrap: 'pretty', maxWidth: '46ch' }}>{alt}</p> : null}
-            {listeEl}
+            {atlaBicim === 'liste' ? listeEl : <>{hikayeEl}{seritEl}</>}
             {roller.length ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', marginTop: mobil ? 'var(--bosluk-6)' : 'var(--bosluk-14)' }}>
                 {rolEtiket ? <span style={{ fontSize: 'var(--size-caption)', fontWeight: 600, color: 'hsl(var(--text-on-dark-muted))' }}>{rolEtiket}</span> : null}
