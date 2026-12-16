@@ -1,4 +1,4 @@
--- KTL-151 geri alma — 20261215130000_vitrin_ayari_sosyal.sql. ELLE, tek işlem.
+-- KTL-151 geri alma — 20261216100000_vitrin_ayari_sosyal.sql. ELLE, tek işlem.
 --
 -- NE GERİ ALINIR: vitrin_ayari.sosyal kolonu ve iki CHECK kısıtı düşer, kolon yetkisi kalkar, katalog_tablo_kurali'nde vitrin_ayari panel listesinden `sosyal` çıkar.
 -- VERİ: kolondaki değerler GİDER (yeniden yazılabilir; kaynak Mağaza > Site bilgileri ayarıdır). Başka tabloya dokunmaz.

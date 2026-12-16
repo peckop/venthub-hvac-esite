@@ -28,7 +28,7 @@
 -- döndürür ve partide "hiçbir satır yazılmadı" kuralı geçerlidir. Ek RLS, tetik ya da fonksiyon yok. anon ve authenticated için tablo düzeyi yetki YOK; yalnız kolon düzeyi
 -- SELECT(sosyal) eklenir.
 --
--- GERİ ALMA: scripts/db/geri-alma/20261215130000_vitrin_ayari_sosyal.geri-al.sql (kolon ve kısıtlar düşer; kolondaki veri GİDER, yeniden yazılabilir).
+-- GERİ ALMA: scripts/db/geri-alma/20261216100000_vitrin_ayari_sosyal.geri-al.sql (kolon ve kısıtlar düşer; kolondaki veri GİDER, yeniden yazılabilir).
 -- KURAL 13: merge = prod'a otomatik uygulama; yalnız Recep onayıyla birleşir. TİP DOSYASI: apps/site tipleri Ürün'ün işidir (URN-200); şema tabanı
 -- birleşmeden sonra sema-tabani-uret.yml ile üretilir.
 
@@ -72,7 +72,7 @@ alter table public.vitrin_ayari add constraint vitrin_ayari_sosyal_ck
          and not jsonb_path_exists(sosyal, '$[*] ? (@.type() != "object" || !(@.ad.type() == "string") || !(@.url.type() == "string") || exists(@.keyvalue() ? (@.key != "ad" && @.key != "url")) || !(@.ad like_regex "^[A-Za-z0-9ÇçĞğİıÖöŞşÜü ._+()&-]{1,40}$") || !(@.url like_regex "^.{1,255}$") || !(@.url like_regex "^[ -~]*$") || !(@.url like_regex "^https://[^/@?#[:space:][:cntrl:]]+([/?#][^[:space:][:cntrl:]]*)?$"))')
          and sosyal::text !~ '[<>\\'']'
     else false end) not valid;
-alter table public.vitrin_ayari validate constraint vitrin_ayari_sosyal_ck;
+-- validate COMMIT'ten SONRA (dosya sonu): aynı işlemde not valid + validate, doğrulama süresince okumayı kilitler (INV-MIGRATION-3).
 
 comment on column public.vitrin_ayari.sosyal is 'Sosyal hesap bağlantıları (KTL-151): en çok 12 öğelik dizi, sıra dizi sırasıdır; öğe {"ad": görünen platform adı (1-40 karakter, harf rakam boşluk . _ + ( ) & -), "url": https:// ile başlayan ASCII adres, en çok 255 karakter, kullanıcı:parola@ yok} (CHECK). Anon okuyabilir (kolon düzeyi SELECT); yazıcı panel (Mağaza > Site bilgileri).';
 
@@ -149,3 +149,8 @@ end
 $guard$;
 
 commit;
+
+-- Ayrı işlem: kolon yeni olduğu için satırlar varsayılan [] taşır; doğrulama başarısız olursa migration kırmızı olur, yeniden koşum güvenlidir.
+set lock_timeout = '5s';
+set statement_timeout = '60s';
+alter table public.vitrin_ayari validate constraint vitrin_ayari_sosyal_ck;

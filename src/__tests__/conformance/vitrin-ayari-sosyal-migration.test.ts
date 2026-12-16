@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest'
  */
 
 const KOK = path.resolve(__dirname, '../../..')
-const DAMGA = '20261215130000'
+const DAMGA = '20261216100000'
 const AD = `${DAMGA}_vitrin_ayari_sosyal`
 const lf = (yol: string): string => fs.readFileSync(path.join(KOK, yol), 'utf8').replace(/\r/g, '')
 const md5 = (s: string): string => createHash('md5').update(s, 'utf8').digest('hex')
@@ -42,6 +42,12 @@ describe('INV-KTL151-SOSYAL-1 · metin değişmezleri', () => {
     const adlar = fs.readdirSync(path.join(KOK, 'supabase/migrations')).filter((a) => a.startsWith(DAMGA))
     expect(adlar).toEqual([`${AD}.sql`])
     expect(DAMGA > '20261215120100').toBe(true)
+  })
+
+  it('validate COMMIT\'ten sonradır: not valid ile aynı işlemde doğrulama okumayı kilitler (INV-MIGRATION-3)', () => {
+    const k = kod(MIG)
+    expect(k.indexOf('validate constraint vitrin_ayari_sosyal_ck')).toBeGreaterThan(k.indexOf('commit;'))
+    expect(k.indexOf('not valid;')).toBeLessThan(k.indexOf('commit;'))
   })
 
   it('yalnız vitrin_ayari\'na dokunur; yeni tablo, tetik, politika, fonksiyon tanımı ya da veri yazımı yok', () => {
@@ -70,7 +76,7 @@ describe('INV-KTL151-SOSYAL-1 · metin değişmezleri', () => {
     expect(k).toContain('^https://[^/@?#[:space:][:cntrl:]]+')
     expect(k).toContain("default '[]'")
     // sabit anahtar listesi (instagram/linkedin) kısıta GİRMEZ: kiracı istediği platformu ekler
-    const kisit = k.slice(k.indexOf('add constraint vitrin_ayari_sosyal_ck'), k.indexOf('validate constraint vitrin_ayari_sosyal_ck'))
+    const kisit = k.slice(k.indexOf('add constraint vitrin_ayari_sosyal_ck'), k.indexOf('not valid;', k.indexOf('add constraint vitrin_ayari_sosyal_ck')))
     expect(kisit).not.toMatch(/instagram|linkedin/i)
     // regex tavanı Postgres sınırı 255'tir ({1,300} "invalid repetition count" verir; gölgede ölçüldü)
     expect(kisit).not.toMatch(/\{\d+,(\d{4,}|2[6-9]\d|[3-9]\d\d)\}/)
