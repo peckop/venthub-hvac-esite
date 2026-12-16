@@ -7,7 +7,8 @@ import { kategoriKartlari, urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
 import { BASLIK_ANAHTARLARI, kartMetniDilden } from '@/lib/katalog/sayfa/metin'
 import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
-import { KategoriIzgarasi } from './_bilesen/liste-bolumleri'
+import { PageTitle } from '@/components/ds/cover/PageTitle'
+import { KategoriIzgarasi, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from './_bilesen/liste-bolumleri'
 
 /**
  * Ürünler kökü: `/tr/urunler`, `/en/products` (URN-189, OPS-754). Kök kategorileri ve alt kategorilerini kart olarak verir;
@@ -45,8 +46,8 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   const s = sozluk(lang)
   const kartlar = kategoriKartlari(await LISTE_YUKLEYICILERI.kategoriAgaci(), lang)
   return (
-    <main id="icerik" data-tur="kok">
-      <h1>{s[BASLIK_ANAHTARLARI.urunler]}</h1>
+    <main id="icerik" data-tur="kok" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
+      <PageTitle baslik={s[BASLIK_ANAHTARLARI.urunler]} />
       <KategoriIzgarasi kartlar={kartlar} baslik={s['t.kategoriler']} dil={lang} metin={kartMetniDilden(lang)} />
     </main>
   )

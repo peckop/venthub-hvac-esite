@@ -53,7 +53,15 @@ export interface KategoriKarti {
   slug: string
   ad: string
   href?: string
+  /** Kart fotoğrafı (`gorsel_yol`); yoksa alan yazılmaz, kart kayıtlı kararla aynı boyda boş fotoğraf alanı çizer. */
+  foto?: string
   altlar: AltBaglanti[]
+}
+
+/** Görsel adresi: kırpılmış, boşsa yok. Dilden bağımsızdır (görsel her dilde aynı). Şema süzgeci bileşende (`guvenliGorselCss`, `MedyaImg`). */
+const gorsel = (yol: string | null): string | undefined => {
+  const temiz = yol?.trim() ?? ''
+  return temiz === '' ? undefined : temiz
 }
 
 /** Kategori düğümlerinden kart listesi; adı bu dilde boş düğüm (ve onun altları) girmez. Sıra ağaçtaki sıradır. */
@@ -71,7 +79,11 @@ export function kategoriKartlari(dugumler: readonly KategoriDugumu[], dil: Dil):
     }
     const slug = slugKolonu(dugum, dil) ?? dugum.kod
     const href = urunlerAdresi(dil, slugKolonu(dugum, dil), ['kategori'])
-    kartlar.push(href === undefined ? { slug, ad, altlar } : { slug, ad, href, altlar })
+    const kart: KategoriKarti = { slug, ad, altlar }
+    if (href !== undefined) kart.href = href
+    const foto = gorsel(dugum.gorsel_yol)
+    if (foto !== undefined) kart.foto = foto
+    kartlar.push(kart)
   }
   return kartlar
 }
@@ -91,6 +103,8 @@ export interface SeriKarti {
   ad: string
   kisaAd?: string
   href?: string
+  /** Seri kapak fotoğrafı (`kapak_gorsel_yol`); yoksa alan yazılmaz. */
+  foto?: string
 }
 
 /** Seri satırlarından kart listesi; adı bu dilde boş seri girmez. Bağlantı seri ya da üst aile türüne çözülmelidir. */
@@ -104,6 +118,8 @@ export function seriKartlari(aileler: readonly KatalogAile[], dil: Dil): SeriKar
     if (kisaAd !== null && kisaAd !== ad) kart.kisaAd = kisaAd
     const href = urunlerAdresi(dil, slugKolonu(aile, dil), ['aile'])
     if (href !== undefined) kart.href = href
+    const foto = gorsel(aile.kapak_gorsel_yol)
+    if (foto !== undefined) kart.foto = foto
     kartlar.push(kart)
   }
   return kartlar

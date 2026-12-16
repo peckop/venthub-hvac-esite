@@ -21,6 +21,14 @@ const IZGARA: CSSProperties = {
 
 const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }
 
+/**
+ * Katalog sayfalarının `<main>` kabı: kabuk başlığıyla aynı yatay hiza (en çok `--icerik-max`, yan dolgu telefonda
+ * `--space-page-mobile`, masaüstünde `--space-page`) ve kabuk altında `--kapak-ust` boşluk (Tasarım 16 Ara: kategori
+ * sayfası ritmi bu token; ana sayfanın ferah bölüm arası burada kullanılmaz). Kabuk ikinci `main` üretmez, dolgu sayfadadır.
+ */
+export const SAYFA_KABI_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col gap-block px-page-mobile pb-block md:px-page'
+export const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
+
 export function KategoriIzgarasi({ kartlar, baslik, dil, metin }: { kartlar: readonly KategoriKarti[]; baslik: string; dil: Dil; metin: Record<string, string> }) {
   if (kartlar.length === 0) return null
   return (
@@ -29,7 +37,7 @@ export function KategoriIzgarasi({ kartlar, baslik, dil, metin }: { kartlar: rea
       <ul style={IZGARA}>
         {kartlar.map((kart) => (
           <li key={kart.slug}>
-            <CategoryCard kategori={{ slug: kart.slug, ad: kart.ad }} altlar={kart.altlar} href={kart.href} metin={metin} yerel={yerelAd(dil)} />
+            <CategoryCard kategori={{ slug: kart.slug, ad: kart.ad, foto: kart.foto ?? null }} altlar={kart.altlar} href={kart.href} metin={metin} yerel={yerelAd(dil)} />
           </li>
         ))}
       </ul>
@@ -46,7 +54,7 @@ export function SeriIzgarasi({ kartlar, baslik, dil, metin }: { kartlar: readonl
         {kartlar.map((kart) => (
           <li key={kart.slug}>
             <SeriesCard
-              seri={kart.kisaAd === undefined ? { slug: kart.slug, ad: kart.ad } : { slug: kart.slug, ad: kart.ad, kisaAd: kart.kisaAd }}
+              seri={{ slug: kart.slug, ad: kart.ad, foto: kart.foto ?? null, ...(kart.kisaAd === undefined ? {} : { kisaAd: kart.kisaAd }) }}
               href={kart.href}
               metin={metin}
               dil={dil === 'tr' ? 'TR' : 'EN'}

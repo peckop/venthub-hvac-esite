@@ -56,6 +56,16 @@ describe('ürünler kökü: gövde', () => {
     expect(document.body.textContent).toContain('Jet Fanlar')
   })
 
+  it('görünüm: main kabuk hizasında yan dolgu taşır; görseli olan kategori kartı fotoğrafı çizer, olmayan çizmez', async () => {
+    const URL = 'https://medya.venthub.com.tr/urun/14e6b9ad349e0ba3.webp'
+    sahte.kategoriAgaciYukle.mockResolvedValue([{ ...AGAC[0], gorsel_yol: URL }, AGAC[1]])
+    render(await UrunlerKoku(ozellik('tr', 'urunler')))
+    const ana = document.querySelector('main#icerik')
+    for (const sinif of ['max-w-icerik', 'mx-auto', 'px-page-mobile', 'md:px-page']) expect(ana?.classList.contains(sinif), sinif).toBe(true)
+    const resimler = [...document.querySelectorAll('main img')].map((i) => i.getAttribute('src'))
+    expect(resimler).toEqual([URL])
+  })
+
   it('İngilizce: "Products"; adı İngilizcede boş kategori listeye girmez (ödünç yok)', async () => {
     render(await UrunlerKoku(ozellik('en', 'products')))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Products')
