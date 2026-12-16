@@ -1,0 +1,139 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { bantAyariDilden } from './dilden-metin'
+import { SiteShell } from './site-shell'
+
+/**
+ * TSR-134: prototipin başlık davranışı (DS `SiteShell` ile aynı kurallar): telefonda iç sayfada geri oku; aşağı kaydırınca
+ * başlık ve alt sekme çubuğu gizlenir, yukarı kaydırınca döner. Gerçek düzen, gerçek sözlük.
+ */
+const yol = vi.hoisted(() => ({ deger: '/tr' as string | null }))
+vi.mock('next/navigation', async (gercek) => ({
+  ...(await gercek<typeof import('next/navigation')>()),
+  usePathname: () => yol.deger,
+}))
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  yol.deger = '/tr'
+})
+
+const TEMEL = bantAyariDilden('tr')
+const ciz = (bant = TEMEL) =>
+  render(
+    <SiteShell bant={bant}>
+      <main id="icerik">Sayfa</main>
+    </SiteShell>,
+  )
+const basliklar = () => screen.getAllByRole('banner') as [HTMLElement, HTMLElement]
+const GERI = { name: 'Geri · Anasayfa' }
+
+describe('telefon geri oku', () => {
+  it('ana sayfada çizilmez', () => {
+    ciz()
+    expect(screen.queryByRole('link', GERI)).toBeNull()
+  })
+
+  it('iç sayfada yalnız telefon başlığında, 44x44', () => {
+    yol.deger = '/tr/urunler'
+    ciz()
+    const [telefon, masaustu] = basliklar()
+    const geri = within(telefon).getByRole('link', GERI)
+    expect(geri.style.width).toBe('var(--hedef-min)')
+    expect(geri.style.height).toBe('var(--hedef-min)')
+    expect(within(masaustu).queryByRole('link', GERI)).toBeNull()
+  })
+
+  it('EN ana sayfada çizilmez, iç sayfada çizilir', () => {
+    const en = bantAyariDilden('en')
+    const ad = { name: `${en.metin['ds.geri']} · ${en.metin['tx.e_anasayfa']}` }
+    yol.deger = '/en'
+    ciz(en)
+    expect(screen.queryByRole('link', ad)).toBeNull()
+    cleanup()
+    yol.deger = '/en/products'
+    ciz(en)
+    expect(screen.getByRole('link', ad)).toBeTruthy()
+  })
+
+  it('site içinden gelindiyse önceki sayfaya döner', () => {
+    yol.deger = '/tr/urunler'
+    vi.spyOn(document, 'referrer', 'get').mockReturnValue(`${window.location.origin}/tr`)
+    vi.spyOn(window.history, 'length', 'get').mockReturnValue(2)
+    const geriDon = vi.spyOn(window.history, 'back').mockImplementation(() => {})
+    ciz()
+    fireEvent.click(screen.getByRole('link', GERI))
+    expect(geriDon).toHaveBeenCalledOnce()
+  })
+
+  it('doğrudan açıldıysa ana sayfaya gider', () => {
+    yol.deger = '/tr/urunler'
+    vi.spyOn(document, 'referrer', 'get').mockReturnValue('')
+    const geriDon = vi.spyOn(window.history, 'back').mockImplementation(() => {})
+    const assign = vi.fn()
+    vi.stubGlobal('location', { origin: window.location.origin, assign })
+    ciz()
+    fireEvent.click(screen.getByRole('link', GERI))
+    expect(assign).toHaveBeenCalledWith('/tr')
+    expect(geriDon).not.toHaveBeenCalled()
+  })
+})
+
+/** jsdom yerleşim hesaplamaz: kaydırma konumu ve sayfa boyu elle verilir. */
+function kaydir(y: number, boy = 5000) {
+  vi.spyOn(window, 'scrollY', 'get').mockReturnValue(y)
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(boy)
+  fireEvent.scroll(window)
+}
+const sarmal = (b: HTMLElement) => b.parentElement as HTMLElement
+const altCubuk = () => screen.getByRole('navigation', { name: TEMEL.metin['ds.tab-menu'] })
+const kokDeger = (ad: string) => (document.querySelector('[data-kabuk="vitrin"]') as HTMLElement).style.getPropertyValue(ad)
+const gizliMi = () => basliklar().map((b) => sarmal(b).style.transform)
+const GIZLI = ['translateY(-100%)', 'translateY(-100%)']
+const ACIK = ['none', 'none']
+
+describe('kaydırınca başlık', () => {
+  it('aşağı kaydırınca iki başlık varyantı ve alt çubuk gizlenir, yukarı kaydırınca döner', () => {
+    ciz()
+    const cubukAcik = altCubuk().style.transform
+    expect(gizliMi()).toEqual(ACIK)
+    kaydir(400)
+    expect(gizliMi()).toEqual(GIZLI)
+    expect(altCubuk().style.transform).not.toBe(cubukAcik)
+    kaydir(300)
+    expect(gizliMi()).toEqual(ACIK)
+    expect(altCubuk().style.transform).toBe(cubukAcik)
+  })
+
+  it('4 px altı oynama durumu değiştirmez; ilk 80 px ve sayfa dibinde görünür', () => {
+    ciz()
+    kaydir(400)
+    kaydir(397)
+    expect(gizliMi()).toEqual(GIZLI)
+    kaydir(60)
+    expect(gizliMi()).toEqual(ACIK)
+    kaydir(500)
+    kaydir(5000 - window.innerHeight)
+    expect(gizliMi()).toEqual(ACIK)
+  })
+
+  it('yapışkan alt öğeler için --kabuk-ust gizliyken 0, görünürken başlık boyu; --kabuk-tam sabit', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(121)
+    ciz()
+    expect(kokDeger('--kabuk-ust')).toBe('121px')
+    kaydir(400)
+    expect(kokDeger('--kabuk-ust')).toBe('0px')
+    expect(kokDeger('--kabuk-tam')).toBe('121px')
+  })
+
+  it('gizli başlığa odak gelince başlık döner; sonraki aşağı kaydırma yine gizler (odak başlıkta kalsa da)', () => {
+    ciz()
+    kaydir(400)
+    fireEvent.focus(within(basliklar()[1]).getAllByRole('button')[0]!)
+    expect(gizliMi()).toEqual(ACIK)
+    kaydir(600)
+    expect(gizliMi()).toEqual(GIZLI)
+  })
+})

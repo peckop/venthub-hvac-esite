@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { BottomTabBar, type AltSekme } from '../ds/navigation/BottomTabBar'
 import { FullMenu } from '../ds/shell/FullMenu'
 import { ShellBand } from '../ds/shell/ShellBand'
 import { BantArama } from './bant-arama'
+import { BaslikGizliBaglam } from './baslik-gizleme'
 import {
   ALT_SUTUNLAR,
   IKINCI_SAG,
@@ -18,6 +19,7 @@ import {
   type BantKimligi,
 } from './bant-menu'
 import { cerezBandiniAc } from './cerez-olayi'
+import { useGeriOku } from './geri-oku'
 import { useMobil } from './mobil-mi'
 
 /** İkinci kat simgeleri (prototip `venthub-ui-*` dosyaları); yalnız `ikonKok` verilince. */
@@ -44,6 +46,8 @@ const SEKME_ADRESI: Partial<Record<AltSekme, BantKimligi>> = {
  */
 export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const mobil = useMobil()
+  const geri = useGeriOku(bant)
+  const { gizli, goster } = useContext(BaslikGizliBaglam)
   const [menuKurulu, setMenuKurulu] = useState(false)
   const [menuAcik, setMenuAcik] = useState(false)
   const m = (anahtar: string) => bantMetni(bant, anahtar)
@@ -103,12 +107,21 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
     kip: bant.kip ?? ('teklif' as const),
     sayac: bant.sayac ?? 0,
     onMenu: menuAc,
+    'data-kabuk-baslik': '',
+    // Klavye odağı gizli başlığa girerse başlık geri gelir (odak ekran dışında kalmaz).
+    onFocus: goster,
+    // DS SiteShell ile aynı: başlık yukarı kayarak gizlenir.
+    style: {
+      zIndex: 40,
+      transform: gizli ? 'translateY(-100%)' : 'none',
+      transition: 'transform var(--hareket-normal) var(--hareket-egri)',
+    },
   }
 
   return (
     <>
       {/* Telefon: 48px tek kat. */}
-      <ShellBand {...ortak} mobil className="md:hidden">
+      <ShellBand {...ortak} mobil geri={geri} className="md:hidden">
         {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} mobil /> : null}
       </ShellBand>
       {/* Masaüstü: iki kat. */}
@@ -184,6 +197,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           isaretSrc={bant.logoIsaret}
           kip={bant.kip ?? 'teklif'}
           sayac={bant.sayac ?? 0}
+          gizli={gizli}
           // Kabuk hangi sayfada olduğunu bilmez: hiçbir sekme "bulunulan sayfa" işaretlenmez (`yardim` çubukta çizilmez).
           secili="yardim"
           // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.
