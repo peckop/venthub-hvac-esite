@@ -119,6 +119,33 @@ describe('seriKartlari', () => {
   })
 })
 
+describe('kart görseli (foto)', () => {
+  const URL = 'https://medya.venthub.com.tr/urun/14e6b9ad349e0ba3.webp'
+
+  it('kategori kartı gorsel_yol taşır; boş ya da yalnız boşluksa foto alanı hiç yazılmaz', () => {
+    const [dolu, bos, bosluk] = kategoriKartlari(
+      [
+        kategori({ id: '1', kod: 'a', ad_tr: 'A', gorsel_yol: URL }),
+        kategori({ id: '2', kod: 'b', ad_tr: 'B', gorsel_yol: null }),
+        kategori({ id: '3', kod: 'c', ad_tr: 'C', gorsel_yol: '   ' }),
+      ],
+      'tr',
+    )
+    expect(dolu?.foto).toBe(URL)
+    expect(bos).not.toHaveProperty('foto')
+    expect(bosluk).not.toHaveProperty('foto')
+  })
+
+  it('seri kartı kapak_gorsel_yol taşır; boşsa foto alanı yazılmaz; görsel dilden bağımsız', () => {
+    const [dolu, bos] = seriKartlari(
+      [aile({ id: '1', kod: 'a', kapak_gorsel_yol: ` ${URL} ` }), aile({ id: '2', kod: 'b', kapak_gorsel_yol: '' })],
+      'en',
+    )
+    expect(dolu?.foto).toBe(URL)
+    expect(bos).not.toHaveProperty('foto')
+  })
+})
+
 describe('modelBaglantilari', () => {
   it('model adresi <slug>-p-<sku küçük>; tabloda yoksa bağlantısız; adsız model girmez', () => {
     const liste = modelBaglantilari(
