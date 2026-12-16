@@ -16,12 +16,13 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 export const MEDYA = 'https://medya.venthub.com.tr'
 export const KOVA = 'venthub-gorsel'
-export const LOGO_DIZINI = 'C:/Users/alize/Documents/venthub-devir-paketleri/ktl155-logo'
+export const LOGO_DIZINI = join(homedir(), 'Documents', 'venthub-devir-paketleri', 'ktl155-logo')
 
 /** Prototipin kullandığı dosyalar (templates/_kart/katalog.js MARKA eşlemesi) ve özetleri (surec/bolme-plani.json ile aynı). */
 export const LOGOLAR = {
