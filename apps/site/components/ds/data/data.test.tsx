@@ -320,6 +320,29 @@ describe('CompareTable', () => {
     expect(screen.getByText('bu model')).toBeTruthy()
   })
 
+  it('VE-152/153: kart içi tabloda genişlik değişimi (masaüstü → mobil ≤4 → mobil 5+ → masaüstü) kanca sırasını bozmaz (React #300/#310 yok)', () => {
+    const hata = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const BES = ['A', 'B', 'C', 'D', 'E'].map((kisa) => ({ kisa, onAc: () => {} }))
+      const SATIR_BES = [{ ad: 'Debi', degerler: ['1', '2', '3', '4', '5'] }]
+      const ciz = (mobil: boolean, bes: boolean) => (
+        <CompareTable kartIci mobil={mobil} kolonlar={bes ? BES : KOLONLAR} satirlar={bes ? SATIR_BES : SATIRLAR} secili={0} seciliEtiket="bu model" />
+      )
+      const { container, rerender } = render(ciz(false, false))
+      expect(container.querySelector('[data-ic-kart]')).toBeTruthy()
+      rerender(ciz(true, false))
+      expect(screen.getByText('bu model')).toBeTruthy()
+      rerender(ciz(true, true))
+      expect(container.querySelector('table, [role="table"]')).toBeTruthy()
+      rerender(ciz(false, true))
+      rerender(ciz(false, false))
+      expect(container.querySelector('[data-ic-kart]')).toBeTruthy()
+      expect(hata).not.toHaveBeenCalled()
+    } finally {
+      hata.mockRestore()
+    }
+  })
+
   it('bütün kipler (kart içi, model kartı, mobil, mobil 5+) tablo anlamını korur; axe 0', async () => {
     const BES = ['A', 'B', 'C', 'D', 'E'].map((kisa) => ({ kisa, onAc: () => {} }))
     const KARTLI = [{ marka: 'Vortice', kisa: 'Lineo', kod: 'L-1', eylemler: [{ ad: 'Çıkar', onClick: () => {}, tur: 'kaldir' as const }, { ad: 'Teklif', onClick: () => {} }] }, { kisa: 'Quiet', foto: '/a.png' }]
