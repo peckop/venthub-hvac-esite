@@ -58,13 +58,16 @@ describe('telefon geri oku', () => {
     expect(screen.getByRole('link', ad)).toBeTruthy()
   })
 
-  it('site içinden gelindiyse önceki sayfaya döner', () => {
+  it('site içinden gelindiyse önceki sayfaya döner; adı yalnız "Geri" (gidilecek sayfa bilinmiyor)', () => {
     yol.deger = '/tr/urunler'
     vi.spyOn(document, 'referrer', 'get').mockReturnValue(`${window.location.origin}/tr`)
     vi.spyOn(window.history, 'length', 'get').mockReturnValue(2)
     const geriDon = vi.spyOn(window.history, 'back').mockImplementation(() => {})
     ciz()
-    fireEvent.click(screen.getByRole('link', GERI))
+    expect(screen.queryByRole('link', GERI)).toBeNull()
+    const geri = screen.getByRole('link', { name: 'Geri' })
+    expect(geri.title).toBe('Geri')
+    fireEvent.click(geri)
     expect(geriDon).toHaveBeenCalledOnce()
   })
 
@@ -133,6 +136,43 @@ describe('kaydırınca başlık', () => {
     kaydir(400)
     fireEvent.focus(within(basliklar()[1]).getAllByRole('button')[0]!)
     expect(gizliMi()).toEqual(ACIK)
+    kaydir(600)
+    expect(gizliMi()).toEqual(GIZLI)
+  })
+})
+
+describe('başlık gizlenirken açık katmanlar', () => {
+  const ARAMALI = { ...TEMEL, adresler: { ...TEMEL.adresler, arama: '/tr/arama' } }
+  const GRUPLU = {
+    ...TEMEL,
+    urunGruplari: [{ id: 'ornek-grup', ad: 'Örnek grup', model: 3, href: '/tr/urunler/ornek-grup', turler: [] }],
+  }
+
+  it('Tara penceresi başlık sarmalının dışında, kabuk kökünün (ölçü jetonları) içinde açılır', () => {
+    ciz(ARAMALI)
+    fireEvent.click(within(basliklar()[1]).getByRole('button', { name: TEMEL.metin['ds.tara'] }))
+    const pencere = screen.getByRole('dialog', { name: TEMEL.metin['ds.tara'] })
+    expect(pencere.closest('[data-kabuk-baslik]')).toBeNull()
+    expect(pencere.closest('[data-kabuk="vitrin"]')).not.toBeNull()
+  })
+
+  it('alt sekme çubuğuna odak gelince çubuk ve başlık döner', () => {
+    ciz()
+    const cubukAcik = altCubuk().style.transform
+    kaydir(400)
+    fireEvent.focus(within(altCubuk()).getAllByRole('link')[0]!)
+    expect(altCubuk().style.transform).toBe(cubukAcik)
+    expect(gizliMi()).toEqual(ACIK)
+  })
+
+  it('"Ürünler" menüsü açıkken aşağı kaydırma başlığı gizlemez; kapanınca kural döner', () => {
+    ciz(GRUPLU)
+    const urunler = within(sarmal(basliklar()[1])).getByRole('button', { name: TEMEL.metin['f.urunler'] })
+    fireEvent.click(urunler)
+    expect(urunler.getAttribute('aria-expanded')).toBe('true')
+    kaydir(400)
+    expect(gizliMi()).toEqual(ACIK)
+    fireEvent.click(urunler)
     kaydir(600)
     expect(gizliMi()).toEqual(GIZLI)
   })

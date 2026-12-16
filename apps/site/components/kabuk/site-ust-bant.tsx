@@ -48,6 +48,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const mobil = useMobil()
   const geri = useGeriOku(bant)
   const { gizli, goster } = useContext(BaslikGizliBaglam)
+
   const [menuKurulu, setMenuKurulu] = useState(false)
   const [menuAcik, setMenuAcik] = useState(false)
   const m = (anahtar: string) => bantMetni(bant, anahtar)
@@ -191,7 +192,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           }
         />
       ) : null}
-      <div className="md:hidden">
+      {/* Shift+Tab gizli çubuğa girerse çubuk geri gelir (odak ekran dışında kalmaz). */}
+      <div className="md:hidden" onFocus={goster}>
         <BottomTabBar
           metin={bant.metin}
           isaretSrc={bant.logoIsaret}

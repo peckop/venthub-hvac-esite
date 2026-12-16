@@ -1,13 +1,15 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import type { MouseEvent } from 'react'
+import { useSyncExternalStore, type MouseEvent } from 'react'
 import { bantAdresi, bantMetni, type BantAyari } from './bant-menu'
 
-/** Önceki sayfa bu siteden mi (doğrudan açılışta `referrer` boştur). */
-function sitedenMi(): boolean {
+const aboneYok = () => () => {}
+
+/** Önceki sayfa bu siteden ve geçmişte mi (doğrudan açılışta `referrer` boştur). */
+function gecmiseDonulurMu(): boolean {
   try {
-    return !!document.referrer && new URL(document.referrer).origin === window.location.origin
+    return window.history.length > 1 && !!document.referrer && new URL(document.referrer).origin === window.location.origin
   } catch {
     return false
   }
@@ -17,16 +19,20 @@ function sitedenMi(): boolean {
  * Telefon başlığının ‹ geri oku (TSR-134; DS `ShellBand` `geri`, kural DS `SiteShell` ile aynı): ana sayfa dışındaki her
  * sayfada. Önceki sayfa sitedense ona döner, doğrudan açıldıysa ana sayfaya. Üst sayfa adı (DS `serit.geri`) sayfa
  * içeriğinden gelir, kabukta yoktur; adres de yoldan türetilmez (uydurulmaz).
+ *
+ * Ad gidilen yeri söyler: ana sayfaya gidiyorsa "Anasayfa"; önceki sayfaya dönüyorsa o sayfanın adı bilinmediğinden `ad`
+ * boştur (`ShellBand` yalnız "Geri" yazar). `referrer` yalnız tarayıcıda okunur: sunucu çıktısı "Anasayfa" varsayar.
  */
 export function useGeriOku(bant: BantAyari) {
   const yol = usePathname()
+  const gecmise = useSyncExternalStore(aboneYok, gecmiseDonulurMu, () => false)
   const anasayfa = bantAdresi(bant, 'anasayfa')
   if (!yol || !anasayfa || yol === anasayfa || yol === `${anasayfa}/`) return null
   return {
-    ad: bantMetni(bant, 'tx.e_anasayfa'),
+    ad: gecmise ? '' : bantMetni(bant, 'tx.e_anasayfa'),
     onClick: (e: MouseEvent) => {
       e.preventDefault()
-      if (sitedenMi() && window.history.length > 1) window.history.back()
+      if (gecmiseDonulurMu()) window.history.back()
       else window.location.assign(anasayfa)
     },
   }

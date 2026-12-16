@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { ScanSheet } from '../ds/navigation/ScanSheet'
 import { SearchBox } from '../ds/navigation/SearchBox'
 
@@ -44,7 +45,14 @@ export interface BantAramaProps {
  */
 export function BantArama({ adres, metin, dil, mobil = false, git = (a) => window.location.assign(a) }: BantAramaProps) {
   const [sorgu, setSorgu] = useState('')
-  const [tara, setTara] = useState(false)
+  /**
+   * Tara penceresinin çizileceği yer (null: kapalı). Kabuk kökü: başlık sarmalı kaydırınca `transform` alır ve içindeki
+   * `position: fixed` pencerenin kapsayan kutusu olur (pencere ekran dışına kayar); kök ölçü jetonlarını korur (`data-olcu`).
+   */
+  const [taraKoku, setTaraKoku] = useState<Element | null>(null)
+  const kutu = useRef<HTMLDivElement>(null)
+  const taraAc = () => setTaraKoku(kutu.current?.closest('[data-kabuk]') ?? document.body)
+  const taraKapat = () => setTaraKoku(null)
   const [uyari, setUyari] = useState('')
   const sesVar = useSyncExternalStore(aboneYok, () => !!sesTanima(), () => false)
   const ara = (q: string) => {
@@ -68,7 +76,7 @@ export function BantArama({ adres, metin, dil, mobil = false, git = (a) => windo
 
   return (
     <>
-      <div data-kabuk-arama={mobil ? 'telefon' : 'masaustu'} className="flex w-full min-w-0 items-center">
+      <div ref={kutu} data-kabuk-arama={mobil ? 'telefon' : 'masaustu'}className="flex w-full min-w-0 items-center">
         <SearchBox
           mobil={mobil}
           metin={metin}
@@ -84,23 +92,26 @@ export function BantArama({ adres, metin, dil, mobil = false, git = (a) => windo
           tumSonuc={{ metin: '', onClick: () => ara(sorgu) }}
           eylemler={[
             ...(sesVar ? [{ ad: metin['ds.sesle'] ?? '', onClick: sesle, simge: MIKROFON }] : []),
-            { ad: metin['ds.tara'] ?? '', onClick: () => setTara(true), simge: TARA },
+            { ad: metin['ds.tara'] ?? '', onClick: taraAc, simge: TARA },
           ]}
         />
       </div>
       <span role="status" className="sr-only">
         {uyari}
       </span>
-      {tara ? (
-        <ScanSheet
-          metin={metin}
-          onKapat={() => setTara(false)}
-          onBul={(kod) => {
-            setTara(false)
-            ara(kod)
-          }}
-        />
-      ) : null}
+      {taraKoku
+        ? createPortal(
+            <ScanSheet
+              metin={metin}
+              onKapat={taraKapat}
+              onBul={(kod) => {
+                taraKapat()
+                ara(kod)
+              }}
+            />,
+            taraKoku,
+          )
+        : null}
     </>
   )
 }

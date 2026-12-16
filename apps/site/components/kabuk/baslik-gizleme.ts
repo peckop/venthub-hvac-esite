@@ -24,7 +24,9 @@ export function useBaslikGizli(): BaslikGizleme {
       const st = window.scrollY
       const dip = document.documentElement.scrollHeight - st - window.innerHeight < 8
       const fark = st - son
-      if (dip || st < 80) setGizli(false)
+      // Başlıktan açılmış bir panel (Ürünler menüsü) varken başlık yerinde kalır; panel onunla birlikte kaçmasın.
+      const panelAcik = !!document.querySelector('[data-kabuk-baslik] [aria-expanded="true"]')
+      if (panelAcik || dip || st < 80) setGizli(false)
       else if (fark > 4) setGizli(true)
       else if (fark < -4) setGizli(false)
       else return
