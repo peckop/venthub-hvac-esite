@@ -237,6 +237,219 @@ describe('satış kipi (karar 412): site_settings', () => {
   })
 })
 
+/**
+ * INV-YENI-SITE-TAZELEME-11 (ALT-313 P3) · ürünler mega menüsü (`liste(menu)`) eşlemesi. Menü verisi sayfa listelerinden AYRI etiket
+ * taşır (`yukleyici.ts` `menuKategoriAgaciYukle`, `kategoriModelSayilariYukle`); hangi tablo olayının onu çektiği burada ölçülür.
+ * Beklenen alan listeleri Ürün'ün menü okuması ölçümünden elle yazılmıştır (eşlemedeki sabitlerden okunmaz): eşleme listesine alan
+ * eklenirse ya da çıkarılırsa aşağıdaki tablo kırmızı verir. Etiket metni `etiket.liste` kurucusundan bağımsız, ham dizeyle kurulur.
+ */
+describe('ürünler menüsü (liste(menu)): hangi olay menüyü çeker (ALT-313 P3)', () => {
+  const menuEtiketi = (kiraci: string, dil: 'tr' | 'en'): string => `vh:${kiraci}:${dil}:liste:menu`
+
+  /** Olayın menü etiketi sonucu: iki dilde de var, hiçbirinde yok ya da yalnız birinde (kırmızı: dil eksiği). */
+  function menuDurumu(o: WebhookOlayi, kiraci: string = KIRACI): 'var' | 'yok' | 'eksik' {
+    const e = etiketler(o)
+    const tr = e.includes(menuEtiketi(kiraci, 'tr'))
+    const en = e.includes(menuEtiketi(kiraci, 'en'))
+    if (tr && en) return 'var'
+    return !tr && !en ? 'yok' : 'eksik'
+  }
+
+  const BASKA_UUID = '11111111-1111-4111-8111-111111111111'
+
+  const kategori = (ek: Kayit = {}): Kayit => ({
+    id: randomUUID(), tenant_id: KIRACI, ust_id: randomUUID(), kod: 'konut', slug_tr: 'konut-fanlari', slug_en: 'residential-fans',
+    ad_tr: 'Konut Fanları', ad_en: 'Residential Fans', gorsel_yol: 'https://medya.venthub.com.tr/a.jpg', kademe: 2, sira: 1, durum: 'yayinda',
+    baslik: false, kisa_ad_tr: 'Konut', kisa_ad_en: 'Home', ikon: null, aciklama_tr: 'Açıklama', aciklama_en: 'Description', kart_kolonlari: ['debi'],
+    updated_at: '2026-12-16T10:00:00Z', ...ek,
+  })
+  const aile = (ek: Kayit = {}): Kayit => ({
+    id: randomUUID(), tenant_id: KIRACI, kod: 'vortice-lineo', slug_tr: 'vortice-lineo', slug_en: 'vortice-lineo-en', ad_tr: 'Lineo', ad_en: 'Lineo',
+    kategori_id: randomUUID(), marka_id: randomUUID(), ust_aile_id: randomUUID(), seri_kodu: 'LN', kapak_gorsel_yol: 'https://medya.venthub.com.tr/k.jpg',
+    sira: 1, durum: 'yayinda', aciklama_tr: 'Açıklama', updated_at: '2026-12-16T10:00:00Z', ...ek,
+  })
+  const modelSatiri = (ek: Kayit = {}): Kayit => model({
+    ad_tr: 'Lineo 100', ad_en: 'Lineo 100', model_kodu: 'LN-100', kisa_aciklama_tr: 'Kısa', ekstra: {}, hiz_profili: 'a', isi_egrisi: 'b',
+    kontrol: 'c', teknik: { debi_m3h: 180 }, updated_at: '2026-12-16T10:00:00Z', ...ek,
+  })
+
+  interface MenuTablosu {
+    tablo: string
+    taban: (ek?: Kayit) => Kayit
+    /** Menünün OKUDUĞU alan -> o alanın değişmiş değeri (UPDATE'te menü etiketi VAR). */
+    okunan: Readonly<Record<string, unknown>>
+    /** Menüde OKUNMAYAN alan -> değişmiş değer (UPDATE'te menü etiketi YOK). */
+    okunmayan: Readonly<Record<string, unknown>>
+  }
+
+  const TABLOLAR: readonly MenuTablosu[] = [
+    {
+      tablo: 'katalog_kategori',
+      taban: kategori,
+      okunan: {
+        id: BASKA_UUID, tenant_id: BASKA_KIRACI, ust_id: BASKA_UUID, kod: 'degisti-kod', slug_tr: 'yeni-konut-fanlari', slug_en: 'new-residential-fans',
+        ad_tr: 'Yeni Ad', ad_en: 'New Name', gorsel_yol: 'https://medya.venthub.com.tr/b.jpg', kademe: 3, sira: 9, durum: 'arsiv',
+      },
+      okunmayan: {
+        kisa_ad_tr: 'Yeni kısa', kisa_ad_en: 'New short', ikon: 'fan', aciklama_tr: 'Yeni açıklama', aciklama_en: 'New description',
+        kart_kolonlari: ['guc'], updated_at: '2026-12-17T10:00:00Z',
+      },
+    },
+    {
+      tablo: 'katalog_aile',
+      taban: aile,
+      okunan: { tenant_id: BASKA_KIRACI, kategori_id: BASKA_UUID, kapak_gorsel_yol: 'https://medya.venthub.com.tr/yeni.jpg', durum: 'arsiv' },
+      okunmayan: {
+        kod: 'degisti-kod', slug_tr: 'yeni-slug', slug_en: 'new-slug', ad_tr: 'Yeni ad', ad_en: 'New name', marka_id: BASKA_UUID, ust_aile_id: BASKA_UUID,
+        seri_kodu: 'XX', sira: 9, aciklama_tr: 'Yeni açıklama', updated_at: '2026-12-17T10:00:00Z',
+      },
+    },
+    {
+      tablo: 'katalog_model',
+      taban: modelSatiri,
+      okunan: { tenant_id: BASKA_KIRACI, aile_id: BASKA_UUID, durum: 'arsiv' },
+      okunmayan: {
+        teknik: { debi_m3h: 999 }, ad_tr: 'Yeni ad', ad_en: 'New name', sku: 'VRT-99999', slug_tr: 'yeni-slug', slug_en: 'new-slug', model_kodu: 'XX-1',
+        kdv_orani: 10, teklif_modu: true, kisa_aciklama_tr: 'Yeni kısa', ekstra: { a: 1 }, hiz_profili: 'x', isi_egrisi: 'y', kontrol: 'z',
+        updated_at: '2026-12-17T10:00:00Z',
+      },
+    },
+  ]
+
+  const OKUNAN_SATIRLARI = TABLOLAR.flatMap((t) => Object.keys(t.okunan).map((alan): [string, string] => [t.tablo, alan]))
+  const OKUNMAYAN_SATIRLARI = TABLOLAR.flatMap((t) => Object.keys(t.okunmayan).map((alan): [string, string] => [t.tablo, alan]))
+  const tabloBul = (tablo: string): MenuTablosu => {
+    const bulunan = TABLOLAR.find((t) => t.tablo === tablo)
+    if (bulunan === undefined) throw new Error(`menü tablosu yok: ${tablo}`)
+    return bulunan
+  }
+
+  it('beklenen alan listeleri tam: kategori 11 (+kiracı), seri 3 (+kiracı), model 2 (+kiracı) alan; tablo × alan satırları boş değil', () => {
+    expect(Object.keys(tabloBul('katalog_kategori').okunan).sort()).toEqual(
+      ['ad_en', 'ad_tr', 'durum', 'gorsel_yol', 'id', 'kademe', 'kod', 'sira', 'slug_en', 'slug_tr', 'tenant_id', 'ust_id'],
+    )
+    expect(Object.keys(tabloBul('katalog_aile').okunan).sort()).toEqual(['durum', 'kapak_gorsel_yol', 'kategori_id', 'tenant_id'])
+    expect(Object.keys(tabloBul('katalog_model').okunan).sort()).toEqual(['aile_id', 'durum', 'tenant_id'])
+    expect(OKUNAN_SATIRLARI.length).toBe(19)
+    expect(OKUNMAYAN_SATIRLARI.length).toBeGreaterThan(20)
+  })
+
+  it('menü etiketi ham biçimde `vh:<kiracı>:<dil>:liste:menu`dur ve etiket kurucusu ile çözümü aynıdır (okuyan taraf aynı etiketi taşır)', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      expect(etiket.liste(KIRACI, dil, 'menu')).toBe(menuEtiketi(KIRACI, dil))
+      expect(etiketCoz(menuEtiketi(KIRACI, dil))).toEqual({ kiraciId: KIRACI, dil, alan: 'liste', kimlik: 'menu' })
+    }
+  })
+
+  it.each(OKUNAN_SATIRLARI)('%s: menünün okuduğu alan (%s) değişince liste(menu) tr+en VAR', (tablo, alan) => {
+    const t = tabloBul(tablo)
+    const eski = t.taban()
+    const yeni = { ...eski, [alan]: t.okunan[alan] }
+    expect(eski[alan], `${tablo}.${alan}: taban ve değişmiş değer farklı olmalı`).not.toEqual(yeni[alan])
+    expect(menuDurumu(olay(tablo, 'UPDATE', yeni, eski))).toBe('var')
+  })
+
+  it.each(OKUNMAYAN_SATIRLARI)('%s: menüde okunmayan alan (%s) değişince liste(menu) YOK (olay yine kendi sayfa/liste etiketlerini çeker)', (tablo, alan) => {
+    const t = tabloBul(tablo)
+    const eski = t.taban()
+    const yeni = { ...eski, [alan]: t.okunmayan[alan] }
+    expect(eski[alan], `${tablo}.${alan}: taban ve değişmiş değer farklı olmalı`).not.toEqual(yeni[alan])
+    const o = olay(tablo, 'UPDATE', yeni, eski)
+    expect(menuDurumu(o)).toBe('yok')
+    // Negatif kolun ayırt edici olduğunun kanıtı: olay tazele sonucu verir ve başka etiketler üretir (boş küme "yok"u sahte yeşil yapmaz).
+    expect(etiketler(o).length).toBeGreaterThan(0)
+  })
+
+  it.each(TABLOLAR.map((t) => [t.tablo] as [string]))('%s: hiçbir alanı değişmeyen UPDATE menüyü çekmez', (tablo) => {
+    const eski = tabloBul(tablo).taban()
+    expect(menuDurumu(olay(tablo, 'UPDATE', { ...eski }, eski))).toBe('yok')
+  })
+
+  it.each(TABLOLAR.map((t) => [t.tablo] as [string]))('%s: INSERT ve DELETE liste(menu) tr+en çeker (satır menüye girer ya da menüden çıkar)', (tablo) => {
+    const satir = tabloBul(tablo).taban()
+    expect(menuDurumu(olay(tablo, 'INSERT', satir))).toBe('var')
+    expect(menuDurumu(olay(tablo, 'DELETE', null, satir))).toBe('var')
+  })
+
+  it.each(TABLOLAR.map((t) => [t.tablo] as [string]))('%s: UPDATE\'te old_record yoksa karşılaştırılamaz, güvenli taraf: liste(menu) VAR', (tablo) => {
+    expect(menuDurumu(olay(tablo, 'UPDATE', tabloBul(tablo).taban(), null))).toBe('var')
+  })
+
+  it('katalog_kategori_aile_baglanti menüde okunmaz: hiçbir olay (INSERT, UPDATE, DELETE, durum değişimi) menü üretmez; kendi liste etiketlerini çekmeye devam eder', () => {
+    const baglanti = { id: randomUUID(), tenant_id: KIRACI, aile_id: randomUUID(), kategori_id: randomUUID(), sira: 1, durum: 'yayinda' }
+    const degisen = { ...baglanti, kategori_id: BASKA_UUID, durum: 'arsiv' }
+    for (const o of [
+      olay('katalog_kategori_aile_baglanti', 'INSERT', baglanti),
+      olay('katalog_kategori_aile_baglanti', 'UPDATE', degisen, baglanti),
+      olay('katalog_kategori_aile_baglanti', 'DELETE', null, baglanti),
+      olay('katalog_kategori_aile_baglanti', 'UPDATE', baglanti, null),
+    ]) {
+      expect(menuDurumu(o)).toBe('yok')
+      expect(etiketler(o)).toEqual(expect.arrayContaining([etiket.liste(KIRACI, 'tr', 'kategori'), etiket.liste(KIRACI, 'tr', 'aile')]))
+    }
+  })
+
+  it('menüyü YALNIZ katalog_kategori, katalog_aile ve katalog_model çeker: eşlemedeki başka hiçbir tablonun INSERT olayı liste(menu) üretmez', () => {
+    const baz: Kayit = {
+      id: randomUUID(), tenant_id: KIRACI, durum: 'yayinda', sku: 'VRT-1', kod: 'k', slug_tr: 'a', slug_en: 'a', slug: 'a',
+      adres_tr: '/tr/uygulama-alanlari/a', adres_en: '/en/applications/a', model_id: randomUUID(), kategori_id: randomUUID(), key: 'satis_kipi',
+    }
+    const menuyuCekenler = ESLEME_TABLOLARI.filter((tablo) => menuDurumu(olay(tablo, 'INSERT', baz)) !== 'yok')
+    expect(menuyuCekenler.sort()).toEqual(['katalog_aile', 'katalog_kategori', 'katalog_model'])
+  })
+
+  it('menü etiketi sayfa ve liste etiketlerinin YERİNE geçmez, onlara EK gelir; her dilde tek (tekrar yok)', () => {
+    const eski = modelSatiri()
+    const tasindi = { ...eski, aile_id: BASKA_UUID }
+    const e = etiketler(olay('katalog_model', 'UPDATE', tasindi, eski))
+    expect(e).toContain(etiket.liste(KIRACI, 'tr', 'urun'))
+    expect(e).toContain(etiket.sayfa(KIRACI, 'tr', '/tr/urunler/lineo-100-quiet-p-vrt-17160'))
+    for (const dil of ['tr', 'en'] as const) expect(e.filter((x) => x === menuEtiketi(KIRACI, dil))).toHaveLength(1)
+  })
+
+  describe('profil: olayın profilidir (yayın durumu anlik, ad/kapak/taşıma max)', () => {
+    const profilOlay = (tablo: string, alan: string): string | undefined => {
+      const t = tabloBul(tablo)
+      const eski = t.taban()
+      return profil(olay(tablo, 'UPDATE', { ...eski, [alan]: t.okunan[alan] }, eski), menuEtiketi(KIRACI, 'tr'))
+    }
+
+    it('yayın durumu değişimi (üç tablo) ve INSERT/DELETE menü etiketini anlik çeker', () => {
+      for (const tablo of ['katalog_kategori', 'katalog_aile', 'katalog_model']) {
+        expect(profilOlay(tablo, 'durum'), tablo).toBe('anlik')
+        const satir = tabloBul(tablo).taban()
+        expect(profil(olay(tablo, 'INSERT', satir), menuEtiketi(KIRACI, 'tr')), `${tablo} INSERT`).toBe('anlik')
+        expect(profil(olay(tablo, 'DELETE', null, satir), menuEtiketi(KIRACI, 'tr')), `${tablo} DELETE`).toBe('anlik')
+      }
+    })
+
+    it('ad, kapak ve taşıma değişimi menü etiketini max çeker (bayat sunup arkada tazeler)', () => {
+      expect(profilOlay('katalog_kategori', 'ad_tr')).toBe('max')
+      expect(profilOlay('katalog_aile', 'kapak_gorsel_yol')).toBe('max')
+      expect(profilOlay('katalog_aile', 'kategori_id')).toBe('max')
+      expect(profilOlay('katalog_model', 'aile_id')).toBe('max')
+    })
+  })
+
+  describe('kiracı (kural 12)', () => {
+    it('menü etiketi olayın kiracısına aittir; iki kiracının INSERT\'i ayrık menü etiketi üretir', () => {
+      const a = etiketler(olay('katalog_model', 'INSERT', modelSatiri({ tenant_id: KIRACI })))
+      const b = etiketler(olay('katalog_model', 'INSERT', modelSatiri({ tenant_id: BASKA_KIRACI })))
+      expect(a).toContain(menuEtiketi(KIRACI, 'tr'))
+      expect(a).not.toContain(menuEtiketi(BASKA_KIRACI, 'tr'))
+      expect(b).toContain(menuEtiketi(BASKA_KIRACI, 'en'))
+      expect(b).not.toContain(menuEtiketi(KIRACI, 'en'))
+    })
+
+    it.each(TABLOLAR.map((t) => [t.tablo] as [string]))('%s: satır kiracı değiştirirse iki kiracının menüsü de tazelenir', (tablo) => {
+      const eski = tabloBul(tablo).taban({ tenant_id: BASKA_KIRACI })
+      const o = olay(tablo, 'UPDATE', { ...eski, tenant_id: KIRACI }, eski)
+      expect(menuDurumu(o, KIRACI)).toBe('var')
+      expect(menuDurumu(o, BASKA_KIRACI)).toBe('var')
+    })
+  })
+})
+
 describe('kiracı izolasyonu (kural 12)', () => {
   it('iki kiracının aynı olayı ayrık etiket kümesi üretir', () => {
     const a = etiketler(olay('katalog_model', 'INSERT', model({ tenant_id: KIRACI })))
@@ -250,8 +463,15 @@ describe('kiracı izolasyonu (kural 12)', () => {
   it('her etiket iki dilde de üretilir ve dili taşır', () => {
     const karar = tazele(olay('katalog_model', 'INSERT', model()))
     for (const alan of ['liste', 'sitemap', 'fiyat'] as const) {
-      const diller = karar.etiketler.filter((e) => e.alan === alan).map((e) => etiketCoz(e.etiket)?.dil).sort()
-      expect(diller).toEqual(['en', 'tr'])
+      // Bir alan birden çok etiket taşıyabilir (`liste`: urun ve menu): her ayrı kimlik iki dilde bulunur.
+      const kimlikDilleri = new Map<string, Array<string | undefined>>()
+      for (const e of karar.etiketler.filter((x) => x.alan === alan)) {
+        const parca = etiketCoz(e.etiket)
+        const kimlik = parca?.kimlik ?? ''
+        kimlikDilleri.set(kimlik, [...(kimlikDilleri.get(kimlik) ?? []), parca?.dil])
+      }
+      expect(kimlikDilleri.size, alan).toBeGreaterThan(0)
+      for (const [kimlik, diller] of kimlikDilleri) expect(diller.sort(), `${alan}:${kimlik}`).toEqual(['en', 'tr'])
     }
   })
 

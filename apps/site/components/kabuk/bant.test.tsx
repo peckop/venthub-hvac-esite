@@ -85,7 +85,9 @@ describe('bant: gerçek vitrin düzeni (masaüstü)', () => {
     const { container } = render(await duzen(dil))
     const hrefler = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
     expect(hrefler.length).toBeGreaterThan(10)
-    expect(hrefler.filter((h) => h !== '#icerik' && h !== `/${dil}` && !h.startsWith(`/${dil}/`))).toEqual([])
+    // Alt bilgideki TR/EN, öteki dilin ana sayfasına gider (FullMenu ile aynı davranış).
+    const oteki = dil === 'tr' ? '/en' : '/tr'
+    expect(hrefler.filter((h) => h !== '#icerik' && h !== `/${dil}` && h !== oteki && !h.startsWith(`/${dil}/`))).toEqual([])
     expect(container.textContent).not.toContain(sozluk(dil)['f.nasil'])
   })
 
@@ -163,20 +165,29 @@ describe('bant: telefon', () => {
     ekran(true)
     window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }))
     render(await duzen('tr'))
-    expect(screen.queryByRole('region', { name: sozluk('tr')['t.cerez-tercihleri'] })).toBeNull()
+    expect(screen.queryByRole('region', { name: sozluk('tr')['cerez.baslik'] })).toBeNull()
     const menu = await menuyuAc()
     fireEvent.click(menu.getByText(sozluk('tr')['f.cerezTercih']))
-    const bolge = screen.getByRole('region', { name: sozluk('tr')['t.cerez-tercihleri'] })
+    const bolge = screen.getByRole('region', { name: sozluk('tr')['cerez.baslik'] })
     expect(document.activeElement).toBe(bolge)
   })
 
-  it('logo dosyası yokken başlıkta marka adı ana sayfaya bağlanır; arama kutusu çizilmez', async () => {
+  it('başlıkta açık zemin logosu, alt bilgide koyu zemin logosu ana sayfaya bağlanır; arama kutusu çizilmez', async () => {
+    const { logoAcik, logoKoyu } = bantAyariDilden('en')
+    expect(logoAcik).toBeTruthy()
+    expect(logoKoyu).toBeTruthy()
+    expect(logoKoyu).not.toBe(logoAcik)
     for (const mobil of [true, false]) {
       ekran(mobil)
       render(await duzen('en'))
       const baslik = screen.getByRole('banner')
-      const marka = within(baslik).getByRole('link', { name: /^VentHub/ })
-      expect(marka.getAttribute('href')).toBe('/en')
+      const logo = within(baslik).getByRole('img', { name: 'VentHub' })
+      expect(logo.getAttribute('src')).toBe(logoAcik)
+      expect(logo.closest('a')?.getAttribute('href')).toBe('/en')
+      // Prototip ölçüsü: dosya 146x40; başlıkta masaüstü 32 (117x32), telefon 24 (88x24) yükseklik, en orantılı.
+      expect(logo.style.height).toBe(mobil ? '24px' : '32px')
+      expect(logo.style.width).toBe('auto')
+      expect(document.querySelector(`footer img[src="${logoKoyu}"]`)).toBeTruthy()
       expect(baslik.querySelector('input')).toBeNull()
       cleanup()
     }
@@ -271,7 +282,7 @@ describe('çerez bandı', () => {
   const bandi = (dil: 'tr' | 'en' = 'tr') => <CerezBandi metin={cerezMetniDilden(dil)} politikaHref={`/${dil}/yasal/cerez`} />
   const T = (dil: 'tr' | 'en', anahtar: string) => (sozluk(dil) as Readonly<Record<string, string>>)[anahtar] ?? ''
   const kayit = () => kayitCoz(window.localStorage.getItem(CEREZ_DEPO_ANAHTARI))
-  const bant = (dil: 'tr' | 'en' = 'tr') => screen.queryByRole('region', { name: T(dil, 't.cerez-tercihleri') })
+  const bant = (dil: 'tr' | 'en' = 'tr') => screen.queryByRole('region', { name: T(dil, 'cerez.baslik') })
   const bas = (ad: string) => fireEvent.click(screen.getByRole('button', { name: ad }))
 
   it('sunucu çıktısında bant yoktur', () => {
@@ -282,15 +293,18 @@ describe('çerez bandı', () => {
     const { container } = render(bandi(dil))
     expect(bant(dil)).toBeTruthy()
     expect(document.activeElement).toBe(document.body)
-    const reddet = screen.getByRole('button', { name: T(dil, 'bb.reddet') })
-    const kabul = screen.getByRole('button', { name: T(dil, 'ge.kabul') })
+    const reddet = screen.getByRole('button', { name: T(dil, 'cerez.tumunu-reddet') })
+    const kabul = screen.getByRole('button', { name: T(dil, 't.tumunu-kabul-et') })
+    // Prototip kartı: başlık, AYNEN metin ve politika bağlantısı.
+    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cerez.baslik'))).toBeTruthy()
+    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cerez.bant'))).toBeTruthy()
     expect(reddet.getAttribute('style')).toBe(kabul.getAttribute('style'))
     expect((await axe(container)).violations).toEqual([])
   })
 
-  it('"Reddet" ikisini de kapalı kaydeder ve bandı kapatır; yeniden bağlanınca görünmez', () => {
+  it('"Tümünü reddet" ikisini de kapalı kaydeder ve bandı kapatır; yeniden bağlanınca görünmez', () => {
     render(bandi())
-    bas('Reddet')
+    bas('Tümünü reddet')
     expect(kayit()).toEqual({ analitik: false, pazarlama: false })
     expect(bant()).toBeNull()
     cleanup()
@@ -298,12 +312,12 @@ describe('çerez bandı', () => {
     expect(bant()).toBeNull()
   })
 
-  it('"Kabul et" ikisini de açık kaydeder; hiçbir istek ya da betik eklenmez', () => {
+  it('"Tümünü kabul et" ikisini de açık kaydeder; hiçbir istek ya da betik eklenmez', () => {
     const istek = vi.fn()
     vi.stubGlobal('fetch', istek)
     const betik = document.scripts.length
     render(bandi())
-    bas('Kabul et')
+    bas('Tümünü kabul et')
     expect(kayit()).toEqual({ analitik: true, pazarlama: true })
     expect(istek).not.toHaveBeenCalled()
     expect(document.scripts.length).toBe(betik)
@@ -341,7 +355,7 @@ describe('çerez bandı', () => {
 
   it('"Çerez tercihleri" bandı yeniden açar; pencere kayıtlı seçimle gelir', () => {
     render(bandi())
-    bas('Kabul et')
+    bas('Tümünü kabul et')
     act(() => cerezBandiniAc())
     expect(bant()).toBeTruthy()
     bas('Tercihleri yönet')
@@ -386,7 +400,7 @@ describe('çerez bandı', () => {
     })
     render(bandi())
     expect(bant()).toBeTruthy()
-    bas('Reddet')
+    bas('Tümünü reddet')
     expect(bant()).toBeNull()
   })
 })

@@ -4,7 +4,7 @@ import type { MegaMenuGrup } from '../ds/shell/MegaMenu'
  * Vitrin bandının VARSAYILAN menüsü (TSR-105 Dalga 1): prototipin (katalog.js kabuk + SiteHaritasi `bolumler`) sırası ve
  * adları, SÖZLÜK ANAHTARLARIYLA. Burada düz Türkçe yoktur; her ad bir sözlük anahtarıdır, çevirisi sunucuda
  * `bantMetniDilden` (dilden-metin.ts) ile alınıp `bant.metin` olarak verilir. Bu modül i18n'e DOKUNMAZ: istemci
- * bileşenleri de içe alır (sozluk-sizma kapısı). Menü verisi (ürün grupları) Dalga 2'de bağlanır. Adresler
+ * bileşenleri de içe alır (sozluk-sizma kapısı). Ürün grupları `vitrinAyariParametreden` ile bağlanır. Adresler
  * `bant.adresler` ile kimliğe göre verilir (rota tablosundan, `dilden-metin.ts`); adresi olmayan kimlik ÇİZİLMEZ (ölü
  * bağlantı yok, adres uydurulmaz: karar 118).
  *
@@ -33,6 +33,7 @@ export type BantKimligi =
   | 'teklif'
   /** Arama sayfası (`?q=`). Verilmezse başlıkta arama çizilmez. */
   | 'arama'
+  | 'site-haritasi'
 
 export interface BantBaglantisi {
   kimlik: BantKimligi
@@ -90,6 +91,7 @@ export const ALT_SUTUNLAR: readonly BantSutunu[] = [
     baglantilar: [
       { kimlik: 'hakkimizda', anahtar: 'f.hak' },
       { kimlik: 'iletisim', anahtar: 'f.iletisim' },
+      { kimlik: 'site-haritasi', anahtar: 'f.harita' },
     ],
   },
 ]
@@ -125,6 +127,7 @@ const DS_ANAHTARLARI = [
   'ds.arama-ph', 'ds.arama-ph-kisa', 'ds.sesle', 'ds.sesle-izin', 'ds.sesle-duyulmadi', 'ds.sesle-yok',
   'ds.tara', 'ds.tara-bul', 'ds.tara-elle', 'ds.tara-foto', 'ds.tara-foto-yok', 'ds.tara-not', 'ds.tara-yok',
   'ds.kisa-kodla-ara', 'ds.mega-kod-alt', 'ds.kisa-uygun-urun', 'ds.mega-hesap-alt', 'ds.kisa-alanlar', 'ds.mega-alan-alt',
+  'f.aciklamaS', 'f.aciklamaT', 'f.iletisim', 'ss.basa-don',
   'js.ÜRÜN GRUPLARI','js.MENÜ', 'js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
 ] as const
 
@@ -152,9 +155,9 @@ export interface BantAyari {
   logoIsaret?: string
   /** Simge dosyalarının kök yolu (`ui/...` eklenir). Verilmezse ikinci kat simgesiz çizilir. */
   ikonKok?: string
-  /** Ürün grupları (Dalga 2 verisi). Boşsa "Ürünler ⌄" yerine "Ürünler" düz bağlantısı çizilir (MegaMenu). */
+  /** Ürün grupları (`menuGruplariYukle`). Boşsa "Ürünler ⌄" yerine "Ürünler" düz bağlantısı çizilir (MegaMenu). */
   urunGruplari?: MegaMenuGrup[]
-  iletisim?: { tel?: string; whatsapp?: string }
+  iletisim?: { tel?: string; whatsapp?: string; eposta?: string }
   kip?: 'teklif' | 'satis'
   sayac?: number
   /** Alt bilgide ve mobil menüde "Çerez tercihleri" tetikleyicisi (sayfada `CerezBandi` varsa). */

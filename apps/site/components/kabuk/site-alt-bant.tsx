@@ -1,54 +1,148 @@
 import type { ReactNode } from 'react'
+import { BasaDon } from '../ds/shell/BasaDon'
 import { ShellBand } from '../ds/shell/ShellBand'
 import { ALT_SUTUNLAR, YASAL, bantAdresi, bantBaglantilari, bantMetni, type BantAyari, type BantBaglantisi } from './bant-menu'
-import { CerezTetik } from './cerez-tetik'
+import { CerezTetik, type CerezTetikGorunumu } from './cerez-tetik'
 
-const BAGLANTI = 'flex min-h-hedef items-center text-body-small text-text-on-dark-muted no-underline hover:text-text-on-dark'
+/** Görünen satır 32 px (prototip); basma alanı görünmez katmanla 44 px (`vurus`). */
+const MASAUSTU_BAGLANTI = 'relative flex min-h-bosluk-32 items-center text-text-on-dark-muted no-underline hover:text-text-on-dark'
+const TELEFON_BAGLANTI = 'inline-flex min-h-hedef items-center text-text-on-dark underline underline-offset-4'
+const vurus = <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-hedef -translate-y-1/2" />
+
+/** Telefonda alt bilgi yuvarlak karttır (prototip); alt boşluk sabit sekme çubuğunun payıdır. */
+const TELEFON_KART = 'mx-bosluk-16 mb-bosluk-96 mt-bosluk-32 rounded-kart md:m-0 md:rounded-none'
+
+/** Marka adı (özel ad, çevrilmez): logo dosyası verilmediğinde yazıyla. */
+const MARKA = 'VentHub'
 
 /**
- * Vitrin alt bilgisi: DS `ShellBand rol="footer"` içine prototip sütunları (sunucu bileşeni). Telefonda çizilmez
- * (prototip: yasal ve yardım bağlantıları tam ekran menüdedir); gizleme CSS ile, sunucu çıktısı tektir.
- * `icerik` verilirse sütunların yerine geçer (`SiteShell altBilgi`). Adresi olmayan bağlantı ve boş sütun çizilmez.
+ * Vitrin alt bilgisi: DS `ShellBand rol="footer"` içinde iki yerleşim (sunucu bileşeni; seçimi CSS yapar, sunucu çıktısı
+ * tektir). Telefon (prototip): marka adı, iletişim (yalnız veri varsa), yasal bağlantılar + "Çerez tercihleri", ©.
+ * Masaüstü: marka sütunu (logo, tanıtım, TR/EN) + dört sütun, altta yasal satır. `icerik` verilirse ikisinin yerine geçer
+ * (`SiteShell altBilgi`). Adresi olmayan bağlantı ve boş sütun çizilmez. Masaüstünde "Başa dön" düğmesi de buradadır.
  */
 export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: ReactNode; dil?: ReactNode }) {
   const m = (anahtar: string) => bantMetni(bant, anahtar)
-  const baglantilar = (liste: readonly BantBaglantisi[]) =>
+  const anasayfa = bantAdresi(bant, 'anasayfa')
+  const yasal = bantBaglantilari(bant, YASAL)
+  const tel = bant.iletisim?.tel
+  const eposta = bant.iletisim?.eposta
+  const whatsapp = bant.iletisim?.whatsapp
+  const iletisim = [
+    ...(tel ? [{ ad: tel, href: `tel:${tel.replace(/\s/g, '')}`, yeni: false }] : []),
+    ...(eposta ? [{ ad: eposta, href: `mailto:${eposta}`, yeni: false }] : []),
+    ...(whatsapp ? [{ ad: 'WhatsApp', href: `https://wa.me/${whatsapp}`, yeni: true }] : []),
+  ]
+  const cerez = (gorunum: CerezTetikGorunumu) =>
+    bant.cerezTercihi ? (
+      <li className="flex">
+        <CerezTetik ad={m('f.cerezTercih')} gorunum={gorunum} />
+      </li>
+    ) : null
+  const sutun = (liste: readonly BantBaglantisi[]) =>
     bantBaglantilari(bant, liste).map((b) => (
       <li key={b.kimlik}>
-        <a href={b.href} className={BAGLANTI}>
+        <a href={b.href} className={MASAUSTU_BAGLANTI}>
+          {vurus}
           {/* "Tüm ürün ağacı →" alt bilgide oksuz yazılır (prototip). */}
           {b.ad.replace(/\s*→\s*$/, '')}
         </a>
       </li>
     ))
+  const marka = bant.logoKoyu ? (
+    <img src={bant.logoKoyu} alt={MARKA} width={102} height={28} />
+  ) : (
+    <span className="font-baslik text-body font-semibold text-text-on-dark">{MARKA}</span>
+  )
+
   return (
-    <div className="hidden md:block">
-      <ShellBand rol="footer" logoSrc={bant.logoKoyu} logoHref={bantAdresi(bant, 'anasayfa')}>
-        {icerik ?? (
+    <>
+      {/* 0, `undefined` değil: sunucudan istemci bileşenine geçerken `undefined` anahtar düşüyor ve dolgu iki kez uygulanıyor. */}
+      <ShellBand rol="footer" style={{ padding: 0 }} className={TELEFON_KART}>
+        {icerik ? (
+          <div className="px-bosluk-16 py-bosluk-20 md:px-page md:py-bosluk-34">{icerik}</div>
+        ) : (
           <>
-            <div className="grid grid-cols-4 gap-card">
-              {ALT_SUTUNLAR.filter((s) => bantBaglantilari(bant, s.baglantilar).length > 0).map((s) => (
-                <div key={s.baslik}>
-                  <p className="font-baslik text-body text-text-on-dark">{m(s.baslik)}</p>
-                  <ul>{baglantilar(s.baglantilar)}</ul>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-grid border-t border-border-hairline pt-stack">
-              <ul className="flex flex-wrap items-center gap-grid">
-                {baglantilar(YASAL)}
-                {bant.cerezTercihi ? (
-                  <li>
-                    <CerezTetik ad={m('f.cerezTercih')} />
+            <div data-alt="telefon" className="flex flex-col gap-bosluk-12 px-bosluk-16 py-bosluk-20 md:hidden">
+              <p className="font-baslik text-body font-semibold">{MARKA}</p>
+              {iletisim.length > 0 ? (
+                <nav aria-label={m('f.iletisim')}>
+                  <ul className="flex flex-wrap gap-x-bosluk-16">
+                    {iletisim.map((b) => (
+                      <li key={b.href}>
+                        <a href={b.href} className={TELEFON_BAGLANTI} {...(b.yeni ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                          {b.ad}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              ) : null}
+              {/* `nav` değil adlı liste: tam ekran menüde de "Yasal" gezinmesi var (landmark adı tekrar etmesin). */}
+              <ul aria-label={m('ds.yasal')} className="flex flex-wrap gap-x-bosluk-16">
+                {yasal.map((b) => (
+                  <li key={b.kimlik}>
+                    <a href={b.href} className={TELEFON_BAGLANTI}>
+                      {b.ad}
+                    </a>
                   </li>
-                ) : null}
+                ))}
+                {cerez('telefon')}
               </ul>
-              {dil}
-              <span className="text-caption text-text-on-dark-muted">{m('f.telif')}</span>
+              <p className="text-text-on-dark-muted">{m('f.telif')}</p>
+            </div>
+            <div data-alt="masaustu" className="hidden md:block">
+              <div className="mx-auto flex w-full max-w-icerik flex-col gap-bosluk-24 px-page py-bosluk-34">
+                {/* Marka sütunu dört bağlantı sütunundan 1,4 kat geniştir (prototip 307 / 219). */}
+                <div className="grid gap-bosluk-40" style={{ gridTemplateColumns: '1.4fr repeat(4, minmax(0, 1fr))' }}>
+                  <div className="flex flex-col items-start gap-bosluk-12">
+                    {anasayfa ? (
+                      <a href={anasayfa} className="relative flex items-center text-text-on-dark no-underline">
+                        {vurus}
+                        {marka}
+                      </a>
+                    ) : (
+                      marka
+                    )}
+                    <p className="text-text-on-dark-muted">{m(bant.kip === 'satis' ? 'f.aciklamaS' : 'f.aciklamaT')}</p>
+                    {dil ?? (
+                      <div role="group" aria-label={m('js.Dil')} className="flex gap-bosluk-4">
+                        {(['TR', 'EN'] as const).map((d) => (
+                          <a
+                            key={d}
+                            href={`/${d.toLowerCase()}`}
+                            lang={d.toLowerCase()}
+                            aria-current={d === bant.dil ? 'true' : undefined}
+                            className={`inline-flex min-h-hedef min-w-hedef items-center justify-center font-semibold no-underline ${d === bant.dil ? 'text-text-on-dark' : 'text-text-on-dark-muted'}`}
+                          >
+                            {d}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {ALT_SUTUNLAR.filter((s) => bantBaglantilari(bant, s.baglantilar).length > 0).map((s) => (
+                    <div key={s.baslik} className="flex flex-col gap-bosluk-2">
+                      <p className="font-semibold text-text-on-dark">{m(s.baslik)}</p>
+                      <ul className="flex flex-col gap-bosluk-2">{sutun(s.baglantilar)}</ul>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-grid border-t border-border-hairline pt-bosluk-14 text-caption">
+                  <ul className="flex flex-wrap items-center gap-x-bosluk-20">
+                    {sutun(YASAL)}
+                    {cerez('masaustu')}
+                  </ul>
+                  <span className="text-text-on-dark-muted">{m('f.telif')}</span>
+                </div>
+              </div>
             </div>
           </>
         )}
       </ShellBand>
-    </div>
+      <div className="hidden md:block">
+        <BasaDon metin={bant.metin} />
+      </div>
+    </>
   )
 }

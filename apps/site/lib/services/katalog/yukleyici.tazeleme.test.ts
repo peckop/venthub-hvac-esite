@@ -104,15 +104,27 @@ afterEach(() => {
 
 const ikiDil = (uret: (dil: Dil) => string[]): string[] => DILLER.flatMap(uret)
 
+/** Menü verisinin TEK etiketi (her iki dil): kabuk her sayfada çizildiği için menü, bir sayfa listesinin etiketini taşımaz. */
+const MENU_ETIKETLERI = ikiDil((d) => [etiket.liste(K, d, 'menu')])
+
 interface Yukleyici {
   ad: string
   cagir(): Promise<unknown>
   /** Yükleyicinin taşıması gereken etiketlerin TAMAMI (elle yazılmış beklenti). */
   etiketler: string[]
-  /** Yükleyicinin okuduğu her tablo ve o tablonun bu okumayla ilgili satırı (webhook kaydı olarak). */
-  olaylar: ReadonlyArray<{ tablo: string; kayit: SatirVerisi }>
+  /**
+   * Yükleyicinin okuduğu her tablo ve o tablonun bu okumayla ilgili satırı (webhook kaydı olarak). `eskiFark`: UPDATE olayında ESKİ satıra
+   * uygulanan fark, yani yükleyicinin OKUDUĞU bir alanın gerçekten değiştiği güncelleme. Menü eşlemesi koşulludur (esleme.ts kural 6: alanı
+   * değişmeyen UPDATE menüyü çekmez); verilmezse eski satır yenisiyle aynıdır ve etiketi koşulsuz çeken tablolar (liste, sayfa) için yeter.
+   */
+  olaylar: ReadonlyArray<{ tablo: string; kayit: SatirVerisi; eskiFark?: SatirVerisi }>
   /** Etiketlerin kapsaması gereken diller. */
   diller: readonly Dil[]
+  /**
+   * Tablo -> etiket eşlemesi (`esleme.ts`) bu yükleyicinin etiketini henüz çekmiyorsa kartın adı. C testi o zaman "olay etiketi çeker" yerine
+   * TERSİNİ ölçer (çekmiyor); eşleme kurulunca test "listeden çıkar" diye kırmızı olur (`bekleme.ts` ile aynı kalıp: liste bayatlamaz).
+   */
+  eslemeBekleyen?: string
 }
 
 const YUKLEYICILER: Yukleyici[] = [
@@ -201,6 +213,30 @@ const YUKLEYICILER: Yukleyici[] = [
     cagir: () => yukleyici.kategoriSerileriYukle(uuid(1)),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile')]),
     olaylar: [{ tablo: 'katalog_aile', kayit: AILE }],
+    diller: DILLER,
+  },
+  {
+    // URN-213: mega menü sayıları ve seri kapakları. Seri (katalog_aile: kategori, kapak) VE gömülü model sayımı (katalog_model) tek sorguda.
+    // Etiket YALNIZ `liste(menu)`: kabuk her sayfada çizilir, `liste(urun)` taşırsa tek bir model yazımı bütün siteyi bayatlatırdı.
+    // Gömülü okunan tablo ayrı `from` değildir; C testi gömülü tabloları da okunan sayar (cagrilar[].gomulu).
+    ad: 'kategoriModelSayilariYukle',
+    cagir: () => yukleyici.kategoriModelSayilariYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'menu')]),
+    // Menünün okuduğu alanlar: seri başka kategoriye taşındı (`kategori_id`), model başka seriye taşındı (`aile_id`).
+    olaylar: [
+      { tablo: 'katalog_aile', kayit: AILE, eskiFark: { kategori_id: uuid(80) } },
+      { tablo: 'katalog_model', kayit: MODEL, eskiFark: { aile_id: uuid(81) } },
+    ],
+    diller: DILLER,
+  },
+  {
+    // URN-213: menünün kategori ağacı. Sayfaların ağacından (`kategoriAgaciYukle`, `liste(kategori)`) AYRI okumadır (ayrı önbellek girdisi, ayrı etiket), veri
+    // aynı servisten gelir (`kategoriAgaci`). Menü etiketi yalnız `liste(menu)`.
+    ad: 'menuKategoriAgaciYukle',
+    cagir: () => yukleyici.menuKategoriAgaciYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'menu')]),
+    // Menünün okuduğu alan: kategori adı (UPDATE'te eski ad farklıdır).
+    olaylar: [{ tablo: 'katalog_kategori', kayit: KATEGORI, eskiFark: { ad_tr: 'Eski ad' } }],
     diller: DILLER,
   },
   {
@@ -353,26 +389,59 @@ describe('B. etiketler: kiracı, dil, alan ve kimlik (kural 12)', () => {
     expect(ham).toContain(diller.join('+'))
   })
 
+  it.each(['menuKategoriAgaciYukle', 'kategoriModelSayilariYukle'] as const)(
+    'menü yükleyicisi %s: etiket TAM OLARAK liste(menu) (tr ve en); liste(urun), liste(aile), liste(kategori) yok (URN-213)',
+    async (ad) => {
+      await yukleyici[ad]()
+      const etiketler = depo.yazimlar[0]?.etiketler ?? []
+      expect(sirali(etiketler)).toEqual(sirali(MENU_ETIKETLERI))
+      for (const dil of DILLER) {
+        for (const tur of ['urun', 'aile', 'kategori'] as const) expect(etiketler, `${dil} ${tur}`).not.toContain(etiket.liste(K, dil, tur))
+      }
+    },
+  )
+
+  it('sayfaların kategori ağacı menü etiketini taşımaz, menünün ağacı da sayfa etiketini (iki ayrı önbellek girdisi, tek veri kaynağı)', async () => {
+    await yukleyici.kategoriAgaciYukle()
+    await yukleyici.menuKategoriAgaciYukle()
+    expect(depo.yazimlar).toHaveLength(2)
+    const [sayfa, menu] = depo.yazimlar.map((y) => sirali(y.etiketler))
+    expect(sayfa).toEqual(sirali(ikiDil((d) => [etiket.liste(K, d, 'kategori')])))
+    expect(menu).toEqual(sirali(MENU_ETIKETLERI))
+  })
+
   it('girdi ömrü emniyet kemeridir: 24 saat', async () => {
     await yukleyici.kategoriAgaciYukle()
-    expect(depo.yazimlar.map((y) => y.revalidate)).toEqual([86400])
+    // Menü okumaları (URN-213) yalnız `liste(menu)` etiketine bağlıdır; tablo -> `liste(menu)` eşlemesi `esleme.ts` kural 6'dadır (ALT-313 P3), 24 saat yine emniyet kemeridir.
+    await yukleyici.menuKategoriAgaciYukle()
+    await yukleyici.kategoriModelSayilariYukle()
+    expect(depo.yazimlar.map((y) => y.revalidate)).toEqual([86400, 86400, 86400])
   })
 })
 
 describe('C. tablo -> etiket: yükleyicinin okuduğu her tablonun olayı onun etiketini çeker (gerçek tazelemeKarari)', () => {
-  it.each(YUKLEYICILER)('$ad', async ({ cagir, olaylar, diller }) => {
+  it.each(YUKLEYICILER)('$ad', async ({ cagir, olaylar, diller, eslemeBekleyen }) => {
     await cagir()
     // Okunan tablolar yükleyici çalıştırılarak bulunur: tabloya bakan yeni bir sorgu eklenirse bu test onun olayını da ister.
-    const okunan = [...new Set(sahte.cagrilar.map((c) => c.tablo))].sort()
+    // (Eşleme bekleyen yükleyicide de ölçülür: Altyapı tetik eşlemesini bu listeye göre kurar.)
+    const okunan = [...new Set(sahte.cagrilar.flatMap((c) => [c.tablo, ...(c.gomulu ?? [])]))].sort()
     expect(okunan).toEqual([...new Set(olaylar.map((o) => o.tablo))].sort())
 
     const yazilan = depo.yazimlar[0]?.etiketler ?? []
-    for (const { tablo, kayit } of olaylar) {
+    const bekliyor = eslemeBekleyen !== undefined
+    for (const { tablo, kayit, eskiFark } of olaylar) {
       for (const tur of ['INSERT', 'UPDATE', 'DELETE'] as const) {
-        const cekilen = olayEtiketleri(olay(tur, tablo, kayit))
+        // UPDATE'te eski satır yükleyicinin okuduğu alanda gerçekten farklıdır (`eskiFark`); INSERT ve DELETE'te yoktur / eski satır kayıttır.
+        const cekilen = olayEtiketleri(olay(tur, tablo, kayit, tur === 'UPDATE' ? { ...kayit, ...eskiFark } : kayit))
         for (const dil of diller) {
           const bu = cekilen.filter((e) => etiketCoz(e)?.dil === dil)
-          expect(bu.some((e) => yazilan.includes(e)), `${tablo} ${tur} (${dil}) yükleyicinin etiketini çekmiyor`).toBe(true)
+          const cekiyor = bu.some((e) => yazilan.includes(e))
+          expect(
+            cekiyor,
+            bekliyor
+              ? `${tablo} ${tur} (${dil}) artık yükleyicinin etiketini çekiyor: eşleme kuruldu, bu yükleyicinin eslemeBekleyen (${eslemeBekleyen}) alanı silinmeli`
+              : `${tablo} ${tur} (${dil}) yükleyicinin etiketini çekmiyor`,
+          ).toBe(!bekliyor)
         }
       }
     }
@@ -422,6 +491,62 @@ describe('D. uçtan uca: webhook olayı geçersiz kılınca sayfa yeni veriyi ok
     expect(await yukleyici.markaListesiYukle()).toHaveLength(1)
     depo.gecersizKil(olayEtiketleri(olay('INSERT', 'katalog_marka', yeni)))
     expect(await yukleyici.markaListesiYukle()).toHaveLength(2)
+  })
+
+  it('menü sayıları (URN-213): model yayınlanınca ve seri yayından kalkınca sayı olayla yenilenir; olay gelmeden önbellekteki sayı sunulur', async () => {
+    expect(await yukleyici.kategoriModelSayilariYukle()).toEqual([{ kategori_id: uuid(1), model_sayisi: 1, kapak_gorsel_yol: null }])
+    const yeniModel = { ...MODEL, id: uuid(70), sku: 'VRT-2', slug_tr: 'm2-tr', slug_en: 'm2-en' }
+    tablolar.katalog_model = [MODEL, yeniModel]
+
+    expect(await yukleyici.kategoriModelSayilariYukle()).toEqual([{ kategori_id: uuid(1), model_sayisi: 1, kapak_gorsel_yol: null }])
+    // Yeni modelin INSERT olayı (gerçek `tazelemeKarari`, `esleme.ts` kural 6) menünün girdisini düşürür.
+    expect(depo.gecersizKil(olayEtiketleri(olay('INSERT', 'katalog_model', yeniModel)))).toBe(1)
+    expect(await yukleyici.kategoriModelSayilariYukle()).toEqual([{ kategori_id: uuid(1), model_sayisi: 2, kapak_gorsel_yol: null }])
+
+    // Seri yayından kalkınca (durum -> arsiv) o serinin modelleri sayıdan düşer; kategoride model kalmadıysa kategori listede yoktur.
+    const arsivAile = { ...AILE, durum: 'arsiv' }
+    tablolar.katalog_aile = [arsivAile]
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_aile', arsivAile, AILE)))).toBe(1)
+    expect(await yukleyici.kategoriModelSayilariYukle()).toEqual([])
+  })
+
+  it('menü sayıları, menüde OKUNMAYAN alan (ALT-313 P3): model teknik alanı ve seri adı değişince olay menünün girdisini düşürmez', async () => {
+    expect(await yukleyici.kategoriModelSayilariYukle()).toEqual([{ kategori_id: uuid(1), model_sayisi: 1, kapak_gorsel_yol: null }])
+    const teknik = { ...MODEL, teknik: { debi_m3h: 999 } }
+    const adli = { ...AILE, ad_tr: 'Yeni seri adı' }
+    // İki olay da kendi sayfa ve liste etiketlerini çeker ama `liste(menu)`yu çekmez; menü girdisi bu etiketleri taşımaz.
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_model', teknik, MODEL)))).toBe(0)
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_aile', adli, AILE)))).toBe(0)
+    const sorgu = sahte.cagrilar.length
+    await yukleyici.kategoriModelSayilariYukle()
+    expect(sahte.cagrilar).toHaveLength(sorgu)
+  })
+
+  it('menü ağacı (URN-213): kategori adı değişince yalnız menü etiketi menünün girdisini düşürür; sayfaların ağacı ayrı girdidir', async () => {
+    expect((await yukleyici.menuKategoriAgaciYukle())[0]?.ad_tr).toBe('Fanlar')
+    expect((await yukleyici.kategoriAgaciYukle())[0]?.ad_tr).toBe('Fanlar')
+    tablolar.katalog_kategori = [{ ...KATEGORI, ad_tr: 'Havalandırma Fanları' }]
+
+    // Sayfaların `liste(kategori)` etiketi menünün girdisine DOKUNMAZ (menü kendi etiketiyle düşer), menü etiketi de sayfa ağacına dokunmaz.
+    expect(depo.gecersizKil(ikiDil((d) => [etiket.liste(K, d, 'kategori')]))).toBe(1)
+    expect((await yukleyici.menuKategoriAgaciYukle())[0]?.ad_tr).toBe('Fanlar')
+    expect((await yukleyici.kategoriAgaciYukle())[0]?.ad_tr).toBe('Havalandırma Fanları')
+
+    expect(depo.gecersizKil(MENU_ETIKETLERI)).toBe(1)
+    expect((await yukleyici.menuKategoriAgaciYukle())[0]?.ad_tr).toBe('Havalandırma Fanları')
+  })
+
+  it('menü ağacı, gerçek olay (ALT-313 P3): kategori adı UPDATE olayı menünün girdisini düşürür; menüde okunmayan alan (açıklama) düşürmez', async () => {
+    expect((await yukleyici.menuKategoriAgaciYukle())[0]?.ad_tr).toBe('Fanlar')
+    const yeni = { ...KATEGORI, ad_tr: 'Havalandırma Fanları' }
+    tablolar.katalog_kategori = [yeni]
+
+    // Açıklama menüde okunmaz: olay `liste(menu)`yu çekmez, girdi (eski ad) sunulmaya devam eder.
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_kategori', { ...KATEGORI, aciklama_tr: 'Yeni açıklama' }, KATEGORI)))).toBe(0)
+    expect((await yukleyici.menuKategoriAgaciYukle())[0]?.ad_tr).toBe('Fanlar')
+
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_kategori', yeni, KATEGORI)))).toBe(1)
+    expect((await yukleyici.menuKategoriAgaciYukle())[0]?.ad_tr).toBe('Havalandırma Fanları')
   })
 
   it('çocuk satır: model görseli olayı yalnız o modelin galerisini düşürür, başka modelinkini değil', async () => {

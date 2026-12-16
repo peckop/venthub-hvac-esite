@@ -7,6 +7,7 @@ import {
   ETIKET_ALANLARI,
   ETIKET_AZAMI_UZUNLUK,
   ETIKET_KURUCUSU,
+  LISTE_TURLERI,
   etiket,
   etiketCoz,
   etiketUret,
@@ -85,6 +86,24 @@ describe('kurucu tablosu', () => {
       // sayfa adres, liste tür ister; diğerleri kimliksiz çağrılabilir.
       const kimlik = alan === 'sayfa' ? '/tr/urunler/x' : alan === 'liste' ? 'urun' : undefined
       expect(etiketCoz(kurucu(KIRACI, 'tr', kimlik))?.alan).toBe(alan)
+    }
+  })
+})
+
+describe('liste türleri: menü (URN-213)', () => {
+  it("'menu' tanımlı bir liste türüdür; etiketi ayrıdır, kiracı ve dil taşır ve geri çözülür", () => {
+    expect(LISTE_TURLERI).toContain('menu')
+    expect(etiket.liste(KIRACI, 'tr', 'menu')).toBe(`vh:${KIRACI}:tr:liste:menu`)
+    expect(etiketCoz(etiket.liste(KIRACI, 'en', 'menu'))).toEqual({ kiraciId: KIRACI, dil: 'en', alan: 'liste', kimlik: 'menu' })
+    // Kabuk her sayfada çizilir: menü etiketi bir sayfa listesinin etiketiyle AYNI olamaz, yoksa tek bir model yazımı bütün siteyi bayatlatır.
+    for (const tur of ['urun', 'aile', 'kategori'] as const) {
+      expect(etiket.liste(KIRACI, 'tr', 'menu'), tur).not.toBe(etiket.liste(KIRACI, 'tr', tur))
+    }
+  })
+
+  it('her liste türü geçerli bir etiket üretir ve geri çözülür (tür listesi ile etiket üretici birlikte yaşar)', () => {
+    for (const tur of LISTE_TURLERI) {
+      expect(etiketCoz(etiket.liste(KIRACI, 'tr', tur))).toMatchObject({ alan: 'liste', kimlik: tur })
     }
   })
 })
