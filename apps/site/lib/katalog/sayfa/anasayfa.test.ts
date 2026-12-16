@@ -1,0 +1,292 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import type { KatalogAile, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import {
+  anaKategoriAdaylari,
+  markaKarolari,
+  seriAdaylari,
+  seritUrunleri,
+  torunlar,
+  urunKarti,
+} from './anasayfa'
+
+/**
+ * URN-212 ana sayfa (D1 + D2): SAF kurucular. Adresler GERÇEK rota tablosundan doğrulanır (sahte tablo yok); beklenen adresler
+ * bilerek düz yazıdır (bağımsız kaynak: tohum `adres.json`). Prototip kuralları: ANA = ['ticari-fan','konut','igk'], en çok
+ * 3 şerit, şerit başına en çok 10 kart (en az 3), her seriden sırayla bir model, fiyat yok.
+ */
+
+function kategori(o: Partial<KategoriDugumu>): KategoriDugumu {
+  return {
+    id: 'k', ust_id: null, kademe: 1, kod: 'kod', baslik: false, slug_tr: null, slug_en: null, ad_tr: 'Ad', ad_en: 'Name',
+    kisa_ad_tr: null, kisa_ad_en: null, ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [],
+    sira: 0, cocuklar: [], ...o,
+  } as KategoriDugumu
+}
+
+function aile(o: Partial<KatalogAile>): KatalogAile {
+  return {
+    id: 'a', marka_id: 'mk-1', kategori_id: 'k', ust_aile_id: null, kod: 'kod', seri_kodu: null, ad_tr: 'Seri', ad_en: 'Series',
+    kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null,
+    sira: 0, ...o,
+  } as KatalogAile
+}
+
+function model(o: Partial<KatalogModelOzet>): KatalogModelOzet {
+  return {
+    id: 'm', aile_id: 'a', sku: 'SKU-1', model_kodu: null, ad_tr: 'Model', ad_en: 'Model', kisa_aciklama_tr: null,
+    kisa_aciklama_en: null, slug_tr: null, slug_en: null, teknik: {}, teklif_modu: true, ...o,
+  } as KatalogModelOzet
+}
+
+function gorsel(o: Partial<KatalogModelGorsel>): KatalogModelGorsel {
+  return { id: 'g', model_id: 'm', yol: 'https://medya.venthub.com.tr/a.webp', foto_turu: 'model', sira: 1, alt_tr: null, alt_en: null, ...o } as KatalogModelGorsel
+}
+
+function marka(o: Partial<KatalogMarka>): KatalogMarka {
+  return {
+    id: 'mk', kod: 'kod', slug: 'vortice', ad: 'Vortice', grup: null, merkez: null, mensei_tr: null, mensei_en: null, kurulus_yili: null,
+    yetkili_distributor: false, web_url: null, logo_yol: 'https://medya.venthub.com.tr/vortice.png', foto_yollari: [], sira: 1, ...o,
+  } as KatalogMarka
+}
+
+/** n tane model: aile kimliği `a-<seri>`, SKU `<seri>-<i>`. */
+function modeller(seri: string, n: number, o: Partial<KatalogModelOzet> = {}): KatalogModelOzet[] {
+  return Array.from({ length: n }, (_, i) => model({ id: `${seri}-m${i + 1}`, aile_id: `a-${seri}`, sku: `${seri.toUpperCase()}-${i + 1}`, ad_tr: `${seri} ${i + 1}`, ad_en: `${seri} ${i + 1}`, ...o }))
+}
+
+describe('anaKategoriAdaylari', () => {
+  const kok = (kod: string, o: Partial<KategoriDugumu> = {}) => kategori({ id: `k-${kod}`, kod, ad_tr: `${kod} TR`, ad_en: `${kod} EN`, ...o })
+
+  it('önce ticari-fan, konut, igk sırasıyla; ağaç sırası ne olursa olsun', () => {
+    const agac = [kok('konut'), kok('perde'), kok('igk'), kok('ticari-fan')]
+    expect(anaKategoriAdaylari(agac, 'tr').map((d) => d.kod)).toEqual(['ticari-fan', 'konut', 'igk'])
+  })
+
+  it('ana kategorilerden biri ağaçta yoksa kalan yer ağaç sırasındaki diğer köklerle dolar (en çok 3)', () => {
+    const agac = [kok('konut'), kok('ticari-fan'), kok('perde'), kok('isitici')]
+    expect(anaKategoriAdaylari(agac, 'tr').map((d) => d.kod)).toEqual(['ticari-fan', 'konut', 'perde'])
+  })
+
+  it('hiçbiri ana kategori değilse ilk üç kök; dördüncüsü girmez', () => {
+    const agac = [kok('a'), kok('b'), kok('c'), kok('d')]
+    expect(anaKategoriAdaylari(agac, 'tr').map((d) => d.kod)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('adı o dilde boş olan kök girmez (başka dilden ödünç yok)', () => {
+    const agac = [kok('ticari-fan', { ad_en: '  ' }), kok('konut'), kok('igk')]
+    expect(anaKategoriAdaylari(agac, 'en').map((d) => d.kod)).toEqual(['konut', 'igk'])
+    expect(anaKategoriAdaylari(agac, 'tr').map((d) => d.kod)).toEqual(['ticari-fan', 'konut', 'igk'])
+  })
+
+  it('boş ağaç boş liste', () => {
+    expect(anaKategoriAdaylari([], 'tr')).toEqual([])
+  })
+})
+
+describe('torunlar', () => {
+  it('düğümün kendisi ve altındakiler, derinlik öncelikli sırayla', () => {
+    const agac = kategori({
+      id: 'r', kod: 'r',
+      cocuklar: [
+        kategori({ id: 'c1', kod: 'c1', cocuklar: [kategori({ id: 'c1a', kod: 'c1a' })] }),
+        kategori({ id: 'c2', kod: 'c2' }),
+      ],
+    })
+    expect(torunlar(agac).map((d) => d.id)).toEqual(['r', 'c1', 'c1a', 'c2'])
+  })
+
+  it('yaprak yalnız kendisi', () => {
+    expect(torunlar(kategori({ id: 'y', kod: 'y' })).map((d) => d.id)).toEqual(['y'])
+  })
+})
+
+describe('seriAdaylari', () => {
+  const kok = kategori({
+    id: 'k-kok', kod: 'ticari-fan',
+    cocuklar: [kategori({ id: 'k-kanal', kod: 'duct-fans' }), kategori({ id: 'k-yedek', kod: 'spare-parts-sensors' })],
+  })
+  const serilerKategoriye = (liste: Record<string, KatalogAile[]>) => new Map(Object.entries(liste))
+
+  it('seriler ağaç sırasıyla (kök, sonra alt kategoriler); aynı seri tek kez', () => {
+    const a1 = aile({ id: 'a1', kod: 'a1' })
+    const a2 = aile({ id: 'a2', kod: 'a2' })
+    const sonuc = seriAdaylari(kok, serilerKategoriye({ 'k-kok': [a1], 'k-kanal': [a2, a1] }), 'tr')
+    expect(sonuc.map((s) => [s.aile.id, s.kategoriKod])).toEqual([['a1', 'ticari-fan'], ['a2', 'duct-fans']])
+  })
+
+  it('adı o dilde boş seri girmez', () => {
+    const sonuc = seriAdaylari(kok, serilerKategoriye({ 'k-kanal': [aile({ id: 'a1', ad_en: ' ' }), aile({ id: 'a2' })] }), 'en')
+    expect(sonuc.map((s) => s.aile.id)).toEqual(['a2'])
+  })
+
+  it('yedek parça, aksesuar ve kasa serileri girmez: kategori kodu ya da seri kodu kalıba uyarsa (prototip)', () => {
+    const sonuc = seriAdaylari(
+      kok,
+      serilerKategoriye({
+        'k-kanal': [aile({ id: 'a1', kod: 'avens-qe-b-kasa' }), aile({ id: 'a2', kod: 'lineo-housing' }), aile({ id: 'a3', kod: 'lineo-accessories' }), aile({ id: 'a4', kod: 'lineo' })],
+        'k-yedek': [aile({ id: 'a5', kod: 'sensor' })],
+      }),
+      'tr',
+    )
+    expect(sonuc.map((s) => s.aile.id)).toEqual(['a4'])
+  })
+
+  it('seri bulunmayan kategori sorun değil', () => {
+    expect(seriAdaylari(kok, new Map(), 'tr')).toEqual([])
+  })
+})
+
+describe('seritUrunleri', () => {
+  const aday = (seri: string, o: Partial<KatalogAile> = {}) => ({ aile: aile({ id: `a-${seri}`, kod: seri, ...o }), kategoriKod: 'duct-fans' })
+  const harita = (liste: Record<string, KatalogModelOzet[]>) => new Map(Object.entries(liste).map(([seri, m]) => [`a-${seri}`, m]))
+
+  it('her seriden sırayla bir model, sonra ikinci tur; çok modelli seri önde', () => {
+    const adaylar = [aday('b'), aday('a'), aday('c')]
+    const sonuc = seritUrunleri(adaylar, harita({ a: modeller('a', 3), b: modeller('b', 2), c: modeller('c', 1) }), 'tr')
+    expect(sonuc?.map((s) => s.model.sku)).toEqual(['A-1', 'B-1', 'C-1', 'A-2', 'B-2', 'A-3'])
+  })
+
+  it('en çok 10 kart', () => {
+    const adaylar = [aday('a'), aday('b')]
+    const sonuc = seritUrunleri(adaylar, harita({ a: modeller('a', 20), b: modeller('b', 20) }), 'tr')
+    expect(sonuc).toHaveLength(10)
+    expect(sonuc?.slice(0, 4).map((s) => s.model.sku)).toEqual(['A-1', 'B-1', 'A-2', 'B-2'])
+  })
+
+  it('eşit model sayısında ağaç sırası korunur', () => {
+    const sonuc = seritUrunleri([aday('x'), aday('y')], harita({ x: modeller('x', 2), y: modeller('y', 2) }), 'tr')
+    expect(sonuc?.map((s) => s.model.sku)).toEqual(['X-1', 'Y-1', 'X-2', 'Y-2'])
+  })
+
+  it('üçten az kart çıkıyorsa şerit yok (null)', () => {
+    expect(seritUrunleri([aday('a')], harita({ a: modeller('a', 2) }), 'tr')).toBeNull()
+    expect(seritUrunleri([aday('a'), aday('b')], harita({ a: modeller('a', 1), b: modeller('b', 1) }), 'tr')).toBeNull()
+  })
+
+  it('boş veri: aday yok, modeli olmayan seri, modeller haritada yok', () => {
+    expect(seritUrunleri([], new Map(), 'tr')).toBeNull()
+    expect(seritUrunleri([aday('a')], harita({ a: [] }), 'tr')).toBeNull()
+    expect(seritUrunleri([aday('a')], new Map(), 'tr')).toBeNull()
+  })
+
+  it('adı o dilde boş model ve kasa/yedek/aksesuar adlı model atlanır; başka model kalır', () => {
+    const ms = [
+      ...modeller('a', 3),
+      model({ id: 'a-bos', aile_id: 'a-a', sku: 'A-BOS', ad_tr: 'Boş EN', ad_en: '  ' }),
+      model({ id: 'a-kasa', aile_id: 'a-a', sku: 'A-KASA', ad_tr: 'QE-B Kasa', ad_en: 'QE-B Housing' }),
+      model({ id: 'a-yedek', aile_id: 'a-a', sku: 'A-YEDEK', ad_tr: 'Yedek Motor', ad_en: 'Spare Motor' }),
+    ]
+    const sonuc = seritUrunleri([aday('a')], harita({ a: ms }), 'en')
+    expect(sonuc?.map((s) => s.model.sku)).toEqual(['A-1', 'A-2', 'A-3'])
+  })
+
+  it('her seçimde aile ve model birlikte döner', () => {
+    const a = aday('a')
+    const sonuc = seritUrunleri([a], harita({ a: modeller('a', 3) }), 'tr')
+    expect(sonuc?.every((s) => s.aile.id === 'a-a' && s.model.aile_id === 'a-a')).toBe(true)
+  })
+})
+
+describe('urunKarti', () => {
+  const AILE = aile({ id: 'a-1', kod: 'avens-hiz-anahtarlari', ad_tr: 'AVenS Hız Anahtarları', ad_en: 'AVenS Speed Switches', kisa_ad_tr: 'Hız Anahtarları', kisa_ad_en: null, slug_tr: 'avens-hiz-anahtarlari', slug_en: 'avens-speed-switches', kapak_gorsel_yol: 'https://medya.venthub.com.tr/seri-kapak.webp' })
+  const MODEL = model({ id: 'm-1', aile_id: 'a-1', sku: 'AVE-01801', ad_tr: '5 A Hız Anahtarı', ad_en: 'AVenS 5 A Speed Controller', slug_tr: 'avens-5a-hiz-anahtari', slug_en: 'avens-5a-speed-controller' })
+
+  it('alanlar: sku, ad, seri (kısa ad), marka, seri kodu', () => {
+    const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', markaAdi: 'AVenS', gorseller: [] })
+    expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: '5 A Hız Anahtarı', seri: 'Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
+  })
+
+  it('EN: o dilin adı; kısa ad boşsa seri adı; marka verilmediyse alan yok', () => {
+    const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'en', gorseller: [] })
+    expect(kart.urun.ad).toBe('AVenS 5 A Speed Controller')
+    expect(kart.urun.seri).toBe('AVenS Speed Switches')
+    expect(kart.urun.marka).toBeUndefined()
+  })
+
+  it('fiyat yok: kartta fiyat, teklif notu, ana değer ve ayrıntı satırı alanı bulunmaz', () => {
+    const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', markaAdi: 'AVenS', gorseller: [gorsel({})] })
+    const anahtarlar = Object.keys(kart.urun)
+    for (const yasak of ['fiyat', 'teklifNot', 'deger', 'degerler', 'onSeri']) expect(anahtarlar).not.toContain(yasak)
+    expect(JSON.stringify(kart)).not.toMatch(/₺|price|fiyat/i)
+  })
+
+  it('model adres ve seri adresi rota tablosundan, dile göre', () => {
+    const tr = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [] })
+    expect(tr.href).toBe('/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801')
+    expect(tr.seriHref).toBe('/tr/urunler/avens-hiz-anahtarlari')
+    const en = urunKarti({ aile: AILE, model: MODEL }, { dil: 'en', gorseller: [] })
+    expect(en.href).toBe('/en/products/avens-5a-speed-controller-p-ave-01801')
+    expect(en.seriHref).toBe('/en/products/avens-speed-switches')
+  })
+
+  it('tabloda çözülmeyen model ve seri adresine bağlantı verilmez; kart yine çizilir', () => {
+    const kart = urunKarti({ aile: aile({ ...AILE, slug_tr: 'olmayan-seri-xyz' }), model: model({ ...MODEL, slug_tr: 'olmayan-model-xyz' }) }, { dil: 'tr', gorseller: [] })
+    expect(kart.href).toBeUndefined()
+    expect(kart.seriHref).toBeUndefined()
+    expect(kart.urun.sku).toBe('AVE-01801')
+  })
+
+  it('slug boşsa bağlantı yok', () => {
+    const kart = urunKarti({ aile: aile({ ...AILE, slug_tr: '' }), model: model({ ...MODEL, slug_tr: '  ' }) }, { dil: 'tr', gorseller: [] })
+    expect(kart.href).toBeUndefined()
+    expect(kart.seriHref).toBeUndefined()
+  })
+
+  it('görseller: yalnız model fotoğrafları, okuma sırasıyla; seri fotoğrafı karışmaz', () => {
+    const kart = urunKarti(
+      { aile: AILE, model: MODEL },
+      { dil: 'tr', gorseller: [gorsel({ id: 'g1', yol: 'https://medya.venthub.com.tr/1.webp' }), gorsel({ id: 'g2', foto_turu: 'seri', yol: 'https://medya.venthub.com.tr/seri.webp' }), gorsel({ id: 'g3', yol: 'https://medya.venthub.com.tr/3.webp' })] },
+    )
+    expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/1.webp', 'https://medya.venthub.com.tr/3.webp'])
+    expect(kart.urun.seriGorseli).toBeFalsy()
+  })
+
+  it('model fotoğrafı yoksa seri fotoğrafı, "seri görseli" işaretiyle', () => {
+    const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [gorsel({ foto_turu: 'seri', yol: 'https://medya.venthub.com.tr/seri.webp' })] })
+    expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/seri.webp'])
+    expect(kart.urun.seriGorseli).toBe(true)
+  })
+
+  it('hiç fotoğraf yoksa serinin kapağı; kapak da yoksa boş liste ve işaret yok', () => {
+    const kapakli = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [] })
+    expect(kapakli.urun.gorseller).toEqual(['https://medya.venthub.com.tr/seri-kapak.webp'])
+    expect(kapakli.urun.seriGorseli).toBe(true)
+    const kapaksiz = urunKarti({ aile: aile({ ...AILE, kapak_gorsel_yol: null }), model: MODEL }, { dil: 'tr', gorseller: [] })
+    expect(kapaksiz.urun.gorseller).toEqual([])
+    expect(kapaksiz.urun.seriGorseli).toBeFalsy()
+  })
+
+  it('boş yol dizgisi görsel sayılmaz', () => {
+    const kart = urunKarti({ aile: aile({ ...AILE, kapak_gorsel_yol: '  ' }), model: MODEL }, { dil: 'tr', gorseller: [gorsel({ yol: ' ' })] })
+    expect(kart.urun.gorseller).toEqual([])
+  })
+})
+
+describe('markaKarolari', () => {
+  it('logosu olan markalar, okuma sırasıyla; adres rota tablosundan', () => {
+    const liste = [marka({ id: 'a', slug: 'vortice', ad: 'Vortice' }), marka({ id: 'b', slug: 'seat', ad: 'SEAT', logo_yol: 'https://medya.venthub.com.tr/seat.png' })]
+    const tr = markaKarolari(liste, 'tr')
+    expect(tr.map((m) => [m.ad, m.logo, m.href])).toEqual([
+      ['Vortice', 'https://medya.venthub.com.tr/vortice.png', '/tr/markalar/vortice'],
+      ['SEAT', 'https://medya.venthub.com.tr/seat.png', '/tr/markalar/seat'],
+    ])
+    expect(markaKarolari(liste, 'en').map((m) => m.href)).toEqual(['/en/brands/vortice', '/en/brands/seat'])
+  })
+
+  it('logosu boş, boşluk ya da https olmayan marka çizilmez; tamamı logosuzsa liste boş', () => {
+    const liste = [marka({ logo_yol: null }), marka({ logo_yol: '  ' }), marka({ logo_yol: 'http://medya.venthub.com.tr/x.png' }), marka({ ad: '  ' })]
+    expect(markaKarolari(liste, 'tr')).toEqual([])
+  })
+
+  it('adres tabloda yoksa bağlantı verilmez ama logo çizilir', () => {
+    const sonuc = markaKarolari([marka({ slug: 'olmayan-marka-xyz', ad: 'Olmayan' })], 'tr')
+    expect(sonuc).toHaveLength(1)
+    expect(sonuc[0]?.href).toBeUndefined()
+  })
+
+  it('boş veri boş liste', () => {
+    expect(markaKarolari([], 'tr')).toEqual([])
+  })
+})
