@@ -693,21 +693,21 @@ sitede yok) · **dalga sonra** (§4'te daha sonraki dalgada, henüz başlamadı)
 | 9 | `urun-turu/UrunTuru` | Kök ve alt kategori ayrımı, PhotoStage, ProductCard ızgarası, ModelList, FilterChips, Pagination | farklı (iskelet) | Ürün URN-220; ortaklar URN-215, URN-217, URN-218, URN-228 | Başlamadı |
 | 10 | `aile/Aile` (seri) | Üst bölüm (galeri, seri blokları, ModelList, katalog sayfa no); teknik bölümler (FeatureSlot, CutawayView, SoundTable, Performance, FanEgrisi, CatalogMode); teklif, kıyasla, adet, satış kipinde seri satırı fiyatı | farklı (iskelet; seri başlığında "s.50–55" görünüyor, TSR-133 madde 31) | Ürün URN-223, URN-224, URN-225 | Başlamadı |
 | 11 | `urun/Urun` (model) | ProductCover, MobileBuyBar; Performance, SpecGrid, ölçü çizimi, SoundTable, belgeler | farklı (iskelet) | Ürün URN-226, URN-227 | Başlamadı |
-| 12 | `karsilastir/Karsilastir` | Model karşılaştırma | eksik | Ürün, V2 (sayfadaki karşılaştırma tablosu URN-221 ayrı) | dalga sonra — KART YOK |
+| 12 | `karsilastir/Karsilastir` | Model karşılaştırma | eksik | Ürün URN-210 (sayfadaki karşılaştırma tablosu URN-221 ayrı) | dalga sonra |
 | 13 | `markalar/Markalar` | Marka listesi | eksik (`/tr/markalar` 404) | Ürün URN-202 (eski adreslerin 308'leri tamam) | Sürüyor |
 | 14 | `marka/Marka` | Marka sayfası; "tüm ürünler" bağlantısı `/<dil>/urunler#marka=` | eksik | Ürün URN-202 | Sürüyor |
-| 15 | `bilgi-merkezi/BilgiMerkezi` | Rehber listesi | eksik (404) | Ürün, V2 | dalga sonra — KART YOK |
-| 16 | `yazi/Yazi` | Rehber yazısı | eksik | Ürün, V2 | dalga sonra — KART YOK |
-| 17 | `belgeler/Belgeler` | Belge ve katalog listesi | eksik (404) | Ürün, V2 | dalga sonra — KART YOK |
-| 18 | `katalog-icerik/KatalogIcerik` | Katalog içindekiler | eksik | Ürün, V2 | dalga sonra — KART YOK |
+| 15 | `bilgi-merkezi/BilgiMerkezi` | Rehber listesi | eksik (404) | Ürün URN-204 | dalga sonra |
+| 16 | `yazi/Yazi` | Rehber yazısı | eksik | Ürün URN-204 | dalga sonra |
+| 17 | `belgeler/Belgeler` | Belge ve katalog listesi | eksik (404) | Ürün URN-205 | dalga sonra |
+| 18 | `katalog-icerik/KatalogIcerik` | Katalog içindekiler | eksik | Ürün URN-205 | dalga sonra |
 | 19 | `uygulama-alanlari/UygulamaAlanlari` | Uygulama alanı listesi | eksik (`/tr/uygulama-alanlari` 404) | Ürün, V1 | KART YOK |
 | 20 | `uygulama-alani/UygulamaAlani` | Uygulama alanı sayfası | farklı (rota `[bolum]/[slug]` içinde, içerik yok) | Ürün, V1 | KART YOK |
-| 21 | `hesapla/Hesapla` | Hesaplayıcılar | eksik (404) | Ürün, V2 | dalga sonra — KART YOK |
-| 22 | `metin/Metin` | Yasal metinler ve hakkımızda | eksik (`/tr/hakkimizda` ve dört `/tr/yasal/*` 404) | Ürün, V2 | dalga sonra — KART YOK |
-| 23 | `sayfa/Sayfa` | `?sayfa=` yayın rotası (içerik paneli sayfaları) | eksik | Ürün (öneri), ALT-315 ölçer | dalga sonra (ALT-315) |
-| 24 | `destek/Destek` | Destek | eksik (404) | Ürün, V2 | dalga sonra — KART YOK |
-| 25 | `durum/Durum` | 404, yükleniyor ve hata ekranları kabuk içinde | farklı (404 sayfasında kabuk yok, TSR-133 madde 12) | Ürün, V2 | KART YOK |
-| 26 | `iletisim/Iletisim` (+ sihirbaz) | İletişim sayfası ve talep sihirbazı | eksik (404) | Ürün, V2 ("Bize ulaşın" girişi TSR-137) | dalga sonra — KART YOK |
+| 21 | `hesapla/Hesapla` | Hesaplayıcılar | eksik (404) | Ürün URN-206 | dalga sonra |
+| 22 | `metin/Metin` | Yasal metinler ve hakkımızda | eksik (`/tr/hakkimizda` ve dört `/tr/yasal/*` 404) | Ürün URN-208 | dalga sonra |
+| 23 | `sayfa/Sayfa` | `?sayfa=` yayın rotası (içerik paneli sayfaları) | eksik | Ürün URN-211; içerik tabloları ALT-315 | dalga sonra |
+| 24 | `destek/Destek` | Destek | eksik (404) | Ürün URN-209 | dalga sonra |
+| 25 | `durum/Durum` | 404, yükleniyor ve hata ekranları kabuk içinde | farklı (404 sayfasında kabuk yok, TSR-133 madde 12) | Ürün URN-209 | dalga sonra |
+| 26 | `iletisim/Iletisim` (+ sihirbaz) | İletişim sayfası ve talep sihirbazı | eksik (404) | Ürün URN-207 ("Bize ulaşın" girişi TSR-137) | dalga sonra |
 | 27 | `teklif-formu/TeklifFormu` | Teklif formu | eksik | Satış, V3 (K1, ERP-2 teklif genişletmesi birleşince) | dalga sonra — KART YOK |
 | 28 | `teklif-onay-yeni/TeklifOnayYeni` | Teklif onayı | eksik | Satış, V3 (K1) | dalga sonra — KART YOK |
 | 29 | `odeme/Odeme` (+ OdemeBasarisiz) | Sade ödeme (KararOdemeSade A), başarısız ödeme ekranı | eksik | Satış, V3 | dalga sonra — KART YOK |
@@ -723,13 +723,12 @@ kartı açarken prototipten çıkarır ve karta yazar.
 
 ### 12.3 Kartı olmayan satırlar (OPS sahibine açtırır)
 
-Bu satırlar 16 Aralık itibarıyla kartsızdır. Bunların büyük kısmı §4'e göre sonraki dalgadadır (V2, V3), yani "eksik"
+Bu satırlar 16 Aralık itibarıyla kartsızdır (V2'nin 11 ekranı URN-204…URN-211 kartlarındadır, listede yok). Bunların büyük kısmı §4'e göre sonraki dalgadadır (V2, V3), yani "eksik"
 olmaları gecikme değildir. Yine de OPS-763 kuralı gereği her birinin bir kartı olmalıdır.
 
 | Sahip | Satırlar |
 |---|---|
 | Ürün, V1 | 19 UygulamaAlanlari, 20 UygulamaAlani |
-| Ürün, V2 | 12 Karsilastir, 15 BilgiMerkezi, 16 Yazi, 17 Belgeler, 18 KatalogIcerik, 21 Hesapla, 22 Metin, 24 Destek, 25 Durum (404 kabuğu dahil), 26 Iletisim |
 | Ürün, V3 | 3 Giris, 4 SifreYenile, 5 Hesap (ve `/en/account` ↔ `hesap` adres uyuşmazlığı), 6 HesapIadeServis |
 | Satış, V3 | 27 TeklifFormu, 28 TeklifOnayYeni, 29 Odeme, 30 Sepet |
 
