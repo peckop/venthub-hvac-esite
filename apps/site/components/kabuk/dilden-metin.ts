@@ -5,6 +5,8 @@ import { dilMi, type Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
 import isaretDosyasi from './varlik/venthub-isaret-lacivert.svg'
+import kilitKoyuDosyasi from './varlik/venthub-kilit-yatay-tamrenk-koyu.svg'
+import kilitDosyasi from './varlik/venthub-kilit-yatay-tamrenk.svg'
 import { CEREZ_ANAHTARLARI } from './cerez-kayit'
 import { KABUK_ANAHTARLARI, PANEL_MODUL_ANAHTARLARI, type KabukAnahtari, type KabukMetni } from './metin'
 
@@ -81,12 +83,15 @@ export function modulMetniDilden(dil: Dil): Record<string, string> {
   return metin
 }
 
-/* Marka işareti dosyadan gelir (vitrin yapıtından, Design K23: elle çizilmez). Next içe aktarımı {src}, vitest düz adres verir. */
-const logoIsaret: string = typeof isaretDosyasi === 'string' ? isaretDosyasi : (isaretDosyasi as { src: string }).src
+/* Marka dosyaları (vitrin yapıtından, Design K23: elle çizilmez). Next içe aktarımı {src}, vitest düz adres verir. */
+const dosyaAdresi = (dosya: unknown): string => (typeof dosya === 'string' ? dosya : (dosya as { src: string }).src)
+const logoIsaret = dosyaAdresi(isaretDosyasi)
+const logoAcik = dosyaAdresi(kilitDosyasi)
+const logoKoyu = dosyaAdresi(kilitKoyuDosyasi)
 
 /** Vitrin düzeninin bant ayarı: metin, adresler ve çerez tercihi tetikleyicisi. */
 export function bantAyariDilden(dil: Dil): BantAyari {
-  return { dil: dil === 'en' ? 'EN' : 'TR', metin: bantMetniDilden(dil), adresler: bantAdresleriDilden(dil), cerezTercihi: true, logoIsaret }
+  return { dil: dil === 'en' ? 'EN' : 'TR', metin: bantMetniDilden(dil), adresler: bantAdresleriDilden(dil), cerezTercihi: true, logoIsaret, logoAcik, logoKoyu }
 }
 
 async function dilParametreden(params: Promise<{ lang: string }>): Promise<Dil> {
