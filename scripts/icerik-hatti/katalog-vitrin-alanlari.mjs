@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 /**
- * KTL-154 / KTL-155: yeni sitenin iki vitrin alanını yazar; başka hiçbir kolona dokunmaz.
+ * KTL-154…157: yeni sitenin vitrin alanlarını yazar (her koşuda TEK kolon); başka hiçbir kolona dokunmaz.
  *   --is logo : katalog_marka.logo_yol (7 marka) + logo dosyalarını R2'ye yükler (venthub-gorsel/marka/…).
  *   --is sira : katalog_kategori.sira (12 ana kategori, prototip sırası). ⚠ `sira` paket yazıcısının kümesine
  *               eklenmeden kuru koşu reddedilir (katalog_tablo_kurali: panel kolonu).
+ *
+ *   --is marka-ad   : katalog_marka.ad (görünen ad; UnoPIM etiketi, Flexiva prototipten).
+ *   --is marka-sira : katalog_marka.sira (prototip sırası). ⚠ `sira` ile aynı koşul: migration gerekir.
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (karar 413). Varsayılan KURU KOŞU; `--yaz` olmadan ne dosya yüklenir
  * ne satır yazılır. Yazımdan önce yedek dosyası yazılır; geri alma: `--is <…> --geri-al <yedek.json> --yaz`.
@@ -19,6 +22,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { MARKA_ADLARI } from './katalog-m2-paket-kurallar.mjs'
 
 export const MEDYA = 'https://medya.venthub.com.tr'
 export const KOVA = 'venthub-gorsel'
@@ -41,10 +45,15 @@ export const KATEGORI_SIRASI = [
   'igk', 'isitici', 'dehumidifiers', 'perde', 'siginak', 'kontrol',
 ]
 
+/** Markalar, prototipin sırasında (kod); MARKA_ADLARI ile aynı sıra. */
+export const MARKA_SIRASI = Object.keys(MARKA_ADLARI)
+
 const TUR = { '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp' }
 const IS = {
   logo: { tablo: 'katalog_marka', kolon: 'logo_yol' },
   sira: { tablo: 'katalog_kategori', kolon: 'sira' },
+  'marka-ad': { tablo: 'katalog_marka', kolon: 'ad' },
+  'marka-sira': { tablo: 'katalog_marka', kolon: 'sira' },
 }
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 
@@ -70,7 +79,17 @@ export function hedefSatirlar(is, { plan, yedek } = {}) {
   const kolon = IS[is].kolon
   if (yedek) return yedek.satirlar.map((s) => ({ kod: s.kod, [kolon]: s[kolon] }))
   if (is === 'logo') return plan.map((p) => ({ kod: p.kod, logo_yol: p.url }))
+  if (is === 'marka-ad') return MARKA_SIRASI.map((kod) => ({ kod, ad: MARKA_ADLARI[kod] }))
+  if (is === 'marka-sira') return MARKA_SIRASI.map((kod, i) => ({ kod, sira: (i + 1) * 10 }))
   return KATEGORI_SIRASI.map((kod, i) => ({ kod, sira: (i + 1) * 10 }))
+}
+
+/** Yedek bu işin, bu kiracının ve bu kolonun olmalı: üç kip aynı tabloyu kullanır, yanlış yedek sessizce boş geri alma olurdu. */
+export function yedekDenetle(yedek, { tablo, kolon, kiraci }) {
+  if (yedek.tablo !== tablo || yedek.kiraci !== kiraci) throw new Error('yedek dosyası bu iş ya da kiracı için değil')
+  if (!yedek.satirlar?.length || yedek.satirlar.some((s) => !s.kod || !(kolon in s))) {
+    throw new Error(`yedek dosyası ${kolon} kolonunun yedeği değil`)
+  }
 }
 
 /** Kuru koşu raporu yalnız hedef kolonu, yalnız mevcut satırda değiştiriyor olmalı. */
@@ -129,7 +148,7 @@ async function main() {
   const a = argumanlar(process.argv.slice(2))
   const { is, kiraci, cikti, yaz } = a
   const geriAl = a['geri-al']
-  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
+  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira|marka-ad|marka-sira --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
@@ -148,7 +167,7 @@ async function main() {
   })
 
   const yedekGirdi = geriAl ? JSON.parse(readFileSync(geriAl, 'utf8')) : undefined
-  if (yedekGirdi && (yedekGirdi.tablo !== tablo || yedekGirdi.kiraci !== kiraci)) throw new Error('yedek dosyası bu iş ya da kiracı için değil')
+  if (yedekGirdi) yedekDenetle(yedekGirdi, { tablo, kolon, kiraci })
   const plan = is === 'logo' && !geriAl ? logoPlani(a['logo-dizin'] ?? LOGO_DIZINI) : undefined
   const hedef = hedefSatirlar(is, { plan, yedek: yedekGirdi })
   const once = await oku()
