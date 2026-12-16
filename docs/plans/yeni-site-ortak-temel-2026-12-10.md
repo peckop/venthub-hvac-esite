@@ -4,6 +4,8 @@ Kart: ALT-260 (ALTYAPI) · Emir: OPS-180 (10 Aralık 2026) · Durum: **PLAN — 
 **Revizyon 15 Aralık 2026 (ALT-316, Recep kararı OPS üzerinden; OPS-754):** önce vitrin, sonra panel/ERP. Dalgalar
 vitrin (V1-V4) ve panel (P1-P4) hatlarına ayrıldı (§4), başlama şartları yeniden yazıldı (§8), ALT-315'in içerik
 paneli ekranları yerleşti. Eski "Dalga 1-4" numaraları emekli.
+**Ek 16 Aralık 2026 (ALT-322, OPS-763):** §12 prototip → yeni site geçiş tablosu (30 vitrin ekranı ve kabuk; her
+eksik satırın kartı ya da "KART YOK" işareti).
 Yazan: ALTYAPI · Tarih: 2026-12-10 · Çürütme: §11 · **OPS onayı 10 Aralık; K20 aynı depo, K18 departmanlar yazar,
 K2 Yol A. Dalga 0 kartı ALT-261.**
 
@@ -382,6 +384,8 @@ paralel şeritte kurulur; sırası vitrinin ihtiyacına göre belirlenir, her mi
 | **P3** panel işlem ekranları (18 ekran) | — | — | PanelEkstre, PanelMutabakat, PanelTahsilat, PanelCekSenet, PanelHesaplar, PanelMasraf, PanelButce, PanelMuAyar, PanelMuRapor, PanelGelenEfatura, PanelKdvHazirlik (11; Muhasebe okur) | PanelSevkiyat, PanelFiyatlar, PanelSatisOzet, PanelTakip, PanelBayiAyar, PanelBayiBasvuru, PanelFirsatlar (7) |
 | **P4** panel kalan (17 ekran) | — | Panel ekranlarında prototiple görsel karşılaştırma turu | PanelServisAyar, PanelPlanlama, PanelCihazlar, PanelProje, PanelProjeler, PanelMasa, PanelKullanicilar, PanelAktar, PanelAktarim, MagazaAyar, TemaSec, YonetimSozluk, PanelSaAyar, PanelSaOneri, PanelSaTeklif (15) | PanelEsitleme, PanelOrtakListe (2) + satış kipi tek anahtar uçtan uca |
 
+**Ekran bazında prototip karşılığı, eksikler ve kartları: §12** (ALT-322, 16 Aralık).
+
 Sayım: vitrin 11+11+8 = 30 (10 Aralık'taki 29 + ALT-315'in Sayfa rotası); panel 4+13+18+17 = 52 (10 Aralık'taki 48 +
 ALT-315'in dört panel ekranı); toplam 82 (10 Aralık'ta 77). Satış paneli 5+7+2 = 14; Cari 4+11 = 15; Stok 4+3 = 7; Servis 12.
 Dalga 0'da ALTYAPI test için çıplak bir oturum formu kurar; görünüşlü Giris V3'te gelir. Panel oturumu Giris'e
@@ -633,3 +637,100 @@ kısmen. Düzeltmenin açtığı dört yeni engelleyici ve K18'in beş boşluğu
 
 Ayrıca hook atfı satır 56-57'ye, prototip güncelleme kapsamı s-81'e düzeltildi; servis alanlarına tür-koşullu CHECK ve
 saat dilimi eklendi. Çürütücünün önerisiyle üçüncü okuma yapılmadı; N3 ölçümü Dalga 0 topoloji denemesine bağlı.
+
+## 12. Prototip → yeni site geçiş tablosu (ALT-322, OPS-763; 16 Aralık 2026)
+
+**Geçiş yöntemi (Recep onayı OPS üzerinden, 16 Aralık 2026; OPS-763).** Bu beş madde §12'nin kuralıdır:
+
+1. **Tek kaynak prototiptir.** Yeni sitede prototipte olmayan bir şey bulunmaz, prototipte olan hiçbir şey eksik
+   kalmaz. Recep'e görünüş sorusu gitmez.
+2. **Her sayfa ve her davranış tek tek karşılaştırılır.** Bir ekranın satırı, o ekranın bütün davranışları
+   karşılaştırılmadan "var" olmaz.
+3. **Her fark bir karttır.** Kartın sorumlusu ve teslim zamanı tabloda sütun olarak durur. Kartı olmayan fark
+   "KART YOK" diye işaretlenir ve OPS sahibine açtırır.
+4. **Kart ancak kanıtla kapanır.** Prototip ve yeni site masaüstünde (1366 px) ve telefonda (375 px) yan yana açılır,
+   aynı göründüğü kanıtlanır ve kanıt satırı karta yazılır. Kanıtsız kart kapanmaz.
+5. **Tablo her gün güncellenir.** Günlük kapanan ve kalan fark sayısı OPS'a bildirilir.
+
+**Ölçüm kaynağı.** Durum sütunu üç kaynaktan gelir. Canlı ölçüm 16 Aralık'ta `yeni.venthub.com.tr` üzerinde yalnız GET
+ile yapıldı (ALT-317 menü ölçümü): `/tr` 200, `/tr/urunler` 200, `/tr/hesap` 200; `/tr/markalar`, `/tr/uygulama-alanlari`,
+`/tr/bilgi-merkezi`, `/tr/belgeler`, `/tr/destek`, `/tr/hakkimizda`, `/tr/hesapla`, `/tr/iletisim` ve dört `/tr/yasal/*`
+404 verdi. Kabuk farkları TSR-133 ölçümünden (Tasarım, 32 madde) alındı, katalog sayfa farkları Ürün'ün URN-214…URN-232
+fark kartlarından. Rotaların varlığı master'daki `apps/site/app/[lang]/(vitrin)` ağacından okundu: kök sayfa, `[bolum]`
+(yalnız ürünler kökü), `[bolum]/[slug]` (kategori, üst aile, seri, model, uygulama alanı) ve `hesap`.
+
+**Teslim sütunu.** Kartın teslim tarihi kart sahibinin yazdığı tarihtir. 16 Aralık'ta tablodaki URN ve TSR
+kartlarının hiçbirinde teslim tarihi yoktu; bu satırlarda "yazılmadı" görünür ve günlük güncellemede (madde 5) dolar.
+
+Durum kelimeleri: **var** (yeni sitede prototiple aynı) · **farklı** (sayfa var, prototiple fark var) · **eksik** (yeni
+sitede yok) · **dalga sonra** (§4'te daha sonraki dalgada, henüz başlamadı).
+
+### 12.1 Kabuk (`Main.dc.html`; sahip Tasarım, ölçüm TSR-133)
+
+| Madde (TSR-133 no) | Prototipte davranış | Yeni sitede | Kart | Teslim |
+|---|---|---|---|---|
+| 1 | Duyuru şeridi | eksik | TSR-141 | yazılmadı |
+| 2, 3, 5 | Başlıkta arama; telefonda geri oku, arama, kaydırınca foto ve ad | eksik | TSR-134 | yazılmadı |
+| 4 | Görsel logo | eksik (logo dosyası depoda yok) | TSR-135 | yazılmadı |
+| 6 | Telefon alt gezinmesinde Ara, WhatsApp ve simgeler | eksik | TSR-138 | yazılmadı |
+| 7, 8, 9 | Ürünler mega menüsü, menüde ürün grupları, "Bize ulaşın", "Teklif iste", logo | eksik | TSR-136 (bağlama); menü verisi URN-213 (Ürün) | yazılmadı |
+| 10, 11 | Teklif çekmecesi ve "Bize ulaşın" alt sayfası | eksik (bugün 404) | TSR-137 | yazılmadı |
+| 13, 14, 15, 16 | Telefonda alt bilgi, marka sütunu, site haritası, başa dön | eksik | TSR-139 | yazılmadı |
+| 17, 18 | Çerez bandının metni ve düzeni | farklı | TSR-140 | yazılmadı |
+| 22, 23 | Sol kategori ağacı, bölüm sekme şeridi | eksik | TSR-142 | yazılmadı |
+| 28, 29 (kabuk yarısı) | Kart tıklamasında seri paneli (masaüstü), uzun basmada önizleme (telefon) | eksik | TSR-143 (sayfa yarısı URN-219) | yazılmadı |
+| 12, 19, 20, 21, 24-27, 30-32 | Sayfa içeriği farkları | — | Ürün kartları, §12.2 | — |
+| ölçülüp aynı çıkanlar | Masaüstü başlık 74 px, gezinme, yapışkanlık, 40 px kenar, düğmeler, yazı tipi, telefon alt çubuğu, menü çerçevesi, alt bilgi rengi ve 4 sütun | var | — | — |
+
+### 12.2 Vitrin ekranları (30)
+
+| # | Prototip ekranı (`templates/`) | Prototipte davranış | Yeni sitede | Sahip ve kart | Durum | Teslim |
+|---|---|---|---|---|---|---|
+| 1 | `anasayfa/AnaSayfa` | Amazon düzeni: WelcomeGuide (mahal sekmeleri, mekân çipleri, `?mekan=`), nasıl teklif alınır (3 adım), markalar, ana kategori şeritleri (≤10 ürün, oklar), Bilgi Merkezi şeridi, açılış marka animasyonu, son baktıklarınız | farklı (`/tr` 200, içerik iskelet) | Ürün URN-212 (D1 kurucu, D2 adımlar, markalar, şeritler); URN-229 WelcomeGuide; URN-230 Bilgi Merkezi şeridi; URN-231 açılış animasyonu (bileşen Tasarım); URN-232 son baktıklarınız | Sürüyor | yazılmadı |
+| 2 | `arama/Arama` | Arama sonuç sayfası | eksik | Ürün URN-203 (sayfa); ALTYAPI ALT-320 (`/en/search` iç yeniden yazma); başlık kutusu TSR-134 | Sürüyor | yazılmadı |
+| 3 | `giris/Giris` | Oturum açma | eksik (Dalga 0'da çıplak oturum formu var) | Ürün URN-235 | dalga sonra | yazılmadı |
+| 4 | `giris/SifreYenile` | Şifre yenileme | eksik | Ürün URN-236 | dalga sonra | yazılmadı |
+| 5 | `hesap/Hesap` | Hesabım | farklı (`/tr/hesap` 200; `/en/account` menüde var ama 404, `/en/hesap` 200) | Ürün URN-237; `/en/account` 404 ve `/en/hesap` 200 sorunu ALTYAPI ALT-320'de (rota tablosu doğru, sabit `hesap` klasörüne EN yolu bağlanmamış; proxy iç yeniden yazma) | dalga sonra | yazılmadı |
+| 6 | `hesap/HesapIadeServis` | İade ve servis talebi | eksik | Ürün URN-238 | dalga sonra | yazılmadı |
+| 7 | `urunler/Urunler` | Ürünler kökü: sol ağaç (MobileTree), PageCover, telefon ağaç satırları, marka süzgeci (`#marka=`, Chip, boş durum, Tümü), ürün bulucu | farklı (`/tr/urunler` 200) | Ürün URN-189 (#3030: görsel, kapak, PageTitle, ızgara); URN-214 sol ağaç ve kapak; URN-216 marka süzgeci; URN-215 ürün bulucu | Sürüyor | yazılmadı |
+| 8 | `urun-grubu/UrunGrubu` | Liste ve kart görünümü, seri paneli (SelectionPanel), ExpandRow | farklı (`[bolum]/[slug]` iskelet) | Ürün URN-219; ortaklar URN-217, URN-218, URN-221, URN-222, URN-228 | Başlamadı | yazılmadı |
+| 9 | `urun-turu/UrunTuru` | Kök ve alt kategori ayrımı, PhotoStage, ProductCard ızgarası, ModelList, FilterChips, Pagination | farklı (iskelet) | Ürün URN-220; ortaklar URN-215, URN-217, URN-218, URN-228 | Başlamadı | yazılmadı |
+| 10 | `aile/Aile` (seri) | Üst bölüm (galeri, seri blokları, ModelList, katalog sayfa no); teknik bölümler (FeatureSlot, CutawayView, SoundTable, Performance, FanEgrisi, CatalogMode); teklif, kıyasla, adet, satış kipinde seri satırı fiyatı | farklı (iskelet; seri başlığında "s.50–55" görünüyor, TSR-133 madde 31) | Ürün URN-223, URN-224, URN-225 | Başlamadı | yazılmadı |
+| 11 | `urun/Urun` (model) | ProductCover, MobileBuyBar; Performance, SpecGrid, ölçü çizimi, SoundTable, belgeler | farklı (iskelet) | Ürün URN-226, URN-227 | Başlamadı | yazılmadı |
+| 12 | `karsilastir/Karsilastir` | Model karşılaştırma | eksik | Ürün URN-210 (sayfadaki karşılaştırma tablosu URN-221 ayrı) | dalga sonra | yazılmadı |
+| 13 | `markalar/Markalar` | Marka listesi | eksik (`/tr/markalar` 404) | Ürün URN-202 (eski adreslerin 308'leri tamam) | Sürüyor | yazılmadı |
+| 14 | `marka/Marka` | Marka sayfası; "tüm ürünler" bağlantısı `/<dil>/urunler#marka=` | eksik | Ürün URN-202 | Sürüyor | yazılmadı |
+| 15 | `bilgi-merkezi/BilgiMerkezi` | Rehber listesi | eksik (404) | Ürün URN-204 | dalga sonra | yazılmadı |
+| 16 | `yazi/Yazi` | Rehber yazısı | eksik | Ürün URN-204 | dalga sonra | yazılmadı |
+| 17 | `belgeler/Belgeler` | Belge ve katalog listesi | eksik (404) | Ürün URN-205 | dalga sonra | yazılmadı |
+| 18 | `katalog-icerik/KatalogIcerik` | Katalog içindekiler | eksik | Ürün URN-205 | dalga sonra | yazılmadı |
+| 19 | `uygulama-alanlari/UygulamaAlanlari` | Uygulama alanı listesi | eksik (`/tr/uygulama-alanlari` 404) | Ürün URN-233 | Başlamadı | yazılmadı |
+| 20 | `uygulama-alani/UygulamaAlani` | Uygulama alanı sayfası | farklı (rota `[bolum]/[slug]` içinde, içerik yok) | Ürün URN-234 | Başlamadı | yazılmadı |
+| 21 | `hesapla/Hesapla` | Hesaplayıcılar | eksik (404) | Ürün URN-206 | dalga sonra | yazılmadı |
+| 22 | `metin/Metin` | Yasal metinler ve hakkımızda | eksik (`/tr/hakkimizda` ve dört `/tr/yasal/*` 404) | Ürün URN-208 | dalga sonra | yazılmadı |
+| 23 | `sayfa/Sayfa` | `?sayfa=` yayın rotası (içerik paneli sayfaları) | eksik | Ürün URN-211; içerik tabloları ALT-315 | dalga sonra | yazılmadı |
+| 24 | `destek/Destek` | Destek | eksik (404) | Ürün URN-209 | dalga sonra | yazılmadı |
+| 25 | `durum/Durum` | 404, yükleniyor ve hata ekranları kabuk içinde | farklı (404 sayfasında kabuk yok, TSR-133 madde 12) | Ürün URN-209 | dalga sonra | yazılmadı |
+| 26 | `iletisim/Iletisim` (+ sihirbaz) | İletişim sayfası ve talep sihirbazı | eksik (404) | Ürün URN-207 ("Bize ulaşın" girişi TSR-137) | dalga sonra | yazılmadı |
+| 27 | `teklif-formu/TeklifFormu` | Teklif formu | eksik | Satış, OPS-764 (Satış penceresi açılınca kendi kartı; K1, ERP-2 teklif genişletmesi birleşince) | dalga sonra | yazılmadı |
+| 28 | `teklif-onay-yeni/TeklifOnayYeni` | Teklif onayı | eksik | Satış, OPS-764 (K1) | dalga sonra | yazılmadı |
+| 29 | `odeme/Odeme` (+ OdemeBasarisiz) | Sade ödeme (KararOdemeSade A), başarısız ödeme ekranı | eksik | Satış, OPS-764 | dalga sonra | yazılmadı |
+| 30 | `sepet/Sepet` (+ SepetVazgec) | Ayrı sepet sayfası (KararSepetCekmece B), vazgeçme ekranı | eksik | Satış, OPS-764 | dalga sonra | yazılmadı |
+
+Tüm katalog sayfalarında ortak olan farklar (7-11. satırlar) ayrı kartlardadır: URN-215 ürün bulucu, URN-217 kartlarda
+model sayısı ve seri kartı alanları, URN-218 başlık bölgesi (h1, ekmek kırıntısı, PageCover, tanım), URN-221
+karşılaştırma tabloları, URN-222 SSS ve NextSteps, URN-228 telefon kipi (karo ve raf, CLS ölçümüyle).
+
+Davranış sütununun kaynağı: 1 ve 7-11. satırlar için Ürün'ün fark kartları ve URN-212 planı, 2-6 ve 12-30. satırlar için
+prototip ekran adı ve karar sayfalarıdır. Bu satırların ayrıntılı davranış dökümü **ölçülmedi**. Dökümü, ekranın sahibi
+kartı açarken prototipten çıkarır ve karta yazar.
+
+### 12.3 Kartı olmayan satırlar
+
+16 Aralık itibarıyla kartı olmayan satır yok. Ürün'ün bütün satırları kartlıdır: V1 URN-233 ve URN-234, V2
+URN-204…URN-211, V3 URN-235…URN-238. Satış'ın dört ekranı (TeklifFormu, TeklifOnayYeni, Odeme, Sepet) OPS-764
+kartında bekler; Satış penceresi açılınca kendi panosunda kart açılır ve tablo o numarayla güncellenir.
+
+**Kanıt bağı:** ALT-317'nin canlı menü testi (INV-YENI-SITE-MENU-1) bu tablodaki 404 satırlarını her yayından sonra
+ölçer. Menüdeki bir hedef 404 verdiği sürece test kırmızıdır. Yeşile dönmesi o satırların sayfasının yayına çıktığını
+gösterir.
