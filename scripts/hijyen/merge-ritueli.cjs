@@ -610,7 +610,54 @@ function degerlendir(girdi) {
       '  — birlestirme OPS-192 yolundan: tam fark okunur, ARAC hukmu, elle gh pr merge (--admin YOK). Istisna yok.')
   }
 
+  // 10 — KART DURUMU TAZE (ALT-326): PR, bekleyen menü sayfası listesine ya da kart-durum.json'a dokunuyorsa dosya panonun ŞİMDİKİ
+  // okumasıyla karşılaştırılır (`kart-durum.cjs --dogrula`). `undefined` = çağıran ölçmedi (eski fikstür) → madde eklenmez;
+  // `null` = dokunuş OKUNAMADI (fail-closed KIRMIZI); `{gerekli:false}` = dokunmuyor → madde GÖRÜNMEZ (çıktı değişmez).
+  // Gerekli ise: doğrulayıcı betik PR'da değiştiyse KIRMIZI (kendi kendini doğrulayamaz; OPS-192 yolundan), ağaç dal ucunda değilse
+  // KIRMIZI (başka dosya ölçülürdü), çıkış 0 dışı KIRMIZI; 3 = ÖLÇÜLEMEDİ de KIRMIZI ("geçti" değildir).
+  if (girdi.kartDurum === null) {
+    ekle(10, 'KART DURUMU TAZE', false, 'degisen dosya listesi OKUNAMADI — kart-durum.json\'a dokunuluyor mu bilinmiyor, olculemedi (fail-closed)')
+  } else if (girdi.kartDurum && girdi.kartDurum.gerekli === true) {
+    const k = girdi.kartDurum
+    const ozet = (k.ozet || '').split('\n').filter(Boolean).slice(0, 3).join(' | ')
+    if (k.dogrulayiciDegisti) {
+      ekle(10, 'KART DURUMU TAZE', false,
+        'scripts/board/kart-durum.cjs bu PR\'da DEGISIYOR — dogrulayici kendi kendini dogrulayamaz. Birlestirme OPS-192 yolundan: ' +
+        'tam fark okunur, ARAC hukmu, elle gh pr merge (--admin YOK).')
+    } else if (k.agacDalUcunda === false) {
+      ekle(10, 'KART DURUMU TAZE', false,
+        'olculen agac PR dalinin ucunda DEGIL (HEAD != origin/<dal>) — baska dosya olculurdu, olculemedi. --agac=<PR worktree\'i> ile tekrar kos.')
+    } else if (k.kod === 0) {
+      ekle(10, 'KART DURUMU TAZE', true, ozet || 'kart-durum.json panoyla ayni')
+    } else if (k.kod === 3) {
+      ekle(10, 'KART DURUMU TAZE', false, 'OLCULEMEDI (pano dosyasi yok/okunamadi) — "gecti" DEGIL (fail-closed): ' + ozet)
+    } else if (k.kod === 1) {
+      ekle(10, 'KART DURUMU TAZE', false, 'FARK/BOZUK — pano dosyadan farkli ya da dosya elle duzenlenmis: ' + ozet + '  — node scripts/board/kart-durum.cjs --yaz, commit')
+    } else {
+      ekle(10, 'KART DURUMU TAZE', false, 'dogrulayici CALISMADI (cikis ' + String(k.kod) + ') — olculemedi (fail-closed): ' + ozet)
+    }
+  }
+
   return { maddeler, kirmizi: maddeler.filter((m) => !m.gecti).length }
+}
+
+/**
+ * Kart durumu ölçümünü tetikleyen yollar (ALT-326). TAM yol eşitliği (ön ek değil): bekleyen menü listesi, onun kart durumu dosyası
+ * ve doğrulayıcı betik. Değişiklik bunlardan birine dokunuyorsa madde 10 koşar; dokunmuyorsa koşmaz (ilgisiz PR'ı pano hareketi
+ * kilitlemesin: kart başka yerde Done olunca HER PR kırmızı olurdu, gürültülü kapı okunmaz, §25).
+ */
+const KART_DURUM_YOLLARI = ['apps/site/e2e/kart-durum.json', 'apps/site/e2e/bekleyen-menu.ts', 'scripts/board/kart-durum.cjs']
+const KART_DURUM_DOGRULAYICI = 'scripts/board/kart-durum.cjs'
+
+/**
+ * PR kart durumu ölçümünü gerektiriyor mu? SAF. Girdi `--no-renames` listesidir; ters bölü normalleştirilir.
+ * @param {string[]|null|undefined} dosyalar
+ * @returns {{ gerekli: boolean, dogrulayiciDegisti: boolean, tetikleyen: string[] }}
+ */
+function kartDurumGerekli(dosyalar) {
+  const ad = (dosyalar || []).map((d) => String(d).replace(/\\/g, '/'))
+  const tetikleyen = ad.filter((d) => KART_DURUM_YOLLARI.includes(d))
+  return { gerekli: tetikleyen.length > 0, dogrulayiciDegisti: tetikleyen.includes(KART_DURUM_DOGRULAYICI), tetikleyen }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -761,6 +808,7 @@ function ozDogrulama(yerelMetin, masterMetin) {
 
 module.exports = {
   ozDogrulama,
+  kartDurumGerekli, KART_DURUM_YOLLARI,
   turetCekirdek, turetCekirdekTabandan, workflowCoz, workflowDegisiklikleri, KAPI_TANIM_ONEKLERI, adListesiCoz, degisenAdlari, degerlendir, onayGecerli, okumaSorusuGerekli, edgeDegisiklikleri, acikIncelemeBulgusu,
   imajKapisiCoz, imajKapisiTuret, yolDeseniEslesir, emekliMi, emekliKapi, EMEKLI_HARICI_KAPILAR,
   DUSEN_KOVALARI, BEKLEYEN_KOVALARI, ONAY_ASGARI, OKUMA_SORUSU_YOLLARI, OKUMA_SORUSU_METNI,
@@ -908,10 +956,33 @@ if (require.main === module) {
     : 'TURETILEMEDI (' + imaj.sinir + ') — imaj yolu degisen PR\'da fail-closed'))
   for (const s of sinirlar) yaz('  ⚠sinir : ' + s)
 
+  // ALT-326 madde 10: PR bekleyen menü listesine/kart durumu dosyasına dokunuyorsa dosya panoyla karşılaştırılır. Doğrulayıcı betik ve
+  // dosyalar AGAC'tan okunur; bu yüzden AGAC'ın PR dalının ucunda olması şart (HEAD == origin/<dal>), değilse madde kırmızı (başka dosya ölçülürdü).
+  let kartDurum
+  if (degisenDosyalar === null) {
+    kartDurum = null
+  } else {
+    const g = kartDurumGerekli(degisenDosyalar)
+    kartDurum = { gerekli: g.gerekli, dogrulayiciDegisti: g.dogrulayiciDegisti }
+    if (g.gerekli && !g.dogrulayiciDegisti) {
+      let agacUcunda = false
+      try { agacUcunda = uzakSha !== null && git(['rev-parse', 'HEAD']) === uzakSha } catch { agacUcunda = false }
+      kartDurum.agacDalUcunda = agacUcunda
+      if (agacUcunda) {
+        const r = require('child_process').spawnSync(process.execPath,
+          [path.join(AGAC, 'scripts', 'board', 'kart-durum.cjs'), '--dogrula'],
+          { cwd: AGAC, encoding: 'utf8', timeout: 60000, windowsHide: true })
+        kartDurum.kod = r.status
+        kartDurum.ozet = String(r.stdout || '') + String(r.stderr || '')
+      }
+    }
+  }
+
   const { maddeler, kirmizi } = degerlendir({
     pv, pvHata, kapilar, cekirdek, uzakSha, migrationlar, mergeCommitSha, onay: ONAY, functionsDegisen, inceleme,
     imajKapisi: imaj.kapi, degisenDosyalar, fetchTamam,
     workflowDegisen: degisenDosyalar === null ? null : workflowDegisiklikleri(degisenDosyalar),
+    kartDurum,
   })
   for (const m of maddeler) {
     yaz((m.gecti ? '  YESIL   ' : '  ⛔KIRMIZI ') + m.no + '. ' + m.ad + (m.detay ? '  — ' + m.detay : ''))

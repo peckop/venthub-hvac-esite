@@ -1,0 +1,446 @@
+/**
+ * INV-KART-DURUM-1..2 — scripts/board/kart-durum.cjs ve kancadaki tazeleme eki (ALT-326).
+ *
+ * Betik, yeni sitenin "bekleyen menü sayfası" listesindeki (apps/site/e2e/bekleyen-menu.ts) URN kartlarının durumunu Kanban'ın yerel
+ * SQLite'ından SALT OKUYUP commit'li bir dosyaya (apps/site/e2e/kart-durum.json) yazar; `--dogrula` dosyayı panonun şimdiki okumasıyla
+ * karşılaştırır. Canlı menü testi bu dosyaya dayanarak "bilinen bekleyen sayfa" ile "kırmızı"yı ayırır: dosya yalan söylerse kapı gevşer.
+ * Sahte pano dosyası (geçici sqlite) kullanılır; gerçek pano okunmaz. Sözleşme: ölçemediğinde sessiz yeşil YOK (çıkış 3), pano YAZILMAZ,
+ * kartlar kimlikle eşlenir, belirsiz numara tahmin edilmez, Done kartta completedAt zorunlu.
+ *
+ * Eşlik testleri (DB'siz) apps/site/e2e/bekleyen-menu.test.ts'tedir (INV-YENI-SITE-MENU-2).
+ */
+import { spawnSync } from 'node:child_process'
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import { createRequire } from 'node:module'
+import os from 'node:os'
+import path from 'node:path'
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+const require_ = createRequire(import.meta.url)
+const KOK = path.resolve(__dirname, '..', '..', '..')
+const BETIK = path.join(KOK, 'scripts', 'board', 'kart-durum.cjs')
+const KANCA = path.join(KOK, '.claude', 'hooks', 'kanban-tutarlilik-onarimi.cjs')
+
+interface Kart {
+  id: string
+  title: string
+  columnId: string
+  status: string
+  priority?: string
+  completedAt?: string
+  archived?: boolean
+}
+interface Dosya {
+  surum: number
+  generatedAt: string
+  hash: string
+  kartlar: Array<{ urn: string; id: string; numara: string; sutun: string; columnId: string; durum: string; acik: boolean; completedAt: string | null }>
+}
+interface Betik {
+  hashHesapla: (kartlar: unknown[]) => string
+  dosyaSorunlari: (dosya: unknown, secenek?: { beklenenUrnler?: string[] }) => string[]
+  baslikNumarasi: (baslik: string) => string | null
+  CIKIS: { TAMAM: number; KIRMIZI: number; KULLANIM: number; OLCULEMEDI: number }
+}
+const betik = require_(BETIK) as Betik
+
+interface Veritabani {
+  exec(sql: string): void
+  prepare(sql: string): { run(...a: unknown[]): unknown }
+  close(): void
+}
+// @types/node bu sürümde node:sqlite'ı tanımıyor; yalnız kullanılan yüzey elle yazıldı (kanban-anlik.test.ts ile aynı).
+const { DatabaseSync } = require_('node:sqlite') as { DatabaseSync: new (yol: string) => Veritabani }
+
+const SUTUNLAR = [
+  { id: 'backlog', title: 'Backlog' },
+  { id: 'todo', title: 'To Do' },
+  { id: 'in-progress', title: 'In Progress' },
+  { id: 'review', title: 'Review' },
+  { id: 'done', title: 'Done' },
+]
+const MENU = `import { x } from 'y'
+
+export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {
+  // Markalar
+  '/tr/markalar': 'URN-202',
+  '/en/brands': 'URN-202',
+  // Bilgi Merkezi
+  '/tr/bilgi-merkezi': 'URN-204',
+}
+
+export const BASKA = 1
+`
+const A = (o: Partial<Kart> = {}): Kart => ({ id: 'kart-a', title: 'URN-202 · Markalar listesi', columnId: 'backlog', status: 'pending', ...o })
+const B = (o: Partial<Kart> = {}): Kart => ({ id: 'kart-b', title: 'URN-204 · Bilgi merkezi', columnId: 'backlog', status: 'pending', ...o })
+const ILGISIZ: Kart = { id: 'kart-x', title: 'URN-999 · İlgisiz', columnId: 'backlog', status: 'pending' }
+
+let klasor = ''
+let db = ''
+let menu = ''
+let cikti = ''
+
+function panoKur(kartlar: Kart[], yol = db): void {
+  fs.rmSync(yol, { force: true })
+  const d = new DatabaseSync(yol)
+  d.exec('create table kanban_boards (id text primary key, payload text, revision integer, updated_at text)')
+  const pano = { id: 'p1', title: 'Pano', columns: SUTUNLAR, tasks: kartlar }
+  d.prepare('insert into kanban_boards values (?,?,?,?)').run('p1', JSON.stringify(pano), 1, 'x')
+  d.close()
+}
+
+function kos(...args: string[]): { kod: number | null; cikti: string } {
+  const r = spawnSync(process.execPath, [BETIK, '--db', db, '--menu', menu, '--cikti', cikti, ...args], { encoding: 'utf8', timeout: 20000 })
+  return { kod: r.status, cikti: `${r.stdout}${r.stderr}` }
+}
+
+const dosyaOku = (): Dosya => JSON.parse(fs.readFileSync(cikti, 'utf8')) as Dosya
+const sha = (yol: string): string => crypto.createHash('sha256').update(fs.readFileSync(yol)).digest('hex')
+const SIMDI_1 = '2026-12-16T10:00:00.000Z'
+const SIMDI_2 = '2026-12-17T10:00:00.000Z'
+
+beforeAll(() => {
+  klasor = fs.mkdtempSync(path.join(os.tmpdir(), 'kart-durum-'))
+  db = path.join(klasor, '_kanban.sqlite')
+  menu = path.join(klasor, 'bekleyen-menu.ts')
+  cikti = path.join(klasor, 'kart-durum.json')
+  fs.writeFileSync(menu, MENU, 'utf8')
+})
+afterAll(() => fs.rmSync(klasor, { recursive: true, force: true }))
+beforeEach(() => {
+  fs.rmSync(cikti, { force: true })
+  panoKur([A(), B(), ILGISIZ])
+})
+
+describe('INV-KART-DURUM-1 · --yaz', () => {
+  it('yalnız bekleyen listedeki URN\'leri yazar (ilgisiz kart girmez), alanlar kanonik, hash içerikle tutarlı', () => {
+    const r = kos('--yaz', '--simdi', SIMDI_1)
+    expect(r.kod, r.cikti).toBe(0)
+    const d = dosyaOku()
+    expect(d.kartlar.map((k) => k.urn)).toEqual(['URN-202', 'URN-204'])
+    expect(d.kartlar[0]).toEqual({ urn: 'URN-202', id: 'kart-a', numara: 'URN-202', sutun: 'Backlog', columnId: 'backlog', durum: 'pending', acik: true, completedAt: null })
+    expect(d.generatedAt).toBe(SIMDI_1)
+    expect(d.hash).toBe(betik.hashHesapla(d.kartlar))
+    expect(betik.dosyaSorunlari(d, { beklenenUrnler: ['URN-202', 'URN-204'] })).toEqual([])
+  })
+
+  it('hash generatedAt\'tan BAĞIMSIZ (aynı içerik, farklı zaman → aynı hash); kart durumu değişince hash DEĞİŞİR', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    const bir = dosyaOku()
+    kos('--yaz', '--simdi', SIMDI_2)
+    const iki = dosyaOku()
+    expect(iki.generatedAt).toBe(SIMDI_2)
+    expect(iki.hash).toBe(bir.hash)
+    panoKur([A({ columnId: 'done', status: 'completed', completedAt: '2026-12-16T09:00:00.000Z' }), B(), ILGISIZ])
+    kos('--yaz', '--simdi', SIMDI_2)
+    expect(dosyaOku().hash).not.toBe(bir.hash)
+  })
+
+  it('Done kart: acik=false ve completedAt panodan; açık kartta completedAt her zaman null (Done\'dan geri alınan eski tarih girmez)', () => {
+    panoKur([A({ columnId: 'done', status: 'completed', completedAt: '2026-12-16T09:00:00.000Z' }), B({ completedAt: '2026-11-01T00:00:00.000Z' }), ILGISIZ])
+    expect(kos('--yaz', '--simdi', SIMDI_1).kod).toBe(0)
+    const [a, b] = dosyaOku().kartlar
+    expect(a).toMatchObject({ urn: 'URN-202', acik: false, sutun: 'Done', completedAt: '2026-12-16T09:00:00.000Z' })
+    expect(b).toMatchObject({ urn: 'URN-204', acik: true, completedAt: null })
+  })
+
+  it('Done kartta completedAt YOKSA üretim reddedilir (tarih uydurulmaz) ve dosyaya dokunulmaz', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    const once = sha(cikti)
+    panoKur([A({ columnId: 'done', status: 'archived' }), B(), ILGISIZ])
+    const r = kos('--yaz', '--simdi', SIMDI_2)
+    expect(r.kod).toBe(1)
+    expect(r.cikti).toContain('completedAt yok')
+    expect(sha(cikti)).toBe(once)
+  })
+
+  it('arşivli ama Done sütununda olmayan kart belirsizdir: üretim reddedilir', () => {
+    panoKur([A({ status: 'archived' }), B(), ILGISIZ])
+    const r = kos('--yaz')
+    expect(r.kod).toBe(1)
+    expect(r.cikti).toContain('arşivli ama Done sütununda değil')
+    expect(fs.existsSync(cikti)).toBe(false)
+  })
+
+  it('panoda kartı olmayan URN: üretim reddedilir, dosya YAZILMAZ', () => {
+    panoKur([A(), ILGISIZ])
+    const r = kos('--yaz')
+    expect(r.kod).toBe(1)
+    expect(r.cikti).toContain('URN-204: panoda bu numarayla başlayan kart yok')
+    expect(fs.existsSync(cikti)).toBe(false)
+  })
+
+  it('aynı numaralı birden çok kart BELİRSİZDİR: tahmin edilmez, kırmızı (numara tekil değil)', () => {
+    panoKur([A(), B(), ILGISIZ, A({ id: 'kart-a2', title: 'URN-202 · başka pano kartı' })])
+    const r = kos('--yaz')
+    expect(r.kod).toBe(1)
+    expect(r.cikti).toContain('2 kart bu numarayla başlıyor')
+    expect(r.cikti).toContain('kart-a2')
+    expect(fs.existsSync(cikti)).toBe(false)
+  })
+
+  it('kimlik kararlıdır: ilk bağlamadan sonra aynı numaralı yeni bir kart eklense bile dosyadaki KİMLİK korunur', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    panoKur([A(), B(), ILGISIZ, A({ id: 'kart-a2', title: 'URN-202 · sonradan açılan' })])
+    const r = kos('--yaz', '--simdi', SIMDI_2)
+    expect(r.kod, r.cikti).toBe(0)
+    expect(dosyaOku().kartlar[0]!.id).toBe('kart-a')
+  })
+
+  it('arşivli kopya yoksayılır: arşivsiz tek kart varsa o seçilir; yalnız arşivli kopya varsa o kullanılır', () => {
+    panoKur([A({ id: 'eski', status: 'archived', columnId: 'done', completedAt: '2026-10-01T00:00:00.000Z' }), A(), B(), ILGISIZ])
+    expect(kos('--yaz').kod).toBe(0)
+    expect(dosyaOku().kartlar[0]!.id).toBe('kart-a')
+    panoKur([A({ id: 'sadece-arsiv', status: 'archived', columnId: 'done', completedAt: '2026-10-01T00:00:00.000Z' }), B(), ILGISIZ])
+    fs.rmSync(cikti, { force: true })
+    expect(kos('--yaz').kod).toBe(0)
+    expect(dosyaOku().kartlar[0]).toMatchObject({ id: 'sadece-arsiv', acik: false })
+  })
+
+  it('--degisirse: içerik aynıysa dosyaya DOKUNMAZ (generatedAt de aynı kalır); durum değişince yeniden yazar', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    const once = sha(cikti)
+    const r = kos('--yaz', '--degisirse', '--simdi', SIMDI_2)
+    expect(r.kod).toBe(0)
+    expect(r.cikti).toContain('değişmedi')
+    expect(sha(cikti)).toBe(once)
+    expect(dosyaOku().generatedAt).toBe(SIMDI_1)
+
+    panoKur([A({ columnId: 'done', status: 'completed', completedAt: '2026-12-16T09:00:00.000Z' }), B(), ILGISIZ])
+    const r2 = kos('--yaz', '--degisirse', '--simdi', SIMDI_2)
+    expect(r2.kod).toBe(0)
+    expect(r2.cikti).toContain('yeniden üretildi')
+    expect(dosyaOku().generatedAt).toBe(SIMDI_2)
+    expect(dosyaOku().kartlar[0]!.acik).toBe(false)
+  })
+
+  it('--degisirse bozuk/elle düzenlenmiş eski dosyayı "değişmedi" diye KORUMAZ: yeniden üretir', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    const d = dosyaOku()
+    d.kartlar[0]!.acik = false
+    fs.writeFileSync(cikti, JSON.stringify(d), 'utf8')
+    expect(kos('--yaz', '--degisirse', '--simdi', SIMDI_2).cikti).toContain('yeniden üretildi')
+    expect(betik.dosyaSorunlari(dosyaOku())).toEqual([])
+  })
+
+  it('panoya YAZMAZ: pano dosyasının baytları üretimden ve doğrulamadan sonra aynı', () => {
+    const once = sha(db)
+    kos('--yaz')
+    kos('--dogrula')
+    expect(sha(db)).toBe(once)
+  })
+})
+
+describe('INV-KART-DURUM-1 · --dogrula', () => {
+  it('dosya panoyla aynıyken çıkış 0 ve özet basılır', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    const r = kos('--dogrula')
+    expect(r.kod, r.cikti).toBe(0)
+    expect(r.cikti).toContain('doğrulandı')
+  })
+
+  it('FARK: kart Done olmuş ama dosya "açık" diyor → çıkış 1, fark alan alan basılır', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    panoKur([A({ columnId: 'done', status: 'completed', completedAt: '2026-12-16T09:00:00.000Z' }), B(), ILGISIZ])
+    const r = kos('--dogrula')
+    expect(r.kod).toBe(1)
+    expect(r.cikti).toContain('URN-202: columnId dosyada "backlog", panoda "done"')
+    expect(r.cikti).toContain('URN-202: acik dosyada true, panoda false')
+    expect(r.cikti).not.toContain('URN-204')
+  })
+
+  it('FARK: kart panodan silinmiş ya da başlığı başka numaraya çevrilmiş → kırmızı (kart kimlikle aranır, numarayla değil)', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    panoKur([B(), ILGISIZ])
+    expect(kos('--dogrula').cikti).toContain('URN-202: kart kart-a panoda YOK')
+    panoKur([A({ title: 'URN-777 · yeniden numaralandı' }), B(), ILGISIZ])
+    const r = kos('--dogrula')
+    expect(r.kod).toBe(1)
+    expect(r.cikti).toContain('başlığı bu numarayla başlamıyor')
+  })
+
+  it('FARK: aynı numaralı yeni bir kart açılsa bile doğrulama dosyadaki KİMLİKLİ karta bakar (numarayla bağlanmaz)', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    panoKur([A(), B(), ILGISIZ, A({ id: 'kart-a2', title: 'URN-202 · kopya', columnId: 'done', status: 'completed', completedAt: '2026-12-16T09:00:00.000Z' })])
+    expect(kos('--dogrula').kod).toBe(0)
+  })
+
+  it('ELLE DÜZENLENMİŞ dosya: alan değişmiş, hash eski → çıkış 1; pano dosyası YOKKEN bile (DB\'siz kapı) 1, 3 değil', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    const d = dosyaOku()
+    d.kartlar[0]!.columnId = 'done'
+    d.kartlar[0]!.acik = false
+    d.kartlar[0]!.completedAt = '2026-12-16T09:00:00.000Z'
+    fs.writeFileSync(cikti, JSON.stringify(d, null, 2), 'utf8')
+    const r = kos('--dogrula')
+    expect(r.kod).toBe(1)
+    expect(r.cikti).toContain('hash içerikle tutarsız')
+    fs.rmSync(db, { force: true })
+    expect(kos('--dogrula').kod).toBe(1)
+  })
+
+  it('ÖLÇÜLEMEDİ: pano dosyası yok → çıkış 3 ("geçti" DEĞİL, sessiz yeşil yok); --yaz da 3 ve dosyaya dokunmaz', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    const once = sha(cikti)
+    fs.rmSync(db, { force: true })
+    const dogrula = kos('--dogrula')
+    expect(dogrula.kod).toBe(betik.CIKIS.OLCULEMEDI)
+    expect(dogrula.cikti).toContain('ÖLÇÜLEMEDİ')
+    expect(dogrula.cikti).toContain('"geçti" DEĞİLDİR')
+    const yaz = kos('--yaz', '--simdi', SIMDI_2)
+    expect(yaz.kod).toBe(3)
+    expect(yaz.cikti).toContain('Dosyaya dokunulmadı')
+    expect(sha(cikti)).toBe(once)
+  })
+
+  it('dosya yok ya da JSON değil → çıkış 1 (okunamayan dosya "geçti" sayılmaz)', () => {
+    expect(kos('--dogrula').kod).toBe(1)
+    fs.writeFileSync(cikti, '{ bozuk', 'utf8')
+    expect(kos('--dogrula').kod).toBe(1)
+  })
+
+  it('bekleyen listeye URN eklenmiş ama dosya yenilenmemiş → çıkış 1 (liste ile dosya kümesi eşit olmalı)', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    fs.writeFileSync(menu, MENU.replace("'/tr/bilgi-merkezi': 'URN-204',", "'/tr/bilgi-merkezi': 'URN-204',\n  '/tr/belgeler': 'URN-205',"), 'utf8')
+    const r = kos('--dogrula')
+    fs.writeFileSync(menu, MENU, 'utf8')
+    expect(r.kod).toBe(1)
+    expect(r.cikti).toContain('bekleyen listede olup dosyada olmayan kart: URN-205')
+  })
+
+  it('bozuk liste biçimi (tanınmayan satır) sessizce atlanmaz: çıkış 1', () => {
+    kos('--yaz', '--simdi', SIMDI_1)
+    fs.writeFileSync(menu, MENU.replace("'/tr/markalar': 'URN-202',", "...EK_ADRESLER,\n  '/tr/markalar': 'URN-202',"), 'utf8')
+    const r = kos('--dogrula')
+    fs.writeFileSync(menu, MENU, 'utf8')
+    expect(r.kod).toBe(1)
+    expect(r.cikti).toContain('tanınmayan satır')
+  })
+})
+
+describe('INV-KART-DURUM-1 · kullanım', () => {
+  it('kip verilmemiş, ikisi birden ya da bilinmeyen bayrak: çıkış 2 ve kullanım metni', () => {
+    for (const args of [[], ['--yaz', '--dogrula'], ['--yaz', '--bilinmeyen']]) {
+      const r = kos(...args)
+      expect(r.kod, args.join(' ')).toBe(2)
+      expect(r.cikti).toContain('kullanım')
+    }
+  })
+
+  it('başlık numarası: bitişik harf eki ve numarasız başlık numara sayılmaz', () => {
+    expect(betik.baslikNumarasi('URN-202 · x')).toBe('URN-202')
+    expect(betik.baslikNumarasi('  urn-202: x')).toBe('URN-202')
+    expect(betik.baslikNumarasi('URN-202a · x')).toBeNull()
+    expect(betik.baslikNumarasi('Başlık URN-202')).toBeNull()
+  })
+})
+
+describe('INV-KART-DURUM-2 · kanca eki: Done geçişinde kart-durum.json tazelenir (ALT-326)', () => {
+  interface Kanca {
+    kartDurumuTazele: (
+      k: { kartKimligi?: string },
+      secenek?: { kok?: string; calistir?: (args: string[]) => { status: number | null; stdout?: string; stderr?: string } },
+    ) => string | null
+  }
+  const kanca = require_(KANCA) as Kanca
+
+  let kok = ''
+  const dosyaYolu = () => path.join(kok, 'apps', 'site', 'e2e', 'kart-durum.json')
+
+  /** Gerçek betiğin kopyasını geçici ağaca kurar: kanca varsayılan çalıştırıcısıyla UÇTAN UCA sınanır. */
+  function agacKur(): void {
+    kok = fs.mkdtempSync(path.join(klasor, 'agac-'))
+    fs.mkdirSync(path.join(kok, 'scripts', 'board'), { recursive: true })
+    fs.mkdirSync(path.join(kok, 'apps', 'site', 'e2e'), { recursive: true })
+    fs.copyFileSync(BETIK, path.join(kok, 'scripts', 'board', 'kart-durum.cjs'))
+    fs.writeFileSync(path.join(kok, 'apps', 'site', 'e2e', 'bekleyen-menu.ts'), MENU, 'utf8')
+  }
+  function betigiKos(...args: string[]): void {
+    const r = spawnSync(process.execPath, [path.join(kok, 'scripts', 'board', 'kart-durum.cjs'), '--db', db, ...args], { encoding: 'utf8', timeout: 20000 })
+    expect(r.status, `${r.stdout}${r.stderr}`).toBe(0)
+  }
+
+  it('UÇTAN UCA: listedeki kart Done olunca dosya yeniden üretilir ve satır "COMMIT + PR GEREKLİ" der; sonraki çağrı sessiz', () => {
+    agacKur()
+    betigiKos('--yaz', '--simdi', SIMDI_1)
+    panoKur([A({ columnId: 'done', status: 'completed', completedAt: '2026-12-16T09:00:00.000Z' }), B(), ILGISIZ])
+    const eski = process.env.VENTHUB_KANBAN_DB
+    process.env.VENTHUB_KANBAN_DB = db
+    try {
+      const satir = kanca.kartDurumuTazele({ kartKimligi: 'kart-a' }, { kok })
+      expect(satir).toContain('URN-202')
+      expect(satir).toContain('yeniden üretildi')
+      expect(satir).toContain('COMMIT + PR GEREKLİ')
+      expect(satir).toContain('commit/push yapmaz')
+      const d = JSON.parse(fs.readFileSync(dosyaYolu(), 'utf8')) as Dosya
+      expect(d.kartlar[0]).toMatchObject({ urn: 'URN-202', acik: false, completedAt: '2026-12-16T09:00:00.000Z' })
+      expect(betik.dosyaSorunlari(d)).toEqual([])
+      // içerik değişmedi: ikinci çağrı dosyaya dokunmaz, bağlama satır yazmaz
+      const once = sha(dosyaYolu())
+      expect(kanca.kartDurumuTazele({ kartKimligi: 'kart-a' }, { kok })).toBeNull()
+      expect(sha(dosyaYolu())).toBe(once)
+    } finally {
+      if (eski === undefined) delete process.env.VENTHUB_KANBAN_DB
+      else process.env.VENTHUB_KANBAN_DB = eski
+    }
+  })
+
+  it('listede OLMAYAN kart ya da kimliksiz çağrı: sessiz, betik ÇAĞRILMAZ', () => {
+    agacKur()
+    betigiKos('--yaz', '--simdi', SIMDI_1)
+    const cagrilar: string[][] = []
+    const calistir = (args: string[]) => {
+      cagrilar.push(args)
+      return { status: 0, stdout: '' }
+    }
+    expect(kanca.kartDurumuTazele({ kartKimligi: 'kart-x' }, { kok, calistir })).toBeNull()
+    expect(kanca.kartDurumuTazele({ kartKimligi: '' }, { kok, calistir })).toBeNull()
+    expect(kanca.kartDurumuTazele({}, { kok, calistir })).toBeNull()
+    expect(cagrilar).toEqual([])
+  })
+
+  it('bu ağaçta kart-durum.json yoksa (ya da bozuksa) sessiz: tazelenecek bir şey yok', () => {
+    agacKur()
+    const calistir = () => ({ status: 0, stdout: 'x' })
+    expect(kanca.kartDurumuTazele({ kartKimligi: 'kart-a' }, { kok, calistir })).toBeNull()
+    fs.writeFileSync(dosyaYolu(), '{ bozuk', 'utf8')
+    expect(kanca.kartDurumuTazele({ kartKimligi: 'kart-a' }, { kok, calistir })).toBeNull()
+  })
+
+  it('betik --yaz --degisirse ile çağrılır; çıkış 0 + "değişmedi" sessiz, çıkış 0 + "üretildi" bildirir', () => {
+    agacKur()
+    betigiKos('--yaz', '--simdi', SIMDI_1)
+    const cagrilar: string[][] = []
+    const yap = (stdout: string) => (args: string[]) => {
+      cagrilar.push(args)
+      return { status: 0, stdout }
+    }
+    expect(kanca.kartDurumuTazele({ kartKimligi: 'kart-b' }, { kok, calistir: yap('KART-DURUM: değişmedi, dosyaya dokunulmadı — 2 kart') })).toBeNull()
+    expect(kanca.kartDurumuTazele({ kartKimligi: 'kart-b' }, { kok, calistir: yap('KART-DURUM: yeniden üretildi — 2 kart') })).toContain('URN-204')
+    expect(cagrilar).toEqual([['--yaz', '--degisirse'], ['--yaz', '--degisirse']])
+  })
+
+  it('FAIL-OPEN: betik 1/3 ile düşer, zaman aşımı (null) olur ya da fırlatır → asla fırlatmaz; düşenler UYARI satırı verir, fırlatan sessiz', () => {
+    agacKur()
+    betigiKos('--yaz', '--simdi', SIMDI_1)
+    const dene = (calistir: () => { status: number | null; stdout?: string; stderr?: string }) => kanca.kartDurumuTazele({ kartKimligi: 'kart-a' }, { kok, calistir })
+    expect(dene(() => ({ status: 1, stderr: 'KIRMIZI: URN-202: panoda yok' }))).toMatch(/UYARI.*yeniden ÜRETİLEMEDİ.*çıkış 1.*URN-202/)
+    expect(dene(() => ({ status: 3, stderr: 'ÖLÇÜLEMEDİ: pano dosyası yok' }))).toMatch(/çıkış 3/)
+    expect(dene(() => ({ status: null }))).toMatch(/yok\/zaman aşımı/)
+    expect(dene(() => { throw new Error('spawn patladı') })).toBeNull()
+  })
+
+  it('kaynak taraması: ana akış ekin vanasını ve çağrısını taşır; kanca git komutu çalıştırmaz (commit/push yok)', () => {
+    const kaynak = fs.readFileSync(KANCA, 'utf8')
+    expect(kaynak).toMatch(/VENTHUB_KART_DURUM_KAPAT !== '1'/)
+    expect(kaynak).toMatch(/kartDurumuTazele\(k\)/)
+    const kod = kaynak.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+    expect(kod).not.toMatch(/['"]git['"]/)
+    expect(kod).not.toMatch(/['"](commit|push)['"]/)
+    // Mevcut onarım tetiği ve vanası bozulmamış
+    expect(kaynak).toMatch(/VENTHUB_KANBAN_ONARIM_KAPALI === '1'/)
+    expect(kaynak).toMatch(/kopukBaslat\(betik, args\)/)
+  })
+})
