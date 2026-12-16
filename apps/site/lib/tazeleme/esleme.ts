@@ -110,12 +110,13 @@ const ADRES_TR_EN = { tr: 'adres_tr', en: 'adres_en' } as const
  * `.eq('durum', 'yayinda')` süzer). `tenant_id` kural 12 içindir: satır kiracı değiştirirse iki kiracının menüsü de bayatlar.
  *  - `katalog_kategori`: ağaç (`kategoriAgaci`): kimlik, ebeveyn, kod (menü kimliği), iki dilin slug'ı (menü adresi) ve adı, kategori görseli,
  *    kademe ve sıra (dizilim), yayın durumu.
- *  - `katalog_aile`: sayım ve kapak (`kategoriModelSayilari`): seri hangi kategoride (`kategori_id`), seri kapağı, yayın durumu.
+ *  - `katalog_aile`: sayım ve kapak (`kategoriModelSayilari`): seri hangi kategoride (`kategori_id`), seri kapağı, yayın durumu, ayrıca
+ *    `sira` ve `kod`: kapak `sira, kod, id` sırasıyla seçilir (Ürün #3057, URN-213 B7); yalnız sıra değişen seri kapağı değiştirebilir (ALT-327).
  *  - `katalog_model`: gömülü sayım: model hangi seride (`aile_id`) ve yayında mı. Teknik alan (`teknik`, SKU, ad, fiyat görünürlüğü vb.) menüde YOKTUR.
  * `katalog_kategori_aile_baglanti` (ikinci yerleşim) menüde okunmaz: kuralında `menuAlanlari` yoktur.
  */
 const MENU_KATEGORI_ALANLARI = ['id', 'tenant_id', 'ust_id', 'kod', 'slug_tr', 'slug_en', 'ad_tr', 'ad_en', 'gorsel_yol', 'kademe', 'sira', 'durum'] as const
-const MENU_AILE_ALANLARI = ['tenant_id', 'kategori_id', 'kapak_gorsel_yol', 'durum'] as const
+const MENU_AILE_ALANLARI = ['tenant_id', 'kategori_id', 'kapak_gorsel_yol', 'sira', 'kod', 'durum'] as const
 const MENU_MODEL_ALANLARI = ['tenant_id', 'aile_id', 'durum'] as const
 
 /**
