@@ -12,8 +12,17 @@
  * tetiklenmez.
  *
  * VANA: `VENTHUB_KANBAN_ONARIM_KAPALI=1` kancayı tamamen susturur (test ve acil durum).
+ *
+ * ALT-326 EKİ — KART DURUMU TAZELEME: aynı tetikte (kart Done'a geçti) kart, `apps/site/e2e/kart-durum.json`'daki bekleyen menü
+ * listesinde ise `scripts/board/kart-durum.cjs --yaz --degisirse` koşar ve bağlama TEK satır yazar ("yeniden üretildi; commit + PR
+ * gerekli"). Neden burada: tazelik kimseye kalmasın (3 gün sonra canlı menü testi kırmızı olur); bu kanca zaten her Done geçişini görür,
+ * yeni kanca kaydı gerekmedi (settings.json DEĞİŞMEDİ). SINIR: dosyayı YALNIZ bu kancanın çalıştığı ağaçta (CLAUDE_PROJECT_DIR) günceller;
+ * commit ve push YAPMAZ, hiçbir zaman engellemez (fail-open: ölçülemezse yalnız uyarı satırı). `--degisirse`: içerik (hash) aynıysa
+ * dosyaya dokunulmaz, yani "done" kelimesi geçen ilgisiz çağrı ağacı kirletmez. Vana: `VENTHUB_KART_DURUM_KAPAT=1` yalnız bu eki susturur.
  */
 const path = require('node:path')
+const fs = require('node:fs')
+const { spawnSync } = require('node:child_process')
 
 const ARAC = 'mcp__wrongstack-kanban__kanban_manage'
 const IZLENEN = new Set(['move_task', 'transition_task', 'update_task'])
@@ -62,6 +71,50 @@ function onarimGerekli(girdi) {
   return { gerekli: true, kartKimligi: ti.taskId, panoKimligi: typeof ti.boardId === 'string' ? ti.boardId : undefined, sebep: 'tetik' }
 }
 
+/**
+ * ALT-326: Done'a geçen kart bekleyen menü listesindeyse kart-durum.json'u yeniden üretir. Bağlama yazılacak satırı döner; null = sessiz
+ * (kart listede değil, dosya yok, içerik değişmedi). Asla fırlatmaz.
+ * @param {{ kartKimligi?: string }} k  onarimGerekli sonucu
+ * @param {{ kok?: string, calistir?: (args: string[]) => { status: number|null, stdout?: string, stderr?: string } }} [secenek]
+ *   kok ve calistir yalnız testler içindir.
+ * @returns {string|null}
+ */
+function kartDurumuTazele(k, secenek = {}) {
+  try {
+    if (!k || typeof k.kartKimligi !== 'string' || k.kartKimligi === '') return null
+    const kok = secenek.kok || path.join(__dirname, '..', '..')
+    let dosya
+    try {
+      dosya = JSON.parse(fs.readFileSync(path.join(kok, 'apps', 'site', 'e2e', 'kart-durum.json'), 'utf8'))
+    } catch {
+      return null // bu ağaçta bekleyen menü listesi yok ya da dosya okunamıyor: tazelenecek bir şey yok
+    }
+    const kart = dosya && Array.isArray(dosya.kartlar) ? dosya.kartlar.find((x) => x && x.id === k.kartKimligi) : null
+    if (!kart) return null
+    const betik = path.join(kok, 'scripts', 'board', 'kart-durum.cjs')
+    const calistir =
+      secenek.calistir ||
+      ((args) => spawnSync(process.execPath, [betik, ...args], { cwd: kok, encoding: 'utf8', timeout: 20000, windowsHide: true }))
+    const r = calistir(['--yaz', '--degisirse'])
+    const cikti = `${r.stdout || ''}${r.stderr || ''}`.trim().split('\n')[0] || ''
+    if (r.status === 0) {
+      if (/değişmedi/.test(cikti)) return null
+      return (
+        `KART DURUMU (ALT-326): ${kart.urn} bekleyen menü listesinde ve durumu değişti; apps/site/e2e/kart-durum.json yeniden üretildi ` +
+        `(${cikti}). COMMIT + PR GEREKLİ (bu kanca commit/push yapmaz): dosyayı bir ALTYAPI/ÜRÜN worktree'sinde commit'le; kart Done ise ` +
+        `sayfa yayındaysa adresleri apps/site/e2e/bekleyen-menu.ts'ten de çıkar. Kontrol: node scripts/board/kart-durum.cjs --dogrula`
+      )
+    }
+    return (
+      `KART DURUMU UYARI (ALT-326): ${kart.urn} bekleyen menü listesinde ama kart-durum.json yeniden ÜRETİLEMEDİ ` +
+      `(çıkış ${r.status === null || r.status === undefined ? 'yok/zaman aşımı' : r.status}${cikti ? `: ${cikti.slice(0, 160)}` : ''}). ` +
+      'Elle: node scripts/board/kart-durum.cjs --yaz; yoksa 3 gün sonra canlı menü testi kırmızıya döner.'
+    )
+  } catch {
+    return null
+  }
+}
+
 function main() {
   if (process.env.VENTHUB_KANBAN_ONARIM_KAPALI === '1') return
   let girdi = {}
@@ -81,6 +134,11 @@ function main() {
   } catch {
     /* tetiklenemedi: onarım bir sonraki taramada yapılır, çağrı bozulmaz */
   }
+  // ALT-326: bekleyen menü kartı Done'a geçtiyse kart-durum.json'u tazele ve tek satır bildir (fail-open).
+  if (process.env.VENTHUB_KART_DURUM_KAPAT !== '1') {
+    const satir = kartDurumuTazele(k)
+    if (satir) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: satir } }) + '\n')
+  }
 }
 
 if (require.main === module) {
@@ -93,4 +151,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { onarimGerekli, cagriBasarisizMi, IZLENEN, TETIK }
+module.exports = { onarimGerekli, cagriBasarisizMi, kartDurumuTazele, IZLENEN, TETIK }
