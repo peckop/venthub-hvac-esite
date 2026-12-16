@@ -1,0 +1,114 @@
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import { BantArama } from './bant-arama'
+import type { BantAyari } from './bant-menu'
+import { bantAyariDilden } from './dilden-metin'
+import { SiteShell } from './site-shell'
+
+/**
+ * TSR-133: başlık araması ve "Ürünler" açılır menüsü. Menü grupları BURADA örnek veridir (kabuğa veri konmaz; gerçek
+ * gruplar `lib/katalog/menu` ile gelecek). Adres gerçek rota tablosunun `arama` kaydıdır; sayfası henüz yok.
+ */
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const TEMEL = bantAyariDilden('tr')
+const ARAMALI: BantAyari = { ...TEMEL, adresler: { ...TEMEL.adresler, arama: '/tr/arama' } }
+const GRUPLAR: BantAyari['urunGruplari'] = [
+  { id: 'ornek-grup', ad: 'Örnek grup', model: 3, href: '/tr/urunler/ornek-grup', turler: [{ id: 'ornek-tur', ad: 'Örnek tür', model: 3, href: '/tr/urunler/ornek-grup/ornek-tur' }] },
+]
+const kabuk = (bant: BantAyari) => (
+  <SiteShell bant={bant}>
+    <main id="icerik">Sayfa</main>
+  </SiteShell>
+)
+const basliklar = () => screen.getAllByRole('banner') as [HTMLElement, HTMLElement]
+
+describe('başlık araması', () => {
+  it('arama adresi yoksa ne kutu ne düğme çizilir (ölü denetim yok)', () => {
+    render(kabuk(TEMEL))
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ara' })).toBeNull()
+  })
+
+  it('arama adresi varsa: masaüstünde kutu + Tara, telefonda Ara düğmesi', async () => {
+    const { container } = render(kabuk(ARAMALI))
+    const [telefon, masaustu] = basliklar()
+    expect(within(masaustu).getByRole('searchbox', { name: 'Ara' }).getAttribute('placeholder')).toBe(TEMEL.metin['tx.aramaIpucu'])
+    expect(within(masaustu).getByRole('button', { name: 'Tara' })).toBeTruthy()
+    expect(within(telefon).getByRole('button', { name: 'Ara' })).toBeTruthy()
+    // jsdom Tailwind yüklemez: telefon varyantı gizlenmezse axe iki "banner" görür (tarayıcıda biri display:none).
+    const stil = document.head.appendChild(document.createElement('style'))
+    stil.textContent = '.md\\:hidden{display:none}'
+    expect((await axe(container)).violations).toEqual([])
+    stil.remove()
+  })
+
+  it('Enter sorguyla arama sayfasına gider; boş sorgu gitmez', () => {
+    const git = vi.fn()
+    render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" git={git} />)
+    const kutu = screen.getByRole('searchbox')
+    fireEvent.keyDown(kutu, { key: 'Enter' })
+    expect(git).not.toHaveBeenCalled()
+    fireEvent.change(kutu, { target: { value: ' 125 kanal ' } })
+    fireEvent.keyDown(kutu, { key: 'Enter' })
+    expect(git).toHaveBeenCalledWith('/tr/arama?q=125%20kanal')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('telefonda düğme arama sayfasına gider (sonuçsuz boş pencere açmaz)', () => {
+    const git = vi.fn()
+    render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" mobil git={git} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ara' }))
+    expect(git).toHaveBeenCalledWith('/tr/arama')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('sesle arama yalnız tarayıcı destekliyorsa çizilir ve duyulanı arar', () => {
+    const git = vi.fn()
+    render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" git={git} />)
+    expect(screen.queryByRole('button', { name: 'Sesle ara' })).toBeNull()
+    cleanup()
+    const tanima: { onresult?: (e: unknown) => void }[] = []
+    vi.stubGlobal(
+      'SpeechRecognition',
+      class {
+        onresult?: (e: unknown) => void
+        constructor() {
+          tanima.push(this)
+        }
+        start() {}
+      },
+    )
+    render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" git={git} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sesle ara' }))
+    act(() => tanima[0]?.onresult?.({ results: [[{ transcript: 'kanal fanı' }]] }))
+    expect(git).toHaveBeenCalledWith('/tr/arama?q=kanal%20fan%C4%B1')
+  })
+})
+
+describe('"Ürünler" açılır menüsü', () => {
+  it('grup verilince tam panel: grup, tür, kısa yollar ve "Tüm ürün ağacı"', () => {
+    render(kabuk({ ...ARAMALI, urunGruplari: GRUPLAR }))
+    const [, masaustu] = basliklar()
+    fireEvent.click(screen.getByRole('button', { name: 'Ürünler' }))
+    const panel = within(screen.getByRole('dialog', { name: 'Ürünler' }))
+    expect(panel.getByRole('link', { name: /Örnek tür/ }).getAttribute('href')).toBe('/tr/urunler/ornek-grup/ornek-tur')
+    expect(panel.getByRole('link', { name: /Uygun ürünü bul/ }).getAttribute('href')).toBe(TEMEL.adresler?.hesapla)
+    expect(panel.getByRole('link', { name: /İşime uygun ürünler/ }).getAttribute('href')).toBe(TEMEL.adresler?.['uygulama-alanlari'])
+    expect(panel.getByRole('link', { name: 'Tüm ürün ağacı →' }).getAttribute('href')).toBe(TEMEL.adresler?.urunler)
+    fireEvent.click(panel.getByRole('link', { name: /Model koduyla ara/ }))
+    expect(document.activeElement).toBe(within(masaustu).getByRole('searchbox'))
+    expect(screen.queryByRole('dialog', { name: 'Ürünler' })).toBeNull()
+  })
+
+  it('arama adresi yoksa "Model koduyla ara" kısa yolu çizilmez', () => {
+    render(kabuk({ ...TEMEL, urunGruplari: GRUPLAR }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ürünler' }))
+    expect(screen.queryByRole('link', { name: /Model koduyla ara/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Uygun ürünü bul/ })).toBeTruthy()
+  })
+})
