@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { KATEGORI_SIRASI, LOGOLAR, argumanlar, hedefSatirlar, logoPlani, raporDenetle, sonDenetim, yedekDenetle } from '../katalog-vitrin-alanlari.mjs'
-import { aileSatirlari } from '../katalog-m2-paket-kurallar.mjs'
+import { KATEGORI_SIRASI, LOGOLAR, argumanlar, hedefSatirlar, logoPlani, prototipAdlari, raporDenetle, sonDenetim, yedekDenetle } from '../katalog-vitrin-alanlari.mjs'
+import { aileSatirlari, seriAdlari } from '../katalog-m2-paket-kurallar.mjs'
 
 const temiz = { ok: true, ozet: { toplam: 1, ekle: 0, guncelle: 1, degismez: 0, hata: 0, sil: 0 }, satirlar: [{ sira: 1, hatalar: [], fark: { logo_yol: {} } }] }
 
@@ -34,6 +34,47 @@ describe('katalog-vitrin-alanlari (KTL-154/155)', () => {
     const adres = { aile: { 'vortice-penta': { tr: '/tr/a', en: '/en/a' }, 'vortice-x': { tr: '/tr/b', en: '/en/b' } } }
     const { satirlar } = aileSatirlari(katalog, adres, new Map())
     expect(satirlar.map((x) => x.kapak_gorsel_yol)).toEqual(['https://medya.venthub.com.tr/vortice-penta/VRT-12103.webp', null])
+  })
+
+  const adKatalog = {
+    aile: {
+      k: { ad: 'Vortice K RANGE s.54–57', m: 'vortice', sAd: 'K', sAdEn: 'K' },
+      seat: { ad: 'SEAT Serisi', m: 'seat', sAd: 'SEAT Serisi', sAdEn: 'SEAT Storm Jet' },
+      yok: { ad: 'Eski Ad', m: 'vortice' },
+    },
+  }
+  const adKart = { kok: [{ dal: [{ seri: [{ f: 'yok', marka: 'Vortice' }] }] }] }
+
+  it('seri adı prototip kuralıyla: marka + kısa ad, "Serisi" atılır, marka iki kez yazılmaz, kaynak yoksa null', () => {
+    expect(seriAdlari(adKatalog, adKart)).toEqual({
+      k: { tr: 'Vortice K', en: 'Vortice K' },
+      seat: { tr: 'SEAT', en: 'SEAT Storm Jet' },
+      yok: { tr: null, en: null },
+    })
+    const adres = { aile: { k: { tr: '/tr/a', en: '/en/a' }, yok: { tr: '/tr/b', en: '/en/b' } } }
+    const { satirlar } = aileSatirlari(adKatalog, adres, new Map(), adKart)
+    expect(satirlar.map((x) => x.ad_tr)).toEqual(['Vortice K', 'Eski Ad'])
+  })
+
+  it('seri-adi: yalnız yayındaki ve farklı seriler; iki ad kolonu yedeklenir ve denetlenir', () => {
+    const once = [
+      { id: '1', kod: 'k', durum: 'yayinda', ad_tr: 'Vortice K RANGE s.54–57', ad_en: 'Vortice K RANGE s.54–57', slug_tr: 's', updated_at: 'a' },
+      { id: '2', kod: 'seat', durum: 'taslak', ad_tr: 'SEAT Serisi', ad_en: 'x', slug_tr: 's', updated_at: 'a' },
+      { id: '3', kod: 'yok', durum: 'yayinda', ad_tr: 'Eski Ad', ad_en: 'Old', slug_tr: 's', updated_at: 'a' },
+    ]
+    const hedef = hedefSatirlar('seri-adi', { mevcut: once, adlar: seriAdlari(adKatalog, adKart) })
+    expect(hedef).toEqual([{ kod: 'k', ad_tr: 'Vortice K', ad_en: 'Vortice K' }])
+    const kolon = ['ad_tr', 'ad_en']
+    expect(sonDenetim(once, [{ ...once[0], ...hedef[0], updated_at: 'b' }, once[1], once[2]], hedef, kolon)).toEqual([])
+    expect(sonDenetim(once, [{ ...once[0], ad_tr: 'Vortice K' }, once[1], once[2]], hedef, kolon)[0]).toMatch(/ad_en yazılmamış/)
+    expect(raporDenetle({ ...temiz, satirlar: [{ sira: 1, hatalar: [], fark: { ad_tr: {}, slug_tr: {} } }] }, kolon, 1)[0]).toMatch(/hedef dışı kolon değişiyor: slug_tr/)
+    const is = { tablo: 'katalog_aile', kolon, kiraci: 'k' }
+    expect(() => yedekDenetle({ tablo: 'katalog_aile', kiraci: 'k', satirlar: [{ kod: 'k', ad_tr: 'a' }] }, is)).toThrow(/yedeği değil/)
+    expect(hedefSatirlar('seri-adi', { yedek: { satirlar: [{ kod: 'k', ad_tr: 'a', ad_en: null }] } })).toEqual([{ kod: 'k', ad_tr: 'a', ad_en: null }])
+  })
+
+  it('özeti uyuşmayan adlandırma kaynağı reddedilir', () => {
+    expect(() => prototipAdlari('yok', () => Buffer.from('{}'))).toThrow(/özet uyuşmuyor/)
   })
 
   it('başka kipin yedeği reddedilir (üç kip aynı tabloyu kullanır)', () => {
