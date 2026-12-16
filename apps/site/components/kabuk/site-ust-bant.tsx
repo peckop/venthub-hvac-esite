@@ -150,7 +150,11 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           iletisim={bant.iletisim}
           // Grup fotoğrafı prototip kuralı: fotoğrafı olan ilk tür (katalog.js grup()).
           gruplar={gruplar.map((g) => ({ id: g.id, ad: g.ad, href: g.href, foto: g.turler.find((t) => t.foto)?.foto }))}
-          baglantilar={bantBaglantilari(bant, TAM_MENU)}
+          // Grup verisi yokken telefondaki "Ürünler" sekmesi bu menüyü açar: ürün kökü bağlantı olarak kalır.
+          baglantilar={[
+            ...(gruplar.length === 0 && urunlerAdresi ? [{ ad: m('tx.e_urunler'), href: urunlerAdresi }] : []),
+            ...bantBaglantilari(bant, TAM_MENU),
+          ]}
           altBaglantilar={
             mobil
               ? [

@@ -401,3 +401,15 @@ describe('SiteShell', () => {
     expect(container.firstChild).toBeTruthy()
   })
 })
+
+describe('MegaMenu grup satırı ölçüsü (TSR-136)', () => {
+  it('prototip kutu modeli: hedef-min yüksekliği dolguya eklenir (44 + 8 = 52) ve satır sıkışmaz (uzun ad taşmaz)', () => {
+    render(<MegaMenu gruplar={[{ id: 'g1', ad: 'Korozyona ve Aside Dayanıklı Fanlar', model: 80, turler: [] }]} metin={METIN} />)
+    fireEvent.click(screen.getByRole('button', { name: /Ürünler/ }))
+    const satir = screen.getByRole('link', { name: /^Korozyona/ })
+    expect(satir.style.boxSizing).toBe('content-box')
+    expect(satir.style.minHeight).toBe('var(--hedef-min)')
+    expect(satir.style.padding).toBe('var(--bosluk-4) var(--bosluk-10)')
+    expect(satir.style.flexShrink).toBe('0')
+  })
+})
