@@ -135,8 +135,8 @@ describe('vitrin düzeni: tam ekran menü site gezintisi', () => {
     expect(satirlar.map((a) => a.textContent)).toEqual(SATIRLAR.map(([ad, alt], i) => `0${i + 1}${ad}${alt}→`))
   })
 
-  it('telefon: aynı sıra, açıklama ve numara yok', async () => {
+  it('telefon: başta ürün köküne giden "Ürünler" (tek yol), sonra aynı sıra; açıklama ve numara yok', async () => {
     const satirlar = await menuyuAc(true)
-    expect(satirlar.map((a) => a.textContent)).toEqual(SATIRLAR.map(([ad]) => `${ad}→`))
+    expect(satirlar.map((a) => a.textContent)).toEqual(['Ürünler', ...SATIRLAR.map(([ad]) => ad)].map((ad) => `${ad}→`))
   })
 })
