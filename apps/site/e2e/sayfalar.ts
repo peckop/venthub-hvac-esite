@@ -19,6 +19,8 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   '[lang]': ['/tr', '/en'],
   '[lang]/hesap': ['/tr/hesap', '/en/hesap'],
   // URN-189 D0: ürünler ve uygulama alanları (kategori, uygulama alanı). Adresler rota tablosundan (lib/rota) seçilmiş gerçek kayıtlardır.
+  // URN-189 ürünler kökü (OPS-754, ALTYAPI izni): kök kategoriler kartları. Adresler rota tablosunun kök kaydı (`kok.urunler`).
+  '[lang]/[bolum]': ['/tr/urunler', '/en/products'],
   '[lang]/[bolum]/[slug]': [
     '/tr/urunler/konut-havalandirma-urunleri',
     '/en/products/residential-ventilation-products',
@@ -38,7 +40,7 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
  * VERI_ISTEYEN_SABLONLAR'dan çıkarılır. `VITRIN_SAYFALARI['[lang]/[bolum]/[slug]']` altındaki 4 adres rota tablosundan seçilmiş
  * gerçek kayıtlardır; veri geldiğinde ilk taranacak adresler bunlardır.
  */
-export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]/[slug]']
+export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]', '[lang]/[bolum]/[slug]']
 
 /** Taranacak bütün adresler (dil önekli); veritabanı isteyen şablonlar hariç. */
 export const SAYFALAR: readonly `/${string}`[] = Object.entries(VITRIN_SAYFALARI)
