@@ -6,8 +6,9 @@
 #
 # ⚠ DERLEME SUNUCUDA YAPILMAZ: GitHub Actions'ta (.github/workflows/yeni-site-imaj.yml) derlenir, GHCR'a gider,
 #   Coolify hazır imajı çeker.
-# ⚠ SIR YOK: imaja yalnız halka açık NEXT_PUBLIC_* değerleri girer. service_role ve webhook sırrı bu imaja ve bu
-#   uygulamaya verilmez.
+# ⚠ İMAJDA SIR YOK: imaja yalnız halka açık NEXT_PUBLIC_* değerleri girer. Çalışma zamanı sırrı (tazeleme ucunun webhook
+#   sırrı) ve NEXT_PUBLIC_* değerleri Coolify ortamında tutulur, derleme argümanı ve imaj katmanı olmaz (OPS-761, 16 Aralık).
+#   service_role bu imaja ve bu uygulamaya verilmez.
 # ⚠ DİZİNE KAPALI: VENTHUB_YAYIN derleme anında verilmedikçe next.config her yanıta X-Robots-Tag noindex koyar
 #   (başlıklar derlemede sabitlenir). Bu Dockerfile onu vermez; açmak geçiş günü (G) işidir.
 
