@@ -21,6 +21,7 @@ const sahte = vi.hoisted(() => ({
   ustAileSerileriYukle: vi.fn(),
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
+  kategoriModelSayilariYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   fotografliModellerYukle: vi.fn(),

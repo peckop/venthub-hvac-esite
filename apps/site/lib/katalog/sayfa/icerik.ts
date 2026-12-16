@@ -1,7 +1,7 @@
 import type { Dil } from '@/lib/dil'
 import { modelAdresParcasi } from '@/lib/katalog/model-adresi'
 import { BOLUMLER, adresCoz, type RotaTuru } from '@/lib/rota'
-import type { KategoriDugumu } from '@/lib/services/katalog'
+import type { KatalogKategoriSayimi, KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { sayfaYolu } from './cozum'
 
@@ -55,7 +55,30 @@ export interface KategoriKarti {
   href?: string
   /** Kart fotoğrafı (`gorsel_yol`); yoksa alan yazılmaz, kart kayıtlı kararla aynı boyda boş fotoğraf alanı çizer. */
   foto?: string
+  /** Kartta "n model": düğümün ve (bu dilde adı dolu) altlarının yayındaki model toplamı. Sayım verilmezse alan yazılmaz. */
+  modelSayisi?: number
   altlar: AltBaglanti[]
+}
+
+/** Kategori başına model sayısı (servis satırlarından); aynı kategori iki kez gelirse toplanır. */
+export function modelSayisiHaritasi(sayimlar: readonly KatalogKategoriSayimi[]): ReadonlyMap<string, number> {
+  const harita = new Map<string, number>()
+  for (const s of sayimlar) harita.set(s.kategori_id, (harita.get(s.kategori_id) ?? 0) + s.model_sayisi)
+  return harita
+}
+
+/**
+ * Düğümün model toplamı: kendi serilerindeki modeller + adı bu dilde dolu altlarının toplamı. Menüdeki tür/grup sayısıyla
+ * aynı tanım (`lib/katalog/menu/menu.ts`, prototip `katalog.js` `grup()`): adı boş dal kartta da menüde de görünmez,
+ * sayısı da toplama girmez.
+ */
+function dalToplami(dugum: KategoriDugumu, dil: Dil, sayilar: ReadonlyMap<string, number>): number {
+  let toplam = sayilar.get(dugum.id) ?? 0
+  for (const cocuk of dugum.cocuklar) {
+    if (dilAdi(cocuk.ad_tr, cocuk.ad_en, dil) === null) continue
+    toplam += dalToplami(cocuk, dil, sayilar)
+  }
+  return toplam
 }
 
 /** Görsel adresi: kırpılmış, boşsa yok. Dilden bağımsızdır (görsel her dilde aynı). Şema süzgeci bileşende (`guvenliGorselCss`, `MedyaImg`). */
@@ -64,8 +87,11 @@ const gorsel = (yol: string | null): string | undefined => {
   return temiz === '' ? undefined : temiz
 }
 
-/** Kategori düğümlerinden kart listesi; adı bu dilde boş düğüm (ve onun altları) girmez. Sıra ağaçtaki sıradır. */
-export function kategoriKartlari(dugumler: readonly KategoriDugumu[], dil: Dil): KategoriKarti[] {
+/**
+ * Kategori düğümlerinden kart listesi; adı bu dilde boş düğüm (ve onun altları) girmez. Sıra ağaçtaki sıradır.
+ * `sayilar` verilirse kart "n model" taşır (`dalToplami`); verilmezse alan yazılmaz ve kart sayı satırı çizmez.
+ */
+export function kategoriKartlari(dugumler: readonly KategoriDugumu[], dil: Dil, sayilar?: ReadonlyMap<string, number>): KategoriKarti[] {
   const kartlar: KategoriKarti[] = []
   for (const dugum of dugumler) {
     const ad = dilAdi(dugum.ad_tr, dugum.ad_en, dil)
@@ -83,6 +109,7 @@ export function kategoriKartlari(dugumler: readonly KategoriDugumu[], dil: Dil):
     if (href !== undefined) kart.href = href
     const foto = gorsel(dugum.gorsel_yol)
     if (foto !== undefined) kart.foto = foto
+    if (sayilar !== undefined) kart.modelSayisi = dalToplami(dugum, dil, sayilar)
     kartlar.push(kart)
   }
   return kartlar

@@ -53,7 +53,7 @@ export function KategoriIzgarasi({ kartlar, baslik, dil, metin }: { kartlar: rea
       <ul style={KATEGORI_IZGARASI}>
         {kartlar.map((kart) => (
           <li key={kart.slug}>
-            <CategoryCard kategori={{ slug: kart.slug, ad: kart.ad, foto: kart.foto ?? null }} altlar={kart.altlar} href={kart.href} metin={metin} yerel={yerelAd(dil)} />
+            <CategoryCard kategori={{ slug: kart.slug, ad: kart.ad, foto: kart.foto ?? null, ...(kart.modelSayisi === undefined ? {} : { modelSayisi: kart.modelSayisi }) }} altlar={kart.altlar} href={kart.href} metin={metin} yerel={yerelAd(dil)} />
           </li>
         ))}
       </ul>

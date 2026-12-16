@@ -9,6 +9,7 @@ import UrunlerKoku, { generateMetadata, generateStaticParams, revalidate } from 
  */
 const sahte = vi.hoisted(() => ({
   kategoriAgaciYukle: vi.fn(),
+  kategoriModelSayilariYukle: vi.fn(),
   kategoriYukle: vi.fn(),
   kategoriSerileriYukle: vi.fn(),
   aileYukle: vi.fn(),
@@ -39,6 +40,7 @@ const AGAC = [
 beforeEach(() => {
   vi.resetAllMocks()
   sahte.kategoriAgaciYukle.mockResolvedValue(AGAC)
+  sahte.kategoriModelSayilariYukle.mockResolvedValue([])
 })
 afterEach(() => {
   cleanup()
@@ -86,6 +88,18 @@ describe('ürünler kökü: gövde', () => {
       await expect(UrunlerKoku(ozellik(lang ?? '', bolum ?? '')), `${lang}/${bolum}`).rejects.toThrow('NEXT_NOT_FOUND')
     }
     expect(sahte.kategoriAgaciYukle).not.toHaveBeenCalled()
+  })
+
+  it('kategori kartı gerçek model sayısını yazar: kendi + alt kategoriler (canlı hata: "0 model")', async () => {
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([
+      { kategori_id: 'k-konut', model_sayisi: 4, kapak_gorsel_yol: null },
+      { kategori_id: 'k-banyo', model_sayisi: 200, kapak_gorsel_yol: null },
+    ])
+    render(await UrunlerKoku(ozellik('tr', 'urunler')))
+    const kartlar = [...document.querySelectorAll('main li')].map((li) => li.textContent ?? '')
+    expect(kartlar.find((k) => k.includes('Konut Havalandırma Ürünleri'))).toContain('204 model')
+    // Sayımı olmayan kategori gerçekten 0 modeldir (uydurma sayı yok).
+    expect(kartlar.find((k) => k.includes('Jet Fanlar'))).toContain('0 model')
   })
 
   it('yükleyici hatası yutulmaz', async () => {
