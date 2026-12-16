@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
+import { bantMetniDilden } from '../../kabuk/dilden-metin'
 import { AyarKalipCtx } from './ayarKalip'
 import { CanliBelge } from './BelgePencere'
 import { FullMenu } from './FullMenu'
@@ -118,6 +119,18 @@ describe('FullMenu', () => {
     expect(dil).toHaveBeenCalledWith('EN')
     rerender(<FullMenu acik={false} metin={METIN} baglantilar={baglantilar} />)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('MegaMenu tekil sayı (TSR-144)', () => {
+  it('tek modelli tür gerçek menü sözlüğüyle EN\'de tekil yazılır', () => {
+    const metin = bantMetniDilden('en')
+    render(<MegaMenu gruplar={[{ id: 'g', ad: 'Fans', model: 1, turler: [{ id: 't', ad: 'Axial', model: 1 }] }]} metin={metin} />)
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(metin['f.urunler'] ?? '') }))
+    /* Tür satırı. Grup başlığı birleşik anahtardır (ds.n-tur-model); sözlükte tekil karşılığı yok. */
+    const yazi = screen.getByRole('dialog').textContent
+    expect(yazi).toContain('Axial1 model')
+    expect(yazi).not.toContain('Axial1 models')
   })
 })
 
