@@ -459,6 +459,37 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // ALT-313 P3 (16 Aralık 2026): katalog tazeleme kuyruğu. Dört fonksiyonun HEPSİ SECURITY DEFINER ve hiçbir istemci rolüne açık değildir:
+  // tetik fonksiyonu (kuyruğa yazan; EXECUTE tetik kurulurken gerekir, ateşlenirken değil), boşaltıcı (pg_cron çağırır; açılırsa istemci kuyruğu
+  // zamansız boşaltıp Vault sırrıyla imzalı istek attırır), durum işlevi (kuyruk içeriğini ve Vault varlığını gösterir) ve yeniden silahlandırma
+  // (kalıcı hatalı satırları sıfırlar). service_role da kapalıdır: cron işi postgres rolüyle koşar, hiçbir uygulama yolu bunları çağırmaz.
+  // Gövde ve ACL ayrıntısı katalog-tazeleme-kuyrugu-pg.test.ts'tedir (gerçek Postgres, `acl` kolu); bu kollar yalnız zincirin SON hâlini sabitler.
+  describe('ALT-313 P3 · katalog tazeleme kuyruğu', () => {
+    const HICBIRINE_ACIK_DEGIL: Array<[string, string[], 'definer' | 'invoker']> = [
+      ['katalog_tazeleme_kuyrukla', [], 'definer'],
+      ['katalog_tazeleme_bosalt', [], 'definer'],
+      ['katalog_tazeleme_durum', [], 'definer'],
+      ['katalog_tazeleme_yeniden_silahlandir', [], 'definer'],
+    ]
+
+    it('BOŞLUK MUHAFIZI — dört fonksiyonun tanımı zincirde okunuyor', () => {
+      expect(HICBIRINE_ACIK_DEGIL).toHaveLength(4)
+      for (const [fonk, imza] of HICBIRINE_ACIK_DEGIL) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐dört fonksiyon: SECURITY DEFINER; public, anon, authenticated, service_role için son hâl KAPALI', () => {
+      for (const [fonk, imza, kip] of HICBIRINE_ACIK_DEGIL) {
+        expect(sonKip(zincir, fonk), `${fonk} guvenlik kipi beklenenden farkli`).toBe(kip)
+        for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — istemci kuyrugu bosaltabilir, durumu okuyabilir ya da kalici hatalari sifirlayabilir`).toBe(true)
+        }
+      }
+    })
+  })
+
   describe('AYIRT EDİCİLİK — değerlendirici her geri kaçışı reddediyor', () => {
     const taban: Mig[] = [
       { ad: '1.sql', sql: `create function public.${GON}() returns text language sql security definer as $$ select 'x' $$;` },
