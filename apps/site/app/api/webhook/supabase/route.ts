@@ -19,6 +19,9 @@ import { olayTuket } from '@/lib/tazeleme/olay'
  * Değişen yalnız tazeleme eşlemesi: tablo -> sayfa YOLU yerine tablo -> ETİKET (`lib/tazeleme/esleme.ts`, rota modülünden);
  * etiket anahtarında kiracı ve dil var; profil `anlik` ({ expire: 0 }: fiyat, satış kipi, yayın durumu) ya da 'max'.
  *
+ * Eklenen (ALT-313 P1): aynı uç TOPLU (`type: 'BATCH'`, `events: [...]`) zarfı da kabul eder; tek olay biçimi ve yanıtı
+ * değişmedi. İmza, tekrar koruması ve gövde sınırı zarf başına bir kez uygulanır; sözleşme `lib/tazeleme/isle.ts` başlığındadır.
+ *
  * Çağıran sınıfı (edge-function-security-standard.md §2 karşılığı; bu uç Edge Function değil Next rotasıdır): (c) imzalı dış
  * çağıran. DB tetiği pg_net ile gelir, JWT gönderemez; tek kimlik kanıtı HMAC imzası + zaman damgası + olay kimliğidir.
  * İş mantığı `lib/tazeleme/isle.ts`'te (DB'siz, Next'siz test edilir); bu dosya yalnız başlık, ortam ve `revalidateTag` bağı.
