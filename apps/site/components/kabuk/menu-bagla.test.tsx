@@ -59,7 +59,7 @@ describe('vitrin ayarı: menü grupları', () => {
   it.each(['tr', 'en'] as const)('%s: gruplar o dil için okunur ve banda yazılır', async (lang) => {
     const { bant } = await vitrinAyariParametreden(Promise.resolve({ lang }))
     expect(yukle).toHaveBeenCalledWith(lang)
-    expect(bant.urunGruplari).toEqual(GRUPLAR)
+    expect(bant.urunGruplari).toEqual(GRUPLAR.map((g) => ({ ...g, ikon: expect.stringContaining('venthub-kat-fan-24-lacivert') })))
   })
 
   it('geçersiz dilde yükleyici çağrılmadan 404 olur', async () => {
@@ -76,6 +76,10 @@ describe('vitrin düzeni: ürün menüsü', () => {
     const panel = within(screen.getByRole('dialog', { name: 'Ürünler' }))
     expect(panel.getByRole('link', { name: /^Konut Havalandırma Ürünleri/ }).getAttribute('href')).toBe('/tr/urunler/konut-havalandirma-urunleri')
     expect(panel.getByRole('link', { name: /^Jet Fanlar/ }).getAttribute('href')).toBe('/tr/urunler/jet-fanlar')
+    // Grup satırı simgeyi dekoratif görsel olarak çizer (ikonKok verilmeden, hazır adresle).
+    const simge = panel.getByRole('link', { name: /^Jet Fanlar/ }).querySelector('img')
+    expect(simge?.getAttribute('src')).toContain('venthub-kat-fan-24-lacivert')
+    expect(simge?.getAttribute('alt')).toBe('')
     expect(panel.getByRole('link', { name: /^Banyo Fanları/ }).getAttribute('href')).toBe('/tr/urunler/banyo-fanlari')
     expect(panel.getByRole('link', { name: sozluk('tr')['tx.e_agac'] }).getAttribute('href')).toBe('/tr/urunler')
   })

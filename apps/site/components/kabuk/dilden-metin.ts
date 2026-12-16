@@ -112,7 +112,7 @@ export async function kabukMetniParametreden(params: Promise<{ lang: string }>):
 export async function vitrinAyariParametreden(params: Promise<{ lang: string }>) {
   const dil = await dilParametreden(params)
   const temel = bantAyariDilden(dil)
-  const bant: BantAyari = { ...temel, urunGruplari: grupSimgeleriEkle(await menuGruplariYukle(dil), temel.ikonKok) }
+  const bant: BantAyari = { ...temel, urunGruplari: grupSimgeleriEkle(await menuGruplariYukle(dil)) }
   return {
     metin: kabukMetniDilden(dil),
     bant,
