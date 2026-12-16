@@ -2,6 +2,7 @@ import {
   aileModelleriYukle,
   aileYukle,
   kategoriAgaciYukle,
+  kategoriModelSayilariYukle,
   kategoriSerileriYukle,
   kategoriYukle,
   modelAdresiyleYukle,
@@ -30,6 +31,7 @@ export const SAYFA_YUKLEYICILERI: SayfaYukleyicileri = {
 /** Liste içeriğinin bağlamaları (URN-189 kök + D1 + D2): aynı çerezsiz yükleyiciler; çözümde okunan satır önbellekten gelir. */
 export const LISTE_YUKLEYICILERI: ListeYukleyicileri = {
   kategoriAgaci: kategoriAgaciYukle,
+  modelSayilari: kategoriModelSayilariYukle,
   kategori: kategoriYukle,
   kategoriSerileri: kategoriSerileriYukle,
   aile: aileYukle,

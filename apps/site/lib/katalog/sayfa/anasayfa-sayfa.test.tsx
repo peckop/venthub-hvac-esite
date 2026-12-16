@@ -21,6 +21,7 @@ const sahte = vi.hoisted(() => ({
   ustAileSerileriYukle: vi.fn(),
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
+  kategoriModelSayilariYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   fotografliModellerYukle: vi.fn(),
@@ -32,6 +33,8 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
   useRouter: () => ({ push: sahte.push }),
+  // Kabuk usePathname kullanıyor (Tasarım #3062, TSR-134); sahte olmadan kabuklu telefon testi düşer.
+  usePathname: () => '/tr',
 }))
 
 const ozellik = (lang: string) => ({ params: Promise.resolve({ lang }) })

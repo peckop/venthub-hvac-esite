@@ -1,7 +1,16 @@
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { altKategoriler, kategoriKartlari, modelBaglantilari, seriKartlari, type KategoriKarti, type ModelBaglantisi, type SeriKarti } from './icerik'
+import type { KatalogAile, KatalogKategoriSayimi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import {
+  altKategoriler,
+  kategoriKartlari,
+  modelBaglantilari,
+  modelSayisiHaritasi,
+  seriKartlari,
+  type KategoriKarti,
+  type ModelBaglantisi,
+  type SeriKarti,
+} from './icerik'
 import type { SayfaTuru } from './tur'
 
 /** Kimliği olan satır (kategori, seri, üst aile): liste okumaları kimlikle yapılır. */
@@ -16,6 +25,8 @@ interface Kimlikli {
  */
 export interface ListeYukleyicileri {
   kategoriAgaci(): Promise<readonly KategoriDugumu[]>
+  /** Kategori başına yayındaki model sayısı (kartta "n model"); menüyle aynı önbellekli okuma. */
+  modelSayilari(): Promise<readonly KatalogKategoriSayimi[]>
   kategori(slug: string, dil: Dil): Promise<Kimlikli | null>
   kategoriSerileri(kategoriId: string): Promise<readonly KatalogAile[]>
   aile(slug: string, dil: Dil): Promise<Kimlikli | null>
@@ -44,8 +55,12 @@ export async function listeIcerigi(tur: SayfaTuru, slug: string, dil: Dil, y: Li
     case 'kategori': {
       const kategori = await y.kategori(slug, dil)
       if (kategori === null) return bos()
-      const [agac, seriler] = await Promise.all([y.kategoriAgaci(), y.kategoriSerileri(kategori.id)])
-      return { altKategoriler: kategoriKartlari(altKategoriler(agac, kategori.id), dil), seriler: seriKartlari(seriler, dil), modeller: [] }
+      const [agac, seriler, sayimlar] = await Promise.all([y.kategoriAgaci(), y.kategoriSerileri(kategori.id), y.modelSayilari()])
+      return {
+        altKategoriler: kategoriKartlari(altKategoriler(agac, kategori.id), dil, modelSayisiHaritasi(sayimlar)),
+        seriler: seriKartlari(seriler, dil),
+        modeller: [],
+      }
     }
     case 'aileSayfa': {
       const ustAile = await y.ustAile(slug, dil)

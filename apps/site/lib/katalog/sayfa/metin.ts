@@ -8,6 +8,8 @@ import type { Dil } from '@/lib/dil'
  */
 export const KART_ANAHTARLARI = [
   'ds.n-model',
+  // Telefon yaprak kartı tek modelde tekil anahtarı ister (`CategoryCard`); yoksa kart "⟦ds.n-model-1⟧" yazar (#3059 doğrulayıcı B1).
+  'ds.n-model-1',
   'ds.n-tur',
   'ds.onizleme-sayfa-ac',
   'ds.tumu-n',
