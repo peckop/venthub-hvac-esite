@@ -77,7 +77,7 @@ Açık kalemler (taslakta karar yok; tablolar inmeden kapanır):
   varsayılanı (teklif modu açık, KDV 20) bırakır, yazmaz.
 - `katalog_model_gorsel.sira`: P yazıldı (UnoPIM galeri sırası). Panelde sıralama istenirse Y'ye geçer.
 - `katalog_kategori.sira` ve `katalog_aile.sira`: vitrin düzeni olduğu için Y yazıldı.
-- `katalog_kategori.sira` P'ye de eklendi (KTL-154, 16 Aralık 2026): panelde kategori sıralama ekranı yok, menü alfabetik çıkıyordu. Panel (Y) hakkı sürer. Paket üreticisi `sira` göndermez; bu yüzden yeniden yükleme panelde verilen sırayı ezmez.
+- `katalog_kategori.sira` P'ye de eklendi (KTL-154, 16 Aralık 2026): panelde kategori sıralama ekranı yok, menü alfabetik çıkıyordu. Panel (Y) hakkı sürer. Paket üreticisi `sira` göndermez; bu yüzden yeniden yükleme panelde verilen sırayı ezmez. Panelde sıralama ekranı açılınca vitrin sırası betiği (`katalog-vitrin-alanlari.mjs --is sira`) emekli olur; koşulursa panel sırasını ezer.
 
 ## 3b. Paket eşleme kuralları (Design kaynağı → M1 kolonu)
 

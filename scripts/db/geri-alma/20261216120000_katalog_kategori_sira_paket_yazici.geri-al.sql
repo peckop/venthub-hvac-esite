@@ -31,7 +31,14 @@ do $guard$
 begin
   if public.katalog_tablo_kurali('katalog_kategori') -> 'p' ? 'sira' then raise exception 'geri alma bekçisi: sira hâlâ pakette'; end if;
   if not (public.katalog_tablo_kurali('katalog_kategori') -> 'y' ? 'sira') then raise exception 'geri alma bekçisi: panel sira kaybetmiş'; end if;
-  if has_function_privilege('anon', 'public.katalog_tablo_kurali(text)', 'execute') then raise exception 'geri alma bekçisi: ACL kapalı olmalı'; end if;
+  if has_function_privilege('anon', 'public.katalog_tablo_kurali(text)', 'execute') or has_function_privilege('authenticated', 'public.katalog_tablo_kurali(text)', 'execute')
+     or has_function_privilege('service_role', 'public.katalog_tablo_kurali(text)', 'execute') then
+    raise exception 'geri alma bekçisi: ACL kapalı olmalı';
+  end if;
+  if exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.katalog_tablo_kurali(text)')
+              and (p.prosecdef or p.provolatile <> 'i' or p.proconfig is distinct from array['search_path=""'])) then
+    raise exception 'geri alma bekçisi: INVOKER, immutable ve boş search_path olmalı';
+  end if;
 end
 $guard$;
 
