@@ -1303,4 +1303,159 @@ describe.skipIf(!URL_)('INV-KATALOG-TAZELEME-PG-1 · katalog tazeleme kuyruğu g
       }, 120_000)
     }
   })
+  async function ikinciBaglanti(): Promise<Client> {
+    const d = (await ana.query<{ d: string }>('select current_database() as d')).rows[0].d
+    const c = new Client({ connectionString: urlDb(d) })
+    await c.connect()
+    istemciler.splice(istemciler.length, 0, { ad: d, c })
+    return c
+  }
+
+  describe('MUTASYON (ALT-313 P3 dogrulamasi): sag kalan mutantlari olduren davranis kollari', () => {
+    it('T-M1 (M1) · surumu ilerlemis ama durumu hala gonderildi satir, eski yanitin onayiyla SILINMEZ (savunma derinligi: onay silmesindeki surum kosulu)', async () => {
+      const { istek } = await gonder(ana, 1)
+      await ana.query('update public.katalog_tazeleme_kuyrugu set surum = surum + 1')
+      await yanitla(ana, istek.id, tamYanit(istek))
+      await bosalt(ana)
+      const k = await kuyruk(ana)
+      expect(k.length, 'surum ilerlemis satir eski yanitla silindi (kayip guncelleme)').toBe(1)
+      expect(k[0]).toMatchObject({ surum: 2, durum: 'gonderildi' })
+    }, 60_000)
+
+    it('T-M3a (M3a) · yaniti beklenen satiri baska islem kilitliyken bosalt BEKLEMEZ: kilitliyi atlar, digerini onaylar', async () => {
+      const { istek } = await gonder(ana, 2)
+      await yanitla(ana, istek.id, tamYanit(istek))
+      const a = await ikinciBaglanti()
+      const b = await ikinciBaglanti()
+      let sonuc: BosaltSonuc | null = null
+      let hata: string | null = null
+      try {
+        await a.query('begin')
+        await a.query('select 1 from public.katalog_tazeleme_kuyrugu where id = (select min(id) from public.katalog_tazeleme_kuyrugu) for update')
+        await b.query("set lock_timeout = '1500ms'")
+        try {
+          sonuc = (await b.query<{ r: BosaltSonuc }>('select public.katalog_tazeleme_bosalt() as r')).rows[0].r
+        } catch (e) {
+          hata = (e as Error).message
+        }
+      } finally {
+        await a.query('rollback').catch(() => undefined)
+      }
+      expect(hata, 'adim 1: kilitli satiri BEKLEDI (for update skip locked yok)').toBeNull()
+      expect(sonuc?.onaylanan, 'kilitsiz satir onaylanip silinmeli').toBe(1)
+      const k = await kuyruk(ana)
+      expect(k.length, 'kilitli satir atlanmali ve kalmali').toBe(1)
+      expect(k[0].durum).toBe('gonderildi')
+    }, 60_000)
+
+    it('T-M3b (M3b) · net sifir satirlardan biri baska islemce kilitliyken bosalt BEKLEMEZ (adim 2)', async () => {
+      await sifirla(ana)
+      const ids = await ekle(ana, 'katalog_kategori_sss', 2)
+      for (const id of ids) await ana.query('delete from public.katalog_kategori_sss where id = $1', [id])
+      const onceki = await kuyruk(ana)
+      expect(onceki.length === 2 && onceki.every((x) => !x.eski_var && !x.yeni_var), 'on kosul: iki net sifir satir').toBe(true)
+      const a = await ikinciBaglanti()
+      const b = await ikinciBaglanti()
+      let sonuc: BosaltSonuc | null = null
+      let hata: string | null = null
+      try {
+        await a.query('begin')
+        await a.query('select 1 from public.katalog_tazeleme_kuyrugu where id = (select min(id) from public.katalog_tazeleme_kuyrugu) for update')
+        await b.query("set lock_timeout = '1500ms'")
+        try {
+          sonuc = (await b.query<{ r: BosaltSonuc }>('select public.katalog_tazeleme_bosalt() as r')).rows[0].r
+        } catch (e) {
+          hata = (e as Error).message
+        }
+      } finally {
+        await a.query('rollback').catch(() => undefined)
+      }
+      expect(hata, 'adim 2: kilitli net sifir satiri BEKLEDI (for update skip locked yok)').toBeNull()
+      expect(sonuc?.net_sifir).toBe(1)
+      expect((await kuyruk(ana)).length, 'kilitli net sifir satir kalmali').toBe(1)
+    }, 60_000)
+
+    it('T-X1 (X1) · Vault adresi https degilse gonderim YOK, satir zehirlenmez, deneme sayilmaz', async () => {
+      await sifirla(ana)
+      await ekle(ana, 'katalog_aile', 2)
+      await yasland(ana, 120)
+      await ana.query("update vault.secrets set secret = 'http://yeni.test.invalid/api/webhook/supabase' where name = 'yeni_site_webhook_url'")
+      const s = await bosalt(ana)
+      expect(s.durum).toBe('sir-ya-da-url-yok')
+      expect((await istekler(ana)).length, 'http:// adrese istek atildi').toBe(0)
+      const k = await kuyruk(ana)
+      expect(k.length === 2 && k.every((x) => x.durum === 'bekliyor' && x.deneme === 0 && x.son_hata === null)).toBe(true)
+    }, 60_000)
+
+    it('T-X2 (X2) · Vault sirri BOS metinse gonderim YOK (bos anahtarla HMAC atilmaz), satir zehirlenmez', async () => {
+      await sifirla(ana)
+      await ekle(ana, 'katalog_aile', 2)
+      await yasland(ana, 120)
+      await ana.query("update vault.secrets set secret = '' where name = 'supabase_webhook_secret'")
+      const s = await bosalt(ana)
+      expect(s.durum).toBe('sir-ya-da-url-yok')
+      expect((await istekler(ana)).length, 'bos sirla imzali istek atildi').toBe(0)
+      const k = await kuyruk(ana)
+      expect(k.length === 2 && k.every((x) => x.durum === 'bekliyor' && x.deneme === 0)).toBe(true)
+    }, 60_000)
+
+    it('T-X3 (X3) · gonderilmis UPDATE kokenli satirin DELETE olayi ILK eski goruntuyu tasir (istisna yalniz gonderilmis INSERT icin)', async () => {
+      await sifirla(ana)
+      const [id] = await ekle(ana, 'katalog_kategori_sss')
+      await ana.query('truncate public.katalog_tazeleme_kuyrugu')
+      await ana.query("update public.katalog_kategori_sss set ad = 'a1' where id = $1", [id])
+      await yasland(ana, 120)
+      await bosalt(ana)
+      await ana.query('delete from public.katalog_kategori_sss where id = $1', [id])
+      const g = await ana.query<{ eski: string; yeni: string | null }>("select eski_kayit ->> 'ad' as eski, yeni_kayit ->> 'ad' as yeni from public.katalog_tazeleme_kuyrugu")
+      expect(g.rows.length).toBe(1)
+      expect(g.rows[0].eski, 'UPDATE kokenli satirda ilk eski goruntu (x1) kalmali; gonderilen goruntu (a1) onun yerine GECMEMELI').toBe('x1')
+      expect(g.rows[0].yeni).toBeNull()
+    }, 60_000)
+
+    it('T-X4 (X4) · durum(): en eski AKTIF yas kalici_hata satirini saymaz', async () => {
+      await sifirla(ana)
+      await ekle(ana, 'katalog_aile', 2)
+      await ana.query("update public.katalog_tazeleme_kuyrugu set durum = 'kalici_hata', son_hata = 'kayit-yok', ilk_zaman = clock_timestamp() - interval '3 days' where id = 1")
+      await ana.query("update public.katalog_tazeleme_kuyrugu set ilk_zaman = clock_timestamp() - interval '90 seconds' where id = 2")
+      const d = await ana.query<{ r: { en_eski_aktif_yas_sn: number } }>('select public.katalog_tazeleme_durum() as r')
+      const yas = Number(d.rows[0].r.en_eski_aktif_yas_sn)
+      expect(yas, 'kalici_hata satiri aktif yasa dahil edildi (alarm yanlis tetiklenir)').toBeGreaterThanOrEqual(89)
+      expect(yas).toBeLessThan(600)
+    }, 60_000)
+
+    it('T-X5 (X5) · yeniden_silahlandir yas sayacini sifirlar (24 saatlik tavan hemen yeniden vurmaz)', async () => {
+      await sifirla(ana)
+      await ekle(ana, 'katalog_aile', 1)
+      await ana.query("update public.katalog_tazeleme_kuyrugu set durum = 'kalici_hata', son_hata = 'zehirli-yas:http-500', ilk_zaman = clock_timestamp() - interval '25 hours'")
+      const r = await ana.query<{ n: number }>('select public.katalog_tazeleme_yeniden_silahlandir() as n')
+      expect(r.rows[0].n).toBe(1)
+      const y = await ana.query<{ yas: number }>('select extract(epoch from clock_timestamp() - ilk_zaman)::float as yas from public.katalog_tazeleme_kuyrugu')
+      expect(y.rows[0].yas, 'silahlandirilan satirin yasi sifirlanmadi').toBeLessThan(60)
+    }, 60_000)
+
+    it('T-X20 (X20) · pg_net VAR ama Vault YOK: bosalt hata vermez, vault-yok doner, satirlara dokunmaz', async () => {
+      const c = await klonla('vh_golge_ktz_vaultyok_' + son)
+      await c.query('drop schema vault cascade;')
+      await uygula(c, lf(YOL.mig))
+      await ekle(c, 'katalog_aile', 2)
+      await yasland(c, 120)
+      const s = (await c.query<{ r: BosaltSonuc }>('select public.katalog_tazeleme_bosalt() as r')).rows[0].r
+      expect(s.durum).toBe('vault-yok')
+      const k = await kuyruk(c)
+      expect(k.length === 2 && k.every((x) => x.durum === 'bekliyor' && x.deneme === 0)).toBe(true)
+    }, 60_000)
+
+    it('T-X26 (X26) · gecici hatadaki satira yeni yazma gelince deneme ve hata sifirlanir', async () => {
+      const { ids, istek } = await gonder(ana, 1)
+      await yanitla(ana, istek.id, { kod: 500 })
+      await bosalt(ana)
+      let k = await kuyruk(ana)
+      expect(k[0]).toMatchObject({ durum: 'gecici_hata', deneme: 1 })
+      await ana.query("update public.katalog_aile set ad = 'yeni' where id = $1", [ids[0]])
+      k = await kuyruk(ana)
+      expect(k[0]).toMatchObject({ durum: 'bekliyor', deneme: 0, son_hata: null, surum: 2 })
+      expect(k[0].bekleme_sn).toBeNull()
+    }, 60_000)
+  })
 })
