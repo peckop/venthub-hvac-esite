@@ -72,7 +72,7 @@ listeyi tamamlar, provada bulunan her yeni yer buraya eklenir.
 | `deploy-functions.yml` | `--project-ref` ile bulut dağıtımı; kendi yığına göre değişir |
 | `SUPABASE_DB_URL` kullanan 5 iş akışı (`supabase-migrate`, `db-advisor`, `db-advisor-fix`, `katalog-sayim`, `sema-tabani-uret`) | yeni veritabanına erişim yolu (5432 kapalı kalır; SSH tüneli önerisi ALT-247 §7) |
 | `harita-uret` betiği ve iş akışı, E2E değişkenleri (`E2E_SUPABASE_URL`), `.env.example` | yeni adres |
-| Webhook sırları (vault) ve pg_cron işleri | dökümde gelmez, elle yeniden kurulur; `tcmb-rates-sync-daily` işi migration'da mutlak Frankfurt adresi taşır (`20260813_pricing_w0_cost_parity.sql`), yeni adresle kurulur |
+| Webhook sırları (vault) ve pg_cron işleri | dökümde gelmez, elle yeniden kurulur (katalog tazeleme kuyruğunun iki Vault değeri ve `katalog-tazeleme-bosalt` işi dahil: bölüm 2a); `tcmb-rates-sync-daily` işi migration'da mutlak Frankfurt adresi taşır (`20260813_pricing_w0_cost_parity.sql`), yeni adresle kurulur |
 | `categories.image_url` verisi | bir migration mutlak Frankfurt depolama adresi yazdı (`20260831110000_kategori_gorselleri.sql`); veri dökümle aynen gelir, canlıda hâlâ öyle mi ölçülmedi. Öyleyse adresler yeni hosta çevrilir |
 | `order-housekeeping` ve `admin-iyzico-reconcile` Edge Functions | `SUPABASE_URL`'den `<ilk-etiket>.functions.supabase.co` türetir, `IYZICO_CALLBACK_URL` okumaz; kod değişikliği gerekir (EDGE) |
 | TLS kök sertifikası (`db-advisor.yml`, `katalog-sayim.yml` ve `scripts/db/checks/*.mjs`) | Supabase CA'sı sabitlenmiş (`scripts/db/checks/supabase-root-2021-ca.pem`); yeni sunucunun sertifikası eklenir, doğrulama kapatılmaz. Diğer veritabanı iş akışları yalnız `PGSSLMODE=require` ya da hiç SSL ayarı taşımaz; yeni sunucuda bağlantı biçimi provada ölçülür |
@@ -82,6 +82,22 @@ listeyi tamamlar, provada bulunan her yeni yer buraya eklenir.
 | `scripts/onizleme.mjs` canlı proje koruması | canlı proje kimliği değişir |
 
 Değişmeyen: veritabanı webhook hedefi `https://venthub.com.tr/api/webhook/supabase` (alan adına bağlı).
+
+### 2a. Katalog tazeleme kuyruğu (ALT-313 P3, `20261216110000_katalog_tazeleme_kuyrugu.sql`)
+
+Katalog yazımı yeni sitenin sayfalarını bu kuyruk üzerinden tazeler (24 tabloda satır tetiği → `katalog_tazeleme_kuyrugu` → pg_cron işi dakikada bir →
+imzalı toplu istek). Kuyruğun hedef yığında çalışması için aşağıdaki sekiz satır G günü sırasına (bölüm 4, 09:00) ve provaya (bölüm 3) girer.
+
+| # | Konu | Ne yapılır |
+|---|---|---|
+| 1 | Vault değerleri | `vault.secrets` dökümde gelmez. Yeni veritabanında iki değer elle yazılır: `supabase_webhook_secret` ve `yeni_site_webhook_url` (yeni sitenin `/api/webhook/supabase` adresi). **Sırrın her kopyası ayrı doğrulanır**: Vault, yeni sitenin Coolify ortamındaki çalışma zamanı sırrı (OPS-761), CI. Doğrulama değer basmaz: yalnız uzunluk ve sha256 öneki. G günü yeni sitenin adresi geçici alt alan adından `venthub.com.tr`'ye dönüyorsa `yeni_site_webhook_url` de çevrilir |
+| 2 | Uzantılar | Hedef yığında `pg_cron`, `pg_net`, `vault` ve imza için `pgcrypto` (`extensions.hmac`) kurulu olmalıdır (ALT-247 §10 ölçümü). Migration bu uzantılar yokken düşmez (uyarı verir) ama kuyruk BOŞALMAZ; `katalog_tazeleme_durum()` çıktısındaki `pg_net_var`, `vault_sir_var`, `vault_url_var`, `cron_isi_var` dördü de `true` olmadan G ilan edilmez |
+| 3 | Cron işi | `katalog-tazeleme-bosalt` işi dökümde gelmez. pg_cron varken migration kurar; sonradan elle kurulacaksa: `select cron.schedule('katalog-tazeleme-bosalt', '* * * * *', 'select public.katalog_tazeleme_bosalt()');` (aynı adla çağrı işi günceller, çift iş oluşmaz) |
+| 4 | Kuyruk boşken döküm | 08:05 dökümünden önce `select public.katalog_tazeleme_durum()`: `sayilar.satir_sayisi` 0 olmalı (kalıcı hatalı satırlar OPS'a bildirilir ve yazılı kararla bırakılır). Bekleyen satır varsa boşalması beklenir (en çok 10 dk + parça süresi). Dolu kuyruk dökümle gelirse `pg_net` yanıt tablosu (`net._http_response`) gelmez: gönderildi satırları 2 dk sonra `yanit-yok` ile GEÇİCİ sayılıp yeniden gönderilir (zararsız ama gürültü) |
+| 5 | Restore sonrası tam tazeleme | Restore satır tetiği ateşlemez (pg_dump sırası: tetikler veriden sonra kurulur; hedef yığında ölçülmedi, provada bakılır), yani restore edilen veri için kuyruk satırı oluşmaz. Yeni imajın derleme verisi 08:05 dökümünden eskiyse sayfalar bayat kalır. Çözüm: yeni imaj dökümden SONRA derlenir ya da açılışta tam tazeleme yapılır. **Ölçülmedi**: tam tazeleme yolu yok (apps/site'ta yalnız webhook ucu var); gerekiyorsa ayrı kart (kuyruğa tüm satırları yazmak kuyruğu şişirir, bu yol DEĞİLDİR) |
+| 6 | G günü duman | Bakım kipi kalkmadan önce: (a) `katalog_tazeleme_durum()` dört bayrak `true`; (b) imzalı boş `BATCH` yeni adrese 200 (P0(c) ile aynı yöntem, OPS penceresi koşar); (c) `cron.job_run_details`'ta `katalog-tazeleme-bosalt` için son koşu başarılı. Canlı veriye deneme yazımı YAPILMAZ |
+| 7 | Geri dönüş | Bölüm 6'daki geri dönüşte kuyruğun cron işi iki yoldan biriyle durdurulur: `select cron.unschedule('katalog-tazeleme-bosalt');` (kuyruk birikir, veri kaybı yok; önerilen) ya da geri alma dosyası `scripts/db/geri-alma/20261216110000_katalog_tazeleme_kuyrugu.geri-al.sql` (tetikleri, işlevleri ve tabloyu kaldırır; kuyrukta satır varsa `katalog_tazeleme.geri_alma_veri_silme_onayi = 'evet'` ister, elle koşulur) |
+| 8 | Eski tetik gürültüsü | Eski kanalın tetikleri (`handle_supabase_webhook`; ör. `site_settings` satış kipi) `venthub.com.tr` adresine gitmeye devam eder. Alan adı yeni siteye geçince bu istekler yeni uca düşer; eski vitrin tabloları (`products`, `categories`, …) yeni eşlemede yoktur ve yanıt `eslesme-yok` döner (tazeleme ucu bunu yanıtta görünür tutar). İzleme satırında bu yanıtlar hata sayılmaz; kaynak M4'te eski tabloların salt okunur olmasıyla kurur |
 
 ## 3. Prova (G-3 ile G-1 arası, canlı trafik yok)
 
@@ -108,7 +124,7 @@ Saatler tahmindir; G günü hafta içi düşük trafikli bir sabah seçilir. Her
 | 08:05 | Son döküm alınır (Frankfurt) | ALTYAPI | döküm hatası → bakım kipi kalkar, G ertelenir |
 | 08:20 | Türkiye'deki veritabanına geri yükleme; depolama kopyası | ALTYAPI | — |
 | 08:50 | Satır sayısı ve nesne sayısı kıyası | ALTYAPI | fark → geri dönüş (bölüm 6, durum A) |
-| 09:00 | pg_cron işleri ve vault sırları elle kurulur | ALTYAPI, EDGE | — |
+| 09:00 | pg_cron işleri ve vault sırları elle kurulur (katalog tazeleme kuyruğu için bölüm 2a, satır 1-3 ve 6) | ALTYAPI, EDGE | `katalog_tazeleme_durum()` bayraklarından biri `false` → düzeltilene kadar bakım kipi kalkmaz |
 | 09:10 | Yeni imaj dağıtılır (yeni adres ve anahtarlar); Edge Functions yeni yığına; `IYZICO_CALLBACK_URL` verilir; cron iş akışlarının adresini çeviren önceden hazırlanmış PR birleşir; `SUPABASE_DB_URL` sırrı yeni veritabanına çevrilir | ALTYAPI, EDGE | — |
 | 09:30 | DNS: `venthub.com.tr` A kaydı Türkiye'deki sunucuya; `www` yönlendirmesi; Coolify proxy yeniden başlatılır ve sertifika alınır | ALTYAPI | sertifika alınamazsa DNS geri çevrilir |
 | 09:45 | Duman testi (bölüm 5) | ALTYAPI, OPS | herhangi bir kırmızı → geri dönüş (durum A) |
