@@ -1,0 +1,138 @@
+name: yeni-site-canli
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ALT-317 (OPS-755) — yeni sitenin (apps/site) tarayıcı testlerini, her yayından sonra, YAYINDAKİ adrese karşı koşar.
+# Cetvel: docs/standards/yeni-site-standard.md Y24.
+#
+# NİÇİN: yeni-site.yml `tarayici` işi derlenmiş uygulamayı kendi runner'ında, veritabansız ve sahte Supabase değerleriyle ölçer.
+# Orada yeşil olan şey yayında kırık olabilir: 15 Aralık 2026 gecesi menü bağlantılarının hedefleri yayındaki sitede 404 verirken
+# tüm kapılar yeşildi. Bu iş akışı yayındaki siteyi (https://yeni.venthub.com.tr) ölçer; "yayında doğru çalışıyor" iddiası ancak
+# bu koşunun yeşilidir.
+#
+# TETİK: `Yeni site imajı (GHCR)` iş akışı master'da BAŞARIYLA bitince (`workflow_run`) ve elle (`workflow_dispatch`). Tetik adı o
+# iş akışının `name:` değeriyle BİREBİR aynı olmalıdır (kayarsa bu iş akışı hiç koşmaz, kimse görmez; INV-YENI-SITE-CANLI-1 ölçer).
+# `schedule` YOK (zamanlayıcı kararı 53, Recep onayı ister). `pull_request` YOK: birleşmeyi bloklamaz, zorunlu çekirdeğe girmez.
+#
+# DAĞITIM BEKLEME: imaj iş akışı Coolify'a dağıtımı TETİKLER ve biter; yeni sürümün trafiğe çıkması birkaç dakika sonradır. Bu yüzden
+# ilk adım /api/health yanıtındaki `surum` alanını (imaja derleme argümanı GIT_SHA ile girer, ALT-317) birleşen commit'le eşleşene
+# kadar yoklar (20 sn arayla, en çok 15 dk). Süre dolarsa kırmızı ve "dağıtım yayına çıkmadı" der: eski sürümü ölçüp yeşil ya da
+# kırmızı ilan etmek yanlış kanıt olurdu. Elle tetiklemede beklenmez: o zaman canlıdaki sürüm olduğu gibi ölçülür.
+# Testler birleşen commit'in KENDİ ağacından koşar (checkout ref = head_sha): sonradan birleşen bir test, henüz dağıtılmamış bir
+# sayfayı aramasın.
+#
+# BEKLENEN İLK DURUM: menü bağlantılarının hedef sayfalarının çoğu henüz yazılmadı (apps/site/e2e/menu.e2e.ts, INV-YENI-SITE-MENU-1);
+# canlı kip o sayfalar yayına çıkana kadar KIRMIZIDIR ve bu istenen davranıştır (kırmızı gerçek bir eksiği gösterir).
+#
+# ÇIKTI: Playwright çıktısı YÜKLENMEZ (INV-E2E-CIKTI-1; bu işte sır ve giriş yok, kural yine de aynı). Başarısızlık hata iletisinde
+# adresle listelenir. Sır YOK, self-hosted runner YOK, canlıya yalnız GET atılır (yazma yok).
+# ══════════════════════════════════════════════════════════════════════════════
+
+on:
+  workflow_run:
+    workflows: ['Yeni site imajı (GHCR)']
+    types: [completed]
+  workflow_dispatch:
+
+# Depo PUBLIC: `permissions:` yazılınca varsayılanlar düşer, `contents: read` ZORUNLU.
+permissions:
+  contents: read
+
+# İki koşu aynı anda yayındaki siteyi ölçmesin; sıradaki bekler, çalışan iptal edilmez (ölçüm yarıda kesilmesin). Üst üste
+# birleşmelerde GitHub yalnız EN SON bekleyeni tutar: aradaki commit'in koşusu "iptal" görünebilir.
+concurrency:
+  group: yeni-site-canli
+  cancel-in-progress: false
+
+env:
+  CANLI_TABAN: https://yeni.venthub.com.tr
+
+jobs:
+  canli:
+    # workflow_run her sonuç için gelir (success, failure, cancelled...): yalnız master'daki BAŞARILI imaj iş akışı ölçülür.
+    # `event != 'pull_request'` ve depo eşitliği: bir çatalın "master" adlı dalı da head_branch'te master görünür. Elle tetikte
+    # `github.event.workflow_run` YOKTUR: koşul "olay workflow_run DEĞİLSE geç" biçiminde yazılır.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'master' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    # Bekleme (en çok 15 dk) + kurulum + Chromium (en çok 11 dk) + testler (en çok 10 dk).
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # İlk adım: yanlış sürümü ölçmemek için önce yayında olduğunu doğrula (kurulum vakti boşa gitmesin, kırmızı hızlı gelsin).
+      - name: Dağıtımın yayına çıkmasını bekle (/api/health surum = commit, en çok 15 dk)
+        timeout-minutes: 17
+        env:
+          HEDEF_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -uo pipefail
+          if [ "${GITHUB_EVENT_NAME}" != "workflow_run" ]; then
+            echo "elle tetikleme: sürüm beklenmez; canlıdaki sürüm olduğu gibi ölçülür"
+            exit 0
+          fi
+          if [ -z "${HEDEF_SHA}" ]; then
+            echo "::error::workflow_run olayında head_sha yok; beklenecek sürüm bilinmiyor"
+            exit 1
+          fi
+          # Sınırlar: en çok 15 dk (900 sn), 20 sn arayla. TAVAN_SN ve ARALIK_SN yalnız testte (INV-YENI-SITE-CANLI-1) geçersiz kılınır.
+          bitis=$((SECONDS + ${TAVAN_SN:-900}))
+          gorulen=""
+          while true; do
+            yanit=$(curl --silent --max-time 10 --header 'Cache-Control: no-cache' "${CANLI_TABAN}/api/health" || true)
+            # Yanıt route.ts'te sabit biçimdedir (Response.json: bitişik JSON); jq ya da node varsayımı yok, sed yeter.
+            gorulen=$(printf '%s' "${yanit}" | sed -n 's/.*"surum":[[:space:]]*"\([0-9a-f]\{7,64\}\)".*/\1/p' | head -n 1 || true)
+            if [ "${gorulen}" = "${HEDEF_SHA}" ]; then
+              echo "yayında: surum = ${HEDEF_SHA} (${SECONDS}. saniye)"
+              exit 0
+            fi
+            if [ "${SECONDS}" -ge "${bitis}" ]; then
+              break
+            fi
+            echo "bekleniyor (${SECONDS}. sn): canlıdaki sürüm=${gorulen:-yok}, beklenen=${HEDEF_SHA}"
+            sleep "${ARALIK_SN:-20}"
+          done
+          echo "::error::dağıtım yayına çıkmadı: ${CANLI_TABAN}/api/health 15 dakikada surum=${HEDEF_SHA} vermedi (son görülen sürüm: ${gorulen:-yok})"
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+
+      # Tam çalışma alanı kurulumu: Playwright ve @axe-core/playwright kökün devDependencies'indedir (apps/site'a eklenmez).
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
+      # apt asılması bu depoda üç kez ölçüldü (ci-runner-install-standard.md §2); `--with-deps` apt çağırır, bu yüzden
+      # ayarlama ve sarmalayıcı şart (INV-CI-INSTALL-1): adım başına sınır, 300 sn × 2 deneme (en kötü 610 sn < 11 dk).
+      - name: apt sertlestirmesi
+        timeout-minutes: 3
+        run: bash scripts/ci/apt-hardening.sh
+
+      - name: Playwright Chromium (sistem bagimliliklariyla)
+        timeout-minutes: 11
+        run: bash scripts/ci/retry-bounded.sh 300 2 -- pnpm exec playwright install --with-deps chromium
+
+      # Yapılandırma ve testler apps/site/e2e'dedir (a11y, çerez bandı, menü bağlantıları). `E2E_CANLI=1` yalnız canlıda anlamlı
+      # olan testleri açar (menü hedefleri; yerel CI'da koşmazlar). İstekler yalnız GET'tir.
+      - name: Yayındaki sitede tarayıcı testleri (apps/site/e2e, 1440 ve 390)
+        timeout-minutes: 10
+        env:
+          E2E_BASE_URL: ${{ env.CANLI_TABAN }}
+          E2E_CANLI: '1'
+        run: pnpm exec playwright test --config apps/site/playwright.config.ts

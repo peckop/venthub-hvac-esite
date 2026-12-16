@@ -4,6 +4,10 @@
 # ⚠ SIR YOK: imaja yalnız halka açık NEXT_PUBLIC_SUPABASE_* değerleri girer (canlı imajla aynı depo değişkenleri).
 #   GHCR'a yalnız GITHUB_TOKEN ile yazılır. Coolify sırrı yalnız dağıtım adımına girer.
 # ⚠ DİZİNE KAPALI: VENTHUB_YAYIN derleme argümanı VERİLMEZ; imaj her yanıta X-Robots-Tag noindex koyar.
+# SÜRÜM İŞARETİ (ALT-317): `GIT_SHA=${{ github.sha }}` derleme argümanı /api/health yanıtındaki `surum` olur; canlı tarayıcı testleri
+# (yeni-site-canli.yml) bu iş akışı BAŞARIYLA bitince tetiklenir ve `surum` bu commit olana kadar bekler. Bu iş akışının `name:`
+# değeri o iş akışının `workflow_run` tetiğiyle birebir eşleşmelidir (yeniden adlandırılırsa canlı testler hiç koşmaz;
+# INV-YENI-SITE-CANLI-1 bunu ölçer).
 #
 # Tetik: PR'da yalnız DERLER (itmez); master'a itme ve elle tetikleme `:sha-<kısa>` ve `:latest` iter, sonra
 # Coolify'daki yeni site uygulamasına dağıtır (yeni.venthub.com.tr). Yol süzgeci: yalnız yeni siteyi etkileyen dosyalar.
@@ -90,6 +94,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_SUPABASE_URL=${{ vars.IMAJ_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.IMAJ_SUPABASE_ANON_KEY }}
+            GIT_SHA=${{ github.sha }}
 
       # Dağıtım: canlı imajla aynı kalıp (OPS-286), ayrı uygulama kimliğiyle. COOLIFY_YENI_SITE_UUID değişkeni
       # Coolify'da uygulama açılınca OPS tarafından tanımlanır; tanımsızken dağıtım UYARIYLA atlanır (imaj yine iter).

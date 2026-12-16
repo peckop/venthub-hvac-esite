@@ -1,4 +1,4 @@
-# Yeni Site Standardı (`apps/site`) — v1.1
+# Yeni Site Standardı (`apps/site`) — v1.2
 
 > **Ne yönetir:** Yeni sitenin (vitrin + panel/ERP, `apps/site`) KALICI kuralları: kapsam ve dosya sahipliği, mimari (iki kabuk, rota
 > modülü, dil öneki, eski adres 308 haritası, yetki, tazeleme ucu, sözlük), dağıtım ve önizleme, dalga kapısı, dalga başlama şartları,
@@ -39,7 +39,7 @@
 | `lib/odeme/**`, teklif, sepet, ödeme ve panel satış rotaları | SATIS | |
 | `app/[lang]/(vitrin)/**` vitrin sayfaları | URUN (plan §4, K18) | `DEPARTMAN-HARITASI`'nda bu yol için dosya satırı yok; ölçüldü |
 | şema: `supabase/migrations/**` (ERP-n, Katalog M3-M5) | ALTYAPI yazar | Recep sözüyle birleşir (kural 13); tip dosyası URUN alanı |
-| `.github/workflows/yeni-site.yml`, `yeni-site-imaj.yml` | ALTYAPI | kanca ve ayar etkili PR kuralı (filo) geçerli |
+| `.github/workflows/yeni-site.yml`, `yeni-site-imaj.yml`, `yeni-site-canli.yml` | ALTYAPI | kanca ve ayar etkili PR kuralı (filo) geçerli |
 
 Depo dışı sahipler: tasarım sistemi arşivi, prototip ve kural sınamaları (`sinama_s11.py` gibi) Vitrin-ERP'nindir (Design sohbeti); ALTYAPI bunları
 değiştirmez, ölçer ve OPS üzerinden sahibine iletir.
@@ -213,7 +213,7 @@ için bu kural Y23'tür.
 `ghcr.io/peckop/venthub-hvac-esite-site` (etiketler `:sha-<kısa>` ve `:latest`); PR'da yalnız DERLER, itmez; master'a itme ve elle tetikleme iter ve dağıtır. İmaja yalnız halka açık `NEXT_PUBLIC_*` değerleri girer; `service_role` ve webhook sırrı bu imaja ve bu uygulamaya VERİLMEZ, sır yoktur. Kurulum `--ignore-scripts`, `--filter @venthub/site`
 (kök paketler kurulmaz). Çalışma kullanıcısı kök değil (uid 1001); sağlık kontrolü kapsayıcı içinde `curl` ister (`bookworm-slim`'de yok, kurulur).
 
-**Y18 — Sağlık ucu.** `GET /api/health` → 200 `{ "durum": "ok" }`, `Cache-Control: no-store`. Veritabanına GİTMEZ: süreç ayakta ve istek karşılıyorsa 200 (DB kesintisini görmez, bilerek). İmaj `HEALTHCHECK` (30 sn) ve Coolify sağlık kontrolü bunu kullanır.
+**Y18 — Sağlık ucu.** `GET /api/health` → 200 `{ "durum": "ok", "surum": "<commit>" }`, `Cache-Control: no-store`. Veritabanına GİTMEZ: süreç ayakta ve istek karşılıyorsa 200 (DB kesintisini görmez, bilerek). İmaj `HEALTHCHECK` (30 sn) ve Coolify sağlık kontrolü bunu kullanır. `surum` yayındaki commit'tir (ALT-317): `yeni-site-imaj.yml` `GIT_SHA=${{ github.sha }}` derleme argümanını verir, `Dockerfile` çalışma katmanında ortam değişkenine çevirir, uç her istekte okur (derlemede sabitlenmez). Değer yoksa ya da commit özeti biçiminde değilse `null` döner ve bu hata değildir (yerel geliştirme, eski imaj). Commit özeti sır değildir.
 
 **Y19 — Coolify ve dağıtım.** Yeni site Coolify'da ayrı uygulamadır (**`venthub-yeni-site`**), canlı siteyle aynı sunucuda. Dağıtım master birleşmesinde imaj itildikten sonra `POST /api/v1/deploy` ile yapılır (GET istekleri Coolify tarafından reddedilir; OPS ölçümü 11 Aralık 2026). Uygulama kimliği depo
 değişkeninden, API belirteci depo sırrından gelir; ikisi de bu belgede YAZILMAZ (kimlik ve belirteç adı dahil). Kimlik tanımsızsa dağıtım uyarıyla atlanır (imaj yine itilir); belirteç tanımsızsa dağıtım hata verir. Workflow dağıtımı `force=true` ile ister ve yanıt kodu 200 değilse kırmızı biter.
@@ -224,6 +224,14 @@ değişkeninden, API belirteci depo sırrından gelir; ikisi de bu belgede YAZIL
   `yeni-site-imaj.yml` onu bilerek vermez; açmak geçiş günü (G) adımıdır. Açılınca panel rotaları için `noindex` ayrıca sürmelidir (geçiş günü işi).
 - **Bellek:** uygulama bellek sınırı **512 MB**; canlı site ile aynı **2 GB** sunucuyu paylaşır (OPS-709 kaydı; sunucu tarafı depoda ölçülmedi). Derleme sunucuda yapılmadığı için sınır yalnız çalışma zamanı içindir; sınır altında gerçek bellek kullanımı ölçülmedi (§8).
 - Mevcut canlı site önizlemeden etkilenmez: ayrı uygulama, ayrı imaj, ayrı alan adı.
+
+**Y24 — Canlı tarayıcı testi (ALT-317, OPS-755).** `.github/workflows/yeni-site-canli.yml` yeni sitenin tarayıcı testlerini (`apps/site/e2e`, 1440 ve 390 piksel) YAYINDAKİ adrese (`https://yeni.venthub.com.tr`) karşı koşar. Niçin: `yeni-site.yml` `tarayici` işi derlenmiş uygulamayı kendi runner'ında, veritabanısız ve sahte Supabase değerleriyle ölçer; orada yeşil olan yayında kırık olabilir (15 Aralık 2026 gecesi menü bağlantılarının hedefleri yayında 404 iken tüm kapılar yeşildi).
+- **İş akışı adı `yeni-site-canli` ve DEĞİŞMEZ:** Araç'ın Done kancası iş akışını bu adla okur. **Done kanıtı = bu iş akışının koşusunun yeşil olması**; `yeni-site.yml` yeşili yayında doğruluğun yerine geçmez (CI yeşili ile yayın yeşili ayrı kanıtlardır).
+- **Ne zaman koşar:** `Yeni site imajı (GHCR)` iş akışı master'da BAŞARIYLA bitince (`workflow_run`; `head_branch` master, olay `pull_request` değil, çatal değil) ve elle (`workflow_dispatch`). `schedule` YOK (zamanlayıcı kararı 53, Recep onayı ister). `pull_request` YOK: birleşmeyi bloklamaz, zorunlu çekirdeğe girmez. Tetik adı imaj iş akışının `name:` değeriyle birebir olmalıdır; kayarsa iş akışı hiç koşmaz ve kimse görmez (INV-YENI-SITE-CANLI-1 ölçer). Eşzamanlılık: grup `yeni-site-canli`, çalışan iptal edilmez; üst üste birleşmelerde GitHub yalnız en son bekleyeni tutar, aradaki commit'in koşusu "iptal" görünebilir.
+- **Sürüm beklemesi (ilk adım):** `/api/health` yanıtındaki `surum` (Y18) birleşen commit'e eşit olana kadar 20 sn arayla, en çok 15 dk yoklanır; dolarsa kırmızı ve "dağıtım yayına çıkmadı" yazar (eski sürümü ölçüp yeşil ya da kırmızı ilan etmek yanlış kanıt olurdu). Elle tetiklemede beklenmez, canlıdaki sürüm olduğu gibi ölçülür. Testler birleşen commit'in kendi ağacından koşar (`checkout ref` = `head_sha`). Bilinen sınır: iki birleşme arka arkaya gelip ikincisi önce yayına çıkarsa birincinin koşusu "yayına çıkmadı" diye kırmızı olabilir; ikincisinin koşusu doğru sürümü ölçer.
+- **Testler ve kipler:** `a11y.e2e.ts` ve `cerez.e2e.ts` yerel kiple aynı koşar. `menu.e2e.ts` (INV-YENI-SITE-MENU-1): ana sayfanın (`/tr`, `/en`) üstbilgi, altbilgi ve gezinme bağlantılarının her biri GET ile açılır, durum 400'ün altında olmalıdır; başarısızlar adresle listelenir. Bağlantı TOPLAMA testi her kipte koşar (toplayıcı bozulursa hedef testi hiçbir şey ölçmeden yeşil olmasın); HEDEF DURUM testi yalnız `E2E_CANLI=1` kipte koşar, çünkü menünün gösterdiği sayfaların çoğu henüz yazılmadı (`app/` altında yalnız ana sayfa, hesap ve `[bolum]/[slug]` var) ve yerel CI'da bu test her zaman kırmızı olup her PR'ı kilitlerdi. Kısmi liste ("yalnız var olanlar") seçilmedi: elle bakım ister ve yeni menü sayfası listeden unutulursa kapsam sessizce eksik kalırdı.
+- **İlk koşular kırmızıdır ve bu istenen davranıştır.** Ölçüm (16 Aralık 2026, yayındaki site, `menu.e2e.ts` yerelden canlıya): `/tr` için 15 bağlantıdan 12'si, `/en` için 15'ten 13'ü 404. Kırmızı gerçek bir eksiği gösterir; kapı gevşetilmez, sayfalar yayına çıktıkça kendiliğinden yeşile döner.
+- **Çıktı yüklenmez.** Playwright çıktısı hiçbir yerde yüklenmez (INV-E2E-CIKTI-1; `apps/site/playwright.config.ts` trace, video ve ekran görüntüsü kapalı). Başarısızlık adresle hata iletisinde yazılır. Sır yok, self-hosted runner yok, canlıya yalnız GET atılır.
 
 ---
 
@@ -315,6 +323,8 @@ K19 (stokun tek kaynağı: plan önerisi hareket tablosu kaynak, `katalog_model_
 - 512 MB sınırında uygulamanın gerçek bellek kullanımı; Let's Encrypt yenileme izleme; önizlemenin gerçek yanıt başlıkları (bu belgenin yazımında canlı istek atılmadı).
 - İki uygulama tek alan adı topolojisi (K16: `/_next` yolu çakışması, `assetPrefix`, eski imajın yeniden derlenmesi, `auth/{callback,signout}` ve `sb-claims-cache` çerezi): ölçülmedi, Dalga 0 önizleme alt alanında denenmedi.
 - `knip`'in çalışma alanını nasıl gördüğü ölçülmedi.
+- `yeni-site-canli.yml` (Y24) GitHub'da henüz koşmadı: `workflow_run` ve `workflow_dispatch` tetikleri yalnız varsayılan daldaki dosyada çalışır, birleşmeden önce denenemez. Bekleme adımının betiği iş akışından çıkarılıp gerçek bash ile yerel bir sunucuya karşı ölçüldü (INV-YENI-SITE-CANLI-1); `workflow_run` tetik adının GitHub tarafında eşleşmesi (parantezli ve Türkçe harfli ad) ilk koşuda doğrulanır.
+- Canlı koşunun telefon genişliğinde (390) ana sayfa ekran görüntüsünü artefakt olarak yüklemek YAPILMADI: INV-E2E-CIKTI-1'in üçüncü ayağı ("hiçbir iş akışı Playwright çıktısını yüklemez") ve `apps/site/playwright.config.ts`'in "çıktı hiçbir yerde yüklenmez" ilkesi buna karşıdır; istisna kararı ALTYAPI müdürüne aittir (ALT-317).
 - `user_projects`, `site_settings`, `order_attachments` kolon anlamları okunmadı; ERP-1 öncesi okunur. Sepet deposu prototipte yok; sepet canlıdaki sunucu sepeti sözleşmesiyle kurulur.
 - `next` sürümü tam sürüme sabit (16.5.1) ve `@next/eslint-plugin-next` aynı sürüme; sabitleme gerekçesi depoda yazılı değil (ölçülmedi). Gerekçesi ölçülmemiş sabitleme gevşetme adayıdır.
 - `lib/tazeleme/kiraci.ts` başlık yorumu kiracı eşitliğini ölçen kapı olmadığını söylüyor; kök testi INV-YENI-SITE-KIRACI-1 vardır (yorum eski kalmış; kod değiştirilmedi).
@@ -340,6 +350,7 @@ K19 (stokun tek kaynağı: plan önerisi hareket tablosu kaynak, `katalog_model_
 | Y15 token | VAR; `components/ds` YOK |
 | Y16 servis ve alan kuralları | YOK (V1) |
 | Y17-Y20 dağıtım, önizleme | VAR (önizleme OPS kaydı) |
+| Y24 canlı tarayıcı testi (`yeni-site-canli`) | YAZILDI, GitHub'da koşmadı (§8); ilk koşular menü testinden KIRMIZI beklenir |
 | Y22 dalga kapısı | KISMEN (tablo §6) |
 | Y23 vitrin stok kuralı (OPS-723) | YOK (ALT-301 bekliyor; kayıt URN-194) |
 
@@ -362,5 +373,6 @@ tazelenmez (vitrin henüz katalog okumuyor). (5) Hiçbir kapı sabotajsız doğr
 
 ## Değişiklik kaydı
 
+- **v1.2 (2026-12-16, ALT-317):** Y24 canlı tarayıcı testi eklendi (iş akışı `yeni-site-canli`, Done kanıtı, sürüm beklemesi, iki kip, ilk koşuların kırmızı beklentisi); Y18'e `surum` alanı; Y1, §8 ve §9'a satırlar. Yalnız bu parçalar doğrulandı; "Son doğrulama" satırı değişmedi.
 - **v1.1 (2026-12-14, URN-194):** Y23 vitrin stok kuralı (OPS-723) eklendi; §4 ve §9'a satır. Yazan URUN, sahip ALTYAPI onayıyla (ölçü kullanılabilir miktar, evet/hayır RPC'si, var/yok geçişinde tazeleme, kapora OPS-727 düzeltmeleri ALTYAPI'nın).
 - **v1.0 (2026-12-11, ALT-273):** ilk sürüm. Geçici cetvel ALT-260 planından (§2, §5, §6, §7, §8, §10) kalıcı kurala çevrildi; kod `apps/site` ağacından doğrulandı. K1, K3 (yeni kural; kod henüz eski), K12 (kapandı, 11/20), K13 ve OPS-705 kararları (OPS-709, 11 Aralık 2026) işlendi.
