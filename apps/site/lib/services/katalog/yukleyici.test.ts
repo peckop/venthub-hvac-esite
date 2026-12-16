@@ -113,7 +113,7 @@ const kalici = sahteNextOnbellegi()
 afterAll(() => kalici.sok())
 
 /**
- * Bellekli (React.cache) 20 katalog yükleyicisi (URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
+ * Bellekli (React.cache) 21 katalog yükleyicisi (URN-213: kategoriModelSayilariYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
  * kategoriSssYukle ve vitrinAyariYukle; URN-197: yasalMetniYukle ve yasalMetinleriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
  * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
  * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
@@ -128,6 +128,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['ustAileYukle', () => yukleyici.ustAileYukle('lineo-serisi', 'tr')],
   ['ustAileSerileriYukle', () => yukleyici.ustAileSerileriYukle('ua-l')],
   ['kategoriSerileriYukle', () => yukleyici.kategoriSerileriYukle('k-fan')],
+  ['kategoriModelSayilariYukle', () => yukleyici.kategoriModelSayilariYukle()],
   ['modelYukle', () => yukleyici.modelYukle('VRT-1')],
   ['modelAdresiyleYukle', () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr')],
   ['modelGorselleriYukle', () => yukleyici.modelGorselleriYukle('mo-1')],
@@ -212,6 +213,15 @@ describe('yükleyici sarmalı', () => {
     expect(sahte.cagrilar[0]?.suzgecler).toContainEqual({ tur: 'eq', kolon: 'kategori_id', deger: 'k-fan' })
   })
 
+  it('kategoriModelSayilariYukle: kategori başına yayındaki model sayısı, TEK sorgu (katalog_aile + gömülü model sayımı); argümansız tekrarda sorgu atmaz (URN-213)', async () => {
+    const ilk = await yukleyici.kategoriModelSayilariYukle()
+    expect(ilk).toEqual([{ kategori_id: 'k-fan', model_sayisi: 1 }])
+    expect(await yukleyici.kategoriModelSayilariYukle()).toBe(ilk)
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_aile'])
+    expect(sahte.cagrilar[0]?.gomulu).toEqual(['katalog_model'])
+    expect(sunucuIstemcisi).not.toHaveBeenCalled()
+  })
+
   it('modelKademeleriYukle ve kategoriSssYukle: ebeveyn kimliğine bağlıdır, farklı kimlik ayrı sorgudur, kendi tablosunu okur (URN-195)', async () => {
     expect((await yukleyici.modelKademeleriYukle('mo-1')).map((k) => k.id)).toEqual(['kd-1'])
     expect(await yukleyici.modelKademeleriYukle('mo-yok')).toEqual([])
@@ -294,7 +304,7 @@ describe('yükleyici sarmalı', () => {
   })
 
   it('her yükleyici React.cache ile sarılıdır (sarmal sayısı = bellekli yükleyici sayısı)', () => {
-    // 20 bellekli yükleyici + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
+    // 21 bellekli yükleyici + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
     // modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir; yasalMetniYukle ve yasalMetinleriYukle "bugün" varsayılanını
     // sarmalın DIŞINDA çözüp günü argüman olarak bellekli sarmala verir (URN-197), yani her biri tek sarmaldır.
     expect(bellekleyici.depoSayisi()).toBe(YUKLEYICILER.length + 1)
@@ -386,6 +396,7 @@ describe('fiyat yükleyicileri (D4)', () => {
       yukleyici.ustAileYukle('lineo-serisi', 'tr'),
       yukleyici.ustAileSerileriYukle('ua-l'),
       yukleyici.kategoriSerileriYukle('k-fan'),
+      yukleyici.kategoriModelSayilariYukle(),
       yukleyici.modelYukle('VRT-1'),
       yukleyici.modelGorselleriYukle('mo-1'),
       yukleyici.ozellikSozlugunuYukle(),
@@ -394,7 +405,7 @@ describe('fiyat yükleyicileri (D4)', () => {
       yukleyici.yasalMetniYukle('kvkk', BUGUN),
       yukleyici.yasalMetinleriYukle(BUGUN),
     ])
-    expect(okumaIstemcisi).toHaveBeenCalledTimes(16)
+    expect(okumaIstemcisi).toHaveBeenCalledTimes(17)
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 
@@ -405,7 +416,7 @@ describe('fiyat yükleyicileri (D4)', () => {
 })
 
 describe('yükleyici hata yolları', () => {
-  // 20 yükleyicinin HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
+  // 21 yükleyicinin HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
   // değilse atış eşzamanlı olur (`cagir()` satırı testi düşürür): `.then/.catch` ile ya da `await` olmadan kullanan çağıranlar
   // reddedilen söz yerine istisna alır, hata yolu çağırana göre ayrışır.
   it.each(YUKLEYICILER)('%s: okuma istemcisi kurulamazsa (ortam eksik) hata aynen yükselir (reddedilen söz)', async (_ad, cagir) => {
@@ -427,6 +438,7 @@ describe('yükleyici hata yolları', () => {
   it('veri boşken yükleyiciler boş dizi ya da null verir (hata değil)', async () => {
     sahte = sahteVeritabani({ tablolar: {} })
     expect(await yukleyici.kategoriAgaciYukle()).toEqual([])
+    expect(await yukleyici.kategoriModelSayilariYukle()).toEqual([])
     expect(await yukleyici.kategoriYukle('yok', 'tr')).toBeNull()
     expect(await yukleyici.modelAdresiyleYukle('yok-p-x-1', 'tr')).toBeNull()
     // URN-195: kademe ve SSS boş dizi, ayar satırı yoksa null (hata değil).

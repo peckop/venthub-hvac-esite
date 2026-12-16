@@ -86,6 +86,19 @@ export const AILE_KOLONLARI = [
   'sira',
 ] as const satisfies Kolonlar<'katalog_aile'>
 
+/**
+ * Kategori başına model sayımı (URN-213, mega menü): seri başına kategori kimliği ve GÖMÜLÜ yayındaki model sayısı. `katalog_model(count)`
+ * PostgREST'in gömülü sayımıdır (`[{ count }]`); iç kolon ve model satırı taşımaz. Diğer listelerden farkı: `satisfies Kolonlar` yok
+ * (gömülü parça bir kolon adı değildir), sonuç tipi `secim()` dizgisinden türer.
+ */
+export const AILE_SAYIM_KOLONLARI = ['id', 'kategori_id', 'katalog_model(count)'] as const
+
+/** `kategoriModelSayilari` çıktısı: kategorinin KENDİ serilerindeki yayındaki model sayısı (alt kategoriler toplanmamıştır, kurucu toplar). */
+export interface KatalogKategoriSayimi {
+  kategori_id: string
+  model_sayisi: number
+}
+
 /** Liste ve kart görünümü: teknik özellikler (kart kolonları için) var, ağır eğriler (hız profili, ısı eğrisi) yok. */
 export const MODEL_OZET_KOLONLARI = [
   'id',

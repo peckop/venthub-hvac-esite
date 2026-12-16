@@ -13,6 +13,7 @@ import {
   aileUygulamaAlanlari,
   kategoriAgaci,
   kategoriGetir,
+  kategoriModelSayilari,
   kategoriSerileri,
   kategoriSss,
   markaGetir,
@@ -190,6 +191,23 @@ export const kategoriSerileriYukle = cache(async (kategoriId: string) =>
     girdiler: [kategoriId],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile')],
     oku: () => kategoriSerileri(vitrinOkumaIstemcisi(), kategoriId),
+  }),
+)
+
+/**
+ * Kategori başına yayındaki model sayısı (URN-213, mega menü): tek sorguda seri (`katalog_aile`) ve gömülü model sayımı (`katalog_model(count)`).
+ * İki tablonun olayı da bu okumayı düşürmelidir: seri eklenir, kalkar ya da kategorisi değişirse `liste(aile)`, model yayınlanır ya da kalkarsa
+ * `liste(urun)` (webhook eşlemesi, `esleme.ts`). Dil bağımsızdır (sayılar dile göre değişmez): iki dilin etiketini birlikte taşır. Kategori ağacı
+ * (ad, adres, sıra) ayrı okumadır (`kategoriAgaciYukle`, `liste(kategori)`); menüyü ikisinden kuran `lib/katalog/menu`dur.
+ */
+export const kategoriModelSayilariYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'kategori-model-sayilari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile'), etiket.liste(kiraciId, dil, 'urun')],
+    oku: () => kategoriModelSayilari(vitrinOkumaIstemcisi()),
   }),
 )
 

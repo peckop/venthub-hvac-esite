@@ -148,6 +148,65 @@ describe('sahteVeritabani', () => {
     expect(() => tanimsiz.rpc('vitrin_fiyat', {})).toThrow(/yanıtı tanımlı değil/)
   })
 
+  // URN-213: kategori başına model sayımı PostgREST'in gömülü sayımıyla (`katalog_aile` + `katalog_model(count)`) tek istekte yapılır.
+  describe('gömülü sayım ve aralık (URN-213)', () => {
+    const AILELER = [
+      { id: 'a1', kategori_id: 'k1', durum: 'yayinda' },
+      { id: 'a2', kategori_id: 'k1', durum: 'yayinda' },
+      { id: 'a3', kategori_id: 'k2', durum: 'yayinda' },
+    ]
+    const MODELLER = [
+      { id: 'm1', aile_id: 'a1', durum: 'yayinda' },
+      { id: 'm2', aile_id: 'a1', durum: 'yayinda' },
+      { id: 'm3', aile_id: 'a1', durum: 'taslak' },
+      { id: 'm4', aile_id: 'a2', durum: 'arsiv' },
+    ]
+
+    it('ilişki(count): ebeveyn satırına [{ count }] ekler; çocuğu olmayan satır korunur ve sayısı 0 olur', async () => {
+      const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: AILELER, katalog_model: MODELLER } })
+      const yanit = await istemci.from('katalog_aile').select('id,katalog_model(count)').order('id')
+      expect(yanit.error).toBeNull()
+      expect(yanit.data).toEqual([
+        { id: 'a1', katalog_model: [{ count: 3 }] },
+        { id: 'a2', katalog_model: [{ count: 1 }] },
+        { id: 'a3', katalog_model: [{ count: 0 }] },
+      ])
+    })
+
+    it("gömülü süzgeç ('ilişki.kolon') yalnız çocuk satırlara uygulanır, ebeveyn satırı elenmez", async () => {
+      const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_aile: AILELER, katalog_model: MODELLER } })
+      const yanit = await istemci.from('katalog_aile').select('id,katalog_model(count)').eq('durum', 'yayinda').eq('katalog_model.durum', 'yayinda').order('id')
+      expect(yanit.data).toEqual([
+        { id: 'a1', katalog_model: [{ count: 2 }] },
+        { id: 'a2', katalog_model: [{ count: 0 }] },
+        { id: 'a3', katalog_model: [{ count: 0 }] },
+      ])
+      // Çağrı kaydı: gömülü süzgeç adıyla yazılır; gömülü tablo aynı istekte okunmuş sayılır.
+      expect(cagrilar[0]?.suzgecler).toContainEqual({ tur: 'eq', kolon: 'katalog_model.durum', deger: 'yayinda' })
+      expect(cagrilar[0]?.gomulu).toEqual(['katalog_model'])
+    })
+
+    it('sahtenin bilmediği gömülü ilişki PGRST200 verir (sessizce boş sayım dönmez)', async () => {
+      const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: AILELER } })
+      expect((await istemci.from('katalog_aile').select('id,katalog_marka(count)')).error?.code).toBe('PGRST200')
+    })
+
+    it('range(bas, son): sıralı sonuçtan kapalı aralığı verir ve çağrı kaydı aralığı tutar', async () => {
+      const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_aile: AILELER } })
+      const yanit = await istemci.from('katalog_aile').select('id').order('id').range(1, 2)
+      expect(yanit.data).toEqual([{ id: 'a2' }, { id: 'a3' }])
+      expect(cagrilar[0]?.aralik).toEqual({ bas: 1, son: 2 })
+    })
+
+    it('PostgREST azami satır: tek istek 1000 satırı aşmaz (aralık verilse de verilmese de); sonraki aralık kalanı verir', async () => {
+      const cok = Array.from({ length: 1306 }, (_, i) => ({ id: `a${String(i).padStart(4, '0')}`, durum: 'yayinda' }))
+      const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: cok } })
+      expect((await istemci.from('katalog_aile').select('id').order('id')).data).toHaveLength(1000)
+      expect((await istemci.from('katalog_aile').select('id').order('id').range(0, 1999)).data).toHaveLength(1000)
+      expect((await istemci.from('katalog_aile').select('id').order('id').range(1000, 1999)).data).toHaveLength(306)
+    })
+  })
+
   it('çağrı kaydı tabloyu, seçimi, süzgeçleri ve sırayı tutar', async () => {
     const { istemci, cagrilar } = sorgu()
     await istemci.from('katalog_kategori').select('id').eq('durum', 'yayinda').order('sira')

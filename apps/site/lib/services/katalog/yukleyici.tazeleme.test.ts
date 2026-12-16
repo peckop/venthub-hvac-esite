@@ -204,6 +204,18 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // URN-213: mega menü sayıları. Seri (katalog_aile) VE gömülü model sayımı (katalog_model) tek sorguda: ikisinin olayı da bu okumanın etiketini çeker.
+    // Gömülü okunan tablo ayrı `from` değildir; C testi gömülü tabloları da okunan sayar (cagrilar[].gomulu).
+    ad: 'kategoriModelSayilariYukle',
+    cagir: () => yukleyici.kategoriModelSayilariYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile'), etiket.liste(K, d, 'urun')]),
+    olaylar: [
+      { tablo: 'katalog_aile', kayit: AILE },
+      { tablo: 'katalog_model', kayit: MODEL },
+    ],
+    diller: DILLER,
+  },
+  {
     // SKU ile okuma sayfa adresini bilmez: katalog_model olayının HER ZAMAN çektiği liste etiketini taşır (fazla tazeler, bayat kalmaz).
     ad: 'modelYukle',
     cagir: () => yukleyici.modelYukle('VRT-1'),
@@ -363,7 +375,7 @@ describe('C. tablo -> etiket: yükleyicinin okuduğu her tablonun olayı onun et
   it.each(YUKLEYICILER)('$ad', async ({ cagir, olaylar, diller }) => {
     await cagir()
     // Okunan tablolar yükleyici çalıştırılarak bulunur: tabloya bakan yeni bir sorgu eklenirse bu test onun olayını da ister.
-    const okunan = [...new Set(sahte.cagrilar.map((c) => c.tablo))].sort()
+    const okunan = [...new Set(sahte.cagrilar.flatMap((c) => [c.tablo, ...(c.gomulu ?? [])]))].sort()
     expect(okunan).toEqual([...new Set(olaylar.map((o) => o.tablo))].sort())
 
     const yazilan = depo.yazimlar[0]?.etiketler ?? []
@@ -422,6 +434,23 @@ describe('D. uçtan uca: webhook olayı geçersiz kılınca sayfa yeni veriyi ok
     expect(await yukleyici.markaListesiYukle()).toHaveLength(1)
     depo.gecersizKil(olayEtiketleri(olay('INSERT', 'katalog_marka', yeni)))
     expect(await yukleyici.markaListesiYukle()).toHaveLength(2)
+  })
+
+  it('menü sayıları (URN-213): model yayınlanınca ve seri yayından kalkınca sayı olayla yenilenir; olay gelmeden önbellekteki sayı sunulur', async () => {
+    expect(await yukleyici.kategoriModelSayilariYukle()).toEqual([{ kategori_id: uuid(1), model_sayisi: 1 }])
+    const yeniModel = { ...MODEL, id: uuid(70), sku: 'VRT-2', slug_tr: 'm2-tr', slug_en: 'm2-en' }
+    tablolar.katalog_model = [MODEL, yeniModel]
+
+    expect(await yukleyici.kategoriModelSayilariYukle()).toEqual([{ kategori_id: uuid(1), model_sayisi: 1 }])
+    const cekilen = olayEtiketleri(olay('INSERT', 'katalog_model', yeniModel))
+    expect(depo.gecersizKil(cekilen)).toBe(1)
+    expect(await yukleyici.kategoriModelSayilariYukle()).toEqual([{ kategori_id: uuid(1), model_sayisi: 2 }])
+
+    // Seri yayından kalkınca (durum -> arsiv) o serinin modelleri sayıdan düşer; kategoride model kalmadıysa kategori listede yoktur.
+    const arsiv = { ...AILE, durum: 'arsiv' }
+    tablolar.katalog_aile = [arsiv]
+    expect(depo.gecersizKil(olayEtiketleri(olay('UPDATE', 'katalog_aile', arsiv, AILE)))).toBe(1)
+    expect(await yukleyici.kategoriModelSayilariYukle()).toEqual([])
   })
 
   it('çocuk satır: model görseli olayı yalnız o modelin galerisini düşürür, başka modelinkini değil', async () => {
