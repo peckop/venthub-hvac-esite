@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * KTL-154…157: yeni sitenin vitrin alanlarını yazar (her koşuda TEK kolon); başka hiçbir kolona dokunmaz.
+ * KTL-143/154…157: yeni sitenin vitrin alanlarını yazar (her koşuda TEK kolon); başka hiçbir kolona dokunmaz.
  *   --is logo : katalog_marka.logo_yol (7 marka) + logo dosyalarını R2'ye yükler (venthub-gorsel/marka/…).
  *   --is sira : katalog_kategori.sira (12 ana kategori, prototip sırası). ⚠ `sira` paket yazıcısının kümesine
  *               eklenmeden kuru koşu reddedilir (katalog_tablo_kurali: panel kolonu).
  *
  *   --is marka-ad   : katalog_marka.ad (görünen ad; UnoPIM etiketi, Flexiva prototipten).
  *   --is marka-sira : katalog_marka.sira (prototip sırası). ⚠ `sira` ile aynı koşul: migration gerekir.
+ *   --is seri-kapak : katalog_aile.kapak_gorsel_yol (kapağı boş 4 seri; prototipin gösterdiği ilk model fotoğrafı).
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (karar 413). Varsayılan KURU KOŞU; `--yaz` olmadan ne dosya yüklenir
  * ne satır yazılır. Yazımdan önce yedek dosyası yazılır; geri alma: `--is <…> --geri-al <yedek.json> --yaz`.
@@ -22,7 +23,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { MARKA_ADLARI } from './katalog-m2-paket-kurallar.mjs'
+import { MARKA_ADLARI, SERI_KAPAKLARI } from './katalog-m2-paket-kurallar.mjs'
 
 export const MEDYA = 'https://medya.venthub.com.tr'
 export const KOVA = 'venthub-gorsel'
@@ -54,6 +55,7 @@ const IS = {
   sira: { tablo: 'katalog_kategori', kolon: 'sira' },
   'marka-ad': { tablo: 'katalog_marka', kolon: 'ad' },
   'marka-sira': { tablo: 'katalog_marka', kolon: 'sira' },
+  'seri-kapak': { tablo: 'katalog_aile', kolon: 'kapak_gorsel_yol' },
 }
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 
@@ -79,6 +81,7 @@ export function hedefSatirlar(is, { plan, yedek } = {}) {
   const kolon = IS[is].kolon
   if (yedek) return yedek.satirlar.map((s) => ({ kod: s.kod, [kolon]: s[kolon] }))
   if (is === 'logo') return plan.map((p) => ({ kod: p.kod, logo_yol: p.url }))
+  if (is === 'seri-kapak') return Object.entries(SERI_KAPAKLARI).map(([kod, url]) => ({ kod, kapak_gorsel_yol: url }))
   if (is === 'marka-ad') return MARKA_SIRASI.map((kod) => ({ kod, ad: MARKA_ADLARI[kod] }))
   if (is === 'marka-sira') return MARKA_SIRASI.map((kod, i) => ({ kod, sira: (i + 1) * 10 }))
   return KATEGORI_SIRASI.map((kod, i) => ({ kod, sira: (i + 1) * 10 }))
@@ -148,7 +151,7 @@ async function main() {
   const a = argumanlar(process.argv.slice(2))
   const { is, kiraci, cikti, yaz } = a
   const geriAl = a['geri-al']
-  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira|marka-ad|marka-sira --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
+  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira|marka-ad|marka-sira|seri-kapak --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
