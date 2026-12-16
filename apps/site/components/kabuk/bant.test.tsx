@@ -285,6 +285,14 @@ describe('çerez bandı', () => {
   const bant = (dil: 'tr' | 'en' = 'tr') => screen.queryByRole('region', { name: T(dil, 'cerez.baslik') })
   const bas = (ad: string) => fireEvent.click(screen.getByRole('button', { name: ad }))
 
+  it('prototip ölçüsü: düğme yatay dolgusu 16 px ve başlık satır yüksekliği 1.3', () => {
+    render(bandi())
+    for (const ad of [T('tr', 'cerez.tumunu-reddet'), T('tr', 't.tumunu-kabul-et')]) {
+      expect(screen.getByRole('button', { name: ad }).style.padding, ad).toBe('0 var(--bosluk-16)')
+    }
+    expect(screen.getByText(T('tr', 'cerez.baslik')).style.lineHeight).toBe('1.3')
+  })
+
   it('sunucu çıktısında bant yoktur', () => {
     expect(renderToString(bandi())).toBe('')
   })

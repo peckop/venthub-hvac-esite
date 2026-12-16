@@ -5,7 +5,13 @@ import { ALT_SUTUNLAR, YASAL, bantAdresi, bantBaglantilari, bantMetni, type Bant
 import { CerezTetik, type CerezTetikGorunumu } from './cerez-tetik'
 
 /** Görünen satır 32 px (prototip); basma alanı görünmez katmanla 44 px (`vurus`). */
-const MASAUSTU_BAGLANTI = 'relative flex min-h-bosluk-32 items-center text-text-on-dark-muted no-underline hover:text-text-on-dark'
+const MASAUSTU_BAGLANTI = 'relative flex min-h-bosluk-32 items-center py-bosluk-2 text-text-on-dark-muted no-underline hover:text-text-on-dark'
+/* Prototip satır yükseklikleri (SiteShell `lnk` 1.35, sütun başlığı 1.3); token yok, bileşen DS'teki gibi sayı yazar. */
+const BAGLANTI_SATIRI = { lineHeight: 1.35 } as const
+const BASLIK_SATIRI = { lineHeight: 1.3 } as const
+/** Prototip `dilEl`: eşit aralıklı yazı, etkin dilde 1 px alt çizgi. */
+const DIL_BAGLANTI = 'inline-flex min-h-hedef min-w-hedef items-center justify-center border-b px-bosluk-6 font-mono text-caption font-semibold no-underline'
+const DIL_HARF = { letterSpacing: '0.06em' } as const
 const TELEFON_BAGLANTI = 'inline-flex min-h-hedef items-center text-text-on-dark underline underline-offset-4'
 const vurus = <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-hedef -translate-y-1/2" />
 
@@ -42,7 +48,7 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
   const sutun = (liste: readonly BantBaglantisi[]) =>
     bantBaglantilari(bant, liste).map((b) => (
       <li key={b.kimlik}>
-        <a href={b.href} className={MASAUSTU_BAGLANTI}>
+        <a href={b.href} className={MASAUSTU_BAGLANTI} style={BAGLANTI_SATIRI}>
           {vurus}
           {/* "Tüm ürün ağacı →" alt bilgide oksuz yazılır (prototip). */}
           {b.ad.replace(/\s*→\s*$/, '')}
@@ -106,14 +112,15 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
                     )}
                     <p className="text-text-on-dark-muted">{m(bant.kip === 'satis' ? 'f.aciklamaS' : 'f.aciklamaT')}</p>
                     {dil ?? (
-                      <div role="group" aria-label={m('js.Dil')} className="flex gap-bosluk-4">
+                      <div role="group" aria-label={m('js.Dil')} className="-ml-bosluk-6 flex gap-bosluk-4">
                         {(['TR', 'EN'] as const).map((d) => (
                           <a
                             key={d}
                             href={`/${d.toLowerCase()}`}
                             lang={d.toLowerCase()}
                             aria-current={d === bant.dil ? 'true' : undefined}
-                            className={`inline-flex min-h-hedef min-w-hedef items-center justify-center font-semibold no-underline ${d === bant.dil ? 'text-text-on-dark' : 'text-text-on-dark-muted'}`}
+                            className={`${DIL_BAGLANTI} ${d === bant.dil ? 'border-b-text-on-dark text-text-on-dark' : 'border-b-transparent text-text-on-dark-muted'}`}
+                            style={DIL_HARF}
                           >
                             {d}
                           </a>
@@ -123,12 +130,14 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
                   </div>
                   {ALT_SUTUNLAR.filter((s) => bantBaglantilari(bant, s.baglantilar).length > 0).map((s) => (
                     <div key={s.baslik} className="flex flex-col gap-bosluk-2">
-                      <p className="font-semibold text-text-on-dark">{m(s.baslik)}</p>
+                      <p className="pb-bosluk-6 font-semibold text-text-on-dark" style={BASLIK_SATIRI}>
+                        {m(s.baslik)}
+                      </p>
                       <ul className="flex flex-col gap-bosluk-2">{sutun(s.baglantilar)}</ul>
                     </div>
                   ))}
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-grid border-t border-border-hairline pt-bosluk-14 text-caption">
+                <div className="flex flex-wrap items-center justify-between gap-grid border-t border-surface-dark-inset pt-bosluk-14 text-caption">
                   <ul className="flex flex-wrap items-center gap-x-bosluk-20">
                     {sutun(YASAL)}
                     {cerez('masaustu')}

@@ -75,6 +75,21 @@ describe('alt bilgi: masaüstü', () => {
     for (const baslik of ['Ürünler', 'Kaynaklar', 'Destek', 'Şirket']) expect(masaustu().getByText(baslik)).toBeTruthy()
   })
 
+  it('prototip ölçüsü: koyu ayraç, etkin dilde alt çizgi, bağlantı ve başlık satır yüksekliği', () => {
+    const { masaustu, alt } = kabuk()
+    const kok = alt('masaustu')
+    const yasal = kok.querySelector('.border-t') as HTMLElement
+    expect(yasal.className).toContain('border-surface-dark-inset')
+    expect(yasal.className).not.toContain('border-border-hairline')
+    const dil = within(masaustu().getByRole('group', { name: 'Dil' }))
+    expect(dil.getByRole('link', { name: 'TR' }).className).toContain('border-b-text-on-dark')
+    expect(dil.getByRole('link', { name: 'EN' }).className).toContain('border-b-transparent')
+    expect(masaustu().getByRole('link', { name: 'Site haritası' }).style.lineHeight).toBe('1.35')
+    const baslik = masaustu().getByText('Kaynaklar')
+    expect(baslik.style.lineHeight).toBe('1.3')
+    expect(baslik.className).toContain('pb-bosluk-6')
+  })
+
   it('"Site haritası" rota tablosundaki adrese gider; adres yoksa çizilmez', () => {
     expect(bantAdresleriDilden('tr')['site-haritasi']).toBe('/tr/site-haritasi')
     const { masaustu } = kabuk()
