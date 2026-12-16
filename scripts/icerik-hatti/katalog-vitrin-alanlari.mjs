@@ -84,6 +84,14 @@ export function hedefSatirlar(is, { plan, yedek } = {}) {
   return KATEGORI_SIRASI.map((kod, i) => ({ kod, sira: (i + 1) * 10 }))
 }
 
+/** Yedek bu işin, bu kiracının ve bu kolonun olmalı: üç kip aynı tabloyu kullanır, yanlış yedek sessizce boş geri alma olurdu. */
+export function yedekDenetle(yedek, { tablo, kolon, kiraci }) {
+  if (yedek.tablo !== tablo || yedek.kiraci !== kiraci) throw new Error('yedek dosyası bu iş ya da kiracı için değil')
+  if (!yedek.satirlar?.length || yedek.satirlar.some((s) => !s.kod || !(kolon in s))) {
+    throw new Error(`yedek dosyası ${kolon} kolonunun yedeği değil`)
+  }
+}
+
 /** Kuru koşu raporu yalnız hedef kolonu, yalnız mevcut satırda değiştiriyor olmalı. */
 export function raporDenetle(rapor, kolon, adet) {
   const h = []
@@ -159,7 +167,7 @@ async function main() {
   })
 
   const yedekGirdi = geriAl ? JSON.parse(readFileSync(geriAl, 'utf8')) : undefined
-  if (yedekGirdi && (yedekGirdi.tablo !== tablo || yedekGirdi.kiraci !== kiraci)) throw new Error('yedek dosyası bu iş ya da kiracı için değil')
+  if (yedekGirdi) yedekDenetle(yedekGirdi, { tablo, kolon, kiraci })
   const plan = is === 'logo' && !geriAl ? logoPlani(a['logo-dizin'] ?? LOGO_DIZINI) : undefined
   const hedef = hedefSatirlar(is, { plan, yedek: yedekGirdi })
   const once = await oku()
