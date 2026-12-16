@@ -63,6 +63,7 @@ export const HESAP_EK_ANAHTARLAR = [
   'hesap.hata.genel',
   'hesap.hata.gecersiz_girdi',
   'hesap.hata.bulunamadi',
+  'hesap.hata.sinir_asildi',
   'hesap.form.duzelt',
   'hesap.form.uzun',
   'hesap.adres.duzenle',

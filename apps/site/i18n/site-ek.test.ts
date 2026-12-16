@@ -75,6 +75,8 @@ const HESAP_EKTE = [
   'hesap.hata.genel',
   'hesap.hata.gecersiz_girdi',
   'hesap.hata.bulunamadi',
+  // STS-28: kullanıcı başına üst sınır ya da yazma hız sınırı (lib/hesap/ortak.ts PT422).
+  'hesap.hata.sinir_asildi',
   'hesap.form.duzelt',
   'hesap.form.uzun',
   'hesap.adres.duzenle',
@@ -168,6 +170,16 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
     expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE].sort())
     expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE].sort())
+  })
+
+  it('hesabım üst sınır anahtarı ortak.ts hata tablosunun değeridir ve metin sabit (hem kayıt sınırı hem sıklık sınırı söylenir)', () => {
+    expect(Object.values(HESAP_HATA_ANAHTARLARI)).toContain('hesap.hata.sinir_asildi')
+    expect(sozluk('tr')['hesap.hata.sinir_asildi']).toBe(
+      'Kayıt sınırına ulaştınız ya da kısa sürede çok fazla işlem yaptınız. Kullanmadığınız kayıtları silin ya da biraz sonra tekrar deneyin.',
+    )
+    expect(sozluk('en')['hesap.hata.sinir_asildi']).toBe(
+      'You have reached the record limit or made too many changes in a short time. Delete records you no longer use, or try again shortly.',
+    )
   })
 
   it('DS kabuğunun eşleşme onayı anahtarları SiteShell.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
