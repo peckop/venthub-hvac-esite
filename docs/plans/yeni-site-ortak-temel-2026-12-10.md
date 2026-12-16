@@ -365,8 +365,10 @@ hatta ayrıldı. **Vitrin hattı (V1-V4)** katalog okuma ve vitrin sayfalarıdı
 **Panel hattı (P1-P4)** kiracı paneli ve ERP ekranlarıdır, her biri §3'teki ERP migration'ına bağlıdır. 10 Aralık
 sürümündeki "Dalga 1-4" numaraları emekli: aynı anlamı taşıyan eski bir cümle görülürse bu tablo kazanır.
 Panel hattının UI'sız hazırlığı (alan mantığı, eşlik testleri, migration taslakları) vitrin dalgalarıyla aynı anda
-yürüyebilir, ama kapasite çatışmasında öncelik vitrindir; ALTYAPI ERP migration'larını vitrin işlerinden sonra yürütür
-(OPS sırası, 15 Aralık).
+yürüyebilir, ama sayfa ve ekran yazımında kapasite çatışırsa öncelik vitrindir. **"Önce vitrin" yalnız sayfa sırasıdır;
+Supabase şeması (ERP migration'ları dahil) vitrinin arkasına itilmez:** ERP'yi de kapsayacak biçimde, vitrinle aynı anda
+paralel şeritte kurulur; sırası vitrinin ihtiyacına göre belirlenir, her migration yine Recep sözüyle birleşir
+(Recep kararı OPS üzerinden, 15 Aralık 2026).
 
 | Dalga | Ürün | Tasarım | Admin | Satış |
 |---|---|---|---|---|
@@ -567,6 +569,10 @@ tablolarını ve tohumu okur. Katalog M3 ve ALT-313 tazeleme tetiği V1'in başl
 **V2 ve V3 başlar:** V1 ile aynı şartlar; kapasite izin verdikçe V1'le örtüşebilir. Tek tek bağlı olanlar: Iletisim
 formunun gönderimi ERP-0'a, Sayfa rotası ALT-315 içerik migration'ına, Giris auth geri dönüşüne (`yeni-site-standard.md`
 Y9), TeklifFormu ve TeklifOnayYeni ERP-2'nin teklif genişletmesine (K1) bağlıdır; bunlar dışındaki ekranlar beklemez.
+
+**Şema şeridi (paralel):** §3'teki ERP ve katalog migration'ları vitrin dalgalarını beklemez; onlarla aynı anda yazılır,
+gölge DB ve CI'da sınanır, Recep sözüyle birleşir; tasarımları baştan ERP'yi kapsar. Aşağıdaki P şartları ekranların
+başlama şartıdır, migration yazımının değil.
 
 **P1 başlar (panel hattı):** ERP-1 ve ALT-315 içerik migration'ı Recep sözüyle birleşmiş, tip dosyası aynı saatte
 yenilenmiş; K13 (yetki içeriği) verilmiş; V3'teki Giris yayında.
