@@ -24,6 +24,12 @@ import { VITRIN_KIRACI_ID } from './kiraci'
  *  4. Profil: fiyat, satış kipi ve yayın durumu (`anlikAlanlar`, `hepAnlik`) `anlik` ({ expire: 0 }); geri kalanı `max`.
  *     INSERT ve DELETE yayın durumunu değiştirir sayılır; UPDATE'te iki görüntü yoksa karşılaştırılamaz, güvenli taraf `anlik`.
  *  5. Aynı etiket iki kuraldan gelirse güçlü profil (`anlik`) kazanır.
+ *  6. Ürünler mega menüsü (`menuAlanlari`, ALT-313 P3): menü verisi sayfa listelerinden AYRI `liste(menu)` etiketini taşır (kabuk her
+ *     sayfada çizilir; `liste(urun|aile|kategori)` taşısaydı tek bir model yazımı bütün siteyi bayatlatırdı). Menünün okuduğu tabloda
+ *     INSERT, DELETE, karşılaştırılamayan UPDATE (eski görüntü yok) ya da menünün OKUDUĞU alanlardan birinin değişimi `liste(menu)`
+ *     etiketini (tr ve en) çeker; menüde okunmayan alanın değişimi (model teknik alanı gibi) çekmez. Profil olayın profilidir
+ *     (yayın durumu değişimi `anlik`, ad ya da kapak değişimi `max`). Alan listeleri menü okumalarının kolonlarından gelir
+ *     (`kategoriAgaci`, `kategoriModelSayilari` ve menü kurucusu `lib/katalog/menu/menu.ts`).
  */
 
 type Kayit = Readonly<Record<string, unknown>>
@@ -79,6 +85,11 @@ interface TabloKurali {
   genis?: readonly GenisAlani[]
   /** Bu alanlardan biri değişirse (ya da INSERT/DELETE ise) olay `anlik` profildedir. */
   anlikAlanlar?: readonly string[]
+  /**
+   * Ürünler menüsünün (`liste(menu)`) OKUDUĞU alanlar: bunlardan biri değişirse (ya da INSERT/DELETE/eski görüntü yoksa) olay `liste(menu)`
+   * etiketini çeker. `listeler`ten farkı koşulludur: tablonun her olayı değil yalnız menüyü etkileyen olay çeker (kural 6).
+   */
+  menuAlanlari?: readonly string[]
   /** Fiyat/satış kipi tabloları: her olay `anlik`. */
   hepAnlik?: boolean
   /** Olay `anlik` ise satırın `id`'siyle `fiyat` çocuk etiketi de çekilir (fiyat görünürlüğü satırın kendi alanlarına bağlı). */
@@ -95,6 +106,19 @@ const SLUG_TR_EN = { tr: 'slug_tr', en: 'slug_en' } as const
 const ADRES_TR_EN = { tr: 'adres_tr', en: 'adres_en' } as const
 
 /**
+ * Menünün okuduğu alanlar (kural 6). Yayın durumunun kolon adı üç tabloda da `durum`dur (`database.types.ts` Row; menü okumaları
+ * `.eq('durum', 'yayinda')` süzer). `tenant_id` kural 12 içindir: satır kiracı değiştirirse iki kiracının menüsü de bayatlar.
+ *  - `katalog_kategori`: ağaç (`kategoriAgaci`): kimlik, ebeveyn, kod (menü kimliği), iki dilin slug'ı (menü adresi) ve adı, kategori görseli,
+ *    kademe ve sıra (dizilim), yayın durumu.
+ *  - `katalog_aile`: sayım ve kapak (`kategoriModelSayilari`): seri hangi kategoride (`kategori_id`), seri kapağı, yayın durumu.
+ *  - `katalog_model`: gömülü sayım: model hangi seride (`aile_id`) ve yayında mı. Teknik alan (`teknik`, SKU, ad, fiyat görünürlüğü vb.) menüde YOKTUR.
+ * `katalog_kategori_aile_baglanti` (ikinci yerleşim) menüde okunmaz: kuralında `menuAlanlari` yoktur.
+ */
+const MENU_KATEGORI_ALANLARI = ['id', 'tenant_id', 'ust_id', 'kod', 'slug_tr', 'slug_en', 'ad_tr', 'ad_en', 'gorsel_yol', 'kademe', 'sira', 'durum'] as const
+const MENU_AILE_ALANLARI = ['tenant_id', 'kategori_id', 'kapak_gorsel_yol', 'durum'] as const
+const MENU_MODEL_ALANLARI = ['tenant_id', 'aile_id', 'durum'] as const
+
+/**
  * Tablo kuralları. Anahtar = `handle_supabase_webhook()` tetiğinin `TG_TABLE_NAME` değeri. Katalog tablolarının tetikleri
  * katalog M3 migration'ında kurulur (taslak §6; handler önce deploy); bu tabloda olup tetiği henüz kurulmamış tablo zararsızdır.
  * Tabloda OLMAYAN bir tablonun olayı `eslesme-yok` döner ve yanıtta görünür (eski vitrin tabloları `products`, `categories`
@@ -106,12 +130,14 @@ const KURALLAR: Readonly<Record<string, TabloKurali>> = {
     sayfa: { tur: 'urun', kimlikAlani: 'sku', alan: SLUG_TR_EN, bicim: 'model' },
     listeler: ['urun'],
     anlikAlanlar: ['durum', 'teklif_modu', 'kdv_orani'],
+    menuAlanlari: MENU_MODEL_ALANLARI,
     fiyatEtiketi: true,
   },
   katalog_aile: {
     sayfa: { tur: 'aile', kimlikAlani: 'kod', alan: SLUG_TR_EN, bicim: 'slug' },
     listeler: ['aile'],
     anlikAlanlar: DURUM,
+    menuAlanlari: MENU_AILE_ALANLARI,
   },
   katalog_ust_aile: {
     sayfa: { tur: 'aileSayfa', kimlikAlani: 'kod', alan: SLUG_TR_EN, bicim: 'slug' },
@@ -122,6 +148,7 @@ const KURALLAR: Readonly<Record<string, TabloKurali>> = {
     sayfa: { tur: 'kategori', kimlikAlani: 'kod', alan: SLUG_TR_EN, bicim: 'slug' },
     listeler: ['kategori'],
     anlikAlanlar: DURUM,
+    menuAlanlari: MENU_KATEGORI_ALANLARI,
   },
   katalog_marka: {
     sayfa: { tur: 'marka', kimlikAlani: 'kod', alan: { tr: 'slug', en: 'slug' }, bicim: 'slug' },
@@ -196,13 +223,27 @@ function degisti(yeni: Kayit, eski: Kayit, alan: string): boolean {
   return yeni[alan] !== eski[alan]
 }
 
-function anlikMi(kural: TabloKurali, olay: WebhookOlayi): boolean {
-  if (kural.hepAnlik === true) return true
-  if (kural.anlikAlanlar === undefined || kural.anlikAlanlar.length === 0) return false
+/**
+ * Olay bu alanlardan birini değiştirdi sayılır mı? INSERT ve DELETE alanı değiştirir sayılır; UPDATE'te iki görüntü yoksa
+ * karşılaştırılamaz, güvenli taraf "değişti" (fazla tazeler, bayat bırakmaz). Aksi hâlde yalnız gerçek değişim sayılır.
+ */
+function alanDegisti(alanlar: readonly string[], olay: WebhookOlayi): boolean {
   if (olay.type !== 'UPDATE') return true
   if (olay.record === null || olay.old_record === null) return true
   const { record, old_record } = olay
-  return kural.anlikAlanlar.some((alan) => degisti(record, old_record, alan))
+  return alanlar.some((alan) => degisti(record, old_record, alan))
+}
+
+function anlikMi(kural: TabloKurali, olay: WebhookOlayi): boolean {
+  if (kural.hepAnlik === true) return true
+  if (kural.anlikAlanlar === undefined || kural.anlikAlanlar.length === 0) return false
+  return alanDegisti(kural.anlikAlanlar, olay)
+}
+
+/** Olay ürünler menüsünün okuduğu bir alanı değiştirdi mi (kural 6)? `menuAlanlari` olmayan tablo menüyü hiç çekmez. */
+function menuyuCekiyorMu(kural: TabloKurali, olay: WebhookOlayi): boolean {
+  if (kural.menuAlanlari === undefined || kural.menuAlanlari.length === 0) return false
+  return alanDegisti(kural.menuAlanlari, olay)
 }
 
 interface SayfaAdresleri {
@@ -294,6 +335,7 @@ export function tazelemeKarari(olay: WebhookOlayi): TazelemeKarari {
   if (kiraciIds.length === 0) return { sonuc: 'kiraci-yok' }
 
   const profil: TazelemeProfili = anlikMi(kural, olay) ? 'anlik' : 'max'
+  const menuCekilir = menuyuCekiyorMu(kural, olay)
   const uyarilar: string[] = []
   const harita = new Map<string, TazelemeEtiketi>()
   const ekle = (alan: EtiketAlani, uret: () => string, etiketProfili: TazelemeProfili = profil): void => {
@@ -330,6 +372,8 @@ export function tazelemeKarari(olay: WebhookOlayi): TazelemeKarari {
     for (const dil of DILLER) {
       for (const adres of sayfaAdresiKumeleri[dil] ?? []) ekle('sayfa', () => etiket.sayfa(kiraciId, dil, adres))
       for (const tur of kural.listeler ?? []) ekle('liste', () => etiket.liste(kiraciId, dil, tur))
+      // Ürünler menüsü: etiket `etiket.liste` kurucusuyla üretilir (okuyan taraf `yukleyici.ts` ile aynı kurucu).
+      if (menuCekilir) ekle('liste', () => etiket.liste(kiraciId, dil, 'menu'))
       for (const alan of kural.genis ?? []) ekle(alan, () => genisEtiketi(alan, kiraciId, dil))
       for (const fk of kural.fk ?? []) {
         const kimlikler = [...new Set([metin(olay.record?.[fk.kimlikAlani]), metin(olay.old_record?.[fk.kimlikAlani])])].filter(
