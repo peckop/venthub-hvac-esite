@@ -23,7 +23,7 @@ import { FullMenu } from './FullMenu';
 import { QuotePanel, type QuotePanelProps, type QuotePanelUrun } from './QuotePanel';
 import type { MegaMenuTur } from './MegaMenu';
 import type { VhPencere } from './vh-global';
-import { basaKaydir } from '../navigation/basaKaydir';
+import { BasaDon } from './BasaDon';
 import { MobileBuyBar, type MobileBuyBarProps } from '../product/MobileBuyBar';
 import { guvenliAdres } from '../listing/guvenliAdres';
 
@@ -192,14 +192,6 @@ export interface SiteShellProps {
 /* 11-20 OPS ek4 1: soğuk açılışta bağlam modülü geç gelirse kabuk düşmesin (Durum · hata "reading Provider") */
 type Saglayici<T> = { Provider: React.ComponentType<{ value: T; children?: React.ReactNode }> };
 const SAFB = <T,>(C: React.Context<T> | undefined): Saglayici<T> => (C && C.Provider != null ? C : { Provider: ({ children }) => children });
-/* Başa dön (11-23 Recep, surec/sayfa-sonu-gorunum-2026-11-23.html): iki ekran aşağı inince ve sayfa en az dört ekran uzunsa sağ altta 48 px; basınca yumuşak kayar. */
-function BasaDon({ metin }: { metin?: Metin }) {
-  const [on, setOn] = React.useState(false);
-  React.useEffect(() => { const f = () => { const h = window.innerHeight || 1, d = document.documentElement.scrollHeight; setOn(window.scrollY > h * 2 && d > h * 4); }; f(); window.addEventListener('scroll', f, { passive: true }); window.addEventListener('resize', f); return () => { window.removeEventListener('scroll', f); window.removeEventListener('resize', f); }; }, []);
-  const ad = (metin && metin['ss.basa-don']) || '';
-  return <button type="button" data-vh-basa-don="" aria-label={ad} title={ad} tabIndex={on ? 0 : -1} aria-hidden={on ? undefined : 'true'} onClick={(e) => basaKaydir(e.currentTarget)} style={{ position: 'fixed', right: 'var(--bosluk-24)', bottom: 'var(--bosluk-24)', zIndex: 40, width: 'var(--hedef-48, 48px)', height: 'var(--hedef-48, 48px)', borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', boxShadow: 'var(--golge-yuzen)', color: 'hsl(var(--primary-navy))', fontSize: 'var(--size-h4, 20px)', cursor: 'pointer', opacity: on ? 1 : 0, transform: on ? 'none' : 'translateY(8px)', pointerEvents: on ? 'auto' : 'none', transition: 'opacity var(--hareket-normal, 250ms) var(--hareket-egri), transform var(--hareket-normal, 250ms) var(--hareket-egri)' }}><span aria-hidden="true">↑</span></button>;
-}
-
 export function SiteShell({ firma, kiyasGizle = false, listeTepsi = false, agacYer, bayiBasvuru = false, kullanici, duyuru, aramaKutu = false, oturumVar, hesapPanel, yasalPanel, iletisim, kiyas, manifest, children, serit, liste, metin, dil = 'TR', kip = 'teklif', sayac, mobil = false, logoAcik, logoKoyu, logoIsaret, logoHref, sosyal = [], arama, aramaProps, aramaKur, gruplar = [], agac, sonBakilan, sonTemizle, anaHref, ikonKok, bulunulanGrup, onGit, onDil, altSekme = 'urunler', satinAl, yuzen, gizlenir = true, onizleme = false, style }: SiteShellProps) {
   const SAFB_GoruntuBaglam = SAFB(GoruntuBaglam); const SAFB_BaslikBaglam = SAFB(BaslikBaglam); const SAFB_OlcuBaglam = SAFB(OlcuBaglam); const SAFB_OnizlemeBaglam = SAFB(OnizlemeBaglam); const SAFB_ListeBaglam = SAFB(ListeBaglam); const SAFB_ToastBaglam = SAFB(ToastBaglam); const SAFB_SecimBaglam = SAFB(SecimBaglam); const SAFB_KiyasBaglam = SAFB(KiyasBaglam); const SAFB_FiltreBaglam = SAFB(FiltreBaglam);
   const M = React.useCallback((k: string, v?: Record<string, string | number>): string => { let x = metin && metin[k]; if (x == null) return (metin && Object.keys(metin).length ? '\u27E6' + k + '\u27E7' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const z in v) x = String(x).split('{' + z + '}').join(String(v[z])); return x; }, [metin]);
