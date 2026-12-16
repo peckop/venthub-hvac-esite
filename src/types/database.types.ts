@@ -6566,6 +6566,7 @@ export type Database = {
           kaynak: string | null
           satis_kipi: string | null
           sirket: NonNullable<Json>
+          sosyal: NonNullable<Json>
           stok_gosterimi: string
           tenant_id: string
           updated_at: string
@@ -6580,6 +6581,7 @@ export type Database = {
           kaynak?: string | null
           satis_kipi?: string | null
           sirket?: NonNullable<Json>
+          sosyal?: NonNullable<Json>
           stok_gosterimi?: string
           tenant_id: string
           updated_at?: string
@@ -6593,6 +6595,7 @@ export type Database = {
           kaynak?: string | null
           satis_kipi?: string | null
           sirket?: NonNullable<Json>
+          sosyal?: NonNullable<Json>
           stok_gosterimi?: string
           tenant_id?: string
           updated_at?: string
