@@ -9,6 +9,9 @@ const MASAUSTU_BAGLANTI = 'relative flex min-h-bosluk-32 items-center text-text-
 const TELEFON_BAGLANTI = 'inline-flex min-h-hedef items-center text-text-on-dark underline underline-offset-4'
 const vurus = <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-hedef -translate-y-1/2" />
 
+/** Telefonda alt bilgi yuvarlak karttır (prototip); alt boşluk sabit sekme çubuğunun payıdır. */
+const TELEFON_KART = 'mx-bosluk-16 mb-bosluk-96 mt-bosluk-32 rounded-kart md:m-0 md:rounded-none'
+
 /** Marka adı (özel ad, çevrilmez): logo dosyası verilmediğinde yazıyla. */
 const MARKA = 'VentHub'
 
@@ -54,13 +57,13 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
 
   return (
     <>
-      <ShellBand rol="footer" style={{ padding: undefined }}>
+      {/* 0, `undefined` değil: sunucudan istemci bileşenine geçerken `undefined` anahtar düşüyor ve dolgu iki kez uygulanıyor. */}
+      <ShellBand rol="footer" style={{ padding: 0 }} className={TELEFON_KART}>
         {icerik ? (
-          <div className="px-page-mobile pb-bosluk-96 pt-bosluk-20 md:px-page md:py-bosluk-34">{icerik}</div>
+          <div className="px-bosluk-16 py-bosluk-20 md:px-page md:py-bosluk-34">{icerik}</div>
         ) : (
           <>
-            {/* Sabit alt sekme çubuğu son satırları örtmesin. */}
-            <div data-alt="telefon" className="flex flex-col gap-bosluk-12 px-page-mobile pb-bosluk-96 pt-bosluk-20 md:hidden">
+            <div data-alt="telefon" className="flex flex-col gap-bosluk-12 px-bosluk-16 py-bosluk-20 md:hidden">
               <p className="font-baslik text-body font-semibold">{MARKA}</p>
               {iletisim.length > 0 ? (
                 <nav aria-label={m('f.iletisim')}>

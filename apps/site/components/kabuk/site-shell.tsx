@@ -41,8 +41,8 @@ export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, e
       <OlcuKoku>
         <AtlaBaglantisi metin={metin} />
         <SiteUstBant bant={bant} />
-        {/* Telefonda sabit alt sekme çubuğu içeriği örtmesin. */}
-        <div className="flex flex-1 flex-col pb-bosluk-96 md:pb-0">{children}</div>
+        {/* Telefonda sabit alt sekme çubuğunun payı alt bilginin altındadır (site-alt-bant.tsx). */}
+        <div className="flex flex-1 flex-col">{children}</div>
         <SiteAltBant
           bant={bant}
           icerik={altBilgi}
