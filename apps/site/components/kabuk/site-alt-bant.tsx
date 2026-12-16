@@ -56,10 +56,11 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
     <>
       <ShellBand rol="footer" style={{ padding: undefined }}>
         {icerik ? (
-          <div className="px-page-mobile py-bosluk-20 md:px-page md:py-bosluk-34">{icerik}</div>
+          <div className="px-page-mobile pb-bosluk-96 pt-bosluk-20 md:px-page md:py-bosluk-34">{icerik}</div>
         ) : (
           <>
-            <div data-alt="telefon" className="flex flex-col gap-bosluk-12 px-page-mobile py-bosluk-20 md:hidden">
+            {/* Sabit alt sekme çubuğu son satırları örtmesin. */}
+            <div data-alt="telefon" className="flex flex-col gap-bosluk-12 px-page-mobile pb-bosluk-96 pt-bosluk-20 md:hidden">
               <p className="font-baslik text-body font-semibold">{MARKA}</p>
               {iletisim.length > 0 ? (
                 <nav aria-label={m('f.iletisim')}>

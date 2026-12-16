@@ -34,6 +34,8 @@ describe('alt bilgi: tek contentinfo', () => {
     const { container, alt } = kabuk()
     expect(container.querySelectorAll('footer')).toHaveLength(1)
     expect(alt('telefon').className).toContain('md:hidden')
+    // Sabit alt sekme çubuğu telefonda son satırları örtmesin.
+    expect(alt('telefon').className).toContain('pb-bosluk-96')
     expect(alt('masaustu').className).toContain('hidden md:block')
   })
 })
