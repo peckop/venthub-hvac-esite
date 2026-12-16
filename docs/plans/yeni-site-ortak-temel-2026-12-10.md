@@ -684,10 +684,10 @@ sitede yok) · **dalga sonra** (§4'te daha sonraki dalgada, henüz başlamadı)
 |---|---|---|---|---|---|
 | 1 | `anasayfa/AnaSayfa` | Amazon düzeni: WelcomeGuide (mahal sekmeleri, mekân çipleri, `?mekan=`), nasıl teklif alınır (3 adım), markalar, ana kategori şeritleri (≤10 ürün, oklar), Bilgi Merkezi şeridi, açılış marka animasyonu, son baktıklarınız | farklı (`/tr` 200, içerik iskelet) | Ürün URN-212 (D1 kurucu, D2 adımlar, markalar, şeritler); URN-229 WelcomeGuide; URN-230 Bilgi Merkezi şeridi; URN-231 açılış animasyonu (bileşen Tasarım); URN-232 son baktıklarınız | Sürüyor |
 | 2 | `arama/Arama` | Arama sonuç sayfası | eksik | Ürün URN-203 (sayfa); ALTYAPI ALT-320 (`/en/search` iç yeniden yazma); başlık kutusu TSR-134 | Sürüyor |
-| 3 | `giris/Giris` | Oturum açma | eksik (Dalga 0'da çıplak oturum formu var) | Ürün, V3 | dalga sonra — KART YOK |
-| 4 | `giris/SifreYenile` | Şifre yenileme | eksik | Ürün, V3 | dalga sonra — KART YOK |
-| 5 | `hesap/Hesap` | Hesabım | farklı (`/tr/hesap` 200; `/en/account` menüde var ama 404, `/en/hesap` 200) | Ürün, V3; `/en/account` adres uyuşmazlığı | dalga sonra — KART YOK (adres uyuşmazlığı da kartsız) |
-| 6 | `hesap/HesapIadeServis` | İade ve servis talebi | eksik | Ürün, V3 | dalga sonra — KART YOK |
+| 3 | `giris/Giris` | Oturum açma | eksik (Dalga 0'da çıplak oturum formu var) | Ürün URN-235 | dalga sonra |
+| 4 | `giris/SifreYenile` | Şifre yenileme | eksik | Ürün URN-236 | dalga sonra |
+| 5 | `hesap/Hesap` | Hesabım | farklı (`/tr/hesap` 200; `/en/account` menüde var ama 404, `/en/hesap` 200) | Ürün URN-237; `/en/account` 404 ve `/en/hesap` 200 sorunu ALTYAPI ALT-320'de (rota tablosu doğru, sabit `hesap` klasörüne EN yolu bağlanmamış; proxy iç yeniden yazma) | dalga sonra |
+| 6 | `hesap/HesapIadeServis` | İade ve servis talebi | eksik | Ürün URN-238 | dalga sonra |
 | 7 | `urunler/Urunler` | Ürünler kökü: sol ağaç (MobileTree), PageCover, telefon ağaç satırları, marka süzgeci (`#marka=`, Chip, boş durum, Tümü), ürün bulucu | farklı (`/tr/urunler` 200) | Ürün URN-189 (#3030: görsel, kapak, PageTitle, ızgara); URN-214 sol ağaç ve kapak; URN-216 marka süzgeci; URN-215 ürün bulucu | Sürüyor |
 | 8 | `urun-grubu/UrunGrubu` | Liste ve kart görünümü, seri paneli (SelectionPanel), ExpandRow | farklı (`[bolum]/[slug]` iskelet) | Ürün URN-219; ortaklar URN-217, URN-218, URN-221, URN-222, URN-228 | Başlamadı |
 | 9 | `urun-turu/UrunTuru` | Kök ve alt kategori ayrımı, PhotoStage, ProductCard ızgarası, ModelList, FilterChips, Pagination | farklı (iskelet) | Ürün URN-220; ortaklar URN-215, URN-217, URN-218, URN-228 | Başlamadı |
@@ -700,8 +700,8 @@ sitede yok) · **dalga sonra** (§4'te daha sonraki dalgada, henüz başlamadı)
 | 16 | `yazi/Yazi` | Rehber yazısı | eksik | Ürün URN-204 | dalga sonra |
 | 17 | `belgeler/Belgeler` | Belge ve katalog listesi | eksik (404) | Ürün URN-205 | dalga sonra |
 | 18 | `katalog-icerik/KatalogIcerik` | Katalog içindekiler | eksik | Ürün URN-205 | dalga sonra |
-| 19 | `uygulama-alanlari/UygulamaAlanlari` | Uygulama alanı listesi | eksik (`/tr/uygulama-alanlari` 404) | Ürün, V1 | KART YOK |
-| 20 | `uygulama-alani/UygulamaAlani` | Uygulama alanı sayfası | farklı (rota `[bolum]/[slug]` içinde, içerik yok) | Ürün, V1 | KART YOK |
+| 19 | `uygulama-alanlari/UygulamaAlanlari` | Uygulama alanı listesi | eksik (`/tr/uygulama-alanlari` 404) | Ürün URN-233 | Başlamadı |
+| 20 | `uygulama-alani/UygulamaAlani` | Uygulama alanı sayfası | farklı (rota `[bolum]/[slug]` içinde, içerik yok) | Ürün URN-234 | Başlamadı |
 | 21 | `hesapla/Hesapla` | Hesaplayıcılar | eksik (404) | Ürün URN-206 | dalga sonra |
 | 22 | `metin/Metin` | Yasal metinler ve hakkımızda | eksik (`/tr/hakkimizda` ve dört `/tr/yasal/*` 404) | Ürün URN-208 | dalga sonra |
 | 23 | `sayfa/Sayfa` | `?sayfa=` yayın rotası (içerik paneli sayfaları) | eksik | Ürün URN-211; içerik tabloları ALT-315 | dalga sonra |
@@ -723,13 +723,11 @@ kartı açarken prototipten çıkarır ve karta yazar.
 
 ### 12.3 Kartı olmayan satırlar (OPS sahibine açtırır)
 
-Bu satırlar 16 Aralık itibarıyla kartsızdır (V2'nin 11 ekranı URN-204…URN-211 kartlarındadır, listede yok). Bunların büyük kısmı §4'e göre sonraki dalgadadır (V2, V3), yani "eksik"
+Bu satırlar 16 Aralık itibarıyla kartsızdır. Ürün'ün bütün satırları kartlıdır: V1 URN-233 ve URN-234, V2 URN-204…URN-211, V3 URN-235…URN-238. Bunların büyük kısmı §4'e göre sonraki dalgadadır (V2, V3), yani "eksik"
 olmaları gecikme değildir. Yine de OPS-763 kuralı gereği her birinin bir kartı olmalıdır.
 
 | Sahip | Satırlar |
 |---|---|
-| Ürün, V1 | 19 UygulamaAlanlari, 20 UygulamaAlani |
-| Ürün, V3 | 3 Giris, 4 SifreYenile, 5 Hesap (ve `/en/account` ↔ `hesap` adres uyuşmazlığı), 6 HesapIadeServis |
 | Satış, V3 | 27 TeklifFormu, 28 TeklifOnayYeni, 29 Odeme, 30 Sepet |
 
 **Kanıt bağı:** ALT-317'nin canlı menü testi (INV-YENI-SITE-MENU-1) bu tablodaki 404 satırlarını her yayından sonra
