@@ -162,6 +162,17 @@ export function ustAileSatirlari(adres, markalar) {
   }))
 }
 
+/**
+ * KTL-143: Design'da kapağı olmayan seriler. Prototip bu serilerin kartında ilk modelin fotoğrafını gösterir;
+ * paket yeniden yüklenince canlı kapak boşa dönmesin diye burada.
+ */
+export const SERI_KAPAKLARI = {
+  'vortice-k-range': 'https://medya.venthub.com.tr/vortice-k-range/VRT-10204.webp',
+  'vortice-platt': 'https://medya.venthub.com.tr/vortice-platt/VRT-12108.webp',
+  'vortice-penta': 'https://medya.venthub.com.tr/vortice-penta/VRT-12103.webp',
+  'avens-qe-b-kasa': 'https://medya.venthub.com.tr/avens-qe-b-kasa/AVE-11560.webp',
+}
+
 export function aileSatirlari(katalog, adres, aileKategori) {
   const satirlar = []
   const atlanan = []
@@ -173,7 +184,7 @@ export function aileSatirlari(katalog, adres, aileKategori) {
       kod, marka_id: ref('katalog_marka', a.m), kategori_id: ref('katalog_kategori', kategori),
       ust_aile_id: adr.aile ? ref('katalog_ust_aile', adr.aile) : null, seri_kodu: ya(a.kod), ad_tr: a.ad, ad_en: ya(a.en),
       slug_tr: sonParca(adr.tr), slug_en: sonParca(adr.en), aciklama_tr: ya(a.ac), aciklama_en: ya(a.ace),
-      kapak_gorsel_yol: a.g && MEDYA.test(a.g) ? a.g : null, kaynak: 'design-katalog',
+      kapak_gorsel_yol: a.g && MEDYA.test(a.g) ? a.g : SERI_KAPAKLARI[kod] ?? null, kaynak: 'design-katalog',
     })
   }
   return { satirlar, atlanan }

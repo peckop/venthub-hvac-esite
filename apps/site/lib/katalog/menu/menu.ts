@@ -24,7 +24,7 @@ import type { KatalogKategoriSayimi } from '@/lib/services/katalog/tipler'
  *  - Adres, `urunlerAdresi` ile yalnız rota tablosunda aynı dilde ve kategori olarak çözülüyorsa verilir (tabloda olmayan adres 404
  *    verirdi); çözülmüyorsa `href` alanı hiç yoktur.
  *  - TÜR FOTOĞRAFI prototipteki düşüş zincirini izler (`katalog.js` `tur()`: elle seçilmiş görsel, kategori görseli, serinin görseli, model görseli):
- *    1. kategorinin `gorsel_yol`u; 2. yoksa o kategorinin yayındaki serileri arasında `id` sırasıyla ilk dolu `kapak_gorsel_yol` (sayım okumasından gelir,
+ *    1. kategorinin `gorsel_yol`u; 2. yoksa o kategorinin yayındaki serileri arasında kategori sayfasındaki sırayla (`sira`, `kod`, `id`) ilk dolu `kapak_gorsel_yol` (sayım okumasından gelir,
  *    `KatalogKategoriSayimi.kapak_gorsel_yol`). Model görseline İNİLMEZ (ek okuma ister). İki adres de yalnız https ise geçer: boş, boşluklu, http,
  *    göreli ya da başka şemada olan değer "yok" sayılır ve zincir sıradakine düşer; ikisi de geçersizse `foto` alanı hiç yoktur. Kategori görseli
  *    geçerliyse seri kapağı kullanılmaz. Üçüncü kademe altlar türe toplandığı gibi kapağı da toplanır: türün kendi serisinde kapak yoksa adı dolu ve

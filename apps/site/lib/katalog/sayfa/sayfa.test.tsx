@@ -16,6 +16,7 @@ const sahte = vi.hoisted(() => ({
   ustAileYukle: vi.fn(),
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
+  kategoriModelSayilariYukle: vi.fn(),
   kategoriAgaciYukle: vi.fn(),
   kategoriSerileriYukle: vi.fn(),
   aileModelleriYukle: vi.fn(),
@@ -68,6 +69,7 @@ beforeEach(() => {
     { ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', adres_tr: UYGULAMA.tr, adres_en: UYGULAMA.en },
   ])
   sahte.kategoriAgaciYukle.mockResolvedValue([])
+  sahte.kategoriModelSayilariYukle.mockResolvedValue([])
   sahte.kategoriSerileriYukle.mockResolvedValue([])
   sahte.aileModelleriYukle.mockResolvedValue([])
   sahte.ustAileSerileriYukle.mockResolvedValue([])
@@ -88,8 +90,12 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     sahte.kategoriSerileriYukle.mockResolvedValue([
       { id: 'a-lq', kod: 'lq', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet', kisa_ad_tr: null, kisa_ad_en: null, slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: null },
     ])
+    // URN-189 canlı hata (#3059): alt kategori kartı da gerçek model sayısını yazar (menüyle aynı sayım okuması).
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-banyo', model_sayisi: 37, kapak_gorsel_yol: null }])
     render(await KatalogSayfasi(ozellik(KATEGORI.tr)))
     expect(sahte.kategoriSerileriYukle).toHaveBeenCalledWith('k-konut')
+    expect(sahte.kategoriModelSayilariYukle).toHaveBeenCalled()
+    expect([...document.querySelectorAll('main li')].map((li) => li.textContent ?? '').find((k) => k.includes('Banyo Fanları'))).toContain('37 model')
     expect(screen.getByRole('heading', { level: 2, name: 'Alt kategoriler' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'Seriler' })).toBeTruthy()
     const hrefler = [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href'))

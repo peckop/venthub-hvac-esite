@@ -123,6 +123,8 @@ interface Yukleyici {
   /**
    * Tablo -> etiket eşlemesi (`esleme.ts`) bu yükleyicinin etiketini henüz çekmiyorsa kartın adı. C testi o zaman "olay etiketi çeker" yerine
    * TERSİNİ ölçer (çekmiyor); eşleme kurulunca test "listeden çıkar" diye kırmızı olur (`bekleme.ts` ile aynı kalıp: liste bayatlamaz).
+   * Şu an hiçbir yükleyici kullanmıyor: menü yükleyicilerinin eşlemesi `esleme.ts` kural 6 ile kuruldu (ALT-313 P3, #3048). Mekanizma, eşlemesi
+   * sonradan kurulacak yükleyiciler için durur.
    */
   eslemeBekleyen?: string
 }

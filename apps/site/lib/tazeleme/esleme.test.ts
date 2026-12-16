@@ -298,10 +298,12 @@ describe('ürünler menüsü (liste(menu)): hangi olay menüyü çeker (ALT-313 
     {
       tablo: 'katalog_aile',
       taban: aile,
-      okunan: { tenant_id: BASKA_KIRACI, kategori_id: BASKA_UUID, kapak_gorsel_yol: 'https://medya.venthub.com.tr/yeni.jpg', durum: 'arsiv' },
+      okunan: {
+        tenant_id: BASKA_KIRACI, kategori_id: BASKA_UUID, kapak_gorsel_yol: 'https://medya.venthub.com.tr/yeni.jpg', sira: 9, kod: 'degisti-kod', durum: 'arsiv',
+      },
       okunmayan: {
-        kod: 'degisti-kod', slug_tr: 'yeni-slug', slug_en: 'new-slug', ad_tr: 'Yeni ad', ad_en: 'New name', marka_id: BASKA_UUID, ust_aile_id: BASKA_UUID,
-        seri_kodu: 'XX', sira: 9, aciklama_tr: 'Yeni açıklama', updated_at: '2026-12-17T10:00:00Z',
+        slug_tr: 'yeni-slug', slug_en: 'new-slug', ad_tr: 'Yeni ad', ad_en: 'New name', marka_id: BASKA_UUID, ust_aile_id: BASKA_UUID,
+        seri_kodu: 'XX', aciklama_tr: 'Yeni açıklama', updated_at: '2026-12-17T10:00:00Z',
       },
     },
     {
@@ -324,14 +326,14 @@ describe('ürünler menüsü (liste(menu)): hangi olay menüyü çeker (ALT-313 
     return bulunan
   }
 
-  it('beklenen alan listeleri tam: kategori 11 (+kiracı), seri 3 (+kiracı), model 2 (+kiracı) alan; tablo × alan satırları boş değil', () => {
+  it('beklenen alan listeleri tam: kategori 11 (+kiracı), seri 5 (+kiracı), model 2 (+kiracı) alan; tablo × alan satırları boş değil', () => {
     expect(Object.keys(tabloBul('katalog_kategori').okunan).sort()).toEqual(
       ['ad_en', 'ad_tr', 'durum', 'gorsel_yol', 'id', 'kademe', 'kod', 'sira', 'slug_en', 'slug_tr', 'tenant_id', 'ust_id'],
     )
-    expect(Object.keys(tabloBul('katalog_aile').okunan).sort()).toEqual(['durum', 'kapak_gorsel_yol', 'kategori_id', 'tenant_id'])
+    expect(Object.keys(tabloBul('katalog_aile').okunan).sort()).toEqual(['durum', 'kapak_gorsel_yol', 'kategori_id', 'kod', 'sira', 'tenant_id'])
     expect(Object.keys(tabloBul('katalog_model').okunan).sort()).toEqual(['aile_id', 'durum', 'tenant_id'])
-    expect(OKUNAN_SATIRLARI.length).toBe(19)
-    expect(OKUNMAYAN_SATIRLARI.length).toBeGreaterThan(20)
+    expect(OKUNAN_SATIRLARI.length).toBe(21)
+    expect(OKUNMAYAN_SATIRLARI.length).toBeGreaterThan(18)
   })
 
   it('menü etiketi ham biçimde `vh:<kiracı>:<dil>:liste:menu`dur ve etiket kurucusu ile çözümü aynıdır (okuyan taraf aynı etiketi taşır)', () => {

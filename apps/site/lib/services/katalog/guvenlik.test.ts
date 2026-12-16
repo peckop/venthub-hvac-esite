@@ -153,13 +153,33 @@ describe('katalog servis kaynakları', () => {
     }
   })
 
-  // URN-213: gömülü SAYIM (`ilişki(count)`) anon için tablo düzeyi SELECT ister. Canlı ölçüm (16 Aralık, anon anahtar):
-  // `katalog_aile?select=id,kategori_id,katalog_model(count)` -> 401, 42501 "permission denied for table katalog_model" (M2 §11: anon'un katalog_model
-  // üzerinde yalnız kolon düzeyi SELECT izni var). Aynı sorgu `katalog_model(id)` ile 200 verdi. Sayım dizi uzunluğuyla yapılır; `(count)` yazılamaz.
+  // URN-213: PostgREST'in gömülü SAYIM biçimi (`ilişki(count)`) anon için 401 ve 42501 verir. Canlı ölçüm (16 Aralık, anon anahtar):
+  // `katalog_aile?select=id,kategori_id,katalog_model(count)` -> 401, 42501 "permission denied for table katalog_model". Sayımın kendisi yasak DEĞİLDİR:
+  // aynı gün anon rolle düz SQL `select count(*) from katalog_model` 1297 verdi (anon'un katalog_model'de tablo düzeyi SELECT izni yok, yalnız kolon
+  // düzeyi var, M2 §11; hata yalnız gömülü biçimde çıkar). Aynı sorgu `katalog_model(id)` ile 200 verdi. Sayım dizi uzunluğuyla yapılır; `(count)` yazılamaz.
   const GOMULU_SAYIM = /\(\s*count\s*\)/
 
-  it('gömülü sayım (count) hiçbir üretim dosyasında dizgi olarak geçmez (canlıda 42501: anon için tablo düzeyi izin yok)', () => {
+  it('gömülü sayım (count) hiçbir servis üretim dosyasında dizgi olarak geçmez (canlıda PostgREST gömülü biçimi anon için 42501 verir)', () => {
     for (const { ad, kod } of KAYNAKLAR) expect(kod, `${ad}: gömülü (count)`).not.toMatch(GOMULU_SAYIM)
+  })
+
+  // Seçim dizgisini yazan tek yer servisler değildir: servisleri çağıran `lib/katalog` ağacı (menü, sayfalar) da bir `select` ya da PostgREST adresi yazabilir.
+  // Bu kapı o ağacı da tarar (test dosyaları hariç, alt klasörler dahil); menü klasörü ayrıca adıyla beklenir (boş ya da kayık tarama geçerli sayılmaz).
+  const KATALOG_AGACI = path.resolve(KLASOR, '..', '..', 'katalog')
+  const KATALOG_KAYNAKLARI = readdirSync(KATALOG_AGACI, { recursive: true, encoding: 'utf8' })
+    .map((ad) => ad.split(path.sep).join('/'))
+    .filter((ad) => /\.tsx?$/.test(ad) && !/\.test\.tsx?$/.test(ad))
+    .sort()
+    .map((ad) => ({ ad: `lib/katalog/${ad}`, kod: kodOlarak(readFileSync(path.join(KATALOG_AGACI, ad), 'utf8')) }))
+
+  it('lib/katalog ağacı (menü dahil) taranır: menü dosyaları listede', () => {
+    const adlar = KATALOG_KAYNAKLARI.map((k) => k.ad)
+    for (const beklenen of ['lib/katalog/menu/index.ts', 'lib/katalog/menu/menu.ts', 'lib/katalog/menu/oku.ts']) expect(adlar).toContain(beklenen)
+    expect(adlar.every((ad) => !/\.test\.tsx?$/.test(ad))).toBe(true)
+  })
+
+  it('gömülü sayım (count) lib/katalog ağacında (menü dahil) da geçmez', () => {
+    for (const { ad, kod } of KATALOG_KAYNAKLARI) expect(kod, `${ad}: gömülü (count)`).not.toMatch(GOMULU_SAYIM)
   })
 
   it('gömülü sayım bekçisi (count) yakalar, gömülü kimlik seçimini yakalamaz (sabotaj örnekleri)', () => {

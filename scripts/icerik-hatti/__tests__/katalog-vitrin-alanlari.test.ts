@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { KATEGORI_SIRASI, LOGOLAR, argumanlar, hedefSatirlar, logoPlani, raporDenetle, sonDenetim, yedekDenetle } from '../katalog-vitrin-alanlari.mjs'
+import { aileSatirlari } from '../katalog-m2-paket-kurallar.mjs'
 
 const temiz = { ok: true, ozet: { toplam: 1, ekle: 0, guncelle: 1, degismez: 0, hata: 0, sil: 0 }, satirlar: [{ sira: 1, hatalar: [], fark: { logo_yol: {} } }] }
 
@@ -23,6 +24,16 @@ describe('katalog-vitrin-alanlari (KTL-154/155)', () => {
     const s = hedefSatirlar('marka-sira')
     expect(s.map((x) => x.kod)).toEqual(['vortice', 'seat', 'avens', 'nicotra-gebhardt', 'danfoss', 'casals', 'flexiva'])
     expect(s.map((x) => x.sira)).toEqual([10, 20, 30, 40, 50, 60, 70])
+  })
+
+  it('seri kapağı: 4 seri, yalnız kod + kapak; paket yeniden üretilince kapak boşa dönmez', () => {
+    const s = hedefSatirlar('seri-kapak')
+    expect(s.map((x) => x.kod)).toEqual(['vortice-k-range', 'vortice-platt', 'vortice-penta', 'avens-qe-b-kasa'])
+    expect(s.every((x) => Object.keys(x).join() === 'kod,kapak_gorsel_yol')).toBe(true)
+    const katalog = { aile: { 'vortice-penta': { ad: 'Penta', m: 'vortice', g: '' }, 'vortice-x': { ad: 'X', m: 'vortice', g: '' } } }
+    const adres = { aile: { 'vortice-penta': { tr: '/tr/a', en: '/en/a' }, 'vortice-x': { tr: '/tr/b', en: '/en/b' } } }
+    const { satirlar } = aileSatirlari(katalog, adres, new Map())
+    expect(satirlar.map((x) => x.kapak_gorsel_yol)).toEqual(['https://medya.venthub.com.tr/vortice-penta/VRT-12103.webp', null])
   })
 
   it('başka kipin yedeği reddedilir (üç kip aynı tabloyu kullanır)', () => {
