@@ -188,7 +188,11 @@ function kartKaydi(urn, kart, sutunAdi) {
   const done = kart.columnId === 'done'
   const arsivli = kart.status === 'archived' || kart.archived === true
   if (arsivli && !done) throw new Error(`${urn}: kart arşivli ama Done sütununda değil (kart ${kart.id}): açık/kapalı belirsiz`)
-  if (done && !gecerliTarih(kart.completedAt)) throw new Error(`${urn}: kart Done ama completedAt yok (kart ${kart.id}): tarih uydurulmaz`)
+  if (done && !gecerliTarih(kart.completedAt)) {
+    // Done + arşivli + completedAt'sız = iptal edilmiş kart: sayfa yazılmadı ve kart kapandı. Kart reddedilir (tarih uydurulmaz); ne yapılacağı söylenir.
+    const yonlendirme = arsivli ? ' Kart iptal edilmiş görünüyor: adresi başka karta bağla ya da menüden çıkar (apps/site/e2e/bekleyen-menu.ts).' : ''
+    throw new Error(`${urn}: kart Done ama completedAt yok (kart ${kart.id}): tarih uydurulmaz.${yonlendirme}`)
+  }
   return {
     urn,
     id: kart.id,
@@ -318,7 +322,12 @@ function panoKartlariniOku(db) {
   }
   const sonuc = []
   for (const s of satirlar) {
-    const pano = JSON.parse(s.payload)
+    let pano
+    try {
+      pano = JSON.parse(s.payload)
+    } catch (e) {
+      throw new OlculemediHatasi('pano içeriği okunamadı (JSON değil): ' + (e instanceof Error ? e.message : String(e)).slice(0, 120))
+    }
     const sutunlar = new Map((pano.columns || []).map((c) => [c.id, c.title || c.name || c.id]))
     for (const kart of pano.tasks || []) {
       if (!kart || typeof kart.id !== 'string' || typeof kart.title !== 'string') continue
@@ -388,8 +397,13 @@ function yazKipi(a) {
     return { kod: CIKIS.TAMAM, satirlar }
   }
   const gecici = `${a.cikti}.${process.pid}.tmp`
-  fs.writeFileSync(gecici, JSON.stringify(dosya, null, 2) + '\n', 'utf8')
-  fs.renameSync(gecici, a.cikti)
+  try {
+    fs.writeFileSync(gecici, JSON.stringify(dosya, null, 2) + '\n', 'utf8')
+    fs.renameSync(gecici, a.cikti)
+  } finally {
+    // Başarıda geçici dosya zaten yok (rename taşıdı); yarıda kalan yazım/yeniden adlandırmada çöp bırakılmaz.
+    fs.rmSync(gecici, { force: true })
+  }
   satirlar.push(`KART-DURUM: yeniden üretildi — ${ozet}`)
   return { kod: CIKIS.TAMAM, satirlar }
 }

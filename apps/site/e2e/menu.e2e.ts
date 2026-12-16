@@ -136,10 +136,9 @@ test.describe('INV-YENI-SITE-MENU-1 — menü bağlantılarının hedefleri', ()
           test.info().annotations.push({ type: 'bekleyen-sayfa', description: b.aciklama })
           process.stdout.write(`  BİLİNEN BEKLEYEN: ${b.aciklama}\n`)
         }
-        for (const b of karar.bilgi) process.stdout.write(`  BİLGİ: ${b}\n`)
         expect(
           karar.kirmizi,
-          `[/${dil}] ${sonuclar.length} menü bağlantısından ${karar.kirmizi.length} tanesi KIRMIZI (açılmıyor ve bilinen bekleyen sayfa sayılamadı: satırdaki nedene bak; ${karar.bilinen.length} bilinen bekleyen sayfa ayrıca kayıtlı):`,
+          `[/${dil}] ${sonuclar.length} menü bağlantısından ${karar.kirmizi.length} tanesi KIRMIZI (açılmıyor, beklenmeyen durum ya da bekleyen listeden çıkarılmalı: satırdaki nedene bak; ${karar.bilinen.length} bilinen bekleyen sayfa ayrıca kayıtlı):`,
         ).toEqual([])
       })
     }
