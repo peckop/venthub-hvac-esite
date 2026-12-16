@@ -76,6 +76,7 @@ describe('başlık araması', () => {
     vi.stubGlobal(
       'SpeechRecognition',
       class {
+        onresult?: (e: unknown) => void
         constructor() {
           tanima.push(this)
         }
@@ -106,7 +107,6 @@ describe('"Ürünler" açılır menüsü', () => {
 
   it('arama adresi yoksa "Model koduyla ara" kısa yolu çizilmez', () => {
     render(kabuk({ ...TEMEL, urunGruplari: GRUPLAR }))
-    const [, masaustu] = basliklar()
     fireEvent.click(screen.getByRole('button', { name: 'Ürünler' }))
     expect(screen.queryByRole('link', { name: /Model koduyla ara/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Uygun ürünü bul/ })).toBeTruthy()
