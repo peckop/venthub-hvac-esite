@@ -42,20 +42,27 @@ export async function kategoriSerileri(supabase: SupabaseClient<Database>, kateg
  * kez sayılamaz; ikinci yerleşimler (kategori bağlantıları) sayıma girmez.
  *
  * TEK SORGU, GÖMÜLÜ KİMLİK: `katalog_aile` satırlarında `katalog_model(id)`; sayıyı dizi uzunluğu verir. Gömülü `katalog_model(count)`
- * kullanılamaz: canlıda (16 Aralık, anon anahtar) 401 ve 42501 "permission denied for table katalog_model" verdi (anon'un katalog_model'de
- * yalnız kolon düzeyi SELECT izni var, M2 §11; sayım toplamı tablo düzeyi izin ister). Modelleri satır satır çekmek 1306 satırı bulur ve tek
- * istekte 1000'de keser; seriler 105'tir, gömülü kimlik listesi ise ebeveyn satır sayısını (seri) sınırlar, model sayısını değil. Hem seri
- * hem model YAYINDA olmalıdır: ebeveyn süzgeci seriyi, `katalog_model.durum` gömülü süzgeci modeli eler (ebeveyn satırı korunur, modeli
- * kalmayan seri boş dizi olarak gelir). Sayfalama
- * `id` sırasıyla `SAYIM_SAYFA_BOYUTU` aralıklarıdır; aynı seri iki sayfada görünürse (okuma sırasında ekleme) bir kez sayılır.
+ * kullanılamaz: canlıda (16 Aralık, anon anahtar) PostgREST'in gömülü sayım sorgusu 401 ve 42501 "permission denied for table katalog_model"
+ * verdi. Sayımın kendisi yasak DEĞİLDİR: anon rol düz SQL'de `count(*)` yapabilir; hata yalnız PostgREST'in gömülü `ilişki(count)` biçiminde
+ * çıkar (anon'un katalog_model'de yalnız kolon düzeyi SELECT izni var, M2 §11). Bu yüzden sayım `katalog_model(id)` ile, dizi uzunluğuyla
+ * yapılır. Modelleri satır satır çekmek 1306 satırı bulur ve tek istekte 1000'de keser; seriler 105'tir, gömülü kimlik listesi ise ebeveyn
+ * satır sayısını (seri) sınırlar, model sayısını değil. Hem seri hem model YAYINDA olmalıdır: ebeveyn süzgeci seriyi, `katalog_model.durum`
+ * gömülü süzgeci modeli eler (ebeveyn satırı korunur, modeli kalmayan seri boş dizi olarak gelir). Sayfalama `SAYIM_SAYFA_BOYUTU` aralıklarıdır
+ * ve TAM sırayladır: `sira`, `kod`, `id` (`id` benzersiz son anahtardır: sıra eşitliği iki sayfa arasında satır atlatmaz ya da tekrarlatmaz);
+ * aynı seri iki sayfada görünürse (okuma sırasında ekleme) bir kez sayılır.
  *
  * Sonuç: modeli olan kategoriler, `kategori_id` sırasıyla (kararlı çıktı: önbellek girdisi bayt bayt aynı kalır). Veri yoksa boş liste;
  * hata `KatalogOkumaHatasi` (yarım sayım dönmez: bir sayfa düşerse bütün okuma düşer).
  *
  * SERİ KAPAĞI (menü tür fotoğrafının yedeği, prototipteki `tur()` düşüşü: kategori görseli, yoksa serinin görseli): AYNI sorguda `kapak_gorsel_yol`
  * da gelir (yeni sorgu yok; anon'un `katalog_aile.kapak_gorsel_yol` kolonunda SELECT izni var, 16 Aralık ölçüm). Kategorinin kapağı, serileri arasında
- * `id` sırasıyla ilk DOLU olandır; seri yayında ve yayında modeli olmalıdır (modeli kalmayan seri sayıma girmez, kapağıyla da temsil etmez).
- * Boş ya da yalnız boşluktan oluşan kapak boştur. Model görseline inilmez (ek okuma ister).
+ * kategori sayfasındaki seri sırasıyla (`kategoriSerileri` ile aynı: `sira`, `kod`; eşitlikte `id`) ilk DOLU olandır; seri yayında ve yayında modeli
+ * olmalıdır (modeli kalmayan seri sayıma girmez, kapağıyla da temsil etmez). Boş ya da yalnız boşluktan oluşan kapak boştur. Model görseline
+ * inilmez (ek okuma ister).
+ *
+ * TAZELEME: kapak seçimi serinin `sira` ve `kod` değerine bağlıdır, ama `esleme.ts` `MENU_AILE_ALANLARI` bu iki alanı henüz içermez (ALT-313 P3 listesi
+ * yalnız `kategori_id`, `kapak_gorsel_yol`, `durum` ve kiracıdır): yalnız bu alanlardan biri değişen `katalog_aile` güncellemesi `liste(menu)`yu çekmez, kapak
+ * başka bir menü olayına ya da 24 saatlik emniyet süresine kadar eski sıraya göre kalır. Liste genişleyince bu not silinir.
  */
 export async function kategoriModelSayilari(supabase: SupabaseClient<Database>): Promise<KatalogKategoriSayimi[]> {
   const sayilar = new Map<string, number>()
@@ -69,6 +76,8 @@ export async function kategoriModelSayilari(supabase: SupabaseClient<Database>):
         .select(secim(AILE_SAYIM_KOLONLARI))
         .eq('durum', YAYINDA)
         .eq('katalog_model.durum', YAYINDA)
+        .order('sira')
+        .order('kod')
         .order('id')
         .range(bas, bas + SAYIM_SAYFA_BOYUTU - 1),
     )
@@ -78,7 +87,7 @@ export async function kategoriModelSayilari(supabase: SupabaseClient<Database>):
       const model = aile.katalog_model.length
       if (model === 0) continue
       sayilar.set(aile.kategori_id, (sayilar.get(aile.kategori_id) ?? 0) + model)
-      // Sayfalar `id` sırasındadır: kategoride ilk görülen dolu kapak, id sırasıyla ilktir.
+      // Sayfalar tek bir tam sıradadır (sira, kod, id): kategoride ilk görülen dolu kapak, o sırayla ilktir.
       if (!kapaklar.has(aile.kategori_id) && aile.kapak_gorsel_yol !== null && aile.kapak_gorsel_yol.trim() !== '') {
         kapaklar.set(aile.kategori_id, aile.kapak_gorsel_yol)
       }

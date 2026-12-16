@@ -89,16 +89,18 @@ export const AILE_KOLONLARI = [
 /**
  * Kategori başına model sayımı (URN-213, mega menü): seri başına kategori kimliği, seri kapağı (kategorinin menü fotoğrafı için yedek) ve
  * GÖMÜLÜ yayındaki modellerin kimlikleri. Sayıyı dizi
- * uzunluğu verir (`katalog_model(id)` -> `{ id }[]`). Gömülü `katalog_model(count)` KULLANILAMAZ: canlıda (16 Aralık, anon anahtar) 401 ve
- * 42501 "permission denied for table katalog_model" verdi; anon'un katalog_model'de yalnız kolon düzeyi SELECT izni var (M2 §11), sayım
- * toplamı tablo düzeyi izin ister. `katalog_model(id)` aynı sorguda 200 verdi (102 seri, 1297 model). Bekçi: `guvenlik.test.ts`.
+ * uzunluğu verir (`katalog_model(id)` -> `{ id }[]`). Gömülü `katalog_model(count)` KULLANILAMAZ: canlıda (16 Aralık, anon anahtar) PostgREST'in
+ * gömülü sayım sorgusu 401 ve 42501 "permission denied for table katalog_model" verdi. Sayımın kendisi yasak DEĞİLDİR: aynı gün anon rolle düz SQL
+ * `select count(*) from katalog_model` 1297 verdi (tablo düzeyi SELECT yok, kolon düzeyi var: `has_table_privilege` false, `has_any_column_privilege`
+ * true; M2 §11). Hata yalnız PostgREST'in gömülü `ilişki(count)` biçiminde çıkar. `katalog_model(id)` aynı sorguda 200 verdi (102 seri, 1297
+ * model); sayım dizi uzunluğuyla yapılır. Bekçi: `guvenlik.test.ts`.
  * Diğer listelerden farkı: `satisfies Kolonlar` yok (gömülü parça bir kolon adı değildir), sonuç tipi `secim()` dizgisinden türer.
  */
 export const AILE_SAYIM_KOLONLARI = ['id', 'kategori_id', 'kapak_gorsel_yol', 'katalog_model(id)'] as const
 
 /**
  * `kategoriModelSayilari` çıktısı: kategorinin KENDİ serilerindeki yayındaki model sayısı (alt kategoriler toplanmamıştır, kurucu toplar) ve
- * kategorinin yayındaki (ve yayında modeli olan) serileri arasında `id` sırasıyla İLK dolu `kapak_gorsel_yol` (yoksa `null`). Kapak ham değerdir:
+ * kategorinin yayındaki (ve yayında modeli olan) serileri arasında kategori sayfasındaki sırayla (`sira`, `kod`, `id`) İLK dolu `kapak_gorsel_yol` (yoksa `null`). Kapak ham değerdir:
  * adres kuralı (https) kurucudadır (`lib/katalog/menu/menu.ts`).
  */
 export interface KatalogKategoriSayimi {

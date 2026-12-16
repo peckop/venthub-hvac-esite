@@ -145,7 +145,7 @@ describe('kategoriSerileri', () => {
 })
 
 /**
- * URN-213: mega menü sayıları. `katalog_aile` + gömülü `katalog_model(id)` TEK sorguda gelir, sayıyı dizi uzunluğu verir (gömülü `(count)` canlıda 42501: anon'da tablo düzeyi SELECT yok) (satır satır model çekilmez: katalog_model
+ * URN-213: mega menü sayıları. `katalog_aile` + gömülü `katalog_model(id)` TEK sorguda gelir, sayıyı dizi uzunluğu verir (PostgREST'in gömülü `(count)` biçimi canlıda anon için 42501 verir; düz SQL `count(*)` vermez) (satır satır model çekilmez: katalog_model
  * 1306 satır, PostgREST tek istekte 1000'de keser; sahte motor da keser). Sahte veritabanı taslak ve arşivi tabloda TUTAR; servis kendi
  * `durum` süzgecini (ebeveyn ve gömülü) koymazsa bu testler kırmızı olur.
  */
@@ -204,7 +204,15 @@ describe('kategoriModelSayilari', () => {
     expect(await kategoriModelSayilari(seriVarModelYok.istemci)).toEqual([])
   })
 
-  it('tek sorgu atar: yalnız katalog_aile (model tablosuna ayrı sorgu yok), gömülü sayım ve iki süzgeç, kararlı sıra ve aralık', async () => {
+  // Sayfalama sırası TAM sıradır (`id` benzersiz son anahtar): iki sayfa arasında satır ne atlanır ne tekrarlanır. İlk üç anahtar kategori sayfasının seri
+  // listesiyle (`kategoriSerileri`: `sira`, `kod`) aynıdır, yani seri kapağı seçimi o sayfadaki ilk serinin sırasını izler.
+  const SAYIM_SIRASI = [
+    { kolon: 'sira', artan: true },
+    { kolon: 'kod', artan: true },
+    { kolon: 'id', artan: true },
+  ]
+
+  it('tek sorgu atar: yalnız katalog_aile (model tablosuna ayrı sorgu yok), gömülü sayım ve iki süzgeç, kararlı sıra (sira, kod, id) ve aralık', async () => {
     const { istemci, cagrilar } = sahteVeritabani({ tablolar })
     await kategoriModelSayilari(istemci)
     expect(cagrilar).toHaveLength(1)
@@ -213,7 +221,7 @@ describe('kategoriModelSayilari', () => {
       { tur: 'eq', kolon: 'durum', deger: 'yayinda' },
       { tur: 'eq', kolon: 'katalog_model.durum', deger: 'yayinda' },
     ])
-    expect(cagrilar[0]?.siralar).toEqual([{ kolon: 'id', artan: true }])
+    expect(cagrilar[0]?.siralar).toEqual(SAYIM_SIRASI)
     expect(cagrilar[0]?.aralik).toEqual({ bas: 0, son: 499 })
   })
 
@@ -230,6 +238,22 @@ describe('kategoriModelSayilari', () => {
       { bas: 500, son: 999 },
       { bas: 1000, son: 1499 },
     ])
+    // Üç sayfa AYNI tam sırayı kullanır: sıra sayfadan sayfaya değişirse satır atlanır ya da tekrarlanır.
+    for (const c of cagrilar) expect(c.siralar).toEqual(SAYIM_SIRASI)
+  })
+
+  it('kapak sırası sayfa sınırını aşar: sira en küçük olan seri son sayfadaysa bile (id sırasına göre 1306. satır) kapağı onunundur', async () => {
+    const KAPAK_ILK = 'https://medya.venthub.com.tr/id-sirasinda-ilk.jpg'
+    const KAPAK_SIRALI = 'https://medya.venthub.com.tr/sira-sirasinda-ilk.jpg'
+    const seriler = Array.from({ length: 1306 }, (_, i) => {
+      const id = `a-${String(i).padStart(4, '0')}`
+      if (i === 0) return satir({ id, kod: `s${i}`, kategori_id: 'k-tek', sira: 5, kapak_gorsel_yol: KAPAK_ILK })
+      if (i === 1305) return satir({ id, kod: `s${i}`, kategori_id: 'k-tek', sira: 1, kapak_gorsel_yol: KAPAK_SIRALI })
+      return satir({ id, kod: `s${i}`, kategori_id: 'k-tek', sira: 5 })
+    })
+    const modeller = seriler.map((s, i) => model({ id: `m-${i}`, aile_id: s['id'] }))
+    const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: seriler, katalog_model: modeller } })
+    expect(await kategoriModelSayilari(istemci)).toEqual([{ kategori_id: 'k-tek', model_sayisi: 1306, kapak_gorsel_yol: KAPAK_SIRALI }])
   })
 
   it('iç kolonlar sızmaz: sonuç yalnız kategori kimliği, sayı ve seri kapağıdır; seçim iç kolon taşımaz', async () => {
@@ -249,10 +273,57 @@ describe('kategoriModelSayilari', () => {
       return (await kategoriModelSayilari(istemci)).find((s) => s.kategori_id === kategori)?.kapak_gorsel_yol
     }
 
-    it('kategorinin serileri arasında id sırasıyla İLK dolu kapak seçilir (okuma sırası değil, id sırası)', async () => {
+    it('kategorinin serileri arasında sıradaki İLK dolu kapak seçilir (okuma sırası değil, sira-kod-id sırası)', async () => {
       expect(await kapagi([kapakli({ id: 'a-b', kod: 'b', kapak_gorsel_yol: KAPAK_B }), kapakli({ id: 'a-a', kod: 'a', kapak_gorsel_yol: KAPAK_A })])).toBe(KAPAK_A)
       // a-a kapağı boşsa sıradaki dolu olan (a-b) alınır.
       expect(await kapagi([kapakli({ id: 'a-a', kod: 'a', kapak_gorsel_yol: null }), kapakli({ id: 'a-b', kod: 'b', kapak_gorsel_yol: KAPAK_B })])).toBe(KAPAK_B)
+    })
+
+    // Kapak, kategori sayfasının seri listesindeki (`kategoriSerileri`: sira, kod) İLK dolu kapaklı seridir. Her testte kazanan ölçütten SONRAKİ
+    // ölçütler ters sonuç verecek biçimde veri kurulur: anahtar sırası yanlışsa (ya da bir anahtar eksikse) test kırmızı olur.
+    describe('sıra: sira, sonra kod, sonra id', () => {
+      const modelli = (aileler: SatirVerisi[]): SatirVerisi[] => aileler.map((a) => model({ id: `m-${String(a['id'])}`, aile_id: a['id'] }))
+      const sirayla = async (aileler: SatirVerisi[]): Promise<string | null | undefined> => {
+        const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: aileler, katalog_model: modelli(aileler) } })
+        return (await kategoriModelSayilari(istemci)).find((s) => s.kategori_id === 'k-kanal')?.kapak_gorsel_yol
+      }
+
+      it('sira önce gelir: küçük sira, büyük kod ve büyük id taşısa da kazanır', async () => {
+        const aileler = [
+          kapakli({ id: 'a-1', kod: 'a', sira: 2, kapak_gorsel_yol: KAPAK_B }),
+          kapakli({ id: 'a-9', kod: 'z', sira: 1, kapak_gorsel_yol: KAPAK_A }),
+        ]
+        expect(await sirayla(aileler)).toBe(KAPAK_A)
+        expect(await sirayla([...aileler].reverse())).toBe(KAPAK_A)
+      })
+
+      it('sira eşitse kod belirler: küçük kod, büyük id taşısa da kazanır', async () => {
+        const aileler = [
+          kapakli({ id: 'a-1', kod: 'z', sira: 1, kapak_gorsel_yol: KAPAK_B }),
+          kapakli({ id: 'a-9', kod: 'b', sira: 1, kapak_gorsel_yol: KAPAK_A }),
+        ]
+        expect(await sirayla(aileler)).toBe(KAPAK_A)
+        expect(await sirayla([...aileler].reverse())).toBe(KAPAK_A)
+      })
+
+      it('sira ve kod eşitse id belirler (gerçekte kod kiracıda tekildir; id son anahtardır ve sayfalamayı kesin sıralı tutar)', async () => {
+        const aileler = [
+          kapakli({ id: 'a-2', kod: 'x', sira: 1, kapak_gorsel_yol: KAPAK_B }),
+          kapakli({ id: 'a-1', kod: 'x', sira: 1, kapak_gorsel_yol: KAPAK_A }),
+        ]
+        expect(await sirayla(aileler)).toBe(KAPAK_A)
+        expect(await sirayla([...aileler].reverse())).toBe(KAPAK_A)
+      })
+
+      it('sıradaki seri kapaksızsa kapak, sıradaki İLK DOLU olandan gelir (sira ya da kod önde diye boş kapak kazanmaz)', async () => {
+        const aileler = [
+          kapakli({ id: 'a-1', kod: 'a', sira: 1, kapak_gorsel_yol: null }),
+          kapakli({ id: 'a-2', kod: 'b', sira: 2, kapak_gorsel_yol: '  ' }),
+          kapakli({ id: 'a-3', kod: 'c', sira: 3, kapak_gorsel_yol: KAPAK_B }),
+          kapakli({ id: 'a-4', kod: 'd', sira: 4, kapak_gorsel_yol: KAPAK_A }),
+        ]
+        expect(await sirayla(aileler)).toBe(KAPAK_B)
+      })
     })
 
     it('hiçbir serinin kapağı yoksa null; boşluktan ibaret kapak da boştur', async () => {

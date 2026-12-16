@@ -74,9 +74,12 @@ import { bugunTarihi, isoTarihGecerliMi, yasalKoduGecerliMi } from './yasal'
  *    taşır). Kural dışı kod ya da bozuk tarih girdi açmaz (kod `null`, tarih `RangeError`), aksi hâlde uydurma girdilerle sınırsız önbellek açılırdı.
  *  - MENÜ okumaları (`menuKategoriAgaciYukle`, `kategoriModelSayilariYukle`, URN-213) YALNIZ `liste(menu)` etiketini taşır (iki dil): kabuk
  *    her sayfada çizilir, menü verisi `liste(urun|aile|kategori)` taşısaydı tek bir model yazımı bütün siteyi bayatlatırdı. Bu, yukarıdaki
- *    "tablonun olayı etiketi çeker" kuralının GEÇİCİ istisnasıdır: tablo -> `menu` eşlemesi Altyapı'nın (ALT-313 P3), o kurulana dek menü
- *    24 saatlik emniyetle tazelenir (`yukleyici.tazeleme.test.ts` C: `eslemeBekleyen`). Menünün ağacı sayfaların ağacından AYRI okumadır
- *    (ayrı `ad`, ayrı girdi, ayrı etiket), veri aynı servisten gelir (`kategoriAgaci`).
+ *    "tablonun HER olayı etiketi çeker" kuralının KOŞULLU hâlidir: tablo -> `liste(menu)` eşlemesi `lib/tazeleme/esleme.ts` kural 6'dadır
+ *    (`menuAlanlari`, ALT-313 P3, #3048). Menünün okuduğu üç tabloda (`katalog_kategori`, `katalog_aile`, `katalog_model`) INSERT, DELETE ya da
+ *    menünün OKUDUĞU bir alanın değişimi `liste(menu)`yu çeker; menüde okunmayan alan (model teknik alanı gibi) çekmez. 24 saat yine emniyet
+ *    kemeridir. Menü çıktısını etkileyen yeni bir alan eklenirse `esleme.ts` alan listesi (`MENU_*_ALANLARI`) ve `esleme.test.ts`
+ *    (INV-YENI-SITE-TAZELEME-11) tablosu birlikte değişir. Menünün ağacı sayfaların ağacından AYRI okumadır (ayrı `ad`, ayrı girdi,
+ *    ayrı etiket), veri aynı servisten gelir (`kategoriAgaci`).
  *  - Hata yutulmaz: istemci kurulamazsa ya da sorgu hata verirse yükleyici aynı hatayla reddeder; hata önbelleğe YAZILMAZ.
  */
 
@@ -220,7 +223,7 @@ export const kategoriSerileriYukle = cache(async (kategoriId: string) =>
 /**
  * Kategori başına yayındaki model sayısı ve seri kapağı (URN-213, mega menü): tek sorguda seri (`katalog_aile`: kategori, kapak) ve gömülü model kimlikleri
  * (`katalog_model(id)`, sayıyı dizi uzunluğu verir). Okunan tablolar: `katalog_aile` ve `katalog_model` (yayın durumu sayıma girer: seri ve model olayı
- * sayıyı değiştirir). Etiket YALNIZ `liste(menu)` (iki dil; neden ve eşleme durumu dosya başında): `liste(urun)` ve `liste(aile)` taşımaz. Dil bağımsızdır
+ * sayıyı değiştirir). Etiket YALNIZ `liste(menu)` (iki dil; neden ve tablo eşlemesi dosya başında): `liste(urun)` ve `liste(aile)` taşımaz. Dil bağımsızdır
  * (sayılar dile göre değişmez). Kategori ağacı (ad, adres, sıra, görsel) ayrı okumadır (`menuKategoriAgaciYukle`); menüyü ikisinden kuran `lib/katalog/menu`dur.
  */
 export const kategoriModelSayilariYukle = cache(async () =>
