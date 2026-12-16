@@ -31,6 +31,8 @@ export type BantKimligi =
   | 'kullanim'
   | 'hesap'
   | 'teklif'
+  /** Arama sayfası (`?q=`). Verilmezse başlıkta arama çizilmez. */
+  | 'arama'
 
 export interface BantBaglantisi {
   kimlik: BantKimligi
@@ -120,7 +122,10 @@ const DS_ANAHTARLARI = [
   'tx.aramaIpucu', 'tx.e_anasayfa', 'ds.mega-kisa-yol', 'ds.n-model', 'ds.n-tur-model', 'ds.son-baktiklariniz', 't.temizle',
   't.tumunu-gor', 'ds.filtrele-n', 'ds.tab-menu', 'js.Ana sayfa', 'tx.e_urunler', 't.hesapla', 'tx.teklif', 't.yardim',
   'ds.tab-hesap', 'ds.tab-iletisim', 'ds.ulas-baslik', 'ds.ulas-kanallar', 'js.Dil', 'js.Kapat', 'js.Teklif iste',
-  'js.ÜRÜN GRUPLARI', 'js.MENÜ', 'js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
+  'ds.arama-ph', 'ds.arama-ph-kisa', 'ds.sesle', 'ds.sesle-izin', 'ds.sesle-duyulmadi', 'ds.sesle-yok',
+  'ds.tara', 'ds.tara-bul', 'ds.tara-elle', 'ds.tara-foto', 'ds.tara-foto-yok', 'ds.tara-not', 'ds.tara-yok',
+  'ds.kisa-kodla-ara', 'ds.mega-kod-alt', 'ds.kisa-uygun-urun', 'ds.mega-hesap-alt', 'ds.kisa-alanlar', 'ds.mega-alan-alt',
+  'js.ÜRÜN GRUPLARI','js.MENÜ', 'js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
 ] as const
 
 /** Bandın ihtiyaç duyduğu TÜM sözlük anahtarları (tekrarsız, sıralı). Sunucu bu listeyle `bant.metin` üretir. */
