@@ -52,7 +52,8 @@ describe('GET /api/health', () => {
     ['commit biçiminde olmayan metin', 'gelistirme'],
     ['onaltılık olmayan karakter', `${SHA.slice(0, 39)}g`],
     ['çok kısa', 'abc12'],
-    ['çok uzun', 'a'.repeat(65)],
+    ['çok uzun', 'a'.repeat(41)],
+    ['64 haneli onaltılık (ör. anahtar) basılmaz', 'a'.repeat(64)],
   ])('%s: surum null (biçimsiz değer yanıta sızmaz)', async (_ad, deger) => {
     vi.stubEnv('GIT_SHA', deger)
     const { yanit, govde } = await oku()

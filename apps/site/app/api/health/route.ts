@@ -11,8 +11,11 @@
  */
 export const dynamic = 'force-dynamic'
 
-/** Küçük harfli onaltılık commit özeti (kısa sürüm 7, SHA-1 40, SHA-256 64 hane). */
-const COMMIT_BICIMI = /^[0-9a-f]{7,64}$/
+/**
+ * Küçük harfli onaltılık commit özeti (kısa 7, SHA-1 40 hane). Üst sınır bilerek 40: GitHub depoları SHA-1 kullanır ve
+ * `GIT_SHA` yanlışlıkla 64 haneli onaltılık bir değerle (ör. bir anahtar) tanımlanırsa yanıta basılmasın (denetçi bulgusu D5).
+ */
+const COMMIT_BICIMI = /^[0-9a-f]{7,40}$/
 
 export function GET() {
   const ham = (process.env.GIT_SHA ?? '').trim().toLowerCase()

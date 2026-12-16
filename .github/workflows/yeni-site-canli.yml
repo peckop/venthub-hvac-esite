@@ -85,7 +85,7 @@ jobs:
           while true; do
             yanit=$(curl --silent --max-time 10 --header 'Cache-Control: no-cache' "${CANLI_TABAN}/api/health" || true)
             # Yanıt route.ts'te sabit biçimdedir (Response.json: bitişik JSON); jq ya da node varsayımı yok, sed yeter.
-            gorulen=$(printf '%s' "${yanit}" | sed -n 's/.*"surum":[[:space:]]*"\([0-9a-f]\{7,64\}\)".*/\1/p' | head -n 1 || true)
+            gorulen=$(printf '%s' "${yanit}" | sed -n 's/.*"surum":[[:space:]]*"\([0-9a-f]\{7,40\}\)".*/\1/p' | head -n 1 || true)
             if [ "${gorulen}" = "${HEDEF_SHA}" ]; then
               echo "yayında: surum = ${HEDEF_SHA} (${SECONDS}. saniye)"
               exit 0

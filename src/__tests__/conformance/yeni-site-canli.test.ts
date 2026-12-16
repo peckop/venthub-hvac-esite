@@ -41,6 +41,33 @@ function blok(yaml: string, anahtar: string): string {
 }
 
 /** Adımın `run: |` gövdesi (girinti atılmış). Adım adı verilen metinle başlar. */
+const BEKLENEN_KOSUL =
+  "github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && " +
+  "github.event.workflow_run.head_branch == 'master' && github.event.workflow_run.event != 'pull_request' && " +
+  'github.event.workflow_run.head_repository.full_name == github.repository)'
+
+/** Her `run:` değerinin metni: tek satırlık `run: komut` ve `run: |` bloğunun girintili gövdesi. */
+function runGovdeleri(yaml: string): string[] {
+  const satirlar = yaml.split('\n')
+  const govdeler: string[] = []
+  satirlar.forEach((s, i) => {
+    const m = /^(\s*)(?:- )?run:\s*(.*)$/.exec(s)
+    if (!m) return
+    if (m[2] !== '|' && m[2] !== '>' && m[2] !== '|-' && m[2] !== '>-') {
+      govdeler.push(m[2])
+      return
+    }
+    const girinti = m[1].length
+    const blok: string[] = []
+    for (const t of satirlar.slice(i + 1)) {
+      if (t.trim() !== '' && (/^(\s*)/.exec(t)?.[1].length ?? 0) <= girinti) break
+      blok.push(t)
+    }
+    govdeler.push(blok.join('\n'))
+  })
+  return govdeler
+}
+
 function adimBetigi(metin: string, adimAdi: string): string {
   const satirlar = metin.split('\n')
   const bas = satirlar.findIndex((s) => s.includes(`- name: ${adimAdi}`))
@@ -84,6 +111,15 @@ function incele(metin: string, imajIsAkisiAdi: string): string[] {
     ['aynı depo (çatal değil)', 'github.event.workflow_run.head_repository.full_name == github.repository'],
   ] as const)
     if (!kosul.includes(parca)) ihlal.push(`koşul: ${ad} süzgeci yok`)
+  // Parçaların varlığı yetmez: bir `&&` `||` olursa her parça yerinde kalır ama çatalın başarılı imaj koşusu da işi başlatır
+  // (head_sha çekilir, pnpm install koşar). Bağlaçlar ve parantez dahil ifadenin TAMAMI birebir aranır (denetçi bulgusu O1).
+  if (kosul.replace(/\s+/g, ' ').trim() !== BEKLENEN_KOSUL) ihlal.push('koşul: ifade beklenen biçimde değil (bağlaç ya da parantez değişti)')
+  if (!/^ {10}HEDEF_SHA: \$\{\{ github\.event\.workflow_run\.head_sha \}\}\n/m.test(yaml))
+    ihlal.push('bekleme: HEDEF_SHA birleşen commit (workflow_run.head_sha) değil')
+  // `${{ github.event.* }}` bir `run:` gövdesine gömülürse ifade kabuk komutu olarak yorumlanır (script injection). Olay
+  // değerleri yalnız `if:`, `env:` ve `with:` içinde durur; betik onları ortam değişkeninden okur (denetçi bulgusu D2).
+  for (const govde of runGovdeleri(yaml))
+    if (/\$\{\{\s*github\.event\b/.test(govde)) ihlal.push('enjeksiyon: run: gövdesinde ${{ github.event.* }} var (env: ile ver)')
 
   if (/self-hosted/.test(yaml)) ihlal.push('self-hosted runner var')
   if (/\bsecrets\./.test(yaml)) ihlal.push('sır kullanımı var (bu iş akışında sır yok)')
@@ -197,6 +233,21 @@ describe('INV-YENI-SITE-CANLI-1 · SABOTAJ: dosyaya konan her tek hata en az bir
     expect(CANLI.split(eski).length, `sabotaj noktası dosyada TAM BİR KEZ olmalı: ${eski}`).toBe(2)
     const ihlaller = incele(CANLI.replace(eski, yeni), imajAdi)
     expect(ihlaller.length, `sabotaj HİÇBİR ihlali tetiklemedi: "${ad}" — bu kural testle korunmuyor`).toBeGreaterThan(0)
+  })
+
+  // Denetçi bulguları O1, D1, D2: bu sabotajlar YALNIZ kendi kuralıyla yakalanmalı (başka bir kural tesadüfen yakalarsa
+  // asıl kural kör kalır). Üçüncü öğe beklenen ihlalin önekidir.
+  const HEDEFLI: Array<[string, string, string, string]> = [
+    ['bağlaç && → || (çatal koşusu açılır)', "conclusion == 'success' &&", "conclusion == 'success' ||", 'koşul: ifade beklenen'],
+    ['parantez kalktı', "      (github.event.workflow_run.conclusion", '      github.event.workflow_run.conclusion', 'koşul: ifade beklenen'],
+    ['HEDEF_SHA dal ucuna kaydı', 'HEDEF_SHA: ${{ github.event.workflow_run.head_sha }}', 'HEDEF_SHA: ${{ github.sha }}', 'bekleme: HEDEF_SHA'],
+    ['run: gövdesine olay değeri gömüldü', '          set -uo pipefail\n', '          set -uo pipefail\n          echo "${{ github.event.workflow_run.head_branch }}"\n', 'enjeksiyon:'],
+  ]
+
+  it.each(HEDEFLI)('%s (kendi kuralıyla)', (ad, eski, yeni, beklenen) => {
+    expect(CANLI.split(eski).length, `sabotaj noktası dosyada TAM BİR KEZ olmalı: ${eski}`).toBe(2)
+    const ihlaller = incele(CANLI.replace(eski, yeni), imajAdi)
+    expect(ihlaller.some((i) => i.startsWith(beklenen)), `"${ad}" beklenen kuralla yakalanmadı: ${ihlaller.join(' | ')}`).toBe(true)
   })
 })
 
