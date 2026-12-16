@@ -2,10 +2,12 @@
 import { notFound } from 'next/navigation'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import { dilMi, type Dil } from '@/lib/dil'
+import { menuGruplariYukle } from '@/lib/katalog/menu'
 import { rotaAdresi } from '@/lib/rota'
 import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
 import isaretDosyasi from './varlik/venthub-isaret-lacivert.svg'
 import { CEREZ_ANAHTARLARI } from './cerez-kayit'
+import { grupSimgeleriEkle } from './grup-simge'
 import { KABUK_ANAHTARLARI, PANEL_MODUL_ANAHTARLARI, type KabukAnahtari, type KabukMetni } from './metin'
 
 /**
@@ -103,10 +105,14 @@ export async function kabukMetniParametreden(params: Promise<{ lang: string }>):
   return kabukMetniDilden(await dilParametreden(params))
 }
 
-/** Vitrin düzeninin tüm kabuk verisi (kabuk metni, bant, çerez bandı); dil bir kez doğrulanır. */
+/**
+ * Vitrin düzeninin tüm kabuk verisi (kabuk metni, bant, çerez bandı); dil bir kez doğrulanır. Ürün grupları
+ * `menuGruplariYukle`den gelir (TSR-144): okuma hatasında fırlatmaz, `[]` verir ve menü "Ürünler" düz bağlantısı olur.
+ */
 export async function vitrinAyariParametreden(params: Promise<{ lang: string }>) {
   const dil = await dilParametreden(params)
-  const bant = bantAyariDilden(dil)
+  const temel = bantAyariDilden(dil)
+  const bant: BantAyari = { ...temel, urunGruplari: grupSimgeleriEkle(await menuGruplariYukle(dil), temel.ikonKok) }
   return {
     metin: kabukMetniDilden(dil),
     bant,
