@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation'
+import { AcilisEkrani } from '@/components/ds/acilis/AcilisEkrani'
+import { acilisMetniDilden } from '@/components/kabuk/dilden-metin'
 import { dilMi, type Dil } from '@/lib/dil'
 import { anaSayfaMetni, urunKartiMetniDilden } from '@/lib/katalog/sayfa/anasayfa-metin'
 import { BOS_ANA_SAYFA, anaSayfaVerisi, type AnaSayfaVerisi } from '@/lib/katalog/sayfa/anasayfa-yukle'
@@ -7,13 +9,14 @@ import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { KATALOG_HAZIRLIGI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
 import { MarkaIzgarasi, NasilTeklif, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from './_bilesen/anasayfa-bolumleri'
-import { OlcuSaglayici } from './_bilesen/olcu-saglayici'
 import { UrunSeridi } from './_bilesen/urun-seridi'
 
 /**
  * Vitrin ana sayfası (URN-212, ilk dilim: D1 + D2). Prototip: `AnaSayfa.dc.html`, Amazon düzeni (tek geçerli düzen). Sırası
  * prototipteki `order` kurallarından: Nasıl teklif alınır → Markalar → ana kategori ürün şeritleri (en çok 3, ilk ziyaret:
- * son şeritte "Tüm ürün ağacı →"). Bu dilimde YOK: kimlik bandı (`WelcomeGuide`), Bilgi Merkezi, açılış animasyonu, son baktıklarınız.
+ * son şeritte "Tüm ürün ağacı →"). Açılış marka animasyonu (`AcilisEkrani`, prototip satır 58-96) sunucu bileşeninde bir kez bağlanır:
+ * sunucuda hiçbir şey çizilmez, katman yalnız istemcide ve oturumda bir kez gelir. Telefon kipi (`data-olcu`, `OlcuBaglam`) KABUKTAN
+ * gelir (`OlcuKoku`); sayfa kendi sağlayıcısını kurmaz. Bu dilimde YOK: kimlik bandı (`WelcomeGuide`), Bilgi Merkezi, son baktıklarınız.
  * Cetvel: rendering-cache-standard.md §1 (statik + ISR; tazeleme yükleyicilerin etiketleri, `revalidate` 24 saatlik yedek).
  * Statik: çerez, başlık ve `searchParams` okunmaz. Fiyat görünmez (`FIYAT_YUZEYLERI['ana-sayfa']` = false).
  */
@@ -42,7 +45,8 @@ export default async function AnaSayfa({ params }: { params: Promise<{ lang: str
   const urunlerKoku = rotaAdresi('kok', 'urunler', lang)
 
   return (
-    <OlcuSaglayici>
+    <>
+      <AcilisEkrani {...acilisMetniDilden(lang)} />
       <main id="icerik" data-tur="anasayfa" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
         {/* Kimlik bandı (WelcomeGuide, görünür h1) bu dilimde yok; sayfanın tek h1'i ekran okuyucu içindir. Kimlik bandı gelince kalkar. */}
         <h1 className="sr-only">{metin.baslik}</h1>
@@ -67,6 +71,6 @@ export default async function AnaSayfa({ params }: { params: Promise<{ lang: str
           />
         ))}
       </main>
-    </OlcuSaglayici>
+    </>
   )
 }

@@ -1,11 +1,15 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderToString } from 'react-dom/server'
 import AnaSayfa, { revalidate } from '@/app/[lang]/(vitrin)/page'
+import { bantAyariDilden } from '@/components/kabuk/dilden-metin'
+import { SiteShell } from '@/components/kabuk/site-shell'
 
 /**
  * URN-212 ana sayfa (D1 + D2): `[lang]/(vitrin)/page.tsx` gerçek sayfa olarak çağrılır; sahte olan yalnız `next/navigation`
  * (404 atış olur, yönlendirici izlenir) ve katalog yükleyicileri (DB). Rota tablosu, sözlük, DS parçaları ve çizim GERÇEKTİR.
  * Beklenen metin ve adresler bilerek düz yazıdır (bağımsız kaynak: sözlük ve tohum `adres.json`).
+ * Telefon kipi sayfadan değil KABUKTAN gelir (`OlcuKoku`): telefon testi sayfayı gerçek kabuğun içinde çizer.
  */
 const sahte = vi.hoisted(() => ({
   kategoriAgaciYukle: vi.fn(),
@@ -115,9 +119,12 @@ function varsayilanYukleyiciler() {
 beforeEach(() => {
   vi.resetAllMocks()
   varsayilanYukleyiciler()
+  // Açılış ekranı oturumda bir kez oynar: önceki testin kapanışı bu testi etkilemesin.
+  window.sessionStorage.clear()
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   Reflect.deleteProperty(HTMLElement.prototype, 'scrollWidth')
@@ -126,7 +133,21 @@ afterEach(() => {
 })
 
 const bolumler = () => [...document.querySelectorAll('main#icerik > section')]
-const kartlar = (bolum: Element) => [...bolum.querySelectorAll('[role="link"]')]
+/** Şeritteki her kart (adresi olsun olmasın): şerit öğesinin işaretli sarmalayıcısı. */
+const kartlar = (bolum: Element) => [...bolum.querySelectorAll('[data-serit] > [data-kart]')]
+const kartBul = (ad: string) => [...document.querySelectorAll('[data-serit] > [data-kart]')].find((k) => k.textContent?.includes(ad))
+/** jsdom gezinmeyi uygulamaz; tıklamanın tarayıcıya bırakılıp bırakılmadığı (engellenmedi) burada okunur, sonra engellenir. */
+function tikla(oge: Element): boolean {
+  let engellendi = false
+  const yakala = (e: Event) => {
+    engellendi = e.defaultPrevented
+    e.preventDefault()
+  }
+  window.addEventListener('click', yakala)
+  fireEvent.click(oge)
+  window.removeEventListener('click', yakala)
+  return engellendi
+}
 const baglanti = (ad: string) => [...document.querySelectorAll('a')].filter((a) => a.textContent === ad || a.getAttribute('aria-label') === ad)
 
 describe('ana sayfa: gövde (Türkçe)', () => {
@@ -191,32 +212,101 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     expect(igk?.contains(devam[0] ?? null)).toBe(true)
   })
 
-  it('fiyat görünmez; "#" bağlantı yalnız DS kartının seri satırındadır (ProductCard href almaz, onSeri ile gezdirir)', async () => {
+  it('fiyat görünmez; "#" bağlantı yalnız DS kartının seri satırındadır (ProductCard seri için href almaz, onSeri ile gezdirir)', async () => {
     render(await AnaSayfa(ozellik('tr')))
     expect(document.body.textContent).not.toMatch(/₺|KDV/)
     const yer = [...document.querySelectorAll('a[href="#"]')]
     expect(yer.length).toBeGreaterThan(0)
-    // Sayfanın kendi bağlantıları (Tümü, marka, devam) gerçek adres taşır; "#" yalnız kartın içinde olabilir.
-    expect(yer.every((a) => a.closest('[role="link"]') !== null)).toBe(true)
+    // Sayfanın kendi bağlantıları (Tümü, marka, devam, kart adı) gerçek adres taşır; "#" yalnız kartın seri satırında olabilir.
+    expect(yer.every((a) => a.closest('[data-kart]') !== null)).toBe(true)
+    // Seri sayfası adresi olan tek seri bu fikstürde AVenS'tir; "#" bağlantılar onun seri satırlarıdır.
+    expect(yer.every((a) => a.textContent === 'Hız Anahtarları')).toBe(true)
     expect(baglanti('Tümü →').every((a) => a.getAttribute('href') !== '#')).toBe(true)
   })
 
-  it('kart tıklaması model sayfasına, seri adı seri sayfasına gider; adresi çözülmeyen kart bağlantısızdır', async () => {
+  it('kart GERÇEK bağlantıdır: ad model sayfası adresine gider, gezinmeyi tarayıcı yapar (router.push ve onAc yok)', async () => {
     render(await AnaSayfa(ozellik('tr')))
-    const kanal = document.getElementById('as-g-ticari-fan')
-    const gercek = [...(kanal?.querySelectorAll('[role="link"]') ?? [])].find((k) => k.textContent?.includes('5 A Hız Anahtarı'))
+    const gercek = kartBul('5 A Hız Anahtarı')
     expect(gercek).toBeDefined()
-    fireEvent.click(gercek as Element)
-    expect(sahte.push).toHaveBeenLastCalledWith('/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801')
+    const ad = [...(gercek?.querySelectorAll('a[href]') ?? [])].find((a) => a.textContent === '5 A Hız Anahtarı')
+    expect(ad?.getAttribute('href')).toBe('/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801')
+    // Kart örtüsü (ad bağlantısının içinde) kartın tamamını kaplar; kartın kendisi role="link" taşımaz.
+    expect(ad?.querySelector('[data-kart-ortu]')).not.toBeNull()
+    expect(gercek?.querySelector('[role="link"]')).toBeNull()
+    // Düz tık engellenmez (onAc yok): tarayıcı adrese gider; yönlendirici çağrılmaz.
+    expect(tikla(ad as Element)).toBe(false)
+    expect(sahte.push).not.toHaveBeenCalled()
+  })
+
+  it('seri adı seri sayfasına gider (DS seri için href vermez: onSeri); adresi çözülmeyen kartta model bağlantısı yoktur', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    const gercek = kartBul('5 A Hız Anahtarı')
     const seri = [...(gercek?.querySelectorAll('a') ?? [])].find((a) => a.textContent === 'Hız Anahtarları')
     expect(seri).toBeDefined()
     fireEvent.click(seri as Element)
     expect(sahte.push).toHaveBeenLastCalledWith('/tr/urunler/avens-hiz-anahtarlari')
     sahte.push.mockClear()
-    const sentetik = [...(kanal?.querySelectorAll('[role="link"]') ?? [])].find((k) => k.textContent?.includes('avens model 2'))
+    const sentetik = kartBul('avens model 2')
     expect(sentetik).toBeDefined()
-    fireEvent.click(sentetik as Element)
+    // Adı bağlantı değil düz metin; kart odaklanmaz, role="link" yok, gerçek adresli bağlantı yok.
+    expect([...(sentetik?.querySelectorAll('a') ?? [])].filter((a) => a.getAttribute('href') !== '#')).toHaveLength(0)
+    expect(sentetik?.querySelector('[role="link"], [tabindex="0"]')).toBeNull()
+    expect(sentetik?.querySelector('[data-kart-ortu]')).toBeNull()
+    fireEvent.click(sentetik?.firstElementChild as Element)
     expect(sahte.push).not.toHaveBeenCalled()
+  })
+
+  it('bağlam yokken kartta "Teklif listesine ekle" ve "Karşılaştır" düğmesi çizilmez (liste ve karşılaştırma bağlamı yok: ölü düğme yayına çıkmaz)', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    const kartSayisi = document.querySelectorAll('[data-serit] > [data-kart]').length
+    expect(kartSayisi).toBe(17)
+    expect(document.querySelectorAll('[data-serit] > [data-kart] button')).toHaveLength(0)
+    expect(screen.queryAllByRole('button', { name: /Teklif listesine ekle|Karşılaştır/ })).toHaveLength(0)
+    cleanup()
+    render(await AnaSayfa(ozellik('en')))
+    expect(document.querySelectorAll('[data-serit] > [data-kart] button')).toHaveLength(0)
+    expect(screen.queryAllByRole('button', { name: /Add to quote list|Compare/i })).toHaveLength(0)
+  })
+})
+
+describe('ana sayfa: açılış ekranı (prototip AnaSayfa.dc.html 58-96)', () => {
+  const grup = (anahtar: string) => document.querySelector(`[data-anahtar="${anahtar}"]`)?.textContent
+
+  it('tam bir kez çizilir; ürün grubu adları ve "Geç" sözlükten (Türkçe)', async () => {
+    vi.useFakeTimers()
+    render(await AnaSayfa(ozellik('tr')))
+    expect(document.querySelectorAll('[data-vh-acilis]')).toHaveLength(1)
+    expect(document.querySelectorAll('.vh-acilis-kutu')).toHaveLength(1)
+    expect(grup('grup.fan')).toBe('Fanlar')
+    expect(grup('grup.perde')).toBe('Hava Perdeleri')
+    expect(grup('grup.kontrol')).toBe('Kontrol Cihazları ve Sürücüler')
+    expect(screen.queryByRole('button', { name: 'Geç' })).toBeNull()
+    await act(async () => { vi.advanceTimersByTime(500) })
+    expect(screen.getAllByRole('button', { name: 'Geç' })).toHaveLength(1)
+  })
+
+  it('İngilizce: grup adları ve "Skip" İngilizce sözlükten', async () => {
+    vi.useFakeTimers()
+    render(await AnaSayfa(ozellik('en')))
+    expect(document.querySelectorAll('[data-vh-acilis]')).toHaveLength(1)
+    expect(grup('grup.fan')).toBe('Fans')
+    expect(grup('grup.kontrol')).toBe('Controls and Drives')
+    await act(async () => { vi.advanceTimersByTime(500) })
+    expect(screen.getAllByRole('button', { name: 'Skip' })).toHaveLength(1)
+  })
+
+  it('oturumda bir kez: görüldüyse hiç çizilmez; sayfa içeriği yine de çizilir', async () => {
+    window.sessionStorage.setItem('vh-acilis-oturum', '1')
+    render(await AnaSayfa(ozellik('tr')))
+    expect(document.querySelectorAll('[data-vh-acilis]')).toHaveLength(0)
+    expect(document.querySelectorAll('main#icerik')).toHaveLength(1)
+  })
+
+  it('sunucu çıktısında katman yoktur: içerik (h1, şeritler) ilk HTML\'de, açılış yalnız istemcide gelir', async () => {
+    const html = renderToString(await AnaSayfa(ozellik('tr')))
+    expect(html).toContain('<h1')
+    expect(html).toContain('as-g-ticari-fan')
+    expect(html).not.toContain('data-vh-acilis')
   })
 })
 
@@ -239,9 +329,8 @@ describe('ana sayfa: İngilizce', () => {
       '/en/products/heat-recovery-units',
     ])
     expect([...document.querySelectorAll('[data-izgara="marka"] a')].map((a) => a.getAttribute('href'))).toEqual(['/en/brands/vortice', '/en/brands/seat'])
-    const gercek = [...document.querySelectorAll('[role="link"]')].find((k) => k.textContent?.includes('AVenS 5 A Speed Controller'))
-    fireEvent.click(gercek as Element)
-    expect(sahte.push).toHaveBeenLastCalledWith('/en/products/avens-5a-speed-controller-p-ave-01801')
+    const ad = [...(kartBul('AVenS 5 A Speed Controller')?.querySelectorAll('a[href]') ?? [])].find((a) => a.textContent === 'AVenS 5 A Speed Controller')
+    expect(ad?.getAttribute('href')).toBe('/en/products/avens-5a-speed-controller-p-ave-01801')
   })
 
   it('kategori adı İngilizcede boşsa o şerit çizilmez', async () => {
@@ -288,11 +377,26 @@ describe('ana sayfa: kaydırma okları', () => {
     expect(kaydir).toHaveBeenLastCalledWith({ left: 200, behavior: 'smooth' })
   })
 
-  it('telefonda taşma olsa da oklar çizilmez', async () => {
+  it('telefon kipi KABUKTAN gelir: telefonda kabuk data-olcu="mobil" koyar ve oklar çizilmez; masaüstünde okların hepsi vardır', async () => {
+    tasmaVar(1000)
+    telefon(true)
+    const sayfa = await AnaSayfa(ozellik('tr'))
+    const { container, unmount } = render(<SiteShell bant={bantAyariDilden('tr')}>{sayfa}</SiteShell>)
+    expect(container.querySelector('[data-kabuk="vitrin"]')?.getAttribute('data-olcu')).toBe('mobil')
+    expect(screen.queryAllByRole('button', { name: 'Sonraki' })).toHaveLength(0)
+    unmount()
+    telefon(false)
+    render(<SiteShell bant={bantAyariDilden('tr')}>{sayfa}</SiteShell>)
+    expect(document.querySelector('[data-kabuk="vitrin"]')?.hasAttribute('data-olcu')).toBe(false)
+    expect(screen.getAllByRole('button', { name: 'Sonraki' })).toHaveLength(3)
+  })
+
+  it('kabuk dışında (sağlayıcı yok) sayfa masaüstü sayılır: telefon bilgisini sayfa kendisi üretmez', async () => {
     tasmaVar(1000)
     telefon(true)
     render(await AnaSayfa(ozellik('tr')))
-    expect(screen.queryAllByRole('button', { name: 'Sonraki' })).toHaveLength(0)
+    expect(document.querySelector('[data-olcu]')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Sonraki' })).toHaveLength(3)
   })
 })
 

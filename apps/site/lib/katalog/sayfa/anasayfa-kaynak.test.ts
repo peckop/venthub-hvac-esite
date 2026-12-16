@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -9,10 +9,13 @@ import { describe, expect, it } from 'vitest'
  * çıktıda görünmeyen ama sessizce bozulan sözleşmeleri kaynaktan ölçer (tam derleme yerelde koşulmaz). `kaynak-bekcisi.test.ts`
  * `lib/katalog/sayfa/` altındaki `anasayfa*.ts` dosyalarını zaten tarar (istemci yok, dinamikleştiren API yok, fiyat yok, elle adres
  * yok); bu dosya sayfayı ve `_bilesen` dosyalarını kapsar:
- *  1. Sayfa ve sunucu bölümleri RSC'dir (`'use client'` yok); istemci uçları yalnız `urun-seridi` ve `olcu-saglayici`dir.
+ *  1. Sayfa ve sunucu bölümleri RSC'dir (`'use client'` yok); tek istemci ucu `urun-seridi`dir.
  *  2. Sayfa yalnız `default` ve `revalidate = 86400` dışa verir; dinamikleştiren API, fiyat yükleyicisi, elle adres yoktur.
  *  3. JSX'te çıplak metin yok (kural 7: görünen her şey sözlükten).
  *  4. Tür güvenliği (kural 3): gevşek tip ve tip susturma yorumu yok.
+ *  5. Telefon kipi (`data-olcu`, `OlcuBaglam`) KABUKTAN gelir: sayfa kendi ölçü sağlayıcısını kurmaz (URN-212 ikinci tur).
+ *  6. Şerit kartı gerçek `<a href>` verir (`ProductCard href`); `onAc` ile gezinme yoktur.
+ *  7. Açılış ekranı sayfada sunucu bileşeninde TEK kez bağlanır, metni `acilisMetniDilden`den gelir.
  *  Her dedektör hem iyi hem kötü fikstürle sınanır. Gevşek tip fikstürleri parça parça birleştirilir: bu dosyanın kendisi
  *  yasak kalıbı düz yazmasın (yazım kapısı ham metne bakar).
  */
@@ -77,7 +80,6 @@ const DOSYALAR = [
   { ad: 'page.tsx', yol: [VITRIN, 'page.tsx'] },
   { ad: '_bilesen/anasayfa-bolumleri.tsx', yol: [VITRIN, '_bilesen', 'anasayfa-bolumleri.tsx'] },
   { ad: '_bilesen/urun-seridi.tsx', yol: [VITRIN, '_bilesen', 'urun-seridi.tsx'] },
-  { ad: '_bilesen/olcu-saglayici.tsx', yol: [VITRIN, '_bilesen', 'olcu-saglayici.tsx'] },
 ] as const
 const KAYNAK = Object.fromEntries(DOSYALAR.map((d) => [d.ad, { kod: oku(...d.yol), ham: okuHam(...d.yol) }]))
 const kod = (ad: (typeof DOSYALAR)[number]['ad']): string => KAYNAK[ad]?.kod ?? ''
@@ -87,11 +89,42 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
     for (const d of DOSYALAR) expect(kod(d.ad).length, d.ad).toBeGreaterThan(200)
   })
 
-  it('sayfa ve sunucu bölümleri RSC; istemci uçları yalnız şerit ve ölçü sağlayıcısı', () => {
+  it('sayfa ve sunucu bölümleri RSC; tek istemci ucu şerittir', () => {
     expect(istemciMi(kod('page.tsx'))).toBe(false)
     expect(istemciMi(kod('_bilesen/anasayfa-bolumleri.tsx'))).toBe(false)
     expect(istemciMi(kod('_bilesen/urun-seridi.tsx'))).toBe(true)
-    expect(istemciMi(kod('_bilesen/olcu-saglayici.tsx'))).toBe(true)
+    const istemciDosyalari = readdirSync(path.join(VITRIN, '_bilesen')).filter((ad) => /\.tsx?$/.test(ad) && istemciMi(oku(VITRIN, '_bilesen', ad)))
+    expect(istemciDosyalari).toEqual(['urun-seridi.tsx'])
+  })
+
+  it('telefon kipi kabuktan gelir: sayfa ve _bilesen kendi OlcuBaglam sağlayıcısını ya da ölçü kancasını kurmaz', () => {
+    const dosyalar = readdirSync(path.join(VITRIN, '_bilesen')).filter((ad) => /\.tsx?$/.test(ad))
+    expect(dosyalar).not.toContain('olcu-saglayici.tsx')
+    for (const ad of ['page.tsx', ...dosyalar.map((d) => path.join('_bilesen', d))]) {
+      const kaynak = oku(VITRIN, ad)
+      expect(kaynak, `${ad} OlcuBaglam.Provider`).not.toMatch(/OlcuBaglam\.Provider/)
+      expect(kaynak, `${ad} useMobil`).not.toMatch(/\buseMobil\b/)
+    }
+    // Tüketmek serbest: şerit bağlamı okur (oklar yalnız masaüstünde).
+    expect(kod('_bilesen/urun-seridi.tsx')).toMatch(/useContext\(OlcuBaglam\)/)
+  })
+
+  it('şerit kartı gerçek bağlantıdır: ProductCard href alır, onAc ile gezinme yok; çözülmeyen adreste boş href', () => {
+    const serit = kod('_bilesen/urun-seridi.tsx')
+    expect(serit).toMatch(/<ProductCard\b[^>]*\bhref=\{/)
+    expect(serit).not.toMatch(/\bonAc\b/)
+    // Seri satırı için DS href vermez (yalnız onSeri); gezinme yalnız orada kalır.
+    expect(serit.match(/yonlendirici\.push\(/g) ?? []).toHaveLength(1)
+    expect(serit).toMatch(/onSeri:\s*\(\)\s*=>\s*yonlendirici\.push\(seriHref\)/)
+  })
+
+  it('açılış ekranı sayfada tek kez ve sunucuda bağlanır; metni acilisMetniDilden\'den gelir', () => {
+    const sayfa = kod('page.tsx')
+    expect(sayfa.match(/<AcilisEkrani\b/g) ?? []).toHaveLength(1)
+    expect(sayfa).toMatch(/<AcilisEkrani\s+\{\.\.\.acilisMetniDilden\(lang\)\}\s*\/>/)
+    expect(sayfa).toMatch(/import\s*\{\s*AcilisEkrani\s*\}\s*from\s*'@\/components\/ds\/acilis\/AcilisEkrani'/)
+    expect(sayfa).toMatch(/import\s*\{\s*acilisMetniDilden\s*\}\s*from\s*'@\/components\/kabuk\/dilden-metin'/)
+    expect(istemciMi(sayfa)).toBe(false)
   })
 
   it('sayfa yalnız default ve revalidate dışa verir; revalidate 86400 sabitidir', () => {
@@ -122,8 +155,6 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
   })
 
   it('istemci uçları sözlüğü ve sunucu metin modülünü içe almaz', () => {
-    for (const ad of ['_bilesen/urun-seridi.tsx', '_bilesen/olcu-saglayici.tsx'] as const) {
-      expect(kod(ad), ad).not.toMatch(/@\/i18n|anasayfa-metin/)
-    }
+    expect(kod('_bilesen/urun-seridi.tsx')).not.toMatch(/@\/i18n|anasayfa-metin|dilden-metin/)
   })
 })

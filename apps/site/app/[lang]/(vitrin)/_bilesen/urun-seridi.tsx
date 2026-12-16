@@ -12,8 +12,9 @@ import type { UrunKartiVerisi } from '@/lib/katalog/sayfa/anasayfa'
 /**
  * Ana sayfa ürün şeridi (URN-212 D2; prototip `AnaSayfa.dc.html` satır 18, 35, 56): bölüm başlığı + "Tümü →", son şeritte devam
  * bağlantısı, masaüstünde taşma varken ‹ › okları, yatay kayan kart şeridi. İSTEMCİ ucu: oklar şeridin kaydırma kutusunu
- * yönetir (ölçü + kaydırma) ve `ProductCard` işlev prop'u (`onAc`) ister; RSC'den yalnız düz veri gelir. Kart bağlantısı
- * `ProductCard`ta `href` olmadığı için `onAc` ile sayfa geçişidir (DS'te `href` prop'u eksik, rapora yazıldı).
+ * yönetir (ölçü + kaydırma) ve seri satırı işlev prop'u (`onSeri`) ister; RSC'den yalnız düz veri gelir. Kart GERÇEK bağlantıdır
+ * (`ProductCard href`, TSR-144): gezinmeyi tarayıcı yapar, `onAc` yoktur. Seri satırı için DS `href` almaz (yalnız `onSeri`):
+ * gezinme yalnız orada `router.push` ile kalır (DS'te seri `href`'i eksik, rapora yazıldı).
  *
  * Ölçüler (prototip satır 13): masaüstünde ekranda en çok 4 kart (`(genişlik − 3 boşluk) / 4`), telefonda 176 px kart; ikisi
  * `max()` ile tek ifadede (medya sorgusu gerekmez, ilk çizimde sıçrama yok). Oklar yalnız masaüstünde ve içerik kutudan genişken
@@ -90,8 +91,10 @@ export function UrunSeridi({ id, ilk, baslik, tumu, devam, kartlar, metin, oklar
           const { href, seriHref } = kart
           const urun = seriHref === undefined ? kart.urun : { ...kart.urun, onSeri: () => yonlendirici.push(seriHref) }
           return (
-            <div key={kart.urun.sku} className="flex min-w-0 snap-start self-stretch">
-              <ProductCard urun={urun} ayrinti metin={metin} yerel={yerel} onAc={href === undefined ? undefined : () => yonlendirici.push(href)} style={KARTA_ENI_STILI} />
+            <div key={kart.urun.sku} data-kart="" className="flex min-w-0 snap-start self-stretch">
+              {/* href = model sayfası adresi: kart gerçek `<a href>` olur (yeni sekmede açılır, tarayıcı gezdirir). Adresi çözülmeyen
+                  kartta boş dize verilir: `undefined` DS'te role="link" + odak (ölü bağlantı) üretir, boş dize bağlantısız düz kart. */}
+              <ProductCard urun={urun} ayrinti metin={metin} yerel={yerel} href={href ?? ''} style={KARTA_ENI_STILI} />
             </div>
           )
         })}
