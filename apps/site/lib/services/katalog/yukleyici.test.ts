@@ -113,7 +113,7 @@ const kalici = sahteNextOnbellegi()
 afterAll(() => kalici.sok())
 
 /**
- * Bellekli (React.cache) 21 katalog yükleyicisi (URN-213: kategoriModelSayilariYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
+ * Bellekli (React.cache) 22 katalog yükleyicisi (URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
  * kategoriSssYukle ve vitrinAyariYukle; URN-197: yasalMetniYukle ve yasalMetinleriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
  * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
  * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
@@ -129,6 +129,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['ustAileSerileriYukle', () => yukleyici.ustAileSerileriYukle('ua-l')],
   ['kategoriSerileriYukle', () => yukleyici.kategoriSerileriYukle('k-fan')],
   ['kategoriModelSayilariYukle', () => yukleyici.kategoriModelSayilariYukle()],
+  ['menuKategoriAgaciYukle', () => yukleyici.menuKategoriAgaciYukle()],
   ['modelYukle', () => yukleyici.modelYukle('VRT-1')],
   ['modelAdresiyleYukle', () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr')],
   ['modelGorselleriYukle', () => yukleyici.modelGorselleriYukle('mo-1')],
@@ -215,10 +216,20 @@ describe('yükleyici sarmalı', () => {
 
   it('kategoriModelSayilariYukle: kategori başına yayındaki model sayısı, TEK sorgu (katalog_aile + gömülü model sayımı); argümansız tekrarda sorgu atmaz (URN-213)', async () => {
     const ilk = await yukleyici.kategoriModelSayilariYukle()
-    expect(ilk).toEqual([{ kategori_id: 'k-fan', model_sayisi: 1 }])
+    expect(ilk).toEqual([{ kategori_id: 'k-fan', model_sayisi: 1, kapak_gorsel_yol: null }])
     expect(await yukleyici.kategoriModelSayilariYukle()).toBe(ilk)
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_aile'])
     expect(sahte.cagrilar[0]?.gomulu).toEqual(['katalog_model'])
+    expect(sunucuIstemcisi).not.toHaveBeenCalled()
+  })
+
+  it('menuKategoriAgaciYukle: sayfaların ağacıyla AYNI servis ve AYNI veri, ama AYRI önbellek girdisi (menü etiketi sayfa etiketinden ayrıdır, URN-213)', async () => {
+    const sayfaAgaci = await yukleyici.kategoriAgaciYukle()
+    const menuAgaci = await yukleyici.menuKategoriAgaciYukle()
+    expect(menuAgaci).toEqual(sayfaAgaci)
+    expect(await yukleyici.menuKategoriAgaciYukle()).toBe(menuAgaci)
+    // Ayrı girdi: iki okuma da veritabanına gider (tek girdi olsaydı ikincisi önbellekten gelir ve 1 sorgu olurdu).
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_kategori', 'katalog_kategori'])
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 

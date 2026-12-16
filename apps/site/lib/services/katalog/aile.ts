@@ -51,9 +51,15 @@ export async function kategoriSerileri(supabase: SupabaseClient<Database>, kateg
  *
  * Sonuç: modeli olan kategoriler, `kategori_id` sırasıyla (kararlı çıktı: önbellek girdisi bayt bayt aynı kalır). Veri yoksa boş liste;
  * hata `KatalogOkumaHatasi` (yarım sayım dönmez: bir sayfa düşerse bütün okuma düşer).
+ *
+ * SERİ KAPAĞI (menü tür fotoğrafının yedeği, prototipteki `tur()` düşüşü: kategori görseli, yoksa serinin görseli): AYNI sorguda `kapak_gorsel_yol`
+ * da gelir (yeni sorgu yok; anon'un `katalog_aile.kapak_gorsel_yol` kolonunda SELECT izni var, 16 Aralık ölçüm). Kategorinin kapağı, serileri arasında
+ * `id` sırasıyla ilk DOLU olandır; seri yayında ve yayında modeli olmalıdır (modeli kalmayan seri sayıma girmez, kapağıyla da temsil etmez).
+ * Boş ya da yalnız boşluktan oluşan kapak boştur. Model görseline inilmez (ek okuma ister).
  */
 export async function kategoriModelSayilari(supabase: SupabaseClient<Database>): Promise<KatalogKategoriSayimi[]> {
   const sayilar = new Map<string, number>()
+  const kapaklar = new Map<string, string>()
   const gorulen = new Set<string>()
   for (let bas = 0; ; bas += SAYIM_SAYFA_BOYUTU) {
     const sayfa = await listeOku(
@@ -70,11 +76,16 @@ export async function kategoriModelSayilari(supabase: SupabaseClient<Database>):
       if (gorulen.has(aile.id)) continue
       gorulen.add(aile.id)
       const model = aile.katalog_model.length
-      if (model > 0) sayilar.set(aile.kategori_id, (sayilar.get(aile.kategori_id) ?? 0) + model)
+      if (model === 0) continue
+      sayilar.set(aile.kategori_id, (sayilar.get(aile.kategori_id) ?? 0) + model)
+      // Sayfalar `id` sırasındadır: kategoride ilk görülen dolu kapak, id sırasıyla ilktir.
+      if (!kapaklar.has(aile.kategori_id) && aile.kapak_gorsel_yol !== null && aile.kapak_gorsel_yol.trim() !== '') {
+        kapaklar.set(aile.kategori_id, aile.kapak_gorsel_yol)
+      }
     }
     if (sayfa.length < SAYIM_SAYFA_BOYUTU) break
   }
   return [...sayilar]
-    .map(([kategori_id, model_sayisi]) => ({ kategori_id, model_sayisi }))
+    .map(([kategori_id, model_sayisi]) => ({ kategori_id, model_sayisi, kapak_gorsel_yol: kapaklar.get(kategori_id) ?? null }))
     .sort((a, b) => (a.kategori_id < b.kategori_id ? -1 : a.kategori_id > b.kategori_id ? 1 : 0))
 }

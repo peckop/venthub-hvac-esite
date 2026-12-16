@@ -17,7 +17,7 @@ function kategori(o: Partial<KategoriDugumu>): KategoriDugumu {
   } as KategoriDugumu
 }
 
-const sayim = (kategori_id: string, model_sayisi: number): KatalogKategoriSayimi => ({ kategori_id, model_sayisi })
+const sayim = (kategori_id: string, model_sayisi: number, kapak_gorsel_yol: string | null = null): KatalogKategoriSayimi => ({ kategori_id, model_sayisi, kapak_gorsel_yol })
 
 const BANYO = kategori({
   id: 'k-banyo', ust_id: 'k-konut', kademe: 2, kod: 'bathroom-toilet-fans', slug_tr: 'banyo-fanlari', slug_en: 'bathroom-fans',
@@ -137,6 +137,68 @@ describe('menuGruplari', () => {
     for (const gecersiz of [null, '', '   ', 'http://medya.venthub.com.tr/a.webp', 'urun/a.webp', '/urun/a.webp', 'javascript:alert(1)', 'https://a b.com/x', 'data:image/png;base64,AAAA']) {
       expect(turu(gecersiz), String(gecersiz)).not.toHaveProperty('foto')
     }
+  })
+
+  describe('tür fotoğrafı düşüş zinciri (prototip katalog.js tur(): kategori görseli, sonra serinin görseli; model görseline inilmez)', () => {
+    const KAPAK = 'https://medya.venthub.com.tr/seri/kapak.webp'
+    const KATEGORI_FOTO = 'https://medya.venthub.com.tr/urun/kategori.webp'
+    const banyoTuru = (gorsel_yol: string | null, kapak: string | null) =>
+      menuGruplari([kategori({ ...KONUT, cocuklar: [kategori({ ...BANYO, gorsel_yol })] })], [sayim('k-banyo', 1, kapak)], 'tr')[0]?.turler[0]
+
+    it('kategori görseli doluysa o kullanılır; serinin kapağı kullanılmaz', () => {
+      expect(banyoTuru(KATEGORI_FOTO, KAPAK)).toMatchObject({ foto: KATEGORI_FOTO })
+    })
+
+    it('kategori görseli boşsa serinin kapağı fotoğraf olur (boş, boşluk ve null kategori görseli aynıdır)', () => {
+      for (const bos of [null, '', '   ']) expect(banyoTuru(bos, KAPAK), String(bos)).toMatchObject({ foto: KAPAK })
+      expect(banyoTuru(null, `  ${KAPAK}  `)).toMatchObject({ foto: KAPAK })
+    })
+
+    it('ikisi de boşsa foto alanı yoktur (model görseline inilmez)', () => {
+      for (const bos of [null, '', '   ']) expect(banyoTuru(null, bos), String(bos)).not.toHaveProperty('foto')
+    })
+
+    it('serinin kapağı da yalnız https kuralından geçer; geçersiz kapak foto olmaz, geçersiz kategori görseli de kapağa düşer', () => {
+      for (const gecersiz of ['http://medya.venthub.com.tr/k.webp', 'seri/k.webp', '/seri/k.webp', 'javascript:alert(1)', 'https://a b.com/x', 'data:image/png;base64,AAAA']) {
+        expect(banyoTuru(null, gecersiz), gecersiz).not.toHaveProperty('foto')
+        expect(banyoTuru(gecersiz, KAPAK), gecersiz).toMatchObject({ foto: KAPAK })
+        expect(banyoTuru(gecersiz, gecersiz), gecersiz).not.toHaveProperty('foto')
+      }
+    })
+
+    it('alt kategorisi olmayan kök (grup-tür) de aynı zinciri izler', () => {
+      expect(menuGruplari([JET], [sayim('k-jet', 37, KAPAK)], 'tr')[0]?.turler[0]).toMatchObject({ foto: KAPAK })
+      expect(menuGruplari([kategori({ ...JET, gorsel_yol: KATEGORI_FOTO })], [sayim('k-jet', 37, KAPAK)], 'tr')[0]?.turler[0]).toMatchObject({ foto: KATEGORI_FOTO })
+      expect(menuGruplari([JET], [sayim('k-jet', 37)], 'tr')[0]?.turler[0]).not.toHaveProperty('foto')
+    })
+
+    it('hem kendi serisi hem alt kategorisi olan kökte kendi serileri son türdür ve foto kendi serilerinindir; alt kategorinin kapağı karışmaz', () => {
+      const kok = kategori({ ...KONUT, gorsel_yol: null, cocuklar: [kategori({ ...BANYO, gorsel_yol: null })] })
+      const [grup] = menuGruplari([kok], [sayim('k-banyo', 5, 'https://medya.venthub.com.tr/seri/banyo.webp'), sayim('k-konut', 2, KAPAK)], 'tr')
+      expect(grup?.turler).toHaveLength(2)
+      expect(grup?.turler[0]).toMatchObject({ id: 'bathroom-toilet-fans', foto: 'https://medya.venthub.com.tr/seri/banyo.webp' })
+      expect(grup?.turler[1]).toMatchObject({ id: 'konut', foto: KAPAK })
+      // Kök kendi serilerinden kapak almıyorsa alt kategorinin kapağını ÖDÜNÇ almaz.
+      const [bos] = menuGruplari([kok], [sayim('k-banyo', 5, 'https://medya.venthub.com.tr/seri/banyo.webp'), sayim('k-konut', 2)], 'tr')
+      expect(bos?.turler[1]).not.toHaveProperty('foto')
+    })
+
+    it('üçüncü kademe: türün kendi kapağı yoksa torunlarından ağaç sırasındaki ilk kapak alınır; kendi kapağı varsa o kullanılır', () => {
+      const torun1 = kategori({ id: 'k-torun1', ust_id: 'k-banyo', kademe: 3, kod: 'torun1', ad_tr: 'Torun 1', ad_en: 'Grandchild 1' })
+      const torun2 = kategori({ id: 'k-torun2', ust_id: 'k-banyo', kademe: 3, kod: 'torun2', ad_tr: 'Torun 2', ad_en: 'Grandchild 2' })
+      const banyo = kategori({ ...BANYO, gorsel_yol: null, cocuklar: [torun1, torun2] })
+      const agac = [kategori({ ...KONUT, cocuklar: [banyo] })]
+      const torunKapagi = 'https://medya.venthub.com.tr/seri/torun2.webp'
+      expect(menuGruplari(agac, [sayim('k-torun1', 1), sayim('k-torun2', 1, torunKapagi)], 'tr')[0]?.turler[0]).toMatchObject({ foto: torunKapagi })
+      expect(menuGruplari(agac, [sayim('k-banyo', 1, KAPAK), sayim('k-torun2', 1, torunKapagi)], 'tr')[0]?.turler[0]).toMatchObject({ foto: KAPAK })
+    })
+
+    it('aynı kategori iki kez gelirse ilk kayıt (sayısı ve kapağı) geçerlidir', () => {
+      const [grup] = menuGruplari([KONUT], [sayim('k-somine', 1), sayim('k-banyo', 203, null), sayim('k-banyo', 500, KAPAK)], 'tr')
+      expect(grup?.turler[0]).toMatchObject({ model: 203, foto: BANYO.gorsel_yol })
+      const gorselsiz = kategori({ ...KONUT, cocuklar: [kategori({ ...BANYO, gorsel_yol: null })] })
+      expect(menuGruplari([gorselsiz], [sayim('k-banyo', 203), sayim('k-banyo', 500, KAPAK)], 'tr')[0]?.turler[0]).not.toHaveProperty('foto')
+    })
   })
 
   it('ikon üretilmez (DB ikon kolonu boş, kabukta simge kimlikten eşlenir): hiçbir grupta ikon alanı yoktur', () => {

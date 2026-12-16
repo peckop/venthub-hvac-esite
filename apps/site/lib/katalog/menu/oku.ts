@@ -11,7 +11,7 @@ import { menuGruplari } from './menu'
 export interface MenuBagimliliklari {
   /** Supabase okuma ortamı (halka açık URL ve anahtar) kurulu mu? */
   ortamHazirMi(): boolean
-  /** Önbellekli kategori ağacı (`kategoriAgaciYukle`). */
+  /** Menünün kendi önbellekli kategori ağacı (`menuKategoriAgaciYukle`, `liste(menu)` etiketli; sayfaların ağacı değil). */
   kategoriAgaci(): Promise<readonly KategoriDugumu[]>
   /** Önbellekli kategori başına model sayısı (`kategoriModelSayilariYukle`). */
   modelSayilari(): Promise<readonly KatalogKategoriSayimi[]>

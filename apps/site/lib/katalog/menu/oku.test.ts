@@ -18,7 +18,7 @@ function dugum(o: Partial<KategoriDugumu>): KategoriDugumu {
 }
 
 const AGAC = [dugum({ id: 'k-jet', kod: 'jet-fans', slug_tr: 'jet-fanlar', slug_en: 'jet-fans', ad_tr: 'Jet Fanlar', ad_en: 'Jet Fans' })]
-const SAYIMLAR: KatalogKategoriSayimi[] = [{ kategori_id: 'k-jet', model_sayisi: 37 }]
+const SAYIMLAR: KatalogKategoriSayimi[] = [{ kategori_id: 'k-jet', model_sayisi: 37, kapak_gorsel_yol: null }]
 
 function bagimliliklar(o: Partial<MenuBagimliliklari> = {}) {
   const uyar = vi.fn<(mesaj: string) => void>()

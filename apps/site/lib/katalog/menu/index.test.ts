@@ -2,11 +2,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * URN-213: `menuGruplariYukle`nin gerçek bağlaması. Sahte olan yalnız katalog yükleyicileri (DB); kurucu, rota tablosu ve ortam
- * doğrulaması (`ortamiOku`) GERÇEKTİR. Mantığın ayrıntısı `oku.test.ts`'tedir.
+ * URN-213: `menuGruplariYukle`nin gerçek bağlaması. Sahte olan yalnız katalog yükleyicileri (DB) ve ortam denetimi; kurucu ve rota tablosu
+ * GERÇEKTİR. Mantığın ayrıntısı `oku.test.ts`'tedir. Sahte olmayan uçtan uca davranış (gerçek yükleyiciler, gerçek ortam denetimi, ağ
+ * kopuk) `index.ag.test.ts`'tedir.
+ *
+ * Ortam denetimi `katalog/sayfa/yukleyiciler.ts`'ten gelir (kategori sayfalarının kullandığı AYNI yol): menünün kendi kopyası yoktur.
+ * Bu dosya o modülü sahteler ve menünün onu çağırdığını ölçer; menü kendi `ortamiOku` kopyasına dönerse sahte hiç çağrılmaz ve kırmızı olur.
  */
-const sahte = vi.hoisted(() => ({ kategoriAgaciYukle: vi.fn(), kategoriModelSayilariYukle: vi.fn() }))
-vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
+const sahte = vi.hoisted(() => ({
+  menuKategoriAgaciYukle: vi.fn(),
+  kategoriModelSayilariYukle: vi.fn(),
+  kategoriAgaciYukle: vi.fn(),
+  okumaOrtamiHazirMi: vi.fn(),
+}))
+vi.mock('@/lib/services/katalog/yukleyici', () => ({
+  menuKategoriAgaciYukle: sahte.menuKategoriAgaciYukle,
+  kategoriModelSayilariYukle: sahte.kategoriModelSayilariYukle,
+  kategoriAgaciYukle: sahte.kategoriAgaciYukle,
+}))
+vi.mock('@/lib/katalog/sayfa/yukleyiciler', () => ({ okumaOrtamiHazirMi: sahte.okumaOrtamiHazirMi }))
 
 import { menuGruplariYukle } from './index'
 
@@ -22,40 +36,46 @@ const AGAC = [
     ],
   },
 ]
-const SAYIMLAR = [{ kategori_id: 'k-banyo', model_sayisi: 203 }]
+const SAYIMLAR = [{ kategori_id: 'k-banyo', model_sayisi: 203, kapak_gorsel_yol: 'https://medya.venthub.com.tr/seri/banyo.webp' }]
 
 let uyari: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://ornek.supabase.co')
-  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'sb_publishable_ornek')
-  sahte.kategoriAgaciYukle.mockResolvedValue(AGAC)
+  sahte.okumaOrtamiHazirMi.mockReturnValue(true)
+  sahte.menuKategoriAgaciYukle.mockResolvedValue(AGAC)
   sahte.kategoriModelSayilariYukle.mockResolvedValue(SAYIMLAR)
   uyari = vi.spyOn(process, 'emitWarning').mockImplementation(() => undefined)
 })
 afterEach(() => {
-  vi.unstubAllEnvs()
   uyari.mockRestore()
 })
 
 describe('menuGruplariYukle', () => {
-  it('önbellekli kategori ağacı ve model sayımı yükleyicilerinden menüyü kurar (iki dil)', async () => {
+  it('menünün KENDİ önbellekli kategori ağacı ve model sayımı yükleyicilerinden menüyü kurar (iki dil); tür fotoğrafı serinin kapağına düşer', async () => {
     expect(await menuGruplariYukle('tr')).toEqual([
       {
         id: 'konut',
         ad: 'Konut Havalandırma Ürünleri',
         model: 203,
         href: '/tr/urunler/konut-havalandirma-urunleri',
-        turler: [{ id: 'bathroom-toilet-fans', ad: 'Banyo Fanları', model: 203, href: '/tr/urunler/banyo-fanlari' }],
+        turler: [
+          { id: 'bathroom-toilet-fans', ad: 'Banyo Fanları', model: 203, href: '/tr/urunler/banyo-fanlari', foto: 'https://medya.venthub.com.tr/seri/banyo.webp' },
+        ],
       },
     ])
     expect(await menuGruplariYukle('en')).toMatchObject([{ ad: 'Residential Ventilation Products', turler: [{ href: '/en/products/bathroom-fans' }] }])
     expect(uyari).not.toHaveBeenCalled()
   })
 
+  it('sayfaların kategori ağacı yükleyicisini (liste(kategori) etiketli) KULLANMAZ: menü kendi etiketli okumasını kullanır', async () => {
+    await menuGruplariYukle('tr')
+    expect(sahte.menuKategoriAgaciYukle).toHaveBeenCalledTimes(1)
+    expect(sahte.kategoriAgaciYukle).not.toHaveBeenCalled()
+  })
+
   it('katalog okuması düşerse FIRLATMAZ: boş liste ve derleme çıktısına uyarı (kabuk her sayfada çizilir, menü düz bağlantıya düşer)', async () => {
-    sahte.kategoriAgaciYukle.mockRejectedValue(new Error('katalog okuma hatası (katalog_kategori): TypeError: fetch failed'))
+    sahte.menuKategoriAgaciYukle.mockRejectedValue(new Error('katalog okuma hatası (katalog_kategori): TypeError: fetch failed'))
     await expect(menuGruplariYukle('tr')).resolves.toEqual([])
     expect(uyari).toHaveBeenCalledTimes(1)
     expect(String(uyari.mock.calls[0]?.[0])).toContain('fetch failed')
@@ -66,13 +86,12 @@ describe('menuGruplariYukle', () => {
     await expect(menuGruplariYukle('en')).resolves.toEqual([])
   })
 
-  it('Supabase ortam değişkenleri yoksa ya da gizli anahtar taşıyorsa yükleyiciler çağrılmaz, boş liste döner', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')
+  it('okuma ortamı kurulu değilse (sayfaların kullandığı AYNI denetim) yükleyiciler çağrılmaz, boş liste döner ve uyarı yazılır', async () => {
+    sahte.okumaOrtamiHazirMi.mockReturnValue(false)
     await expect(menuGruplariYukle('tr')).resolves.toEqual([])
-    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://ornek.supabase.co')
-    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'sb_secret_yanlis')
-    await expect(menuGruplariYukle('tr')).resolves.toEqual([])
-    expect(sahte.kategoriAgaciYukle).not.toHaveBeenCalled()
+    await expect(menuGruplariYukle('en')).resolves.toEqual([])
+    expect(sahte.okumaOrtamiHazirMi).toHaveBeenCalledTimes(2)
+    expect(sahte.menuKategoriAgaciYukle).not.toHaveBeenCalled()
     expect(sahte.kategoriModelSayilariYukle).not.toHaveBeenCalled()
     expect(uyari).toHaveBeenCalledTimes(2)
   })

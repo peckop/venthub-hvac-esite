@@ -41,8 +41,9 @@ export const LISTE_YUKLEYICILERI: ListeYukleyicileri = {
 /**
  * Supabase okuma ortamı kurulu mu? `process.env.NEXT_PUBLIC_*` burada DOĞRUDAN yazılır (Next bunları derlemede yalnız bu
  * biçimde satır içine alır; bkz. `lib/supabase/ortam.ts`). Doğrulama okuma fabrikasıyla aynı kuraldır (`ortamiOku`).
+ * TEK kopya: kategori sayfaları (`KATALOG_HAZIRLIGI`) ve mega menü (`lib/katalog/menu`, URN-213) aynı işlevi kullanır; ikisinin ortam kuralı ayrışamaz.
  */
-function okumaOrtamiHazirMi(): boolean {
+export function okumaOrtamiHazirMi(): boolean {
   try {
     ortamiOku({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, anahtar: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY })
     return true

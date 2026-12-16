@@ -175,8 +175,8 @@ describe('kategoriModelSayilari', () => {
   it('kategori başına yayındaki serilerin yayındaki model sayısını verir; aynı kategorinin serileri toplanır', async () => {
     const { istemci } = sahteVeritabani({ tablolar })
     expect(await kategoriModelSayilari(istemci)).toEqual([
-      { kategori_id: 'k-banyo', model_sayisi: 1 },
-      { kategori_id: 'k-kanal', model_sayisi: 5 },
+      { kategori_id: 'k-banyo', model_sayisi: 1, kapak_gorsel_yol: null },
+      { kategori_id: 'k-kanal', model_sayisi: 5, kapak_gorsel_yol: null },
     ])
   })
 
@@ -194,7 +194,7 @@ describe('kategoriModelSayilari', () => {
 
   it('aynı seri iki kez gelse bile bir kez sayılır (sayfa kayması, tekrar eden satır)', async () => {
     const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: [A, A, B], katalog_model: MODELLER } })
-    expect(await kategoriModelSayilari(istemci)).toEqual([{ kategori_id: 'k-kanal', model_sayisi: 5 }])
+    expect(await kategoriModelSayilari(istemci)).toEqual([{ kategori_id: 'k-kanal', model_sayisi: 5, kapak_gorsel_yol: null }])
   })
 
   it('veri boşken boş liste verir (hata değil)', async () => {
@@ -208,7 +208,7 @@ describe('kategoriModelSayilari', () => {
     const { istemci, cagrilar } = sahteVeritabani({ tablolar })
     await kategoriModelSayilari(istemci)
     expect(cagrilar).toHaveLength(1)
-    expect(cagrilar[0]).toMatchObject({ tablo: 'katalog_aile', secim: 'id,kategori_id,katalog_model(id)', tekil: false, gomulu: ['katalog_model'] })
+    expect(cagrilar[0]).toMatchObject({ tablo: 'katalog_aile', secim: 'id,kategori_id,kapak_gorsel_yol,katalog_model(id)', tekil: false, gomulu: ['katalog_model'] })
     expect(cagrilar[0]?.suzgecler).toEqual([
       { tur: 'eq', kolon: 'durum', deger: 'yayinda' },
       { tur: 'eq', kolon: 'katalog_model.durum', deger: 'yayinda' },
@@ -222,8 +222,8 @@ describe('kategoriModelSayilari', () => {
     const modeller = seriler.map((s, i) => model({ id: `m-${i}`, aile_id: s['id'] }))
     const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_aile: seriler, katalog_model: modeller } })
     expect(await kategoriModelSayilari(istemci)).toEqual([
-      { kategori_id: 'k-cift', model_sayisi: 653 },
-      { kategori_id: 'k-tek', model_sayisi: 653 },
+      { kategori_id: 'k-cift', model_sayisi: 653, kapak_gorsel_yol: null },
+      { kategori_id: 'k-tek', model_sayisi: 653, kapak_gorsel_yol: null },
     ])
     expect(cagrilar.map((c) => c.aralik)).toEqual([
       { bas: 0, son: 499 },
@@ -232,12 +232,59 @@ describe('kategoriModelSayilari', () => {
     ])
   })
 
-  it('iç kolonlar sızmaz: sonuç yalnız kategori kimliği ve sayıdır; seçim iç kolon taşımaz', async () => {
+  it('iç kolonlar sızmaz: sonuç yalnız kategori kimliği, sayı ve seri kapağıdır; seçim iç kolon taşımaz', async () => {
     const { istemci, cagrilar } = sahteVeritabani({ tablolar })
     for (const s of await kategoriModelSayilari(istemci)) {
-      expect(Object.keys(s).sort()).toEqual(['kategori_id', 'model_sayisi'])
+      expect(Object.keys(s).sort()).toEqual(['kapak_gorsel_yol', 'kategori_id', 'model_sayisi'])
     }
     expect(cagrilar[0]?.secim).not.toMatch(/tenant_id|kaynak|created_at|updated_at/)
+  })
+
+  describe('seri kapağı (kategorinin menü fotoğrafı için yedek, aynı sorgudan)', () => {
+    const KAPAK_A = 'https://medya.venthub.com.tr/a.jpg'
+    const KAPAK_B = 'https://medya.venthub.com.tr/b.jpg'
+    const kapakli = (o: SatirVerisi): SatirVerisi => satir({ kategori_id: 'k-kanal', ...o })
+    const kapagi = async (aileler: SatirVerisi[], kategori = 'k-kanal'): Promise<string | null | undefined> => {
+      const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: aileler, katalog_model: MODELLER } })
+      return (await kategoriModelSayilari(istemci)).find((s) => s.kategori_id === kategori)?.kapak_gorsel_yol
+    }
+
+    it('kategorinin serileri arasında id sırasıyla İLK dolu kapak seçilir (okuma sırası değil, id sırası)', async () => {
+      expect(await kapagi([kapakli({ id: 'a-b', kod: 'b', kapak_gorsel_yol: KAPAK_B }), kapakli({ id: 'a-a', kod: 'a', kapak_gorsel_yol: KAPAK_A })])).toBe(KAPAK_A)
+      // a-a kapağı boşsa sıradaki dolu olan (a-b) alınır.
+      expect(await kapagi([kapakli({ id: 'a-a', kod: 'a', kapak_gorsel_yol: null }), kapakli({ id: 'a-b', kod: 'b', kapak_gorsel_yol: KAPAK_B })])).toBe(KAPAK_B)
+    })
+
+    it('hiçbir serinin kapağı yoksa null; boşluktan ibaret kapak da boştur', async () => {
+      expect(await kapagi([kapakli({ id: 'a-a', kod: 'a' }), kapakli({ id: 'a-b', kod: 'b' })])).toBeNull()
+      expect(await kapagi([kapakli({ id: 'a-a', kod: 'a', kapak_gorsel_yol: '   ' }), kapakli({ id: 'a-b', kod: 'b', kapak_gorsel_yol: KAPAK_B })])).toBe(KAPAK_B)
+    })
+
+    it('kapak yalnız YAYINDAKİ ve yayında modeli olan serinin kapağıdır: taslak/arşiv seri ve modeli kalmayan seri kapak vermez', async () => {
+      // a-taslak ve a-arsiv MODELLER'de yayında modele sahip ama seri yayında değil; a-bos serinin modeli yok.
+      const aileler = [
+        kapakli({ id: 'a-arsiv', kod: 'arsiv', durum: 'arsiv', kapak_gorsel_yol: 'https://medya.venthub.com.tr/arsiv.jpg' }),
+        kapakli({ id: 'a-bos', kod: 'bos', kapak_gorsel_yol: 'https://medya.venthub.com.tr/bos.jpg' }),
+        kapakli({ id: 'a-taslak', kod: 'taslak', durum: 'taslak', kapak_gorsel_yol: 'https://medya.venthub.com.tr/taslak.jpg' }),
+        kapakli({ id: 'a-z', kod: 'z', kapak_gorsel_yol: KAPAK_B }),
+      ]
+      const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: aileler, katalog_model: [...MODELLER, model({ id: 'mz', aile_id: 'a-z' })] } })
+      expect((await kategoriModelSayilari(istemci)).find((s) => s.kategori_id === 'k-kanal')?.kapak_gorsel_yol).toBe(KAPAK_B)
+    })
+
+    it('kapak kategoriye aittir: başka kategorinin serisinin kapağı karışmaz', async () => {
+      const aileler = [kapakli({ id: 'a-a', kod: 'a', kapak_gorsel_yol: KAPAK_A }), satir({ id: 'a-banyo', kod: 'banyo', kategori_id: 'k-banyo' })]
+      expect(await kapagi(aileler, 'k-kanal')).toBe(KAPAK_A)
+      expect(await kapagi(aileler, 'k-banyo')).toBeNull()
+    })
+
+    it('kapak yeni sorgu açmaz: aynı tek sorgu ve seçimde kapak kolonu vardır, sızan iç kolon yoktur', async () => {
+      const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_aile: [kapakli({ id: 'a-a', kod: 'a', kapak_gorsel_yol: KAPAK_A })], katalog_model: MODELLER } })
+      await kategoriModelSayilari(istemci)
+      expect(cagrilar).toHaveLength(1)
+      expect(cagrilar[0]?.secim).toContain('kapak_gorsel_yol')
+      expect(cagrilar[0]?.secim).not.toMatch(/tenant_id|kaynak|created_at|updated_at/)
+    })
   })
 
   it('veritabanı hatası yutulmaz: boş listeye çevrilmez, KatalogOkumaHatasi olarak yükselir', async () => {

@@ -59,7 +59,8 @@ type FkAlani = Extract<EtiketAlani, 'fiyat' | 'stok' | 'gorsel' | 'kademe' | 'ss
 type GenisAlani = Extract<EtiketAlani, 'fiyat' | 'ozellik' | 'yasal' | 'vitrin-ayari' | 'satis-kipi' | 'sitemap'>
 
 interface SayfaTanimi {
-  tur: ListeTuru
+  /** Sayfa sahibi satırın rota türü (`menu` bir sayfa değildir, URN-213: yalnız `listeler`de görünür). */
+  tur: Exclude<ListeTuru, 'menu'>
   /** Payload'da kayıt kimliğini taşıyan alan (model için SKU). */
   kimlikAlani: string
   /** Dil -> slug (ya da tam adres) alanının adı. Değer boş/null ise o dilde sayfa çizilmez. */
