@@ -238,6 +238,11 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/kartsiz-emir-uyarisi.cjs\""
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/unopim-yazim-onayi-kapisi.cjs\"",
+            "timeout": 10
           }
         ]
       },
