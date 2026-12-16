@@ -12,8 +12,10 @@ import type { Database } from '@db/database.types'
  * Neden bellek içi motor: testler "hangi zincir çağrıldı"yı değil "hangi satırlar döndü"yü sınar (durum tabanlı).
  * Sahte, PostgREST'in davranışını bilerek taklit eder:
  *  - `eq`, `in`, `order`, `range`, `maybeSingle` gerçekten çalışır; satırlar yalnız seçilen kolonlarla döner.
- *  - Gömülü sayım (URN-213): `ilişki(count)` ebeveyn satırına `[{ count }]` ekler; `.eq('ilişki.kolon', x)` yalnız çocuk satırları
- *    süzer, ebeveyn elenmez (PostgREST). Yalnız `GOMULU_ILISKILER`'deki ilişkiler bilinir; ötesi PGRST200.
+ *  - Gömülü okuma (URN-213): `ilişki(id)` ebeveyn satırına çocukların `[{ id }]` listesini ekler; `.eq('ilişki.kolon', x)` yalnız çocuk
+ *    satırları süzer, ebeveyn elenmez (PostgREST). Yalnız `GOMULU_ILISKILER`'deki ilişkiler bilinir; ötesi PGRST200. Gömülü SAYIM
+ *    `ilişki(count)` 42501 verir: canlıda (16 Aralık, anon anahtar) tablo düzeyi SELECT ister, anon'un katalog_model'de yalnız kolon
+ *    düzeyi izni var (M2 §11); sayım dizi uzunluğuyla yapılır.
  *  - Tek istek en çok `POSTGREST_AZAMI_SATIR` (1000) satır döndürür ve fazlasını SESSİZCE keser (`db-max-rows`); 1000'den büyük tabloyu
  *    aralıksız okuyan servis testte eksik veri görür.
  *  - Kolon düzeyi GRANT (M2 §11): `select('*')`, `kaynak` ve `*_kaynak` kolonları ile tabloya özel iç kolonlar
@@ -37,7 +39,7 @@ export interface CagriKaydi {
   suzgecler: Array<{ tur: 'eq' | 'in'; kolon: string; deger: unknown }>
   siralar: Array<{ kolon: string; artan: boolean }>
   tekil: boolean
-  /** Aynı istekte gömülü (`ilişki(count)`) okunan tablolar (URN-213). Yalnız gömülü seçim varsa vardır; tablo başına ayrı `from` yoktur. */
+  /** Aynı istekte gömülü (`ilişki(id)`) okunan tablolar (URN-213). Yalnız gömülü seçim varsa vardır; tablo başına ayrı `from` yoktur. */
   gomulu?: string[]
   /** `range(bas, son)` aralığı (PostgREST `Range` başlığı). Yalnız aralık verildiyse vardır. */
   aralik?: { bas: number; son: number }
@@ -49,7 +51,7 @@ export interface CagriKaydi {
  */
 export const POSTGREST_AZAMI_SATIR = 1000
 
-/** Sahtenin bildiği gömülü ilişkiler (`<ebeveyn tablo>.<ilişki adı>` -> çocuk tablo ve çocuktaki FK). Yalnız `ilişki(count)` desteklenir. */
+/** Sahtenin bildiği gömülü ilişkiler (`<ebeveyn tablo>.<ilişki adı>` -> çocuk tablo ve çocuktaki FK). Yalnız `ilişki(id)` ve `ilişki(count)` ayrıştırılır; sayım reddedilir. */
 const GOMULU_ILISKILER: Readonly<Record<string, { tablo: string; fk: string }>> = {
   'katalog_aile.katalog_model': { tablo: 'katalog_model', fk: 'aile_id' },
 }
@@ -73,7 +75,7 @@ function secimParcala(secim: string): string[] {
   return parcalar
 }
 
-const GOMULU_SAYIM = /^([a-z_]+)\(count\)$/
+const GOMULU_PARCA = /^([a-z_]+)\((id|count)\)$/
 
 /** Bir RPC çağrısı: ad ve gönderilen argüman nesnesi (URN-188 D4). */
 export interface RpcKaydi {
@@ -327,7 +329,8 @@ class SahteSorgu implements PromiseLike<Sonuc> {
       return { data: null, error: { message: 'permission denied for table (kolon düzeyi SELECT)', code: '42501' } }
     }
     const parcalar = secimParcala(secim)
-    // Gömülü parçalar (`ilişki(count)`): yalnız sahtenin bildiği ilişkiler ve yalnız sayım; ötesi PostgREST'in "ilişki bulunamadı" hatasıdır.
+    // Gömülü parçalar (`ilişki(id)`): yalnız sahtenin bildiği ilişkiler ve yalnız kimlik; ötesi PostgREST'in "ilişki bulunamadı" hatasıdır.
+    // `ilişki(count)` ilişki bilinse de 42501 verir (canlı ölçüm: anon'da çocuk tablonun tablo düzeyi SELECT izni yok).
     const gomulular: Array<{ ad: string; tablo: string; fk: string }> = []
     const kolonlar: string[] = []
     for (const parca of parcalar) {
@@ -335,10 +338,14 @@ class SahteSorgu implements PromiseLike<Sonuc> {
         kolonlar.push(parca)
         continue
       }
-      const ad = GOMULU_SAYIM.exec(parca)?.[1]
+      const eslesme = GOMULU_PARCA.exec(parca)
+      const ad = eslesme?.[1]
       const iliski = ad === undefined ? undefined : GOMULU_ILISKILER[`${tablo}.${ad}`]
       if (ad === undefined || iliski === undefined) {
         return { data: null, error: { message: `Could not find a relationship for '${parca}' in the schema cache`, code: 'PGRST200' } }
+      }
+      if (eslesme?.[2] === 'count') {
+        return { data: null, error: { message: `permission denied for table ${iliski.tablo}`, code: '42501' } }
       }
       gomulular.push({ ad, ...iliski })
     }
@@ -359,8 +366,8 @@ class SahteSorgu implements PromiseLike<Sonuc> {
       ...Object.fromEntries(
         gomulular.map((g) => {
           const eleyiciler = this.gomuluEleyiciler.get(g.ad) ?? []
-          const sayi = (this.tumTablolar[g.tablo] ?? []).filter((cocuk) => cocuk[g.fk] === satir.id && eleyiciler.every((eleyici) => eleyici(cocuk))).length
-          return [g.ad, [{ count: sayi }]]
+          const cocuklar = (this.tumTablolar[g.tablo] ?? []).filter((cocuk) => cocuk[g.fk] === satir.id && eleyiciler.every((eleyici) => eleyici(cocuk)))
+          return [g.ad, cocuklar.map((cocuk) => ({ id: cocuk.id ?? null }))]
         }),
       ),
     }))

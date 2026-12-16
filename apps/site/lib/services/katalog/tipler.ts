@@ -87,11 +87,13 @@ export const AILE_KOLONLARI = [
 ] as const satisfies Kolonlar<'katalog_aile'>
 
 /**
- * Kategori başına model sayımı (URN-213, mega menü): seri başına kategori kimliği ve GÖMÜLÜ yayındaki model sayısı. `katalog_model(count)`
- * PostgREST'in gömülü sayımıdır (`[{ count }]`); iç kolon ve model satırı taşımaz. Diğer listelerden farkı: `satisfies Kolonlar` yok
- * (gömülü parça bir kolon adı değildir), sonuç tipi `secim()` dizgisinden türer.
+ * Kategori başına model sayımı (URN-213, mega menü): seri başına kategori kimliği ve GÖMÜLÜ yayındaki modellerin kimlikleri. Sayıyı dizi
+ * uzunluğu verir (`katalog_model(id)` -> `{ id }[]`). Gömülü `katalog_model(count)` KULLANILAMAZ: canlıda (16 Aralık, anon anahtar) 401 ve
+ * 42501 "permission denied for table katalog_model" verdi; anon'un katalog_model'de yalnız kolon düzeyi SELECT izni var (M2 §11), sayım
+ * toplamı tablo düzeyi izin ister. `katalog_model(id)` aynı sorguda 200 verdi (102 seri, 1297 model). Bekçi: `guvenlik.test.ts`.
+ * Diğer listelerden farkı: `satisfies Kolonlar` yok (gömülü parça bir kolon adı değildir), sonuç tipi `secim()` dizgisinden türer.
  */
-export const AILE_SAYIM_KOLONLARI = ['id', 'kategori_id', 'katalog_model(count)'] as const
+export const AILE_SAYIM_KOLONLARI = ['id', 'kategori_id', 'katalog_model(id)'] as const
 
 /** `kategoriModelSayilari` çıktısı: kategorinin KENDİ serilerindeki yayındaki model sayısı (alt kategoriler toplanmamıştır, kurucu toplar). */
 export interface KatalogKategoriSayimi {

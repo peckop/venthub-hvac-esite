@@ -148,7 +148,10 @@ describe('sahteVeritabani', () => {
     expect(() => tanimsiz.rpc('vitrin_fiyat', {})).toThrow(/yanıtı tanımlı değil/)
   })
 
-  // URN-213: kategori başına model sayımı PostgREST'in gömülü sayımıyla (`katalog_aile` + `katalog_model(count)`) tek istekte yapılır.
+  // URN-213: kategori başına model sayımı, gömülü okumayla (`katalog_aile` + `katalog_model(id)`) tek istekte yapılır; sayıyı dizi uzunluğu verir.
+  // GÖMÜLÜ `(count)` KULLANILAMAZ: canlı PostgREST'te (16 Aralık, anon anahtar) `katalog_aile?select=id,kategori_id,katalog_model(count)` 401 ve
+  // 42501 "permission denied for table katalog_model" verdi. Anon'un katalog_model üzerinde yalnız KOLON düzeyinde SELECT izni var (M2 §11);
+  // sayım toplamı tablo düzeyi izin ister. `katalog_model(id)` aynı sorguda 200 verdi (102 seri, 1297 model, 25 kategori). Sahte motor bunu taklit eder.
   describe('gömülü sayım ve aralık (URN-213)', () => {
     const AILELER = [
       { id: 'a1', kategori_id: 'k1', durum: 'yayinda' },
@@ -162,33 +165,40 @@ describe('sahteVeritabani', () => {
       { id: 'm4', aile_id: 'a2', durum: 'arsiv' },
     ]
 
-    it('ilişki(count): ebeveyn satırına [{ count }] ekler; çocuğu olmayan satır korunur ve sayısı 0 olur', async () => {
+    it('ilişki(id): ebeveyn satırına çocuk kimliklerini ekler; çocuğu olmayan satır korunur ve boş dizi alır', async () => {
       const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: AILELER, katalog_model: MODELLER } })
-      const yanit = await istemci.from('katalog_aile').select('id,katalog_model(count)').order('id')
+      const yanit = await istemci.from('katalog_aile').select('id,katalog_model(id)').order('id')
       expect(yanit.error).toBeNull()
       expect(yanit.data).toEqual([
-        { id: 'a1', katalog_model: [{ count: 3 }] },
-        { id: 'a2', katalog_model: [{ count: 1 }] },
-        { id: 'a3', katalog_model: [{ count: 0 }] },
+        { id: 'a1', katalog_model: [{ id: 'm1' }, { id: 'm2' }, { id: 'm3' }] },
+        { id: 'a2', katalog_model: [{ id: 'm4' }] },
+        { id: 'a3', katalog_model: [] },
       ])
+    })
+
+    it('REGRESYON (canlı ölçüm 16 Aralık): gömülü ilişki(count) tablo düzeyi izin ister, anon için 42501 verir; sahte de reddeder', async () => {
+      const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: AILELER, katalog_model: MODELLER } })
+      const yanit = await istemci.from('katalog_aile').select('id,katalog_model(count)').order('id')
+      expect(yanit.data).toBeNull()
+      expect(yanit.error).toEqual({ message: 'permission denied for table katalog_model', code: '42501' })
     })
 
     it("gömülü süzgeç ('ilişki.kolon') yalnız çocuk satırlara uygulanır, ebeveyn satırı elenmez", async () => {
       const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_aile: AILELER, katalog_model: MODELLER } })
-      const yanit = await istemci.from('katalog_aile').select('id,katalog_model(count)').eq('durum', 'yayinda').eq('katalog_model.durum', 'yayinda').order('id')
+      const yanit = await istemci.from('katalog_aile').select('id,katalog_model(id)').eq('durum', 'yayinda').eq('katalog_model.durum', 'yayinda').order('id')
       expect(yanit.data).toEqual([
-        { id: 'a1', katalog_model: [{ count: 2 }] },
-        { id: 'a2', katalog_model: [{ count: 0 }] },
-        { id: 'a3', katalog_model: [{ count: 0 }] },
+        { id: 'a1', katalog_model: [{ id: 'm1' }, { id: 'm2' }] },
+        { id: 'a2', katalog_model: [] },
+        { id: 'a3', katalog_model: [] },
       ])
       // Çağrı kaydı: gömülü süzgeç adıyla yazılır; gömülü tablo aynı istekte okunmuş sayılır.
       expect(cagrilar[0]?.suzgecler).toContainEqual({ tur: 'eq', kolon: 'katalog_model.durum', deger: 'yayinda' })
       expect(cagrilar[0]?.gomulu).toEqual(['katalog_model'])
     })
 
-    it('sahtenin bilmediği gömülü ilişki PGRST200 verir (sessizce boş sayım dönmez)', async () => {
+    it('sahtenin bilmediği gömülü ilişki PGRST200 verir (sessizce boş dizi dönmez)', async () => {
       const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: AILELER } })
-      expect((await istemci.from('katalog_aile').select('id,katalog_marka(count)')).error?.code).toBe('PGRST200')
+      expect((await istemci.from('katalog_aile').select('id,katalog_marka(id)')).error?.code).toBe('PGRST200')
     })
 
     it('range(bas, son): sıralı sonuçtan kapalı aralığı verir ve çağrı kaydı aralığı tutar', async () => {

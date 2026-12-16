@@ -153,6 +153,22 @@ describe('katalog servis kaynakları', () => {
     }
   })
 
+  // URN-213: gömülü SAYIM (`ilişki(count)`) anon için tablo düzeyi SELECT ister. Canlı ölçüm (16 Aralık, anon anahtar):
+  // `katalog_aile?select=id,kategori_id,katalog_model(count)` -> 401, 42501 "permission denied for table katalog_model" (M2 §11: anon'un katalog_model
+  // üzerinde yalnız kolon düzeyi SELECT izni var). Aynı sorgu `katalog_model(id)` ile 200 verdi. Sayım dizi uzunluğuyla yapılır; `(count)` yazılamaz.
+  const GOMULU_SAYIM = /\(\s*count\s*\)/
+
+  it('gömülü sayım (count) hiçbir üretim dosyasında dizgi olarak geçmez (canlıda 42501: anon için tablo düzeyi izin yok)', () => {
+    for (const { ad, kod } of KAYNAKLAR) expect(kod, `${ad}: gömülü (count)`).not.toMatch(GOMULU_SAYIM)
+  })
+
+  it('gömülü sayım bekçisi (count) yakalar, gömülü kimlik seçimini yakalamaz (sabotaj örnekleri)', () => {
+    expect("['id', 'kategori_id', 'katalog_model(count)']").toMatch(GOMULU_SAYIM)
+    expect(".select('id,katalog_model( count )')").toMatch(GOMULU_SAYIM)
+    expect("['id', 'kategori_id', 'katalog_model(id)']").not.toMatch(GOMULU_SAYIM)
+    expect('Object.keys(x).length > 0').not.toMatch(GOMULU_SAYIM)
+  })
+
   it('iç kolon dizgi bekçisi sızıntıyı yakalar, izin listesini yakalamaz (sabotaj örnekleri)', () => {
     const desen = (kolon: string): RegExp => new RegExp(`['"\`][^'"\`\\n]*\\b${kolon}\\b[^'"\`\\n]*['"\`]`)
     expect(".select('id,satis_kipi')").toMatch(desen('satis_kipi'))

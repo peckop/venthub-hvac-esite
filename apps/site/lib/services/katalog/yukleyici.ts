@@ -195,7 +195,7 @@ export const kategoriSerileriYukle = cache(async (kategoriId: string) =>
 )
 
 /**
- * Kategori başına yayındaki model sayısı (URN-213, mega menü): tek sorguda seri (`katalog_aile`) ve gömülü model sayımı (`katalog_model(count)`).
+ * Kategori başına yayındaki model sayısı (URN-213, mega menü): tek sorguda seri (`katalog_aile`) ve gömülü model kimlikleri (`katalog_model(id)`, sayıyı dizi uzunluğu verir).
  * İki tablonun olayı da bu okumayı düşürmelidir: seri eklenir, kalkar ya da kategorisi değişirse `liste(aile)`, model yayınlanır ya da kalkarsa
  * `liste(urun)` (webhook eşlemesi, `esleme.ts`). Dil bağımsızdır (sayılar dile göre değişmez): iki dilin etiketini birlikte taşır. Kategori ağacı
  * (ad, adres, sıra) ayrı okumadır (`kategoriAgaciYukle`, `liste(kategori)`); menüyü ikisinden kuran `lib/katalog/menu`dur.

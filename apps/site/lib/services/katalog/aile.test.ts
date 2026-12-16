@@ -145,7 +145,7 @@ describe('kategoriSerileri', () => {
 })
 
 /**
- * URN-213: mega menü sayıları. `katalog_aile` + gömülü `katalog_model(count)` TEK sorguda gelir (satır satır model çekilmez: katalog_model
+ * URN-213: mega menü sayıları. `katalog_aile` + gömülü `katalog_model(id)` TEK sorguda gelir, sayıyı dizi uzunluğu verir (gömülü `(count)` canlıda 42501: anon'da tablo düzeyi SELECT yok) (satır satır model çekilmez: katalog_model
  * 1306 satır, PostgREST tek istekte 1000'de keser; sahte motor da keser). Sahte veritabanı taslak ve arşivi tabloda TUTAR; servis kendi
  * `durum` süzgecini (ebeveyn ve gömülü) koymazsa bu testler kırmızı olur.
  */
@@ -208,7 +208,7 @@ describe('kategoriModelSayilari', () => {
     const { istemci, cagrilar } = sahteVeritabani({ tablolar })
     await kategoriModelSayilari(istemci)
     expect(cagrilar).toHaveLength(1)
-    expect(cagrilar[0]).toMatchObject({ tablo: 'katalog_aile', secim: 'id,kategori_id,katalog_model(count)', tekil: false, gomulu: ['katalog_model'] })
+    expect(cagrilar[0]).toMatchObject({ tablo: 'katalog_aile', secim: 'id,kategori_id,katalog_model(id)', tekil: false, gomulu: ['katalog_model'] })
     expect(cagrilar[0]?.suzgecler).toEqual([
       { tur: 'eq', kolon: 'durum', deger: 'yayinda' },
       { tur: 'eq', kolon: 'katalog_model.durum', deger: 'yayinda' },

@@ -41,9 +41,12 @@ export async function kategoriSerileri(supabase: SupabaseClient<Database>, kateg
  * yazılır: bir seri tek kategoridedir, bu yüzden bir kategori ağacı toplanırken (kök = kendi serileri + alt kategorileri) aynı seri iki
  * kez sayılamaz; ikinci yerleşimler (kategori bağlantıları) sayıma girmez.
  *
- * TEK SORGU, GÖMÜLÜ SAYIM: `katalog_aile` satırlarında `katalog_model(count)` (PostgREST gömülü sayımı). Modelleri satır satır çekmek
- * 1306 satırı bulur ve tek istekte 1000'de keser; seriler 105'tir. Hem seri hem model YAYINDA olmalıdır: ebeveyn süzgeci seriyi,
- * `katalog_model.durum` gömülü süzgeci modeli eler (ebeveyn satırı korunur, modeli kalmayan seri sayı 0 olarak gelir). Sayfalama
+ * TEK SORGU, GÖMÜLÜ KİMLİK: `katalog_aile` satırlarında `katalog_model(id)`; sayıyı dizi uzunluğu verir. Gömülü `katalog_model(count)`
+ * kullanılamaz: canlıda (16 Aralık, anon anahtar) 401 ve 42501 "permission denied for table katalog_model" verdi (anon'un katalog_model'de
+ * yalnız kolon düzeyi SELECT izni var, M2 §11; sayım toplamı tablo düzeyi izin ister). Modelleri satır satır çekmek 1306 satırı bulur ve tek
+ * istekte 1000'de keser; seriler 105'tir, gömülü kimlik listesi ise ebeveyn satır sayısını (seri) sınırlar, model sayısını değil. Hem seri
+ * hem model YAYINDA olmalıdır: ebeveyn süzgeci seriyi, `katalog_model.durum` gömülü süzgeci modeli eler (ebeveyn satırı korunur, modeli
+ * kalmayan seri boş dizi olarak gelir). Sayfalama
  * `id` sırasıyla `SAYIM_SAYFA_BOYUTU` aralıklarıdır; aynı seri iki sayfada görünürse (okuma sırasında ekleme) bir kez sayılır.
  *
  * Sonuç: modeli olan kategoriler, `kategori_id` sırasıyla (kararlı çıktı: önbellek girdisi bayt bayt aynı kalır). Veri yoksa boş liste;
@@ -66,7 +69,7 @@ export async function kategoriModelSayilari(supabase: SupabaseClient<Database>):
     for (const aile of sayfa) {
       if (gorulen.has(aile.id)) continue
       gorulen.add(aile.id)
-      const model = aile.katalog_model[0]?.count ?? 0
+      const model = aile.katalog_model.length
       if (model > 0) sayilar.set(aile.kategori_id, (sayilar.get(aile.kategori_id) ?? 0) + model)
     }
     if (sayfa.length < SAYIM_SAYFA_BOYUTU) break
