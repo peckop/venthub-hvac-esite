@@ -2708,6 +2708,64 @@ export type Database = {
           },
         ]
       }
+      katalog_tazeleme_kuyrugu: {
+        Row: {
+          deneme: number
+          durum: string
+          eski_kayit: Json | null
+          gonderilen_surum: number | null
+          gonderim_zamani: string | null
+          id: number
+          ilk_zaman: string
+          istek_id: number | null
+          kayit_id: string
+          son_hata: string | null
+          son_zaman: string
+          sonraki_deneme_zamani: string | null
+          surum: number
+          tablo: string
+          tenant_id: string
+          yeni_kayit: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          deneme?: number
+          durum?: string
+          eski_kayit?: Json | null
+          gonderilen_surum?: number | null
+          gonderim_zamani?: string | null
+          id?: never
+          ilk_zaman?: string
+          istek_id?: number | null
+          kayit_id: string
+          son_hata?: string | null
+          son_zaman?: string
+          sonraki_deneme_zamani?: string | null
+          surum?: number
+          tablo: string
+          tenant_id: string
+          yeni_kayit?: Json | null
+        }
+        Update: {
+          deneme?: number
+          durum?: string
+          eski_kayit?: Json | null
+          gonderilen_surum?: number | null
+          gonderim_zamani?: string | null
+          id?: never
+          ilk_zaman?: string
+          istek_id?: number | null
+          kayit_id?: string
+          son_hata?: string | null
+          son_zaman?: string
+          sonraki_deneme_zamani?: string | null
+          surum?: number
+          tablo?: string
+          tenant_id?: string
+          yeni_kayit?: Json | null
+        }
+        Relationships: []
+      }
       katalog_ust_aile: {
         Row: {
           ad: string
@@ -7609,6 +7667,18 @@ export type Database = {
       }
       katalog_tablo_kurali: { Args: { p_tablo: string }; Returns: Json }
       katalog_tablolar: { Args: Record<PropertyKey, never>; Returns: string[] }
+      katalog_tazeleme_bosalt: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      katalog_tazeleme_durum: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      katalog_tazeleme_yeniden_silahlandir: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       katalog_yetki_coz: {
         Args: { p_kaynak: string; p_tenant_id: string }
         Returns: string
