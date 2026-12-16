@@ -17,6 +17,9 @@ const sahte = vi.hoisted(() => ({
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
   kategoriAgaciYukle: vi.fn(),
+  kategoriSerileriYukle: vi.fn(),
+  aileModelleriYukle: vi.fn(),
+  ustAileSerileriYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 vi.mock('next/navigation', () => ({
@@ -65,6 +68,56 @@ beforeEach(() => {
     { ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', adres_tr: UYGULAMA.tr, adres_en: UYGULAMA.en },
   ])
   sahte.kategoriAgaciYukle.mockResolvedValue([])
+  sahte.kategoriSerileriYukle.mockResolvedValue([])
+  sahte.aileModelleriYukle.mockResolvedValue([])
+  sahte.ustAileSerileriYukle.mockResolvedValue([])
+})
+
+/**
+ * URN-189 D1 + D2 (OPS-754): liste içeriği. Bağlantılar GERÇEK rota tablosundan süzülür (tohumda olan adresler kullanılır);
+ * sahte olan yalnız DB satırlarıdır.
+ */
+describe('liste içeriği: kategori → alt kategoriler + seriler, seri → modeller', () => {
+  it('kategori sayfası alt kategori ve seri bağlantılarını çizer; seri listesi kategori kimliğiyle okunur', async () => {
+    sahte.kategoriYukle.mockResolvedValue({ id: 'k-konut', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products' })
+    sahte.kategoriAgaciYukle.mockResolvedValue([
+      { id: 'k-konut', ad_tr: 'Konut', ad_en: 'Residential', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', kod: 'konut', cocuklar: [
+        { id: 'k-banyo', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', slug_en: null, kod: 'banyo', cocuklar: [] },
+      ] },
+    ])
+    sahte.kategoriSerileriYukle.mockResolvedValue([
+      { id: 'a-lq', kod: 'lq', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet', kisa_ad_tr: null, kisa_ad_en: null, slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: null },
+    ])
+    render(await KatalogSayfasi(ozellik(KATEGORI.tr)))
+    expect(sahte.kategoriSerileriYukle).toHaveBeenCalledWith('k-konut')
+    expect(screen.getByRole('heading', { level: 2, name: 'Alt kategoriler' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Seriler' })).toBeTruthy()
+    const hrefler = [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href'))
+    expect(hrefler).toContain('/tr/urunler/banyo-fanlari')
+    expect(hrefler).toContain('/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari')
+    expect(document.body.textContent).toContain('Banyo Fanları')
+  })
+
+  it('seri sayfası model bağlantılarını <slug>-p-<sku> adresiyle çizer; tabloda olmayan model bağlantısız kalır', async () => {
+    sahte.aileYukle.mockResolvedValue({ id: 'a-1', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet EN' })
+    sahte.aileModelleriYukle.mockResolvedValue([
+      { sku: 'AVE-01801', ad_tr: '5 A Hız Anahtarı', ad_en: 'Speed', slug_tr: 'avens-5a-hiz-anahtari', slug_en: 'avens-5a-speed-controller' },
+      { sku: 'ZZZ-1', ad_tr: 'Tablosuz Model', ad_en: 'X', slug_tr: 'tablosuz', slug_en: 'x' },
+    ])
+    render(await KatalogSayfasi(ozellik(SERI.tr)))
+    expect(sahte.aileModelleriYukle).toHaveBeenCalledWith('a-1')
+    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '5 A Hız Anahtarı' }).getAttribute('href')).toBe('/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801')
+    expect(screen.queryByRole('link', { name: 'Tablosuz Model' })).toBeNull()
+    expect(document.body.textContent).toContain('Tablosuz Model')
+  })
+
+  it('model ve uygulama sayfası liste yükleyicilerine gitmez', async () => {
+    render(await KatalogSayfasi(ozellik(MODEL.tr)))
+    cleanup()
+    render(await KatalogSayfasi(ozellik(UYGULAMA.tr)))
+    for (const y of [sahte.kategoriSerileriYukle, sahte.aileModelleriYukle, sahte.ustAileSerileriYukle]) expect(y).not.toHaveBeenCalled()
+  })
 })
 afterEach(() => {
   cleanup()

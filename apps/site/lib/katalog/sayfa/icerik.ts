@@ -1,0 +1,129 @@
+import type { Dil } from '@/lib/dil'
+import { modelAdresParcasi } from '@/lib/katalog/model-adresi'
+import { BOLUMLER, adresCoz, type RotaTuru } from '@/lib/rota'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { sayfaYolu } from './cozum'
+
+/**
+ * Ürünler kökü, kategori ve seri sayfalarının liste içeriği (URN-189 kök + D1 + D2, OPS-754). SAF: DB satırlarını alır,
+ * görünen ad ve bağlantı üretir; sayfa bileşeni yalnız çizer.
+ *
+ * Bağlantı kuralı: adres DB slug'ından kurulur (`/<dil>/<ürünler bölümü>/<slug>`) ama YALNIZ rota tablosu o adresi aynı
+ * dilde ve beklenen türde çözüyorsa verilir. `[lang]/layout.tsx` `dynamicParams=false` olduğu için tabloda olmayan adres 404
+ * döner; tabloda olmayan kayda bağlantı vermek kullanıcıyı 404'e götürürdü. Bağlantısız kayıt yine listelenir (adı görünür).
+ *
+ * Ad kuralı (kural 7): o dilin kolonu, kırpılmış; boşsa kayıt bu dilde LİSTEYE GİRMEZ (başka dilden ödünç alınmaz).
+ */
+
+/** Ürünler kökünün bu dildeki bölüm adı mı (`urunler` / `products`)? Başka bölüm ya da dil eşleşmesi `false`. */
+export function urunlerKokuMu(dil: Dil, bolum: string): boolean {
+  return BOLUMLER.urunler[dil] === bolum
+}
+
+/** Kaydın bu dildeki adı: kolon kırpılır, boşsa `null`. */
+export function dilAdi(tr: string | null, en: string | null, dil: Dil): string | null {
+  const ad = (dil === 'tr' ? tr : en)?.trim() ?? ''
+  return ad === '' ? null : ad
+}
+
+/**
+ * Ürünler bölümündeki bir kaydın bu dildeki adresi; rota tablosu aynı dilde ve beklenen türlerden biriyle çözmüyorsa
+ * `undefined`. Boş slug `undefined`.
+ */
+export function urunlerAdresi(dil: Dil, slug: string | null, turler: readonly RotaTuru[]): string | undefined {
+  const temiz = slug?.trim() ?? ''
+  if (temiz === '') return undefined
+  const yol = sayfaYolu(dil, BOLUMLER.urunler[dil], temiz)
+  const hedef = adresCoz(yol)
+  if (hedef === null || hedef.dil !== dil || !turler.includes(hedef.tur)) return undefined
+  return yol
+}
+
+const slugKolonu = (satir: { slug_tr: string | null; slug_en: string | null }, dil: Dil): string | null =>
+  dil === 'tr' ? satir.slug_tr : satir.slug_en
+
+/** Kategori kartının alt satırı (alt kategori bağlantısı). */
+export interface AltBaglanti {
+  ad: string
+  href?: string
+}
+
+export interface KategoriKarti {
+  slug: string
+  ad: string
+  href?: string
+  altlar: AltBaglanti[]
+}
+
+/** Kategori düğümlerinden kart listesi; adı bu dilde boş düğüm (ve onun altları) girmez. Sıra ağaçtaki sıradır. */
+export function kategoriKartlari(dugumler: readonly KategoriDugumu[], dil: Dil): KategoriKarti[] {
+  const kartlar: KategoriKarti[] = []
+  for (const dugum of dugumler) {
+    const ad = dilAdi(dugum.ad_tr, dugum.ad_en, dil)
+    if (ad === null) continue
+    const altlar: AltBaglanti[] = []
+    for (const cocuk of dugum.cocuklar) {
+      const altAd = dilAdi(cocuk.ad_tr, cocuk.ad_en, dil)
+      if (altAd === null) continue
+      const href = urunlerAdresi(dil, slugKolonu(cocuk, dil), ['kategori'])
+      altlar.push(href === undefined ? { ad: altAd } : { ad: altAd, href })
+    }
+    const slug = slugKolonu(dugum, dil) ?? dugum.kod
+    const href = urunlerAdresi(dil, slugKolonu(dugum, dil), ['kategori'])
+    kartlar.push(href === undefined ? { slug, ad, altlar } : { slug, ad, href, altlar })
+  }
+  return kartlar
+}
+
+/** Ağaçta kimliği verilen düğümün çocukları; düğüm yoksa boş liste. */
+export function altKategoriler(agac: readonly KategoriDugumu[], kategoriId: string): KategoriDugumu[] {
+  for (const dugum of agac) {
+    if (dugum.id === kategoriId) return dugum.cocuklar
+    const derin = altKategoriler(dugum.cocuklar, kategoriId)
+    if (derin.length > 0) return derin
+  }
+  return []
+}
+
+export interface SeriKarti {
+  slug: string
+  ad: string
+  kisaAd?: string
+  href?: string
+}
+
+/** Seri satırlarından kart listesi; adı bu dilde boş seri girmez. Bağlantı seri ya da üst aile türüne çözülmelidir. */
+export function seriKartlari(aileler: readonly KatalogAile[], dil: Dil): SeriKarti[] {
+  const kartlar: SeriKarti[] = []
+  for (const aile of aileler) {
+    const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
+    if (ad === null) continue
+    const kart: SeriKarti = { slug: slugKolonu(aile, dil) ?? aile.kod, ad }
+    const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+    if (kisaAd !== null && kisaAd !== ad) kart.kisaAd = kisaAd
+    const href = urunlerAdresi(dil, slugKolonu(aile, dil), ['aile'])
+    if (href !== undefined) kart.href = href
+    kartlar.push(kart)
+  }
+  return kartlar
+}
+
+export interface ModelBaglantisi {
+  sku: string
+  ad: string
+  href?: string
+}
+
+/** Serinin model satırlarından bağlantı listesi (`<slug>-p-<sku>`); adı bu dilde boş model girmez. */
+export function modelBaglantilari(modeller: readonly KatalogModelOzet[], dil: Dil): ModelBaglantisi[] {
+  const liste: ModelBaglantisi[] = []
+  for (const model of modeller) {
+    const ad = dilAdi(model.ad_tr, model.ad_en, dil)
+    if (ad === null) continue
+    const slug = slugKolonu(model, dil)?.trim() ?? ''
+    const href = slug === '' ? undefined : urunlerAdresi(dil, modelAdresParcasi(slug, model.sku), ['urun'])
+    liste.push(href === undefined ? { sku: model.sku, ad } : { sku: model.sku, ad, href })
+  }
+  return liste
+}

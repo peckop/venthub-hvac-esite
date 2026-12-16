@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
-import { YAYINDA, secim, slugKolonu, tekilOku } from './sorgu'
+import { YAYINDA, listeOku, secim, slugKolonu, tekilOku } from './sorgu'
 import { AILE_KOLONLARI, type KatalogAile } from './tipler'
 
 /**
@@ -13,5 +13,19 @@ export async function aileGetir(supabase: SupabaseClient<Database>, slug: string
   return tekilOku(
     'katalog_aile',
     supabase.from('katalog_aile').select(secim(AILE_KOLONLARI)).eq(slugKolonu(dil), slug).eq('durum', YAYINDA).maybeSingle(),
+  )
+}
+
+/**
+ * Bir kategorinin yayındaki serileri (URN-189 D1): `katalog_aile.kategori_id`, yani serinin BİRİNCİL yerleşimi. İkinci
+ * yerleşimler (kategori bağlantıları) burada yoktur. `sira`, sonra `kod` (kiracıda tekil) ile dizilir. Süzgeç yalnız serinin
+ * durumuna bakar; kategorinin kendisinin yayında olduğunu çağıran `kategoriGetir` ile bilir. Bağlı seri yoksa boş liste; boş
+ * kimlik sorgu atmaz.
+ */
+export async function kategoriSerileri(supabase: SupabaseClient<Database>, kategoriId: string): Promise<KatalogAile[]> {
+  if (kategoriId === '') return []
+  return listeOku(
+    'katalog_aile',
+    supabase.from('katalog_aile').select(secim(AILE_KOLONLARI)).eq('kategori_id', kategoriId).eq('durum', YAYINDA).order('sira').order('kod'),
   )
 }

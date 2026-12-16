@@ -26,6 +26,7 @@ describe('katalog servis girişi', () => {
         'uygulamaAlanlari',
         'ustAileGetir',
         'ustAileSerileri',
+        'kategoriSerileri',
         'vitrinAyari',
         'yasalMetinGetir',
         'yasalMetinleri',
