@@ -11,6 +11,7 @@ import {
   aileGetir,
   aileModelleri,
   aileUygulamaAlanlari,
+  fotografliModeller,
   kategoriAgaci,
   kategoriGetir,
   kategoriModelSayilari,
@@ -270,6 +271,23 @@ export const modelGorselleriYukle = cache(async (modelId: string) =>
     girdiler: [modelId],
     etiketler: (kiraciId, dil) => [etiket.gorsel(kiraciId, dil, modelId), etiket.gorsel(kiraciId, dil)],
     oku: () => modelGorselleri(vitrinOkumaIstemcisi(), modelId),
+  }),
+)
+
+/**
+ * Model fotoğrafı olan model kimlikleri (URN-212, ana sayfa şerit seçimi): argümansız, TÜM galerinin tek taraması (şeritler ve seriler
+ * aynı girdiyi paylaşır; canlıda 1126 satır, 3 sayfa). Okunan tablo: `katalog_model_gorsel`. Etiket `liste(urun)`: galeri olayı onu çeker
+ * (`esleme.ts`: `katalog_model_gorsel` -> `liste(urun)` ve model kimlikli `gorsel`); okuma model kimliğine bağlı olmadığı için kimlikli
+ * çocuk etiketi taşımaz, kimliksiz geniş `gorsel` etiketi de gerekmez (olay onu çekmez).
+ */
+export const fotografliModellerYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'fotografli-modeller',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
+    oku: () => fotografliModeller(vitrinOkumaIstemcisi()),
   }),
 )
 

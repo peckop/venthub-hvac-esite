@@ -54,3 +54,33 @@ export async function modelGorselleri(supabase: SupabaseClient<Database>, modelI
     supabase.from('katalog_model_gorsel').select(secim(MODEL_GORSEL_KOLONLARI)).eq('model_id', modelId).eq('durum', YAYINDA).order('sira').order('id'),
   )
 }
+
+/** Fotoğraf okumasının sayfa boyutu: PostgREST 1000'de SESSİZCE keser (bkz. `aile.ts` sayım okuması); 500 o sınırın altında kalır. */
+const FOTOGRAF_SAYFA_BOYUTU = 500
+
+/**
+ * Model fotoğrafı (`foto_turu = 'model'`, yolu dolu, yayında) olan modellerin kimlikleri (URN-212: ana sayfa şerit seçimi
+ * "fotoğraflı seri ve model önce" kuralı için, prototip `seritSec` `fV`). Seri fotoğrafı model fotoğrafı sayılmaz (galeri
+ * sunumundaki ayrımla aynı: `modelGorselleri`). TEK tablo ve yalnız anon'a açık galeri kolonları; model başına ayrı okuma
+ * yerine tüm galeri `id` sırasıyla `FOTOGRAF_SAYFA_BOYUTU` aralıklarıyla taranır (canlıda 16 Aralık: 447 modelde 1126 satır).
+ * Sonuç sıralı ve tekildir (önbellek girdisi bayt bayt kararlı). Yayında olmayan modelin fotoğrafı da listede görünebilir;
+ * çağıran yalnız yayındaki modellerin kimliğini sorar. Hata `KatalogOkumaHatasi` (yarım liste dönmez: bir sayfa düşerse okuma düşer).
+ */
+export async function fotografliModeller(supabase: SupabaseClient<Database>): Promise<string[]> {
+  const kimlikler = new Set<string>()
+  for (let bas = 0; ; bas += FOTOGRAF_SAYFA_BOYUTU) {
+    const sayfa = await listeOku(
+      'katalog_model_gorsel',
+      supabase
+        .from('katalog_model_gorsel')
+        .select(secim(MODEL_GORSEL_KOLONLARI))
+        .eq('durum', YAYINDA)
+        .eq('foto_turu', 'model')
+        .order('id')
+        .range(bas, bas + FOTOGRAF_SAYFA_BOYUTU - 1),
+    )
+    for (const gorsel of sayfa) if (gorsel.yol.trim() !== '') kimlikler.add(gorsel.model_id)
+    if (sayfa.length < FOTOGRAF_SAYFA_BOYUTU) break
+  }
+  return [...kimlikler].sort()
+}

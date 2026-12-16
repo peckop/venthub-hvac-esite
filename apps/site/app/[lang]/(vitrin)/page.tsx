@@ -8,7 +8,7 @@ import { ANASAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/anasayfa-yukleyicile
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { KATALOG_HAZIRLIGI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
-import { MarkaIzgarasi, NasilTeklif, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from './_bilesen/anasayfa-bolumleri'
+import { MarkaIzgarasi, NasilTeklif, SayfaKabi } from './_bilesen/anasayfa-bolumleri'
 import { UrunSeridi } from './_bilesen/urun-seridi'
 
 /**
@@ -47,7 +47,7 @@ export default async function AnaSayfa({ params }: { params: Promise<{ lang: str
   return (
     <>
       <AcilisEkrani {...acilisMetniDilden(lang)} />
-      <main id="icerik" data-tur="anasayfa" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
+      <SayfaKabi>
         {/* Kimlik bandı (WelcomeGuide, görünür h1) bu dilimde yok; sayfanın tek h1'i ekran okuyucu içindir. Kimlik bandı gelince kalkar. */}
         <h1 className="sr-only">{metin.baslik}</h1>
         <NasilTeklif baslik={metin.nasil} adimlar={metin.adimlar} />
@@ -70,7 +70,7 @@ export default async function AnaSayfa({ params }: { params: Promise<{ lang: str
             yerel={yerel}
           />
         ))}
-      </main>
+      </SayfaKabi>
     </>
   )
 }

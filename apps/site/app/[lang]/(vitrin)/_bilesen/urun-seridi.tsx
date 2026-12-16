@@ -17,7 +17,10 @@ import type { UrunKartiVerisi } from '@/lib/katalog/sayfa/anasayfa'
  * gezinme yalnız orada `router.push` ile kalır (DS'te seri `href`'i eksik, rapora yazıldı).
  *
  * Ölçüler (prototip satır 13): masaüstünde ekranda en çok 4 kart (`(genişlik − 3 boşluk) / 4`), telefonda 176 px kart; ikisi
- * `max()` ile tek ifadede (medya sorgusu gerekmez, ilk çizimde sıçrama yok). Oklar yalnız masaüstünde ve içerik kutudan genişken
+ * `max()` ile tek ifadede (medya sorgusu gerekmez, ilk çizimde sıçrama yok). Kart aralığı telefonda 10 px, masaüstünde 16 px
+ * (prototip `[data-olcu="mobil"] [data-serit]{gap:10px}` ve masaüstü kuralı); kaydırma çubuğu gizli: `scrollbar-width: none` (Firefox,
+ * yeni Chromium ve Safari) + `::-webkit-scrollbar` (eski WebKit; prototip `[data-serit]::-webkit-scrollbar{display:none}`, seçici varyant).
+ * Oklar yalnız masaüstünde ve içerik kutudan genişken
  * (prototip `tasmaOlc`: `scrollWidth > clientWidth + 4`); kaydırma görünür genişliğin %80'i, en az 200 px (prototip `kay`).
  */
 export interface UrunSeridiProps {
@@ -84,7 +87,7 @@ export function UrunSeridi({ id, ilk, baslik, tumu, devam, kartlar, metin, oklar
         ref={iz}
         id={id}
         data-serit=""
-        className="grid min-w-0 grid-flow-col snap-x snap-mandatory gap-bosluk-12 overflow-x-auto overflow-y-hidden pb-bosluk-6 md:gap-bosluk-16"
+        className="grid min-w-0 grid-flow-col snap-x snap-mandatory gap-bosluk-10 overflow-x-auto overflow-y-hidden pb-bosluk-6 md:gap-bosluk-16 [&::-webkit-scrollbar]:hidden"
         style={IZ_STILI}
       >
         {kartlar.map((kart) => {

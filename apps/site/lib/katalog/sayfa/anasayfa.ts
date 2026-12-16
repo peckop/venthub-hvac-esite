@@ -10,8 +10,10 @@ import { dilAdi, urunlerAdresi } from './icerik'
  * `Vitrin-ERP/templates/anasayfa/AnaSayfa.dc.html`, Amazon düzeni (tek geçerli düzen). Her kural prototipteki satırına dayanır:
  *  - ANA_KATEGORI_SIRASI: `ONC = ['ticari-fan','konut','igk']` (satır 177); ağaçtaki kök kategori `kod`ları aynıdır (canlı DB, 16 Ara).
  *  - Şerit: en çok 3 (satır 178), kartı 3'ten az çıkan şerit çizilmez (satır 182 `L.length < 3`), en çok 10 kart (satır 175).
- *  - Kart seçimi: seriler model sayısına göre azalan; her seriden sırayla bir model, sonra ikinci tur (satır 175 `seritSec`).
- *  - Elenenler: yedek parça, aksesuar, kasa serileri ve modelleri (satır 175 düzenli ifadeleri).
+ *  - Kart seçimi (satır 175 `seritSec`): seriler "ilk modeli fotoğraflı mı" ölçütüyle (fotoğraflı önce), eşitte model sayısına göre azalan;
+ *    seride fotoğraflı model önce; her seriden sırayla bir model, sonra ikinci tur. Fotoğrafsız seri ve model atılmaz, boş alanla girer.
+ *  - Elenenler: yedek parça, aksesuar, kasa serileri ve modelleri (satır 175 düzenli ifadeleri) ve kök grup kimliği `ak` ile başlayan
+ *    kökün serileri (`!/^ak/.test(R.aile[f].k)`: `.k` serinin KÖK GRUBUdur, katalog.js:96 `A.k = d2g[A.d]`; seri kodu değil).
  * Fiyat YOKTUR: model kartı fiyat yüzeyi değildir (`FIYAT_YUZEYLERI['model-karti']` = false); kart, bu modülün ürettiği veride
  * fiyat, teklif notu, ana değer ve ayrıntı satırı alanı taşımaz (ana değer ve ayrıntı satırı: kategorilerde `kart_kolonlari` boş,
  * `ozellik.bicim` tanımsız; veri gelince eklenir, bu dilimde YOK).
@@ -31,6 +33,8 @@ export const SERIT_KART_EN_AZ = 3
 const MODEL_ELENEN = /kasa|housing|aksesuar|accessor|yedek|spare/i
 /** Prototip satır 175: şeritten çıkarılan seriler; "kategori kodu + seri kodu"na bakar. */
 const SERI_ELENEN = /yedek|spare|aksesuar|accessor|kasa|housing/i
+/** Prototip satır 175 `!/^ak/.test(R.aile[f].k)`: serinin KÖK GRUP kimliği `ak` ile BAŞLIYORSA (aksesuar grubu) seri şeride girmez. */
+const GRUP_ELENEN = /^ak/
 
 const slugKolonu = (satir: { slug_tr: string | null; slug_en: string | null }, dil: Dil): string | null => (dil === 'tr' ? satir.slug_tr : satir.slug_en)
 
@@ -59,9 +63,10 @@ export interface SeriAdayi {
 
 /**
  * Kökün şerit adayları: kategori başına okunan seriler ağaç sırasıyla birleşir, aynı seri tek kez girer. Adı bu dilde boş
- * ve yedek / aksesuar / kasa serileri elenir.
+ * ve yedek / aksesuar / kasa serileri elenir; kökün kodu `ak` ile başlıyorsa (aksesuar grubu) kökün hiçbir serisi aday olmaz.
  */
 export function seriAdaylari(kok: KategoriDugumu, serilerKategoriye: ReadonlyMap<string, readonly KatalogAile[]>, dil: Dil): SeriAdayi[] {
+  if (GRUP_ELENEN.test(kok.kod)) return []
   const gorulen = new Set<string>()
   const adaylar: SeriAdayi[] = []
   for (const dugum of torunlar(kok)) {
@@ -86,21 +91,30 @@ const modelUygunMu = (model: KatalogModelOzet, dil: Dil): boolean =>
   dilAdi(model.ad_tr, model.ad_en, dil) !== null && !MODEL_ELENEN.test(`${model.ad_tr} ${model.ad_en ?? ''}`)
 
 /**
- * Şeridin kartları: seriler model sayısına göre azalan (eşitte ağaç sırası); her seriden sırayla bir model, seri azsa ikinci,
- * üçüncü model; en çok 10. Üçten az kart çıkıyorsa `null` (şerit çizilmez). Modeller okuma sırasıyla (SKU) alınır.
+ * Şeridin kartları (prototip `seritSec`): her serinin uygun modelleri fotoğraflı önce (kararlı: okuma sırası, yani SKU, korunur);
+ * seriler "ilk uygun modeli fotoğraflı mı" ölçütüyle fotoğraflı önce, eşitte model sayısına göre azalan, o da eşitse ağaç sırası.
+ * Sonra her seriden sırayla bir model, seri azsa ikinci, üçüncü model; en çok 10. Fotoğrafsız seri ve model atılmaz, sıranın
+ * sonunda boş alanı doldurur. Üçten az kart çıkıyorsa `null` (şerit çizilmez).
+ *
+ * `fotografli`: model fotoğrafı (`foto_turu = 'model'`) olan model kimlikleri (`fotografliModeller` servisi). Fotoğraf ölçütü
+ * ELENMİŞ modellere uygulanmaz: kasa, yedek ya da aksesuar adlı fotoğraflı model seriyi öne almaz. Girdiler değişmez.
  */
 export function seritUrunleri(
   adaylar: readonly SeriAdayi[],
   modeller: ReadonlyMap<string, readonly KatalogModelOzet[]>,
   dil: Dil,
+  fotografli: ReadonlySet<string>,
 ): SecilenUrun[] | null {
+  const fotoluMu = (model: KatalogModelOzet | undefined): number => (model !== undefined && fotografli.has(model.id) ? 1 : 0)
   const seriler = adaylar
     .map((aday, sira) => {
       const tum = modeller.get(aday.aile.id) ?? []
-      return { aile: aday.aile, sira, sayi: tum.length, uygun: tum.filter((model) => modelUygunMu(model, dil)) }
+      // `filter` yeni dizi üretir: `sort` yalnız onu yerinde sıralar, girdi (`tum`) değişmez. Sıralama kararlıdır (okuma sırası korunur).
+      const uygun = tum.filter((model) => modelUygunMu(model, dil)).sort((a, b) => fotoluMu(b) - fotoluMu(a))
+      return { aile: aday.aile, sira, sayi: tum.length, uygun }
     })
     .filter((seri) => seri.uygun.length > 0)
-    .sort((a, b) => b.sayi - a.sayi || a.sira - b.sira)
+    .sort((a, b) => fotoluMu(b.uygun[0]) - fotoluMu(a.uygun[0]) || b.sayi - a.sayi || a.sira - b.sira)
 
   const secilen: SecilenUrun[] = []
   for (let tur = 0; secilen.length < SERIT_KART_EN_COK && seriler.some((seri) => seri.uygun[tur] !== undefined); tur++) {

@@ -266,6 +266,15 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // URN-212: ana sayfa şerit seçimi, hangi modelin fotoğraflı olduğunu tek okumada ister (kimliksiz, tüm galeri). Galeri olayı
+    // (`katalog_model_gorsel`) `liste(urun)` etiketini çeker: okuma onu taşır (yeni fotoğraf ya da kalkan fotoğraf şerit sırasını değiştirir).
+    ad: 'fotografliModellerYukle',
+    cagir: () => yukleyici.fotografliModellerYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'urun')]),
+    olaylar: [{ tablo: 'katalog_model_gorsel', kayit: GORSEL }],
+    diller: DILLER,
+  },
+  {
     ad: 'ozellikSozlugunuYukle',
     cagir: () => yukleyici.ozellikSozlugunuYukle(),
     etiketler: ikiDil((d) => [etiket.ozellik(K, d)]),

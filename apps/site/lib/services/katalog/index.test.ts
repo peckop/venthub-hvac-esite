@@ -16,6 +16,7 @@ describe('katalog servis girişi', () => {
         'kategoriSss',
         'markaGetir',
         'markaListesi',
+        'fotografliModeller',
         'modelAdresiylaGetir',
         'modelGetir',
         'modelGorselleri',

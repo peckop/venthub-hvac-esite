@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { BrandTile } from '@/components/ds/home/BrandTile'
 import { StepCard } from '@/components/ds/home/StepCard'
@@ -11,11 +11,31 @@ import type { MarkaKarosu } from '@/lib/katalog/sayfa/anasayfa'
  */
 
 /**
- * Sayfa kabı: `[bolum]/_bilesen/liste-bolumleri.tsx` (#3030) ile aynı sınıflar ve üst boşluk; o PR birleşince tek yerden alınır.
- * Bölümler arası boşluk prototipteki `[data-oluk]{gap:var(--sayfa-ara)}` (olcu.css: masaüstü 56, `data-olcu="mobil"` altında 24).
+ * Sayfa kabı: `<main>` kabuk başlığıyla (DS `ShellBand`) aynı yatay hizadadır. Başlığın yan dolgusu masaüstünde
+ * `max(--space-page, (100% - --icerik-max) / 2)`, telefonda 16 px; aynı sonuç keyfi değer olmadan şöyle verilir: yan dolgu TAM
+ * genişlikteki `<main>`'de (`px-bosluk-16 md:px-page`), `--icerik-max` sınırı ve ortalama iç kapta (`mx-auto max-w-icerik`). Dolgu iç
+ * kapta olsaydı 1440 px üstünde içerik başlıktan `--space-page` kadar içeride kalırdı (#3030 doğrulayıcı bulgusu).
+ *
+ * Yapı, Ürünler sayfalarındaki `SayfaKabi` ile (`[bolum]/_bilesen/liste-bolumleri.tsx`, #3030) AYNIDIR; #3030 henüz birleşmediği için
+ * o dosya içe alınmaz, yapı burada kurulur. Birleşince tek yerden alınır (ortak bileşen). İki bilinçli fark prototipten gelir:
+ *  - alt boşluk 64 px (`pb-bosluk-64`; prototip `AnaSayfa.dc.html` satır 14 `padding-bottom: var(--bosluk-64)`), Ürünler'de `pb-block`;
+ *  - bölümler arası boşluk prototipteki `[data-oluk]{gap:var(--sayfa-ara)}` (`olcu.css`: masaüstü 56, telefonda 24), Ürünler'de `gap-block`.
+ * Üstte `--kapak-ust` boşluk (Tasarım 16 Ara). Kabuk ikinci `main` üretmez, dolgu sayfadadır.
  */
-export const SAYFA_KABI_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col px-page-mobile pb-block md:px-page'
-export const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)', gap: 'var(--sayfa-ara)' }
+const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-bosluk-64 md:px-page'
+const SAYFA_ICI_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col'
+const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
+const SAYFA_ICI_STILI: CSSProperties = { gap: 'var(--sayfa-ara)' }
+
+export function SayfaKabi({ children }: { children: ReactNode }) {
+  return (
+    <main id="icerik" data-tur="anasayfa" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
+      <div className={SAYFA_ICI_SINIFI} style={SAYFA_ICI_STILI}>
+        {children}
+      </div>
+    </main>
+  )
+}
 
 const KART_BOYU: CSSProperties = { width: '100%', height: '100%' }
 
@@ -34,7 +54,11 @@ export function NasilTeklif({ baslik, adimlar }: { baslik: string; adimlar: read
   )
 }
 
-/** Marka karoları grid'i: masaüstünde 7 sütun, telefonda 104 px karoluk yatay kayan şerit (prototip satır 13, 25). */
+/**
+ * Marka karoları grid'i: masaüstünde 7 sütun, telefonda 104 px karoluk yatay kayan şerit (prototip satır 13, 25). Telefonda şerit
+ * kenardan kenara akar: taşırma, dolgu ve kaydırma payı `<main>`'in telefon yan dolgusuyla (`px-bosluk-16`) AYNI 16 px'tir (prototipte
+ * `--space-page-mobile`, telefon kipinde 16).
+ */
 export function MarkaIzgarasi({
   baslik,
   tumu,
@@ -50,7 +74,7 @@ export function MarkaIzgarasi({
       <SectionHeading baslik={baslik} tumu={tumu} />
       <ul
         data-izgara="marka"
-        className="m-0 grid list-none grid-cols-7 gap-bosluk-10 p-0 max-md:-mx-page-mobile max-md:snap-x max-md:snap-proximity max-md:scroll-px-page-mobile max-md:grid-flow-col max-md:grid-cols-none max-md:gap-bosluk-8 max-md:overflow-x-auto max-md:overscroll-x-contain max-md:px-page-mobile"
+        className="m-0 grid list-none grid-cols-7 gap-bosluk-10 p-0 max-md:-mx-bosluk-16 max-md:snap-x max-md:snap-proximity max-md:scroll-px-bosluk-16 max-md:grid-flow-col max-md:grid-cols-none max-md:gap-bosluk-8 max-md:overflow-x-auto max-md:overscroll-x-contain max-md:px-bosluk-16"
         style={{ gridAutoColumns: '104px' }}
       >
         {karolar.map((karo) => (

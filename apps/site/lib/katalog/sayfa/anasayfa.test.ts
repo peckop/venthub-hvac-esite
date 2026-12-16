@@ -136,39 +136,55 @@ describe('seriAdaylari', () => {
   it('seri bulunmayan kategori sorun değil', () => {
     expect(seriAdaylari(kok, new Map(), 'tr')).toEqual([])
   })
+
+  it('kök grup kimliği "ak" ile başlıyorsa (prototip seritSec: R.aile[f].k = serinin kök grubu) o kökün hiçbir serisi aday olmaz', () => {
+    // Kök kodu bilerek `aksesuar` içermez: `SERI_ELENEN` kalıbı (aksesuar/yedek/kasa...) değil, yalnız "^ak" kuralı ölçülür.
+    const akGrubu = kategori({ id: 'k-ak', kod: 'akustik', cocuklar: [kategori({ id: 'k-ak-alt', kod: 'elektrik' })] })
+    const sonuc = seriAdaylari(akGrubu, serilerKategoriye({ 'k-ak': [aile({ id: 'a1', kod: 'a1' })], 'k-ak-alt': [aile({ id: 'a2', kod: 'a2' })] }), 'tr')
+    expect(sonuc).toEqual([])
+  })
+
+  it('"ak" yalnız kök grup kimliğinin BAŞINDA sayılır: ortada geçen kök ve "ak" ile başlayan SERİ kodu elenmez', () => {
+    const bakim = kategori({ id: 'k-bakim', kod: 'bakim-grubu' })
+    expect(seriAdaylari(bakim, serilerKategoriye({ 'k-bakim': [aile({ id: 'a1', kod: 'a1' })] }), 'tr').map((s) => s.aile.id)).toEqual(['a1'])
+    const sonuc = seriAdaylari(kok, serilerKategoriye({ 'k-kanal': [aile({ id: 'a2', kod: 'akustik-kutu' })] }), 'tr')
+    expect(sonuc.map((s) => s.aile.id)).toEqual(['a2'])
+  })
 })
 
 describe('seritUrunleri', () => {
+  /** Fotoğraf bilgisi yok: önceki sıra (model sayısı, ağaç sırası) korunur; fotoğraf kuralları aşağıdaki ayrı blokta. */
+  const FOTOSUZ: ReadonlySet<string> = new Set()
   const aday = (seri: string, o: Partial<KatalogAile> = {}) => ({ aile: aile({ id: `a-${seri}`, kod: seri, ...o }), kategoriKod: 'duct-fans' })
   const harita = (liste: Record<string, KatalogModelOzet[]>) => new Map(Object.entries(liste).map(([seri, m]) => [`a-${seri}`, m]))
 
   it('her seriden sırayla bir model, sonra ikinci tur; çok modelli seri önde', () => {
     const adaylar = [aday('b'), aday('a'), aday('c')]
-    const sonuc = seritUrunleri(adaylar, harita({ a: modeller('a', 3), b: modeller('b', 2), c: modeller('c', 1) }), 'tr')
+    const sonuc = seritUrunleri(adaylar, harita({ a: modeller('a', 3), b: modeller('b', 2), c: modeller('c', 1) }), 'tr', FOTOSUZ)
     expect(sonuc?.map((s) => s.model.sku)).toEqual(['A-1', 'B-1', 'C-1', 'A-2', 'B-2', 'A-3'])
   })
 
   it('en çok 10 kart', () => {
     const adaylar = [aday('a'), aday('b')]
-    const sonuc = seritUrunleri(adaylar, harita({ a: modeller('a', 20), b: modeller('b', 20) }), 'tr')
+    const sonuc = seritUrunleri(adaylar, harita({ a: modeller('a', 20), b: modeller('b', 20) }), 'tr', FOTOSUZ)
     expect(sonuc).toHaveLength(10)
     expect(sonuc?.slice(0, 4).map((s) => s.model.sku)).toEqual(['A-1', 'B-1', 'A-2', 'B-2'])
   })
 
   it('eşit model sayısında ağaç sırası korunur', () => {
-    const sonuc = seritUrunleri([aday('x'), aday('y')], harita({ x: modeller('x', 2), y: modeller('y', 2) }), 'tr')
+    const sonuc = seritUrunleri([aday('x'), aday('y')], harita({ x: modeller('x', 2), y: modeller('y', 2) }), 'tr', FOTOSUZ)
     expect(sonuc?.map((s) => s.model.sku)).toEqual(['X-1', 'Y-1', 'X-2', 'Y-2'])
   })
 
   it('üçten az kart çıkıyorsa şerit yok (null)', () => {
-    expect(seritUrunleri([aday('a')], harita({ a: modeller('a', 2) }), 'tr')).toBeNull()
-    expect(seritUrunleri([aday('a'), aday('b')], harita({ a: modeller('a', 1), b: modeller('b', 1) }), 'tr')).toBeNull()
+    expect(seritUrunleri([aday('a')], harita({ a: modeller('a', 2) }), 'tr', FOTOSUZ)).toBeNull()
+    expect(seritUrunleri([aday('a'), aday('b')], harita({ a: modeller('a', 1), b: modeller('b', 1) }), 'tr', FOTOSUZ)).toBeNull()
   })
 
   it('boş veri: aday yok, modeli olmayan seri, modeller haritada yok', () => {
-    expect(seritUrunleri([], new Map(), 'tr')).toBeNull()
-    expect(seritUrunleri([aday('a')], harita({ a: [] }), 'tr')).toBeNull()
-    expect(seritUrunleri([aday('a')], new Map(), 'tr')).toBeNull()
+    expect(seritUrunleri([], new Map(), 'tr', FOTOSUZ)).toBeNull()
+    expect(seritUrunleri([aday('a')], harita({ a: [] }), 'tr', FOTOSUZ)).toBeNull()
+    expect(seritUrunleri([aday('a')], new Map(), 'tr', FOTOSUZ)).toBeNull()
   })
 
   it('adı o dilde boş model ve kasa/yedek/aksesuar adlı model atlanır; başka model kalır', () => {
@@ -178,14 +194,62 @@ describe('seritUrunleri', () => {
       model({ id: 'a-kasa', aile_id: 'a-a', sku: 'A-KASA', ad_tr: 'QE-B Kasa', ad_en: 'QE-B Housing' }),
       model({ id: 'a-yedek', aile_id: 'a-a', sku: 'A-YEDEK', ad_tr: 'Yedek Motor', ad_en: 'Spare Motor' }),
     ]
-    const sonuc = seritUrunleri([aday('a')], harita({ a: ms }), 'en')
+    const sonuc = seritUrunleri([aday('a')], harita({ a: ms }), 'en', FOTOSUZ)
     expect(sonuc?.map((s) => s.model.sku)).toEqual(['A-1', 'A-2', 'A-3'])
   })
 
   it('her seçimde aile ve model birlikte döner', () => {
     const a = aday('a')
-    const sonuc = seritUrunleri([a], harita({ a: modeller('a', 3) }), 'tr')
+    const sonuc = seritUrunleri([a], harita({ a: modeller('a', 3) }), 'tr', FOTOSUZ)
     expect(sonuc?.every((s) => s.aile.id === 'a-a' && s.model.aile_id === 'a-a')).toBe(true)
+  })
+})
+
+/**
+ * Fotoğraf önceliği (prototip `seritSec`, AnaSayfa.dc.html:175): "fotoğraflı seri/model önce, fotoğrafsız boş alanla girer".
+ * Dördüncü bağımsız değişken, model fotoğrafı (`foto_turu = 'model'`) olan model kimlikleridir. Beklenen sıralar prototip
+ * kuralından elle çıkarılmıştır (modelin kendi fotoğrafı; seri kapağı sayılmaz).
+ */
+describe('seritUrunleri: fotoğraf önceliği', () => {
+  const aday = (seri: string) => ({ aile: aile({ id: `a-${seri}`, kod: seri }), kategoriKod: 'duct-fans' })
+  const harita = (liste: Record<string, KatalogModelOzet[]>) => new Map(Object.entries(liste).map(([seri, m]) => [`a-${seri}`, m]))
+  const fotolu = (...kimlikler: string[]) => new Set(kimlikler)
+
+  it('seride fotoğraflı model okuma sırasında sonda olsa da ilk turda o seçilir; kalanlar okuma sırasıyla', () => {
+    const sonuc = seritUrunleri([aday('a')], harita({ a: modeller('a', 4) }), 'tr', fotolu('a-m3'))
+    expect(sonuc?.map((s) => s.model.sku)).toEqual(['A-3', 'A-1', 'A-2', 'A-4'])
+  })
+
+  it('fotoğraflı seri, daha çok modelli ama fotoğrafsız seriden önce gelir; fotoğrafsız seri atılmaz, sonra yer alır', () => {
+    const sonuc = seritUrunleri([aday('b'), aday('a')], harita({ a: modeller('a', 5), b: modeller('b', 3) }), 'tr', fotolu('b-m2'))
+    expect(sonuc?.map((s) => s.model.sku)).toEqual(['B-2', 'A-1', 'B-1', 'A-2', 'B-3', 'A-3', 'A-4', 'A-5'])
+  })
+
+  it('fotoğraf durumu eşitse model sayısı, o da eşitse ağaç sırası belirler', () => {
+    const adaylar = [aday('c'), aday('a'), aday('b')]
+    const sonuc = seritUrunleri(adaylar, harita({ a: modeller('a', 2), b: modeller('b', 4), c: modeller('c', 4) }), 'tr', fotolu('a-m1', 'b-m1', 'c-m1'))
+    expect(sonuc?.map((s) => s.model.sku)).toEqual(['C-1', 'B-1', 'A-1', 'C-2', 'B-2', 'A-2', 'C-3', 'B-3', 'C-4', 'B-4'])
+  })
+
+  it('elenen model (kasa, yedek, aksesuar) fotoğraflı olsa da seriyi öne almaz: eleme fotoğraftan önce gelir', () => {
+    const x = [model({ id: 'x-1', aile_id: 'a-x', sku: 'X-1', ad_tr: 'x 1', ad_en: 'x 1' }), model({ id: 'x-kasa', aile_id: 'a-x', sku: 'X-KASA', ad_tr: 'QE-B Kasa', ad_en: 'QE-B Housing' })]
+    const sonuc = seritUrunleri([aday('x'), aday('y')], harita({ x, y: modeller('y', 3) }), 'tr', fotolu('x-kasa'))
+    expect(sonuc?.map((s) => s.model.sku)).toEqual(['Y-1', 'X-1', 'Y-2', 'Y-3'])
+  })
+
+  it('başka serinin fotoğraflı model kimliği bu seriyi etkilemez; kimlik kümesi boşsa önceki sıra (model sayısı, ağaç sırası)', () => {
+    const adaylar = [aday('a'), aday('b')]
+    const veri = harita({ a: modeller('a', 2), b: modeller('b', 3) })
+    expect(seritUrunleri(adaylar, veri, 'tr', fotolu('baska-m1'))?.map((s) => s.model.sku)).toEqual(['B-1', 'A-1', 'B-2', 'A-2', 'B-3'])
+    expect(seritUrunleri(adaylar, veri, 'tr', new Set())?.map((s) => s.model.sku)).toEqual(['B-1', 'A-1', 'B-2', 'A-2', 'B-3'])
+  })
+
+  it('girdiler değişmez: aday ve model dizileri aynı sırada kalır', () => {
+    const adaylar = [aday('b'), aday('a')]
+    const veri = harita({ a: modeller('a', 2), b: modeller('b', 3) })
+    const once = JSON.stringify([adaylar, [...veri]])
+    seritUrunleri(adaylar, veri, 'tr', fotolu('a-m2', 'b-m3'))
+    expect(JSON.stringify([adaylar, [...veri]])).toBe(once)
   })
 })
 

@@ -80,6 +80,7 @@ function yukleyiciler(o: Partial<AnaSayfaYukleyicileri> = {}) {
       { id: `g-${modelId}`, model_id: modelId, yol: `https://medya.venthub.com.tr/${modelId}.webp`, foto_turu: 'model', sira: 1, alt_tr: null, alt_en: null } as KatalogModelGorsel,
     ]),
     markaListesi: vi.fn(async () => [marka({ id: 'mk-vortice', slug: 'vortice', ad: 'Vortice' })]),
+    fotografliModeller: vi.fn(async (): Promise<readonly string[]> => []),
     ...o,
   }
   return y
@@ -123,6 +124,25 @@ describe('anaSayfaVerisi', () => {
     expect(ticari?.kartlar[0]?.urun.gorseller).toEqual(['https://medya.venthub.com.tr/lineo-m1.webp'])
   })
 
+  it('model fotoğrafı olanlar BİR kez okunur (tüm şeritler için) ve seçimi yönetir: fotoğraflı seri ve model önce (prototip seritSec)', async () => {
+    const fotografliModeller = vi.fn(async () => ['vorticel-m3'])
+    const veri = await anaSayfaVerisi('tr', yukleyiciler({ fotografliModeller }))
+    expect(fotografliModeller).toHaveBeenCalledTimes(1)
+    // vorticel (4 model, m3 fotoğraflı) lineo'dan (5 model, fotoğrafsız) önce gelir ve ilk turda m3'ü verir.
+    expect(veri.seritler[0]?.kartlar.map((k) => k.urun.sku)).toEqual(['VORTICEL-3', 'LINEO-1', 'VORTICEL-1', 'LINEO-2', 'VORTICEL-2', 'LINEO-3', 'VORTICEL-4', 'LINEO-4', 'LINEO-5'])
+    // Fotoğraf kümesi yalnız o modelleri etkiler: konut şeridi fotoğrafsız kalır, sırası değişmez.
+    expect(veri.seritler[1]?.kartlar.map((k) => k.urun.sku).slice(0, 4)).toEqual(['PUNTO-1', 'ARIETT-1', 'PUNTO-2', 'ARIETT-2'])
+  })
+
+  it('kök grup kimliği "ak" ile başlayan kökün şeridi çizilmez (prototip: aksesuar grubu şeride girmez)', async () => {
+    const agac = [
+      // Kök kodu bilerek `aksesuar` içermez: yalnız "^ak" kuralı ölçülür (SERI_ELENEN kalıbı ayrı).
+      kategori({ id: 'k-ak', kod: 'akustik', ad_tr: 'Akustik', ad_en: 'Acoustic', slug_tr: 'akustik', slug_en: 'acoustic', cocuklar: [] }),
+    ]
+    const veri = await anaSayfaVerisi('tr', yukleyiciler({ kategoriAgaci: async () => agac, kategoriSerileri: async () => [aile({ id: 'a-lineo', kod: 'lineo' })] }))
+    expect(veri.seritler).toEqual([])
+  })
+
   it('kartta marka adı marka listesinden; serinin markası yoksa marka alanı yok', async () => {
     const veri = await anaSayfaVerisi('tr', yukleyiciler())
     expect(veri.seritler[0]?.kartlar[0]?.urun.marka).toBe('Vortice')
@@ -158,5 +178,6 @@ describe('anaSayfaVerisi', () => {
     await expect(anaSayfaVerisi('tr', yukleyiciler({ aileModelleri: async () => { throw new Error('model koptu') } }))).rejects.toThrow('model koptu')
     await expect(anaSayfaVerisi('tr', yukleyiciler({ markaListesi: async () => { throw new Error('marka koptu') } }))).rejects.toThrow('marka koptu')
     await expect(anaSayfaVerisi('tr', yukleyiciler({ modelGorselleri: async () => { throw new Error('foto koptu') } }))).rejects.toThrow('foto koptu')
+    await expect(anaSayfaVerisi('tr', yukleyiciler({ fotografliModeller: async () => { throw new Error('foto listesi koptu') } }))).rejects.toThrow('foto listesi koptu')
   })
 })

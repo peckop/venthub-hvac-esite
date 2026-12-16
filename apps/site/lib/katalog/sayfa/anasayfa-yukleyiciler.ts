@@ -1,5 +1,6 @@
 import {
   aileModelleriYukle,
+  fotografliModellerYukle,
   kategoriAgaciYukle,
   kategoriSerileriYukle,
   markaListesiYukle,
@@ -17,5 +18,6 @@ export const ANASAYFA_YUKLEYICILERI: AnaSayfaYukleyicileri = {
   kategoriSerileri: kategoriSerileriYukle,
   aileModelleri: aileModelleriYukle,
   modelGorselleri: modelGorselleriYukle,
+  fotografliModeller: fotografliModellerYukle,
   markaListesi: markaListesiYukle,
 }

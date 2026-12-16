@@ -23,6 +23,7 @@ const sahte = vi.hoisted(() => ({
   uygulamaAlanlariYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
+  fotografliModellerYukle: vi.fn(),
   push: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
@@ -114,6 +115,8 @@ function varsayilanYukleyiciler() {
     { id: `g-${modelId}`, model_id: modelId, yol: `https://medya.venthub.com.tr/${modelId}.webp`, foto_turu: 'model', sira: 1, alt_tr: null, alt_en: null },
   ])
   sahte.markaListesiYukle.mockResolvedValue(MARKALAR)
+  // Galeri sahtesi her modele model fotoğrafı verir; toplu liste de aynı gerçeği söyler (tüm modeller fotoğraflı).
+  sahte.fotografliModellerYukle.mockResolvedValue(Object.values(MODELLER).flat().map((m) => (m as { id: string }).id))
 }
 
 beforeEach(() => {
@@ -132,7 +135,8 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'scrollBy')
 })
 
-const bolumler = () => [...document.querySelectorAll('main#icerik > section')]
+/** Bölümler iç kabın (`main > div`) çocuklarıdır: yan dolgu `main`'de, `--icerik-max` sınırı iç kapta (hiza, aşağıdaki test). */
+const bolumler = () => [...document.querySelectorAll('main#icerik > div > section')]
 /** Şeritteki her kart (adresi olsun olmasın): şerit öğesinin işaretli sarmalayıcısı. */
 const kartlar = (bolum: Element) => [...bolum.querySelectorAll('[data-serit] > [data-kart]')]
 const kartBul = (ad: string) => [...document.querySelectorAll('[data-serit] > [data-kart]')].find((k) => k.textContent?.includes(ad))
@@ -212,15 +216,16 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     expect(igk?.contains(devam[0] ?? null)).toBe(true)
   })
 
-  it('fiyat görünmez; "#" bağlantı yalnız DS kartının seri satırındadır (ProductCard seri için href almaz, onSeri ile gezdirir)', async () => {
+  it('fiyat görünmez; seri satırı kartta vardır (href\'e bağlı değil) ve sayfanın hiçbir kendi bağlantısı "#" yer tutucu değildir', async () => {
     render(await AnaSayfa(ozellik('tr')))
     expect(document.body.textContent).not.toMatch(/₺|KDV/)
-    const yer = [...document.querySelectorAll('a[href="#"]')]
-    expect(yer.length).toBeGreaterThan(0)
-    // Sayfanın kendi bağlantıları (Tümü, marka, devam, kart adı) gerçek adres taşır; "#" yalnız kartın seri satırında olabilir.
-    expect(yer.every((a) => a.closest('[data-kart]') !== null)).toBe(true)
-    // Seri sayfası adresi olan tek seri bu fikstürde AVenS'tir; "#" bağlantılar onun seri satırlarıdır.
-    expect(yer.every((a) => a.textContent === 'Hız Anahtarları')).toBe(true)
+    // Seri sayfası adresi olan tek seri bu fikstürde AVenS'tir: kartlarında "Hız Anahtarları" seri satırı bulunur.
+    // Bu ölçüt DS'in satıra verdiği href'ten (bugün "#" + onSeri; DS gerçek adres verirse değişir) bağımsızdır.
+    const seriSatirlari = [...document.querySelectorAll('[data-serit] > [data-kart] a')].filter((a) => a.textContent === 'Hız Anahtarları')
+    expect(seriSatirlari.length).toBeGreaterThan(0)
+    // Kartın dışında ve seri satırı dışında hiçbir "#" bağlantı yok; Tümü, marka, devam ve kart adı gerçek adres taşır.
+    const yer = [...document.querySelectorAll('a[href="#"]')].filter((a) => !seriSatirlari.includes(a))
+    expect(yer).toHaveLength(0)
     expect(baglanti('Tümü →').every((a) => a.getAttribute('href') !== '#')).toBe(true)
   })
 
@@ -248,8 +253,8 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     sahte.push.mockClear()
     const sentetik = kartBul('avens model 2')
     expect(sentetik).toBeDefined()
-    // Adı bağlantı değil düz metin; kart odaklanmaz, role="link" yok, gerçek adresli bağlantı yok.
-    expect([...(sentetik?.querySelectorAll('a') ?? [])].filter((a) => a.getAttribute('href') !== '#')).toHaveLength(0)
+    // Adı bağlantı değil düz metin; kart odaklanmaz, role="link" yok; seri satırı dışında hiçbir bağlantı yok (adres kuralından bağımsız).
+    expect([...(sentetik?.querySelectorAll('a') ?? [])].filter((a) => a.textContent !== 'Hız Anahtarları')).toHaveLength(0)
     expect(sentetik?.querySelector('[role="link"], [tabindex="0"]')).toBeNull()
     expect(sentetik?.querySelector('[data-kart-ortu]')).toBeNull()
     fireEvent.click(sentetik?.firstElementChild as Element)
@@ -266,6 +271,61 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     render(await AnaSayfa(ozellik('en')))
     expect(document.querySelectorAll('[data-serit] > [data-kart] button')).toHaveLength(0)
     expect(screen.queryAllByRole('button', { name: /Add to quote list|Compare/i })).toHaveLength(0)
+  })
+})
+
+/**
+ * Hiza ve ölçüler (URN-212 üçüncü tur): `main`'in yan dolgusu, iç kabın `--icerik-max` sınırı ve alt boşluk; prototip ölçüleri
+ * (`AnaSayfa.dc.html`: satır 14 `padding-bottom: --bosluk-64`, satır 13 telefonda şerit aralığı 10 px ve `::-webkit-scrollbar`
+ * gizleme). Sınıf adları token'dır (`tailwind.config.ts`: `bosluk-N`, `page`, `icerik`); keyfi değer yok.
+ */
+describe('ana sayfa: hiza ve prototip ölçüleri', () => {
+  const sinifVar = (oge: Element | null | undefined, ...siniflar: string[]) => siniflar.filter((s) => oge?.classList.contains(s) !== true)
+
+  it('hiza (kabuk başlığıyla aynı, Ürünler sayfasıyla aynı yapı): yan dolgu main\'de, max-w-icerik ve ortalama iç kapta', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    const ana = document.querySelector('main#icerik')
+    expect(sinifVar(ana, 'w-full', 'px-bosluk-16', 'md:px-page')).toEqual([])
+    for (const sinif of ['max-w-icerik', 'mx-auto']) expect(ana?.classList.contains(sinif), `main ${sinif} taşımaz`).toBe(false)
+    expect([...(ana?.classList ?? [])].some((s) => s.includes('page-mobile')), 'main eski 18 px dolgusunu (page-mobile) taşımaz').toBe(false)
+    const ic = ana?.querySelector(':scope > div')
+    expect(sinifVar(ic, 'max-w-icerik', 'mx-auto', 'w-full', 'flex', 'flex-col')).toEqual([])
+    expect([...(ic?.classList ?? [])].some((s) => s.startsWith('px-') || s.startsWith('md:px-')), 'iç kap yan dolgu taşımaz').toBe(false)
+    // Bütün içerik iç kaptadır: main'in doğrudan çocuğu yalnız iç kap (h1 ve bölümler onun içinde).
+    expect([...(ana?.children ?? [])].map((c) => c.tagName)).toEqual(['DIV'])
+    expect(ic?.querySelector(':scope > h1')).not.toBeNull()
+  })
+
+  it('bölümler arası boşluk prototipin --sayfa-ara ölçüsüdür (iç kapta), sayfa üstü --kapak-ust (main\'de)', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    const ana = document.querySelector<HTMLElement>('main#icerik')
+    const ic = ana?.querySelector<HTMLElement>(':scope > div')
+    expect(ic?.style.gap).toBe('var(--sayfa-ara)')
+    expect(ana?.style.paddingTop).toBe('var(--kapak-ust)')
+  })
+
+  it('sayfa alt boşluğu prototipteki 64 px (--bosluk-64): pb-bosluk-64', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    expect(sinifVar(document.querySelector('main#icerik'), 'pb-bosluk-64')).toEqual([])
+    expect(document.querySelector('main#icerik')?.classList.contains('pb-block')).toBe(false)
+  })
+
+  it('şerit: telefonda aralık 10 px, masaüstünde 16 px (prototip); kaydırma çubuğu gizli (scrollbar-width + webkit)', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    const seritler = [...document.querySelectorAll<HTMLElement>('[data-serit]')]
+    expect(seritler).toHaveLength(3)
+    for (const serit of seritler) {
+      expect(sinifVar(serit, 'gap-bosluk-10', 'md:gap-bosluk-16', '[&::-webkit-scrollbar]:hidden')).toEqual([])
+      expect(serit.classList.contains('gap-bosluk-12'), 'eski 12 px aralık kalmaz').toBe(false)
+      expect(serit.style.scrollbarWidth).toBe('none')
+    }
+  })
+
+  it('marka şeridi telefonda main dolgusuyla aynı 16 px taşırır (page-mobile 18 px değil)', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    const marka = document.querySelector('[data-izgara="marka"]')
+    expect(sinifVar(marka, 'max-md:-mx-bosluk-16', 'max-md:px-bosluk-16', 'max-md:scroll-px-bosluk-16')).toEqual([])
+    expect([...(marka?.classList ?? [])].some((s) => s.includes('page-mobile'))).toBe(false)
   })
 })
 
