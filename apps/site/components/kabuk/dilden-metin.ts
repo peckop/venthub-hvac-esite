@@ -70,6 +70,7 @@ export function bantAdresleriDilden(dil: Dil): Partial<Record<BantKimligi, strin
     kullanim: rotaAdresi('sabit', 'yasal-kullanim', dil),
     hesap: rotaAdresi('sabit', 'hesap', dil),
     teklif: rotaAdresi('sabit', 'teklif-listesi', dil),
+    'site-haritasi': rotaAdresi('sabit', 'site-haritasi', dil),
   }
   return Object.fromEntries(Object.entries(adaylar).filter(([, adres]) => adres !== null)) as Partial<Record<BantKimligi, string>>
 }
