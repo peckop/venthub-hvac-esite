@@ -293,6 +293,13 @@ describe('çerez bandı', () => {
     expect(screen.getByText(T('tr', 'cerez.baslik')).style.lineHeight).toBe('1.3')
   })
 
+  it('prototip ölçüsü: kart köşesi telefonda da 16 px', () => {
+    render(bandi())
+    const kart = bant() as HTMLElement
+    expect(kart.style.borderRadius).toBe('var(--bosluk-16)')
+    expect(kart.className).not.toContain('rounded-kart')
+  })
+
   it('sunucu çıktısında bant yoktur', () => {
     expect(renderToString(bandi())).toBe('')
   })
