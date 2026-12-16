@@ -46,6 +46,11 @@ RUN groupadd --system --gid 1001 venthub && useradd --system --uid 1001 --gid ve
 COPY --from=derleme --chown=venthub:venthub /uygulama/apps/site/.next/standalone ./
 COPY --from=derleme --chown=venthub:venthub /uygulama/apps/site/.next/static ./apps/site/.next/static
 RUN mkdir -p apps/site/.next/cache && chown -R venthub:venthub apps/site/.next
+# Yayındaki commit (ALT-317): /api/health yanıtındaki `surum` buradan okunur. Yalnız ÇALIŞMA katmanında ve katmanların en
+# sonunda tanımlanır: derleme katmanına girmez, bu yüzden her commit'te `next build` önbelleği ve üstündeki katmanlar
+# bozulmaz (değişen yalnız bu üst veri satırıdır). Değer commit özetidir, sır değildir. Verilmezse boş kalır ve uç `surum: null` döner.
+ARG GIT_SHA=""
+ENV GIT_SHA=${GIT_SHA}
 USER venthub
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
