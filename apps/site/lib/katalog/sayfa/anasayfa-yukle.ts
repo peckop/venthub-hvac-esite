@@ -1,0 +1,92 @@
+import type { Dil } from '@/lib/dil'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import type { KatalogAile, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import {
+  anaKategoriAdaylari,
+  markaKarolari,
+  seriAdaylari,
+  seritUrunleri,
+  torunlar,
+  urunKarti,
+  type MarkaKarosu,
+  type UrunKartiVerisi,
+} from './anasayfa'
+import { dilAdi, urunlerAdresi } from './icerik'
+
+/**
+ * Ana sayfa verisinin okunması (URN-212). Çözüm ve liste katmanlarıyla aynı kalıp: yükleyiciler DI ile bağlanır, testte sahtelenir;
+ * gerçek bağlama `anasayfa-yukleyiciler.ts`. Hepsi `React.cache` + kalıcı önbellek sarmalıdır (URN-193); hata YUTULMAZ (ISR
+ * yenilemesi düşerse son iyi sayfa korunur). Fiyat yükleyicisi içe alınmaz: ana sayfa fiyat yüzeyi değildir.
+ */
+export interface AnaSayfaYukleyicileri {
+  kategoriAgaci(): Promise<readonly KategoriDugumu[]>
+  kategoriSerileri(kategoriId: string): Promise<readonly KatalogAile[]>
+  aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
+  modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
+  /** Model fotoğrafı olan model kimlikleri (tüm katalog, tek okuma): şerit seçiminde "fotoğraflı seri ve model önce" kuralı. */
+  fotografliModeller(): Promise<readonly string[]>
+  markaListesi(): Promise<readonly KatalogMarka[]>
+}
+
+/** Bir ürün şeridi: kök kategori başlığı, "Tümü" bağlantısı ve kartlar. */
+export interface UrunSeridiVerisi {
+  /** DOM kimliği: `as-g-<kategori kodu>` (prototip `as-g-<grup>`). */
+  id: string
+  kod: string
+  ad: string
+  /** Kategori sayfası; rota tablosu çözmüyorsa yok. */
+  href?: string
+  kartlar: UrunKartiVerisi[]
+}
+
+export interface AnaSayfaVerisi {
+  seritler: UrunSeridiVerisi[]
+  markalar: MarkaKarosu[]
+}
+
+export const BOS_ANA_SAYFA: AnaSayfaVerisi = { seritler: [], markalar: [] }
+
+/**
+ * Ana sayfanın katalog verisi. Akış: kök kategoriler (en çok 3) → her kökün alt kategorilerindeki seriler → serilerin modelleri
+ * → seçilen modellerin (yalnız şerit başına en çok 10) fotoğrafları. Hangi modelin fotoğraflı olduğu (seçim kuralı, prototip
+ * `seritSec`) BİR toplu okumadan gelir ve üç şerit onu paylaşır. Bir şerit 3'ten az kart verirse çizilmez ve yerine başka
+ * kök gelmez (prototip). Markalar ayrıdır.
+ */
+export async function anaSayfaVerisi(dil: Dil, y: AnaSayfaYukleyicileri): Promise<AnaSayfaVerisi> {
+  const [agac, markalar, fotografliKimlikler] = await Promise.all([y.kategoriAgaci(), y.markaListesi(), y.fotografliModeller()])
+  const markaAdlari = new Map(markalar.map((m) => [m.id, m.ad.trim()] as const))
+  const fotografli: ReadonlySet<string> = new Set(fotografliKimlikler)
+
+  const seritler = await Promise.all(
+    anaKategoriAdaylari(agac, dil).map((kok) => seritOku(kok, dil, y, markaAdlari, fotografli)),
+  )
+  return { seritler: seritler.filter((serit): serit is UrunSeridiVerisi => serit !== null), markalar: markaKarolari(markalar, dil) }
+}
+
+async function seritOku(
+  kok: KategoriDugumu,
+  dil: Dil,
+  y: AnaSayfaYukleyicileri,
+  markaAdlari: ReadonlyMap<string, string>,
+  fotografli: ReadonlySet<string>,
+): Promise<UrunSeridiVerisi | null> {
+  const ad = dilAdi(kok.ad_tr, kok.ad_en, dil)
+  if (ad === null) return null
+
+  const dugumler = torunlar(kok)
+  const seriler = await Promise.all(dugumler.map((dugum) => y.kategoriSerileri(dugum.id)))
+  const adaylar = seriAdaylari(kok, new Map(dugumler.map((dugum, i) => [dugum.id, seriler[i] ?? []] as const)), dil)
+
+  const modeller = await Promise.all(adaylar.map((aday) => y.aileModelleri(aday.aile.id)))
+  const secilen = seritUrunleri(adaylar, new Map(adaylar.map((aday, i) => [aday.aile.id, modeller[i] ?? []] as const)), dil, fotografli)
+  if (secilen === null) return null
+
+  const galeriler = await Promise.all(secilen.map((s) => y.modelGorselleri(s.model.id)))
+  const kartlar = secilen.map((s, i) => {
+    const markaAdi = s.aile.marka_id === null ? undefined : markaAdlari.get(s.aile.marka_id)
+    return urunKarti(s, markaAdi === undefined || markaAdi === '' ? { dil, gorseller: galeriler[i] ?? [] } : { dil, markaAdi, gorseller: galeriler[i] ?? [] })
+  })
+
+  const href = urunlerAdresi(dil, dil === 'tr' ? kok.slug_tr : kok.slug_en, ['kategori'])
+  return href === undefined ? { id: `as-g-${kok.kod}`, kod: kok.kod, ad, kartlar } : { id: `as-g-${kok.kod}`, kod: kok.kod, ad, href, kartlar }
+}

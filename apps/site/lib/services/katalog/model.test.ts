@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { aileModelleri, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
+import { aileModelleri, fotografliModeller, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
 
 /** Tablo satırı: fiyat ailesinden `kdv_orani` ve iç kaynak kolonları da vardır; servis bunları sızdırmamalı. */
@@ -212,5 +212,72 @@ describe('modelGorselleri', () => {
     expect(await modelGorselleri(istemci, 'm-yok')).toEqual([])
     const hatali = sahteVeritabani({ tablolar, hatalar: { katalog_model_gorsel: { message: 'koptu', code: '08006' } } })
     await expect(modelGorselleri(hatali.istemci, 'm-1')).rejects.toMatchObject({ tablo: 'katalog_model_gorsel', kod: '08006' })
+  })
+})
+
+/**
+ * Model fotoğrafı olan model kimlikleri (URN-212 üçüncü tur: ana sayfa şerit seçimi "fotoğraflı seri/model önce" için). Tek tablo
+ * (`katalog_model_gorsel`, yalnız anon'a açık kolonlar), `foto_turu = 'model'`; seri fotoğrafı model fotoğrafı sayılmaz. 1000 satır
+ * sınırı (PostgREST sessiz keser) `id` sırasıyla 500'lük sayfalarla aşılır.
+ */
+describe('fotografliModeller', () => {
+  const gorsel = (ozellik: SatirVerisi): SatirVerisi => ({
+    id: 'g',
+    tenant_id: 'kiraci-1',
+    model_id: 'm-1',
+    yol: 'https://medya.venthub.com.tr/a.jpg',
+    foto_turu: 'model',
+    sira: 0,
+    alt_tr: null,
+    alt_en: null,
+    durum: 'yayinda',
+    kaynak: 'ic-kaynak',
+    created_at: '2026-12-01T00:00:00Z',
+    updated_at: '2026-12-01T00:00:00Z',
+    ...ozellik,
+  })
+
+  it('yalnız yayındaki MODEL fotoğrafı olan modellerin kimliklerini verir: seri fotoğrafı, taslak ve boş yol sayılmaz; her model bir kez, sıralı', async () => {
+    const { istemci } = sahteVeritabani({
+      tablolar: {
+        katalog_model_gorsel: [
+          gorsel({ id: 'g-1', model_id: 'm-b' }),
+          gorsel({ id: 'g-2', model_id: 'm-b', sira: 2 }),
+          gorsel({ id: 'g-3', model_id: 'm-a' }),
+          gorsel({ id: 'g-4', model_id: 'm-yalniz-seri', foto_turu: 'seri' }),
+          gorsel({ id: 'g-5', model_id: 'm-taslak', durum: 'taslak' }),
+          gorsel({ id: 'g-6', model_id: 'm-bos-yol', yol: '   ' }),
+        ],
+      },
+    })
+    expect(await fotografliModeller(istemci)).toEqual(['m-a', 'm-b'])
+  })
+
+  it('fotoğraf yoksa boş liste; hata yutulmaz', async () => {
+    expect(await fotografliModeller(sahteVeritabani({ tablolar: { katalog_model_gorsel: [] } }).istemci)).toEqual([])
+    const hatali = sahteVeritabani({ tablolar: { katalog_model_gorsel: [] }, hatalar: { katalog_model_gorsel: { message: 'koptu', code: '08006' } } })
+    await expect(fotografliModeller(hatali.istemci)).rejects.toMatchObject({ tablo: 'katalog_model_gorsel', kod: '08006' })
+  })
+
+  it('1000 satır sınırı: 1206 fotoğraf sayfa sayfa okunur ve hiçbir model düşmez (sahte motor 1000\'de keser)', async () => {
+    const satirlar = Array.from({ length: 1206 }, (_, i) => gorsel({ id: `g-${String(i).padStart(4, '0')}`, model_id: `m-${String(i).padStart(4, '0')}` }))
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_model_gorsel: satirlar } })
+    const kimlikler = await fotografliModeller(istemci)
+    expect(kimlikler).toHaveLength(1206)
+    expect(kimlikler[0]).toBe('m-0000')
+    expect(kimlikler[1205]).toBe('m-1205')
+    expect(cagrilar.map((c) => c.aralik)).toEqual([
+      { bas: 0, son: 499 },
+      { bas: 500, son: 999 },
+      { bas: 1000, son: 1499 },
+    ])
+  })
+
+  it('seçim yalnız izinli kolonlar (iç kolon yok), süzgeçler yayında + model fotoğrafı, sıra id (kararlı sayfalama)', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_model_gorsel: [gorsel({})] } })
+    await fotografliModeller(istemci)
+    expect(cagrilar[0]?.secim).not.toMatch(/tenant_id|kaynak|created_at|updated_at/)
+    expect(cagrilar[0]?.suzgecler).toEqual(expect.arrayContaining([{ tur: 'eq', kolon: 'durum', deger: 'yayinda' }, { tur: 'eq', kolon: 'foto_turu', deger: 'model' }]))
+    expect(cagrilar[0]?.siralar).toEqual([{ kolon: 'id', artan: true }])
   })
 })

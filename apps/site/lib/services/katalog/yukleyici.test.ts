@@ -113,7 +113,7 @@ const kalici = sahteNextOnbellegi()
 afterAll(() => kalici.sok())
 
 /**
- * Bellekli (React.cache) 22 katalog yükleyicisi (URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
+ * Bellekli (React.cache) 23 katalog yükleyicisi (URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
  * kategoriSssYukle ve vitrinAyariYukle; URN-197: yasalMetniYukle ve yasalMetinleriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
  * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
  * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
@@ -133,6 +133,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['modelYukle', () => yukleyici.modelYukle('VRT-1')],
   ['modelAdresiyleYukle', () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr')],
   ['modelGorselleriYukle', () => yukleyici.modelGorselleriYukle('mo-1')],
+  ['fotografliModellerYukle', () => yukleyici.fotografliModellerYukle()],
   ['ozellikSozlugunuYukle', () => yukleyici.ozellikSozlugunuYukle()],
   ['uygulamaAlanlariYukle', () => yukleyici.uygulamaAlanlariYukle()],
   ['aileUygulamaAlanlariYukle', () => yukleyici.aileUygulamaAlanlariYukle('a-l')],
@@ -220,6 +221,14 @@ describe('yükleyici sarmalı', () => {
     expect(await yukleyici.kategoriModelSayilariYukle()).toBe(ilk)
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_aile'])
     expect(sahte.cagrilar[0]?.gomulu).toEqual(['katalog_model'])
+    expect(sunucuIstemcisi).not.toHaveBeenCalled()
+  })
+
+  it('fotografliModellerYukle: model fotoğrafı olan model kimlikleri, argümansız (tüm şeritler tek okuma); tekrarda sorgu atmaz (URN-212)', async () => {
+    const ilk = await yukleyici.fotografliModellerYukle()
+    expect(ilk).toEqual(['mo-1'])
+    expect(await yukleyici.fotografliModellerYukle()).toBe(ilk)
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_model_gorsel'])
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 
@@ -410,13 +419,14 @@ describe('fiyat yükleyicileri (D4)', () => {
       yukleyici.kategoriModelSayilariYukle(),
       yukleyici.modelYukle('VRT-1'),
       yukleyici.modelGorselleriYukle('mo-1'),
+      yukleyici.fotografliModellerYukle(),
       yukleyici.ozellikSozlugunuYukle(),
       yukleyici.uygulamaAlanlariYukle(),
       yukleyici.aileUygulamaAlanlariYukle('a-l'),
       yukleyici.yasalMetniYukle('kvkk', BUGUN),
       yukleyici.yasalMetinleriYukle(BUGUN),
     ])
-    expect(okumaIstemcisi).toHaveBeenCalledTimes(17)
+    expect(okumaIstemcisi).toHaveBeenCalledTimes(18)
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 
