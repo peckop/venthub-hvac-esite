@@ -392,6 +392,21 @@ describe('INV-COMPACT-ARC247 — departmanda bekleyen kararlar = OPS\'a iletilen
     expect(kapiKos(transcript, SID, OPS).stdout).not.toMatch(/EKSIK ALAN/)
   })
 
+  it('ARC-419: otomatik compact 3 retten sonra uyarıyla geçer (döngü kırılır); elle compact hep durur', () => {
+    const { transcript, kok } = projeKur([['baskasinin-dosyasi.md', '---\nname: x\n---\nalakasiz\n']])
+    const kos = (trigger: string) =>
+      spawnSync(process.execPath, [KAPI], {
+        input: JSON.stringify({ session_id: SID, trigger, transcript_path: transcript }),
+        encoding: 'utf8',
+        env: { ...process.env, VENTHUB_BOARD_DIR: kok },
+      })
+    for (let i = 0; i < 3; i++) expect(kos('auto').status, 'otomatik ret ' + i).toBe(2)
+    const gec = kos('auto')
+    expect(gec.status).toBe(0)
+    expect(gec.stdout).toMatch(/UYARI: durum dosyasi HALA yok/)
+    expect(kos('manual').status).toBe(2)
+  })
+
   it('"BEKLEYEN KARARLAR" başlığı iki pencerede de alanı karşılar (eski dosyalar kırılmaz)', () => {
     const { transcript } = projeKur([['kol-lane-day-2026-12-08.md', TAM_DURUM]])
     expect(kapiKos(transcript, SID, DEPARTMAN).stdout).not.toMatch(/EKSIK ALAN/)

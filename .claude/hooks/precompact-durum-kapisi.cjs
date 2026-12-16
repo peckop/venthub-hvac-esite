@@ -542,6 +542,20 @@ function ozetYonergesi(dosya, yasDk, sid) {
   return satirlar.join('\n') + '\n'
 }
 
+const OTO_RED_TAVANI = 3
+/** Bu oturumda kaçıncı otomatik ret (bu dahil). Sayaç dosyası yazılamazsa 0: kapı eski davranışta (durdurur) kalır. */
+function otoRedSay(sid) {
+  try {
+    const dir = process.env.VENTHUB_BOARD_DIR || require('../../scripts/board/pano-dizini.cjs').VARSAYILAN
+    fs.mkdirSync(dir, { recursive: true })
+    const dosya = path.join(dir, '.bir-kez.precompact-red.' + String(sid).replace(/[^\w-]/g, ''))
+    fs.appendFileSync(dosya, 'x')
+    return fs.statSync(dosya).size
+  } catch {
+    return 0
+  }
+}
+
 function main() {
 const girdi = girdiOku()
 const sid = girdi.session_id || girdi.sessionId || process.env.CLAUDE_SESSION_ID || ''
@@ -609,6 +623,15 @@ const uyarilar = []
 
 // KOL 1 — durum dosyası hiç yok mu? Tek BLOKLAYAN kol.
 if (dosyalar.length === 0) {
+  // ARC-419: otomatik compact reddedilince yineleniyor; dosya yazılmazsa döngü olur (ölçüm: tek oturumda 294 ret). Elle
+  // /compact her zaman durur; otomatik compact OTO_RED_TAVANI retten sonra görünür uyarıyla geçer.
+  if (tetik === 'auto' && sid && otoRedSay(sid) > OTO_RED_TAVANI) {
+    process.stdout.write(
+      '[precompact] UYARI: durum dosyasi HALA yok, otomatik compact ' + OTO_RED_TAVANI + ' kez durduruldu; dongu olmasin diye bu kez ' +
+        'gecirildi. Donuste ILK IS: durum dosyani yaz (originSessionId=' + sid + ').\n',
+    )
+    process.exit(0)
+  }
   process.stderr.write(
     '⛔ COMPACT DURDURULDU — bu oturumun HIC durum dosyasi yok (' +
       (tarananDizinler.length ? tarananDizinler.join(' + ') : memoryDir) + ' ve gunluk/* altlarinda ' +
