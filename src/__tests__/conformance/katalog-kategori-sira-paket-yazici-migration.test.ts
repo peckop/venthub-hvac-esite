@@ -5,7 +5,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * INV-KTL154-SIRA-1 · KTL-154 migration'ının (paket kaynağı `katalog_kategori.sira` yazabilsin) METİN değişmezleri.
+ * INV-KTL154-SIRA-1 · KTL-154 migration'ının (paket kaynağı `katalog_kategori.sira` ve `katalog_marka.sira` yazabilsin; KTL-157 aynı migration'da) METİN değişmezleri.
  * Davranış (uygulama, idempotentlik, geri alma) gölge Postgres'te ölçülür; bu dosya veritabanı gerektirmez.
  */
 
@@ -20,8 +20,11 @@ const GERI = lf(`scripts/db/geri-alma/${AD}.geri-al.sql`)
 // Değiştirilecek dizenin kaynağı: kural tablosunun gövdesini tam taşıyan son migration.
 const KAYNAK = lf('supabase/migrations/20261215120000_katalog_durum_paket_yazici.sql')
 
-const ESKI = "kart_kolonlari,kaynak,durum'"
-const YENI = "kart_kolonlari,kaynak,durum,sira'"
+/** [değiştirilen dize, ait olduğu satırın başı, sonraki satırın başı] */
+const DIZELER = [
+  ["kart_kolonlari,kaynak,durum'", "('katalog_kategori', 'kod'", "('katalog_kategori_baglanti'"],
+  ["merkez,grup,web_url,kaynak,durum'", "('katalog_marka', 'kod'", "('katalog_ust_aile'"],
+] as const
 const sqlDizesi = (s: string): string => `'${s.replace(/'/g, "''")}'`
 
 describe('INV-KTL154-SIRA-1 · migration ve geri alma', () => {
@@ -30,20 +33,23 @@ describe('INV-KTL154-SIRA-1 · migration ve geri alma', () => {
     expect(ayni).toEqual([`${AD}.sql`])
   })
 
-  it('değiştirilen dize kural gövdesinde tam bir kez geçer ve katalog_kategori satırınındır', () => {
+  it('değiştirilen iki dize kural gövdesinde birer kez geçer ve kendi tablosunun satırındadır', () => {
     const bas = KAYNAK.indexOf('create or replace function public.katalog_tablo_kurali(')
     const govde = KAYNAK.slice(KAYNAK.indexOf('$f$', bas) + 3, KAYNAK.indexOf('$f$', KAYNAK.indexOf('$f$', bas) + 3))
-    expect(govde.split(ESKI)).toHaveLength(2)
-    const once = govde.slice(0, govde.indexOf(ESKI))
-    expect(once.lastIndexOf("('katalog_kategori', 'kod'")).toBeGreaterThan(-1)
-    expect(once).not.toContain("('katalog_kategori_baglanti'")
+    for (const [dize, kendi, sonraki] of DIZELER) {
+      expect(govde.split(dize)).toHaveLength(2)
+      const yer = govde.indexOf(dize)
+      expect(yer).toBeGreaterThan(govde.indexOf(kendi))
+      expect(yer).toBeLessThan(govde.indexOf(sonraki))
+    }
   })
 
-  it('migration ve geri alma aynı iki dizeyi ters yönde kullanır', () => {
-    expect(MIG).toContain(`v_eski constant text := ${sqlDizesi(ESKI)};`)
-    expect(MIG).toContain(`v_yeni constant text := ${sqlDizesi(YENI)};`)
-    expect(GERI).toContain(`v_eski constant text := ${sqlDizesi(YENI)};`)
-    expect(GERI).toContain(`v_yeni constant text := ${sqlDizesi(ESKI)};`)
+  it('migration ve geri alma aynı iki dizeyi kullanır; ek yalnız `,sira`', () => {
+    const dizi = `array[${DIZELER.map(([dize]) => sqlDizesi(dize)).join(', ')}]`
+    expect(MIG).toContain(`foreach v_eski in array ${dizi} loop`)
+    expect(GERI).toContain(`foreach v_yeni in array ${dizi} loop`)
+    expect(MIG).toContain("v_yeni := left(v_eski, -1) || ',sira''';")
+    expect(GERI).toContain("v_eski := left(v_yeni, -1) || ',sira''';")
   })
 
   it('zaman aşımı, tek işlem, veri yazımı ve GRANT yok, ACL kapalı', () => {
