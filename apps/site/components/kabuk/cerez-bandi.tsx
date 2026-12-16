@@ -95,7 +95,7 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
         >
           <p className="text-body font-semibold text-text-strong">{m('cerez.baslik')}</p>
           <p className="text-body-small text-text-body">{m('cerez.bant')}</p>
-          <div className="grid grid-cols-2 gap-grid">
+          <div data-cerez-eylem="" className="grid grid-cols-2 gap-grid">
             <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec(BOS_SECIM)}>
               {m('cerez.tumunu-reddet')}
             </Button>

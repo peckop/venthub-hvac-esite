@@ -51,8 +51,8 @@ test('Tercihlerde yalnız Analitik seçilip "Kaydet" denince o seçim saklanır'
 })
 
 for (const [ad, sira, izin] of [
-  ['Reddet', 0, false],
-  ['Kabul et', 1, true],
+  ['Tümünü reddet', 0, false],
+  ['Tümünü kabul et', 1, true],
 ] as const) {
   test(`${ad}: tercih saklanır, yeniden yüklemede bant açılmaz, "Çerez tercihleri" ile açılır`, async ({ page }) => {
     await ac(page)
@@ -64,7 +64,7 @@ for (const [ad, sira, izin] of [
 
     await ac(page)
     await expect(bant(page)).toHaveCount(0)
-    /* Telefonda alt bilgi çizilmez; "Çerez tercihleri" tam ekran menüde bağlantı olarak durur. */
+    /* Telefonda "Çerez tercihleri" tam ekran menüde bağlantı olarak durur (alt bilgide ayrıca düğme vardır). */
     const telefon = (page.viewportSize()?.width ?? 0) < 768
     if (telefon) await page.getByRole('button', { name: 'Menü' }).click()
     await page.getByRole(telefon ? 'link' : 'button', { name: 'Çerez tercihleri' }).click()
