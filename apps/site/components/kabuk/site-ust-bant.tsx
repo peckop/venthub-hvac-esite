@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { BottomTabBar, type AltSekme } from '../ds/navigation/BottomTabBar'
 import { FullMenu } from '../ds/shell/FullMenu'
 import { ShellBand } from '../ds/shell/ShellBand'
+import { BantArama } from './bant-arama'
 import {
   ALT_SUTUNLAR,
   IKINCI_SAG,
@@ -72,6 +73,23 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
 
   const urunlerAdresi = bantAdresi(bant, 'urunler')
   const gruplar = bant.urunGruplari ?? []
+  const aramaAdresi = bantAdresi(bant, 'arama')
+
+  /** "Ürünler" panelinin sağ sütunu (prototip sırası); hedefi olmayan yol çizilmez. */
+  const yol = (ad: string, alt: string, href: string | undefined) => (href ? [{ ad: m(ad), alt: m(alt), href }] : [])
+  const kisaYollar = [
+    ...(aramaAdresi
+      ? [
+          {
+            ad: m('ds.kisa-kodla-ara'),
+            alt: m('ds.mega-kod-alt'),
+            onClick: () => document.querySelector<HTMLInputElement>('[data-kabuk-arama="masaustu"] input')?.focus(),
+          },
+        ]
+      : []),
+    ...yol('ds.kisa-uygun-urun', 'ds.mega-hesap-alt', bantAdresi(bant, 'hesapla')),
+    ...yol('ds.kisa-alanlar', 'ds.mega-alan-alt', bantAdresi(bant, 'uygulama-alanlari')),
+  ]
 
   /** İki başlık varyantının ortak ayarı. */
   const ortak = {
@@ -81,8 +99,6 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
     logoSrc: bant.logoAcik,
     // Logo dosyası henüz depoda yok: yerinde marka adı (ana sayfa bağlantısı).
     logoMetni: 'VentHub',
-    // Arama bağlanana kadar kutu çizilmez (ölü denetim olmasın).
-    arama: false,
     logoHref: bantAdresi(bant, 'anasayfa'),
     kip: bant.kip ?? ('teklif' as const),
     sayac: bant.sayac ?? 0,
@@ -92,17 +108,22 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   return (
     <>
       {/* Telefon: 48px tek kat. */}
-      <ShellBand {...ortak} mobil className="md:hidden" />
+      <ShellBand {...ortak} mobil className="md:hidden">
+        {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} mobil /> : null}
+      </ShellBand>
       {/* Masaüstü: iki kat. */}
       <ShellBand
         {...ortak}
         className="hidden md:block"
         ikiKat
+        // Arama adresi yoksa kutu çizilmez (ölü denetim olmasın).
+        arama={aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} /> : false}
         // Grup verisi yokken MegaMenu "Ürünler" düz bağlantısı çizer; adres de yoksa ikinci kat hiç çizilmez.
         urunMenu={
           gruplar.length > 0 || urunlerAdresi
             ? {
                 gruplar,
+                kisaYollar,
                 tumu: urunlerAdresi ? { ad: m('tx.e_agac'), href: urunlerAdresi } : undefined,
                 yerel: bant.dil === 'EN' ? 'en-GB' : 'tr-TR',
               }
