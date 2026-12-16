@@ -3,7 +3,7 @@
  * KTL-148 · Gölgede üretilen katalog paketini (paket.json) canlı katalog_* tablolarına katalog_yukle ile yükler.
  * Bayraksız koşu yalnız KURU KOŞUDUR (hiçbir satır yazılmaz). Yazım sahibin "yaz" sözünden sonra OPS tarafından koşulur.
  *
- *   node scripts/icerik-hatti/katalog-m2-canli.mjs --paket <paket.json> --kiraci <uuid> --cikti <klasör> [--yaz] [--devam] [--izinli-hata N]
+ *   node scripts/icerik-hatti/katalog-m2-canli.mjs --paket <paket.json> --kiraci <uuid> --cikti <klasör> [--yaz] [--devam] [--izinli-hata N] [--parca N]
  *        [--yayinla | --yalniz-yayinla]
  *
  * Yayına alma (görünür yazım): `--yayinla` yüklemeden sonra, `--yalniz-yayinla` yükleme olmadan, taslak satırları üstten alta `durum = yayinda` yapar
@@ -28,12 +28,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { slugSonekHatalari } from './katalog-m2-paket-kurallar.mjs'
 
 export const KIMLIK_ALANI = {
   katalog_ozellik_grup: 'kod', katalog_ozellik: 'anahtar', katalog_marka: 'kod', katalog_kategori: 'kod', katalog_ust_aile: 'kod', katalog_aile: 'kod',
   katalog_model: 'sku', uygulama_kumesi: 'kod', uygulama_alani: 'kod', uygulama_mahal: 'kod', uygulama_bolumu: 'alan/kod',
 }
-const PARCA = 400
+const PARCA = 100 // 15 Aralık 2026: 400 satırlık model parçası canlıda 8 sn sınırını aştı (57014; gölge 5 kat hızlıydı, ölçüldü); varsayılan 100, --parca ile değişir.
 const BAYT = 2_000_000 // RPC çağrı tavanı 4 MB; yarısında kalınır.
 
 /** Satırın iş anahtarı: atıflar üst kaydı bununla gösterir. */
@@ -69,6 +70,16 @@ export function devamEngeli(mevcut, paket, devam) {
   const skular = new Set(paket.filter((t) => t.tablo === 'katalog_model').flatMap((t) => t.satirlar.map((s) => s.sku)))
   const yabanci = mevcut.filter((m) => m.durum !== 'taslak' || !skular.has(m.sku))
   return yabanci.length ? `--devam reddedildi: ${yabanci.length} model taslak değil ya da pakette yok` : null
+}
+
+/**
+ * KTL-152 düzeltme kipi (--yalniz-guncelle): dolu katalogda YALNIZ mevcut modelleri günceller. Paketteki her model canlıda olmalıdır
+ * (yeni model eklenmez); canlıdaki modellerin pakette olması gerekmez (9 taslak model 3. adımda yoktur). Engel yoksa null.
+ */
+export function guncelleEngeli(mevcut, paket) {
+  const canli = new Set(mevcut.map((m) => m.sku))
+  const yeni = paket.filter((t) => t.tablo === 'katalog_model').flatMap((t) => t.satirlar.map((s) => s.sku)).filter((s) => !canli.has(s))
+  return yeni.length ? `--yalniz-guncelle reddedildi: pakette canlıda olmayan ${yeni.length} model var (ilk: ${yeni.slice(0, 3).join(', ')})` : null
 }
 
 /** $ref atıflarını kimlik haritasıyla çözer; null alanlar gönderilmez. */
@@ -130,8 +141,13 @@ export function yayinPaketi(paket) {
  * @param {{yukle: (tablo: string, satirlar: object[], kuru: boolean) => Promise<any>,
  *          kimlikler: (tablo: string) => Promise<Map<string, string>>}} kapi
  */
-export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, kaydet = () => {} } = {}) {
+export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, kaydet = () => {}, parca: parcaBoyu = PARCA, sonekIzni = false } = {}) {
+  if (!Number.isInteger(parcaBoyu) || parcaBoyu < 1 || parcaBoyu > 500) throw new Error("--parca 1 ile 500 arasında tam sayı olmalı")
   if (!Number.isInteger(izinliHata) || izinliHata < 0) throw new Error('--izinli-hata sıfır ya da pozitif tam sayı olmalı')
+  // sonekIzni YALNIZ KTL-152 düzeltmesinin 1. adımı içindir: yayındaki satır önce taslağa çekilirken eski (sonekli) slug değişmeden taşınır,
+  // çünkü yayındaki satırın slug'ı değiştirilemez (cetvel §4). 2. adımda slug soneksiz yazılır.
+  const sonekli = sonekIzni ? [] : slugSonekHatalari(paket)
+  if (sonekli.length) throw new Error(`KTL-152: model slug'ı adres sonekiyle (ayırıcı + sku) bitemez (${sonekli.length} alan, ilk: ${sonekli.slice(0, 3).join(', ')})`)
   const rapor = []
   const hatalar = []
   const paketteki = new Map() // tablo → paketin önceki adımlarında hatasız geçen iş anahtarları
@@ -158,7 +174,7 @@ export async function paketiYukle(paket, kapi, { yaz = false, izinliHata = 0, ka
       }
       // Önce tablonun tamamı önizlenir; rapor en çok 50 hatalı satır döndürdüğü için temiz kalana dek yinelenir.
       const gecen = []
-      for (let parca of parcala(tablo, temiz)) {
+      for (let parca of parcala(tablo, temiz, { tavan: parcaBoyu })) {
         while (parca.length) {
           const r = await kapi.yukle(tablo, parca, true)
           const kotu = new Set()
@@ -239,6 +255,8 @@ async function main() {
   const yalnizYayin = process.argv.includes('--yalniz-yayinla')
   const yayinla = yalnizYayin || process.argv.includes('--yayinla')
   const izinliHata = Number(arg('izinli-hata') ?? 0)
+  const parca = Number(arg("parca") ?? PARCA)
+  const sonekIzni = process.argv.includes('--eski-slug-izni') // yalnız KTL-152 1. adımı (modeli taslağa çek, eski slug aynen)
   if (!paketYolu || !/^[0-9a-f-]{36}$/.test(kiraci || '') || !cikti) throw new Error('--paket, --kiraci <uuid> ve --cikti zorunlu')
   const adres = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -246,7 +264,8 @@ async function main() {
   const kapi = restKapisi(adres, anahtar, kiraci)
   const paket = JSON.parse(readFileSync(paketYolu, 'utf8'))
   if (yaz && !yalnizYayin) {
-    const engel = devamEngeli(await kapi.modeller(), paket, process.argv.includes('--devam'))
+    const mevcut = await kapi.modeller()
+    const engel = process.argv.includes('--yalniz-guncelle') ? guncelleEngeli(mevcut, paket) : devamEngeli(mevcut, paket, process.argv.includes('--devam'))
     if (engel) throw new Error(engel)
   }
   mkdirSync(cikti, { recursive: true })
@@ -263,7 +282,7 @@ async function main() {
   if (!yalnizYayin) {
     const dosya = join(cikti, `${yaz ? 'yazim' : 'kuru'}-gunlugu-${damga}.json`)
     const kaydet = (sonuc) => writeFileSync(dosya, JSON.stringify(sonuc, null, 1))
-    const sonuc = await paketiYukle(paket, kapi, { yaz, izinliHata, kaydet })
+    const sonuc = await paketiYukle(paket, kapi, { yaz, izinliHata, kaydet, parca, sonekIzni })
     kaydet(sonuc)
     bitir(yaz ? 'YAZIM' : 'KURU KOŞU', sonuc, dosya, true)
   }
@@ -278,7 +297,7 @@ async function main() {
     if (!yaz) console.log('YAYIN ÖNİZLEMESİ yalnız sayımdır: ebeveyn satırlar yayında olmadan alt satırlar önizlenemez; yazım sırasıyla (üstten alta) yapılır')
     else {
       const kaydet = (sonuc) => writeFileSync(dosya, JSON.stringify(sonuc, null, 1))
-      const sonuc = await paketiYukle(y.paket, kapi, { yaz, izinliHata, kaydet })
+      const sonuc = await paketiYukle(y.paket, kapi, { yaz, izinliHata, kaydet, parca })
       kaydet(sonuc)
       bitir('YAYINA ALMA', sonuc, dosya, false)
     }

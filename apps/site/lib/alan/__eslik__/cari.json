@@ -2,17 +2,17 @@
   "kaynak": "prototip _kart/cari.js (+ belge.js risk), ADM-16",
   "gruplar": {
     "cariKod": [
-      {"girdi":1,"beklenen":"C0001"},
-      {"girdi":2,"beklenen":"C0002"},
-      {"girdi":9,"beklenen":"C0009"},
-      {"girdi":10,"beklenen":"C0010"},
-      {"girdi":42,"beklenen":"C0042"},
-      {"girdi":99,"beklenen":"C0099"},
-      {"girdi":100,"beklenen":"C0100"},
-      {"girdi":1234,"beklenen":"C1234"},
-      {"girdi":9999,"beklenen":"C9999"},
-      {"girdi":10000,"beklenen":"C10000"},
-      {"girdi":12345,"beklenen":"C12345"}
+      {"girdi":1,"beklenen":"C-0001"},
+      {"girdi":2,"beklenen":"C-0002"},
+      {"girdi":9,"beklenen":"C-0009"},
+      {"girdi":10,"beklenen":"C-0010"},
+      {"girdi":42,"beklenen":"C-0042"},
+      {"girdi":99,"beklenen":"C-0099"},
+      {"girdi":100,"beklenen":"C-0100"},
+      {"girdi":1234,"beklenen":"C-1234"},
+      {"girdi":9999,"beklenen":"C-9999"},
+      {"girdi":10000,"beklenen":"C-10000"},
+      {"girdi":12345,"beklenen":"C-12345"}
     ],
     "riskTL": [
       {"girdi":null,"beklenen":0},

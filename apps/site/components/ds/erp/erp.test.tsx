@@ -299,6 +299,21 @@ describe('ModuleShell', () => {
   ]
   const SHELL_METIN: Record<string, string> = { ...METIN, 'pn.moduller': 'Modüller', 'pn.belgeler': 'Açık belgeler', 'pn.sekme-yok': 'Açık kayıt yok', 'pn.menu-katla': 'Menüyü katla', 'pn.menu-ac': 'Menüyü aç', 'pn.menu-kisa': 'Menü', 'pn.yakinda': 'Yakında', 'pn.daralt': 'Daralt', 'pn.serit-daralt': 'Şeridi daralt', 'pn.serit-ac': 'Şeridi aç', 'cp.kutu': 'Ara', 'pn.hesap-menu': 'Hesap' }
 
+  it('VE-151: 1280 → 390 → 1280 geçişinde kanca sırası bozulmaz (React #310 yok), içerik korunur', () => {
+    const hata = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const ciz = (mobil: boolean) => <ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN} mobil={mobil}><main><h1>Teklifler</h1></main></ModuleShell>
+      const { rerender } = render(ciz(false))
+      rerender(ciz(true))
+      expect(screen.getByRole('heading', { level: 1, name: 'Teklifler' })).toBeTruthy()
+      rerender(ciz(false))
+      expect(screen.getByRole('heading', { level: 1, name: 'Teklifler' })).toBeTruthy()
+      expect(hata).not.toHaveBeenCalled()
+    } finally {
+      hata.mockRestore()
+    }
+  })
+
   it('masaüstü: şerit, seçili modülün menüsü ve içerik çizilir; aria-current seçili sayfayı işaretler; axe ihlali yok', async () => {
     const { container } = render(<ModuleShell moduller={MODULLER} secili="teklifler" metin={SHELL_METIN}><main><h1>Teklifler</h1></main></ModuleShell>)
     expect(screen.getByRole('navigation', { name: 'Modüller' })).toBeTruthy()

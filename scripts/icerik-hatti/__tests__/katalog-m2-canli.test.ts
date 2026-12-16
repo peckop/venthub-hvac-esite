@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { devamEngeli, paketiYukle, parcala, yayinPaketi } from '../katalog-m2-canli.mjs'
+import { devamEngeli, guncelleEngeli, paketiYukle, parcala, yayinPaketi } from '../katalog-m2-canli.mjs'
 
 const paket = [
   { tablo: 'katalog_marka', satirlar: [{ kod: 'a', ad: 'A', logo_yol: null }] },
@@ -90,6 +90,18 @@ describe('katalog M2 canlı yükleme (KTL-148)', () => {
     expect(p.map((x) => x.map((s) => s.kategori_id))).toEqual([['x', 'x'], ['y', 'y', 'y']])
   })
 
+  it('varsayılan parça 100 satırdır (15 Aralık: 400 satır canlıda 8 sn sınırını aştı) ve --parca ile değişir', async () => {
+    const satirlar = Array.from({ length: 250 }, (_, i) => ({ kod: `S${i}` }))
+    expect(parcala('katalog_model', satirlar).map((p) => p.length)).toEqual([100, 100, 50])
+    expect(parcala('katalog_model', satirlar, { tavan: 40 }).map((p) => p.length)).toEqual([40, 40, 40, 40, 40, 40, 10])
+    const kapi = sahte()
+    const sonuc = await paketiYukle([{ tablo: 'katalog_marka', satirlar }], kapi, { yaz: true, parca: 60 })
+    expect(sonuc.durdu).toBeNull()
+    expect(kapi.yazilan.map((y: { satirlar: unknown[] }) => y.satirlar.length)).toEqual([60, 60, 60, 60, 10])
+    await expect(paketiYukle([], kapi, { parca: 0 })).rejects.toThrow('--parca')
+    await expect(paketiYukle([], kapi, { parca: 501 })).rejects.toThrow('--parca')
+  })
+
   it('dolu katalogda yazım yalnız --devam ile ve paketin taslak modelleri varken sürer', () => {
     const modeller = [{ tablo: 'katalog_model', satirlar: [{ sku: 'S1' }] }]
     expect(devamEngeli([], modeller, false)).toBeNull()
@@ -173,6 +185,26 @@ describe('katalog M2 canlı yükleme (KTL-148)', () => {
       expect(s.durdu).toContain('katalog_marka')
       expect(kapi.yazilan).toEqual([])
     })
+  })
+
+  it('KTL-152: model slug\'ı -p-<sku> ile biten paket hiçbir satır yazılmadan reddedilir; yalnız sonekIzni ile geçer', async () => {
+    const sonekli = [{ tablo: 'katalog_model', satirlar: [{ sku: 'VRT-1', kod: 'm1', slug_tr: 'ad-p-vrt-1', slug_en: 'name' }] }]
+    const kapi = sahte()
+    await expect(paketiYukle(sonekli, kapi, { yaz: true })).rejects.toThrow('KTL-152')
+    expect(kapi.yazilan).toEqual([])
+    const kapi2 = sahte()
+    const s = await paketiYukle(sonekli, kapi2, { yaz: true, sonekIzni: true })
+    expect(s.durdu).toBeNull()
+    expect(kapi2.yazilan).toHaveLength(1)
+  })
+
+  it('KTL-152: --yalniz-guncelle dolu katalogda yalnız mevcut modelleri günceller, yeni model eklemeye izin vermez', () => {
+    const mevcut = [{ sku: 'A', durum: 'yayinda' }, { sku: 'B', durum: 'taslak' }]
+    const paketi = (...skular: string[]) => [{ tablo: 'katalog_model', satirlar: skular.map((sku) => ({ sku })) }, { tablo: 'katalog_marka', satirlar: [{ sku: 'X' }] }]
+    expect(guncelleEngeli(mevcut, paketi('A'))).toBeNull()
+    expect(guncelleEngeli(mevcut, paketi('A', 'B'))).toBeNull()
+    expect(guncelleEngeli(mevcut, paketi('A', 'C'))).toContain('1 model')
+    expect(guncelleEngeli([], paketi('A'))).toContain('1 model')
   })
 
   it('kuru koşu grubu yalnız pakette olan özelliği hata saymaz', async () => {

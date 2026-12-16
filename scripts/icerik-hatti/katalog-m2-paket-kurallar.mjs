@@ -5,6 +5,8 @@
  * yükleyici bunları veritabanı kimliğine çevirir.
  */
 
+import { modelSoneki } from './adres-haritasi-kurallar.mjs'
+
 export const MEDYA = /^https:\/\/medya\.venthub\.com\.tr\/[^\s"'()<>\\]+$/
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
@@ -12,6 +14,32 @@ export const ref = (tablo, ...anahtar) => ({ $ref: tablo, anahtar })
 const bos = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
 const ya = (v) => (bos(v) ? null : v)
 export const sonParca = (yol) => (bos(yol) ? null : String(yol).split('/').filter(Boolean).pop())
+
+/**
+ * KTL-152: Design adresleri model slug'ının sonuna `-p-<küçük harf sku>` ekler (`...-260m3h-p-vrt-17160`);
+ * şema (ifade indeksi `slug || '-p-' || lower(sku)`) ve vitrin kodu soneksiz slug bekler. Sonek burada soyulur.
+ */
+export const modelSlug = (yol, sku) => {
+  const s = sonParca(yol)
+  if (s === null) return null
+  const sonek = modelSoneki(sku)
+  return s.endsWith(sonek) ? s.slice(0, -sonek.length) : s
+}
+
+/** Paket kapısı: katalog_model slug'ı `-p-<küçük harf sku>` ile bitemez. Dönüş: hatalı satırların sku listesi. */
+export function slugSonekHatalari(paket) {
+  const hatali = []
+  for (const { tablo, satirlar } of paket) {
+    if (tablo !== 'katalog_model') continue
+    for (const s of satirlar) {
+      const sonek = modelSoneki(s.sku)
+      for (const alan of ['slug_tr', 'slug_en']) {
+        if (typeof s[alan] === 'string' && s[alan].endsWith(sonek)) hatali.push(`${s.sku}.${alan}`)
+      }
+    }
+  }
+  return hatali
+}
 
 const TEKNIK_DISI = /^(sku|url_key|image|brand|vat_rate_percent|list_price_.*|adres_.*|gallery.*|image_alt.*)$/
 
@@ -153,7 +181,7 @@ export function modelSatirlari(urunler, katalog, adres, ozellik, gizliEgri = new
     const { teknik } = teknikDonustur(ortak, ozellik)
     satirlar.push({
       sku: u.sku, aile_id: ref('katalog_aile', k.f), ad_tr: dil.tr_TR?.name || k.a, ad_en: ya(dil.en_US?.name),
-      kisa_aciklama_tr: ya(k.b?.tr), kisa_aciklama_en: ya(k.b?.en), slug_tr: sonParca(adr?.tr), slug_en: sonParca(adr?.en),
+      kisa_aciklama_tr: ya(k.b?.tr), kisa_aciklama_en: ya(k.b?.en), slug_tr: modelSlug(adr?.tr, u.sku), slug_en: modelSlug(adr?.en, u.sku),
       teknik, kaynak: 'unopim',
     })
     if (egriGecerli) {

@@ -12,7 +12,7 @@ export interface HazirlikBagimliliklari {
 /**
  * Derleme anında katalog hazır mı? Sayfa gövdesi her adres için veritabanından okur. Ortam değişkeni yoksa (yerel derleme) ya da
  * katalog okunamıyorsa (CI hızlı işi ve tarayıcı işi ALT-290'dan beri sahte 127.0.0.1 adresiyle derler, okuma 'fetch failed' ile
- * düşer; imaj işi PR'da canlı değişkenle derler ve migration henüz uygulanmamış olabilir) önceden üretilecek 2668 sayfanın
+ * düşer; imaj işi PR'da canlı değişkenle derler ve migration henüz uygulanmamış olabilir) önceden üretilecek 2956 sayfanın
  * hepsi hata verir ve derleme düşer. Sondaj (`kategoriAgaciYukle`) URN-193'ten beri `unstable_cache`'ten geçer: hata önbelleğe
  * yazılmaz, aynen yükselir ve burada yakalanır.
  *

@@ -102,6 +102,9 @@ const IZIN_LISTESI: Record<string, Izin> = {
   url_takma_adlari: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: eski adres tablosuna erişim yalnız url_takma_ad_coz/url_takma_adlari_listele (DEFINER).' },
   _migration_ledger: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: migration defteri istemciden yazılamaz.' },
   erp_sayac: { sinif: 'yasak', komutlar: ['all'], neden: 'ERP-1a (ALT-276): kayıt kodu sayacı yalnız erp_sayac_al (DEFINER) yazar.' },
+  cari_finans: { sinif: 'yasak', komutlar: ['all'], neden: 'ERP-1b (ALT-307): finans özeti (vade, risk limiti, blokaj, tevkifat) yalnız cari_finans_oku/cari_finans_yaz (DEFINER) ile okunur ve yazılır.' },
+  cari_banka: { sinif: 'yasak', komutlar: ['all'], neden: 'ERP-1b (ALT-307): IBAN yalnız cari_banka_oku/cari_banka_yaz (DEFINER) ile okunur ve yazılır; denetim satırında maskelenir.' },
+  cari_teminat: { sinif: 'yasak', komutlar: ['all'], neden: 'ERP-1b (ALT-307): teminat (çek, senet, ipotek) yalnız cari_teminat_oku/cari_teminat_yaz (DEFINER) ile okunur ve yazılır.' },
   site_settings: { sinif: 'kosullu', komutlar: ['insert', 'update'], neden: 'REC-168: satis_kipi satırını authenticated yazamaz (yalnız service_role).' },
 }
 

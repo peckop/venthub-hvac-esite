@@ -3,7 +3,7 @@ import { katalogHazirMi } from './hazirlik'
 
 /**
  * URN-189 D0: önceden üretim kapısı. Sayfa gövdesi veritabanından okur; derleme ortamında Supabase ortamı ya da katalog
- * tabloları yoksa 2668 sayfanın her biri hata verir ve derleme düşer (CI hızlı işi ve tarayıcı işi Supabase DEĞİŞKENİ OLMADAN
+ * tabloları yoksa 2956 sayfanın her biri hata verir ve derleme düşer (CI hızlı işi ve tarayıcı işi Supabase DEĞİŞKENİ OLMADAN
  * derler: .github/workflows/yeni-site.yml; imaj işi PR'da gerçek değişkenle derler). Kapı bu durumda önceden üretimi kapatır
  * (boş liste) ve nedenini derleme çıktısına yazar; sayfa hata vermez, derleme geçer.
  */

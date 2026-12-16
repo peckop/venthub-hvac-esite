@@ -380,6 +380,85 @@ describe('INV-AUTH-DEFINER-ANON-1 · sipariş sayacı ve teklif yayımı istemci
     })
   })
 
+  // ALT-307 ERP-1b (15 Aralık 2026): cari, yer ve proje şeması. On iki istemci RPC'si YALNIZ authenticated'a açıktır (finans, banka ve teminat tabloları
+  // sıfır grant'lidir: tek yol bu DEFINER fonksiyonlardır; kapı her birinin içindedir: kiracı, sonra cari.onayla ya da muhasebe.gor). Dokuzu hiçbir istemci
+  // rolüne açık değildir: yedi tetik/yardımcı fonksiyon (tetik fonksiyonuna EXECUTE tetik kurulurken gerekir, ateşlenirken değil; açık kalması yüzey olurdu),
+  // maskeli denetim yazıcısı (açılırsa istemci denetim tablosuna sahte satır yazdırır) ve erp_kvkk_temizle (yalnız anonymize_user_personal_data içinden
+  // çağrılır; açılırsa istemci başka bir kullanıcıya bağlı cari kayıtların kullanıcı bağını koparabilir). service_role'ün kapalılığı da migration'ın açık kararıdır (kiracı oturumsuz çözülmez).
+  // Gövde ve ACL ayrıntısı erp1b-cari-proje.test.ts ve gölge betiğindedir (scripts/db/checks/erp1b_cari_proje.sql, K10); bu kollar yalnız zincirin SON hâlini sabitler.
+  describe('ALT-307 ERP-1b · cari RPC yüzeyi ve tetik fonksiyonları', () => {
+    const ISTEMCIYE_ACIK: Array<[string, string[]]> = [
+      ['cari_finans_oku', ['uuid[]']],
+      ['cari_finans_liste', ['int', 'text']],
+      ['cari_finans_yaz', ['uuid', 'timestamptz', 'int', 'text', 'numeric', 'bool', 'text', 'text', 'text']],
+      ['cari_blokaj_mi', ['uuid']],
+      ['cari_risk_ozet_oku', ['uuid[]']],
+      ['cari_kimlik_oku', ['uuid[]']],
+      ['cari_banka_oku', ['uuid']],
+      ['cari_banka_yaz', ['uuid', 'uuid', 'timestamptz', 'text', 'text', 'text', 'text', 'bool']],
+      ['cari_banka_sil', ['uuid']],
+      ['cari_teminat_oku', ['uuid']],
+      ['cari_teminat_yaz', ['uuid', 'uuid', 'timestamptz', 'text', 'numeric', 'text', 'date', 'text']],
+      ['cari_teminat_sil', ['uuid']],
+    ]
+    const HICBIRINE_ACIK_DEGIL: Array<[string, string[], 'definer' | 'invoker']> = [
+      ['erp_maske_ilk4_son4', ['text'], 'invoker'],
+      ['erp_maske_son4', ['text'], 'invoker'],
+      ['erp_kod_tetigi', [], 'definer'],
+      ['erp_agac_dongu_kapisi', [], 'definer'],
+      ['erp_proje_durum_tetigi', [], 'definer'],
+      ['erp_kullanici_kiraci_kapisi', [], 'definer'],
+      ['erp_cari_finans_tohumu', [], 'definer'],
+      ['denetim_izi_maskeli_yaz', [], 'definer'],
+      ['erp_kvkk_temizle', ['uuid', 'bool'], 'definer'],
+    ]
+
+    it('BOŞLUK MUHAFIZI — yirmi bir fonksiyonun tanımı zincirde okunuyor', () => {
+      const hepsi = [...ISTEMCIYE_ACIK, ...HICBIRINE_ACIK_DEGIL.map(([f, i]): [string, string[]] => [f, i])]
+      expect(hepsi).toHaveLength(21)
+      for (const [fonk, imza] of hepsi) {
+        expect(sonKip(zincir, fonk), `${fonk} tanimi zincirde yok — okuyucu kor`).not.toBeNull()
+        expect(olaylar(zincir, fonk, 'anon', imza).length, `${fonk} icin revoke/grant olayi yok — okuyucu kor`).toBeGreaterThan(0)
+      }
+    })
+
+    it('⭐on iki cari RPC: SECURITY DEFINER; public, anon ve service_role KAPALI; authenticated AÇIK', () => {
+      for (const [fonk, imza] of ISTEMCIYE_ACIK) {
+        expect(sonKip(zincir, fonk), `${fonk} DEFINER degil`).toBe('definer')
+        for (const rol of ['public', 'anon', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — finans, banka ya da teminat verisi kapi disinda okunabilir`).toBe(true)
+        }
+        expect(sonHalKapali(zincir, fonk, 'authenticated', imza), `${fonk} authenticated icin KAPANMIS — cari ekrani bozulur`).toBe(false)
+      }
+    })
+
+    it('⭐tetik fonksiyonları, maske yardımcıları, maskeli denetim yazıcısı ve erp_kvkk_temizle: public, anon, authenticated, service_role için son hâl KAPALI', () => {
+      for (const [fonk, imza, kip] of HICBIRINE_ACIK_DEGIL) {
+        expect(sonKip(zincir, fonk), `${fonk} guvenlik kipi beklenenden farkli`).toBe(kip)
+        for (const rol of ['public', 'anon', 'authenticated', 'service_role']) {
+          expect(sonHalKapali(zincir, fonk, rol, imza), `${fonk} ${rol} icin ACIK — istemci tetik/yardimci/temizlik fonksiyonunu dogrudan cagirabilir`).toBe(true)
+        }
+      }
+    })
+
+    it('⭐denetim_izi_yaz: ALT-311 gövdeyi değiştirdi (yalnız bilinmeyen bağımsız değişken 22023) ve anon/authenticated/public kapalı KALDI (ACL create or replace ile korunur, maskeli yazıcı ayrı fonksiyon)', () => {
+      for (const rol of ['public', 'anon', 'authenticated']) {
+        expect(sonHalKapali(zincir, 'denetim_izi_yaz', rol, []), `denetim_izi_yaz ${rol} icin ACIK`).toBe(true)
+      }
+    })
+
+    it('cari_finans_yaz: farklı imzalı CREATE OR REPLACE (yeni overload) yetkiyi AÇAR; aynı imzalı korur', () => {
+      const imza = ISTEMCIYE_ACIK[2]?.[1] ?? []
+      const t: Mig[] = [
+        { ad: '1.sql', sql: 'revoke all on function public.cari_finans_yaz(uuid, timestamptz, integer, text, numeric, boolean, text, text, text) from public, anon, authenticated, service_role;' },
+        { ad: '2.sql', sql: 'create or replace function public.cari_finans_yaz(p_cari_id uuid, p_beklenen timestamptz, p_vade_gun integer, p_odeme text, p_risk_limiti numeric, p_blokaj boolean, p_blokaj_neden text, p_muhasebe_kodu text, p_tevkifat text) returns void language sql security definer as $f$ select 1 $f$;' },
+      ]
+      expect(sonHalKapali(t, 'cari_finans_yaz', 'anon', imza)).toBe(true)
+      const yeniOverload = [...t, { ad: '3.sql', sql: 'create or replace function public.cari_finans_yaz(p_cari_id uuid) returns void language sql security definer as $f$ select 1 $f$;' }]
+      expect(sonHalKapali(yeniOverload, 'cari_finans_yaz', 'anon', imza)).toBe(false)
+    })
+  })
+
   describe('AYIRT EDİCİLİK — değerlendirici her geri kaçışı reddediyor', () => {
     const taban: Mig[] = [
       { ad: '1.sql', sql: `create function public.${GON}() returns text language sql security definer as $$ select 'x' $$;` },
