@@ -53,12 +53,12 @@ reddedilir. Ayrım RPC'ye verilen çağrı kaynağıyla yapılır (§5).
 | ortak (her tablo) | `kaynak`; `durum` yalnız yayına alma adımında (aşağıdaki not) | `durum` (taslak/yayinda/arsiv) | `id`, `tenant_id`, `created_at`, `updated_at` | — |
 
 > **`durum` iki yazıcılıdır (KTL-148, migration 20261215120000).** "Bir kolonun tek yazıcısı vardır" kuralının tek istisnası budur: panel durumu elle değiştirir; paket ise yalnız yayına alma adımında (`katalog-m2-canli.mjs --yayinla`, kural `yayinPaketi`) `durum:'yayinda'` gönderir. İlk yükleme `durum` göndermez, satırlar `taslak` doğar. Kapsam 19 katalog ve uygulama tablosudur; `vitrin_ayari`, `katalog_fiyat_listesi`, `katalog_model_stok` ve `katalog_kategori_sss` dışındadır. Yayına yalnız etiketli seri ve görselli model girer; görsel, kademe ve uygulama kalemi ebeveyni yayında olana bağlanır, elenenler `yayina-alinmayan-*.json` dosyasına nedenle yazılır. Etiketi açık verilmeyen serinin uygulama etiketi `uygulama-alani.json` bölüm kuralından türetilir (`kaynak = 'design-uygulama-kural'`).
-| katalog_kategori | `ust_id` (birincil ebeveyn), `kademe`, `kod`, `baslik`, `slug_tr/en`, `ad_tr/en`, `kisa_ad_tr/en`, `ikon`, `gorsel_yol`, `aciklama_tr/en`, `kart_kolonlari[]` | `sira` | — | — |
+| katalog_kategori | `ust_id` (birincil ebeveyn), `kademe`, `kod`, `baslik`, `slug_tr/en`, `ad_tr/en`, `kisa_ad_tr/en`, `ikon`, `gorsel_yol`, `aciklama_tr/en`, `kart_kolonlari[]`, `sira` (KTL-154/157) | `sira` | — | — |
 | katalog_kategori_baglanti (ikinci yerleşim, kategori → kategori) | `kategori_id`, `ebeveyn_id`, `sira` | — | — | — |
 | katalog_kategori_aile_baglanti (M2; seri → kategori çapraz bağı) | `kategori_id`, `aile_id`, `sira` | — | — | — |
 | katalog_kategori_sss | `kategori_id`, `soru_tr/en`, `cevap_tr/en`, `sira` (kategori başına sil-yaz; `(tenant, kategori, sira)` UNIQUE) | — | — | — |
 | katalog_ust_aile | `kod`, `ad`, `slug_tr/en`, `sira` | — | — | — |
-| katalog_marka | `kod`, `ad`, `slug`, `logo_yol`, `foto_yollari[]`, `mensei_tr/en`, `kurulus_yili`, `merkez`, `grup`, `web_url` | `yetkili_distributor`, `sira` | — | — |
+| katalog_marka | `kod`, `ad`, `slug`, `logo_yol`, `foto_yollari[]`, `mensei_tr/en`, `kurulus_yili`, `merkez`, `grup`, `web_url`, `sira` (KTL-154/157) | `yetkili_distributor`, `sira` | — | — |
 | katalog_aile | `kod` (seri kimliği = Design adres.json aile anahtarı; upsert hedefi, §4 adres dondurmasına tabi), `marka_id`, `kategori_id`, `ust_aile_id`, `seri_kodu` (nullable), `ad_tr/en`, `kisa_ad_tr/en`, `slug_tr/en`, `aciklama_tr/en`, `kapak_gorsel_yol` | `sira` | — | — |
 | katalog_model | `aile_id`, `sku`, `model_kodu`, `ad_tr/en`, `kisa_aciklama_tr/en`, `slug_tr/en`, `teknik` (jsonb), `ekstra`, `kontrol`, M2: `hiz_profili`, `isi_egrisi` (+ kaynak) | `teklif_modu`, `kdv_orani` | — | — |
 | katalog_model_stok (ortak satırın istisnası: `model_id` PK; `id`, `durum`, `kaynak` yok, `tenant_id` var) | — | `dusuk_stok_esigi`, `depo_yeri`, `barkod` | `model_id`, `tenant_id`, `created_at`, `updated_at`, `stok_adedi` (türetilmiş özet: panel ve paket yazamaz; **yalnız stok_hareket tetiği (K19, ALT-301)**, etiket `stok_hareket`; tetik Adım B'de gelir, o güne dek kimse yazmaz) | — |
@@ -77,6 +77,8 @@ Açık kalemler (taslakta karar yok; tablolar inmeden kapanır):
   varsayılanı (teklif modu açık, KDV 20) bırakır, yazmaz.
 - `katalog_model_gorsel.sira`: P yazıldı (UnoPIM galeri sırası). Panelde sıralama istenirse Y'ye geçer.
 - `katalog_kategori.sira` ve `katalog_aile.sira`: vitrin düzeni olduğu için Y yazıldı.
+- `katalog_kategori.sira` P'ye de eklendi (KTL-154, 16 Aralık 2026): panelde kategori sıralama ekranı yok, menü alfabetik çıkıyordu. Panel (Y) hakkı sürer. Paket üreticisi `sira` göndermez; bu yüzden yeniden yükleme panelde verilen sırayı ezmez. Panelde sıralama ekranı açılınca vitrin sırası betiği (`katalog-vitrin-alanlari.mjs --is sira`) emekli olur; koşulursa panel sırasını ezer.
+- `katalog_marka.sira` da aynı migration'la P'ye eklendi (KTL-157); aynı kural geçerlidir.
 
 ## 3b. Paket eşleme kuralları (Design kaynağı → M1 kolonu)
 
