@@ -20,8 +20,9 @@ name: yeni-site-canli
 # Testler birleşen commit'in KENDİ ağacından koşar (checkout ref = head_sha): sonradan birleşen bir test, henüz dağıtılmamış bir
 # sayfayı aramasın.
 #
-# BEKLENEN İLK DURUM: menü bağlantılarının hedef sayfalarının çoğu henüz yazılmadı (apps/site/e2e/menu.e2e.ts, INV-YENI-SITE-MENU-1);
-# canlı kip o sayfalar yayına çıkana kadar KIRMIZIDIR ve bu istenen davranıştır (kırmızı gerçek bir eksiği gösterir).
+# BEKLENEN DURUM (ALT-326): menü bağlantılarının hedef sayfalarının çoğu henüz yazılmadı (apps/site/e2e/menu.e2e.ts, INV-YENI-SITE-MENU-1);
+# bu adresler apps/site/e2e/bekleyen-menu.ts'te TAM adresle bir Ürün kartına bağlıdır: kart açıkken 404 "bilinen bekleyen sayfa" olarak
+# adıyla basılır ve koşu yeşildir; kartı Done olan, listede olmayan ya da kart-durum.json'u bayat (3 gün) 404 KIRMIZIDIR.
 #
 # ÇIKTI: Playwright çıktısı YÜKLENMEZ (INV-E2E-CIKTI-1; bu işte sır ve giriş yok, kural yine de aynı). Başarısızlık hata iletisinde
 # adresle listelenir. Sır YOK, self-hosted runner YOK, canlıya yalnız GET atılır (yazma yok).
