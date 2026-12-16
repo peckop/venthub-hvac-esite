@@ -173,7 +173,34 @@ export const SERI_KAPAKLARI = {
   'avens-qe-b-kasa': 'https://medya.venthub.com.tr/avens-qe-b-kasa/AVE-11560.webp',
 }
 
-export function aileSatirlari(katalog, adres, aileKategori) {
+/**
+ * KTL-160: seri adı, prototipin kuralıyla (templates/_kart/katalog.js `seriAd` + `markaOn`; OPS-763: ölçüt prototip):
+ * kart-dili-veri seri.ad/en, yoksa katalogdaki sAd/sAdEn; sondaki "Serisi/Series" atılır; ad markayla
+ * başlamıyorsa marka öne yazılır. Kaynakta kısa ad yoksa o dil için null (çağıran mevcut adı korur).
+ */
+export function seriAdlari(katalog, kartDili) {
+  const kart = new Map()
+  for (const k of kartDili.kok) for (const d of k.dal) for (const s of d.seri || []) kart.set(s.f, s)
+  const terim = (s) => s.replace(/Radyal \(Santrifüj\) Fanlar/g, 'Radyal Fanlar')
+  const sonuc = {}
+  for (const [kod, a] of Object.entries(katalog.aile)) {
+    const s = kart.get(kod)
+    const marka = s?.marka || MARKA_ADLARI[a.m] || a.m
+    const tam = (ham) => {
+      if (!ham) return null
+      const ad = String(ham).replace(/\s+(serisi|series)$/i, '')
+      const k = ad.toLocaleLowerCase('tr')
+      const m = String(marka).toLocaleLowerCase('tr')
+      return k === m || k.startsWith(`${m} `) ? ad : `${marka} ${ad}`
+    }
+    const tr = s?.ad ?? a.sAd
+    sonuc[kod] = { tr: tam(tr ? terim(tr) : null), en: tam(s?.en ?? a.sAdEn ?? a.sAd) }
+  }
+  return sonuc
+}
+
+export function aileSatirlari(katalog, adres, aileKategori, kartDili) {
+  const adlar = kartDili ? seriAdlari(katalog, kartDili) : {}
   const satirlar = []
   const atlanan = []
   for (const [kod, a] of Object.entries(katalog.aile)) {
@@ -182,7 +209,7 @@ export function aileSatirlari(katalog, adres, aileKategori) {
     if (!adr) { atlanan.push({ anahtar: kod, neden: 'adres.json içinde seri adresi yok' }); continue }
     satirlar.push({
       kod, marka_id: ref('katalog_marka', a.m), kategori_id: ref('katalog_kategori', kategori),
-      ust_aile_id: adr.aile ? ref('katalog_ust_aile', adr.aile) : null, seri_kodu: ya(a.kod), ad_tr: a.ad, ad_en: ya(a.en),
+      ust_aile_id: adr.aile ? ref('katalog_ust_aile', adr.aile) : null, seri_kodu: ya(a.kod), ad_tr: adlar[kod]?.tr ?? a.ad, ad_en: adlar[kod]?.en ?? ya(a.en),
       slug_tr: sonParca(adr.tr), slug_en: sonParca(adr.en), aciklama_tr: ya(a.ac), aciklama_en: ya(a.ace),
       kapak_gorsel_yol: a.g && MEDYA.test(a.g) ? a.g : SERI_KAPAKLARI[kod] ?? null, kaynak: 'design-katalog',
     })
