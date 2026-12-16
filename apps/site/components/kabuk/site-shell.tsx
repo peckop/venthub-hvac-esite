@@ -3,6 +3,7 @@ import { AtlaBaglantisi } from './atla-baglantisi'
 import type { BantAyari } from './bant-menu'
 import { MenuDugmesi } from './menu-dugmesi'
 import { KABUK_ANAHTARLARI, kabukMetni, type KabukMetni } from './metin'
+import { OlcuKoku } from './olcu-koku'
 import { SiteAltBant } from './site-alt-bant'
 import { SiteUstBant } from './site-ust-bant'
 
@@ -30,14 +31,14 @@ export interface SiteShellProps {
 
 /**
  * Vitrin kabuğu (plan §2.4): üst çubuk (marka, gezinme, dil seçici) · sayfa içeriği · alt bilgi. Sunucu bileşeni;
- * etkileşimli tek uç ayrı istemci dosyasındadır (menu-dugmesi.tsx). Kabuk `<main>` ÜRETMEZ: her sayfa kendi
+ * etkileşimli uçlar ayrı istemci dosyalarındadır (menu-dugmesi.tsx, olcu-koku.tsx). Kabuk `<main>` ÜRETMEZ: her sayfa kendi
  * `<main id="icerik">` öğesini verir (atla bağlantısı oraya gider); iki `main` landmark'ı erişilebilirlik hatasıdır.
  * `useSearchParams` kullanan uçlar kendi Suspense sınırıyla sarılır, kabuk sayfa kökünü sarmaz (kural 5).
  */
 export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, ekler, bant }: SiteShellProps) {
   if (bant) {
     return (
-      <div data-kabuk="vitrin" className="flex min-h-screen flex-col bg-surface-page font-sans text-text-body">
+      <OlcuKoku>
         <AtlaBaglantisi metin={metin} />
         <SiteUstBant bant={bant} />
         {/* Telefonda sabit alt sekme çubuğu içeriği örtmesin. */}
@@ -54,7 +55,7 @@ export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, e
           }
         />
         {ekler}
-      </div>
+      </OlcuKoku>
     )
   }
   return (
