@@ -33,6 +33,8 @@ describe('alt bilgi: tek contentinfo', () => {
   it('iki yerleşim tek footer içindedir; telefon yerleşimi md altında, masaüstü md üstünde görünür', () => {
     const { container, alt } = kabuk()
     expect(container.querySelectorAll('footer')).toHaveLength(1)
+    // Dolguyu iç bloklar verir; footer'ın kendi dolgusu kalırsa iki kez uygulanır.
+    expect(container.querySelector('footer')?.style.padding).toBe('0px')
     expect(alt('telefon').className).toContain('md:hidden')
     // Sabit alt sekme çubuğu telefonda son satırları örtmesin.
     expect(alt('telefon').className).toContain('pb-bosluk-96')

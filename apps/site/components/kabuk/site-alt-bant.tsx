@@ -54,7 +54,8 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
 
   return (
     <>
-      <ShellBand rol="footer" style={{ padding: undefined }}>
+      {/* 0, `undefined` değil: sunucudan istemci bileşenine geçerken `undefined` anahtar düşüyor ve dolgu iki kez uygulanıyor. */}
+      <ShellBand rol="footer" style={{ padding: 0 }}>
         {icerik ? (
           <div className="px-page-mobile pb-bosluk-96 pt-bosluk-20 md:px-page md:py-bosluk-34">{icerik}</div>
         ) : (
