@@ -74,6 +74,20 @@ export function sozlukSatirlari(sozluk, ek = {}) {
   return { grup, ozellik, deger }
 }
 
+/**
+ * Görünen marka adı (KTL-156). Kaynak: UnoPIM `brand` seçeneklerinin en_US etiketi (16 Aralık okuması); Flexiva UnoPIM'de yok,
+ * adı prototipten (templates/_kart/katalog.js MARKA). Paket yeniden yüklenince canlı ad küçük harfli koda dönmesin diye burada.
+ */
+export const MARKA_ADLARI = {
+  vortice: 'Vortice',
+  seat: 'SEAT',
+  avens: 'AVenS',
+  'nicotra-gebhardt': 'Nicotra Gebhardt',
+  danfoss: 'Danfoss',
+  casals: 'Casals',
+  flexiva: 'Flexiva',
+}
+
 export function markaSatirlari(katalog, adres, markaBilgi) {
   return katalog.marka.map((m) => {
     const kod = m.id
@@ -82,7 +96,7 @@ export function markaSatirlari(katalog, adres, markaBilgi) {
     const mensei = al('Menşei')
     const yil = Number(al('Kuruluş'))
     return {
-      kod, ad: adres.marka?.[kod]?.ad || adres.marka?.[kod]?.tr?.ad || kod, slug: kod,
+      kod, ad: MARKA_ADLARI[kod] || adres.marka?.[kod]?.ad || adres.marka?.[kod]?.tr?.ad || kod, slug: kod,
       mensei_tr: ya(mensei), mensei_en: ya(mensei ? markaBilgi.en?.[mensei] : null),
       kurulus_yili: Number.isInteger(yil) && yil > 0 ? yil : null,
       merkez: ya(al('Merkez')), grup: ya(al('Grup')), web_url: ya(b?.web), kaynak: 'design-marka-bilgi',
