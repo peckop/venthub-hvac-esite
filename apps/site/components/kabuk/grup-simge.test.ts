@@ -17,8 +17,8 @@ const BEKLENEN: Readonly<Record<string, string>> = {
   'jet-fans': 'fan',
   'atex-fans': 'fan',
   igk: 'isi-geri-kazanim',
-  isitici: 'fan',
-  dehumidifiers: 'fan',
+  isitici: 'hava-sartlandirma',
+  dehumidifiers: 'hava-sartlandirma',
   perde: 'hava-perdesi',
   siginak: 'siginak-havalandirma',
   kontrol: 'kontrol-suruculer',
@@ -39,9 +39,9 @@ describe('grupSimgeleriEkle', () => {
     expect(sonuc).toEqual({ ...grup('yeni-grup'), ikon: expect.stringContaining('venthub-kat-fan-24-lacivert') })
   })
 
-  it('beş simge dosyası depodadır ve SVG olarak okunur', () => {
+  it('altı simge dosyası depodadır ve SVG olarak okunur', () => {
     const adlar = [...new Set(Object.values(BEKLENEN))]
-    expect(adlar).toHaveLength(5)
+    expect(adlar).toHaveLength(6)
     for (const ad of adlar) {
       expect(existsSync(dosya(ad)), ad).toBe(true)
       expect(readFileSync(dosya(ad), 'utf8'), ad).toContain('<svg')
