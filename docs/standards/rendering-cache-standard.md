@@ -534,9 +534,11 @@ gösterir):
 
 ### 5.3 Webhook tetikleri ve kapılar
 
-- **Katalog tablolarının webhook TETİKLERİ katalog M3 migration'ına bağlıdır ve bekliyor** (`esleme.ts` başı, katalog şema taslağı §6).
-  O güne dek canlıda katalog olayı gelmez: yeni sitenin tek tazelemesi emniyet kemeridir (§5.1, yaklaşık 48 saat). §3'ün "her tablonun
-  tetiği ve handler dalı" kuralı yeni site için `esleme.ts` (handler tarafı) + M3 (tetik tarafı) çiftidir; ikisinden biri eksik
+- **Katalog tablolarının tazeleme TETİKLERİ ALT-313 P3 migration'ındadır** (`20261216110000_katalog_tazeleme_kuyrugu.sql`: 24 tabloda satır
+  tetiği → `katalog_tazeleme_kuyrugu` → pg_cron işiyle toplu `BATCH` isteği; M3 taslağındaki satır başı istek yerine, katalog şema taslağı §6
+  "M3 sapması"). Migration birleşip prod'a uygulanana kadar (kural 13, Recep onayı) canlıda katalog olayı gelmez: yeni sitenin tek tazelemesi emniyet kemeridir (§5.1, yaklaşık 48 saat). §3'ün "her tablonun
+  tetiği ve handler dalı" kuralı yeni site için `esleme.ts` (handler tarafı) + tazeleme kuyruğu migration'ı (tetik tarafı) çiftidir; çiftin eşliğini
+  INV-YENI-SITE-TAZELEME-10 (`lib/tazeleme/katalog-tetik.eslik.test.ts`, iki yön) ölçer; ikisinden biri eksik
   olduğu sürece vitrin tabloları için §3'ün garantisi YOKTUR.
 - **Kapılar (`apps/site`):** `lib/tazeleme/esleme.eslik.test.ts` (sayfa → tablo → etiket → sayfa; her alan bir tablodan üretilir;
   AST ile tüketen okuma taraması: tüketicisi olan alan bekleme listesinde durursa, olmayan alan listede değilse kırmızı);

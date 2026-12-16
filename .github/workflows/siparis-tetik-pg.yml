@@ -42,6 +42,12 @@ name: Gercek Postgres davranis testleri — siparis monoton tetigi + yetki (Y4/Y
 # alma dosyasini (geri3), gizli kip davranisini (K17 kollari), denetim_izi_yaz'in eski govdeyle diferansiyel esligini ve on-guard reddini de olcer.
 # Test: src/__tests__/conformance/erp1b-cari-proje-pg.test.ts
 #
+# INV-KATALOG-TAZELEME-PG-1 (ALT-313 P3): altinci adim ayni servisi kullanir. Katalog tazeleme kuyrugu migration'ini
+# (20261216110000_katalog_tazeleme_kuyrugu.sql: kuyruk tablosu, 24 tablo tetigi, bosaltici, durum islevi, pg_cron isi) taban + onsoz
+# ustune OLDUGU GIBI uygular; test ici net/vault/cron taklidiyle birlesme, surum sayaci, parcalama, olay basi sonuc sinifi,
+# uctaki satira yazma (kayip guncelleme yok), zehirli tavan, skip locked (iki baglanti), REVOKE'lar, geri alma dosyasi ve
+# bilerek bozulmus kopyalarin kirmizi verdigini olcer. Test: src/__tests__/conformance/katalog-tazeleme-kuyrugu-pg.test.ts
+#
 # Sir YOK: servis yalniz bu isin icinde yasar, prod'a baglanmaz. Parola koşucuya ozel ve gecicidir.
 # ---------------------------------------------------------------------------
 
@@ -61,6 +67,8 @@ on:
       - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
       - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
       - 'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql'
+      - 'src/__tests__/conformance/katalog-tazeleme-kuyrugu-pg.test.ts'
+      - 'scripts/db/geri-alma/20261216110000_katalog_tazeleme_kuyrugu.geri-al.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
@@ -80,6 +88,8 @@ on:
       - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
       - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
       - 'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql'
+      - 'src/__tests__/conformance/katalog-tazeleme-kuyrugu-pg.test.ts'
+      - 'scripts/db/geri-alma/20261216110000_katalog_tazeleme_kuyrugu.geri-al.sql'
       - 'supabase/baselines/00_golge_onsoz.sql'
       - 'supabase/baselines/2026-12-09_public_schema.sql'
       - '.github/workflows/siparis-tetik-pg.yml'
@@ -98,7 +108,7 @@ jobs:
     name: Davranis testleri (postgres:16)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Bes adim da zorunlu kipte kosar; adres tek yerde durur (ikinci test bu adresi yalniz
+    # Alti adim da zorunlu kipte kosar; adres tek yerde durur (ikinci test bu adresi yalniz
     # "gercek veritabani degil" korumasi ve create database icin kullanir, icine yazmaz).
     env:
       VENTHUB_TEST_PG_URL: postgres://postgres:postgres@localhost:5432/vh_tetik_test
@@ -158,3 +168,9 @@ jobs:
       - name: ERP-1b cari, yer ve proje davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/erp1b-cari-proje-pg.test.ts
+
+      # Katalog tazeleme kuyrugu (ALT-313 P3): onceki adimlar kirmizi olsa da kosar; migration + gercek PG davranis kollari (birlesme, parcalama,
+      # uctaki satir, zehirli tavan, skip locked iki baglanti) + geri alma + bilerek bozulmus kopya sabotajlari. Her sabotaj gecici veritabani acar ve hemen birakir.
+      - name: Katalog tazeleme kuyrugu davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/katalog-tazeleme-kuyrugu-pg.test.ts
