@@ -37,7 +37,11 @@ function vitrinKartiMi(kart) {
 
 /** Passed, command türünde, birebir kanıt komutu var mı? */
 function canliKanitiVarMi(kart) {
-  return (kart.kriterler || []).some((k) => k && k.type === 'command' && k.status === 'passed' && KANIT_KALIBI.test(String(k.notes || '').trim()))
+  // add_check status'u elle yazabilir; satır verify_completion raporunda da koşulup passed olmalı (not değişince rapor silinir).
+  const kosulan = new Set(((kart.rapor && kart.rapor.checks) || []).filter((c) => c && c.status === 'passed').map((c) => c.checkId))
+  return (kart.kriterler || []).some(
+    (k) => k && k.type === 'command' && k.status === 'passed' && kosulan.has(k.id) && KANIT_KALIBI.test(String(k.notes || '').trim())
+  )
 }
 
 /** @returns {string} red metni ya da '' */
@@ -64,7 +68,7 @@ function kartiOku(dbYolu, taskId) {
       .all(taskId, taskId, taskId)
     const kartlar = satirlar.map((s) => JSON.parse(s.kart))
     const k = kartlar.find((x) => x.id === taskId) || (kartlar.length === 1 ? kartlar[0] : null)
-    return k ? { etiketler: k.labels, aciklama: k.description, kriterler: k.successCriteria, kolon: k.columnId } : null
+    return k ? { etiketler: k.labels, aciklama: k.description, kriterler: k.successCriteria, rapor: k.verificationReport, kolon: k.columnId } : null
   } catch {
     return null
   } finally {

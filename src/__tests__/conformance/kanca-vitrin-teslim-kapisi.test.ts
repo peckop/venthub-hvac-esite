@@ -13,7 +13,8 @@ const KANCA = path.resolve(__dirname, '../../../.claude/hooks/vitrin-teslim-kapi
 const k = createRequire(import.meta.url)(KANCA) as { degerlendir: (kart: unknown, kurulu: boolean) => string; NEDEN: string }
 
 const KOMUT = `gh run view 123 --json workflowName,conclusion -q 'if .conclusion=="success" and .workflowName=="yeni-site-canli" then . else error("kanit degil") end'`
-const KANIT = { type: 'command', status: 'passed', notes: KOMUT }
+const KANIT = { id: 'c1', type: 'command', status: 'passed', notes: KOMUT }
+const RAPOR = { checks: [{ checkId: 'c1', status: 'passed' }] }
 const kart = (ek: Record<string, unknown> = {}) => ({ etiketler: ['vitrin-sayfa'], aciklama: '', kriterler: [], ...ek })
 
 describe('INV-KANCA-VITRIN-1', () => {
@@ -27,7 +28,7 @@ describe('INV-KANCA-VITRIN-1', () => {
     expect(k.degerlendir(kart({ kolon: 'done' }), true)).toBe('')
     expect(k.degerlendir(kart(), false)).toBe('')
     expect(k.degerlendir(kart({ etiketler: ['vitrin-sayfa', 'kanit-muaf'] }), true)).toBe('')
-    expect(k.degerlendir(kart({ kriterler: [KANIT] }), true)).toBe('')
+    expect(k.degerlendir(kart({ kriterler: [KANIT], rapor: RAPOR }), true)).toBe('')
   })
 
   it('sahte kanıt (tür, yorum, || true, yanlış iş akışı, geçmemiş) sayılmaz', () => {
@@ -39,8 +40,11 @@ describe('INV-KANCA-VITRIN-1', () => {
       { ...KANIT, notes: KOMUT.replace('yeni-site-canli', 'yeni-site') },
       { ...KANIT, status: 'pending' },
     ]) {
-      expect(k.degerlendir(kart({ kriterler: [kriter] }), true), kriter.notes).toBe(k.NEDEN)
+      expect(k.degerlendir(kart({ kriterler: [kriter], rapor: RAPOR }), true), kriter.notes).toBe(k.NEDEN)
     }
+    // elle 'passed' yazılmış, hiç koşulmamış satır
+    expect(k.degerlendir(kart({ kriterler: [KANIT] }), true)).toBe(k.NEDEN)
+    expect(k.degerlendir(kart({ kriterler: [KANIT], rapor: { checks: [{ checkId: 'baska', status: 'passed' }] } }), true)).toBe(k.NEDEN)
     expect(k.NEDEN).toContain('.workflowName=="yeni-site-canli"')
   })
 
