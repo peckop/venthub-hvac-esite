@@ -5,9 +5,14 @@
  * bellek ve CPU harcatır (sonunda 401 alsa da). Sınır imzadan önce uygulanır; aşan istek 413 alır, olay kimliği
  * tüketilmez, hiçbir etiket tazelenmez.
  *
- * NİÇİN 256 KB: DB tetiği (`handle_supabase_webhook`) tek satırın `record` ve `old_record` JSON'unu yollar. En geniş
- * vitrin satırı (`products`: açıklama, özellik ve SEO JSONB kolonları) tek başına onlarca KB'ı geçmez; iki kopya artı
- * zarf 64 KB altında kalır. 256 KB dört kat pay bırakır ve bir saldırının maliyetini sınırlar.
+ * NİÇİN 256 KB: sınır ZARFIN tamamı içindir. Tek olay biçiminde DB tetiği (`handle_supabase_webhook`) tek satırın `record`
+ * ve `old_record` JSON'unu yollar; en geniş vitrin satırı (açıklama, özellik ve SEO JSONB kolonları) tek başına onlarca KB'ı
+ * geçmez, iki kopya artı zarf 64 KB altında kalır, 256 KB dört kat pay bırakır. BATCH zarfı (`isle.ts`, ALT-313 P1) aynı
+ * sınıra TOPLAM olarak tabidir: 256 KB / `BATCH_OLAY_SINIRI` (500) olay başına ortalama ~524 bayt eder; dar satırlarda 500
+ * olay sığabilir, iki görüntülü UPDATE olaylarında ve geniş satırlarda (yukarıdaki 64 KB varsayımıyla en geniş satırdan
+ * ~4 olay) sığmaz, yani bayt sınırı olay sayısı sınırından ÖNCE dolar. Gönderen parçayı olay sayısına VE bayta göre
+ * bölmelidir; sınırı aşan zarf bu sabitle 413 alır, olay kimliği tüketilmez, hiçbir etiket tazelenmez. Sabit BATCH için
+ * DEĞİŞMEDİ.
  */
 export const GOVDE_SINIRI_BAYT = 256 * 1024
 
