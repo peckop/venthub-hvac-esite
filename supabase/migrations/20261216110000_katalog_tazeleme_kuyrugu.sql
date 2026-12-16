@@ -38,7 +38,10 @@
 --
 -- UYGULAMA SIRASI / KAPILAR (geçiş günü kitabı docs/plans/gecis-gunu-kitabi-2026-12-14.md §2 ve §4 09:00 satırı):
 --   · Vault: supabase_webhook_secret (var) ve yeni_site_webhook_url (OPS-761, 16 Aralık'ta yazıldı; değer gizli değil ama Vault'ta tutulur).
---   · pg_cron işi 'katalog-tazeleme-bosalt' bu migration'da kurulur (guard'lı: pg_cron yoksa uyarı verir, migration düşmez); dökümde GELMEZ.
+--   · pg_cron işi 'katalog-tazeleme-bosalt' bu migration'da kurulur (guard'lı: pg_cron YOKSA uyarı verir, migration düşmez;
+--     pg_cron var ama cron.schedule reddederse migration düşer ve hiçbir şey uygulanmaz: güvenli başarısızlık); dökümde GELMEZ.
+--   · Merge penceresi: 24 tabloda drop/create trigger ACCESS EXCLUSIVE alır (lock_timeout 5 sn). Katalog yüklemesi ya da bakım işi
+--     sürerken birleştirilmez.
 --   · P0(c) BATCH dumanı (OPS penceresi) bu migration'ın BİRLEŞTİRME KAPISIDIR.
 --
 -- ⛔ Kural 13: migration'lı PR yalnız Recep onayıyla birleşir (master'a girince prod'a otomatik uygulanır).
@@ -127,6 +130,9 @@ begin
         son_zaman             = clock_timestamp(),
         sonraki_deneme_zamani = null,
         son_hata              = null,
+        -- Bekleyen satırda ilk zaman kalır (10 dk azami kapısı birikmeyi sınırlar). Gönderilmiş ya da hatalı satıra gelen yazım YENİ olaydır:
+        -- eski zamanı taşırsa 24 saat zehir tavanı tek bir geçici hatada onu düşürür ve kuyruk geneli kapıyı erken açar (denetim O-1).
+        ilk_zaman             = case when k.durum = 'bekliyor' then k.ilk_zaman else clock_timestamp() end,
         yeni_kayit            = excluded.yeni_kayit,
         -- ilk eski görüntü kalır. Tek istisna: gönderilmiş (uçuştaki ya da denenmiş) bir INSERT'ün DELETE'i; o görüntü işlenmiş olabilir,
         -- DELETE olayı onu eski olarak taşımalı (yoksa net sıfır sayılıp atlanır ve silinen satırın sayfası bayat kalırdı).
@@ -377,6 +383,12 @@ begin
       'old_record', v_satir.eski_kayit
     );
     v_bayt := octet_length(v_ev::text);
+    if v_bayt + 2 + c_zarf_payi > c_parca_bayt and v_satir.eski_kayit is not null and v_satir.yeni_kayit is not null then
+      -- UPDATE iki tam görüntü taşır. Sığmıyorsa eski görüntü düşürülür: uç old_record'suz UPDATE'te yalnız yeni adresi tazeler ve
+      -- bunu yanıtta görünür tutar (eskiDegerYok). Kesin kayıp yerine güvenli düşüş (denetim O-3).
+      v_ev := jsonb_set(v_ev, '{old_record}', 'null'::jsonb);
+      v_bayt := octet_length(v_ev::text);
+    end if;
     if v_bayt + 2 + c_zarf_payi > c_parca_bayt then
       -- Tek başına bir parçaya sığmayan olay hiçbir denemede gönderilemez: KALICI ve görünür.
       update public.katalog_tazeleme_kuyrugu k

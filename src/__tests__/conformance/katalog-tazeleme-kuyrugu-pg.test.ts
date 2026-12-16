@@ -572,7 +572,10 @@ const senaryoParcalar: Senaryo = async (c) => {
 const senaryoBuyukOlay: Senaryo = async (c) => {
   const ih: string[] = []
   await sifirla(c)
-  const [dev] = await ekle(c, 'katalog_model', 1, { teknikBayt: 130000 }) // eski + yeni goruntu ~260 KB: hicbir parcaya sigmaz
+  // (a) eski + yeni goruntu ~260 KB sigmaz ama yeni goruntu tek basina sigar: eski goruntu dusurulerek gider (denetim O-3, guvenli dusus)
+  const [orta] = await ekle(c, 'katalog_model', 1, { teknikBayt: 130000 })
+  // (b) yeni goruntu tek basina ~250 KB: hicbir bicimde sigmaz, KALICI
+  const [dev] = await ekle(c, 'katalog_model', 1, { teknikBayt: 250000 })
   await ekle(c, 'katalog_model', 2)
   await c.query('truncate public.katalog_tazeleme_kuyrugu')
   await c.query("update public.katalog_model set ad = 'y'")
@@ -580,9 +583,14 @@ const senaryoBuyukOlay: Senaryo = async (c) => {
   const s = await bosalt(c)
   const k = await kuyruk(c)
   const devSatir = k.find((x) => x.kayit_id === dev)
+  const ortaSatir = k.find((x) => x.kayit_id === orta)
   kontrol(ih, devSatir?.durum === 'kalici_hata' && devSatir?.son_hata === 'olay-cok-buyuk', `parcaya sigmayan olay KALICI olay-cok-buyuk olmali: ${js(devSatir)}`)
-  kontrol(ih, s.gonderilen_olay === 2, `diger iki olay yine gonderilmeli: ${js(s)}`)
-  for (const i of await istekler(c)) for (const x of parcaIhlalleri(i)) ih.push(x)
+  kontrol(ih, ortaSatir?.durum === 'gonderildi', `eski goruntu dusurulerek sigan UPDATE gonderilmeli: ${js(ortaSatir)}`)
+  const ist = await istekler(c)
+  const ortaOlay = ist.flatMap((i) => i.govde.events).find((e) => e.ref === ortaSatir?.id)
+  kontrol(ih, ortaOlay?.type === 'UPDATE' && ortaOlay?.old_record === null && ortaOlay?.record !== null, `eski goruntu dusurulerek giden olay UPDATE, old_record null, record dolu olmali: ${js(ortaOlay && { type: ortaOlay.type, eski: ortaOlay.old_record === null })}`)
+  kontrol(ih, s.gonderilen_olay === 3, `diger iki olay ve eski goruntusu dusurulen olay gonderilmeli (3): ${js(s)}`)
+  for (const i of ist) for (const x of parcaIhlalleri(i)) ih.push(x)
   return ih
 }
 
@@ -796,6 +804,33 @@ const senaryoZehirli: Senaryo = async (c) => {
   return ih
 }
 
+const senaryoYeniYazimTazeZaman: Senaryo = async (c) => {
+  const ih: string[] = []
+  // Denetim O-1: kalıcı hataya düşmüş (24 saatten eski) satıra gelen yeni katalog yazımı YENİ olaydır.
+  const { ids, istek } = await gonder(c, 1)
+  await c.query("update public.katalog_tazeleme_kuyrugu set ilk_zaman = clock_timestamp() - interval '25 hours'")
+  await yanitla(c, istek.id, { kod: 500 })
+  await bosalt(c)
+  let k = await kuyruk(c)
+  kontrol(ih, k[0]?.durum === 'kalici_hata', `hazirlik: 25 saatlik satir zehirli olmali: ${js(k[0])}`)
+  await c.query("update public.katalog_aile set ad = 'yeni' where id = $1", [ids[0]])
+  // (a) yeni olay 60 sn sessizlik kapısına tabi: eski ilk_zaman kuyruk geneli 10 dk azami kapıyı hemen AÇMAMALI
+  await bosalt(c)
+  kontrol(ih, (await istekler(c)).length === 1, 'O-1: yeni yazim eski ilk_zaman yuzunden hemen gonderilmemeli (azami kapi erken acildi)')
+  // (b) tek geçici hata yeni olayı zehirlememeli
+  await yasland(c, 120)
+  await bosalt(c)
+  const ist = await istekler(c)
+  kontrol(ih, ist.length === 2, `O-1: yeni yazim gonderilmeli: ${ist.length}`)
+  if (ist.length === 2) {
+    await yanitla(c, ist[1].id, { kod: 500 })
+    await bosalt(c)
+  }
+  k = await kuyruk(c)
+  kontrol(ih, k[0]?.durum === 'gecici_hata' && k[0]?.son_hata === 'http-500', `O-1: kalici hatali satira yeni yazim tek 5xx ile zehirlenmemeli (gecici olmali): ${js(k[0])}`)
+  return ih
+}
+
 const senaryoSkipLocked: Senaryo = async (c) => {
   const ih: string[] = []
   await sifirla(c)
@@ -878,6 +913,7 @@ const SENARYOLAR: Array<[string, Senaryo]> = [
   ['ucusta yazma (ENG-1): kayip guncelleme yok', senaryoUcusta],
   ['INSERT+DELETE: net sifir ve ucustaki INSERT icin DELETE', senaryoInsertDeleteUcusta],
   ['zehirli tavan, yeniden silahlandir, Vault yok = zehirlenmez', senaryoZehirli],
+  ['kalici hatali satira yeni yazim: taze ilk_zaman (O-1)', senaryoYeniYazimTazeZaman],
   ['iki baglanti: for update skip locked', senaryoSkipLocked],
   ['ACL: tablo + dort fonksiyon, RLS', senaryoAcl],
 ]
@@ -1048,6 +1084,24 @@ const SABOTAJLAR: Sabotaj[] = [
     boz: (m) => boz(m, 'if v_bayt + 2 + c_zarf_payi > c_parca_bayt then', 'if false then'),
     senaryo: senaryoBuyukOlay,
     beklenen: 'olay-cok-buyuk',
+  },
+  {
+    ad: 'S-27 yeni yazimda ilk_zaman tazelenmez (O-1)',
+    boz: (m) => boz(m, "        ilk_zaman             = case when k.durum = 'bekliyor' then k.ilk_zaman else clock_timestamp() end,\n", ''),
+    senaryo: senaryoYeniYazimTazeZaman,
+    beklenen: 'O-1',
+  },
+  {
+    ad: 'S-28 birlesmede ilk eski goruntu yerine son eski goruntu',
+    boz: (m) => boz(m, '                                  else k.eski_kayit\n', '                                  else excluded.eski_kayit\n'),
+    senaryo: senaryoBirlesme,
+    beklenen: 'ilk eski goruntu',
+  },
+  {
+    ad: 'S-29 sigmayan UPDATE eski goruntu dusurulmeden kalici olur (O-3)',
+    boz: (m) => boz(m, 'if v_bayt + 2 + c_zarf_payi > c_parca_bayt and v_satir.eski_kayit is not null and v_satir.yeni_kayit is not null then', 'if false then'),
+    senaryo: senaryoBuyukOlay,
+    beklenen: 'eski goruntu dusurulerek',
   },
 ]
 
