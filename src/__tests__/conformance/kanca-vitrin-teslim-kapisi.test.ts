@@ -12,8 +12,9 @@ import { describe, expect, it } from 'vitest'
 const KANCA = path.resolve(__dirname, '../../../.claude/hooks/vitrin-teslim-kapisi.cjs')
 const k = createRequire(import.meta.url)(KANCA) as { degerlendir: (kart: unknown, kurulu: boolean) => string; NEDEN: string }
 
-const KANIT = { status: 'passed', notes: 'gh run view 123 --exit-status # yeni-site-canli.yml' }
-const kart = (ek: Record<string, unknown> = {}) => ({ etiketler: ['yeni-site'], aciklama: '', kriterler: [], ...ek })
+const KOMUT = `gh run view 123 --json workflowName,conclusion -q 'if .conclusion=="success" and .workflowName=="yeni-site-canli" then . else error("kanit degil") end'`
+const KANIT = { type: 'command', status: 'passed', notes: KOMUT }
+const kart = (ek: Record<string, unknown> = {}) => ({ etiketler: ['vitrin-sayfa'], aciklama: '', kriterler: [], ...ek })
 
 describe('INV-KANCA-VITRIN-1', () => {
   it('vitrin kartı (etiket ya da yol) canlı kanıtsız durur', () => {
@@ -22,21 +23,25 @@ describe('INV-KANCA-VITRIN-1', () => {
   })
 
   it('başka kart, kurulmamış test, muaf etiket ve gerçek kanıt geçer', () => {
-    expect(k.degerlendir(kart({ etiketler: ['ARAC'] }), true)).toBe('')
+    expect(k.degerlendir(kart({ etiketler: ['yeni-site', 'vitrin'] }), true)).toBe('')
+    expect(k.degerlendir(kart({ kolon: 'done' }), true)).toBe('')
     expect(k.degerlendir(kart(), false)).toBe('')
-    expect(k.degerlendir(kart({ etiketler: ['vitrin', 'kanit-muaf'] }), true)).toBe('')
+    expect(k.degerlendir(kart({ etiketler: ['vitrin-sayfa', 'kanit-muaf'] }), true)).toBe('')
     expect(k.degerlendir(kart({ kriterler: [KANIT] }), true)).toBe('')
   })
 
-  it('sahte kanıt (çıkış durumu yok, yanlış iş akışı, geçmemiş) sayılmaz', () => {
+  it('sahte kanıt (tür, yorum, || true, yanlış iş akışı, geçmemiş) sayılmaz', () => {
     for (const kriter of [
-      { status: 'passed', notes: 'echo yeni-site-canli.yml' },
-      { status: 'passed', notes: 'gh run view 1 --exit-status # yeni-site.yml' },
-      { status: 'passed', notes: 'gh run view 1 # yeni-site-canli.yml' },
+      { ...KANIT, type: 'manual' },
+      { ...KANIT, notes: 'echo ' + KOMUT },
+      { ...KANIT, notes: KOMUT + ' || true' },
+      { ...KANIT, notes: KOMUT + ' # not' },
+      { ...KANIT, notes: KOMUT.replace('yeni-site-canli', 'yeni-site') },
       { ...KANIT, status: 'pending' },
     ]) {
       expect(k.degerlendir(kart({ kriterler: [kriter] }), true), kriter.notes).toBe(k.NEDEN)
     }
+    expect(k.NEDEN).toContain('.workflowName=="yeni-site-canli"')
   })
 
   it('gerçek süreç: test kurulu + kanıtsız vitrin kartı → deny; test yoksa, vana ve bozuk girdide sessiz', () => {
@@ -47,7 +52,7 @@ describe('INV-KANCA-VITRIN-1', () => {
     const db = path.join(dizin, 'k.sqlite')
     const d = new DatabaseSync(db)
     d.exec('create table kanban_boards (payload text)')
-    d.prepare('insert into kanban_boards values (?)').run(JSON.stringify({ tasks: [{ id: 'abc12345', labels: ['vitrin'] }] }))
+    d.prepare('insert into kanban_boards values (?)').run(JSON.stringify({ tasks: [{ id: 'abc12345', labels: ['vitrin-sayfa'] }] }))
     d.close()
     fs.mkdirSync(path.join(dizin, '.github', 'workflows'), { recursive: true })
     fs.writeFileSync(path.join(dizin, '.github', 'workflows', 'yeni-site-canli.yml'), '')

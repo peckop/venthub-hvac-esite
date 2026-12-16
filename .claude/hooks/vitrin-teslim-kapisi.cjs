@@ -6,7 +6,9 @@
  * Niçin: 15 Ara, yeni.venthub menü bağlantıları 404 iken testler yeşil diye "sayfalar açıldı" dendi; testler yerel derlemeye karşı koşuyordu.
  * Ne yapar: vitrin kartı Done'a taşınırken, yayındaki adrese karşı koşan testin (`.github/workflows/yeni-site-canli.yml`,
  * ALTYAPI) yeşilini gösteren, PASSED bir kanıt satırı arar; yoksa DENY.
- * Vitrin kartı: `vitrin` / `yeni-site` etiketi, ya da açıklamada `apps/site/app/…/(vitrin)` yolu.
+ * Vitrin kartı: OPS'un verdiği `vitrin-sayfa` etiketi, ya da açıklamada `apps/site/app/…/(vitrin)` yolu (`yeni-site`/`vitrin` etiketleri
+ * altyapı ve karar kartlarını da kapsadığı için kullanılmaz). Kanıt: `command` türünde, passed, birebir KANIT_KALIBI satırı; iş akışının
+ * `name:` alanı yeni-site-canli olmalı. Sınır: koşunun bu değişiklikten sonraki commit'e ait olduğu ölçülmez.
  * Fail-open: test dosyası depoda yoksa (henüz kurulmadı), kart/veritabanı okunamazsa, `kanit-muaf` etiketliyse sessiz geçer.
  * Vana: VENTHUB_VITRIN_KAPI_KAPAT=1. Salt okur; settings.json kaydı OPS'ta.
  */
@@ -15,35 +17,34 @@ const path = require('node:path')
 const { doneIstegiMi, veritabaniYolu } = require('./done-kanit-kapisi.cjs')
 
 const CANLI_TEST = 'yeni-site-canli.yml'
-const ETIKET = new Set(['vitrin', 'yeni-site'])
+const ETIKET = 'vitrin-sayfa'
+const AD = 'yeni-site-canli'
+// gh tek komutta hem sonucu hem iş akışı adını denetler; verify_completion komutu kabuksuz koşturur (yorum/`||` işlemez).
+const KANIT_KALIBI = /^gh run view \d+ --json workflowName,conclusion -q 'if \.conclusion=="success" and \.workflowName=="yeni-site-canli" then \. else error\("kanit degil"\) end'$/
 const YOL = /apps\/site\/app\/\S*\(vitrin\)/
 
+const ORNEK = `gh run view <koşu-no> --json workflowName,conclusion -q 'if .conclusion=="success" and .workflowName=="${AD}" then . else error("kanit degil") end'`
+
 const NEDEN =
-  "VİTRİN TESLİM KAPISI (ARC-418): vitrin kartı, yeni.venthub'a karşı koşan tarayıcı testi yeşil kanıtı olmadan Done'a geçemez. " +
-  'Yol: add_check (checkType command) → checkNotes `gh run view <koşu-no> --exit-status` ve koşunun adı ' +
-  CANLI_TEST +
-  ' olsun (ör. `gh run list --workflow ' +
-  CANLI_TEST +
-  ' --limit 1` ile no bul), verify_completion passed, sonra taşı. Kanıtsız kalacaksa OPS `kanit-muaf` etiketini verir.'
+  "VİTRİN TESLİM KAPISI (ARC-418): vitrin sayfa kartı, yeni.venthub'a karşı koşan tarayıcı testi yeşil kanıtı olmadan Done'a geçemez. " +
+  'Yol: `gh run list --workflow ' + CANLI_TEST + ' --limit 1` ile koşu no bul; add_check (checkType command), checkNotes birebir: ' +
+  ORNEK + ' ; verify_completion passed, sonra taşı. Kanıtsız kalacaksa OPS `kanit-muaf` etiketini verir.'
 
 function vitrinKartiMi(kart) {
   const etiketler = (kart.etiketler || []).map((e) => String(e).toLowerCase())
-  return etiketler.some((e) => ETIKET.has(e)) || YOL.test(String(kart.aciklama || ''))
+  return etiketler.includes(ETIKET) || YOL.test(String(kart.aciklama || ''))
 }
 
-/** Passed bir kanıt satırı, canlı testi `--exit-status` ile mi gösteriyor? */
+/** Passed, command türünde, birebir kanıt komutu var mı? */
 function canliKanitiVarMi(kart) {
-  return (kart.kriterler || []).some((k) => {
-    const n = String((k && k.notes) || '')
-    return k && k.status === 'passed' && n.includes(CANLI_TEST) && /gh\s+run\s+(view|watch)\b/.test(n) && n.includes('--exit-status')
-  })
+  return (kart.kriterler || []).some((k) => k && k.type === 'command' && k.status === 'passed' && KANIT_KALIBI.test(String(k.notes || '').trim()))
 }
 
 /** @returns {string} red metni ya da '' */
 function degerlendir(kart, testKurulu) {
   if (!testKurulu || !kart) return ''
   const etiketler = (kart.etiketler || []).map((e) => String(e).toLowerCase())
-  if (etiketler.includes('kanit-muaf') || etiketler.includes('karar-verildi')) return ''
+  if (etiketler.includes('kanit-muaf') || etiketler.includes('karar-verildi') || kart.kolon === 'done') return ''
   if (!vitrinKartiMi(kart) || canliKanitiVarMi(kart)) return ''
   return NEDEN
 }
@@ -63,7 +64,7 @@ function kartiOku(dbYolu, taskId) {
       .all(taskId, taskId, taskId)
     const kartlar = satirlar.map((s) => JSON.parse(s.kart))
     const k = kartlar.find((x) => x.id === taskId) || (kartlar.length === 1 ? kartlar[0] : null)
-    return k ? { etiketler: k.labels, aciklama: k.description, kriterler: k.successCriteria } : null
+    return k ? { etiketler: k.labels, aciklama: k.description, kriterler: k.successCriteria, kolon: k.columnId } : null
   } catch {
     return null
   } finally {
@@ -75,12 +76,22 @@ function kartiOku(dbYolu, taskId) {
   }
 }
 
+function koklar() {
+  if (process.env.VENTHUB_VITRIN_KOK) return [process.env.VENTHUB_VITRIN_KOK]
+  const kendi = path.join(__dirname, '..', '..')
+  try {
+    return [kendi, require('../../tools/wrongstack-mcp/posta-kutusu.cjs').kanonikKok(kendi)]
+  } catch {
+    return [kendi]
+  }
+}
+
 function main() {
   if (process.env.VENTHUB_VITRIN_KAPI_KAPAT === '1') return
   const girdi = JSON.parse(fs.readFileSync(0, 'utf8'))
   if (!doneIstegiMi(girdi)) return
-  const kok = process.env.VENTHUB_VITRIN_KOK || path.join(__dirname, '..', '..')
-  const kurulu = fs.existsSync(path.join(kok, '.github', 'workflows', CANLI_TEST))
+  // Eski daldaki worktree'de dosya henüz yoksa ana ağaca da bak (kanonik kök).
+  const kurulu = koklar().some((kok) => fs.existsSync(path.join(kok, '.github', 'workflows', CANLI_TEST)))
   const red = degerlendir(kurulu ? kartiOku(veritabaniYolu(), girdi.tool_input.taskId) : null, kurulu)
   if (!red) return
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: red } }))
