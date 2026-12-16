@@ -14,8 +14,9 @@ import type { Database } from '@db/database.types'
  *  - `eq`, `in`, `order`, `range`, `maybeSingle` gerçekten çalışır; satırlar yalnız seçilen kolonlarla döner.
  *  - Gömülü okuma (URN-213): `ilişki(id)` ebeveyn satırına çocukların `[{ id }]` listesini ekler; `.eq('ilişki.kolon', x)` yalnız çocuk
  *    satırları süzer, ebeveyn elenmez (PostgREST). Yalnız `GOMULU_ILISKILER`'deki ilişkiler bilinir; ötesi PGRST200. Gömülü SAYIM
- *    `ilişki(count)` 42501 verir: canlıda (16 Aralık, anon anahtar) tablo düzeyi SELECT ister, anon'un katalog_model'de yalnız kolon
- *    düzeyi izni var (M2 §11); sayım dizi uzunluğuyla yapılır.
+ *    `ilişki(count)` 42501 verir: canlıda (16 Aralık, anon anahtar) PostgREST'in gömülü sayım sorgusu bu hatayı verdi (anon'un katalog_model'de
+ *    yalnız kolon düzeyi izni var, M2 §11). Sayımın kendisi yasak değildir (anon rol düz SQL'de `count(*)` yapabilir); sahte yalnız
+ *    PostgREST'in gömülü biçimini taklit eder. Sayım dizi uzunluğuyla yapılır.
  *  - Tek istek en çok `POSTGREST_AZAMI_SATIR` (1000) satır döndürür ve fazlasını SESSİZCE keser (`db-max-rows`); 1000'den büyük tabloyu
  *    aralıksız okuyan servis testte eksik veri görür.
  *  - Kolon düzeyi GRANT (M2 §11): `select('*')`, `kaynak` ve `*_kaynak` kolonları ile tabloya özel iç kolonlar
@@ -330,7 +331,7 @@ class SahteSorgu implements PromiseLike<Sonuc> {
     }
     const parcalar = secimParcala(secim)
     // Gömülü parçalar (`ilişki(id)`): yalnız sahtenin bildiği ilişkiler ve yalnız kimlik; ötesi PostgREST'in "ilişki bulunamadı" hatasıdır.
-    // `ilişki(count)` ilişki bilinse de 42501 verir (canlı ölçüm: anon'da çocuk tablonun tablo düzeyi SELECT izni yok).
+    // `ilişki(count)` ilişki bilinse de 42501 verir (canlı ölçüm: PostgREST'in gömülü sayım sorgusu anon için bu hatayı verir; düz SQL `count(*)` verir).
     const gomulular: Array<{ ad: string; tablo: string; fk: string }> = []
     const kolonlar: string[] = []
     for (const parca of parcalar) {

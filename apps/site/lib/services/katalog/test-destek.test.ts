@@ -150,8 +150,9 @@ describe('sahteVeritabani', () => {
 
   // URN-213: kategori başına model sayımı, gömülü okumayla (`katalog_aile` + `katalog_model(id)`) tek istekte yapılır; sayıyı dizi uzunluğu verir.
   // GÖMÜLÜ `(count)` KULLANILAMAZ: canlı PostgREST'te (16 Aralık, anon anahtar) `katalog_aile?select=id,kategori_id,katalog_model(count)` 401 ve
-  // 42501 "permission denied for table katalog_model" verdi. Anon'un katalog_model üzerinde yalnız KOLON düzeyinde SELECT izni var (M2 §11);
-  // sayım toplamı tablo düzeyi izin ister. `katalog_model(id)` aynı sorguda 200 verdi (102 seri, 1297 model, 25 kategori). Sahte motor bunu taklit eder.
+  // 42501 "permission denied for table katalog_model" verdi. Anon'un katalog_model üzerinde yalnız KOLON düzeyinde SELECT izni var (M2 §11); hata
+  // yalnız PostgREST'in gömülü `ilişki(count)` biçiminde çıkar, anon rol düz SQL'de `count(*)` yapabilir. `katalog_model(id)` aynı sorguda 200
+  // verdi (102 seri, 1297 model, 25 kategori). Sahte motor PostgREST'in bu davranışını taklit eder.
   describe('gömülü sayım ve aralık (URN-213)', () => {
     const AILELER = [
       { id: 'a1', kategori_id: 'k1', durum: 'yayinda' },
@@ -176,7 +177,7 @@ describe('sahteVeritabani', () => {
       ])
     })
 
-    it('REGRESYON (canlı ölçüm 16 Aralık): gömülü ilişki(count) tablo düzeyi izin ister, anon için 42501 verir; sahte de reddeder', async () => {
+    it('REGRESYON (canlı ölçüm 16 Aralık): PostgREST gömülü ilişki(count) biçimi anon için 42501 verir (düz SQL count(*) vermez); sahte de reddeder', async () => {
       const { istemci } = sahteVeritabani({ tablolar: { katalog_aile: AILELER, katalog_model: MODELLER } })
       const yanit = await istemci.from('katalog_aile').select('id,katalog_model(count)').order('id')
       expect(yanit.data).toBeNull()
