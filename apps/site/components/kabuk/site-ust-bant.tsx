@@ -36,7 +36,7 @@ const SEKME_ADRESI: Partial<Record<AltSekme, BantKimligi>> = {
 
 /**
  * Vitrin bandının etkileşimli ucu (sunucu kabuğundan `bant` verisiyle beslenir): DS `ShellBand` (üst), telefonda DS
- * `BottomTabBar`, ☰ ile DS `FullMenu`. Elle bant çizilmez. Ürün grupları Dalga 2'de `bant` ile gelir.
+ * `BottomTabBar`, ☰ ile DS `FullMenu`. Elle bant çizilmez. Ürün grupları `bant.urunGruplari` ile gelir.
  *
  * İlk çizim ekran genişliğine CSS ile uyar (TSR-106): başlığın telefon ve masaüstü varyantı ile alt sekme çubuğu sunucu
  * çıktısında hazırdır, görünürlüğü `md` kırılımı seçer (`useMobil` ile aynı sınır). JS ölçümü yerleşimi belirlemez;
@@ -148,7 +148,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           logo={bant.logoKoyu}
           metin={bant.metin}
           iletisim={bant.iletisim}
-          gruplar={gruplar.map((g) => ({ id: g.id, ad: g.ad, href: g.href }))}
+          // Grup fotoğrafı prototip kuralı: fotoğrafı olan ilk tür (katalog.js grup()).
+          gruplar={gruplar.map((g) => ({ id: g.id, ad: g.ad, href: g.href, foto: g.turler.find((t) => t.foto)?.foto }))}
           baglantilar={bantBaglantilari(bant, TAM_MENU)}
           altBaglantilar={
             mobil

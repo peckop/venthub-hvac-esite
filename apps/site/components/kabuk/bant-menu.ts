@@ -4,7 +4,7 @@ import type { MegaMenuGrup } from '../ds/shell/MegaMenu'
  * Vitrin bandının VARSAYILAN menüsü (TSR-105 Dalga 1): prototipin (katalog.js kabuk + SiteHaritasi `bolumler`) sırası ve
  * adları, SÖZLÜK ANAHTARLARIYLA. Burada düz Türkçe yoktur; her ad bir sözlük anahtarıdır, çevirisi sunucuda
  * `bantMetniDilden` (dilden-metin.ts) ile alınıp `bant.metin` olarak verilir. Bu modül i18n'e DOKUNMAZ: istemci
- * bileşenleri de içe alır (sozluk-sizma kapısı). Menü verisi (ürün grupları) Dalga 2'de bağlanır. Adresler
+ * bileşenleri de içe alır (sozluk-sizma kapısı). Ürün grupları `vitrinAyariParametreden` ile bağlanır. Adresler
  * `bant.adresler` ile kimliğe göre verilir (rota tablosundan, `dilden-metin.ts`); adresi olmayan kimlik ÇİZİLMEZ (ölü
  * bağlantı yok, adres uydurulmaz: karar 118).
  *
@@ -155,7 +155,7 @@ export interface BantAyari {
   logoIsaret?: string
   /** Simge dosyalarının kök yolu (`ui/...` eklenir). Verilmezse ikinci kat simgesiz çizilir. */
   ikonKok?: string
-  /** Ürün grupları (Dalga 2 verisi). Boşsa "Ürünler ⌄" yerine "Ürünler" düz bağlantısı çizilir (MegaMenu). */
+  /** Ürün grupları (`menuGruplariYukle`). Boşsa "Ürünler ⌄" yerine "Ürünler" düz bağlantısı çizilir (MegaMenu). */
   urunGruplari?: MegaMenuGrup[]
   iletisim?: { tel?: string; whatsapp?: string; eposta?: string }
   kip?: 'teklif' | 'satis'
