@@ -36,10 +36,14 @@ const DUGME_BOYU = {
   color: 'hsl(var(--text-strong))',
   background: 'hsl(var(--surface-card))',
   fontSize: 'var(--size-body)',
+  padding: '0 var(--bosluk-16)',
 } as const
+/** Prototip başlığı: satır yüksekliği 1.3 (16 px yazıda 20,8 px). */
+const BASLIK_SATIRI = { lineHeight: 1.3 } as const
 const BAGLANTI_GORUNUMU = { color: 'hsl(var(--text-strong))', textDecoration: 'underline', fontSize: 'var(--size-body-small)', fontWeight: 500 } as const
 /** Prototip kartı: içerik 560 px + iki yanda 16 px dolgu + kenar. */
-const KART_ENI = { maxWidth: '594px' } as const
+/* Köşe her genişlikte 16 px (prototip); `rounded-kart` telefonda 14 px'e iner. */
+const KART_ENI = { maxWidth: '594px', borderRadius: 'var(--bosluk-16)' } as const
 
 /**
  * Çerez bandı + "Tercihler" penceresi. Zorunlu grup kapatılamaz; Analitik ve Pazarlama varsayılan KAPALIdır. "Reddet" ve
@@ -91,9 +95,11 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
           aria-label={m('cerez.baslik')}
           data-kabuk-cerez=""
           style={KART_ENI}
-          className="fixed bottom-bosluk-96 left-bosluk-8 right-bosluk-8 z-50 flex flex-col gap-bosluk-12 rounded-kart border border-border-hairline bg-surface-card p-bosluk-16 shadow-overlay md:bottom-bosluk-24 md:left-bosluk-24 md:right-auto md:w-full"
+          className="fixed bottom-bosluk-96 left-bosluk-8 right-bosluk-8 z-50 flex flex-col gap-bosluk-12 border border-border-hairline bg-surface-card p-bosluk-16 shadow-overlay md:bottom-bosluk-24 md:left-bosluk-24 md:right-auto md:w-full"
         >
-          <p className="text-body font-semibold text-text-strong">{m('cerez.baslik')}</p>
+          <p className="text-body font-semibold text-text-strong" style={BASLIK_SATIRI}>
+            {m('cerez.baslik')}
+          </p>
           <p className="text-body-small text-text-body">{m('cerez.bant')}</p>
           <div data-cerez-eylem="" className="grid grid-cols-2 gap-grid">
             <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec(BOS_SECIM)}>

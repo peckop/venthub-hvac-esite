@@ -99,6 +99,16 @@ describe('FullMenu', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('satırlar content-box: alt sınır dolgu ve ayraç hariç sayılır (prototip satır yüksekliği)', () => {
+    for (const mobil of [false, true]) {
+      const { container } = render(<FullMenu acik mobil={mobil} metin={METIN} baglantilar={baglantilar} gruplar={gruplar} />)
+      const satirlar = [...container.querySelectorAll<HTMLElement>('nav a')]
+      expect(satirlar).toHaveLength(3)
+      satirlar.forEach((a) => expect(a.style.boxSizing, a.textContent ?? '').toBe('content-box'))
+      cleanup()
+    }
+  })
+
   it('Esc kapatır, dil düğmesi onDil çağırır; kapalıyken dialog erişilebilir ağaçta yok', () => {
     const kapat = vi.fn(), dil = vi.fn()
     const { rerender } = render(<FullMenu acik onKapat={kapat} onDil={dil} metin={METIN} baglantilar={baglantilar} />)
