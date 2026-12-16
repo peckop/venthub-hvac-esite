@@ -30,7 +30,7 @@ function tikla(oge: Element, ek: MouseEventInit = {}) {
 
 describe('ProductCard href', () => {
   it('ad gerçek bağlantıdır; kart role="link"/tabindex taşımaz, düğmeler bağlantının içinde değildir', async () => {
-    const { container } = render(<ProductCard urun={URUN} href={HREF} metin={METIN} />)
+    const { container } = render(<ProductCard urun={URUN} href={HREF} onEkle={vi.fn()} onKarsilastir={vi.fn()} metin={METIN} />)
     const bag = screen.getByRole('link', { name: URUN.ad })
     expect(bag.tagName).toBe('A')
     expect(bag.getAttribute('href')).toBe(HREF)
@@ -77,6 +77,11 @@ describe('ProductCard href', () => {
     fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
     expect(onEkle).toHaveBeenCalledWith('LQ-150', 'teklif')
     expect(onAc).not.toHaveBeenCalled()
+  })
+
+  it('eklenecek yer ve kıyas yoksa düğme çizilmez (ölü düğme yayına çıkmaz)', () => {
+    render(<ProductCard urun={URUN} href={HREF} metin={METIN} />)
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 
   it('güvensiz adres bağlantı olmaz; onAc da yoksa kart odaklanmaz', () => {
