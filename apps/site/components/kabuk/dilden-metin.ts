@@ -1,5 +1,6 @@
 /// <reference types="next/image-types/global" />
 import { notFound } from 'next/navigation'
+import type { AcilisEkraniProps } from '@/components/ds/acilis/AcilisEkrani'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import { dilMi, type Dil } from '@/lib/dil'
 import { menuGruplariYukle } from '@/lib/katalog/menu'
@@ -45,6 +46,21 @@ export function bantMetniDilden(dil: Dil): Record<string, string> {
 /** Çerez bandının metni: yalnız `CEREZ_ANAHTARLARI`. */
 export function cerezMetniDilden(dil: Dil): Record<string, string> {
   return parcaSozluk(dil, CEREZ_ANAHTARLARI)
+}
+
+/** Açılış animasyonu (`AcilisEkrani`): "Geç" ve SVG'deki beş ürün grubu adı. */
+export function acilisMetniDilden(dil: Dil): AcilisEkraniProps {
+  const s = sozluk(dil)
+  return {
+    gec: s['t.gec'],
+    etiketler: {
+      fan: s['kat.fanlar.kisa'],
+      igk: s['kat.igk.kisa'],
+      kontrol: s['kat.kontrol.kisa'],
+      sart: s['kat.sartlandirma.kisa'],
+      perde: s['kat.perde.kisa'],
+    },
+  }
 }
 
 /**

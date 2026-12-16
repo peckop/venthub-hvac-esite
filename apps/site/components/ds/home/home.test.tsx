@@ -244,3 +244,37 @@ describe('WelcomeGuide', () => {
     expect(birak).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('WelcomeGuide: hikaye ve atlaBicim (URN-212, prototip AnaSayfa.dc.html)', () => {
+  const sec = vi.fn()
+  const ortak = {
+    baslik: 'Mutfak',
+    mahaller: [{ id: 'm', ad: 'Mutfak', href: '/mutfak', secili: true }],
+    hikaye: { baslik: 'Koku içeride kalmasın', metin: 'Davlumbaz tek başına yetmez.' },
+    atla: { etiket: 'Bu seçimde, aşağıda', liste: [{ ad: 'Davlumbaz fanı', onClick: sec }], tumu: { ad: 'Tüm çözümler', href: '/mutfak' } },
+  }
+
+  it('prop verilmezse çıktı atlaBicim="liste" ile birebir aynıdır ve hikâye çizilmez', () => {
+    const varsayilan = renderToString(<WelcomeGuide {...ortak} />)
+    expect(varsayilan).toBe(renderToString(<WelcomeGuide {...ortak} atlaBicim="liste" />))
+    expect(varsayilan).toBe(renderToString(<WelcomeGuide {...ortak} hikaye={undefined} />))
+    expect(varsayilan).not.toContain('Koku içeride kalmasın')
+    expect(varsayilan).toContain('Davlumbaz fanı')
+  })
+
+  it('atlaBicim="serit": hikâye kutusu ve hap şeridi çizilir, atlama çağrılır', () => {
+    render(<WelcomeGuide {...ortak} atlaBicim="serit" />)
+    expect(screen.getByText('Koku içeride kalmasın')).toBeTruthy()
+    expect(screen.getByText('Davlumbaz tek başına yetmez.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Davlumbaz fanı/ }))
+    expect(sec).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('link', { name: 'Tüm çözümler' }).getAttribute('href')).toBe('/mutfak')
+  })
+
+  it('serit: mekân sekmesi varken hikâye yoksa yuva görünmez yer tutar', () => {
+    const { container } = render(<WelcomeGuide {...ortak} hikaye={undefined} atlaBicim="serit" />)
+    const yuva = container.querySelector('[data-hikaye]') as HTMLElement
+    expect(yuva.getAttribute('aria-hidden')).toBe('true')
+    expect(yuva.style.visibility).toBe('hidden')
+  })
+})
