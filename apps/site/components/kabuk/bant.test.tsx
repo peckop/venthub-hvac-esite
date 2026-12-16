@@ -170,13 +170,22 @@ describe('bant: telefon', () => {
     expect(document.activeElement).toBe(bolge)
   })
 
-  it('logo dosyası yokken başlıkta marka adı ana sayfaya bağlanır; arama kutusu çizilmez', async () => {
+  it('başlıkta açık zemin logosu, alt bilgide koyu zemin logosu ana sayfaya bağlanır; arama kutusu çizilmez', async () => {
+    const { logoAcik, logoKoyu } = bantAyariDilden('en')
+    expect(logoAcik).toBeTruthy()
+    expect(logoKoyu).toBeTruthy()
+    expect(logoKoyu).not.toBe(logoAcik)
     for (const mobil of [true, false]) {
       ekran(mobil)
       render(await duzen('en'))
       const baslik = screen.getByRole('banner')
-      const marka = within(baslik).getByRole('link', { name: /^VentHub/ })
-      expect(marka.getAttribute('href')).toBe('/en')
+      const logo = within(baslik).getByRole('img', { name: 'VentHub' })
+      expect(logo.getAttribute('src')).toBe(logoAcik)
+      expect(logo.closest('a')?.getAttribute('href')).toBe('/en')
+      // Prototip ölçüsü: dosya 146x40; başlıkta masaüstü 32 (117x32), telefon 24 (88x24) yükseklik, en orantılı.
+      expect(logo.style.height).toBe(mobil ? '24px' : '32px')
+      expect(logo.style.width).toBe('auto')
+      expect(document.querySelector(`footer img[src="${logoKoyu}"]`)).toBeTruthy()
       expect(baslik.querySelector('input')).toBeNull()
       cleanup()
     }
