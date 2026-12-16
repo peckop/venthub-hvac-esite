@@ -39,6 +39,8 @@ export interface BantBaglantisi {
   kimlik: BantKimligi
   /** Sözlük anahtarı. */
   anahtar: string
+  /** Satır açıklamasının sözlük anahtarı (tam ekran menü, geniş ekran). */
+  altAnahtar?: string
 }
 
 /** Header ikinci katı, solda: "Ürünler ⌄" yanındaki doğrudan bağlantılar. */
@@ -104,18 +106,19 @@ export const YASAL: readonly BantBaglantisi[] = [
   { kimlik: 'kullanim', anahtar: 'f.kullanim' },
 ]
 
-/** Tam ekran menü (mobil ☰): site gezintisi. */
+/**
+ * Tam ekran menü (☰): site gezintisi, prototipin sırası ve açıklamalarıyla (DS SiteShell `baglantilar`). Prototipteki
+ * "Teklif listesi" satırı arkasında işleyen veri olmadığı için yok. "Ürünler" satırı yoktur: ürün grupları menünün kendi
+ * sütunudur; yalnız grup verisi yokken `site-ust-bant` ürün kökünü ekler.
+ */
 export const TAM_MENU: readonly BantBaglantisi[] = [
-  // Telefonda "Ürünler" sekmesi bu menüyü açar; grup verisi yokken de ürün kökü burada olmalı.
-  { kimlik: 'urunler', anahtar: 'tx.e_urunler' },
-  { kimlik: 'uygulama-alanlari', anahtar: 'ds.uygulama-alanlari' },
-  { kimlik: 'markalar', anahtar: 'f.markalar' },
-  { kimlik: 'nasil-teklif', anahtar: 'f.nasil' },
-  { kimlik: 'bilgi-merkezi', anahtar: 'ds.rehberler' },
-  { kimlik: 'hesapla', anahtar: 't.hesapla' },
-  { kimlik: 'belgeler', anahtar: 'ds.belgeler' },
-  { kimlik: 'hakkimizda', anahtar: 'f.hak' },
-  { kimlik: 'iletisim', anahtar: 'f.iletisim' },
+  { kimlik: 'uygulama-alanlari', anahtar: 'ds.uygulama-alanlari', altAnahtar: 'ds.ua-liste-alt' },
+  { kimlik: 'markalar', anahtar: 'f.markalar', altAnahtar: 'js.Marka sayfaları ve ürünleri' },
+  { kimlik: 'bilgi-merkezi', anahtar: 'ds.rehberler', altAnahtar: 'ds.rehberler-alt' },
+  { kimlik: 'hesapla', anahtar: 't.hesapla', altAnahtar: 'ds.hesapla-alt-kisa' },
+  { kimlik: 'belgeler', anahtar: 'ds.belgeler', altAnahtar: 'ds.belgeler-alt' },
+  { kimlik: 'iletisim', anahtar: 'f.iletisim', altAnahtar: 'js.Teknik soru ve teklif talebi' },
+  { kimlik: 'hakkimizda', anahtar: 'f.hak', altAnahtar: 'js.VentHub ve bu site hakkında' },
 ]
 
 /** Bant bileşenlerinin kendi okuduğu anahtarlar; kaynak: ds/shell ve ds/navigation `M('...')` çağrıları. */
@@ -139,7 +142,7 @@ export const BANT_ANAHTARLARI: readonly string[] = [
     ...IKINCI_SAG.map((b) => b.anahtar),
     ...ALT_SUTUNLAR.flatMap((s) => [s.baslik, ...s.baglantilar.map((b) => b.anahtar)]),
     ...YASAL.map((b) => b.anahtar),
-    ...TAM_MENU.map((b) => b.anahtar),
+    ...TAM_MENU.flatMap((b) => (b.altAnahtar ? [b.anahtar, b.altAnahtar] : [b.anahtar])),
   ]),
 ].sort()
 
@@ -170,10 +173,15 @@ export function bantAdresi(bant: BantAyari, kimlik: BantKimligi): string | undef
 }
 
 /** Yalnız adresi olan bağlantılar (ad + adres); adresi olmayan çizilmez. */
-export function bantBaglantilari(bant: BantAyari, liste: readonly BantBaglantisi[]): { kimlik: BantKimligi; ad: string; href: string }[] {
+export function bantBaglantilari(
+  bant: BantAyari,
+  liste: readonly BantBaglantisi[],
+): { kimlik: BantKimligi; ad: string; href: string; alt?: string }[] {
   return liste.flatMap((b) => {
     const href = bantAdresi(bant, b.kimlik)
-    return href === undefined ? [] : [{ kimlik: b.kimlik, ad: bantMetni(bant, b.anahtar), href }]
+    if (href === undefined) return []
+    const alt = b.altAnahtar ? { alt: bantMetni(bant, b.altAnahtar) } : {}
+    return [{ kimlik: b.kimlik, ad: bantMetni(bant, b.anahtar), href, ...alt }]
   })
 }
 

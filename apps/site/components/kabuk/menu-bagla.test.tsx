@@ -103,5 +103,40 @@ describe('vitrin düzeni: ürün menüsü', () => {
     expect(konut.querySelector('[aria-hidden="true"]')?.getAttribute('style')).toContain('https://medya.venthub.com.tr/urun/a.webp')
     // Hiçbir türünde fotoğraf olmayan grup foto kutusu çizmez.
     expect(gruplar.getByRole('link', { name: /^Jet Fanlar/ }).innerHTML).not.toContain('url(')
+    // Ürün köküne giden yol telefonda kaybolmaz.
+    expect(within(pencere).getByRole('link', { name: /^Ürünler/ }).getAttribute('href')).toBe('/tr/urunler')
+  })
+})
+
+/** TSR-136: tam ekran menünün site gezintisi prototiple aynı sıradadır (SiteShell `baglantilar`; teklif listesi hariç). */
+describe('vitrin düzeni: tam ekran menü site gezintisi', () => {
+  const SATIRLAR = [
+    ['Uygulama alanları', 'İhtiyacınıza göre seçin; her alanda bölümler ve uygun ürünler.'],
+    ['Markalar', 'Marka sayfaları ve ürünleri'],
+    ['Bilgi Merkezi', 'Seçim, montaj ve verimlilik yazıları'],
+    ['Hesapla', 'Ürün seçici ve hava debisi'],
+    ['İndirme Merkezi', 'Katalog, teknik föy, CAD'],
+    ['İletişim', 'Teknik soru ve teklif talebi'],
+    ['Hakkımızda', 'VentHub ve bu site hakkında'],
+  ] as const
+
+  const menuyuAc = async (mobil: boolean) => {
+    const tr = sozluk('tr')
+    ekran(mobil)
+    render(await duzen())
+    fireEvent.click(screen.getByRole('button', { name: tr['t.menu-2'] }))
+    const ad = tr[mobil ? 'js.MENÜ' : 'js.SİTE GEZİNTİSİ']
+    const pencere = await waitFor(() => screen.getByRole('dialog', { name: ad }))
+    return within(within(pencere).getByRole('navigation', { name: ad })).getAllByRole('link')
+  }
+
+  it('masaüstü: numaralı satırlar prototip sırasında ve açıklamalı; "Ürünler" satırı yok', async () => {
+    const satirlar = await menuyuAc(false)
+    expect(satirlar.map((a) => a.textContent)).toEqual(SATIRLAR.map(([ad, alt], i) => `0${i + 1}${ad}${alt}→`))
+  })
+
+  it('telefon: başta ürün köküne giden "Ürünler" (tek yol), sonra aynı sıra; açıklama ve numara yok', async () => {
+    const satirlar = await menuyuAc(true)
+    expect(satirlar.map((a) => a.textContent)).toEqual(['Ürünler', ...SATIRLAR.map(([ad]) => ad)].map((ad) => `${ad}→`))
   })
 })
