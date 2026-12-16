@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { CategoryCard } from '@/components/ds/listing/CategoryCard'
 import { SeriesCard } from '@/components/ds/listing/SeriesCard'
 import type { Dil } from '@/lib/dil'
@@ -26,12 +26,24 @@ const SERI_IZGARASI = izgara('240px')
 const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }
 
 /**
- * Katalog sayfalarının `<main>` kabı: kabuk başlığıyla aynı yatay hiza (en çok `--icerik-max`, yan dolgu telefonda
- * `--space-page-mobile`, masaüstünde `--space-page`) ve kabuk altında `--kapak-ust` boşluk (Tasarım 16 Ara: kategori
- * sayfası ritmi bu token; ana sayfanın ferah bölüm arası burada kullanılmaz). Kabuk ikinci `main` üretmez, dolgu sayfadadır.
+ * Katalog sayfalarının `<main>` kabı, kabuk başlığıyla (DS `ShellBand`) aynı yatay hiza. Başlığın yan dolgusu masaüstünde
+ * `max(--space-page, (100% - --icerik-max) / 2)`, telefonda 16 px (`ShellBand.tsx`). Aynı sonucu keyfi değer olmadan
+ * vermek için dolgu tam genişlikteki `<main>`'de, `--icerik-max` sınırı ortalanmış iç kaptadır: içerik
+ * `max(--space-page, (genişlik - --icerik-max) / 2)` noktasından başlar. Dolgu iç kapta olsaydı 1440 px üstünde içerik
+ * başlıktan `--space-page` kadar içeride kalırdı (#3030 doğrulayıcı bulgusu). Üstte `--kapak-ust` boşluk (Tasarım 16 Ara).
+ * Kabuk ikinci `main` üretmez, dolgu sayfadadır.
  */
-export const SAYFA_KABI_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col gap-block px-page-mobile pb-block md:px-page'
-export const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
+export const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page'
+export const SAYFA_ICI_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col gap-block'
+const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
+
+export function SayfaKabi({ tur, children }: { tur: string; children: ReactNode }) {
+  return (
+    <main id="icerik" data-tur={tur} className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
+      <div className={SAYFA_ICI_SINIFI}>{children}</div>
+    </main>
+  )
+}
 
 export function KategoriIzgarasi({ kartlar, baslik, dil, metin }: { kartlar: readonly KategoriKarti[]; baslik: string; dil: Dil; metin: Record<string, string> }) {
   if (kartlar.length === 0) return null

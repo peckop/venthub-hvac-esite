@@ -10,7 +10,7 @@ import { BASLIK_ANAHTARLARI, kartMetniDilden } from '@/lib/katalog/sayfa/metin'
 import { TUR_ETIKETI } from '@/lib/katalog/sayfa/tur'
 import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, SAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
-import { KategoriIzgarasi, ModelListesi, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI, SeriIzgarasi } from '../_bilesen/liste-bolumleri'
+import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bilesen/liste-bolumleri'
 
 /**
  * Ürünler ve uygulama alanları: `/<dil>/<bölüm>/<ad>` (URN-189 D0, YALNIZ ROTA İSKELETİ; liste, seri ve model içeriği,
@@ -77,7 +77,7 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
   const icerik = await listeIcerigi(cozum.tur, slug, lang, LISTE_YUKLEYICILERI)
   const metin = kartMetniDilden(lang)
   return (
-    <main id="icerik" data-tur={cozum.tur} className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
+    <SayfaKabi tur={cozum.tur}>
       {/* Kapak (PageCover) sonraki dilimde; o zamana kadar kapaksız başlık bileşeni (tek h1, kabla aynı hiza). */}
       <PageTitle
         baslik={
@@ -89,6 +89,6 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
       <KategoriIzgarasi kartlar={icerik.altKategoriler} baslik={s[BASLIK_ANAHTARLARI.altKategoriler]} dil={lang} metin={metin} />
       <SeriIzgarasi kartlar={icerik.seriler} baslik={s[BASLIK_ANAHTARLARI.seriler]} dil={lang} metin={metin} />
       <ModelListesi modeller={icerik.modeller} baslik={s[BASLIK_ANAHTARLARI.modeller]} />
-    </main>
+    </SayfaKabi>
   )
 }

@@ -169,8 +169,9 @@ describe('INV-YENI-SITE-KATALOG-SAYFA-1: kaynak sözleşmeleri', () => {
     expect(LIB_DOSYALARI.filter((ad) => ad.endsWith('.tsx'))).toEqual([])
     const sayfa = KAYNAKLAR[0]?.kod ?? ''
     expect(jsxCiplakMetin(sayfa), 'JSX çıplak metin').toEqual([])
-    // Sayfadaki dize sabitleri: yalnız rota durumu adları ve bölge kimliği; görünen hiçbir metin.
-    expect(new Set(dizeSabitleri(sayfa))).toEqual(new Set(['yok', 'yonlen', 'var', 'icerik']))
+    // Sayfadaki dize sabitleri: yalnız rota durumu adları; görünen hiçbir metin. Bölge kimliği (`main#icerik`)
+    // #3030'dan beri ortak `SayfaKabi` bileşenindedir (liste-bolumleri.tsx), sayfada dize olarak geçmez.
+    expect(new Set(dizeSabitleri(sayfa))).toEqual(new Set(['yok', 'yonlen', 'var']))
   })
 
   it('adres parçaları elle yazılmaz: /tr/, /en/, -p- ve bölüm adları dize olarak yok', () => {

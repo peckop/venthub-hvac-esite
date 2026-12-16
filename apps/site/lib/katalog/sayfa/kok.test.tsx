@@ -60,8 +60,16 @@ describe('ürünler kökü: gövde', () => {
     const URL = 'https://medya.venthub.com.tr/urun/14e6b9ad349e0ba3.webp'
     sahte.kategoriAgaciYukle.mockResolvedValue([{ ...AGAC[0], gorsel_yol: URL }, AGAC[1]])
     render(await UrunlerKoku(ozellik('tr', 'urunler')))
+    // Hiza (ShellBand ile aynı): yan dolgu tam genişlikteki main'de, --icerik-max sınırı ortalanmış iç kapta.
+    // Dolgu iç kapta olursa 1440 px üstünde içerik başlıktan --space-page kadar içeride kalır (#3030 bulgusu).
     const ana = document.querySelector('main#icerik')
-    for (const sinif of ['max-w-icerik', 'mx-auto', 'px-page-mobile', 'md:px-page']) expect(ana?.classList.contains(sinif), sinif).toBe(true)
+    for (const sinif of ['w-full', 'px-bosluk-16', 'md:px-page']) expect(ana?.classList.contains(sinif), sinif).toBe(true)
+    for (const sinif of ['max-w-icerik', 'mx-auto']) expect(ana?.classList.contains(sinif), `main ${sinif} taşımaz`).toBe(false)
+    expect(ana?.getAttribute('style')).toContain('--kapak-ust')
+    const ic = ana?.firstElementChild
+    for (const sinif of ['max-w-icerik', 'mx-auto', 'w-full']) expect(ic?.classList.contains(sinif), `iç kap ${sinif}`).toBe(true)
+    expect([...(ic?.classList ?? [])].some((s) => s.startsWith('px-') || s.startsWith('md:px-')), 'iç kap yan dolgu taşımaz').toBe(false)
+    expect(ic?.querySelector('h1')).not.toBeNull()
     const resimler = [...document.querySelectorAll('main img')].map((i) => i.getAttribute('src'))
     expect(resimler).toEqual([URL])
   })
