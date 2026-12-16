@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
+import { type MenuSonucu, menuKararlari } from './bekleyen-menu'
 
 /**
  * INV-YENI-SITE-MENU-1 (ALT-317) — ana sayfanın üstbilgi, altbilgi ve gezinme (alt sekme çubuğu) bölgelerindeki her aynı kökenli
@@ -21,6 +24,11 @@ import { type APIRequestContext, expect, type Page, test } from '@playwright/tes
  * işaretlemede hazırdır, görünürlüğü CSS seçer), bu yüzden bağlantı kümesi ikisinde de aynıdır; gizli (CSS ile `display: none`) bağlantılar
  * da toplanır, çünkü başka genişlikte görünürler. Tam ekran menü (☰) tıklamayla kurulur; bağlantı kimlikleri üstbilgi ve altbilgidekilerle aynıdır (bant-menu.ts TAM_MENU, ALT_SUTUNLAR, YASAL), yeni adres getirmez.
  *
+ * BEKLEYEN SAYFALAR (ALT-326): kapı GEVŞEMEZ; yazılmamış sayfalar `bekleyen-menu.ts`te TAM adresle bir Ürün kartına (URN-…) bağlıdır.
+ * Hedef 4xx verirse: listede olup kartı AÇIK → "bilinen" (test geçer, annotation `bekleyen-sayfa` ve çıktı satırı düşer);
+ * kartı Done → KIRMIZI; listede olmayan → KIRMIZI; kart-durum.json bayat (3 gün) ya da bozuksa → KIRMIZI (bilinen sayılmaz).
+ * Karar mantığı saf işlevdedir (bekleyen-menu.ts `menuKararlari`) ve vitest'te sınanır (bekleyen-menu.test.ts, INV-YENI-SITE-MENU-2).
+ *
  * SINIRLAR (dürüstlük): yalnız GET atılır, yazma yok; yanıt GÖVDESİ okunmaz ve hata iletisine girmez (INV-E2E-CIKTI-1 ilkesi). Aynı kökenli
  * olmayan bağlantılar (WhatsApp, tel:) bu testin kapsamı dışındadır. Hedef sayfanın İÇERİĞİ ölçülmez, yalnız açıldığı (durum < 400).
  */
@@ -35,7 +43,7 @@ const ESZAMANLI_ISTEK = 6
 /** Ağ düzeyinde (DNS, bağlantı kopması) hata ve zaman aşımı için toplam deneme; HTTP durumları (404, 500) yeniden DENENMEZ. */
 const AG_DENEMESI = 3
 
-type Sonuc = { adres: string; durum: number } | { adres: string; hata: string }
+type Sonuc = MenuSonucu
 
 /**
  * Sayfadaki üstbilgi, altbilgi ve gezinme bölgelerinin aynı kökenli bağlantı adresleri: sayfa içi çapa ve sorgu dışı parça (#sss) atılır,
@@ -83,8 +91,14 @@ async function hepsiniAl(request: APIRequestContext, adresler: readonly string[]
   return sonuclar
 }
 
-const kirmizi = (s: Sonuc) => !('durum' in s) || s.durum >= 400
-const satir = (s: Sonuc) => ('durum' in s ? `${s.durum} ${s.adres}` : `AĞ HATASI ${s.adres} (${s.hata})`)
+/** Commit'li kart durumu (scripts/board/kart-durum.cjs üretir). Okunamazsa null: bilinen sayılmaz, hedefler kırmızı olur (sessiz yeşil yok). */
+function kartDurumunuOku(): unknown {
+  try {
+    return JSON.parse(readFileSync(path.join(__dirname, 'kart-durum.json'), 'utf8')) as unknown
+  } catch {
+    return null
+  }
+}
 
 async function anaSayfayiAc(page: Page, dil: string): Promise<void> {
   const yanit = await page.goto(`/${dil}`, { waitUntil: 'domcontentloaded' })
@@ -114,11 +128,18 @@ test.describe('INV-YENI-SITE-MENU-1 — menü bağlantılarının hedefleri', ()
         expect(adresler.length, `/${dil}: toplayıcı ${EN_AZ_BAGLANTI} bağlantıdan azını buldu, ölçüm geçersiz`).toBeGreaterThanOrEqual(EN_AZ_BAGLANTI)
 
         const sonuclar = await hepsiniAl(request, adresler)
-        const basarisiz = sonuclar.filter(kirmizi)
-        process.stdout.write(`[INV-YENI-SITE-MENU-1 /${dil}] ${sonuclar.length} bağlantı, ${basarisiz.length} kırmızı\n`)
+        const karar = menuKararlari(sonuclar, kartDurumunuOku(), new Date())
+        process.stdout.write(
+          `[INV-YENI-SITE-MENU-1 /${dil}] ${sonuclar.length} bağlantı, ${karar.kirmizi.length} kırmızı, ${karar.bilinen.length} bilinen bekleyen sayfa\n`,
+        )
+        for (const b of karar.bilinen) {
+          test.info().annotations.push({ type: 'bekleyen-sayfa', description: b.aciklama })
+          process.stdout.write(`  BİLİNEN BEKLEYEN: ${b.aciklama}\n`)
+        }
+        for (const b of karar.bilgi) process.stdout.write(`  BİLGİ: ${b}\n`)
         expect(
-          basarisiz.map(satir),
-          `[/${dil}] ${sonuclar.length} menü bağlantısından ${basarisiz.length} tanesi açılmıyor (durum < 400 olmalı):`,
+          karar.kirmizi,
+          `[/${dil}] ${sonuclar.length} menü bağlantısından ${karar.kirmizi.length} tanesi KIRMIZI (açılmıyor ve bilinen bekleyen sayfa sayılamadı: satırdaki nedene bak; ${karar.bilinen.length} bilinen bekleyen sayfa ayrıca kayıtlı):`,
         ).toEqual([])
       })
     }
