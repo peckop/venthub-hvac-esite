@@ -3,6 +3,7 @@ import React from 'react';
 import { AyarKalipCtx } from '../shell/ayarKalip';
 import { AcKapaOk } from '../button/ExpandRow';
 import { YardimIpucu } from '../form/FieldLabel';
+import { OlcuBaglam } from '../shell/KiyasBaglam';
 
 /* SectionHeading — sayfa bölümünün başlığı (h2); seviye={3} bölüm içi alt başlık (h3). Tek kaynak: sayfadaki ve bileşenlerdeki bütün bölüm başlıkları bunu kullanır (bileşen kararı 10-26).
  * Boy --size-h2 (24) / mobil --size-h2-mobil (20), Schibsted --weight-h1, -0.02em. İsteğe bağlı: üstte etiket (overline), altta tek satır açıklama, sağda sayı ya da bağlantı. */
@@ -29,16 +30,18 @@ export interface SectionHeadingProps {
   katli?: { acik: boolean; onDegisim: (acik: boolean) => void };
   /** Vurgulu öğe başlığı (Recep 11-10): seçim yaptırılan öğenin adı, ör. Seri sayfasında seri bloğu. h1 boyunda (36 / mobil 26), lacivert; etiket (sıra no) gri, üstte. seviye 3 → h3. */
   vurgu?: boolean;
+  /** Telefon boyu. Verilmezse kabuğun ölçü bağlamından (`OlcuBaglam`) gelir; verilirse prop kazanır. */
   mobil?: boolean;
   /** Koyu zemin (ana sayfa renkli bant): başlık, açıklama ve "Tümü →" text-on-dark. */
   koyu?: boolean;
   id?: string;
   style?: React.CSSProperties;
 }
-export function SectionHeading({ baslik, alt, etiket, sag, ek, yardim, tumu, seviye = 2, mobil = false, koyu = false, katli, vurgu = false, id, style }: SectionHeadingProps) {
+export function SectionHeading({ baslik, alt, etiket, sag, ek, yardim, tumu, seviye = 2, mobil: mobilProp, koyu = false, katli, vurgu = false, id, style }: SectionHeadingProps) {
   /* koyu (Recep 10-30 · ana sayfa renkli bant): koyu zeminde yazılar text-on-dark. */
   const kY = koyu ? 'hsl(var(--text-on-dark))' : null;
   const ayarK = React.useContext(AyarKalipCtx);
+  const olcu = React.useContext(OlcuBaglam), mobil = mobilProp ?? olcu;
   if (!baslik) return null;
   if (ayarK && !katli) return <div className="pt-kutu-ust" id={id}><div className="pt-kutu-baslik-sol">{React.createElement(seviye === 3 ? 'h3' : 'h2', { className: 'pt-kutu-baslik' }, baslik)}</div>{sag || alt ? <span className="pt-kutu-ozet">{sag || alt}</span> : null}</div> /* f-5 d-62: ayarlar kalıbında kalıbın kutu başlığı */;
   /* katli: başlık açılıp kapanan bölümün düğmesi (h2 > button; ok ExpandRow'dan). sag düğmenin içinde, etkileşimsiz olmalı (sayı). Recep 10-28 D. */

@@ -1,11 +1,16 @@
 /// <reference types="next/image-types/global" />
 import { notFound } from 'next/navigation'
+import type { AcilisEkraniProps } from '@/components/ds/acilis/AcilisEkrani'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import { dilMi, type Dil } from '@/lib/dil'
+import { menuGruplariYukle } from '@/lib/katalog/menu'
 import { rotaAdresi } from '@/lib/rota'
 import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
 import isaretDosyasi from './varlik/venthub-isaret-lacivert.svg'
+import kilitKoyuDosyasi from './varlik/venthub-kilit-yatay-tamrenk-koyu.svg'
+import kilitDosyasi from './varlik/venthub-kilit-yatay-tamrenk.svg'
 import { CEREZ_ANAHTARLARI } from './cerez-kayit'
+import { grupSimgeleriEkle } from './grup-simge'
 import { KABUK_ANAHTARLARI, PANEL_MODUL_ANAHTARLARI, type KabukAnahtari, type KabukMetni } from './metin'
 
 /**
@@ -43,6 +48,21 @@ export function cerezMetniDilden(dil: Dil): Record<string, string> {
   return parcaSozluk(dil, CEREZ_ANAHTARLARI)
 }
 
+/** Açılış animasyonu (`AcilisEkrani`): "Geç" ve SVG'deki beş ürün grubu adı. */
+export function acilisMetniDilden(dil: Dil): AcilisEkraniProps {
+  const s = sozluk(dil)
+  return {
+    gec: s['t.gec'],
+    etiketler: {
+      fan: s['kat.fanlar.kisa'],
+      igk: s['kat.igk.kisa'],
+      kontrol: s['kat.kontrol.kisa'],
+      sart: s['kat.sartlandirma.kisa'],
+      perde: s['kat.perde.kisa'],
+    },
+  }
+}
+
 /**
  * Bandın adresleri rota tablosundan (kural 7: elle adres yazılmaz; `lib/dil-oneki` dil öneki düzeniyle aynı). Tabloda
  * karşılığı olmayan kimlik (`nasil-teklif`) eklenmez, çizilmez. Ana sayfa yalnız dil önekidir. SSS ayrı sayfa değildir:
@@ -68,6 +88,7 @@ export function bantAdresleriDilden(dil: Dil): Partial<Record<BantKimligi, strin
     kullanim: rotaAdresi('sabit', 'yasal-kullanim', dil),
     hesap: rotaAdresi('sabit', 'hesap', dil),
     teklif: rotaAdresi('sabit', 'teklif-listesi', dil),
+    'site-haritasi': rotaAdresi('sabit', 'site-haritasi', dil),
   }
   return Object.fromEntries(Object.entries(adaylar).filter(([, adres]) => adres !== null)) as Partial<Record<BantKimligi, string>>
 }
@@ -81,12 +102,15 @@ export function modulMetniDilden(dil: Dil): Record<string, string> {
   return metin
 }
 
-/* Marka işareti dosyadan gelir (vitrin yapıtından, Design K23: elle çizilmez). Next içe aktarımı {src}, vitest düz adres verir. */
-const logoIsaret: string = typeof isaretDosyasi === 'string' ? isaretDosyasi : (isaretDosyasi as { src: string }).src
+/* Marka dosyaları (vitrin yapıtından, Design K23: elle çizilmez). Next içe aktarımı {src}, vitest düz adres verir. */
+const dosyaAdresi = (dosya: unknown): string => (typeof dosya === 'string' ? dosya : (dosya as { src: string }).src)
+const logoIsaret = dosyaAdresi(isaretDosyasi)
+const logoAcik = dosyaAdresi(kilitDosyasi)
+const logoKoyu = dosyaAdresi(kilitKoyuDosyasi)
 
 /** Vitrin düzeninin bant ayarı: metin, adresler ve çerez tercihi tetikleyicisi. */
 export function bantAyariDilden(dil: Dil): BantAyari {
-  return { dil: dil === 'en' ? 'EN' : 'TR', metin: bantMetniDilden(dil), adresler: bantAdresleriDilden(dil), cerezTercihi: true, logoIsaret }
+  return { dil: dil === 'en' ? 'EN' : 'TR', metin: bantMetniDilden(dil), adresler: bantAdresleriDilden(dil), cerezTercihi: true, logoIsaret, logoAcik, logoKoyu }
 }
 
 async function dilParametreden(params: Promise<{ lang: string }>): Promise<Dil> {
@@ -103,10 +127,14 @@ export async function kabukMetniParametreden(params: Promise<{ lang: string }>):
   return kabukMetniDilden(await dilParametreden(params))
 }
 
-/** Vitrin düzeninin tüm kabuk verisi (kabuk metni, bant, çerez bandı); dil bir kez doğrulanır. */
+/**
+ * Vitrin düzeninin tüm kabuk verisi (kabuk metni, bant, çerez bandı); dil bir kez doğrulanır. Ürün grupları
+ * `menuGruplariYukle`den gelir (TSR-144): okuma hatasında fırlatmaz, `[]` verir ve menü "Ürünler" düz bağlantısı olur.
+ */
 export async function vitrinAyariParametreden(params: Promise<{ lang: string }>) {
   const dil = await dilParametreden(params)
-  const bant = bantAyariDilden(dil)
+  const temel = bantAyariDilden(dil)
+  const bant: BantAyari = { ...temel, urunGruplari: grupSimgeleriEkle(await menuGruplariYukle(dil)) }
   return {
     metin: kabukMetniDilden(dil),
     bant,

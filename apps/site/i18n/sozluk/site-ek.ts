@@ -36,6 +36,11 @@ export const trEk = {
   'cerez.analitik': 'Analitik',
   'cerez.pazarlama': 'Pazarlama',
   'cerez.taslak-aciklama': 'TASLAK: Mevzuat metni bekleniyor',
+  // Çerez kartı (TSR-133): prototip `sozluk-ek` `cz2.*` metinleri AYNEN (mevzuat onayı bekliyor); üretilmiş sözlükte yoklar.
+  'cerez.baslik': 'Çerezler',
+  'cerez.bant':
+    'Bu site, çalışması için gereken zorunlu çerezleri kullanır. Analitik ve pazarlama çerezleri yalnız izin verirseniz çalışır. Tercihinizi sayfa altındaki "Çerez tercihleri" bağlantısından istediğiniz zaman değiştirebilirsiniz.',
+  'cerez.tumunu-reddet': 'Tümünü reddet',
   // Hesabım adres ve fatura bilgisi ekranları (STS-27): prototipte karşılığı olmayan metinler. `hesap.hata.*` hesabım
   // servislerinin hata kodlarının anahtarlarıdır (lib/hesap/ortak.ts `HESAP_HATA_ANAHTARLARI`), kullanıcıya ekranda gösterilir.
   'hesap.hata.oturum_yok': 'Hesabınızı görmek için giriş yapın.',
@@ -79,6 +84,10 @@ export const enEk = {
   'cerez.analitik': 'Analytics',
   'cerez.pazarlama': 'Marketing',
   'cerez.taslak-aciklama': 'DRAFT: legal text pending',
+  'cerez.baslik': 'Cookies',
+  'cerez.bant':
+    'This site uses the essential cookies it needs to work. Analytics and marketing cookies run only if you allow them. You can change your choice at any time with the "Cookie preferences" link at the bottom of the page.',
+  'cerez.tumunu-reddet': 'Reject all',
   'hesap.hata.oturum_yok': 'Sign in to see your account.',
   'hesap.hata.yetki_yok': 'You do not have permission to view this information.',
   'hesap.hata.ag': 'Could not connect. Check your internet connection and try again.',

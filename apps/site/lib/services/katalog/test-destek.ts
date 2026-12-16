@@ -11,7 +11,13 @@ import type { Database } from '@db/database.types'
  *
  * Neden bellek içi motor: testler "hangi zincir çağrıldı"yı değil "hangi satırlar döndü"yü sınar (durum tabanlı).
  * Sahte, PostgREST'in davranışını bilerek taklit eder:
- *  - `eq`, `in`, `order`, `maybeSingle` gerçekten çalışır; satırlar yalnız seçilen kolonlarla döner.
+ *  - `eq`, `in`, `order`, `range`, `maybeSingle` gerçekten çalışır; satırlar yalnız seçilen kolonlarla döner.
+ *  - Gömülü okuma (URN-213): `ilişki(id)` ebeveyn satırına çocukların `[{ id }]` listesini ekler; `.eq('ilişki.kolon', x)` yalnız çocuk
+ *    satırları süzer, ebeveyn elenmez (PostgREST). Yalnız `GOMULU_ILISKILER`'deki ilişkiler bilinir; ötesi PGRST200. Gömülü SAYIM
+ *    `ilişki(count)` 42501 verir: canlıda (16 Aralık, anon anahtar) tablo düzeyi SELECT ister, anon'un katalog_model'de yalnız kolon
+ *    düzeyi izni var (M2 §11); sayım dizi uzunluğuyla yapılır.
+ *  - Tek istek en çok `POSTGREST_AZAMI_SATIR` (1000) satır döndürür ve fazlasını SESSİZCE keser (`db-max-rows`); 1000'den büyük tabloyu
+ *    aralıksız okuyan servis testte eksik veri görür.
  *  - Kolon düzeyi GRANT (M2 §11): `select('*')`, `kaynak` ve `*_kaynak` kolonları ile tabloya özel iç kolonlar
  *    (`vitrin_ayari.sirket/yasal_deger/satis_kipi`, `uygulama_alani.onay`) 42501 (yetki yok) verir.
  *  - RLS taklit EDİLMEZ: taslak ve arşiv satırlar tabloda durur; servis kendi `durum` süzgecini koymazsa o satırlar
@@ -33,7 +39,43 @@ export interface CagriKaydi {
   suzgecler: Array<{ tur: 'eq' | 'in'; kolon: string; deger: unknown }>
   siralar: Array<{ kolon: string; artan: boolean }>
   tekil: boolean
+  /** Aynı istekte gömülü (`ilişki(id)`) okunan tablolar (URN-213). Yalnız gömülü seçim varsa vardır; tablo başına ayrı `from` yoktur. */
+  gomulu?: string[]
+  /** `range(bas, son)` aralığı (PostgREST `Range` başlığı). Yalnız aralık verildiyse vardır. */
+  aralik?: { bas: number; son: number }
 }
+
+/**
+ * PostgREST `db-max-rows` (Supabase varsayılanı): tek istek, istenen aralık ne olursa olsun bundan çok satır döndürmez ve
+ * SESSİZCE keser (hata yok). Sahte de aynısını yapar: 1000 satırdan büyük tabloyu aralıksız okuyan servis testte eksik veri görür.
+ */
+export const POSTGREST_AZAMI_SATIR = 1000
+
+/** Sahtenin bildiği gömülü ilişkiler (`<ebeveyn tablo>.<ilişki adı>` -> çocuk tablo ve çocuktaki FK). Yalnız `ilişki(id)` ve `ilişki(count)` ayrıştırılır; sayım reddedilir. */
+const GOMULU_ILISKILER: Readonly<Record<string, { tablo: string; fk: string }>> = {
+  'katalog_aile.katalog_model': { tablo: 'katalog_model', fk: 'aile_id' },
+}
+
+/** Seçim dizgisini üst düzeydeki virgüllerden böler (parantez içindeki virgül ayırıcı değildir). */
+function secimParcala(secim: string): string[] {
+  const parcalar: string[] = []
+  let derinlik = 0
+  let mevcut = ''
+  for (const harf of secim) {
+    if (harf === '(') derinlik += 1
+    if (harf === ')') derinlik -= 1
+    if (harf === ',' && derinlik === 0) {
+      parcalar.push(mevcut.trim())
+      mevcut = ''
+      continue
+    }
+    mevcut += harf
+  }
+  parcalar.push(mevcut.trim())
+  return parcalar
+}
+
+const GOMULU_PARCA = /^([a-z_]+)\((id|count)\)$/
 
 /** Bir RPC çağrısı: ad ve gönderilen argüman nesnesi (URN-188 D4). */
 export interface RpcKaydi {
@@ -214,6 +256,8 @@ function karsilastir(a: unknown, b: unknown): number {
 class SahteSorgu implements PromiseLike<Sonuc> {
   private readonly kayit: CagriKaydi
   private readonly eleyiciler: Array<(satir: SatirVerisi) => boolean> = []
+  /** Gömülü süzgeçler: ilişki adı -> o ilişkinin çocuk satırlarına uygulanan eleyiciler (`.eq('ilişki.kolon', x)`). */
+  private readonly gomuluEleyiciler = new Map<string, Array<(satir: SatirVerisi) => boolean>>()
 
   constructor(
     tablo: string,
@@ -222,6 +266,8 @@ class SahteSorgu implements PromiseLike<Sonuc> {
     private readonly hataVer: () => SahteHata | undefined,
     cagrilar: CagriKaydi[],
     private readonly istekler: string[],
+    /** Gömülü okumanın çocuk satırları için (tablo adı -> satırlar). */
+    private readonly tumTablolar: Readonly<Record<string, readonly SatirVerisi[]>> = {},
   ) {
     this.kayit = { tablo, secim: undefined, suzgecler: [], siralar: [], tekil: false }
     cagrilar.push(this.kayit)
@@ -232,8 +278,21 @@ class SahteSorgu implements PromiseLike<Sonuc> {
     return this
   }
 
+  range(bas: number, son: number): this {
+    this.kayit.aralik = { bas, son }
+    return this
+  }
+
   eq(kolon: string, deger: unknown): this {
     this.kayit.suzgecler.push({ tur: 'eq', kolon, deger })
+    const nokta = kolon.indexOf('.')
+    if (nokta > 0) {
+      // PostgREST: `ilişki.kolon=eq.x` gömülü kaynağın satırlarını süzer; ebeveyn satırı elenmez (`!inner` yoksa).
+      const iliski = kolon.slice(0, nokta)
+      const ic = kolon.slice(nokta + 1)
+      this.gomuluEleyiciler.set(iliski, [...(this.gomuluEleyiciler.get(iliski) ?? []), (satir) => satir[ic] === deger])
+      return this
+    }
     this.eleyiciler.push((satir) => satir[kolon] === deger)
     return this
   }
@@ -269,16 +328,49 @@ class SahteSorgu implements PromiseLike<Sonuc> {
     if (secim === undefined || secim.trim() === '' || secim.trim() === '*') {
       return { data: null, error: { message: 'permission denied for table (kolon düzeyi SELECT)', code: '42501' } }
     }
-    const kolonlar = secim.split(',').map((kolon) => kolon.trim())
+    const parcalar = secimParcala(secim)
+    // Gömülü parçalar (`ilişki(id)`): yalnız sahtenin bildiği ilişkiler ve yalnız kimlik; ötesi PostgREST'in "ilişki bulunamadı" hatasıdır.
+    // `ilişki(count)` ilişki bilinse de 42501 verir (canlı ölçüm: anon'da çocuk tablonun tablo düzeyi SELECT izni yok).
+    const gomulular: Array<{ ad: string; tablo: string; fk: string }> = []
+    const kolonlar: string[] = []
+    for (const parca of parcalar) {
+      if (!parca.includes('(')) {
+        kolonlar.push(parca)
+        continue
+      }
+      const eslesme = GOMULU_PARCA.exec(parca)
+      const ad = eslesme?.[1]
+      const iliski = ad === undefined ? undefined : GOMULU_ILISKILER[`${tablo}.${ad}`]
+      if (ad === undefined || iliski === undefined) {
+        return { data: null, error: { message: `Could not find a relationship for '${parca}' in the schema cache`, code: 'PGRST200' } }
+      }
+      if (eslesme?.[2] === 'count') {
+        return { data: null, error: { message: `permission denied for table ${iliski.tablo}`, code: '42501' } }
+      }
+      gomulular.push({ ad, ...iliski })
+    }
     const ic = kolonlar.filter((kolon) => icKolonMu(tablo, kolon))
     if (ic.length > 0) {
       return { data: null, error: { message: `permission denied for column ${ic.join(', ')}`, code: '42501' } }
     }
+    if (gomulular.length > 0) this.kayit.gomulu = gomulular.map((g) => g.tablo)
     let bulunan = this.satirlar.filter((satir) => this.eleyiciler.every((eleyici) => eleyici(satir)))
     for (const sira of [...this.kayit.siralar].reverse()) {
       bulunan = [...bulunan].sort((a, b) => (sira.artan ? 1 : -1) * karsilastir(a[sira.kolon], b[sira.kolon]))
     }
-    const secili = bulunan.map((satir) => Object.fromEntries(kolonlar.map((kolon) => [kolon, satir[kolon] ?? null])))
+    const { aralik } = this.kayit
+    // PostgREST: aralık (varsa) uygulanır, sonra db-max-rows keser; ikisi de sessizdir.
+    bulunan = bulunan.slice(aralik?.bas ?? 0, aralik === undefined ? undefined : aralik.son + 1).slice(0, POSTGREST_AZAMI_SATIR)
+    const secili = bulunan.map((satir) => ({
+      ...Object.fromEntries(kolonlar.map((kolon) => [kolon, satir[kolon] ?? null])),
+      ...Object.fromEntries(
+        gomulular.map((g) => {
+          const eleyiciler = this.gomuluEleyiciler.get(g.ad) ?? []
+          const cocuklar = (this.tumTablolar[g.tablo] ?? []).filter((cocuk) => cocuk[g.fk] === satir.id && eleyiciler.every((eleyici) => eleyici(cocuk)))
+          return [g.ad, cocuklar.map((cocuk) => ({ id: cocuk.id ?? null }))]
+        }),
+      ),
+    }))
     if (!this.kayit.tekil) return { data: secili, error: null }
     if (secili.length > 1) {
       return { data: null, error: { message: 'JSON object requested, multiple (or no) rows returned', code: 'PGRST116' } }
@@ -299,7 +391,7 @@ export function sahteVeritabani(secenek: SahteSecenek): SahteVeritabani {
       if (KAPALI_TABLOLAR.includes(tablo)) throw new Error(`vitrin fiyat/stok tablosuna dokunamaz: ${tablo}`)
       if (!OKUNABILIR_TABLOLAR.includes(tablo)) throw new Error(`vitrin dışı tablo: ${tablo}`)
       const hataVer = (): SahteHata | undefined => gecici.get(tablo)?.shift() ?? secenek.hatalar?.[tablo]
-      return new SahteSorgu(tablo, secenek.tablolar[tablo] ?? [], hataVer, cagrilar, istekler)
+      return new SahteSorgu(tablo, secenek.tablolar[tablo] ?? [], hataVer, cagrilar, istekler, secenek.tablolar)
     },
     rpc(ad: string, args: Readonly<Record<string, unknown>>): Promise<{ data: unknown; error: SahteHata | null }> {
       if (!OKUNABILIR_RPC.includes(ad)) throw new Error(`vitrin dışı rpc: ${ad}`)

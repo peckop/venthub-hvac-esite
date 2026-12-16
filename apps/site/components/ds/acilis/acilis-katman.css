@@ -1,0 +1,17 @@
+/* AcilisEkrani'nin katman stilleri. MARKA dosyası (venthub-acilis-13c.css) değiştirilmez; buradakiler ek. */
+@keyframes vhAcSol { from { opacity: 1 } to { opacity: 0 } }
+@keyframes vhAcGec { from { opacity: 0 } to { opacity: 1 } }
+
+.vh-acilis-kutu { width: 100%; max-width: 720px; aspect-ratio: 720 / 400; }
+@media (min-width: 768px) {
+  .vh-acilis-kutu { width: 72%; }
+}
+
+/* MARKA CSS'i aileyi düz adla ister (Archivo, Onest); next/font adı karma olduğundan --yazi-* değişkenine bağlanır. */
+.vha .vha-yazi { font-family: var(--yazi-archivo, 'Archivo'), sans-serif; }
+.vha .vha-etiket { font-family: var(--yazi-onest, 'Onest'), sans-serif; }
+
+[data-vh-acilis] button:focus-visible {
+  outline: var(--cizgi-kalin) solid hsl(var(--text-on-dark));
+  outline-offset: 2px;
+}

@@ -28,14 +28,24 @@ export interface CerezBandiProps {
   politikaHref?: string
 }
 
-/* TSR-106 (OPS Tur 7 ölçüsü): düğme boyu 44, 1180 px ve üstünde her biri 276 (telefonda iki eşit sütun; 1180 altında içerik genişliği, 768-1179 px taşmasın). Eşit ağırlık korunur. */
-const DUGME_BOYU = { minHeight: 'var(--hedef-min)', height: 'var(--hedef-min)' } as const
-const MASAUSTU_DUGME_ENI = '@media (min-width:1180px){[data-cerez-eylem]{grid-template-columns:repeat(2,276px)}}'
+/* Prototip ölçüsü: düğme boyu 44, iki eşit sütun (masaüstü kartta 276'şar), 1 px koyu kenar. Eşit ağırlık korunur. */
+const DUGME_BOYU = {
+  minHeight: 'var(--hedef-min)',
+  height: 'var(--hedef-min)',
+  border: 'var(--cizgi-ince) solid hsl(var(--text-strong))',
+  color: 'hsl(var(--text-strong))',
+  background: 'hsl(var(--surface-card))',
+  fontSize: 'var(--size-body)',
+} as const
+const BAGLANTI_GORUNUMU = { color: 'hsl(var(--text-strong))', textDecoration: 'underline', fontSize: 'var(--size-body-small)', fontWeight: 500 } as const
+/** Prototip kartı: içerik 560 px + iki yanda 16 px dolgu + kenar. */
+const KART_ENI = { maxWidth: '594px' } as const
 
 /**
  * Çerez bandı + "Tercihler" penceresi. Zorunlu grup kapatılamaz; Analitik ve Pazarlama varsayılan KAPALIdır. "Reddet" ve
  * "Kabul et" eşit ağırlıktadır (aynı tür, yan yana). Kendiliğinden görünen bant odak çalmaz; kullanıcı "Çerez
- * tercihleri" ile açınca odak banda taşınır. Bant akışta `sticky`dir: sayfa sonunda alt bilgiyi örtmez.
+ * tercihleri" ile açınca odak banda taşınır. Bant prototipteki gibi yüzen karttır: masaüstünde sol altta, telefonda alt
+ * sekme çubuğunun üstünde iki yandan 8 px içeride.
  */
 export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
   const ham = useSyncExternalStore(abone, hamOku, () => SUNUCU)
@@ -78,36 +88,30 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
         <section
           ref={bantRef}
           tabIndex={-1}
-          aria-label={m('t.cerez-tercihleri')}
+          aria-label={m('cerez.baslik')}
           data-kabuk-cerez=""
-          className="sticky bottom-bosluk-96 z-50 border-t border-border-hairline bg-surface-card px-page-mobile py-stack shadow-overlay md:bottom-0 md:px-page"
+          style={KART_ENI}
+          className="fixed bottom-bosluk-96 left-bosluk-8 right-bosluk-8 z-50 flex flex-col gap-bosluk-12 rounded-kart border border-border-hairline bg-surface-card p-bosluk-16 shadow-overlay md:bottom-bosluk-24 md:left-bosluk-24 md:right-auto md:w-full"
         >
-          <div className="mx-auto flex w-full max-w-icerik flex-col gap-grid md:flex-row md:items-center md:justify-between">
-            <p className="text-body-small text-text-body">
-              {m('t.site-calismasi-icin-gerekli-kayitlari-tarayicini')}
-              {politikaHref ? (
-                <>
-                  {' '}
-                  <a href={politikaHref} className="text-primary-navy underline">
-                    {m('t.cerez-politikasi')}
-                  </a>
-                </>
-              ) : null}
-            </p>
-            <div className="flex shrink-0 flex-col gap-grid md:flex-row md:items-center">
-              <Button tur="baglanti" onClick={() => setTaslak(kayit ?? BOS_SECIM)}>
-                {m('t.tercihleri-yonet')}
-              </Button>
-              <div data-cerez-eylem="" className="grid grid-cols-2 gap-grid">
-                <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec(BOS_SECIM)}>
-                  {m('bb.reddet')}
-                </Button>
-                <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec({ analitik: true, pazarlama: true })}>
-                  {m('ge.kabul')}
-                </Button>
-              </div>
-            </div>
-            <style>{MASAUSTU_DUGME_ENI}</style>
+          <p className="text-body font-semibold text-text-strong">{m('cerez.baslik')}</p>
+          <p className="text-body-small text-text-body">{m('cerez.bant')}</p>
+          <div data-cerez-eylem="" className="grid grid-cols-2 gap-grid">
+            <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec(BOS_SECIM)}>
+              {m('cerez.tumunu-reddet')}
+            </Button>
+            <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec({ analitik: true, pazarlama: true })}>
+              {m('t.tumunu-kabul-et')}
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-bosluk-16">
+            <Button tur="baglanti" style={BAGLANTI_GORUNUMU} onClick={() => setTaslak(kayit ?? BOS_SECIM)}>
+              {m('t.tercihleri-yonet')}
+            </Button>
+            {politikaHref ? (
+              <a href={politikaHref} className="inline-flex min-h-hedef items-center text-body-small font-medium text-text-strong underline">
+                {m('t.cerez-politikasi')}
+              </a>
+            ) : null}
           </div>
         </section>
       ) : null}

@@ -13,6 +13,7 @@ import {
   aileUygulamaAlanlari,
   kategoriAgaci,
   kategoriGetir,
+  kategoriModelSayilari,
   kategoriSerileri,
   kategoriSss,
   markaGetir,
@@ -70,6 +71,11 @@ import { bugunTarihi, isoTarihGecerliMi, yasalKoduGecerliMi } from './yasal'
  *    emniyet süresine kadar) yalnız dünün gününü sorana hizmet eder. Gün anahtarı İstanbul takvim günüdür (`bugunTarihi`). Başlık ve gövde iki
  *    dilde birlikte geldiği için etiket ikisini de taşır; etiket kimliksiz geniş `yasal`dır (tablo olayı kod ve sürüm değil yalnız kiracı ve dil
  *    taşır). Kural dışı kod ya da bozuk tarih girdi açmaz (kod `null`, tarih `RangeError`), aksi hâlde uydurma girdilerle sınırsız önbellek açılırdı.
+ *  - MENÜ okumaları (`menuKategoriAgaciYukle`, `kategoriModelSayilariYukle`, URN-213) YALNIZ `liste(menu)` etiketini taşır (iki dil): kabuk
+ *    her sayfada çizilir, menü verisi `liste(urun|aile|kategori)` taşısaydı tek bir model yazımı bütün siteyi bayatlatırdı. Bu, yukarıdaki
+ *    "tablonun olayı etiketi çeker" kuralının GEÇİCİ istisnasıdır: tablo -> `menu` eşlemesi Altyapı'nın (ALT-313 P3), o kurulana dek menü
+ *    24 saatlik emniyetle tazelenir (`yukleyici.tazeleme.test.ts` C: `eslemeBekleyen`). Menünün ağacı sayfaların ağacından AYRI okumadır
+ *    (ayrı `ad`, ayrı girdi, ayrı etiket), veri aynı servisten gelir (`kategoriAgaci`).
  *  - Hata yutulmaz: istemci kurulamazsa ya da sorgu hata verirse yükleyici aynı hatayla reddeder; hata önbelleğe YAZILMAZ.
  */
 
@@ -93,6 +99,23 @@ export const kategoriAgaciYukle = cache(async () =>
     diller: DILLER,
     girdiler: [],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'kategori')],
+    oku: () => kategoriAgaci(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/**
+ * Mega menünün kategori ağacı (URN-213): `kategoriAgaciYukle` ile AYNI servisten (`kategoriAgaci`, tek veri kaynağı) ama AYRI önbellek girdisi ve
+ * AYRI etiket (`liste(menu)`). Neden ayrı: kabuk her sayfada çizilir; menü, sayfaların `liste(kategori)` girdisini paylaşsaydı sayfa tarafındaki her
+ * kategori olayı menüyü de, menü tarafındaki her tazeleme isteği de sayfaları da birbirine bağlardı. Menü okuması yalnız menü etiketine bağlıdır.
+ * Okunan tablo: `katalog_kategori`.
+ */
+export const menuKategoriAgaciYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'menu-kategori-agaci',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'menu')],
     oku: () => kategoriAgaci(vitrinOkumaIstemcisi()),
   }),
 )
@@ -190,6 +213,23 @@ export const kategoriSerileriYukle = cache(async (kategoriId: string) =>
     girdiler: [kategoriId],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile')],
     oku: () => kategoriSerileri(vitrinOkumaIstemcisi(), kategoriId),
+  }),
+)
+
+/**
+ * Kategori başına yayındaki model sayısı ve seri kapağı (URN-213, mega menü): tek sorguda seri (`katalog_aile`: kategori, kapak) ve gömülü model kimlikleri
+ * (`katalog_model(id)`, sayıyı dizi uzunluğu verir). Okunan tablolar: `katalog_aile` ve `katalog_model` (yayın durumu sayıma girer: seri ve model olayı
+ * sayıyı değiştirir). Etiket YALNIZ `liste(menu)` (iki dil; neden ve eşleme durumu dosya başında): `liste(urun)` ve `liste(aile)` taşımaz. Dil bağımsızdır
+ * (sayılar dile göre değişmez). Kategori ağacı (ad, adres, sıra, görsel) ayrı okumadır (`menuKategoriAgaciYukle`); menüyü ikisinden kuran `lib/katalog/menu`dur.
+ */
+export const kategoriModelSayilariYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'kategori-model-sayilari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'menu')],
+    oku: () => kategoriModelSayilari(vitrinOkumaIstemcisi()),
   }),
 )
 

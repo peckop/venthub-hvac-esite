@@ -153,6 +153,22 @@ describe('katalog servis kaynakları', () => {
     }
   })
 
+  // URN-213: gömülü SAYIM (`ilişki(count)`) anon için tablo düzeyi SELECT ister. Canlı ölçüm (16 Aralık, anon anahtar):
+  // `katalog_aile?select=id,kategori_id,katalog_model(count)` -> 401, 42501 "permission denied for table katalog_model" (M2 §11: anon'un katalog_model
+  // üzerinde yalnız kolon düzeyi SELECT izni var). Aynı sorgu `katalog_model(id)` ile 200 verdi. Sayım dizi uzunluğuyla yapılır; `(count)` yazılamaz.
+  const GOMULU_SAYIM = /\(\s*count\s*\)/
+
+  it('gömülü sayım (count) hiçbir üretim dosyasında dizgi olarak geçmez (canlıda 42501: anon için tablo düzeyi izin yok)', () => {
+    for (const { ad, kod } of KAYNAKLAR) expect(kod, `${ad}: gömülü (count)`).not.toMatch(GOMULU_SAYIM)
+  })
+
+  it('gömülü sayım bekçisi (count) yakalar, gömülü kimlik seçimini yakalamaz (sabotaj örnekleri)', () => {
+    expect("['id', 'kategori_id', 'katalog_model(count)']").toMatch(GOMULU_SAYIM)
+    expect(".select('id,katalog_model( count )')").toMatch(GOMULU_SAYIM)
+    expect("['id', 'kategori_id', 'katalog_model(id)']").not.toMatch(GOMULU_SAYIM)
+    expect('Object.keys(x).length > 0').not.toMatch(GOMULU_SAYIM)
+  })
+
   it('iç kolon dizgi bekçisi sızıntıyı yakalar, izin listesini yakalamaz (sabotaj örnekleri)', () => {
     const desen = (kolon: string): RegExp => new RegExp(`['"\`][^'"\`\\n]*\\b${kolon}\\b[^'"\`\\n]*['"\`]`)
     expect(".select('id,satis_kipi')").toMatch(desen('satis_kipi'))
@@ -216,8 +232,9 @@ describe('katalog servis kaynakları', () => {
         expect(parca, `${ad}: durum süzgeci yok → .from(${parca.slice(0, 30).trim()}`).toContain(".eq('durum', YAYINDA)")
       }
     }
-    // Servis zincir sayısı: kategori 2, marka 2, aile 2 (seri + kategorinin serileri, URN-189 D1), üst aile 2 (üst aile + serileri),
-    // model 4, ozellik 3, uygulama 3, kademe 1, sss 1, vitrin ayarı 1 (URN-195), yasal metin 2 (URN-197: tek metin ve liste) = 23.
-    expect(zincir).toBe(23)
+    // Servis zincir sayısı: kategori 2, marka 2, aile 3 (seri + kategorinin serileri, URN-189 D1; kategori başına model sayımı, URN-213),
+    // üst aile 2 (üst aile + serileri), model 4, ozellik 3, uygulama 3, kademe 1, sss 1, vitrin ayarı 1 (URN-195),
+    // yasal metin 2 (URN-197: tek metin ve liste) = 24.
+    expect(zincir).toBe(24)
   })
 })

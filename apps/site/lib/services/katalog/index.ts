@@ -4,7 +4,7 @@
  * stok tablolarına dokunmaz, hatayı yutmaz (`KatalogOkumaHatasi`). RSC'de tekrar eden okumalar için
  * `./yukleyici` (React.cache sarmalı) kullanılır; bu giriş sunucu istemcisini ve `react`ı içe almaz.
  */
-export { aileGetir, kategoriSerileri } from './aile'
+export { aileGetir, kategoriModelSayilari, kategoriSerileri } from './aile'
 export { KatalogOkumaHatasi } from './hata'
 export { modelKademeleri } from './kademe'
 export { kategoriAgaci, kategoriGetir } from './kategori'
@@ -22,6 +22,7 @@ export type {
   KatalogAile,
   KatalogAileUygulama,
   KatalogKategori,
+  KatalogKategoriSayimi,
   KatalogKategoriSss,
   KatalogMarka,
   KatalogModel,
