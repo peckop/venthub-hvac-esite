@@ -47,8 +47,12 @@ const IS = {
 }
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 
-/** Logo dosyalarını okur, özetini sabitle karşılaştırır, içerik adresli anahtar üretir. */
-export function logoPlani(dizin, oku = readFileSync) {
+/**
+ * Logo dosyalarını okur, özetini sabitle karşılaştırır, içerik adresli anahtar üretir.
+ * @param {string} dizin
+ * @param {(yol: string) => Buffer} [oku]
+ */
+export function logoPlani(dizin, oku = (yol) => readFileSync(yol)) {
   return Object.entries(LOGOLAR).map(([kod, [dosya, beklenen]]) => {
     const yerel = join(dizin, dosya)
     const icerik = oku(yerel)
