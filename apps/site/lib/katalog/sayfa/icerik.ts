@@ -60,10 +60,17 @@ export interface KategoriKarti {
   altlar: AltBaglanti[]
 }
 
-/** Kategori başına model sayısı (servis satırlarından); aynı kategori iki kez gelirse toplanır. */
+/**
+ * Kategori başına model sayısı (servis satırlarından). Kural menüdekiyle AYNI (`lib/katalog/menu/menu.ts` `sayiHaritasi`):
+ * kimlik başına tek kayıt, aynı kimlik iki kez gelirse ilki geçerlidir; sayı olmayan ya da negatif değer 0'dır. Ayrışırsa
+ * kart ile menü aynı grup için farklı sayı yazar.
+ */
 export function modelSayisiHaritasi(sayimlar: readonly KatalogKategoriSayimi[]): ReadonlyMap<string, number> {
   const harita = new Map<string, number>()
-  for (const s of sayimlar) harita.set(s.kategori_id, (harita.get(s.kategori_id) ?? 0) + s.model_sayisi)
+  for (const s of sayimlar) {
+    if (harita.has(s.kategori_id)) continue
+    harita.set(s.kategori_id, Number.isFinite(s.model_sayisi) ? Math.max(0, s.model_sayisi) : 0)
+  }
   return harita
 }
 

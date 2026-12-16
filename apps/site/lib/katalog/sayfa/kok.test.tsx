@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import UrunlerKoku, { generateMetadata, generateStaticParams, revalidate } from '@/app/[lang]/(vitrin)/[bolum]/page'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 
 /**
  * URN-189 ürünler kökü (OPS-754): `[lang]/(vitrin)/[bolum]/page.tsx` gerçek sayfa olarak çağrılır; sahte olan yalnız
@@ -98,8 +99,23 @@ describe('ürünler kökü: gövde', () => {
     render(await UrunlerKoku(ozellik('tr', 'urunler')))
     const kartlar = [...document.querySelectorAll('main li')].map((li) => li.textContent ?? '')
     expect(kartlar.find((k) => k.includes('Konut Havalandırma Ürünleri'))).toContain('204 model')
-    // Sayımı olmayan kategori gerçekten 0 modeldir (uydurma sayı yok).
-    expect(kartlar.find((k) => k.includes('Jet Fanlar'))).toContain('0 model')
+    // Sayımı olmayan kategori gerçekten 0 modeldir (uydurma sayı yok; başka kategorinin sayısı sızmaz).
+    expect(kartlar.find((k) => k.includes('Jet Fanlar'))).toMatch(/(^|\D)0 model/)
+  })
+
+  it('telefon kipinde tek modelli kart tekil anahtarı sözlükten çözer ("1 model", ham anahtar yok)', async () => {
+    // #3059 doğrulayıcı B1: telefon yaprak kartı n=1'de `ds.n-model-1` ister; anahtar kart sözlüğünde yoksa "⟦ds.n-model-1⟧" yazar.
+    sahte.kategoriAgaciYukle.mockResolvedValue([AGAC[1]])
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-jet', model_sayisi: 1, kapak_gorsel_yol: null }])
+    render(<OlcuBaglam.Provider value={true}>{await UrunlerKoku(ozellik('tr', 'urunler'))}</OlcuBaglam.Provider>)
+    const metin = document.querySelector('main')?.textContent ?? ''
+    expect(metin).not.toContain('⟦')
+    expect(metin).toMatch(/(^|\D)1 model/)
+  })
+
+  it('model sayısı okuma hatası yutulmaz (sessiz "0 model" yerine ISR eski sayfayı sunar)', async () => {
+    sahte.kategoriModelSayilariYukle.mockRejectedValue(new Error('sayım koptu'))
+    await expect(UrunlerKoku(ozellik('tr', 'urunler'))).rejects.toThrow('sayım koptu')
   })
 
   it('yükleyici hatası yutulmaz', async () => {

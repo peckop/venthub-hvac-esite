@@ -33,6 +33,8 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
   useRouter: () => ({ push: sahte.push }),
+  // Kabuk usePathname kullanıyor (Tasarım #3062, TSR-134); sahte olmadan kabuklu telefon testi düşer.
+  usePathname: () => '/tr',
 }))
 
 const ozellik = (lang: string) => ({ params: Promise.resolve({ lang }) })

@@ -97,12 +97,34 @@ describe('kategoriKartlari', () => {
       { kategori_id: 'k-konut', model_sayisi: 3, kapak_gorsel_yol: null },
       { kategori_id: 'k-banyo', model_sayisi: 40, kapak_gorsel_yol: null },
       { kategori_id: 'k-bos', model_sayisi: 500, kapak_gorsel_yol: null },
+      // Menüyle aynı kural: aynı kimliğin ikinci satırı yok sayılır (toplanmaz), negatif 0'dır.
       { kategori_id: 'k-banyo', model_sayisi: 2, kapak_gorsel_yol: null },
+      { kategori_id: 'k-tablosuz', model_sayisi: -7, kapak_gorsel_yol: null },
     ])
     const [konut, tablosuz] = kategoriKartlari(agac, 'tr', sayilar)
-    expect(konut?.modelSayisi).toBe(45)
+    expect(konut?.modelSayisi).toBe(43)
     expect(tablosuz?.modelSayisi).toBe(0)
     expect(kategoriKartlari(agac, 'tr')[0]).not.toHaveProperty('modelSayisi')
+  })
+
+  it('model sayısı üç kademede de toplanır (torun dahil); adı boş ara dalın torunu da düşer', () => {
+    const uc = [
+      kategori({
+        id: 'a', kod: 'a', ad_tr: 'A', slug_tr: 'konut-havalandirma-urunleri',
+        cocuklar: [
+          kategori({ id: 'b', ust_id: 'a', kademe: 2, ad_tr: 'B', slug_tr: 'b', cocuklar: [kategori({ id: 'c', ust_id: 'b', kademe: 3, ad_tr: 'C', slug_tr: 'c' })] }),
+          kategori({ id: 'd', ust_id: 'a', kademe: 2, ad_tr: '', slug_tr: 'd', cocuklar: [kategori({ id: 'e', ust_id: 'd', kademe: 3, ad_tr: 'E', slug_tr: 'e' })] }),
+        ],
+      }),
+    ]
+    const sayilar = modelSayisiHaritasi(
+      [['a', 1], ['b', 10], ['c', 100], ['d', 1000], ['e', 10000]].map(([kategori_id, model_sayisi]) => ({
+        kategori_id: String(kategori_id),
+        model_sayisi: Number(model_sayisi),
+        kapak_gorsel_yol: null,
+      })),
+    )
+    expect(kategoriKartlari(uc, 'tr', sayilar)[0]?.modelSayisi).toBe(111)
   })
 })
 
