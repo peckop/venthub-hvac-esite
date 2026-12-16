@@ -1,6 +1,9 @@
 # Yeni site (vitrin + panel/ERP) ortak temel planı
 
 Kart: ALT-260 (ALTYAPI) · Emir: OPS-180 (10 Aralık 2026) · Durum: **PLAN — kod yok, OPS onayı bekliyor**
+**Revizyon 15 Aralık 2026 (ALT-316, Recep kararı OPS üzerinden; OPS-754):** önce vitrin, sonra panel/ERP. Dalgalar
+vitrin (V1-V4) ve panel (P1-P4) hatlarına ayrıldı (§4), başlama şartları yeniden yazıldı (§8), ALT-315'in içerik
+paneli ekranları yerleşti. Eski "Dalga 1-4" numaraları emekli.
 Yazan: ALTYAPI · Tarih: 2026-12-10 · Çürütme: §11 · **OPS onayı 10 Aralık; K20 aynı depo, K18 departmanlar yazar,
 K2 Yol A. Dalga 0 kartı ALT-261.**
 
@@ -164,7 +167,7 @@ zip sha256 `0f6d10ca534bf750…`, açılmışı `acik/`). Ölçüldü: 409 dosya
 `acik/tasarim-sistemi/components/`), 122 `d.ts`, 20 token CSS, `tokens.json`, `_ds_manifest.json`; kaynak = paket 138/138
 (`components/data/DataTable.jsx` içinde `sagSutun` düzeltmesi var). Denetim aracı `acik/araclar/kaynak-paket-denetimi.js`.
 ⚠ DataTable düzeltmesi yalnız arşivde; canlı tasarım sistemine yayın izni reddedildiği için canlıda eski hâli duruyor.
-Dalga 1 kaynağı **arşivden** alır, canlı DS'den değil.
+Sayfa dalgaları (§4, V1'den başlayarak) kaynağı **arşivden** alır, canlı DS'den değil.
 **Yol A: kaynakları Vitrin-ERP sohbetinden almak.** OPS köprüsüyle (ERP/vitrin ekran işi o sohbete gider)
 `components/**/*.jsx` dışa aktarımı istenir (`tokens.json` zaten diskte); özetler manifestteki `sourceHashes` ile eşleşmeli.
 Design projesi 14 Aralık'ta kapanıyor (OPS-228): **bu istek Dalga 0'dan önce, 14 Aralık'tan önce yapılmalı.**
@@ -273,7 +276,7 @@ gelir; elle `/tr/` yazmak yasak (kural 7).
 
 Teslim: çalışan ve önizlemeye dağıtılan boş uygulama (iki kabuk, oturum ve rol kapısı, dil öneki, rota modülü,
 birleşik sözlük, token'lar, tazeleme ucu, CI), `docs/standards/yeni-site-standard.md` (bu planın kalıcı cetveli,
-docs/README haritasına satırıyla), Dalga 1 kartları. Tahmin **6 iş günü** (ölçülmedi): ALT-259 §8'in boş iskelet
+docs/README haritasına satırıyla), V1 kartları (§4). **Tahmin** (ölçülmedi) **6 iş günü**: ALT-259 §8'in boş iskelet
 tahmini 4 gündü; üstüne kök ayırma PR'ı (§2.1, en az on yer), rota modülü, sözlük birleşimi ve tazeleme ucunun
 taşınması geliyor.
 
@@ -305,7 +308,7 @@ ile §2.9'daki "stok = hareket toplamı − rezervasyon" iki kaynak olamaz. Öne
 (`stok_hareket`); `katalog_model_stok.stok_adedi` vitrin için türetilmiş özettir ve yalnız hareket tetiğiyle yazılır
 (elle yazma REVOKE). Site siparişindeki stok düşme/geri alma (`process_order_stock_reduction` / `_restore`) ERP-2'de
 `stok_hareket`'e hareket yazacak biçime alınır; sahibi Satış (sipariş akışı) ile ALTYAPI (migration). Bu kural ERP-2'den
-önce `yeni-site-standard.md`'ye yazılır; Dalga 2 bu kapanmadan başlamaz (K19).
+önce `yeni-site-standard.md`'ye yazılır; panel dalgası P2 (§4) bu kapanmadan başlamaz (K19).
 
 | Grup | Tablo | Canlıda karşılık (ölçüldü) | Öneri |
 |---|---|---|---|
@@ -318,7 +321,7 @@ ile §2.9'daki "stok = hareket toplamı − rezervasyon" iki kaynak olamaz. Öne
 | Stok | `depo`, `stok_hareket`, `stok_rezervasyon`, `stok_sayim` | `inventory_movements` (eski `products`'a bağlı), `katalog_model_stok` (M1) | Yeni, `katalog_model`'e bağlı; `inventory_movements` devirde emekli (taslak §3) |
 | Teklif ürünü (katalog dışı kalem) | (yeni tablo yok) | `venthub_quote_items`, `products` (`status='draft'`) | **Genişlet** (K1; cetvel `quote-standard.md` §3.2): katalog dışı kalem serbest metin ya da ayrı tablo değil, pasif ürün kaydıdır (`products.status='draft'`); kalem ona bağlanır, `teklif_urunu` tablosu YOKTUR. Düzeltme: OPS izni, 14 Aralık 2026 (STS-3) |
 | Servis | `servis_kadro`, `cihaz` | yok | Yeni; `cihaz` kalıcı kimlik, park irsaliye + servis belgesinden |
-| Servis iş emri alanları | `belge` (tür = servis): `plan_tarih`, **`plan_saat`** (başlama saati, `time`, Europe/Istanbul yerel saat), **`sure_saat`** (süre, saat, `numeric(5,2)`) | yok | Vitrin-ERP s-81 Servis zaman çizelgesi (prototipte `planSaat`, `sure`; yerel kopya s-81'i içermiyor, §8(b)); ERP-3'te; **tür-koşullu CHECK** (`tur <> 'servis' or (sure_saat is null or sure_saat > 0)`, diğer türlerde iki alan boş) `NOT VALID` kalıbıyla; PanelPlanlama (Dalga 4) okur |
+| Servis iş emri alanları | `belge` (tür = servis): `plan_tarih`, **`plan_saat`** (başlama saati, `time`, Europe/Istanbul yerel saat), **`sure_saat`** (süre, saat, `numeric(5,2)`) | yok | Vitrin-ERP s-81 Servis zaman çizelgesi (prototipte `planSaat`, `sure`; yerel kopya s-81'i içermiyor, §8(b)); ERP-3'te; **tür-koşullu CHECK** (`tur <> 'servis' or (sure_saat is null or sure_saat > 0)`, diğer türlerde iki alan boş) `NOT VALID` kalıbıyla; PanelPlanlama (P4) okur |
 | Ayar ve yetki | `tenant_roles`, `role_permissions`, `tenant_modules`, `firma_ayar`, `kullanici_tercih` | `tenants`, `site_settings` (tenant'sız), `user_profiles` | Yeni (adlar prototipin istediği gibi, `moduller.js:42`); `site_settings` okunur, yeniden kullanılmaz |
 | Katalog | 17 `katalog_*` (M1) + `katalog_yukle` (M2) | **canlıda var**, `katalog_model` 0 satır | Yeniden kullanılır; PanelUrun bunlara `katalog_yukle` ile yazar (karar 413) |
 
@@ -326,17 +329,18 @@ ile §2.9'daki "stok = hareket toplamı − rezervasyon" iki kaynak olamaz. Öne
 **ERP-n** adıyla anılır. Her biri ayrı PR, ayrı Recep sözü; önce `create-migration` akışı ve plan-challenger, gölge
 DB'de tetik/DEFINER davranışı:
 
-| Ad | İçerik | Gerektiği dalga (birleşmesi bu dalganın başından önce) |
+| Ad | İçerik | Gerektiği dalga (§4 adlarıyla; birleşmesi o işin başından önce) |
 |---|---|---|
-| ERP-0 | iletişim formu RPC'si (uzunluk + hız sınırı, ALT-173) ve `contact_messages.tenant_id`; site haritası tetiği (SEO-68) **M3'e taşındı** (OPS kararı, 12 Aralık 2026: `handle_supabase_webhook` adresi eski siteyi gösteriyor, katalog taslağı tetiği handler ve toplu yükleme sonrasına bağlıyor) | Dalga 1 sonu (Ürün'ün Dalga 3 formu ve Dalga 4 haritası buna dayanır; söz Dalga 1 içinde alınır) |
-| Katalog M3 (taslak §6) | katalog tablolarının imzalı webhook tetikleri; `katalog_model` durum/adres değişince site haritası etiketi (SEO-68, ERP-0'dan taşındı) ve webhook adresinin yeni siteye geçişi aynı migration'da | Dalga 2 (Ürün katalog sayfaları) |
-| ERP-1 | yetki (`tenant_roles`, `role_permissions`, `tenant_modules`, karar yardımcısı), cari, proje/yer, ayar/tercih | Dalga 2 (Admin cari, panel yetkisi) |
-| ERP-2 | stok (depo, hareket, rezervasyon, sayım), teklif/sipariş genişletmesi (katalog dışı kalem = pasif ürün kaydı, ayrı tablo yok; `quote-standard.md` §3.2, K1) | Dalga 2 (PanelStok, PanelTeklif) |
-| ERP-3 | belge (irsaliye…servis), ön muhasebe, gelen_efatura, aktivite, fırsat | Dalga 3 |
-| ERP-4 | servis kadro, cihaz | Dalga 4 |
+| ERP-0 | iletişim formu RPC'si (uzunluk + hız sınırı, ALT-173) ve `contact_messages.tenant_id`; site haritası tetiği (SEO-68) **M3'e taşındı** (OPS kararı, 12 Aralık 2026: `handle_supabase_webhook` adresi eski siteyi gösteriyor, katalog taslağı tetiği handler ve toplu yükleme sonrasına bağlıyor) | V2'deki Iletisim formu (yalnız form gönderimi; V2'nin okuma sayfaları beklemez) |
+| Katalog M3 (taslak §6) ve ALT-313 tazeleme tetiği | katalog tablolarının imzalı webhook tetikleri; `katalog_model` durum/adres değişince site haritası etiketi (SEO-68, ERP-0'dan taşındı) ve webhook adresinin yeni siteye geçişi aynı migration'da | V1'in **yayına (G) çıkma** şartı; V1'in başlama şartı değil (vitrin okuma sayfaları bu migration'ı beklemeden yazılır, OPS-754) |
+| İçerik (ALT-315) | sayfa ve menü tabloları, zamanlı yayın işi, imzalı önizleme bağlantısı, `role_permissions`'a içerik yetkisi, içerik denetim günlüğü; satırları ve şeması ALT-315 bu tabloya yazar | P1 (içerik paneli) ve V2'deki Sayfa rotası |
+| ERP-1 | yetki (`tenant_roles`, `role_permissions`, `tenant_modules`, karar yardımcısı), cari, proje/yer, ayar/tercih | P1 (panel yetkisi) |
+| ERP-2 | stok (depo, hareket, rezervasyon, sayım), teklif/sipariş genişletmesi (katalog dışı kalem = pasif ürün kaydı, ayrı tablo yok; `quote-standard.md` §3.2, K1) | P2 (PanelStok, PanelTeklif) ve V3'teki TeklifFormu, TeklifOnayYeni |
+| ERP-3 | belge (irsaliye…servis), ön muhasebe, gelen_efatura, aktivite, fırsat | P3 |
+| ERP-4 | servis kadro, cihaz | P4 |
 | Katalog M4 (taslak §6, devir) | 14 FK'nin `katalog_model`'e dönüşü, eski katalog tablolarının emekliliği | G günü (geçiş kitabı §4); G-1..G+1 migration dondurması geçerli |
 
-## 4. Sayfa bölüşümü (77 ekran; aynı anda en çok 4 departman)
+## 4. Sayfa bölüşümü (82 ekran; aynı anda en çok 4 departman)
 
 **Sayfaları departmanlar yazar (K18 kararı, 10 Aralık).** Ürün, Tasarım, Admin ve Satış alt ajan ve maestro
 dalgalarıyla yazar; her departman kendi PR'ını §5 kapısından geçirip birleştirir. **Vitrin-ERP** şartname, kaynak
@@ -355,20 +359,37 @@ sepet, ödeme). ALTYAPI her dalganın ortak kapısını koşar ve dalgalar aras�
 Muhasebe Admin'in ön muhasebe ekranlarında kural sahibi olarak okur (KDV, e-fatura); EDGE korunan Edge Function'ların
 zod 4 geçişini yapar. Yöntem: dalga içi aynı kalıp sayfalar maestro, alan mantığı incremental-implementation.
 
+**Sıra kararı (15 Aralık 2026, Recep kararı OPS üzerinden, ALT-316; OPS-754): önce vitrin, sonra panel/ERP.**
+Gerekçe: ERP'nin zemini ürün ve katalog altyapısıdır, ürün verisi zaten canlıya yazılıyor. Bu yüzden dalgalar iki
+hatta ayrıldı. **Vitrin hattı (V1-V4)** katalog okuma ve vitrin sayfalarıdır, ERP migration'larına bağlı değildir.
+**Panel hattı (P1-P4)** kiracı paneli ve ERP ekranlarıdır, her biri §3'teki ERP migration'ına bağlıdır. 10 Aralık
+sürümündeki "Dalga 1-4" numaraları emekli: aynı anlamı taşıyan eski bir cümle görülürse bu tablo kazanır.
+Panel hattının UI'sız hazırlığı (alan mantığı, eşlik testleri, migration taslakları) vitrin dalgalarıyla aynı anda
+yürüyebilir, ama sayfa ve ekran yazımında kapasite çatışırsa öncelik vitrindir. **"Önce vitrin" yalnız sayfa sırasıdır;
+Supabase şeması (ERP migration'ları dahil) vitrinin arkasına itilmez:** ERP'yi de kapsayacak biçimde, vitrinle aynı anda
+paralel şeritte kurulur; sırası vitrinin ihtiyacına göre belirlenir, her migration yine Recep sözüyle birleşir
+(Recep kararı OPS üzerinden, 15 Aralık 2026).
+
 | Dalga | Ürün | Tasarım | Admin | Satış |
 |---|---|---|---|---|
-| **0** (ALTYAPI tek) | — | (Yol A: kaynak isteği OPS üzerinden) | — | — |
-| **1** (UI'sız temel) | Katalog okuma servisleri ve RSC yükleyicileri (yeni `katalog_*` üzerinden, gölge DB'de `adres.json` tohumuyla), fiyat süzgeci (`vitrin_fiyat`) | DS çekirdek grupları: shell, button, form, surface, navigation, data (79 bileşen) + iki kabuğun görünüşü + çerez bandı | `lib/alan/belge.ts`, `cari.ts`, `stok.ts` + prototip eşlik testleri; ERP-1 ve ERP-2 taslakları (ALTYAPI yazar, Admin okur) | 10 sözleşme testinin eksik yarısı (ödeme gövdesi, misafir teklif, kupon, hesabım servisleri), `lib/odeme/` |
-| **2** (çekirdek ekranlar, 29) | AnaSayfa, Urunler, UrunGrubu, UrunTuru, Aile, Urun, Marka, Markalar, Arama, Karsilastir, UygulamaAlani, UygulamaAlanlari, Giris, SifreYenile (14; panel oturumu Giris'e dayandığı için öne alındı) | DS kalan: erp, listing, product, home, cover, content, photo, family, hierarchy (76) + 16 belge şablonu (PDF) | PanelCariler, PanelCari, PanelKisiler, PanelCariAyar, PanelUrunler, PanelUrun, PanelTeknik, PanelStok (8) | PanelTeklif, PanelTeklifler, PanelTalepler, PanelTeklifUrunleri, PanelTeklifAyar, TeklifFormu, TeklifOnayYeni (7) |
-| **3** (işlem ekranları, 31) | BilgiMerkezi, Yazi, Belgeler, KatalogIcerik, Hesapla, Metin, Destek, Durum, Iletisim, Hesap, HesapIadeServis (11) | 27 e-posta şablonu (motor nokta yolunu çözmeli, OPS-334), telefon kabuğu | PanelEkstre, PanelMutabakat, PanelTahsilat, PanelCekSenet, PanelHesaplar, PanelMasraf, PanelButce, PanelMuAyar, PanelMuRapor, PanelGelenEfatura, PanelKdvHazirlik (11; Muhasebe okur) | Sepet, Odeme, PanelSevkiyat, PanelFiyatlar, PanelSatisOzet, PanelTakip, PanelBayiAyar, PanelBayiBasvuru, PanelFirsatlar (9) |
-| **4** (kalan, 17 + yayın hazırlığı) | JSON-LD, site haritası (sayfalı), `llms.txt` üretimi, 308 listesi (URN-157 ile), canlı kapı LANG ve YONLENDIRME-ZINCIRI | Bütün ekranlarda prototiple görsel karşılaştırma turu | PanelServisAyar, PanelPlanlama, PanelCihazlar, PanelProje, PanelProjeler, PanelMasa, PanelKullanicilar, PanelAktar, PanelAktarim, MagazaAyar, TemaSec, YonetimSozluk, PanelSaAyar, PanelSaOneri, PanelSaTeklif (15) | PanelEsitleme, PanelOrtakListe (2) + satış kipi tek anahtar uçtan uca |
+| **0** (ALTYAPI tek; yapıldı, ALT-261) | — | (Yol A: kaynak arşivi diskte) | — | — |
+| **V1** katalog vitrini (11 ekran) | Katalog okuma servisleri ve RSC yükleyicileri (`katalog_*`, gölge DB'de `adres.json` tohumuyla), fiyat süzgeci (`vitrin_fiyat`); ekranlar: AnaSayfa, Urunler, UrunGrubu, UrunTuru, Aile, Urun, Markalar, Marka, Arama, UygulamaAlanlari, UygulamaAlani (11) | DS çekirdek grupları (shell, button, form, surface, navigation, data) + vitrinin istediği gruplar (listing, product, home, cover, family, hierarchy, photo) + iki kabuğun görünüşü + çerez bandı | Panel hattı hazırlığı, UI'sız: `lib/alan/belge.ts`, `cari.ts`, `stok.ts` + prototip eşlik testleri | UI'sız: 10 sözleşme testinin eksik yarısı (ödeme gövdesi, misafir teklif, kupon, hesabım servisleri), `lib/odeme/` |
+| **V2** içerik ve kurumsal (11 ekran) | BilgiMerkezi, Yazi, Belgeler, KatalogIcerik, Hesapla, Metin (yasal metinler, hakkımızda), Destek, Durum, Iletisim, Karsilastir (10) + Sayfa (`?sayfa=` yayın rotası, ALT-315; sahibi Ürün önerisi, ALT-315 ölçer) (1) | content grubu, telefon kabuğu | — | — |
+| **V3** hesap ve işlem vitrini (8 ekran) | Giris, SifreYenile, Hesap, HesapIadeServis (4) | 27 e-posta şablonu (motor nokta yolunu çözmeli, OPS-334) | — | Sepet, Odeme (2); TeklifFormu, TeklifOnayYeni (2; ERP-2'nin teklif genişletmesi birleşince, K1) |
+| **V4** vitrin yayın hazırlığı | JSON-LD, site haritası (sayfalı), `llms.txt` üretimi, 308 listesi (URN-157 ile), canlı kapı LANG ve YONLENDIRME-ZINCIRI | Vitrin ekranlarında prototiple görsel karşılaştırma turu | — | — |
+| **P1** içerik paneli (4 ekran) | — | erp grubu | PanelYazi, PanelGorsel, PanelMenu, PanelSayfa (4; ALT-315; sahiplik ve şema ALT-315'te kesinleşir) | — |
+| **P2** panel çekirdeği (13 ekran) | — | 16 belge şablonu (PDF) | PanelCariler, PanelCari, PanelKisiler, PanelCariAyar, PanelUrunler, PanelUrun, PanelTeknik, PanelStok (8) | PanelTeklif, PanelTeklifler, PanelTalepler, PanelTeklifUrunleri, PanelTeklifAyar (5) |
+| **P3** panel işlem ekranları (18 ekran) | — | — | PanelEkstre, PanelMutabakat, PanelTahsilat, PanelCekSenet, PanelHesaplar, PanelMasraf, PanelButce, PanelMuAyar, PanelMuRapor, PanelGelenEfatura, PanelKdvHazirlik (11; Muhasebe okur) | PanelSevkiyat, PanelFiyatlar, PanelSatisOzet, PanelTakip, PanelBayiAyar, PanelBayiBasvuru, PanelFirsatlar (7) |
+| **P4** panel kalan (17 ekran) | — | Panel ekranlarında prototiple görsel karşılaştırma turu | PanelServisAyar, PanelPlanlama, PanelCihazlar, PanelProje, PanelProjeler, PanelMasa, PanelKullanicilar, PanelAktar, PanelAktarim, MagazaAyar, TemaSec, YonetimSozluk, PanelSaAyar, PanelSaOneri, PanelSaTeklif (15) | PanelEsitleme, PanelOrtakListe (2) + satış kipi tek anahtar uçtan uca |
 
-Sayım: vitrin 14+11+2+2 = 29; Satış paneli 5+7+2 = 14; Cari 4+11 = 15; Stok 4+3 = 7; Servis 12; dalgalar 29+31+17 = 77.
-Dalga 0'da ALTYAPI test için çıplak bir oturum formu kurar; görünüşlü Giris Dalga 2'de gelir.
+Sayım: vitrin 11+11+8 = 30 (10 Aralık'taki 29 + ALT-315'in Sayfa rotası); panel 4+13+18+17 = 52 (10 Aralık'taki 48 +
+ALT-315'in dört panel ekranı); toplam 82 (10 Aralık'ta 77). Satış paneli 5+7+2 = 14; Cari 4+11 = 15; Stok 4+3 = 7; Servis 12.
+Dalga 0'da ALTYAPI test için çıplak bir oturum formu kurar; görünüşlü Giris V3'te gelir. Panel oturumu Giris'e
+dayandığı için P1, V3'teki Giris'ten sonra başlar.
 
 **Dört departman sınırı sayfa yazan departmanlar içindir** (Ürün, Tasarım, Admin, Satış). ALTYAPI'nin kapı, birleştirme
-ve migration işi; Katalog'un veri kartları (§7 Dalga 1) ve EDGE'nin Edge Function işi sayfa yazmaz; aynı haftada
-koşarlar. OPS bunu sınırın ihlali sayarsa Katalog kartları Dalga 0'a, EDGE işi Dalga 4'e kaydırılır.
+ve migration işi; Katalog'un veri kartları (§7, V1 ile aynı haftalar) ve EDGE'nin Edge Function işi sayfa yazmaz; aynı haftada
+koşarlar. OPS bunu sınırın ihlali sayarsa Katalog kartları Dalga 0'a, EDGE işi V4'e kaydırılır.
 
 **G'den sonra site siparişlerini kim yönetir (çürütme E6).** Eski admin 26 sayfadır (siparişler, iadeler, kuponlar,
 kullanıcılar dahil) ve geçiş kitabı G günü "admin paneli, sipariş listesi"ni doğrular; 77 ekranda bunların karşılığı
@@ -412,9 +433,10 @@ tek resim §7'yle karşılaştırılır. Betiğin çıktısı Dalga 6 kartının
 siler. Karar 413'ün "derleyici hatasıyla bul" kuralı ikinci kanıttır: silmeden sonra kök `tsc` hatası veren test A'da
 değilse betik yanlıştır.
 
-Süre tahmini (ölçülmedi): Dalga 1-4 her biri 5 iş günü; DS Yol B'ye düşerse Dalga 1 ve 2 ikişer katına yaklaşır.
-Dalga 2 ve 3'ün başlaması ERP migration'larının Recep sözüyle birleşmesine bağlıdır (§3 tablosu); söz gecikirse o
-departman UI'sız işe (servis, test) kayar, takvim de kayar.
+Süre (**tahmin, ölçülmedi**): her V ve P dalgası 5 iş günü (10 Aralık tahmininin aynısı, yeni sıraya taşındı;
+DS Yol A çıktığı için Yol B katlaması düştü). Vitrin hattı ERP migration'larını beklemez. Panel dalgalarının (P1-P4)
+başlaması §3'teki ERP migration'larının Recep sözüyle birleşmesine bağlıdır; söz gecikirse o departman UI'sız işe
+(servis, test) kayar, panel takvimi kayar, vitrin takvimi kaymaz.
 
 ## 5. Dalga kapısı (her sayfa PR'ında CI koşar; dalga sonunda ALTYAPI toplu sonucu okur; geçmeyen birleşmez)
 
@@ -451,25 +473,25 @@ okumasıdır. Dalga 0 teslimi bu iki işin çalıştığını sabotajla gösteri
 
 | No | Karar | Kimin | Tuttuğu dalga | Önerim |
 |---|---|---|---|---|
-| K1 | Teklif ve sipariş nerede: mevcut `venthub_quotes`/`venthub_orders` genişletilir mi, yoksa ERP `belge`'ye mi | Recep (OPS üzerinden); `quote-standard.md` sahibi okur | ERP-2, Satış ve Admin Dalga 2 | **Mevcut tablolar genişletilir**; `belge` yalnız irsaliye, fatura, alış, satınalma, mal kabul, servis. `onay_bekliyor` ve `kismi_siparis` `quote-standard.md` değişikliğiyle eklenir (§3) |
-| K2 | Tasarım sistemi kaynağı: Yol A (sohbetten JSX) mı Yol B (paketten geri kurma) mı | OPS (Vitrin-ERP) | Dalga 1 Tasarım | **Sonuç: Yol A** (VRP-20). 155 bileşen, 138 `.jsx`, kaynaksız 0, 122 `d.ts`, 20 token dosyası + `tokens.json` + manifest; arşiv 480 dosya, canlı DS'den sha256 ile alındı. 138 kaynak yeniden derlenip pakete karşı denendi: 137 aynı; `components/data/DataTable.jsx` (`sagSutun` yalnız pakette) VRP-21'de düzeltildi, arşiv yeniden üretildi (OPS-680): 409 dosya (480 VRP-20 sayımıydı), kaynak = paket 138/138. **Şart kapandı:** arşiv diskte, yol §2.5'te |
+| K1 | Teklif ve sipariş nerede: mevcut `venthub_quotes`/`venthub_orders` genişletilir mi, yoksa ERP `belge`'ye mi | Recep (OPS üzerinden); `quote-standard.md` sahibi okur | ERP-2, P2 (Satış ve Admin) ve V3 (TeklifFormu) | **Mevcut tablolar genişletilir**; `belge` yalnız irsaliye, fatura, alış, satınalma, mal kabul, servis. `onay_bekliyor` ve `kismi_siparis` `quote-standard.md` değişikliğiyle eklenir (§3) |
+| K2 | Tasarım sistemi kaynağı: Yol A (sohbetten JSX) mı Yol B (paketten geri kurma) mı | OPS (Vitrin-ERP) | V1 Tasarım | **Sonuç: Yol A** (VRP-20). 155 bileşen, 138 `.jsx`, kaynaksız 0, 122 `d.ts`, 20 token dosyası + `tokens.json` + manifest; arşiv 480 dosya, canlı DS'den sha256 ile alındı. 138 kaynak yeniden derlenip pakete karşı denendi: 137 aynı; `components/data/DataTable.jsx` (`sagSutun` yalnız pakette) VRP-21'de düzeltildi, arşiv yeniden üretildi (OPS-680): 409 dosya (480 VRP-20 sayımıydı), kaynak = paket 138/138. **Şart kapandı:** arşiv diskte, yol §2.5'te |
 | K3 | Farklı önekte aynı son parçalı adresler (döküm §4) | Recep | Dalga 0 rota çakışma kuralı | Önek farklıysa izinli, aynı önek altında yasak |
-| K4 | E4 telefon teklif formu tam mı sade mi | Recep | Satış Dalga 2 (TeklifFormu) | — |
-| K5 | Sevkiyat A/B/C | Recep | Satış Dalga 3 (PanelSevkiyat) | — |
-| K6 | Belge şablonları ve e-postalar telefonda ölçeklensin mi | Recep | Tasarım Dalga 2-3 | — |
-| K7 | Teklif ayarları etiketi | Recep | Satış Dalga 2 (PanelTeklifAyar) | — |
-| K8 | KDV "Varsayımlar" bölümü | Recep + Muhasebe | Admin Dalga 3 (PanelKdvHazirlik) | — |
-| K9 | Alan sözlüğü ekranı üst menüye | Recep | Admin Dalga 4 (YonetimSozluk); kabuk menüsü veri olduğu için Dalga 0'ı tutmaz | — |
-| K10 | Belge-Kabugu boş | Tasarım/sohbet | Tasarım Dalga 2 | — |
-| K11 | s11 sınama beklentisi | Vitrin-ERP (OPS-681) | Admin Dalga 3 (Cari ekranları) | **Netleşti:** Cari'deki `arac/sinama_s11.py`; üç beklentisi prototiple tutmuyor, VRP-21'de düzeltiliyor. Düzeltilmiş betik Cari ekranlarının davranış eşlik testine girdi olur |
+| K4 | E4 telefon teklif formu tam mı sade mi | Recep | V3 Satış (TeklifFormu) | — |
+| K5 | Sevkiyat A/B/C | Recep | P3 Satış (PanelSevkiyat) | — |
+| K6 | Belge şablonları ve e-postalar telefonda ölçeklensin mi | Recep | Tasarım V3 (e-posta) ve P2 (belge şablonu) | — |
+| K7 | Teklif ayarları etiketi | Recep | P2 Satış (PanelTeklifAyar) | — |
+| K8 | KDV "Varsayımlar" bölümü | Recep + Muhasebe | P3 Admin (PanelKdvHazirlik) | — |
+| K9 | Alan sözlüğü ekranı üst menüye | Recep | P4 Admin (YonetimSozluk); kabuk menüsü veri olduğu için Dalga 0'ı tutmaz | — |
+| K10 | Belge-Kabugu boş | Tasarım/sohbet | Tasarım P2 | — |
+| K11 | s11 sınama beklentisi | Vitrin-ERP (OPS-681) | Admin P3 (Cari ekranları) | **Netleşti:** Cari'deki `arac/sinama_s11.py`; üç beklentisi prototiple tutmuyor, VRP-21'de düzeltiliyor. Düzeltilmiş betik Cari ekranlarının davranış eşlik testine girdi olur |
 | K12 | Aynı anahtarda farklı sözlük değeri (TR 11, EN 24) | Ürün + Admin | Dalga 0 parite kapısı (o anahtarlar beklemede) | — |
 | K13 | Admin moderator/viewer rol içeriği (HRT-90) | Recep | Dalga 0 yetki matrisi (rol adları belli, izinler değil) | Varsayılan: viewer salt okur, moderator içerik |
-| K14 | `product_costs` (maliyet) yeni şemada nerede | Recep | Admin Dalga 2 (PanelUrun) | — |
+| K14 | `product_costs` (maliyet) yeni şemada nerede | Recep | P2 Admin (PanelUrun) | — |
 | K15 | Tailwind 3.4 mü 4 mü | ALTYAPI | Dalga 0 | ölçülüp tek satır |
-| K16 | G'de eski admin (sipariş, iade, kupon, kullanıcı) eski uygulamada `/admin` yolunda **geçici** yaşar mı | Recep | G günü; Dalga 0 topoloji denemesi | Yaşar, ama tarihli. **Kapanış şartı:** yeni paneldeki dört karşılık (Siparişler, İadeler, Kuponlar, Kullanıcılar) Admin Dalga 4'e eklenir; tasarımları Vitrin-ERP'den OPS ister (prototipte yok). **Kapanış ölçüsü:** dört ekran yeni panelde kabul edilmiş ve ters vekil günlüğünde `/admin/**` isteği 7 gün boyunca 0; o gün eski uygulama kapanır, en geç G+30. K16 "hayır" çıkarsa dört ekran G'nin şartı olur (geçiş kitabı §1) |
-| K18 | Sayfaları kim yazar (OPS-672) | Recep | Dalga 1-4 | **Karar 10 Aralık: departmanlar yazar**; Vitrin-ERP şartname, kaynak ve kural sınamalarının sahibi, biten ekranı prototiple karşılaştırır; bir modülde Vitrin-ERP'nin PR ile yazması deneme olarak ölçülür (§4) |
+| K16 | G'de eski admin (sipariş, iade, kupon, kullanıcı) eski uygulamada `/admin` yolunda **geçici** yaşar mı | Recep | G günü; Dalga 0 topoloji denemesi | Yaşar, ama tarihli. **Kapanış şartı:** yeni paneldeki dört karşılık (Siparişler, İadeler, Kuponlar, Kullanıcılar) Admin P4'e eklenir; tasarımları Vitrin-ERP'den OPS ister (prototipte yok). **Kapanış ölçüsü:** dört ekran yeni panelde kabul edilmiş ve ters vekil günlüğünde `/admin/**` isteği 7 gün boyunca 0; o gün eski uygulama kapanır, en geç G+30. K16 "hayır" çıkarsa dört ekran G'nin şartı olur (geçiş kitabı §1) |
+| K18 | Sayfaları kim yazar (OPS-672) | Recep | V1-V4, P1-P4 | **Karar 10 Aralık: departmanlar yazar**; Vitrin-ERP şartname, kaynak ve kural sınamalarının sahibi, biten ekranı prototiple karşılaştırır; bir modülde Vitrin-ERP'nin PR ile yazması deneme olarak ölçülür (§4) |
 | K20 | Depo (OPS-678) | Recep | Dalga 0 | **Karar 10 Aralık: aynı depo, `apps/site`** (§2.1) |
-| K19 | Stokun tek kaynağı: hareket tablosu, `katalog_model_stok` türetilmiş özet (§3) | ALTYAPI + Satış (OPS onayı) | Dalga 2 | Hareket tablosu kaynak |
+| K19 | Stokun tek kaynağı: hareket tablosu, `katalog_model_stok` türetilmiş özet (§3) | ALTYAPI + Satış (OPS onayı) | P2 | Hareket tablosu kaynak |
 | K17 | Prototipteki üç geri kenar (`onay_bekliyor→taslak` iki türde, `faturalandi→sevk_edildi`) | Recep + Muhasebe | ERP-2, ERP-3 | Geri kenar yerine iptal/iade kaydı (kural 11); istisna gerekiyorsa yazılı |
 | Kapalı | 21-ekran (taşınmaz), OPS-671 (VRP-17'de verildi) | — | — | — |
 
@@ -480,50 +502,50 @@ okumasıdır. Dalga 0 teslimi bu iki işin çalıştığını sabotajla gösteri
 | Şart | Dalga | Nasıl |
 |---|---|---|
 | 1 react-hooks 7 derleyici kuralları error, tek sürüm (ALT-110) | 0 | `apps/site` ESLint ilk günden; kapı §5.1 |
-| 2 zod 4; korunan arka uç aynı turda; vite/vitest/happy-dom/fallow güncel | 0 (yeni uygulama) + 3 (EDGE) | Kökte zod 4.6.6 ölçüldü; Edge'de `zod` içe aktaran 1 dosya var, EDGE kartında G öncesi; form/teklif/ödeme webhook'un kalanı doğrulamayı başka yolla yapıyor, Dalga 0'da listelenir |
-| 3 teklif kipinde fiyat hiçbir açık yükte yok (karar 412) | 1 (veri: `vitrin_fiyat` RPC) + her dalga kapısı §5.6 | Bekçi, dosya listesi değil yük taraması |
-| 4 doğrulama yeni tablolarda + her satırda tenant (karar 413) | 1-4 (ERP-1..4) | `katalog_*` zaten öyle (17/17 `tenant_id`); ERP tabloları aynı kural |
+| 2 zod 4; korunan arka uç aynı turda; vite/vitest/happy-dom/fallow güncel | 0 (yeni uygulama) + G öncesi (EDGE) | Kökte zod 4.6.6 ölçüldü; Edge'de `zod` içe aktaran 1 dosya var, EDGE kartında G öncesi; form/teklif/ödeme webhook'un kalanı doğrulamayı başka yolla yapıyor, Dalga 0'da listelenir |
+| 3 teklif kipinde fiyat hiçbir açık yükte yok (karar 412) | V1 (veri: `vitrin_fiyat` RPC) + her dalga kapısı §5.6 | Bekçi, dosya listesi değil yük taraması |
+| 4 doğrulama yeni tablolarda + her satırda tenant (karar 413) | P1-P4 (ERP-1..4) | `katalog_*` zaten öyle (17/17 `tenant_id`); ERP tabloları aynı kural |
 | 5 mekanik test temizliği + `admin_audit_log` ile kullanılmayan ekran | 6 | G sonrası, derleyici hatası ile |
-| 6 göç ve yayın skill sırası | tümü | refactor-planner = bu plan + Dalga 0 kartları; database-migrations göç bölümü = ERP-1..4 ve katalog M4 devri; incremental-implementation = alan mantığı; maestro = Dalga 1-4 sayfa ve DS; observability yayın eki = Dalga 5 |
+| 6 göç ve yayın skill sırası | tümü | refactor-planner = bu plan + Dalga 0 kartları; database-migrations göç bölümü = ERP-1..4 ve katalog M4 devri; incremental-implementation = alan mantığı; maestro = V ve P dalgalarının sayfa ve DS işi; observability yayın eki = Dalga 5 |
 
 **Notlardaki şartlar:**
 
 | Şart | Dalga | Sahip |
 |---|---|---|
 | Önbellek tazeleme tetiği baştan HMAC + replay (ALT-76) | 0 | ALTYAPI: mevcut imzalı uç aynı yolla taşınır (§2.11); katalog tetikleri katalog M3'te |
-| Yalnız DEFINER'ın yazdığı tablolarda restrictive RLS + izin listesi bekçi testi (ALT-173) | 1 | ALTYAPI (ERP-1 ile) |
-| İletişim formu sunucu tarafı uzunluk ve hız sınırı (ALT-173) | 1 (RPC + migration, ALTYAPI) + 3 (form, Ürün) | bugün `ContactPage.tsx` tabloya doğrudan yazıyor; sınır sunucu tarafında, sayfa işiyle çözülmez |
-| Kupon reddinde `reason` sözlükten (ALT-126) | 3 | Satış (Sepet/Odeme) |
-| `buildPaymentRequest` → `lib/odeme` | 1 | Satış |
-| Edge sözleşme testleri (#2178) yeni sitenin şeması | 0 (içe alma) + 1 (eksik yarı) | ALTYAPI, Satış |
-| Çerez bandı kontrastı (axe 0, OPS-233) | 1 | Tasarım |
+| Yalnız DEFINER'ın yazdığı tablolarda restrictive RLS + izin listesi bekçi testi (ALT-173) | P1 | ALTYAPI (ERP-1 ile) |
+| İletişim formu sunucu tarafı uzunluk ve hız sınırı (ALT-173) | V2 öncesi (ERP-0 RPC + migration, ALTYAPI) + V2 (form, Ürün) | bugün `ContactPage.tsx` tabloya doğrudan yazıyor; sınır sunucu tarafında, sayfa işiyle çözülmez |
+| Kupon reddinde `reason` sözlükten (ALT-126) | V3 | Satış (Sepet/Odeme) |
+| `buildPaymentRequest` → `lib/odeme` | V1 (UI'sız) | Satış |
+| Edge sözleşme testleri (#2178) yeni sitenin şeması | 0 (içe alma) + V1 (eksik yarı, UI'sız) | ALTYAPI, Satış |
+| Çerez bandı kontrastı (axe 0, OPS-233) | V1 | Tasarım |
 | Sentry 11 (ALT-46) | 0 | ALTYAPI |
-| 3DS penceresini kapatan müşteriye telafi yolu | 3 | Satış (Recep kararı tek resim §4) |
-| EN yasal metin "resmi olmayan çeviri" uyarısı | 3 | Ürün |
-| Ses değeri seri başına tek eksen (OPS-632) | 2 | Ürün (Urun, Aile) |
-| Aramada sayısal süzgeç ("125 mm fan" kırmızı testle başlar, URN-172) | 2 | Ürün (Arama) |
-| Ürün asistanı (OPS-287, cetvel `urun-asistani-standard.md`) | 4 | Ürün |
-| Rehber tarihi sayfada yok, `lastmod` kalır (BLG-87) | 3 | Ürün (Yazi) |
-| İlgili rehberler konuya göre | 3 | Ürün |
-| Ürün durumu değişince site haritası tazelenir (SEO-68) | 1 (tetik) + 4 (harita) | ALTYAPI, Ürün |
-| `llms.txt` sayıları üretilir (SEO-120) | 4 | Ürün |
+| 3DS penceresini kapatan müşteriye telafi yolu | V3 | Satış (Recep kararı tek resim §4) |
+| EN yasal metin "resmi olmayan çeviri" uyarısı | V2 | Ürün |
+| Ses değeri seri başına tek eksen (OPS-632) | V1 | Ürün (Urun, Aile) |
+| Aramada sayısal süzgeç ("125 mm fan" kırmızı testle başlar, URN-172) | V1 | Ürün (Arama) |
+| Ürün asistanı (OPS-287, cetvel `urun-asistani-standard.md`) | V4 | Ürün |
+| Rehber tarihi sayfada yok, `lastmod` kalır (BLG-87) | V2 | Ürün (Yazi) |
+| İlgili rehberler konuya göre | V2 | Ürün |
+| Ürün durumu değişince site haritası tazelenir (SEO-68) | V1 yayın şartı (tetik, katalog M3 / ALT-313) + V4 (harita) | ALTYAPI, Ürün |
+| `llms.txt` sayıları üretilir (SEO-120) | V4 | Ürün |
 
-**Tek resim belgesindeki 10 sözleşme:** 1 tazeleme yolu → Dalga 0-1 (yeni rota tablosuyla yeniden kurulur); 2 proxy ve
-308 → Dalga 0 + 4; 3 ödeme isteği → Dalga 1 (lib/odeme) + 3 (Odeme); 4 kupon → 1 (test) + 3; 5 teklif isteği → 1 + 2
-(TeklifFormu); 6 satış kipi / fiyat → 1 + 4 (tek anahtar); 7 katalog okuma RPC'leri → 1 (yeni `katalog_*` üzerinden);
-8 bağlam sağlayıcıları → 0 (Auth, I18n, Supabase) + 3 (Cart); 9 hesabım servisleri → 1 (test) + 3 (Hesap);
-10 sözlük anahtarları → 0 (parite kapısı).
+**Tek resim belgesindeki 10 sözleşme (§4 dalga adlarıyla):** 1 tazeleme yolu → Dalga 0 + V1 (yeni rota tablosuyla
+yeniden kurulur); 2 proxy ve 308 → Dalga 0 + V4; 3 ödeme isteği → V1 (lib/odeme, UI'sız) + V3 (Odeme); 4 kupon → V1
+(test) + V3; 5 teklif isteği → V1 (test) + V3 (TeklifFormu); 6 satış kipi / fiyat → V1 + P4 (tek anahtar); 7 katalog
+okuma RPC'leri → V1 (yeni `katalog_*` üzerinden); 8 bağlam sağlayıcıları → 0 (Auth, I18n, Supabase) + V3 (Cart);
+9 hesabım servisleri → V1 (test) + V3 (Hesap); 10 sözlük anahtarları → 0 (parite kapısı).
 
 **1 Kasım'daki 83 ihtiyaç (OPS-196):** satır satır doğrulama her dalganın sahibinin kartındadır; burada kümeler:
 
 | Dalga | Sahip | Kartlar |
 |---|---|---|
 | 0 | ALTYAPI | REC-373, I18-6, SEO-63, SEO-14, REC-208, URN-52, SEO-13, REC-498, URN-14, OPS-52, ALT-40, ALT-9, HRT-56, REC-99, OPS-126, URN-65 |
-| 1 | ALTYAPI + Katalog (veri) | REC-406, URN-50, URN-118, URN-100, REC-284, URN-144, KTL-63, KTL-3, REC-95, URN-41 (karar), URN-70, STS-3 |
-| 1 | Tasarım | TSR-12 |
-| 2 | Ürün | URN-59, URN-102, URN-109, URN-131, URN-62, URN-136, URN-61, REC-494, URN-22, OPS-128, TSR-14, TSR-16, REC-202, URN-132, URN-75, URN-79, URN-80, URN-26, URN-28, URN-29, URN-30, URN-47, REC-123, REC-346, URN-68, REC-171, REC-198, URN-66, URN-67, URN-93, REC-283, I18-4 |
-| 3 | Ürün | URN-110, URN-23, REC-508, URN-113, URN-16, SEO-8, OPS-80, OPS-73, OPS-86, OPS-35 |
-| 3 | Satış | REC-116, REC-224, REC-47, URN-56 |
+| V1 | ALTYAPI + Katalog (veri) | REC-406, URN-50, URN-118, URN-100, REC-284, URN-144, KTL-63, KTL-3, REC-95, URN-41 (karar), URN-70, STS-3 |
+| V1 | Tasarım | TSR-12 |
+| V1 (giriş ve karşılaştırma kartları V2/V3'te) | Ürün | URN-59, URN-102, URN-109, URN-131, URN-62, URN-136, URN-61, REC-494, URN-22, OPS-128, TSR-14, TSR-16, REC-202, URN-132, URN-75, URN-79, URN-80, URN-26, URN-28, URN-29, URN-30, URN-47, REC-123, REC-346, URN-68, REC-171, REC-198, URN-66, URN-67, URN-93, REC-283, I18-4 |
+| V2 | Ürün | URN-110, URN-23, REC-508, URN-113, URN-16, SEO-8, OPS-80, OPS-73, OPS-86, OPS-35 |
+| V3 | Satış | REC-116, REC-224, REC-47, URN-56 |
 | 5 | ALTYAPI + GEO-SEO | SEO-7, REC-398, OPS-18, REC-461, OPS-56, HRT-30, OPS-160 (Recep kararı) |
 | park | — | OPS-32 (Recep ileride) |
 
@@ -538,12 +560,24 @@ yerel kopyası s-77..81 farklarıyla (s-81 Servis zaman çizelgesi dahil) günce
 **Dalga 0 başlar:** (1) OPS bu planı onaylar; (2) K20 (depo) kararı verilmiştir; (3) BELLEK uyarısı yoktur ya da OPS `pnpm install` için onay verir.
 Dalga 0'ın ilk PR'ı kök ayırmadır (§2.1) ve sabotaj kanıtı olmadan yeni uygulama kodu yazılmaz.
 
-**Dalga 1 başlar (dört departman paralel):** Dalga 0 teslimi önizlemede açılıyor ve CI'da yeşil; `yeni-site-standard.md`
-birleşmiş; K2 sonucu belli; K1, K3, K12, K13 ve K18 kararları verilmiş (K18 kartların kime açılacağını belirler) (K1 ERP-2'yi, K13 yetki tohumunu belirler); Dalga 1
-kartları dört departmanın panosunda açık (her kartta YÖNTEM ve KAYNAK/CETVEL satırı).
+**V1 başlar (vitrin hattı):** Dalga 0 teslimi önizlemede açılıyor ve CI'da yeşil; `yeni-site-standard.md` birleşmiş;
+K2 sonucu belli; K3 ve K12 kararları verilmiş; V1 kartları sahiplerinin panosunda açık (her kartta YÖNTEM ve
+KAYNAK/CETVEL satırı). **ERP migration şartı yoktur** (Recep kararı, OPS-754): vitrin okuma sayfaları `katalog_*`
+tablolarını ve tohumu okur. Katalog M3 ve ALT-313 tazeleme tetiği V1'in başlama şartı değil, **yayına (G) çıkma**
+şartıdır: tetik yoksa katalog verisi değişir, yeni sitenin sayfası değişmez.
 
-**Dalga 2 başlar:** katalog M3 (tetikler), ERP-1 ve ERP-2 Recep sözüyle birleşmiş, tip dosyası aynı saatte yenilenmiş;
-K19 stok kuralı `yeni-site-standard.md`'de.
+**V2 ve V3 başlar:** V1 ile aynı şartlar; kapasite izin verdikçe V1'le örtüşebilir. Tek tek bağlı olanlar: Iletisim
+formunun gönderimi ERP-0'a, Sayfa rotası ALT-315 içerik migration'ına, Giris auth geri dönüşüne (`yeni-site-standard.md`
+Y9), TeklifFormu ve TeklifOnayYeni ERP-2'nin teklif genişletmesine (K1) bağlıdır; bunlar dışındaki ekranlar beklemez.
+
+**Şema şeridi (paralel):** §3'teki ERP ve katalog migration'ları vitrin dalgalarını beklemez; onlarla aynı anda yazılır,
+gölge DB ve CI'da sınanır, Recep sözüyle birleşir; tasarımları baştan ERP'yi kapsar. Aşağıdaki P şartları ekranların
+başlama şartıdır, migration yazımının değil.
+
+**P1 başlar (panel hattı):** ERP-1 ve ALT-315 içerik migration'ı Recep sözüyle birleşmiş, tip dosyası aynı saatte
+yenilenmiş; K13 (yetki içeriği) verilmiş; V3'teki Giris yayında.
+**P2 başlar:** ERP-1 ve ERP-2 Recep sözüyle birleşmiş, tip dosyası aynı saatte yenilenmiş; K1 ve K19 stok kuralı
+`yeni-site-standard.md`'de. **P3:** ERP-3 birleşmiş. **P4:** ERP-4 birleşmiş.
 
 ## 9. Riskler ve ölçülmeyenler
 
@@ -554,8 +588,8 @@ K19 stok kuralı `yeni-site-standard.md`'de.
 - `user_projects`, `site_settings`, `order_attachments` kolonları okunmadı; ERP-1 öncesi okunur.
 - Prototipte sepet deposu yok; sepet canlıdaki sunucu sepeti sözleşmesiyle kurulur (sözleşme 8).
 - Prototip vitrin `belge.js`/`katalog.js` kopyaları panelden farklı (6 dosya); panel çekirdeği esas (OPS kararı),
-  vitrine özgü davranış Dalga 2'de Ürün tarafından listelenir.
-- Süreler ölçülmedi.
+  vitrine özgü davranış V1'de Ürün tarafından listelenir.
+- Süreler ölçülmedi; hepsi tahmindir.
 
 ## 10. Geri alma
 
@@ -563,6 +597,8 @@ Plan aşamasında geri alınacak bir şey yok. Uygulamada: `apps/site` canlı si
 migration'lar ayrı PR ve Recep sözüyle; G günü geri dönüşü geçiş kitabı §6.
 
 ## 11. Çürütme
+
+(Bu bölüm 10 Aralık okumasının kaydıdır; içindeki "Dalga 1-4" numaraları eski sıradır, güncel sıra §4'tedir.)
 
 Plan-challenger (altyapi-curutucu, planı yazmamış) 10 Aralık okuması: hüküm **BLOK**, 8 engelleyici. Hepsi bu sürümde
 işlendi:

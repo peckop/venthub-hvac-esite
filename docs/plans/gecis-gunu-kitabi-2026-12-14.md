@@ -156,7 +156,7 @@ cetvellerdedir. Dizin isteği için sahipten onay sorulmaz (GEO-SEO görevi).
    prova bu başlığın önizlemede var olduğunu ölçer.
 2. **G günü 10:20:** canlı alan adında `noindex` başlığı ve meta etiketi **yok**, `robots.txt` canlı hâlinde.
    Önizleme ayarının canlıya taşınması en pahalı hatadır, ilk bakılan budur.
-3. **Site haritası:** yeni sitenin sayfalı site haritası (ALT-260 Dalga 4) yeni adresleri verir; eski adresler 308
+3. **Site haritası:** yeni sitenin sayfalı site haritası (ALT-260 planı §4, V4) yeni adresleri verir; eski adresler 308
    listesindedir (URN-157, rota dili ALTYAPI) ve site haritasına girmez.
 4. **Bildirim:** IndexNow ve Search Console'a site haritası bildirimi G günü yapılır; değişen adreslerin dizin
    isteği `dizin-takip` akışıyla sürer.
@@ -210,7 +210,7 @@ Bu bölüm ilk yazımda (ALT-259) bir hazırlık notuydu; yeni sitenin yeri, dal
   servis katmanı, yetki, webhook ucu, CI (`yeni-site.yml`), Coolify önizlemesi (`noindex`). Next 16'da
   `revalidateTag` iki argüman ister; yeni sitede baştan doğru yazılır.
 - **Süre:** Dalga 0 için **6 iş günü** (plan §2, ölçülmedi). İlk yazımdaki 4 iş günü boş iskeleti sayıyordu; plan
-  kök ayırma, iki kabuk ve yetkiyi de içerdiği için 6 gündür. Sonraki dalgalar (1-4) ve G'den sonraki Dalga 6 (G+14
+  kök ayırma, iki kabuk ve yetkiyi de içerdiği için 6 gündür. Sonraki dalgalar (vitrin V1-V4 önce, panel P1-P4 sonra; 15 Aralık revizyonu, ALT-316) ve G'den sonraki Dalga 6 (G+14
   ile G+21) planın §4 ve §8'indedir; G günü G'den önceki dalgaların ölçülmüş bitişinden sonra ilan edilir.
 
 **Yeni sitenin dışında G'yi belirleyen işler:** ürün ekranları ve UnoPIM yüklemesi (KATALOG, URUN),
