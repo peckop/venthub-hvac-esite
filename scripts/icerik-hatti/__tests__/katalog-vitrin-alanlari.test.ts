@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { KATEGORI_SIRASI, LOGOLAR, hedefSatirlar, logoPlani, raporDenetle, sonDenetim } from '../katalog-vitrin-alanlari.mjs'
+import { KATEGORI_SIRASI, LOGOLAR, argumanlar, hedefSatirlar, logoPlani, raporDenetle, sonDenetim } from '../katalog-vitrin-alanlari.mjs'
 
 const temiz = { ok: true, ozet: { toplam: 1, ekle: 0, guncelle: 1, degismez: 0, hata: 0, sil: 0 }, satirlar: [{ sira: 1, hatalar: [], fark: { logo_yol: {} } }] }
 
@@ -31,6 +31,13 @@ describe('katalog-vitrin-alanlari (KTL-154/155)', () => {
       expect(hedefSatirlar('logo', { plan })[0]).toEqual({ kod: 'vortice', logo_yol: plan[0].url })
     } finally {
       Object.assign(LOGOLAR, asil)
+    }
+  })
+
+  it('yanlış yazılmış ya da değersiz bayrak ileri yazıma dönmez', () => {
+    expect(argumanlar(['--is', 'logo', '--geri-al', 'y.json', '--yaz'])).toEqual({ is: 'logo', 'geri-al': 'y.json', yaz: true })
+    for (const kotu of [['--geri-al'], ['--geri-al', '--yaz'], ['--geri-al=y.json'], ['--gerial', 'y.json'], ['y.json']]) {
+      expect(() => argumanlar(kotu), kotu.join(' ')).toThrow()
     }
   })
 

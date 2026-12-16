@@ -108,17 +108,26 @@ export function sonDenetim(once, sonra, hedef, kolon) {
   return h
 }
 
-function arg(ad) {
-  const i = process.argv.indexOf(`--${ad}`)
-  return i < 0 ? undefined : process.argv[i + 1]
+const DEGERLI = ['is', 'kiraci', 'cikti', 'geri-al', 'logo-dizin']
+
+/** Bilinmeyen ya da değersiz bayrakta durur: yanlış yazılmış `--geri-al` sessizce İLERİ yazıma dönmesin. */
+export function argumanlar(argv) {
+  const a = { yaz: false }
+  for (let i = 0; i < argv.length; i++) {
+    const ad = argv[i].startsWith('--') ? argv[i].slice(2) : null
+    if (ad === 'yaz') { a.yaz = true; continue }
+    if (!ad || !DEGERLI.includes(ad)) throw new Error(`bilinmeyen argüman: ${argv[i]} (bayrak=değer biçimi yok; değer boşlukla yazılır)`)
+    const deger = argv[++i]
+    if (!deger || deger.startsWith('--')) throw new Error(`--${ad} değer ister`)
+    a[ad] = deger
+  }
+  return a
 }
 
 async function main() {
-  const is = arg('is')
-  const kiraci = arg('kiraci')
-  const cikti = arg('cikti')
-  const yaz = process.argv.includes('--yaz')
-  const geriAl = arg('geri-al')
+  const a = argumanlar(process.argv.slice(2))
+  const { is, kiraci, cikti, yaz } = a
+  const geriAl = a['geri-al']
   if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -139,7 +148,7 @@ async function main() {
 
   const yedekGirdi = geriAl ? JSON.parse(readFileSync(geriAl, 'utf8')) : undefined
   if (yedekGirdi && (yedekGirdi.tablo !== tablo || yedekGirdi.kiraci !== kiraci)) throw new Error('yedek dosyası bu iş ya da kiracı için değil')
-  const plan = is === 'logo' && !geriAl ? logoPlani(arg('logo-dizin') ?? LOGO_DIZINI) : undefined
+  const plan = is === 'logo' && !geriAl ? logoPlani(a['logo-dizin'] ?? LOGO_DIZINI) : undefined
   const hedef = hedefSatirlar(is, { plan, yedek: yedekGirdi })
   const once = await oku()
   const mevcut = new Map(once.map((s) => [s.kod, s]))
@@ -155,6 +164,8 @@ async function main() {
   const sorun = raporDenetle(kuru, kolon, hedef.length)
   if (sorun.length) throw new Error(`KURU KOŞU REDDEDİLDİ\n  ${sorun.join('\n  ')}`)
   if (!yaz) return console.log('KURU KOŞU temiz; hiçbir şey yazılmadı ve yüklenmedi.')
+  // Hedef zaten yazılıysa yeni yedek alınmaz: aksi hâlde yeni değerler "eski" diye kaydedilir.
+  if (kuru.ozet.degismez === hedef.length) return console.log('Hedef değerler zaten canlıda; yedek alınmadı, hiçbir şey yazılmadı.')
 
   mkdirSync(cikti, { recursive: true })
   const damga = new Date().toISOString().replace(/[:.]/g, '-')
@@ -174,10 +185,16 @@ async function main() {
     console.log(`  yüklendi ve geri okundu: ${p.anahtar}`)
   }
 
-  const r = await yukle(hedef, false)
-  writeFileSync(join(cikti, `yazim-${tablo}-${damga}.json`), JSON.stringify(r, null, 1))
-  const son = sonDenetim(once, await oku(), hedef, kolon)
-  if (son.length) throw new Error(`YAZILDI ama son denetim uyarıyor\n  ${son.join('\n  ')}`)
+  let r
+  let son
+  try {
+    r = await yukle(hedef, false)
+    writeFileSync(join(cikti, `yazim-${tablo}-${damga}.json`), JSON.stringify(r, null, 1))
+    son = sonDenetim(once, await oku(), hedef, kolon)
+  } catch (e) {
+    throw new Error(`${e.message}\nDİKKAT: satırlar YAZILMIŞ OLABİLİR. Önce --yaz olmadan yeniden koşup mevcut değerleri okuyun. Geri alma yedeği: ${yedekDosyasi}`)
+  }
+  if (son.length) throw new Error(`YAZILDI ama son denetim uyarıyor (yedek: ${yedekDosyasi})\n  ${son.join('\n  ')}`)
   console.log(`YAZILDI ve doğrulandı: ${JSON.stringify(r.ozet)} · yalnız ${kolon} (ve updated_at) değişti.`)
 }
 
