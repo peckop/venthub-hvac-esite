@@ -25,7 +25,18 @@ on:
       - pnpm-workspace.yaml
       - 'src/types/**'
       - .github/workflows/yeni-site-imaj.yml
+  # Elle tetiklemede `onbelleksiz: true` docker katman önbelleğini KULLANMAZ (OPS-752). Niçin: katalog sayfaları
+  # derleme anında üretilir (`[slug]/page.tsx` generateStaticParams; `[lang]/layout.tsx` dynamicParams=false yüzünden
+  # önceden üretilmeyen adres her zaman 404'tür). Kaynak değişmeden yeniden derleme gha önbelleğinden 26 sn'de aynı
+  # imajı verir: katalog sonradan yayına alınsa bile sayfalar boş katalogla üretilmiş hâlde kalır (15 Ara, koşu
+  # 49542644468). Katalog yayını sonrası tek seferlik yeniden üretim için bu girdi kullanılır; kalıcı çözüm
+  # talep üzerine üretim + tazeleme tetiğidir (OPS-752, katalog M3).
   workflow_dispatch:
+    inputs:
+      onbelleksiz:
+        description: 'Docker katman önbelleğini kullanma (katalog yayını sonrası sayfaları yeniden üretmek için)'
+        type: boolean
+        default: false
 
 concurrency:
   group: yeni-site-imaj-${{ github.ref }}
@@ -75,6 +86,7 @@ jobs:
             ${{ steps.ad.outputs.imaj }}:latest
           cache-from: type=gha,scope=yeni-site
           cache-to: type=gha,mode=max,scope=yeni-site
+          no-cache: ${{ github.event_name == 'workflow_dispatch' && inputs.onbelleksiz == true }}
           build-args: |
             NEXT_PUBLIC_SUPABASE_URL=${{ vars.IMAJ_SUPABASE_URL }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.IMAJ_SUPABASE_ANON_KEY }}
