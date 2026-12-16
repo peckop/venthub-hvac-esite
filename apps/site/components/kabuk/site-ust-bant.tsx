@@ -152,7 +152,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           gruplar={gruplar.map((g) => ({ id: g.id, ad: g.ad, href: g.href, foto: g.turler.find((t) => t.foto)?.foto }))}
           // Grup verisi yokken telefondaki "Ürünler" sekmesi bu menüyü açar: ürün kökü bağlantı olarak kalır.
           baglantilar={[
-            ...(gruplar.length === 0 && urunlerAdresi ? [{ ad: m('tx.e_urunler'), href: urunlerAdresi }] : []),
+            /* Telefonda ürün köküne kabuktan giden tek yol bu satırdır (alt sekme menüyü açar). */
+            ...((mobil || gruplar.length === 0) && urunlerAdresi ?[{ ad: m('tx.e_urunler'), href: urunlerAdresi }] : []),
             ...bantBaglantilari(bant, TAM_MENU),
           ]}
           altBaglantilar={

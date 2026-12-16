@@ -103,6 +103,8 @@ describe('vitrin düzeni: ürün menüsü', () => {
     expect(konut.querySelector('[aria-hidden="true"]')?.getAttribute('style')).toContain('https://medya.venthub.com.tr/urun/a.webp')
     // Hiçbir türünde fotoğraf olmayan grup foto kutusu çizmez.
     expect(gruplar.getByRole('link', { name: /^Jet Fanlar/ }).innerHTML).not.toContain('url(')
+    // Ürün köküne giden yol telefonda kaybolmaz.
+    expect(within(pencere).getByRole('link', { name: /^Ürünler/ }).getAttribute('href')).toBe('/tr/urunler')
   })
 })
 
