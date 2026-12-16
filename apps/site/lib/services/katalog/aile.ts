@@ -60,9 +60,8 @@ export async function kategoriSerileri(supabase: SupabaseClient<Database>, kateg
  * olmalıdır (modeli kalmayan seri sayıma girmez, kapağıyla da temsil etmez). Boş ya da yalnız boşluktan oluşan kapak boştur. Model görseline
  * inilmez (ek okuma ister).
  *
- * TAZELEME: kapak seçimi serinin `sira` ve `kod` değerine bağlıdır, ama `esleme.ts` `MENU_AILE_ALANLARI` bu iki alanı henüz içermez (ALT-313 P3 listesi
- * yalnız `kategori_id`, `kapak_gorsel_yol`, `durum` ve kiracıdır): yalnız bu alanlardan biri değişen `katalog_aile` güncellemesi `liste(menu)`yu çekmez, kapak
- * başka bir menü olayına ya da 24 saatlik emniyet süresine kadar eski sıraya göre kalır. Liste genişleyince bu not silinir.
+ * TAZELEME: kapak seçimi serinin `sira` ve `kod` değerine bağlıdır; `esleme.ts` `MENU_AILE_ALANLARI` bu iki alanı da içerir (ALT-327, #3061), yani
+ * yalnız sırası değişen seri de `liste(menu)`yu tazeler.
  */
 export async function kategoriModelSayilari(supabase: SupabaseClient<Database>): Promise<KatalogKategoriSayimi[]> {
   const sayilar = new Map<string, number>()

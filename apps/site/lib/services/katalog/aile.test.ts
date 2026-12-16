@@ -242,7 +242,7 @@ describe('kategoriModelSayilari', () => {
     for (const c of cagrilar) expect(c.siralar).toEqual(SAYIM_SIRASI)
   })
 
-  it('kapak sırası sayfa sınırını aşar: sira en küçük olan seri son sayfadaysa bile (id sırasına göre 1306. satır) kapağı onunundur', async () => {
+  it('kapak sırası sunucuda uygulanır: sira en küçük olan seri id sırasına göre 1306. satır olsa da kapağı onunundur', async () => {
     const KAPAK_ILK = 'https://medya.venthub.com.tr/id-sirasinda-ilk.jpg'
     const KAPAK_SIRALI = 'https://medya.venthub.com.tr/sira-sirasinda-ilk.jpg'
     const seriler = Array.from({ length: 1306 }, (_, i) => {
