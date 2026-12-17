@@ -70,7 +70,8 @@ reddedilir. Ayrım RPC'ye verilen çağrı kaynağıyla yapılır (§5).
 | katalog_model_fiyat | — | — | `brut` (GENERATED) | `model_id`, `liste_id`, `para_birimi`, `net`, `kdv_orani`, `gecerli_bas/bit`, `turetilmis` |
 | vitrin_ayari | — | tüm kolonlar (`satis_kipi` hariç); `sosyal` jsonb (KTL-151, 15 Aralık 2026: en çok 12 öğelik dizi, sıra dizi sırasıdır; öğe `{ad, url}`, sabit platform listesi yok; `url` küçük harfli `https://` ile başlayan ASCII adres (en çok 255 karakter), `kullanıcı:parola@` içermez; CHECK denetler; kolon düzeyi SELECT anon ve authenticated'a açık, kiracı ve yayında süzgecini mevcut RLS uygular) | — | — |
 | vitrin_ayari.satis_kipi | — | — | — | yazıcı yok: satış kipinin tek kaynağı `satis-kipi-gecis-standard.md` v1.1 (`site_settings.satis_kipi`, iki değerli, kapalı varsayılan); bu kolon ikinci kaynak olmaz, M1'de kısıtsız ve varsayılansız durur, taşınıp taşınmayacağını o cetvelin sahibi ALTYAPI yazar (OPS hükmü, 8 Aralık 2026) |
-| icerik_yazi, icerik_yasal | kapsam dışı: UnoPIM'le ilgisiz, yazıcısı içerik hattı (bu cetvel yönetmez) | | | |
+| icerik_yazi, icerik_yazi_aile (KTL-161) | — | tüm kolonlar (`kaynak` ve `durum` dahil); UnoPIM'den gelmez, kaynağı içerik hattı: gövde `src/data/bilgiMerkezi/yazilar.ts` (metin değiştirilmez, `govde = [{"t":"md","x":…}]`), künye prototip `rehber.json`; yazım yolu `katalog_yukle` | `durum` | `id`, `tenant_id`, zaman damgaları | yayındaki yazının `slug_tr/en` değeri değişmez; `tarih_gizli` varsayılanı `true` |
+| icerik_yasal | kapsam dışı: UnoPIM'le ilgisiz, yazıcısı içerik hattı (bu cetvel yönetmez) | | | |
 
 Açık kalemler (taslakta karar yok; tablolar inmeden kapanır):
 - `katalog_model.teklif_modu` ve `kdv_orani`: ticari karar olduğu için Y yazıldı. Paket yalnız ilk yüklemede
