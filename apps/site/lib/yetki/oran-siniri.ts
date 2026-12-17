@@ -1,5 +1,7 @@
 import { isIP } from 'node:net'
 
+import { gunluk } from '@/lib/tazeleme/gunluk'
+
 /**
  * Anonim uçlar için bellek içi oran sınırı (ALT-329; ilk kullanıcı: arama önerisi ucu, URN-203).
  * Cetvel: docs/standards/yeni-site-standard.md Y25. Kapı: INV-YENI-SITE-ORAN-1 (`oran-siniri.test.ts`).
@@ -27,7 +29,7 @@ import { isIP } from 'node:net'
  * istemcinin gönderdiği değerin ÜSTÜNE yazdığı doğrulanmadı; yayından önce doğrulanacak (Y25 doğrulama tarifi). Üstüne
  * yazmıyorsa istemci başlığı döndürerek sınırı aşar ve başkasının kovasını doldurabilir. `x-forwarded-for` HİÇ okunmaz:
  * istemci istediği değeri yazabilir, anahtar yapılırsa her istekte yeni IP ile sınır aşılır (testle kilitli). `x-real-ip`
- * yoksa, uzunluğu 45'i aşıyorsa ya da geçerli IPv4/IPv6 değilse istek ORTAK kovaya (`uc|bilinmiyor`) düşer ve aynı sınıra
+ * yoksa, uzunluğu 45'i aşıyorsa ya da geçerli IPv4/IPv6 değilse istek ORTAK kovaya (anahtar "bilinmiyor") düşer ve aynı sınıra
  * tabidir; "IP yoksa serbest" fail-open olurdu (kural 11, "varsa kontrol et" yasağı). Bedeli: başlık yayında hiç gelmezse
  * bütün istemciler tek sınırı paylaşır; yayında doğrulama bunu da yakalar.
  *
@@ -35,29 +37,34 @@ import { isIP } from 'node:net'
  * istek başına farklı adres kullanabilir; adres anahtar olsaydı her adres ayrı kova sayılır, sınır işlemezdi. IPv4-mapped adres
  * (::ffff:a.b.c.d) IPv4 gibi sayılır. Sınır: /64'ten büyük blok sahibi (ör. /48) çok sayıda /64 kullanabilir.
  *
- * TAHLİYE YOK, TAŞMA KOVASI VAR: anahtar sayısı `tavan`a ulaşınca CANLI girdi atılmaz. Atılsaydı saldırgan tavanı yeni
- * anahtarlarla doldurup sınırı aşmış bir istemcinin sayacını sıfırlatırdı. Önce yalnız süresi dolmuş girdiler atılır
- * (süpürme); yer açılamıyorsa bilinmeyen anahtar uç başına TEK ortak taşma kovasına gider ve bu kova tek bir istemci gibi
- * (aynı `azami`, aynı pencere) sayılır: tavan doluyken bilinmeyen bütün istemcilere birlikte `azami` hak düşer. Seçenekler:
- * (a) tavan dolar dolmaz bütün bilinmeyenleri taşmaya göndermek, süresi dolmuş ama henüz süpürülmemiş girdiler yüzünden bile
- * meşru yeni istemcileri ortak kovaya iterdi; (b) önce süresi dolmuşları atıp yer yoksa taşmaya göndermek seçildi.
- * Süpürme erişim anında, en çok SUPURME_ARALIGI_MS'de bir tam tarama olarak koşar (zamanlayıcı yok); tavan doluyken saldırı
- * akışında da maliyet bu sınırla saniyede bir tam taramadır (ölçüldü: 10.000 dolu anahtarda çağrı başına yaklaşık 0,7 ile
- * 4 ms, taramasız çağrı 0,01 ms). Bedel: saldırı sürerken tavandaki istemciler etkilenmez, ama
- * yeni gelen meşru istemciler ortak taşma hakkını paylaşır; son tarama ile süre dolumu arasındaki en çok SUPURME_ARALIGI_MS
- * boyunca yer açılmamış sayılır.
+ * TAVAN UÇ BAŞINADIR; SINIRDAKİ GİRDİ ATILMAZ: her uç kendi `tavan` anahtarını taşır, bir ucun anahtarları başka bir ucun
+ * yerini dolduramaz. Uç doluyken yeni bir anahtar gelirse o anda sınırı AŞMAMIŞ (pencerede `azami`dan az isteği olan, süresi
+ * dolmuş dahil) EN ESKİ girdi atılır ve yeni anahtar kendi kovasını alır. Sınıra ulaşmış girdi atılmaz: atılsaydı saldırgan
+ * tavanı yeni anahtarlarla doldurup sınırı aşmış bir istemcinin sayacını sıfırlatırdı. Atılan girdi sınırın altındadır, yani
+ * ona ek hak vermek sınırı bozmaz. Yalnız uçtaki BÜTÜN girdiler sınırdaysa bilinmeyen anahtar uç başına TEK ortak taşma
+ * kovasına gider; kova tek bir istemci gibi (aynı `azami`, aynı pencere) sayılır ve bu yola ilk düşüşte `gunluk('uyari')`
+ * ile BİR uyarı yazılır (kova süresi dolup süpürülünce yeni dönemde yeniden); izleme bunu görür. Taşma kovası yalnız bir ucun
+ * tavanı kabul edilmiş `azami` x `tavan` isteğiyle sınıra getirilirse devreye girer; ondan önce meşru yeni istemci hizmet
+ * dışı kalmaz. (`console.warn` değil `gunluk`: yeni sitenin ESLint'i `no-console`'u error sayar, satır içi kapatma yasak.)
+ * Süpürme (süresi dolmuşları kovaların hepsinden siler, boşalan uç kaydını düşürür) erişim anında, en çok
+ * SUPURME_ARALIGI_MS'de bir tam tarama olarak koşar (zamanlayıcı yok; ölçüldü: 10.000 dolu anahtarda çağrı başına yaklaşık
+ * 0,7 ile 4 ms, taramasız çağrı 0,01 ms). Atılacak girdiyi seçen tarama, hepsi sınırdaki bir ucta anahtar sayısı kadar
+ * (en çok `tavan`) O(1) kontroldür; ona yol açmak için saldırganın `tavan` x `azami` kabul edilmiş isteği harcaması gerekir.
+ * ÖLÇÜLDÜ (17 Aralık 2026, 10.000 anahtarlı dolu uçta yeni anahtar çağrısı): hepsi sınırdayken (taşma yolu) ortalama 0,26 ms,
+ * sınırın altında girdi varken (tahliye yolu) 0,003 ms.
  *
  * Kiracı: imzada yok, uç tek kiracılıdır (vitrin kiracısı, `lib/tazeleme/kiraci.ts`). Çok kiracı açılırsa (kural 12, Faz 2
  * PARK) kiracı `uc` dizesine eklenir (ör. uc: kiraciKimligi + ':arama-oneri'); imza değişmez.
  *
  * Bilinen sınırlar: (1) süreç yeniden başlayınca sayaçlar sıfırlanır; (2) çok örnekte her örnek kendi sayacını tutar (etkin
  * sınır örnek sayısı x azami); (3) IPv4'te NAT arkasındaki istemciler tek adrestir, IPv6'da /64 tek istemci sayılır;
- * (4) tavanı çok sayıda farklı adresle dolduran saldırgan meşru YENİ istemcileri ortak taşma hakkına iter (var olanlar
- * korunur); (5) aynı `uc` iki ayrı paketten çağrılırsa sayaç bölünebilir (ölçülmedi).
+ * (4) bir ucun BÜTÜN `tavan` anahtarını sınıra getiren (her biri `azami` kabul edilmiş istek; 10.000 farklı adres) saldırgan,
+ * o uca gelen meşru YENİ istemcileri ortak taşma hakkına iter; var olan istemciler ve başka uçlar etkilenmez, uyarı yazılır;
+ * (5) aynı `uc` iki ayrı paketten çağrılırsa sayaç bölünebilir (ölçülmedi); (6) bellek uç sayısıyla çarpılır (uç başına en
+ * çok 10.000 anahtar, ölçüm yukarıda); bugün tek uç.
  */
 
-/** Genel depodaki anahtar üst sınırı. Dolunca yeni anahtarlar uç başına taşma kovasına gider; canlı girdi atılmaz. */
-export const ANAHTAR_TAVANI = 10_000
+/** Uç başına anahtar üst sınırı. Dolunca sınırı aşmamış en eski girdi atılır; hepsi sınırdaysa taşma kovası kullanılır. */export const ANAHTAR_TAVANI = 10_000
 
 /** Süresi geçmiş anahtarların tam süpürmesi en sık bu aralıkta, erişim anında yapılır (zamanlayıcı yok). */
 export const SUPURME_ARALIGI_MS = 1_000
@@ -89,15 +96,22 @@ export interface OranSiniriSonucu {
 
 export interface OranDeposu {
   sinirla(ayar: OranSiniriAyari, basliklar: Headers, simdi?: () => number): OranSiniriSonucu
-  /** Ana depodaki anahtar sayısı (taşma kovaları hariç; test ve izleme için). */
-  boyut(): number
+  /** Anahtar sayısı (taşma kovaları hariç; test ve izleme için): `uc` verilirse o ucun, verilmezse bütün uçların toplamı. */
+  boyut(uc?: string): number
 }
 
 interface Girdi {
-  /** Pencere içindeki kabul edilmiş isteklerin damgaları, artan sırada. */
+  /** Pencere içindeki kabul edilmiş isteklerin damgaları, artan sırada; uzunluğu en çok `azami`. */
   readonly damgalar: readonly number[]
   /** Son damganın pencereden çıkacağı an; süpürme bu değere bakar. */
   readonly bitis: number
+}
+
+interface UcDeposu {
+  /** En çok `tavan` anahtar; ekleme sırası = son kullanım sırası (her erişimde silinip yeniden eklenir, baştaki en eskidir). */
+  readonly girdiler: Map<string, Girdi>
+  /** Uçtaki bütün girdiler sınırdayken bilinmeyen anahtarların tek ortak kovası. */
+  tasma: Girdi | undefined
 }
 
 const varsayilanSaat = (): number => performance.now()
@@ -172,22 +186,39 @@ function istemciAnahtari(basliklar: Headers): string {
   return ORTAK_KOVA
 }
 
-/** Yalıtılmış bir depo kurar. Genel kullanım `oranSiniri`'dır; bu işlev tavan ve süpürmeyi küçük sayılarla sınamak içindir. */
+/**
+ * Eklenme sırasına göre ilk (en eski) girdiyi bulur, yeter ki o an SINIRDA olmasın. Sınırda = pencerede `azami` isteği var:
+ * depolanan liste en çok `azami` damga taşır, en eski damga hâlâ pencere içindeyse hepsi pencere içindedir. Listesi dolu ama
+ * en eski damgası pencereden çıkmışsa (süresi dolmuş, henüz süpürülmemiş) girdi sınırın altındadır ve atılabilir.
+ * Hepsi sınırdaysa `undefined`: çağıran taşma kovasına geçer.
+ */
+function enEskiSinirdaOlmayan(girdiler: ReadonlyMap<string, Girdi>, azami: number, esik: number): string | undefined {
+  for (const [anahtar, girdi] of girdiler) {
+    const sinirda = girdi.damgalar.length >= azami && (girdi.damgalar[0] ?? Number.NEGATIVE_INFINITY) > esik
+    if (!sinirda) return anahtar
+  }
+  return undefined
+}
+
+/**
+ * Yalıtılmış bir depo kurar. `tavan` UÇ BAŞINA anahtar sayısıdır. Genel kullanım `oranSiniri`'dır; bu işlev tavan, süpürme
+ * ve taşma davranışını küçük sayılarla sınamak içindir.
+ */
 export function oranDeposuKur(tavan: number): OranDeposu {
   if (!Number.isInteger(tavan) || tavan < 1) {
     throw new RangeError('oranDeposuKur: tavan pozitif tam sayı olmalı')
   }
-  /** En çok `tavan` anahtar. Canlı girdi tavan baskısıyla atılmaz (başlıktaki TAHLİYE YOK notu). */
-  const girdiler = new Map<string, Girdi>()
-  /** Tavan doluyken bilinmeyen anahtarların uç başına tek ortak kovası; anahtar `uc`'dir (sayısı uç sayısıyla sınırlı). */
-  const tasma = new Map<string, Girdi>()
+  /** Uç adı -> uç deposu. Uç adları kodda sabit dizelerdir (sayısı uç sayısıyla sınırlı); boşalan kayıt süpürmede düşer. */
+  const ucler = new Map<string, UcDeposu>()
   let sonSupurme: number | null = null
 
   function supur(an: number): void {
-    for (const harita of [girdiler, tasma]) {
-      for (const [anahtar, girdi] of harita) {
-        if (girdi.bitis <= an) harita.delete(anahtar)
+    for (const [ad, uc] of ucler) {
+      for (const [anahtar, girdi] of uc.girdiler) {
+        if (girdi.bitis <= an) uc.girdiler.delete(anahtar)
       }
+      if (uc.tasma !== undefined && uc.tasma.bitis <= an) uc.tasma = undefined
+      if (uc.girdiler.size === 0 && uc.tasma === undefined) ucler.delete(ad)
     }
   }
 
@@ -202,14 +233,23 @@ export function oranDeposuKur(tavan: number): OranDeposu {
       sonSupurme = an
     }
 
-    const anahtar = `${ayar.uc}|${istemciAnahtari(basliklar)}`
-    // Tavan dolu ve anahtar bilinmiyorsa: canlı girdi atılmaz, istek uç başına tek taşma kovasına gider.
-    const tasiyor = !girdiler.has(anahtar) && girdiler.size >= tavan
-    const depo = tasiyor ? tasma : girdiler
-    const depoAnahtari = tasiyor ? ayar.uc : anahtar
+    const anahtar = istemciAnahtari(basliklar)
+    let uc = ucler.get(ayar.uc)
+    if (uc === undefined) {
+      uc = { girdiler: new Map<string, Girdi>(), tasma: undefined }
+      ucler.set(ayar.uc, uc)
+    }
 
     const esik = an - ayar.pencereMs
-    const onceki = depo.get(depoAnahtari)?.damgalar ?? []
+    // Uç dolu ve anahtar bilinmiyorsa: sınırı aşmamış en eski girdi atılır; hepsi sınırdaysa istek taşma kovasına gider.
+    let tasiyor = false
+    if (!uc.girdiler.has(anahtar) && uc.girdiler.size >= tavan) {
+      const kurban = enEskiSinirdaOlmayan(uc.girdiler, ayar.azami, esik)
+      if (kurban === undefined) tasiyor = true
+      else uc.girdiler.delete(kurban)
+    }
+
+    const onceki = (tasiyor ? uc.tasma : uc.girdiler.get(anahtar))?.damgalar ?? []
     // Damgalar artan sıradadır: ilk pencere-içi damgadan sonrası kalır (esik'e eşit damga pencereden ÇIKMIŞTIR).
     const ilk = onceki.findIndex((t) => t > esik)
     const gecerli = ilk === -1 ? [] : onceki.slice(ilk)
@@ -225,11 +265,27 @@ export function oranDeposuKur(tavan: number): OranDeposu {
       sonuc = { izin: false, kalan: 0, retryAfterSn: Math.max(1, Math.ceil((enEski + ayar.pencereMs - an) / 1000)) }
     }
 
-    depo.set(depoAnahtari, { damgalar, bitis: (damgalar.at(-1) ?? an) + ayar.pencereMs })
+    const girdi: Girdi = { damgalar, bitis: (damgalar.at(-1) ?? an) + ayar.pencereMs }
+    if (tasiyor) {
+      // Taşma kovasının açılışı izleme için tek uyarıdır; istemci adresi yazılmaz (kişisel veri).
+      if (uc.tasma === undefined) gunluk('uyari', 'oran-siniri-tasma', { uc: ayar.uc, tavan })
+      uc.tasma = girdi
+    } else {
+      // Sona taşınır: sıra = son kullanım; vuran istemcinin girdisi en eski olmaz.
+      uc.girdiler.delete(anahtar)
+      uc.girdiler.set(anahtar, girdi)
+    }
     return sonuc
   }
 
-  return { sinirla, boyut: () => girdiler.size }
+  function boyut(uc?: string): number {
+    if (uc !== undefined) return ucler.get(uc)?.girdiler.size ?? 0
+    let toplam = 0
+    for (const depo of ucler.values()) toplam += depo.girdiler.size
+    return toplam
+  }
+
+  return { sinirla, boyut }
 }
 
 const genelDepo = oranDeposuKur(ANAHTAR_TAVANI)
@@ -242,9 +298,9 @@ export function oranSiniri(ayar: OranSiniriAyari, basliklar: Headers, simdi?: ()
   return genelDepo.sinirla(ayar, basliklar, simdi)
 }
 
-/** Genel depodaki anahtar sayısı (izleme ve tavan testi için). */
-export function oranSiniriBoyutu(): number {
-  return genelDepo.boyut()
+/** Genel depodaki anahtar sayısı (izleme ve tavan testi için): `uc` verilirse o ucun, verilmezse bütün uçların toplamı. */
+export function oranSiniriBoyutu(uc?: string): number {
+  return genelDepo.boyut(uc)
 }
 
 /**
