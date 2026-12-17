@@ -1,4 +1,4 @@
-# Yeni Site Standardı (`apps/site`) — v1.2
+# Yeni Site Standardı (`apps/site`) — v1.3
 
 > **Ne yönetir:** Yeni sitenin (vitrin + panel/ERP, `apps/site`) KALICI kuralları: kapsam ve dosya sahipliği, mimari (iki kabuk, rota
 > modülü, dil öneki, eski adres 308 haritası, yetki, tazeleme ucu, sözlük), dağıtım ve önizleme, dalga kapısı, dalga başlama şartları,
@@ -206,6 +206,22 @@ fiziki çıkış sevkte yazılır, o yüzden son birim rezerve edildiğinde `sto
 Sahibi URUN (görünüm Tasarım ile: `QuoteRequestButton` ve model satırı); uygulama kaydı URN-194. Numara notu: Y17-Y22 §3, §5 ve §6'da kullanıldığı
 için bu kural Y23'tür.
 
+**Y25 — Anonim uçlarda oran sınırı (ALT-329; ilk kullanıcı URN-203 arama önerisi ucu).** Kimliksiz ve veritabanına ya da maliyetli işe giden uçlar `lib/yetki/oran-siniri.ts` yardımcısıyla
+sınırlanır; imzalı webhook (Y12) ve panel (kapı, Y10) için değildir. Kapı: INV-YENI-SITE-ORAN-1 (`lib/yetki/oran-siniri.test.ts`).
+- **Kullanım:** `oranSiniri({ uc, pencereMs, azami }, request.headers)` → `{ izin, kalan, retryAfterSn }`; izin yoksa uç `cokFazlaIstek(retryAfterSn)` döner: 429, `Retry-After` (tam saniye, en az 1), `Cache-Control: no-store`.
+  `uc` uç başına sabit addır (uçlar birbirini etkilemez); aynı `uc` için pencere ve azami sabit kalır. `azami` en çok 200 (bellek, aşağıda); geçersiz ayar `RangeError` fırlatır, sessiz izin yoktur.
+  Kiracı imzada yoktur (uç tek kiracılı); çok kiracı açılırsa kiracı `uc` dizesine eklenir (kural 12).
+- **İstemci anahtarı:** YALNIZ `x-real-ip`. `x-forwarded-for` hiç okunmaz (istemci istediği değeri yazabilir; testle kilitli). Başlık yoksa ya da geçerli IPv4/IPv6 değilse istek ortak kovaya (`uc|bilinmiyor`) düşer ve aynı sınıra tabidir
+  (fail-closed; "IP yoksa serbest" fail-open olurdu). IPv6 adresi /64 önekine indirilir (blok içinde adres değiştirerek sınır aşılamasın), IPv4-mapped adres IPv4 sayılır.
+- **Algoritma ve bellek:** bellek içi kayan günlük (kesin `Retry-After`; reddedilen istek sayılmaz). Anahtar tavanı 10.000; tavan dolunca canlı girdi ATILMAZ (atılsaydı tavanı yeni anahtarlarla dolduran saldırgan sınırı aşmış bir
+  istemcinin sayacını sıfırlatırdı): yalnız süresi dolanlar atılır (erişimde, en çok saniyede bir tarama, zamanlayıcı yok), yer yoksa bilinmeyen anahtar uç başına tek taşma kovasına gider (aynı pencere ve azami, bilinmeyenlerin hepsi için ortak).
+  Ölçüm (17 Aralık 2026, Node 24, 10.000 dolu anahtar, heap farkı): azami 30 → 9,6 MB, azami 200 → 20,5 MB, azami 1000 → 116,5 MB (bu yüzden üst sınır 200; uygulama bellek sınırı 512 MB, Y20); 10.000 anahtarda tam tarama çağrı başına yaklaşık 0,7-4 ms.
+- **Bilinen sınırlar:** (1) kapsayıcı yeniden başlayınca sayaçlar sıfırlanır; (2) çok örnekte her örnek kendi sayacını tutar, etkin sınır örnek sayısı × azami (bugün tek Coolify kapsayıcısı); (3) NAT arkasındaki IPv4 istemciler tek adrestir, IPv6'da /64 tek istemcidir
+  ve /64'ten geniş blok sahibi çok sayıda /64 kullanabilir; (4) tavanı çok sayıda farklı adresle dolduran saldırgan meşru YENİ istemcileri ortak taşma hakkına iter (tavandakiler korunur); (5) başlık yayında hiç gelmezse bütün istemciler tek ortak kovayı paylaşır.
+- **ÖLÇÜLMEDİ, yayından önce doğrulanacak:** Traefik'in `x-real-ip` başlığını koyduğu ve istemcinin gönderdiği değerin ÜSTÜNE yazdığı doğrulanmadı. Üstüne yazmıyorsa istemci başlığı her istekte değiştirerek sınırı aşar ve başkasının kovasını doldurabilir; sınır o zaman koruma sağlamaz.
+  Doğrulama tarifi (yayındaki adreste, kendi bağlantımızdan; yalnız GET): (a) `X-Real-Ip` değerini her istekte değiştirerek `azami + 1` istek at: başlık üstüne yazılıyorsa son istek 429 alır, hepsi 200 dönerse başlık istemciden geliyor demektir (Traefik ayarı gerekir);
+  (b) başlıksız isteklerde başlığın gelip gelmediğini ayrı bir ağdan ölç: bir ağ kovayı doldurduktan sonra ikinci ağın ilk isteği de 429 alıyorsa yayında başlık hiç gelmiyor, herkes tek kovadadır.
+
 ---
 
 ## 3. Dağıtım ve önizleme
@@ -328,6 +344,7 @@ K19 (stokun tek kaynağı: plan önerisi hareket tablosu kaynak, `katalog_model_
 - Canlı koşunun telefon genişliğinde (390) ana sayfa ekran görüntüsünü artefakt olarak yüklemek YAPILMADI: INV-E2E-CIKTI-1'in üçüncü ayağı ("hiçbir iş akışı Playwright çıktısını yüklemez") ve `apps/site/playwright.config.ts`'in "çıktı hiçbir yerde yüklenmez" ilkesi buna karşıdır; istisna kararı ALTYAPI müdürüne aittir (ALT-317).
 - `user_projects`, `site_settings`, `order_attachments` kolon anlamları okunmadı; ERP-1 öncesi okunur. Sepet deposu prototipte yok; sepet canlıdaki sunucu sepeti sözleşmesiyle kurulur.
 - `next` sürümü tam sürüme sabit (16.5.1) ve `@next/eslint-plugin-next` aynı sürüme; sabitleme gerekçesi depoda yazılı değil (ölçülmedi). Gerekçesi ölçülmemiş sabitleme gevşetme adayıdır.
+- Traefik'in `x-real-ip` başlığını koyup istemcinin gönderdiği değerin üstüne yazdığı (Y25 oran sınırının tek IP kaynağı): ölçülmedi, yayından önce doğrulanacak; tarif Y25'te.
 - `lib/tazeleme/kiraci.ts` başlık yorumu kiracı eşitliğini ölçen kapı olmadığını söylüyor; kök testi INV-YENI-SITE-KIRACI-1 vardır (yorum eski kalmış; kod değiştirilmedi).
 - Süre tahminleri (her V ve P dalgası beşer iş günü) **tahmindir**, ölçülmedi.
 - Prototip vitrin `belge.js`/`katalog.js` kopyaları panelden farklıdır (6 dosya); panel çekirdeği esastır, vitrine özgü davranışı V1'de Ürün listeler.
@@ -354,6 +371,7 @@ K19 (stokun tek kaynağı: plan önerisi hareket tablosu kaynak, `katalog_model_
 | Y24 canlı tarayıcı testi (`yeni-site-canli`) | YAZILDI, GitHub'da koşmadı (§8); ilk koşular menü testinden KIRMIZI beklenir |
 | Y22 dalga kapısı | KISMEN (tablo §6) |
 | Y23 vitrin stok kuralı (OPS-723) | YOK (ALT-301 bekliyor; kayıt URN-194) |
+| Y25 anonim uçlarda oran sınırı (ALT-329) | YARDIMCI VAR, test kapılı (INV-YENI-SITE-ORAN-1); ilk kullanıcı (arama önerisi ucu, URN-203) henüz yok; `x-real-ip` güveni ÖLÇÜLMEDİ (§8) |
 
 ---
 
@@ -374,6 +392,7 @@ tazelenmez (vitrin henüz katalog okumuyor). (5) Hiçbir kapı sabotajsız doğr
 
 ## Değişiklik kaydı
 
+- **v1.3 (2026-12-17, ALT-329):** Y25 anonim uçlarda oran sınırı eklendi (`x-real-ip` tek kaynak, IPv6 /64, tavan dolunca canlı girdi atılmaz, bilinen sınırlar, Traefik başlığı için doğrulama tarifi); §8 ve §9'a satırlar. Yalnız bu parça doğrulandı; "Son doğrulama" satırı değişmedi.
 - **v1.2 (2026-12-16, ALT-317):** Y24 canlı tarayıcı testi eklendi (iş akışı `yeni-site-canli`, Done kanıtı, sürüm beklemesi, iki kip, ilk koşuların kırmızı beklentisi); Y18'e `surum` alanı; Y1, §8 ve §9'a satırlar. Yalnız bu parçalar doğrulandı; "Son doğrulama" satırı değişmedi.
 - **v1.1 (2026-12-14, URN-194):** Y23 vitrin stok kuralı (OPS-723) eklendi; §4 ve §9'a satır. Yazan URUN, sahip ALTYAPI onayıyla (ölçü kullanılabilir miktar, evet/hayır RPC'si, var/yok geçişinde tazeleme, kapora OPS-727 düzeltmeleri ALTYAPI'nın).
 - **v1.0 (2026-12-11, ALT-273):** ilk sürüm. Geçici cetvel ALT-260 planından (§2, §5, §6, §7, §8, §10) kalıcı kurala çevrildi; kod `apps/site` ağacından doğrulandı. K1, K3 (yeni kural; kod henüz eski), K12 (kapandı, 11/20), K13 ve OPS-705 kararları (OPS-709, 11 Aralık 2026) işlendi.
