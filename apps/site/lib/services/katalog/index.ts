@@ -15,15 +15,19 @@ export { modelOzellikleri, ozellikSozlugu, ozellikleriCoz } from './ozellik'
 export type { OzellikGrubu, OzellikSatiri, OzellikSozlugu } from './ozellik'
 export { kategoriSss } from './sss'
 export { ustAileGetir, ustAileSerileri } from './ust-aile'
+export { aileUygulamaEtiketleri, bolumKalemleri, mahalListesi, mahalParcalari, uygulamaBolumleri, yayindakiSeriler } from './mahal'
 export { aileUygulamaAlanlari, uygulamaAlanlari } from './uygulama'
 export { vitrinAyari } from './vitrin-ayari'
 export { yasalMetinGetir, yasalMetinleri } from './yasal'
 export type {
   KatalogAile,
   KatalogAileUygulama,
+  KatalogBolumKalemi,
   KatalogKategori,
   KatalogKategoriSayimi,
   KatalogKategoriSss,
+  KatalogMahal,
+  KatalogMahalParcasi,
   KatalogMarka,
   KatalogModel,
   KatalogModelGorsel,
@@ -34,6 +38,7 @@ export type {
   KatalogOzellikGrup,
   KatalogUstAile,
   KatalogUygulamaAlani,
+  KatalogUygulamaBolumu,
   KatalogVitrinAyari,
   KatalogYasalMetin,
   KatalogYasalOzet,

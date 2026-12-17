@@ -133,6 +133,10 @@ const OKUNABILIR_TABLOLAR: readonly string[] = [
   'katalog_ust_aile',
   'icerik_yasal',
   'uygulama_alani',
+  'uygulama_bolum_kalemi',
+  'uygulama_bolumu',
+  'uygulama_mahal',
+  'uygulama_mahal_parca',
   'vitrin_ayari',
 ]
 

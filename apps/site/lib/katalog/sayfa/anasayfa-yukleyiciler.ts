@@ -1,10 +1,18 @@
 import {
   aileModelleriYukle,
+  aileUygulamaEtiketleriYukle,
+  bolumKalemleriYukle,
   fotografliModellerYukle,
   kategoriAgaciYukle,
+  kategoriModelSayilariYukle,
   kategoriSerileriYukle,
+  mahalListesiYukle,
+  mahalParcalariYukle,
   markaListesiYukle,
   modelGorselleriYukle,
+  uygulamaAlanlariYukle,
+  uygulamaBolumleriYukle,
+  yayindakiSerilerYukle,
 } from '@/lib/services/katalog/yukleyici'
 import type { AnaSayfaYukleyicileri } from './anasayfa-yukle'
 
@@ -20,4 +28,12 @@ export const ANASAYFA_YUKLEYICILERI: AnaSayfaYukleyicileri = {
   modelGorselleri: modelGorselleriYukle,
   fotografliModeller: fotografliModellerYukle,
   markaListesi: markaListesiYukle,
+  modelSayilari: kategoriModelSayilariYukle,
+  mahalListesi: mahalListesiYukle,
+  mahalParcalari: mahalParcalariYukle,
+  uygulamaBolumleri: uygulamaBolumleriYukle,
+  bolumKalemleri: bolumKalemleriYukle,
+  uygulamaAlanlari: uygulamaAlanlariYukle,
+  aileUygulamaEtiketleri: aileUygulamaEtiketleriYukle,
+  yayindakiSeriler: yayindakiSerilerYukle,
 }

@@ -22,6 +22,12 @@ const sahte = vi.hoisted(() => ({
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
   kategoriModelSayilariYukle: vi.fn(),
+  mahalListesiYukle: vi.fn(),
+  mahalParcalariYukle: vi.fn(),
+  uygulamaBolumleriYukle: vi.fn(),
+  bolumKalemleriYukle: vi.fn(),
+  aileUygulamaEtiketleriYukle: vi.fn(),
+  yayindakiSerilerYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   fotografliModellerYukle: vi.fn(),
@@ -118,6 +124,15 @@ function varsayilanYukleyiciler() {
     { id: `g-${modelId}`, model_id: modelId, yol: `https://medya.venthub.com.tr/${modelId}.webp`, foto_turu: 'model', sira: 1, alt_tr: null, alt_en: null },
   ])
   sahte.markaListesiYukle.mockResolvedValue(MARKALAR)
+  // Kimlik bandı sayıları ve mahal tabloları: bu dosyanın fikstürü mahalsizdir (mahal seçimi: anasayfa-mahal-sayfa.test.tsx).
+  sahte.kategoriModelSayilariYukle.mockResolvedValue([])
+  sahte.mahalListesiYukle.mockResolvedValue([])
+  sahte.mahalParcalariYukle.mockResolvedValue([])
+  sahte.uygulamaBolumleriYukle.mockResolvedValue([])
+  sahte.bolumKalemleriYukle.mockResolvedValue([])
+  sahte.uygulamaAlanlariYukle.mockResolvedValue([])
+  sahte.aileUygulamaEtiketleriYukle.mockResolvedValue([])
+  sahte.yayindakiSerilerYukle.mockResolvedValue([])
   // Galeri sahtesi her modele model fotoğrafı verir; toplu liste de aynı gerçeği söyler (tüm modeller fotoğraflı).
   sahte.fotografliModellerYukle.mockResolvedValue(Object.values(MODELLER).flat().map((m) => (m as { id: string }).id))
 }
@@ -294,9 +309,10 @@ describe('ana sayfa: hiza ve prototip ölçüleri', () => {
     const ic = ana?.querySelector(':scope > div')
     expect(sinifVar(ic, 'max-w-icerik', 'mx-auto', 'w-full', 'flex', 'flex-col')).toEqual([])
     expect([...(ic?.classList ?? [])].some((s) => s.startsWith('px-') || s.startsWith('md:px-')), 'iç kap yan dolgu taşımaz').toBe(false)
-    // Bütün içerik iç kaptadır: main'in doğrudan çocuğu yalnız iç kap (h1 ve bölümler onun içinde).
+    // Bütün içerik iç kaptadır: main'in doğrudan çocuğu yalnız iç kap (kapak, h1 ve bölümler onun içinde).
     expect([...(ana?.children ?? [])].map((c) => c.tagName)).toEqual(['DIV'])
-    expect(ic?.querySelector(':scope > h1')).not.toBeNull()
+    expect(ic?.querySelectorAll('h1')).toHaveLength(1)
+    expect(ic?.querySelector(':scope > [data-as="kim"] h1')).not.toBeNull()
   })
 
   it('bölümler arası boşluk prototipin --sayfa-ara ölçüsüdür (iç kapta), sayfa üstü --kapak-ust (main\'de)', async () => {

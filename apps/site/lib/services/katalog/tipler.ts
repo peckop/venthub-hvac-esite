@@ -191,6 +191,59 @@ export const UYGULAMA_ALANI_KOLONLARI = [
 ] as const satisfies Kolonlar<'uygulama_alani'>
 
 /**
+ * Mahal (bina ve mekân; URN-212 D3, ana sayfa mekân seçimi). `kaynak` iç kolondur ve yoktur. Adres ve hikâye görseli de YOKTUR: mahal
+ * sayfaları (`/tr/uygulama/...`) yeni sitede henüz yok, kapak hikâyesi (WelcomeGuide `hikaye`) yalnız `atlaBicim="serit"` iken çizilir
+ * ve ana sayfa `liste` biçimini kullanır; kullanılmayan kolon vitrine taşınmaz. `hikaye_metin_*` yalnız `alt_*` boşken kapak alt yazısının
+ * yedeğidir (prototip: `secM.alt || secM.hikaye.metin`).
+ */
+export const MAHAL_KOLONLARI = [
+  'id',
+  'kod',
+  'tip',
+  'ad_tr',
+  'ad_en',
+  'mekanlar',
+  'baslik_tr',
+  'baslik_en',
+  'alt_tr',
+  'alt_en',
+  'hikaye_metin_tr',
+  'hikaye_metin_en',
+] as const satisfies Kolonlar<'uygulama_mahal'>
+
+/** Mahalin parçaları: hangi bölüm hangi sırada. `kaynak` iç kolondur ve yoktur. */
+export const MAHAL_PARCA_KOLONLARI = [
+  'id',
+  'mahal_id',
+  'bolum_id',
+  'sira',
+] as const satisfies Kolonlar<'uygulama_mahal_parca'>
+
+/**
+ * Uygulama bölümü: seri kuralı (`kural_etiket` = alan kodu, `kural_tur` = kategori kodları). `kaynak` iç kolondur ve yoktur; `ana_sayfa`
+ * ana sayfa mahal seçiminde kullanılmaz (eski "Uygulama alanlarından" bloğunun işaretidir).
+ */
+export const UYGULAMA_BOLUMU_KOLONLARI = [
+  'id',
+  'alan_id',
+  'kod',
+  'sira',
+  'ad_tr',
+  'ad_en',
+  'kural_etiket',
+  'kural_tur',
+] as const satisfies Kolonlar<'uygulama_bolumu'>
+
+/** Bölümün elle eklenen ya da çıkarılan serisi (`haric`). `kaynak` ve `kosul_kaynak` iç kolondur ve yoktur; koşul metinleri ana sayfada kullanılmaz. */
+export const BOLUM_KALEMI_KOLONLARI = [
+  'id',
+  'bolum_id',
+  'aile_id',
+  'sira',
+  'haric',
+] as const satisfies Kolonlar<'uygulama_bolum_kalemi'>
+
+/**
  * Hız kademesi başına ses ve eğri verisi (URN-195). `kaynak` (jsonb, zorunlu) iç kolondur ve yoktur. `kalite` da bilerek YOKTUR:
  * eğri veri aktarımının güvence derecesidir (aktarım betiğinde `egriBilgi.kalite`, ör. 'B'), vitrinde gösterim kararı yazılı
  * değildir; gösterilecekse önce buraya, sonra testteki beklentiye bilinçli eklenir.
@@ -277,6 +330,10 @@ export const VITRIN_SECIMLERI = {
   ozellikDeger: { tablo: 'katalog_ozellik_deger', kolonlar: OZELLIK_DEGER_KOLONLARI },
   aileUygulama: { tablo: 'katalog_aile_uygulama', kolonlar: AILE_UYGULAMA_KOLONLARI },
   uygulamaAlani: { tablo: 'uygulama_alani', kolonlar: UYGULAMA_ALANI_KOLONLARI },
+  mahal: { tablo: 'uygulama_mahal', kolonlar: MAHAL_KOLONLARI },
+  mahalParca: { tablo: 'uygulama_mahal_parca', kolonlar: MAHAL_PARCA_KOLONLARI },
+  uygulamaBolumu: { tablo: 'uygulama_bolumu', kolonlar: UYGULAMA_BOLUMU_KOLONLARI },
+  bolumKalemi: { tablo: 'uygulama_bolum_kalemi', kolonlar: BOLUM_KALEMI_KOLONLARI },
   kademe: { tablo: 'katalog_model_kademe', kolonlar: KADEME_KOLONLARI },
   sss: { tablo: 'katalog_kategori_sss', kolonlar: SSS_KOLONLARI },
   vitrinAyari: { tablo: 'vitrin_ayari', kolonlar: VITRIN_AYARI_KOLONLARI },
@@ -296,6 +353,10 @@ export type KatalogOzellik = Pick<Satir<'katalog_ozellik'>, (typeof OZELLIK_KOLO
 export type KatalogOzellikDeger = Pick<Satir<'katalog_ozellik_deger'>, (typeof OZELLIK_DEGER_KOLONLARI)[number]>
 export type KatalogAileUygulama = Pick<Satir<'katalog_aile_uygulama'>, (typeof AILE_UYGULAMA_KOLONLARI)[number]>
 export type KatalogUygulamaAlani = Pick<Satir<'uygulama_alani'>, (typeof UYGULAMA_ALANI_KOLONLARI)[number]>
+export type KatalogMahal = Pick<Satir<'uygulama_mahal'>, (typeof MAHAL_KOLONLARI)[number]>
+export type KatalogMahalParcasi = Pick<Satir<'uygulama_mahal_parca'>, (typeof MAHAL_PARCA_KOLONLARI)[number]>
+export type KatalogUygulamaBolumu = Pick<Satir<'uygulama_bolumu'>, (typeof UYGULAMA_BOLUMU_KOLONLARI)[number]>
+export type KatalogBolumKalemi = Pick<Satir<'uygulama_bolum_kalemi'>, (typeof BOLUM_KALEMI_KOLONLARI)[number]>
 export type KatalogModelKademe = Pick<Satir<'katalog_model_kademe'>, (typeof KADEME_KOLONLARI)[number]>
 export type KatalogKategoriSss = Pick<Satir<'katalog_kategori_sss'>, (typeof SSS_KOLONLARI)[number]>
 export type KatalogVitrinAyari = Pick<Satir<'vitrin_ayari'>, (typeof VITRIN_AYARI_KOLONLARI)[number]>

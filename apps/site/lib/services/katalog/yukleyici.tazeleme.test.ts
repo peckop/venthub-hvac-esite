@@ -48,6 +48,10 @@ const ALAN: SatirVerisi = {
   ...TEMEL, id: uuid(10), kume_id: null, kod: 'mutfak', sira: 1, ad_tr: 'Mutfak', ad_en: 'Kitchen', adres_tr: '/tr/uygulama-alanlari/mutfak', adres_en: '/en/applications/mutfak',
 }
 const BAGLANTI: SatirVerisi = { ...TEMEL, id: uuid(11), aile_id: uuid(4), alan_id: uuid(10) }
+const MAHAL: SatirVerisi = { ...TEMEL, id: uuid(21), kod: 'konut', tip: 'bina', ad_tr: 'Konut', ad_en: 'Residential', mekanlar: [] }
+const PARCA: SatirVerisi = { ...TEMEL, id: uuid(22), mahal_id: uuid(21), bolum_id: uuid(23), sira: 0 }
+const BOLUM: SatirVerisi = { ...TEMEL, id: uuid(23), alan_id: uuid(10), kod: 'banyo', sira: 0, ad_tr: 'Banyo', ad_en: 'Bath', kural_etiket: null, kural_tur: [] }
+const KALEM: SatirVerisi = { ...TEMEL, id: uuid(24), bolum_id: uuid(23), aile_id: uuid(4), sira: 0, haric: false }
 const KADEME: SatirVerisi = {
   ...TEMEL, id: uuid(12), model_id: uuid(5), kademe_no: 1, etiket_tr: 'En düşük', etiket_en: 'Lowest', guc_w: 12, debi_m3h: 180, ses_lp_dba: 28, basinc_turu: 'statik',
 }
@@ -74,6 +78,10 @@ const temelTablolar = (): Tablolar => ({
   katalog_ozellik_deger: [OZELLIK_DEGER],
   uygulama_alani: [ALAN],
   katalog_aile_uygulama: [BAGLANTI],
+  uygulama_mahal: [MAHAL],
+  uygulama_mahal_parca: [PARCA],
+  uygulama_bolumu: [BOLUM],
+  uygulama_bolum_kalemi: [KALEM],
   katalog_model_kademe: [KADEME],
   katalog_kategori_sss: [SSS],
   vitrin_ayari: [AYAR],
@@ -306,6 +314,50 @@ const YUKLEYICILER: Yukleyici[] = [
       { tablo: 'katalog_aile_uygulama', kayit: BAGLANTI },
       { tablo: 'uygulama_alani', kayit: ALAN },
     ],
+    diller: DILLER,
+  },
+  {
+    // URN-212 D3: ana sayfa mahal seçimi. Mahal, parça, bölüm ve kalem tablolarının her olayı `liste(uygulama)` çeker (esleme.ts); `liste(urun)`, `liste(aile)` taşımazlar.
+    ad: 'mahalListesiYukle',
+    cagir: () => yukleyici.mahalListesiYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'uygulama')]),
+    olaylar: [{ tablo: 'uygulama_mahal', kayit: MAHAL }],
+    diller: DILLER,
+  },
+  {
+    ad: 'mahalParcalariYukle',
+    cagir: () => yukleyici.mahalParcalariYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'uygulama')]),
+    olaylar: [{ tablo: 'uygulama_mahal_parca', kayit: PARCA }],
+    diller: DILLER,
+  },
+  {
+    ad: 'uygulamaBolumleriYukle',
+    cagir: () => yukleyici.uygulamaBolumleriYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'uygulama')]),
+    olaylar: [{ tablo: 'uygulama_bolumu', kayit: BOLUM }],
+    diller: DILLER,
+  },
+  {
+    ad: 'bolumKalemleriYukle',
+    cagir: () => yukleyici.bolumKalemleriYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'uygulama')]),
+    olaylar: [{ tablo: 'uygulama_bolum_kalemi', kayit: KALEM }],
+    diller: DILLER,
+  },
+  {
+    // Seri etiketi olayı `liste(aile)` ve `liste(uygulama)` çeker: ikisi de taşınır.
+    ad: 'aileUygulamaEtiketleriYukle',
+    cagir: () => yukleyici.aileUygulamaEtiketleriYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile'), etiket.liste(K, d, 'uygulama')]),
+    olaylar: [{ tablo: 'katalog_aile_uygulama', kayit: BAGLANTI }],
+    diller: DILLER,
+  },
+  {
+    ad: 'yayindakiSerilerYukle',
+    cagir: () => yukleyici.yayindakiSerilerYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile')]),
+    olaylar: [{ tablo: 'katalog_aile', kayit: AILE }],
     diller: DILLER,
   },
   {
