@@ -86,6 +86,22 @@ describe('katalog M2 paket kuralları (KTL-141)', () => {
     expect(uygulamaSatirlari(uyg, {}, aileler).aileUyg.map((x: { aile_id: { anahtar: string[] } }) => x.aile_id.anahtar[0])).toEqual(['elle-seri'])
   })
 
+  it('kuralı olmayan bölümün türleri kural_tur olur; tür:seri hariç tutulur; etiketsiz seri kalem olur (KTL-162)', () => {
+    const uyg = {
+      kumeler: {},
+      mahaller: [],
+      alanlar: [{ id: 'ofis', ad: { tr: 'Ofis' }, bolumler: [
+        { id: 'kuralsiz', ad: { tr: 'K' }, icerik: ['cati', 'baca'], cikar: [] },
+        { id: 'kanal', ad: { tr: 'N' }, kural: { etiket: 'ofis', tur: ['kanal'] }, icerik: ['kanal', 'hucre'], cikar: ['kanal:radon'] },
+      ] }],
+    }
+    const aileler = new Set(['lineo', 'radon', 'qbk'])
+    const kategori = new Map([['lineo', 'kanal'], ['radon', 'kanal'], ['qbk', 'hucre']])
+    const r = uygulamaSatirlari(uyg, { seri: { lineo: ['ofis'], radon: ['ofis'] } }, aileler, {}, kategori)
+    expect(r.bolum.map((b: { kural_tur: string[] | null }) => b.kural_tur)).toEqual([['cati', 'baca'], ['kanal']])
+    expect(r.kalem.map((k: { aile_id: { anahtar: string[] }; haric: boolean }) => `${k.aile_id.anahtar[0]}:${k.haric}`)).toEqual(['qbk:false', 'radon:true'])
+  })
+
   it('sığınak mekân EN adresi yalnız çakışan eski değerdeyse düzeltilir', () => {
     const mahalAdresi = (en: string) => uygulamaSatirlari(
       { kumeler: {}, alanlar: [], mahaller: [{ id: 'siginak', tip: 't', ad: { tr: 'Sığınak' }, adres: { en } }] },
