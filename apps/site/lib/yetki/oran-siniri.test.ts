@@ -468,6 +468,21 @@ describe('tavan uç başınadır; dolunca sınırı AŞMAMIŞ en eski girdi atı
     expect(tasmaUyarilari(kayit())).toEqual([])
   })
 
+  it('atılacak girdi EN AZ KULLANILANDIR: erişilen girdi tavan baskısında korunur (sıra = son kullanım)', () => {
+    stderrYakala()
+    const depo = oranDeposuKur(3)
+    const saat = sahteSaat(0)
+    const ayar = ayarOlustur('son-kullanim', 3)
+    const git = (ip: string): OranSiniriSonucu => depo.sinirla(ayar, basliklar(ip), saat.simdi)
+    git('198.51.100.1')
+    git('198.51.100.2')
+    git('198.51.100.3') // üçü de 1/3, sınırın altında; ilk görülme sırası 1, 2, 3
+    git('198.51.100.1') // 2/3: sona taşınır, sıra 2, 3, 1
+    git('198.51.100.4') // tavan doldu: sınırın altındaki en eski = .2 atılır
+    expect(git('198.51.100.1')).toEqual({ izin: true, kalan: 0, retryAfterSn: 0 }) // .1 korundu: 3. isteği (ilk görülmeye göre atılsaydı taze başlardı)
+    expect(git('198.51.100.2')).toEqual({ izin: true, kalan: 2, retryAfterSn: 0 }) // .2 atılmıştı: taze hak
+  })
+
   it('tavan uç başınadır: bir uç dolup taşsa da diğer uç etkilenmez', () => {
     stderrYakala()
     const depo = oranDeposuKur(2)
