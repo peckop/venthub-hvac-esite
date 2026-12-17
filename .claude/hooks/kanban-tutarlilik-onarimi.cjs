@@ -13,12 +13,22 @@
  *
  * VANA: `VENTHUB_KANBAN_ONARIM_KAPALI=1` kancayı tamamen susturur (test ve acil durum).
  *
- * ALT-326 EKİ — KART DURUMU TAZELEME: aynı tetikte (kart Done'a geçti) kart, `apps/site/e2e/kart-durum.json`'daki bekleyen menü
- * listesinde ise `scripts/board/kart-durum.cjs --yaz --degisirse` koşar ve bağlama TEK satır yazar ("yeniden üretildi; commit + PR
- * gerekli"). Neden burada: tazelik kimseye kalmasın (3 gün sonra canlı menü testi kırmızı olur); bu kanca zaten her Done geçişini görür,
- * yeni kanca kaydı gerekmedi (settings.json DEĞİŞMEDİ). SINIR: dosyayı YALNIZ bu kancanın çalıştığı ağaçta (CLAUDE_PROJECT_DIR) günceller;
- * commit ve push YAPMAZ, hiçbir zaman engellemez (fail-open: ölçülemezse yalnız uyarı satırı). `--degisirse`: içerik (hash) aynıysa
- * dosyaya dokunulmaz, yani "done" kelimesi geçen ilgisiz çağrı ağacı kirletmez. Vana: `VENTHUB_KART_DURUM_KAPAT=1` yalnız bu eki susturur.
+ * ALT-326 EKİ — KART DURUMU TAZELEME: kart BAŞKA bir sütundan Done'a GEÇTİ (hedef sütun/aşama alanı `done`; başlıkta ya da açıklamada
+ * "done" sözcüğü geçmesi sayılmaz) ve kart `apps/site/e2e/kart-durum.json`'daki bekleyen menü listesindeyse ek devreye girer. Kart
+ * kimliği tam ya da TEK eşleşen önek olabilir (done-kanit-kapisi.cjs ile aynı kural).
+ *   - YAZAR (`scripts/board/kart-durum.cjs --yaz --degisirse`, bağlama TEK satır: "yeniden üretildi; commit + PR gerekli") YALNIZ iki
+ *     koşul birlikte sağlanırsa: bu kancanın çalıştığı ağaç ANA DEPO DEĞİL (git-common-dir'den türeyen ana yol ≠ proje dizini: bağlı
+ *     worktree) VE dosyada commit'lenmemiş değişiklik yok (git status temiz). Ana ağaca kancayla dosya yazılmaz: ana ağaç kirlenirse
+ *     her pencerenin açılışı, tazeleme ve merge ritüeli etkilenir.
+ *   - YAZMAZ ve `--dogrula` (salt okuma) ile bayatlığı ölçer: dosya panoyla aynıysa sessiz; farklıysa TEK satır "kart-durum.json bayat:
+ *     ALTYAPI worktree'sinde node scripts/board/kart-durum.cjs --yaz". Ağaç türü belirlenemezse (git okunamadı) de yazmaz (fail-closed).
+ * Neden burada: tazelik kimseye kalmasın (3 gün sonra canlı menü testi kırmızı olur); bu kanca zaten her Done geçişini görür, yeni kanca
+ * kaydı gerekmedi (settings.json DEĞİŞMEDİ). Hiçbir zaman engellemez (fail-open: ölçülemezse yalnız uyarı satırı). `--degisirse`: içerik
+ * (hash) aynıysa dosyaya dokunulmaz. Vana: `VENTHUB_KART_DURUM_KAPAT=1` yalnız bu eki susturur.
+ *
+ * GIT KULLANIMI (ek yalnız ağaç türünü ve dosya temizliğini ölçmek için okur): `git rev-parse --path-format=absolute --git-common-dir`
+ * ve `git status --porcelain -- <dosya>`; başka git alt komutu çalıştırılmaz (IZINLI_GIT, kodda zorlanır). Commit, push, add, checkout
+ * YOK: commit ve PR ALTYAPI worktree'sinde elle yapılır.
  */
 const path = require('node:path')
 const fs = require('node:fs')
@@ -68,15 +78,82 @@ function onarimGerekli(girdi) {
   // Başarısız çağrı (ok:false) kartı değiştirmemiştir.
   if (cagriBasarisizMi(girdi.tool_response)) return { gerekli: false, sebep: 'cagri-basarisiz' }
   if (!TETIK.test(JSON.stringify(ti))) return { gerekli: false, sebep: 'tetik-yok' }
-  return { gerekli: true, kartKimligi: ti.taskId, panoKimligi: typeof ti.boardId === 'string' ? ti.boardId : undefined, sebep: 'tetik' }
+  return {
+    gerekli: true,
+    kartKimligi: ti.taskId,
+    panoKimligi: typeof ti.boardId === 'string' ? ti.boardId : undefined,
+    // ALT-326: kart-durum.json tazelemesi için DAR tetik. `TETIK` (ARC-125 onarımı) tüm girdide "done/completed/karar-verildi" arar ve
+    // zararsızca fazla tetikler; dosya yazan ek ise yalnız hedef sütun/aşama alanına bakar (done-kanit-kapisi.cjs doneIstegiMi ile aynı alanlar).
+    doneGecisi: doneHedefiMi(ti),
+    sebep: 'tetik',
+  }
+}
+
+/** Çağrı kartı Done'a taşıyor mu? Yalnız hedef sütun/aşama alanları (başlık/açıklama/etiket sayılmaz). SAF. */
+function doneHedefiMi(ti) {
+  return [ti.columnId, ti.targetColumnId, ti.lifecycleStage].some((v) => typeof v === 'string' && v.trim().toLowerCase() === 'done')
+}
+
+/** Yalnız OKUMA git alt komutları (K4): kancanın git ile yapabileceği tek şey ağaç türünü ve dosya temizliğini ölçmektir. */
+const IZINLI_GIT = new Set(['rev-parse', 'status'])
+const KART_DURUM_DOSYASI = 'apps/site/e2e/kart-durum.json'
+
+/** `git -C <kök> <okuma komutu>`: izinli alt komut dışı reddedilir; başarısız çıkış ve zaman aşımı fırlatır. */
+function gitOku(kok, args) {
+  if (!IZINLI_GIT.has(args[0])) throw new Error(`kanca yalniz okuma git komutu calistirir: ${args[0]}`)
+  const r = spawnSync('git', ['-C', kok, ...args], { encoding: 'utf8', timeout: 5000, windowsHide: true })
+  if (r.status !== 0) throw new Error(`git ${args[0]} basarisiz`)
+  return String(r.stdout || '')
+}
+
+/** Yol karşılaştırması için normalleştirme: gerçek yol (çözülebilirse), düz bölü, sondaki ayırıcı yok, Windows'ta küçük harf. */
+function yolAnahtari(yol) {
+  let y = String(yol)
+  try { y = fs.realpathSync(y) } catch { y = path.resolve(y) }
+  y = y.replace(/\\/g, '/').replace(/\/+$/, '')
+  return process.platform === 'win32' ? y.toLowerCase() : y
 }
 
 /**
- * ALT-326: Done'a geçen kart bekleyen menü listesindeyse kart-durum.json'u yeniden üretir. Bağlama yazılacak satırı döner; null = sessiz
- * (kart listede değil, dosya yok, içerik değişmedi). Asla fırlatmaz.
+ * Kancanın çalıştığı ağaç: ANA DEPO mu, bağlı WORKTREE mi, belirlenemiyor mu; kart-durum.json'da commit'lenmemiş değişiklik var mı. Asla fırlatmaz.
+ * Ana yol `git rev-parse --git-common-dir`'in üst dizinidir (ana depoda `<kök>/.git`, bağlı worktree'de `<ana>/.git`); proje dizinine eşitse ana depodur.
+ * `temiz`: `git status --porcelain -- <dosya>` boş (izlenmeyen dosya da kirlidir); ağaç türü bilinmiyorsa null.
+ * @param {string} kok
+ * @param {(args: string[]) => string} [git]  yalnız testler: varsayılan gitOku(kok, ·)
+ * @returns {{ tur: 'ana'|'worktree'|'bilinmiyor', temiz: boolean|null }}
+ */
+function agacDurumu(kok, git) {
+  const calistir = git || ((args) => gitOku(kok, args))
+  try {
+    const ortak = String(calistir(['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim()
+    if (ortak === '') return { tur: 'bilinmiyor', temiz: null }
+    const tur = yolAnahtari(path.dirname(ortak)) === yolAnahtari(kok) ? 'ana' : 'worktree'
+    const durum = String(calistir(['status', '--porcelain', '--', KART_DURUM_DOSYASI]))
+    return { tur, temiz: durum.trim() === '' }
+  } catch {
+    return { tur: 'bilinmiyor', temiz: null }
+  }
+}
+
+/**
+ * Dosyadaki kartı bulur: önce TAM kimlik eşitliği, yoksa TEK eşleşen ÖNEK (done-kanit-kapisi.cjs ARC-255 ile aynı kural; kanban araçları
+ * kısa kimlik kabul eder). Birden çok kart önekle eşleşirse tahmin edilmez (null). SAF.
+ */
+function kartBul(dosya, kimlik) {
+  const kartlar = dosya && Array.isArray(dosya.kartlar) ? dosya.kartlar.filter((x) => x && typeof x.id === 'string') : []
+  const tam = kartlar.find((x) => x.id === kimlik)
+  if (tam) return tam
+  const onekli = kimlik.length >= 1 ? kartlar.filter((x) => x.id.startsWith(kimlik)) : []
+  return onekli.length === 1 ? onekli[0] : null
+}
+
+/**
+ * ALT-326: Done'a geçen kart bekleyen menü listesindeyse kart-durum.json'u yeniden üretir ya da bayatladığını bildirir. Bağlama yazılacak
+ * satırı döner; null = sessiz (kart listede değil, dosya yok, içerik güncel). Asla fırlatmaz.
+ * YAZMA yalnız bağlı worktree + temiz dosya (agacDurumu); ana depoda, kirli dosyada ve belirsiz ağaçta YAZMAZ, `--dogrula` ile bayatlığı ölçer.
  * @param {{ kartKimligi?: string }} k  onarimGerekli sonucu
- * @param {{ kok?: string, calistir?: (args: string[]) => { status: number|null, stdout?: string, stderr?: string } }} [secenek]
- *   kok ve calistir yalnız testler içindir.
+ * @param {{ kok?: string, calistir?: (args: string[]) => { status: number|null, stdout?: string, stderr?: string }, git?: (args: string[]) => string }} [secenek]
+ *   kok, calistir ve git yalnız testler içindir.
  * @returns {string|null}
  */
 function kartDurumuTazele(k, secenek = {}) {
@@ -89,26 +166,54 @@ function kartDurumuTazele(k, secenek = {}) {
     } catch {
       return null // bu ağaçta bekleyen menü listesi yok ya da dosya okunamıyor: tazelenecek bir şey yok
     }
-    const kart = dosya && Array.isArray(dosya.kartlar) ? dosya.kartlar.find((x) => x && x.id === k.kartKimligi) : null
+    const kart = kartBul(dosya, k.kartKimligi)
     if (!kart) return null
     const betik = path.join(kok, 'scripts', 'board', 'kart-durum.cjs')
     const calistir =
       secenek.calistir ||
       ((args) => spawnSync(process.execPath, [betik, ...args], { cwd: kok, encoding: 'utf8', timeout: 20000, windowsHide: true }))
-    const r = calistir(['--yaz', '--degisirse'])
-    const cikti = `${r.stdout || ''}${r.stderr || ''}`.trim().split('\n')[0] || ''
-    if (r.status === 0) {
-      if (/değişmedi/.test(cikti)) return null
+    const cikis = (r) => `${r.stdout || ''}${r.stderr || ''}`.trim().split('\n')[0] || ''
+    const kodMetni = (r) => (r.status === null || r.status === undefined ? 'yok/zaman aşımı' : r.status)
+
+    const agac = agacDurumu(kok, secenek.git)
+    if (agac.tur === 'worktree' && agac.temiz === true) {
+      const r = calistir(['--yaz', '--degisirse'])
+      const ilk = cikis(r)
+      if (r.status === 0) {
+        if (/değişmedi/.test(ilk)) return null
+        return (
+          `KART DURUMU (ALT-326): ${kart.urn} bekleyen menü listesinde ve durumu değişti; apps/site/e2e/kart-durum.json yeniden üretildi ` +
+          `(${ilk}). COMMIT + PR GEREKLİ (bu kanca commit/push yapmaz): dosyayı bir ALTYAPI/ÜRÜN worktree'sinde commit'le; kart Done ise ` +
+          `sayfa yayındaysa adresleri apps/site/e2e/bekleyen-menu.ts'ten de çıkar. Kontrol: node scripts/board/kart-durum.cjs --dogrula`
+        )
+      }
       return (
-        `KART DURUMU (ALT-326): ${kart.urn} bekleyen menü listesinde ve durumu değişti; apps/site/e2e/kart-durum.json yeniden üretildi ` +
-        `(${cikti}). COMMIT + PR GEREKLİ (bu kanca commit/push yapmaz): dosyayı bir ALTYAPI/ÜRÜN worktree'sinde commit'le; kart Done ise ` +
-        `sayfa yayındaysa adresleri apps/site/e2e/bekleyen-menu.ts'ten de çıkar. Kontrol: node scripts/board/kart-durum.cjs --dogrula`
+        `KART DURUMU UYARI (ALT-326): ${kart.urn} bekleyen menü listesinde ama kart-durum.json yeniden ÜRETİLEMEDİ ` +
+        `(çıkış ${kodMetni(r)}${ilk ? `: ${ilk.slice(0, 160)}` : ''}). ` +
+        'Elle: node scripts/board/kart-durum.cjs --yaz; yoksa 3 gün sonra canlı menü testi kırmızıya döner.'
+      )
+    }
+
+    // YAZMA: ana depo, kirli dosya ya da belirsiz ağaç. Salt okuma doğrulamasıyla bayatlık ölçülür; yalnız bayatsa tek satır basılır.
+    const neden =
+      agac.tur === 'ana'
+        ? 'bu ağaç ana depo (ana ağaca kancayla dosya yazılmaz; kirlenirse her pencerenin açılışı ve merge ritüeli etkilenir)'
+        : agac.tur === 'worktree'
+          ? "bu worktree'de kart-durum.json'da commit'lenmemiş değişiklik var (üzerine yazılmadı)"
+          : 'ağaç türü belirlenemedi (git okunamadı; yazılmadı, fail-closed)'
+    const r = calistir(['--dogrula'])
+    const ilk = cikis(r)
+    if (r.status === 0) return null // dosya panoyla aynı: söylenecek bir şey yok
+    if (r.status === 1) {
+      return (
+        `KART DURUMU (ALT-326): ${kart.urn} bekleyen menü listesinde ve kart-durum.json bayat: ${neden}. ` +
+        `ALTYAPI worktree'sinde node scripts/board/kart-durum.cjs --yaz, commit + PR (3 günde canlı menü testi kırmızıya döner).` +
+        (ilk ? ` [${ilk.slice(0, 140)}]` : '')
       )
     }
     return (
-      `KART DURUMU UYARI (ALT-326): ${kart.urn} bekleyen menü listesinde ama kart-durum.json yeniden ÜRETİLEMEDİ ` +
-      `(çıkış ${r.status === null || r.status === undefined ? 'yok/zaman aşımı' : r.status}${cikti ? `: ${cikti.slice(0, 160)}` : ''}). ` +
-      'Elle: node scripts/board/kart-durum.cjs --yaz; yoksa 3 gün sonra canlı menü testi kırmızıya döner.'
+      `KART DURUMU UYARI (ALT-326): ${kart.urn} bekleyen menü listesinde; ${neden}; bayatlık ölçülemedi ` +
+      `(çıkış ${kodMetni(r)}${ilk ? `: ${ilk.slice(0, 160)}` : ''}). ALTYAPI worktree'sinde node scripts/board/kart-durum.cjs --dogrula.`
     )
   } catch {
     return null
@@ -135,7 +240,8 @@ function main() {
     /* tetiklenemedi: onarım bir sonraki taramada yapılır, çağrı bozulmaz */
   }
   // ALT-326: bekleyen menü kartı Done'a geçtiyse kart-durum.json'u tazele ve tek satır bildir (fail-open).
-  if (process.env.VENTHUB_KART_DURUM_KAPAT !== '1') {
+  // Yalnız Done'a GEÇİŞTE (hedef sütun/aşama alanı): başlıkta/açıklamada "done" geçen ilgisiz çağrı hiçbir şey yapmaz.
+  if (process.env.VENTHUB_KART_DURUM_KAPAT !== '1' && k.doneGecisi === true) {
     const satir = kartDurumuTazele(k)
     if (satir) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: satir } }) + '\n')
   }
@@ -151,4 +257,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { onarimGerekli, cagriBasarisizMi, kartDurumuTazele, IZLENEN, TETIK }
+module.exports = { onarimGerekli, cagriBasarisizMi, kartDurumuTazele, agacDurumu, kartBul, gitOku, IZLENEN, TETIK }
