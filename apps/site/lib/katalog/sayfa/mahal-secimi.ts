@@ -39,8 +39,9 @@ function depoYaz(kod: string): void {
 }
 
 /**
- * Sekme ve çipin gerçek bağlantısı (JS yokken ya da yeni sekmede açılırken de çalışır): `?mekan=<kod>`; Genel için boş sorgu (`?`). Göreli adrestir,
- * bulunulan sayfanın yoluna uygulanır (dil öneki elle yazılmaz).
+ * Sekme ve çipin gerçek bağlantısı: `?mekan=<kod>`; Genel için boş sorgu (`?`). Göreli adrestir, bulunulan sayfanın yoluna uygulanır (dil öneki elle
+ * yazılmaz). Bağlantı yeni sekmede açılır, kopyalanır ve paylaşılır; `?mekan=` sayfa tarayıcıda yüklenince okunur (yukarıdaki öncelik). JS YOKKEN bağlantı bir
+ * şey seçtirmez: sunucu çıktısı her zaman Genel'dir (sayfa statik, `?mekan=` sunucuda okunmaz), tıklama aynı Genel sayfayı getirir.
  */
 export function mahalAdresi(kod: string): string {
   return kod === '' ? '?' : `?${new URLSearchParams({ [PARAMETRE]: kod }).toString()}`

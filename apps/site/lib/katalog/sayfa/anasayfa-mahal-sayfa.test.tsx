@@ -201,7 +201,7 @@ describe('Genel (varsayılan): bugünkü düzen + kapak', () => {
     expect([...document.querySelectorAll('[data-serit]')].map((s) => s.id)).toEqual(['as-g-ticari-fan', 'as-g-konut', 'as-g-igk'])
   })
 
-  it('sekmeler ve çipler GERÇEK bağlantıdır (JS yokken de çalışır): Genel "?", bina ve mekân "?mekan=<kod>"', async () => {
+  it('sekmeler ve çipler GERÇEK bağlantıdır (yeni sekmede açılır, paylaşılır; JS yokken sunucu çıktısı yine Genel): Genel "?", bina ve mekân "?mekan=<kod>"', async () => {
     render(await AnaSayfa(ozellik('tr')))
     expect([...document.querySelectorAll('nav[aria-label="Mekân"] a')].map((a) => a.getAttribute('href'))).toEqual(['?', '?mekan=konut', '?mekan=ofis-ticari'])
     expect([...cipGrubu('Sık aranan:').querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['?mekan=banyo-tuvalet', '?mekan=mutfak'])

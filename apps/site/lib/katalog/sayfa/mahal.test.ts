@@ -17,8 +17,6 @@ import { mahalAileKimlikleri, mahalSecimleri, type MahalDunyasi } from './mahal'
  * ayrı ayrı sınanır. Girdiler DEĞİŞMEZ (JSON kıyası).
  */
 
-const ORTAK = { tenant_id: 'k', durum: 'yayinda' }
-
 function aile(kod: string, kategori: string, o: Partial<KatalogAile> = {}): KatalogAile {
   return {
     id: `a-${kod}`, marka_id: null, kategori_id: `k-${kategori}`, ust_aile_id: null, kod, seri_kodu: null, ad_tr: `Seri ${kod}`, ad_en: `Series ${kod}`,
