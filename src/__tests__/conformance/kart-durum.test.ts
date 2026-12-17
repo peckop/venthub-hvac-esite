@@ -429,7 +429,7 @@ describe('INV-KART-DURUM-2 · kanca eki: Done geçişinde kart-durum.json YALNIZ
   interface Kanca {
     kartDurumuTazele: (k: { kartKimligi?: string }, secenek?: { kok?: string; calistir?: Calistir; git?: (args: string[]) => string }) => string | null
     onarimGerekli: (girdi: unknown) => { gerekli: boolean; doneGecisi?: boolean; kartKimligi?: string; sebep: string }
-    agacDurumu: (kok: string, git?: (args: string[]) => string) => { tur: 'ana' | 'worktree' | 'bilinmiyor'; temiz: boolean | null }
+    agacDurumu: (kok: string, git?: (args: string[]) => string) => { tur: 'ana' | 'worktree' | 'bilinmiyor'; temiz: boolean | null; dal: string | null }
     gitOku: (kok: string, args: string[]) => string
   }
   const kanca = require_(KANCA) as Kanca
@@ -451,7 +451,7 @@ describe('INV-KART-DURUM-2 · kanca eki: Done geçişinde kart-durum.json YALNIZ
   const DONE_A = (o: Partial<Kart> = {}) => A({ columnId: 'done', status: 'completed', completedAt: '2026-12-16T09:00:00.000Z', ...o })
 
   /** Gerçek betiğin kopyasını geçici ağaca kurar; `tur`a göre ana depo, bağlı worktree ya da git'siz klasör olur. Dosya commit'li ve temiz başlar. */
-  function agacKur(tur: Tur = 'worktree', jsonUret = true, kartlar: Kart[] = [A(), B(), ILGISIZ]): void {
+  function agacKur(tur: Tur = 'worktree', jsonUret = true, kartlar: Kart[] = [A(), B(), ILGISIZ], dal?: string): void {
     panoKur(kartlar)
     n += 1
     ana = fs.mkdtempSync(path.join(klasor, 'agac-'))
@@ -473,7 +473,7 @@ describe('INV-KART-DURUM-2 · kanca eki: Done geçişinde kart-durum.json YALNIZ
       return
     }
     kok = path.join(klasor, `wt-${n}`)
-    git(ana, 'worktree', 'add', '-q', '-b', `wt-${n}`, kok)
+    git(ana, 'worktree', 'add', '-q', '-b', dal ?? `altyapi/wt-${n}`, kok)
   }
   function betigiKos(dizin: string, ...args: string[]): void {
     const r = spawnSync(process.execPath, [path.join(dizin, 'scripts', 'board', 'kart-durum.cjs'), '--db', db, ...args], { encoding: 'utf8', timeout: 20000 })
@@ -491,6 +491,32 @@ describe('INV-KART-DURUM-2 · kanca eki: Done geçişinde kart-durum.json YALNIZ
     }
   }
   const tazele = (kartKimligi: string): string | null => panoEnvIle(() => kanca.kartDurumuTazele({ kartKimligi }, { kok }))
+
+  /**
+   * Kancayı GERÇEK süreç olarak koşar (stdin → stdout, Y3): kopyası ağacın `.claude/hooks` dizinindedir ve kök o ağaçtır. `kopuk-baslat.cjs`
+   * ile `kanca-sayac.cjs` ağaçta YOK: onarım süreci başlatılmaz, sayaç yazılmaz (kanca ikisini de try/catch ile atlar); yalnız Done eki ölçülür.
+   */
+  function kancayiKos(girdi: unknown, env: Record<string, string> = {}): { kod: number | null; cikti: string; hata: string } {
+    const hedef = path.join(kok, '.claude', 'hooks', 'kanban-tutarlilik-onarimi.cjs')
+    fs.mkdirSync(path.dirname(hedef), { recursive: true })
+    fs.copyFileSync(KANCA, hedef)
+    const ortam: NodeJS.ProcessEnv = { ...process.env, VENTHUB_KANBAN_DB: db, ...env }
+    for (const vana of ['VENTHUB_KART_DURUM_KAPAT', 'VENTHUB_KANBAN_ONARIM_KAPALI']) if (!(vana in env)) delete ortam[vana]
+    const r = spawnSync(process.execPath, [hedef], {
+      input: typeof girdi === 'string' ? girdi : JSON.stringify(girdi),
+      encoding: 'utf8',
+      timeout: 30000,
+      env: ortam,
+      windowsHide: true,
+    })
+    return { kod: r.status, cikti: String(r.stdout ?? ''), hata: String(r.stderr ?? '') }
+  }
+  const KANBAN_ARACI = 'mcp__wrongstack-kanban__kanban_manage'
+  const doneCagrisi = (o: Record<string, unknown> = {}) => ({
+    tool_name: KANBAN_ARACI,
+    tool_input: { action: 'move_task', taskId: 'kart-a', columnId: 'done', ...o },
+    tool_response: { ok: true },
+  })
 
   it('UÇTAN UCA (bağlı worktree + dosya temiz): listedeki kart Done olunca dosya YAZILIR, ana depo temiz kalır; satır "COMMIT + PR GEREKLİ" der; sonraki çağrı sessiz', () => {
     agacKur('worktree')
@@ -553,21 +579,143 @@ describe('INV-KART-DURUM-2 · kanca eki: Done geçişinde kart-durum.json YALNIZ
 
   it('agacDurumu: ana / bağlı worktree / git yok ayrımı, temizlik ve yol yazımı (sondaki ayırıcı, düz bölü) farkı sonucu değiştirmez', () => {
     agacKur('worktree')
-    expect(kanca.agacDurumu(kok)).toEqual({ tur: 'worktree', temiz: true })
-    expect(kanca.agacDurumu(kok + path.sep)).toEqual({ tur: 'worktree', temiz: true })
-    expect(kanca.agacDurumu(ana)).toEqual({ tur: 'ana', temiz: true })
-    expect(kanca.agacDurumu(ana.split(path.sep).join('/') + '/')).toEqual({ tur: 'ana', temiz: true })
+    const wtDal = git(kok, 'rev-parse', '--abbrev-ref', 'HEAD').trim()
+    expect(wtDal).toMatch(/^altyapi\/wt-\d+$/)
+    expect(kanca.agacDurumu(kok)).toEqual({ tur: 'worktree', temiz: true, dal: wtDal })
+    expect(kanca.agacDurumu(kok + path.sep)).toEqual({ tur: 'worktree', temiz: true, dal: wtDal })
+    expect(kanca.agacDurumu(ana)).toEqual({ tur: 'ana', temiz: true, dal: 'master' })
+    expect(kanca.agacDurumu(ana.split(path.sep).join('/') + '/')).toEqual({ tur: 'ana', temiz: true, dal: 'master' })
     fs.appendFileSync(path.join(kok, 'apps', 'site', 'e2e', 'kart-durum.json'), '\n', 'utf8')
-    expect(kanca.agacDurumu(kok)).toEqual({ tur: 'worktree', temiz: false })
+    expect(kanca.agacDurumu(kok)).toMatchObject({ tur: 'worktree', temiz: false })
     // izlenmeyen (untracked) dosya da kirlidir: yeni dosya yazmak da "temiz değil" sayılır
     agacKur('worktree', false)
     fs.writeFileSync(dosyaYolu(), '{}', 'utf8')
     expect(kanca.agacDurumu(kok).temiz).toBe(false)
     agacKur('gitYok')
-    expect(kanca.agacDurumu(kok)).toEqual({ tur: 'bilinmiyor', temiz: null })
+    expect(kanca.agacDurumu(kok)).toEqual({ tur: 'bilinmiyor', temiz: null, dal: null })
     // git çıktısı bozuksa da bilinmiyor
-    expect(kanca.agacDurumu(kok, () => '')).toEqual({ tur: 'bilinmiyor', temiz: null })
-    expect(kanca.agacDurumu(kok, () => { throw new Error('git yok') })).toEqual({ tur: 'bilinmiyor', temiz: null })
+    expect(kanca.agacDurumu(kok, () => '')).toEqual({ tur: 'bilinmiyor', temiz: null, dal: null })
+    expect(kanca.agacDurumu(kok, () => { throw new Error('git yok') })).toEqual({ tur: 'bilinmiyor', temiz: null, dal: null })
+  })
+
+  it('Y5 DAL KAPISI (gerçek git): yazma YALNIZ dalı `altyapi/` ile başlayan bağlı worktree\'de; başka dalda ya da ayrık HEAD\'de `--dogrula` ile bayatlık bildirilir ve dosyaya YAZILMAZ', () => {
+    agacKur('worktree', true, [A(), B(), ILGISIZ], 'urun/menu-x')
+    panoKur([DONE_A(), B(), ILGISIZ])
+    const once = sha(dosyaYolu())
+    expect(kanca.agacDurumu(kok)).toEqual({ tur: 'worktree', temiz: true, dal: 'urun/menu-x' })
+    const satir = tazele('kart-a')
+    expect(satir).toContain('kart-durum.json bayat')
+    expect(satir).toContain('urun/menu-x')
+    expect(satir).toContain('altyapi/')
+    expect(sha(dosyaYolu()), 'altyapi/ dışındaki dalda dosya YAZILDI').toBe(once)
+    expect(git(kok, 'status', '--porcelain').trim()).toBe('')
+    // ayrık HEAD: dal adı yok, yazılmaz
+    git(kok, 'checkout', '-q', '--detach')
+    expect(kanca.agacDurumu(kok)).toEqual({ tur: 'worktree', temiz: true, dal: 'HEAD' })
+    expect(tazele('kart-a')).toContain('kart-durum.json bayat')
+    expect(sha(dosyaYolu())).toBe(once)
+    // aynı ağaç altyapi/ dalına dönünce yazar (ölçüt gerçekten dal adıdır, başka bir koşul değil)
+    git(kok, 'checkout', '-q', '-b', 'altyapi/yeniden')
+    expect(tazele('kart-a')).toContain('yeniden üretildi')
+    expect(sha(dosyaYolu())).not.toBe(once)
+  })
+
+  it('Y5 dal ölçütü TAM ön ektir (`altyapi/`): benzer ad, büyük harf, boş ya da okunamayan dal yazdırmaz; ana depoda altyapi/ dalı da yazdırmaz (saf kol, sahte git)', () => {
+    agacKur('worktree')
+    const cagrilar: string[][] = []
+    const calistir: Calistir = (args) => {
+      cagrilar.push(args)
+      return { status: 0, stdout: 'KART-DURUM: yeniden üretildi — 2 kart' }
+    }
+    const sahteGit = (dal: string | null, secenek: { kirli?: boolean; ana?: boolean } = {}) => (args: string[]): string => {
+      if (args[0] === 'rev-parse' && args.includes('--git-common-dir')) return secenek.ana ? path.join(kok, '.git') : path.join(path.dirname(kok), 'baska-ana', '.git')
+      if (args[0] === 'status') return secenek.kirli ? ' M apps/site/e2e/kart-durum.json' : ''
+      if (args[0] === 'rev-parse' && args.includes('--abbrev-ref')) {
+        if (dal === null) throw new Error('dal okunamadi')
+        return `${dal}\n`
+      }
+      throw new Error(`beklenmeyen git: ${args.join(' ')}`)
+    }
+    const dene = (dal: string | null, secenek: { kirli?: boolean; ana?: boolean } = {}): string[][] => {
+      cagrilar.length = 0
+      kanca.kartDurumuTazele({ kartKimligi: 'kart-a' }, { kok, calistir, git: sahteGit(dal, secenek) })
+      return [...cagrilar]
+    }
+    for (const dal of ['altyapi/alt326-x', 'altyapi/a']) expect(dene(dal), dal).toEqual([['--yaz', '--degisirse']])
+    for (const dal of ['urun/menu', 'master', 'HEAD', 'altyapi-x', 'xaltyapi/y', 'Altyapi/x', 'ALTYAPI/x', 'altyapi', '', null]) {
+      expect(dene(dal), String(dal)).toEqual([['--dogrula']])
+    }
+    // altyapi/ dalı da olsa kirli dosya ve ana depo yazdırmaz (önceki kapılar durur)
+    expect(dene('altyapi/alt326-x', { kirli: true })).toEqual([['--dogrula']])
+    expect(dene('altyapi/alt326-x', { ana: true })).toEqual([['--dogrula']])
+  })
+
+  it('Y2 başlık yorumu çıktıyı dürüstçe söyler: "Çıktı vermez" iddiası YOK; Done geçişinde additionalContext bastığı ve dal kapısı yazılı', () => {
+    const kaynak = fs.readFileSync(KANCA, 'utf8')
+    const baslik = kaynak.slice(0, kaynak.indexOf('*/'))
+    expect(baslik).not.toMatch(/Çıktı vermez/)
+    expect(baslik).toMatch(/additionalContext/)
+    expect(baslik).toMatch(/altyapi\//)
+  })
+
+  it('Y3 UÇTAN UCA (gerçek süreç, stdin → stdout): ALTYAPI worktree\'sinde Done geçişi dosyayı yazar ve stdout\'a TEK satır PostToolUse additionalContext JSON basar; çıkış 0, stderr boş', () => {
+    agacKur('worktree')
+    panoKur([DONE_A(), B(), ILGISIZ])
+    const r = kancayiKos(doneCagrisi())
+    expect(r.kod).toBe(0)
+    expect(r.hata).toBe('')
+    expect(r.cikti.endsWith('\n')).toBe(true)
+    expect(r.cikti.trimEnd().split('\n')).toHaveLength(1)
+    const cikti = JSON.parse(r.cikti) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } }
+    expect(Object.keys(cikti)).toEqual(['hookSpecificOutput'])
+    expect(Object.keys(cikti.hookSpecificOutput).sort()).toEqual(['additionalContext', 'hookEventName'])
+    expect(cikti.hookSpecificOutput.hookEventName).toBe('PostToolUse')
+    expect(cikti.hookSpecificOutput.additionalContext).toContain('URN-202')
+    expect(cikti.hookSpecificOutput.additionalContext).toContain('COMMIT + PR GEREKLİ')
+    const d = JSON.parse(fs.readFileSync(dosyaYolu(), 'utf8')) as Dosya
+    expect(d.kartlar[0]).toMatchObject({ urn: 'URN-202', acik: false })
+    expect(git(ana, 'status', '--porcelain').trim(), 'ana depo kirlendi').toBe('')
+  })
+
+  it('Y3 uçtan uca, yazılmayan ağaçlar: ana depoda ve altyapi/ dışı dalda stdout "kart-durum.json bayat" der, dosya DEĞİŞMEZ', () => {
+    agacKur('ana')
+    panoKur([DONE_A(), B(), ILGISIZ])
+    const anaOnce = sha(dosyaYolu())
+    const anaCikti = kancayiKos(doneCagrisi())
+    expect(anaCikti.kod).toBe(0)
+    const anaBaglam = (JSON.parse(anaCikti.cikti) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext
+    expect(anaBaglam).toContain('kart-durum.json bayat')
+    expect(anaBaglam).toContain('ana depo')
+    expect(sha(dosyaYolu())).toBe(anaOnce)
+
+    agacKur('worktree', true, [A(), B(), ILGISIZ], 'urun/menu-x')
+    panoKur([DONE_A(), B(), ILGISIZ])
+    const wtOnce = sha(dosyaYolu())
+    const wt = kancayiKos(doneCagrisi())
+    expect(wt.kod).toBe(0)
+    expect((JSON.parse(wt.cikti) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext).toContain('altyapi/')
+    expect(sha(dosyaYolu())).toBe(wtOnce)
+  })
+
+  it('Y3 uçtan uca, SESSİZ kollar (stdout BOŞ, çıkış 0): Done olmayan çağrı, başarısız çağrı, başka araç, kart listede değil, bozuk/boş stdin, iki vana', () => {
+    agacKur('worktree')
+    panoKur([DONE_A(), B(), ILGISIZ])
+    const once = sha(dosyaYolu())
+    const sessiz = (r: { kod: number | null; cikti: string }, ad: string) => {
+      expect(r.kod, ad).toBe(0)
+      expect(r.cikti, ad).toBe('')
+      expect(sha(dosyaYolu()), `${ad}: dosya değişti`).toBe(once)
+    }
+    sessiz(kancayiKos(doneCagrisi({ columnId: 'review' })), 'Done olmayan geçiş')
+    sessiz(kancayiKos({ ...doneCagrisi(), tool_response: { ok: false } }), 'başarısız çağrı')
+    sessiz(kancayiKos({ ...doneCagrisi(), tool_name: 'Bash' }), 'başka araç')
+    sessiz(kancayiKos(doneCagrisi({ taskId: 'kart-yok' })), 'kart listede değil')
+    sessiz(kancayiKos('{ bozuk'), 'bozuk stdin')
+    sessiz(kancayiKos(''), 'boş stdin')
+    sessiz(kancayiKos(doneCagrisi(), { VENTHUB_KART_DURUM_KAPAT: '1' }), 'ek vanası')
+    sessiz(kancayiKos(doneCagrisi(), { VENTHUB_KANBAN_ONARIM_KAPALI: '1' }), 'kanca vanası')
+    // vanalar kapalıyken aynı çağrı yazar (sessizlik vanadan, çağrıdan değil)
+    expect(kancayiKos(doneCagrisi()).cikti).toContain('additionalContext')
   })
 
   it('listede OLMAYAN kart ya da kimliksiz çağrı: sessiz, betik ÇAĞRILMAZ', () => {

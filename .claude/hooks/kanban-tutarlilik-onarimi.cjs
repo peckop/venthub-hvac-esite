@@ -6,7 +6,8 @@
  * NE YAPAR: bir kart Done'a gittiğinde ya da `karar-verildi` etiketi aldığında, o KARTI düzeltmek için
  * `scripts/board/kanban-tutarlilik.cjs --onar --kart <id> --pano <pano>` betiğini KOPARILMIŞ süreç olarak başlatır
  * (hafta-NN etiketi eksikse ekler; `karar-verildi` Backlog kartını To Do'ya taşır). Kural ve SINIR betiktedir; bu kanca
- * yalnız tetikler. Çıktı vermez, hiçbir zaman engellemez (exit 0), hata açılışı/aracı bozmaz.
+ * yalnız tetikler. Onarımın kendisi çıktı vermez; yalnız ALT-326 eki (aşağıda) Done geçişinde stdout'a PostToolUse `additionalContext`
+ * JSON'u (TEK satır) basabilir. Hiçbir zaman engellemez (exit 0), hata açılışı/aracı bozmaz.
  *
  * ÖZYİNELEME YOK: betik Kanban'a doğrudan MCP sunucusuyla yazar (Claude aracı değil), yani bu kanca onun yazımlarında
  * tetiklenmez.
@@ -16,18 +17,21 @@
  * ALT-326 EKİ — KART DURUMU TAZELEME: kart BAŞKA bir sütundan Done'a GEÇTİ (hedef sütun/aşama alanı `done`; başlıkta ya da açıklamada
  * "done" sözcüğü geçmesi sayılmaz) ve kart `apps/site/e2e/kart-durum.json`'daki bekleyen menü listesindeyse ek devreye girer. Kart
  * kimliği tam ya da TEK eşleşen önek olabilir (done-kanit-kapisi.cjs ile aynı kural).
- *   - YAZAR (`scripts/board/kart-durum.cjs --yaz --degisirse`, bağlama TEK satır: "yeniden üretildi; commit + PR gerekli") YALNIZ iki
+ *   - YAZAR (`scripts/board/kart-durum.cjs --yaz --degisirse`, bağlama TEK satır: "yeniden üretildi; commit + PR gerekli") YALNIZ üç
  *     koşul birlikte sağlanırsa: bu kancanın çalıştığı ağaç ANA DEPO DEĞİL (git-common-dir'den türeyen ana yol ≠ proje dizini: bağlı
- *     worktree) VE dosyada commit'lenmemiş değişiklik yok (git status temiz). Ana ağaca kancayla dosya yazılmaz: ana ağaç kirlenirse
- *     her pencerenin açılışı, tazeleme ve merge ritüeli etkilenir.
+ *     worktree), dosyada commit'lenmemiş değişiklik yok (git status temiz) VE worktree'nin dalı `altyapi/` ile başlıyor (dosyanın
+ *     sahibi ALTYAPI'dır; başka şeridin dalında yapılan yazma o şeridin PR'ına ilgisiz dosya sokardı). Ana ağaca kancayla dosya
+ *     yazılmaz: ana ağaç kirlenirse her pencerenin açılışı, tazeleme ve merge ritüeli etkilenir.
  *   - YAZMAZ ve `--dogrula` (salt okuma) ile bayatlığı ölçer: dosya panoyla aynıysa sessiz; farklıysa TEK satır "kart-durum.json bayat:
- *     ALTYAPI worktree'sinde node scripts/board/kart-durum.cjs --yaz". Ağaç türü belirlenemezse (git okunamadı) de yazmaz (fail-closed).
+ *     ALTYAPI worktree'sinde node scripts/board/kart-durum.cjs --yaz" (ağaç ana depoysa, dal `altyapi/` değilse ya da dosya kirliyse
+ *     nedeni de söyler). Ağaç türü ya da dal belirlenemezse (git okunamadı, ayrık HEAD) de yazmaz (fail-closed).
  * Neden burada: tazelik kimseye kalmasın (3 gün sonra canlı menü testi kırmızı olur); bu kanca zaten her Done geçişini görür, yeni kanca
  * kaydı gerekmedi (settings.json DEĞİŞMEDİ). Hiçbir zaman engellemez (fail-open: ölçülemezse yalnız uyarı satırı). `--degisirse`: içerik
  * (hash) aynıysa dosyaya dokunulmaz. Vana: `VENTHUB_KART_DURUM_KAPAT=1` yalnız bu eki susturur.
  *
- * GIT KULLANIMI (ek yalnız ağaç türünü ve dosya temizliğini ölçmek için okur): `git rev-parse --path-format=absolute --git-common-dir`
- * ve `git status --porcelain -- <dosya>`; başka git alt komutu çalıştırılmaz (IZINLI_GIT, kodda zorlanır). Commit, push, add, checkout
+ * GIT KULLANIMI (ek yalnız ağaç türünü, dalı ve dosya temizliğini ölçmek için okur): `git rev-parse --path-format=absolute --git-common-dir`,
+ * `git rev-parse --abbrev-ref HEAD` ve `git status --porcelain -- <dosya>`; başka git alt komutu çalıştırılmaz (IZINLI_GIT, kodda
+ * zorlanır). Commit, push, add, checkout
  * YOK: commit ve PR ALTYAPI worktree'sinde elle yapılır.
  */
 const path = require('node:path')
@@ -97,6 +101,8 @@ function doneHedefiMi(ti) {
 /** Yalnız OKUMA git alt komutları (K4): kancanın git ile yapabileceği tek şey ağaç türünü ve dosya temizliğini ölçmektir. */
 const IZINLI_GIT = new Set(['rev-parse', 'status'])
 const KART_DURUM_DOSYASI = 'apps/site/e2e/kart-durum.json'
+/** Kancanın dosyaya YAZABİLECEĞİ dal ön eki (Y5): dosyanın sahibi ALTYAPI'dır. TAM ön ek; benzer ad (`altyapi-x`) ya da büyük harf eşleşmez. */
+const YAZMA_DAL_ONEKI = 'altyapi/'
 
 /** `git -C <kök> <okuma komutu>`: izinli alt komut dışı reddedilir; başarısız çıkış ve zaman aşımı fırlatır. */
 function gitOku(kok, args) {
@@ -115,23 +121,34 @@ function yolAnahtari(yol) {
 }
 
 /**
- * Kancanın çalıştığı ağaç: ANA DEPO mu, bağlı WORKTREE mi, belirlenemiyor mu; kart-durum.json'da commit'lenmemiş değişiklik var mı. Asla fırlatmaz.
+ * Kancanın çalıştığı ağaç: ANA DEPO mu, bağlı WORKTREE mi, belirlenemiyor mu; kart-durum.json'da commit'lenmemiş değişiklik var mı; hangi daldayız. Asla fırlatmaz.
  * Ana yol `git rev-parse --git-common-dir`'in üst dizinidir (ana depoda `<kök>/.git`, bağlı worktree'de `<ana>/.git`); proje dizinine eşitse ana depodur.
  * `temiz`: `git status --porcelain -- <dosya>` boş (izlenmeyen dosya da kirlidir); ağaç türü bilinmiyorsa null.
+ * `dal`: `git rev-parse --abbrev-ref HEAD` (ayrık HEAD'de "HEAD"); okunamazsa (commit'siz depo, git hatası) ya da boşsa null: dal bilinmiyorsa yazılmaz.
  * @param {string} kok
  * @param {(args: string[]) => string} [git]  yalnız testler: varsayılan gitOku(kok, ·)
- * @returns {{ tur: 'ana'|'worktree'|'bilinmiyor', temiz: boolean|null }}
+ * @returns {{ tur: 'ana'|'worktree'|'bilinmiyor', temiz: boolean|null, dal: string|null }}
  */
 function agacDurumu(kok, git) {
   const calistir = git || ((args) => gitOku(kok, args))
   try {
     const ortak = String(calistir(['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim()
-    if (ortak === '') return { tur: 'bilinmiyor', temiz: null }
+    if (ortak === '') return { tur: 'bilinmiyor', temiz: null, dal: null }
     const tur = yolAnahtari(path.dirname(ortak)) === yolAnahtari(kok) ? 'ana' : 'worktree'
     const durum = String(calistir(['status', '--porcelain', '--', KART_DURUM_DOSYASI]))
-    return { tur, temiz: durum.trim() === '' }
+    return { tur, temiz: durum.trim() === '', dal: dalOku(calistir) }
   } catch {
-    return { tur: 'bilinmiyor', temiz: null }
+    return { tur: 'bilinmiyor', temiz: null, dal: null }
+  }
+}
+
+/** Geçerli dal adı; okunamazsa ya da boşsa null (fırlatmaz: dal bilinmiyorsa kanca yazmaz, fail-closed). */
+function dalOku(calistir) {
+  try {
+    const ad = String(calistir(['rev-parse', '--abbrev-ref', 'HEAD'])).trim()
+    return ad === '' ? null : ad
+  } catch {
+    return null
   }
 }
 
@@ -176,7 +193,8 @@ function kartDurumuTazele(k, secenek = {}) {
     const kodMetni = (r) => (r.status === null || r.status === undefined ? 'yok/zaman aşımı' : r.status)
 
     const agac = agacDurumu(kok, secenek.git)
-    if (agac.tur === 'worktree' && agac.temiz === true) {
+    const altyapiDali = typeof agac.dal === 'string' && agac.dal.startsWith(YAZMA_DAL_ONEKI)
+    if (agac.tur === 'worktree' && agac.temiz === true && altyapiDali) {
       const r = calistir(['--yaz', '--degisirse'])
       const ilk = cikis(r)
       if (r.status === 0) {
@@ -199,7 +217,9 @@ function kartDurumuTazele(k, secenek = {}) {
       agac.tur === 'ana'
         ? 'bu ağaç ana depo (ana ağaca kancayla dosya yazılmaz; kirlenirse her pencerenin açılışı ve merge ritüeli etkilenir)'
         : agac.tur === 'worktree'
-          ? "bu worktree'de kart-durum.json'da commit'lenmemiş değişiklik var (üzerine yazılmadı)"
+          ? agac.temiz !== true
+            ? "bu worktree'de kart-durum.json'da commit'lenmemiş değişiklik var (üzerine yazılmadı)"
+            : `bu worktree'nin dalı ${agac.dal ? `"${agac.dal}"` : 'okunamadı'}: yalnız "${YAZMA_DAL_ONEKI}" ile başlayan dalda yazılır (dosyanın sahibi ALTYAPI'dır)`
           : 'ağaç türü belirlenemedi (git okunamadı; yazılmadı, fail-closed)'
     const r = calistir(['--dogrula'])
     const ilk = cikis(r)
