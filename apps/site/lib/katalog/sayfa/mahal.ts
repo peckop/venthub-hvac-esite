@@ -26,6 +26,9 @@ import { dilAdi } from './icerik'
  *  - Şerit (AnaSayfa.dc.html:175 `seritSec`, `seritUrunleri`): fotoğraflı seri/model önce, her seriden sırayla bir model, en çok 10 kart; en az 2 kart
  *    (`L.length >= 2`). Aynı model bir mahalin iki şeridinde tekrarlanmaz (`kul`). Bu yüzden aynı bölüm farklı mahalde farklı kart sırası gösterebilir.
  *  - Sıra: `uygulama_mahal_parca.sira`.
+ *  - PORT EDİLMEDİ, kaynak yok: prototipin `kul` tohumu `bant` (AnaSayfa.dc.html:173: öne çıkan en çok 10 serinin ilk fotoğraflı modeli, her şeritten dışlanır). Öne çıkan
+ *    seçimin (`R.one`, kiracının sabitledikleri) DB karşılığı yoktur: `vitrin_ayari` yalnız garanti_yil ve stok_gosterimi taşır, `uygulama_bolumu.ana_sayfa` bölüm bayrağıdır.
+ *    Karşılığı gelirse `kullanilanModel` o modellerle tohumlanır (`mahalSecimleri`).
  *
  * VERİ AÇIĞI (16 Aralık canlı ölçüm, KATALOG #3072 doldurur): prototipte `icerik` çıplak kategori kodları (`smoke-exhaust-fans`, `merkezi-egzoz`, `axial-industrial-fans`...)
  * ve `cikar` ("duct-fans:vortice-radon-range-circular") paket dönüşümünde (`katalog-m2-paket-kurallar.mjs`) `kural_tur`a ve `haric` kaleme YAZILMADI: kuralı
