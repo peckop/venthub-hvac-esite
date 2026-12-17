@@ -22,6 +22,12 @@ const sahte = vi.hoisted(() => ({
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
   kategoriModelSayilariYukle: vi.fn(),
+  mahalListesiYukle: vi.fn(),
+  mahalParcalariYukle: vi.fn(),
+  uygulamaBolumleriYukle: vi.fn(),
+  bolumKalemleriYukle: vi.fn(),
+  aileUygulamaEtiketleriYukle: vi.fn(),
+  yayindakiSerilerYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   fotografliModellerYukle: vi.fn(),
@@ -118,6 +124,15 @@ function varsayilanYukleyiciler() {
     { id: `g-${modelId}`, model_id: modelId, yol: `https://medya.venthub.com.tr/${modelId}.webp`, foto_turu: 'model', sira: 1, alt_tr: null, alt_en: null },
   ])
   sahte.markaListesiYukle.mockResolvedValue(MARKALAR)
+  // Kimlik bandı sayıları ve mahal tabloları: bu dosyanın fikstürü mahalsizdir (mahal seçimi: anasayfa-mahal-sayfa.test.tsx).
+  sahte.kategoriModelSayilariYukle.mockResolvedValue([])
+  sahte.mahalListesiYukle.mockResolvedValue([])
+  sahte.mahalParcalariYukle.mockResolvedValue([])
+  sahte.uygulamaBolumleriYukle.mockResolvedValue([])
+  sahte.bolumKalemleriYukle.mockResolvedValue([])
+  sahte.uygulamaAlanlariYukle.mockResolvedValue([])
+  sahte.aileUygulamaEtiketleriYukle.mockResolvedValue([])
+  sahte.yayindakiSerilerYukle.mockResolvedValue([])
   // Galeri sahtesi her modele model fotoğrafı verir; toplu liste de aynı gerçeği söyler (tüm modeller fotoğraflı).
   sahte.fotografliModellerYukle.mockResolvedValue(Object.values(MODELLER).flat().map((m) => (m as { id: string }).id))
 }
