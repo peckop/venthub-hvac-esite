@@ -1315,7 +1315,10 @@ export type Database = {
           created_at: string
           durum: string
           govde: Json | null
+          guncelleme_tarihi: string | null
           id: string
+          kart_ozeti_en: string | null
+          kart_ozeti_tr: string | null
           kaynak: string | null
           kaynaklar: string[]
           kod: string
@@ -1326,6 +1329,7 @@ export type Database = {
           slug_en: string | null
           slug_tr: string
           sss: Json | null
+          tarih_gizli: boolean
           tenant_id: string
           tur: string
           updated_at: string
@@ -1339,7 +1343,10 @@ export type Database = {
           created_at?: string
           durum?: string
           govde?: Json | null
+          guncelleme_tarihi?: string | null
           id?: string
+          kart_ozeti_en?: string | null
+          kart_ozeti_tr?: string | null
           kaynak?: string | null
           kaynaklar?: string[]
           kod: string
@@ -1350,6 +1357,7 @@ export type Database = {
           slug_en?: string | null
           slug_tr: string
           sss?: Json | null
+          tarih_gizli?: boolean
           tenant_id: string
           tur: string
           updated_at?: string
@@ -1362,7 +1370,10 @@ export type Database = {
           created_at?: string
           durum?: string
           govde?: Json | null
+          guncelleme_tarihi?: string | null
           id?: string
+          kart_ozeti_en?: string | null
+          kart_ozeti_tr?: string | null
           kaynak?: string | null
           kaynaklar?: string[]
           kod?: string
@@ -1373,6 +1384,7 @@ export type Database = {
           slug_en?: string | null
           slug_tr?: string
           sss?: Json | null
+          tarih_gizli?: boolean
           tenant_id?: string
           tur?: string
           updated_at?: string
