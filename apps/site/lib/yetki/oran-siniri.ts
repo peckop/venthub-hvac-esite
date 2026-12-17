@@ -22,7 +22,9 @@ import { gunluk } from '@/lib/tazeleme/gunluk'
  * heap farkı): azami 30 iken 9,6 MB, azami 200 iken 20,5 MB; azami 1000 iken 116,5 MB çıktığı için üst sınır 200'dür
  * (uygulama bellek sınırı 512 MB, yeni-site-standard.md Y20). Daha büyük azami gereken uç sayaç tabanlı ayrı bir karar ister.
  *
- * Saat: `simdi` enjekte edilebilir (testte sahte saat). Varsayılan `performance.now()` MONOTONDUR: duvar saati geri alınırsa
+ * Saat: depo kurulurken verilir (`oranDeposuKur(tavan, saat)`, testte sahte saat); `oranSiniri` çağrı başına saat ALMAZ.
+ * Bütün uçlar tek süpürme saatini (`sonSupurme`) paylaşır: bir çağrı kendi saatini (ör. `Date.now`) geçebilseydi süpürme o
+ * saate göre koşar, başka ucun canlı sayaçlarını silerdi. Varsayılan `performance.now()` MONOTONDUR: duvar saati geri alınırsa
  * (NTP) damgalar gelecekte kalıp anahtarları pencereden uzun kilitlerdi. Aynı `uc` için `pencereMs` ve `azami` sabit olmalıdır.
  *
  * İSTEMCİ ANAHTARI: yalnız `x-real-ip`. ÖLÇÜLMEDİ: kapsayıcının önündeki Traefik'in `x-real-ip` başlığını koyduğu ve
@@ -38,33 +40,53 @@ import { gunluk } from '@/lib/tazeleme/gunluk'
  * (::ffff:a.b.c.d) IPv4 gibi sayılır. Sınır: /64'ten büyük blok sahibi (ör. /48) çok sayıda /64 kullanabilir.
  *
  * TAVAN UÇ BAŞINADIR; SINIRDAKİ GİRDİ ATILMAZ: her uç kendi `tavan` anahtarını taşır, bir ucun anahtarları başka bir ucun
- * yerini dolduramaz. Uç doluyken yeni bir anahtar gelirse o anda sınırı AŞMAMIŞ (pencerede `azami`dan az isteği olan, süresi
- * dolmuş dahil) EN ESKİ girdi atılır ve yeni anahtar kendi kovasını alır. Sınıra ulaşmış girdi atılmaz: atılsaydı saldırgan
- * tavanı yeni anahtarlarla doldurup sınırı aşmış bir istemcinin sayacını sıfırlatırdı. Atılan girdi sınırın altındadır, yani
- * ona ek hak vermek sınırı bozmaz. Yalnız uçtaki BÜTÜN girdiler sınırdaysa bilinmeyen anahtar uç başına TEK ortak taşma
+ * yerini dolduramaz. Uç doluyken yeni bir anahtar gelirse önce SÜRESİ DOLMUŞ (son damgası pencereden çıkmış, henüz
+ * süpürülmemiş; hiç hak tüketmiyor) en eski girdi aranır; o yoksa o anda sınırı AŞMAMIŞ (pencerede `azami`dan az isteği
+ * olan) en eski girdi atılır ve yeni anahtar kendi kovasını alır. Sınıra ulaşmış girdi atılmaz: atılsaydı saldırgan tavanı
+ * yeni anahtarlarla doldurup sınırı aşmış bir istemcinin sayacını sıfırlatırdı. Sınır-altı bir girdinin atılması bedelsiz
+ * değildir: sayacı sıfırlanır, bu yüzden TAHLİYE EDİLEN ANAHTAR BİR PENCERE İÇİNDE EN ÇOK 2·azami−1 İSTEK ALABİLİR (tahliyeden
+ * önce en çok azami−1, sonra taze azami). Süresi dolmuşu önce seçmek bu payı gereksiz yere vermemek içindir (atılan girdi
+ * pencerede zaten hak tüketmiyordu). Yalnız uçtaki BÜTÜN girdiler sınırdaysa bilinmeyen anahtar uç başına TEK ortak taşma
  * kovasına gider; kova tek bir istemci gibi (aynı `azami`, aynı pencere) sayılır ve bu yola ilk düşüşte `gunluk('uyari')`
  * ile BİR uyarı yazılır (kova süresi dolup süpürülünce yeni dönemde yeniden); izleme bunu görür. Taşma kovası yalnız bir ucun
  * tavanı kabul edilmiş `azami` x `tavan` isteğiyle sınıra getirilirse devreye girer; ondan önce meşru yeni istemci hizmet
  * dışı kalmaz. (`console.warn` değil `gunluk`: yeni sitenin ESLint'i `no-console`'u error sayar, satır içi kapatma yasak.)
  * Süpürme (süresi dolmuşları kovaların hepsinden siler, boşalan uç kaydını düşürür) erişim anında, en çok
  * SUPURME_ARALIGI_MS'de bir tam tarama olarak koşar (zamanlayıcı yok; ölçüldü: 10.000 dolu anahtarda çağrı başına yaklaşık
- * 0,7 ile 4 ms, taramasız çağrı 0,01 ms). Atılacak girdiyi seçen tarama, hepsi sınırdaki bir ucta anahtar sayısı kadar
- * (en çok `tavan`) O(1) kontroldür; ona yol açmak için saldırganın `tavan` x `azami` kabul edilmiş isteği harcaması gerekir.
- * ÖLÇÜLDÜ (17 Aralık 2026, 10.000 anahtarlı dolu uçta yeni anahtar çağrısı): hepsi sınırdayken (taşma yolu) ortalama 0,26 ms,
- * sınırın altında girdi varken (tahliye yolu) 0,003 ms.
+ * 0,7 ile 4 ms, taramasız çağrı 0,01 ms). Atılacak girdiyi seçen tarama, süresi dolmuşu bulmak için dolu uçta anahtar sayısı
+ * kadar (en çok `tavan`) O(1) kontroldür: süresi dolmuş girdi yoksa her yeni anahtar çağrısı bütün girdileri dolaşır. Bu
+ * yola ulaşmak için uçta `tavan` farklı anahtar gerekir (ucuz değil), ama ulaşan istemci (ör. /64 blokları döndüren) çağrı
+ * başına bu taramayı ister; bedeli aşağıdaki ölçümdür, çağıran uç bunu isteğin kendi maliyetine ekleyerek düşünür.
+ * ÖLÇÜLDÜ (17 Aralık 2026, Node 24, 10.000 anahtarlı dolu uçta yeni anahtar çağrısı, 200 çağrı): hepsi sınırdayken (taşma
+ * yolu) ortalama 0,22 ms (p95 0,31 ms); sınırın altında girdi varken, süresi dolmuş yokken (tahliye yolu) azami 2 için
+ * ortalama 0,16 ms (p95 0,35 ms), azami 30 için 0,12 ms (p95 0,25 ms). Süresi dolmuşu aramadan önceki tahliye yolu 0,003 ms
+ * idi; 0,1 ile 0,2 ms'lik fark süresi dolmuş girdiyi öncelemenin bedelidir.
  *
  * Kiracı: imzada yok, uç tek kiracılıdır (vitrin kiracısı, `lib/tazeleme/kiraci.ts`). Çok kiracı açılırsa (kural 12, Faz 2
- * PARK) kiracı `uc` dizesine eklenir (ör. uc: kiraciKimligi + ':arama-oneri'); imza değişmez.
+ * PARK) kiracı `uc` dizesine eklenir (ör. uc: kiraciKimligi + ':arama-oneri'); imza değişmez. KURAL: kiracı kimliği YALNIZ
+ * çözümlenmiş kiracı kaydından gelir (`lib/tazeleme/kiraci.ts`), istek başlığından, çerezden ya da sorgu parametresinden ASLA;
+ * `uc` kodda SABİT bir literaldir. İstemci değeri `uc`'ye girerse saldırgan uç adı üreterek hem bellekte uç kaydı açar hem de
+ * her yeni adla taze sayaç alır (sınır işlemez). Kodla da savunulur: uç adı en çok `UC_ADI_UZUNLUK_USTSINIR` (64) karakter,
+ * uç sayısı en çok `UC_TAVANI` (64); aşılırsa `RangeError` (sessiz izin yok, çağıran hatayı görür).
  *
  * Bilinen sınırlar: (1) süreç yeniden başlayınca sayaçlar sıfırlanır; (2) çok örnekte her örnek kendi sayacını tutar (etkin
  * sınır örnek sayısı x azami); (3) IPv4'te NAT arkasındaki istemciler tek adrestir, IPv6'da /64 tek istemci sayılır;
  * (4) bir ucun BÜTÜN `tavan` anahtarını sınıra getiren (her biri `azami` kabul edilmiş istek; 10.000 farklı adres) saldırgan,
  * o uca gelen meşru YENİ istemcileri ortak taşma hakkına iter; var olan istemciler ve başka uçlar etkilenmez, uyarı yazılır;
  * (5) aynı `uc` iki ayrı paketten çağrılırsa sayaç bölünebilir (ölçülmedi); (6) bellek uç sayısıyla çarpılır (uç başına en
- * çok 10.000 anahtar, ölçüm yukarıda); bugün tek uç.
+ * çok 10.000 anahtar, ölçüm yukarıda); bugün tek uç. `UC_TAVANI` (64) kodlama hatasına karşı bir üst sınırdır, bellek
+ * garantisi DEĞİLDİR: 64 uç x uç başına ölçülen bellek 512 MB uygulama sınırını aşabilir; gerçek kullanım birkaç uçtur ve her
+ * uç küçük `azami` seçer.
  */
 
-/** Uç başına anahtar üst sınırı. Dolunca sınırı aşmamış en eski girdi atılır; hepsi sınırdaysa taşma kovası kullanılır. */export const ANAHTAR_TAVANI = 10_000
+/** Uç başına anahtar üst sınırı. Dolunca sınırı aşmamış en eski girdi atılır; hepsi sınırdaysa taşma kovası kullanılır. */
+export const ANAHTAR_TAVANI = 10_000
+
+/** Depodaki canlı uç sayısı üst sınırı: `uc` sabit literaldir, bu sınır kodlama hatasını (istemci değerinin `uc`'ye girmesini) yakalar. */
+export const UC_TAVANI = 64
+
+/** Uç adı uzunluk üst sınırı (karakter): uzun, değişken bir `uc` bir kodlama hatasının işaretidir. */
+export const UC_ADI_UZUNLUK_USTSINIR = 64
 
 /** Süresi geçmiş anahtarların tam süpürmesi en sık bu aralıkta, erişim anında yapılır (zamanlayıcı yok). */
 export const SUPURME_ARALIGI_MS = 1_000
@@ -95,7 +117,8 @@ export interface OranSiniriSonucu {
 }
 
 export interface OranDeposu {
-  sinirla(ayar: OranSiniriAyari, basliklar: Headers, simdi?: () => number): OranSiniriSonucu
+  /** Saat çağrıda değil depo kurulurken verilir (bütün uçlar tek süpürme saatini paylaşır). */
+  sinirla(ayar: OranSiniriAyari, basliklar: Headers): OranSiniriSonucu
   /** Anahtar sayısı (taşma kovaları hariç; test ve izleme için): `uc` verilirse o ucun, verilmezse bütün uçların toplamı. */
   boyut(uc?: string): number
 }
@@ -120,6 +143,9 @@ const varsayilanSaat = (): number => performance.now()
 function ayariDogrula(ayar: OranSiniriAyari): void {
   if (typeof ayar.uc !== 'string' || ayar.uc === '') {
     throw new RangeError('oranSiniri: uc boş olamaz')
+  }
+  if (ayar.uc.length > UC_ADI_UZUNLUK_USTSINIR) {
+    throw new RangeError(`oranSiniri: uc en çok ${UC_ADI_UZUNLUK_USTSINIR} karakter olabilir (uc sabit bir literal olmalı)`)
   }
   if (!Number.isFinite(ayar.pencereMs) || ayar.pencereMs <= 0) {
     throw new RangeError('oranSiniri: pencereMs sıfırdan büyük sonlu bir sayı olmalı')
@@ -187,28 +213,41 @@ function istemciAnahtari(basliklar: Headers): string {
 }
 
 /**
- * Eklenme sırasına göre ilk (en eski) girdiyi bulur, yeter ki o an SINIRDA olmasın. Sınırda = pencerede `azami` isteği var:
- * depolanan liste en çok `azami` damga taşır, en eski damga hâlâ pencere içindeyse hepsi pencere içindedir. Listesi dolu ama
- * en eski damgası pencereden çıkmışsa (süresi dolmuş, henüz süpürülmemiş) girdi sınırın altındadır ve atılabilir.
- * Hepsi sınırdaysa `undefined`: çağıran taşma kovasına geçer.
+ * Tavan dolunca atılacak girdiyi seçer. Önce SÜRESİ DOLMUŞ (son damgası pencereden çıkmış, `bitis <= an`) en eski girdi: o
+ * pencerede hak tüketmiyor, atılması kimsenin sayacını sıfırlamaz. O yoksa eklenme sırasına göre ilk (en eski) girdi, yeter ki
+ * o an SINIRDA olmasın. Sınırda = pencerede `azami` isteği var: depolanan liste en çok `azami` damga taşır, en eski damga hâlâ
+ * pencere içindeyse hepsi pencere içindedir. Hepsi sınırdaysa `undefined`: çağıran taşma kovasına geçer. Süresi dolmuşu
+ * bulmak için dolu uçta bütün girdiler dolaşılabilir (tek geçiş, en çok `tavan` O(1) kontrol; ölçüm başlıkta).
  */
-function enEskiSinirdaOlmayan(girdiler: ReadonlyMap<string, Girdi>, azami: number, esik: number): string | undefined {
+function tahliyeAdayi(girdiler: ReadonlyMap<string, Girdi>, azami: number, an: number, esik: number): string | undefined {
+  let altinda: string | undefined
   for (const [anahtar, girdi] of girdiler) {
-    const sinirda = girdi.damgalar.length >= azami && (girdi.damgalar[0] ?? Number.NEGATIVE_INFINITY) > esik
-    if (!sinirda) return anahtar
+    if (girdi.bitis <= an) return anahtar
+    if (altinda === undefined) {
+      const sinirda = girdi.damgalar.length >= azami && (girdi.damgalar[0] ?? Number.NEGATIVE_INFINITY) > esik
+      if (!sinirda) altinda = anahtar
+    }
   }
-  return undefined
+  return altinda
 }
 
 /**
- * Yalıtılmış bir depo kurar. `tavan` UÇ BAŞINA anahtar sayısıdır. Genel kullanım `oranSiniri`'dır; bu işlev tavan, süpürme
- * ve taşma davranışını küçük sayılarla sınamak içindir.
+ * Yalıtılmış bir depo kurar. `tavan` UÇ BAŞINA anahtar sayısıdır; `saat` depo ömrünce sabittir (bütün uçlar ve süpürme aynı
+ * saati kullanır); `ucTavani` canlı uç sayısı üst sınırıdır (varsayılan `UC_TAVANI`). Genel kullanım `oranSiniri`'dır; bu işlev
+ * sahte saatle ve küçük sayılarla tavan, süpürme ve taşma davranışını sınamak içindir.
  */
-export function oranDeposuKur(tavan: number): OranDeposu {
+export function oranDeposuKur(
+  tavan: number,
+  saat: () => number = varsayilanSaat,
+  ucTavani: number = UC_TAVANI,
+): OranDeposu {
   if (!Number.isInteger(tavan) || tavan < 1) {
     throw new RangeError('oranDeposuKur: tavan pozitif tam sayı olmalı')
   }
-  /** Uç adı -> uç deposu. Uç adları kodda sabit dizelerdir (sayısı uç sayısıyla sınırlı); boşalan kayıt süpürmede düşer. */
+  if (!Number.isInteger(ucTavani) || ucTavani < 1) {
+    throw new RangeError('oranDeposuKur: ucTavani pozitif tam sayı olmalı')
+  }
+  /** Uç adı -> uç deposu. Uç adları kodda sabit dizelerdir (sayısı `ucTavani` ile sınırlı); boşalan kayıt süpürmede düşer. */
   const ucler = new Map<string, UcDeposu>()
   let sonSupurme: number | null = null
 
@@ -222,7 +261,7 @@ export function oranDeposuKur(tavan: number): OranDeposu {
     }
   }
 
-  function sinirla(ayar: OranSiniriAyari, basliklar: Headers, saat: () => number = varsayilanSaat): OranSiniriSonucu {
+  function sinirla(ayar: OranSiniriAyari, basliklar: Headers): OranSiniriSonucu {
     ayariDogrula(ayar)
     const an = saat()
 
@@ -236,15 +275,20 @@ export function oranDeposuKur(tavan: number): OranDeposu {
     const anahtar = istemciAnahtari(basliklar)
     let uc = ucler.get(ayar.uc)
     if (uc === undefined) {
+      // Süpürmeden sonra denetlenir (süresi dolan uçların kaydı düşmüş olur). Aşım açık hatadır, sessiz izin değil.
+      if (ucler.size >= ucTavani) {
+        throw new RangeError(`oranSiniri: uç sayısı tavanı (${ucTavani}) aşıldı (uc kodda sabit bir literal olmalı)`)
+      }
       uc = { girdiler: new Map<string, Girdi>(), tasma: undefined }
       ucler.set(ayar.uc, uc)
     }
 
     const esik = an - ayar.pencereMs
-    // Uç dolu ve anahtar bilinmiyorsa: sınırı aşmamış en eski girdi atılır; hepsi sınırdaysa istek taşma kovasına gider.
+    // Uç dolu ve anahtar bilinmiyorsa: önce süresi dolmuş, yoksa sınırı aşmamış en eski girdi atılır;
+    // hepsi sınırdaysa istek taşma kovasına gider.
     let tasiyor = false
     if (!uc.girdiler.has(anahtar) && uc.girdiler.size >= tavan) {
-      const kurban = enEskiSinirdaOlmayan(uc.girdiler, ayar.azami, esik)
+      const kurban = tahliyeAdayi(uc.girdiler, ayar.azami, an, esik)
       if (kurban === undefined) tasiyor = true
       else uc.girdiler.delete(kurban)
     }
@@ -292,10 +336,11 @@ const genelDepo = oranDeposuKur(ANAHTAR_TAVANI)
 
 /**
  * Anonim bir ucun isteğini sayar ve karar verir. `basliklar` isteğin başlıklarıdır (`request.headers`); IP yalnız
- * `x-real-ip`'ten gelir. `simdi` verilmezse monoton saat kullanılır. Geçersiz ayar `RangeError` fırlatır.
+ * `x-real-ip`'ten gelir. Saat parametresi YOKTUR (genel depo monoton `performance.now()` kullanır; sahte saat gerekiyorsa
+ * `oranDeposuKur(tavan, saat)` ile yalıtılmış depo kurulur). Geçersiz ayar ya da aşılan uç tavanı `RangeError` fırlatır.
  */
-export function oranSiniri(ayar: OranSiniriAyari, basliklar: Headers, simdi?: () => number): OranSiniriSonucu {
-  return genelDepo.sinirla(ayar, basliklar, simdi)
+export function oranSiniri(ayar: OranSiniriAyari, basliklar: Headers): OranSiniriSonucu {
+  return genelDepo.sinirla(ayar, basliklar)
 }
 
 /** Genel depodaki anahtar sayısı (izleme ve tavan testi için): `uc` verilirse o ucun, verilmezse bütün uçların toplamı. */
