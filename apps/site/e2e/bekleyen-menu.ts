@@ -17,8 +17,8 @@ import { createRequire } from 'node:module'
  *    `node scripts/board/kart-durum.cjs --yaz` koşar ve JSON'u aynı PR'da commit'ler.
  *  - Adres kaynağı: apps/site/lib/rota/tohum/adres.json ve bant-menu.ts (adres menüde çizilen kimliklerden). Tohumda ya da menüde
  *    olmayan adres listeye giremez (eşlik testi).
- *  - Sayfa yayına çıkınca (kart Done) adres BURADAN ÇIKARILIR; çıkarılmazsa sorun değildir (adres açılıyorsa test bilgi satırı basar),
- *    çıkarılmadan sayfa kaybolursa kart Done olduğu için kırmızıdır.
+ *  - Sayfa yayına çıkınca adres BURADAN ÇIKARILIR ve kart-durum.json aynı PR'da yenilenir. Çıkarılmazsa canlı test KIRMIZIDIR
+ *    ("listeden çıkar: <adres>": liste sessizce eskimesin). "Bilinen" yalnız 404 ve 410'dur; 5xx, 401, 403, 429 kırmızıdır (E1).
  */
 
 /**
@@ -139,23 +139,28 @@ export interface MenuKarari {
   kirmizi: string[]
   /** Bilinen bekleyen sayfalar: test geçer, kayıt düşer (annotation). */
   bilinen: { adres: string; durum: number; urn: string; aciklama: string }[]
-  /** Bilgi satırları (listede olup açılan adresler gibi); test sonucunu etkilemez. */
-  bilgi: string[]
 }
+
+/**
+ * Bekleyen bir sayfanın "yok" sayılabilecek tek HTTP durumları: 404 (bulunamadı) ve 410 (kalıcı yok). 5xx (arıza), 401/403 (erişim),
+ * 429 (hız sınırı) ve diğerleri sayfanın YOKLUĞUNU göstermez; bunları "bilinen" saymak o adresteki gerçek bir kusuru gizlerdi.
+ */
+const BEKLEYEN_DURUMLARI: ReadonlySet<number> = new Set([404, 410])
 
 export const sonucSatiri = (s: MenuSonucu): string => ('durum' in s ? `${s.durum} ${s.adres}` : `AĞ HATASI ${s.adres} (${s.hata})`)
 
 /**
  * Ölçüm sonuçlarını karara bağlar. SAF (kart dosyası ve zaman dışarıdan).
- *  - ağ hatası ya da durum >= 400 ve adres listede YOK  → kırmızı
- *  - durum >= 400, listede, kart dosyası geçersiz/bayat/kartı yok → kırmızı
- *  - durum >= 400, listede, kart Done                    → kırmızı
- *  - durum >= 400, listede, kart AÇIK                    → bilinen (geçer, kayıt düşer)
- *  - durum < 400, listede                                → geçer + bilgi ("listeden çıkar")
- * Ağ hatası listedeki adreste de kırmızıdır: durumu bilinmeyen adres "bekleyen" sayılmaz.
+ *  - ağ hatası                                           → kırmızı (durumu bilinmeyen adres "bekleyen" sayılmaz)
+ *  - durum >= 400 ve adres listede YOK                    → kırmızı
+ *  - durum < 400, listede                                 → kırmızı "listeden çıkar" (sayfa açılıyor; liste sessizce eskimesin)
+ *  - durum >= 400, listede, durum 404/410 DEĞİL           → kırmızı "beklenmeyen durum" (5xx, 401, 403, 429...; kart dosyasına bakılmaz)
+ *  - 404/410, listede, kart dosyası geçersiz/bayat/kartı yok → kırmızı
+ *  - 404/410, listede, kart Done                          → kırmızı
+ *  - 404/410, listede, kart AÇIK                          → bilinen (geçer, kayıt düşer)
  */
 export function menuKararlari(sonuclar: readonly MenuSonucu[], kartDosyasi: unknown, simdi: Date): MenuKarari {
-  const karar: MenuKarari = { kirmizi: [], bilinen: [], bilgi: [] }
+  const karar: MenuKarari = { kirmizi: [], bilinen: [] }
   let tablo: KartTablosu | null = null
   for (const s of sonuclar) {
     const yol = yolAnahtari(s.adres)
@@ -165,11 +170,21 @@ export function menuKararlari(sonuclar: readonly MenuSonucu[], kartDosyasi: unkn
       continue
     }
     if (s.durum < 400) {
-      if (urn !== undefined) karar.bilgi.push(`${s.durum} ${yol} bekleyen listede (${urn}) ama AÇILIYOR: kart kapandıysa adresi bekleyen-menu.ts'ten çıkar`)
+      if (urn !== undefined) {
+        karar.kirmizi.push(
+          `${sonucSatiri(s)} — listeden çıkar: ${yol} (${urn}) artık AÇILIYOR; adresi apps/site/e2e/bekleyen-menu.ts'ten çıkar ve node scripts/board/kart-durum.cjs --yaz ile dosyayı yenile`,
+        )
+      }
       continue
     }
     if (urn === undefined) {
       karar.kirmizi.push(`${sonucSatiri(s)} — bekleyen listede YOK (apps/site/e2e/bekleyen-menu.ts); sayfayı yaz ya da bir ürün kartına bağla`)
+      continue
+    }
+    if (!BEKLEYEN_DURUMLARI.has(s.durum)) {
+      karar.kirmizi.push(
+        `${sonucSatiri(s)} — ${urn} bekleyen listede ama beklenmeyen durum ${s.durum}: bekleyen sayfa yalnız 404 ya da 410 verebilir; 5xx, 401, 403, 429 gibi durumlar sayfanın yokluğunu değil bir arızayı ya da erişim sorununu gösterir`,
+      )
       continue
     }
     tablo ??= kartTablosuHazirla(kartDosyasi, simdi)
