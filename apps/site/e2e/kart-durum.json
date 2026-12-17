@@ -1,0 +1,109 @@
+{
+  "surum": 1,
+  "not": "Elle düzenlenmez: node scripts/board/kart-durum.cjs --yaz (ALT-326). Doğrulama: node scripts/board/kart-durum.cjs --dogrula",
+  "uretici": "scripts/board/kart-durum.cjs --yaz",
+  "generatedAt": "2026-12-17T08:17:20.473Z",
+  "hash": "sha256:9bfbaf6f19dd47ec0030ca18dbeb89025fd1bf225c574bcae5d1dd995a6b2db0",
+  "kartlar": [
+    {
+      "urn": "URN-202",
+      "id": "b99dbeb5-b935-4dba-8577-d32e36b404bc",
+      "numara": "URN-202",
+      "sutun": "Backlog",
+      "columnId": "backlog",
+      "durum": "pending",
+      "acik": true,
+      "completedAt": null
+    },
+    {
+      "urn": "URN-204",
+      "id": "1d09d0c4-2eae-4f3e-b817-a2b20ddcf996",
+      "numara": "URN-204",
+      "sutun": "Backlog",
+      "columnId": "backlog",
+      "durum": "pending",
+      "acik": true,
+      "completedAt": null
+    },
+    {
+      "urn": "URN-205",
+      "id": "d1045f5a-6d5c-4735-8dc0-9af6467dea5b",
+      "numara": "URN-205",
+      "sutun": "Backlog",
+      "columnId": "backlog",
+      "durum": "pending",
+      "acik": true,
+      "completedAt": null
+    },
+    {
+      "urn": "URN-206",
+      "id": "d1c40b09-3d61-4d49-b934-72e59a5ebec4",
+      "numara": "URN-206",
+      "sutun": "Backlog",
+      "columnId": "backlog",
+      "durum": "pending",
+      "acik": true,
+      "completedAt": null
+    },
+    {
+      "urn": "URN-208",
+      "id": "cd8d8013-5960-4703-831e-77801a07ec7f",
+      "numara": "URN-208",
+      "sutun": "Backlog",
+      "columnId": "backlog",
+      "durum": "pending",
+      "acik": true,
+      "completedAt": null
+    },
+    {
+      "urn": "URN-233",
+      "id": "74910014-4485-4ec5-9945-301a4abfa5e1",
+      "numara": "URN-233",
+      "sutun": "Backlog",
+      "columnId": "backlog",
+      "durum": "pending",
+      "acik": true,
+      "completedAt": null
+    },
+    {
+      "urn": "URN-237",
+      "id": "0e9d168f-474b-4070-bef9-ae3d9e309fc1",
+      "numara": "URN-237",
+      "sutun": "Backlog",
+      "columnId": "backlog",
+      "durum": "pending",
+      "acik": true,
+      "completedAt": null
+    },
+    {
+      "urn": "URN-240",
+      "id": "5a154d41-2dd5-4afb-9495-b44ac59d5126",
+      "numara": "URN-240",
+      "sutun": "Backlog",
+      "columnId": "backlog",
+      "durum": "pending",
+      "acik": true,
+      "completedAt": null
+    },
+    {
+      "urn": "URN-241",
+      "id": "476d9499-7ca2-4a08-ad40-0b7cc3ffdcbc",
+      "numara": "URN-241",
+      "sutun": "Backlog",
+      "columnId": "backlog",
+      "durum": "pending",
+      "acik": true,
+      "completedAt": null
+    },
+    {
+      "urn": "URN-242",
+      "id": "a0fe1478-cf96-40d8-ac1d-2ea3cf6de93c",
+      "numara": "URN-242",
+      "sutun": "Backlog",
+      "columnId": "backlog",
+      "durum": "pending",
+      "acik": true,
+      "completedAt": null
+    }
+  ]
+}
