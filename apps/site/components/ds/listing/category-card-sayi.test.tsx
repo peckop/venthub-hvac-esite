@@ -24,6 +24,19 @@ describe('CategoryCard raf kartı model sayısı', () => {
     expect(container.textContent).toContain('1 tür')
   })
 
+  it('tek modelde tekil anahtar kullanılır, anahtar yoksa çoğula düşer', () => {
+    const ciz = (metin: Record<string, string>) =>
+      render(
+        <OlcuBaglam.Provider value={true}>
+          <CategoryCard kategori={{ slug: 'k', ad: 'K', modelSayisi: 1 }} altlar={ALTLAR} href='/k' metin={metin} />
+        </OlcuBaglam.Provider>,
+      ).container.textContent
+    expect(ciz({ ...METIN, 'ds.n-model': '{n} models', 'ds.n-model-1': '{n} model' })).toContain('1 model · ')
+    cleanup()
+    expect(ciz(METIN)).toContain('1 model · ')
+    expect(ciz(METIN)).not.toContain('⟦')
+  })
+
   it('sayı varsa yazılır', () => {
     const { container } = raf(204)
     expect(container.textContent).toContain('204 model · 1 tür')

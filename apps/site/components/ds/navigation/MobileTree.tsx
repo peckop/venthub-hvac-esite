@@ -167,7 +167,7 @@ export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, aci
               </div>
               <TextField deger={q} onDeger={(v) => setQ(v ?? '')} yerTutucu={M('ds.agacta-ara')} aria-label={M('ds.agacta-ara')} metin={metin} />
               {yanAgac}
-              {yanF && yanF.gruplar && yanF.gruplar.length ? <div role="region" aria-label={M('ds.filtrele')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', marginTop: 'var(--bosluk-12)', paddingTop: 'var(--bosluk-16)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}><span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}><b style={{ fontSize: 'var(--size-editorial)', fontWeight: 600 }}>{M('ds.filtrele')}</b><span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>{M('ds.n-model', { n: yanF.n })}</span></span><FilterGroups gruplar={yanF.gruplar} secili={yanF.secili} onDegis={yanF.onDegis} modeller={yanF.modeller} dil={yanF.dil} /></div> : null /* Recep 10-30: Tüm modeller açıkken süzgeç ağacın altında (ayrı sütun yok) */}
+              {yanF && yanF.gruplar && yanF.gruplar.length ? <div role="region" aria-label={M('ds.filtrele')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', marginTop: 'var(--bosluk-12)', paddingTop: 'var(--bosluk-16)', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}><span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}><b style={{ fontSize: 'var(--size-editorial)', fontWeight: 600 }}>{M('ds.filtrele')}</b><span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }}>{M((Number(yanF.n) === 1 && metin?.['ds.n-model-1'] ? 'ds.n-model-1' : 'ds.n-model'), { n: yanF.n })}</span></span><FilterGroups gruplar={yanF.gruplar} secili={yanF.secili} onDegis={yanF.onDegis} modeller={yanF.modeller} dil={yanF.dil} /></div> : null /* Recep 10-30: Tüm modeller açıkken süzgeç ağacın altında (ayrı sütun yok) */}
             </>
           )}
         </aside>
@@ -203,7 +203,7 @@ export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, aci
   const tAcik = mT !== undefined ? mT : (tBul && tBul.id) || null;
   const gitD = (d: MobileTreeDugum) => (e: React.MouseEvent) => { if (onGit) { if (e && e.preventDefault) e.preventDefault(); onGit(d); } else if (d.onClick) d.onClick(e); };
   const BUR = <span data-buradasiniz="" style={{ fontSize: 'var(--agac-yazi)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>{M('ds.buradasiniz')}</span>;
-  const nM = (n: number | string | undefined) => (n != null ? M('ds.n-model', { n }) : '');
+  const nM = (n: number | string | undefined) => (n != null ? M((Number(n) === 1 && metin?.['ds.n-model-1'] ? 'ds.n-model-1' : 'ds.n-model'), { n }) : '');
   const ikiSutun = gSec ? (
     <div ref={ikiR} style={{ display: 'grid', gridTemplateColumns: 'minmax(7.5rem, 34%) minmax(0,1fr)', alignItems: 'start', minHeight: '100%', fontFamily: 'var(--font-sans)' }}>
       <nav aria-label={M('ds.kategoriler')} style={{ position: 'sticky', top: 0, maxHeight: 'var(--agac-sol-max, 70vh)', overflowY: 'auto', overscrollBehavior: 'contain', alignSelf: 'start', display: 'flex', flexDirection: 'column', background: 'hsl(var(--surface-subtle))', borderRight: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>

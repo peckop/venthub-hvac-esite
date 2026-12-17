@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * KTL-143/154…157: yeni sitenin vitrin alanlarını yazar (her koşuda TEK kolon); başka hiçbir kolona dokunmaz.
+ * KTL-143/154…157/160: yeni sitenin vitrin alanlarını yazar (her koşuda tek alan); başka hiçbir kolona dokunmaz.
  *   --is logo : katalog_marka.logo_yol (7 marka) + logo dosyalarını R2'ye yükler (venthub-gorsel/marka/…).
  *   --is sira : katalog_kategori.sira (12 ana kategori, prototip sırası). ⚠ `sira` paket yazıcısının kümesine
  *               eklenmeden kuru koşu reddedilir (katalog_tablo_kurali: panel kolonu).
@@ -8,6 +8,8 @@
  *   --is marka-ad   : katalog_marka.ad (görünen ad; UnoPIM etiketi, Flexiva prototipten).
  *   --is marka-sira : katalog_marka.sira (prototip sırası). ⚠ `sira` ile aynı koşul: migration gerekir.
  *   --is seri-kapak : katalog_aile.kapak_gorsel_yol (kapağı boş 4 seri; prototipin gösterdiği ilk model fotoğrafı).
+ *   --is seri-adi   : katalog_aile.ad_tr + ad_en (yalnız yayındaki ve adı prototipten farklı seriler;
+ *               `--kaynak-dizin` prototipin iki veri dosyasını verir, özetleri sabittir). UnoPIM'e dokunmaz.
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (karar 413). Varsayılan KURU KOŞU; `--yaz` olmadan ne dosya yüklenir
  * ne satır yazılır. Yazımdan önce yedek dosyası yazılır; geri alma: `--is <…> --geri-al <yedek.json> --yaz`.
@@ -23,7 +25,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { MARKA_ADLARI, SERI_KAPAKLARI } from './katalog-m2-paket-kurallar.mjs'
+import { MARKA_ADLARI, SERI_KAPAKLARI, seriAdlari } from './katalog-m2-paket-kurallar.mjs'
 
 export const MEDYA = 'https://medya.venthub.com.tr'
 export const KOVA = 'venthub-gorsel'
@@ -56,8 +58,34 @@ const IS = {
   'marka-ad': { tablo: 'katalog_marka', kolon: 'ad' },
   'marka-sira': { tablo: 'katalog_marka', kolon: 'sira' },
   'seri-kapak': { tablo: 'katalog_aile', kolon: 'kapak_gorsel_yol' },
+  'seri-adi': { tablo: 'katalog_aile', kolon: ['ad_tr', 'ad_en'] },
 }
 const sha = (b) => createHash('sha256').update(b).digest('hex')
+const sec = (satir, kolon) => Object.fromEntries([].concat(kolon).map((k) => [k, satir[k]]))
+
+/** Prototipin sunduğu dosyalarla bayt bayt aynı (16 Aralık 2026, onizleme.venthub.com.tr/vitrin/assets/veri/). */
+export const ADLANDIRMA_KAYNAKLARI = {
+  katalog: ['katalog-2026-10-04.json', '9a3b3624901dfd5175be25254ca58e87f6a988203678c2ed639b88f4c76c3fbc'],
+  kartDili: ['kart-dili-veri-2026-10-23.json', '4cecc4fff4dea0933506d0cbd0f52f9d5020a30adec03134632222234d08b64c'],
+}
+
+export function prototipAdlari(dizin, oku = (yol) => readFileSync(yol)) {
+  const v = Object.fromEntries(Object.entries(ADLANDIRMA_KAYNAKLARI).map(([ad, [dosya, beklenen]]) => {
+    const icerik = oku(join(dizin, dosya))
+    if (sha(icerik) !== beklenen) throw new Error(`${dosya}: özet uyuşmuyor; prototipin dosyası değil`)
+    return [ad, JSON.parse(icerik.toString('utf8'))]
+  }))
+  return seriAdlari(v.katalog, v.kartDili)
+}
+
+/** Yalnız yayındaki ve adı prototipten farklı seriler; prototipte adı olmayan dil mevcut değerinde kalır. */
+export function adHedefleri(mevcut, adlar) {
+  return mevcut.filter((s) => s.durum === 'yayinda' && adlar[s.kod]).flatMap((s) => {
+    const ad_tr = adlar[s.kod].tr ?? s.ad_tr
+    const ad_en = adlar[s.kod].en ?? s.ad_en
+    return ad_tr === s.ad_tr && ad_en === s.ad_en ? [] : [{ kod: s.kod, ad_tr, ad_en }]
+  })
+}
 
 /**
  * Logo dosyalarını okur, özetini sabitle karşılaştırır, içerik adresli anahtar üretir.
@@ -77,9 +105,9 @@ export function logoPlani(dizin, oku = (yol) => readFileSync(yol)) {
 }
 
 /** Yazılacak satırlar: yalnız iş anahtarı (kod) ve hedef kolon. */
-export function hedefSatirlar(is, { plan, yedek } = {}) {
-  const kolon = IS[is].kolon
-  if (yedek) return yedek.satirlar.map((s) => ({ kod: s.kod, [kolon]: s[kolon] }))
+export function hedefSatirlar(is, { plan, yedek, mevcut, adlar } = {}) {
+  if (yedek) return yedek.satirlar.map((s) => ({ kod: s.kod, ...sec(s, IS[is].kolon) }))
+  if (is === 'seri-adi') return adHedefleri(mevcut, adlar)
   if (is === 'logo') return plan.map((p) => ({ kod: p.kod, logo_yol: p.url }))
   if (is === 'seri-kapak') return Object.entries(SERI_KAPAKLARI).map(([kod, url]) => ({ kod, kapak_gorsel_yol: url }))
   if (is === 'marka-ad') return MARKA_SIRASI.map((kod) => ({ kod, ad: MARKA_ADLARI[kod] }))
@@ -90,7 +118,7 @@ export function hedefSatirlar(is, { plan, yedek } = {}) {
 /** Yedek bu işin, bu kiracının ve bu kolonun olmalı: üç kip aynı tabloyu kullanır, yanlış yedek sessizce boş geri alma olurdu. */
 export function yedekDenetle(yedek, { tablo, kolon, kiraci }) {
   if (yedek.tablo !== tablo || yedek.kiraci !== kiraci) throw new Error('yedek dosyası bu iş ya da kiracı için değil')
-  if (!yedek.satirlar?.length || yedek.satirlar.some((s) => !s.kod || !(kolon in s))) {
+  if (!yedek.satirlar?.length || yedek.satirlar.some((s) => !s.kod || [].concat(kolon).some((k) => !(k in s)))) {
     throw new Error(`yedek dosyası ${kolon} kolonunun yedeği değil`)
   }
 }
@@ -107,7 +135,7 @@ export function raporDenetle(rapor, kolon, adet) {
   if (o.ekle) h.push(`${o.ekle} satır EKLENİYOR (yalnız güncelleme beklenir)`)
   if (o.sil) h.push(`${o.sil} satır siliniyor`)
   for (const s of rapor.satirlar ?? []) {
-    const fazla = Object.keys(s.fark ?? {}).filter((k) => k !== kolon)
+    const fazla = Object.keys(s.fark ?? {}).filter((k) => ![].concat(kolon).includes(k))
     if (fazla.length) h.push(`satır ${s.sira}: hedef dışı kolon değişiyor: ${fazla.join(', ')}`)
   }
   return h
@@ -117,21 +145,22 @@ export function raporDenetle(rapor, kolon, adet) {
 export function sonDenetim(once, sonra, hedef, kolon) {
   const h = []
   const yeni = new Map(sonra.map((s) => [s.id, s]))
-  const istenen = new Map(hedef.map((s) => [s.kod, s[kolon]]))
+  const kolonlar = [].concat(kolon)
+  const istenen = new Map(hedef.map((s) => [s.kod, s]))
   if (once.length !== sonra.length) h.push(`tablo satır sayısı ${once.length} → ${sonra.length}`)
   for (const e of once) {
     const y = yeni.get(e.id)
     if (!y) { h.push(`${e.kod}: satır yok`); continue }
     for (const k of Object.keys(e)) {
-      if (k === 'updated_at' || (k === kolon && istenen.has(e.kod))) continue
+      if (k === 'updated_at' || (kolonlar.includes(k) && istenen.has(e.kod))) continue
       if (JSON.stringify(e[k]) !== JSON.stringify(y[k])) h.push(`${e.kod}: beklenmeyen değişiklik (${k})`)
     }
-    if (istenen.has(e.kod) && y[kolon] !== istenen.get(e.kod)) h.push(`${e.kod}: ${kolon} yazılmamış`)
+    for (const k of istenen.has(e.kod) ? kolonlar : []) if (y[k] !== istenen.get(e.kod)[k]) h.push(`${e.kod}: ${k} yazılmamış`)
   }
   return h
 }
 
-const DEGERLI = ['is', 'kiraci', 'cikti', 'geri-al', 'logo-dizin']
+const DEGERLI = ['is', 'kiraci', 'cikti', 'geri-al', 'logo-dizin', 'kaynak-dizin']
 
 /** Bilinmeyen ya da değersiz bayrakta durur: yanlış yazılmış `--geri-al` sessizce İLERİ yazıma dönmesin. */
 export function argumanlar(argv) {
@@ -151,7 +180,7 @@ async function main() {
   const a = argumanlar(process.argv.slice(2))
   const { is, kiraci, cikti, yaz } = a
   const geriAl = a['geri-al']
-  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira|marka-ad|marka-sira|seri-kapak --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
+  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira|marka-ad|marka-sira|seri-kapak|seri-adi (+ --kaynak-dizin) --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
@@ -172,14 +201,17 @@ async function main() {
   const yedekGirdi = geriAl ? JSON.parse(readFileSync(geriAl, 'utf8')) : undefined
   if (yedekGirdi) yedekDenetle(yedekGirdi, { tablo, kolon, kiraci })
   const plan = is === 'logo' && !geriAl ? logoPlani(a['logo-dizin'] ?? LOGO_DIZINI) : undefined
-  const hedef = hedefSatirlar(is, { plan, yedek: yedekGirdi })
+  if (is === 'seri-adi' && !geriAl && !a['kaynak-dizin']) throw new Error('--is seri-adi için --kaynak-dizin gerekli')
+  const adlar = is === 'seri-adi' && !geriAl ? prototipAdlari(a['kaynak-dizin']) : undefined
   const once = await oku()
+  const hedef = hedefSatirlar(is, { plan, yedek: yedekGirdi, mevcut: once, adlar })
+  if (!hedef.length) return console.log('Fark yok; hiçbir şey yazılmadı.')
   const mevcut = new Map(once.map((s) => [s.kod, s]))
   const yok = hedef.filter((s) => !mevcut.has(s.kod)).map((s) => s.kod)
   if (yok.length) throw new Error(`canlıda olmayan kod: ${yok.join(', ')}`)
 
-  console.log(`${geriAl ? 'GERİ ALMA' : 'HEDEF'}: ${tablo}.${kolon} · ${hedef.length} satır · ${yaz ? 'YAZIM' : 'KURU KOŞU'}`)
-  for (const s of hedef) console.log(`  ${s.kod}: ${JSON.stringify(mevcut.get(s.kod)[kolon])} → ${JSON.stringify(s[kolon])}`)
+  console.log(`${geriAl ? 'GERİ ALMA' : 'HEDEF'}: ${tablo}.${[].concat(kolon).join('+')} · ${hedef.length} satır · ${yaz ? 'YAZIM' : 'KURU KOŞU'}`)
+  for (const s of hedef) for (const k of [].concat(kolon)) console.log(`  ${s.kod}.${k}: ${JSON.stringify(mevcut.get(s.kod)[k])} → ${JSON.stringify(s[k])}`)
   for (const p of plan ?? []) console.log(`  dosya ${p.anahtar} · ${p.bayt} bayt · ${p.tur}`)
 
   const kuru = await yukle(hedef, true)
@@ -192,8 +224,8 @@ async function main() {
 
   mkdirSync(cikti, { recursive: true })
   const damga = new Date().toISOString().replace(/[:.]/g, '-')
-  const yedekDosyasi = join(cikti, `yedek-${tablo}-${kolon}-${damga}.json`)
-  writeFileSync(yedekDosyasi, JSON.stringify({ tablo, kiraci, satirlar: hedef.map((s) => ({ kod: s.kod, [kolon]: mevcut.get(s.kod)[kolon] })) }, null, 1))
+  const yedekDosyasi = join(cikti, `yedek-${tablo}-${[].concat(kolon).join('+')}-${damga}.json`)
+  writeFileSync(yedekDosyasi, JSON.stringify({ tablo, kiraci, satirlar: hedef.map((s) => ({ kod: s.kod, ...sec(mevcut.get(s.kod), kolon) })) }, null, 1))
   console.log(`Yedek: ${yedekDosyasi}`)
 
   // Önce dosyalar; her biri medya adresinden geri okunup özeti doğrulanmadan satır yazılmaz.
@@ -218,7 +250,7 @@ async function main() {
     throw new Error(`${e.message}\nDİKKAT: satırlar YAZILMIŞ OLABİLİR. Önce --yaz olmadan yeniden koşup mevcut değerleri okuyun. Geri alma yedeği: ${yedekDosyasi}`)
   }
   if (son.length) throw new Error(`YAZILDI ama son denetim uyarıyor (yedek: ${yedekDosyasi})\n  ${son.join('\n  ')}`)
-  console.log(`YAZILDI ve doğrulandı: ${JSON.stringify(r.ozet)} · yalnız ${kolon} (ve updated_at) değişti.`)
+  console.log(`YAZILDI ve doğrulandı: ${JSON.stringify(r.ozet)} · yalnız ${[].concat(kolon).join(' ve ')} (ve updated_at) değişti.`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
