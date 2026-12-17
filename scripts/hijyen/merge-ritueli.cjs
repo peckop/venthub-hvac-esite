@@ -621,7 +621,9 @@ function degerlendir(girdi) {
   } else if (girdi.kartDurum && girdi.kartDurum.gerekli === true) {
     const k = girdi.kartDurum
     const ozet = (k.ozet || '').split('\n').filter(Boolean).slice(0, 3).join(' | ')
-    const sayiEki = Number.isInteger(k.eklenen) && Number.isInteger(k.cikarilan) ? ' · bekleyen adres: +' + k.eklenen + ' -' + k.cikarilan : ''
+    // Detay eki: adres sayısı + dosya yaşı + okunan pano (HEPSİ yalnız BİLGİ: karar `kod` ve doğrulayıcı değişikliğinden gelir, bunlardan değil).
+    const adresEki = Number.isInteger(k.eklenen) && Number.isInteger(k.cikarilan) ? ' · bekleyen adres: +' + k.eklenen + ' -' + k.cikarilan : ''
+    const sayiEki = adresEki + kartDurumBilgiEki(k)
     if (k.dogrulayiciDegisti) {
       ekle(10, 'KART DURUMU TAZE', false,
         'scripts/board/kart-durum.cjs bu PR\'da DEGISIYOR — dogrulayici kendi kendini dogrulayamaz. Birlestirme OPS-192 yolundan: ' +
@@ -653,6 +655,65 @@ const KART_DURUM_DOGRULAYICI = 'scripts/board/kart-durum.cjs'
 const KART_DURUM_YOLLARI = [KART_DURUM_JSON, KART_DURUM_LISTE, KART_DURUM_MENU_E2E, KART_DURUM_DOGRULAYICI]
 
 /**
+ * Dosya yaşı BİLGİ eşikleri (saat). Canlı menü testi dosyayı `yaş > 3 gün` olunca bayat sayar (apps/site/e2e/bekleyen-menu.ts
+ * KART_DURUM_BAYATLIK_MS); ritüel 48 saati geçince "yakında bayat", 72 saati geçince "3 gün sınırı AŞILDI" der. Madde KIRMIZI OLMAZ:
+ * tazelik ölçümü canlı testtedir, buradaki satır yalnız birleştiren kişi yenilemenin yaklaştığını görsün diyedir.
+ */
+const KART_DURUM_YAKIN_SAAT = 48
+const KART_DURUM_BAYAT_SAAT = 72
+
+/**
+ * Madde 10 detayına eklenen BİLGİ parçaları (yaş, pano); karar vermez. SAF. `yasSaat`: undefined = çağıran ölçmedi (ek yok), null = okunamadı;
+ * `pano`: { ad (yalnız dosya adı, yol YAZILMAZ), mtime (ISO, saniye), ezildi } ya da yok. `ezildi` = pano --db ya da VENTHUB_KANBAN_DB ile
+ * varsayılan ana depo panosundan başka bir dosyaya yöneltilmiş: sahte bir panoyla alınan "yeşil" gerçek panoyu yansıtmaz, birleştiren görsün.
+ * @param {{ yasSaat?: number|null, pano?: { ad: string, mtime: string|null, ezildi: boolean }|null }} k
+ * @returns {string}
+ */
+function kartDurumBilgiEki(k) {
+  const parca = []
+  if (k.yasSaat === null) {
+    parca.push('dosya yaşı okunamadı')
+  } else if (typeof k.yasSaat === 'number' && Number.isFinite(k.yasSaat)) {
+    let s = 'dosya yaşı ' + Math.floor(k.yasSaat) + ' sa'
+    if (k.yasSaat > KART_DURUM_BAYAT_SAAT) s += ' (3 gün sınırı AŞILDI: canlı menü testi dosyayı bayat sayar, yenile)'
+    else if (k.yasSaat > KART_DURUM_YAKIN_SAAT) s += ' (yakında bayat: 2 günü geçti)'
+    parca.push(s)
+  }
+  const p = k.pano
+  if (p && typeof p.ad === 'string') {
+    parca.push('pano ' + p.ad + ', son değişiklik ' + (p.mtime ? p.mtime : 'okunamadı'))
+    if (p.ezildi === true) {
+      parca.push('UYARI: pano ezilmiş (VENTHUB_KANBAN_DB ya da --db varsayılan ana depo panosundan başka dosya): ' + p.ad + ' gerçek panoyu yansıtmayabilir')
+    }
+  }
+  return parca.length ? ' · ' + parca.join(' · ') : ''
+}
+
+/** Pano yolu karşılaştırma anahtarı: gerçek yol (dosya yoksa üst dizini), düz bölü, Windows'ta küçük harf. */
+function panoYoluAnahtari(yol) {
+  let y = path.resolve(String(yol))
+  try {
+    y = fs.realpathSync(y)
+  } catch {
+    try { y = path.join(fs.realpathSync(path.dirname(y)), path.basename(y)) } catch { /* çözülemeyen yol olduğu gibi karşılaştırılır */ }
+  }
+  y = y.replace(/\\/g, '/').replace(/\/+$/, '')
+  return process.platform === 'win32' ? y.toLowerCase() : y
+}
+
+/** kart-durum.json blob'unun yaşı (saat, 2 ondalık); generatedAt bozuksa ya da ölçüm anı geçersizse null. */
+function kartDurumDosyaYasi(metin, simdi) {
+  try {
+    const olusma = Date.parse(JSON.parse(metin).generatedAt)
+    const an = simdi === undefined ? Date.now() : new Date(simdi).getTime()
+    if (!Number.isFinite(olusma) || !Number.isFinite(an)) return null
+    return Math.round(((an - olusma) / 3600000) * 100) / 100
+  } catch {
+    return null
+  }
+}
+
+/**
  * PR kart durumu ölçümünü gerektiriyor mu? SAF. Girdi `--no-renames` listesidir; ters bölü normalleştirilir.
  * @param {string[]|null|undefined} dosyalar
  * @returns {{ gerekli: boolean, dogrulayiciDegisti: boolean, tetikleyen: string[] }}
@@ -672,11 +733,14 @@ function kartDurumGerekli(dosyalar) {
  *
  * @param {(args: string[]) => string} git  HAM çıktı veren git (`-C <ağaç>`); trim ETMEZ (blob baytları aynen)
  * @param {string} dal  PR dalı (`origin/<dal>` yerelde olmalı)
- * @param {{ db?: string|null, tmpKok?: string }} [secenek]  db: pano sqlite yolu (yoksa VENTHUB_KANBAN_DB, sonra git-common-dir'den ana depo)
- * @returns {{ kod: number|null, ozet: string, eklenen: number|null, cikarilan: number|null }}  kod null = okunamadı/çalışmadı (fail-closed)
+ * @param {{ db?: string|null, tmpKok?: string, simdi?: string|number|Date }} [secenek]  db: pano sqlite yolu (yoksa VENTHUB_KANBAN_DB, sonra git-common-dir'den ana depo);
+ *   simdi: dosya yaşı için ölçüm anı (yalnız testler; varsayılan Date.now())
+ * @returns {{ kod: number|null, ozet: string, eklenen: number|null, cikarilan: number|null, yasSaat?: number|null, pano?: { ad: string, mtime: string|null, ezildi: boolean } }}
+ *   kod null = okunamadı/çalışmadı (fail-closed). yasSaat/pano BİLGİdir (madde 10 detayına yazılır, karar vermez); okunamadan dönen yollarda yok.
  */
 function kartDurumuOlc(git, dal, secenek = {}) {
-  const sonuc = (kod, ozet, eklenen = null, cikarilan = null) => ({ kod, ozet, eklenen, cikarilan })
+  const bilgi = { yasSaat: undefined, pano: undefined }
+  const sonuc = (kod, ozet, eklenen = null, cikarilan = null) => ({ kod, ozet, eklenen, cikarilan, yasSaat: bilgi.yasSaat, pano: bilgi.pano })
   let dizin = null
   try {
     dizin = fs.mkdtempSync(path.join(secenek.tmpKok || process.env.RUNNER_TEMP || process.env.TMPDIR || process.env.TEMP || '/tmp', 'kart-durum-ritual-'))
@@ -690,6 +754,7 @@ function kartDurumuOlc(git, dal, secenek = {}) {
     if (betik.hata) return sonuc(null, betik.hata + ' — dogrulayici PR\'dan degil origin/master\'dan alinir')
     const json = oku('origin/' + dal, KART_DURUM_JSON)
     if (json.hata) return sonuc(null, json.hata)
+    bilgi.yasSaat = kartDurumDosyaYasi(json.metin, secenek.simdi)
     const liste = oku('origin/' + dal, KART_DURUM_LISTE)
     if (liste.hata) return sonuc(null, liste.hata)
     const betikYolu = path.join(dizin, 'kart-durum.cjs')
@@ -716,12 +781,22 @@ function kartDurumuOlc(git, dal, secenek = {}) {
       cikarilan = [...onceki].filter((c) => !sonraki.has(c)).length
     } catch { /* sayı bilgi satırıdır, ölçüt değil */ }
 
-    let db = secenek.db || process.env.VENTHUB_KANBAN_DB || null
-    if (!db) {
-      try {
-        const ortak = git(['rev-parse', '--path-format=absolute', '--git-common-dir']).trim()
-        if (ortak) db = path.join(path.dirname(ortak), '.wrongstack', 'kanbans', '_kanban.sqlite')
-      } catch { /* doğrulayıcı kendi çözümüne düşer; pano yoksa çıkış 3 */ }
+    // Pano: elle verilen (--db / VENTHUB_KANBAN_DB) ya da ana depodaki varsayılan. Elle verilen varsayılandan FARKLIYSA `ezildi`.
+    const acikDb = secenek.db || process.env.VENTHUB_KANBAN_DB || null
+    let varsayilanDb = null
+    try {
+      const ortak = git(['rev-parse', '--path-format=absolute', '--git-common-dir']).trim()
+      if (ortak) varsayilanDb = path.join(path.dirname(ortak), '.wrongstack', 'kanbans', '_kanban.sqlite')
+    } catch { /* doğrulayıcı kendi çözümüne düşer; pano yoksa çıkış 3 */ }
+    const db = acikDb || varsayilanDb
+    if (db) {
+      let mtime = null
+      try { mtime = fs.statSync(db).mtime.toISOString().slice(0, 19) + 'Z' } catch { /* pano yok: doğrulayıcı çıkış 3 verir */ }
+      bilgi.pano = {
+        ad: path.basename(db),
+        mtime,
+        ezildi: Boolean(acikDb) && (varsayilanDb === null || panoYoluAnahtari(acikDb) !== panoYoluAnahtari(varsayilanDb)),
+      }
     }
     const r = spawnSync(process.execPath,
       [betikYolu, '--dogrula', '--menu', listeYolu, '--cikti', jsonYolu, ...(db ? ['--db', db] : [])],
@@ -1046,6 +1121,8 @@ if (require.main === module) {
       kartDurum.ozet = o.ozet
       kartDurum.eklenen = o.eklenen
       kartDurum.cikarilan = o.cikarilan
+      kartDurum.yasSaat = o.yasSaat
+      kartDurum.pano = o.pano
     }
   }
 
