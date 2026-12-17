@@ -319,10 +319,52 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
     expect(karar.bilinen.map((b) => b.urn)).toEqual(['URN-241'])
   })
 
-  it('listede OLMAYAN 404 → KIRMIZI; 500 de aynı', () => {
-    const karar = menuKararlari([sonuc404('/tr/olmayan'), { adres: 'https://canli.test/tr/belgeler', durum: 500 }], dosya, SIMDI)
-    expect(karar.kirmizi[0]).toContain('bekleyen listede YOK')
-    expect(karar.bilinen.map((b) => [b.urn, b.durum])).toEqual([['URN-205', 500]])
+  it('listede OLMAYAN 404 ve 500 → KIRMIZI "bekleyen listede YOK"', () => {
+    const karar = menuKararlari([sonuc404('/tr/olmayan'), { adres: 'https://canli.test/tr/olmayan-iki', durum: 500 }], dosya, SIMDI)
+    expect(karar.bilinen).toEqual([])
+    expect(karar.kirmizi).toHaveLength(2)
+    for (const satir of karar.kirmizi) expect(satir).toContain('bekleyen listede YOK')
+  })
+
+  // E1 (denetçi, ENGELLEYİCİ): "bilinen" yalnız sayfanın YOKLUĞUNU gösteren durumdur. 5xx, 401, 403, 429 bir arızayı ya da erişim
+  // sorununu gösterir; bekleyen listedeki adreste de gerçek bir kusuru gizlerdi (kapı gevşerdi). Her durum için ayrı kol.
+  it.each([404, 410])('E1: listede + kart AÇIK + %i → bilinen (sayfanın yokluğu)', (durum) => {
+    const karar = menuKararlari([{ adres: 'https://canli.test/tr/markalar', durum }], dosya, SIMDI)
+    expect(karar.kirmizi).toEqual([])
+    expect(karar.bilinen.map((b) => [b.urn, b.durum])).toEqual([['URN-202', durum]])
+  })
+
+  it.each([500, 503, 403, 429])('E1: listede + kart AÇIK + %i → KIRMIZI "beklenmeyen durum", bilinen DEĞİL', (durum) => {
+    const karar = menuKararlari([{ adres: 'https://canli.test/tr/markalar', durum }], dosya, SIMDI)
+    expect(karar.bilinen).toEqual([])
+    expect(karar.kirmizi).toHaveLength(1)
+    expect(karar.kirmizi[0]).toContain('beklenmeyen durum')
+    expect(karar.kirmizi[0]).toContain(String(durum))
+    expect(karar.kirmizi[0]).toContain('URN-202')
+  })
+
+  it('E1: diğer 4xx/5xx de bilinen sayılmaz (400, 401, 405, 502, 504); yalnız 404 ve 410 geçer', () => {
+    for (const durum of [400, 401, 405, 408, 451, 502, 504]) {
+      const karar = menuKararlari([{ adres: 'https://canli.test/tr/destek', durum }], dosya, SIMDI)
+      expect(karar.bilinen, String(durum)).toEqual([])
+      expect(karar.kirmizi[0], String(durum)).toContain('beklenmeyen durum')
+    }
+  })
+
+  it('E1 FİKSTÜRÜ: aynı koşuda 404 (bilinen) ile 500 (arıza) birlikte → 404 bilinen kalır, 500 kırmızı olur ve sayfa yokluğunu gizlemez', () => {
+    const karar = menuKararlari(
+      [sonuc404('/tr/markalar'), { adres: 'https://canli.test/tr/belgeler', durum: 500 }, { adres: 'https://canli.test/en/support', durum: 503 }],
+      dosya,
+      SIMDI,
+    )
+    expect(karar.bilinen.map((b) => b.urn)).toEqual(['URN-202'])
+    expect(karar.kirmizi).toHaveLength(2)
+  })
+
+  it('E1: beklenmeyen durum kart dosyasına bakmadan kırmızıdır (bayat/null dosyada da aynı mesaj, dosya hatası arkasına saklanmaz)', () => {
+    const karar = menuKararlari([{ adres: 'https://canli.test/tr/markalar', durum: 500 }], null, SIMDI)
+    expect(karar.kirmizi[0]).toContain('beklenmeyen durum')
+    expect(karar.kirmizi[0]).not.toContain('okunamadı')
   })
 
   it('listede olup kartı dosyada OLMAYAN adres → KIRMIZI (dosya geçerli, kart satırı yok)', () => {
@@ -360,7 +402,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
   it('bayat dosya yalnız KULLANILIRSA kırmızı yapar: hiçbir adres 4xx değilse dosyaya bakılmaz', () => {
     const bayat = dosyaYap(new Date(SIMDI.getTime() - 30 * 24 * 60 * 60 * 1000))
     const karar = menuKararlari([{ adres: 'https://canli.test/tr/urunler', durum: 200 }], bayat, SIMDI)
-    expect(karar).toEqual({ kirmizi: [], bilinen: [], bilgi: [] })
+    expect(karar).toEqual({ kirmizi: [], bilinen: [] })
   })
 
   it('ağ hatası KIRMIZI (listedeki adreste de): durumu bilinmeyen adres bekleyen sayılmaz', () => {
@@ -369,11 +411,25 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
     expect(karar.kirmizi[0]).toContain('AĞ HATASI')
   })
 
-  it('listede olup AÇILAN adres geçer ve "listeden çıkar" bilgisi düşer; sayfa açılınca kırmızıya dönmez', () => {
-    const karar = menuKararlari([{ adres: 'https://canli.test/tr/markalar', durum: 200 }], dosya, SIMDI)
-    expect(karar.kirmizi).toEqual([])
-    expect(karar.bilinen).toEqual([])
-    expect(karar.bilgi[0]).toContain('AÇILIYOR')
+  // O4 (denetçi): listede olup AÇILAN adres artık "bekleyen" değildir; liste sessizce eskimesin diye KIRMIZIDIR ve ne yapılacağını söyler.
+  it.each([200, 204, 301])('O4: listede + %i (açılıyor) → KIRMIZI "listeden çıkar: <adres>"; kart açık ya da Done fark etmez', (durum) => {
+    for (const d of [dosya, dosyaYap(SIMDI, ['URN-202'])]) {
+      const karar = menuKararlari([{ adres: 'https://canli.test/tr/markalar', durum }], d, SIMDI)
+      expect(karar.bilinen).toEqual([])
+      expect(karar.kirmizi).toHaveLength(1)
+      expect(karar.kirmizi[0]).toContain('listeden çıkar: /tr/markalar')
+      expect(karar.kirmizi[0]).toContain('URN-202')
+    }
+  })
+
+  it('O4: listede OLMAYAN adres 2xx ise sessiz geçer (kırmızı yalnız LİSTEDE olup açılana)', () => {
+    expect(menuKararlari([{ adres: 'https://canli.test/tr/urunler', durum: 200 }], dosya, SIMDI)).toEqual({ kirmizi: [], bilinen: [] })
+  })
+
+  it('O4: bayat/okunamayan dosya "listeden çıkar" kararını DEĞİŞTİRMEZ (dosyaya bakılmaz)', () => {
+    const karar = menuKararlari([{ adres: 'https://canli.test/tr/markalar', durum: 200 }], null, SIMDI)
+    expect(karar.kirmizi).toHaveLength(1)
+    expect(karar.kirmizi[0]).toContain('listeden çıkar')
   })
 
   it('anahtar yol + sorgudur: köken ve parça atılır, sorgu eşleşmeyi bozar (tam eşitlik)', () => {
@@ -401,5 +457,50 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
     expect(kart).toBeDefined()
     expect(karar.bilinen.length + karar.kirmizi.length).toBe(1)
     expect(karar.kirmizi.length === 0).toBe(kart!.acik)
+  })
+})
+
+describe('INV-YENI-SITE-MENU-2 · kol 6: menu.e2e.ts kararı bekleyen-menu.ts\'e bağlar (kaynak kilidi, K2)', () => {
+  /**
+   * NİÇİN: karar işlevi (kol 5) mükemmel olsa da menu.e2e.ts onu ÇAĞIRMAZSA ya da sonucunu iddia etmezse canlı kapı sessizce yeşil olur
+   * (kırmızı listesi hesaplanır ama hiçbir şey onu sınamaz). Vitest e2e dosyasını çalıştırmaz; bu yüzden bağlantı kaynak metninden ölçülür.
+   * Yorumlar atılır: yorumlanmış çağrı "var" sayılmaz.
+   */
+  const yorumsuz = (kod: string): string => kod.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+  function eksikler(kod: string): string[] {
+    const k = yorumsuz(kod)
+    const eksik: string[] = []
+    if (!/import \{[^}]*\bmenuKararlari\b[^}]*\} from '\.\/bekleyen-menu'/.test(k)) eksik.push("menuKararlari, './bekleyen-menu'ten içe aktarılmıyor")
+    if (!/\bmenuKararlari\(\s*sonuclar\s*,\s*kartDurumunuOku\(\)\s*,\s*new Date\(\)\s*\)/.test(k)) {
+      eksik.push('menuKararlari(sonuclar, kartDurumunuOku(), new Date()) çağrısı yok (kart durumu ya da zaman karara verilmiyor)')
+    }
+    if (!/expect\(\s*karar\.kirmizi\s*,[\s\S]*?\)\s*\.toEqual\(\[\]\)/.test(k)) eksik.push('expect(karar.kirmizi, …).toEqual([]) iddiası yok (kırmızılar hesaplanıyor ama sınanmıyor)')
+    if (!/readFileSync\(path\.join\(__dirname, 'kart-durum\.json'\), 'utf8'\)/.test(k)) eksik.push("kartDurumunuOku commit'li kart-durum.json'u okumuyor")
+    return eksik
+  }
+  const KAYNAK = readFileSync(E2E_DOSYASI, 'utf8').replace(/\r\n/g, '\n') // CRLF çalışma kopyası: çok satırlı sabotaj metni LF ister
+
+  it('gerçek menu.e2e.ts: içe aktarma, karar çağrısı, kırmızı iddiası ve kart durumu okuması yerinde', () => {
+    expect(eksikler(KAYNAK)).toEqual([])
+  })
+
+  it('SABOTAJ: çağrı silinir/yorumlanır, kart durumu verilmez, iddia gevşer ya da dosya okuması değişirse AYRIŞIR (sağlam kaynak boş, bozuk kaynak dolu)', () => {
+    const cagri = 'menuKararlari(sonuclar, kartDurumunuOku(), new Date())'
+    const iddia = '.toEqual([])'
+    expect(KAYNAK.includes(cagri), 'sabotaj hedefi (çağrı) kaynakta yok; kaynak değişti, sabotajı güncelle').toBe(true)
+    expect(KAYNAK.includes(iddia), 'sabotaj hedefi (iddia) kaynakta yok; kaynak değişti, sabotajı güncelle').toBe(true)
+    const bozuklar: Array<[string, string]> = [
+      ['çağrı yorumlandı', KAYNAK.replace(`const karar = ${cagri}`, `// const karar = ${cagri}\n        const karar = { kirmizi: [], bilinen: [] }`)],
+      ['kart durumu verilmiyor', KAYNAK.replace(cagri, 'menuKararlari(sonuclar, null, new Date())')],
+      ['zaman verilmiyor', KAYNAK.replace(cagri, 'menuKararlari(sonuclar, kartDurumunuOku(), new Date(0))')],
+      ['iddia gevşedi', KAYNAK.replace(iddia, '.toBeDefined()')],
+      ['iddia yorumlandı', KAYNAK.replace('expect(\n          karar.kirmizi,', '// expect(\n          karar.kirmizi,')],
+      ['dosya okuması değişti', KAYNAK.replace("'kart-durum.json'", "'baska.json'")],
+      ['içe aktarma düştü', KAYNAK.replace("import { type MenuSonucu, menuKararlari } from './bekleyen-menu'", "import { type MenuSonucu } from './bekleyen-menu'")],
+    ]
+    for (const [ad, kod] of bozuklar) {
+      expect(kod, `${ad}: sabotaj metni değişmedi (hedef bulunamadı)`).not.toBe(KAYNAK)
+      expect(eksikler(kod).length, `${ad}: kilit bozuk kaynağı yakalamadı`).toBeGreaterThan(0)
+    }
   })
 })
