@@ -28,7 +28,7 @@ function aile(kod: string, kategori: string, o: Partial<KatalogAile> = {}): Kata
 function modeller(kod: string, n: number): KatalogModelOzet[] {
   return Array.from({ length: n }, (_, i) => ({
     id: `m-${kod}-${i + 1}`, aile_id: `a-${kod}`, sku: `${kod}-${i + 1}`, model_kodu: null, ad_tr: `Model ${kod} ${i + 1}`, ad_en: `Model ${kod} ${i + 1}`,
-    kisa_aciklama_tr: null, kisa_aciklama_en: null, slug_tr: null, slug_en: null, teknik: {}, teklif_modu: true,
+    kisa_aciklama_tr: null, kisa_aciklama_en: null, slug_tr: `model-${kod}-${i + 1}`, slug_en: `model-${kod}-${i + 1}`, teknik: {}, teklif_modu: true,
   })) as KatalogModelOzet[]
 }
 const bolum = (id: string, alan: string, kod: string, sira: number, o: Partial<KatalogUygulamaBolumu> = {}): KatalogUygulamaBolumu =>
@@ -209,8 +209,9 @@ describe('dil ve eleme', () => {
 
   it('yedek, aksesuar ve kasa serileri kartlara girmez; kök grubu `ak` ile başlayan kategori de girmez', () => {
     const T = [seri('yedek-parca', 'a', 2, ['u']), seri('normal-1', 'a', 2, ['u']), seri('normal-2', 'a', 2, ['u']), seri('ak-seri', 'ak-kat', 2, ['u'])]
-    const { d, modelMap, fotografli } = dunya(T, [bolum('b1', 'u', 'x', 0, { kural_etiket: 'u', kural_tur: ['a', 'ak-kat'] })], [mahal('m')], [parca('m', 'b1', 0)])
-    d.kategoriler.set('k-ak-kat', { kod: 'ak-kat', kokKod: 'ak-aksesuar' })
+    const { d: kurulan, modelMap, fotografli } = dunya(T, [bolum('b1', 'u', 'x', 0, { kural_etiket: 'u', kural_tur: ['a', 'ak-kat'] })], [mahal('m')], [parca('m', 'b1', 0)])
+    // Kök grubu `ak` ile başlayan kategori: aksesuar grubu (prototip `!/^ak/.test(R.aile[f].k)`).
+    const d: MahalDunyasi = { ...kurulan, kategoriler: new Map([...kurulan.kategoriler, ['k-ak-kat', { kod: 'ak-kat', kokKod: 'ak-aksesuar' }]]) }
     const serit = mahalSecimleri(d, 'tr', modelMap, fotografli).get('m')?.seritler[0]
     expect(serit && seriKumesi(serit)).toEqual(['normal-1', 'normal-2'])
   })

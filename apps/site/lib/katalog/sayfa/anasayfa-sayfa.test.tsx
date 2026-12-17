@@ -309,9 +309,10 @@ describe('ana sayfa: hiza ve prototip ölçüleri', () => {
     const ic = ana?.querySelector(':scope > div')
     expect(sinifVar(ic, 'max-w-icerik', 'mx-auto', 'w-full', 'flex', 'flex-col')).toEqual([])
     expect([...(ic?.classList ?? [])].some((s) => s.startsWith('px-') || s.startsWith('md:px-')), 'iç kap yan dolgu taşımaz').toBe(false)
-    // Bütün içerik iç kaptadır: main'in doğrudan çocuğu yalnız iç kap (h1 ve bölümler onun içinde).
+    // Bütün içerik iç kaptadır: main'in doğrudan çocuğu yalnız iç kap (kapak, h1 ve bölümler onun içinde).
     expect([...(ana?.children ?? [])].map((c) => c.tagName)).toEqual(['DIV'])
-    expect(ic?.querySelector(':scope > h1')).not.toBeNull()
+    expect(ic?.querySelectorAll('h1')).toHaveLength(1)
+    expect(ic?.querySelector(':scope > [data-as="kim"] h1')).not.toBeNull()
   })
 
   it('bölümler arası boşluk prototipin --sayfa-ara ölçüsüdür (iç kapta), sayfa üstü --kapak-ust (main\'de)', async () => {

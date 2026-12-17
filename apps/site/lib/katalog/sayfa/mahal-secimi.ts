@@ -38,6 +38,14 @@ function depoYaz(kod: string): void {
   }
 }
 
+/**
+ * Sekme ve çipin gerçek bağlantısı (JS yokken ya da yeni sekmede açılırken de çalışır): `?mekan=<kod>`; Genel için boş sorgu (`?`). Göreli adrestir,
+ * bulunulan sayfanın yoluna uygulanır (dil öneki elle yazılmaz).
+ */
+export function mahalAdresi(kod: string): string {
+  return kod === '' ? '?' : `?${new URLSearchParams({ [PARAMETRE]: kod }).toString()}`
+}
+
 /** Anlık seçim: `?mekan=` (boş dize dahil) > depo > Genel. Doğrulama yok (bilinen kod denetimi `gecerliMahal`). */
 export function mahalOku(): string {
   if (typeof window === 'undefined') return ''

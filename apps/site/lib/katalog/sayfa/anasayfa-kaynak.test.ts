@@ -80,6 +80,7 @@ const DOSYALAR = [
   { ad: 'page.tsx', yol: [VITRIN, 'page.tsx'] },
   { ad: '_bilesen/anasayfa-bolumleri.tsx', yol: [VITRIN, '_bilesen', 'anasayfa-bolumleri.tsx'] },
   { ad: '_bilesen/urun-seridi.tsx', yol: [VITRIN, '_bilesen', 'urun-seridi.tsx'] },
+  { ad: '_bilesen/mahal-secici.tsx', yol: [VITRIN, '_bilesen', 'mahal-secici.tsx'] },
 ] as const
 const KAYNAK = Object.fromEntries(DOSYALAR.map((d) => [d.ad, { kod: oku(...d.yol), ham: okuHam(...d.yol) }]))
 const kod = (ad: (typeof DOSYALAR)[number]['ad']): string => KAYNAK[ad]?.kod ?? ''
@@ -89,12 +90,26 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
     for (const d of DOSYALAR) expect(kod(d.ad).length, d.ad).toBeGreaterThan(200)
   })
 
-  it('sayfa ve sunucu bölümleri RSC; tek istemci ucu şerittir', () => {
+  it('sayfa ve sunucu bölümleri RSC; istemci uçları yalnız şerit ve mahal seçicidir', () => {
     expect(istemciMi(kod('page.tsx'))).toBe(false)
     expect(istemciMi(kod('_bilesen/anasayfa-bolumleri.tsx'))).toBe(false)
     expect(istemciMi(kod('_bilesen/urun-seridi.tsx'))).toBe(true)
+    expect(istemciMi(kod('_bilesen/mahal-secici.tsx'))).toBe(true)
     const istemciDosyalari = readdirSync(path.join(VITRIN, '_bilesen')).filter((ad) => /\.tsx?$/.test(ad) && istemciMi(oku(VITRIN, '_bilesen', ad)))
-    expect(istemciDosyalari).toEqual(['urun-seridi.tsx'])
+    expect(istemciDosyalari).toEqual(['mahal-secici.tsx', 'urun-seridi.tsx'])
+  })
+
+  it('mahal seçimi tarayıcıdadır: useSyncExternalStore + pushState, sayfa searchParams okumaz; sunucu anlığı Genel (boş dize)', () => {
+    const secici = kod('_bilesen/mahal-secici.tsx')
+    expect(secici).toMatch(/useSyncExternalStore\(mahalAbone,\s*mahalOku,\s*SUNUCU_ANLIGI\)/)
+    expect(secici).toMatch(/const SUNUCU_ANLIGI = \(\): string => ''/)
+    // Seçim ve geri tuşu `mahal-secimi.ts`tedir; bileşen kendi başına adres ya da depo yazmaz.
+    expect(secici).not.toMatch(/\b(?:pushState|replaceState|localStorage)\b/)
+    const secim = oku(SITE, 'lib', 'katalog', 'sayfa', 'mahal-secimi.ts')
+    expect(secim).toMatch(/window\.history\.pushState\(/)
+    expect(secim).toMatch(/addEventListener\('popstate'/)
+    // Sunucuda çalışsa da patlamaz: pencere yokken Genel.
+    expect(secim).toMatch(/typeof window === 'undefined'/)
   })
 
   it('telefon kipi kabuktan gelir: sayfa ve _bilesen kendi OlcuBaglam sağlayıcısını ya da ölçü kancasını kurmaz', () => {
@@ -155,6 +170,6 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
   })
 
   it('istemci uçları sözlüğü ve sunucu metin modülünü içe almaz', () => {
-    expect(kod('_bilesen/urun-seridi.tsx')).not.toMatch(/@\/i18n|anasayfa-metin|dilden-metin/)
+    for (const ad of ['_bilesen/urun-seridi.tsx', '_bilesen/mahal-secici.tsx'] as const) expect(kod(ad), ad).not.toMatch(/@\/i18n|anasayfa-metin|dilden-metin/)
   })
 })

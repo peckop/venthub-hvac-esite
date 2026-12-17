@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MAHAL_ANAHTARI, gecerliMahal, mahalAbone, mahalOku, mahalSec } from './mahal-secimi'
+import { MAHAL_ANAHTARI, gecerliMahal, mahalAbone, mahalAdresi, mahalOku, mahalSec } from './mahal-secimi'
 
 /**
  * URN-212 D3: mahal seçiminin adres ve depo sözleşmesi (prototip `AnaSayfa.dc.html` satır 33, 38, 53). Yükleme önceliği: adresteki `?mekan=` >
@@ -98,6 +98,19 @@ describe('mahalAbone', () => {
     window.dispatchEvent(new PopStateEvent('popstate'))
     mahalSec('konut')
     expect(bildir).not.toHaveBeenCalled()
+  })
+})
+
+describe('mahalAdresi', () => {
+  it('bina ya da mekân için ?mekan=<kod> (göreli, dil öneki yok); Genel için boş sorgu', () => {
+    expect(mahalAdresi('konut')).toBe('?mekan=konut')
+    expect(mahalAdresi('ofis-ticari')).toBe('?mekan=ofis-ticari')
+    expect(mahalAdresi('')).toBe('?')
+  })
+
+  it('kod URL için kaçışlanır (güvenli adres: şema ya da yol yazılamaz)', () => {
+    expect(mahalAdresi('a&b=c')).toBe('?mekan=a%26b%3Dc')
+    expect(mahalAdresi('//kotu')).toBe('?mekan=%2F%2Fkotu')
   })
 })
 
