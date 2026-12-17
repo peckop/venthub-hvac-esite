@@ -102,6 +102,37 @@ describe('kural: etiket + kategori (prototip kuSet)', () => {
   })
 })
 
+describe('sıra: eşit model sayısında önce kural_tur sırası, sonra tür içi sıra, en sonda kalemle eklenenler (prototip [...kural, ...icerik], KT.alan hepsi.sort kararlı)', () => {
+  // Yayındaki seri sırası (sira, kod) türleri karıştırır: a1, b1, a2, b2, k1.
+  const S = [seri('a1', 'a', 4, ['u']), seri('b1', 'b', 4, ['u']), seri('a2', 'a', 4, ['u']), seri('b2', 'b', 4, ['u']), seri('k1', 'c', 4, [])]
+  const kalemli = [kalem('b1', 'k1')]
+
+  it('kural_tur ["b","a"]: önce b türünün serileri (kendi sırasıyla), sonra a, en sonda kalemle eklenen', () => {
+    const { d, modelMap, fotografli } = dunya(S, [bolum('b1', 'u', 'x', 0, { kural_etiket: 'u', kural_tur: ['b', 'a'] })], [mahal('m')], [parca('m', 'b1', 0)], kalemli)
+    const serit = mahalSecimleri(d, 'tr', modelMap, fotografli).get('m')?.seritler[0]
+    expect(serit && kodlar(serit).slice(0, 5)).toEqual(['b1', 'b2', 'a1', 'a2', 'k1'])
+  })
+
+  it('kural_tur ["a","b"] aynı seri kümesinde farklı sıra verir (sıra seri sırasından değil kural_tur sırasından gelir)', () => {
+    const { d, modelMap, fotografli } = dunya(S, [bolum('b1', 'u', 'x', 0, { kural_etiket: 'u', kural_tur: ['a', 'b'] })], [mahal('m')], [parca('m', 'b1', 0)], kalemli)
+    const serit = mahalSecimleri(d, 'tr', modelMap, fotografli).get('m')?.seritler[0]
+    expect(serit && kodlar(serit).slice(0, 5)).toEqual(['a1', 'a2', 'b1', 'b2', 'k1'])
+  })
+
+  it('kural_etiket boşken de aynı: kural_tur sırası, sonra tür içi sıra', () => {
+    const { d, modelMap, fotografli } = dunya(S, [bolum('b1', 'u', 'x', 0, { kural_tur: ['b', 'a'] })], [mahal('m')], [parca('m', 'b1', 0)])
+    const serit = mahalSecimleri(d, 'tr', modelMap, fotografli).get('m')?.seritler[0]
+    expect(serit && kodlar(serit).slice(0, 4)).toEqual(['b1', 'b2', 'a1', 'a2'])
+  })
+
+  it('model sayısı sıralamayı yine bozar: çok modelli seri kural sırasının önüne geçer (sıralama kararlı, eşitlikte kural sırası)', () => {
+    const S2 = [seri('a1', 'a', 4, ['u']), seri('b1', 'b', 4, ['u']), seri('a-cok', 'a', 9, ['u'])]
+    const { d, modelMap, fotografli } = dunya(S2, [bolum('b1', 'u', 'x', 0, { kural_etiket: 'u', kural_tur: ['b', 'a'] })], [mahal('m')], [parca('m', 'b1', 0)])
+    const serit = mahalSecimleri(d, 'tr', modelMap, fotografli).get('m')?.seritler[0]
+    expect(serit && kodlar(serit).slice(0, 3)).toEqual(['a-cok', 'b1', 'a1'])
+  })
+})
+
 describe('kalem: elle ekle ve çıkar (prototip icerik `tür:seri` ve cikar)', () => {
   it('kuralın dışındaki seri kalemle eklenir; haric kalem seriyi çıkarır', () => {
     const S = [seri('kural-ici', 'atex-fans', 3, ['atex']), seri('kalemli', 'axial', 3, []), seri('cikan', 'atex-fans', 3, ['atex'])]
@@ -112,7 +143,7 @@ describe('kalem: elle ekle ve çıkar (prototip icerik `tür:seri` ve cikar)', (
   })
 })
 
-describe('kuralsız bölüm (köprü kuralı: alanın sahipsiz serileri)', () => {
+describe('kuralsız bölüm (KTL-162: kuralı olmayan bölüm çizilmez, veriyi Katalog doldurur)', () => {
   const S = [
     seri('banyo-a', 'bathroom-toilet-fans', 5, ['konut']),
     seri('penta', 'merkezi-egzoz', 1, ['konut']),
@@ -123,14 +154,28 @@ describe('kuralsız bölüm (köprü kuralı: alanın sahipsiz serileri)', () =>
     bolum('b-merkezi', 'konut', 'merkezi-egzoz', 5),
   ]
 
-  it('alanda tek kuralsız bölüm varsa, kardeş bölümlerin kural kategorilerinin DIŞINDAKİ etiketli seriler onundur (Merkezi egzoz: Penta, Platt)', () => {
+  it('kural_etiket ve kural_tur boşsa bölüm çizilmez: alanda tek kuralsız bölüm olsa ve etiketli sahipsiz seriler bulunsa bile (köprü kuralı yok, tahmin yok)', () => {
     const { d, modelMap, fotografli } = dunya(S, B, [mahal('konut', 'bina')], [parca('konut', 'b-banyo', 0), parca('konut', 'b-merkezi', 1)])
     const seritler = mahalSecimleri(d, 'tr', modelMap, fotografli).get('konut')?.seritler
-    expect(seritler?.map((s) => s.id)).toEqual(['as-m-konut-banyo-tuvalet', 'as-m-konut-merkezi-egzoz'])
-    expect(seritler?.[1] && kodlar(seritler[1]).sort()).toEqual(['penta', 'platt'])
+    expect(seritler?.map((s) => s.id)).toEqual(['as-m-konut-banyo-tuvalet'])
+    expect(mahalAileKimlikleri(d)).not.toContain('a-penta')
+    expect(mahalAileKimlikleri(d)).not.toContain('a-platt')
   })
 
-  it('alanda birden çok kuralsız bölüm varsa kategori ayrımı veriden bilinemez: ikisi de çizilmez (tahmin yok)', () => {
+  it('kuralsız bölümde yalnız kalemle EKLENEN seri çizilir (kalem kuralın yerini almaz, yalnız ekler)', () => {
+    const { d, modelMap, fotografli } = dunya(S, B, [mahal('konut', 'bina')], [parca('konut', 'b-merkezi', 0)], [kalem('b-merkezi', 'penta'), kalem('b-merkezi', 'platt')])
+    const serit = mahalSecimleri(d, 'tr', modelMap, fotografli).get('konut')?.seritler[0]
+    expect(serit?.id).toBe('as-m-konut-merkezi-egzoz')
+    expect(serit && seriKumesi(serit)).toEqual(['penta', 'platt'])
+  })
+
+  it('kural_etiket dolu ama kural_tur boşsa kesişim boştur: yalnız kalemle eklenenler gelir, etiketli seriler gelmez', () => {
+    const B2 = [bolum('b1', 'konut', 'x', 0, { kural_etiket: 'konut', kural_tur: [] }), bolum('b2', 'konut', 'y', 1, { kural_etiket: 'konut', kural_tur: [] })]
+    const { d, modelMap, fotografli } = dunya(S, B2, [mahal('m')], [parca('m', 'b1', 0), parca('m', 'b2', 1)], [kalem('b2', 'penta'), kalem('b2', 'platt')])
+    expect(mahalSecimleri(d, 'tr', modelMap, fotografli).get('m')?.seritler.map((s) => s.id)).toEqual(['as-m-konut-y'])
+  })
+
+  it('alanda birden çok kuralsız bölüm varsa ikisi de çizilmez (tahmin yok)', () => {
     const S2 = [seri('e1', 'axial', 3, ['endustri']), seri('e2', 'centrifugal', 3, ['endustri'])]
     const B2 = [bolum('b1', 'endustri', 'genel-egzoz', 0), bolum('b2', 'endustri', 'radyal', 1)]
     const { d, modelMap, fotografli } = dunya(S2, B2, [mahal('m')], [parca('m', 'b1', 0), parca('m', 'b2', 1)])
@@ -161,7 +206,8 @@ describe('şerit kuralları', () => {
   })
 
   it('aynı kategori ikinci bir bölümde yinelenmez: farklı alanın aynı kategoriyi kullanan ikinci bölümü düşer', () => {
-    const S = [seri('s1', 'a', 3, ['u', 'v']), seri('s2', 'a', 3, ['u', 'v'])]
+    // s3 ve s4 yalnız `v` etiketli: b2'nin adayları b1'in kullandığı modellerden bağımsızdır, düşmesi yalnız tür kuralından gelir (turGor).
+    const S = [seri('s1', 'a', 3, ['u', 'v']), seri('s2', 'a', 3, ['u', 'v']), seri('s3', 'a', 3, ['v']), seri('s4', 'a', 3, ['v'])]
     const B = [bolum('b1', 'u', 'x', 0, { kural_etiket: 'u', kural_tur: ['a'] }), bolum('b2', 'v', 'y', 0, { kural_etiket: 'v', kural_tur: ['a'] })]
     const { d, modelMap, fotografli } = dunya(S, B, [mahal('m')], [parca('m', 'b1', 0), parca('m', 'b2', 1)])
     const seritler = mahalSecimleri(d, 'tr', modelMap, fotografli).get('m')?.seritler ?? []
@@ -178,7 +224,16 @@ describe('şerit kuralları', () => {
   })
 
   it('aynı tür bir mahalde bir kez: ikinci bölümün türlerinin hepsi görülmüşse bölüm düşer (banyo-tuvalet mekânında "wc" yok)', () => {
-    const S = [seri('b1', 'bath', 3, ['konut', 'ofis']), seri('b2', 'bath', 3, ['konut', 'ofis']), seri('nem', 'dehum', 3, ['konut']), seri('nem2', 'dehum', 3, ['konut'])]
+    // wc1 ve wc2 yalnız OFİS etiketli: konut bölümü onları kullanmaz, yani "model zaten kullanıldı" (kul) kuralı wc bölümünü KENDİ BAŞINA düşüremez;
+    // b-wc'nin düşmesi yalnız tür kuralından (turGor) gelir. (Eski fikstürde iki bölüm aynı seri ve modelleri paylaştığı için kul kuralı da düşürüyordu.)
+    const S = [
+      seri('b1', 'bath', 3, ['konut', 'ofis']),
+      seri('b2', 'bath', 3, ['konut', 'ofis']),
+      seri('wc1', 'bath', 3, ['ofis']),
+      seri('wc2', 'bath', 3, ['ofis']),
+      seri('nem', 'dehum', 3, ['konut']),
+      seri('nem2', 'dehum', 3, ['konut']),
+    ]
     const B = [
       bolum('b-banyo', 'konut', 'banyo-tuvalet', 0, { kural_etiket: 'konut', kural_tur: ['bath'] }),
       bolum('b-wc', 'ofis', 'wc', 2, { kural_etiket: 'ofis', kural_tur: ['bath'] }),
@@ -203,6 +258,28 @@ describe('dil ve eleme', () => {
     const { d, modelMap, fotografli } = dunya(S, [bolum('b1', 'u', 'x', 0, { kural_etiket: 'u', kural_tur: ['a'], ad_en: null })], [mahal('m')], [parca('m', 'b1', 0)])
     expect(mahalSecimleri(d, 'en', modelMap, fotografli).get('m')?.seritler).toEqual([])
     expect(mahalSecimleri(d, 'tr', modelMap, fotografli).get('m')?.seritler).toHaveLength(1)
+  })
+
+  it('adı o dilde olmayan bölüm yine de türünü tüketir (prototip bölümü bırakır): ikinci bölüm EN\'de de TR\'deki gibi düşer; boş adla şerit çizilmez', () => {
+    // b1 EN adı yok (alan u, tür a); b2 başka alan (v) ve aynı tür: TR'de turGor b2'yi düşürür. EN'de b1 çizilmese de türü görülmüş sayılmalı.
+    const S2 = [seri('s1', 'a', 3, ['u']), seri('s2', 'a', 3, ['u']), seri('s3', 'a', 3, ['v']), seri('s4', 'a', 3, ['v'])]
+    const B = [bolum('b1', 'u', 'x', 0, { kural_etiket: 'u', kural_tur: ['a'], ad_en: null }), bolum('b2', 'v', 'y', 0, { kural_etiket: 'v', kural_tur: ['a'] })]
+    const { d, modelMap, fotografli } = dunya(S2, B, [mahal('m')], [parca('m', 'b1', 0), parca('m', 'b2', 1)])
+    expect(mahalSecimleri(d, 'tr', modelMap, fotografli).get('m')?.seritler.map((s) => s.id)).toEqual(['as-m-u-x'])
+    const en = mahalSecimleri(d, 'en', modelMap, fotografli).get('m')?.seritler ?? []
+    expect(en).toEqual([])
+    for (const s of en) expect(s.ad.trim()).not.toBe('')
+  })
+
+  it('adı o dilde olmayan bölüm yine de modellerini tüketir: sonraki şeridin kartları TR ve EN\'de AYNIDIR (dil değişince kart dağılımı değişmez)', () => {
+    // b1 (EN adı yok) s1 ve s2'den 10 kart alır (12 modelin 2'si kalır); b2 farklı tür (b), kalemle s1 ve s2'yi de ekler.
+    const S2 = [seri('s1', 'a', 6, ['u']), seri('s2', 'a', 6, ['u']), seri('s3', 'b', 6, ['v'])]
+    const B = [bolum('b1', 'u', 'x', 0, { kural_etiket: 'u', kural_tur: ['a'], ad_en: null }), bolum('b2', 'v', 'y', 0, { kural_etiket: 'v', kural_tur: ['b'] })]
+    const { d, modelMap, fotografli } = dunya(S2, B, [mahal('m')], [parca('m', 'b1', 0), parca('m', 'b2', 1)], [kalem('b2', 's1'), kalem('b2', 's2')])
+    const b2 = (dil: 'tr' | 'en') => mahalSecimleri(d, dil, modelMap, fotografli).get('m')?.seritler.find((s) => s.id === 'as-m-v-y')?.secilen.map((s) => s.model.id)
+    expect(b2('tr')).toBeDefined()
+    expect(b2('en')).toEqual(b2('tr'))
+    expect(mahalSecimleri(d, 'en', modelMap, fotografli).get('m')?.seritler.map((s) => s.id)).toEqual(['as-m-v-y'])
   })
 
   it('yedek, aksesuar ve kasa serileri kartlara girmez; kök grubu `ak` ile başlayan kategori de girmez', () => {
