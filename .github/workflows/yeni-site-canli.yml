@@ -22,7 +22,8 @@ name: yeni-site-canli
 #
 # BEKLENEN DURUM (ALT-326): menü bağlantılarının hedef sayfalarının çoğu henüz yazılmadı (apps/site/e2e/menu.e2e.ts, INV-YENI-SITE-MENU-1);
 # bu adresler apps/site/e2e/bekleyen-menu.ts'te TAM adresle bir Ürün kartına bağlıdır: kart açıkken 404 "bilinen bekleyen sayfa" olarak
-# adıyla basılır ve koşu yeşildir; kartı Done olan, listede olmayan ya da kart-durum.json'u bayat (3 gün) 404 KIRMIZIDIR.
+# adıyla basılır ve koşu yeşildir; kartı Done olan, listede olmayan, 404/410 dışı bir durum veren (5xx, 401, 403, 429), listede olup
+# artık AÇILAN ya da kart-durum.json'u bayat (3 gün) adres KIRMIZIDIR.
 #
 # ÇIKTI: Playwright çıktısı YÜKLENMEZ (INV-E2E-CIKTI-1; bu işte sır ve giriş yok, kural yine de aynı). Başarısızlık hata iletisinde
 # adresle listelenir. Sır YOK, self-hosted runner YOK, canlıya yalnız GET atılır (yazma yok).
