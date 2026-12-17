@@ -240,6 +240,27 @@ describe('INV-YENI-SITE-MENU-2 · kol 3: kart-durum.cjs ayrıştırması bekleye
     expect(cikarilan.urnler).toEqual([...BEKLEYEN_URNLER])
   })
 
+  it('INV-SCRUB-1 alt-sınırı: yorumunda https:// geçen liste satırından adres ve URN doğru toplanır (şemadaki // yorum işareti sanılmaz); iki noktadan hemen sonraki // yorum DEĞİLDİR', () => {
+    const iskelet = (govde: string) => `export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {\n${govde}\n}\n`
+    const cikarilan = betik.bekleyenGirdileri(
+      iskelet(
+        [
+          "  '/tr/markalar': 'URN-202', // bkz https://yeni.venthub.com.tr/tr/markalar",
+          "  '/en/brands': 'URN-202',// kaynak: https://example.test/a//b?c=d",
+          "  '/tr/belgeler': 'URN-205' // virgülsüz, https://example.test",
+        ].join('\n'),
+      ),
+    )
+    expect(cikarilan.girdiler.map((g) => [g.adres, g.urn])).toEqual([
+      ['/tr/markalar', 'URN-202'],
+      ['/en/brands', 'URN-202'],
+      ['/tr/belgeler', 'URN-205'],
+    ])
+    expect(cikarilan.urnler).toEqual(['URN-202', 'URN-205'])
+    // `:` ile biten bir değerden hemen sonra gelen // şema ayracıdır, yorum değil: satır tanınmaz ve atlanmaz
+    expect(() => betik.bekleyenGirdileri(iskelet("  '/tr/a': 'URN-1'://x"))).toThrow(/tanınmayan satır/)
+  })
+
   it('SABOTAJ: tanınmayan satır, tekrar eden adres, kapanmayan blok ve boş blok sessiz atlanmaz, hata verir', () => {
     const iskelet = (govde: string) => `export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {\n${govde}\n}\n`
     expect(() => betik.bekleyenGirdileri(iskelet("  '/tr/a': 'URN-1',\n  '/tr/b': \"URN-2\","))).toThrow(/tanınmayan satır/)

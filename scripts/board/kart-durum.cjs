@@ -82,7 +82,7 @@ function bekleyenGirdileri(menuMetni) {
       break
     }
     if (satir === '' || satir.startsWith('//')) continue
-    const m = /^'(\/[^']+)':\s*'(URN-\d{1,5})',?\s*(?:\/\/.*)?$/.exec(satir)
+    const m = /^'(\/[^']+)':\s*'(URN-\d{1,5})',?\s*(?:(?<!:)\/\/.*)?$/.exec(satir)
     if (!m) throw new Error(`bekleyen-menu.ts: tanınmayan satır (biçim "'/yol': 'URN-NNN'," olmalı): ${satir.slice(0, 80)}`)
     if (goruldu.has(m[1])) throw new Error(`bekleyen-menu.ts: aynı adres iki kez: ${m[1]}`)
     goruldu.add(m[1])
