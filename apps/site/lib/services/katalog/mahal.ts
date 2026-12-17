@@ -49,13 +49,13 @@ export async function mahalParcalari(supabase: SupabaseClient<Database>): Promis
     const sayfa = await listeOku(
       'uygulama_mahal_parca',
       supabase
-          .from('uygulama_mahal_parca')
-          .select(secim(MAHAL_PARCA_KOLONLARI))
-          .eq('durum', YAYINDA)
-          .order('mahal_id')
-          .order('sira')
-          .order('id')
-          .range(bas, bas + SAYFA_BOYUTU - 1),
+        .from('uygulama_mahal_parca')
+        .select(secim(MAHAL_PARCA_KOLONLARI))
+        .eq('durum', YAYINDA)
+        .order('mahal_id')
+        .order('sira')
+        .order('id')
+        .range(bas, bas + SAYFA_BOYUTU - 1),
     )
     hepsi.push(...sayfa)
     if (sayfa.length < SAYFA_BOYUTU) return hepsi
@@ -69,13 +69,13 @@ export async function uygulamaBolumleri(supabase: SupabaseClient<Database>): Pro
     const sayfa = await listeOku(
       'uygulama_bolumu',
       supabase
-          .from('uygulama_bolumu')
-          .select(secim(UYGULAMA_BOLUMU_KOLONLARI))
-          .eq('durum', YAYINDA)
-          .order('alan_id')
-          .order('sira')
-          .order('id')
-          .range(bas, bas + SAYFA_BOYUTU - 1),
+        .from('uygulama_bolumu')
+        .select(secim(UYGULAMA_BOLUMU_KOLONLARI))
+        .eq('durum', YAYINDA)
+        .order('alan_id')
+        .order('sira')
+        .order('id')
+        .range(bas, bas + SAYFA_BOYUTU - 1),
     )
     hepsi.push(...sayfa)
     if (sayfa.length < SAYFA_BOYUTU) return hepsi
@@ -89,13 +89,13 @@ export async function bolumKalemleri(supabase: SupabaseClient<Database>): Promis
     const sayfa = await listeOku(
       'uygulama_bolum_kalemi',
       supabase
-          .from('uygulama_bolum_kalemi')
-          .select(secim(BOLUM_KALEMI_KOLONLARI))
-          .eq('durum', YAYINDA)
-          .order('bolum_id')
-          .order('sira')
-          .order('id')
-          .range(bas, bas + SAYFA_BOYUTU - 1),
+        .from('uygulama_bolum_kalemi')
+        .select(secim(BOLUM_KALEMI_KOLONLARI))
+        .eq('durum', YAYINDA)
+        .order('bolum_id')
+        .order('sira')
+        .order('id')
+        .range(bas, bas + SAYFA_BOYUTU - 1),
     )
     hepsi.push(...sayfa)
     if (sayfa.length < SAYFA_BOYUTU) return hepsi
