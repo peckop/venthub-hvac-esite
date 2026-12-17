@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
 import VitrinDuzeni from '@/app/[lang]/(vitrin)/layout'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
@@ -12,6 +13,11 @@ import { vitrinAyariParametreden } from './dilden-metin'
  */
 const yukle = vi.hoisted(() => vi.fn<(dil: Dil) => Promise<MegaMenuGrup[]>>())
 vi.mock('@/lib/katalog/menu', () => ({ menuGruplariYukle: yukle }))
+const yol = vi.hoisted(() => ({ deger: '/tr' }))
+vi.mock('next/navigation', async (gercek) => ({
+  ...(await gercek<typeof import('next/navigation')>()),
+  usePathname: () => yol.deger,
+}))
 
 const GRUPLAR: MegaMenuGrup[] = [
   {
@@ -53,6 +59,7 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
+  yol.deger = '/tr'
 })
 
 describe('vitrin ayarı: menü grupları', () => {
@@ -103,7 +110,94 @@ describe('vitrin düzeni: ürün menüsü', () => {
     expect(konut.querySelector('[aria-hidden="true"]')?.getAttribute('style')).toContain('https://medya.venthub.com.tr/urun/a.webp')
     // Hiçbir türünde fotoğraf olmayan grup foto kutusu çizmez.
     expect(gruplar.getByRole('link', { name: /^Jet Fanlar/ }).innerHTML).not.toContain('url(')
-    // Ürün köküne giden yol telefonda kaybolmaz.
+  })
+})
+
+/** TSR-136: telefonda alt çubuğun "Ürünler" sekmesi prototipteki iki sütunlu "Kategoriler" alt tabakasını açar (DS `MobileTree`). */
+describe('vitrin düzeni: telefonda "Kategoriler" alt tabakası', () => {
+  const sekme = () => within(screen.getByRole('navigation', { name: sozluk('tr')['ds.tab-menu'] })).getByRole('link', { name: 'Ürünler' })
+  const tabakaAc = async () => {
+    ekran(true)
+    render(await duzen())
+    const dugme = sekme()
+    dugme.focus()
+    fireEvent.click(dugme)
+    return within(screen.getByRole('dialog', { name: 'Kategoriler' }))
+  }
+  const solSutun = (tabaka: ReturnType<typeof within>) => within(tabaka.getByRole('navigation', { name: 'Kategoriler' }))
+
+  it('solda ürün kökü ve gruplar, sağda seçili grubun türleri; tam ekran menü açılmaz', async () => {
+    const tabaka = await tabakaAc()
+    expect(screen.queryByRole('dialog', { name: sozluk('tr')['js.MENÜ'] })).toBeNull()
+    expect(solSutun(tabaka).getByRole('link', { name: 'Ürünler' }).getAttribute('href')).toBe('/tr/urunler')
+    expect(solSutun(tabaka).getAllByRole('button').map((b) => b.textContent)).toEqual(['Konut Havalandırma Ürünleri', 'Jet Fanlar'])
+    expect(tabaka.getByRole('link', { name: /^Tüm Konut Havalandırma Ürünleri/ }).getAttribute('href')).toBe('/tr/urunler/konut-havalandirma-urunleri')
+    expect(tabaka.getByRole('link', { name: /^Banyo Fanları\s*203 model/ }).getAttribute('href')).toBe('/tr/urunler/banyo-fanlari')
+    expect(tabaka.getByRole('link', { name: /^Şömine ve Baca Fanları\s*1 model/ }).getAttribute('href')).toBe('/tr/urunler/somine-ve-baca-fanlari')
+    expect(tabaka.queryByText('Buradasınız')).toBeNull()
+  })
+
+  it('soldaki gruba basınca sağ sütun o grubun türlerine geçer', async () => {
+    const tabaka = await tabakaAc()
+    fireEvent.click(solSutun(tabaka).getByRole('button', { name: 'Jet Fanlar' }))
+    expect(tabaka.getByRole('link', { name: /^Tüm Jet Fanlar/ }).getAttribute('href')).toBe('/tr/urunler/jet-fanlar')
+    expect(tabaka.queryByRole('link', { name: /^Banyo Fanları/ })).toBeNull()
+  })
+
+  it('bulunulan tür sayfasında o grup seçili gelir ve "Buradasınız" yazar', async () => {
+    yol.deger = '/tr/urunler/jet-fanlar'
+    const tabaka = await tabakaAc()
+    expect(solSutun(tabaka).getByRole('button', { name: /^Jet Fanlar/ }).getAttribute('aria-current')).toBe('true')
+    expect(tabaka.getAllByText('Buradasınız').length).toBeGreaterThan(0)
+  })
+
+  it('modeli olmayan grup ve tür çizilmez', async () => {
+    yukle.mockResolvedValue([
+      { ...GRUPLAR[0]!, turler: [...GRUPLAR[0]!.turler, { id: 'bos-tur', ad: 'Boş tür', model: 0 }] },
+      { id: 'bos', ad: 'Boş grup', model: 0, href: '/tr/urunler/bos', turler: [] },
+    ])
+    const tabaka = await tabakaAc()
+    expect(tabaka.queryByText('Boş grup')).toBeNull()
+    expect(tabaka.queryByText('Boş tür')).toBeNull()
+  })
+
+  it.each([
+    ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+    ['Kapat düğmesi', () => fireEvent.click(within(screen.getByRole('dialog', { name: 'Kategoriler' })).getByRole('button', { name: 'Kapat' }))],
+  ])('%s kapatır, odak sekmeye döner', async (_ad, kapat) => {
+    await tabakaAc()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog', { name: 'Kategoriler' })))
+    kapat()
+    expect(screen.queryByRole('dialog', { name: 'Kategoriler' })).toBeNull()
+    expect(document.activeElement).toBe(sekme())
+  })
+
+  it('bağlantıya basınca gezinme engellenmez, tabaka kapanır', async () => {
+    const tabaka = await tabakaAc()
+    let engellendi: boolean | undefined
+    const dinle = (olay: Event) => {
+      engellendi = olay.defaultPrevented
+      olay.preventDefault()
+    }
+    window.addEventListener('click', dinle)
+    fireEvent.click(tabaka.getByRole('link', { name: /^Banyo Fanları/ }))
+    window.removeEventListener('click', dinle)
+    expect(engellendi).toBe(false)
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Kategoriler' })).toBeNull())
+  })
+
+  it('axe: açık tabakada ihlal yok', async () => {
+    await tabakaAc()
+    expect((await axe(document.body)).violations).toEqual([])
+  })
+
+  it('grup verisi yokken sekme bugünkü gibi tam ekran menüyü açar ve menüde "Ürünler" satırı kalır', async () => {
+    yukle.mockResolvedValue([])
+    ekran(true)
+    render(await duzen())
+    fireEvent.click(sekme())
+    const pencere = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['js.MENÜ'] }))
+    expect(screen.queryByRole('dialog', { name: 'Kategoriler' })).toBeNull()
     expect(within(pencere).getByRole('link', { name: /^Ürünler/ }).getAttribute('href')).toBe('/tr/urunler')
   })
 })
@@ -135,8 +229,8 @@ describe('vitrin düzeni: tam ekran menü site gezintisi', () => {
     expect(satirlar.map((a) => a.textContent)).toEqual(SATIRLAR.map(([ad, alt], i) => `0${i + 1}${ad}${alt}→`))
   })
 
-  it('telefon: başta ürün köküne giden "Ürünler" (tek yol), sonra aynı sıra; açıklama ve numara yok', async () => {
+  it('telefon: aynı sıra, açıklama ve numara yok; grup varken "Ürünler" satırı yok (kök alt tabakada)', async () => {
     const satirlar = await menuyuAc(true)
-    expect(satirlar.map((a) => a.textContent)).toEqual(['Ürünler', ...SATIRLAR.map(([ad]) => ad)].map((ad) => `${ad}→`))
+    expect(satirlar.map((a) => a.textContent)).toEqual(SATIRLAR.map(([ad]) => `${ad}→`))
   })
 })

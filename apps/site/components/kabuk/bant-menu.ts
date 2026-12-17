@@ -109,7 +109,7 @@ export const YASAL: readonly BantBaglantisi[] = [
 /**
  * Tam ekran menü (☰): site gezintisi, prototipin sırası ve açıklamalarıyla (DS SiteShell `baglantilar`). Prototipteki
  * "Teklif listesi" satırı arkasında işleyen veri olmadığı için yok. "Ürünler" satırı yoktur: ürün grupları menünün kendi
- * sütunudur; yalnız grup verisi yokken `site-ust-bant` ürün kökünü ekler.
+ * sütunu, telefonda ürün kökü "Kategoriler" alt tabakasındadır; yalnız grup verisi yokken `site-ust-bant` kökü ekler.
  */
 export const TAM_MENU: readonly BantBaglantisi[] = [
   { kimlik: 'uygulama-alanlari', anahtar: 'ds.uygulama-alanlari', altAnahtar: 'ds.ua-liste-alt' },
@@ -123,7 +123,9 @@ export const TAM_MENU: readonly BantBaglantisi[] = [
 
 /** Bant bileşenlerinin kendi okuduğu anahtarlar; kaynak: ds/shell ve ds/navigation `M('...')` çağrıları. */
 const DS_ANAHTARLARI = [
-  'ds.belgeler', 'ds.geri', 'f.urunler', 't.ara-2', 't.giris-yap', 't.hesabim-2', 't.iletisim', 't.menu-2', 't.sepet', 't.teklif',
+  // "Kategoriler" alt tabakası (ds/navigation `MobileTree` panel, ds/surface `Panel`).
+  'ds.kategoriler', 'ds.tum-ad', 'ds.buradasiniz', 't.kapat',
+  'ds.belgeler', 'ds.geri','f.urunler', 't.ara-2', 't.giris-yap', 't.hesabim-2', 't.iletisim', 't.menu-2', 't.sepet', 't.teklif',
   'tx.aramaIpucu', 'tx.e_anasayfa', 'ds.mega-kisa-yol', 'ds.n-model', 'ds.n-model-1', 'ds.n-tur-model', 'ds.son-baktiklariniz', 't.temizle',
   't.tumunu-gor', 'ds.filtrele-n', 'ds.tab-menu', 'js.Ana sayfa', 'tx.e_urunler', 't.hesapla', 'tx.teklif', 't.yardim',
   'ds.tab-hesap', 'ds.tab-iletisim', 'ds.ulas-baslik', 'ds.ulas-kanallar', 'js.Dil', 'js.Kapat', 'js.Teklif iste',
