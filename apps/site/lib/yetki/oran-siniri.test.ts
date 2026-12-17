@@ -145,7 +145,88 @@ describe('bağımsız kovalar', () => {
     expect(oranSiniri(ayar, basliklar('2001:db8::1'), saat.simdi).izin).toBe(true)
     expect(oranSiniri(ayar, basliklar('2001:db8::1'), saat.simdi).izin).toBe(false)
     expect(oranSiniri(ayar, basliklar('2001:DB8::1'), saat.simdi).izin).toBe(false)
-    expect(oranSiniri(ayar, basliklar('2001:db8::2'), saat.simdi).izin).toBe(true)
+    // başka bir /64 bloğu (4. grup farklı): ayrı kova
+    expect(oranSiniri(ayar, basliklar('2001:db8:0:1::1'), saat.simdi).izin).toBe(true)
+  })
+})
+
+describe('IPv6: adres /64 önekine indirgenir (blok içinde adres değiştirerek sınır aşılamaz)', () => {
+  const azamiBir = (): OranSiniriAyari => ({ uc: benzersizUc(), pencereMs: 10_000, azami: 1 })
+
+  it('aynı /64 içindeki farklı adresler aynı kovaya düşer', () => {
+    const saat = sahteSaat()
+    const ayar = azamiBir()
+    expect(oranSiniri(ayar, basliklar('2001:db8:1:2::1'), saat.simdi).izin).toBe(true)
+    for (const ip of [
+      '2001:db8:1:2::2',
+      '2001:db8:1:2:ffff:ffff:ffff:ffff',
+      '2001:0db8:0001:0002:0:0:0:9', // sıfır dolgulu açık yazım
+      '2001:DB8:1:2:abcd:ef01:2345:6789',
+    ]) {
+      expect(oranSiniri(ayar, basliklar(ip), saat.simdi).izin, `aynı /64: ${ip}`).toBe(false)
+    }
+  })
+
+  it('farklı /64 blokları ayrı kovalara düşer', () => {
+    const saat = sahteSaat()
+    const ayar = azamiBir()
+    expect(oranSiniri(ayar, basliklar('2001:db8:1:2::1'), saat.simdi).izin).toBe(true)
+    for (const ip of ['2001:db8:1:3::1', '2001:db8:2:2::1', '2001:db9:1:2::1', '2002:db8:1:2::1']) {
+      expect(oranSiniri(ayar, basliklar(ip), saat.simdi).izin, `başka /64: ${ip}`).toBe(true)
+    }
+  })
+
+  it('kısaltılmış biçimler doğru açılır (::, sıfır grupları)', () => {
+    const saat = sahteSaat()
+    const ayar = azamiBir()
+    expect(oranSiniri(ayar, basliklar('2001:db8::1'), saat.simdi).izin).toBe(true)
+    // hepsi 2001:db8:0:0 öneki: aynı /64
+    for (const ip of ['2001:db8:0:0::2', '2001:db8:0:0:0:0:0:3', '2001:db8::ffff:ffff:ffff:ffff']) {
+      expect(oranSiniri(ayar, basliklar(ip), saat.simdi).izin, `aynı /64: ${ip}`).toBe(false)
+    }
+    // :: kısaltması 4. grubu doldurur: 2001:db8:0:1 farklı /64
+    expect(oranSiniri(ayar, basliklar('2001:db8:0:1::1'), saat.simdi).izin).toBe(true)
+    // başta :: olan adresler (0:0:0:0 öneki)
+    expect(oranSiniri(ayar, basliklar('::1'), saat.simdi).izin).toBe(true)
+    expect(oranSiniri(ayar, basliklar('::2'), saat.simdi).izin).toBe(false)
+    // sonda :: olan adres, ilk 4 grup 2001:db8:5:6
+    expect(oranSiniri(ayar, basliklar('2001:db8:5:6::'), saat.simdi).izin).toBe(true)
+    expect(oranSiniri(ayar, basliklar('2001:db8:5:6:0:0:0:1'), saat.simdi).izin).toBe(false)
+  })
+
+  it('IPv4-mapped adres IPv4 gibi ele alınır: ::ffff:1.2.3.4 ile 1.2.3.4 aynı kova', () => {
+    const saat = sahteSaat()
+    const ayar = azamiBir()
+    expect(oranSiniri(ayar, basliklar('1.2.3.4'), saat.simdi).izin).toBe(true)
+    for (const ip of ['::ffff:1.2.3.4', '::FFFF:1.2.3.4', '::ffff:102:304', '0:0:0:0:0:ffff:1.2.3.4']) {
+      expect(oranSiniri(ayar, basliklar(ip), saat.simdi).izin, `IPv4-mapped: ${ip}`).toBe(false)
+    }
+    // başka bir IPv4'ün mapped biçimi ayrı kovadır
+    expect(oranSiniri(ayar, basliklar('::ffff:1.2.3.5'), saat.simdi).izin).toBe(true)
+  })
+
+  it('IPv4-mapped adresler tek bir /64 kovasında TOPLANMAZ (her IPv4 kendi kovası)', () => {
+    const saat = sahteSaat()
+    const ayar: OranSiniriAyari = { uc: benzersizUc(), pencereMs: 10_000, azami: 1 }
+    // hepsi ::ffff:0:0/96 içinde; /64'e indirgenseydi ilk dördü tek kova olurdu
+    for (const ip of ['::ffff:10.0.0.1', '::ffff:10.0.0.2', '::ffff:10.0.0.3']) {
+      expect(oranSiniri(ayar, basliklar(ip), saat.simdi).izin, `ayrı IPv4: ${ip}`).toBe(true)
+    }
+  })
+
+  it('gömülü IPv4 taşıyan diğer adresler (64:ff9b::a.b.c.d) çökmez, /64 olarak sayılır', () => {
+    const saat = sahteSaat()
+    const ayar = azamiBir()
+    expect(oranSiniri(ayar, basliklar('64:ff9b::1.2.3.4'), saat.simdi).izin).toBe(true)
+    expect(oranSiniri(ayar, basliklar('64:ff9b::5.6.7.8'), saat.simdi).izin).toBe(false)
+  })
+
+  it('/64 kovası ortak kovadan ayrıdır; geçersiz IPv6 yine ortak kovaya düşer', () => {
+    const saat = sahteSaat()
+    const ayar: OranSiniriAyari = { uc: benzersizUc(), pencereMs: 10_000, azami: 1 }
+    expect(oranSiniri(ayar, basliklar('2001:db8:1:2::1'), saat.simdi).izin).toBe(true)
+    expect(oranSiniri(ayar, basliklar(), saat.simdi).izin).toBe(true) // ortak kova hâlâ boş
+    expect(oranSiniri(ayar, basliklar('2001:db8:1:2:::1'), saat.simdi).izin).toBe(false) // ":::" geçersiz: ortak kova doldu
   })
 })
 
@@ -253,44 +334,96 @@ describe('bellek: tavan, süpürme, en az kullanılan atılır', () => {
     expect(depo.boyut()).toBe(3)
   })
 
-  it('genel depo 10.000 anahtarda durur (10.001 farklı IP)', () => {
-    expect(ANAHTAR_TAVANI).toBe(10_000)
-    const saat = sahteSaat(5_000_000)
-    const ayar: OranSiniriAyari = { uc: benzersizUc(), pencereMs: 60_000, azami: 1 }
-    for (let i = 0; i <= ANAHTAR_TAVANI; i += 1) {
-      const ip = `10.${(i >> 16) & 255}.${(i >> 8) & 255}.${i & 255}`
-      expect(oranSiniri(ayar, basliklar(ip), saat.simdi).izin).toBe(true)
-    }
-    expect(oranSiniriBoyutu()).toBe(ANAHTAR_TAVANI)
-  })
-
-  it('en az kullanılan anahtar atılır: erişilen anahtar tavan baskısında korunur', () => {
-    const depo = oranDeposuKur(3)
-    const saat = sahteSaat()
-    const ayar: OranSiniriAyari = { uc: 'lru-testi', pencereMs: 60_000, azami: 1 }
-    const git = (ip: string): boolean => depo.sinirla(ayar, basliklar(ip), saat.simdi).izin
-    expect([git('198.51.100.1'), git('198.51.100.2'), git('198.51.100.3')]).toEqual([true, true, true])
-    expect(git('198.51.100.1')).toBe(false) // yeniden kullanıldı: sıranın sonuna gider (b, c, a)
-    expect(git('198.51.100.4')).toBe(true) // yeni anahtar: tavan aşıldı, en az kullanılan (b) atılır
-    expect(git('198.51.100.1')).toBe(false) // a korundu
-    expect(git('198.51.100.3')).toBe(false) // c korundu
-    expect(git('198.51.100.2')).toBe(true) // b atılmıştı: yeniden taze hak
-  })
-
-  it('süresi geçmiş anahtarlar erişilmeden de süpürülür (setInterval yok, erişimde)', () => {
+  it('süresi geçmiş anahtarlar erişilmeden de süpürülür (setInterval yok, erişimde, saniyede en çok bir tarama)', () => {
     const depo = oranDeposuKur(100)
     const saat = sahteSaat(0)
-    const ayar: OranSiniriAyari = { uc: 'supurme-testi', pencereMs: 10_000, azami: 1 }
-    for (const ip of ['198.51.100.1', '198.51.100.2', '198.51.100.3']) depo.sinirla(ayar, basliklar(ip), saat.simdi)
+    const pencereMs = SUPURME_ARALIGI_MS * 1.5
+    const ayar: OranSiniriAyari = { uc: 'supurme-testi', pencereMs, azami: 1 }
+    const git = (ip: string): void => {
+      depo.sinirla(ayar, basliklar(ip), saat.simdi)
+    }
+    for (const ip of ['198.51.100.1', '198.51.100.2', '198.51.100.3']) git(ip) // t=0, bitiş 1,5 aralık
     expect(depo.boyut()).toBe(3)
-    // süpürme aralığı dolmadan: başka bir anahtar gelse de süpürme koşmaz
-    saat.git(SUPURME_ARALIGI_MS - 1)
-    depo.sinirla(ayar, basliklar('198.51.100.4'), saat.simdi)
+    saat.git(SUPURME_ARALIGI_MS) // ilk tarama burada koşar; hiçbiri bitmedi
+    git('198.51.100.4')
     expect(depo.boyut()).toBe(4)
-    // aralık dolunca tek bir erişim, süresi geçmiş üç anahtarı temizler; 4. anahtar hâlâ pencere içindedir (kalır)
-    saat.git(SUPURME_ARALIGI_MS)
-    depo.sinirla(ayar, basliklar('198.51.100.5'), saat.simdi)
+    // ilk üçü bitti ama son taramadan bu yana aralık dolmadı: tarama koşmaz
+    saat.git(2 * SUPURME_ARALIGI_MS - 1)
+    git('198.51.100.5')
+    expect(depo.boyut()).toBe(5)
+    // aralık doldu: tek bir erişim süresi geçmiş üç anahtarı temizler; 4. ve 5. hâlâ pencere içinde
+    saat.git(2 * SUPURME_ARALIGI_MS)
+    git('198.51.100.6')
+    expect(depo.boyut()).toBe(3)
+  })
+})
+
+describe('tavan dolunca sayaç sıfırlanamaz: yalnız süresi dolanlar atılır, yeni anahtar taşma kovasına gider', () => {
+  const ayarOlustur = (uc: string, azami = 1): OranSiniriAyari => ({ uc, pencereMs: 10_000, azami })
+
+  it('tavanı yeni anahtarlarla dolduran saldırgan, sınırı aşmış IP\'nin sayacını sıfırlayamaz', () => {
+    const depo = oranDeposuKur(3)
+    const saat = sahteSaat(0)
+    const ayar = ayarOlustur('tahliye-testi')
+    const git = (ip: string): boolean => depo.sinirla(ayar, basliklar(ip), saat.simdi).izin
+    const KURBAN = '203.0.113.50'
+    expect(git(KURBAN)).toBe(true)
+    expect(git(KURBAN)).toBe(false) // sınırı aştı, sayaç aktif
+    for (let i = 1; i <= 50; i += 1) git(`198.51.100.${i}`) // saldırgan tavanı yeni anahtarlarla doldurur ve taşırır
+    expect(depo.boyut()).toBe(3) // tavan korunur
+    expect(git(KURBAN)).toBe(false) // sayaç sıfırlanmadı
+    saat.git(9_999)
+    expect(git(KURBAN)).toBe(false) // pencere dolana dek sıfırlanmaz
+    saat.git(10_000)
+    expect(git(KURBAN)).toBe(true) // yalnız pencere kayınca yeniden hak
+  })
+
+  it('tavan doluyken bilinmeyen anahtarlar uç başına TEK taşma kovasını paylaşır (azami kadar hak, sonra red)', () => {
+    const depo = oranDeposuKur(2)
+    const saat = sahteSaat(0)
+    const ayar = ayarOlustur('tasma-testi', 2)
+    const git = (ip: string): OranSiniriSonucu => depo.sinirla(ayar, basliklar(ip), saat.simdi)
+    expect(git('198.51.100.1').izin).toBe(true)
+    expect(git('198.51.100.2').izin).toBe(true) // tavan doldu (2 anahtar)
+    const tasanlar = ['203.0.113.1', '203.0.113.2', '203.0.113.3', '203.0.113.4'].map(git)
+    expect(tasanlar.map((s) => s.izin)).toEqual([true, true, false, false]) // taşma kovası: azami 2 hak, bütün bilinmeyenler için ortak
+    expect(tasanlar[2]).toEqual({ izin: false, kalan: 0, retryAfterSn: 10 })
+    // tavandaki anahtarlar kendi kovalarında kalır (taşmadan etkilenmez) ve damgalarını tazeler
+    saat.git(5_000)
+    expect(git('198.51.100.1')).toEqual({ izin: true, kalan: 0, retryAfterSn: 0 })
+    expect(git('198.51.100.2').izin).toBe(true)
+    // taşma kovası da pencere kayınca yeniden hak verir (tavandakiler canlı kalır: son damgaları 5.000)
+    saat.git(10_000)
+    expect([git('203.0.113.9').izin, git('203.0.113.10').izin, git('203.0.113.11').izin]).toEqual([true, true, false])
+  })
+
+  it('taşma kovası uç başınadır: bir ucun taşması başka ucun taşma hakkını tüketmez', () => {
+    const depo = oranDeposuKur(1)
+    const saat = sahteSaat(0)
+    const ucBir = ayarOlustur('tasma-uc-bir')
+    const ucIki = ayarOlustur('tasma-uc-iki')
+    expect(depo.sinirla(ucBir, basliklar('198.51.100.1'), saat.simdi).izin).toBe(true) // tavanı doldurur
+    expect(depo.sinirla(ucBir, basliklar('203.0.113.1'), saat.simdi).izin).toBe(true) // uc-bir taşma: ilk hak
+    expect(depo.sinirla(ucBir, basliklar('203.0.113.2'), saat.simdi).izin).toBe(false) // uc-bir taşma doldu
+    expect(depo.sinirla(ucIki, basliklar('203.0.113.3'), saat.simdi).izin).toBe(true) // uc-iki taşması ayrı
+  })
+
+  it('önce yalnız süresi dolmuşlar atılır: yer açılabiliyorsa yeni anahtar taşmaya gitmez', () => {
+    const depo = oranDeposuKur(2)
+    const saat = sahteSaat(0)
+    const ayar = ayarOlustur('onceki-dolanlar')
+    const git = (ip: string): boolean => depo.sinirla(ayar, basliklar(ip), saat.simdi).izin
+    expect(git('198.51.100.1')).toBe(true)
+    expect(git('198.51.100.2')).toBe(true) // tavan doldu
+    saat.git(9_999) // ikisi de hâlâ pencere içinde (bitiş 10.000)
+    expect(git('203.0.113.1')).toBe(true) // taşma kovasının ilk hakkı
+    expect(git('203.0.113.2')).toBe(false) // taşma doldu: canlı girdi atılmadı
+    saat.git(11_000) // ilk ikisi bitti, son taramadan bu yana aralık doldu
+    // taşma kovası (203.0.113.1 ile tüketilmişti, azami 1) olsaydı bu istekler red alırdı: yeni anahtarlar KENDİ kovasını alır
+    expect(git('203.0.113.3')).toBe(true)
+    expect(git('203.0.113.4')).toBe(true)
     expect(depo.boyut()).toBe(2)
+    expect(git('203.0.113.3')).toBe(false) // kendi kovası dolu
   })
 })
 
@@ -304,15 +437,15 @@ describe('yapılandırma hatası açık hata olarak yükselir (kapı kapalı kal
     ['azami 0', { uc: 'u', pencereMs: 1_000, azami: 0 }],
     ['azami kesirli', { uc: 'u', pencereMs: 1_000, azami: 1.5 }],
     ['azami NaN', { uc: 'u', pencereMs: 1_000, azami: Number.NaN }],
-    ['azami bellek üst sınırını aşar (1001)', { uc: 'u', pencereMs: 1_000, azami: 1_001 }],
+    ['azami bellek üst sınırını aşar (201)', { uc: 'u', pencereMs: 1_000, azami: 201 }],
   ]
 
   it.each(gecersizAyarlar)('%s', (_ad, ayar) => {
     expect(() => oranSiniri(ayar, basliklar(IP_A), () => 0)).toThrow(RangeError)
   })
 
-  it('azami 1000 kabul edilir (üst sınırın kendisi)', () => {
-    expect(oranSiniri({ uc: benzersizUc(), pencereMs: 1_000, azami: 1_000 }, basliklar(IP_A), () => 0).izin).toBe(true)
+  it('azami 200 kabul edilir (üst sınırın kendisi)', () => {
+    expect(oranSiniri({ uc: benzersizUc(), pencereMs: 1_000, azami: 200 }, basliklar(IP_A), () => 0).izin).toBe(true)
   })
 
   it('depo tavanı pozitif tam sayı olmalı', () => {
@@ -351,5 +484,23 @@ describe('cokFazlaIstek', () => {
     const yanit = cokFazlaIstek(sonuc.retryAfterSn)
     expect(yanit.status).toBe(429)
     expect(yanit.headers.get('Retry-After')).toBe('10')
+  })
+})
+
+// DOSYADAKİ SON TEST OLMALI: genel depoyu 10.000 anahtarla doldurur; sonrasında genel depoyu kullanan test, yeni anahtarını
+// taşma kovasında bulurdu (süpürme yalnız süresi geçmişleri atar). Sıra bağımlılığı bilinçli ve burada yazılıdır.
+describe('genel depo (üretim tavanı)', () => {
+  it('10.000 anahtarda durur; 10.001. farklı IP taşma kovasına gider, sonraki taşan red alır', () => {
+    expect(ANAHTAR_TAVANI).toBe(10_000)
+    const saat = sahteSaat(5_000_000)
+    const ayar: OranSiniriAyari = { uc: benzersizUc(), pencereMs: 60_000, azami: 1 }
+    const ipSirasi = (i: number): string => `10.${(i >> 16) & 255}.${(i >> 8) & 255}.${i & 255}`
+    for (let i = 0; i < ANAHTAR_TAVANI; i += 1) {
+      expect(oranSiniri(ayar, basliklar(ipSirasi(i)), saat.simdi).izin).toBe(true)
+    }
+    expect(oranSiniriBoyutu()).toBe(ANAHTAR_TAVANI)
+    expect(oranSiniri(ayar, basliklar(ipSirasi(ANAHTAR_TAVANI)), saat.simdi).izin).toBe(true) // taşma kovasının ilk hakkı
+    expect(oranSiniri(ayar, basliklar(ipSirasi(ANAHTAR_TAVANI + 1)), saat.simdi).izin).toBe(false)
+    expect(oranSiniriBoyutu()).toBe(ANAHTAR_TAVANI)
   })
 })
