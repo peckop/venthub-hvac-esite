@@ -18,5 +18,5 @@ paths:
 4. Aynı PR'da üç parça. Yeni iş akışı ya da kapı betiği tek PR'da şunlarla gelir: sabotajlı test, `test-haritasi.json` satırı.
 5. Birleştirme sırası ve sahibi: workflow PR'ını müdür birleştirmez ve birleştirmeyi denemez.
 6. Done kanıtı ve doğrulayıcı. Kanban `command` kontrolünde `pnpm` komutu doğrulayıcıda reddedilir.
-7. Zamanlı betik, gerçek bağlam ve Pazartesi-Perşembe yenileme.
+7. Zamanlı betik, gerçek bağlam ve Pazartesi-Çarşamba-Cuma yenileme.
 8. Güvenlik kilidi ve ölçüm defteri: hüküm değiştiren düzeltme PR'ı çürütücü okumadan birleşmez.
