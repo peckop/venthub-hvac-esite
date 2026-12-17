@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { YAZILAR } from '../../../src/data/bilgiMerkezi/yazilar'
-import { argumanlar, kunyeCoz, yaziSatirlari } from '../yazi-yaz.mjs'
+import { argumanlar, kunyeCoz, taslaklar, yaziSatirlari } from '../yazi-yaz.mjs'
 
 const kunye = YAZILAR.map((y) => ({ id: y.kimlik, okuma: { tr: '5 dakika okuma' }, aileler: ['a', 'b'] }))
 
@@ -22,6 +22,18 @@ describe('yazi-yaz (KTL-161)', () => {
   it('künyede olmayan ya da okuma süresi okunamayan yazı sessiz geçilmez', () => {
     expect(() => yaziSatirlari(YAZILAR, kunye.slice(1))).toThrow(/künyesinde yok/)
     expect(() => yaziSatirlari(YAZILAR, kunye.map((k) => ({ ...k, okuma: { tr: '' } })))).toThrow(/okuma süresi/)
+  })
+
+  it('seri kodu boş kalan yazının kartı diğer yazılardaki eşinden bağlanır; eşi yoksa durur', () => {
+    const eksik = kunye.map((k, i) => ({ ...k, urunler: ['kart-a', 'kart-b'], aileler: i === 0 ? [] : ['a', 'b'] }))
+    const { baglar } = yaziSatirlari(YAZILAR, eksik)
+    expect(baglar.filter((b) => b.yazi === YAZILAR[0].kimlik).map((b) => b.aile)).toEqual(['a', 'b'])
+    expect(() => yaziSatirlari(YAZILAR, eksik.map((k, i) => (i === 0 ? { ...k, urunler: ['kart-z'] } : k)))).toThrow(/seri kodu yok/)
+  })
+
+  it('yayına yalnız taslak satır alınır; arşivlenen geri dönmez', () => {
+    const mevcut = [{ kod: 'a', durum: 'taslak' }, { kod: 'b', durum: 'arsiv' }, { kod: 'c', durum: 'yayinda' }]
+    expect(taslaklar(mevcut, [{ kod: 'a' }, { kod: 'b' }, { kod: 'c' }], (s: { kod: string }) => s.kod)).toEqual([{ kod: 'a' }])
   })
 
   it('değişmiş künye dosyası reddedilir', () => {

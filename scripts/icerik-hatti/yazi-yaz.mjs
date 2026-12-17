@@ -4,7 +4,8 @@
  * Metin kaynağı `src/data/bilgiMerkezi/yazilar.ts` (değiştirilmez); okuma süresi ve seri bağı prototipin
  * `assets/ornek/rehber.json` dosyasından (özeti sabit). Tek yazım yolu `katalog_yukle` RPC'sidir.
  *
- * Varsayılan KURU KOŞU. `--yaz` yazar (taslak); `--yaz --yayinla` yazıları ve bağları yayına alır.
+ * Varsayılan KURU KOŞU. `--yaz` yazar (yeni satır taslak olur; yayındaki satırın metni doğrudan güncellenir);
+ * `--yaz --yayinla` yalnız TASLAK yazıları ve bağları yayına alır, arşive çekilen geri dönmez.
  * `--yerel` veritabanına bağlanmadan yalnız satırları üretir ve sayar (migration birleşmeden önce).
  * Silme yoktur: geri alma, satırların `durum` değerini 'arsiv' yapmaktır.
  *
@@ -24,9 +25,44 @@ export function kunyeCoz(icerik, beklenen = KUNYE_OZETI) {
   return JSON.parse(Buffer.from(icerik).toString('utf8')).rehber
 }
 
+/**
+ * Künyede seri kartı (`urunler`) olup seri kodu (`aileler`) boş kalan yazı olabilir (atölye yazısı).
+ * Kod, aynı dosyadaki diğer yazıların kart ↔ kod eşinden bulunur; bulunamazsa durulur.
+ */
+export function kartKodHaritasi(kunye) {
+  const harita = new Map()
+  for (const k of kunye) {
+    const kartlar = k.urunler ?? []
+    if (kartlar.length !== (k.aileler ?? []).length) continue
+    for (const [i, kart] of kartlar.entries()) {
+      if (harita.has(kart) && harita.get(kart) !== k.aileler[i]) throw new Error(`${kart}: iki ayrı seri koduna bağlı`)
+      harita.set(kart, k.aileler[i])
+    }
+  }
+  return harita
+}
+
+function seriKodlari(k, harita) {
+  const kodlar = k.aileler ?? []
+  const kartlar = k.urunler ?? []
+  if (kartlar.length <= kodlar.length) return kodlar
+  return kartlar.map((kart) => {
+    const kod = harita.get(kart)
+    if (!kod) throw new Error(`${k.id}: ${kart} için seri kodu yok`)
+    return kod
+  })
+}
+
+/** Yayına yalnız veritabanında taslak duran satır alınır (arşivlenen geri dönmez). */
+export function taslaklar(mevcut, satirlar, anahtar) {
+  const taslak = new Set(mevcut.filter((m) => m.durum === 'taslak').map(anahtar))
+  return satirlar.filter((s) => taslak.has(anahtar(s)))
+}
+
 /** Yazı satırları ve seri bağları (kod ile; kimlikler yazımda çözülür). Eksik alan sessiz geçilmez. */
 export function yaziSatirlari(yazilar, kunye) {
   const kunyeler = new Map(kunye.map((k) => [k.id, k]))
+  const harita = kartKodHaritasi(kunye)
   const satirlar = []
   const baglar = []
   for (const y of yazilar) {
@@ -43,7 +79,7 @@ export function yaziSatirlari(yazilar, kunye) {
       kart_ozeti_tr: tr.kartOzeti, govde: [{ t: 'md', x: tr.govde }], yayin_tarihi: y.yayinTarihi,
       guncelleme_tarihi: y.guncellemeTarihi, tarih_gizli: y.tarihGizli === true, okuma_dk: okuma, kaynak: 'depo-yazilar',
     })
-    for (const [i, aile] of (k.aileler ?? []).entries()) baglar.push({ yazi: y.kimlik, aile, sira: (i + 1) * 10 })
+    for (const [i, aile] of seriKodlari(k, harita).entries()) baglar.push({ yazi: y.kimlik, aile, sira: (i + 1) * 10 })
   }
   return { satirlar, baglar }
 }
@@ -107,8 +143,15 @@ async function main() {
   else console.log('seri bağları: yazılar henüz yok; bağlar --yaz sırasında yazılır')
   if (!a.yayinla) return
 
-  await yukle('icerik_yazi', satirlar.map((s) => ({ kod: s.kod, durum: 'yayinda' })), false)
-  await yukle('icerik_yazi_aile', bagSatirlari.map((s) => ({ yazi_id: s.yazi_id, aile_id: s.aile_id, durum: 'yayinda' })), false)
+  const yayinla = async (tablo, rows) => {
+    if (rows.length) await yukle(tablo, rows.map((s) => ({ ...s, durum: 'yayinda' })), false)
+    else console.log(`${tablo}: yayınlanacak taslak yok`)
+  }
+  const yaziDurum = await oku('icerik_yazi', 'kod,durum')
+  await yayinla('icerik_yazi', taslaklar(yaziDurum, satirlar.map((s) => ({ kod: s.kod })), (s) => s.kod))
+  const bagDurum = await oku('icerik_yazi_aile', 'yazi_id,aile_id,durum')
+  const bagAnahtari = (s) => `${s.yazi_id}|${s.aile_id}`
+  await yayinla('icerik_yazi_aile', taslaklar(bagDurum, bagSatirlari.map((s) => ({ yazi_id: s.yazi_id, aile_id: s.aile_id })), bagAnahtari))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
