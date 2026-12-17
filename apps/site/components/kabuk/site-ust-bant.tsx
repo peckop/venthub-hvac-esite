@@ -1,10 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { usePathname } from 'next/navigation'
+import { useContext, useState } from 'react'
 import { BottomTabBar, type AltSekme } from '../ds/navigation/BottomTabBar'
+import { MobileTree } from '../ds/navigation/MobileTree'
 import { FullMenu } from '../ds/shell/FullMenu'
 import { ShellBand } from '../ds/shell/ShellBand'
 import { BantArama } from './bant-arama'
+import { BaslikGizliBaglam } from './baslik-gizleme'
 import {
   ALT_SUTUNLAR,
   IKINCI_SAG,
@@ -18,7 +21,9 @@ import {
   type BantKimligi,
 } from './bant-menu'
 import { cerezBandiniAc } from './cerez-olayi'
+import { useGeriOku } from './geri-oku'
 import { useMobil } from './mobil-mi'
+import { urunAgaci, yoldakiDugum } from './urun-agaci'
 
 /** İkinci kat simgeleri (prototip `venthub-ui-*` dosyaları); yalnız `ikonKok` verilince. */
 const IKINCI_SAG_SIMGESI: Partial<Record<BantKimligi, string>> = {
@@ -36,16 +41,22 @@ const SEKME_ADRESI: Partial<Record<AltSekme, BantKimligi>> = {
 
 /**
  * Vitrin bandının etkileşimli ucu (sunucu kabuğundan `bant` verisiyle beslenir): DS `ShellBand` (üst), telefonda DS
- * `BottomTabBar`, ☰ ile DS `FullMenu`. Elle bant çizilmez. Ürün grupları `bant.urunGruplari` ile gelir.
+ * `BottomTabBar`, ☰ ile DS `FullMenu`, "Ürünler" sekmesiyle DS `MobileTree` alt tabakası. Elle bant çizilmez. Ürün grupları
+ * `bant.urunGruplari` ile gelir.
  *
  * İlk çizim ekran genişliğine CSS ile uyar (TSR-106): başlığın telefon ve masaüstü varyantı ile alt sekme çubuğu sunucu
  * çıktısında hazırdır, görünürlüğü `md` kırılımı seçer (`useMobil` ile aynı sınır). JS ölçümü yerleşimi belirlemez;
- * `useMobil` yalnız tıklamayla kurulan `FullMenu` içindir (tek örnek).
+ * `useMobil` yalnız tıklamayla kurulan `FullMenu` ve alt tabaka içindir (tek örnek).
  */
 export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const mobil = useMobil()
+  const geri = useGeriOku(bant)
+  const { gizli, goster } = useContext(BaslikGizliBaglam)
+
   const [menuKurulu, setMenuKurulu] = useState(false)
   const [menuAcik, setMenuAcik] = useState(false)
+  const [agacAcik, setAgacAcik] = useState(false)
+  const sayfaYolu = usePathname()
   const m = (anahtar: string) => bantMetni(bant, anahtar)
   const git = (kimlik: BantKimligi) => () => {
     const adres = bantAdresi(bant, kimlik)
@@ -75,6 +86,11 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const gruplar = bant.urunGruplari ?? []
   const aramaAdresi = bantAdresi(bant, 'arama')
 
+  // Bağlantıya basınca tabaka bir sonraki turda kapanır: aynı olayda sökülen bağlantıya tarayıcı gitmez.
+  const agac = urunlerAdresi
+    ? urunAgaci(gruplar, { ad: m('tx.e_urunler'), href: urunlerAdresi }, () => setTimeout(() => setAgacAcik(false)))
+    : null
+
   /** "Ürünler" panelinin sağ sütunu (prototip sırası); hedefi olmayan yol çizilmez. */
   const yol = (ad: string, alt: string, href: string | undefined) => (href ? [{ ad: m(ad), alt: m(alt), href }] : [])
   const kisaYollar = [
@@ -103,12 +119,21 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
     kip: bant.kip ?? ('teklif' as const),
     sayac: bant.sayac ?? 0,
     onMenu: menuAc,
+    'data-kabuk-baslik': '',
+    // Klavye odağı gizli başlığa girerse başlık geri gelir (odak ekran dışında kalmaz).
+    onFocus: goster,
+    // DS SiteShell ile aynı: başlık yukarı kayarak gizlenir.
+    style: {
+      zIndex: 40,
+      transform: gizli ? 'translateY(-100%)' : 'none',
+      transition: 'transform var(--hareket-normal) var(--hareket-egri)',
+    },
   }
 
   return (
     <>
       {/* Telefon: 48px tek kat. */}
-      <ShellBand {...ortak} mobil className="md:hidden">
+      <ShellBand {...ortak} mobil geri={geri} className="md:hidden">
         {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} mobil /> : null}
       </ShellBand>
       {/* Masaüstü: iki kat. */}
@@ -150,10 +175,10 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           iletisim={bant.iletisim}
           // Grup fotoğrafı prototip kuralı: fotoğrafı olan ilk tür (katalog.js grup()).
           gruplar={gruplar.map((g) => ({ id: g.id, ad: g.ad, href: g.href, foto: g.turler.find((t) => t.foto)?.foto }))}
-          // Grup verisi yokken telefondaki "Ürünler" sekmesi bu menüyü açar: ürün kökü bağlantı olarak kalır.
           baglantilar={[
-            /* Telefonda ürün köküne kabuktan giden tek yol bu satırdır (alt sekme menüyü açar). */
-            ...((mobil || gruplar.length === 0) && urunlerAdresi ?[{ ad: m('tx.e_urunler'), href: urunlerAdresi }] : []),
+            // Alt tabaka varken ürün kökü onun sol sütunundadır (prototip). Yoksa telefondaki "Ürünler" sekmesi bu menüyü
+            // açar ve kök burada kalır.
+            ...(!agac && (mobil || gruplar.length === 0) && urunlerAdresi ? [{ ad: m('tx.e_urunler'), href: urunlerAdresi }] : []),
             ...bantBaglantilari(bant, TAM_MENU),
           ]}
           altBaglantilar={
@@ -178,12 +203,24 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           }
         />
       ) : null}
-      <div className="md:hidden">
+      {mobil && agac ? (
+        <MobileTree
+          panel
+          acik={agacAcik}
+          onKapat={() => setAgacAcik(false)}
+          dugumler={agac}
+          bulunulan={sayfaYolu ? yoldakiDugum(agac, sayfaYolu) : undefined}
+          metin={bant.metin}
+        />
+      ) : null}
+      {/* Shift+Tab gizli çubuğa girerse çubuk geri gelir (odak ekran dışında kalmaz). */}
+      <div className="md:hidden" onFocus={goster}>
         <BottomTabBar
           metin={bant.metin}
           isaretSrc={bant.logoIsaret}
           kip={bant.kip ?? 'teklif'}
           sayac={bant.sayac ?? 0}
+          gizli={gizli}
           // Kabuk hangi sayfada olduğunu bilmez: hiçbir sekme "bulunulan sayfa" işaretlenmez (`yardim` çubukta çizilmez).
           secili="yardim"
           // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.
@@ -194,7 +231,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
             hesap: bantAdresi(bant, 'hesap'),
           }}
           onSec={(sekme) => {
-            if (sekme === 'urunler') return menuAc()
+            if (sekme === 'urunler') return agac ? setAgacAcik(true) : menuAc()
             const kimlik = sekme === 'liste' ? 'teklif' : SEKME_ADRESI[sekme]
             if (kimlik) git(kimlik)()
           }}

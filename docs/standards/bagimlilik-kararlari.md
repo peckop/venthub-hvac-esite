@@ -101,6 +101,7 @@ kurulur**; ondan sonra yalnız azalır. Bu bir gevşetme değil, ilk sayımın d
 | brace-expansion@5 | >=5.0.6 | 2026-09-19 | KARAR | `brace-expansion@4` ile aynı karar; ağaçta iki ana sürüm birden bulunduğu için iki ayrı override yazılmak zorunda. Alt sınır 5.0.6. |
 | undici | >=7.29.0 <8.0.0 | 2026-09-13 | KARAR | REC-323 (`193db1437`): 7.29.0 CRITICAL kaydı kapattı. ⭐Üst sınır ölçülmüş bir dersten geliyor — açık uçlu yazıldığında `undici` **8.10.2**'ye atladı ve bu ancak kilit dosyası okunarak yakalandı (cetvel §4). |
 | sharp | >=0.35.4 | 2026-09-13 | KARAR | REC-323 (`193db1437`): 0.35.4 CRITICAL kaydı kapattı. Aynı işte "sharp'ı kaldır" önerisi **çürütüldü**: sekiz betik paketi `await import('sharp')` ile çalışma anında yüklüyor, kaldırılsaydı katalog görsel hattı kırılacak ve hiçbir kapı görmeyecekti (cetvel §5). |
+| semver@6 | >=6.3.2 <7.0.0 | 2026-12-17 | KARAR | ALT-330: Dependabot #97, orta seviye `GHSA-rfgr-cjwv-66j6` (CVE-2026-137201; aralık ayrıştırmasında ReDoS) 6.x hattında 6.3.2 ile kapandı; kilitte 6.3.1 vardı. Tüketicilerin altısı da derleme ve lint zincirinde: `@babel/core`, `@babel/helper-compilation-targets`, `@babel/helper-create-class-features-plugin`, `eslint-plugin-import`, `eslint-plugin-react`, `node-exports-info`. Kilit 6.3.1'de kaldığı için yama kendiliğinden gelmedi (tüketicilerin kendi aralıkları ölçülmedi). §7a kuralı: yamayla kapanan orta kayıt yükseltilir. Yalnız 6.x hattı hedeflenir (`semver@6`), 7.x tüketicilerine dokunulmaz; üst sınır `<7.0.0` zorunlu (§4 kalıbı). |
 
 ### 4b · Yeni site (apps/site) sabitleri — ALT-261, 2026-12-11
 
@@ -321,3 +322,4 @@ gerekçe ölçülür (§4).
 | undici | `jsdom`'un kendi `undici` aralığının tabanı 7.29.0 ve üstü (`pnpm view jsdom dependencies`) |
 | sharp | `pnpm why sharp` doğrudan bağımlılık dışında tüketici göstermiyor (doğrudan bağımlılık zaten `^0.35.4` taşıyor, override o zaman tekrar olur) |
 | ws | `pnpm why ws` çıktısındaki her tüketicinin kendi aralığı 8.23.0 ve üstünü zorluyor (bugün `happy-dom` `^8.21.0`, `webpack-bundle-analyzer` 4.10.1 `^7.3.1` istiyor) |
+| semver@6 | `pnpm why semver` çıktısında 6.x hattını çeken tüketici kalmadı ya da her 6.x tüketicisinin kendi aralığı 6.3.2 ve üstünü zorluyor (bugünkü tüketiciler: Babel çekirdeği ve yardımcıları, `eslint-plugin-import`, `eslint-plugin-react`, `node-exports-info`) |
