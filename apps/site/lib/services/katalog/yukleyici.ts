@@ -11,12 +11,16 @@ import {
   aileGetir,
   aileModelleri,
   aileUygulamaAlanlari,
+  aileUygulamaEtiketleri,
+  bolumKalemleri,
   fotografliModeller,
   kategoriAgaci,
   kategoriGetir,
   kategoriModelSayilari,
   kategoriSerileri,
   kategoriSss,
+  mahalListesi,
+  mahalParcalari,
   markaGetir,
   markaListesi,
   modelAdresiylaGetir,
@@ -28,9 +32,11 @@ import {
   ustAileGetir,
   ustAileSerileri,
   uygulamaAlanlari,
+  uygulamaBolumleri,
   vitrinAyari,
   yasalMetinGetir,
   yasalMetinleri,
+  yayindakiSeriler,
   type KatalogYasalMetin,
   type KatalogYasalOzet,
 } from './index'
@@ -397,6 +403,77 @@ export const uygulamaAlanlariYukle = cache(async () =>
     girdiler: [],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
     oku: () => uygulamaAlanlari(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/**
+ * Ana sayfa mahal seçimi okumaları (URN-212 D3): mahal, parça, bölüm ve kalem tabloları YALNIZ `liste(uygulama)` etiketini taşır (`esleme.ts`: bu tabloların her olayı o
+ * etiketi çeker). Seri etiketi (`katalog_aile_uygulama`) olayı `liste(aile)` ve `liste(uygulama)` çeker, ikisini de taşır; tüm seriler `liste(aile)` taşır. Hepsi argümansızdır
+ * (kimliksiz toplu okuma), iki dilin kolonlarını birlikte getirir ve seçimi çizen taraf yapar.
+ */
+export const mahalListesiYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'mahal-listesi',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => mahalListesi(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const mahalParcalariYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'mahal-parcalari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => mahalParcalari(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const uygulamaBolumleriYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'uygulama-bolumleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => uygulamaBolumleri(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const bolumKalemleriYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'bolum-kalemleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => bolumKalemleri(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const aileUygulamaEtiketleriYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'aile-uygulama-etiketleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile'), etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => aileUygulamaEtiketleri(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const yayindakiSerilerYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'yayindaki-seriler',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile')],
+    oku: () => yayindakiSeriler(vitrinOkumaIstemcisi()),
   }),
 )
 
