@@ -133,6 +133,34 @@ describe('sıra: eşit model sayısında önce kural_tur sırası, sonra tür i�
   })
 })
 
+describe('sıra: eşitlikte prototipin mekân seri sırası (KTL-165, prototip `dal.<tür>.aile`)', () => {
+  // Genel şeritte qbk önde, mekân şeridinde at önde (prototip aynı çifti iki yerde farklı sıralar).
+  const QBK = 'vortice-vort-qbk-sal-kc-evo'
+  const AT = 'nicotra-gebhardt-at'
+  const ilk = (d: ReturnType<typeof dunya>) => {
+    const serit = mahalSecimleri(d.d, 'tr', d.modelMap, d.fotografli).get('m')?.seritler[0]
+    return serit && kodlar(serit).slice(0, 3)
+  }
+
+  it('kural serileri: eşit sayıda mekân sırası (yayındaki sira eşitse); listede olmayan seri sona düşer', () => {
+    const S = [seri('yeni', 'a', 4, ['u']), seri(QBK, 'a', 4, ['u'], { ad: { sira: 0 } }), seri(AT, 'a', 4, ['u'], { ad: { sira: 0 } })]
+    const d = dunya(S.map((s) => ({ ...s, ad: { sira: 0 } })), [bolum('b1', 'u', 'x', 0, { kural_tur: ['a'] })], [mahal('m')], [parca('m', 'b1', 0)])
+    expect(ilk(d)).toEqual([AT, QBK, 'yeni'])
+  })
+
+  it('kalemle eklenenler: kalem sırası eşitse mekân sırası', () => {
+    const S = [seri(QBK, 'a', 4), seri(AT, 'a', 4)]
+    const d = dunya(S, [bolum('b1', 'u', 'x', 0)], [mahal('m')], [parca('m', 'b1', 0)], [kalem('b1', QBK), kalem('b1', AT)])
+    expect(ilk(d)?.slice(0, 2)).toEqual([AT, QBK])
+  })
+
+  it('panelde sira farklıysa sira kazanır: dosya yalnız eşitlikte', () => {
+    const S = [seri(QBK, 'a', 4, ['u']), seri(AT, 'a', 4, ['u'])]
+    const d = dunya(S, [bolum('b1', 'u', 'x', 0, { kural_tur: ['a'] })], [mahal('m')], [parca('m', 'b1', 0)])
+    expect(ilk(d)?.slice(0, 2)).toEqual([QBK, AT])
+  })
+})
+
 describe('kalem: elle ekle ve çıkar (prototip icerik `tür:seri` ve cikar)', () => {
   it('kuralın dışındaki seri kalemle eklenir; haric kalem seriyi çıkarır', () => {
     const S = [seri('kural-ici', 'atex-fans', 3, ['atex']), seri('kalemli', 'axial', 3, []), seri('cikan', 'atex-fans', 3, ['atex'])]
