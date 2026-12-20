@@ -29,6 +29,9 @@ import kapakDosyasi from './_gorsel/kapak-genel.webp'
  */
 export const revalidate = 86400
 
+/** Dil dışındaki adres (`/x.png` gibi) statik 404; ilk istekte üretilip önbelleğe yazılmaz (URN-248). */
+export const dynamicParams = false
+
 /** Genel kapak görseli: prototipin sahne verisindeki ilk ürün fotoğrafı (assets/sahne/grup-fan.png, WebP). Test ortamında içe aktarma düz metindir. */
 const KAPAK_GORSELI = typeof kapakDosyasi === 'string' ? kapakDosyasi : kapakDosyasi.src
 

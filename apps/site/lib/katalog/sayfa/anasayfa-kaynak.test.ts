@@ -146,9 +146,9 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
 
   it('sayfa yalnız default ve revalidate dışa verir; revalidate 86400 sabitidir', () => {
     const sayfa = kod('page.tsx')
-    expect(disaAktarimlar(sayfa).sort()).toEqual(['default', 'revalidate'])
+    expect(disaAktarimlar(sayfa).sort()).toEqual(['default', 'dynamicParams', 'revalidate'])
     expect(sayfa).toMatch(/^export const revalidate = 86400$/m)
-    expect(/^export\s+(?:const|let|var)\s+dynamicParams\b/m.test(sayfa)).toBe(false)
+    expect(sayfa).toMatch(/^export const dynamicParams = false$/m)
   })
 
   it('dinamikleştiren API, fiyat yükleyicisi ve elle adres yok', () => {
