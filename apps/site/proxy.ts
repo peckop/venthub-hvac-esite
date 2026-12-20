@@ -34,6 +34,9 @@ export function proxy(request: NextRequest) {
     gone: GONE_ADRESLERI,
   })
   if (karar.tur === 'gec') return NextResponse.next()
+  if (karar.tur === 'ic-kapali') {
+    return new NextResponse('404', { status: karar.durum, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } })
+  }
   if (karar.tur === 'gone') {
     // Hedefsiz, kalıcı kalkış: 410 (404'ten güçlü sinyal). `noindex` arama motoruna ikinci savunma; önbellek başlığı 308 ile aynı.
     return new NextResponse(GONE_GOVDESI, {
