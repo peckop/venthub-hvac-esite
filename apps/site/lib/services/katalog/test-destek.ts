@@ -132,6 +132,8 @@ const OKUNABILIR_TABLOLAR: readonly string[] = [
   'katalog_ozellik_grup',
   'katalog_ust_aile',
   'icerik_yasal',
+  'icerik_yazi',
+  'icerik_yazi_aile',
   'uygulama_alani',
   'uygulama_bolum_kalemi',
   'uygulama_bolumu',

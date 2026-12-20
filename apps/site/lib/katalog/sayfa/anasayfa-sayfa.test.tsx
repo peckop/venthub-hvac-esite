@@ -28,6 +28,8 @@ const sahte = vi.hoisted(() => ({
   bolumKalemleriYukle: vi.fn(),
   aileUygulamaEtiketleriYukle: vi.fn(),
   yayindakiSerilerYukle: vi.fn(),
+  rehberListesiYukle: vi.fn(),
+  rehberAileBaglariYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   fotografliModellerYukle: vi.fn(),
@@ -133,6 +135,9 @@ function varsayilanYukleyiciler() {
   sahte.uygulamaAlanlariYukle.mockResolvedValue([])
   sahte.aileUygulamaEtiketleriYukle.mockResolvedValue([])
   sahte.yayindakiSerilerYukle.mockResolvedValue([])
+  // Bilgi Merkezi (D4) bu fikstürde boş: bölüm sırası testleri rehbersizdir; rehberli durum dosyanın sonunda.
+  sahte.rehberListesiYukle.mockResolvedValue([])
+  sahte.rehberAileBaglariYukle.mockResolvedValue([])
   // Galeri sahtesi her modele model fotoğrafı verir; toplu liste de aynı gerçeği söyler (tüm modeller fotoğraflı).
   sahte.fotografliModellerYukle.mockResolvedValue(Object.values(MODELLER).flat().map((m) => (m as { id: string }).id))
 }
@@ -544,6 +549,38 @@ describe('ana sayfa: derleme aşaması', () => {
     cleanup()
     vi.stubEnv('NEXT_PHASE', 'phase-production-server')
     await expect(AnaSayfa(ozellik('tr'))).rejects.toThrow('fetch failed')
+  })
+})
+
+describe('ana sayfa: Bilgi Merkezi (D4)', () => {
+  const YAZI = {
+    id: 'yz-1', kod: 'sessiz-fan-secimi', slug_tr: 'sessiz-fan-nasil-secilir', slug_en: null, baslik_tr: 'Sessiz kanal fanı nasıl seçilir?',
+    baslik_en: null, kart_ozeti_tr: 'Ses değerini okuyun.', kart_ozeti_en: null, raf: 'konfor',
+  }
+
+  it('rehber varsa son bölüm olarak çizilir: başlık, konu etiketi, kart özeti', async () => {
+    sahte.rehberListesiYukle.mockResolvedValue([YAZI])
+    render(await AnaSayfa(ozellik('tr')))
+    const sira = bolumler().map((b) => b.getAttribute('data-as'))
+    expect(sira.at(-1)).toBe('rehber')
+    const bolum = document.querySelector('section[data-as="rehber"]')
+    expect(bolum?.querySelector('h2')?.textContent).toBe('Bilgi Merkezi')
+    expect(bolum?.textContent).toContain('Sessiz kanal fanı nasıl seçilir?')
+    expect(bolum?.textContent).toContain('Ses değerini okuyun.')
+    expect(bolum?.textContent).toContain('Konfor')
+    // Adresler rota tablosundandır: yazı kartı yazının, "Tüm rehberler" Bilgi Merkezi'nin adresine gider.
+    const adresler = [...(bolum?.querySelectorAll('a[href]') ?? [])].map((a) => a.getAttribute('href'))
+    expect(adresler).toContain('/tr/bilgi-merkezi/sessiz-fan-nasil-secilir')
+    expect(adresler).toContain('/tr/bilgi-merkezi')
+  })
+
+  it('rehber yoksa bölüm hiç çizilmez; İngilizce metni olmayan rehber İngilizce sayfada bölüm açmaz', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    expect(document.querySelector('section[data-as="rehber"]')).toBeNull()
+    cleanup()
+    sahte.rehberListesiYukle.mockResolvedValue([YAZI])
+    render(await AnaSayfa(ozellik('en')))
+    expect(document.querySelector('section[data-as="rehber"]')).toBeNull()
   })
 })
 

@@ -10,6 +10,8 @@ import {
   mahalParcalariYukle,
   markaListesiYukle,
   modelGorselleriYukle,
+  rehberAileBaglariYukle,
+  rehberListesiYukle,
   uygulamaAlanlariYukle,
   uygulamaBolumleriYukle,
   yayindakiSerilerYukle,
@@ -36,4 +38,6 @@ export const ANASAYFA_YUKLEYICILERI: AnaSayfaYukleyicileri = {
   uygulamaAlanlari: uygulamaAlanlariYukle,
   aileUygulamaEtiketleri: aileUygulamaEtiketleriYukle,
   yayindakiSeriler: yayindakiSerilerYukle,
+  rehberListesi: rehberListesiYukle,
+  rehberAileBaglari: rehberAileBaglariYukle,
 }

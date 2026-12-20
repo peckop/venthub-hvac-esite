@@ -291,6 +291,25 @@ export const VITRIN_AYARI_KOLONLARI = [
 ] as const satisfies Kolonlar<'vitrin_ayari'>
 
 /**
+ * Bilgi Merkezi yazı kartı (URN-212 D4, `icerik_yazi`): başlık, kart özeti, konu (`raf`) ve adres. Gövde, SSS, `kaynak` iç kolonu yoktur;
+ * yazı tarihi vitrinde gösterilmez (`tarih_gizli`) ve okunmaz.
+ */
+export const REHBER_KOLONLARI = [
+  'id',
+  'kod',
+  'slug_tr',
+  'slug_en',
+  'baslik_tr',
+  'baslik_en',
+  'kart_ozeti_tr',
+  'kart_ozeti_en',
+  'raf',
+] as const satisfies Kolonlar<'icerik_yazi'>
+
+/** Yazı ↔ seri bağı (kart fotoğrafı yazının kendi serisinden). `kaynak` iç kolondur ve yoktur. */
+export const REHBER_AILE_KOLONLARI = ['id', 'yazi_id', 'aile_id', 'sira'] as const satisfies Kolonlar<'icerik_yazi_aile'>
+
+/**
  * Yasal metin (URN-197, `icerik_yasal`): iki dilin başlığı ve gövdesi olduğu gibi döner (TR/EN bölünmesi çizen tarafın işidir), `surum` ve
  * `yururluk` sürüm seçiminin girdisidir ve çizen tarafın "sürüm, yürürlük tarihi" satırıdır. `kaynak` (M2 §11) iç kolondur ve yoktur.
  * `tenant_id` (kiracıyı RLS kapsar), `durum` (yalnız süzgeç), `created_at` ve `updated_at` da yoktur.
@@ -339,7 +358,12 @@ export const VITRIN_SECIMLERI = {
   vitrinAyari: { tablo: 'vitrin_ayari', kolonlar: VITRIN_AYARI_KOLONLARI },
   yasal: { tablo: 'icerik_yasal', kolonlar: YASAL_KOLONLARI },
   yasalOzet: { tablo: 'icerik_yasal', kolonlar: YASAL_OZET_KOLONLARI },
+  rehber: { tablo: 'icerik_yazi', kolonlar: REHBER_KOLONLARI },
+  rehberAile: { tablo: 'icerik_yazi_aile', kolonlar: REHBER_AILE_KOLONLARI },
 } as const
+
+export type KatalogRehber = Pick<Satir<'icerik_yazi'>, (typeof REHBER_KOLONLARI)[number]>
+export type KatalogRehberAile = Pick<Satir<'icerik_yazi_aile'>, (typeof REHBER_AILE_KOLONLARI)[number]>
 
 export type KatalogKategori = Pick<Satir<'katalog_kategori'>, (typeof KATEGORI_KOLONLARI)[number]>
 export type KatalogMarka = Pick<Satir<'katalog_marka'>, (typeof MARKA_KOLONLARI)[number]>

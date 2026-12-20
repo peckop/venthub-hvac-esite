@@ -31,6 +31,10 @@ export const trEk = {
   'js.esles-onayla': 'Taramayı başlat',
   // Çerez bandı (TSR-105 Dalga 1): grup adları; açıklama metinleri mevzuat onayı bekliyor.
   'cerez.taslak-aciklama': 'TASLAK: Mevzuat metni bekleniyor',
+  // Ana sayfa Bilgi Merkezi kartının konu etiketi (URN-212): `icerik_yazi.raf` kodunun görünen adı; prototipte metin veri dosyasındadır, sözlükte anahtarı yoktur.
+  'ds.raf-verimlilik': 'Verimlilik',
+  'ds.raf-konfor': 'Konfor',
+  'ds.raf-guvenlik': 'Güvenlik',
   // Hesabım adres ve fatura bilgisi ekranları (STS-27): prototipte karşılığı olmayan metinler. `hesap.hata.*` hesabım
   // servislerinin hata kodlarının anahtarlarıdır (lib/hesap/ortak.ts `HESAP_HATA_ANAHTARLARI`), kullanıcıya ekranda gösterilir.
   'hesap.hata.oturum_yok': 'Hesabınızı görmek için giriş yapın.',
@@ -70,6 +74,10 @@ export const enEk = {
   'js.esles-onay': 'This link wants to connect your phone camera to a pairing channel. Continue only if you started it yourself.',
   'js.esles-onayla': 'Start scan',
   'cerez.taslak-aciklama': 'DRAFT: legal text pending',
+  // Prototip veri dosyası "Efficiency" yazar; o metin üretilmiş sözlükte `t.verim`dir (TR'si "Verim", yani o anahtara bağlanılamaz) ve ek yineleyemez.
+  'ds.raf-verimlilik': 'Energy efficiency',
+  'ds.raf-konfor': 'Comfort',
+  'ds.raf-guvenlik': 'Safety',
   'hesap.hata.oturum_yok': 'Sign in to see your account.',
   'hesap.hata.yetki_yok': 'You do not have permission to view this information.',
   'hesap.hata.ag': 'Could not connect. Check your internet connection and try again.',
