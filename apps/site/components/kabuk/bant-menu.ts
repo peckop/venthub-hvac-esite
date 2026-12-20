@@ -108,7 +108,7 @@ export const YASAL: readonly BantBaglantisi[] = [
 
 /**
  * Tam ekran menü (☰): site gezintisi, prototipin sırası ve açıklamalarıyla (DS SiteShell `baglantilar`). Prototipteki
- * "Teklif listesi" satırı arkasında işleyen veri olmadığı için yok. "Ürünler" satırı yoktur: ürün grupları menünün kendi
+ * "Teklif listesi" satırı panel açan eylemdir, `site-ust-bant.tsx` ekler. "Ürünler" satırı yoktur: ürün grupları menünün kendi
  * sütunu, telefonda ürün kökü "Kategoriler" alt tabakasındadır; yalnız grup verisi yokken `site-ust-bant` kökü ekler.
  */
 export const TAM_MENU: readonly BantBaglantisi[] = [
@@ -126,7 +126,7 @@ const DS_ANAHTARLARI = [
   // "Kategoriler" alt tabakası (ds/navigation `MobileTree` panel, ds/surface `Panel`).
   'ds.kategoriler', 'ds.tum-ad', 'ds.buradasiniz', 't.kapat',
   // "Bize ulaşın" ve "Teklif listeniz" panelleri.
-  't.sepetiniz', 't.teklif-listeniz', 'ds.liste-kaldirildi', 'ds.liste-saklandi', 'ds.liste-bosaltildi', 'ds.talep-tekrarlandi', 'ds.liste-hepsi-saklandi', 'tx.e_adSoyadN', 'tx.e_epostaKN', 'ds.teklif-sehir', 'qp.kvkk', 'qp.adimlar', 'ds.n-urun-n-adet', 'tf.eksik-liste', 'tf.gonder', 'ds.teklif-geri', 't.sayfaya-don', 'qp.bilgi-not', 'ds.teklif-eposta-hata', 'tx.e_telefonN', 'ds.teklif-istege-bagli', 'ds.teklif-ek-bilgiler', 'ds.proje-adi', 't.not', 'ds.proje-not-yer', 'tx.e_kvkkLink', 'tx.e_kvkkSon', 'tx.e_alindi', 'tx.e_talepNoUN', 'ds.teklif-alindi-eposta', 'ds.teklif-alindi-1-ne', 't.siparisi-tamamla', 't.talebi-tamamla', 'ds.liste-ara-toplam', 'ds.liste-fiyatsiz-not', 'ds.teklif-geri-al', 'ds.proje-genel', 'ds.proje-yeni', 'ds.proje-ekle', 'ds.liste-bosalt-soru', 'ds.liste-sakla-bosalt', 'ds.liste-bosalt', 't.vazgec', 'ds.liste-baglanti-kopyalandi', 'ds.liste-paylas', 'ds.liste-tumunu-kaldir', 't.sepetiniz-bos-fiyati-gorunen-urunleri-model-kart', 't.listeniz-bos-model-kartlarindaki-teklif-listesin', 'ds.liste-sonraya-sakla', 't.sepetten-cikar', 't.listeden-cikar', 'ds.teklif-adet-et', 'ds.birlikte', 'qp.birlikte-alt', 'ds.liste-saklananlar', 'ds.liste-sepete-al', 'ds.liste-listeye-al', 'ds.liste-saklanandan-sil', 'ds.talep-son', 'ds.talep-ozet', 'ds.talep-ihtiyac', 'ds.talep-tekrar', 'ds.ulas-whatsapp', 'ds.beni-arayin', 'ds.beni-arayin-alt', 'ds.ulas-eposta', 'ds.ulas-teklif', 'ds.ulas-teklif-alt', 'ds.ulas-destek', 'ds.ulas-destek-alt', 'ds.ulas-alt', 'pnl.kirli', 'pnl.kirli-kapat', 'pnl.kirli-kal', 'js.Teklif listesi', 'js.Seçtiğiniz modeller tek listede',
+  'ds.ulas-baslik', 'ds.ulas-alt', 'ds.ulas-whatsapp', 'ds.ulas-eposta', 'ds.ulas-teklif', 'ds.ulas-teklif-alt', 'ds.ulas-destek', 'ds.ulas-destek-alt', 'ds.beni-arayin', 'ds.beni-arayin-alt', 'js.Teklif listesi', 'js.Seçtiğiniz modeller tek listede', 't.sayfaya-don', 't.teklif-listeniz', 't.listeniz-bos-model-kartlarindaki-teklif-listesin', 't.sepetiniz', 't.sepetiniz-bos-fiyati-gorunen-urunleri-model-kart',
   'ds.duyuru', 'ds.duyuru-teklif', 't.duyuruyu-kapat',
   'ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3', 'ds.arama-en-az-2', 't.geri-2', 't.urun-gruplari-2',
   'ds.belgeler', 'ds.geri','f.urunler', 't.ara-2', 't.giris-yap', 't.hesabim-2', 't.iletisim', 't.menu-2', 't.sepet', 't.teklif',

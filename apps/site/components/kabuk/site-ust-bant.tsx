@@ -46,7 +46,7 @@ function kapaliDuyuruOku(): string | null {
   }
 }
 
-/** Alt sekme → bant kimliği. `urunler` menü açar, `liste` teklif/sepet adresine gider. */
+/** Alt sekme → bant kimliği. `urunler` menü açar; `iletisim` ve `liste` panel açar. */
 const SEKME_ADRESI: Partial<Record<AltSekme, BantKimligi>> = {
   anasayfa: 'anasayfa',
   hesap: 'hesap',
