@@ -172,7 +172,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           }}
           logo={bant.logoKoyu}
           metin={bant.metin}
-          iletisim={bant.iletisim}
+          // `iletisim` verilmez: FullMenu'nün "Bize ulaşın" kartı `vh-ulas-ac` olayıyla panel açar ve bu kabukta o panel
+          // henüz yok; verilirse ölü düğme olur.
           // Grup fotoğrafı prototip kuralı: fotoğrafı olan ilk tür (katalog.js grup()).
           gruplar={gruplar.map((g) => ({ id: g.id, ad: g.ad, href: g.href, foto: g.turler.find((t) => t.foto)?.foto }))}
           baglantilar={[

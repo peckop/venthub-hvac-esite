@@ -161,6 +161,16 @@ describe('bant: telefon', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: sozluk('tr')['js.MENÜ'] })).toBeNull())
   })
 
+  it('numara tanımlıyken menüde paneli olmayan "Bize ulaşın" düğmesi çıkmaz', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '905000000000')
+    ekran(true)
+    render(await duzen('tr'))
+    const menu = await menuyuAc()
+    const olu = menu.getAllByRole('link').filter((a) => a.getAttribute('href') === '#' && a.textContent !== sozluk('tr')['f.cerezTercih'])
+    expect(olu.map((a) => a.textContent)).toEqual([])
+    vi.unstubAllEnvs()
+  })
+
   it('menüden "Çerez tercihleri" bandı açar ve odağı banda taşır', async () => {
     ekran(true)
     window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }))
