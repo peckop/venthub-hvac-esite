@@ -78,6 +78,18 @@ describe('başlık araması', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('telefon penceresi başlık sarmalının dışında (köke taşınır) ve açıkken gövde kaydırması kilitli', () => {
+    render(kabuk(ARAMALI))
+    const [telefon] = basliklar()
+    fireEvent.click(within(telefon).getByRole('button', { name: 'Ara' }))
+    const pencere = screen.getByRole('dialog', { name: 'Ara' })
+    expect(pencere.closest('[data-kabuk-baslik]')).toBeNull()
+    expect(pencere.closest('[data-kabuk]')).toBeTruthy()
+    expect(document.body.style.overflow).toBe('hidden')
+    fireEvent.click(within(pencere).getByRole('button', { name: TEMEL.metin['t.geri-2'] }))
+    expect(document.body.style.overflow).toBe('')
+  })
+
   it('sesle arama yalnız tarayıcı destekliyorsa çizilir ve duyulanı arar', () => {
     const git = vi.fn()
     render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" git={git} />)
