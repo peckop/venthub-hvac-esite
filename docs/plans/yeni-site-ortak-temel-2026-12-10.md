@@ -732,5 +732,8 @@ URN-204…URN-211, V3 URN-235…URN-238. Satış'ın dört ekranı (TeklifFormu,
 kartında bekler; Satış penceresi açılınca kendi panosunda kart açılır ve tablo o numarayla güncellenir.
 
 **Kanıt bağı:** ALT-317'nin canlı menü testi (INV-YENI-SITE-MENU-1) bu tablodaki 404 satırlarını her yayından sonra
-ölçer. Menüdeki bir hedef 404 verdiği sürece test kırmızıdır. Yeşile dönmesi o satırların sayfasının yayına çıktığını
-gösterir.
+ölçer. ALT-326 ile menü hedefi 404 verirken test, adres `apps/site/e2e/bekleyen-menu.ts`'te bir Ürün kartına bağlı ve
+kart açıksa ve durum 404 ya da 410 ise yeşildir ve adresi her koşuda "bilinen bekleyen sayfa" diye basar; kartı Done olan,
+listede olmayan, 404/410 dışı bir durum veren (5xx, 401, 403, 429) ya da listede olup artık AÇILAN adres kırmızıdır
+(kurallar `docs/standards/yeni-site-standard.md` Y24). Sayfanın yayına çıktığının kanıtı adresin listeden çıkması
+ve testin o adres için 2xx görmesidir; listede kalan ve açılan adres "listeden çıkar" diye kırmızı verir.

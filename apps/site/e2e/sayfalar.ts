@@ -19,6 +19,12 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   '[lang]': ['/tr', '/en'],
   // EN adresi dışarıda farklıdır; proxy içeride `hesap` klasörüne yazar (lib/rota/ic-yazim, ALT-320).
   '[lang]/hesap': ['/tr/hesap', '/en/account'],
+  // Yasal sayfalar (URN-208): DB okumaz, tarayıcı kapısı tarar. EN adresi iç yazımla aynı klasöre gelir.
+  '[lang]/yasal/kvkk': ['/tr/yasal/kvkk', '/en/legal/privacy-notice'],
+  '[lang]/yasal/gizlilik': ['/tr/yasal/gizlilik', '/en/legal/privacy-policy'],
+  '[lang]/yasal/cerez': ['/tr/yasal/cerez', '/en/legal/cookies'],
+  '[lang]/yasal/kullanim-kosullari': ['/tr/yasal/kullanim-kosullari', '/en/legal/terms-of-use'],
+  '[lang]/yasal/iade': ['/tr/yasal/iade', '/en/legal/returns'],
   // URN-189 D0: ürünler ve uygulama alanları (kategori, uygulama alanı). Adresler rota tablosundan (lib/rota) seçilmiş gerçek kayıtlardır.
   // URN-189 ürünler kökü (OPS-754, ALTYAPI izni): kök kategoriler kartları. Adresler rota tablosunun kök kaydı (`kok.urunler`).
   '[lang]/[bolum]': ['/tr/urunler', '/en/products'],
