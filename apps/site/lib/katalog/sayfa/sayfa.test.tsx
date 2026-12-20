@@ -288,10 +288,10 @@ describe('generateStaticParams: katalog hazırsa her dilin adresleri, değilse b
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'sb_publishable_sayfa_testi')
   }
 
-  it.each(['tr', 'en'] as const)('%s: ortam ve katalog hazırsa 1478 adres (1461 + 17 üst aile)', async (lang) => {
+  it.each(['tr', 'en'] as const)('%s: ortam ve katalog hazırsa 171 adres (model sayfaları ilk istekte üretilir)', async (lang) => {
     ortamKur()
     const parametreler = await generateStaticParams({ params: { lang } })
-    expect(parametreler).toHaveLength(1478)
+    expect(parametreler).toHaveLength(171)
     expect(sahte.kategoriAgaciYukle).toHaveBeenCalledTimes(1)
     expect(uyari).not.toHaveBeenCalled()
     const ilk = parametreler[0]

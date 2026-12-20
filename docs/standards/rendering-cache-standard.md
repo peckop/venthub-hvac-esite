@@ -442,6 +442,13 @@ kaynağın varlığını doğruluyor.
 `apps/site/lib/tazeleme/esleme.ts` (tablo → etiket), OKUYAN taraf `apps/site/lib/services/katalog/yukleyici.ts`; ikisi de etiketi
 `lib/tazeleme/etiket.ts` kurucularıyla üretir, elle birleştirmez.
 
+**Ön üretim (URN-248, 20 Aralık 2026):** yeni sitede derlemede yalnız kategori, üst aile, seri ve uygulama alanı
+sayfaları üretilir (iki dilde 342); **model sayfaları ilk istekte** üretilir, aynı `revalidate = 86400` ve etiketle yaşar.
+Niçin: 2983 sayfalık ön üretim her imaj derlemesinde veritabanını yükleyip derlemeyi düşürüyordu. Bunun için
+`app/[lang]/layout.tsx` ve sayfa `dynamicParams` dışa vermez (`false` olsaydı üretilmeyen adres 404 olurdu; kapı:
+`lib/katalog/sayfa/kaynak-bekcisi.test.ts`). Rota tablosunda olmayan adres veritabanına gidilmeden 404'tür; okuma hatası
+fırlatılır, sayfa önbelleğe girmez. Açılıştan önce model sayfalarını ısıtma ayrı iştir.
+
 ### 5.1 Önbellek API'si ve kurallar
 
 - **API: `unstable_cache` (`next/cache`).** `'use cache'` bu projede KAPALI: Next 16.5.1 onu `cacheComponents` (`experimental.useCache`)

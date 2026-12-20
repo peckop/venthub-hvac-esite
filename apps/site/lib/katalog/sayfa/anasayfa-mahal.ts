@@ -2,7 +2,7 @@ import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMahal } from '@/lib/services/katalog/tipler'
-import { urunKarti, type UrunKartiVerisi } from './anasayfa'
+import { kategoriAdlari, urunKarti, type UrunKartiVerisi } from './anasayfa'
 import { modelinFotografi, type SeriGorseli } from './anasayfa-bant'
 import type { AnaSayfaYukleyicileri } from './anasayfa-yukle'
 import { dilAdi } from './icerik'
@@ -142,6 +142,7 @@ export async function mahalVerisi(
   const galeriler = new Map(modelKimlikleri.map((id, i) => [id, galeriListeleri[i] ?? []] as const))
 
   const sutunlar = kategoriSutunlari(agac)
+  const kategoriler = kategoriAdlari(agac, dil)
   const kartlar: Record<string, UrunKartiVerisi> = {}
   const icerikler: Record<string, MahalIcerigi> = {}
   const sekme = (kod: string): MahalSekmesi | null => {
@@ -160,7 +161,9 @@ export async function mahalVerisi(
         if (kartlar[sku] === undefined) {
           const markaAdi = secilen.aile.marka_id === null ? undefined : markaAdlari.get(secilen.aile.marka_id)
           const gorseller = galeriler.get(secilen.model.id) ?? []
-          const baglam = { dil, gorseller, sutunlar: sutunlar.get(secilen.aile.kategori_id) ?? [] }
+          const kategoriAdi = kategoriler.get(secilen.aile.kategori_id)
+          const temel = { dil, gorseller, sutunlar: sutunlar.get(secilen.aile.kategori_id) ?? [] }
+          const baglam = kategoriAdi === undefined ? temel : { ...temel, kategoriAdi }
           kartlar[sku] = urunKarti(secilen, markaAdi === undefined || markaAdi === '' ? baglam : { ...baglam, markaAdi })
         }
         skular.push(sku)
