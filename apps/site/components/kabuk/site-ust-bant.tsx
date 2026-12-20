@@ -325,10 +325,12 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           onSil={liste?.onSil}
           onGeriKoy={liste?.onGeriKoy}
           onTemizle={liste?.onTemizle}
+          onAc={liste?.onAc}
           // Satış kipinde talep panelde tamamlanmaz (DS SiteShell ile aynı).
           onGonder={bant.kip === 'satis' ? undefined : liste?.onGonder}
           iller={liste?.iller}
-          onKvkk={liste?.onKvkk}
+          // Depo vermezse aydınlatma metni yeni sekmede açılır (form kaybolmaz).
+          onKvkk={liste?.onKvkk ?? (() => window.open(bant.adresler?.kvkk, '_blank', 'noopener'))}
           bilgi={liste?.bilgi}
         />
       ) : null}

@@ -15,11 +15,13 @@ export interface KabukListesi {
   urunler: QuotePanelUrun[]
   ekle: (urun: ListeyeEklenecek) => void
   onAdet: NonNullable<QuotePanelProps['onAdet']>
-  onSil?: QuotePanelProps['onSil']
-  onGeriKoy?: QuotePanelProps['onGeriKoy']
-  onTemizle?: QuotePanelProps['onTemizle']
+  onSil: NonNullable<QuotePanelProps['onSil']>
+  onGeriKoy: NonNullable<QuotePanelProps['onGeriKoy']>
+  onTemizle: NonNullable<QuotePanelProps['onTemizle']>
+  /** Paneldeki ürün adı ve fotoğrafı düğmedir: ürüne buradan gidilir. */
+  onAc: NonNullable<QuotePanelProps['onAc']>
   onGonder?: QuotePanelProps['onGonder']
-  iller?: QuotePanelProps['iller']
+  iller: NonNullable<QuotePanelProps['iller']>
   onKvkk?: QuotePanelProps['onKvkk']
   bilgi?: QuotePanelProps['bilgi']
 }

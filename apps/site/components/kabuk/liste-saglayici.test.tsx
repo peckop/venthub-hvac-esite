@@ -52,6 +52,7 @@ function Depolu({ dil, izler, satis = false }: { dil: 'tr' | 'en'; izler: Izler;
     onSil: (sku) => setUrunler((l) => l.filter((x) => x.sku !== sku)),
     onGeriKoy: (sku, adet) => setUrunler((l) => [...l, { sku, ad: sku, adet }]),
     onTemizle: () => setUrunler([]),
+    onAc: () => {},
     onGonder: izler.onGonder,
     iller: ['Ankara', 'İzmir'],
   }
