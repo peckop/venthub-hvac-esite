@@ -166,7 +166,9 @@ function SonradanDolan() {
   )
   const urunler = bagli ? URUNLER : []
   return (
-    <KabukListesiSaglayici liste={{ urunler, ekle: () => {}, onAdet: () => {} }}>
+    <KabukListesiSaglayici
+      liste={{ urunler, ekle: () => {}, onAdet: () => {}, onSil: () => {}, onGeriKoy: () => {}, onTemizle: () => {}, onAc: () => {}, iller: ['Ankara'] }}
+    >
       <SiteShell bant={bantAyariDilden('tr')}>
         <Tuketici />
       </SiteShell>
