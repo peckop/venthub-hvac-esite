@@ -20,8 +20,18 @@ export function MedyaImg({ src, onYuklendi, onLoad, onError, ...rest }: MedyaImg
   const [s0, setS0] = React.useState(src);
   if (s0 !== src) { setS0(src); setDuz(!!(src && duzA[src])); }
   const say = (k: 'cors' | 'duz' | 'hata') => { try { const W = window as Window & { __vhFoto?: FotoSayac }; const S = (W.__vhFoto = W.__vhFoto || { cors: 0, duz: 0, hata: 0, adres: {} }); S[k]++; S.adres[src ?? ''] = k; } catch {} };
+  /* Hidrasyondan önce biten görselin `load`/`error` olayı React bağlanmadan geçer (sahne opaklık 0'da kalırdı). Bağlanınca yalnız bir kez bakılır:
+   * yüklendiyse `load` yeniden gönderilir (onLoad ve onYuklendi normal yoldan çalışır); doğal eni 0 ise kaynak yeniden verilir, sonucu (hata ya da
+   * yükleme) tarayıcının gerçek olayı söyler. Sonradan kurulan <img> (src ya da kip değişimi) olayını kendisi alır. */
+  const gorselR = React.useRef<HTMLImageElement>(null);
+  React.useEffect(() => {
+    const im = gorselR.current;
+    if (!im || !im.complete) return;
+    if (im.naturalWidth > 0) im.dispatchEvent(new Event('load'));
+    else im.src = im.getAttribute('src') ?? '';
+  }, []);
   if (!src) return null;
-  return <img draggable={false} key={duz ? 'd' : 'c'} src={src} crossOrigin={duz ? undefined : 'anonymous'} {...rest}
+  return <img ref={gorselR} draggable={false} key={duz ? 'd' : 'c'} src={src} crossOrigin={duz ? undefined : 'anonymous'} {...rest}
     onLoad={(e) => { say(duz ? 'duz' : 'cors'); onYuklendi?.(e.currentTarget, duz); onLoad?.(e); }}
     onError={(e) => { if (!duz) { duzA[src] = 1; setDuz(true); } else { say('hata'); onError?.(e); } }} />;
 }

@@ -27,6 +27,8 @@ import {
  */
 const OKUNABILIR_TABLOLAR = [
   'icerik_yasal',
+  'icerik_yazi',
+  'icerik_yazi_aile',
   'katalog_aile',
   'katalog_aile_uygulama',
   'katalog_kategori',
@@ -40,6 +42,10 @@ const OKUNABILIR_TABLOLAR = [
   'katalog_ozellik_grup',
   'katalog_ust_aile',
   'uygulama_alani',
+  'uygulama_bolum_kalemi',
+  'uygulama_bolumu',
+  'uygulama_mahal',
+  'uygulama_mahal_parca',
   'vitrin_ayari',
 ]
 
@@ -74,8 +80,8 @@ const FIYAT_STOK_KOLONLARI = [
 const girisler: Array<[string, { tablo: string; kolonlar: readonly string[] }]> = Object.entries(VITRIN_SECIMLERI)
 
 describe('VITRIN_SECIMLERI', () => {
-  it('on yedi seçim tanımlar ve yalnız on beş okunabilir tabloya bakar (model ve yasal metin ikişer seçim: liste ve detay)', () => {
-    expect(girisler).toHaveLength(17)
+  it('yirmi üç seçim tanımlar ve yalnız yirmi bir okunabilir tabloya bakar (model ve yasal metin ikişer seçim: liste ve detay)', () => {
+    expect(girisler).toHaveLength(23)
     const tablolar = [...new Set(girisler.map(([, secim]) => secim.tablo))].sort()
     expect(tablolar).toEqual(OKUNABILIR_TABLOLAR)
   })

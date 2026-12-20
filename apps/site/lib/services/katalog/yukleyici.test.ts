@@ -75,6 +75,10 @@ const OZELLIK_GRUP: SatirVerisi = { id: 'og', kod: 'performans', etiket_tr: 'Per
 const OZELLIK: SatirVerisi = { id: 'oz', anahtar: 'debi_m3h', etiket_tr: 'Debi', etiket_en: 'Airflow', grup: 'performans', birim: 'm³/h', bicim: null, sira: 1, ...ICLER }
 const ALAN: SatirVerisi = { id: 'u-1', kume_id: null, kod: 'mutfak', sira: 1, ad_tr: 'Mutfak', ad_en: 'Kitchen', adres_tr: null, adres_en: null, onay: 'x', ...ICLER }
 const BAGLANTI: SatirVerisi = { id: 'b-1', aile_id: 'a-l', alan_id: 'u-1', ...ICLER }
+const MAHAL: SatirVerisi = { id: 'h-1', kod: 'konut', tip: 'bina', ad_tr: 'Konut', ad_en: 'Residential', mekanlar: [], baslik_tr: null, baslik_en: null, alt_tr: null, alt_en: null, hikaye_metin_tr: null, hikaye_metin_en: null, ...ICLER }
+const PARCA: SatirVerisi = { id: 'p-1', mahal_id: 'h-1', bolum_id: 'bo-1', sira: 0, ...ICLER }
+const BOLUM: SatirVerisi = { id: 'bo-1', alan_id: 'u-1', kod: 'banyo', sira: 0, ad_tr: 'Banyo', ad_en: 'Bath', kural_etiket: null, kural_tur: [], ...ICLER }
+const KALEM: SatirVerisi = { id: 'kl-1', bolum_id: 'bo-1', aile_id: 'a-l', sira: 0, haric: false, ...ICLER }
 const KADEME: SatirVerisi = {
   id: 'kd-1', model_id: 'mo-1', kademe_no: 1, etiket_tr: 'En düşük', etiket_en: 'Lowest', guc_w: 12, akim_a: null, devir_dk: null, debi_m3h: 180, basinc_pa: null,
   ses_lp_dba: 28, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: 'statik', kalite: 'B', ...ICLER,
@@ -102,10 +106,16 @@ const TABLOLAR = {
   katalog_ozellik_deger: [],
   uygulama_alani: [ALAN],
   katalog_aile_uygulama: [BAGLANTI],
+  uygulama_mahal: [MAHAL],
+  uygulama_mahal_parca: [PARCA],
+  uygulama_bolumu: [BOLUM],
+  uygulama_bolum_kalemi: [KALEM],
   katalog_model_kademe: [KADEME],
   katalog_kategori_sss: [SSS],
   vitrin_ayari: [AYAR],
   icerik_yasal: [YASAL, { ...YASAL, id: 'y-2', surum: '2.0', yururluk: '2027-01-01' }],
+  icerik_yazi: [{ id: 'yz-1', kod: 'fan', tur: 'rehber', slug_tr: 'fan', slug_en: null, baslik_tr: 'Fan', baslik_en: null, kart_ozeti_tr: 'Özet', kart_ozeti_en: null, raf: 'konfor', ...ICLER }],
+  icerik_yazi_aile: [{ id: 'ya-1', yazi_id: 'yz-1', aile_id: 'a-l', sira: 10, ...ICLER }],
 }
 
 let sahte: SahteVeritabani
@@ -113,7 +123,7 @@ const kalici = sahteNextOnbellegi()
 afterAll(() => kalici.sok())
 
 /**
- * Bellekli (React.cache) 23 katalog yükleyicisi (URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
+ * Bellekli (React.cache) 31 katalog yükleyicisi (URN-212 D4: rehberListesiYukle ve rehberAileBaglariYukle;URN-212 D3: mahalListesiYukle, mahalParcalariYukle, uygulamaBolumleriYukle, bolumKalemleriYukle, aileUygulamaEtiketleriYukle ve yayindakiSerilerYukle; URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
  * kategoriSssYukle ve vitrinAyariYukle; URN-197: yasalMetniYukle ve yasalMetinleriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
  * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
  * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
@@ -137,11 +147,19 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['ozellikSozlugunuYukle', () => yukleyici.ozellikSozlugunuYukle()],
   ['uygulamaAlanlariYukle', () => yukleyici.uygulamaAlanlariYukle()],
   ['aileUygulamaAlanlariYukle', () => yukleyici.aileUygulamaAlanlariYukle('a-l')],
+  ['mahalListesiYukle', () => yukleyici.mahalListesiYukle()],
+  ['mahalParcalariYukle', () => yukleyici.mahalParcalariYukle()],
+  ['uygulamaBolumleriYukle', () => yukleyici.uygulamaBolumleriYukle()],
+  ['bolumKalemleriYukle', () => yukleyici.bolumKalemleriYukle()],
+  ['aileUygulamaEtiketleriYukle', () => yukleyici.aileUygulamaEtiketleriYukle()],
+  ['yayindakiSerilerYukle', () => yukleyici.yayindakiSerilerYukle()],
   ['modelKademeleriYukle', () => yukleyici.modelKademeleriYukle('mo-1')],
   ['kategoriSssYukle', () => yukleyici.kategoriSssYukle('k-fan')],
   ['vitrinAyariYukle', () => yukleyici.vitrinAyariYukle()],
   ['yasalMetniYukle', () => yukleyici.yasalMetniYukle('kvkk', BUGUN)],
   ['yasalMetinleriYukle', () => yukleyici.yasalMetinleriYukle(BUGUN)],
+  ['rehberListesiYukle', () => yukleyici.rehberListesiYukle()],
+  ['rehberAileBaglariYukle', () => yukleyici.rehberAileBaglariYukle()],
 ]
 
 beforeEach(() => {
@@ -324,7 +342,7 @@ describe('yükleyici sarmalı', () => {
   })
 
   it('her yükleyici React.cache ile sarılıdır (sarmal sayısı = bellekli yükleyici sayısı)', () => {
-    // 23 bellekli yükleyici (`YUKLEYICILER.length`) + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
+    // 29 bellekli yükleyici (`YUKLEYICILER.length`) + fiyat için TEK dizgi anahtarlı sarmal (D4: vitrinFiyatlariYukle ve modelFiyatiYukle onu paylaşır);
     // modelOzellikleriYukle sözlüğü bellekli yükleyiciden alan düz işlevdir; yasalMetniYukle ve yasalMetinleriYukle "bugün" varsayılanını
     // sarmalın DIŞINDA çözüp günü argüman olarak bellekli sarmala verir (URN-197), yani her biri tek sarmaldır.
     expect(bellekleyici.depoSayisi()).toBe(YUKLEYICILER.length + 1)
@@ -423,10 +441,18 @@ describe('fiyat yükleyicileri (D4)', () => {
       yukleyici.ozellikSozlugunuYukle(),
       yukleyici.uygulamaAlanlariYukle(),
       yukleyici.aileUygulamaAlanlariYukle('a-l'),
+      yukleyici.mahalListesiYukle(),
+      yukleyici.mahalParcalariYukle(),
+      yukleyici.uygulamaBolumleriYukle(),
+      yukleyici.bolumKalemleriYukle(),
+      yukleyici.aileUygulamaEtiketleriYukle(),
+      yukleyici.yayindakiSerilerYukle(),
       yukleyici.yasalMetniYukle('kvkk', BUGUN),
       yukleyici.yasalMetinleriYukle(BUGUN),
+      yukleyici.rehberListesiYukle(),
+      yukleyici.rehberAileBaglariYukle(),
     ])
-    expect(okumaIstemcisi).toHaveBeenCalledTimes(18)
+    expect(okumaIstemcisi).toHaveBeenCalledTimes(26)
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 
@@ -437,7 +463,7 @@ describe('fiyat yükleyicileri (D4)', () => {
 })
 
 describe('yükleyici hata yolları', () => {
-  // 23 yükleyicinin (`YUKLEYICILER.length`) HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
+  // 31 yükleyicinin (`YUKLEYICILER.length`) HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
   // değilse atış eşzamanlı olur (`cagir()` satırı testi düşürür): `.then/.catch` ile ya da `await` olmadan kullanan çağıranlar
   // reddedilen söz yerine istisna alır, hata yolu çağırana göre ayrışır.
   it.each(YUKLEYICILER)('%s: okuma istemcisi kurulamazsa (ortam eksik) hata aynen yükselir (reddedilen söz)', async (_ad, cagir) => {

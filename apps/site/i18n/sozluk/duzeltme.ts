@@ -58,16 +58,6 @@ export const DUZELTMELER = {
   },
   // Ticari senaryoda portal iptali yoktur; iptal, alıcının 8 gün içindeki ret yanıtıyla olur (V1.2 s.5).
   // "İptal edilemez" yazılmaz.
-  'tk.h-iptal-sure-ticari': {
-    kaynak: null,
-    deger: {
-      tr: 'Fatura alıcıya iletileli 8 günden çok oldu. Ticari senaryodaki faturanın portaldan iptali yoktur; iptal, alıcının 8 gün içinde verdiği ret yanıtıyla olur ve bu süre geçti.',
-      en: "More than 8 days have passed since the invoice was delivered to the buyer. An invoice in the commercial scenario has no portal cancellation; it is cancelled by the buyer's rejection response given within 8 days, and that period is over.",
-    },
-    yasak: { tr: ['iptal edilemez', 'iade fatura'], en: ['cannot be cancelled', 'return invoice', 'credit note'] },
-    dayanak: MUHASEBE_EFATURA_IPTAL,
-    kart: 'ALT-275',
-  },
   // e-Arşiv'de süre dolunca sistemden iptal yok (doğru); "düzeltme iade faturasıyla" kaynakta yok. Süre sonrası
   // düzeltme yolu mali müşavire sorulacak; yanıt gelene dek panel yol göstermez (§5 "Açık").
   'eb.sure-bitti-earsiv': {
@@ -113,16 +103,6 @@ export const DUZELTMELER = {
     kart: 'ALT-275',
   },
   // Ticari faturada GİB'de iptal yoktur; iptal alıcının ret yanıtıyla olur (e-Fatura Kılavuzu V1.2 s.5-6).
-  'ga.n-gib8-ticari': {
-    kaynak: null,
-    deger: {
-      tr: 'İletimden 8 gün geçmedi: ticari faturada portaldan iptal yoktur; iptal, alıcının ret yanıtıyla olur',
-      en: 'Within 8 days of delivery: a commercial invoice has no portal cancellation; it is cancelled by the rejection response of the buyer',
-    },
-    yasak: { tr: ['iptal edilemez', "GİB'de iptal de mümkün"], en: ['cannot be cancelled', 'cancellation at GİB with the buyer'] },
-    dayanak: MUHASEBE_EFATURA_IPTAL_EK,
-    kart: 'ALT-275',
-  },
   // Çerez bandı yer adı vermez: telefonda alt bilgi çizilmez, "Çerez tercihleri" tam ekran menüdedir (site-alt-bant.tsx).
   't.site-calismasi-icin-gerekli-kayitlari-tarayicini': {
     kaynak: {

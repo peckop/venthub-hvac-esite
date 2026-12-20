@@ -44,7 +44,7 @@ imzaları korur; yeni paket gerekirse iskeletin sahibine (ALTYAPI) gider, parça
 Kapı testi: `lib/iskelet.test.ts` (INV-YENI-SITE-ISKELET-1), `i18n/sozluk.test.ts` (INV-YENI-SITE-SOZLUK-1).
 
 Sözlük (`i18n/sozluk/{tr,en}.ts`) elle düzenlenmez: `scripts/sozluk-birlestir.mjs` prototip sözlüklerinden üretir (panel esas,
-vitrine özgü eklenir, çakışmada panel değeri kalır; K12 listesi `i18n/sozluk/k12-kararlar.json`). Yeniden üretim:
+vitrine özgü eklenir, çakışmada panel değeri kalır, `vitrin` listesindeki anahtarlarda vitrin değeri kazanır; K12 kaydı `i18n/sozluk/k12-kararlar.json`). Yeniden üretim:
 `node apps/site/scripts/sozluk-birlestir.mjs --kaynak <prototip kökü>` (`--kontrol` yazmaz, bayt bayt kıyaslar). CI kaynak klasörünü
 görmez; kapı `i18n/sozluk/kaynak-ozeti.json` (kaynak sha256, sayımlar, K12 satırları) ve çıktı modüllerine bakar. Kaynak sözlük
 sonradan değişirse (prototip canlıdır) yerel kapı kırmızıdır; betik yeniden koşulur.

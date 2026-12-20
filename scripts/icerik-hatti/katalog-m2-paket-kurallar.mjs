@@ -311,18 +311,31 @@ export function uygulamaSatirlari(uyg, etiket, aileKodlari, mekanGorsel = {}, ai
       ad_tr: a.ad.tr, ad_en: ya(a.ad.en), adres_tr: ya(a.adres?.tr), adres_en: ya(a.adres?.en), onay: ya(a.onay), kaynak: 'design-uygulama-alani',
     })
     ;(a.bolumler || []).forEach((b, i) => {
+      // KTL-162: prototipte bölümün içeriği = (kural.tur ∩ açık seri etiketi) ∪ icerik − cikar. `icerik` girişi çıplak
+      // tür kodu (o türün tüm serileri), `tür:seri` ya da seri kodu; `cikar` girişi de `tür:seri` yazılabilir.
+      const girisler = (b.icerik || []).map(String)
+      const cikan = new Set((b.cikar || []).map((x) => String(x).split(':').pop()))
+      const ciplakTur = girisler.filter((g) => !g.includes(':') && !aileKodlari.has(g))
+      const etiketliKural = !!b.kural?.etiket
+      // Kuralı olmayan bölümde kapsam `icerik` türleridir; etiket yok, türün tüm serileri girer.
+      const tur = b.kural?.tur?.length ? b.kural.tur : etiketliKural ? [] : ciplakTur
       bolum.push({
         alan_id: ref('uygulama_alani', a.id), kod: b.id, sira: i, ad_tr: b.ad.tr, ad_en: ya(b.ad.en), kural_etiket: ya(b.kural?.etiket),
-        kural_tur: b.kural?.tur?.length ? b.kural.tur : null, ana_sayfa: !!b.anaSayfa, kaynak: 'design-uygulama-alani',
+        kural_tur: tur.length ? tur : null, ana_sayfa: !!b.anaSayfa, kaynak: 'design-uygulama-alani',
       })
-      for (const giris of b.icerik || []) {
-        const aileKodu = String(giris).includes(':') ? String(giris).split(':')[1] : giris
-        if (!aileKodlari.has(aileKodu)) continue // tür kuralı (aile değil): kural_tur kolonunda durur
-        kalem.push({ bolum_id: ref('uygulama_bolumu', a.id, b.id), aile_id: ref('katalog_aile', aileKodu), haric: false, kaynak: 'design-uygulama-alani' })
+      const dahil = new Set(girisler.map((g) => (g.includes(':') ? g.split(':')[1] : g)).filter((g) => aileKodlari.has(g)))
+      // Etiketli bölümde çıplak türün, açık etiketle kurala girmeyen serileri tek tek yazılır (yoksa bölümde görünmez).
+      if (etiketliKural) {
+        for (const aileKodu of aileKodlari) {
+          const kategori = aileKategori.get(aileKodu)
+          if (!ciplakTur.includes(kategori)) continue
+          if (tur.includes(kategori) && etiket.seri?.[aileKodu]?.includes(b.kural.etiket)) continue
+          dahil.add(aileKodu)
+        }
       }
-      for (const cikan of b.cikar || []) {
-        if (aileKodlari.has(cikan)) kalem.push({ bolum_id: ref('uygulama_bolumu', a.id, b.id), aile_id: ref('katalog_aile', cikan), haric: true, kaynak: 'design-uygulama-alani' })
-      }
+      const yaz = (aileKodu, haric) => kalem.push({ bolum_id: ref('uygulama_bolumu', a.id, b.id), aile_id: ref('katalog_aile', aileKodu), haric, kaynak: 'design-uygulama-alani' })
+      for (const aileKodu of dahil) if (!cikan.has(aileKodu)) yaz(aileKodu, false)
+      for (const aileKodu of cikan) if (aileKodlari.has(aileKodu)) yaz(aileKodu, true)
     })
   }
   for (const [aileKodu, alanlar] of Object.entries(etiket.seri || {})) {
@@ -343,7 +356,7 @@ export function uygulamaSatirlari(uyg, etiket, aileKodlari, mekanGorsel = {}, ai
       const girisler = (b.icerik || []).map(String)
       const turler = new Set([...(b.kural?.tur || []), ...girisler.filter((g) => !g.includes(':'))])
       const icerik = new Set(girisler.map((g) => (g.includes(':') ? g.split(':')[1] : g)))
-      const haric = new Set(b.cikar || [])
+      const haric = new Set((b.cikar || []).map((x) => String(x).split(':').pop()))
       for (const aileKodu of aileKodlari) {
         if (acikEtiketli.has(aileKodu) || haric.has(aileKodu)) continue
         if (!turler.has(aileKategori.get(aileKodu)) && !icerik.has(aileKodu)) continue

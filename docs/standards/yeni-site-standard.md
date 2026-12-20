@@ -1,4 +1,4 @@
-# Yeni Site Standardı (`apps/site`) — v1.2
+# Yeni Site Standardı (`apps/site`) — v1.3
 
 > **Ne yönetir:** Yeni sitenin (vitrin + panel/ERP, `apps/site`) KALICI kuralları: kapsam ve dosya sahipliği, mimari (iki kabuk, rota
 > modülü, dil öneki, eski adres 308 haritası, yetki, tazeleme ucu, sözlük), dağıtım ve önizleme, dalga kapısı, dalga başlama şartları,
@@ -180,9 +180,9 @@ olmayan etiket alanı `lib/tazeleme/bekleme.ts` listesinde durur ve eşlik testi
 
 **Y14 — Sözlük (`i18n/`).** İki kaynaktan tek sözlük: üretilmiş birleşik sözlük `i18n/sozluk/{tr,en}.ts` (düz noktalı anahtarlar, elle düzenlenmez, `apps/site/scripts/sozluk-birlestir.mjs` üretir; plandaki `.json` değil `.ts`, çünkü depo döküm kapısı düz JSON sözlükteki etiket anahtarlarını kişisel alan sayar ve kapı gevşetilmedi) ve
 yeni sitenin elle yazılan `site-ek.ts`'i (ikisinin kesişimi boş olmak zorundadır; derleme mührü ve test). Birleşim kuralı: panel sözlüğü esas, yalnız vitrinde olan anahtarlar eklenir, iki tarafta farklı değerde **panel değeri kalır**.
-- **K12 (OPS, URN-183): KAPANDI.** Aynı anahtarda farklı değer taşıyan ölçülmüş 31 satırın (TR 11, EN 20) hepsinde PANEL değeri kalır. Kayıt `i18n/sozluk/k12-kararlar.json`; kapı `i18n/sozluk.test.ts` (INV-YENI-SITE-SOZLUK-1: çıktı 31 satırın hepsinde panel değerini taşır, kayıtla veri birebir).
-  Planın §1 ve §6'sındaki "TR 11, EN 24" sayısı ölçülmüş değerle (EN 20) uyuşmuyor; bu cetvelde 11/20 geçerlidir (plan dosyası değiştirilmedi).
-- Ölçülmüş sayılar (`i18n/sozluk/kaynak-ozeti.json`): birleşik sözlük TR ve EN 10020 yaprak (prototipteki 10022'den 2 anahtar `i18n/sozluk/cikarilan-anahtarlar.json` kaydıyla çıkarılır: ödeme öncesi geçici ayırma metni ck.tut ve ck.tut-bitti, OPS-732, STS-30; kayıt kaynak değerini taşır, prototip değişirse yerel üretim kırmızıdır); vitrine özgü 66; bilinçli boş yuva TR 6, EN 8 (kapı sayıyı sabitler, artarsa kırmızı); TR=EN aynı metinli 127 anahtar çeviri kalitesi için ayrı listedir, kapı değildir.
+- **K12 (OPS, URN-183; ALT-328 ile daraltıldı, 20 Aralık 2026): KAPANDI.** Aynı anahtarda farklı değer taşıyan satırda (ölçüm: TR 31, EN 40) PANEL değeri kalır; kaydın `vitrin` listesindeki 10 anahtarda (ziyaretçinin ya da müşterinin gördüğü metin) VİTRİN değeri kazanır, çünkü o ekranın tek kaynağı vitrin prototipidir (OPS-763). Kayıt `i18n/sozluk/k12-kararlar.json`; kapı `i18n/sozluk.test.ts` (INV-YENI-SITE-SOZLUK-1: her satır sınıfının değerini taşır, kayıtla veri birebir). Kayıtta olmayan yeni çakışma betiği durdurur: önce sınıf kararlaştırılır.
+  Planın §1 ve §6'sındaki "TR 11, EN 24" sayısı ölçülmüş değerle (EN 20) uyuşmuyordu; ikisi de ilk ölçümdür, bugünkü sayı yukarıdadır (plan dosyası değiştirilmedi).
+- Ölçülmüş sayılar (`i18n/sozluk/kaynak-ozeti.json`): birleşik sözlük TR ve EN 11090 yaprak (prototipteki 11092'den 2 anahtar `i18n/sozluk/cikarilan-anahtarlar.json` kaydıyla çıkarılır: ödeme öncesi geçici ayırma metni ck.tut ve ck.tut-bitti, OPS-732, STS-30; kayıt kaynak değerini taşır, prototip değişirse yerel üretim kırmızıdır); vitrine özgü 1136; bilinçli boş yuva TR 6, EN 8 (kapı sayıyı sabitler, artarsa kırmızı); TR=EN aynı metinli 138 anahtar çeviri kalitesi için ayrı listedir, kapı değildir.
 - Kapı: TR ve EN anahtar kümeleri eşit (derleme mührü + `ANAHTAR_PARITESI` testi), boş değer yok (sabit istisna dışında), kaynak özeti ve çıktı modülleri uyuşur. Kaynak klasörü (prototip) CI'da yoktur; prototip değişirse yalnız yerel kapı kırmızıdır ve betik yeniden koşulur.
 - Kabuk metni düz Türkçe sabit yazmaz; erişilebilir adlar `metin` prop'undan gelir ve sözlükten yalnız kabuk anahtarları (`components/kabuk/metin.ts`) prop olarak geçer. Bir `'use client'` dosyasının içe alma kapanışı `i18n/` ya da `dilden-metin`'e ulaşırsa kırmızı (INV-YENI-SITE-SOZLUK-3). İki dilin tamamı yaklaşık 1 MB'tır; istemci bileşeni sözlüğü içe almaz.
 
@@ -205,6 +205,30 @@ fiziki çıkış sevkte yazılır, o yüzden son birim rezerve edildiğinde `sto
 (kapora rezervi K19 Adım B'de, OPS-727). Prototip (Vitrin-ERP) stoksuz modelde sepeti açık gösterir; kural kazanır, fark Vitrin-ERP'ye iletildi.
 Sahibi URUN (görünüm Tasarım ile: `QuoteRequestButton` ve model satırı); uygulama kaydı URN-194. Numara notu: Y17-Y22 §3, §5 ve §6'da kullanıldığı
 için bu kural Y23'tür.
+
+**Y25 — Anonim uçlarda oran sınırı (ALT-329; ilk kullanıcı URN-203 arama önerisi ucu).** Kimliksiz ve veritabanına ya da maliyetli işe giden uçlar `lib/yetki/oran-siniri.ts` yardımcısıyla
+sınırlanır; imzalı webhook (Y12) ve panel (kapı, Y10) için değildir. Kapı: INV-YENI-SITE-ORAN-1 (`lib/yetki/oran-siniri.test.ts`).
+- **Kullanım:** `oranSiniri({ uc, pencereMs, azami }, request.headers)` → `{ izin, kalan, retryAfterSn }`; izin yoksa uç `cokFazlaIstek(retryAfterSn)` döner: 429, `Retry-After` (tam saniye, en az 1), `Cache-Control: no-store`.
+  `oranSiniri` saat parametresi ALMAZ: saat depo kurulurken verilir (`oranDeposuKur(tavan, saat)`; genel depo monoton `performance.now()` kullanır, testler sahte saati yalıtılmış depoya verir). Gerekçe: bütün uçlar tek süpürme saatini paylaşır, çağrı başına saat verilebilseydi
+  bir uç `Date.now` geçtiğinde süpürme başka ucun canlı sayaçlarını silerdi.
+  `uc` uç başına sabit addır (uçlar birbirini etkilemez); aynı `uc` için pencere ve azami sabit kalır. `azami` en çok 200 (bellek, aşağıda); geçersiz ayar `RangeError` fırlatır, sessiz izin yoktur.
+  **`uc` kodda sabit bir literaldir; istemci değeri (başlık, çerez, sorgu, gövde) `uc`'ye girmez.** Aksi hâlde saldırgan uç adı üreterek bellekte uç kaydı açar ve her yeni adla taze sayaç alır. Kodla savunulur: uç adı en çok 64 karakter (`UC_ADI_UZUNLUK_USTSINIR`), depodaki canlı uç sayısı en çok 64 (`UC_TAVANI`);
+  aşılırsa `RangeError` (sessiz izin yok; sınırın kendisi kabul, +1 ret, testle kilitli).
+  Kiracı imzada yoktur (uç tek kiracılı); çok kiracı açılırsa kiracı `uc` dizesine eklenir (kural 12). Kiracı kimliği YALNIZ çözümlenmiş kiracı kaydından gelir (`lib/tazeleme/kiraci.ts`), istek başlığından, çerezden ya da sorgudan asla.
+- **İstemci anahtarı:** YALNIZ `x-real-ip`. `x-forwarded-for` hiç okunmaz (istemci istediği değeri yazabilir; testle kilitli). Başlık yoksa ya da geçerli IPv4/IPv6 değilse istek o ucun ortak kovasına (uç içinde `bilinmiyor` anahtarı) düşer ve aynı sınıra tabidir
+  (fail-closed; "IP yoksa serbest" fail-open olurdu). IPv6 adresi /64 önekine indirilir (blok içinde adres değiştirerek sınır aşılamasın), IPv4-mapped adres IPv4 sayılır.
+- **Algoritma ve bellek:** bellek içi kayan günlük (kesin `Retry-After`; reddedilen istek sayılmaz). Anahtar tavanı UÇ BAŞINA 10.000 (bir ucun anahtarları başka bir ucun yerini dolduramaz). Uç doluyken yeni anahtar gelirse önce SÜRESİ DOLMUŞ (hiç hak tüketmeyen, henüz süpürülmemiş) en eski girdi atılır; o yoksa o anda sınırı AŞMAMIŞ
+  en eski girdi atılır ve yeni anahtar kendi kovasını alır; sınıra ulaşmış girdi ATILMAZ (atılsaydı tavanı yeni anahtarlarla dolduran saldırgan sınırı aşmış bir istemcinin sayacını sıfırlatırdı). Sınır-altı girdinin atılması bedelsiz değildir:
+  sayacı sıfırlanır, tahliye edilen anahtar bir pencere içinde en çok 2·azami−1 istek alabilir (tahliyeden önce en çok azami−1, sonra taze azami); süresi dolmuşu önce seçmek bu payı gereksiz yere vermemek içindir. Yalnız uçtaki BÜTÜN girdiler sınırdaysa
+  bilinmeyen anahtar uç başına tek taşma kovasına gider (aynı pencere ve azami, bilinmeyenlerin hepsi için ortak) ve ilk düşüşte `gunluk('uyari', 'oran-siniri-tasma')` ile BİR uyarı yazılır (izleme için; `console.warn` değil, `no-console` yasağı). Süresi dolanlar erişimde süpürülür
+  (en çok saniyede bir tarama, zamanlayıcı yok).
+  Ölçüm (17 Aralık 2026, Node 24, 10.000 dolu anahtar, heap farkı): azami 30 → 9,6 MB, azami 200 → 20,5 MB, azami 1000 → 116,5 MB (bu yüzden üst sınır 200; uygulama bellek sınırı 512 MB, Y20; uç sayısıyla çarpılır, bugün tek uç); tam süpürme çağrı başına yaklaşık 0,7-4 ms;
+  yeni anahtar çağrısı (dolu uç, 10.000 anahtar, 200 çağrı): hepsi sınırdayken (taşma yolu) ortalama 0,22 ms; sınırın altında girdi varken ve süresi dolmuş yokken (tahliye yolu) 0,12-0,16 ms (p95 0,35 ms): süresi dolmuşu aramak dolu uçta bütün girdileri dolaştırır (süresi dolmuşu aramadan önce 0,003 ms idi).
+- **Bilinen sınırlar:** (1) kapsayıcı yeniden başlayınca sayaçlar sıfırlanır; (2) çok örnekte her örnek kendi sayacını tutar, etkin sınır örnek sayısı × azami (bugün tek Coolify kapsayıcısı); (3) NAT arkasındaki IPv4 istemciler tek adrestir, IPv6'da /64 tek istemcidir
+  ve /64'ten geniş blok sahibi çok sayıda /64 kullanabilir; (4) bir ucun BÜTÜN anahtarlarını sınıra getiren (10.000 farklı adres, her biri `azami` kabul edilmiş istek) saldırgan o uca gelen meşru YENİ istemcileri ortak taşma hakkına iter; var olan istemciler ve başka uçlar korunur, uyarı yazılır; (5) başlık yayında hiç gelmezse bütün istemciler tek ortak kovayı paylaşır; (6) `UC_TAVANI` (64) kodlama hatasına karşı üst sınırdır, bellek garantisi değildir: 64 dolu uç x uç başına ölçülen bellek 512 MB'ı aşabilir, gerçek kullanım birkaç uçtur.
+- **ÖLÇÜLMEDİ, yayından önce doğrulanacak:** Traefik'in `x-real-ip` başlığını koyduğu ve istemcinin gönderdiği değerin ÜSTÜNE yazdığı doğrulanmadı. Üstüne yazmıyorsa istemci başlığı her istekte değiştirerek sınırı aşar ve başkasının kovasını doldurabilir; sınır o zaman koruma sağlamaz.
+  Doğrulama tarifi (yayındaki adreste, kendi bağlantımızdan; yalnız GET): (a) `X-Real-Ip` değerini her istekte değiştirerek `azami + 1` istek at: başlık üstüne yazılıyorsa son istek 429 alır, hepsi 200 dönerse başlık istemciden geliyor demektir (Traefik ayarı gerekir);
+  (b) başlıksız isteklerde başlığın gelip gelmediğini ayrı bir ağdan ölç: bir ağ kovayı doldurduktan sonra ikinci ağın ilk isteği de 429 alıyorsa yayında başlık hiç gelmiyor, herkes tek kovadadır.
 
 ---
 
@@ -242,7 +266,7 @@ değişkeninden, API belirteci depo sırrından gelir; ikisi de bu belgede YAZIL
 |---|---|---|---|
 | K1 | Eski sitede gerçek satış yoktur. Teklif ve sipariş MEVCUT tablolarında (`venthub_quotes`, `venthub_orders` ve kalem tabloları) kalır; ERP alanları bu tablolara genişletme olarak eklenir (ERP-2); `belge` yalnız irsaliye, fatura, alış, satınalma, mal kabul ve servis içindir. Eski iyzico test kayıtları yeni yapıya TAŞINMAZ | migration yok (ERP-2 bekliyor) | `quote-standard.md` değişikliği (`onay_bekliyor`, `kismi_siparis`) ve ayrı migration PR'ı (kural 13) |
 | K3 | Son parça site genelinde tekildir (Y6) | **ESKİ kural uygulanıyor, güncelleme ayrı iş** | INV-YENI-SITE-ROTA-2 eski kuralı doğruluyor |
-| K12 | Çakışan 31 sözlük satırında (TR 11, EN 20) panel değeri kalır (Y14) | uygulandı | INV-YENI-SITE-SOZLUK-1 |
+| K12 | Çakışan sözlük satırında (TR 31, EN 40) panel değeri kalır; kayıtlı 10 vitrin anahtarında vitrin değeri kazanır (Y14, ALT-328) | uygulandı | INV-YENI-SITE-SOZLUK-1 |
 | K13 | Panelde izleyici yalnız okur, moderatör içerik düzenler (Y10) | modül×eylem tablosu yok; iki rol panele alınmıyor | ERP-1 izin tohumu ve "UI ⊆ DB" testi (kurulu değil) |
 | OPS-705 | Google ile girişten sonra kullanıcı girişe başladığı sayfaya döner (Y9) | `app/[lang]/auth/**` yok | callback ile birlikte |
 | K2 | Tasarım sistemi kaynağı Yol A, arşiv diskte (Y15) | arşiv depo dışı | — |
@@ -328,6 +352,7 @@ K19 (stokun tek kaynağı: plan önerisi hareket tablosu kaynak, `katalog_model_
 - Canlı koşunun telefon genişliğinde (390) ana sayfa ekran görüntüsünü artefakt olarak yüklemek YAPILMADI: INV-E2E-CIKTI-1'in üçüncü ayağı ("hiçbir iş akışı Playwright çıktısını yüklemez") ve `apps/site/playwright.config.ts`'in "çıktı hiçbir yerde yüklenmez" ilkesi buna karşıdır; istisna kararı ALTYAPI müdürüne aittir (ALT-317).
 - `user_projects`, `site_settings`, `order_attachments` kolon anlamları okunmadı; ERP-1 öncesi okunur. Sepet deposu prototipte yok; sepet canlıdaki sunucu sepeti sözleşmesiyle kurulur.
 - `next` sürümü tam sürüme sabit (16.5.1) ve `@next/eslint-plugin-next` aynı sürüme; sabitleme gerekçesi depoda yazılı değil (ölçülmedi). Gerekçesi ölçülmemiş sabitleme gevşetme adayıdır.
+- Traefik'in `x-real-ip` başlığını koyup istemcinin gönderdiği değerin üstüne yazdığı (Y25 oran sınırının tek IP kaynağı): ölçülmedi, yayından önce doğrulanacak; tarif Y25'te.
 - `lib/tazeleme/kiraci.ts` başlık yorumu kiracı eşitliğini ölçen kapı olmadığını söylüyor; kök testi INV-YENI-SITE-KIRACI-1 vardır (yorum eski kalmış; kod değiştirilmedi).
 - Süre tahminleri (her V ve P dalgası beşer iş günü) **tahmindir**, ölçülmedi.
 - Prototip vitrin `belge.js`/`katalog.js` kopyaları panelden farklıdır (6 dosya); panel çekirdeği esastır, vitrine özgü davranışı V1'de Ürün listeler.
@@ -354,6 +379,7 @@ K19 (stokun tek kaynağı: plan önerisi hareket tablosu kaynak, `katalog_model_
 | Y24 canlı tarayıcı testi (`yeni-site-canli`) | YAZILDI, GitHub'da koşmadı (§8); ilk koşular menü testinden KIRMIZI beklenir |
 | Y22 dalga kapısı | KISMEN (tablo §6) |
 | Y23 vitrin stok kuralı (OPS-723) | YOK (ALT-301 bekliyor; kayıt URN-194) |
+| Y25 anonim uçlarda oran sınırı (ALT-329) | YARDIMCI VAR, test kapılı (INV-YENI-SITE-ORAN-1); ilk kullanıcı (arama önerisi ucu, URN-203) henüz yok; `x-real-ip` güveni ÖLÇÜLMEDİ (§8) |
 
 ---
 
@@ -374,6 +400,8 @@ tazelenmez (vitrin henüz katalog okumuyor). (5) Hiçbir kapı sabotajsız doğr
 
 ## Değişiklik kaydı
 
+- **v1.4 (2026-12-20, ALT-328):** Y14 sözlük prototipten tazelendi (10020 → 11090 yaprak); K12 sınıflı oldu: kayıtlı 10 vitrin anahtarında vitrin değeri kazanır, gerisinde panel kalır. Yalnız bu parça doğrulandı.
+- **v1.3 (2026-12-17, ALT-329):** Y25 anonim uçlarda oran sınırı eklendi (`x-real-ip` tek kaynak, IPv6 /64, tavan uç başına, sınırdaki girdi atılmaz, süresi dolmuş önce tahliye ve 2·azami−1 payı, saat depo kurulurken, uç sayısı ve uç adı tavanı, `uc` sabit literal ve kiracı kuralı, bilinen sınırlar, Traefik başlığı için doğrulama tarifi); §8 ve §9'a satırlar. Yalnız bu parça doğrulandı; "Son doğrulama" satırı değişmedi.
 - **v1.2 (2026-12-16, ALT-317):** Y24 canlı tarayıcı testi eklendi (iş akışı `yeni-site-canli`, Done kanıtı, sürüm beklemesi, iki kip, ilk koşuların kırmızı beklentisi); Y18'e `surum` alanı; Y1, §8 ve §9'a satırlar. Yalnız bu parçalar doğrulandı; "Son doğrulama" satırı değişmedi.
 - **v1.1 (2026-12-14, URN-194):** Y23 vitrin stok kuralı (OPS-723) eklendi; §4 ve §9'a satır. Yazan URUN, sahip ALTYAPI onayıyla (ölçü kullanılabilir miktar, evet/hayır RPC'si, var/yok geçişinde tazeleme, kapora OPS-727 düzeltmeleri ALTYAPI'nın).
 - **v1.0 (2026-12-11, ALT-273):** ilk sürüm. Geçici cetvel ALT-260 planından (§2, §5, §6, §7, §8, §10) kalıcı kurala çevrildi; kod `apps/site` ağacından doğrulandı. K1, K3 (yeni kural; kod henüz eski), K12 (kapandı, 11/20), K13 ve OPS-705 kararları (OPS-709, 11 Aralık 2026) işlendi.

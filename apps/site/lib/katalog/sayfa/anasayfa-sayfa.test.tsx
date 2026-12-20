@@ -22,6 +22,14 @@ const sahte = vi.hoisted(() => ({
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
   kategoriModelSayilariYukle: vi.fn(),
+  mahalListesiYukle: vi.fn(),
+  mahalParcalariYukle: vi.fn(),
+  uygulamaBolumleriYukle: vi.fn(),
+  bolumKalemleriYukle: vi.fn(),
+  aileUygulamaEtiketleriYukle: vi.fn(),
+  yayindakiSerilerYukle: vi.fn(),
+  rehberListesiYukle: vi.fn(),
+  rehberAileBaglariYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   fotografliModellerYukle: vi.fn(),
@@ -118,6 +126,18 @@ function varsayilanYukleyiciler() {
     { id: `g-${modelId}`, model_id: modelId, yol: `https://medya.venthub.com.tr/${modelId}.webp`, foto_turu: 'model', sira: 1, alt_tr: null, alt_en: null },
   ])
   sahte.markaListesiYukle.mockResolvedValue(MARKALAR)
+  // Kimlik bandı sayıları ve mahal tabloları: bu dosyanın fikstürü mahalsizdir (mahal seçimi: anasayfa-mahal-sayfa.test.tsx).
+  sahte.kategoriModelSayilariYukle.mockResolvedValue([])
+  sahte.mahalListesiYukle.mockResolvedValue([])
+  sahte.mahalParcalariYukle.mockResolvedValue([])
+  sahte.uygulamaBolumleriYukle.mockResolvedValue([])
+  sahte.bolumKalemleriYukle.mockResolvedValue([])
+  sahte.uygulamaAlanlariYukle.mockResolvedValue([])
+  sahte.aileUygulamaEtiketleriYukle.mockResolvedValue([])
+  sahte.yayindakiSerilerYukle.mockResolvedValue([])
+  // Bilgi Merkezi (D4) bu fikstürde boş: bölüm sırası testleri rehbersizdir; rehberli durum dosyanın sonunda.
+  sahte.rehberListesiYukle.mockResolvedValue([])
+  sahte.rehberAileBaglariYukle.mockResolvedValue([])
   // Galeri sahtesi her modele model fotoğrafı verir; toplu liste de aynı gerçeği söyler (tüm modeller fotoğraflı).
   sahte.fotografliModellerYukle.mockResolvedValue(Object.values(MODELLER).flat().map((m) => (m as { id: string }).id))
 }
@@ -173,6 +193,13 @@ describe('ana sayfa: gövde (Türkçe)', () => {
       'Isı Geri Kazanım Cihazları',
     ])
     expect(bolumler().map((b) => b.querySelector('[data-serit]')?.id).filter(Boolean)).toEqual(['as-g-ticari-fan', 'as-g-konut', 'as-g-igk'])
+  })
+
+  it('şerit başlığı sütun kabına sarılmaz: flex-basis yüksekliğe dönüşüp başlık üstünde boşluk açardı (canlıda 1366 px)', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    const basliklar = [...document.querySelectorAll('[data-serit]')].map((s) => s.closest('section')?.querySelector('h2'))
+    expect(basliklar).toHaveLength(3)
+    for (const h of basliklar) expect(h?.closest('.flex-col')).toBe(h?.closest('section'))
   })
 
   it('"Nasıl teklif alınır": üç adım, teklif kipi metinleri', async () => {
@@ -294,9 +321,10 @@ describe('ana sayfa: hiza ve prototip ölçüleri', () => {
     const ic = ana?.querySelector(':scope > div')
     expect(sinifVar(ic, 'max-w-icerik', 'mx-auto', 'w-full', 'flex', 'flex-col')).toEqual([])
     expect([...(ic?.classList ?? [])].some((s) => s.startsWith('px-') || s.startsWith('md:px-')), 'iç kap yan dolgu taşımaz').toBe(false)
-    // Bütün içerik iç kaptadır: main'in doğrudan çocuğu yalnız iç kap (h1 ve bölümler onun içinde).
+    // Bütün içerik iç kaptadır: main'in doğrudan çocuğu yalnız iç kap (kapak, h1 ve bölümler onun içinde).
     expect([...(ana?.children ?? [])].map((c) => c.tagName)).toEqual(['DIV'])
-    expect(ic?.querySelector(':scope > h1')).not.toBeNull()
+    expect(ic?.querySelectorAll('h1')).toHaveLength(1)
+    expect(ic?.querySelector(':scope > [data-as="kim"] h1')).not.toBeNull()
   })
 
   it('bölümler arası boşluk prototipin --sayfa-ara ölçüsüdür (iç kapta), sayfa üstü --kapak-ust (main\'de)', async () => {
@@ -528,6 +556,38 @@ describe('ana sayfa: derleme aşaması', () => {
     cleanup()
     vi.stubEnv('NEXT_PHASE', 'phase-production-server')
     await expect(AnaSayfa(ozellik('tr'))).rejects.toThrow('fetch failed')
+  })
+})
+
+describe('ana sayfa: Bilgi Merkezi (D4)', () => {
+  const YAZI = {
+    id: 'yz-1', kod: 'sessiz-fan-secimi', slug_tr: 'sessiz-fan-nasil-secilir', slug_en: null, baslik_tr: 'Sessiz kanal fanı nasıl seçilir?',
+    baslik_en: null, kart_ozeti_tr: 'Ses değerini okuyun.', kart_ozeti_en: null, raf: 'konfor',
+  }
+
+  it('rehber varsa son bölüm olarak çizilir: başlık, konu etiketi, kart özeti', async () => {
+    sahte.rehberListesiYukle.mockResolvedValue([YAZI])
+    render(await AnaSayfa(ozellik('tr')))
+    const sira = bolumler().map((b) => b.getAttribute('data-as'))
+    expect(sira.at(-1)).toBe('rehber')
+    const bolum = document.querySelector('section[data-as="rehber"]')
+    expect(bolum?.querySelector('h2')?.textContent).toBe('Bilgi Merkezi')
+    expect(bolum?.textContent).toContain('Sessiz kanal fanı nasıl seçilir?')
+    expect(bolum?.textContent).toContain('Ses değerini okuyun.')
+    expect(bolum?.textContent).toContain('Konfor')
+    // Adresler rota tablosundandır: yazı kartı yazının, "Tüm rehberler" Bilgi Merkezi'nin adresine gider.
+    const adresler = [...(bolum?.querySelectorAll('a[href]') ?? [])].map((a) => a.getAttribute('href'))
+    expect(adresler).toContain('/tr/bilgi-merkezi/sessiz-fan-nasil-secilir')
+    expect(adresler).toContain('/tr/bilgi-merkezi')
+  })
+
+  it('rehber yoksa bölüm hiç çizilmez; İngilizce metni olmayan rehber İngilizce sayfada bölüm açmaz', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    expect(document.querySelector('section[data-as="rehber"]')).toBeNull()
+    cleanup()
+    sahte.rehberListesiYukle.mockResolvedValue([YAZI])
+    render(await AnaSayfa(ozellik('en')))
+    expect(document.querySelector('section[data-as="rehber"]')).toBeNull()
   })
 })
 
