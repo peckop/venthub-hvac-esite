@@ -35,6 +35,12 @@ describe('INV-YENI-SITE-ICYAZIM-1 · karar', () => {
     expect(icYazimKarari('/en')).toEqual({ tur: 'gec' })
   })
 
+  it('yüzde kodlamalı yazım aynı karara varır; bozuk kodlama hata vermez', () => {
+    expect(icYazimKarari('/en/h%65sap')).toEqual({ tur: 'kapali' })
+    expect(icYazimKarari('/en/acc%6Funt')).toEqual({ tur: 'ic', yol: '/en/hesap' })
+    expect(icYazimKarari('/en/%E0%A4')).toEqual({ tur: 'gec' })
+  })
+
   it('tablodaki hiçbir adres dışarıya kapalı kalmaz', () => {
     const kapali = ROTA_TABLOSU.flatMap((k) => Object.values(k.adres))
       .filter((a) => a !== '')
