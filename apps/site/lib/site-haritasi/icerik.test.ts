@@ -22,7 +22,7 @@ const dugum = (id: string, ad: string, slug: string, cocuklar: HaritaDugumu[] = 
 })
 
 let sira = 0
-const seri = (kategori: string, ad: string, model = 1, slug: string | null = null, kisa: string | null = null): SiteHaritasiSerisi => ({
+const seri = (kategori: string, ad: string, model = 1, slug = '', kisa: string | null = null): SiteHaritasiSerisi => ({
   id: `s${++sira}`,
   kategori_id: kategori,
   ad_tr: ad,
