@@ -173,6 +173,13 @@ describe('MobileTree', () => {
 
   /* URN-196 (TSR-56 H1): iki sütunda gruba dokununca kayan ata başa dönmezse yeni grubun bağlantıları görünür alanın
    * üstünde kalır ve "dokununca kayıyor, açılmıyor" hatası geri gelir. */
+  /* TSR-136: 375 px'te sol sütun 127,5 px kalınca seçili (700) "Havalandırma" (104,8 px) ortadan bölünüyordu.
+     Taban: 320'de 7.5rem, büyüyen ekranda 36%, en çok 8.25rem (132 px, prototip ölçümü). jsdom yerleşim yapmaz; kural metni ölçülür. */
+  it('panel kipi: sol sütun tabanı 375 px genişlikte 132 px (TSR-136)', () => {
+    render(<MobileTree panel dugumler={AGAC} metin={METIN} onKapat={() => {}} />)
+    const izgara = screen.getByRole('navigation', { name: METIN['ds.kategoriler'] ?? '' }).parentElement
+    expect(izgara?.getAttribute('style')).toContain('grid-template-columns: minmax(clamp(7.5rem, 36%, 8.25rem), 34%) minmax(0,1fr)')
+  })
   it('panel kipi: gruba dokununca kayan ata başa döner (TSR-56 H1)', async () => {
     render(<MobileTree panel dugumler={AGAC} metin={METIN} onKapat={() => {}} />)
     const sol = screen.getByRole('navigation', { name: 'ds.kategoriler' })
