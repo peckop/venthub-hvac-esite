@@ -6,6 +6,7 @@ describe('turYaziyor', () => {
   it('türü adında geçen seri: kategori eklenmez', () => {
     expect(turYaziyor('Vortice VORT HR Isı Geri Kazanım', 'tr')).toBe(true)
     expect(turYaziyor('Casals NIMUS Santrifüj FANLAR', 'tr')).toBe(true)
+    expect(turYaziyor('AVenS BVU-LS Kurşun Seperatör', 'tr')).toBe(true)
     expect(turYaziyor('Danfoss VLT HVAC Drive FC 102', 'en')).toBe(true)
   })
 
