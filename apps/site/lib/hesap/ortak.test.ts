@@ -22,6 +22,7 @@ describe('HESAP_HATA_ANAHTARLARI · sözlük anahtarları elle sabit (tablo kend
       veri_hatasi: 'hesap.hata.genel',
       gecersiz_girdi: 'hesap.hata.gecersiz_girdi',
       bulunamadi: 'hesap.hata.bulunamadi',
+      sinir_asildi: 'hesap.hata.sinir_asildi',
     })
   })
 
@@ -43,6 +44,12 @@ describe('veritabaniHatasi · sınıflama (ham hata sonuca girmez)', () => {
     ['anonim erişim kapalı PGRST302', { message: SIZINTI, code: 'PGRST302' }, undefined, 'yetki_yok'],
     ['istek yanıt almadı (durum 0)', { message: `TypeError: ${SIZINTI}`, code: '' }, 0, 'ag_hatasi'],
     ['tekillik ihlali 23505', { message: SIZINTI, code: '23505' }, 409, 'veri_hatasi'],
+    // STS-28: kullanıcı başına adres ve fatura profili üst sınırı (migration tetiği SQLSTATE PT422). Kullanıcının düzeltebileceği
+    // durum (kayıt silmek); "veri okunamadı" değil. Eşleme YALNIZ koda bakar; HTTP durumu (PostgREST PT422 → 422) kanıt sayılmaz.
+    ['kullanıcı başına üst sınır PT422', { message: SIZINTI, code: 'PT422' }, 422, 'sinir_asildi'],
+    ['üst sınır PT422, durum bilinmiyor', { message: SIZINTI, code: 'PT422' }, undefined, 'sinir_asildi'],
+    ['genel raise exception P0001 sınır SAYILMAZ (migration zincirinde 28 yerde kullanılan genel kod)', { message: SIZINTI, code: 'P0001' }, 400, 'veri_hatasi'],
+    ['başka bir PT kodu (PT429) sınır SAYILMAZ', { message: SIZINTI, code: 'PT429' }, 429, 'veri_hatasi'],
     // STS-27 / ALT-289: CHECK kısıtı (tür-ad tutarlılığı) kullanıcının düzeltebileceği girdi hatasıdır, "veri okunamadı" değil.
     ['CHECK kısıtı ihlali 23514', { message: SIZINTI, code: '23514' }, 400, 'gecersiz_girdi'],
     ['CHECK ihlali, durum bilinmiyor', { message: SIZINTI, code: '23514' }, undefined, 'gecersiz_girdi'],
@@ -114,6 +121,12 @@ describe('sorgula · bekleyen sorguyu sonuç birleşimine çevirir', () => {
   it('veritabanı hatası: sınıflanır, mesaj sızmaz', async () => {
     const sonuc = await sorgula(Promise.resolve({ data: null, error: { message: SIZINTI, code: '42501' }, status: 403 }))
     expect(sonuc).toEqual({ tur: 'hata', kod: 'yetki_yok', sozlukAnahtari: 'hesap.hata.yetki_yok' })
+  })
+
+  it('üst sınır ihlali (PT422): sinir_asildi; mesaj ve ayrıntı sonuca girmez', async () => {
+    const sonuc = await sorgula(Promise.resolve({ data: null, error: { message: SIZINTI, code: 'PT422' }, status: 422 }))
+    expect(sonuc).toEqual({ tur: 'hata', kod: 'sinir_asildi', sozlukAnahtari: 'hesap.hata.sinir_asildi' })
+    expect(JSON.stringify(sonuc)).not.toContain('ayse')
   })
 
   it('durum 0 ağ hatasıdır; sorgu FIRLATIRSA da ag_hatasi (istisna dışarı sızmaz, mesajı sonuca girmez)', async () => {

@@ -31,6 +31,9 @@ export const trEk = {
   'js.esles-onayla': 'Taramayı başlat',
   // Çerez bandı (TSR-105 Dalga 1): grup adları; açıklama metinleri mevzuat onayı bekliyor.
   'cerez.taslak-aciklama': 'TASLAK: Mevzuat metni bekleniyor',
+  // Hesabım servisleri (lib/hesap/ortak.ts, STS-28): kullanıcı başına üst sınır (adres 50, fatura profili 20) ya da yazma hız sınırı.
+  'hesap.hata.sinir_asildi':
+    'Kayıt sınırına ulaştınız ya da kısa sürede çok fazla işlem yaptınız. Kullanmadığınız kayıtları silin ya da biraz sonra tekrar deneyin.',
   // Hesabım adres ve fatura bilgisi ekranları (STS-27): prototipte karşılığı olmayan metinler. `hesap.hata.*` hesabım
   // servislerinin hata kodlarının anahtarlarıdır (lib/hesap/ortak.ts `HESAP_HATA_ANAHTARLARI`), kullanıcıya ekranda gösterilir.
   'hesap.hata.oturum_yok': 'Hesabınızı görmek için giriş yapın.',
@@ -70,6 +73,8 @@ export const enEk = {
   'js.esles-onay': 'This link wants to connect your phone camera to a pairing channel. Continue only if you started it yourself.',
   'js.esles-onayla': 'Start scan',
   'cerez.taslak-aciklama': 'DRAFT: legal text pending',
+  'hesap.hata.sinir_asildi':
+    'You have reached the record limit or made too many changes in a short time. Delete records you no longer use, or try again shortly.',
   'hesap.hata.oturum_yok': 'Sign in to see your account.',
   'hesap.hata.yetki_yok': 'You do not have permission to view this information.',
   'hesap.hata.ag': 'Could not connect. Check your internet connection and try again.',
