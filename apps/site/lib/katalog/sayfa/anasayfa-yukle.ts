@@ -24,7 +24,8 @@ import {
   type MarkaKarosu,
   type UrunKartiVerisi,
 } from './anasayfa'
-import { mahalVerisi, type MahalSayfaVerisi } from './anasayfa-mahal'
+import { bantModelleri, seritFotograflilari, type SeriGorseli } from './anasayfa-bant'
+import { mahalDunyasiOku, mahalVerisi, type MahalSayfaVerisi } from './anasayfa-mahal'
 import { rehberVerisi, type RehberKarti } from './anasayfa-rehber'
 import { dilAdi, urunlerAdresi } from './icerik'
 import { kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
@@ -41,6 +42,8 @@ export interface AnaSayfaYukleyicileri {
   modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
   /** Model fotoğrafı olan model kimlikleri (tüm katalog, tek okuma): şerit seçiminde "fotoğraflı seri ve model önce" kuralı. */
   fotografliModeller(): Promise<readonly string[]>
+  /** Seri türündeki galeri satırları: SKU adlı olanlar şerit seçiminde modelin fotoğrafı sayılır (prototip `fV`). */
+  seriGorselYollari(): Promise<readonly SeriGorseli[]>
   markaListesi(): Promise<readonly KatalogMarka[]>
   /** Kategori başına yayındaki model sayısı: kimlik bandının "n modelini" sayısı (toplam). */
   modelSayilari(): Promise<readonly KatalogKategoriSayimi[]>
@@ -84,19 +87,32 @@ export const BOS_ANA_SAYFA: AnaSayfaVerisi = { seritler: [], markalar: [], model
 /**
  * Ana sayfanın katalog verisi. Akış: kök kategoriler (en çok 3) → her kökün alt kategorilerindeki seriler → serilerin modelleri
  * → seçilen modellerin (yalnız şerit başına en çok 10) fotoğrafları. Hangi modelin fotoğraflı olduğu (seçim kuralı, prototip
- * `seritSec`) BİR toplu okumadan gelir ve üç şerit onu paylaşır. Bir şerit 3'ten az kart verirse çizilmez ve yerine başka
+ * `seritSec`) toplu okumalardan gelir ve sayfanın tüm şeritleri onu paylaşır; öne çıkan bant (bu modeller hiçbir şeride girmez) için
+ * yayındaki serilerin tamamının modelleri okunur (`anasayfa-bant.ts`). Bir şerit 3'ten az kart verirse çizilmez ve yerine başka
  * kök gelmez (prototip). Markalar ayrıdır.
  */
 export async function anaSayfaVerisi(dil: Dil, y: AnaSayfaYukleyicileri): Promise<AnaSayfaVerisi> {
-  const [agac, markalar, fotografliKimlikler, sayilar] = await Promise.all([y.kategoriAgaci(), y.markaListesi(), y.fotografliModeller(), y.modelSayilari()])
+  const [agac, markalar, fotografliKimlikler, sayilar, seriGorselleri, aileler] = await Promise.all([
+    y.kategoriAgaci(),
+    y.markaListesi(),
+    y.fotografliModeller(),
+    y.modelSayilari(),
+    y.seriGorselYollari(),
+    y.yayindakiSeriler(),
+  ])
   const markaAdlari = new Map(markalar.map((m) => [m.id, m.ad.trim()] as const))
-  const fotografli: ReadonlySet<string> = new Set(fotografliKimlikler)
+  const modelFotolu: ReadonlySet<string> = new Set(fotografliKimlikler)
   const sutunlar = kategoriSutunlari(agac)
 
+  const [modelListeleri, mahalOkumasi] = await Promise.all([Promise.all(aileler.map((a) => y.aileModelleri(a.id))), mahalDunyasiOku(dil, y, agac, aileler)])
+  const modeller = new Map(aileler.map((a, i) => [a.id, modelListeleri[i] ?? []] as const))
+  const fotografli: ReadonlySet<string> = seritFotograflilari(modelFotolu, seriGorselleri, modelListeleri.flat())
+  const bant: ReadonlySet<string> = bantModelleri({ agac, aileler, modeller, fotografli, blokAileleri: mahalOkumasi.blokAileleri })
+
   const [seritler, mahal, rehberler] = await Promise.all([
-    Promise.all(anaKategoriAdaylari(agac, dil).map((kok) => seritOku(kok, dil, y, markaAdlari, fotografli, sutunlar))),
-    mahalVerisi(dil, y, agac, markaAdlari, fotografli),
-    rehberVerisi(dil, y, fotografli),
+    Promise.all(anaKategoriAdaylari(agac, dil).map((kok) => seritOku(kok, dil, y, markaAdlari, fotografli, sutunlar, bant))),
+    mahalVerisi(dil, y, agac, markaAdlari, fotografli, mahalOkumasi, { bant, seriGorselleri }),
+    rehberVerisi(dil, y, modelFotolu),
   ])
   return {
     seritler: seritler.filter((serit): serit is UrunSeridiVerisi => serit !== null),
@@ -114,6 +130,7 @@ async function seritOku(
   markaAdlari: ReadonlyMap<string, string>,
   fotografli: ReadonlySet<string>,
   sutunlar: ReadonlyMap<string, readonly SutunKodu[]>,
+  bant: ReadonlySet<string>,
 ): Promise<UrunSeridiVerisi | null> {
   const ad = dilAdi(kok.ad_tr, kok.ad_en, dil)
   if (ad === null) return null
@@ -123,7 +140,7 @@ async function seritOku(
   const adaylar = seriAdaylari(kok, new Map(dugumler.map((dugum, i) => [dugum.id, seriler[i] ?? []] as const)), dil)
 
   const modeller = await Promise.all(adaylar.map((aday) => y.aileModelleri(aday.aile.id)))
-  const secilen = seritUrunleri(adaylar, new Map(adaylar.map((aday, i) => [aday.aile.id, modeller[i] ?? []] as const)), dil, fotografli)
+  const secilen = seritUrunleri(adaylar, new Map(adaylar.map((aday, i) => [aday.aile.id, modeller[i] ?? []] as const)), dil, fotografli, { kullanilan: bant })
   if (secilen === null) return null
 
   const galeriler = await Promise.all(secilen.map((s) => y.modelGorselleri(s.model.id)))

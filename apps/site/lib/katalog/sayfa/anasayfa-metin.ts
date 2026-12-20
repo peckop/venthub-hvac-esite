@@ -39,6 +39,7 @@ export const MAHAL_ANAHTARLARI = {
   sik: 'ds.mahal-sik',
   atla: 'ds.mekan-atla',
   kimlikAlt: 'ds.kimlik-alt',
+  tumCozum: 'ds.mekan-tum-cozum',
 } as const satisfies Record<string, SozlukAnahtari>
 
 /**
@@ -122,6 +123,12 @@ export interface MahalMetni {
   sik: string
   /** Kapaktaki bölüm kısayollarının etiketi ("Bu sayfadaki bölümler:"). */
   atla: string
+  /** Mahal şeritlerinin altındaki düğme ("{ad} için tüm çözümler →"); `{ad}` istemcide mahalin adıyla dolar. */
+  tumCozum: string
+  /** Mahal şeridi başlığındaki "Tümü →" metni. */
+  tumu: string
+  /** "Tümü →" bağlantı adı şablonu; `{hedef}` istemcide şeridin adıyla dolar. */
+  tumuAriaSablonu: string
 }
 
 export interface AnaSayfaMetni {
@@ -179,6 +186,9 @@ export function anaSayfaMetni(dil: Dil): AnaSayfaMetni {
       mekanlar: s[MAHAL_ANAHTARLARI.mekanlar],
       sik: s[MAHAL_ANAHTARLARI.sik],
       atla: s[MAHAL_ANAHTARLARI.atla],
+      tumCozum: s[MAHAL_ANAHTARLARI.tumCozum],
+      tumu: `${s[ANASAYFA_ANAHTARLARI.tumu]}${OK_ISARETI}`,
+      tumuAriaSablonu: hedefli(s[ANASAYFA_ANAHTARLARI.hedefli], s[ANASAYFA_ANAHTARLARI.tumu], '{hedef}'),
     },
     rehber: {
       baslik: s[REHBER_ANAHTARLARI.baslik],

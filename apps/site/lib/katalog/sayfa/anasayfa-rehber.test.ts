@@ -22,6 +22,7 @@ function yukleyiciler(o: Partial<AnaSayfaYukleyicileri> = {}): AnaSayfaYukleyici
     rehberListesi: async () => [yazi(RADYAL), yazi('baska'), yazi(ISI), yazi(SESSIZ)],
     rehberAileBaglari: async () => [],
     yayindakiSeriler: async () => [],
+    seriGorselYollari: async () => [],
     aileModelleri: async (id: string) => [{ id: `${id}-m1` }] as KatalogModelOzet[],
     modelGorselleri: async (id: string) => [{ yol: `https://medya.venthub.com.tr/${id}.webp` }] as KatalogModelGorsel[],
     ...o,

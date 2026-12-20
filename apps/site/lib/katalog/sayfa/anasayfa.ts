@@ -1,4 +1,5 @@
 import type { Dil } from '@/lib/dil'
+import { adBicim } from '@/lib/katalog/ad-bicim'
 import { modelAdresParcasi } from '@/lib/katalog/model-adresi'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
@@ -15,6 +16,7 @@ import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikle
  *    seride fotoğraflı model önce; her seriden sırayla bir model, sonra ikinci tur. Fotoğrafsız seri ve model atılmaz, boş alanla girer.
  *  - Elenenler: yedek parça, aksesuar, kasa serileri ve modelleri (satır 175 düzenli ifadeleri) ve kök grup kimliği `ak` ile başlayan
  *    kökün serileri (`!/^ak/.test(R.aile[f].k)`: `.k` serinin KÖK GRUBUdur, katalog.js:96 `A.k = d2g[A.d]`; seri kodu değil).
+ *  - Banttaki (öne çıkan serilerin ilk modeli) modeller hiçbir şeride girmez (`kul` tohumu; `anasayfa-bant.ts`).
  * Fiyat YOKTUR: model kartı fiyat yüzeyi değildir (`FIYAT_YUZEYLERI['model-karti']` = false); kart, bu modülün ürettiği veride
  * fiyat, teklif notu ve ana değer alanı taşımaz. Üç özellik satırı (`degerler`, URN-245) `kart-ozellikleri.ts`ten gelir.
  *
@@ -93,8 +95,10 @@ export interface SecilenUrun {
   model: KatalogModelOzet
 }
 
-const modelUygunMu = (model: KatalogModelOzet, dil: Dil): boolean =>
-  dilAdi(model.ad_tr, model.ad_en, dil) !== null && !MODEL_ELENEN.test(`${model.ad_tr} ${model.ad_en ?? ''}`)
+/** Prototip satır 175: yedek parça, aksesuar ve kasa adlı modeller; prototip YALNIZ Türkçe ada bakar (`R.urun[x].a`). */
+export const modelElenirMi = (model: KatalogModelOzet): boolean => MODEL_ELENEN.test(model.ad_tr)
+
+const modelUygunMu = (model: KatalogModelOzet, dil: Dil): boolean => dilAdi(model.ad_tr, model.ad_en, dil) !== null && !modelElenirMi(model)
 
 /**
  * `enAz`: şeridin en az kart sayısı (ana sayfa ürün şeridi 3, mahal şeridi 2: prototip `L.length < 3` ve `L.length >= 2`). `kullanilan`: aynı sayfada başka şeritte
@@ -178,13 +182,24 @@ function markaylaBaslar(ad: string, marka: string): boolean {
 }
 
 /**
- * Başlığa marka ön eki YALNIZ Vortice (URN-245): prototip ön eki koddan eklemez, ad verisinde yazıyorsa gösterir; Vortice adlarının
- * neredeyse tamamında yazılıdır (946 adda 925), Casals, Danfoss ve Nicotra Gebhardt adlarının hiçbirinde. Ad markayla başlıyorsa ikinci
- * kez yazılmaz; harf düzeni veride nasılsa öyledir.
+ * Başlığa marka ön eki (URN-245): prototip ön eki ad verisinde yazıyorsa gösterir, yeni veride yazmaz; bu yüzden kural kalıcı olarak
+ * aile bazında koddadır (ürün verisine yazılmaz) (20 Aralık, 1297 modelde ölçüldü). Vortice ailelerinde var, iki aile hariç; diğer markalarda
+ * yalnız dört ailede. Ad markayla başlıyorsa ikinci kez yazılmaz.
  */
-const ON_EKLI_MARKA = 'vortice'
-const markaOnEkli = (ad: string, marka: string | undefined): string =>
-  marka === undefined || marka.toLocaleLowerCase('en') !== ON_EKLI_MARKA || markaylaBaslar(ad, marka) ? ad : `${marka} ${ad}`
+const ON_EKSIZ_VORTICE_AILELERI: ReadonlySet<string> = new Set(['vortice-vort-qbk-sal-kc-evo', 'vortice-vorticent-cms-atex'])
+const ON_EKLI_DIGER_AILELER: ReadonlySet<string> = new Set([
+  'seat-serisi',
+  'avens-hiz-anahtarlari',
+  'avens-dikdortgen-kanal-radyal',
+  'avens-isi-geri-kazanim',
+])
+
+function markaOnEkli(ad: string, marka: string | undefined, aileKodu: string): string {
+  if (marka === undefined || markaylaBaslar(ad, marka)) return ad
+  const onEkli =
+    marka.toLocaleLowerCase('en') === 'vortice' ? !ON_EKSIZ_VORTICE_AILELERI.has(aileKodu) : ON_EKLI_DIGER_AILELER.has(aileKodu)
+  return onEkli ? `${marka} ${ad}` : ad
+}
 
 /**
  * Kartta TEK fotoğraf: modelin ilk fotoğrafı (`foto_turu = 'model'`); yoksa seri fotoğrafı ya da serinin kapağı ve
@@ -210,11 +225,12 @@ export interface UrunKartiBaglami {
 
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
 export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
-  const seriAdi = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? dilAdi(aile.ad_tr, aile.ad_en, dil)
+  // Seri satırı serinin uzun adıdır, katalogda nasılsa öyle (marka dâhil). Prototipten bilinçli fark: Recep kararı 20 Ara.
+  const seriAdi = dilAdi(aile.ad_tr, aile.ad_en, dil)
   const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,
-    ad: markaOnEkli(dilAdi(model.ad_tr, model.ad_en, dil) ?? model.sku, markaAdi),
+    ad: adBicim(markaOnEkli(dilAdi(model.ad_tr, model.ad_en, dil) ?? model.sku, markaAdi, aile.kod), dil),
     gorseller: fotolar,
     seriSlug: aile.kod,
   }

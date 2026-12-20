@@ -1,11 +1,13 @@
 import type { Dil } from '@/lib/dil'
+import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogMahal } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogMahal } from '@/lib/services/katalog/tipler'
 import { urunKarti, type UrunKartiVerisi } from './anasayfa'
+import { modelinFotografi, type SeriGorseli } from './anasayfa-bant'
 import type { AnaSayfaYukleyicileri } from './anasayfa-yukle'
 import { dilAdi } from './icerik'
 import { kategoriSutunlari } from './kart-ozellikleri'
-import { mahalAileKimlikleri, mahalSecimleri, type KategoriBilgisi, type MahalDunyasi } from './mahal'
+import { anaSayfaBlokAileleri, mahalAileKimlikleri, mahalSecimleri, type KategoriBilgisi, type MahalDunyasi } from './mahal'
 
 /**
  * Ana sayfa mahal seçimi (URN-212 D3) verisinin bileşimi: servis satırları → `mahal.ts` seçimi → istemciye giden DÜZ veri. Prototip:
@@ -49,8 +51,10 @@ export interface MahalIcerigi {
   baslik: string
   /** Kapak alt yazısı: mahalin alt yazısı, yoksa hikâye metni, yoksa boş. */
   alt: string
-  /** Kapak fotoğrafı: ilk şeridin ilk kartının model fotoğrafı; yoksa alan yok. */
+  /** Kapak fotoğrafı: prototip `mUrun`un (serilerin ilk fotoğraflı modelleri) ilk fotoğrafı; yoksa alan yok. */
   gorsel?: string
+  /** Mahal sayfası (rota tablosu): şeritlerin "Tümü →" ve "… için tüm çözümler →" hedefi; çözülmüyorsa yok. */
+  href?: string
   /** Bina için: sekmenin altındaki mekân çipleri (tabloda var ve adı olanlar, `mekanlar` sırasıyla). Mekânda boş. */
   mekanlar: MahalSekmesi[]
   seritler: MahalSeritVerisi[]
@@ -84,21 +88,20 @@ function binaSirasi(a: KatalogMahal, b: KatalogMahal): number {
   return (i < 0 ? BINA_SIRASI.length : i) - (j < 0 ? BINA_SIRASI.length : j) || a.kod.localeCompare(b.kod)
 }
 
-export async function mahalVerisi(
+/** Mahal ve bant seçiminin ortak okuması; adı bu dilde boş mahal girmez (ödünç yok). Blok serileri (bant) dilden bağımsızdır. */
+export async function mahalDunyasiOku(
   dil: Dil,
   y: AnaSayfaYukleyicileri,
   agac: readonly KategoriDugumu[],
-  markaAdlari: ReadonlyMap<string, string>,
-  fotografli: ReadonlySet<string>,
-): Promise<MahalSayfaVerisi | null> {
-  const [mahaller, parcalar, bolumler, kalemler, alanlar, etiketler, aileler] = await Promise.all([
+  aileler: readonly KatalogAile[],
+): Promise<{ dunya: MahalDunyasi; adlar: ReadonlyMap<string, string>; blokAileleri: ReadonlySet<string> }> {
+  const [mahaller, parcalar, bolumler, kalemler, alanlar, etiketler] = await Promise.all([
     y.mahalListesi(),
     y.mahalParcalari(),
     y.uygulamaBolumleri(),
     y.bolumKalemleri(),
     y.uygulamaAlanlari(),
     y.aileUygulamaEtiketleri(),
-    y.yayindakiSeriler(),
   ])
 
   // Adı bu dilde boş mahal girmez (ödünç yok).
@@ -108,17 +111,33 @@ export async function mahalVerisi(
     if (ad !== null) adlar.set(m.kod, ad)
   }
   const adli = mahaller.filter((m) => adlar.has(m.kod))
+  const dunya: MahalDunyasi = { mahaller: adli, parcalar, bolumler, kalemler, alanlar, etiketler, aileler, kategoriler: kategoriBilgileri(agac) }
+  return { dunya, adlar, blokAileleri: anaSayfaBlokAileleri(dunya) }
+}
+
+export async function mahalVerisi(
+  dil: Dil,
+  y: AnaSayfaYukleyicileri,
+  agac: readonly KategoriDugumu[],
+  markaAdlari: ReadonlyMap<string, string>,
+  fotografli: ReadonlySet<string>,
+  okuma: Awaited<ReturnType<typeof mahalDunyasiOku>>,
+  secimGirdisi: { bant: ReadonlySet<string>; seriGorselleri: readonly SeriGorseli[] },
+): Promise<MahalSayfaVerisi | null> {
+  const { dunya, adlar } = okuma
+  const adli = dunya.mahaller
   const binalar = adli.filter((m) => m.tip !== 'mekan').sort(binaSirasi)
   if (binalar.length === 0) return null
 
-  const dunya: MahalDunyasi = { mahaller: adli, parcalar, bolumler, kalemler, alanlar, etiketler, aileler, kategoriler: kategoriBilgileri(agac) }
   const aileKimlikleri = mahalAileKimlikleri(dunya)
   const modelListeleri = await Promise.all(aileKimlikleri.map((id) => y.aileModelleri(id)))
   const modeller = new Map(aileKimlikleri.map((id, i) => [id, modelListeleri[i] ?? []] as const))
-  const secimler = mahalSecimleri(dunya, dil, modeller, fotografli)
+  const secimler = mahalSecimleri(dunya, dil, modeller, fotografli, secimGirdisi.bant)
 
   // Her seçilen modelin galerisi BİR kez okunur.
-  const modelKimlikleri = [...new Set([...secimler.values()].flatMap((s) => s.seritler.flatMap((serit) => serit.secilen.map((u) => u.model.id))))].sort()
+  const modelKimlikleri = [
+    ...new Set([...secimler.values()].flatMap((s) => [...s.seritler.flatMap((serit) => serit.secilen), ...s.kapakAdaylari].map((u) => u.model.id))),
+  ].sort()
   const galeriListeleri = await Promise.all(modelKimlikleri.map((id) => y.modelGorselleri(id)))
   const galeriler = new Map(modelKimlikleri.map((id, i) => [id, galeriListeleri[i] ?? []] as const))
 
@@ -148,8 +167,11 @@ export async function mahalVerisi(
       }
       seritler.push({ id: serit.id, ad: serit.ad, skular })
     }
-    const kapakKarti = seritler[0]?.skular[0] === undefined ? undefined : kartlar[seritler[0].skular[0]]
-    const gorsel = kapakKarti?.urun.seriGorseli === true ? undefined : kapakKarti?.urun.gorseller?.[0]
+    // Prototip `gorsel`: `mUrun` modellerinin ilk fotoğrafı; yalnız yazılı katalog görseli (dosya adı `448dae0c…`) atlanır.
+    const gorsel = (secimler.get(m.kod)?.kapakAdaylari ?? [])
+      .map((u) => modelinFotografi(galeriler.get(u.model.id) ?? [], u.model.sku, secimGirdisi.seriGorselleri, u.model.id))
+      .find((yol) => yol !== undefined && !yol.includes('448dae0c'))
+    const href = rotaAdresi('uygulama', m.kod, dil)
     const icerik: MahalIcerigi = {
       kod: m.kod,
       tip: m.tip === 'mekan' ? 'mekan' : 'bina',
@@ -160,6 +182,7 @@ export async function mahalVerisi(
       seritler,
     }
     if (gorsel !== undefined) icerik.gorsel = gorsel
+    if (href !== null) icerik.href = href
     icerikler[m.kod] = icerik
   }
 

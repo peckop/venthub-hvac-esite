@@ -1,6 +1,7 @@
 'use client'
 
 import { useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Button } from '@/components/ds/button/Button'
 import { WelcomeGuide, type WelcomeGuideKisaYol, type WelcomeGuideSecenek } from '@/components/ds/home/WelcomeGuide'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/SectionRail'
@@ -16,7 +17,8 @@ import { UrunSeridi } from './urun-seridi'
  * yeniden çizilir. Ürün şeritleri, "Nasıl teklif alınır" ve marka ızgarası SUNUCUDA hazırlanıp `ReactNode` olarak gelir (RSC; burada yalnız yer değiştirir).
  *
  *  - Genel (varsayılan, bugünkü düzen): kapak, Nasıl teklif alınır, Markalar, ürün şeritleri. Kapak "Havalandırmada doğru model, tek seferde teklif.".
- *  - Mahal seçilince: kapak (mahalin başlığı ve alt yazısı), mahalin bölüm şeritleri (parça sırası), Markalar, Nasıl teklif alınır; Genel'in ürün şeritleri gizlenir.
+ *  - Mahal seçilince: kapak (mahalin başlığı ve alt yazısı), mahalin bölüm şeritleri (parça sırası, başlıkta "Tümü →" mahal sayfasına), "… için tüm
+ *    çözümler →" düğmesi, Markalar, Nasıl teklif alınır; Genel'in ürün şeritleri gizlenir. Mahal adresi rota tablosunda yoksa bağlantı ve düğme çizilmez.
  *  - Mahal verisi yoksa (`veri` null) ya da bilinmeyen `?mekan=` kodu: Genel; boş kutu çizilmez (sekme yok, şerit yok).
  *
  * Sekmeler ve çipler gerçek bağlantıdır (`?mekan=<kod>`; ctrl/cmd tık tarayıcıya kalır); tıklama sayfayı yeniden yüklemez. Çipler: bina seçiliyken o binanın
@@ -33,6 +35,12 @@ export interface MahalSeciciMetni {
   sik: string
   /** Kapaktaki bölüm kısayollarının etiketi ("Bu sayfadaki bölümler:"). */
   atla: string
+  /** Mahal şeritlerinin altındaki düğme; `{ad}` mahal adıdır. */
+  tumCozum: string
+  /** Mahal şeridi başlığındaki "Tümü →". */
+  tumu: string
+  /** "Tümü →" bağlantı adı; `{hedef}` şeridin adıdır. */
+  tumuAriaSablonu: string
   /** Genel kapak başlığı (h1). */
   baslik: string
   /** Genel kapak alt yazısı; sayılar yoksa `undefined` (çizilmez). */
@@ -149,13 +157,35 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, kisaYollar, 
     })
     return kartlar.length === 0
       ? []
-      : [<UrunSeridi key={serit.id} id={serit.id} ilk={i === 0} baslik={serit.ad} kartlar={kartlar} metin={kartMetni} oklar={oklar} yerel={yerel} />]
+      : [
+          <UrunSeridi
+            key={serit.id}
+            id={serit.id}
+            ilk={i === 0}
+            baslik={serit.ad}
+            tumu={icerik.href === undefined ? undefined : { metin: metin.tumu, href: icerik.href, aria: metin.tumuAriaSablonu.split('{hedef}').join(serit.ad) }}
+            kartlar={kartlar}
+            metin={kartMetni}
+            oklar={oklar}
+            yerel={yerel}
+          />,
+        ]
   })
+
+  const tumCozumMetni = metin.tumCozum.split('{ad}').join(icerik.ad)
+  const tumCozumHedefi = seritler.length === 0 ? undefined : icerik.href
 
   return (
     <>
       {kapak}
       {seritler}
+      {tumCozumHedefi === undefined ? null : (
+        <div data-as="grup" className="flex min-w-0">
+          <Button tur="cerceveli" href={tumCozumHedefi}>
+            {tumCozumMetni}
+          </Button>
+        </div>
+      )}
       {markalar}
       {nasil}
     </>

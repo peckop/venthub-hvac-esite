@@ -79,7 +79,8 @@ describe('ProductCard', () => {
     const ekle = vi.fn(), karsilastir = vi.fn(), ac = vi.fn()
     const { container } = render(<ProductCard urun={URUN} onEkle={ekle} onKarsilastir={karsilastir} onAc={ac} metin={METIN} />)
     expect(screen.getByText('Lineo 150 Quiet')).toBeTruthy()
-    expect(screen.getByText('Venthub')).toBeTruthy()
+    expect(screen.getByText('Lineo Quiet')).toBeTruthy()
+    expect(screen.queryByText('Venthub')).toBeNull()
     expect(screen.getByText('300 m³/h')).toBeTruthy()
     expect(container.textContent).not.toContain('₺')
     fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
@@ -90,6 +91,25 @@ describe('ProductCard', () => {
     fireEvent.click(screen.getByRole('link'))
     expect(ac).toHaveBeenCalledWith('LQ-150')
     expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('seri satırı ürün adında geçse de yazılır, markaya düşmez; seri yoksa adda geçmeyen marka yazılır (Recep kararı 20 Ara)', () => {
+    render(<ProductCard urun={{ ...URUN, ad: 'Vortice Lineo Quiet 150', marka: 'Vortice', seri: 'Lineo Quiet' }} metin={METIN} />)
+    expect(screen.getByText('Lineo Quiet')).toBeTruthy()
+    expect(screen.queryByText('Vortice')).toBeNull()
+    cleanup()
+    const serisiz: ProductCardUrun = { sku: 'LQ-150', ad: 'Lineo 150 Quiet', marka: 'Venthub', gorseller: [] }
+    render(<ProductCard urun={serisiz} metin={METIN} />)
+    expect(screen.getByText('Venthub')).toBeTruthy()
+  })
+
+  it('seri adı en çok iki satıra iner, üç noktayla tek satırda kesilmez; satır yeri hep iki satırlıktır', () => {
+    const { container } = render(<ProductCard urun={{ ...URUN, seri: 'Vortice Lineo Quiet Sessiz Kanal Fanları', onSeri: vi.fn() }} metin={METIN} />)
+    const satir = container.querySelector('[data-etiket-satiri]') as HTMLElement
+    expect(satir.style.minHeight).toBe('2.7em')
+    expect(satir.style.whiteSpace).toBe('')
+    const ic = screen.getByText('Vortice Lineo Quiet Sessiz Kanal Fanları')
+    expect(ic.style.getPropertyValue('-webkit-line-clamp')).toBe('2')
   })
 
   it('satış kipinde fiyat ve KDV etiketi, fiyatsız üründe fiyat yok; sepete ekle sepet eylemi verir', () => {
