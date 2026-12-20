@@ -25,7 +25,7 @@ import {
 } from './bant-menu'
 import { cerezBandiniAc } from './cerez-olayi'
 import { useGeriOku } from './geri-oku'
-import { KabukListeBaglam } from './liste-saglayici'
+import { KabukListeBaglam, ListePaneliBaglam } from './liste-saglayici'
 import { useMobil } from './mobil-mi'
 import { urunAgaci, yoldakiDugum } from './urun-agaci'
 
@@ -76,7 +76,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const sayfaYolu = usePathname()
   // "Bize ulaşın" ve "Teklif listeniz" panelleri (prototip). FullMenu kartı `vh-ulas-ac` olayını yayar.
   const [ulas, setUlas] = useState(false)
-  const [listeAcik, setListeAcik] = useState(false)
+  const { acik: listeAcik, ayarla: setListeAcik } = useContext(ListePaneliBaglam)
   useEffect(() => {
     const ac = () => {
       setMenuAcik(false)
