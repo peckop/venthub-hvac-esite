@@ -1,5 +1,6 @@
 import type { Dil } from '@/lib/dil'
 import { adBicim } from '@/lib/katalog/ad-bicim'
+import { turYaziyor } from '@/lib/katalog/tur-sozcukleri'
 import { modelAdresParcasi } from '@/lib/katalog/model-adresi'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
@@ -217,16 +218,32 @@ export interface UrunKartiBaglami {
   dil: Dil
   /** Serinin markasının adı (marka listesinden); bilinmiyorsa kartta marka yok. */
   markaAdi?: string
+  /** Serinin kategorisinin bu dildeki adı (`kategoriAdlari`); seri adı türü söylemiyorsa satıra eklenir. */
+  kategoriAdi?: string
   /** Modelin galerisi (`katalog_model_gorsel`, okuma sırasıyla). */
   gorseller: readonly KatalogModelGorsel[]
   /** Serinin kategorisinin kart sütunları (`kategoriSutunlari`); yoksa özellik satırı yok. */
   sutunlar?: readonly SutunKodu[]
 }
 
+/** Kategori kimliğinden bu dildeki ada; adı boş kategori girmez. */
+export function kategoriAdlari(agac: readonly KategoriDugumu[], dil: Dil): Map<string, string> {
+  const harita = new Map<string, string>()
+  const gez = (dugum: KategoriDugumu): void => {
+    const ad = dilAdi(dugum.ad_tr, dugum.ad_en, dil)
+    if (ad !== null) harita.set(dugum.id, ad)
+    dugum.cocuklar.forEach(gez)
+  }
+  agac.forEach(gez)
+  return harita
+}
+
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
-export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
-  // Seri satırı serinin uzun adıdır, katalogda nasılsa öyle (marka dâhil). Prototipten bilinçli fark: Recep kararı 20 Ara.
-  const seriAdi = dilAdi(aile.ad_tr, aile.ad_en, dil)
+export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategoriAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
+  // Seri satırı serinin uzun adıdır, katalogda nasılsa öyle (marka dâhil); adı türü söylemiyorsa kategori adı eklenir.
+  // Prototipten bilinçli fark: Recep kararı 20 Ara.
+  const uzunAd = dilAdi(aile.ad_tr, aile.ad_en, dil)
+  const seriAdi = uzunAd !== null && kategoriAdi !== undefined && !turYaziyor(uzunAd, dil) ? `${uzunAd} · ${kategoriAdi}` : uzunAd
   const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,

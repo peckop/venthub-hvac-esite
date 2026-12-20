@@ -282,6 +282,14 @@ describe('urunKarti', () => {
     expect(seri({ ad_tr: 'Casals NIMUS Santrifüj Fanlar', kisa_ad_tr: null })).toBe('Casals NIMUS Santrifüj Fanlar')
   })
 
+  it('seri adı türü söylemiyorsa kategori adı eklenir, söylüyorsa eklenmez; dile göre (Recep kararı 20 Ara)', () => {
+    const seri = (o: Partial<KatalogAile>, dil: 'tr' | 'en' = 'tr', kategoriAdi = 'Banyo Fanları') =>
+      urunKarti({ aile: aile({ ...AILE, ...o }), model: MODEL }, { dil, gorseller: [], kategoriAdi }).urun.seri
+    expect(seri({ ad_tr: 'Vortice Punto' })).toBe('Vortice Punto · Banyo Fanları')
+    expect(seri({ ad_tr: 'Vortice VORT HR Isı Geri Kazanım' })).toBe('Vortice VORT HR Isı Geri Kazanım')
+    expect(seri({ ad_en: 'Vortice Punto' }, 'en', 'Bathroom Fans')).toBe('Vortice Punto · Bathroom Fans')
+  })
+
   it('kartta tek fotoğraf (prototipte kart galerisi yok: nokta ve üstüne gelince değişme çizilmez)', () => {
     const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [gorsel({ id: 'g1', yol: 'https://medya.venthub.com.tr/1.webp' }), gorsel({ id: 'g3', yol: 'https://medya.venthub.com.tr/3.webp' })] })
     expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/1.webp'])
