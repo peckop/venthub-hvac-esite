@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useState, useSyncExternalStore } from 'react'
 import { BottomTabBar, type AltSekme } from '../ds/navigation/BottomTabBar'
 import { MobileTree } from '../ds/navigation/MobileTree'
 import { DuyuruSeridi } from '../ds/shell/DuyuruSeridi'
@@ -31,6 +31,17 @@ const IKINCI_SAG_SIMGESI: Partial<Record<BantKimligi, string>> = {
   'bilgi-merkezi': 'venthub-ui-yardim-22.svg',
   hesapla: 'venthub-ui-hesapla-22.svg',
   belgeler: 'venthub-ui-indir-22.svg',
+}
+
+const aboneYok = () => () => {}
+
+/** Kapatılmış duyuru metni (oturum deposu); depo yoksa ya da kapalıysa null. */
+function kapaliDuyuruOku(): string | null {
+  try {
+    return window.sessionStorage.getItem('vh-duyuru-kapali')
+  } catch {
+    return null
+  }
 }
 
 /** Alt sekme → bant kimliği. `urunler` menü açar, `liste` teklif/sepet adresine gider. */
@@ -71,14 +82,9 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
 
   // Kapatılan duyuru oturum boyunca gizli kalır (DS SiteShell ile aynı anahtar); metin değişirse yeniden çıkar. Depo
   // sunucuda okunamaz: ilk çizimde şerit vardır, kapatılmışsa bağlandıktan sonra kalkar.
-  const [kapaliDuyuru, setKapaliDuyuru] = useState<string | null>(null)
-  useEffect(() => {
-    try {
-      setKapaliDuyuru(window.sessionStorage.getItem('vh-duyuru-kapali'))
-    } catch {
-      /* depo kapalı: şerit görünür kalır */
-    }
-  }, [])
+  const depodakiKapali = useSyncExternalStore(aboneYok, kapaliDuyuruOku, () => null)
+  const [buSayfadaKapali, setKapaliDuyuru] = useState<string | null>(null)
+  const kapaliDuyuru = buSayfadaKapali ?? depodakiKapali
   const duyuru = bant.duyuru?.metin && bant.duyuru.metin !== kapaliDuyuru ? bant.duyuru.metin : null
   const duyuruKapat = () => {
     if (!duyuru) return
