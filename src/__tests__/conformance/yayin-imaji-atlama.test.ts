@@ -61,7 +61,7 @@ describe('INV-YAYIN-IMAJI-ATLA-1', () => {
     expect(parcalar.length).toBe(2)
     const sonraki = parcalar[1].split(/\n {6}(?:# [^\n]*\n {6})*- name: /).slice(1)
     expect(sonraki.length).toBe(5)
-    for (const adim of sonraki) expect(adim).toContain("if: ${{ steps.karar.outputs.derle == 'true'")
+    for (const adim of sonraki) expect(adim).toContain("if: ${{ steps.karar.outputs.derle != 'false'")
     const itme = yml.slice(yml.indexOf('\n  push:'), yml.indexOf('\n  workflow_dispatch:'))
     expect(itme).not.toMatch(/paths/)
   })
