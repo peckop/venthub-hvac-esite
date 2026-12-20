@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { ScanSheet } from '../ds/navigation/ScanSheet'
-import { SearchBox } from '../ds/navigation/SearchBox'
+import { SearchBox, type SearchBoxGrup } from '../ds/navigation/SearchBox'
 
 interface Tanima {
   lang: string
@@ -39,6 +39,8 @@ export interface BantAramaProps {
   genisKutu?: boolean
   /** Boş kutuda çip olarak gösterilen ürün grupları. */
   gruplar?: ReadonlyArray<{ ad: string; href?: string }>
+  /** Yazarken öneri listesi (veri ucu URN-203 ile gelecek). Verilmezse liste açılmaz, "sonuç yok" da denmez. */
+  oneriler?: SearchBoxGrup[]
   git?: (adres: string) => void
 }
 
@@ -48,7 +50,7 @@ export interface BantAramaProps {
  * kabukta olmadığından (`veriYok`) "sonuç yok" denmez; masaüstünde yazmaya başlayınca panel kapanır. Enter, ses ve
  * tarama arama sayfasına gider.
  */
-export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false, gruplar = [], git = (a) => window.location.assign(a) }: BantAramaProps) {
+export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false, gruplar = [], oneriler, git = (a) => window.location.assign(a) }: BantAramaProps) {
   const [sorgu, setSorgu] = useState('')
   const [acik, setAcik] = useState(false)
   /**
@@ -92,9 +94,10 @@ export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false,
           deger={sorgu}
           onDeger={setSorgu}
           genisKutu={genisKutu}
-          veriYok
+          veriYok={!oneriler}
+          gruplar={oneriler}
           ornekler={['ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3'].map((k) => metin[k] ?? '')}
-          acik={mobil ? acik : acik && !sorgu.trim()}
+          acik={mobil || oneriler ? acik : acik && !sorgu.trim()}
           onAcik={setAcik}
           bos={{
             gruplar: gruplar.map((g) => ({
