@@ -177,7 +177,7 @@ describe('MobileTree', () => {
      Taban: 320'de 7.5rem, büyüyen ekranda 36%, en çok 8.25rem (132 px, prototip ölçümü). jsdom yerleşim yapmaz; kural metni ölçülür. */
   it('panel kipi: sol sütun tabanı 375 px genişlikte 132 px (TSR-136)', () => {
     render(<MobileTree panel dugumler={AGAC} metin={METIN} onKapat={() => {}} />)
-    const izgara = screen.getByRole('navigation', { name: METIN['ds.kategoriler'] }).parentElement
+    const izgara = screen.getByRole('navigation', { name: METIN['ds.kategoriler'] ?? '' }).parentElement
     expect(izgara?.getAttribute('style')).toContain('grid-template-columns: minmax(clamp(7.5rem, 36%, 8.25rem), 34%) minmax(0,1fr)')
   })
   it('panel kipi: gruba dokununca kayan ata başa döner (TSR-56 H1)', async () => {
