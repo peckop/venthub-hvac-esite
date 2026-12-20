@@ -48,6 +48,12 @@ describe('başlık araması', () => {
     stil.remove()
   })
 
+  it('telefonda görünen geniş kutunun erişilebilir adı ekranda yazan metindir (axe label-content-name-mismatch)', () => {
+    render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" mobil genisKutu />)
+    const kutu = screen.getByRole('button', { name: TEMEL.metin['tx.aramaIpucu'] })
+    expect(kutu.getAttribute('aria-label')).toBeNull()
+  })
+
   it('Enter sorguyla arama sayfasına gider; boş sorgu gitmez', () => {
     const git = vi.fn()
     render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" git={git} />)
