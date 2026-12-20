@@ -496,6 +496,66 @@ describe('ana sayfa: kaydırma okları', () => {
   })
 })
 
+// Next svg içe aktarımı yayın dosyasının adresini verir; vitest küçük svg'yi `data:` adresine çevirir ve DS `guvenliAdres` onu
+// (bilerek) eler. Sahte, Next'in verdiği biçimdir.
+vi.mock('@/app/[lang]/(vitrin)/_gorsel/venthub-ui-teklif-listesi-22.svg', () => ({ default: { src: '/_next/static/media/venthub-ui-teklif-listesi-22.svg' } }))
+vi.mock('@/app/[lang]/(vitrin)/_gorsel/venthub-ui-arama-22.svg', () => ({ default: { src: '/_next/static/media/venthub-ui-arama-22.svg' } }))
+vi.mock('@/app/[lang]/(vitrin)/_gorsel/venthub-ui-indir-pdf-22.svg', () => ({ default: { src: '/_next/static/media/venthub-ui-indir-pdf-22.svg' } }))
+vi.mock('@/app/[lang]/(vitrin)/_gorsel/venthub-ui-hesapla-22.svg', () => ({ default: { src: '/_next/static/media/venthub-ui-hesapla-22.svg' } }))
+
+/** URN-245: telefonda kapağın altındaki 4 kare karo (prototip `kisaYollar`, yalnız telefon) ve marka karosunun prototip boyu. */
+describe('ana sayfa: telefonda kapak karoları ve marka karosu', () => {
+  const telefon = (mi: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: mi, media: q, addEventListener: () => {}, removeEventListener: () => {} }))
+  const kabukta = async (dil: 'tr' | 'en', mobil: boolean) => {
+    telefon(mobil)
+    const sayfa = await AnaSayfa(ozellik(dil))
+    render(<SiteShell bant={bantAyariDilden(dil)}>{sayfa}</SiteShell>)
+  }
+  const karolar = () => [...document.querySelectorAll('[data-as="kim"] section > nav:last-child a')]
+
+  it('telefonda dört karo: kısa ad, erişilebilir ad, rota tablosundan adres ve simge', async () => {
+    await kabukta('tr', true)
+    expect(karolar().map((a) => [a.textContent, a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([
+      ['Teklif', 'Teklif listem', '/tr/teklif-listesi'],
+      // DS karosu, kısa ad tam adda geçmiyorsa ikisini birleştirir (erişilebilir ad görünen adı içerir).
+      ['Model ara', 'Model ara, Model koduyla ara', '/tr/arama'],
+      ['Belgeler', 'Katalog ve belgeler', '/tr/belgeler'],
+      ['Hesapla', 'Hava debisi hesapla', '/tr/hesapla'],
+    ])
+    expect(karolar().map((a) => /venthub-ui-(teklif-listesi|arama|indir-pdf|hesapla)-22/.exec(a.querySelector('img')?.getAttribute('src') ?? '')?.[1])).toEqual([
+      'teklif-listesi',
+      'arama',
+      'indir-pdf',
+      'hesapla',
+    ])
+  })
+
+  it('İngilizce: kısa adlar ve adresler İngilizce', async () => {
+    await kabukta('en', true)
+    expect(karolar().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Quote', '/en/quote-list'],
+      ['Find model', '/en/search'],
+      ['Documents', '/en/documents'],
+      ['Calculate', '/en/calculate'],
+    ])
+  })
+
+  it('masaüstünde karo yoktur', async () => {
+    await kabukta('tr', false)
+    expect(karolar()).toHaveLength(0)
+    expect(baglanti('Model koduyla ara')).toHaveLength(0)
+  })
+
+  it('marka karosu prototip boyundadır: masaüstünde 96 px, telefonda 72 px (sayfa boyu DS karosunun boyunu ezmez)', async () => {
+    const boy = () => (document.querySelector('[data-izgara="marka"] a') as HTMLElement).style.height
+    await kabukta('tr', false)
+    expect(boy()).toBe('96px')
+    cleanup()
+    await kabukta('tr', true)
+    expect(boy()).toBe('var(--bosluk-72, 72px)')
+  })
+})
+
 describe('ana sayfa: boş ve eksik veri', () => {
   it('katalog boşken yalnız "Nasıl teklif alınır" çizilir; boş bölüm yok', async () => {
     sahte.kategoriAgaciYukle.mockResolvedValue([])
