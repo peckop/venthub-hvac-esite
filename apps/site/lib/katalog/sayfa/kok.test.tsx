@@ -137,8 +137,8 @@ describe('ürünler kökü: üst veri ve önceden üretim', () => {
   it('katalog hazırsa her dil için kendi bölüm adı ve site haritası; ortam yoksa yalnız site haritası', async () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://ornek.supabase.co')
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-anahtar-ornek')
-    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual([{ bolum: 'urunler' }, { bolum: 'site-haritasi' }])
-    expect(await generateStaticParams({ params: { lang: 'en' } })).toEqual([{ bolum: 'products' }, { bolum: 'site-haritasi' }])
+    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual([{ bolum: 'urunler' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }])
+    expect(await generateStaticParams({ params: { lang: 'en' } })).toEqual([{ bolum: 'products' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }])
     expect(await generateStaticParams({ params: { lang: 'de' } })).toEqual([])
     vi.unstubAllEnvs()
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')
