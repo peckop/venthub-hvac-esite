@@ -9,9 +9,20 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import { KabukListesiSaglayici, type KabukListesi } from '@/components/kabuk/liste-saglayici'
 import type { Dil } from '@/lib/dil'
-import { kalemAdi, listeDeposu, type ListeKalemi } from '@/lib/teklif/liste-deposu'
+import { kalemAdi, kalemAdresi, listeDeposu,type ListeKalemi } from '@/lib/teklif/liste-deposu'
 
-export function TeklifKabugu({ dil, children }: { dil: Dil; children: ReactNode }) {
+const sayfayaGit = (adres: string) => window.location.assign(adres)
+
+/** `gitAction` yalnız testte verilir (sunucu düzeni işlev geçiremez). */
+export function TeklifKabugu({
+  dil,
+  children,
+  gitAction = sayfayaGit,
+}: {
+  dil: Dil
+  children: ReactNode
+  gitAction?: (adres: string) => void
+}) {
   const [depo] = useState(() => listeDeposu())
   /* Sunucu ve ilk istemci çizimi boş listedir; depo ancak tarayıcıda, bağlandıktan sonra okunur (hidrasyon). */
   const [kalemler, setKalemler] = useState<ListeKalemi[]>([])
@@ -35,6 +46,13 @@ export function TeklifKabugu({ dil, children }: { dil: Dil; children: ReactNode 
     onSil: depo.sil,
     onGeriKoy: depo.geriKoy,
     onTemizle: depo.temizle,
+    onAc: (sku) => {
+      const kalem = kalemler.find((k) => k.sku === sku)
+      const adres = kalem && kalemAdresi(kalem, dil)
+      if (adres) gitAction(adres)
+    },
+    /* Şehir yalnız gönderme adımında sorulur; o adım `onGonder` gelene dek çizilmez (ayrı parça). */
+    iller: [],
   }
 
   return <KabukListesiSaglayici liste={liste}>{children}</KabukListesiSaglayici>

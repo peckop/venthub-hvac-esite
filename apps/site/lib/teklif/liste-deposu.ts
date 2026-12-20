@@ -18,6 +18,8 @@ export interface UrunAdlari {
 export interface ListeUrunu {
   sku: string
   adlar: UrunAdlari
+  /** Ürün sayfasının yolu, her dilde. */
+  adresler?: UrunAdlari
   foto?: string
 }
 
@@ -26,7 +28,24 @@ export interface ListeKalemi {
   adet: number
   ad_tr: string | null
   ad_en: string | null
+  adres_tr?: string
+  adres_en?: string
   foto?: string
+}
+
+/** Yalnız site içi yol (`/…`): depodaki metin güvenilmez girdidir, başka siteye ya da şemaya götürmez. */
+const siteIciYol = (deger: unknown): string | undefined =>
+  typeof deger === 'string' && /^\/(?![\\/])/.test(deger) && !/[\u0000-\u001f]/.test(deger) ? deger : undefined
+
+/** O dilin adresi; yoksa ürün yine açılabilsin diye diğer dilinki. */
+export function kalemAdresi(kalem: Pick<ListeKalemi, 'adres_tr' | 'adres_en'>, dil: Dil): string | undefined {
+  return dil === 'en' ? (kalem.adres_en ?? kalem.adres_tr) : (kalem.adres_tr ?? kalem.adres_en)
+}
+
+const adresAlanlari = (tr: unknown, en: unknown) => {
+  const adres_tr = siteIciYol(tr)
+  const adres_en = siteIciYol(en)
+  return { ...(adres_tr ? { adres_tr } : {}), ...(adres_en ? { adres_en } : {}) }
 }
 
 /** O dilde ad yoksa diğer dilin adı ödünç alınmaz (kural 7): ürün kodu yazılır. */
@@ -52,13 +71,14 @@ function coz(ham: string | null): ListeKalemi[] {
   const kalemler = new Map<string, ListeKalemi>()
   for (const satir of veri as unknown[]) {
     if (typeof satir !== 'object' || satir === null) continue
-    const { sku, adet, ad_tr, ad_en, foto } = satir as Record<string, unknown>
+    const { sku, adet, ad_tr, ad_en, adres_tr, adres_en, foto } = satir as Record<string, unknown>
     if (typeof sku !== 'string' || !sku || kalemler.has(sku)) continue
     kalemler.set(sku, {
       sku,
       adet: adetKirp(adet),
       ad_tr: metinYaDaNull(ad_tr),
       ad_en: metinYaDaNull(ad_en),
+      ...adresAlanlari(adres_tr, adres_en),
       ...(typeof foto === 'string' && foto ? { foto } : {}),
     })
   }
@@ -85,6 +105,7 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
         adet: adetKirp((var_?.adet ?? 0) + 1),
         ad_tr: urun.adlar.tr,
         ad_en: urun.adlar.en,
+        ...adresAlanlari(urun.adresler?.tr, urun.adresler?.en),
         ...(urun.foto ? { foto: urun.foto } : {}),
       }
       yaz(var_ ? kalemler.map((kalem) => (kalem.sku === urun.sku ? yeni : kalem)) : [...kalemler, yeni])
