@@ -115,17 +115,22 @@ describe('INV-YENI-SITE-SOZLUK-1: üretilmiş birleşik sözlük', () => {
     expect(trMetin.includes('\r')).toBe(false)
   })
 
-  it('K12: çakışan 31 satırın hepsinde çıktı PANEL değerini taşır (TR 11, EN 20)', () => {
-    expect(ozet.cakisma.karar).toBe('panel')
-    expect(ozet.cakisma.tr).toHaveLength(11)
-    expect(ozet.cakisma.en).toHaveLength(20)
+  it('K12: çakışan satırda çıktı, sınıfının değerini taşır: vitrin listesindeki 10 anahtar VİTRİN, gerisi PANEL (TR 31, EN 40)', () => {
+    expect(ozet.cakisma.karar).toBe('sinif')
+    expect(ozet.cakisma.tr).toHaveLength(31)
+    expect(ozet.cakisma.en).toHaveLength(40)
+    expect(k12.vitrin).toHaveLength(10)
     for (const [dil, sozlugu] of [['tr', tr], ['en', en]] as const) {
       for (const satir of ozet.cakisma[dil]) {
-        expect(sozlugu[satir.anahtar], `${dil} ${satir.anahtar}`).toBe(satir.panel)
+        const vitrinMi = k12.vitrin.includes(satir.anahtar)
+        expect(satir.kazanan, `${dil} ${satir.anahtar}`).toBe(vitrinMi ? 'vitrin' : 'panel')
+        expect(sozlugu[satir.anahtar], `${dil} ${satir.anahtar}`).toBe(vitrinMi ? satir.vitrin : satir.panel)
         expect(satir.panel, `${dil} ${satir.anahtar}`).not.toBe(satir.vitrin)
       }
     }
     expect(k12Dogrula(ozet.cakisma, k12)).toEqual([])
+    // Ziyaretçinin menüde gördüğü açıklama prototiptekiyle aynı (ALT-328, TSR-133 bulgusu).
+    expect(tr['ds.hesapla-alt-kisa']).toBe('Debi, basınç kaybı, hava perdesi, jet fan')
   })
 
   it('vitrine özgü anahtarlar iki dilde de çıktıda; çıktı = panel + vitrine özgü', () => {
@@ -220,7 +225,7 @@ const girdi = {
 const tersSirali = <T extends Record<string, unknown>>(nesne: T): T => Object.fromEntries(Object.entries(nesne).reverse()) as T
 
 describe('INV-YENI-SITE-SOZLUK-1: birleştirme çekirdeği (gerçek veriden küçültülmüş fikstür)', () => {
-  const sonuc = birlestir(girdi)
+  const sonuc = birlestir(girdi, [])
 
   it('panel esas, vitrine özgü eklenir, çakışmada panel kalır; s5 üstüne ek yazar; meta atılır', () => {
     expect([...sonuc.tr.keys()].sort(kodBirimiSirasi)).toEqual([
@@ -240,7 +245,7 @@ describe('INV-YENI-SITE-SOZLUK-1: birleştirme çekirdeği (gerçek veriden kü�
     expect(sonuc.en.get('sp.baslik')).toBe('Basket')
     expect([...sonuc.tr.keys()].some(metaMi)).toBe(false)
     expect(sonuc.cakisma.tr.map((satir) => satir.anahtar)).toEqual(['js.Tekliflerim'])
-    expect(sonuc.cakisma.tr[0]).toEqual({ anahtar: 'js.Tekliflerim', panel: 'Tekliflerim', vitrin: 'Teklif listem' })
+    expect(sonuc.cakisma.tr[0]).toEqual({ anahtar: 'js.Tekliflerim', panel: 'Tekliflerim', vitrin: 'Teklif listem', kazanan: 'panel' })
     expect(sonuc.cakisma.en.map((satir) => satir.anahtar)).toEqual(['js.Tekliflerim'])
     expect(sonuc.vitrineOzgu).toEqual({ tr: ['sp.baslik', 'sp.bos'], en: ['sp.baslik', 'sp.bos'] })
     expect(sonuc.sayim).toEqual({ panelTr: 6, panelEn: 6, vitrinTr: 4, vitrinEn: 4 })
@@ -263,14 +268,14 @@ describe('INV-YENI-SITE-SOZLUK-1: birleştirme çekirdeği (gerçek veriden kü�
   })
 
   it('deterministik: iki koşu ve ters sıralı girdi bayt bayt aynı çıktıyı verir', () => {
-    const birinci = sozlukMetni(birlestir(girdi).tr, 'tr')
-    expect(sozlukMetni(birlestir(girdi).tr, 'tr')).toBe(birinci)
+    const birinci = sozlukMetni(birlestir(girdi, []).tr, 'tr')
+    expect(sozlukMetni(birlestir(girdi, []).tr, 'tr')).toBe(birinci)
     const ters = birlestir({
       panelTr: girdi.panelTr.map(tersSirali),
       panelEn: girdi.panelEn.map(tersSirali),
       vitrinTr: girdi.vitrinTr.map(tersSirali),
       vitrinEn: girdi.vitrinEn.map(tersSirali),
-    })
+    }, [])
     expect(sozlukMetni(ters.tr, 'tr')).toBe(birinci)
     expect(sozlukMetni(ters.en, 'en')).toBe(sozlukMetni(sonuc.en, 'en'))
   })
@@ -283,29 +288,50 @@ describe('INV-YENI-SITE-SOZLUK-1: birleştirme çekirdeği (gerçek veriden kü�
   })
 
   it('bozuk girdide açık hata: dizgi olmayan yaprak, iç içe nesne, TR/EN anahtar farkı', () => {
-    expect(() => birlestir({ ...girdi, panelTr: [{ 'a.b': 3 }] })).toThrow(/dizgi değil/)
-    expect(() => birlestir({ ...girdi, panelTr: [{ a: { b: 'x' } }] })).toThrow(/dizgi değil/)
-    expect(() => birlestir({ ...girdi, panelEn: [{ 'js.Tekliflerim': 'My quotes' }] })).toThrow(/anahtar kümeleri eşit değil/)
+    expect(() => birlestir({ ...girdi, panelTr: [{ 'a.b': 3 }] }, [])).toThrow(/dizgi değil/)
+    expect(() => birlestir({ ...girdi, panelTr: [{ a: { b: 'x' } }] }, [])).toThrow(/dizgi değil/)
+    expect(() => birlestir({ ...girdi, panelEn: [{ 'js.Tekliflerim': 'My quotes' }] }, [])).toThrow(/anahtar kümeleri eşit değil/)
   })
 
   it('"__proto__" anahtarı alt çizgi önekli sayılıp atılır: çıktı modülünde nesne değişmezi prototip atamasına dönüşemez', () => {
     const zehirli = JSON.parse('{"__proto__": "x", "a.b": "y"}') as Record<string, unknown>
     expect(Object.keys(zehirli)).toContain('__proto__')
-    const sonuc2 = birlestir({ panelTr: [zehirli], panelEn: [zehirli], vitrinTr: [{}], vitrinEn: [{}] })
+    const sonuc2 = birlestir({ panelTr: [zehirli], panelEn: [zehirli], vitrinTr: [{}], vitrinEn: [{}] }, [])
     expect([...sonuc2.tr.keys()]).toEqual(['a.b'])
     expect(sozlukMetni(sonuc2.tr, 'tr')).not.toContain('__proto__')
   })
 
+  it('vitrin sınıfındaki çakışmada iki dilde de VİTRİN değeri kazanır; çakışmayan anahtar ve girdi sırası etkilenmez', () => {
+    const vitrinli = birlestir(girdi, ['js.Tekliflerim', 'tx.incele'])
+    expect(vitrinli.tr.get('js.Tekliflerim')).toBe('Teklif listem')
+    expect(vitrinli.en.get('js.Tekliflerim')).toBe('My quote list')
+    expect(vitrinli.cakisma.tr.map((satir) => satir.kazanan)).toEqual(['vitrin'])
+    const haric = (harita: ReadonlyMap<string, string>) => [...harita].filter(([anahtar]) => anahtar !== 'js.Tekliflerim')
+    expect(haric(vitrinli.tr)).toEqual(haric(sonuc.tr))
+  })
+
+  it('vitrin sınıfı doğrulaması: çakışmayan, tek dilde kalan ya da tekrarlanan anahtar sorundur', () => {
+    const liste = { tr: ['js.Tekliflerim'], en: ['js.Tekliflerim'] }
+    expect(k12Dogrula(sonuc.cakisma, { ...liste, vitrin: ['js.Tekliflerim'] })).toEqual([])
+    expect(k12Dogrula(sonuc.cakisma, { ...liste, vitrin: ['sp.baslik'] })).toEqual([
+      expect.stringContaining('tr: vitrin sınıfında ama çakışma listesinde yok'),
+      expect.stringContaining('en: vitrin sınıfında ama çakışma listesinde yok'),
+    ])
+    expect(k12Dogrula(sonuc.cakisma, { ...liste, vitrin: ['js.Tekliflerim', 'js.Tekliflerim'] })).toEqual([
+      expect.stringContaining('tekrarlanan anahtar var'),
+    ])
+  })
+
   it('K12 doğrulayıcısı: birebir eşleşme boş, eksik ve fazla anahtar sorun olarak döner (pozitif ve negatif çapa)', () => {
-    const tamam: K12Karari = { tr: ['js.Tekliflerim'], en: ['js.Tekliflerim'] }
+    const tamam: K12Karari = { vitrin: [], tr: ['js.Tekliflerim'], en: ['js.Tekliflerim'] }
     expect(k12Dogrula(sonuc.cakisma, tamam)).toEqual([])
-    const fazla = k12Dogrula(sonuc.cakisma, { tr: ['js.Tekliflerim', 'hs.taleplerim'], en: ['js.Tekliflerim'] })
+    const fazla = k12Dogrula(sonuc.cakisma, { vitrin: [], tr: ['js.Tekliflerim', 'hs.taleplerim'], en: ['js.Tekliflerim'] })
     expect(fazla).toHaveLength(1)
     expect(fazla[0]).toContain("K12'de var, veride çakışmıyor")
-    const eksik = k12Dogrula(sonuc.cakisma, { tr: [], en: ['js.Tekliflerim'] })
+    const eksik = k12Dogrula(sonuc.cakisma, { vitrin: [], tr: [], en: ['js.Tekliflerim'] })
     expect(eksik).toHaveLength(1)
     expect(eksik[0]).toContain("K12'de yok")
-    expect(k12Dogrula(sonuc.cakisma, { tr: ['js.Tekliflerim', 'js.Tekliflerim'], en: ['js.Tekliflerim'] })).toHaveLength(1)
+    expect(k12Dogrula(sonuc.cakisma, { vitrin: [], tr: ['js.Tekliflerim', 'js.Tekliflerim'], en: ['js.Tekliflerim'] })).toHaveLength(1)
   })
 
   it('ölçüm dedektörleri: boş değer, yalnız-boşluk değer, TR=EN sayısı (pozitif ve negatif çapa)', () => {
@@ -363,7 +389,7 @@ describe('INV-YENI-SITE-SOZLUK-5: çıkarılan anahtarlar (gerçek kayıt)', () 
 describe('INV-YENI-SITE-SOZLUK-5: çıkarma çekirdeği (fikstür, pozitif ve negatif çapa)', () => {
   const satir = (trDeger: string, enDeger: string): CikarilanSatiri => ({ kaynak: { tr: trDeger, en: enDeger }, dayanak: 'karar §1', kart: 'ALT-1' })
   const kayit = (anahtarlar: Record<string, CikarilanSatiri>): CikarilanKaydi => ({ aciklama: 'fikstür', anahtarlar })
-  const sonuc = birlestir(girdi)
+  const sonuc = birlestir(girdi, [])
 
   it('temiz kayıt: sorun yok (anahtar kaynakta var ve değeri aynen tutuyor)', () => {
     expect(cikarmaSorunlari(sonuc, kayit({ 'tx.incele': satir('İncele →', 'View →') }))).toEqual([])

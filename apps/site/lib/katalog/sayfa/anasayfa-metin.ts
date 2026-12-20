@@ -29,6 +29,19 @@ export const ANASAYFA_ANAHTARLARI = {
 } as const satisfies Record<string, SozlukAnahtari>
 
 /**
+ * Mahal seçiminin (D3) kapak metinleri: sekme grubu adı, "Genel", çip etiketleri ve kısayol etiketi (prototip `AnaSayfa.dc.html` satır 113-116).
+ * Kimlik cümlesinin alt yazısı (`kimlikAlt`) sayılarla tamamlanır: `{m}` marka, `{n}` model (prototip satır 215).
+ */
+export const MAHAL_ANAHTARLARI = {
+  etiket: 'ds.mahal-etiket',
+  genel: 'ds.mahal-genel',
+  mekanlar: 'ds.mahal-mekanlar',
+  sik: 'ds.mahal-sik',
+  atla: 'ds.mekan-atla',
+  kimlikAlt: 'ds.kimlik-alt',
+} as const satisfies Record<string, SozlukAnahtari>
+
+/**
  * `ProductCard` ve içindeki düğmelerin kullandığı anahtarlar (bileşen kaynağındaki `M('...')` çağrıları; teklif kipi: KDV ve
  * `kol.*` anahtarları fiyat ve ayrıntı satırı kipindedir, bu dilimde çizilmez).
  */
@@ -53,8 +66,35 @@ export const URUN_KARTI_ANAHTARLARI = [
   't.teklif-listesine-ekle',
 ] as const satisfies readonly SozlukAnahtari[]
 
+/** Bilgi Merkezi bölümünün (D4) başlığı ve "Tüm rehberler →" bağlantısı (prototip satır 208-210). */
+export const REHBER_ANAHTARLARI = {
+  baslik: 'ds.rehberler',
+  tumu: 'tx.e_tumRehber',
+} as const satisfies Record<string, SozlukAnahtari>
+
+/** Konu kodu (`icerik_yazi.raf`) → etiket anahtarı. Listede olmayan kodda kart etiketsiz çizilir. */
+export const RAF_ANAHTARLARI = {
+  verimlilik: 'ds.raf-verimlilik',
+  konfor: 'ds.raf-konfor',
+  guvenlik: 'ds.raf-guvenlik',
+} as const satisfies Record<string, SozlukAnahtari>
+
 /** Sağa bakan ok: prototip "Tümü →" ve "Tüm markalar →" bağlantılarını `A(...) + ' →'` ile kurar (satır 209-210). */
 const OK_ISARETI = ' →'
+
+/** Mahal sekmelerinin ve kapağın istemciye düz string olarak giden metinleri. */
+export interface MahalMetni {
+  /** Sekme grubunun erişilebilir adı ("Mekân"). */
+  etiket: string
+  /** İlk sekme ("Genel"). */
+  genel: string
+  /** Bina seçiliyken çip satırının etiketi ("Mekânlar:"). */
+  mekanlar: string
+  /** Genel'de çip satırının etiketi ("Sık aranan:"). */
+  sik: string
+  /** Kapaktaki bölüm kısayollarının etiketi ("Bu sayfadaki bölümler:"). */
+  atla: string
+}
 
 export interface AnaSayfaMetni {
   nasil: string
@@ -68,9 +108,16 @@ export interface AnaSayfaMetni {
   agac: string
   onceki: string
   sonraki: string
-  /** Sayfanın ekran okuyucu başlığı (kimlik cümlesi; görünür hâli kimlik bandı gelince `WelcomeGuide`dedir). */
+  /** Kapağın başlığı (kimlik cümlesi, sayfanın tek h1'i; mahal seçilince mahalin başlığı onun yerine geçer). */
   baslik: string
+  mahal: MahalMetni
+  /** Bilgi Merkezi başlığı ve "Tüm rehberler →" bağlantısı. */
+  rehber: { baslik: string; tumu: { metin: string; aria: string } }
+  /** Konu kodunun görünen adı; bilinmeyen kodda ya da kodsuz yazıda `undefined`. */
+  rafAdi(raf: string | null): string | undefined
   tumuAria(hedef: string): string
+  /** Kapağın Genel alt yazısı; marka ya da model sayısı 0 ise (okunamayan, boş katalog) `undefined`: alt yazı çizilmez, "0 modeli" yazılmaz. */
+  kimlikAlt(markaSayisi: number, modelSayisi: number, yerel: string): string | undefined
 }
 
 /** Ekran okuyucu bağlantı adı: "Tümü: Konut Havalandırma Ürünleri" (`ds.tumunu-gor-hedef`: `{etiket}: {hedef}`). */
@@ -91,7 +138,29 @@ export function anaSayfaMetni(dil: Dil): AnaSayfaMetni {
     onceki: s[ANASAYFA_ANAHTARLARI.onceki],
     sonraki: s[ANASAYFA_ANAHTARLARI.sonraki],
     baslik: s[ANASAYFA_ANAHTARLARI.baslik],
+    mahal: {
+      etiket: s[MAHAL_ANAHTARLARI.etiket],
+      genel: s[MAHAL_ANAHTARLARI.genel],
+      mekanlar: s[MAHAL_ANAHTARLARI.mekanlar],
+      sik: s[MAHAL_ANAHTARLARI.sik],
+      atla: s[MAHAL_ANAHTARLARI.atla],
+    },
+    rehber: {
+      baslik: s[REHBER_ANAHTARLARI.baslik],
+      tumu: {
+        metin: s[REHBER_ANAHTARLARI.tumu],
+        aria: hedefli(s[ANASAYFA_ANAHTARLARI.hedefli], s[REHBER_ANAHTARLARI.tumu].split(OK_ISARETI).join(''), s[REHBER_ANAHTARLARI.baslik]),
+      },
+    },
+    rafAdi: (raf) => {
+      const anahtar = Object.entries(RAF_ANAHTARLARI).find(([kod]) => kod === raf)?.[1]
+      return anahtar === undefined ? undefined : s[anahtar]
+    },
     tumuAria: (hedef) => hedefli(s[ANASAYFA_ANAHTARLARI.hedefli], s[ANASAYFA_ANAHTARLARI.tumu], hedef),
+    kimlikAlt: (markaSayisi, modelSayisi, yerel) =>
+      markaSayisi > 0 && modelSayisi > 0
+        ? s[MAHAL_ANAHTARLARI.kimlikAlt].split('{m}').join(String(markaSayisi)).split('{n}').join(modelSayisi.toLocaleString(yerel))
+        : undefined,
   }
 }
 

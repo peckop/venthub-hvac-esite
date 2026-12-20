@@ -81,12 +81,35 @@ function yukleyiciler(o: Partial<AnaSayfaYukleyicileri> = {}) {
     ]),
     markaListesi: vi.fn(async () => [marka({ id: 'mk-vortice', slug: 'vortice', ad: 'Vortice' })]),
     fotografliModeller: vi.fn(async (): Promise<readonly string[]> => []),
+    modelSayilari: vi.fn(async () => [{ kategori_id: 'k-ticari', model_sayisi: 10, kapak_gorsel_yol: null }, { kategori_id: 'k-konut', model_sayisi: 5, kapak_gorsel_yol: null }]),
+    // Mahal tabloları boş: mahal seçimi yok (D3'ün kendi sınaması anasayfa-mahal.test.ts'te).
+    mahalListesi: vi.fn(async () => []),
+    mahalParcalari: vi.fn(async () => []),
+    uygulamaBolumleri: vi.fn(async () => []),
+    bolumKalemleri: vi.fn(async () => []),
+    uygulamaAlanlari: vi.fn(async () => []),
+    aileUygulamaEtiketleri: vi.fn(async () => []),
+    yayindakiSeriler: vi.fn(async () => []),
+    // Bilgi Merkezi (D4) boş: kendi sınaması anasayfa-rehber.test.ts'te.
+    rehberListesi: vi.fn(async () => []),
+    rehberAileBaglari: vi.fn(async () => []),
     ...o,
   }
   return y
 }
 
 describe('anaSayfaVerisi', () => {
+  it('toplam model sayısı kategori sayımlarının toplamıdır; mahal tabloları boşsa mahal null (Genel düzeni bozulmaz)', async () => {
+    const veri = await anaSayfaVerisi('tr', yukleyiciler())
+    expect(veri.modelSayisi).toBe(15)
+    expect(veri.mahal).toBeNull()
+    expect(veri.seritler.length).toBeGreaterThan(0)
+  })
+
+  it('mahal okuması düşerse ana sayfa verisi de düşer (hata yutulmaz; ISR son iyi sayfayı korur)', async () => {
+    await expect(anaSayfaVerisi('tr', yukleyiciler({ mahalListesi: async () => { throw new Error('mahal koptu') } }))).rejects.toThrow('mahal koptu')
+  })
+
   it('ticari-fan, konut ve igk şeritleri bu sırayla; diğer kök okunmaz', async () => {
     const y = yukleyiciler()
     const veri = await anaSayfaVerisi('tr', y)
@@ -165,7 +188,7 @@ describe('anaSayfaVerisi', () => {
 
   it('boş katalog: şerit yok, marka yok, hata yok', async () => {
     const veri = await anaSayfaVerisi('tr', yukleyiciler({ kategoriAgaci: async () => [], markaListesi: async () => [] }))
-    expect(veri).toEqual({ seritler: [], markalar: [] })
+    expect(veri).toEqual({ seritler: [], markalar: [], modelSayisi: 15, mahal: null, rehberler: [] })
   })
 
   it('hiçbir kökün serisi yoksa şerit yok', async () => {

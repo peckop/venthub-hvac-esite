@@ -69,9 +69,8 @@ export function UrunSeridi({ id, ilk, baslik, tumu, devam, kartlar, metin, oklar
   return (
     <section data-as={ilk ? 'grup1' : 'grup'} aria-label={baslik} className="flex min-w-0 flex-col gap-bosluk-12">
       <div className="flex items-center justify-between gap-x-bosluk-16 gap-y-bosluk-8">
-        <div className="flex min-w-0 flex-1 flex-col gap-bosluk-4">
-          <SectionHeading baslik={baslik} tumu={tumu} mobil={mobil} style={BASLIK_STILI} />
-        </div>
+        {/* Başlık satırın DOĞRUDAN çocuğudur: `BASLIK_STILI` (flex-basis 320px) sütun kabında yükseklik olur ve başlığın üstünde boşluk açar. */}
+        <SectionHeading baslik={baslik} tumu={tumu} mobil={mobil} style={BASLIK_STILI} />
         <div className="flex items-center gap-bosluk-10">
           {devam === undefined ? null : (
             <Button tur="baglanti" href={devam.href}>

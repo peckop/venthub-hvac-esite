@@ -205,7 +205,8 @@ export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, aci
   const BUR = <span data-buradasiniz="" style={{ fontSize: 'var(--agac-yazi)', fontWeight: 600, color: 'hsl(var(--primary-navy))' }}>{M('ds.buradasiniz')}</span>;
   const nM = (n: number | string | undefined) => (n != null ? M((Number(n) === 1 && metin?.['ds.n-model-1'] ? 'ds.n-model-1' : 'ds.n-model'), { n }) : '');
   const ikiSutun = gSec ? (
-    <div ref={ikiR} style={{ display: 'grid', gridTemplateColumns: 'minmax(7.5rem, 34%) minmax(0,1fr)', alignItems: 'start', minHeight: '100%', fontFamily: 'var(--font-sans)' }}>
+    /* TSR-136: taban 320'de 7.5rem kalır, 375'te 132 px (prototipin ölçülen sütunu); 127,5 px'te "Havalandırma" bölünüyordu. */
+    <div ref={ikiR} style={{ display: 'grid', gridTemplateColumns: 'minmax(clamp(7.5rem, 36%, 8.25rem), 34%) minmax(0,1fr)',alignItems: 'start', minHeight: '100%', fontFamily: 'var(--font-sans)' }}>
       <nav aria-label={M('ds.kategoriler')} style={{ position: 'sticky', top: 0, maxHeight: 'var(--agac-sol-max, 70vh)', overflowY: 'auto', overscrollBehavior: 'contain', alignSelf: 'start', display: 'flex', flexDirection: 'column', background: 'hsl(var(--surface-subtle))', borderRight: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
         {kok ? <a href={kok.href} onClick={gitD(kok)} style={{ flex: 'none', display: 'flex', alignItems: 'center', minHeight: '52px', padding: 'var(--bosluk-8) var(--bosluk-10) var(--bosluk-8) var(--bosluk-12)', borderLeft: '3px solid transparent', textDecoration: 'none', fontSize: 'var(--agac-yazi)', color: 'hsl(var(--text-body))', lineHeight: 1.3, overflowWrap: 'anywhere' }}>{kok.ad}</a> : null}
         {kokL.map((g) => { const on = g.id === gSec.id, bur = yolIds.includes(g.id); return (

@@ -13,27 +13,35 @@ export { markaGetir, markaListesi } from './marka'
 export { aileModelleri, fotografliModeller, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
 export { modelOzellikleri, ozellikSozlugu, ozellikleriCoz } from './ozellik'
 export type { OzellikGrubu, OzellikSatiri, OzellikSozlugu } from './ozellik'
+export { rehberAileBaglari, rehberler } from './rehber'
 export { kategoriSss } from './sss'
 export { ustAileGetir, ustAileSerileri } from './ust-aile'
+export { aileUygulamaEtiketleri, bolumKalemleri, mahalListesi, mahalParcalari, uygulamaBolumleri, yayindakiSeriler } from './mahal'
 export { aileUygulamaAlanlari, uygulamaAlanlari } from './uygulama'
 export { vitrinAyari } from './vitrin-ayari'
 export { yasalMetinGetir, yasalMetinleri } from './yasal'
 export type {
   KatalogAile,
   KatalogAileUygulama,
+  KatalogBolumKalemi,
   KatalogKategori,
   KatalogKategoriSayimi,
   KatalogKategoriSss,
+  KatalogMahal,
+  KatalogMahalParcasi,
   KatalogMarka,
   KatalogModel,
   KatalogModelGorsel,
   KatalogModelKademe,
   KatalogModelOzet,
+  KatalogRehber,
+  KatalogRehberAile,
   KatalogOzellik,
   KatalogOzellikDeger,
   KatalogOzellikGrup,
   KatalogUstAile,
   KatalogUygulamaAlani,
+  KatalogUygulamaBolumu,
   KatalogVitrinAyari,
   KatalogYasalMetin,
   KatalogYasalOzet,

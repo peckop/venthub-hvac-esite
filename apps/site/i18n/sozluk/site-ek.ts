@@ -29,18 +29,12 @@ export const trEk = {
   // Telefonla tarama eşleşme onayı (SiteShell, ?tara=1&es=...): kullanıcı onaylamadan kamera ve eşleşme başlamaz (TSR-105, I18-7).
   'js.esles-onay': 'Bu bağlantı telefonunuzun kamerasını bir eşleşme kanalına bağlamak istiyor. Yalnız bağlantıyı siz başlattıysanız devam edin.',
   'js.esles-onayla': 'Taramayı başlat',
-  // Alt bilgideki sosyal bağlantılar (SiteShell `sosyal`, TSR-128): grup adı ve yeni sekme notu; prototipte DS kabuğu için tanımlı, üretilmiş sözlükte yok.
-  'ds.sosyal': 'Sosyal medya',
-  'ds.yeni-sekme': 'yeni sekmede açılır',
   // Çerez bandı (TSR-105 Dalga 1): grup adları; açıklama metinleri mevzuat onayı bekliyor.
-  'cerez.analitik': 'Analitik',
-  'cerez.pazarlama': 'Pazarlama',
   'cerez.taslak-aciklama': 'TASLAK: Mevzuat metni bekleniyor',
-  // Çerez kartı (TSR-133): prototip `sozluk-ek` `cz2.*` metinleri AYNEN (mevzuat onayı bekliyor); üretilmiş sözlükte yoklar.
-  'cerez.baslik': 'Çerezler',
-  'cerez.bant':
-    'Bu site, çalışması için gereken zorunlu çerezleri kullanır. Analitik ve pazarlama çerezleri yalnız izin verirseniz çalışır. Tercihinizi sayfa altındaki "Çerez tercihleri" bağlantısından istediğiniz zaman değiştirebilirsiniz.',
-  'cerez.tumunu-reddet': 'Tümünü reddet',
+  // Ana sayfa Bilgi Merkezi kartının konu etiketi (URN-212): `icerik_yazi.raf` kodunun görünen adı; prototipte metin veri dosyasındadır, sözlükte anahtarı yoktur.
+  'ds.raf-verimlilik': 'Verimlilik',
+  'ds.raf-konfor': 'Konfor',
+  'ds.raf-guvenlik': 'Güvenlik',
   // Hesabım adres ve fatura bilgisi ekranları (STS-27): prototipte karşılığı olmayan metinler. `hesap.hata.*` hesabım
   // servislerinin hata kodlarının anahtarlarıdır (lib/hesap/ortak.ts `HESAP_HATA_ANAHTARLARI`), kullanıcıya ekranda gösterilir.
   'hesap.hata.oturum_yok': 'Hesabınızı görmek için giriş yapın.',
@@ -79,15 +73,11 @@ export const enEk = {
   'kabuk.panelAraclar': 'Tools',
   'js.esles-onay': 'This link wants to connect your phone camera to a pairing channel. Continue only if you started it yourself.',
   'js.esles-onayla': 'Start scan',
-  'ds.sosyal': 'Social media',
-  'ds.yeni-sekme': 'opens in a new tab',
-  'cerez.analitik': 'Analytics',
-  'cerez.pazarlama': 'Marketing',
   'cerez.taslak-aciklama': 'DRAFT: legal text pending',
-  'cerez.baslik': 'Cookies',
-  'cerez.bant':
-    'This site uses the essential cookies it needs to work. Analytics and marketing cookies run only if you allow them. You can change your choice at any time with the "Cookie preferences" link at the bottom of the page.',
-  'cerez.tumunu-reddet': 'Reject all',
+  // Prototip veri dosyası "Efficiency" yazar; o metin üretilmiş sözlükte `t.verim`dir (TR'si "Verim", yani o anahtara bağlanılamaz) ve ek yineleyemez.
+  'ds.raf-verimlilik': 'Energy efficiency',
+  'ds.raf-konfor': 'Comfort',
+  'ds.raf-guvenlik': 'Safety',
   'hesap.hata.oturum_yok': 'Sign in to see your account.',
   'hesap.hata.yetki_yok': 'You do not have permission to view this information.',
   'hesap.hata.ag': 'Could not connect. Check your internet connection and try again.',

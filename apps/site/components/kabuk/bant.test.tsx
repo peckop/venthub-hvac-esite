@@ -165,10 +165,10 @@ describe('bant: telefon', () => {
     ekran(true)
     window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }))
     render(await duzen('tr'))
-    expect(screen.queryByRole('region', { name: sozluk('tr')['cerez.baslik'] })).toBeNull()
+    expect(screen.queryByRole('region', { name: sozluk('tr')['cz2.baslik'] })).toBeNull()
     const menu = await menuyuAc()
     fireEvent.click(menu.getByText(sozluk('tr')['f.cerezTercih']))
-    const bolge = screen.getByRole('region', { name: sozluk('tr')['cerez.baslik'] })
+    const bolge = screen.getByRole('region', { name: sozluk('tr')['cz2.baslik'] })
     expect(document.activeElement).toBe(bolge)
   })
 
@@ -282,15 +282,15 @@ describe('çerez bandı', () => {
   const bandi = (dil: 'tr' | 'en' = 'tr') => <CerezBandi metin={cerezMetniDilden(dil)} politikaHref={`/${dil}/yasal/cerez`} />
   const T = (dil: 'tr' | 'en', anahtar: string) => (sozluk(dil) as Readonly<Record<string, string>>)[anahtar] ?? ''
   const kayit = () => kayitCoz(window.localStorage.getItem(CEREZ_DEPO_ANAHTARI))
-  const bant = (dil: 'tr' | 'en' = 'tr') => screen.queryByRole('region', { name: T(dil, 'cerez.baslik') })
+  const bant = (dil: 'tr' | 'en' = 'tr') => screen.queryByRole('region', { name: T(dil, 'cz2.baslik') })
   const bas = (ad: string) => fireEvent.click(screen.getByRole('button', { name: ad }))
 
   it('prototip ölçüsü: düğme yatay dolgusu 16 px ve başlık satır yüksekliği 1.3', () => {
     render(bandi())
-    for (const ad of [T('tr', 'cerez.tumunu-reddet'), T('tr', 't.tumunu-kabul-et')]) {
+    for (const ad of [T('tr', 'cz2.reddet'), T('tr', 't.tumunu-kabul-et')]) {
       expect(screen.getByRole('button', { name: ad }).style.padding, ad).toBe('0 var(--bosluk-16)')
     }
-    expect(screen.getByText(T('tr', 'cerez.baslik')).style.lineHeight).toBe('1.3')
+    expect(screen.getByText(T('tr', 'cz2.baslik')).style.lineHeight).toBe('1.3')
   })
 
   it('prototip ölçüsü: kart köşesi telefonda da 16 px', () => {
@@ -308,11 +308,11 @@ describe('çerez bandı', () => {
     const { container } = render(bandi(dil))
     expect(bant(dil)).toBeTruthy()
     expect(document.activeElement).toBe(document.body)
-    const reddet = screen.getByRole('button', { name: T(dil, 'cerez.tumunu-reddet') })
+    const reddet = screen.getByRole('button', { name: T(dil, 'cz2.reddet') })
     const kabul = screen.getByRole('button', { name: T(dil, 't.tumunu-kabul-et') })
     // Prototip kartı: başlık, AYNEN metin ve politika bağlantısı.
-    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cerez.baslik'))).toBeTruthy()
-    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cerez.bant'))).toBeTruthy()
+    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cz2.baslik'))).toBeTruthy()
+    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cz2.band'))).toBeTruthy()
     expect(reddet.getAttribute('style')).toBe(kabul.getAttribute('style'))
     expect((await axe(container)).violations).toEqual([])
   })

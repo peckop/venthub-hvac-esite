@@ -1,6 +1,19 @@
 import type { Dil } from '@/lib/dil'
-import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KategoriDugumu, KatalogKategoriSayimi } from '@/lib/services/katalog'
+import type {
+  KatalogAile,
+  KatalogAileUygulama,
+  KatalogBolumKalemi,
+  KatalogMahal,
+  KatalogMahalParcasi,
+  KatalogMarka,
+  KatalogModelGorsel,
+  KatalogModelOzet,
+  KatalogRehber,
+  KatalogRehberAile,
+  KatalogUygulamaAlani,
+  KatalogUygulamaBolumu,
+} from '@/lib/services/katalog/tipler'
 import {
   anaKategoriAdaylari,
   markaKarolari,
@@ -11,6 +24,8 @@ import {
   type MarkaKarosu,
   type UrunKartiVerisi,
 } from './anasayfa'
+import { mahalVerisi, type MahalSayfaVerisi } from './anasayfa-mahal'
+import { rehberVerisi, type RehberKarti } from './anasayfa-rehber'
 import { dilAdi, urunlerAdresi } from './icerik'
 
 /**
@@ -26,6 +41,19 @@ export interface AnaSayfaYukleyicileri {
   /** Model fotoğrafı olan model kimlikleri (tüm katalog, tek okuma): şerit seçiminde "fotoğraflı seri ve model önce" kuralı. */
   fotografliModeller(): Promise<readonly string[]>
   markaListesi(): Promise<readonly KatalogMarka[]>
+  /** Kategori başına yayındaki model sayısı: kimlik bandının "n modelini" sayısı (toplam). */
+  modelSayilari(): Promise<readonly KatalogKategoriSayimi[]>
+  /** Mahal seçimi (D3): mahal, parça, bölüm, kalem, alan, seri etiketi ve tüm seriler. */
+  mahalListesi(): Promise<readonly KatalogMahal[]>
+  mahalParcalari(): Promise<readonly KatalogMahalParcasi[]>
+  uygulamaBolumleri(): Promise<readonly KatalogUygulamaBolumu[]>
+  bolumKalemleri(): Promise<readonly KatalogBolumKalemi[]>
+  uygulamaAlanlari(): Promise<readonly KatalogUygulamaAlani[]>
+  aileUygulamaEtiketleri(): Promise<readonly KatalogAileUygulama[]>
+  yayindakiSeriler(): Promise<readonly KatalogAile[]>
+  /** Bilgi Merkezi (D4): yayındaki rehber yazıları ve yazı ↔ seri bağları (kart fotoğrafı). */
+  rehberListesi(): Promise<readonly KatalogRehber[]>
+  rehberAileBaglari(): Promise<readonly KatalogRehberAile[]>
 }
 
 /** Bir ürün şeridi: kök kategori başlığı, "Tümü" bağlantısı ve kartlar. */
@@ -42,9 +70,15 @@ export interface UrunSeridiVerisi {
 export interface AnaSayfaVerisi {
   seritler: UrunSeridiVerisi[]
   markalar: MarkaKarosu[]
+  /** Yayındaki toplam model sayısı (kimlik bandı alt yazısı); okunamayan ya da boş katalogda 0 (alt yazı çizilmez). */
+  modelSayisi: number
+  /** Mahal seçimi (D3); veri yoksa `null`: sekme çizilmez, Genel düzeni bozulmaz. */
+  mahal: MahalSayfaVerisi | null
+  /** Bilgi Merkezi kartları (D4); boşsa bölüm çizilmez. */
+  rehberler: RehberKarti[]
 }
 
-export const BOS_ANA_SAYFA: AnaSayfaVerisi = { seritler: [], markalar: [] }
+export const BOS_ANA_SAYFA: AnaSayfaVerisi = { seritler: [], markalar: [], modelSayisi: 0, mahal: null, rehberler: [] }
 
 /**
  * Ana sayfanın katalog verisi. Akış: kök kategoriler (en çok 3) → her kökün alt kategorilerindeki seriler → serilerin modelleri
@@ -53,14 +87,22 @@ export const BOS_ANA_SAYFA: AnaSayfaVerisi = { seritler: [], markalar: [] }
  * kök gelmez (prototip). Markalar ayrıdır.
  */
 export async function anaSayfaVerisi(dil: Dil, y: AnaSayfaYukleyicileri): Promise<AnaSayfaVerisi> {
-  const [agac, markalar, fotografliKimlikler] = await Promise.all([y.kategoriAgaci(), y.markaListesi(), y.fotografliModeller()])
+  const [agac, markalar, fotografliKimlikler, sayilar] = await Promise.all([y.kategoriAgaci(), y.markaListesi(), y.fotografliModeller(), y.modelSayilari()])
   const markaAdlari = new Map(markalar.map((m) => [m.id, m.ad.trim()] as const))
   const fotografli: ReadonlySet<string> = new Set(fotografliKimlikler)
 
-  const seritler = await Promise.all(
-    anaKategoriAdaylari(agac, dil).map((kok) => seritOku(kok, dil, y, markaAdlari, fotografli)),
-  )
-  return { seritler: seritler.filter((serit): serit is UrunSeridiVerisi => serit !== null), markalar: markaKarolari(markalar, dil) }
+  const [seritler, mahal, rehberler] = await Promise.all([
+    Promise.all(anaKategoriAdaylari(agac, dil).map((kok) => seritOku(kok, dil, y, markaAdlari, fotografli))),
+    mahalVerisi(dil, y, agac, markaAdlari, fotografli),
+    rehberVerisi(dil, y, fotografli),
+  ])
+  return {
+    seritler: seritler.filter((serit): serit is UrunSeridiVerisi => serit !== null),
+    markalar: markaKarolari(markalar, dil),
+    modelSayisi: sayilar.reduce((toplam, s) => toplam + s.model_sayisi, 0),
+    mahal,
+    rehberler,
+  }
 }
 
 async function seritOku(
