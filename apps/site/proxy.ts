@@ -38,10 +38,11 @@ export function proxy(request: NextRequest) {
   })
   if (karar.tur === 'gec') return NextResponse.next()
   if (karar.tur === 'ic-yazim' || karar.tur === 'ic-kapali') {
-    const icAdres = new URL(request.nextUrl.origin)
+    // `nextUrl.clone()` ŞART: `origin`'den kurulan adres `next start`'ta dış adres sayılıp yeniden proxy'ye girer ve iç yol
+    // kuralına takılır (CI'da ölçüldü: /en/account 404). Sorgu klonla birlikte gelir; sondaki `/` bu aşamada yoktur.
+    const icAdres = request.nextUrl.clone()
     // Kapalı iç yol hiçbir rotayla eşleşmeyen üç parçaya yazılır: sitenin 404 sayfası, 404 durumuyla.
     icAdres.pathname = karar.tur === 'ic-yazim' ? karar.icYol : IC_KAPALI_YOLU
-    icAdres.search = request.nextUrl.search
     return NextResponse.rewrite(icAdres)
   }
   if (karar.tur === 'gone') {
