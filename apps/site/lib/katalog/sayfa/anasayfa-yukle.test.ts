@@ -204,3 +204,14 @@ describe('anaSayfaVerisi', () => {
     await expect(anaSayfaVerisi('tr', yukleyiciler({ fotografliModeller: async () => { throw new Error('foto listesi koptu') } }))).rejects.toThrow('foto listesi koptu')
   })
 })
+
+describe('anaSayfaVerisi özellik satırları (URN-245)', () => {
+  it('şerit kartı kategorisinin sütunlarını taşır (kanal fanı: debi, basınç, ses)', async () => {
+    const aileModelleri = async (aileId: string) => modeller(aileId.replace(/^a-/, ''), 3).map((m) => ({ ...m, teknik: { max_delivery_m3h: 385, max_pressure_pa: 510, rated_power_w: 80 } }))
+    // Canlıda serinin `kategori_id`si bağlı olduğu kategoridir; ortak fikstür bunu taşımadığı için burada verilir.
+    const kategoriSerileri = async (kategoriId: string) => (SERILER[kategoriId] ?? []).map((s) => ({ ...s, kategori_id: kategoriId }))
+    const veri = await anaSayfaVerisi('tr', yukleyiciler({ aileModelleri, kategoriSerileri }))
+    const lineo = veri.seritler[0]?.kartlar.find((k) => k.urun.sku === 'LINEO-1')
+    expect(lineo?.urun.degerler?.map((d) => d.k)).toEqual(['debi', 'basinc'])
+  })
+})
