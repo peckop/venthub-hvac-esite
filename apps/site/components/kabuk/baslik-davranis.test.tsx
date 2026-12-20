@@ -90,7 +90,7 @@ function kaydir(y: number, boy = 5000) {
   vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(boy)
   fireEvent.scroll(window)
 }
-const sarmal = (b: HTMLElement) => b.parentElement as HTMLElement
+const sarmal = (b: HTMLElement) => b.closest('[data-kabuk-baslik]') as HTMLElement
 const altCubuk = () => screen.getByRole('navigation', { name: TEMEL.metin['ds.tab-menu'] })
 const kokDeger = (ad: string) => (document.querySelector('[data-kabuk="vitrin"]') as HTMLElement).style.getPropertyValue(ad)
 const gizliMi = () => basliklar().map((b) => sarmal(b).style.transform)

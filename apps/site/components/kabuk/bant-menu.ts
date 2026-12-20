@@ -125,6 +125,7 @@ export const TAM_MENU: readonly BantBaglantisi[] = [
 const DS_ANAHTARLARI = [
   // "Kategoriler" alt tabakası (ds/navigation `MobileTree` panel, ds/surface `Panel`).
   'ds.kategoriler', 'ds.tum-ad', 'ds.buradasiniz', 't.kapat',
+  'ds.duyuru', 'ds.duyuru-teklif', 't.duyuruyu-kapat',
   'ds.belgeler', 'ds.geri','f.urunler', 't.ara-2', 't.giris-yap', 't.hesabim-2', 't.iletisim', 't.menu-2', 't.sepet', 't.teklif',
   'tx.aramaIpucu', 'tx.e_anasayfa', 'ds.mega-kisa-yol', 'ds.n-model', 'ds.n-model-1', 'ds.n-tur-model', 'ds.son-baktiklariniz', 't.temizle',
   't.tumunu-gor', 'ds.filtrele-n', 'ds.tab-menu', 'js.Ana sayfa', 'tx.e_urunler', 't.hesapla', 'tx.teklif', 't.yardim',
@@ -165,6 +166,8 @@ export interface BantAyari {
   /** Ürün grupları (`menuGruplariYukle`). Boşsa "Ürünler ⌄" yerine "Ürünler" düz bağlantısı çizilir (MegaMenu). */
   urunGruplari?: MegaMenuGrup[]
   iletisim?: { tel?: string; whatsapp?: string; eposta?: string }
+  /** Başlığın üstündeki tek satır duyuru; metin yoksa çizilmez. */
+  duyuru?: { metin: string }
   kip?: 'teklif' | 'satis'
   sayac?: number
   /** Alt bilgide ve mobil menüde "Çerez tercihleri" tetikleyicisi (sayfada `CerezBandi` varsa). */
