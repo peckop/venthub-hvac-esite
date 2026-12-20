@@ -66,6 +66,19 @@ export const URUN_KARTI_ANAHTARLARI = [
   't.teklif-listesine-ekle',
 ] as const satisfies readonly SozlukAnahtari[]
 
+/** Bilgi Merkezi bölümünün (D4) başlığı ve "Tüm rehberler →" bağlantısı (prototip satır 208-210). */
+export const REHBER_ANAHTARLARI = {
+  baslik: 'ds.rehberler',
+  tumu: 'tx.e_tumRehber',
+} as const satisfies Record<string, SozlukAnahtari>
+
+/** Konu kodu (`icerik_yazi.raf`) → etiket anahtarı. Listede olmayan kodda kart etiketsiz çizilir. */
+export const RAF_ANAHTARLARI = {
+  verimlilik: 'ds.raf-verimlilik',
+  konfor: 'ds.raf-konfor',
+  guvenlik: 'ds.raf-guvenlik',
+} as const satisfies Record<string, SozlukAnahtari>
+
 /** Sağa bakan ok: prototip "Tümü →" ve "Tüm markalar →" bağlantılarını `A(...) + ' →'` ile kurar (satır 209-210). */
 const OK_ISARETI = ' →'
 
@@ -98,6 +111,10 @@ export interface AnaSayfaMetni {
   /** Kapağın başlığı (kimlik cümlesi, sayfanın tek h1'i; mahal seçilince mahalin başlığı onun yerine geçer). */
   baslik: string
   mahal: MahalMetni
+  /** Bilgi Merkezi başlığı ve "Tüm rehberler →" bağlantısı. */
+  rehber: { baslik: string; tumu: { metin: string; aria: string } }
+  /** Konu kodunun görünen adı; bilinmeyen kodda ya da kodsuz yazıda `undefined`. */
+  rafAdi(raf: string | null): string | undefined
   tumuAria(hedef: string): string
   /** Kapağın Genel alt yazısı; marka ya da model sayısı 0 ise (okunamayan, boş katalog) `undefined`: alt yazı çizilmez, "0 modeli" yazılmaz. */
   kimlikAlt(markaSayisi: number, modelSayisi: number, yerel: string): string | undefined
@@ -127,6 +144,17 @@ export function anaSayfaMetni(dil: Dil): AnaSayfaMetni {
       mekanlar: s[MAHAL_ANAHTARLARI.mekanlar],
       sik: s[MAHAL_ANAHTARLARI.sik],
       atla: s[MAHAL_ANAHTARLARI.atla],
+    },
+    rehber: {
+      baslik: s[REHBER_ANAHTARLARI.baslik],
+      tumu: {
+        metin: s[REHBER_ANAHTARLARI.tumu],
+        aria: hedefli(s[ANASAYFA_ANAHTARLARI.hedefli], s[REHBER_ANAHTARLARI.tumu].split(OK_ISARETI).join(''), s[REHBER_ANAHTARLARI.baslik]),
+      },
+    },
+    rafAdi: (raf) => {
+      const anahtar = Object.entries(RAF_ANAHTARLARI).find(([kod]) => kod === raf)?.[1]
+      return anahtar === undefined ? undefined : s[anahtar]
     },
     tumuAria: (hedef) => hedefli(s[ANASAYFA_ANAHTARLARI.hedefli], s[ANASAYFA_ANAHTARLARI.tumu], hedef),
     kimlikAlt: (markaSayisi, modelSayisi, yerel) =>

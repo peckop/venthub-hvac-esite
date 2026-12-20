@@ -90,6 +90,9 @@ function yukleyiciler(o: Partial<AnaSayfaYukleyicileri> = {}) {
     uygulamaAlanlari: vi.fn(async () => []),
     aileUygulamaEtiketleri: vi.fn(async () => []),
     yayindakiSeriler: vi.fn(async () => []),
+    // Bilgi Merkezi (D4) boş: kendi sınaması anasayfa-rehber.test.ts'te.
+    rehberListesi: vi.fn(async () => []),
+    rehberAileBaglari: vi.fn(async () => []),
     ...o,
   }
   return y
@@ -185,7 +188,7 @@ describe('anaSayfaVerisi', () => {
 
   it('boş katalog: şerit yok, marka yok, hata yok', async () => {
     const veri = await anaSayfaVerisi('tr', yukleyiciler({ kategoriAgaci: async () => [], markaListesi: async () => [] }))
-    expect(veri).toEqual({ seritler: [], markalar: [], modelSayisi: 15, mahal: null })
+    expect(veri).toEqual({ seritler: [], markalar: [], modelSayisi: 15, mahal: null, rehberler: [] })
   })
 
   it('hiçbir kökün serisi yoksa şerit yok', async () => {

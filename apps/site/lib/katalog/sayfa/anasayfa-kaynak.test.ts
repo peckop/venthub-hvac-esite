@@ -81,6 +81,7 @@ const DOSYALAR = [
   { ad: '_bilesen/anasayfa-bolumleri.tsx', yol: [VITRIN, '_bilesen', 'anasayfa-bolumleri.tsx'] },
   { ad: '_bilesen/urun-seridi.tsx', yol: [VITRIN, '_bilesen', 'urun-seridi.tsx'] },
   { ad: '_bilesen/mahal-secici.tsx', yol: [VITRIN, '_bilesen', 'mahal-secici.tsx'] },
+  { ad: '_bilesen/rehber-bolumu.tsx', yol: [VITRIN, '_bilesen', 'rehber-bolumu.tsx'] },
 ] as const
 const KAYNAK = Object.fromEntries(DOSYALAR.map((d) => [d.ad, { kod: oku(...d.yol), ham: okuHam(...d.yol) }]))
 const kod = (ad: (typeof DOSYALAR)[number]['ad']): string => KAYNAK[ad]?.kod ?? ''
@@ -90,13 +91,14 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
     for (const d of DOSYALAR) expect(kod(d.ad).length, d.ad).toBeGreaterThan(200)
   })
 
-  it('sayfa ve sunucu bölümleri RSC; istemci uçları yalnız şerit ve mahal seçicidir', () => {
+  it('sayfa ve sunucu bölümleri RSC; istemci uçları yalnız şerit, mahal seçici ve rehber bölümüdür', () => {
+    expect(istemciMi(kod('_bilesen/rehber-bolumu.tsx'))).toBe(true)
     expect(istemciMi(kod('page.tsx'))).toBe(false)
     expect(istemciMi(kod('_bilesen/anasayfa-bolumleri.tsx'))).toBe(false)
     expect(istemciMi(kod('_bilesen/urun-seridi.tsx'))).toBe(true)
     expect(istemciMi(kod('_bilesen/mahal-secici.tsx'))).toBe(true)
     const istemciDosyalari = readdirSync(path.join(VITRIN, '_bilesen')).filter((ad) => /\.tsx?$/.test(ad) && istemciMi(oku(VITRIN, '_bilesen', ad)))
-    expect(istemciDosyalari).toEqual(['mahal-secici.tsx', 'urun-seridi.tsx'])
+    expect(istemciDosyalari).toEqual(['mahal-secici.tsx', 'rehber-bolumu.tsx', 'urun-seridi.tsx'])
   })
 
   it('mahal seçimi tarayıcıdadır: useSyncExternalStore + pushState, sayfa searchParams okumaz; sunucu anlığı Genel (boş dize)', () => {
@@ -170,6 +172,6 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
   })
 
   it('istemci uçları sözlüğü ve sunucu metin modülünü içe almaz', () => {
-    for (const ad of ['_bilesen/urun-seridi.tsx', '_bilesen/mahal-secici.tsx'] as const) expect(kod(ad), ad).not.toMatch(/@\/i18n|anasayfa-metin|dilden-metin/)
+    for (const ad of ['_bilesen/urun-seridi.tsx', '_bilesen/mahal-secici.tsx', '_bilesen/rehber-bolumu.tsx'] as const) expect(kod(ad), ad).not.toMatch(/@\/i18n|anasayfa-metin|dilden-metin/)
   })
 })

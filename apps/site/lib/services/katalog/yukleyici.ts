@@ -29,6 +29,8 @@ import {
   modelKademeleri,
   ozellikSozlugu,
   ozellikleriCoz,
+  rehberAileBaglari,
+  rehberler,
   ustAileGetir,
   ustAileSerileri,
   uygulamaAlanlari,
@@ -474,6 +476,32 @@ export const yayindakiSerilerYukle = cache(async () =>
     girdiler: [],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile')],
     oku: () => yayindakiSeriler(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/**
+ * Bilgi Merkezi yazı kartları (URN-212 D4). `icerik_yazi` olayı `liste(rehber)` çeker; yazı ↔ seri bağının olayı (`icerik_yazi_aile`)
+ * `liste(rehber)` ve `liste(aile)` çeker (`esleme.ts`).
+ */
+export const rehberListesiYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'rehber-listesi',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'rehber')],
+    oku: () => rehberler(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const rehberAileBaglariYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'rehber-aile-baglari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'rehber'), etiket.liste(kiraciId, dil, 'aile')],
+    oku: () => rehberAileBaglari(vitrinOkumaIstemcisi()),
   }),
 )
 

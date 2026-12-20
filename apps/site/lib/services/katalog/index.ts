@@ -13,6 +13,7 @@ export { markaGetir, markaListesi } from './marka'
 export { aileModelleri, fotografliModeller, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
 export { modelOzellikleri, ozellikSozlugu, ozellikleriCoz } from './ozellik'
 export type { OzellikGrubu, OzellikSatiri, OzellikSozlugu } from './ozellik'
+export { rehberAileBaglari, rehberler } from './rehber'
 export { kategoriSss } from './sss'
 export { ustAileGetir, ustAileSerileri } from './ust-aile'
 export { aileUygulamaEtiketleri, bolumKalemleri, mahalListesi, mahalParcalari, uygulamaBolumleri, yayindakiSeriler } from './mahal'
@@ -33,6 +34,8 @@ export type {
   KatalogModelGorsel,
   KatalogModelKademe,
   KatalogModelOzet,
+  KatalogRehber,
+  KatalogRehberAile,
   KatalogOzellik,
   KatalogOzellikDeger,
   KatalogOzellikGrup,

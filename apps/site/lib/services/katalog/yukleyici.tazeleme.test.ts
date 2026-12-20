@@ -64,6 +64,10 @@ const YASAL: SatirVerisi = {
 }
 /** Yasal metin okumalarının "bugün"ü: sürüm kuralının günü (yururluk <= bugün); anahtarın parçasıdır. */
 const BUGUN = '2026-12-14'
+const YAZI: SatirVerisi = {
+  ...TEMEL, id: uuid(31), kod: 'fan', tur: 'rehber', slug_tr: 'fan-nedir', slug_en: null, baslik_tr: 'Fan', baslik_en: null, kart_ozeti_tr: 'Özet', kart_ozeti_en: null, raf: 'konfor',
+}
+const YAZI_AILE: SatirVerisi = { ...TEMEL, id: uuid(32), yazi_id: uuid(31), aile_id: uuid(4), sira: 10 }
 
 type Tablolar = Record<string, SatirVerisi[]>
 const temelTablolar = (): Tablolar => ({
@@ -86,6 +90,8 @@ const temelTablolar = (): Tablolar => ({
   katalog_kategori_sss: [SSS],
   vitrin_ayari: [AYAR],
   icerik_yasal: [YASAL],
+  icerik_yazi: [YAZI],
+  icerik_yazi_aile: [YAZI_AILE],
 })
 
 const depo = sahteNextOnbellegi()
@@ -367,6 +373,21 @@ const YUKLEYICILER: Yukleyici[] = [
     cagir: () => yukleyici.modelKademeleriYukle(uuid(5)),
     etiketler: ikiDil((d) => [etiket.kademe(K, d, uuid(5)), etiket.kademe(K, d)]),
     olaylar: [{ tablo: 'katalog_model_kademe', kayit: KADEME }],
+    diller: DILLER,
+  },
+  {
+    ad: 'rehberListesiYukle',
+    cagir: () => yukleyici.rehberListesiYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'rehber')]),
+    olaylar: [{ tablo: 'icerik_yazi', kayit: YAZI }],
+    diller: DILLER,
+  },
+  {
+    // Yazı ↔ seri bağının olayı `liste(rehber)` ve `liste(aile)` çeker: ikisi de taşınır.
+    ad: 'rehberAileBaglariYukle',
+    cagir: () => yukleyici.rehberAileBaglariYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'rehber'), etiket.liste(K, d, 'aile')]),
+    olaylar: [{ tablo: 'icerik_yazi_aile', kayit: YAZI_AILE }],
     diller: DILLER,
   },
   {

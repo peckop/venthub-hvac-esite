@@ -10,6 +10,7 @@ import { KATALOG_HAZIRLIGI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
 import { MarkaIzgarasi, NasilTeklif, SayfaKabi } from './_bilesen/anasayfa-bolumleri'
 import { MahalSecici } from './_bilesen/mahal-secici'
+import { RehberBolumu } from './_bilesen/rehber-bolumu'
 import { UrunSeridi } from './_bilesen/urun-seridi'
 
 /**
@@ -19,7 +20,7 @@ import { UrunSeridi } from './_bilesen/urun-seridi'
  * `_bilesen/mahal-secici.tsx`) kapak mahale döner, mahalin bölüm şeritleri üste gelir ve Genel'in ürün şeritleri gizlenir. Sunucu çıktısı
  * HER ZAMAN Genel'dir: sayfa statik kalır. Açılış marka animasyonu (`AcilisEkrani`, prototip satır 58-96) sunucu bileşeninde bir kez bağlanır:
  * sunucuda hiçbir şey çizilmez, katman yalnız istemcide ve oturumda bir kez gelir. Telefon kipi (`data-olcu`, `OlcuBaglam`) KABUKTAN
- * gelir (`OlcuKoku`); sayfa kendi sağlayıcısını kurmaz. Bu dilimde YOK: Bilgi Merkezi (D4), son baktıklarınız.
+ * gelir (`OlcuKoku`); sayfa kendi sağlayıcısını kurmaz. En altta Bilgi Merkezi (D4, iki düzende de son bölüm). Bu dilimde YOK: son baktıklarınız.
  * Cetvel: rendering-cache-standard.md §1 (statik + ISR; tazeleme yükleyicilerin etiketleri, `revalidate` 24 saatlik yedek).
  * Statik: çerez, başlık ve `searchParams` okunmaz. Fiyat görünmez (`FIYAT_YUZEYLERI['ana-sayfa']` = false).
  */
@@ -47,6 +48,8 @@ export default async function AnaSayfa({ params }: { params: Promise<{ lang: str
   // Adresler rota tablosundan (kural 7). Sayfası olmayan hedefe bağlantı verilmez; "#" yer tutucu yazılmaz.
   const markalarKoku = rotaAdresi('kok', 'markalar', lang)
   const urunlerKoku = rotaAdresi('kok', 'urunler', lang)
+  const bilgiKoku = rotaAdresi('kok', 'bilgi-merkezi', lang)
+  const rehberler = veri.rehberler.map(({ raf, ...kart }) => ({ ...kart, tur: metin.rafAdi(raf) }))
 
   return (
     <>
@@ -81,6 +84,13 @@ export default async function AnaSayfa({ params }: { params: Promise<{ lang: str
               yerel={yerel}
             />
           ))}
+        />
+        <RehberBolumu
+          baslik={metin.rehber.baslik}
+          tumu={bilgiKoku === null ? undefined : { ...metin.rehber.tumu, href: bilgiKoku }}
+          rehberler={rehberler}
+          oklar={oklar}
+          dil={lang === 'tr' ? 'TR' : 'EN'}
         />
       </SayfaKabi>
     </>

@@ -31,6 +31,8 @@ const sahte = vi.hoisted(() => ({
   bolumKalemleriYukle: vi.fn(),
   aileUygulamaEtiketleriYukle: vi.fn(),
   yayindakiSerilerYukle: vi.fn(),
+  rehberListesiYukle: vi.fn(),
+  rehberAileBaglariYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   fotografliModellerYukle: vi.fn(),
@@ -138,6 +140,8 @@ function varsayilanYukleyiciler() {
   sahte.uygulamaAlanlariYukle.mockResolvedValue(ALANLAR)
   sahte.aileUygulamaEtiketleriYukle.mockResolvedValue(ETIKETLER)
   sahte.yayindakiSerilerYukle.mockResolvedValue(SERILER)
+  sahte.rehberListesiYukle.mockResolvedValue([])
+  sahte.rehberAileBaglariYukle.mockResolvedValue([])
 }
 
 beforeEach(() => {

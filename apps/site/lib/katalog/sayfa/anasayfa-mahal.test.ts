@@ -69,6 +69,8 @@ function yukleyiciler(o: Partial<AnaSayfaYukleyicileri> = {}): AnaSayfaYukleyici
     uygulamaAlanlari: async () => ALANLAR,
     aileUygulamaEtiketleri: async () => ETIKETLER,
     yayindakiSeriler: async () => SERILER,
+    rehberListesi: async () => [],
+    rehberAileBaglari: async () => [],
     ...o,
   }
 }

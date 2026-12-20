@@ -37,6 +37,10 @@ export const trEk = {
   'cerez.pazarlama': 'Pazarlama',
   'cerez.taslak-aciklama': 'TASLAK: Mevzuat metni bekleniyor',
   // Çerez kartı (TSR-133): prototip `sozluk-ek` `cz2.*` metinleri AYNEN (mevzuat onayı bekliyor); üretilmiş sözlükte yoklar.
+  // Ana sayfa Bilgi Merkezi kartının konu etiketi (URN-212): `icerik_yazi.raf` kodunun görünen adı; prototipte metin veri dosyasındadır, sözlükte anahtarı yoktur.
+  'ds.raf-verimlilik': 'Verimlilik',
+  'ds.raf-konfor': 'Konfor',
+  'ds.raf-guvenlik': 'Güvenlik',
   'cerez.baslik': 'Çerezler',
   'cerez.bant':
     'Bu site, çalışması için gereken zorunlu çerezleri kullanır. Analitik ve pazarlama çerezleri yalnız izin verirseniz çalışır. Tercihinizi sayfa altındaki "Çerez tercihleri" bağlantısından istediğiniz zaman değiştirebilirsiniz.',
@@ -84,6 +88,10 @@ export const enEk = {
   'cerez.analitik': 'Analytics',
   'cerez.pazarlama': 'Marketing',
   'cerez.taslak-aciklama': 'DRAFT: legal text pending',
+  // Prototip veri dosyası "Efficiency" yazar; o metin üretilmiş sözlükte `t.verim`dir (TR'si "Verim", yani o anahtara bağlanılamaz) ve ek yineleyemez.
+  'ds.raf-verimlilik': 'Energy efficiency',
+  'ds.raf-konfor': 'Comfort',
+  'ds.raf-guvenlik': 'Safety',
   'cerez.baslik': 'Cookies',
   'cerez.bant':
     'This site uses the essential cookies it needs to work. Analytics and marketing cookies run only if you allow them. You can change your choice at any time with the "Cookie preferences" link at the bottom of the page.',

@@ -114,6 +114,8 @@ const TABLOLAR = {
   katalog_kategori_sss: [SSS],
   vitrin_ayari: [AYAR],
   icerik_yasal: [YASAL, { ...YASAL, id: 'y-2', surum: '2.0', yururluk: '2027-01-01' }],
+  icerik_yazi: [{ id: 'yz-1', kod: 'fan', tur: 'rehber', slug_tr: 'fan', slug_en: null, baslik_tr: 'Fan', baslik_en: null, kart_ozeti_tr: 'Özet', kart_ozeti_en: null, raf: 'konfor', ...ICLER }],
+  icerik_yazi_aile: [{ id: 'ya-1', yazi_id: 'yz-1', aile_id: 'a-l', sira: 10, ...ICLER }],
 }
 
 let sahte: SahteVeritabani
@@ -121,7 +123,7 @@ const kalici = sahteNextOnbellegi()
 afterAll(() => kalici.sok())
 
 /**
- * Bellekli (React.cache) 29 katalog yükleyicisi (URN-212 D3: mahalListesiYukle, mahalParcalariYukle, uygulamaBolumleriYukle, bolumKalemleriYukle, aileUygulamaEtiketleriYukle ve yayindakiSerilerYukle; URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
+ * Bellekli (React.cache) 31 katalog yükleyicisi (URN-212 D4: rehberListesiYukle ve rehberAileBaglariYukle;URN-212 D3: mahalListesiYukle, mahalParcalariYukle, uygulamaBolumleriYukle, bolumKalemleriYukle, aileUygulamaEtiketleriYukle ve yayindakiSerilerYukle; URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
  * kategoriSssYukle ve vitrinAyariYukle; URN-197: yasalMetniYukle ve yasalMetinleriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
  * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
  * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
@@ -156,6 +158,8 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['vitrinAyariYukle', () => yukleyici.vitrinAyariYukle()],
   ['yasalMetniYukle', () => yukleyici.yasalMetniYukle('kvkk', BUGUN)],
   ['yasalMetinleriYukle', () => yukleyici.yasalMetinleriYukle(BUGUN)],
+  ['rehberListesiYukle', () => yukleyici.rehberListesiYukle()],
+  ['rehberAileBaglariYukle', () => yukleyici.rehberAileBaglariYukle()],
 ]
 
 beforeEach(() => {
@@ -445,8 +449,10 @@ describe('fiyat yükleyicileri (D4)', () => {
       yukleyici.yayindakiSerilerYukle(),
       yukleyici.yasalMetniYukle('kvkk', BUGUN),
       yukleyici.yasalMetinleriYukle(BUGUN),
+      yukleyici.rehberListesiYukle(),
+      yukleyici.rehberAileBaglariYukle(),
     ])
-    expect(okumaIstemcisi).toHaveBeenCalledTimes(24)
+    expect(okumaIstemcisi).toHaveBeenCalledTimes(26)
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 
@@ -457,7 +463,7 @@ describe('fiyat yükleyicileri (D4)', () => {
 })
 
 describe('yükleyici hata yolları', () => {
-  // 29 yükleyicinin (`YUKLEYICILER.length`) HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
+  // 31 yükleyicinin (`YUKLEYICILER.length`) HEPSİ: okuma istemcisi kurulamazsa hata aynen yükselir ve bir REDDEDİLEN SÖZ olarak gelir. Çağrı `async`
   // değilse atış eşzamanlı olur (`cagir()` satırı testi düşürür): `.then/.catch` ile ya da `await` olmadan kullanan çağıranlar
   // reddedilen söz yerine istisna alır, hata yolu çağırana göre ayrışır.
   it.each(YUKLEYICILER)('%s: okuma istemcisi kurulamazsa (ortam eksik) hata aynen yükselir (reddedilen söz)', async (_ad, cagir) => {

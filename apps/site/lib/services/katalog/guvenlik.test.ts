@@ -20,6 +20,8 @@ const KLASOR = path.dirname(fileURLToPath(import.meta.url))
 const KAPALI_TABLOLAR = ['katalog_model_fiyat', 'katalog_model_stok', 'katalog_fiyat_listesi']
 const OKUNABILIR_TABLOLAR = [
   'icerik_yasal',
+  'icerik_yazi',
+  'icerik_yazi_aile',
   'katalog_aile',
   'katalog_aile_uygulama',
   'katalog_kategori',
@@ -62,7 +64,7 @@ const KAYNAKLAR = uretimDosyalari().map((ad) => ({ ad, kod: kodOlarak(readFileSy
 describe('katalog servis kaynakları', () => {
   it('üretim dosyaları bulundu (boş tarama geçerli sayılmaz)', () => {
     const adlar = KAYNAKLAR.map((k) => k.ad)
-    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kademe.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'onbellek.ts', 'ozellik.ts', 'sorgu.ts', 'sss.ts', 'tipler.ts', 'ust-aile.ts', 'uygulama.ts', 'mahal.ts', 'vitrin-ayari.ts', 'yasal.ts', 'yukleyici.ts']) {
+    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kademe.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'onbellek.ts', 'ozellik.ts', 'sorgu.ts', 'sss.ts', 'tipler.ts', 'ust-aile.ts', 'uygulama.ts', 'mahal.ts', 'vitrin-ayari.ts', 'yasal.ts', 'yukleyici.ts', 'rehber.ts']) {
       expect(adlar).toContain(beklenen)
     }
   })
@@ -258,7 +260,7 @@ describe('katalog servis kaynakları', () => {
     }
     // Servis zincir sayısı: kategori 2, marka 2, aile 3 (seri + kategorinin serileri, URN-189 D1; kategori başına model sayımı, URN-213),
     // üst aile 2 (üst aile + serileri), model 5 (URN-212: model fotoğrafı olan model kimlikleri dahil), ozellik 3, uygulama 3, kademe 1,
-    // sss 1, vitrin ayarı 1 (URN-195), yasal metin 2 (URN-197: tek metin ve liste), mahal 6 (URN-212 D3: mahal, parça, bölüm, kalem, seri etiketi, tüm seriler) = 31.
-    expect(zincir).toBe(31)
+    // sss 1, vitrin ayarı 1 (URN-195), yasal metin 2 (URN-197: tek metin ve liste), mahal 6 (URN-212 D3: mahal, parça, bölüm, kalem, seri etiketi, tüm seriler), rehber 2 (URN-212 D4: yazı ve seri bağı) = 33.
+    expect(zincir).toBe(33)
   })
 })

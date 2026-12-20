@@ -17,6 +17,8 @@ describe('katalog servis girişi', () => {
         'mahalParcalari',
         'uygulamaBolumleri',
         'yayindakiSeriler',
+        'rehberAileBaglari',
+        'rehberler',
         'kategoriAgaci',
         'kategoriGetir',
         'kategoriSss',
