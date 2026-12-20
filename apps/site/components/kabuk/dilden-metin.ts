@@ -120,7 +120,10 @@ function iletisimKanallari(): BantAyari['iletisim'] {
 
 /** Vitrin düzeninin bant ayarı: metin, adresler ve çerez tercihi tetikleyicisi. */
 export function bantAyariDilden(dil: Dil): BantAyari {
-  return { dil: dil === 'en' ? 'EN' : 'TR', metin: bantMetniDilden(dil), adresler: bantAdresleriDilden(dil), cerezTercihi: true, iletisim: iletisimKanallari(), simgeler: BANT_SIMGELERI, logoIsaret, logoAcik, logoKoyu }
+  const metin = bantMetniDilden(dil)
+  // Duyuru sözü prototiple aynı (teklif kipi). "Nasıl çalışır" bağlantısının hedefi (destek sayfası) yeni sitede henüz
+  // yok; 404'e bağlantı konmaz.
+  return { dil: dil === 'en' ? 'EN' : 'TR', metin, duyuru: { metin: metin['ds.duyuru-teklif']! }, adresler: bantAdresleriDilden(dil), cerezTercihi: true, iletisim: iletisimKanallari(), simgeler: BANT_SIMGELERI, logoIsaret, logoAcik, logoKoyu }
 }
 
 async function dilParametreden(params: Promise<{ lang: string }>): Promise<Dil> {

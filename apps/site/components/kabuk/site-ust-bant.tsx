@@ -1,9 +1,10 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useContext, useState } from 'react'
+import { useContext, useState, useSyncExternalStore } from 'react'
 import { BottomTabBar, type AltSekme } from '../ds/navigation/BottomTabBar'
 import { MobileTree } from '../ds/navigation/MobileTree'
+import { DuyuruSeridi } from '../ds/shell/DuyuruSeridi'
 import { FullMenu } from '../ds/shell/FullMenu'
 import { ShellBand } from '../ds/shell/ShellBand'
 import { BantArama } from './bant-arama'
@@ -30,6 +31,17 @@ const IKINCI_SAG_SIMGESI: Partial<Record<BantKimligi, string>> = {
   'bilgi-merkezi': 'venthub-ui-yardim-22.svg',
   hesapla: 'venthub-ui-hesapla-22.svg',
   belgeler: 'venthub-ui-indir-22.svg',
+}
+
+const aboneYok = () => () => {}
+
+/** Kapatılmış duyuru metni (oturum deposu); depo yoksa ya da kapalıysa null. */
+function kapaliDuyuruOku(): string | null {
+  try {
+    return window.sessionStorage.getItem('vh-duyuru-kapali')
+  } catch {
+    return null
+  }
 }
 
 /** Alt sekme → bant kimliği. `urunler` menü açar, `liste` teklif/sepet adresine gider. */
@@ -67,6 +79,24 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
     // Önce kapalı halde bağlanır, sonraki karede açılır: açılış geçişi ilk basışta da çalışır.
     requestAnimationFrame(() => setMenuAcik(true))
   }
+
+  // Kapatılan duyuru oturum boyunca gizli kalır (DS SiteShell ile aynı anahtar); metin değişirse yeniden çıkar. Depo
+  // sunucuda okunamaz: ilk çizimde şerit vardır, kapatılmışsa bağlandıktan sonra kalkar.
+  const depodakiKapali = useSyncExternalStore(aboneYok, kapaliDuyuruOku, () => null)
+  const [buSayfadaKapali, setKapaliDuyuru] = useState<string | null>(null)
+  const kapaliDuyuru = buSayfadaKapali ?? depodakiKapali
+  const duyuru = bant.duyuru?.metin && bant.duyuru.metin !== kapaliDuyuru ? bant.duyuru.metin : null
+  const duyuruKapat = () => {
+    if (!duyuru) return
+    setKapaliDuyuru(duyuru)
+    try {
+      window.sessionStorage.setItem('vh-duyuru-kapali', duyuru)
+    } catch {
+      /* depo kapalı: yalnız bu sayfada gizlenir */
+    }
+  }
+  const duyuruSeridi = (dar: boolean) =>
+    duyuru ? <DuyuruSeridi metin={duyuru} mobil={dar} bolgeAdi={m('ds.duyuru')} kapatAdi={m('t.duyuruyu-kapat')} onKapat={duyuruKapat} /> : null
 
   const tel = bant.iletisim?.tel
   const whatsapp = bant.iletisim?.whatsapp
@@ -110,7 +140,6 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   /** İki başlık varyantının ortak ayarı. */
   const ortak = {
     rol: 'header' as const,
-    yapiskan: true,
     metin: bant.metin,
     logoSrc: bant.logoAcik,
     // Logo dosyası henüz depoda yok: yerinde marka adı (ana sayfa bağlantısı).
@@ -119,19 +148,20 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
     kip: bant.kip ?? ('teklif' as const),
     sayac: bant.sayac ?? 0,
     onMenu: menuAc,
-    'data-kabuk-baslik': '',
-    // Klavye odağı gizli başlığa girerse başlık geri gelir (odak ekran dışında kalmaz).
-    onFocus: goster,
-    // DS SiteShell ile aynı: başlık yukarı kayarak gizlenir.
-    style: {
-      zIndex: 40,
-      transform: gizli ? 'translateY(-100%)' : 'none',
-      transition: 'transform var(--hareket-normal) var(--hareket-egri)',
-    },
   }
 
   return (
     <>
+      {/* DS SiteShell ile aynı: duyuru ve başlık tek yapışkan blok, yukarı kayarak birlikte gizlenir. */}
+      <div
+        data-kabuk-baslik=""
+        // Klavye odağı gizli başlığa girerse başlık geri gelir (odak ekran dışında kalmaz).
+        onFocus={goster}
+        className="sticky top-0 z-40"
+        style={{ transform: gizli ? 'translateY(-100%)' : 'none', transition: 'transform var(--hareket-normal) var(--hareket-egri)' }}
+      >
+      {duyuru ? <div className="md:hidden">{duyuruSeridi(true)}</div> : null}
+      {duyuru ? <div className="hidden md:block">{duyuruSeridi(false)}</div> : null}
       {/* Telefon: 48px tek kat. */}
       <ShellBand {...ortak} mobil geri={geri} className="md:hidden">
         {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} mobil /> : null}
@@ -160,6 +190,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
         onHesap={git('hesap')}
         onIndir={git('belgeler')}
       />
+      </div>
       {menuKurulu ? (
         <FullMenu
           acik={menuAcik}
