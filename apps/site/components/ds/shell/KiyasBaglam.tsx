@@ -44,11 +44,18 @@ export interface OnizlemeOge {
   onAc?: (sku: string) => void;
 }
 export interface OnizlemeDeger { ac: (u: OnizlemeOge) => void }
-/** Liste bağlamı: kabuk listedeki adedi ve adet değiştirmeyi verir. */
+/** Listeye eklenecek ürün: depo adı iki dilde saklar (dil değişince liste çevrilebilsin). */
+export interface ListeyeEklenecek {
+  sku: string;
+  adlar: { tr: string | null; en: string | null };
+  foto?: string;
+}
+/** Liste bağlamı: kabuk listedeki adedi, adet değiştirmeyi ve (depo verdiyse) eklemeyi verir. */
 export interface ListeDeger {
   adet: (sku: string) => number;
   onAdet: (sku: string, adet: number) => void;
   onSil?: (sku: string) => void;
+  ekle?: (urun: ListeyeEklenecek) => void;
 }
 /** Bildirim (tek geri al tostu). */
 export interface TostIstek { metin: string; foto?: string; geri?: () => void; dinle?: boolean }

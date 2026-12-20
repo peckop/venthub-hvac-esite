@@ -25,6 +25,7 @@ import {
 } from './bant-menu'
 import { cerezBandiniAc } from './cerez-olayi'
 import { useGeriOku } from './geri-oku'
+import { KabukListeBaglam } from './liste-saglayici'
 import { useMobil } from './mobil-mi'
 import { urunAgaci, yoldakiDugum } from './urun-agaci'
 
@@ -65,6 +66,9 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const mobil = useMobil()
   const geri = useGeriOku(bant)
   const { gizli, goster } = useContext(BaslikGizliBaglam)
+  // Teklif listesi (KabukListesiSaglayici). Yoksa sayaç `bant.sayac`, panel boş hâlde.
+  const liste = useContext(KabukListeBaglam)
+  const sayac = liste ? liste.urunler.reduce((toplam, u) => toplam + u.adet, 0) : (bant.sayac ?? 0)
 
   const [menuKurulu, setMenuKurulu] = useState(false)
   const [menuAcik, setMenuAcik] = useState(false)
@@ -164,7 +168,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
     logoMetni: 'VentHub',
     logoHref: bantAdresi(bant, 'anasayfa'),
     kip: bant.kip ?? ('teklif' as const),
-    sayac: bant.sayac ?? 0,
+    sayac,
     onMenu: menuAc,
   }
 
@@ -270,7 +274,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           metin={bant.metin}
           isaretSrc={bant.logoIsaret}
           kip={bant.kip ?? 'teklif'}
-          sayac={bant.sayac ?? 0}
+          sayac={sayac}
           gizli={gizli}
           // Ana sayfa ve ürün ağacı işaretlenir; başka sayfada hiçbir sekme (`yardim` çubukta çizilmez).
           secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunlerAdresi && sayfaYolu?.startsWith(urunlerAdresi) ? 'urunler' : 'yardim'}
@@ -307,8 +311,27 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           }}
         />
       ) : null}
-      {/* Yeni sitede liste deposu henüz yok: panel prototipin boş hâliyle açılır. */}
-      {listeAcik ? <QuotePanel acik mobil={mobil} kip={bant.kip ?? 'teklif'} urunler={[]} metin={bant.metin} onKapat={() => setListeAcik(false)} /> : null}
+      {/* Liste deposu bağlı değilse panel prototipin boş hâliyle açılır. */}
+      {listeAcik ? (
+        <QuotePanel
+          acik
+          mobil={mobil}
+          kip={bant.kip ?? 'teklif'}
+          yerel={bant.dil === 'EN' ? 'en-GB' : 'tr-TR'}
+          metin={bant.metin}
+          onKapat={() => setListeAcik(false)}
+          urunler={liste?.urunler ?? []}
+          onAdet={liste?.onAdet}
+          onSil={liste?.onSil}
+          onGeriKoy={liste?.onGeriKoy}
+          onTemizle={liste?.onTemizle}
+          // Satış kipinde talep panelde tamamlanmaz (DS SiteShell ile aynı).
+          onGonder={bant.kip === 'satis' ? undefined : liste?.onGonder}
+          iller={liste?.iller}
+          onKvkk={liste?.onKvkk}
+          bilgi={liste?.bilgi}
+        />
+      ) : null}
     </>
   )
 }
