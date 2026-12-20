@@ -4,8 +4,10 @@ import type { RotaKaydi } from './tipler'
 
 /**
  * İç yeniden yazma (ALT-320, ALT-291). Sabit sayfaların klasörü tektir ve TR adıyla durur (`app/[lang]/(vitrin)/hesap`);
- * başka dilde adı farklı olan sayfa dışarıda kendi adresini korur (`/en/account`), proxy içeride klasöre yazar
- * (`/en/hesap`). İç yol dışarıdan istenirse kapalıdır: tek sayfanın tek adresi olur (adres şeması A9).
+ * başka dilde adı farklı olan sayfa dışarıda kendi adresini korur (`/en/account`), Next `rewrites()` (next.config)
+ * içeride klasöre yazar (`/en/hesap`). İç yol dışarıdan istenirse proxy 404 verir: tek sayfanın tek adresi (A9).
+ * Yazım proxy'de YAPILMAZ: proxy adresinde `127.0.0.1` `localhost`'a çevrilir, sunucu bağlandığı adresle karşılaştırır
+ * ve yazım dış adres sayılıp proxy'ye ikinci kez girer (CI'da ölçüldü: /en/account 404).
  * Eşlemenin tek kaynağı rota tablosunun `sabit` kayıtlarıdır; elle liste yok. Alt yollar da taşınır, en uzun eşleşme kazanır.
  */
 
@@ -60,6 +62,17 @@ function coz(parca: string): string {
 
 function onEkMi(desen: readonly string[], parcalar: readonly string[]): boolean {
   return desen.length <= parcalar.length && desen.every((d, i) => (yerTutucuMu(d) ? parcalar[i] !== '' : d === parcalar[i]))
+}
+
+/** `next.config` `rewrites().beforeFiles` kuralları; alt yollar `:alt*` ile taşınır, uzun eşleşme önce. */
+export function icYazimKurallari(eslemeler: readonly Eslem[] = ESLEMELER): { source: string; destination: string }[] {
+  return eslemeler.map((e) => {
+    let kaynakSira = 0
+    let hedefSira = 0
+    const kaynak = e.dis.map((p) => (yerTutucuMu(p) ? `:p${kaynakSira++}` : p))
+    const hedef = e.ic.map((p) => (yerTutucuMu(p) ? `:p${hedefSira++}` : p))
+    return { source: `/${kaynak.join('/')}/:alt*`, destination: `/${hedef.join('/')}/:alt*` }
+  })
 }
 
 /** Normalleştirilmiş, dil önekli yol için karar (sorgu yok; sondaki `/` dil öneki kararında daha önce kırpılır). */

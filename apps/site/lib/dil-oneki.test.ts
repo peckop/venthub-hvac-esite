@@ -183,9 +183,7 @@ describe('INV-YENI-SITE-DIL-1 · A9 karar tablosu', () => {
       for (const girdi of girdiler) {
         const karar = dilOnekiKarari({ yol, ...girdi, harita })
         if (!('hedefYol' in karar)) continue
-        // Son durak yönlendirmesizdir: olduğu gibi ya da iç yazımla (adres değişmez) çizilir; kapalı yol olamaz.
-        const ikinci = dilOnekiKarari({ yol: karar.hedefYol, ...girdi, harita })
-        expect(['gec', 'ic-yazim'], `${yol} → ${karar.hedefYol}`).toContain(ikinci.tur)
+        expect(dilOnekiKarari({ yol: karar.hedefYol, ...girdi, harita }), `${yol} → ${karar.hedefYol}`).toEqual({ tur: 'gec' })
       }
     }
   })

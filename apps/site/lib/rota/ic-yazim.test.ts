@@ -2,7 +2,8 @@
 import { NextRequest } from 'next/server'
 import { describe, expect, it } from 'vitest'
 import { proxy } from '@/proxy'
-import { icEslemeleri, icYazimKarari } from './ic-yazim'
+import yapilandirma from '../../next.config'
+import { icEslemeleri, icYazimKarari, icYazimKurallari } from './ic-yazim'
 import { hamTohum } from './ham-tohum'
 import { ROTA_TABLOSU } from './tablo'
 
@@ -54,20 +55,33 @@ describe('INV-YENI-SITE-ICYAZIM-1 · karar', () => {
   })
 })
 
-describe('INV-YENI-SITE-ICYAZIM-1 · proxy yanıtı', () => {
+describe('INV-YENI-SITE-ICYAZIM-1 · proxy ve next.config', () => {
   const istek = (yol: string) => proxy(new NextRequest(`https://ornek.test${yol}`))
-  const icHedef = (yol: string) => istek(yol).headers.get('x-middleware-rewrite')
 
-  it('dış adres yazılır, sorgu korunur, yönlendirme yok', () => {
-    expect(icHedef('/en/search?q=125%20fan')).toBe('https://ornek.test/en/arama?q=125%20fan')
-    expect(icHedef('/en/account')).toBe('https://ornek.test/en/hesap')
-    expect(istek('/en/account').headers.get('location')).toBeNull()
+  it('next.config rewrites: her dış adres için tek kural, iç klasöre; hiçbir hedef başka kuralın kaynağı değil', async () => {
+    const yazimlar = await yapilandirma.rewrites?.()
+    const kurallar = Array.isArray(yazimlar) ? yazimlar : (yazimlar?.beforeFiles ?? [])
+    expect(kurallar).toEqual(icYazimKurallari())
+    expect(kurallar).toContainEqual({ source: '/en/account/:alt*', destination: '/en/hesap/:alt*' })
+    expect(kurallar).toContainEqual({ source: '/en/quote/:p0/:alt*', destination: '/en/teklif/:p0/:alt*' })
+    expect(kurallar).toHaveLength(farkli.length)
+    const kaynaklar = new Set(kurallar.map((k) => k.source))
+    expect(kurallar.filter((k) => kaynaklar.has(k.destination))).toEqual([])
   })
 
-  it('iç yol eşleşmeyen üç parçaya yazılır; TR adresi dokunulmaz', () => {
-    expect(icHedef('/en/hesap')).toBe('https://ornek.test/tr/_kapali/_kapali/_kapali')
-    expect(icHedef('/tr/hesap')).toBeNull()
-    expect(icHedef('/tr/arama')).toBeNull()
+  it('proxy dış adrese dokunmaz, yazım ya da yönlendirme yapmaz', () => {
+    for (const yol of ['/en/account', '/en/search?q=125%20fan', '/tr/hesap']) {
+      const yanit = istek(yol)
+      expect(yanit.headers.get('x-middleware-next'), yol).toBe('1')
+      expect(yanit.headers.get('x-middleware-rewrite'), yol).toBeNull()
+    }
+  })
+
+  it('iç yol 404 ve dizine kapalı', () => {
+    const yanit = istek('/en/hesap')
+    expect(yanit.status).toBe(404)
+    expect(yanit.headers.get('x-robots-tag')).toBe('noindex')
+    expect(yanit.headers.get('x-middleware-rewrite')).toBeNull()
   })
 
   it('sondaki eğik çizgi önce tek 308 ile kırpılır', () => {
