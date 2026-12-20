@@ -38,6 +38,8 @@ export function SayfaKabi({ children }: { children: ReactNode }) {
 }
 
 const KART_BOYU: CSSProperties = { width: '100%', height: '100%' }
+/** Marka karosunun boyu DS'indir (masaüstü 96, telefon 72 px; prototip ile aynı): yükseklik verilmez, yoksa logo boyuna iner. */
+const MARKA_KARO_BOYU: CSSProperties = { width: '100%' }
 
 /** "Nasıl teklif alınır": üç numaralı adım (teklif kipi). Telefonda tek sütun (prototip satır 13). */
 export function NasilTeklif({ baslik, adimlar }: { baslik: string; adimlar: readonly string[] }) {
@@ -79,7 +81,7 @@ export function MarkaIzgarasi({
       >
         {karolar.map((karo) => (
           <li key={karo.slug} className="min-w-0 snap-start">
-            <BrandTile ad={karo.ad} logo={karo.logo} href={karo.href} style={KART_BOYU} />
+            <BrandTile ad={karo.ad} logo={karo.logo} href={karo.href} style={MARKA_KARO_BOYU} />
           </li>
         ))}
       </ul>

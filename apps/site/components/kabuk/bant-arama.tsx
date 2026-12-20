@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { ScanSheet } from '../ds/navigation/ScanSheet'
-import { SearchBox } from '../ds/navigation/SearchBox'
+import { SearchBox, type SearchBoxGrup } from '../ds/navigation/SearchBox'
 
 interface Tanima {
   lang: string
@@ -35,16 +35,24 @@ export interface BantAramaProps {
   metin: Record<string, string>
   dil: 'TR' | 'EN'
   mobil?: boolean
+  /** Telefonda ⌕ yerine geniş kutu (prototipte yalnız ana sayfa). */
+  genisKutu?: boolean
+  /** Boş kutuda çip olarak gösterilen ürün grupları. */
+  gruplar?: ReadonlyArray<{ ad: string; href?: string }>
+  /** Yazarken öneri listesi (veri ucu URN-203 ile gelecek). Verilmezse liste açılmaz, "sonuç yok" da denmez. */
+  oneriler?: SearchBoxGrup[]
   git?: (adres: string) => void
 }
 
 /**
  * Başlık araması (TSR-133): DS `SearchBox` (masaüstü 44 px kutu + sesle ara + tara; telefonda 44x44 düğme) ve DS
- * `ScanSheet`. Sonuç verisi henüz kabukta olmadığından açılır sonuç listesi kapalı tutulur (`acik={false}`): aksi halde
- * her sorgu "sonuç yok" derdi. Enter, ses ve tarama arama sayfasına gider.
+ * `ScanSheet`. Boş kutuda ürün grubu çipleri açılır; telefonda DS tam ekran arama penceresi. Sonuç verisi henüz
+ * kabukta olmadığından (`veriYok`) "sonuç yok" denmez; masaüstünde yazmaya başlayınca panel kapanır. Enter, ses ve
+ * tarama arama sayfasına gider.
  */
-export function BantArama({ adres, metin, dil, mobil = false, git = (a) => window.location.assign(a) }: BantAramaProps) {
+export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false, gruplar = [], oneriler, git = (a) => window.location.assign(a) }: BantAramaProps) {
   const [sorgu, setSorgu] = useState('')
+  const [acik, setAcik] = useState(false)
   /**
    * Tara penceresinin çizileceği yer (null: kapalı). Kabuk kökü: başlık sarmalı kaydırınca `transform` alır ve içindeki
    * `position: fixed` pencerenin kapsayan kutusu olur (pencere ekran dışına kayar); kök ölçü jetonlarını korur (`data-olcu`).
@@ -85,9 +93,19 @@ export function BantArama({ adres, metin, dil, mobil = false, git = (a) => windo
           gecikme={0}
           deger={sorgu}
           onDeger={setSorgu}
-          acik={false}
-          onAcik={(a) => {
-            if (a && mobil) git(adres)
+          genisKutu={genisKutu}
+          veriYok={!oneriler}
+          gruplar={oneriler}
+          ornekler={['ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3'].map((k) => metin[k] ?? '')}
+          acik={mobil || oneriler ? acik : acik && !sorgu.trim()}
+          onAcik={setAcik}
+          bos={{
+            gruplar: gruplar.map((g) => ({
+              ad: g.ad,
+              onClick: () => {
+                if (g.href) git(g.href)
+              },
+            })),
           }}
           tumSonuc={{ metin: '', onClick: () => ara(sorgu) }}
           eylemler={[

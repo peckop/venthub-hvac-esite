@@ -108,7 +108,7 @@ export const YASAL: readonly BantBaglantisi[] = [
 
 /**
  * Tam ekran menü (☰): site gezintisi, prototipin sırası ve açıklamalarıyla (DS SiteShell `baglantilar`). Prototipteki
- * "Teklif listesi" satırı arkasında işleyen veri olmadığı için yok. "Ürünler" satırı yoktur: ürün grupları menünün kendi
+ * "Teklif listesi" satırı panel açan eylemdir, `site-ust-bant.tsx` ekler. "Ürünler" satırı yoktur: ürün grupları menünün kendi
  * sütunu, telefonda ürün kökü "Kategoriler" alt tabakasındadır; yalnız grup verisi yokken `site-ust-bant` kökü ekler.
  */
 export const TAM_MENU: readonly BantBaglantisi[] = [
@@ -125,6 +125,10 @@ export const TAM_MENU: readonly BantBaglantisi[] = [
 const DS_ANAHTARLARI = [
   // "Kategoriler" alt tabakası (ds/navigation `MobileTree` panel, ds/surface `Panel`).
   'ds.kategoriler', 'ds.tum-ad', 'ds.buradasiniz', 't.kapat',
+  // "Bize ulaşın" ve "Teklif listeniz" panelleri.
+  'ds.ulas-baslik', 'ds.ulas-alt', 'ds.ulas-whatsapp', 'ds.ulas-eposta', 'ds.ulas-teklif', 'ds.ulas-teklif-alt', 'ds.ulas-destek', 'ds.ulas-destek-alt', 'ds.beni-arayin', 'ds.beni-arayin-alt', 'js.Teklif listesi', 'js.Seçtiğiniz modeller tek listede', 't.sayfaya-don', 't.teklif-listeniz', 't.listeniz-bos-model-kartlarindaki-teklif-listesin', 't.sepetiniz', 't.sepetiniz-bos-fiyati-gorunen-urunleri-model-kart',
+  'ds.duyuru', 'ds.duyuru-teklif', 't.duyuruyu-kapat',
+  'ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3', 'ds.arama-en-az-2', 't.geri-2', 't.urun-gruplari-2',
   'ds.belgeler', 'ds.geri','f.urunler', 't.ara-2', 't.giris-yap', 't.hesabim-2', 't.iletisim', 't.menu-2', 't.sepet', 't.teklif',
   'tx.aramaIpucu', 'tx.e_anasayfa', 'ds.mega-kisa-yol', 'ds.n-model', 'ds.n-model-1', 'ds.n-tur-model', 'ds.son-baktiklariniz', 't.temizle',
   't.tumunu-gor', 'ds.filtrele-n', 'ds.tab-menu', 'js.Ana sayfa', 'tx.e_urunler', 't.hesapla', 'tx.teklif', 't.yardim',
@@ -165,6 +169,8 @@ export interface BantAyari {
   /** Ürün grupları (`menuGruplariYukle`). Boşsa "Ürünler ⌄" yerine "Ürünler" düz bağlantısı çizilir (MegaMenu). */
   urunGruplari?: MegaMenuGrup[]
   iletisim?: { tel?: string; whatsapp?: string; eposta?: string }
+  /** Başlığın üstündeki tek satır duyuru; metin yoksa çizilmez. */
+  duyuru?: { metin: string }
   kip?: 'teklif' | 'satis'
   sayac?: number
   /** Alt bilgide ve mobil menüde "Çerez tercihleri" tetikleyicisi (sayfada `CerezBandi` varsa). */
