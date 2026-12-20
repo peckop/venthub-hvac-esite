@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
-import { DILLER, dilMi } from '@/lib/dil'
+import { DILLER, dilMi, type Dil } from '@/lib/dil'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { kategoriKartlari, modelSayisiHaritasi, urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
 import { BASLIK_ANAHTARLARI, kartMetniDilden } from '@/lib/katalog/sayfa/metin'
 import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
+import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
 import { KategoriIzgarasi, SayfaKabi } from './_bilesen/liste-bolumleri'
 import { siteHaritasiGovdesi } from './_bilesen/site-haritasi'
 
@@ -28,27 +29,35 @@ type KokParametreleri = { params: Promise<{ lang: string; bolum: string }> }
  */
 const HARITA_BOLUMU = rotaAdresi('sabit', 'site-haritasi', 'tr')?.split('/').pop()
 
+/** Sabit sayfa: Hakkımızda (URN-208); adres kuralı site haritasıyla aynı (`/en/about` içeride bu segmente yazılır). */
+const HAK_BOLUMU = rotaAdresi('sabit', 'hakkimizda', 'tr')?.split('/').pop()
+
+/** Sabit sayfanın üst verisi: canonical ve hreflang rota tablosundan, karşılıklı. */
+function sabitUstVerisi(kimlik: string, lang: Dil, title: string): Metadata {
+  const languages: Record<string, string> = {}
+  for (const dil of DILLER) {
+    const adres = rotaAdresi('sabit', kimlik, dil)
+    if (adres !== null) languages[dil] = adres
+  }
+  return { title, alternates: { canonical: languages[lang], languages } }
+}
+
 /**
- * Her dil için o dilin ürünler bölümü ve sabit site haritası. Katalog hazır değilse ürünler kökü üretilmez (derleme düşmez,
- * sayfa 404); site haritası yine üretilir (`dynamicParams=false`: burada olmayan adres kalıcı 404'tür).
+ * Her dil için o dilin ürünler bölümü, Hakkımızda ve sabit site haritası. Katalog hazır değilse ürünler kökü ve sayıları
+ * katalogdan gelen Hakkımızda üretilmez (derleme düşmez, sayfa 404); site haritası yine üretilir (`dynamicParams=false`: burada olmayan adres kalıcı 404'tür).
  */
 export async function generateStaticParams({ params }: { params: { lang: string } }) {
   if (!dilMi(params.lang)) return []
   const sabit = HARITA_BOLUMU === undefined ? [] : [{ bolum: HARITA_BOLUMU }]
   if (!(await katalogHazirMi(KATALOG_HAZIRLIGI))) return sabit
-  return [{ bolum: BOLUMLER.urunler[params.lang] }, ...sabit]
+  const hak = HAK_BOLUMU === undefined ? [] : [{ bolum: HAK_BOLUMU }]
+  return [{ bolum: BOLUMLER.urunler[params.lang] }, ...sabit, ...hak]
 }
 
 export async function generateMetadata({ params }: KokParametreleri): Promise<Metadata> {
   const { lang, bolum } = await params
-  if (dilMi(lang) && bolum === HARITA_BOLUMU) {
-    const languages: Record<string, string> = {}
-    for (const dil of DILLER) {
-      const adres = rotaAdresi('sabit', 'site-haritasi', dil)
-      if (adres !== null) languages[dil] = adres
-    }
-    return { title: sozluk(lang)['f.harita'], alternates: { canonical: languages[lang], languages } }
-  }
+  if (dilMi(lang) && bolum === HARITA_BOLUMU) return sabitUstVerisi('site-haritasi', lang, sozluk(lang)['f.harita'])
+  if (dilMi(lang) && bolum === HAK_BOLUMU) return sabitUstVerisi('hakkimizda', lang, sozluk(lang)['tx.hakB'])
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) return {}
   // Adresler rota tablosundan (kural 7: elle adres yazılmaz). Kök kaydı iki dilde de tabloda var (`kok.urunler`).
   const languages: Record<string, string> = {}
@@ -62,6 +71,7 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
 export default async function UrunlerKoku({ params }: KokParametreleri) {
   const { lang, bolum } = await params
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return siteHaritasiGovdesi(lang)
+  if (dilMi(lang) && bolum === HAK_BOLUMU) return hakkimizdaGovdesi(lang)
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) notFound()
   const s = sozluk(lang)
   const [agac, sayimlar] = await Promise.all([LISTE_YUKLEYICILERI.kategoriAgaci(), LISTE_YUKLEYICILERI.modelSayilari()])
