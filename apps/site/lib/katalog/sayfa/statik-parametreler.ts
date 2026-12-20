@@ -17,11 +17,15 @@ export interface SayfaParametresi {
  *
  * Fail-closed: tablodaki bir adres kuralla uyuşmuyorsa (dil öneki farklı, bölüm adı bu dile ait değil) sessizce atlanmaz,
  * fırlatır; eksik sayfa derlemede değil ancak canlıda 404 olarak görünürdü. Tür bu rotanın dışındaysa (`tur.ts`) kayıt atlanır.
+ *
+ * Model sayfaları (`urun`) derlemede ÜRETİLMEZ (URN-248): iki dilde binlerce sayfa her derlemede veritabanını okuyor,
+ * yük yüzünden imaj derlemesi düşüyordu. Model sayfası ilk istekte üretilir (`[lang]/layout.tsx` `dynamicParams` açık)
+ * ve aynı `revalidate` ile webhook etiketiyle yaşar. Okuma hatası fırlatılır, sayfa önbelleğe girmez.
  */
 export function statikParametreler(dil: Dil, tablo: readonly RotaKaydi[] = ROTA_TABLOSU): SayfaParametresi[] {
   const cikti: SayfaParametresi[] = []
   for (const kayit of tablo) {
-    if (!sayfaTuruMu(kayit.tur)) continue
+    if (!sayfaTuruMu(kayit.tur) || kayit.tur === 'urun') continue
     const adres = kayitAdresi(kayit, dil)
     if (adres === null) continue
     const parca = adresParcala(adres)

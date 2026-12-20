@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
  *     çerezli sunucu istemcisi (rendering-cache-standard §1.1: sessizce dinamikleştiren desenler; sayfa statik kalmalı).
  *  3. Fiyat yükleyicisi yok: bu sayfa fiyat göstermez; fiyat çerezli istemciyle okunur ve sayfayı dinamik yapardı.
  *  4. Sayfa yalnız Next'in izin verdiği adları dışa verir; başka dışa aktarım `next build` tür denetiminde düşürür.
- *  5. `dynamicParams` dışa verilmez (neden: sayfa başındaki not; Next 16.5.1 `every` kuralı).
+ *  5. `dynamicParams` sayfada ve `[lang]` düzeninde dışa verilmez (Next 16.5.1 `every` kuralı: `false` model sayfalarını 404 yapar).
  *  6. Sabit görünen metin yok (kural 7): JSX'te çıplak metin ve beklenmeyen dize yok; görünen her şey sözlükten.
  *  7. Adres parçaları elle yazılmaz: `/tr/`, `/en/`, `-p-` ve bölüm adları (`products`, `applications`, `urunler`,
  *     `uygulama-alanlari`) dize olarak yoktur (tek istisna: `bolum.ts` kimlik anahtarları); birleştirme tek yerdedir.
@@ -161,8 +161,9 @@ describe('INV-YENI-SITE-KATALOG-SAYFA-1: kaynak sözleşmeleri', () => {
     expect(kod).toMatch(/^export const revalidate = 86400$/m)
   })
 
-  it('sayfa dynamicParams dışa vermez: `true` [lang] katmanının false değeri yüzünden ölü cümle, `false` env\'siz derlemede düşürür', () => {
+  it('ne sayfa ne [lang] düzeni dynamicParams dışa verir: model sayfaları ilk istekte üretilir (URN-248)', () => {
     expect(dynamicParamsVerir(KAYNAKLAR[0]?.kod ?? '')).toBe(false)
+    expect(dynamicParamsVerir(oku(path.join(SITE, 'app', '[lang]', 'layout.tsx')))).toBe(false)
   })
 
   it('kayıtlı çizim yalnız sayfa dosyasındadır (lib/katalog/sayfa altında .tsx üretim dosyası yok) ve sayfada sabit metin yok', () => {
