@@ -152,7 +152,9 @@ describe('bant: telefon', () => {
     expect(urunler.getAttribute('href')).toBe('/tr/urunler')
     // "Çerez tercihleri" adres değil eylemdir (FullMenu onu "#" ile çizer): tıklaması engellenir, ayrı sınanır.
     const eylem = menu.getByRole('link', { name: sozluk('tr')['f.cerezTercih'] })
-    const baglantilar = menu.getAllByRole('link').filter((a) => a !== eylem)
+    // "Teklif listesi" de panel açan eylemdir.
+    const panelSatiri = menu.getByRole('link', { name: new RegExp(`^${sozluk('tr')['js.Teklif listesi']}`) })
+    const baglantilar = menu.getAllByRole('link').filter((a) => a !== eylem && a !== panelSatiri)
     const hrefler = baglantilar.map((a) => a.getAttribute('href') ?? '')
     expect(hrefler.length).toBeGreaterThan(10)
     expect(hrefler.filter((h) => !h.startsWith('/tr/'))).toEqual([])
@@ -180,13 +182,27 @@ describe('bant: telefon', () => {
     window.sessionStorage.clear()
   })
 
-  it('numara tanımlıyken menüde paneli olmayan "Bize ulaşın" düğmesi çıkmaz', async () => {
+  it('"Bize ulaşın" sekmesi paneli açar; numara yoksa WhatsApp satırı çizilmez', async () => {
+    ekran(true)
+    render(await duzen('tr'))
+    fireEvent.click(screen.getByRole('link', { name: sozluk('tr')['ds.tab-iletisim'] }))
+    const panel = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['ds.ulas-baslik'] }))
+    expect(within(panel).getByText(sozluk('tr')['ds.ulas-teklif'])).toBeTruthy()
+    expect(within(panel).queryByText('WhatsApp')).toBeNull()
+    expect(panel.textContent).not.toContain('⟦')
+    fireEvent.click(within(panel).getByText(sozluk('tr')['ds.ulas-teklif']))
+    const liste = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['t.teklif-listeniz'] }))
+    expect(liste.textContent).not.toContain('⟦')
+  })
+
+  it('numara tanımlıyken menü kartı paneli açar (ölü düğme yok)', async () => {
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '905000000000')
     ekran(true)
     render(await duzen('tr'))
     const menu = await menuyuAc()
-    const olu = menu.getAllByRole('link').filter((a) => a.getAttribute('href') === '#' && a.textContent !== sozluk('tr')['f.cerezTercih'])
-    expect(olu.map((a) => a.textContent)).toEqual([])
+    fireEvent.click(menu.getByText(sozluk('tr')['ds.ulas-baslik']))
+    const panel = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['ds.ulas-baslik'] }))
+    expect(within(panel).getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toBe('https://wa.me/905000000000')
     vi.unstubAllEnvs()
   })
 
@@ -201,7 +217,7 @@ describe('bant: telefon', () => {
     expect(document.activeElement).toBe(bolge)
   })
 
-  it('başlıkta açık zemin logosu, alt bilgide koyu zemin logosu ana sayfaya bağlanır; arama kutusu çizilmez', async () => {
+  it('başlıkta açık zemin logosu, alt bilgide koyu zemin logosu ana sayfaya bağlanır; arama masaüstünde kutudur', async () => {
     const { logoAcik, logoKoyu } = bantAyariDilden('en')
     expect(logoAcik).toBeTruthy()
     expect(logoKoyu).toBeTruthy()
@@ -217,7 +233,8 @@ describe('bant: telefon', () => {
       expect(logo.style.height).toBe(mobil ? '24px' : '32px')
       expect(logo.style.width).toBe('auto')
       expect(document.querySelector(`footer img[src="${logoKoyu}"]`)).toBeTruthy()
-      expect(baslik.querySelector('input')).toBeNull()
+      // Arama kutusu: telefonda düğme (ana sayfa dışı), masaüstünde kutu.
+      expect(!!baslik.querySelector('input')).toBe(!mobil)
       cleanup()
     }
   })

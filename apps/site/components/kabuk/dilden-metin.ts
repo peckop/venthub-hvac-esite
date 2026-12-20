@@ -72,6 +72,8 @@ export function acilisMetniDilden(dil: Dil): AcilisEkraniProps {
 export function bantAdresleriDilden(dil: Dil): Partial<Record<BantKimligi, string>> {
   const destek = rotaAdresi('sabit', 'destek', dil)
   const adaylar: Partial<Record<BantKimligi, string | null>> = {
+    // Sonuç sayfası URN-203'te (Ürün); kutu prototipteki gibi görünür, Enter oraya gider.
+    arama: rotaAdresi('sabit', 'arama', dil),
     anasayfa: `/${dil}`,
     urunler: rotaAdresi('kok', 'urunler', dil),
     'uygulama-alanlari': rotaAdresi('kok', 'uygulama-alanlari', dil),

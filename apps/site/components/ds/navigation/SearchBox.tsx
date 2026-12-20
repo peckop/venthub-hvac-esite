@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '../button/Button';
 import { MedyaImg } from '../photo/MedyaImg';
 import { LevelIcon } from '../hierarchy/LevelIcon';
@@ -60,6 +61,8 @@ export interface SearchBoxProps {
   mobil?: boolean;
   acik?: boolean;
   onAcik?: (a: boolean) => void;
+  /** Sonuç verisi henüz yok: yazılan sorguda "sonuç yok" hâli çizilmez (yanlış beyan olurdu). */
+  veriYok?: boolean;
   /** Boş kutuda sırayla gösterilen örnek aramalar (yer tutucu; 2,8 sn). */
   ornekler?: string[];
   yerTutucu?: string;
@@ -76,11 +79,21 @@ const Bul = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" ar
  * Klavye: ↑/↓ satır seçer; Enter seçili satırı açar (seçim yoksa ilk satır); Tab ilk öneriyi seçer; Esc kapatır. Seçili satır yeni sonuç gelince anahtarıyla korunur. */
 /** Klavye gezintisinin düz satır listesi: anahtar + satır. */
 interface DuzSatir { k: string; r: SearchBoxSonuc }
-export function SearchBox({ genisKutu = false, deger, onDeger, gruplar = [], dogrudan, sonBakilan = [], sonAramalar, bos, bunuMu, uyari, kapsam, tumSonuc, mobil = false, acik, onAcik, yerTutucu, ornekler, metin, dil = 'TR', gecikme = 30, eylemler = [], style }: SearchBoxProps) {
+export function SearchBox({ genisKutu = false, deger, onDeger, gruplar = [], dogrudan, sonBakilan = [], sonAramalar, bos, bunuMu, uyari, kapsam, tumSonuc, mobil = false, acik, onAcik, veriYok = false, yerTutucu, ornekler, metin, dil = 'TR', gecikme = 30, eylemler = [], style }: SearchBoxProps) {
   const M = (k: string, v?: Record<string, string | number>): string => { let s = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s; }; /* metin: sözlük anahtarı → yazı (çağıran verir). Eksik anahtar ⟦anahtar⟧ çizilir; TR'ye düşülmez (ds-kural-metin 10-24). */
   const [icQ, setIcQ] = React.useState('');
   const [icA, setIcA] = React.useState(false);
   const q = deger ?? icQ, A = acik ?? icA;
+  /* Telefon penceresi: kaydırınca transform alan başlık sarmalının içinde kalırsa sarmal boyuna iner ve alt çubuğun altında
+     kalır. Yeni site kabuğunda ([data-kabuk]) köke taşınır; açıkken gövde kaydırması kilitlenir. */
+  const [tasimaYeri, setTasimaYeri] = React.useState<Element | null>(null);
+  const isaret = React.useCallback((el: HTMLSpanElement | null) => { if (el) setTasimaYeri(el.closest('[data-kabuk]')); }, []);
+  React.useEffect(() => {
+    if (!mobil || !A) return;
+    const onceki = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = onceki; };
+  }, [mobil, A]);
   /* #16 F-4: yazı kutuda anında, onDeger (eşleştirme) gecikme ms sonra; temizle anında. Bütün aramalar bu parçadan geçtiği için tek yer. */
   const [yazi, setYazi] = React.useState<string | null>(null), zm = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   React.useEffect(() => () => clearTimeout(zm.current), []);
@@ -106,8 +119,8 @@ export function SearchBox({ genisKutu = false, deger, onDeger, gruplar = [], dog
   const SA = (sonAramalar && sonAramalar.liste) || [], GRC = (bos && bos.gruplar) || [];
   const cip: React.CSSProperties = { position: 'relative', height: 'var(--kontrol-36)', padding: '0 var(--bosluk-14)', borderRadius: 'var(--radius-kart)', border: 0, background: 'hsl(var(--p2-tint))', color: 'hsl(var(--primary-navy))', font: 'inherit', fontSize: 'var(--size-overline)', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 'var(--bosluk-6)' }, ust: React.CSSProperties = { padding: '0 var(--bosluk-6) var(--bosluk-4)', fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'hsl(var(--primary-navy))' }, pay = <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 'calc(var(--hedef-dokunma, 44px) + 1px)', transform: 'translateY(-50%)' }}></span>;
   const bosAcilir = bosQ && (sonBakilan.length || SA.length || GRC.length); /* boş kutuda: son aramalar · son baktıklarınız · ürün grupları (Amazon ilkesi: arama merkez) */
-  const tus = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Escape') { koyA(false); return; } if (e.key === 'Enter' && secI < 0 && (dogrudan || tumSonuc) && !(!dogrudan && duz.some((x) => x.r && x.r.vurgu)) /* 11-21: vurgu satırın içinde (x.r.vurgu); eskiden x.vurgu hep boştu */) { /* 11-20 OPS ek4 7: vurgulu satır varsa Enter ona gider (vurgu = eylem) */ e.preventDefault(); const h = dogrudan || tumSonuc; if (h && h.onClick) h.onClick(e as React.SyntheticEvent as React.MouseEvent); else if (h && h.href) window.location.assign(h.href); return; } /* 11-20 OPS görsel 13: seçim yokken Enter doğrudan eşleşmeye, yoksa bütün sonuçlar sayfasına (ilk gruba değil; eşleşme yokken de çalışır) */ if (e.key === 'Tab' && A) { koyA(false); return; } /* 11-21 OPS ek5 10: liste boşken de (yalnız Son aramalar) ilk Tab paneli kapatır */ if (!duz.length) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = secI < 0 ? (e.key === 'ArrowDown' ? 0 : duz.length - 1) : (secI + (e.key === 'ArrowDown' ? 1 : -1) + duz.length) % duz.length; const hedef = duz[n]; if (hedef) setSec(hedef.k); koyA(true); } else if (e.key === 'Enter') { e.preventDefault(); ac(secI >= 0 ? duz[secI] : (duz.find((x) => x.r && x.r.vurgu) || duz[0])); } else if (e.key === 'Tab' && A) { koyA(false); } /* 11-20 OPS ek4 4: Tab paneli kapatıp sıradaki öğeye geçer; sonuçlar okla gezilir (combobox kalıbı) */ };
-  const yokVar = yeter && !dolu.length && !dogrudan;
+  const tus = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Escape') { koyA(false); return; } if (e.key === 'Enter' && secI < 0 && (dogrudan || tumSonuc) && !(!dogrudan && duz.some((x) => x.r && x.r.vurgu)) /* 11-21: vurgu satırın içinde (x.r.vurgu); eskiden x.vurgu hep boştu */) { /* 11-20 OPS ek4 7: vurgulu satır varsa Enter ona gider (vurgu = eylem) */ e.preventDefault(); const h = dogrudan || tumSonuc; if (h && h.onClick) h.onClick(e as React.SyntheticEvent as React.MouseEvent); else if (h && h.href) window.location.assign(h.href); return; } /* 11-20 OPS görsel 13: seçim yokken Enter doğrudan eşleşmeye, yoksa bütün sonuçlar sayfasına (ilk gruba değil; eşleşme yokken de çalışır) */ if (e.key === 'Tab' && A && !mobil) { koyA(false); return; } /* 11-21 OPS ek5 10: liste boşken de (yalnız Son aramalar) ilk Tab paneli kapatır */ if (!duz.length) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = secI < 0 ? (e.key === 'ArrowDown' ? 0 : duz.length - 1) : (secI + (e.key === 'ArrowDown' ? 1 : -1) + duz.length) % duz.length; const hedef = duz[n]; if (hedef) setSec(hedef.k); koyA(true); } else if (e.key === 'Enter') { e.preventDefault(); ac(secI >= 0 ? duz[secI] : (duz.find((x) => x.r && x.r.vurgu) || duz[0])); } else if (e.key === 'Tab' && A) { koyA(false); } /* 11-20 OPS ek4 4: Tab paneli kapatıp sıradaki öğeye geçer; sonuçlar okla gezilir (combobox kalıbı) */ };
+  const yokVar = !veriYok && yeter && !dolu.length && !dogrudan;
   const kutu = (oto: boolean) => (
     <label style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', height: 'var(--hedef-min)', padding: '0 var(--bosluk-14)', boxSizing: 'border-box', borderRadius: 'var(--radius-kart-buyuk)', background: 'hsl(var(--surface-subtle))', border: 'var(--cizgi-ince) solid ' + (A ? 'hsl(var(--primary-navy))' : 'hsl(var(--border-hairline))') }}>
       <Bul />
@@ -152,12 +165,14 @@ export function SearchBox({ genisKutu = false, deger, onDeger, gruplar = [], dog
       </>) : null}
     </div>
   );
+  const tasi = (pencere: React.ReactElement) => (tasimaYeri ? createPortal(pencere, tasimaYeri) : pencere);
   if (mobil) {
     return (
       <>
-        <Button tur="ikon" type="button" onClick={() => koyA(true)} aria-label={M('t.ara-2')} style={genisKutu ? { position: 'relative', flex: '1 1 auto', minWidth: 0, height: 'var(--kontrol-40, 40px)', padding: '0 var(--bosluk-14)', border: 0, borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-inset))', display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap', overflow: 'hidden', ...style } : { flex: 'none', width: 'var(--hedef-min)', height: 'var(--hedef-min)', border: 0, borderRadius: 'var(--radius-kart-buyuk)', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', ...style }}>{genisKutu ? <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 'calc(var(--hedef-dokunma, 44px) + 1px)', transform: 'translateY(-50%)' }}></span> : null /* 11-06: kutu 40 görünür, basma 44 */}<svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true" style={{ stroke: 'hsl(var(--primary-navy))', strokeWidth: 1.8, strokeLinecap: 'round' }}><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>{genisKutu ? <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{yerTutucu || M('tx.aramaIpucu')}</span> : null}</Button>
-        {A ? (
-          <div role="dialog" aria-label={M('t.ara-2')} style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', background: 'hsl(var(--surface-card))', fontFamily: 'var(--font-sans)', animation: 'vhAraSol var(--hareket-normal, 200ms) var(--hareket-egri, ease-out)' }}><style>{'@keyframes vhAraSol{from{opacity:0}to{opacity:1}}@keyframes vhAraYana{from{clip-path:inset(0 0 0 calc(100% - 52px) round 24px)}to{clip-path:inset(0 0 0 0 round 0)}}@media (prefers-reduced-motion:reduce){[data-vh-ara-ust]{animation:none !important}}'}</style>
+        <Button tur="ikon" type="button" onClick={() => koyA(true)} aria-label={genisKutu ? undefined : M('t.ara-2')} style={genisKutu ? { position: 'relative', flex: '1 1 auto', minWidth: 0, height: 'var(--kontrol-40, 40px)', padding: '0 var(--bosluk-14)', border: 0, borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--surface-inset))', display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap', overflow: 'hidden', ...style } : { flex: 'none', width: 'var(--hedef-min)', height: 'var(--hedef-min)', border: 0, borderRadius: 'var(--radius-kart-buyuk)', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', ...style }}>{genisKutu ? <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 'calc(var(--hedef-dokunma, 44px) + 1px)', transform: 'translateY(-50%)' }}></span> : null /* 11-06: kutu 40 görünür, basma 44 */}<svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true" style={{ stroke: 'hsl(var(--primary-navy))', strokeWidth: 1.8, strokeLinecap: 'round' }}><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>{genisKutu ? <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{yerTutucu || M('tx.aramaIpucu')}</span> : null}</Button>
+        <span ref={isaret} hidden />
+        {A ? tasi(
+          <div role="dialog" aria-label={M('t.ara-2')} style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', flexDirection: 'column', whiteSpace: 'normal', background: 'hsl(var(--surface-card))', fontFamily: 'var(--font-sans)', animation: 'vhAraSol var(--hareket-normal, 200ms) var(--hareket-egri, ease-out)' }}><style>{'@keyframes vhAraSol{from{opacity:0}to{opacity:1}}@keyframes vhAraYana{from{clip-path:inset(0 0 0 calc(100% - 52px) round 24px)}to{clip-path:inset(0 0 0 0 round 0)}}@media (prefers-reduced-motion:reduce){[data-vh-ara-ust]{animation:none !important}}'}</style>
             <div data-vh-ara-ust="" style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-10) var(--bosluk-12)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', animation: 'vhAraYana 240ms var(--hareket-egri, ease-out)' /* ⌕'den sola doğru açılır (Recep 10-27) */ }}>
               <Button tur="ikon" type="button" onClick={() => koyA(false)} aria-label={M('t.geri-2')} style={{ flex: 'none', width: 'var(--hedef-min)', height: 'var(--hedef-min)', border: 0, background: 'transparent', fontSize: 'var(--size-simge-yazi-buyuk)', color: 'hsl(var(--primary-navy))', cursor: 'pointer' }}>‹</Button>
               {kutu(true)}

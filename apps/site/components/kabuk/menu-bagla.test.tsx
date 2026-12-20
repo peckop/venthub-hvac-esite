@@ -212,6 +212,7 @@ describe('vitrin düzeni: tam ekran menü site gezintisi', () => {
     ['İndirme Merkezi', 'Katalog, teknik föy, CAD'],
     ['İletişim', 'Teknik soru ve teklif talebi'],
     ['Hakkımızda', 'VentHub ve bu site hakkında'],
+    ['Teklif listesi', 'Seçtiğiniz modeller tek listede'],
   ] as const
 
   const menuyuAc = async (mobil: boolean) => {

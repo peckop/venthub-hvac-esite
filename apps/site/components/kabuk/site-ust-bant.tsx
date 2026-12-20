@@ -1,12 +1,14 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useContext, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { BottomTabBar, type AltSekme } from '../ds/navigation/BottomTabBar'
 import { MobileTree } from '../ds/navigation/MobileTree'
 import { DuyuruSeridi } from '../ds/shell/DuyuruSeridi'
 import { FullMenu } from '../ds/shell/FullMenu'
+import { QuotePanel } from '../ds/shell/QuotePanel'
 import { ShellBand } from '../ds/shell/ShellBand'
+import { UlasPaneli } from '../ds/shell/UlasPaneli'
 import { BantArama } from './bant-arama'
 import { BaslikGizliBaglam } from './baslik-gizleme'
 import {
@@ -44,10 +46,9 @@ function kapaliDuyuruOku(): string | null {
   }
 }
 
-/** Alt sekme → bant kimliği. `urunler` menü açar, `liste` teklif/sepet adresine gider. */
+/** Alt sekme → bant kimliği. `urunler` menü açar; `iletisim` ve `liste` panel açar. */
 const SEKME_ADRESI: Partial<Record<AltSekme, BantKimligi>> = {
   anasayfa: 'anasayfa',
-  iletisim: 'iletisim',
   hesap: 'hesap',
 }
 
@@ -69,6 +70,21 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const [menuAcik, setMenuAcik] = useState(false)
   const [agacAcik, setAgacAcik] = useState(false)
   const sayfaYolu = usePathname()
+  // "Bize ulaşın" ve "Teklif listeniz" panelleri (prototip). FullMenu kartı `vh-ulas-ac` olayını yayar.
+  const [ulas, setUlas] = useState(false)
+  const [listeAcik, setListeAcik] = useState(false)
+  useEffect(() => {
+    const ac = () => {
+      setMenuAcik(false)
+      setUlas(true)
+    }
+    window.addEventListener('vh-ulas-ac', ac)
+    return () => window.removeEventListener('vh-ulas-ac', ac)
+  }, [])
+  const listeAc = () => {
+    setMenuAcik(false)
+    setListeAcik(true)
+  }
   const m = (anahtar: string) => bantMetni(bant, anahtar)
   const git = (kimlik: BantKimligi) => () => {
     const adres = bantAdresi(bant, kimlik)
@@ -115,6 +131,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const urunlerAdresi = bantAdresi(bant, 'urunler')
   const gruplar = bant.urunGruplari ?? []
   const aramaAdresi = bantAdresi(bant, 'arama')
+  // Prototipte geniş arama kutusu telefonda yalnız ana sayfadadır.
+  const genisArama = !!aramaAdresi && sayfaYolu === bantAdresi(bant, 'anasayfa')
 
   // Bağlantıya basınca tabaka bir sonraki turda kapanır: aynı olayda sökülen bağlantıya tarayıcı gitmez.
   const agac = urunlerAdresi
@@ -163,8 +181,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
       {duyuru ? <div className="md:hidden">{duyuruSeridi(true)}</div> : null}
       {duyuru ? <div className="hidden md:block">{duyuruSeridi(false)}</div> : null}
       {/* Telefon: 48px tek kat. */}
-      <ShellBand {...ortak} mobil geri={geri} className="md:hidden">
-        {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} mobil /> : null}
+      <ShellBand {...ortak} mobil geri={geri} genisOrta={genisArama} className="md:hidden">
+        {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} gruplar={gruplar} mobil genisKutu={genisArama} /> : null}
       </ShellBand>
       {/* Masaüstü: iki kat. */}
       <ShellBand
@@ -172,7 +190,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
         className="hidden md:block"
         ikiKat
         // Arama adresi yoksa kutu çizilmez (ölü denetim olmasın).
-        arama={aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} /> : false}
+        arama={aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} gruplar={gruplar} /> : false}
         // Grup verisi yokken MegaMenu "Ürünler" düz bağlantısı çizer; adres de yoksa ikinci kat hiç çizilmez.
         urunMenu={
           gruplar.length > 0 || urunlerAdresi
@@ -186,7 +204,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
         }
         ikinciSira={bantBaglantilari(bant, IKINCI_SIRA)}
         ikinciSag={ikinciSag}
-        onSayacClick={git('teklif')}
+        onSayacClick={listeAc}
         onHesap={git('hesap')}
         onIndir={git('belgeler')}
       />
@@ -203,8 +221,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           }}
           logo={bant.logoKoyu}
           metin={bant.metin}
-          // `iletisim` verilmez: FullMenu'nün "Bize ulaşın" kartı `vh-ulas-ac` olayıyla panel açar ve bu kabukta o panel
-          // henüz yok; verilirse ölü düğme olur.
+          iletisim={bant.iletisim}
+          onTeklif={listeAc}
           // Grup fotoğrafı prototip kuralı: fotoğrafı olan ilk tür (katalog.js grup()).
           gruplar={gruplar.map((g) => ({ id: g.id, ad: g.ad, href: g.href, foto: g.turler.find((t) => t.foto)?.foto }))}
           baglantilar={[
@@ -212,6 +230,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
             // açar ve kök burada kalır.
             ...(!agac && (mobil || gruplar.length === 0) && urunlerAdresi ? [{ ad: m('tx.e_urunler'), href: urunlerAdresi }] : []),
             ...bantBaglantilari(bant, TAM_MENU),
+            { ad: m('js.Teklif listesi'), alt: m('js.Seçtiğiniz modeller tek listede'), onClick: listeAc },
           ]}
           altBaglantilar={
             mobil
@@ -253,8 +272,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           kip={bant.kip ?? 'teklif'}
           sayac={bant.sayac ?? 0}
           gizli={gizli}
-          // Kabuk hangi sayfada olduğunu bilmez: hiçbir sekme "bulunulan sayfa" işaretlenmez (`yardim` çubukta çizilmez).
-          secili="yardim"
+          // Ana sayfa ve ürün ağacı işaretlenir; başka sayfada hiçbir sekme (`yardim` çubukta çizilmez).
+          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunlerAdresi && sayfaYolu?.startsWith(urunlerAdresi) ? 'urunler' : 'yardim'}
           // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.
           hrefs={{
             anasayfa: bantAdresi(bant, 'anasayfa'),
@@ -264,11 +283,32 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           }}
           onSec={(sekme) => {
             if (sekme === 'urunler') return agac ? setAgacAcik(true) : menuAc()
-            const kimlik = sekme === 'liste' ? 'teklif' : SEKME_ADRESI[sekme]
+            if (sekme === 'iletisim') return setUlas(true)
+            if (sekme === 'liste') return listeAc()
+            const kimlik = SEKME_ADRESI[sekme]
             if (kimlik) git(kimlik)()
           }}
         />
       </div>
+      {ulas ? (
+        <UlasPaneli
+          mobil={mobil}
+          metin={bant.metin}
+          M={m}
+          iletisim={bant.iletisim}
+          onKapat={() => setUlas(false)}
+          onTeklif={() => {
+            setUlas(false)
+            listeAc()
+          }}
+          onDestek={() => {
+            setUlas(false)
+            git('soru')()
+          }}
+        />
+      ) : null}
+      {/* Yeni sitede liste deposu henüz yok: panel prototipin boş hâliyle açılır. */}
+      {listeAcik ? <QuotePanel acik mobil={mobil} kip={bant.kip ?? 'teklif'} urunler={[]} metin={bant.metin} onKapat={() => setListeAcik(false)} /> : null}
     </>
   )
 }
