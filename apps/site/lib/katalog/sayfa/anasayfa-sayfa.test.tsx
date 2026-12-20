@@ -195,6 +195,11 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     expect(bolumler().map((b) => b.querySelector('[data-serit]')?.id).filter(Boolean)).toEqual(['as-g-ticari-fan', 'as-g-konut', 'as-g-igk'])
   })
 
+  it('Genel kapağın ürün fotoğrafı vardır (prototipte sahnenin ilk görseli; yoksa kapağın sağı boş kalıyordu)', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    expect(document.querySelector('[data-as="kim"] img')?.getAttribute('src')).toMatch(/kapak-genel/)
+  })
+
   it('şerit başlığı sütun kabına sarılmaz: flex-basis yüksekliğe dönüşüp başlık üstünde boşluk açardı (canlıda 1366 px)', async () => {
     render(await AnaSayfa(ozellik('tr')))
     const basliklar = [...document.querySelectorAll('[data-serit]')].map((s) => s.closest('section')?.querySelector('h2'))
@@ -246,17 +251,14 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     expect(igk?.contains(devam[0] ?? null)).toBe(true)
   })
 
-  it('fiyat görünmez; seri satırı kartta vardır (href\'e bağlı değil) ve sayfanın hiçbir kendi bağlantısı "#" yer tutucu değildir', async () => {
+  it('fiyat görünmez; seri satırı gerçek adrestir ve sayfada hiçbir "#" yer tutucu bağlantı yoktur', async () => {
     render(await AnaSayfa(ozellik('tr')))
     expect(document.body.textContent).not.toMatch(/₺|KDV/)
     // Seri sayfası adresi olan tek seri bu fikstürde AVenS'tir: kartlarında "Hız Anahtarları" seri satırı bulunur.
-    // Bu ölçüt DS'in satıra verdiği href'ten (bugün "#" + onSeri; DS gerçek adres verirse değişir) bağımsızdır.
     const seriSatirlari = [...document.querySelectorAll('[data-serit] > [data-kart] a')].filter((a) => a.textContent === 'Hız Anahtarları')
     expect(seriSatirlari.length).toBeGreaterThan(0)
-    // Kartın dışında ve seri satırı dışında hiçbir "#" bağlantı yok; Tümü, marka, devam ve kart adı gerçek adres taşır.
-    const yer = [...document.querySelectorAll('a[href="#"]')].filter((a) => !seriSatirlari.includes(a))
-    expect(yer).toHaveLength(0)
-    expect(baglanti('Tümü →').every((a) => a.getAttribute('href') !== '#')).toBe(true)
+    expect(seriSatirlari.every((a) => a.getAttribute('href') === '/tr/urunler/avens-hiz-anahtarlari')).toBe(true)
+    expect(document.querySelectorAll('a[href="#"]')).toHaveLength(0)
   })
 
   it('kart GERÇEK bağlantıdır: ad model sayfası adresine gider, gezinmeyi tarayıcı yapar (router.push ve onAc yok)', async () => {
@@ -273,14 +275,13 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     expect(sahte.push).not.toHaveBeenCalled()
   })
 
-  it('seri adı seri sayfasına gider (DS seri için href vermez: onSeri); adresi çözülmeyen kartta model bağlantısı yoktur', async () => {
+  it('seri adı gerçek adresle seri sayfasına gider (tarayıcı gezdirir); adresi çözülmeyen kartta model bağlantısı yoktur', async () => {
     render(await AnaSayfa(ozellik('tr')))
     const gercek = kartBul('5 A Hız Anahtarı')
     const seri = [...(gercek?.querySelectorAll('a') ?? [])].find((a) => a.textContent === 'Hız Anahtarları')
-    expect(seri).toBeDefined()
-    fireEvent.click(seri as Element)
-    expect(sahte.push).toHaveBeenLastCalledWith('/tr/urunler/avens-hiz-anahtarlari')
-    sahte.push.mockClear()
+    expect(seri?.getAttribute('href')).toBe('/tr/urunler/avens-hiz-anahtarlari')
+    expect(tikla(seri as Element)).toBe(false)
+    expect(sahte.push).not.toHaveBeenCalled()
     const sentetik = kartBul('avens model 2')
     expect(sentetik).toBeDefined()
     // Adı bağlantı değil düz metin; kart odaklanmaz, role="link" yok; seri satırı dışında hiçbir bağlantı yok (adres kuralından bağımsız).
@@ -488,6 +489,66 @@ describe('ana sayfa: kaydırma okları', () => {
     render(await AnaSayfa(ozellik('tr')))
     expect(document.querySelector('[data-olcu]')).toBeNull()
     expect(screen.getAllByRole('button', { name: 'Sonraki' })).toHaveLength(3)
+  })
+})
+
+// Next svg içe aktarımı yayın dosyasının adresini verir; vitest küçük svg'yi `data:` adresine çevirir ve DS `guvenliAdres` onu
+// (bilerek) eler. Sahte, Next'in verdiği biçimdir.
+vi.mock('@/app/[lang]/(vitrin)/_gorsel/venthub-ui-teklif-listesi-22.svg', () => ({ default: { src: '/_next/static/media/venthub-ui-teklif-listesi-22.svg' } }))
+vi.mock('@/app/[lang]/(vitrin)/_gorsel/venthub-ui-arama-22.svg', () => ({ default: { src: '/_next/static/media/venthub-ui-arama-22.svg' } }))
+vi.mock('@/app/[lang]/(vitrin)/_gorsel/venthub-ui-indir-pdf-22.svg', () => ({ default: { src: '/_next/static/media/venthub-ui-indir-pdf-22.svg' } }))
+vi.mock('@/app/[lang]/(vitrin)/_gorsel/venthub-ui-hesapla-22.svg', () => ({ default: { src: '/_next/static/media/venthub-ui-hesapla-22.svg' } }))
+
+/** URN-245: telefonda kapağın altındaki 4 kare karo (prototip `kisaYollar`, yalnız telefon) ve marka karosunun prototip boyu. */
+describe('ana sayfa: telefonda kapak karoları ve marka karosu', () => {
+  const telefon = (mi: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: mi, media: q, addEventListener: () => {}, removeEventListener: () => {} }))
+  const kabukta = async (dil: 'tr' | 'en', mobil: boolean) => {
+    telefon(mobil)
+    const sayfa = await AnaSayfa(ozellik(dil))
+    render(<SiteShell bant={bantAyariDilden(dil)}>{sayfa}</SiteShell>)
+  }
+  const karolar = () => [...document.querySelectorAll('[data-as="kim"] section > nav:last-child a')]
+
+  it('telefonda dört karo: kısa ad, erişilebilir ad, rota tablosundan adres ve simge', async () => {
+    await kabukta('tr', true)
+    expect(karolar().map((a) => [a.textContent, a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([
+      ['Teklif', 'Teklif listem', '/tr/teklif-listesi'],
+      // DS karosu, kısa ad tam adda geçmiyorsa ikisini birleştirir (erişilebilir ad görünen adı içerir).
+      ['Model ara', 'Model ara, Model koduyla ara', '/tr/arama'],
+      ['Belgeler', 'Katalog ve belgeler', '/tr/belgeler'],
+      ['Hesapla', 'Hava debisi hesapla', '/tr/hesapla'],
+    ])
+    expect(karolar().map((a) => /venthub-ui-(teklif-listesi|arama|indir-pdf|hesapla)-22/.exec(a.querySelector('img')?.getAttribute('src') ?? '')?.[1])).toEqual([
+      'teklif-listesi',
+      'arama',
+      'indir-pdf',
+      'hesapla',
+    ])
+  })
+
+  it('İngilizce: kısa adlar ve adresler İngilizce', async () => {
+    await kabukta('en', true)
+    expect(karolar().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Quote', '/en/quote-list'],
+      ['Find model', '/en/search'],
+      ['Documents', '/en/documents'],
+      ['Calculate', '/en/calculate'],
+    ])
+  })
+
+  it('masaüstünde karo yoktur', async () => {
+    await kabukta('tr', false)
+    expect(karolar()).toHaveLength(0)
+    expect(baglanti('Model koduyla ara')).toHaveLength(0)
+  })
+
+  it('marka karosu prototip boyundadır: masaüstünde 96 px, telefonda 72 px (sayfa boyu DS karosunun boyunu ezmez)', async () => {
+    const boy = () => (document.querySelector('[data-izgara="marka"] a') as HTMLElement).style.height
+    await kabukta('tr', false)
+    expect(boy()).toBe('96px')
+    cleanup()
+    await kabukta('tr', true)
+    expect(boy()).toBe('var(--bosluk-72, 72px)')
   })
 })
 

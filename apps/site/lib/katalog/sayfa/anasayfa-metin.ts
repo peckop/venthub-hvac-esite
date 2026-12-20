@@ -42,10 +42,38 @@ export const MAHAL_ANAHTARLARI = {
 } as const satisfies Record<string, SozlukAnahtari>
 
 /**
- * `ProductCard` ve içindeki düğmelerin kullandığı anahtarlar (bileşen kaynağındaki `M('...')` çağrıları; teklif kipi: KDV ve
- * `kol.*` anahtarları fiyat ve ayrıntı satırı kipindedir, bu dilimde çizilmez).
+ * Telefonda kapağın altındaki kare karolar (URN-245; prototip `ds.kisa-*`): tam ad, alt yazı (masaüstü köprü kartı) ve karodaki
+ * kısa ad. "Bize ulaşın" karosu telefonda gösterilmez (prototip `mobilYok`), bu yüzden yoktur.
+ */
+export const KISA_YOL_ANAHTARLARI = {
+  teklif: { ad: 'ds.kisa-teklif-listem', alt: 'ds.kisa-teklif-listem-alt', kisa: 'ds.kisa-teklif-listem-kisa' },
+  ara: { ad: 'ds.kisa-kodla-ara', alt: 'ds.kisa-kodla-ara-alt', kisa: 'ds.kisa-kodla-ara-kisa' },
+  belgeler: { ad: 'ds.kisa-belgeler', alt: 'ds.kisa-belgeler-alt', kisa: 'ds.kisa-belgeler-kisa' },
+  hesapla: { ad: 'ds.kisa-hesapla', alt: 'ds.kisa-hesapla-alt', kisa: 'ds.kisa-hesapla-kisa' },
+} as const satisfies Record<string, Record<'ad' | 'alt' | 'kisa', SozlukAnahtari>>
+
+export type KisaYolKimligi = keyof typeof KISA_YOL_ANAHTARLARI
+
+export interface KisaYolMetni {
+  ad: string
+  alt: string
+  kisa: string
+}
+
+/**
+ * `ProductCard` ve içindeki düğmelerin kullandığı anahtarlar (bileşen kaynağındaki `M('...')` çağrıları; teklif kipi: KDV
+ * anahtarları fiyat kipindedir, bu dilimde çizilmez). `kol.*` özellik satırı etiketleridir (`kart-ozellikleri.ts` sütun kodları).
  */
 export const URUN_KARTI_ANAHTARLARI = [
+  'kol.akim',
+  'kol.basinc',
+  'kol.cap',
+  'kol.debi',
+  'kol.gerilim',
+  'kol.guc',
+  'kol.isitma',
+  'kol.ses',
+  'kol.uyumlu',
   'ds.seri-gorseli',
   'ds.karsilastirmadan-cikar',
   'ds.sepette',
@@ -111,6 +139,8 @@ export interface AnaSayfaMetni {
   /** Kapağın başlığı (kimlik cümlesi, sayfanın tek h1'i; mahal seçilince mahalin başlığı onun yerine geçer). */
   baslik: string
   mahal: MahalMetni
+  /** Telefonda kapağın altındaki karoların metni. */
+  kisaYollar: Record<KisaYolKimligi, KisaYolMetni>
   /** Bilgi Merkezi başlığı ve "Tüm rehberler →" bağlantısı. */
   rehber: { baslik: string; tumu: { metin: string; aria: string } }
   /** Konu kodunun görünen adı; bilinmeyen kodda ya da kodsuz yazıda `undefined`. */
@@ -128,7 +158,12 @@ function hedefli(sablon: string, etiket: string, hedef: string): string {
 export function anaSayfaMetni(dil: Dil): AnaSayfaMetni {
   const s = sozluk(dil)
   const markaTumu = s[ANASAYFA_ANAHTARLARI.markaTumu]
+  const kisaYol = (k: KisaYolKimligi): KisaYolMetni => {
+    const a = KISA_YOL_ANAHTARLARI[k]
+    return { ad: s[a.ad], alt: s[a.alt], kisa: s[a.kisa] }
+  }
   return {
+    kisaYollar: { teklif: kisaYol('teklif'), ara: kisaYol('ara'), belgeler: kisaYol('belgeler'), hesapla: kisaYol('hesapla') },
     nasil: s[ANASAYFA_ANAHTARLARI.nasil],
     adimlar: ADIM_ANAHTARLARI.map((anahtar) => s[anahtar]),
     markalar: s[ANASAYFA_ANAHTARLARI.markalar],

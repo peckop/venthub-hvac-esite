@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { DILLER } from '../lib/dil'
 import { adresCoz } from '../lib/rota'
+import { icYazimKarari } from '../lib/rota/ic-yazim'
 import { PANEL_GRUBU, SAYFALAR, VERI_ISTEYEN_SABLONLAR, VITRIN_SAYFALARI } from './sayfalar'
 
 /**
@@ -68,7 +69,11 @@ describe('INV-YENI-SITE-A11Y-2 — tarayıcı kapısı sayfa listesi ile app/**/
   it('her şablon her dilde taranıyor ve adresler şablona uyuyor', () => {
     for (const [sablon, adresler] of Object.entries(VITRIN_SAYFALARI)) {
       const desen = sablonDeseni(sablon)
-      for (const adres of adresler) expect(adres, `${sablon} şablonuna uymayan adres`).toMatch(desen)
+      for (const adres of adresler) {
+        const ic = icYazimKarari(adres)
+        expect(ic.tur, `${adres} dışarıya kapalı iç yol`).not.toBe('kapali')
+        expect(ic.tur === 'ic' ? ic.yol : adres, `${sablon} şablonuna uymayan adres`).toMatch(desen)
+      }
       const diller = new Set(adresler.map((a) => a.split('/')[1]))
       for (const dil of DILLER) expect(diller.has(dil), `${sablon}: ${dil} dilinde adres yok`).toBe(true)
     }

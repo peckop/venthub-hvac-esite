@@ -1,7 +1,7 @@
 'use client'
 
 import { useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { WelcomeGuide, type WelcomeGuideSecenek } from '@/components/ds/home/WelcomeGuide'
+import { WelcomeGuide, type WelcomeGuideKisaYol, type WelcomeGuideSecenek } from '@/components/ds/home/WelcomeGuide'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/SectionRail'
 import type { MahalSayfaVerisi } from '@/lib/katalog/sayfa/anasayfa-mahal'
@@ -37,6 +37,8 @@ export interface MahalSeciciMetni {
   baslik: string
   /** Genel kapak alt yazısı; sayılar yoksa `undefined` (çizilmez). */
   alt: string | undefined
+  /** Genel kapak ürün fotoğrafı (prototip sahne verisinin ilk görseli). */
+  gorsel?: string
 }
 
 export interface MahalSeciciProps {
@@ -47,6 +49,8 @@ export interface MahalSeciciProps {
   kartMetni: Record<string, string>
   oklar: { onceki: string; sonraki: string }
   yerel: string
+  /** Kapağın altındaki kare karolar; yalnız telefonda çizilir (prototip: masaüstünde hepsi üst menüde vardır). */
+  kisaYollar?: WelcomeGuideKisaYol[]
   /** Genel'in ürün şeritleri (sunucuda hazırlanmış). */
   genel: ReactNode
   /** "Nasıl teklif alınır" bölümü (sunucuda hazırlanmış; boşsa `null`). */
@@ -68,7 +72,7 @@ function satiraIn(id: string): void {
   if (!azalt && typeof bolum.animate === 'function') bolum.animate([{ background: 'hsl(var(--p2-tint))' }, { background: 'transparent' }], { duration: 1400, easing: 'ease-out' })
 }
 
-export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, genel, nasil, markalar }: MahalSeciciProps) {
+export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, kisaYollar, genel, nasil, markalar }: MahalSeciciProps) {
   const mobil = useContext(OlcuBaglam)
   const anlik = useSyncExternalStore(mahalAbone, mahalOku, SUNUCU_ANLIGI)
   /** Mekân seçilmeden önce açık olan bina (tıklamayla kurulur; adresten gelen mekânda bilinmez ve Genel sayılır). */
@@ -107,7 +111,7 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, genel, nasil
 
   const baslik = icerik === undefined ? metin.baslik : icerik.baslik
   const alt = icerik === undefined ? metin.alt : icerik.alt === '' ? undefined : icerik.alt
-  const gorsel = icerik?.gorsel
+  const gorsel = icerik === undefined ? metin.gorsel : icerik.gorsel
 
   const kapak = (
     <div data-as="kim" className="min-w-0">
@@ -121,6 +125,8 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, genel, nasil
         atlaBicim="liste"
         atla={atla}
         mobil={mobil}
+        sabitYol={mobil && (kisaYollar?.length ?? 0) > 0}
+        kisaYollar={mobil ? kisaYollar : undefined}
       />
     </div>
   )

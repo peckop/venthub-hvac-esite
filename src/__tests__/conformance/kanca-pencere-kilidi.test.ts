@@ -260,6 +260,19 @@ describe('INV-KANCA-PENCERE-KILIDI-1 · gerçek kanca süreci (kabul ölçüsü)
     expect(kos(KOK, mesaj('rastgele-alt-ajan'), env)).toMatchObject({ status: 0, stdout: '' })
   })
 
+  it('ARC-420: ccd send_message aynı kurala tabidir; çözülmeyen kısa ad geçmez (orada alt ajan yoktur)', () => {
+    m.kilitYaz({ roller: ['ARAC'], dosya: kilitDosyasi })
+    const env = ortam(kilitDosyasi)
+    const ccd = (session_id: string) =>
+      JSON.stringify({ tool_name: 'mcp__ccd_session_mgmt__send_message', tool_input: { session_id, message: 'OPS: selam' }, cwd: gecici })
+    for (const a of [LOCAL_URUN, LOCAL_YOK, 'URUN', 'rastgele-kisa-ad', 'parent']) expect(red(kos(KOK, ccd(a), env))?.permissionDecision, a).toBe('deny')
+    for (const a of [LOCAL_ARAC, 'ARAC']) expect(kos(KOK, ccd(a), env), a).toMatchObject({ status: 0, stdout: '' })
+    // Departman penceresi kendisini başlatana ("parent", OPS) rapor verebilir.
+    expect(kos(KOK, ccd('parent'), ortam(kilitDosyasi, 'arac-pencere'))).toMatchObject({ status: 0, stdout: '' })
+    // Kilit yokken hiçbir şey değişmez.
+    expect(kos(KOK, ccd(LOCAL_URUN), ortam(path.join(gecici, 'hic-yok.json')))).toMatchObject({ status: 0, stdout: '' })
+  })
+
   it('FAIL-OPEN: bozuk stdin, boş stdin, "to" metin değil → mesaj gider (çıkış 0, sessiz)', () => {
     m.kilitYaz({ roller: ['ARAC'], dosya: kilitDosyasi })
     const env = ortam(kilitDosyasi)

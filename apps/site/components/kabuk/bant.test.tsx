@@ -161,6 +161,35 @@ describe('bant: telefon', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: sozluk('tr')['js.MENÜ'] })).toBeNull())
   })
 
+  it('duyuru şeridi başlığın üstünde durur, hedefsiz bağlantı taşımaz; kapatılınca oturum boyunca kalkar', async () => {
+    window.sessionStorage.clear()
+    ekran(true)
+    const metin = sozluk('tr')['ds.duyuru-teklif']
+    const ilk = render(await duzen('tr'))
+    // Telefon ve masaüstü varyantı sunucu çıktısında hazırdır; görünürlüğü `md` sınıfı seçer (erişilebilirlik ağacı
+    // yalnız görüneni sayar), bu yüzden belge üzerinden okunur.
+    const seritler = [...document.querySelectorAll<HTMLElement>(`[role="region"][aria-label="${sozluk('tr')['ds.duyuru']}"]`)]
+    expect(seritler).toHaveLength(2)
+    expect(seritler.map((s) => s.textContent)).toEqual([`${metin}×`, `${metin}×`])
+    expect(seritler.every((s) => s.closest('[data-kabuk-baslik]') && !s.querySelector('a'))).toBe(true)
+    fireEvent.click(within(seritler[0]!).getByRole('button', { name: sozluk('tr')['t.duyuruyu-kapat'] }))
+    expect(screen.queryByRole('region', { name: sozluk('tr')['ds.duyuru'] })).toBeNull()
+    ilk.unmount()
+    render(await duzen('tr'))
+    expect(screen.queryByRole('region', { name: sozluk('tr')['ds.duyuru'] })).toBeNull()
+    window.sessionStorage.clear()
+  })
+
+  it('numara tanımlıyken menüde paneli olmayan "Bize ulaşın" düğmesi çıkmaz', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '905000000000')
+    ekran(true)
+    render(await duzen('tr'))
+    const menu = await menuyuAc()
+    const olu = menu.getAllByRole('link').filter((a) => a.getAttribute('href') === '#' && a.textContent !== sozluk('tr')['f.cerezTercih'])
+    expect(olu.map((a) => a.textContent)).toEqual([])
+    vi.unstubAllEnvs()
+  })
+
   it('menüden "Çerez tercihleri" bandı açar ve odağı banda taşır', async () => {
     ekran(true)
     window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }))
