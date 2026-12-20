@@ -117,7 +117,7 @@ export interface DilOnekiGirdisi extends DilSecGirdisi {
  * varsa sondaki `/` kırpılır (tek 308), sonra iç klasör yolu 404 (`lib/rota/ic-yazim`) ya da geçiş, 5) dil tespiti + önek enjeksiyonu (hedef normalleştirilmiştir).
  *
  * Bilinmeyen önek (`/de/x`, `/TR/x`) dil öneki SAYILMAZ: cetvel yalnız desteklenen dilleri önek bilir (A10), bu yol
- * dil öneksizdir ve `/<dil>/de/x`'e gider; orada rota düzeyi 404 verir (`[lang]/layout.tsx` `dynamicParams=false`).
+ * dil öneksizdir ve `/<dil>/de/x`'e gider; orada rota düzeyi 404 verir (bölüm adı tanınmaz, sayfa `notFound()` çağırır).
  */
 export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
   const yol = yoluNormallestir(girdi.yol)
