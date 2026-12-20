@@ -9,6 +9,7 @@ import type {
   KatalogUygulamaAlani,
   KatalogUygulamaBolumu,
 } from '@/lib/services/katalog/tipler'
+import { MEKAN_SERI_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
 import { modelElenirMi, seriElenirMi, seritUrunleri, type SeriAdayi, type SecilenUrun } from './anasayfa'
 import { dilAdi } from './icerik'
 
@@ -125,11 +126,17 @@ function bolumSeriKumeleri(d: MahalDunyasi): Map<string, BolumSerileri> {
     // KTL-162: (a) etiket boşsa kural_tur'daki serilerin hepsi; (b) etiket doluysa kural_tur ∩ o alanın etiketi (kaynak ayrımı yok); (c) kalem ekler ve çıkarır.
     // İkisi de boşsa kural yoktur: kalemle eklenenler dışında seri gelmez (köprü kuralı YOK, tahmin yok).
     const kural = d.aileler.filter((aile) => turler.has(kategoriKodu(aile)) && (etiketli === null || (etiketler.get(aile.id)?.has(etiketli) ?? false)))
-    // `d.aileler` (sira, kod) sırasındadır; kararlı sıralama türleri kural_tur sırasına dizer ve tür içi sırayı korur.
-    const sirali = [...kural].sort((p, q) => (turSirasi.get(kategoriKodu(p)) ?? 0) - (turSirasi.get(kategoriKodu(q)) ?? 0))
+    // Kararlı sıralama: kural_tur sırası, tür içinde `sira`; `sira` eşitse prototipin mekân sırası (KTL-165), o da yoksa (sira, kod) okuma sırası.
+    const sirali = [...kural].sort(
+      (p, q) =>
+        (turSirasi.get(kategoriKodu(p)) ?? 0) - (turSirasi.get(kategoriKodu(q)) ?? 0) ||
+        p.sira - q.sira ||
+        siraNo(MEKAN_SERI_SIRASI, p.kod) - siraNo(MEKAN_SERI_SIRASI, q.kod),
+    )
     const gorulen = new Set(sirali.map((a) => a.id))
     // Kalemle eklenenler kuralın ardından, kalem sırasıyla (prototip `[...kural, ...icerik]`).
-    for (const kalem of [...(ekleKalemleri.get(b.id) ?? [])].sort((p, q) => p.sira - q.sira)) {
+    const kalemSirasi = (k: KatalogBolumKalemi): number => siraNo(MEKAN_SERI_SIRASI, aileKimlikle.get(k.aile_id)?.kod ?? '')
+    for (const kalem of [...(ekleKalemleri.get(b.id) ?? [])].sort((p, q) => p.sira - q.sira || kalemSirasi(p) - kalemSirasi(q))) {
       const aile = aileKimlikle.get(kalem.aile_id)
       if (aile === undefined || gorulen.has(aile.id)) continue
       gorulen.add(aile.id)
@@ -230,7 +237,8 @@ export function mahalSecimleri(
         if (dilAdi(aile.ad_tr, aile.ad_en, dil) === null) continue
         adaylar.push({ aile, kategoriKod: kategori.kod })
       }
-      const secilen = seritUrunleri(adaylar, modeller, dil, fotografli, { enAz: MAHAL_SERIT_KART_EN_AZ, kullanilan: kullanilanModel })
+      // Seri sırası adaylarda kuruludur (mekân sırası); Genel sırası burada uygulanmaz.
+      const secilen = seritUrunleri(adaylar, modeller, dil, fotografli, { enAz: MAHAL_SERIT_KART_EN_AZ, kullanilan: kullanilanModel, seriSirasi: new Map() })
       if (secilen === null) continue
       for (const s of secilen) kullanilanModel.add(s.model.id)
       if (ad !== null) seritler.push({ id: `as-m-${kume.alanKod}-${kume.bolum.kod}`, ad, secilen })

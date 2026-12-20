@@ -1,6 +1,8 @@
 import type { Dil } from '@/lib/dil'
 import { adBicim } from '@/lib/katalog/ad-bicim'
+import { turYaziyor } from '@/lib/katalog/tur-sozcukleri'
 import { modelAdresParcasi } from '@/lib/katalog/model-adresi'
+import { GENEL_SERI_SIRASI, MODEL_SIRASI, siraNo } from '@/lib/katalog/prototip-sira'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
@@ -107,11 +109,14 @@ const modelUygunMu = (model: KatalogModelOzet, dil: Dil): boolean => dilAdi(mode
 export interface SeritSecenegi {
   enAz?: number
   kullanilan?: ReadonlySet<string>
+  /** Eşit model sayısında seri sırası (seri kodu -> yer); verilmezse Genel sırası. Boş harita: aday sırası kazanır (mekân şeridi sırayı adaylarda kurar). */
+  seriSirasi?: ReadonlyMap<string, number>
 }
 
 /**
  * Şeridin kartları (prototip `seritSec`): her serinin uygun modelleri fotoğraflı önce (kararlı: okuma sırası, yani SKU, korunur);
- * seriler "ilk uygun modeli fotoğraflı mı" ölçütüyle fotoğraflı önce, eşitte model sayısına göre azalan, o da eşitse ağaç sırası.
+ * seriler "ilk uygun modeli fotoğraflı mı" ölçütüyle fotoğraflı önce, eşitte model sayısına göre azalan, o da eşitse prototip sırası (`prototip-sira.ts`,
+ * KTL-165; listede yoksa ağaç sırası). Seri içinde fotoğraflı önce, sonra prototipin model sırası.
  * Sonra her seriden sırayla bir model, seri azsa ikinci, üçüncü model; en çok 10. Fotoğrafsız seri ve model atılmaz, sıranın
  * sonunda boş alanı doldurur. Üçten az kart çıkıyorsa `null` (şerit çizilmez).
  *
@@ -127,16 +132,17 @@ export function seritUrunleri(
 ): SecilenUrun[] | null {
   const enAz = secenek.enAz ?? SERIT_KART_EN_AZ
   const kullanilan = secenek.kullanilan
+  const seriSirasi = secenek.seriSirasi ?? GENEL_SERI_SIRASI
   const fotoluMu = (model: KatalogModelOzet | undefined): number => (model !== undefined && fotografli.has(model.id) ? 1 : 0)
   const seriler = adaylar
     .map((aday, sira) => {
       const tum = modeller.get(aday.aile.id) ?? []
       // `filter` yeni dizi üretir: `sort` yalnız onu yerinde sıralar, girdi (`tum`) değişmez. Sıralama kararlıdır (okuma sırası korunur).
-      const uygun = tum.filter((model) => modelUygunMu(model, dil) && !(kullanilan?.has(model.id) ?? false)).sort((a, b) => fotoluMu(b) - fotoluMu(a))
+      const uygun = tum.filter((model) => modelUygunMu(model, dil) && !(kullanilan?.has(model.id) ?? false)).sort((a, b) => fotoluMu(b) - fotoluMu(a) || siraNo(MODEL_SIRASI, a.sku) - siraNo(MODEL_SIRASI, b.sku))
       return { aile: aday.aile, sira, sayi: tum.length, uygun }
     })
     .filter((seri) => seri.uygun.length > 0)
-    .sort((a, b) => fotoluMu(b.uygun[0]) - fotoluMu(a.uygun[0]) || b.sayi - a.sayi || a.sira - b.sira)
+    .sort((a, b) => fotoluMu(b.uygun[0]) - fotoluMu(a.uygun[0]) || b.sayi - a.sayi || siraNo(seriSirasi, a.aile.kod) - siraNo(seriSirasi, b.aile.kod) || a.sira - b.sira)
 
   const secilen: SecilenUrun[] = []
   for (let tur = 0; secilen.length < SERIT_KART_EN_COK && seriler.some((seri) => seri.uygun[tur] !== undefined); tur++) {
@@ -217,16 +223,32 @@ export interface UrunKartiBaglami {
   dil: Dil
   /** Serinin markasının adı (marka listesinden); bilinmiyorsa kartta marka yok. */
   markaAdi?: string
+  /** Serinin kategorisinin bu dildeki adı (`kategoriAdlari`); seri adı türü söylemiyorsa satıra eklenir. */
+  kategoriAdi?: string
   /** Modelin galerisi (`katalog_model_gorsel`, okuma sırasıyla). */
   gorseller: readonly KatalogModelGorsel[]
   /** Serinin kategorisinin kart sütunları (`kategoriSutunlari`); yoksa özellik satırı yok. */
   sutunlar?: readonly SutunKodu[]
 }
 
+/** Kategori kimliğinden bu dildeki ada; adı boş kategori girmez. */
+export function kategoriAdlari(agac: readonly KategoriDugumu[], dil: Dil): Map<string, string> {
+  const harita = new Map<string, string>()
+  const gez = (dugum: KategoriDugumu): void => {
+    const ad = dilAdi(dugum.ad_tr, dugum.ad_en, dil)
+    if (ad !== null) harita.set(dugum.id, ad)
+    dugum.cocuklar.forEach(gez)
+  }
+  agac.forEach(gez)
+  return harita
+}
+
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
-export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
-  // Seri satırı serinin uzun adıdır, katalogda nasılsa öyle (marka dâhil). Prototipten bilinçli fark: Recep kararı 20 Ara.
-  const seriAdi = dilAdi(aile.ad_tr, aile.ad_en, dil)
+export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategoriAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
+  // Seri satırı serinin uzun adıdır, katalogda nasılsa öyle (marka dâhil); adı türü söylemiyorsa kategori adı eklenir.
+  // Prototipten bilinçli fark: Recep kararı 20 Ara.
+  const uzunAd = dilAdi(aile.ad_tr, aile.ad_en, dil)
+  const seriAdi = uzunAd !== null && kategoriAdi !== undefined && !turYaziyor(uzunAd, dil) ? `${uzunAd} · ${kategoriAdi.replace(/\s*\([^)]*\)/g, '')}` : uzunAd
   const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,
