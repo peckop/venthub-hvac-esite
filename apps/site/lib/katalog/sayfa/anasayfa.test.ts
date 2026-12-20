@@ -259,23 +259,27 @@ describe('urunKarti', () => {
 
   it('alanlar: sku, ad, seri (kısa ad), marka, seri kodu', () => {
     const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', markaAdi: 'AVenS', gorseller: [] })
-    expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: '5 A Hız Anahtarı', seri: 'Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
+    expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: 'AVenS 5 A Hız Anahtarı', seri: 'Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
   })
 
-  it('başlıkta marka ön eki yalnız Vortice: ad markayla başlıyorsa ikinci kez yazılmaz; diğer markalarda ad veride nasılsa öyle', () => {
-    const ad = (modelAdi: string, markaAdi?: string) =>
-      urunKarti({ aile: AILE, model: model({ ...MODEL, ad_tr: modelAdi }) }, markaAdi === undefined ? { dil: 'tr', gorseller: [] } : { dil: 'tr', gorseller: [], markaAdi }).urun.ad
-    expect(ad('VORT HRW 60 MONO EVO HCS', 'Vortice')).toBe('Vortice VORT Hrw 60 Mono Evo Hcs') // harf düzeni: prototipin adBicim'i
+  it('başlıkta marka ön eki aile bazında: Vortice ailelerinde var (ikisi hariç), diğerlerinde yalnız listedeki ailelerde; ad markayla başlıyorsa ikinci kez yazılmaz', () => {
+    const ad = (modelAdi: string, markaAdi?: string, kod = 'baska-aile') =>
+      urunKarti({ aile: aile({ ...AILE, kod }), model: model({ ...MODEL, ad_tr: modelAdi }) }, markaAdi === undefined ? { dil: 'tr', gorseller: [] } : { dil: 'tr', gorseller: [], markaAdi }).urun.ad
+    expect(ad('VORT HRW 60 MONO EVO HCS', 'Vortice')).toBe('Vortice VORT HRW 60 Mono Evo HCS')
+    expect(ad('VORT QBK SAL KC EVO', 'Vortice', 'vortice-vort-qbk-sal-kc-evo')).toBe('VORT QBK SAL KC Evo')
+    expect(ad('VORTICENT CMS ATEX 31', 'Vortice', 'vortice-vorticent-cms-atex')).toBe('VORTICENT CMS ATEX 31')
+    expect(ad('400 ATEX', 'SEAT', 'seat-serisi')).toBe('SEAT 400 ATEX')
     expect(ad('Vortice Lineo 160', 'Vortice')).toBe('Vortice Lineo 160')
     expect(ad('VORTICENT ATEX 250', 'Vortice')).toBe('Vortice VORTICENT ATEX 250')
     expect(ad('NIMUS 1001 T4', 'Casals')).toBe('NIMUS 1001 T4')
     expect(ad('DD 7/7 147W', 'Nicotra Gebhardt')).toBe('DD 7/7 147W')
-    expect(ad('VORT HRW 60')).toBe('VORT Hrw 60')
+    expect(ad('VORT HRW 60')).toBe('VORT HRW 60')
   })
 
-  it('seri satırı: kısa ad doluysa o, boşsa seri adının tamamı (kısaltma koddan uydurulmaz)', () => {
+  it('seri satırı: kısa ad doluysa o; boşsa baştaki marka ve sondaki "Serisi" atılır', () => {
     const seri = (o: Partial<KatalogAile>) => urunKarti({ aile: aile({ ...AILE, kisa_ad_tr: null, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'Vortice' }).urun.seri
-    expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları' })).toBe('Vortice Lineo Quiet Sessiz Kanal Fanları')
+    expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları' })).toBe('Lineo Quiet Sessiz Kanal Fanları')
+    expect(seri({ ad_tr: 'Vortice Radon Serisi' })).toBe('Radon')
     expect(seri({ kisa_ad_tr: 'Lineo' })).toBe('Lineo')
   })
 

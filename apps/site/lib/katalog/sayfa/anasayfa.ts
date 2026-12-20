@@ -179,13 +179,37 @@ function markaylaBaslar(ad: string, marka: string): boolean {
 }
 
 /**
- * Başlığa marka ön eki YALNIZ Vortice (URN-245): prototip ön eki koddan eklemez, ad verisinde yazıyorsa gösterir; Vortice adlarının
- * neredeyse tamamında yazılıdır (946 adda 925), Casals, Danfoss ve Nicotra Gebhardt adlarının hiçbirinde. Ad markayla başlıyorsa ikinci
- * kez yazılmaz; harf düzeni veride nasılsa öyledir.
+ * Başlığa marka ön eki (URN-245): prototip ön eki ad verisinde yazıyorsa gösterir, yeni veride yazmaz; bu yüzden kural aile
+ * bazında koddadır (20 Aralık, 1297 modelde ölçüldü). Vortice ailelerinde var, iki aile hariç; diğer markalarda
+ * yalnız dört ailede. Ad markayla başlıyorsa ikinci kez yazılmaz. Katalog ön eki veriye yazarsa bu listeler silinir.
  */
-const ON_EKLI_MARKA = 'vortice'
-const markaOnEkli = (ad: string, marka: string | undefined): string =>
-  marka === undefined || marka.toLocaleLowerCase('en') !== ON_EKLI_MARKA || markaylaBaslar(ad, marka) ? ad : `${marka} ${ad}`
+const ON_EKSIZ_VORTICE_AILELERI: ReadonlySet<string> = new Set(['vortice-vort-qbk-sal-kc-evo', 'vortice-vorticent-cms-atex'])
+const ON_EKLI_DIGER_AILELER: ReadonlySet<string> = new Set([
+  'seat-serisi',
+  'avens-hiz-anahtarlari',
+  'avens-dikdortgen-kanal-radyal',
+  'avens-isi-geri-kazanim',
+])
+
+function markaOnEkli(ad: string, marka: string | undefined, aileKodu: string): string {
+  if (marka === undefined || markaylaBaslar(ad, marka)) return ad
+  const onEkli =
+    marka.toLocaleLowerCase('en') === 'vortice' ? !ON_EKSIZ_VORTICE_AILELERI.has(aileKodu) : ON_EKLI_DIGER_AILELER.has(aileKodu)
+  return onEkli ? `${marka} ${ad}` : ad
+}
+
+/**
+ * Kartta seri satırı: kısa ad doluysa o; boşsa seri adından baştaki marka adı ve sondaki "Serisi" atılır (prototip kartta
+ * markayı seri satırında yinelemez). Geriye bir şey kalmazsa ad olduğu gibi.
+ */
+function seriKisaAdi(aile: KatalogAile, dil: Dil, marka: string | undefined): string | null {
+  const kisa = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+  if (kisa !== null) return kisa
+  const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
+  if (ad === null) return null
+  const markasiz = marka !== undefined && markaylaBaslar(ad, marka) ? ad.slice(marka.length).trim() : ad
+  return markasiz.replace(/\s+(serisi|series)$/i, '') || ad
+}
 
 /**
  * Kartta TEK fotoğraf: modelin ilk fotoğrafı (`foto_turu = 'model'`); yoksa seri fotoğrafı ya da serinin kapağı ve
@@ -211,11 +235,11 @@ export interface UrunKartiBaglami {
 
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
 export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
-  const seriAdi = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? dilAdi(aile.ad_tr, aile.ad_en, dil)
+  const seriAdi = seriKisaAdi(aile, dil, markaAdi)
   const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,
-    ad: adBicim(markaOnEkli(dilAdi(model.ad_tr, model.ad_en, dil) ?? model.sku, markaAdi), dil),
+    ad: adBicim(markaOnEkli(dilAdi(model.ad_tr, model.ad_en, dil) ?? model.sku, markaAdi, aile.kod), dil),
     gorseller: fotolar,
     seriSlug: aile.kod,
   }
