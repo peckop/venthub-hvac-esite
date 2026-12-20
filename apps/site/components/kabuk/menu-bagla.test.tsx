@@ -208,7 +208,7 @@ describe('vitrin düzeni: tam ekran menü site gezintisi', () => {
     ['Uygulama alanları', 'İhtiyacınıza göre seçin; her alanda bölümler ve uygun ürünler.'],
     ['Markalar', 'Marka sayfaları ve ürünleri'],
     ['Bilgi Merkezi', 'Seçim, montaj ve verimlilik yazıları'],
-    ['Hesapla', 'Ürün seçici ve hava debisi'],
+    ['Hesapla', 'Debi, basınç kaybı, hava perdesi, jet fan'],
     ['İndirme Merkezi', 'Katalog, teknik föy, CAD'],
     ['İletişim', 'Teknik soru ve teklif talebi'],
     ['Hakkımızda', 'VentHub ve bu site hakkında'],

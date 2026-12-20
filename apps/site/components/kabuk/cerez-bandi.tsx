@@ -92,18 +92,18 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
         <section
           ref={bantRef}
           tabIndex={-1}
-          aria-label={m('cerez.baslik')}
+          aria-label={m('cz2.baslik')}
           data-kabuk-cerez=""
           style={KART_ENI}
           className="fixed bottom-bosluk-96 left-bosluk-8 right-bosluk-8 z-50 flex flex-col gap-bosluk-12 border border-border-hairline bg-surface-card p-bosluk-16 shadow-overlay md:bottom-bosluk-24 md:left-bosluk-24 md:right-auto md:w-full"
         >
           <p className="text-body font-semibold text-text-strong" style={BASLIK_SATIRI}>
-            {m('cerez.baslik')}
+            {m('cz2.baslik')}
           </p>
-          <p className="text-body-small text-text-body">{m('cerez.bant')}</p>
+          <p className="text-body-small text-text-body">{m('cz2.band')}</p>
           <div data-cerez-eylem="" className="grid grid-cols-2 gap-grid">
             <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec(BOS_SECIM)}>
-              {m('cerez.tumunu-reddet')}
+              {m('cz2.reddet')}
             </Button>
             <Button tur="cerceveli" tam style={DUGME_BOYU} onClick={() => sec({ analitik: true, pazarlama: true })}>
               {m('t.tumunu-kabul-et')}
@@ -137,13 +137,13 @@ export function CerezBandi({ metin, politikaHref }: CerezBandiProps) {
           secili={taslak?.analitik ?? false}
           onDegis={(analitik) => setTaslak((t) => (t ? { ...t, analitik } : t))}
         >
-          <b>{m('cerez.analitik')}</b> · {m('cerez.taslak-aciklama')}
+          <b>{m('cz2.g-analitik')}</b> · {m('cerez.taslak-aciklama')}
         </CheckboxField>
         <CheckboxField
           secili={taslak?.pazarlama ?? false}
           onDegis={(pazarlama) => setTaslak((t) => (t ? { ...t, pazarlama } : t))}
         >
-          <b>{m('cerez.pazarlama')}</b> · {m('cerez.taslak-aciklama')}
+          <b>{m('cz2.g-pazarlama')}</b> · {m('cerez.taslak-aciklama')}
         </CheckboxField>
       </Panel>
     </>

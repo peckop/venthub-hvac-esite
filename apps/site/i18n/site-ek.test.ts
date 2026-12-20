@@ -59,12 +59,12 @@ const KABUK_SOZLUKTE: readonly SozlukAnahtari[] = Object.values(KABUK_ANAHTARLAR
 const KABUK_EKTE = KABUK_SOZLUKTE.filter((anahtar) => anahtar.startsWith('kabuk.'))
 const KABUK_PROTOTIPTE = KABUK_SOZLUKTE.filter((anahtar) => !anahtar.startsWith('kabuk.'))
 
-/** DS kabuğunun (components/ds/shell/SiteShell.tsx) kendi metinleri: telefonla tarama eşleşme onayı (TSR-105, I18-7) ve alt bilgideki sosyal bağlantılar (TSR-128). Sahibi Dalga 0 kabuğu değil, DS kabuğudur. */
-const DS_SHELL_EKTE = ['js.esles-onay', 'js.esles-onayla', 'ds.sosyal', 'ds.yeni-sekme'] as const
+/** DS kabuğunun (components/ds/shell/SiteShell.tsx) kendi metinleri: telefonla tarama eşleşme onayı (TSR-105, I18-7). Sahibi Dalga 0 kabuğu değil, DS kabuğudur. */
+const DS_SHELL_EKTE = ['js.esles-onay', 'js.esles-onayla'] as const
 /** Ana sayfa Bilgi Merkezi konu etiketleri (URN-212; `lib/katalog/sayfa/anasayfa-metin.ts` `RAF_ANAHTARLARI`): kullanım tipli, anahtar yoksa derleme kırmızıdır. */
 const RAF_EKTE = Object.values(RAF_ANAHTARLARI)
 /** Çerez bandının (components/kabuk/cerez-bandi.tsx) prototipte karşılığı olmayan metinleri (TSR-105 Dalga 1). */
-const CEREZ_EKTE = ['cerez.analitik', 'cerez.pazarlama', 'cerez.taslak-aciklama', 'cerez.baslik', 'cerez.bant', 'cerez.tumunu-reddet'] as const
+const CEREZ_EKTE = ['cerez.taslak-aciklama'] as const
 const CEREZ_BANDI_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/cerez-bandi.tsx')
 /**
  * Hesabım ekranlarının (components/hesap/**, STS-27) prototipte karşılığı olmayan metinleri. Hesabım servislerinin hata
