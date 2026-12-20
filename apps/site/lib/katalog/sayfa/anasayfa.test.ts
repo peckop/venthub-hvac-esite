@@ -259,26 +259,24 @@ describe('urunKarti', () => {
 
   it('alanlar: sku, ad, seri (kısa ad), marka, seri kodu', () => {
     const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', markaAdi: 'AVenS', gorseller: [] })
-    expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: 'AVenS 5 A Hız Anahtarı', seri: 'Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
+    expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: '5 A Hız Anahtarı', seri: 'Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
   })
 
-  it('başlıkta marka ön eki: ad zaten markayla başlıyorsa (boşluk ya da tire, harf farkı) ikinci kez yazılmaz; harf düzeni veride nasılsa öyle', () => {
+  it('başlıkta marka ön eki yalnız Vortice: ad markayla başlıyorsa ikinci kez yazılmaz; diğer markalarda ad veride nasılsa öyle', () => {
     const ad = (modelAdi: string, markaAdi?: string) =>
       urunKarti({ aile: AILE, model: model({ ...MODEL, ad_tr: modelAdi }) }, markaAdi === undefined ? { dil: 'tr', gorseller: [] } : { dil: 'tr', gorseller: [], markaAdi }).urun.ad
     expect(ad('VORT HRW 60 MONO EVO HCS', 'Vortice')).toBe('Vortice VORT HRW 60 MONO EVO HCS')
     expect(ad('Vortice Lineo 160', 'Vortice')).toBe('Vortice Lineo 160')
-    expect(ad('AVENS 40x20', 'AVenS')).toBe('AVENS 40x20')
-    expect(ad('AVenS-HF/FW 7/7 1,1 kW', 'AVenS')).toBe('AVenS-HF/FW 7/7 1,1 kW')
-    expect(ad('Seatle 5', 'SEAT')).toBe('SEAT Seatle 5')
+    expect(ad('VORTICENT ATEX 250', 'Vortice')).toBe('Vortice VORTICENT ATEX 250')
+    expect(ad('NIMUS 1001 T4', 'Casals')).toBe('NIMUS 1001 T4')
+    expect(ad('DD 7/7 147W', 'Nicotra Gebhardt')).toBe('DD 7/7 147W')
     expect(ad('VORT HRW 60')).toBe('VORT HRW 60')
   })
 
-  it('seri satırı kısa ad: kısa ad yoksa seri adından marka ön eki ve sondaki "Serisi" atılır (prototip adları markasız)', () => {
-    const seri = (o: Partial<KatalogAile>, markaAdi: string) => urunKarti({ aile: aile({ ...AILE, kisa_ad_tr: null, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi }).urun.seri
-    expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları' }, 'Vortice')).toBe('Lineo Quiet Sessiz Kanal Fanları')
-    expect(seri({ ad_tr: 'SEAT STORM Serisi' }, 'SEAT')).toBe('STORM')
-    expect(seri({ ad_tr: 'SEAT' }, 'SEAT')).toBe('SEAT')
-    expect(seri({ kisa_ad_tr: 'Lineo' }, 'Vortice')).toBe('Lineo')
+  it('seri satırı: kısa ad doluysa o, boşsa seri adının tamamı (kısaltma koddan uydurulmaz)', () => {
+    const seri = (o: Partial<KatalogAile>) => urunKarti({ aile: aile({ ...AILE, kisa_ad_tr: null, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'Vortice' }).urun.seri
+    expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları' })).toBe('Vortice Lineo Quiet Sessiz Kanal Fanları')
+    expect(seri({ kisa_ad_tr: 'Lineo' })).toBe('Lineo')
   })
 
   it('kartta tek fotoğraf (prototipte kart galerisi yok: nokta ve üstüne gelince değişme çizilmez)', () => {

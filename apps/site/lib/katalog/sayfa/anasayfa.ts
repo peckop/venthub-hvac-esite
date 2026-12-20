@@ -177,21 +177,14 @@ function markaylaBaslar(ad: string, marka: string): boolean {
   return a.startsWith(b) && !/^[\p{L}\p{N}]/u.test(a.slice(b.length))
 }
 
-/** Başlığa marka ön eki (prototip `markaOn`): ad markayla başlıyorsa ikinci kez yazılmaz. Harf düzeni veride nasılsa öyledir. */
-const markaOnEkli = (ad: string, marka: string | undefined): string => (marka === undefined || markaylaBaslar(ad, marka) ? ad : `${marka} ${ad}`)
-
 /**
- * Kartın seri satırı (prototip `seri.kisa`): `kisa_ad`; boşsa (canlıda 20 Aralık: 102 serinin hepsinde boş) seri adından marka
- * ön eki ve sondaki "Serisi" atılır (prototipin seri adları markasızdır). Atınca bir şey kalmıyorsa ad olduğu gibi.
+ * Başlığa marka ön eki YALNIZ Vortice (URN-245): prototip ön eki koddan eklemez, ad verisinde yazıyorsa gösterir; Vortice adlarının
+ * neredeyse tamamında yazılıdır (946 adda 925), Casals, Danfoss ve Nicotra Gebhardt adlarının hiçbirinde. Ad markayla başlıyorsa ikinci
+ * kez yazılmaz; harf düzeni veride nasılsa öyledir.
  */
-function seriKisaAdi(aile: KatalogAile, dil: Dil, marka: string | undefined): string | null {
-  const kisa = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
-  if (kisa !== null) return kisa
-  const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
-  if (ad === null) return null
-  const markasiz = marka !== undefined && markaylaBaslar(ad, marka) ? ad.slice(marka.length).trim() : ad
-  return markasiz.replace(/\s+(serisi|series)$/i, '') || ad
-}
+const ON_EKLI_MARKA = 'vortice'
+const markaOnEkli = (ad: string, marka: string | undefined): string =>
+  marka === undefined || marka.toLocaleLowerCase('en') !== ON_EKLI_MARKA || markaylaBaslar(ad, marka) ? ad : `${marka} ${ad}`
 
 /**
  * Kartta TEK fotoğraf: modelin ilk fotoğrafı (`foto_turu = 'model'`); yoksa seri fotoğrafı ya da serinin kapağı ve
@@ -217,7 +210,7 @@ export interface UrunKartiBaglami {
 
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
 export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
-  const seriAdi = seriKisaAdi(aile, dil, markaAdi)
+  const seriAdi = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? dilAdi(aile.ad_tr, aile.ad_en, dil)
   const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,

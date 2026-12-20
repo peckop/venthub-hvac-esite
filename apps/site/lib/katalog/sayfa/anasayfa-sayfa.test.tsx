@@ -260,7 +260,7 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     render(await AnaSayfa(ozellik('tr')))
     const gercek = kartBul('5 A Hız Anahtarı')
     expect(gercek).toBeDefined()
-    const ad = [...(gercek?.querySelectorAll('a[href]') ?? [])].find((a) => a.textContent === 'AVenS 5 A Hız Anahtarı')
+    const ad = [...(gercek?.querySelectorAll('a[href]') ?? [])].find((a) => a.textContent === '5 A Hız Anahtarı')
     expect(ad?.getAttribute('href')).toBe('/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801')
     // Kart örtüsü (ad bağlantısının içinde) kartın tamamını kaplar; kartın kendisi role="link" taşımaz.
     expect(ad?.querySelector('[data-kart-ortu]')).not.toBeNull()
