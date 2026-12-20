@@ -5,7 +5,7 @@ import { MedyaImg } from '../photo/MedyaImg';
 import { LevelIcon } from '../hierarchy/LevelIcon';
 import { useDismiss } from '../surface/useDismiss';
 
-export interface MegaMenuTur { id: string; ad: string; model: number; foto?: string; href?: string; onClick?: (e: React.MouseEvent) => void }
+export interface MegaMenuTur { id: string; ad: string; model: number; foto?: string; href?: string; onClick?: (e: React.MouseEvent) => void; /** TSR-136: türün serileri (yalnız telefondaki "Kategoriler" ağacı çizer; 2+ serili türde). */ seriler?: Array<{ id: string; ad: string; marka?: string; model: number; href?: string; foto?: string }> }
 export interface MegaMenuGrup { id: string; ad: string; model?: number; ikon?: string; href?: string; onClick?: (e: React.MouseEvent) => void; turler: MegaMenuTur[]; /** Ara kademe (11-17b): verilirse türler bu başlıklar altında çizilir (ör. Aksesuarlar › Elektrik / Mekanik). */ kademe?: Array<{ id: string; ad: string; model?: number; turIds: string[] }> }
 export interface MegaMenuSonBakilan { sku: string; ad: string; foto?: string; href?: string; onClick?: (e: React.MouseEvent) => void }
 export interface MegaMenuProps {
