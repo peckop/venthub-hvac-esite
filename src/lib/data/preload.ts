@@ -8,9 +8,9 @@ import { type CategorySlugSource, getLocalizedCategorySlug } from '@/utils/categ
 import type { AuthorityContent,CategoryMetadata, DbCategory } from '../../types/db-rows'
 import { mapDatabaseCategoryToDomain } from '../type-converters'
 
-// Cached product fetcher
+// Cached product fetcher — rota zinciri kullanır: hata FIRLATILIR (URN-247; yutulsaydı 404 olurdu).
 export const getCachedProductBySlug = cache(async (slug: string) => {
-  return getProductBySlug(supabase, slug)
+  return getProductBySlug(supabase, slug, true)
 })
 
 /**
@@ -59,8 +59,8 @@ export const getCachedFamilySlugById = cache(async (familyId: string) => {
     .limit(1)
     .maybeSingle()
 
-  if (error || !data) return null
-  return data.slug
+  if (error) throw error
+  return data?.slug ?? null
 })
 
 /**
@@ -316,7 +316,8 @@ export const getCachedCategoryData = cache(async (slug: string) => {
 
 // Preload pattern functions that can be called early in the render phase
 export function preloadProduct(slug: string) {
-  void getCachedProductBySlug(slug)
+  // Ön yükleme kararı vermez; hata asıl okuyanda yüzeye çıkar (işlenmeyen ret olmasın).
+  getCachedProductBySlug(slug).catch(() => {})
 }
 
 export function preloadCategory(slug: string) {
