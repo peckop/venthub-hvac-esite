@@ -23,7 +23,7 @@ export function SiteHaritasiUst({
   const mobil = React.useContext(OlcuBaglam)
   return (
     <div>
-      <SectionRail mobil={mobil} metin={metin} konum={[anaSayfa, { ad: baslik }]} />
+      <SectionRail mobil={mobil} metin={metin} konum={[anaSayfa, { ad: baslik }]} bolumler={[]} />
       {/* Kabuktaki düzen: içerik konum satırının (telefonda başlığın) `--kapak-ust` altında başlar. */}
       <div style={{ marginTop: 'var(--kapak-ust)', maxWidth: 760 }}>
         <PageTitle mobil={mobil} baslik={baslik} alt={alt} />
