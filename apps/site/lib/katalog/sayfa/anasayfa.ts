@@ -4,6 +4,7 @@ import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { dilAdi, urunlerAdresi } from './icerik'
+import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 
 /**
  * Ana sayfa (URN-212, D1 + D2) SAF kurucuları: DB satırlarını alır, çizilecek veriyi üretir; sorgu atmaz, çizmez. Prototip:
@@ -15,8 +16,7 @@ import { dilAdi, urunlerAdresi } from './icerik'
  *  - Elenenler: yedek parça, aksesuar, kasa serileri ve modelleri (satır 175 düzenli ifadeleri) ve kök grup kimliği `ak` ile başlayan
  *    kökün serileri (`!/^ak/.test(R.aile[f].k)`: `.k` serinin KÖK GRUBUdur, katalog.js:96 `A.k = d2g[A.d]`; seri kodu değil).
  * Fiyat YOKTUR: model kartı fiyat yüzeyi değildir (`FIYAT_YUZEYLERI['model-karti']` = false); kart, bu modülün ürettiği veride
- * fiyat, teklif notu, ana değer ve ayrıntı satırı alanı taşımaz (ana değer ve ayrıntı satırı: kategorilerde `kart_kolonlari` boş,
- * `ozellik.bicim` tanımsız; veri gelince eklenir, bu dilimde YOK).
+ * fiyat, teklif notu ve ana değer alanı taşımaz. Üç özellik satırı (`degerler`, URN-245) `kart-ozellikleri.ts`ten gelir.
  *
  * Ad kuralı (kural 7, `icerik.ts` ile aynı): o dilin kolonu, kırpılmış; boşsa kayıt bu dilde GİRMEZ (ödünç yok).
  * Bağlantı kuralı: adres yalnız rota tablosu aynı dilde ve beklenen türde çözüyorsa verilir; çözülmeyen kayıt listelenir ama
@@ -146,7 +146,7 @@ export function seritUrunleri(
 
 /**
  * Kartın `ProductCardUrun` alt kümesi (ds/listing/ProductCard.tsx:16). Yalnız düz veri: işlev prop'u (`onSeri`) istemci ucunda
- * kurulur. Fiyat, teklif notu, ana değer ve ayrıntı satırı alanı bilerek YOKTUR (dosya başı).
+ * kurulur. Fiyat, teklif notu ve ana değer alanı bilerek YOKTUR (dosya başı).
  */
 export interface UrunKartiUrunu {
   sku: string
@@ -156,6 +156,8 @@ export interface UrunKartiUrunu {
   seriSlug?: string
   gorseller?: string[]
   seriGorseli?: boolean
+  /** Ayrıntılı kartın en çok üç satırı; etiket sözlükte `kol.<k>`. Hiç değer yoksa alan yok. */
+  degerler?: KartDegeri[]
 }
 
 export interface UrunKartiVerisi {
@@ -168,13 +170,30 @@ export interface UrunKartiVerisi {
 
 const doluMu = (yol: string | null): yol is string => yol !== null && yol.trim() !== ''
 
+/** Ad marka adıyla başlıyor mu: marka adı tam sözcük olarak baştadır (ardından boşluk, tire ya da hiçbir şey). Marka adları Latindir: karşılaştırma `en` yereliyle. */
+function markaylaBaslar(ad: string, marka: string): boolean {
+  const a = ad.toLocaleLowerCase('en')
+  const b = marka.toLocaleLowerCase('en')
+  return a.startsWith(b) && !/^[\p{L}\p{N}]/u.test(a.slice(b.length))
+}
+
 /**
- * Prototip `KT.kart`: model fotoğrafları (ürün galerisi, `foto_turu = 'model'`); yoksa seri fotoğrafı ya da serinin kapağı
- * ve `seriGorseli` işareti ("Seri görseli" etiketi: model fotoğrafı gibi sunulmaz). Hiçbiri yoksa boş liste.
+ * Başlığa marka ön eki YALNIZ Vortice (URN-245): prototip ön eki koddan eklemez, ad verisinde yazıyorsa gösterir; Vortice adlarının
+ * neredeyse tamamında yazılıdır (946 adda 925), Casals, Danfoss ve Nicotra Gebhardt adlarının hiçbirinde. Ad markayla başlıyorsa ikinci
+ * kez yazılmaz; harf düzeni veride nasılsa öyledir.
+ */
+const ON_EKLI_MARKA = 'vortice'
+const markaOnEkli = (ad: string, marka: string | undefined): string =>
+  marka === undefined || marka.toLocaleLowerCase('en') !== ON_EKLI_MARKA || markaylaBaslar(ad, marka) ? ad : `${marka} ${ad}`
+
+/**
+ * Kartta TEK fotoğraf: modelin ilk fotoğrafı (`foto_turu = 'model'`); yoksa seri fotoğrafı ya da serinin kapağı ve
+ * `seriGorseli` işareti ("Seri görseli" etiketi: model fotoğrafı gibi sunulmaz). Hiçbiri yoksa boş liste. Prototipte ana sayfa
+ * kartında galeri yoktur (model başına tek görsel: nokta ve üstüne gelince değişme çizilmez).
  */
 function kartGorselleri(aile: KatalogAile, gorseller: readonly KatalogModelGorsel[]): { gorseller: string[]; seriGorseli: boolean } {
-  const modelFotolari = gorseller.filter((g) => g.foto_turu === 'model' && doluMu(g.yol)).map((g) => g.yol.trim())
-  if (modelFotolari.length > 0) return { gorseller: modelFotolari, seriGorseli: false }
+  const modelFotosu = gorseller.find((g) => g.foto_turu === 'model' && doluMu(g.yol))?.yol.trim()
+  if (modelFotosu !== undefined) return { gorseller: [modelFotosu], seriGorseli: false }
   const seriFotosu = gorseller.find((g) => g.foto_turu === 'seri' && doluMu(g.yol))?.yol.trim() ?? (doluMu(aile.kapak_gorsel_yol) ? aile.kapak_gorsel_yol.trim() : null)
   return seriFotosu === null ? { gorseller: [], seriGorseli: false } : { gorseller: [seriFotosu], seriGorseli: true }
 }
@@ -185,21 +204,25 @@ export interface UrunKartiBaglami {
   markaAdi?: string
   /** Modelin galerisi (`katalog_model_gorsel`, okuma sırasıyla). */
   gorseller: readonly KatalogModelGorsel[]
+  /** Serinin kategorisinin kart sütunları (`kategoriSutunlari`); yoksa özellik satırı yok. */
+  sutunlar?: readonly SutunKodu[]
 }
 
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
-export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, gorseller }: UrunKartiBaglami): UrunKartiVerisi {
+export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
   const seriAdi = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? dilAdi(aile.ad_tr, aile.ad_en, dil)
   const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,
-    ad: dilAdi(model.ad_tr, model.ad_en, dil) ?? model.sku,
+    ad: markaOnEkli(dilAdi(model.ad_tr, model.ad_en, dil) ?? model.sku, markaAdi),
     gorseller: fotolar,
     seriSlug: aile.kod,
   }
   if (seriAdi !== null) urun.seri = seriAdi
   if (markaAdi !== undefined) urun.marka = markaAdi
   if (seriGorseli) urun.seriGorseli = true
+  const degerler = kartDegerleri(model.teknik, sutunlar, dil)
+  if (degerler.length > 0) urun.degerler = degerler
 
   const modelSlug = slugKolonu(model, dil)?.trim() ?? ''
   const href = modelSlug === '' ? undefined : urunlerAdresi(dil, modelAdresParcasi(modelSlug, model.sku), ['urun'])

@@ -61,10 +61,19 @@ export interface KisaYolMetni {
 }
 
 /**
- * `ProductCard` ve içindeki düğmelerin kullandığı anahtarlar (bileşen kaynağındaki `M('...')` çağrıları; teklif kipi: KDV ve
- * `kol.*` anahtarları fiyat ve ayrıntı satırı kipindedir, bu dilimde çizilmez).
+ * `ProductCard` ve içindeki düğmelerin kullandığı anahtarlar (bileşen kaynağındaki `M('...')` çağrıları; teklif kipi: KDV
+ * anahtarları fiyat kipindedir, bu dilimde çizilmez). `kol.*` özellik satırı etiketleridir (`kart-ozellikleri.ts` sütun kodları).
  */
 export const URUN_KARTI_ANAHTARLARI = [
+  'kol.akim',
+  'kol.basinc',
+  'kol.cap',
+  'kol.debi',
+  'kol.gerilim',
+  'kol.guc',
+  'kol.isitma',
+  'kol.ses',
+  'kol.uyumlu',
   'ds.seri-gorseli',
   'ds.karsilastirmadan-cikar',
   'ds.sepette',

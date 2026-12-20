@@ -262,10 +262,32 @@ describe('urunKarti', () => {
     expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: '5 A Hız Anahtarı', seri: 'Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
   })
 
+  it('başlıkta marka ön eki yalnız Vortice: ad markayla başlıyorsa ikinci kez yazılmaz; diğer markalarda ad veride nasılsa öyle', () => {
+    const ad = (modelAdi: string, markaAdi?: string) =>
+      urunKarti({ aile: AILE, model: model({ ...MODEL, ad_tr: modelAdi }) }, markaAdi === undefined ? { dil: 'tr', gorseller: [] } : { dil: 'tr', gorseller: [], markaAdi }).urun.ad
+    expect(ad('VORT HRW 60 MONO EVO HCS', 'Vortice')).toBe('Vortice VORT HRW 60 MONO EVO HCS')
+    expect(ad('Vortice Lineo 160', 'Vortice')).toBe('Vortice Lineo 160')
+    expect(ad('VORTICENT ATEX 250', 'Vortice')).toBe('Vortice VORTICENT ATEX 250')
+    expect(ad('NIMUS 1001 T4', 'Casals')).toBe('NIMUS 1001 T4')
+    expect(ad('DD 7/7 147W', 'Nicotra Gebhardt')).toBe('DD 7/7 147W')
+    expect(ad('VORT HRW 60')).toBe('VORT HRW 60')
+  })
+
+  it('seri satırı: kısa ad doluysa o, boşsa seri adının tamamı (kısaltma koddan uydurulmaz)', () => {
+    const seri = (o: Partial<KatalogAile>) => urunKarti({ aile: aile({ ...AILE, kisa_ad_tr: null, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'Vortice' }).urun.seri
+    expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları' })).toBe('Vortice Lineo Quiet Sessiz Kanal Fanları')
+    expect(seri({ kisa_ad_tr: 'Lineo' })).toBe('Lineo')
+  })
+
+  it('kartta tek fotoğraf (prototipte kart galerisi yok: nokta ve üstüne gelince değişme çizilmez)', () => {
+    const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [gorsel({ id: 'g1', yol: 'https://medya.venthub.com.tr/1.webp' }), gorsel({ id: 'g3', yol: 'https://medya.venthub.com.tr/3.webp' })] })
+    expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/1.webp'])
+  })
+
   it('EN: o dilin adı; kısa ad boşsa seri adı; marka verilmediyse alan yok', () => {
     const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'en', gorseller: [] })
     expect(kart.urun.ad).toBe('AVenS 5 A Speed Controller')
-    expect(kart.urun.seri).toBe('AVenS Speed Switches')
+    expect(kart.urun.seri).toBe('AVenS Speed Switches') // marka verilmediyse ön ek atılacak marka da yok
     expect(kart.urun.marka).toBeUndefined()
   })
 
@@ -298,12 +320,12 @@ describe('urunKarti', () => {
     expect(kart.seriHref).toBeUndefined()
   })
 
-  it('görseller: yalnız model fotoğrafları, okuma sırasıyla; seri fotoğrafı karışmaz', () => {
+  it('görsel: ilk model fotoğrafı (okuma sırasıyla); seri fotoğrafı karışmaz', () => {
     const kart = urunKarti(
       { aile: AILE, model: MODEL },
       { dil: 'tr', gorseller: [gorsel({ id: 'g1', yol: 'https://medya.venthub.com.tr/1.webp' }), gorsel({ id: 'g2', foto_turu: 'seri', yol: 'https://medya.venthub.com.tr/seri.webp' }), gorsel({ id: 'g3', yol: 'https://medya.venthub.com.tr/3.webp' })] },
     )
-    expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/1.webp', 'https://medya.venthub.com.tr/3.webp'])
+    expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/1.webp'])
     expect(kart.urun.seriGorseli).toBeFalsy()
   })
 
@@ -352,5 +374,20 @@ describe('markaKarolari', () => {
 
   it('boş veri boş liste', () => {
     expect(markaKarolari([], 'tr')).toEqual([])
+  })
+})
+
+describe('urunKarti özellik satırları (URN-245)', () => {
+  const AILE = aile({ id: 'a-1', kod: 'lineo' })
+  const MODEL = model({ sku: 'VRT-16200', teknik: { max_delivery_m3h: 385, max_pressure_pa: 510, noise_level_db_a: 46.9 } })
+
+  it('seçilen sütunlar degerler olarak verilir', () => {
+    const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [], sutunlar: ['debi', 'basinc', 'ses'] })
+    expect(kart.urun.degerler).toEqual([{ k: 'debi', v: '385', birim: 'm³/h' }, { k: 'basinc', v: '510', birim: 'Pa' }, { k: 'ses', v: '46,9', birim: 'dB(A)' }])
+  })
+
+  it('hiçbir sütunun değeri yoksa degerler alanı yok', () => {
+    const kart = urunKarti({ aile: AILE, model: model({ teknik: {} }) }, { dil: 'tr', gorseller: [], sutunlar: ['debi'] })
+    expect(Object.keys(kart.urun)).not.toContain('degerler')
   })
 })

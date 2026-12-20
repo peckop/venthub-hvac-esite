@@ -6,6 +6,7 @@ import { dilMi, type Dil } from '@/lib/dil'
 import { menuGruplariYukle } from '@/lib/katalog/menu'
 import { rotaAdresi } from '@/lib/rota'
 import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
+import { BANT_SIMGELERI } from './bant-simge'
 import isaretDosyasi from './varlik/venthub-isaret-lacivert.svg'
 import kilitKoyuDosyasi from './varlik/venthub-kilit-yatay-tamrenk-koyu.svg'
 import kilitDosyasi from './varlik/venthub-kilit-yatay-tamrenk.svg'
@@ -108,9 +109,18 @@ const logoIsaret = dosyaAdresi(isaretDosyasi)
 const logoAcik = dosyaAdresi(kilitDosyasi)
 const logoKoyu = dosyaAdresi(kilitKoyuDosyasi)
 
+/**
+ * İletişim kanalları. Numara tek kaynaktan gelir (ortam değişkeni, eski siteyle aynı kural: en az 10 rakam). Veri yoksa
+ * WhatsApp hiç çizilmez. Telefon ve e-posta için henüz kaynak yok; uydurma numara yazılmaz.
+ */
+function iletisimKanallari(): BantAyari['iletisim'] {
+  const whatsapp = (process.env.NEXT_PUBLIC_SHOP_WHATSAPP ?? '').replace(/\D/g, '')
+  return whatsapp.length >= 10 ? { whatsapp } : undefined
+}
+
 /** Vitrin düzeninin bant ayarı: metin, adresler ve çerez tercihi tetikleyicisi. */
 export function bantAyariDilden(dil: Dil): BantAyari {
-  return { dil: dil === 'en' ? 'EN' : 'TR', metin: bantMetniDilden(dil), adresler: bantAdresleriDilden(dil), cerezTercihi: true, logoIsaret, logoAcik, logoKoyu }
+  return { dil: dil === 'en' ? 'EN' : 'TR', metin: bantMetniDilden(dil), adresler: bantAdresleriDilden(dil), cerezTercihi: true, iletisim: iletisimKanallari(), simgeler: BANT_SIMGELERI, logoIsaret, logoAcik, logoKoyu }
 }
 
 async function dilParametreden(params: Promise<{ lang: string }>): Promise<Dil> {

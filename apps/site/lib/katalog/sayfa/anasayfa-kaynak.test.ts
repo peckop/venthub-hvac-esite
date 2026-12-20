@@ -130,9 +130,9 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
     const serit = kod('_bilesen/urun-seridi.tsx')
     expect(serit).toMatch(/<ProductCard\b[^>]*\bhref=\{/)
     expect(serit).not.toMatch(/\bonAc\b/)
-    // Seri satırı için DS href vermez (yalnız onSeri); gezinme yalnız orada kalır.
-    expect(serit.match(/yonlendirici\.push\(/g) ?? []).toHaveLength(1)
-    expect(serit).toMatch(/onSeri:\s*\(\)\s*=>\s*yonlendirici\.push\(seriHref\)/)
+    // Seri satırı da gerçek adrestir (URN-245): yönlendirici ve `onSeri` yok.
+    expect(serit).not.toMatch(/useRouter|\.push\(|\bonSeri:/)
+    expect(serit).toMatch(/\{\s*\.\.\.kart\.urun,\s*seriHref\s*\}/)
   })
 
   it('açılış ekranı sayfada tek kez ve sunucuda bağlanır; metni acilisMetniDilden\'den gelir', () => {
