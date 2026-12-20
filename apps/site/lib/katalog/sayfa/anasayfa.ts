@@ -1,4 +1,5 @@
 import type { Dil } from '@/lib/dil'
+import { adBicim } from '@/lib/katalog/ad-bicim'
 import { modelAdresParcasi } from '@/lib/katalog/model-adresi'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
@@ -214,7 +215,7 @@ export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, gorsell
   const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,
-    ad: markaOnEkli(dilAdi(model.ad_tr, model.ad_en, dil) ?? model.sku, markaAdi),
+    ad: adBicim(markaOnEkli(dilAdi(model.ad_tr, model.ad_en, dil) ?? model.sku, markaAdi), dil),
     gorseller: fotolar,
     seriSlug: aile.kod,
   }

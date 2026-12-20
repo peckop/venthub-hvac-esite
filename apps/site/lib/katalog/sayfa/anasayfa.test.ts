@@ -265,12 +265,12 @@ describe('urunKarti', () => {
   it('başlıkta marka ön eki yalnız Vortice: ad markayla başlıyorsa ikinci kez yazılmaz; diğer markalarda ad veride nasılsa öyle', () => {
     const ad = (modelAdi: string, markaAdi?: string) =>
       urunKarti({ aile: AILE, model: model({ ...MODEL, ad_tr: modelAdi }) }, markaAdi === undefined ? { dil: 'tr', gorseller: [] } : { dil: 'tr', gorseller: [], markaAdi }).urun.ad
-    expect(ad('VORT HRW 60 MONO EVO HCS', 'Vortice')).toBe('Vortice VORT HRW 60 MONO EVO HCS')
+    expect(ad('VORT HRW 60 MONO EVO HCS', 'Vortice')).toBe('Vortice VORT Hrw 60 Mono Evo Hcs') // harf düzeni: prototipin adBicim'i
     expect(ad('Vortice Lineo 160', 'Vortice')).toBe('Vortice Lineo 160')
     expect(ad('VORTICENT ATEX 250', 'Vortice')).toBe('Vortice VORTICENT ATEX 250')
     expect(ad('NIMUS 1001 T4', 'Casals')).toBe('NIMUS 1001 T4')
     expect(ad('DD 7/7 147W', 'Nicotra Gebhardt')).toBe('DD 7/7 147W')
-    expect(ad('VORT HRW 60')).toBe('VORT HRW 60')
+    expect(ad('VORT HRW 60')).toBe('VORT Hrw 60')
   })
 
   it('seri satırı: kısa ad doluysa o, boşsa seri adının tamamı (kısaltma koddan uydurulmaz)', () => {
