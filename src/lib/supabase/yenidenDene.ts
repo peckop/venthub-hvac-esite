@@ -16,7 +16,9 @@ export function derlemeYenidenDeneyenFetch(
     for (const ms of BEKLEMELER_MS) {
       if (yanit.ok || !derlemede() || !GECICI_HATA.test(await yanit.clone().text())) return yanit
       await bekle(ms)
-      yanit = await asil(girdi, secenek)
+      // Next, sayfa çizimi sırasında sinyalsiz ve aynı GET'i tekilleştirip ilk yanıtın kopyasını verir; taze sinyal isteği
+      // bunun dışına çıkarır. İlk istek değiştirilmez, başarılı okumalar tekil kalır. Sinyal hiç iptal edilmez.
+      yanit = await asil(girdi, { ...secenek, signal: secenek?.signal ?? new AbortController().signal })
     }
     return yanit
   }
