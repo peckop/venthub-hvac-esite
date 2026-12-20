@@ -12,8 +12,9 @@ export type { KiyasBilgi, KiyasOge }
  * Sağlayıcı yoksa tepsi ve kartlardaki "Karşılaştır" düğmesi çizilmez.
  */
 export interface KabukKiyasi {
+  /** En çok 4 model: tepsi telefonda daha fazlasını sığdırmaz; sınırı çağıran (depo) uygular. */
   ogeler: KiyasOge[]
-  /** Listedeyse çıkarır, değilse ekler. `bilgi` yalnız eklerken ve çağıran biliyorsa gelir (DS kartları bugün vermez). */
+  /** Listedeyse çıkarır, değilse ekler. `bilgi` yalnız eklerken ve çağıran biliyorsa gelir. */
   cevir: (sku: string, bilgi?: KiyasBilgi) => void
   temizle: () => void
   /** Tepsideki "Kıyasla" düğmesi (en az 2 model). Bu ve `panelAdres` verilmezse düğme çizilmez. */

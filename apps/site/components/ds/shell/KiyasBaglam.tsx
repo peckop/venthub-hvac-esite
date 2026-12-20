@@ -50,6 +50,8 @@ export interface OnizlemeDeger { ac: (u: OnizlemeOge) => void }
 export interface ListeyeEklenecek {
   sku: string;
   adlar: { tr: string | null; en: string | null };
+  /** Ürün sayfası adresi, iki dilde; dil değişince liste doğru adrese gider. */
+  adresler?: { tr: string | null; en: string | null };
   foto?: string;
 }
 /** Liste bağlamı: kabuk listedeki adedi, adet değiştirmeyi ve (depo verdiyse) eklemeyi verir. */

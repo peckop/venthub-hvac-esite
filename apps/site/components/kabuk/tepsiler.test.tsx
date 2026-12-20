@@ -147,6 +147,18 @@ describe('kabuk: kıyas tepsisi', () => {
     expect(within(kiyasTepsi()!).getByText(s['ds.kiyas-n'].replace('{n}', '1'))).toBeTruthy()
   })
 
+  it('telefonda tek modelde İngilizce tekil yazılır', () => {
+    telefon()
+    render(
+      <KabukKiyasSaglayici kiyas={{ ogeler: [KIYAS[0]!], cevir: () => {}, temizle: () => {} }}>
+        <SiteShell bant={bantAyariDilden('en')}>
+          <Tuketici />
+        </SiteShell>
+      </KabukKiyasSaglayici>,
+    )
+    expect(within(kiyasTepsi()!).getByText('1 model')).toBeTruthy()
+  })
+
   it('panelAdres verilince o adrese gider (onKiyasla önünde)', () => {
     const assign = vi.fn()
     const onKiyasla = vi.fn()
