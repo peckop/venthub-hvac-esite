@@ -30,11 +30,9 @@ import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bil
  * Webhook TETİKLERİ katalog M3 migration'ına kadar canlıda yoktur: o güne dek olay gelmez, tek tazeleme 24 saatlik emniyet
  * kemeridir (veri önbelleği `ONBELLEK_EMNIYET_SN` ve bu `revalidate` birleşince en kötü bayatlık yaklaşık 48 saat).
  *
- * `dynamicParams` BİLEREK dışa verilmez. Next 16.5.1 yolun etkin değerini TÜM katmanların `!== false` olmasıyla (`every`) hesaplar
- * (node_modules/next/dist/build/static-paths/app.js:716); `[lang]/layout.tsx` zaten `false` verdiğinden bu sayfada `true` ölü bir
- * cümle olurdu, `false` ise env'siz derlemede boş liste dönünce Next derlemeyi düşürür (aynı dosya 679-684: "param is missing from
- * the generated route params"). Sonuç: önceden üretilmeyen adres 404'tür; yeni bir kaydın talep üzerine (ISR) gelmesi için
- * `[lang]/layout.tsx` ve rota çözümünün DB'ye taşınması birlikte değişmelidir (plan §2.8 madde 2).
+ * `dynamicParams` BİLEREK dışa verilmez (ne burada ne `[lang]/layout.tsx`te, URN-248): derlemede üretilmeyen adres ilk
+ * istekte üretilir. Model sayfaları derlemede üretilmez (`statik-parametreler.ts`). Rota tablosunda olmayan adres sayfanın
+ * çözümünde veritabanına gitmeden 404 olur; okuma hatası fırlatılır ve sayfa önbelleğe girmez.
  */
 export const revalidate = 86400
 

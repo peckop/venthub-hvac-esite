@@ -10,7 +10,7 @@ import { sayfaYolu } from './cozum'
  * görünen ad ve bağlantı üretir; sayfa bileşeni yalnız çizer.
  *
  * Bağlantı kuralı: adres DB slug'ından kurulur (`/<dil>/<ürünler bölümü>/<slug>`) ama YALNIZ rota tablosu o adresi aynı
- * dilde ve beklenen türde çözüyorsa verilir. `[lang]/layout.tsx` `dynamicParams=false` olduğu için tabloda olmayan adres 404
+ * dilde ve beklenen türde çözüyorsa verilir. Sayfa çözümü yalnız tablodaki adresi tanıdığı için tabloda olmayan adres 404
  * döner; tabloda olmayan kayda bağlantı vermek kullanıcıyı 404'e götürürdü. Bağlantısız kayıt yine listelenir (adı görünür).
  *
  * Ad kuralı (kural 7): o dilin kolonu, kırpılmış; boşsa kayıt bu dilde LİSTEYE GİRMEZ (başka dilden ödünç alınmaz).

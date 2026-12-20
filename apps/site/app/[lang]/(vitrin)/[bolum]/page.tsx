@@ -44,7 +44,7 @@ function sabitUstVerisi(kimlik: string, lang: Dil, title: string): Metadata {
 
 /**
  * Her dil için o dilin ürünler bölümü, Hakkımızda ve sabit site haritası. Katalog hazır değilse ürünler kökü ve sayıları
- * katalogdan gelen Hakkımızda üretilmez (derleme düşmez, sayfa 404); site haritası yine üretilir (`dynamicParams=false`: burada olmayan adres kalıcı 404'tür).
+ * katalogdan gelen Hakkımızda derlemede üretilmez (derleme düşmez, ilk istekte üretilir); site haritası yine üretilir. Bölüm adı tanınmayan adres `notFound()` ile 404'tür.
  */
 export async function generateStaticParams({ params }: { params: { lang: string } }) {
   if (!dilMi(params.lang)) return []
