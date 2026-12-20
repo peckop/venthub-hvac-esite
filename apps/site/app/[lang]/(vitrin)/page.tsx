@@ -10,6 +10,7 @@ import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { KATALOG_HAZIRLIGI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
 import { MarkaIzgarasi, NasilTeklif, SayfaKabi } from './_bilesen/anasayfa-bolumleri'
+import { kisaYollar } from './_bilesen/kisa-yollar'
 import { MahalSecici } from './_bilesen/mahal-secici'
 import { RehberBolumu } from './_bilesen/rehber-bolumu'
 import { UrunSeridi } from './_bilesen/urun-seridi'
@@ -67,6 +68,7 @@ export default async function AnaSayfa({ params }: { params: Promise<{ lang: str
           kartMetni={kartMetni}
           oklar={oklar}
           yerel={yerel}
+          kisaYollar={kisaYollar(lang, metin.kisaYollar)}
           nasil={<NasilTeklif baslik={metin.nasil} adimlar={metin.adimlar} />}
           markalar={
             <MarkaIzgarasi

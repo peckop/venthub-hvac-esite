@@ -171,3 +171,11 @@ describe('mahalVerisi', () => {
     await expect(calistir('tr', yukleyiciler({ uygulamaBolumleri: async () => { throw new Error('bölüm okunamadı') } }))).rejects.toThrow('bölüm okunamadı')
   })
 })
+
+describe('mahalVerisi özellik satırları (URN-245)', () => {
+  it('mahal şeridinin kartı da serinin kategorisinin sütunlarını taşır', async () => {
+    const aileModelleri = async (id: string) => modeller(id.replace(/^a-/, ''), 3).map((m) => ({ ...m, teknik: { max_delivery_m3h: 100, rated_power_w: 80 } }))
+    const v = await calistir('tr', yukleyiciler({ aileModelleri }))
+    expect(v?.kartlar['B1-1']?.urun.degerler).toEqual([{ k: 'debi', v: '100', birim: 'm³/h' }])
+  })
+})

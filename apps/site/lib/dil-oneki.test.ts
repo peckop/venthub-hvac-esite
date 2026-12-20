@@ -182,7 +182,7 @@ describe('INV-YENI-SITE-DIL-1 · A9 karar tablosu', () => {
     for (const yol of yollar) {
       for (const girdi of girdiler) {
         const karar = dilOnekiKarari({ yol, ...girdi, harita })
-        if (karar.tur === 'gec' || karar.tur === 'gone') continue
+        if (!('hedefYol' in karar)) continue
         expect(dilOnekiKarari({ yol: karar.hedefYol, ...girdi, harita }), `${yol} → ${karar.hedefYol}`).toEqual({ tur: 'gec' })
       }
     }
