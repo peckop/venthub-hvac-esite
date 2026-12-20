@@ -6,6 +6,9 @@ import { ESKI_ADRES_HARITASI, GONE_ADRESLERI, GONE_GOVDESI } from '@/lib/yonlend
 /** A11: yönlendirme ve 410 yanıtları tarayıcı/ara önbellekte kalıcı durmaz (bayat harita ya da GONE satırı düzeltilebilsin). */
 const ONBELLEK_BASLIGI = 'max-age=0, must-revalidate'
 
+/** Hiçbir sayfa şablonuyla eşleşmeyen yol (`[bolum]/[slug]` iki parça karşılar, bu üç). */
+const IC_KAPALI_YOLU = '/tr/_kapali/_kapali/_kapali'
+
 /**
  * Yeni sitenin proxy'si (Next 16 adı; Node çalışma zamanı). Dil öneki, eski adres 308'i ve kalkmış adres 410'u; veritabanı
  * sorgusu YOK (kural 12). Kararın kendisi saf işlevde (`lib/dil-oneki`); burada yalnız yanıt kurulur. Kurallar:
@@ -34,6 +37,13 @@ export function proxy(request: NextRequest) {
     gone: GONE_ADRESLERI,
   })
   if (karar.tur === 'gec') return NextResponse.next()
+  if (karar.tur === 'ic-yazim' || karar.tur === 'ic-kapali') {
+    const icAdres = new URL(request.nextUrl.origin)
+    // Kapalı iç yol hiçbir rotayla eşleşmeyen üç parçaya yazılır: sitenin 404 sayfası, 404 durumuyla.
+    icAdres.pathname = karar.tur === 'ic-yazim' ? karar.icYol : IC_KAPALI_YOLU
+    icAdres.search = request.nextUrl.search
+    return NextResponse.rewrite(icAdres)
+  }
   if (karar.tur === 'gone') {
     // Hedefsiz, kalıcı kalkış: 410 (404'ten güçlü sinyal). `noindex` arama motoruna ikinci savunma; önbellek başlığı 308 ile aynı.
     return new NextResponse(GONE_GOVDESI, {

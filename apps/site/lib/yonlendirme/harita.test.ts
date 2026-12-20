@@ -492,7 +492,8 @@ describe('INV-ADRES-HARITA-1 · gerçek harita', () => {
     for (const [eski, yeni] of HARITA_SATIRLARI) {
       const birinci = dilOnekiKarari({ yol: eski, harita: ESKI_ADRES_HARITASI })
       expect(birinci, eski).toEqual({ tur: 'eski-adres', durum: 308, hedefYol: yeni })
-      expect(dilOnekiKarari({ yol: yeni, harita: ESKI_ADRES_HARITASI }), `${eski} -> ${yeni}`).toEqual({ tur: 'gec' })
+      // Yeni adres yönlendirmesiz çizilir: olduğu gibi ya da iç yazımla (ALT-320); kapalı iç yol hedef olamaz.
+      expect(['gec', 'ic-yazim'], `${eski} -> ${yeni}`).toContain(dilOnekiKarari({ yol: yeni, harita: ESKI_ADRES_HARITASI }).tur)
     }
   })
 

@@ -1,4 +1,5 @@
 import { type Dil, VARSAYILAN_DIL, dilMi } from './dil'
+import { icYazimKarari } from './rota/ic-yazim'
 import { adresKalktiMi, yonlendirmeHedefi } from './yonlendirme'
 
 /**
@@ -97,6 +98,10 @@ export type DilOnekiKarari =
   | { tur: 'gone'; durum: 410 }
   /** Dil önekli yolda sondaki `/` (kök hariç): normalleştirilmiş yola tek sıçrama, kalıcı (sonuç yalnız yola bağlı). */
   | { tur: 'egik-cizgi'; durum: 308; hedefYol: string }
+  /** Dile göre adı farklı sabit sayfa (ALT-320): adres değişmez, `icYol` klasörü çizilir. */
+  | { tur: 'ic-yazim'; icYol: string }
+  /** İç klasör yolu dışarıdan istendi (`/en/hesap`): 404. */
+  | { tur: 'ic-kapali' }
   /** Dil öneksiz: tespit edilen dilin önekiyle tek sıçrama, geçici (hedef istek başlığına bağlı). */
   | { tur: 'dil-oneki'; durum: 307; hedefYol: string; dil: Dil }
 
@@ -111,7 +116,7 @@ export interface DilOnekiGirdisi extends DilSecGirdisi {
 
 /**
  * Karar sırası (A9, değişmez): 1) dilden bağımsız yol geçer, 2) eski adres haritası, 3) kalkmış adres (410), 4) dil öneki
- * varsa geçer (sondaki `/` varsa normalleştirilmiş yola tek 308), 5) dil tespiti + önek enjeksiyonu (hedef normalleştirilmiştir).
+ * varsa sondaki `/` kırpılır (tek 308), sonra iç yeniden yazma (`lib/rota/ic-yazim`) ya da geçiş, 5) dil tespiti + önek enjeksiyonu (hedef normalleştirilmiştir).
  *
  * Bilinmeyen önek (`/de/x`, `/TR/x`) dil öneki SAYILMAZ: cetvel yalnız desteklenen dilleri önek bilir (A10), bu yol
  * dil öneksizdir ve `/<dil>/de/x`'e gider; orada rota düzeyi 404 verir (`[lang]/layout.tsx` `dynamicParams=false`).
@@ -129,7 +134,12 @@ export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
   if (adresKalktiMi(yol, girdi.gone)) return { tur: 'gone', durum: 410 }
 
   // `skipTrailingSlashRedirect` açık (next.config.ts): `/tr/x/` artık 200 ikinci kopya olurdu; tek 308 ile kırpılır.
-  if (dilMi(ilk)) return yol === girdi.yol ? { tur: 'gec' } : { tur: 'egik-cizgi', durum: 308, hedefYol: yol }
+  if (dilMi(ilk)) {
+    if (yol !== girdi.yol) return { tur: 'egik-cizgi', durum: 308, hedefYol: yol }
+    const ic = icYazimKarari(yol)
+    if (ic.tur === 'gec') return { tur: 'gec' }
+    return ic.tur === 'ic' ? { tur: 'ic-yazim', icYol: ic.yol } : { tur: 'ic-kapali' }
+  }
 
   const dil = dilSec(girdi)
   return { tur: 'dil-oneki', durum: 307, hedefYol: yol === '/' ? `/${dil}` : `/${dil}${yol}`, dil }
