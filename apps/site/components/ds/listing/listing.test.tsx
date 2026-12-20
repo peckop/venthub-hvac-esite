@@ -103,6 +103,15 @@ describe('ProductCard', () => {
     expect(screen.getByText('Venthub')).toBeTruthy()
   })
 
+  it('seri adı en çok iki satıra iner, üç noktayla tek satırda kesilmez; satır yeri hep iki satırlıktır', () => {
+    const { container } = render(<ProductCard urun={{ ...URUN, seri: 'Vortice Lineo Quiet Sessiz Kanal Fanları', onSeri: vi.fn() }} metin={METIN} />)
+    const satir = container.querySelector('[data-etiket-satiri]') as HTMLElement
+    expect(satir.style.minHeight).toBe('2.7em')
+    expect(satir.style.whiteSpace).toBe('')
+    const ic = screen.getByText('Vortice Lineo Quiet Sessiz Kanal Fanları')
+    expect(ic.style.getPropertyValue('-webkit-line-clamp')).toBe('2')
+  })
+
   it('satış kipinde fiyat ve KDV etiketi, fiyatsız üründe fiyat yok; sepete ekle sepet eylemi verir', () => {
     const ekle = vi.fn()
     const { container, rerender } = render(<ProductCard urun={URUN} kip="satis" onEkle={ekle} metin={METIN} />)
