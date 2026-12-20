@@ -195,6 +195,13 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     expect(bolumler().map((b) => b.querySelector('[data-serit]')?.id).filter(Boolean)).toEqual(['as-g-ticari-fan', 'as-g-konut', 'as-g-igk'])
   })
 
+  it('şerit başlığı sütun kabına sarılmaz: flex-basis yüksekliğe dönüşüp başlık üstünde boşluk açardı (canlıda 1366 px)', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    const basliklar = [...document.querySelectorAll('[data-serit]')].map((s) => s.closest('section')?.querySelector('h2'))
+    expect(basliklar).toHaveLength(3)
+    for (const h of basliklar) expect(h?.closest('.flex-col')).toBe(h?.closest('section'))
+  })
+
   it('"Nasıl teklif alınır": üç adım, teklif kipi metinleri', async () => {
     render(await AnaSayfa(ozellik('tr')))
     const adim = bolumler()[0]
