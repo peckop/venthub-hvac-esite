@@ -134,15 +134,15 @@ describe('ürünler kökü: üst veri ve önceden üretim', () => {
     expect(await generateMetadata(ozellik('tr', 'markalar'))).toEqual({})
   })
 
-  it('katalog hazırsa her dil için yalnız kendi bölüm adı; ortam yoksa boş liste', async () => {
+  it('katalog hazırsa her dil için kendi bölüm adı ve site haritası; ortam yoksa yalnız site haritası', async () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://ornek.supabase.co')
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-anahtar-ornek')
-    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual([{ bolum: 'urunler' }])
-    expect(await generateStaticParams({ params: { lang: 'en' } })).toEqual([{ bolum: 'products' }])
+    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual([{ bolum: 'urunler' }, { bolum: 'site-haritasi' }])
+    expect(await generateStaticParams({ params: { lang: 'en' } })).toEqual([{ bolum: 'products' }, { bolum: 'site-haritasi' }])
     expect(await generateStaticParams({ params: { lang: 'de' } })).toEqual([])
     vi.unstubAllEnvs()
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')
-    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual([])
+    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual([{ bolum: 'site-haritasi' }])
   })
 
   it('revalidate yedeği 86400 sn', () => {
