@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { derlemeYenidenDeneyenFetch } from './yeniden-dene'
 import type { Database } from '@db/database.types'
 import { ortamiOku } from './ortam'
 
@@ -27,5 +28,6 @@ export function supabaseOkumaIstemcisi(): SupabaseClient<Database> {
       autoRefreshToken: false,
       detectSessionInUrl: false,
     },
+    global: { fetch: derlemeYenidenDeneyenFetch() },
   })
 }

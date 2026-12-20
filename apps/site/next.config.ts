@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { icYazimKurallari } from './lib/rota/ic-yazim'
 
 /**
  * Yeni site Next yapılandırması (ALT-261, Dalga 0). Plan: docs/plans/yeni-site-ortak-temel-2026-12-10.md §2.2, §2.12.
@@ -12,10 +13,17 @@ const yapilandirma: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   reactCompiler: true,
+  // ALT-332: derleme sayfaları veritabanından okuyarak üretir; işçi başına aynı anda 8 (varsayılan) sayfa küçük
+  // veritabanının bağlantılarını doldurup sorguları zaman aşımına düşürüyordu.
+  experimental: { staticGenerationMaxConcurrency: 2 },
   // Sondaki "/" yönlendirmesini Next değil `proxy.ts` verir: Next'inki proxy'den ÖNCE koşar ve dilsiz yolda ikinci
   // sıçrama doğurur (`/contact/` → 308 `/contact` → 307 `/tr/contact`). Proxy tek sıçramayla normalleştirir (A9,
   // lib/dil-oneki.ts); bayrak kapanırsa INV-YENI-SITE-DIL-1 kırmızı verir.
   skipTrailingSlashRedirect: true,
+  // ALT-320: dile göre adı farklı sabit sayfa (`/en/account`) içeride TR adlı klasöre yazılır; kaynak rota tablosu.
+  async rewrites() {
+    return { beforeFiles: icYazimKurallari(), afterFiles: [], fallback: [] }
+  },
   async headers() {
     if (canli) return []
     return [{ source: '/:yol*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }]

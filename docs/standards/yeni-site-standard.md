@@ -1,4 +1,4 @@
-# Yeni Site Standardı (`apps/site`) — v1.3
+# Yeni Site Standardı (`apps/site`) — v1.5
 
 > **Ne yönetir:** Yeni sitenin (vitrin + panel/ERP, `apps/site`) KALICI kuralları: kapsam ve dosya sahipliği, mimari (iki kabuk, rota
 > modülü, dil öneki, eski adres 308 haritası, yetki, tazeleme ucu, sözlük), dağıtım ve önizleme, dalga kapısı, dalga başlama şartları,
@@ -230,6 +230,14 @@ sınırlanır; imzalı webhook (Y12) ve panel (kapı, Y10) için değildir. Kap�
   Doğrulama tarifi (yayındaki adreste, kendi bağlantımızdan; yalnız GET): (a) `X-Real-Ip` değerini her istekte değiştirerek `azami + 1` istek at: başlık üstüne yazılıyorsa son istek 429 alır, hepsi 200 dönerse başlık istemciden geliyor demektir (Traefik ayarı gerekir);
   (b) başlıksız isteklerde başlığın gelip gelmediğini ayrı bir ağdan ölç: bir ağ kovayı doldurduktan sonra ikinci ağın ilk isteği de 429 alıyorsa yayında başlık hiç gelmiyor, herkes tek kovadadır.
 
+**Y26 — Dile göre adı farklı sabit sayfa: tek klasör, iç yazım (ALT-320, ALT-291).** Sabit sayfanın klasörü TR adıyla durur
+(`app/[lang]/(vitrin)/hesap`, `…/arama`). Başka dilde adı farklıysa adres dışarıda o dilin adıyla kalır (`/en/account`,
+`/en/search`), `next.config.ts` `rewrites()` içeride klasöre yazar (proxy'de yazım YOK: sunucunun bağlandığı adresle
+proxy'nin adresi farklı olunca istek dışarı sayılıp ikinci kez proxy'ye girer); `proxy.ts` iç yolu (`/en/hesap`, `/en/arama`)
+404'ler (A9: tek adres). Eşleme
+rota tablosunun `sabit` kayıtlarından türer (`lib/rota/ic-yazim.ts`); yeni sabit sayfa için elle satır EKLENMEZ, klasör TR
+adıyla açılır. Kapı: INV-YENI-SITE-ICYAZIM-1 (birim) ve -2 (derlenmiş ve yayındaki site).
+
 ---
 
 ## 3. Dağıtım ve önizleme
@@ -400,6 +408,7 @@ tazelenmez (vitrin henüz katalog okumuyor). (5) Hiçbir kapı sabotajsız doğr
 
 ## Değişiklik kaydı
 
+- **v1.5 (2026-12-20, ALT-320):** Y26 eklendi (dile göre adı farklı sabit sayfa: tek klasör, `rewrites()` iç yazımı, iç yol 404).
 - **v1.4 (2026-12-20, ALT-328):** Y14 sözlük prototipten tazelendi (10020 → 11090 yaprak); K12 sınıflı oldu: kayıtlı 10 vitrin anahtarında vitrin değeri kazanır, gerisinde panel kalır. Yalnız bu parça doğrulandı.
 - **v1.3 (2026-12-17, ALT-329):** Y25 anonim uçlarda oran sınırı eklendi (`x-real-ip` tek kaynak, IPv6 /64, tavan uç başına, sınırdaki girdi atılmaz, süresi dolmuş önce tahliye ve 2·azami−1 payı, saat depo kurulurken, uç sayısı ve uç adı tavanı, `uc` sabit literal ve kiracı kuralı, bilinen sınırlar, Traefik başlığı için doğrulama tarifi); §8 ve §9'a satırlar. Yalnız bu parça doğrulandı; "Son doğrulama" satırı değişmedi.
 - **v1.2 (2026-12-16, ALT-317):** Y24 canlı tarayıcı testi eklendi (iş akışı `yeni-site-canli`, Done kanıtı, sürüm beklemesi, iki kip, ilk koşuların kırmızı beklentisi); Y18'e `surum` alanı; Y1, §8 ve §9'a satırlar. Yalnız bu parçalar doğrulandı; "Son doğrulama" satırı değişmedi.
