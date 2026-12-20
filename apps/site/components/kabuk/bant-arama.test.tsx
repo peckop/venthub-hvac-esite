@@ -16,7 +16,8 @@ afterEach(() => {
 })
 
 const TEMEL = bantAyariDilden('tr')
-const ARAMALI: BantAyari = { ...TEMEL, adresler: { ...TEMEL.adresler, arama: '/tr/arama' } }
+const ARAMASIZ: BantAyari = { ...TEMEL, adresler: { ...TEMEL.adresler, arama: undefined } }
+const ARAMALI: BantAyari ={ ...TEMEL, adresler: { ...TEMEL.adresler, arama: '/tr/arama' } }
 const GRUPLAR: BantAyari['urunGruplari'] = [
   { id: 'ornek-grup', ad: 'Örnek grup', model: 3, href: '/tr/urunler/ornek-grup', turler: [{ id: 'ornek-tur', ad: 'Örnek tür', model: 3, href: '/tr/urunler/ornek-grup/ornek-tur' }] },
 ]
@@ -29,7 +30,7 @@ const basliklar = () => screen.getAllByRole('banner') as [HTMLElement, HTMLEleme
 
 describe('başlık araması', () => {
   it('arama adresi yoksa ne kutu ne düğme çizilir (ölü denetim yok)', () => {
-    render(kabuk(TEMEL))
+    render(kabuk(ARAMASIZ))
     expect(screen.queryByRole('searchbox')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Ara' })).toBeNull()
   })
@@ -59,11 +60,21 @@ describe('başlık araması', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
-  it('telefonda düğme arama sayfasına gider (sonuçsuz boş pencere açmaz)', () => {
+  it('telefonda düğme tam ekran pencere açar: grup çipleri, "sonuç yok" yok, Enter arama sayfasına, geri kapatır', () => {
     const git = vi.fn()
-    render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" mobil git={git} />)
+    render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" mobil gruplar={GRUPLAR} git={git} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ara' }))
-    expect(git).toHaveBeenCalledWith('/tr/arama')
+    const pencere = screen.getByRole('dialog', { name: 'Ara' })
+    fireEvent.click(within(pencere).getByText('Örnek grup'))
+    expect(git).toHaveBeenCalledWith('/tr/urunler/ornek-grup')
+    fireEvent.click(screen.getByRole('button', { name: 'Ara' }))
+    const kutu = screen.getByRole('searchbox')
+    fireEvent.change(kutu, { target: { value: '125 kanal' } })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(screen.getByRole('dialog').textContent).not.toContain(TEMEL.metin['ds.arama-ornek-1'])
+    fireEvent.keyDown(kutu, { key: 'Enter' })
+    expect(git).toHaveBeenLastCalledWith('/tr/arama?q=125%20kanal')
+    fireEvent.click(screen.getByRole('button', { name: TEMEL.metin['t.geri-2'] }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -106,7 +117,7 @@ describe('"Ürünler" açılır menüsü', () => {
   })
 
   it('arama adresi yoksa "Model koduyla ara" kısa yolu çizilmez', () => {
-    render(kabuk({ ...TEMEL, urunGruplari: GRUPLAR }))
+    render(kabuk({ ...ARAMASIZ, urunGruplari: GRUPLAR }))
     fireEvent.click(screen.getByRole('button', { name: 'Ürünler' }))
     expect(screen.queryByRole('link', { name: /Model koduyla ara/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Uygun ürünü bul/ })).toBeTruthy()

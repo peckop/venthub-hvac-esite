@@ -115,6 +115,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const urunlerAdresi = bantAdresi(bant, 'urunler')
   const gruplar = bant.urunGruplari ?? []
   const aramaAdresi = bantAdresi(bant, 'arama')
+  // Prototipte geniş arama kutusu telefonda yalnız ana sayfadadır.
+  const genisArama = !!aramaAdresi && sayfaYolu === bantAdresi(bant, 'anasayfa')
 
   // Bağlantıya basınca tabaka bir sonraki turda kapanır: aynı olayda sökülen bağlantıya tarayıcı gitmez.
   const agac = urunlerAdresi
@@ -163,8 +165,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
       {duyuru ? <div className="md:hidden">{duyuruSeridi(true)}</div> : null}
       {duyuru ? <div className="hidden md:block">{duyuruSeridi(false)}</div> : null}
       {/* Telefon: 48px tek kat. */}
-      <ShellBand {...ortak} mobil geri={geri} className="md:hidden">
-        {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} mobil /> : null}
+      <ShellBand {...ortak} mobil geri={geri} genisOrta={genisArama} className="md:hidden">
+        {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} gruplar={gruplar} mobil genisKutu={genisArama} /> : null}
       </ShellBand>
       {/* Masaüstü: iki kat. */}
       <ShellBand
@@ -172,7 +174,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
         className="hidden md:block"
         ikiKat
         // Arama adresi yoksa kutu çizilmez (ölü denetim olmasın).
-        arama={aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} /> : false}
+        arama={aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} gruplar={gruplar} /> : false}
         // Grup verisi yokken MegaMenu "Ürünler" düz bağlantısı çizer; adres de yoksa ikinci kat hiç çizilmez.
         urunMenu={
           gruplar.length > 0 || urunlerAdresi

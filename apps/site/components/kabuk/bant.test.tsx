@@ -201,7 +201,7 @@ describe('bant: telefon', () => {
     expect(document.activeElement).toBe(bolge)
   })
 
-  it('başlıkta açık zemin logosu, alt bilgide koyu zemin logosu ana sayfaya bağlanır; arama kutusu çizilmez', async () => {
+  it('başlıkta açık zemin logosu, alt bilgide koyu zemin logosu ana sayfaya bağlanır; arama masaüstünde kutudur', async () => {
     const { logoAcik, logoKoyu } = bantAyariDilden('en')
     expect(logoAcik).toBeTruthy()
     expect(logoKoyu).toBeTruthy()
@@ -217,7 +217,8 @@ describe('bant: telefon', () => {
       expect(logo.style.height).toBe(mobil ? '24px' : '32px')
       expect(logo.style.width).toBe('auto')
       expect(document.querySelector(`footer img[src="${logoKoyu}"]`)).toBeTruthy()
-      expect(baslik.querySelector('input')).toBeNull()
+      // Arama kutusu: telefonda düğme (ana sayfa dışı), masaüstünde kutu.
+      expect(!!baslik.querySelector('input')).toBe(!mobil)
       cleanup()
     }
   })
