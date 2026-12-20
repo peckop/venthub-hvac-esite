@@ -37,6 +37,8 @@ export interface MahalSeciciMetni {
   baslik: string
   /** Genel kapak alt yazısı; sayılar yoksa `undefined` (çizilmez). */
   alt: string | undefined
+  /** Genel kapak ürün fotoğrafı (prototip sahne verisinin ilk görseli). */
+  gorsel?: string
 }
 
 export interface MahalSeciciProps {
@@ -107,7 +109,7 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, genel, nasil
 
   const baslik = icerik === undefined ? metin.baslik : icerik.baslik
   const alt = icerik === undefined ? metin.alt : icerik.alt === '' ? undefined : icerik.alt
-  const gorsel = icerik?.gorsel
+  const gorsel = icerik === undefined ? metin.gorsel : icerik.gorsel
 
   const kapak = (
     <div data-as="kim" className="min-w-0">

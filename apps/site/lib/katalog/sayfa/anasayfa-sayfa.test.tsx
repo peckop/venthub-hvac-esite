@@ -195,6 +195,11 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     expect(bolumler().map((b) => b.querySelector('[data-serit]')?.id).filter(Boolean)).toEqual(['as-g-ticari-fan', 'as-g-konut', 'as-g-igk'])
   })
 
+  it('Genel kapağın ürün fotoğrafı vardır (prototipte sahnenin ilk görseli; yoksa kapağın sağı boş kalıyordu)', async () => {
+    render(await AnaSayfa(ozellik('tr')))
+    expect(document.querySelector('[data-as="kim"] img')?.getAttribute('src')).toMatch(/kapak-genel/)
+  })
+
   it('şerit başlığı sütun kabına sarılmaz: flex-basis yüksekliğe dönüşüp başlık üstünde boşluk açardı (canlıda 1366 px)', async () => {
     render(await AnaSayfa(ozellik('tr')))
     const basliklar = [...document.querySelectorAll('[data-serit]')].map((s) => s.closest('section')?.querySelector('h2'))
