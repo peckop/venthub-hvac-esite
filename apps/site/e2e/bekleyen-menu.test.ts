@@ -295,7 +295,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 4: ön ek / startsWith kullanılmıyor (me
 
   it('SABOTAJ: ön ek tuzağı karar işlevinde kırmızı; ön ekli bir uygulama aynı girdiyi YANLIŞLIKLA bilinen sayardı', () => {
     const onEkliBilinenMi = (yol: string) => Object.keys(BEKLEYEN_MENU).some((anahtar) => yol.startsWith(anahtar))
-    const tuzaklar = ['/tr/markalar/vortice', '/tr/markalar/', '/tr/yasal/kvkk/ek', '/en/account/orders']
+    const tuzaklar = ['/tr/markalar/vortice', '/tr/markalar/', '/tr/belgeler/ek', '/en/applications/orders']
     const dosya = dosyaYap(SIMDI)
     for (const yol of tuzaklar) {
       expect(onEkliBilinenMi(yol), `ön ekli uygulama ${yol} adresini bilinen sayar (kusur gizlenirdi)`).toBe(true)
@@ -311,16 +311,16 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
   const dosya = dosyaYap(SIMDI)
 
   it('listede + kart AÇIK + 404 → bilinen: kırmızı yok, kayıt düşer (kart numarası ve sütun açıklamada)', () => {
-    const karar = menuKararlari([sonuc404('/tr/markalar'), sonuc404('/en/account')], dosya, SIMDI)
+    const karar = menuKararlari([sonuc404('/tr/markalar'), sonuc404('/en/applications')], dosya, SIMDI)
     expect(karar.kirmizi).toEqual([])
     expect(karar.bilinen.map((b) => [b.urn, b.durum])).toEqual([
       ['URN-202', 404],
-      ['URN-237', 404],
+      ['URN-233', 404],
     ])
     expect(karar.bilinen[0]!.aciklama).toContain('URN-202 açık (Backlog)')
   })
 
-  it('listedeki HER adres kartı açıkken bilinen sayılır (27 adres, 10 kart): liste ile karar tablosu aynı kümeyi kullanır', () => {
+  it('listedeki HER adres kartı açıkken bilinen sayılır (14 adres, 7 kart): liste ile karar tablosu aynı kümeyi kullanır', () => {
     const sonuclar = Object.keys(BEKLEYEN_MENU).map(sonuc404)
     const karar = menuKararlari(sonuclar, dosya, SIMDI)
     expect(karar.kirmizi).toEqual([])

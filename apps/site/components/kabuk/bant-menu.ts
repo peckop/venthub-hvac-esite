@@ -137,7 +137,14 @@ const DS_ANAHTARLARI = [
   'ds.tara', 'ds.tara-bul', 'ds.tara-elle', 'ds.tara-foto', 'ds.tara-foto-yok', 'ds.tara-not', 'ds.tara-yok',
   'ds.kisa-kodla-ara', 'ds.mega-kod-alt', 'ds.kisa-uygun-urun', 'ds.mega-hesap-alt', 'ds.kisa-alanlar', 'ds.mega-alan-alt',
   'f.aciklamaS', 'f.aciklamaT', 'f.iletisim', 'ss.basa-don',
-  'js.ÜRÜN GRUPLARI','js.MENÜ', 'js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
+  // Dolu "Teklif listeniz" paneli (ds/shell `QuotePanel` ve içindeki `Panel`, `QuantityStepper`, `TextField`, `bicim`).
+  'ds.kdv-n', 'ds.liste-ara-toplam', 'ds.liste-baglanti-kopyalandi', 'ds.liste-bosalt', 'ds.liste-bosalt-soru', 'ds.liste-bosaltildi', 'ds.liste-fiyatsiz-not', 'ds.liste-hepsi-saklandi', 'ds.liste-kaldirildi', 'ds.liste-listeye-al', 'ds.liste-paylas', 'ds.liste-sakla-bosalt', 'ds.liste-saklanandan-sil', 'ds.liste-saklananlar', 'ds.liste-saklandi', 'ds.liste-sepete-al', 'ds.liste-sonraya-sakla', 'ds.liste-tumunu-kaldir', 'ds.n-urun-n-adet',
+  'ds.birlikte', 'ds.proje-adi', 'ds.proje-ekle', 'ds.proje-genel', 'ds.proje-not-yer', 'ds.proje-yeni', 'ds.talep-durum-alindi', 'ds.talep-durum-gonderildi', 'ds.talep-durum-hazirlaniyor', 'ds.talep-ihtiyac', 'ds.talep-ozet', 'ds.talep-son', 'ds.talep-tekrar', 'ds.talep-tekrarlandi',
+  'ds.teklif-adet-et', 'ds.teklif-alindi-1-ne', 'ds.teklif-alindi-eposta', 'ds.teklif-ek-bilgiler', 'ds.teklif-eposta-hata', 'ds.teklif-geri', 'ds.teklif-geri-al', 'ds.teklif-istege-bagli', 'ds.teklif-sehir',
+  'pf.kdv-dahil', 'pnl.kirli', 'pnl.kirli-kal', 'pnl.kirli-kapat', 'qp.adim-alindi', 'qp.adim-bilgi', 'qp.adim-liste', 'qp.adimlar', 'qp.bilgi-not', 'qp.birlikte-alt', 'qp.kvkk', 'qr.listeye-ekle', 'tf.eksik-liste', 'tf.gonder',
+  't.adedi-artir', 't.adedi-azalt', 't.listeden-cikar', 't.not', 't.sepete-ekle', 't.sepetten-cikar', 't.siparisi-tamamla', 't.talebi-tamamla', 't.vazgec',
+  'tx.e_adSoyadN', 'tx.e_alindi', 'tx.e_epostaKN', 'tx.e_kvkkLink', 'tx.e_kvkkSon', 'tx.e_talepNoUN', 'tx.e_telefonN',
+  'js.ÜRÜN GRUPLARI','js.MENÜ','js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
 ] as const
 
 /** Bandın ihtiyaç duyduğu TÜM sözlük anahtarları (tekrarsız, sıralı). Sunucu bu listeyle `bant.metin` üretir. */

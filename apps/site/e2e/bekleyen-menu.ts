@@ -38,31 +38,15 @@ export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {
   // Hesapla
   '/tr/hesapla': 'URN-206',
   '/en/calculate': 'URN-206',
-  // Metin sayfaları: hakkımızda ve yasal metinler
-  '/tr/hakkimizda': 'URN-208',
-  '/en/about': 'URN-208',
-  '/tr/yasal/kvkk': 'URN-208',
-  '/en/legal/privacy-notice': 'URN-208',
-  '/tr/yasal/gizlilik': 'URN-208',
-  '/en/legal/privacy-policy': 'URN-208',
-  '/tr/yasal/cerez': 'URN-208',
-  '/en/legal/cookies': 'URN-208',
-  '/tr/yasal/kullanim-kosullari': 'URN-208',
-  '/en/legal/terms-of-use': 'URN-208',
   // Uygulama Alanları liste sayfası
   '/tr/uygulama-alanlari': 'URN-233',
   '/en/applications': 'URN-233',
-  // Hesap sayfası: yalnız EN adresi açılmıyor (TR /tr/hesap açılıyor)
-  '/en/account': 'URN-237',
   // İletişim
   '/tr/iletisim': 'URN-240',
   '/en/contact': 'URN-240',
   // Destek (SSS bu sayfanın #sss bölümüdür; parça adresten atılır)
   '/tr/destek': 'URN-241',
   '/en/support': 'URN-241',
-  // Site haritası
-  '/tr/site-haritasi': 'URN-242',
-  '/en/sitemap': 'URN-242',
 }
 
 const BEKLEYEN_HARITA: ReadonlyMap<string, string> = new Map(Object.entries(BEKLEYEN_MENU))

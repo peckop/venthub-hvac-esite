@@ -1,0 +1,44 @@
+'use client'
+
+import { createContext, type ReactNode } from 'react'
+import { ListeBaglam, type ListeDeger, type ListeyeEklenecek } from '../ds/shell/KiyasBaglam'
+import type { QuotePanelProps, QuotePanelUrun } from '../ds/shell/QuotePanel'
+
+export type { ListeyeEklenecek, QuotePanelUrun }
+
+/**
+ * Teklif listesinin kabuğa bağlanma noktası. Depoyu çağıran tutar (kabuk durum tutmaz): sunucu çiziminde ve ilk
+ * istemci çiziminde boş `urunler` verilmeli, depo tarayıcıda okununca dolu verilir (hidrasyon uyuşmazlığı olmaz).
+ * Dolu panelde düğmesi çizilen her işlem için karşılığı verilmeli; `onGonder` yoksa "Talebi tamamla" çizilmez.
+ */
+export interface KabukListesi {
+  urunler: QuotePanelUrun[]
+  ekle: (urun: ListeyeEklenecek) => void
+  onAdet: NonNullable<QuotePanelProps['onAdet']>
+  onSil: NonNullable<QuotePanelProps['onSil']>
+  onGeriKoy: NonNullable<QuotePanelProps['onGeriKoy']>
+  onTemizle: NonNullable<QuotePanelProps['onTemizle']>
+  /** Paneldeki ürün adı ve fotoğrafı düğmedir: ürüne buradan gidilir. */
+  onAc: NonNullable<QuotePanelProps['onAc']>
+  onGonder?: QuotePanelProps['onGonder']
+  iller: NonNullable<QuotePanelProps['iller']>
+  onKvkk?: QuotePanelProps['onKvkk']
+  bilgi?: QuotePanelProps['bilgi']
+}
+
+/** Kabuğun başlığı ve paneli okur; sağlayıcı yoksa `null` (boş liste davranışı). */
+export const KabukListeBaglam = createContext<KabukListesi | null>(null)
+
+export function KabukListesiSaglayici({ liste, children }: { liste: KabukListesi; children: ReactNode }) {
+  const deger: ListeDeger = {
+    adet: (sku) => liste.urunler.find((u) => u.sku === sku)?.adet ?? 0,
+    onAdet: liste.onAdet,
+    onSil: liste.onSil,
+    ekle: liste.ekle,
+  }
+  return (
+    <KabukListeBaglam.Provider value={liste}>
+      <ListeBaglam.Provider value={deger}>{children}</ListeBaglam.Provider>
+    </KabukListeBaglam.Provider>
+  )
+}
