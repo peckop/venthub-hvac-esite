@@ -33,6 +33,7 @@ const sahte = vi.hoisted(() => ({
   markaListesiYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   fotografliModellerYukle: vi.fn(),
+  seriGorselYollariYukle: vi.fn(),
   push: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
@@ -135,6 +136,7 @@ function varsayilanYukleyiciler() {
   sahte.uygulamaAlanlariYukle.mockResolvedValue([])
   sahte.aileUygulamaEtiketleriYukle.mockResolvedValue([])
   sahte.yayindakiSerilerYukle.mockResolvedValue([])
+  sahte.seriGorselYollariYukle.mockResolvedValue([])
   // Bilgi Merkezi (D4) bu fikstürde boş: bölüm sırası testleri rehbersizdir; rehberli durum dosyanın sonunda.
   sahte.rehberListesiYukle.mockResolvedValue([])
   sahte.rehberAileBaglariYukle.mockResolvedValue([])

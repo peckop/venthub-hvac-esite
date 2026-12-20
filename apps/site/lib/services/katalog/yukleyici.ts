@@ -14,6 +14,7 @@ import {
   aileUygulamaEtiketleri,
   bolumKalemleri,
   fotografliModeller,
+  seriGorselYollari,
   kategoriAgaci,
   kategoriGetir,
   kategoriModelSayilari,
@@ -299,6 +300,21 @@ export const fotografliModellerYukle = cache(async () =>
     girdiler: [],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
     oku: () => fotografliModeller(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/**
+ * Seri türündeki galeri satırlarının model kimliği ve yolu (URN-245, ana sayfa şerit seçimi: SKU adlı seri fotoğrafı modelin fotoğrafı sayılır).
+ * `fotografliModellerYukle` ile aynı tarama ve aynı etiket: galeri olayı `liste(urun)` etiketini çeker.
+ */
+export const seriGorselYollariYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'seri-gorsel-yollari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
+    oku: () => seriGorselYollari(vitrinOkumaIstemcisi()),
   }),
 )
 

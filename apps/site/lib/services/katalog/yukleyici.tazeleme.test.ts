@@ -295,6 +295,14 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // URN-245: SKU adlı seri fotoğrafı şerit seçiminde modelin fotoğrafı sayılır; aynı galeri olayı bunu da tazeler.
+    ad: 'seriGorselYollariYukle',
+    cagir: () => yukleyici.seriGorselYollariYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'urun')]),
+    olaylar: [{ tablo: 'katalog_model_gorsel', kayit: GORSEL }],
+    diller: DILLER,
+  },
+  {
     ad: 'ozellikSozlugunuYukle',
     cagir: () => yukleyici.ozellikSozlugunuYukle(),
     etiketler: ikiDil((d) => [etiket.ozellik(K, d)]),

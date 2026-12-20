@@ -123,7 +123,7 @@ const kalici = sahteNextOnbellegi()
 afterAll(() => kalici.sok())
 
 /**
- * Bellekli (React.cache) 31 katalog yükleyicisi (URN-212 D4: rehberListesiYukle ve rehberAileBaglariYukle;URN-212 D3: mahalListesiYukle, mahalParcalariYukle, uygulamaBolumleriYukle, bolumKalemleriYukle, aileUygulamaEtiketleriYukle ve yayindakiSerilerYukle; URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
+ * Bellekli (React.cache) 32 katalog yükleyicisi (URN-212 D4: rehberListesiYukle ve rehberAileBaglariYukle;URN-212 D3: mahalListesiYukle, mahalParcalariYukle, uygulamaBolumleriYukle, bolumKalemleriYukle, aileUygulamaEtiketleriYukle ve yayindakiSerilerYukle; URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
  * kategoriSssYukle ve vitrinAyariYukle; URN-197: yasalMetniYukle ve yasalMetinleriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
  * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
  * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
@@ -144,6 +144,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['modelAdresiyleYukle', () => yukleyici.modelAdresiyleYukle('m1-tr-p-vrt-1', 'tr')],
   ['modelGorselleriYukle', () => yukleyici.modelGorselleriYukle('mo-1')],
   ['fotografliModellerYukle', () => yukleyici.fotografliModellerYukle()],
+  ['seriGorselYollariYukle', () => yukleyici.seriGorselYollariYukle()],
   ['ozellikSozlugunuYukle', () => yukleyici.ozellikSozlugunuYukle()],
   ['uygulamaAlanlariYukle', () => yukleyici.uygulamaAlanlariYukle()],
   ['aileUygulamaAlanlariYukle', () => yukleyici.aileUygulamaAlanlariYukle('a-l')],
@@ -438,6 +439,7 @@ describe('fiyat yükleyicileri (D4)', () => {
       yukleyici.modelYukle('VRT-1'),
       yukleyici.modelGorselleriYukle('mo-1'),
       yukleyici.fotografliModellerYukle(),
+      yukleyici.seriGorselYollariYukle(),
       yukleyici.ozellikSozlugunuYukle(),
       yukleyici.uygulamaAlanlariYukle(),
       yukleyici.aileUygulamaAlanlariYukle('a-l'),
@@ -452,7 +454,7 @@ describe('fiyat yükleyicileri (D4)', () => {
       yukleyici.rehberListesiYukle(),
       yukleyici.rehberAileBaglariYukle(),
     ])
-    expect(okumaIstemcisi).toHaveBeenCalledTimes(26)
+    expect(okumaIstemcisi).toHaveBeenCalledTimes(27)
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
   })
 

@@ -25,7 +25,7 @@ const aile = (o: SatirVerisi): SatirVerisi => ({
   slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 0, ...ORTAK, ...o,
 })
 
-const IC_KOLONLAR = ['tenant_id', 'durum', 'kaynak', 'kosul_kaynak', 'created_at', 'updated_at', 'adres_tr', 'adres_en', 'hikaye_gorsel', 'ana_sayfa', 'kosul_tr', 'kosul_en']
+const IC_KOLONLAR = ['tenant_id', 'durum', 'kaynak', 'kosul_kaynak', 'created_at', 'updated_at', 'adres_tr', 'adres_en', 'hikaye_gorsel', 'kosul_tr', 'kosul_en']
 
 describe('mahalListesi', () => {
   it('yayındaki mahalleri kod sırasıyla verir; taslak girmez; iç kolon, adres ve hikâye görseli taşınmaz', async () => {
@@ -76,7 +76,7 @@ describe('mahalParcalari', () => {
 })
 
 describe('uygulamaBolumleri', () => {
-  it('yayındaki bölümleri kural alanlarıyla verir; taslak girmez; `ana_sayfa` ve iç kolon taşınmaz', async () => {
+  it('yayındaki bölümleri kural alanları ve `ana_sayfa` işaretiyle verir; taslak girmez; iç kolon taşınmaz', async () => {
     const { istemci } = sahteVeritabani({
       tablolar: {
         uygulama_bolumu: [

@@ -16,6 +16,7 @@ import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikle
  *    seride fotoğraflı model önce; her seriden sırayla bir model, sonra ikinci tur. Fotoğrafsız seri ve model atılmaz, boş alanla girer.
  *  - Elenenler: yedek parça, aksesuar, kasa serileri ve modelleri (satır 175 düzenli ifadeleri) ve kök grup kimliği `ak` ile başlayan
  *    kökün serileri (`!/^ak/.test(R.aile[f].k)`: `.k` serinin KÖK GRUBUdur, katalog.js:96 `A.k = d2g[A.d]`; seri kodu değil).
+ *  - Banttaki (öne çıkan serilerin ilk modeli) modeller hiçbir şeride girmez (`kul` tohumu; `anasayfa-bant.ts`).
  * Fiyat YOKTUR: model kartı fiyat yüzeyi değildir (`FIYAT_YUZEYLERI['model-karti']` = false); kart, bu modülün ürettiği veride
  * fiyat, teklif notu ve ana değer alanı taşımaz. Üç özellik satırı (`degerler`, URN-245) `kart-ozellikleri.ts`ten gelir.
  *
@@ -94,8 +95,10 @@ export interface SecilenUrun {
   model: KatalogModelOzet
 }
 
-const modelUygunMu = (model: KatalogModelOzet, dil: Dil): boolean =>
-  dilAdi(model.ad_tr, model.ad_en, dil) !== null && !MODEL_ELENEN.test(`${model.ad_tr} ${model.ad_en ?? ''}`)
+/** Prototip satır 175: yedek parça, aksesuar ve kasa adlı modeller; prototip YALNIZ Türkçe ada bakar (`R.urun[x].a`). */
+export const modelElenirMi = (model: KatalogModelOzet): boolean => MODEL_ELENEN.test(model.ad_tr)
+
+const modelUygunMu = (model: KatalogModelOzet, dil: Dil): boolean => dilAdi(model.ad_tr, model.ad_en, dil) !== null && !modelElenirMi(model)
 
 /**
  * `enAz`: şeridin en az kart sayısı (ana sayfa ürün şeridi 3, mahal şeridi 2: prototip `L.length < 3` ve `L.length >= 2`). `kullanilan`: aynı sayfada başka şeritte

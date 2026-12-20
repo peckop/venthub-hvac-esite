@@ -25,6 +25,7 @@ describe('katalog servis girişi', () => {
         'markaGetir',
         'markaListesi',
         'fotografliModeller',
+        'seriGorselYollari',
         'modelAdresiylaGetir',
         'modelGetir',
         'modelGorselleri',

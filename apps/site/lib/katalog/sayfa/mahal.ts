@@ -9,7 +9,7 @@ import type {
   KatalogUygulamaAlani,
   KatalogUygulamaBolumu,
 } from '@/lib/services/katalog/tipler'
-import { seriElenirMi, seritUrunleri, type SeriAdayi, type SecilenUrun } from './anasayfa'
+import { modelElenirMi, seriElenirMi, seritUrunleri, type SeriAdayi, type SecilenUrun } from './anasayfa'
 import { dilAdi } from './icerik'
 
 /**
@@ -26,9 +26,9 @@ import { dilAdi } from './icerik'
  *  - Şerit (AnaSayfa.dc.html:175 `seritSec`, `seritUrunleri`): fotoğraflı seri/model önce, her seriden sırayla bir model, en çok 10 kart; en az 2 kart
  *    (`L.length >= 2`). Aynı model bir mahalin iki şeridinde tekrarlanmaz (`kul`). Bu yüzden aynı bölüm farklı mahalde farklı kart sırası gösterebilir.
  *  - Sıra: `uygulama_mahal_parca.sira`.
- *  - PORT EDİLMEDİ, kaynak yok: prototipin `kul` tohumu `bant` (AnaSayfa.dc.html:173: öne çıkan en çok 10 serinin ilk fotoğraflı modeli, her şeritten dışlanır). Öne çıkan
- *    seçimin (`R.one`, kiracının sabitledikleri) DB karşılığı yoktur: `vitrin_ayari` yalnız garanti_yil ve stok_gosterimi taşır, `uygulama_bolumu.ana_sayfa` bölüm bayrağıdır.
- *    Karşılığı gelirse `kullanilanModel` o modellerle tohumlanır (`mahalSecimleri`).
+ *  - `kul` tohumu (URN-245): banttaki modeller (`anasayfa-bant.ts`) her mahalde de dışlanır (`mahalSecimleri` `bant` argümanı).
+ *  - Kapak (prototip `mUrun`): parça sırasıyla bölümlerin serilerinden, serinin ilk fotoğraflı ve elenmemiş modeli; tekil, en çok 3. Tür
+ *    tekrarı, `ak` grubu ve bant `mUrun`a uygulanmaz.
  *
  * VERİ AÇIĞI (16 Aralık canlı ölçüm, KATALOG #3072 doldurur): prototipte `icerik` çıplak kategori kodları (`smoke-exhaust-fans`, `merkezi-egzoz`, `axial-industrial-fans`...)
  * ve `cikar` ("duct-fans:vortice-radon-range-circular") paket dönüşümünde (`katalog-m2-paket-kurallar.mjs`) `kural_tur`a ve `haric` kaleme YAZILMADI: kuralı
@@ -69,7 +69,13 @@ export interface MahalSeridi {
 
 export interface MahalSecimi {
   seritler: MahalSeridi[]
+  /** Kapak fotoğrafı adayları (prototip `mUrun`, en çok 3). */
+  kapakAdaylari: SecilenUrun[]
 }
+
+/** Prototip `mUrun` satır 175 ailesi elemesi: "kategori kodu + seri kodu"nda yedek, aksesuar, kasa (`ak` grubu bakılmaz). */
+const KAPAK_ELENEN = /yedek|spare|aksesuar|accessor|kasa|housing/i
+const KAPAK_ADAYI_EN_COK = 3
 
 const bosMu = (deger: string | null): boolean => deger === null || deger.trim() === ''
 
@@ -144,6 +150,15 @@ function parcalarMahalaGore(d: MahalDunyasi): Map<string, string[]> {
 }
 
 /**
+ * Prototip `blokS`: `ana_sayfa` işaretli uygulama bölümlerinin serileri (eski "Uygulama alanlarından" bloğu). Blok sayfada çizilmez
+ * (prototipte Amazon düzeninde gizli), yalnız banttan seri düşürür.
+ */
+export function anaSayfaBlokAileleri(d: MahalDunyasi): Set<string> {
+  const kumeler = bolumSeriKumeleri(d)
+  return new Set(d.bolumler.filter((b) => b.ana_sayfa).flatMap((b) => kumeler.get(b.id)?.aileler.map((a) => a.id) ?? []))
+}
+
+/**
  * Hiç şeride aday olabilecek serilerin kimlikleri (sıralı, tekil): yalnız bir mahalin parçası olan bölümlerin serileri ve yedek/aksesuar/kasa elemesinden
  * geçenler. Yükleyici yalnız bunların modellerini okur (katalogun tamamı değil).
  */
@@ -164,13 +179,14 @@ export function mahalAileKimlikleri(d: MahalDunyasi): string[] {
 
 /**
  * Her mahal için şeritler (anahtar: mahal kodu). `modeller`: seri kimliği -> yayındaki modeller (yalnız `mahalAileKimlikleri` kadarı okunmuş olabilir; eksik
- * seri 0 model sayılır ve çizilmez). `fotografli`: model fotoğrafı olan model kimlikleri.
+ * seri 0 model sayılır ve çizilmez). `fotografli`: model fotoğrafı olan model kimlikleri. `bant`: hiçbir şeride girmeyen modeller.
  */
 export function mahalSecimleri(
   d: MahalDunyasi,
   dil: Dil,
   modeller: ReadonlyMap<string, readonly KatalogModelOzet[]>,
   fotografli: ReadonlySet<string>,
+  bant: ReadonlySet<string> = new Set(),
 ): Map<string, MahalSecimi> {
   const kumeler = bolumSeriKumeleri(d)
   const parcalar = parcalarMahalaGore(d)
@@ -179,7 +195,8 @@ export function mahalSecimleri(
   for (const mahal of d.mahaller) {
     const seritler: MahalSeridi[] = []
     const gorulenTur = new Set<string>()
-    const kullanilanModel = new Set<string>()
+    const kullanilanModel = new Set<string>(bant)
+    const kapakAdaylari: SecilenUrun[] = []
     for (const bolumId of parcalar.get(mahal.id) ?? []) {
       const kume = kumeler.get(bolumId)
       if (kume === undefined) continue
@@ -194,6 +211,13 @@ export function mahalSecimleri(
         .sort((a, b) => b.n - a.n)
         .map((s) => s.aile)
       if (seriler.length === 0) continue
+
+      for (const aile of seriler) {
+        if (kapakAdaylari.length >= KAPAK_ADAYI_EN_COK) break
+        if (KAPAK_ELENEN.test(`${d.kategoriler.get(aile.kategori_id)?.kod ?? ''} ${aile.kod}`)) continue
+        const model = modeller.get(aile.id)?.find((x) => fotografli.has(x.id) && !modelElenirMi(x))
+        if (model !== undefined && !kapakAdaylari.some((s) => s.model.id === model.id)) kapakAdaylari.push({ aile, model })
+      }
 
       const turler = [...new Set(seriler.map((s) => d.kategoriler.get(s.kategori_id)?.kod ?? '').filter((t) => t !== ''))]
       if (turler.length > 0 && turler.every((t) => gorulenTur.has(t))) continue
@@ -211,7 +235,7 @@ export function mahalSecimleri(
       for (const s of secilen) kullanilanModel.add(s.model.id)
       if (ad !== null) seritler.push({ id: `as-m-${kume.alanKod}-${kume.bolum.kod}`, ad, secilen })
     }
-    sonuc.set(mahal.kod, { seritler })
+    sonuc.set(mahal.kod, { seritler, kapakAdaylari })
   }
   return sonuc
 }

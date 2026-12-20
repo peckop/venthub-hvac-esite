@@ -220,8 +220,8 @@ export const MAHAL_PARCA_KOLONLARI = [
 ] as const satisfies Kolonlar<'uygulama_mahal_parca'>
 
 /**
- * Uygulama bölümü: seri kuralı (`kural_etiket` = alan kodu, `kural_tur` = kategori kodları). `kaynak` iç kolondur ve yoktur; `ana_sayfa`
- * ana sayfa mahal seçiminde kullanılmaz (eski "Uygulama alanlarından" bloğunun işaretidir).
+ * Uygulama bölümü: seri kuralı (`kural_etiket` = alan kodu, `kural_tur` = kategori kodları). `kaynak` iç kolondur ve yoktur. `ana_sayfa`
+ * (anon'a açık) prototipin "Uygulama alanlarından" bloğunun işaretidir; o bloktaki seriler öne çıkan banttan (şeritlerden dışlanan modeller) düşer (URN-245).
  */
 export const UYGULAMA_BOLUMU_KOLONLARI = [
   'id',
@@ -232,6 +232,7 @@ export const UYGULAMA_BOLUMU_KOLONLARI = [
   'ad_en',
   'kural_etiket',
   'kural_tur',
+  'ana_sayfa',
 ] as const satisfies Kolonlar<'uygulama_bolumu'>
 
 /** Bölümün elle eklenen ya da çıkarılan serisi (`haric`). `kaynak` ve `kosul_kaynak` iç kolondur ve yoktur; koşul metinleri ana sayfada kullanılmaz. */

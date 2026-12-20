@@ -90,6 +90,7 @@ function yukleyiciler(o: Partial<AnaSayfaYukleyicileri> = {}) {
     uygulamaAlanlari: vi.fn(async () => []),
     aileUygulamaEtiketleri: vi.fn(async () => []),
     yayindakiSeriler: vi.fn(async () => []),
+    seriGorselYollari: vi.fn(async () => []),
     // Bilgi Merkezi (D4) boş: kendi sınaması anasayfa-rehber.test.ts'te.
     rehberListesi: vi.fn(async () => []),
     rehberAileBaglari: vi.fn(async () => []),
