@@ -17,7 +17,8 @@ export const PANEL_GRUBU = '(panel)'
 /** Rota şablonu → taranacak somut adresler. Yeni vitrin sayfası eklenince buraya. */
 export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>> = {
   '[lang]': ['/tr', '/en'],
-  '[lang]/hesap': ['/tr/hesap', '/en/hesap'],
+  // EN adresi dışarıda farklıdır; proxy içeride `hesap` klasörüne yazar (lib/rota/ic-yazim, ALT-320).
+  '[lang]/hesap': ['/tr/hesap', '/en/account'],
   // URN-189 D0: ürünler ve uygulama alanları (kategori, uygulama alanı). Adresler rota tablosundan (lib/rota) seçilmiş gerçek kayıtlardır.
   // URN-189 ürünler kökü (OPS-754, ALTYAPI izni): kök kategoriler kartları. Adresler rota tablosunun kök kaydı (`kok.urunler`).
   '[lang]/[bolum]': ['/tr/urunler', '/en/products'],

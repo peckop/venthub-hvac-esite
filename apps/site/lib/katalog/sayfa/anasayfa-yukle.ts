@@ -27,6 +27,7 @@ import {
 import { mahalVerisi, type MahalSayfaVerisi } from './anasayfa-mahal'
 import { rehberVerisi, type RehberKarti } from './anasayfa-rehber'
 import { dilAdi, urunlerAdresi } from './icerik'
+import { kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
 
 /**
  * Ana sayfa verisinin okunması (URN-212). Çözüm ve liste katmanlarıyla aynı kalıp: yükleyiciler DI ile bağlanır, testte sahtelenir;
@@ -90,9 +91,10 @@ export async function anaSayfaVerisi(dil: Dil, y: AnaSayfaYukleyicileri): Promis
   const [agac, markalar, fotografliKimlikler, sayilar] = await Promise.all([y.kategoriAgaci(), y.markaListesi(), y.fotografliModeller(), y.modelSayilari()])
   const markaAdlari = new Map(markalar.map((m) => [m.id, m.ad.trim()] as const))
   const fotografli: ReadonlySet<string> = new Set(fotografliKimlikler)
+  const sutunlar = kategoriSutunlari(agac)
 
   const [seritler, mahal, rehberler] = await Promise.all([
-    Promise.all(anaKategoriAdaylari(agac, dil).map((kok) => seritOku(kok, dil, y, markaAdlari, fotografli))),
+    Promise.all(anaKategoriAdaylari(agac, dil).map((kok) => seritOku(kok, dil, y, markaAdlari, fotografli, sutunlar))),
     mahalVerisi(dil, y, agac, markaAdlari, fotografli),
     rehberVerisi(dil, y, fotografli),
   ])
@@ -111,6 +113,7 @@ async function seritOku(
   y: AnaSayfaYukleyicileri,
   markaAdlari: ReadonlyMap<string, string>,
   fotografli: ReadonlySet<string>,
+  sutunlar: ReadonlyMap<string, readonly SutunKodu[]>,
 ): Promise<UrunSeridiVerisi | null> {
   const ad = dilAdi(kok.ad_tr, kok.ad_en, dil)
   if (ad === null) return null
@@ -126,7 +129,8 @@ async function seritOku(
   const galeriler = await Promise.all(secilen.map((s) => y.modelGorselleri(s.model.id)))
   const kartlar = secilen.map((s, i) => {
     const markaAdi = s.aile.marka_id === null ? undefined : markaAdlari.get(s.aile.marka_id)
-    return urunKarti(s, markaAdi === undefined || markaAdi === '' ? { dil, gorseller: galeriler[i] ?? [] } : { dil, markaAdi, gorseller: galeriler[i] ?? [] })
+    const baglam = { dil, gorseller: galeriler[i] ?? [], sutunlar: sutunlar.get(s.aile.kategori_id) ?? [] }
+    return urunKarti(s, markaAdi === undefined || markaAdi === '' ? baglam : { ...baglam, markaAdi })
   })
 
   const href = urunlerAdresi(dil, dil === 'tr' ? kok.slug_tr : kok.slug_en, ['kategori'])

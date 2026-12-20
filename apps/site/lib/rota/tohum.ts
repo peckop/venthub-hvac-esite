@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { DILLER, type Dil } from '@/lib/dil'
+import { DILLER, type Dil } from '../dil'
 import { BOLUMLER, TUR_BOLUMU, adresUret } from './kural'
 import type { AdresKaydi, RotaKaydi, RotaTuru } from './tipler'
 
