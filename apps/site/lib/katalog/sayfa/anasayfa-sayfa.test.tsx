@@ -568,6 +568,10 @@ describe('ana sayfa: Bilgi Merkezi (D4)', () => {
     expect(bolum?.textContent).toContain('Sessiz kanal fanı nasıl seçilir?')
     expect(bolum?.textContent).toContain('Ses değerini okuyun.')
     expect(bolum?.textContent).toContain('Konfor')
+    // Adresler rota tablosundandır: yazı kartı yazının, "Tüm rehberler" Bilgi Merkezi'nin adresine gider.
+    const adresler = [...(bolum?.querySelectorAll('a[href]') ?? [])].map((a) => a.getAttribute('href'))
+    expect(adresler).toContain('/tr/bilgi-merkezi/sessiz-fan-nasil-secilir')
+    expect(adresler).toContain('/tr/bilgi-merkezi')
   })
 
   it('rehber yoksa bölüm hiç çizilmez; İngilizce metni olmayan rehber İngilizce sayfada bölüm açmaz', async () => {
