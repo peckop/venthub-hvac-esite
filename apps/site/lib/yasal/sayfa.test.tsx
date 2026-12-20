@@ -1,16 +1,17 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import * as Cerez from '@/app/[lang]/(vitrin)/[bolum]/cerez/page'
-import * as Gizlilik from '@/app/[lang]/(vitrin)/[bolum]/gizlilik/page'
-import * as Iade from '@/app/[lang]/(vitrin)/[bolum]/iade/page'
-import * as Kullanim from '@/app/[lang]/(vitrin)/[bolum]/kullanim-kosullari/page'
-import * as Kvkk from '@/app/[lang]/(vitrin)/[bolum]/kvkk/page'
+import * as Cerez from '@/app/[lang]/(vitrin)/yasal/cerez/page'
+import * as Gizlilik from '@/app/[lang]/(vitrin)/yasal/gizlilik/page'
+import * as Iade from '@/app/[lang]/(vitrin)/yasal/iade/page'
+import * as Kullanim from '@/app/[lang]/(vitrin)/yasal/kullanim-kosullari/page'
+import * as Kvkk from '@/app/[lang]/(vitrin)/yasal/kvkk/page'
 import { statikParametreler } from '@/lib/katalog/sayfa/statik-parametreler'
 import { rotaAdresi } from '@/lib/rota'
+import { icYazimKarari } from '@/lib/rota/ic-yazim'
 
 /**
- * URN-208: yasal sayfalar gerçek sayfa modülü olarak çağrılır (iç yazım sonrası iki dilde bölüm `yasal`). Sahte olan yalnız
+ * URN-208: yasal sayfalar gerçek sayfa modülü olarak çağrılır (klasör TR adıyla `yasal/<ad>`; EN adresi iç yazımla gelir). Sahte olan yalnız
  * `next/navigation`. Beklenen metinler prototipten (`templates/metin/Metin.dc.html`, ölçüm 20 Aralık) düz yazıdır.
  */
 vi.mock('next/navigation', () => ({
@@ -20,13 +21,12 @@ vi.mock('next/navigation', () => ({
 }))
 
 interface Modul {
-  default: (p: { params: Promise<{ lang: string; bolum: string }> }) => Promise<ReactNode>
-  generateMetadata: (p: { params: Promise<{ lang: string; bolum: string }> }) => Promise<object>
-  generateStaticParams: () => { bolum: string }[]
+  default: (p: { params: Promise<{ lang: string }> }) => Promise<ReactNode>
+  generateMetadata: (p: { params: Promise<{ lang: string }> }) => Promise<object>
   revalidate: number
 }
 
-const ozellik = (lang: string, bolum = 'yasal') => ({ params: Promise.resolve({ lang, bolum }) })
+const ozellik = (lang: string) => ({ params: Promise.resolve({ lang }) })
 const ciz = async (modul: Modul, lang: string) => render(await modul.default(ozellik(lang)))
 const h2ler = () => [...document.querySelectorAll('main h2')].map((h) => h.textContent)
 const sekmeler = () => [...document.querySelectorAll('nav[data-yasal-sekme] a')]
@@ -107,22 +107,21 @@ describe('yasal sayfalar', () => {
     })
   })
 
-  it('yalnız "yasal" bölümünde açılır; başka bölüm ve dil 404', async () => {
-    await expect(Kvkk.default(ozellik('tr', 'urunler'))).rejects.toThrow('NEXT_NOT_FOUND')
-    await expect(Kvkk.default(ozellik('de'))).rejects.toThrow('NEXT_NOT_FOUND')
-    expect(await Kvkk.generateMetadata(ozellik('tr', 'urunler'))).toEqual({})
+  it("bilinmeyen dil 404", async () => {
+    await expect(Kvkk.default(ozellik("de"))).rejects.toThrow("NEXT_NOT_FOUND")
+    expect(await Kvkk.generateMetadata(ozellik("de"))).toEqual({})
   })
 
-  it('önceden üretim: her klasör tablodaki TR adresiyle aynı, ürün adresiyle çakışmaz', () => {
-    const klasorler = ['kvkk', 'gizlilik', 'cerez', 'kullanim-kosullari', 'iade']
-    expect(['kvkk', 'gizlilik', 'cerez', 'kullanim', 'iade'].map((k) => rotaAdresi('sabit', `yasal-${k}`, 'tr'))).toEqual(
-      klasorler.map((k) => `/tr/yasal/${k}`),
-    )
-    for (const modul of [Kvkk, Gizlilik, Cerez, Kullanim, Iade]) {
-      expect(modul.generateStaticParams()).toEqual([{ bolum: 'yasal' }])
-      expect(modul.revalidate).toBe(86400)
-    }
-    for (const dil of ['tr', 'en'] as const) {
+  it("klasör adı tablodaki TR adresiyle aynı; EN adresi iç yazımla aynı klasöre gelir; ürün adresiyle çakışmaz", () => {
+    const klasorler = ["kvkk", "gizlilik", "cerez", "kullanim-kosullari", "iade"]
+    const kodlar = ["kvkk", "gizlilik", "cerez", "kullanim", "iade"]
+    expect(kodlar.map((k) => rotaAdresi("sabit", `yasal-${k}`, "tr"))).toEqual(klasorler.map((k) => `/tr/yasal/${k}`))
+    kodlar.forEach((k, i) => {
+      const en = rotaAdresi("sabit", `yasal-${k}`, "en") ?? ""
+      expect(icYazimKarari(en)).toEqual({ tur: "ic", yol: `/en/yasal/${klasorler[i]}` })
+    })
+    for (const modul of [Kvkk, Gizlilik, Cerez, Kullanim, Iade]) expect(modul.revalidate).toBe(86400)
+    for (const dil of ["tr", "en"] as const) {
       expect(statikParametreler(dil).filter((p) => klasorler.includes(p.slug))).toEqual([])
     }
   })

@@ -9,26 +9,21 @@ import { sozluk } from '@/i18n'
 import { DILLER, dilMi, type Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import { yasalIcerigi, type YasalBlok, type YasalParca, type YasalSayfa } from '@/lib/yasal/metin'
-import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from './liste-bolumleri'
-import { MetinUst } from './metin-ust'
+import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from '../../[bolum]/_bilesen/liste-bolumleri'
+import { MetinUst } from '../../[bolum]/_bilesen/metin-ust'
 
 /**
- * Yasal sayfalar (URN-208): `/tr/yasal/<ad>`, `/en/legal/<ad>` (iç yazımla iki dilde de `yasal/<TR adı>`). Prototip
- * `templates/metin/Metin.dc.html`. SUNUCU tarafı; veritabanı okuması yok (metin `lib/yasal/prototip.ts`). Her sayfa kendi
- * klasöründe (`[bolum]/kvkk` …): `[bolum]/[slug]` katalog rotasına dokunulmaz.
+ * Yasal sayfalar (URN-208): `/tr/yasal/<ad>`, `/en/legal/<İngilizce ad>`. Prototip `templates/metin/Metin.dc.html`. Klasör
+ * `hesap` gibi TR adıyla durur (`yasal/<ad>`); EN adresi rota tablosundan iç yazımla buraya gelir (`lib/rota/ic-yazim`).
+ * `[bolum]` altında DURMAZ: eski `/tr/legal/*` adresleri yönlendirme anahtarıdır, `[bolum]` deseni onları yutar.
+ * SUNUCU tarafı; veritabanı okuması yok (metin `lib/yasal/prototip.ts`). Dil parametresini `[lang]` düzeni üretir.
  */
 
-export type YasalParametreleri = { params: Promise<{ lang: string; bolum: string }> }
-
-const BOLUM = rotaAdresi('sabit', 'yasal-kvkk', 'tr')?.split('/')[2]
-
-export function yasalStatikParametreleri() {
-  return BOLUM === undefined ? [] : [{ bolum: BOLUM }]
-}
+export type YasalParametreleri = { params: Promise<{ lang: string }> }
 
 export async function yasalUstVerisi(sayfa: YasalSayfa, { params }: YasalParametreleri): Promise<Metadata> {
-  const { lang, bolum } = await params
-  if (!dilMi(lang) || bolum !== BOLUM) return {}
+  const { lang } = await params
+  if (!dilMi(lang)) return {}
   const languages: Record<string, string> = {}
   for (const dil of DILLER) {
     const adres = rotaAdresi('sabit', `yasal-${sayfa}`, dil)
@@ -150,7 +145,7 @@ function yasalGovdesi(sayfa: YasalSayfa, dil: Dil) {
 }
 
 export async function yasalSayfasi(sayfa: YasalSayfa, { params }: YasalParametreleri) {
-  const { lang, bolum } = await params
-  if (!dilMi(lang) || bolum !== BOLUM) notFound()
+  const { lang } = await params
+  if (!dilMi(lang)) notFound()
   return yasalGovdesi(sayfa, lang)
 }
