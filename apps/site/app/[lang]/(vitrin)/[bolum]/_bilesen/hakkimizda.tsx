@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { BrandTile } from '@/components/ds/home/BrandTile'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import { MARKALAR_ALT } from '@/lib/hakkimizda/metin'
 import { hakkimizdaVerisi, type KatalogSayiTuru } from '@/lib/hakkimizda/veri'
 import { rotaAdresi } from '@/lib/rota'
 import { HakkimizdaSonraki } from './hakkimizda-sonraki'
@@ -57,7 +58,7 @@ export async function hakkimizdaGovdesi(dil: Dil) {
   const veri = await hakkimizdaVerisi(dil)
   const yollar = [
     { ad: okSuz(s['ss.urunler']), alt: s['ss.alt-urunler'], href: rotaAdresi('kok', 'urunler', dil) },
-    { ad: okSuz(s['ss.markalar']), alt: s['ss.alt-markalar'], href: rotaAdresi('kok', 'markalar', dil) },
+    { ad: okSuz(s['ss.markalar']), alt: MARKALAR_ALT[dil], href: rotaAdresi('kok', 'markalar', dil) },
     { ad: okSuz(s['ss.iletisim']), alt: s['ss.alt-iletisim'], href: rotaAdresi('sabit', 'iletisim', dil) },
   ].flatMap((yol) => (yol.href === null ? [] : [{ ...yol, href: yol.href }]))
   return (

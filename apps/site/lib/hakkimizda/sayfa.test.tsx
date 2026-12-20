@@ -73,6 +73,9 @@ describe('hakkımızda sayfası', () => {
     expect([...markalar].map((i) => i.getAttribute('alt'))).toEqual(['Vortice'])
     expect(document.querySelector('[data-hak="marka"] a')?.getAttribute('href')).toBe('/tr/markalar/vortice')
     const sonraki = screen.getByRole('region', { name: 'Sırada ne var?' })
+    // Bilinçli fark: temsilcilik beyanının kaynağı yok, prototip cümlesi taşınmaz (lib/hakkimizda/metin.ts).
+    expect(sonraki.textContent).toContain('Katalogdaki markalar.')
+    expect(document.body.textContent).not.toContain('Temsil ettiğimiz')
     fireEvent.click(within(sonraki).getByRole('button', { name: /İletişim/ }))
     expect(sahte.push).toHaveBeenCalledWith('/tr/iletisim')
     fireEvent.click(within(sonraki).getByRole('button', { name: /Ürünler/ }))
