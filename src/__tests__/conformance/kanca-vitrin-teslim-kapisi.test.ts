@@ -127,6 +127,13 @@ describe('INV-KANCA-VITRIN-2 · bekleyen menü listesindeki kart Done olamaz (AL
     }
   })
 
+  it('liste reddi eski kuralı yutmaz: listede olmayan kanıtsız vitrin kartı yine durur', () => {
+    const dizin = kur(LISTELI, false)
+    fs.mkdirSync(path.join(dizin, '.github/workflows'), { recursive: true })
+    fs.writeFileSync(path.join(dizin, '.github/workflows/yeni-site-canli.yml'), '')
+    expect(kos(dizin, { title: 'URN-212 · ana sayfa', labels: ['vitrin-sayfa'] })).toBe(k.NEDEN)
+  })
+
   it('kaynak origin/master: çalışma kopyasında silmek kapıyı açmaz', () => {
     const dizin = kur(LISTELI, true)
     fs.rmSync(path.join(dizin, DOSYA))
