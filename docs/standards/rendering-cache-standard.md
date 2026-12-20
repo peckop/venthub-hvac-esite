@@ -330,6 +330,16 @@ bkz. `markaUrunDurumu.ts`); bu ÖZET ise isteğe bağlı metindir — okunamazsa
 Üst veri (`<title>`/meta description) ve Brand JSON-LD bu özeti KULLANMAZ: yalnız kayıttaki nötr cümleden türer
 (`markaAciklamasi`, tek kaynak) — arama sonucu açıklaması DB gecikmesine/hatasına bağlanmaz.
 
+### 3.5 Katalog aile listesi TEK okuma — kategori, /products, ön üretim ve site haritası (URN-246, 20 Aralık 2026)
+
+Süzgeçsiz aile listesi `getCachedAileListesi(lang, tenantId)` (`src/lib/data/aileListesi.ts`) girdisinden okunur; anahtar
+`['aile-listesi', lang, tenantId]`, seri slug'ları ayrı girdi `['seri-slug-listesi', lang, tenantId]`, etiketler
+`[PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)]`, `revalidate: 86400` (yeni tetik/webhook dalı YOK). Kategori süzgeci ve
+sayfalama bellekte (`listeSayfasi`, RPC'nin `category_id`/`subcategory_id` kuralı ve sırasıyla aynı). Hata fırlatılır,
+önbelleğe yazılmaz. **Site haritası:** derleme dışında eskisi gibi doğrudan okur (webhook düşerse harita tazeliği 6 saatte
+kalır). **Derleme ölçümü:** CI derleme günlüğünde `[katalog-okuma]` satırlarını say (yalnız gerçek DB okumasında basılır;
+veri ve sır içermez). İşçiler arası paylaşım Next dosya önbelleğine dayanır; aynı anda ilk kez okuyan iki işçi iki okuma yapabilir.
+
 ### Prod doğrulaması (2026-08-15, `pg_trigger` sorgulandı)
 
 Statik kapı repo SQL'ini denetler; **prod'un gerçekten aynı hâlde olduğu ayrıca ölçülmelidir.** Ölçüm:

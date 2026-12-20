@@ -1,8 +1,8 @@
 import { ADRES_SEMASI_K3B } from '@/config/features'
+import { getCachedAileSlugListesi } from '@/lib/data/aileListesi'
 import { eskiTrUrunAdresiniYonlendir, urunSegmentiniCoz } from '@/lib/data/urunSegmenti'
-import { getAllFamilySlugs } from '@/lib/services/family.service'
-import { supabaseStaticClient as supabase } from '@/lib/supabase/static'
 import { modelAdresiCoz } from '@/utils/adresUret'
+import { DEFAULT_TENANT_ID } from '@/utils/tenantConstants'
 
 import { AileSayfasi, aileSayfasiUstVerisi } from '../../../_components/aileSayfasi'
 
@@ -41,7 +41,9 @@ export const revalidate = 86400
 export async function generateStaticParams() {
   try {
     // Yalnız AİLE slug'ları prerender edilir — varyant slug'ı statik yol üretmez.
-    const families = await getAllFamilySlugs(supabase)
+    // URN-246: süzgeçsiz liste kategori, /products ve site haritasıyla paylaşılır (derlemede tek okuma).
+    // Hata önbelleğe yazılmaz; aşağıdaki yedek önbelleğin DIŞINDADIR.
+    const families = await getCachedAileSlugListesi('tr', DEFAULT_TENANT_ID)
     // K3-b açıkken TR adresi yalnız 308 verir → önceden üretilmez (içerik `/tr/urun/...`'da).
     const diller = ADRES_SEMASI_K3B ? ['en'] : ['tr', 'en']
 
