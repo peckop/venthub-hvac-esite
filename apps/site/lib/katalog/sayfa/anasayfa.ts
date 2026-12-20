@@ -163,6 +163,8 @@ export interface UrunKartiUrunu {
   ad: string
   /** Kart adı her dilde (teklif listesi iki dili de saklar, STS-40); o dilde ad yoksa null. */
   adlar: { tr: string | null; en: string | null }
+  /** Model sayfasının yolu her dilde (`href` ile aynı kural); o dilde yoksa null. */
+  adresler: { tr: string | null; en: string | null }
   seri?: string
   marka?: string
   seriSlug?: string
@@ -251,6 +253,12 @@ function kartAdi(model: SecilenUrun['model'], dil: Dil, markaAdi: string | undef
   return ad === null ? null : adBicim(markaOnEkli(ad, markaAdi, aileKodu), dil)
 }
 
+/** Model sayfasının o dildeki yolu; slug ya da rota yoksa null. */
+function modelYolu(model: SecilenUrun['model'], dil: Dil): string | null {
+  const slug = slugKolonu(model, dil)?.trim() ?? ''
+  return slug === '' ? null : (urunlerAdresi(dil, modelAdresParcasi(slug, model.sku), ['urun']) ?? null)
+}
+
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
 export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategoriAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
   // Seri satırı serinin uzun adıdır, katalogda nasılsa öyle (marka dâhil); adı türü söylemiyorsa kategori adı eklenir.
@@ -262,6 +270,7 @@ export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategor
     sku: model.sku,
     ad: kartAdi(model, dil, markaAdi, aile.kod) ?? adBicim(markaOnEkli(model.sku, markaAdi, aile.kod), dil),
     adlar: { tr: kartAdi(model, 'tr', markaAdi, aile.kod), en: kartAdi(model, 'en', markaAdi, aile.kod) },
+    adresler: { tr: modelYolu(model, 'tr'), en: modelYolu(model, 'en') },
     gorseller: fotolar,
     seriSlug: aile.kod,
   }
@@ -271,8 +280,7 @@ export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategor
   const degerler = kartDegerleri(model.teknik, sutunlar, dil)
   if (degerler.length > 0) urun.degerler = degerler
 
-  const modelSlug = slugKolonu(model, dil)?.trim() ?? ''
-  const href = modelSlug === '' ? undefined : urunlerAdresi(dil, modelAdresParcasi(modelSlug, model.sku), ['urun'])
+  const href = modelYolu(model, dil) ?? undefined
   const seriHref = urunlerAdresi(dil, slugKolonu(aile, dil), ['aile'])
   const kart: UrunKartiVerisi = { urun }
   if (href !== undefined) kart.href = href
