@@ -257,9 +257,9 @@ describe('urunKarti', () => {
   const AILE = aile({ id: 'a-1', kod: 'avens-hiz-anahtarlari', ad_tr: 'AVenS Hız Anahtarları', ad_en: 'AVenS Speed Switches', kisa_ad_tr: 'Hız Anahtarları', kisa_ad_en: null, slug_tr: 'avens-hiz-anahtarlari', slug_en: 'avens-speed-switches', kapak_gorsel_yol: 'https://medya.venthub.com.tr/seri-kapak.webp' })
   const MODEL = model({ id: 'm-1', aile_id: 'a-1', sku: 'AVE-01801', ad_tr: '5 A Hız Anahtarı', ad_en: 'AVenS 5 A Speed Controller', slug_tr: 'avens-5a-hiz-anahtari', slug_en: 'avens-5a-speed-controller' })
 
-  it('alanlar: sku, ad, seri (kısa ad), marka, seri kodu', () => {
+  it('alanlar: sku, ad, seri (uzun ad), marka, seri kodu', () => {
     const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', markaAdi: 'AVenS', gorseller: [] })
-    expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: 'AVenS 5 A Hız Anahtarı', seri: 'Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
+    expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: 'AVenS 5 A Hız Anahtarı', seri: 'AVenS Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
   })
 
   it('başlıkta marka ön eki aile bazında: Vortice ailelerinde var (ikisi hariç), diğerlerinde yalnız listedeki ailelerde; ad markayla başlıyorsa ikinci kez yazılmaz', () => {
@@ -276,11 +276,10 @@ describe('urunKarti', () => {
     expect(ad('VORT HRW 60')).toBe('VORT HRW 60')
   })
 
-  it('seri satırı: kısa ad doluysa o; boşsa baştaki marka ve sondaki "Serisi" atılır', () => {
-    const seri = (o: Partial<KatalogAile>) => urunKarti({ aile: aile({ ...AILE, kisa_ad_tr: null, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'Vortice' }).urun.seri
-    expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları' })).toBe('Lineo Quiet Sessiz Kanal Fanları')
-    expect(seri({ ad_tr: 'Vortice Radon Serisi' })).toBe('Radon')
-    expect(seri({ kisa_ad_tr: 'Lineo' })).toBe('Lineo')
+  it('seri satırı serinin uzun adıdır, marka dâhil; kısa ad dolu olsa da kullanılmaz (bilinçli fark: Recep kararı 20 Ara)', () => {
+    const seri = (o: Partial<KatalogAile>) => urunKarti({ aile: aile({ ...AILE, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'Vortice' }).urun.seri
+    expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', kisa_ad_tr: 'Lineo Quiet' })).toBe('Vortice Lineo Quiet Sessiz Kanal Fanları')
+    expect(seri({ ad_tr: 'Casals NIMUS Santrifüj Fanlar', kisa_ad_tr: null })).toBe('Casals NIMUS Santrifüj Fanlar')
   })
 
   it('kartta tek fotoğraf (prototipte kart galerisi yok: nokta ve üstüne gelince değişme çizilmez)', () => {
