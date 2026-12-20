@@ -91,9 +91,12 @@ jobs:
           cache-from: type=gha,scope=yeni-site
           cache-to: type=gha,mode=max,scope=yeni-site
           no-cache: ${{ github.event_name == 'workflow_dispatch' && inputs.onbelleksiz == true }}
+          # ALT-332: PR derlemesi ÜRETİM veritabanına gitmez (yayımlanmaz; yalnız imajın derlendiğini sınar). Niçin:
+          # eşzamanlı PR derlemeleri 30 dakikada on binlerce katalog isteği üretti, anon 3 sn sınırı aşıldı (57014, 25P02)
+          # ve gerçek kullanıcı sorguları da zaman aşımına düştü (20 Aralık 2026 ölçümü). Master derlemesi gerçek veriyle.
           build-args: |
-            NEXT_PUBLIC_SUPABASE_URL=${{ vars.IMAJ_SUPABASE_URL }}
-            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.IMAJ_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_SUPABASE_URL=${{ github.event_name == 'pull_request' && 'https://dummy.supabase.co' || vars.IMAJ_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ github.event_name == 'pull_request' && 'sahte-anon-anahtari' || vars.IMAJ_SUPABASE_ANON_KEY }}
             GIT_SHA=${{ github.sha }}
 
       # Dağıtım: canlı imajla aynı kalıp (OPS-286), ayrı uygulama kimliğiyle. COOLIFY_YENI_SITE_UUID değişkeni
