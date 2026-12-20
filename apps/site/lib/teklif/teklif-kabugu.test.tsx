@@ -2,9 +2,9 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { useContext } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { TeklifKabugu } from '@/app/[lang]/(vitrin)/_bilesen/teklif-kabugu'
 import { ListeBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { KabukListeBaglam } from '@/components/kabuk/liste-saglayici'
+import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 
 const yonlendir = vi.fn()
 

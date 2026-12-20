@@ -2,8 +2,7 @@ import type { ReactNode } from 'react'
 import { CerezBandi, SiteShell } from '@/components/kabuk'
 import { vitrinAyariParametreden } from '@/components/kabuk/dilden-metin'
 import { dilMi, VARSAYILAN_DIL } from '@/lib/dil'
-
-import { TeklifKabugu } from './_bilesen/teklif-kabugu'
+import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 
 /**
  * Vitrin rota grubu: SiteShell altında (plan §2.4). Kabuğun içi Dalga 0 parça F'dir; bu dosya yalnız bağlar.
