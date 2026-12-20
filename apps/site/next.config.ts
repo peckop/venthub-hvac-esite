@@ -13,6 +13,9 @@ const yapilandirma: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   reactCompiler: true,
+  // ALT-332: derleme sayfaları veritabanından okuyarak üretir; işçi başına aynı anda 8 (varsayılan) sayfa küçük
+  // veritabanının bağlantılarını doldurup sorguları zaman aşımına düşürüyordu.
+  experimental: { staticGenerationMaxConcurrency: 2 },
   // Sondaki "/" yönlendirmesini Next değil `proxy.ts` verir: Next'inki proxy'den ÖNCE koşar ve dilsiz yolda ikinci
   // sıçrama doğurur (`/contact/` → 308 `/contact` → 307 `/tr/contact`). Proxy tek sıçramayla normalleştirir (A9,
   // lib/dil-oneki.ts); bayrak kapanırsa INV-YENI-SITE-DIL-1 kırmızı verir.
