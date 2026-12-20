@@ -246,24 +246,21 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     expect(igk?.contains(devam[0] ?? null)).toBe(true)
   })
 
-  it('fiyat görünmez; seri satırı kartta vardır (href\'e bağlı değil) ve sayfanın hiçbir kendi bağlantısı "#" yer tutucu değildir', async () => {
+  it('fiyat görünmez; seri satırı gerçek adrestir ve sayfada hiçbir "#" yer tutucu bağlantı yoktur', async () => {
     render(await AnaSayfa(ozellik('tr')))
     expect(document.body.textContent).not.toMatch(/₺|KDV/)
     // Seri sayfası adresi olan tek seri bu fikstürde AVenS'tir: kartlarında "Hız Anahtarları" seri satırı bulunur.
-    // Bu ölçüt DS'in satıra verdiği href'ten (bugün "#" + onSeri; DS gerçek adres verirse değişir) bağımsızdır.
     const seriSatirlari = [...document.querySelectorAll('[data-serit] > [data-kart] a')].filter((a) => a.textContent === 'Hız Anahtarları')
     expect(seriSatirlari.length).toBeGreaterThan(0)
-    // Kartın dışında ve seri satırı dışında hiçbir "#" bağlantı yok; Tümü, marka, devam ve kart adı gerçek adres taşır.
-    const yer = [...document.querySelectorAll('a[href="#"]')].filter((a) => !seriSatirlari.includes(a))
-    expect(yer).toHaveLength(0)
-    expect(baglanti('Tümü →').every((a) => a.getAttribute('href') !== '#')).toBe(true)
+    expect(seriSatirlari.every((a) => a.getAttribute('href') === '/tr/urunler/avens-hiz-anahtarlari')).toBe(true)
+    expect(document.querySelectorAll('a[href="#"]')).toHaveLength(0)
   })
 
   it('kart GERÇEK bağlantıdır: ad model sayfası adresine gider, gezinmeyi tarayıcı yapar (router.push ve onAc yok)', async () => {
     render(await AnaSayfa(ozellik('tr')))
     const gercek = kartBul('5 A Hız Anahtarı')
     expect(gercek).toBeDefined()
-    const ad = [...(gercek?.querySelectorAll('a[href]') ?? [])].find((a) => a.textContent === '5 A Hız Anahtarı')
+    const ad = [...(gercek?.querySelectorAll('a[href]') ?? [])].find((a) => a.textContent === 'AVenS 5 A Hız Anahtarı')
     expect(ad?.getAttribute('href')).toBe('/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801')
     // Kart örtüsü (ad bağlantısının içinde) kartın tamamını kaplar; kartın kendisi role="link" taşımaz.
     expect(ad?.querySelector('[data-kart-ortu]')).not.toBeNull()
@@ -273,14 +270,13 @@ describe('ana sayfa: gövde (Türkçe)', () => {
     expect(sahte.push).not.toHaveBeenCalled()
   })
 
-  it('seri adı seri sayfasına gider (DS seri için href vermez: onSeri); adresi çözülmeyen kartta model bağlantısı yoktur', async () => {
+  it('seri adı gerçek adresle seri sayfasına gider (tarayıcı gezdirir); adresi çözülmeyen kartta model bağlantısı yoktur', async () => {
     render(await AnaSayfa(ozellik('tr')))
     const gercek = kartBul('5 A Hız Anahtarı')
     const seri = [...(gercek?.querySelectorAll('a') ?? [])].find((a) => a.textContent === 'Hız Anahtarları')
-    expect(seri).toBeDefined()
-    fireEvent.click(seri as Element)
-    expect(sahte.push).toHaveBeenLastCalledWith('/tr/urunler/avens-hiz-anahtarlari')
-    sahte.push.mockClear()
+    expect(seri?.getAttribute('href')).toBe('/tr/urunler/avens-hiz-anahtarlari')
+    expect(tikla(seri as Element)).toBe(false)
+    expect(sahte.push).not.toHaveBeenCalled()
     const sentetik = kartBul('avens model 2')
     expect(sentetik).toBeDefined()
     // Adı bağlantı değil düz metin; kart odaklanmaz, role="link" yok; seri satırı dışında hiçbir bağlantı yok (adres kuralından bağımsız).

@@ -170,13 +170,37 @@ export interface UrunKartiVerisi {
 
 const doluMu = (yol: string | null): yol is string => yol !== null && yol.trim() !== ''
 
+/** Ad marka adıyla başlıyor mu: marka adı tam sözcük olarak baştadır (ardından boşluk, tire ya da hiçbir şey). Marka adları Latindir: karşılaştırma `en` yereliyle. */
+function markaylaBaslar(ad: string, marka: string): boolean {
+  const a = ad.toLocaleLowerCase('en')
+  const b = marka.toLocaleLowerCase('en')
+  return a.startsWith(b) && !/^[\p{L}\p{N}]/u.test(a.slice(b.length))
+}
+
+/** Başlığa marka ön eki (prototip `markaOn`): ad markayla başlıyorsa ikinci kez yazılmaz. Harf düzeni veride nasılsa öyledir. */
+const markaOnEkli = (ad: string, marka: string | undefined): string => (marka === undefined || markaylaBaslar(ad, marka) ? ad : `${marka} ${ad}`)
+
 /**
- * Prototip `KT.kart`: model fotoğrafları (ürün galerisi, `foto_turu = 'model'`); yoksa seri fotoğrafı ya da serinin kapağı
- * ve `seriGorseli` işareti ("Seri görseli" etiketi: model fotoğrafı gibi sunulmaz). Hiçbiri yoksa boş liste.
+ * Kartın seri satırı (prototip `seri.kisa`): `kisa_ad`; boşsa (canlıda 20 Aralık: 102 serinin hepsinde boş) seri adından marka
+ * ön eki ve sondaki "Serisi" atılır (prototipin seri adları markasızdır). Atınca bir şey kalmıyorsa ad olduğu gibi.
+ */
+function seriKisaAdi(aile: KatalogAile, dil: Dil, marka: string | undefined): string | null {
+  const kisa = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+  if (kisa !== null) return kisa
+  const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
+  if (ad === null) return null
+  const markasiz = marka !== undefined && markaylaBaslar(ad, marka) ? ad.slice(marka.length).trim() : ad
+  return markasiz.replace(/\s+(serisi|series)$/i, '') || ad
+}
+
+/**
+ * Kartta TEK fotoğraf: modelin ilk fotoğrafı (`foto_turu = 'model'`); yoksa seri fotoğrafı ya da serinin kapağı ve
+ * `seriGorseli` işareti ("Seri görseli" etiketi: model fotoğrafı gibi sunulmaz). Hiçbiri yoksa boş liste. Prototipte ana sayfa
+ * kartında galeri yoktur (model başına tek görsel: nokta ve üstüne gelince değişme çizilmez).
  */
 function kartGorselleri(aile: KatalogAile, gorseller: readonly KatalogModelGorsel[]): { gorseller: string[]; seriGorseli: boolean } {
-  const modelFotolari = gorseller.filter((g) => g.foto_turu === 'model' && doluMu(g.yol)).map((g) => g.yol.trim())
-  if (modelFotolari.length > 0) return { gorseller: modelFotolari, seriGorseli: false }
+  const modelFotosu = gorseller.find((g) => g.foto_turu === 'model' && doluMu(g.yol))?.yol.trim()
+  if (modelFotosu !== undefined) return { gorseller: [modelFotosu], seriGorseli: false }
   const seriFotosu = gorseller.find((g) => g.foto_turu === 'seri' && doluMu(g.yol))?.yol.trim() ?? (doluMu(aile.kapak_gorsel_yol) ? aile.kapak_gorsel_yol.trim() : null)
   return seriFotosu === null ? { gorseller: [], seriGorseli: false } : { gorseller: [seriFotosu], seriGorseli: true }
 }
@@ -193,11 +217,11 @@ export interface UrunKartiBaglami {
 
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
 export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
-  const seriAdi = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? dilAdi(aile.ad_tr, aile.ad_en, dil)
+  const seriAdi = seriKisaAdi(aile, dil, markaAdi)
   const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,
-    ad: dilAdi(model.ad_tr, model.ad_en, dil) ?? model.sku,
+    ad: markaOnEkli(dilAdi(model.ad_tr, model.ad_en, dil) ?? model.sku, markaAdi),
     gorseller: fotolar,
     seriSlug: aile.kod,
   }
