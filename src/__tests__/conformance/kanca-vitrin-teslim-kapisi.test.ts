@@ -72,3 +72,64 @@ describe('INV-KANCA-VITRIN-1', () => {
     fs.rmSync(dizin, { recursive: true, force: true })
   })
 })
+
+describe('INV-KANCA-VITRIN-2 · bekleyen menü listesindeki kart Done olamaz (ALT-326)', () => {
+  const DOSYA = 'apps/site/e2e/bekleyen-menu.ts'
+  const liste = (govde: string) => `export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {\n${govde}\n}\n`
+  const LISTELI = liste("  // Markalar\n  '/tr/markalar': 'URN-202',")
+
+  function kur(icerik: string | null, git: boolean) {
+    const dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'vitrin-liste-'))
+    fs.mkdirSync(path.join(dizin, 'apps/site/e2e'), { recursive: true })
+    if (icerik !== null) fs.writeFileSync(path.join(dizin, DOSYA), icerik)
+    if (git) {
+      const g = (...a: string[]) =>
+        expect(spawnSync('git', ['-C', dizin, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=', ...a]).status, a.join(' ')).toBe(0)
+      g('init', '-q')
+      g('add', '-A')
+      g('commit', '-q', '--allow-empty', '-m', 't')
+      g('update-ref', 'refs/remotes/origin/master', 'HEAD')
+    }
+    return dizin
+  }
+
+  function kos(dizin: string, kartEk: Record<string, unknown> = {}) {
+    const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
+      DatabaseSync: new (yol: string) => { exec: (s: string) => void; prepare: (s: string) => { run: (v: string) => void }; close: () => void }
+    }
+    const db = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'vitrin-db-')), 'k.sqlite')
+    const d = new DatabaseSync(db)
+    d.exec('create table kanban_boards (payload text)')
+    d.prepare('insert into kanban_boards values (?)').run(JSON.stringify({ tasks: [{ id: 'abc12345', title: 'URN-202 · markalar', labels: [], ...kartEk }] }))
+    d.close()
+    const input = JSON.stringify({ tool_name: 'mcp__wrongstack-kanban__kanban_manage', tool_input: { action: 'move_task', taskId: 'abc12345', targetColumnId: 'done' } })
+    const s = spawnSync('node', [KANCA], { input, encoding: 'utf8', env: { ...process.env, VENTHUB_KANBAN_DB: db, VENTHUB_VITRIN_KOK: dizin }, timeout: 20_000 })
+    expect(s.status).toBe(0)
+    return s.stdout ? (JSON.parse(s.stdout).hookSpecificOutput.permissionDecisionReason as string) : ''
+  }
+
+  it('listedeki kart, canlı test kurulu olmasa da durur; muaf, done ve listede olmayan kart geçer', () => {
+    const dizin = kur(LISTELI, false)
+    expect(kos(dizin)).toContain('URN-202')
+    expect(kos(dizin, { labels: ['karar-verildi'] })).toContain('URN-202')
+    expect(kos(dizin, { labels: ['kanit-muaf'] })).toBe('')
+    expect(kos(dizin, { columnId: 'done' })).toBe('')
+    expect(kos(dizin, { title: 'URN-212 · ana sayfa' })).toBe('')
+    expect(kos(dizin, { title: 'URN-20 · kısa numara' })).toBe('')
+  })
+
+  it('liste yoksa bugünkü davranış; boş liste geçirir; okunamayan liste durdurur', () => {
+    expect(kos(kur(null, false))).toBe('')
+    expect(kos(kur(null, true))).toBe('')
+    expect(kos(kur(liste('  // hepsi yayında'), false))).toBe('')
+    for (const bozuk of ['', 'export const BASKA = 1', liste("  [URL]: 'URN-202',"), liste("  '/a': 'URN-1', '/b': 'URN-202',")]) {
+      expect(kos(kur(bozuk, false)), bozuk).toContain('okunamadı')
+    }
+  })
+
+  it('kaynak origin/master: çalışma kopyasında silmek kapıyı açmaz', () => {
+    const dizin = kur(LISTELI, true)
+    fs.rmSync(path.join(dizin, DOSYA))
+    expect(kos(dizin)).toContain('URN-202')
+  })
+})
