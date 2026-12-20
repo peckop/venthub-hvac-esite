@@ -243,7 +243,7 @@ export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategor
   // Seri satırı serinin uzun adıdır, katalogda nasılsa öyle (marka dâhil); adı türü söylemiyorsa kategori adı eklenir.
   // Prototipten bilinçli fark: Recep kararı 20 Ara.
   const uzunAd = dilAdi(aile.ad_tr, aile.ad_en, dil)
-  const seriAdi = uzunAd !== null && kategoriAdi !== undefined && !turYaziyor(uzunAd, dil) ? `${uzunAd} · ${kategoriAdi}` : uzunAd
+  const seriAdi = uzunAd !== null && kategoriAdi !== undefined && !turYaziyor(uzunAd, dil) ? `${uzunAd} · ${kategoriAdi.replace(/\s*\([^)]*\)/g, '')}` : uzunAd
   const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,
