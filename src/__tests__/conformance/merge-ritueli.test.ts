@@ -1,8 +1,10 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import os from 'node:os'
 import path from 'node:path'
 
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 
 /**
  * INV-RITUEL-1 · MERGE RİTÜELİ — beş maddelik self-merge ölçümünün kolları (REC-131).
@@ -38,11 +40,35 @@ const ritual = require_(path.join(KOK, 'scripts', 'hijyen', 'merge-ritueli.cjs')
     onay?: string | null
     fetchTamam?: boolean
     workflowDegisen?: string[] | null
+    kartDurum?: {
+      gerekli: boolean
+      dogrulayiciDegisti?: boolean
+      kod?: number | null
+      ozet?: string
+      eklenen?: number | null
+      cikarilan?: number | null
+      yasSaat?: number | null
+      pano?: { ad: string; mtime: string | null; ezildi: boolean } | null
+    } | null
   }) => { maddeler: Array<{ no: number; ad: string; gecti: boolean; detay: string }>; kirmizi: number }
   onayGecerli: (ham: unknown) => { gecerli: boolean; sebep: string; metin: string }
   ONAY_ASGARI: number
   okumaSorusuGerekli: (dosyalar: unknown) => boolean
   OKUMA_SORUSU_METNI: string
+  kartDurumGerekli: (dosyalar: unknown) => { gerekli: boolean; dogrulayiciDegisti: boolean; tetikleyen: string[] }
+  KART_DURUM_YOLLARI: string[]
+  kartDurumuOlc: (
+    git: (args: string[]) => string,
+    dal: string,
+    secenek?: { db?: string | null; tmpKok?: string; simdi?: string | number | Date },
+  ) => {
+    kod: number | null
+    ozet: string
+    eklenen: number | null
+    cikarilan: number | null
+    yasSaat?: number | null
+    pano?: { ad: string; mtime: string | null; ezildi: boolean } | null
+  }
 }
 
 /** Geçici workflow dizini kuran fikstür — durumu VARSAYMAZ, ÜRETİR. */
@@ -1295,5 +1321,422 @@ describe('INV-RITUEL-4 · Edge functions ve açık inceleme bulgusu (ARC-259, OP
     expect(cli).toMatch(/'supabase\/functions\/'/)
     expect(cli).toMatch(/'comments,reviews,commits'/)
     expect(cli).toMatch(/onay: ONAY, functionsDegisen, inceleme/)
+  })
+})
+
+describe('INV-RITUEL-9 · madde 10 KART DURUMU TAZE: bekleyen menü listesi/kart-durum.json PR\'ı panoyla doğrulanır (ALT-326, 16 Aralık 2026)', () => {
+  const kaynak = fs.readFileSync(path.join(KOK, 'scripts', 'hijyen', 'merge-ritueli.cjs'), 'utf8')
+  const cli = kaynak.slice(kaynak.indexOf('if (require.main === module)'))
+  const JSON_YOLU = 'apps/site/e2e/kart-durum.json'
+  const LISTE_YOLU = 'apps/site/e2e/bekleyen-menu.ts'
+  const BETIK_YOLU = 'scripts/board/kart-durum.cjs'
+  const MENU_E2E_YOLU = 'apps/site/e2e/menu.e2e.ts'
+  const temiz = { gerekli: true, dogrulayiciDegisti: false, kod: 0, ozet: 'KART-DURUM: doğrulandı — 10 kart' }
+
+  it('dokunmayan PR: madde 10 görünmez, çıktı ve kırmızı sayısı DEĞİŞMEZ (ilgisiz PR\'ı pano hareketi kilitlemez)', () => {
+    const yok = ritual.degerlendir(tamGirdi())
+    const bos = ritual.degerlendir(tamGirdi({ kartDurum: { gerekli: false } }))
+    expect(bos.maddeler.some((m) => m.no === 10)).toBe(false)
+    expect(bos.maddeler).toEqual(yok.maddeler)
+    expect(bos.kirmizi).toBe(0)
+  })
+
+  it('dokunan PR, doğrulayıcı çıkış 0: madde 10 YEŞİL ve özeti taşır', () => {
+    const s = ritual.degerlendir(tamGirdi({ kartDurum: temiz }))
+    expect(madde(s, 10).gecti).toBe(true)
+    expect(madde(s, 10).detay).toContain('doğrulandı')
+    expect(s.kirmizi).toBe(0)
+  })
+
+  it('FARK (çıkış 1): KIRMIZI; dosyanın nasıl düzeltileceğini söyler', () => {
+    const s = ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, kod: 1, ozet: 'KIRMIZI: URN-202: acik dosyada true, panoda false' } }))
+    expect(madde(s, 10).gecti).toBe(false)
+    expect(madde(s, 10).detay).toMatch(/FARK/)
+    expect(madde(s, 10).detay).toContain('URN-202')
+    expect(madde(s, 10).detay).toContain('kart-durum.cjs --yaz')
+    expect(s.kirmizi).toBe(1)
+  })
+
+  it('ÖLÇÜLEMEDİ (çıkış 3: pano dosyası yok) "geçti" DEĞİLDİR: KIRMIZI', () => {
+    const s = ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, kod: 3, ozet: 'ÖLÇÜLEMEDİ: pano dosyası yok' } }))
+    expect(madde(s, 10).gecti).toBe(false)
+    expect(madde(s, 10).detay).toMatch(/OLCULEMEDI/)
+  })
+
+  it('doğrulayıcı hiç çalışmadı (çıkış null/zaman aşımı ya da bilinmeyen kod) KIRMIZI (fail-closed)', () => {
+    for (const kod of [null, 2, 7, undefined]) {
+      const s = ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, kod } }))
+      expect(madde(s, 10).gecti, `kod ${String(kod)}`).toBe(false)
+      expect(madde(s, 10).detay, `kod ${String(kod)}`).toMatch(/CALISMADI/)
+    }
+  })
+
+  it('FAIL-CLOSED: dokunuş OKUNAMADI (null) → KIRMIZI; çağıran ölçmediyse (undefined, eski fikstür) madde görünmez', () => {
+    expect(madde(ritual.degerlendir(tamGirdi({ kartDurum: null })), 10).gecti).toBe(false)
+    expect(ritual.degerlendir(tamGirdi({ kartDurum: undefined })).maddeler.some((m) => m.no === 10)).toBe(false)
+  })
+
+  it('doğrulayıcı betik PR\'da DEĞİŞİYORSA kod 0 olsa bile KIRMIZI: kendi kendini doğrulayamaz, OPS-192 yolundan', () => {
+    const s = ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, dogrulayiciDegisti: true } }))
+    expect(madde(s, 10).gecti).toBe(false)
+    expect(madde(s, 10).detay).toMatch(/OPS-192/)
+    expect(madde(s, 10).detay).toMatch(/--admin YOK/)
+  })
+
+  it('K5: bekleyen listeden eklenen/çıkarılan adres sayısı her kolda detaya yazılır; sayı verilmediyse (eski çağıran) ek yok', () => {
+    const ek = { eklenen: 3, cikarilan: 1 }
+    for (const kod of [0, 1, 3]) {
+      const d = madde(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, ...ek, kod } })), 10).detay
+      expect(d, `kod ${kod}`).toContain('bekleyen adres: +3 -1')
+    }
+    expect(madde(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, ...ek, dogrulayiciDegisti: true } })), 10).detay).toContain('bekleyen adres: +3 -1')
+    expect(madde(ritual.degerlendir(tamGirdi({ kartDurum: temiz })), 10).detay).not.toContain('bekleyen adres')
+    expect(madde(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, eklenen: null, cikarilan: null } })), 10).detay).not.toContain('bekleyen adres')
+    expect(madde(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, eklenen: 0, cikarilan: 0 } })), 10).detay).toContain('bekleyen adres: +0 -0')
+  })
+
+  it('Y4 YAŞ BİLGİSİ (yalnız bilgi): dosya yaşı her kolda detaya yazılır; 2 günü geçince "yakında bayat", 3 günü geçince "AŞILDI" der ve madde KIRMIZI OLMAZ (tazelik ölçümü canlı testindedir)', () => {
+    const detay = (yasSaat: number | null | undefined, ekstra: Record<string, unknown> = {}) => madde(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, yasSaat, ...ekstra } })), 10)
+    // sınır altı: yaş yazılır, uyarı yok
+    for (const sa of [0, 24, 48]) {
+      const m = detay(sa)
+      expect(m.gecti, `${sa} sa`).toBe(true)
+      expect(m.detay, `${sa} sa`).toContain(`dosya yaşı ${sa} sa`)
+      expect(m.detay, `${sa} sa`).not.toMatch(/yakında bayat|AŞILDI/)
+    }
+    // 48 saati geçti: yakında bayat (kırmızı DEĞİL)
+    const yakin = detay(49)
+    expect(yakin.gecti).toBe(true)
+    expect(yakin.detay).toContain('dosya yaşı 49 sa')
+    expect(yakin.detay).toMatch(/yakında bayat/)
+    expect(yakin.detay).not.toMatch(/AŞILDI/)
+    // 72 saat tam sınırdır (canlı test `yas <= 3 gün` bayat saymaz): henüz aşılmadı
+    expect(detay(72).detay).not.toMatch(/AŞILDI/)
+    // 72 saati geçti: aşıldı bilgisi, yine kırmızı DEĞİL
+    const asildi = detay(73)
+    expect(asildi.gecti).toBe(true)
+    expect(asildi.detay).toMatch(/3 gün sınırı AŞILDI/)
+    expect(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, yasSaat: 200 } })).kirmizi).toBe(0)
+    // okunamayan tarih: söylenir; eski çağıran (undefined) hiçbir şey eklemez
+    expect(detay(null).detay).toContain('dosya yaşı okunamadı')
+    expect(detay(undefined).detay).not.toContain('dosya yaşı')
+    // diğer kollarda da taşınır ve kararı DEĞİŞTİRMEZ
+    for (const kod of [1, 3]) {
+      const m = detay(49, { kod })
+      expect(m.gecti, `kod ${kod}`).toBe(false)
+      expect(m.detay, `kod ${kod}`).toMatch(/yakında bayat/)
+    }
+    const dogrulayici = detay(49, { dogrulayiciDegisti: true })
+    expect(dogrulayici.gecti).toBe(false)
+    expect(dogrulayici.detay).toMatch(/OPS-192/)
+    expect(dogrulayici.detay).toMatch(/yakında bayat/)
+  })
+
+  it('Y4 PANO BİLGİSİ: okunan pano dosyasının adı ve son değişiklik zamanı detaya yazılır; ezilmiş pano (VENTHUB_KANBAN_DB / --db) UYARI satırı taşır ve yine kararı değiştirmez', () => {
+    const pano = (o: Record<string, unknown> = {}) => ({ ad: '_kanban.sqlite', mtime: '2026-12-17T08:15:33Z', ezildi: false, ...o })
+    const m = madde(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, pano: pano() } })), 10)
+    expect(m.gecti).toBe(true)
+    expect(m.detay).toContain('pano _kanban.sqlite')
+    expect(m.detay).toContain('son değişiklik 2026-12-17T08:15:33Z')
+    expect(m.detay).not.toMatch(/UYARI|ezilmiş/)
+    // yol YAZILMAZ (yalnız dosya adı)
+    expect(madde(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, pano: pano({ ad: 'baska-pano.sqlite' }) } })), 10).detay).not.toMatch(/[\\/]/)
+    // ezilmiş pano: uyarı, kırmızı DEĞİL (kod 0 yeşil kalır); kırmızı kolda da taşınır
+    const ezik = madde(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, pano: pano({ ad: 'sahte.sqlite', ezildi: true }) } })), 10)
+    expect(ezik.gecti).toBe(true)
+    expect(ezik.detay).toMatch(/UYARI: pano ezilmiş/)
+    expect(ezik.detay).toContain('VENTHUB_KANBAN_DB')
+    expect(ezik.detay).toContain('sahte.sqlite')
+    expect(madde(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, kod: 1, pano: pano({ ezildi: true }) } })), 10).detay).toMatch(/UYARI: pano ezilmiş/)
+    // son değişiklik okunamadıysa söylenir; pano bilgisi yoksa (null/undefined) ek yok
+    expect(madde(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, pano: pano({ mtime: null }) } })), 10).detay).toContain('son değişiklik okunamadı')
+    for (const p of [null, undefined]) expect(madde(ritual.degerlendir(tamGirdi({ kartDurum: { ...temiz, pano: p } })), 10).detay).not.toContain('pano ')
+  })
+
+  it('kartDurumGerekli: dört yol TAM eşleşir (K2: menu.e2e.ts dahil); ön ekli/benzer/başka dizindeki yol eşleşmez; ters bölü normalleşir; doğrulayıcı ayrıca işaretlenir', () => {
+    expect(ritual.KART_DURUM_YOLLARI).toEqual([JSON_YOLU, LISTE_YOLU, MENU_E2E_YOLU, BETIK_YOLU])
+    expect(ritual.kartDurumGerekli([JSON_YOLU])).toEqual({ gerekli: true, dogrulayiciDegisti: false, tetikleyen: [JSON_YOLU] })
+    expect(ritual.kartDurumGerekli(['apps\\site\\e2e\\bekleyen-menu.ts'])).toMatchObject({ gerekli: true, dogrulayiciDegisti: false, tetikleyen: [LISTE_YOLU] })
+    expect(ritual.kartDurumGerekli([MENU_E2E_YOLU])).toEqual({ gerekli: true, dogrulayiciDegisti: false, tetikleyen: [MENU_E2E_YOLU] })
+    expect(ritual.kartDurumGerekli(['src/a.ts', BETIK_YOLU])).toMatchObject({ gerekli: true, dogrulayiciDegisti: true })
+    for (const yol of [`${JSON_YOLU}.bak`, `${LISTE_YOLU}x`, `kok/${BETIK_YOLU}`, `${MENU_E2E_YOLU}.bak`, 'apps/site/e2e/a11y.e2e.ts', 'apps/site/e2e/', 'scripts/board/kart-durum.test.cjs']) {
+      expect(ritual.kartDurumGerekli([yol]).gerekli, yol).toBe(false)
+    }
+    expect(ritual.kartDurumGerekli(null).gerekli).toBe(false)
+    expect(ritual.kartDurumGerekli(undefined).gerekli).toBe(false)
+  })
+
+  it('CLI: ölçümü kartDurumuOlc\'a (git blob + origin/master doğrulayıcısı) verir, çalışma ağacı/HEAD karşılaştırması KALMADI, sonucu değerlendirmeye bağlar (kaynak taraması: bağlantı sessizce düşmesin)', () => {
+    expect(cli).toMatch(/degisenDosyalar === null\) \{\s*kartDurum = null/)
+    expect(cli).toMatch(/kartDurumGerekli\(degisenDosyalar\)/)
+    expect(cli).toMatch(/kartDurumuOlc\(gitHam, dal\)/)
+    expect(cli).toMatch(/kartDurum\.yasSaat = o\.yasSaat/)
+    expect(cli).toMatch(/kartDurum\.pano = o\.pano/)
+    expect(cli).not.toMatch(/rev-parse', 'HEAD'/)
+    expect(cli).not.toMatch(/agacDalUcunda/)
+    expect(cli).not.toMatch(/path\.join\(AGAC, 'scripts', 'board', 'kart-durum\.cjs'\)/)
+    expect(cli).toMatch(/workflowDegisen: degisenDosyalar === null \? null : workflowDegisiklikleri\(degisenDosyalar\),\s*kartDurum,/)
+  })
+
+  describe('kartDurumuOlc (O3): ölçüm çalışma ağacını DEĞİL git blob\'larını okur; doğrulayıcı PR\'dan değil origin/master\'dan gelir (gerçek geçici git deposu)', () => {
+    const DAL = 'altyapi/alt-fikstur'
+    const BETIK_GERCEK = path.join(KOK, 'scripts', 'board', 'kart-durum.cjs')
+    const SUTUNLAR = [{ id: 'backlog', title: 'Backlog' }, { id: 'done', title: 'Done' }]
+    const MENU_ANA = `export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {
+  '/tr/markalar': 'URN-202',
+  '/en/brands': 'URN-202',
+  '/tr/bilgi-merkezi': 'URN-204',
+}
+`
+    const MENU_YENI = MENU_ANA.replace("  '/tr/bilgi-merkezi'", "  '/tr/yeni-sayfa': 'URN-202',\n  '/tr/bilgi-merkezi'")
+    const MENU_AZ = MENU_ANA.replace("  '/en/brands': 'URN-202',\n", '')
+
+    interface Veritabani { exec(sql: string): void; prepare(sql: string): { run(...a: unknown[]): unknown }; close(): void }
+    const { DatabaseSync } = require_('node:sqlite') as { DatabaseSync: new (yol: string) => Veritabani }
+
+    const kokler: string[] = []
+    afterAll(() => { for (const k of kokler) fs.rmSync(k, { recursive: true, force: true }) })
+
+    const kart = (id: string, title: string, columnId = 'backlog', ekstra: Record<string, unknown> = {}) => ({ id, title, columnId, status: columnId === 'done' ? 'completed' : 'pending', ...ekstra })
+
+    function panoKur(yol: string, kartlar: unknown[]): void {
+      fs.rmSync(yol, { force: true })
+      const d = new DatabaseSync(yol)
+      d.exec('create table kanban_boards (id text primary key, payload text, revision integer, updated_at text)')
+      d.prepare('insert into kanban_boards values (?,?,?,?)').run('p1', JSON.stringify({ id: 'p1', title: 'Pano', columns: SUTUNLAR, tasks: kartlar }), 1, 'x')
+      d.close()
+    }
+
+    function betikKos(dizin: string, ...args: string[]): void {
+      execFileSync(process.execPath, [path.join(dizin, 'scripts', 'board', 'kart-durum.cjs'), ...args], { encoding: 'utf8', timeout: 30000 })
+    }
+
+    /** İki katmanlı depo: origin/master (sağlam doğrulayıcı + menü + sağlam json) ve origin/<DAL> (dal commit'i). Çalışma ağacı DAL'da. */
+    function depoKur(): { dizin: string; db: string; git: (args: string[]) => string; yaz: (yol: string, metin: string) => void; commit: (ileti: string) => void; dalUcunuIsle: () => void } {
+      const dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'ritual-kart-depo-'))
+      kokler.push(dizin)
+      const db = path.join(dizin, '..', path.basename(dizin) + '.sqlite')
+      kokler.push(db)
+      const git = (args: string[]): string => execFileSync('git', ['-C', dizin, '-c', 'core.autocrlf=false', '-c', 'user.name=t', '-c', 'user.email=t@t.t', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] })
+      const yaz = (yol: string, metin: string): void => {
+        fs.mkdirSync(path.dirname(path.join(dizin, yol)), { recursive: true })
+        fs.writeFileSync(path.join(dizin, yol), metin, 'utf8')
+      }
+      git(['init', '-q'])
+      git(['symbolic-ref', 'HEAD', 'refs/heads/master'])
+      yaz('scripts/board/kart-durum.cjs', fs.readFileSync(BETIK_GERCEK, 'utf8'))
+      yaz('apps/site/e2e/bekleyen-menu.ts', MENU_ANA)
+      panoKur(db, [kart('kart-a', 'URN-202 · Markalar'), kart('kart-b', 'URN-204 · Bilgi merkezi')])
+      betikKos(dizin, '--yaz', '--db', db, '--simdi', '2026-12-16T10:00:00.000Z')
+      git(['add', '-A'])
+      git(['commit', '-q', '-m', 'taban'])
+      git(['update-ref', 'refs/remotes/origin/master', 'HEAD'])
+      git(['checkout', '-q', '-b', DAL])
+      const commit = (ileti: string): void => { git(['add', '-A']); git(['commit', '-q', '--allow-empty', '-m', ileti]) }
+      const dalUcunuIsle = (): void => { git(['update-ref', `refs/remotes/origin/${DAL}`, 'HEAD']) }
+      return { dizin, db, git, yaz, commit, dalUcunuIsle }
+    }
+
+    it('dal uçtaki blob\'lar doğruysa kod 0; ÇALIŞMA AĞACI bozuk/kirli olsa da sonuç değişmez (blob ölçülür, ağaç değil)', () => {
+      const d = depoKur()
+      d.yaz('apps/site/e2e/bekleyen-menu.ts', MENU_YENI)
+      d.commit('menü +1 adres')
+      d.dalUcunuIsle()
+      // Çalışma ağacını kasıtlı bozuk bırak: eski ölçüm bunu okuyup KIRMIZI verirdi.
+      d.yaz('apps/site/e2e/kart-durum.json', '{ "bozuk": true }')
+      d.yaz('apps/site/e2e/bekleyen-menu.ts', 'export const YOK = 1\n')
+      const r = ritual.kartDurumuOlc(d.git, DAL, { db: d.db })
+      expect(r.kod, r.ozet).toBe(0)
+      expect(r.eklenen).toBe(1)
+      expect(r.cikarilan).toBe(0)
+    })
+
+    it('dalın commit\'li json\'u panodan farklıysa kod 1 (FARK); çalışma ağacında düzeltilmiş olması YETMEZ (commit\'e girmeyen düzeltme birleşmez)', () => {
+      const d = depoKur()
+      d.commit('dal commit\'i (json eski)')
+      d.dalUcunuIsle()
+      // Pano ilerledi: URN-202 Done oldu. Commit'li json hâlâ "açık" diyor.
+      panoKur(d.db, [kart('kart-a', 'URN-202 · Markalar', 'done', { completedAt: '2026-12-16T11:00:00.000Z' }), kart('kart-b', 'URN-204 · Bilgi merkezi')])
+      betikKos(d.dizin, '--yaz', '--db', d.db, '--simdi', '2026-12-16T12:00:00.000Z') // çalışma ağacını düzeltir, commit'lemez
+      const r = ritual.kartDurumuOlc(d.git, DAL, { db: d.db })
+      expect(r.kod, r.ozet).toBe(1)
+      expect(r.ozet).toContain('URN-202')
+    })
+
+    it('doğrulayıcı origin/master\'dan okunur: PR\'ın gevşetilmiş kart-durum.cjs\'i (hep çıkış 0) ölçümü YEŞİLE çeviremez', () => {
+      const d = depoKur()
+      panoKur(d.db, [kart('kart-a', 'URN-202 · Markalar', 'done', { completedAt: '2026-12-16T11:00:00.000Z' }), kart('kart-b', 'URN-204 · Bilgi merkezi')])
+      d.yaz('scripts/board/kart-durum.cjs', "'use strict'\nprocess.exitCode = 0\n")
+      d.commit('gevşetilmiş doğrulayıcı')
+      d.dalUcunuIsle()
+      const r = ritual.kartDurumuOlc(d.git, DAL, { db: d.db })
+      expect(r.kod, `gevşetilmiş betik kullanıldı: ${r.ozet}`).toBe(1)
+    })
+
+    it('K5: bekleyen listeden çıkarılan adres sayılır (+0 -1); menü master ile aynıysa +0 -0', () => {
+      const d = depoKur()
+      d.yaz('apps/site/e2e/bekleyen-menu.ts', MENU_AZ)
+      d.commit('menüden 1 adres çıktı')
+      d.dalUcunuIsle()
+      const r = ritual.kartDurumuOlc(d.git, DAL, { db: d.db })
+      expect(r.kod, r.ozet).toBe(0)
+      expect([r.eklenen, r.cikarilan]).toEqual([0, 1])
+      const e = depoKur()
+      e.commit('dokunuş yok')
+      e.dalUcunuIsle()
+      const s = ritual.kartDurumuOlc(e.git, DAL, { db: e.db })
+      expect([s.kod, s.eklenen, s.cikarilan]).toEqual([0, 0, 0])
+    })
+
+    it('Y4: dosya yaşı dal ucundaki kart-durum.json\'un generatedAt değerinden saat olarak hesaplanır (ölçüm anı enjekte edilir); bozuk tarih null verir', () => {
+      const d = depoKur() // taban json: generatedAt 2026-12-16T10:00:00Z
+      d.commit('dokunuş yok')
+      d.dalUcunuIsle()
+      const yas = (simdi: string) => ritual.kartDurumuOlc(d.git, DAL, { db: d.db, simdi }).yasSaat
+      expect(yas('2026-12-16T10:00:00.000Z')).toBe(0)
+      expect(yas('2026-12-17T10:00:00.000Z')).toBe(24)
+      expect(yas('2026-12-18T11:00:00.000Z')).toBe(49)
+      expect(yas('2026-12-19T10:00:00.000Z')).toBe(72)
+      // generatedAt bozuksa yaş null (ritüel "okunamadı" yazar; kırmızıyı doğrulayıcı verir)
+      const e = depoKur()
+      const bozuk = JSON.parse(e.git(['show', 'HEAD:apps/site/e2e/kart-durum.json'])) as Record<string, unknown>
+      bozuk.generatedAt = 'dün'
+      e.yaz('apps/site/e2e/kart-durum.json', JSON.stringify(bozuk) + '\n')
+      e.commit('bozuk generatedAt')
+      e.dalUcunuIsle()
+      expect(ritual.kartDurumuOlc(e.git, DAL, { db: e.db, simdi: '2026-12-17T10:00:00.000Z' }).yasSaat).toBeNull()
+    })
+
+    it('Y4: pano bilgisi (dosya adı, son değişiklik) döner; --db / VENTHUB_KANBAN_DB ile verilen pano varsayılan ana depo panosundan FARKLIYSA ezildi=true, aynıysa false', () => {
+      const d = depoKur()
+      d.commit('dokunuş yok')
+      d.dalUcunuIsle()
+      // elle verilen pano (varsayılan konumda değil): ezilmiş
+      const ezik = ritual.kartDurumuOlc(d.git, DAL, { db: d.db })
+      expect(ezik.kod, ezik.ozet).toBe(0)
+      expect(ezik.pano).toEqual({ ad: path.basename(d.db), mtime: fs.statSync(d.db).mtime.toISOString().slice(0, 19) + 'Z', ezildi: true })
+      // varsayılan konum: <ana depo>/.wrongstack/kanbans/_kanban.sqlite; ortam değişkeni YOKKEN ezilmiş sayılmaz
+      const varsayilan = path.join(d.dizin, '.wrongstack', 'kanbans', '_kanban.sqlite')
+      fs.mkdirSync(path.dirname(varsayilan), { recursive: true })
+      panoKur(varsayilan, [kart('kart-a', 'URN-202 · Markalar'), kart('kart-b', 'URN-204 · Bilgi merkezi')])
+      const eski = process.env.VENTHUB_KANBAN_DB
+      try {
+        delete process.env.VENTHUB_KANBAN_DB
+        const normal = ritual.kartDurumuOlc(d.git, DAL, {})
+        expect(normal.kod, normal.ozet).toBe(0)
+        expect(normal.pano).toMatchObject({ ad: '_kanban.sqlite', ezildi: false })
+        // açıkça verilse bile AYNI dosyaysa ezilmiş değildir (gürültü yok)
+        expect(ritual.kartDurumuOlc(d.git, DAL, { db: varsayilan }).pano).toMatchObject({ ad: '_kanban.sqlite', ezildi: false })
+        // ortam değişkeni başka bir panoya yönlendiriyorsa EZİLMİŞ
+        process.env.VENTHUB_KANBAN_DB = d.db
+        const env = ritual.kartDurumuOlc(d.git, DAL, {})
+        expect(env.kod, env.ozet).toBe(0)
+        expect(env.pano).toMatchObject({ ad: path.basename(d.db), ezildi: true })
+      } finally {
+        if (eski === undefined) delete process.env.VENTHUB_KANBAN_DB
+        else process.env.VENTHUB_KANBAN_DB = eski
+      }
+      // pano dosyası yoksa: son değişiklik null, ölçüm kırmızı (kod 3) ve bilgi yine döner
+      const yok = ritual.kartDurumuOlc(d.git, DAL, { db: path.join(d.dizin, 'yok.sqlite') })
+      expect(yok.kod).toBe(3)
+      expect(yok.pano).toEqual({ ad: 'yok.sqlite', mtime: null, ezildi: true })
+    })
+
+    it('dalda json/menü blob\'u YOKSA ya da origin/<dal> ref\'i yoksa kod null (okunamadı, fail-closed), pano ayrıca ölçülmez', () => {
+      const d = depoKur()
+      d.git(['rm', '-q', 'apps/site/e2e/kart-durum.json'])
+      d.commit('json silindi')
+      d.dalUcunuIsle()
+      const r = ritual.kartDurumuOlc(d.git, DAL, { db: d.db })
+      expect(r.kod).toBeNull()
+      expect(r.ozet).toMatch(/kart-durum\.json/)
+      const e = depoKur()
+      const s = ritual.kartDurumuOlc(e.git, DAL, { db: e.db }) // origin/<dal> hiç oluşturulmadı
+      expect(s.kod).toBeNull()
+      expect(s.ozet).toMatch(/okunamadi/)
+    })
+
+    it('master\'da doğrulayıcı YOKSA (ilk PR) kod null: ölçüm PR\'ın kendi betiğine güvenmez', () => {
+      const d = depoKur()
+      d.git(['checkout', '-q', 'master'])
+      d.git(['rm', '-q', 'scripts/board/kart-durum.cjs'])
+      d.commit('betik master\'da yok')
+      d.git(['update-ref', 'refs/remotes/origin/master', 'HEAD'])
+      d.git(['checkout', '-q', DAL])
+      d.dalUcunuIsle()
+      const r = ritual.kartDurumuOlc(d.git, DAL, { db: d.db })
+      expect(r.kod).toBeNull()
+      expect(r.ozet).toMatch(/master/)
+    })
+
+    it('pano dosyası yoksa kod 3 (ÖLÇÜLEMEDİ); geçici dosyalar her yolda silinir (başarı, fark, okunamadı, ölçülemedi)', () => {
+      const tmpKok = fs.mkdtempSync(path.join(os.tmpdir(), 'ritual-kart-tmpkok-'))
+      kokler.push(tmpKok)
+      const bos = (): string[] => fs.readdirSync(tmpKok)
+      const d = depoKur()
+      d.dalUcunuIsle()
+      expect(ritual.kartDurumuOlc(d.git, DAL, { db: d.db, tmpKok }).kod).toBe(0)
+      expect(bos(), 'başarıda geçici dizin kaldı').toEqual([])
+      expect(ritual.kartDurumuOlc(d.git, DAL, { db: path.join(d.dizin, 'yok.sqlite'), tmpKok }).kod).toBe(3)
+      expect(bos(), 'ölçülemedide geçici dizin kaldı').toEqual([])
+      panoKur(d.db, [kart('kart-a', 'URN-202 · Markalar', 'done', { completedAt: '2026-12-16T11:00:00.000Z' }), kart('kart-b', 'URN-204 · Bilgi merkezi')])
+      expect(ritual.kartDurumuOlc(d.git, DAL, { db: d.db, tmpKok }).kod).toBe(1)
+      expect(bos(), 'farkta geçici dizin kaldı').toEqual([])
+      expect(ritual.kartDurumuOlc(d.git, 'yok/dal', { db: d.db, tmpKok }).kod).toBeNull()
+      expect(bos(), 'okunamadıda geçici dizin kaldı').toEqual([])
+    })
+  })
+
+  describe('SABOTAJ: gevşetilmiş kopya AYNI beklentiden KIRMIZI verir (totoloji değil)', () => {
+    let n = 0
+    function bozukKopya(eski: string, yeni: string): typeof ritual {
+      expect(kaynak.includes(eski), `sabotaj hedefi kaynakta YOK (kod değişti, sabotajı güncelle): ${eski}`).toBe(true)
+      n += 1
+      const dizin = path.join(process.env.RUNNER_TEMP || process.env.TMPDIR || process.env.TEMP || '/tmp', `ritual-sabotaj-kart-${Date.now()}-${n}`)
+      fs.mkdirSync(dizin, { recursive: true })
+      const dosya = path.join(dizin, 'merge-ritueli.cjs')
+      fs.writeFileSync(dosya, kaynak.replace(eski, yeni), 'utf8')
+      return require_(dosya) as typeof ritual
+    }
+
+    it('kopya sağlam (hiçbir şey değişmeden) aynı kararı verir — sabotaj harnessi kendini kanıtlar', () => {
+      const m = bozukKopya('const KART_DURUM_DOGRULAYICI', 'const KART_DURUM_DOGRULAYICI')
+      expect(madde(m.degerlendir(tamGirdi({ kartDurum: { ...temiz, kod: 1 } })), 10).gecti).toBe(false)
+    })
+
+    it('"çıkış 0 ise yeşil" şartı silinirse (her kod yeşil) FARK kolu gerçek modülden AYRIŞIR', () => {
+      const m = bozukKopya('} else if (k.kod === 0) {', '} else if (true) {')
+      const g = tamGirdi({ kartDurum: { ...temiz, kod: 1, ozet: 'KIRMIZI: fark' } })
+      expect(madde(ritual.degerlendir(g), 10).gecti, 'gerçek modül farkı yakalamalı').toBe(false)
+      expect(madde(m.degerlendir(g), 10).gecti, 'sabotajlı kopya farkı hâlâ yakaladı: kol sabotajı ayırt etmiyor').toBe(true)
+    })
+
+    it('ölçülemedi (çıkış 3) yeşile çevrilirse AYRIŞIR: pano yokken "geçti" denmez', () => {
+      const m = bozukKopya('} else if (k.kod === 3) {', '} else if (k.kod === 3 && false) {')
+      const g = tamGirdi({ kartDurum: { ...temiz, kod: 3 } })
+      expect(madde(ritual.degerlendir(g), 10).detay).toMatch(/OLCULEMEDI/)
+      expect(madde(m.degerlendir(g), 10).detay, 'sabotajlı kopya ölçülemediyi ayrı saymıyor: kol sabotajı ayırt etmiyor').not.toMatch(/OLCULEMEDI/)
+    })
+
+    it('doğrulayıcı-değişti kolu silinirse AYRIŞIR: kendi kendini doğrulayan PR yeşil geçerdi', () => {
+      const m = bozukKopya('if (k.dogrulayiciDegisti) {', 'if (false) {')
+      const g = tamGirdi({ kartDurum: { ...temiz, dogrulayiciDegisti: true } })
+      expect(madde(ritual.degerlendir(g), 10).gecti).toBe(false)
+      expect(madde(m.degerlendir(g), 10).gecti, 'sabotajlı kopya kendi kendini doğrulamayı geçirdi: kol sabotajı ayırt etmiyor').toBe(true)
+    })
+
+    it('K5: adres sayısı eki silinirse AYRIŞIR: denetçi PR\'ın listeyi ne kadar değiştirdiğini göremez', () => {
+      const m = bozukKopya('Number.isInteger(k.eklenen) && Number.isInteger(k.cikarilan) ?', 'false ?')
+      const g = tamGirdi({ kartDurum: { ...temiz, eklenen: 2, cikarilan: 0 } })
+      expect(madde(ritual.degerlendir(g), 10).detay).toContain('bekleyen adres: +2 -0')
+      expect(madde(m.degerlendir(g), 10).detay, 'sabotajlı kopya eki hâlâ yazıyor: kol sabotajı ayırt etmiyor').not.toContain('bekleyen adres')
+    })
+
+    it('dokunmayan PR\'da maddeyi her zaman ekleyen gevşetme ilgisiz PR\'ı kilitler: gerçek modül madde EKLEMEZ', () => {
+      const m = bozukKopya('} else if (girdi.kartDurum && girdi.kartDurum.gerekli === true) {', '} else if (girdi.kartDurum) {')
+      const g = tamGirdi({ kartDurum: { gerekli: false } })
+      expect(ritual.degerlendir(g).maddeler.some((x) => x.no === 10)).toBe(false)
+      expect(m.degerlendir(g).maddeler.some((x) => x.no === 10), 'sabotajlı kopya ilgisiz PR\'a da madde ekliyor').toBe(true)
+    })
   })
 })
