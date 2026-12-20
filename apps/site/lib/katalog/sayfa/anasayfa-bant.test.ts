@@ -5,17 +5,17 @@ import { bantModelleri, modelinFotografi, seritFotograflilari, skuAdliMi } from 
 
 /** URN-245: prototip `AnaSayfa.dc.html` `one` / `bant` / `fV`. Beklenen değerler prototip kuralından elle yazılmıştır. */
 const dugum = (id: string, kod: string, cocuklar: KategoriDugumu[] = []): KategoriDugumu => ({
-  id, ust_id: null, kademe: 1, kod, baslik: false, slug_tr: null, slug_en: null, ad_tr: kod, ad_en: kod, kisa_ad_tr: null, kisa_ad_en: null,
+  id, ust_id: null, kademe: 1, kod, baslik: false, slug_tr: '', slug_en: '', ad_tr: kod, ad_en: kod, kisa_ad_tr: null, kisa_ad_en: null,
   ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [], sira: 0, cocuklar,
 })
 const aile = (id: string, kategori_id: string, kapak: string | null = 'k.webp'): KatalogAile => ({
-  id, marka_id: null, kategori_id, ust_aile_id: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id, kisa_ad_tr: null, kisa_ad_en: null,
-  slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: kapak, sira: 0,
+  id, marka_id: '', kategori_id, ust_aile_id: null, kod: id, seri_kodu: null, ad_tr: id, ad_en: id, kisa_ad_tr: null, kisa_ad_en: null,
+  slug_tr: '', slug_en: '', aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: kapak, sira: 0,
 })
 const modeller = (aileId: string, n: number): KatalogModelOzet[] =>
   Array.from({ length: n }, (_, i) => ({
     id: `${aileId}-${i + 1}`, aile_id: aileId, sku: `${aileId.toUpperCase()}-${i + 1}`, model_kodu: null, ad_tr: aileId, ad_en: aileId,
-    kisa_aciklama_tr: null, kisa_aciklama_en: null, slug_tr: null, slug_en: null, teknik: {}, teklif_modu: true,
+    kisa_aciklama_tr: null, kisa_aciklama_en: null, slug_tr: '', slug_en: '', teknik: {}, teklif_modu: true,
   }))
 const galeriSatiri = (foto_turu: string, yol: string): KatalogModelGorsel => ({ id: yol, model_id: 'm', yol, foto_turu, sira: 0, alt_tr: null, alt_en: null })
 
