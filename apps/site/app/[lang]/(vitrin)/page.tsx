@@ -1,3 +1,4 @@
+/// <reference types="next/image-types/global" />
 import { notFound } from 'next/navigation'
 import { AcilisEkrani } from '@/components/ds/acilis/AcilisEkrani'
 import { acilisMetniDilden } from '@/components/kabuk/dilden-metin'
@@ -12,6 +13,7 @@ import { MarkaIzgarasi, NasilTeklif, SayfaKabi } from './_bilesen/anasayfa-bolum
 import { MahalSecici } from './_bilesen/mahal-secici'
 import { RehberBolumu } from './_bilesen/rehber-bolumu'
 import { UrunSeridi } from './_bilesen/urun-seridi'
+import kapakDosyasi from './_gorsel/kapak-genel.webp'
 
 /**
  * Vitrin ana sayfası (URN-212: D1 + D2 + D3). Prototip: `AnaSayfa.dc.html`, Amazon düzeni (tek geçerli düzen). Genel sırası
@@ -25,6 +27,9 @@ import { UrunSeridi } from './_bilesen/urun-seridi'
  * Statik: çerez, başlık ve `searchParams` okunmaz. Fiyat görünmez (`FIYAT_YUZEYLERI['ana-sayfa']` = false).
  */
 export const revalidate = 86400
+
+/** Genel kapak görseli: prototipin sahne verisindeki ilk ürün fotoğrafı (assets/sahne/grup-fan.png, WebP). Test ortamında içe aktarma düz metindir. */
+const KAPAK_GORSELI = typeof kapakDosyasi === 'string' ? kapakDosyasi : kapakDosyasi.src
 
 /**
  * Derleme anında katalog okunamıyorsa (ortam yok ya da CI'nin sahte adresi: okuma 'fetch failed' ile düşer) sayfa katalogsuz
@@ -58,7 +63,7 @@ export default async function AnaSayfa({ params }: { params: Promise<{ lang: str
         {/* Kapak (sayfanın tek h1'i, `WelcomeGuide`) ve mahal seçimi istemci ucudur; bölümler sunucuda hazırlanıp ona verilir, seçime göre yer değiştirir. */}
         <MahalSecici
           veri={veri.mahal}
-          metin={{ ...metin.mahal, baslik: metin.baslik, alt: metin.kimlikAlt(veri.markalar.length, veri.modelSayisi, yerel) }}
+          metin={{ ...metin.mahal, baslik: metin.baslik, alt: metin.kimlikAlt(veri.markalar.length, veri.modelSayisi, yerel), gorsel: KAPAK_GORSELI }}
           kartMetni={kartMetni}
           oklar={oklar}
           yerel={yerel}
