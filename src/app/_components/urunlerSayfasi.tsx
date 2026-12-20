@@ -4,9 +4,9 @@ import { unstable_cache } from 'next/cache'
 import { en } from '@/i18n/dictionaries/en'
 import { tr } from '@/i18n/dictionaries/tr'
 import { getDictValue } from '@/i18n/getDictValue'
+import { getCachedAileListesi, listeSayfasi } from '@/lib/data/aileListesi'
 import { sayfaUstVerisi } from '@/lib/seo/sayfaUstVerisi'
 import { getCategories } from '@/lib/services/category.service'
-import { getFamiliesEnriched } from '@/lib/services/family.service'
 import { supabaseStaticClient } from '@/lib/supabase/static'
 import { adresUret } from '@/utils/adresUret'
 
@@ -16,6 +16,7 @@ import { compareText } from '../../i18n/sort'
 import { discoveryTag, PRODUCTS_DISCOVERY_TAG } from '../../lib/cache/tags'
 import { listeFiyatiniSuz } from '../../lib/pricing/teklifModuSuzgeci'
 import { toUICategoryList } from '../../lib/type-converters'
+import type { FamilyListItem } from '../../types/ui-models'
 import { getCategoryDescription, getCategoryDisplayName, getLocalizedCategorySlug } from '../../utils/categoryHelpers'
 import { DEFAULT_TENANT_CONFIG, DEFAULT_TENANT_ID } from '../../utils/tenantConstants'
 import CategoryMasterView from '../../views/CategoryMasterView'
@@ -50,18 +51,6 @@ import CategoryMasterView from '../../views/CategoryMasterView'
  */
 const PAGE_SIZE = 72
 
-const getCachedFamilies = (lang: string, tenantId: string, page: number) => unstable_cache(
-  async () => getFamiliesEnriched(supabaseStaticClient, {
-    limit: PAGE_SIZE,
-    offset: (page - 1) * PAGE_SIZE
-  }),
-  ['products-discovery-families', lang, tenantId, String(page)],
-  // revalidate: 86400 = emniyet kemeri — webhook sinyali kaçarsa (ör. deploy-sonrası sessizlik)
-  // liste en fazla 24 saat bayat kalabilir (ALT-187). Sinyalli tazeleme (revalidateTag) aynen çalışır.
-  // (Ana sayfadaki (src/app/[lang]/page.tsx) desenle aynı emniyet kemeri.)
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
-)()
-
 /**
  * REC-213-A — keşif sayfasının KATEGORİ verisi.
  *
@@ -91,8 +80,8 @@ const getCachedKategoriler = (lang: string, tenantId: string) => unstable_cache(
 
 /**
  * ⭐SAYFA DAİMA 1 (REC-59 adım 2). `?page=` KALKTI — `parsePageParam` ile birlikte, çünkü
- * artık çağıranı yok. Sabit, `getCachedFamilies`'in imzasını bozmadan okunabilir kalsın diye
- * duruyor; kaldırılırsa önbellek anahtarındaki `String(page)` bileşeni de anlamını yitirir.
+ * artık çağıranı yok. Sabit, `CategoryMasterView`'a geçen sayfa numarası okunabilir kalsın diye
+ * duruyor.
  * Kategori rotasındaki `SAYFA` sabitinin ikizidir.
  */
 const SAYFA = 1
@@ -145,10 +134,11 @@ export async function UrunlerSayfasi({ lang }: { lang: string }) {
   // yani her koşulda üretilmek zorundayız. Ana sayfa da bu yüzden aynı korumayı taşıyor.
   //
   // Düşerse sayfa YİNE gelir, liste boş görünür — ve sessiz yutulmaz, loglanır.
-  let families: Awaited<ReturnType<typeof getCachedFamilies>>['items'] = []
+  let families: FamilyListItem[] = []
   let total = 0
   try {
-    const sonuc = await getCachedFamilies(lang, tenantId, page)
+    // URN-246: süzgeçsiz liste kategori sayfaları ve site haritasıyla AYNI önbellek girdisinden gelir.
+    const sonuc = listeSayfasi(await getCachedAileListesi(lang, tenantId), PAGE_SIZE)
     // URN-142: kategori bağlamı yok → mod bilinmiyor → teklif modu; min_price istemci demetine girmez.
     families = listeFiyatiniSuz(sonuc.items, null)
     total = sonuc.total

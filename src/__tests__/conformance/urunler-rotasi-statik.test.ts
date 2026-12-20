@@ -41,6 +41,7 @@ const ROTA = path.join(KOK, 'app', '[lang]', 'products', 'page.tsx')
 
 // REC-300 Faz 3b-2: gövde ortak çekirdeğe taşındı; kural rota + çekirdek BİRLEŞİMİNDE ölçülür
 const CEKIRDEK = path.join(KOK, 'app', '_components', 'urunlerSayfasi.tsx')
+const AILE_LISTESI = path.join(KOK, 'lib', 'data', 'aileListesi.ts')
 const kaynak = (): string => fs.readFileSync(ROTA, 'utf8') + '\n' + fs.readFileSync(CEKIRDEK, 'utf8')
 
 const agac = (src: string) =>
@@ -175,8 +176,11 @@ describe('INV-URUNLER-STATIK-1 — ürünler listesi önceden üretilebilir ve k
     // ayrışırsa webhook bir etiketi tazeler, sayfa başka etiketle önbelleklenmiş olur —
     // tazeleme ISKALAR ve hata SESSİZDİR.
     const s = kaynak()
+    // URN-246: aile listesi `lib/data/aileListesi.ts`'ten (kategori ve site haritasıyla paylaşılan girdi) gelir.
+    const liste = fs.readFileSync(AILE_LISTESI, 'utf8')
     expect(
-      /\[\s*['"]products-discovery-families['"]\s*,\s*lang\s*,\s*tenantId\s*,/.test(s),
+      /\[\s*['"]aile-listesi['"]\s*,\s*lang\s*,\s*tenantId\s*\]/.test(liste) &&
+        /getCachedAileListesi\(\s*lang\s*,\s*tenantId\s*\)/.test(s),
       'aile önbellek anahtarı `lang` ve `tenantId` taşımıyor (kural 12).',
     ).toBe(true)
     expect(
@@ -184,7 +188,8 @@ describe('INV-URUNLER-STATIK-1 — ürünler listesi önceden üretilebilir ve k
       'kategori önbellek anahtarı `lang` ve `tenantId` taşımıyor (kural 12).',
     ).toBe(true)
     expect(
-      (s.match(/tags:\s*\[[^\]]*discoveryTag\(tenantId\)/g) ?? []).length,
+      (s.match(/tags:\s*\[[^\]]*discoveryTag\(tenantId\)/g) ?? []).length +
+        (/\[\s*PRODUCTS_DISCOVERY_TAG\s*,\s*discoveryTag\(tenantId\)\s*\]/.test(liste) ? 1 : 0),
       'kiracı-kapsamlı tazeleme etiketi (`discoveryTag(tenantId)`) iki önbellekte de ' +
         'bulunmalı — webhook bu etiketi kullanır.',
     ).toBe(2)
@@ -258,7 +263,7 @@ describe('INV-URUNLER-STATIK-1 — ürünler listesi önceden üretilebilir ve k
       if (
         ts.isCallExpression(n) &&
         ts.isIdentifier(n.expression) &&
-        n.expression.text === 'getCachedFamilies'
+        n.expression.text === 'getCachedAileListesi'
       ) {
         let p: ts.Node | undefined = n.parent
         while (p) {
@@ -271,7 +276,7 @@ describe('INV-URUNLER-STATIK-1 — ürünler listesi önceden üretilebilir ve k
     gez(kaynakDosya)
     expect(
       sarili,
-      '`getCachedFamilies` çağrısı bir `try` bloğunun İÇİNDE değil. Ağsız build ortamında ' +
+      '`getCachedAileListesi` çağrısı bir `try` bloğunun İÇİNDE değil. Ağsız build ortamında ' +
         '(CI: `dummy.supabase.co`) fetch düşer ve prerender TÜM BUILD\'i devirir. Hata ' +
         'yolu kodla birlikte yazılır (kural 14): düşerse liste boş görünür, sayfa yine gelir, ' +
         've prod\'da ISR bir sonraki tazelemede doldurur.',

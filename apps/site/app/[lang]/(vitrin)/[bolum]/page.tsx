@@ -42,6 +42,9 @@ function sabitUstVerisi(kimlik: string, lang: Dil, title: string): Metadata {
   return { title, alternates: { canonical: languages[lang], languages } }
 }
 
+/** Bu rota ilk istekte üretilmez: listede olmayan bölüm adı statik 404 (URN-248; önbellek girdisi açılmasın). */
+export const dynamicParams = false
+
 /**
  * Her dil için o dilin ürünler bölümü, Hakkımızda ve sabit site haritası. Katalog hazır değilse ürünler kökü ve sayıları
  * katalogdan gelen Hakkımızda üretilmez (derleme düşmez, sayfa 404); site haritası yine üretilir (`dynamicParams=false`: burada olmayan adres kalıcı 404'tür).

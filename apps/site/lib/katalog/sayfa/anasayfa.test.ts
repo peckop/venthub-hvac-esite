@@ -311,6 +311,20 @@ describe('urunKarti', () => {
     expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: 'AVenS 5 A Hız Anahtarı', seri: 'AVenS Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
   })
 
+  it('iki dilin adı her dilde aynı kurallarla gelir; o dilde ad yoksa null', () => {
+    const ikisi = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', markaAdi: 'AVenS', gorseller: [] }).urun.adlar
+    expect(ikisi).toEqual({ tr: 'AVenS 5 A Hız Anahtarı', en: 'AVenS 5 A Speed Controller' })
+    const tek = urunKarti({ aile: AILE, model: model({ ...MODEL, ad_en: null }) }, { dil: 'tr', gorseller: [] }).urun.adlar
+    expect(tek).toEqual({ tr: '5 A Hız Anahtarı', en: null })
+  })
+
+  it('iki dilin model yolu: href ile aynı kural; o dilde slug yoksa null', () => {
+    const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'en', gorseller: [] })
+    expect(kart.urun.adresler.en).toBe(kart.href)
+    expect(kart.urun.adresler.tr).toContain('avens-5a-hiz-anahtari')
+    expect(urunKarti({ aile: AILE, model: model({ ...MODEL, slug_tr: '' }) }, { dil: 'en', gorseller: [] }).urun.adresler.tr).toBeNull()
+  })
+
   it('başlıkta marka ön eki aile bazında: Vortice ailelerinde var (ikisi hariç), diğerlerinde yalnız listedeki ailelerde; ad markayla başlıyorsa ikinci kez yazılmaz', () => {
     const ad = (modelAdi: string, markaAdi?: string, kod = 'baska-aile') =>
       urunKarti({ aile: aile({ ...AILE, kod }), model: model({ ...MODEL, ad_tr: modelAdi }) }, markaAdi === undefined ? { dil: 'tr', gorseller: [] } : { dil: 'tr', gorseller: [], markaAdi }).urun.ad
