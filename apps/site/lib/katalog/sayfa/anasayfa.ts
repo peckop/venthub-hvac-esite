@@ -161,6 +161,8 @@ export function seritUrunleri(
 export interface UrunKartiUrunu {
   sku: string
   ad: string
+  /** Kart adı her dilde (teklif listesi iki dili de saklar, STS-40); o dilde ad yoksa null. */
+  adlar: { tr: string | null; en: string | null }
   seri?: string
   marka?: string
   seriSlug?: string
@@ -243,6 +245,12 @@ export function kategoriAdlari(agac: readonly KategoriDugumu[], dil: Dil): Map<s
   return harita
 }
 
+/** Modelin o dildeki kart adı (marka ön ekli, harf düzeni düzeltilmiş); o dilde ad yoksa null. */
+function kartAdi(model: SecilenUrun['model'], dil: Dil, markaAdi: string | undefined, aileKodu: string): string | null {
+  const ad = dilAdi(model.ad_tr, model.ad_en, dil)
+  return ad === null ? null : adBicim(markaOnEkli(ad, markaAdi, aileKodu), dil)
+}
+
 /** Seçilen modelden kart verisi (prototip `KT.kart`'ın ProductCard'a verdiği alanlar, fiyatsız). */
 export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategoriAdi, gorseller, sutunlar = [] }: UrunKartiBaglami): UrunKartiVerisi {
   // Seri satırı serinin uzun adıdır, katalogda nasılsa öyle (marka dâhil); adı türü söylemiyorsa kategori adı eklenir.
@@ -252,7 +260,8 @@ export function urunKarti({ aile, model }: SecilenUrun, { dil, markaAdi, kategor
   const { gorseller: fotolar, seriGorseli } = kartGorselleri(aile, gorseller)
   const urun: UrunKartiUrunu = {
     sku: model.sku,
-    ad: adBicim(markaOnEkli(dilAdi(model.ad_tr, model.ad_en, dil) ?? model.sku, markaAdi, aile.kod), dil),
+    ad: kartAdi(model, dil, markaAdi, aile.kod) ?? adBicim(markaOnEkli(model.sku, markaAdi, aile.kod), dil),
+    adlar: { tr: kartAdi(model, 'tr', markaAdi, aile.kod), en: kartAdi(model, 'en', markaAdi, aile.kod) },
     gorseller: fotolar,
     seriSlug: aile.kod,
   }
