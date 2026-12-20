@@ -73,13 +73,10 @@ jobs:
             ${{ steps.ad.outputs.imaj }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          # ALT-332: PR derlemesi ÜRETİM veritabanına gitmez (yayımlanmaz; yalnız imajın derlendiğini sınar). Niçin:
-          # eşzamanlı PR derlemeleri 30 dakikada on binlerce katalog isteği üretti, anon 3 sn sınırı aşıldı (57014, 25P02)
-          # ve gerçek kullanıcı sorguları da zaman aşımına düştü (20 Aralık 2026 ölçümü). Master derlemesi gerçek veriyle.
           build-args: |
             NEXT_PUBLIC_SITE_URL=https://venthub.com.tr
-            NEXT_PUBLIC_SUPABASE_URL=${{ github.event_name == 'pull_request' && 'https://dummy.supabase.co' || vars.IMAJ_SUPABASE_URL }}
-            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ github.event_name == 'pull_request' && 'sahte-anon-anahtari' || vars.IMAJ_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_SUPABASE_URL=${{ vars.IMAJ_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.IMAJ_SUPABASE_ANON_KEY }}
             NEXT_PUBLIC_SHOP_WHATSAPP=${{ vars.IMAJ_SHOP_WHATSAPP }}
             NEXT_PUBLIC_SENTRY_DSN=${{ vars.IMAJ_SENTRY_DSN }}
             NEXT_PUBLIC_APP_VERSION=${{ steps.ad.outputs.kisa }}
