@@ -160,6 +160,8 @@ export interface BantAyari {
   logoIsaret?: string
   /** Simge dosyalarının kök yolu (`ui/...` eklenir). Verilmezse ikinci kat simgesiz çizilir. */
   ikonKok?: string
+  /** `ikonKok` yoksa hazır simge adresleri (dosya adı → adres); sunucu tarafında `bant-simge.ts`ten gelir. */
+  simgeler?: Readonly<Record<string, string>>
   /** Ürün grupları (`menuGruplariYukle`). Boşsa "Ürünler ⌄" yerine "Ürünler" düz bağlantısı çizilir (MegaMenu). */
   urunGruplari?: MegaMenuGrup[]
   iletisim?: { tel?: string; whatsapp?: string; eposta?: string }

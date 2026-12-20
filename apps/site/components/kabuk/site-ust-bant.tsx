@@ -25,7 +25,7 @@ import { useGeriOku } from './geri-oku'
 import { useMobil } from './mobil-mi'
 import { urunAgaci, yoldakiDugum } from './urun-agaci'
 
-/** İkinci kat simgeleri (prototip `venthub-ui-*` dosyaları); yalnız `ikonKok` verilince. */
+/** İkinci kat simgeleri (prototip `venthub-ui-*` dosyaları). Adres `ikonKok`tan ya da `bant.simgeler`den gelir. */
 const IKINCI_SAG_SIMGESI: Partial<Record<BantKimligi, string>> = {
   'bilgi-merkezi': 'venthub-ui-yardim-22.svg',
   hesapla: 'venthub-ui-hesapla-22.svg',
@@ -70,7 +70,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
 
   const tel = bant.iletisim?.tel
   const whatsapp = bant.iletisim?.whatsapp
-  const simge = (ad: string) => (bant.ikonKok ? `${bant.ikonKok}ui/${ad}` : undefined)
+  const simge = (ad: string) => (bant.ikonKok ? `${bant.ikonKok}ui/${ad}` : bant.simgeler?.[ad])
   const ikinciSag = [
     ...bantBaglantilari(bant, IKINCI_SAG).map((b) => {
       const dosya = IKINCI_SAG_SIMGESI[b.kimlik]
