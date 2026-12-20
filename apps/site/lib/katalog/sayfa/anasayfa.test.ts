@@ -354,3 +354,18 @@ describe('markaKarolari', () => {
     expect(markaKarolari([], 'tr')).toEqual([])
   })
 })
+
+describe('urunKarti özellik satırları (URN-245)', () => {
+  const AILE = aile({ id: 'a-1', kod: 'lineo' })
+  const MODEL = model({ sku: 'VRT-16200', teknik: { max_delivery_m3h: 385, max_pressure_pa: 510, noise_level_db_a: 46.9 } })
+
+  it('seçilen sütunlar degerler olarak verilir', () => {
+    const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [], sutunlar: ['debi', 'basinc', 'ses'] })
+    expect(kart.urun.degerler).toEqual([{ k: 'debi', v: '385', birim: 'm³/h' }, { k: 'basinc', v: '510', birim: 'Pa' }, { k: 'ses', v: '46,9', birim: 'dB(A)' }])
+  })
+
+  it('hiçbir sütunun değeri yoksa degerler alanı yok', () => {
+    const kart = urunKarti({ aile: AILE, model: model({ teknik: {} }) }, { dil: 'tr', gorseller: [], sutunlar: ['debi'] })
+    expect(Object.keys(kart.urun)).not.toContain('degerler')
+  })
+})
