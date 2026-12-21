@@ -116,8 +116,9 @@ describe('ürünler kökü: gövde', () => {
     render(await UrunlerKoku(ozellik('tr', 'urunler')))
     const kartlar = [...document.querySelectorAll('main li')].map((li) => li.textContent ?? '')
     expect(kartlar.find((k) => k.includes('Konut Havalandırma Ürünleri'))).toContain('204 model')
-    // Sayımı olmayan kategori gerçekten 0 modeldir (uydurma sayı yok; başka kategorinin sayısı sızmaz).
-    expect(kartlar.find((k) => k.includes('Jet Fanlar'))).toMatch(/(^|\D)0 model/)
+    // Sayımı olmayan grup gerçekten 0 modeldir: uydurma sayı yazılmaz, başka kategorinin sayısı sızmaz ve grup hiç çizilmez
+    // (URN-251, OPS kararı: modeli olmayan grup ağaçta, kartta ve telefon satırında yok).
+    expect(kartlar.find((k) => k.includes('Jet Fanlar'))).toBeUndefined()
   })
 
   it('telefon kipinde tek modelli kart tekil anahtarı sözlükten çözer ("1 model", ham anahtar yok)', async () => {
@@ -281,6 +282,17 @@ describe('ürünler kökü: prototip yapısı (URN-214)', () => {
     expect(konut.textContent).toContain('Şömine ve Baca Fanları')
     // Modeli olmayan tür masaüstü kartında da yok (ağaç ve telefon listesiyle aynı kural).
     expect(masa().textContent).not.toContain('Boş Tür')
+  })
+
+  it('modeli olmayan GRUP üç yerde de yok: ağaç, masaüstü kartı, telefon satırı; başlık sayımı onu saymaz', async () => {
+    sahte.kategoriAgaciYukle.mockResolvedValue([
+      ...YAPI_AGACI,
+      { id: 'k-bosgrup', kod: 'bosgrup', ad_tr: 'Boş Grup Adı', ad_en: 'Empty Group', slug_tr: 'bos-grup-adi', slug_en: 'empty-group', cocuklar: [] },
+    ])
+    await agaciAcikCiz()('tr', 'urunler')
+    expect(document.body.textContent).not.toContain('Boş Grup Adı')
+    expect(document.querySelectorAll('ul[data-vh-dal="masaustu"] > li')).toHaveLength(2)
+    expect(masa().textContent).toContain('2 ürün grubu · 219 model')
   })
 
   it('kayıt yokken ağaç daralmış şerit gelir (prototip ilk-dar): açma düğmesi var, düğüm satırı yok', async () => {
