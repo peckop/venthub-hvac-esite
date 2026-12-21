@@ -137,7 +137,9 @@ geri kalan her şeyi GÜNDE 1 zamanlı koşu ve elle tetikleme denetler. Karar `
 yoksa ya da herhangi bir hata varsa kapılar KOŞAR. Zorunlu kontrol adları (`ci`, `admin-smoke`, `yeni-site`, `tarayici`) değişmez; `admin-smoke`ta atlama ADIM düzeyindedir (iş ADI yeşil biter ve koşu sayfasına
 "bu koşuda canlı okunmadı" yazar), db-advisor işleri zorunlu kontrol değildir (`gh api .../branches/master/protection` → `required_status_checks.contexts`, 21 Aralık'ta ölçüldü). Dal koruma ayarı DEĞİŞMEZ.
 **Canlıyı ilgilendiren yollar** (bu listedeki bir dosya değişirse kapılar KOŞAR): `supabase/**` (migration, edge fonksiyonu, ayar), `scripts/db/**` (kapı betikleri), `e2e/**`, `src/types/database.types.ts`,
-`docs/anon-yazma-politika-ilani.json` (anon-yazma nöbetçisinin girdisi), `.github/workflows/db-advisor.yml`, `.github/workflows/e2e-smoke.yml`, `scripts/ci/canli-db-gerekli-mi.cjs`. Şüpheli yol (`..`, `\`, kontrol karakteri,
+`docs/anon-yazma-politika-ilani.json` (anon-yazma nöbetçisinin girdisi), `scripts/katalog/katalog-sayim.mjs` ve `.github/ci-bagimliliklari/**` (kapıların içe aktardığı/çağırdığı dosyalar), `src/lib/rbac.ts`,
+`src/views/admin/**`, `src/lib/admin/**`, `src/components/admin/**`, `src/app/admin/**` ve `src/app/**/admin/**` (rls-role-coverage bu yüzeyleri YEREL tarar), `.github/workflows/db-advisor.yml`,
+`.github/workflows/e2e-smoke.yml`, `scripts/ci/canli-db-gerekli-mi.cjs`. Master itmesinde süzgeç yalnız `HEAD^1 == github.event.before` iken (tek commit) geçerlidir; çok commit'li itme, ilk itme ya da sıfır SHA'da kapılar koşar. Şüpheli yol (`..`, `\`, kontrol karakteri,
 mutlak yol, 1024+ karakter), boş/okunamayan liste ve 2000+ dosya da kapıları koşturur. Git farkı `--no-renames` ile okunur (taşıma, eski yolu gizleyemez).
 
 | Kontrol | PR / master itmesi, değişiklik canlıyı ilgilendirmiyor | PR / master itmesi, canlıyı ilgilendiriyor | Günlük zamanlı koşu ve elle tetikleme |
@@ -150,10 +152,13 @@ mutlak yol, 1024+ karakter), boş/okunamayan liste ve 2000+ dosya da kapıları 
 | ci, yeni-site, tarayici | KOŞAR (canlı okumaz) | koşar | yalnız PR/itme |
 
 **Görünür uyarı.** Günlük DB Advisor koşusunda bir kapı kırmızıysa `gunluk-uyari` işi koşu sayfasına kırmızı açıklama ve özet yazar ve kendisi kırmızı biter; GitHub zamanlı koşu başarısızlığını depo sahiplerine
-e-postayla da bildirir. Kalıcı bir kayıt (issue) açmak ek yazma izni ister; izin değişikliği bu işin dışındadır.
+e-postayla da bildirebilir (bildirim cron satırını son düzenleyene gider, garanti değildir). Kalıcı bir kayıt (issue) açmak ek yazma izni ister; izin değişikliği bu işin dışındadır.
 
 **BEDEL (açık).** `src/` ve `apps/` değişikliğinde admin-smoke duman testi (render-döngüsü, ödeme hunisi) PR'da koşmaz: bozuk bir değişiklik birleşebilir ve ancak ertesi günkü zamanlı koşuda ya da elle tetiklemede
-görünür. Master itmesinin farkı yalnız son commit'tir. Bu, yük kararının bilinçli bedelidir; ikinci aşama (geçici Postgres kopyası, ayrı kart) bu bedeli kaldırmayı hedefler.
+görünür. Aynı bedel şunlar için de geçerlidir (denetçi bulgusu, ölçüldü): catalog-integrity `src/**/*.ts(x)` içindeki kategori slug değişmezlerini (`Routes.category('…')`, `categorySlug:`) canlı kategorilerle karşılaştırır,
+bu yüzden geçersiz bir slug PR'da kapıdan geçer ve ertesi sabah görünür; admin-smoke'un girdileri (`playwright.config.ts`, `package.json`, `pnpm-lock.yaml`, `scripts/ci/*.sh`) listede değildir. Ek sınır: zamanlı
+koşu ile elle tetikleme `refs/heads/master` üzerinde aynı eşzamanlılık grubundadır ve birbirini iptal edebilir (iş akışı düzeyi `github.ref` anahtarı bekçilerle sabit; ayrı karar). `webhook-yanit-nobetcisi` yalnız son ~6 saati
+görür (pg_net.ttl), günlük koşu 24 saatin ~6'sını örter; sık hafif zamanlı iş ayrı karardır. Zamanlı koşu kırmızı bildirimi GitHub'da son cron düzenleyene gider, depo sahiplerine garanti değildir. Bu, yük kararının bilinçli bedelidir; ikinci aşama (geçici Postgres kopyası, ayrı kart) bu bedeli kaldırmayı hedefler.
 
 Bekçi: INV-CANLI-DB-YOL-SUZGECI-1 (`src/__tests__/conformance/canli-db-yol-suzgeci.test.ts`; sabotaj: ilgili listeden `supabase/`, `scripts/db/`, kapı iş akışı ya da karar betiği düşerse ve olay listesine `schedule` girerse kırmızı).
 
