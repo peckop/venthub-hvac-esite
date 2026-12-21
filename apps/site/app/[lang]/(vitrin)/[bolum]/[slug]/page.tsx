@@ -98,7 +98,9 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
       <PageTitle
         baslik={
           <>
-            <span>{etiket}</span> <span>{cozum.ad}</span>
+            {/* Kategori (ürün grubu ve türü) H1'i prototipteki gibi yalnız addır (URN-219/220 fark 14, 20); diğer türler kendi diliminde. */}
+            {cozum.tur === 'kategori' ? null : <><span>{etiket}</span>{' '}</>}
+            <span>{cozum.ad}</span>
           </>
         }
       />
