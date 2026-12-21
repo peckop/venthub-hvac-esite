@@ -178,7 +178,8 @@ describe('marka sayfası: /tr/markalar/<marka>', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Vortice')
     const govde = document.body.textContent ?? ''
-    for (const parca of ['Menşei', 'İtalya', 'Kuruluş', '1954']) expect(govde).toContain(parca)
+    // Künye kapalı (KUNYE_ACIK=false): doğrulanmamış menşei/kuruluş değerleri sayfada yok.
+    for (const parca of ['Menşei', 'İtalya', 'Kuruluş', '1954']) expect(govde).not.toContain(parca)
     expect(document.querySelector('a[href="https://www.vortice.example/"]')).not.toBeNull()
     expect(govde).toContain('Lineo Quiet')
     expect(govde).not.toContain('SEAT Seri')
@@ -186,10 +187,10 @@ describe('marka sayfası: /tr/markalar/<marka>', () => {
     expect(document.querySelector('[data-marka="urunsuz"]')).toBeNull()
   })
 
-  it('İngilizce: /en/brands/vortice; künye İngilizce değerle, seri adı İngilizce, seri bağlantısı /en/products', async () => {
+  it('İngilizce: /en/brands/vortice; künye kapalı, seri adı İngilizce, seri bağlantısı /en/products', async () => {
     render(await KatalogSayfasi(sayfaOzellik('en', 'brands', 'vortice')))
     const govde = document.body.textContent ?? ''
-    for (const parca of ['Origin', 'Italy', 'Founded']) expect(govde).toContain(parca)
+    for (const parca of ['Origin', 'Italy', 'Founded']) expect(govde).not.toContain(parca)
     expect(govde).toContain('Lineo Quiet EN')
     expect([...document.querySelectorAll('main a')].map((a) => a.getAttribute('href'))).toContain(TOHUM_SERI.en.adres)
   })

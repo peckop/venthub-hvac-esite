@@ -3,6 +3,8 @@ import { hamTohum } from '@/lib/rota/ham-tohum'
 import type { KatalogMarka, KatalogMarkaSerisi } from '@/lib/services/katalog'
 import {
   KAPAK_DAL_SAYISI,
+  KUNYE_ACIK,
+  kunyeSatirlari,
   markaKartlari,
   markaListesiIcerigi,
   markaRobots,
@@ -159,22 +161,28 @@ describe('markaSayfasi: kapak ve seriler', () => {
     logo_yol: 'https://medya.venthub.com.tr/vortice.png',
   })
 
-  it('künye: dolu alanlar sırasıyla (menşei, kuruluş, merkez, grup); menşei dile göre', () => {
-    const tr = markaSayfasi(TAM, [seri({})], 'tr')
-    expect(tr.kunye).toEqual([
+  it('künye KAPALI: doğrulanmamış beyan sayfaya yazılmaz (KUNYE_ACIK=false)', () => {
+    expect(KUNYE_ACIK).toBe(false)
+    expect(markaSayfasi(TAM, [seri({})], 'tr').kunye).toEqual([])
+    expect(markaSayfasi(TAM, [seri({})], 'en').kunye).toEqual([])
+  })
+
+  it('künye mantığı (açıkken): dolu alanlar sırasıyla (menşei, kuruluş, merkez, grup); menşei dile göre', () => {
+    const tr = kunyeSatirlari(TAM, 'tr', true)
+    expect(tr).toEqual([
       { alan: 'mensei', deger: 'İtalya' },
       { alan: 'kurulus', deger: '1954' },
       { alan: 'merkez', deger: 'Milano' },
       { alan: 'grup', deger: 'Vortice Grup' },
     ])
-    expect(markaSayfasi(TAM, [seri({})], 'en').kunye[0]).toEqual({ alan: 'mensei', deger: 'Italy' })
+    expect(kunyeSatirlari(TAM, 'en', true)[0]).toEqual({ alan: 'mensei', deger: 'Italy' })
   })
 
   it('boş değer satır üretmez: İngilizce menşei yoksa EN künyesinde menşei yok (TR değeri ödünç alınmaz); boş marka künyesiz', () => {
     const enYok = marka({ mensei_tr: 'İtalya', mensei_en: null })
-    expect(markaSayfasi(enYok, [seri({})], 'en').kunye).toEqual([])
-    expect(markaSayfasi(enYok, [seri({})], 'tr').kunye).toEqual([{ alan: 'mensei', deger: 'İtalya' }])
-    expect(markaSayfasi(marka({ merkez: '  ', grup: '', kurulus_yili: 0 }), [seri({})], 'tr').kunye).toEqual([])
+    expect(kunyeSatirlari(enYok, 'en', true)).toEqual([])
+    expect(kunyeSatirlari(enYok, 'tr', true)).toEqual([{ alan: 'mensei', deger: 'İtalya' }])
+    expect(kunyeSatirlari(marka({ merkez: '  ', grup: '', kurulus_yili: 0 }), 'tr', true)).toEqual([])
   })
 
   it('resmî site yalnız http ve https; logo yalnız https', () => {

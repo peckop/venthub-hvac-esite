@@ -110,11 +110,18 @@ function webAdresi(ham: string | null): string | undefined {
 }
 
 /**
+ * KÜNYE KAPALI (OPS, 21 Aralık 2026): menşei, kuruluş, merkez ve grup değerleri resmî kaynakla doğrulanmadı; doğrulanmamış beyan sayfaya
+ * yazılmaz. Doğrulama bitince `true` yapılır (kart: URN-202 notu). Mantık ve testler hazırdır, yalnız çıktı kapalıdır.
+ */
+export const KUNYE_ACIK = false
+
+/**
  * Künye: katalogdaki marka satırından, değeri dolu alanlar (Menşei, Kuruluş, Merkez, Grup). Menşei dile göre kolondur ve başka dilden ödünç
  * alınmaz (prototip: değerin EN'i yoksa satır EN'de çizilmez). Kuruluş yılı sayıdır. Boş değer satır üretmez (boş kutu çizilmez).
  */
-function kunyeSatirlari(marka: KatalogMarka, dil: Dil): KunyeSatiri[] {
+export function kunyeSatirlari(marka: KatalogMarka, dil: Dil, acik: boolean = KUNYE_ACIK): KunyeSatiri[] {
   const satirlar: KunyeSatiri[] = []
+  if (!acik) return satirlar
   const mensei = temiz(dil === 'tr' ? marka.mensei_tr : marka.mensei_en)
   if (mensei !== '') satirlar.push({ alan: 'mensei', deger: mensei })
   if (marka.kurulus_yili !== null && Number.isFinite(marka.kurulus_yili) && marka.kurulus_yili > 0) {
