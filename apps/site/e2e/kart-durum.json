@@ -2,7 +2,7 @@
   "surum": 1,
   "not": "Elle düzenlenmez: node scripts/board/kart-durum.cjs --yaz (ALT-326). Doğrulama: node scripts/board/kart-durum.cjs --dogrula",
   "uretici": "scripts/board/kart-durum.cjs --yaz",
-  "generatedAt": "2026-12-21T08:03:36.740Z",
+  "generatedAt": "2026-12-21T09:10:14.317Z",
   "hash": "sha256:a5ce57383d1addbf8ee8179fb3237dfaeedffd4af1805d1bfe68b2800a6e7049",
   "kartlar": [
     {
