@@ -124,6 +124,14 @@ describe('grupIcerigi', () => {
     expect(g?.modelSayisi).toBe(2)
   })
 
+  it('İngilizce: adı o dilde boş tür çıkmaz, Türkçe ad cümleye ödünç girmez', async () => {
+    const agac = [dugum({ ...GRUP, cocuklar: [dugum({ id: 'k-banyo', ust_id: 'k-konut', kod: 'banyo', ad_tr: 'Banyo Fanları', ad_en: '', slug_tr: 'banyo-fanlari' })] })]
+    const g = await grupIcerigi('residential-ventilation-products', 'en', yukleyiciler({ agac, seriler: SERILER, modeller: MODELLER }))
+    expect(g?.turler).toEqual([])
+    expect(JSON.stringify(g)).not.toContain('Banyo Fanları')
+    expect(g?.turAdlari).toEqual({ 'k-konut': 'Residential Ventilation Products' })
+  })
+
   it('tanım kırpılarak gelir; modeli olmayan seri listede yok', async () => {
     const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: [...SERILER, seri({ id: 's-bos', model_sayisi: 0 })], modeller: MODELLER }))
     expect(g?.tanim).toBe('Evler için havalandırma.')

@@ -119,6 +119,22 @@ describe('GrupGovdesi', () => {
     expect(document.body.textContent).not.toContain('Ürün türleri')
   })
 
+  it('tür kartının kök öğesi data-etkin="cerceve" taşır (hover: kenar primary-navy, kural taban.css\'te)', () => {
+    ciz(false)
+    const kart = screen.getByRole('link', { name: /Kanal Tipi Fanlar/ })
+    expect(kart.closest('[data-etkin="cerceve"]')).toBeTruthy()
+  })
+
+  it('adsız düğme yok: her düğmenin erişilebilir adı dolu (masaüstü, telefon, açık panel)', () => {
+    for (const mobil of [false, true]) {
+      ciz(mobil)
+      fireEvent.click(screen.getByRole('button', { name: /Tüm modeller/ }))
+      const adsiz = screen.getAllByRole('button', { hidden: true }).filter((b) => (b.getAttribute('aria-label') ?? b.getAttribute('title') ?? b.textContent ?? '').trim() === '')
+      expect(adsiz.map((b) => b.outerHTML)).toEqual([])
+      cleanup()
+    }
+  })
+
   it('erişilebilirlik: axe ihlali yok', async () => {
     const { container } = ciz(false)
     expect((await axe(container)).violations).toEqual([])

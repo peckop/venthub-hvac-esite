@@ -29,21 +29,19 @@ let bellek: Gorunum | null = null
 const dinleyiciler = new Set<() => void>()
 
 function kayitOku(): Gorunum | null {
-  if (bellek !== null) return bellek
   try {
     const v = window.localStorage.getItem(KAYIT_ANAHTARI)
     return v === 'kart' || v === 'liste' ? v : null
   } catch {
-    return null
+    return bellek
   }
 }
 
 function kayitYaz(v: Gorunum): void {
-  bellek = v
   try {
     window.localStorage.setItem(KAYIT_ANAHTARI, v)
   } catch {
-    // Kayıt yoksa bellek kalır.
+    bellek = v // Kayıt yoksa seçim yalnız bu sekmede bellekte kalır.
   }
   dinleyiciler.forEach((f) => f())
 }
@@ -95,6 +93,7 @@ export function GrupTurleri({ dil, baslik, turler, metin }: GrupTurleriProps) {
                 <CategoryCard
                   kategori={{ slug: t.slug, ad: t.ad, foto: t.foto ?? null, modelSayisi: t.modelSayisi }}
                   {...(t.href === undefined ? {} : { href: t.href })}
+                  data-etkin="cerceve"
                   secili={sec}
                   onAc={() => setSecili(sec ? null : t.id)}
                   mobil={mobil}
