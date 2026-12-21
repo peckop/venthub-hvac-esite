@@ -69,7 +69,9 @@ describe('GrupGovdesi', () => {
 
   it('telefon varsayılanı Liste: tür satırı kapalı gelir, açılınca seri satırı ve "Tümü →" bağlantısı görünür', () => {
     ciz(true)
-    const satir = screen.getByRole('button', { name: /Kanal Tipi Fanlar/ })
+    // Telefonda liste açık başlar: tür çipi de aynı adı taşır, açılır satır aria-expanded ile ayrılır.
+    const satir = screen.getAllByRole('button', { name: /Kanal Tipi Fanlar/ }).find((b) => b.hasAttribute('aria-expanded'))
+    if (satir === undefined) throw new Error('Tür satırı yok')
     expect(satir.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(satir)
     expect(satir.getAttribute('aria-expanded')).toBe('true')
@@ -154,6 +156,48 @@ describe('GrupGovdesi', () => {
       expect(adsiz.map((b) => b.outerHTML)).toEqual([])
       cleanup()
     }
+  })
+
+  it('GR-47: seri kartı başlığında marka tek kez ("Vortice MPC-HP", "Vortice Vortice MPC-HP" değil)', () => {
+    const veri: GrupSayfaVerisi = {
+      ...VERI,
+      icerik: { ...ICERIK, turler: [{ ...ICERIK.turler[0]!, seriler: [{ slug: 'mpc-hp', ad: 'Vortice MPC-HP', marka: 'Vortice', modelSayisi: 2 }] }, ICERIK.turler[1]!] },
+    }
+    ciz(false, veri)
+    fireEvent.click(screen.getByRole('link', { name: /Kanal Tipi Fanlar/ }))
+    expect(document.body.textContent).toContain('Vortice MPC-HP')
+    expect(document.body.textContent).not.toContain('Vortice Vortice')
+    expect(document.body.textContent).not.toMatch(/VORTICE\s*VORTICE/)
+  })
+
+  const TEKNIKLI: GrupSayfaVerisi = {
+    ...VERI,
+    icerik: {
+      ...ICERIK,
+      modeller: [
+        { ...ICERIK.modeller[0]!, kod: 'VRT-16200', motor: 'EC', cap: 100, koruma: 'IPX4', seri: 'CA ES' },
+        { ...ICERIK.modeller[1]!, kod: 'VRT-16201', motor: 'AC', cap: 125, koruma: 'IP20', seri: 'CA ES' },
+        { ...ICERIK.modeller[2]!, kod: 'S-3' },
+      ],
+    },
+  }
+
+  it('GR-65: model satırı ikinci satırı "SKU · motor · seri"', () => {
+    ciz(false, TEKNIKLI)
+    fireEvent.click(screen.getByRole('button', { name: /Tüm modeller/ }))
+    expect(document.body.textContent).toContain('VRT-16200')
+    const satir = Array.from(document.querySelectorAll('[title]')).find((e) => e.getAttribute('title') === 'VRT-16200 · EC · CA ES')
+    expect(satir).toBeTruthy()
+  })
+
+  it('GR-61: teknik süzgeçler (motor, kanal çapı, koruma sınıfı) süzgeç alanında; telefonda liste açık, Filtrele düğmesi ve tür çipleri görünür', () => {
+    ciz(true, TEKNIKLI)
+    expect(screen.getByRole('button', { name: 'Filtrele' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Tüm modeller/ }).getAttribute('aria-expanded')).toBe('true')
+    cleanup()
+    ciz(false, TEKNIKLI)
+    fireEvent.click(screen.getByRole('button', { name: /Tüm modeller/ }))
+    for (const ad of ['Motor', 'Kanal çapı', 'Koruma sınıfı']) expect(screen.getAllByText(ad).length).toBeGreaterThan(0)
   })
 
   it('erişilebilirlik: axe ihlali yok', async () => {

@@ -117,6 +117,23 @@ describe('grupIcerigi', () => {
     expect(g?.modeller[2]).toMatchObject({ tur: 'k-konut', marka: 'AVenS', marka_suz: 'AVenS' })
   })
 
+  it('GR-65: model satırı ikinci satırı "SKU · motor · seri": kod yoksa SKU, motor teknikten, seri adı markasız', async () => {
+    const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 2 })]
+    const modeller = {
+      's-ca': [
+        model({ id: 'm-a', sku: 'VRT-16200', ad_tr: 'CA 100 ES', ad_en: 'CA 100 ES', teknik: { motor_type: 'EC', diameter_mm: 100, ip_rating: 'IPX4' } }),
+        model({ id: 'm-b', sku: 'VRT-16201', model_kodu: ' P125 ', ad_tr: 'CA 125 ES', ad_en: 'CA 125 ES', teknik: { motor_type: '  ', diameter_mm: 'yüz' } }),
+      ],
+    }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
+    const [a, b] = g?.modeller ?? []
+    expect(a).toMatchObject({ kod: 'VRT-16200', motor: 'EC', cap: 100, koruma: 'IPX4', seri: 'CA ES' })
+    expect(b).toMatchObject({ kod: 'P125', seri: 'CA ES' })
+    expect(b?.motor).toBeUndefined()
+    expect(b?.cap).toBeUndefined()
+    expect(b?.koruma).toBeUndefined()
+  })
+
   it('İngilizce: adı o dilde boş model satırı listeye ve sayıya girmez; tanım yoksa null', async () => {
     const g = await grupIcerigi('residential-ventilation-products', 'en', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
     expect(g?.tanim).toBeNull()
