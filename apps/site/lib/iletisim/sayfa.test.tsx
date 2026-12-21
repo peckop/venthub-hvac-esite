@@ -33,16 +33,20 @@ afterEach(() => {
 })
 
 describe('iletişim sayfası', () => {
-  it('Türkçe: başlık, açıklama, konum ve dört konu satırı; veri yoksa kanal ve firma çizilmez', async () => {
+  it('Türkçe: başlık, açıklama, konum ve yalnız hedefi canlı konu satırı; veri yoksa kanal ve firma çizilmez', async () => {
     render(await Sayfa(ozellik('tr')))
     expect(screen.getByRole('heading', { level: 1, name: 'İletişim' })).toBeTruthy()
-    expect(screen.getByText('Hemen ulaşın ya da ne yapmak istediğinizi seçin; ilgili sayfa açılır.')).toBeTruthy()
+    // Kanal yokken "Hemen ulaşın" sözü yazılmaz: açıklama yalnız konu seçimini anlatır.
+    expect(screen.getByText('Seçin; ilgili sayfa açılır.', { selector: 'p' })).toBeTruthy()
+    expect(screen.queryByText(/Hemen ulaşın/)).toBeNull()
     const liste = screen.getByRole('list', { name: 'Ne yapmak istiyorsunuz?' })
-    expect(within(liste).getAllByRole('listitem')).toHaveLength(4)
-    expect(within(liste).getByText('Teklif almak istiyorum')).toBeTruthy()
-    expect(within(liste).getByText('Teknik sorum var')).toBeTruthy()
-    expect(within(liste).getByText('Belge arıyorum')).toBeTruthy()
+    expect(within(liste).getAllByRole('listitem')).toHaveLength(1)
     expect(within(liste).getByText('Talebimi ya da siparişimi soracağım')).toBeTruthy()
+    expect(within(liste).getByText('01')).toBeTruthy()
+    // Sayfası henüz olmayan hedeflerin satırı çizilmez (404'e giden düğme olmaz).
+    expect(within(liste).queryByText('Teklif almak istiyorum')).toBeNull()
+    expect(within(liste).queryByText('Teknik sorum var')).toBeNull()
+    expect(within(liste).queryByText('Belge arıyorum')).toBeNull()
     expect(document.querySelector('[data-il="kanal"]')).toBeNull()
     expect(document.querySelector('[data-il="firma"]')).toBeNull()
   })
@@ -50,23 +54,20 @@ describe('iletişim sayfası', () => {
   it('İngilizce: sözlük İngilizce, satırlar kendi dilinin adresine gider', async () => {
     render(await Sayfa(ozellik('en')))
     expect(screen.getByRole('heading', { level: 1, name: 'Contact' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /I want a quote/ }))
-    expect(sahte.push).toHaveBeenCalledWith('/en/request-quote')
-    fireEvent.click(screen.getByRole('button', { name: /I have a technical question/ }))
-    expect(sahte.push).toHaveBeenCalledWith('/en/support')
+    fireEvent.click(screen.getByRole('button', { name: /I want to ask about my request or order/ }))
+    expect(sahte.push).toHaveBeenCalledWith('/en/account')
   })
 
-  it('her konu satırı Türkçe adresine gider (belgeler, destek, hesap dahil)', async () => {
+  it('konu satırı Türkçe adresine gider', async () => {
     render(await Sayfa(ozellik('tr')))
-    const sirayla = ['/tr/teklif-iste', '/tr/destek', '/tr/belgeler', '/tr/hesap']
-    screen.getAllByRole('button').filter((d) => /^0\d/.test(d.textContent ?? '')).forEach((d) => fireEvent.click(d))
-    expect(sahte.push.mock.calls.map((c) => c[0])).toEqual(sirayla)
+    fireEvent.click(screen.getByRole('button', { name: /Talebimi ya da siparişimi soracağım/ }))
+    expect(sahte.push).toHaveBeenCalledWith('/tr/hesap')
   })
 
   it('telefonda da aynı satırlar çizilir', async () => {
     const govde = await Sayfa(ozellik('tr'))
     render(<OlcuBaglam.Provider value>{govde}</OlcuBaglam.Provider>)
-    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
 
   it('kiracı bilgisi verilince kanallar ve firma kartı çizilir', () => {
@@ -78,6 +79,10 @@ describe('iletişim sayfası', () => {
     expect(wa.getAttribute('href')).toBe('https://wa.me/905550000000')
     expect(wa.getAttribute('target')).toBe('_blank')
     expect(wa.getAttribute('rel')).toContain('noopener')
+    // Yanıt süresi beyanı yok: WhatsApp kartında yalnız ad, alt satır yazılmaz.
+    expect(within(wa).queryByText(/dakika|minutes/)).toBeNull()
+    expect(within(kanal).queryByText(/arayın/)).toBeNull()
+    expect(screen.getByText('Hemen ulaşın ya da ne yapmak istediğinizi seçin; ilgili sayfa açılır.', { selector: 'p' })).toBeTruthy()
     expect(within(kanal).getByRole('link', { name: /bilgi@ornek.test/ }).getAttribute('href')).toBe('mailto:bilgi@ornek.test')
     const firma = document.querySelector('[data-il="firma"]') as HTMLElement
     expect(within(firma).getByText('Ticari unvan')).toBeTruthy()
@@ -111,12 +116,12 @@ describe('iletişim verisi', () => {
     expect(kiraciIletisimi()).toEqual({ whatsapp: '905000000000' })
   })
 
-  it('konu sırası ve hedefleri prototiple aynı', () => {
-    expect(ILETISIM_KONULARI.map((k) => [k.no, k.hedef])).toEqual([
-      ['01', 'teklif-iste'],
-      ['02', 'destek'],
-      ['03', 'belgeler'],
-      ['04', 'hesap'],
+  it('konu sırası prototipteki; hedefi henüz olmayan satırların bayrağı kapalı', () => {
+    expect(ILETISIM_KONULARI.map((k) => [k.hedef, k.hazir])).toEqual([
+      ['teklif-iste', false],
+      ['destek', false],
+      ['belgeler', false],
+      ['hesap', true],
     ])
   })
 
@@ -129,6 +134,8 @@ describe('iletişim verisi', () => {
 
   it('firma satırı yalnız dolu alanlar, sırası prototipteki', () => {
     expect(firmaSatirlari({})).toEqual([])
+    // Kart prototipte ünvan ya da adres varken çizilir; yalnız saat ya da telefon kartı çizmez.
+    expect(firmaSatirlari({ saat: '09-18', telefon: '1' })).toEqual([])
     expect(firmaSatirlari({ saat: '09-18', unvan: ' X ', adres: ' ' }).map((f) => [f.etiket, f.deger])).toEqual([
       ['ds.il-unvan', 'X'],
       ['ds.il-saat', '09-18'],

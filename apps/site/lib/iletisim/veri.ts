@@ -8,19 +8,23 @@ import type { SozlukAnahtari } from '@/i18n'
 
 /** Konu satırının gideceği sabit sayfa (rota tablosundaki `sabit` kimliği). */
 export interface IletisimKonusu {
-  no: string
   baslik: SozlukAnahtari
   alt: SozlukAnahtari
   sag: SozlukAnahtari
   hedef: 'teklif-iste' | 'destek' | 'belgeler' | 'hesap'
+  /**
+   * Hedef sayfa canlı mı. Değilse satır çizilmez (ölü bağlantı olmaz; rota tablosu sayfanın VAR olduğunu söylemez). Sayfa yayına
+   * girince bayrak açılır: destek URN-241 (aynı PR zinciri), belgeler URN-205, teklif formu Satış'ın kartı.
+   */
+  hazir: boolean
 }
 
-/** Prototipteki sıra ve sözlük anahtarları (konular dizisi K). */
+/** Prototipteki sıra ve sözlük anahtarları (konular dizisi K); sıra numarası çizilen satırlara göre sayfada verilir. */
 export const ILETISIM_KONULARI: readonly IletisimKonusu[] = [
-  { no: '01', baslik: 't.teklif-almak-istiyorum', alt: 't.model-ya-da-proje-icin-teklif-formu', sag: 'js.Teklif formu', hedef: 'teklif-iste' },
-  { no: '02', baslik: 't.teknik-sorum-var', alt: 't.montaj-kurulum-ya-da-ariza', sag: 'js.Destek formu', hedef: 'destek' },
-  { no: '03', baslik: 'tx.e_belgeAriyorum', alt: 't.katalog-teknik-foy-debi-basinc-egrisi', sag: 'js.Belgeler', hedef: 'belgeler' },
-  { no: '04', baslik: 't.talebim-ya-da-siparisim-hakkinda', alt: 't.hesabinizdaki-talepler-ve-belgeler', sag: 'tx.hesabim', hedef: 'hesap' },
+  { baslik: 't.teklif-almak-istiyorum', alt: 't.model-ya-da-proje-icin-teklif-formu', sag: 'js.Teklif formu', hedef: 'teklif-iste', hazir: false },
+  { baslik: 't.teknik-sorum-var', alt: 't.montaj-kurulum-ya-da-ariza', sag: 'js.Destek formu', hedef: 'destek', hazir: false },
+  { baslik: 'tx.e_belgeAriyorum', alt: 't.katalog-teknik-foy-debi-basinc-egrisi', sag: 'js.Belgeler', hedef: 'belgeler', hazir: false },
+  { baslik: 't.talebim-ya-da-siparisim-hakkinda', alt: 't.hesabinizdaki-talepler-ve-belgeler', sag: 'tx.hesabim', hedef: 'hesap', hazir: true },
 ]
 
 /** Kiracının (firmanın) iletişim bilgisi; her alan isteğe bağlı. */
@@ -45,8 +49,11 @@ export function kiraciIletisimi(): KiraciIletisimi {
 export interface DogrudanKanal {
   id: 'whatsapp' | 'eposta'
   ad: SozlukAnahtari | { metin: string }
-  /** Kartın alt satırı: WhatsApp'ta sözlük metni, e-postada adresin kendisi. */
-  not: SozlukAnahtari | { metin: string }
+  /**
+   * Kartın alt satırı: e-postada adresin kendisi. WhatsApp'ta YOK: prototipin "çoğu zaman birkaç dakikada yanıtlanır" cümlesi yanıt
+   * süresi beyanıdır ve kaynağı yoktur; kaynak belgelenirse sözlük metni (`ds.ulas-whatsapp`) geri konur.
+   */
+  not: SozlukAnahtari | { metin: string } | null
   href: string
 }
 
@@ -60,14 +67,15 @@ const rakam = (x: string): string => x.replace(/\D/g, '')
 export function dogrudanKanallar(k: KiraciIletisimi): DogrudanKanal[] {
   const kanallar: DogrudanKanal[] = []
   const wa = rakam(k.whatsapp ?? '')
-  if (wa !== '') kanallar.push({ id: 'whatsapp', ad: { metin: 'WhatsApp' }, not: 'ds.ulas-whatsapp', href: `https://wa.me/${wa}` })
+  if (wa !== '') kanallar.push({ id: 'whatsapp', ad: { metin: 'WhatsApp' }, not: null, href: `https://wa.me/${wa}` })
   const eposta = (k.eposta ?? '').trim()
   if (eposta !== '') kanallar.push({ id: 'eposta', ad: 'ds.ulas-eposta', not: { metin: eposta }, href: `mailto:${eposta}` })
   return kanallar
 }
 
-/** Firma kartı satırları (etiket anahtarı, değer); değeri olmayan satır yazılmaz. */
+/** Firma kartı satırları (etiket anahtarı, değer); değeri olmayan satır yazılmaz. Kart yalnız ünvan ya da adres varsa çizilir (prototip). */
 export function firmaSatirlari(k: KiraciIletisimi): { etiket: SozlukAnahtari; deger: string }[] {
+  if ((k.unvan ?? '').trim() === '' && (k.adres ?? '').trim() === '') return []
   const tum: [SozlukAnahtari, string | undefined][] = [
     ['ds.il-unvan', k.unvan],
     ['ds.il-adres', k.adres],
