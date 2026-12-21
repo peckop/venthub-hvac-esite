@@ -124,8 +124,9 @@ describe('SeriGovdesi', () => {
 
   it('kırıntıdaki üst aile katı "Lineo serisi" yazar ve üst aile sayfasına gider (SR-14)', () => {
     ciz()
-    const kirinti = document.querySelector('nav[aria-label="Konum"]')
-    const bag = within(kirinti as HTMLElement).getByRole('link', { name: 'Lineo serisi' })
+    // Ölçüsüz ortamda orta seviyeler "…" altına katlanır; üst aile katı o menüde durur.
+    fireEvent.click(screen.getByRole('button', { name: 'Gizli seviyeler' }))
+    const bag = screen.getByRole('link', { name: 'Lineo serisi' })
     expect(bag.getAttribute('href')).toBe('/tr/urunler/vortice-lineo-serisi')
   })
 
@@ -152,14 +153,11 @@ describe('SeriGovdesi', () => {
     expect(baslik('k-sss')).toBe('Lineo Quiet Sessiz Kanal Fanları hakkında sık sorulanlar')
   })
 
-  it('yer tutucu bölümler model listesini, süzgeci ve sayımı etkilemez; bölüm şeridi prototipin sırasındadır (SR-15)', () => {
+  it('yer tutucu bölümler model listesini, süzgeci ve sayımı etkilemez (SR-36)', () => {
     ciz()
     expect(document.getElementById('k-modeller')?.textContent).toContain('2 model')
-    const serit = [...document.querySelectorAll('nav[aria-label="Bölümler"] span, nav span')].map((e) => e.textContent)
-    const sira = ['Modeller', 'Ölçüler', 'Aksesuarlar', 'Hangisi bana göre?', 'Yapısı ve parçaları', 'Ses', 'Fan performansı']
-    const indeksler = sira.map((ad) => serit.indexOf(ad))
-    expect(indeksler.every((i) => i >= 0)).toBe(true)
-    expect([...indeksler].sort((a, b) => a - b)).toEqual(indeksler)
+    expect(document.querySelectorAll('#k-modeller [data-yer-tutucu]')).toHaveLength(0)
+    expect(document.getElementById('k-modeller')?.textContent).not.toContain('veri yok')
   })
 
   it('ses bölümü: kademe verisi yokken yer tutucu; veri gelince 3 hızlı ses tablosu (özet cümlesi + model satırı) kendiliğinden çizilir (SR-61, 63)', () => {

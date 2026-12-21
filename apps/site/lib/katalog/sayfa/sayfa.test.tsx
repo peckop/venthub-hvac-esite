@@ -22,6 +22,8 @@ const sahte = vi.hoisted(() => ({
   kategoriSssYukle: vi.fn(),
   aileModelleriYukle: vi.fn(),
   ustAileSerileriYukle: vi.fn(),
+  ustAileKimlikleYukle: vi.fn(),
+  modelKademeleriYukle: vi.fn(),
   markaYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   markaSerileriYukle: vi.fn(),
@@ -87,6 +89,8 @@ beforeEach(() => {
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.aileModelleriYukle.mockResolvedValue([])
   sahte.ustAileSerileriYukle.mockResolvedValue([])
+  sahte.ustAileKimlikleYukle.mockResolvedValue(null)
+  sahte.modelKademeleriYukle.mockResolvedValue([])
   // Ağaçlı sayfa (grup, tür) ağaç verisini ürünler kökünün okumalarından alır (URN-219/220).
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.markaListesiYukle.mockResolvedValue([])
