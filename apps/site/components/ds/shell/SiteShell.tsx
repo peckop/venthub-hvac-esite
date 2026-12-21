@@ -181,7 +181,7 @@ export interface SiteShellProps {
 
 /* SiteShell — bütün şablonların ortak kabuğu (kabuk kararı 10-26 · surec/ds-karar-2026-10-26-kabuk.md).
  * Masaüstü: ShellBand header (yapışkan; aşağı kaydırınca gizlenir) · içerik kabı (en çok --icerik-max 1440, oluk --space-page) · ShellBand footer. Bantlar kenardan kenara, içerikleri aynı 1440 çizgisinde.
- * Mobil: 56 px header (aynı gizlenme) · içerik (oluk --space-page-mobile, altta 150 px boşluk) · footer · BottomTabBar (aynı anda gizlenir) · FloatingNav (`yuzen` verilirse; çubuk gizliyken alttan 16, görünürken 76).
+ * Mobil: 56 px header (aynı gizlenme) · içerik (oluk --space-page-mobile, altta 150 px boşluk) · footer · BottomTabBar (aynı anda gizlenir) · FloatingNav (`yuzen` verilirse; çubuk gizliyken alttan 16, görünürken 96, AR-34).
  * Header standardı (Recep 10-26 · 10-30): her zaman iki kat (ShellBand ikiKat: üstte logo · arama · hesap · Teklif · menü, altında Ürünler ⌄ + doğrudan bağlantılar). Satış kipinde bunların üstüne mini bant gelir (içerik kararı bekliyor).
  *   Ürün grubu simgeleri ikonKok + venthub-kat-<simge>-24-lacivert.svg (eskiden Kabuk şablonundaydı).
  * Gizlenme kuralı (Kart Dili Akış v3): aşağı 4 px'ten fazla kayınca gizli; yukarı kayınca, ilk 80 px'te ve sayfa dibinde görünür. 200 ms.

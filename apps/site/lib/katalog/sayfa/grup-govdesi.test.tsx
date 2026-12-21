@@ -109,7 +109,7 @@ describe('GrupGovdesi', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tüm modeller/ }))
     cleanup()
     render(
-      <TeklifKabugu dil="tr">
+      <TeklifKabugu dil="tr" adresler={{ karsilastir: '/tr/karsilastir' }}>
         <GrupGovdesi dil="tr" veri={VERI} />
       </TeklifKabugu>,
     )
