@@ -367,3 +367,16 @@ describe('hata yolları ve değişmezlik', () => {
     expect(y.yayindakiSeriler).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('gevşetme maliyet tavanı (URN-203 D3 güvenlik bulgusu 1)', () => {
+  it('çok sözcüklü sorguda gevşetme denenmez (tek istekte onlarca tam tarama açılmaz)', async () => {
+    const uzun = `lineo quiet ${Array.from({ length: 12 }, () => '1').join(' ')}`
+    const sonuc = await aramaYap({ q: uzun, sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toBeNull()
+  })
+
+  it('tavan altındaki sorguda gevşetme eskisi gibi çalışır', async () => {
+    const sonuc = await aramaYap({ q: 'lineo quiet 99999', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toEqual({ q: 'lineo quiet 99999', q2: 'lineo quiet' })
+  })
+})
