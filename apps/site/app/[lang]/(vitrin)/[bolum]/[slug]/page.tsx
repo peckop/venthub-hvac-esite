@@ -15,6 +15,7 @@ import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bil
 import { agacVerisi, KategoriAgacli } from '../_bilesen/kategori-agacli'
 import { MarkaSayfasiGovdesi } from '../_bilesen/marka-bolumleri'
 import { GrupGovdesi, grupSayfaVerisi } from '../_bilesen/grup-govdesi'
+import { seriGovdesiVarsa } from '../_bilesen/seri-govdesi'
 import { turGovdesiVarsa } from '../_bilesen/tur-govdesi'
 
 /**
@@ -97,6 +98,11 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
   // Ürün türü (alt kategori) kendi gövdesini çizer (URN-220): ürün türü değilse `null`, genel gövdeye düşülür.
   const turGovdesi = await turGovdesiVarsa({ dil: lang, slug, adres: cozum.adres, ad: cozum.ad, tur: cozum.tur })
   if (turGovdesi !== null) return turGovdesi
+  // Seri kendi gövdesini çizer (URN-221): seri değilse `null`, genel gövdeye düşülür.
+  const seriGovdesi = await seriGovdesiVarsa({ dil: lang, slug, adres: cozum.adres, tur: cozum.tur })
+  if (seriGovdesi !== null) {
+    return seriGovdesi
+  }
   const s = sozluk(lang)
   const etiket = s[TUR_ETIKETI[cozum.tur]]
   // Liste içeriği (URN-189 D1 + D2, OPS-754): kategori → alt kategoriler + seriler, üst aile → seriler, seri → modeller.
