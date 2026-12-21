@@ -148,6 +148,11 @@ describe('alan hata satırı duyurusu', () => {
     expect(satirBul('Listeden seçin').getAttribute('aria-live')).toBe('polite')
   })
 
+  it('TextField: kod yorumu okura görünen yazıya sızmaz (canlıda "alanHata.ts" yazısı çıkıyordu)', () => {
+    const { container } = render(<TextField etiket="Proje" />)
+    expect(container.textContent).not.toMatch(/\/\*|\*\/|alanHata/)
+  })
+
   it('SelectField hücre: hata yazısı çizilmez, bağ verilmez', () => {
     render(<SelectField hucre etiket="Tür" secenekler={[{ deger: 'a', ad: 'Ana' }]} hata="Gerekli" />)
     expect(screen.queryByText('Gerekli')).toBeNull()
