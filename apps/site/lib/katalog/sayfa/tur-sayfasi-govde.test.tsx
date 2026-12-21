@@ -42,7 +42,7 @@ function modeli(sku: string, seriSlug: string, seri: string, o: Partial<TurModel
     adlar: { tr: `Model ${sku}`, en: `Model ${sku} EN` },
     adresler: { tr: `/tr/urunler/model-${sku}-p-${sku}`, en: `/en/products/model-${sku}-p-${sku}` },
     degerler: [{ v: '100', birim: 'm³/h' }, { v: null }, { v: '40', birim: 'dB(A)' }],
-    kartDegerleri: [{ k: 'debi', v: '100', birim: 'm³/h' }], gorseller: [], suz: { seri: seriSlug, motor: 'AC' }, debi: 100,
+    kartDegerleri: [{ k: 'debi', v: '100', birim: 'm³/h' }], gorseller: [], suz: { seri: seriSlug, motor: 'AC' }, bul: {}, debi: 100,
     olcu: { debi: 100, basinc: null, ses: 40, cap: null }, ...o,
   }
 }
@@ -190,6 +190,80 @@ describe('TurGovdesi (EN): Türkçe kalıntı yok (EK-1b)', () => {
     expect(metin).toContain('Residential Ventilation Products')
     expect(metin).toContain('Chimney Fans')
     for (const tr of ['Banyo Fanları', 'Konut Havalandırma', 'Şömine', 'Baktığınız', 'öteki']) expect(document.body.textContent ?? '', tr).not.toContain(tr)
+  })
+})
+
+describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
+  const GR = GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')
+  const panelli = (): TurSayfasi => {
+    const v = veri('Banyo Fanları', ['Punto', 'Vario'])
+    const [a1, a2, b1] = v.modeller
+    if (a1 === undefined || a2 === undefined || b1 === undefined) throw new Error('fikstür')
+    return { ...v, modeller: [{ ...a1, bul: { motor: 'AC', ses: 'a' } }, { ...a2, bul: { motor: 'EC', ses: 'a' } }, { ...b1, bul: { motor: 'AC', ses: 'b' } }] }
+  }
+  const ac = () => fireEvent.click(screen.getByRole('button', { name: /Modeller/ }))
+  const panel = () => document.querySelector('section[aria-label="' + sozluk('tr')['ds.kosul-secim'] + '"]') as HTMLElement | null
+
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('başlık "Seçiminiz", etiket "Koşullar"; çipler "etiket · n" ve sayıya göre azalan (AC 2, EC 1; sessiz 2, orta 1)', () => {
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    const p = panel()
+    if (p === null) throw new Error('panel yok')
+    expect(within(p).getByText(sozluk('tr')['ds.kosul-ince'])).toBeTruthy()
+    const adlar = within(p).getAllByRole('button').map((d) => d.textContent)
+    expect(adlar).toEqual(['AC · 2', 'EC · 1', sozluk('tr')['ds.bul-ses-a'] + ' · 2', sozluk('tr')['ds.bul-ses-b'] + ' · 1'])
+  })
+
+  it('çip seçilince adrese b yazılır, çip "✕ AC" olur, Modeller listesi süzülür; ✕ ile kalkınca her şey geri gelir', () => {
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    ac()
+    expect(screen.getAllByText('Model A2').length).toBeGreaterThan(0)
+    fireEvent.click(within(panel() as HTMLElement).getByRole('button', { name: 'EC · 1' }))
+    expect(new URLSearchParams(window.location.search).get('b')).toBe('~motor.EC')
+    expect(within(panel() as HTMLElement).getByRole('button', { name: /✕ EC/ })).toBeTruthy()
+    expect(screen.queryByText('Model A1')).toBeNull()
+    expect(screen.queryByText('Model B1')).toBeNull()
+    expect(screen.getAllByText('Model A2').length).toBeGreaterThan(0)
+    fireEvent.click(within(panel() as HTMLElement).getByRole('button', { name: /✕ EC/ }))
+    expect(new URLSearchParams(window.location.search).has('b')).toBe(false)
+    expect(screen.getAllByText('Model A1').length).toBeGreaterThan(0)
+  })
+
+  it('adresteki b açılışta uygulanır: iki koşul birlikte süzer ve ikisi de kaldırılabilir çip olarak durur', () => {
+    sahte.arama = new URLSearchParams('b=~motor.AC~ses.b')
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    ac()
+    const p = panel() as HTMLElement
+    expect(within(p).getByRole('button', { name: /✕ AC/ })).toBeTruthy()
+    expect(within(p).getByRole('button', { name: new RegExp('✕ ' + sozluk('tr')['ds.bul-ses-b']) })).toBeTruthy()
+    expect(screen.getAllByText('Model B1').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Model A1')).toBeNull()
+  })
+
+  it('telefonda panel çizilmez (TR-32); değeri ayıran soru yoksa panel hiç çizilmez', () => {
+    window.matchMedia = (q: string): MediaQueryList => ({
+      matches: true, media: q, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined,
+      addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false,
+    })
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    expect(panel()).toBeNull()
+    cleanup()
+    window.matchMedia = (q: string): MediaQueryList => ({
+      matches: false, media: q, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined,
+      addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false,
+    })
+    render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GR} agac={null} />)
+    expect(panel()).toBeNull()
+  })
+
+  it('EN: başlık ve çip etiketleri İngilizce sözlükten', () => {
+    render(<TurGovdesi dil="en" veri={panelli()} gruplar={GRUPLAR('Residential', 'Bathroom Fans', 'Chimney Fans')} agac={null} />)
+    const p = document.querySelector('section[aria-label="' + sozluk('en')['ds.kosul-secim'] + '"]') as HTMLElement
+    expect(within(p).getByText(sozluk('en')['ds.kosul-ince'])).toBeTruthy()
+    expect(within(p).getByRole('button', { name: sozluk('en')['ds.bul-ses-a'] + ' · 2' })).toBeTruthy()
   })
 })
 
