@@ -137,7 +137,7 @@ describe('markaKartlari: yayındaki tüm markalar (ürünsüz marka görselsiz v
       { slug: 'nem', ad: 'Nem Alma Cihazları', modelSayisi: 1, turler: [tur([{ marka: 'Danfoss' }])] },
     ]
     const kartlar = markaKartlari([VORTICE, FLEXIVA], [seri({ marka_id: 'm-vortice' })], 'tr', gruplar)
-    expect(kartlar[0]?.kategoriler).toEqual([{ ad: 'Konut Havalandırma Ürünleri', href: '/tr/urunler/konut' }, { ad: 'Ticari ve Endüstriyel Fanlar' }])
+    expect(kartlar[0]?.kategoriler).toEqual([{ ad: 'Konut Havalandırma Ürünleri', href: '/tr/urunler/konut?marka=Vortice#k-modeller' }, { ad: 'Ticari ve Endüstriyel Fanlar' }])
     expect(kartlar[1]?.kategoriler).toEqual([])
   })
 
