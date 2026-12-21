@@ -1,0 +1,42 @@
+name: Ikinci ag olcumu (tek sefer)
+
+# ══════════════════════════════════════════════════════════════════
+# TEK SEFERLİK ÖLÇÜM — ALT-333 (OPS onayı 21 Aralık 2026)
+#
+# Ne: yeni.venthub.com.tr/api/arama/oneri ucunun hız sınırı kovasının İSTEMCİYE ÖZGÜ olup olmadığını ölçmek için,
+# ölçümü yapan makineden FARKLI bir genel adresten (GitHub koşucusu) aynı uca GET atar ve durum kodunu zamanıyla yazar.
+# Ölçüm tarifi: yeni-site-standard.md Y25. Koşucu 100 sn boyunca 5 sn arayla tek GET atar; ölçümü yapan makine aynı sırada
+# kendi adresinden kovayı doldurur. Koşucu 200/400 alırken o makine 429 alıyorsa kova istemciye özgüdür; koşucu da 429 alıyorsa ortaktır.
+#
+# KİLİTLER (bekçi: src/__tests__/conformance/ikinci-ag-olcumu.test.ts · INV-IKINCI-AG-1):
+#   1) Tetik YALNIZ workflow_dispatch (zamanlama, push, PR yok).
+#   2) permissions yalnız contents: read; sır yok; üçüncü taraf eylem yok (`uses:` yok, dolayısıyla checkout da yok).
+#   3) Tek hedef adres: https://yeni.venthub.com.tr/api/arama/oneri, yalnız GET. Gövde, çerez, kimlik yok.
+#   4) `lang` BİLEREK gönderilmez: uç önce hız sınırını sayar, sonra 400 döner; veritabanına hiç gitmez.
+#
+# ÖMÜR: ölçüm kartına yazıldıktan sonra bu dosya AYRI bir PR ile SİLİNİR.
+# ══════════════════════════════════════════════════════════════════
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ikinci-ag-olcumu
+  cancel-in-progress: false
+
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Koşucunun genel adresi ve 100 sn GET
+        run: |
+          echo "kosucu-adresi: $(curl -s -m 10 https://api.ipify.org)"
+          for i in $(seq 1 20); do
+            kod=$(curl -s -m 8 -o /dev/null -w '%{http_code}' 'https://yeni.venthub.com.tr/api/arama/oneri?q=fan')
+            echo "$(date -u +%H:%M:%S) $i $kod"
+            sleep 5
+          done
