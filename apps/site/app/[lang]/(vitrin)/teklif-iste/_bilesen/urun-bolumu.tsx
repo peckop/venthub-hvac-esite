@@ -141,6 +141,12 @@ export function UrunBolumu({ o, yol, urunler, onAdet, onSil, ekle, yolSec, adres
                 deger={f.ses}
                 onDeger={(v) => ayarla('ses', v)}
               />
+              {/* TK-14: öneri veri kaynağı (debi → model) henüz yok; kutu yerinde çizilir, "öneri yok" durumunda (STS-45; TK-14 Ürün'e gitti). */}
+              {f.debi.trim() !== '' ? (
+                <VerdictBox hal="bilgi" etiket={m('ds.teklif-oneri-baslik')} dil={dil}>
+                  {m('ds.teklif-oneri-yok')}
+                </VerdictBox>
+              ) : null}
             </div>
           ) : null}
           {f.teknik === 'hayir' && adresler.secici !== null ? (

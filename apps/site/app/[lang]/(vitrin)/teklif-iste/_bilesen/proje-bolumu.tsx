@@ -77,6 +77,13 @@ function ProjeAlanlari({ o, yol, dosyalar, dosyaSec, metin, simgeler }: ProjeBol
       <ExpandCard tur="cizgi" baslik={m('ds.teklif-ek-bilgiler')} alt={istege}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', padding: 'var(--bosluk-8) 0 var(--form-aralik)' }}>
           <TextField etiket={m('tf.proje-ad')} yerTutucu={m('tf.proje-ad-ph')} deger={f.projeAd} onDeger={(v) => ayarla('projeAd', v)} metin={metin} />
+          {/* TK-23: montaj sorusu prototipteki yerinde; kiracı ayarı henüz yok, bu yüzden her zaman çizilir (STS-45). */}
+          <SecimAlani
+            baslik={m('ds.teklif-montaj-soru')}
+            secenekler={[['evet', m('ds.teklif-evet')], ['hayir', m('ds.teklif-hayir')]] as const}
+            deger={f.montaj}
+            onDeger={(v) => ayarla('montaj', v)}
+          />
           <TextField etiket={m('tx.e_projeNotuN')} cokSatir yerTutucu={m('tx.e_formPh')} deger={f.not} onDeger={(v) => ayarla('not', v)} metin={metin} />
         </div>
       </ExpandCard>
