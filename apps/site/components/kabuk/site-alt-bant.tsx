@@ -9,6 +9,8 @@ const MASAUSTU_BAGLANTI = 'relative flex min-h-bosluk-32 items-center py-bosluk-
 /* Prototip satır yükseklikleri (SiteShell `lnk` 1.35, sütun başlığı 1.3); token yok, bileşen DS'teki gibi sayı yazar. */
 const BAGLANTI_SATIRI = { lineHeight: 1.35 } as const
 const BASLIK_SATIRI = { lineHeight: 1.3 } as const
+/** Prototip marka açıklaması: küçük gövde yazısı, satır 1,55, en çok 30 karakter. */
+const ACIKLAMA_SATIRI = { fontSize: 'var(--size-body-small)', lineHeight: 1.55, maxWidth: '30ch' } as const
 /** Prototip `dilEl`: eşit aralıklı yazı, etkin dilde 1 px alt çizgi. */
 const DIL_BAGLANTI = 'inline-flex min-h-hedef min-w-hedef items-center justify-center border-b px-bosluk-6 font-mono text-caption font-semibold no-underline'
 const DIL_HARF = { letterSpacing: '0.06em' } as const
@@ -101,7 +103,7 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
               <div className="mx-auto flex w-full max-w-icerik flex-col gap-bosluk-24 px-page py-bosluk-34">
                 {/* Marka sütunu dört bağlantı sütunundan 1,4 kat geniştir (prototip 307 / 219). */}
                 <div className="grid gap-bosluk-40" style={{ gridTemplateColumns: '1.4fr repeat(4, minmax(0, 1fr))' }}>
-                  <div className="flex flex-col items-start gap-bosluk-12">
+                  <div className="flex flex-col items-start gap-bosluk-12 pr-bosluk-12">
                     {anasayfa ? (
                       <a href={anasayfa} className="relative flex items-center text-text-on-dark no-underline">
                         {vurus}
@@ -110,7 +112,10 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
                     ) : (
                       marka
                     )}
-                    <p className="text-text-on-dark-muted">{m(bant.kip === 'satis' ? 'f.aciklamaS' : 'f.aciklamaT')}</p>
+                    {/* Prototip: küçük gövde yazısı, satır 1,55, en çok 30 karakter genişliği (3 satır, 69,7 px). */}
+                    <p className="text-text-on-dark-muted" style={ACIKLAMA_SATIRI}>
+                      {m(bant.kip === 'satis' ? 'f.aciklamaS' : 'f.aciklamaT')}
+                    </p>
                     {dil ?? (
                       <div role="group" aria-label={m('js.Dil')} className="-ml-bosluk-6 flex gap-bosluk-4">
                         {(['TR', 'EN'] as const).map((d) => (
