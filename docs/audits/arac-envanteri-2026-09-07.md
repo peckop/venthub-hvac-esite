@@ -814,6 +814,7 @@ madde 1 gereği araç sayılmaz.
 | `scripts/seo/depo-korumasi.mjs` | Depo koruması — `.mjs` betikler için ince sarmalayıcı (`createRequire`). MANTIK YOK: tek kaynak `depo-korumasi.cjs` (gsc-token.cjs ile ortak) | GEO-SEO | `dizin-sistemleri-standard.md` (P6) | 2026-12-12: sarmalayıcı dışa aktarımları çekirdekle aynı işlev (INV-DEPO-KORUMASI-5) | `__tests__/depo-korumasi.test.ts` | AKTIF |
 | `scripts/board/kart-durum.cjs` | KART DURUMU — ALT-326 (yeni site: "bekleyen menü sayfası" listesinin kart durumu). | ALTYAPI | .claude/hooks/kanban-tutarlilik-onarimi.cjs, apps/site/e2e/bekleyen-menu.test.ts (betik taramasi) | olculemedi (repo disi izler taranmadi) | scripts/hijyen/merge-ritueli.cjs, src/__tests__/conformance/kart-durum.test.ts | AKTIF |
 | `scripts/ci/imaj-gerekli-mi.cjs` | ALT-332 — master'a itmede eski sitenin imajı gerçekten derlenmeli mi? | ALTYAPI | .github/workflows/yayin-imaji.yml, src/__tests__/conformance/yayin-imaji-atlama.test.ts (betik taramasi) | olculemedi (repo disi izler taranmadi) | src/__tests__/conformance/yayin-imaji-atlama.test.ts | YENI |
+| `scripts/ci/canli-db-gerekli-mi.cjs` | OPS-780 / ALT-332 — PR yalnız apps/site ve docs değiştiriyorsa canlı veritabanı kapıları atlanır (Recep onaylı, geçici yük kalkanı) | ALTYAPI | .github/workflows/db-advisor.yml, .github/workflows/e2e-smoke.yml, src/__tests__/conformance/canli-db-yol-suzgeci.test.ts (betik taramasi) | olculemedi (repo disi izler taranmadi) | src/__tests__/conformance/canli-db-yol-suzgeci.test.ts | YENI |
 
 ### 3.3 · skill (39 tekil ad, 64 satır ağaç-bazlı)
 
