@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { KiyasBaglam, ListeBaglam, type ListeDeger } from '../shell/KiyasBaglam'
+import { ModelRow } from './ModelRow'
 import { ProductCard, type ProductCardUrun } from './ProductCard'
 
 /** STS-40: sayfa `onEkle` vermediğinde kart kabuğun listesine iki dilli ad ve adresle ekler. */
@@ -10,6 +11,15 @@ const URUN: ProductCardUrun = { sku: 'LQ-150', ad: 'Lineo Quiet 150', gorseller:
 const METIN = { 't.teklif-listesine-ekle': 'Teklif listesine ekle', 't.karsilastir-2': 'Karşılaştır' }
 const EKLE = { name: /Teklif listesine ekle/ }
 const liste = (ekle?: ListeDeger['ekle']): ListeDeger => ({ adet: () => 0, onAdet: () => {}, ekle })
+
+describe('ModelRow, ProductCover ve SoundTable · kıyasa ad ve fotoğraf (STS-42)', () => {
+  it('ModelRow: kıyasa ham kod değil ad ve ilk fotoğrafla gider', () => {
+    const cevir = vi.fn()
+    render(<KiyasBaglam.Provider value={{ skular: [], cevir }}><ModelRow urun={{ sku: 'LQ-150', ad: 'Lineo Quiet 150', gorseller: ['/a.webp'] }} metin={METIN} /></KiyasBaglam.Provider>)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Karşılaştır/ }))
+    expect(cevir).toHaveBeenCalledWith('LQ-150', { adlar: { tr: 'Lineo Quiet 150', en: 'Lineo Quiet 150' }, foto: '/a.webp' })
+  })
+})
 
 describe('ProductCard · kabuk listesine ekleme', () => {
   it('onEkle yoksa listeye iki dilli ad, adres ve fotoğrafla ekler', () => {

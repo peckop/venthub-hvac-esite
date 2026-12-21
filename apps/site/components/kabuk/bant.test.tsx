@@ -212,16 +212,12 @@ describe('bant: telefon', () => {
     vi.unstubAllEnvs()
   })
 
-  it('masaüstü ikinci kat: Ara ve WhatsApp numara yokken de görünür, adressiz yazı (prototip, OPS-785); numara varsa gerçek adres', async () => {
+  it('masaüstü ikinci kat: Ara ve WhatsApp prototipteki gibi yalnız numara varsa çizilir (OPS-786); yer tutucu numara taşınmaz', async () => {
     ekran(false)
     const bant = () => screen.getByRole('navigation', { name: sozluk('tr')['f.urunler'] })
     render(await duzen('tr'))
-    // Numara verisi yokken yazı olarak görünür: ölü "#" bağlantısı değil (üstteki "ölü #" kapısı).
-    const ara = within(bant()).getByText(sozluk('tr')['ds.telefonla-ara'])
-    const wa = within(bant()).getByText('WhatsApp')
-    expect(ara.tagName).toBe('SPAN')
-    expect(wa.tagName).toBe('SPAN')
-    expect(within(bant()).queryByRole('link', { name: 'WhatsApp' })).toBeNull()
+    expect(within(bant()).queryByText('WhatsApp')).toBeNull()
+    expect(within(bant()).queryByText(sozluk('tr')['ds.telefonla-ara'])).toBeNull()
     cleanup()
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '905000000000')
     render(await duzen('tr'))

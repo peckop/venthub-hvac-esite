@@ -133,14 +133,11 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
       const dosya = IKINCI_SAG_SIMGESI[b.kimlik]
       return { ad: b.ad, href: b.href, ikon: dosya ? simge(dosya) : undefined }
     }),
-    // Ara ve WhatsApp prototipte her zaman görünür (TSR-149). Numara verisi gelene dek (OPS-785) adressiz çizilir, yer tutucu numara taşınmaz.
-    { ad: m('ds.telefonla-ara'), ikon: simge('ui-telefon.svg'), href: tel ? `tel:${tel.replace(/\s/g, '')}` : undefined },
-    {
-      ad: 'WhatsApp',
-      ikon: simge('venthub-ui-iletisim-22.svg'),
-      href: whatsapp ? `https://wa.me/${whatsapp}` : undefined,
-      dis: !!whatsapp,
-    },
+    // Prototip kuralı (OPS-786 düzeltmesi): numara ortam değişkeninde yoksa Ara ve WhatsApp çizilmez, varsa çizilir; yer tutucu numara taşınmaz.
+    ...(tel ? [{ ad: m('ds.telefonla-ara'), ikon: simge('ui-telefon.svg'), href: `tel:${tel.replace(/\s/g, '')}` }] : []),
+    ...(whatsapp
+      ? [{ ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: `https://wa.me/${whatsapp}`, dis: true }]
+      : []),
   ]
 
   const urunlerAdresi = bantAdresi(bant, 'urunler')
@@ -339,6 +336,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           onAc={liste?.onAc}
           // Satış kipinde talep panelde tamamlanmaz (DS SiteShell ile aynı).
           onGonder={bant.kip === 'satis' ? undefined : liste?.onGonder}
+          onTamamla={liste?.onTamamla}
           iller={liste?.iller}
           // Depo vermezse aydınlatma metni yeni sekmede açılır (form kaybolmaz).
           onKvkk={liste?.onKvkk ?? (() => window.open(bant.adresler?.kvkk, '_blank', 'noopener'))}
