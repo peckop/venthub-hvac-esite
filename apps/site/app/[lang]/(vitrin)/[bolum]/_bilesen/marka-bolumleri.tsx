@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react'
 import { BrandCover } from '@/components/ds/cover/BrandCover'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
+import { LevelIcon } from '@/components/ds/hierarchy/LevelIcon'
+import { Chip } from '@/components/ds/surface/Chip'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import type { KunyeAlani, MarkaKarti, MarkaSayfasi } from '@/lib/katalog/sayfa/marka'
@@ -14,14 +16,14 @@ import { SeriIzgarasi } from './liste-bolumleri'
  * Boş değer çizilmez: logosu olmayan marka ad bağlantısıyla, künyesi olmayan kapak künyesiz çizilir.
  */
 
-/** Kart ızgarası (prototip Markalar.dc): 1366'da üç sütun (413 px), 1024'te iki, telefonda tek; boşluk 16. Kart satırın en uzun kartına uzar. */
+/** Kart ızgarası (prototip Markalar.dc): 1366'da üç sütun (413 px), telefonda tek (MK-6); boşluk 16. Kart satırın en uzun kartına uzar. */
 const IZGARA: CSSProperties = {
   listStyle: 'none',
   margin: 0,
   padding: 0,
   display: 'grid',
   gap: 'var(--bosluk-16)',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))',
   alignItems: 'stretch',
 }
 const KART: CSSProperties = {
@@ -66,27 +68,13 @@ const GOVDE: CSSProperties = {
   padding: 'var(--bosluk-18) var(--bosluk-22) var(--bosluk-20)',
 }
 const CIPLER: CSSProperties = { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }
-const CIP: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  height: 'var(--kontrol-36)',
-  padding: '0 var(--bosluk-14)',
-  boxSizing: 'border-box',
-  borderRadius: 'var(--radius-dugme)',
-  background: 'hsl(var(--p2-tint))',
-  color: 'hsl(var(--primary-navy))',
-  fontSize: 'var(--size-caption)',
-  fontWeight: 600,
-  lineHeight: 1.2,
-  whiteSpace: 'nowrap',
-  textDecoration: 'none',
-}
 const URUNSUZ_METNI: CSSProperties = { margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }
 const INCELE: CSSProperties = {
   marginTop: 'auto',
   display: 'inline-flex',
   alignItems: 'center',
   minHeight: 'var(--hedef-min)',
+  fontSize: 'var(--size-body)',
   fontWeight: 600,
   color: 'hsl(var(--brand-cyan-ink))',
   textDecoration: 'none',
@@ -104,7 +92,7 @@ function MarkaKartiGovdesi({ kart, inceleEtiketi, urunsuzMetni, teklifEtiketi, t
   return (
     <article aria-label={kart.ad} style={KART}>
       <div style={LOGO_SERIDI}>
-        {kart.logo === undefined ? <span style={MARKA_ADI}>{kart.ad}</span> : <img src={kart.logo} alt="" width={150} height={40} loading="lazy" style={LOGO} />}
+        {kart.logo === undefined ? <span style={MARKA_ADI}>{kart.ad}</span> : <img src={kart.logo} alt={kart.ad} width={150} height={40} loading="lazy" style={LOGO} />}
       </div>
       {kart.gorseller.length === 0 ? null : (
         <div style={GORSEL_SERIDI}>
@@ -121,13 +109,10 @@ function MarkaKartiGovdesi({ kart, inceleEtiketi, urunsuzMetni, teklifEtiketi, t
           <ul style={CIPLER}>
             {kart.kategoriler.map((k) => (
               <li key={k.ad}>
-                {k.href === undefined ? (
-                  <span style={CIP}>{k.ad}</span>
-                ) : (
-                  <a href={k.href} style={CIP}>
-                    {k.ad}
-                  </a>
-                )}
+                <Chip {...(k.href === undefined ? {} : { href: k.href })}>
+                  <LevelIcon seviye="urun-grubu" boyut={20} />
+                  {k.ad}
+                </Chip>
               </li>
             ))}
           </ul>
@@ -140,7 +125,7 @@ function MarkaKartiGovdesi({ kart, inceleEtiketi, urunsuzMetni, teklifEtiketi, t
           )
         ) : teklif === null ? null : (
           <a href={teklif} style={INCELE}>
-            {`${teklifEtiketi} →`}
+            {teklifEtiketi}
           </a>
         )}
       </div>
@@ -163,7 +148,7 @@ export function MarkaListesi({ dil, kartlar }: { dil: Dil; kartlar: readonly Mar
                 kart={kart}
                 inceleEtiketi={s['t.markayi-incele']}
                 urunsuzMetni={s['t.bu-markanin-sitede-kayitli-urunu-yok-ihtiyaciniz']}
-                teklifEtiketi={s['tx.markaTeklif']}
+                teklifEtiketi={s['t.bu-marka-icin-teklif-iste']}
                 teklif={teklif}
               />
             </li>

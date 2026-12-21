@@ -53,7 +53,7 @@ export interface MarkaKarti {
   href?: string
   /** Bu dilde adı dolu, yayında modeli olan en az bir seri var mı? Yoksa kart bilgi cümlesi ve teklif bağlantısı çizer (prototip: Flexiva). */
   urunVar: boolean
-  /** Serilerin kapak görselleri, seri sırasıyla ilk `KART_GORSEL_SAYISI` tanesi (kapağı olmayan seri atlanır). Ürünsüz markada boş. */
+  /** En çok modeli olan serilerin kapak görselleri, en çok `KART_GORSEL_SAYISI` tane (kapağı olmayan seri atlanır; MK-9). Ürünsüz markada boş. */
   gorseller: MarkaGorseli[]
   /** Markanın serilerinin bulunduğu ürün grupları (ağaç sırasıyla). Ürünsüz markada boş. */
   kategoriler: MarkaKategorisi[]
@@ -98,13 +98,17 @@ export function markaKartlari(
   for (const marka of markalar) {
     const ad = marka.ad.trim()
     if (ad === '') continue
-    const serisi = seriKartlari(markaSerileri(marka.id, seriler, dil), dil)
+    const markaninSerileri = markaSerileri(marka.id, seriler, dil)
+    const seriSayisi = markaninSerileri.length
+    // MK-9: en çok modeli olan en çok üç seri (model sayısı azalan; eşitte okuma sırası), kapağı olanlar.
+    const enCokModelli = markaninSerileri.map((s, sira) => ({ s, sira })).sort((a, b) => b.s.model_sayisi - a.s.model_sayisi || a.sira - b.sira)
     const gorseller: MarkaGorseli[] = []
-    for (const seri of serisi) {
+    for (const { s } of enCokModelli) {
       if (gorseller.length >= KART_GORSEL_SAYISI) break
-      if (seri.foto !== undefined) gorseller.push({ src: seri.foto, ad: seri.ad })
+      const [kart] = seriKartlari([s], dil)
+      if (kart?.foto !== undefined) gorseller.push({ src: kart.foto, ad: kart.ad })
     }
-    const kart: MarkaKarti = { slug: marka.slug, ad, urunVar: serisi.length > 0, gorseller, kategoriler: serisi.length === 0 ? [] : markaKategorileri(ad, gruplar) }
+    const kart: MarkaKarti = { slug: marka.slug, ad, urunVar: seriSayisi > 0, gorseller, kategoriler: seriSayisi === 0 ? [] : markaKategorileri(ad, gruplar) }
     const logo = logoAdresi(marka.logo_yol)
     if (logo !== undefined) kart.logo = logo
     const href = rotaAdresi('marka', marka.slug, dil)

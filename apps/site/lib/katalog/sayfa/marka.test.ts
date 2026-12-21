@@ -115,16 +115,17 @@ describe('markaKartlari: yayındaki tüm markalar (ürünsüz marka görselsiz v
     expect(kartlar[0]?.gorseller.map((g) => g.src)).toEqual(['https://medya.venthub.com.tr/a.webp', 'https://medya.venthub.com.tr/c.webp'])
   })
 
-  it('kartta en çok üç görsel; kapağı olmayan seri atlanır, sıra seri sırasıdır', () => {
+  it('kartta en çok modeli olan üç seri: model sayısı azalan, eşitte okuma sırası; kapağı olmayan seri atlanır (MK-9)', () => {
+    const yol = (ad: string) => 'https://medya.venthub.com.tr/' + ad + '.webp'
     const seriler = [
-      seri({ id: 'a-1', kapak_gorsel_yol: null }),
-      seri({ id: 'a-2', kapak_gorsel_yol: 'https://medya.venthub.com.tr/2.webp' }),
-      seri({ id: 'a-3', kapak_gorsel_yol: 'https://medya.venthub.com.tr/3.webp' }),
-      seri({ id: 'a-4', kapak_gorsel_yol: 'https://medya.venthub.com.tr/4.webp' }),
-      seri({ id: 'a-5', kapak_gorsel_yol: 'https://medya.venthub.com.tr/5.webp' }),
+      seri({ id: 'a-1', kapak_gorsel_yol: yol('1'), model_sayisi: 9 }),
+      seri({ id: 'a-2', kapak_gorsel_yol: null, model_sayisi: 50 }),
+      seri({ id: 'a-3', kapak_gorsel_yol: yol('3'), model_sayisi: 3 }),
+      seri({ id: 'a-4', kapak_gorsel_yol: yol('4'), model_sayisi: 12 }),
+      seri({ id: 'a-5', kapak_gorsel_yol: yol('5'), model_sayisi: 3 }),
     ]
     const [kart] = markaKartlari([VORTICE], seriler, 'tr')
-    expect(kart?.gorseller.map((g) => g.src)).toEqual(['https://medya.venthub.com.tr/2.webp', 'https://medya.venthub.com.tr/3.webp', 'https://medya.venthub.com.tr/4.webp'])
+    expect(kart?.gorseller.map((g) => g.src)).toEqual([yol('4'), yol('1'), yol('3')])
     expect(kart?.gorseller.every((g) => g.ad === 'Seri')).toBe(true)
   })
 
