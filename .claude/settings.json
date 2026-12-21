@@ -247,6 +247,16 @@
         ]
       },
       {
+        "matcher": "mcp__ccd_session_mgmt__send_message",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/pencere-kilidi-kapisi.cjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Agent|SendMessage",
         "hooks": [
           {

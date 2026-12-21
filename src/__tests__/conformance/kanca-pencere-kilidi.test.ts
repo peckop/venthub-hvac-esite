@@ -202,6 +202,23 @@ describe('INV-KANCA-PENCERE-KILIDI-1 · kilit dosyası ve komut', () => {
   })
 })
 
+describe('INV-KANCA-PENCERE-KILIDI-1 · settings kaydı (ARC-420)', () => {
+  const KOMUT = 'pencere-kilidi-kapisi.cjs'
+  const kayitli = (matcher: string) => {
+    const ayar = JSON.parse(fs.readFileSync(path.join(KOK, '.claude', 'settings.json'), 'utf8')) as {
+      hooks: { PreToolUse: { matcher: string; hooks: { command: string }[] }[] }
+    }
+    return ayar.hooks.PreToolUse.some((g) => g.matcher === matcher && g.hooks.some((h) => h.command.includes(KOMUT)))
+  }
+
+  it('kilit kapısı hem SendMessage hem ccd send_message için PreToolUse\'a kayıtlıdır', () => {
+    expect(kayitli('SendMessage')).toBe(true)
+    expect(kayitli('mcp__ccd_session_mgmt__send_message')).toBe(true)
+    // karşı kol: ad bir harf kayarsa kayıt bulunamaz (test vacuous değil)
+    expect(kayitli('mcp__ccd_session_mgmt__send_messag')).toBe(false)
+  })
+})
+
 describe('INV-KANCA-PENCERE-KILIDI-1 · gerçek kanca süreci (kabul ölçüsü)', () => {
   const ortam = (kilit: string, agent = 'ops-pencere') => ({
     ...process.env,
