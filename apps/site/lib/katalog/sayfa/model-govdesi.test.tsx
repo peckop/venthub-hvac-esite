@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { ModelBulunamadi, ModelGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam, type ListeDeger, type KiyasDeger } from '@/components/ds/shell/KiyasBaglam'
+import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 import type { ModelSayfaVerisi } from './model-sayfasi'
 
 const itme = vi.hoisted(() => vi.fn())
@@ -240,6 +241,21 @@ describe('ModelBulunamadi (MD-56, EK-1d)', () => {
     expect(screen.getByText(mesaj)).toBeTruthy()
     expect(screen.getByRole('link', { name: cikis }).getAttribute('href')).toBe(adres)
     expect(document.body.textContent).not.toContain('⟦')
+  })
+
+  it('MD-18 (gerçek kabuk): "Teklif listesine ekle" TeklifKabugu liste deposuna (vh-liste) sku, iki dilin adı ve adresiyle yazar', () => {
+    window.localStorage.removeItem('vh-liste')
+    render(
+      <TeklifKabugu dil="tr" adresler={{ karsilastir: '/tr/karsilastir' }}>
+        <ModelGovdesi dil="tr" veri={VERI} />
+      </TeklifKabugu>,
+    )
+    const dugme = screen.getAllByRole('button', { name: /Teklif listesine ekle/ })[0]
+    if (dugme === undefined) throw new Error('Teklif listesine ekle düğmesi yok')
+    act(() => dugme.click())
+    const kayit = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; ad_tr: string | null; ad_en: string | null }[]
+    expect(kayit.map((k) => k.sku)).toContain('VRT-17160')
+    expect(kayit[0]).toMatchObject({ ad_tr: 'Lineo 100 Quiet', ad_en: 'Lineo 100 Quiet EN' })
   })
 })
 
