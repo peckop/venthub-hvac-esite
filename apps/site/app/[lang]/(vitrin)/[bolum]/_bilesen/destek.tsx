@@ -23,7 +23,9 @@ export function destekGovdesi(dil: Dil) {
   const s = sozluk(dil)
   const wa = dogrudanKanallar(kiraciIletisimi()).find((k) => k.id === 'whatsapp')
   const kisa = DESTEK_KISA_YOLLARI.flatMap((y) => {
-    const href = rotaAdresi('sabit', y.hedef, dil)
+    // "Sık sorulan sorular": bu sayfanın #sss bölümü (OPS kuralı: prototipte görünen satır, hedef bölüm henüz yazılmamış olsa da görünür).
+    const sayfa = rotaAdresi('sabit', y.hedef === 'sss' ? 'destek' : y.hedef, dil)
+    const href = sayfa === null ? null : y.hedef === 'sss' ? `${sayfa}#sss` : sayfa
     return href === null ? [] : [{ ad: s[y.ad], ne: s[y.ne], href }]
   })
   return (

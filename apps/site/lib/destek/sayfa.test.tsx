@@ -58,7 +58,7 @@ describe('destek sayfası', () => {
     render(await Sayfa(ozellik('tr')))
     const kisa = document.querySelector('[data-destek="kisa"]') as HTMLElement
     const adresler = within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(adresler).toEqual(['/tr/belgeler', '/tr/yasal/garanti', '/tr/yasal/teslimat'])
+    expect(adresler).toEqual(['/tr/destek#sss', '/tr/belgeler', '/tr/yasal/garanti', '/tr/yasal/teslimat'])
     expect(document.querySelector('[data-destek="acil"]')).toBeNull()
   })
 
@@ -76,7 +76,7 @@ describe('destek sayfası', () => {
     render(await Sayfa(ozellik('en')))
     expect(screen.getByRole('heading', { level: 1, name: 'Technical support' })).toBeTruthy()
     const kisa = document.querySelector('[data-destek="kisa"]') as HTMLElement
-    expect(within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/en/documents', '/en/legal/warranty', '/en/legal/delivery'])
+    expect(within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/en/support#sss', '/en/documents', '/en/legal/warranty', '/en/legal/delivery'])
     expect(screen.getByRole('link', { name: /KVKK|privacy|Privacy/i }).getAttribute('href')).toBe('/en/legal/privacy-notice')
   })
 
@@ -95,6 +95,6 @@ describe('destek verisi', () => {
   })
 
   it('kısa yollar yalnız rota tablosundaki sabit sayfalar', () => {
-    expect(DESTEK_KISA_YOLLARI.map((y) => y.hedef)).toEqual(['belgeler', 'yasal-garanti', 'yasal-teslimat'])
+    expect(DESTEK_KISA_YOLLARI.map((y) => y.hedef)).toEqual(['sss', 'belgeler', 'yasal-garanti', 'yasal-teslimat'])
   })
 })
