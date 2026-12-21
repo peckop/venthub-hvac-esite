@@ -46,12 +46,13 @@ describe('alt bilgi: telefon', () => {
   it('marka adı, 4 yasal bağlantı + Çerez tercihleri ve ©; sütun yok', () => {
     const { telefon, alt } = kabuk()
     expect(telefon().getByText('VentHub')).toBeTruthy()
-    expect(adlar(alt('telefon'))).toEqual(['KVKK aydınlatma metni', 'Gizlilik politikası', 'Çerez politikası', 'Kullanım koşulları', 'Çerez tercihleri'])
+    // WhatsApp satırı numara yoksa da görünür ve İletişim sayfasına gider (Recep 21 Aralık).
+    expect(adlar(alt('telefon'))).toEqual(['WhatsApp', 'KVKK aydınlatma metni', 'Gizlilik politikası', 'Çerez politikası', 'Kullanım koşulları', 'Çerez tercihleri'])
     expect(telefon().getByText('© 2026 VentHub')).toBeTruthy()
     expect(telefon().queryByText('Kaynaklar')).toBeNull()
   })
 
-  it('iletişim verisi yoksa telefon, e-posta ve WhatsApp satırı çizilmez', () => {
+  it('iletişim verisi yoksa telefon ve e-posta satırı çizilmez; WhatsApp satırı wa.me yerine İletişim sayfasına gider', () => {
     const { alt } = kabuk()
     expect(alt('telefon').querySelector('a[href^="tel:"],a[href^="mailto:"],a[href*="wa.me"]')).toBeNull()
   })

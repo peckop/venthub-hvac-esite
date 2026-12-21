@@ -153,7 +153,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
         )}
       </div>
 
-      {yok ? null : <FiltrePaneli turler={turCipleri} markalar={markaCipleri} temizleAdresi={temizleAdresi} metin={filtreMetniDilden(dil)} />}
+      {yok ? null : <FiltrePaneli turler={turCipleri} markalar={markaCipleri} temizleAdresi={temizleAdresi} sonucSayisi={sonuc.toplam} metin={filtreMetniDilden(dil)} />}
 
       {sonuc.dogrudan === null ? null : <DogrudanGit dogrudan={sonuc.dogrudan} etiket={s['ds.arama-dogrudan-git']} alt={doldur(s['ds.n-model-n-seri'], { s: nf(sonuc.dogrudan.seriSayisi), n: nf(sonuc.dogrudan.modelSayisi) })} />}
 
