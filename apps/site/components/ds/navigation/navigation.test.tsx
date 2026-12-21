@@ -30,6 +30,7 @@ import {
   ScrollArrows,
   SearchBox,
 } from './index'
+import { ALT_CUBUK_USTU } from './FloatingNav'
 import type { MobileTreeDugum } from './MobileTree'
 
 /**
@@ -129,6 +130,19 @@ describe('FloatingNav', () => {
     expect(onFiltrele).toHaveBeenCalledTimes(1)
     expect(screen.getByText('2')).toBeTruthy()
     expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('sabit varsayılan: alt çubuktaki Teklif düğmesinin (üst kenarı alttan 87 px) üstünde durur, onu örtmez (AR-34)', () => {
+    const { container } = render(<FloatingNav metin={METIN} onFiltrele={() => {}} />)
+    const kap = container.firstElementChild as HTMLElement
+    expect(kap.style.position).toBe('fixed')
+    expect(parseInt(kap.style.bottom, 10)).toBeGreaterThanOrEqual(87 + 8)
+    expect(ALT_CUBUK_USTU).toBe(96)
+  })
+
+  it('alt çubuk gizlenince çağıranın verdiği alttan (16) geçerli kalır', () => {
+    const { container } = render(<FloatingNav metin={METIN} onFiltrele={() => {}} alttan={16} />)
+    expect((container.firstElementChild as HTMLElement).style.bottom).toBe('16px')
   })
 })
 

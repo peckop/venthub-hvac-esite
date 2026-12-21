@@ -1,34 +1,35 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { guvenliAdres } from '@/components/ds/listing/guvenliAdres'
 import { SeriesCard } from '@/components/ds/listing/SeriesCard'
 import { MedyaImg } from '@/components/ds/photo/MedyaImg'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
-import type { AramaSonucu } from '@/lib/katalog/sayfa/arama'
+import type { AramaCipi, AramaSonucu } from '@/lib/katalog/sayfa/arama'
+import { filtreMetniDilden, modelSatiriMetniDilden } from '@/lib/katalog/sayfa/arama-metin'
 import type { KategoriKarti } from '@/lib/katalog/sayfa/icerik'
 import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { rotaAdresi } from '@/lib/rota'
 import { SayfaKabi } from '../../[bolum]/_bilesen/liste-bolumleri'
+import { MetinUst } from '../../[bolum]/_bilesen/metin-ust'
+import { FiltrePaneli, type SuzgecCipi } from './filtre-paneli'
+import { ModelSatiri } from './model-satiri'
+import { Sayfalama } from './sayfalama'
 
 /**
- * Arama sonuç sayfasının gövdesi (URN-203 D2). SUNUCU bileşenidir: sonuç satırı düz veridir, sayfalama düz bağlantıdır (`?q=…&sayfa=n`,
- * betik gerekmez). Sıra prototipteki gibi: Doğrudan git → Seriler → Modeller (24/sayfa) → Sayfalar; boş grup çizilmez; sonuçsuzda
- * yazım ipucu, ürün grupları ve teklif bağlantısı. Metin sözlükten (kural 7), adresler rota tablosundan.
+ * Arama sonuç sayfasının gövdesi (URN-203 D2, şartname AR-1..38 URUN satırları). SUNUCU bileşenidir; istemci uçları yalnız süzgeç çipleri
+ * (`FiltrePaneli`) ve model satırı (`ModelSatiri`: teklif listesi ve kıyas kabuk bağlamından). Sıra prototipteki gibi: Doğrudan git →
+ * Seriler → Modeller (24/sayfa) → Sayfalar; boş grup çizilmez. Durumlar: `bos` yalnız H1 "Ne arıyorsunuz?" (AR-29); tek harfli sorgu
+ * ve sonuç yok aynı sonuçsuz ekranıdır (AR-30, AR-28). Metin sözlükten (kural 7), adresler rota tablosundan.
  */
 
 const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }
 const LISTE: CSSProperties = { listStyle: 'none', margin: 0, padding: 0 }
-const SERI_IZGARASI: CSSProperties = {
-  ...LISTE,
-  display: 'grid',
-  gap: 'var(--bosluk-16)',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))',
-  alignItems: 'stretch',
-}
 const NOT: CSSProperties = { margin: 0, maxWidth: 760, fontSize: 'var(--size-body-small)', lineHeight: 1.5 }
 const KUCUK: CSSProperties = { fontSize: 'var(--size-caption)', fontVariantNumeric: 'tabular-nums' }
+const BASLIK_SATIRI: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-4) var(--bosluk-16)' }
 const BAGLANTI_SINIFI = 'text-primary-navy no-underline hover:underline focus-visible:underline'
+/** AR-16: telefonda 2 sütun (boşluk 10), masaüstünde 1280'den 6 sütun (boşluk 14); `md` altı ve üstü sınıfla, satır içi `display` yok. */
+const SERI_IZGARASI_SINIFI = 'grid grid-cols-2 items-stretch gap-bosluk-10 md:grid-cols-3 md:gap-bosluk-14 xl:grid-cols-6'
 
 /** `{ad}` yer tutucularını doldurur (sözlük değeri tek süslüdür). */
 function doldur(sablon: string, degerler: Record<string, string | number>): string {
@@ -37,24 +38,15 @@ function doldur(sablon: string, degerler: Record<string, string | number>): stri
   return s
 }
 
-function Baslik({ id, children }: { id: string; children: ReactNode }) {
+function BolumBasligi({ id, children, sayi }: { id: string; children: ReactNode; sayi: string }) {
   return (
-    <h2 id={id} style={{ margin: 0, fontSize: 'var(--size-h3)' }}>
-      {children}
-    </h2>
+    <div style={BASLIK_SATIRI}>
+      <h2 id={id} style={{ margin: 0, fontSize: 'var(--size-h3)' }}>
+        {children}
+      </h2>
+      <span style={{ ...KUCUK, color: 'hsl(var(--text-body))' }}>{sayi}</span>
+    </div>
   )
-}
-
-/** Sayfa numaraları: ilk, son ve geçerli ±1; aralarda boşluk varsa "…". */
-function sayfaNumaralari(sayfa: number, sayi: number): (number | null)[] {
-  const kume = [...new Set([1, sayi, sayfa - 1, sayfa, sayfa + 1].filter((k) => k >= 1 && k <= sayi))].sort((a, b) => a - b)
-  const cikti: (number | null)[] = []
-  kume.forEach((k, i) => {
-    const onceki = kume[i - 1]
-    if (onceki !== undefined && k - onceki > 1) cikti.push(null)
-    cikti.push(k)
-  })
-  return cikti
 }
 
 const DUGME: CSSProperties = {
@@ -62,48 +54,91 @@ const DUGME: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
   minWidth: 'var(--hedef-min)',
-  height: 'var(--hedef-min)',
-  padding: '0 var(--bosluk-10)',
+  minHeight: 'var(--hedef-min)',
+  maxWidth: '100%',
+  padding: 'var(--bosluk-6) var(--bosluk-14)',
   borderRadius: 'var(--radius-dugme)',
   border: 'var(--cizgi-ince) solid hsl(var(--border-control))',
   background: 'hsl(var(--surface-card))',
   color: 'hsl(var(--text-strong))',
   fontWeight: 600,
-  fontVariantNumeric: 'tabular-nums',
   textDecoration: 'none',
 }
-const DUGME_SECILI: CSSProperties = { ...DUGME, background: 'hsl(var(--primary-navy))', borderColor: 'hsl(var(--primary-navy))', color: 'hsl(var(--text-on-dark))' }
-const DUGME_PASIF: CSSProperties = { ...DUGME, borderColor: 'hsl(var(--border-hairline))', color: 'hsl(var(--text-muted))' }
 
 export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil: Dil; gruplar: readonly KategoriKarti[] }) {
   const s = sozluk(dil)
   const yerel = yerelAd(dil)
   const nf = (n: number) => new Intl.NumberFormat(yerel).format(n)
   const aramaYolu = rotaAdresi('sabit', 'arama', dil)
-  /** Aynı aramanın adresi (sayfa 1'de `sayfa` yazılmaz); arama sayfası rota tablosunda yoksa bağlantı verilmez. */
-  const adres = (q: string, sayfa = 1): string | undefined => {
+  /**
+   * Aynı aramanın adresi (AR-26: sayfa adrese yazılır; sayfa 1'de yazılmaz). `tur` ve `marka` verilmezse geçerli seçim korunur;
+   * `null` o süzgeci kaldırır. Arama sayfası rota tablosunda yoksa bağlantı verilmez.
+   */
+  const adres = (o: { q?: string; sayfa?: number; tur?: string | null; marka?: string | null } = {}): string | undefined => {
     if (aramaYolu === null) return undefined
-    const p = new URLSearchParams({ q })
-    if (sayfa > 1) p.set('sayfa', String(sayfa))
+    const p = new URLSearchParams({ q: o.q ?? sonuc.q })
+    const tur = o.tur === undefined ? sonuc.tur : o.tur
+    const marka = o.marka === undefined ? sonuc.marka : o.marka
+    if (tur !== null) p.set('tur', tur)
+    if (marka !== null) p.set('marka', marka)
+    if ((o.sayfa ?? 1) > 1) p.set('sayfa', String(o.sayfa))
     return `${aramaYolu}?${p.toString()}`
   }
 
-  const kisa = sonuc.durum === 'kisa'
+  const bos = sonuc.durum === 'bos'
   const yok = sonuc.durum === 'sonucsuz'
-  const baslik = kisa ? s['ds.ne-ariyorsunuz'] : yok ? doldur(s['ds.arama-yok-baslik'], { q: sonuc.q }) : doldur(s['ds.arama-sonuc-baslik'], { q: sonuc.q })
+  const baslik = bos ? s['ds.ne-ariyorsunuz'] : yok ? doldur(s['ds.arama-yok-baslik'], { q: sonuc.q }) : doldur(s['ds.arama-sonuc-baslik'], { q: sonuc.q })
   const alt = sonuc.durum === 'sonuc' ? doldur(s['ds.arama-sonuc-n'], { n: nf(sonuc.toplam) }) : undefined
-  const bunuMuAdres = sonuc.bunuMu === null ? undefined : adres(sonuc.bunuMu.q)
 
+  if (bos) {
+    return (
+      <SayfaKabi tur="arama">
+        <MetinUst
+          baslik={baslik}
+          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.arama'].replace(/:\s*$/, '') }]}
+          metin={{
+            'tx.e_konumN': s['tx.e_konumN'],
+            'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
+            'ds.bolumler': s['ds.bolumler'],
+            'ds.diger-n': s['ds.diger-n'],
+          }}
+        />
+      </SayfaKabi>
+    )
+  }
+
+  const bunuMuAdres = sonuc.bunuMu === null ? undefined : adres({ q: sonuc.bunuMu.q, tur: null, marka: null })
   const sablonMetni = kartMetniDilden(dil)
+  const satirMetni = modelSatiriMetniDilden(dil)
   const modelBasligi = 'arama-modeller'
   const gorunenGruplar = gruplar.filter((g) => g.href !== undefined && (g.modelSayisi ?? 0) > 0)
   const teklifAdresi = rotaAdresi('sabit', 'teklif-iste', dil)
 
+  // Süzgeç çipleri: her çip kendi adresine gider (seçiliyse seçimi kaldırır); adres yoksa panel çizilmez.
+  const cip = (c: AramaCipi, alan: 'tur' | 'marka'): SuzgecCipi | null => {
+    const secim = c.secili ? null : c.deger
+    const href = alan === 'tur' ? adres({ tur: secim }) : adres({ marka: secim })
+    return href === undefined ? null : { deger: c.deger, ad: c.ad, sayi: c.sayi, secili: c.secili, href }
+  }
+  const cipler = (liste: readonly AramaCipi[], alan: 'tur' | 'marka'): SuzgecCipi[] => liste.flatMap((c) => cip(c, alan) ?? [])
+  const turCipleri = cipler(sonuc.suzgec.turler, 'tur')
+  const markaCipleri = cipler(sonuc.suzgec.markalar, 'marka')
+  const temizleAdresi = sonuc.tur === null && sonuc.marka === null ? null : (adres({ tur: null, marka: null }) ?? null)
+
   return (
     <SayfaKabi tur="arama">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
-        <PageTitle baslik={baslik} alt={alt} />
-        {kisa ? <p style={NOT}>{s['ds.arama-en-az-2']}</p> : null}
+        <MetinUst
+          baslik={baslik}
+          alt={alt}
+          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.arama'].replace(/:\s*$/, '') }]}
+          metin={{
+            'tx.e_konumN': s['tx.e_konumN'],
+            'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
+            'ds.bolumler': s['ds.bolumler'],
+            'ds.diger-n': s['ds.diger-n'],
+          }}
+        />
         {sonuc.gevsek === null ? null : <p style={NOT}>{doldur(s['ds.arama-gevsek'], { q: sonuc.gevsek.q, q2: sonuc.gevsek.q2 })}</p>}
         {sonuc.bunuMu === null ? null : (
           <p style={NOT}>
@@ -118,13 +153,16 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
         )}
       </div>
 
+      {yok ? null : <FiltrePaneli turler={turCipleri} markalar={markaCipleri} temizleAdresi={temizleAdresi} metin={filtreMetniDilden(dil)} />}
+
       {sonuc.dogrudan === null ? null : <DogrudanGit dogrudan={sonuc.dogrudan} etiket={s['ds.arama-dogrudan-git']} alt={doldur(s['ds.n-model-n-seri'], { s: nf(sonuc.dogrudan.seriSayisi), n: nf(sonuc.dogrudan.modelSayisi) })} />}
 
       {sonuc.seriler.length === 0 ? null : (
         <section aria-labelledby="arama-seriler" style={BOLUM}>
-          <Baslik id="arama-seriler">{s['t.seriler']}</Baslik>
-          <p style={{ ...NOT, ...KUCUK }}>{doldur(s['ds.arama-n-seri'], { n: nf(sonuc.seriler.length) })}</p>
-          <ul style={SERI_IZGARASI}>
+          <BolumBasligi id="arama-seriler" sayi={doldur(s['ds.arama-n-seri'], { n: nf(sonuc.seriler.length) })}>
+            {s['t.seriler']}
+          </BolumBasligi>
+          <ul style={LISTE} className={SERI_IZGARASI_SINIFI}>
             {sonuc.seriler.map((seri) => (
               <li key={seri.slug}>
                 <SeriesCard
@@ -142,53 +180,35 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
 
       {sonuc.modelToplam === 0 ? null : (
         <section aria-labelledby={modelBasligi} style={BOLUM}>
-          <Baslik id={modelBasligi}>{s['t.modeller']}</Baslik>
-          <p style={{ ...NOT, ...KUCUK }}>{doldur(s['ds.arama-n-model'], { n: nf(sonuc.modelToplam) })}</p>
-          <ul
-            style={{
-              ...LISTE,
-              display: 'flex',
-              flexDirection: 'column',
-              background: 'hsl(var(--surface-card))',
-              border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
-              borderRadius: 'var(--bosluk-16)',
-              overflow: 'hidden',
-            }}
-          >
+          <BolumBasligi id={modelBasligi} sayi={doldur(s['ds.arama-n-model'], { n: nf(sonuc.modelToplam) })}>
+            {s['t.modeller']}
+          </BolumBasligi>
+          <ul style={{ ...LISTE, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
             {sonuc.modeller.map((model) => (
-              <li key={model.sku} style={{ borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
-                <ModelSatiri ad={model.ad} href={model.href} alt={`${model.sku} · ${model.seriAd}`} />
+              <li key={model.sku}>
+                <ModelSatiri model={model} metin={satirMetni} yerel={yerel} />
               </li>
             ))}
           </ul>
-          {sonuc.sayfaSayisi <= 1 ? null : (
-            <nav aria-label={s['t.sayfalar']} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 'var(--bosluk-6)' }}>
-              <SayfaBagi etiket={s['ds.onceki-sayfa']} yazi="‹" href={sonuc.sayfa > 1 ? adres(sonuc.q, sonuc.sayfa - 1) : undefined} />
-              {sayfaNumaralari(sonuc.sayfa, sonuc.sayfaSayisi).map((k, i) =>
-                k === null ? (
-                  <span key={`bosluk-${i}`} aria-hidden="true" style={{ minWidth: 'var(--simge-24)', textAlign: 'center' }}>
-                    …
-                  </span>
-                ) : (
-                  <a key={k} href={adres(sonuc.q, k)} aria-current={k === sonuc.sayfa ? 'page' : undefined} className="no-underline" style={k === sonuc.sayfa ? DUGME_SECILI : DUGME}>
-                    {k}
-                  </a>
-                ),
-              )}
-              <SayfaBagi etiket={s['ds.sonraki-sayfa']} yazi="›" href={sonuc.sayfa < sonuc.sayfaSayisi ? adres(sonuc.q, sonuc.sayfa + 1) : undefined} />
-            </nav>
-          )}
+          <Sayfalama
+            sayfa={sonuc.sayfa}
+            sayfaSayisi={sonuc.sayfaSayisi}
+            adres={(n) => adres({ sayfa: n })}
+            metin={{ sayfalar: s['t.sayfalar'], onceki: s['ds.onceki-sayfa'], sonraki: s['ds.sonraki-sayfa'], sayfaN: s['ds.sayfa-n'] }}
+          />
         </section>
       )}
 
       {sonuc.sayfalar.length === 0 ? null : (
         <section aria-labelledby="arama-sayfalar" style={BOLUM}>
-          <Baslik id="arama-sayfalar">{s['ds.arama-sayfalar']}</Baslik>
+          <h2 id="arama-sayfalar" style={{ margin: 0, fontSize: 'var(--size-h3)' }}>
+            {s['ds.arama-sayfalar']}
+          </h2>
           <ul style={{ ...LISTE, display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
             {sonuc.sayfalar.map((sayfa) => (
-              <li key={sayfa.href}>
+              <li key={sayfa.anahtar}>
                 <a href={sayfa.href} className="no-underline" style={DUGME}>
-                  {s[sayfa.anahtar]}
+                  {s[sayfa.anahtar]} <span aria-hidden="true">→</span>
                 </a>
               </li>
             ))}
@@ -215,11 +235,12 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
               </ul>
             </div>
           )}
+          {/* AR-28: teklif bağlantısı düğme biçimindedir ve SARILIR (`nowrap` yok, `maxWidth` kabın genişliği): 375'te taşmaz, metin kesilmez. */}
           {teklifAdresi === null ? (
             <p style={NOT}>{s['ds.arama-yok-teklif']}</p>
           ) : (
-            <p style={NOT}>
-              <a href={teklifAdresi} className={BAGLANTI_SINIFI}>
+            <p style={{ ...NOT, maxWidth: '100%' }}>
+              <a href={teklifAdresi} data-arama-teklif="" className="no-underline" style={{ ...DUGME, whiteSpace: 'normal', textAlign: 'center', overflowWrap: 'anywhere' }}>
                 {s['ds.arama-yok-teklif']}
               </a>
             </p>
@@ -249,7 +270,8 @@ function DogrudanGit({ dogrudan, etiket, alt }: { dogrudan: NonNullable<AramaSon
   )
   const kutu: CSSProperties = {
     display: 'grid',
-    gridTemplateColumns: '88px minmax(0, 1fr) auto',
+    // AR-14: foto kutusu 88 (masaüstü) ile 64 (telefon) arasında, 375'te 64 ve 615'ten sonra 88.
+    gridTemplateColumns: 'clamp(64px, calc(64px + (100vw - 375px) * 0.1), 88px) minmax(0, 1fr) auto',
     gap: 'var(--bosluk-16)',
     alignItems: 'center',
     padding: 'var(--bosluk-12) var(--bosluk-16) var(--bosluk-12) var(--bosluk-12)',
@@ -263,37 +285,6 @@ function DogrudanGit({ dogrudan, etiket, alt }: { dogrudan: NonNullable<AramaSon
   return (
     <a href={dogrudan.href} data-arama-dogrudan="" className="hover:bg-p2-tint focus-visible:bg-p2-tint" style={kutu}>
       {icerik}
-    </a>
-  )
-}
-
-function ModelSatiri({ ad, href, alt }: { ad: string; href: string | undefined; alt: string }) {
-  const stil: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', padding: 'var(--bosluk-12) var(--bosluk-16)', color: 'hsl(var(--text-strong))', textDecoration: 'none' }
-  const govde = (
-    <>
-      <b style={{ fontSize: 'var(--size-body)' }}>{ad}</b>
-      <span style={{ ...KUCUK, color: 'hsl(var(--text-body))' }}>{alt}</span>
-    </>
-  )
-  if (href === undefined) return <div style={stil}>{govde}</div>
-  return (
-    <a href={href} className="hover:bg-p2-tint focus-visible:bg-p2-tint" style={stil}>
-      {govde}
-    </a>
-  )
-}
-
-function SayfaBagi({ etiket, yazi, href }: { etiket: string; yazi: string; href: string | undefined }) {
-  if (href === undefined) {
-    return (
-      <span aria-label={etiket} aria-disabled="true" style={DUGME_PASIF}>
-        {yazi}
-      </span>
-    )
-  }
-  return (
-    <a href={href} aria-label={etiket} className="no-underline" style={DUGME}>
-      {yazi}
     </a>
   )
 }

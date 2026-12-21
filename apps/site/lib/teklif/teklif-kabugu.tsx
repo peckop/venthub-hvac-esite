@@ -15,13 +15,20 @@ import { kalemAdi, kalemAdresi, listeDeposu, type ListeKalemi } from '@/lib/tekl
 
 const sayfayaGit = (adres: string) => window.location.assign(adres)
 
+/** O dilin sayfa adresleri; rota tablosu büyük olduğu için sunucuda çözülür, buraya düz metin gelir. */
+export interface TeklifAdresleri {
+  karsilastir: string
+}
+
 /** `gitAction` yalnız testte verilir (sunucu düzeni işlev geçiremez). */
 export function TeklifKabugu({
   dil,
+  adresler,
   children,
   gitAction = sayfayaGit,
 }: {
   dil: Dil
+  adresler: TeklifAdresleri
   children: ReactNode
   gitAction?: (adres: string) => void
 }) {
@@ -65,8 +72,9 @@ export function TeklifKabugu({
     iller: [],
   }
 
-  /* `onKiyasla` ve `panelAdres` verilmez: karşılaştırma sayfası gelene dek tepside "Kıyasla" çizilmez (STS-41). */
+  /* Karşılaştır sayfası henüz yok (404): adres cetvelinde sorgu "m=<sku>,<sku>"; bağlantı hedef sayfa olmasa da görünür kalır (STS-42). */
   const kiyas: KabukKiyasi = {
+    panelAdres: (skular) => `${adresler.karsilastir}?m=${skular.map(encodeURIComponent).join(',')}`,
     ogeler: kiyasKalemleri.map((kalem) => ({
       sku: kalem.sku,
       ad: kalemAdi(kalem, dil),

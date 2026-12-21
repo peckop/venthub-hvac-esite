@@ -33,6 +33,20 @@ export const TUR_ETIKETI = {
 } as const satisfies Record<SayfaTuru, SozlukAnahtari>
 
 /**
+ * Sayfa masaüstünde solda "Kategoriler" ağacıyla (`AgacliSayfa`) mı çizilir? Ürün grubu ve ürün türü (kategori) evet (URN-219/220);
+ * seri, model ve diğerleri kendi diliminde. Tür tablosuyla aynı yerde durur: sayfa dosyasında sabit dize olmaz
+ * (kaynak bekçisi, INV-YENI-SITE-KATALOG-SAYFA-1).
+ */
+export const AGACLI_SAYFA = {
+  kategori: true,
+  aileSayfa: false,
+  aile: false,
+  urun: false,
+  uygulama: false,
+  marka: false,
+} as const satisfies Record<SayfaTuru, boolean>
+
+/**
  * H1'in başında tür etiketi çizilir mi? Kategori (ürün grubu ve türü) başlığı prototipteki gibi yalnız addır (URN-219/220);
  * diğer türler kendi diliminde (seri URN-221, model URN-226/227, uygulama alanı URN-252) etiketten çıkar. Tür tablosuyla aynı yerde
  * durur: sayfa dosyasında sabit dize olmaz (kaynak bekçisi, INV-YENI-SITE-KATALOG-SAYFA-1).

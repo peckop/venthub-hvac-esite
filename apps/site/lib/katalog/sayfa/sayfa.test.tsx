@@ -19,6 +19,7 @@ const sahte = vi.hoisted(() => ({
   kategoriModelSayilariYukle: vi.fn(),
   kategoriAgaciYukle: vi.fn(),
   kategoriSerileriYukle: vi.fn(),
+  kategoriSssYukle: vi.fn(),
   aileModelleriYukle: vi.fn(),
   ustAileSerileriYukle: vi.fn(),
   markaYukle: vi.fn(),
@@ -75,9 +76,13 @@ beforeEach(() => {
   sahte.kategoriAgaciYukle.mockResolvedValue([])
   sahte.kategoriModelSayilariYukle.mockResolvedValue([])
   sahte.kategoriSerileriYukle.mockResolvedValue([])
+  sahte.kategoriSssYukle.mockResolvedValue([])
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.aileModelleriYukle.mockResolvedValue([])
   sahte.ustAileSerileriYukle.mockResolvedValue([])
+  // Ağaçlı sayfa (grup, tür) ağaç verisini ürünler kökünün okumalarından alır (URN-219/220).
+  sahte.markaSerileriYukle.mockResolvedValue([])
+  sahte.markaListesiYukle.mockResolvedValue([])
 })
 
 /**
@@ -88,8 +93,8 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
   it('kategori sayfası alt kategori ve seri bağlantılarını çizer; seri listesi kategori kimliğiyle okunur', async () => {
     sahte.kategoriYukle.mockResolvedValue({ id: 'k-konut', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products' })
     sahte.kategoriAgaciYukle.mockResolvedValue([
-      { id: 'k-konut', ad_tr: 'Konut', ad_en: 'Residential', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', kod: 'konut', cocuklar: [
-        { id: 'k-banyo', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', slug_en: null, kod: 'banyo', cocuklar: [] },
+      { id: 'k-konut', ad_tr: 'Konut', ad_en: 'Residential', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', kod: 'konut', kart_kolonlari: [], cocuklar: [
+        { id: 'k-banyo', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', slug_en: null, kod: 'banyo', kart_kolonlari: [], cocuklar: [] },
       ] },
     ])
     sahte.kategoriSerileriYukle.mockResolvedValue([
@@ -98,15 +103,51 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     // URN-189 canlı hata (#3059): alt kategori kartı da gerçek model sayısını yazar (menüyle aynı sayım okuması).
     sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-banyo', model_sayisi: 37, kapak_gorsel_yol: null }])
     render(await KatalogSayfasi(ozellik(KATEGORI.tr)))
-    expect(sahte.kategoriSerileriYukle).toHaveBeenCalledWith('k-konut')
+    // Grup adresi artık grup gövdesini çizer (TSR-150 GR, URN-219): "Ürün türleri" bloğu ve tür kartı sayımı.
     expect(sahte.kategoriModelSayilariYukle).toHaveBeenCalled()
-    expect([...document.querySelectorAll('main li')].map((li) => li.textContent ?? '').find((k) => k.includes('Banyo Fanları'))).toContain('37 model')
-    expect(screen.getByRole('heading', { level: 2, name: 'Alt kategoriler' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2, name: 'Seriler' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Konut' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Ürün türleri' })).toBeTruthy()
+    expect(document.querySelector('main a[href="/tr/urunler/banyo-fanlari"]')?.textContent).toContain('37 model')
     const hrefler = [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href'))
     expect(hrefler).toContain('/tr/urunler/banyo-fanlari')
-    expect(hrefler).toContain('/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari')
     expect(document.body.textContent).toContain('Banyo Fanları')
+  })
+
+  it('grup/tür sayfası ağaçlı yerleşimde: masaüstü yan ağaç (AgacliSayfa); ağaç verisi yoksa yan sütun çizilmez, içerik yine çizilir', async () => {
+    sahte.kategoriYukle.mockResolvedValue({ id: 'k-konut', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products' })
+    sahte.kategoriAgaciYukle.mockResolvedValue([
+      { id: 'k-konut', ad_tr: 'Konut', ad_en: 'Residential', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', kod: 'konut', kart_kolonlari: [], cocuklar: [
+        { id: 'k-banyo', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', slug_en: null, kod: 'banyo', kart_kolonlari: [], cocuklar: [] },
+      ] },
+    ])
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-banyo', model_sayisi: 37, kapak_gorsel_yol: null }])
+    localStorage.setItem('vh-agac-dar', '0')
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1366 })
+    render(await KatalogSayfasi(ozellik(KATEGORI.tr)))
+    expect(document.querySelector('[data-vh-agacli]')).not.toBeNull()
+    expect(document.querySelector('[data-vh-agac] aside')?.getAttribute('aria-label')).toBe('Kategoriler')
+    // Ağaç sayfanın kendi düğümünü işaretler (adres ↔ düğüm href eşleşmesi): aria-current bağlantısı bu sayfanın adresi.
+    expect(document.querySelector('[data-vh-agac] a[aria-current="page"]')?.getAttribute('href')).toBe(KATEGORI.tr)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    cleanup()
+    // Model sayımı yok: ağaç düğümü kurulamaz, yan sütun çizilmez; sayfa içeriği (h1) yine çizilir.
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([])
+    render(await KatalogSayfasi(ozellik(KATEGORI.tr)))
+    expect(document.querySelector('[data-vh-agac]')).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
+  it('ağaç verisi okuma hatası yutulmaz (sessiz ağaçsız sayfa yerine ISR eski sayfayı sunar)', async () => {
+    sahte.kategoriYukle.mockResolvedValue({ id: 'k-konut', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products' })
+    sahte.markaListesiYukle.mockRejectedValue(new Error('ağaç okuması koptu'))
+    await expect(KatalogSayfasi(ozellik(KATEGORI.tr))).rejects.toThrow('ağaç okuması koptu')
+  })
+
+  it('seri sayfası ağaç okumalarına gitmez (ağaçlı yerleşim yalnız kategori türünde)', async () => {
+    sahte.aileYukle.mockResolvedValue({ id: 'a-1', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet EN' })
+    render(await KatalogSayfasi(ozellik(SERI.tr)))
+    expect(sahte.markaListesiYukle).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-vh-agacli]')).toBeNull()
   })
 
   it('kategori sayfasında seri kartı "n model" yazar (URN-220 fark 21); sayımda olmayan seriye sayı uydurulmaz', async () => {
@@ -147,9 +188,13 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     for (const y of [sahte.kategoriSerileriYukle, sahte.aileModelleriYukle, sahte.ustAileSerileriYukle]) expect(y).not.toHaveBeenCalled()
   })
 })
+const ILK_GENISLIK = window.innerWidth
 afterEach(() => {
   cleanup()
   vi.unstubAllEnvs()
+  // MobileTree genişliği ve kaydı her yeniden çizimde okur (useSyncExternalStore): değerler test bitene kadar tutulur.
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: ILK_GENISLIK })
+  localStorage.removeItem('vh-agac-dar')
 })
 
 describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>', () => {

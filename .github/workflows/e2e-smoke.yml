@@ -57,14 +57,15 @@ jobs:
   admin-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # OPS-780 / ALT-332: canlı veritabanını okuyan üç iş (admin-smoke, Yayın İmajı, Yeni site imajı) master push'ta AYNI ANDA
-    # en çok BİR koşar; fazlası iptal edilmez, sıraya girer (queue: max, en çok 100). PR ve elle koşumda grup koşuya özeldir
-    # (run_id): PR davranışı (aynı dalda eskisini iptal) iş akışı düzeyindeki concurrency'de aynen durur, burada değişmez.
-    # `queue: max` cancel-in-progress: true ile BİRLİKTE geçersizdir; bu yüzden false. Bekçi: INV-CANLI-DB-SIRA-1.
+    # OPS-780 / ALT-332 / ALT-340: master push'ta admin-smoke KENDİ grubunda koşar ve yeni birleşme gelince eski commit'in
+    # smoke'u (bekleyen ya da çalışan) İPTAL edilir: eski commit'in smoke'u artık bir şey söylemez (PR'ı birleşmeden önce
+    # geçti, yenisi son hâli sınar). Eskiden üç iş ortak iptalsiz sıradaydı (queue: max) ve her birleşmenin smoke'u imaj
+    # yayınlarını 20+ dk bekletti (21 Aralık). İmaj işleri ayrı gruplardadır (yayin-imaji.yml, yeni-site-imaj.yml).
+    # PR ve elle koşumda grup koşuya özeldir (run_id): PR davranışı iş akışı düzeyindeki concurrency'de aynen durur.
+    # Bekçi: INV-CANLI-DB-SIRA-1.
     concurrency:
-      group: ${{ github.event_name == 'push' && 'canli-db-okuma-master' || format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id) }}
-      cancel-in-progress: false
-      queue: max
+      group: ${{ github.event_name == 'push' && 'canli-db-okuma-master-smoke' || format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id) }}
+      cancel-in-progress: true
     steps:
       # ══════════════════════════════════════════════════════════════════════
       # ELLE TETİKLEMEDE DE MERGE-REF TEST EDİLİR (T066-VH, 2026-08-16)

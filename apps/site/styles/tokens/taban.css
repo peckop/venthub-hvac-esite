@@ -2,15 +2,19 @@
 html,body{font-family:var(--font-sans);color:hsl(var(--text-strong))}
 button,input,select,textarea{font-family:inherit}
 /* Etkileşim durumları (Recep 11-10 "standartları kabuğa göre oturtalım"): üstüne gelme · basma · klavye odağı TEK YER.
- * Bileşen tıklanan kökte data-etkin taşır: secim (seçim kartı/satırı/kutusu: ChoiceRow, ApplicationTile, Segmented secim) · kip (kip düğmesi: Segmented kip) · cip (Chip) · kart (tıklanan kart: SeriesCard) · genel (öteki düğme/satır: zemin %5 koyulaşır — Pagination, ViewToggle, VariantPicker, TabbedPanel, ExpandCard, ScrollArrows, TrustLine, Performance, SoundTable, QuantityStepper). Kart (Card) kendi gölgesini --shadow-kart-hover ile verir.
+ * Bileşen tıklanan kökte data-etkin taşır: secim (seçim kartı/satırı/kutusu: ChoiceRow, ApplicationTile, Segmented secim) · kip (kip düğmesi: Segmented kip) · cip (Chip) · kart (tıklanan kart: SeriesCard) · cerceve (kendisi bağlantı olmayan bilgi kartı: marka kartı; yalnız kenar navy) · genel (öteki düğme/satır: zemin %5 koyulaşır — Pagination, ViewToggle, VariantPicker, TabbedPanel, ExpandCard, ScrollArrows, TrustLine, Performance, SoundTable, QuantityStepper). Kart (Card) kendi gölgesini --shadow-kart-hover ile verir.
  * Seçili öğe (aria-checked/aria-pressed true) üstüne gelmede değişmez. Karar: surec/ds-karar-2026-11-10-etkilesim.md */
 :where(a,button,[role="button"],[role="radio"],[role="checkbox"],[role="tab"],summary,input,select,textarea,tr[tabindex]):focus-visible{outline:var(--odak-halka);outline-offset:var(--odak-pay)}
 [data-koyu] :where(a,button,[role="button"],input):focus-visible{outline-color:hsl(var(--text-on-dark))} /* 11-20 OPS görsel 9: koyu bantta halka zeminle aynı renkteydi (1:1); koyu zeminde açık halka. Koyu yüzey data-koyu taşır */
 :where(input,select,textarea):focus-visible{outline-width:2px}
+/* 12-21 OPS onayı (TSR-150 EK-2, WCAG 2.4.7): prototipte odak halkası olmayan üç yer yeni sitede halka alır — satır (role=link tabindex=0; satır içi outline:none'ı !important ezer, halka içeride), giriş kabı (çerçevesi dış kutuda olan arama girişi) ve adet girişi (bileşen outline vermez). Bilinçli fark. */
+[role="link"][tabindex="0"]:focus-visible{outline:var(--odak-halka)!important;outline-offset:calc(-1 * var(--odak-pay))!important}
+:not([data-vh-ara]):not([data-panel-shell]):has(> input[data-cercevesiz]:focus-visible){outline:var(--odak-halka);outline-offset:var(--odak-pay)}
 [data-etkin]{transition:background-color var(--hareket-hizli) var(--hareket-egri),border-color var(--hareket-hizli) var(--hareket-egri),box-shadow var(--hareket-hizli) var(--hareket-egri),transform var(--hareket-hizli) var(--hareket-egri),filter var(--hareket-hizli) var(--hareket-egri) !important}
 @media (hover:hover){
 [data-etkin="secim"]:not([aria-checked="true"]):not([aria-pressed="true"]):not([aria-disabled="true"]):hover{background:var(--etkin-zemin) !important;border-color:hsl(var(--primary-navy)) !important;box-shadow:var(--shadow-kart-hover) !important;transform:translateY(var(--etkin-kalk)) !important}
 [data-etkin="kart"]:hover{box-shadow:var(--shadow-kart-hover) !important;transform:translateY(var(--etkin-kalk)) !important}
+[data-etkin="cerceve"]:hover{border-color:hsl(var(--primary-navy)) !important} /* TSR-150 MK-7: kendisi bağlantı OLMAYAN bilgi kartı (marka kartı); yalnız kenar navy'ye döner, gölge/yükselme yok (içindeki bağlantılar ayrı basılır) */
 [data-etkin="genel"]:not(:disabled):not([aria-disabled="true"]):not([aria-selected="true"]):not([aria-checked="true"]):not([aria-current="page"]):hover{filter:brightness(0.95)}
 [data-etkin="kip"]:not([aria-selected="true"]):hover{background:hsl(var(--surface-card) / 0.6) !important;color:hsl(var(--text-strong)) !important}
 [data-etkin="cip"]:not([aria-pressed="true"]):not(:disabled):hover{box-shadow:inset 0 0 0 var(--cizgi-ince) hsl(var(--primary-navy)) !important}
