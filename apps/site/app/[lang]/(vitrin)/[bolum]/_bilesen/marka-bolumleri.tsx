@@ -147,7 +147,8 @@ export function MarkaListesi({ dil, kartlar }: { dil: Dil; kartlar: readonly Mar
   const s = sozluk(dil)
   const teklif = rotaAdresi('sabit', 'teklif-iste', dil)
   return (
-    <>
+    /* MK-6: prototip sayfa kökü boşluğu masaüstünde 22 px (kabul ölçümü: 30 ↔ 22); telefonda kök boşluğu aynen (ölçülmedi). Kök yalnız bu sayfada sarılır. */
+    <div className="flex flex-col gap-block md:gap-bosluk-22" data-marka-liste-kok="">
       <MetinUst
         baslik={s['tx.markalarB']}
         alt={s['tx.markalarA']}
@@ -174,7 +175,7 @@ export function MarkaListesi({ dil, kartlar }: { dil: Dil; kartlar: readonly Mar
           ))}
         </ul>
       )}
-    </>
+    </div>
   )
 }
 

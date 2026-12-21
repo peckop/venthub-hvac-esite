@@ -172,6 +172,14 @@ describe('marka listesi: /tr/markalar ve /en/brands', () => {
     expect(document.querySelectorAll('main span img')).toHaveLength(0)
   })
 
+  it('MK-6: liste kökü masaüstünde 22 px boşluk sınıfı taşır (kabul ölçümü 30 ↔ 22); başlık ve ızgara aynı kökün çocuğu', async () => {
+    render(await MarkaKoku(kokOzellik('tr', 'markalar')))
+    const kok = document.querySelector('[data-marka-liste-kok]')
+    expect(kok?.className).toContain('md:gap-bosluk-22')
+    expect(kok?.querySelector(':scope > ul[data-liste="marka"]')).not.toBeNull()
+    expect(kok?.querySelector('h1')).not.toBeNull()
+  })
+
   it('okuma hatası yutulmaz: boş listeye çevrilmez', async () => {
     sahte.markaSerileriYukle.mockRejectedValue(new Error('seri okuma koptu'))
     await expect(MarkaKoku(kokOzellik('tr', 'markalar'))).rejects.toThrow('seri okuma koptu')
