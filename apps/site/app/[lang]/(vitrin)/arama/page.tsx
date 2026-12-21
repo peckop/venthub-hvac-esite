@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { cache } from 'react'
 import { sozluk } from '@/i18n'
 import { DILLER, dilMi, type Dil } from '@/lib/dil'
-import { ARAMA_EN_AZ, aramaSayfasi, aramaSorgusu, aramaYap } from '@/lib/katalog/sayfa/arama'
+import { aramaSayfasi, aramaSorgusu, aramaSuzgecDegeri, aramaYap, type AramaSonucu } from '@/lib/katalog/sayfa/arama'
 import { ARAMA_YUKLEYICILERI } from '@/lib/katalog/sayfa/arama-yukleyiciler'
 import { kategoriKartlari, modelSayisiHaritasi, type KategoriKarti } from '@/lib/katalog/sayfa/icerik'
 import { LISTE_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
@@ -13,8 +14,11 @@ import { AramaGovdesi } from './_bilesen/arama-govdesi'
  * Arama sonuç sayfası (URN-203 D2): `/tr/arama?q=…`, `/en/search?q=…` (EN adres içeride bu klasöre yazılır, `lib/rota/ic-yazim.ts`).
  * Sonuç isteğe göre değişir (`searchParams`), bu yüzden sayfa her istekte çizilir; veri yine önbellekli katalog yükleyicilerinden gelir
  * (etiketli, olay tazeler), yani istek başına DB sorgusu atılmaz. Arama sonucu arama motoruna girmez: sayfa noindex'tir (rota tablosu
- * `noindex: true`) ve canonical sorgusuzdur. Sorgu ve sayfa parametreleri temizlenir (`aramaSorgusu`, `aramaSayfasi`); kiracı sunucuda
- * sabittir ve istekten okunmaz. Fiyat okunmaz.
+ * `noindex: true`) ve canonical sorgusuzdur. Sorgu, sayfa ve süzgeç (`tur`, `marka`) parametreleri temizlenir (`aramaSorgusu`,
+ * `aramaSayfasi`, `aramaSuzgecDegeri`); kiracı sunucuda sabittir ve istekten okunmaz. Fiyat okunmaz.
+ *
+ * Sekme başlığı (AR-6, AR-38) gövdenin H1'iyle aynı kaynaktan gelir: aynı isteğin tek aramasını `generateMetadata` ile gövde paylaşır
+ * (`cache`), yani başlık sonuç/sonuçsuz/boş durumunu bilir ve ek tarama yapılmaz.
  */
 
 type ArananOzellikler = {
@@ -32,23 +36,29 @@ function adresler(dil: Dil): Pick<NonNullable<Metadata['alternates']>, 'canonica
   return { canonical: languages[dil], languages }
 }
 
+/** Aynı istekte `generateMetadata` ve gövde için tek arama (anahtar ilkel değerlerdir). */
+const aramaGetir = cache(
+  async (q: string, sayfa: number, dil: Dil, tur: string | null, marka: string | null): Promise<AramaSonucu> =>
+    aramaYap({ q, sayfa, dil, tur, marka }, ARAMA_YUKLEYICILERI),
+)
+
+const istek = (sorgu: Record<string, string | string[] | undefined>, dil: Dil) =>
+  aramaGetir(aramaSorgusu(sorgu.q), aramaSayfasi(sorgu.sayfa), dil, aramaSuzgecDegeri(sorgu.tur), aramaSuzgecDegeri(sorgu.marka))
+
 export async function generateMetadata({ params, searchParams }: ArananOzellikler): Promise<Metadata> {
   const { lang } = await params
   if (!dilMi(lang)) return {}
   const s = sozluk(lang)
-  const q = aramaSorgusu((await searchParams).q)
-  // Kısa sorguda (gövdedeki `kisa` durumu: sade 2 harften az) gövde H1'i "Ne arıyorsunuz?"dur; sekme başlığı onunla tutarlı olur.
-  // Sonuçsuz durumu burada bilinemez (metadata aramayı koşmaz, her arama tam katalog taraması): başlık sorguyu taşır, sayfa noindex.
-  const kisa = Array.from(q.replace(/[^\p{L}\p{N}]/gu, '')).length < ARAMA_EN_AZ
-  const baslik = kisa ? s['ds.ne-ariyorsunuz'] : s['ds.arama-sonuc-baslik'].split('{q}').join(q)
+  const sonuc = await istek(await searchParams, lang)
+  const baslik =
+    sonuc.durum === 'bos' ? s['ds.ne-ariyorsunuz'] : (sonuc.durum === 'sonucsuz' ? s['ds.arama-yok-baslik'] : s['ds.arama-sonuc-baslik']).split('{q}').join(sonuc.q)
   return { title: baslik, robots: { index: false, follow: false }, alternates: adresler(lang) }
 }
 
 export default async function AramaRotasi({ params, searchParams }: ArananOzellikler) {
   const { lang } = await params
   if (!dilMi(lang)) notFound()
-  const sorgu = await searchParams
-  const sonuc = await aramaYap({ q: aramaSorgusu(sorgu.q), sayfa: aramaSayfasi(sorgu.sayfa), dil: lang }, ARAMA_YUKLEYICILERI)
+  const sonuc = await istek(await searchParams, lang)
 
   // Sonuçsuz sayfada ürün grupları önerilir (prototip C-2); öteki durumlarda ek okuma yapılmaz.
   let gruplar: KategoriKarti[] = []
