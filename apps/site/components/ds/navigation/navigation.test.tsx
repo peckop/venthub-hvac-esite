@@ -221,19 +221,18 @@ describe('MobileTree', () => {
   it('yan kipi: kayıtlı "dar" seçimle hidrasyon uyuşmazlığı yok, sonra şeride geçer', async () => {
     /* sunucuda depo yoktur: çıktı kayıtsız üretilir, kayıt yalnız tarayıcıda vardır */
     window.localStorage.removeItem('vh-agac-dar')
-    const hata = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    /* React 19 uyuşmazlığı console.error ile değil onRecoverableError ile bildirir: asıl kapı bu. */
+    const hatalar: unknown[] = []
     const sunucu = renderToString(<MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />)
     window.localStorage.setItem('vh-agac-dar', '1')
     const kap = document.createElement('div')
     kap.innerHTML = sunucu
     document.body.appendChild(kap)
     await act(async () => {
-      hydrateRoot(kap, <MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />)
+      hydrateRoot(kap, <MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />, { onRecoverableError: (e) => hatalar.push(e) })
     })
-    const uyusmazlik = hata.mock.calls.filter((c) => /hydrat|did not match/i.test(String(c[0])))
-    expect(uyusmazlik).toEqual([])
+    expect(hatalar).toEqual([])
     expect(screen.getByRole('button', { name: 'ds.genislet' })).toBeTruthy()
-    hata.mockRestore()
     kap.remove()
     window.localStorage.removeItem('vh-agac-dar')
   })
