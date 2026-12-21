@@ -8,10 +8,11 @@ import { statikParametreler } from '@/lib/katalog/sayfa/statik-parametreler'
 import { listeIcerigi } from '@/lib/katalog/sayfa/liste'
 import { markaRobots, markaSayfasiIcerigi, markaTuruMu } from '@/lib/katalog/sayfa/marka'
 import { BASLIK_ANAHTARLARI, kartMetniDilden } from '@/lib/katalog/sayfa/metin'
-import { ETIKETLI_BASLIK, TUR_ETIKETI } from '@/lib/katalog/sayfa/tur'
+import { AGACLI_SAYFA, ETIKETLI_BASLIK, TUR_ETIKETI } from '@/lib/katalog/sayfa/tur'
 import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI, SAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bilesen/liste-bolumleri'
+import { agacVerisi, KategoriAgacli } from '../_bilesen/kategori-agacli'
 import { MarkaSayfasiGovdesi } from '../_bilesen/marka-bolumleri'
 
 /**
@@ -92,8 +93,10 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
   // Liste içeriği (URN-189 D1 + D2, OPS-754): kategori → alt kategoriler + seriler, üst aile → seriler, seri → modeller.
   const icerik = await listeIcerigi(cozum.tur, slug, lang, LISTE_YUKLEYICILERI)
   const metin = kartMetniDilden(lang)
+  const agac = AGACLI_SAYFA[cozum.tur] ? await agacVerisi(lang, cozum.adres) : null
   return (
     <SayfaKabi tur={cozum.tur}>
+      <KategoriAgacli dil={lang} veri={agac}>
       {/* Kapak (PageCover) sonraki dilimde; o zamana kadar kapaksız başlık bileşeni (tek h1, kabla aynı hiza). */}
       <PageTitle
         baslik={
@@ -107,6 +110,7 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
       <KategoriIzgarasi kartlar={icerik.altKategoriler} baslik={s[BASLIK_ANAHTARLARI.altKategoriler]} dil={lang} metin={metin} />
       <SeriIzgarasi kartlar={icerik.seriler} baslik={s[BASLIK_ANAHTARLARI.seriler]} dil={lang} metin={metin} />
       <ModelListesi modeller={icerik.modeller} baslik={s[BASLIK_ANAHTARLARI.modeller]} />
+      </KategoriAgacli>
     </SayfaKabi>
   )
 }
