@@ -443,6 +443,41 @@ describe('sonuçsuz ekran (AR-28)', () => {
   })
 })
 
+describe('EN çizim ve erişilebilir adlar (EK-1b, EK-1d)', () => {
+  const TR_HARF = /[ğüşöçıİĞÜŞÖÇ]/u
+
+  it('EN: adı İngilizce boş seri, model ve kategori ekrana TR kalıntı olarak girmez; sorgusuz EN metin', async () => {
+    const yalnizTr = aile({ id: 'a-tr', kategori_id: 'k-tr', kod: 'tr-seri', ad_tr: 'Yalnız Türkçe Fanı', ad_en: '', slug_tr: 'yalniz-turkce-fani', slug_en: '' })
+    sahte.kategoriAgaciYukle.mockResolvedValue([...AGAC, kategori({ id: 'k-tr', kod: 'trk', ad_tr: 'Şömine ve Baca Fanları', ad_en: '' })])
+    sahte.yayindakiSerilerYukle.mockResolvedValue([LINEO, yalnizTr])
+    sahte.aileModelleriYukle.mockImplementation(async (id: string) => (id === 'a-tr' ? [model({ id: 'm-tr', aile_id: 'a-tr', sku: 'TR-1', ad_tr: 'Yalnız Türkçe Model', ad_en: '' })] : MODELLER))
+    await ciz('en', { q: 'fan' })
+    const govde = document.querySelector('main#icerik')?.textContent ?? ''
+    expect(govde).not.toContain('Yalnız')
+    expect(govde).not.toContain('Şömine')
+    expect(TR_HARF.test(govde)).toBe(false)
+  })
+
+  it('EN: başlık ve sekme başlığı kesilmez (uzun sorgu tam yazılır)', async () => {
+    const uzun = 'quiet-running mixed-flow inline duct fan'
+    await ciz('en', { q: uzun })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`No product matches “${uzun}”.`)
+    const ust = await generateMetadata({ params: Promise.resolve({ lang: 'en' }), searchParams: Promise.resolve({ q: uzun }) })
+    expect(ust.title).toBe(`No product matches “${uzun}”.`)
+  })
+
+  it.each(['tr', 'en'])('%s: her düğme, bağlantı ve onay kutusunun erişilebilir adı var (adsız düğme yok)', async (dil) => {
+    suzgecVerisi()
+    await ciz(dil, { q: 'lineo', tur: 'konut' })
+    for (const rol of ['button', 'link', 'checkbox'] as const) {
+      for (const oge of screen.queryAllByRole(rol)) {
+        const ad = oge.getAttribute('aria-label') ?? oge.getAttribute('title') ?? oge.textContent ?? ''
+        expect(ad.trim(), `${rol} ${oge.outerHTML.slice(0, 80)}`).not.toBe('')
+      }
+    }
+  })
+})
+
 describe('model satırı eylemleri (AR-24, AR-25)', () => {
   beforeEach(() => window.localStorage.clear())
 
