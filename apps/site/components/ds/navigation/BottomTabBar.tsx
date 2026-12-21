@@ -8,7 +8,7 @@ import React from 'react';
  * Çizimler assets/icons/ui (venthub-ui-urunler/hesapla/yardim-22, kart-sepet-22, kart-teklif-22) ve brand/logo/venthub-isaret-lacivert ile birebir (DS kendi simgesini çizmez).
  * isaretSrc: Ana sayfa sekmesinin simgesi (kiracının marka işareti). Verilmezse VentHub işareti çizilir.
  * gizli=true: çubuk aşağı kayar (200 ms, 0.2,0,0,1). Kaynaktaki kural: aşağı kaydırırken gizlenir; yukarı kaydırınca, ilk 80 px'te ve sayfa dibinde görünür — çağıran hesaplar.
- * FloatingNav bu çubuğun üstünde durur (alttan 76); çubuk gizliyken FloatingNav alttan 16. */
+ * FloatingNav bu çubuğun ve taşan Teklif düğmesinin üstünde durur (alttan 96, AR-34); çubuk gizliyken FloatingNav alttan 16. */
 
 export type AltSekme = 'urunler' | 'hesapla' | 'iletisim' | 'hesap' | 'liste' | 'sepet' | 'teklif' | 'anasayfa' | 'yardim';
 export interface BottomTabBarProps {
