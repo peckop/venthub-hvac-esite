@@ -26,6 +26,8 @@ tek cümleyle OPS üzerinden sorulur.
 
 **S3 — Çıktı:** Sayfa başına **tek kart**, kartta tek not: satır numaralı tablo. Kart numarası sayfanın adına bağlıdır (örnek: "TSR-150 · seri, model,
 grup, tür"). Şartname bitmeden sayfaya kod işi verilmez (S13).
+**Geçiş (21 Aralık 2026):** şartname biçiminde olmayan mevcut döküm (örn. TSR-149 markalar ve arama özet tablosu, URN-202'nin prototip DOM dökümü) TASARIM tarafından bu cetvelin
+biçimine (S5) çevrilir; çevrilene kadar o sayfaya yeni kod işi verilmez, düzeltme küçükse (tek satır, hata) sahibi satır numarasını sonradan bağlar.
 
 **S4 — Ölçüm:** Prototip, Chrome'da, **1366×900 ve 375×812**, aynı sabit veriyle. Her bölümde `getBoundingClientRect` dökümü (üst, yükseklik, genişlik),
 yazı boyutu ve ağırlığı, öğe sayıları. Ölçüm kuralları:
@@ -47,7 +49,7 @@ yazı boyutu ve ağırlığı, öğe sayıları. Ölçüm kuralları:
 | Ölçü 375 | Telefon görünümü: sütun, yükseklik, kaydırma, gizlenenler |
 | Durumlar | Boş, yükleniyor, hata, seçili, hover/odak; olmayan durum "yok" yazılır |
 | Veri alanı ve kaynağı | Gösterilen alan (örn. `seriSayisi`) ve nereden geldiği (tablo/sütun, yükleyici, sözlük anahtarı, sabit) |
-| Sahip | TASARIM / URUN / SATIS / veri-Recep (tek sahip; ikinci sahip ayrı satır) |
+| Sahip | TASARIM / URUN / SATIS / KATALOG / veri-Recep (tek sahip; ikinci sahip ayrı satır). KATALOG: ürün verisinin kendisi (model adı, sayım, görsel eksikliği); URUN kodu düzeltemez, kart KATALOG'a açılır |
 | Bilinçli fark | Prototipten ayrılan yer ve **kaynağı** (Recep kararı + tarih, yasal metin, erişilebilirlik); yoksa boş |
 | Canlı kıyas | Yeni sitedeki bugünkü hâl (ayrı sütun; şartname canlıya göre değil prototipe göre yazılır) |
 
@@ -69,15 +71,16 @@ yazı boyutu ve ağırlığı, öğe sayıları. Ölçüm kuralları:
 
 **S9 — Şartnamenin TÜM satırları** sahiplerince kodlanır. Dilim büyüklüğü serbest; ara ölçüm ve "sayfa açılıyor = bitti" yoktur. Dosya sahipliği
 `yeni-site-standard.md` Y1'dedir; başka sahibin dosyasına dokunmak gerekiyorsa o satır sahibine devredilir ya da OPS'a yazılır.
+Şartnamesi henüz çıkmamış sayfa için **bileşen düzeyi iş** (sayfadan bağımsız katman: liste, kıyas, teklif kabuğu, DS bileşeni) başlayabilir; **sayfaya bağlama** şartnameden sonra yapılır.
 
-**S10 — PR gövdesi** şu satırı taşır: `Şartname: <kart> · satırlar: n-m`. Kapsam dışı kalan satır gövdede "bu PR'da değil: <satır no> (sahibi, kart)" diye yazılır.
+**S10 — PR gövdesi** şu satırı taşır: `Şartname: <kart> · satırlar: n-m`. Kapsam dışı kalan satır gövdede "bu PR'da değil: <satır no> (sahibi, kart)" diye yazılır. Sayfa birden çok PR ile geliyorsa **son PR** gövdesine "Kalan satır: yok" yazar; kabul ölçümü (S12) bu PR'dan sonra istenir.
 
 **S11 — Sapma:** Kod şartnameden ayrılacaksa önce şartname satırı güncellenir (kaynağıyla); sessiz sapma hatadır.
 
 ## 4. Kabul
 
-**S12 — Tek yan yana ölçüm** (1366 ve 375), prototip ↔ yeni, **aynı sabit veriyle**, Chrome'da. Her satır için sonuç: **eşit**, **bilinçli fark** (S5'teki kaynağıyla) ya da **fark**.
-Bilinçli farklar dışında fark 0 değilse sayfa kartı kapanmaz. Ölçümü yazan, kodu yazan değil, TASARIM'dır (bağımsız göz); rapor kartta sahipli tablo olarak durur.
+**S12 — Tek yan yana ölçüm** (1366 ve 375), prototip ↔ yeni, **aynı sabit veriyle**, Chrome'da. Her satır için sonuç: **eşit**, **bilinçli fark** (S5'teki kaynağıyla), **veri farkı** (sahibi KATALOG ya da veri-Recep; kart numarasıyla yazılır, sayfa kartını bekletmez, sahibine kart açılır) ya da **fark**.
+Bilinçli farklar ve veri farkları dışında fark 0 değilse sayfa kartı kapanmaz. **Kabul ölçümünü TASARIM yapar**, kodu yazan sahip değil (kendi kendini ölçmez; bağımsız göz); rapor kartta sahipli tablo olarak durur.
 Satır satır sonuç `XX-1 · eşit` biçiminde kalır; karta ayrıca **tek satır** olarak **`KABUL: fark 0`** ile başlayan kabul notu yazılır (bilinçli farklar S5 kaynağıyla hariç, satırın devamında sayılır). Vitrin sayfa kartı bu not ve `Şartname: <kart>` bağı olmadan Done olmaz.
 
 ## 5. Sıra ve sahiplik
@@ -103,6 +106,6 @@ Kabul ölçümü (S12) aynı numaralarla yazılır: `XX-1 · eşit`, `XX-7 · fa
 ## 7. Sınırlar
 
 - Bu cetvel panel (ERP) sayfalarını da kapsar; ama panelde prototip kaynağı Vitrin-ERP devir paketidir (OPS-683 emsali). Devir paketinde satır numaralı şartname varsa
-  ayrıca çıkarılmaz; yoksa bu cetvelin biçimi kullanılır.
+  ayrıca çıkarılmaz; **yoksa şartnameyi TASARIM bu cetvelin biçimiyle çıkarır** (teklif listesi, teklif sayfası gibi satış ekranları dahil; hangi sahibin olduğu satırda yazılır).
 - Ölçülemeyen satır (durum bağımlı, kaynak erişilemiyor) "ölçülemedi: neden" diye yazılır; boş bırakılmaz, tahminle doldurulmaz.
-- Denetim: PR gövdesindeki `Şartname:` satırı CI kapısıyla denetlenir (PR 3140, `scripts/board/pr-sartname-kapisi.cjs`; yalnız `(vitrin)` ve `lib/katalog/sayfa` üretim kodu kapsanır, test ve belge muaftır); kart Done kapısı vitrin teslim kancasıyla (`KABUL: fark 0` notu + `Şartname:` bağı) denetlenir. Kapıların sahibi ARAÇ'tır.
+- Denetim: PR gövdesindeki `Şartname:` satırı CI kapısıyla denetlenir (ARC-424, PR 3140, `scripts/board/pr-sartname-kapisi.cjs`; yalnız `(vitrin)` ve `lib/katalog/sayfa` üretim kodu kapsanır, test ve belge muaftır); kart Done kapısı vitrin teslim kancasıyla (`KABUL: fark 0` notu + `Şartname:` bağı) denetlenir. Kapıların sahibi ARAÇ'tır.
