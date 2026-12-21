@@ -72,9 +72,9 @@ export function TeklifKabugu({
     iller: [],
   }
 
-  /* Karşılaştır sayfası henüz yok (404): Recep kuralı, prototipteki bağlantı hedef sayfa olmasa da görünür kalır (STS-42). */
+  /* Karşılaştır sayfası henüz yok (404): adres cetvelinde sorgu "m=<sku>,<sku>"; bağlantı hedef sayfa olmasa da görünür kalır (STS-42). */
   const kiyas: KabukKiyasi = {
-    panelAdres: (skular) => `${adresler.karsilastir}?skuler=${skular.map(encodeURIComponent).join(',')}`,
+    panelAdres: (skular) => `${adresler.karsilastir}?m=${skular.map(encodeURIComponent).join(',')}`,
     ogeler: kiyasKalemleri.map((kalem) => ({
       sku: kalem.sku,
       ad: kalemAdi(kalem, dil),

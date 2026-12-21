@@ -89,7 +89,7 @@ describe('TeklifKabugu', () => {
     )
     act(() => screen.getByRole('button', { name: 'sec' }).click())
     expect(goster()).toBe('Kanal Fanı|/f.webp')
-    expect(screen.getByLabelText('bag').textContent).toBe('/tr/karsilastir?skuler=A%20B,C')
+    expect(screen.getByLabelText('bag').textContent).toBe('/tr/karsilastir?m=A%20B,C')
     ilk.unmount()
     render(
       <Kabuk dil="en">
@@ -97,7 +97,7 @@ describe('TeklifKabugu', () => {
       </Kabuk>,
     )
     expect(goster()).toBe('Duct Fan|/f.webp')
-    expect(screen.getByLabelText('bag').textContent).toBe('/en/compare?skuler=A%20B,C')
+    expect(screen.getByLabelText('bag').textContent).toBe('/en/compare?m=A%20B,C')
     act(() => screen.getByRole('button', { name: 'sec' }).click())
     expect(goster()).toBe('')
     act(() => screen.getByRole('button', { name: 'sec' }).click())
