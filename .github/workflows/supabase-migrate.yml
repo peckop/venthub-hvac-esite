@@ -152,7 +152,10 @@ jobs:
             fi
             echo "▶ Uygulanıyor: $base  [$TX_MODE]"
             # shellcheck disable=SC2086
-            if psql "$DB_URL" -v ON_ERROR_STOP=1 $TX_ARGS -f "$f"; then
+            # ALT-343/OPS-787: postgres rolüne 15 sn statement_timeout konulursa migration oturumu (postgres) da kesilirdi; uzun
+            # CREATE INDEX / backfill yarım kalırdı. `-c` ile `-f` AYNI oturumda sırayla koşar: bugünkü 2 dk üst sınırı bu oturum
+            # için korunur. Dosyanın kendi `set local statement_timeout`'ı (62 dosya) bunu yine geçersiz kılar.
+            if psql "$DB_URL" -v ON_ERROR_STOP=1 $TX_ARGS -c "set statement_timeout = '2min'" -f "$f"; then
               psql "$DB_URL" -v ON_ERROR_STOP=1 -c \
                 "insert into public._migration_ledger(name) values ('$base');"
               echo "✅ $base uygulandı ve ledger'a kaydedildi"

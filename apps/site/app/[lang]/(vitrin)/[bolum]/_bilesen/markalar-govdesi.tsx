@@ -1,6 +1,6 @@
 import type { Dil } from '@/lib/dil'
 import { kokGruplari, modelSayisiHaritasi } from '@/lib/katalog/sayfa/icerik'
-import { markaListesiIcerigi } from '@/lib/katalog/sayfa/marka'
+import { grupMarkalari, markaListesiIcerigi } from '@/lib/katalog/sayfa/marka'
 import { LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { SayfaKabi } from './liste-bolumleri'
 import { MarkaListesi } from './marka-bolumleri'
@@ -18,7 +18,7 @@ export async function markalarGovdesi(dil: Dil) {
     MARKA_YUKLEYICILERI.markalar(),
   ])
   const gruplar = kokGruplari(agac, dil, modelSayisiHaritasi(sayimlar), seriler, markalar)
-  const kartlar = await markaListesiIcerigi(dil, MARKA_YUKLEYICILERI, gruplar)
+  const kartlar = await markaListesiIcerigi(dil, MARKA_YUKLEYICILERI, gruplar, grupMarkalari(agac, seriler, markalar, dil))
   return (
     <SayfaKabi tur="markalar">
       <MarkaListesi dil={dil} kartlar={kartlar} />
