@@ -313,6 +313,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           metin={bant.metin}
           M={m}
           iletisim={bant.iletisim}
+          iletisimAdresi={bantAdresi(bant, 'iletisim')}
           onKapat={() => setUlas(false)}
           onTeklif={() => {
             setUlas(false)
