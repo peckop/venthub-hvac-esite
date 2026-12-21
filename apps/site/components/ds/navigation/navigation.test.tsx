@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import * as navigation from './index'
@@ -213,6 +215,26 @@ describe('MobileTree', () => {
     window.localStorage.setItem('vh-agac-dar', '1')
     render(<MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />)
     expect(screen.getByRole('button', { name: 'ds.genislet' })).toBeTruthy()
+    window.localStorage.removeItem('vh-agac-dar')
+  })
+
+  it('yan kipi: kayıtlı "dar" seçimle hidrasyon uyuşmazlığı yok, sonra şeride geçer', async () => {
+    /* sunucuda depo yoktur: çıktı kayıtsız üretilir, kayıt yalnız tarayıcıda vardır */
+    window.localStorage.removeItem('vh-agac-dar')
+    const hata = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const sunucu = renderToString(<MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />)
+    window.localStorage.setItem('vh-agac-dar', '1')
+    const kap = document.createElement('div')
+    kap.innerHTML = sunucu
+    document.body.appendChild(kap)
+    await act(async () => {
+      hydrateRoot(kap, <MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />)
+    })
+    const uyusmazlik = hata.mock.calls.filter((c) => /hydrat|did not match/i.test(String(c[0])))
+    expect(uyusmazlik).toEqual([])
+    expect(screen.getByRole('button', { name: 'ds.genislet' })).toBeTruthy()
+    hata.mockRestore()
+    kap.remove()
     window.localStorage.removeItem('vh-agac-dar')
   })
 })

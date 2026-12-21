@@ -88,8 +88,14 @@ export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, aci
   const [q, setQ] = React.useState('');
   const yanF = useYanFiltre();
   /* yan: açılır/kapanır (Recep 10-30) — seçim cihazda tek kayıt (vh-agac-dar), bütün ağaçlı sayfalarda ortak; dar ekranda (< genisEsik) hep şerit, basınca soldan panel */
-  const [darS, setDarS] = React.useState(() => { try { const v = localStorage.getItem('vh-agac-dar'); return v == null ? !!ilkDar : v === '1'; } catch { return !!ilkDar; } });
-  const [gen, setGen] = React.useState(typeof window !== 'undefined' ? window.innerWidth : 1440);
+  /* İlk render sunucuyla aynı varsayılanı çizer (ilkDar, 1440); kayıtlı seçim ve gerçek genişlik bağlandıktan sonra okunur — hidrasyon uyuşmazlığı olmasın (TSR kartı, 21 Aralık). */
+  const [darS, setDarS] = React.useState(!!ilkDar);
+  const [gen, setGen] = React.useState(1440);
+  React.useEffect(() => {
+    if (!yan) return;
+    try { const v = localStorage.getItem('vh-agac-dar'); if (v != null) setDarS(v === '1'); } catch { /* kayıt okunamıyorsa varsayılan kalır */ }
+    setGen(window.innerWidth);
+  }, [yan]);
   const [yPanel, setYPanel] = React.useState(false);
   /* mobil panel iki sütun (Recep 10-30 · S5 Öneri "ÜRÜNLER"): seçili grup ve açık tür; varsayılan bulunulan yol */
   const yolIds = React.useMemo(() => (yol(duzle(dugumler), bulunulan) || []).map((d) => d.id), [dugumler, bulunulan]);
