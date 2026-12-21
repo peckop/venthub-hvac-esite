@@ -28,6 +28,8 @@ const sahte = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 vi.mock('next/navigation', () => ({
+  // Grup model listesi `?marka=` süzgecini okur (MK-10, URN-202).
+  useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
