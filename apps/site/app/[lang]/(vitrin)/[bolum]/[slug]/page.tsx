@@ -14,6 +14,7 @@ import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bilesen/liste-bolumleri'
 import { agacVerisi, KategoriAgacli } from '../_bilesen/kategori-agacli'
 import { MarkaSayfasiGovdesi } from '../_bilesen/marka-bolumleri'
+import { modelGovdesiVarsa } from '../_bilesen/model-govdesi'
 
 /**
  * Ürünler ve uygulama alanları: `/<dil>/<bölüm>/<ad>` (URN-189 D0, YALNIZ ROTA İSKELETİ; liste, seri ve model içeriği,
@@ -88,6 +89,9 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
       </SayfaKabi>
     )
   }
+  // Model (ürün) sayfası kendi gövdesini çizer (URN-226/227): model değilse `null`, genel gövdeye düşülür.
+  const model = await modelGovdesiVarsa({ dil: lang, slug, tur: cozum.tur })
+  if (model !== null) return model
   const s = sozluk(lang)
   const etiket = s[TUR_ETIKETI[cozum.tur]]
   // Liste içeriği (URN-189 D1 + D2, OPS-754): kategori → alt kategoriler + seriler, üst aile → seriler, seri → modeller.

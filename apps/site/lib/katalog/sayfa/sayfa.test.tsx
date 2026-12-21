@@ -24,9 +24,15 @@ const sahte = vi.hoisted(() => ({
   markaYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   markaSerileriYukle: vi.fn(),
+  modelGorselleriYukle: vi.fn(),
+  modelKademeleriYukle: vi.fn(),
+  ozellikSozlugunuYukle: vi.fn(),
+  kategoriSssYukle: vi.fn(),
+  vitrinAyariYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
@@ -68,7 +74,13 @@ beforeEach(() => {
   sahte.aileYukle.mockResolvedValue({ ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet EN' })
   // Üst ailenin adı tek kolondur (`katalog_ust_aile.ad`): iki dilde de aynı hat adı.
   sahte.ustAileYukle.mockResolvedValue({ ad: 'Lineo' })
-  sahte.modelAdresiyleYukle.mockResolvedValue({ ad_tr: 'Lineo 100 Quiet', ad_en: 'Lineo 100 Quiet EN' })
+  // Model sayfası kendi gövdesini çizer (URN-226/227): satır kimlik, seri ve teknik alan taşır, çocuk okumalar boştur.
+  sahte.modelAdresiyleYukle.mockResolvedValue({ id: 'm-1', aile_id: 'a-yok', sku: 'VRT-17160', ad_tr: 'Lineo 100 Quiet', ad_en: 'Lineo 100 Quiet EN', teknik: {} })
+  sahte.modelGorselleriYukle.mockResolvedValue([])
+  sahte.modelKademeleriYukle.mockResolvedValue([])
+  sahte.ozellikSozlugunuYukle.mockResolvedValue({ gruplar: [], ozellikler: [], degerler: [] })
+  sahte.kategoriSssYukle.mockResolvedValue([])
+  sahte.vitrinAyariYukle.mockResolvedValue(null)
   sahte.uygulamaAlanlariYukle.mockResolvedValue([
     { ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', adres_tr: UYGULAMA.tr, adres_en: UYGULAMA.en },
   ])
@@ -204,8 +216,6 @@ describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>'
     ['seri', 'en', SERI, 'aile', 'Series', 'Lineo Quiet EN'],
     ['üst aile', 'tr', UST_AILE, 'aileSayfa', 'Ürün ailesi', 'Lineo'],
     ['üst aile', 'en', UST_AILE, 'aileSayfa', 'Product family', 'Lineo'],
-    ['model', 'tr', MODEL, 'urun', 'Model', 'Lineo 100 Quiet'],
-    ['model', 'en', MODEL, 'urun', 'Model', 'Lineo 100 Quiet EN'],
     ['uygulama', 'tr', UYGULAMA, 'uygulama', 'Uygulama alanı', 'Banyo ve tuvalet'],
     ['uygulama', 'en', UYGULAMA, 'uygulama', 'Application', 'Bathroom and toilet'],
   ] as const)('%s (%s): başlık, sözlükteki tür etiketini ve kaydın adını taşır', async (_ad, dil, adresler, tur, etiket, ad) => {
