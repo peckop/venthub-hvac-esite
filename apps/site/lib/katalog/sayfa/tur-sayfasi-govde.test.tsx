@@ -78,6 +78,13 @@ describe('TurGovdesi (TR)', () => {
     expect(document.querySelector('#k-modeller [inert]')).not.toBeNull()
   })
 
+  it('seri kartı kökünde data-etkin="cerceve" (EK-2: hover kenarı Tasarım kuralından); adsız düğme yok (EK-1f)', () => {
+    render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
+    expect(document.querySelectorAll('li > [data-etkin="cerceve"]').length).toBeGreaterThanOrEqual(2)
+    const adsiz = screen.getAllByRole('button').filter((d) => (d.getAttribute('aria-label') ?? d.textContent ?? '').trim() === '')
+    expect(adsiz).toEqual([])
+  })
+
   it('"Sırada ne var?": grubun öteki türü ve grup bağlantısı', () => {
     render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
     const bant = document.querySelector('[data-vh-sonraki]') as HTMLElement

@@ -118,6 +118,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           {...(mobil ? { mobil: true } : {})}
           metin={kartMetni}
           yerel={yerel}
+          data-etkin="cerceve"
         />
       </li>
     ))
