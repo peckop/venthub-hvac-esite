@@ -26,7 +26,8 @@ export function iletisimGovdesi(dil: Dil, kiraci: KiraciIletisimi = kiraciIletis
   const yaz = (x: (typeof kanallar)[number]['ad']): string => (typeof x === 'object' ? x.metin : s[x])
   return (
     <main id="icerik" data-tur="iletisim" className={SAYFA_KABI_SINIFI}>
-      <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-26)', color: 'hsl(var(--text-strong))' }}>
+      {/* IL-2 (TSR-154): prototip bölüm boşluğu masaüstünde 40, telefonda 26 */}
+      <div className={`${SAYFA_ICI_SINIFI} gap-bosluk-26 md:gap-bosluk-40`} style={{ color: 'hsl(var(--text-strong))' }}>
         <MetinUst
           baslik={s['tx.e_iletisim']}
           alt={kanallar.length === 0 ? s['ds.il-konu-alt'] : s['ds.il-lead']}

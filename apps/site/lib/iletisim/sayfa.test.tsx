@@ -70,6 +70,13 @@ describe('iletişim sayfası', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(4)
   })
 
+  it('bölüm boşluğu prototipteki: masaüstü 40, telefon 26 (IL-2)', () => {
+    render(iletisimGovdesi('tr', {}))
+    const kap = document.querySelector('main#icerik > div') as HTMLElement
+    expect(kap.className).toContain('md:gap-bosluk-40')
+    expect(kap.className).toContain('gap-bosluk-26')
+  })
+
   it('kiracı bilgisi verilince kanallar ve firma kartı çizilir', () => {
     render(
       iletisimGovdesi('tr', { whatsapp: '+90 555 000 00 00', eposta: 'bilgi@ornek.test', unvan: 'Örnek AŞ', saat: '09-18' }),
