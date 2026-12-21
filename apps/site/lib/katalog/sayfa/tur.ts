@@ -31,3 +31,17 @@ export const TUR_ETIKETI = {
   // Marka sayfası kendi kapağını çizer (etiket önekli genel başlık kullanılmaz); anahtar bölüm adıdır, tür tablosunu tam tutar.
   marka: 'tx.markalarB',
 } as const satisfies Record<SayfaTuru, SozlukAnahtari>
+
+/**
+ * Sayfa masaüstünde solda "Kategoriler" ağacıyla (`AgacliSayfa`) mı çizilir? Ürün grubu ve ürün türü (kategori) evet (URN-219/220);
+ * seri, model ve diğerleri kendi diliminde. Tür tablosuyla aynı yerde durur: sayfa dosyasında sabit dize olmaz
+ * (kaynak bekçisi, INV-YENI-SITE-KATALOG-SAYFA-1).
+ */
+export const AGACLI_SAYFA = {
+  kategori: true,
+  aileSayfa: false,
+  aile: false,
+  urun: false,
+  uygulama: false,
+  marka: false,
+} as const satisfies Record<SayfaTuru, boolean>

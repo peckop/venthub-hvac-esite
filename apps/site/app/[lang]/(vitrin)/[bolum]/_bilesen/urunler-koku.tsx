@@ -34,7 +34,7 @@ const AGAC_ANAHTARLARI = [
   'ds.tum-ad',
 ] as const satisfies readonly SozlukAnahtari[]
 
-function agacMetni(dil: Dil): Record<string, string> {
+export function agacMetni(dil: Dil): Record<string, string> {
   const kaynak = sozluk(dil)
   return Object.fromEntries(AGAC_ANAHTARLARI.map((anahtar) => [anahtar, kaynak[anahtar]]))
 }
@@ -43,7 +43,7 @@ const doldur = (sablon: string, degerler: Record<string, string>): string =>
   Object.entries(degerler).reduce((metin, [ad, deger]) => metin.split(`{${ad}}`).join(deger), sablon)
 
 /** Yan ağaç düğümleri: Ürünler › grup › tür (menü ağacıyla aynı kural: modeli olmayan grup ve tür çizilmez; `components/kabuk/urun-agaci.ts`). */
-function agacDugumleri(gruplar: readonly KokGrubu[], kok: { ad: string; href: string | null }): MobileTreeDugum[] | null {
+export function agacDugumleri(gruplar: readonly KokGrubu[], kok: { ad: string; href: string | null }): MobileTreeDugum[] | null {
   const cocuklar = gruplar.flatMap((g): MobileTreeDugum[] => {
     if (g.modelSayisi <= 0) return []
     const turler = g.turler
