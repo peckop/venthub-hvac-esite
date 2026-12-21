@@ -27,13 +27,13 @@ import { gunluk } from '@/lib/tazeleme/gunluk'
  * saate göre koşar, başka ucun canlı sayaçlarını silerdi. Varsayılan `performance.now()` MONOTONDUR: duvar saati geri alınırsa
  * (NTP) damgalar gelecekte kalıp anahtarları pencereden uzun kilitlerdi. Aynı `uc` için `pencereMs` ve `azami` sabit olmalıdır.
  *
- * İSTEMCİ ANAHTARI: yalnız `x-real-ip`. ÖLÇÜLMEDİ: kapsayıcının önündeki Traefik'in `x-real-ip` başlığını koyduğu ve
- * istemcinin gönderdiği değerin ÜSTÜNE yazdığı doğrulanmadı; yayından önce doğrulanacak (Y25 doğrulama tarifi). Üstüne
- * yazmıyorsa istemci başlığı döndürerek sınırı aşar ve başkasının kovasını doldurabilir. `x-forwarded-for` HİÇ okunmaz:
- * istemci istediği değeri yazabilir, anahtar yapılırsa her istekte yeni IP ile sınır aşılır (testle kilitli). `x-real-ip`
+ * İSTEMCİ ANAHTARI: `x-real-ip`; o yoksa `x-forwarded-for`'un SON öğesi (vekilin yazdığı eş adresi; ilk öğe HİÇ okunmaz: istemci
+ * yazabilir, anahtar yapılırsa her istekte yeni IP ile sınır aşılır, testle kilitli). ÖLÇÜLDÜ (ALT-333, 21 Aralık 2026): vekil
+ * istemcinin yazdığı `x-real-ip` ve `x-forwarded-for` değerini anahtara sokmuyor; ama yayında `x-real-ip` tek başına yetmedi:
+ * ayrı ağdan gelen istek, sel sürerken 429 aldı (kova ortaktı), sel bitince 200. Bu yüzden son XFF öğesi yedek kaynak. Başlık
  * yoksa, uzunluğu 45'i aşıyorsa ya da geçerli IPv4/IPv6 değilse istek ORTAK kovaya (anahtar "bilinmiyor") düşer ve aynı sınıra
- * tabidir; "IP yoksa serbest" fail-open olurdu (kural 11, "varsa kontrol et" yasağı). Bedeli: başlık yayında hiç gelmezse
- * bütün istemciler tek sınırı paylaşır; yayında doğrulama bunu da yakalar.
+ * tabidir; "IP yoksa serbest" fail-open olurdu (kural 11, "varsa kontrol et" yasağı). Düzeltmenin yayında doğrulanması gerekir
+ * (aynı iki ağ yöntemi).
  *
  * IPv6: adres anahtara yazılmadan /64 önekine indirgenir (`::` ve sıfır dolgusu açılır). Bir istemci kendi /64 bloğunda
  * istek başına farklı adres kullanabilir; adres anahtar olsaydı her adres ayrı kova sayılır, sınır işlemezdi. IPv4-mapped adres
@@ -198,9 +198,25 @@ function ipv6Anahtari(ip: string): string | null {
   return `${g.slice(0, 4).map((x) => x.toString(16)).join(':')}::/64`
 }
 
-/** İstemci anahtarı: geçerli `x-real-ip` (IPv6 ise /64) ya da ortak kova. `x-forwarded-for` bilerek okunmaz. */
+/** `x-forwarded-for` değerinin SON virgül öğesi (vekilin yazdığı); yoksa ya da boşsa null. */
+function sonXffOgesi(xff: string | null): string | null {
+  if (xff === null) return null
+  const parcalar = xff.split(',')
+  const son = parcalar[parcalar.length - 1]?.trim() ?? ''
+  return son.length === 0 ? null : son
+}
+
+/**
+ * İstemci anahtarı: geçerli `x-real-ip` (IPv6 ise /64); o yoksa `x-forwarded-for`'un SON öğesi (vekilin eklediği eş adresi;
+ * ilk öğe istemci yazabilir, ASLA okunmaz); ikisi de yoksa ya da geçersizse ortak kova.
+ * NİÇİN SON ÖĞE (ALT-333, 21 Aralık 2026, yayında ölçüldü): Coolify'ın Traefik'i `x-real-ip` koymuyor görünüyor; yayındaki arama
+ * önerisi ucunda bu makineden her istekte farklı `x-real-ip` ile kova doldurulurken ayrı bir ağdan (WebFetch) gelen istek de 429
+ * aldı, sel bitince 200: kova herkese ortaktı. Vekil istemci `x-forwarded-for`'unu atıp kendi eş adresini yazar (eski sitede
+ * sahte XFF kovayı değiştirmedi); vekil zincire ek eklerse (CDN) son öğe CDN adresi olur ve kova yine ortaklaşır: yeni vekil
+ * katmanı eklenirken bu satır gözden geçirilir.
+ */
 function istemciAnahtari(basliklar: Headers): string {
-  const ham = basliklar.get('x-real-ip')
+  const ham = basliklar.get('x-real-ip') ?? sonXffOgesi(basliklar.get('x-forwarded-for'))
   if (ham === null) return ORTAK_KOVA
   const ip = ham.trim().toLowerCase()
   if (ip.length === 0 || ip.length > IP_UZUNLUK_USTSINIR) return ORTAK_KOVA

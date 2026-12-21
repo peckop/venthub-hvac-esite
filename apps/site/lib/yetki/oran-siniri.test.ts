@@ -297,13 +297,30 @@ describe('x-forwarded-for güvenilmez (istemci sahteleyebilir)', () => {
     expect(sinirla(ayar, basliklar(IP_B, xff), saat.simdi).izin).toBe(true)
   })
 
-  it('x-real-ip yokken XFF yedek kaynak OLMAZ: farklı XFF değerleri ortak kovada toplanır', () => {
+  it('x-real-ip yokken yedek kaynak XFF\'nin SON öğesidir (ALT-333): farklı eş adresler ayrı kova alır', () => {
+    const saat = sahteSaat()
+    const ayar: OranSiniriAyari = { uc: benzersizUc(), pencereMs: 10_000, azami: 1 }
+    const a = { 'x-forwarded-for': '198.51.100.1' }
+    const b = { 'x-forwarded-for': '198.51.100.2' }
+    expect(sinirla(ayar, basliklar(undefined, a), saat.simdi).izin).toBe(true)
+    expect(sinirla(ayar, basliklar(undefined, a), saat.simdi).izin).toBe(false)
+    expect(sinirla(ayar, basliklar(undefined, b), saat.simdi).izin).toBe(true)
+  })
+
+  it('XFF\'nin İLK öğesi (istemci yazabilir) anahtara girmez: son öğe sabitken ilk öğe değişse de aynı kova', () => {
     const saat = sahteSaat()
     const ayar: OranSiniriAyari = { uc: benzersizUc(), pencereMs: 10_000, azami: 2 }
-    const sonuclar = ['198.51.100.1', '198.51.100.2', '198.51.100.3'].map(
-      (xff) => sinirla(ayar, basliklar(undefined, { 'x-forwarded-for': xff }), saat.simdi).izin,
+    const sonuclar = ['1.1.1.1', '2.2.2.2', '3.3.3.3', '4.4.4.4'].map(
+      (sahte) => sinirla(ayar, basliklar(undefined, { 'x-forwarded-for': `${sahte}, 198.51.100.9` }), saat.simdi).izin,
     )
-    expect(sonuclar).toEqual([true, true, false])
+    expect(sonuclar).toEqual([true, true, false, false])
+  })
+
+  it('XFF son öğesi geçersiz ya da boşsa ortak kova', () => {
+    const saat = sahteSaat()
+    const ayar: OranSiniriAyari = { uc: benzersizUc(), pencereMs: 10_000, azami: 1 }
+    expect(sinirla(ayar, basliklar(undefined, { 'x-forwarded-for': '198.51.100.1, ' }), saat.simdi).izin).toBe(true)
+    expect(sinirla(ayar, basliklar(undefined, { 'x-forwarded-for': 'abc' }), saat.simdi).izin).toBe(false)
   })
 })
 
