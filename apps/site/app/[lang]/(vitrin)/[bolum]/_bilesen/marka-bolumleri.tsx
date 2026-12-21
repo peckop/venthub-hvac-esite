@@ -90,7 +90,7 @@ const KUNYE_ETIKETI = {
 /** Marka kartı (prototip Markalar.dc): logo şeridi, üçlü ürün görseli (yalnız görseli olan markada), kategori çipleri ve "Markayı incele →". */
 function MarkaKartiGovdesi({ kart, inceleEtiketi, urunsuzMetni, teklifEtiketi, teklif }: { kart: MarkaKarti; inceleEtiketi: string; urunsuzMetni: string; teklifEtiketi: string; teklif: string | null }) {
   return (
-    <article aria-label={kart.ad} style={KART}>
+    <article aria-label={kart.ad} data-etkin="cerceve" style={KART}>
       <div style={LOGO_SERIDI}>
         {kart.logo === undefined ? (
           <span style={MARKA_ADI}>{kart.ad}</span>
