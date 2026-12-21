@@ -56,8 +56,10 @@ jobs:
     name: Yeni site imajı
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # ALT-340 (OPS-780 / ALT-332 düzeltmesi): imaj işi kendi grubunda, iptalsiz sıraya girer; admin-smoke ile ORTAK grup YOK.
-    # `queue: max` kalktı (varsayılan: 1 çalışan + 1 bekleyen; yeni gelen bekleyeni iptal eder, çalışanı iptal ETMEZ). Böylece
+    # ALT-340 (OPS-780 / ALT-332 düzeltmesi): imaj işi kendi grubundadır; admin-smoke ile ORTAK grup YOK.
+    # `queue: max` kalktı (varsayılan: 1 çalışan + 1 bekleyen). NOT: iş akışı düzeyindeki koşulsuz `cancel-in-progress: true`
+    # (yukarıda, ref başına) master'a gelen her yeni push'ta çalışan imajı da iptal eder; telafi: sonraki koşu tüm ağacı derler
+    # (yayın imajında kıyas tabanı son BAŞARILI koşu, imaj-gerekli-mi.cjs). Bu iş düzeyi grubun işi yalnız smoke ile ayrılmaktır. Böylece
     # her master birleşmesinin admin-smoke koşusu imaj sırasını uzatmaz. PR ve elle koşumda grup koşuya özeldir (run_id).
     # Bekçi: INV-CANLI-DB-SIRA-1.
     concurrency:

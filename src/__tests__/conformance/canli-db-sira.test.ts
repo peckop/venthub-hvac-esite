@@ -11,8 +11,9 @@ import { describe, expect, it } from 'vitest'
  * Niçin ayrı: ortak iptalsiz sıra (`queue: max`) her master birleşmesinin admin-smoke koşusunu da biriktirdi; 21 Aralık'ta
  * yedi eski smoke, Yeni site imajını ~25 dk bekletti. Şimdi:
  *  - admin-smoke: kendi grubu, `cancel-in-progress: true` (eski commit'in smoke'u artık bir şey söylemez, yenisi iptal eder);
- *  - Yayın İmajı ve Yeni site imajı: her biri kendi grubu, `cancel-in-progress: false`, `queue: max` YOK (varsayılan
- *    1 çalışan + 1 bekleyen; çalışan imaj iptal edilmez, yalnız bekleyen yenisiyle değişir).
+ *  - Yayın İmajı ve Yeni site imajı: her biri kendi iş düzeyi grubu, `cancel-in-progress: false`, `queue: max` YOK (varsayılan
+ *    1 çalışan + 1 bekleyen). Not: iş akışı düzeyindeki koşulsuz `cancel-in-progress: true` (ref başına) yeni master push'unda
+ *    çalışan imajı da iptal eder; telafi sonraki koşunun tüm ağacı derlemesidir (aşağıdaki "PR iptali" testi bunu kilitler).
  * PR ve elle koşumda grup koşuya özel olmalı (run_id): yoksa bir PR başka koşuyu bekletir ya da iptal eder.
  * Bedel: en çok 3 canlı okuma eşzamanlı (smoke + iki imaj); eskiden 1.
  *
