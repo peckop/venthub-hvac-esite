@@ -133,10 +133,14 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
       const dosya = IKINCI_SAG_SIMGESI[b.kimlik]
       return { ad: b.ad, href: b.href, ikon: dosya ? simge(dosya) : undefined }
     }),
-    ...(tel ? [{ ad: m('ds.telefonla-ara'), ikon: simge('ui-telefon.svg'), href: `tel:${tel.replace(/\s/g, '')}` }] : []),
-    ...(whatsapp
-      ? [{ ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: `https://wa.me/${whatsapp}`, dis: true }]
-      : []),
+    // Ara ve WhatsApp prototipte her zaman görünür (TSR-149). Numara verisi gelene dek (OPS-785) adressiz çizilir, yer tutucu numara taşınmaz.
+    { ad: m('ds.telefonla-ara'), ikon: simge('ui-telefon.svg'), href: tel ? `tel:${tel.replace(/\s/g, '')}` : undefined },
+    {
+      ad: 'WhatsApp',
+      ikon: simge('venthub-ui-iletisim-22.svg'),
+      href: whatsapp ? `https://wa.me/${whatsapp}` : undefined,
+      dis: !!whatsapp,
+    },
   ]
 
   const urunlerAdresi = bantAdresi(bant, 'urunler')
