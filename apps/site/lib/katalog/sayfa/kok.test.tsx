@@ -174,14 +174,17 @@ const YAPI_MARKALARI = [{ id: 'm-vortice', ad: 'Vortice' }]
 function ac(ad: string, onek = 'Aç'): void {
   fireEvent.click(screen.getByRole('button', { name: `${onek}: ${ad}` }))
 }
+const ILK_GENISLIK = window.innerWidth
+afterEach(() => {
+  // MobileTree genişliği ve kaydı her yeniden çizimde okur (useSyncExternalStore): değerler test bitene kadar tutulur.
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: ILK_GENISLIK })
+  localStorage.removeItem('vh-agac-dar')
+})
 function agaciAcikCiz() {
   localStorage.setItem('vh-agac-dar', '0')
-  const eski = window.innerWidth
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1366 })
   return async (lang: string, bolum: string) => {
     render(await UrunlerKoku(ozellik(lang, bolum)))
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: eski })
-    localStorage.removeItem('vh-agac-dar')
   }
 }
 
