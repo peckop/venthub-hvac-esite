@@ -39,6 +39,8 @@ const KART: CSSProperties = {
 const LOGO_SERIDI: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
+  /* MK-7a/8: prototipte box-sizing yazılı değil (content-box): 84 px İÇERİK + 1 px alt çizgi = 85. Tailwind ön ayarı border-box verdiğinden canlıda 84 çıkıyordu. */
+  boxSizing: 'content-box',
   minHeight: '84px',
   padding: '0 var(--bosluk-22)',
   borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
@@ -68,9 +70,10 @@ const GOVDE: CSSProperties = {
   padding: 'var(--bosluk-18) var(--bosluk-22) var(--bosluk-20)',
 }
 const CIPLER: CSSProperties = { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }
-const URUNSUZ_METNI: CSSProperties = { margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }
+const URUNSUZ_METNI: CSSProperties = { margin: 0, fontSize: 'var(--size-body-small)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }
 const INCELE: CSSProperties = {
   marginTop: 'auto',
+  alignSelf: 'flex-start',
   display: 'inline-flex',
   alignItems: 'center',
   minHeight: 'var(--hedef-min)',
