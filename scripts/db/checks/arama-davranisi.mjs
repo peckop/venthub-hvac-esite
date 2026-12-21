@@ -132,6 +132,9 @@ const BILINEN_KIRMIZI = {
   // tavanını kaldırdı, kapı ona göre güncellendi (MARKA_OLCUTLERI). Liste BOŞ: hedef budur.
 }
 
+/** Sorgu başına üst sınır (ms); bekçi 10 sn'yi aşmasına izin vermez. */
+const STATEMENT_TIMEOUT_MS = 8000
+
 function baglantiDizesi() {
   const d = process.env.SUPABASE_DB_URL
   // ⛔DEĞER BASILMAZ — yalnız VARLIĞI ölçülür. `${VAR:-YOK}` kalıbı değeri yazdırır ve
@@ -274,7 +277,11 @@ async function main() {
    */
   const yerelHedef = /@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(temizDizi)
   if (yerelHedef) console.log('arama-davranisi: hedef YEREL — TLS aranmadi')
+  // ALT-342 (21 Aralık 13:29-13:36Z kesintisi): postgres rolünün statement_timeout'u YOKTUR (PostgREST'inki var). Yoğun anda
+  // fts_search_products(…, 500) 11-84 sn tuttu ve tek oturum canlıyı 10 dk bloke etti. Sorgu başına sınır: aşan sorgu
+  // "OLCULEMEDI" ile düşer (sessiz yeşil değil), veritabanını tutmaz. Bekçi: INV-CANLI-DB-SQL-SIRA-1.
   const client = new pg.Client({
+    statement_timeout: STATEMENT_TIMEOUT_MS,
     connectionString: temizDizi,
     ssl: !yerelHedef && fs.existsSync(kokSertifika) ? { ca: fs.readFileSync(kokSertifika, 'utf8') } : undefined,
   })
