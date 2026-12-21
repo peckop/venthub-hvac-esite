@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sayfa, { generateMetadata, generateStaticParams } from '@/app/[lang]/(vitrin)/[bolum]/page'
+import { YASAL_SAYFALARI } from '@/lib/yasal/metin'
 import { DESTEK_KISA_YOLLARI, DESTEK_KONULARI } from './veri'
 
 /**
@@ -54,11 +55,11 @@ describe('destek sayfası', () => {
     expect(screen.queryByLabelText(/Seri no/)).toBeNull()
   })
 
-  it('sağ kolon: kısa yollar gerçek bağlantı; numara yoksa acil kart çizilmez', async () => {
+  it('sağ kolon: hedef sayfası yayında olmayan kısa yol çizilmez (404 yok); numara yoksa acil kart çizilmez', async () => {
     render(await Sayfa(ozellik('tr')))
-    const kisa = document.querySelector('[data-destek="kisa"]') as HTMLElement
-    const adresler = within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(adresler).toEqual(['/tr/belgeler', '/tr/yasal/garanti', '/tr/yasal/teslimat'])
+    /* Üç hedef de henüz yayında değil (hazir:false): bölüm hiç çizilmez. Sayfalar çıkınca bayrak açılır, bu test o satırları bekler. */
+    expect(DESTEK_KISA_YOLLARI.every((y) => !y.hazir)).toBe(true)
+    expect(document.querySelector('[data-destek="kisa"]')).toBeNull()
     expect(document.querySelector('[data-destek="acil"]')).toBeNull()
   })
 
@@ -75,8 +76,7 @@ describe('destek sayfası', () => {
   it('İngilizce: sözlük ve adresler İngilizce', async () => {
     render(await Sayfa(ozellik('en')))
     expect(screen.getByRole('heading', { level: 1, name: 'Technical support' })).toBeTruthy()
-    const kisa = document.querySelector('[data-destek="kisa"]') as HTMLElement
-    expect(within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/en/documents', '/en/legal/warranty', '/en/legal/delivery'])
+    expect(document.querySelector('[data-destek="kisa"]')).toBeNull()
     expect(screen.getByRole('link', { name: /KVKK|privacy|Privacy/i }).getAttribute('href')).toBe('/en/legal/privacy-notice')
   })
 
@@ -96,5 +96,13 @@ describe('destek verisi', () => {
 
   it('kısa yollar yalnız rota tablosundaki sabit sayfalar', () => {
     expect(DESTEK_KISA_YOLLARI.map((y) => y.hedef)).toEqual(['belgeler', 'yasal-garanti', 'yasal-teslimat'])
+    /* hazir:true satırın hedef sayfası gerçekten var olmalı: yasal sayfa listesi ve belgeler sayfası kaynaktan sınanır. */
+    const yasalSayfalar: readonly string[] = YASAL_SAYFALARI
+    for (const y of DESTEK_KISA_YOLLARI.filter((k) => k.hazir)) {
+      /* Belgeler sayfası (URN-205) yayına girince bu kolu o sayfanın varlık denetimiyle değiştirin. */
+      const var_ = y.hedef.startsWith('yasal-') ? yasalSayfalar.includes(y.hedef.slice(6)) : false
+      expect(var_).toBe(true)
+    }
+    expect(DESTEK_KISA_YOLLARI.filter((k) => k.hazir && k.hedef.startsWith('yasal-')).every((k) => yasalSayfalar.includes(k.hedef.slice(6)))).toBe(true)
   })
 })
