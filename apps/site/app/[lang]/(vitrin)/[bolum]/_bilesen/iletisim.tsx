@@ -5,6 +5,7 @@ import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { dogrudanKanallar, firmaSatirlari, ILETISIM_KONULARI, kiraciIletisimi, type KiraciIletisimi } from '@/lib/iletisim/veri'
 import { rotaAdresi } from '@/lib/rota'
+import { IletisimKanalKarti } from './iletisim-kanal-karti'
 import { IletisimKonulari } from './iletisim-konulari'
 import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from './liste-bolumleri'
 import { MetinUst } from './metin-ust'
@@ -42,7 +43,7 @@ export function iletisimGovdesi(dil: Dil, kiraci: KiraciIletisimi = kiraciIletis
   const kanallar: KanalKarti[] = [
     // Yanıt süresi beyanı yok: WhatsApp kartında veri varken alt satır yazılmaz.
     { id: 'whatsapp', ad: 'WhatsApp', not: wa === undefined ? '—' : null, href: wa?.href ?? KONU_ADRESI, dis: wa !== undefined },
-    // "Beni arayın": prototipte geri arama panelini açar (IL-8); panel gelene kadar konu bölümüne iner.
+    // "Beni arayın": prototipte geri arama panelini açar (IL-8, TSR-155); panel kabukta yoksa bağlantı yedeği konu bölümüne iner.
     { id: 'telefon', ad: s['ds.beni-arayin'], not: s['ds.beni-arayin-alt'], href: KONU_ADRESI, dis: false },
     { id: 'eposta', ad: s['ds.ulas-eposta'], not: epostaMetin, href: eposta?.href ?? KONU_ADRESI, dis: false },
   ]
@@ -73,7 +74,7 @@ export function iletisimGovdesi(dil: Dil, kiraci: KiraciIletisimi = kiraciIletis
           <SectionHeading baslik={s['ds.il-hizli']} alt={s['ds.il-hizli-alt']} />
           <div style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-iletisim-kanal)', gap: 'var(--bosluk-12)' }}>
             {kanallar.map((k) => (
-              <Card key={k.id} href={k.href} dolgu="var(--bosluk-20)" style={{ height: '100%' }} {...(k.dis ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+              <IletisimKanalKarti key={k.id} href={k.href} geriArama={k.id === 'telefon'} dis={k.dis}>
                 <span className="flex items-center gap-bosluk-16" style={{ minHeight: 'var(--hedef-min)' }}>
                   <span
                     aria-hidden="true"
@@ -90,7 +91,7 @@ export function iletisimGovdesi(dil: Dil, kiraci: KiraciIletisimi = kiraciIletis
                   </span>
                   <span aria-hidden="true" style={{ flex: 'none', color: 'hsl(var(--primary-navy))', fontWeight: 700 }}>→</span>
                 </span>
-              </Card>
+              </IletisimKanalKarti>
             ))}
           </div>
         </section>

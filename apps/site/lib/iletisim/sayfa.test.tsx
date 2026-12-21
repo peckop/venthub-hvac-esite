@@ -81,6 +81,18 @@ describe('iletişim sayfası', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(4)
   })
 
+  it('"Beni arayın" kartı geri arama panelini açan olayı yollar (IL-8); öteki kart olay yollamaz', () => {
+    render(iletisimGovdesi('tr', { whatsapp: '+90 555 000 00 00' }))
+    const olay = vi.fn()
+    window.addEventListener('vh-geri-arama-ac', olay)
+    const kanal = document.querySelector('[data-il="kanal"]') as HTMLElement
+    fireEvent.click(within(kanal).getByText('WhatsApp'))
+    expect(olay).not.toHaveBeenCalled()
+    fireEvent.click(within(kanal).getByText('Beni arayın'))
+    expect(olay).toHaveBeenCalledTimes(1)
+    window.removeEventListener('vh-geri-arama-ac', olay)
+  })
+
   it('bölüm boşluğu prototipteki: masaüstü 40, telefon 26 (IL-2)', () => {
     render(iletisimGovdesi('tr', {}))
     const kap = document.querySelector('main#icerik > div') as HTMLElement
