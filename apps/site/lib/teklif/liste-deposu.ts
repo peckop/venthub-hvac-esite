@@ -103,10 +103,11 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
       const yeni: ListeKalemi = {
         sku: urun.sku,
         adet: adetKirp((var_?.adet ?? 0) + 1),
-        ad_tr: urun.adlar.tr,
-        ad_en: urun.adlar.en,
-        ...adresAlanlari(urun.adresler?.tr, urun.adresler?.en),
-        ...(urun.foto ? { foto: urun.foto } : {}),
+        /* Kart bir dilde ad ya da yol vermediyse kayıtlı olan silinmez. */
+        ad_tr: urun.adlar.tr ?? var_?.ad_tr ?? null,
+        ad_en: urun.adlar.en ?? var_?.ad_en ?? null,
+        ...adresAlanlari(urun.adresler?.tr ?? var_?.adres_tr, urun.adresler?.en ?? var_?.adres_en),
+        ...(urun.foto ?? var_?.foto ? { foto: urun.foto ?? var_?.foto } : {}),
       }
       yaz(var_ ? kalemler.map((kalem) => (kalem.sku === urun.sku ? yeni : kalem)) : [...kalemler, yeni])
     },

@@ -33,6 +33,31 @@ beforeEach(() => window.localStorage.clear())
 afterEach(cleanup)
 
 describe('TeklifKabugu', () => {
+  it('ilk çizim boştur; depo bağlandıktan sonra okunur, başka sekmenin yazımı da yansır, kapanınca dinleme biter', () => {
+    window.localStorage.setItem('vh-liste', JSON.stringify([{ sku: 'A', adet: 3, ad_tr: 'Fan', ad_en: 'Fan' }]))
+    const ilkCizim: string[] = []
+    function Ilk() {
+      ilkCizim.push(useContext(KabukListeBaglam)?.urunler.length.toString() ?? '-')
+      return null
+    }
+    const kurulu = render(
+      <TeklifKabugu dil="tr">
+        <Ilk />
+        <Gozlem />
+      </TeklifKabugu>,
+    )
+    expect(ilkCizim[0]).toBe('0')
+    expect(cizilen()).toBe('Fan:3')
+    act(() => {
+      window.localStorage.setItem('vh-liste', '[]')
+      window.dispatchEvent(new StorageEvent('storage', { key: 'vh-liste' }))
+    })
+    expect(cizilen()).toBe('')
+    kurulu.unmount()
+    window.localStorage.setItem('vh-liste', '[]')
+    expect(() => window.dispatchEvent(new StorageEvent('storage', { key: 'vh-liste' }))).not.toThrow()
+  })
+
   it('karttan eklenen ürün kabuğun listesine düşer ve yeniden kurulunca kalır', () => {
     const ilk = render(
       <TeklifKabugu dil="tr">

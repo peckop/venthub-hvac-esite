@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { kalemAdi, LISTE_ANAHTARI, listeDeposu } from './liste-deposu'
+import { kalemAdi, kalemAdresi, LISTE_ANAHTARI, listeDeposu } from './liste-deposu'
 
 const fan = { sku: 'VRT-1', adlar: { tr: 'Kanal Fanı', en: 'Duct Fan' }, foto: '/f.webp' }
 
@@ -57,6 +57,47 @@ describe('listeDeposu', () => {
     }
     window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([null, { adet: 2 }, { sku: 'A', adet: -5 }, { sku: 'A', adet: 9 }]))
     expect(listeDeposu().al()).toEqual([{ sku: 'A', adet: 1, ad_tr: null, ad_en: null }])
+  })
+
+  it('adet tavanı 9999; geri koyma yinelenen satır açmaz', () => {
+    const depo = listeDeposu()
+    depo.ekle(fan)
+    depo.adetYaz('VRT-1', 123456)
+    expect(depo.adet('VRT-1')).toBe(9999)
+    depo.sil('VRT-1')
+    depo.ekle(fan)
+    depo.geriKoy('VRT-1', 5)
+    expect(depo.al()).toHaveLength(1)
+    expect(depo.adet('VRT-1')).toBe(1)
+  })
+
+  it('prototip anahtarları listeyi bozmaz', () => {
+    window.localStorage.setItem(LISTE_ANAHTARI, '[{"sku":"__proto__","adet":2},{"sku":"constructor","adet":1,"__proto__":{"adet":99}}]')
+    const kalemler = listeDeposu().al()
+    expect(kalemler.map((k) => [k.sku, k.adet])).toEqual([['__proto__', 2], ['constructor', 1]])
+    expect(({} as Record<string, unknown>).adet).toBeUndefined()
+  })
+
+  it('ürün yolu yalnız site içi yol olarak saklanır; dil yoksa öbür dilinki açılır', () => {
+    const depo = listeDeposu()
+    const yol = (tr: string, en: string) => {
+      window.localStorage.clear()
+      depo.ekle({ ...fan, adresler: { tr, en } })
+      return depo.al()[0]
+    }
+    expect(yol('/urun/fan', '/en/product/fan')).toMatchObject({ adres_tr: '/urun/fan', adres_en: '/en/product/fan' })
+    for (const kotu of ['//kotu.example', '/\\kotu.example', 'javascript:alert(1)', 'https://kotu.example', '/a\nb', '']) {
+      const kalem = yol(kotu, '/en/product/fan')
+      expect(kalem?.adres_tr).toBeUndefined()
+      expect(kalemAdresi(kalem!, 'tr')).toBe('/en/product/fan')
+    }
+  })
+
+  it('kart bir dilde ad ya da yol vermezse kayıtlı olan silinmez', () => {
+    const depo = listeDeposu()
+    depo.ekle({ ...fan, adresler: { tr: '/urun/fan', en: '/en/product/fan' } })
+    depo.ekle({ sku: 'VRT-1', adlar: { tr: 'Kanal Fanı 2', en: null } })
+    expect(depo.al()[0]).toMatchObject({ ad_tr: 'Kanal Fanı 2', ad_en: 'Duct Fan', adres_tr: '/urun/fan', adres_en: '/en/product/fan', foto: '/f.webp', adet: 2 })
   })
 
   it('aboneye bu sekmenin ve başka sekmenin yazımını bildirir; abonelik kalkınca susar', () => {
