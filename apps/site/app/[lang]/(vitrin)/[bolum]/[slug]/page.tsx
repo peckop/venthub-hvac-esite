@@ -8,7 +8,7 @@ import { statikParametreler } from '@/lib/katalog/sayfa/statik-parametreler'
 import { listeIcerigi } from '@/lib/katalog/sayfa/liste'
 import { markaRobots, markaSayfasiIcerigi, markaTuruMu } from '@/lib/katalog/sayfa/marka'
 import { BASLIK_ANAHTARLARI, kartMetniDilden } from '@/lib/katalog/sayfa/metin'
-import { TUR_ETIKETI } from '@/lib/katalog/sayfa/tur'
+import { ETIKETLI_BASLIK, TUR_ETIKETI } from '@/lib/katalog/sayfa/tur'
 import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI, SAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bilesen/liste-bolumleri'
@@ -98,7 +98,9 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
       <PageTitle
         baslik={
           <>
-            <span>{etiket}</span> <span>{cozum.ad}</span>
+            {/* Kategori H1'i prototipteki gibi yalnız addır (URN-219/220 fark 14, 20): bayrak tur.ts'te. */}
+            {ETIKETLI_BASLIK[cozum.tur] ? <span>{etiket} </span> : null}
+            <span>{cozum.ad}</span>
           </>
         }
       />

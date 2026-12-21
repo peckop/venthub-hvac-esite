@@ -154,8 +154,8 @@ afterEach(() => {
 
 describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>', () => {
   it.each([
-    ['kategori', 'tr', KATEGORI, 'kategori', 'Kategori', 'Konut Havalandırma Ürünleri'],
-    ['kategori', 'en', KATEGORI, 'kategori', 'Category', 'Residential Ventilation Products'],
+    ['kategori', 'tr', KATEGORI, 'kategori', '', 'Konut Havalandırma Ürünleri'],
+    ['kategori', 'en', KATEGORI, 'kategori', '', 'Residential Ventilation Products'],
     ['seri', 'tr', SERI, 'aile', 'Seri', 'Lineo Quiet'],
     ['seri', 'en', SERI, 'aile', 'Series', 'Lineo Quiet EN'],
     ['üst aile', 'tr', UST_AILE, 'aileSayfa', 'Ürün ailesi', 'Lineo'],
@@ -175,12 +175,17 @@ describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>'
     expect(basliklar[0]?.tagName).toBe('H1')
     expect(basliklar[0]?.textContent).toContain(etiket)
     expect(basliklar[0]?.textContent).toContain(ad)
+    // Kategori (grup ve tür) H1'i prototipteki gibi yalnız addır (ön ek yok); diğer türler etiket taşır.
+    if (tur === 'kategori') expect(basliklar[0]?.textContent?.trim()).toBe(ad)
   })
 
-  it('etiket sözlükten gelir: iki dilin etiketleri sözlük değerleriyle birebir aynıdır', async () => {
+  it('etiket sözlükten gelir: kategori dışı türlerde iki dilin etiketleri sözlük değerleriyle birebir aynıdır, kategoride ön ek yoktur', async () => {
     for (const dil of ['tr', 'en'] as const) {
       render(await KatalogSayfasi(ozellik(KATEGORI[dil])))
-      expect(screen.getByRole('heading').textContent).toContain(sozluk(dil)['ps.kategori'])
+      expect(screen.getByRole('heading').textContent).not.toContain(sozluk(dil)['ps.kategori'])
+      cleanup()
+      render(await KatalogSayfasi(ozellik(SERI[dil])))
+      expect(screen.getByRole('heading').textContent).toContain(sozluk(dil)['ds.duzey-seri'])
       cleanup()
     }
   })
