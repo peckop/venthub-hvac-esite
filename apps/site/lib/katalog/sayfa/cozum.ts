@@ -24,7 +24,14 @@ export interface UstAileSatiri {
 }
 
 /**
- * Sayfanın DB'den okuduğu beş yükleyici (URN-188 D3, `React.cache` sarmalı). Çözüm mantığı bunlara DI ile bağlanır:
+ * Marka satırı (URN-202): adı TEK kolondur (`katalog_marka.ad`, marka adı; dile göre çevrilen ad yoktur). Boşsa sayfa yoktur.
+ */
+export interface MarkaSatiri {
+  readonly ad: string
+}
+
+/**
+ * Sayfanın DB'den okuduğu altı yükleyici (URN-188 D3, `React.cache` sarmalı). Çözüm mantığı bunlara DI ile bağlanır:
  * saf ve sahtelenebilir kalır; gerçek bağlama `yukleyiciler.ts`'te. Hepsi hatayı aynen yükseltir (yutulmaz).
  */
 export interface SayfaYukleyicileri {
@@ -34,6 +41,8 @@ export interface SayfaYukleyicileri {
   /** Modelde `slug` değil adresin TAM son parçası (`<slug>-p-<sku>`) verilir; ayırmayı yükleyici yapar. */
   model(parca: string, dil: Dil): Promise<AdliSatir | null>
   uygulamalar(): Promise<readonly UygulamaSatiri[]>
+  /** Marka adres parçası (slug; markada dil ayrımı yok). */
+  marka(slug: string): Promise<MarkaSatiri | null>
 }
 
 export type SayfaCozumu =
@@ -89,6 +98,11 @@ async function satiriYukle(tur: SayfaTuru, dil: Dil, slug: string, adres: string
     }
     case 'urun':
       return yukleyiciler.model(slug, dil)
+    case 'marka': {
+      // Marka adı dil bağımsızdır (tek kolon): iki dilin adı aynıdır. Boşluk ve boş ad `dilAdi`de elenir (404).
+      const marka = await yukleyiciler.marka(slug)
+      return marka === null ? null : { ad_tr: marka.ad, ad_en: marka.ad }
+    }
     case 'uygulama': {
       const alanlar = await yukleyiciler.uygulamalar()
       return alanlar.find((alan) => (dil === 'tr' ? alan.adres_tr : alan.adres_en) === adres) ?? null

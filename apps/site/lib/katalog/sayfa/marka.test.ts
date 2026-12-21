@@ -1,0 +1,281 @@
+import { describe, expect, it, vi } from 'vitest'
+import { hamTohum } from '@/lib/rota/ham-tohum'
+import type { KatalogMarka, KatalogMarkaSerisi } from '@/lib/services/katalog'
+import {
+  KAPAK_DAL_SAYISI,
+  markaKartlari,
+  markaListesiIcerigi,
+  markaRobots,
+  markaSayfasi,
+  markaSayfasiIcerigi,
+  markaTuruMu,
+  markalarKokuMu,
+  type MarkaYukleyicileri,
+} from './marka'
+
+/**
+ * URN-202: marka listesi ve marka sayfasının saf içerik kuralları. Marka slug'ları ve bölüm adları GERÇEK rota tablosundandır
+ * (`rotaAdresi`); sahte olan yalnız DB satırlarıdır. Beklenen adresler bilerek düz yazıdır (bağımsız kaynak).
+ */
+
+function marka(ozellik: Partial<KatalogMarka>): KatalogMarka {
+  return {
+    id: 'm-vortice',
+    kod: 'vortice',
+    slug: 'vortice',
+    ad: 'Vortice',
+    grup: null,
+    merkez: null,
+    mensei_tr: null,
+    mensei_en: null,
+    kurulus_yili: null,
+    yetkili_distributor: false,
+    web_url: null,
+    logo_yol: null,
+    foto_yollari: [],
+    sira: 1,
+    ...ozellik,
+  }
+}
+
+function seri(ozellik: Partial<KatalogMarkaSerisi>): KatalogMarkaSerisi {
+  return {
+    id: 'a-1',
+    marka_id: 'm-vortice',
+    kategori_id: 'k-1',
+    ust_aile_id: null,
+    kod: 'kod',
+    seri_kodu: null,
+    ad_tr: 'Seri',
+    ad_en: 'Series',
+    kisa_ad_tr: null,
+    kisa_ad_en: null,
+    slug_tr: 'tabloda-olmayan-seri',
+    slug_en: 'not-in-table-series',
+    aciklama_tr: null,
+    aciklama_en: null,
+    kapak_gorsel_yol: null,
+    sira: 1,
+    model_sayisi: 3,
+    ...ozellik,
+  }
+}
+
+/** Tohumdaki ilk seri adresinin son parçası (rota tablosunda VAR olan slug; bağlantı kuralı gerçek tabloyla ölçülür). */
+function tohumSerisi(dil: 'tr' | 'en'): { slug: string; adres: string } {
+  const uc = Object.values(hamTohum().aile)[0]
+  const adres = uc?.[dil]
+  if (adres === null || adres === undefined) throw new Error('tohumda seri adresi yok')
+  return { slug: adres.split('/').at(-1) ?? '', adres }
+}
+
+describe('markalarKokuMu', () => {
+  it.each([
+    ['tr', 'markalar', true],
+    ['en', 'brands', true],
+    ['tr', 'brands', false],
+    ['en', 'markalar', false],
+    ['tr', 'urunler', false],
+    ['tr', 'Markalar', false],
+    ['tr', 'markalar/', false],
+    ['tr', '__proto__', false],
+  ] as const)('%s + %s -> %s', (dil, bolum, beklenen) => {
+    expect(markalarKokuMu(dil, bolum)).toBe(beklenen)
+  })
+})
+
+describe('markaTuruMu', () => {
+  it('yalnız marka türü', () => {
+    expect(markaTuruMu('marka')).toBe(true)
+    expect(markaTuruMu('aile')).toBe(false)
+    expect(markaTuruMu('kategori')).toBe(false)
+  })
+})
+
+describe('markaKartlari: yalnız ürünü olan markalar', () => {
+  const VORTICE = marka({})
+  const SEAT = marka({ id: 'm-seat', kod: 'seat', slug: 'seat', ad: 'SEAT', sira: 2, logo_yol: 'https://medya.venthub.com.tr/seat.png' })
+  const FLEXIVA = marka({ id: 'm-flexiva', kod: 'flexiva', slug: 'flexiva', ad: 'Flexiva', sira: 7 })
+
+  it('serisi olan markalar okuma sırasıyla; ürünsüz marka (Flexiva) listede yoktur', () => {
+    const seriler = [seri({ id: 'a-1', marka_id: 'm-vortice' }), seri({ id: 'a-2', marka_id: 'm-seat' }), seri({ id: 'a-3', marka_id: 'm-vortice' })]
+    const kartlar = markaKartlari([VORTICE, SEAT, FLEXIVA], seriler, 'tr')
+    expect(kartlar.map((k) => [k.slug, k.ad, k.seriSayisi])).toEqual([
+      ['vortice', 'Vortice', 2],
+      ['seat', 'SEAT', 1],
+    ])
+  })
+
+  it('bağlantı rota tablosundan, iki dilde; logo yalnız https', () => {
+    const seriler = [seri({ marka_id: 'm-vortice' }), seri({ id: 'a-2', marka_id: 'm-seat' })]
+    const tr = markaKartlari([VORTICE, SEAT], seriler, 'tr')
+    expect(tr.map((k) => k.href)).toEqual(['/tr/markalar/vortice', '/tr/markalar/seat'])
+    expect(markaKartlari([VORTICE, SEAT], seriler, 'en').map((k) => k.href)).toEqual(['/en/brands/vortice', '/en/brands/seat'])
+    expect(tr[0]).not.toHaveProperty('logo')
+    expect(tr[1]?.logo).toBe('https://medya.venthub.com.tr/seat.png')
+    const http = marka({ logo_yol: 'http://medya.venthub.com.tr/a.png' })
+    expect(markaKartlari([http], [seri({})], 'tr')[0]).not.toHaveProperty('logo')
+  })
+
+  it('rota tablosunda olmayan marka listelenir ama bağlantısızdır (olmayan sayfaya bağlantı verilmez)', () => {
+    const bilinmeyen = marka({ id: 'm-x', slug: 'tabloda-olmayan-marka', ad: 'X' })
+    const [kart] = markaKartlari([bilinmeyen], [seri({ marka_id: 'm-x' })], 'tr')
+    expect(kart).toBeDefined()
+    expect(kart).not.toHaveProperty('href')
+  })
+
+  it('adı boş marka girmez; başka markanın serisi sayılmaz; bu dilde adı boş seri serisi sayılmaz', () => {
+    const adsiz = marka({ id: 'm-adsiz', ad: '   ' })
+    const seriler = [
+      seri({ marka_id: 'm-adsiz' }),
+      seri({ id: 'a-en-yok', marka_id: 'm-vortice', ad_en: null }),
+      seri({ id: 'a-bos', marka_id: 'm-vortice', ad_en: '  ' }),
+    ]
+    expect(markaKartlari([adsiz], seriler, 'tr')).toEqual([])
+    // Vortice'nin iki serisinin İngilizce adı yok: EN'de ürünsüz sayılır (ödünç ad yok), TR'de 2 seri.
+    expect(markaKartlari([VORTICE], seriler, 'en')).toEqual([])
+    expect(markaKartlari([VORTICE], seriler, 'tr').map((k) => k.seriSayisi)).toEqual([2])
+  })
+
+  it('veri boşken boş liste (hata değil); girdi değişmez', () => {
+    expect(markaKartlari([], [], 'tr')).toEqual([])
+    expect(markaKartlari([VORTICE], [], 'tr')).toEqual([])
+    const markalar = [VORTICE]
+    const seriler = [seri({})]
+    const once = JSON.stringify([markalar, seriler])
+    markaKartlari(markalar, seriler, 'en')
+    expect(JSON.stringify([markalar, seriler])).toBe(once)
+  })
+})
+
+describe('markaSayfasi: kapak ve seriler', () => {
+  const TAM = marka({
+    mensei_tr: 'İtalya',
+    mensei_en: 'Italy',
+    kurulus_yili: 1954,
+    merkez: 'Milano',
+    grup: 'Vortice Grup',
+    web_url: 'https://www.vortice.example/',
+    logo_yol: 'https://medya.venthub.com.tr/vortice.png',
+  })
+
+  it('künye: dolu alanlar sırasıyla (menşei, kuruluş, merkez, grup); menşei dile göre', () => {
+    const tr = markaSayfasi(TAM, [seri({})], 'tr')
+    expect(tr.kunye).toEqual([
+      { alan: 'mensei', deger: 'İtalya' },
+      { alan: 'kurulus', deger: '1954' },
+      { alan: 'merkez', deger: 'Milano' },
+      { alan: 'grup', deger: 'Vortice Grup' },
+    ])
+    expect(markaSayfasi(TAM, [seri({})], 'en').kunye[0]).toEqual({ alan: 'mensei', deger: 'Italy' })
+  })
+
+  it('boş değer satır üretmez: İngilizce menşei yoksa EN künyesinde menşei yok (TR değeri ödünç alınmaz); boş marka künyesiz', () => {
+    const enYok = marka({ mensei_tr: 'İtalya', mensei_en: null })
+    expect(markaSayfasi(enYok, [seri({})], 'en').kunye).toEqual([])
+    expect(markaSayfasi(enYok, [seri({})], 'tr').kunye).toEqual([{ alan: 'mensei', deger: 'İtalya' }])
+    expect(markaSayfasi(marka({ merkez: '  ', grup: '', kurulus_yili: 0 }), [seri({})], 'tr').kunye).toEqual([])
+  })
+
+  it('resmî site yalnız http ve https; logo yalnız https', () => {
+    expect(markaSayfasi(TAM, [], 'tr').web).toBe('https://www.vortice.example/')
+    expect(markaSayfasi(marka({ web_url: 'javascript:alert(1)' }), [], 'tr')).not.toHaveProperty('web')
+    expect(markaSayfasi(marka({ web_url: '//baska.example' }), [], 'tr')).not.toHaveProperty('web')
+    expect(markaSayfasi(marka({ web_url: '  ' }), [], 'tr')).not.toHaveProperty('web')
+    expect(markaSayfasi(TAM, [], 'tr').logo).toBe('https://medya.venthub.com.tr/vortice.png')
+    expect(markaSayfasi(marka({ logo_yol: 'data:image/png;base64,AA' }), [], 'tr')).not.toHaveProperty('logo')
+  })
+
+  it('seriler yalnız bu markanındır, okuma sırasıyla; urunVar seri varlığına bağlıdır', () => {
+    const seriler = [seri({ id: 'a-1', ad_tr: 'Bir' }), seri({ id: 'a-2', marka_id: 'm-seat', ad_tr: 'Başka' }), seri({ id: 'a-3', ad_tr: 'İki' })]
+    const sayfa = markaSayfasi(TAM, seriler, 'tr')
+    expect(sayfa.seriler.map((s) => s.ad)).toEqual(['Bir', 'İki'])
+    expect(sayfa.urunVar).toBe(true)
+    const urunsuz = markaSayfasi(TAM, [seri({ marka_id: 'm-seat' })], 'tr')
+    expect(urunsuz).toMatchObject({ seriler: [], dallar: [], urunVar: false })
+  })
+
+  it('seri bağlantısı rota tablosundan: tohumdaki seri bağlantılı, olmayan bağlantısız (elle adres yok)', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const bilinen = tohumSerisi(dil)
+      const sayfa = markaSayfasi(
+        TAM,
+        [seri({ id: 'a-1', slug_tr: tohumSerisi('tr').slug, slug_en: tohumSerisi('en').slug }), seri({ id: 'a-2' })],
+        dil,
+      )
+      expect(sayfa.seriler[0]?.href).toBe(bilinen.adres)
+      expect(sayfa.seriler[1]).not.toHaveProperty('href')
+    }
+  })
+
+  it('kapak dalları: en çok 8 seri, kısa ad varsa o; kapak fotoğrafı ve bağlantı yalnız varsa', () => {
+    const kapak = 'https://medya.venthub.com.tr/seri.webp'
+    const cok = Array.from({ length: 12 }, (_, i) => seri({ id: `a-${i}`, ad_tr: `Seri ${i}`, slug_tr: `seri-${i}` }))
+    const dallar = markaSayfasi(TAM, cok, 'tr').dallar
+    expect(dallar).toHaveLength(KAPAK_DAL_SAYISI)
+    expect(KAPAK_DAL_SAYISI).toBe(8)
+    const [dal] = markaSayfasi(TAM, [seri({ ad_tr: 'Uzun ad', kisa_ad_tr: 'Kısa', kapak_gorsel_yol: kapak })], 'tr').dallar
+    expect(dal).toMatchObject({ ad: 'Kısa', foto: kapak })
+    expect(dal).not.toHaveProperty('href')
+    const bilinen = markaSayfasi(TAM, [seri({ slug_tr: tohumSerisi('tr').slug })], 'tr').dallar[0]
+    expect(bilinen?.href).toBe(tohumSerisi('tr').adres)
+  })
+
+  it('ad kırpılır; girdi değişmez', () => {
+    const seriler = [seri({})]
+    const once = JSON.stringify(seriler)
+    expect(markaSayfasi(marka({ ad: '  Vortice  ' }), seriler, 'tr').ad).toBe('Vortice')
+    expect(JSON.stringify(seriler)).toBe(once)
+  })
+})
+
+describe('markaRobots: ürünsüz marka noindex', () => {
+  it('ürünü olan markada robots yazılmaz (varsayılan: dizinlenir)', () => {
+    expect(markaRobots(true)).toBeUndefined()
+  })
+
+  it('ürünsüz markada index:false ve follow:true', () => {
+    expect(markaRobots(false)).toEqual({ index: false, follow: true })
+  })
+})
+
+describe('yükleyiciye bağlı içerik: sonuç, boş, olmayan marka, hata', () => {
+  const VORTICE = marka({})
+  function yukleyiciler(ozel: Partial<MarkaYukleyicileri> = {}): MarkaYukleyicileri {
+    return {
+      markalar: vi.fn(async () => [VORTICE]),
+      marka: vi.fn(async (slug: string) => (slug === 'vortice' ? VORTICE : null)),
+      seriler: vi.fn(async () => [seri({})]),
+      ...ozel,
+    }
+  }
+
+  it('liste: marka ve seri okumaları birlikte, kartlar kurulur', async () => {
+    const y = yukleyiciler()
+    expect((await markaListesiIcerigi('tr', y)).map((k) => k.slug)).toEqual(['vortice'])
+    expect(y.markalar).toHaveBeenCalledTimes(1)
+    expect(y.seriler).toHaveBeenCalledTimes(1)
+  })
+
+  it('liste: katalog boşsa boş liste (hata değil)', async () => {
+    expect(await markaListesiIcerigi('tr', yukleyiciler({ markalar: async () => [], seriler: async () => [] }))).toEqual([])
+  })
+
+  it('sayfa: marka bulunursa içerik; bulunamazsa null (404 kararı çağıranda)', async () => {
+    const y = yukleyiciler()
+    expect((await markaSayfasiIcerigi('vortice', 'tr', y))?.urunVar).toBe(true)
+    expect(await markaSayfasiIcerigi('yok', 'tr', y)).toBeNull()
+    expect(y.marka).toHaveBeenLastCalledWith('yok')
+  })
+
+  it('sayfa: markası var, serisi yok -> urunVar false', async () => {
+    expect((await markaSayfasiIcerigi('vortice', 'tr', yukleyiciler({ seriler: async () => [] })))?.urunVar).toBe(false)
+  })
+
+  it('okuma hataları yutulmaz: boş listeye ya da 404\'e çevrilmez', async () => {
+    await expect(markaListesiIcerigi('tr', yukleyiciler({ markalar: async () => Promise.reject(new Error('marka koptu')) }))).rejects.toThrow('marka koptu')
+    await expect(markaListesiIcerigi('tr', yukleyiciler({ seriler: async () => Promise.reject(new Error('seri koptu')) }))).rejects.toThrow('seri koptu')
+    await expect(markaSayfasiIcerigi('vortice', 'tr', yukleyiciler({ seriler: async () => Promise.reject(new Error('seri koptu')) }))).rejects.toThrow('seri koptu')
+    await expect(markaSayfasiIcerigi('vortice', 'tr', yukleyiciler({ marka: async () => Promise.reject(new Error('marka koptu')) }))).rejects.toThrow('marka koptu')
+  })
+})

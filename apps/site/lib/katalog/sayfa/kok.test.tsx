@@ -19,6 +19,9 @@ const sahte = vi.hoisted(() => ({
   ustAileSerileriYukle: vi.fn(),
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
+  markaYukle: vi.fn(),
+  markaListesiYukle: vi.fn(),
+  markaSerileriYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 vi.mock('next/navigation', () => ({
@@ -85,7 +88,7 @@ describe('ürünler kökü: gövde', () => {
   })
 
   it('başka bölüm, dil uyuşmazlığı ve bilinmeyen dil 404; DB\'ye gidilmez', async () => {
-    for (const [lang, bolum] of [['tr', 'markalar'], ['tr', 'products'], ['en', 'urunler'], ['tr', 'uygulama-alanlari'], ['de', 'urunler']]) {
+    for (const [lang, bolum] of [['tr', 'brands'], ['en', 'markalar'], ['tr', 'products'], ['en', 'urunler'], ['tr', 'uygulama-alanlari'], ['de', 'urunler']]) {
       await expect(UrunlerKoku(ozellik(lang ?? '', bolum ?? '')), `${lang}/${bolum}`).rejects.toThrow('NEXT_NOT_FOUND')
     }
     expect(sahte.kategoriAgaciYukle).not.toHaveBeenCalled()
@@ -131,14 +134,16 @@ describe('ürünler kökü: üst veri ve önceden üretim', () => {
       alternates: { canonical: '/tr/urunler', languages: { tr: '/tr/urunler', en: '/en/products' } },
     })
     expect((await generateMetadata(ozellik('en', 'products'))).alternates).toMatchObject({ canonical: '/en/products' })
-    expect(await generateMetadata(ozellik('tr', 'markalar'))).toEqual({})
+    // Marka listesinin üst verisi marka.test.tsx'te; ürünler kökü başka dilin ya da bilinmeyen bölümün üst verisini vermez.
+    expect(await generateMetadata(ozellik('tr', 'brands'))).toEqual({})
+    expect(await generateMetadata(ozellik('en', 'markalar'))).toEqual({})
   })
 
   it('katalog hazırsa her dil için kendi bölüm adı ve site haritası; ortam yoksa yalnız site haritası', async () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://ornek.supabase.co')
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-anahtar-ornek')
-    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual([{ bolum: 'urunler' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }])
-    expect(await generateStaticParams({ params: { lang: 'en' } })).toEqual([{ bolum: 'products' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }])
+    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual([{ bolum: 'urunler' }, { bolum: 'markalar' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }])
+    expect(await generateStaticParams({ params: { lang: 'en' } })).toEqual([{ bolum: 'products' }, { bolum: 'brands' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }])
     expect(await generateStaticParams({ params: { lang: 'de' } })).toEqual([])
     vi.unstubAllEnvs()
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')

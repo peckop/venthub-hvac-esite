@@ -123,7 +123,7 @@ const kalici = sahteNextOnbellegi()
 afterAll(() => kalici.sok())
 
 /**
- * Bellekli (React.cache) 32 katalog yükleyicisi (URN-212 D4: rehberListesiYukle ve rehberAileBaglariYukle;URN-212 D3: mahalListesiYukle, mahalParcalariYukle, uygulamaBolumleriYukle, bolumKalemleriYukle, aileUygulamaEtiketleriYukle ve yayindakiSerilerYukle; URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
+ * Bellekli (React.cache) 33 katalog yükleyicisi (URN-202: markaSerileriYukle; URN-212 D4: rehberListesiYukle ve rehberAileBaglariYukle;URN-212 D3: mahalListesiYukle, mahalParcalariYukle, uygulamaBolumleriYukle, bolumKalemleriYukle, aileUygulamaEtiketleriYukle ve yayindakiSerilerYukle; URN-212: fotografliModellerYukle; URN-213: kategoriModelSayilariYukle ve menuKategoriAgaciYukle; URN-189 D1: kategoriSerileriYukle; URN-190: ustAileYukle ve ustAileSerileriYukle; URN-195: modelKademeleriYukle,
  * kategoriSssYukle ve vitrinAyariYukle; URN-197: yasalMetniYukle ve yasalMetinleriYukle dahil), her biri tek çağrıyla. Hem sarmal testleri hem hata yolu testi (URN-189 D0)
  * buradan beslenir: yeni yükleyici eklenince iki test birden kapsar, listede unutulması "sarmal sayısı" testini düşürür.
  * Fiyat yükleyicileri (vitrinFiyatlariYukle, modelFiyatiYukle) bu listede DEĞİLDİR: çerezli sunucu istemcisi kullanırlar.
@@ -133,6 +133,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['kategoriYukle', () => yukleyici.kategoriYukle('fanlar', 'tr')],
   ['markaListesiYukle', () => yukleyici.markaListesiYukle()],
   ['markaYukle', () => yukleyici.markaYukle('vortice')],
+  ['markaSerileriYukle', () => yukleyici.markaSerileriYukle()],
   ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
   ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
   ['ustAileYukle', () => yukleyici.ustAileYukle('lineo-serisi', 'tr')],

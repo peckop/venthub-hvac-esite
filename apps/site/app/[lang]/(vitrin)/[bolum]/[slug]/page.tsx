@@ -6,11 +6,13 @@ import { sayfaCoz } from '@/lib/katalog/sayfa/cozum'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { statikParametreler } from '@/lib/katalog/sayfa/statik-parametreler'
 import { listeIcerigi } from '@/lib/katalog/sayfa/liste'
+import { markaRobots, markaSayfasiIcerigi, markaTuruMu } from '@/lib/katalog/sayfa/marka'
 import { BASLIK_ANAHTARLARI, kartMetniDilden } from '@/lib/katalog/sayfa/metin'
 import { TUR_ETIKETI } from '@/lib/katalog/sayfa/tur'
-import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, SAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
+import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI, SAYFA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bilesen/liste-bolumleri'
+import { MarkaSayfasiGovdesi } from '../_bilesen/marka-bolumleri'
 
 /**
  * Ürünler ve uygulama alanları: `/<dil>/<bölüm>/<ad>` (URN-189 D0, YALNIZ ROTA İSKELETİ; liste, seri ve model içeriği,
@@ -60,7 +62,13 @@ export async function generateMetadata({ params }: SayfaParametreleri): Promise<
     const adres = cozum.adresler[dil]
     if (adres !== null) languages[dil] = adres
   }
-  return { title: cozum.ad, alternates: { canonical: cozum.adres, languages } }
+  const ustVeri: Metadata = { title: cozum.ad, alternates: { canonical: cozum.adres, languages } }
+  if (!markaTuruMu(cozum.tur)) return ustVeri
+  // Marka (URN-202): ürünü olmayan marka sayfası açık kalır ama arama motoruna kapalıdır. Marka yoksa (çözümden sonra kalkmış) üst veri boş.
+  const marka = await markaSayfasiIcerigi(slug, lang, MARKA_YUKLEYICILERI)
+  if (marka === null) return {}
+  const robots = markaRobots(marka.urunVar)
+  return robots === undefined ? ustVeri : { ...ustVeri, robots }
 }
 
 export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
@@ -69,6 +77,16 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
   const cozum = await sayfaCoz(lang, bolum, slug, SAYFA_YUKLEYICILERI)
   if (cozum.durum === 'yok') notFound()
   if (cozum.durum === 'yonlen') permanentRedirect(cozum.adres)
+  if (markaTuruMu(cozum.tur)) {
+    // Marka sayfası kendi kapağını çizer (URN-202): BrandCover + seri kartları.
+    const marka = await markaSayfasiIcerigi(slug, lang, MARKA_YUKLEYICILERI)
+    if (marka === null) notFound()
+    return (
+      <SayfaKabi tur={cozum.tur}>
+        <MarkaSayfasiGovdesi dil={lang} sayfa={marka} />
+      </SayfaKabi>
+    )
+  }
   const s = sozluk(lang)
   const etiket = s[TUR_ETIKETI[cozum.tur]]
   // Liste içeriği (URN-189 D1 + D2, OPS-754): kategori → alt kategoriler + seriler, üst aile → seriler, seri → modeller.

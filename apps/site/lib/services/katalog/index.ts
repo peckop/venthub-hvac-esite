@@ -9,7 +9,7 @@ export { KatalogOkumaHatasi } from './hata'
 export { modelKademeleri } from './kademe'
 export { kategoriAgaci, kategoriGetir } from './kategori'
 export type { KategoriDugumu } from './kategori'
-export { markaGetir, markaListesi } from './marka'
+export { markaGetir, markaListesi, markaSerileri } from './marka'
 export { aileModelleri, fotografliModeller, seriGorselYollari, modelAdresiylaGetir, modelGetir, modelGorselleri } from './model'
 export { modelOzellikleri, ozellikSozlugu, ozellikleriCoz } from './ozellik'
 export type { OzellikGrubu, OzellikSatiri, OzellikSozlugu } from './ozellik'
@@ -30,6 +30,7 @@ export type {
   KatalogMahal,
   KatalogMahalParcasi,
   KatalogMarka,
+  KatalogMarkaSerisi,
   KatalogModel,
   KatalogModelGorsel,
   KatalogModelKademe,

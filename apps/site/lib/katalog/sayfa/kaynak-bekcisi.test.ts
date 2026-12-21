@@ -85,8 +85,8 @@ function dizeSabitleri(kod: string): string[] {
 const elleAdres = (kod: string): string[] =>
   [...kod.matchAll(/['"`](\/(?:tr|en)\/[^'"`]*|[^'"`]*-p-[^'"`]*)['"`]/g)].map((m) => m[1] ?? '')
 
-const BOLUM_ADLARI_EN = ['products', 'applications']
-const BOLUM_ADLARI_TR = ['urunler', 'uygulama-alanlari']
+const BOLUM_ADLARI_EN = ['products', 'applications', 'brands']
+const BOLUM_ADLARI_TR = ['urunler', 'uygulama-alanlari', 'markalar']
 const bolumAdiDizesi = (kod: string, adlar: readonly string[]): string[] => dizeSabitleri(kod).filter((d) => adlar.includes(d))
 
 describe('dedektör fikstürleri (bozuk dedektör temiz çıktı vermesin)', () => {
@@ -181,7 +181,7 @@ describe('INV-YENI-SITE-KATALOG-SAYFA-1: kaynak sözleşmeleri', () => {
       expect(bolumAdiDizesi(k.kod, BOLUM_ADLARI_EN), `${k.ad} İngilizce bölüm adı`).toEqual([])
       // Türkçe bölüm adları yalnız `bolum.ts`'te (BolumKimligi anahtarları; tek kaynak lib/rota/kural.ts BOLUMLER).
       const turkce = bolumAdiDizesi(k.kod, BOLUM_ADLARI_TR)
-      if (k.ad === 'lib/katalog/sayfa/bolum.ts') expect(turkce.sort()).toEqual(['urunler', 'uygulama-alanlari'])
+      if (k.ad === 'lib/katalog/sayfa/bolum.ts') expect(turkce.sort()).toEqual(['markalar', 'urunler', 'uygulama-alanlari'])
       else expect(turkce, `${k.ad} Türkçe bölüm adı`).toEqual([])
     }
   })

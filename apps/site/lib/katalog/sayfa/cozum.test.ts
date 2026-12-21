@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { hamTohum } from '@/lib/rota/ham-tohum'
-import { sayfaCoz, type AdliSatir, type SayfaYukleyicileri, type UstAileSatiri, type UygulamaSatiri } from './cozum'
+import { sayfaCoz, type AdliSatir, type MarkaSatiri, type SayfaYukleyicileri, type UstAileSatiri, type UygulamaSatiri } from './cozum'
 
 /**
  * URN-189 D0: adres -> sayfa kararı. Rota tablosu GERÇEKTİR (tohum); yükleyiciler sahtedir ve çağrıları sayılır.
@@ -23,6 +23,8 @@ const ADRES = {
   uygulama: { tr: '/tr/uygulama-alanlari/banyo-havalandirmasi', en: '/en/applications/bathroom-ventilation' },
   siginak: { tr: '/tr/uygulama-alanlari/siginak-havalandirmasi', en: '/en/applications/shelter-room-ventilation' },
   ustAile: { tr: '/tr/urunler/vortice-lineo-serisi', en: '/en/products/vortice-lineo-range' },
+  // URN-202: marka adı dil bağımsızdır (slug iki dilde aynı); yalnız bölüm adı dile göre değişir.
+  marka: { tr: '/tr/markalar/vortice', en: '/en/brands/vortice' },
 } as const
 
 /** `/tr/urunler/x` -> ['tr', 'urunler', 'x'] */
@@ -37,12 +39,14 @@ const aileYukle = vi.fn<SayfaYukleyicileri['aile']>()
 const ustAileYukle = vi.fn<SayfaYukleyicileri['ustAile']>()
 const modelYukle = vi.fn<SayfaYukleyicileri['model']>()
 const uygulamalarYukle = vi.fn<SayfaYukleyicileri['uygulamalar']>()
+const markaYukle = vi.fn<SayfaYukleyicileri['marka']>()
 const YUKLEYICILER: SayfaYukleyicileri = {
   kategori: kategoriYukle,
   aile: aileYukle,
   ustAile: ustAileYukle,
   model: modelYukle,
   uygulamalar: uygulamalarYukle,
+  marka: markaYukle,
 }
 
 const cagrilar = (): number =>
@@ -50,10 +54,12 @@ const cagrilar = (): number =>
   aileYukle.mock.calls.length +
   ustAileYukle.mock.calls.length +
   modelYukle.mock.calls.length +
-  uygulamalarYukle.mock.calls.length
+  uygulamalarYukle.mock.calls.length +
+  markaYukle.mock.calls.length
 
 const satir = (ad_tr: string, ad_en: string | null): AdliSatir => ({ ad_tr, ad_en })
 const ustAileSatiri = (ad: string): UstAileSatiri => ({ ad })
+const markaSatiri = (ad: string): MarkaSatiri => ({ ad })
 const alan = (ad_tr: string, ad_en: string | null, adres_tr: string | null, adres_en: string | null): UygulamaSatiri => ({
   ad_tr,
   ad_en,
@@ -66,6 +72,7 @@ beforeEach(() => {
   kategoriYukle.mockResolvedValue(satir('Konut Havalandırma Ürünleri', 'Residential Ventilation Products'))
   aileYukle.mockResolvedValue(satir('Lineo Quiet', 'Lineo Quiet EN'))
   ustAileYukle.mockResolvedValue(ustAileSatiri('Lineo'))
+  markaYukle.mockResolvedValue(markaSatiri('Vortice'))
   modelYukle.mockResolvedValue(satir('Lineo 100 Quiet', 'Lineo 100 Quiet EN'))
   uygulamalarYukle.mockResolvedValue([
     alan('Banyo ve tuvalet', 'Bathroom and toilet', ADRES.uygulama.tr, ADRES.uygulama.en),
@@ -73,8 +80,11 @@ beforeEach(() => {
   ])
 })
 
-describe('sayfaCoz: beş tür, iki dil', () => {
+describe('sayfaCoz: altı tür, iki dil', () => {
   it.each([
+    // URN-202: marka adı tek kolondur, iki dilde de aynı çıkar (çeviri kolonu yoktur).
+    ['marka', 'tr', 'Vortice'],
+    ['marka', 'en', 'Vortice'],
     ['kategori', 'tr', 'Konut Havalandırma Ürünleri'],
     ['kategori', 'en', 'Residential Ventilation Products'],
     ['aile', 'tr', 'Lineo Quiet'],
@@ -89,7 +99,7 @@ describe('sayfaCoz: beş tür, iki dil', () => {
   ] as const)('%s (%s): kayıt DB\'de varsa o dilin adıyla çözülür', async (anahtar, dil, ad) => {
     const [, bolum, slug] = parcala(ADRES[anahtar][dil])
     const sonuc = await sayfaCoz(dil, bolum, slug, YUKLEYICILER)
-    const beklenenTur = { kategori: 'kategori', aile: 'aile', ustAile: 'aileSayfa', model: 'urun', uygulama: 'uygulama' }[anahtar]
+    const beklenenTur = { kategori: 'kategori', aile: 'aile', ustAile: 'aileSayfa', model: 'urun', uygulama: 'uygulama', marka: 'marka' }[anahtar]
     expect(sonuc).toMatchObject({ durum: 'var', tur: beklenenTur, ad, adres: ADRES[anahtar][dil], dil })
     if (sonuc.durum !== 'var') throw new Error('beklenmeyen durum')
     // Diğer dilin adresi alternates için taşınır (iki dil de sayfa çiziyorsa ikisi de dolu).
@@ -108,6 +118,9 @@ describe('sayfaCoz: beş tür, iki dil', () => {
 
     await sayfaCoz('tr', 'urunler', 'vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160', YUKLEYICILER)
     expect(modelYukle).toHaveBeenCalledExactlyOnceWith('vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160', 'tr')
+
+    await sayfaCoz('en', 'brands', 'vortice', YUKLEYICILER)
+    expect(markaYukle).toHaveBeenCalledExactlyOnceWith('vortice')
 
     await sayfaCoz('tr', 'uygulama-alanlari', 'banyo-havalandirmasi', YUKLEYICILER)
     expect(uygulamalarYukle).toHaveBeenCalledTimes(1)
@@ -154,7 +167,13 @@ describe('sayfaCoz: bulunamayan adres yükleyiciye hiç gitmez', () => {
   it.each([
     ['en', 'urunler', 'konut-havalandirma-urunleri', 'bölüm adı dil ile eşleşmiyor (en + urunler)'],
     ['tr', 'products', 'residential-ventilation-products', 'bölüm adı dil ile eşleşmiyor (tr + products)'],
-    ['tr', 'markalar', 'vortice', 'başka rotanın bölümü'],
+    ['tr', 'bilgi-merkezi', 'vortice', 'başka rotanın bölümü'],
+    ['en', 'markalar', 'vortice', 'marka bölümü yanlış dilde (en + markalar)'],
+    ['tr', 'brands', 'vortice', 'marka bölümü yanlış dilde (tr + brands)'],
+    ['tr', 'markalar', 'tabloda-olmayan-marka', 'marka rota tablosunda yok (DB okunmaz)'],
+    ['tr', 'markalar', 'VORTICE', 'büyük harf kanonik değil'],
+    ['tr', 'urunler', 'vortice', 'marka slug\'ı ürünler bölümünde'],
+    ['tr', 'markalar', 'konut-havalandirma-urunleri', 'kategori slug\'ı marka bölümünde'],
     ['tr', 'urunler', 'tabloda-olmayan-bir-adres', 'tabloda yok'],
     ['tr', 'urunler', 'KONUT-HAVALANDIRMA-URUNLERI', 'büyük harf kanonik değil'],
     ['tr', 'urunler', 'konut-havalandirma-urunleri?x=1', 'sorgu parçası slug içine sızmış (adresCoz sorguyu atar; tam eşitlik şart)'],
@@ -188,6 +207,20 @@ describe('sayfaCoz: DB\'de olmayan kayıt', () => {
     for (const anahtar of ['kategori', 'aile', 'ustAile', 'model'] as const) {
       const [, bolum, slug] = parcala(ADRES[anahtar].tr)
       expect(await sayfaCoz('tr', bolum, slug, YUKLEYICILER)).toEqual({ durum: 'yok' })
+    }
+  })
+
+  it('marka yükleyicisi null verirse (yayında değil ya da DB\'de yok) yok; adı boşsa (boş, yalnız boşluk) yok; dolu ad kırpılır ve iki dilde aynıdır', async () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const [, bolum, slug] = parcala(ADRES.marka[dil])
+      markaYukle.mockResolvedValue(null)
+      expect(await sayfaCoz(dil, bolum, slug, YUKLEYICILER), `${dil}: null`).toEqual({ durum: 'yok' })
+      for (const bos of ['', '   ']) {
+        markaYukle.mockResolvedValue(markaSatiri(bos))
+        expect(await sayfaCoz(dil, bolum, slug, YUKLEYICILER), `${dil}: "${bos}"`).toEqual({ durum: 'yok' })
+      }
+      markaYukle.mockResolvedValue(markaSatiri('  Vortice  '))
+      expect(await sayfaCoz(dil, bolum, slug, YUKLEYICILER)).toMatchObject({ durum: 'var', tur: 'marka', ad: 'Vortice' })
     }
   })
 
@@ -267,6 +300,12 @@ describe('sayfaCoz: hata yolu', () => {
       const [, bolum, slug] = parcala(ADRES.ustAile[dil])
       await expect(sayfaCoz(dil, bolum, slug, YUKLEYICILER)).rejects.toThrow('katalog_ust_aile: izin yok')
     }
+
+    markaYukle.mockRejectedValue(new Error('katalog_marka: izin yok'))
+    for (const dil of ['tr', 'en'] as const) {
+      const [, bolum, slug] = parcala(ADRES.marka[dil])
+      await expect(sayfaCoz(dil, bolum, slug, YUKLEYICILER)).rejects.toThrow('katalog_marka: izin yok')
+    }
   })
 })
 
@@ -274,7 +313,7 @@ describe('test sabitleri tohumla tutarlı', () => {
   it('tohumAdresi: bu dosyadaki sabit adreslerin hepsi ham tohumda vardır', () => {
     const ham = hamTohum()
     const tumu = new Set<string>()
-    for (const kayitlar of [ham.kategori, ham.aileSayfa, ham.aile, ham.model, ham.uygulama.mekan, ham.uygulama.bina]) {
+    for (const kayitlar of [ham.kategori, ham.aileSayfa, ham.aile, ham.model, ham.uygulama.mekan, ham.uygulama.bina, ham.marka]) {
       for (const uc of Object.values(kayitlar)) for (const a of [uc.tr, uc.en]) if (a !== null) tumu.add(a)
     }
     for (const cift of Object.values(ADRES)) {
