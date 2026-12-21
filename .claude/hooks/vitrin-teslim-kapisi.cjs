@@ -91,9 +91,9 @@ function vitrinKartiMi(kart) {
 }
 
 // ARC-424 (OPS-786): sayfa kartı Done'a ancak tek yan yana ölçümün "fark 0" notu ve şartname kartı bağı varken geçer.
-// KABUL notu karta NOT olarak yazılır (açıklamadaki şablon metni sayılmaz); "fark 0 değil" ya da "fark 03" geçmez.
+// KABUL notu karta NOT olarak yazılır (açıklamadaki şablon metni sayılmaz); "fark 0 değil", "fark 03", "fark 0.5", "fark 0 ama ..." geçmez; "fark 0" ardından yalnız satır sonu, ( , ; ya da nokta gelir.
 // Şartname bağı: açıklamada ya da bir notta `Şartname: <ÖN EK>-<sayı>` satırı (PR gövdesindeki satırla aynı biçim).
-const KABUL_KALIBI = /^[ \t]*KABUL:[ \t]*fark 0(?!\d)(?![ \t]*(?:değil|degil))/im
+const KABUL_KALIBI = /^[ \t]*KABUL:[ \t]+fark 0(?![ \t(]*[Dd][Ee][ĞğGg][İIıi][Ll])[ \t]*(?:$|[(;]|[,.](?!\d))/im
 const SARTNAME_KALIBI = /^[ \t>*_-]*[ŞşSs]artname[ \t]*:[ \t]*[A-Z][A-Z0-9]{1,3}-\d+/m
 
 const KABUL_NEDEN =

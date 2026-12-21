@@ -148,6 +148,7 @@ describe('INV-KANCA-VITRIN-3 · vitrin-sayfa kartı Done için KABUL notu + şar
 
   it('KABUL notu ve şartname bağı varsa geçer; bağ açıklamada ya da notta olabilir', () => {
     expect(k.kabulReddi(k3())).toBe('')
+    for (const not of ['KABUL: fark 0', 'KABUL: fark 0.', 'KABUL: fark 0, bilinçli farklar hariç', 'KABUL: fark 0 (bilinçli farklar hariç)']) expect(k.kabulReddi(k3({ notlar: [not] })), not).toBe('')
     expect(k.kabulReddi(k3({ aciklama: '', notlar: [KABUL, BAG] }))).toBe('')
     expect(k.kabulReddi(k3({ aciklama: 'Sartname: URN-251' }))).toBe('')
   })
@@ -161,7 +162,7 @@ describe('INV-KANCA-VITRIN-3 · vitrin-sayfa kartı Done için KABUL notu + şar
   })
 
   it('sahte KABUL ve sahte bağ sayılmaz: açıklamadaki şablon, "fark 0 değil", "fark 03", satır ortası, numarasız şartname', () => {
-    for (const not of ['KABUL: fark 3', 'KABUL: fark 0 değil', 'KABUL: fark 0 degil', 'KABUL: fark 03', 'kabul olmadı, KABUL: fark 0', 'fark 0']) {
+    for (const not of ['KABUL: fark 3', 'KABUL: fark 0 değil', 'KABUL: fark 0 degil', 'KABUL: fark 03', 'kabul olmadı, KABUL: fark 0', 'fark 0', 'KABUL: fark 0.5', 'KABUL: fark 0,5', 'KABUL: fark 0-3', 'KABUL:fark 0 ama 3 satir farkli', 'KABUL: fark 0 (değil)', 'KABUL: fark 0 DEĞİL', 'KABUL: fark 0 ama farklı']) {
       expect(k.kabulReddi(k3({ notlar: [not] })), not).toContain('"KABUL: fark 0" notu yok')
     }
     // açıklamadaki KABUL metni (şablon) not sayılmaz

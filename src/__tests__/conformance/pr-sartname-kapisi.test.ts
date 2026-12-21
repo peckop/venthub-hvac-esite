@@ -63,11 +63,18 @@ describe('INV-PR-SARTNAME-1 — mantık', () => {
     const dosyalar = [
       'apps/site/lib/katalog/sayfa/kaynak-bekcisi.test.ts',
       'apps/site/lib/katalog/sayfa/anasayfa-sayfa.test.tsx',
-      'apps/site/app/[lang]/(vitrin)/__tests__/x.ts',
+      'apps/site/app/[lang]/(vitrin)/__tests__/x.test.ts',
       'apps/site/app/[lang]/(vitrin)/README.md',
       'apps/site/lib/katalog/sayfa/__snapshots__/a.snap',
     ]
     expect(kapi.degerlendir({ govde: '', dosyalar })).toMatchObject({ gecti: true, tur: 'muaf-test-belge' })
+  })
+
+  it('üretim yardımcısı test/snapshot klasöründe olsa da muaf değil (denetçi bulgusu 2)', () => {
+    for (const d of ['apps/site/app/[lang]/(vitrin)/urun/__tests__/veri.ts', 'apps/site/app/[lang]/(vitrin)/__snapshots__/x.ts', 'apps/site/lib/katalog/sayfa/yardimci.test.helper.ts', 'apps/site/lib/katalog/sayfa/a.mdx']) {
+      expect(kapi.degerlendir({ govde: '', dosyalar: [d] }).gecti, d).toBe(false)
+    }
+    expect(kapi.degerlendir({ govde: '', dosyalar: ['apps/site/lib/katalog/sayfa/__snapshots__/a.test.ts.snap'] }).gecti).toBe(true)
   })
 
   it('test ile ÜRETİM birlikte: üretim sayılır, şartname şart (test muafiyeti üretimi gizleyemez)', () => {

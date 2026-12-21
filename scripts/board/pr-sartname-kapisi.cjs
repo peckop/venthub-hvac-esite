@@ -12,7 +12,7 @@
  * Satırdaki kart numarası Kanban numarası kalıbındadır (ör. `Şartname: TSR-149, satırlar: 1-40`); `Şartname: yok` GEÇMEZ.
  *
  * MUAFİYET (tek, açık): kapsamdaki YOLLARDAN yalnız test ve belge dosyaları değiştiyse (`*.test.ts(x)`, `*.spec.ts(x)`,
- * `__tests__/`, `__snapshots__/`, `*.md`) kapı aranmaz. Kapsam dışı dosya (başka klasör) kapıyı hiç ilgilendirmez.
+ * `__snapshots__/*.snap`, `*.md`) kapı aranmaz; `__tests__/` içindeki test uzantısız dosya (üretim yardımcısı) muaf DEĞİL. Kapsam dışı dosya (başka klasör) kapıyı hiç ilgilendirmez.
  * Başka muafiyet yoktur: ne bot ne gövde istisnası ne etiket. Eksik şartnameli sayfa işi için çare şartnameyi yazıp numarasını eklemektir.
  *
  * FAIL-CLOSED. Değişen dosya listesi okunamazsa (`dosyalar` null) sonuç KIRMIZI ve sebebi "ölçülemedi"dir; "ölçülemedi" asla yeşil sayılmaz.
@@ -28,7 +28,8 @@ const { govdeyiTemizle } = require('./pr-kayit-kapisi.cjs');
 
 /** Kapsam öneki; `/` ile biter (`apps/site/app/[lang]/(vitrin)x/` eşleşmez). */
 const KAPSAM_ONEKLERI = Object.freeze(['apps/site/app/[lang]/(vitrin)/', 'apps/site/lib/katalog/sayfa/']);
-const TEST_BELGE_DESENLERI = Object.freeze([/\.(?:test|spec)\.[cm]?[jt]sx?$/, /(?:^|\/)__tests__\//, /(?:^|\/)__snapshots__\//, /\.md$/i]);
+// `__tests__/` içindeki üretim yardımcısı (veri.ts) muaf DEĞİL: yalnız test uzantılı dosya, `__snapshots__/` içinde yalnız `.snap`, ve `.md`.
+const TEST_BELGE_DESENLERI = Object.freeze([/\.(?:test|spec)\.[cm]?[jt]sx?$/, /(?:^|\/)__snapshots__\/[^/]+\.snap$/, /\.md$/i]);
 const KANBAN_NO = '[A-Z][A-Z0-9]{1,3}-\\d+';
 
 function yolNormallestir(yol) {
