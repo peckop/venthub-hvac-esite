@@ -5,24 +5,26 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * INV-CANLI-DB-SIRA-1 (OPS-780 / ALT-332): canlı veritabanını okuyan üç iş master push'ta AYNI ANDA en çok bir koşar,
- * fazlası İPTAL EDİLMEZ, sıraya girer.
+ * INV-CANLI-DB-SIRA-1 (OPS-780 / ALT-332, ALT-340 ile yeniden yazıldı): canlı veritabanını okuyan üç iş master push'ta
+ * üç AYRI grupta koşar; hiçbiri öbürünün sırasını uzatmaz.
  *
- * Niçin bu üç özellik birlikte: GitHub concurrency grubu başına 1 çalışan + 1 bekleyen tutar; `queue: max` olmadan
- * üçüncü koşu bekleyeni iptal eder (master yayını düşer, zorunlu kontrol kaybolur). `queue: max` ise
- * `cancel-in-progress: true` ile geçersizdir. PR ve elle koşumda grup koşuya özel olmalı: yoksa bir PR başka PR'ın
- * (ya da başka iş akışının) çalışan koşusunu bekletir/iptal eder.
+ * Niçin ayrı: ortak iptalsiz sıra (`queue: max`) her master birleşmesinin admin-smoke koşusunu da biriktirdi; 21 Aralık'ta
+ * yedi eski smoke, Yeni site imajını ~25 dk bekletti. Şimdi:
+ *  - admin-smoke: kendi grubu, `cancel-in-progress: true` (eski commit'in smoke'u artık bir şey söylemez, yenisi iptal eder);
+ *  - Yayın İmajı ve Yeni site imajı: her biri kendi grubu, `cancel-in-progress: false`, `queue: max` YOK (varsayılan
+ *    1 çalışan + 1 bekleyen; çalışan imaj iptal edilmez, yalnız bekleyen yenisiyle değişir).
+ * PR ve elle koşumda grup koşuya özel olmalı (run_id): yoksa bir PR başka koşuyu bekletir ya da iptal eder.
+ * Bedel: en çok 3 canlı okuma eşzamanlı (smoke + iki imaj); eskiden 1.
  *
- * Kapsam: yalnız canlıyı okuyan işler (admin-smoke, Yayın İmajı, Yeni site imajı). `ci.yml` ve `yeni-site.yml` sahte ya da
- * 127.0.0.1 adres kullanır, bu kümede DEĞİLDİR.
+ * Kapsam: yalnız canlıyı okuyan işler. `ci.yml` ve `yeni-site.yml` sahte ya da 127.0.0.1 adres kullanır, bu kümede DEĞİLDİR.
  */
 const KOK = process.cwd()
 const oku = (p: string) => fs.readFileSync(path.join(KOK, p), 'utf8').replace(/\r\n/g, '\n')
 
 const IS_AKISLARI = [
-  { dosya: '.github/workflows/e2e-smoke.yml', is: 'admin-smoke' },
-  { dosya: '.github/workflows/yayin-imaji.yml', is: 'imaj' },
-  { dosya: '.github/workflows/yeni-site-imaj.yml', is: 'imaj' },
+  { dosya: '.github/workflows/e2e-smoke.yml', is: 'admin-smoke', grup: 'canli-db-okuma-master-smoke', cancel: 'true' },
+  { dosya: '.github/workflows/yayin-imaji.yml', is: 'imaj', grup: 'canli-db-imaj-yayin', cancel: 'false' },
+  { dosya: '.github/workflows/yeni-site-imaj.yml', is: 'imaj', grup: 'canli-db-imaj-yeni-site', cancel: 'false' },
 ]
 
 /** `  <is>:` başlığından sonraki iş düzeyi `    concurrency:` bloğunu (üç anahtar satır) döndürür; yoksa null. */
@@ -44,21 +46,22 @@ export function isConcurrency(yaml: string, is: string): { group: string; cancel
 }
 
 describe('INV-CANLI-DB-SIRA-1', () => {
-  for (const { dosya, is } of IS_AKISLARI) {
-    it(`${dosya} › ${is}: master push ortak grupta, iptalsiz sırada`, () => {
+  for (const { dosya, is, grup, cancel } of IS_AKISLARI) {
+    it(`${dosya} › ${is}: master push kendi grubunda (${grup}), cancel=${cancel}, queue yok`, () => {
       const c = isConcurrency(oku(dosya), is)
       expect(c, 'iş düzeyi concurrency yok').not.toBeNull()
-      expect(c!.cancel).toBe('false')
-      expect(c!.queue).toBe('max')
-      expect(c!.group).toContain("github.event_name == 'push' && 'canli-db-okuma-master'")
+      expect(c!.cancel).toBe(cancel)
+      expect(c!.queue, '`queue: max` geri gelmemeli (ortak sıra smoke birikimini imaja taşır)').toBe('')
+      expect(c!.group).toContain(`github.event_name == 'push' && '${grup}'`)
       // PR/elle koşum: koşuya özel grup (run_id) — başka koşuyu bekletmez ya da iptal etmez.
       expect(c!.group).toContain('github.run_id')
     })
   }
 
-  it('üç iş AYNI ortak grup adını kullanır', () => {
-    const adlar = IS_AKISLARI.map(({ dosya, is }) => /'(canli-db-okuma-master)'/.exec(isConcurrency(oku(dosya), is)?.group ?? '')?.[1])
-    expect(adlar).toEqual(['canli-db-okuma-master', 'canli-db-okuma-master', 'canli-db-okuma-master'])
+  it('üç iş FARKLI grup adı kullanır (ortak sıra yok)', () => {
+    const adlar = IS_AKISLARI.map(({ dosya, is }) => /&& '([^']+)'/.exec(isConcurrency(oku(dosya), is)?.group ?? '')?.[1])
+    expect(adlar.every(Boolean)).toBe(true)
+    expect(new Set(adlar).size).toBe(3)
   })
 
   it('iş akışı düzeyindeki PR iptali bozulmadı (PR davranışı aynı)', () => {
@@ -67,12 +70,15 @@ describe('INV-CANLI-DB-SIRA-1', () => {
     expect(oku('.github/workflows/yeni-site-imaj.yml')).toMatch(/^concurrency:\n {2}group: yeni-site-imaj-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: true$/m)
   })
 
-  it('sabotaj: queue satırı silinirse ya da cancel true olursa bekçi kırmızı verir', () => {
-    const iyi = oku('.github/workflows/e2e-smoke.yml')
-    const queuesiz = iyi.replace('      queue: max\n', '')
-    expect(isConcurrency(queuesiz, 'admin-smoke')?.queue).toBe('')
-    const iptalli = iyi.replace('      cancel-in-progress: false\n      queue: max', '      cancel-in-progress: true\n      queue: max')
-    expect(isConcurrency(iptalli, 'admin-smoke')?.cancel).toBe('true')
-    expect(isConcurrency(iyi.replace('    concurrency:\n', '    # kaldirildi\n'), 'admin-smoke')).toBeNull()
+  it('sabotaj: queue geri gelirse, imaj iptalli olursa ya da smoke ortak gruba dönerse bekçi kırmızı verir', () => {
+    const imaj = oku('.github/workflows/yayin-imaji.yml')
+    const queueli = imaj.replace('      cancel-in-progress: false\n', '      cancel-in-progress: false\n      queue: max\n')
+    expect(isConcurrency(queueli, 'imaj')?.queue).toBe('max')
+    const iptalli = imaj.replace('      cancel-in-progress: false\n', '      cancel-in-progress: true\n')
+    expect(isConcurrency(iptalli, 'imaj')?.cancel).toBe('true')
+    const smoke = oku('.github/workflows/e2e-smoke.yml')
+    const ortak = smoke.replace('canli-db-okuma-master-smoke', 'canli-db-imaj-yayin')
+    expect(isConcurrency(ortak, 'admin-smoke')?.group).not.toContain("'canli-db-okuma-master-smoke'")
+    expect(isConcurrency(smoke.replace('    concurrency:\n', '    # kaldirildi\n'), 'admin-smoke')).toBeNull()
   })
 })

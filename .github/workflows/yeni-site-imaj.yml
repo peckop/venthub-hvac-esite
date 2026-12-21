@@ -56,14 +56,13 @@ jobs:
     name: Yeni site imajı
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # OPS-780 / ALT-332: canlı veritabanını okuyan üç iş (admin-smoke, Yayın İmajı, Yeni site imajı) master push'ta AYNI ANDA
-    # en çok BİR koşar; fazlası iptal edilmez, sıraya girer (queue: max, en çok 100). PR ve elle koşumda grup koşuya özeldir
-    # (run_id): PR davranışı (aynı dalda eskisini iptal) iş akışı düzeyindeki concurrency'de aynen durur, burada değişmez.
-    # `queue: max` cancel-in-progress: true ile BİRLİKTE geçersizdir; bu yüzden false. Bekçi: INV-CANLI-DB-SIRA-1.
+    # ALT-340 (OPS-780 / ALT-332 düzeltmesi): imaj işi kendi grubunda, iptalsiz sıraya girer; admin-smoke ile ORTAK grup YOK.
+    # `queue: max` kalktı (varsayılan: 1 çalışan + 1 bekleyen; yeni gelen bekleyeni iptal eder, çalışanı iptal ETMEZ). Böylece
+    # her master birleşmesinin admin-smoke koşusu imaj sırasını uzatmaz. PR ve elle koşumda grup koşuya özeldir (run_id).
+    # Bekçi: INV-CANLI-DB-SIRA-1.
     concurrency:
-      group: ${{ github.event_name == 'push' && 'canli-db-okuma-master' || format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id) }}
+      group: ${{ github.event_name == 'push' && 'canli-db-imaj-yeni-site' || format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id) }}
       cancel-in-progress: false
-      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
