@@ -217,7 +217,7 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
     const adlar = within(p).getAllByRole('button').map((d) => d.textContent)
     // Prototip sırası; değer ayırmayan sorular (faz, kontrol, ATEX, kimyasal, sıcaklık, ısıtıcı, cihaz, koruma, çap) yer tutucu çip olarak yerinde.
     expect(adlar).toEqual([
-      '✕ ' + m['ds.bul-kaldir'], m['ds.bul-q-faz'], 'AC · 2', 'EC · 1', m['ds.bul-q-cap'], m['ds.bul-ses-a'] + ' · 2', m['ds.bul-ses-b'] + ' · 1',
+      '✕ ' + m['ds.bul-kaldir'], m['ds.bul-q-faz'], 'AC · 2', m['ds.bul-motor-EC'] + ' · 1', m['ds.bul-q-cap'], m['ds.bul-ses-a'] + ' · 2', m['ds.bul-ses-b'] + ' · 1',
       m['ds.bul-q-kontrol'], m['ds.bul-q-atex'], m['ds.bul-q-kimya'], m['ds.bul-q-sicak'], m['ds.bul-q-isitici'], m['ds.bul-q-cihaz'], m['ds.bul-q-ip'],
     ])
     expect(within(p).getByText(m['ds.kosul-don'])).toBeTruthy()
@@ -229,7 +229,7 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
     render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
     ac()
     expect(screen.getAllByText('Model A2').length).toBeGreaterThan(0)
-    fireEvent.click(within(panel() as HTMLElement).getByRole('button', { name: 'EC · 1' }))
+    fireEvent.click(within(panel() as HTMLElement).getByRole('button', { name: sozluk('tr')['ds.bul-motor-EC'] + ' · 1' }))
     expect(new URLSearchParams(window.location.search).get('b')).toBe('~motor.EC')
     expect(within(panel() as HTMLElement).getByRole('button', { name: /✕ EC/ })).toBeTruthy()
     expect(screen.queryByText('Model A1')).toBeNull()
@@ -262,7 +262,7 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
     ac()
     const p = panel() as HTMLElement
     expect(within(p).getByRole('button', { name: /✕ AC/ })).toBeTruthy()
-    expect(within(p).getByRole('button', { name: new RegExp('✕ ' + sozluk('tr')['ds.bul-ses-b']) })).toBeTruthy()
+    expect(within(p).getByRole('button', { name: (ad) => ad.includes('✕ ' + sozluk('tr')['ds.bul-ses-b']) })).toBeTruthy()
     expect(screen.getAllByText('Model B1').length).toBeGreaterThan(0)
     expect(screen.queryByText('Model A1')).toBeNull()
   })
@@ -273,9 +273,6 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
       addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false,
     })
     render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
-    expect(panel()).toBeNull()
-  })
-    render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GR} agac={null} />)
     expect(panel()).toBeNull()
   })
 
