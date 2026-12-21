@@ -219,7 +219,8 @@ describe('doğrudan git', () => {
     expect(sonuc.dogrudan).toEqual({ ad: 'Kanal Fanları', seriSayisi: 1, modelSayisi: 30, foto: 'https://medya.venthub.com.tr/kanal.webp' })
     expect(sonuc.seriler.map((s) => s.slug)).toEqual(['vortice-lineo-quiet-sessiz-kanal-fanlari'])
     expect(sonuc.modelToplam).toBe(30)
-    expect(sonuc.toplam).toBe(1 + 1 + 30)
+    // AR-7: doğrudan git kartı sayılmaz; görünen = 1 seri + 30 model.
+    expect(sonuc.toplam).toBe(1 + 30)
   })
 
   it('alt kategorilerin serileri üst kategorinin doğrudan git sayısına girer; bağlantı rota tablosundan', async () => {
@@ -332,9 +333,13 @@ describe('sonuçsuz, "bunu mu demek istediniz" ve gevşetme', () => {
 describe('sayfalar grubu', () => {
   it('"teklif" teklif sayfasını verir; adres rota tablosundan, iki dilde', async () => {
     const tr = await aramaYap({ q: 'teklif', sayfa: 1, dil: 'tr' }, yukleyiciler())
-    expect(tr.sayfalar).toEqual([{ anahtar: 't.teklif-iste', href: '/tr/teklif-iste' }])
+    // Prototip canlı doğrulaması: "teklif" → Teklif iste + Nasıl teklif alınır ("teklif nasil" sözcüğü sorguyla başlar).
+    expect(tr.sayfalar).toEqual([
+      { anahtar: 't.teklif-iste', href: '/tr/teklif-iste' },
+      { anahtar: 't.nasil-teklif-alinir', href: '/tr/destek' },
+    ])
     expect(tr.durum).toBe('sonuc')
-    expect(tr.toplam).toBe(1)
+    expect(tr.toplam).toBe(2)
     const en = await aramaYap({ q: 'quote', sayfa: 1, dil: 'en' }, yukleyiciler())
     expect(en.sayfalar).toEqual([{ anahtar: 't.teklif-iste', href: '/en/request-quote' }])
   })

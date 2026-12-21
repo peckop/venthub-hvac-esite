@@ -397,10 +397,10 @@ describe('süzgeç paneli (AR-10..13)', () => {
 })
 
 describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () => {
-  it('sayaç görünenle eşit: doğrudan git kartı sayılmaz (1 seri + 30 model + 1 sayfa = 32)', async () => {
+  it('sayaç görünenle eşit: doğrudan git kartı sayılmaz (1 seri + 30 model = 31)', async () => {
     await ciz('tr', { q: 'kanal fan' })
     expect(document.querySelector('[data-tur="arama"]')?.textContent).toContain('Doğrudan git')
-    expect(document.body.textContent).toContain('32 sonuç')
+    expect(document.body.textContent).toContain('31 sonuç')
   })
 
   it('seri ızgarası: telefonda 2 sütun, 1280 üstü 6 sütun (sınıfla; satır içi display yok)', async () => {

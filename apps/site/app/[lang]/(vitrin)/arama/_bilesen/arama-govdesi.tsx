@@ -206,7 +206,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
           </h2>
           <ul style={{ ...LISTE, display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
             {sonuc.sayfalar.map((sayfa) => (
-              <li key={sayfa.href}>
+              <li key={sayfa.anahtar}>
                 <a href={sayfa.href} className="no-underline" style={DUGME}>
                   {s[sayfa.anahtar]} <span aria-hidden="true">→</span>
                 </a>

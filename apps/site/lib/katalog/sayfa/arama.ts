@@ -1,9 +1,10 @@
 import { aramaBul, aramaNorm } from '@/components/ds/listing/arama'
-import type { SozlukAnahtari } from '@/i18n'
+import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import tetikDosyasi from './arama-sayfa-tetikleri.json'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 
 /**
@@ -270,38 +271,53 @@ function sirala<T extends { ad: string }>(liste: { oge: T; puan: number }[], dil
     .map((x) => x.oge)
 }
 
-/** Sayfa sözcükleri (prototip `veri/arama-sayfa.json`); adres rota tablosundan, ad sözlükten. Sözcükler sade biçimdedir. */
-const SAYFA_KAYITLARI: readonly { kimlik: string; anahtar: SozlukAnahtari; s: Record<Dil, readonly string[]> }[] = [
-  {
-    kimlik: 'teklif-iste',
-    anahtar: 't.teklif-iste',
-    s: { tr: ['teklif', 'teklif iste', 'fiyat', 'fiyat teklifi', 'proforma', 'kac para', 'ne kadar'], en: ['quote', 'request a quote', 'price', 'pricing', 'cost', 'rfq'] },
-  },
-  {
-    // AR-27: "?q=kanal" → "Hesapla →" (hesaplayıcılar kanal, debi ve basınç kaybı sorgularının doğal sonraki adımıdır).
-    kimlik: 'hesapla',
-    anahtar: 't.hesapla',
-    s: { tr: ['hesapla', 'hesaplama', 'hesaplayici', 'debi', 'basinc kaybi', 'kanal', 'kanal hesabi'], en: ['calculate', 'calculator', 'calculation', 'sizing', 'airflow', 'pressure drop', 'duct'] },
-  },
-  {
-    kimlik: 'iletisim',
-    anahtar: 't.iletisim',
-    s: { tr: ['iletisim', 'telefon', 'e posta', 'eposta', 'mail', 'adres', 'ulasim', 'whatsapp'], en: ['contact', 'phone', 'email', 'address', 'whatsapp'] },
-  },
-  {
-    // SSS ayrı sayfa değildir; rota tablosu `/tr/sss` ve `/en/faq` adreslerini destek sayfasına yönlendirir.
-    kimlik: 'destek',
-    anahtar: 't.destek',
-    s: { tr: ['destek', 'yardim', 'sss', 'sik sorulan', 'soru'], en: ['support', 'help', 'faq', 'questions'] },
-  },
-]
+/**
+ * "Sayfalar" grubu (AR-27): sözcükler koda gömülü değil, prototipin veri dosyasından taşınan `arama-sayfa-tetikleri.json`dadır (sekiz sayfa).
+ * Yüklemede her sözcük aynı `sade` kuralıyla sadeleşir (küçük harf, ı/i ş/s ğ/g ç/c ö/o ü/u, noktalama boşluk). Ad sözlük anahtarından gelir;
+ * dosyada olmayan anahtar yüklemede hata verir (sessiz boş sayfa grubu çıkmaz).
+ */
+interface SayfaDosyaKaydi {
+  kimlik: string
+  anahtar: string
+  hedef: { tur: string; kimlik: string; parca?: Record<string, string> }
+  tr: readonly string[]
+  en: readonly string[]
+}
+interface SayfaKaydi {
+  kimlik: string
+  anahtar: SozlukAnahtari
+  hedef: { tur: 'sabit' | 'kok'; kimlik: string; parca?: Record<string, string> }
+  s: Record<Dil, readonly string[]>
+}
+
+function sayfaKayitlari(): SayfaKaydi[] {
+  const dosya: { sayfalar: readonly SayfaDosyaKaydi[] } = tetikDosyasi
+  const trSozluk = sozluk('tr')
+  return dosya.sayfalar.map((k) => {
+    if (!Object.hasOwn(trSozluk, k.anahtar)) throw new Error(`arama-sayfa-tetikleri.json: sözlükte olmayan anahtar ${k.anahtar}`)
+    const tur = k.hedef.tur
+    if (tur !== 'sabit' && tur !== 'kok') throw new Error(`arama-sayfa-tetikleri.json: bilinmeyen hedef türü ${tur}`)
+    return { kimlik: k.kimlik, anahtar: k.anahtar as SozlukAnahtari, hedef: { ...k.hedef, tur }, s: { tr: k.tr.map(sade), en: k.en.map(sade) } }
+  })
+}
+const SAYFA_KAYITLARI: readonly SayfaKaydi[] = sayfaKayitlari()
+
+/**
+ * Hedef adres rota tablosundan (`rotaAdresi(tur, kimlik, dil)`); elle dil öneki yazılmaz. SSS ve "Nasıl teklif alınır" ayrı sayfa değildir:
+ * tablo bunları destek sayfasına yönlendirir (`yonlenSabit`), bağlantı doğrudan hedefe verilir; dosyada `parca` varsa adrese `#` ile eklenir.
+ */
+function sayfaAdresi(hedef: SayfaKaydi['hedef'], dil: Dil): string | null {
+  const adres = rotaAdresi(hedef.tur, hedef.kimlik, dil)
+  const parca = hedef.parca?.[dil]
+  return adres === null || parca === undefined ? adres : `${adres}#${parca}`
+}
 
 function sayfaBul(sorgu: string, dil: Dil): AramaSayfasi[] {
   const bulunan: AramaSayfasi[] = []
   for (const kayit of SAYFA_KAYITLARI) {
     const eslesir = kayit.s[dil].some((w) => w === sorgu || sorgu.startsWith(`${w} `) || (sorgu.length >= 3 && w.startsWith(sorgu)))
     if (!eslesir) continue
-    const href = rotaAdresi('sabit', kayit.kimlik, dil)
+    const href = sayfaAdresi(kayit.hedef, dil)
     if (href !== null) bulunan.push({ anahtar: kayit.anahtar, href })
   }
   return bulunan

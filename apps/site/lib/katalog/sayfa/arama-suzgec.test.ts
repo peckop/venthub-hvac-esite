@@ -75,17 +75,73 @@ describe('sayaç (AR-7): toplam = ekranda görünen', () => {
     expect(sonuc.dogrudan).not.toBeNull()
     expect(sonuc.seriler).toHaveLength(1)
     expect(sonuc.modelToplam).toBe(30)
-    expect(sonuc.sayfalar).toHaveLength(1)
-    expect(sonuc.toplam).toBe(32)
+    expect(sonuc.sayfalar).toHaveLength(0)
+    expect(sonuc.toplam).toBe(31)
+    // Sayfa bağlantısı da sayılır: "kanal" Hesapla çıkarır (1 seri + 30 model + 1 sayfa).
+    const kanal = await aramaYap({ q: 'kanal', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(kanal.sayfalar).toHaveLength(1)
+    expect(kanal.toplam).toBe(kanal.seriler.length + kanal.modelToplam + 1)
   })
 })
 
-describe('Sayfalar grubu: Hesapla (AR-27)', () => {
-  it('"kanal" Hesapla sayfasını verir; adres iki dilde rota tablosundan', async () => {
-    const tr = await aramaYap({ q: 'kanal', sayfa: 1, dil: 'tr' }, yukleyiciler())
-    expect(tr.sayfalar).toEqual([{ anahtar: 't.hesapla', href: '/tr/hesapla' }])
-    const en = await aramaYap({ q: 'duct', sayfa: 1, dil: 'en' }, yukleyiciler())
-    expect(en.sayfalar).toEqual([{ anahtar: 't.hesapla', href: '/en/calculate' }])
+describe('Sayfalar grubu: prototipin sekiz sayfası (AR-27)', () => {
+  const sayfalar = async (q: string, dil: 'tr' | 'en' = 'tr') => (await aramaYap({ q, sayfa: 1, dil }, yukleyiciler())).sayfalar.map((s) => `${s.anahtar}=${s.href}`)
+
+  it.each([
+    ['fiyat', 't.teklif-iste=/tr/teklif-iste'],
+    ['proforma', 't.teklif-iste=/tr/teklif-iste'],
+    ['adimlar', 't.nasil-teklif-alinir=/tr/destek'],
+    ['telefon', 't.iletisim=/tr/iletisim'],
+    ['rehber', 't.bilgi-merkezi=/tr/bilgi-merkezi'],
+    ['hesaplama', 't.hesapla=/tr/hesapla'],
+    ['sik sorulan', 't.sss=/tr/destek#sss'],
+    ['yardim', 't.destek=/tr/destek'],
+    ['markalar', 't.markalar=/tr/markalar'],
+  ])('TR "%s" → %s', async (q, beklenen) => {
+    expect(await sayfalar(q)).toContain(beklenen)
+  })
+
+  it.each([
+    ['rfq', 't.teklif-iste=/en/request-quote'],
+    ['steps', 't.nasil-teklif-alinir=/en/support'],
+    ['contact', 't.iletisim=/en/contact'],
+    ['guide', 't.bilgi-merkezi=/en/knowledge-hub'],
+    ['airflow calculation', 't.hesapla=/en/calculate'],
+    ['faq', 't.sss=/en/support#faq'],
+    ['help', 't.destek=/en/support'],
+    ['brands', 't.markalar=/en/brands'],
+  ])('EN "%s" → %s', async (q, beklenen) => {
+    expect(await sayfalar(q, 'en')).toContain(beklenen)
+  })
+
+  it('sadeleşme: "kaç para" ve "KAÇ PARA" Teklif iste; "sık sorulan" SSS', async () => {
+    expect(await sayfalar('kaç para')).toEqual(['t.teklif-iste=/tr/teklif-iste'])
+    expect(await sayfalar('KAÇ PARA')).toEqual(['t.teklif-iste=/tr/teklif-iste'])
+    expect(await sayfalar('sık sorulan')).toContain('t.sss=/tr/destek#sss')
+  })
+
+  it('Hesapla tetikleri prototipteki gibi: hesap, hesaplama, debi/kanal sözcük başından; "basınç kaybı", "seçim" Hesapla çıkarmaz', async () => {
+    for (const q of ['hesap', 'hesaplama', 'debi hesabi', 'kanal hesabi', 'debi', 'kanal']) expect(await sayfalar(q), q).toContain('t.hesapla=/tr/hesapla')
+    for (const q of ['basinc kaybi', 'basınç kaybı', 'secim', 'seçim']) expect(await sayfalar(q), q).not.toContain('t.hesapla=/tr/hesapla')
+    expect(await sayfalar('pressure drop', 'en')).toEqual([])
+    // "calculator" TR sorgusunda boş (TR listesinde yok).
+    expect(await sayfalar('calculator')).toEqual([])
+    expect(await sayfalar('calculator', 'en')).toEqual(['t.hesapla=/en/calculate'])
+  })
+})
+
+describe('sayfa tetik dosyası', () => {
+  it('sekiz sayfa; her anahtar iki dilde dolu çözülür; her hedef iki dilde adres verir', async () => {
+    const dosya = (await import('./arama-sayfa-tetikleri.json')).default
+    expect(dosya.sayfalar.map((s) => s.kimlik)).toEqual(['teklif-iste', 'nasil-teklif-alinir', 'iletisim', 'bilgi-merkezi', 'hesapla', 'sss', 'destek', 'markalar'])
+    const { sozluk } = await import('@/i18n')
+    for (const k of dosya.sayfalar) {
+      for (const dil of ['tr', 'en'] as const) {
+        const ad = (sozluk(dil) as Record<string, string>)[k.anahtar]
+        expect(ad?.trim(), `${k.anahtar} ${dil}`).toBeTruthy()
+        expect(k[dil].length, `${k.kimlik} ${dil}`).toBeGreaterThan(0)
+      }
+    }
   })
 })
 
