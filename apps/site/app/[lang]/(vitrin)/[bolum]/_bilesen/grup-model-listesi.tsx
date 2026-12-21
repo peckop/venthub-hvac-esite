@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds/listing/ModelList'
-import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { GrupModeli } from '@/lib/katalog/sayfa/grup'
 
 /**
@@ -11,8 +11,9 @@ import type { GrupModeli } from '@/lib/katalog/sayfa/grup'
  *
  * Açılışta kapalıdır (GR-60), kapalıyken satırlar DOM'da kalır (SEO, DS kuralı). Süzgeç: ürün türü ve marka (≥2 seçenekli olanlar çizilir,
  * tek seçenekli grup çizilmez). Teknik süzgeçler (`KT.turSuzgec`: faz, motor, kanal çapı, koruma sınıfı) ve debi/basınç/ses aralıkları için
- * teknik alan sözlüğü verisi katalogda yoktur; aralık girişleri DS'nin kendi alanlarıdır. Teklif ve kıyas düğmeleri (GR-68, 69) DS satırındadır,
- * davranışları SATIS'a aittir (`onEkle`, `onKarsilastir` verilmez; kabuk bağlamı karşılar).
+ * hangi teknik anahtarın hangi grupta süzgeç olacağı eşlemesi (prototip `KT.turSuzgec`) kararı yoktur; aralık girişleri DS'nin kendi alanlarıdır.
+ * Teklif düğmesi (GR-68) kabuktaki liste bağlamına yazar (`ListeBaglam.ekle`, Satış STS-43 bilgisi); kıyas (GR-69) DS satırında kabuk
+ * `KiyasBaglam`'dan gelir (`onKarsilastir` verilmez).
  */
 
 export interface GrupModelListesiProps {
@@ -39,6 +40,13 @@ function secenekler(degerler: readonly string[], adOf: (d: string) => string): F
 
 export function GrupModelListesi({ dil, baslik, modeller, sutunlar, turAdlari, turBasligi, markaBasligi, metin }: GrupModelListesiProps) {
   const mobil = React.useContext(OlcuBaglam)
+  const ekle = React.useContext(ListeBaglam)?.ekle
+  const onEkle = (sku: string, eylem: 'teklif' | 'sepet') => {
+    if (eylem !== 'teklif' || ekle === undefined) return
+    const m = modeller.find((x) => x.sku === sku)
+    if (m === undefined) return
+    ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorsel === undefined ? {} : { foto: m.gorsel }) })
+  }
   const [acik, setAcik] = React.useState(false)
   const [secili, setSecili] = React.useState<Secili>({})
   const [sayfa, setSayfa] = React.useState(1)
@@ -80,6 +88,7 @@ export function GrupModelListesi({ dil, baslik, modeller, sutunlar, turAdlari, t
         onSayfa={setSayfa}
         sayfaBoyutu={24}
         kip="teklif"
+        {...(ekle === undefined ? {} : { onEkle })}
         seriGoster
         mobil={mobil}
         metin={metin}

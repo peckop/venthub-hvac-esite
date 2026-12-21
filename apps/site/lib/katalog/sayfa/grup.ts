@@ -63,6 +63,9 @@ export interface GrupModeli {
   marka_suz: string
   gorsel?: string
   degerler: { v: string | null; birim?: string }[]
+  /** Teklif listesine ekleme (GR-68): iki dilin adı ve adresi (kabuk listesi dili sonradan seçer). */
+  adlar: { tr: string | null; en: string | null }
+  adresler: { tr: string | null; en: string | null }
 }
 
 export interface GrupSorusu {
@@ -189,7 +192,16 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
         const d = kartDegerleri(model.teknik, [k], dil)[0]
         return d === undefined ? { v: null } : d.birim === undefined ? { v: d.v } : { v: d.v, birim: d.birim }
       })
-      const satir: GrupModeli = { sku: model.sku, ad: adBicim(b.ad, dil), seri: seriAdi, tur: turId, marka_suz: marka ?? '', degerler }
+      const satir: GrupModeli = {
+        sku: model.sku,
+        ad: adBicim(b.ad, dil),
+        seri: seriAdi,
+        tur: turId,
+        marka_suz: marka ?? '',
+        degerler,
+        adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
+        adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
+      }
       if (b.href !== undefined) satir.href = b.href
       if (marka !== undefined && marka !== '') satir.marka = marka
       const kod = model.model_kodu?.trim() ?? ''

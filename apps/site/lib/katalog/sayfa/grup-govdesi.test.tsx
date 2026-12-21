@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { GrupGovdesi, type GrupSayfaVerisi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/grup-govdesi'
@@ -27,9 +28,9 @@ const ICERIK: GrupIcerigi = {
     { id: 'k-aksiyel', slug: 'aksiyel-fanlar', ad: 'Aksiyel Fanlar', modelSayisi: 1, markalar: '', seriler: [] },
   ],
   modeller: [
-    { sku: 'S-1', ad: 'Punto 100', marka: 'Vortice', marka_suz: 'Vortice', seri: 'Punto Evo', tur: 'k-kanal', degerler: [{ v: '95', birim: 'm³/h' }, { v: null }, { v: '31,5', birim: 'dB(A)' }] },
-    { sku: 'S-2', ad: 'Punto 120', marka: 'AVenS', marka_suz: 'AVenS', seri: 'Punto Evo', tur: 'k-kanal', degerler: [{ v: '120', birim: 'm³/h' }, { v: null }, { v: null }] },
-    { sku: 'S-3', ad: 'Aksiyel 1', marka: 'Vortice', marka_suz: 'Vortice', seri: 'Ax', tur: 'k-aksiyel', degerler: [{ v: null }, { v: null }, { v: null }] },
+    { sku: 'S-1', ad: 'Punto 100', marka: 'Vortice', marka_suz: 'Vortice', seri: 'Punto Evo', tur: 'k-kanal', degerler: [{ v: '95', birim: 'm³/h' }, { v: null }, { v: '31,5', birim: 'dB(A)' }], adlar: { tr: 'Punto 100', en: 'Punto 100 EN' }, adresler: { tr: '/tr/urunler/punto-100-p-s-1', en: '/en/products/punto-100-p-s-1' } },
+    { sku: 'S-2', ad: 'Punto 120', marka: 'AVenS', marka_suz: 'AVenS', seri: 'Punto Evo', tur: 'k-kanal', degerler: [{ v: '120', birim: 'm³/h' }, { v: null }, { v: null }], adlar: { tr: 'Punto 120', en: null }, adresler: { tr: null, en: null } },
+    { sku: 'S-3', ad: 'Aksiyel 1', marka: 'Vortice', marka_suz: 'Vortice', seri: 'Ax', tur: 'k-aksiyel', degerler: [{ v: null }, { v: null }, { v: null }], adlar: { tr: 'Aksiyel 1', en: null }, adresler: { tr: null, en: null } },
   ],
   sss: [{ soru: 'Hangi fanı seçmeliyim?', cevap: 'Debi ve basınca bakın.' }],
 }
@@ -100,6 +101,26 @@ describe('GrupGovdesi', () => {
     expect(screen.getByText('Punto 100')).toBeTruthy()
     fireEvent.click(baslik)
     expect(baslik.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('"Teklif listesine ekle" kabuğun liste deposuna (vh-liste) yazar: sku, iki dilin adı ve adresi, adet 1; kabuk yokken çökmez', () => {
+    // Kabuk yok: düğme çizilir, tıklama çökmez.
+    ciz(false)
+    fireEvent.click(screen.getByRole('button', { name: /Tüm modeller/ }))
+    cleanup()
+    render(
+      <TeklifKabugu dil="tr">
+        <GrupGovdesi dil="tr" veri={VERI} />
+      </TeklifKabugu>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Tüm modeller/ }))
+    const ekle = screen.getAllByRole('button', { name: /Teklif listesine ekle/ })[0]
+    if (ekle === undefined) throw new Error('Teklif listesine ekle düğmesi yok')
+    act(() => ekle.click())
+    const depo = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; adet: number; ad_tr: string | null; ad_en: string | null }[]
+    expect(depo).toHaveLength(1)
+    expect(depo[0]).toMatchObject({ sku: 'S-1', adet: 1, ad_tr: 'Punto 100', ad_en: 'Punto 100 EN' })
+    expect(JSON.stringify(depo[0])).toContain('/tr/urunler/punto-100-p-s-1')
   })
 
   it('tür yoksa ürün türleri bölümü çizilmez; model listesi yine çizilir', () => {
