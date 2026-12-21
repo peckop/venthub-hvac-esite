@@ -92,7 +92,16 @@ function MarkaKartiGovdesi({ kart, inceleEtiketi, urunsuzMetni, teklifEtiketi, t
   return (
     <article aria-label={kart.ad} style={KART}>
       <div style={LOGO_SERIDI}>
-        {kart.logo === undefined ? <span style={MARKA_ADI}>{kart.ad}</span> : <img src={kart.logo} alt={kart.ad} width={150} height={40} loading="lazy" style={LOGO} />}
+        {kart.logo === undefined ? (
+          <span style={MARKA_ADI}>{kart.ad}</span>
+        ) : kart.urunVar && kart.href !== undefined ? (
+          /* MK-8: logo bağlantısı süs (aria-hidden, tabindex -1), CTA ile aynı hedef; klavye ve okuyucu için tek bağlantı CTA. */
+          <a href={kart.href} aria-hidden="true" tabIndex={-1} style={{ display: 'flex' }}>
+            <img src={kart.logo} alt={kart.ad} width={150} height={40} loading="lazy" style={LOGO} />
+          </a>
+        ) : (
+          <img src={kart.logo} alt={kart.ad} width={150} height={40} loading="lazy" style={LOGO} />
+        )}
       </div>
       {kart.gorseller.length === 0 ? null : (
         <div style={GORSEL_SERIDI}>

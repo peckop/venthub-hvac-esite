@@ -89,7 +89,7 @@ describe('marka listesi: /tr/markalar ve /en/brands', () => {
     expect(document.querySelectorAll('main#icerik')).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Markalar')
     expect(document.body.textContent).toContain('Her markanın kategorilerdeki ürünleri kendi sayfasında.')
-    const hrefler = [...document.querySelectorAll('main ul[data-liste="marka"] article > div > a')].map((a) => a.getAttribute('href'))
+    const hrefler = [...document.querySelectorAll('main ul[data-liste="marka"] article > div > a:not([aria-hidden])')].map((a) => a.getAttribute('href'))
     // Flexiva ürünsüz: marka sayfası yerine teklif formu (prototip: "Bu marka için teklif iste →", hedef teklif-iste, sayfa henüz yoksa da görünür).
     expect(hrefler).toEqual(['/tr/markalar/vortice', '/tr/markalar/seat', '/tr/teklif-iste'])
     // Üç kart (Flexiva ürünsüz: prototipte de listelenir); "N seri" satırı yok (prototipte yok).
@@ -100,14 +100,20 @@ describe('marka listesi: /tr/markalar ve /en/brands', () => {
     expect(kartlar[2]).toContain('Bu marka için teklif iste →')
     expect(kartlar[2]).not.toContain('Markayı incele →')
     expect(kartlar.join(' ')).not.toMatch(/\d+ seri/)
-    // Logolu markada logo alt metinsiz süs görseli (kart adı article aria-label); seri kapağı olmadığı için ürün görseli yok.
+    // MK-8: logo alt metni marka adı (bilinçli fark); ürünlü markada logo bağlantısı süs (aria-hidden, tabindex -1) ve CTA ile aynı hedef.
+    const logolar = [...document.querySelectorAll('main article > div:first-child')]
+    expect(logolar.map((l) => l.querySelector('img')?.getAttribute('alt') ?? null)).toEqual(['Vortice', 'SEAT', null])
+    const logoBaglanti = logolar[0]?.querySelector('a')
+    expect(logoBaglanti?.getAttribute('aria-hidden')).toBe('true')
+    expect(logoBaglanti?.getAttribute('tabindex')).toBe('-1')
+    expect(logoBaglanti?.getAttribute('href')).toBe('/tr/markalar/vortice')
     expect([...document.querySelectorAll('main article')].map((a) => a.getAttribute('aria-label'))).toEqual(['Vortice', 'SEAT', 'Flexiva'])
   })
 
   it('İngilizce: "Brands", /en/brands bağlantıları', async () => {
     render(await MarkaKoku(kokOzellik('en', 'brands')))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Brands')
-    const hrefler = [...document.querySelectorAll('main ul[data-liste="marka"] article > div > a')].map((a) => a.getAttribute('href'))
+    const hrefler = [...document.querySelectorAll('main ul[data-liste="marka"] article > div > a:not([aria-hidden])')].map((a) => a.getAttribute('href'))
     expect(hrefler).toEqual(['/en/brands/vortice', '/en/brands/seat', '/en/request-quote'])
     expect(document.body.textContent).toContain('View brand →')
   })
