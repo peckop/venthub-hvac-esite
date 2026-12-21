@@ -128,6 +128,9 @@ const DS_ANAHTARLARI = [
   // "Bize ulaşın" ve "Teklif listeniz" panelleri.
   'ds.ulas-baslik', 'ds.ulas-alt', 'ds.ulas-whatsapp', 'ds.ulas-eposta', 'ds.ulas-teklif', 'ds.ulas-teklif-alt', 'ds.ulas-destek', 'ds.ulas-destek-alt', 'ds.beni-arayin', 'ds.beni-arayin-alt', 'js.Teklif listesi', 'js.Seçtiğiniz modeller tek listede', 't.sayfaya-don', 't.teklif-listeniz', 't.listeniz-bos-model-kartlarindaki-teklif-listesin', 't.sepetiniz', 't.sepetiniz-bos-fiyati-gorunen-urunleri-model-kart',
   'ds.duyuru', 'ds.duyuru-teklif', 'ds.duyuru-teklif-bag', 't.duyuruyu-kapat',
+  // Alt tepsiler (ds/shell `KiyasTepsisi`, `ListeTepsisi`; kabuk bant-tepsiler.tsx).
+  'ds.kiyas-tepsi', 'ds.kiyas-kaldir', 'ds.kiyas-n', 'ds.kiyas-n-kisa', 'ds.kiyas-tumunu', 'ds.kaydir-kiyasla',
+  'ds.liste-devam-alt', 'ds.sepet-devam-alt', 'ds.liste-ac', 't.sepete-git-2',
   'ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3', 'ds.arama-en-az-2', 't.geri-2', 't.urun-gruplari-2',
   'ds.belgeler', 'ds.geri','f.urunler', 't.ara-2', 't.giris-yap', 't.hesabim-2', 't.iletisim', 't.menu-2', 't.sepet', 't.teklif',
   'tx.aramaIpucu', 'tx.e_anasayfa', 'ds.mega-kisa-yol', 'ds.n-model', 'ds.n-model-1', 'ds.n-tur-model', 'ds.son-baktiklariniz', 't.temizle',
