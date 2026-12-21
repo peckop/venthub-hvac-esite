@@ -14,6 +14,7 @@ import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bilesen/liste-bolumleri'
 import { agacVerisi, KategoriAgacli } from '../_bilesen/kategori-agacli'
 import { MarkaSayfasiGovdesi } from '../_bilesen/marka-bolumleri'
+import { GrupGovdesi, grupSayfaVerisi } from '../_bilesen/grup-govdesi'
 
 /**
  * Ürünler ve uygulama alanları: `/<dil>/<bölüm>/<ad>` (URN-189 D0, YALNIZ ROTA İSKELETİ; liste, seri ve model içeriği,
@@ -87,6 +88,10 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
         <MarkaSayfasiGovdesi dil={lang} sayfa={marka} />
       </SayfaKabi>
     )
+  }
+  const grup = AGACLI_SAYFA[cozum.tur] ? await grupSayfaVerisi(lang, slug, cozum.adres) : null
+  if (grup !== null) {
+    return <GrupGovdesi dil={lang} veri={grup} />
   }
   const s = sozluk(lang)
   const etiket = s[TUR_ETIKETI[cozum.tur]]
