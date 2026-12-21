@@ -271,6 +271,20 @@ describe('seri sayfası başlığı (URN-221)', () => {
   })
 })
 
+describe('model sayfası başlığı (URN-226/227)', () => {
+  it.each([
+    ['tr', MODEL.tr, 'Lineo 100 Quiet'],
+    ['en', MODEL.en, 'Lineo 100 Quiet EN'],
+  ] as const)('%s: tek main, tek h1, h1 model adıdır; data-tur urun', async (_dil, adres, ad) => {
+    render(await KatalogSayfasi(ozellik(adres)))
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(document.querySelector('main#icerik')?.getAttribute('data-tur')).toBe('urun')
+    const h1ler = screen.getAllByRole('heading', { level: 1 })
+    expect(h1ler).toHaveLength(1)
+    expect(h1ler[0]?.textContent).toContain(ad)
+  })
+})
+
 describe('sayfa: bulunamayan ve yönlenen adresler', () => {
   it('DB\'de olmayan kayıt (yükleyici null) notFound çağırır: kategori, seri, üst aile, model', async () => {
     sahte.kategoriYukle.mockResolvedValue(null)

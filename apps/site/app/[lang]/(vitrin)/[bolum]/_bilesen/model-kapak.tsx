@@ -2,7 +2,9 @@
 
 import React from 'react'
 import { useRouter } from 'next/navigation'
+import { CompareButton } from '@/components/ds/button/CompareButton'
 import { ProductCover } from '@/components/ds/cover/ProductCover'
+import { MobileBuyBar } from '@/components/ds/product/MobileBuyBar'
 import type { VariantPickerEksen } from '@/components/ds/product/VariantPicker'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { SectionRail, type SectionRailBolum } from '@/components/ds/shell/SectionRail'
@@ -95,6 +97,26 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   if (wa !== undefined && wa !== '') guven.push({ tur: 'stok', metin: guvenMetni.stok, href: `https://wa.me/${wa}?text=${encodeURIComponent(guvenMetni.stokMesaji)}` })
   if (guvenMetni.garanti !== null && garantiYil !== null) guven.push({ tur: 'garanti', metin: guvenMetni.garanti })
 
+  const cubukR = React.useRef<HTMLDivElement>(null)
+  /* Telefonda alt çubuk sabittir: sayfanın sonu çubuğun altında kalmasın diye gövdeye çubuğun ölçülen boyu kadar alt boşluk yazılır
+   * (DS SiteShell `satinAl` ile aynı ilke; vitrin kabuğunda bu yuva yok). Dış sistemle (belge gövdesi) eşitleme; temizliği eski değeri geri koyar. */
+  React.useEffect(() => {
+    const el = cubukR.current
+    if (!mobil || el === null) return
+    const onceki = document.body.style.paddingBottom
+    const yaz = () => {
+      document.body.style.paddingBottom = `${el.offsetHeight}px`
+    }
+    yaz()
+    const izle = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(yaz)
+    izle?.observe(el)
+    return () => {
+      izle?.disconnect()
+      document.body.style.paddingBottom = onceki
+    }
+  }, [mobil])
+  const secimEtiketi = eksen?.secenekler.find((o) => o.deger === sku)?.ad
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
       <SectionRail mobil={mobil} metin={metin} konum={konum} geri={geri} sayfaAdi={ad} bolumler={bolumler} />
@@ -122,6 +144,29 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         {...(guven.length === 0 ? {} : { guven })}
         {...(wa === undefined || wa === '' ? {} : { iletisim: { metin: urunKonusu } })}
       />
+      {mobil ? (
+        <>
+          {/* Telefonda kapak adet, ekle, çap ve kıyas yüzeylerini çizmez (ProductCover `!mobil`): çap, adet ve ekle alt çubukta, kıyas burada (MD-16/17/18/20/25). */}
+          {kiyas === null ? null : (
+            <div style={{ display: 'flex' }}>
+              <CompareButton boyut="etiket" yazili secili={kiyas.skular.includes(sku)} onClick={() => kiyas.cevir(sku, bilgi)} metin={metin} urunAd={ad} />
+            </div>
+          )}
+          <div ref={cubukR} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 50 }}>
+            <MobileBuyBar
+              kip="teklif"
+              yerel={dil === 'tr' ? 'tr-TR' : 'en-GB'}
+              metin={metin}
+              {...(eksen === null || secimEtiketi === undefined ? {} : { secimEtiketi, eksenler: [eksen], secim, onSecim })}
+              degerler={degerler.map((d) => ({ e: d.ad, v: `${d.v} ${d.birim}`.trim() }))}
+              adet={adet}
+              onAdet={setAdet}
+              listede={listede}
+              onEkle={onEkle}
+            />
+          </div>
+        </>
+      ) : null}
     </div>
   )
 }

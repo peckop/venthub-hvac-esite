@@ -219,6 +219,80 @@ describe('ModelGovdesi', () => {
     expect(document.body.textContent).not.toContain('⟦')
   })
 
+  it('telefon (MD-17/18/25): alt çubukta adet ve "Teklif listesine ekle" çalışır; ekle yüzeyi tektir', () => {
+    ciz(VERI, 'tr', true)
+    expect(screen.getAllByRole('button', { name: /Teklif listesine ekle/ })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: /Adedi artır/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
+    expect(ekle).toHaveBeenCalledWith(expect.objectContaining({ sku: 'VRT-17160', adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' } }))
+    expect(onAdet).toHaveBeenCalledWith('VRT-17160', 2)
+  })
+
+  it('telefon (MD-18): listedeyken alt çubuk "Teklif listesinde" der, ikinci basış çıkarır', () => {
+    depo.adetler.set('VRT-17160', 1)
+    ciz(VERI, 'tr', true)
+    fireEvent.click(screen.getByRole('button', { name: /Teklif listesinde/ }))
+    expect(onSil).toHaveBeenCalledWith('VRT-17160')
+  })
+
+  it('telefon (MD-16): çap çipi alttan paneli açar; seçim o modelin adresine gider', () => {
+    ciz(VERI, 'tr', true)
+    fireEvent.click(screen.getByRole('button', { name: /Ø100/ }))
+    expect(screen.getByText('Model seçin')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('⟦')
+    fireEvent.click(screen.getByText(/Ø125/))
+    expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-17161')
+  })
+
+  it('telefon (MD-20): Karşılaştır kabuk kıyas bağlamını çağırır', () => {
+    ciz(VERI, 'tr', true)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Karşılaştır/ }))
+    expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adresler: VERI.adresler }))
+  })
+
+  it('telefon: tek modelli seride çap çipi yok, ekle ve adet var', () => {
+    ciz({ ...VERI, komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')] }, 'tr', true)
+    expect(screen.queryByRole('button', { name: /Ø100/ })).toBeNull()
+    expect(screen.getAllByRole('button', { name: /Teklif listesine ekle/ })).toHaveLength(1)
+  })
+
+  it('telefon (MD-18, gerçek kabuk): alt çubuktan ekleme TeklifKabugu liste deposuna (vh-liste) adet 1 ve adresle yazar', () => {
+    window.localStorage.removeItem('vh-liste')
+    render(
+      <OlcuBaglam.Provider value>
+        <TeklifKabugu dil="tr" adresler={{ karsilastir: '/tr/karsilastir' }}>
+          <ModelGovdesi dil="tr" veri={VERI} />
+        </TeklifKabugu>
+      </OlcuBaglam.Provider>,
+    )
+    act(() => screen.getByRole('button', { name: /Teklif listesine ekle/ }).click())
+    const kayit = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; adet: number }[]
+    expect(kayit).toHaveLength(1)
+    expect(kayit[0]).toMatchObject({ sku: 'VRT-17160', adet: 1, ad_tr: 'Lineo 100 Quiet', adres_tr: '/tr/urunler/vrt-17160' })
+  })
+
+  it('MD-18 (gerçek kabuk): "Teklif listesine ekle" TeklifKabugu liste deposuna (vh-liste) sku, iki dilin adı ve adresiyle, adet 1 yazar', () => {
+    window.localStorage.removeItem('vh-liste')
+    render(
+      <TeklifKabugu dil="tr" adresler={{ karsilastir: '/tr/karsilastir' }}>
+        <ModelGovdesi dil="tr" veri={VERI} />
+      </TeklifKabugu>,
+    )
+    const dugme = screen.getAllByRole('button', { name: /Teklif listesine ekle/ })[0]
+    if (dugme === undefined) throw new Error('Teklif listesine ekle düğmesi yok')
+    act(() => dugme.click())
+    const kayit = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; adet: number; ad_tr: string | null; ad_en: string | null; adres_tr?: string; adres_en?: string }[]
+    expect(kayit).toHaveLength(1)
+    expect(kayit[0]).toMatchObject({
+      sku: 'VRT-17160',
+      adet: 1,
+      ad_tr: 'Lineo 100 Quiet',
+      ad_en: 'Lineo 100 Quiet EN',
+      adres_tr: '/tr/urunler/vrt-17160',
+      adres_en: '/en/products/vrt-17160',
+    })
+  })
+
   it('adsız düğme yok: her düğmenin erişilebilir adı dolu', () => {
     ciz()
     const adsiz = screen.getAllByRole('button', { hidden: true }).filter((b) => (b.getAttribute('aria-label') ?? b.getAttribute('title') ?? b.textContent ?? '').trim() === '')
@@ -243,20 +317,6 @@ describe('ModelBulunamadi (MD-56, EK-1d)', () => {
     expect(document.body.textContent).not.toContain('⟦')
   })
 
-  it('MD-18 (gerçek kabuk): "Teklif listesine ekle" TeklifKabugu liste deposuna (vh-liste) sku, iki dilin adı ve adresiyle yazar', () => {
-    window.localStorage.removeItem('vh-liste')
-    render(
-      <TeklifKabugu dil="tr" adresler={{ karsilastir: '/tr/karsilastir' }}>
-        <ModelGovdesi dil="tr" veri={VERI} />
-      </TeklifKabugu>,
-    )
-    const dugme = screen.getAllByRole('button', { name: /Teklif listesine ekle/ })[0]
-    if (dugme === undefined) throw new Error('Teklif listesine ekle düğmesi yok')
-    act(() => dugme.click())
-    const kayit = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; ad_tr: string | null; ad_en: string | null }[]
-    expect(kayit.map((k) => k.sku)).toContain('VRT-17160')
-    expect(kayit[0]).toMatchObject({ ad_tr: 'Lineo 100 Quiet', ad_en: 'Lineo 100 Quiet EN' })
-  })
 })
 
 void act

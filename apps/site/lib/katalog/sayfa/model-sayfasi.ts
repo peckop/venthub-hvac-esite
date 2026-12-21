@@ -24,8 +24,9 @@ import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
  *
  * Veri olmayan yerde uydurma yoktur: kademe tablosu, ses değerleri, eğri ve SSS yalnız kayıt varsa çıkar; yoksa alan boş döner ve bölüm
  * (ve sekmesi) çizilmez (MD-5, MD-15, MD-30, MD-35, MD-40, MD-52 "koşullu"). Bilinen veri boşlukları: canlıda VRT-17160'ın tek kademe satırında
- * yalnız P-Q eğrisi var (debi, güç, ses ve Lp/Lw tabloları boş): kademe tablosu, kapaktaki ses aralığı ve Ses bölümü o modelde çıkmaz
- * (KATALOG kararı: `katalog_model_kademe` doldurulunca kendiliğinden çıkar).
+ * yalnız P-Q eğrisi var (debi, güç, ses ve Lp/Lw tabloları boş): kademe tablosu ve kapaktaki ses aralığı o modelde çıkmaz; bunlar
+ * `katalog_model_kademe` doldurulunca kendiliğinden çıkar (KATALOG kararı). Ses BÖLÜMÜ (Lp/Lw tabloları) bu kodda henüz YOKTUR:
+ * kademe verisi dolsa da çıkmaz, ayrı iş olarak yazılması gerekir.
  */
 
 export interface ModelYukleyicileri {

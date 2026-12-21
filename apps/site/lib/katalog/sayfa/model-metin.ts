@@ -5,7 +5,7 @@ import { KART_SUTUN_KODLARI } from './kart-ozellikleri'
 /**
  * Model sayfasının istemci uçlarına giden sözlük parçaları (TSR-150 MD). SUNUCU tarafıdır; `'use client'` dosyası bunu içe almaz
  * (INV-YENI-SITE-SOZLUK-3). Tam sözlük istemciye taşınmaz (kural 4): yalnız ilgili DS bileşenlerinin `M('...')` anahtarları. Anahtar sözlükten
- * kalkarsa bu dosya derlenmez (`satisfies SozlukAnahtari`). Eksik anahtar DS'de ⟦anahtar⟧ olarak görünür; `model-metin.test.ts` bunu kapatır.
+ * kalkarsa bu dosya derlenmez (`satisfies SozlukAnahtari`). Eksik anahtar DS'de ⟦anahtar⟧ olarak görünür; ayrı bir test dosyası yoktur, `model-govdesi.test.tsx` çizilen gövdede (masaüstü, telefon ve açık çap paneli) "⟦" bulunmadığını sınar.
  */
 
 /** Kapak (`ProductCover`, `PageCover`, `ImageViewer`, `PhotoDots`, `QuoteRequestButton`, `CompareButton`, `QuantityStepper`, seviye etiketi). */
@@ -34,6 +34,9 @@ const KAPAK_ANAHTARLARI = [
   't.adedi-artir',
   't.adedi-azalt',
   't.model-3',
+  /* Telefon alt çubuğu (`MobileBuyBar`) ve çap paneli (`Panel`). */
+  't.model-secin',
+  't.vazgec',
 ] as const satisfies readonly SozlukAnahtari[]
 
 /** Konum satırı ve bölüm sekmeleri (`SectionRail`). */
