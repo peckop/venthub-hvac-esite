@@ -31,3 +31,17 @@ export const TUR_ETIKETI = {
   // Marka sayfası kendi kapağını çizer (etiket önekli genel başlık kullanılmaz); anahtar bölüm adıdır, tür tablosunu tam tutar.
   marka: 'tx.markalarB',
 } as const satisfies Record<SayfaTuru, SozlukAnahtari>
+
+/**
+ * H1'in başında tür etiketi çizilir mi? Kategori (ürün grubu ve türü) başlığı prototipteki gibi yalnız addır (URN-219/220);
+ * diğer türler kendi diliminde (seri URN-221, model URN-226/227, uygulama alanı URN-252) etiketten çıkar. Tür tablosuyla aynı yerde
+ * durur: sayfa dosyasında sabit dize olmaz (kaynak bekçisi, INV-YENI-SITE-KATALOG-SAYFA-1).
+ */
+export const ETIKETLI_BASLIK = {
+  kategori: false,
+  aileSayfa: true,
+  aile: true,
+  urun: true,
+  uygulama: true,
+  marka: true,
+} as const satisfies Record<SayfaTuru, boolean>
