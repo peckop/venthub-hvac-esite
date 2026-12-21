@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { CerezBandi, SiteShell } from '@/components/kabuk'
 import { vitrinAyariParametreden } from '@/components/kabuk/dilden-metin'
+import { dilMi, VARSAYILAN_DIL } from '@/lib/dil'
+import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 
 /**
  * Vitrin rota grubu: SiteShell altında (plan §2.4). Kabuğun içi Dalga 0 parça F'dir; bu dosya yalnız bağlar.
@@ -14,9 +16,13 @@ export default async function VitrinDuzeni({
   params: Promise<{ lang: string }>
 }) {
   const { metin, bant, cerez } = await vitrinAyariParametreden(params)
+  /* Dil yukarıda doğrulandı (geçersizse 404); buradaki daraltma yalnız tip içindir. */
+  const { lang } = await params
   return (
-    <SiteShell metin={metin} bant={bant} ekler={<CerezBandi {...cerez} />}>
-      {children}
-    </SiteShell>
+    <TeklifKabugu dil={dilMi(lang) ? lang : VARSAYILAN_DIL}>
+      <SiteShell metin={metin} bant={bant} ekler={<CerezBandi {...cerez} />}>
+        {children}
+      </SiteShell>
+    </TeklifKabugu>
   )
 }

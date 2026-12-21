@@ -1,0 +1,404 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { ARAMA_SAYFA_BOYUTU, aramaSayfasi, aramaSorgusu, aramaYap, type AramaYukleyicileri } from './arama'
+
+/**
+ * URN-203 D1: arama sonuç verisi. Sahte olan yalnız yükleyiciler (DB); eşleme (`aramaNorm`/`aramaBul`), rota tablosu ve sıralama
+ * GERÇEKTİR. Beklenen adresler düz yazıdır (tohum `adres.json`), bağımsız kaynak.
+ */
+
+function kategori(o: Partial<KategoriDugumu>): KategoriDugumu {
+  return {
+    id: 'k', ust_id: null, kademe: 1, kod: 'kod', baslik: false, slug_tr: null, slug_en: null, ad_tr: 'Ad', ad_en: 'Name',
+    kisa_ad_tr: null, kisa_ad_en: null, ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [],
+    sira: 0, cocuklar: [], ...o,
+  } as KategoriDugumu
+}
+
+function aile(o: Partial<KatalogAile>): KatalogAile {
+  return {
+    id: 'a', marka_id: null, kategori_id: 'k', ust_aile_id: null, kod: 'kod', seri_kodu: null, ad_tr: 'Seri', ad_en: 'Series',
+    kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null,
+    sira: 0, ...o,
+  } as KatalogAile
+}
+
+function model(o: Partial<KatalogModelOzet>): KatalogModelOzet {
+  return {
+    id: 'm', aile_id: 'a', sku: 'SKU-1', model_kodu: null, ad_tr: 'Model', ad_en: 'Model EN', kisa_aciklama_tr: null, kisa_aciklama_en: null,
+    slug_tr: '', slug_en: '', teknik: {}, teklif_modu: true, ...o,
+  } as KatalogModelOzet
+}
+
+const AGAC: KategoriDugumu[] = [
+  kategori({
+    id: 'k-konut', kod: 'konut', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products',
+    slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products',
+    cocuklar: [kategori({ id: 'k-banyo', ust_id: 'k-konut', kademe: 2, kod: 'banyo', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans' })],
+  }),
+  kategori({ id: 'k-kanal', kod: 'kanal', ad_tr: 'Kanal Fanları', ad_en: 'Duct Fans', gorsel_yol: 'https://medya.venthub.com.tr/kanal.webp' }),
+]
+
+const LINEO = aile({
+  id: 'a-lineo', kategori_id: 'k-kanal', kod: 'lineo-quiet', ad_tr: 'Lineo Quiet Sessiz Kanal Fanları', ad_en: 'Lineo Quiet Inline Duct Fans',
+  kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: 'Lineo Quiet', slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-inline-duct-fans',
+  kapak_gorsel_yol: 'https://medya.venthub.com.tr/lineo.webp',
+})
+const PUNTO = aile({ id: 'a-punto', kategori_id: 'k-banyo', kod: 'punto', ad_tr: 'Punto Banyo Fanı', ad_en: 'Punto Bathroom Fan' })
+const ISIK = aile({ id: 'a-isik', kategori_id: 'k-banyo', kod: 'isik', ad_tr: 'Işık Panel Fanı', ad_en: 'Light Panel Fan' })
+const SADECE_TR = aile({ id: 'a-tr', kategori_id: 'k-banyo', kod: 'sadece-tr', ad_tr: 'Yalnız Türkçe Seri', ad_en: '' })
+const BOS_SERI = aile({ id: 'a-bos', kategori_id: 'k-banyo', kod: 'bos', ad_tr: 'Modelsiz Seri', ad_en: 'Seriesless' })
+
+const MODEL_ADRESI = { tr: '/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160', en: '/en/products/vortice-lineo-100-quiet-inline-duct-fan-147pa-260m3h-p-vrt-17160' }
+
+const LINEO_ILK = model({
+  id: 'm-17160', aile_id: 'a-lineo', sku: 'VRT-17160', ad_tr: 'Lineo 100 Quiet Kanal Tipi Fan 147Pa 260 m³/h', ad_en: 'Lineo 100 Quiet Inline Duct Fan 147Pa 260 m³/h',
+  slug_tr: 'vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h', slug_en: 'vortice-lineo-100-quiet-inline-duct-fan-147pa-260m3h',
+})
+
+/** 29 model daha: toplam 30 (24 + 6, iki sayfa). */
+const LINEO_DIGER: KatalogModelOzet[] = Array.from({ length: 29 }, (_, i) =>
+  model({ id: `m-lq-${i}`, aile_id: 'a-lineo', sku: `LQ-${String(i + 1).padStart(3, '0')}`, ad_tr: `Lineo Quiet Model ${i + 1}`, ad_en: `Lineo Quiet Model ${i + 1}` }),
+)
+
+const MODELLER: Record<string, KatalogModelOzet[]> = {
+  'a-lineo': [LINEO_ILK, ...LINEO_DIGER],
+  'a-punto': [model({ id: 'm-p1', aile_id: 'a-punto', sku: 'PNT-1', ad_tr: 'Punto Flo', ad_en: 'Punto Flo EN' })],
+  'a-isik': [model({ id: 'm-i1', aile_id: 'a-isik', sku: 'ISK-1', ad_tr: 'Işık 100', ad_en: 'Light 100' })],
+  'a-tr': [model({ id: 'm-t1', aile_id: 'a-tr', sku: 'TR-1', ad_tr: 'Yalnız Türkçe Model', ad_en: '' })],
+  'a-bos': [],
+}
+
+function yukleyiciler(o: Partial<AramaYukleyicileri> = {}) {
+  return {
+    kategoriAgaci: vi.fn(async () => AGAC),
+    yayindakiSeriler: vi.fn(async () => [LINEO, PUNTO, ISIK, SADECE_TR, BOS_SERI]),
+    aileModelleri: vi.fn(async (aileId: string) => MODELLER[aileId] ?? []),
+    ...o,
+  } satisfies AramaYukleyicileri
+}
+
+describe('aramaSorgusu / aramaSayfasi (girdi temizliği)', () => {
+  it('kırpar, boşlukları tekleştirir, denetim karakterlerini atar, ilk değeri alır', () => {
+    expect(aramaSorgusu('  kanal \t  fanı \n')).toBe('kanal fanı')
+    expect(aramaSorgusu(['ilk', 'ikinci'])).toBe('ilk')
+    expect(aramaSorgusu(undefined)).toBe('')
+    expect(aramaSorgusu('a\u0000b')).toBe('a b')
+  })
+
+  it('64 karakterde keser (kod noktası sayar, yarım vekil çift bırakmaz)', () => {
+    expect(aramaSorgusu('a'.repeat(100))).toHaveLength(64)
+    const kesik = aramaSorgusu('😀'.repeat(70))
+    expect(Array.from(kesik)).toHaveLength(64)
+  })
+
+  it('sayfa: yalnız pozitif tam sayı; bozuk değer 1', () => {
+    expect(aramaSayfasi('3')).toBe(3)
+    expect(aramaSayfasi(['2', '5'])).toBe(2)
+    for (const kotu of ['0', '-1', '1.5', 'abc', '', '1e3', '99999999999', undefined]) expect(aramaSayfasi(kotu)).toBe(1)
+  })
+})
+
+describe('kısa sorgu', () => {
+  it.each(['', ' ', 'a', '  a  ', '!', '-'])('"%s" → kısa durumu, yükleyici çağrılmaz', async (q) => {
+    const y = yukleyiciler()
+    const sonuc = await aramaYap({ q, sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.durum).toBe('kisa')
+    expect(sonuc.toplam).toBe(0)
+    expect(sonuc.seriler).toEqual([])
+    expect(sonuc.modeller).toEqual([])
+    expect(y.kategoriAgaci).not.toHaveBeenCalled()
+    expect(y.yayindakiSeriler).not.toHaveBeenCalled()
+    expect(y.aileModelleri).not.toHaveBeenCalled()
+  })
+
+  it('iki harf yeter', async () => {
+    const sonuc = await aramaYap({ q: 'pu', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.durum).toBe('sonuc')
+    expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Punto Banyo Fanı'])
+  })
+})
+
+describe('Türkçe harf farkı', () => {
+  it.each(['isik', 'ISIK', 'ışık', 'IŞIK', 'Işık', 'İŞİK'])('"%s" Işık serisini ve modelini bulur', async (q) => {
+    const sonuc = await aramaYap({ q, sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.durum).toBe('sonuc')
+    expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Işık Panel Fanı'])
+    expect(sonuc.modeller.map((m) => m.sku)).toEqual(['ISK-1'])
+  })
+
+  it('ş/s farkı: "yalniz turkce" Türkçe seriyi bulur', async () => {
+    const sonuc = await aramaYap({ q: 'yalniz turkce', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Yalnız Türkçe Seri'])
+  })
+
+  it('EN: adı İngilizce boş seri ve model listeye girmez (başka dilden ödünç alınmaz)', async () => {
+    const sonuc = await aramaYap({ q: 'turkce', sayfa: 1, dil: 'en' }, yukleyiciler())
+    expect(sonuc.seriler).toEqual([])
+    expect(sonuc.modeller).toEqual([])
+    const tr = await aramaYap({ q: 'turkce', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(tr.modeller.map((m) => m.sku)).toEqual(['TR-1'])
+  })
+
+  it('EN sorgusu EN adına bakar, TR adına bakmaz', async () => {
+    const en = await aramaYap({ q: 'inline duct', sayfa: 1, dil: 'en' }, yukleyiciler())
+    expect(en.seriler.map((s) => s.ad)).toEqual(['Lineo Quiet Inline Duct Fans'])
+    const trdeEn = await aramaYap({ q: 'inline duct', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(trdeEn.seriler).toEqual([])
+  })
+})
+
+describe('eşleme ve sıralama', () => {
+  it('model kodu: "VRT-17160" ve "vrt 17160" aynı modeli bulur; bağlantı rota tablosundan', async () => {
+    for (const q of ['VRT-17160', 'vrt 17160', 'vrt17160']) {
+      const sonuc = await aramaYap({ q, sayfa: 1, dil: 'tr' }, yukleyiciler())
+      expect(sonuc.modeller[0]).toMatchObject({ sku: 'VRT-17160', href: MODEL_ADRESI.tr, seriAd: 'Lineo Quiet Sessiz Kanal Fanları' })
+    }
+  })
+
+  it('EN model bağlantısı EN adresi', async () => {
+    const sonuc = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'en' }, yukleyiciler())
+    expect(sonuc.modeller[0]?.href).toBe(MODEL_ADRESI.en)
+  })
+
+  it('yazım hatası (≥4 harf, bir harf): "lineoo" Lineo serisini bulur', async () => {
+    const sonuc = await aramaYap({ q: 'lineoo', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.seriler.map((s) => s.slug)).toEqual(['vortice-lineo-quiet-sessiz-kanal-fanlari'])
+  })
+
+  it('kısa kelimede (<4 harf) yazım hatası tolere edilmez', async () => {
+    const sonuc = await aramaYap({ q: 'pux', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.durum).toBe('sonucsuz')
+  })
+
+  it('tam eşleşme önce, sonra baştan eşleşme, sonra içinde geçen', async () => {
+    const y = yukleyiciler({
+      yayindakiSeriler: vi.fn(async () => [
+        aile({ id: 'a1', kategori_id: 'k-kanal', kod: 'x1', ad_tr: 'Süper Punto Plus', ad_en: 'a' }),
+        aile({ id: 'a2', kategori_id: 'k-kanal', kod: 'x2', ad_tr: 'Punto Plus Uzun Ad', ad_en: 'b' }),
+        aile({ id: 'a3', kategori_id: 'k-kanal', kod: 'x3', ad_tr: 'Punto', ad_en: 'c' }),
+      ]),
+      aileModelleri: vi.fn(async (id: string) => [model({ id: `m-${id}`, aile_id: id, sku: `S-${id}`, ad_tr: 'm', ad_en: 'm' })]),
+    })
+    const sonuc = await aramaYap({ q: 'punto', sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.seriler.map((s) => s.ad)).toEqual(['Punto', 'Punto Plus Uzun Ad', 'Süper Punto Plus'])
+  })
+
+  it('modeli olmayan seri sonuca girmez', async () => {
+    const sonuc = await aramaYap({ q: 'modelsiz', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.seriler).toEqual([])
+  })
+
+  it('seri kartı bağlantısı rota tablosundan, kapak fotoğrafı satırdan', async () => {
+    const sonuc = await aramaYap({ q: 'lineo quiet', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.seriler[0]).toMatchObject({
+      slug: 'vortice-lineo-quiet-sessiz-kanal-fanlari',
+      href: '/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari',
+      foto: 'https://medya.venthub.com.tr/lineo.webp',
+      modelSayisi: 30,
+    })
+  })
+})
+
+describe('doğrudan git', () => {
+  it('kategori adı baştan eşleşirse doğrudan git; seriler ve modeller o kategoridendir', async () => {
+    const sonuc = await aramaYap({ q: 'kanal fan', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.dogrudan).toEqual({ ad: 'Kanal Fanları', seriSayisi: 1, modelSayisi: 30, foto: 'https://medya.venthub.com.tr/kanal.webp' })
+    expect(sonuc.seriler.map((s) => s.slug)).toEqual(['vortice-lineo-quiet-sessiz-kanal-fanlari'])
+    expect(sonuc.modelToplam).toBe(30)
+    expect(sonuc.toplam).toBe(1 + 1 + 30)
+  })
+
+  it('alt kategorilerin serileri üst kategorinin doğrudan git sayısına girer; bağlantı rota tablosundan', async () => {
+    const sonuc = await aramaYap({ q: 'konut havalandirma', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.dogrudan).toMatchObject({ ad: 'Konut Havalandırma Ürünleri', href: '/tr/urunler/konut-havalandirma-urunleri', seriSayisi: 3, modelSayisi: 3 })
+  })
+
+  it('kategori yalnız içinde geçiyorsa (puan 2+) doğrudan git olmaz', async () => {
+    const sonuc = await aramaYap({ q: 'fanlari', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.dogrudan).toBeNull()
+  })
+
+  it('doğrudan gitte öteki eşleşen modeller de eklenir, tekrar yok', async () => {
+    const sonuc = await aramaYap({ q: 'kanal fan', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    const skular = sonuc.modeller.map((m) => m.sku)
+    expect(new Set(skular).size).toBe(skular.length)
+  })
+
+  it('kategorinin modeli yoksa doğrudan git çıkmaz', async () => {
+    const y = yukleyiciler({ aileModelleri: vi.fn(async () => []) })
+    const sonuc = await aramaYap({ q: 'kanal fan', sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.dogrudan).toBeNull()
+  })
+})
+
+describe('sayfalama (24 model)', () => {
+  it('30 model: sayfa 1 = 24, sayfa 2 = 6; toplam ve sayfa sayısı', async () => {
+    expect(ARAMA_SAYFA_BOYUTU).toBe(24)
+    const bir = await aramaYap({ q: 'lineo', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(bir.modelToplam).toBe(30)
+    expect(bir.sayfaSayisi).toBe(2)
+    expect(bir.sayfa).toBe(1)
+    expect(bir.modeller).toHaveLength(24)
+    const iki = await aramaYap({ q: 'lineo', sayfa: 2, dil: 'tr' }, yukleyiciler())
+    expect(iki.sayfa).toBe(2)
+    expect(iki.modeller).toHaveLength(6)
+    const hepsi = [...bir.modeller, ...iki.modeller].map((m) => m.sku)
+    expect(new Set(hepsi).size).toBe(30)
+  })
+
+  it('aralık dışı sayfa son sayfaya, sıfır ve negatif ilk sayfaya iner', async () => {
+    const uzak = await aramaYap({ q: 'lineo', sayfa: 99, dil: 'tr' }, yukleyiciler())
+    expect(uzak.sayfa).toBe(2)
+    expect(uzak.modeller).toHaveLength(6)
+    const eksi = await aramaYap({ q: 'lineo', sayfa: -3, dil: 'tr' }, yukleyiciler())
+    expect(eksi.sayfa).toBe(1)
+  })
+
+  it('model yokken sayfa sayısı 1', async () => {
+    const sonuc = await aramaYap({ q: 'punto', sayfa: 5, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.sayfaSayisi).toBe(1)
+    expect(sonuc.sayfa).toBe(1)
+  })
+})
+
+describe('sonuçsuz, "bunu mu demek istediniz" ve gevşetme', () => {
+  it('hiçbir şey bulunmazsa sonuçsuz; öneri ve gevşetme boş', async () => {
+    const sonuc = await aramaYap({ q: 'xqzvwk', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc).toMatchObject({ durum: 'sonucsuz', toplam: 0, dogrudan: null, seriler: [], modeller: [], sayfalar: [], gevsek: null, bunuMu: null })
+    expect(sonuc.q).toBe('xqzvwk')
+  })
+
+  it('katalog boşsa (veri yok) sonuçsuz, hata değil', async () => {
+    const y = yukleyiciler({ kategoriAgaci: vi.fn(async () => []), yayindakiSeriler: vi.fn(async () => []) })
+    const sonuc = await aramaYap({ q: 'lineo', sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.durum).toBe('sonucsuz')
+    expect(y.aileModelleri).not.toHaveBeenCalled()
+  })
+
+  it('iki harf yazım hatası (≥7 harf): sonuç yokken katalog sözcüğüne düzeltme önerir, sonuç yine boştur', async () => {
+    const sonuc = await aramaYap({ q: 'sessizz', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    // "sessizz" bir harf fazla: aramaBul zaten bulur (≥4 harf, 1 hata); bu yüzden sonuç var, öneri yok.
+    expect(sonuc.durum).toBe('sonuc')
+    expect(sonuc.bunuMu).toBeNull()
+    const iki = await aramaYap({ q: 'fanalri', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(iki.durum).toBe('sonucsuz')
+    expect(iki.bunuMu).toEqual({ ad: 'Lineo Quiet Sessiz Kanal Fanları', q: 'fanlari' })
+  })
+
+  it('rakamlı ve korunan sözcükler düzeltilmez', async () => {
+    const sonuc = await aramaYap({ q: 'avens', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.bunuMu).toBeNull()
+  })
+
+  it('gevşetme: sayı içeren sözcük önce atılır, gevşek çift (özgün, kullanılan) döner', async () => {
+    const sonuc = await aramaYap({ q: 'lineo quiet 99999', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.durum).toBe('sonuc')
+    expect(sonuc.gevsek).toEqual({ q: 'lineo quiet 99999', q2: 'lineo quiet' })
+    expect(sonuc.seriler.map((s) => s.slug)).toEqual(['vortice-lineo-quiet-sessiz-kanal-fanlari'])
+  })
+
+  it('gevşetme: yalnız sayı kalacaksa gevşetilmez', async () => {
+    const sonuc = await aramaYap({ q: 'xqzvwk 99999', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.durum).toBe('sonucsuz')
+    expect(sonuc.gevsek).toBeNull()
+  })
+
+  it('tek sözcük gevşetilmez', async () => {
+    const sonuc = await aramaYap({ q: 'xqzvwk', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toBeNull()
+  })
+
+  it('doğrudan bulunan sorguda gevşek/öneri yok', async () => {
+    const sonuc = await aramaYap({ q: 'kanal fan', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toBeNull()
+    expect(sonuc.bunuMu).toBeNull()
+  })
+})
+
+describe('sayfalar grubu', () => {
+  it('"teklif" teklif sayfasını verir; adres rota tablosundan, iki dilde', async () => {
+    const tr = await aramaYap({ q: 'teklif', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(tr.sayfalar).toEqual([{ anahtar: 't.teklif-iste', href: '/tr/teklif-iste' }])
+    expect(tr.durum).toBe('sonuc')
+    expect(tr.toplam).toBe(1)
+    const en = await aramaYap({ q: 'quote', sayfa: 1, dil: 'en' }, yukleyiciler())
+    expect(en.sayfalar).toEqual([{ anahtar: 't.teklif-iste', href: '/en/request-quote' }])
+  })
+
+  it('TR sözcüğü EN sayfasında sayfa vermez', async () => {
+    const en = await aramaYap({ q: 'teklif', sayfa: 1, dil: 'en' }, yukleyiciler())
+    expect(en.sayfalar).toEqual([])
+  })
+
+  it('sayfa sözcüğü yalnız tam, "sözcük + boşluk" ya da ≥3 harflik baş eşleşmesidir', async () => {
+    const iletisim = await aramaYap({ q: 'ilet', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(iletisim.sayfalar.map((s) => s.anahtar)).toEqual(['t.iletisim'])
+    const kisa = await aramaYap({ q: 'il', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(kisa.sayfalar).toEqual([])
+  })
+})
+
+describe('hata yolları ve değişmezlik', () => {
+  it('yükleyici hatası yutulmaz', async () => {
+    const y = yukleyiciler({ yayindakiSeriler: vi.fn(async () => { throw new Error('ağ yok') }) })
+    await expect(aramaYap({ q: 'lineo', sayfa: 1, dil: 'tr' }, y)).rejects.toThrow('ağ yok')
+  })
+
+  it('model okuması düşerse tüm arama düşer (yarım sonuç dönmez)', async () => {
+    const y = yukleyiciler({ aileModelleri: vi.fn(async (id: string) => { if (id === 'a-punto') throw new Error('model okunamadı'); return MODELLER[id] ?? [] }) })
+    await expect(aramaYap({ q: 'lineo', sayfa: 1, dil: 'tr' }, y)).rejects.toThrow('model okunamadı')
+  })
+
+  it('yükleyiciden gelen satırlar değişmez', async () => {
+    const once = JSON.stringify([AGAC, LINEO, MODELLER])
+    await aramaYap({ q: 'kanal fan', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    await aramaYap({ q: 'lineo quiet 99999', sayfa: 2, dil: 'en' }, yukleyiciler())
+    expect(JSON.stringify([AGAC, LINEO, MODELLER])).toBe(once)
+  })
+
+  it('her model okuması seri başına bir kez yapılır', async () => {
+    const y = yukleyiciler()
+    await aramaYap({ q: 'lineo quiet 99999', sayfa: 1, dil: 'tr' }, y)
+    expect(y.aileModelleri).toHaveBeenCalledTimes(5)
+    expect(y.kategoriAgaci).toHaveBeenCalledTimes(1)
+    expect(y.yayindakiSeriler).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('gevşetme maliyet tavanı (URN-203 D3 güvenlik bulgusu 1)', () => {
+  it('çok sözcüklü sorguda gevşetme denenmez (tek istekte onlarca tam tarama açılmaz)', async () => {
+    const uzun = `lineo quiet ${Array.from({ length: 12 }, () => '1').join(' ')}`
+    const sonuc = await aramaYap({ q: uzun, sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toBeNull()
+  })
+
+  it('tavan altındaki sorguda gevşetme eskisi gibi çalışır', async () => {
+    const sonuc = await aramaYap({ q: 'lineo quiet 99999', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toEqual({ q: 'lineo quiet 99999', q2: 'lineo quiet' })
+  })
+})
+
+describe('doğrulayıcı bulguları: ek kilit testleri (URN-203 #3111 hükmü)', () => {
+  it('yazım hatası: "lineo qiet" → Lineo Quiet serisi (1 harf tolerans)', async () => {
+    const sonuc = await aramaYap({ q: 'lineo qiet', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.durum).toBe('sonuc')
+    expect(sonuc.seriler.map((s) => s.slug)).toContain('vortice-lineo-quiet-sessiz-kanal-fanlari')
+  })
+
+  it('gevşetme: kalanda rakamsız ≥3 harfli sözcük yoksa gevşetilmez ("xqzvwk 17160")', async () => {
+    const sonuc = await aramaYap({ q: 'xqzvwk 17160', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toBeNull()
+  })
+
+  it('gevşetme: sayı içeren sözcük sıradan bağımsız önce atılır ("lineo 99999 quiet")', async () => {
+    const sonuc = await aramaYap({ q: 'lineo 99999 quiet', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toEqual({ q: 'lineo 99999 quiet', q2: 'lineo quiet' })
+  })
+
+  it('düzeltme önerisi yok: katalogda yakın sözcük olmayan sorguda bunuMu null ("pux" 3 harf, "zzzzzzzz" uzak)', async () => {
+    for (const q of ['pux', 'zzzzzzzz']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, yukleyiciler())).bunuMu).toBeNull()
+  })
+})
