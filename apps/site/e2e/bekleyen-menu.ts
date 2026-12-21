@@ -26,9 +26,6 @@ import { createRequire } from 'node:module'
  * Biçim kart-durum.cjs'in ayrıştırdığı biçimdir; satırı bölme, hesaplanan anahtar kullanma.
  */
 export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {
-  // Markalar liste sayfası
-  '/tr/markalar': 'URN-202',
-  '/en/brands': 'URN-202',
   // Bilgi Merkezi
   '/tr/bilgi-merkezi': 'URN-204',
   '/en/knowledge-hub': 'URN-204',
