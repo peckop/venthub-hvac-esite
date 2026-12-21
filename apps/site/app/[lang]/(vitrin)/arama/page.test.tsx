@@ -271,6 +271,11 @@ describe('üst veri', () => {
     expect((await uretim('tr')).title).toBe('Ne arıyorsunuz?')
   })
 
+  it('kısa sorguda başlık gövde H1\'iyle tutarlı: "Ne arıyorsunuz?" (doğrulayıcı bulgusu)', async () => {
+    for (const q of ['a', ' a ', '!', '-', '? ?']) expect((await uretim('tr', { q })).title).toBe('Ne arıyorsunuz?')
+    expect((await uretim('tr', { q: 'pu' })).title).toBe('“pu” için sonuçlar')
+  })
+
   it('geçersiz dilde boş üst veri', async () => {
     expect(await uretim('de', { q: 'x' })).toEqual({})
   })
