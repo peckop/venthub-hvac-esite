@@ -19,6 +19,10 @@ export interface ProductCardUrun {
   sku: string;
   /** Ürün adı. */
   ad: string;
+  /** Listeye ve kıyasa iki dilde ad saklamak için; yoksa `ad` iki dile de yazılır. */
+  adlar?: { tr: string | null; en: string | null };
+  /** Ürün sayfası adresi iki dilde; yoksa `href` yalnız kartın diline yazılır. */
+  adresler?: { tr: string | null; en: string | null };
   /** Seri adı: "Lineo Quiet". */
   seri?: string;
   marka?: string;
@@ -64,7 +68,7 @@ export function ProductCard({ urun, kip = 'teklif', ayrinti = false, listede, ka
   const ON = React.useContext(OnizlemeBaglam), LB = React.useContext(ListeBaglam), [adetAc, setAdetAc] = React.useState(false), adT = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined), yutR = React.useRef(0);
   const adetGoster = () => { setAdetAc(true); clearTimeout(adT.current); adT.current = setTimeout(() => { setAdetAc(false); yutR.current = Date.now() + 450; }, 2200); }; /* 11-24 OPS tur4 13: hap kendiliğinden kapandıktan sonraki 450 ms'deki tık ürüne götürmez (hapın yerine basılmıştı) */ /* + → adet (2 sn) → ✓ n */
   const KB = React.useContext(KiyasBaglam); /* kıyas kabuktan (Ada 4 · Recep 10-27: ana sayfada Kıyasla bir şey yapmıyordu) */
-  const onKarsilastir = onKarsilastirP || (KB && urun ? () => KB.cevir(urun.sku) : undefined), karsilastirmada = karsilastirmadaP ?? (KB && urun ? KB.skular.includes(urun.sku) : undefined);
+  const onKarsilastir = onKarsilastirP || (KB && urun ? () => KB.cevir(urun.sku, { adlar: urun.adlar ?? { tr: urun.ad, en: urun.ad }, foto: urun.gorseller?.[0] }) : undefined), karsilastirmada = karsilastirmadaP ?? (KB && urun ? KB.skular.includes(urun.sku) : undefined);
   const [hv, setHv] = React.useState(false);
   const [icL, setIcL] = React.useState(false);
   const [icK, setIcK] = React.useState(false);
@@ -73,6 +77,9 @@ export function ProductCard({ urun, kip = 'teklif', ayrinti = false, listede, ka
   const fiyatVar = typeof urun.fiyat === 'number' && urun.fiyat > 0, showPrice = kip === 'satis' && fiyatVar;
   const L = listede ?? (LB && LB.adet ? LB.adet(urun.sku) > 0 : icL) /* 11-21 OPS ek7 5: durum listenin kendisinden (kip değişince kart yeniden kurulsa da "ekle" görünmez, adet ikiye çıkmaz) */, K = karsilastirmada ?? icK;
   const dur = (e?: { stopPropagation?: () => void }) => e && e.stopPropagation && e.stopPropagation();
+  /* Sayfa onEkle vermediyse kabuğun listesine eklenir. */
+  const eklenebilir = !!(onEkle || LB?.ekle);
+  const ekle = () => { if (onEkle) { onEkle(urun.sku, showPrice ? 'sepet' : 'teklif'); return; } const h = guvenliAdres(href) || null; LB?.ekle?.({ sku: urun.sku, adlar: urun.adlar ?? { tr: urun.ad, en: urun.ad }, adresler: urun.adresler ?? (h ? (yerel.startsWith('en') ? { tr: null, en: h } : { tr: h, en: null }) : undefined), foto: urun.gorseller?.[0] }); };
   const ac = () => Date.now() < yutR.current ? undefined : onAc && onAc(urun.sku);
   /* TSR-144: bağlantı modunda kart tıklanabilir div değildir; ad bağlantısının örtüsü kartı kaplar, diğer denetimler örtünün üstünde (ustte) durur — hiçbiri bağlantının içine gömülmez. */
   const adres = guvenliAdres(href), ustte: React.CSSProperties | undefined = adres ? { position: 'relative', zIndex: 2 } : undefined;
@@ -95,8 +102,8 @@ export function ProductCard({ urun, kip = 'teklif', ayrinti = false, listede, ka
         <div style={{ marginTop: 'auto', paddingTop: 'var(--bosluk-8)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--bosluk-8)', minWidth: 0 }}>{/* 11-23 OPS tur2 13: fiyat kesilmez; sığmazsa adet hapı alt satıra iner */}
           {showPrice ? <span style={{ flex: '1 0 auto', minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}><span style={{ fontSize: 'var(--size-h3)', fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{formatPrice(urun.fiyat!, yerel)}</span><span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))', whiteSpace: 'nowrap' }}>{kdvEtiket(M)}</span></span> : kip === 'satis' && urun.teklifNot ? <span data-ds-teklif-not="" style={{ flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere', fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{urun.teklifNot}</span> : null /* TSR-128 (Tur 50): satış kipinde fiyatsız kartın gerekçesi, ör. 'Stokta yok, teklif isteyin' */ /* 11-21 OPS ek7 1: KDV durumu tutarın altında (tek yer: kdvEtiket) */}
           <span style={{ marginLeft: 'auto', display: 'flex', gap: 'var(--bosluk-6)', ...ustte }}>
-            {LB && (adetAc || LB.adet(urun.sku) > 0) ? <AdetHap urun={urun} kip={kip} M={M} LB={LB} acik={adetAc} onGoster={adetGoster} onKapat={() => { if (listede === undefined) setIcL(false); setAdetAc(false); clearTimeout(adT.current); if (TB) TB.goster({ metin: M(showPrice ? 'ds.tost-sepetten-cikarildi' : 'ds.tost-cikarildi', { ad: urun.ad }), foto: (urun.gorseller || [])[0], geri: onEkle ? () => onEkle(urun.sku, showPrice ? 'sepet' : 'teklif') : undefined }) /* 11-24 OPS tur4 4: karttan çıkarınca da bildirim (ModelRow ile aynı) */; }} dur={dur} /> /* 11-23 OPS dış göz 6: masaüstü de telefon gibi; parça ortak (AdetHap) */
-             : !(onEkle || LB) ? null /* TSR-144: eklenecek yer yoksa düğme çizilmez (ölü düğme) */ : <QuoteRequestButton kip={kip} fiyatVar={fiyatVar} listede={L} urunAd={urun.ad} metin={metin} onClick={(e) => { dur(e); if (L && LB && LB.onSil) { LB.onSil(urun.sku); if (listede === undefined) setIcL(false); return; } /* 11-20 OPS ek3 14a: dolu (listede) simgeye basış listeden çıkarır; adet ürün sayfasında ve teklif çekmecesinde değişir */ if (listede === undefined) setIcL(true); onEkle?.(urun.sku, showPrice ? 'sepet' : 'teklif'); if (YO && LB) adetGoster(); if (TB) TB.goster({ metin: M(showPrice ? 'ds.tost-sepete-eklendi' : 'ds.tost-eklendi', { ad: urun.ad }) /* 11-24 OPS tur4 4: satışta 'sepete eklendi' */, foto: (urun.gorseller || [])[0], geri: LB && LB.onSil ? () => LB.onSil?.(urun.sku) : undefined }); }} />}
+            {LB && (adetAc || LB.adet(urun.sku) > 0) ? <AdetHap urun={urun} kip={kip} M={M} LB={LB} acik={adetAc} onGoster={adetGoster} onKapat={() => { if (listede === undefined) setIcL(false); setAdetAc(false); clearTimeout(adT.current); if (TB) TB.goster({ metin: M(showPrice ? 'ds.tost-sepetten-cikarildi' : 'ds.tost-cikarildi', { ad: urun.ad }), foto: (urun.gorseller || [])[0], geri: eklenebilir ? ekle : undefined }) /* 11-24 OPS tur4 4: karttan çıkarınca da bildirim (ModelRow ile aynı) */; }} dur={dur} /> /* 11-23 OPS dış göz 6: masaüstü de telefon gibi; parça ortak (AdetHap) */
+             : !eklenebilir ? null /* TSR-144: eklenecek yer yoksa düğme çizilmez (ölü düğme) */ : <QuoteRequestButton kip={kip} fiyatVar={fiyatVar} listede={L} urunAd={urun.ad} metin={metin} onClick={(e) => { dur(e); if (L && LB && LB.onSil) { LB.onSil(urun.sku); if (listede === undefined) setIcL(false); return; } /* 11-20 OPS ek3 14a: dolu (listede) simgeye basış listeden çıkarır; adet ürün sayfasında ve teklif çekmecesinde değişir */ if (listede === undefined) setIcL(true); ekle(); if (YO && LB) adetGoster(); if (TB) TB.goster({ metin: M(showPrice ? 'ds.tost-sepete-eklendi' : 'ds.tost-eklendi', { ad: urun.ad }) /* 11-24 OPS tur4 4: satışta 'sepete eklendi' */, foto: (urun.gorseller || [])[0], geri: LB && LB.onSil ? () => LB.onSil?.(urun.sku) : undefined }); }} />}
             {YO || !onKarsilastir ? null : <CompareButton secili={K} metin={metin} onClick={(e) => { dur(e); if (karsilastirmada === undefined) setIcK((v) => !v); onKarsilastir?.(urun.sku); }} />}
           </span>
         </div>
