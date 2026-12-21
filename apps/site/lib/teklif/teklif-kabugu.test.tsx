@@ -3,6 +3,7 @@ import { useContext } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ListeBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { KabukKiyasBaglam } from '@/components/kabuk/kiyas-saglayici'
 import { KabukListeBaglam } from '@/components/kabuk/liste-saglayici'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 
@@ -56,6 +57,45 @@ describe('TeklifKabugu', () => {
     kurulu.unmount()
     window.localStorage.setItem('vh-liste', '[]')
     expect(() => window.dispatchEvent(new StorageEvent('storage', { key: 'vh-liste' }))).not.toThrow()
+  })
+
+  it('karşılaştırma: karttan seçilen model tepsiye düşer, dile göre adlanır, yenilemede kalır, temizlenir; "Kıyasla" bağı yoktur', () => {
+    function Kiyas() {
+      const kiyas = useContext(KabukKiyasBaglam)
+      return (
+        <>
+          <button type="button" onClick={() => kiyas?.cevir('VRT-1', { adlar: { tr: 'Kanal Fanı', en: 'Duct Fan' }, foto: '/f.webp' })}>
+            sec
+          </button>
+          <button type="button" onClick={() => kiyas?.temizle()}>
+            bosalt
+          </button>
+          <output aria-label="kiyas">{kiyas?.ogeler.map((o) => `${o.ad}|${o.foto ?? ''}`).join(',') ?? ''}</output>
+          <output aria-label="bag">{kiyas?.onKiyasla || kiyas?.panelAdres ? 'var' : 'yok'}</output>
+        </>
+      )
+    }
+    const goster = () => screen.getByLabelText('kiyas').textContent
+    const ilk = render(
+      <TeklifKabugu dil="tr">
+        <Kiyas />
+      </TeklifKabugu>,
+    )
+    act(() => screen.getByRole('button', { name: 'sec' }).click())
+    expect(goster()).toBe('Kanal Fanı|/f.webp')
+    expect(screen.getByLabelText('bag').textContent).toBe('yok')
+    ilk.unmount()
+    render(
+      <TeklifKabugu dil="en">
+        <Kiyas />
+      </TeklifKabugu>,
+    )
+    expect(goster()).toBe('Duct Fan|/f.webp')
+    act(() => screen.getByRole('button', { name: 'sec' }).click())
+    expect(goster()).toBe('')
+    act(() => screen.getByRole('button', { name: 'sec' }).click())
+    act(() => screen.getByRole('button', { name: 'bosalt' }).click())
+    expect(goster()).toBe('')
   })
 
   it('karttan eklenen ürün kabuğun listesine düşer ve yeniden kurulunca kalır', () => {

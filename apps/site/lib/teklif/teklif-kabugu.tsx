@@ -7,9 +7,11 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 
+import { KabukKiyasSaglayici, type KabukKiyasi } from '@/components/kabuk/kiyas-saglayici'
 import { KabukListesiSaglayici, type KabukListesi } from '@/components/kabuk/liste-saglayici'
 import type { Dil } from '@/lib/dil'
-import { kalemAdi, kalemAdresi, listeDeposu,type ListeKalemi } from '@/lib/teklif/liste-deposu'
+import { kiyasDeposu, type KiyasKalemi } from '@/lib/teklif/kiyas-deposu'
+import { kalemAdi, kalemAdresi, listeDeposu, type ListeKalemi } from '@/lib/teklif/liste-deposu'
 
 const sayfayaGit = (adres: string) => window.location.assign(adres)
 
@@ -24,14 +26,22 @@ export function TeklifKabugu({
   gitAction?: (adres: string) => void
 }) {
   const [depo] = useState(() => listeDeposu())
+  const [kiyasDepo] = useState(() => kiyasDeposu())
   /* Sunucu ve ilk istemci çizimi boş listedir; depo ancak tarayıcıda, bağlandıktan sonra okunur (hidrasyon). */
   const [kalemler, setKalemler] = useState<ListeKalemi[]>([])
+  const [kiyasKalemleri, setKiyasKalemleri] = useState<KiyasKalemi[]>([])
 
   useEffect(() => {
     const oku = () => setKalemler(depo.al())
     oku()
     return depo.abone(oku)
   }, [depo])
+
+  useEffect(() => {
+    const oku = () => setKiyasKalemleri(kiyasDepo.al())
+    oku()
+    return kiyasDepo.abone(oku)
+  }, [kiyasDepo])
 
   const liste: KabukListesi = {
     urunler: kalemler.map((kalem) => ({
@@ -55,5 +65,20 @@ export function TeklifKabugu({
     iller: [],
   }
 
-  return <KabukListesiSaglayici liste={liste}>{children}</KabukListesiSaglayici>
+  /* `onKiyasla` ve `panelAdres` verilmez: karşılaştırma sayfası gelene dek tepside "Kıyasla" çizilmez (STS-41). */
+  const kiyas: KabukKiyasi = {
+    ogeler: kiyasKalemleri.map((kalem) => ({
+      sku: kalem.sku,
+      ad: kalemAdi(kalem, dil),
+      ...(kalem.foto ? { foto: kalem.foto } : {}),
+    })),
+    cevir: kiyasDepo.cevir,
+    temizle: kiyasDepo.temizle,
+  }
+
+  return (
+    <KabukListesiSaglayici liste={liste}>
+      <KabukKiyasSaglayici kiyas={kiyas}>{children}</KabukKiyasSaglayici>
+    </KabukListesiSaglayici>
+  )
 }
