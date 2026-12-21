@@ -1,6 +1,6 @@
 import type { Dil } from '@/lib/dil'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
-import type { KatalogMarka, KatalogMarkaSerisi } from '@/lib/services/katalog'
+import type { KatalogMarka, KatalogMarkaSerisi, KategoriDugumu } from '@/lib/services/katalog'
 import { dilAdi, type KokGrubu, seriKartlari, type SeriKarti } from './icerik'
 import type { SayfaTuru } from './tur'
 
@@ -70,13 +70,54 @@ function logoAdresi(ham: string | null): string | undefined {
   return logo.startsWith('https://') ? logo : undefined
 }
 
-/** Markanın serilerinin bulunduğu ürün grupları: ağaç sırası; eşleşme seri okumasındaki marka adıyla (`kokGruplari` seriye marka adını yazar). */
-function markaKategorileri(ad: string, gruplar: readonly KokGrubu[]): MarkaKategorisi[] {
+/**
+ * Ürün grubu başına, altında (kökün kendisi, türleri ve daha derin düğümler) bu dilde adı dolu, yayında modeli olan serisi bulunan marka adları
+ * (MK-10). Anahtar grup adresi parçasıdır (`kokGruplari` grup slug'ı: `slug_<dil>`, yoksa `kod`). Neden ayrı: "grup-tur" kökleri (Duman Egzoz, Nem Alma,
+ * Korozyona Dayanıklı Fanlar) çocuksuzdur ve seri doğrudan kök düğüme bağlıdır; `kokGruplari`nın tür düzeyi eşlemesi bu serileri görmez. Yeni okuma yok:
+ * ağaç ve seri okuması sayfada zaten önbellekli yüklenir. Marka adı `kokGruplari` ile aynı kaynaktan gelir (marka satırı, kırpılmış ad).
+ */
+export function grupMarkalari(
+  agac: readonly KategoriDugumu[],
+  seriler: readonly KatalogMarkaSerisi[],
+  markalar: readonly KatalogMarka[],
+  dil: Dil,
+): Map<string, Set<string>> {
+  const markaAdi = new Map(markalar.map((m) => [m.id, m.ad.trim()]))
+  const kategoriMarkalari = new Map<string, Set<string>>()
+  for (const aile of seriler) {
+    if (!(aile.model_sayisi > 0) || dilAdi(aile.ad_tr, aile.ad_en, dil) === null) continue
+    const ad = markaAdi.get(aile.marka_id)
+    if (ad === undefined || ad === '') continue
+    const set = kategoriMarkalari.get(aile.kategori_id) ?? new Set<string>()
+    set.add(ad)
+    kategoriMarkalari.set(aile.kategori_id, set)
+  }
+  const topla = (dugum: KategoriDugumu, hedef: Set<string>): void => {
+    for (const ad of kategoriMarkalari.get(dugum.id) ?? []) hedef.add(ad)
+    for (const cocuk of dugum.cocuklar) topla(cocuk, hedef)
+  }
+  const sonuc = new Map<string, Set<string>>()
+  for (const dugum of agac) {
+    const slug = (dil === 'tr' ? dugum.slug_tr : dugum.slug_en) ?? dugum.kod
+    const hedef = new Set<string>()
+    topla(dugum, hedef)
+    sonuc.set(slug, hedef)
+  }
+  return sonuc
+}
+
+/**
+ * Markanın serilerinin bulunduğu ürün grupları: ağaç sırası. `eslesme` (`grupMarkalari`) verilirse grubun altında marka serisi varsa çip olur;
+ * verilmezse eski kural (tür seviyesi; `kokGruplari` seriye marka adını yazar).
+ */
+function markaKategorileri(ad: string, gruplar: readonly KokGrubu[], eslesme?: ReadonlyMap<string, ReadonlySet<string>>): MarkaKategorisi[] {
   const kategoriler: MarkaKategorisi[] = []
   for (const grup of gruplar) {
-    if (!grup.turler.some((tur) => tur.seriler.some((seri) => seri.marka === ad))) continue
+    const eslesti = eslesme === undefined ? grup.turler.some((tur) => tur.seriler.some((seri) => seri.marka === ad)) : eslesme.get(grup.slug)?.has(ad) === true
+    if (!eslesti) continue
     const kategori: MarkaKategorisi = { ad: grup.ad }
-    if (grup.href !== undefined) kategori.href = grup.href
+    // Hedef: grup sayfasında bu markaya süzülmüş "Tüm modeller" (MK-10; grup sayfası `?marka=<ad>` okur, listeye iner).
+    if (grup.href !== undefined) kategori.href = `${grup.href}?marka=${encodeURIComponent(ad)}#k-modeller`
     kategoriler.push(kategori)
   }
   return kategoriler
@@ -93,6 +134,7 @@ export function markaKartlari(
   seriler: readonly KatalogMarkaSerisi[],
   dil: Dil,
   gruplar: readonly KokGrubu[] = [],
+  eslesme?: ReadonlyMap<string, ReadonlySet<string>>,
 ): MarkaKarti[] {
   const kartlar: MarkaKarti[] = []
   for (const marka of markalar) {
@@ -108,7 +150,7 @@ export function markaKartlari(
       const [kart] = seriKartlari([s], dil)
       if (kart?.foto !== undefined) gorseller.push({ src: kart.foto, ad: kart.ad })
     }
-    const kart: MarkaKarti = { slug: marka.slug, ad, urunVar: seriSayisi > 0, gorseller, kategoriler: seriSayisi === 0 ? [] : markaKategorileri(ad, gruplar) }
+    const kart: MarkaKarti = { slug: marka.slug, ad, urunVar: seriSayisi > 0, gorseller, kategoriler: seriSayisi === 0 ? [] : markaKategorileri(ad, gruplar, eslesme) }
     const logo = logoAdresi(marka.logo_yol)
     if (logo !== undefined) kart.logo = logo
     const href = rotaAdresi('marka', marka.slug, dil)
@@ -229,9 +271,14 @@ export interface MarkaYukleyicileri {
  * Marka listesinin içeriği: marka satırları ve seri okuması birlikte (ikisi bağımsızdır, birlikte beklenir). `gruplar` ürünler kökünün
  * grupları (kategori çipleri için; çağıran ağaç okumasıyla kurar), verilmezse çip çıkmaz. Hata yükselir.
  */
-export async function markaListesiIcerigi(dil: Dil, y: MarkaYukleyicileri, gruplar: readonly KokGrubu[] = []): Promise<MarkaKarti[]> {
+export async function markaListesiIcerigi(
+  dil: Dil,
+  y: MarkaYukleyicileri,
+  gruplar: readonly KokGrubu[] = [],
+  eslesme?: ReadonlyMap<string, ReadonlySet<string>>,
+): Promise<MarkaKarti[]> {
   const [markalar, seriler] = await Promise.all([y.markalar(), y.seriler()])
-  return markaKartlari(markalar, seriler, dil, gruplar)
+  return markaKartlari(markalar, seriler, dil, gruplar, eslesme)
 }
 
 /** Marka sayfasının içeriği; marka bulunamazsa (çözümden sonra kalkmış) `null` (çağıran 404 verir). Hata yükselir. */

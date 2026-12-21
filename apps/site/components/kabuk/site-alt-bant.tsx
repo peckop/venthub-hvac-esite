@@ -39,7 +39,12 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
   const iletisim = [
     ...(tel ? [{ ad: tel, href: `tel:${tel.replace(/\s/g, '')}`, yeni: false }] : []),
     ...(eposta ? [{ ad: eposta, href: `mailto:${eposta}`, yeni: false }] : []),
-    ...(whatsapp ? [{ ad: 'WhatsApp', href: `https://wa.me/${whatsapp}`, yeni: true }] : []),
+    // Recep kararı (21 Aralık): prototipteki WhatsApp satırı numara yoksa da görünür; İletişim sayfasına gider (numara uydurulmaz).
+    ...(whatsapp
+      ? [{ ad: 'WhatsApp', href: `https://wa.me/${whatsapp}`, yeni: true }]
+      : bantAdresi(bant, 'iletisim')
+        ? [{ ad: 'WhatsApp', href: bantAdresi(bant, 'iletisim') as string, yeni: false }]
+        : []),
   ]
   const cerez = (gorunum: CerezTetikGorunumu) =>
     bant.cerezTercihi ? (
