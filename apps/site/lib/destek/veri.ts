@@ -65,9 +65,11 @@ export const DESTEK_KONULARI: readonly DestekKonuTanimi[] = [
 export interface KisaYol {
   ad: SozlukAnahtari
   ne: SozlukAnahtari
-  hedef: 'belgeler' | 'yasal-garanti' | 'yasal-teslimat'
+  /** 'sss' bu sayfanın #sss bölümüdür (prototipteki ilk satır); öbürleri rota tablosundaki sabit sayfalar. */
+  hedef: 'sss' | 'belgeler' | 'yasal-garanti' | 'yasal-teslimat'
 }
 export const DESTEK_KISA_YOLLARI: readonly KisaYol[] = [
+  { ad: 't.sik-sorulan-sorular', ne: 't.teklif-fiyat-uyelik', hedef: 'sss' },
   { ad: 'js.Belgeler', ne: 't.katalog-teknik-foy-debi-basinc-egrisi', hedef: 'belgeler' },
   { ad: 't.garanti-ve-servis', ne: 't.kosullar', hedef: 'yasal-garanti' },
   { ad: 't.teslimat-ve-kargo', ne: 't.kosullar', hedef: 'yasal-teslimat' },
