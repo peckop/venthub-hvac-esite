@@ -212,12 +212,16 @@ describe('bant: telefon', () => {
     vi.unstubAllEnvs()
   })
 
-  it('masaüstü ikinci kat: Ara ve WhatsApp prototipteki gibi yalnız numara varsa çizilir (OPS-786); yer tutucu numara taşınmaz', async () => {
+  it('masaüstü ikinci kat: Ara ve WhatsApp numara yoksa da çizilir ve İletişim sayfasına gider (Recep 21 Aralık); yer tutucu numara taşınmaz', async () => {
     ekran(false)
     const bant = () => screen.getByRole('navigation', { name: sozluk('tr')['f.urunler'] })
     render(await duzen('tr'))
-    expect(within(bant()).queryByText('WhatsApp')).toBeNull()
-    expect(within(bant()).queryByText(sozluk('tr')['ds.telefonla-ara'])).toBeNull()
+    const wa = within(bant()).getByRole('link', { name: 'WhatsApp' })
+    const ara = within(bant()).getByRole('link', { name: sozluk('tr')['ds.telefonla-ara'] })
+    for (const a of [wa, ara]) {
+      expect(a.getAttribute('href')).toMatch(/iletisim$/)
+      expect(a.getAttribute('href')).not.toMatch(/^(tel:|https:\/\/wa\.me)/)
+    }
     cleanup()
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '905000000000')
     render(await duzen('tr'))
