@@ -30,7 +30,8 @@ function coz(ham: string | null, simdi: number): KiyasKalemi[] {
   }
   if (typeof veri !== 'object' || veri === null) return []
   const { t, L, B } = veri as Record<string, unknown>
-  if (!Array.isArray(L) || typeof t !== 'number' || simdi - t > SURE_MS) return []
+  /* Gelecek tarihli ya da sonsuz `t` (elle bozulmuş kayıt, geri alınmış saat) süresiz kalmasın: geçersiz sayılır. */
+  if (!Array.isArray(L) || typeof t !== 'number' || !Number.isFinite(t) || t > simdi || simdi - t > SURE_MS) return []
   const bilgiler = (typeof B === 'object' && B !== null ? B : {}) as Record<string, unknown>
   const skular = [...new Set((L as unknown[]).filter((sku): sku is string => typeof sku === 'string' && !!sku))]
   return skular.slice(0, KIYAS_SINIRI).map((sku) => {

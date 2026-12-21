@@ -40,6 +40,39 @@ describe('kiyasDeposu', () => {
     }
   })
 
+  it('gelecek tarihli, sonsuz ya da sayı olmayan zaman damgası süresiz kalmaz', () => {
+    const simdi = 1_000_000
+    for (const t of [simdi + 1, 1e999, 'x', null]) {
+      window.localStorage.setItem(KIYAS_ANAHTARI, `{"t":${typeof t === 'string' ? `"${t}"` : String(t)},"L":["A"]}`)
+      expect(kiyasDeposu(undefined, () => simdi).al()).toEqual([])
+    }
+    window.localStorage.setItem(KIYAS_ANAHTARI, `{"t":${simdi},"L":["A"]}`)
+    expect(kiyasDeposu(undefined, () => simdi).al()).toHaveLength(1)
+  })
+
+  it('tekrarlı kod bire iner; prototip anahtarı ve bozuk ad kaydı listeyi bozmaz; sınır tekilleştirmeden sonra uygulanır', () => {
+    window.localStorage.setItem(
+      KIYAS_ANAHTARI,
+      JSON.stringify({ t: Date.now(), L: ['A', 'A', '__proto__', 'B', 'C', 'D', 'E'], B: { A: { ad_tr: 5, foto: 7 }, B: 'metin', __proto__: { ad_tr: 'x' } } }),
+    )
+    const kalemler = kiyasDeposu().al()
+    expect(kalemler.map((k) => k.sku)).toEqual(['A', '__proto__', 'B', 'C'])
+    expect(kalemler[0]).toEqual({ sku: 'A', ad_tr: null, ad_en: null })
+    expect(({} as Record<string, unknown>).ad_tr).toBeUndefined()
+  })
+
+  it('aboneye başka sekmenin yazımını bildirir', () => {
+    const depo = kiyasDeposu()
+    let sayi = 0
+    const birak = depo.abone(() => (sayi += 1))
+    window.dispatchEvent(new StorageEvent('storage', { key: KIYAS_ANAHTARI }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'baska' }))
+    expect(sayi).toBe(1)
+    birak()
+    window.dispatchEvent(new StorageEvent('storage', { key: KIYAS_ANAHTARI }))
+    expect(sayi).toBe(1)
+  })
+
   it('depo kapalıyken bellekte çalışır', () => {
     const depo = kiyasDeposu(() => null)
     depo.cevir('A')
