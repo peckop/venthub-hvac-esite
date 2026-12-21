@@ -133,11 +133,16 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
       const dosya = IKINCI_SAG_SIMGESI[b.kimlik]
       return { ad: b.ad, href: b.href, ikon: dosya ? simge(dosya) : undefined }
     }),
-    // Prototip kuralı (OPS-786 düzeltmesi): numara ortam değişkeninde yoksa Ara ve WhatsApp çizilmez, varsa çizilir; yer tutucu numara taşınmaz.
-    ...(tel ? [{ ad: m('ds.telefonla-ara'), ikon: simge('ui-telefon.svg'), href: `tel:${tel.replace(/\s/g, '')}` }] : []),
-    ...(whatsapp
-      ? [{ ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: `https://wa.me/${whatsapp}`, dis: true }]
-      : []),
+    // Recep kararı (21 Aralık, OPS aktarımı): önizlemede prototipteki öğeler görünür olur; Ara ve WhatsApp numara yoksa da prototipteki yerinde ve
+    // görünüşünde çizilir (görünmezse yapılmadı sanılıyor). Numara yoksa İletişim sayfasına gider; yer tutucu numara uydurulmaz.
+    {
+      ad: m('ds.telefonla-ara'),
+      ikon: simge('ui-telefon.svg'),
+      href: tel ? `tel:${tel.replace(/\s/g, '')}` : bantAdresi(bant, 'iletisim'),
+    },
+    whatsapp
+      ? { ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: `https://wa.me/${whatsapp}`, dis: true }
+      : { ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: bantAdresi(bant, 'iletisim') },
   ]
 
   const urunlerAdresi = bantAdresi(bant, 'urunler')
@@ -308,6 +313,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           metin={bant.metin}
           M={m}
           iletisim={bant.iletisim}
+          iletisimAdresi={bantAdresi(bant, 'iletisim')}
           onKapat={() => setUlas(false)}
           onTeklif={() => {
             setUlas(false)
