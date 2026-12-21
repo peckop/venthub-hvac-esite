@@ -94,18 +94,51 @@ describe('markaTuruMu', () => {
   })
 })
 
-describe('markaKartlari: yalnız ürünü olan markalar', () => {
+describe('markaKartlari: yayındaki tüm markalar (ürünsüz marka görselsiz ve çipsiz)', () => {
   const VORTICE = marka({})
   const SEAT = marka({ id: 'm-seat', kod: 'seat', slug: 'seat', ad: 'SEAT', sira: 2, logo_yol: 'https://medya.venthub.com.tr/seat.png' })
   const FLEXIVA = marka({ id: 'm-flexiva', kod: 'flexiva', slug: 'flexiva', ad: 'Flexiva', sira: 7 })
 
-  it('serisi olan markalar okuma sırasıyla; ürünsüz marka (Flexiva) listede yoktur', () => {
-    const seriler = [seri({ id: 'a-1', marka_id: 'm-vortice' }), seri({ id: 'a-2', marka_id: 'm-seat' }), seri({ id: 'a-3', marka_id: 'm-vortice' })]
+  it('markalar okuma sırasıyla; ürünsüz marka (Flexiva) görselsiz ve çipsiz kartla listelenir (prototip)', () => {
+    const gorselli = (id: string, markaId: string, yol: string) => seri({ id, marka_id: markaId, kapak_gorsel_yol: yol })
+    const seriler = [
+      gorselli('a-1', 'm-vortice', 'https://medya.venthub.com.tr/a.webp'),
+      gorselli('a-2', 'm-seat', 'https://medya.venthub.com.tr/b.webp'),
+      gorselli('a-3', 'm-vortice', 'https://medya.venthub.com.tr/c.webp'),
+    ]
     const kartlar = markaKartlari([VORTICE, SEAT, FLEXIVA], seriler, 'tr')
-    expect(kartlar.map((k) => [k.slug, k.ad, k.seriSayisi])).toEqual([
-      ['vortice', 'Vortice', 2],
-      ['seat', 'SEAT', 1],
+    expect(kartlar.map((k) => [k.slug, k.ad, k.gorseller.length, k.kategoriler.length])).toEqual([
+      ['vortice', 'Vortice', 2, 0],
+      ['seat', 'SEAT', 1, 0],
+      ['flexiva', 'Flexiva', 0, 0],
     ])
+    expect(kartlar[0]?.gorseller.map((g) => g.src)).toEqual(['https://medya.venthub.com.tr/a.webp', 'https://medya.venthub.com.tr/c.webp'])
+  })
+
+  it('kartta en çok modeli olan üç seri: model sayısı azalan, eşitte okuma sırası; kapağı olmayan seri atlanır (MK-9)', () => {
+    const yol = (ad: string) => 'https://medya.venthub.com.tr/' + ad + '.webp'
+    const seriler = [
+      seri({ id: 'a-1', kapak_gorsel_yol: yol('1'), model_sayisi: 9 }),
+      seri({ id: 'a-2', kapak_gorsel_yol: null, model_sayisi: 50 }),
+      seri({ id: 'a-3', kapak_gorsel_yol: yol('3'), model_sayisi: 3 }),
+      seri({ id: 'a-4', kapak_gorsel_yol: yol('4'), model_sayisi: 12 }),
+      seri({ id: 'a-5', kapak_gorsel_yol: yol('5'), model_sayisi: 3 }),
+    ]
+    const [kart] = markaKartlari([VORTICE], seriler, 'tr')
+    expect(kart?.gorseller.map((g) => g.src)).toEqual([yol('4'), yol('1'), yol('3')])
+    expect(kart?.gorseller.every((g) => g.ad === 'Seri')).toBe(true)
+  })
+
+  it('kategori çipleri: markanın serisi olan ürün grupları, ağaç sırasıyla; başka markanın grubu girmez; ürünsüz markada yok', () => {
+    const tur = (seriler: { marka: string }[]) => ({ slug: 't', ad: 'Tür', modelSayisi: 1, seriler: seriler.map((s) => ({ slug: 's', ad: 'S', modelSayisi: 1, marka: s.marka })) })
+    const gruplar = [
+      { slug: 'konut', ad: 'Konut Havalandırma Ürünleri', href: '/tr/urunler/konut', modelSayisi: 2, turler: [tur([{ marka: 'Vortice' }])] },
+      { slug: 'ticari', ad: 'Ticari ve Endüstriyel Fanlar', modelSayisi: 2, turler: [tur([{ marka: 'SEAT' }]), tur([{ marka: 'Vortice' }])] },
+      { slug: 'nem', ad: 'Nem Alma Cihazları', modelSayisi: 1, turler: [tur([{ marka: 'Danfoss' }])] },
+    ]
+    const kartlar = markaKartlari([VORTICE, FLEXIVA], [seri({ marka_id: 'm-vortice' })], 'tr', gruplar)
+    expect(kartlar[0]?.kategoriler).toEqual([{ ad: 'Konut Havalandırma Ürünleri', href: '/tr/urunler/konut' }, { ad: 'Ticari ve Endüstriyel Fanlar' }])
+    expect(kartlar[1]?.kategoriler).toEqual([])
   })
 
   it('bağlantı rota tablosundan, iki dilde; logo yalnız https', () => {
@@ -134,14 +167,13 @@ describe('markaKartlari: yalnız ürünü olan markalar', () => {
       seri({ id: 'a-bos', marka_id: 'm-vortice', ad_en: '  ' }),
     ]
     expect(markaKartlari([adsiz], seriler, 'tr')).toEqual([])
-    // Vortice'nin iki serisinin İngilizce adı yok: EN'de ürünsüz sayılır (ödünç ad yok), TR'de 2 seri.
-    expect(markaKartlari([VORTICE], seriler, 'en')).toEqual([])
-    expect(markaKartlari([VORTICE], seriler, 'tr').map((k) => k.seriSayisi)).toEqual([2])
+    // Vortice'nin iki serisinin İngilizce adı yok: EN'de ürünsüz sayılır (ödünç ad yok; kart listelenir ama görselsiz), TR'de iki seri okunur.
+    expect(markaKartlari([VORTICE], seriler, 'en').map((k) => [k.slug, k.gorseller.length, k.kategoriler.length])).toEqual([['vortice', 0, 0]])
   })
 
   it('veri boşken boş liste (hata değil); girdi değişmez', () => {
     expect(markaKartlari([], [], 'tr')).toEqual([])
-    expect(markaKartlari([VORTICE], [], 'tr')).toEqual([])
+    expect(markaKartlari([VORTICE], [], 'tr').map((k) => [k.slug, k.gorseller.length])).toEqual([['vortice', 0]])
     const markalar = [VORTICE]
     const seriler = [seri({})]
     const once = JSON.stringify([markalar, seriler])
