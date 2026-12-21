@@ -1,5 +1,5 @@
 import type { ProductFinderProps, ProductFinderSecim, ProductFinderSoru } from '@/components/ds/navigation/ProductFinder'
-import { AMAC_SIRASI, HIZLI_DISI, type GrupBulucuVerisi, type OnSuzgec, type TurKosulu } from './grup-bulucu-veri'
+import { ALAN_ISE_YER_TUTUCU, AMAC_SIRASI, HIZLI_DISI, type CipKimligi, type GrupBulucuVerisi, type OnSuzgec, type TurKosulu } from './grup-bulucu-veri'
 import type { GrupIcerigi, GrupModeli } from './grup'
 
 /**
@@ -23,14 +23,21 @@ export interface BulucuModeli {
   m?: TeknikSinif
   c?: number
   i?: KoruSinif
+  /** Besleme fazı, ses sınıfı (a ≤40, b ≤50, c üstü dB(A)), sıcaklık (60 °C ve üstü: var), kontrol; alan modelde yoksa yoktur. */
+  f?: '1' | '3'
+  s?: 'a' | 'b' | 'c'
+  h?: 'var' | 'yok'
+  k2?: 'nem' | 'zaman' | 'sade'
 }
 
 export interface BulucuIsKaydi {
   id: string
   ad: string
-  /** [tür kodu, ön süzgeç] (eşlenen işin hedefleri). */
+  /** [tür kodu, ön süzgeç] (eşlenen işin hedefleri); süzülemeyen işte boştur. */
   hedef: readonly (readonly [string, OnSuzgec])[]
   foto?: string
+  /** Süzülemeyen iş: sonucu süzmez, basınca gidilen adres (rota çözülemezse `adres` yoktur ve düğme bir şey yapmaz). */
+  yonlendir?: { adres?: string }
 }
 
 export interface BulucuSorunKaydi {
@@ -80,7 +87,13 @@ const isModelleri = (is: BulucuIsKaydi, modeller: readonly BulucuModeli[]): Bulu
  * Sunucu: sayfa içeriğinden bulucu paketi. Bulucu YOKTUR (`null`): veri yoksa, eşleşen iş 2'den azsa (prototip `bulucuVar`) ya da eşleşen tür 2'den azsa
  * (GR-31). Eşlenemeyen tür ve iş atılır, uydurulmaz.
  */
-export function bulucuPaketi(g: GrupIcerigi, veri: GrupBulucuVerisi | null, dil: 'tr' | 'en'): GrupBulucuPaketi | null {
+export function bulucuPaketi(
+  g: GrupIcerigi,
+  veri: GrupBulucuVerisi | null,
+  dil: 'tr' | 'en',
+  /** Süzülemeyen işin hedef adresi (sunucuda rota tablosundan); verilmezse hedef adressiz kalır. */
+  adres: (tur: 'kategori' | 'uygulama' | 'aile', kimlik: string) => string | null = () => null,
+): GrupBulucuPaketi | null {
   if (veri === null) return null
   const turKodlari = new Set(g.turler.map((t) => t.kod))
   const kosullar: Record<string, TurKosulu> = {}
@@ -100,11 +113,22 @@ export function bulucuPaketi(g: GrupIcerigi, veri: GrupBulucuVerisi | null, dil:
     if (m.cap !== undefined) kayit.c = Math.round(m.cap)
     const koruma = korumaSinifi(m.koruma)
     if (koruma !== undefined) kayit.i = koruma
+    if (m.faz !== undefined) kayit.f = m.faz === 1 ? '1' : '3'
+    if (m.ses !== undefined) kayit.s = m.ses <= 40 ? 'a' : m.ses <= 50 ? 'b' : 'c'
+    if (m.sicak !== undefined) kayit.h = m.sicak >= 60 ? 'var' : 'yok'
+    if (m.kontrol !== undefined) kayit.k2 = m.kontrol
     return [kayit]
   })
   const fotoByKod = new Map(g.turler.flatMap((t) => (t.foto === undefined ? [] : [[t.kod, t.foto] as const])))
   const isler: BulucuIsKaydi[] = []
   for (const i of veri.isler) {
+    if (i.yonlendir !== undefined) {
+      // Süzülemeyen iş: ana türü sayfadaysa prototipteki yerinde çizilir; eşik sayımına (≥2 iş, ≥2 tür) girmez.
+      if (!i.yonlendir.anaTurler.some((kod) => turKodlari.has(kod))) continue
+      const a = adres(i.yonlendir.tur, i.yonlendir.kimlik)
+      isler.push({ id: i.id, ad: dil === 'en' ? i.en : i.tr, hedef: [], yonlendir: a === null ? {} : { adres: a } })
+      continue
+    }
     const hedef = i.hedef.filter(([kod]) => turKodlari.has(kod))
     if (hedef.length === 0) continue
     const kayit: BulucuIsKaydi = { id: i.id, ad: dil === 'en' ? i.en : i.tr, hedef }
@@ -113,8 +137,9 @@ export function bulucuPaketi(g: GrupIcerigi, veri: GrupBulucuVerisi | null, dil:
     if (foto !== undefined) kayit.foto = foto
     isler.push(kayit)
   }
-  if (isler.length < 2) return null
-  const eslesenTurler = new Set(isler.flatMap((i) => isModelleri(i, modeller).map((m) => m.k)))
+  const gercekIsler = isler.filter((i) => i.yonlendir === undefined)
+  if (gercekIsler.length < 2) return null
+  const eslesenTurler = new Set(gercekIsler.flatMap((i) => isModelleri(i, modeller).map((m) => m.k)))
   if (eslesenTurler.size < 2) return null
   const isKimlik = new Set(isler.map((i) => i.id))
   const sorunlar: BulucuSorunKaydi[] = veri.sorunlar
@@ -155,7 +180,7 @@ export function kosulSatirlari(g: GrupIcerigi, paket: GrupBulucuPaketi | null, m
   return satirlar.length >= 2 ? satirlar : []
 }
 
-type SoruKimligi = 'ortam' | 'montaj' | 'motor' | 'cap' | 'ip'
+type SoruKimligi = 'ortam' | 'montaj' | CipKimligi
 interface SoruTanimi {
   id: SoruKimligi
   kat: 1 | 2
@@ -165,8 +190,16 @@ interface SoruTanimi {
 const SORULAR: readonly SoruTanimi[] = [
   { id: 'ortam', kat: 1, f: (m, k) => [...(k[m.k]?.ortam ?? [])] },
   { id: 'montaj', kat: 1, f: (m, k) => [...(k[m.k]?.montaj ?? [])] },
+  { id: 'faz', kat: 2, f: (m) => (m.f === undefined ? [] : [m.f]) },
   { id: 'motor', kat: 2, f: (m) => (m.m === undefined ? [] : [m.m]) },
   { id: 'cap', kat: 2, f: (m) => (m.c === undefined || m.c === 0 ? [] : [String(m.c)]) },
+  { id: 'ses', kat: 2, f: (m) => (m.s === undefined ? [] : [m.s]) },
+  { id: 'kontrol', kat: 2, f: (m) => (m.k2 === undefined ? [] : [m.k2]) },
+  { id: 'atex', kat: 2, f: (m) => [m.a === true ? 'var' : 'yok'] },
+  { id: 'kimya', kat: 2, f: (m) => [m.k === 'acid-resistant-fans' ? 'var' : 'yok'] },
+  { id: 'sicak', kat: 2, f: (m) => (m.h === undefined ? [] : [m.h]) },
+  { id: 'isitici', kat: 2, f: (m) => (m.k === 'electric-heated-air-curtains' ? ['var'] : m.k === 'unheated-air-curtains' ? ['yok'] : []) },
+  { id: 'cihaz', kat: 2, f: (m) => (m.k === 'frequency-converters' ? ['frekans'] : m.k === 'speed-controllers' ? ['anahtar'] : []) },
   { id: 'ip', kat: 2, f: (m) => (m.i === undefined ? [] : [m.i]) },
 ]
 
@@ -217,6 +250,9 @@ export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, me
       })
     } else if (kl.length === 1 && S.t !== undefined && q.kat === 1) {
       sorular.push({ id: q.id, kat: 1, ad, son, sabit: true, sabitAd: etiket(q, kl[0] ?? ''), secenekler: [] })
+    } else if ((ALAN_ISE_YER_TUTUCU as readonly string[]).includes(q.id) && p.modeller.every((m) => q.f(m, p.kosullar).length === 0)) {
+      // Veri alanı hiçbir modelde okunmuyor: çip prototipteki yerinde çizilir, seçenek ve sayım taşımaz, sonucu değiştirmez (`CIP_VERI_ALANLARI`).
+      sorular.push({ id: q.id, kat: 2, ad, son, deger: null, degerAd: null, secenekler: [] })
     }
   }
 

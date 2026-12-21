@@ -62,8 +62,9 @@ describe('bulucuPaketi', () => {
 
   it('işler tür koduyla eşlenir; ön süzgeçli iş modeli olmadan çıkar; eşlenmeyen iş atılır', () => {
     const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr')
-    expect(p?.isler.map((i) => i.id)).toEqual(['atex', 'duvardan-egzoz', 'radon'])
-    expect(p?.sorunlar.map((s) => s.id)).toEqual(['koku', 'sicak', 'radon'])
+    // Süzülemeyen üç iş (ana türü kanal fanı sayfada) prototipteki yerlerinde; davlumbaz (santrifüj fan yok) çizilmez.
+    expect(p?.isler.map((i) => i.id)).toEqual(['atex', 'ev-havalandirma', 'ofis-havalandirma', 'duvardan-egzoz', 'radon', 'sessiz'])
+    expect(p?.sorunlar.map((s) => s.id)).toEqual(['koku', 'havasiz', 'sicak', 'radon'])
     expect(p?.ustAnahtari).toBe('ds.bul-fan-b')
     expect(p?.modeller.map((m) => [m.k, m.a === true, m.m, m.c, m.i])).toEqual([
       ['duct-fans', false, 'EC', 160, 'ic'],
@@ -89,8 +90,8 @@ describe('bulucuHesapla', () => {
     expect(h.props.sonuc).toBeNull()
     expect(h.turSayilari).toBeNull()
     expect(h.props.adet).toBe(4)
-    expect(h.props.isler?.map((i) => [i.id, i.n])).toEqual([['atex', 1], ['duvardan-egzoz', 1], ['radon', 1]])
-    expect(h.props.hizli?.length).toBe(3)
+    expect(h.props.isler?.map((i) => [i.id, i.n])).toEqual([['atex', 1], ['ev-havalandirma', 0], ['ofis-havalandirma', 0], ['duvardan-egzoz', 1], ['radon', 1], ['sessiz', 0]])
+    expect(h.props.hizli?.length).toBe(6)
     expect(h.props.ust).toBe('Fan ne iş yapacak?')
   })
 
@@ -129,6 +130,46 @@ describe('bulucuHesapla', () => {
   it('ihtiyaç ("Bir ihtiyacım var"): koşul tablosundan, sayım model düzeyinde', () => {
     const h = bulucuHesapla(p, {}, METIN)
     expect(h.props.ihtiyaclar?.map((i) => [i.id, i.n])).toEqual([['egzoz', 4], ['taze', 4]])
+  })
+})
+
+describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () => {
+  const adres = (tur: string, kimlik: string): string | null => (tur === 'uygulama' && kimlik === 'konut' ? '/tr/uygulama-alanlari/konut-havalandirmasi' : null)
+  const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr', (tur, kimlik) => adres(tur, kimlik))
+  if (p === null) throw new Error('paket kurulamadı')
+
+  it('hedef adres rota çözücüden gelir; çözülemezse adressiz (düğme bir şey yapmaz)', () => {
+    expect(p.isler.find((i) => i.id === 'ev-havalandirma')?.yonlendir).toEqual({ adres: '/tr/uygulama-alanlari/konut-havalandirmasi' })
+    expect(p.isler.find((i) => i.id === 'sessiz')?.yonlendir).toEqual({})
+  })
+
+  it('süzülemeyen iş eşik sayımına girmez: tek gerçek iş varken bulucu yok', () => {
+    const tek: GrupIcerigi = { ...ICERIK, turler: [ICERIK.turler[0]!], modeller: [MODELLER[0]!] }
+    expect(bulucuPaketi(tek, TASLAK_BULUCU_VERISI, 'tr')).toBeNull()
+  })
+
+  it('veri alanı modelde yoksa besleme, ses, sıcaklık, kontrol çipleri yer tutucu: seçeneksiz, sonucu ve sayıyı değiştirmez', () => {
+    const h = bulucuHesapla(p, {}, METIN)
+    const q = h.props.sorular ?? []
+    for (const id of ['faz', 'ses', 'sicak', 'kontrol']) {
+      const s = q.find((x) => x.id === id)
+      expect(s?.kat).toBe(2)
+      expect(s?.secenekler).toEqual([])
+      expect(s?.deger).toBeNull()
+    }
+    expect(h.props.adet).toBe(4)
+    expect(h.props.sonuc).toBeNull()
+  })
+
+  it('alan modelde varsa çip gerçek soru olur (yer tutucu kalmaz) ve süzer', () => {
+    const dolu: GrupIcerigi = { ...ICERIK, modeller: [{ ...MODELLER[0]!, faz: 1, ses: 38, sicak: 80, kontrol: 'nem' }, { ...MODELLER[1]!, faz: 3, ses: 47, sicak: 40, kontrol: 'sade' }, MODELLER[2]!, MODELLER[3]!] }
+    const pd = bulucuPaketi(dolu, TASLAK_BULUCU_VERISI, 'tr')
+    if (pd === null) throw new Error('paket kurulamadı')
+    const q = bulucuHesapla(pd, {}, METIN).props.sorular ?? []
+    expect(q.find((x) => x.id === 'faz')?.secenekler.map((o) => o.id).sort()).toEqual(['1', '3'])
+    expect(q.find((x) => x.id === 'ses')?.secenekler.map((o) => o.id).sort()).toEqual(['a', 'b'])
+    expect(q.find((x) => x.id === 'sicak')?.secenekler.map((o) => o.id).sort()).toEqual(['var', 'yok'])
+    expect(bulucuHesapla(pd, { c: { faz: '1' } }, METIN).props.sonuc).toEqual({ n: 1, turN: 1 })
   })
 })
 
@@ -174,6 +215,14 @@ describe('GrupGovdesi: bulucu ve tablo', () => {
     expect(screen.getByRole('button', { name: /^4\s*modeli göster/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('option', { name: /Patlayıcı ortam \(ATEX\)/ }))
     expect(screen.getByRole('button', { name: /^1\s*modeli göster/ })).toBeTruthy()
+  })
+
+  it('süzülemeyen hızlı seçim (Ev ve daire havalandırması) prototipteki metniyle çizilir, basınca sayıyı süzmez', () => {
+    ciz(false, bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr'))
+    const kart = screen.getByRole('option', { name: /Ev ve daire havalandırması/ })
+    expect(screen.getByRole('option', { name: /Sessiz çalışması gereken yer/ })).toBeTruthy()
+    fireEvent.click(kart)
+    expect(screen.getByRole('button', { name: /^4\s*modeli göster/ })).toBeTruthy()
   })
 
   it('tablo: başlık, açık gelir, üç sütun ve tür satırı; düğme aria-expanded', () => {

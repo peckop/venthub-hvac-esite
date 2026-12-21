@@ -28,6 +28,15 @@ export interface GrupBulucuTurleriProps {
 export function GrupBulucuTurleri({ dil, paket, bulucuMetin, turBaslik, turler, turMetin }: GrupBulucuTurleriProps) {
   const mobil = React.useContext(OlcuBaglam)
   const [secim, setSecim] = React.useState<ProductFinderSecim>({})
+  // Süzülemeyen iş (hızlı seçimde prototipteki yerinde): sonucu süzmez, prototipteki hedef adrese gider; adres çözülemediyse bir şey yapmaz.
+  const sec = (yeni: ProductFinderSecim) => {
+    const yon = yeni.t === 'is' ? paket.isler.find((i) => i.id === yeni.id)?.yonlendir : undefined
+    if (yon === undefined) {
+      setSecim(yeni)
+      return
+    }
+    if (yon.adres !== undefined) window.location.assign(yon.adres)
+  }
   const hesap = React.useMemo(() => bulucuHesapla(paket, secim, bulucuMetin), [paket, secim, bulucuMetin])
   const sayilar = hesap.turSayilari
   const gorunen = React.useMemo(
@@ -36,7 +45,7 @@ export function GrupBulucuTurleri({ dil, paket, bulucuMetin, turBaslik, turler, 
   )
   return (
     <>
-      <ProductFinder kip="is" mobil={mobil} metin={bulucuMetin} onSecim={setSecim} {...hesap.props} />
+      <ProductFinder kip="is" mobil={mobil} metin={bulucuMetin} onSecim={sec} {...hesap.props} />
       {gorunen.length === 0 ? null : <GrupTurleri dil={dil} baslik={turBaslik} turler={gorunen} metin={turMetin} />}
     </>
   )

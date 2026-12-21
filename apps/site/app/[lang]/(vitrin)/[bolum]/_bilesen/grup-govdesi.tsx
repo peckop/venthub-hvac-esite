@@ -44,7 +44,7 @@ export async function grupSayfaVerisi(dil: Dil, slug: string, adres: string): Pr
   if (kategoriSeviyesi(kokGruplari(agac, dil, modelSayisiHaritasi(sayimlar), seriler, markalar), adres) !== 'grup') return null
   const icerik = await grupIcerigi(slug, dil, y)
   if (icerik === null) return null
-  const bulucu = bulucuPaketi(icerik, await y.bulucuVerisi(), dil)
+  const bulucu = bulucuPaketi(icerik, await y.bulucuVerisi(), dil, (tur, kimlik) => rotaAdresi(tur, kimlik, dil))
   return { icerik, agac: await agacVerisi(dil, adres), bulucu }
 }
 
