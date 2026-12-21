@@ -24,7 +24,7 @@ export function MetinUst({
 }) {
   const mobil = React.useContext(OlcuBaglam)
   return (
-    <div>
+    <div style={{ marginTop: 'calc(-1 * var(--kapak-ust))' /* 12-21 kabul: kabuk içeriğe zaten --kapak-ust üst boşluk veriyor; şerit kabuktaki gibi başlığın hemen altında olmalı, boşluk şeridin altında (konum +17, H1 +19, telefonda +10) */ }}>
       <SectionRail mobil={mobil} metin={metin} konum={konum} bolumler={[]} />
       <div className="flex flex-col gap-bosluk-20" style={{ marginTop: 'var(--kapak-ust)' }}>
         {children}

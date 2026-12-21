@@ -252,6 +252,15 @@ jobs:
     runs-on: ubuntu-latest
     # PRICING izniyle (bkz. precheck). Olculen sure dort kosumda 57-65 saniye.
     timeout-minutes: 10
+    # ALT-342 (21 Aralık 13:29-13:36Z kesintisi): bu iş canlıya postgres kullanıcısıyla doğrudan SQL atar (arama-davranisi.mjs,
+    # fts_search_products(…, 500)); 3-4 koşu AYNI ANDA atınca PostgREST statement timeout verdi (504/500). Tüm koşular (PR + master)
+    # TEK sırada: 1 çalışan, kalanı sırada. `queue: max` bilerek: varsayılan 1 bekleyen yenisiyle değişir ve başka PR'ın ZORUNLU
+    # kapısı "cancelled" kalıp birleşmeyi kilitlerdi. Yalnız bu iş sıralanır; rls-role-coverage ve advisor serbest (bedel: PR
+    # kapısı sıra kadar gecikir). `cancel-in-progress` false: queue: max ile birlikte true GEÇERSİZ. Bekçi: INV-CANLI-DB-SQL-SIRA-1.
+    concurrency:
+      group: canli-db-sql-arama
+      cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -33,6 +33,8 @@ vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 vi.mock('next/navigation', () => ({
   // Seri gövdesinin "Sırada ne var?" kartları sayfa geçişi için yönlendiriciyi ister (URN-221).
   useRouter: () => ({ push: vi.fn() }),
+  // Grup model listesi `?marka=` süzgecini okur (MK-10, URN-202).
+  useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
