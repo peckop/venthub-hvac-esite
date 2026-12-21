@@ -1,122 +1,114 @@
-# STS-46 — Misafir teklif ucunu "Teklif iste" formuna göre genişletme (plan, 22 Aralık 2026)
+# STS-46 — Siteden gelen talep kaydı (plan v2, 22 Aralık 2026)
 
-> Durum: **PLAN, onay bekliyor.** Kod ve migration yazılmadı. Kart: STS-46 (SATIŞ panosu). Üst iş: STS-45 (yeni sitede /tr/teklif-iste sayfası, yerel dal `claude/satis-sts45`, gönderim kapalı).
+> Durum: **PLAN v2, onay bekliyor.** v1 (teklif tablosunu genişletme) OPS kararıyla düştü: siteden gelen talep TEKLİF DEĞİL, ayrı bir kayıttır; teklif ondan türetilir (prototip kararı 7 Kasım). Kod ve migration yazılmadı. Kart: STS-46. Üst iş: STS-45 (Teklif iste sayfası, gönderim kapalı).
 
 ## KAYNAK / CETVEL
 
-- Yöneten cetveller: `docs/standards/quote-standard.md` (§2.5 kimlik, §3.2 kalem, §3.2.1 seçim bağlamı, §3.4 atomik yazım, §misafir yazım yolu), `docs/standards/edge-function-security-standard.md` (§3.2 gövde yetkisi, §3.6 service_role, §3.8 deploy, §3.12 paylaşılan girdi), `docs/standards/migration-safety-standard.md` (INV-MIGRATION-1 atomik), `docs/standards/yeni-site-sayfa-yapim-standard.md` (sayfa tarafı).
-- Şartname: `sartname-TK-teklif-iste.md` (TK-1…44, side-session-notes/local_54395ed4…), yeni site "Teklif iste" sayfası.
-- Ölçüm tazeliği: uç kaynağı ve migration dosyaları 22 Aralık 2026'da okundu (`supabase/functions/quote-request-guest/index.ts`, `20260826233000_quote_v2_schema.sql`, `20260924102509_quote_atomik_yazim.sql`, `20261214113311_secim_baglami.sql`). **Canlı veritabanına bu plan için hiç sorgu atılmadı.**
+- Prototip (SSOT): `site/satis/templates/_kart/belge.js` (talep kuyruğu `B.talep`, `TALEP_KAYNAK/KANAL/RED`, `TALEP0` kip ayarı, `talepten`, `talepIsle`), `katalog.js` `talepKaydet`, `panel-talepler/PanelTalepler.dc.html` (Satış › Müşteri talepleri), `teklifler-mantik.js` `talepIsle`.
+- Cetveller: `quote-standard.md` (§2.5 kimlik üçlüsü: **dokunulmuyor**, §3.4), `edge-function-security-standard.md` (§3.2, §3.6, §3.8, §3.12), `migration-safety-standard.md`, `yeni-site-sayfa-yapim-standard.md`; KVKK: `data-governance` + mevcut `contact_messages` kalıbı.
+- Şartname: `sartname-TK-teklif-iste.md` (TK-1…44).
+- Ölçüm tazeliği: 22 Aralık 2026, kaynak ve şema tabanı (`supabase/baselines/2026-12-17_public_schema.sql`) okundu. **Canlı veritabanına sorgu atılmadı.**
 
 ## ÖNCEKİ ÇALIŞMA
 
-- Kanban: REC-295 (atomik yazım fonksiyonu, `create_quote_with_items`, çağıranlar henüz geçmedi), STS-3 (seçim bağlamı kolonu: aynı kalıp, bu planın örneği), REC-117 (misafir teklif akışı, KVKK ispatı "açık borç"), STS-45 (bu iş).
-- Git geçmişi/docs: `docs/plans/rec117-misafir-teklif-akisi-2026-09-08.md`, `quote-standard.md §3.4`.
-- sage / Linear arşivi: bu plan için ayrıca aranmadı; yukarıdaki üç kayıt dışında "kalemsiz teklif" ya da "telefon isteğe bağlı" kararına rastlanmadı.
+- Şemada talep karşılığı ölçüldü: 22 Aralık'ta şema tabanında talep/lead/geri-arama tablosu **yok**. Yakın tablolar: `contact_messages` (genel iletişim formu: ad, e-posta, telefon, mesaj; kalemi ve yapılandırılmış alanı yok, `subject/department` yapısı), `data_subject_requests` (KVKK hakları, ilgisiz), `venthub_quotes` (teklif; dokunulmuyor). Sonuç: yeni tablo gerekir.
+- Kanban/git: REC-295 (atomik teklif yazımı, bu işte kullanılmıyor), STS-3 (seçim bağlamı), REC-117 (misafir teklif akışı, KVKK ispat borcu), STS-45 (sayfa). v1 planı ve çürütme raporu bu dosyanın önceki sürümüydü (commit 451ed9378); bulguların geçerli kalanları aşağıda taşındı.
 
-## 1. Sorun
+## 1. Karar çerçevesi (OPS, 22 Aralık)
 
-Yeni sitedeki form şunları toplar; uç bunların hiçbirini saklayamıyor:
+1. Site formu **talep kaydı** yazar. A yolu kalemli, B yolu yalnız ihtiyaç metni; ikisi geçerli.
+2. `venthub_quotes` ve oradaki telefon kısıtına **dokunulmaz** (1 Eylül kararı korunur). Telefon isteğe bağlılığı talep tablosunda kalır; "telefonla dönün" seçilirse DB kısıtıyla zorunlu.
+3. "Beni arayın" aynı tabloda `tur` olarak.
+4. İlk aşamada panelde salt okunur "Siteden gelen talepler" listesi (içerik tam) + satıcıya e-posta bildirimi. Talepten teklif türetme ERP ekranları entegre olunca gelir. **Form gönderimi bu liste görünmeden açılmaz.**
+5. Mevcut `quote-request-guest` ucu ve davranışı DEĞİŞMEZ.
 
-| Form alanı | Uçta bugün | Sonuç |
+## 2. Tablo: `public.satis_talep` (prototip `vh-talepler` kaydının karşılığı)
+
+| Alan | Tür / kural | Prototipteki karşılığı |
 |---|---|---|
-| firma, il, sektör (çoklu), proje durumu, zaman, rol, dönüş kanalı, proje adı, not, muadil, montaj, kalem notu | yok | Bilgi kaybolur ya da kalem notuna sıkışır (OPS: sıkıştırma yok) |
-| B yolu (kalemsiz, ihtiyaç metni, debi/basınç/ses) | `kalem_sayisi_gecersiz` 422 | Form hiç gönderilemez |
-| telefon isteğe bağlı | `iletisim_bilgisi_eksik` 422 | Form gönderilemez |
-| kalem kimliği SKU | UUID şart (`products.id`) | Liste deposu SKU tutuyor, çözüm yok |
-| KVKK aydınlatma ispatı | yalnız `console.log` | Kalıcı ispat yok (cetvelde "açık borç") |
-| dosya | yok | Ayrı aşama |
+| `id` | uuid pk, `gen_random_uuid()` | — |
+| `sira` | bigint identity (görünen no: T-000123) | `no` |
+| `tenant_id` | uuid not null, FK `tenants` | tenant kapsamı (kural 12) |
+| `tur` | `teklif` \| `geri-arama` | (yeni: "beni arayın") |
+| `kaynak` | `site` varsayılan; `site/eposta/telefon/whatsapp/fuar` kümesi | `TALEP_KAYNAK` |
+| `durum` | `alindi` varsayılan; `teklif_hazirlaniyor/teklif_gonderildi/reddedildi/kapandi`; `red_nedeni` (`TALEP_RED` kümesi) | `durum` |
+| `yol` | `a` \| `b`; `tur='teklif'` ise zorunlu | form yolu |
+| `ad`, `eposta`, `telefon`, `firma`, `rol` | ad zorunlu; en az biri: eposta ya da telefon; geri-aramada telefon zorunlu | `iletisim` |
+| `donus_kanallari` | text[] (`eposta/telefon/whatsapp`); telefon veya whatsapp içeriyorsa **telefon zorunlu** (CHECK) | cevap kanalı |
+| `il`, `sektorler[]`, `proje_durumu`, `zaman`, `proje_adi`, `not`, `muadil`, `montaj`, `siklik` | küme CHECK'leri gevşek (liste uygulamada) | form alanları |
+| `ihtiyac`, `teknik` jsonb `{debi,basinc,ses}` | B yolunda ihtiyaç metni zorunlu (CHECK) | — |
+| `urunler` | jsonb dizi ≤50 `[{sku, adet, not, ad, cozuldu, secimBaglami?}]`; A yolunda en az 1 | `urunler` |
+| `kvkk_aydinlatma_surumu`, `kvkk_onay_zamani` | not null; zaman `now()` ile uçta yazılır, istemciden okunmaz | KVKK ispat borcu kapanır |
+| `saklama_bitis` | timestamptz not null; öneri varsayılan 24 ay (MEVZUAT onayı gerekir) | — |
+| `bildirim_durumu` | `beklemede/gitti/hata` | satıcı bildirimi izi |
+| `cari_id`, `teklif_id` | nullable; ileride türetme ve cari eşleme; `teklif_id` FK `venthub_quotes` | `cari`, `belge` |
+| `created_at` | timestamptz default now() | `tarih` |
 
-## 2. OPS kararları (22 Aralık) ve çıkan çelişkiler
+- **RLS** (`contact_messages` kalıbı): RLS açık; `anon` ve `authenticated` için INSERT/UPDATE/DELETE RESTRICTIVE `false`; SELECT yalnız kiracı yöneticisine (`tenant_id = jwt_tenant_id()` + yönetici rolü); yazım yalnız `service_role` (uç). Anonim okuyamaz.
+- SKU çözümü sunucuda **`katalog_model (tenant_id, sku)`** üzerinden (yeni sitenin kaynağı; ürün UUID'sine gerek kalmaz, v1'in SKU→UUID sorunu düşer): sku büyük harfe çevrilir, `durum='yayinda'` ise `ad` katalogdan yazılır, değilse `cozuldu=false` ve satır **düşmez**.
+- Boyut: `urunler` ve `teknik` için CHECK nesne/dizi + `octet_length` sınırı; alan başına uzunluk sınırları Edge ve zod'da; en kötü kaydın boyutu testte hesaplanıp sınırın altı kanıtlanır.
 
-OPS: (1) mevcut ucu genişlet, ek alanlar yapılandırılmış saklansın; (2) B yolu kabul, ihtiyaç metni zorunlu; (3) telefon isteğe bağlı, "telefonla dönün" seçilirse zorunlu; (4) SKU→ürün çözümü sunucuda, çözülemeyen satır düşmez, "katalog dışı" not edilir.
+## 3. Uç davranışı
 
-Okumada üç çelişki çıktı; ikisi **Recep'in önceki yazılı kararına** dokunduğu için OPS üzerinden sorulmalı:
+**Önerim: yeni, ayrı Edge Function `satis-talep-guest`** (eski `quote-request-guest`'e tür eklemek yerine).
 
-| # | Çelişki | Cetvel | Önerim |
-|---|---|---|---|
-| Ç1 | Telefon isteğe bağlı olursa `venthub_quotes.contact_phone NOT NULL` kalkar | §2.5 "kimlik üçlüsü zorunlu" (Recep 1 Eylül) | Kolon nullable olur; ad + e-posta zorunlu kalır; telefon yalnız dönüş kanalı telefon/WhatsApp ise zorunlu (sunucuda). **Recep onayı gerekir.** |
-| Ç2 | B yolu kalemsiz; `create_quote_with_items` kalemsizi reddediyor ve `product_id NOT NULL` | §3.4 "en az 1 kalem", §3.2 | Fonksiyon kalemsizi yalnız `request_context` içinde dolu ihtiyaç metni (yol=b) ya da dolu `katalog_disi_kalemler` varsa kabul eder. Alternatif: her B talebi için pasif ürün (`status='draft'`) yaratmak; ürün tablosunu kirletir ve her talepte katalog yazımı demek, önermiyorum. |
-| Ç3 | "Çözülemeyen SKU katalog dışı kalem" ve cetvel "katalog dışı kalem = pasif ürün kaydı" | §3.2 (Recep kararı) | Çözülemeyen SKU, `request_context.katalog_disi_kalemler` listesine yapılandırılmış yazılır (sku, adet, kalem notu); ürün kaydı AÇILMAZ. Satıcı isterse panelden pasif ürüne çevirir (cetvelin yoluna uyar). |
-
-## 3. Tasarım
-
-### 3.1 Migration (PR-A, **Recep onayı**, prod'a otomatik uygulanır)
-
-`venthub_quotes` tablosuna:
-
-- `request_context jsonb` — nullable, sürüm 1, kök JSON nesnesi, `octet_length(request_context::text) <= 8192`; alanlar: `yol` (a|b), `firma`, `il`, `sektorler[]`, `proje_durumu`, `zaman`, `rol`, `donus_kanallari[]`, `proje_adi`, `not`, `muadil`, `montaj`, `siklik`, B yolu: `ihtiyac`, `teknik{debi,basinc,ses}`, `katalog_disi_kalemler[{sku,adet,not}]`. CHECK, `selection_context` migrasyonundaki kalıbı izler: her dal "boşsa geç", NULL asla düşmez, bilinmeyen anahtar reddedilir.
-- `kvkk_aydinlatma_surumu text`, `kvkk_onay_zamani timestamptz` — cetvelin "açık borç"unu kapatır; Edge doldurur, istemci göndermez.
-- `contact_phone` NOT NULL kalkar (Ç1 onaylanırsa).
-
-`create_quote_with_items` yeni gövde (aynı imza `(jsonb,jsonb)`, `create or replace`): service_role dalında kalem sınırı 1..50 → 0..50; 0 kalem yalnız Ç2 koşuluyla; yeni kolonlar yazılır. Oturumlu dal ve `status`/`user_id` kuralları değişmez. Kalem kolon GRANT'leri ve RLS politikalarına dokunulmaz.
-
-Geri alma: önceki gövdeyi geri koyan migration + `alter table … drop column if exists request_context, kvkk_*` (ek kolonlar boşken güvenli; doluyken veri kaybı olur, bu yüzden Edge'den ÖNCE değil SONRA kaldırılır). `contact_phone` NOT NULL'ı geri koymak, null satır varsa düşer: önce doldurma gerekir.
-
-### 3.2 Edge `quote-request-guest` (PR-B, **Recep onayı**, deploy)
-
-- Eski gövde AYNEN çalışır (form alanı yoksa davranış değişmez, eski çağıranlar bozulmaz).
-- Yeni isteğe bağlı `form` nesnesi: uçta doğrulanır (uzunluk, küme üyeliği, il listesi, sektör kodları); istemci doğrulaması güvenilmez.
-- SKU çözümü: `items[].sku` varsa sunucuda ürüne çevrilir (ürün satılabilir değilse `katalog_disi`'na düşer), `productId` varsa eski yol.
-- `telefon`: dönüş kanalı telefon/WhatsApp ise zorunlu; aksi halde isteğe bağlı, biçim denetimi.
-- Yazım: iki ayrı INSERT yerine `create_quote_with_items` çağrısına geçer (REC-295'in bekleyen PR-B/C'si bu işle birleşir).
-- Idempotency imzası: sepet imzası + yol + ihtiyaç metni özeti (aynı metinle ikinci tıklama 10 dk içinde tek kayıt).
-- KVKK: sürüm ve zaman kalıcı yazılır. Log'a kişisel veri yazılmaz.
-
-### 3.3 Bildirim webhook'u (`quote-notification-webhook`)
-
-Kalem sayısı 0 olan teklif ve kullanıcı metni (firma, not, ihtiyaç) e-postaya girecek. İki iş: (a) kalemsiz teklifte "kalemleri bekle" yeniden okumasını atla, (b) yeni alanların HTML kaçışı (07 Eylül'deki açık e-posta rölesi bulgusunun aynısı; test eklenir).
-
-### 3.4 Site (PR-C)
-
-`misafir-teklif.ts` girdisi genişler, `MISAFIR_TEKLIF_HATA_ANAHTARLARI` yeni kodları alır, INV-SOZLESME-TEKLIF-1 bağ testi güncellenir; formda `gonderimAcik` bayrağı yalnız bu PR ve uç yayında açılır; sonuç ekranı (TK-37) bu PR'da yapılır.
-
-### 3.5 Ayrı aşamalar (bu planın dışında, ayrı kart)
-
-- **Dosya yükleme:** özel Storage kovası, tür ve boyut sınırı, imzalı adres, saklama süresi, kullanıcı başına sayı; KVKK saklama cetveline bağlı. Şimdilik formda dosya seçilir ama gönderilmez ve kullanıcıya söylenir.
-- **Geri arama paneli (IL-8: ad, telefon, KVKK onayı):** ayrı hafif uç ya da aynı uçta `source='geri-arama'`; rate limit ve KVKK aynı kalıp.
-
-## 4. Dağıtım sırası
-
-1. PR-A migration birleşir ve prod'a uygulanır (**Recep onayı**) → kolonlar ve yeni fonksiyon canlı, kimse çağırmıyor, davranış değişmez.
-2. PR-B Edge deploy (**Recep onayı**); kolon yokken Edge yayınlanırsa kalem kaybolur (secim_baglami'ndeki aynı kural).
-3. PR-C site birleşir, `gonderimAcik` açılır.
-
-Geri alma tersidir: site → Edge → migration.
-
-## 5. Test ve bekçiler
-
-- Üç doğrulayıcı (zod `apps/site/lib/teklif`, Edge, migration CHECK) tek örnek kümesine bağlanır (`request-context.ornekler.json`), `secim-baglami` kalıbı; yeni bekçi INV-QUOTE-ISTEK-BAGLAMI-1.
-- Edge testleri: kalemsiz B kabul, ihtiyaç metni boşsa red, telefon kuralı, SKU çözülemedi → katalog dışı, eski gövde değişmeden geçer, honeypot, hız limiti, aynı gövde 10 dk içinde ikinci kez.
-- Webhook: kalemsiz teklif, kaçış testi.
-- Yerelde `begin … rollback` ile migration ölçümü (prod'a sıfır yazma, `quote-standard` §15 yöntemi).
-
-## 6. Açık ölçümler (canlıya en az sorgu, plan onaylanınca)
-
-1. Yeni sitenin SKU'su (`katalog_model.sku`) ile `products.id` arasındaki bağ: hangi kolon eşleşiyor, eşleşmeyen SKU var mı. Bu, SKU çözümünün tek belirsiz noktası.
-2. `venthub_quotes` satır sayısı ve `contact_phone` dolu oranı (NOT NULL kaldırma etkisi).
-
-## 7. Riskler
-
-- Kullanıcı metni e-postaya ve admin ekranına gidiyor: kaçış ve uzunluk sınırı şart (3.3).
-- Kalemsiz teklif admin teklif ekranında ve PDF'te ADMIN şeridinin varsayımlarını bozabilir (kalem ≥1). Bu şeride bildirilecek; PR-A öncesi ADMIN ile çakışma ölçülür.
-- Migration = prod (kural 13): PR-A yalnız Recep onayıyla birleşir.
-
-## 8. Çürütme sonrası revizyon (plan-challenger, 22 Aralık 2026) — §3 ve §4'ün yerine bu bölüm geçerlidir
-
-Hüküm: PR-A ilk yazıldığı hâliyle BLOK; aşağıdaki düzeltmeler yazılmadan ve Ç2 yeniden karara bağlanmadan migration'a geçilmez.
-
-| # | Bulgu (kanıt) | Düzeltme |
+| Ölçüt | Ayrı uç | Eski uca tür ekleme |
 |---|---|---|
-| R1 | **Ç2 çıkmaz sokak.** Kalemsiz teklif `draft`'a çekilir ama `quoted`'a geçemez (DB: `yayim reddedildi: teklifin kalemi yok`; istemci `no-items`); admin'de kalem ekleme ekranı ve servisi yok, panel `request_context`'i göstermiyor, kalemsiz talep aramada bulunmuyor. | Ç2 Recep'e yeniden sorulur. Önerim: ADMIN şeridi taslak teklife "kalem ekle" (katalogdan ya da hızlı pasif ürün) ve `request_context` gösterimini yapar (**ayrı kayıt**, B yolu açılmadan önce biter). Alternatifler: B yolu "talep kaydı, teklif değil" diye adlandırılır; ya da kiracıya tek ortak "ihtiyaç talebi" pasif ürünü. Bu karar çıkana dek PR-A yazılmaz. |
-| R2 | Fonksiyon tek ortak INSERT kullanıyor; `authenticated` rolünün kolon GRANT'inde yeni kolonlar yok. Hedef listesinde adı geçen kolon için yetki aranır, değer NULL olsa bile: oturumlu dal 42501 ile düşer. `kvkk_onay_zamani` girdiden okunursa istemci uydurabilir. | INSERT `if v_servis` ile ikiye ayrılır. Yeni kolonlar ve `selection_context` yalnız servis dalında yazılır; `kvkk_onay_zamani := now()`; oturumlu dal bu alanları 22023 ile reddeder. `revoke`/`grant`, `security invoker`, `search_path` yeniden yazılır. |
-| R3 | `selection_context` yeni RPC yolundan geçemiyor; STS-3'ün debi/basınç seçimi sessizce düşer. | PR-A'nın yeni gövdesi kalem INSERT'ine `selection_context`'i servis dalında ekler; STS-3 PR-2 ile kesişim açıkça sıralanır. |
-| R4 | Serbest metin (firma, not, ihtiyaç) müşteri onay e-postasına girerse açık e-posta rölesi (09 Eylül KRİTİK bulgusu) geri gelir; `contact_email` saldırgan adresi olabilir. | Serbest metin yalnız iç bildirime gider; müşteri e-postası sabit şablon kalır; bunu tutan test kolu eklenir. |
-| R5 | Webhook kalemsiz teklifte 3 sn bekliyor (pg_net sınırı 5 sn), `request_context`'i okumuyor, iç bildirim "Kalem bulunamadı." diyor, müşteri e-postası "kalemleri fiyatlandırıp dönecek" vaadi veriyor. | Webhook ayrı PR olarak dağıtım sırasına girer (Edge yazmadan ÖNCE deploy); `request_context` okunur, meşru kalemsizde bekleme atlanır, B yolu metinleri düzeltilir; PR-A sonrası `database.types.ts` ve şema tabanı tazelenir. |
-| R6 | INV-QUOTE-ATOMIK-1 (c) yalnız `jsonb_array_length(p_items) < 1` metnine bakıyor: servis dalında Ç2 koşulu yazılmazsa yeşil kalır (kör kapı). INV-MISAFIR-YAZIM-1 K1/K6 Edge RPC'ye geçince kırılır; K1 uçta `'draft'` literalini yasaklıyor. | Bekçiler aynı PR'da güncellenir: servis dalında 0 kalem yalnız ihtiyaç ya da katalog dışı doluyken; oturumlu dal yeni kolon adlandırmaz; koşul silinerek sabotaj denemesi; K1/K6 RPC sözleşmesine taşınır; gölge veritabanında `set role authenticated` ile 42501 denemesi. |
-| R7 | `request_context` 8192 bayt sınırı en kötü girdiyle hesaplanmadı (10 çözülemeyen SKU × 1000 karakter not sınırı aşar → 23514 → Edge 500, tekrar denemede aynı hata). "Bilinmeyen anahtar reddedilir" ifadesi `selection_context` kalıbıyla çelişiyor (o CHECK bilerek zod'dan gevşek; her yeni alan migration'a bağlanmasın). | CHECK gevşek: nesne + sürüm + boyut; bilinmeyen anahtar yalnız uygulamada (zod/Edge). Alan başına uzunluk sınırları yazılır; en kötü kaydın boyutu testte hesaplanıp 8192'nin altı kanıtlanır. |
-| R8 | `contact_phone` gevşemesi oturumlu doğrudan INSERT'e de yayılır; `''` ile NULL karışır; admin ekranı telefonu hiç göstermiyor; `database.types.ts` tipi eskir. | Telefon kuralı DB'de koşullu CHECK (`contact_phone` dolu ya da dönüş kanalı telefon/WhatsApp içermiyor); RPC'de `nullif`; tipler PR-A sonrası tazelenir; admin telefon gösterimi R1'in ADMIN kaydına girer. |
-| R9 | SKU sorgusu `tenant_id` ve `deleted_at is null` süzmüyor (service_role, RLS yok; kural 12); SKU büyük harf; `draft` ürün bugün kabul ediliyor, plan "satılabilir değilse katalog dışı" diyor; katalog dışı satırlar idempotency imzasında yok (iki farklı talep sahte 409 alır). | Sorgu tenant + silinmemiş + büyük harf normalizasyonuyla yazılır; durum kuralı açıkça seçilir (öneri: yalnız `active`); katalog dışı satırlar imzaya girer; açık ölçüm 1 PR-B'den önce yapılır. |
-| R10 | `source` CHECK'i `pdp\|cart\|project`: B yolu ve teklif-iste sayfası için değer tanımsız; `source='geri-arama'` migration ister. Edge'deki `AYDINLATMA_SURUMU` yeni sitenin aydınlatma sürümüne bağlı değil. | Teklif-iste için `source` değeri PR-A'da kümeye eklenir; geri arama ayrı aşamada kendi migration'ıyla. Aydınlatma sürümü sitenin gösterdiği metinle aynı kaynaktan okunur ya da PR-B'de birlikte yükseltilir. |
+| Eski çağıranlar | hiç etkilenmez | aynı dosyada iki yol, §3.12 "paylaşılan girdiye dokunan değişiklik" riski |
+| Bekçiler | INV-MISAFIR-YAZIM-1 aynen yeşil kalır | K1/K6 kırılır, taşınması gerekir |
+| Geri alma | ucu kaldırmak yeter | eski ucu da etkiler |
+| Kod tekrarı | ortak yardımcılar `_shared`'dan (cors, hız limiti, kodlama/kaçış) | yok |
 
-Yeni dağıtım sırası: (0) Ç2 kararı + ADMIN kayıt açılır; (1) PR-A migration (Recep onayı); (2) webhook PR (Edge'den önce); (3) PR-B Edge (Recep onayı); (4) PR-C site, `gonderimAcik` açılır — ADMIN "kalem ekle" ekranı çıkana dek B yolu açılmaz. Geri alma tersidir.
+Davranış: honeypot (sahte `ok` döner), `verify_jwt=false` (anonim çağıran; §3.1 gerekçesi yazılır), IP + e-posta/telefon hız limiti (`bump_rate_limit`), idempotency (imza = e-posta|telefon + yol + ürün listesi + ihtiyaç özeti, 10 dk, 409), alan doğrulaması uçta (istemci güvenilmez), `kvkkOnay===true` zorunlu, KVKK sürümü ve zamanı yazılır, tenant doğrulanmış kaynaktan (kural 12; `quote-request-guest` ile aynı çözüm), kişisel veri loglanmaz. Yazım tek INSERT (tek satır, atomiklik sorunu yok).
+
+**Bildirim:** uç commit'ten sonra satıcıya iç e-posta gönderir (iç adres kiracı ayarından). Başarısızlık talebi düşürmez; `bildirim_durumu='hata'` kalır (tekrar deneme ayrı iş). Müşteriye onay e-postası **sabit şablon**, serbest metin (firma, not, ihtiyaç) müşteri e-postasına GİRMEZ (09 Eylül açık e-posta rölesi dersi); iç bildirimde kaçışlı.
+
+**Geri arama:** aynı uç, `tur='geri-arama'` (ad, telefon, KVKK); ayrı hız limiti anahtarı.
+
+## 4. Panel listesi (ADMIN alanı; kart sahibini OPS belirler)
+
+- Mevcut panele salt okunur "Siteden gelen talepler": tablo (sıra no, tür, ad/firma, iletişim, ürün sayısı/ihtiyaç özeti, durum, tarih) + satır açılınca **tam içerik** (bütün form alanları, ürün satırları, ihtiyaç metni, KVKK sürümü/zamanı). Süzgeç: tür, durum. RLS select politikası yeter; yeni uç gerekmez.
+- Prototipte karşılığı `PanelTalepler` (Satış › Müşteri talepleri); ilk aşamada yalnız liste, türetme düğmeleri YOK (pasif).
+- Kapı: PR-D (site gönderimi açılır) bu liste canlıya çıkmadan birleşmez.
+
+## 5. Dağıtım sırası ve geri alma
+
+1. PR-A migration `satis_talep` (**Recep onayı**; boş tablo, davranış değiştirmez).
+2. PR-B Edge `satis-talep-guest` + bekçi (**Recep onayı**, deploy).
+3. PR-C panel listesi (ADMIN kartı).
+4. PR-D site: `misafir-talep.ts` istemcisi, `gonderimAcik` açılır, sonuç ekranı (TK-37), bağ testi.
+
+Geri alma tersidir: PR-D (bayrak kapanır) → Edge fonksiyonu kaldırılır → `drop table public.satis_talep` (yalnız boşken; doluysa önce dışa aktarma, çünkü kişisel veri içerir). Hiçbir adım `venthub_quotes`'a dokunmaz.
+
+## 6. Test ve bekçiler
+
+- Yeni **INV-SATIS-TALEP-1**: migration metni (RLS açık, RESTRICTIVE yazma kapıları, SELECT yalnız yönetici, telefon/ihtiyaç/KVKK CHECK dalları, `quote-request-guest`'e dokunmama), Edge kaynağı (service_role yalnız burada, honeypot, hız limiti, KVKK, tenant kaynağı, müşteri e-postasında serbest metin yok), örnek↔zod↔CHECK üçlü bağı (`selection_context` kalıbı).
+- Edge testleri: A kalemli, B ihtiyaç metniyle, B ihtiyaçsız red, telefon kuralı, geri arama, SKU çözülemedi (satır düşmez), honeypot, 10 dk aynı gövde 409, eski uç değişmeden.
+- Yerel gölge veritabanında `set role anon/authenticated` ile okuma/yazma reddi; `begin … rollback` ile migration ölçümü (prod'a yazım yok).
+
+## 7. Açık noktalar (OPS/Recep)
+
+- Saklama süresi (24 ay önerisi; MEVZUAT).
+- Satıcı bildirim e-posta adresi kaynağı (kiracı ayarı mı).
+- `kaynak/durum/red_nedeni` kümelerinin prototiple birebir mi yoksa ilk aşamada daha dar mı alınacağı (öneri: prototip kümeleri aynen).
+- Dosya yükleme bu plan dışında, ayrı aşama (özel kova, tür/boyut, saklama).
+
+## 8. Çürütme 1 sonrası revizyon (v3) — bu bölüm §2–§5'in ilgili satırlarının yerine geçer
+
+YÖNTEM: önce plan + plan-challenger (iki tur zorunlu: migration ve kişisel veri), sonra yerel dal; çünkü migration = prod. Ek cetveller: `document-numbering-standard.md` (§ kiracı sayacı), `rls-yetki-karari-standard.md` §1, `form-submission-standard.md` §4/§6, `legal-compliance-standard.md` §3.4, `depoya-giremeyecek-veri-standard.md`, `email-template-standard.md`.
+
+| # | Bulgu | Düzeltme |
+|---|---|---|
+| D1 | `config.toml` bloğu (`verify_jwt=false`) bütün uçları yeniden dağıtır; "ayrı uç eski çağıranı etkilemez, geri alma ucu kaldırmaktır" yanlış. | PR-B önkoşulu: prod–master fark ölçümü (drift) yapılır; toplu yeniden dağıtım plana ve geri almaya yazılır. Uç, PR-A'nın `supabase-migrate` koşusu yeşil olmadan birleşmez; tablo yoksa 503. |
+| D2 | `contact_messages` kalıbı yanlış tarif edilmişti: RESTRICTIVE yalnız INSERT/DELETE'te; yönetici koşulu `user_profiles.role` alt sorgusu; yeni ERP tabloları `erp_kiracim()` + `erp_yetki_k('satis','gor')` kullanıyor. | SELECT: `tenant_id = (select erp_kiracim()) and (select erp_yetki_k('satis','gor'))`. INSERT/UPDATE/DELETE: RESTRICTIVE `false` (üçü de). **OPS sorusu:** satış rolü listeyi görsün mü (öneri: evet, bildirim satıcıya gidiyor). |
+| D3 | GRANT/REVOKE yok; varsayılan yetkiler anon'a ALL verir. | `revoke all on public.satis_talep from anon, public, authenticated; grant select … to authenticated; grant all … to service_role`. Aynı PR'a: restrictive izin listesi (INV-ALT173-1), `docs/anon-yazma-politika-ilani.json`, `database.types.ts` ve şema tabanı tazelemesi (INV-TIP-DRIFT-1, INV-TABAN-TAZE-1). |
+| D4 | `sira` global identity: kiracılar arası hacim sızıntısı; cetvel yasaklıyor. `teklif_id` FK `venthub_quotes`'ta kilit alır ve "dokunulmaz" ile çelişir; iki kolonu hiçbir PR yazmıyor. | `cari_id`, `teklif_id` ve `sira` ÇIKAR. Görünen numara kiracı sayacından: `erp_sayac_tur_ck`'ye `talep` türü eklenir (aynı migration, `erp_sayac_al` kullanılır). Teklife türetme ve cari eşleme kolonları o işin migration'ında gelir (kart açılır). |
+| D5 | Metin alanlarında DB sınırı yok; yalnız Edge. | Her `text` alanına `char_length`, her dizi alanına `cardinality` CHECK (ERP-0 `contact_messages_uzunluk_ck` kalıbı); küme CHECK'leri (kaynak, durum, tür, yol) sıkı, serbest listeler (il, sektör) uygulamada. |
+| D6 | Dağıtım sırasını zorlayan kapı yok; geri alma migration'ı da prod'a otomatik iner; dışa aktarma kişisel veri. | Geri alma dosyası `scripts/db/geri-alma/` altında önceden yazılır, tablo doluysa `raise exception` (guard). Dışa aktarma depoya girmez (depo dışı, `depoya-giremeyecek-veri-standard.md`). |
+| D7 | İç bildirim yolu mevcut kapıları taşımıyor (kiracı başına saatte 30 tavan, Resend Idempotency-Key + gönderim defteri, alıcı boşsa fail-closed). Müşteri e-postası doğrulanmamış adrese gider. | Bildirim `quote-notification-webhook` kalıbıyla (aynı yardımcılar, aynı tavan). Müşteri onay e-postası sabit şablon, `ad` dahil hiçbir serbest metin girmez. Tekrar deneme için numaralı kart açılır (kart: STS-47, bu planla birlikte). |
+| D8 | İdempotency deposu ve damga geri alma yok; telefon özeti kaba kuvvetle geri çıkarılabilir. | `bump_rate_limit` ile damga; INSERT düşerse `damgayiGeriAl` (test kolu: "yazım düştü → yeniden denenebilir"). Anahtarda telefon/e-posta ham değil, sunucu sırrıyla HMAC. |
+| D9 | IP sırası `x-real-ip` içeriyor (istemci yazabilir). | IP: `cf-connecting-ip → x-forwarded-for[son]`; yardımcı uç dizininde tutulur (`_shared` değişimi toplu yeniden dağıtım tetikler). |
+| D10 | KVKK: imha işi yok; `anonymize_user_personal_data`'ya bağlı değil; teklife dönen kayıt VUK 10 yıl ile çakışır; aydınlatma sürümü kaynağı belirsiz. | `pg_cron` imha işi bu kapsamda (emsal `rate_limits_temizle`) ya da numaralı kart; `satis_talep` anonimleştirme fonksiyonuna eklenir; teklife dönmüş satır silinmez, anonimleştirilir; aydınlatma sürümü tek kaynaktan (sitenin gösterdiği metin sürümü), istemci göndermez. |
+| D11 | Tenant "doğrulanmış kaynak" ifadesi gerçeği yansıtmıyor. | Cümle: "env'den gelen varsayılan kiracı (Faz 2 PARK'ta); env yoksa uç 500, kod içi sabit kopyalanmaz." |
+| D12 | Davranış testi yalnız yerelde; CI listesinde yok; R5 bekçisi misafir uçları görmüyor. | `scripts/db/checks/satis_talep.sql` + `siparis-tetik-pg.yml` yol listesi; INV-SATIS-TALEP-1'e grant kolu ve sabotaj denemeleri (revoke silinince, RESTRICTIVE silinince, honeypot silinince, hız limiti `try` dışına alınınca kırmızı); `satis-talep-guest` gerekçesiyle R5 muafiyet tablosuna ve §3.1 listesine yazılır. |
+| D13 | `durum` geçiş tetiği yok. | Bugün tek yazıcı INSERT, liste salt okunur; UPDATE açılınca monoton tetik şart: numaralı kayıt (STS-47 ile birlikte). |
