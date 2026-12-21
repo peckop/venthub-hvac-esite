@@ -15,7 +15,7 @@ const KOK = process.cwd()
 const { CANLI_ILGILI_YOLLAR, SURZULEN_OLAYLAR, GIT_ARGUMANLARI, karar, yolCanliyiIlgilendirir } = createRequire(import.meta.url)(path.join(KOK, 'scripts', 'ci', 'canli-db-gerekli-mi.cjs'))
 const oku = (p: string) => fs.readFileSync(path.join(KOK, p), 'utf8').replace(/\r\n/g, '\n')
 const pr = (dosyalar: string[] | null) => karar({ olay: 'pull_request', dosyalar }).atla
-const itme = (dosyalar: string[] | null) => karar({ olay: 'push', dosyalar }).atla
+const itme = (dosyalar: string[] | null) => karar({ olay: 'push', dosyalar, itmeTekCommit: true }).atla
 
 /** Kapıların KOŞMASI gereken yollar (bekçinin asıl işi): migration, edge fonksiyonu, kapı betikleri, kapının iş akışları. */
 const KOSAR = [
@@ -24,6 +24,14 @@ const KOSAR = [
   'supabase/config.toml',
   'scripts/db/checks/catalog-integrity.mjs',
   'scripts/db/checks/arama-davranisi.mjs',
+  'scripts/katalog/katalog-sayim.mjs',
+  '.github/ci-bagimliliklari/kur.sh',
+  'src/lib/rbac.ts',
+  'src/views/admin/ErrorsTableBody.tsx',
+  'src/lib/admin/x.ts',
+  'src/components/admin/x.tsx',
+  'src/app/[lang]/admin/page.tsx',
+  'src/app/admin/page.tsx',
   'src/types/database.types.ts',
   'docs/anon-yazma-politika-ilani.json',
   'e2e/admin-smoke.e2e.ts',
@@ -33,14 +41,53 @@ const KOSAR = [
 ]
 
 /** Atlanan sıradan değişiklikler: canlıyı değiştiremez. */
-const ATLANIR = ['apps/site/app/page.tsx', 'docs/README.md', 'src/lib/services/product.service.ts', 'src/views/admin/ErrorsTableBody.tsx', 'package.json', 'pnpm-lock.yaml', 'README.md', 'scripts/ci/imaj-gerekli-mi.cjs']
+const ATLANIR = ['apps/site/app/page.tsx', 'docs/README.md', 'src/lib/services/product.service.ts', 'package.json', 'pnpm-lock.yaml', 'README.md', 'scripts/ci/imaj-gerekli-mi.cjs']
 
 describe('INV-CANLI-DB-YOL-SUZGECI-1', () => {
   it('canlıyla ilgili liste tam olarak beklenen girdilerdir ve olaylar yalnız pull_request ile push', () => {
     expect([...CANLI_ILGILI_YOLLAR].sort()).toEqual(
-      ['supabase/', 'scripts/db/', 'e2e/', 'src/types/database.types.ts', 'docs/anon-yazma-politika-ilani.json', '.github/workflows/db-advisor.yml', '.github/workflows/e2e-smoke.yml', 'scripts/ci/canli-db-gerekli-mi.cjs'].sort(),
+      [
+        'supabase/',
+        'scripts/db/',
+        'scripts/katalog/katalog-sayim.mjs',
+        '.github/ci-bagimliliklari/',
+        'e2e/',
+        'src/types/database.types.ts',
+        'src/lib/rbac.ts',
+        'src/views/admin/',
+        'src/lib/admin/',
+        'src/components/admin/',
+        'src/app/admin/',
+        'docs/anon-yazma-politika-ilani.json',
+        '.github/workflows/db-advisor.yml',
+        '.github/workflows/e2e-smoke.yml',
+        'scripts/ci/canli-db-gerekli-mi.cjs',
+      ].sort(),
     )
     expect([...SURZULEN_OLAYLAR]).toEqual(['pull_request', 'push'])
+  })
+
+  it('master itmesi tek commit değilse ya da önceki doğrulanamazsa süzgeç YOK (kapılar koşar)', () => {
+    expect(karar({ olay: 'push', dosyalar: ['docs/a.md'], itmeTekCommit: false }).atla).toBe(false)
+    expect(karar({ olay: 'push', dosyalar: ['docs/a.md'] }).atla).toBe(false)
+    expect(karar({ olay: 'push', dosyalar: ['docs/a.md'], itmeTekCommit: true }).atla).toBe(true)
+  })
+
+  it('iş akışları itmenin önceki commit\'ini karar betiğine verir (ITME_ONCESI)', () => {
+    for (const y of ['.github/workflows/db-advisor.yml', '.github/workflows/e2e-smoke.yml']) {
+      expect(oku(y), y).toContain('ITME_ONCESI: ${{ github.event.before }}')
+    }
+    expect(oku('scripts/ci/canli-db-gerekli-mi.cjs')).toContain('ITME_ONCESI')
+  })
+
+  it('kapının yerel girdileri listede: karar betiğinin kapsadığı betik ve bağımlılık yolları iş akışındaki kullanımla eşleşir', () => {
+    const adv = oku('.github/workflows/db-advisor.yml')
+    expect(adv).toContain('.github/ci-bagimliliklari/kur.sh')
+    expect(oku('scripts/db/checks/webhook-yanit-nobetcisi.mjs')).toContain('../../katalog/katalog-sayim.mjs')
+    expect(oku('scripts/db/checks/rls-role-coverage.mjs')).toContain("'src/views/admin', 'src/lib/admin', 'src/components/admin'")
+    for (const yol of ['.github/ci-bagimliliklari/kur.sh', 'scripts/katalog/katalog-sayim.mjs', 'src/lib/admin/a.ts', 'src/views/admin/a.tsx', 'src/components/admin/a.tsx', 'src/app/[lang]/admin/x/page.tsx']) {
+      expect(yolCanliyiIlgilendirir(yol), yol).toBe(true)
+    }
   })
 
   it.each(ATLANIR)('canlıyı ilgilendirmeyen değişiklik atlanır (PR ve master itmesi): %s', (yol) => {
@@ -139,9 +186,9 @@ describe('INV-CANLI-DB-YOL-SUZGECI-1', () => {
     })
 
     it('günlük koşu kırmızıysa görünür uyarı: yalnız schedule, bütün canlı işlerine bağlı, kırmızı biter ve ek izin istemez', () => {
-      const m = /\n {2}gunluk-uyari:\n {4}needs: \[advisor, catalog-integrity, rls-role-coverage, tip-drift\]\n {4}if: \$\{\{ (.*) \}\}\n/.exec(adv)
+      const m = /\n {2}gunluk-uyari:\n {4}needs: \[advisor, catalog-integrity, rls-role-coverage, tip-drift\]\n(?: {4}#.*\n)* {4}if: \$\{\{ (.*) \}\}\n/.exec(adv)
       expect(m).not.toBeNull()
-      expect(m![1]).toBe("always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure')")
+      expect(m![1]).toBe("always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped'))")
       expect(adv).toMatch(/gunluk-uyari:[\s\S]*::error title=Günlük canlı DB denetimi KIRMIZI[\s\S]*exit 1/)
       expect(adv).toMatch(/\npermissions:\n {2}contents: read\n/)
       expect(adv).not.toMatch(/issues: write/)

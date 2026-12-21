@@ -24,7 +24,7 @@
  *   2. Betik PR'ın/itmenin KENDİ kopyasından değil TABANDAN (`git show HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs`) çıkarılıp koşturulur; taban
  *      kopyası yoksa çıktı verilmez ve kapılar koşar (kendi karar betiğini değiştirip kapıyı kapatma engeli; degisiklik-sinifi.cjs ile aynı güven sınırı).
  *   3. Tüketici yalnız DARALTMA yönünde koşullanır: `atla` çıktısı eksik, boş ya da `true` dışı HER değerde kapılar koşar.
- *   4. Master itmesinin farkı yalnız son commit'tir: aynı itmede birden çok commit gelirse yalnız sonuncusuna bakılır (master'a birleştirmeler tek tek gelir).
+ *   4. Master itmesinde (`push`) iş akışı `ITME_ONCESI: ${{ github.event.before }}` verir; `HEAD^1` ona eşit değilse (itme birden çok commit içerir, ilk itme, sıfır SHA) süzgeç YOK, kapılar koşar.
  *
  * Bekçi: INV-CANLI-DB-YOL-SUZGECI-1.
  * Kullanım (komut):     node canli-db-gerekli-mi.cjs      (çalışma dizini = checkout)
@@ -42,8 +42,15 @@ const fs = require('node:fs')
 const CANLI_ILGILI_YOLLAR = Object.freeze([
   'supabase/',
   'scripts/db/',
+  'scripts/katalog/katalog-sayim.mjs',
+  '.github/ci-bagimliliklari/',
   'e2e/',
   'src/types/database.types.ts',
+  'src/lib/rbac.ts',
+  'src/views/admin/',
+  'src/lib/admin/',
+  'src/components/admin/',
+  'src/app/admin/',
   'docs/anon-yazma-politika-ilani.json',
   '.github/workflows/db-advisor.yml',
   '.github/workflows/e2e-smoke.yml',
@@ -64,12 +71,16 @@ function yolCanliyiIlgilendirir(yol) {
   if (yol.startsWith('/') || /^[A-Za-z]:/.test(yol)) return true
   const parcalar = yol.split('/')
   if (parcalar.some((p) => p === '..' || p === '.' || p === '')) return true
+  // rls-role-coverage yönetim yüzeylerini YEREL tarar: `src/app/**/admin/**` da bu işin girdisidir (denetçi bulgusu, #3163).
+  if (yol.startsWith('src/app/') && yol.includes('/admin/')) return true
   return CANLI_ILGILI_YOLLAR.some((girdi) => (girdi.endsWith('/') ? yol.startsWith(girdi) : yol === girdi))
 }
 
 /** SAF karar. */
-function karar({ olay, dosyalar }) {
+function karar({ olay, dosyalar, itmeTekCommit }) {
   if (!SURZULEN_OLAYLAR.includes(olay)) return { atla: false, neden: `olay ${String(olay)}: kapılar koşar (zamanlı/elle/bilinmeyen)` }
+  // Master itmesinde fark yalnız SON commit'i görür: itme tek commit değilse (ya da önceki bilinmiyorsa) süzgeç YOK, kapılar koşar.
+  if (olay === 'push' && itmeTekCommit !== true) return { atla: false, neden: 'itme tek commit değil ya da önceki commit doğrulanamadı: kapılar koşar' }
   if (!Array.isArray(dosyalar) || dosyalar.length === 0) return { atla: false, neden: 'değişen dosya listesi boş ya da okunamadı: kapılar koşar' }
   if (dosyalar.length >= DOSYA_SINIRI) return { atla: false, neden: `${dosyalar.length} dosya (sınır ${DOSYA_SINIRI}): kapılar koşar` }
   const ilgili = dosyalar.filter((d) => yolCanliyiIlgilendirir(d))
@@ -82,7 +93,12 @@ function calistir(ortam = process.env) {
   let sonuc
   try {
     const cikti = childProcess.execFileSync('git', GIT_ARGUMANLARI, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 30000 })
-    sonuc = karar({ olay: ortam.GITHUB_EVENT_NAME, dosyalar: cikti.split('\0').filter(Boolean) })
+    let itmeTekCommit = false
+    if (ortam.GITHUB_EVENT_NAME === 'push') {
+      const ust = childProcess.execFileSync('git', ['rev-parse', 'HEAD^1'], { encoding: 'utf8', timeout: 30000 }).trim()
+      itmeTekCommit = /^[0-9a-f]{40}$/.test(ust) && ust === String(ortam.ITME_ONCESI || '').trim()
+    }
+    sonuc = karar({ olay: ortam.GITHUB_EVENT_NAME, dosyalar: cikti.split('\0').filter(Boolean), itmeTekCommit })
   } catch (e) {
     sonuc = { atla: false, neden: 'git farkı okunamadı: kapılar koşar' }
   }

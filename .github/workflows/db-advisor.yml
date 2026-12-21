@@ -56,6 +56,8 @@ jobs:
       - name: Canlı DB kapıları gerekli mi (yalnız migration, edge fonksiyonu, kapı betikleri)
         id: karar
         if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          ITME_ONCESI: ${{ github.event.before }}
         run: |
           if ! git show HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs > "$RUNNER_TEMP/canli-db-gerekli-mi.cjs" 2>/dev/null; then
             echo "::notice::canlı DB kapıları: KOŞAR — taban kopyası yok (HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs)"
@@ -649,7 +651,8 @@ jobs:
   # depo sahiplerine e-postayla da bildirir). Ek izin ya da sır istemez; Issue açmak ek yazma izni gerektirir (izin değişikliği, bu işin dışında).
   gunluk-uyari:
     needs: [advisor, catalog-integrity, rls-role-coverage, tip-drift]
-    if: ${{ always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure') }}
+    # Zamanlı koşuda HER canlı iş 'success' olmak zorundadır: failure, cancelled ve skipped (secret yok, ön yoklama kapalı) da KIRMIZIDIR.
+    if: ${{ always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
