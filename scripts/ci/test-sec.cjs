@@ -920,6 +920,33 @@ function vitestiKos(kok, dosyalar) {
   return typeof sonuc.status === 'number' ? sonuc.status : 1;
 }
 
+/**
+ * ARC-423: `apps/**` yeni sitedir, kök vitest onu dışlar ve harita o kökü bilmez; bu yüzden apps/site değişikliği yerelde "TAM" deyip HİÇ test koşturmuyordu
+ * ve kaynak bekçisi iki kez CI'da kırmızı çıktı (#3057, #3123). Aşağıdaki desenlerden biri değişirse ilgili apps/site testi (kendi dizininden) ayrıca koşar.
+ * shortcut: yalnız yerel kol ve elle listelenen testler; apps/site için tam harita, apps/site seçimi büyürse.
+ */
+const SITE_EK_TESTLER = Object.freeze([
+  Object.freeze({
+    test: 'lib/katalog/sayfa/kaynak-bekcisi.test.ts',
+    desenler: Object.freeze([/^apps\/site\/lib\/katalog\/sayfa\//, /^apps\/site\/app\/\[lang\]\/\(vitrin\)\//]),
+  }),
+]);
+
+/** SAF: değişen yollara (apps/site köküne göre göreli) koşması gereken apps/site testleri. */
+function siteEkTestleri(degisen) {
+  const yollar = (degisen || []).map((d) => String(d).replace(/\\/g, '/'));
+  return SITE_EK_TESTLER.filter((k) => yollar.some((y) => k.desenler.some((d) => d.test(y)))).map((k) => k.test);
+}
+
+/** apps/site testlerini kendi dizininden koşar (kök vitest apps/** dışlar). Önce apps/site'ın vitest'i, yoksa kökünki. Dönüş: çıkış kodu. */
+function siteVitestiKos(kok, dosyalar) {
+  const site = path.join(kok, 'apps', 'site');
+  const ikili = [path.join(site, 'node_modules', 'vitest', 'vitest.mjs'), path.join(kok, 'node_modules', 'vitest', 'vitest.mjs')].find((p) => fs.existsSync(p));
+  if (!ikili) return 1;
+  const sonuc = childProcess.spawnSync(process.execPath, [ikili, 'run', '--passWithNoTests', ...dosyalar], { cwd: site, stdio: 'inherit', windowsHide: true });
+  return typeof sonuc.status === 'number' ? sonuc.status : 1;
+}
+
 /** `--yerel` çıktısı ve koşusu. TAM ise HİÇBİR test koşmaz (yerelde tam paket yok; CI koşar) ve sebebi yazar. Dönüş: çıkış kodu. */
 function yerelBitir(sonuc, toplam, arg, vitestKos, kok, yaz) {
   if (sonuc.tam) {
@@ -994,12 +1021,13 @@ function gitTestListesi(gitCalistir, kok) {
  * ASLA fırlatmaz: her hata `tam` olarak yazılır. Sonucu da döner.
  */
 async function calistir(argv, secenekler = {}) {
-  const { gitCalistir = gercekGit, oturumAc = vitestOturumuAc, ortam = process.env, kok: kokVarsayilan = kokDizini(), yaz = (m) => process.stdout.write(m), vitestKos = vitestiKos } = secenekler;
+  const { gitCalistir = gercekGit, oturumAc = vitestOturumuAc, ortam = process.env, kok: kokVarsayilan = kokDizini(), yaz = (m) => process.stdout.write(m), vitestKos = vitestiKos, siteVitestKos = siteVitestiKos } = secenekler;
   let sonuc;
   let testler = [];
   let oturum = null;
   const argGuvenli = argumanlarGuvenli(argv);
   let kokKullanilan = kokVarsayilan;
+  let yerelDegisen = [];
   try {
     const arg = argumanlariCoz(argv);
     const kok = arg.kok ? path.resolve(arg.kok) : kokVarsayilan;
@@ -1027,6 +1055,7 @@ async function calistir(argv, secenekler = {}) {
         );
       }
     } else degisen = yollariAyir(gitCalistir(['-C', kok, ...GIT_ARGUMANLARI]));
+    if (arg.yerel) yerelDegisen = degisen;
     if (arg.yerel && degisen.length === 0) {
       yaz('Değişiklik yok (tabana göre): koşacak test yok.\n');
       return { tam: false, secilen: [], neden: ['değişiklik yok'], cikisKodu: 0 };
@@ -1071,7 +1100,19 @@ async function calistir(argv, secenekler = {}) {
       }
     }
   }
-  if (argGuvenli.yerel) return { ...sonuc, cikisKodu: yerelBitir(sonuc, testler.length, argGuvenli, vitestKos, kokKullanilan, yaz) };
+  if (argGuvenli.yerel) {
+    let cikisKodu = yerelBitir(sonuc, testler.length, argGuvenli, vitestKos, kokKullanilan, yaz);
+    // ARC-423: TAM'a düşse de apps/site bekçisi koşar (kök vitest apps/** dışlar).
+    const siteEk = siteEkTestleri(yerelDegisen);
+    if (siteEk.length > 0) {
+      if (argGuvenli.kuru) siteEk.forEach((t) => yaz(`  apps/site/${t}\n`));
+      else {
+        const k = siteVitestKos(kokKullanilan, siteEk);
+        if (cikisKodu === 0) cikisKodu = k;
+      }
+    }
+    return { ...sonuc, cikisKodu };
+  }
   yazCikti(sonuc, argGuvenli, ortam, yaz, testler.length);
   return sonuc;
 }
@@ -1157,7 +1198,9 @@ module.exports = {
   parcala,
   sabitOnek,
   satirTemizle,
+  SITE_EK_TESTLER,
   sec,
+  siteEkTestleri,
   suslerleAc,
   tabanBul,
   tazelikHesapla,
