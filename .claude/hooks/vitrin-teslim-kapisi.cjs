@@ -98,8 +98,8 @@ const SARTNAME_KALIBI = /^[ \t>*_-]*[ŞşSs]artname[ \t]*:[ \t]*[A-Z][A-Z0-9]{1,
 
 const KABUL_NEDEN =
   'VİTRİN TESLİM KAPISI (OPS-786): `vitrin-sayfa` kartı Done için eksik: {EKSIK}. ' +
-  'Yol: şartname kartını yaz (cetvel docs/standards/yeni-site-sayfa-yapim-standard.md), kartın açıklamasına ya da bir nota `Şartname: <ÖN EK>-<sayı>` satırı koy; ' +
-  'tek yan yana ölçümden (1366 + 375, şartname satırı başına) sonra karta NOT olarak `KABUL: fark 0` yaz (bilinçli farklar hariç); sonra taşı. İstisna için OPS `kanit-muaf` verir.'
+  'Yol: şartname kartını yaz (cetvel docs/standards/yeni-site-sayfa-yapim-standard.md, S13), kartın açıklamasına ya da bir nota `Şartname: <ÖN EK>-<sayı>` satırı koy; ' +
+  'tek yan yana ölçümden (S12: 1366 + 375, şartname satırı başına, ölçümü TASARIM yazar) sonra karta NOT olarak `KABUL: fark 0` yaz (bilinçli farklar hariç); sonra taşı. İstisna için OPS `kanit-muaf` verir.'
 
 /** @returns {string} red metni ya da '' (yalnız `vitrin-sayfa` etiketli kart; kanit-muaf geçer, karar-verildi bu kuralda GEÇMEZ) */
 function kabulReddi(kart) {
