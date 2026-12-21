@@ -48,7 +48,29 @@ function agacDugumleri(gruplar: readonly KokGrubu[], kok: { ad: string; href: st
     if (g.modelSayisi <= 0) return []
     const turler = g.turler
       .filter((t) => t.modelSayisi > 0)
-      .map((t): MobileTreeDugum => ({ id: `t:${g.slug}:${t.slug}`, ad: t.ad, seviye: 'urun-turu', n: t.modelSayisi, ...(t.href === undefined ? {} : { href: t.href }), ...(t.foto === undefined ? {} : { foto: t.foto }) }))
+      .map((t): MobileTreeDugum => {
+        // Seri kademesi yalnız 2+ seride açılır (menü ağacıyla aynı: tek serili tür açılmaz, `components/kabuk/urun-agaci.ts`).
+        const seriler = t.seriler.map(
+          (s): MobileTreeDugum => ({
+            id: `s:${g.slug}:${t.slug}:${s.slug}`,
+            ad: s.ad,
+            seviye: 'seri',
+            n: s.modelSayisi,
+            ...(s.marka === undefined ? {} : { marka: s.marka }),
+            ...(s.href === undefined ? {} : { href: s.href }),
+            ...(s.foto === undefined ? {} : { foto: s.foto }),
+          }),
+        )
+        return {
+          id: `t:${g.slug}:${t.slug}`,
+          ad: t.ad,
+          seviye: 'urun-turu',
+          n: t.modelSayisi,
+          ...(t.href === undefined ? {} : { href: t.href }),
+          ...(t.foto === undefined ? {} : { foto: t.foto }),
+          ...(seriler.length > 1 ? { cocuklar: seriler } : {}),
+        }
+      })
     return [{ id: `g:${g.slug}`, ad: g.ad, seviye: 'urun-grubu', n: g.modelSayisi, ...(g.href === undefined ? {} : { href: g.href }), ...(turler.length === 0 ? {} : { cocuklar: turler }) }]
   })
   if (cocuklar.length === 0) return null
@@ -67,6 +89,16 @@ const IZGARA: CSSProperties = {
 const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }
 const TELEFON_LISTE: CSSProperties = { borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }
 const TUMU_SATIRI: CSSProperties = { fontWeight: 600 }
+const BULUCU_BAGLANTISI: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: 'var(--hedef-min)',
+  fontSize: 'var(--size-body-small)',
+  fontWeight: 600,
+  color: 'hsl(var(--primary-navy))',
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+}
 
 const modelYazisi = (s: Record<SozlukAnahtari, string>, n: number, yerel: string): string =>
   doldur(n === 1 ? s['ds.n-model-1'] : s['ds.n-model'], { n: n.toLocaleString(yerel) })
@@ -102,6 +134,15 @@ export function urunlerKokuGovdesi(dil: Dil, gruplar: readonly KokGrubu[]) {
   const altSatir = doldur(s['ds.n-grup-model'], { g: gruplar.length.toLocaleString(yerel), n: toplam.toLocaleString(yerel) })
   const agac = agacDugumleri(gruplar, { ad: baslik, href: rotaAdresi('kok', 'urunler', dil) })
   const kartMetni = kartMetniDilden(dil)
+  // "Uygun ürünü bulun →": prototipteki gibi görünür. Hedef rota tablosundaki `sabit/hesapla` kaydıdır (/tr/hesapla, /en/calculate);
+  // sayfa yeni sitede henüz yoksa 404 verir, hedef sayfa gelince bağlantı çalışır. Adres tabloda yoksa bağlantı çizilmez.
+  const bulucuAdresi = rotaAdresi('sabit', 'hesapla', dil)
+  const bulucu =
+    bulucuAdresi === null ? null : (
+      <a href={bulucuAdresi} data-vh-bulucu="" style={BULUCU_BAGLANTISI}>
+        {s['ds.uygun-urunu-bul']}
+      </a>
+    )
   return (
     <SayfaKabi tur="kok">
       <div data-vh-urunler="" className="flex flex-col md:flex-row md:items-start md:gap-bosluk-32">
@@ -112,10 +153,11 @@ export function urunlerKokuGovdesi(dil: Dil, gruplar: readonly KokGrubu[]) {
         )}
         <div className="flex min-w-0 flex-col gap-block md:flex-1">
           <div data-vh-dal="telefon" className="md:hidden">
-            <PageCover sade seviye="urunler" baslik={baslik} altSatir={altSatir} mobil dil={dil === 'tr' ? 'TR' : 'EN'} />
+            <PageCover sade seviye="urunler" baslik={baslik} altSatir={altSatir} mobil dil={dil === 'tr' ? 'TR' : 'EN'} {...(bulucu === null ? {} : { eylem: bulucu })} />
           </div>
-          <div data-vh-dal="masaustu" className="hidden md:block">
+          <div data-vh-dal="masaustu" className="hidden md:flex md:flex-col md:gap-bosluk-8">
             <PageTitle baslik={baslik} alt={altSatir} />
+            {bulucu}
           </div>
           {gruplar.length === 0 ? null : (
             <section aria-label={s['ds.ne-ariyorsunuz']} style={BOLUM}>

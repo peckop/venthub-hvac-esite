@@ -6,7 +6,7 @@ import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { kokGruplari, modelSayisiHaritasi, urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
 import { markalarKokuMu } from '@/lib/katalog/sayfa/marka'
 import { BASLIK_ANAHTARLARI } from '@/lib/katalog/sayfa/metin'
-import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
+import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
 import { markalarGovdesi } from './_bilesen/markalar-govdesi'
@@ -90,6 +90,12 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && bolum === HAK_BOLUMU) return hakkimizdaGovdesi(lang)
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarGovdesi(lang)
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) notFound()
-  const [agac, sayimlar] = await Promise.all([LISTE_YUKLEYICILERI.kategoriAgaci(), LISTE_YUKLEYICILERI.modelSayilari()])
-  return urunlerKokuGovdesi(lang, kokGruplari(agac, lang, modelSayisiHaritasi(sayimlar)))
+  // Seri kademesi (yan ağaç): marka sayfalarının önbellekli yükleyicileri (modeli olan seriler + marka adları); yeni okuma yok, hata yutulmaz.
+  const [agac, sayimlar, seriler, markalar] = await Promise.all([
+    LISTE_YUKLEYICILERI.kategoriAgaci(),
+    LISTE_YUKLEYICILERI.modelSayilari(),
+    MARKA_YUKLEYICILERI.seriler(),
+    MARKA_YUKLEYICILERI.markalar(),
+  ])
+  return urunlerKokuGovdesi(lang, kokGruplari(agac, lang, modelSayisiHaritasi(sayimlar), seriler, markalar))
 }

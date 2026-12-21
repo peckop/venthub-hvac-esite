@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import UrunlerKoku, { generateMetadata, generateStaticParams, revalidate } from '@/app/[lang]/(vitrin)/[bolum]/page'
@@ -46,6 +46,8 @@ beforeEach(() => {
   vi.resetAllMocks()
   sahte.kategoriAgaciYukle.mockResolvedValue(AGAC)
   sahte.kategoriModelSayilariYukle.mockResolvedValue([])
+  sahte.markaSerileriYukle.mockResolvedValue([])
+  sahte.markaListesiYukle.mockResolvedValue([])
 })
 afterEach(() => {
   cleanup()
@@ -159,10 +161,86 @@ const YAPI_SAYILARI = [
   { kategori_id: 'k-kanal', model_sayisi: 5, kapak_gorsel_yol: null },
 ]
 
+/** Seri satırları (yalnız modeli olanlar gelir, `markaSerileri`): banyo türünde iki seri, baca türünde tek seri, EN adı boş bir seri. */
+const seri = (o: Record<string, unknown>) => ({ marka_id: 'm-vortice', ust_aile_id: null, seri_kodu: null, kisa_ad_tr: null, kisa_ad_en: null, kapak_gorsel_yol: null, slug_tr: null, slug_en: null, ...o })
+const YAPI_SERILERI = [
+  seri({ id: 's-1', kod: 'lineo', kategori_id: 'k-banyo', ad_tr: 'Lineo Serisi', ad_en: 'Lineo Series', model_sayisi: 120 }),
+  seri({ id: 's-2', kod: 'quadro', kategori_id: 'k-banyo', ad_tr: 'Quadro Serisi', ad_en: '', model_sayisi: 80 }),
+  seri({ id: 's-3', kod: 'baca', kategori_id: 'k-baca', ad_tr: 'Baca Serisi', ad_en: 'Chimney Series', model_sayisi: 10 }),
+]
+const YAPI_MARKALARI = [{ id: 'm-vortice', ad: 'Vortice' }]
+
+/** Ağaç satırlarını açar: "Aç: <ad>" / "Expand: <ad>" düğmesi (sözlükteki `ds.genislet`). */
+function ac(ad: string, onek = 'Aç'): void {
+  fireEvent.click(screen.getByRole('button', { name: `${onek}: ${ad}` }))
+}
+function agaciAcikCiz() {
+  localStorage.setItem('vh-agac-dar', '0')
+  const eski = window.innerWidth
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1366 })
+  return async (lang: string, bolum: string) => {
+    render(await UrunlerKoku(ozellik(lang, bolum)))
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: eski })
+    localStorage.removeItem('vh-agac-dar')
+  }
+}
+
 describe('ürünler kökü: prototip yapısı (URN-214)', () => {
   beforeEach(() => {
     sahte.kategoriAgaciYukle.mockResolvedValue(YAPI_AGACI)
     sahte.kategoriModelSayilariYukle.mockResolvedValue(YAPI_SAYILARI)
+    sahte.markaSerileriYukle.mockResolvedValue(YAPI_SERILERI)
+    sahte.markaListesiYukle.mockResolvedValue(YAPI_MARKALARI)
+  })
+
+  it('ağaç seri kademesi (TR): 2+ serili tür açılınca seriler marka başlığı altında; tek serili türde seri düğümü yok', async () => {
+    await agaciAcikCiz()('tr', 'urunler')
+    ac('Konut Havalandırma Ürünleri')
+    ac('Banyo Fanları')
+    const agac = document.querySelector('[data-vh-agac]') as Element
+    expect(agac.textContent).toContain('Lineo Serisi')
+    expect(agac.textContent).toContain('Quadro Serisi')
+    expect(agac.textContent).toContain('VORTICE')
+    // Tek serili baca türü: açma düğmesi bile yok, seri adı ağaçta çıkmaz.
+    expect(screen.queryByRole('button', { name: 'Aç: Şömine ve Baca Fanları' })).toBeNull()
+    expect(agac.textContent).not.toContain('Baca Serisi')
+  })
+
+  it('ağaç seri kademesi (EN): adı İngilizcede boş seri girmez (ödünç yok)', async () => {
+    sahte.markaSerileriYukle.mockResolvedValue([...YAPI_SERILERI, seri({ id: 's-4', kod: 'yeni', kategori_id: 'k-banyo', ad_tr: 'Yeni Seri', ad_en: 'New Series', model_sayisi: 3 })])
+    await agaciAcikCiz()('en', 'products')
+    ac('Residential Ventilation Products', 'Expand')
+    ac('Bathroom Fans', 'Expand')
+    const agac = document.querySelector('[data-vh-agac]') as Element
+    expect(agac.textContent).toContain('Lineo Series')
+    expect(agac.textContent).toContain('New Series')
+    expect(agac.textContent).not.toContain('Quadro')
+  })
+
+  it('modeli olmayan seri ağaca girmez; seri okuması hatası yutulmaz', async () => {
+    sahte.markaSerileriYukle.mockResolvedValue([...YAPI_SERILERI, seri({ id: 's-5', kod: 'bos', kategori_id: 'k-banyo', ad_tr: 'Modelsiz Seri', ad_en: 'Modelless', model_sayisi: 0 })])
+    await agaciAcikCiz()('tr', 'urunler')
+    ac('Konut Havalandırma Ürünleri')
+    ac('Banyo Fanları')
+    expect((document.querySelector('[data-vh-agac]') as Element).textContent).not.toContain('Modelsiz Seri')
+    cleanup()
+    sahte.markaSerileriYukle.mockRejectedValue(new Error('seri okuması koptu'))
+    await expect(UrunlerKoku(ozellik('tr', 'urunler'))).rejects.toThrow('seri okuması koptu')
+  })
+
+  it('"Uygun ürünü bulun →" iki dalda da görünür; adres rota tablosundaki hesapla kaydından (TR /tr/hesapla, EN /en/calculate)', async () => {
+    render(await UrunlerKoku(ozellik('tr', 'urunler')))
+    for (const dal of ['masaustu', 'telefon'] as const) {
+      const bag = dallar(dal)[0]?.querySelector('a[data-vh-bulucu]')
+      expect(bag?.getAttribute('href'), dal).toBe('/tr/hesapla')
+      expect(bag?.textContent, dal).toBe('Uygun ürünü bulun →')
+    }
+    cleanup()
+    render(await UrunlerKoku(ozellik('en', 'products')))
+    for (const dal of ['masaustu', 'telefon'] as const) {
+      expect(dallar(dal)[0]?.querySelector('a[data-vh-bulucu]')?.getAttribute('href'), dal).toBe('/en/calculate')
+    }
+    expect(masa().textContent).toContain('Find the right product →')
   })
 
   it('TR masaüstü: yan ağaç (kök çizilmez), h1 + "n ürün grubu · n model", "Ne arıyorsunuz?" ve tür listeli grup kartları', async () => {
@@ -218,7 +296,7 @@ describe('ürünler kökü: prototip yapısı (URN-214)', () => {
     expect(kapak.textContent).toContain('2 ürün grubu · 219 model')
     expect(document.querySelector('[data-vh-agac]')?.className).toContain('hidden')
     expect(kapak.className).toContain('md:hidden')
-    expect(masa().className).toContain('hidden md:block')
+    expect(masa().className).toContain('hidden md:flex')
     // Grup satırları h3 içinde, açılışta hepsi kapalı.
     const dugmeler = [...liste.querySelectorAll('h3 button')]
     expect(dugmeler.map((d) => d.getAttribute('aria-expanded'))).toEqual(['false', 'false'])
