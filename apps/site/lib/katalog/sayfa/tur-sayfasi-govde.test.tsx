@@ -213,8 +213,16 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
     const p = panel()
     if (p === null) throw new Error('panel yok')
     expect(within(p).getByText(sozluk('tr')['ds.kosul-ince'])).toBeTruthy()
+    const m = sozluk('tr')
     const adlar = within(p).getAllByRole('button').map((d) => d.textContent)
-    expect(adlar).toEqual(['AC · 2', 'EC · 1', sozluk('tr')['ds.bul-ses-a'] + ' · 2', sozluk('tr')['ds.bul-ses-b'] + ' · 1'])
+    // Prototip sırası; değer ayırmayan sorular (faz, kontrol, ATEX, kimyasal, sıcaklık, ısıtıcı, cihaz, koruma, çap) yer tutucu çip olarak yerinde.
+    expect(adlar).toEqual([
+      '✕ ' + m['ds.bul-kaldir'], m['ds.bul-q-faz'], 'AC · 2', 'EC · 1', m['ds.bul-q-cap'], m['ds.bul-ses-a'] + ' · 2', m['ds.bul-ses-b'] + ' · 1',
+      m['ds.bul-q-kontrol'], m['ds.bul-q-atex'], m['ds.bul-q-kimya'], m['ds.bul-q-sicak'], m['ds.bul-q-isitici'], m['ds.bul-q-cihaz'], m['ds.bul-q-ip'],
+    ])
+    expect(within(p).getByText(m['ds.kosul-don'])).toBeTruthy()
+    // Yer tutucu sonucu değiştirmez: tıklanamaz, sayım taşımaz.
+    expect((within(p).getByRole('button', { name: m['ds.bul-q-kimya'] }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('çip seçilince adrese b yazılır, çip "✕ AC" olur, Modeller listesi süzülür; ✕ ile kalkınca her şey geri gelir', () => {
@@ -232,6 +240,22 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
     expect(screen.getAllByText('Model A1').length).toBeGreaterThan(0)
   })
 
+  it('"Seçimi kaldır" b adresini temizler, "← Seçiminize dön" Ürünler köküne seçimle gider (iş seçimi bağı URN-258 birleşince)', () => {
+    sahte.arama = new URLSearchParams('b=is.banyo~motor.EC')
+    window.history.replaceState(null, '', '/?b=is.banyo~motor.EC')
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    fireEvent.click(screen.getByText(sozluk('tr')['ds.kosul-don']))
+    // Aynı siteden gelinmediği için Ürünler köküne seçimle gider (rota tablosundan), adres sessiz kalmaz.
+    expect(sahte.it).toHaveBeenCalledTimes(1)
+    expect(String(sahte.it.mock.calls[0]?.[0])).toMatch(/^\/tr\/urunler\?b=/)
+    window.history.replaceState(null, '', '/?b=~motor.AC')
+    cleanup()
+    sahte.arama = new URLSearchParams('b=~motor.AC')
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    fireEvent.click(within(panel() as HTMLElement).getByRole('button', { name: '✕ ' + sozluk('tr')['ds.bul-kaldir'] }))
+    expect(new URLSearchParams(window.location.search).has('b')).toBe(false)
+  })
+
   it('adresteki b açılışta uygulanır: iki koşul birlikte süzer ve ikisi de kaldırılabilir çip olarak durur', () => {
     sahte.arama = new URLSearchParams('b=~motor.AC~ses.b')
     render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
@@ -243,18 +267,14 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
     expect(screen.queryByText('Model A1')).toBeNull()
   })
 
-  it('telefonda panel çizilmez (TR-32); değeri ayıran soru yoksa panel hiç çizilmez', () => {
+  it('telefonda panel çizilmez (TR-32)', () => {
     window.matchMedia = (q: string): MediaQueryList => ({
       matches: true, media: q, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined,
       addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false,
     })
     render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
     expect(panel()).toBeNull()
-    cleanup()
-    window.matchMedia = (q: string): MediaQueryList => ({
-      matches: false, media: q, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined,
-      addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false,
-    })
+  })
     render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GR} agac={null} />)
     expect(panel()).toBeNull()
   })

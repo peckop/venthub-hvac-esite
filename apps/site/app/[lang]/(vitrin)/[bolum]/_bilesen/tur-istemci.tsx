@@ -94,6 +94,8 @@ export interface TurEtkilesimProps {
   metin: Record<string, string>
   /** "Seçiminiz" paneli sözlük parçası (`turBulucuMetni`). */
   bulucuMetin: Record<string, string>
+  /** Ürünler kökü adresi ("← Seçiminize dön" hedefi; rota tablosundan, sunucuda hesaplanır). */
+  donAdresi: string | null
   etiket: TurEtiketleri
   dil: 'TR' | 'EN'
   yerel: string
@@ -157,6 +159,7 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
   const [secili, setSecili] = useState<TurSecili>(ilkSeri === null ? {} : { [SUZGEC.seri]: [ilkSeri] })
   // "Seçiminiz" paneli: seçili teknik tercihler adreste `?b=~motor.AC` olarak durur (TR-35); iş ön parçası ve tanınmayan parçalar korunur.
   const [b, setB] = useState(() => bAdresiniOku(ilkB))
+  const router = useRouter()
   const [sayfa, setSayfa] = useState(1)
   const [acikAyar, setAcikAyar] = useState<boolean | null>(null)
   const mobil = useSyncExternalStore(
@@ -193,6 +196,31 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
     adreseSeriYaz(tekSeri(yeni))
   }
   const seriSec = (slug: string | null) => degistir({ ...secili, [SUZGEC.seri]: slug === null ? [] : [slug] })
+  // "Seçimi kaldır" / "← Seçiminize dön": `b` adresini tümüyle temizler (iş ön parçası dahil).
+  const bTemizle = () => {
+    setB({ on: '', kosul: {}, ek: [] })
+    setSayfa(1)
+    adreseBYaz('')
+  }
+  // Prototip `don`: aynı siteden gelindiyse bir geri; değilse Ürünler köküne seçimle (`?b=`) git. Hedef yoksa seçimi kaldırır.
+  const don = () => {
+    let ic = false
+    try {
+      ic = document.referrer !== '' && new URL(document.referrer).origin === window.location.origin && window.history.length > 1
+    } catch {
+      ic = false
+    }
+    if (ic) {
+      router.back()
+      return
+    }
+    if (p.donAdresi === null) {
+      bTemizle()
+      return
+    }
+    const kod = bAdresiniYaz(b.on, b.kosul, b.ek)
+    router.push(kod === '' ? p.donAdresi : `${p.donAdresi}?b=${encodeURIComponent(kod)}`)
+  }
   const kosulDegistir = (kosul: BulucuKosulu) => {
     setB({ ...b, kosul })
     setSayfa(1)
@@ -311,7 +339,7 @@ function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: 
 
   return (
     <>
-      <TurBulucuPaneli modeller={p.modeller} kosul={b.kosul} onKosul={kosulDegistir} metin={p.bulucuMetin} yerel={p.yerel} mobil={mobil} />
+      <TurBulucuPaneli modeller={p.modeller} kosul={b.kosul} onKosul={kosulDegistir} onTemizle={bTemizle} onDon={don} metin={p.bulucuMetin} yerel={p.yerel} mobil={mobil} />
       {varsayilan ? p.ustBolumler : null}
       {cipler}
       {serit}

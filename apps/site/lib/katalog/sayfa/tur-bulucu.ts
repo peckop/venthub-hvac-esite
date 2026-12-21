@@ -87,6 +87,30 @@ export function kosulSuz<M extends { bul: BulucuDegerleri }>(modeller: readonly 
   return modeller.filter((m) => secili.every((q) => m.bul[q] === kosul[q]))
 }
 
+/**
+ * Prototipteki TÜM teknik tercih çipleri, prototip sırasıyla (`kosul.v2.teknik`), ve her birinin BEKLEDİĞİ veri alanı (URN-259).
+ * Değer ayıran (en az iki değer) soru gerçek çip olur; ayırmayan ya da alanı hiçbir modelde okunmayan soru prototipteki yerinde ve
+ * metniyle (`ds.bul-q-<soru>`) YER TUTUCU çip olarak çizilir: tıklanmaz, seçenek ve sayım taşımaz, sonucu DEĞİŞTİRMEZ (sahte sayı ya da
+ * süzme yok). Alan dolunca kendiliğinden gerçek çipe döner. `kimya`, `isitici`, `cihaz` tür kimliğinden türediği için bir türün
+ * modellerinde tek değerlidir: bu sayfada hep yer tutucudur.
+ */
+export const CIP_SIRASI = ['faz', 'motor', 'cap', 'ses', 'kontrol', 'atex', 'kimya', 'sicak', 'isitici', 'cihaz', 'ip'] as const
+export type CipKimligi = (typeof CIP_SIRASI)[number]
+
+export const CIP_VERI_ALANLARI: Readonly<Record<CipKimligi, string>> = {
+  faz: 'katalog_model.teknik.phase (1 | 3)',
+  motor: 'katalog_model.teknik.motor_type (EC | AC)',
+  cap: 'katalog_model.teknik.diameter_mm',
+  ses: 'katalog_model.teknik.noise_level_db_a (≤40 | 41-50 | >50)',
+  kontrol: 'katalog_model.teknik.has_humidistat | has_timer',
+  atex: 'katalog_model.teknik.atex_zone | atex_marking (prototipte ayrıca seri adı "atex")',
+  kimya: 'tür kodu acid-resistant-fans',
+  sicak: 'katalog_model.teknik.max_operating_temperature_c | max_ambient_temp_c (≥60 °C)',
+  isitici: 'tür kodu electric-heated-air-curtains | unheated-air-curtains',
+  cihaz: 'tür kodu frequency-converters | speed-controllers',
+  ip: 'katalog_model.teknik.ip_rating (IP55+ dış ortam)',
+}
+
 /** Bir sorunun seçimi kalkmış hâli (girdiyi değiştirmez). */
 export function kosulKaldir(kosul: BulucuKosulu, soru: BulucuSorusu): BulucuKosulu {
   const sonuc: BulucuKosulu = {}

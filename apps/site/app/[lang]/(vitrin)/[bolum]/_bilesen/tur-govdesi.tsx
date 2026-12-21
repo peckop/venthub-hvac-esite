@@ -186,6 +186,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           sutunlar={veri.sutunlar.map((k) => metin[`kol.${k}`] ?? k)}
           metin={metin}
           bulucuMetin={turBulucuMetni(dil)}
+          donAdresi={rotaAdresi('kok', 'urunler', dil)}
           etiket={{ modeller: m.modeller, nModel: m.nModel, nModelTek: m.nModelTek, seriGrubu: m.urunler, tumu: metin['t.tumu'] ?? '', seriSayfasi: m.seriSayfasi }}
           dil={dsDil(dil)}
           yerel={yerel}
