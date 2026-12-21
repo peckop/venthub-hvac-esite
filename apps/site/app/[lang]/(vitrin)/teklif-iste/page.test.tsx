@@ -1,0 +1,100 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
+import { TASLAK_ANAHTARI } from '@/lib/teklif/form/taslak-deposu'
+import TeklifIsteRotasi, { generateMetadata } from './page'
+
+/**
+ * STS-45: `[lang]/(vitrin)/teklif-iste/page.tsx` gerçek sayfa olarak çağrılır; yalnız `next/navigation` sahtedir (404 atış olur).
+ * Sözlük, rota tablosu, form durumu, taslak ve çizim GERÇEKTİR. Beklenen metinler düz yazıdır (sözlükten bağımsız): anahtar yanlış
+ * bağlanırsa test kırmızı olur. Gönderim kapalı olduğundan "talebiniz alındı" ekranı yoktur ve bu da ölçülür.
+ */
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+  useRouter: () => ({ push: vi.fn() }),
+}))
+vi.setConfig({ testTimeout: 30_000 })
+
+const ADRES = { tr: { karsilastir: '/tr/karsilastir' }, en: { karsilastir: '/en/compare' } }
+
+async function ciz(lang: 'tr' | 'en') {
+  const sayfa = await TeklifIsteRotasi({ params: Promise.resolve({ lang }) })
+  const sonuc = render(<TeklifKabugu dil={lang} adresler={ADRES[lang]}>{sayfa}</TeklifKabugu>)
+  await act(async () => {})
+  return sonuc
+}
+
+beforeEach(() => {
+  window.localStorage.clear()
+  window.scrollTo = vi.fn()
+  window.HTMLElement.prototype.scrollIntoView = vi.fn()
+})
+afterEach(() => cleanup())
+
+describe('teklif iste sayfası (STS-45)', () => {
+  it('geçersiz dil 404 atar', async () => {
+    await expect(TeklifIsteRotasi({ params: Promise.resolve({ lang: 'de' }) })).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('üst veri: arama motoruna girmez, canonical ve hreflang rota tablosundan', async () => {
+    const tr = await generateMetadata({ params: Promise.resolve({ lang: 'tr' }) })
+    expect(tr.robots).toEqual({ index: false, follow: false })
+    expect(tr.alternates?.canonical).toBe('/tr/teklif-iste')
+    expect(tr.alternates?.languages).toEqual({ tr: '/tr/teklif-iste', en: '/en/request-quote' })
+    expect((await generateMetadata({ params: Promise.resolve({ lang: 'en' }) })).alternates?.canonical).toBe('/en/request-quote')
+  })
+
+  it('üç kart, yan sütun ve iki yol seçeneği çizilir (liste boş)', async () => {
+    await ciz('tr')
+    expect(screen.getByRole('heading', { level: 1, name: 'Teklif talebi' })).toBeTruthy()
+    for (const etiket of ['01', '02', '03']) expect(screen.getByText(etiket)).toBeTruthy()
+    expect(screen.getByRole('radiogroup', { name: 'Ne arıyorsunuz?' })).toBeTruthy()
+    expect(screen.getByText('Ürünü biliyorum')).toBeTruthy()
+    expect(screen.getByText('İhtiyacımı anlatacağım')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Teklif talebini gönder' })).toBeTruthy()
+  })
+
+  it('İngilizce sayfa İngilizce metin çizer', async () => {
+    await ciz('en')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).not.toBe('Teklif talebi')
+    expect(screen.getByRole('button', { name: /send|submit/i })).toBeTruthy()
+  })
+
+  it('yol seçilince ilgili alanlar açılır; B yolunda ihtiyaç metni zorunludur', async () => {
+    await ciz('tr')
+    fireEvent.click(screen.getByText('İhtiyacımı anlatacağım'))
+    expect(screen.getByLabelText(/İhtiyacınızı kısaca yazın/)).toBeTruthy()
+    expect(screen.getByText('İhtiyaç')).toBeTruthy()
+  })
+
+  it('boş formda Gönder eksik listesini gösterir ve talep gitmez', async () => {
+    await ciz('tr')
+    expect(screen.queryByText('Eksik bilgi')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Teklif talebini gönder' }))
+    expect(screen.getByText('Eksik bilgi')).toBeTruthy()
+    expect(screen.getByText(/Göndermek için doldurun:/).textContent).toContain('Ad soyad')
+    expect(screen.queryByText(/Talebiniz alındı/i)).toBeNull()
+  })
+
+  it('"Baştan başla" taslağı siler (soru sorulur, evet denince form sıfırlanır)', async () => {
+    await ciz('tr')
+    fireEvent.click(screen.getByText('İhtiyacımı anlatacağım'))
+    await act(async () => {})
+    expect(window.localStorage.getItem(TASLAK_ANAHTARI)).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Baştan başla' }))
+    expect(screen.getByRole('alert').textContent).toContain('silinsin mi')
+    fireEvent.click(screen.getByRole('button', { name: /Evet/ }))
+    await act(async () => {})
+    expect(window.localStorage.getItem(TASLAK_ANAHTARI)).toBeNull()
+    expect(screen.getByRole('radiogroup', { name: 'Ne arıyorsunuz?' })).toBeTruthy()
+  })
+
+  it('kayıtlı taslak sayfa açılınca geri gelir ve bildirilir', async () => {
+    window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', ad: 'Ayşe Yılmaz', uygulama: 'Otel mutfağı egzozu' } }))
+    await ciz('tr')
+    expect((screen.getByLabelText(/Ad soyad/) as HTMLInputElement).value).toBe('Ayşe Yılmaz')
+    expect(screen.getByRole('status').textContent).toContain('geri getirildi')
+  })
+})

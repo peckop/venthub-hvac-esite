@@ -1,0 +1,26 @@
+/* Teklif iste sayfası (STS-45; şartname TK-5, TK-6, TK-38). Prototip `TeklifFormu.dc.html` helmet stili birebir. */
+
+/* TK-6: eksik alan çerçevesi (kiremit, 2 px; form içinde dış çizgi ofset 4). */
+[data-vh-teklif] [data-hata='1'] {
+  box-shadow: 0 0 0 2px hsl(var(--action-terracotta-deep));
+  outline: 2px solid hsl(var(--action-terracotta-deep));
+  outline-offset: 4px;
+}
+
+/* TK-38: telefonda başlık mobil boyda, yan sütun statik ve tam genişlik. */
+[data-vh-teklif][data-mob='1'] h1 {
+  font-size: var(--size-h1-mobil) !important;
+}
+[data-vh-teklif][data-mob='1'] [data-tf-yan] {
+  position: static !important;
+  max-width: none !important;
+}
+
+/* TK-5: 1180 altında yan sütun ana sütunun altına düşer. */
+@media (max-width: 1179px) {
+  [data-vh-teklif] [data-tf-yan] {
+    position: static !important;
+    max-width: none !important;
+    flex-basis: 100% !important;
+  }
+}
