@@ -105,9 +105,11 @@ const modelYazisi = (s: Record<SozlukAnahtari, string>, n: number, yerel: string
 
 /** Tek türlü grupta liste yok: kart doğrudan o türün sayfasını açar (prototip: "kısalma"). */
 function grupKarti(grup: KokGrubu, dil: Dil, metin: Record<string, string>) {
-  const tek = grup.turler.length === 1 ? grup.turler[0] : undefined
+  // Modeli olmayan tür kartta da yok (ağaç ve telefon listesiyle aynı kural).
+  const turler = grup.turler.filter((t) => t.modelSayisi > 0)
+  const tek = turler.length === 1 ? turler[0] : undefined
   const href = tek === undefined ? grup.href : tek.href
-  const altlar = grup.turler.length > 1 ? grup.turler.map((t) => turSatiri(t)) : undefined
+  const altlar = turler.length > 1 ? turler.map((t) => turSatiri(t)) : undefined
   return (
     <CategoryCard
       kategori={{ slug: grup.slug, ad: grup.ad, foto: grup.foto ?? null, modelSayisi: grup.modelSayisi }}

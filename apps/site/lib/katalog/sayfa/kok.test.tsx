@@ -45,7 +45,11 @@ const AGAC = [
 beforeEach(() => {
   vi.resetAllMocks()
   sahte.kategoriAgaciYukle.mockResolvedValue(AGAC)
-  sahte.kategoriModelSayilariYukle.mockResolvedValue([])
+  // Modeli olmayan tür/grup kartta ve ağaçta çizilmez (URN-214): gövde testleri sayımı olan dalları kullanır.
+  sahte.kategoriModelSayilariYukle.mockResolvedValue([
+    { kategori_id: 'k-banyo', model_sayisi: 3, kapak_gorsel_yol: null },
+    { kategori_id: 'k-jet', model_sayisi: 2, kapak_gorsel_yol: null },
+  ])
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.markaListesiYukle.mockResolvedValue([])
 })
@@ -275,6 +279,8 @@ describe('ürünler kökü: prototip yapısı (URN-214)', () => {
     expect(konut.querySelector('a[href="/tr/urunler/banyo-fanlari"]')?.textContent).toContain('Banyo Fanları')
     expect(konut.textContent).toContain('214 model')
     expect(konut.textContent).toContain('Şömine ve Baca Fanları')
+    // Modeli olmayan tür masaüstü kartında da yok (ağaç ve telefon listesiyle aynı kural).
+    expect(masa().textContent).not.toContain('Boş Tür')
   })
 
   it('kayıt yokken ağaç daralmış şerit gelir (prototip ilk-dar): açma düğmesi var, düğüm satırı yok', async () => {
