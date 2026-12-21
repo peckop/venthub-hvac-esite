@@ -39,6 +39,8 @@ const CIPLER: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 'var(--b
 const BASLIK_SATIRI: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }
 const ETIKET: CSSProperties = { fontSize: 'var(--size-caption)', fontWeight: 600, lineHeight: 1.3, color: 'hsl(var(--text-body))' }
 const SAYI: CSSProperties = { fontWeight: 400, fontVariantNumeric: 'tabular-nums' }
+// AR-11: masaüstü Temizle düğmesi 98×48 (çip 77×36 idi): boy `--dugme-boy`, yan dolgu 24 (yazı 49 + 48 ≈ 97).
+const TEMIZLE: CSSProperties = { height: 'var(--dugme-boy)', padding: '0 var(--bosluk-24)' }
 
 export function FiltrePaneli({
   turler,
@@ -82,7 +84,7 @@ export function FiltrePaneli({
             {metin['ds.filtrele']}
           </h2>
           {temizleAdresi === null ? null : (
-            <Chip onClick={git(temizleAdresi)} data-arama-temizle="">
+            <Chip onClick={git(temizleAdresi)} style={TEMIZLE} data-arama-temizle="">
               {metin['t.temizle']}
             </Chip>
           )}
