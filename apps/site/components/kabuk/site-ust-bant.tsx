@@ -39,10 +39,11 @@ const IKINCI_SAG_SIMGESI: Partial<Record<BantKimligi, string>> = {
 const aboneYok = () => () => {}
 
 /** Telefon alt çubuğunda "Ürünler" sekmesi: ürün ağacı ve marka sayfaları (prototip Markalar sayfasında Ürünler vurgulu; TSR-149). */
-function urunSekmesiMi(yol: string | null, urunler: string | undefined, markalar: string | undefined): boolean {
+function urunSekmesiMi(yol: string | null, urunler: string | undefined, markalar: string | undefined, arama?: string): boolean {
   if (!yol) return false
   const altinda = (kok: string | undefined) => !!kok && (yol === kok || yol.startsWith(`${kok}/`))
-  return altinda(urunler) || altinda(markalar)
+  // Arama da ürün bulmanın parçası: prototipte arama sayfasında Ürünler sekmesi vurgulu (kabul ölçümü 21 Aralık, AR-36).
+  return altinda(urunler) || altinda(markalar) || altinda(arama)
 }
 
 /** Kapatılmış duyuru metni (oturum deposu); depo yoksa ya da kapalıysa null. */
@@ -285,7 +286,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           sayac={sayac}
           gizli={gizli}
           // Ana sayfa ve ürün ağacı işaretlenir; başka sayfada hiçbir sekme (`yardim` çubukta çizilmez).
-          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, urunlerAdresi, bantAdresi(bant, 'markalar')) ? 'urunler' : 'yardim'}
+          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, urunlerAdresi, bantAdresi(bant, 'markalar'), aramaAdresi) ? 'urunler' : 'yardim'}
           // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.
           hrefs={{
             anasayfa: bantAdresi(bant, 'anasayfa'),
