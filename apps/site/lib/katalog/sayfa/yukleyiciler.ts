@@ -40,6 +40,8 @@ export const LISTE_YUKLEYICILERI: ListeYukleyicileri = {
   modelSayilari: kategoriModelSayilariYukle,
   kategori: kategoriYukle,
   kategoriSerileri: kategoriSerileriYukle,
+  // Sarmal çağrı anında çözülür (bkz. SAYFA_YUKLEYICILERI.marka).
+  seriSayilari: () => markaSerileriYukle(),
   aile: aileYukle,
   aileModelleri: aileModelleriYukle,
   ustAile: ustAileYukle,
