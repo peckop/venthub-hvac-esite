@@ -27,6 +27,8 @@ const KOSAR = [
   'scripts/katalog/katalog-sayim.mjs',
   '.github/ci-bagimliliklari/kur.sh',
   'src/lib/rbac.ts',
+  'playwright.config.ts',
+  'src/views/category/CategoryLandingView.tsx',
   'src/views/admin/ErrorsTableBody.tsx',
   'src/lib/admin/x.ts',
   'src/components/admin/x.tsx',
@@ -54,6 +56,11 @@ describe('INV-CANLI-DB-YOL-SUZGECI-1', () => {
         'e2e/',
         'src/types/database.types.ts',
         'src/lib/rbac.ts',
+        'playwright.config.ts',
+        'src/app/_components/kategoriSayfasi.tsx',
+        'src/components/category/CategoryShowcase.tsx',
+        'src/components/home/ApplicationSolutions.tsx',
+        'src/views/category/CategoryLandingView.tsx',
         'src/views/admin/',
         'src/lib/admin/',
         'src/components/admin/',
@@ -65,6 +72,27 @@ describe('INV-CANLI-DB-YOL-SUZGECI-1', () => {
       ].sort(),
     )
     expect([...SURZULEN_OLAYLAR]).toEqual(['pull_request', 'push'])
+  })
+
+  it('slug taraması: catalog-integrity src/** içinde slug değişmezi okuduğu her dosya canlıyı ilgilendiren listede', () => {
+    // Desenler catalog-integrity.mjs'ten OKUNUR (kopya yok): betik desen değiştirirse bu test de onu izler.
+    const betik = oku('scripts/db/checks/catalog-integrity.mjs')
+    const blok = betik.slice(betik.indexOf('function scanSourceSlugLiterals'))
+    const desenler = [...blok.matchAll(/\bre:\s*(\/(?:\\\/|[^/\n])+\/g)/g)].map((m) => {
+      const son = m[1].lastIndexOf('/')
+      return new RegExp(m[1].slice(1, son), m[1].slice(son + 1))
+    })
+    expect(desenler.length, 'desen sayısı okunamadı').toBeGreaterThanOrEqual(5)
+    const gez = (dizin: string): string[] =>
+      fs.readdirSync(path.join(KOK, dizin), { withFileTypes: true }).flatMap((g) => {
+        const yol = `${dizin}/${g.name}`
+        if (g.isDirectory()) return g.name === '__tests__' || g.name === 'node_modules' ? [] : gez(yol)
+        return /\.tsx?$/.test(g.name) && !/\.test\.tsx?$/.test(g.name) ? [yol] : []
+      })
+    const taşıyanlar = gez('src').filter((d) => desenler.some((re) => ((re.lastIndex = 0), re.test(oku(d)))))
+    expect(taşıyanlar.length, 'tarama hiçbir dosya bulamadı: desen okuma bozuk').toBeGreaterThan(0)
+    const listede = taşıyanlar.filter((d) => yolCanliyiIlgilendirir(d))
+    expect(taşıyanlar.filter((d) => !listede.includes(d)), 'slug değişmezi taşıyan dosya CANLI_ILGILI_YOLLAR listesine eklenmeli (scripts/ci/canli-db-gerekli-mi.cjs)').toEqual([])
   })
 
   it('master itmesi tek commit değilse ya da önceki doğrulanamazsa süzgeç YOK (kapılar koşar)', () => {

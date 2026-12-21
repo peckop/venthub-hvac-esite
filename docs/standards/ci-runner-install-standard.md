@@ -155,8 +155,10 @@ mutlak yol, 1024+ karakter), boş/okunamayan liste ve 2000+ dosya da kapıları 
 e-postayla da bildirebilir (bildirim cron satırını son düzenleyene gider, garanti değildir). Kalıcı bir kayıt (issue) açmak ek yazma izni ister; izin değişikliği bu işin dışındadır.
 
 **BEDEL (açık).** `src/` ve `apps/` değişikliğinde admin-smoke duman testi (render-döngüsü, ödeme hunisi) PR'da koşmaz: bozuk bir değişiklik birleşebilir ve ancak ertesi günkü zamanlı koşuda ya da elle tetiklemede
-görünür. Aynı bedel şunlar için de geçerlidir (denetçi bulgusu, ölçüldü): catalog-integrity `src/**/*.ts(x)` içindeki kategori slug değişmezlerini (`Routes.category('…')`, `categorySlug:`) canlı kategorilerle karşılaştırır,
-bu yüzden geçersiz bir slug PR'da kapıdan geçer ve ertesi sabah görünür; admin-smoke'un girdileri (`playwright.config.ts`, `package.json`, `pnpm-lock.yaml`, `scripts/ci/*.sh`) listede değildir. Ek sınır: zamanlı
+görünür. catalog-integrity `src/**/*.ts(x)` içindeki kategori slug değişmezlerini (`Routes.category('…')`, `categorySlug:`) canlı kategorilerle karşılaştırır; bugün bunu yalnız dört dosya taşır ve DAR yol olarak listededir
+(`kategoriSayfasi.tsx`, `CategoryShowcase.tsx`, `ApplicationSolutions.tsx`, `CategoryLandingView.tsx`); bekçi testi desenleri `catalog-integrity.mjs`'ten okuyup slug taşıyan her dosyanın listede olduğunu ölçer (yeni dosya slug
+değişmezi taşırsa test kırmızı verir, dosya listeye eklenir). Admin-smoke girdilerinden `playwright.config.ts` listededir; `package.json` ve `pnpm-lock.yaml` bilerek DEĞİL (her bağımlılık PR'ı canlıyı okutmasın; bozulma günlük
+koşuda görünür; OPS kararı). Kalan açık bedel: bu dört dosya dışında, listede olmayan bir dosyaya eklenen slug değişmezi test tarafından PR'da yakalanır (kırmızı vitest), canlı doğrulaması ertesi sabah yapılır. Ek sınır: zamanlı
 koşu ile elle tetikleme `refs/heads/master` üzerinde aynı eşzamanlılık grubundadır ve birbirini iptal edebilir (iş akışı düzeyi `github.ref` anahtarı bekçilerle sabit; ayrı karar). `webhook-yanit-nobetcisi` yalnız son ~6 saati
 görür (pg_net.ttl), günlük koşu 24 saatin ~6'sını örter; sık hafif zamanlı iş ayrı karardır. Zamanlı koşu kırmızı bildirimi GitHub'da son cron düzenleyene gider, depo sahiplerine garanti değildir. Bu, yük kararının bilinçli bedelidir; ikinci aşama (geçici Postgres kopyası, ayrı kart) bu bedeli kaldırmayı hedefler.
 

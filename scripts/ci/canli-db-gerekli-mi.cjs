@@ -47,6 +47,13 @@ const CANLI_ILGILI_YOLLAR = Object.freeze([
   'e2e/',
   'src/types/database.types.ts',
   'src/lib/rbac.ts',
+  'playwright.config.ts',
+  // catalog-integrity `src/**` içinde kategori slug değişmezlerini tarar; bugün yalnız şu dört dosya taşır. Yeni dosya slug değişmezi
+  // taşırsa bekçi testi (INV-CANLI-DB-YOL-SUZGECI-1, "slug taraması") kırmızı verir ve dosya buraya eklenir.
+  'src/app/_components/kategoriSayfasi.tsx',
+  'src/components/category/CategoryShowcase.tsx',
+  'src/components/home/ApplicationSolutions.tsx',
+  'src/views/category/CategoryLandingView.tsx',
   'src/views/admin/',
   'src/lib/admin/',
   'src/components/admin/',
