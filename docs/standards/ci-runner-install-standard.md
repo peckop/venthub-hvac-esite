@@ -129,26 +129,33 @@ tetiklenmedi: kuyruğun kesilmesi mekanizma ve test (INV-E2E-HIZLI-3/4) olarak k
   yükseltmesi; Chromium'un çalışma kütüphaneleri koşucu imajında zaten kurulu ("already the newest version"). Adım 2.6'ya göre KALDIRILABİLİR görünür, ama yazı tipi kümesini
   değiştirir: test ortamının yazı tipi kümesi değişirse reflow ve axe ölçümleri etkilenebilir. O karar ayrı bir iştir ve ÖLÇÜLMEDİ; bu işte yalnız adımın maliyeti gizlendi.
 
-### 2.10 Canlı veritabanı kapıları: PR'da yol süzgeci (OPS-780 / ALT-332, 21 Aralık 2026)
+### 2.10 Canlı veritabanı okuma cetveli: hangi kontrol, ne zaman canlıyı okur (OPS-780 / ALT-332 / ALT-344, 21-22 Aralık 2026)
 
-**Karar (Recep, yazılı, 21 Aralık).** Canlı proje Free planda Nano (0,5 GB); CI koşucuları 20 Aralık 14Z-20Z'de 6 saatte ~209 bin okuma yaptı ve bütçe tükendi. Bu yüzden PR YALNIZ `apps/site/` ve `docs/`
-altını değiştiriyorsa canlı veritabanını okuyan kapılar atlanır. Karar `scripts/ci/canli-db-gerekli-mi.cjs`'te; betik PR'ın kendisinden değil TABANDAN (`git show HEAD^1:`) çıkarılır, taban kopyası yoksa
-ya da herhangi bir hata varsa kapılar KOŞAR. Master itmesinde (olay `push`) hepsi koşar. Zorunlu kontrol adları (`ci`, `admin-smoke`, `yeni-site`, `tarayici`) değişmez; `admin-smoke`ta atlama ADIM düzeyindedir
-(iş ADI yeşil biter), db-advisor işleri zorunlu kontrol değildir (`gh api .../branches/master/protection` → `required_status_checks.contexts`, 21 Aralık'ta ölçüldü).
-İSTİSNA: `docs/anon-yazma-politika-ilani.json` `docs/` altında olsa da anon-yazma nöbetçisinin (`scripts/db/checks/anon-yazma-nobetcisi.mjs`) GİRDİSİDİR; atlama dışıdır (`ASLA_ATLANMAZ_YOLLAR`), bu dosyayı değiştiren PR'da kapılar koşar.
-Git farkı `--no-renames` ile okunur (taşıma, eski yolu gizleyemez).
+**Karar (Recep, yazılı: 21 Aralık yol süzgeci; 22 Aralık genişletme, kart OPS-791).** Canlı proje Free planda Nano (0,5 GB; IO tabanı 250 IOPS / 5 MB/s). CI koşucuları 20 Aralık 14Z-20Z'de 6 saatte ~209 bin okuma
+yaptı; 21 Aralık'ta (13:29Z ve ~14:00Z-22:16Z) disk IO bütçesi tükenip veritabanı bağlantı kabul etmedi. Bu yüzden canlıyı okuyan kapılar PR ve master itmesinde YALNIZ değişiklik canlıyı ilgilendiriyorsa koşar;
+geri kalan her şeyi GÜNDE 1 zamanlı koşu ve elle tetikleme denetler. Karar `scripts/ci/canli-db-gerekli-mi.cjs`'te; betik PR'ın/itmenin kendisinden değil TABANDAN (`git show HEAD^1:`) çıkarılır, taban kopyası
+yoksa ya da herhangi bir hata varsa kapılar KOŞAR. Zorunlu kontrol adları (`ci`, `admin-smoke`, `yeni-site`, `tarayici`) değişmez; `admin-smoke`ta atlama ADIM düzeyindedir (iş ADI yeşil biter ve koşu sayfasına
+"bu koşuda canlı okunmadı" yazar), db-advisor işleri zorunlu kontrol değildir (`gh api .../branches/master/protection` → `required_status_checks.contexts`, 21 Aralık'ta ölçüldü). Dal koruma ayarı DEĞİŞMEZ.
+**Canlıyı ilgilendiren yollar** (bu listedeki bir dosya değişirse kapılar KOŞAR): `supabase/**` (migration, edge fonksiyonu, ayar), `scripts/db/**` (kapı betikleri), `e2e/**`, `src/types/database.types.ts`,
+`docs/anon-yazma-politika-ilani.json` (anon-yazma nöbetçisinin girdisi), `.github/workflows/db-advisor.yml`, `.github/workflows/e2e-smoke.yml`, `scripts/ci/canli-db-gerekli-mi.cjs`. Şüpheli yol (`..`, `\`, kontrol karakteri,
+mutlak yol, 1024+ karakter), boş/okunamayan liste ve 2000+ dosya da kapıları koşturur. Git farkı `--no-renames` ile okunur (taşıma, eski yolu gizleyemez).
 
-| Kontrol | PR'da yalnız `apps/site/**` ve `docs/**` | Başka her yol |
-|---|---|---|
-| db-advisor › catalog-integrity (arama davranışı, aile-kategori dahil) | ATLANIR | koşar |
-| db-advisor › rls-role-coverage (anon-yazma, storage-yazma, webhook-yanıt, maliyet-kolon, RLS-sarma, denetim izi nöbetçileri) | ATLANIR | koşar |
-| e2e-smoke › admin-smoke (kurulum, derleme ve test adımları) | adımlar ATLANIR, iş yeşil biter | koşar |
-| db-advisor › advisor, tip-drift | KOŞAR (daraltılmadı) | koşar |
-| ci, yeni-site, tarayici | KOŞAR (canlı okumaz) | koşar |
-| Hepsi, master itmesinde | koşar | koşar |
+| Kontrol | PR / master itmesi, değişiklik canlıyı ilgilendirmiyor | PR / master itmesi, canlıyı ilgilendiriyor | Günlük zamanlı koşu ve elle tetikleme |
+|---|---|---|---|
+| db-advisor › advisor (SQL denetimleri) | ATLANIR | koşar | koşar (04:30 UTC) |
+| db-advisor › catalog-integrity (arama davranışı, aile-kategori dahil; 8 sn sorgu sınırı, tek sıra) | ATLANIR | koşar | koşar |
+| db-advisor › rls-role-coverage (anon-yazma, storage-yazma, webhook-yanıt, maliyet-kolon, RLS-sarma, denetim izi nöbetçileri) | ATLANIR | koşar | koşar |
+| db-advisor › tip-drift (Management API, canlı SQL değil) | KOŞAR (daraltılmadı) | koşar | koşar |
+| e2e-smoke › admin-smoke (kurulum, derleme ve test adımları) | adımlar ATLANIR, iş yeşil biter | koşar | koşar (05:00 UTC) |
+| ci, yeni-site, tarayici | KOŞAR (canlı okumaz) | koşar | yalnız PR/itme |
 
-`supabase/**`, `src/lib/**`, `src/types/database.types.ts`, `scripts/db/**`, `src/views/admin/**`, `src/app/**/admin/**`, `.github/workflows/**`, `scripts/ci/**` ve listede açıkça yazılı olmayan her yol atlama listesine
-GİRMEZ (bekçi: INV-CANLI-DB-YOL-SUZGECI-1, `src/__tests__/conformance/canli-db-yol-suzgeci.test.ts`; sabotaj: listeye migration ya da `src/lib` girerse kırmızı).
+**Görünür uyarı.** Günlük DB Advisor koşusunda bir kapı kırmızıysa `gunluk-uyari` işi koşu sayfasına kırmızı açıklama ve özet yazar ve kendisi kırmızı biter; GitHub zamanlı koşu başarısızlığını depo sahiplerine
+e-postayla da bildirir. Kalıcı bir kayıt (issue) açmak ek yazma izni ister; izin değişikliği bu işin dışındadır.
+
+**BEDEL (açık).** `src/` ve `apps/` değişikliğinde admin-smoke duman testi (render-döngüsü, ödeme hunisi) PR'da koşmaz: bozuk bir değişiklik birleşebilir ve ancak ertesi günkü zamanlı koşuda ya da elle tetiklemede
+görünür. Master itmesinin farkı yalnız son commit'tir. Bu, yük kararının bilinçli bedelidir; ikinci aşama (geçici Postgres kopyası, ayrı kart) bu bedeli kaldırmayı hedefler.
+
+Bekçi: INV-CANLI-DB-YOL-SUZGECI-1 (`src/__tests__/conformance/canli-db-yol-suzgeci.test.ts`; sabotaj: ilgili listeden `supabase/`, `scripts/db/`, kapı iş akışı ya da karar betiği düşerse ve olay listesine `schedule` girerse kırmızı).
 
 **GERİ DÖNÜŞ ŞARTI.** Kopya veritabanı ya da Türkiye sunucusu (ALT-247) kurulup CI okumaları canlı projeye gitmez olunca bu daraltma KALDIRILIR ve her PR'da kapılar tam koşar. Bu geçici bir yük kalkanıdır,
 kalıcı kapı kararı değildir; kaldırma işi ALT-247 kapanışının maddesidir. **Kapıyı gevşettiği için** sahibi Recep'tir: kapsamı genişletmek (başka yol eklemek) Recep kararı ister.
