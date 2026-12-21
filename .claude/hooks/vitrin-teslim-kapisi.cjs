@@ -13,6 +13,7 @@
  * BEKLEYEN MENÜ (ALT-326): kartın numarası (başlık "URN-202 · …") apps/site/e2e/bekleyen-menu.ts listesindeyse Done DENY; sayfası yayında
  * değildir ama canlı test o 404'ü "bilinen" sayıp yeşil kalır. Liste origin/master'dan (git yoksa diskten) okunur; dosya yoksa bu kural
  * susar, varsa ve okunamıyorsa URN/vitrin kartını reddeder. `kanit-muaf` geçer, `karar-verildi` bu kuralda GEÇMEZ.
+ * KABUL (ARC-424, OPS-786): `vitrin-sayfa` etiketli kart ayrıca KABUL NOTU "KABUL: fark 0" ve `Şartname: <ÖN EK>-<sayı>` bağı olmadan Done olamaz; `kanit-muaf` geçer, `karar-verildi` geçmez.
  * Vana: VENTHUB_VITRIN_KAPI_KAPAT=1. Salt okur; settings.json kaydı OPS'ta.
  */
 const fs = require('node:fs')
@@ -89,6 +90,29 @@ function vitrinKartiMi(kart) {
   return etiketler.includes(ETIKET) || YOL.test(String(kart.aciklama || ''))
 }
 
+// ARC-424 (OPS-786): sayfa kartı Done'a ancak tek yan yana ölçümün "fark 0" notu ve şartname kartı bağı varken geçer.
+// KABUL notu karta NOT olarak yazılır (açıklamadaki şablon metni sayılmaz); "fark 0 değil" ya da "fark 03" geçmez.
+// Şartname bağı: açıklamada ya da bir notta `Şartname: <ÖN EK>-<sayı>` satırı (PR gövdesindeki satırla aynı biçim).
+const KABUL_KALIBI = /^[ \t]*KABUL:[ \t]*fark 0(?!\d)(?![ \t]*(?:değil|degil))/im
+const SARTNAME_KALIBI = /^[ \t>*_-]*[ŞşSs]artname[ \t]*:[ \t]*[A-Z][A-Z0-9]{1,3}-\d+/m
+
+const KABUL_NEDEN =
+  'VİTRİN TESLİM KAPISI (OPS-786): `vitrin-sayfa` kartı Done için eksik: {EKSIK}. ' +
+  'Yol: şartname kartını yaz (cetvel docs/standards/yeni-site-sayfa-yapim-standard.md), kartın açıklamasına ya da bir nota `Şartname: <ÖN EK>-<sayı>` satırı koy; ' +
+  'tek yan yana ölçümden (1366 + 375, şartname satırı başına) sonra karta NOT olarak `KABUL: fark 0` yaz (bilinçli farklar hariç); sonra taşı. İstisna için OPS `kanit-muaf` verir.'
+
+/** @returns {string} red metni ya da '' (yalnız `vitrin-sayfa` etiketli kart; kanit-muaf geçer, karar-verildi bu kuralda GEÇMEZ) */
+function kabulReddi(kart) {
+  if (!kart || kart.kolon === 'done') return ''
+  const etiketler = (kart.etiketler || []).map((e) => String(e).toLowerCase())
+  if (!etiketler.includes(ETIKET) || etiketler.includes('kanit-muaf')) return ''
+  const notlar = (kart.notlar || []).map((n) => String(n || ''))
+  const eksik = []
+  if (!notlar.some((n) => KABUL_KALIBI.test(n))) eksik.push('"KABUL: fark 0" notu yok')
+  if (![kart.aciklama, ...notlar].some((m) => SARTNAME_KALIBI.test(String(m || '')))) eksik.push('şartname kart bağı yok (`Şartname: <ÖN EK>-<sayı>` satırı)')
+  return eksik.length ? KABUL_NEDEN.replace('{EKSIK}', eksik.join(' ve ')) : ''
+}
+
 /** Passed, command türünde, birebir kanıt komutu var mı? */
 function canliKanitiVarMi(kart) {
   // add_check status'u elle yazabilir; satır verify_completion raporunda da koşulup passed olmalı (not değişince rapor silinir).
@@ -122,7 +146,9 @@ function kartiOku(dbYolu, taskId) {
       .all(taskId, taskId, taskId)
     const kartlar = satirlar.map((s) => JSON.parse(s.kart))
     const k = kartlar.find((x) => x.id === taskId) || (kartlar.length === 1 ? kartlar[0] : null)
-    return k ? { etiketler: k.labels, aciklama: k.description, baslik: k.title, kriterler: k.successCriteria, rapor: k.verificationReport, kolon: k.columnId } : null
+    return k
+      ? { etiketler: k.labels, aciklama: k.description, baslik: k.title, kriterler: k.successCriteria, rapor: k.verificationReport, kolon: k.columnId, notlar: (k.notes || []).map((n) => n && n.content) }
+      : null
   } catch {
     return null
   } finally {
@@ -156,7 +182,7 @@ function main() {
     metin = listeMetni(kok)
     if (metin !== undefined) break
   }
-  const red = listeReddi(kart, metin) || degerlendir(kart, kurulu)
+  const red = listeReddi(kart, metin) || degerlendir(kart, kurulu) || kabulReddi(kart)
   if (!red) return
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: red } }))
 }
@@ -170,4 +196,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { listeReddi, listedekiUrnler, degerlendir, vitrinKartiMi, canliKanitiVarMi, NEDEN, CANLI_TEST }
+module.exports = { kabulReddi, listeReddi, listedekiUrnler, degerlendir, vitrinKartiMi, canliKanitiVarMi, NEDEN, CANLI_TEST }
