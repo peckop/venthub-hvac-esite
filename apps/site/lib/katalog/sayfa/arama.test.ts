@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { ARAMA_SAYFA_BOYUTU, aramaSayfasi, aramaSorgusu, aramaYap, type AramaYukleyicileri } from './arama'
 
 /**
@@ -76,6 +76,7 @@ function yukleyiciler(o: Partial<AramaYukleyicileri> = {}) {
     kategoriAgaci: vi.fn(async () => AGAC),
     yayindakiSeriler: vi.fn(async () => [LINEO, PUNTO, ISIK, SADECE_TR, BOS_SERI]),
     aileModelleri: vi.fn(async (aileId: string) => MODELLER[aileId] ?? []),
+    markalar: vi.fn(async () => [] as KatalogMarka[]),
     ...o,
   } satisfies AramaYukleyicileri
 }
@@ -101,15 +102,25 @@ describe('aramaSorgusu / aramaSayfasi (girdi temizliği)', () => {
   })
 })
 
-describe('kısa sorgu', () => {
-  it.each(['', ' ', 'a', '  a  ', '!', '-'])('"%s" → kısa durumu, yükleyici çağrılmaz', async (q) => {
+describe('boş ve tek karakterli sorgu (AR-29, AR-30)', () => {
+  it.each(['', ' ', '!', '-', '? ?'])('"%s" → bos durumu (yalnız "Ne arıyorsunuz?"), yükleyici çağrılmaz', async (q) => {
     const y = yukleyiciler()
     const sonuc = await aramaYap({ q, sayfa: 1, dil: 'tr' }, y)
-    expect(sonuc.durum).toBe('kisa')
+    expect(sonuc.durum).toBe('bos')
     expect(sonuc.toplam).toBe(0)
     expect(sonuc.seriler).toEqual([])
     expect(sonuc.modeller).toEqual([])
     expect(y.kategoriAgaci).not.toHaveBeenCalled()
+    expect(y.yayindakiSeriler).not.toHaveBeenCalled()
+    expect(y.aileModelleri).not.toHaveBeenCalled()
+  })
+
+  it.each(['a', '  a  ', '7'])('"%s" → ayrı durum yok: sonuçsuz ekranı; katalog taranmaz', async (q) => {
+    const y = yukleyiciler()
+    const sonuc = await aramaYap({ q, sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.durum).toBe('sonucsuz')
+    expect(sonuc.q).toBe(q.trim())
+    expect(sonuc.toplam).toBe(0)
     expect(y.yayindakiSeriler).not.toHaveBeenCalled()
     expect(y.aileModelleri).not.toHaveBeenCalled()
   })
@@ -208,7 +219,8 @@ describe('doğrudan git', () => {
     expect(sonuc.dogrudan).toEqual({ ad: 'Kanal Fanları', seriSayisi: 1, modelSayisi: 30, foto: 'https://medya.venthub.com.tr/kanal.webp' })
     expect(sonuc.seriler.map((s) => s.slug)).toEqual(['vortice-lineo-quiet-sessiz-kanal-fanlari'])
     expect(sonuc.modelToplam).toBe(30)
-    expect(sonuc.toplam).toBe(1 + 1 + 30)
+    // AR-7: doğrudan git kartı sayılmaz; görünen = 1 seri + 30 model.
+    expect(sonuc.toplam).toBe(1 + 30)
   })
 
   it('alt kategorilerin serileri üst kategorinin doğrudan git sayısına girer; bağlantı rota tablosundan', async () => {
@@ -321,9 +333,13 @@ describe('sonuçsuz, "bunu mu demek istediniz" ve gevşetme', () => {
 describe('sayfalar grubu', () => {
   it('"teklif" teklif sayfasını verir; adres rota tablosundan, iki dilde', async () => {
     const tr = await aramaYap({ q: 'teklif', sayfa: 1, dil: 'tr' }, yukleyiciler())
-    expect(tr.sayfalar).toEqual([{ anahtar: 't.teklif-iste', href: '/tr/teklif-iste' }])
+    // Prototip canlı doğrulaması: "teklif" → Teklif iste + Nasıl teklif alınır ("teklif nasil" sözcüğü sorguyla başlar).
+    expect(tr.sayfalar).toEqual([
+      { anahtar: 't.teklif-iste', href: '/tr/teklif-iste' },
+      { anahtar: 't.nasil-teklif-alinir', href: '/tr/destek' },
+    ])
     expect(tr.durum).toBe('sonuc')
-    expect(tr.toplam).toBe(1)
+    expect(tr.toplam).toBe(2)
     const en = await aramaYap({ q: 'quote', sayfa: 1, dil: 'en' }, yukleyiciler())
     expect(en.sayfalar).toEqual([{ anahtar: 't.teklif-iste', href: '/en/request-quote' }])
   })

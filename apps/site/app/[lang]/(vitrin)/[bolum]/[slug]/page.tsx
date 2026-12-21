@@ -15,6 +15,8 @@ import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bil
 import { agacVerisi, KategoriAgacli } from '../_bilesen/kategori-agacli'
 import { MarkaSayfasiGovdesi } from '../_bilesen/marka-bolumleri'
 import { modelGovdesiVarsa } from '../_bilesen/model-govdesi'
+import { GrupGovdesi, grupSayfaVerisi } from '../_bilesen/grup-govdesi'
+import { turGovdesiVarsa } from '../_bilesen/tur-govdesi'
 
 /**
  * Ürünler ve uygulama alanları: `/<dil>/<bölüm>/<ad>` (URN-189 D0, YALNIZ ROTA İSKELETİ; liste, seri ve model içeriği,
@@ -89,6 +91,13 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
       </SayfaKabi>
     )
   }
+  const grup = AGACLI_SAYFA[cozum.tur] ? await grupSayfaVerisi(lang, slug, cozum.adres) : null
+  if (grup !== null) {
+    return <GrupGovdesi dil={lang} veri={grup} />
+  }
+  // Ürün türü (alt kategori) kendi gövdesini çizer (URN-220): ürün türü değilse `null`, genel gövdeye düşülür.
+  const turGovdesi = await turGovdesiVarsa({ dil: lang, slug, adres: cozum.adres, ad: cozum.ad, tur: cozum.tur })
+  if (turGovdesi !== null) return turGovdesi
   // Model (ürün) sayfası kendi gövdesini çizer (URN-226/227): model değilse `null`, genel gövdeye düşülür.
   const model = await modelGovdesiVarsa({ dil: lang, slug, tur: cozum.tur })
   if (model !== null) return model

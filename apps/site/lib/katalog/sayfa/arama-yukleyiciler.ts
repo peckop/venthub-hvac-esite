@@ -1,4 +1,4 @@
-import { aileModelleriYukle, kategoriAgaciYukle, yayindakiSerilerYukle } from '@/lib/services/katalog/yukleyici'
+import { aileModelleriYukle, kategoriAgaciYukle, markaListesiYukle, yayindakiSerilerYukle } from '@/lib/services/katalog/yukleyici'
 import type { AramaYukleyicileri } from './arama'
 
 /**
@@ -11,4 +11,6 @@ export const ARAMA_YUKLEYICILERI: AramaYukleyicileri = {
   kategoriAgaci: kategoriAgaciYukle,
   yayindakiSeriler: yayindakiSerilerYukle,
   aileModelleri: aileModelleriYukle,
+  // Marka süzgeci çipleri (AR-13): marka sayfası ve marka listesiyle paylaşılan önbellekli okuma.
+  markalar: () => markaListesiYukle(),
 }
