@@ -9,6 +9,7 @@
  * Kişisel veri (ad, e-posta, telefon) yalnız kullanıcının kendi tarayıcısında kalır, sunucuya ve loga gitmez.
  */
 import { BOS_FORM, type FormDegerleri } from './form-durumu'
+import { ILLER, SEKTORLER } from './veri'
 
 export const TASLAK_ANAHTARI = 'vh-form-taslak:teklif'
 export const TASLAK_OMRU_MS = 30 * 24 * 60 * 60 * 1000
@@ -34,7 +35,7 @@ function secenek<T extends string>(x: unknown, izinli: readonly T[]): T | null {
 
 /**
  * Saklanmış ham değeri form değerlerine çevirir. Tanınmayan alan ve geçersiz seçenek atılır (eski ya da elle bozulmuş taslak
- * formu bozmaz); metinler olduğu gibi kalır. Seçili sektör ve şehir doğrulaması veri sahibindedir (sayfa, Katalog listesine karşı).
+ * formu bozmaz); metinler olduğu gibi kalır. Şehir `ILLER`, sektör `SEKTORLER` listesine karşı süzülür (elle bozulmuş taslak zorunlu alan denetimini geçemez).
  */
 export function taslagiCoz(ham: unknown): FormDegerleri | null {
   if (!nesneMi(ham)) return null
@@ -45,14 +46,14 @@ export function taslagiCoz(ham: unknown): FormDegerleri | null {
   }
   return {
     yol: secenek(ham.yol, ['a', 'b'] as const),
-    sektor: dizi(ham.sektor),
+    sektor: dizi(ham.sektor).filter((k) => SEKTORLER.some((x) => x.id === k)),
     uygulama: metin(ham.uygulama),
     prj: secenek(ham.prj, ['var', 'degisiklik', 'yok'] as const),
     teknik: secenek(ham.teknik, ['evet', 'hayir'] as const),
     debi: metin(ham.debi),
     basinc: metin(ham.basinc),
     ses: secenek(ham.ses, ['cok-sessiz', 'normal', 'onemsiz', 'bilmiyorum'] as const),
-    sehir: typeof ham.sehir === 'string' && ham.sehir !== '' ? ham.sehir : null,
+    sehir: typeof ham.sehir === 'string' && (ILLER as readonly string[]).includes(ham.sehir) ? ham.sehir : null,
     zaman: secenek(ham.zaman, ['hemen', '1ay', '3ay', 'belirsiz'] as const),
     projeAd: metin(ham.projeAd),
     not: metin(ham.not),

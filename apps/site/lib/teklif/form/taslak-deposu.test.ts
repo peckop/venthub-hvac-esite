@@ -64,6 +64,9 @@ describe('taslak deposu (TK-33)', () => {
   it('taslagiCoz: geçersiz seçenek ve tanınmayan alan atılır', () => {
     const form = taslagiCoz({ yol: 'x', prj: 'var', rol: 'hacker', kanal: ['eposta', 'sms'], sektor: ['otel', 3], bilinmeyen: 1, satirNotlari: { A: 'not', B: 5, C: '' } })
     expect(form).toMatchObject({ yol: null, prj: 'var', rol: null, kanal: ['eposta'], sektor: ['otel'], satirNotlari: { A: 'not' } })
+    // elle bozulmuş şehir ve sektör zorunlu alan denetimini geçemez
+    expect(taslagiCoz({ sehir: 'Atlantis', sektor: ['yok-boyle', 'otel'] })).toMatchObject({ sehir: null, sektor: ['otel'] })
+    expect(taslagiCoz({ sehir: 'Ankara' })).toMatchObject({ sehir: 'Ankara' })
     expect(form).not.toHaveProperty('bilinmeyen')
     expect(taslagiCoz('metin')).toBeNull()
     expect(taslagiCoz([1])).toBeNull()
