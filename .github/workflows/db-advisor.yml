@@ -18,6 +18,14 @@ on:
 permissions:
   contents: read
 
+# OPS-780 / ALT-332: bu iş akışının db-gate işleri (catalog-integrity, rls-role-coverage, nöbetçiler) canlı veritabanına Supavisor
+# üzerinden doğrudan SQL atar (arama-davranisi.mjs fts_search_products(…, 500) dahil) ve `concurrency` YOKTU: aynı dala her push yeni
+# bir tam koşu başlatıyor, eskisi ölmüyordu (21 Aralık: 1 koşuyor + 3 sırada, veritabanı yanıt vermezken). PR'da aynı dalın eski koşusu
+# iptal edilir (kapıyı GEVŞETMEZ: son commit hâlâ tam sınanır); master push'ta koşu SHA başına ve iptal edilmez (ci.yml ALT-161 kalıbı).
+concurrency:
+  group: db-advisor-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
 jobs:
   advisor:
     runs-on: ubuntu-latest
