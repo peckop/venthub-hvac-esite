@@ -101,6 +101,21 @@ jobs:
       # PR'ın değişen dosyalarının TÜMÜ dar sınıflardaysa (belge, edge, betik, karma) siteye dokunulmamıştır: derleme, tarayıcı ve canlı veritabanı
       # smoke'u ATLANIR; iş yine koşar ve `admin-smoke` adıyla YEŞİL biter (zorunlu kontrol adı değişmez; iş düzeyinde `if`/`needs` KULLANILMAZ:
       # sınıf işi çökerse bağımlı iş "atlandı" = yeşil sayılırdı, adım düzeyi bu deliği kapatır). Çıktı boş/eksik/bilinmiyorsa HER ŞEY koşar.
+      # OPS-780 / ALT-332 — KAPI DARALTMASI (Recep onayı 21 Aralık 2026): PR yalnız `apps/site/` ve `docs/` altını değiştiriyorsa bu işin
+      # CANLI veritabanını okuyan adımları atlanır (iş ADI admin-smoke DEĞİŞMEZ: zorunlu kontrol, adım düzeyinde atlama yeşil sayılır).
+      # Karar scripts/ci/canli-db-gerekli-mi.cjs'te ve TABANDAN çıkarılır; taban kopyası yoksa ya da herhangi bir hata varsa çıktı boş kalır
+      # ve her adım KOŞAR. Master itmesinde koşmaz (yalnız pull_request), yani master'da hep tam. GERİ DÖNÜŞ ŞARTI: kopya veritabanı /
+      # Türkiye sunucusu kurulunca kaldırılır (docs/standards/ci-runner-install-standard.md §2.10). Bekçi: INV-CANLI-DB-YOL-SUZGECI-1.
+      - name: Canlı DB kapıları atlanabilir mi (yalnız apps/site|docs)
+        id: canlidb
+        if: github.event_name == 'pull_request'
+        run: |
+          if ! git show HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs > "$RUNNER_TEMP/canli-db-gerekli-mi.cjs" 2>/dev/null; then
+            echo "::notice::canlı DB kapıları: KOŞAR — taban kopyası yok (HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs)"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/canli-db-gerekli-mi.cjs" || echo "::warning::karar betiği çöktü: kapılar koşar"
+
       - name: Değişiklik sınıfı (siteye dokunmayan PR'da Build atlanır)
         id: sinif
         if: github.event_name == 'pull_request'
@@ -118,11 +133,11 @@ jobs:
           fi
 
       - name: Setup pnpm
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -130,7 +145,7 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Install dependencies
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         run: pnpm install --prefer-offline --config.allow-scripts true
 
       # ══════════════════════════════════════════════════════════════════════
@@ -150,12 +165,12 @@ jobs:
       # `timeout-minutes` ikinci kemerdir: betik bozulursa iş bütçesini yemesin.
       # ══════════════════════════════════════════════════════════════════════
       - name: apt sertlestirmesi
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         timeout-minutes: 3
         run: bash scripts/ci/apt-hardening.sh
 
       - name: Playwright tarayici onbellegi
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         id: pw-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -192,14 +207,14 @@ jobs:
       # "apt geçti mi" değil "tarayıcı açılıyor mu"dur (cetvel: ci-runner-install-standard.md §2.8, §2.9).
       # ⚠ Adım gövdesi `retry-bounded.sh` ile koşar ve `timeout-minutes` taşır: INV-CI-INSTALL-1 bu paralel yolu da denetler (kemer aritmetiği: 160 sn < 4 dk).
       - name: Playwright sistem bagimliliklari (arka planda baslat)
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         timeout-minutes: 4
         env:
           RETRY_APT_TEMIZLE: '1'
         run: bash scripts/ci/arka-plan.sh baslat pw-deps -- bash scripts/ci/retry-bounded.sh 75 2 -- pnpm exec playwright install-deps chromium
 
       - name: Install Playwright Chromium
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         timeout-minutes: 11
         run: bash scripts/ci/retry-bounded.sh 300 2 -- pnpm exec playwright install chromium
 
@@ -209,7 +224,7 @@ jobs:
       # (Lint, Type check, `Build (blocking)`); burada bir kez daha ölçmek aynı hatayı ikinci kez bulmaktır. Anahtar YALNIZ bu adımın env'inde:
       # iş düzeyine, `$GITHUB_ENV`e, başka adıma ya da başka iş akışına KONMAZ (INV-E2E-HIZLI-2 denetler); sızarsa `ci`, Vercel ve yerel derleme tipsiz kalır.
       - name: Build (real Supabase env)
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         run: pnpm run build:ci
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
@@ -219,7 +234,7 @@ jobs:
       # Paralel başlayan apt'nin sonucu burada toplanır (en çok `baslat`tan 240 sn sonrasına kadar). Süreç sonuç yazmadan ölmüşse komut ÖN PLANDA
       # yeniden koşar (eski sıralı davranışa düşer). Adım işi DÜŞÜRMEZ; kapıyı aşağıdaki prob verir. `RETRY_APT_TEMIZLE` yedek koşu için burada da şart.
       - name: Playwright sistem bagimliliklari (bekle, en iyi caba)
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         continue-on-error: true
         timeout-minutes: 7
         env:
@@ -230,7 +245,7 @@ jobs:
       # ADIYLA düşer. "apt geçti" demek tarayıcının çalıştığını kanıtlamaz; bu adım
       # kanıtlar. Ucuz (~5 sn) ve teşhis mesajı net. ALT-38f: artık Build'ten SONRA ve `bekle`den SONRA koşar.
       - name: Tarayici gercekten aciliyor mu
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         timeout-minutes: 3
         run: |
           node -e "
@@ -254,11 +269,11 @@ jobs:
       # ALT-34 · M6: bayrak kapalıyken (bugün) HTML'e yalnız Inter font önyüklemesi basılır; fazlası KIRMIZI, boş
       # manifest ÖLÇÜLEMEDİ = kırmızı. Yalnız Linux'ta anlamlı (Windows'ta manifest boş). Cetvel: plan v2.2 §4 M6.
       - name: Font preload olcumu (kapali kip, yalniz Inter)
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         run: node scripts/ci/font-preload-olc.cjs --beklenen Inter
 
       - name: Run smoke suite (admin + checkout)
-        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) }}
+        if: ${{ !contains(fromJSON('["belge","edge","betik","karma"]'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}
         run: pnpm exec playwright test
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
