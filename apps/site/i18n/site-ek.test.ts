@@ -65,6 +65,9 @@ const DS_SHELL_EKTE = ['js.esles-onay', 'js.esles-onayla'] as const
 const RAF_EKTE = Object.values(RAF_ANAHTARLARI)
 /** Çerez bandının (components/kabuk/cerez-bandi.tsx) prototipte karşılığı olmayan metinleri (TSR-105 Dalga 1). */
 const CEREZ_EKTE = ['cerez.taslak-aciklama'] as const
+/** Ürün türü sayfasının tekil sayaç metni (URN-220; `lib/katalog/sayfa/tur-sayfasi-metin.ts`). */
+const TUR_EKTE = ['tur.n-urun-1'] as const
+const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
 const CEREZ_BANDI_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/cerez-bandi.tsx')
 /**
  * Hesabım ekranlarının (components/hesap/**, STS-27) prototipte karşılığı olmayan metinleri. Hesabım servislerinin hata
@@ -169,8 +172,15 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE].sort())
+  })
+
+  it('ürün türü sayfasının tekil sayaç anahtarı tur-sayfasi-metin.ts içinde kullanılır ve iki dilde doğru tekildir', () => {
+    const kaynak = readFileSync(TUR_METIN_YOLU, 'utf8')
+    for (const anahtar of TUR_EKTE) expect(kaynak.includes(`'${anahtar}'`), `tur-sayfasi-metin ${anahtar}`).toBe(true)
+    expect(sozluk('tr')['tur.n-urun-1']).toBe('1 ürün')
+    expect(sozluk('en')['tur.n-urun-1']).toBe('1 product')
   })
 
   it('DS kabuğunun eşleşme onayı anahtarları SiteShell.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {

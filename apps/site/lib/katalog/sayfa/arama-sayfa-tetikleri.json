@@ -1,0 +1,62 @@
+{
+  "_kaynak": "Prototip onizleme.venthub.com.tr/vitrin/assets/veri/arama-sayfa.json (21 Aralik 2026 okundu). Tek kaynak: sozcukler koda gomulmez, buradan okunur.",
+  "_kural": "Sozcukler kural A-1 ile sadelesir (kucuk harf, i/i s/s g/g c/c o/o u/u, noktalama bosluk); yukleyici ayrica sadelestirir. Eslesme: sorgu = sozcuk | sorgu sozcukle baslar + bosluk | sorgu en az 3 harf ve sozcuk sorguyla baslar (debi, kanal, hesap tek basina bu son kuraldan gelir). Ad sozluk anahtarindan, adres rota tablosundan (hedef: tur + kimlik; SSS ve Nasil teklif alinir ayri sayfa degil, tablo bunlari destek sayfasina yonlendirir, bu yuzden hedef destektir; parca varsa adrese # ile eklenir).",
+  "sayfalar": [
+    {
+      "kimlik": "teklif-iste",
+      "anahtar": "t.teklif-iste",
+      "hedef": { "tur": "sabit", "kimlik": "teklif-iste" },
+      "tr": ["teklif", "teklif iste", "fiyat", "fiyat teklifi", "proforma", "kac para", "ne kadar"],
+      "en": ["quote", "request a quote", "price", "pricing", "cost", "rfq"]
+    },
+    {
+      "kimlik": "nasil-teklif-alinir",
+      "anahtar": "t.nasil-teklif-alinir",
+      "hedef": { "tur": "sabit", "kimlik": "destek" },
+      "tr": ["nasil teklif", "teklif nasil", "adimlar", "surec"],
+      "en": ["how to get a quote", "steps", "process"]
+    },
+    {
+      "kimlik": "iletisim",
+      "anahtar": "t.iletisim",
+      "hedef": { "tur": "sabit", "kimlik": "iletisim" },
+      "tr": ["iletisim", "telefon", "e-posta", "eposta", "mail", "adres", "ulasim", "whatsapp"],
+      "en": ["contact", "phone", "email", "address", "whatsapp"]
+    },
+    {
+      "kimlik": "bilgi-merkezi",
+      "anahtar": "t.bilgi-merkezi",
+      "hedef": { "tur": "kok", "kimlik": "bilgi-merkezi" },
+      "tr": ["bilgi", "rehber", "nasil secilir"],
+      "en": ["guide", "knowledge", "how to choose"]
+    },
+    {
+      "kimlik": "hesapla",
+      "anahtar": "t.hesapla",
+      "hedef": { "tur": "sabit", "kimlik": "hesapla" },
+      "tr": ["hesap", "hesaplama", "debi hesabi", "kanal hesabi"],
+      "en": ["calculator", "airflow calculation"]
+    },
+    {
+      "kimlik": "sss",
+      "anahtar": "t.sss",
+      "hedef": { "tur": "sabit", "kimlik": "destek", "parca": { "tr": "sss", "en": "faq" } },
+      "tr": ["sss", "sik sorulan", "soru"],
+      "en": ["faq", "questions"]
+    },
+    {
+      "kimlik": "destek",
+      "anahtar": "t.destek",
+      "hedef": { "tur": "sabit", "kimlik": "destek" },
+      "tr": ["destek", "yardim"],
+      "en": ["support", "help"]
+    },
+    {
+      "kimlik": "markalar",
+      "anahtar": "t.markalar",
+      "hedef": { "tur": "kok", "kimlik": "markalar" },
+      "tr": ["marka", "markalar"],
+      "en": ["brand", "brands"]
+    }
+  ]
+}

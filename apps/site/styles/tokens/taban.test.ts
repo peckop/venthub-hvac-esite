@@ -22,3 +22,18 @@ describe('taban.css etkin durumları', () => {
     expect(kural).toBeGreaterThan(medya)
   })
 })
+
+describe('taban.css odak halkası (TSR-150 EK-2, bilinçli fark, OPS onayı 21 Aralık)', () => {
+  it("role=link tabindex=0 satırı odakta halka alır ve satır içi outline:none'ı ezer", () => {
+    const kural = css.split('\n').find((s) => s.startsWith('[role="link"][tabindex="0"]:focus-visible'))
+    expect(kural).toBeTruthy()
+    expect(kural).toContain('outline:var(--odak-halka)!important')
+  })
+
+  it('çerçevesiz arama girişinin kabı odakta halka alır (liste arama kabı ve panel kendi kuralını korur)', () => {
+    const kural = css.split('\n').find((s) => s.includes('input[data-cercevesiz]:focus-visible'))
+    expect(kural).toContain(':not([data-vh-ara])')
+    expect(kural).toContain(':not([data-panel-shell])')
+    expect(kural).toContain('outline:var(--odak-halka)')
+  })
+})

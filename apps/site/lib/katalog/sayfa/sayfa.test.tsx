@@ -19,6 +19,7 @@ const sahte = vi.hoisted(() => ({
   kategoriModelSayilariYukle: vi.fn(),
   kategoriAgaciYukle: vi.fn(),
   kategoriSerileriYukle: vi.fn(),
+  kategoriSssYukle: vi.fn(),
   aileModelleriYukle: vi.fn(),
   ustAileSerileriYukle: vi.fn(),
   markaYukle: vi.fn(),
@@ -80,6 +81,7 @@ beforeEach(() => {
   sahte.kategoriAgaciYukle.mockResolvedValue([])
   sahte.kategoriModelSayilariYukle.mockResolvedValue([])
   sahte.kategoriSerileriYukle.mockResolvedValue([])
+  sahte.kategoriSssYukle.mockResolvedValue([])
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.aileModelleriYukle.mockResolvedValue([])
   sahte.ustAileSerileriYukle.mockResolvedValue([])
@@ -100,8 +102,8 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
   it('kategori sayfası alt kategori ve seri bağlantılarını çizer; seri listesi kategori kimliğiyle okunur', async () => {
     sahte.kategoriYukle.mockResolvedValue({ id: 'k-konut', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products' })
     sahte.kategoriAgaciYukle.mockResolvedValue([
-      { id: 'k-konut', ad_tr: 'Konut', ad_en: 'Residential', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', kod: 'konut', cocuklar: [
-        { id: 'k-banyo', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', slug_en: null, kod: 'banyo', cocuklar: [] },
+      { id: 'k-konut', ad_tr: 'Konut', ad_en: 'Residential', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', kod: 'konut', kart_kolonlari: [], cocuklar: [
+        { id: 'k-banyo', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', slug_en: null, kod: 'banyo', kart_kolonlari: [], cocuklar: [] },
       ] },
     ])
     sahte.kategoriSerileriYukle.mockResolvedValue([
@@ -110,22 +112,21 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     // URN-189 canlı hata (#3059): alt kategori kartı da gerçek model sayısını yazar (menüyle aynı sayım okuması).
     sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-banyo', model_sayisi: 37, kapak_gorsel_yol: null }])
     render(await KatalogSayfasi(ozellik(KATEGORI.tr)))
-    expect(sahte.kategoriSerileriYukle).toHaveBeenCalledWith('k-konut')
+    // Grup adresi artık grup gövdesini çizer (TSR-150 GR, URN-219): "Ürün türleri" bloğu ve tür kartı sayımı.
     expect(sahte.kategoriModelSayilariYukle).toHaveBeenCalled()
-    expect([...document.querySelectorAll('main li')].map((li) => li.textContent ?? '').find((k) => k.includes('Banyo Fanları'))).toContain('37 model')
-    expect(screen.getByRole('heading', { level: 2, name: 'Alt kategoriler' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2, name: 'Seriler' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Konut' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Ürün türleri' })).toBeTruthy()
+    expect(document.querySelector('main a[href="/tr/urunler/banyo-fanlari"]')?.textContent).toContain('37 model')
     const hrefler = [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href'))
     expect(hrefler).toContain('/tr/urunler/banyo-fanlari')
-    expect(hrefler).toContain('/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari')
     expect(document.body.textContent).toContain('Banyo Fanları')
   })
 
   it('grup/tür sayfası ağaçlı yerleşimde: masaüstü yan ağaç (AgacliSayfa); ağaç verisi yoksa yan sütun çizilmez, içerik yine çizilir', async () => {
     sahte.kategoriYukle.mockResolvedValue({ id: 'k-konut', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products' })
     sahte.kategoriAgaciYukle.mockResolvedValue([
-      { id: 'k-konut', ad_tr: 'Konut', ad_en: 'Residential', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', kod: 'konut', cocuklar: [
-        { id: 'k-banyo', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', slug_en: null, kod: 'banyo', cocuklar: [] },
+      { id: 'k-konut', ad_tr: 'Konut', ad_en: 'Residential', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', kod: 'konut', kart_kolonlari: [], cocuklar: [
+        { id: 'k-banyo', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', slug_en: null, kod: 'banyo', kart_kolonlari: [], cocuklar: [] },
       ] },
     ])
     sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-banyo', model_sayisi: 37, kapak_gorsel_yol: null }])
