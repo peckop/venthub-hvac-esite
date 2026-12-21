@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AtlaBaglantisi } from './atla-baglantisi'
 import type { BantAyari } from './bant-menu'
+import { BantTepsileri } from './bant-tepsiler'
 import { MenuDugmesi } from './menu-dugmesi'
 import { KABUK_ANAHTARLARI, kabukMetni, type KabukMetni } from './metin'
 import { OlcuKoku } from './olcu-koku'
@@ -54,6 +55,7 @@ export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, e
             ) : undefined
           }
         />
+        <BantTepsileri bant={bant} />
         {ekler}
       </OlcuKoku>
     )
