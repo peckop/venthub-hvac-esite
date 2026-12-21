@@ -138,7 +138,7 @@ yoksa ya da herhangi bir hata varsa kapılar KOŞAR. Zorunlu kontrol adları (`c
 "bu koşuda canlı okunmadı" yazar), db-advisor işleri zorunlu kontrol değildir (`gh api .../branches/master/protection` → `required_status_checks.contexts`, 21 Aralık'ta ölçüldü). Dal koruma ayarı DEĞİŞMEZ.
 **Canlıyı ilgilendiren yollar** (bu listedeki bir dosya değişirse kapılar KOŞAR): `supabase/**` (migration, edge fonksiyonu, ayar), `scripts/db/**` (kapı betikleri), `e2e/**`, `src/types/database.types.ts`,
 `docs/anon-yazma-politika-ilani.json` (anon-yazma nöbetçisinin girdisi), `scripts/katalog/katalog-sayim.mjs` ve `.github/ci-bagimliliklari/**` (kapıların içe aktardığı/çağırdığı dosyalar), `src/lib/rbac.ts`,
-`src/views/admin/**`, `src/lib/admin/**`, `src/components/admin/**`, `src/app/admin/**` ve `src/app/**/admin/**` (rls-role-coverage bu yüzeyleri YEREL tarar), `.github/workflows/db-advisor.yml`,
+`src/views/admin/**`, `src/lib/admin/**`, `src/components/admin/**` (rls-role-coverage bu üç yüzeyi YEREL tarar), `src/app/admin/**` ve `src/app/**/admin/**` (eski kuralın devamı, ihtiyatlı), `.github/workflows/db-advisor.yml`,
 `.github/workflows/e2e-smoke.yml`, `scripts/ci/canli-db-gerekli-mi.cjs`. Master itmesinde süzgeç yalnız `HEAD^1 == github.event.before` iken (tek commit) geçerlidir; çok commit'li itme, ilk itme ya da sıfır SHA'da kapılar koşar. Şüpheli yol (`..`, `\`, kontrol karakteri,
 mutlak yol, 1024+ karakter), boş/okunamayan liste ve 2000+ dosya da kapıları koşturur. Git farkı `--no-renames` ile okunur (taşıma, eski yolu gizleyemez).
 
@@ -150,6 +150,10 @@ mutlak yol, 1024+ karakter), boş/okunamayan liste ve 2000+ dosya da kapıları 
 | db-advisor › tip-drift (Management API, canlı SQL değil) | KOŞAR (daraltılmadı) | koşar | koşar |
 | e2e-smoke › admin-smoke (kurulum, derleme ve test adımları) | adımlar ATLANIR, iş yeşil biter | koşar | koşar (05:00 UTC) |
 | ci, yeni-site, tarayici | KOŞAR (canlı okumaz) | koşar | yalnız PR/itme |
+
+**Master'da admin-smoke sırası.** admin-smoke master itmesinde kendi grubunda İPTALSİZ sıradadır (`cancel-in-progress: false`, `queue: max`): atlanan bir itme de işe girer ve iptalli grup olsaydı canlıyı ilgilendiren önceki
+commit'in smoke'unu iptal ederdi (denetçi bulgusu). Atlanan koşu saniyeler sürer. İmaj işleri ayrı gruplardadır (ALT-340), bu sıra yalnız smoke'ları dizer. Listede olmayan `scripts/ci/font-preload-olc.cjs` ve
+`scripts/ci/degisiklik-sinifi.cjs` gibi admin-smoke yardımcıları da aynı açık bedel sınıfındadır.
 
 **Görünür uyarı.** Günlük DB Advisor koşusunda bir kapı kırmızıysa `gunluk-uyari` işi koşu sayfasına kırmızı açıklama ve özet yazar ve kendisi kırmızı biter; GitHub zamanlı koşu başarısızlığını depo sahiplerine
 e-postayla da bildirebilir (bildirim cron satırını son düzenleyene gider, garanti değildir). Kalıcı bir kayıt (issue) açmak ek yazma izni ister; izin değişikliği bu işin dışındadır.
