@@ -14,6 +14,7 @@ import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { KategoriIzgarasi, ModelListesi, SayfaKabi, SeriIzgarasi } from '../_bilesen/liste-bolumleri'
 import { agacVerisi, KategoriAgacli } from '../_bilesen/kategori-agacli'
 import { MarkaSayfasiGovdesi } from '../_bilesen/marka-bolumleri'
+import { GrupGovdesi, grupSayfaVerisi } from '../_bilesen/grup-govdesi'
 import { turGovdesiVarsa } from '../_bilesen/tur-govdesi'
 
 /**
@@ -88,6 +89,10 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
         <MarkaSayfasiGovdesi dil={lang} sayfa={marka} />
       </SayfaKabi>
     )
+  }
+  const grup = AGACLI_SAYFA[cozum.tur] ? await grupSayfaVerisi(lang, slug, cozum.adres) : null
+  if (grup !== null) {
+    return <GrupGovdesi dil={lang} veri={grup} />
   }
   // Ürün türü (alt kategori) kendi gövdesini çizer (URN-220): ürün türü değilse `null`, genel gövdeye düşülür.
   const turGovdesi = await turGovdesiVarsa({ dil: lang, slug, adres: cozum.adres, ad: cozum.ad, tur: cozum.tur })
