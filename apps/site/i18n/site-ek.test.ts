@@ -67,6 +67,19 @@ const RAF_EKTE = Object.values(RAF_ANAHTARLARI)
 const CEREZ_EKTE = ['cerez.taslak-aciklama'] as const
 /** Ürün türü sayfasının tekil sayaç metni (URN-220; `lib/katalog/sayfa/tur-sayfasi-metin.ts`). */
 const TUR_EKTE = ['tur.n-urun-1'] as const
+/** Teklif iste formunun gönderim durumu metinleri (STS-45; `lib/teklif/form/gonderim-metinleri.ts`, sayfa `app/[lang]/(vitrin)/teklif-iste`). */
+const TEKLIF_EKTE = [
+  'teklifIste.gonderiliyor',
+  'teklifIste.hata-genel',
+  'teklifIste.hata-ag',
+  'teklifIste.hata-tekrar',
+  'teklifIste.hata-cok-istek',
+  'teklifIste.hata-iletisim',
+  'teklifIste.hata-kapali',
+  'teklifIste.dosya-yok',
+] as const
+const TEKLIF_FORM_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/teklif/form')
+const TEKLIF_SAYFA_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/teklif-iste')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
 const CEREZ_BANDI_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/cerez-bandi.tsx')
 /**
@@ -172,8 +185,22 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...TEKLIF_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...TEKLIF_EKTE].sort())
+  })
+
+  it('teklif iste gönderim anahtarları form ve sayfa kaynağında gerçekten geçer (öksüz yok) ve iki dilde dolu', () => {
+    const kaynaklar = [TEKLIF_FORM_DIZINI, TEKLIF_SAYFA_DIZINI].flatMap((dizin) =>
+      readdirSync(dizin)
+        .filter((ad) => /\.tsx?$/.test(ad) && !/\.test\.tsx?$/.test(ad))
+        .map((ad) => readFileSync(path.join(dizin, ad), 'utf8')),
+    )
+    expect(kaynaklar.length).toBeGreaterThan(0)
+    for (const anahtar of TEKLIF_EKTE) {
+      expect(kaynaklar.some((kaynak) => kaynak.includes(`'${anahtar}'`)), `kullanılmıyor: ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
   })
 
   it('ürün türü sayfasının tekil sayaç anahtarı tur-sayfasi-metin.ts içinde kullanılır ve iki dilde doğru tekildir', () => {
