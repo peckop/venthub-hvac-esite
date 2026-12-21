@@ -1,0 +1,197 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { GrupGovdesi, type GrupSayfaVerisi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/grup-govdesi'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import type { GrupIcerigi, GrupModeli } from './grup'
+import { bulucuHesapla, bulucuPaketi, kosulSatirlari } from './grup-bulucu'
+import { TASLAK_BULUCU_VERISI } from './grup-bulucu-veri'
+import { bulucuMetni } from './grup-metin'
+
+/**
+ * Ürün bulucu ve "Hangi tür nerede" (URN-258, GR-31..41, 54..56). Beklenen sayılar ve metinler bağımsız kaynaktan elle yazılmıştır:
+ * aşağıdaki 4 modelin tür, ATEX, motor, çap ve koruma değerleri ve prototip koşul tablosu (`kosul.K`) satırları.
+ */
+
+const model = (sku: string, tur: string, ek: Partial<GrupModeli> = {}): GrupModeli => ({
+  sku,
+  ad: sku,
+  seri: 'Seri',
+  tur,
+  marka_suz: 'Vortice',
+  degerler: [],
+  adlar: { tr: sku, en: sku },
+  adresler: { tr: null, en: null },
+  ...ek,
+})
+
+const MODELLER: GrupModeli[] = [
+  model('M1', 'k-kanal', { motor: 'EC', cap: 160, koruma: 'IP44', radon: true }),
+  model('M2', 'k-kanal', { motor: 'AC', cap: 200 }),
+  model('M3', 'k-aksiyel', { atex: true, koruma: 'IP55' }),
+  model('M4', 'k-aksiyel', { motor: 'AC', cap: 300 }),
+]
+
+const ICERIK: GrupIcerigi = {
+  id: 'k-ticari',
+  kod: 'ticari-fan',
+  ad: 'Ticari ve Endüstriyel Fanlar',
+  tanim: null,
+  turSayisi: 2,
+  modelSayisi: 4,
+  sutunlar: [],
+  turAdlari: { 'k-kanal': 'Kanal Tipi Fanlar', 'k-aksiyel': 'Aksiyel Fanlar', 'k-ticari': 'Ticari ve Endüstriyel Fanlar' },
+  turler: [
+    { id: 'k-kanal', kod: 'duct-fans', slug: 'kanal-tipi-fanlar', ad: 'Kanal Tipi Fanlar', modelSayisi: 2, markalar: '', seriler: [] },
+    { id: 'k-aksiyel', kod: 'axial-industrial-fans', slug: 'aksiyel-fanlar', ad: 'Aksiyel Fanlar', modelSayisi: 2, markalar: '', seriler: [] },
+  ],
+  modeller: MODELLER,
+  sss: [],
+}
+
+const METIN = bulucuMetni('tr')
+
+describe('bulucuPaketi', () => {
+  it('veri yoksa bulucu yok', () => {
+    expect(bulucuPaketi(ICERIK, null, 'tr')).toBeNull()
+  })
+
+  it('eşleşen iş 2\'den azsa bulucu yok (yalnız bir türün modeli)', () => {
+    const tek: GrupIcerigi = { ...ICERIK, turler: [ICERIK.turler[0]!], modeller: [MODELLER[1]!] }
+    expect(bulucuPaketi(tek, TASLAK_BULUCU_VERISI, 'tr')).toBeNull()
+  })
+
+  it('işler tür koduyla eşlenir; ön süzgeçli iş modeli olmadan çıkar; eşlenmeyen iş atılır', () => {
+    const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr')
+    expect(p?.isler.map((i) => i.id)).toEqual(['atex', 'duvardan-egzoz', 'radon'])
+    expect(p?.sorunlar.map((s) => s.id)).toEqual(['koku', 'sicak', 'radon'])
+    expect(p?.ustAnahtari).toBe('ds.bul-fan-b')
+    expect(p?.modeller.map((m) => [m.k, m.a === true, m.m, m.c, m.i])).toEqual([
+      ['duct-fans', false, 'EC', 160, 'ic'],
+      ['duct-fans', false, 'AC', 200, undefined],
+      ['axial-industrial-fans', true, undefined, undefined, 'dis'],
+      ['axial-industrial-fans', false, 'AC', 300, undefined],
+    ])
+  })
+
+  it('ticari fan dışında erişilebilir ad "Ne için arıyorsunuz?" anahtarıdır; İngilizce iş adı', () => {
+    const p = bulucuPaketi({ ...ICERIK, kod: 'konut' }, TASLAK_BULUCU_VERISI, 'en')
+    expect(p?.ustAnahtari).toBe('ds.bul-is-b')
+    expect(p?.isler[0]?.ad).toBe('Explosive atmosphere (ATEX)')
+  })
+})
+
+describe('bulucuHesapla', () => {
+  const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr')
+  if (p === null) throw new Error('paket kurulamadı')
+
+  it('seçim yokken sonuç yok, işlerde model sayısı, hızlı seçim aynı küme', () => {
+    const h = bulucuHesapla(p, {}, METIN)
+    expect(h.props.sonuc).toBeNull()
+    expect(h.turSayilari).toBeNull()
+    expect(h.props.adet).toBe(4)
+    expect(h.props.isler?.map((i) => [i.id, i.n])).toEqual([['atex', 1], ['duvardan-egzoz', 1], ['radon', 1]])
+    expect(h.props.hizli?.length).toBe(3)
+    expect(h.props.ust).toBe('Fan ne iş yapacak?')
+  })
+
+  it('teknik sorular veriden: motor, çap (sayısal sıra, Ø etiketi), koruma sınıfı; 2 seçenekten azsa sorulmaz', () => {
+    const q = bulucuHesapla(p, {}, METIN).props.sorular ?? []
+    const motor = q.find((x) => x.id === 'motor')
+    expect(motor?.secenekler.map((o) => [o.id, o.n]).sort()).toEqual([['AC', 2], ['EC', 1]])
+    expect(q.find((x) => x.id === 'cap')?.secenekler.map((o) => o.ad)).toEqual(['\u00D8160 mm', '\u00D8200 mm', '\u00D8300 mm'])
+    expect(q.find((x) => x.id === 'ip')?.secenekler.map((o) => o.id).sort()).toEqual(['dis', 'ic'])
+  })
+
+  it('iş seçimi: sonuç iş modelleriyle sınırlı, tür sayıları ve tek seçenek kalan koşul kendiliğinden dolar', () => {
+    const h = bulucuHesapla(p, { t: 'is', id: 'atex' }, METIN)
+    expect(h.props.sonuc).toEqual({ n: 1, turN: 1 })
+    expect(h.turSayilari).toEqual({ 'k-aksiyel': 1 })
+    const montaj = h.props.sorular?.find((x) => x.id === 'montaj')
+    expect(montaj?.sabit).toBe(true)
+    expect(montaj?.sabitAd).toBe('duvara ya da pencereye')
+  })
+
+  it('cevap seçime eklenir: duvardan egzoz + koruma "dış" yalnız ATEX\'siz dış modeli bırakmaz (M4 korumasız)', () => {
+    const h = bulucuHesapla(p, { t: 'is', id: 'duvardan-egzoz', c: { ip: 'dis' } }, METIN)
+    expect(h.props.sonuc).toEqual({ n: 0, turN: 0 })
+    const h2 = bulucuHesapla(p, { t: 'is', id: 'duvardan-egzoz', c: { motor: 'AC' } }, METIN)
+    expect(h2.props.sonuc).toEqual({ n: 1, turN: 1 })
+  })
+
+  it('geçersiz seçim (bu grupta olmayan iş) sessizce düşer ve girdi değişmez', () => {
+    const girdi = { t: 'is' as const, id: 'yok', c: { motor: 'EC' } }
+    const once = JSON.stringify(girdi)
+    const h = bulucuHesapla(p, girdi, METIN)
+    expect(h.props.secim).toEqual({ c: { motor: 'EC' } })
+    expect(JSON.stringify(girdi)).toBe(once)
+  })
+
+  it('ihtiyaç ("Bir ihtiyacım var"): koşul tablosundan, sayım model düzeyinde', () => {
+    const h = bulucuHesapla(p, {}, METIN)
+    expect(h.props.ihtiyaclar?.map((i) => [i.id, i.n])).toEqual([['egzoz', 4], ['taze', 4]])
+  })
+})
+
+describe('kosulSatirlari', () => {
+  it('iki tür için prototip koşul satırları, hücreler sözlükten', () => {
+    const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr')
+    const s = kosulSatirlari(ICERIK, p, METIN)
+    expect(s).toEqual([
+      { turId: 'k-kanal', ad: 'Kanal Tipi Fanlar', ne: 'egzoz için, taze hava için', nerede: 'binanın içine', nereye: 'kanal hattına' },
+      { turId: 'k-aksiyel', ad: 'Aksiyel Fanlar', ne: 'egzoz için, taze hava için', nerede: 'binanın içine, binanın dışına', nereye: 'duvara ya da pencereye' },
+    ])
+  })
+
+  it('bulucu yoksa ya da satır 2\'den azsa tablo yok', () => {
+    expect(kosulSatirlari(ICERIK, null, METIN)).toEqual([])
+    const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr')
+    expect(kosulSatirlari({ ...ICERIK, turler: [ICERIK.turler[0]!] }, p, METIN)).toEqual([])
+  })
+})
+
+describe('GrupGovdesi: bulucu ve tablo', () => {
+  beforeEach(() => window.localStorage.clear())
+  afterEach(cleanup)
+
+  const veri = (bulucu: GrupSayfaVerisi['bulucu']): GrupSayfaVerisi => ({ icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu })
+  const ciz = (mobil: boolean, bulucu: GrupSayfaVerisi['bulucu']) =>
+    render(
+      <OlcuBaglam.Provider value={mobil}>
+        <GrupGovdesi dil="tr" veri={veri(bulucu)} />
+      </OlcuBaglam.Provider>,
+    )
+
+  it('bulucu yokken ne bulucu ne tablo çizilir', () => {
+    ciz(false, null)
+    expect(screen.queryByRole('region', { name: 'Fan ne iş yapacak?' })).toBeNull()
+    expect(screen.queryByText('Hangi tür nerede kullanılır?')).toBeNull()
+  })
+
+  it('bulucu varken bölüm adı, hızlı seçim ve "N modeli göster" düğmesi; seçim sayıyı değiştirir', () => {
+    ciz(false, bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr'))
+    expect(screen.getByRole('region', { name: 'Fan ne iş yapacak?' })).toBeTruthy()
+    expect(screen.getByText('Hızlı seçim')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^4\s*modeli göster/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('option', { name: /Patlayıcı ortam \(ATEX\)/ }))
+    expect(screen.getByRole('button', { name: /^1\s*modeli göster/ })).toBeTruthy()
+  })
+
+  it('tablo: başlık, açık gelir, üç sütun ve tür satırı; düğme aria-expanded', () => {
+    ciz(false, bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr'))
+    const dugme = screen.getByRole('button', { name: /Hangi tür nerede kullanılır\?/ })
+    expect(dugme.getAttribute('aria-expanded')).toBe('true')
+    for (const ad of ['Ne için', 'Nerede durur', 'Nereye kurulur']) expect(screen.getByRole('columnheader', { name: new RegExp(ad) })).toBeTruthy()
+    expect(screen.getAllByText('egzoz için, taze hava için').length).toBe(2)
+    fireEvent.click(dugme)
+    expect(dugme.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('telefon: bulucuda önceki/sonraki okları yok, masaüstünde var', () => {
+    const paket = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr')
+    ciz(true, paket)
+    expect(screen.queryByRole('button', { name: 'Önceki' })).toBeNull()
+    cleanup()
+    ciz(false, paket)
+    expect(screen.getByRole('button', { name: 'Önceki' })).toBeTruthy()
+  })
+})

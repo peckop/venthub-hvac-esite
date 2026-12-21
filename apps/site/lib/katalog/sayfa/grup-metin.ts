@@ -79,6 +79,21 @@ export function turBolumuMetni(dil: Dil): Record<string, string> {
   return { ...kartMetniDilden(dil), ...parca(dil, GORUNUM_ANAHTARLARI) }
 }
 
+const BULUCU_EK_ANAHTARLAR = ['t.onceki', 't.sonraki', 't.temizle', 't.kapat', 't.vazgec', 'pnl.kirli', 'pnl.kirli-kal', 'pnl.kirli-kapat'] as const satisfies readonly SozlukAnahtari[]
+
+/**
+ * Ürün bulucu (`ProductFinder`) ve koşul tablosu için (URN-258): bulucu `ds.bul-*` ve `ds.kosul-*` ailesini, seçenek açıklamalarını
+ * (`ds.bul-is-<iş>-alt`) ve okları/paneli kullanır; anahtar adları dinamik okunduğu için ön ek süzgeciyle alınır.
+ */
+export function bulucuMetni(dil: Dil): Record<string, string> {
+  const kaynak = sozluk(dil)
+  const sonuc: Record<string, string> = {}
+  for (const [anahtar, deger] of Object.entries(kaynak)) {
+    if (anahtar.startsWith('ds.bul-') || anahtar.startsWith('ds.kosul-') || anahtar.startsWith('ds.grup-tablo-')) sonuc[anahtar] = deger
+  }
+  return { ...sonuc, ...parca(dil, BULUCU_EK_ANAHTARLAR) }
+}
+
 /** Üst bölüm için: konum satırı ve telefon kapağı. */
 export function ustMetni(dil: Dil): Record<string, string> {
   return parca(dil, UST_ANAHTARLARI)

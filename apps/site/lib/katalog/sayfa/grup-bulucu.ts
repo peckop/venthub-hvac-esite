@@ -1,0 +1,246 @@
+import type { ProductFinderProps, ProductFinderSecim, ProductFinderSoru } from '@/components/ds/navigation/ProductFinder'
+import { AMAC_SIRASI, HIZLI_DISI, type GrupBulucuVerisi, type OnSuzgec, type TurKosulu } from './grup-bulucu-veri'
+import type { GrupIcerigi, GrupModeli } from './grup'
+
+/**
+ * Ürün grubu sayfası "Ürün bulucu" (URN-258, GR-31..41) ve "Hangi tür nerede kullanılır?" tablosunun kuralı. SAF ve istemci paketine
+ * girer (sözlük, rota ve servis içe alınmaz); metin `metin` parametresiyle gelir. Kural prototip `katalog.js` bulucu v2 mantığıdır
+ * (`isUyan`, `TQ` süzgeci, soru kuralları): bir soru ancak ≥2 seçenek ya da bir cevap varken sorulur, tek seçenek kalırsa kendiliğinden
+ * dolar (`sabit`); sonuç sayısı seçilen işin, ihtiyacın ya da sorunun modelleri ile cevapların kesişimidir.
+ */
+
+export type TeknikSinif = 'EC' | 'AC'
+export type KoruSinif = 'dis' | 'ic'
+
+/** Bulucunun istemciye taşıdığı sıkı model kaydı (tam model satırı gitmez). */
+export interface BulucuModeli {
+  /** Tür kimliği (sayfadaki tür kartıyla eşleşir). */
+  t: string
+  /** Tür kodu (koşul tablosu anahtarı). */
+  k: string
+  a?: true
+  r?: true
+  m?: TeknikSinif
+  c?: number
+  i?: KoruSinif
+}
+
+export interface BulucuIsKaydi {
+  id: string
+  ad: string
+  /** [tür kodu, ön süzgeç] (eşlenen işin hedefleri). */
+  hedef: readonly (readonly [string, OnSuzgec])[]
+  foto?: string
+}
+
+export interface BulucuSorunKaydi {
+  id: string
+  ad: string
+  isler: readonly string[]
+}
+
+export interface GrupBulucuPaketi {
+  grupId: string
+  grupAd: string
+  grupModelSayisi: number
+  /** Erişilebilir ad anahtarı: ticari fanda "Fan ne iş yapacak?", diğerlerinde "Ne için arıyorsunuz?". */
+  ustAnahtari: 'ds.bul-fan-b' | 'ds.bul-is-b'
+  isler: BulucuIsKaydi[]
+  sorunlar: BulucuSorunKaydi[]
+  kosullar: Record<string, TurKosulu>
+  modeller: BulucuModeli[]
+}
+
+const motorSinifi = (m: string | undefined): TeknikSinif | undefined => {
+  if (m === undefined) return undefined
+  const b = m.toLocaleUpperCase('en-US')
+  return b.includes('EC') ? 'EC' : b.includes('AC') ? 'AC' : undefined
+}
+
+/** IP kodu: ilk iki hane ≥5 ise dış ortama dayanıklı (prototip `teknik.ip`). */
+const korumaSinifi = (k: string | undefined): KoruSinif | undefined => {
+  if (k === undefined) return undefined
+  const e = /IP\s?(\d)(\d)/i.exec(k)
+  if (e === null) return undefined
+  return Number(e[1]) >= 5 && Number(e[2]) >= 5 ? 'dis' : 'ic'
+}
+
+const onGecer = (on: OnSuzgec, m: BulucuModeli): boolean => {
+  if (on === null) return true
+  if (on === 'atex') return m.a === true
+  if (on === 'atex0') return m.a !== true
+  if (on === 'radon') return m.r === true
+  return m.r !== true
+}
+
+const isModelleri = (is: BulucuIsKaydi, modeller: readonly BulucuModeli[]): BulucuModeli[] =>
+  modeller.filter((m) => is.hedef.some(([kod, on]) => kod === m.k && onGecer(on, m)))
+
+/**
+ * Sunucu: sayfa içeriğinden bulucu paketi. Bulucu YOKTUR (`null`): veri yoksa, eşleşen iş 2'den azsa (prototip `bulucuVar`) ya da eşleşen tür 2'den azsa
+ * (GR-31). Eşlenemeyen tür ve iş atılır, uydurulmaz.
+ */
+export function bulucuPaketi(g: GrupIcerigi, veri: GrupBulucuVerisi | null, dil: 'tr' | 'en'): GrupBulucuPaketi | null {
+  if (veri === null) return null
+  const turKodlari = new Set(g.turler.map((t) => t.kod))
+  const kosullar: Record<string, TurKosulu> = {}
+  for (const t of g.turler) {
+    const k = veri.kosullar[t.kod]
+    if (k !== undefined) kosullar[t.kod] = k
+  }
+  const kodByTur = new Map(g.turler.map((t) => [t.id, t.kod]))
+  const modeller: BulucuModeli[] = g.modeller.flatMap((m: GrupModeli): BulucuModeli[] => {
+    const k = kodByTur.get(m.tur)
+    if (k === undefined) return []
+    const kayit: BulucuModeli = { t: m.tur, k }
+    if (m.atex === true) kayit.a = true
+    if (m.radon === true) kayit.r = true
+    const motor = motorSinifi(m.motor)
+    if (motor !== undefined) kayit.m = motor
+    if (m.cap !== undefined) kayit.c = Math.round(m.cap)
+    const koruma = korumaSinifi(m.koruma)
+    if (koruma !== undefined) kayit.i = koruma
+    return [kayit]
+  })
+  const fotoByKod = new Map(g.turler.flatMap((t) => (t.foto === undefined ? [] : [[t.kod, t.foto] as const])))
+  const isler: BulucuIsKaydi[] = []
+  for (const i of veri.isler) {
+    const hedef = i.hedef.filter(([kod]) => turKodlari.has(kod))
+    if (hedef.length === 0) continue
+    const kayit: BulucuIsKaydi = { id: i.id, ad: dil === 'en' ? i.en : i.tr, hedef }
+    if (isModelleri(kayit, modeller).length === 0) continue
+    const foto = hedef.map(([kod]) => fotoByKod.get(kod)).find((f) => f !== undefined)
+    if (foto !== undefined) kayit.foto = foto
+    isler.push(kayit)
+  }
+  if (isler.length < 2) return null
+  const eslesenTurler = new Set(isler.flatMap((i) => isModelleri(i, modeller).map((m) => m.k)))
+  if (eslesenTurler.size < 2) return null
+  const isKimlik = new Set(isler.map((i) => i.id))
+  const sorunlar: BulucuSorunKaydi[] = veri.sorunlar
+    .map((s) => ({ id: s.id, ad: dil === 'en' ? s.en : s.tr, isler: s.isler.filter((x) => isKimlik.has(x)) }))
+    .filter((s) => s.isler.length > 0)
+  return {
+    grupId: g.id,
+    grupAd: g.ad,
+    grupModelSayisi: g.modelSayisi,
+    ustAnahtari: g.kod === 'ticari-fan' ? 'ds.bul-fan-b' : 'ds.bul-is-b',
+    isler,
+    sorunlar,
+    kosullar,
+    modeller,
+  }
+}
+
+export interface TuruKosulSatiri {
+  turId: string
+  ad: string
+  ne: string
+  nerede: string
+  nereye: string
+}
+
+/**
+ * "Hangi tür nerede kullanılır?" satırları (GR-54..56): sayfadaki, koşulu bilinen türler; ≥2 satır yoksa tablo yoktur (`[]`). Hücreler
+ * sözlükten ("egzoz için, taze hava için" / "binanın içine" / "kanal hattına"); sıra türlerin sayfadaki sırasıdır.
+ */
+export function kosulSatirlari(g: GrupIcerigi, paket: GrupBulucuPaketi | null, metin: Readonly<Record<string, string>>): TuruKosulSatiri[] {
+  if (paket === null) return []
+  const birles = (on: string, v: readonly string[]) => v.map((x) => metin[`${on}${x}`] ?? '').filter((s) => s !== '').join(', ')
+  const satirlar = g.turler.flatMap((t): TuruKosulSatiri[] => {
+    const k = paket.kosullar[t.kod]
+    if (k === undefined) return []
+    return [{ turId: t.id, ad: t.ad, ne: birles('ds.kosul-amac-', k.amac), nerede: birles('ds.kosul-ortam-', k.ortam), nereye: birles('ds.kosul-montaj-', k.montaj) }]
+  })
+  return satirlar.length >= 2 ? satirlar : []
+}
+
+type SoruKimligi = 'ortam' | 'montaj' | 'motor' | 'cap' | 'ip'
+interface SoruTanimi {
+  id: SoruKimligi
+  kat: 1 | 2
+  f: (m: BulucuModeli, kosullar: Record<string, TurKosulu>) => string[]
+}
+
+const SORULAR: readonly SoruTanimi[] = [
+  { id: 'ortam', kat: 1, f: (m, k) => [...(k[m.k]?.ortam ?? [])] },
+  { id: 'montaj', kat: 1, f: (m, k) => [...(k[m.k]?.montaj ?? [])] },
+  { id: 'motor', kat: 2, f: (m) => (m.m === undefined ? [] : [m.m]) },
+  { id: 'cap', kat: 2, f: (m) => (m.c === undefined || m.c === 0 ? [] : [String(m.c)]) },
+  { id: 'ip', kat: 2, f: (m) => (m.i === undefined ? [] : [m.i]) },
+]
+
+export interface BulucuHesabi {
+  /** `ProductFinder` (kip 'is') girdisi; `metin`, `mobil`, `onSecim` çağırandan eklenir. */
+  props: Pick<ProductFinderProps, 'gruplar' | 'isler' | 'hizli' | 'ihtiyaclar' | 'sorunlar' | 'sorular' | 'sonuc' | 'adet' | 'secim' | 'ust'>
+  /** Seçim varken tür kimliği → eşleşen model sayısı; seçim yoksa `null` (bütün türler olduğu gibi). */
+  turSayilari: Record<string, number> | null
+}
+
+/** Bulucu durumunu `ProductFinder` girdisine çevirir (prototip `bulucuIs`). */
+export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, metin: Readonly<Record<string, string>>): BulucuHesabi {
+  const M = (a: string): string | undefined => metin[a]
+  const isBy = new Map(p.isler.map((i) => [i.id, isModelleri(i, p.modeller)]))
+  const sorunBy = new Map(p.sorunlar.map((s) => [s.id, [...new Set(s.isler.flatMap((x) => isBy.get(x) ?? []))]]))
+  const ihtiyacBy = new Map(
+    AMAC_SIRASI.map((a) => [a as string, p.modeller.filter((m) => (p.kosullar[m.k]?.amac ?? []).includes(a))] as const).filter(([, L]) => L.length > 0),
+  )
+  const gecerli =
+    (secim.t === 'is' && isBy.has(secim.id ?? '')) || (secim.t === 'sorun' && sorunBy.has(secim.id ?? '')) || (secim.t === 'ihtiyac' && ihtiyacBy.has(secim.id ?? ''))
+  const S: ProductFinderSecim = gecerli ? secim : secim.c === undefined ? {} : { c: secim.c }
+  const c = S.c ?? {}
+  const kimlik = S.id ?? ''
+  const aday: readonly BulucuModeli[] =
+    S.t === 'is' ? (isBy.get(kimlik) ?? []) : S.t === 'sorun' ? (sorunBy.get(kimlik) ?? []) : S.t === 'ihtiyac' ? (ihtiyacBy.get(kimlik) ?? []) : p.modeller
+  const uyan = (L: readonly BulucuModeli[], haric: string | null): BulucuModeli[] =>
+    L.filter((m) => SORULAR.every((q) => q.id === haric || c[q.id] == null || q.f(m, p.kosullar).includes(c[q.id] ?? '')))
+  const etiket = (q: SoruTanimi, v: string): string => (q.id === 'cap' ? `\u00D8${v} mm` : (q.kat === 1 ? M(`ds.kosul-${q.id}-${v}`) : M(`ds.bul-${q.id}-${v}`)) ?? v)
+
+  const sorular: ProductFinderSoru[] = []
+  for (const q of SORULAR) {
+    const sayim: Record<string, number> = {}
+    for (const m of uyan(aday, q.id)) for (const v of q.f(m, p.kosullar)) sayim[v] = (sayim[v] ?? 0) + 1
+    const kl = Object.keys(sayim)
+    const ad = (q.kat === 1 ? M(`ds.kosul-bos-${q.id}`) : M(`ds.bul-q-${q.id}`)) ?? ''
+    const son = q.id === 'montaj' ? (M('ds.bul-kurulacak') ?? '') : (M(`ds.bul-son-${q.id}`) ?? '')
+    const cevap = c[q.id] ?? null
+    if (kl.length >= 2 || cevap !== null) {
+      const sirali = q.id === 'cap' ? kl.slice().sort((a, b) => Number(a) - Number(b)) : kl
+      sorular.push({
+        id: q.id,
+        kat: q.kat,
+        ad,
+        son,
+        deger: cevap,
+        degerAd: cevap === null ? null : etiket(q, cevap),
+        secenekler: sirali.map((v) => ({ id: v, ad: etiket(q, v), n: sayim[v] ?? 0 })),
+      })
+    } else if (kl.length === 1 && S.t !== undefined && q.kat === 1) {
+      sorular.push({ id: q.id, kat: 1, ad, son, sabit: true, sabitAd: etiket(q, kl[0] ?? ''), secenekler: [] })
+    }
+  }
+
+  const secimVar = S.t !== undefined || Object.values(c).some((v) => v != null)
+  const R = secimVar ? uyan(aday, null) : aday
+  const turSayilari: Record<string, number> = {}
+  for (const m of R) turSayilari[m.t] = (turSayilari[m.t] ?? 0) + 1
+
+  const isler = p.isler.map((i) => ({ id: i.id, ad: i.ad, n: isBy.get(i.id)?.length ?? 0, grup: p.grupId, ...(M(`ds.bul-is-${i.id}-alt`) === undefined ? {} : { alt: M(`ds.bul-is-${i.id}-alt`) ?? '' }), foto: i.foto ?? null }))
+  const ihtiyaclar = [...ihtiyacBy.entries()].map(([id, L]) => ({ id, ad: M(`ds.bul-ihtiyac-${id}`) ?? id, n: L.length, ...(M(`ds.kosul-amac-${id}-alt`) === undefined ? {} : { alt: M(`ds.kosul-amac-${id}-alt`) ?? '' }) }))
+  const sorunlar = p.sorunlar.map((s) => ({ id: s.id, ad: s.ad, n: sorunBy.get(s.id)?.length ?? 0, ...(M(`ds.bul-sorun-${s.id}-alt`) === undefined ? {} : { alt: M(`ds.bul-sorun-${s.id}-alt`) ?? '' }) }))
+  return {
+    props: {
+      gruplar: [{ id: p.grupId, ad: p.grupAd, n: p.grupModelSayisi }],
+      isler,
+      hizli: isler.filter((i) => !(HIZLI_DISI as readonly string[]).includes(i.id)),
+      ihtiyaclar,
+      sorunlar,
+      sorular,
+      sonuc: secimVar ? { n: R.length, turN: Object.keys(turSayilari).length } : null,
+      adet: R.length,
+      secim: S,
+      ust: M(p.ustAnahtari) ?? '',
+    },
+    turSayilari: secimVar ? turSayilari : null,
+  }
+}

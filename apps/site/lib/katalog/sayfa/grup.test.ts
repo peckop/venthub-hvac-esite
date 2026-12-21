@@ -61,6 +61,7 @@ function yukleyiciler(a: Ayar = {}): GrupYukleyicileri {
     markalar: async () => MARKALAR,
     aileModelleri: async (id) => a.modeller?.[id] ?? [],
     sss: async () => a.sss ?? [],
+    bulucuVerisi: async () => null,
   }
 }
 
