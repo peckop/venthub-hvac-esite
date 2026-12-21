@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
  * Geri dönüş şartı: kopya veritabanı / Türkiye sunucusu kurulunca daraltma kaldırılır (ci-runner-install-standard §2.10).
  */
 const KOK = process.cwd()
-const { ATLA_ONEKLERI, karar, yolAtlanabilir } = createRequire(import.meta.url)(path.join(KOK, 'scripts', 'ci', 'canli-db-gerekli-mi.cjs'))
+const { ATLA_ONEKLERI, ASLA_ATLANMAZ_YOLLAR, GIT_ARGUMANLARI, karar, yolAtlanabilir } = createRequire(import.meta.url)(path.join(KOK, 'scripts', 'ci', 'canli-db-gerekli-mi.cjs'))
 const oku = (p: string) => fs.readFileSync(path.join(KOK, p), 'utf8').replace(/\r\n/g, '\n')
 const pr = (dosyalar: string[] | null) => karar({ olay: 'pull_request', dosyalar }).atla
 
@@ -62,13 +62,32 @@ describe('INV-CANLI-DB-YOL-SUZGECI-1', () => {
     expect(karar({ olay: 'workflow_dispatch', dosyalar: ['docs/a.md'] }).atla).toBe(false)
   })
 
-  it('sabotaj: listeye supabase/ ya da src/lib/ girerse yukarıdaki beklentiler kırılır', () => {
+  it('docs altındaki kapı girdisi (anon-yazma ilanı) asla atlanmaz ve nöbetçi onu hâlâ okur', () => {
+    expect([...ASLA_ATLANMAZ_YOLLAR]).toEqual(['docs/anon-yazma-politika-ilani.json'])
+    expect(pr(['docs/anon-yazma-politika-ilani.json'])).toBe(false)
+    expect(pr(['docs/a.md', 'docs/anon-yazma-politika-ilani.json'])).toBe(false)
+    expect(oku('scripts/db/checks/anon-yazma-nobetcisi.mjs')).toContain('docs/anon-yazma-politika-ilani.json')
+  })
+
+  it('git farkı --no-renames ile okunur (taşıma, eski yolu gizleyemez)', () => {
+    expect([...GIT_ARGUMANLARI]).toEqual(['diff', '--name-only', '-z', '--no-renames', 'HEAD^1', 'HEAD'])
+  })
+
+  it('sabotaj: atlama listesine supabase/ src/lib/ scripts/db/ src/types/ girerse beklentiler GERÇEKTEN kırılır', () => {
     const kaynak = oku('scripts/ci/canli-db-gerekli-mi.cjs')
     expect(kaynak).toContain("Object.freeze(['apps/site/', 'docs/'])")
     for (const kotu of ['supabase/', 'src/lib/', 'scripts/db/', 'src/types/']) {
       const bozuk = kaynak.replace("['apps/site/', 'docs/']", `['apps/site/', 'docs/', '${kotu}']`)
       expect(bozuk).not.toBe(kaynak)
-      expect(bozuk).toContain(`'${kotu}'`)
+      const mod = { exports: {} as { karar: (a: { olay: string; dosyalar: string[] }) => { atla: boolean } } }
+       
+      new Function('module', 'exports', 'require', bozuk.replace(/^#!.*\n/, ''))(mod, mod.exports, createRequire(import.meta.url))
+      const bozukPr = (yol: string) => mod.exports.karar({ olay: 'pull_request', dosyalar: [yol] }).atla
+      const ornek = ASLA_ATLANMAZ.find((y) => y.startsWith(kotu))
+      expect(ornek, kotu).toBeDefined()
+      // bozuk betik kuşkulu yolu atlar (=bekçi bunu yakalar): gerçek betik atlamaz
+      expect(bozukPr(ornek as string), kotu).toBe(true)
+      expect(pr([ornek as string]), kotu).toBe(false)
     }
   })
 

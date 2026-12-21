@@ -37,9 +37,16 @@ const DOSYA_SINIRI = 2000
 const EN_UZUN_YOL = 1024
 const GIT_ARGUMANLARI = Object.freeze(['diff', '--name-only', '-z', '--no-renames', 'HEAD^1', 'HEAD'])
 
+/**
+ * `docs/` altında olsa da bir KAPININ GİRDİSİ olan dosyalar: asla atlanmaz (denetçi bulgusu 2, #3116).
+ * `scripts/db/checks/anon-yazma-nobetcisi.mjs` bu dosyayı okur (rls-role-coverage işi).
+ */
+const ASLA_ATLANMAZ_YOLLAR = Object.freeze(['docs/anon-yazma-politika-ilani.json'])
+
 /** SAF: yol dar (atlanabilir) sayılabilir mi? Kuşkulu her yol false. */
 function yolAtlanabilir(yol) {
   if (typeof yol !== 'string' || yol.length === 0 || yol.length > EN_UZUN_YOL) return false
+  if (ASLA_ATLANMAZ_YOLLAR.includes(yol)) return false
   // NUL, C0, DEL, C1, satır/paragraf ayracı, ters bölü, baştaki `/`, Windows sürücüsü: hepsi şüpheli.
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029\\]/.test(yol)) return false
@@ -80,4 +87,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { ATLA_ONEKLERI, karar, yolAtlanabilir, calistir }
+module.exports = { ATLA_ONEKLERI, ASLA_ATLANMAZ_YOLLAR, GIT_ARGUMANLARI, karar, yolAtlanabilir, calistir }

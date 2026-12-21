@@ -135,6 +135,8 @@ tetiklenmedi: kuyruğun kesilmesi mekanizma ve test (INV-E2E-HIZLI-3/4) olarak k
 altını değiştiriyorsa canlı veritabanını okuyan kapılar atlanır. Karar `scripts/ci/canli-db-gerekli-mi.cjs`'te; betik PR'ın kendisinden değil TABANDAN (`git show HEAD^1:`) çıkarılır, taban kopyası yoksa
 ya da herhangi bir hata varsa kapılar KOŞAR. Master itmesinde (olay `push`) hepsi koşar. Zorunlu kontrol adları (`ci`, `admin-smoke`, `yeni-site`, `tarayici`) değişmez; `admin-smoke`ta atlama ADIM düzeyindedir
 (iş ADI yeşil biter), db-advisor işleri zorunlu kontrol değildir (`gh api .../branches/master/protection` → `required_status_checks.contexts`, 21 Aralık'ta ölçüldü).
+İSTİSNA: `docs/anon-yazma-politika-ilani.json` `docs/` altında olsa da anon-yazma nöbetçisinin (`scripts/db/checks/anon-yazma-nobetcisi.mjs`) GİRDİSİDİR; atlama dışıdır (`ASLA_ATLANMAZ_YOLLAR`), bu dosyayı değiştiren PR'da kapılar koşar.
+Git farkı `--no-renames` ile okunur (taşıma, eski yolu gizleyemez).
 
 | Kontrol | PR'da yalnız `apps/site/**` ve `docs/**` | Başka her yol |
 |---|---|---|
