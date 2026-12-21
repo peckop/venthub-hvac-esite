@@ -76,7 +76,8 @@ function markaKategorileri(ad: string, gruplar: readonly KokGrubu[]): MarkaKateg
   for (const grup of gruplar) {
     if (!grup.turler.some((tur) => tur.seriler.some((seri) => seri.marka === ad))) continue
     const kategori: MarkaKategorisi = { ad: grup.ad }
-    if (grup.href !== undefined) kategori.href = grup.href
+    // Hedef: grup sayfasında bu markaya süzülmüş "Tüm modeller" (MK-10; grup sayfası `?marka=<ad>` okur, listeye iner).
+    if (grup.href !== undefined) kategori.href = `${grup.href}?marka=${encodeURIComponent(ad)}#k-modeller`
     kategoriler.push(kategori)
   }
   return kategoriler
