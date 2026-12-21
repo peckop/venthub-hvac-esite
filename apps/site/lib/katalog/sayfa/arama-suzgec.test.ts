@@ -150,43 +150,49 @@ describe('süzgeç: tür ve marka (AR-10..13)', () => {
     aramaYap({ q: o.q ?? 'fan', sayfa: o.sayfa ?? 1, dil: o.dil ?? 'tr', tur: o.tur ?? null, marka: o.marka ?? null }, yukleyiciler())
   const ozet = (c: { ad: string; sayi: number; secili: boolean }[]) => c.map((x) => `${x.ad}:${x.sayi}${x.secili ? '*' : ''}`)
 
-  it('süzgeçsiz: 3 seri + 1 model; çipler sayıya göre azalan, eşitte ad sırasıyla', async () => {
+  // "fan": iki kategori adında geçer (doğrudan git yok), bu yüzden iki kategorinin BÜTÜN modelleri listeye girer (AR-18):
+  // Banyo Fanları = 2 seri (Punto, Işık) + 2 model; Kanal Fanları = 1 seri (Lineo) + 30 model. Toplam 3 seri + 32 model = 35.
+  it('süzgeçsiz: 3 seri + 32 model (tür modelleri dahil); çipler sayıya göre azalan', async () => {
     const sonuc = await ara()
-    expect(sonuc.toplam).toBe(4)
-    expect(ozet(sonuc.suzgec.turler)).toEqual(['Banyo Fanları:2', 'Kanal Fanları:2'])
-    expect(sonuc.suzgec.turler.map((c) => c.deger)).toEqual(['banyo', 'kanal'])
-    expect(ozet(sonuc.suzgec.markalar)).toEqual(['Vortice:3', 'Casals:1'])
+    expect(sonuc.toplam).toBe(35)
+    expect(ozet(sonuc.suzgec.turler)).toEqual(['Kanal Fanları:31', 'Banyo Fanları:4'])
+    expect(sonuc.suzgec.turler.map((c) => c.deger)).toEqual(['kanal', 'banyo'])
+    expect(ozet(sonuc.suzgec.markalar)).toEqual(['Vortice:33', 'Casals:2'])
     expect(sonuc.tur).toBeNull()
     expect(sonuc.marka).toBeNull()
   })
 
+  it('çip sırası eşit sayıda ada göre', async () => {
+    const sonuc = await ara({ tur: 'banyo' })
+    expect(ozet(sonuc.suzgec.markalar)).toEqual(['Casals:2', 'Vortice:2'])
+  })
+
   it('tür seçilince liste ve sayaç süzülür, marka sayıları çapraz değişir, tür çipleri yerinde kalır', async () => {
     const sonuc = await ara({ tur: 'banyo' })
-    expect(sonuc.toplam).toBe(2)
+    expect(sonuc.toplam).toBe(4)
     expect(sonuc.seriler.map((s) => s.ad).sort()).toEqual(['Işık Panel Fanı', 'Punto Banyo Fanı'])
-    expect(sonuc.modeller).toEqual([])
-    expect(ozet(sonuc.suzgec.turler)).toEqual(['Banyo Fanları:2*', 'Kanal Fanları:2'])
-    expect(ozet(sonuc.suzgec.markalar)).toEqual(['Casals:1', 'Vortice:1'])
+    expect(sonuc.modeller.map((m) => m.sku).sort()).toEqual(['ISK-1', 'PNT-1'])
+    expect(ozet(sonuc.suzgec.turler)).toEqual(['Kanal Fanları:31', 'Banyo Fanları:4*'])
   })
 
   it('marka seçilince tür sayıları o markaya göre; 0 olan çip listede kalır (arayüz disabled yapar)', async () => {
     const sonuc = await ara({ marka: 'casals' })
-    expect(sonuc.toplam).toBe(1)
-    expect(ozet(sonuc.suzgec.turler)).toEqual(['Banyo Fanları:1', 'Kanal Fanları:0'])
+    expect(sonuc.toplam).toBe(2)
+    expect(ozet(sonuc.suzgec.turler)).toEqual(['Banyo Fanları:2', 'Kanal Fanları:0'])
   })
 
   it('adresten gelen boş kombinasyon sonuçsuz ekranı değil, 0 sonuçlu listedir', async () => {
     const sonuc = await ara({ tur: 'kanal', marka: 'casals' })
     expect(sonuc.durum).toBe('sonuc')
     expect(sonuc.toplam).toBe(0)
-    expect(ozet(sonuc.suzgec.markalar)).toEqual(['Vortice:2', 'Casals:0*'])
+    expect(ozet(sonuc.suzgec.markalar)).toEqual(['Vortice:31', 'Casals:0*'])
   })
 
   it('sonuçta olmayan değer yok sayılır', async () => {
     const sonuc = await ara({ tur: 'yok-boyle-tur', marka: 'yok' })
     expect(sonuc.tur).toBeNull()
     expect(sonuc.marka).toBeNull()
-    expect(sonuc.toplam).toBe(4)
+    expect(sonuc.toplam).toBe(35)
   })
 
   it('süzgeç sayfalamayı etkiler: model sayısı süzülmüş listeden, sayfa aralığa iner', async () => {
@@ -206,12 +212,12 @@ describe('süzgeç: tür ve marka (AR-10..13)', () => {
       { kategoriAgaci: async () => AGAC, yayindakiSeriler: async () => SERILER, aileModelleri: async (id) => MODELLER[id] ?? [] },
     )
     expect(sonuc.suzgec.markalar).toEqual([])
-    expect(sonuc.toplam).toBe(4)
+    expect(sonuc.toplam).toBe(35)
   })
 
   it('EN: çipler EN adıyla', async () => {
     const en = await ara({ dil: 'en', q: 'fan' })
-    expect(en.suzgec.turler.map((c) => c.ad)).toEqual(['Bathroom Fans', 'Duct Fans'])
+    expect(en.suzgec.turler.map((c) => c.ad)).toEqual(['Duct Fans', 'Bathroom Fans'])
   })
 
   it('yükleyiciden gelen satırlar değişmez', async () => {
