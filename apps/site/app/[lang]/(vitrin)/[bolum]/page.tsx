@@ -9,6 +9,8 @@ import { BASLIK_ANAHTARLARI } from '@/lib/katalog/sayfa/metin'
 import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
+import { destekGovdesi } from './_bilesen/destek'
+import { iletisimGovdesi } from './_bilesen/iletisim'
 import { markalarGovdesi } from './_bilesen/markalar-govdesi'
 import { siteHaritasiGovdesi } from './_bilesen/site-haritasi'
 import { urunlerKokuGovdesi } from './_bilesen/urunler-koku'
@@ -32,6 +34,12 @@ const HARITA_BOLUMU = rotaAdresi('sabit', 'site-haritasi', 'tr')?.split('/').pop
 
 /** Sabit sayfa: Hakkımızda (URN-208); adres kuralı site haritasıyla aynı (`/en/about` içeride bu segmente yazılır). */
 const HAK_BOLUMU = rotaAdresi('sabit', 'hakkimizda', 'tr')?.split('/').pop()
+
+/** Sabit sayfa: İletişim (URN-240); adres kuralı aynı (`/en/contact` içeride bu segmente yazılır). */
+const ILET_BOLUMU = rotaAdresi('sabit', 'iletisim', 'tr')?.split('/').pop()
+
+/** Sabit sayfa: Destek (URN-241); adres kuralı aynı (`/en/support` içeride bu segmente yazılır). */
+const DESTEK_BOLUMU = rotaAdresi('sabit', 'destek', 'tr')?.split('/').pop()
 
 /** Sabit sayfanın üst verisi: canonical ve hreflang rota tablosundan, karşılıklı. */
 function sabitUstVerisi(kimlik: string, lang: Dil, title: string): Metadata {
@@ -63,7 +71,7 @@ export const dynamicParams = false
  */
 export async function generateStaticParams({ params }: { params: { lang: string } }) {
   if (!dilMi(params.lang)) return []
-  const sabit = HARITA_BOLUMU === undefined ? [] : [{ bolum: HARITA_BOLUMU }]
+  const sabit = [HARITA_BOLUMU, ILET_BOLUMU, DESTEK_BOLUMU].flatMap((bolum) => (bolum === undefined ? [] : [{ bolum }]))
   if (!(await katalogHazirMi(KATALOG_HAZIRLIGI))) return sabit
   const hak = HAK_BOLUMU === undefined ? [] : [{ bolum: HAK_BOLUMU }]
   return [{ bolum: BOLUMLER.urunler[params.lang] }, { bolum: BOLUMLER.markalar[params.lang] }, ...sabit, ...hak]
@@ -74,6 +82,8 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return sabitUstVerisi('site-haritasi', lang, sozluk(lang)['f.harita'])
   if (dilMi(lang) && bolum === HAK_BOLUMU) return sabitUstVerisi('hakkimizda', lang, sozluk(lang)['tx.hakB'])
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarUstVerisi(lang)
+  if (dilMi(lang) && bolum === ILET_BOLUMU) return sabitUstVerisi('iletisim', lang, sozluk(lang)['tx.e_iletisim'])
+  if (dilMi(lang) && bolum === DESTEK_BOLUMU) return sabitUstVerisi('destek', lang, sozluk(lang)['ds.destek-baslik'])
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) return {}
   // Adresler rota tablosundan (kural 7: elle adres yazılmaz). Kök kaydı iki dilde de tabloda var (`kok.urunler`).
   const languages: Record<string, string> = {}
@@ -89,6 +99,8 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return siteHaritasiGovdesi(lang)
   if (dilMi(lang) && bolum === HAK_BOLUMU) return hakkimizdaGovdesi(lang)
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarGovdesi(lang)
+  if (dilMi(lang) && bolum === ILET_BOLUMU) return iletisimGovdesi(lang)
+  if (dilMi(lang) && bolum === DESTEK_BOLUMU) return destekGovdesi(lang)
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) notFound()
   // Seri kademesi (yan ağaç): marka sayfalarının önbellekli yükleyicileri (modeli olan seriler + marka adları); yeni okuma yok, hata yutulmaz.
   const [agac, sayimlar, seriler, markalar] = await Promise.all([

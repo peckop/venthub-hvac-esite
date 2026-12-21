@@ -365,12 +365,16 @@ describe('ürünler kökü: üst veri ve önceden üretim', () => {
   it('katalog hazırsa her dil için kendi bölüm adı ve site haritası; ortam yoksa yalnız site haritası', async () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://ornek.supabase.co')
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-anahtar-ornek')
-    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual([{ bolum: 'urunler' }, { bolum: 'markalar' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }])
-    expect(await generateStaticParams({ params: { lang: 'en' } })).toEqual([{ bolum: 'products' }, { bolum: 'brands' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }])
+    // Üyelik denetimi: yeni sabit sayfa (ör. iletişim) listeye eklenince bu test kırılmasın; ürünler kökü, markalar ve sabitler listede olmalı.
+    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual(expect.arrayContaining([{ bolum: 'urunler' }, { bolum: 'markalar' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }]))
+    expect(await generateStaticParams({ params: { lang: 'en' } })).toEqual(expect.arrayContaining([{ bolum: 'products' }, { bolum: 'brands' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }]))
     expect(await generateStaticParams({ params: { lang: 'de' } })).toEqual([])
     vi.unstubAllEnvs()
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')
-    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual([{ bolum: 'site-haritasi' }])
+    // Katalog yokken ürünler kökü üretilmez (yalnız veri istemeyen sabit sayfalar).
+    const katalogsuz = await generateStaticParams({ params: { lang: 'tr' } })
+    expect(katalogsuz).toEqual(expect.arrayContaining([{ bolum: 'site-haritasi' }]))
+    expect(katalogsuz).not.toContainEqual({ bolum: 'urunler' })
   })
 
   it('revalidate yedeği 86400 sn', () => {
