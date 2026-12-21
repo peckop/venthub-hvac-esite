@@ -116,7 +116,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
     }
   }
   const duyuruSeridi = (dar: boolean) =>
-    duyuru ? <DuyuruSeridi metin={duyuru} mobil={dar} bolgeAdi={m('ds.duyuru')} kapatAdi={m('t.duyuruyu-kapat')} onKapat={duyuruKapat} /> : null
+    duyuru ? <DuyuruSeridi metin={duyuru} bag={bant.duyuru?.bag} mobil={dar} bolgeAdi={m('ds.duyuru')} kapatAdi={m('t.duyuruyu-kapat')} onKapat={duyuruKapat} /> : null
 
   const tel = bant.iletisim?.tel
   const whatsapp = bant.iletisim?.whatsapp
