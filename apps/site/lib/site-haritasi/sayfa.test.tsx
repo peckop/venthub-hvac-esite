@@ -102,7 +102,7 @@ describe('site haritası sayfası', () => {
   it('katalog hazır olmasa da iki dilde önceden üretilir', async () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')
     for (const lang of ['tr', 'en']) {
-      expect(await generateStaticParams({ params: { lang } })).toEqual([{ bolum: 'site-haritasi' }, { bolum: 'iletisim' }])
+      expect(await generateStaticParams({ params: { lang } })).toEqual([{ bolum: 'site-haritasi' }, { bolum: 'iletisim' }, { bolum: 'destek' }])
     }
   })
 })

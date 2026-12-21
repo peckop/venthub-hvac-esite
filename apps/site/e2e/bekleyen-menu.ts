@@ -41,9 +41,6 @@ export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {
   // Uygulama Alanları liste sayfası
   '/tr/uygulama-alanlari': 'URN-233',
   '/en/applications': 'URN-233',
-  // Destek (SSS bu sayfanın #sss bölümüdür; parça adresten atılır)
-  '/tr/destek': 'URN-241',
-  '/en/support': 'URN-241',
 }
 
 const BEKLEYEN_HARITA: ReadonlyMap<string, string> = new Map(Object.entries(BEKLEYEN_MENU))
