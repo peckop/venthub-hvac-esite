@@ -3,18 +3,17 @@ import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
 import { DILLER, dilMi, type Dil } from '@/lib/dil'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
-import { kategoriKartlari, modelSayisiHaritasi, urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
+import { kokGruplari, modelSayisiHaritasi, urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
 import { markalarKokuMu } from '@/lib/katalog/sayfa/marka'
-import { BASLIK_ANAHTARLARI, kartMetniDilden } from '@/lib/katalog/sayfa/metin'
-import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
+import { BASLIK_ANAHTARLARI } from '@/lib/katalog/sayfa/metin'
+import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
-import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
 import { destekGovdesi } from './_bilesen/destek'
 import { iletisimGovdesi } from './_bilesen/iletisim'
-import { KategoriIzgarasi, SayfaKabi } from './_bilesen/liste-bolumleri'
 import { markalarGovdesi } from './_bilesen/markalar-govdesi'
 import { siteHaritasiGovdesi } from './_bilesen/site-haritasi'
+import { urunlerKokuGovdesi } from './_bilesen/urunler-koku'
 
 /**
  * Ürünler kökü: `/tr/urunler`, `/en/products` (URN-189, OPS-754). Kök kategorileri ve alt kategorilerini kart olarak verir;
@@ -103,13 +102,12 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && bolum === ILET_BOLUMU) return iletisimGovdesi(lang)
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return destekGovdesi(lang)
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) notFound()
-  const s = sozluk(lang)
-  const [agac, sayimlar] = await Promise.all([LISTE_YUKLEYICILERI.kategoriAgaci(), LISTE_YUKLEYICILERI.modelSayilari()])
-  const kartlar = kategoriKartlari(agac, lang, modelSayisiHaritasi(sayimlar))
-  return (
-    <SayfaKabi tur="kok">
-      <PageTitle baslik={s[BASLIK_ANAHTARLARI.urunler]} />
-      <KategoriIzgarasi kartlar={kartlar} baslik={s['t.kategoriler']} dil={lang} metin={kartMetniDilden(lang)} />
-    </SayfaKabi>
-  )
+  // Seri kademesi (yan ağaç): marka sayfalarının önbellekli yükleyicileri (modeli olan seriler + marka adları); yeni okuma yok, hata yutulmaz.
+  const [agac, sayimlar, seriler, markalar] = await Promise.all([
+    LISTE_YUKLEYICILERI.kategoriAgaci(),
+    LISTE_YUKLEYICILERI.modelSayilari(),
+    MARKA_YUKLEYICILERI.seriler(),
+    MARKA_YUKLEYICILERI.markalar(),
+  ])
+  return urunlerKokuGovdesi(lang, kokGruplari(agac, lang, modelSayisiHaritasi(sayimlar), seriler, markalar))
 }
