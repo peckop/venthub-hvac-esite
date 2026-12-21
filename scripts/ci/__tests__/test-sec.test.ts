@@ -57,6 +57,7 @@ type Modul = {
   KURESEL_GIRDILER: readonly string[]
   SINIFLAYICIDAN_ALINMAYAN: readonly string[]
   DOSYA_SINIRI: number
+  siteEkTestleri: (degisen: string[]) => string[]
   sec: (girdi: unknown) => Sonuc
   globEslesir: (desenler: string[], yol: string) => boolean
   suslerleAc: (desen: string) => string[] | null
@@ -1006,6 +1007,30 @@ describe('INV-TEST-SEC-1 · 5. CLI (calistir): çıktı sözleşmesi, hata → t
       const s = await yerelKos(kok, 'docs/a.md\0', '', {}, ['--yerel', '--kuru', '--taban', 'release/x'])
       expect(s.komutlar.find((c) => c.includes('merge-base'))).toEqual(['-C', kok, 'merge-base', 'HEAD', 'release/x'])
       expect(s.kosulan).toEqual([])
+    })
+
+    // ARC-423: apps/** haritanın bilmediği kök (TAM, hiç test yok) ve kök vitest onu dışlar; kaynak bekçisi iki kez CI'da kırmızı çıktı (#3057, #3123).
+    it('ARC-423: apps/site katalog sayfa ya da vitrin değişince kaynak bekçisi apps/site dizininden koşar (TAM yazsa da); başka yol koşturmaz', async () => {
+      expect(M.siteEkTestleri(['apps/site/lib/katalog/sayfa/anasayfa-bant.ts'])).toEqual(['lib/katalog/sayfa/kaynak-bekcisi.test.ts'])
+      expect(M.siteEkTestleri(['apps\\site\\app\\[lang]\\(vitrin)\\[bolum]\\[slug]\\page.tsx'])).toEqual(['lib/katalog/sayfa/kaynak-bekcisi.test.ts'])
+      expect(M.siteEkTestleri(['apps/site/lib/katalog/sayfa-x/a.ts', 'apps/site/app/[lang]/(yonetim)/a.ts', 'docs/a.md', 'src/a.ts'])).toEqual([])
+      const kok = kokKur()
+      haritaYaz(kok)
+      const siteKosulan: string[][] = []
+      const s = await yerelKos(kok, 'apps/site/lib/katalog/sayfa/anasayfa-bant.ts\0', '', {
+        siteVitestKos: (_k: string, d: string[]) => {
+          siteKosulan.push(d)
+          return 5
+        },
+      })
+      expect(s.yazilan).toMatch(/^TAM: /)
+      expect(s.kosulan).toEqual([])
+      expect(siteKosulan).toEqual([['lib/katalog/sayfa/kaynak-bekcisi.test.ts']])
+      expect(s.sonuc.cikisKodu).toBe(5)
+      const yok = await yerelKos(kok, 'docs/a.md\0', '', { siteVitestKos: () => { throw new Error('koşmamalı') } })
+      expect(yok.sonuc.cikisKodu).toBe(7)
+      const kuru = await yerelKos(kok, 'apps/site/lib/katalog/sayfa/a.ts\0', '', { siteVitestKos: () => { throw new Error('kuruda koşmamalı') } }, ['--yerel', '--kuru'])
+      expect(kuru.yazilan).toContain('apps/site/lib/katalog/sayfa/kaynak-bekcisi.test.ts')
     })
 
     // ARC-143 (15 Ekim): worktree'de izlenmeyen bir PowerShell önbellek dosyası seçimi TAM'a düşürüp hiç test koşturmuyordu.
