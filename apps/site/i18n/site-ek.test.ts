@@ -67,6 +67,9 @@ const RAF_EKTE = Object.values(RAF_ANAHTARLARI)
 const CEREZ_EKTE = ['cerez.taslak-aciklama'] as const
 /** Ürün türü sayfasının tekil sayaç metni (URN-220; `lib/katalog/sayfa/tur-sayfasi-metin.ts`). */
 const TUR_EKTE = ['tur.n-urun-1'] as const
+/** Geri arama panelinin gönderim kapalı metni (TSR-155, IL-25; `components/kabuk/geri-arama.tsx`). */
+const GERI_ARAMA_EKTE = ['geriarama.kapali'] as const
+const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
 const CEREZ_BANDI_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/cerez-bandi.tsx')
 /**
@@ -172,8 +175,8 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...GERI_ARAMA_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...GERI_ARAMA_EKTE].sort())
   })
 
   it('ürün türü sayfasının tekil sayaç anahtarı tur-sayfasi-metin.ts içinde kullanılır ve iki dilde doğru tekildir', () => {
@@ -214,6 +217,15 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     expect(sozluk('en')['hesap.form.uzun']).toBe('This field is too long.')
     expect(sozluk('tr')['hesap.fatura.hata.vkn']).toBe('Vergi no yalnız rakamdan oluşmalı: 10 hane (şahıs firmasında 11 hane).')
     expect(sozluk('en')['hesap.fatura.hata.vkn']).toBe('The tax number must be digits only: 10 digits (11 digits for a sole proprietorship).')
+  })
+
+  it('geri arama panelinin ek anahtarı geri-arama.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
+    const kaynak = readFileSync(GERI_ARAMA_YOLU, 'utf8')
+    for (const anahtar of GERI_ARAMA_EKTE) {
+      expect(kaynak.includes(`M('${anahtar}')`), `geri-arama ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
   })
 
   it('çerez bandının ek anahtarları cerez-bandi.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
