@@ -11,6 +11,13 @@ on:
   push:
     branches: [master]
   pull_request:
+  # ALT-344 (1. aşama, Recep onayı OPS-791): canlıyı okuyan kapılar PR ve master itmesinde YALNIZ değişiklik canlıyı ilgilendiriyorsa koşar
+  # (migration, edge fonksiyonu, kapı betikleri; karar scripts/ci/canli-db-gerekli-mi.cjs). Geri kalanı günde 1 kez bu zamanlı koşu ve elle
+  # tetikleme denetler (ikisinde `kapi` kararı üretmez: her kapı koşar). 04:30 UTC = 07:30 TSİ: yoğun saat dışı. Kırmızıysa `gunluk-uyari` işi
+  # koşu sayfasına görünür uyarı yazar. GitHub zamanlı koşuyu her zaman varsayılan daldan (master) başlatır.
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
 
 # Güvenlik karnesi 2026-11 C8 (OPS-211): en dar izin. Akış yalnız depoyu okur ve DB'ye bağlanır; GitHub API'ye
 # yazmaz (PR yorumu, etiket, dağıtım yok). Depo PUBLIC: `permissions:` yazılınca `contents: read` ZORUNLU.
@@ -27,11 +34,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
-  # OPS-780 / ALT-332 — KAPI DARALTMASI kararı (Recep onayı 21 Aralık 2026). PR yalnız `apps/site/` ve `docs/` altını değiştiriyorsa
-  # catalog-integrity ve rls-role-coverage (arama davranışı, anon-yazma, webhook nöbetçisi dahil) ATLANIR: o yollar bu kapıların ölçtüğü
-  # şeyi değiştiremez ve her koşu canlı veritabanına yük bindirir. Master itmesinde HER ŞEY koşar. Karar scripts/ci/canli-db-gerekli-mi.cjs'te
-  # (tabandan çıkarılır: PR kendi karar betiğini değiştirip kapıyı kapatamaz; taban kopyası yoksa ya da herhangi bir hata varsa KOŞAR).
-  # `advisor` ve tip-drift DARALTILMAZ. GERİ DÖNÜŞ ŞARTI: kopya veritabanı / Türkiye sunucusu kurulunca bu iş ve `needs`ler kaldırılır
+  # OPS-780 / ALT-332 / ALT-344 — KAPI DARALTMASI kararı (Recep onayı 21 Aralık 2026, genişletme OPS-791). PR ve master itmesi
+  # YALNIZ migration, edge fonksiyonu, kapı betikleri (scripts/db/**) ya da kapının kendi iş akışını değiştiriyorsa advisor, catalog-integrity
+  # ve rls-role-coverage (arama davranışı, anon-yazma, webhook nöbetçisi dahil) koşar; diğer her değişiklikte ATLANIR çünkü kod değişikliği
+  # bu kapıların ölçtüğü canlı durumu değiştiremez ve her koşu canlı veritabanına yük bindirir. Zamanlı (günde 1) ve elle tetikleme HER ZAMAN
+  # tam koşar. Karar scripts/ci/canli-db-gerekli-mi.cjs'te (tabandan çıkarılır: değişiklik kendi karar betiğini değiştirip kapıyı kapatamaz;
+  # taban kopyası yoksa ya da herhangi bir hata varsa KOŞAR). tip-drift DARALTILMAZ (canlı SQL değil, Management API okur).
+  # GERİ DÖNÜŞ ŞARTI: kopya veritabanı / Türkiye sunucusu kurulunca bu iş ve `needs`ler kaldırılır
   # (docs/standards/ci-runner-install-standard.md §2.10). Bekçi: INV-CANLI-DB-YOL-SUZGECI-1.
   kapi:
     runs-on: ubuntu-latest
@@ -44,9 +53,11 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Canlı DB kapıları atlanabilir mi (yalnız apps/site|docs)
+      - name: Canlı DB kapıları gerekli mi (yalnız migration, edge fonksiyonu, kapı betikleri)
         id: karar
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          ITME_ONCESI: ${{ github.event.before }}
         run: |
           if ! git show HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs > "$RUNNER_TEMP/canli-db-gerekli-mi.cjs" 2>/dev/null; then
             echo "::notice::canlı DB kapıları: KOŞAR — taban kopyası yok (HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs)"
@@ -55,6 +66,9 @@ jobs:
           node "$RUNNER_TEMP/canli-db-gerekli-mi.cjs" || echo "::warning::karar betiği çöktü: kapılar koşar"
 
   advisor:
+    needs: kapi
+    # ALT-344: canlıyı okuyan SQL kontrolleri; diğer kapılarla AYNI koşul (kapi çökse bile koşar, atla yalnız tam 'true' iken atlar).
+    if: ${{ !cancelled() && needs.kapi.outputs.atla != 'true' }}
     runs-on: ubuntu-latest
     # İŞ DÜZEYİ ZAMAN SINIRI — yoktu ve bedeli ağırdı. GitHub varsayılanı ALTI SAAT:
     # apt asılınca her koşum o kadar süre bir eşzamanlılık yuvası tutuyordu. 2026-08-19'da
@@ -246,7 +260,7 @@ jobs:
 
   catalog-integrity:
     needs: [db-gate-precheck, kapi]
-    # OPS-780: PR yalnız apps/site|docs değiştiriyorsa atlanır (kapi.outputs.atla). `kapi` ÇÖKSE bile bu iş koşar (`!cancelled()` +
+    # OPS-780 / ALT-344: değişiklik canlıyı ilgilendirmiyorsa PR ve master itmesinde atlanır (kapi.outputs.atla). `kapi` ÇÖKSE bile bu iş koşar (`!cancelled()` +
     # atla yalnız tam 'true' iken atlar): daraltma yalnız açık bir "atla" kararıyla olur, belirsizlik kapıyı KAPATMAZ.
     if: ${{ !cancelled() && needs.db-gate-precheck.result == 'success' && needs.db-gate-precheck.outputs.ready == 'true' && needs.kapi.outputs.atla != 'true' }}
     runs-on: ubuntu-latest
@@ -631,3 +645,26 @@ jobs:
           echo "NOT: bu kapi DEPO DURUMUNU olcer, bu PR'in degisikligini degil."
           echo "     Kirmizi olursa onarim: pnpm supabase:gen (dosya sahibi URUN, AXIOM 3)."
           node scripts/db/checks/tip-drift.mjs
+
+  # ALT-344: günlük zamanlı koşu kırmızıysa GÖRÜNÜR uyarı. PR ve master itmesinde canlı kapılar daraltıldığı için bozulma ilk burada
+  # görünür; bu iş koşu sayfasına kırmızı açıklama (annotation) ve özet yazar ve kendisi KIRMIZI biter (GitHub zamanlı koşu başarısızlığını
+  # depo sahiplerine e-postayla da bildirir). Ek izin ya da sır istemez; Issue açmak ek yazma izni gerektirir (izin değişikliği, bu işin dışında).
+  gunluk-uyari:
+    needs: [advisor, catalog-integrity, rls-role-coverage, tip-drift]
+    # Zamanlı koşuda HER canlı iş 'success' olmak zorundadır: failure, cancelled ve skipped (secret yok, ön yoklama kapalı) da KIRMIZIDIR.
+    if: ${{ always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Günlük canlı DB denetimi KIRMIZI
+        run: |
+          echo "::error title=Günlük canlı DB denetimi KIRMIZI::DB Advisor zamanlı koşusunda en az bir kapı düştü (advisor, catalog-integrity, rls-role-coverage ya da tip-drift). PR ve master itmesinde bu kapılar yalnız canlıyı ilgilendiren değişiklikte koşar; bozulma bu koşuda görünür. Düşen işi koşu sayfasından aç."
+          {
+            echo "## Günlük canlı DB denetimi KIRMIZI"
+            echo
+            echo "- advisor: ${{ needs.advisor.result }}"
+            echo "- catalog-integrity: ${{ needs.catalog-integrity.result }}"
+            echo "- rls-role-coverage: ${{ needs.rls-role-coverage.result }}"
+            echo "- tip-drift: ${{ needs.tip-drift.result }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
