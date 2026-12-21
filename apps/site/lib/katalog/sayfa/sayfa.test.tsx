@@ -120,9 +120,13 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
       ] },
     ])
     sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-banyo', model_sayisi: 37, kapak_gorsel_yol: null }])
+    localStorage.setItem('vh-agac-dar', '0')
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1366 })
     render(await KatalogSayfasi(ozellik(KATEGORI.tr)))
     expect(document.querySelector('[data-vh-agacli]')).not.toBeNull()
     expect(document.querySelector('[data-vh-agac] aside')?.getAttribute('aria-label')).toBe('Kategoriler')
+    // Ağaç sayfanın kendi düğümünü işaretler (adres ↔ düğüm href eşleşmesi): aria-current bağlantısı bu sayfanın adresi.
+    expect(document.querySelector('[data-vh-agac] a[aria-current="page"]')?.getAttribute('href')).toBe(KATEGORI.tr)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     cleanup()
     // Model sayımı yok: ağaç düğümü kurulamaz, yan sütun çizilmez; sayfa içeriği (h1) yine çizilir.
@@ -183,9 +187,13 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     for (const y of [sahte.kategoriSerileriYukle, sahte.aileModelleriYukle, sahte.ustAileSerileriYukle]) expect(y).not.toHaveBeenCalled()
   })
 })
+const ILK_GENISLIK = window.innerWidth
 afterEach(() => {
   cleanup()
   vi.unstubAllEnvs()
+  // MobileTree genişliği ve kaydı her yeniden çizimde okur (useSyncExternalStore): değerler test bitene kadar tutulur.
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: ILK_GENISLIK })
+  localStorage.removeItem('vh-agac-dar')
 })
 
 describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>', () => {
