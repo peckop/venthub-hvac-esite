@@ -6,6 +6,14 @@ import { describe, expect, it } from 'vitest'
  * Kural taban.css'te tek yerde durur; bileşenler satır içi renk yazmaz. */
 const css = readFileSync(join(__dirname, 'taban.css'), 'utf8')
 
+describe('taban.css satır yüksekliği (TSR-154, preflight farkı)', () => {
+  it('html satır yüksekliği normal (prototip), preflight 1,5 geçersiz', () => {
+    const kural = css.split('\n').find((s) => s.startsWith('html{line-height:'))
+    expect(kural, 'html satır yüksekliği kuralı taban.css içinde olmalı').toBeTruthy()
+    expect(kural).toContain('html{line-height:normal}')
+  })
+})
+
 describe('taban.css etkin durumları', () => {
   it('cerceve: üstüne gelince kenar navy, gölge ve yükselme yok', () => {
     const kural = css.split('\n').find((s) => s.startsWith('[data-etkin="cerceve"]:hover'))
