@@ -1,0 +1,43 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { axe } from 'vitest-axe'
+import { AgacliSayfa } from './AgacliSayfa'
+import type { MobileTreeDugum } from './MobileTree'
+
+afterEach(cleanup)
+
+const METIN: Record<string, string> = new Proxy({}, { get: (_h, ad) => (typeof ad === 'string' ? ad : undefined) })
+
+const AGAC: MobileTreeDugum[] = [
+  {
+    id: 'urunler',
+    ad: 'Ürünler',
+    seviye: 'urunler',
+    href: '/tr/urunler',
+    cocuklar: [{ id: 'g:fan', ad: 'Fanlar', seviye: 'urun-grubu', href: '/tr/urunler/fanlar' }],
+  },
+]
+
+describe('AgacliSayfa', () => {
+  it('ağaç verisi varsa yan ağaç ve içerik birlikte çizilir; axe 0', async () => {
+    const { container } = render(
+      <AgacliSayfa dugumler={AGAC} bulunulan="g:fan" metin={METIN}>
+        <h1>Fanlar</h1>
+      </AgacliSayfa>,
+    )
+    expect(screen.getByRole('complementary', { name: 'ds.kategoriler' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Fanlar' })).toBeTruthy()
+    expect(container.querySelector('[data-vh-agac]')).not.toBeNull()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('ağaç verisi boşsa yan sütun çizilmez, içerik kalır (veri boş yolu)', () => {
+    const { container } = render(
+      <AgacliSayfa dugumler={[]} bulunulan="" metin={METIN}>
+        <p>İçerik</p>
+      </AgacliSayfa>,
+    )
+    expect(container.querySelector('[data-vh-agac]')).toBeNull()
+    expect(screen.getByText('İçerik')).toBeTruthy()
+  })
+})
