@@ -1,6 +1,7 @@
 /**
  * Teklif iste formunun sabit seçenek verisi (STS-45; şartname TK-17 il, TK-19 sektör, TK-26 rol, TK-27 kanal).
  *
+
  * KAYNAK: prototip `assets/veri/iller.json` (81 il, alfabetik TR; "canlıda teslimat bölgeleri tablosundan gelir" notu var, yeni
  * sitede teslimat bölgesi tablosu bağlanana kadar bu liste kullanılır) ve `templates/teklif-formu/TeklifFormu.dc.html` SK/SKS
  * tabloları (15 sektör, sözlük anahtarlı). Sektör SİMGELERİ burada yoktur: yeni sitede uygulama alanı simge dosyası henüz yok
@@ -19,31 +20,33 @@ export const ILLER = [
 ] as const
 
 export interface SektorKaydi {
-  /** Taslağa ve gönderime yazılan kimlik (prototipteki marka simgesi kimliğiyle aynı). */
+  /** Taslağa ve gönderime yazılan kod (prototip `VHProjeTur` temel kodu, TK-42). */
   id: string
   /** Görünen adın sözlük anahtarı. */
   sozlukAnahtari: string
-  /** Marka simgesi adresi; yeni sitede simge dosyası olana kadar null (kutu çizilmez). */
+  /** Simge için uygulama alanı kimliği (`alanSimgesi(alanKimligi)`, TK-43). */
+  alanKimligi: string
+  /** Simge adresi; `alanSimgesi` (TASARIM, components/ds/varlik/alan-simge) master'a girene kadar null (kutu simgesiz çizilir). */
   simge: string | null
 }
 
-/** 15 sektör, prototipteki sıra (TK-19). */
+/** 15 temel proje türü (sektör), prototipteki sıra (TK-19, TK-42). Panelden eklenen tür bu sürümde yok (panel ayarı yeni sitede henüz yok). */
 export const SEKTORLER: readonly SektorKaydi[] = [
-  { id: 'konut-havalandirmasi', sozlukAnahtari: 'ds.teklif-konut-2', simge: null },
-  { id: 'otel', sozlukAnahtari: 'ds.teklif-otel', simge: null },
-  { id: 'restoran', sozlukAnahtari: 'ds.teklif-restoran', simge: null },
-  { id: 'kafe', sozlukAnahtari: 'ds.teklif-kafe', simge: null },
-  { id: 'ticari-alan-ofis', sozlukAnahtari: 'ds.teklif-ofis', simge: null },
-  { id: 'magaza-girisi', sozlukAnahtari: 'ds.teklif-avm-magaza', simge: null },
-  { id: 'hastane-saglik', sozlukAnahtari: 'ds.teklif-hastane-saglik', simge: null },
-  { id: 'okul-egitim', sozlukAnahtari: 'ds.teklif-okul-egitim', simge: null },
-  { id: 'fabrika-uretim', sozlukAnahtari: 'ds.teklif-fabrika-uretim', simge: null },
-  { id: 'depo-lojistik', sozlukAnahtari: 'ds.teklif-depo-lojistik', simge: null },
-  { id: 'otopark', sozlukAnahtari: 'ds.teklif-otopark', simge: null },
-  { id: 'kapali-havuz-spa', sozlukAnahtari: 'ds.teklif-spor-havuz', simge: null },
-  { id: 'kimya-laboratuvari', sozlukAnahtari: 'ds.teklif-laboratuvar', simge: null },
-  { id: 'tarim-hayvancilik', sozlukAnahtari: 'ds.teklif-tarim-hayvancilik', simge: null },
-  { id: 'genel-bina', sozlukAnahtari: 'ds.teklif-diger', simge: null },
+  { id: 'konut', sozlukAnahtari: 'ds.teklif-konut-2', alanKimligi: 'konut-havalandirmasi', simge: null },
+  { id: 'otel', sozlukAnahtari: 'ds.teklif-otel', alanKimligi: 'otel', simge: null },
+  { id: 'restoran', sozlukAnahtari: 'ds.teklif-restoran', alanKimligi: 'restoran', simge: null },
+  { id: 'kafe', sozlukAnahtari: 'ds.teklif-kafe', alanKimligi: 'kafe', simge: null },
+  { id: 'ofis', sozlukAnahtari: 'ds.teklif-ofis', alanKimligi: 'ticari-alan-ofis', simge: null },
+  { id: 'avm-magaza', sozlukAnahtari: 'ds.teklif-avm-magaza', alanKimligi: 'magaza-girisi', simge: null },
+  { id: 'hastane-saglik', sozlukAnahtari: 'ds.teklif-hastane-saglik', alanKimligi: 'hastane-saglik', simge: null },
+  { id: 'okul-egitim', sozlukAnahtari: 'ds.teklif-okul-egitim', alanKimligi: 'okul-egitim', simge: null },
+  { id: 'fabrika-uretim', sozlukAnahtari: 'ds.teklif-fabrika-uretim', alanKimligi: 'fabrika-uretim', simge: null },
+  { id: 'depo-lojistik', sozlukAnahtari: 'ds.teklif-depo-lojistik', alanKimligi: 'depo-lojistik', simge: null },
+  { id: 'otopark', sozlukAnahtari: 'ds.teklif-otopark', alanKimligi: 'otopark', simge: null },
+  { id: 'spor-havuz', sozlukAnahtari: 'ds.teklif-spor-havuz', alanKimligi: 'kapali-havuz-spa', simge: null },
+  { id: 'laboratuvar', sozlukAnahtari: 'ds.teklif-laboratuvar', alanKimligi: 'kimya-laboratuvari', simge: null },
+  { id: 'tarim-hayvancilik', sozlukAnahtari: 'ds.teklif-tarim-hayvancilik', alanKimligi: 'tarim-hayvancilik', simge: null },
+  { id: 'diger', sozlukAnahtari: 'ds.teklif-diger', alanKimligi: 'genel-bina', simge: null },
 ]
 
 /** Rol kimliği → sözlük anahtarı (TK-26). */
@@ -63,14 +66,14 @@ export const KANAL_ANAHTARLARI = {
   whatsapp: 'tf.kanal-wa',
 } as const
 
-/** Uygulama alanı kimliği → sektör kimliği (prototip `teklif-sektor-eslem.json`; eşlemesi olmayan alan seçilmeden gelir). */
+/** Uygulama alanı kimliği → sektör kodu (prototip `teklif-sektor-eslem.json`; eşlemesi olmayan alan seçilmeden gelir). */
 export const ALAN_SEKTOR_ESLEMESI: Record<string, string> = {
-  'konut-havalandirmasi': 'konut-havalandirmasi',
-  'ticari-alan-ofis': 'ticari-alan-ofis',
-  'kimya-laboratuvari': 'kimya-laboratuvari',
+  'konut-havalandirmasi': 'konut',
+  'ticari-alan-ofis': 'ofis',
+  'kimya-laboratuvari': 'laboratuvar',
   galvaniz: 'fabrika-uretim',
   'ilac-kimya-tesisi': 'fabrika-uretim',
   atex: 'fabrika-uretim',
-  'kapali-havuz-spa': 'kapali-havuz-spa',
-  'magaza-girisi': 'magaza-girisi',
+  'kapali-havuz-spa': 'spor-havuz',
+  'magaza-girisi': 'avm-magaza',
 }
