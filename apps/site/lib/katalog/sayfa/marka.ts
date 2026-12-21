@@ -1,16 +1,15 @@
 import type { Dil } from '@/lib/dil'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import type { KatalogMarka, KatalogMarkaSerisi } from '@/lib/services/katalog'
-import { dilAdi, seriKartlari, type SeriKarti } from './icerik'
+import { dilAdi, type KokGrubu, seriKartlari, type SeriKarti } from './icerik'
 import type { SayfaTuru } from './tur'
 
 /**
  * Marka listesi ve marka sayfasının içeriği (URN-202). SAF: DB satırlarını alır, görünen ad, künye ve bağlantı üretir; sayfa
  * bileşeni yalnız çizer. Prototip: Markalar.dc.html (liste) ve Marka.dc.html (kapak + seriler).
  *
- * "Ürünü olan marka" kuralı (eski sitedeki kural, URN-202): listede YALNIZ bu dilde adı dolu ve yayında modeli olan serisi bulunan markalar
- * vardır; ürünsüz marka sayfası açık kalır ama arama motoruna kapalıdır (`noindex`). Seri okuması (`markaSerileri`) yayında modeli olmayan
- * seriyi zaten içermez. Prototip ürünsüz markayı da listeler ("Bu marka için teklif iste"); bu bilinçli bir ayrılıştır (OPS emri).
+ * Liste prototipteki gibi yayındaki TÜM markaları çizer (OPS 21 Aralık: ürünsüz marka da, Flexiva görselsiz ve çipsiz kart); ürünsüz marka
+ * sayfası açık kalır ama arama motoruna kapalıdır (`noindex`). Seri okuması (`markaSerileri`) yayında modeli olmayan seriyi zaten içermez.
  *
  * Bağlantı kuralı: marka sayfası adresi `rotaAdresi('marka', slug, dil)`dir (rota tablosunda yoksa bağlantı verilmez, kart yine çizilir);
  * seri bağlantıları `icerik.ts` `seriKartlari` ile kurulur (tabloda olmayan seri adresi bağlantısız kalır, elle adres yazılmaz).
@@ -26,7 +25,25 @@ export function markaTuruMu(tur: SayfaTuru): boolean {
   return tur === 'marka'
 }
 
-/** Marka listesinin kartı. */
+/** Marka kartının ürün görseli (seri kapağı); alt metin serinin görünen adıdır. */
+export interface MarkaGorseli {
+  src: string
+  ad: string
+}
+
+/** Marka kartının kategori çipi (ürün grubu); hedef rota tablosu çözmüyorsa yok. */
+export interface MarkaKategorisi {
+  ad: string
+  href?: string
+}
+
+/** Kartta en çok bu kadar ürün görseli çizilir (prototip Markalar.dc: üçlü kare şerit). */
+export const KART_GORSEL_SAYISI = 3
+
+/**
+ * Marka listesinin kartı (prototip Markalar.dc: logo şeridi, üçlü ürün görseli şeridi, kategori çipleri, "Markayı incele →"). Ürünsüz marka da
+ * listelenir: görselsiz ve çipsiz kart (prototipte Flexiva).
+ */
 export interface MarkaKarti {
   slug: string
   ad: string
@@ -34,8 +51,12 @@ export interface MarkaKarti {
   logo?: string
   /** Marka sayfası; rota tablosu çözmüyorsa yok. */
   href?: string
-  /** Bu dilde adı dolu ve yayında modeli olan seri sayısı (hep 1 ya da daha çok). */
-  seriSayisi: number
+  /** Bu dilde adı dolu, yayında modeli olan en az bir seri var mı? Yoksa kart bilgi cümlesi ve teklif bağlantısı çizer (prototip: Flexiva). */
+  urunVar: boolean
+  /** Serilerin kapak görselleri, seri sırasıyla ilk `KART_GORSEL_SAYISI` tanesi (kapağı olmayan seri atlanır). Ürünsüz markada boş. */
+  gorseller: MarkaGorseli[]
+  /** Markanın serilerinin bulunduğu ürün grupları (ağaç sırasıyla). Ürünsüz markada boş. */
+  kategoriler: MarkaKategorisi[]
 }
 
 /** Bu markanın, bu dilde adı dolu serileri (yayında modeli olmayan seri `markaSerileri`nde yoktur). Sıra okuma sırasıdır. */
@@ -49,18 +70,41 @@ function logoAdresi(ham: string | null): string | undefined {
   return logo.startsWith('https://') ? logo : undefined
 }
 
+/** Markanın serilerinin bulunduğu ürün grupları: ağaç sırası; eşleşme seri okumasındaki marka adıyla (`kokGruplari` seriye marka adını yazar). */
+function markaKategorileri(ad: string, gruplar: readonly KokGrubu[]): MarkaKategorisi[] {
+  const kategoriler: MarkaKategorisi[] = []
+  for (const grup of gruplar) {
+    if (!grup.turler.some((tur) => tur.seriler.some((seri) => seri.marka === ad))) continue
+    const kategori: MarkaKategorisi = { ad: grup.ad }
+    if (grup.href !== undefined) kategori.href = grup.href
+    kategoriler.push(kategori)
+  }
+  return kategoriler
+}
+
 /**
- * Marka listesinin kartları: okuma sırasıyla (`markaListesi`: `sira`, `kod`); adı boş marka ve bu dilde serisi olmayan marka girmez.
- * Marka satırı yayında olmasa bile seri okuması başka markanın kimliğini taşıyamaz: eşleşme `marka_id` ile yapılır.
+ * Marka listesinin kartları: okuma sırasıyla (`markaListesi`: `sira`, `kod`); adı boş marka girmez. Ürünsüz marka da girer (prototip: Flexiva
+ * görselsiz ve çipsiz kart; OPS 21 Aralık: "ürünsüz marka da çizilir"); marka sayfası yine `noindex`tir. Marka satırı yayında olmasa bile seri
+ * okuması başka markanın kimliğini taşıyamaz: eşleşme `marka_id` ile yapılır. Kategori çipleri `gruplar` (ürünler kökünün grupları) üzerinden
+ * çıkar: yeni okuma yoktur.
  */
-export function markaKartlari(markalar: readonly KatalogMarka[], seriler: readonly KatalogMarkaSerisi[], dil: Dil): MarkaKarti[] {
+export function markaKartlari(
+  markalar: readonly KatalogMarka[],
+  seriler: readonly KatalogMarkaSerisi[],
+  dil: Dil,
+  gruplar: readonly KokGrubu[] = [],
+): MarkaKarti[] {
   const kartlar: MarkaKarti[] = []
   for (const marka of markalar) {
     const ad = marka.ad.trim()
     if (ad === '') continue
-    const seriSayisi = markaSerileri(marka.id, seriler, dil).length
-    if (seriSayisi === 0) continue
-    const kart: MarkaKarti = { slug: marka.slug, ad, seriSayisi }
+    const serisi = seriKartlari(markaSerileri(marka.id, seriler, dil), dil)
+    const gorseller: MarkaGorseli[] = []
+    for (const seri of serisi) {
+      if (gorseller.length >= KART_GORSEL_SAYISI) break
+      if (seri.foto !== undefined) gorseller.push({ src: seri.foto, ad: seri.ad })
+    }
+    const kart: MarkaKarti = { slug: marka.slug, ad, urunVar: serisi.length > 0, gorseller, kategoriler: serisi.length === 0 ? [] : markaKategorileri(ad, gruplar) }
     const logo = logoAdresi(marka.logo_yol)
     if (logo !== undefined) kart.logo = logo
     const href = rotaAdresi('marka', marka.slug, dil)
@@ -177,10 +221,13 @@ export interface MarkaYukleyicileri {
   seriler(): Promise<readonly KatalogMarkaSerisi[]>
 }
 
-/** Marka listesinin içeriği: marka satırları ve seri okuması birlikte (ikisi bağımsızdır, birlikte beklenir). Hata yükselir. */
-export async function markaListesiIcerigi(dil: Dil, y: MarkaYukleyicileri): Promise<MarkaKarti[]> {
+/**
+ * Marka listesinin içeriği: marka satırları ve seri okuması birlikte (ikisi bağımsızdır, birlikte beklenir). `gruplar` ürünler kökünün
+ * grupları (kategori çipleri için; çağıran ağaç okumasıyla kurar), verilmezse çip çıkmaz. Hata yükselir.
+ */
+export async function markaListesiIcerigi(dil: Dil, y: MarkaYukleyicileri, gruplar: readonly KokGrubu[] = []): Promise<MarkaKarti[]> {
   const [markalar, seriler] = await Promise.all([y.markalar(), y.seriler()])
-  return markaKartlari(markalar, seriler, dil)
+  return markaKartlari(markalar, seriler, dil, gruplar)
 }
 
 /** Marka sayfasının içeriği; marka bulunamazsa (çözümden sonra kalkmış) `null` (çağıran 404 verir). Hata yükselir. */

@@ -76,6 +76,7 @@ beforeEach(() => {
   sahte.markaSerileriYukle.mockResolvedValue(SERILER)
   sahte.markaYukle.mockImplementation(async (slug: string) => [VORTICE, SEAT, FLEXIVA].find((m) => m.slug === slug) ?? null)
   sahte.kategoriAgaciYukle.mockResolvedValue([])
+  sahte.kategoriModelSayilariYukle.mockResolvedValue([])
 })
 afterEach(() => {
   cleanup()
@@ -83,37 +84,70 @@ afterEach(() => {
 })
 
 describe('marka listesi: /tr/markalar ve /en/brands', () => {
-  it('Türkçe: tek main ve tek h1 "Markalar", açıklama, yalnız ürünü olan markalar (Flexiva yok), bağlantılar rota tablosundan', async () => {
+  it('Türkçe: tek main ve tek h1 "Markalar", açıklama, tüm markalar kartla (Flexiva dahil), Markayı incele bağlantıları rota tablosundan', async () => {
     render(await MarkaKoku(kokOzellik('tr', 'markalar')))
     expect(document.querySelectorAll('main#icerik')).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Markalar')
     expect(document.body.textContent).toContain('Her markanın kategorilerdeki ürünleri kendi sayfasında.')
-    const hrefler = [...document.querySelectorAll('main ul[data-liste="marka"] a')].map((a) => a.getAttribute('href'))
-    expect(hrefler).toEqual(['/tr/markalar/vortice', '/tr/markalar/seat'])
-    expect(document.body.textContent).not.toContain('Flexiva')
-    // Logo kutusu logonun adını alt metin yapar.
-    expect([...document.querySelectorAll('main img')].map((i) => i.getAttribute('alt'))).toEqual(['Vortice', 'SEAT'])
-    // Seri sayısı kartın altında (sözlükten, yer tutucu doldurulmuş).
+    const hrefler = [...document.querySelectorAll('main ul[data-liste="marka"] article > div > a')].map((a) => a.getAttribute('href'))
+    // Flexiva ürünsüz: marka sayfası yerine teklif formu (prototip: "Bu marka için teklif iste →", hedef teklif-iste, sayfa henüz yoksa da görünür).
+    expect(hrefler).toEqual(['/tr/markalar/vortice', '/tr/markalar/seat', '/tr/teklif-iste'])
+    // Üç kart (Flexiva ürünsüz: prototipte de listelenir); "N seri" satırı yok (prototipte yok).
     const kartlar = [...document.querySelectorAll('main ul[data-liste="marka"] > li')].map((li) => li.textContent ?? '')
-    expect(kartlar[0]).toContain('1 seri')
-    expect(kartlar.join(' ')).not.toContain('{n}')
+    expect(kartlar).toHaveLength(3)
+    for (const kart of kartlar.slice(0, 2)) expect(kart).toContain('Markayı incele →')
+    expect(kartlar[2]).toContain('Bu markanın sitede kayıtlı ürünü yok; ihtiyacınızı teklif talebiyle iletin.')
+    expect(kartlar[2]).toContain('Bu marka için teklif iste →')
+    expect(kartlar[2]).not.toContain('Markayı incele →')
+    expect(kartlar.join(' ')).not.toMatch(/\d+ seri/)
+    // Logolu markada logo alt metinsiz süs görseli (kart adı article aria-label); seri kapağı olmadığı için ürün görseli yok.
+    expect([...document.querySelectorAll('main article')].map((a) => a.getAttribute('aria-label'))).toEqual(['Vortice', 'SEAT', 'Flexiva'])
   })
 
   it('İngilizce: "Brands", /en/brands bağlantıları', async () => {
     render(await MarkaKoku(kokOzellik('en', 'brands')))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Brands')
-    const hrefler = [...document.querySelectorAll('main ul[data-liste="marka"] a')].map((a) => a.getAttribute('href'))
-    expect(hrefler).toEqual(['/en/brands/vortice', '/en/brands/seat'])
-    expect(document.body.textContent).toContain('1 series')
+    const hrefler = [...document.querySelectorAll('main ul[data-liste="marka"] article > div > a')].map((a) => a.getAttribute('href'))
+    expect(hrefler).toEqual(['/en/brands/vortice', '/en/brands/seat', '/en/request-quote'])
+    expect(document.body.textContent).toContain('View brand →')
   })
 
-  it('logosu olmayan marka adıyla ve bağlantıyla çizilir (boş logo kutusu yok)', async () => {
+  it('logosu olmayan marka adıyla çizilir (boş logo kutusu yok); bağlantı "Markayı incele →"', async () => {
     sahte.markaListesiYukle.mockResolvedValue([markaSatiri({})])
+    sahte.markaSerileriYukle.mockResolvedValue(SERILER)
     render(await MarkaKoku(kokOzellik('tr', 'markalar')))
     expect(document.querySelectorAll('main img')).toHaveLength(0)
-    const baglanti = document.querySelector('main ul[data-liste="marka"] a')
+    const kart = document.querySelector('main ul[data-liste="marka"] article')
+    expect(kart?.textContent).toContain('Vortice')
+    const baglanti = kart?.querySelector('a')
     expect(baglanti?.getAttribute('href')).toBe('/tr/markalar/vortice')
-    expect(baglanti?.textContent).toBe('Vortice')
+    expect(baglanti?.textContent).toBe('Markayı incele →')
+  })
+
+  it('kart: üçlü ürün görseli (seri kapakları) ve kategori çipleri; ürünsüz markada ikisi de yok', async () => {
+    const yol = (ad: string) => 'https://medya.venthub.com.tr/' + ad + '.webp'
+    sahte.markaSerileriYukle.mockResolvedValue([
+      seriSatiri({ id: 'a-1', kapak_gorsel_yol: yol('a') }),
+      seriSatiri({ id: 'a-2', kapak_gorsel_yol: yol('b'), ad_tr: 'Ikinci', ad_en: 'Second' }),
+      seriSatiri({ id: 'a-3', kapak_gorsel_yol: yol('c'), ad_tr: 'Ucuncu', ad_en: 'Third' }),
+      seriSatiri({ id: 'a-4', kapak_gorsel_yol: yol('d'), ad_tr: 'Dorduncu', ad_en: 'Fourth' }),
+    ])
+    sahte.kategoriAgaciYukle.mockResolvedValue([
+      { id: 'k-konut', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential', slug_tr: 'konut-havalandirma-urunleri', slug_en: null, kod: 'konut', gorsel_yol: null, cocuklar: [
+        { id: 'k-1', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', slug_en: null, kod: 'banyo', gorsel_yol: null, cocuklar: [] },
+      ] },
+    ])
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-1', model_sayisi: 4, kapak_gorsel_yol: null }])
+    render(await MarkaKoku(kokOzellik('tr', 'markalar')))
+    const [vortice, seat, flexiva] = [...document.querySelectorAll('main ul[data-liste="marka"] article')]
+    // Üç görsel (dördüncü seri kartta yok), alt metin serinin adı.
+    expect([...(vortice?.querySelectorAll('span img') ?? [])].map((i) => i.getAttribute('alt'))).toEqual(['Lineo Quiet', 'Ikinci', 'Ucuncu'])
+    expect(vortice?.textContent).toContain('Konut Havalandırma Ürünleri')
+    // SEAT'ın serisinin kapağı yok: görsel şeridi yok; çip yok (grupta SEAT serisi yok).
+    expect(seat?.querySelectorAll('span img')).toHaveLength(0)
+    expect(seat?.textContent).not.toContain('Konut Havalandırma Ürünleri')
+    expect(flexiva?.querySelectorAll('span img')).toHaveLength(0)
+    expect(flexiva?.querySelectorAll('li')).toHaveLength(0)
   })
 
   it('katalog boşsa başlık kalır, ızgara çizilmez (404 değil)', async () => {
@@ -124,10 +158,12 @@ describe('marka listesi: /tr/markalar ve /en/brands', () => {
     expect(document.querySelector('ul[data-liste="marka"]')).toBeNull()
   })
 
-  it('hiçbir markanın serisi yoksa liste boştur (ürünsüz marka listelenmez)', async () => {
+  it('hiçbir markanın serisi yoksa kartlar yine listelenir, görselsiz ve çipsiz; hepsi teklif bağlantılı (ürünsüz marka da listelenir)', async () => {
     sahte.markaSerileriYukle.mockResolvedValue([])
     render(await MarkaKoku(kokOzellik('tr', 'markalar')))
-    expect(document.querySelector('ul[data-liste="marka"]')).toBeNull()
+    expect(document.querySelectorAll('ul[data-liste="marka"] > li')).toHaveLength(3)
+    expect(document.body.textContent).not.toContain('Markayı incele →')
+    expect(document.querySelectorAll('main span img')).toHaveLength(0)
   })
 
   it('okuma hatası yutulmaz: boş listeye çevrilmez', async () => {
