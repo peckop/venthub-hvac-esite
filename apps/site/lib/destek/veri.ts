@@ -66,11 +66,9 @@ export interface KisaYol {
   ad: SozlukAnahtari
   ne: SozlukAnahtari
   hedef: 'belgeler' | 'yasal-garanti' | 'yasal-teslimat'
-  /** Hedef sayfa yayında mı. Rota tablosunda kayıt olması sayfa olduğu anlamına gelmez; false satır çizilmez (404 olmasın). Sayfa yayına girince true yapılır. */
-  hazir: boolean
 }
 export const DESTEK_KISA_YOLLARI: readonly KisaYol[] = [
-  { ad: 'js.Belgeler', ne: 't.katalog-teknik-foy-debi-basinc-egrisi', hedef: 'belgeler', hazir: false }, // URN-205 bekliyor
-  { ad: 't.garanti-ve-servis', ne: 't.kosullar', hedef: 'yasal-garanti', hazir: false }, // yasal sayfa yok (yalnız satış kipinde)
-  { ad: 't.teslimat-ve-kargo', ne: 't.kosullar', hedef: 'yasal-teslimat', hazir: false },
+  { ad: 'js.Belgeler', ne: 't.katalog-teknik-foy-debi-basinc-egrisi', hedef: 'belgeler' },
+  { ad: 't.garanti-ve-servis', ne: 't.kosullar', hedef: 'yasal-garanti' },
+  { ad: 't.teslimat-ve-kargo', ne: 't.kosullar', hedef: 'yasal-teslimat' },
 ]

@@ -23,7 +23,7 @@ export function destekGovdesi(dil: Dil) {
   const s = sozluk(dil)
   const wa = dogrudanKanallar(kiraciIletisimi()).find((k) => k.id === 'whatsapp')
   const kisa = DESTEK_KISA_YOLLARI.flatMap((y) => {
-    const href = y.hazir ? rotaAdresi('sabit', y.hedef, dil) : null
+    const href = rotaAdresi('sabit', y.hedef, dil)
     return href === null ? [] : [{ ad: s[y.ad], ne: s[y.ne], href }]
   })
   return (
