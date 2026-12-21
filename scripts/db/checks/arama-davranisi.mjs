@@ -286,6 +286,15 @@ async function main() {
     ssl: !yerelHedef && fs.existsSync(kokSertifika) ? { ca: fs.readFileSync(kokSertifika, 'utf8') } : undefined,
   })
   await client.connect()
+  // ⚠Supavisor başlangıç parametrelerini (statement_timeout dahil) sessizce atabilir (supabase/supavisor#1272, ikinci el): bu yüzden
+  // sınır bağlantıdan SONRA `set` ile de konur ve `show` ile ÖLÇÜLÜR; uygulanmadıysa kapı "sınır var" demez, düşer.
+  // Session kipi (5432 havuz/doğrudan) bu `set`i korur; transaction kipinde (6543) kaybolur, bu kapı session kipi kullanır.
+  await client.query(`set statement_timeout = ${STATEMENT_TIMEOUT_MS}`)
+  const uygulanan = (await client.query('show statement_timeout')).rows[0].statement_timeout
+  console.log(`arama-davranisi: statement_timeout = ${uygulanan}`)
+  if (uygulanan !== `${STATEMENT_TIMEOUT_MS / 1000}s`) {
+    throw new Error(`statement_timeout uygulanmadi (beklenen ${STATEMENT_TIMEOUT_MS / 1000}s, olculen ${uygulanan})`)
+  }
 
   let aktif = 0
   try {

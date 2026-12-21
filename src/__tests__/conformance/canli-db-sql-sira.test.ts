@@ -36,9 +36,14 @@ export function isConcurrency(yaml: string, is: string): { group: string; cancel
 }
 
 /** Betikteki `STATEMENT_TIMEOUT_MS` değeri ve `pg.Client` seçeneğinde kullanımı. */
-export function timeoutDurumu(kaynak: string): { ms: number | null; istemciyeVerildi: boolean } {
+export function timeoutDurumu(kaynak: string): { ms: number | null; istemciyeVerildi: boolean; setVeOlcum: boolean } {
   const m = /const STATEMENT_TIMEOUT_MS = (\d+)/.exec(kaynak)
-  return { ms: m ? Number(m[1]) : null, istemciyeVerildi: /new pg\.Client\(\{[^}]*statement_timeout: STATEMENT_TIMEOUT_MS/.test(kaynak) }
+  // Supavisor başlangıç parametresini atabilir (supavisor#1272): bağlantıdan sonra `set` + `show` ölçümü ve uygulanmadıysa düşme şart.
+  const setVeOlcum =
+    kaynak.includes('client.query(`set statement_timeout = ${STATEMENT_TIMEOUT_MS}`)') &&
+    kaynak.includes('show statement_timeout') &&
+    kaynak.includes('statement_timeout uygulanmadi')
+  return { ms: m ? Number(m[1]) : null, setVeOlcum, istemciyeVerildi: /new pg\.Client\(\{[^}]*statement_timeout: STATEMENT_TIMEOUT_MS/.test(kaynak) }
 }
 
 describe('INV-CANLI-DB-SQL-SIRA-1', () => {
@@ -56,6 +61,7 @@ describe('INV-CANLI-DB-SQL-SIRA-1', () => {
     expect(d.ms!).toBeGreaterThan(0)
     expect(d.ms!).toBeLessThanOrEqual(10_000)
     expect(d.istemciyeVerildi, 'pg.Client seçeneğine statement_timeout verilmemiş').toBe(true)
+    expect(d.setVeOlcum, 'bağlantıdan sonra set + show ölçümü yok: Supavisor başlangıç parametresini atabilir').toBe(true)
   })
 
   it('sabotaj: sıra ya da sınır bozulursa bekçi kırmızı verir', () => {
@@ -65,6 +71,8 @@ describe('INV-CANLI-DB-SQL-SIRA-1', () => {
     expect(isConcurrency(y.replace('    concurrency:\n      group: canli-db-sql-arama\n', '    concurrency:\n      group: x\n'), 'catalog-integrity')?.group).toBe('x')
     const b = oku(BETIK)
     expect(timeoutDurumu(b.replace('    statement_timeout: STATEMENT_TIMEOUT_MS,\n', '')).istemciyeVerildi).toBe(false)
+    expect(timeoutDurumu(b.replace('show statement_timeout', 'show x')).setVeOlcum).toBe(false)
+    expect(timeoutDurumu(b.replace('statement_timeout uygulanmadi', 'x')).setVeOlcum).toBe(false)
     expect(timeoutDurumu(b.replace('STATEMENT_TIMEOUT_MS = 8000', 'STATEMENT_TIMEOUT_MS = 80000')).ms).toBe(80000)
     expect(timeoutDurumu(b.replace(/const STATEMENT_TIMEOUT_MS = \d+\n/, '')).ms).toBeNull()
   })
