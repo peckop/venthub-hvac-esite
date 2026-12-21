@@ -172,6 +172,25 @@ describe('marka listesi: /tr/markalar ve /en/brands', () => {
     expect(document.querySelectorAll('main span img')).toHaveLength(0)
   })
 
+  it('MK-6: liste kökü masaüstünde 22 px boşluk sınıfı taşır (kabul ölçümü 30 ↔ 22); başlık ve ızgara aynı kökün çocuğu', async () => {
+    render(await MarkaKoku(kokOzellik('tr', 'markalar')))
+    const kok = document.querySelector('[data-marka-liste-kok]')
+    expect(kok?.className).toContain('md:gap-bosluk-22')
+    expect(kok?.querySelector(':scope > ul[data-liste="marka"]')).not.toBeNull()
+    expect(kok?.querySelector('h1')).not.toBeNull()
+  })
+
+  it('MK-7a/8: logo bandı content-box (84 içerik + 1 çizgi = 85), CTA sola yaslı (şartname KART KAYNAK STİLİ)', async () => {
+    render(await MarkaKoku(kokOzellik('tr', 'markalar')))
+    const kart = document.querySelector('ul[data-liste="marka"] article') as HTMLElement
+    const bant = kart.firstElementChild as HTMLElement
+    expect(bant.style.boxSizing).toBe('content-box')
+    expect(bant.style.minHeight).toBe('84px')
+    const cta = kart.querySelector(':scope > div:last-child > a:not([aria-hidden])') as HTMLElement | null
+    expect(cta?.style.alignSelf).toBe('flex-start')
+    expect(cta?.style.marginTop).toBe('auto')
+  })
+
   it('okuma hatası yutulmaz: boş listeye çevrilmez', async () => {
     sahte.markaSerileriYukle.mockRejectedValue(new Error('seri okuma koptu'))
     await expect(MarkaKoku(kokOzellik('tr', 'markalar'))).rejects.toThrow('seri okuma koptu')

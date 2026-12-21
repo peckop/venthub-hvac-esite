@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { hamTohum } from '@/lib/rota/ham-tohum'
-import type { KatalogMarka, KatalogMarkaSerisi } from '@/lib/services/katalog'
+import type { KategoriDugumu, KatalogMarka, KatalogMarkaSerisi } from '@/lib/services/katalog'
 import {
   KAPAK_DAL_SAYISI,
+  grupMarkalari,
   KUNYE_ACIK,
   kunyeSatirlari,
   markaKartlari,
@@ -137,7 +138,7 @@ describe('markaKartlari: yayındaki tüm markalar (ürünsüz marka görselsiz v
       { slug: 'nem', ad: 'Nem Alma Cihazları', modelSayisi: 1, turler: [tur([{ marka: 'Danfoss' }])] },
     ]
     const kartlar = markaKartlari([VORTICE, FLEXIVA], [seri({ marka_id: 'm-vortice' })], 'tr', gruplar)
-    expect(kartlar[0]?.kategoriler).toEqual([{ ad: 'Konut Havalandırma Ürünleri', href: '/tr/urunler/konut' }, { ad: 'Ticari ve Endüstriyel Fanlar' }])
+    expect(kartlar[0]?.kategoriler).toEqual([{ ad: 'Konut Havalandırma Ürünleri', href: '/tr/urunler/konut?marka=Vortice#k-modeller' }, { ad: 'Ticari ve Endüstriyel Fanlar' }])
     expect(kartlar[1]?.kategoriler).toEqual([])
   })
 
@@ -317,5 +318,71 @@ describe('yükleyiciye bağlı içerik: sonuç, boş, olmayan marka, hata', () =
     await expect(markaListesiIcerigi('tr', yukleyiciler({ seriler: async () => Promise.reject(new Error('seri koptu')) }))).rejects.toThrow('seri koptu')
     await expect(markaSayfasiIcerigi('vortice', 'tr', yukleyiciler({ seriler: async () => Promise.reject(new Error('seri koptu')) }))).rejects.toThrow('seri koptu')
     await expect(markaSayfasiIcerigi('vortice', 'tr', yukleyiciler({ marka: async () => Promise.reject(new Error('marka koptu')) }))).rejects.toThrow('marka koptu')
+  })
+})
+
+function dugum(o: Partial<KategoriDugumu>): KategoriDugumu {
+  return {
+    id: 'k', ust_id: null, kademe: 1, kod: 'kod', baslik: false, slug_tr: null, slug_en: null, ad_tr: 'Ad', ad_en: 'Name',
+    kisa_ad_tr: null, kisa_ad_en: null, ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: null,
+    sira: 0, cocuklar: [], ...o,
+  } as KategoriDugumu
+}
+
+/**
+ * MK-10 kök nedeni: "grup-tur" kökleri (Duman Egzoz, Nem Alma, Korozyona Dayanıklı Fanlar) çocuksuzdur; seri doğrudan kök düğüme bağlıdır.
+ * Çip eşlemesi yalnız çocuk düğüme bakıyordu, bu yüzden bu gruplar çipsiz kaldı (Vortice 4/6, SEAT 0/2). Eşleme kökün kendisine ve altındaki her düğüme bakar.
+ */
+describe('grupMarkalari: grup-tur kökü ve derin düğüm (MK-10)', () => {
+  const VORTICE = marka({})
+  const SEAT = marka({ id: 'm-seat', kod: 'seat', slug: 'seat', ad: 'SEAT', sira: 2 })
+  const agac = [
+    dugum({ id: 'g-konut', kod: 'konut', slug_tr: 'konut', ad_tr: 'Konut', cocuklar: [dugum({ id: 't-banyo', kod: 'banyo', ust_id: 'g-konut', kademe: 2, slug_tr: 'banyo', ad_tr: 'Banyo' })] }),
+    dugum({ id: 'g-duman', kod: 'smoke', slug_tr: 'duman-egzoz-fanlari', ad_tr: 'Duman Egzoz Fanları' }),
+    dugum({ id: 'g-kontrol', kod: 'kontrol', slug_tr: 'aksesuarlar', ad_tr: 'Aksesuarlar', cocuklar: [
+      dugum({ id: 't-mekanik', kod: 'mek', ust_id: 'g-kontrol', kademe: 2, slug_tr: 'mekanik', ad_tr: 'Mekanik', cocuklar: [dugum({ id: 'd-derin', kod: 'derin', ust_id: 't-mekanik', kademe: 3, ad_tr: 'Derin' })] }),
+    ] }),
+  ]
+  const seriler = [
+    seri({ id: 'a-1', marka_id: 'm-vortice', kategori_id: 't-banyo' }),
+    seri({ id: 'a-2', marka_id: 'm-vortice', kategori_id: 'g-duman' }),
+    seri({ id: 'a-3', marka_id: 'm-seat', kategori_id: 'g-kontrol' }),
+    seri({ id: 'a-4', marka_id: 'm-seat', kategori_id: 'd-derin' }),
+  ]
+
+  it('seri kök düğüme, çocuğa ya da daha derine bağlı olsa da grubun markası sayılır (anahtar: grup adresi parçası)', () => {
+    const e = grupMarkalari(agac, seriler, [VORTICE, SEAT], 'tr')
+    expect([...(e.get('konut') ?? [])]).toEqual(['Vortice'])
+    expect([...(e.get('duman-egzoz-fanlari') ?? [])]).toEqual(['Vortice'])
+    expect([...(e.get('aksesuarlar') ?? [])]).toEqual(['SEAT'])
+  })
+
+  it('modeli olmayan seri, adı bu dilde boş seri ve markası okunamayan seri markayı eklemez', () => {
+    const e = grupMarkalari(
+      agac,
+      [seri({ id: 'b-1', marka_id: 'm-vortice', kategori_id: 'g-duman', model_sayisi: 0 }), seri({ id: 'b-2', marka_id: 'm-seat', kategori_id: 'g-duman', ad_tr: ' ' }), seri({ id: 'b-3', marka_id: 'm-yok', kategori_id: 'g-duman' })],
+      [VORTICE, SEAT],
+      'tr',
+    )
+    expect(e.get('duman-egzoz-fanlari')?.size ?? 0).toBe(0)
+  })
+
+  it('markaKartlari: eşleme verilince çocuksuz grup-tur kökü de çip olur, ağaç sırasıyla; başka markanın grubu girmez', () => {
+    const gruplar = [
+      { slug: 'konut', ad: 'Konut', modelSayisi: 1, turler: [{ slug: 'banyo', ad: 'Banyo', modelSayisi: 1, seriler: [] }] },
+      { slug: 'duman-egzoz-fanlari', ad: 'Duman Egzoz Fanları', href: '/tr/urunler/duman-egzoz-fanlari', modelSayisi: 1, turler: [] },
+      { slug: 'aksesuarlar', ad: 'Aksesuarlar', modelSayisi: 1, turler: [] },
+    ]
+    const e = grupMarkalari(agac, seriler, [VORTICE, SEAT], 'tr')
+    const kartlar = markaKartlari([VORTICE, SEAT], seriler, 'tr', gruplar, e)
+    expect(kartlar[0]?.kategoriler.map((k) => k.ad)).toEqual(['Konut', 'Duman Egzoz Fanları'])
+    expect(kartlar[0]?.kategoriler[1]?.href).toBe('/tr/urunler/duman-egzoz-fanlari?marka=Vortice#k-modeller')
+    expect(kartlar[1]?.kategoriler.map((k) => k.ad)).toEqual(['Aksesuarlar'])
+  })
+
+  it('girdi değişmez', () => {
+    const once = JSON.stringify([agac, seriler])
+    grupMarkalari(agac, seriler, [VORTICE, SEAT], 'tr')
+    expect(JSON.stringify([agac, seriler])).toBe(once)
   })
 })

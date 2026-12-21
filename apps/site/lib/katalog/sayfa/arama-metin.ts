@@ -42,7 +42,7 @@ export const MODEL_SATIRI_ANAHTARLARI = [
 ] as const satisfies readonly SozlukAnahtari[]
 
 /** Süzgeç panelinin yazıları (AR-10..13). */
-export const FILTRE_ANAHTARLARI = ['ds.filtrele', 'ds.urun-turu', 't.marka', 't.temizle'] as const satisfies readonly SozlukAnahtari[]
+export const FILTRE_ANAHTARLARI = ['ds.filtrele', 'ds.urun-turu', 't.marka', 't.temizle', 't.kapat', 't.sonuclari-goster'] as const satisfies readonly SozlukAnahtari[]
 
 function parca<const K extends readonly SozlukAnahtari[]>(dil: Dil, anahtarlar: K): Record<string, string> {
   const kaynak = sozluk(dil)

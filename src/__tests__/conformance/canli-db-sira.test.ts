@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
  *
  * Niçin ayrı: ortak iptalsiz sıra (`queue: max`) her master birleşmesinin admin-smoke koşusunu da biriktirdi; 21 Aralık'ta
  * yedi eski smoke, Yeni site imajını ~25 dk bekletti. Şimdi:
- *  - admin-smoke: kendi grubu, `cancel-in-progress: true` (eski commit'in smoke'u artık bir şey söylemez, yenisi iptal eder);
+ *  - admin-smoke: kendi grubu, `cancel-in-progress: false` + `queue: max` (ALT-344: atlanan itme, canlıyı ilgilendiren önceki commit'in smoke'unu iptal etmesin; atlanan koşu saniyeler sürer);
  *  - Yayın İmajı ve Yeni site imajı: her biri kendi iş düzeyi grubu, `cancel-in-progress: false`, `queue: max` YOK (varsayılan
  *    1 çalışan + 1 bekleyen). Not: iş akışı düzeyindeki koşulsuz `cancel-in-progress: true` (ref başına) yeni master push'unda
  *    çalışan imajı da iptal eder; telafi sonraki koşunun tüm ağacı derlemesidir (aşağıdaki "PR iptali" testi bunu kilitler).
@@ -23,9 +23,9 @@ const KOK = process.cwd()
 const oku = (p: string) => fs.readFileSync(path.join(KOK, p), 'utf8').replace(/\r\n/g, '\n')
 
 const IS_AKISLARI = [
-  { dosya: '.github/workflows/e2e-smoke.yml', is: 'admin-smoke', grup: 'canli-db-okuma-master-smoke', cancel: 'true' },
-  { dosya: '.github/workflows/yayin-imaji.yml', is: 'imaj', grup: 'canli-db-imaj-yayin', cancel: 'false' },
-  { dosya: '.github/workflows/yeni-site-imaj.yml', is: 'imaj', grup: 'canli-db-imaj-yeni-site', cancel: 'false' },
+  { dosya: '.github/workflows/e2e-smoke.yml', is: 'admin-smoke', grup: 'canli-db-okuma-master-smoke', cancel: 'false', queue: 'max' },
+  { dosya: '.github/workflows/yayin-imaji.yml', is: 'imaj', grup: 'canli-db-imaj-yayin', cancel: 'false', queue: '' },
+  { dosya: '.github/workflows/yeni-site-imaj.yml', is: 'imaj', grup: 'canli-db-imaj-yeni-site', cancel: 'false', queue: '' },
 ]
 
 /** `  <is>:` başlığından sonraki iş düzeyi `    concurrency:` bloğunu (üç anahtar satır) döndürür; yoksa null. */
@@ -47,12 +47,12 @@ export function isConcurrency(yaml: string, is: string): { group: string; cancel
 }
 
 describe('INV-CANLI-DB-SIRA-1', () => {
-  for (const { dosya, is, grup, cancel } of IS_AKISLARI) {
-    it(`${dosya} › ${is}: master push kendi grubunda (${grup}), cancel=${cancel}, queue yok`, () => {
+  for (const { dosya, is, grup, cancel, queue } of IS_AKISLARI) {
+    it(`${dosya} › ${is}: master push kendi grubunda (${grup}), cancel=${cancel}, queue=${queue || "yok"}`, () => {
       const c = isConcurrency(oku(dosya), is)
       expect(c, 'iş düzeyi concurrency yok').not.toBeNull()
       expect(c!.cancel).toBe(cancel)
-      expect(c!.queue, '`queue: max` geri gelmemeli (ortak sıra smoke birikimini imaja taşır)').toBe('')
+      expect(c!.queue, 'imajda `queue: max` olmamalı; smoke yalnız kendi grubunda sıralanır').toBe(queue)
       expect(c!.group).toContain(`github.event_name == 'push' && '${grup}'`)
       // PR/elle koşum: koşuya özel grup (run_id) — başka koşuyu bekletmez ya da iptal etmez.
       expect(c!.group).toContain('github.run_id')
