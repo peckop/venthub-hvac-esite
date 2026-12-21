@@ -335,9 +335,9 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
   })
 
   it('Done kart başka adresin bilinen durumunu bozmaz: yalnız o kartın adresleri kırmızı', () => {
-    const karar = menuKararlari([sonuc404('/tr/markalar'), sonuc404('/tr/destek')], dosyaYap(SIMDI, ['URN-202']), SIMDI)
+    const karar = menuKararlari([sonuc404('/tr/markalar'), sonuc404('/tr/hesapla')], dosyaYap(SIMDI, ['URN-202']), SIMDI)
     expect(karar.kirmizi).toHaveLength(1)
-    expect(karar.bilinen.map((b) => b.urn)).toEqual(['URN-241'])
+    expect(karar.bilinen.map((b) => b.urn)).toEqual(['URN-206'])
   })
 
   it('listede OLMAYAN 404 ve 500 → KIRMIZI "bekleyen listede YOK"', () => {
@@ -366,7 +366,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
 
   it('E1: diğer 4xx/5xx de bilinen sayılmaz (400, 401, 405, 502, 504); yalnız 404 ve 410 geçer', () => {
     for (const durum of [400, 401, 405, 408, 451, 502, 504]) {
-      const karar = menuKararlari([{ adres: 'https://canli.test/tr/destek', durum }], dosya, SIMDI)
+      const karar = menuKararlari([{ adres: 'https://canli.test/tr/hesapla', durum }], dosya, SIMDI)
       expect(karar.bilinen, String(durum)).toEqual([])
       expect(karar.kirmizi[0], String(durum)).toContain('beklenmeyen durum')
     }
@@ -374,7 +374,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
 
   it('E1 FİKSTÜRÜ: aynı koşuda 404 (bilinen) ile 500 (arıza) birlikte → 404 bilinen kalır, 500 kırmızı olur ve sayfa yokluğunu gizlemez', () => {
     const karar = menuKararlari(
-      [sonuc404('/tr/markalar'), { adres: 'https://canli.test/tr/belgeler', durum: 500 }, { adres: 'https://canli.test/en/support', durum: 503 }],
+      [sonuc404('/tr/markalar'), { adres: 'https://canli.test/tr/belgeler', durum: 500 }, { adres: 'https://canli.test/en/calculate', durum: 503 }],
       dosya,
       SIMDI,
     )
@@ -454,10 +454,10 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
   })
 
   it('anahtar yol + sorgudur: köken ve parça atılır, sorgu eşleşmeyi bozar (tam eşitlik)', () => {
-    expect(yolAnahtari('https://yeni.venthub.com.tr/tr/destek#sss')).toBe('/tr/destek')
-    expect(yolAnahtari('/tr/destek')).toBe('/tr/destek')
-    expect(menuKararlari([sonuc404('/tr/destek?x=1')], dosya, SIMDI).kirmizi).toHaveLength(1)
-    expect(menuKararlari([{ adres: 'https://baska.test/tr/destek', durum: 404 }], dosya, SIMDI).bilinen).toHaveLength(1)
+    expect(yolAnahtari('https://yeni.venthub.com.tr/tr/hesapla#sss')).toBe('/tr/hesapla')
+    expect(yolAnahtari('/tr/hesapla')).toBe('/tr/hesapla')
+    expect(menuKararlari([sonuc404('/tr/hesapla?x=1')], dosya, SIMDI).kirmizi).toHaveLength(1)
+    expect(menuKararlari([{ adres: 'https://baska.test/tr/hesapla', durum: 404 }], dosya, SIMDI).bilinen).toHaveLength(1)
   })
 
   it('SABOTAJ: "her 4xx bilinen" ya da "kartı hiç bakmadan bilinen" gevşek uygulaması bu tabloyu kırar (kapı gevşemez)', () => {

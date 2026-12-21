@@ -120,12 +120,18 @@ function iletisimKanallari(): BantAyari['iletisim'] {
   return whatsapp.length >= 10 ? { whatsapp } : undefined
 }
 
+/** Duyuru şeridinin "Nasıl çalışır" bağlantısı: prototipte Destek sayfasına gider; adres rota tablosundan. */
+function duyuruBagi(dil: Dil, metin: Record<string, string>): { bag?: { ad: string; href: string } } {
+  const href = rotaAdresi('sabit', 'destek', dil)
+  const ad = metin['ds.duyuru-teklif-bag']
+  return href === null || ad === undefined ? {} : { bag: { ad, href } }
+}
+
 /** Vitrin düzeninin bant ayarı: metin, adresler ve çerez tercihi tetikleyicisi. */
 export function bantAyariDilden(dil: Dil): BantAyari {
   const metin = bantMetniDilden(dil)
-  // Duyuru sözü prototiple aynı (teklif kipi). "Nasıl çalışır" bağlantısının hedefi (destek sayfası) yeni sitede henüz
-  // yok; 404'e bağlantı konmaz.
-  return { dil: dil === 'en' ? 'EN' : 'TR', metin, duyuru: { metin: metin['ds.duyuru-teklif']! }, adresler: bantAdresleriDilden(dil), cerezTercihi: true, iletisim: iletisimKanallari(), simgeler: BANT_SIMGELERI, logoIsaret, logoAcik, logoKoyu }
+  // Duyuru sözü prototiple aynı (teklif kipi); "Nasıl çalışır" Destek sayfasına gider (URN-241).
+  return { dil: dil === 'en' ? 'EN' : 'TR', metin, duyuru: { metin: metin['ds.duyuru-teklif']!, ...duyuruBagi(dil, metin) }, adresler: bantAdresleriDilden(dil), cerezTercihi: true, iletisim: iletisimKanallari(), simgeler: BANT_SIMGELERI, logoIsaret, logoAcik, logoKoyu }
 }
 
 async function dilParametreden(params: Promise<{ lang: string }>): Promise<Dil> {

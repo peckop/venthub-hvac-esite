@@ -1,0 +1,81 @@
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { useContext } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { ListeBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { KabukListeBaglam } from '@/components/kabuk/liste-saglayici'
+import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
+
+const yonlendir = vi.fn()
+
+function Gozlem() {
+  const kart = useContext(ListeBaglam)
+  const kabuk = useContext(KabukListeBaglam)
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => kart?.ekle?.({ sku: 'VRT-1', adlar: { tr: 'Kanal Fanı', en: 'Duct Fan' }, ...({ adresler: { tr: '/urun/fan', en: '//kotu.example' } }) })}
+      >
+        ekle
+      </button>
+      <button type="button" onClick={() => kabuk?.onAc('VRT-1')}>
+        ac
+      </button>
+      <output>{kabuk?.urunler.map((u) => `${u.ad}:${u.adet}`).join(',') ?? ''}</output>
+    </>
+  )
+}
+
+const cizilen = () => screen.getByRole('status').textContent
+
+beforeEach(() => window.localStorage.clear())
+afterEach(cleanup)
+
+describe('TeklifKabugu', () => {
+  it('ilk çizim boştur; depo bağlandıktan sonra okunur, başka sekmenin yazımı da yansır, kapanınca dinleme biter', () => {
+    window.localStorage.setItem('vh-liste', JSON.stringify([{ sku: 'A', adet: 3, ad_tr: 'Fan', ad_en: 'Fan' }]))
+    const ilkCizim: string[] = []
+    function Ilk() {
+      ilkCizim.push(useContext(KabukListeBaglam)?.urunler.length.toString() ?? '-')
+      return null
+    }
+    const kurulu = render(
+      <TeklifKabugu dil="tr">
+        <Ilk />
+        <Gozlem />
+      </TeklifKabugu>,
+    )
+    expect(ilkCizim[0]).toBe('0')
+    expect(cizilen()).toBe('Fan:3')
+    act(() => {
+      window.localStorage.setItem('vh-liste', '[]')
+      window.dispatchEvent(new StorageEvent('storage', { key: 'vh-liste' }))
+    })
+    expect(cizilen()).toBe('')
+    kurulu.unmount()
+    window.localStorage.setItem('vh-liste', '[]')
+    expect(() => window.dispatchEvent(new StorageEvent('storage', { key: 'vh-liste' }))).not.toThrow()
+  })
+
+  it('karttan eklenen ürün kabuğun listesine düşer ve yeniden kurulunca kalır', () => {
+    const ilk = render(
+      <TeklifKabugu dil="tr">
+        <Gozlem />
+      </TeklifKabugu>,
+    )
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    expect(cizilen()).toBe('Kanal Fanı:2')
+    ilk.unmount()
+    render(
+      <TeklifKabugu dil="en" gitAction={yonlendir}>
+        <Gozlem />
+      </TeklifKabugu>,
+    )
+    expect(cizilen()).toBe('Duct Fan:2')
+    /* Dış adres saklanmaz; o dilde site içi yol yoksa diğer dilinki açılır. */
+    act(() => screen.getByRole('button', { name: 'ac' }).click())
+    expect(yonlendir).toHaveBeenCalledExactlyOnceWith('/urun/fan')
+  })
+})

@@ -19,6 +19,9 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   '[lang]': ['/tr', '/en'],
   // EN adresi dışarıda farklıdır; proxy içeride `hesap` klasörüne yazar (lib/rota/ic-yazim, ALT-320).
   '[lang]/hesap': ['/tr/hesap', '/en/account'],
+  // URN-203 arama sonuç sayfası: sorgusuz adres "en az 2 karakter" durumunu çizer ve veritabanı OKUMAZ (aramaYap kısa sorguda yükleyiciyi çağırmaz),
+  // bu yüzden DB'siz tarayıcı kapısı tarar. EN adresi dışarıda `search`; proxy içeride `arama` klasörüne yazar (lib/rota/ic-yazim, ALT-320).
+  '[lang]/arama': ['/tr/arama', '/en/search'],
   // Yasal sayfalar (URN-208): DB okumaz, tarayıcı kapısı tarar. EN adresi iç yazımla aynı klasöre gelir.
   '[lang]/yasal/kvkk': ['/tr/yasal/kvkk', '/en/legal/privacy-notice'],
   '[lang]/yasal/gizlilik': ['/tr/yasal/gizlilik', '/en/legal/privacy-policy'],

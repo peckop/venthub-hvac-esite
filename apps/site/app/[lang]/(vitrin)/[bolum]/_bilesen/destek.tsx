@@ -1,0 +1,106 @@
+import { LinkRow } from '@/components/ds/listing/LinkRow'
+import { SectionHeading } from '@/components/ds/content/SectionHeading'
+import { Card } from '@/components/ds/surface/Card'
+import { sozluk } from '@/i18n'
+import type { Dil } from '@/lib/dil'
+import { DESTEK_KISA_YOLLARI, DESTEK_KONULARI } from '@/lib/destek/veri'
+import { dogrudanKanallar, kiraciIletisimi } from '@/lib/iletisim/veri'
+import { rotaAdresi } from '@/lib/rota'
+import { DestekFormu } from './destek-formu'
+import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from './liste-bolumleri'
+import { MetinUst } from './metin-ust'
+
+/**
+ * Destek (URN-241): `/tr/destek`, `/en/support`. Prototip `templates/destek/Destek.dc.html`. Sol: konu, soru ve iletişim alanları
+ * (gönderim ucu bağlanana kadar gönderme düğmesi yok). Sağ: acil kanal (WhatsApp, yalnız numara varsa) ve "Önce bunlara bakın"
+ * kısa yolları. SUNUCU bileşenidir; yalnız form istemcidir.
+ *
+ * Prototipten BİLİNÇLİ fark: sayfa açıklaması (`tx.e_destekNot`: model ve hat değerleri soruya kendiliğinden eklenir; o bağlam kutusu
+ * bu sürümde yok) ve acil kartın yanıt süresi cümlesi (`ds.destek-sure`: kaynaksız beyan) yazılmaz. İkisi de gerçek olunca sözlük
+ * metnine dönülür.
+ */
+export function destekGovdesi(dil: Dil) {
+  const s = sozluk(dil)
+  const wa = dogrudanKanallar(kiraciIletisimi()).find((k) => k.id === 'whatsapp')
+  const kisa = DESTEK_KISA_YOLLARI.flatMap((y) => {
+    const href = rotaAdresi('sabit', y.hedef, dil)
+    return href === null ? [] : [{ ad: s[y.ad], ne: s[y.ne], href }]
+  })
+  return (
+    <main id="icerik" data-tur="destek" className={SAYFA_KABI_SINIFI}>
+      <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-26)', color: 'hsl(var(--text-strong))' }}>
+        <MetinUst
+          baslik={s['ds.destek-baslik']}
+          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.destek'] }]}
+          metin={{
+            'tx.e_konumN': s['tx.e_konumN'],
+            'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
+            'ds.bolumler': s['ds.bolumler'],
+            'ds.diger-n': s['ds.diger-n'],
+          }}
+        />
+        <div className="flex flex-wrap items-start" style={{ gap: 'var(--bosluk-26)' }}>
+          <div style={{ flex: '1 1 440px', minWidth: 0, maxWidth: 640 }}>
+            <DestekFormu
+              dil={dil === 'en' ? 'EN' : 'TR'}
+              konular={DESTEK_KONULARI.map((k) => ({
+                id: k.id,
+                ad: s[k.ad],
+                alt: s[k.alt],
+                soruYerTutucu: s[k.soruYerTutucu],
+                ek: k.ek.map((a) => ({ id: a.id, etiket: s[a.etiket], yerTutucu: a.yerTutucu === undefined ? undefined : s[a.yerTutucu], birim: a.birim })),
+              }))}
+              metin={{
+                konuB: s['tx.e_konuN'],
+                soruB: s['tx.e_sorunuzN'],
+                adB: s['tx.e_adSoyadN'],
+                epostaB: s['tx.e_epostaKN'],
+                epostaPh: s['tx.e_epostaPhN'],
+                telB: s['tx.e_telefonN'],
+                telPh: s['ds.teklif-telefon-ph'],
+                telNot: s['ds.destek-tel-not'],
+                dosyaB: s['tx.e_dosyaEkle'],
+                dosyaDugme: s['ds.teklif-dosya-ekle'],
+                istege: s['ds.teklif-istege-bagli'],
+                kvkkLink: s['tx.e_kvkkLink'],
+                kvkkSon: s['tx.e_kvkkSon'],
+                kvkkHref: rotaAdresi('sabit', 'yasal-kvkk', dil),
+              }}
+            />
+          </div>
+          <div className="flex flex-col gap-bosluk-12" style={{ flex: '1 1 320px', minWidth: 0 }}>
+            {wa === undefined ? null : (
+              <Card dolgu="var(--bosluk-20)" data-destek="acil">
+                <div className="flex flex-col gap-bosluk-12">
+                  <SectionHeading seviye={3} baslik={s['ds.destek-acil']} />
+                  <a
+                    href={wa.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ alignSelf: 'flex-start', minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '0 var(--bosluk-20)', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--primary-navy))', color: 'hsl(var(--text-on-dark))', fontWeight: 600, textDecoration: 'none' }}
+                  >
+                    WhatsApp
+                  </a>
+                </div>
+              </Card>
+            )}
+            {kisa.length === 0 ? null : (
+              <section data-destek="kisa" aria-label={s['t.once-bunlara-bakin']} className="flex flex-col gap-bosluk-12">
+                <SectionHeading seviye={3} baslik={s['t.once-bunlara-bakin']} />
+                <div
+                  className="flex flex-col"
+                  style={{ padding: '0 var(--bosluk-16)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)' }}
+                >
+                  {kisa.map((y) => (
+                    <LinkRow key={y.href} ad={y.ad} alt={y.ne} href={y.href} ok cizgi="alt" />
+                  ))}
+                </div>
+                <span style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{s['t.urun-belgeleri-katalog-teknik-foy-cad-kilavuz-il']}</span>
+              </section>
+            )}
+          </div>
+        </div>
+      </div>
+    </main>
+  )
+}

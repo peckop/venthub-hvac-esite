@@ -29,6 +29,9 @@ export interface KabukListesi {
 /** Kabuğun başlığı ve paneli okur; sağlayıcı yoksa `null` (boş liste davranışı). */
 export const KabukListeBaglam = createContext<KabukListesi | null>(null)
 
+/** "Teklif listeniz" paneli açık mı: başlık (açar) ve alt tepsi (panel açıkken gizlenir) paylaşır; `OlcuKoku` tutar. */
+export const ListePaneliBaglam = createContext<{ acik: boolean; ayarla: (acik: boolean) => void }>({ acik: false, ayarla: () => {} })
+
 export function KabukListesiSaglayici({ liste, children }: { liste: KabukListesi; children: ReactNode }) {
   const deger: ListeDeger = {
     adet: (sku) => liste.urunler.find((u) => u.sku === sku)?.adet ?? 0,
