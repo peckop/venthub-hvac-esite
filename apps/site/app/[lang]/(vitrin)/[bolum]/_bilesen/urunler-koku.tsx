@@ -128,7 +128,10 @@ const turSatiri = (t: KokTuru) => ({
   ...(t.href === undefined ? {} : { href: t.href }),
 })
 
-export function urunlerKokuGovdesi(dil: Dil, gruplar: readonly KokGrubu[]) {
+export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[]) {
+  // Modeli olmayan grup üç yerde de (ağaç, masaüstü kart, telefon satırı) ve başlık sayımında yok (URN-251, OPS kararı: tek kural).
+  // Hiç sayım yoksa (tüm gruplar 0) süzülmez: sayım eksikliği "boş grup" değildir, kartlar yine çizilir.
+  const gruplar = tumGruplar.some((g) => g.modelSayisi > 0) ? tumGruplar.filter((g) => g.modelSayisi > 0) : tumGruplar
   const s = sozluk(dil)
   const yerel = yerelAd(dil)
   const baslik = s[BASLIK_ANAHTARLARI.urunler]
