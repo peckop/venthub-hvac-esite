@@ -79,6 +79,7 @@ export const TUR_SAYFA_ANAHTARLARI = {
   urunler: 't.seriler',
   modeller: 't.modeller',
   nUrun: 'ds.n-seri',
+  nUrunTek: 'tur.n-urun-1',
   nModel: 'ds.n-model',
   nModelTek: 'ds.n-model-1',
   fark: 'ds.tur-seri-fark',
@@ -100,7 +101,6 @@ export const TUR_SAYFA_ANAHTARLARI = {
   siradaBasaDon: 'ss.basa-don',
   siradaDurum: 'ss.durum',
   siradaOteki: 'ss.oteki-turler',
-  siradaNModel: 'ss.n-model',
   siradaGrup: 'ss.grup-git',
   siradaGrupAlt: 'ss.alt-grup',
   // Tür okunamadığında bilgi durumu (EK-1d): tür-özel mesaj anahtarı yok (ORTAK DOSYA İSTEĞİ: site-ek.ts `ds.tur-yok`, `ds.tur-yok-h1`); genel başlık + çıkış.

@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
+import { Suspense, useContext, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
@@ -10,6 +10,7 @@ import { Pagination } from '@/components/ds/listing/Pagination'
 import { ProductCard } from '@/components/ds/listing/ProductCard'
 import { ViewToggle } from '@/components/ds/listing/ViewToggle'
 import { NextSteps } from '@/components/ds/navigation/NextSteps'
+import { ListeBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { PhotoStage } from '@/components/ds/photo/PhotoStage'
 import { Card } from '@/components/ds/surface/Card'
 import { Chip } from '@/components/ds/surface/Chip'
@@ -141,6 +142,20 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
   const kayitli = useSyncExternalStore(gorunumAbonesi, gorunumOku, () => null)
   const gorunum: Gorunum = kayitli ?? (mobil ? 'liste' : 'kart')
 
+  // Teklif düğmesi kabuğun liste deposuna yazar (GR-68 ile aynı bağlam); kabuk yoksa düğme çizilmez, tıklama çökmez.
+  const ekle = useContext(ListeBaglam)?.ekle
+  const onEkle = (sku: string, eylem: 'teklif' | 'sepet') => {
+    if (eylem !== 'teklif' || ekle === undefined) return
+    const m = p.modeller.find((x) => x.sku === sku)
+    if (m === undefined) return
+    ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorseller[0] === undefined ? {} : { foto: m.gorseller[0] }) })
+  }
+  // Sayfa değişince Modeller başına dönülür (TR-84): uzun liste altında kalan kullanıcı yeni sayfanın başını görür.
+  const sayfaGit = (n: number) => {
+    setSayfa(n)
+    document.getElementById('k-modeller')?.scrollIntoView({ block: 'start' })
+  }
+
   const seri = tekSeri(secili)
   const seciliSeri = p.seriler.find((s) => s.slug === seri) ?? null
   // Varsayılan görünüm (seri seçili değil): Seriler ve fark bölümleri görünür, Modeller katlı kapalı (prototip `turGor`).
@@ -216,6 +231,8 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
               sku: m.sku,
               ad: m.ad,
               seri: m.seri,
+              adlar: m.adlar,
+              adresler: m.adresler,
               ...(m.marka === undefined ? {} : { marka: m.marka }),
               ...(m.seriHref === undefined ? {} : { seriHref: m.seriHref }),
               gorseller: m.gorseller,
@@ -230,7 +247,7 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
         ))}
       </div>
       {gorunen.length === 0 ? <p role="status" style={{ margin: 0, color: 'hsl(var(--text-body))' }}>{p.metin['ds.secimle-model-yok']}</p> : null}
-      <Pagination toplam={uyan.length} boyut={SAYFA_BOYU} sayfa={gecerli} onSayfa={(n) => setSayfa(n)} kisa={mobil} metin={p.metin} />
+      <Pagination toplam={uyan.length} boyut={SAYFA_BOYU} sayfa={gecerli} onSayfa={sayfaGit} kisa={mobil} metin={p.metin} />
     </>
   )
 
@@ -245,9 +262,10 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
       secili={secili as Record<string, Array<string | number>>}
       onSecili={(s) => degistir(s)}
       sayfa={sayfa}
-      onSayfa={setSayfa}
+      onSayfa={sayfaGit}
       sayfaBoyutu={SAYFA_BOYU}
       kip="teklif"
+      {...(ekle === undefined ? {} : { onEkle })}
       seriGoster
       mobil={mobil}
       filtreDugmesi={mobil}

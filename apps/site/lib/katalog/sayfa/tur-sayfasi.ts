@@ -91,6 +91,9 @@ export interface TurModeli {
   /** Seri adı (kısa ad varsa o). */
   seri: string
   seriHref?: string
+  /** İki dilin adı ve adresi: "Teklif listesine ekle" kabuğun liste deposuna iki dilde yazar (dil değişince liste çevrilir). */
+  adlar: { tr: string | null; en: string | null }
+  adresler: { tr: string | null; en: string | null }
   /** Liste sütunları, `TurSayfasi.sutunlar` sırasıyla; değeri olmayan sütun `{ v: null }`. */
   degerler: Array<{ v: string | null; birim?: string }>
   /** Kart satırları (yalnız değeri olan sütunlar). */
@@ -172,6 +175,8 @@ export function turModeli(
     sku: model.sku,
     ad,
     seri: seri.ad,
+    adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
+    adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
     degerler: sutunlar.map((k) => {
       const d = degerler.find((x) => x.k === k)
       return d === undefined ? { v: null } : d.birim === undefined ? { v: d.v } : { v: d.v, birim: d.birim }

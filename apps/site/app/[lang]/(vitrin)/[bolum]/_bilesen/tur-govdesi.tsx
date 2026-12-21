@@ -95,7 +95,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   const yerel = yerelAd(dil)
   const sayi = (n: number): string => n.toLocaleString(yerel)
   const nModel = (n: number): string => doldur(n === 1 ? m.nModelTek : m.nModel, { n: sayi(n) })
-  const nUrun = doldur(m.nUrun, { n: sayi(veri.seriler.length) })
+  const nUrun = veri.seriler.length === 1 ? m.nUrunTek : doldur(m.nUrun, { n: sayi(veri.seriler.length) })
   const altSatir = `${nModel(veri.modelSayisi)} · ${nUrun}`
   const seriAlt = `${nUrun} · ${nModel(veri.modelSayisi)}`
 
@@ -193,7 +193,13 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
         />
         {veri.sss.length === 0 ? null : (
           <section id="k-sss" data-bolum="" style={{ scrollMarginTop: 'var(--capa-pay)' }}>
-            <FAQ baslik={m.sss} sorular={veri.sss} tekAcik dil={dsDil(dil)} />
+            <FAQ
+              baslik={m.sss}
+              sorular={veri.sss}
+              tekAcik
+              dil={dsDil(dil)}
+              baglantilar={veri.seriler.flatMap((s) => (s.href === undefined ? [] : [{ id: s.slug, ad: s.ad, href: s.href }]))}
+            />
           </section>
         )}
       </KategoriAgacli>
@@ -203,7 +209,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           durum={doldur(m.siradaDurum, { ad: veri.ad })}
           basaDon={m.siradaBasaDon}
           satirBaslik={doldur(m.siradaOteki, { grup: grup.ad })}
-          satirlar={oteki.flatMap((t) => (t.href === undefined ? [] : [{ ad: t.ad, alt: doldur(m.siradaNModel, { n: sayi(t.modelSayisi) }), href: t.href }]))}
+          satirlar={oteki.flatMap((t) => (t.href === undefined ? [] : [{ ad: t.ad, alt: nModel(t.modelSayisi), href: t.href }]))}
           eylemler={grup.href === undefined ? [] : [{ ad: doldur(m.siradaGrup, { grup: grup.ad }).replace(/\s*[→↑]\s*$/, ''), alt: m.siradaGrupAlt, href: grup.href }]}
         />
       ) : null}

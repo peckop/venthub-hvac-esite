@@ -1,4 +1,5 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TurBulunamadi, TurGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/tur-govdesi'
 import { sozluk } from '@/i18n'
@@ -17,6 +18,8 @@ vi.mock('next/navigation', () => ({
 
 beforeEach(() => {
   sahte.arama = new URLSearchParams()
+  window.localStorage.clear()
+  window.HTMLElement.prototype.scrollIntoView = vi.fn()
   window.matchMedia = (q: string): MediaQueryList => ({
     matches: false,
     media: q,
@@ -35,7 +38,10 @@ afterEach(() => {
 
 function modeli(sku: string, seriSlug: string, seri: string, o: Partial<TurModeli> = {}): TurModeli {
   return {
-    sku, ad: `Model ${sku}`, seri, seriSlug, degerler: [{ v: '100', birim: 'm³/h' }, { v: null }, { v: '40', birim: 'dB(A)' }],
+    sku, ad: `Model ${sku}`, seri, seriSlug,
+    adlar: { tr: `Model ${sku}`, en: `Model ${sku} EN` },
+    adresler: { tr: `/tr/urunler/model-${sku}-p-${sku}`, en: `/en/products/model-${sku}-p-${sku}` },
+    degerler: [{ v: '100', birim: 'm³/h' }, { v: null }, { v: '40', birim: 'dB(A)' }],
     kartDegerleri: [{ k: 'debi', v: '100', birim: 'm³/h' }], gorseller: [], suz: { seri: seriSlug, motor: 'AC' }, debi: 100,
     olcu: { debi: 100, basinc: null, ses: 40, cap: null }, ...o,
   }
@@ -103,6 +109,75 @@ describe('TurGovdesi (TR)', () => {
     expect(within(modeller).queryByText('3 model')).toBeNull()
     expect(within(modeller).queryByRole('button', { name: /Modeller/ })).toBeNull()
     expect(screen.getByText(`${sozluk('tr')['t.seri-sayfasi']} →`, { exact: false })).toBeTruthy()
+  })
+})
+
+describe('TurGovdesi: düzeltme turu (doğrulayıcı şartlı onay)', () => {
+  const GR = GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')
+  const ac = () => fireEvent.click(screen.getByRole('button', { name: /Modeller/ }))
+  const depo = () => JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; adet: number; ad_tr: string | null; ad_en: string | null }[]
+
+  it('Kart görünümü: "Motor seç" kartları süzer (EC seçilince yalnız EC modeli kalır; Liste ile aynı küme)', () => {
+    render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GR} agac={null} />)
+    ac()
+    expect(screen.getByRole('button', { name: sozluk('tr')['t.kart'], pressed: true })).toBeTruthy()
+    expect(screen.getAllByText('Model A1').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${sozluk('tr')['t.motor-3']}`) }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /EC/ }))
+    expect(screen.queryByText('Model A1')).toBeNull()
+    expect(screen.queryByText('Model B1')).toBeNull()
+    expect(screen.getAllByText('Model A2').length).toBeGreaterThan(0)
+  })
+
+  it('"Teklif listesine ekle" kabuğun liste deposuna yazar: Kart ve Liste görünümünde, iki dilin adı ve adresiyle', () => {
+    render(
+      <TeklifKabugu dil="tr" adresler={{ karsilastir: '/tr/karsilastir' }}>
+        <TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GR} agac={null} />
+      </TeklifKabugu>,
+    )
+    ac()
+    const kartEkle = screen.getAllByRole('button', { name: /Teklif listesine ekle/ })[0]
+    if (kartEkle === undefined) throw new Error('Kart görünümünde Teklif listesine ekle düğmesi yok')
+    act(() => kartEkle.click())
+    expect(depo()).toHaveLength(1)
+    expect(depo()[0]).toMatchObject({ adet: 1, ad_tr: expect.stringMatching(/^Model /), ad_en: expect.stringMatching(/ EN$/) })
+    expect(JSON.stringify(depo()[0])).toContain('/tr/urunler/model-')
+    window.localStorage.clear()
+    fireEvent.click(screen.getByRole('button', { name: sozluk('tr')['t.liste'] }))
+    const listeEkle = screen.getAllByRole('button', { name: /Teklif listesine ekle/ })[0]
+    if (listeEkle === undefined) throw new Error('Liste görünümünde Teklif listesine ekle düğmesi yok')
+    act(() => listeEkle.click())
+    expect(depo()).toHaveLength(1)
+    expect(depo()[0]).toMatchObject({ adet: 1, ad_en: expect.stringMatching(/ EN$/) })
+    expect(JSON.stringify(depo()[0])).toContain('/en/products/model-')
+  })
+
+  it('sayfa değişince Modeller başına kaydırılır (TR-84)', () => {
+    const cok = Array.from({ length: 30 }, (_, i) => modeli(`K${String(i).padStart(2, '0')}`, 's1', 'Punto'))
+    const v: TurSayfasi = { ...veri('Banyo Fanları', ['Punto', 'Vario']), modeller: cok, modelSayisi: 30 }
+    render(<TurGovdesi dil="tr" veri={v} gruplar={GR} agac={null} />)
+    ac()
+    fireEvent.click(screen.getByRole('button', { name: sozluk('tr')['ds.sonraki-sayfa'] }))
+    expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalled()
+    expect(screen.queryByText('Model K00')).toBeNull()
+  })
+
+  it('SSS cevabındaki seri adı seri sayfasına bağlanır (TR-98)', () => {
+    const v: TurSayfasi = { ...veri('Banyo Fanları', ['Punto', 'Vario']), sss: [{ soru: 'Hangi seri sessiz?', cevap: 'Vario serisi sessizdir.' }] }
+    render(<TurGovdesi dil="tr" veri={v} gruplar={GR} agac={null} />)
+    fireEvent.click(screen.getByText('Hangi seri sessiz?'))
+    const sss = document.querySelector('#k-sss') as HTMLElement
+    expect(within(sss).getByRole('link', { name: 'Vario serisi' }).getAttribute('href')).toBe('/tr/urunler/vortice-vario-serisi')
+  })
+})
+
+describe('TurGovdesi (EN): tekil sayaçlar', () => {
+  it('tek seri ve tek model: "1 product" / "1 model" (çoğul "1 products" çıkmaz)', () => {
+    const v = veri('Bathroom Fans', ['Punto', 'Vario'])
+    const tek: TurSayfasi = { ...v, modelSayisi: 1, seriler: [{ slug: 's2', ad: 'Vario', modelSayisi: 1, href: '/en/products/vortice-vario-series' }], modeller: [modeli('B1', 's2', 'Vario')] }
+    render(<TurGovdesi dil="en" veri={tek} gruplar={GRUPLAR('Residential', 'Bathroom Fans', 'Chimney Fans')} agac={null} />)
+    expect(screen.getAllByText('1 model · 1 product').length).toBeGreaterThan(0)
+    expect(document.body.textContent).not.toMatch(/\b1 (models|products)\b/)
   })
 })
 
