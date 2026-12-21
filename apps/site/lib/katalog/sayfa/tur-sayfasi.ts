@@ -1,0 +1,335 @@
+import type { Json } from '@db/database.types'
+import type { Dil } from '@/lib/dil'
+import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { dilAdi, modelBaglantilari, seriKartlari, type SeriKarti } from './icerik'
+import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
+import { BELIRTILMEMIS, SUZGEC } from './tur-sayfasi-suz'
+
+/**
+ * Ürün türü sayfası içeriği (alt kategori; TR şartnamesi TR-1…TR-109, URN-220/TSR-150). SAF: DB satırlarını alır, sayfanın
+ * düz (serileştirilebilir) verisini kurar; okuma `tur-sayfasi-yukle.ts`te, çizim `_bilesen/tur-govdesi.tsx`te.
+ *
+ * Tek sayım kaynağı: başlıktaki, seri kartındaki, fark tablosundaki ve süzgeçteki "n model" aynı listeden (`modeller`) gelir. Prototipte
+ * başlık katalog toplamını (203), liste ve seri sayıları kendi veri kümesini (193) yazıyordu; fark, DB'de olup prototip verisinde
+ * olmayan 19. seridir (AVenS QE-B Kasa, 10 model; 21 Aralık sorgusu). Burada ikisi de DB'den, aynı satırlardan.
+ */
+
+/** Modelin teknik alanlarından süzgeç ve sıralama değerleri; kart sütunlarındaki anahtarlarla (`kart-ozellikleri.ts`) aynı ailedendir. */
+const TEKNIK = {
+  motor: ['motor_type'],
+  cap: ['diameter_mm'],
+  koruma: ['ip_rating'],
+  debi: ['max_delivery_m3h', 'nominal_delivery_m3h'],
+  basinc: ['max_static_pressure_pa', 'nominal_static_pressure_pa', 'max_pressure_pa'],
+  ses: ['noise_level_db_a', 'noise_lpa_3m_db'],
+} as const satisfies Record<string, readonly string[]>
+
+function teknikNesnesi(teknik: Json): Record<string, Json | undefined> | null {
+  return teknik !== null && typeof teknik === 'object' && !Array.isArray(teknik) ? teknik : null
+}
+
+/** İlk dolu sayı (anahtar önceliğiyle). Sayı olmayan ya da sonlu olmayan değer yok sayılır. */
+export function teknikSayi(teknik: Json, anahtarlar: readonly string[]): number | null {
+  const t = teknikNesnesi(teknik)
+  if (t === null) return null
+  for (const a of anahtarlar) {
+    const v = t[a]
+    if (typeof v === 'number' && Number.isFinite(v)) return v
+  }
+  return null
+}
+
+function teknikMetni(teknik: Json, anahtarlar: readonly string[]): string | null {
+  const t = teknikNesnesi(teknik)
+  if (t === null) return null
+  for (const a of anahtarlar) {
+    const v = t[a]
+    if (typeof v === 'string' && v.trim() !== '') return v.trim()
+  }
+  return null
+}
+
+/** Galeri satırı: model fotoğrafı seçimi için gereken iki alan. */
+type Galeri = Pick<KatalogModelGorsel, 'foto_turu' | 'yol'>
+
+const dolu = (yol: string | null | undefined): yol is string => typeof yol === 'string' && yol.trim() !== ''
+
+/** Dosya adı (uzantısız, küçük harf): `https://.../VRT-30134.webp` -> `vrt-30134`. */
+function dosyaAdi(yol: string): string {
+  const son = yol.trim().split(/[?#]/)[0]?.split('/').pop() ?? ''
+  const nokta = son.lastIndexOf('.')
+  return (nokta > 0 ? son.slice(0, nokta) : son).toLowerCase()
+}
+
+/**
+ * Model kartı/satırı fotoğrafı (TR-78, TR-91). Sıra: modelin kendi fotoğrafı (`foto_turu = model`), SKU adlı seri fotoğrafı (aktarım modele
+ * özel fotoğrafı `seri` yazar ve dosyayı SKU ile adlandırır; prototip bunu modelin fotoğrafı sayar), serinin başka fotoğrafı ya da
+ * kapağı ("Seri görseli" etiketli). Hiçbiri yoksa boş: kart kayıtlı kararla boş fotoğraf alanı çizer.
+ */
+export function modelFotosu(
+  sku: string,
+  galeri: readonly Galeri[],
+  seriYollari: readonly string[],
+  seriKapagi: string | null,
+): { gorseller: string[]; seriGorseli: boolean } {
+  const kendi = galeri.find((g) => g.foto_turu === 'model' && dolu(g.yol))
+  if (kendi !== undefined) return { gorseller: [kendi.yol.trim()], seriGorseli: false }
+  const skuAdli = seriYollari.find((y) => dosyaAdi(y) === sku.toLowerCase())
+  if (skuAdli !== undefined) return { gorseller: [skuAdli.trim()], seriGorseli: false }
+  const seri = seriYollari.find(dolu) ?? (dolu(seriKapagi) ? seriKapagi.trim() : undefined)
+  return seri === undefined ? { gorseller: [], seriGorseli: false } : { gorseller: [seri.trim()], seriGorseli: true }
+}
+
+/** Liste ve kart satırı (DS `ModelListUrun` ve `ProductCardUrun` ortak alanları). */
+export interface TurModeli {
+  sku: string
+  ad: string
+  href?: string
+  marka?: string
+  kod?: string
+  motor?: string
+  /** Seri adı (kısa ad varsa o). */
+  seri: string
+  seriHref?: string
+  /** Liste sütunları, `TurSayfasi.sutunlar` sırasıyla; değeri olmayan sütun `{ v: null }`. */
+  degerler: Array<{ v: string | null; birim?: string }>
+  /** Kart satırları (yalnız değeri olan sütunlar). */
+  kartDegerleri: KartDegeri[]
+  gorseller: string[]
+  seriGorseli?: boolean
+  suz: Record<string, string | number>
+  /** Varsayılan sıralama anahtarı (debi). */
+  debi: number | null
+  /** Fark tablosu ve kapak özeti için sayısal ölçüler. */
+  olcu: { debi: number | null; basinc: number | null; ses: number | null; cap: number | null }
+  seriSlug: string
+}
+
+export interface TurSerisi extends SeriKarti {
+  /** Bu seri kartında listelenen model sayısı (sayfadaki liste ile aynı kaynak). */
+  modelSayisi: number
+}
+
+export interface TurFarkSatiri {
+  /** Sözlük anahtarı (etiket); sayfa çizerken çözer. */
+  tur: 'model' | 'debi' | 'basinc' | 'ses' | 'cap'
+  degerler: string[]
+}
+
+export interface TurSayfasi {
+  ad: string
+  adres: string
+  /** Başlık, süzgeç sayacı ve seri sayılarının tek kaynağı. */
+  modelSayisi: number
+  seriler: TurSerisi[]
+  modeller: TurModeli[]
+  /** Liste sütun kodları (`kol.<kod>`). */
+  sutunlar: readonly SutunKodu[]
+  fark: { kolonlar: Array<{ kisa: string; tam: string; href?: string }>; satirlar: TurFarkSatiri[] } | null
+  /** Telefon kapağının özet hücreleri (değer yazısı hazır; etiket çizen tarafta sözlükten). */
+  ozet: { cap: string | null; debi: string | null; basinc: string | null; motor: string | null }
+  kapakFoto: string | null
+  sss: Array<{ soru: string; cevap: string }>
+}
+
+const yerelKodu = (dil: Dil): string => (dil === 'tr' ? 'tr-TR' : 'en-GB')
+
+function sayiYazisi(n: number, dil: Dil): string {
+  return new Intl.NumberFormat(yerelKodu(dil), { maximumFractionDigits: 1 }).format(n)
+}
+
+/** "65–335" ya da tek değer; sayı yoksa "–" (prototip `rg2`, boş değer çizgi). */
+export function aralikYazisi(degerler: readonly number[], dil: Dil): string {
+  if (degerler.length === 0) return '–'
+  const alt = Math.min(...degerler)
+  const ust = Math.max(...degerler)
+  return alt === ust ? sayiYazisi(alt, dil) : `${sayiYazisi(alt, dil)}–${sayiYazisi(ust, dil)}`
+}
+
+/** Model satırı (SAF). `markaAdi` modelin serisinin markası; yoksa alan yazılmaz. */
+export function turModeli(
+  model: KatalogModelOzet,
+  seri: { slug: string; ad: string; href?: string },
+  sutunlar: readonly SutunKodu[],
+  dil: Dil,
+  markaAdi: string | undefined,
+  foto: { gorseller: string[]; seriGorseli: boolean },
+): TurModeli | null {
+  const ad = dilAdi(model.ad_tr, model.ad_en, dil)
+  if (ad === null) return null
+  const href = modelBaglantilari([model], dil)[0]?.href
+  const degerler = kartDegerleri(model.teknik, sutunlar, dil)
+  const motor = teknikMetni(model.teknik, TEKNIK.motor)
+  const cap = teknikSayi(model.teknik, TEKNIK.cap)
+  const koruma = teknikMetni(model.teknik, TEKNIK.koruma)
+  const suz: Record<string, string | number> = { [SUZGEC.seri]: seri.slug }
+  if (markaAdi !== undefined) suz[SUZGEC.marka] = markaAdi
+  if (motor !== null) suz[SUZGEC.motor] = motor
+  if (cap !== null) suz[SUZGEC.cap] = cap
+  if (koruma !== null) suz[SUZGEC.koruma] = koruma
+  const kod = model.model_kodu?.trim() ?? ''
+  const satir: TurModeli = {
+    sku: model.sku,
+    ad,
+    seri: seri.ad,
+    degerler: sutunlar.map((k) => {
+      const d = degerler.find((x) => x.k === k)
+      return d === undefined ? { v: null } : d.birim === undefined ? { v: d.v } : { v: d.v, birim: d.birim }
+    }),
+    kartDegerleri: degerler,
+    gorseller: foto.gorseller,
+    suz,
+    debi: teknikSayi(model.teknik, TEKNIK.debi),
+    olcu: { debi: teknikSayi(model.teknik, TEKNIK.debi), basinc: teknikSayi(model.teknik, TEKNIK.basinc), ses: teknikSayi(model.teknik, TEKNIK.ses), cap },
+    seriSlug: seri.slug,
+  }
+  if (href !== undefined) satir.href = href
+  if (markaAdi !== undefined) satir.marka = markaAdi
+  if (kod !== '') satir.kod = kod
+  if (motor !== null) satir.motor = motor
+  if (seri.href !== undefined) satir.seriHref = seri.href
+  if (foto.seriGorseli) satir.seriGorseli = true
+  return satir
+}
+
+/** Varsayılan sıra: debi artan (DS liste varsayılanı), değeri olmayan sonda; eşitlikte SKU (kararlı sıra). */
+export function turSirala(modeller: readonly TurModeli[]): TurModeli[] {
+  return [...modeller].sort((a, b) => {
+    if (a.debi === null && b.debi !== null) return 1
+    if (a.debi !== null && b.debi === null) return -1
+    if (a.debi !== null && b.debi !== null && a.debi !== b.debi) return a.debi - b.debi
+    return a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0
+  })
+}
+
+/** DS `FiltreGrubu` ile aynı biçim (`n` DS'de listeden yeniden sayılır; burada sabit sayı yazılmaz). */
+export interface TurSuzgecGrubu {
+  id: string
+  baslik: string
+  secenekler: Array<{ deger: string | number; ad: string; n: number }>
+}
+
+export interface SuzgecEtiketleri {
+  seri: string
+  marka: string
+  motor: string
+  cap: string
+  koruma: string
+  belirtilmemis: string
+}
+
+/**
+ * Süzgeç grupları (prototip `turSuzgec`): Ürün (seri), Marka, Motor, Kanal çapı, Koruma sınıfı. Seçeneği 2'den az olan grup çizilmez.
+ * Çap sayıdır: en çok modeli olan 10 değer, değere göre sıralı (boş değer seçeneği yok). Metin gruplarında değeri olmayan modeller
+ * "Belirtilmedi" seçeneğine düşer (prototip OPS dış göz 27: sayılar toplamda tutar). Serbest metin 8'den çok seçenekliyse grup yok.
+ */
+export function suzgecGruplari(
+  modeller: readonly TurModeli[],
+  seriler: ReadonlyArray<{ slug: string; ad: string }>,
+  etiket: SuzgecEtiketleri,
+): TurSuzgecGrubu[] {
+  const say = (grup: string): Map<string | number, number> => {
+    const harita = new Map<string | number, number>()
+    for (const m of modeller) {
+      const v = m.suz[grup]
+      if (v === undefined || v === '') continue
+      harita.set(v, (harita.get(v) ?? 0) + 1)
+    }
+    return harita
+  }
+  const metinGrubu = (id: string, baslik: string): TurSuzgecGrubu => {
+    const harita = say(id)
+    let secenekler = [...harita.entries()]
+      .sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'tr'))
+      .map(([deger, n]) => ({ deger, ad: String(deger), n }))
+    if (secenekler.length > 8) secenekler = []
+    const bos = modeller.length - secenekler.reduce((t, o) => t + o.n, 0)
+    if (secenekler.length > 1 && bos > 0) secenekler.push({ deger: BELIRTILMEMIS, ad: etiket.belirtilmemis, n: bos })
+    return { id, baslik, secenekler }
+  }
+  const seriSayilari = say(SUZGEC.seri)
+  const seriGrubu: TurSuzgecGrubu = {
+    id: SUZGEC.seri,
+    baslik: etiket.seri,
+    secenekler: seriler.map((s) => ({ deger: s.slug, ad: s.ad, n: seriSayilari.get(s.slug) ?? 0 })).filter((o) => o.n > 0),
+  }
+  const capHarita = say(SUZGEC.cap)
+  const capGrubu: TurSuzgecGrubu = {
+    id: SUZGEC.cap,
+    baslik: etiket.cap,
+    secenekler: [...capHarita.entries()]
+      .sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]))
+      .slice(0, 10)
+      .sort((a, b) => Number(a[0]) - Number(b[0]))
+      .map(([deger, n]) => ({ deger, ad: String(deger), n })),
+  }
+  return [seriGrubu, metinGrubu(SUZGEC.marka, etiket.marka), metinGrubu(SUZGEC.motor, etiket.motor), capGrubu, metinGrubu(SUZGEC.koruma, etiket.koruma)].filter(
+    (g) => g.secenekler.length > 1,
+  )
+}
+
+/** Seri başına fark tablosu (TR-60…TR-68): model, debi, basınç, ses, çap aralıkları. Tek seri varsa tablo yok. */
+export function farkTablosu(seriler: readonly TurSerisi[], modeller: readonly TurModeli[], dil: Dil): TurSayfasi['fark'] {
+  if (seriler.length < 2) return null
+  const sayilar = (seriSlug: string, olcu: keyof TurModeli['olcu']): number[] =>
+    modeller.flatMap((m) => {
+      if (m.seriSlug !== seriSlug) return []
+      const n = m.olcu[olcu]
+      return n === null ? [] : [n]
+    })
+  const satir = (tur: Exclude<TurFarkSatiri['tur'], 'model'>): TurFarkSatiri => ({ tur, degerler: seriler.map((s) => aralikYazisi(sayilar(s.slug, tur), dil)) })
+  return {
+    kolonlar: seriler.map((s) => ({ kisa: s.kisaAd ?? s.ad, tam: s.ad, ...(s.href === undefined ? {} : { href: s.href }) })),
+    satirlar: [
+      { tur: 'model', degerler: seriler.map((s) => String(s.modelSayisi)) },
+      satir('debi'),
+      satir('basinc'),
+      satir('ses'),
+      satir('cap'),
+    ],
+  }
+}
+
+/** Telefon kapağı özeti (prototip `ozet`): çap Ø, debi, basınç aralıkları, motor tipleri. Değeri olmayan hücre `null` (çizilmez). */
+export function turOzeti(modeller: readonly TurModeli[], dil: Dil): TurSayfasi['ozet'] {
+  const aralik = (olcu: keyof TurModeli['olcu'], onek = ''): string | null => {
+    const v = modeller.flatMap((m) => {
+      const n = m.olcu[olcu]
+      return n === null ? [] : [n]
+    })
+    return v.length === 0 ? null : `${onek}${aralikYazisi(v, dil)}`
+  }
+  const motorlar = [...new Set(modeller.flatMap((m) => (m.motor === undefined ? [] : [m.motor])))].sort((a, b) => a.localeCompare(b, 'tr'))
+  return { cap: aralik('cap', 'Ø'), debi: aralik('debi'), basinc: aralik('basinc'), motor: motorlar.length === 0 ? null : motorlar.join(' · ') }
+}
+
+/** SSS satırları (kategori SSS tablosu): bu dilde soru ve cevabı dolu olan satır; cevabı olmayan soru çizilmez (DS FAQ K7). */
+export function turSss(satirlar: readonly KatalogKategoriSss[], dil: Dil): Array<{ soru: string; cevap: string }> {
+  return [...satirlar]
+    .sort((a, b) => a.sira - b.sira)
+    .flatMap((s) => {
+      const soru = dilAdi(s.soru_tr, s.soru_en, dil)
+      const cevap = dilAdi(s.cevap_tr, s.cevap_en, dil)
+      return soru === null || cevap === null ? [] : [{ soru, cevap }]
+    })
+}
+
+/** Seri kartları: modeli bu dilde listelenen seriler, model sayısı çoktan aza (prototip `SG.sort`), eşitlikte ağaç sırası. */
+export function turSerileri(aileler: readonly KatalogAile[], sayilar: ReadonlyMap<string, number>, dil: Dil): TurSerisi[] {
+  const sirali: TurSerisi[] = []
+  for (const aile of aileler) {
+    const n = sayilar.get(aile.id) ?? 0
+    const kart = seriKartlari([aile], dil, sayilar)[0]
+    if (kart !== undefined && n > 0) sirali.push({ ...kart, modelSayisi: n })
+  }
+  return sirali
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) => b.s.modelSayisi - a.s.modelSayisi || a.i - b.i)
+    .map((x) => x.s)
+}
+
+/** Marka adı: marka satırı kırpılmış ad; yoksa `undefined`. */
+export function markaAdi(markalar: readonly KatalogMarka[], markaId: string): string | undefined {
+  const ad = markalar.find((m) => m.id === markaId)?.ad.trim()
+  return ad === undefined || ad === '' ? undefined : ad
+}
