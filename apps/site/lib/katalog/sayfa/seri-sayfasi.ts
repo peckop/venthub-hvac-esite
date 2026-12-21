@@ -295,7 +295,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
   const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
   if (ad === null) return null
   const ustId = aile.ust_aile_id ?? null
-  const [modeller, agac, markalar, seriler, fotolu, seriGorselleri, ustAileSatiri, ustSeriler] = await Promise.all([
+  const [modeller, agac, markalar, seriler, fotolu, seriGorselleri, ustAileSatiri] = await Promise.all([
     y.aileModelleri(aile.id),
     y.kategoriAgaci(),
     y.markalar(),
@@ -303,8 +303,9 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     y.fotografliModeller(),
     y.seriGorselYollari(),
     ustId === null ? Promise.resolve(null) : y.ustAile(ustId),
-    ustId === null ? Promise.resolve([] as readonly KatalogAile[]) : y.ustAileSerileri(ustId),
   ])
+  // Üst aile satırı okunamadıysa (yok ya da yayında değil) kardeş seriler çizilmez (ad ve adres yok): boşa okuma atılmaz.
+  const ustSeriler: readonly KatalogAile[] = ustId === null || ustAileSatiri === null ? [] : await y.ustAileSerileri(ustId)
   const yol = kategoriYolu(agac, aile.kategori_id)
   const hedef = yol[yol.length - 1]
   const sutunlar = (aile.kategori_id === undefined ? undefined : kategoriSutunlari(agac).get(aile.kategori_id)) ?? sutunSec(hedef?.kod ?? '', yol[0]?.kod ?? '', hedef?.kart_kolonlari ?? [])

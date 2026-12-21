@@ -34,6 +34,7 @@ import {
   rehberAileBaglari,
   rehberler,
   ustAileGetir,
+  ustAileKimlikleGetir,
   ustAileSerileri,
   uygulamaAlanlari,
   uygulamaBolumleri,
@@ -217,6 +218,22 @@ export const ustAileYukle = cache(async (slug: string, dil: Dil) =>
     girdiler: [slug],
     etiketler: (kiraciId, d) => [etiket.sayfa(kiraciId, d, sayfaAdresi('aileSayfa', slug, slug, d))],
     oku: () => ustAileGetir(vitrinOkumaIstemcisi(), slug, dil),
+  }),
+)
+
+/**
+ * Üst aile satırı KİMLİKLE (URN-260, seri sayfası kırıntısı ve "Bu ürün X serisinden"): ad tek kolondur (dile göre çevrilmez) ama iki dilin
+ * slug'ı satırda gelir, bu yüzden her iki dilin etiketi taşınır. Etiket `liste(aileSayfa)`dir: `katalog_ust_aile` olayı `esleme.ts`'te bu
+ * etiketi zaten çeker (listeler: ['aileSayfa']); kimlik slug bilmediği için sayfa etiketi kurulamaz.
+ */
+export const ustAileKimlikleYukle = cache(async (ustAileId: string) =>
+  katalogOnbellegi({
+    ad: 'ust-aile-kimlik',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [ustAileId],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aileSayfa')],
+    oku: () => ustAileKimlikleGetir(vitrinOkumaIstemcisi(), ustAileId),
   }),
 )
 

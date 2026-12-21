@@ -228,6 +228,14 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: ['en'],
   },
   {
+    // URN-260: kimlikle okuma slug bilmez; katalog_ust_aile olayı liste(aileSayfa) etiketini esleme.ts'te zaten çeker.
+    ad: 'ustAileKimlikleYukle',
+    cagir: () => yukleyici.ustAileKimlikleYukle(uuid(3)),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'aileSayfa')]),
+    olaylar: [{ tablo: 'katalog_ust_aile', kayit: UST_AILE }],
+    diller: DILLER,
+  },
+  {
     ad: 'ustAileSerileriYukle',
     cagir: () => yukleyici.ustAileSerileriYukle(uuid(3)),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile')]),

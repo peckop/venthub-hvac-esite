@@ -137,6 +137,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['aileYukle', () => yukleyici.aileYukle('lineo-tr', 'tr')],
   ['aileModelleriYukle', () => yukleyici.aileModelleriYukle('a-l')],
   ['ustAileYukle', () => yukleyici.ustAileYukle('lineo-serisi', 'tr')],
+  ['ustAileKimlikleYukle', () => yukleyici.ustAileKimlikleYukle('ua-l')],
   ['ustAileSerileriYukle', () => yukleyici.ustAileSerileriYukle('ua-l')],
   ['kategoriSerileriYukle', () => yukleyici.kategoriSerileriYukle('k-fan')],
   ['kategoriModelSayilariYukle', () => yukleyici.kategoriModelSayilariYukle()],
@@ -216,6 +217,13 @@ describe('yükleyici sarmalı', () => {
     expect(await yukleyici.ustAileYukle('lineo-range', 'tr')).toBeNull()
     expect(sahte.cagrilar).toHaveLength(3)
     expect(sahte.cagrilar.every((c) => c.tablo === 'katalog_ust_aile')).toBe(true)
+  })
+
+  it('ustAileKimlikleYukle (URN-260): kimlikle okur, yayında olmayan ya da olmayan kimlik null verir; kimlik başına ayrı sorgudur', async () => {
+    expect(await yukleyici.ustAileKimlikleYukle('ua-l')).toMatchObject({ id: 'ua-l', ad: 'Lineo', slug_tr: 'lineo-serisi', slug_en: 'lineo-range' })
+    expect(await yukleyici.ustAileKimlikleYukle('ua-yok')).toBeNull()
+    expect(sahte.cagrilar).toHaveLength(2)
+    expect(sahte.cagrilar.every((c) => c.tablo === 'katalog_ust_aile' && c.suzgecler.some((s) => s.kolon === 'id'))).toBe(true)
   })
 
   it('ustAileSerileriYukle: üst aile kimliğine bağlı serileri verir; farklı kimlik ayrı sorgudur', async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
-import { ustAileGetir, ustAileSerileri } from './ust-aile'
+import { ustAileGetir, ustAileKimlikleGetir, ustAileSerileri } from './ust-aile'
 
 /**
  * URN-190: üst aile okuma servisi (`katalog_ust_aile`) ve üst aileye bağlı seriler (`katalog_aile.ust_aile_id`).
@@ -136,6 +136,33 @@ describe('ustAileGetir', () => {
       tablo: 'katalog_ust_aile',
       kod: '42501',
     })
+  })
+})
+
+describe('ustAileKimlikleGetir (URN-260)', () => {
+  const tablolar = { katalog_ust_aile: [LINEO, PUNTO, TASLAK, ARSIV] }
+
+  it('kimlikle üst aileyi bulur (ad, iki dilin slug\'ı ve marka kimliği)', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await ustAileKimlikleGetir(istemci, 'ua-lineo')).toMatchObject({ id: 'ua-lineo', ad: 'Lineo', marka_id: 'm-vortice', slug_tr: 'vortice-lineo-serisi', slug_en: 'vortice-lineo-range' })
+  })
+
+  it('taslak, arşiv ve olmayan kimlik null verir; tablo boşken de hata değil', async () => {
+    const { istemci } = sahteVeritabani({ tablolar })
+    expect(await ustAileKimlikleGetir(istemci, 'ua-taslak')).toBeNull()
+    expect(await ustAileKimlikleGetir(istemci, 'ua-arsiv')).toBeNull()
+    expect(await ustAileKimlikleGetir(istemci, 'ua-yok')).toBeNull()
+    const { istemci: bos } = sahteVeritabani({ tablolar: {} })
+    expect(await ustAileKimlikleGetir(bos, 'ua-lineo')).toBeNull()
+  })
+
+  it('boş kimlik sorgu atmadan null verir; dolu kimlik tek sorgu atar', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar })
+    expect(await ustAileKimlikleGetir(istemci, '')).toBeNull()
+    expect(cagrilar).toEqual([])
+    await ustAileKimlikleGetir(istemci, 'ua-lineo')
+    expect(cagrilar).toHaveLength(1)
+    expect(cagrilar[0]?.tablo).toBe('katalog_ust_aile')
   })
 })
 

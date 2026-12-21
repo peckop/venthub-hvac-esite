@@ -7,6 +7,7 @@ import {
   markaSerileriYukle,
   modelGorselleriYukle,
   seriGorselYollariYukle,
+  ustAileKimlikleYukle,
   ustAileSerileriYukle,
 } from '@/lib/services/katalog/yukleyici'
 import type { SeriYukleyicileri } from './seri-sayfasi'
@@ -16,9 +17,8 @@ import type { SeriYukleyicileri } from './seri-sayfasi'
  * yükleyiciler (`React.cache` + etiketli kalıcı önbellek). Yeni okuma yoktur. Sarmallar çağrı anında çözülür (bu dosyayı içe alan
  * sayfa testleri yükleyici modülünü kısmen sahteleyebilir). Fiyat yükleyicisi BİLEREK içe alınmaz (sayfa fiyat göstermez).
  *
- * `ustAile`: üst aile satırını KİMLİKLE okuyan yükleyici henüz yoktur (`ustAileYukle` yalnız slug ister). Kimliksiz okuma uydurulmaz:
- * `null` döner ve üst aile adı gerektiren yüzeyler (kırıntıdaki "Lineo serisi", "Bu ürün Lineo serisinden" bölümü) çizilmez.
- * ORTAK DOSYA İSTEĞİ: `lib/services/katalog/yukleyici.ts` `ustAileKimlikleYukle(ustAileId)` (etiket.sayfa/liste ile) eklenince bu satır ona bağlanır.
+ * `ustAile` (URN-260): üst aile satırını KİMLİKLE okuyan `ustAileKimlikleYukle` (önbellekli, `liste(aileSayfa)` etiketli). Kimliği boş
+ * seride çağrılmaz (`seriSayfasi` yalnız `ust_aile_id` doluyken çağırır).
  */
 export const SERI_YUKLEYICILERI: SeriYukleyicileri = {
   aile: (slug, dil) => aileYukle(slug, dil),
@@ -27,7 +27,7 @@ export const SERI_YUKLEYICILERI: SeriYukleyicileri = {
   markalar: () => markaListesiYukle(),
   seriler: () => markaSerileriYukle(),
   ustAileSerileri: (id) => ustAileSerileriYukle(id),
-  ustAile: () => Promise.resolve(null),
+  ustAile: (id) => ustAileKimlikleYukle(id),
   fotografliModeller: () => fotografliModellerYukle(),
   seriGorselYollari: () => seriGorselYollariYukle(),
   modelGorselleri: (id) => modelGorselleriYukle(id),
