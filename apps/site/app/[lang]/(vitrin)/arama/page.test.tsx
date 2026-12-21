@@ -110,6 +110,14 @@ describe('sonuç sayfası', () => {
     expect(within(nav).getByText('1').getAttribute('aria-current')).toBe('page')
   })
 
+  it('kırıntı: Anasayfa › Arama (prototip); son öğe bağlantı değil', async () => {
+    await ciz('tr', { q: 'lineo' })
+    const konum = screen.getByRole('navigation', { name: 'Konum' })
+    expect(within(konum).getByRole('link', { name: 'Anasayfa' }).getAttribute('href')).toBe('/tr')
+    expect(konum.textContent).toContain('Arama')
+    expect(within(konum).queryByRole('link', { name: 'Arama' })).toBeNull()
+  })
+
   it('sayfa=2: kalan 6 model, geçerli sayfa 2, önceki sayfa bağlantısı sayfa 1 (sayfa parametresiz)', async () => {
     await ciz('tr', { q: 'lineo', sayfa: '2' })
     const liste = screen.getByRole('heading', { level: 2, name: 'Modeller' }).parentElement as HTMLElement

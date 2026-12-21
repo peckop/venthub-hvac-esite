@@ -212,6 +212,19 @@ describe('bant: telefon', () => {
     vi.unstubAllEnvs()
   })
 
+  it('masaüstü ikinci kat: Ara ve WhatsApp prototipteki gibi yalnız numara varsa çizilir (OPS-786); yer tutucu numara taşınmaz', async () => {
+    ekran(false)
+    const bant = () => screen.getByRole('navigation', { name: sozluk('tr')['f.urunler'] })
+    render(await duzen('tr'))
+    expect(within(bant()).queryByText('WhatsApp')).toBeNull()
+    expect(within(bant()).queryByText(sozluk('tr')['ds.telefonla-ara'])).toBeNull()
+    cleanup()
+    vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '905000000000')
+    render(await duzen('tr'))
+    expect(within(bant()).getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toBe('https://wa.me/905000000000')
+    vi.unstubAllEnvs()
+  })
+
   it('menüden "Çerez tercihleri" bandı açar ve odağı banda taşır', async () => {
     ekran(true)
     window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }))

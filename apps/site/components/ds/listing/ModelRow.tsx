@@ -95,7 +95,7 @@ export function ModelRow({ urun, kip = 'teklif', listede, karsilastirmada: karsi
   const adetGoster = () => { setAdetAc(true); clearTimeout(adT.current); adT.current = setTimeout(() => setAdetAc(false), 2200); } /* 11-23: kartla aynı (AdetHap) */;
   const ON = React.useContext(OnizlemeBaglam), SB = React.useContext(SecimBaglam), sec = !!(SB && urun && SB.L.includes(urun.sku));
   const KB = React.useContext(KiyasBaglam); /* kıyas kabuktan (Ada 4): çağıran vermezse kabuğun kıyas listesi */
-  const onKarsilastir = onKarsilastirP || (KB && urun ? () => KB.cevir(urun.sku) : undefined), karsilastirmada = karsilastirmadaP ?? (KB && urun ? KB.skular.includes(urun.sku) : undefined);
+  const onKarsilastir = onKarsilastirP || (KB && urun ? () => KB.cevir(urun.sku, { adlar: { tr: urun.ad, en: urun.ad }, foto: urun.gorseller?.[0] }) : undefined), karsilastirmada = karsilastirmadaP ?? (KB && urun ? KB.skular.includes(urun.sku) : undefined);
   const [hv, setHv] = React.useState(false);
   const [icL, setIcL] = React.useState(false);
   const [icK, setIcK] = React.useState(false);

@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react'
 import { BrandCover } from '@/components/ds/cover/BrandCover'
-import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { BrandTile } from '@/components/ds/home/BrandTile'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
@@ -8,6 +7,7 @@ import type { KunyeAlani, MarkaKarti, MarkaSayfasi } from '@/lib/katalog/sayfa/m
 import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { rotaAdresi } from '@/lib/rota'
 import { SeriIzgarasi } from './liste-bolumleri'
+import { MetinUst } from './metin-ust'
 
 /**
  * Marka listesi ve marka sayfasının bölümleri (URN-202). SUNUCU bileşenleridir: logo kutusu (`BrandTile`) istemci ucudur ama yalnız düz
@@ -54,7 +54,17 @@ export function MarkaListesi({ dil, kartlar }: { dil: Dil; kartlar: readonly Mar
   const s = sozluk(dil)
   return (
     <>
-      <PageTitle baslik={s['tx.markalarB']} alt={s['tx.markalarA']} />
+      <MetinUst
+        baslik={s['tx.markalarB']}
+        alt={s['tx.markalarA']}
+        konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.markalar'] }]}
+        metin={{
+          'tx.e_konumN': s['tx.e_konumN'],
+          'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
+          'ds.bolumler': s['ds.bolumler'],
+          'ds.diger-n': s['ds.diger-n'],
+        }}
+      />
       {kartlar.length === 0 ? null : (
         <ul data-liste="marka" style={IZGARA}>
           {kartlar.map((kart) => (

@@ -9,7 +9,8 @@ export type { ListeyeEklenecek, QuotePanelUrun }
 /**
  * Teklif listesinin kabuğa bağlanma noktası. Depoyu çağıran tutar (kabuk durum tutmaz): sunucu çiziminde ve ilk
  * istemci çiziminde boş `urunler` verilmeli, depo tarayıcıda okununca dolu verilir (hidrasyon uyuşmazlığı olmaz).
- * Dolu panelde düğmesi çizilen her işlem için karşılığı verilmeli; `onGonder` yoksa "Talebi tamamla" çizilmez.
+ * Dolu panelde düğmesi çizilen her işlem için karşılığı verilmeli; `onGonder` ya da `onTamamla` yoksa "Talebi tamamla" çizilmez
+ * (STS-42: prototipte talep teklif formu sayfasında tamamlanır, panelde gönderme yoktur; `onTamamla` o sayfaya götürür).
  */
 export interface KabukListesi {
   urunler: QuotePanelUrun[]
@@ -21,6 +22,8 @@ export interface KabukListesi {
   /** Paneldeki ürün adı ve fotoğrafı düğmedir: ürüne buradan gidilir. */
   onAc: NonNullable<QuotePanelProps['onAc']>
   onGonder?: QuotePanelProps['onGonder']
+  /** Panelde gönderme yoksa "Talebi tamamla" bu işlevi çağırır (teklif listesi sayfasına gider). `onGonder` varsa o kullanılır. */
+  onTamamla?: QuotePanelProps['onTamamla']
   iller: NonNullable<QuotePanelProps['iller']>
   onKvkk?: QuotePanelProps['onKvkk']
   bilgi?: QuotePanelProps['bilgi']
