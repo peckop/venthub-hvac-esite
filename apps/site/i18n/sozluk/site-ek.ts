@@ -66,6 +66,8 @@ export const trEk = {
   'hesap.fatura.varsayilan': 'Varsayılan fatura bilgisi olarak kaydet',
   'hesap.fatura.silindi': 'Fatura bilgisi silindi.',
   'hesap.fatura.varsayilan_oldu': 'Varsayılan fatura bilgisi güncellendi.',
+  // Ürün türü sayfası (URN-220): "n ürün" sayacının tekili; prototipte yalnız çoğul anahtar (`ds.n-seri`) var, EN'de "1 products" çıkıyordu.
+  'tur.n-urun-1': '1 ürün',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -107,4 +109,5 @@ export const enEk = {
   'hesap.fatura.varsayilan': 'Save as my default billing details',
   'hesap.fatura.silindi': 'Billing details deleted.',
   'hesap.fatura.varsayilan_oldu': 'Default billing details updated.',
+  'tur.n-urun-1': '1 product',
 } as const satisfies Readonly<Record<string, string>>

@@ -1,0 +1,29 @@
+import {
+  aileModelleriYukle,
+  fotografliModellerYukle,
+  kategoriAgaciYukle,
+  kategoriSerileriYukle,
+  kategoriSssYukle,
+  kategoriYukle,
+  markaListesiYukle,
+  modelGorselleriYukle,
+  seriGorselYollariYukle,
+} from '@/lib/services/katalog/yukleyici'
+import type { TurYukleyicileri } from './tur-sayfasi-yukle'
+
+/**
+ * Ürün türü sayfasının gerçek bağlamaları: URN-188 D3 yükleyicileri (`React.cache` + etiketli kalıcı önbellek, çerezsiz anon okuma
+ * istemcisi; `cookies()` okunmaz, sayfa statik/ISR kalır). Fiyat yükleyicisi BİLEREK içe alınmaz (sayfa fiyat göstermez).
+ * Sarmallar çağrı anında çözülür (modül yüklenirken değil): bu dosyayı içe alan testler yükleyici modülünü kısmen sahteleyebilir.
+ */
+export const TUR_YUKLEYICILERI: TurYukleyicileri = {
+  kategori: (slug, dil) => kategoriYukle(slug, dil),
+  kategoriAgaci: () => kategoriAgaciYukle(),
+  kategoriSerileri: (id) => kategoriSerileriYukle(id),
+  aileModelleri: (id) => aileModelleriYukle(id),
+  markalar: () => markaListesiYukle(),
+  kategoriSss: (id) => kategoriSssYukle(id),
+  fotografliModeller: () => fotografliModellerYukle(),
+  seriGorselYollari: () => seriGorselYollariYukle(),
+  modelGorselleri: (id) => modelGorselleriYukle(id),
+}
