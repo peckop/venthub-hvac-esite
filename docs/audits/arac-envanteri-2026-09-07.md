@@ -1014,7 +1014,7 @@ GitHub tarafında bayat/hayalet bir kayıt; repo tarafı hiç izlemedi. Durum: *
 tarafı hayalet)** — OPS'un GitHub Actions ayarlarından elle temizlemesi gerekir (repo commit'i
 gerektirmez).
 
-### 3.6 · cetvel — `docs/standards/*.md` (68 araç)
+### 3.6 · cetvel — `docs/standards/*.md` (69 araç)
 
 > Kapı sütunu cetveller.md'deki kapı aynen taşındı. Durum: KAPILI→**KAL**, HARİTADA-KAPISIZ ve
 > YETİM→**KAL-KAPISIZ** (AXIOM 3 madde 3: kapısı yok ama var — kapı borcu). Sahip: sahipsiz
@@ -1130,6 +1130,7 @@ gerektirmez).
 | makine-tasima-standard | Makine Taşıma ve Düzenli Yedek — Cetvel v1.0 | OPS | docs/README.md, scripts/tasima/cekirdek.cjs (betik taramasi) | olculemedi (repo disi izler taranmadi) | src/__tests__/conformance/makine-tasima.test.ts | YENI |
 | pim-hatti-standard | PIM hattı cetveli: ürün verisi nerede doğar, siteye hangi kapıdan girer, hangi kolonu kim yazar | KATALOG | docs/README.md, docs/olcum/pim-unopim.md (betik taramasi) | olculemedi (repo disi izler taranmadi) | yok | YENI |
 | yeni-site-standard | Yeni Site Standardı (`apps/site`) — v1.0 | ALTYAPI | docs/README.md, docs/defter/yeni-site-gecis.md (betik taramasi) | olculemedi (repo disi izler taranmadi) | yok | AKTIF |
+| yeni-site-sayfa-yapim-standard | Yeni Site Sayfa Yapım Standardı — v1.0 (OPS-786, TSR-151): şartname → kod → kabul | TASARIM | docs/README.md, docs/standards/yeni-site-standard.md, scripts/belge/rol-is-kurallari.json | 2026-12-21: belge-tazelik 19/19 yeşil | yok | AKTIF |
 
 ---
 

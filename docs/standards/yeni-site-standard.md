@@ -11,7 +11,7 @@
 > **Kayıt:** ALT-273 (OPS-709, kararlar 11 Aralık 2026). Geçici cetvel: `docs/plans/yeni-site-ortak-temel-2026-12-10.md` (ALT-260; plan değişmez,
 > süre ve ekran dağılımı orada kalır).
 > **Son doğrulama:** 2026-12-11 (ölçüm tabanı: `master` c32c1b907; kod okuması `apps/site` ağacı, `.github/workflows/yeni-site*.yml`, kök kapı dosyaları)
-> **İlgili cetveller:** `erp-workspace-design-standard.md` (tek kabuk, paket ≠ rol, görünürlük sunucuda) · `rendering-cache-standard.md`
+> **İlgili cetveller:** `yeni-site-sayfa-yapim-standard.md` (sayfa nasıl yapılır: şartname, kod, kabul; OPS-786) · `erp-workspace-design-standard.md` (tek kabuk, paket ≠ rol, görünürlük sunucuda) · `rendering-cache-standard.md`
 > (tazeleme yolu) · `adres-semasi-standard.md` (§1A yeni site şeması; A12 için Y6'daki K3 notuna bak) · `rls-yetki-karari-standard.md` (karar
 > yardımcısı, bayat belirteç) · `quote-standard.md` · `migration-safety-standard.md` · `edge-function-security-standard.md` ·
 > `barindirma-standard.md` · `i18n-localization-standard.md` · `execution-method-standard.md`. Süreç defteri: `docs/defter/yeni-site-gecis.md`;
