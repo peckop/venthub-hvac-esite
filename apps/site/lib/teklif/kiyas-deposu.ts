@@ -2,8 +2,6 @@
  * Tarayıcıda tutulan kıyas listesi (STS-40; prototip `vh-kiyas`): en çok 4 model, son değişiklikten 24 saat sonra
  * kendiliğinden boşalır. Kayıt `{t, L, B}`: `L` kodlar (prototip biçimi), `B` alt tepside gösterilecek iki dilli ad ve fotoğraf.
  */
-import type { Dil } from '@/lib/dil'
-
 import type { ListeUrunu } from './liste-deposu'
 import { depoHucresi, tarayiciDepolamasi, type Depolama } from './tarayici-deposu'
 
@@ -73,7 +71,5 @@ export function kiyasDeposu(
       ])
     },
     temizle: () => yaz([]),
-    /** Alt tepsinin beklediği biçim. */
-    goster: (dil: Dil) => al().map((kalem) => ({ sku: kalem.sku, ad: (dil === 'en' ? kalem.ad_en : kalem.ad_tr) ?? kalem.sku, ...(kalem.foto ? { foto: kalem.foto } : {}) })),
   }
 }

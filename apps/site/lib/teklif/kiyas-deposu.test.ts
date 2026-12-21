@@ -11,8 +11,7 @@ describe('kiyasDeposu', () => {
   it('çevirir: yoksa ekler, varsa çıkarır', () => {
     const depo = kiyasDeposu()
     depo.cevir('A', bilgi)
-    expect(depo.goster('en')).toEqual([{ sku: 'A', ad: 'Duct Fan', foto: '/f.webp' }])
-    expect(depo.goster('tr')[0]?.ad).toBe('Kanal Fanı')
+    expect(depo.al()).toEqual([{ sku: 'A', ad_tr: 'Kanal Fanı', ad_en: 'Duct Fan', foto: '/f.webp' }])
     depo.cevir('A')
     expect(kodlar(depo)).toEqual([])
     expect(window.localStorage.getItem(KIYAS_ANAHTARI)).toBeNull()
@@ -22,7 +21,6 @@ describe('kiyasDeposu', () => {
     const depo = kiyasDeposu()
     for (const sku of ['A', 'B', 'C', 'D', 'E']) depo.cevir(sku)
     expect(kodlar(depo)).toEqual(['A', 'B', 'C', 'D'])
-    expect(depo.goster('tr')[0]?.ad).toBe('A')
   })
 
   it('24 saat sonra boşalır', () => {
