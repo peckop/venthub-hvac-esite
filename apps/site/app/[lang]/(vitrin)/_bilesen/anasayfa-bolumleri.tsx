@@ -23,7 +23,8 @@ import type { MarkaKarosu } from '@/lib/katalog/sayfa/anasayfa'
  * Üstte `--kapak-ust` boşluk (Tasarım 16 Ara). Kabuk ikinci `main` üretmez, dolgu sayfadadır.
  */
 const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-bosluk-64 md:px-page'
-const SAYFA_ICI_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col'
+// `md:mb-bosluk-40`: prototipte `SiteShell` içeriği masaüstünde ayrıca `padding-bottom: var(--bosluk-40)` ile alt bilgiden ayırır (64 + 40 = 105 px ölçüldü, TSR-149); telefonda alt bilgi yok. Kabuk bu payı vermez.
+const SAYFA_ICI_SINIFI = 'mx-auto mb-0 flex w-full max-w-icerik flex-col md:mb-bosluk-40'
 const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
 const SAYFA_ICI_STILI: CSSProperties = { gap: 'var(--sayfa-ara)' }
 

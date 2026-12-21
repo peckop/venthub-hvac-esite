@@ -43,7 +43,7 @@ export function SoundTable({ modeller = [], olcek = { min: 20, max: 60 }, kip = 
   const KB = React.useContext(KiyasBaglam); /* kıyas kabuktan (Ada 4) */
   const [acik, setAcik] = React.useState<string | null>(null);
   const kimlik = React.useId();
-  const onKarsilastir = onKarsilastirP || (KB ? (sku: string) => KB.cevir(sku) : undefined);
+  const onKarsilastir = onKarsilastirP || (KB ? (sku: string) => { const m = modeller.find((x) => x.sku === sku); KB.cevir(sku, m ? { adlar: { tr: m.ad, en: m.ad }, foto: m.foto } : undefined); } : undefined);
   const karsilastirmada: Record<string, boolean> = karsilastirmadaP || (KB ? Object.fromEntries(KB.skular.map((x) => [x, true])) : {});
   const M = (k: string, v?: Record<string, string | number>) => { let s = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : ''); if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s; };
   const nf = (v: number) => formatNumber(v, 1, yerel);

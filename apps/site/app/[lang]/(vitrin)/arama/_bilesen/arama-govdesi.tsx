@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { guvenliAdres } from '@/components/ds/listing/guvenliAdres'
 import { SeriesCard } from '@/components/ds/listing/SeriesCard'
 import { MedyaImg } from '@/components/ds/photo/MedyaImg'
@@ -11,6 +10,7 @@ import type { KategoriKarti } from '@/lib/katalog/sayfa/icerik'
 import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { rotaAdresi } from '@/lib/rota'
 import { SayfaKabi } from '../../[bolum]/_bilesen/liste-bolumleri'
+import { MetinUst } from '../../[bolum]/_bilesen/metin-ust'
 import { FiltrePaneli, type SuzgecCipi } from './filtre-paneli'
 import { ModelSatiri } from './model-satiri'
 import { Sayfalama } from './sayfalama'
@@ -93,7 +93,16 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
   if (bos) {
     return (
       <SayfaKabi tur="arama">
-        <PageTitle baslik={baslik} />
+        <MetinUst
+          baslik={baslik}
+          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.arama'].replace(/:\s*$/, '') }]}
+          metin={{
+            'tx.e_konumN': s['tx.e_konumN'],
+            'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
+            'ds.bolumler': s['ds.bolumler'],
+            'ds.diger-n': s['ds.diger-n'],
+          }}
+        />
       </SayfaKabi>
     )
   }
@@ -119,7 +128,17 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
   return (
     <SayfaKabi tur="arama">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
-        <PageTitle baslik={baslik} alt={alt} />
+        <MetinUst
+          baslik={baslik}
+          alt={alt}
+          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.arama'].replace(/:\s*$/, '') }]}
+          metin={{
+            'tx.e_konumN': s['tx.e_konumN'],
+            'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
+            'ds.bolumler': s['ds.bolumler'],
+            'ds.diger-n': s['ds.diger-n'],
+          }}
+        />
         {sonuc.gevsek === null ? null : <p style={NOT}>{doldur(s['ds.arama-gevsek'], { q: sonuc.gevsek.q, q2: sonuc.gevsek.q2 })}</p>}
         {sonuc.bunuMu === null ? null : (
           <p style={NOT}>

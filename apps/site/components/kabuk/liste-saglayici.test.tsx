@@ -28,6 +28,7 @@ const URUNLER: QuotePanelUrun[] = [
 interface Izler {
   ekle?: (u: ListeyeEklenecek) => void
   onGonder?: KabukListesi['onGonder']
+  onTamamla?: KabukListesi['onTamamla']
 }
 
 function Tuketici() {
@@ -54,6 +55,7 @@ function Depolu({ dil, izler, satis = false }: { dil: 'tr' | 'en'; izler: Izler;
     onTemizle: () => setUrunler([]),
     onAc: () => {},
     onGonder: izler.onGonder,
+    onTamamla: izler.onTamamla,
     iller: ['Ankara', 'İzmir'],
   }
   const bant = bantAyariDilden(dil)
@@ -139,6 +141,19 @@ describe('KabukListesiSaglayici', () => {
     expect(onGonder).toHaveBeenCalledTimes(1)
     expect(within(panel()).getByText('T-100')).toBeTruthy()
     sizmaYok()
+  })
+
+  it('onTamamla (STS-42): panelde gönderme yokken "Talebi tamamla" görünür ve onTamamla\'yı çağırır; verilmezse çizilmez', () => {
+    const onTamamla = vi.fn()
+    const s = sozluk('tr')
+    const { unmount } = render(<Depolu dil="tr" izler={{ onTamamla }} />)
+    fireEvent.click(sayacDugmesi())
+    fireEvent.click(within(panel()).getByRole('button', { name: s['t.talebi-tamamla'] }))
+    expect(onTamamla).toHaveBeenCalledTimes(1)
+    unmount()
+    render(<Depolu dil="tr" izler={{}} />)
+    fireEvent.click(sayacDugmesi())
+    expect(within(panel()).queryByRole('button', { name: s['t.talebi-tamamla'] })).toBeNull()
   })
 
   it('satış kipi: ara toplam ve KDV notu sözlükten gelir', () => {

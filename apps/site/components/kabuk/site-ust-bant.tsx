@@ -38,6 +38,13 @@ const IKINCI_SAG_SIMGESI: Partial<Record<BantKimligi, string>> = {
 
 const aboneYok = () => () => {}
 
+/** Telefon alt çubuğunda "Ürünler" sekmesi: ürün ağacı ve marka sayfaları (prototip Markalar sayfasında Ürünler vurgulu; TSR-149). */
+function urunSekmesiMi(yol: string | null, urunler: string | undefined, markalar: string | undefined): boolean {
+  if (!yol) return false
+  const altinda = (kok: string | undefined) => !!kok && (yol === kok || yol.startsWith(`${kok}/`))
+  return altinda(urunler) || altinda(markalar)
+}
+
 /** Kapatılmış duyuru metni (oturum deposu); depo yoksa ya da kapalıysa null. */
 function kapaliDuyuruOku(): string | null {
   try {
@@ -126,6 +133,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
       const dosya = IKINCI_SAG_SIMGESI[b.kimlik]
       return { ad: b.ad, href: b.href, ikon: dosya ? simge(dosya) : undefined }
     }),
+    // Prototip kuralı (OPS-786 düzeltmesi): numara ortam değişkeninde yoksa Ara ve WhatsApp çizilmez, varsa çizilir; yer tutucu numara taşınmaz.
     ...(tel ? [{ ad: m('ds.telefonla-ara'), ikon: simge('ui-telefon.svg'), href: `tel:${tel.replace(/\s/g, '')}` }] : []),
     ...(whatsapp
       ? [{ ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: `https://wa.me/${whatsapp}`, dis: true }]
@@ -277,7 +285,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           sayac={sayac}
           gizli={gizli}
           // Ana sayfa ve ürün ağacı işaretlenir; başka sayfada hiçbir sekme (`yardim` çubukta çizilmez).
-          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunlerAdresi && sayfaYolu?.startsWith(urunlerAdresi) ? 'urunler' : 'yardim'}
+          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, urunlerAdresi, bantAdresi(bant, 'markalar')) ? 'urunler' : 'yardim'}
           // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.
           hrefs={{
             anasayfa: bantAdresi(bant, 'anasayfa'),
@@ -328,6 +336,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           onAc={liste?.onAc}
           // Satış kipinde talep panelde tamamlanmaz (DS SiteShell ile aynı).
           onGonder={bant.kip === 'satis' ? undefined : liste?.onGonder}
+          onTamamla={liste?.onTamamla}
           iller={liste?.iller}
           // Depo vermezse aydınlatma metni yeni sekmede açılır (form kaybolmaz).
           onKvkk={liste?.onKvkk ?? (() => window.open(bant.adresler?.kvkk, '_blank', 'noopener'))}
