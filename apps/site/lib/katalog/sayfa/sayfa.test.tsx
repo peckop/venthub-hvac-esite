@@ -75,6 +75,7 @@ beforeEach(() => {
   sahte.kategoriAgaciYukle.mockResolvedValue([])
   sahte.kategoriModelSayilariYukle.mockResolvedValue([])
   sahte.kategoriSerileriYukle.mockResolvedValue([])
+  sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.aileModelleriYukle.mockResolvedValue([])
   sahte.ustAileSerileriYukle.mockResolvedValue([])
 })
@@ -106,6 +107,23 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     expect(hrefler).toContain('/tr/urunler/banyo-fanlari')
     expect(hrefler).toContain('/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari')
     expect(document.body.textContent).toContain('Banyo Fanları')
+  })
+
+  it('kategori sayfasında seri kartı "n model" yazar (URN-220 fark 21); sayımda olmayan seriye sayı uydurulmaz', async () => {
+    sahte.kategoriYukle.mockResolvedValue({ id: 'k-kanal', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'In-Duct Fans' })
+    const aile = (id: string, kod: string, ad: string, slug: string) => ({ id, kod, ad_tr: ad, ad_en: ad, kisa_ad_tr: null, kisa_ad_en: null, slug_tr: slug, slug_en: null })
+    sahte.kategoriSerileriYukle.mockResolvedValue([aile('a-lq', 'lq', 'Lineo Quiet', 'lineo-quiet-serisi'), aile('a-yok', 'yok', 'Sayımsız Seri', 'sayimsiz-seri')])
+    sahte.markaSerileriYukle.mockResolvedValue([{ ...aile('a-lq', 'lq', 'Lineo Quiet', 'lineo-quiet-serisi'), model_sayisi: 8 }])
+    render(await KatalogSayfasi(ozellik('/tr/urunler/kanal-tipi-fanlar')))
+    const kartlar = [...document.querySelectorAll('main li')].map((li) => li.textContent ?? '')
+    expect(kartlar.find((k) => k.includes('Lineo Quiet'))).toMatch(/(^|\D)8 model/)
+    expect(kartlar.find((k) => k.includes('Sayımsız Seri'))).not.toMatch(/\d+ model/)
+  })
+
+  it('seri sayısı okuması hatası yutulmaz (sessiz sayısız kart yerine ISR eski sayfayı sunar)', async () => {
+    sahte.kategoriYukle.mockResolvedValue({ id: 'k-kanal', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'In-Duct Fans' })
+    sahte.markaSerileriYukle.mockRejectedValue(new Error('seri sayımı koptu'))
+    await expect(KatalogSayfasi(ozellik('/tr/urunler/kanal-tipi-fanlar'))).rejects.toThrow('seri sayımı koptu')
   })
 
   it('seri sayfası model bağlantılarını <slug>-p-<sku> adresiyle çizer; tabloda olmayan model bağlantısız kalır', async () => {

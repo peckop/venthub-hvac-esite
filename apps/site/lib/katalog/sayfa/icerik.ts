@@ -220,15 +220,19 @@ export interface SeriKarti {
   href?: string
   /** Seri kapak fotoğrafı (`kapak_gorsel_yol`); yoksa alan yazılmaz. */
   foto?: string
+  /** Yayındaki model sayısı ("n model"); sayım verilmediyse ya da seri sayımda yoksa alan yazılmaz (uydurma 0 yok). */
+  modelSayisi?: number
 }
 
 /** Seri satırlarından kart listesi; adı bu dilde boş seri girmez. Bağlantı seri ya da üst aile türüne çözülmelidir. */
-export function seriKartlari(aileler: readonly KatalogAile[], dil: Dil): SeriKarti[] {
+export function seriKartlari(aileler: readonly KatalogAile[], dil: Dil, modelSayilari?: ReadonlyMap<string, number>): SeriKarti[] {
   const kartlar: SeriKarti[] = []
   for (const aile of aileler) {
     const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
     if (ad === null) continue
     const kart: SeriKarti = { slug: slugKolonu(aile, dil) ?? aile.kod, ad }
+    const sayi = modelSayilari?.get(aile.id)
+    if (sayi !== undefined) kart.modelSayisi = sayi
     const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
     if (kisaAd !== null && kisaAd !== ad) kart.kisaAd = kisaAd
     const href = urunlerAdresi(dil, slugKolonu(aile, dil), ['aile'])
