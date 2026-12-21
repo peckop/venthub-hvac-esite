@@ -88,8 +88,13 @@ export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, aci
   const [q, setQ] = React.useState('');
   const yanF = useYanFiltre();
   /* yan: açılır/kapanır (Recep 10-30) — seçim cihazda tek kayıt (vh-agac-dar), bütün ağaçlı sayfalarda ortak; dar ekranda (< genisEsik) hep şerit, basınca soldan panel */
-  const [darS, setDarS] = React.useState(() => { try { const v = localStorage.getItem('vh-agac-dar'); return v == null ? !!ilkDar : v === '1'; } catch { return !!ilkDar; } });
-  const [gen, setGen] = React.useState(typeof window !== 'undefined' ? window.innerWidth : 1440);
+  /* İlk render sunucuyla aynı varsayılanı çizer (ilkDar, 1440); kayıtlı seçim ve gerçek genişlik bağlandıktan sonra okunur — hidrasyon uyuşmazlığı olmasın (TSR kartı, 21 Aralık). */
+  /* useSyncExternalStore: sunucu ve hidrasyon karesi `getServerSnapshot` değerini kullanır, sonra tarayıcı değerine geçer (efektte setState yok). */
+  const abone = React.useCallback((f: () => void) => { if (!yan) return () => undefined; window.addEventListener('resize', f); window.addEventListener('storage', f); return () => { window.removeEventListener('resize', f); window.removeEventListener('storage', f); }; }, [yan]);
+  const kayitDar = React.useSyncExternalStore<boolean | null>(abone, () => { try { const v = localStorage.getItem('vh-agac-dar'); return v == null ? null : v === '1'; } catch { return null; } }, () => null);
+  const [secimDar, setSecimDar] = React.useState<boolean | null>(null);
+  const darS = secimDar ?? kayitDar ?? !!ilkDar;
+  const gen = React.useSyncExternalStore(abone, () => window.innerWidth, () => 1440);
   const [yPanel, setYPanel] = React.useState(false);
   /* mobil panel iki sütun (Recep 10-30 · S5 Öneri "ÜRÜNLER"): seçili grup ve açık tür; varsayılan bulunulan yol */
   const yolIds = React.useMemo(() => (yol(duzle(dugumler), bulunulan) || []).map((d) => d.id), [dugumler, bulunulan]);
@@ -97,8 +102,7 @@ export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, aci
   /* 11-27 TSR-56 1: grup değişince sağ bölme başa döner (sol ve sağ aynı kaydırıcıdaydı; seçilen grubun bağlantıları görünür alanın üstünde kalıyordu). Sol sütun yapışık, kendi içinde kayar. */
   const ikiR = React.useRef<HTMLDivElement>(null);
   const basa = () => setTimeout(() => { let el: HTMLElement | null = ikiR.current; while (el && el !== document.body) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight) { el.scrollTop = 0; break; } el = el.parentElement; } }, 0);
-  React.useEffect(() => { if (!yan) return undefined; const f = () => setGen(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, [yan]);
-  const darYaz = (v: boolean) => { setDarS(v); try { localStorage.setItem('vh-agac-dar', v ? '1' : '0'); } catch { /* kayıt yazılamıyorsa seçim yalnız bu oturumda kalır (arşivle aynı) */ } };
+  const darYaz = (v: boolean) => { setSecimDar(v); try { localStorage.setItem('vh-agac-dar', v ? '1' : '0'); } catch { /* kayıt yazılamıyorsa seçim yalnız bu oturumda kalır (arşivle aynı) */ } };
   const yanAcik = !!yan && !((gen < genisEsik) || darS);
   React.useEffect(() => { if (yan) yanAgacBildir(yanAcik); }, [yan, yanAcik]);
   React.useEffect(() => () => { if (yan) yanAgacBildir(false); }, [yan]); /* ModelList süzgeci: ağaç açıksa ağacın altında, değilse listenin yanında */

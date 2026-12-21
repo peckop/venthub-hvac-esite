@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import * as navigation from './index'
@@ -213,6 +215,25 @@ describe('MobileTree', () => {
     window.localStorage.setItem('vh-agac-dar', '1')
     render(<MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />)
     expect(screen.getByRole('button', { name: 'ds.genislet' })).toBeTruthy()
+    window.localStorage.removeItem('vh-agac-dar')
+  })
+
+  it('yan kipi: kayıtlı "dar" seçimle hidrasyon uyuşmazlığı yok, sonra şeride geçer', async () => {
+    /* sunucuda depo yoktur: çıktı kayıtsız üretilir, kayıt yalnız tarayıcıda vardır */
+    window.localStorage.removeItem('vh-agac-dar')
+    /* React 19 uyuşmazlığı console.error ile değil onRecoverableError ile bildirir: asıl kapı bu. */
+    const hatalar: unknown[] = []
+    const sunucu = renderToString(<MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />)
+    window.localStorage.setItem('vh-agac-dar', '1')
+    const kap = document.createElement('div')
+    kap.innerHTML = sunucu
+    document.body.appendChild(kap)
+    await act(async () => {
+      hydrateRoot(kap, <MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />, { onRecoverableError: (e) => hatalar.push(e) })
+    })
+    expect(hatalar).toEqual([])
+    expect(screen.getByRole('button', { name: 'ds.genislet' })).toBeTruthy()
+    kap.remove()
     window.localStorage.removeItem('vh-agac-dar')
   })
 })
