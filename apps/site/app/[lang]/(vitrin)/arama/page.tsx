@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
 import { DILLER, dilMi, type Dil } from '@/lib/dil'
-import { aramaSayfasi, aramaSorgusu, aramaYap } from '@/lib/katalog/sayfa/arama'
+import { ARAMA_EN_AZ, aramaSayfasi, aramaSorgusu, aramaYap } from '@/lib/katalog/sayfa/arama'
 import { ARAMA_YUKLEYICILERI } from '@/lib/katalog/sayfa/arama-yukleyiciler'
 import { kategoriKartlari, modelSayisiHaritasi, type KategoriKarti } from '@/lib/katalog/sayfa/icerik'
 import { LISTE_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
@@ -37,7 +37,10 @@ export async function generateMetadata({ params, searchParams }: ArananOzellikle
   if (!dilMi(lang)) return {}
   const s = sozluk(lang)
   const q = aramaSorgusu((await searchParams).q)
-  const baslik = q === '' ? s['ds.ne-ariyorsunuz'] : s['ds.arama-sonuc-baslik'].split('{q}').join(q)
+  // Kısa sorguda (gövdedeki `kisa` durumu: sade 2 harften az) gövde H1'i "Ne arıyorsunuz?"dur; sekme başlığı onunla tutarlı olur.
+  // Sonuçsuz durumu burada bilinemez (metadata aramayı koşmaz, her arama tam katalog taraması): başlık sorguyu taşır, sayfa noindex.
+  const kisa = Array.from(q.replace(/[^\p{L}\p{N}]/gu, '')).length < ARAMA_EN_AZ
+  const baslik = kisa ? s['ds.ne-ariyorsunuz'] : s['ds.arama-sonuc-baslik'].split('{q}').join(q)
   return { title: baslik, robots: { index: false, follow: false }, alternates: adresler(lang) }
 }
 

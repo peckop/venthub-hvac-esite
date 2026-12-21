@@ -367,3 +367,38 @@ describe('hata yolları ve değişmezlik', () => {
     expect(y.yayindakiSeriler).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('gevşetme maliyet tavanı (URN-203 D3 güvenlik bulgusu 1)', () => {
+  it('çok sözcüklü sorguda gevşetme denenmez (tek istekte onlarca tam tarama açılmaz)', async () => {
+    const uzun = `lineo quiet ${Array.from({ length: 12 }, () => '1').join(' ')}`
+    const sonuc = await aramaYap({ q: uzun, sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toBeNull()
+  })
+
+  it('tavan altındaki sorguda gevşetme eskisi gibi çalışır', async () => {
+    const sonuc = await aramaYap({ q: 'lineo quiet 99999', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toEqual({ q: 'lineo quiet 99999', q2: 'lineo quiet' })
+  })
+})
+
+describe('doğrulayıcı bulguları: ek kilit testleri (URN-203 #3111 hükmü)', () => {
+  it('yazım hatası: "lineo qiet" → Lineo Quiet serisi (1 harf tolerans)', async () => {
+    const sonuc = await aramaYap({ q: 'lineo qiet', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.durum).toBe('sonuc')
+    expect(sonuc.seriler.map((s) => s.slug)).toContain('vortice-lineo-quiet-sessiz-kanal-fanlari')
+  })
+
+  it('gevşetme: kalanda rakamsız ≥3 harfli sözcük yoksa gevşetilmez ("xqzvwk 17160")', async () => {
+    const sonuc = await aramaYap({ q: 'xqzvwk 17160', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toBeNull()
+  })
+
+  it('gevşetme: sayı içeren sözcük sıradan bağımsız önce atılır ("lineo 99999 quiet")', async () => {
+    const sonuc = await aramaYap({ q: 'lineo 99999 quiet', sayfa: 1, dil: 'tr' }, yukleyiciler())
+    expect(sonuc.gevsek).toEqual({ q: 'lineo 99999 quiet', q2: 'lineo quiet' })
+  })
+
+  it('düzeltme önerisi yok: katalogda yakın sözcük olmayan sorguda bunuMu null ("pux" 3 harf, "zzzzzzzz" uzak)', async () => {
+    for (const q of ['pux', 'zzzzzzzz']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, yukleyiciler())).bunuMu).toBeNull()
+  })
+})

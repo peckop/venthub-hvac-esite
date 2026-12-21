@@ -24,6 +24,9 @@ import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti 
 /** Sorgu sınırları: kırpılmış 2-64 karakter. Altı `kisa` durumudur. */
 export const ARAMA_EN_AZ = 2
 export const ARAMA_EN_FAZLA = 64
+/** Sözcük bırakarak gevşetme tavanları (her deneme tam katalog taraması; oran sınırı istek sayar, maliyet saymaz). */
+export const GEVSETME_SOZCUK_TAVANI = 8
+export const GEVSETME_DENEME_TAVANI = 4
 /** Model grubunun sayfa boyu (prototip: 24/sayfa). */
 export const ARAMA_SAYFA_BOYUTU = 24
 
@@ -429,12 +432,18 @@ export async function aramaYap(girdi: { q: string; sayfa: number; dil: Dil }, y:
   }
 
   // 2) Sözcük bırakarak gevşetme: sayı içeren sözcük önce, sonra sondan başa; kalanda ≥3 harfli rakamsız sözcük olmalı.
-  if (sozler.length >= 2) {
+  // Maliyet tavanı (URN-203 D3 güvenlik okuması, bulgu 1): her deneme tam katalog taramasıdır; sözcük sayısı ve deneme sayısı
+  // sınırlıdır ve aynı sorgu iki kez taranmaz. 64 karakterlik "x 1 1 1 …" sorgusu tek istekte ~30 tarama açamaz.
+  if (sozler.length >= 2 && sozler.length <= GEVSETME_SOZCUK_TAVANI) {
     const sira = sozler.map((_, i) => i).sort((a, b) => Number(/\d/u.test(sozler[b] ?? '')) - Number(/\d/u.test(sozler[a] ?? '')) || b - a)
+    const denendi = new Set<string>()
     for (const i of sira) {
+      if (denendi.size >= GEVSETME_DENEME_TAVANI) break
       const kalan = sozler.filter((_, j) => j !== i)
       if (!kalan.some((w) => w.length >= 3 && !/\d/u.test(w))) continue
       const q2 = kalan.join(' ')
+      if (denendi.has(q2)) continue
+      denendi.add(q2)
       const b3 = bul(veri, q2, q2, dil)
       if (!bulguBosMu(b3)) return { ...sonucKur(b3, q, girdi.sayfa), gevsek: { q, q2 } }
     }
