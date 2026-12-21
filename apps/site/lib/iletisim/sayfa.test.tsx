@@ -33,20 +33,20 @@ afterEach(() => {
 })
 
 describe('iletişim sayfası', () => {
-  it('Türkçe: başlık, açıklama, konum ve yalnız hedefi canlı konu satırı; veri yoksa kanal ve firma çizilmez', async () => {
+  it('Türkçe: başlık, açıklama, konum ve prototipteki dört konu satırı; veri yoksa kanal ve firma çizilmez', async () => {
     render(await Sayfa(ozellik('tr')))
     expect(screen.getByRole('heading', { level: 1, name: 'İletişim' })).toBeTruthy()
     // Kanal yokken "Hemen ulaşın" sözü yazılmaz: açıklama yalnız konu seçimini anlatır.
     expect(screen.getByText('Seçin; ilgili sayfa açılır.', { selector: 'p' })).toBeTruthy()
     expect(screen.queryByText(/Hemen ulaşın/)).toBeNull()
     const liste = screen.getByRole('list', { name: 'Ne yapmak istiyorsunuz?' })
-    expect(within(liste).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(liste).getAllByRole('listitem')).toHaveLength(4)
     expect(within(liste).getByText('Talebimi ya da siparişimi soracağım')).toBeTruthy()
-    expect(within(liste).getByText('01')).toBeTruthy()
-    // Sayfası henüz olmayan hedeflerin satırı çizilmez (404'e giden düğme olmaz).
-    expect(within(liste).queryByText('Teklif almak istiyorum')).toBeNull()
-    expect(within(liste).queryByText('Teknik sorum var')).toBeNull()
-    expect(within(liste).queryByText('Belge arıyorum')).toBeNull()
+    expect(within(liste).getByText('Teknik sorum var')).toBeTruthy()
+    expect(within(liste).getByText('02')).toBeTruthy()
+    // OPS kuralı (21 Aralık): prototipte görünen satır hedef sayfası yokken de görünür (önizlemede 404 kabul).
+    expect(within(liste).getByText('Teklif almak istiyorum')).toBeTruthy()
+    expect(within(liste).getByText('Belge arıyorum')).toBeTruthy()
     expect(document.querySelector('[data-il="kanal"]')).toBeNull()
     expect(document.querySelector('[data-il="firma"]')).toBeNull()
   })
@@ -67,7 +67,7 @@ describe('iletişim sayfası', () => {
   it('telefonda da aynı satırlar çizilir', async () => {
     const govde = await Sayfa(ozellik('tr'))
     render(<OlcuBaglam.Provider value>{govde}</OlcuBaglam.Provider>)
-    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
   })
 
   it('kiracı bilgisi verilince kanallar ve firma kartı çizilir', () => {
@@ -116,11 +116,11 @@ describe('iletişim verisi', () => {
     expect(kiraciIletisimi()).toEqual({ whatsapp: '905000000000' })
   })
 
-  it('konu sırası prototipteki; hedefi henüz olmayan satırların bayrağı kapalı', () => {
+  it('konu sırası prototipteki; prototipte görünen dört satırın bayrağı açık', () => {
     expect(ILETISIM_KONULARI.map((k) => [k.hedef, k.hazir])).toEqual([
-      ['teklif-iste', false],
-      ['destek', false],
-      ['belgeler', false],
+      ['teklif-iste', true],
+      ['destek', true],
+      ['belgeler', true],
       ['hesap', true],
     ])
   })

@@ -163,7 +163,7 @@ describe('bant: telefon', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: sozluk('tr')['js.MENÜ'] })).toBeNull())
   })
 
-  it('duyuru şeridi başlığın üstünde durur, hedefsiz bağlantı taşımaz; kapatılınca oturum boyunca kalkar', async () => {
+  it('duyuru şeridi başlığın üstünde durur, Nasıl çalışır Destek sayfasına gider; kapatılınca oturum boyunca kalkar', async () => {
     window.sessionStorage.clear()
     ekran(true)
     const metin = sozluk('tr')['ds.duyuru-teklif']
@@ -172,8 +172,14 @@ describe('bant: telefon', () => {
     // yalnız görüneni sayar), bu yüzden belge üzerinden okunur.
     const seritler = [...document.querySelectorAll<HTMLElement>(`[role="region"][aria-label="${sozluk('tr')['ds.duyuru']}"]`)]
     expect(seritler).toHaveLength(2)
-    expect(seritler.map((s) => s.textContent)).toEqual([`${metin}×`, `${metin}×`])
-    expect(seritler.every((s) => s.closest('[data-kabuk-baslik]') && !s.querySelector('a'))).toBe(true)
+    const bag = sozluk('tr')['ds.duyuru-teklif-bag']
+    for (const s of seritler) {
+      expect(s.textContent).toContain(metin)
+      const a = s.querySelector('a')
+      expect(a?.textContent).toContain(bag)
+      expect(a?.getAttribute('href')).toBe('/tr/destek')
+      expect(s.closest('[data-kabuk-baslik]')).toBeTruthy()
+    }
     fireEvent.click(within(seritler[0]!).getByRole('button', { name: sozluk('tr')['t.duyuruyu-kapat'] }))
     expect(screen.queryByRole('region', { name: sozluk('tr')['ds.duyuru'] })).toBeNull()
     ilk.unmount()
