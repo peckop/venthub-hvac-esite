@@ -75,6 +75,7 @@ beforeEach(() => {
   sahte.kategoriAgaciYukle.mockResolvedValue([])
   sahte.kategoriModelSayilariYukle.mockResolvedValue([])
   sahte.kategoriSerileriYukle.mockResolvedValue([])
+  sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.aileModelleriYukle.mockResolvedValue([])
   sahte.ustAileSerileriYukle.mockResolvedValue([])
   // Ağaçlı sayfa (grup, tür) ağaç verisini ürünler kökünün okumalarından alır (URN-219/220).
@@ -144,6 +145,23 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     expect(document.querySelector('[data-vh-agacli]')).toBeNull()
   })
 
+  it('kategori sayfasında seri kartı "n model" yazar (URN-220 fark 21); sayımda olmayan seriye sayı uydurulmaz', async () => {
+    sahte.kategoriYukle.mockResolvedValue({ id: 'k-kanal', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'In-Duct Fans' })
+    const aile = (id: string, kod: string, ad: string, slug: string) => ({ id, kod, ad_tr: ad, ad_en: ad, kisa_ad_tr: null, kisa_ad_en: null, slug_tr: slug, slug_en: null })
+    sahte.kategoriSerileriYukle.mockResolvedValue([aile('a-lq', 'lq', 'Lineo Quiet', 'lineo-quiet-serisi'), aile('a-yok', 'yok', 'Sayımsız Seri', 'sayimsiz-seri')])
+    sahte.markaSerileriYukle.mockResolvedValue([{ ...aile('a-lq', 'lq', 'Lineo Quiet', 'lineo-quiet-serisi'), model_sayisi: 8 }])
+    render(await KatalogSayfasi(ozellik('/tr/urunler/kanal-tipi-fanlar')))
+    const kartlar = [...document.querySelectorAll('main li')].map((li) => li.textContent ?? '')
+    expect(kartlar.find((k) => k.includes('Lineo Quiet'))).toMatch(/(^|\D)8 model/)
+    expect(kartlar.find((k) => k.includes('Sayımsız Seri'))).not.toMatch(/\d+ model/)
+  })
+
+  it('seri sayısı okuması hatası yutulmaz (sessiz sayısız kart yerine ISR eski sayfayı sunar)', async () => {
+    sahte.kategoriYukle.mockResolvedValue({ id: 'k-kanal', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'In-Duct Fans' })
+    sahte.markaSerileriYukle.mockRejectedValue(new Error('seri sayımı koptu'))
+    await expect(KatalogSayfasi(ozellik('/tr/urunler/kanal-tipi-fanlar'))).rejects.toThrow('seri sayımı koptu')
+  })
+
   it('seri sayfası model bağlantılarını <slug>-p-<sku> adresiyle çizer; tabloda olmayan model bağlantısız kalır', async () => {
     sahte.aileYukle.mockResolvedValue({ id: 'a-1', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet EN' })
     sahte.aileModelleriYukle.mockResolvedValue([
@@ -172,8 +190,8 @@ afterEach(() => {
 
 describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>', () => {
   it.each([
-    ['kategori', 'tr', KATEGORI, 'kategori', 'Kategori', 'Konut Havalandırma Ürünleri'],
-    ['kategori', 'en', KATEGORI, 'kategori', 'Category', 'Residential Ventilation Products'],
+    ['kategori', 'tr', KATEGORI, 'kategori', '', 'Konut Havalandırma Ürünleri'],
+    ['kategori', 'en', KATEGORI, 'kategori', '', 'Residential Ventilation Products'],
     ['seri', 'tr', SERI, 'aile', 'Seri', 'Lineo Quiet'],
     ['seri', 'en', SERI, 'aile', 'Series', 'Lineo Quiet EN'],
     ['üst aile', 'tr', UST_AILE, 'aileSayfa', 'Ürün ailesi', 'Lineo'],
@@ -193,12 +211,17 @@ describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>'
     expect(basliklar[0]?.tagName).toBe('H1')
     expect(basliklar[0]?.textContent).toContain(etiket)
     expect(basliklar[0]?.textContent).toContain(ad)
+    // Kategori (grup ve tür) H1'i prototipteki gibi yalnız addır (ön ek yok); diğer türler etiket taşır.
+    if (tur === 'kategori') expect(basliklar[0]?.textContent?.trim()).toBe(ad)
   })
 
-  it('etiket sözlükten gelir: iki dilin etiketleri sözlük değerleriyle birebir aynıdır', async () => {
+  it('etiket sözlükten gelir: kategori dışı türlerde iki dilin etiketleri sözlük değerleriyle birebir aynıdır, kategoride ön ek yoktur', async () => {
     for (const dil of ['tr', 'en'] as const) {
       render(await KatalogSayfasi(ozellik(KATEGORI[dil])))
-      expect(screen.getByRole('heading').textContent).toContain(sozluk(dil)['ps.kategori'])
+      expect(screen.getByRole('heading').textContent).not.toContain(sozluk(dil)['ps.kategori'])
+      cleanup()
+      render(await KatalogSayfasi(ozellik(SERI[dil])))
+      expect(screen.getByRole('heading').textContent).toContain(sozluk(dil)['ds.duzey-seri'])
       cleanup()
     }
   })

@@ -70,7 +70,7 @@ export function SeriIzgarasi({ kartlar, baslik, dil, metin }: { kartlar: readonl
         {kartlar.map((kart) => (
           <li key={kart.slug}>
             <SeriesCard
-              seri={{ slug: kart.slug, ad: kart.ad, foto: kart.foto ?? null, ...(kart.kisaAd === undefined ? {} : { kisaAd: kart.kisaAd }) }}
+              seri={{ slug: kart.slug, ad: kart.ad, foto: kart.foto ?? null, ...(kart.kisaAd === undefined ? {} : { kisaAd: kart.kisaAd }), ...(kart.modelSayisi === undefined ? {} : { modelSayisi: kart.modelSayisi }) }}
               href={kart.href}
               metin={metin}
               dil={dil === 'tr' ? 'TR' : 'EN'}
