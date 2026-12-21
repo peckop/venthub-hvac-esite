@@ -44,7 +44,9 @@ export async function grupSayfaVerisi(dil: Dil, slug: string, adres: string): Pr
   if (kategoriSeviyesi(kokGruplari(agac, dil, modelSayisiHaritasi(sayimlar), seriler, markalar), adres) !== 'grup') return null
   const icerik = await grupIcerigi(slug, dil, y)
   if (icerik === null) return null
-  const bulucu = bulucuPaketi(icerik, await y.bulucuVerisi(), dil, (tur, kimlik) => rotaAdresi(tur, kimlik, dil))
+  // Süzülemeyen hızlı seçimin hedefi rota tablosundan; çözülemezse ürünler kökü (düğme sessiz kalmaz). Dört hedefin tabloda olduğu testle sabit.
+  const yedek = rotaAdresi('kok', 'urunler', dil)
+  const bulucu = bulucuPaketi(icerik, await y.bulucuVerisi(), dil, (tur, kimlik) => rotaAdresi(tur, kimlik, dil) ?? yedek)
   return { icerik, agac: await agacVerisi(dil, adres), bulucu }
 }
 

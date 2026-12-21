@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { GrupGovdesi, type GrupSayfaVerisi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/grup-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { rotaAdresi } from '@/lib/rota'
 import type { GrupIcerigi, GrupModeli } from './grup'
 import { bulucuHesapla, bulucuPaketi, kosulSatirlari } from './grup-bulucu'
 import { TASLAK_BULUCU_VERISI } from './grup-bulucu-veri'
@@ -141,6 +142,27 @@ describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () =>
   it('hedef adres rota çözücüden gelir; çözülemezse adressiz (düğme bir şey yapmaz)', () => {
     expect(p.isler.find((i) => i.id === 'ev-havalandirma')?.yonlendir).toEqual({ adres: '/tr/uygulama-alanlari/konut-havalandirmasi' })
     expect(p.isler.find((i) => i.id === 'sessiz')?.yonlendir).toEqual({})
+  })
+
+  it('dört hızlı seçimin hedefi rota tablosunda var (iki dilde); beklenen adresler tohumdan elle yazıldı', () => {
+    const beklenen: Array<[string, string, string, string]> = [
+      ['kategori', 'centrifugal-fans', '/tr/urunler/radyal-fanlar', '/en/products/centrifugal-fans'],
+      ['uygulama', 'konut', '/tr/uygulama-alanlari/konut-havalandirmasi', '/en/applications/residential-ventilation'],
+      ['uygulama', 'ofis-ticari', '/tr/uygulama-alanlari/ofis-ve-ticari-bina-havalandirmasi', '/en/applications/office-and-commercial-building-ventilation'],
+      ['aile', 'vortice-lineo-quiet', '/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari', '/en/products/vortice-lineo-quiet-inline-duct-fans'],
+    ]
+    for (const [tur, kimlik, tr, en] of beklenen) {
+      expect(rotaAdresi(tur as 'kategori' | 'uygulama' | 'aile', kimlik, 'tr')).toBe(tr)
+      expect(rotaAdresi(tur as 'kategori' | 'uygulama' | 'aile', kimlik, 'en')).toBe(en)
+    }
+    // Veri tablosundaki hedefler de bunlardır.
+    const hedefler = TASLAK_BULUCU_VERISI.isler.flatMap((i) => (i.yonlendir === undefined ? [] : [[i.id, i.yonlendir.tur, i.yonlendir.kimlik]]))
+    expect(hedefler).toEqual([
+      ['mutfak-davlumbaz', 'kategori', 'centrifugal-fans'],
+      ['ev-havalandirma', 'uygulama', 'konut'],
+      ['ofis-havalandirma', 'uygulama', 'ofis-ticari'],
+      ['sessiz', 'aile', 'vortice-lineo-quiet'],
+    ])
   })
 
   it('süzülemeyen iş eşik sayımına girmez: tek gerçek iş varken bulucu yok', () => {
