@@ -1,0 +1,204 @@
+import { describe, expect, it } from 'vitest'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
+import { seriModelFotosu, seriModelSirala, seriOzeti, seriSayfasi, seriSuzgecleri, kategoriYolu, SERI_BELIRTILMEMIS, type SeriYukleyicileri } from './seri-sayfasi'
+
+/**
+ * Seri sayfası içeriği (TSR-150 SR): sahte olan yalnız DB satırları; adres çözümü (rota tablosu), ad biçimi ve sayım GERÇEKTİR. Beklenen
+ * değerler bilerek düz yazıdır (bağımsız kaynak: şartname ölçümleri, SR-24..27, SR-39..50).
+ */
+
+const ETIKET = { cap: 'Kanal çapı (mm)', koruma: 'Koruma sınıfı' }
+
+const AILE: KatalogAile = {
+  id: 'a-lq', marka_id: 'm-v', kategori_id: 'k-kanal', ust_aile_id: 'u-lineo', kod: 'vortice-lineo-quiet', seri_kodu: 'LINEO',
+  ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', ad_en: 'Vortice Lineo Quiet Inline Duct Fans', kisa_ad_tr: null, kisa_ad_en: null,
+  slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-inline-duct-fans',
+  aciklama_tr: 'Ses emici kaplaması dış gövdeye tam entegre edilmiş fan.', aciklama_en: 'Ultra-quiet mixed-flow fan.', kapak_gorsel_yol: 'https://medya.venthub.com.tr/urun/kapak.webp', sira: 1,
+}
+const ES: KatalogAile = { ...AILE, id: 'a-es', kod: 'vortice-lineo-es', ad_tr: 'Vortice Lineo ES', ad_en: 'Vortice Lineo ES', slug_tr: 'vortice-lineo-es-kanal-tipi-fanlar', slug_en: 'vortice-lineo-es-in-duct-fans', kapak_gorsel_yol: null }
+const LINEO: KatalogAile = { ...AILE, id: 'a-l', kod: 'vortice-lineo', ad_tr: 'Vortice Lineo', ad_en: 'Vortice Lineo', slug_tr: 'vortice-lineo-kanal-fanlari', slug_en: 'vortice-lineo-in-duct-fans', kapak_gorsel_yol: null }
+const SAYIMSIZ: KatalogAile = { ...AILE, id: 'a-yok', kod: 'yok', ad_tr: 'Sayımsız Seri', ad_en: 'Uncounted', slug_tr: 'sayimsiz-seri', slug_en: 'uncounted' }
+
+const MARKA: KatalogMarka = {
+  id: 'm-v', kod: 'vortice', slug: 'vortice', ad: 'Vortice', grup: null, merkez: null, mensei_tr: null, mensei_en: null, kurulus_yili: null,
+  yetkili_distributor: true, web_url: null, logo_yol: 'https://medya.venthub.com.tr/marka/vortice.svg', foto_yollari: [], sira: 1,
+}
+const UST: KatalogUstAile = { id: 'u-lineo', marka_id: 'm-v', kod: 'lineo', ad: 'Lineo', slug_tr: 'vortice-lineo-serisi', slug_en: 'vortice-lineo-range', sira: 1 }
+
+const AGAC: KategoriDugumu[] = [
+  {
+    id: 'k-ticari', ust_id: null, kademe: 1, kod: 'ticari', baslik: false, slug_tr: 'ticari-ve-endustriyel-fanlar', slug_en: 'commercial-and-industrial-fans', ad_tr: 'Ticari ve Endüstriyel Fanlar',
+    ad_en: 'Commercial and Industrial Fans', kisa_ad_tr: null, kisa_ad_en: null, ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [], sira: 1,
+    cocuklar: [
+      {
+        id: 'k-kanal', ust_id: 'k-ticari', kademe: 2, kod: 'duct-fans', baslik: false, slug_tr: 'kanal-tipi-fanlar', slug_en: 'duct-type-fans', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'In-Duct Fans',
+        kisa_ad_tr: null, kisa_ad_en: null, ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [], sira: 1, cocuklar: [],
+      },
+    ],
+  },
+]
+
+const TEKNIK_100 = { diameter_mm: 100, ip_rating: 'IPX4', max_delivery_m3h: 260, max_static_pressure_pa: 147.1, noise_level_db_a: 26.1 }
+function model(sku: string, ad: string, teknik: KatalogModelOzet['teknik'], slug = 'vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h', adEn: string | null = ad): KatalogModelOzet {
+  return {
+    id: `id-${sku}`, aile_id: 'a-lq', sku, model_kodu: sku.replace('VRT-', ''), ad_tr: ad, ad_en: adEn, kisa_aciklama_tr: null, kisa_aciklama_en: null,
+    slug_tr: slug, slug_en: 'vortice-lineo-100-quiet-inline-duct-fan-147pa-260m3h', teknik, teklif_modu: true,
+  }
+}
+const MODELLER: KatalogModelOzet[] = [
+  model('VRT-17194', 'LINEO 200 T QUIET', { max_delivery_m3h: 1160, max_static_pressure_pa: 284.4, noise_level_db_a: 48 }),
+  model('VRT-17160', 'Lineo 100 Quiet', TEKNIK_100),
+  model('VRT-17166', 'Lineo 315 Quiet', { diameter_mm: 315, ip_rating: 'IPX4', max_delivery_m3h: 2890, max_static_pressure_pa: 525.7, noise_level_db_a: 45.4 }),
+  model('VRT-17161', 'Lineo 125 Quiet', { diameter_mm: 125, ip_rating: 'IPX4', max_delivery_m3h: 320, max_static_pressure_pa: 137.3, noise_level_db_a: 25 }, 'vortice-lineo-125', null),
+]
+
+const SERILER: KatalogMarkaSerisi[] = [
+  { ...AILE, model_sayisi: 12 },
+  { ...ES, model_sayisi: 5 },
+  { ...LINEO, model_sayisi: 8 },
+]
+
+function yukleyiciler(over: Partial<SeriYukleyicileri> = {}): SeriYukleyicileri {
+  return {
+    aile: () => Promise.resolve(AILE),
+    aileModelleri: () => Promise.resolve(MODELLER),
+    kategoriAgaci: () => Promise.resolve(AGAC),
+    markalar: () => Promise.resolve([MARKA]),
+    seriler: () => Promise.resolve(SERILER),
+    ustAileSerileri: () => Promise.resolve([AILE, ES, LINEO, SAYIMSIZ]),
+    ustAile: () => Promise.resolve(UST),
+    fotografliModeller: () => Promise.resolve([]),
+    seriGorselYollari: () => Promise.resolve([{ model_id: 'id-VRT-17160', yol: 'https://medya.venthub.com.tr/urun/VRT-17160.webp' }]),
+    modelGorselleri: () => Promise.resolve([]),
+    ...over,
+  }
+}
+const ADRES = '/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari'
+
+describe('seriSayfasi', () => {
+  it('modeller debi artan sıralanır (eşitlikte SKU); ad biçimi uygulanır; başlık sayısı liste uzunluğudur', async () => {
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(v?.modeller.map((m) => m.sku)).toEqual(['VRT-17160', 'VRT-17161', 'VRT-17194', 'VRT-17166'])
+    expect(v?.modeller.map((m) => m.ad)).toEqual(['Lineo 100 Quiet', 'Lineo 125 Quiet', 'Lineo 200 T Quiet', 'Lineo 315 Quiet'])
+    expect(v?.modelSayisi).toBe(4)
+  })
+
+  it('kapak sayaçları model teknik alanlarından: en düşük ses, çap aralığı, en yüksek debi ve basınç (SR-24..27)', async () => {
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(v?.ozet).toEqual({ ses: '25,0', cap: 'Ø100–315', debi: '2.890', basinc: '526' })
+    const en = await seriSayfasi(AILE.slug_en ?? '', '/en/products/vortice-lineo-quiet-inline-duct-fans', 'en', yukleyiciler(), ETIKET)
+    // EN: 125 Quiet'in İngilizce adı yok, listeye girmez; sayaç kalan 3 modelden hesaplanır (başlık sayısı ile aynı küme).
+    expect(en?.ozet).toEqual({ ses: '26.1', cap: 'Ø100–315', debi: '2,890', basinc: '526' })
+  })
+
+  it('hiçbir modelde teknik değer yoksa sayaç null (uydurma 0 yok)', () => {
+    expect(seriOzeti([{ olcu: { debi: null, basinc: null, ses: null, cap: null } }], 'tr')).toEqual({ ses: null, cap: null, debi: null, basinc: null })
+    expect(seriOzeti([], 'tr')).toEqual({ ses: null, cap: null, debi: null, basinc: null })
+    expect(seriOzeti([{ olcu: { debi: 100, basinc: null, ses: null, cap: 125 } }], 'tr').cap).toBe('Ø125')
+  })
+
+  it('süzgeç: çap seçenekleri sıralı ve sayılı; çapı olmayan model "—" seçeneğine düşer; tek seçenekli grup çizilmez', async () => {
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    const cap = v?.suzgecler.find((g) => g.id === 'cap')
+    expect(cap?.baslik).toBe('Kanal çapı (mm)')
+    expect(cap?.secenekler.map((o) => [o.deger, o.n])).toEqual([[100, 1], [125, 1], [315, 1], [SERI_BELIRTILMEMIS, 1]])
+    // Koruma: tek değer (IPX4) var; tek seçenekli grup çizilmez.
+    expect(v?.suzgecler.find((g) => g.id === 'koruma')).toBeUndefined()
+    const ikili = seriSuzgecleri([{ suz: { koruma: 'IPX4' } }, { suz: { koruma: 'IPX5' } }, { suz: {} }], ETIKET)
+    expect(ikili.find((g) => g.id === 'koruma')?.secenekler.map((o) => [o.deger, o.n])).toEqual([['IPX4', 1], ['IPX5', 1], [SERI_BELIRTILMEMIS, 1]])
+    expect(seriSuzgecleri([{ suz: { cap: 100 } }, { suz: { cap: 100 } }], ETIKET)).toEqual([])
+  })
+
+  it('teklif listesi için iki dilin adı ve adresi taşınır; adı bu dilde boş model listeye girmez', async () => {
+    const tr = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    const ilk = tr?.modeller.find((m) => m.sku === 'VRT-17160')
+    expect(ilk?.adlar).toEqual({ tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet' })
+    expect(ilk?.adresler.tr).toBe('/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160')
+    expect(ilk?.href).toBe(ilk?.adresler.tr)
+    const en = await seriSayfasi(AILE.slug_en ?? '', '/en/products/vortice-lineo-quiet-inline-duct-fans', 'en', yukleyiciler(), ETIKET)
+    expect(en?.modeller.map((m) => m.sku)).not.toContain('VRT-17161')
+    expect(en?.modelSayisi).toBe(3)
+  })
+
+  it('kırıntı: kategori zinciri bağlantılı, üst aile adı okunduysa eklenir; okunmadıysa yok ve kardeş seriler çizilmez', async () => {
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(v?.kategoriler.map((k) => k.ad)).toEqual(['Ticari ve Endüstriyel Fanlar', 'Kanal Tipi Fanlar'])
+    expect(v?.kategoriler[1]?.href).toBe('/tr/urunler/kanal-tipi-fanlar')
+    expect(v?.ustAile).toEqual({ ad: 'Lineo', href: '/tr/urunler/vortice-lineo-serisi' })
+    expect(v?.ailedekiler.map((s) => s.slug)).toEqual(['vortice-lineo-kanal-fanlari', 'vortice-lineo-es-kanal-tipi-fanlar'])
+    const yok = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ustAile: () => Promise.resolve(null) }), ETIKET)
+    expect(yok?.ustAile).toBeNull()
+    expect(yok?.ailedekiler).toEqual([])
+  })
+
+  it('tür: kendisi hariç öteki seriler model sayısı çoktan aza; seri sayısı türdeki yayındaki seri sayısı', async () => {
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(v?.tur?.ad).toBe('Kanal Tipi Fanlar')
+    expect(v?.tur?.href).toBe('/tr/urunler/kanal-tipi-fanlar')
+    expect(v?.tur?.seriSayisi).toBe(3)
+    expect(v?.tur?.otekiler.map((s) => [s.slug, s.modelSayisi])).toEqual([['vortice-lineo-kanal-fanlari', 8], ['vortice-lineo-es-kanal-tipi-fanlar', 5]])
+  })
+
+  it('marka logosu ve kapak fotoğrafı; SKU adlı seri fotoğrafı modelin satır görseli olur, yoksa seri kapağı ("Seri görseli")', async () => {
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(v?.marka).toEqual({ ad: 'Vortice', logo: 'https://medya.venthub.com.tr/marka/vortice.svg' })
+    expect(v?.kapakFoto).toBe('https://medya.venthub.com.tr/urun/kapak.webp')
+    const a = v?.modeller.find((m) => m.sku === 'VRT-17160')
+    expect(a?.gorseller).toEqual(['https://medya.venthub.com.tr/urun/VRT-17160.webp'])
+    expect(a?.seriGorseli).toBeUndefined()
+    const b = v?.modeller.find((m) => m.sku === 'VRT-17166')
+    expect(b?.gorseller).toEqual(['https://medya.venthub.com.tr/urun/kapak.webp'])
+    expect(b?.seriGorseli).toBe(true)
+  })
+
+  it('seri yoksa ya da adı bu dilde boşsa null; marka satırı yoksa marka alanı yazılmaz; okuma hatası yutulmaz', async () => {
+    expect(await seriSayfasi('x', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve(null) }), ETIKET)).toBeNull()
+    expect(await seriSayfasi('x', ADRES, 'en', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, ad_en: '  ' }) }), ETIKET)).toBeNull()
+    const v = await seriSayfasi('x', ADRES, 'tr', yukleyiciler({ markalar: () => Promise.resolve([]) }), ETIKET)
+    expect(v?.marka).toBeUndefined()
+    await expect(seriSayfasi('x', ADRES, 'tr', yukleyiciler({ aileModelleri: () => Promise.reject(new Error('modeller koptu')) }), ETIKET)).rejects.toThrow('modeller koptu')
+  })
+
+  it('kategorisi ağaçta olmayan seri (kırık veri) çökmez: kırıntı ve tür yok, model listesi yine var', async () => {
+    const v = await seriSayfasi('x', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, kategori_id: 'k-yok' }) }), ETIKET)
+    expect(v?.kategoriler).toEqual([])
+    expect(v?.tur).toBeNull()
+    expect(v?.modelSayisi).toBe(4)
+  })
+
+  it('yükleyici çıktısı değiştirilmez (girdi değişmezliği)', async () => {
+    const once = JSON.stringify([AILE, MODELLER, AGAC, SERILER])
+    await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(JSON.stringify([AILE, MODELLER, AGAC, SERILER])).toBe(once)
+  })
+})
+
+describe('saf yardımcılar', () => {
+  it('seriModelSirala: debi artan, boş debi sonda, eşitlikte SKU', () => {
+    const girdi = [
+      { sku: 'B', debi: 100 },
+      { sku: 'Z', debi: null },
+      { sku: 'A', debi: 100 },
+      { sku: 'C', debi: 50 },
+    ]
+    expect(seriModelSirala(girdi).map((m) => m.sku)).toEqual(['C', 'A', 'B', 'Z'])
+    expect(girdi.map((m) => m.sku)).toEqual(['B', 'Z', 'A', 'C'])
+  })
+
+  it('kategoriYolu: kökten hedefe; hedef yoksa ya da kimlik boşsa boş', () => {
+    expect(kategoriYolu(AGAC, 'k-kanal').map((d) => d.id)).toEqual(['k-ticari', 'k-kanal'])
+    expect(kategoriYolu(AGAC, 'yok')).toEqual([])
+    expect(kategoriYolu(AGAC, null)).toEqual([])
+    expect(kategoriYolu(AGAC, undefined)).toEqual([])
+  })
+
+  it('seriModelFotosu: modelin kendi fotoğrafı > SKU adlı seri fotoğrafı > serinin başka fotoğrafı > kapak > boş', () => {
+    const kendi = { foto_turu: 'model', yol: 'https://m/kendi.webp' }
+    expect(seriModelFotosu('S-1', [kendi], ['https://m/s-1.webp'], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/kendi.webp'], seriGorseli: false })
+    expect(seriModelFotosu('S-1', [], ['https://m/baska.webp', 'https://m/S-1.webp?v=2'], null)).toEqual({ gorseller: ['https://m/S-1.webp?v=2'], seriGorseli: false })
+    expect(seriModelFotosu('S-1', [], ['https://m/baska.webp'], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/baska.webp'], seriGorseli: true })
+    expect(seriModelFotosu('S-1', [], [], 'https://m/kapak.webp')).toEqual({ gorseller: ['https://m/kapak.webp'], seriGorseli: true })
+    expect(seriModelFotosu('S-1', [], [], '  ')).toEqual({ gorseller: [], seriGorseli: false })
+  })
+})

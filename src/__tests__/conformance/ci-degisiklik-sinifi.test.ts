@@ -49,7 +49,7 @@ const SINIF_ADI = "Değişiklik sınıfı (siteye dokunmayan PR'da Build atlanı
  * kod kapıları (Lint, tip, Deno...) sınıfı KENDİLERİ okumaz, o kararın çıktısını (`steps.hizli.outputs.belge`) okur: Test ve öteki kapılar hâlâ HİÇBİR sınıfta doğrudan atlanmaz.
  */
 const CI_SINIF_OKUYAN = ['Next.js derleme önbelleği', 'Build (blocking)', 'Hızlı yol (yalnız .md/.txt/.csv belgesi; kod kapıları atlanır)']
-const E2E_HEP_KOSAN = ['Merge-ref çözümle (yalnız elle tetiklemede)', 'Checkout', 'Canlı DB kapıları atlanabilir mi (yalnız apps/site|docs)', SINIF_ADI]
+const E2E_HEP_KOSAN = ['Merge-ref çözümle (yalnız elle tetiklemede)', 'Checkout', 'Canlı DB kapıları gerekli mi (yalnız migration, edge fonksiyonu, kapı betikleri)', 'Bildirim — bu koşuda canlı okunmadı', SINIF_ADI]
 /** Çökme yedeği: `node` çıkış kodu sıfırdan farklıysa adım `tam` yazar (gövde girintisi atılmış hâliyle, adımın SON satırları). */
 const COKME_YEDEGI = /node "\$RUNNER_TEMP\/degisiklik-sinifi\.cjs" \|\| cikis=\$\?\nif \[ "\$cikis" -ne 0 \]; then\n[^\n]*\n  printf 'sinif=tam\\n[^\n]*>> "\$GITHUB_OUTPUT"\nfi$/
 
