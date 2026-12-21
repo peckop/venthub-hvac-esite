@@ -78,10 +78,11 @@ yazı boyutu ve ağırlığı, öğe sayıları. Ölçüm kuralları:
 
 **S12 — Tek yan yana ölçüm** (1366 ve 375), prototip ↔ yeni, **aynı sabit veriyle**, Chrome'da. Her satır için sonuç: **eşit**, **bilinçli fark** (S5'teki kaynağıyla) ya da **fark**.
 Bilinçli farklar dışında fark 0 değilse sayfa kartı kapanmaz. Ölçümü yazan, kodu yazan değil, TASARIM'dır (bağımsız göz); rapor kartta sahipli tablo olarak durur.
+Satır satır sonuç `XX-1 · eşit` biçiminde kalır; karta ayrıca **tek satır** olarak **`KABUL: fark 0`** ile başlayan kabul notu yazılır (bilinçli farklar S5 kaynağıyla hariç, satırın devamında sayılır). Vitrin sayfa kartı bu not ve `Şartname: <kart>` bağı olmadan Done olmaz.
 
 ## 5. Sıra ve sahiplik
 
-**S13 — Şartnamesi olmayan sayfaya kod işi verilmez.** OPS emir açarken kartta `Şartname: <kart>` satırı arar; yoksa önce şartname işi açılır.
+**S13 — Şartnamesi olmayan sayfaya kod işi verilmez.** OPS emir açarken kartta `Şartname: <kart>` satırı arar; yoksa önce şartname işi açılır. Kart bağı: kartın açıklamasında ya da notunda `Şartname: <kart>` satırıdır.
 
 **S14 — Bilinçli farklar tekrar sorulmaz.** Recep kararıyla (tarih ve kaynakla) şartnameye yazılmış fark, sonraki ölçümlerde "fark" sayılmaz ve yeniden Recep'e gitmez.
 
@@ -104,4 +105,4 @@ Kabul ölçümü (S12) aynı numaralarla yazılır: `XX-1 · eşit`, `XX-7 · fa
 - Bu cetvel panel (ERP) sayfalarını da kapsar; ama panelde prototip kaynağı Vitrin-ERP devir paketidir (OPS-683 emsali). Devir paketinde satır numaralı şartname varsa
   ayrıca çıkarılmaz; yoksa bu cetvelin biçimi kullanılır.
 - Ölçülemeyen satır (durum bağımlı, kaynak erişilemiyor) "ölçülemedi: neden" diye yazılır; boş bırakılmaz, tahminle doldurulmaz.
-- Otomatik kapı yoktur (kural bugün sürece bağlı): şartnamesiz sayfa için PR denetimi `Şartname:` satırına bakar; kapı yazımı ayrı iştir (ALTYAPI/ARAÇ).
+- Denetim: PR gövdesindeki `Şartname:` satırı CI kapısıyla denetlenir (PR 3140, `scripts/board/pr-sartname-kapisi.cjs`; yalnız `(vitrin)` ve `lib/katalog/sayfa` üretim kodu kapsanır, test ve belge muaftır); kart Done kapısı vitrin teslim kancasıyla (`KABUL: fark 0` notu + `Şartname:` bağı) denetlenir. Kapıların sahibi ARAÇ'tır.
