@@ -13,6 +13,9 @@ describe('sayfaBolumu: bölüm adı dile göre doğrulanır', () => {
     ['en', 'products', 'urunler'],
     ['tr', 'uygulama-alanlari', 'uygulama-alanlari'],
     ['en', 'applications', 'uygulama-alanlari'],
+    // URN-202: marka sayfası (`/tr/markalar/<marka>`, `/en/brands/<marka>`) bu rotanın üçüncü bölümüdür.
+    ['tr', 'markalar', 'markalar'],
+    ['en', 'brands', 'markalar'],
   ] as const)('%s + %s geçerli bölümdür (%s)', (dil, bolum, beklenen) => {
     expect(sayfaBolumu(dil, bolum)).toBe(beklenen)
   })
@@ -22,13 +25,13 @@ describe('sayfaBolumu: bölüm adı dile göre doğrulanır', () => {
     ['en', 'urunler', 'Türkçe bölüm adı İngilizce adreste'],
     ['tr', 'applications', 'İngilizce uygulama bölümü Türkçe adreste'],
     ['en', 'uygulama-alanlari', 'Türkçe uygulama bölümü İngilizce adreste'],
+    ['tr', 'brands', 'İngilizce marka bölümü Türkçe adreste'],
+    ['en', 'markalar', 'Türkçe marka bölümü İngilizce adreste'],
   ] as const)('%s + %s null döner: %s', (dil, bolum, neden) => {
     expect(sayfaBolumu(dil, bolum), neden).toBeNull()
   })
 
   it.each([
-    'markalar',
-    'brands',
     'bilgi-merkezi',
     'knowledge-hub',
     'panel',

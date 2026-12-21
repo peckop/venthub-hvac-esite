@@ -4,6 +4,7 @@ import { sozluk } from '@/i18n'
 import { DILLER, dilMi, type Dil } from '@/lib/dil'
 import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { kategoriKartlari, modelSayisiHaritasi, urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
+import { markalarKokuMu } from '@/lib/katalog/sayfa/marka'
 import { BASLIK_ANAHTARLARI, kartMetniDilden } from '@/lib/katalog/sayfa/metin'
 import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
@@ -12,12 +13,13 @@ import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
 import { destekGovdesi } from './_bilesen/destek'
 import { iletisimGovdesi } from './_bilesen/iletisim'
 import { KategoriIzgarasi, SayfaKabi } from './_bilesen/liste-bolumleri'
+import { markalarGovdesi } from './_bilesen/markalar-govdesi'
 import { siteHaritasiGovdesi } from './_bilesen/site-haritasi'
 
 /**
  * Ürünler kökü: `/tr/urunler`, `/en/products` (URN-189, OPS-754). Kök kategorileri ve alt kategorilerini kart olarak verir;
- * menünün "Ürünler" bağlantısı buraya gelir. Bu segment YALNIZ ürünler bölümünü karşılar: `markalar`, `uygulama-alanlari`,
- * `bilgi-merkezi` kökleri kendi işleridir (URN-202, D4) ve burada 404'tür. Cetvel: rendering-cache-standard.md §1 (statik +
+ * menünün "Ürünler" bağlantısı buraya gelir. Tek parçalı adresler: ürünler kökü, marka listesi (`/tr/markalar`, `/en/brands`, URN-202),
+ * Hakkımızda ve site haritası; `uygulama-alanlari` ve `bilgi-merkezi` kökleri kendi işleridir (D4) ve burada 404'tür. Cetvel: rendering-cache-standard.md §1 (statik +
  * ISR); tazeleme kategori ağacı yükleyicisinin `liste(kategori)` etiketi, `revalidate` 24 saatlik yedek ([slug] sayfasıyla aynı).
  * Statik: çerez, başlık ve `searchParams` okunmaz.
  */
@@ -50,6 +52,17 @@ function sabitUstVerisi(kimlik: string, lang: Dil, title: string): Metadata {
   return { title, alternates: { canonical: languages[lang], languages } }
 }
 
+/** Marka listesinin üst verisi (URN-202): başlık ve açıklama sözlükten, canonical ve hreflang rota tablosundan (karşılıklı). */
+function markalarUstVerisi(lang: Dil): Metadata {
+  const languages: Record<string, string> = {}
+  for (const dil of DILLER) {
+    const adres = rotaAdresi('kok', 'markalar', dil)
+    if (adres !== null) languages[dil] = adres
+  }
+  const s = sozluk(lang)
+  return { title: s['tx.markalarB'], description: s['tx.markalarA'], alternates: { canonical: languages[lang], languages } }
+}
+
 /** Bu rota ilk istekte üretilmez: listede olmayan bölüm adı statik 404 (URN-248; önbellek girdisi açılmasın). */
 export const dynamicParams = false
 
@@ -62,13 +75,14 @@ export async function generateStaticParams({ params }: { params: { lang: string 
   const sabit = [HARITA_BOLUMU, ILET_BOLUMU, DESTEK_BOLUMU].flatMap((bolum) => (bolum === undefined ? [] : [{ bolum }]))
   if (!(await katalogHazirMi(KATALOG_HAZIRLIGI))) return sabit
   const hak = HAK_BOLUMU === undefined ? [] : [{ bolum: HAK_BOLUMU }]
-  return [{ bolum: BOLUMLER.urunler[params.lang] }, ...sabit, ...hak]
+  return [{ bolum: BOLUMLER.urunler[params.lang] }, { bolum: BOLUMLER.markalar[params.lang] }, ...sabit, ...hak]
 }
 
 export async function generateMetadata({ params }: KokParametreleri): Promise<Metadata> {
   const { lang, bolum } = await params
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return sabitUstVerisi('site-haritasi', lang, sozluk(lang)['f.harita'])
   if (dilMi(lang) && bolum === HAK_BOLUMU) return sabitUstVerisi('hakkimizda', lang, sozluk(lang)['tx.hakB'])
+  if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarUstVerisi(lang)
   if (dilMi(lang) && bolum === ILET_BOLUMU) return sabitUstVerisi('iletisim', lang, sozluk(lang)['tx.e_iletisim'])
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return sabitUstVerisi('destek', lang, sozluk(lang)['ds.destek-baslik'])
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) return {}
@@ -85,6 +99,7 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   const { lang, bolum } = await params
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return siteHaritasiGovdesi(lang)
   if (dilMi(lang) && bolum === HAK_BOLUMU) return hakkimizdaGovdesi(lang)
+  if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarGovdesi(lang)
   if (dilMi(lang) && bolum === ILET_BOLUMU) return iletisimGovdesi(lang)
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return destekGovdesi(lang)
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) notFound()

@@ -24,6 +24,7 @@ import {
   mahalParcalari,
   markaGetir,
   markaListesi,
+  markaSerileri,
   modelAdresiylaGetir,
   modelGetir,
   modelGorselleri,
@@ -164,6 +165,23 @@ export const markaYukle = cache(async (slug: string) =>
     girdiler: [slug],
     etiketler: (kiraciId, dil) => [etiket.sayfa(kiraciId, dil, sayfaAdresi('marka', slug, slug, dil))],
     oku: () => markaGetir(vitrinOkumaIstemcisi(), slug),
+  }),
+)
+
+/**
+ * Markaya göre okunabilir seriler (URN-202, marka listesi ve marka sayfası): her seri `marka_id` ve yayındaki model sayısıyla gelir, modeli olmayan
+ * seri yoktur. Argümansız ve dil bağımsız: iki sayfa türü aynı girdiyi paylaşır, marka süzgeci çağıranda. Okunan tablolar `katalog_aile` ve
+ * `katalog_model` (gömülü): etiket `liste(aile)` ve `liste(urun)`; seri ya da model yayını ve kaldırılışı ikisinden birini çeker (marka sayfası ve
+ * listede "ürünü var mı" kararı bu okumadandır). Marka satırının kendisi `markaListesiYukle` / `markaYukle`'dedir.
+ */
+export const markaSerileriYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'marka-serileri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile'), etiket.liste(kiraciId, dil, 'urun')],
+    oku: () => markaSerileri(vitrinOkumaIstemcisi()),
   }),
 )
 

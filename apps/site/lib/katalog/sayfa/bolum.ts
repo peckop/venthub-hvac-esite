@@ -2,11 +2,11 @@ import type { Dil } from '@/lib/dil'
 import { BOLUMLER, type BolumKimligi } from '@/lib/rota'
 
 /**
- * `[lang]/(vitrin)/[bolum]/[slug]` rotasının (URN-189 D0) hizmet verdiği iki bölüm: ürünler ve uygulama alanları.
+ * `[lang]/(vitrin)/[bolum]/[slug]` rotasının hizmet verdiği üç bölüm: ürünler, uygulama alanları (URN-189 D0) ve markalar (URN-202).
  * Bölüm adları dile göre AYRIDIR ve tek kaynaktan gelir (`lib/rota/kural.ts` BOLUMLER, adres şeması K3); burada
- * elle yazılmaz. Diğer bölümler (`markalar`, `bilgi-merkezi`) kendi rotalarının işidir; bu rota onlar için 404 verir.
+ * elle yazılmaz. Marka LİSTESİ (`/tr/markalar`) tek parçalı kök adrestir ve `[bolum]/page.tsx`in işidir; bu rota yalnız marka SAYFASINI (`/tr/markalar/<marka>`) karşılar. `bilgi-merkezi` kendi rotasının işidir; bu rota onun için 404 verir.
  */
-export const SAYFA_BOLUMLERI = ['urunler', 'uygulama-alanlari'] as const satisfies readonly BolumKimligi[]
+export const SAYFA_BOLUMLERI = ['urunler', 'uygulama-alanlari', 'markalar'] as const satisfies readonly BolumKimligi[]
 
 export type SayfaBolumu = (typeof SAYFA_BOLUMLERI)[number]
 

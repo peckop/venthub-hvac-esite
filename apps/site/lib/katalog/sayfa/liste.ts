@@ -47,7 +47,7 @@ const bos = (): ListeIcerigi => ({ altKategoriler: [], seriler: [], modeller: []
 
 /**
  * Türe göre liste içeriği: kategori → alt kategoriler + kendine bağlı seriler; üst aile → serileri; seri → modelleri.
- * Model ve uygulama alanı sayfasının liste içeriği yoktur (model sayfası içeriği D3, uygulama alanı D4). Satır bulunamazsa
+ * Model, uygulama alanı ve marka sayfasının liste içeriği yoktur (marka sayfasının serileri `marka.ts`te kurulur) (model sayfası içeriği D3, uygulama alanı D4). Satır bulunamazsa
  * (çözümden sonra kalkmış) boş içerik.
  */
 export async function listeIcerigi(tur: SayfaTuru, slug: string, dil: Dil, y: ListeYukleyicileri): Promise<ListeIcerigi> {
@@ -74,6 +74,7 @@ export async function listeIcerigi(tur: SayfaTuru, slug: string, dil: Dil, y: Li
     }
     case 'urun':
     case 'uygulama':
+    case 'marka':
       return bos()
   }
 }

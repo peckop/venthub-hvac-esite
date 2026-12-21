@@ -182,6 +182,17 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // URN-202: marka listesi ve marka sayfasının serileri; okuma seri (katalog_aile) ve gömülü model (katalog_model) tablolarındandır.
+    ad: 'markaSerileriYukle',
+    cagir: () => yukleyici.markaSerileriYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile'), etiket.liste(K, d, 'urun')]),
+    olaylar: [
+      { tablo: 'katalog_aile', kayit: AILE },
+      { tablo: 'katalog_model', kayit: MODEL },
+    ],
+    diller: DILLER,
+  },
+  {
     ad: 'aileYukle',
     cagir: () => yukleyici.aileYukle('lineo-tr', 'tr'),
     etiketler: [etiket.sayfa(K, 'tr', '/tr/urunler/lineo-tr')],

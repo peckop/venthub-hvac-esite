@@ -4,11 +4,11 @@ import type { RotaTuru } from '@/lib/rota'
 /**
  * `[bolum]/[slug]` rotasının D0'da çizdiği rota türleri ve her birinin görünen etiketi (URN-189).
  *
- * Çizilmeyenler: `marka`, `rehber`, `sabit` ve `kok` (bunlar başka rotaların işidir ya da tek parçalı adreslerdir). Tür bu
+ * `marka` URN-202'den beri listededir (marka sayfası: adı `katalog_marka`dan okunur, `markaYukle`). Çizilmeyenler: `rehber`, `sabit` ve `kok` (bunlar başka rotaların işidir ya da tek parçalı adreslerdir). Tür bu
  * listede değilse rota 404 verir. `aileSayfa` (üst aile, çok serili ürün hattı) URN-190'dan beri listededir: adı
  * `katalog_ust_aile`den okunur (`ustAileYukle`).
  */
-export const SAYFA_TURLERI = ['kategori', 'aileSayfa', 'aile', 'urun', 'uygulama'] as const satisfies readonly RotaTuru[]
+export const SAYFA_TURLERI = ['kategori', 'aileSayfa', 'aile', 'urun', 'uygulama', 'marka'] as const satisfies readonly RotaTuru[]
 
 export type SayfaTuru = (typeof SAYFA_TURLERI)[number]
 
@@ -28,4 +28,6 @@ export const TUR_ETIKETI = {
   aile: 'ds.duzey-seri',
   urun: 'pu.model',
   uygulama: 'ds.uygulama-alani-ust',
+  // Marka sayfası kendi kapağını çizer (etiket önekli genel başlık kullanılmaz); anahtar bölüm adıdır, tür tablosunu tam tutar.
+  marka: 'tx.markalarB',
 } as const satisfies Record<SayfaTuru, SozlukAnahtari>
