@@ -113,6 +113,12 @@
       ],
       "sonaAlinan": "Mevcut OPS-104 \"S:0 ayrı sayılır\" ve HRT-46 içerik kuralları aynen kalır. K19 ve K20 (3D) 3D departmanına taşındı."
     },
+    "SATIS": {
+      "yollar": ["apps/site/lib/teklif/**", "apps/site/lib/odeme/**"],
+      "kurallar": [
+        "**Sayfa yapımı şartnameyle gider: tüm satırlar kodlanır, tek kabul ölçümü fark 0 çıkmadan kart kapanmaz.** Yeni sitede sayfa ya da ekran işi TASARIM'ın prototipten çıkardığı tam şartnameyle (satır satır döküm) başlar; şartname gelmeden sayfa bağlanmaz, yalnız bileşen tarafı hazırlanır. Şartnamedeki her satır koda girer, PR gövdesinde `Şartname: <kart> · satırlar` yazılır, kabul tek ölçümle yapılır ve fark 0 değilse kart kapanmaz. Olay: sayfaların prototipten eksik satırla yapılması (OPS-786, 21 Aralık; STS-42 ve STS-43 bu şartnamelere göre yürür)."
+      ]
+    },
     "MEVZUAT": {
       "yollar": ["docs/mevzuat/**", "docs/standards/mevzuat-kaydi-standard.md"],
       "kurallar": [

@@ -4,6 +4,11 @@
 
 > Düzenli görevler ve Amaç: departman açılınca yazılır (HRT-27, `TASLAK_ROLLERI`): pencere açılıyor (HRT-154); sahibi ilk açılışta Amaç, Ne zaman ve Nasıl alanlarını yazar.
 
+## Departmana özgü iş kuralları (OPS-168)
+1. **Sayfa yapımı şartnameyle gider: tüm satırlar kodlanır, tek kabul ölçümü fark 0 çıkmadan kart kapanmaz.** Yeni sitede sayfa ya da ekran işi TASARIM'ın prototipten çıkardığı tam şartnameyle (satır satır döküm) başlar; şartname gelmeden sayfa bağlanmaz, yalnız bileşen tarafı hazırlanır. Şartnamedeki her satır koda girer, PR gövdesinde `Şartname: <kart> · satırlar` yazılır, kabul tek ölçümle yapılır ve fark 0 değilse kart kapanmaz. Olay: sayfaların prototipten eksik satırla yapılması (OPS-786, 21 Aralık; STS-42 ve STS-43 bu şartnamelere göre yürür).
+
+## Genel kurallar
+
 - K1 Plan önce: Değişiklikten önce plan çıkar, onay al; plan kendisini hangi cetvelin yönettiğini söyler (dosya adı ya da açıkça "cetvel yok").
 - K2 Tip güvenliği: `any` yasak, strict TypeScript.
 - K3 RLS-first: Her tablo RLS politikasıyla korunur.
