@@ -22,7 +22,7 @@ export interface IletisimKonusu {
 /** Prototipteki sıra ve sözlük anahtarları (konular dizisi K); sıra numarası çizilen satırlara göre sayfada verilir. */
 export const ILETISIM_KONULARI: readonly IletisimKonusu[] = [
   { baslik: 't.teklif-almak-istiyorum', alt: 't.model-ya-da-proje-icin-teklif-formu', sag: 'js.Teklif formu', hedef: 'teklif-iste', hazir: false },
-  { baslik: 't.teknik-sorum-var', alt: 't.montaj-kurulum-ya-da-ariza', sag: 'js.Destek formu', hedef: 'destek', hazir: false },
+  { baslik: 't.teknik-sorum-var', alt: 't.montaj-kurulum-ya-da-ariza', sag: 'js.Destek formu', hedef: 'destek', hazir: true },
   { baslik: 'tx.e_belgeAriyorum', alt: 't.katalog-teknik-foy-debi-basinc-egrisi', sag: 'js.Belgeler', hedef: 'belgeler', hazir: false },
   { baslik: 't.talebim-ya-da-siparisim-hakkinda', alt: 't.hesabinizdaki-talepler-ve-belgeler', sag: 'tx.hesabim', hedef: 'hesap', hazir: true },
 ]

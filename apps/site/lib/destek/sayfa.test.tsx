@@ -37,6 +37,9 @@ describe('destek sayfası', () => {
     expect(screen.getByLabelText(/E-posta/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'KVKK aydınlatma metnini' }).getAttribute('href')).toBe('/tr/yasal/kvkk')
     expect(screen.queryByRole('button', { name: /Destek iste|Gönder/ })).toBeNull()
+    // Kaynaksız ve henüz doğru olmayan cümleler yazılmaz.
+    expect(screen.queryByText(/kendiliğinden eklenir/)).toBeNull()
+    expect(screen.queryByText(/Aynı gün dönüyoruz/)).toBeNull()
     expect(document.querySelector('button[type="submit"]')).toBeNull()
   })
 

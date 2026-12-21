@@ -14,6 +14,10 @@ import { MetinUst } from './metin-ust'
  * Destek (URN-241): `/tr/destek`, `/en/support`. Prototip `templates/destek/Destek.dc.html`. Sol: konu, soru ve iletişim alanları
  * (gönderim ucu bağlanana kadar gönderme düğmesi yok). Sağ: acil kanal (WhatsApp, yalnız numara varsa) ve "Önce bunlara bakın"
  * kısa yolları. SUNUCU bileşenidir; yalnız form istemcidir.
+ *
+ * Prototipten BİLİNÇLİ fark: sayfa açıklaması (`tx.e_destekNot`: model ve hat değerleri soruya kendiliğinden eklenir; o bağlam kutusu
+ * bu sürümde yok) ve acil kartın yanıt süresi cümlesi (`ds.destek-sure`: kaynaksız beyan) yazılmaz. İkisi de gerçek olunca sözlük
+ * metnine dönülür.
  */
 export function destekGovdesi(dil: Dil) {
   const s = sozluk(dil)
@@ -27,7 +31,6 @@ export function destekGovdesi(dil: Dil) {
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-26)', color: 'hsl(var(--text-strong))' }}>
         <MetinUst
           baslik={s['ds.destek-baslik']}
-          alt={s['tx.e_destekNot']}
           konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.destek'] }]}
           metin={{
             'tx.e_konumN': s['tx.e_konumN'],
@@ -69,7 +72,7 @@ export function destekGovdesi(dil: Dil) {
             {wa === undefined ? null : (
               <Card dolgu="var(--bosluk-20)" data-destek="acil">
                 <div className="flex flex-col gap-bosluk-12">
-                  <SectionHeading seviye={3} baslik={s['ds.destek-acil']} alt={s['ds.destek-sure']} />
+                  <SectionHeading seviye={3} baslik={s['ds.destek-acil']} />
                   <a
                     href={wa.href}
                     target="_blank"
