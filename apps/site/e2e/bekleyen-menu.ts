@@ -41,9 +41,6 @@ export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {
   // Uygulama Alanları liste sayfası
   '/tr/uygulama-alanlari': 'URN-233',
   '/en/applications': 'URN-233',
-  // İletişim
-  '/tr/iletisim': 'URN-240',
-  '/en/contact': 'URN-240',
   // Destek (SSS bu sayfanın #sss bölümüdür; parça adresten atılır)
   '/tr/destek': 'URN-241',
   '/en/support': 'URN-241',
