@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
 import UrunlerKoku, { generateMetadata, generateStaticParams, revalidate } from '@/app/[lang]/(vitrin)/[bolum]/page'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 
@@ -51,11 +52,15 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+/** İki dal da sunucu HTML'indedir (CSS ile ayrılır, URN-214): masaüstü dalı `hidden md:*`, telefon dalı `md:hidden`. */
+const masa = (): Element => document.querySelector('[data-vh-dal="masaustu"]') as Element
+const dallar = (dal: 'masaustu' | 'telefon'): Element[] => [...document.querySelectorAll(`[data-vh-dal="${dal}"]`)]
+
 describe('ürünler kökü: gövde', () => {
-  it('Türkçe: tek <h1> "Ürünler", kök kategoriler ve alt kategori bağlantıları tablodan', async () => {
+  it('Türkçe: masaüstü h1 "Ürünler", kök kategoriler ve alt kategori bağlantıları tablodan', async () => {
     render(await UrunlerKoku(ozellik('tr', 'urunler')))
     expect(document.querySelectorAll('main#icerik')).toHaveLength(1)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ürünler')
+    expect(masa().querySelector('h1')?.textContent).toBe('Ürünler')
     const hrefler = [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href'))
     expect(hrefler).toContain('/tr/urunler/konut-havalandirma-urunleri')
     expect(hrefler).toContain('/tr/urunler/banyo-fanlari')
@@ -76,13 +81,16 @@ describe('ürünler kökü: gövde', () => {
     for (const sinif of ['max-w-icerik', 'mx-auto', 'w-full']) expect(ic?.classList.contains(sinif), `iç kap ${sinif}`).toBe(true)
     expect([...(ic?.classList ?? [])].some((s) => s.startsWith('px-') || s.startsWith('md:px-')), 'iç kap yan dolgu taşımaz').toBe(false)
     expect(ic?.querySelector('h1')).not.toBeNull()
-    const resimler = [...document.querySelectorAll('main img')].map((i) => i.getAttribute('src'))
-    expect(resimler).toEqual([URL])
+    // Fotoğraf iki dalda da vardır (masaüstü kartı, telefon grup satırı); görseli olmayan kategori hiçbirinde çizilmez.
+    for (const dal of ['masaustu', 'telefon'] as const) {
+      const resimler = dallar(dal).flatMap((kap) => [...kap.querySelectorAll('img')].map((i) => i.getAttribute('src')))
+      expect(resimler, dal).toEqual([URL])
+    }
   })
 
   it('İngilizce: "Products"; adı İngilizcede boş kategori listeye girmez (ödünç yok)', async () => {
     render(await UrunlerKoku(ozellik('en', 'products')))
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Products')
+    expect(masa().querySelector('h1')?.textContent).toBe('Products')
     expect(document.body.textContent).toContain('Residential Ventilation Products')
     expect(document.body.textContent).not.toContain('Jet Fanlar')
   })
@@ -124,6 +132,143 @@ describe('ürünler kökü: gövde', () => {
   it('yükleyici hatası yutulmaz', async () => {
     sahte.kategoriAgaciYukle.mockRejectedValue(new Error('koptu'))
     await expect(UrunlerKoku(ozellik('tr', 'urunler'))).rejects.toThrow('koptu')
+  })
+})
+
+/** URN-214 yapı fixture'ı: iki tür (+ modeli olmayan bir tür) taşıyan grup, tek türlü grup. Beklenen sayılar elle toplanmıştır. */
+const YAPI_AGACI = [
+  {
+    id: 'k-konut', kod: 'konut', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products',
+    slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products',
+    cocuklar: [
+      { id: 'k-banyo', kod: 'banyo', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', slug_en: 'bathroom-fans', cocuklar: [] },
+      { id: 'k-baca', kod: 'baca', ad_tr: 'Şömine ve Baca Fanları', ad_en: 'Chimney Fans', slug_tr: 'somine-ve-baca-fanlari', slug_en: 'chimney-fans', cocuklar: [] },
+      { id: 'k-bos', kod: 'bos', ad_tr: 'Boş Tür', ad_en: 'Empty Type', slug_tr: 'bos-tur', slug_en: 'empty-type', cocuklar: [] },
+    ],
+  },
+  {
+    id: 'k-ticari', kod: 'ticari', ad_tr: 'Ticari ve Endüstriyel Fanlar', ad_en: 'Commercial and Industrial Fans',
+    slug_tr: 'ticari-ve-endustriyel-fanlar', slug_en: 'commercial-and-industrial-fans',
+    cocuklar: [{ id: 'k-kanal', kod: 'kanal', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'In-Duct Fans', slug_tr: 'kanal-tipi-fanlar', slug_en: 'in-duct-fans', cocuklar: [] }],
+  },
+]
+const YAPI_SAYILARI = [
+  { kategori_id: 'k-konut', model_sayisi: 4, kapak_gorsel_yol: null },
+  { kategori_id: 'k-banyo', model_sayisi: 200, kapak_gorsel_yol: null },
+  { kategori_id: 'k-baca', model_sayisi: 10, kapak_gorsel_yol: null },
+  { kategori_id: 'k-kanal', model_sayisi: 5, kapak_gorsel_yol: null },
+]
+
+describe('ürünler kökü: prototip yapısı (URN-214)', () => {
+  beforeEach(() => {
+    sahte.kategoriAgaciYukle.mockResolvedValue(YAPI_AGACI)
+    sahte.kategoriModelSayilariYukle.mockResolvedValue(YAPI_SAYILARI)
+  })
+
+  it('TR masaüstü: yan ağaç (kök çizilmez), h1 + "n ürün grubu · n model", "Ne arıyorsunuz?" ve tür listeli grup kartları', async () => {
+    // Prototip `ilk-dar`: kayıt yokken ağaç daralmış (44 px şerit) gelir; açık hâli için seçim kaydı "geniş" yazılır.
+    // jsdom penceresi 1024 px: ağaç 1180 altında hep şerit olduğundan masaüstü genişliği (1366) verilir.
+    localStorage.setItem('vh-agac-dar', '0')
+    const eskiGenislik = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1366 })
+    render(await UrunlerKoku(ozellik('tr', 'urunler')))
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: eskiGenislik })
+    localStorage.removeItem('vh-agac-dar')
+    const agac = document.querySelector('[data-vh-agac] aside')
+    expect(agac?.getAttribute('aria-label')).toBe('Kategoriler')
+    const ogeler = [...document.querySelectorAll('[data-vh-agac] [role="treeitem"]')].map((o) => o.textContent)
+    // Grup + tür düğümleri; modeli olmayan tür ve "Ürünler" kökü ağaçta yok.
+    expect(ogeler.some((m) => m?.includes('Konut Havalandırma Ürünleri'))).toBe(true)
+    expect(ogeler.some((m) => m?.includes('Ticari ve Endüstriyel Fanlar'))).toBe(true)
+    expect(ogeler.some((m) => m === 'Ürünler')).toBe(false)
+    expect(ogeler.some((m) => m?.includes('Boş Tür'))).toBe(false)
+    expect(agac?.querySelector('a[href="/tr/urunler/konut-havalandirma-urunleri"]')).not.toBeNull()
+    // Başlık bloğu.
+    expect(masa().querySelector('h1')?.textContent).toBe('Ürünler')
+    expect(masa().textContent).toContain('2 ürün grubu · 219 model')
+    // Kartlar: tür listesi kartta (ad, adres, sayı); "Ne arıyorsunuz?" bölüm başlığı.
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toContain('Ne arıyorsunuz?')
+    const kartlar = [...document.querySelectorAll('ul[data-vh-dal="masaustu"] > li')]
+    expect(kartlar).toHaveLength(2)
+    const konut = kartlar[0] as Element
+    expect(konut.querySelector('a[href="/tr/urunler/banyo-fanlari"]')?.textContent).toContain('Banyo Fanları')
+    expect(konut.textContent).toContain('214 model')
+    expect(konut.textContent).toContain('Şömine ve Baca Fanları')
+  })
+
+  it('kayıt yokken ağaç daralmış şerit gelir (prototip ilk-dar): açma düğmesi var, düğüm satırı yok', async () => {
+    render(await UrunlerKoku(ozellik('tr', 'urunler')))
+    expect(document.querySelector('[data-vh-agac] aside button[aria-expanded="false"]')).not.toBeNull()
+    expect(document.querySelectorAll('[data-vh-agac] [role="treeitem"]')).toHaveLength(0)
+  })
+
+  it('tek türlü grup: kart doğrudan o türün adresine gider, tür listesi çizilmez (prototip kısalması)', async () => {
+    render(await UrunlerKoku(ozellik('tr', 'urunler')))
+    const ticari = [...document.querySelectorAll('ul[data-vh-dal="masaustu"] > li')][1] as Element
+    const adresler = [...ticari.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    expect(adresler).toContain('/tr/urunler/kanal-tipi-fanlar')
+    expect(adresler).not.toContain('/tr/urunler/ticari-ve-endustriyel-fanlar')
+    expect(ticari.textContent).toContain('5 model')
+  })
+
+  it('telefon: kapak ("n ürün grubu · n model"); ağaç CSS ile gizli; grup satırı ExpandRow (kapalı), içinde LinkRow türler ve Tümü', async () => {
+    render(await UrunlerKoku(ozellik('tr', 'urunler')))
+    const [kapak, liste] = dallar('telefon') as [Element, Element]
+    expect(kapak.querySelector('h1')?.textContent).toContain('Ürünler')
+    expect(kapak.textContent).toContain('2 ürün grubu · 219 model')
+    expect(document.querySelector('[data-vh-agac]')?.className).toContain('hidden')
+    expect(kapak.className).toContain('md:hidden')
+    expect(masa().className).toContain('hidden md:block')
+    // Grup satırları h3 içinde, açılışta hepsi kapalı.
+    const dugmeler = [...liste.querySelectorAll('h3 button')]
+    expect(dugmeler.map((d) => d.getAttribute('aria-expanded'))).toEqual(['false', 'false'])
+    expect(liste.textContent).toContain('214 model · 2 tür')
+    const konut = liste.querySelectorAll('a')
+    const adresler = [...konut].map((a) => a.getAttribute('href'))
+    expect(adresler).toContain('/tr/urunler/banyo-fanlari')
+    expect(adresler).toContain('/tr/urunler/somine-ve-baca-fanlari')
+    expect(adresler).toContain('/tr/urunler/konut-havalandirma-urunleri')
+    expect(liste.textContent).toContain('Tümü →')
+    // Modeli olmayan tür telefon listesinde yok.
+    expect(liste.textContent).not.toContain('Boş Tür')
+    expect(liste.textContent).toContain('200 model')
+  })
+
+  it('EN eşi: sözlükten çözülen başlıklar, ham anahtar yok', async () => {
+    render(await UrunlerKoku(ozellik('en', 'products')))
+    expect(masa().querySelector('h1')?.textContent).toBe('Products')
+    expect(masa().textContent).toContain('2 product groups · 219 models')
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toContain('What are you looking for?')
+    expect(document.querySelector('[data-vh-agac] aside')?.getAttribute('aria-label')).toBe('Categories')
+    const [, liste] = dallar('telefon') as [Element, Element]
+    expect(liste.textContent).toContain('214 models · 2 types')
+    expect(liste.textContent).toContain('All →')
+    expect(liste.querySelector('a[href="/en/products/bathroom-fans"]')).not.toBeNull()
+    expect(document.body.textContent).not.toContain('⟦')
+  })
+
+  it('model sayısı yoksa ağaç çizilmez (boş ağaç kutusu yok); kartlar ve telefon listesi yine çizilir', async () => {
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([])
+    render(await UrunlerKoku(ozellik('tr', 'urunler')))
+    expect(document.querySelector('[data-vh-agac]')).toBeNull()
+    expect(document.querySelectorAll('ul[data-vh-dal="masaustu"] > li')).toHaveLength(2)
+    expect(masa().textContent).toContain('2 ürün grubu · 0 model')
+  })
+
+  it('kategori yoksa yalnız başlık bloğu: bölüm ve ağaç çizilmez, çöküş yok', async () => {
+    sahte.kategoriAgaciYukle.mockResolvedValue([])
+    render(await UrunlerKoku(ozellik('tr', 'urunler')))
+    expect(document.querySelector('[data-vh-agac]')).toBeNull()
+    expect(document.querySelector('section')).toBeNull()
+    expect(masa().querySelector('h1')?.textContent).toBe('Ürünler')
+  })
+
+  it('axe: TR ve EN gövdede ihlal yok', async () => {
+    const tr = render(await UrunlerKoku(ozellik('tr', 'urunler')))
+    expect((await axe(tr.container)).violations).toEqual([])
+    tr.unmount()
+    const en = render(await UrunlerKoku(ozellik('en', 'products')))
+    expect((await axe(en.container)).violations).toEqual([])
   })
 })
 

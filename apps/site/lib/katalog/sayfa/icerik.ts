@@ -122,6 +122,55 @@ export function kategoriKartlari(dugumler: readonly KategoriDugumu[], dil: Dil, 
   return kartlar
 }
 
+/** Ürünler kökünde bir ürün türü (grubun alt kategorisi): ad, adres, fotoğraf ve model toplamı. */
+export interface KokTuru {
+  slug: string
+  ad: string
+  href?: string
+  foto?: string
+  modelSayisi: number
+}
+
+/** Ürünler kökünde bir ürün grubu ve türleri (prototip `Urunler.dc.html`: yan ağaç, grup kartı, telefon grup satırı hep bu veriden). */
+export interface KokGrubu {
+  slug: string
+  ad: string
+  href?: string
+  foto?: string
+  modelSayisi: number
+  turler: KokTuru[]
+}
+
+/**
+ * Ürünler kökü verisi: kök kategoriler (grup) ve adı bu dilde dolu alt kategorileri (tür). Sıra ağaçtaki sıradır; adı boş düğüm
+ * girmez. Model sayıları `kategoriKartlari` ile AYNI tanımdan (`dalToplami`), kart ile ağaç aynı grup için farklı sayı yazmaz.
+ */
+export function kokGruplari(dugumler: readonly KategoriDugumu[], dil: Dil, sayilar: ReadonlyMap<string, number>): KokGrubu[] {
+  const gruplar: KokGrubu[] = []
+  for (const dugum of dugumler) {
+    const ad = dilAdi(dugum.ad_tr, dugum.ad_en, dil)
+    if (ad === null) continue
+    const turler: KokTuru[] = []
+    for (const cocuk of dugum.cocuklar) {
+      const turAd = dilAdi(cocuk.ad_tr, cocuk.ad_en, dil)
+      if (turAd === null) continue
+      const tur: KokTuru = { slug: slugKolonu(cocuk, dil) ?? cocuk.kod, ad: turAd, modelSayisi: dalToplami(cocuk, dil, sayilar) }
+      const href = urunlerAdresi(dil, slugKolonu(cocuk, dil), ['kategori'])
+      if (href !== undefined) tur.href = href
+      const foto = gorsel(cocuk.gorsel_yol)
+      if (foto !== undefined) tur.foto = foto
+      turler.push(tur)
+    }
+    const grup: KokGrubu = { slug: slugKolonu(dugum, dil) ?? dugum.kod, ad, modelSayisi: dalToplami(dugum, dil, sayilar), turler }
+    const href = urunlerAdresi(dil, slugKolonu(dugum, dil), ['kategori'])
+    if (href !== undefined) grup.href = href
+    const foto = gorsel(dugum.gorsel_yol)
+    if (foto !== undefined) grup.foto = foto
+    gruplar.push(grup)
+  }
+  return gruplar
+}
+
 /** Ağaçta kimliği verilen düğümün çocukları; düğüm yoksa boş liste. */
 export function altKategoriler(agac: readonly KategoriDugumu[], kategoriId: string): KategoriDugumu[] {
   for (const dugum of agac) {
