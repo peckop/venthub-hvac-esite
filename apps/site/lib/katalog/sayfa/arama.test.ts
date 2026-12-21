@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { ARAMA_SAYFA_BOYUTU, aramaSayfasi, aramaSorgusu, aramaYap, type AramaYukleyicileri } from './arama'
 
 /**
@@ -76,6 +76,7 @@ function yukleyiciler(o: Partial<AramaYukleyicileri> = {}) {
     kategoriAgaci: vi.fn(async () => AGAC),
     yayindakiSeriler: vi.fn(async () => [LINEO, PUNTO, ISIK, SADECE_TR, BOS_SERI]),
     aileModelleri: vi.fn(async (aileId: string) => MODELLER[aileId] ?? []),
+    markalar: vi.fn(async () => [] as KatalogMarka[]),
     ...o,
   } satisfies AramaYukleyicileri
 }
@@ -101,15 +102,25 @@ describe('aramaSorgusu / aramaSayfasi (girdi temizliği)', () => {
   })
 })
 
-describe('kısa sorgu', () => {
-  it.each(['', ' ', 'a', '  a  ', '!', '-'])('"%s" → kısa durumu, yükleyici çağrılmaz', async (q) => {
+describe('boş ve tek karakterli sorgu (AR-29, AR-30)', () => {
+  it.each(['', ' ', '!', '-', '? ?'])('"%s" → bos durumu (yalnız "Ne arıyorsunuz?"), yükleyici çağrılmaz', async (q) => {
     const y = yukleyiciler()
     const sonuc = await aramaYap({ q, sayfa: 1, dil: 'tr' }, y)
-    expect(sonuc.durum).toBe('kisa')
+    expect(sonuc.durum).toBe('bos')
     expect(sonuc.toplam).toBe(0)
     expect(sonuc.seriler).toEqual([])
     expect(sonuc.modeller).toEqual([])
     expect(y.kategoriAgaci).not.toHaveBeenCalled()
+    expect(y.yayindakiSeriler).not.toHaveBeenCalled()
+    expect(y.aileModelleri).not.toHaveBeenCalled()
+  })
+
+  it.each(['a', '  a  ', '7'])('"%s" → ayrı durum yok: sonuçsuz ekranı; katalog taranmaz', async (q) => {
+    const y = yukleyiciler()
+    const sonuc = await aramaYap({ q, sayfa: 1, dil: 'tr' }, y)
+    expect(sonuc.durum).toBe('sonucsuz')
+    expect(sonuc.q).toBe(q.trim())
+    expect(sonuc.toplam).toBe(0)
     expect(y.yayindakiSeriler).not.toHaveBeenCalled()
     expect(y.aileModelleri).not.toHaveBeenCalled()
   })

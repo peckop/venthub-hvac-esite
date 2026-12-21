@@ -3,7 +3,7 @@ import type { SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 
 /**
@@ -35,6 +35,21 @@ export interface AramaYukleyicileri {
   kategoriAgaci(): Promise<readonly KategoriDugumu[]>
   yayindakiSeriler(): Promise<readonly KatalogAile[]>
   aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
+  /** Marka süzgeci çipleri için (URN-203 AR-13); mevcut önbellekli marka listesi, yeni sorgu değil. Verilmezse marka çipi çıkmaz (öneri ucu bu okumayı yapmaz). */
+  markalar?(): Promise<readonly KatalogMarka[]>
+}
+
+/** Süzgeç çipi (AR-12, AR-13): `deger` adres parametresidir (tür = kategori kodu, marka = marka slug'ı), `sayi` çapraz sayımdır. */
+export interface AramaCipi {
+  deger: string
+  ad: string
+  sayi: number
+  secili: boolean
+}
+
+export interface AramaSuzgeci {
+  turler: AramaCipi[]
+  markalar: AramaCipi[]
 }
 
 export interface AramaDogrudan {
@@ -56,6 +71,11 @@ export interface AramaModeli {
   href?: string
   /** Modelin serisinin adı (satırın alt yazısı). */
   seriAd: string
+  /** Serinin kapak fotoğrafı: modelin kendi görseli bu okumada yok, satır "Seri görseli" olarak yazar (AR-20). */
+  foto?: string
+  /** Teklif listesine ekleme (AR-24): iki dilin adı ve adresi; dil değişince liste doğru adrese gider. */
+  adlar: { tr: string | null; en: string | null }
+  adresler: { tr: string | null; en: string | null }
 }
 
 export interface AramaSayfasi {
@@ -63,7 +83,8 @@ export interface AramaSayfasi {
   href: string
 }
 
-export type AramaDurumu = 'kisa' | 'sonuc' | 'sonucsuz'
+/** `bos`: sorgu yok (yalnız "Ne arıyorsunuz?", AR-29). Tek harfli sorgu ayrı durum DEĞİLDİR, sonuçsuz ekranıdır (AR-30). */
+export type AramaDurumu = 'bos' | 'sonuc' | 'sonucsuz'
 
 export interface AramaSonucu {
   durum: AramaDurumu
@@ -77,8 +98,12 @@ export interface AramaSonucu {
   sayfa: number
   sayfaSayisi: number
   sayfalar: AramaSayfasi[]
-  /** "n sonuç": doğrudan git (1) + seriler + modellerin TOPLAMI + sayfalar. */
+  /** "n sonuç": ekranda görünen seri kartı + model satırı + sayfa bağlantısı sayısı (doğrudan git kartı sayılmaz, AR-7); süzgeçle değişir. */
   toplam: number
+  /** Süzgeç çipleri (süzgeçsiz sonuçtan, çapraz sayımla) ve geçerli seçim. */
+  suzgec: AramaSuzgeci
+  tur: string | null
+  marka: string | null
   /** Sonuç ancak sözcük bırakılınca bulunduysa: özgün sorgu ve kullanılan sorgu. */
   gevsek: { q: string; q2: string } | null
   /** Sonuç yok ama yazım düzeltmesiyle bulunacaksa: önerilen ad ve düzeltilmiş sorgu. */
@@ -126,6 +151,8 @@ function enIyiPuan(metinler: readonly string[], sorgu: string, ham: string): num
 
 interface Kategori {
   id: string
+  /** Süzgeç adres değeri (`tur=`). */
+  kod: string
   ad: string
   href?: string
   foto?: string
@@ -147,6 +174,11 @@ interface Model {
   href?: string
   seriAd: string
   aileId: string
+  kategoriId: string
+  markaId: string | null
+  foto?: string
+  adlar: { tr: string | null; en: string | null }
+  adresler: { tr: string | null; en: string | null }
   metinler: readonly string[]
 }
 
@@ -154,6 +186,7 @@ interface Veri {
   kategoriler: Kategori[]
   seriler: Seri[]
   modeller: Model[]
+  markalar: readonly KatalogMarka[]
 }
 
 const gorselYolu = (yol: string | null): string | undefined => {
@@ -173,7 +206,7 @@ function kategorileriDuzlestir(agac: readonly KategoriDugumu[], dil: Dil, cikti:
       const kimlikler = new Set<string>()
       kategoriKimlikleri(dugum, kimlikler)
       const slug = dil === 'tr' ? dugum.slug_tr : dugum.slug_en
-      const kategori: Kategori = { id: dugum.id, ad, kimlikler }
+      const kategori: Kategori = { id: dugum.id, kod: dugum.kod, ad, kimlikler }
       const href = urunlerAdresi(dil, slug, ['kategori'])
       if (href !== undefined) kategori.href = href
       const foto = gorselYolu(dugum.gorsel_yol)
@@ -186,7 +219,7 @@ function kategorileriDuzlestir(agac: readonly KategoriDugumu[], dil: Dil, cikti:
 }
 
 async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
-  const [agac, aileler] = await Promise.all([y.kategoriAgaci(), y.yayindakiSeriler()])
+  const [agac, aileler, markalar] = await Promise.all([y.kategoriAgaci(), y.yayindakiSeriler(), y.markalar?.() ?? Promise.resolve<readonly KatalogMarka[]>([])])
   const modelSatirlari = await Promise.all(aileler.map((a) => y.aileModelleri(a.id)))
   const kategoriler: Kategori[] = []
   kategorileriDuzlestir(agac, dil, kategoriler)
@@ -205,8 +238,13 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
         ad: baglanti.ad,
         seriAd: kart.ad,
         aileId: aile.id,
+        kategoriId: aile.kategori_id,
+        markaId: aile.marka_id,
+        adlar: { tr: dilAdi(satir.ad_tr, satir.ad_en, 'tr'), en: dilAdi(satir.ad_tr, satir.ad_en, 'en') },
+        adresler: { tr: modelBaglantilari([satir], 'tr')[0]?.href ?? null, en: modelBaglantilari([satir], 'en')[0]?.href ?? null },
         metinler: [baglanti.ad, satir.sku, satir.model_kodu ?? ''],
       }
+      if (kart.foto !== undefined) model.foto = kart.foto
       if (baglanti.href !== undefined) model.href = baglanti.href
       seriModelleri.push(model)
     }
@@ -221,7 +259,7 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
       modelSayisi: seriModelleri.length,
     })
   })
-  return { kategoriler, seriler, modeller }
+  return { kategoriler, seriler, modeller, markalar }
 }
 
 /** Sıralama: puan, sonra kısa ad, sonra alfabe. */
@@ -238,6 +276,12 @@ const SAYFA_KAYITLARI: readonly { kimlik: string; anahtar: SozlukAnahtari; s: Re
     kimlik: 'teklif-iste',
     anahtar: 't.teklif-iste',
     s: { tr: ['teklif', 'teklif iste', 'fiyat', 'fiyat teklifi', 'proforma', 'kac para', 'ne kadar'], en: ['quote', 'request a quote', 'price', 'pricing', 'cost', 'rfq'] },
+  },
+  {
+    // AR-27: "?q=kanal" → "Hesapla →" (hesaplayıcılar kanal, debi ve basınç kaybı sorgularının doğal sonraki adımıdır).
+    kimlik: 'hesapla',
+    anahtar: 't.hesapla',
+    s: { tr: ['hesapla', 'hesaplama', 'hesaplayici', 'debi', 'basinc kaybi', 'kanal', 'kanal hesabi'], en: ['calculate', 'calculator', 'calculation', 'sizing', 'airflow', 'pressure drop', 'duct'] },
   },
   {
     kimlik: 'iletisim',
@@ -376,19 +420,96 @@ function duzelt(sozler: readonly string[], dagarcik: readonly string[]): string 
   return degisti ? yeni.join(' ') : null
 }
 
-function sonucKur(bulgu: Bulgu, q: string, sayfaIstegi: number): AramaSonucu {
+/** Adres parametresi (`tur`, `marka`): ilk değer, küçük harf, yalnız `a-z 0-9 - _ .` ve en çok 64 karakter; bozuk ya da boş değer `null`. */
+export function aramaSuzgecDegeri(ham: string | readonly string[] | undefined): string | null {
+  const ilk = Array.isArray(ham) ? ham[0] : ham
+  if (typeof ilk !== 'string') return null
+  const temiz = ilk.trim().toLowerCase()
+  return /^[a-z0-9._-]{1,64}$/u.test(temiz) ? temiz : null
+}
+
+interface SuzgecGirdisi {
+  veri: Veri
+  tur: string | null
+  marka: string | null
+}
+
+interface SuzgecSonucu {
+  suzgec: AramaSuzgeci
+  tur: string | null
+  marka: string | null
+  bulgu: Bulgu
+}
+
+/**
+ * Süzgeç (AR-10..13). Çipler SÜZGEÇSİZ bulgudan çıkar (seçim çipi yok etmez), sayılar çaprazdır: tür çipinin sayısı seçili markaya,
+ * marka çipinin sayısı seçili türe göre (prototip: Plug seçilince Vortice 0). Sayılan şey ekranda görünen şeydir: seri kartı + model
+ * satırı. Tanınmayan seçim (sonuçta olmayan tür ya da marka) yok sayılır. Çip sırası: sayı azalan, sonra ad.
+ */
+function suzgecUygula(bulgu: Bulgu, g: SuzgecGirdisi): SuzgecSonucu {
+  const kategoriler = new Map(g.veri.kategoriler.map((k) => [k.id, k]))
+  const markalar = new Map(g.veri.markalar.map((m) => [m.id, m]))
+  const turDe = (kategoriId: string): string | null => kategoriler.get(kategoriId)?.kod.toLowerCase() ?? null
+  const markaDe = (markaId: string | null): string | null => (markaId === null ? null : (markalar.get(markaId)?.slug.toLowerCase() ?? null))
+  const seriOgeleri = bulgu.seriler.map((s) => ({ tur: turDe(s.aile.kategori_id), marka: markaDe(s.aile.marka_id) }))
+  const modelOgeleri = bulgu.modeller.map((m) => ({ tur: turDe(m.kategoriId), marka: markaDe(m.markaId) }))
+  const ogeler = [...seriOgeleri, ...modelOgeleri]
+
+  const turler = new Set<string>()
+  const markaKumesi = new Set<string>()
+  for (const o of ogeler) {
+    if (o.tur !== null) turler.add(o.tur)
+    if (o.marka !== null) markaKumesi.add(o.marka)
+  }
+  const tur = g.tur !== null && turler.has(g.tur) ? g.tur : null
+  const marka = g.marka !== null && markaKumesi.has(g.marka) ? g.marka : null
+
+  const turSayi = new Map<string, number>([...turler].map((k) => [k, 0]))
+  const markaSayi = new Map<string, number>([...markaKumesi].map((k) => [k, 0]))
+  for (const o of ogeler) {
+    if (o.tur !== null && (marka === null || o.marka === marka)) turSayi.set(o.tur, (turSayi.get(o.tur) ?? 0) + 1)
+    if (o.marka !== null && (tur === null || o.tur === tur)) markaSayi.set(o.marka, (markaSayi.get(o.marka) ?? 0) + 1)
+  }
+  const turAd = new Map(g.veri.kategoriler.map((k) => [k.kod.toLowerCase(), k.ad]))
+  const markaAd = new Map(g.veri.markalar.map((m) => [m.slug.toLowerCase(), m.ad]))
+  const cipler = (sayilar: Map<string, number>, adlar: Map<string, string>, secili: string | null): AramaCipi[] =>
+    [...sayilar]
+      .map(([deger, sayi]) => ({ deger, ad: adlar.get(deger) ?? deger, sayi, secili: deger === secili }))
+      .sort((a, b) => b.sayi - a.sayi || a.ad.localeCompare(b.ad, 'tr'))
+
+  const gecer = (o: { tur: string | null; marka: string | null }): boolean => (tur === null || o.tur === tur) && (marka === null || o.marka === marka)
+  return {
+    suzgec: { turler: cipler(turSayi, turAd, tur), markalar: cipler(markaSayi, markaAd, marka) },
+    tur,
+    marka,
+    bulgu: {
+      ...bulgu,
+      seriler: bulgu.seriler.filter((_, i) => gecer(seriOgeleri[i] ?? { tur: null, marka: null })),
+      modeller: bulgu.modeller.filter((_, i) => gecer(modelOgeleri[i] ?? { tur: null, marka: null })),
+    },
+  }
+}
+
+const BOS_SUZGEC: AramaSuzgeci = { turler: [], markalar: [] }
+
+function sonucKur(bulguHam: Bulgu, q: string, sayfaIstegi: number, g?: SuzgecGirdisi): AramaSonucu {
+  const suz = g === undefined ? null : suzgecUygula(bulguHam, g)
+  const bulgu = suz === null ? bulguHam : suz.bulgu
   const kartlar: AramaSerisi[] = bulgu.seriler.map((s) => ({ ...s.kart, modelSayisi: s.modelSayisi }))
   const modelToplam = bulgu.modeller.length
   const sayfaSayisi = Math.max(1, Math.ceil(modelToplam / ARAMA_SAYFA_BOYUTU))
   const sayfa = Math.min(sayfaSayisi, Math.max(1, Math.trunc(sayfaIstegi) || 1))
   const modeller: AramaModeli[] = bulgu.modeller.slice((sayfa - 1) * ARAMA_SAYFA_BOYUTU, sayfa * ARAMA_SAYFA_BOYUTU).map((m) => {
-    const satir: AramaModeli = { sku: m.sku, ad: m.ad, seriAd: m.seriAd }
+    const satir: AramaModeli = { sku: m.sku, ad: m.ad, seriAd: m.seriAd, adlar: m.adlar, adresler: m.adresler }
     if (m.href !== undefined) satir.href = m.href
+    if (m.foto !== undefined) satir.foto = m.foto
     return satir
   })
-  const toplam = (bulgu.dogrudan === null ? 0 : 1) + kartlar.length + modelToplam + bulgu.sayfalar.length
+  // AR-7: sayaç ekranda görüneni sayar; doğrudan git kartı bir sonuç satırı değildir (prototipte plug sorgusu: sayaç 26, görünen 25).
+  const toplam = kartlar.length + modelToplam + bulgu.sayfalar.length
   return {
-    durum: toplam === 0 ? 'sonucsuz' : 'sonuc',
+    // Süzgeç sonucu boşaltsa bile (adresten gelen kombinasyon) sorgunun kendisi sonuç verdi: sonuçsuz ekranı değil, 0 sonuçlu liste.
+    durum: bulguBosMu(bulguHam) ? 'sonucsuz' : 'sonuc',
     q,
     dogrudan: bulgu.dogrudan,
     seriler: kartlar,
@@ -398,26 +519,33 @@ function sonucKur(bulgu: Bulgu, q: string, sayfaIstegi: number): AramaSonucu {
     sayfaSayisi,
     sayfalar: bulgu.sayfalar,
     toplam,
+    suzgec: suz === null ? BOS_SUZGEC : suz.suzgec,
+    tur: suz === null ? null : suz.tur,
+    marka: suz === null ? null : suz.marka,
     gevsek: null,
     bunuMu: null,
   }
 }
 
 /**
- * Arama. `q` ham girdi olabilir (temizlenir); 2 karakterden kısa (sade biçimde) ise `kisa` durumu ve HİÇ okuma yapılmaz.
- * `sayfa` model grubunun sayfasıdır (aralık dışı değer en yakın geçerli sayfaya iner).
+ * Arama. `q` ham girdi olabilir (temizlenir); harf/rakam yoksa `bos`, 2 karakterden kısa ise sonuçsuz durumu ve HİÇ okuma yapılmaz.
+ * `sayfa` model grubunun sayfasıdır (aralık dışı değer en yakın geçerli sayfaya iner). `tur` ve `marka` süzgeç değerleridir
+ * (`aramaSuzgecDegeri` ile temizlenmiş); sonuçta olmayan değer yok sayılır.
  */
-export async function aramaYap(girdi: { q: string; sayfa: number; dil: Dil }, y: AramaYukleyicileri): Promise<AramaSonucu> {
+export async function aramaYap(girdi: { q: string; sayfa: number; dil: Dil; tur?: string | null; marka?: string | null }, y: AramaYukleyicileri): Promise<AramaSonucu> {
   const { dil } = girdi
   const q = aramaSorgusu(girdi.q)
   const sorgu = sade(q)
-  if (sorgu.replace(/ /gu, '').length < ARAMA_EN_AZ) {
-    return { ...sonucKur({ dogrudan: null, seriler: [], modeller: [], sayfalar: [] }, q, 1), durum: 'kisa' }
-  }
+  const bosBulgu: Bulgu = { dogrudan: null, seriler: [], modeller: [], sayfalar: [] }
+  // AR-29: harf ya da rakam yoksa sorgu yoktur (yalnız "Ne arıyorsunuz?"). AR-30: tek karakter ayrı durum değil, sonuçsuz ekranıdır;
+  // katalog taranmaz (tek harf her adı eşler, prototipte de sonuç boştur).
+  if (sorgu === '') return { ...sonucKur(bosBulgu, q, 1), durum: 'bos' }
+  if (sorgu.replace(/ /gu, '').length < ARAMA_EN_AZ) return sonucKur(bosBulgu, q, 1)
 
   const veri = await veriOku(dil, y)
+  const suz: SuzgecGirdisi = { veri, tur: girdi.tur ?? null, marka: girdi.marka ?? null }
   const ilk = bul(veri, sorgu, q, dil)
-  if (!bulguBosMu(ilk)) return sonucKur(ilk, q, girdi.sayfa)
+  if (!bulguBosMu(ilk)) return sonucKur(ilk, q, girdi.sayfa, suz)
   const bos = sonucKur(ilk, q, 1)
 
   const sozler = sorgu.split(' ')
@@ -445,7 +573,7 @@ export async function aramaYap(girdi: { q: string; sayfa: number; dil: Dil }, y:
       if (denendi.has(q2)) continue
       denendi.add(q2)
       const b3 = bul(veri, q2, q2, dil)
-      if (!bulguBosMu(b3)) return { ...sonucKur(b3, q, girdi.sayfa), gevsek: { q, q2 } }
+      if (!bulguBosMu(b3)) return { ...sonucKur(b3, q, girdi.sayfa, suz), gevsek: { q, q2 } }
     }
   }
   return bos
