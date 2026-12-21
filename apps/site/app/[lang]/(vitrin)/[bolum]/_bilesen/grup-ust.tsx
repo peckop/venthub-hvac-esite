@@ -31,8 +31,8 @@ export function GrupUst({ dil, ad, altSatir, tanim, kapakFoto, konum, geri, meti
   const mobil = React.useContext(OlcuBaglam)
   const dilKodu = dil === 'tr' ? 'TR' : 'EN'
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
-      <SectionRail mobil={mobil} metin={metin} konum={konum} geri={geri} sayfaAdi={ad} bolumler={[]} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', marginTop: 'calc(-1 * var(--kapak-ust))' /* 12-21 kabul: kabuk zaten --kapak-ust üst boşluk veriyor; şerit kabuktaki gibi en üstte, boşluk şeridin altında (kırıntı +17, H1 +13) */ }}>
+      <SectionRail mobil={mobil} metin={metin} konum={konum} geri={geri} sayfaAdi={ad} bolumler={[]} style={{ marginBottom: 'calc(var(--kapak-ust) - var(--bosluk-14))' }} />
       {mobil ? (
         <PageCover seviye="urun-grubu" baslik={ad} altSatir={altSatir} {...(kapakFoto === undefined ? {} : { foto: { src: kapakFoto, alt: ad } })} fotoBoy="kapak" fotoTaraf="sag" mobil metin={metin} dil={dilKodu}>
           {tanim === null ? null : <p style={{ ...TANIM_STILI, fontSize: 'var(--size-body-small)', lineHeight: 1.55 }}>{tanim}</p>}
