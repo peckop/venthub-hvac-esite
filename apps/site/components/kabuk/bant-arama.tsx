@@ -1,9 +1,11 @@
 'use client'
 
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { usePathname } from 'next/navigation'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { ScanSheet } from '../ds/navigation/ScanSheet'
 import { SearchBox, type SearchBoxGrup } from '../ds/navigation/SearchBox'
+import { useAramaOneri } from './arama-oneri'
 
 interface Tanima {
   lang: string
@@ -53,6 +55,16 @@ export interface BantAramaProps {
 export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false, gruplar = [], oneriler, git = (a) => window.location.assign(a) }: BantAramaProps) {
   const [sorgu, setSorgu] = useState('')
   const [acik, setAcik] = useState(false)
+  // Öneriler (URN-268): verilmediyse uçtan okunur (gecikmeli, iptal edilebilir, hata sessiz).
+  const okunan = useAramaOneri(sorgu, dil, metin, oneriler === undefined)
+  const gorunenOneriler = oneriler ?? okunan.gruplar ?? undefined
+  // Arama sayfasında kutu sorgu parametresiyle başlar (prototip). Adres çubuğundan okunur; başka sayfada boş kalır.
+  const sayfaYolu = usePathname()
+  useEffect(() => {
+    if (sayfaYolu !== adres) return
+    const q = new URLSearchParams(window.location.search).get('q')
+    if (q) setSorgu(q)
+  }, [sayfaYolu, adres])
   /**
    * Tara penceresinin çizileceği yer (null: kapalı). Kabuk kökü: başlık sarmalı kaydırınca `transform` alır ve içindeki
    * `position: fixed` pencerenin kapsayan kutusu olur (pencere ekran dışına kayar); kök ölçü jetonlarını korur (`data-olcu`).
@@ -94,10 +106,11 @@ export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false,
           deger={sorgu}
           onDeger={setSorgu}
           genisKutu={genisKutu}
-          veriYok={!oneriler}
-          gruplar={oneriler}
+          veriYok={!gorunenOneriler}
+          gruplar={gorunenOneriler}
+          {...(oneriler === undefined && okunan.dogrudan ? { dogrudan: okunan.dogrudan } : {})}
           ornekler={['ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3'].map((k) => metin[k] ?? '')}
-          acik={mobil || oneriler ? acik : acik && !sorgu.trim()}
+          acik={mobil || gorunenOneriler ? acik : acik && !sorgu.trim()}
           onAcik={setAcik}
           bos={{
             gruplar: gruplar.map((g) => ({

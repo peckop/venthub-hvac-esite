@@ -1,7 +1,8 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { altYigin } from './alt-yigin'
 import { KiyasPayi, KiyasTepsisi } from '../ds/shell/KiyasTepsisi'
 import { ListeTepsisi } from '../ds/shell/ListeTepsisi'
 import { BaslikGizliBaglam } from './baslik-gizleme'
@@ -37,6 +38,15 @@ export function BantTepsileri({ bant }: { bant: BantAyari }) {
     if (kiyas?.panelAdres) window.location.assign(kiyas.panelAdres(skular))
     else kiyas?.onKiyasla?.(skular)
   }
+  // Kabuğun alt yığını kökte CSS değişkeni olur (sayfaların sabit alt öğeleri bunun üstünde durur; bkz. alt-yigin.ts).
+  const yigin = altYigin({ mobil, gizli, satinAlVar: satinAl.var, satinAlYukseklik: satinAl.yukseklik, kiyasAdet: ogeler.length })
+  useEffect(() => {
+    const kok = document.documentElement
+    kok.style.setProperty('--alt-yigin', `${yigin}px`)
+    return () => {
+      kok.style.removeProperty('--alt-yigin')
+    }
+  }, [yigin])
   const listeTepsisi =
     !mobil && !listeAcik && !listeKapali && !!liste?.urunler.length && sayfaYolu === bantAdresi(bant, 'anasayfa')
 
