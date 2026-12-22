@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PAKETLER, alanKarari, bosMu, geriAlKarari, gorselKarari, manifestIhlalleri, planKur, siraliHataMi, yasakMi } from '../yayin-paketi-kurallar.mjs'
+import { PAKETLER, alanKarari, bosMu, geriAlKarari, gorselKarari, manifestIhlalleri, oranIhlalleri, planKur, siraliHataMi, yasakMi } from '../yayin-paketi-kurallar.mjs'
 import { adimlarKur, argumanlar, geriAlAdimlari, main, medyaAdresleri, medyadaOlmayanlar, raporDenetle, yazimOnayi, yedekIhlalleri, yedekKur } from '../yayin-paketi-yaz.mjs'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, writeFileSync } from 'node:fs'
@@ -139,8 +139,30 @@ describe('Sanikit içeriği', () => {
   const m = oku('sanikit')
   it('performans değeri yok: teknik alana dokunulmaz; ölçüler s.103/s.105 ile aynı; görsel yükleme yok (medyada var)', () => {
     expect(JSON.stringify(m)).not.toContain('"teknik"')
-    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-25095']).toEqual({ A: 318, B: 299, C: 399, D: 215, E: 125, F: 160, G: 85 })
-    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-25096']).toEqual({ A: 578, B: 722, C: 366, D: 148, E: 125 })
+    // 250: ØF ve G üretici ürün sayfasından (katalog s.103 tablosu 160 / 85 yazıyor, çizimle çelişir); 400: C ve D çizimle çeliştiği için yok
+    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-25095']).toEqual({ A: 318, B: 299, C: 399, D: 215, E: 125, F: 85, G: 478 })
+    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-25096']).toEqual({ A: 578, B: 722, E: 125 })
+  })
+  it('KTL-208 oran kuralı: tablo değeri çizimle çelişirse yakalanır (katalogdaki 160/85 ve 400 C/D), istisna gerekçeyle kabul edilir, CA WE D çizimi tutarlı', () => {
+    const oc = JSON.parse(JSON.stringify(m.aile.yeni.olcu_cizimi))
+    expect(oranIhlalleri(oc)).toEqual([])
+    const kat = JSON.parse(JSON.stringify(oc))
+    kat.olcu['VRT-25095'].F = 160
+    kat.olcu['VRT-25095'].G = 85
+    expect(oranIhlalleri(kat).join(' | ')).toContain('VRT-25095 G: tablo 85 çizimle çelişiyor')
+    const cd = JSON.parse(JSON.stringify(oc))
+    cd.olcu['VRT-25096'].C = 366
+    cd.olcu['VRT-25096'].D = 148
+    const h = oranIhlalleri(cd).join(' | ')
+    expect(h).toContain('VRT-25096 C: tablo 366')
+    expect(h).toContain('VRT-25096 D: tablo 148')
+    const e = JSON.parse(JSON.stringify(oc))
+    delete e.cizim[1].oranIstisna
+    expect(oranIhlalleri(e).join(' | ')).toContain('VRT-25096 E: tablo 125')
+    // CA WE D s.76 (manifestte olcumPx yok; çizimde ölçülen çizgi uzunlukları burada, küçük boy VRT-16091 referans)
+    const ca = { olcu: { 'VRT-16091': { A: 262, B: 345, C: 127, D: 113, E: 97, G: 142, H: 93 } }, cizim: [{ kaynakSayfa: 76, referansModel: 'VRT-16091', olcumPx: { A: 346, B: 454, C: 170, D: 152, E: 128, G: 188, H: 123 } }] }
+    expect(oranIhlalleri(ca)).toEqual([])
+    expect(oranIhlalleri({ olcu: ca.olcu, cizim: [{ ...ca.cizim[0], olcumPx: { A: 346 } }] }).join(' | ')).toContain('en az 3 ölçülebilir harf')
   })
   it('KTL-208: iki model de kendi çizimine bağlı (250 → s.103, 400 → s.105); her harfin konumu ya da "çizimde yok" kaydı var; yükleme listesi yalnız 250 çizimi', () => {
     const c = m.aile.yeni.olcu_cizimi.cizim as Array<{ kaynakSayfa: number; modeller: string[]; gorsel: string; konum: Record<string, unknown> }>

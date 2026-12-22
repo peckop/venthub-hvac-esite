@@ -83,6 +83,7 @@ export function manifestIhlalleri(m, adi) {
         if (!gecerli) h.push(`olcu_cizimi.cizim (s.${c.kaynakSayfa}) konum[${harf}] geçersiz: ${JSON.stringify(k)}`)
       }
     }
+    h.push(...oranIhlalleri(oc))
     for (const s of skular) {
       const satir = oc.olcu?.[s]
       if (!satir) { h.push(`olcu_cizimi.olcu[${s}] yok`); continue }
@@ -98,6 +99,42 @@ export function manifestIhlalleri(m, adi) {
       // iki geçerli kaynak: üretici sitesindeki dosya (adres) ya da resmî katalog PDF'inin bir sayfası (belge + sayfa + kırpma; kaynak dizininde olan baskı)
       const pdf = !k.adres && typeof k.belge === 'string' && Number.isInteger(k.sayfa) && k.sayfa > 0 && Array.isArray(k.kirpma?.x) && Array.isArray(k.kirpma?.y)
       if (!pdf && !String(k.adres).startsWith('https://www.vortice.com/')) h.push(`yükleme kaynağı üretici sitesinde ya da katalog sayfası kırpması değil: ${k.adres ?? k.belge}`)
+    }
+  }
+  return h
+}
+
+const ORAN_TOLERANSI = 0.15
+const ORAN_EN_AZ_PX = 50
+
+/**
+ * Ölçü çizimi oran kontrolü (KTL-208, OPS kuralı): çizimde bir ölçünün çizgi uzunluğu (piksel, `olcumPx`) ile tablodaki değeri
+ * (`referansModel` satırı) aynı ölçekte olmalı; ölçek, harflerin mm/piksel oranlarının ortancasıdır. Bir harf ortancadan
+ * %15'ten fazla sapıyorsa tablo çizimle çelişiyordur (sütun kayması, baskı hatası): değer pakete konmaz ya da ikinci
+ * üretici kaynağıyla düzeltilir; sapma gerekçesi `oranIstisna[harf]` metniyle yazılırsa kabul edilir. Piksel olcumPx
+ * yoksa kontrol atlanır (eski manifestlerin özeti değişmesin diye); yeni paketlerde olcumPx zorunlu tutulur (PR kuralı).
+ * 50 pikselden kısa çizgiler ölçü hatası payı yüzünden karşılaştırılmaz.
+ */
+export function oranIhlalleri(oc) {
+  const h = []
+  for (const c of oc?.cizim ?? []) {
+    if (!c.olcumPx) continue
+    const ref = c.referansModel
+    const satir = oc.olcu?.[ref]
+    if (!satir) { h.push(`olcu_cizimi.cizim (s.${c.kaynakSayfa}) referansModel ${ref} ölçü tablosunda yok`); continue }
+    const orani = {}
+    for (const [harf, px] of Object.entries(c.olcumPx)) {
+      if (typeof px !== 'number' || px < ORAN_EN_AZ_PX || typeof satir[harf] !== 'number') continue
+      orani[harf] = satir[harf] / px
+    }
+    const degerler = Object.values(orani).sort((a, b) => a - b)
+    if (degerler.length < 3) { h.push(`olcu_cizimi.cizim (s.${c.kaynakSayfa}) oran kontrolü için en az 3 ölçülebilir harf gerekir`); continue }
+    const ortanca = degerler[Math.floor(degerler.length / 2)]
+    for (const [harf, o] of Object.entries(orani)) {
+      const sapma = Math.abs(o / ortanca - 1)
+      if (sapma > ORAN_TOLERANSI && bosMu(c.oranIstisna?.[harf])) {
+        h.push(`olcu_cizimi.cizim (s.${c.kaynakSayfa}) ${ref} ${harf}: tablo ${satir[harf]} çizimle çelişiyor (ölçekten beklenen ≈ ${Math.round(c.olcumPx[harf] * ortanca)}, sapma %${Math.round(sapma * 100)})`)
+      }
     }
   }
   return h

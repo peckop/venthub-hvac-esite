@@ -81,14 +81,12 @@
             "C": 399,
             "D": 215,
             "E": 125,
-            "F": 160,
-            "G": 85
+            "F": 85,
+            "G": 478
           },
           "VRT-25096": {
             "A": 578,
             "B": 722,
-            "C": 366,
-            "D": 148,
             "E": 125
           }
         },
@@ -129,7 +127,17 @@
             "modeller": [
               "VRT-25095"
             ],
-            "kaynakSayfa": 103
+            "kaynakSayfa": 103,
+            "referansModel": "VRT-25095",
+            "olcumPx": {
+              "A": 193,
+              "B": 195,
+              "C": 245,
+              "D": 125,
+              "E": 75,
+              "F": 45,
+              "G": 290
+            }
           },
           {
             "konum": {
@@ -160,12 +168,24 @@
             "modeller": [
               "VRT-25096"
             ],
-            "kaynakSayfa": 105
+            "kaynakSayfa": 105,
+            "referansModel": "VRT-25096",
+            "olcumPx": {
+              "A": 343,
+              "B": 442,
+              "C": 129,
+              "D": 225,
+              "E": 53
+            },
+            "oranIstisna": {
+              "E": "ØE işareti yassı alt etiketin altında; yuvarlak bağlantı çapı olmayabilir. Üretici ürün sayfası ve katalog Ø125 diyor, tutuldu; ölçülemedi."
+            }
           }
         ],
         "kaynak": {
           "belge": "Vortice MEV - Heat Recovery (188510)",
-          "sayfa": "103, 105"
+          "sayfa": "103, 105",
+          "ek": "250 için ØF ve G: üretici ürün sayfası (vortice.com, kod 25095, 22 Aralık 2026 okundu: F Ø85, G 478). Katalog s.103 tablosu ØF 160, G 85 yazıyor ve çizimle çelişiyor; ürün sayfası değeri alındı. 400 için C ve D: katalog s.105 tablosu ve ürün sayfası C 366, D 148 veriyor, çizimde C D'den kısa; iki kaynak çizimle çelişiyor, değerler pakete konmadı."
         }
       }
     }
