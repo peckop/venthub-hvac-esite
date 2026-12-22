@@ -167,6 +167,16 @@ describe('anaSayfaVerisi', () => {
     expect(veri.seritler).toEqual([])
   })
 
+  it('açılış ekranının kontrol grubu adı (AN-17, karar 409): kök kodu "kontrol" olan kategorinin dildeki adı; kök ya da adı yoksa yok', async () => {
+    const kontrol = kategori({ id: 'k-kontrol', kod: 'kontrol', ad_tr: ' Elektrik Aksesuarları ', ad_en: 'Electrical Accessories', slug_tr: 'aksesuarlar', slug_en: 'accessories', cocuklar: [] })
+    const adli = await anaSayfaVerisi('tr', yukleyiciler({ kategoriAgaci: async () => [kontrol] }))
+    expect(adli.kontrolGrubuAdi).toBe('Elektrik Aksesuarları')
+    expect((await anaSayfaVerisi('en', yukleyiciler({ kategoriAgaci: async () => [kontrol] }))).kontrolGrubuAdi).toBe('Electrical Accessories')
+    const adsiz = kategori({ id: 'k-kontrol', kod: 'kontrol', ad_tr: ' ', ad_en: null, slug_tr: 'aksesuarlar', slug_en: 'accessories', cocuklar: [] })
+    expect(await anaSayfaVerisi('tr', yukleyiciler({ kategoriAgaci: async () => [adsiz] }))).not.toHaveProperty('kontrolGrubuAdi')
+    expect(await anaSayfaVerisi('tr', yukleyiciler({ kategoriAgaci: async () => [] }))).not.toHaveProperty('kontrolGrubuAdi')
+  })
+
   it('kartta marka adı marka listesinden; serinin markası yoksa marka alanı yok', async () => {
     const veri = await anaSayfaVerisi('tr', yukleyiciler())
     expect(veri.seritler[0]?.kartlar[0]?.urun.marka).toBe('Vortice')

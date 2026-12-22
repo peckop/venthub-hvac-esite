@@ -252,6 +252,62 @@ describe('SeriGovdesi', () => {
       expect(document.body.innerHTML.includes('⟦')).toBe(false)
     })
 
+    it('URN-287: görünen model yetmiyor, serideki büyük model yetiyorsa yanlış "model yok" yazılmaz; seride yeten yoksa "model yok" kalır', () => {
+      const [ilk, ikinci] = VERI.modeller
+      if (ilk === undefined || ikinci === undefined) throw new Error('fikstür')
+      const BUYUK: Array<[number, number]> = [[0, 600], [800, 300], [1200, 0]]
+      const veri: SeriSayfasi = { ...egriliVeri(), modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, { ...ikinci, egri: [{ ad: '1. hız', pq: BUYUK }] }] }
+      ciz(false, veri)
+      const b = within(document.getElementById('k-performans') as HTMLElement)
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '350' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '200' } })
+      // URN-286: grafik zaten yeten modele geçer; yanlış "model yok" hükmü yazılmaz (URN-287'deki "Bir büyüğü" düğmesi yalnız grafikteki model yetmeyip başka model yetecekse çıkar; seçici bunu önler).
+      expect(document.getElementById('k-performans')?.textContent).toContain('Lineo 315 Quiet')
+      expect(document.getElementById('k-performans')?.textContent).not.toContain('karşılayan model yok')
+      cleanup()
+      // Büyük modelin eğrisi de yetmiyorsa seride yeten yoktur: hüküm doğru.
+      ciz(false, { ...veri, modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, { ...ikinci, egri: [{ ad: '1. hız', pq: [[0, 100], [400, 0]] }] }] })
+      const b2 = within(document.getElementById('k-performans') as HTMLElement)
+      fireEvent.change(giris(b2, /^Debi/), { target: { value: '350' } })
+      fireEvent.change(giris(b2, /^Statik basınç/), { target: { value: '200' } })
+      expect(document.getElementById('k-performans')?.textContent).toContain('karşılayan model yok')
+          })
+
+    it('URN-286 (SR-70): girdi KIRPILMAZ: eğri aralığının üstündeki değer yazıldığı gibi kalır (prototip bundle.js:9968-9972)', () => {
+      ciz(false, egriliVeri())
+      const b = within(document.getElementById('k-performans') as HTMLElement)
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '800' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '150' } })
+      expect((giris(b, /^Debi/) as HTMLInputElement).value).toBe('800')
+      expect((giris(b, /^Statik basınç/) as HTMLInputElement).value).toBe('150')
+    })
+
+    it('URN-286 kabul: grafikteki model girdiye göre seçilir (yetenlerin en küçüğü; hiçbiri yetmiyorsa en büyük); değer kalır; etiket modelle değişir; liste sayısıyla çelişmez', () => {
+      const [ilk, ikinci] = VERI.modeller
+      if (ilk === undefined || ikinci === undefined) throw new Error('fikstür')
+      const BUYUK: Array<[number, number]> = [[0, 600], [800, 300], [1200, 0]]
+      const veri: SeriSayfasi = { ...egriliVeri(), modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, { ...ikinci, egri: [{ ad: '1. hız', pq: BUYUK }] }] }
+      ciz(false, veri)
+      const bolum = () => document.getElementById('k-performans') as HTMLElement
+      expect(bolum().textContent).toContain('Lineo 100 Quiet')
+      const b = within(bolum())
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '350' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '200' } })
+      // 350/200'ü yalnız büyük model karşılar: etiket ve grafik ona geçer, değerler kalır, liste "1 model uyuyor" der.
+      expect(bolum().textContent).toContain('Lineo 315 Quiet')
+      expect((giris(b, /^Debi/) as HTMLInputElement).value).toBe('350')
+      expect(document.getElementById('k-modeller')?.textContent).toContain('350 m³/h · 200 Pa için 1 model uyuyor')
+      // Küçük model yeterse küçük kalır.
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '100' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '50' } })
+      expect(bolum().textContent).toContain('Lineo 100 Quiet')
+      // Hiçbiri yetmiyorsa en büyük model gösterilir ve "model yok" der.
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '3000' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '600' } })
+      expect(bolum().textContent).toContain('Lineo 315 Quiet')
+      expect(bolum().textContent).toContain('karşılayan model yok')
+    })
+
     it('yalnız debi girilirse (basınç yok) liste süzülmez', () => {
       ciz(false, egriliVeri())
       const b = within(document.getElementById('k-performans') as HTMLElement)

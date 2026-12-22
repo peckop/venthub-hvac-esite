@@ -1,6 +1,8 @@
 'use client'
 
 import React from 'react'
+import type { PerformanceOneri } from '@/components/ds/product/Performance'
+import { egriModeliSec, seriBuyuguBul, type SeriEgriAdayi } from '@/lib/katalog/sayfa/seri-egri-oneri'
 import { ModelEgri, type ModelEgriProps } from './model-egri'
 
 /**
@@ -18,6 +20,9 @@ export interface SeriIhtiyaci {
 interface SeriIhtiyacBaglami {
   ihtiyac: SeriIhtiyaci
   koy: (v: SeriIhtiyaci) => void
+  /** Seri içi öneri adayları (eğrisi olan modeller): "Modeller" listesi KENDİ verisinden kaydeder, eğriler sayfa yanıtında ikinci kez taşınmaz. */
+  adaylar: readonly SeriEgriAdayi[]
+  adayKaydet: (a: readonly SeriEgriAdayi[]) => void
 }
 
 const BOS: SeriIhtiyaci = { debi: null, basinc: null }
@@ -25,7 +30,8 @@ const SeriIhtiyacBaglam = React.createContext<SeriIhtiyacBaglami | null>(null)
 
 export function SeriIhtiyacSaglayici({ children }: { children: React.ReactNode }) {
   const [ihtiyac, koy] = React.useState<SeriIhtiyaci>(BOS)
-  const deger = React.useMemo(() => ({ ihtiyac, koy }), [ihtiyac])
+  const [adaylar, adayKaydet] = React.useState<readonly SeriEgriAdayi[]>([])
+  const deger = React.useMemo(() => ({ ihtiyac, koy, adaylar, adayKaydet }), [ihtiyac, adaylar])
   return <SeriIhtiyacBaglam.Provider value={deger}>{children}</SeriIhtiyacBaglam.Provider>
 }
 
@@ -35,7 +41,36 @@ export function useSeriIhtiyac(): SeriIhtiyacBaglami | null {
 }
 
 /** Seri sayfasının "Fan performansı" gövdesi: DS `Performance` çalışma noktasını ortak duruma yazar ve oradan okur. */
-export function SeriEgri(props: Omit<ModelEgriProps, 'ihtiyac' | 'onIhtiyac'>) {
+/** Seride yeten büyük modele gider: seri sayfasında model seçici yoktur (SR-65), öneri o modelin sayfasını açar. */
+function oneriyeGit(href: string | undefined): (() => void) | undefined {
+  return href === undefined ? undefined : () => window.location.assign(href)
+}
+
+/**
+ * Grafikteki model (URN-286, prototip `Aile.dc.html:124`): çalışma noktası girilmemişse varsayılan model; girilmişse eğrili modellerden yetenlerin en küçüğü,
+ * hiçbiri yetmiyorsa en büyük model. Girdi kırpılmaz: yazılan değer olduğu gibi kalır, model değişir.
+ */
+export function useSeriEgriModeli(): SeriEgriAdayi | null {
   const baglam = useSeriIhtiyac()
-  return <ModelEgri {...props} {...(baglam === null ? {} : { ihtiyac: baglam.ihtiyac, onIhtiyac: baglam.koy })} />
+  if (baglam === null) return null
+  return egriModeliSec(baglam.adaylar, baglam.ihtiyac.debi, baglam.ihtiyac.basinc)
+}
+
+/** "Fan performansı" başlığının altındaki model etiketi: grafikteki modelle birlikte değişir; seçilen yoksa sunucunun verdiği varsayılan ad. */
+export function SeriEgriEtiketi({ varsayilanAd }: { varsayilanAd: string }) {
+  return <>{useSeriEgriModeli()?.ad ?? varsayilanAd}</>
+}
+
+export function SeriEgri({ gorunenSku, kademeler, cap, ...props }: Omit<ModelEgriProps, 'ihtiyac' | 'onIhtiyac' | 'seriBuyugu'> & { gorunenSku: string }) {
+  const baglam = useSeriIhtiyac()
+  const adaylar = baglam?.adaylar
+  const secilen = useSeriEgriModeli()
+  const model = secilen ?? { sku: gorunenSku, cap, kademeler }
+  const seriBuyugu = React.useCallback((debi: number, basinc: number): PerformanceOneri | null => {
+    const o = seriBuyuguBul(adaylar ?? [], model.sku, debi, basinc)
+    if (o === null) return null
+    const git = oneriyeGit(o.href)
+    return { ad: o.ad, kademe: o.kademe, ...(git === undefined ? {} : { onSec: git }) }
+  }, [adaylar, model.sku])
+  return <ModelEgri {...props} kademeler={model.kademeler} {...(model.cap === undefined ? {} : { cap: model.cap })} seriBuyugu={seriBuyugu} {...(baglam === null ? {} : { ihtiyac: baglam.ihtiyac, onIhtiyac: baglam.koy })} />
 }
