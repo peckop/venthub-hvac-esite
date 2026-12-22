@@ -140,7 +140,7 @@
             "B": 430,
             "C": 173,
             "D": 155,
-            "E": 157,
+            "E": 197,
             "F": 20,
             "G": 180,
             "H": 81
@@ -194,8 +194,26 @@
         ],
         "kaynak": {
           "belge": "Katalog",
-          "sayfa": "76"
-        }
+          "sayfa": "76",
+          "not": "VRT-16089 ØE: katalog s.76 tablosu 157 yazar (CA 160 satırının tekrarı); üretici ürün sayfası (vortice.com kod 16089, Boyutlar sekmesi) Size E ø 197 verir ve tüm satırlarda H + E/2 sabittir (büyük gövde 179,5, küçük gövde 141,5), 197 alındı"
+        },
+        "baginti": [
+          {
+            "ad": "H + E/2 gövde boyu (A) başına sabit",
+            "grup": "A",
+            "terimler": [
+              [
+                "H",
+                1
+              ],
+              [
+                "E",
+                0.5
+              ]
+            ],
+            "tolerans": 0.01
+          }
+        ]
       }
     }
   },

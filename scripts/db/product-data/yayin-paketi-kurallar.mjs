@@ -84,6 +84,7 @@ export function manifestIhlalleri(m, adi) {
       }
     }
     h.push(...oranIhlalleri(oc))
+    h.push(...bagintiIhlalleri(oc))
     for (const s of skular) {
       const satir = oc.olcu?.[s]
       if (!satir) { h.push(`olcu_cizimi.olcu[${s}] yok`); continue }
@@ -99,6 +100,30 @@ export function manifestIhlalleri(m, adi) {
       // iki geçerli kaynak: üretici sitesindeki dosya (adres) ya da resmî katalog PDF'inin bir sayfası (belge + sayfa + kırpma; kaynak dizininde olan baskı)
       const pdf = !k.adres && typeof k.belge === 'string' && Number.isInteger(k.sayfa) && k.sayfa > 0 && Array.isArray(k.kirpma?.x) && Array.isArray(k.kirpma?.y)
       if (!pdf && !String(k.adres).startsWith('https://www.vortice.com/')) h.push(`yükleme kaynağı üretici sitesinde ya da katalog sayfası kırpması değil: ${k.adres ?? k.belge}`)
+    }
+  }
+  return h
+}
+
+/**
+ * Ölçü tablosu bağıntısı (KTL-209, OPS kuralı): bazı ölçüler aynı gövdede sabit toplam verir (CA WE D: H + E/2). `oc.baginti` bildirilirse,
+ * `grup` harfi (gövde boyu, ör. A) aynı olan satırlarda terimler toplamı eşit olmalı; sapan satır kaynağı çelişkilidir (baskı hatası, satır tekrarı).
+ * Bildirim yoksa kontrol atlanır (eski manifestlerin özeti değişmesin diye).
+ */
+export function bagintiIhlalleri(oc) {
+  const h = []
+  for (const b of oc?.baginti ?? []) {
+    const gruplar = new Map()
+    for (const [sku, satir] of Object.entries(oc.olcu ?? {})) {
+      if (typeof satir[b.grup] !== 'number') continue
+      const t = b.terimler.map(([harf, k]) => (typeof satir[harf] === 'number' ? satir[harf] * k : null))
+      if (t.includes(null)) { h.push(`olcu_cizimi.baginti ${b.ad}: ${sku} satırında terim eksik`); continue }
+      const toplam = t.reduce((x, y) => x + y, 0)
+      gruplar.set(satir[b.grup], [...(gruplar.get(satir[b.grup]) ?? []), { sku, toplam }])
+    }
+    for (const [g, satirlar] of gruplar) {
+      const ilk = satirlar[0].toplam
+      for (const x of satirlar) if (Math.abs(x.toplam - ilk) > (b.tolerans ?? 0.01)) h.push(`olcu_cizimi.baginti ${b.ad}: ${b.grup}=${g} grubunda ${x.sku} toplamı ${x.toplam}, ${satirlar[0].sku} toplamı ${ilk}`)
     }
   }
   return h
