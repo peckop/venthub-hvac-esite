@@ -25,7 +25,7 @@ export const YASAK_ANAHTAR = ['teknik', 'ekstra', 'kontrol', 'hiz_profili', 'isi
 
 /** KATI boşluk: undefined, null ve yalnız boşluktan oluşan metin boştur; 0, '0', dizi, nesne doludur. */
 export const bosMu = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
-const esit = (a, b) => (bosMu(a) && bosMu(b)) || (a !== null && b !== null && typeof a === 'object' && typeof b === 'object' ? jsonbEsit(a, b) : a === b)
+export const esit = (a, b) => (bosMu(a) && bosMu(b)) || (a !== null && b !== null && typeof a === 'object' && typeof b === 'object' ? jsonbEsit(a, b) : a === b)
 
 /** @returns {string[]} ihlaller (boş = temiz) */
 export function manifestIhlalleri(m, adi) {

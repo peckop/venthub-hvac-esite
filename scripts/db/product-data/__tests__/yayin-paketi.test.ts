@@ -317,7 +317,24 @@ describe('denetçi bulguları (B1-B5)', () => {
     k.aile.kod = 'baska-aile'
     k.aile.durumOnceki = 'sil'
     k.modeller[0].sku = 'XXX-1'
-    expect(yedekIhlalleri(k, m).length).toBe(3)
+    expect(yedekIhlalleri(k, m).length).toBe(4)
+  })
+  it('DİĞER-1 (tur 3): yedekteki yazılan/önceki değer, durum ve görsel yolu manifestle bağlıdır; elle değiştirilmiş yedek reddedilir', () => {
+    const plan = planKur(m, canliKur(m))
+    const y = yedekKur(plan, m, 'abc', canliKur(m))
+    const a = klon(y)
+    a.aile.alanlar.aciklama_tr.onceki = 'rastgele eski'
+    expect(yedekIhlalleri(a, m).join(' ')).toContain('önceki değer manifestin beklenen değeri değil')
+    const b = klon(y)
+    b.aile.alanlar.aciklama_tr.yazilan = 'başka metin'
+    expect(yedekIhlalleri(b, m).join(' ')).toContain('yazılan değer manifestin yeni değeri değil')
+    const c = klon(y)
+    c.aile.alanlar.slug_tr = { onceki: 'x', yazilan: 'y' }
+    expect(yedekIhlalleri(c, m).join(' ')).toContain('manifestte yazılan alan değil')
+    const d = klon(y)
+    d.aile.durumOnceki = 'yayinda'
+    d.olusturulanGorseller[0].yol = 'https://medya.venthub.com.tr/baska.webp'
+    expect(yedekIhlalleri(d, m).length).toBe(2)
   })
   it('DİĞER-2: ölçü çizimi görseli medya adresinde değilse manifest reddedilir', () => {
     const k = klon(m)

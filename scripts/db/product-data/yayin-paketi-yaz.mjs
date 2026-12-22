@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { AILE_ALANLARI, MODEL_ALANLARI, PAKETLER, geriAlKarari, manifestIhlalleri, planKur, siraliHataMi } from './yayin-paketi-kurallar.mjs'
+import { AILE_ALANLARI, MODEL_ALANLARI, PAKETLER, esit, geriAlKarari, manifestIhlalleri, planKur, siraliHataMi } from './yayin-paketi-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const sha = (x) => createHash('sha256').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex')
@@ -173,6 +173,26 @@ export function yedekIhlalleri(yedek, m) {
     if (y.durumOnceki != null && !durumlar.includes(y.durumOnceki)) h.push(`${y.sku}.durumOnceki geçersiz: ${y.durumOnceki}`)
   }
   for (const g of yedek.gorselDurumOnceki ?? []) if (g.onceki != null && !durumlar.includes(g.onceki)) h.push(`görsel durumOnceki geçersiz: ${g.onceki}`)
+  // değerler manifestle bağlanır: yazılan = manifestin yeni değeri, önceki = kilitli beklenen değer (elle değiştirilmiş yedek rastgele değer yazdıramaz)
+  const alanBagi = (ad, alanlar, yeni, beklenen) => {
+    for (const [k, v] of Object.entries(alanlar ?? {})) {
+      if (!(k in (yeni ?? {}))) { h.push(`${ad}.${k}: manifestte yazılan alan değil`); continue }
+      if (!esit(v?.yazilan, yeni[k])) h.push(`${ad}.${k}: yedekteki yazılan değer manifestin yeni değeri değil`)
+      if (!esit(v?.onceki, beklenen?.[k])) h.push(`${ad}.${k}: yedekteki önceki değer manifestin beklenen değeri değil`)
+    }
+  }
+  alanBagi('aile', yedek.aile?.alanlar, m.aile.yeni, m.aile.beklenen)
+  if (yedek.aile?.durumOnceki != null && yedek.aile.durumOnceki !== m.aile.beklenen.durum) h.push('aile.durumOnceki manifestin beklenen durumu değil')
+  for (const y of yedek.modeller ?? []) {
+    const x = m.modeller.find((q) => q.sku === y.sku)
+    if (!x) continue
+    alanBagi(y.sku, y.alanlar, x.yeni, x.beklenen)
+    if (y.durumOnceki != null && y.durumOnceki !== x.beklenen.durum) h.push(`${y.sku}.durumOnceki manifestin beklenen durumu değil`)
+  }
+  const yollar = new Set(m.modeller.flatMap((x) => x.gorseller.map((g) => `${x.sku}|${g.yol}`)))
+  const yollarYalniz = new Set(m.modeller.flatMap((x) => x.gorseller.map((g) => g.yol)))
+  for (const g of yedek.olusturulanGorseller ?? []) if (!yollar.has(`${g.sku}|${g.yol}`)) h.push(`yedekteki oluşturulan görsel manifestte yok: ${g.yol}`)
+  for (const g of yedek.gorselDurumOnceki ?? []) if (!yollarYalniz.has(g.yol)) h.push(`yedekteki görsel durumu manifestte yok: ${g.yol}`)
   return h
 }
 
