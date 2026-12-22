@@ -1,0 +1,86 @@
+import type { Dil } from '@/lib/dil'
+import teknikAlanlari from './teknik-alanlar.json'
+import type { TeknikGrup, TeknikSatir } from './model-sayfasi'
+
+/**
+ * Teknik özellikler tablosunun prototip gruplaması (OPS 22 Aralık, MD "teknik tablo": Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu).
+ * Kaynak: prototip `assets/veri/teknik-alanlar-2026-11-03.json` (kopyası `teknik-alanlar.json`) + `Urun.dc.html` `turAlanlari`: grup sırası sözlükteki
+ * `gruplar` sırasıdır; bir grubun alanları kategori türünün (`tur[<kategori kodu>]`) alan listesi sırasıyla gelir; alanın değeri `db` anahtarlarından
+ * İLK dolu olandır. Sözlükte yeri olmayan anahtar bu tabloya girmez (uydurma grup yok); hangileri düştüğü `eslesmeyenAnahtarlar` ile ölçülür.
+ * Tür sözlükte yoksa `null` döner: çağıran eski (veritabanı sözlüğü) gruplamasına düşer, veri kaybolmaz.
+ */
+
+interface AlanSozlugu {
+  tr: string
+  en: string
+  grup: string
+  db: readonly string[]
+  dbEs: readonly string[]
+}
+
+const GRUPLAR: Readonly<Record<string, readonly string[]>> = teknikAlanlari.gruplar
+const ALANLAR: Readonly<Record<string, AlanSozlugu>> = teknikAlanlari.alanlar
+const TURLER: Readonly<Record<string, readonly string[]>> = teknikAlanlari.tur
+
+/**
+ * Prototip sözlüğünde olmayan ama canlıda aynı büyüklüğü taşıyan anahtar (URUN eki, OPS'a bildirildi): `max_pressure_pa` ("Basınç (en çok)", 534 modelde)
+ * prototipin `basinc` alanının `db` listesinde yoktur; eklenmezse bu modellerin basıncı Teknik tablodan düşerdi. Prototip listesinden SONRA denenir.
+ */
+const EK_ANAHTAR: Readonly<Record<string, readonly string[]>> = { basinc: ['max_pressure_pa'] }
+
+/** Besleme (OPS 22 Aralık): prototipte satırı var, canlıda tek anahtarı yok; gerilim ve (varsa) frekans birlikte, "230 V · 50 Hz". */
+const BESLEME_ANAHTARLARI = ['voltage_v', 'frequency_hz'] as const
+
+function beslemeDegeri(degerler: ReadonlyMap<string, string>): string | undefined {
+  const parcalar = BESLEME_ANAHTARLARI.flatMap((k) => {
+    const v = degerler.get(k)
+    return v === undefined || v === '' ? [] : [v]
+  })
+  return parcalar.length === 0 ? undefined : parcalar.join(' · ')
+}
+
+/** Kategori zincirinde (kökten yaprağa) türü sözlükte olan en derin kategori kodu; yoksa `null`. */
+export function teknikTuru(kategoriKodlari: readonly string[]): string | null {
+  for (let i = kategoriKodlari.length - 1; i >= 0; i--) {
+    const kod = kategoriKodlari[i]
+    if (kod !== undefined && Object.prototype.hasOwnProperty.call(TURLER, kod)) return kod
+  }
+  return null
+}
+
+/**
+ * @param degerler `teknikDegerleri` çıktısı (anahtar → biçimli değer).
+ * @param tur `teknikTuru` sonucu.
+ */
+export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tur: string, dil: Dil): TeknikGrup[] {
+  const liste = TURLER[tur] ?? []
+  const gruplar: TeknikGrup[] = []
+  for (const [kod, adlar] of Object.entries(GRUPLAR)) {
+    const satirlar: TeknikSatir[] = []
+    for (const id of liste) {
+      const alan = ALANLAR[id]
+      if (alan === undefined || alan.grup !== kod) continue
+      // `olcu` alanı ayrı "Ölçüler" bölümünde çizilir (prototip: ölçü satırı varken tablodan düşer).
+      if (id === 'olcu') continue
+      const v = id === 'besleme' ? beslemeDegeri(degerler) : degerler.get([...alan.db, ...(EK_ANAHTAR[id] ?? [])].find((k) => degerler.has(k)) ?? '')
+      if (v === undefined || v === '') continue
+      satirlar.push({ ad: dil === 'tr' ? alan.tr : alan.en, v })
+    }
+    if (satirlar.length > 0) gruplar.push({ kod, ad: (dil === 'tr' ? adlar[0] : adlar[1]) ?? kod, satirlar })
+  }
+  return gruplar
+}
+
+/** Bu türün sözlüğünde yeri olmayan (tabloya girmeyecek) anahtarlar; ölçü anahtarları (`size_*_mm`) ayrı Ölçüler bölümündedir. */
+export function eslesmeyenAnahtarlar(anahtarlar: Iterable<string>, tur: string): string[] {
+  const kullanilan = new Set<string>()
+  for (const id of TURLER[tur] ?? []) {
+    const alan = ALANLAR[id]
+    if (alan === undefined) continue
+    for (const k of alan.db) kullanilan.add(k)
+    for (const k of alan.dbEs) kullanilan.add(k)
+    for (const k of EK_ANAHTAR[id] ?? []) kullanilan.add(k)
+    if (id === 'besleme') for (const k of BESLEME_ANAHTARLARI) kullanilan.add(k)
+  }
+  return [...anahtarlar].filter((k) => !kullanilan.has(k))
+}

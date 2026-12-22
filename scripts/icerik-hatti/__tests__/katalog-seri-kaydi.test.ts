@@ -75,6 +75,22 @@ describe('katalog-seri-kaydi (KTL-176)', () => {
     expect(() => satirlariKur(kimlik, () => ({ ...temel, iddia: 'düz metin' }))).toThrow(/iddia/)
   })
 
+  it('KTL-192 ozetMetin: yoksa geçer; Lineo Quiet kaydında iki dilli metin ve sınırla durur, diğer seride yoktur; biçim bozuksa paket durur', () => {
+    const iki = (s: string) => ({ tr: s, en: s })
+    const temel = { ozet: [1], hangisi: [1], bloklar: [1], sss: [1], kullanim: [1] }
+    expect(istegeBagliDenetle({ ...temel, ozetMetin: { metin: iki('m') } })).toEqual([])
+    expect(istegeBagliDenetle({ ...temel, ozetMetin: { metin: iki('m'), sinir: iki('s') } })).toEqual([])
+    expect(istegeBagliDenetle({ ...temel, ozetMetin: { sinir: iki('s') } })[0]).toMatch(/ozetMetin\.metin/)
+    expect(istegeBagliDenetle({ ...temel, ozetMetin: { metin: iki('m'), sinir: { tr: 's' } } })[0]).toMatch(/ozetMetin\.sinir/)
+    expect(istegeBagliDenetle({ ...temel, ozetMetin: 'düz' })[0]).toMatch(/ozetMetin/)
+    const { satirlar } = satirlariKur(kimlik)
+    const lq = satirlar.find((s: { kod: string }) => s.kod === 'vortice-lineo-quiet')!.seri_kaydi
+    expect(lq.ozetMetin.metin.tr).toMatch(/ses emici kaplama/)
+    expect(lq.ozetMetin.sinir.en).toMatch(/639 mm/)
+    const cc = satirlar.find((s: { kod: string }) => s.kod !== 'vortice-lineo-quiet')!.seri_kaydi
+    expect(cc.ozetMetin).toBeUndefined()
+  })
+
   it('KTL-190 kesit: Lineo Quiet kaydında iki dilli 6 işaretle durur, görseli medya adresine çevrilir, diğer seride yoktur', () => {
     const { satirlar } = satirlariKur(kimlik)
     const lq = satirlar.find((s: { kod: string }) => s.kod === 'vortice-lineo-quiet')!.seri_kaydi

@@ -9,7 +9,7 @@ import { sozluk } from '@/i18n'
 import { DILLER, dilMi, type Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import { yasalIcerigi, type YasalBlok, type YasalParca, type YasalSayfa } from '@/lib/yasal/metin'
-import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from '../../[bolum]/_bilesen/liste-bolumleri'
+import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from '../../[bolum]/_bilesen/liste-bolumleri'
 import { MetinUst } from '../../[bolum]/_bilesen/metin-ust'
 
 /**
@@ -89,7 +89,7 @@ function yasalGovdesi(sayfa: YasalSayfa, dil: Dil) {
   const s = sozluk(dil)
   const icerik = yasalIcerigi(sayfa, dil)
   return (
-    <main id="icerik" data-tur="yasal" className={SAYFA_KABI_SINIFI}>
+    <main id="icerik" data-tur="yasal" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
         <MetinUst
           baslik={icerik.baslik}

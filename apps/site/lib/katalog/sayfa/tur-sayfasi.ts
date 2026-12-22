@@ -4,6 +4,7 @@ import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel,
 import { markasizAd } from './grup-istemci'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
+import { SES_ANAHTARLARI } from './ses-alani'
 import { bulucuDegerleri, type BulucuDegerleri } from './tur-bulucu'
 import { BELIRTILMEMIS, SUZGEC } from './tur-sayfasi-suz'
 
@@ -23,7 +24,7 @@ const TEKNIK = {
   koruma: ['ip_rating'],
   debi: ['max_delivery_m3h', 'nominal_delivery_m3h'],
   basinc: ['max_static_pressure_pa', 'nominal_static_pressure_pa', 'max_pressure_pa'],
-  ses: ['noise_level_db_a', 'noise_lpa_3m_db'],
+  ses: SES_ANAHTARLARI,
 } as const satisfies Record<string, readonly string[]>
 
 function teknikNesnesi(teknik: Json): Record<string, Json | undefined> | null {
