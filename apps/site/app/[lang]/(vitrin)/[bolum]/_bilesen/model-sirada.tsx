@@ -4,7 +4,7 @@ import React from 'react'
 import { KiyasBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/SectionRail'
 import { KabukKiyasBaglam, type KiyasBilgi } from '@/components/kabuk/kiyas-saglayici'
-import { SeriSirada, type SeriSiradaEylem } from './seri-sirada'
+import { SeriSirada, type SeriSiradaEylem, type SeriSiradaProps } from './seri-sirada'
 
 /**
  * Model sayfasının "Sırada ne var?" bandı (MD-53; prototip `katalog.js` `sonraki('model')`). Seri sayfasının `SeriSirada` bandını kullanır; model
@@ -34,9 +34,14 @@ export interface ModelSiradaProps {
   kardesVar: boolean
   /** "Kıyasla" 1 modelken kaydırılacak bölüm (modeller). */
   modellerHedefi: string
+  /** MD-54: "<Tür>: öteki seriler" satırı (seri sayfasındaki ile aynı bant); verilmezse çizilmez. */
+  satirBaslik?: string
+  satirlar?: SeriSiradaProps['satirlar']
+  /** Türün tüm serileri kartı (seri sayfasındaki ile aynı); verilmezse çizilmez. */
+  turEylemi?: SeriSiradaEylem
 }
 
-export function ModelSirada({ baslik, durum, basaDon, sku, bilgi, seriHref, seriKarti, kiyaslaKarti, kiyaslaNKarti, altKiyas, altKiyasSec, altSeri, kardesVar, modellerHedefi }: ModelSiradaProps) {
+export function ModelSirada({ baslik, durum, basaDon, sku, bilgi, seriHref, seriKarti, kiyaslaKarti, kiyaslaNKarti, altKiyas, altKiyasSec, altSeri, kardesVar, modellerHedefi, satirBaslik = '', satirlar = [], turEylemi }: ModelSiradaProps) {
   const kiyas = React.useContext(KiyasBaglam)
   const kabuk = React.useContext(KabukKiyasBaglam)
   const skular = kiyas?.skular ?? []
@@ -61,5 +66,5 @@ export function ModelSirada({ baslik, durum, basaDon, sku, bilgi, seriHref, seri
           },
         ]
   const seriEylemi: SeriSiradaEylem[] = !kardesVar || seriHref === undefined ? [] : [{ ad: seriKarti, alt: altSeri, href: seriHref }]
-  return <SeriSirada baslik={baslik} durum={durum} basaDon={basaDon} satirBaslik="" satirlar={[]} eylemler={[...kiyasEylemi, ...seriEylemi]} />
+  return <SeriSirada baslik={baslik} durum={durum} basaDon={basaDon} satirBaslik={satirBaslik} satirlar={satirlar} eylemler={[...kiyasEylemi, ...seriEylemi, ...(turEylemi === undefined ? [] : [turEylemi])]} />
 }

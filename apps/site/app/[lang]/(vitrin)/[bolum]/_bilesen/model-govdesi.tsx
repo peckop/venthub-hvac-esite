@@ -11,6 +11,7 @@ import { belgeIstekAdresi } from '@/lib/belgeler/veri'
 import type { Dil } from '@/lib/dil'
 import { kiraciIletisimi } from '@/lib/iletisim/veri'
 import { komsuTablosuKur } from '@/lib/katalog/sayfa/model-komsu-tablosu'
+import { seriMetniDoldur, seriSayfaMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { turBulucuMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { modelSayfaVerisi, type KademeSatiri, type ModelSayfaVerisi, type SesKodu, type SesTablosu } from '@/lib/katalog/sayfa/model-sayfasi'
 import { MODEL_YUKLEYICILERI } from '@/lib/katalog/sayfa/model-sayfasi-yukleyiciler'
@@ -87,6 +88,29 @@ export function ModelBulunamadi({ dil }: { dil: Dil }) {
   )
 }
 
+/**
+ * MD-54: "Sırada ne var?" bandındaki "<Tür>: öteki seriler" satırı ve "türün tüm serileri" kartı; seri sayfasıyla AYNI veri (`veri.tur`) ve aynı
+ * kurallar: en çok 4 seri, adresi olmayan düşer, tür kartı yalnız gösterilmeyen seri kaldıysa. Tür yoksa (tek serili ya da seri bilinmiyor) boş.
+ */
+function turSiradaSatiri(dil: Dil, veri: ModelSayfaVerisi): { baslik: string; satirlar: Array<{ ad: string; alt: string; foto?: string; href: string }>; turEylemi?: { ad: string; alt: string; href: string } } {
+  const tur = veri.tur
+  if (tur === null || tur === undefined) return { baslik: '', satirlar: [] }
+  const m = seriSayfaMetni(dil)
+  const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
+  const oteki = tur.otekiler.slice(0, 4)
+  const satirlar = oteki
+    .map((o) => ({
+      ad: o.kisaAd ?? o.ad,
+      alt: seriMetniDoldur(m.siradaNModel, { n: o.modelSayisi.toLocaleString(yerel) }),
+      ...(o.foto === undefined ? {} : { foto: o.foto }),
+      ...(o.href === undefined ? {} : { href: o.href }),
+    }))
+    .filter((o): o is typeof o & { href: string } => o.href !== undefined)
+  const turTum = seriMetniDoldur(m.siradaTurTum, { tur: tur.ad, n: tur.seriSayisi.toLocaleString(yerel) }).replace(/\s*[→↑]\s*$/, '')
+  const turEylemi = tur.href === undefined || tur.seriSayisi - 1 <= oteki.length ? undefined : { ad: turTum, alt: m.siradaAltTur, href: tur.href }
+  return { baslik: seriMetniDoldur(m.siradaOteki, { tur: tur.ad }), satirlar, ...(turEylemi === undefined ? {} : { turEylemi }) }
+}
+
 export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }) {
   const s = sozluk(dil)
   const yerelDil = dil === 'tr' ? 'TR' : 'EN'
@@ -131,6 +155,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const egriVar = veri.egri.length > 0
   const belgeIstegi = belgeIstekAdresi(dil)
   const belgeTurleri = BELGE_TURU_ADLARI.map((a) => s[a]).join(', ')
+  const siradaOteki = turSiradaSatiri(dil, veri)
   const komsuTablosu = komsuTablosuKur(veri, { debi: s['t.debi'], basinc: s['t.statik-basinc'], guc: s['t.guc'], ses: s['t.ses'], buModel: s['ds.bu-model'], not: s['ds.en-yuksek-kademe'] })
 
   return (
@@ -307,6 +332,9 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         altSeri={s['ss.alt-seri']}
         kardesVar={veri.komsular.length > 1}
         modellerHedefi={bolumKimligi.modeller}
+        satirBaslik={siradaOteki.baslik}
+        satirlar={siradaOteki.satirlar}
+        {...(siradaOteki.turEylemi === undefined ? {} : { turEylemi: siradaOteki.turEylemi })}
       />
     </SayfaKabi>
   )

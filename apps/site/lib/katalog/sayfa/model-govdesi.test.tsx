@@ -363,6 +363,21 @@ describe('ModelGovdesi', () => {
     expect(document.body.textContent).not.toContain('3 model · ')
   })
 
+  it('MD-54: Sırada ne var? bandında "<Tür>: öteki seriler" satırı ve türün tüm serileri kartı (seri sayfasıyla aynı veri); tür yoksa satır çizilmez', () => {
+    const tur = { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 6, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/ca-es' }, { slug: 'ca-in', ad: 'CA-IN-LINE', kisaAd: 'CA-IN', modelSayisi: 3, href: '/tr/urunler/ca-in' }] }
+    ciz({ ...VERI, tur })
+    expect(screen.getByText('Kanal Tipi Fanlar: öteki seriler')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /CA ES/ }))
+    expect(itme).toHaveBeenLastCalledWith('/tr/urunler/ca-es')
+    fireEvent.click(screen.getByRole('button', { name: /CA-IN/ }))
+    expect(itme).toHaveBeenLastCalledWith('/tr/urunler/ca-in')
+    fireEvent.click(screen.getByRole('button', { name: /Kanal Tipi Fanlar: bütün 6 seri/ }))
+    expect(itme).toHaveBeenLastCalledWith('/tr/urunler/kanal-tipi-fanlar')
+    cleanup()
+    ciz({ ...VERI, tur: null })
+    expect(screen.queryByText(/öteki seriler/)).toBeNull()
+  })
+
   it('telefon (MD-16): çap çipi alttan paneli açar; seçim o modelin adresine gider', () => {
     ciz(VERI, 'tr', true)
     const capCipi = screen.getAllByRole('button', { name: /Ø100/ }).find((b) => b.closest('table') === null)
