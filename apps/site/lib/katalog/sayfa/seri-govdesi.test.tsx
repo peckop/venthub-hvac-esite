@@ -377,6 +377,23 @@ describe('SeriGovdesi', () => {
     expect(screen.getByText('Katalog · s.5')).toBeTruthy()
   })
 
+  it('Hangisi bana göre kartları ve Yapısı ve parçaları kesiti seri kaydından çizilir; yokken yer tutucu (SR-17)', () => {
+    ciz()
+    for (const id of ['#k-hangisi', '#k-kesit']) expect(document.querySelector(id)?.hasAttribute('data-yer-tutucu')).toBe(true)
+    cleanup()
+    const kayit = seriKaydiOku(
+      {
+        hangisi: [{ ad: { tr: 'EC motor', en: 'EC' }, ne: { tr: 'İki hızlı EC motor.', en: 'EC' } }],
+        kesit: { baslik: { tr: 'Sessizliğin arkasındaki yapı', en: 'Design' }, gorsel: 'https://medya.example/yapi.png', alt: { tr: 'Kesit', en: 'Cutaway' }, isaretler: [{ x: 10, y: 20, ad: { tr: 'Motor yuvası', en: 'Motor' } }] },
+      },
+      'tr',
+    )
+    ciz(false, { ...VERI, kayit })
+    expect(document.querySelector('#k-hangisi')?.hasAttribute('data-yer-tutucu')).toBe(false)
+    expect(screen.getByText('İki hızlı EC motor.')).toBeTruthy()
+    expect(document.querySelector('#k-kesit')?.hasAttribute('data-yer-tutucu')).toBe(false)
+  })
+
   it('seri_kaydi bölümleri: Ayrıntılar bloklardan, Aksesuarlar yalnız aksesuar bölümünden, SSS sorulardan; yokken yer tutucu', () => {
     ciz()
     for (const id of ['#k-ayrinti', '#k-aksesuar', '#k-sss']) expect(document.querySelector(id)?.hasAttribute('data-yer-tutucu')).toBe(true)
