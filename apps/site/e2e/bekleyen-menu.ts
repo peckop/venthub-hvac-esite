@@ -26,9 +26,7 @@ import { createRequire } from 'node:module'
  * Biçim kart-durum.cjs'in ayrıştırdığı biçimdir; satırı bölme, hesaplanan anahtar kullanma.
  */
 export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {
-  // Bilgi Merkezi
-  '/tr/bilgi-merkezi': 'URN-204',
-  '/en/knowledge-hub': 'URN-204',
+  // Liste BOŞ (ARC-425/426): Bilgi Merkezi (URN-204) 22 Aralık'ta yayına çıktı, son iki adres çıkarıldı. Menüdeki her adres 200 vermek zorunda.
 }
 
 const BEKLEYEN_HARITA: ReadonlyMap<string, string> = new Map(Object.entries(BEKLEYEN_MENU))
@@ -125,12 +123,18 @@ export const sonucSatiri = (s: MenuSonucu): string => ('durum' in s ? `${s.durum
  *  - 404/410, listede, kart Done                          → kırmızı
  *  - 404/410, listede, kart AÇIK                          → bilinen (geçer, kayıt düşer)
  */
-export function menuKararlari(sonuclar: readonly MenuSonucu[], kartDosyasi: unknown, simdi: Date): MenuKarari {
+export function menuKararlari(
+  sonuclar: readonly MenuSonucu[],
+  kartDosyasi: unknown,
+  simdi: Date,
+  /** Testler sabit liste enjekte eder (ARC-426); üretimde (menu.e2e.ts) verilmez ve gerçek liste kullanılır. */
+  harita: ReadonlyMap<string, string> = BEKLEYEN_HARITA,
+): MenuKarari {
   const karar: MenuKarari = { kirmizi: [], bilinen: [] }
   let tablo: KartTablosu | null = null
   for (const s of sonuclar) {
     const yol = yolAnahtari(s.adres)
-    const urn = BEKLEYEN_HARITA.get(yol)
+    const urn = harita.get(yol)
     if (!('durum' in s)) {
       karar.kirmizi.push(sonucSatiri(s))
       continue
