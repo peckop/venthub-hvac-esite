@@ -195,3 +195,46 @@ describe('Sırada ne var', () => {
     expect(yok.container.querySelector('[data-vh-sonraki]')).toBeNull()
   })
 })
+
+describe('OPS ek maddeleri', () => {
+  it('(1) bölümsüz yazıda kısa cevap kutusu yok ama girişin TAMAMI düz paragraf olarak sayfada (ilk iki cümle kaybolmaz)', () => {
+    const giris = ['Birinci cümle. İkinci cümle. Üçüncü cümle.', 'İkinci paragraf.']
+    const { container } = render(<YaziGovdesi {...hazir} bolumler={[]} giris={giris} />)
+    expect(container.querySelector('[data-vh-yazi-kisa]')).toBeNull()
+    const devam = container.querySelector('[data-vh-giris-devam]') as HTMLElement
+    expect(devam.textContent).toContain('Birinci cümle.')
+    expect(devam.textContent).toContain('İkinci cümle.')
+    expect(devam.textContent).toContain('Üçüncü cümle.')
+    expect(devam.textContent).toContain('İkinci paragraf.')
+    expect(devam.querySelectorAll('p')).toHaveLength(2)
+    const html = renderToString(<YaziGovdesi {...hazir} bolumler={[]} giris={giris} />)
+    expect(html).toContain('Birinci cümle.')
+    expect(html).toContain('İkinci cümle.')
+  })
+  it('(1) bölümlü yazıda kutuda iki cümle, devamda yalnız kalanı (çift yazım yok)', () => {
+    const { container } = render(<YaziGovdesi {...hazir} giris={['Birinci cümle. İkinci cümle. Üçüncü cümle.']} />)
+    expect((container.querySelector('[data-vh-giris-devam]') as HTMLElement).textContent).toBe('Üçüncü cümle.')
+  })
+  it('(2) bölüm tam metni gizli kapta ve panelde iki kez çizilir; ArticleBody id basmaz: çift id yok (panel kapalı ve açık)', () => {
+    const bloklu: YaziGovdesiProps = {
+      ...hazir,
+      bolumler: [
+        { id: 'b0', ad: 'Karışık', bloklar: [{ t: 'p', x: 'Düz.' }, TABLO, { t: 'ol', li: ['Bir'] }, { t: 'ul', li: ['x'] }, { t: 'h3', x: 'Alt' }, { t: 'kl', li: ['Madde'] }] },
+        { id: 'b1', ad: 'İkinci', bloklar: [{ t: 'p', x: 'Başka.' }] },
+      ],
+    }
+    const ciftler = (): string[] => {
+      const say = new Map<string, number>()
+      for (const e of document.querySelectorAll('[id]')) say.set(e.id, (say.get(e.id) ?? 0) + 1)
+      return [...say].filter(([, n]) => n > 1).map(([id]) => id)
+    }
+    const { container } = render(<YaziGovdesi {...bloklu} />)
+    expect(ciftler()).toEqual([])
+    fireEvent.click([...container.querySelectorAll('article#b0 button')].find((b) => b.textContent?.includes('Devamını oku')) as HTMLElement)
+    const pencere = document.querySelector('[role="dialog"]') as HTMLElement
+    expect(pencere.textContent).toContain('Düz.')
+    expect(container.querySelector('article#b0 [data-vh-tam]')?.textContent).toContain('Düz.')
+    expect(ciftler()).toEqual([])
+    expect(pencere.querySelectorAll('[id^="b"]')).toHaveLength(0)
+  })
+})

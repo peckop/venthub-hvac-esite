@@ -171,6 +171,8 @@ export function YaziGovdesi({
   const g = React.useMemo(() => yaziGirisiniBol(giris), [giris])
   const oneCikan = React.useMemo(() => yaziOneCikanTablo(bolumler), [bolumler])
   const kisaVar = bolumler.length > 0 && g.cevap !== ''
+  /* Kısa cevap kutusu çizilmiyorsa (bölümsüz yazı) girişin TAMAMI düz paragraf olarak çizilir; ilk iki cümle kaybolmaz (OPS hükmü 11). */
+  const devam: readonly string[] = kisaVar ? g.kalan : giris.filter((x) => x.trim() !== '')
   const konum = [{ ad: A('tx.e_anasayfa'), href: anasayfaHref }, { ad: A('ds.rehberler'), href: kokHref }, { ad }]
   const railBolumleri = mobil ? [...bolumler.map((b) => ({ id: b.id, ad: b.ad })), ...ekBolumler.map((b) => ({ id: b.id, ad: b.ad }))] : []
   const kunye = [
@@ -231,9 +233,9 @@ export function YaziGovdesi({
                     mobil={mobil}
                   />
                 ) : null}
-                {g.kalan.length ? (
+                {devam.length ? (
                   <div data-vh-giris-devam="" style={{ maxWidth: 'var(--yazi-okuma)' }}>
-                    <ArticleBody bloklar={g.kalan.map((x) => ({ t: 'p', x }))} vhAdres={vhAdres} mobil={mobil} />
+                    <ArticleBody bloklar={devam.map((x) => ({ t: 'p', x }))} vhAdres={vhAdres} mobil={mobil} />
                   </div>
                 ) : null}
                 {kisaca ? <YaziKisaca baslik={A('ds.yazi-kisaca')} maddeler={kisaca} mobil={mobil} /> : null}
