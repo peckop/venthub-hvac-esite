@@ -6,6 +6,7 @@ import { DurumMetniSaglayici } from '@/components/durum/durum-metni'
 import { durumMetniDilden } from '@/components/durum/durum-metni-dilden'
 import { sozluk } from '@/i18n'
 import { DILLER, dilMi } from '@/lib/dil'
+import { siteKoku } from '@/lib/rota/site-koku'
 import '../globals.css'
 
 /**
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang } = await params
   if (!dilMi(lang)) return {}
   const marka = sozluk(lang)['ds.genel-kapak-ust']
-  return { title: { default: marka, template: `%s · ${marka}` } }
+  // `metadataBase` (ALT-372): sayfaların göreli canonical ve hreflang adresleri çıktıda tam adrese çözülür; alan adı tek ortam değerinden.
+  return { metadataBase: new URL(siteKoku()), title: { default: marka, template: `%s · ${marka}` } }
 }
 
 /**

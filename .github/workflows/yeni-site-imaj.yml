@@ -105,6 +105,7 @@ jobs:
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ github.event_name == 'pull_request' && 'ci-sahte-anon-anahtar' || vars.IMAJ_SUPABASE_ANON_KEY }}
             NEXT_PUBLIC_BELGE_PDF_KOKU=https://katalog.venthub.com.tr
             NEXT_PUBLIC_BELGE_KAPAK_KOKU=https://medya.venthub.com.tr
+            NEXT_PUBLIC_SITE_KOKU=${{ vars.IMAJ_SITE_KOKU || 'https://yeni.venthub.com.tr' }}
             GIT_SHA=${{ github.sha }}
 
       # Dağıtım: canlı imajla aynı kalıp (OPS-286), ayrı uygulama kimliğiyle. COOLIFY_YENI_SITE_UUID değişkeni
