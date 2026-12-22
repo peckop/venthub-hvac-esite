@@ -37,7 +37,7 @@ describe('destek sayfası', () => {
     expect(within(konu).getAllByRole('radio')).toHaveLength(4)
     expect(screen.getByLabelText(/Sorunuz/)).toBeTruthy()
     expect(screen.getByLabelText(/E-posta/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'KVKK aydınlatma metnini' }).getAttribute('href')).toBe('/tr/yasal/kvkk')
+    expect(screen.getByRole('link', { name: 'KVKK aydınlatma metnini (yeni sekmede açılır)' }).getAttribute('href')).toBe('/tr/yasal/kvkk')
     expect(screen.getByRole('button', { name: 'Destek iste' })).toBeTruthy()
     // Kaynaksız ve henüz doğru olmayan cümleler yazılmaz.
     expect(screen.queryByText(/kendiliğinden eklenir/)).toBeNull()

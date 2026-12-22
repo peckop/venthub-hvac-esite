@@ -73,6 +73,7 @@ export function destekGovdesi(dil: Dil) {
                 istege: s['ds.teklif-istege-bagli'],
                 kvkkLink: s['tx.e_kvkkLink'],
                 kvkkSon: s['tx.e_kvkkSon'],
+                kvkkYeniSekme: s['ds.yeni-sekme'],
                 kvkkHref: rotaAdresi('sabit', 'yasal-kvkk', dil),
                 gonder: s['tx.e_destekIsteN'],
                 eksikBaslik: s['ds.teklif-eksik-baslik'],
