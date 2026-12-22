@@ -471,6 +471,14 @@ describe('ModelGovdesi', () => {
     expect(bolumler.every((b) => sutun.contains(b))).toBe(true)
     expect(sutun.contains(container.querySelector('h1'))).toBe(false)
   })
+
+  it('kapak üstü: yapışkan şerit --kapak-ust kadar yukarı çekilir, altı 20 − sayfa-ara', () => {
+    const { container } = ciz()
+    const serit = container.querySelector('nav[aria-label="Konum"]')?.closest('[style*="--kapak-ust"]') as HTMLElement | null
+    expect(serit).not.toBeNull()
+    expect(serit?.style.marginTop).toBe('calc(-1 * var(--kapak-ust))')
+    expect(serit?.style.marginBottom).toBe('calc(var(--bosluk-20) - var(--sayfa-ara))')
+  })
 })
 
 /**
