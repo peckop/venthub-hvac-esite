@@ -71,7 +71,7 @@ describe('hesaplaUrunleri', () => {
   })
 
   it('model sayfası adresi çözülmezse (slug yok) bağlantı yazılmaz, ad yine gelir', async () => {
-    const y = yukleyiciler({ 'AVE-01801': model({ slug_tr: null }) })
+    const y = yukleyiciler({ 'AVE-01801': model({ slug_tr: '' }) })
     const sonuc = await hesaplaUrunleri('tr', ['AVE-01801'], y)
     expect(sonuc['AVE-01801']?.ad).toBe('AVenS 5 A Hız Anahtarı')
     expect(Object.keys(sonuc['AVE-01801'] ?? {})).not.toContain('href')

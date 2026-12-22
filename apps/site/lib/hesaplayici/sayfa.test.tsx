@@ -40,7 +40,7 @@ vi.mock('next/navigation', () => ({
 
 const AILE = {
   id: 'a-1', marka_id: 'mk-1', kategori_id: 'k', ust_aile_id: null, kod: 'vortice-hava-perdesi', seri_kodu: null, ad_tr: 'Hava Perdesi', ad_en: 'Air Curtain',
-  kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 0,
+  kisa_ad_tr: null, kisa_ad_en: null, slug_tr: '', slug_en: '', aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 0,
 } as KatalogAile
 const MARKA = {
   id: 'mk-1', kod: 'vortice', slug: 'vortice', ad: 'Vortice', grup: null, merkez: null, mensei_tr: null, mensei_en: null, kurulus_yili: null,
@@ -49,7 +49,7 @@ const MARKA = {
 const modelOlustur = (sku: string): KatalogModel =>
   ({
     id: `m-${sku}`, aile_id: 'a-1', sku, model_kodu: null, ad_tr: `Ad ${sku}`, ad_en: `Name ${sku}`, kisa_aciklama_tr: null, kisa_aciklama_en: null,
-    slug_tr: null, slug_en: null, teknik: {}, teklif_modu: true, ekstra: null, kontrol: null, hiz_profili: null, isi_egrisi: null,
+    slug_tr: '', slug_en: '', teknik: {}, teklif_modu: true, ekstra: null, kontrol: null, hiz_profili: null, isi_egrisi: null,
   }) as KatalogModel
 
 const TUM_SKULAR = [...(HESAP_VERISI.perde?.model ?? []), ...(HESAP_VERISI.jet?.model ?? [])].map((m) => m.sku)
