@@ -313,16 +313,39 @@ const KALDIRMA_SOZCUK_TAVANI = 8
 const SERBEST_IFADELERI = [kelime('yasak kalkti'), kelime('yasak yok'), kelime('baslat'), kelime('baslatabilirsin'), kelime('devam'), kelime('serbest'), kelime('izin verdim')]
 
 /**
+ * ARC-420 md 3: sesli görüşme dökümü ("Spoken on a voice call…" satırı + "Claude (voice): …" / "User (voice): …" bölümleri).
+ * Yalnız "User (voice)" bölümleri söz sayılır; "Claude (voice)" bölümü (asistanın sözü) ve açıklama satırı hiçbir yönde sayılmaz.
+ * Ayraç bozuksa (sesli işaret var, bölüm ayracı yok) metin olduğu gibi kalır: yasak yakalanır (sıkı yön), kaldırma sesli kolunda yok.
+ * SAF. @returns {{sesli:boolean, metin:string}}
+ */
+function sesliAyir(m) {
+  const metin = String(m || '')
+  const ilk = metin.search(/spoken on a voice call|\b\p{L}{1,32}\s*\(voice\)\s*:/iu)
+  if (ilk < 0) return { sesli: false, metin }
+  // Güvenlik incelemesi: dökümden ÖNCE yazılan metin yazılı sözdür (yasak ifadesi orada da yakalanır); ayraç ve algılama aynı düzenli ifade.
+  // Etiket herhangi bir harf dizisi olabilir: YALNIZ "Claude" bölümü atılır, diğer her etiket (User, You, bozuk) yasak denetimine girer (sıkı yön).
+  const once = metin.slice(0, ilk)
+  const parca = metin.slice(ilk).split(/\b(\p{L}{1,32})\s*\(voice\)\s*:/iu)
+  if (parca.length < 3) return { sesli: true, metin }
+  const kullanici = [once, parca[0].replace(/^spoken on a voice call/i, '')] // başlık satırındaki metin de yazılı sayılır (sıkı yön; denetçi bulgusu 3)
+  for (let i = 1; i + 1 < parca.length; i += 2) if (!/^claude$/i.test(parca[i])) kullanici.push(parca[i + 1])
+  return { sesli: true, metin: kullanici.join(' ').replace(/\s+/g, ' ').trim() }
+}
+
+/**
  * Recep'in sözünden kilit kararı. Yasak ifadesi serbest ifadesinden ÖNCE bakılır ("devam et ama başka pencere açma" = yasak).
  * @returns {{tip:'koy'|'kaldir'|null, ifade:string}}
  */
 function recepSozu(istem) {
-  const m = pa.katla(recepMetni(istem))
+  const ses = sesliAyir(recepMetni(istem))
+  const m = pa.katla(ses.metin)
   if (!m) return { tip: null, ifade: '' }
   for (const re of YASAK_IFADELERI) {
     const e = re.exec(m)
     if (e) return { tip: 'koy', ifade: e[0] }
   }
+  // ARC-420 md 3 (OPS 22 Aralık): sesli görüşme kilidi KOYAR ama KALDIRMAZ (sesli kayıt Recep onayı sayılmaz; kaldırma yazılı söz ister).
+  if (ses.sesli) return { tip: null, ifade: '' }
   // Kaldırma yalnız KISA mesajda (en çok 8 sözcük): uzun bir metindeki rastgele "devam" kilidi kaldırmasın.
   if (m.split(' ').length <= KALDIRMA_SOZCUK_TAVANI) {
     for (const re of SERBEST_IFADELERI) {
