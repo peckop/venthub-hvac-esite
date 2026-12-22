@@ -34,8 +34,10 @@ export function manifestIhlalleri(m) {
     gorulen.add(ad)
     sayim[s?.alan] = (sayim[s?.alan] ?? 0) + 1
   }
-  for (const [alan, n] of Object.entries(BEKLENEN_SAYIM)) if (sayim[alan] !== n) h.push(`${alan}: ${sayim[alan] ?? 0} satır, beklenen ${n}`)
-  for (const alan of Object.keys(sayim)) if (!(alan in BEKLENEN_SAYIM)) h.push(`${alan}: beklenmeyen alan`)
+  // Manifest kendi sayısını `beklenenSayim` ile bildirebilir (KTL-196: CA serileri 57); yoksa Lineo paketinin 18'i geçerlidir.
+  const beklenen = m?.beklenenSayim && typeof m.beklenenSayim === 'object' ? m.beklenenSayim : BEKLENEN_SAYIM
+  for (const [alan, n] of Object.entries(beklenen)) if (sayim[alan] !== n) h.push(`${alan}: ${sayim[alan] ?? 0} satır, beklenen ${n}`)
+  for (const alan of Object.keys(sayim)) if (!(alan in beklenen)) h.push(`${alan}: beklenmeyen alan`)
   return h
 }
 
