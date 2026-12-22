@@ -302,6 +302,8 @@ describe('INV-YENI-SITE-MENU-2 · kol 3: kart-durum.cjs ayrıştırması bekleye
     expect(() => betik.bekleyenGirdileri('export const BEKLEYEN_MENU = {\n  // yorum\n')).toThrow(/kapanmıyor/)
     // girdi biçimi tanınmazsa boşmuş gibi atlanmaz
     expect(() => betik.bekleyenGirdileri(iskelet("  '/tr/a': URN_1,"))).toThrow(/tanınmayan satır/)
+    // blok yorum satırı yorum sayılmaz: içindeki girdi sessizce atlanıp "boş liste" yeşili vermesin (denetçi bulgusu, PR 3217)
+    expect(() => betik.bekleyenGirdileri(iskelet("  /* '/tr/a': 'URN-1', */"))).toThrow(/tanınmayan satır/)
     expect(() => betik.bekleyenGirdileri(iskelet("  '/tr/a': 'URN-1', '/tr/b': 'URN-2',"))).toThrow(/tanınmayan satır/)
   })
 
