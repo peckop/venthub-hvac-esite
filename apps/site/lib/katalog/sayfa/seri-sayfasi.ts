@@ -17,8 +17,14 @@ import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
 import { olcuCizimiOku, type OlcuCizimi } from './olcu-cizimi'
 import { seriKaydiOku, type SeriKaydi } from './seri-kaydi'
 import { kasaBolumleri, type KasaBolumu } from './kasa-bolumu'
+import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { enBuyukEgrili } from './seri-egri-oneri'
 import { otekiSeriler, turOzeti, type TurOzeti } from './tur-ozeti'
+
+/** Katalog sayfa atıfı "(s.10)" görünmez (prototip `sayfaSil`); veri değişmez, yalnız gösterimde ayıklanır. */
+function tanimAyikla(tanim: string | null): string | null {
+  return tanim === null ? null : sayfaAtfiniAyikla(tanim)
+}
 
 /**
  * Seri sayfası içeriği (TSR-150, şartname SR-1…SR-104'ün URUN payı; URN-221). SAF + DI: okumalar `SeriYukleyicileri` ile gelir (gerçek
@@ -439,7 +445,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
   const sonuc: SeriSayfasi = {
     ad,
     adres,
-    tanim: dilAdi(aile.aciklama_tr, aile.aciklama_en, dil),
+    tanim: tanimAyikla(dilAdi(aile.aciklama_tr, aile.aciklama_en, dil)),
     kategoriler,
     ustAile,
     modelSayisi: sirali.length,
