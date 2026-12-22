@@ -46,15 +46,24 @@ describe('alt bilgi: telefon', () => {
   it('marka adı, 4 yasal bağlantı + Çerez tercihleri ve ©; sütun yok', () => {
     const { telefon, alt } = kabuk()
     expect(telefon().getByText('VentHub')).toBeTruthy()
-    // WhatsApp satırı numara yoksa da görünür ve İletişim sayfasına gider (Recep 21 Aralık).
-    expect(adlar(alt('telefon'))).toEqual(['WhatsApp', 'KVKK aydınlatma metni', 'Gizlilik politikası', 'Çerez politikası', 'Kullanım koşulları', 'Çerez tercihleri'])
+    // Telefon, e-posta ve WhatsApp satırları değer yoksa da adıyla görünür ve İletişim sayfasına gider (GR-72; WhatsApp için Recep 21 Aralık).
+    expect(adlar(alt('telefon'))).toEqual(['Telefon', 'E-posta', 'WhatsApp', 'KVKK aydınlatma metni', 'Gizlilik politikası', 'Çerez politikası', 'Kullanım koşulları', 'Çerez tercihleri'])
     expect(telefon().getByText('© 2026 VentHub')).toBeTruthy()
     expect(telefon().queryByText('Kaynaklar')).toBeNull()
   })
 
-  it('iletişim verisi yoksa telefon ve e-posta satırı çizilmez; WhatsApp satırı wa.me yerine İletişim sayfasına gider', () => {
-    const { alt } = kabuk()
+  it('iletişim verisi yoksa üç satır da adıyla çizilir ama tel:, mailto: ve wa.me adresi uydurulmaz; hepsi İletişim sayfasına gider', () => {
+    const { alt, telefon } = kabuk()
     expect(alt('telefon').querySelector('a[href^="tel:"],a[href^="mailto:"],a[href*="wa.me"]')).toBeNull()
+    for (const ad of ['Telefon', 'E-posta', 'WhatsApp']) expect(telefon().getByRole('link', { name: ad }).getAttribute('href')).toBe('/tr/iletisim')
+  })
+
+  it('İletişim sayfası da yoksa değersiz satır çizilmez', () => {
+    const adresler = { ...TEMEL.adresler }
+    delete adresler.iletisim
+    const { alt } = kabuk({ ...TEMEL, adresler })
+    expect(adlar(alt('telefon'))).not.toContain('Telefon')
+    expect(adlar(alt('telefon'))).not.toContain('WhatsApp')
   })
 
   it('iletişim verisi varsa üçü de gerçek adrese gider', () => {
@@ -66,6 +75,18 @@ describe('alt bilgi: telefon', () => {
 })
 
 describe('alt bilgi: masaüstü', () => {
+  it('iletişim bloğu marka sütununda: telefon yerleşimiyle aynı satırlar, değer varsa gerçek adres (GR-72)', () => {
+    const { masaustu, alt } = kabuk()
+    const nav = alt('masaustu').querySelector('[data-alt-iletisim="masaustu"]')
+    expect(nav).not.toBeNull()
+    for (const ad of ['Telefon', 'E-posta', 'WhatsApp']) expect(masaustu().getByRole('link', { name: ad }).getAttribute('href')).toBe('/tr/iletisim')
+    cleanup()
+    const dolu = kabuk(ILETISIMLI)
+    expect(dolu.masaustu().getByRole('link', { name: '+90 111 111 11 11' }).getAttribute('href')).toBe('tel:+901111111111')
+    expect(dolu.masaustu().getByRole('link', { name: 'ornek@example.com' }).getAttribute('href')).toBe('mailto:ornek@example.com')
+    expect(dolu.masaustu().getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toBe('https://wa.me/901111111111')
+  })
+
   it('marka sütunu (logo yeri, tanıtım cümlesi, TR/EN) ve ardından dört sütun', () => {
     const { masaustu } = kabuk()
     expect(masaustu().getByText(sozluk('tr')['f.aciklamaT'])).toBeTruthy()

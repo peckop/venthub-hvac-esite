@@ -80,6 +80,30 @@ describe('ModelSeriListesi: Tümü + çekmece (MD-45, MD-47)', () => {
     const cekmece = screen.getByRole('dialog')
     expect(within(cekmece).getByText('Model 8')).toBeTruthy()
   })
+  it('çekmece başlığı seri adı, altı "n model" (prototip tumPanel; bölüm altı satırdaki "· Seri adı" eki çekmecede yok)', () => {
+    render(
+      <OlcuBaglam.Provider value={false}>
+        <ModelSeriListesi
+          dil="tr"
+          baslik="Serideki modeller"
+          altBaslik="8 model · Lineo Quiet"
+          cekmeceAlt="8 model"
+          seriAdi="Lineo Quiet"
+          tumu={{ metin: `${s['tx.e_tumu']} →`, aria: 'Ürünün bütün modelleri' }}
+          modeller={MODELLER.slice(0, 8)}
+          tablo={TABLO(0, 8)}
+          sutunlar={['Debi']}
+          metin={{}}
+        />
+      </OlcuBaglam.Provider>,
+    )
+    fireEvent.click(screen.getByRole('link', { name: 'Ürünün bütün modelleri' }))
+    const cekmece = screen.getByRole('dialog')
+    expect(cekmece.getAttribute('aria-label')).toBe('Lineo Quiet')
+    expect(within(cekmece).getByText('8 model')).toBeTruthy()
+    expect(within(cekmece).queryByText('Serideki modeller')).toBeNull()
+    expect(within(cekmece).queryByText('8 model · Lineo Quiet')).toBeNull()
+  })
   it('masaüstünde 5 modelde Tümü yok, telefonda 5 modelde var (pencere 3)', () => {
     ciz(5, false)
     expect(screen.queryByRole('link', { name: 'Ürünün bütün modelleri' })).toBeNull()
