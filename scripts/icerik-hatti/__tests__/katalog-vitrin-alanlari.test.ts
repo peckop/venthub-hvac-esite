@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { KATEGORI_SIRASI, LOGOLAR, TUR_KAYNAGI, TUR_SIRASI, argumanlar, hedefSatirlar, logoPlani, prototipAdlari, raporDenetle, sonDenetim, turHedefleri, turKaynakDenetle, turKilidi, turOzeti, turYazimOnayi, yedekDenetle } from '../katalog-vitrin-alanlari.mjs'
+import { KATEGORI_SIRASI, LOGOLAR, TUR_KAYNAGI, TUR_SIRASI, argumanlar, hedefSatirlar, logoPlani, prototipAdlari, raporDenetle, sonDenetim, turHedefleri, turKaynakDenetle, turKilidi, turOzeti, turYazimOnayi, turYedekDenetle, yedekDenetle } from '../katalog-vitrin-alanlari.mjs'
 import { aileSatirlari, seriAdlari } from '../katalog-m2-paket-kurallar.mjs'
 
 const temiz = { ok: true, ozet: { toplam: 1, ekle: 0, guncelle: 1, degismez: 0, hata: 0, sil: 0 }, satirlar: [{ sira: 1, hatalar: [], fark: { logo_yol: {} } }] }
@@ -189,6 +189,21 @@ describe('katalog-vitrin-alanlari (KTL-154/155)', () => {
       const kaynak = readFileSync(join(__dirname, '..', 'katalog-vitrin-alanlari.mjs'), 'utf8')
       expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(kaynak)?.[1]).toBe(turOzeti())
       expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('821')
+    })
+
+    it('yazımda --kaynak-dizin zorunlu (geri almada değil): doğru özetle bile prototipsiz yazım reddedilir', () => {
+      expect(() => turYazimOnayi({ is: 'tur-sira', yaz: true, 'beklenen-ozet': turOzeti() })).toThrow(/--kaynak-dizin zorunlu/)
+    })
+
+    it('geri alma yedeği yalnız 21 türü taşır: başka kipin (sira) yedeği, eksik, fazla, tekrar ve yabancı değer reddedilir', () => {
+      const temiz = { satirlar: turHedefleri().map(({ kod }) => ({ kod, sira: 0 })) }
+      expect(turYedekDenetle(temiz)).toEqual([])
+      expect(turYedekDenetle({ satirlar: turHedefleri().map(({ kod, sira }) => ({ kod, sira })) })).toEqual([])
+      const sira = { satirlar: [{ kod: 'konut', sira: 10 }, { kod: 'ticari-fan', sira: 20 }] }
+      expect(turYedekDenetle(sira).join('\n')).toMatch(/konut: yedekte var, 21 türün biri değil/)
+      expect(turYedekDenetle(sira).join('\n')).toMatch(/duct-fans: 21 türten biri yedekte yok/)
+      expect(turYedekDenetle({ satirlar: [...temiz.satirlar, { kod: 'duct-fans', sira: 0 }] }).join('\n')).toMatch(/tekrar/)
+      expect(turYedekDenetle({ satirlar: temiz.satirlar.map((s) => (s.kod === 'duct-fans' ? { ...s, sira: 55 } : s)) }).join('\n')).toMatch(/duct-fans: yedekteki sira 55/)
     })
 
     it('geri alma yedeği önceki değeri (0) aynen gönderir; özet bayrağı bilinir', () => {

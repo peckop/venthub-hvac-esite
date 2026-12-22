@@ -125,6 +125,21 @@ export function turKilidi(mevcut) {
   return h
 }
 
+/**
+ * Geri alma yedeği yalnız bu 21 türü taşımalı (kümesi tam, tekrar yok) ve her değer 0 ya da hedef olmalı;
+ * `--is sira` gibi aynı tablo ve kolondaki başka bir kipin yedeği kademe-1 satırlarına eski sırayı yazamaz.
+ */
+export function turYedekDenetle(yedek) {
+  const h = []
+  const hedef = new Map(turHedefleri().map((t) => [t.kod, t.sira]))
+  const kodlar = yedek.satirlar.map((s) => s.kod)
+  if (new Set(kodlar).size !== kodlar.length) h.push('yedekte tekrar eden kod var')
+  for (const k of kodlar) if (!hedef.has(k)) h.push(`${k}: yedekte var, 21 türün biri değil`)
+  for (const k of hedef.keys()) if (!kodlar.includes(k)) h.push(`${k}: 21 türten biri yedekte yok`)
+  for (const s of yedek.satirlar) if (hedef.has(s.kod) && s.sira !== 0 && s.sira !== hedef.get(s.kod)) h.push(`${s.kod}: yedekteki sira ${s.sira} (0 ya da ${hedef.get(s.kod)} olmalı)`)
+  return h
+}
+
 const BETIK = fileURLToPath(import.meta.url)
 
 /** Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez. Yalnız `tur-sira` kipi özet kilitlidir. */
@@ -133,6 +148,7 @@ export function turYazimOnayi(a, env = process.env, betikYolu = BETIK) {
   const ozet = turOzeti()
   if (!a['beklenen-ozet']) throw new Error('YAZIM ONAYI YOK (--beklenen-ozet <sha256> zorunlu: OPS kartta onaylanan paket özetini verir)')
   if (a['beklenen-ozet'] !== ozet) throw new Error('YAZIM ONAYI YOK (verilen --beklenen-ozet bu paketin özetiyle eşleşmiyor: onaylanan paket değil)')
+  if (!a['geri-al'] && !a['kaynak-dizin']) throw new Error('YAZIM ONAYI YOK (tur-sira yazımında --kaynak-dizin zorunlu: tablo prototip dosyasıyla yazımdan önce karşılaştırılır)')
   const d = onayDurumu([a['geri-al'] ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(betikYolu) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
   if (d.yol === 'anahtar') return
@@ -339,6 +355,10 @@ async function main() {
 
   const yedekGirdi = geriAl ? JSON.parse(readFileSync(geriAl, 'utf8')) : undefined
   if (yedekGirdi) yedekDenetle(yedekGirdi, { tablo, kolon, kiraci })
+  if (yedekGirdi && is === 'tur-sira') {
+    const yh = turYedekDenetle(yedekGirdi)
+    if (yh.length) throw new Error(`YEDEK 21 TÜRÜN YEDEĞİ DEĞİL (geri alma yapılmaz)\n  ${yh.join('\n  ')}`)
+  }
   const plan = is === 'logo' && !geriAl ? logoPlani(a['logo-dizin'] ?? LOGO_DIZINI) : undefined
   if (is === 'seri-adi' && !geriAl && !a['kaynak-dizin']) throw new Error('--is seri-adi için --kaynak-dizin gerekli')
   const adlar = is === 'seri-adi' && !geriAl ? prototipAdlari(a['kaynak-dizin']) : undefined
