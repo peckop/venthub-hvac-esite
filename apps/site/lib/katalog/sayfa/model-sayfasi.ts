@@ -498,7 +498,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   ])
   const seri = seriler.find((s) => s.id === model.aile_id) ?? null
   const marka = seri === null ? undefined : markalar.find((m) => m.id === seri.marka_id)
-  const seriAdiHam = seri === null ? null : (dilAdi(seri.kisa_ad_tr, seri.kisa_ad_en, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil))
+  const seriAdiHam = seri === null ? null : (dilAdi(seri.kisa_ad_tr, seri.kisa_ad_en, dil) ?? seriKaydiOku(seri.seri_kaydi, dil)?.kisaAd ?? dilAdi(seri.ad_tr, seri.ad_en, dil))
   const seriHref = seri === null ? undefined : urunlerAdresi(dil, dil === 'tr' ? seri.slug_tr : seri.slug_en, ['aile'])
 
   // Konum: Anasayfa › Ürünler › kategori zinciri › [seri: yalnız birden çok modelli seride] › model (son öğe bağlantısız).

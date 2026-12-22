@@ -41,6 +41,8 @@ export interface SeriKaydi {
   sss: readonly SeriKaydiSorusu[]
   /** Seri özet paragrafı ve "ne zaman uygun değil" cümlesi (Katalog PR 3274, `seri_kaydi.ozetMetin`); bölüm yoksa `null` (sayfa çizmez). */
   ozetMetin: SeriOzetMetni | null
+  /** Kısa seri adı (`seri_kaydi.kisaAd`, örn. "Lineo Quiet"); `katalog_aile.kisa_ad_*` canlıda boş olduğu için yedek kaynak. */
+  kisaAd: string | null
 }
 
 const kayit = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -103,8 +105,9 @@ export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
     const sinir = metin(ham.ozetMetin.sinir, dil)
     if (m !== null) ozetMetin = { metin: m, ...(sinir === null ? {} : { sinir }) }
   }
-  if (bloklar.length === 0 && aksesuar === null && sss.length === 0 && ozetMetin === null) return null
-  return { bloklar, aksesuar, sss, ozetMetin }
+  const kisaAd = metin(ham.kisaAd, dil)
+  if (bloklar.length === 0 && aksesuar === null && sss.length === 0 && ozetMetin === null && kisaAd === null) return null
+  return { bloklar, aksesuar, sss, ozetMetin, kisaAd }
 }
 
 /**

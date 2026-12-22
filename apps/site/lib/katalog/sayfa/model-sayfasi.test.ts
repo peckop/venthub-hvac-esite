@@ -535,6 +535,14 @@ describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Ara
     expect(v?.sinir).toBe('Yer dar ve ses ikincilse Lineo yeterli.')
   })
 
+  it('kısa seri adı: kısa_ad boşsa seri_kaydi.kisaAd, o da yoksa tam ad', async () => {
+    const bos = { ...SERI, kisa_ad_tr: null, kisa_ad_en: null }
+    const kisa = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...bos, seri_kaydi: { kisaAd: { tr: 'Lineo Quiet', en: 'Lineo Quiet' } } }] }), ETIKET)
+    expect(kisa?.seriAdi).toBe('Lineo Quiet')
+    const tam = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [bos] }), ETIKET)
+    expect(tam?.seriAdi).toBe(SERI.ad_tr)
+  })
+
   it('seri kaydı yoksa: modelin kısa açıklaması ve kategori SSS yedeği (uydurma yok)', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(v?.sss).toEqual([{ soru: 'Sessiz mi?', cevap: 'Evet.' }])

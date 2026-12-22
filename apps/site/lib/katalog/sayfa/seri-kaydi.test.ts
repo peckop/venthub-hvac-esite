@@ -43,6 +43,15 @@ describe('seriKaydiOku', () => {
   })
 })
 
+describe('seriKaydiOku: kısa ad', () => {
+  it('kisaAd bu dilin metniyle okunur; yoksa null; tek başına da kayıt sayılır', () => {
+    const kisa = { tr: 'Lineo Quiet', en: 'Lineo Quiet EN' }
+    expect(seriKaydiOku({ kisaAd: kisa }, 'tr')?.kisaAd).toBe('Lineo Quiet')
+    expect(seriKaydiOku({ kisaAd: kisa }, 'en')?.kisaAd).toBe('Lineo Quiet EN')
+    expect(seriKaydiOku({ sss: [{ s: { tr: 'a', en: 'a' }, c: { tr: 'b', en: 'b' } }] }, 'tr')?.kisaAd).toBeNull()
+  })
+})
+
 describe('seriKaydiOku: ozetMetin ve çap süzgeci', () => {
   const OZET = { metin: { tr: 'Gövdede ses emici kaplama vardır. Ø100’de Quiet ES 639 mm uzundur (Ø100). Ø150’de 31 W çeker (Ø150). Ø100–150 iki hızlıdır.', en: 'It has a lining.' }, sinir: { tr: 'Yer dar ve ses ikincilse Lineo yeterli.', en: '' } }
 
