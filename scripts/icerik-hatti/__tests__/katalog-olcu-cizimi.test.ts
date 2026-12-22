@@ -104,10 +104,13 @@ describe('katalog-olcu-cizimi (KTL-178)', () => {
     const ce = paket('vortice-vorticent-c-e').satirlar[0].olcu_cizimi.olcu
     expect(ce['VRT-30321']).toMatchObject({ A: 350, 'ØB': 258, R: 90, 'ØA': 152, B: 123, 'ØG': 8.5 })
     expect(ce['VRT-30302'].A).toBe(260)
+    // Vort Press: 140 LL I (11971) s.80'de doğru, ham kalır; 110 LL I (11995) yanlış satırdan geldiği için s.80 değerleriyle tam değişir
+    const press = paket('vortice-vort-press').satirlar[0].olcu_cizimi.olcu
+    expect(press['VRT-11971']).toEqual(d['vortice-vort-press'].olcu.deger['VRT-11971'])
+    expect(press['VRT-11995']).toEqual({ A: 252, B: 23, C: 65, 'ØD': 214.5, E: 228, F: 135.5, H: 96.5, I: 180 })
     // kaynakta eşlemesi doğrulanamayan satır paketten çıkar ve nedeniyle listelenir
-    const press = paket('vortice-vort-press')
-    expect(press.satirlar[0].olcu_cizimi.olcu['VRT-11971']).toBeUndefined()
-    expect(press.eslesmeyen).toContainEqual({ seri: 'vortice-vort-press', sku: 'VRT-11971', neden: 'kaynakta satır eşlemesi doğrulanamadı' })
+    const seat0 = paket('seat-serisi')
+    expect(seat0.eslesmeyen).toContainEqual({ seri: 'seat-serisi', sku: 'SEA-51350000', neden: 'kaynakta satır eşlemesi doğrulanamadı' })
     // Ariett LL I / LL I T: A–F s.67'den, H–M ham, G yazılmaz
     const ar = paket('vortice-ariett').satirlar[0].olcu_cizimi.olcu
     expect(ar['VRT-12010']).toEqual({ A: 252, B: 23, C: 65, D: 214.5, E: 228, F: 135.5, H: 96.5, I: 180, L: 92, M: 76 })

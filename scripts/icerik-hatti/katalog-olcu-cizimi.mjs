@@ -72,8 +72,15 @@ export const DUZELTMELER = {
     'SEA-51352001': { P: 822, S: 432, X1: 132, X2: 600 },
     'SEA-51350000': null, 'SEA-51352003': null, 'SEA-51352004': null, '52302000': null, '52302010': null, '52352000': null,
   },
-  /** VORT PRESS 186926 s.72, 75: 11971 ve 11972'nin prototip satırı iki sayfada da yok ve model ataması kaynaktan çıkmıyor; satırlar çıkarılır. */
-  'vortice-vort-press': { 'VRT-11971': null, 'VRT-11972': null },
+  /**
+   * VORT PRESS 186926 (KTL-181, görselle s.80): 11971/11972 (140 LL I) prototip satırı s.80'de birebir doğru. 11995/11996 (110 LL I) prototipte
+   * s.72'deki 110 LL satırından (A202 B147 C30 ØD97 E60) alınmış, yanlış ürün; s.80 110 LL I satırı: A 252 · B 23 · C 65 · ØD 214,5 · E 228 · F 135,5 ·
+   * G 31,5 / 76,7 (hangi alt sürüme ait olduğu çıkmıyor, yazılmaz) · H 96,5 · ØI 180 (L 92, M 76: harf listesinde yok).
+   */
+  'vortice-vort-press': {
+    'VRT-11995': { $tam: true, A: 252, B: 23, C: 65, 'ØD': 214.5, E: 228, F: 135.5, H: 96.5, I: 180 },
+    'VRT-11996': { $tam: true, A: 252, B: 23, C: 65, 'ØD': 214.5, E: 228, F: 135.5, H: 96.5, I: 180 },
+  },
   /**
    * VORTICENT C-E 163043 (basılı s.89, görselle/metinle): A–R bloğu boyut satırına göre (prototip 12 modelde "C 10/2" satırını kopyalamış).
    * C 15 (30902, 30951) · C 20 (30321, 30322) · C 25/2 M (30323) · C 30/2 (30325, 30326) · C 30/4 (30327, 30328) · C 35/4 M (30330) · C 37/4 M (30332) · C 40/4 M (30334).
