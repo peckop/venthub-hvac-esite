@@ -1712,8 +1712,12 @@ describe('INV-CI-EDITED-1 — edited aynası ci iş akışına doğru bağlı', 
 
   it('ALT-161: e2e-smoke.yml de master push koşularını iptal etmez (SHA grubu, iptal yalnız push dışı)', () => {
     const e2e = readFileSync(path.join(KOK, '.github/workflows/e2e-smoke.yml'), 'utf8').replace(/\r\n/g, '\n')
-    expect(e2e).toContain("  group: e2e-smoke-${{ github.event_name == 'push' && github.sha || github.ref }}\n")
-    expect(e2e).toContain("  cancel-in-progress: ${{ github.event_name != 'push' }}\n")
+    expect(e2e).toContain(
+      "  group: e2e-smoke-${{ github.event_name == 'push' && github.sha || github.event_name == 'pull_request' && github.ref || github.run_id }}\n",
+    )
+    expect(e2e).toContain("  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n")
+    // ALT-348: zamanlı/elle koşu aynı ref grubunu paylaşıp birbirini iptal etmemeli (grupta run_id olmalı).
+    expect(/^ {2}group: e2e-smoke-.*github\.run_id \}\}$/m.test(e2e), 'grup anahtarında run_id yok').toBe(true)
     expect(e2e, 'eski koşulsuz iptal geri gelmiş').not.toMatch(/^ {2}cancel-in-progress: true$/m)
   })
 
