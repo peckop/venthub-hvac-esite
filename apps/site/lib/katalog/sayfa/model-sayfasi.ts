@@ -62,6 +62,9 @@ export interface ModelEtiketleri {
   ustAileAdi?: (ad: string) => string
   /** 3 m ses basıncı satırının adı (`ds.ses-basinci-lp`, model sayfasındaki ses bölümüyle aynı sözlük anahtarı); verilmezse satır sözlüğün etiketiyle kalır. */
   sesAdi?: string
+  /** Karşılaştır tablosu değer biçimi (KS-14, prototip `fv`): faz 1 → `mono`, 3 → `tri` ("Monofaze"/"Trifaze"); çap `Ø100 mm`. Verilmezse ham değer yazılır. */
+  fazAdlari?: { mono: string; tri: string }
+  capOnEki?: string
 }
 
 export interface KonumOgesi {
@@ -374,6 +377,13 @@ function teknikSatiri(o: CozulenOzellik, yerel: string, etiketler: ModelEtiketle
   else if (typeof o.deger === 'boolean') v = o.deger ? etiketler.evet : etiketler.hayir
   else if (typeof o.deger === 'string') v = o.deger.trim()
   if (sesDegeri !== null && typeof o.deger === 'number' && SES_ANAHTARLARI.some((k) => k === o.anahtar)) v = sesDegeri
+  if (etiketler.fazAdlari !== undefined && o.anahtar === 'phase') {
+    const faz = Number(o.deger)
+    if (faz === 1) v = etiketler.fazAdlari.mono
+    else if (faz === 3) v = etiketler.fazAdlari.tri
+    if (faz === 1 || faz === 3) return { ad: o.etiket, v }
+  }
+  if (etiketler.capOnEki !== undefined && o.anahtar === 'diameter_mm' && typeof o.deger === 'number' && v !== null) v = `${etiketler.capOnEki}${v}`
   if (v === null || v === '') return null
   const birim = (o.birim?.trim() ?? '') !== '' ? (o.birim ?? '').trim() : typeof o.deger === 'number' ? sonektenBirim(o.anahtar) : ''
   const ad = etiketler.sesAdi !== undefined && o.anahtar === SES_ANAHTARLARI[0] ? etiketler.sesAdi : o.etiket

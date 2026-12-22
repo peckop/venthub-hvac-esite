@@ -9,6 +9,9 @@ export function karsilastirEtiketleri(s: Readonly<Record<string, string>>): Mode
     evet: s['t.var'] ?? '',
     hayir: s['t.yok'] ?? '',
     hiz: (n) => (s['ds.n-hiz'] ?? '').split('{n}').join(String(n)),
+    // KS-14: faz "Trifaze/Monofaze", çap "Ø100 mm" (prototip Karsilastir `fv`).
+    ...(s['t.monofaze'] === undefined || s['t.trifaze'] === undefined ? {} : { fazAdlari: { mono: s['t.monofaze'], tri: s['t.trifaze'] } }),
+    capOnEki: '\u00D8',
     // TR-67: tablodaki ses değeri 3 m ses basıncıdır (`noise_lpa_3m_db`); satır model sayfasıyla aynı anahtarla "Ses basıncı Lp" yazar.
     ...(s['ds.ses-basinci-lp'] === undefined ? {} : { sesAdi: s['ds.ses-basinci-lp'] }),
   }
