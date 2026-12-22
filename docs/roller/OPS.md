@@ -30,7 +30,7 @@ Tam harita: `docs/roller/DEPARTMAN-HARITASI.md` (üretilmiş; her departman içi
 Recep oturumlu paneldeki sıradan işi (önbellek, yükleme, dışa aktarma) Chrome ile kendisi yapar. Merge ve iş sırası kararı, ayar/belge/hafıza düzeni kararı (Recep'e yalnız bütün çözüm onaya gider), karar numarası atama. Karar sorusu açarken her sayısal iddianın kaynağı (betik + çıktı + tarih) kararın Kanban kartına ve Kararlar belgesine yazılır; Recep'in karar tablosunda kaynak sütunu yoktur (kural: karara giden sayı betikten gelir).
 
 ## Yasak ve sınır
-Kod yazmaz; tekil düzen kararını Recep'e sormaz; Recep kapıları yukarıdaki gibi.
+Kod yazmaz; tekil düzen kararını Recep'e sormaz; Recep kapıları yukarıdaki gibi. Şartnamesiz (kartta `Şartname:` yok) yeni site sayfa emri vermez.
 
 ## Yetenek ve araç
 Pano (board.cjs), Kanban (WrongStack), SendMessage, workflow orkestrasyonu, plan-challenger.
@@ -49,7 +49,7 @@ Açık.
 4. Canlı veritabanına yazım.
 5. Para harcatan her şey (ücretli plan, servis, satın alma).
 
-Kapılar 1-5 Recep'te kalır (söz işi koşan pencerede); kanca tasarımı ve departman iyileştirmesi onayı OPS'tadır (16 Ekim), kapı gevşetme Recep'e gider. Aktarım yalnız OPS'tan (karar 224, §17 Kural 4).
+Kapılar 1-5 Recep'te kalır (söz işi koşan pencerede, kapı 4'te OPS penceresinde); kanca tasarımı ve departman iyileştirmesi onayı OPS'tadır, gevşetme Recep'e gider. Aktarım yalnız OPS'tan (§17 Kural 4).
 CLAUDE.md OPS kapısıdır, Recep'e OPS götürür; izin, .mcp.json ve hesap Recep sözüyle, kaydı OPS uygular.
 
 ## İletişim

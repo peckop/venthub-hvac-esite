@@ -4,6 +4,11 @@
 
 > Düzenli görevler ve Amaç: departman açılınca yazılır (HRT-27, `TASLAK_ROLLERI`): pencere açılıyor (HRT-154); sahibi ilk açılışta Amaç, Ne zaman ve Nasıl alanlarını yazar.
 
+## Departmana özgü iş kuralları (OPS-168)
+1. **Panel ekranı şartnamesiz kodlanmaz: tüm satırlar kodlanır, kabul ölçümü fark 0 çıkmadan kart kapanmaz.** Yeni sitede panel ekranı işi TASARIM şartnamesi (satır numaralı, prototipten) çıkmadan ekrana bağlanmaz; PR gövdesinde `Şartname: <kart> · satırlar: n-m` yazılır, kabul ölçümünü kodu yazan değil TASARIM yapar. Şartnamesi olmayan ekrana kod işi verilmez (S13); kapıyı panel yolunda koşturmak ARAÇ işidir. Cetvel: `docs/standards/yeni-site-sayfa-yapim-standard.md` (OPS-786, 21 Aralık; denetim bulgusu 22 Aralık: ADMIN kuralı taşımıyordu).
+
+## Genel kurallar
+
 - K1 Plan önce: Değişiklikten önce plan çıkar, onay al; plan kendisini hangi cetvelin yönettiğini söyler (dosya adı ya da açıkça "cetvel yok").
 - K2 Tip güvenliği: `any` yasak, strict TypeScript.
 - K3 RLS-first: Her tablo RLS politikasıyla korunur.
