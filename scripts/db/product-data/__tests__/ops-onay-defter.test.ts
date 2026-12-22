@@ -378,8 +378,11 @@ describe('ARC-438 · numarasız durdurma yalnız AÇIK EMİR cümlesiyle düşü
   const DUSER = [
     'dur', 'yazma', 'vazgeçtim', 'iptal et', 'hepsini durdur, yazma', 'şimdilik bekle', 'hayır', 'hayır, yazma', 'Dur!', 'DUR',
     'Bu uzun bir açıklama. Birçok şey söyledim ama devam etme. Neyse, yazma.', 'şunu da düşündüm, ürünler hazır değil. dur',
-    'yanlış gitti, durdur.', 'sorun var\nyazma', 'sorun var, yazma', 'tamam, bekleyin', 'geri al', 'onayımı çekiyorum', 'uygulama',
-  ].filter((m) => m !== 'uygulama')
+    'yanlış gitti, durdur.', 'sorun var\nyazma', 'sorun var, yazma', 'tamam, bekleyin', 'geri al', 'onayımı çekiyorum',
+    // güvenlik taraması bulguları: onay/işlem adı ve "etme", "geri çek", noktalama ve emoji varyantları
+    'onayımı geri çekiyorum', 'işlemi durdur', 'yazmayı bırak', 'bu işi durdur', 'etme', 'yazma…', 'dur — yazma', 'dur/yazma', 'dur-yazma', 'yazma🙂',
+    "'dur'", '(yazma)', 'dur...', 'DUR!!!', 'sorun var…yazma',
+  ]
   it.each(DUSER)('onay DÜŞER (açık emir cümlesi): %j', (m) => {
     kur([satirDefter({})], [insan('803 evet'), insan(m, sonra)])
     expect(sor().izin, m).toBe(false)
@@ -401,12 +404,12 @@ describe('ARC-438 · numarasız durdurma yalnız AÇIK EMİR cümlesiyle düşü
     kur([satirDefter({}), satirDefter({ ts: sonra, sid: DIGER_SID, rol: 'ARAC', no: undefined, cevap: undefined, soz: 'dur, yazma' })], [insan('803 evet')])
     expect(sor().izin).toBe(false)
   })
-  it('DEFTER yolu: rol OPS (köken yok, gözcü kaydı olabilir) ya da boş olan satırın numarasız emri defterden sayılmaz; OPS transkripti köken ile okur', () => {
+  it('DEFTER yolu: rol OPS satırın numarasız emri defterden sayılmaz (OPS transkripti köken ile okur); rol BOŞ/bilinmiyorsa FAIL-CLOSED sayılır', () => {
     // gözcü metni tek başına "dur" cümlesi taşısa bile (OPS rolü) onayı düşürmez; aynı söz OPS transkriptinde HUMAN köken ile gelirse düşürür
     kur([satirDefter({}), satirDefter({ ts: sonra, sid: DIGER_SID, rol: 'OPS', no: undefined, cevap: undefined, soz: 'periyodik istem. dur' })], [insan('803 evet')])
     expect(sor().izin).toBe(true)
     kur([satirDefter({}), satirDefter({ ts: sonra, sid: DIGER_SID, rol: '', no: undefined, cevap: undefined, soz: 'dur' })], [insan('803 evet')])
-    expect(sor().izin).toBe(true)
+    expect(sor().izin).toBe(false)
     kur([satirDefter({})], [insan('803 evet'), insan('dur', sonra)])
     expect(sor().izin).toBe(false)
   })

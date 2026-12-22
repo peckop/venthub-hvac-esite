@@ -45,8 +45,8 @@
  *   · ARC-438: numarasız durdurma yalnız AÇIK EMİR cümlesi varsa onayı düşürür ("dur", "yazma", "vazgeçtim", "iptal et", "hepsini durdur, yazma",
  *     "şimdilik bekle", uzun mesajda ayrı cümle "… Neyse, yazma."). Sıradan cümledeki "sorun, yanlış, değil, sonra, bekliyor" ve soru cümlesi düşürmez.
  *     Sınır: emir cümlesi yalnız tanınan durdurma sözcüklerinden ve dolgudan oluşmalı; "bu işi şimdi yazmayı bırakır mısın" gibi serbest
- *     biçimli (tanınmayan sözcüklü) bir emir onayı DÜŞÜRMEZ, açık biçimle ("dur", "yazma") söylenmelidir. Defter yolu numarasız söz için yalnız OPS dışı
- *     bilinen pencerelerin satırını sayar (defterde köken yok, gözcü/periyodik istemler de yazılıyor); OPS penceresinin sözü transkriptte köken ile okunur.
+ *     biçimli (tanınmayan sözcüklü) bir emir onayı DÜŞÜRMEZ, açık biçimle ("dur", "yazma") söylenmelidir. Defter yolu numarasız söz için yalnız OPS
+ *     olarak tanınmayan satırı (başka pencere ya da rolü bilinmeyen) sayar (defterde köken yok, gözcü/periyodik istemler de yazılıyor); OPS penceresinin sözü transkriptte köken ile okunur.
  *   · Onay İZİNLİ BİÇİMLE verilir (`<no> evet|onay|kabul|olur`, ops- öneki, devam/yaz/tamam/lütfen soneki); başka her mesaj onay DEĞİL.
  *   · ARC-437: tek mesajda BİRDEN ÇOK numara onaylanabilir ("813 evet, 815 evet" · "813, 815 ve 816 evet" · "evet 813 ve 815" · satır satır ·
  *     "813'e evet"); her numara yalnız kendi işini açar. Mesajda olumsuz/belirsiz tek söz ya da eşleşmeyen numara ("813 evet 815 hayır",
@@ -183,24 +183,24 @@ function onaylananNolar(kucuk) {
  */
 const DURDUR_SOZ = new Set([
   'dur', 'durun', 'durdur', 'durdurun', 'dursun', 'duralim', 'yazma', 'yazmayin', 'yazdirma', 'yazdirmayin', 'yapma', 'yapmayin', 'dokunma', 'dokunmayin',
-  'calistirma', 'calistirmayin', 'kosma', 'kosmayin', 'baslatma', 'baslatmayin', 'gonderme', 'gondermeyin', 'uygulamayin', 'ilerlemeyin', 'etmeyin',
+  'calistirma', 'calistirmayin', 'kosma', 'kosmayin', 'baslatma', 'baslatmayin', 'gonderme', 'gondermeyin', 'uygulamayin', 'ilerlemeyin', 'etmeyin', 'etme',
   'vazgec', 'vazgectim', 'vazgectik', 'vazgeciyorum', 'vazgecin', 'iptal', 'olmaz', 'olmasin', 'yazilmasin', 'yapilmasin', 'calistirilmasin', 'uygulanmasin',
   'yazilmamali', 'yapilmamali', 'olmamali', 'bekle', 'bekleyin', 'beklet', 'bekletin', 'beklesin', 'bekleyelim', 'bekletelim', 'geri_al', 'birak', 'birakin', 'sakin',
   'reddet', 'reddediyorum', 'reddettim', 'red', 'ret', 'istemiyorum', 'yazmiyorum', 'yapmiyorum', 'onaylamiyorum', 'stop', 'cancel', 'abort', 'halt', 'hold', 'wait', 'dont',
 ])
 const DURDUR_DOLGU = new Set([
   'neyse', 'tamam', 'peki', 'ama', 'fakat', 'evet', 'tabi', 'tabii', 'o', 'zaman', 'simdilik', 'simdi', 'hemen', 'su', 'an', 'lutfen', 'kesinlikle', 'hepsini', 'hepsi', 'bunu', 'bunlari',
-  'sunu', 'hicbirini', 'hicbir', 'sey', 'seyi', 've', 'de', 'da', 'bir', 'tane', 'daha', 'tekrar', 'et', 'edin', 'ediyorum', 'ettim', 'yani', 'artik', 'devam', 'yazimi',
+  'sunu', 'hicbirini', 'hicbir', 'sey', 'seyi', 've', 'de', 'da', 'bir', 'tane', 'daha', 'tekrar', 'et', 'edin', 'ediyorum', 'ettim', 'yani', 'artik', 'devam', 'yazimi', 'yazmayi', 'yapmayi', 'islemi', 'isi', 'bu', 'onay', 'onayi', 'onayimi', 'tum', 'her',
 ])
 /** Tam cümle olarak erteleme/çekme ifadeleri (ARC-435'ten kalan açık emirler): cümlenin TAMAMI bunlardan biriyse durdurmadır, içinde geçmesi değil. */
 const DURDUR_IFADE = new RegExp(
   '^(?:(?:neyse|peki|tamam|ama|evet|simdilik) )*(?:' + [
     '(?:daha )?sonra(?: yapalim| bakalim| konusalim)?', '(?:simdi|simdilik|henuz|hazir) degil', 'onay yok', 'once bakalim', 'bir (?:dakika|saniye)',
-    'yeter(?: artik)?', 'bu kadar', 'ertele(?:yelim|in)?', 'kapat(?:in)?', '(?:onayi(?:mi)? |geri )?cekiyorum', 'revert', 'undo', 'not now', 'emin degilim', 'degil',
+    'yeter(?: artik)?', 'bu kadar', 'ertele(?:yelim|in)?', 'kapat(?:in)?', '(?:onayi(?:mi)? )?(?:geri )?cekiyorum', 'revert', 'undo', 'not now', 'emin degilim', 'degil',
   ].join('|') + ')$', 'u')
 function numarasizGeriAlma(ham) {
   const tum = katla(sistemBloklariniAt(String(ham)).replace(/\r?\n/g, '.').replace(/[ \t]+/g, ' ').trim())
-    .replace(/\bgeri (?:al|alin|cek|cekin)\b/g, 'geri_al').replace(/\bdo not\b/g, 'dont').replace(/["\u201c\u201d()\[\]*`]/g, '').replace(/(?<=\w)['\u2019](?=t\b)/g, '')
+    .replace(/\bgeri (?:al|alin|cek|cekin)\b/g, 'geri_al').replace(/\bdo not\b/g, 'dont').replace(/(?<=\w)['\u2019](?=t\b)/g, '').replace(/[^\p{L}\p{N}_\s?]+/gu, '.') // harf/rakam/_/boşluk/? dışındaki her işaret (… — / emoji tırnak parantez) yan cümle ayracı
   if (!tum) return false
   const parcalar = []
   for (const e of tum.matchAll(/([^.!?;,:]+)([.!?;,:]*)/g)) {
@@ -313,9 +313,9 @@ function defterAdaylari(isNo, simdi, defterDosya) {
     if (anar && typeof k.cevap === 'string' && k.cevap && !OLUMLU.has(k.cevap)) olumsuz.push(t)
     else if (katla(k.soz).includes(isNo) && geriAlmaMi(k.soz, isNo)) olumsuz.push(t)
     // numarasız durdurma sözü de düşürür (ARC-435). ARC-438: OPS penceresinin sözü transkriptte KÖKENLE (human) okunur; defterde köken yok ve gözcü/periyodik
-    // istemler de "Recep sözü" gibi yazılıyor (ölçüm: son 30 günde numarasız durdurmaya takılan otomatik satırın tamamı rol OPS), bu yüzden defter yolu yalnız
-    // OPS dışı bilinen pencerelerin sözünü sayar.
-    else if (k.rol && String(k.rol).toUpperCase() !== 'OPS' && numarasizGeriAlma(k.soz)) olumsuz.push(t)
+    // istemler de "Recep sözü" gibi yazılıyor (ölçüm: son 30 günde numarasız durdurmaya takılan otomatik satırın büyük kısmı rol OPS), bu yüzden defter yolu
+    // yalnız OPS OLARAK TANINMAYAN satırların sözünü sayar (rol boş/bilinmiyorsa FAIL-CLOSED: sayılır, güvenlik taraması bulgusu).
+    else if (String(k.rol || '').toUpperCase() !== 'OPS' && numarasizGeriAlma(k.soz)) olumsuz.push(t)
     // ARC-437: aday seçimi defterin no/nolar/cevap alanlarına DEĞİL sözün kendi ayrıştırmasına bağlı (kanca "813, 815 ve 816 evet" gibi biçimlerde yalnız birini
     // ya da hiçbirini alana yazar); asıl kanıt yine transkripttir.
     if (String(k.rol || '').toUpperCase() !== 'OPS' || SESLI_IZ.test(k.soz) || !yaziliOnayMetni(k.soz, isNo)) continue
