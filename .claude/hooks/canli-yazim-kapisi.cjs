@@ -68,7 +68,7 @@ function bayrakVar(m) {
   if (s !== m && (BAYRAK.test(s) || GEVSEK.test(s))) return true
   // argparse kisaltmasi: python betigi '--ya' ile '--yaz'i calistirir (allow_abbrev); icerik-hatti .py komutunda onek de bayrak sayilir
   // python yorumlayici kelimesi de yeter: betik adi glob (.p?) ya da -m modulu ile gizlenebilir
-  const python = /\.py\b/i.test(m) || /(^|[\s/\\])(python[0-9.]*|py[0-9.]*)(\.exe)?(\s|$)/i.test(m)
+  const python = /\.py\b/i.test(m) || /(^|[\s/\\&;|(){}`"'=])(python[0-9.]*|py[0-9.]*)(\.exe)?(?=[\s<>"'&;|)]|$)/i.test(m)
   return python && GEVSEK.test(m)
 }
 const CALISTIRICI = /^(node|nodejs|pnpm|npx|npm|yarn|tsx|ts-node|bun|deno|bash|sh|zsh|env|xargs|eval|exec|time|nohup|start|cmd|powershell|pwsh|python[0-9.]*|py[0-9.]*)(\.exe|\.cmd)?$/i
@@ -231,7 +231,8 @@ function incele(komut, cwd, betikler = yazanBetikAdlari(), ps = false) {
       if (klasordeMi(tam)) return 'betik canli yazim klasorunde (product-data/icerik-hatti): ' + path.basename(tam)
     }
     // (2) cwd ya da cd hedefi klasörün içinde ve parçada betik adı var
-    if (klasordeMi(mevcut) && kelimeler.some((k) => BETIK_UZANTI.test(k))) {
+    // betik uzantili kelime ARANMAZ: cwd korunan klasordeyken calistirici + yazim bayragi yeter (python -m modul, glob .p? gizlenebilir)
+    if (klasordeMi(mevcut)) {
       return 'calisma dizini canli yazim klasorunde (product-data/icerik-hatti)'
     }
     // (3) klasör adı ya da apply'li bir betiğin adı komutta geçiyor (dolaylı çağrı)

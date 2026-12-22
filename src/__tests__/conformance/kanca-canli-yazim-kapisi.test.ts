@@ -310,6 +310,18 @@ describe('INV-KANCA-CANLI-YAZIM-1 · ARC-433 icerik-hatti', () => {
     expect(k.incele('python3.12 teknik-duzelt.py --uyg', ICERIK, BETIKLER)).not.toBeNull()
     expect(k.incele('node aile-metni-yaz.mjs --yaz', ICERIK, BETIKLER)).not.toBeNull()
     expect(k.incele('node kaynak-eslemesi.mjs --yaz', ICERIK, BETIKLER)).toBeNull()
+    // betik uzantısı aranmaz: -m modülü ve glob ile gizlenmiş betik de cwd'den yakalanır
+    expect(k.incele('python -m teknik-duzelt --ya', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('python teknik-duzelt.p? --yaz', ICERIK, BETIKLER)).not.toBeNull()
+  })
+
+  it.each([
+    ['&& ayırıcı', `true&&python ${I}/teknik-duzelt.p? --ya`],
+    ['; ayırıcı', `true;python ${I}/teknik-duzelt.p? --ya`],
+    ['alt kabuk', `(python ${I}/teknik-duzelt.p? --ya)`],
+    ['tırnak içi', `bash -c "python ${I}/teknik-duzelt.p? --ya"`],
+  ])('python yorumlayıcı ayırıcıyla bitişikken de bayrak kısaltması yakalanır: %s', (_ad, komut) => {
+    expect(sor(komut)).toBe(true)
   })
 
   it('.py kısaltması klasör dışında karışmaz (başka python betiği)', () => {
