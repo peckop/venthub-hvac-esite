@@ -119,9 +119,9 @@ describe('TO-3: özet şeridi', () => {
     expect(hucre('Geçerlilik')?.querySelector('strong')?.textContent).toBe('Geçerlilik süresi doldu')
   })
 
-  it('EN: etiketler ve para İngilizce (14,976.58 ₺)', () => {
+  it('EN: etiketler İngilizce, para tr-TR ortak biçimde (14.976,58 ₺)', () => {
     ciz({ musteri: 'Acme' }, { dil: 'en' })
-    expect(hucre('Grand total')?.querySelector('strong')?.textContent).toBe('14,976.58 ₺')
+    expect(hucre('Grand total')?.querySelector('strong')?.textContent).toBe('14.976,58 ₺')
     expect(hucre('Validity')?.querySelector('strong')?.textContent).toBe('Valid for 14 more days')
     expect(hucre('Date')).toBeTruthy()
     expect(hucre('Customer')).toBeTruthy()

@@ -66,7 +66,7 @@ const EPOSTA = /^[^\s@?&#]+@[^\s@?&#]+$/
 export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik, ucAcik = ONAY_UCLARI_ACIK, eylemler, adresler }: TeklifOnaySayfasiProps) {
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => teklifOnayMetni(metin, anahtar, degerler)
   const dsDil = dil === 'en' ? 'EN' : 'TR'
-  const para = (tutar: number) => paraYaz(tutar, g.para, dil)
+  const para = (tutar: number) => paraYaz(tutar, g.para)
   const d = kararDurumu({ durum: g.durum, gecerlilik: g.gecerlilik, toplamlar: g.toplamlar }, bugun)
   const kimlik = `${M('bl.tur-teklif')} · ${g.no}`
 

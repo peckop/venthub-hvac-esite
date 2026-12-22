@@ -83,17 +83,17 @@ describe('tarih ve süre (TO-3, TO-10, TO-18)', () => {
 
 describe('para ve sayı yazımı (TO-5, TO-6)', () => {
   it('paraYaz: tr-TR, iki ondalık, simge sonda', () => {
-    expect(paraYaz(14976.58, 'TRY', 'tr')).toBe('14.976,58 ₺')
-    expect(paraYaz(6240.24, 'TRY', 'tr')).toBe('6.240,24 ₺')
-    expect(paraYaz(0, 'TRY', 'tr')).toBe('0,00 ₺')
-    expect(paraYaz(1234567.5, 'USD', 'tr')).toBe('1.234.567,50 $')
-    expect(paraYaz(10, 'EUR', 'tr')).toBe('10,00 €')
-    expect(paraYaz(14976.58, 'TRY', 'en')).toBe('14,976.58 ₺')
+    expect(paraYaz(14976.58, 'TRY')).toBe('14.976,58 ₺')
+    expect(paraYaz(6240.24, 'TRY')).toBe('6.240,24 ₺')
+    expect(paraYaz(0, 'TRY')).toBe('0,00 ₺')
+    expect(paraYaz(1234567.5, 'USD')).toBe('1.234.567,50 $')
+    expect(paraYaz(10, 'EUR')).toBe('10,00 €')
+    expect(paraYaz(14976.58, 'TRY')).toBe('14.976,58 ₺') // EN sayfada da tr-TR (dile göre değişmez)
   })
 
   it('paraYaz: sonsuz ya da sayı olmayan tutar "0,00" YAZILMAZ (sahte sıfır olur), "NaN" da çıkmaz: "–"', () => {
-    expect(paraYaz(Number.NaN, 'TRY', 'tr')).toBe('–')
-    expect(paraYaz(Number.POSITIVE_INFINITY, 'TRY', 'tr')).toBe('–')
+    expect(paraYaz(Number.NaN, 'TRY')).toBe('–')
+    expect(paraYaz(Number.POSITIVE_INFINITY, 'TRY')).toBe('–')
   })
 
   it('iskontoYaz: yalnız sıfırdan büyükler "%x + %y"; boşsa boş dize', () => {

@@ -39,16 +39,14 @@ export function kalanGun(gecerlilik: string | null, bugun: string): number | nul
 
 const PARA_SIMGESI: Readonly<Record<TeklifParaBirimi, string>> = { TRY: '₺', USD: '$', EUR: '€' }
 
-const SAYI_YEREL: Readonly<Record<Dil, string>> = { tr: 'tr-TR', en: 'en-US' }
-
 /**
- * Para yazımı: iki ondalık, binlik ayraçlı, simge SONDA ("14.976,58 ₺"); her yerde aynı (TO-3, TO-5, TO-6, TO-10; şartname
- * kararı 0). EN yazımda yalnız ayraçlar dile göre değişir (`14,976.58 ₺`), DS `formatNumber` ile aynı ilke.
+ * Para yazımı: iki ondalık, binlik ayraçlı, simge SONDA ("14.976,58 ₺"); her yerde ve İKİ DİLDE aynı tr-TR ortak biçimleyici
+ * (Tasarım kararı 22 Aralık: EN sayfada da "14.976,58 ₺"; dile göre değişmez).
  */
-export function paraYaz(tutar: number, para: TeklifParaBirimi, dil: Dil): string {
+export function paraYaz(tutar: number, para: TeklifParaBirimi): string {
   // Sayı olmayan tutar "0,00" diye yazılmaz (sahte sıfır müşteriyi yanıltır); çizgi yazılır, "NaN" ekrana çıkmaz.
   if (typeof tutar !== 'number' || !Number.isFinite(tutar)) return '–'
-  const sayi = tutar.toLocaleString(SAYI_YEREL[dil], { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const sayi = tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return `${sayi} ${PARA_SIMGESI[para]}`
 }
 
