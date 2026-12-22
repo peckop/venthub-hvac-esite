@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { useRouter } from 'next/navigation'
+import { CompareButton } from '@/components/ds/button/CompareButton'
 import { ProductCover } from '@/components/ds/cover/ProductCover'
 import type { VariantPickerEksen } from '@/components/ds/product/VariantPicker'
 import { useSatinAl } from '@/components/kabuk/satin-al-kaydi'
@@ -157,8 +158,16 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         {...(guven.length === 0 ? {} : { guven })}
         {...(wa === undefined || wa === '' ? {} : { iletisim: { metin: urunKonusu } })}
       />
-      {/* Telefonda kapak adet, ekle, çap ve kıyas yüzeylerini çizmez (ProductCover `!mobil`): çap, adet ve ekle alt çubukta. Telefonda kapak altına
-          ayrıca "Karşılaştır" düğmesi çizilmez: prototipte yok (MD-20; bu düğmenin karar kaydı bulunamadı, TSR-190). Kıyas model listesi satırından yapılır. */}
+      {mobil ? (
+        <>
+          {/* Telefonda kapak adet, ekle, çap ve kıyas yüzeylerini çizmez (ProductCover `!mobil`): çap, adet ve ekle alt çubukta, kıyas burada (MD-16/17/18/20/25). MD-20 (düğmenin kaldırılması) Ürün'ün PR'ında. */}
+          {kiyas === null ? null : (
+            <div style={{ display: 'flex', marginTop: 'var(--bosluk-14)' }}>
+              <CompareButton boyut="etiket" yazili secili={kiyas.skular.includes(sku)} onClick={() => kiyas.cevir(sku, bilgi)} metin={metin} urunAd={ad} />
+            </div>
+          )}
+        </>
+      ) : null}
     </>
   )
 }
