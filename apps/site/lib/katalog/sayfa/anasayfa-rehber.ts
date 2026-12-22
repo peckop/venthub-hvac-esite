@@ -1,6 +1,6 @@
 import type { Dil } from '@/lib/dil'
-import { rotaAdresi } from '@/lib/rota'
 import type { KatalogAile, KatalogRehber, KatalogRehberAile } from '@/lib/services/katalog/tipler'
+import { adresYedekli, kokAdresi } from './anasayfa-adres'
 import type { AnaSayfaYukleyicileri } from './anasayfa-yukle'
 import { dilAdi } from './icerik'
 
@@ -23,7 +23,8 @@ export interface RehberKarti {
   ad: string
   ozet: string
   gorsel?: string
-  href?: string
+  /** Yazı sayfası; her zaman vardır (`adresYedekli`). */
+  href: string
 }
 
 /**
@@ -74,13 +75,13 @@ export async function rehberVerisi(dil: Dil, y: AnaSayfaYukleyicileri, fotografl
     }
     const gorsel = fotolar.find((f) => !kullanilan.has(f)) ?? fotolar[0]
 
-    const kart: RehberKarti = { id: yazi.kod, raf: yazi.raf, ad, ozet }
+    // Kart bağlantısız çizilmez (URN-262 AN-67/74): yazının sayfası (tablo; o dilde slug yoksa öbür dildeki adres), kayıt hiç yoksa Bilgi Merkezi kökü.
+    const href = adresYedekli('rehber', yazi.kod, dil) ?? kokAdresi('bilgi-merkezi', dil)
+    const kart: RehberKarti = { id: yazi.kod, raf: yazi.raf, ad, ozet, href }
     if (gorsel !== undefined) {
       kart.gorsel = gorsel
       kullanilan.add(gorsel)
     }
-    const href = rotaAdresi('rehber', yazi.kod, dil)
-    if (href !== null) kart.href = href
     kartlar.push(kart)
   }
   return kartlar
