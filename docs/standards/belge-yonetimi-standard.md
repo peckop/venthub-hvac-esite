@@ -57,7 +57,7 @@ gider; 0'a ancak her oturumda gerekiyorsa girer.
    (kurallar, gerekçe cümleleri, kendi "Doküman Haritası" bölümü) kısaltılmaz ve taşınmaz; yalnız harita bölümü
    EKLENİR. Sebep: pencerenin kendiliğinden gördüğü bilgiyi aynı anda azaltan değişikliklerin toplam etkisi
    ölçülmüyordu. `CLAUDE.md` kısaltması ancak o etki ölçülünce ayrı kararla yeniden açılır.
-   **Yeniden açıldı (22 Aralık 2026, OPS emri HRT-160):** eski site (`src/`) ve yeni site (`apps/site`) ayrımı eklendi, tarihçe ve "niçin" anlatıları `docs/archive/claude-md-2026-12-22.md` dosyasına (önceki tam metin) taşındı; mutlak kural, güvenlik ve migration maddeleri (1-14) korundu.
+   **Yeniden açıldı (22 Aralık 2026, sahibin CLAUDE.md'yi toparlama isteği, uygulama HRT-160):** eski site (`src/`) ve yeni site (`apps/site`) ayrımı eklendi, tarihçe ve "niçin" anlatıları `docs/archive/claude-md-2026-12-22.md` dosyasına (önceki tam metin) taşındı; mutlak kural, güvenlik ve migration maddeleri (1-14) korundu. **Etki ölçümü ("etki ölçülünce" şartı):** birleşmeden iki hafta sonra (5 Ocak 2027) kural ihlali ve yanlış yönlenme sayımı yapılır (HRT-160 kartı).
 3. Haritada olmayan belge **ajan için yoktur**. Yeni cetvel, haritaya satırı eklenmeden bitmiş sayılmaz.
 4. Harita yalnız var olan yolu gösterir (§B7 kapısı).
 

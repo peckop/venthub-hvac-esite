@@ -12,7 +12,7 @@ HVAC (iklimlendirme/havalandırma) e-ticaret platformu; birincil dil Türkçe, i
 | Kod | `src/`, `supabase/` | `apps/site` (@venthub/site, pnpm çalışma alanı üyesi) |
 | Yığın | Next 15.5, React 19 (Compiler), Tailwind 3.4, R3F + Drei, Framer Motion; **PPR KULLANILMIYOR** (`next.config.mjs`'te `experimental.ppr` yok) | Next 16.5, React 19.2, Tailwind 3.4 (3D ve Framer yok) |
 | Adres | `venthub.com.tr` (kanonik, www'suz; `www` → apex 308) | önizleme `yeni.venthub.com.tr` (Coolify `venthub-yeni-site`) |
-| Kaynak | mevcut kod | prototip **Venthub New** (Design); canlı site ve eski kod kaynak değildir |
+| Kaynak | mevcut kod | prototip **Venthub New** (Design); canlı site ve eski kod kaynak değildir; ürün verisi: UnoPIM (eski canlı veri ve eski katalog baskısı kaynak değildir) |
 | Cetvel | bu dosya + `docs/standards/` | `docs/standards/yeni-site-standard.md` (ALTYAPI) + `yeni-site-sayfa-yapim-standard.md` (TASARIM) |
 
 Ortak: veritabanı, Edge Functions ve migration'lar (`supabase/`), pnpm, GHCR imajı + DigitalOcean + Coolify barındırma (Vercel yalnız geri dönüş, kırmızısı sorun değil; `docs/plans/tasima-do-coolify-2026-11-15.md`). Eski vitrin kodu geçişten sonra silinir; o zamana dek eski sitede yalnız bugün zarar veren sorun, yeni siteye aynen taşınan iş ve rehber/arama görünürlüğü işi yapılır (karar 412; süreç: `docs/defter/yeni-site-gecis.md`).
@@ -55,7 +55,7 @@ Karar (eski site): rota → `src/app/` · sayfa görünümü → `src/views/` ·
 
 ## Mutlak Kurallar (ihlal etme)
 
-1. **No-Plan-No-Code:** Değişiklikten önce plan çıkar, onay al. Plan, **kendisini hangi cetvelin yönettiğini** söyler: `docs/standards/` altından bir dosya adı ya da açıkça "cetvel yok". "Cetvel yok" geçerli bir cevap ama **bedava değil**: iş, cetveli yazmayı da kapsar. **İş emri de aynı kurala tabidir:** Kanban'da açılan her kartın açıklamasında zorunlu **KAYNAK/CETVEL bloğu** bulunur (yöneten cetvel dosya adları + karne/ölçüm tazeliği; cetvel yoksa "cetvel yok — yazımı bu işin kapsamında"). Emri açan (orkestratör dahil) önce `docs/README.md` haritasına ve ikize "bu konuda mevcut cetvel var mı" diye SORAR. (Linear iş kaydı olarak emekli, karar 324; iş kaydı = Kanban.)
+1. **No-Plan-No-Code:** Değişiklikten önce plan çıkar, onay al. Plan, **kendisini hangi cetvelin yönettiğini** söyler: `docs/standards/` altından bir dosya adı ya da açıkça "cetvel yok". "Cetvel yok" geçerli bir cevap ama **bedava değil**: iş, cetveli yazmayı da kapsar. **İş emri de aynı kurala tabidir:** Kanban'da açılan her kartın açıklamasında zorunlu **KAYNAK/CETVEL bloğu** bulunur (yöneten cetvel dosya adları + karne/ölçüm tazeliği; cetvel yoksa "cetvel yok — yazımı bu işin kapsamında"). Emri açan (orkestratör dahil) önce `docs/README.md` haritasında "bu konuda mevcut cetvel var mı" diye ARAR. (Linear iş kaydı olarak emekli, karar 324; iş kaydı = Kanban.)
 2. **Dependency Injection:** Tüm `lib/services/*` fonksiyonları ilk parametre olarak `supabase: SupabaseClient<Database>` alır; modül düzeyinde statik client importu yok (ESLint `no-restricted-imports` + AST testi zorlar). Yeni sitede de geçerli; kapı (lint/AST testi) henüz yok (Y16).
 3. **Tip güvenliği:** `any` yasak, strict TypeScript.
 4. **RSC öncelikli:** `page.tsx` varsayılan Server Component; `'use client'` yalnız etkileşimli uç bileşenlerde. Ana rotalarda `ssr: false` yasak.
