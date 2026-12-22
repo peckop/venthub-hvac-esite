@@ -622,9 +622,9 @@ const ROLLER = {
   ARAC: {
     gorev: 'Kanca, WrongStack, claude-mem ve şerit aracı altyapısı; araç envanteri ve araç-atıl-kalmaz kuralı.',
     gorevDegil: 'CI iş akışı ve bağımlılık (ALTYAPI); belge ve rol kartı (HARİTA); site kodu (URUN).',
-    dosyalar: '.claude/hooks/**, scripts/board/**, scripts/hijyen/**, scripts/arac/** ve testleri (arac-envanteri*, kanca-*, kanban-tutarlilik, ops-oturumu*), tools/**, docs/audits/arac-envanteri-*.',
+    dosyalar: '.claude/hooks/**, scripts/board/**, scripts/hijyen/**, scripts/arac/** ve testleri (arac-envanteri*, kanca-*, kanban-tutarlilik, ops-oturumu*), tools/**, docs/audits/arac-envanteri-*; apps/site/e2e/** yalnız kapı ve test altyapısı için (ürün davranışı testi URUN\'da).',
     yetki: 'Kanca tasarımı, kurulumu, testi ve settings.json kanca kaydı ARAÇ\'ındır (kanca ve ayar PR\'ını denetçi alt ajan okuduktan sonra ARAÇ birleştirir ve hükmü PR\'a yazar; HARİTA yalnız kural ve belge metnini yazar); araç denemeleri; araç envanterine satır ekleme.',
-    yasak: 'İzin, deny, MCP (.mcp.json) ve defaultMode kararı OPS kapısıdır (Recep\'e OPS götürür); ALTYAPI\'nın CI dosyalarına dokunmaz.',
+    yasak: 'İzin, deny, MCP (.mcp.json) ve defaultMode kararı OPS kapısıdır (Recep\'e OPS götürür); ALTYAPI\'nın CI dosyalarına dokunmaz (ci.yml yalnız kapı ve kanca adımı için, ALTYAPI kapalı ya da bekliyorken OPS emriyle).',
     yetenek: 'wrongstack-kanban, wrongstack-mailbox-mcp, ast-grep, CodeGraph.',
     durum: 'Açık.',
   },
