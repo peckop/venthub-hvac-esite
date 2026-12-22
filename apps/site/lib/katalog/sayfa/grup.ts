@@ -79,6 +79,8 @@ export interface GrupModeli {
   /** Ürün bulucu ön süzgeçleri (URN-258): `teknik` ATEX bölgesi/işareti ya da seri adı/adresi "atex" / "radon" içeriyorsa `true`; yoksa alan yoktur. */
   atex?: true
   radon?: true
+  /** Serinin kanonik adres parçası (GR-41: "Sessiz çalışması gereken yer" gibi seri süzgeçli iş); seri kartı yoksa alan yoktur. */
+  seriKimlik?: string
   /** Bulucu teknik tercihleri (URN-258), `teknik` alanından, değeri olan modelde: besleme fazı, ses (dB(A)), en yüksek sıcaklık (°C), kontrol. */
   faz?: 1 | 3
   ses?: number
@@ -297,6 +299,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const seriMetni = `${seriKarti?.slug ?? ''} ${seriKarti?.ad ?? ''}`.toLocaleLowerCase('en-US')
       if (teknikMetni(model.teknik, 'atex_zone') !== null || teknikMetni(model.teknik, 'atex_marking') !== null || seriMetni.includes('atex')) satir.atex = true
       if (seriMetni.includes('radon')) satir.radon = true
+      if (seriKarti?.slug !== undefined && seriKarti.slug !== '') satir.seriKimlik = seriKarti.slug
       const faz = teknikSayi(model.teknik, ['phase'])
       if (faz === 1 || faz === 3) satir.faz = faz
       const ses = teknikSayi(model.teknik, SES_ANAHTARLARI)

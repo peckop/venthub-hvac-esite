@@ -43,8 +43,8 @@ export const TUR_KOSULLARI: Readonly<Record<string, TurKosulu>> = {
   'unheated-air-curtains': { ortam: ['ic'], montaj: ['duvar'], amac: ['perde'] },
 }
 
-/** Model düzeyinde ön süzgeç: `atex` ATEX'li, `atex0` ATEX'siz, `radon` radon serisi, `radon0` radon dışı. Boş: türün bütün modelleri. */
-export type OnSuzgec = 'atex' | 'atex0' | 'radon' | 'radon0' | null
+/** Model düzeyinde ön süzgeç: `atex` ATEX'li, `atex0` ATEX'siz, `radon` radon serisi, `radon0` radon dışı, `seri:<adres parçası>` yalnız o serinin modelleri (GR-41). Boş: türün bütün modelleri. */
+export type OnSuzgec = 'atex' | 'atex0' | 'radon' | 'radon0' | `seri:${string}` | null
 
 export interface BulucuIsi {
   id: string
@@ -107,8 +107,7 @@ export const BULUCU_ISLERI: readonly BulucuIsi[] = [
     id: 'sessiz',
     tr: 'Sessiz çalışması gereken yer',
     en: 'Where it must run quietly',
-    hedef: [],
-    yonlendir: { tur: 'aile', kimlik: 'vortice-lineo-quiet', anaTurler: ['duct-fans'] },
+    hedef: [['duct-fans', 'seri:vortice-lineo-quiet']],
   },
   { id: 'yuksek-basinc', tr: 'Yüksek basınç, uzun kanal hattı', en: 'High pressure, long duct runs', hedef: [['centrifugal-fans', null]] },
   { id: 'baca', tr: 'Şömine ve baca çekişi', en: 'Fireplace and chimney draught', hedef: [['chimney-fans', null]] },
