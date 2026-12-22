@@ -13,7 +13,8 @@ import { useMobil } from '@/components/kabuk/mobil-mi'
  *    çökmez.
  *  - Kıyas (AR-25): `ModelRow` `KiyasBaglam`'dan (`SiteShell`) kendisi okur; burada ek bağ yoktur. Tepsi kabuktadır.
  * Satır bağlantısı, `href` varsa modelin gerçek adresidir (sayfa içi gezinme `router.push`; ad ayrıca gerçek `<a>`dır).
- * Modelin kendi görseli bu okumada yoktur: serinin kapağı "Seri görseli" etiketiyle yazılır (AR-20). Değer sütunları (debi, ses) ve
+ * Modelin kendi görseli bu okumada yoktur: serinin kapağı kullanılır. `seriGorseli` VERİLMEZ (AR-19, AR-20): DS bayrağı görünür "Seri görseli"
+ * etiketi çizer, sahneyi 44'e ve satırı +2,9 px büyütür; prototipte görsel 60×50 ve etiket görünmez. Değer sütunları (debi, ses) ve
  * fiyat KATALOG/SATIS işidir (AR-22, AR-23); kip `teklif` olduğundan fiyat sütunu boştur.
  */
 
@@ -41,7 +42,7 @@ export function ModelSatiri({ model, metin, yerel }: { model: ModelSatiriVerisi;
         kod: model.sku,
         seri: model.seriAd,
         ...(href === undefined ? {} : { href }),
-        ...(model.foto === undefined ? {} : { gorseller: [model.foto], seriGorseli: true }),
+        ...(model.foto === undefined ? {} : { gorseller: [model.foto] }),
       }}
       kip="teklif"
       seriGoster

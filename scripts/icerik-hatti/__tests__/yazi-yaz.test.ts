@@ -13,10 +13,16 @@ describe('yazi-yaz (KTL-161)', () => {
       const tr = YAZILAR[i].diller.tr!
       expect(s.govde).toEqual([{ t: 'md', x: tr.govde }])
       expect(tr.govde).toContain(`# ${s.baslik_tr}`)
-      expect(s.kart_ozeti_tr).toBe(tr.kartOzeti)
+      expect(s.kart_ozeti_tr).toBe(tr.kartOzetiYeniSite)
       expect(s.tarih_gizli).toBe(YAZILAR[i].tarihGizli === true)
       expect(s.okuma_dk).toBe(5)
     }
+  })
+
+  it('yeni site kart özeti boş olan yazı sessiz geçilmez (BLG-101)', () => {
+    const ilk = YAZILAR[0]
+    const bos = [{ ...ilk, diller: { ...ilk.diller, tr: { ...ilk.diller.tr!, kartOzetiYeniSite: ' ' } } }, ...YAZILAR.slice(1)]
+    expect(() => yaziSatirlari(bos, kunye)).toThrow(/kartOzetiYeniSite/)
   })
 
   it('künyede olmayan ya da okuma süresi okunamayan yazı sessiz geçilmez', () => {

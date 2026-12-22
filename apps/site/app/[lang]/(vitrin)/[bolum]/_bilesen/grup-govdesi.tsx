@@ -21,6 +21,10 @@ import { SayfaKabi } from './liste-bolumleri'
  * sık sorulan sorular · tüm modeller. Köşeli bölümler bu dilimde YOKTUR: bulucu, koşul tablosu ve ara kademe başlıkları katalogda karşılığı
  * olmayan düzenleme verisine dayanır; "ilgili ürün türleri" (`katalog_kategori_baglanti`) için okuma yoktur (rapor: ORTAK DOSYA İSTEĞİ).
  * Kapsanmayan bölümün yeri boş bırakılır, uydurma veriyle doldurulmaz.
+ *
+ * Ertelenenler (GR kabul ölçümü, 21 Aralık): ürün bulucu (GR-31..41) ve "Hangi tür nerede kullanılır?" tablosu (GR-54..56): ertelendi,
+ * Recep kararı; fark sayılmaz. "İlgili ürün türleri" (GR-52, 53) için `katalog_kategori_baglanti` okuması gerekir; yeni okuma bu
+ * dilimin dışındadır, okuma yükleyicisi eklenince bölüm `GrupTurleri`nden sonra çizilir.
  */
 
 export interface GrupSayfaVerisi {
@@ -55,7 +59,8 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
   const sutunlar = g.sutunlar.map((kod) => modelMetni[`kol.${kod}`] ?? '')
   return (
     <SayfaKabi tur="kategori">
-      <KategoriAgacli dil={dil} veri={agac}>
+      {/* GR-20 (TSR-154): ürün grubunda ağaç kayıtsız ziyaretçide AÇIK başlar (prototip 1366: ağaç 260, içerik 980, 4 sütun); daraltma cihazda saklanır */}
+      <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
           <GrupUst
             dil={dil}

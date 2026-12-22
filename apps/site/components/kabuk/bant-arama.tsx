@@ -84,7 +84,7 @@ export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false,
 
   return (
     <>
-      <div ref={kutu} data-kabuk-arama={mobil ? 'telefon' : 'masaustu'}className="flex w-full min-w-0 items-center">
+      <div ref={kutu} data-kabuk-arama={mobil ? 'telefon' : 'masaustu'} className="flex w-full min-w-0 items-center" style={mobil ? undefined : { maxWidth: 620 } /* GR-5 (TSR-154): prototip arama kabı en çok 620; sütun 640 kalır */}>
         <SearchBox
           mobil={mobil}
           metin={metin}

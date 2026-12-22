@@ -43,11 +43,21 @@ function oturumaYaz(): void {
 
 const kacir = (metin: string) => metin.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-function isaretleme(etiketler: AcilisEkraniProps['etiketler']): string {
-  return Object.entries(etiketler ?? {}).reduce(
+/** Dar ekran eşiği (prototip `window.innerWidth < 600`): kutu tam genişlik, çizimin boş kenarı kırpılır (VRP-30 madde 2, AN-16). */
+export const ACILIS_DAR_ESIK = 600
+/** Dar ekranda görünen pencere (prototip `viewBox '70 0 580 400'`); oran 580/400. */
+const DAR_GORUNUM = '70 0 580 400'
+
+function isaretleme(etiketler: AcilisEkraniProps['etiketler'], dar: boolean): string {
+  const metinli = Object.entries(etiketler ?? {}).reduce(
     (svg, [grup, ad]) => (ad ? svg.replace(new RegExp(`(data-anahtar="grup\\.${grup}">)[^<]*`), (_, bas: string) => bas + kacir(ad)) : svg),
     ACILIS_SVG,
   )
+  return dar ? metinli.replace('viewBox="0 0 720 400"', `viewBox="${DAR_GORUNUM}"`) : metinli
+}
+
+function darEkranMi(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth < ACILIS_DAR_ESIK
 }
 
 export function AcilisKatmani({ gec, etiketler }: AcilisEkraniProps) {
@@ -57,7 +67,8 @@ export function AcilisKatmani({ gec, etiketler }: AcilisEkraniProps) {
   const [faz, setFaz] = React.useState<'oyna' | 'sol' | 'bitti'>('oyna')
   const [gecVar, setGecVar] = React.useState(false)
   /* bir kez kurulur: yeni nesne innerHTML'i yeniden yazar ve animasyon baştan başlar */
-  const [svg] = React.useState(() => ({ __html: isaretleme(etiketler) }))
+  const [dar] = React.useState(darEkranMi)
+  const [svg] = React.useState(() => ({ __html: isaretleme(etiketler, dar) }))
   const acik = istemci && !goruldu && faz !== 'bitti'
   const oynuyor = acik && faz === 'oyna'
 
@@ -97,7 +108,7 @@ export function AcilisKatmani({ gec, etiketler }: AcilisEkraniProps) {
       onClick={kapat}
       style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'hsl(var(--primary-navy))', cursor: 'pointer', animation: faz === 'sol' ? `vhAcSol ${SOLMA_MS}ms cubic-bezier(0.2,0.9,0.25,1) forwards` : undefined }}
     >
-      <div className="vh-acilis-kutu" dangerouslySetInnerHTML={svg} />
+      <div className="vh-acilis-kutu" data-dar={dar ? '' : undefined} dangerouslySetInnerHTML={svg} />
       {gecVar && faz === 'oyna' ? (
         <button
           type="button"

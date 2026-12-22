@@ -10,6 +10,7 @@ import { SeriesCard } from '@/components/ds/listing/SeriesCard'
 import { ViewToggle } from '@/components/ds/listing/ViewToggle'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { GrupTuru } from '@/lib/katalog/sayfa/grup'
+import { markasizAd } from '@/lib/katalog/sayfa/grup-istemci'
 
 /**
  * Ürün grubu sayfasının "Ürün türleri" bölümü (TSR-150, GR-42..50; prototip `UrunGrubu.dc.html` satır 23-25). İstemci ucu: görünüm
@@ -110,7 +111,7 @@ export function GrupTurleri({ dil, baslik, turler, metin }: GrupTurleriProps) {
                         {t.seriler.map((s) => (
                           <div key={s.slug} style={{ scrollSnapAlign: 'start', minWidth: 0, display: 'flex' }}>
                             <SeriesCard
-                              seri={{ slug: s.slug, ad: s.ad, foto: s.foto ?? null, modelSayisi: s.modelSayisi, ...(s.kisaAd === undefined ? {} : { kisaAd: s.kisaAd }), ...(s.marka === undefined ? {} : { marka: s.marka }) }}
+                              seri={{ slug: s.slug, ad: s.ad, foto: s.foto ?? null, modelSayisi: s.modelSayisi, kisaAd: markasizAd(s.kisaAd ?? s.ad, s.marka), ...(s.marka === undefined ? {} : { marka: s.marka }) }}
                               {...(s.href === undefined ? {} : { href: s.href })}
                               mobil={mobil}
                               metin={metin}
