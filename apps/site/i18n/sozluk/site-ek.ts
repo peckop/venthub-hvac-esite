@@ -77,8 +77,25 @@ export const trEk = {
   'teklifIste.hata-iletisim': 'Ad, e-posta ve telefon bilgilerini kontrol edin.',
   'teklifIste.hata-kapali': 'Gönderim henüz açık değil. Taslağınız bu tarayıcıda saklandı; lütfen bize telefonla ya da e-postayla ulaşın.',
   'teklifIste.dosya-yok': 'Dosya yükleme henüz açık değil; dosyanızı e-postayla iletebilirsiniz.',
+  // Uygulama alanları liste karosunun sayı satırı (URN-233, kural 4): prototipte yalnız çoğul anahtar (`ds.n-model-n-seri`) var, EN'de "1 series · 1 models" çıkıyordu. Tekil yalnız 1 seri ve 1 model iken; 1 seri çok model ya da çok seri çoğul biçimle doğrudur.
+  'ua.n-model-n-seri-1': '1 seri · 1 model',
   // Geri arama paneli (TSR-155, IL-25): gönderim sunucuda yok (STS-45); düğme bunu söyler.
   'geriarama.kapali': 'Gönderim henüz açık değil',
+  // Karşılaştır sayfasının hata durumu (URN-270; `[bolum]/_bilesen/karsilastir.tsx`): veri ucu yanıt vermedi ya da ağ yok.
+  'karsilastir.hata': 'Karşılaştırma verisi şu anda alınamadı. Bağlantınızı kontrol edip tekrar deneyin.',
+  // Model sayfası Ses bölümü (URN-260): prototipin notu ("3 m uzaklıkta") her modele aynı uzaklığı yazıyordu; kataloglarda uzaklık 1, 1,5, 2 ya da 3 m
+  // olarak değişiyor ve modelde saklanmıyor. Ölçülmemiş uzaklık yazılmaz: not uzaklığı söylemez.
+  'ses.deger-notu-katalog': 'Değerler üretici kataloğundan alınmıştır; ses basıncının ölçüm uzaklığı katalogdaki koşula bağlıdır.',
+  // Model sayfası kabul farkları (URN-281, MD-14/22/51): kapak çap çipi, garanti kaynağı doğrulanana kadar boş değer, belge isteği bağlantısı.
+  'md.cap-cip': 'Ø {n} mm',
+  'md.garanti-yok': 'Garanti süresi: —',
+  'md.belge-iste-ok': 'Belge iste →',
+  // Bilgi Merkezi liste sayfası (URN-204, BM-196, OPS hükmü 3): `tx.e_destekKisa` ve `tx.e_destekAraPhN` destek ve belgeler sayfalarıyla ORTAK anahtardır ve EN değerleri
+  // başka sayfanın cümlesiydi; bu sayfa kendi anahtarını kullanır. TR değerleri prototipin Bilgi Merkezi metniyle AYNIDIR (kasıtlı yineleme: `site-ek.test.ts` BM_TR_YINELEMESI).
+  'ds.bm-liste-alt': 'Havalandırma ürünlerini seçerken sorulan soruların cevapları: nasıl çalışır, nasıl seçilir, nelere dikkat edilir.',
+  'ds.bm-ara': 'Yazılarda ara',
+  // Hiç yazı yokken (EN kökü dahil) liste sayfasının tek bildirimi; prototipte karşılığı yoktur (BM-39).
+  'ds.bm-bos': 'Şu anda yayında yazı yok.',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -129,5 +146,14 @@ export const enEk = {
   'teklifIste.hata-iletisim': 'Please check your name, email and phone details.',
   'teklifIste.hata-kapali': 'Sending is not open yet. Your draft is saved in this browser; please contact us by phone or email.',
   'teklifIste.dosya-yok': 'File upload is not available yet; you can send your file by email.',
+  'ua.n-model-n-seri-1': '1 series · 1 model',
   'geriarama.kapali': 'Sending is not open yet',
+  'karsilastir.hata': 'The comparison data could not be loaded right now. Check your connection and try again.',
+  'ses.deger-notu-katalog': "Values are taken from the manufacturer's catalogue; the measurement distance of the sound pressure follows the catalogue's conditions.",
+  'md.cap-cip': 'Ø {n} mm',
+  'md.garanti-yok': 'Warranty period: —',
+  'md.belge-iste-ok': 'Request a document →',
+  'ds.bm-liste-alt': 'Answers to the questions asked when choosing ventilation products: how they work, how to choose, and what to look out for.',
+  'ds.bm-ara': 'Search articles',
+  'ds.bm-bos': 'There are no articles at the moment.',
 } as const satisfies Readonly<Record<string, string>>

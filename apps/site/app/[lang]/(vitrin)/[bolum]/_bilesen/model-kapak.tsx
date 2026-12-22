@@ -4,8 +4,8 @@ import React from 'react'
 import { useRouter } from 'next/navigation'
 import { CompareButton } from '@/components/ds/button/CompareButton'
 import { ProductCover } from '@/components/ds/cover/ProductCover'
-import { MobileBuyBar } from '@/components/ds/product/MobileBuyBar'
 import type { VariantPickerEksen } from '@/components/ds/product/VariantPicker'
+import { useSatinAl } from '@/components/kabuk/satin-al-kaydi'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { SectionRail, type SectionRailBolum } from '@/components/ds/shell/SectionRail'
 import type { TrustLineOge } from '@/components/ds/surface/TrustLine'
@@ -35,14 +35,17 @@ export interface ModelKapagiProps {
   /** Seri içi modeller (çap seçici). */
   komsular: ModelKomsusu[]
   cap?: number
-  garantiYil: number | null
+  /** Kapaktaki çap çipi ("Ø 100 mm", MD-14); modelin çapı yoksa verilmez ve çip çizilmez. */
+  capCipi?: string
+  /** "Seçiminiz karşılıyor mu? ↓" bağlantısının kaydıracağı bölüm kimliği (MD-21, fan eğrisi); eğri yoksa verilmez ve düğme çizilmez. */
+  egriBolumu?: string
   /** WhatsApp numarası (yalnız rakam); yoksa stok bağlantısı yok. */
   wa?: string
   konum: Array<{ ad: string; href?: string }>
   geri: { ad: string; href?: string }
   bolumler: SectionRailBolum[]
   metin: Record<string, string>
-  /** Güven satırı sözcükleri (sözlükten, sunucuda doldurulmuş). */
+  /** Güven satırı sözcükleri (sözlükten, sunucuda doldurulmuş). `garanti`: süre doğrulanmadıysa "Garanti süresi: —" (MD-22). */
   guvenMetni: { garanti: string | null; stok: string; stokMesaji: string }
   urunKonusu: string
   /** Çap seçicisi etiketi ("Çap (mm)"). */
@@ -66,7 +69,7 @@ function eksenOlustur(komsular: ModelKomsusu[], capEtiketi: string): VariantPick
   }
 }
 
-export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, garantiYil, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi }: ModelKapagiProps) {
+export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi }: ModelKapagiProps) {
   const mobil = React.useContext(OlcuBaglam)
   const liste = React.useContext(ListeBaglam)
   const kiyas = React.useContext(KiyasBaglam)
@@ -95,27 +98,25 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
 
   const guven: TrustLineOge[] = []
   if (wa !== undefined && wa !== '') guven.push({ tur: 'stok', metin: guvenMetni.stok, href: `https://wa.me/${wa}?text=${encodeURIComponent(guvenMetni.stokMesaji)}` })
-  if (guvenMetni.garanti !== null && garantiYil !== null) guven.push({ tur: 'garanti', metin: guvenMetni.garanti })
+  if (guvenMetni.garanti !== null) guven.push({ tur: 'garanti', metin: guvenMetni.garanti })
 
-  const cubukR = React.useRef<HTMLDivElement>(null)
-  /* Telefonda alt çubuk sabittir: sayfanın sonu çubuğun altında kalmasın diye gövdeye çubuğun ölçülen boyu kadar alt boşluk yazılır
-   * (DS SiteShell `satinAl` ile aynı ilke; vitrin kabuğunda bu yuva yok). Dış sistemle (belge gövdesi) eşitleme; temizliği eski değeri geri koyar. */
-  React.useEffect(() => {
-    const el = cubukR.current
-    if (!mobil || el === null) return
-    const onceki = document.body.style.paddingBottom
-    const yaz = () => {
-      document.body.style.paddingBottom = `${el.offsetHeight}px`
-    }
-    yaz()
-    const izle = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(yaz)
-    izle?.observe(el)
-    return () => {
-      izle?.disconnect()
-      document.body.style.paddingBottom = onceki
-    }
-  }, [mobil])
   const secimEtiketi = eksen?.secenekler.find((o) => o.deger === sku)?.ad
+  /* Telefon satın alma çubuğunu kabuk çizer (TSR-105, #3177): sayfa yalnız ayarını kaydeder; kabuk alt sekmeyi kaldırır, alt bilgi
+   * payını ve kıyas tepsisini çubuğun ölçülen yüksekliğine göre ayarlar. Masaüstünde kayıt yok. Her çizimde güncel ayar yazılır. */
+  useSatinAl(
+    mobil
+      ? {
+          kip: 'teklif',
+          yerel: dil === 'tr' ? 'tr-TR' : 'en-GB',
+          ...(eksen === null || secimEtiketi === undefined ? {} : { secimEtiketi, eksenler: [eksen], secim, onSecim }),
+          degerler: degerler.map((d) => ({ e: d.ad, v: `${d.v} ${d.birim}`.trim() })),
+          adet,
+          onAdet: setAdet,
+          listede,
+          onEkle,
+        }
+      : null,
+  )
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
@@ -135,6 +136,8 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         gorseller={gorseller}
         seriGorseli={seriGorseli}
         degerler={degerler.map((d) => ({ ad: d.ad, v: d.v, birim: d.birim }))}
+        {...(capCipi === undefined ? {} : { ozellikler: [capCipi] })}
+        {...(egriBolumu === undefined ? {} : { onSecimKarsiliyor: () => document.getElementById(egriBolumu)?.scrollIntoView({ block: 'start' }) })}
         {...(eksen === null ? {} : { eksenler: [eksen], secim, onSecim })}
         adet={adet}
         onAdet={setAdet}
@@ -152,19 +155,6 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
               <CompareButton boyut="etiket" yazili secili={kiyas.skular.includes(sku)} onClick={() => kiyas.cevir(sku, bilgi)} metin={metin} urunAd={ad} />
             </div>
           )}
-          <div ref={cubukR} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 50 }}>
-            <MobileBuyBar
-              kip="teklif"
-              yerel={dil === 'tr' ? 'tr-TR' : 'en-GB'}
-              metin={metin}
-              {...(eksen === null || secimEtiketi === undefined ? {} : { secimEtiketi, eksenler: [eksen], secim, onSecim })}
-              degerler={degerler.map((d) => ({ e: d.ad, v: `${d.v} ${d.birim}`.trim() }))}
-              adet={adet}
-              onAdet={setAdet}
-              listede={listede}
-              onEkle={onEkle}
-            />
-          </div>
         </>
       ) : null}
     </div>

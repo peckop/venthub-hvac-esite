@@ -8,7 +8,7 @@ import { seriModelFotosu, seriModelSirala, seriOzeti, seriSayfasi, seriSuzgecler
  * değerler bilerek düz yazıdır (bağımsız kaynak: şartname ölçümleri, SR-24..27, SR-39..50).
  */
 
-const ETIKET = { cap: 'Kanal çapı (mm)', koruma: 'Koruma sınıfı' }
+const ETIKET = { cap: 'Kanal çapı (mm)', koruma: 'Koruma sınıfı', hiz: (n: number) => `${n}. hız` }
 
 const AILE: KatalogAile = {
   id: 'a-lq', marka_id: 'm-v', kategori_id: 'k-kanal', ust_aile_id: 'u-lineo', kod: 'vortice-lineo-quiet', seri_kodu: 'LINEO',
@@ -71,6 +71,8 @@ function yukleyiciler(over: Partial<SeriYukleyicileri> = {}): SeriYukleyicileri 
     fotografliModeller: () => Promise.resolve([]),
     seriGorselYollari: () => Promise.resolve([{ model_id: 'id-VRT-17160', yol: 'https://medya.venthub.com.tr/urun/VRT-17160.webp' }]),
     modelGorselleri: () => Promise.resolve([]),
+    seriSesKademeleri: () => Promise.resolve([]),
+    seriEgriKademeleri: () => Promise.resolve([]),
     ...over,
   }
 }
@@ -132,6 +134,24 @@ describe('seriSayfasi', () => {
     expect(yok?.ailedekiler).toEqual([])
   })
 
+  it('üst aile satırı okunamadıysa (null) kardeş seri okuması ATILMAZ; kimliksiz seride üst aile ve kardeş okuması hiç atılmaz (URN-260)', async () => {
+    const cagri: string[] = []
+    const izli = (over: Partial<SeriYukleyicileri>): SeriYukleyicileri =>
+      yukleyiciler({
+        ustAile: (id) => (cagri.push(`ustAile:${id}`), Promise.resolve(null)),
+        ustAileSerileri: (id) => (cagri.push(`ustAileSerileri:${id}`), Promise.resolve([AILE, ES])),
+        ...over,
+      })
+    await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', izli({}), ETIKET)
+    expect(cagri).toEqual([`ustAile:${AILE.ust_aile_id}`])
+    cagri.length = 0
+    await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', izli({ ustAile: (id) => (cagri.push(`ustAile:${id}`), Promise.resolve(UST)) }), ETIKET)
+    expect(cagri).toEqual([`ustAile:${AILE.ust_aile_id}`, `ustAileSerileri:${AILE.ust_aile_id}`])
+    cagri.length = 0
+    await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', izli({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null }) }), ETIKET)
+    expect(cagri).toEqual([])
+  })
+
   it('tür: kendisi hariç öteki seriler model sayısı çoktan aza; seri sayısı türdeki yayındaki seri sayısı', async () => {
     const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     expect(v?.tur?.ad).toBe('Kanal Tipi Fanlar')
@@ -165,6 +185,132 @@ describe('seriSayfasi', () => {
     expect(v?.kategoriler).toEqual([])
     expect(v?.tur).toBeNull()
     expect(v?.modelSayisi).toBe(4)
+  })
+
+  it('3 hızlı ses tablosu (URN-260): kademe verisi yoksa yer tutucu (ses boş, tablo yok); veri gelince kendiliğinden dolar', async () => {
+    const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(bos?.ses).toEqual([])
+    expect(bos?.sesTablosuVar).toBe(false)
+    const kademe = (model: string, no: number, db: number | null) => ({ model_id: model, kademe_no: no, etiket_tr: null, etiket_en: null, ses_lp_dba: db })
+    const dolu = await seriSayfasi(
+      AILE.slug_tr ?? '',
+      ADRES,
+      'tr',
+      yukleyiciler({ seriSesKademeleri: () => Promise.resolve([kademe('id-VRT-17161', 3, 34.7), kademe('id-VRT-17161', 1, 21.7), kademe('id-VRT-17161', 2, 26.6), kademe('id-VRT-17160', 1, 22.8), kademe('id-VRT-17160', 2, null)]) }),
+      ETIKET,
+    )
+    // Satır sırası model sırasıdır (debi artan: 260 m³/h, 320 m³/h); kademe sırası kademe numarasıdır; boş (null) kademe satıra girmez.
+    expect(dolu?.ses.map((m) => m.sku)).toEqual(['VRT-17160', 'VRT-17161'])
+    expect(dolu?.ses[1]?.hizlar).toEqual([{ ad: '1. hız', db: 21.7 }, { ad: '2. hız', db: 26.6 }, { ad: '3. hız', db: 34.7 }])
+    expect(dolu?.ses[0]?.hizlar).toEqual([{ ad: '1. hız', db: 22.8 }])
+    expect(dolu?.sesTablosuVar).toBe(true)
+    // Yalnız tek hız değeri olan seride tablo çizilmez (DS de kendini çizmez): yer tutucu kalır.
+    const tek = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ seriSesKademeleri: () => Promise.resolve([kademe('id-VRT-17160', 1, 22.8)]) }), ETIKET)
+    expect(tek?.ses).toHaveLength(1)
+    expect(tek?.sesTablosuVar).toBe(false)
+  })
+
+  it('kademe okuması hatası sayfaya fırlatılır (sessiz boş ses tablosu yok)', async () => {
+    await expect(seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ seriSesKademeleri: () => Promise.reject(new Error('kademe koptu')) }), ETIKET)).rejects.toThrow('kademe koptu')
+  })
+
+  it('seri başına EN ÇOK BİR kademe okuması: model sayısından bağımsız, tek çağrıda tüm model kimlikleri ve sayfanın dili (URN-260)', async () => {
+    const cagrilar: Array<{ idler: readonly string[]; dil: string }> = []
+    const v = await seriSayfasi(
+      AILE.slug_tr ?? '',
+      ADRES,
+      'tr',
+      yukleyiciler({
+        seriSesKademeleri: (idler, dil) => {
+          cagrilar.push({ idler, dil })
+          return Promise.resolve([])
+        },
+      }),
+      ETIKET,
+    )
+    expect(v?.modelSayisi).toBeGreaterThan(1)
+    expect(cagrilar).toHaveLength(1)
+    expect(cagrilar[0]?.dil).toBe('tr')
+    expect(new Set(cagrilar[0]?.idler).size).toBe(cagrilar[0]?.idler.length)
+    expect(cagrilar[0]?.idler.length).toBeGreaterThanOrEqual(v?.modelSayisi ?? 0)
+  })
+
+  describe('Fan performansı (URN-278, SR-65..70): varsayılan model ve model başına eğri', () => {
+    const egriKademe = (model: string, no: number, pq: Array<[number, number]> | null, etiket: string | null = null) => ({ model_id: model, kademe_no: no, etiket_tr: etiket, etiket_en: etiket, egri_pq: pq })
+    const EGRI_A: Array<[number, number]> = [[0, 300], [500, 150], [1160, 0]]
+    const EGRI_B: Array<[number, number]> = [[0, 80], [200, 40], [320, 0]]
+
+    it('hiçbir modelde eğri yoksa bölüm verisi null (yer tutucu) ve her modelin eğrisi boş', async () => {
+      const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+      expect(v?.egri).toBeNull()
+      expect(v?.modeller.every((m) => m.egri.length === 0)).toBe(true)
+    })
+
+    it('varsayılan model = sıralı listedeki EĞRİSİ OLAN ilk model (eğrisiz öndeki atlanır); etiketi modelin adı, kademe adı kayıttan ya da "n. hız"', async () => {
+      // Sıra: 17160 (260), 17161 (320), 17194 (1160), 17166 (2890). 17160'ın eğrisi yok; ilk eğrili 17161.
+      const v = await seriSayfasi(
+        AILE.slug_tr ?? '',
+        ADRES,
+        'tr',
+        yukleyiciler({ seriEgriKademeleri: () => Promise.resolve([egriKademe('id-VRT-17194', 1, EGRI_A), egriKademe('id-VRT-17161', 2, EGRI_B), egriKademe('id-VRT-17161', 1, EGRI_B, 'Düşük')]) }),
+        ETIKET,
+      )
+      expect(v?.egri?.sku).toBe('VRT-17161')
+      expect(v?.egri?.ad).toBe('Lineo 125 Quiet')
+      // Kademe sırası kademe numarasıdır (satır sırası değil); adı kayıttaki etiket, yoksa "2. hız".
+      expect(v?.egri?.kademeler).toEqual([{ ad: 'Düşük', pq: EGRI_B }, { ad: '2. hız', pq: EGRI_B }])
+      expect(v?.egri?.cap).toBe(125)
+    })
+
+    it('model başına eğri: yalnız eğrisi olan modelde dolu; geçersiz eğri (tek nokta) eğri sayılmaz; model sırası listedeki sıradır', async () => {
+      const v = await seriSayfasi(
+        AILE.slug_tr ?? '',
+        ADRES,
+        'tr',
+        yukleyiciler({ seriEgriKademeleri: () => Promise.resolve([egriKademe('id-VRT-17194', 1, EGRI_A), egriKademe('id-VRT-17160', 1, [[0, 5]])]) }),
+        ETIKET,
+      )
+      const egriOf = (sku: string) => v?.modeller.find((m) => m.sku === sku)?.egri
+      expect(egriOf('VRT-17194')).toEqual([{ ad: '1. hız', pq: EGRI_A }])
+      expect(egriOf('VRT-17160')).toEqual([])
+      expect(egriOf('VRT-17166')).toEqual([])
+      // Geçersiz eğrili 17160 varsayılan olamaz; ilk geçerli eğrili 17194.
+      expect(v?.egri?.sku).toBe('VRT-17194')
+    })
+
+    it('kademe satırı yoksa modelin teknik.pq_curve eğrisi tek kademe olur (ürün sayfasıyla aynı kural)', async () => {
+      const kendi = [model('VRT-1', 'Tek Eğri', { max_delivery_m3h: 100, pq_curve: EGRI_B })]
+      const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aileModelleri: () => Promise.resolve(kendi) }), ETIKET)
+      expect(v?.egri?.kademeler).toEqual([{ ad: '1. hız', pq: EGRI_B }])
+      expect(v?.modeller[0]?.egri).toEqual([{ ad: '1. hız', pq: EGRI_B }])
+    })
+
+    it('eğri okuması seri başına TEK çağrı: tüm model kimlikleri ve sayfanın dili; hatası sayfaya fırlatılır', async () => {
+      const cagrilar: Array<{ idler: readonly string[]; dil: string }> = []
+      const v = await seriSayfasi(
+        AILE.slug_tr ?? '',
+        ADRES,
+        'tr',
+        yukleyiciler({
+          seriEgriKademeleri: (idler, dil) => {
+            cagrilar.push({ idler, dil })
+            return Promise.resolve([])
+          },
+        }),
+        ETIKET,
+      )
+      expect(cagrilar).toHaveLength(1)
+      expect(cagrilar[0]?.dil).toBe('tr')
+      expect(cagrilar[0]?.idler.length).toBe(v?.modelSayisi)
+      await expect(seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ seriEgriKademeleri: () => Promise.reject(new Error('egri koptu')) }), ETIKET)).rejects.toThrow('egri koptu')
+    })
+
+    it('yükleyici satırları değiştirilmez', async () => {
+      const satirlar = [egriKademe('id-VRT-17194', 2, EGRI_A), egriKademe('id-VRT-17194', 1, EGRI_B)]
+      const once = JSON.stringify(satirlar)
+      await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ seriEgriKademeleri: () => Promise.resolve(satirlar) }), ETIKET)
+      expect(JSON.stringify(satirlar)).toBe(once)
+    })
   })
 
   it('yükleyici çıktısı değiştirilmez (girdi değişmezliği)', async () => {

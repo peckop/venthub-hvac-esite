@@ -2,6 +2,8 @@ import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { KART_SUTUN_KODLARI, type SutunKodu } from './kart-ozellikleri'
 import { kartMetniDilden } from './metin'
+import { egriMetni } from './model-metin'
+import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 
 /**
  * Seri sayfasının sözlük parçaları (TSR-150 SR, URN-221). SUNUCU tarafıdır; `'use client'` dosyası bunu içe almaz (INV-YENI-SITE-SOZLUK-3):
@@ -94,7 +96,40 @@ export const SERI_SAYFA_ANAHTARLARI = {
   siradaAltTur: 'ss.alt-tur',
   bulunamadi: 'ds.seri-yok',
   bulunamadiBaslik: 'ds.seri-yok-h1',
+  // URN-260: prototipteki her bölüm sayfada yerinde ve prototipin başlığıyla durur; verisi olmayan bölümün gövdesi `veriYok` (prototipin kendi boş metni).
+  hangisi: 'ds.hangisi-bana-gore',
+  yapi: 'ds.yapisi-ve-parcalari',
+  ses: 't.ses',
+  sesBaslik: 'ds.ses-fark-baslik',
+  performans: 'ds.fan-performansi',
+  olculer: 'ds.olculer',
+  aksesuarlar: 'ds.aksesuarlar',
+  ayrintilar: 'ds.seri-ayrinti',
+  aileSss: 'ds.aile-sss',
+  veriYok: 'ds.veri-yok',
+  seriKutuAd: 'ds.seri-kutu-ad',
+  siradaListeyeGit: 'ss.listeye-git',
+  siradaAltTeklif: 'ss.alt-teklif',
+  siradaKatalogAc: 'ss.katalog-ac',
+  siradaAltKatalog: 'ss.alt-katalog',
 } as const satisfies Record<string, SozlukAnahtari>
+
+/** Ses bölümünün `SoundTable` anahtarları (ölçek etiketleri, özet cümlesi, not, satır düğmeleri). */
+const SES_ANAHTARLARI = [
+  'ds.ses-deger-notu',
+  'ds.ses-en-sessiz',
+  'ds.ses-gunluk-30',
+  'ds.ses-gunluk-40',
+  'ds.ses-gunluk-50',
+  'ds.ses-gunluk-60',
+  't.urun-sayfasi',
+  'ds.karsilastirmadan-cikar',
+  't.karsilastir-2',
+  'ds.sepette',
+  'ds.teklif-listesinde',
+  't.sepete-ekle',
+  't.teklif-listesine-ekle',
+] as const satisfies readonly SozlukAnahtari[]
 
 const sutunAnahtari = (kod: SutunKodu): SozlukAnahtari => `kol.${kod}`
 
@@ -105,12 +140,22 @@ const parca = (dil: Dil, anahtarlar: readonly SozlukAnahtari[]): Record<string, 
 
 /** Model listesi için: liste anahtarları, sütun başlıkları (`kol.<kod>`). */
 export function seriListeMetni(dil: Dil): Record<string, string> {
-  return parca(dil, [...MODEL_LISTESI_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
+  return parca(dil, [...MODEL_LISTESI_ANAHTARLARI, ...MODEL_SATIRI_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
 }
 
 /** Üst bölüm için: konum satırı ve kapak. */
 export function seriUstMetni(dil: Dil): Record<string, string> {
   return parca(dil, UST_ANAHTARLARI)
+}
+
+/** Ses bölümü için (`SoundTable`). */
+export function seriSesMetni(dil: Dil): Record<string, string> {
+  return parca(dil, SES_ANAHTARLARI)
+}
+
+/** Fan performansı bölümü için (`Performance`, `PqCurveNote`; URN-278): ürün sayfasındaki eğri bölümüyle AYNI anahtar paketi, tek yazım yeri. */
+export function seriEgriMetni(dil: Dil): Record<string, string> {
+  return egriMetni(dil)
 }
 
 /** Öteki seriler bölümü için: seri kartı metni (mevcut paket). */

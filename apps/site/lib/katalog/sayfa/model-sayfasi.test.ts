@@ -10,7 +10,7 @@ import type {
   KatalogModelOzet,
   KatalogVitrinAyari,
 } from '@/lib/services/katalog/tipler'
-import { egriNoktalari, modelSayfaVerisi, type ModelEtiketleri, type ModelYukleyicileri } from './model-sayfasi'
+import { GARANTI_KAYNAGI_DOGRULANDI, egriNoktalari, modelSayfaVerisi, sonektenBirim, tabloyaGirer, type ModelEtiketleri, type ModelYukleyicileri } from './model-sayfasi'
 
 /**
  * Model sayfası verisi (TSR-150 MD): sahte olan yalnız okumalar; kural, rota tablosu ve sözlük sütunları GERÇEKTİR. Beklenen değerler
@@ -176,19 +176,67 @@ function yukleyiciler(ek: Partial<ModelYukleyicileri> = {}): ModelYukleyicileri 
 }
 
 describe('modelSayfaVerisi', () => {
-  it('kapak: ad, kod, seri adı, marka, çap ve değerler katalogdan; kademe yok → ses kartı yok (uydurma yok)', async () => {
+  it('kapak: ad, kod, seri adı, marka, çap ve değerler katalogdan; kademe yok → ses kartı modelin tek değeri (MD-15)', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(v).not.toBeNull()
     expect(v?.ad).toBe('Lineo 100 Quiet')
     expect(v?.kod).toBe('VRT-17160')
     expect(v?.seriAdi).toBe('Lineo Quiet')
+    expect(v?.seriSlug).toBe('lq')
     expect(v?.cap).toBe(100)
     expect(v?.marka).toMatchObject({ ad: 'Vortice', logo: 'https://medya.example/vortice.svg', href: '/tr/markalar/vortice' })
     expect(v?.kapakDegerleri).toEqual([
       { kod: 'debi', v: '260', birim: 'm³/h' },
       { kod: 'basinc', v: '147,1', birim: 'Pa' },
       { kod: 'guc', v: '27', birim: 'W' },
+      { kod: 'ses', v: '26,1', birim: 'dB(A)' },
     ])
+  })
+
+  it('MD-15: kapak ve Teknik aynı Lp değerini yazar: kademeli modelde aralık, kademesizde tek değer; ses kaydı hiç yoksa kart yok', async () => {
+    const sozluk = async () => ({
+      gruplar: [{ id: 'g-1', kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1 }],
+      ozellikler: [{ id: 'o-1', anahtar: 'noise_level_db_a', etiket_tr: 'Ses basıncı', etiket_en: 'Sound pressure', grup: 'performans', birim: null, bicim: null, sira: 1 }],
+      degerler: [],
+    })
+    const teknikSes = (v: Awaited<ReturnType<typeof modelSayfaVerisi>>) => v?.teknik.flatMap((g) => g.satirlar).find((s) => s.ad === 'Ses basıncı')?.v
+    // Kademesiz: kapak = Teknik = 26,1 (tek değer).
+    const kademesiz = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ ozellikSozlugu: sozluk }), ETIKET)
+    expect(kademesiz?.kapakDegerleri.find((d) => d.kod === 'ses')?.v).toBe('26,1')
+    expect(teknikSes(kademesiz)).toBe('26,1 dB(A)')
+    // Kademeli: kapak aralığı, Teknik aynı aralık; ham 26,1 sayfada görünmez.
+    const kademeli = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ ozellikSozlugu: sozluk, kademeler: async () => [KADEME({ kademe_no: 1, ses_lp_dba: 22.8 }), KADEME({ kademe_no: 2, ses_lp_dba: 35.3 })] }), ETIKET)
+    expect(kademeli?.kapakDegerleri.find((d) => d.kod === 'ses')?.v).toBe('22,8–35,3')
+    expect(teknikSes(kademeli)).toBe('22,8–35,3 dB(A)')
+    expect(JSON.stringify(kademeli?.teknik)).not.toContain('26,1')
+    // Hiç ses kaydı yok: kart yok, Teknik'te de satır yok.
+    const sesiz: Record<string, number | string | boolean> = { ...TEKNIK }
+    delete sesiz['noise_level_db_a']
+    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ ozellikSozlugu: sozluk, model: async () => ({ ...MODEL, teknik: sesiz }) }), ETIKET)
+    expect(yok?.kapakDegerleri.some((d) => d.kod === 'ses')).toBe(false)
+    expect(teknikSes(yok)).toBeUndefined()
+  })
+
+  it('MD-46: komşu tablosu dört değeri taşır; bu modelin Ses sütunu kapakla aynı Lp\'nin en yükseği (kademe varsa), komşular kendi kaydından', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, ses_lp_dba: 22.8 }), KADEME({ kademe_no: 2, ses_lp_dba: 35.3 })] }), ETIKET)
+    expect(v?.komsular.map((k) => k.tablo)).toEqual([
+      { debi: '260', basinc: '147,1', guc: '27', ses: '35,3' },
+      { debi: '320', basinc: '147,1', guc: '27', ses: '26,1' },
+    ])
+  })
+
+  it('MD-28: sınır metni ekstra alanından (dilin metni); alan yoksa, nesne değilse ya da metin boşsa null', async () => {
+    const al = (ekstra: KatalogModel['ekstra'], dil: 'tr' | 'en') => modelSayfaVerisi(PARCA, dil, yukleyiciler({ model: async () => ({ ...MODEL, ekstra }) }), ETIKET)
+    expect((await al({ sinir_tr: 'Yağlı havada kullanmayın.', sinir_en: 'Do not use in oily air.' }, 'tr'))?.sinir).toBe('Yağlı havada kullanmayın.')
+    expect((await al({ sinir_tr: 'Yağlı havada kullanmayın.', sinir_en: 'Do not use in oily air.' }, 'en'))?.sinir).toBe('Do not use in oily air.')
+    expect((await al(null, 'tr'))?.sinir).toBeNull()
+    expect((await al([1, 2], 'tr'))?.sinir).toBeNull()
+    expect((await al({ sinir_tr: '  ', sinir_en: 5 }, 'tr'))?.sinir).toBeNull()
+    expect((await al({ sinir_tr: 'Yalnız Türkçe.' }, 'en'))?.sinir).toBeNull()
+  })
+
+  it('MD-50: aksesuar kaynağı yok, liste boş (bölüm "kayıt yok" metniyle çizilir)', async () => {
+    expect((await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET))?.aksesuarlar).toEqual([])
   })
 
   it('ses aralığı yalnız kademe Lp değerlerinden (en düşük–en yüksek); tek kademede tek değer', async () => {
@@ -244,6 +292,50 @@ describe('modelSayfaVerisi', () => {
     expect(en?.olculer[1]).toEqual({ ad: 'B', v: '294.5' })
   })
 
+  it('URN-264: eğri, iç kaynak alanları, dizi/nesne ve JSON metni özellik tablosuna girmez; birimsiz güç anahtar sonekinden W alır', async () => {
+    const sozluk = async () => ({
+      gruplar: [{ id: 'g-1', kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1 }],
+      ozellikler: [
+        { id: 'o-1', anahtar: 'max_absorbed_power_w', etiket_tr: 'Çekilen güç (en çok)', etiket_en: 'Power', grup: 'performans', birim: null, bicim: null, sira: 1 },
+        { id: 'o-2', anahtar: 'pq_curve', etiket_tr: 'Basınç-debi eğrisi', etiket_en: 'PQ curve', grup: 'performans', birim: null, bicim: null, sira: 2 },
+        { id: 'o-3', anahtar: 'pq_curve_kaynak', etiket_tr: 'Eğri kaynağı', etiket_en: 'Curve source', grup: 'performans', birim: null, bicim: null, sira: 3 },
+        { id: 'o-4', anahtar: 'pq_curve_kaynak_ref', etiket_tr: 'Eğri kaynak atfı', etiket_en: 'Curve ref', grup: 'performans', birim: null, bicim: null, sira: 4 },
+        { id: 'o-5', anahtar: 'ham_dizi', etiket_tr: 'Ham dizi', etiket_en: 'Raw array', grup: 'performans', birim: null, bicim: null, sira: 5 },
+        { id: 'o-6', anahtar: 'ham_nesne', etiket_tr: 'Ham nesne', etiket_en: 'Raw object', grup: 'performans', birim: null, bicim: null, sira: 6 },
+      ],
+      degerler: [],
+    })
+    const teknik = {
+      max_absorbed_power_w: 25,
+      pq_curve: '[[0, 298.5], [25, 265]]',
+      pq_curve_kaynak: 'kitapcik_grafik',
+      pq_curve_kaynak_ref: 'Vortice 2024 s.12',
+      ham_dizi: [[0, 1], [2, 3]],
+      ham_nesne: { a: 1 },
+    }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ ozellikSozlugu: sozluk, model: async () => ({ ...MODEL, teknik }) }), ETIKET)
+    expect(v?.teknik).toEqual([{ kod: 'performans', ad: 'Performans', satirlar: [{ ad: 'Çekilen güç (en çok)', v: '25 W' }] }])
+    expect(JSON.stringify(v?.teknik)).not.toMatch(/kitapcik|\[\[|⟦/)
+  })
+
+  it('tabloyaGirer ve sonektenBirim: sınıf kuralı', () => {
+    expect(tabloyaGirer('pq_curve', '[[0,1]]')).toBe(false)
+    expect(tabloyaGirer('x_kaynak', 'a')).toBe(false)
+    expect(tabloyaGirer('x_kaynak_ref', 'a')).toBe(false)
+    expect(tabloyaGirer('x', [1])).toBe(false)
+    expect(tabloyaGirer('x', { a: 1 })).toBe(false)
+    expect(tabloyaGirer('x', null)).toBe(false)
+    expect(tabloyaGirer('x', ' [1,2]')).toBe(false)
+    expect(tabloyaGirer('x', 'metin')).toBe(true)
+    expect(tabloyaGirer('x', 0)).toBe(true)
+    expect(tabloyaGirer('x', false)).toBe(true)
+    expect(sonektenBirim('max_absorbed_power_w')).toBe('W')
+    expect(sonektenBirim('noise_level_db_a')).toBe('dB(A)')
+    expect(sonektenBirim('absorbed_current_a')).toBe('A')
+    expect(sonektenBirim('diameter_mm')).toBe('mm')
+    expect(sonektenBirim('ip_rating')).toBe('')
+  })
+
   it('komşular: serinin modelleri, çap ve debi ile; teklif listesi için iki dilin adı ve adresi', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(v?.komsular.map((k) => [k.sku, k.cap, k.debi])).toEqual([['VRT-17160', 100, '260'], ['VRT-17161', 125, '320']])
@@ -255,10 +347,11 @@ describe('modelSayfaVerisi', () => {
     expect(v?.adresler.en).toBe('/en/products/vortice-lineo-100-quiet-inline-duct-fan-147pa-260m3h-p-vrt-17160')
   })
 
-  it('SSS dilin sorusu ve cevabı (ikisi de dolu olan); garanti vitrin ayarından, yoksa null', async () => {
+  it('SSS dilin sorusu ve cevabı (ikisi de dolu olan); garanti süresi kaynağı doğrulanana kadar null (MD-22), ayarda 2 yıl yazsa da', async () => {
     const v = await modelSayfaVerisi(PARCA, 'en', yukleyiciler(), ETIKET)
     expect(v?.sss).toEqual([{ soru: 'Quiet?', cevap: 'Yes.' }])
-    expect(v?.garantiYil).toBe(2)
+    expect(GARANTI_KAYNAGI_DOGRULANDI).toBe(false)
+    expect(v?.garantiYil).toBeNull()
     const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ vitrinAyari: async () => null, sss: async () => [] }), ETIKET)
     expect(yok?.garantiYil).toBeNull()
     expect(yok?.sss).toEqual([])
@@ -275,6 +368,94 @@ describe('modelSayfaVerisi', () => {
 
   it('okuma hatası yutulmaz (sayfa önbelleğe girmez)', async () => {
     await expect(modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => Promise.reject(new Error('ağ yok')) }), ETIKET)).rejects.toThrow('ağ yok')
+  })
+})
+
+/**
+ * Ses bölümü verisi (URN-260, MD-40..44). Beklenen sayılar şartnamedeki prototip ölçümüdür (Lineo 100 Quiet, VRT-17160):
+ * Lp emiş 22,8/30,8/35,3; üfleme 22,5/30,3/35,1; gövde 16/23,5/28,4; Lw emiş 40,3/48,3/52,8; üfleme 40/47,8/52,6; gövde 36,5/44/48,9.
+ */
+const SES_KADEMELERI = (): KatalogModelKademe[] => [
+  KADEME({ kademe_no: 3, etiket_tr: 'En yüksek', etiket_en: 'Highest', ses_lp_dba: 35.3, ses_lp: { emis: 35.3, ufleme: 35.1, govde: 28.4 }, ses_lw: { emis: 52.8, ufleme: 52.6, govde: 48.9 } }),
+  KADEME({ kademe_no: 1, etiket_tr: 'En düşük', etiket_en: 'Lowest', ses_lp_dba: 22.8, ses_lp: { emis: 22.8, ufleme: 22.5, govde: 16 }, ses_lw: { emis: 40.3, ufleme: 40, govde: 36.5 } }),
+  KADEME({ kademe_no: 2, etiket_tr: 'Orta', etiket_en: 'Medium', ses_lp_dba: 30.8, ses_lp: { emis: 30.8, ufleme: 30.3, govde: 23.5 }, ses_lw: { emis: 48.3, ufleme: 47.8, govde: 44 } }),
+]
+
+describe('modelSayfaVerisi: ses bölümü (URN-260)', () => {
+  it('Lp ve Lw tabloları kademe sırasıyla (girdi sırası karışık), satırlar emiş, üfleme, gövde; sayılar TR biçiminde', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
+    expect(v?.ses?.lp.kolonlar).toEqual(['En düşük', 'Orta', 'En yüksek'])
+    expect(v?.ses?.lp.satirlar).toEqual([
+      { kod: 'emis', degerler: ['22,8', '30,8', '35,3'] },
+      { kod: 'ufleme', degerler: ['22,5', '30,3', '35,1'] },
+      { kod: 'govde', degerler: ['16', '23,5', '28,4'] },
+    ])
+    expect(v?.ses?.lw?.satirlar).toEqual([
+      { kod: 'emis', degerler: ['40,3', '48,3', '52,8'] },
+      { kod: 'ufleme', degerler: ['40', '47,8', '52,6'] },
+      { kod: 'govde', degerler: ['36,5', '44', '48,9'] },
+    ])
+    expect(v?.ses?.emisHizlari).toEqual([
+      { ad: 'En düşük', db: 22.8 },
+      { ad: 'Orta', db: 30.8 },
+      { ad: 'En yüksek', db: 35.3 },
+    ])
+  })
+
+  it('EN: kademe adları ve sayı biçimi İngilizce (nokta)', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'en', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
+    expect(v?.ses?.lp.kolonlar).toEqual(['Lowest', 'Medium', 'Highest'])
+    expect(v?.ses?.lp.satirlar[0]).toEqual({ kod: 'emis', degerler: ['22.8', '30.8', '35.3'] })
+  })
+
+  it('kapak aralığı ve Lp tablosunun emiş satırı aynı en düşük ve en yüksek kademe değerini verir (MD-15 ile MD-42 tutarlı)', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
+    expect(v?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '22,8–35,3', birim: 'dB(A)' })
+    const emis = v?.ses?.lp.satirlar[0]?.degerler
+    expect([emis?.[0], emis?.at(-1)]).toEqual(['22,8', '35,3'])
+  })
+
+  it('Lp yoksa ses hiç yok: kademe satırı olsa da, yalnız Lw olsa da, ses_lp nesne dışı olsa da', async () => {
+    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, ses_lp_dba: 22.8 })] }), ETIKET)
+    expect(yok?.ses).toBeNull()
+    const yalnizLw = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ ses_lw: { emis: 40 } })] }), ETIKET)
+    expect(yalnizLw?.ses).toBeNull()
+    const bozuk = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ ses_lp: [22.8] }), KADEME({ kademe_no: 2, ses_lp: 'x' }), KADEME({ kademe_no: 3, ses_lp: {} })] }), ETIKET)
+    expect(bozuk?.ses).toBeNull()
+    expect((await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET))?.ses).toBeNull()
+  })
+
+  it('Lw yoksa yalnız lw boş; Lp kalır', async () => {
+    const lwsiz = SES_KADEMELERI().map((k) => ({ ...k, ses_lw: null }))
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => lwsiz }), ETIKET)
+    expect(v?.ses?.lw).toBeNull()
+    expect(v?.ses?.lp.satirlar).toHaveLength(3)
+  })
+
+  it('"oda" satırı yalnız kayıtta varsa çıkar; kayıtta olmayan satır (üfleme) çıkmaz; sayı olmayan ve sonsuz değer yok sayılır', async () => {
+    const kademeler = [
+      KADEME({ kademe_no: 1, ses_lp: { emis: 20, oda: 18.5, ufleme: 'x' } }),
+      KADEME({ kademe_no: 2, ses_lp: { emis: 25, oda: Infinity } }),
+    ]
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => kademeler }), ETIKET)
+    expect(v?.ses?.lp.satirlar).toEqual([
+      { kod: 'emis', degerler: ['20', '25'] },
+      { kod: 'oda', degerler: ['18,5', null] },
+    ])
+    const odasiz = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
+    expect(odasiz?.ses?.lp.satirlar.map((s) => s.kod)).toEqual(['emis', 'ufleme', 'govde'])
+  })
+
+  it('emiş kaydı yoksa SoundTable ölçeği boş (üfleme ve gövde ölçeğe girmez)', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ ses_lp: { ufleme: 22, govde: 18 } }), KADEME({ kademe_no: 2, ses_lp: { ufleme: 30, govde: 25 } })] }), ETIKET)
+    expect(v?.ses?.emisHizlari).toEqual([])
+    expect(v?.ses?.lp.satirlar.map((s) => s.kod)).toEqual(['ufleme', 'govde'])
+  })
+
+  it('adsız kademe "{n}. hız" adını alır; yalnız Lw değeri olan kademe Lp kolonuna girmez', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, ses_lp: { emis: 20 } }), KADEME({ kademe_no: 2, ses_lw: { emis: 41 } })] }), ETIKET)
+    expect(v?.ses?.lp.kolonlar).toEqual(['1. hız'])
+    expect(v?.ses?.lw?.kolonlar).toEqual(['2. hız'])
   })
 })
 

@@ -1,42 +1,82 @@
 import type { CSSProperties } from 'react'
-import { CategoryCard } from '@/components/ds/listing/CategoryCard'
-import type { Dil } from '@/lib/dil'
+import { guvenliAdres } from '@/components/ds/listing/guvenliAdres'
+import { PhotoStage } from '@/components/ds/photo/PhotoStage'
 import type { SeriKarti } from '@/lib/katalog/sayfa/icerik'
-import { yerelAd } from '@/lib/katalog/sayfa/metin'
 
 /**
- * Seri sayfasının "Bu ürün X serisinden" bölümü (TSR-150, SR-87, SR-88): aynı üst ailedeki öteki seriler, foto kartı (ad, "n model", bağlantı).
- * SUNUCU bileşenidir; kart istemci ucudur ama yalnız düz veri alır. Kartın kökü `data-etkin="cerceve"` taşır: üstüne gelince kenar petrol olur
- * (Tasarım kuralı #3147, `taban.css`; prototip TR-50/AR-17 kalıbı). Boş liste çizilmez.
+ * Seri sayfasının "Bu ürün X serisinden" bölümü (TSR-150, SR-87, SR-88; TSR-188 prototip kalıbı): kutulu bölüm, üstte etiket + başlık (URN-260),
+ * altında aynı üst ailedeki öteki seriler küçük foto + ad bağlantısı (prototip Aile.dc.html:42: kutu 18 px iç boşluk, kenar --border-row, köşe 14;
+ * foto 96×72, ad caption/600, "n model" yok). Prototip koşulu: ailede ≥2 seri; koşul dışında bölüm yoktur (yer tutucu çizilmez).
+ * SUNUCU bileşenidir; foto istemci ucudur ama yalnız düz veri alır. Bağlantı `data-etkin="cerceve"` taşır (Tasarım kuralı #3147, `taban.css`).
  */
 
+const KUTU: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--bosluk-14)',
+  padding: 'var(--bosluk-18)',
+  border: 'var(--cizgi-ince) solid hsl(var(--border-row))',
+  borderRadius: 'var(--bosluk-14)',
+  background: 'hsl(var(--surface-card))',
+  scrollMarginTop: 'var(--capa-pay)',
+}
+const ETIKET: CSSProperties = {
+  fontSize: 'var(--size-overline)',
+  letterSpacing: 'var(--track-overline)',
+  fontWeight: 'var(--weight-overline)',
+  textTransform: 'uppercase',
+  color: 'hsl(var(--text-body))',
+}
 const IZGARA: CSSProperties = {
   listStyle: 'none',
   margin: 0,
   padding: 0,
   display: 'grid',
-  gap: 'var(--bosluk-16)',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))',
-  alignItems: 'stretch',
+  gap: 'var(--bosluk-12)',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(var(--kolon-mini), 1fr))',
 }
+const KART: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: 'var(--bosluk-6)',
+  minHeight: 'var(--hedef-min)',
+  textDecoration: 'none',
+  color: 'hsl(var(--text-strong))',
+}
+const AD: CSSProperties = { fontSize: 'var(--size-caption)', fontWeight: 600, lineHeight: 1.25, textAlign: 'center' }
 
-export function SeriOteki({ kartlar, baslik, dil, metin }: { kartlar: readonly SeriKarti[]; baslik: string; dil: Dil; metin: Record<string, string> }) {
+/** `dil` ve `metin` çağıran kodun (seri-govdesi) eski imzası için kabul edilir; kart artık "n model" yazmadığından kullanılmaz. */
+export function SeriOteki({ kartlar, etiket, baslik }: { kartlar: readonly SeriKarti[]; etiket: string; baslik: string; dil?: string; metin?: Record<string, string> }) {
   if (kartlar.length === 0) return null
   return (
-    <section id="k-oteki" data-bolum="" aria-labelledby="seri-oteki-baslik" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', scrollMarginTop: 'var(--capa-pay)' }}>
-      <h2 id="seri-oteki-baslik">{baslik}</h2>
+    <section id="k-oteki" data-bolum="" style={KUTU}>
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', minWidth: 0 }}>
+        <span style={ETIKET}>{etiket}</span>
+        <h2 style={{ margin: 0, fontSize: 'var(--size-h4)', fontWeight: 700, color: 'hsl(var(--text-strong))' }}>{baslik}</h2>
+      </span>
       <ul style={IZGARA}>
-        {kartlar.map((kart) => (
-          <li key={kart.slug}>
-            <CategoryCard
-              kategori={{ slug: kart.slug, ad: kart.kisaAd ?? kart.ad, foto: kart.foto ?? null, ...(kart.modelSayisi === undefined ? {} : { modelSayisi: kart.modelSayisi }) }}
-              {...(kart.href === undefined ? {} : { href: kart.href })}
-              metin={metin}
-              yerel={yerelAd(dil)}
-              data-etkin="cerceve"
-            />
-          </li>
-        ))}
+        {kartlar.map((kart) => {
+          const ad = kart.kisaAd ?? kart.ad
+          const href = guvenliAdres(kart.href)
+          const icerik = (
+            <>
+              <PhotoStage src={kart.foto ?? null} bos={!kart.foto} alt="" boy="satir" genislik="96px" yukseklik={72} />
+              <span style={AD}>{ad}</span>
+            </>
+          )
+          return (
+            <li key={kart.slug}>
+              {href ? (
+                <a href={href} data-etkin="cerceve" style={KART}>
+                  {icerik}
+                </a>
+              ) : (
+                <span style={KART}>{icerik}</span>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

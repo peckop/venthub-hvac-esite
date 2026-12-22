@@ -1,6 +1,7 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { KART_SUTUN_KODLARI, type SutunKodu } from './kart-ozellikleri'
+import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 import { kartMetniDilden } from './metin'
 
 /**
@@ -14,6 +15,7 @@ const MODEL_LISTESI_ANAHTARLARI = [
   'ds.aralik',
   'ds.aralik-temizle',
   'ds.en-az',
+  'ds.en-yuksek',
   'ds.en-cok',
   'ds.filtrele',
   'ds.filtrele-n',
@@ -71,12 +73,27 @@ const parca = (dil: Dil, anahtarlar: readonly SozlukAnahtari[]): Record<string, 
 
 /** Model listesi için: liste anahtarları, görünen sütun başlıkları (`kol.<kod>`). */
 export function modelListesiMetni(dil: Dil): Record<string, string> {
-  return parca(dil, [...MODEL_LISTESI_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
+  return parca(dil, [...MODEL_LISTESI_ANAHTARLARI, ...MODEL_SATIRI_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
 }
 
 /** Tür bölümü için: kart ve seri kartı metni (mevcut paket) ile görünüm anahtarı. */
 export function turBolumuMetni(dil: Dil): Record<string, string> {
   return { ...kartMetniDilden(dil), ...parca(dil, GORUNUM_ANAHTARLARI) }
+}
+
+const BULUCU_EK_ANAHTARLAR = ['t.onceki', 't.sonraki', 't.temizle', 't.kapat', 't.vazgec', 'pnl.kirli', 'pnl.kirli-kal', 'pnl.kirli-kapat'] as const satisfies readonly SozlukAnahtari[]
+
+/**
+ * Ürün bulucu (`ProductFinder`) ve koşul tablosu için (URN-258): bulucu `ds.bul-*` ve `ds.kosul-*` ailesini, seçenek açıklamalarını
+ * (`ds.bul-is-<iş>-alt`) ve okları/paneli kullanır; anahtar adları dinamik okunduğu için ön ek süzgeciyle alınır.
+ */
+export function bulucuMetni(dil: Dil): Record<string, string> {
+  const kaynak = sozluk(dil)
+  const sonuc: Record<string, string> = {}
+  for (const [anahtar, deger] of Object.entries(kaynak)) {
+    if (anahtar.startsWith('ds.bul-') || anahtar.startsWith('ds.kosul-') || anahtar.startsWith('ds.grup-tablo-')) sonuc[anahtar] = deger
+  }
+  return { ...sonuc, ...parca(dil, BULUCU_EK_ANAHTARLAR) }
 }
 
 /** Üst bölüm için: konum satırı ve telefon kapağı. */

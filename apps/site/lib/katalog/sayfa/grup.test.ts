@@ -61,6 +61,7 @@ function yukleyiciler(a: Ayar = {}): GrupYukleyicileri {
     markalar: async () => MARKALAR,
     aileModelleri: async (id) => a.modeller?.[id] ?? [],
     sss: async () => a.sss ?? [],
+    bulucuVerisi: async () => null,
   }
 }
 
@@ -98,6 +99,18 @@ describe('grupIcerigi', () => {
     expect(g?.turSayisi).toBe(1)
   })
 
+  it('GR-67 (prototip: "1 ürün türü · 37 model"): alt kategorisi olmayan grup kendi başına tek türdür; seriler o türün altında, kart adres taşımaz', async () => {
+    const jet = dugum({ id: 'k-jet', kod: 'jet-fans', ad_tr: 'Jet Fanlar', ad_en: 'Jet Fans', slug_tr: 'jet-fanlar', slug_en: 'jet-fans', gorsel_yol: '/g/jet.png', cocuklar: [] })
+    const seriler = [seri({ id: 's-jet', kategori_id: 'k-jet', ad_tr: 'Jet A', ad_en: 'Jet A', model_sayisi: 2 })]
+    const y = { ...yukleyiciler({ agac: [jet], kategori: { id: 'k-jet' } as KatalogKategori, seriler, modeller: { 's-jet': [model({ id: 'j-1', sku: 'J-1' }), model({ id: 'j-2', sku: 'J-2' })] } }), modelSayilari: async () => [{ kategori_id: 'k-jet', model_sayisi: 2, kapak_gorsel_yol: null }] }
+    const g = await grupIcerigi('jet-fanlar', 'tr', y)
+    expect(g?.turSayisi).toBe(1)
+    expect(g?.turler[0]).toMatchObject({ id: 'k-jet', ad: 'Jet Fanlar', modelSayisi: 2 })
+    expect(g?.turler[0]?.href).toBeUndefined()
+    expect(g?.turler[0]?.seriler.map((s) => s.ad)).toEqual(['Jet A'])
+    expect(g?.modelSayisi).toBe(2)
+  })
+
   it('tür: adı boş tür çıkmaz; ad, adres, fotoğraf, sayı ve marka yazısı verilir', async () => {
     const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
     expect(g?.turler).toHaveLength(1)
@@ -132,6 +145,22 @@ describe('grupIcerigi', () => {
     expect(b?.motor).toBeUndefined()
     expect(b?.cap).toBeUndefined()
     expect(b?.koruma).toBeUndefined()
+  })
+
+  it('HS-143: teknik.pq_curve (en yüksek hız eğrisi) satıra egri olarak girer; bozuk ya da tek noktalı eğri girmez', async () => {
+    const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 3 })]
+    const modeller = {
+      's-ca': [
+        model({ id: 'm-a', sku: 'VRT-1', ad_tr: 'A', ad_en: 'A', teknik: { pq_curve: [[0, 200], [100, 150], [300, 0]] } }),
+        model({ id: 'm-b', sku: 'VRT-2', ad_tr: 'B', ad_en: 'B', teknik: { pq_curve: [[0, 200]] } }),
+        model({ id: 'm-c', sku: 'VRT-3', ad_tr: 'C', ad_en: 'C', teknik: { pq_curve: 'bozuk' } }),
+      ],
+    }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
+    const [a, b, c] = g?.modeller ?? []
+    expect(a?.egri).toEqual([[0, 200], [100, 150], [300, 0]])
+    expect(b?.egri).toBeUndefined()
+    expect(c?.egri).toBeUndefined()
   })
 
   it('İngilizce: adı o dilde boş model satırı listeye ve sayıya girmez; tanım yoksa null', async () => {

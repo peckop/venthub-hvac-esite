@@ -80,8 +80,28 @@ const TEKLIF_EKTE = [
 ] as const
 const TEKLIF_FORM_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/teklif/form')
 const TEKLIF_SAYFA_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/teklif-iste')
+/** Uygulama alanları liste karosunun tekil sayı satırı (URN-233): `uygulama-alanlari-govdesi.tsx` içinde kullanılır. */
+const UA_EKTE = ['ua.n-model-n-seri-1'] as const
+const UA_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/uygulama-alanlari-govdesi.tsx')
 /** Geri arama panelinin gönderim kapalı metni (TSR-155, IL-25; `components/kabuk/geri-arama.tsx`). */
 const GERI_ARAMA_EKTE = ['geriarama.kapali'] as const
+/** Karşılaştır sayfasının hata metni (URN-270; `app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx`). */
+const KARS_EKTE = ['karsilastir.hata'] as const
+const KARS_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx')
+/** Model sayfası Ses bölümünün uzaklık söylemeyen katalog notu (URN-260; `lib/katalog/sayfa/model-metin.ts` ve `model-govdesi.tsx` kullanır). */
+const SES_EKTE = ['ses.deger-notu-katalog'] as const
+/** Model sayfası kabul farkları (URN-281): Ø çipi (MD-14), garanti süresi boş değeri (MD-22), belge isteği bağlantısı (MD-51); `model-govdesi.tsx` kullanır. */
+const MD_EKTE = ['md.cap-cip', 'md.garanti-yok', 'md.belge-iste-ok'] as const
+const MD_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi.tsx')
+/**
+ * Bilgi Merkezi liste sayfasının üç metni (URN-204, BM-196): `bilgi-merkezi-govdesi.tsx` kullanır. `tx.e_destekKisa` ve `tx.e_destekAraPhN` destek ve belgeler
+ * sayfalarıyla ortak anahtardır, EN değerleri başka sayfanın cümlesidir; Bilgi Merkezi kendi anahtarını alır. TR değerleri o anahtarlarla AYNI olduğundan yineleme
+ * kuralının BU iki anahtar için TR'de adıyla istisnası vardır (`BM_TR_YINELEMESI`); başka yineleme hâlâ kırmızıdır.
+ */
+const BM_EKTE = ['ds.bm-liste-alt', 'ds.bm-ara', 'ds.bm-bos'] as const
+const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
+const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'] }
+const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
 const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
 const CEREZ_BANDI_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/cerez-bandi.tsx')
@@ -140,7 +160,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
   })
 
   it('prototipte karşılığı olan metin YİNELENMEZ: ek değerler üretilmiş sözlükte aynı dilde başka anahtarın değeri değil', () => {
-    expect(yinelenenler(trEk, tr, 'tr')).toEqual({})
+    expect(yinelenenler(trEk, tr, 'tr')).toEqual(BM_TR_YINELEMESI)
     expect(yinelenenler(enEk, en, 'en')).toEqual({})
   })
 
@@ -188,22 +208,44 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...TEKLIF_EKTE, ...GERI_ARAMA_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...TEKLIF_EKTE, ...GERI_ARAMA_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE].sort())
   })
 
-  it('teklif iste gönderim anahtarları form ve sayfa kaynağında gerçekten geçer (öksüz yok) ve iki dilde dolu', () => {
-    const kaynaklar = [TEKLIF_FORM_DIZINI, TEKLIF_SAYFA_DIZINI].flatMap((dizin) =>
-      readdirSync(dizin)
-        .filter((ad) => /\.tsx?$/.test(ad) && !/\.test\.tsx?$/.test(ad))
-        .map((ad) => readFileSync(path.join(dizin, ad), 'utf8')),
-    )
-    expect(kaynaklar.length).toBeGreaterThan(0)
-    for (const anahtar of TEKLIF_EKTE) {
-      expect(kaynaklar.some((kaynak) => kaynak.includes(`'${anahtar}'`)), `kullanılmıyor: ${anahtar}`).toBe(true)
+  it('karşılaştır hata anahtarı karsilastir.tsx içinde kullanılır ve iki dilde dolu', () => {
+    const kaynak = readFileSync(KARS_YOLU, 'utf8')
+    for (const anahtar of KARS_EKTE) {
+      expect(kaynak.includes(`'${anahtar}'`), `karsilastir ${anahtar}`).toBe(true)
       expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
       expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
     }
+  })
+
+  it('Bilgi Merkezi liste anahtarları bilgi-merkezi-govdesi.tsx içinde kullanılır, iki dilde dolu; EN karşılıkları destek sayfası cümlesi değildir (BM-196)', () => {
+    const kaynak = readFileSync(BM_YOLU, 'utf8')
+    for (const anahtar of BM_EKTE) {
+      expect(kaynak.includes(`'${anahtar}'`), `bilgi-merkezi-govdesi ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
+    expect(sozluk('en')['ds.bm-liste-alt']).not.toMatch(/datasheets/i)
+    expect(sozluk('en')['ds.bm-ara']).not.toMatch(/documents/i)
+  })
+
+  it('model Ses bölümünün katalog notu model-metin.ts içinde kullanılır ve hiçbir dilde ölçüm uzaklığı yazmaz (URN-260)', () => {
+    const kaynak = readFileSync(SES_METIN_YOLU, 'utf8')
+    for (const anahtar of SES_EKTE) expect(kaynak.includes(`'${anahtar}'`), `model-metin ${anahtar}`).toBe(true)
+    for (const dil of ['tr', 'en'] as const) expect(sozluk(dil)['ses.deger-notu-katalog']).not.toMatch(/\b\d+(?:[.,]\d+)?\s*m\b/)
+  })
+
+  it('model sayfasının üç kabul anahtarı model-govdesi.tsx içinde kullanılır ve iki dilde doğru değeri taşır (URN-281)', () => {
+    const kaynak = readFileSync(MD_GOVDE_YOLU, 'utf8')
+    for (const anahtar of MD_EKTE) expect(kaynak.includes(`'${anahtar}'`), `model-govdesi ${anahtar}`).toBe(true)
+    expect(sozluk('tr')['md.cap-cip']).toBe('Ø {n} mm')
+    expect(sozluk('tr')['md.garanti-yok']).toBe('Garanti süresi: —')
+    expect(sozluk('en')['md.garanti-yok']).toBe('Warranty period: —')
+    expect(sozluk('tr')['md.belge-iste-ok']).toBe('Belge iste →')
+    expect(sozluk('en')['md.belge-iste-ok']).toBe('Request a document →')
   })
 
   it('ürün türü sayfasının tekil sayaç anahtarı tur-sayfasi-metin.ts içinde kullanılır ve iki dilde doğru tekildir', () => {
@@ -211,6 +253,13 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     for (const anahtar of TUR_EKTE) expect(kaynak.includes(`'${anahtar}'`), `tur-sayfasi-metin ${anahtar}`).toBe(true)
     expect(sozluk('tr')['tur.n-urun-1']).toBe('1 ürün')
     expect(sozluk('en')['tur.n-urun-1']).toBe('1 product')
+  })
+
+  it('uygulama alanları karosunun tekil sayı anahtarı govdede kullanılır ve iki dilde doğru tekildir (EN: 1 series · 1 model)', () => {
+    const kaynak = readFileSync(UA_GOVDE_YOLU, 'utf8')
+    for (const anahtar of UA_EKTE) expect(kaynak.includes(`'${anahtar}'`), `uygulama-alanlari-govdesi ${anahtar}`).toBe(true)
+    expect(sozluk('tr')['ua.n-model-n-seri-1']).toBe('1 seri · 1 model')
+    expect(sozluk('en')['ua.n-model-n-seri-1']).toBe('1 series · 1 model')
   })
 
   it('DS kabuğunun eşleşme onayı anahtarları SiteShell.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {
@@ -308,6 +357,20 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
         if (!duzeltilen.has(anahtar)) expect(birlesim[anahtar], `${dil} ${anahtar}`).toBe(deger)
       }
       for (const [anahtar, deger] of Object.entries(ek)) expect(birlesim[anahtar], `${dil} ${anahtar}`).toBe(deger)
+    }
+  })
+
+  it('teklif iste gönderim anahtarları form ve sayfa kaynağında gerçekten geçer (öksüz yok) ve iki dilde dolu', () => {
+    const dosyalar = (dizin: string): string[] =>
+      readdirSync(dizin, { recursive: true, encoding: 'utf8' })
+        .filter((ad) => /\.tsx?$/.test(ad) && !/\.test\.tsx?$/.test(ad))
+        .map((ad) => readFileSync(path.join(dizin, ad), 'utf8'))
+    const kaynaklar = [...dosyalar(TEKLIF_FORM_DIZINI), ...dosyalar(TEKLIF_SAYFA_DIZINI)]
+    expect(kaynaklar.length).toBeGreaterThan(0)
+    for (const anahtar of TEKLIF_EKTE) {
+      expect(kaynaklar.some((kaynak) => kaynak.includes(`'${anahtar}'`)), `kullanılmıyor: ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
     }
   })
 })

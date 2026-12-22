@@ -26,6 +26,10 @@ export const ANASAYFA_ANAHTARLARI = {
   sonraki: 't.sonraki',
   hedefli: 'ds.tumunu-gor-hedef',
   baslik: 'ds.kimlik-baslik',
+  /** "Son baktıklarınız" şeridi (prototip satır 126: başlık, açıklama, "Temizle"; URN-262). */
+  sonBaktiklariniz: 't.son-baktiklariniz',
+  sonAlt: 't.bu-cihazda-saklanir-giris-yaparsaniz-listeniz-he',
+  temizle: 't.temizle',
 } as const satisfies Record<string, SozlukAnahtari>
 
 /**
@@ -145,6 +149,8 @@ export interface AnaSayfaMetni {
   sonraki: string
   /** Kapağın başlığı (kimlik cümlesi, sayfanın tek h1'i; mahal seçilince mahalin başlığı onun yerine geçer). */
   baslik: string
+  /** "Son baktıklarınız" şeridinin başlığı, açıklaması ve "Temizle" düğmesi. */
+  son: { baslik: string; alt: string; temizle: string }
   mahal: MahalMetni
   /** Telefonda kapağın altındaki karoların metni. */
   kisaYollar: Record<KisaYolKimligi, KisaYolMetni>
@@ -180,6 +186,7 @@ export function anaSayfaMetni(dil: Dil): AnaSayfaMetni {
     onceki: s[ANASAYFA_ANAHTARLARI.onceki],
     sonraki: s[ANASAYFA_ANAHTARLARI.sonraki],
     baslik: s[ANASAYFA_ANAHTARLARI.baslik],
+    son: { baslik: s[ANASAYFA_ANAHTARLARI.sonBaktiklariniz], alt: s[ANASAYFA_ANAHTARLARI.sonAlt], temizle: s[ANASAYFA_ANAHTARLARI.temizle] },
     mahal: {
       etiket: s[MAHAL_ANAHTARLARI.etiket],
       genel: s[MAHAL_ANAHTARLARI.genel],

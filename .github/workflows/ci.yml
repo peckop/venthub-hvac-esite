@@ -40,8 +40,9 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    # `edited` koşusu tam koşunun bitmesini bekleyebilir (en çok 11 dk) ve gerekirse paketin tamamını koşar.
-    timeout-minutes: ${{ github.event.action == 'edited' && 30 || 15 }}
+    # ALT-352: 30 dk her olayda. `edited` koşusu tam koşunun bitmesini bekleyebilir ve gerekirse paketin tamamını koşar; pull_request koşusu ise runner kuyruğunda
+    # bekleyen shard'ları (scripts/ci/test-shard-bekle.cjs, 25 dk) bekler: 15 dk sınırı 22 Aralık gecesi kuyrukta SAHTE KIRMIZI verdi (#3076). Bu yalnız bekleme payıdır, denetim çıkmaz.
+    timeout-minutes: 30
     # KRİTİK: GitHub Actions'ın örtük varsayılanı `bash -e` — pipefail YOK.
     # Adımlar `... 2>&1 | tee X.log` şeklinde olduğu için exit kodu tee'den geliyordu
     # (her zaman 0) → Lint/Type check/Test/Build/Deno check adımlarının HİÇBİRİ

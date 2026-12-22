@@ -1,25 +1,32 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { ModelBulunamadi, ModelGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi'
+import { SatinAlCubugu, SatinAlSaglayici } from '@/components/kabuk/satin-al-kaydi'
+import { sozluk } from '@/i18n'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam, type ListeDeger, type KiyasDeger } from '@/components/ds/shell/KiyasBaglam'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
-import type { ModelSayfaVerisi } from './model-sayfasi'
+import type { ModelKomsusu, ModelSayfaVerisi } from './model-sayfasi'
 
 const itme = vi.hoisted(() => vi.fn())
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: itme }) }))
+const arama = vi.hoisted(() => ({ b: null as string | null }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: itme, back: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(arama.b === null ? '' : `b=${encodeURIComponent(arama.b)}`),
+}))
 
 /**
  * Model gövdesi (TSR-150 MD): sahte olan yalnız veri ve kabuk bağlamları (liste, kıyas); sözlük, rota tablosu ve DS çizimi GERÇEKTİR.
  * Beklenen metinler bilerek düz yazıdır (bağımsız kaynak: şartname ölçümleri ve prototip sözlüğü).
  */
 
-const KOMSU = (sku: string, ad: string, cap: number, debi: string) => ({
+const KOMSU = (sku: string, ad: string, cap: number, debi: string): ModelKomsusu => ({
   sku,
   ad,
   cap,
   debi,
+  tablo: { debi, basinc: cap === 100 ? '147,1' : '190', guc: cap === 100 ? '27' : '38', ses: cap === 100 ? '35,3' : null },
   href: `/tr/urunler/${sku.toLowerCase()}`,
   degerler: [{ v: debi, birim: 'm³/h' }, { v: null }, { v: null }],
   adlar: { tr: ad, en: `${ad} EN` },
@@ -45,6 +52,8 @@ const VERI: ModelSayfaVerisi = {
   adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' },
   adresler: { tr: '/tr/urunler/vrt-17160', en: '/en/products/vrt-17160' },
   aciklama: 'Sessiz çalışan karışık akışlı kanal fanı.',
+  sinir: null,
+  aksesuarlar: [],
   teknik: [{ kod: 'elektrik', ad: 'Elektrik', satirlar: [{ ad: 'Güç', v: '27 W' }, { ad: 'Akım', v: '0,13 A' }] }],
   olculer: [{ ad: 'A', v: '210' }, { ad: 'B', v: '294,5' }],
   kademeTablosu: [
@@ -52,11 +61,37 @@ const VERI: ModelSayfaVerisi = {
     { ad: '2. hız', debi: '200', basinc: '112,8', guc: '24', akim: '0,11', devir: '1.880' },
   ],
   egri: [{ ad: '1. hız', pq: [[0, 149.7], [130, 75], [260, 0.1]] }],
+  ses: {
+    lp: {
+      kolonlar: ['En düşük', 'Orta', 'En yüksek'],
+      satirlar: [
+        { kod: 'emis', degerler: ['22,8', '30,8', '35,3'] },
+        { kod: 'ufleme', degerler: ['22,5', '30,3', '35,1'] },
+        { kod: 'govde', degerler: ['16', '23,5', '28,4'] },
+      ],
+    },
+    lw: {
+      kolonlar: ['En düşük', 'Orta', 'En yüksek'],
+      satirlar: [
+        { kod: 'emis', degerler: ['40,3', '48,3', '52,8'] },
+        { kod: 'ufleme', degerler: ['40', '47,8', '52,6'] },
+        { kod: 'govde', degerler: ['36,5', '44', '48,9'] },
+      ],
+    },
+    emisHizlari: [
+      { ad: 'En düşük', db: 22.8 },
+      { ad: 'Orta', db: 30.8 },
+      { ad: 'En yüksek', db: 35.3 },
+    ],
+  },
   komsular: [KOMSU('VRT-17160', 'Lineo 100 Quiet', 100, '260'), KOMSU('VRT-17161', 'Lineo 125 Quiet', 125, '320')],
   sutunlar: ['debi', 'basinc', 'ses'],
   sss: [{ soru: 'Sessiz mi çalışır?', cevap: 'Evet, katalogdaki ses değerleri düşüktür.' }],
   garantiYil: 2,
 }
+
+/** Komşu tablosunda da ses değeri olmayan komşular (ses bölümü yok senaryolarında 'Ses' satırı çıkmasın). */
+const SESSIZ_KOMSULAR: ModelKomsusu[] = VERI.komsular.map((k) => ({ ...k, tablo: { ...k.tablo, ses: null } }))
 
 const depo = vi.hoisted(() => ({ adetler: new Map<string, number>() }))
 const ekle = vi.fn()
@@ -64,13 +99,25 @@ const onSil = vi.fn()
 const onAdet = vi.fn()
 const cevir = vi.fn()
 
+/** Telefon satın alma çubuğunu kabuk çizer (#3177): sayfa yalnız kaydeder; testte kabuğun sağlayıcısı ve çubuğu sayfayı sarar. */
+function KabukCubugu({ children }: { children: ReactNode }) {
+  return (
+    <SatinAlSaglayici>
+      {children}
+      <SatinAlCubugu metin={sozluk('tr')} />
+    </SatinAlSaglayici>
+  )
+}
+
 function Baglamlar({ mobil, children }: { mobil: boolean; children: ReactNode }) {
   const liste: ListeDeger = { adet: (sku) => depo.adetler.get(sku) ?? 0, onAdet, onSil, ekle }
   const kiyas: KiyasDeger = { skular: [], cevir }
   return (
     <OlcuBaglam.Provider value={mobil}>
       <ListeBaglam.Provider value={liste}>
-        <KiyasBaglam.Provider value={kiyas}>{children}</KiyasBaglam.Provider>
+        <KiyasBaglam.Provider value={kiyas}>
+          <KabukCubugu>{children}</KabukCubugu>
+        </KiyasBaglam.Provider>
       </ListeBaglam.Provider>
     </OlcuBaglam.Provider>
   )
@@ -86,6 +133,7 @@ function ciz(veri: ModelSayfaVerisi = VERI, dil: 'tr' | 'en' = 'tr', mobil = fal
 
 beforeEach(() => {
   depo.adetler.clear()
+  arama.b = null
   vi.clearAllMocks()
   vi.unstubAllEnvs()
 })
@@ -110,7 +158,7 @@ describe('ModelGovdesi', () => {
   })
 
   it('değeri olmayan kart çizilmez: ses yoksa yalnız üç kart, uydurma ses aralığı yok', () => {
-    ciz({ ...VERI, kapakDegerleri: VERI.kapakDegerleri.filter((d) => d.kod !== 'ses') })
+    ciz({ ...VERI, ses: null, kapakDegerleri: VERI.kapakDegerleri.filter((d) => d.kod !== 'ses'), komsular: SESSIZ_KOMSULAR })
     expect(screen.queryByText('22,8–35,3')).toBeNull()
     expect(screen.queryByText('dB(A)')).toBeNull()
   })
@@ -122,8 +170,9 @@ describe('ModelGovdesi', () => {
     expect(screen.getAllByText('Performans').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('SSS').length).toBeGreaterThanOrEqual(1)
     cleanup()
-    ciz({ ...VERI, aciklama: null, olculer: [], egri: [], sss: [], komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')], teknik: [], kademeTablosu: [] })
-    expect(document.querySelectorAll('section[data-bolum]')).toHaveLength(0)
+    ciz({ ...VERI, aciklama: null, olculer: [], egri: [], ses: null, sss: [], komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')], teknik: [], kademeTablosu: [] })
+    // Veri bölümü kalmaz; yalnız her modelde çizilen Aksesuarlar ve Belgeler (MD-50/51) durur.
+    expect([...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)).toEqual(['k-aksesuar', 'k-belge'])
     expect(screen.queryByRole('heading', { level: 2, name: 'Ürün hakkında' })).toBeNull()
     expect(screen.queryByRole('heading', { level: 2, name: 'Fan eğrisi' })).toBeNull()
   })
@@ -146,7 +195,7 @@ describe('ModelGovdesi', () => {
 
   it('MD-18: "Teklif listesine ekle" kabuk liste bağlamına iki dilin adı ve adresiyle yazar; listedeyken ikinci basış çıkarır', () => {
     ciz()
-    fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Teklif listesine ekle' }))
     expect(ekle).toHaveBeenCalledWith({
       sku: 'VRT-17160',
       adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' },
@@ -166,21 +215,26 @@ describe('ModelGovdesi', () => {
   it('MD-17: adet artırılınca ekleme o adetle listeye taşınır', () => {
     ciz()
     fireEvent.click(screen.getByRole('button', { name: /Adedi artır/i }))
-    fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Teklif listesine ekle' }))
     expect(ekle).toHaveBeenCalledTimes(1)
     expect(onAdet).toHaveBeenCalledWith('VRT-17160', 2)
   })
 
   it('MD-20: Karşılaştır kabuk kıyas bağlamını çağırır (sku, adlar, adresler, foto)', () => {
     ciz()
-    fireEvent.click(screen.getByRole('checkbox', { name: /Karşılaştır/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Karşılaştır' }))
     expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' }, adresler: VERI.adresler }))
   })
 
-  it('MD-22: WhatsApp numarası yoksa stok bağlantısı çizilmez; varsa ürün adı ve SKU\'lu mesajla; garanti kayıttan', () => {
+  it('MD-22: WhatsApp numarası yoksa stok bağlantısı çizilmez; varsa ürün adı ve SKU\'lu mesajla; garanti süresi doğrulanana kadar "—"', () => {
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '')
-    ciz()
+    ciz({ ...VERI, garantiYil: null })
     expect(screen.queryByRole('link', { name: /Stok ve teslim süresi için sorun/ })).toBeNull()
+    expect(screen.getByText('Garanti süresi: —')).toBeTruthy()
+    expect(screen.queryByText(/yıl garanti/)).toBeNull()
+    cleanup()
+    // Süre kaydı varsa (kaynak doğrulanınca) yıl yazılır.
+    ciz()
     expect(screen.getByText('2 yıl garanti')).toBeTruthy()
     cleanup()
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '+90 212 555 01 01')
@@ -188,9 +242,6 @@ describe('ModelGovdesi', () => {
     const bag = screen.getByRole('link', { name: /Stok ve teslim süresi için sorun/ })
     expect(bag.getAttribute('href')).toContain('https://wa.me/902125550101?text=')
     expect(decodeURIComponent(bag.getAttribute('href') ?? '')).toContain('Lineo 100 Quiet (SKU: VRT-17160)')
-    cleanup()
-    ciz({ ...VERI, garantiYil: null })
-    expect(screen.queryByText(/yıl garanti/)).toBeNull()
   })
 
   it('MD-16: çap seçici birden çok modelde çizilir; seçim o modelin adresine gider', () => {
@@ -198,6 +249,26 @@ describe('ModelGovdesi', () => {
     fireEvent.click(screen.getByRole('button', { name: /Çap \(mm\)/ }))
     fireEvent.click(screen.getByRole('option', { name: /Ø125/ }))
     expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-17161')
+  })
+
+  it('URN-266: model satırı düğmeleri (teklif, kıyas) basılınca da ham anahtar (⟦) yok; yalnız metin değil etiket/başlık özellikleri de taranır', () => {
+    ciz()
+    for (const d of screen.getAllByRole('button', { name: 'Teklif listesine ekle' })) fireEvent.click(d)
+    for (const c of screen.queryAllByRole('checkbox', { name: 'Karşılaştır' })) fireEvent.click(c)
+    const html = document.body.innerHTML
+    const i = html.indexOf('⟦')
+    expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60)).toBe('')
+    cleanup()
+    ciz(VERI, 'en')
+    for (const d of screen.getAllByRole('button', { name: /Add to quote list/i })) fireEvent.click(d)
+    expect(document.body.innerHTML).not.toContain('⟦')
+  })
+
+  it('URN-264: fotoğraflı komşu satırlarında ham anahtar (⟦) yok; satırda "Seri görseli" etiketi çizilmez', () => {
+    const foto = (k: ModelKomsusu): ModelKomsusu => ({ ...k, gorsel: 'https://medya.example/k.webp' })
+    ciz({ ...VERI, komsular: VERI.komsular.map(foto) })
+    expect(document.body.textContent).not.toContain('⟦')
+    expect(document.body.textContent).not.toContain('ds.seri-gorseli')
   })
 
   it('tek modelli seride çap seçici ve "Bu üründeki modeller" yok', () => {
@@ -221,9 +292,9 @@ describe('ModelGovdesi', () => {
 
   it('telefon (MD-17/18/25): alt çubukta adet ve "Teklif listesine ekle" çalışır; ekle yüzeyi tektir', () => {
     ciz(VERI, 'tr', true)
-    expect(screen.getAllByRole('button', { name: /Teklif listesine ekle/ })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Teklif listesine ekle' })).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: /Adedi artır/i }))
-    fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Teklif listesine ekle' }))
     expect(ekle).toHaveBeenCalledWith(expect.objectContaining({ sku: 'VRT-17160', adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' } }))
     expect(onAdet).toHaveBeenCalledWith('VRT-17160', 2)
   })
@@ -237,23 +308,30 @@ describe('ModelGovdesi', () => {
 
   it('telefon (MD-16): çap çipi alttan paneli açar; seçim o modelin adresine gider', () => {
     ciz(VERI, 'tr', true)
-    fireEvent.click(screen.getByRole('button', { name: /Ø100/ }))
+    const capCipi = screen.getAllByRole('button', { name: /Ø100/ }).find((b) => b.closest('table') === null)
+    if (capCipi === undefined) throw new Error('çap çipi yok')
+    fireEvent.click(capCipi)
     expect(screen.getByText('Model seçin')).toBeTruthy()
     expect(document.body.textContent).not.toContain('⟦')
-    fireEvent.click(screen.getByText(/Ø125/))
+    const secenek = screen.getAllByText(/Ø125/).find((e) => e.closest('table') === null)
+    if (secenek === undefined) throw new Error('çap seçeneği yok')
+    fireEvent.click(secenek)
     expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-17161')
   })
 
   it('telefon (MD-20): Karşılaştır kabuk kıyas bağlamını çağırır', () => {
     ciz(VERI, 'tr', true)
-    fireEvent.click(screen.getByRole('checkbox', { name: /Karşılaştır/ }))
+    // Telefonda kapak düğmesinin adı ürün adıyla başlar; kapak DOM'da ilktir (satır düğmeleri sonra gelir).
+    const kapakKiyas = screen.getAllByRole('checkbox', { name: /Karşılaştır/ })[0]
+    if (kapakKiyas === undefined) throw new Error('kapak Karşılaştır düğmesi yok')
+    fireEvent.click(kapakKiyas)
     expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adresler: VERI.adresler }))
   })
 
   it('telefon: tek modelli seride çap çipi yok, ekle ve adet var', () => {
     ciz({ ...VERI, komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')] }, 'tr', true)
     expect(screen.queryByRole('button', { name: /Ø100/ })).toBeNull()
-    expect(screen.getAllByRole('button', { name: /Teklif listesine ekle/ })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Teklif listesine ekle' })).toHaveLength(1)
   })
 
   it('telefon (MD-18, gerçek kabuk): alt çubuktan ekleme TeklifKabugu liste deposuna (vh-liste) adet 1 ve adresle yazar', () => {
@@ -261,11 +339,13 @@ describe('ModelGovdesi', () => {
     render(
       <OlcuBaglam.Provider value>
         <TeklifKabugu dil="tr" adresler={{ karsilastir: '/tr/karsilastir' }}>
-          <ModelGovdesi dil="tr" veri={VERI} />
+          <KabukCubugu>
+            <ModelGovdesi dil="tr" veri={VERI} />
+          </KabukCubugu>
         </TeklifKabugu>
       </OlcuBaglam.Provider>,
     )
-    act(() => screen.getByRole('button', { name: /Teklif listesine ekle/ }).click())
+    act(() => screen.getByRole('button', { name: 'Teklif listesine ekle' }).click())
     const kayit = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; adet: number }[]
     expect(kayit).toHaveLength(1)
     expect(kayit[0]).toMatchObject({ sku: 'VRT-17160', adet: 1, ad_tr: 'Lineo 100 Quiet', adres_tr: '/tr/urunler/vrt-17160' })
@@ -278,7 +358,7 @@ describe('ModelGovdesi', () => {
         <ModelGovdesi dil="tr" veri={VERI} />
       </TeklifKabugu>,
     )
-    const dugme = screen.getAllByRole('button', { name: /Teklif listesine ekle/ })[0]
+    const dugme = screen.getAllByRole('button', { name: 'Teklif listesine ekle' })[0]
     if (dugme === undefined) throw new Error('Teklif listesine ekle düğmesi yok')
     act(() => dugme.click())
     const kayit = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; adet: number; ad_tr: string | null; ad_en: string | null; adres_tr?: string; adres_en?: string }[]
@@ -302,6 +382,265 @@ describe('ModelGovdesi', () => {
   it('erişilebilirlik: axe ihlali yok', async () => {
     const { container } = ciz()
     expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+/**
+ * Ses bölümü (URN-260, MD-40..44). Beklenen metin ve sayılar şartnamedeki prototip ölçümüdür (Lineo 100 Quiet), kodun ürettiği değerden
+ * türetilmez. Kaynak satırı bilerek yoktur: katalog kaynağı okunabilir kolonlarda değil.
+ */
+describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
+  const hucre = (bolum: HTMLElement, ad: string) => within(bolum).getByRole('heading', { level: 3, name: new RegExp(ad) })
+
+  it('MD-40: H2 "Ses", sekme ve "En sessizi ... en düşük hızda 22,8 dB(A)." cümlesi', () => {
+    ciz()
+    const bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    expect(within(bolum).getByRole('heading', { level: 2, name: 'Ses' })).toBeTruthy()
+    expect(within(bolum).getByText('En sessizi Lineo 100 Quiet: en düşük hızda 22,8 dB(A).')).toBeTruthy()
+    // Sekme: bölüm şeridinde ikinci "Ses" yazısı.
+    expect(screen.getAllByText('Ses').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('MD-42: "Ses basıncı Lp" H3 (birim "dB(A)", uzaklık yazılmaz) ve emiş, üfleme, gövde satırları kademe değerleriyle', () => {
+    ciz()
+    const bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    const baslik = hucre(bolum, 'Ses basıncı Lp')
+    expect(baslik.parentElement?.textContent).toContain('dB(A)')
+    // Ölçüm uzaklığı modelde saklanmaz; kataloglarda 1, 1,5, 2 ya da 3 m: hiçbir yerde uzaklık yazılmaz.
+    expect(bolum.textContent).not.toMatch(/\b3 m\b/)
+    for (const d of ['Emiş', 'Üfleme', 'Gövde']) expect(within(bolum).getAllByText(d).length, d).toBeGreaterThanOrEqual(2)
+    for (const d of ['22,8', '30,8', '35,3', '22,5', '30,3', '35,1', '16', '23,5', '28,4']) expect(within(bolum).getAllByText(d).length, d).toBeGreaterThan(0)
+    expect(within(bolum).queryByText('Ortam')).toBeNull()
+  })
+
+  it('MD-43: "Ses gücü Lw" H3 ("dB(A)") ve değerleri; Lw yoksa alt başlık ve tablo çizilmez', () => {
+    ciz()
+    const bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    expect(hucre(bolum, 'Ses gücü Lw').parentElement?.textContent).toBe('Ses gücü LwdB(A)')
+    for (const d of ['40,3', '48,3', '52,8', '47,8', '52,6', '36,5', '44', '48,9']) expect(within(bolum).getAllByText(d).length, d).toBeGreaterThan(0)
+    cleanup()
+    ciz({ ...VERI, ses: VERI.ses === null ? null : { ...VERI.ses, lw: null } })
+    expect(screen.queryByRole('heading', { level: 3, name: /Ses gücü Lw/ })).toBeNull()
+    expect(screen.getByRole('heading', { level: 3, name: /Ses basıncı Lp/ })).toBeTruthy()
+    expect(document.body.textContent).not.toContain('40,3')
+  })
+
+  it('MD-44: değer notu bir kez (uzaklık söylemez); kaynak satırı uydurulmaz', () => {
+    ciz()
+    const bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    expect(within(bolum).getAllByText('Değerler üretici kataloğundan alınmıştır; ses basıncının ölçüm uzaklığı katalogdaki koşula bağlıdır.')).toHaveLength(1)
+    expect(bolum.textContent).not.toMatch(/Kaynak|Vortice LINEO/)
+  })
+
+  it('MD-41: model satırı açılır; kademe değerleri görünür, teklif düğmesi kabuk liste bağlamına iki dilin adı ve adresiyle yazar; kıyas bağlamı çağrılır', () => {
+    ciz()
+    const bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    const satir = within(bolum).getByRole('button', { name: /Lineo 100 Quiet/ })
+    expect(satir.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(satir)
+    expect(satir.getAttribute('aria-expanded')).toBe('true')
+    // Açık satır: kademe adı altında değer; "Ürün sayfası" düğmesi yok (model kendi sayfasında).
+    expect(within(bolum).queryByText('Ürün sayfası')).toBeNull()
+    fireEvent.click(within(bolum).getByRole('button', { name: /^Teklif listesine ekle/ }))
+    expect(ekle).toHaveBeenCalledWith({
+      sku: 'VRT-17160',
+      adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' },
+      adresler: { tr: '/tr/urunler/vrt-17160', en: '/en/products/vrt-17160' },
+      foto: 'https://medya.example/a.webp',
+    })
+    fireEvent.click(within(bolum).getByRole('checkbox', { name: 'Karşılaştır' }))
+    expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adresler: VERI.adresler }))
+    fireEvent.click(satir)
+    expect(satir.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('Lp tablosu yoksa bölüm ve sekme yok (ses: null)', () => {
+    ciz({ ...VERI, ses: null, kapakDegerleri: VERI.kapakDegerleri.filter((d) => d.kod !== 'ses'), komsular: SESSIZ_KOMSULAR })
+    expect(document.getElementById('k-ses')).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Ses' })).toBeNull()
+    expect(screen.queryByText('Ses basıncı Lp')).toBeNull()
+    expect(screen.queryByText('Ses gücü Lw')).toBeNull()
+    // Sekme de yok: kapak kartı da çıkarıldığı için "Ses" yazısı hiç bulunmaz.
+    expect(screen.queryAllByText('Ses')).toEqual([])
+  })
+
+  it('"oda" satırı yalnız kayıtta varsa çizilir ("Ortam"); kademede kaydı olmayan hücre boş', () => {
+    const ses = VERI.ses
+    if (ses === null) throw new Error('fixture')
+    ciz({ ...VERI, ses: { ...ses, lp: { ...ses.lp, satirlar: [...ses.lp.satirlar, { kod: 'oda', degerler: ['18,5', null, '30,2'] }] } } })
+    const bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    expect(within(bolum).getAllByText('Ortam').length).toBeGreaterThanOrEqual(1)
+    expect(within(bolum).getAllByText('18,5').length).toBeGreaterThan(0)
+  })
+
+  it('tek kademe: ses ölçeği DS kuralıyla çizilmez ama değer notu bir kez yazılır; emiş kaydı yoksa ölçek ve not yok, tablo kalır', () => {
+    const ses = VERI.ses
+    if (ses === null) throw new Error('fixture')
+    ciz({ ...VERI, ses: { ...ses, emisHizlari: [{ ad: 'En düşük', db: 22.8 }] } })
+    let bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    expect(within(bolum).queryByText(/En sessizi/)).toBeNull()
+    expect(within(bolum).getAllByText(/Değerler üretici kataloğundan/)).toHaveLength(1)
+    cleanup()
+    ciz({ ...VERI, ses: { ...ses, emisHizlari: [] } })
+    bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    expect(within(bolum).queryByText(/En sessizi/)).toBeNull()
+    expect(within(bolum).queryByText(/Değerler üretici kataloğundan/)).toBeNull()
+    expect(within(bolum).getByRole('heading', { level: 3, name: /Ses basıncı Lp/ })).toBeTruthy()
+  })
+
+  it('EN: başlıklar, cümle ve not İngilizce sözlükten; ham anahtar ve Türkçe kalıntı yok', () => {
+    const ses = VERI.ses
+    if (ses === null) throw new Error('fixture')
+    ciz({ ...VERI, ses: { ...ses, emisHizlari: ses.emisHizlari.map((h) => ({ ...h, ad: 'Lowest' })) } }, 'en')
+    const bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    expect(within(bolum).getByRole('heading', { level: 2, name: 'Sound' })).toBeTruthy()
+    expect(within(bolum).getByText('Quietest: Lineo 100 Quiet, 22.8 dB(A) at the lowest speed.')).toBeTruthy()
+    expect(within(bolum).getByRole('heading', { level: 3, name: /Sound pressure Lp/ })).toBeTruthy()
+    expect(within(bolum).getByRole('heading', { level: 3, name: /Sound power Lw/ })).toBeTruthy()
+    for (const d of ['Extract', 'Supply', 'Radiated']) expect(within(bolum).getAllByText(d).length, d).toBeGreaterThanOrEqual(1)
+    expect(within(bolum).getByText("Values are taken from the manufacturer's catalogue; the measurement distance of the sound pressure follows the catalogue's conditions.")).toBeTruthy()
+    for (const tr of ['Emiş', 'Üfleme', 'Gövde', 'Ses basıncı', 'Ses gücü', 'Değerler üretici', 'fısıltı']) expect(bolum.textContent).not.toContain(tr)
+    expect(document.body.innerHTML).not.toContain('⟦')
+  })
+
+  it('ham anahtar (⟦) yok: iki dilde, masaüstü ve telefon, satır açıkken ve düğmelere basılınca', () => {
+    for (const [dil, mobil] of [['tr', false], ['en', false], ['tr', true], ['en', true]] as const) {
+      ciz(VERI, dil, mobil)
+      const bolum = document.getElementById('k-ses')
+      if (bolum === null) throw new Error('k-ses bölümü yok')
+      fireEvent.click(within(bolum).getByRole('button', { name: /Lineo 100 Quiet/ }))
+      for (const d of within(bolum).getAllByRole('button', { name: /Teklif listesine ekle|Add to quote list/ })) fireEvent.click(d)
+      const html = document.body.innerHTML
+      const i = html.indexOf('⟦')
+      expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), `${dil} ${mobil ? 'telefon' : 'masaüstü'}`).toBe('')
+      cleanup()
+    }
+  })
+
+  it('erişilebilirlik: Ses bölümünde axe ihlali yok (satır açıkken de)', async () => {
+    const { container } = ciz()
+    const bolum = document.getElementById('k-ses')
+    if (bolum === null) throw new Error('k-ses bölümü yok')
+    fireEvent.click(within(bolum).getByRole('button', { name: /Lineo 100 Quiet/ }))
+    expect((await axe(container)).violations).toEqual([])
+  }, 30000)
+})
+
+/**
+ * URN-281 kabul farkları (MD-5/14/21/26/28/46/50/51). Beklenen metinler şartnameyle prototip ölçümünden düz yazıdır (bağımsız kaynak).
+ */
+describe('ModelGovdesi: kabul farkları (URN-281)', () => {
+  it('MD-14: kapakta "Ø 100 mm" çipi; çapı olmayan modelde çip yok', () => {
+    ciz()
+    expect(screen.getByText('Ø 100 mm')).toBeTruthy()
+    cleanup()
+    const capsiz: ModelSayfaVerisi = { ...VERI }
+    delete capsiz.cap
+    ciz(capsiz)
+    expect(screen.queryByText(/Ø \d+ mm/)).toBeNull()
+  })
+
+  it('MD-21: "Seçiminiz karşılıyor mu? ↓" fan eğrisi bölümüne kaydırır; eğri yoksa düğme yok', () => {
+    const kaydir = vi.fn()
+    window.HTMLElement.prototype.scrollIntoView = kaydir
+    ciz()
+    fireEvent.click(screen.getByRole('button', { name: 'Seçiminiz karşılıyor mu? ↓' }))
+    expect(kaydir).toHaveBeenCalledTimes(1)
+    expect(kaydir.mock.contexts[0]).toBe(document.getElementById('k-egri'))
+    cleanup()
+    ciz({ ...VERI, egri: [] })
+    expect(screen.queryByRole('button', { name: 'Seçiminiz karşılıyor mu? ↓' })).toBeNull()
+  })
+
+  it('MD-28: "Ne zaman uygun değil" kartı sınır metni varsa çizilir; yoksa kart ve boş başlık yok', () => {
+    ciz({ ...VERI, sinir: 'Yağlı ya da aşındırıcı havada kullanmayın.' })
+    const kart = document.querySelector('[data-sinir]')
+    expect(kart?.textContent).toContain('Ne zaman uygun değil')
+    expect(kart?.textContent).toContain('Yağlı ya da aşındırıcı havada kullanmayın.')
+    cleanup()
+    ciz()
+    expect(document.querySelector('[data-sinir]')).toBeNull()
+    cleanup()
+    // Açıklama yok, sınır var: bölüm ve sekme yine çizilir.
+    ciz({ ...VERI, aciklama: null, sinir: 'Yalnız kuru ortam.' })
+    expect(screen.getByRole('heading', { level: 2, name: 'Ürün hakkında' })).toBeTruthy()
+  })
+
+  it('MD-46: komşu model tablosu 2 kolon, "bu model" vurgusu, dört satır ve en yüksek kademe notu; diğer modelin başlığı onun sayfasına götürür', () => {
+    ciz()
+    const bolum = document.getElementById('k-modeller')
+    if (bolum === null) throw new Error('k-modeller bölümü yok')
+    expect(within(bolum).getByText('bu model')).toBeTruthy()
+    expect(within(bolum).getByText('Değerler en yüksek kademede, katalog tablosundan.')).toBeTruthy()
+    for (const ad of ['Debi', 'Statik basınç', 'Güç']) expect(within(bolum).getAllByText(ad).length, ad).toBeGreaterThan(0)
+    for (const hucre of ['147,1', '190', '35,3']) expect(within(bolum).getAllByText(hucre).length, hucre).toBeGreaterThan(0)
+    fireEvent.click(within(bolum).getByRole('button', { name: 'Ø125' }))
+    expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-17161')
+    // Bu modelin sütunu kendi sayfasına gitmez.
+    itme.mockClear()
+    const kendisi = within(bolum).getByRole('button', { name: /^Ø100/ })
+    fireEvent.click(kendisi)
+    expect(itme).not.toHaveBeenCalled()
+  })
+
+  it('MD-50: Aksesuarlar sekmesi ve bölümü her modelde; kayıt yoksa "Bu seri için katalogda aksesuar listesi yok."', () => {
+    ciz()
+    expect(screen.getByRole('heading', { level: 2, name: 'Aksesuarlar' })).toBeTruthy()
+    expect(screen.getByText('Bu seri için katalogda aksesuar listesi yok.')).toBeTruthy()
+    cleanup()
+    ciz({ ...VERI, aksesuarlar: [{ ad: 'C 1.5', kod: '12966', aciklama: 'Zaman rölesi' }] })
+    expect(screen.getByText('C 1.5 · 12966')).toBeTruthy()
+    expect(screen.queryByText('Bu seri için katalogda aksesuar listesi yok.')).toBeNull()
+  })
+
+  it('MD-51: Belgeler bölümü her modelde; "Henüz yok" türleri ve "Belge iste →" destek adresine (konu=belge) bağlanır', () => {
+    ciz()
+    const bolum = document.getElementById('k-belge')
+    if (bolum === null) throw new Error('k-belge bölümü yok')
+    expect(within(bolum).getByRole('heading', { level: 2, name: 'Belgeler' })).toBeTruthy()
+    expect(within(bolum).getByText('Henüz yok: Kataloglar, Teknik föyler, CAD çizimleri, Uygunluk beyanları, Kurulum kılavuzları')).toBeTruthy()
+    const bag = within(bolum).getByRole('link', { name: 'Belge iste →' })
+    expect(bag.getAttribute('href')).toBe('/tr/destek?konu=belge')
+    // Sekmeler: Aksesuarlar ve Belgeler bölüm şeridinde de var (başlık + sekme).
+    expect(screen.getAllByText('Belgeler').length).toBeGreaterThanOrEqual(2)
+    expect(document.body.textContent).not.toContain('⟦')
+  })
+
+  it('MD-26: adreste bulucu seçimi varsa "Seçiminiz" şeridi ve çipleri; seçim kalkınca şerit kapanır; seçim yoksa şerit çizilmez', () => {
+    ciz()
+    expect(screen.queryByText('Seçiminiz')).toBeNull()
+    cleanup()
+    arama.b = '~motor.AC~cap.100'
+    ciz()
+    expect(screen.getAllByText('Seçiminiz').length).toBeGreaterThan(0)
+    expect(screen.getByText('✕ Ø100 mm')).toBeTruthy()
+    fireEvent.click(screen.getByText('✕ Ø100 mm'))
+    expect(screen.queryByText('✕ Ø100 mm')).toBeNull()
+    expect(screen.getByText('← Seçiminize dön')).toBeTruthy()
+  })
+
+  it('MD-26: telefonda şerit çizilmez', () => {
+    arama.b = '~cap.100'
+    ciz(VERI, 'tr', true)
+    expect(screen.queryByText('← Seçiminize dön')).toBeNull()
+  })
+
+  it('EN: yeni bölümler İngilizce, Türkçe kalıntı ve ham anahtar yok', () => {
+    ciz({ ...VERI, sinir: 'Do not use in oily air.', garantiYil: null }, 'en')
+    expect(document.body.textContent).not.toContain('⟦')
+    expect(screen.getByRole('heading', { level: 2, name: 'Accessories' })).toBeTruthy()
+    expect(screen.getByText('Warranty period: —')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Request a document →' }).getAttribute('href')).toBe('/en/support?konu=belge')
+    expect(document.querySelector('[data-sinir]')?.textContent).toContain('When it is not the right choice')
   })
 })
 

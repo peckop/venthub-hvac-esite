@@ -19,6 +19,11 @@ describe('vitrin 404 sayfası', () => {
     expect(screen.getByRole('link', { name: 'Ürünlere dön' }).getAttribute('href')).toBe('/tr/urunler')
     expect(container.textContent).not.toContain('⟦')
     expect(container.querySelector('[lang="tr"]')).not.toBeNull()
+    // Sayfa kabı (yan boşluk, içerik genişliği sınırı) ve düğmeler başlığın ALTINDA (prototip Sayfa.dc.html `sy.yok`).
+    expect(container.querySelector('main#icerik[data-tur="bulunamadi"]')).not.toBeNull()
+    const baslik = screen.getByRole('heading', { level: 1 })
+    const cikis = screen.getByRole('link', { name: 'Ana sayfaya dön' })
+    expect(baslik.compareDocumentPosition(cikis) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     for (const dugme of container.querySelectorAll('a,button')) expect((dugme.textContent ?? '').trim() !== '' || dugme.getAttribute('aria-label')).toBeTruthy()
   })
 

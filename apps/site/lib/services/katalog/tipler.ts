@@ -204,10 +204,10 @@ export const UYGULAMA_ALANI_KOLONLARI = [
 ] as const satisfies Kolonlar<'uygulama_alani'>
 
 /**
- * Mahal (bina ve mekân; URN-212 D3, ana sayfa mekân seçimi). `kaynak` iç kolondur ve yoktur. Adres ve hikâye görseli de YOKTUR: mahal
- * sayfaları (`/tr/uygulama/...`) yeni sitede henüz yok, kapak hikâyesi (WelcomeGuide `hikaye`) yalnız `atlaBicim="serit"` iken çizilir
- * ve ana sayfa `liste` biçimini kullanır; kullanılmayan kolon vitrine taşınmaz. `hikaye_metin_*` yalnız `alt_*` boşken kapak alt yazısının
- * yedeğidir (prototip: `secM.alt || secM.hikaye.metin`).
+ * Mahal (bina ve mekân; URN-212 D3, ana sayfa mekân seçimi; URN-233 mahal sayfaları). `kaynak` iç kolondur ve yoktur. Site içi adres kolonları
+ * (`adres_*`) YOKTUR: adres yalnız rota tablosundan gelir (kural 7; DB kolonu eski öneri adresleri taşıyabilir, UA-143). `hikaye_*` (üst satır, başlık, metin,
+ * görsel, tam sayfa bayrağı) mahal sayfasının `SpaceStory` hikâyesidir (UA-70…UA-84); başlık ve metin birlikte dolu ya da birlikte boştur (tablo kısıtı).
+ * `hikaye_metin_*` ana sayfada `alt_*` boşken kapak alt yazısının yedeğidir (prototip: `secM.alt || secM.hikaye.metin`).
  */
 export const MAHAL_KOLONLARI = [
   'id',
@@ -222,6 +222,12 @@ export const MAHAL_KOLONLARI = [
   'alt_en',
   'hikaye_metin_tr',
   'hikaye_metin_en',
+  'hikaye_ust_tr',
+  'hikaye_ust_en',
+  'hikaye_baslik_tr',
+  'hikaye_baslik_en',
+  'hikaye_gorsel',
+  'hikaye_tam',
 ] as const satisfies Kolonlar<'uygulama_mahal'>
 
 /** Mahalin parçaları: hangi bölüm hangi sırada. `kaynak` iç kolondur ve yoktur. */
@@ -281,6 +287,12 @@ export const KADEME_KOLONLARI = [
   'basinc_turu',
 ] as const satisfies Kolonlar<'katalog_model_kademe'>
 
+/** Seri sayfasının ses tablosu için toplu kademe okuması (URN-260): yalnız model, sıra, iki dilin etiketi ve Lp (eğri ve güç yok). */
+export const SES_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'ses_lp_dba'] as const satisfies Kolonlar<'katalog_model_kademe'>
+
+/** Seri sayfasının "Fan performansı" bölümü için toplu kademe okuması (URN-278): yalnız model, sıra, iki dilin etiketi ve P-Q eğrisi (ses ve güç yok). */
+export const EGRI_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'egri_pq'] as const satisfies Kolonlar<'katalog_model_kademe'>
+
 /** Kategori soru-cevapları (yayında iki dil de dolu, CHECK). `kaynak` iç kolondur ve yoktur. */
 export const SSS_KOLONLARI = [
   'id',
@@ -319,6 +331,18 @@ export const REHBER_KOLONLARI = [
   'kart_ozeti_en',
   'raf',
 ] as const satisfies Kolonlar<'icerik_yazi'>
+
+/**
+ * Bilgi Merkezi sayfaları için yazı özeti (URN-204, BM-205/211): kart alanları + tek okuma süresi kaynağı (`okuma_dk`, OPS hükmü 2) + liste sırası ve
+ * site haritası `lastmod` girdisi (`guncelleme_tarihi`, hükmü 6). Gövde YOK: toplu okuma ağır gövdeyi taşımaz. Tarih okura gösterilmez.
+ */
+export const YAZI_OZET_KOLONLARI = [...REHBER_KOLONLARI, 'okuma_dk', 'guncelleme_tarihi'] as const satisfies Kolonlar<'icerik_yazi'>
+
+/**
+ * Tek yazı sayfası (URN-204): özet + `ozet_tr` (meta açıklaması, kart özetinden AYRI, KTL-161) + `govde` (jsonb dizi, Markdown tek blok). `sss`, `vurgu` ve `kaynaklar` kolonları BİLEREK okunmaz: canlıda 0/18 dolu,
+ * gövdedeki Markdown bölümleri tek kaynaktır (OPS hükmü 16). `kaynak` iç kolondur ve yoktur.
+ */
+export const YAZI_KOLONLARI = [...YAZI_OZET_KOLONLARI, 'ozet_tr', 'govde'] as const satisfies Kolonlar<'icerik_yazi'>
 
 /** Yazı ↔ seri bağı (kart fotoğrafı yazının kendi serisinden). `kaynak` iç kolondur ve yoktur. */
 export const REHBER_AILE_KOLONLARI = ['id', 'yazi_id', 'aile_id', 'sira'] as const satisfies Kolonlar<'icerik_yazi_aile'>
@@ -376,6 +400,8 @@ export const VITRIN_SECIMLERI = {
   rehberAile: { tablo: 'icerik_yazi_aile', kolonlar: REHBER_AILE_KOLONLARI },
 } as const
 
+export type KatalogYaziOzeti = Pick<Satir<'icerik_yazi'>, (typeof YAZI_OZET_KOLONLARI)[number]>
+export type KatalogYazi = Pick<Satir<'icerik_yazi'>, (typeof YAZI_KOLONLARI)[number]>
 export type KatalogRehber = Pick<Satir<'icerik_yazi'>, (typeof REHBER_KOLONLARI)[number]>
 export type KatalogRehberAile = Pick<Satir<'icerik_yazi_aile'>, (typeof REHBER_AILE_KOLONLARI)[number]>
 
@@ -396,6 +422,8 @@ export type KatalogMahalParcasi = Pick<Satir<'uygulama_mahal_parca'>, (typeof MA
 export type KatalogUygulamaBolumu = Pick<Satir<'uygulama_bolumu'>, (typeof UYGULAMA_BOLUMU_KOLONLARI)[number]>
 export type KatalogBolumKalemi = Pick<Satir<'uygulama_bolum_kalemi'>, (typeof BOLUM_KALEMI_KOLONLARI)[number]>
 export type KatalogModelKademe = Pick<Satir<'katalog_model_kademe'>, (typeof KADEME_KOLONLARI)[number]>
+export type KatalogSesKademesi = Pick<Satir<'katalog_model_kademe'>, (typeof SES_KADEME_KOLONLARI)[number]>
+export type KatalogEgriKademesi = Pick<Satir<'katalog_model_kademe'>, (typeof EGRI_KADEME_KOLONLARI)[number]>
 export type KatalogKategoriSss = Pick<Satir<'katalog_kategori_sss'>, (typeof SSS_KOLONLARI)[number]>
 export type KatalogVitrinAyari = Pick<Satir<'vitrin_ayari'>, (typeof VITRIN_AYARI_KOLONLARI)[number]>
 export type KatalogYasalMetin = Pick<Satir<'icerik_yasal'>, (typeof YASAL_KOLONLARI)[number]>

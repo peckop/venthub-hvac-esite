@@ -29,6 +29,17 @@ afterEach(() => {
   itme.mockClear()
 })
 
+describe('FiltrePaneli: alt yığın (AR-34)', () => {
+  it('Filtrele düğmesinin alt kenarı kabuğun --alt-yigin değişkenine bağlıdır ve DS alt çubuk üstünden (96) aşağı inmez', () => {
+    const { container } = render(<FiltrePaneli turler={TURLER} markalar={MARKALAR} temizleAdresi={null} sonucSayisi={35} metin={METIN} />)
+    const kap = container.querySelector('[data-arama-filtre-mobil] > div')
+    const stil = kap?.getAttribute('style') ?? ''
+    expect(stil).toContain('--alt-yigin')
+    expect(stil).toContain('96px')
+    expect(stil).not.toMatch(/bottom:\s*96px;/)
+  })
+})
+
 describe('FiltrePaneli', () => {
   it('bir grupta bile 2 çip yoksa hiçbir yüzey çizilmez', () => {
     const { container } = render(<FiltrePaneli turler={TURLER.slice(0, 1)} markalar={[]} temizleAdresi={null} sonucSayisi={3} metin={METIN} />)

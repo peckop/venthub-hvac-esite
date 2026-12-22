@@ -16,6 +16,7 @@ name: Dagitim hazir
 # ve GitHub'ın commit durum uç noktasını yoklar. Vercel API'si ve token'ı kullanılmaz;
 # üretim dağıtımı TETİKLENMEZ (create_deployment bu kapının işi değildir).
 # Sınıflar, çıkış kodları ve yoklama süresi: scripts/ci/dagitim-hazir-kapisi.cjs başlığı.
+# ALT-352: Vercel bağlamı 3 dk içinde hiç görülmezse yoklama bırakılır (barındırma DO+Coolify; ölçüm: 17 koşu x 12 dk boş yoklama).
 # ══════════════════════════════════════════════════════════════════════════════
 
 on:

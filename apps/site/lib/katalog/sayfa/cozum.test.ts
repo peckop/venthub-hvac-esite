@@ -60,12 +60,7 @@ const cagrilar = (): number =>
 const satir = (ad_tr: string, ad_en: string | null): AdliSatir => ({ ad_tr, ad_en })
 const ustAileSatiri = (ad: string): UstAileSatiri => ({ ad })
 const markaSatiri = (ad: string): MarkaSatiri => ({ ad })
-const alan = (ad_tr: string, ad_en: string | null, adres_tr: string | null, adres_en: string | null): UygulamaSatiri => ({
-  ad_tr,
-  ad_en,
-  adres_tr,
-  adres_en,
-})
+const alan = (kod: string, ad_tr: string, ad_en: string | null): UygulamaSatiri => ({ kod, ad_tr, ad_en })
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -75,8 +70,8 @@ beforeEach(() => {
   markaYukle.mockResolvedValue(markaSatiri('Vortice'))
   modelYukle.mockResolvedValue(satir('Lineo 100 Quiet', 'Lineo 100 Quiet EN'))
   uygulamalarYukle.mockResolvedValue([
-    alan('Banyo ve tuvalet', 'Bathroom and toilet', ADRES.uygulama.tr, ADRES.uygulama.en),
-    alan('Konut', 'Residential', '/tr/uygulama-alanlari/konut-havalandirmasi', '/en/applications/residential-ventilation'),
+    alan('banyo-tuvalet', 'Banyo', 'Bathroom'),
+    alan('konut', 'Konut', 'Residential'),
   ])
 })
 
@@ -94,8 +89,8 @@ describe('sayfaCoz: altı tür, iki dil', () => {
     ['ustAile', 'en', 'Lineo'],
     ['model', 'tr', 'Lineo 100 Quiet'],
     ['model', 'en', 'Lineo 100 Quiet EN'],
-    ['uygulama', 'tr', 'Banyo ve tuvalet'],
-    ['uygulama', 'en', 'Bathroom and toilet'],
+    ['uygulama', 'tr', 'Banyo'],
+    ['uygulama', 'en', 'Bathroom'],
   ] as const)('%s (%s): kayıt DB\'de varsa o dilin adıyla çözülür', async (anahtar, dil, ad) => {
     const [, bolum, slug] = parcala(ADRES[anahtar][dil])
     const sonuc = await sayfaCoz(dil, bolum, slug, YUKLEYICILER)
@@ -224,17 +219,17 @@ describe('sayfaCoz: DB\'de olmayan kayıt', () => {
     }
   })
 
-  it('uygulama listesi boşsa ya da bu adres listede yoksa yok; adres eşlemesi o dilin kolonuyla yapılır', async () => {
+  it('uygulama listesi boşsa ya da bu adresin mahal kodu listede yoksa yok; eşleme adres kolonuyla değil rota kaydının kimliğiyle (mahal kodu) yapılır (URN-233)', async () => {
     const [, bolum, slug] = parcala(ADRES.uygulama.en)
     uygulamalarYukle.mockResolvedValue([])
     expect(await sayfaCoz('en', bolum, slug, YUKLEYICILER)).toEqual({ durum: 'yok' })
 
-    // Satır var ama adresi başka (kod aynı olsa da adres uymazsa sayfa başka adreste servis edilmez).
-    uygulamalarYukle.mockResolvedValue([alan('Banyo', 'Bathroom', '/tr/uygulama-alanlari/baska', '/en/applications/baska')])
+    // Başka mahaller var, bu adresin kodu (banyo-tuvalet) yok: sayfa başka koda eşlenmez.
+    uygulamalarYukle.mockResolvedValue([alan('konut', 'Konut', 'Residential')])
     expect(await sayfaCoz('en', bolum, slug, YUKLEYICILER)).toEqual({ durum: 'yok' })
 
-    // TR adresi doğru ama EN kolonu boş: EN sayfası yok (TR kolonu EN adresine eşlenmez).
-    uygulamalarYukle.mockResolvedValue([alan('Banyo', 'Bathroom', ADRES.uygulama.tr, null)])
+    // Kod doğru ama EN adı boş: EN sayfası yok (TR adı ödünç alınmaz); TR sayfası var.
+    uygulamalarYukle.mockResolvedValue([alan('banyo-tuvalet', 'Banyo', null)])
     expect(await sayfaCoz('en', bolum, slug, YUKLEYICILER)).toEqual({ durum: 'yok' })
     expect(await sayfaCoz('tr', 'uygulama-alanlari', 'banyo-havalandirmasi', YUKLEYICILER)).toMatchObject({ durum: 'var' })
   })

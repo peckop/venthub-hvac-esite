@@ -1,15 +1,19 @@
 import type { ReactElement } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
+import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
-import { seriKartMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
+import { seriEgriMetni, seriKartMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
+import { BOS_DEGER, BolumYerTutucu } from './bolum-yer-tutucu'
 import { SayfaKabi } from './liste-bolumleri'
+import { SeriEgri, SeriIhtiyacSaglayici } from './seri-ihtiyac'
 import { SeriOteki } from './seri-oteki'
 import { SeriModelListesi } from './seri-model-listesi'
+import { SeriSes } from './seri-ses'
 import { SeriSirada } from './seri-sirada'
 import { SeriUst } from './seri-ust'
 
@@ -17,10 +21,12 @@ import { SeriUst } from './seri-ust'
  * Seri sayfası gövdesi (TSR-150, şartname SR-1…SR-104'ün URUN payı, URN-221; prototip `templates/aile/Aile.dc.html` seri kipi). `aile` rota
  * türü (`katalog_aile`) bu gövdeyi çizer; sayfa dosyası tek çağrıyla alır (`seriGovdesiVarsa`): tür seri değilse `null`, çağıran genel gövdeye düşer.
  *
- * Sıra: konum + bölüm şeridi · kapak (marka logosu, ad, açıklama, 4 değer hücresi, "Modeller ↓") · Modeller (açık, süzgeç, teklif/kıyas) ·
- * [Bu ürün X serisinden] · Sırada ne var?. Katalogda karşılığı olmayan bölümler çizilmez (kesit, "hangisi bana göre", ölçü tablosu, aksesuar,
- * ayrıntılar, SSS, 3 hızlı ses tablosu, fan performansı: veri sahibi KATALOG; rapor). Okuma hatası fırlatılır (sayfa önbelleğe girmez);
- * seri çözümden sonra okunamazsa sessiz boş sayfa yerine başlık + "Ürünler" çıkışı (EK-1d).
+ * Sıra (prototip, SR-16): konum + bölüm şeridi · kapak (marka logosu, ad, açıklama, 4 değer hücresi, "Modeller ↓") · Modeller (açık, süzgeç,
+ * teklif/kıyas) · Hangisi bana göre? · Yapısı ve parçaları · Ses · Fan performansı · Ölçüler · Aksesuarlar · Ayrıntılar · SSS · [Bu ürün X
+ * serisinden] · Sırada ne var? (URN-260: prototipteki her bölüm yerinde ve başlığıyla çizilir). Katalogda karşılığı olmayan bölümün gövdesi
+ * yer tutucudur ("—", `ds.veri-yok`), sayı ya da metin uydurulmaz ve süzgeci, sonucu, teklifi etkilemez; veri sahibi KATALOG (rapor). 3 hızlı ses
+ * tablosu kademe verisi gelince kendiliğinden dolar. Okuma hatası fırlatılır (sayfa önbelleğe girmez); seri çözümden sonra okunamazsa sessiz
+ * boş sayfa yerine başlık + "Ürünler" çıkışı (EK-1d).
  */
 
 export interface SeriGovdesiGirdisi {
@@ -35,7 +41,11 @@ export interface SeriGovdesiGirdisi {
 export async function seriGovdesiVarsa({ dil, slug, adres, tur }: SeriGovdesiGirdisi): Promise<ReactElement | null> {
   if (tur !== 'aile') return null
   const s = sozluk(dil)
-  const veri = await seriSayfasi(slug, adres, dil, SERI_YUKLEYICILERI, { cap: `${s['ds.kanal-capi']} (mm)`, koruma: s['js.Koruma sınıfı'] })
+  const veri = await seriSayfasi(slug, adres, dil, SERI_YUKLEYICILERI, {
+    cap: `${s['ds.kanal-capi']} (mm)`,
+    koruma: s['js.Koruma sınıfı'],
+    hiz: (n) => seriMetniDoldur(s['ds.n-hiz'], { n: String(n) }),
+  })
   if (veri === null) return <SeriBulunamadi dil={dil} />
   return <SeriGovdesi dil={dil} veri={veri} />
 }
@@ -44,15 +54,20 @@ export async function seriGovdesiVarsa({ dil, slug, adres, tur }: SeriGovdesiGir
 export function SeriBulunamadi({ dil }: { dil: Dil }) {
   const m = seriSayfaMetni(dil)
   const cikis = rotaAdresi('kok', 'urunler', dil)
+  // SR-103 (prototip `Aile.dc.html` `yokVar`, satır 16): PageTitle (h1) + VerdictBox hal="bilgi" (etiket `ds.sayfa-yok-b`, gövde `ds.seri-yok`) + "Ürünler" çerçeveli düğme, 14 px aralıkla sola yaslı.
   return (
     <SayfaKabi tur="aile">
-      <PageTitle baslik={m.bulunamadiBaslik} alt={m.bulunamadi}>
+      <div data-sayfa-yok="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', alignItems: 'flex-start' }}>
+        <PageTitle baslik={m.bulunamadiBaslik} style={{ width: '100%' }} />
+        <VerdictBox hal="bilgi" etiket={sozluk(dil)['ds.sayfa-yok-b'] ?? ''} dil={dil === 'tr' ? 'TR' : 'EN'}>
+          <span>{m.bulunamadi}</span>
+        </VerdictBox>
         {cikis === null ? null : (
           <Button tur="cerceveli" href={cikis}>
             {m.urunler}
           </Button>
         )}
-      </PageTitle>
+      </div>
     </SayfaKabi>
   )
 }
@@ -70,18 +85,22 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
   const urunler = rotaAdresi('kok', 'urunler', dil)
   const urunlerBag = urunler === null ? {} : { href: urunler }
+  // "Kataloğu açın" (SR-90): katalog görüntüleyici gelene kadar belgeler sayfasına gider (rota tablosundan).
+  const belgelerAdresi = rotaAdresi('sabit', 'belgeler', dil)
   const marka = veri.marka?.ad
   const gorunenAd = markasizAd(veri.ad, marka)
 
   const kategoriKonum = veri.kategoriler
+  // Kırıntıdaki üst aile katı "Lineo serisi" (SR-14): üst ailenin kayıtlı adı hat adıdır ("Lineo"); "serisi" eki sözlükten.
+  const ustAileKonum = veri.ustAile === null ? [] : [{ ...veri.ustAile, ad: seriMetniDoldur(m.seriKutuAd, { ad: veri.ustAile.ad }) }]
   const konum = [
     { ad: m.anasayfa, href: `/${dil}` },
     { ad: m.urunler, ...urunlerBag },
     ...kategoriKonum,
-    ...(veri.ustAile === null ? [] : [veri.ustAile]),
+    ...ustAileKonum,
     { ad: gorunenAd },
   ]
-  const ustOge = [...(veri.ustAile === null ? [] : [veri.ustAile]), ...kategoriKonum].reverse().find((o) => o.href !== undefined)
+  const ustOge = [...ustAileKonum, ...kategoriKonum].reverse().find((o) => o.href !== undefined)
   const geri = ustOge === undefined ? { ad: m.urunler, ...urunlerBag } : ustOge
 
   const hucre = (e: string, v: string | null, birim: string): { e: string; v: string | null } => ({ e, v: v === null ? null : `${v}${birim}` })
@@ -93,10 +112,24 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
   ]
 
   const ailedekiler = veri.ustAile === null || veri.ailedekiler.length === 0 ? null : veri.ailedekiler
+  // Kapak üst etiketi (SR-19; prototip `Aile.dc.html` 159: yalnız ailede birden çok seri varken): "Lineo serisi · 4 ürün"; sayı = bu seri + ailedeki öteki seriler (veriden, uydurma yok).
+  const ustAileEtiketi =
+    ailedekiler === null || veri.ustAile === null
+      ? null
+      : { ad: seriMetniDoldur(s['ds.aile-etiket'], { ad: veri.ustAile.ad, n: String(ailedekiler.length + 1) }), ...(veri.ustAile.href === undefined ? {} : { href: veri.ustAile.href }) }
+  // Bölüm şeridi prototipin sırasıyla (SR-15): şerit sırası sayfa sırasından farklıdır (SR-16); bölümlerin hepsi sayfada durur, çip yalnız var olan bölüm içindir.
   const bolumler = [
     { id: 'k-modeller', ad: m.modeller },
-    ...(ailedekiler === null ? [] : [{ id: 'k-oteki', ad: seriMetniDoldur(m.ailedenBaslik, { ad: veri.ustAile?.ad ?? '' }) }]),
+    { id: 'k-olculer', ad: m.olculer },
+    { id: 'k-aksesuar', ad: m.aksesuarlar },
+    { id: 'k-hangisi', ad: m.hangisi },
+    { id: 'k-kesit', ad: m.yapi },
+    { id: 'k-ses', ad: m.ses },
+    { id: 'k-performans', ad: m.performans },
+    { id: 'k-ayrinti', ad: m.ayrintilar },
+    { id: 'k-sss', ad: s['t.sss'] },
   ]
+  const yerTutucu = { veriYok: m.veriYok } as const
 
   const sutunlar = veri.sutunlar.map((kod) => s[`kol.${kod}`])
   const otekiSeriler = (veri.tur?.otekiler ?? []).slice(0, 4)
@@ -104,12 +137,15 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
 
   return (
     <SayfaKabi tur="aile">
+      {/* Ortak çalışma noktası (URN-278, SR-37): "Fan performansı" girişi ile "Modeller" listesinin ihtiyaç süzmesi aynı durumu paylaşır; sağlayıcı DOM üretmez. */}
+      <SeriIhtiyacSaglayici>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
         <SeriUst
           dil={dil}
           ad={gorunenAd}
           {...(marka === undefined ? {} : { marka })}
-          {...(veri.marka?.logo === undefined ? {} : { markaLogo: veri.marka.logo })}
+          {...(ustAileEtiketi === null ? {} : { ustAile: ustAileEtiketi })}
+          iddia={null}
           tanim={veri.tanim}
           {...(veri.kapakFoto === undefined ? {} : { kapakFoto: veri.kapakFoto })}
           kapakAlt={veri.ad}
@@ -117,8 +153,12 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           konum={konum}
           geri={geri}
           bolumler={bolumler}
+          perfDugmesi={`${s['ds.fan-performansi']} ↓`}
+          perfHedefi="k-performans"
           modellerDugmesi={`${m.modeller} ↓`}
           modellerHedefi="k-modeller"
+          katalogDugmesi={s['ds.katalog-modu']}
+          bosDeger={BOS_DEGER}
           metin={seriUstMetni(dil)}
         />
         <SeriModelListesi
@@ -129,8 +169,39 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           suzgecler={veri.suzgecler}
           metin={seriListeMetni(dil)}
         />
-        {ailedekiler === null ? null : <SeriOteki kartlar={ailedekiler} baslik={seriMetniDoldur(m.ailedenBaslik, { ad: veri.ustAile?.ad ?? '' })} dil={dil} metin={seriKartMetni(dil)} />}
+        {/* Prototipin sayfa sırası (SR-16): Modeller, Hangisi, Kesit, Ses, Fan performansı, Ölçüler, Aksesuar, Ayrıntılar, SSS. Veri yoksa yer tutucu. */}
+        <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu} />
+        <BolumYerTutucu id="k-kesit" baslik={m.yapi} {...yerTutucu} />
+        <BolumYerTutucu id="k-ses" etiket={m.ses} baslik={m.sesBaslik} {...yerTutucu}>
+          {veri.sesTablosuVar ? <SeriSes dil={dil} ses={veri.ses} modeller={veri.modeller} metin={seriSesMetni(dil)} /> : null}
+        </BolumYerTutucu>
+        {/* Fan performansı (SR-65..70): seri kipinde model seçici yok; varsayılan model sıralı listedeki eğrisi olan ilk modeldir ve adı başlığın altında durur. Eğri yoksa yer tutucu. */}
+        <BolumYerTutucu id="k-performans" baslik={m.performans} {...(veri.egri === null ? {} : { alt: veri.egri.ad })} {...yerTutucu}>
+          {veri.egri === null ? null : (
+            <SeriEgri
+              dil={dil}
+              {...(veri.egri.cap === undefined ? {} : { cap: veri.egri.cap })}
+              kademeler={veri.egri.kademeler}
+              metin={seriEgriMetni(dil)}
+              gorunenSku={veri.egri.sku}
+            />
+          )}
+        </BolumYerTutucu>
+        <BolumYerTutucu id="k-olculer" baslik={m.olculer} {...yerTutucu} />
+        <BolumYerTutucu id="k-aksesuar" baslik={m.aksesuarlar} {...yerTutucu} />
+        <BolumYerTutucu id="k-ayrinti" baslik={m.ayrintilar} {...yerTutucu} />
+        <BolumYerTutucu id="k-sss" baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} {...yerTutucu} />
+        {ailedekiler === null ? null : (
+          <SeriOteki
+            kartlar={ailedekiler}
+            etiket={seriMetniDoldur(m.ailedenBaslik, { ad: veri.ustAile?.ad ?? '' })}
+            baslik={seriMetniDoldur(m.oteki, { ad: veri.ustAile?.ad ?? '' })}
+            dil={dil}
+            metin={seriKartMetni(dil)}
+          />
+        )}
       </div>
+      </SeriIhtiyacSaglayici>
       <SeriSirada
         baslik={m.siradaBaslik}
         durum={seriMetniDoldur(m.siradaDurum, { ad: gorunenAd })}
@@ -142,6 +213,8 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           ...(o.foto === undefined ? {} : { foto: o.foto }),
           ...(o.href === undefined ? {} : { href: o.href }),
         })).filter((o): o is typeof o & { href: string } => o.href !== undefined)}
+        liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif }}
+        katalog={{ ad: m.siradaKatalogAc, alt: m.siradaAltKatalog, ...(belgelerAdresi === null ? {} : { href: belgelerAdresi }) }}
         eylemler={[
           { ad: m.siradaModelSec.replace(/\s*[→↑]\s*$/, ''), alt: m.siradaAltModeller, hedef: 'k-modeller' },
           ...(veri.tur === null || veri.tur.href === undefined || turTum === null ? [] : [{ ad: turTum, alt: m.siradaAltTur, href: veri.tur.href }]),

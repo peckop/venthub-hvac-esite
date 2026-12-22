@@ -53,3 +53,9 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* TSR-154: Tailwind preflight `html{line-height:1.5}` verir, prototipte yoktur (tarayıcı varsayılanı `normal`). Preflight'ı geçersiz
+ * kılan tek ortak satır burada (preflight'tan sonra, katmansız); `styles/tokens/*.css` kaynaktan kopyalanır, elle düzenlenmez. */
+html {
+  line-height: normal;
+}

@@ -25,8 +25,9 @@ import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
  * Veri olmayan yerde uydurma yoktur: kademe tablosu, ses değerleri, eğri ve SSS yalnız kayıt varsa çıkar; yoksa alan boş döner ve bölüm
  * (ve sekmesi) çizilmez (MD-5, MD-15, MD-30, MD-35, MD-40, MD-52 "koşullu"). Bilinen veri boşlukları: canlıda VRT-17160'ın tek kademe satırında
  * yalnız P-Q eğrisi var (debi, güç, ses ve Lp/Lw tabloları boş): kademe tablosu ve kapaktaki ses aralığı o modelde çıkmaz; bunlar
- * `katalog_model_kademe` doldurulunca kendiliğinden çıkar (KATALOG kararı). Ses BÖLÜMÜ (Lp/Lw tabloları) bu kodda henüz YOKTUR:
- * kademe verisi dolsa da çıkmaz, ayrı iş olarak yazılması gerekir.
+ * `katalog_model_kademe` doldurulunca kendiliğinden çıkar (KATALOG kararı). Ses bölümü (MD-40..44, URN-260) kademe satırlarındaki `ses_lp` ve
+ * `ses_lw` nesnelerinden kurulur (kademe başına `{emis, ufleme, govde}`, isteğe bağlı `oda`; sayı olmayan ya da sonsuz değer yok sayılır):
+ * Lp tablosu yoksa bölüm (ve sekmesi) yoktur, Lw yoksa Lw alt başlığı ve tablosu yoktur, kayıtta olmayan satır çizilmez.
  */
 
 export interface ModelYukleyicileri {
@@ -63,6 +64,14 @@ export interface KapakDegeri {
   birim: string
 }
 
+/** Komşu model tablosunun dört satırı (MD-46): biçimli değer, kayıt yoksa `null` (satırın hücresi boş kalır). */
+export interface KomsuTablosu {
+  debi: string | null
+  basinc: string | null
+  guc: string | null
+  ses: string | null
+}
+
 export interface ModelKomsusu {
   sku: string
   ad: string
@@ -70,6 +79,8 @@ export interface ModelKomsusu {
   cap?: number
   /** Kapak seçicisinin yanındaki değer ("260 m³/h" için sayı ve biçim bileşende). */
   debi?: string
+  /** Komşu model tablosu (MD-46): Debi, Statik basınç, Güç, Ses (Lp). */
+  tablo: KomsuTablosu
   degerler: { v: string | null; birim?: string }[]
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
@@ -101,9 +112,39 @@ export interface EgriKademesi {
   pq: Array<[number, number]>
 }
 
+export type SesKodu = 'emis' | 'ufleme' | 'govde' | 'oda'
+
+export interface SesSatiri {
+  kod: SesKodu
+  /** Kademe sırasıyla, biçimli dB(A); o kademede kaydı olmayan hücre `null`. */
+  degerler: Array<string | null>
+}
+
+export interface SesTablosu {
+  /** Kademe adları (tabloda değeri olan kademeler, kademe sırasıyla). */
+  kolonlar: string[]
+  satirlar: SesSatiri[]
+}
+
+export interface ModelSesi {
+  /** Ses basıncı Lp tablosu; bu yoksa `ses` hiç kurulmaz (bölüm yok). */
+  lp: SesTablosu
+  /** Ses gücü Lw tablosu; yoksa `null` (alt başlık ve tablo çizilmez). */
+  lw: SesTablosu | null
+  /** Emiş Lp, kademe başına ham sayı (SoundTable ölçeği, MD-41); emiş kaydı yoksa boş. */
+  emisHizlari: Array<{ ad: string; db: number }>
+}
+
 export interface ModelSorusu {
   soru: string
   cevap: string
+}
+
+/** Seri kaydındaki aksesuar satırı (MD-50). Katalogda okunabilir kaynak yok: yükleyici şimdilik boş döner. */
+export interface ModelAksesuari {
+  ad: string
+  aciklama?: string
+  kod?: string
 }
 
 export interface ModelSayfaVerisi {
@@ -111,6 +152,8 @@ export interface ModelSayfaVerisi {
   ad: string
   /** Seri kısa adı (ya da adı); yoksa alt satırda yalnız kod. */
   seriAdi?: string
+  /** Serinin kodu (ana sayfa "Son baktıklarınız" kaydı, URN-265): `seri → kök kategori` haritasıyla son bakılan grubu bulur. */
+  seriSlug?: string
   kod: string
   marka?: { ad: string; logo?: string; href?: string }
   konum: KonumOgesi[]
@@ -125,10 +168,16 @@ export interface ModelSayfaVerisi {
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
   aciklama: string | null
+  /** "Ne zaman uygun değil" metni (MD-28); kayıtta yoksa `null` ve kart çizilmez. */
+  sinir: string | null
+  /** Seri aksesuarları (MD-50); kaynak yoksa boş (bölüm yine çizilir, "kayıt yok" metniyle). */
+  aksesuarlar: ModelAksesuari[]
   teknik: TeknikGrup[]
   olculer: TeknikSatir[]
   kademeTablosu: KademeSatiri[]
   egri: EgriKademesi[]
+  /** Ses bölümü (MD-40..44); kademe Lp kaydı yoksa `null`. */
+  ses: ModelSesi | null
   /** Seri içindeki öteki modeller (kendisi dahil, SKU sırasıyla). */
   komsular: ModelKomsusu[]
   sutunlar: readonly SutunKodu[]
@@ -178,6 +227,29 @@ export function egriNoktalari(ham: Json | undefined): Array<[number, number]> | 
   return noktalar.length >= 2 ? noktalar : null
 }
 
+/**
+ * Bir modelin fan eğrisi kademeleri (ürün ve seri sayfası AYNI kuralı kullanır): kademe satırlarının P-Q eğrisi, `kademe_no` sırasıyla
+ * (geçersiz eğri atlanır); hiçbir kademede yoksa modelin tek eğrisi (`teknik.pq_curve`, katalog grafiği, "1. hız"). Kademe adı kayıttaki
+ * iki dilin etiketi, yoksa hız etiketi. Girdi değiştirilmez.
+ */
+export function egriKademeleri(
+  kademeler: ReadonlyArray<{ kademe_no: number; etiket_tr: string | null; etiket_en: string | null; egri_pq: Json | null }>,
+  teknik: Json,
+  dil: Dil,
+  hizAdi: (n: number) => string,
+): EgriKademesi[] {
+  const egri: EgriKademesi[] = []
+  for (const k of [...kademeler].sort((a, b) => a.kademe_no - b.kademe_no)) {
+    const pq = egriNoktalari(k.egri_pq)
+    if (pq !== null) egri.push({ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), pq })
+  }
+  if (egri.length === 0 && typeof teknik === 'object' && teknik !== null && !Array.isArray(teknik)) {
+    const pq = egriNoktalari(teknik['pq_curve'])
+    if (pq !== null) egri.push({ ad: hizAdi(1), pq })
+  }
+  return egri
+}
+
 const sayiMi = (d: number | null): d is number => d !== null && Number.isFinite(d)
 
 function kademeBilgisi(k: KatalogModelKademe, dil: Dil, etiketler: ModelEtiketleri): KademeSatiri | null {
@@ -193,19 +265,100 @@ function kademeBilgisi(k: KatalogModelKademe, dil: Dil, etiketler: ModelEtiketle
   return satir.debi === null && satir.basinc === null && satir.guc === null && satir.akim === null && satir.devir === null ? null : satir
 }
 
-function teknikGruplari(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri): TeknikGrup[] {
+const SES_KODLARI: readonly SesKodu[] = ['emis', 'ufleme', 'govde', 'oda']
+
+type SesKaydi = Partial<Record<SesKodu, number>>
+
+/** Kademenin `ses_lp` / `ses_lw` nesnesi; nesne değilse ya da hiç sonlu sayı yoksa `null`. */
+function sesKaydi(ham: Json | null): SesKaydi | null {
+  if (typeof ham !== 'object' || ham === null || Array.isArray(ham)) return null
+  const kayit: SesKaydi = {}
+  for (const kod of SES_KODLARI) {
+    const d = ham[kod]
+    if (typeof d === 'number' && Number.isFinite(d)) kayit[kod] = d
+  }
+  return Object.keys(kayit).length > 0 ? kayit : null
+}
+
+function sesTablosu(kademeler: ReadonlyArray<{ ad: string; kayit: SesKaydi | null }>, dil: Dil): SesTablosu | null {
+  const dolu = kademeler.filter((k) => k.kayit !== null)
+  const satirlar = SES_KODLARI.flatMap((kod): SesSatiri[] => {
+    const degerler = dolu.map((k) => k.kayit?.[kod])
+    if (degerler.every((d) => d === undefined)) return []
+    return [{ kod, degerler: degerler.map((d) => (d === undefined ? null : sayiYaz(d, dil))) }]
+  })
+  return satirlar.length === 0 ? null : { kolonlar: dolu.map((k) => k.ad), satirlar }
+}
+
+/** Ses bölümü: Lp tablosu yoksa `null` (bölüm ve sekme çizilmez); Lw yoksa yalnız `lw` boş (MD-40, MD-42, MD-43). */
+function sesBilgisi(kademeler: readonly KatalogModelKademe[], dil: Dil, etiketler: ModelEtiketleri): ModelSesi | null {
+  const ad = (k: KatalogModelKademe): string => dilAdi(k.etiket_tr, k.etiket_en, dil) ?? etiketler.hiz(k.kademe_no)
+  const lpKademe = kademeler.map((k) => ({ ad: ad(k), kayit: sesKaydi(k.ses_lp) }))
+  const lp = sesTablosu(lpKademe, dil)
+  if (lp === null) return null
+  const lw = sesTablosu(
+    kademeler.map((k) => ({ ad: ad(k), kayit: sesKaydi(k.ses_lw) })),
+    dil,
+  )
+  const emisHizlari = lpKademe.flatMap((k) => (k.kayit?.emis === undefined ? [] : [{ ad: k.ad, db: k.kayit.emis }]))
+  return { lp, lw, emisHizlari }
+}
+
+/**
+ * Özellik tablosuna HİÇ girmeyen alanlar (URN-264, OPS 22 Aralık yayın ölçümü): eğri (`pq_curve`) Performans bölümünde çizilir, kaynak ve
+ * atıf alanları (`*_kaynak`, `*_kaynak_ref`) iç kayıttır, müşteriye görünmez. Dizi/nesne değerli alan ve JSON metni gibi duran metin de
+ * girmez (ham `[[0, 298.5], ...]` satırı).
+ */
+const TABLO_DISI_ANAHTAR = /^pq_curve|_kaynak(_ref)?$/
+const JSON_GIBI_METIN = /^\s*[[{]/
+
+export function tabloyaGirer(anahtar: string, deger: Json): boolean {
+  if (TABLO_DISI_ANAHTAR.test(anahtar)) return false
+  if (deger === null || typeof deger === 'object') return false
+  if (typeof deger === 'string' && JSON_GIBI_METIN.test(deger)) return false
+  return true
+}
+
+/** Sözlükte birimi boş sayısal alanın birimi, anahtar sonekinden (`max_absorbed_power_w` → W). Bilinmeyen sonek birimsiz kalır. */
+const SONEK_BIRIMI: readonly (readonly [string, string])[] = [
+  ['_db_a', 'dB(A)'],
+  ['_m3h', 'm³/h'],
+  ['_kw', 'kW'],
+  ['_mm', 'mm'],
+  ['_kg', 'kg'],
+  ['_pa', 'Pa'],
+  ['_hz', 'Hz'],
+  ['_w', 'W'],
+  ['_v', 'V'],
+  ['_a', 'A'],
+]
+
+export function sonektenBirim(anahtar: string): string {
+  return SONEK_BIRIMI.find(([sonek]) => anahtar.endsWith(sonek))?.[1] ?? ''
+}
+
+/** Teknik tablodaki tek ses değeri alanları; kapaktaki ses değeriyle aynı olmalıdır (MD-15: aynı sayfada iki farklı Lp görünmez). */
+const SES_ANAHTARLARI: readonly string[] = ['noise_level_db_a', 'noise_lpa_3m_db']
+
+/**
+ * `sesDegeri`: kapakta görünen ses değeri ("22,8–35,3" ya da kademesiz modelde tek değer). Verilirse Teknik'in ses satırı kapakla AYNI değeri
+ * yazar (kademeli modelde aralık, kademesiz modelde zaten aynı sayı); verilmezse satır kayıttaki ham değerle kalır.
+ */
+export function teknikGruplari(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, sesDegeri: string | null = null): TeknikGrup[] {
   const yerel = yerelOf(dil)
   const gruplar: TeknikGrup[] = []
   for (const g of ozellikleriCoz(model.teknik, sozluk, dil)) {
     const satirlar: TeknikSatir[] = []
     for (const o of g.ozellikler) {
+      if (!tabloyaGirer(o.anahtar, o.deger)) continue
       let v: string | null = null
       if (o.degerEtiketi !== null) v = o.degerEtiketi
       else if (typeof o.deger === 'number') v = new Intl.NumberFormat(yerel, { maximumFractionDigits: 2 }).format(o.deger)
       else if (typeof o.deger === 'boolean') v = o.deger ? etiketler.evet : etiketler.hayir
       else if (typeof o.deger === 'string') v = o.deger.trim()
+      if (sesDegeri !== null && typeof o.deger === 'number' && SES_ANAHTARLARI.includes(o.anahtar)) v = sesDegeri
       if (v === null || v === '') continue
-      const birim = o.birim?.trim() ?? ''
+      const birim = (o.birim?.trim() ?? '') !== '' ? (o.birim ?? '').trim() : typeof o.deger === 'number' ? sonektenBirim(o.anahtar) : ''
       satirlar.push({ ad: o.etiket, v: birim === '' || typeof o.deger === 'boolean' || o.degerEtiketi !== null ? v : `${v} ${birim}` })
     }
     if (satirlar.length > 0) gruplar.push({ kod: g.kod, ad: g.etiket, satirlar })
@@ -241,6 +394,20 @@ function kategoriZinciri(agac: readonly KategoriDugumu[], kategoriId: string | n
 
 const bos = (s: string | null | undefined): string => s?.trim() ?? ''
 
+/**
+ * Garanti süresinin kaynağı doğrulandı mı (MD-22, OPS 22 Aralık): doğrulanana kadar kapakta süre YAZILMAZ, "—" görünür. `vitrin ayarı`
+ * `garanti_yil` değeri resmî kaynakla (üretici garanti koşulu) eşleştirilince bu sabit açılır; testi (`garantiYil`) iki kolu da ölçer.
+ */
+export const GARANTI_KAYNAGI_DOGRULANDI = false
+
+/** `ekstra` alanındaki `<anahtar>_tr` / `<anahtar>_en` metni; alan nesne değilse, değer metin değilse ya da boşsa `null`. */
+function ekstraMetni(ekstra: Json | null, anahtar: string, dil: Dil): string | null {
+  if (typeof ekstra !== 'object' || ekstra === null || Array.isArray(ekstra)) return null
+  const tr = ekstra[`${anahtar}_tr`]
+  const en = ekstra[`${anahtar}_en`]
+  return dilAdi(typeof tr === 'string' ? tr : null, typeof en === 'string' ? en : null, dil)
+}
+
 function komsuOlustur(model: KatalogModelOzet, dil: Dil, sutunlar: readonly SutunKodu[], gorsel: string | undefined): ModelKomsusu | null {
   const [b] = modelBaglantilari([model], dil)
   if (b === undefined) return null
@@ -250,9 +417,11 @@ function komsuOlustur(model: KatalogModelOzet, dil: Dil, sutunlar: readonly Sutu
   })
   const cap = teknikSayi(model.teknik, ['diameter_mm'])
   const debi = teknikSayi(model.teknik, DEBI_ANAHTARLARI)
+  const tabloDegeri = (k: SutunKodu): string | null => kartDegerleri(model.teknik, [k], dil)[0]?.v ?? null
   const satir: ModelKomsusu = {
     sku: model.sku,
     ad: adBicim(b.ad, dil),
+    tablo: { debi: tabloDegeri('debi'), basinc: tabloDegeri('basinc'), guc: tabloDegeri('guc'), ses: tabloDegeri('ses') },
     degerler,
     adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
@@ -314,8 +483,8 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   const gorselListe = modelFotolari.length > 0 ? modelFotolari : seriKapagi === '' ? [] : [seriKapagi]
   const seriGorseli = modelFotolari.length === 0 && seriKapagi !== ''
 
-  // Kapak değerleri: değeri olmayan kart çizilmez. Ses aralığı yalnız kademe tablosundan (katalog Lp); tek `noise_level_db_a` değeri
-  // Teknik'te "Ses basıncı" olarak durur ama kapakta çelişki yaratır (MD-15 ÇELİŞKİ), KATALOG kararına kadar kapağa girmez.
+  // Kapak değerleri: değeri olmayan kart çizilmez. Ses (MD-15, OPS 22 Aralık): kademe kayıtları (katalog Lp) varsa en düşük–en yüksek aralık;
+  // kademesiz modelde tek `noise_level_db_a` değeri. Teknik'in ses satırı AYNI değeri yazar, aynı sayfada iki farklı Lp görünmez.
   const kapakDegerleri: KapakDegeri[] = []
   const debi = teknikSayi(model.teknik, DEBI_ANAHTARLARI)
   const basinc = teknikSayi(model.teknik, BASINC_ANAHTARLARI)
@@ -324,27 +493,30 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   if (basinc !== null) kapakDegerleri.push({ kod: 'basinc', v: sayiYaz(basinc, dil), birim: 'Pa' })
   if (guc !== null) kapakDegerleri.push({ kod: 'guc', v: sayiYaz(guc, dil), birim: 'W' })
   const sesler = kademeler.map((k) => k.ses_lp_dba).filter(sayiMi)
+  const tekSes = sesler.length > 0 ? null : teknikSayi(model.teknik, SES_ANAHTARLARI)
+  let sesDegeri: string | null = null
+  let enYuksekSes: number | null = null
   if (sesler.length > 0) {
     const en = Math.min(...sesler)
-    const ust = Math.max(...sesler)
-    kapakDegerleri.push({ kod: 'ses', v: en === ust ? sayiYaz(en, dil) : `${sayiYaz(en, dil)}–${sayiYaz(ust, dil)}`, birim: 'dB(A)' })
+    enYuksekSes = Math.max(...sesler)
+    sesDegeri = en === enYuksekSes ? sayiYaz(en, dil) : `${sayiYaz(en, dil)}–${sayiYaz(enYuksekSes, dil)}`
+  } else if (tekSes !== null) {
+    sesDegeri = sayiYaz(tekSes, dil)
+    enYuksekSes = tekSes
   }
+  if (sesDegeri !== null) kapakDegerleri.push({ kod: 'ses', v: sesDegeri, birim: 'dB(A)' })
+  // Komşu tablosunda bu modelin sütunu kapakla aynı Lp'yi gösterir: en yüksek kademe (MD-46 "Değerler en yüksek kademede").
+  const kendisi = komsular.find((k) => k.sku === model.sku)
+  if (kendisi !== undefined && enYuksekSes !== null) kendisi.tablo.ses = sayiYaz(enYuksekSes, dil)
 
   const siraliKademe = [...kademeler].sort((a, b) => a.kademe_no - b.kademe_no)
   const kademeTablosu = siraliKademe.flatMap((k) => {
     const s = kademeBilgisi(k, dil, etiketler)
     return s === null ? [] : [s]
   })
+  const ses = sesBilgisi(siraliKademe, dil, etiketler)
   // Eğri: kademe satırlarının P-Q eğrisi; kademede yoksa modelin tek eğrisi (`teknik.pq_curve`, katalog grafiği).
-  const egri: EgriKademesi[] = []
-  for (const k of siraliKademe) {
-    const pq = egriNoktalari(k.egri_pq)
-    if (pq !== null) egri.push({ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? etiketler.hiz(k.kademe_no), pq })
-  }
-  if (egri.length === 0 && typeof model.teknik === 'object' && model.teknik !== null && !Array.isArray(model.teknik)) {
-    const pq = egriNoktalari(model.teknik['pq_curve'])
-    if (pq !== null) egri.push({ ad: etiketler.hiz(1), pq })
-  }
+  const egri = egriKademeleri(siraliKademe, model.teknik, dil, etiketler.hiz)
 
   const aciklama = dilAdi(model.kisa_aciklama_tr, model.kisa_aciklama_en, dil)
   const kategoriId = seri?.kategori_id ?? null
@@ -370,16 +542,20 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
     adresler,
     aciklama,
-    teknik: teknikGruplari(model, sozluk, dil, etiketler),
+    sinir: ekstraMetni(model.ekstra, 'sinir', dil),
+    aksesuarlar: [],
+    teknik: teknikGruplari(model, sozluk, dil, etiketler, sesDegeri),
     olculer: olculer(model.teknik, dil),
     kademeTablosu,
     egri,
+    ses,
     komsular,
     sutunlar: hamSutunlar,
     sss,
-    garantiYil: ayar !== null && typeof ayar.garanti_yil === 'number' && ayar.garanti_yil > 0 ? ayar.garanti_yil : null,
+    garantiYil: GARANTI_KAYNAGI_DOGRULANDI && ayar !== null && typeof ayar.garanti_yil === 'number' && ayar.garanti_yil > 0 ? ayar.garanti_yil : null,
   }
   if (seriAdiHam !== null) veri.seriAdi = seriAdiHam
+  if (seri !== null && seri.kod.trim() !== '') veri.seriSlug = seri.kod
   if (seriHref !== undefined) veri.seriHref = seriHref
   const cap = teknikSayi(model.teknik, ['diameter_mm'])
   if (cap !== null) veri.cap = cap

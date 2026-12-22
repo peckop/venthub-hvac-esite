@@ -4,7 +4,7 @@ import { BOLUMLER, type BolumKimligi } from '@/lib/rota'
 /**
  * `[lang]/(vitrin)/[bolum]/[slug]` rotasının hizmet verdiği üç bölüm: ürünler, uygulama alanları (URN-189 D0) ve markalar (URN-202).
  * Bölüm adları dile göre AYRIDIR ve tek kaynaktan gelir (`lib/rota/kural.ts` BOLUMLER, adres şeması K3); burada
- * elle yazılmaz. Marka LİSTESİ (`/tr/markalar`) tek parçalı kök adrestir ve `[bolum]/page.tsx`in işidir; bu rota yalnız marka SAYFASINI (`/tr/markalar/<marka>`) karşılar. `bilgi-merkezi` kendi rotasının işidir; bu rota onun için 404 verir.
+ * elle yazılmaz. Marka LİSTESİ (`/tr/markalar`) tek parçalı kök adrestir ve `[bolum]/page.tsx`in işidir; bu rota yalnız marka SAYFASINI (`/tr/markalar/<marka>`) karşılar. `bilgi-merkezi` bu listede YOKTUR: kökü `[bolum]/page.tsx`, yazı sayfaları `[bolum]/[slug]/page.tsx` içinde `lib/yazi/statik.ts` `yaziBolumuMu` ile ayrılır (URN-204); `sayfaCoz` onun için 404 verir.
  */
 export const SAYFA_BOLUMLERI = ['urunler', 'uygulama-alanlari', 'markalar'] as const satisfies readonly BolumKimligi[]
 

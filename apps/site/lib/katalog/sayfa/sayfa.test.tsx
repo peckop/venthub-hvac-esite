@@ -16,12 +16,19 @@ const sahte = vi.hoisted(() => ({
   ustAileYukle: vi.fn(),
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
+  // Uygulama alanı sayfası (URN-233): mahal, parça, bölüm, kalem ve seri etiketi okumaları; çözüm mahal listesinden kodla eşler.
+  mahalListesiYukle: vi.fn(),
+  mahalParcalariYukle: vi.fn(),
+  uygulamaBolumleriYukle: vi.fn(),
+  bolumKalemleriYukle: vi.fn(),
+  aileUygulamaEtiketleriYukle: vi.fn(),
   kategoriModelSayilariYukle: vi.fn(),
   kategoriAgaciYukle: vi.fn(),
   kategoriSerileriYukle: vi.fn(),
   kategoriSssYukle: vi.fn(),
   aileModelleriYukle: vi.fn(),
   ustAileSerileriYukle: vi.fn(),
+  ustAileKimlikleYukle: vi.fn(),
   markaYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   markaSerileriYukle: vi.fn(),
@@ -29,8 +36,16 @@ const sahte = vi.hoisted(() => ({
   seriGorselYollariYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   modelKademeleriYukle: vi.fn(),
+  seriSesKademeleriYukle: vi.fn(),
+  seriEgriKademeleriYukle: vi.fn(),
   ozellikSozlugunuYukle: vi.fn(),
   vitrinAyariYukle: vi.fn(),
+  // URN-204: yazı sayfası bağlamaları (Bilgi Merkezi) aynı sayfa modülünden içe alınır.
+  yayindakiSerilerYukle: vi.fn(),
+  rehberListesiYukle: vi.fn(),
+  rehberAileBaglariYukle: vi.fn(),
+  yaziOzetleriYukle: vi.fn(),
+  yaziYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 vi.mock('next/navigation', () => ({
@@ -68,7 +83,7 @@ function cagriSayisi(): number {
     sahte.aileYukle.mock.calls.length +
     sahte.ustAileYukle.mock.calls.length +
     sahte.modelAdresiyleYukle.mock.calls.length +
-    sahte.uygulamaAlanlariYukle.mock.calls.length +
+    sahte.mahalListesiYukle.mock.calls.length +
     sahte.markaYukle.mock.calls.length
   )
 }
@@ -83,12 +98,20 @@ beforeEach(() => {
   sahte.modelAdresiyleYukle.mockResolvedValue({ id: 'm-1', aile_id: 'a-yok', sku: 'VRT-17160', ad_tr: 'Lineo 100 Quiet', ad_en: 'Lineo 100 Quiet EN', teknik: {} })
   sahte.modelGorselleriYukle.mockResolvedValue([])
   sahte.modelKademeleriYukle.mockResolvedValue([])
+  sahte.seriSesKademeleriYukle.mockResolvedValue([])
+  sahte.seriEgriKademeleriYukle.mockResolvedValue([])
   sahte.ozellikSozlugunuYukle.mockResolvedValue({ gruplar: [], ozellikler: [], degerler: [] })
   sahte.kategoriSssYukle.mockResolvedValue([])
   sahte.vitrinAyariYukle.mockResolvedValue(null)
-  sahte.uygulamaAlanlariYukle.mockResolvedValue([
-    { ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', adres_tr: UYGULAMA.tr, adres_en: UYGULAMA.en },
+  // DB'deki mahal adı görünen addır (rota tablosundaki uzun ad değil); eşleme mahal koduyladır.
+  sahte.mahalListesiYukle.mockResolvedValue([
+    { id: 'h-banyo', kod: 'banyo-tuvalet', tip: 'mekan', ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', mekanlar: [], baslik_tr: null, baslik_en: null, alt_tr: null, alt_en: null, hikaye_metin_tr: null, hikaye_metin_en: null, hikaye_ust_tr: null, hikaye_ust_en: null, hikaye_baslik_tr: null, hikaye_baslik_en: null, hikaye_gorsel: null, hikaye_tam: false },
   ])
+  sahte.uygulamaAlanlariYukle.mockResolvedValue([])
+  sahte.mahalParcalariYukle.mockResolvedValue([])
+  sahte.uygulamaBolumleriYukle.mockResolvedValue([])
+  sahte.bolumKalemleriYukle.mockResolvedValue([])
+  sahte.aileUygulamaEtiketleriYukle.mockResolvedValue([])
   sahte.kategoriAgaciYukle.mockResolvedValue([])
   sahte.kategoriModelSayilariYukle.mockResolvedValue([])
   sahte.kategoriSerileriYukle.mockResolvedValue([])
@@ -96,6 +119,7 @@ beforeEach(() => {
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.aileModelleriYukle.mockResolvedValue([])
   sahte.ustAileSerileriYukle.mockResolvedValue([])
+  sahte.ustAileKimlikleYukle.mockResolvedValue(null)
   // Ağaçlı sayfa (grup, tür) ağaç verisini ürünler kökünün okumalarından alır (URN-219/220).
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.markaListesiYukle.mockResolvedValue([])
@@ -224,8 +248,6 @@ describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>'
     ['kategori', 'en', KATEGORI, 'kategori', '', 'Residential Ventilation Products'],
     ['üst aile', 'tr', UST_AILE, 'aileSayfa', 'Ürün ailesi', 'Lineo'],
     ['üst aile', 'en', UST_AILE, 'aileSayfa', 'Product family', 'Lineo'],
-    ['uygulama', 'tr', UYGULAMA, 'uygulama', 'Uygulama alanı', 'Banyo ve tuvalet'],
-    ['uygulama', 'en', UYGULAMA, 'uygulama', 'Application', 'Bathroom and toilet'],
   ] as const)('%s (%s): başlık, sözlükteki tür etiketini ve kaydın adını taşır', async (_ad, dil, adresler, tur, etiket, ad) => {
     render(await KatalogSayfasi(ozellik(adresler[dil])))
     const ana = document.querySelector('main#icerik')
@@ -308,7 +330,7 @@ describe('sayfa: bulunamayan ve yönlenen adresler', () => {
   })
 
   it('DB\'de olmayan uygulama alanı (liste boş ya da adres yok) notFound çağırır', async () => {
-    sahte.uygulamaAlanlariYukle.mockResolvedValue([])
+    sahte.mahalListesiYukle.mockResolvedValue([])
     await expect(KatalogSayfasi(ozellik(UYGULAMA.tr))).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
@@ -316,7 +338,8 @@ describe('sayfa: bulunamayan ve yönlenen adresler', () => {
     ['en', '/tr/urunler yerine /en/urunler: bölüm adı dile uymuyor', '/en/urunler/konut-havalandirma-urunleri'],
     ['tr', 'bölüm adı dile uymuyor', '/tr/products/residential-ventilation-products'],
     ['tr', 'tabloda olmayan slug', '/tr/urunler/olmayan-bir-slug'],
-    ['tr', 'başka rotanın bölümü', '/tr/bilgi-merkezi/vortice'],
+    ['en', 'Bilgi Merkezi yazı bölümü EN\'de yok (yazı rotası yalnız TR)', '/en/knowledge-hub/vortice'],
+    ['en', 'TR bölüm adı EN öneki altında (yazı rotası değil)', '/en/bilgi-merkezi/vortice'],
     ['en', 'marka bölüm adı dile uymuyor', '/en/markalar/vortice'],
     ['tr', 'tabloda olmayan marka', '/tr/markalar/olmayan-marka'],
     ['tr', 'üst aile slug\'ı yanlış bölümde (uygulama-alanlari)', '/tr/uygulama-alanlari/vortice-lineo-serisi'],
@@ -408,10 +431,13 @@ describe('generateStaticParams: katalog hazırsa her dilin adresleri, değilse b
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'sb_publishable_sayfa_testi')
   }
 
-  it.each(['tr', 'en'] as const)('%s: ortam ve katalog hazırsa 178 adres (model sayfaları ilk istekte üretilir; 7 marka sayfası dahil, URN-202)', async (lang) => {
+  it.each([
+    ['tr', 196],
+    ['en', 178],
+  ] as const)('%s: ortam ve katalog hazırsa %i adres (model sayfaları ilk istekte üretilir; 7 marka sayfası dahil, URN-202; TR\'de 18 Bilgi Merkezi yazısı dahil, URN-204; EN yazı rotası yok)', async (lang, adet) => {
     ortamKur()
     const parametreler = await generateStaticParams({ params: { lang } })
-    expect(parametreler).toHaveLength(178)
+    expect(parametreler).toHaveLength(adet)
     expect(sahte.kategoriAgaciYukle).toHaveBeenCalledTimes(1)
     expect(uyari).not.toHaveBeenCalled()
     const ilk = parametreler[0]

@@ -4,6 +4,7 @@ import React from 'react'
 import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds/listing/ModelList'
 import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { SeriModeli } from '@/lib/katalog/sayfa/seri-sayfasi'
+import { useSeriIhtiyac } from './seri-ihtiyac'
 
 /**
  * Seri sayfasının "Modeller" listesi (TSR-150, SR-32..53; prototip `Aile.dc.html` model bölümü). İstemci ucu: açık/kapalı, süzgeç seçimi ve
@@ -28,6 +29,14 @@ type Secili = Record<string, Array<string | number>>
 
 export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, metin }: SeriModelListesiProps) {
   const mobil = React.useContext(OlcuBaglam)
+  // Çalışma noktası (SR-37): "Fan performansı" bölümündeki debi ve basınç; sağlayıcı yoksa süzme yok.
+  const baglam = useSeriIhtiyac()
+  const ihtiyac = baglam?.ihtiyac
+  const adayKaydet = baglam?.adayKaydet
+  // Seri içi öneri adayları (URN-287): bu liste eğrileri zaten taşır; "Fan performansı" bölümü aynı veriyi buradan okur (ikinci kopya yok).
+  React.useEffect(() => {
+    adayKaydet?.(modeller.filter((m) => m.egri.length > 0).map((m) => ({ sku: m.sku, ad: m.ad, kademeler: m.egri, ...(m.href === undefined ? {} : { href: m.href }) })))
+  }, [modeller, adayKaydet])
   const ekle = React.useContext(ListeBaglam)?.ekle
   const onEkle = (sku: string, eylem: 'teklif' | 'sepet') => {
     if (eylem !== 'teklif' || ekle === undefined) return
@@ -47,6 +56,8 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
     ...(m.href === undefined ? {} : { href: m.href }),
     ...(m.kod === undefined ? {} : { kod: m.kod }),
     ...(m.gorseller.length === 0 ? {} : { gorseller: m.gorseller, ...(m.seriGorseli === true ? { seriGorseli: true } : {}) }),
+    // Fan eğrisi (URN-278): ihtiyaç süzmesi her modeli kendi eğrisiyle değerlendirir; eğrisi olmayan modelde `kademeler` yoktur ve süzmede elenir.
+    ...(m.egri.length === 0 ? {} : { kademeler: m.egri.map((k) => ({ ad: k.ad, pq: k.pq })) }),
   }))
   const gruplar: FiltreGrubu[] = suzgecler.map((g) => ({ id: g.id, baslik: g.baslik, secenekler: g.secenekler.map((o) => ({ deger: o.deger, ad: o.ad, n: o.n })) }))
 
@@ -69,6 +80,7 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
         onSayfa={setSayfa}
         sayfaBoyutu={24}
         kip="teklif"
+        {...(ihtiyac === undefined ? {} : { ihtiyac })}
         seriGoster={false}
         {...(ekle === undefined ? {} : { onEkle })}
         mobil={mobil}

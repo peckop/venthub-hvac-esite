@@ -1,9 +1,11 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { ScanSheet } from '../ds/navigation/ScanSheet'
 import { SearchBox, type SearchBoxGrup } from '../ds/navigation/SearchBox'
+import { useAramaOneri } from './arama-oneri'
 
 interface Tanima {
   lang: string
@@ -51,8 +53,21 @@ export interface BantAramaProps {
  * tarama arama sayfasına gider.
  */
 export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false, gruplar = [], oneriler, git = (a) => window.location.assign(a) }: BantAramaProps) {
-  const [sorgu, setSorgu] = useState('')
+  // Arama sayfasında kutu sorgu parametresiyle başlar (prototip). Adres çubuğundan okunur (sunucuda ve hidrasyonda boş;
+  // `useSyncExternalStore`: efekt içinde durum yazılmaz), başka sayfada boş kalır. Kullanıcı yazınca yazdığı değer geçerlidir.
+  const sayfaYolu = usePathname()
+  const adresSorgusu = useSyncExternalStore(
+    aboneYok,
+    () => (sayfaYolu === adres ? (new URLSearchParams(window.location.search).get('q') ?? '') : ''),
+    () => '',
+  )
+  const [yazilan, setSorgu] = useState<string | null>(null)
+  const sorgu = yazilan ?? adresSorgusu
   const [acik, setAcik] = useState(false)
+  // Öneriler (URN-268): verilmediyse uçtan okunur (gecikmeli, iptal edilebilir, hata sessiz). YALNIZ kutu açıkken: arama
+  // sayfası `?q=` ile dolu açılınca kimse yazmadan uç çağrılmaz (iki örnek kurulu olsa da; OPS #3182).
+  const okunan = useAramaOneri(sorgu, dil, metin, oneriler === undefined && acik)
+  const gorunenOneriler = oneriler ?? okunan.gruplar ?? undefined
   /**
    * Tara penceresinin çizileceği yer (null: kapalı). Kabuk kökü: başlık sarmalı kaydırınca `transform` alır ve içindeki
    * `position: fixed` pencerenin kapsayan kutusu olur (pencere ekran dışına kayar); kök ölçü jetonlarını korur (`data-olcu`).
@@ -94,10 +109,11 @@ export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false,
           deger={sorgu}
           onDeger={setSorgu}
           genisKutu={genisKutu}
-          veriYok={!oneriler}
-          gruplar={oneriler}
+          veriYok={!gorunenOneriler}
+          gruplar={gorunenOneriler}
+          {...(oneriler === undefined && okunan.dogrudan ? { dogrudan: okunan.dogrudan } : {})}
           ornekler={['ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3'].map((k) => metin[k] ?? '')}
-          acik={mobil || oneriler ? acik : acik && !sorgu.trim()}
+          acik={mobil || gorunenOneriler ? acik : acik && !sorgu.trim()}
           onAcik={setAcik}
           bos={{
             gruplar: gruplar.map((g) => ({

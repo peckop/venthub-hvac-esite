@@ -23,10 +23,15 @@ export interface NextStepsProps {
   /** Satır grubu başlığı: "Kanal Tipi Fanlar: öteki seriler". */
   satirBaslik?: string;
   /** Öteki seriler. foto verilirse fotoğraflı kart (masaüstü 4, mobil 2 sütun), yoksa yazılı satır. */
-  satirlar?: Array<{ ad: string; alt?: string; foto?: string; onClick?: () => void }>;
+  satirlar?: Array<{ ad: string; alt?: string; foto?: string; onClick?: () => void; href?: string }>;
   /** 2–3 yol kartı: ad + ne yaptığı (alt, bir satır). İlki vurgulu çerçeve. */
   eylemler?: Array<{ ad: string; alt?: string; onClick?: () => void; href?: string }>;
   mobil?: boolean;
+}
+/* Oge: href verilirse bağlantı (a), verilmezse düğme; görünüm aynı (bağlantı alt çizgisiz). */
+function Oge({ href, onClick, style, children }: { href?: string; onClick?: () => void; style: React.CSSProperties; children: React.ReactNode }) {
+  if (href) return <a data-ds-ozel="ozel" href={href} onClick={onClick} style={{ ...style, textDecoration: 'none' }}>{children}</a>;
+  return <button data-ds-ozel="ozel" type="button" onClick={onClick} style={style}>{children}</button>;
 }
 export function NextSteps({ baslik, durum, basaDon, kartBaslik, kartlar = [], satirBaslik, satirlar = [], eylemler = [], mobil = false }: NextStepsProps) {
   /* Kart sayısı sütun sayısı kadar: tek satır, yarım satır kalmaz. Kancalar erken dönüşten önce. */
@@ -36,10 +41,10 @@ export function NextSteps({ baslik, durum, basaDon, kartBaslik, kartlar = [], sa
   const grup: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' };
   const basa = (e: React.MouseEvent<HTMLButtonElement>) => basaKaydir(e && e.currentTarget);
   const yol = (e: NonNullable<NextStepsProps['eylemler']>[number], i: number) => (
-    <button data-ds-ozel="ozel" key={i} type="button" onClick={e.onClick} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 'var(--bosluk-4)', minHeight: 'var(--hedef-min)', padding: mobil ? 'var(--bosluk-12) var(--bosluk-16)' : 'var(--bosluk-16) var(--bosluk-20)', background: 'hsl(var(--surface-card))', border: (i === 0 ? 'var(--cizgi-orta)' : 'var(--cizgi-ince)') + ' solid hsl(var(' + (i === 0 ? '--primary-navy' : '--border-row') + '))', borderRadius: 'var(--radius-kucuk)', font: 'inherit', color: 'hsl(var(--text-strong))', textAlign: 'left', cursor: 'pointer' }}>
+    <Oge key={i} href={e.href} onClick={e.onClick} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 'var(--bosluk-4)', minHeight: 'var(--hedef-min)', padding: mobil ? 'var(--bosluk-12) var(--bosluk-16)' : 'var(--bosluk-16) var(--bosluk-20)', background: 'hsl(var(--surface-card))', border: (i === 0 ? 'var(--cizgi-orta)' : 'var(--cizgi-ince)') + ' solid hsl(var(' + (i === 0 ? '--primary-navy' : '--border-row') + '))', borderRadius: 'var(--radius-kucuk)', font: 'inherit', color: 'hsl(var(--text-strong))', textAlign: 'left', cursor: 'pointer' }}>
       <span style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--bosluk-8)', fontWeight: 'var(--weight-baslik)', fontSize: 'var(--size-body)' }}><span style={{ minWidth: 0 }}>{e.ad}</span><span aria-hidden="true" style={{ flex: 'none', color: 'hsl(var(--primary-navy))' }}>→</span></span>
       {e.alt ? <span style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>{e.alt}</span> : null}
-    </button>
+    </Oge>
   );
 
   return (
@@ -65,15 +70,15 @@ export function NextSteps({ baslik, durum, basaDon, kartBaslik, kartlar = [], sa
           <SectionHeading baslik={satirBaslik} seviye={3} mobil={mobil} />
           <div style={{ display: 'grid', gridTemplateColumns: satirlar.some((s) => s.foto) ? (mobil ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))') : (mobil ? '1fr' : 'repeat(2, minmax(0, 1fr))'), gap: mobil ? 'var(--bosluk-8)' : 'var(--bosluk-12)' }}>
             {satirlar.map((s, i) => satirlar.some((x) => x.foto) ? (
-              <button data-ds-ozel="ozel" key={i} type="button" onClick={s.onClick} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-8) var(--bosluk-8) var(--bosluk-12)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kart)', font: 'inherit', color: 'hsl(var(--text-strong))', textAlign: 'left', cursor: 'pointer', minWidth: 0 }}>
+              <Oge key={i} href={s.href} onClick={s.onClick} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 'var(--bosluk-8)', padding: 'var(--bosluk-8) var(--bosluk-8) var(--bosluk-12)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kart)', font: 'inherit', color: 'hsl(var(--text-strong))', textAlign: 'left', cursor: 'pointer', minWidth: 0 }}>
                 <span aria-hidden="true" style={{ display: 'block', aspectRatio: '4 / 3', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-page)) center / 78% no-repeat', backgroundImage: s.foto ? 'url(' + s.foto + ')' : 'none' }}></span>
                 <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-8)', padding: '0 var(--bosluk-4)' }}><span style={{ fontWeight: 600, fontSize: 'var(--size-body)', minWidth: 0 }}>{s.ad} →</span><span style={{ flex: 'none', fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{s.alt}</span></span>
-              </button>
+              </Oge>
             ) /* 11-24 Recep: öteki seriler fotoğraflı kart ("sadece yazı ile yönlendirme çok basit"); fotoğraf yoksa eski satır */ : (
-              <button data-ds-ozel="ozel" key={i} type="button" onClick={s.onClick} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)', minHeight: 'var(--hedef-min)', padding: 'var(--bosluk-12) var(--bosluk-16)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kucuk)', font: 'inherit', color: 'hsl(var(--text-strong))', textAlign: 'left', cursor: 'pointer' }}>
+              <Oge key={i} href={s.href} onClick={s.onClick} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)', minHeight: 'var(--hedef-min)', padding: 'var(--bosluk-12) var(--bosluk-16)', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-row))', borderRadius: 'var(--radius-kucuk)', font: 'inherit', color: 'hsl(var(--text-strong))', textAlign: 'left', cursor: 'pointer' }}>
                 <span style={{ fontWeight: 600, fontSize: 'var(--size-body)', minWidth: 0 }}>{s.ad}</span>
                 <span style={{ flex: 'none', fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{s.alt ? s.alt + ' ' : ''}→</span>
-              </button>
+              </Oge>
             ))}
           </div>
         </div>
