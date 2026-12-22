@@ -10,7 +10,7 @@ HVAC (iklimlendirme/havalandırma) e-ticaret platformu; birincil dil Türkçe, i
 | | ESKİ SİTE (canlı) | YENİ SİTE |
 |---|---|---|
 | Kod | `src/`, `supabase/` | `apps/site` (@venthub/site, pnpm çalışma alanı üyesi) |
-| Yığın | Next 15.5, React 19 (Compiler), Tailwind 3.4, R3F + Drei, Framer Motion | Next 16.5, React 19.2, Tailwind 3.4 (3D ve Framer yok) |
+| Yığın | Next 15.5, React 19 (Compiler), Tailwind 3.4, R3F + Drei, Framer Motion; **PPR KULLANILMIYOR** (`next.config.mjs`'te `experimental.ppr` yok) | Next 16.5, React 19.2, Tailwind 3.4 (3D ve Framer yok) |
 | Adres | `venthub.com.tr` (kanonik, www'suz; `www` → apex 308) | önizleme `yeni.venthub.com.tr` (Coolify `venthub-yeni-site`) |
 | Kaynak | mevcut kod | prototip **Venthub New** (Design); canlı site ve eski kod kaynak değildir |
 | Cetvel | bu dosya + `docs/standards/` | `docs/standards/yeni-site-standard.md` (ALTYAPI) + `yeni-site-sayfa-yapim-standard.md` (TASARIM) |
@@ -19,7 +19,7 @@ Ortak: veritabanı, Edge Functions ve migration'lar (`supabase/`), pnpm, GHCR im
 
 **Yeni sitede sayfa yapımı:** şartname (prototipten, satır numaralı) → tüm satırlar kod → tek yan yana kabul ölçümü (1366 ve 375; ölçümü TASARIM yapar); şartnamesiz sayfaya kod yazılmaz, PR gövdesinde `Şartname: <kart> · satırlar: n-m`. Cetvel: `docs/standards/yeni-site-sayfa-yapim-standard.md`.
 
-**Kural kapsamı:** 1, 2, 3, 4, 5, 6, 11, 12, 13, 14 iki uygulamada geçerli. 7 ve 8 kuralı iki uygulamada geçerli, araç adı ayrı (kuralda yazılı). 9 (3D) ve 10 (content-auto, Image) yalnız eski sitede ölçüldü; yeni sitede kod yok, yeni-site-standard.md ne diyorsa o.
+**Kural kapsamı:** 1-6 ve 10-14 iki uygulamada geçerli; 7 ve 8 de geçerli, yalnız araç adı ayrı (kuralda yazılı); yalnız 9 (3D) eski sitede (yeni sitede 3D kodu yok).
 
 ## Komutlar
 
@@ -56,7 +56,7 @@ Karar (eski site): rota → `src/app/` · sayfa görünümü → `src/views/` ·
 ## Mutlak Kurallar (ihlal etme)
 
 1. **No-Plan-No-Code:** Değişiklikten önce plan çıkar, onay al. Plan, **kendisini hangi cetvelin yönettiğini** söyler: `docs/standards/` altından bir dosya adı ya da açıkça "cetvel yok". "Cetvel yok" geçerli bir cevap ama **bedava değil**: iş, cetveli yazmayı da kapsar. **İş emri de aynı kurala tabidir:** Kanban'da açılan her kartın açıklamasında zorunlu **KAYNAK/CETVEL bloğu** bulunur (yöneten cetvel dosya adları + karne/ölçüm tazeliği; cetvel yoksa "cetvel yok — yazımı bu işin kapsamında"). Emri açan (orkestratör dahil) önce `docs/README.md` haritasına ve ikize "bu konuda mevcut cetvel var mı" diye SORAR. (Linear iş kaydı olarak emekli, karar 324; iş kaydı = Kanban.)
-2. **Dependency Injection:** Tüm `lib/services/*` fonksiyonları ilk parametre olarak `supabase: SupabaseClient<Database>` alır; modül düzeyinde statik client importu yok (ESLint `no-restricted-imports` + AST testi zorlar). Yeni sitede de aynı (Y16).
+2. **Dependency Injection:** Tüm `lib/services/*` fonksiyonları ilk parametre olarak `supabase: SupabaseClient<Database>` alır; modül düzeyinde statik client importu yok (ESLint `no-restricted-imports` + AST testi zorlar). Yeni sitede de geçerli; kapı (lint/AST testi) henüz yok (Y16).
 3. **Tip güvenliği:** `any` yasak, strict TypeScript.
 4. **RSC öncelikli:** `page.tsx` varsayılan Server Component; `'use client'` yalnız etkileşimli uç bileşenlerde. Ana rotalarda `ssr: false` yasak.
 5. **Suspense sınırı:** `useSearchParams` kullanan her bileşen `<Suspense fallback={<Skeleton/>}>` ile sarılır. **Sınır yalnız o uç bileşeni sarar, sayfayı değil** (sayfa köküne konan sınır sunucu gövdesini boşaltır).
@@ -64,9 +64,9 @@ Karar (eski site): rota → `src/app/` · sayfa görünümü → `src/views/` ·
 7. **i18n:** Kullanıcıya görünen metin sözlükten gelir; DB çevirileri JSONB (`metadata->>lang`); manuel `/tr/` ekleme yasak. Eski site: `useLocalizedRoutes`, sözlük `src/i18n/dictionaries/tr.ts` + `en.ts`. Yeni site: yalnız `apps/site/lib/rota/` (`rotaAdresi`, `adresUret`) ve üretilmiş `apps/site/i18n/sozluk/` (elle düzenlenmez, `apps/site/scripts/sozluk-birlestir.mjs` üretir). **Kategori slug:** kanonik = EN (`categories.slug`); görünen URL dile göre `metadata.slug={tr,en}` (`getLocalizedCategorySlug`); kategori ADI daima `getCategoryDisplayName`, ham `c.name`/`c.slug` render YASAK (`docs/plans/slug-localization-2026-08-10.md`).
 8. **Design token:** Arbitrary Tailwind değeri yasak (`w-[92vw]` vb.). Renkler HEX değil CSS custom property (HSL); a11y için `focus-visible:`. Eski site: SSOT `src/design-system/tokens.js`. Yeni site: `apps/site/styles/tokens/` üretilmiştir (`apps/site/scripts/token-kopyala.mjs`, kaynak arşiv), elle düzenlenmez (Y15).
 9. **3D (eski site):** Yalnız R3F + Drei (saf Three.js DOM yasak); gölge `'percentage'` (`PCFSoftShadowMap` yasak); GLB/GLTF CDN'leri `next.config.mjs` CSP `connect-src` whitelist'inde (`raw.githubusercontent.com`, `raw.githack.com`), kaldırma.
-10. **Performans (eski site):** Below-the-fold ağır bileşenlerde `.content-auto`; `<Image/>` width/height zorunlu (CLS).
+10. **Performans:** Below-the-fold ağır bileşenlerde `.content-auto` (content-visibility); `<Image/>` width/height zorunlu (CLS). İki uygulamada geçerli; yeni sitede `next/image` kullanılıyor, kapı yeni-site-standard.md'de yazılı değil.
 11. **Güvenlik/Webhook:** Webhook'lar HMAC-SHA256 + replay guard (timestamp/idempotency). Sipariş/iade durumları **monoton** (yalnız ileri). Admin işlemleri `admin_audit_log`.
-12. **SaaS / Multi-tenant:** Tüm okuma/yazma, Edge API ve Realtime kanalları **tenant-scoped** (data bleeding = felaket). Yetki kararları `app_metadata` üzerinden (asla `raw_user_meta_data`). `unstable_cache`/`revalidateTag` anahtarlarına `lang` **ve** `tenantId` dahil. `middleware.ts`/`proxy.ts` Edge'de DB sorgusu **yasak**.
+12. **SaaS / Multi-tenant:** Tüm okuma/yazma, Edge API ve Realtime kanalları **tenant-scoped** (data bleeding = felaket). Yetki kararları `app_metadata` üzerinden (asla `raw_user_meta_data`). `unstable_cache`/`revalidateTag` anahtarlarına `lang` **ve** `tenantId` dahil. `middleware.ts` (eski) ve `proxy.ts` (yeni) DB sorgusu **yasak** (tenant çözümü header/Edge Config ile).
 13. **Migration = prod:** migration içeren dal master'a merge edilince `supabase-migrate.yml` prod DB'ye **OTOMATİK uygular**. Migration'lı PR'ı yalnız kullanıcı onayıyla merge et; "sadece komutla uygulanacaksa" migration'ı merge ETME.
 14. **Tam iş:** Testi/kapıyı sonraki işe bırakma, hata yollarını (ağ yok, veri boş, yetki yok) kodla birlikte yaz, iki çözüm arasındaki fark **yalnız satır sayısıysa** tam olanı seç. Kapsam dışı yalnız gerçekten ilgisiz iş; o **ayrı kayıt** olarak açılır ve numarası raporda geçer. Kural kapsam hakkındadır, yetki hakkında değil: hiçbir kapıyı (özellikle kural 13) gevşetmez. Cetvel: `docs/standards/execution-method-standard.md` §8.
 
