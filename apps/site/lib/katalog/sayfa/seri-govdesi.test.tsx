@@ -132,6 +132,16 @@ describe('SeriGovdesi', () => {
     expect(screen.getByText('Lineo 315 Quiet')).toBeTruthy()
   })
 
+  it('SR-17: ağaç verisi varsa solda "Kategoriler" ağacı, yoksa ağaç hiç çizilmez (ağaçsız seri tam genişlik)', () => {
+    const agac = { dugumler: [{ id: 'g:fan', ad: 'Fanlar', href: '/tr/urunler/fanlar' }], bulunulan: 'g:fan' }
+    const { container } = render(<SeriGovdesi dil="tr" veri={VERI} agac={agac} />)
+    expect(container.querySelector('[data-vh-agac]')).not.toBeNull()
+    expect(screen.getByRole('complementary', { name: 'Kategoriler' })).toBeTruthy()
+    cleanup()
+    const yok = render(<SeriGovdesi dil="tr" veri={VERI} />)
+    expect(yok.container.querySelector('[data-vh-agac]')).toBeNull()
+  })
+
   it('"Teklif listesine ekle" kabuğun liste deposuna (vh-liste) yazar: sku, iki dilin adı ve adresi, adet 1; kabuk yokken çökmez', () => {
     ciz()
     cleanup()
