@@ -3,6 +3,7 @@
 import { useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { WelcomeGuide, type WelcomeGuideKisaYol, type WelcomeGuideSecenek } from '@/components/ds/home/WelcomeGuide'
+import { ListePaneliBaglam } from '@/components/kabuk/liste-saglayici'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/SectionRail'
 import type { Dil } from '@/lib/dil'
@@ -12,6 +13,8 @@ import { gecerliMahal, mahalAbone, mahalAdresi, mahalOku, mahalSec } from '@/lib
 import { mekanIziYaz } from '@/lib/katalog/sayfa/mekan-izi'
 import { SON_GEZILENLER, sonGezilenKarti, sonGezilenleriCoz } from '@/lib/katalog/sayfa/son-gezilen'
 import { tekrarAbone, tekrarOku, tekrarSunucu } from '@/lib/katalog/sayfa/tekrar-gelen'
+import { aramaKutusunaOdaklan } from './kisa-yol-eylemi'
+import type { KisaYolVerisi } from './kisa-yollar'
 import { UrunSeridi } from './urun-seridi'
 
 /**
@@ -73,7 +76,7 @@ export interface MahalSeciciProps {
   /** Kartların ve son bakılan kayıtların dili (kayıt iki dilli ad ve adres taşır). */
   dil: Dil
   /** Kapağın altındaki kare karolar; yalnız telefonda çizilir (prototip: masaüstünde hepsi üst menüde vardır). */
-  kisaYollar?: WelcomeGuideKisaYol[]
+  kisaYollar?: KisaYolVerisi[]
   /** Genel'in ürün şeritleri (düz veri; sırayı ve devam bağlantısını ziyaretçi durumuna göre bu uç kurar). */
   genel: readonly UrunSeridiVerisi[]
   /** Şerit adaylarının sonuncusu kartlı şerit verdi mi (yoksa "Tüm ürün ağacı →" hiç çıkmaz; prototip `gi === grSec.length - 1`). */
@@ -91,11 +94,10 @@ export interface MahalSeciciProps {
 /** Sunucu ve hidrasyonun ilk geçişinde seçim yoktur: Genel. */
 const SUNUCU_ANLIGI = (): string => ''
 
-/** Kapaktaki kısayol: şeridin bölümüne kaydırır ve bölümü kısa süre vurgular (hareketi azalt açıksa vurgu yok). */
+/** Kapaktaki kısayol: şeridin GÖVDESİNE (`data-serit`, başlığın altı) kaydırır ve gövdeyi kısa süre vurgular (prototip AN-32; hareketi azalt açıksa vurgu yok). */
 function satiraIn(id: string): void {
-  const iz = document.getElementById(id)
-  const bolum = iz?.closest('section') ?? iz
-  if (bolum === null || bolum === undefined) return
+  const bolum = document.getElementById(id)
+  if (bolum === null) return
   bolumeKaydir(bolum)
   const azalt = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
   if (!azalt && typeof bolum.animate === 'function') bolum.animate([{ background: 'hsl(var(--p2-tint))' }, { background: 'transparent' }], { duration: 1400, easing: 'ease-out' })
@@ -106,6 +108,7 @@ const SUNUCU_KAYDI = (): string | null => null
 
 export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, dil, kisaYollar, genel, sonSeritKartli, agacHref, seriGrubu, nasil, markalar }: MahalSeciciProps) {
   const mobil = useContext(OlcuBaglam)
+  const listePaneli = useContext(ListePaneliBaglam)
   const anlik = useSyncExternalStore(mahalAbone, mahalOku, SUNUCU_ANLIGI)
   // İlk gelen ↔ tekrar gelen: açılışta bir kez (sunucu çıktısı ilk gelen; hidrasyon sonrası tarayıcı kaydı okunur, `tekrar-gelen.ts`).
   const tekrar = useSyncExternalStore(tekrarAbone, tekrarOku, tekrarSunucu)
@@ -150,6 +153,13 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, dil, kisaYol
       ? undefined
       : { etiket: metin.atla, liste: icerik.seritler.map((s) => ({ ad: s.ad, onClick: () => satiraIn(s.id) })) }
 
+  // Telefon karoları (AN-36/77): Teklif listem paneli açar, Model koduyla ara üst arama kutusuna odaklanır; kutu yoksa bağlantı sayfaya gider.
+  const karolar: WelcomeGuideKisaYol[] | undefined = kisaYollar?.map(({ eylem, ...karo }) => {
+    if (eylem === 'liste') return { ...karo, onClick: () => listePaneli.ayarla(true) }
+    if (eylem === 'arama') return { ...karo, onClick: () => { if (!aramaKutusunaOdaklan() && karo.href !== undefined) window.location.assign(karo.href) } }
+    return karo
+  })
+
   const baslik = icerik === undefined ? metin.baslik : icerik.baslik
   const alt = icerik === undefined ? metin.alt : icerik.alt === '' ? undefined : icerik.alt
   const gorsel = icerik === undefined ? metin.gorsel : icerik.gorsel
@@ -167,7 +177,7 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, dil, kisaYol
         atla={atla}
         mobil={mobil}
         sabitYol={mobil && (kisaYollar?.length ?? 0) > 0}
-        kisaYollar={mobil ? kisaYollar : undefined}
+        kisaYollar={mobil ? karolar : undefined}
       />
     </div>
   )

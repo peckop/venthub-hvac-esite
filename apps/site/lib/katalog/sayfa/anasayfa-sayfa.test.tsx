@@ -559,6 +559,20 @@ describe('ana sayfa: telefonda kapak karoları ve marka karosu', () => {
     expect(baglanti('Model koduyla ara')).toHaveLength(0)
   })
 
+  // AN-36/77: prototipte "Teklif listem" teklif panelini açar, "Model koduyla ara" üst arama kutusuna odaklanır (sayfa açmaz); Belgeler ve Hesapla sayfa bağlantısıdır.
+  it('Model ara karosu sayfa açmadan üst arama kutusuna odaklanır; Teklif karosu teklif panelini açar; Belgeler tıklaması karoya dokunmaz', async () => {
+    await kabukta('tr', true)
+    const [teklif, ara, belgeler] = karolar() as HTMLAnchorElement[]
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    const aramaTik = fireEvent.click(ara as HTMLAnchorElement)
+    expect(aramaTik).toBe(false) // preventDefault: tarayıcı sayfaya gitmez
+    expect(document.activeElement?.closest('[data-kabuk-arama]')).not.toBeNull()
+    expect(document.activeElement?.tagName).toBe('INPUT')
+    expect(fireEvent.click(teklif as HTMLAnchorElement)).toBe(false)
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(fireEvent.click(belgeler as HTMLAnchorElement)).toBe(true) // sayfa bağlantısı kalır
+  })
+
   it('marka karosu prototip boyundadır: masaüstünde 96 px, telefonda 72 px (sayfa boyu DS karosunun boyunu ezmez)', async () => {
     const boy = () => (document.querySelector('[data-izgara="marka"] a') as HTMLElement).style.height
     await kabukta('tr', false)

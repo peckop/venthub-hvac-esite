@@ -441,10 +441,11 @@ describe('markaKarolari', () => {
     expect(markaKarolari(liste, 'tr')).toEqual([])
   })
 
-  it('adres tabloda yoksa bağlantı verilmez ama logo çizilir', () => {
+  it('marka sayfası tabloda yoksa karo yine çizilir ve bağlantısı Markalar köküne gider (AN-83)', () => {
     const sonuc = markaKarolari([marka({ slug: 'olmayan-marka-xyz', ad: 'Olmayan' })], 'tr')
     expect(sonuc).toHaveLength(1)
-    expect(sonuc[0]?.href).toBeUndefined()
+    expect(sonuc[0]?.href).toBe('/tr/markalar')
+    expect(markaKarolari([marka({ slug: 'olmayan-marka-xyz', ad: 'Olmayan' })], 'en')[0]?.href).toBe('/en/brands')
   })
 
   it('boş veri boş liste', () => {
