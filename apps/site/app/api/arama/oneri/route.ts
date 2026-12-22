@@ -1,5 +1,5 @@
 import { dilMi } from '@/lib/dil'
-import { aramaOneriEslesmeleri, aramaSorgusu, aramaYap, ARAMA_EN_AZ, type OneriEslesmeleri } from '@/lib/katalog/sayfa/arama'
+import { aramaOneriEslesmeleri, aramaSorgusu, aramaYap, ARAMA_EN_AZ, type OneriEslesmeleri, type OneriMarkaSatiri } from '@/lib/katalog/sayfa/arama'
 import { belgeOnerileri, type BelgeOnerisi } from '@/lib/belgeler/oneri'
 import { ARAMA_YUKLEYICILERI } from '@/lib/katalog/sayfa/arama-yukleyiciler'
 import { gunluk } from '@/lib/tazeleme/gunluk'
@@ -36,7 +36,7 @@ export interface OneriYaniti {
   /** AR-39: adı (katalog adı + marka) eşleşen kataloglar, en çok 3; `belgeler?q=<ad>` adresiyle. */
   belgeler: BelgeOnerisi[]
   /** Prototip `ara()`: ad eşlemeli markalar (3), ürün grupları (2), ürün türleri (3). */
-  markalar: OneriEslesmeleri['markalar']
+  markalar: OneriMarkaSatiri[]
   gruplar: OneriEslesmeleri['gruplar']
   turler: OneriEslesmeleri['turler']
   /** Sayfa bağlantıları (en çok 4): ad istemcide sözlük anahtarından yazılır. */

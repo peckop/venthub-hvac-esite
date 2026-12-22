@@ -656,8 +656,15 @@ export async function aramaYap(girdi: { q: string; sayfa: number; dil: Dil; tur?
 }
 
 /** Öneri panelinin ad eşlemeli grupları (prototip `ara()`: markalar 3, ürün grupları 2, ürün türleri 3; aramaKur 256-287). */
+/** Öneri paneli marka satırı (3, logo https ise). */
+export interface OneriMarkaSatiri {
+  ad: string
+  logo?: string
+  href?: string
+}
+
 export interface OneriEslesmeleri {
-  markalar: { ad: string; logo?: string; href?: string }[]
+  markalar: OneriMarkaSatiri[]
   gruplar: { ad: string; modelSayisi: number; foto?: string; href?: string }[]
   turler: { ad: string; modelSayisi: number; foto?: string; href?: string }[]
 }
@@ -693,7 +700,7 @@ export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: A
   const markalar = sirali(veri.markalar.map((m) => ({ ad: m.ad.trim(), m })))
     .slice(0, ONERI_MARKA_AZAMI)
     .map(({ ad, m }) => {
-      const satir: OneriEslesmeleri['markalar'][number] = { ad }
+      const satir: OneriMarkaSatiri = { ad }
       const logo = m.logo_yol?.trim() ?? ''
       if (logo.startsWith('https://')) satir.logo = logo
       const href = rotaAdresi('marka', m.slug, girdi.dil)
