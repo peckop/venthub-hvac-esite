@@ -52,6 +52,16 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
  */
 export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]', '[lang]/[bolum]/[slug]']
 
+/**
+ * Her zaman 404 veren yakalayıcı şablonlar (TSR-157, OPS izni 22 Aralık): sayfası `notFound()` çağırır, taranacak 200 yanıtı yoktur
+ * (taramanın "HTTP 200" şartı yeşil olamaz), bu yüzden `VITRIN_SAYFALARI`'na ve taramaya girmez. Eşlik testi yine kapalıdır:
+ * `VITRIN_SAYFALARI ∪ HER_ZAMAN_404 = app sayfaları`, yani yeni sayfa bu iki listeden birine girmeden birleşemez. Listedeki
+ * her şablonun sayfası `app/` altında olmalı ve `VITRIN_SAYFALARI`'nda bulunmamalıdır (sayfalar.test.ts). Gövdenin `notFound()`
+ * olarak kaldığını `[...yakala]/yakala.test.tsx` kilitler. NOT: 404 gövdesinin axe ölçümü bugün HİÇBİR kapıda yapılmıyor
+ * (404 yanıtı taranmaz); tarayıcı kapısı 404 bekleyen adres taramayı öğrenince `/tr/a/b/c` ilk adres olur.
+ */
+export const HER_ZAMAN_404_SABLONLARI: readonly string[] = ['[lang]/[...yakala]']
+
 /** Taranacak bütün adresler (dil önekli); veritabanı isteyen şablonlar hariç. */
 export const SAYFALAR: readonly `/${string}`[] = Object.entries(VITRIN_SAYFALARI)
   .filter(([sablon]) => !VERI_ISTEYEN_SABLONLAR.includes(sablon))

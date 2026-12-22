@@ -17,18 +17,22 @@ export function BulunamadiGovdesi({ metin }: { metin: BulunamadiMetin }) {
   const dil = lang === 'en' ? 'en' : 'tr'
   const m = metin[dil]
   return (
-    <div data-sayfa="bulunamadi" lang={dil}>
-      <MetinUst
-        baslik={m['sy.yok'] ?? ''}
-        alt={m['sy.yok-alt']}
-        konum={[{ ad: m['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: m['ds.konum-404'] ?? '' }]}
-        metin={m}
-      >
+    // Diğer metin sayfaları gibi sayfa kabında (yan boşluk, içerik genişliği sınırı, alt boşluk); prototip Sayfa.dc.html `sy.yok`:
+    // başlık, açıklama, ALTINDA düğmeler (düğmeler başlığın üstünde çizilmez).
+    // Kap, `liste-bolumleri.tsx` `SayfaKabi` ile aynıdır; o dosya sözlük/katalog metnine ulaştığı için bu istemci dosyasından içe alınmaz (INV-YENI-SITE-SOZLUK-3).
+    <main id="icerik" data-tur="bulunamadi" className="w-full px-bosluk-16 pb-block md:px-page" style={{ paddingTop: 'var(--kapak-ust)' }}>
+      <div data-sayfa="bulunamadi" lang={dil} className="mx-auto flex w-full max-w-icerik flex-col gap-bosluk-20">
+        <MetinUst
+          baslik={m['sy.yok'] ?? ''}
+          alt={m['sy.yok-alt']}
+          konum={[{ ad: m['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: m['ds.konum-404'] ?? '' }]}
+          metin={m}
+        />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
           <Button tur="ana" href={`/${dil}`}>{m['tx.e_anaDon']}</Button>
           <Button tur="cerceveli" href={`/${dil}/${BOLUMLER.urunler[dil]}`}>{m['ds.urunlere-don']}</Button>
         </div>
-      </MetinUst>
-    </div>
+      </div>
+    </main>
   )
 }
