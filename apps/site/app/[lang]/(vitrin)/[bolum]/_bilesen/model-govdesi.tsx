@@ -303,7 +303,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         <section id={bolumKimligi.aksesuar} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
           <SectionHeading baslik={s['ds.aksesuarlar']} {...(veri.aksesuarlar.length === 0 || veri.aksesuarKaynak === undefined ? {} : { alt: veri.aksesuarKaynak })} />
           {veri.aksesuarlar.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))' }}>{s['ds.aks-seri-yok']}</p>
+            <p style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))' }}>{veri.aksesuarSeriDolu === true ? s['ds.aks-model-yok'] : s['ds.aks-seri-yok']}</p>
           ) : (
             <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
               {veri.aksesuarlar.map((a) => (

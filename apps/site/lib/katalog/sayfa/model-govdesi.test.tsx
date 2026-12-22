@@ -715,6 +715,9 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     ciz({ ...VERI, aksesuarlar: [{ ad: 'C5 0.5', aciklama: 'Hız anahtarı' }], aksesuarKaynak: 'Vortice LINEO kataloğu, Mayıs 2026 · s.15, 21' })
     expect(screen.getByText('Vortice LINEO kataloğu, Mayıs 2026 · s.15, 21')).toBeTruthy()
     expect(screen.getByText('C5 0.5')).toBeTruthy()
+    cleanup()
+    ciz({ ...VERI, aksesuarlar: [], aksesuarSeriDolu: true })
+    expect(screen.getByText('Katalogdaki aksesuar listesinde bu model için ürün yok.')).toBeTruthy()
   })
 
   it('MD-51: Belgeler bölümü her modelde; "Henüz yok" türleri ve "Belge iste →" destek adresine (konu=belge) bağlanır', () => {
