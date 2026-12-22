@@ -133,14 +133,17 @@ const DURDUR = new RegExp(
     'yazma\\w*', 'yazdirma\\w*', 'yapma\\w*', 'yapmayin', 'dokunma\\w*', 'kosma\\w*', 'kosturma\\w*', 'calistirma\\w*', 'basma\\w*', 'gonderme\\w*',
     'vazgec\\w*', 'bekle\\w*', 'beklet\\w*', 'olmaz', 'olmasin', 'olmamali', 'redd\\w*', 'reddet\\w*', 'red', 'ret', 'reject\\w*',
     'geri al\\w*', 'geri cek\\w*', 'geri donus\\w*', 'birak\\w*', 'kaldir\\w*', 'sakin', 'engelle\\w*', 'kes', 'kesin\\w* dur\\w*',
-    'yanlis\\w*', 'hata\\w*', 'sorun\\w*', 'tutma\\w*', 'ama', 'fakat', 'ancak', 'henuz', 'not yet', 'dont', "don't", 'no',
+    'yanlis\\w*', 'hata\\w*', 'sorun\\w*', 'tutma\\w*', 'ama', 'fakat', 'ancak', 'henuz', 'not yet', 'dont', "don't", 'no', 'bekliyor\\w*', 'istemiyor\\w*',
+    // olumsuz çekimler (katlanmış metinde): yazmıyorum, yazılmasın, yapılmamalı, yazmayın
+    '\\w*m[iu]yor\\w*', '\\w*m[ae]sin\\w*', '\\w*m[ae]mal\\w*', '\\w*m[ae]yin\\w*', '\\w*m[ae]yalim\\w*',
   ].join('|') + ')\\b', 'u')
-/** Başka bir işi anan KISA mesaj ("804 dur"): mesaj tek bir 3-4 haneli sayıyla BAŞLIYORSA ve başka rakam öbeği yoksa o iş içindir. Gövdede gelen sayı ("dur, 1250 satır yanlış") muafiyet DEĞİL (ARC-435). */
-const BASKA_IS = /^(?:ops[- ]?)?\d{3,4}\b/
+/** Başka bir işi anan TAM-MESAJ biçimi ("804 dur", "ops-804 iptal."): yalnız bu biçim muaf; gövdede gelen sayı ("dur, 1250 satır yanlış", "1250 satır yanlış, dur") DEĞİL (ARC-435). */
+const BASKA_IS = /^(?:ops[- ]?)?\d{3,4}\s*[.:,;-]?\s*(?:dur|durdur\w*|hayir|iptal|yazma|vazgec\w*|olmaz)\s*[.!]?$/
 function numarasizGeriAlma(ham) {
   const m = katla(sistemBloklariniAt(String(ham)).replace(/\s+/g, ' ').trim())
-  if (!m || m.length > 300 || !DURDUR.test(m)) return false
-  if (BASKA_IS.test(m) && (m.match(/\d{3,4}/g) || []).length === 1) return false
+  // uzunluk sınırı YOK: uzun mesajdaki durdurma sözü de geri çekmedir (şüphede kapalı, yanlış pozitif yalnız yeniden onay ister)
+  if (!m || !DURDUR.test(m)) return false
+  if (BASKA_IS.test(m)) return false
   return true
 }
 
