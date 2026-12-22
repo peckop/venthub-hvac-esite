@@ -385,6 +385,8 @@ describe('ARC-438 · numarasız durdurma yalnız AÇIK EMİR cümlesiyle düşü
     "'dur'", '(yazma)', 'dur...', 'DUR!!!', 'sorun var…yazma',
     // OPS incelemesi (#3385): soru olmayan cümle KESİN durdurma fiiliyle bitiyorsa, önündeki sözcükler ne olursa olsun
     'canlı yazımı durdur', 'her şeyi durdur', 'bu gece yazma', 'veritabanına yazma', 'işi iptal et', 'yazmayalım', 'yapmayalım', 'iptal edelim', 'biraz bekle',
+    // güvenlik taraması: sondaki nezaket dolgusu ve DURDUR_SOZ'deki yasak fiiller de son-fiil kuralında
+    'veritabanına yazma lütfen', 'canlı yazımı durdur lütfen', 'veritabanına dokunma', 'canlıya gönderme', 'işi hemen iptal et lütfen', 'bunu artık yapma tamam',
     'yazmayı bırak', 'sorun var, bunu şimdi durdur', 'durduralım', 'çalıştırmayın', 'vazgeçelim', 'bence geri alalım hemen yazma', 'o halde geri al', 'işi bırakalım',
   ]
   it.each(DUSER)('onay DÜŞER (açık emir cümlesi): %j', (m) => {

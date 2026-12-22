@@ -197,10 +197,14 @@ const DURDUR_DOLGU = new Set([
  * bağımsız emirdir ("canlı yazımı durdur", "bu gece yazma", "veritabanına yazma", "işi iptal et", "yazmayalım", "yazmayı bırak"). İki anlamlı sözcükler
  * (dur, olmaz, bekle, sakin, ret, wait, hold) burada YOK: onlar yalnız tam-cümle kuralında sayılır.
  */
+const IKI_ANLAMLI = new Set(['dur', 'olmaz', 'bekle', 'sakin', 'ret', 'red', 'wait', 'hold'])
+// DURDUR_SOZ'den türetilir (iki küme birbirinden kopmasın: güvenlik taraması) + "-alım/-elim" önerme kipleri
 const DURDUR_SON = new Set([
-  'durdur', 'durdurun', 'durduralim', 'yazma', 'yazmayin', 'yazmayalim', 'yapma', 'yapmayin', 'yapmayalim', 'calistirma', 'calistirmayin', 'calistirmayalim',
-  'vazgec', 'vazgectim', 'vazgecelim', 'geri_al', 'birak', 'birakin', 'birakalim',
+  ...[...DURDUR_SOZ].filter((t) => !IKI_ANLAMLI.has(t)),
+  'durduralim', 'yazmayalim', 'yapmayalim', 'calistirmayalim', 'vazgecelim', 'birakalim', 'dokunmayalim', 'gondermeyelim',
 ])
+/** Son sözcükten sonra gelen nezaket/zaman dolgusu ("yazma lütfen", "durdur hemen") sondaki fiili gizlemesin. */
+const SON_DOLGU = new Set(['lutfen', 'artik', 'hemen', 'simdi', 'simdilik', 'tamam', 'yani', 'de', 'da', 'ya'])
 /** Tam cümle olarak erteleme/çekme ifadeleri (ARC-435'ten kalan açık emirler): cümlenin TAMAMI bunlardan biriyse durdurmadır, içinde geçmesi değil. */
 const DURDUR_IFADE = new RegExp(
   '^(?:(?:neyse|peki|tamam|ama|evet|simdilik) )*(?:' + [
@@ -225,7 +229,11 @@ function numarasizGeriAlma(ham) {
     }
     return soz
   }
-  const sonaEmir = (k) => DURDUR_SON.has(k[k.length - 1]) || (k.length > 1 && k[k.length - 2] === 'iptal' && ['et', 'edin', 'edelim'].includes(k[k.length - 1]))
+  const sonaEmir = (kelimeler) => {
+    const k = [...kelimeler]
+    while (k.length > 1 && SON_DOLGU.has(k[k.length - 1])) k.pop()
+    return DURDUR_SON.has(k[k.length - 1]) || (k.length > 1 && k[k.length - 2] === 'iptal' && ['et', 'edin', 'edelim'].includes(k[k.length - 1]))
+  }
   if (parcalar.some((p) => !p.soru && (emirMi(p.kelimeler, false) || DURDUR_IFADE.test(p.kelimeler.join(' ')) || sonaEmir(p.kelimeler)))) return true
   // "hayır" yalnız mesajın tamamı durdurma sözcüklerinden ibaretse (soru işareti yok)
   const hepsi = parcalar.flatMap((p) => p.kelimeler)
