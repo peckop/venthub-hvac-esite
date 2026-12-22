@@ -8,7 +8,9 @@
  * nedenini yazar. Tek yazım yolu `katalog_yukle` RPC'sidir (karar 413); varsayılan KURU KOŞU, `--yaz` yalnız OPS'ta.
  *
  * GÖRSEL YOLLARI: prototipte `gorsel/...` göreli yolu duran görseller medyaya (https://medya.venthub.com.tr/...) yüklenmeden
- * canlıda kırık olur. `GORSEL_ADRESI` tablosunda adresi olmayan göreli yol varsa `--yaz` REDDEDİLİR; kuru koşu raporu listeler.
+ * canlıda kırık olur. Göreli yol `GORSEL_ADRESI` ile medya adresine çevrilir ve adresin medyada gerçekten var olduğu HEAD ile
+ * denetlenir (yükleme: seri-gorsel-r2-yukle.mjs). Çevrilemeyen ya da henüz yüklenmemiş görselin kendisi `--yaz`da kayıttan ÇIKARILIR
+ * (görselli dizi öğesi diziden, görselli alan nesneden; paket reddedilmez); kuru koşu hangilerinin atlanacağını listeler.
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/icerik-hatti/katalog-seri-kaydi.mjs --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]
@@ -16,6 +18,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { nesneVarMi, SERI_GORSELLERI, TABAN } from './seri-gorsel-r2-yukle.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 export const TABLO = 'katalog_aile'
@@ -23,7 +26,7 @@ export const KOLON = 'seri_kaydi'
 export const AILELER = ['vortice-lineo-quiet', 'vortice-vort-commercial-in-line-circular']
 export const MEDYA = 'https://medya.venthub.com.tr'
 /** Göreli prototip yolu → medya adresi. Dosya yüklenip adresi doğrulanınca buraya yazılır (şimdilik boş: görseller yüklenmedi). */
-export const GORSEL_ADRESI = {}
+export const GORSEL_ADRESI = Object.fromEntries(SERI_GORSELLERI.map((g) => [g.goreli, TABAN + g.anahtar]))
 
 export const veriOku = (kod, dizin = join(BURASI, 'veri')) => {
   const d = JSON.parse(readFileSync(join(dizin, `seri-kaydi-${kod}.json`), 'utf8'))
@@ -42,29 +45,47 @@ export function gorselYollari(o, cikti = []) {
   return cikti
 }
 
-/** Göreli yolları tabloyla medya adresine çevirir; çevrilemeyenleri döner. Yoldan başka hiçbir alan değişmez. */
-export function gorselleriCoz(kayit, tablo = GORSEL_ADRESI) {
+/**
+ * Göreli yolları tabloyla medya adresine çevirir; çevrilemeyenleri döner. `yuklu`: medyada gerçekten bulunan adresler (null = denetleme).
+ * `atla` açıksa çevrilemeyen görselin kendisi kayıttan çıkarılır (görselli dizi öğesi diziden, görselli alan nesneden); başka alan değişmez.
+ */
+export function gorselleriCoz(kayit, tablo = GORSEL_ADRESI, { yuklu = null, atla = false } = {}) {
   const cozulemeyen = []
+  const COZ = Symbol('atla')
+  const coz = (v) => {
+    if (v.startsWith(`${MEDYA}/`)) return yuklu && !yuklu.has(v) ? null : v
+    const adres = tablo[v]
+    return adres && (!yuklu || yuklu.has(adres)) ? adres : null
+  }
   const gez = (o) => {
-    if (Array.isArray(o)) return o.map(gez)
-    if (o && typeof o === 'object') return Object.fromEntries(Object.entries(o).map(([k, v]) => {
-      if (GORSEL_ANAHTARLARI.has(k) && typeof v === 'string') {
-        if (v.startsWith(`${MEDYA}/`)) return [k, v]
-        if (tablo[v]) return [k, tablo[v]]
-        cozulemeyen.push(v)
-        return [k, v]
+    if (Array.isArray(o)) return o.map(gez).filter((x) => x !== COZ)
+    if (o && typeof o === 'object') {
+      const cikti = {}
+      for (const [k, v] of Object.entries(o)) {
+        if (GORSEL_ANAHTARLARI.has(k) && typeof v === 'string') {
+          const adres = coz(v)
+          if (adres) { cikti[k] = adres; continue }
+          cozulemeyen.push(v)
+          if (atla) return COZ
+          cikti[k] = v
+        } else {
+          const g = gez(v)
+          if (g === COZ) { if (!atla) cikti[k] = v; continue }
+          cikti[k] = g
+        }
       }
-      return [k, gez(v)]
-    }))
+      return cikti
+    }
     return o
   }
-  return { kayit: gez(kayit), cozulemeyen }
+  const sonuc = gez(kayit)
+  return { kayit: sonuc === COZ ? null : sonuc, cozulemeyen }
 }
 
 export const BOLUMLER = ['ozet', 'hangisi', 'bloklar', 'sss', 'kullanim']
 
 /** Pakete girecek satırlar: aile kodu → seri_kaydi. Zorunlu bölümler yoksa durur. */
-export function satirlariKur(aileKimlikleri, okuyucu = veriOku, tablo = GORSEL_ADRESI) {
+export function satirlariKur(aileKimlikleri, okuyucu = veriOku, tablo = GORSEL_ADRESI, gorselSecenek = {}) {
   const eksik = AILELER.filter((k) => !aileKimlikleri[k])
   if (eksik.length) throw new Error(`canlıda olmayan aile: ${eksik.join(', ')}`)
   const cozulemeyen = []
@@ -72,7 +93,7 @@ export function satirlariKur(aileKimlikleri, okuyucu = veriOku, tablo = GORSEL_A
     const k = okuyucu(kod)
     const yok = BOLUMLER.filter((b) => !Array.isArray(k[b]) || !k[b].length)
     if (yok.length) throw new Error(`${kod}: boş ya da eksik bölüm: ${yok.join(', ')}`)
-    const c = gorselleriCoz(k, tablo)
+    const c = gorselleriCoz(k, tablo, gorselSecenek)
     cozulemeyen.push(...c.cozulemeyen.map((y) => `${kod}: ${y}`))
     return { kod, [KOLON]: c.kayit }
   })
@@ -143,16 +164,19 @@ async function main() {
     const y = JSON.parse(readFileSync(geriAl, 'utf8'))
     if (y.tablo !== TABLO || y.kiraci !== kiraci || !Array.isArray(y.satirlar)) throw new Error('yedek dosyası bu iş ya da kiracı için değil')
     satirlar = y.satirlar.map((s) => ({ kod: s.kod, [KOLON]: s[KOLON] ?? null }))
-  } else ({ satirlar, cozulemeyen } = satirlariKur(kimlik))
+  } else {
+    const yuklu = new Set()
+    for (const adres of Object.values(GORSEL_ADRESI)) if (await nesneVarMi(adres.slice(TABAN.length))) yuklu.add(adres)
+    ;({ satirlar, cozulemeyen } = satirlariKur(kimlik, veriOku, GORSEL_ADRESI, { yuklu, atla: true }))
+  }
 
   console.log(`${geriAl ? 'GERİ ALMA' : 'HEDEF'}: ${TABLO}.${KOLON} · ${satirlar.length} satır · ${yaz ? 'YAZIM' : 'KURU KOŞU'}`)
-  if (cozulemeyen.length) console.log(`UYARI: ${cozulemeyen.length} görsel yolu medya adresine çevrilemedi:\n  ${cozulemeyen.join('\n  ')}`)
+  if (cozulemeyen.length) console.log(`UYARI: ${cozulemeyen.length} görsel medyada yok ya da adresi çevrilemedi; kayıttan ÇIKARILDI (kuru koşu ve yazım aynı yükü taşır):\n  ${cozulemeyen.join('\n  ')}`)
   const kuru = await yukle(satirlar, true)
   console.log(`RPC kuru koşu: ${JSON.stringify(kuru.ozet)}`)
   const sorun = raporDenetle(kuru, satirlar.length)
   if (sorun.length) throw new Error(`KURU KOŞU REDDEDİLDİ\n  ${sorun.join('\n  ')}`)
   if (!yaz) return console.log('KURU KOŞU temiz; hiçbir şey yazılmadı.')
-  if (cozulemeyen.length) throw new Error('YAZIM REDDEDİLDİ: çevrilemeyen görsel yolu var (görseller medyaya yüklenip GORSEL_ADRESI doldurulmalı)')
 
   mkdirSync(cikti, { recursive: true })
   const damga = new Date().toISOString().replace(/[:.]/g, '-')

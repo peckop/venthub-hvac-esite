@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { AILELER, argumanlar, BOLUMLER, gorselleriCoz, gorselYollari, MEDYA, raporDenetle, satirlariKur, veriOku } from '../katalog-seri-kaydi.mjs'
+import { AILELER, argumanlar, BOLUMLER, GORSEL_ADRESI, gorselleriCoz, gorselYollari, MEDYA, raporDenetle, satirlariKur, veriOku } from '../katalog-seri-kaydi.mjs'
+import { planKur, SERI_GORSELLERI } from '../seri-gorsel-r2-yukle.mjs'
 
 const kimlik = Object.fromEntries(AILELER.map((k, i) => [k, `id-${i}`]))
 
@@ -17,20 +18,43 @@ describe('katalog-seri-kaydi (KTL-176)', () => {
     for (const s of satirlar) expect(Object.keys(s).sort()).toEqual(['kod', 'seri_kaydi'])
   })
 
-  it('göreli görsel yolu çevrilemezse listelenir (şimdi 4 yol: yazım bu yüzden reddedilir); çevrilince listeden düşer', () => {
-    const { cozulemeyen } = satirlariKur(kimlik)
-    expect(cozulemeyen).toHaveLength(4)
-    const tablo = Object.fromEntries(cozulemeyen.map((c: string) => c.split(': ')[1]).map((y: string) => [y, `${MEDYA}/seri/${y.split('/').pop()}`]))
-    expect(satirlariKur(kimlik, veriOku, tablo).cozulemeyen).toEqual([])
+  it('kayıttaki 4 görsel yolunun hepsi yükleme tablosunda var; hiçbir göreli yol açıkta kalmaz', () => {
+    const yollar = AILELER.flatMap((k) => gorselYollari(veriOku(k)))
+    expect(yollar.sort()).toEqual(SERI_GORSELLERI.map((g: { goreli: string }) => g.goreli).sort())
+    expect(satirlariKur(kimlik).cozulemeyen).toEqual([])
   })
 
-  it('görsel çevirmesi yalnız yolu değiştirir', () => {
+  it('medyada olmayan görsel listelenir; atla açıkken görselli öğe diziden çıkar, paket reddedilmez, başka alan değişmez', () => {
+    const yuklu = new Set([GORSEL_ADRESI['gorsel/olcu/lineo-quiet-a.png']])
+    const { satirlar, cozulemeyen } = satirlariKur(kimlik, veriOku, GORSEL_ADRESI, { yuklu, atla: true })
+    expect(cozulemeyen).toHaveLength(3)
+    const lq = satirlar.find((s: { kod: string }) => s.kod === 'vortice-lineo-quiet')!.seri_kaydi
+    expect(lq.olcuCizimi.map((c: { dosya: string }) => c.dosya)).toEqual([GORSEL_ADRESI['gorsel/olcu/lineo-quiet-a.png']])
+    expect(JSON.stringify(lq)).not.toContain('gorsel/')
+    expect(JSON.stringify(lq)).toContain('Katalog s.19 kendi içinde çelişkili')
+    const cc = satirlar.find((s: { kod: string }) => s.kod === 'vortice-vort-commercial-in-line-circular')!.seri_kaydi
+    expect(cc.olcuCizimi).toEqual([])
+    expect(cc.ozet.length).toBeGreaterThan(0)
+  })
+
+  it('görsel çevirmesi yalnız yolu değiştirir; atla kapalıyken çevrilemeyen yol olduğu gibi kalır', () => {
     const k = { a: [{ src: 'gorsel/x.png', baska: 'dokunma' }], dosya: 'gorsel/y.png', url: `${MEDYA}/z.png` }
     const { kayit, cozulemeyen } = gorselleriCoz(k, { 'gorsel/x.png': `${MEDYA}/x.png` })
     expect(kayit.a[0]).toEqual({ src: `${MEDYA}/x.png`, baska: 'dokunma' })
     expect(kayit.dosya).toBe('gorsel/y.png')
     expect(cozulemeyen).toEqual(['gorsel/y.png'])
     expect(gorselYollari(k)).toEqual(['gorsel/x.png', 'gorsel/y.png'])
+  })
+
+  it('yükleme planı: dosyası olmayan görsel eksik sayılır (hata değil), anahtar biçimsizse ve çakışırsa durur', () => {
+    const var_mi = (y: unknown) => !String(y).endsWith('lineo-quiet-yapi-kesit.png')
+    const plan = planKur(SERI_GORSELLERI, 'D:/k', var_mi, () => Buffer.from('x'))
+    expect(plan.filter((p: { eksik: boolean }) => p.eksik).map((p: { goreli: string }) => p.goreli)).toEqual(['gorsel/lineo-quiet-yapi-kesit.png'])
+    // Ölçü çizimleri 24 Kasım yüklemesiyle R2'de zaten var: dosya okunmaz, yüklenmez
+    expect(plan.filter((p: { mevcut?: boolean }) => p.mevcut).map((p: { anahtar: string }) => p.anahtar)).toEqual(['olcu/lineo-quiet-a.png', 'olcu/lineo-quiet-b.png', 'olcu/in-line-yuvarlak-s45.png'])
+    expect(planKur(SERI_GORSELLERI, 'D:/k', () => true, () => Buffer.from('x'))[0]).toMatchObject({ eksik: false, tur: 'image/png', boyut: 1, anahtar: 'seri/vortice-lineo-quiet/yapi-kesit.png' })
+    expect(() => planKur([{ goreli: 'g', anahtar: 'Seri/X.png', dosya: 'a' }], 'D:/k', var_mi)).toThrow(/biçimsiz/)
+    expect(() => planKur([SERI_GORSELLERI[0], SERI_GORSELLERI[0]], 'D:/k', var_mi, () => Buffer.from('x'))).toThrow(/çakışan/)
   })
 
   it('canlıda olmayan aile pakete girmez; boş bölüm durdurur', () => {
