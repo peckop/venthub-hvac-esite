@@ -157,10 +157,24 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · Recep sözü ayrıştırma', () => {
     // etiketsiz blok ve kapanmamış açılış: hiçbir şey atılmaz (sıkı yön)
     expect(m.recepSozu(`${baslik}<voice-call-talk>\ndokunma\n</voice-call-talk>`).tip).toBe('koy')
     expect(m.recepSozu(`${baslik}<voice-call-talk>\nClaude (voice): dokunma`).tip).toBe('koy')
-    // sahte kapanış/açılış kalabalığı doğrusal kalır
-    const t0 = Date.now()
-    m.recepSozu('<voice-call-talk>'.repeat(20_000))
-    expect(Date.now() - t0).toBeLessThan(1500)
+    // denetçi bulgusu 1: birleşik blokta Claude kolu atılır ama ARKASINDAKİ User kolu yasağı taşır; iç içe açılış düz metindir
+    expect(m.recepSozu('<voice-call-talk>\nClaude (voice): tamam\nUser (voice): dokunma\n</voice-call-talk>').tip).toBe('koy')
+    expect(m.recepSozu('<voice-call-talk>\nClaude (voice): x\n<voice-call-talk>\nUser (voice): dokunma\n</voice-call-talk>').tip).toBe('koy')
+    expect(m.recepSozu('<voice-call-talk>\nClaude (voice): tamam\nUser (voice): selam\n</voice-call-talk>').tip).toBeNull()
+    // denetçi bulgusu 2: blok ÖNÜNDE ve blok ARASINDA yazılan yasak (blok dışı = yazılı) yakalanır
+    expect(m.recepSozu(`başka pencere açma\n${blok('Claude', 'tamam')}`).tip).toBe('koy')
+    expect(m.recepSozu(`${blok('Claude', 'tamam')}\ndokunma\n${blok('Claude', 'tamam')}`).tip).toBe('koy')
+    // büyük harfli ve boşluklu etiket de blok sayılır; Claude etiketi büyük harfle de atılır
+    expect(m.recepSozu(`<VOICE-CALL-TALK>\nClaude (voice): tamam\n</VOICE-CALL-TALK>\nbaşka pencere açma`).tip).toBe('koy')
+    expect(m.recepSozu('<voice-call-talk >\nCLAUDE (voice): dokunma\n</voice-call-talk >').tip).toBeNull()
+    // doğrusal: 10 kat büyük girdi süresi 10 kattan çok artmaz (ikinci mertebeden regresyon yakalanır; küçük taban 5 ms'ye yuvarlanır)
+    const sure = (n: number) => {
+      const t = process.hrtime.bigint()
+      m.recepSozu('<voice-call-talk>Claude (voice): a</voice-call-talk>'.repeat(n) + '<voice-call-talk>'.repeat(n))
+      return Math.max(5, Number(process.hrtime.bigint() - t) / 1e6)
+    }
+    sure(500)
+    expect(sure(20_000) / sure(2_000)).toBeLessThan(40)
   })
 
   it('ARC-420 md 3 ReDoS: etiketsiz ASCII/ş dizisi 20 bin karakterde ikinci mertebeden yavaşlamaz (etiket uzunluğu sınırlı)', () => {
