@@ -31,9 +31,11 @@ export interface RehberKarti {
  * Yazının kart fotoğrafı kendi serilerindendir: seri kapağı, yoksa serinin ilk fotoğraflı modelinin fotoğrafı. Aynı fotoğraf iki kartta
  * olmasın diye kullanılmamış ilk fotoğraf alınır, hepsi kullanılmışsa ilki. Serisi ya da fotoğrafı olmayan yazıda fotoğraf yoktur.
  */
+export type FotografYukleyicileri = Pick<AnaSayfaYukleyicileri, 'aileModelleri' | 'modelGorselleri'>
+
 async function seriFotografi(
   aile: KatalogAile,
-  y: AnaSayfaYukleyicileri,
+  y: FotografYukleyicileri,
   fotografli: ReadonlySet<string>,
 ): Promise<string | null> {
   const kapak = aile.kapak_gorsel_yol?.trim() ?? ''
@@ -64,7 +66,7 @@ export async function yaziFotograflari(
   yaziKimlikleri: readonly string[],
   baglar: readonly KatalogRehberAile[],
   seriler: readonly KatalogAile[],
-  y: AnaSayfaYukleyicileri,
+  y: FotografYukleyicileri,
   fotografli: ReadonlySet<string>,
 ): Promise<Map<string, string>> {
   const seriById = new Map<string, KatalogAile>(seriler.map((seri) => [seri.id, seri] as const))
