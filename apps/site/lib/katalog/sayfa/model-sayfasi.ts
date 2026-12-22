@@ -293,7 +293,7 @@ export function sonektenBirim(anahtar: string): string {
   return SONEK_BIRIMI.find(([sonek]) => anahtar.endsWith(sonek))?.[1] ?? ''
 }
 
-function teknikGruplari(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri): TeknikGrup[] {
+export function teknikGruplari(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri): TeknikGrup[] {
   const yerel = yerelOf(dil)
   const gruplar: TeknikGrup[] = []
   for (const g of ozellikleriCoz(model.teknik, sozluk, dil)) {

@@ -16,6 +16,8 @@ export interface ApplicationSectionProps {
   /** SeriesCard verisi (+ href: ailenin kendi sayfası). */
   seriler: Array<SeriesCardSeri & { href?: string }>
   mobil?: boolean
+  /** Sayfanın ilk görünen başlığı bu bölümse başlık etiketi h1 olur (görünüş değişmez). */
+  h1?: boolean
   /** Arayüz sözcükleri. */
   metin?: Record<string, string | null>
   onSeri?: (seri: SeriesCardSeri) => void
@@ -24,12 +26,12 @@ export interface ApplicationSectionProps {
   style?: React.CSSProperties
 }
 
-export function ApplicationSection({ id, baslik, turler = [], seriler = [], mobil = false, metin, dil = 'TR', onSeri, style }: ApplicationSectionProps) {
+export function ApplicationSection({ id, baslik, turler = [], seriler = [], mobil = false, h1 = false, metin, dil = 'TR', onSeri, style }: ApplicationSectionProps) {
   const S = (seriler || []).filter(Boolean)
   if (!S.length) return null
   return (
     <section id={id} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)', minWidth: 0, scrollMarginTop: 'var(--capa-pay)', ...style }}>
-      <SectionHeading baslik={baslik} mobil={mobil} alt={turler.length ? turler.filter(Boolean).join(' · ') : undefined} style={{ paddingBottom: 'var(--bosluk-8)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }} />
+      <SectionHeading baslik={baslik} mobil={mobil} h1={h1} alt={turler.length ? turler.filter(Boolean).join(' · ') : undefined} style={{ paddingBottom: 'var(--bosluk-8)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }} />
       <div style={{ display: 'grid', gridTemplateColumns: mobil ? 'repeat(2,minmax(0,1fr))' : 'repeat(4,minmax(0,1fr))', gap: 'var(--bosluk-12)' }}>
         {S.map((s) => <SeriesCard key={s.slug || s.ad} seri={s} mobil={mobil} metin={metin} dil={dil} href={s.href} onAc={onSeri ? () => onSeri(s) : undefined} />)}
       </div>

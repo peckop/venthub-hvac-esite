@@ -30,6 +30,8 @@ const VERI: SeriSayfasi = {
   sutunlar: ['debi', 'basinc', 'ses'],
   suzgecler: [{ id: 'cap', baslik: 'Kanal çapı (mm)', secenekler: [{ deger: 100, ad: '100', n: 1 }, { deger: 315, ad: '315', n: 1 }] }],
   ozet: { ses: '25,0', cap: 'Ø100–315', debi: '2.890', basinc: '526' },
+  ses: [],
+  sesTablosuVar: false,
   ailedekiler: [{ slug: 'vortice-lineo-kanal-fanlari', ad: 'Vortice Lineo', href: '/tr/urunler/vortice-lineo-kanal-fanlari', modelSayisi: 8 }],
   tur: {
     ad: 'Kanal Tipi Fanlar',
@@ -132,17 +134,83 @@ describe('SeriGovdesi', () => {
     expect(JSON.stringify(depo[0])).toContain('/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160')
   })
 
-  it('"Bu ürün Lineo serisinden": öteki seri kartı gerçek bağlantı ve data-etkin="cerceve" taşır (hover kuralı taban.css\'te)', () => {
+  it('"Bu ürün Lineo serisinden": etiket + "Lineo serisinin öteki ürünleri" başlığı (SR-87); öteki seri kartı gerçek bağlantı ve data-etkin="cerceve" taşır (hover kuralı taban.css\'te)', () => {
     ciz()
-    expect(screen.getByRole('heading', { level: 2, name: 'Bu ürün Lineo serisinden' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Lineo serisinin öteki ürünleri' })).toBeTruthy()
+    expect(screen.getByText('Bu ürün Lineo serisinden')).toBeTruthy()
     const kart = screen.getByRole('link', { name: /Vortice Lineo/ })
     expect(kart.getAttribute('href')).toBe('/tr/urunler/vortice-lineo-kanal-fanlari')
     expect(kart.closest('[data-etkin="cerceve"]')).toBeTruthy()
   })
 
+  it('kırıntıdaki üst aile katı "Lineo serisi" yazar ve üst aile sayfasına gider (SR-14)', () => {
+    ciz()
+    // Ölçüsüz ortamda orta seviyeler "…" altına katlanır; üst aile katı o menüde durur.
+    fireEvent.click(screen.getByRole('button', { name: 'Gizli seviyeler' }))
+    const bag = screen.getByRole('link', { name: 'Lineo serisi' })
+    expect(bag.getAttribute('href')).toBe('/tr/urunler/vortice-lineo-serisi')
+  })
+
+  it('URN-260: prototipteki her bölüm yerinde ve başlığıyla çizilir; verisi olmayan bölümün gövdesi "—" + "veri yok" yer tutucusudur (SR-54..83)', () => {
+    ciz()
+    const bolumler = [...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)
+    expect(bolumler).toEqual(['k-modeller', 'k-hangisi', 'k-kesit', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss', 'k-oteki'])
+    const yerTutucular = [...document.querySelectorAll('section[data-yer-tutucu]')]
+    expect(yerTutucular.map((b) => b.id)).toEqual(['k-hangisi', 'k-kesit', 'k-ses', 'k-performans', 'k-olculer', 'k-aksesuar', 'k-ayrinti', 'k-sss'])
+    for (const b of yerTutucular) {
+      expect(b.querySelector('h2')).not.toBeNull()
+      expect(b.textContent).toContain('veri yok')
+      // Uydurma sayı yok: yer tutucu bölümde rakam ya da ölçü birimi geçmez.
+      expect(b.textContent?.replace(/\d/g, '') === b.textContent).toBe(true)
+    }
+    const baslik = (id: string) => document.getElementById(id)?.querySelector('h2')?.textContent
+    expect(baslik('k-hangisi')).toBe('Hangisi bana göre?')
+    expect(baslik('k-kesit')).toBe('Yapısı ve parçaları')
+    expect(baslik('k-ses')).toBe('Aynı çap, en yüksek hızda emiş sesi')
+    expect(baslik('k-performans')).toBe('Fan performansı')
+    expect(baslik('k-olculer')).toBe('Ölçüler')
+    expect(baslik('k-aksesuar')).toBe('Aksesuarlar')
+    expect(baslik('k-ayrinti')).toBe('Ayrıntılar')
+    expect(baslik('k-sss')).toBe('Lineo Quiet Sessiz Kanal Fanları hakkında sık sorulanlar')
+  })
+
+  it('yer tutucu bölümler model listesini, süzgeci ve sayımı etkilemez (SR-36)', () => {
+    ciz()
+    expect(document.getElementById('k-modeller')?.textContent).toContain('2 model')
+    expect(document.querySelectorAll('#k-modeller [data-yer-tutucu]')).toHaveLength(0)
+    expect(document.getElementById('k-modeller')?.textContent).not.toContain('veri yok')
+  })
+
+  it('ses bölümü: kademe verisi yokken yer tutucu; veri gelince 3 hızlı ses tablosu (özet cümlesi + model satırı) kendiliğinden çizilir (SR-61, 63)', () => {
+    ciz()
+    expect(document.getElementById('k-ses')?.hasAttribute('data-yer-tutucu')).toBe(true)
+    cleanup()
+    ciz(false, {
+      ...VERI,
+      ses: [{ sku: 'VRT-17160', ad: 'Lineo 100 Quiet', hizlar: [{ ad: '1. hız', db: 22.8 }, { ad: '2. hız', db: 30.8 }, { ad: '3. hız', db: 35.3 }] }],
+      sesTablosuVar: true,
+    })
+    const ses = document.getElementById('k-ses')
+    expect(ses?.hasAttribute('data-yer-tutucu')).toBe(false)
+    expect(ses?.textContent).toContain('En sessizi Lineo 100 Quiet: en düşük hızda 22,8 dB(A).')
+    expect(ses?.textContent).not.toContain('veri yok')
+  })
+
+  it('"Sırada ne var?": Teklif listesine git kartı (sayı yazılmaz: liste boş) ve Kataloğu açın kartı prototipteki yerinde durur (SR-90)', () => {
+    ciz()
+    expect(screen.getByRole('button', { name: /^Teklif listesine git/ }).textContent).not.toMatch(/\(\s*0\s/)
+    expect(screen.getByRole('button', { name: /Kataloğu açın/ }).textContent).toContain('veri yok')
+  })
+
+  it('"Kataloğu açın" kartı basınca belgeler sayfasına gider (katalog görüntüleyici gelene kadar; rota tablosundan, SR-90)', () => {
+    ciz()
+    fireEvent.click(screen.getByRole('button', { name: /Kataloğu açın/ }))
+    expect(itme.push).toHaveBeenCalledWith('/tr/belgeler')
+  })
+
   it('üst aile adı okunmadıysa o bölüm ve kırıntı öğesi çizilmez (uydurma ad yok)', () => {
     ciz(false, { ...VERI, ustAile: null, ailedekiler: [] })
-    expect(screen.queryByRole('heading', { level: 2, name: /Bu ürün/ })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2, name: /öteki ürünleri/ })).toBeNull()
     expect(document.querySelector('nav[aria-label]')?.textContent).not.toContain('Lineo serisi')
   })
 

@@ -19,10 +19,13 @@ export interface SpaceStoryProps {
   ters?: boolean
   tam?: boolean
   mobil?: boolean
+  /** Sayfanın ilk görünen başlığı bu ise etiket h1 olur (görünüş değişmez; varsayılan h2). */
+  h1?: boolean
   style?: React.CSSProperties
 }
 
-export function SpaceStory({ ust, baslik, metin: govde, dugme, gorsel, gorselAlt, yerTutucu, ters = false, tam = false, mobil = false, style }: SpaceStoryProps) {
+export function SpaceStory({ ust, baslik, metin: govde, dugme, gorsel, gorselAlt, yerTutucu, ters = false, tam = false, mobil = false, h1 = false, style }: SpaceStoryProps) {
+  const Baslik = h1 ? 'h1' : 'h2'
   const [hv, setHv] = React.useState(false)
   const foto = guvenliAdres(gorsel)
   /* koyu: fotoğraf üstünde beyaz yazı; açık: petrol */
@@ -47,7 +50,7 @@ export function SpaceStory({ ust, baslik, metin: govde, dugme, gorsel, gorselAlt
         <span aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1, background: mobil ? 'linear-gradient(0deg, hsl(var(--surface-deep) / 0.94) 0%, hsl(var(--surface-deep) / 0.7) 45%, transparent 80%)' : 'linear-gradient(90deg, hsl(var(--surface-deep) / 0.94) 0%, hsl(var(--surface-deep) / 0.84) 42%, hsl(var(--surface-deep) / 0.4) 66%, transparent 86%)' }}></span>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', maxWidth: mobil ? '100%' : 'min(40ch, 46%)', padding: mobil ? 'var(--bosluk-24) var(--space-page-mobile)' : 'var(--bosluk-48) var(--bosluk-56, 56px)' }}>
           {ust ? <span style={{ ...ustStili, color: 'hsl(var(--text-on-dark-muted))' }}>{ust}</span> : null}
-          <h2 style={{ margin: 0, fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--size-h2-mobil)' : 'var(--size-h1)', fontWeight: 'var(--weight-h1)', letterSpacing: '-0.025em', lineHeight: 1.1, textWrap: 'balance' }}>{baslik}</h2>
+          <Baslik style={{ margin: 0, fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--size-h2-mobil)' : 'var(--size-h1)', fontWeight: 'var(--weight-h1)', letterSpacing: '-0.025em', lineHeight: 1.1, textWrap: 'balance' }}>{baslik}</Baslik>
           {govde ? <p style={{ margin: 0, fontSize: mobil ? 'var(--size-body)' : 'var(--size-editorial)', lineHeight: 1.55, color: 'hsl(var(--text-on-dark))', textWrap: 'pretty' }}>{govde}</p> : null}
           {dugmeEl(true)}
         </div>
@@ -64,7 +67,7 @@ export function SpaceStory({ ust, baslik, metin: govde, dugme, gorsel, gorselAlt
       {ters && !mobil ? null : fotoEl}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', minWidth: 0, maxWidth: '52ch' }}>
         {ust ? <span style={{ ...ustStili, color: 'hsl(var(--primary-navy))' }}>{ust}</span> : null}
-        <h2 style={{ margin: 0, fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--size-h2-mobil)' : 'var(--size-h2)', fontWeight: 'var(--weight-h1)', letterSpacing: '-0.02em', lineHeight: 1.15, textWrap: 'balance' }}>{baslik}</h2>
+        <Baslik style={{ margin: 0, fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--size-h2-mobil)' : 'var(--size-h2)', fontWeight: 'var(--weight-h1)', letterSpacing: '-0.02em', lineHeight: 1.15, textWrap: 'balance' }}>{baslik}</Baslik>
         {govde ? <p style={{ margin: 0, fontSize: 'var(--size-editorial)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{govde}</p> : null}
         {dugmeEl(false)}
       </div>

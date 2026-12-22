@@ -22,6 +22,7 @@ const sahte = vi.hoisted(() => ({
   kategoriSssYukle: vi.fn(),
   aileModelleriYukle: vi.fn(),
   ustAileSerileriYukle: vi.fn(),
+  ustAileKimlikleYukle: vi.fn(),
   markaYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   markaSerileriYukle: vi.fn(),
@@ -29,6 +30,7 @@ const sahte = vi.hoisted(() => ({
   seriGorselYollariYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   modelKademeleriYukle: vi.fn(),
+  seriSesKademeleriYukle: vi.fn(),
   ozellikSozlugunuYukle: vi.fn(),
   vitrinAyariYukle: vi.fn(),
 }))
@@ -83,6 +85,7 @@ beforeEach(() => {
   sahte.modelAdresiyleYukle.mockResolvedValue({ id: 'm-1', aile_id: 'a-yok', sku: 'VRT-17160', ad_tr: 'Lineo 100 Quiet', ad_en: 'Lineo 100 Quiet EN', teknik: {} })
   sahte.modelGorselleriYukle.mockResolvedValue([])
   sahte.modelKademeleriYukle.mockResolvedValue([])
+  sahte.seriSesKademeleriYukle.mockResolvedValue([])
   sahte.ozellikSozlugunuYukle.mockResolvedValue({ gruplar: [], ozellikler: [], degerler: [] })
   sahte.kategoriSssYukle.mockResolvedValue([])
   sahte.vitrinAyariYukle.mockResolvedValue(null)
@@ -96,6 +99,7 @@ beforeEach(() => {
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.aileModelleriYukle.mockResolvedValue([])
   sahte.ustAileSerileriYukle.mockResolvedValue([])
+  sahte.ustAileKimlikleYukle.mockResolvedValue(null)
   // Ağaçlı sayfa (grup, tür) ağaç verisini ürünler kökünün okumalarından alır (URN-219/220).
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.markaListesiYukle.mockResolvedValue([])

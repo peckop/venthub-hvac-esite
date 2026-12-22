@@ -29,11 +29,13 @@ import {
   modelGetir,
   modelGorselleri,
   modelKademeleri,
+  seriSesKademeleri,
   ozellikSozlugu,
   ozellikleriCoz,
   rehberAileBaglari,
   rehberler,
   ustAileGetir,
+  ustAileKimlikleGetir,
   ustAileSerileri,
   uygulamaAlanlari,
   uygulamaBolumleri,
@@ -220,6 +222,22 @@ export const ustAileYukle = cache(async (slug: string, dil: Dil) =>
   }),
 )
 
+/**
+ * Üst aile satırı KİMLİKLE (URN-260, seri sayfası kırıntısı ve "Bu ürün X serisinden"): ad tek kolondur (dile göre çevrilmez) ama iki dilin
+ * slug'ı satırda gelir, bu yüzden her iki dilin etiketi taşınır. Etiket `liste(aileSayfa)`dir: `katalog_ust_aile` olayı `esleme.ts`'te bu
+ * etiketi zaten çeker (listeler: ['aileSayfa']); kimlik slug bilmediği için sayfa etiketi kurulamaz.
+ */
+export const ustAileKimlikleYukle = cache(async (ustAileId: string) =>
+  katalogOnbellegi({
+    ad: 'ust-aile-kimlik',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [ustAileId],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aileSayfa')],
+    oku: () => ustAileKimlikleGetir(vitrinOkumaIstemcisi(), ustAileId),
+  }),
+)
+
 /** Üst ailenin serileri: seri (`katalog_aile`) satırlarını listeler, `liste(aile)` etiketini taşır. */
 export const ustAileSerileriYukle = cache(async (ustAileId: string) =>
   katalogOnbellegi({
@@ -350,6 +368,30 @@ export const modelKademeleriYukle = cache(async (modelId: string) =>
     oku: () => modelKademeleri(vitrinOkumaIstemcisi(), modelId),
   }),
 )
+
+/** Bir önbellek girdisinin taşıyabileceği en çok model etiketi (Next girdi başına 128 etiket sınırı; kimliksiz geniş etiket ve pay bırakılır). */
+const SES_KADEME_EN_COK_MODEL = 100
+
+/**
+ * Serinin modellerinin Lp dolu kademeleri, TEK toplu okuma (URN-260; seri başına model sayısı kadar `modelKademeleriYukle` yerine). Mevcut kademe
+ * olayının çektiği etiketle aynı: her modelin `kademe(kiraciId, dil, modelId)` etiketi (olay yalnız FK = model kimliği taşır) + kimliksiz geniş
+ * etiket. Tek dil (sayfanın dili) için tutulur: etiket sayısı dilin payına düşer. Model sayısı sınırı aşarsa etiket üretimi fırlatır ve okuma
+ * önbelleksiz yapılır (stale kalmaktansa önbelleksiz). Girdi anahtarı sıralı kimlik listesidir: modeller değişince girdi de değişir.
+ */
+export const seriSesKademeleriYukle = cache(async (modelIdleri: readonly string[], dil: Dil) => {
+  const sirali = [...new Set(modelIdleri)].sort()
+  return katalogOnbellegi({
+    ad: 'seri-ses-kademeleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: [dil],
+    girdiler: [sirali.join(',')],
+    etiketler: (kiraciId, d) => {
+      if (sirali.length > SES_KADEME_EN_COK_MODEL) throw new Error('seri ses kademeleri: model sayısı etiket sınırını aşıyor')
+      return [etiket.kademe(kiraciId, d), ...sirali.map((id) => etiket.kademe(kiraciId, d, id))]
+    },
+    oku: () => seriSesKademeleri(vitrinOkumaIstemcisi(), sirali),
+  })
+})
 
 /**
  * Kategori soru-cevapları (URN-195), çocuk okuma: ebeveyn kategorinin kimliğiyle etiketlenir (paket kategori başına sil-yazar, her

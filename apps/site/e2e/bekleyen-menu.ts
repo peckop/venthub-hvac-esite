@@ -29,12 +29,6 @@ export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {
   // Bilgi Merkezi
   '/tr/bilgi-merkezi': 'URN-204',
   '/en/knowledge-hub': 'URN-204',
-  // Belgeler
-  '/tr/belgeler': 'URN-205',
-  '/en/documents': 'URN-205',
-  // Hesapla
-  '/tr/hesapla': 'URN-206',
-  '/en/calculate': 'URN-206',
   // Uygulama Alanları liste sayfası
   '/tr/uygulama-alanlari': 'URN-233',
   '/en/applications': 'URN-233',
