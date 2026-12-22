@@ -450,7 +450,10 @@ function al() {
 const GECICI_HATA = /EAUTHQUERY|auth_query|timed out|connection to server at .* failed|server closed the connection|ECONNRESET|ETIMEDOUT|could not connect to server/i
 function gecicimi(e) {
   if (e instanceof YedekHatasi && e.kod !== 1) return false
-  return GECICI_HATA.test(String((e && e.message) || ''))
+  const mesaj = String((e && e.message) || '')
+  // spawnSync'in kendi 30 dk zaman aşımı/çalıştırılamadı hatası (aracCalistir r.error) takılma demektir: yeniden denemek görev sınırını aşar ve kalıcı takılmayı maskeler.
+  if (/çalıştırılamadı/.test(mesaj)) return false
+  return GECICI_HATA.test(mesaj)
 }
 function bekle(sn) {
   if (sn > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, sn * 1000)

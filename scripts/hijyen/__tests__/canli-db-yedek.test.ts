@@ -292,6 +292,7 @@ describe('INV-CANLI-YEDEK-1 geçici bağlantı hatasında yeniden deneme (ALT-34
     const r = kos(['al'], { CANLI_YEDEK_DENEME: '3', FAKE_SAYAC: sayacDosyasi('biter'), FAKE_ILK_HATA: '99' }, { hedef })
     expect(r.durum).toBe(1)
     expect(r.hata).toMatch(/ÇIKIŞ: 3\/3\. denemede düştü \(geçici hata, deneme hakkı bitti\)/)
+    for (const s of SIRLAR) expect(r.cikti + r.hata).not.toContain(s)
     expect(vhencler(hedef)).toHaveLength(0)
     expect(say('biter')).toBe(3)
   })
@@ -322,6 +323,7 @@ describe('INV-CANLI-YEDEK-1 geçici bağlantı hatasında yeniden deneme (ALT-34
   it('gecicimi saf: bağlantı kopması geçici, izin reddi ve kapı hatası kalıcı', () => {
     expect(modul.gecicimi(new Error('pg_dump → çıkış 1: FATAL: (EAUTHQUERY) auth_query secret check timed out'))).toBe(true)
     expect(modul.gecicimi(new Error('connection to server at "x" (1.2.3.4), port 5432 failed: Connection refused'))).toBe(true)
+    expect(modul.gecicimi(new Error('pg_dump çalıştırılamadı: spawnSync pg_dump ETIMEDOUT'))).toBe(false) // 30 dk takılma yeniden denenmez
     expect(modul.gecicimi(new Error('permission denied for table x'))).toBe(false)
     expect(modul.gecicimi(new Error('BOŞ/ŞÜPHELİ YEDEK REDDEDİLDİ'))).toBe(false)
   })
