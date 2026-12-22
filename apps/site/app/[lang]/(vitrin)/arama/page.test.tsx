@@ -552,3 +552,36 @@ describe('model satırı eylemleri (AR-24, AR-25)', () => {
     expect(() => act(() => screen.getByRole('button', { name: /Teklif listesine ekle/ }).click())).not.toThrow()
   })
 })
+
+describe('sayfa aralıkları ve model kapsayıcısı (kabul turu D2: AR-15, AR-18, AR-19, AR-31)', () => {
+  it('AR-15: bölümler 24 px aralıklı tek sütun; başlık bloğu 760 px ve 8 px aralıklı, sayaç satır yüksekliği normal', async () => {
+    await ciz('tr', { q: 'lineo' })
+    const sutun = document.querySelector('main#icerik > div > div') as HTMLElement
+    expect(sutun.style.gap).toBe('var(--bosluk-24)')
+    const baslik = screen.getByRole('heading', { level: 1 }).closest('main > div > div > div') as HTMLElement
+    expect(baslik.style.maxWidth).toBe('760px')
+    expect(baslik.style.gap).toBe('var(--bosluk-8)')
+    const sayac = [...baslik.querySelectorAll('p')].find((p) => /sonuç/.test(p.textContent ?? '')) as HTMLElement
+    expect(sayac).toBeTruthy()
+    expect(sayac.style.lineHeight).toBe('normal')
+  })
+
+  it('AR-18/19: model satırları bordürlü tek kapsayıcıda bitişik (köşe 16, boşluk yok); bölüm başlık-gövde aralığı 10 px', async () => {
+    await ciz('tr', { q: 'lineo' })
+    const bolum = document.querySelector('section[aria-labelledby="arama-modeller"]') as HTMLElement
+    expect(bolum.style.gap).toBe('var(--bosluk-10)')
+    const liste = bolum.querySelector('ul') as HTMLElement
+    expect(liste.style.borderRadius).toBe('var(--bosluk-16)')
+    expect(liste.style.overflow).toBe('hidden')
+    expect(liste.style.border).toContain('var(--cizgi-ince)')
+    expect(liste.style.gap).toBe('')
+    expect(liste.querySelectorAll(':scope > li').length).toBeGreaterThan(1)
+  })
+
+  it('AR-31: model kodu sorgusunda da satır kapsayıcıdadır (tek satır)', async () => {
+    await ciz('tr', { q: 'VRT-17160' })
+    const liste = document.querySelector('section[aria-labelledby="arama-modeller"] ul') as HTMLElement
+    expect(liste.style.overflow).toBe('hidden')
+    expect(liste.querySelectorAll(':scope > li')).toHaveLength(1)
+  })
+})
