@@ -122,6 +122,15 @@ describe('teklif iste sayfası (STS-45)', () => {
     }
   })
 
+  it('?ihtD tek başına gelince eski taslağın basıncı BOŞALIR (başka hesabın basıncı yeni debiyle kalmaz)', async () => {
+    window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', uygulama: 'Otel mutfağı', teknik: 'evet', debi: '999', basinc: '50' } }))
+    adresSorgusu.deger = 'ihtD=325'
+    await ciz('tr')
+    await act(async () => {})
+    expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('325')
+    expect((screen.getByLabelText(/Statik basınç/) as HTMLInputElement).value).toBe('')
+  })
+
   it('adres sorgusu eski taslağı ezer (açık istek kazanır)', async () => {
     window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', uygulama: 'Otel mutfağı', teknik: 'evet', debi: '999', basinc: '50' } }))
     adresSorgusu.deger = 'ihtD=325&ihtP=130'

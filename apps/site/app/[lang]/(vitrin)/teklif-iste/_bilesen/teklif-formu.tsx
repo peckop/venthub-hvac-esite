@@ -90,7 +90,7 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     let iptal = false
     void Promise.resolve().then(() => {
       if (iptal) return
-      setF((onceki) => ({ ...onceki, yol: 'b', teknik: 'evet', debi: String(sorgu.debi), basinc: sorgu.basinc === null ? onceki.basinc : String(sorgu.basinc) }))
+      setF((onceki) => ({ ...onceki, yol: 'b', teknik: 'evet', debi: String(sorgu.debi), basinc: sorgu.basinc === null ? '' : String(sorgu.basinc) }))
     })
     return () => {
       iptal = true
