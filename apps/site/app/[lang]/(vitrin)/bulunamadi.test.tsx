@@ -26,7 +26,7 @@ describe('vitrin 404 sayfası', () => {
     parametreler.lang = 'en'
     const { container } = render(<VitrinBulunamadi />)
     expect(screen.getByRole('link', { name: /products/i }).getAttribute('href')).toBe('/en/products')
-    expect(screen.getAllByRole('link', { name: /home/i }).map((a) => a.getAttribute('href'))).toEqual(['/en', '/en'])
+    expect(screen.getAllByRole('link', { name: /\bhome\b/i }).map((a) => a.getAttribute('href'))).toEqual(['/en', '/en'])
     expect(container.textContent).not.toMatch(/[çğıöşüÇĞİÖŞÜ]/)
     expect(container.querySelector('[lang="en"]')).not.toBeNull()
   })
