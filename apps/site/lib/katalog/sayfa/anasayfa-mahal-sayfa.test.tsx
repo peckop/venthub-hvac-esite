@@ -223,7 +223,7 @@ describe('Genel (varsayılan): bugünkü düzen + kapak', () => {
     const konut = mekanSekmeleri().getByRole('link', { name: 'Konut' })
     expect(tikla(konut)).toBe(true)
     expect(adres()).toBe('/tr?mekan=konut')
-    expect(JSON.parse(window.sessionStorage.getItem('vh-mekan') ?? 'null')).toEqual({ id: 'konut', ad: 'Konut' })
+    expect(JSON.parse(window.sessionStorage.getItem('vh-mekan') ?? 'null')).toEqual({ id: 'konut', ad: 'Konut', dil: 'tr' })
     fireEvent.click(mekanSekmeleri().getByRole('link', { name: 'Genel' }))
     expect(window.sessionStorage.getItem('vh-mekan')).toBeNull()
   })

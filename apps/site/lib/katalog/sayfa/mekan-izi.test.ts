@@ -41,4 +41,12 @@ describe('mekanIziYaz / mekanIziOku', () => {
     })
     expect(mekanIziOku()).toBeNull()
   })
+
+  it('dil verilirse iz o dilde yazılmışsa okunur; başka dilde yazılmışsa null (ad sayfanın dilinde yazılır); dilsiz eski iz her dilde okunur', () => {
+    mekanIziYaz('konut', 'Konut', 'tr')
+    expect(mekanIziOku('tr')).toEqual({ id: 'konut', ad: 'Konut' })
+    expect(mekanIziOku('en')).toBeNull()
+    mekanIziYaz('konut', 'Residential')
+    expect(mekanIziOku('en')).toEqual({ id: 'konut', ad: 'Residential' })
+  })
 })

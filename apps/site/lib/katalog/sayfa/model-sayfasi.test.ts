@@ -254,6 +254,19 @@ describe('modelSayfaVerisi', () => {
     expect(tek?.konum.map((k) => k.ad)).toEqual(['Konut Havalandırma', 'Kanal Tipi Fanlar', 'Lineo 100 Quiet'])
   })
 
+  it('MD-4: seri bir üst aileye bağlıysa konumda "Lineo serisi" katı (kategori ile seri arasında, bağlantılı); satırı okunamazsa ya da etiket verilmezse kat yok', async () => {
+    const bagli = { ...SERI, ust_aile_id: 'u-lineo' }
+    const UST = { id: 'u-lineo', marka_id: 'mk-1', kod: 'lineo', ad: 'Lineo', slug_tr: 'vortice-lineo-serisi', slug_en: 'vortice-lineo-range', sira: 1 }
+    const etiket: ModelEtiketleri = { ...ETIKET, ustAileAdi: (ad) => `${ad} serisi` }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [bagli], ustAile: async () => UST }), etiket)
+    expect(v?.konum.map((k) => k.ad)).toEqual(['Konut Havalandırma', 'Kanal Tipi Fanlar', 'Lineo serisi', 'Lineo Quiet', 'Lineo 100 Quiet'])
+    expect(v?.konum.find((k) => k.ad === 'Lineo serisi')?.href).toBeDefined()
+    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [bagli], ustAile: async () => null }), etiket)
+    expect(yok?.konum.map((k) => k.ad)).toEqual(['Konut Havalandırma', 'Kanal Tipi Fanlar', 'Lineo Quiet', 'Lineo 100 Quiet'])
+    const etiketsiz = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [bagli], ustAile: async () => UST }), ETIKET)
+    expect(etiketsiz?.konum.map((k) => k.ad)).toEqual(['Konut Havalandırma', 'Kanal Tipi Fanlar', 'Lineo Quiet', 'Lineo 100 Quiet'])
+  })
+
   it('galeri: model fotoğrafları; seri türü model fotoğrafı sayılmaz, hiç yoksa seri kapağı "seri görseli" işaretiyle', async () => {
     const g = (ek: Partial<KatalogModelGorsel>): KatalogModelGorsel => ({ id: 'g', model_id: 'm-1', yol: 'https://medya.example/m1.webp', foto_turu: 'model', sira: 1, alt_tr: null, alt_en: null, ...ek })
     const model = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ gorseller: async () => [g({}), g({ yol: 'https://medya.example/seri.webp', foto_turu: 'seri' }), g({ yol: '  ' })] }), ETIKET)
