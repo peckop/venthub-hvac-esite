@@ -29,6 +29,19 @@
  * (okuma iznine dayanır). Kimin koşabileceği ayrı katmandır: canli-yazim-kapisi.cjs kancası `--apply/--rollback` komutunu
  * OPS penceresi dışında DENY eder. Bu iki katman birbirinin yerine geçmez.
  *
+ * BİLİNEN SINIRLAR (PR 3281 denetimi; kabul edilmiş, gizlenmemiş):
+ *   · "Kim koşar" bu dosyada ayrışmaz: Recep'in sözünden sonraki 24 saat, canli-yazim-kapisi.cjs'yi atlatan her dolaylı çağrı
+ *     (komutta bayrak görünmeden) betik kapısından geçer. Yalnız o kanca kimin koştuğunu ayırır.
+ *   · Onay "<iş no> evet" sözüdür, içerik taşımaz: betik tarafında onaylı manifest özeti (OPS-ONAY-MANIFEST-SHA256 başlığı) ve
+ *     yedeğin aynı manifestten olması ayrıca denetlenir; yine de onay tek kullanımlık DEĞİLDİR (24 saat içinde tekrar koşar).
+ *   · OPS-ONAY-NO başlığı bir İDDİADIR: başlığa başka numara yazan betik o numaranın onayıyla açılır (kopyala-yapıştır riski).
+ *   · Rol kanıtı transkriptin \`…-ops-pencere\` proje klasöründe durmasıdır; o dizinde başlayan her oturum aynı klasöre düşer.
+ *   · Sesli ayrımı harness'in "voice call" uyarı metnine dayanır (köken alanı sesliyi ayırmaz, 50/50 ölçüldü); cümle değişirse bozulur.
+ *   · Rakam yazıyla söylenirse ("sekiz yüz üç hayır") transkriptte geri alma görülmez; defter satırı (no alanı) yakalar.
+ *   · mcp send_message ile gönderilen mesajın transkriptte hangi origin.kind ile düştüğü ÖLÇÜLMEDİ (human düşerse hiçbir dosya
+ *     yazmadan sahte onay mümkün olur).
+ *   · Geri alma sıkı yöndür: onaydan sonra numarayı anan her temiz-olmayan mesaj (tartışma dahil) onayı düşürür; yeniden onay gerekir.
+ *
  * Bu kapı metin taramasına dayanan canli-yazim-kapisi.cjs (#1998) kancasının ARKASINDAKİ ikinci katmandır:
  * kanca komut metnine bakar, bu dosya betiğin kendisine.
  */
@@ -59,7 +72,10 @@ const DEFTER_OKUMA_BAYT = 256 * 1024
 const SESLI_IZ = /voice call|\(voice\)|voice-call-talk/i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const OLUMLU = new Set(['evet', 'onay', 'kabul', 'olur'])
-const OLUMSUZ = /\b(hay[ıi]r|de[ğg]il|olmaz|yapma\w*|durdur\w*|iptal|bekle\w*|dokunma\w*|reddet\w*|\bret\b)/iu
+/** Türkçe harfler ASCII'ye katlanır (ı→i, ğ→g ...): "DEGIL", "IPTAL", "değil" aynı biçime düşer. */
+const katla = (t) => t.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
+/** Katlanmış metinde durdurma/çekince sözcükleri (doğal Türkçe: yazma, dur, vazgeç, geri al, sakın, ama ...). */
+const OLUMSUZ = /\b(hayir|degil|olmaz|yapma\w*|yazma\w*|durdur\w*|dur|vazgec\w*|geri al\w*|sakin|iptal|bekle\w*|bekliyor\w*|dokunma\w*|reddet\w*|ret|ama|fakat|ancak|not yet|stop|cancel|dont|don't)\b/u
 const KARAR = /(?<![\d\-:/.])(\d{1,4})\s*[.:,;-]?\s*(evet|hay[ıi]r|kabul|ret|reddet|onay|olur|tamam|beklemede|iptal|ertele)\b/giu
 
 /** Betiğin kendi başlığındaki `OPS-ONAY-NO: 803` bildirimi (ilk 4 KB). Yoksa null: o betik YOL 2'den yararlanamaz. */
@@ -99,17 +115,21 @@ export function yaziliOnayMetni(hamMetin, isNo) {
   const ham = String(hamMetin || '')
   if (ham.length > 20_000 || SESLI_IZ.test(ham)) return false
   const m = sistemBloklariniAt(ham).replace(/\s+/g, ' ').trim()
-  const kucuk = m.toLocaleLowerCase('tr') // olumsuzluk ve karar AYNI normalleştirilmiş metinde aranır (DEĞİL, İPTAL büyük harfle de yakalanır)
-  if (!m || m.length > 600 || OLUMSUZ.test(kucuk)) return false
+  const kucuk = katla(m) // olumsuzluk ve karar AYNI katlanmış metinde aranır (DEĞİL, İPTAL, DEGIL büyük harfle de yakalanır)
+  if (!m || m.length > 600 || m.includes('?') || OLUMSUZ.test(kucuk)) return false // soru ("803 evet mi?") onay değildir
   const k = [...kucuk.matchAll(KARAR)]
   return k.length > 0 && k.every((x) => x[1] === isNo && OLUMLU.has(x[2]))
 }
 
-/** Mesaj bu iş numarasını OLUMSUZ anıyor mu (geri alma)? Sesli mesaj da geri alabilir (sıkı yön). */
-function olumsuzAnma(ham, isNo) {
-  const m = sistemBloklariniAt(String(ham)).replace(/\s+/g, ' ').trim().toLocaleLowerCase('tr')
-  if (!m.includes(isNo) || m.length > 4000) return false
-  return OLUMSUZ.test(m) || [...m.matchAll(KARAR)].some((x) => x[1] === isNo && !OLUMLU.has(x[2]))
+/**
+ * Geri alma kuralı sözcük listesine DEĞİL yapıya bağlıdır (güvenlik denetimi, PR 3281): onaydan SONRA bu numarayı anan her insan
+ * mesajı (sesli dahil, uzunluk sınırı yok), kendisi temiz bir olumlu onay değilse onayı DÜŞÜRÜR. Sıkı yön: tartışma da onayı düşürür.
+ * Sınır: rakam yazıyla söylenirse ("sekiz yüz üç") görülmez; defter satırı (no alanı) yine yakalar.
+ */
+function geriAlmaMi(ham, isNo) {
+  const m = katla(sistemBloklariniAt(String(ham)).replace(/\s+/g, ' ').trim())
+  if (!m.includes(isNo)) return false
+  return !yaziliOnayMetni(ham, isNo)
 }
 
 function metinCikar(icerik) {
@@ -158,7 +178,7 @@ function sonBaytlariOku(dosya, bayt, satirIsle) {
   }
 }
 
-/** Defter: yalnız İŞARETÇİ. Aday = OPS penceresinde, bu numara için olumlu, sesli işareti olmayan, son 24 saatte yazılmış satırlar. */
+/** Defter: yalnız İŞARETÇİ. Aday = OPS penceresinde, bu numara için olumlu, sesli işareti olmayan, son 24 saatte yazılmış satırlar. `olumsuz` = bu numarayı olumlu OLMAYAN cevapla anan her satırın zamanı (rol/oturum fark etmez). */
 function defterAdaylari(isNo, simdi, defterDosya) {
   let tampon
   try {
@@ -177,6 +197,7 @@ function defterAdaylari(isNo, simdi, defterDosya) {
   let metin = tampon.toString('utf8')
   if (tampon.length === DEFTER_OKUMA_BAYT) metin = metin.slice(metin.indexOf('\n') + 1)
   const aday = []
+  const olumsuz = []
   for (const s of metin.split('\n')) {
     if (!s.trim()) continue
     let k
@@ -184,11 +205,46 @@ function defterAdaylari(isNo, simdi, defterDosya) {
     if (!k || typeof k !== 'object' || typeof k.soz !== 'string' || typeof k.sid !== 'string' || !UUID.test(k.sid)) continue
     const t = Date.parse(k.ts)
     if (!Number.isFinite(t) || simdi - t > ONAY_SURESI_MS || t - simdi > ZAMAN_PAYI_MS) continue
+    const anar = k.no === isNo || (Array.isArray(k.nolar) && k.nolar.includes(isNo))
+    if (anar && typeof k.cevap === 'string' && k.cevap && !OLUMLU.has(k.cevap)) olumsuz.push(t)
     if (String(k.rol || '').toUpperCase() !== 'OPS' || k.no !== isNo || !OLUMLU.has(String(k.cevap)) || SESLI_IZ.test(k.soz)) continue
     if (Array.isArray(k.nolar) && k.nolar.some((n) => n !== isNo)) continue
     aday.push({ sid: k.sid, ts: t, soz: k.soz.replace(/\s+/g, ' ').trim() })
   }
-  return aday
+  return { aday, olumsuz }
+}
+
+/** OPS proje klasörlerindeki (…-ops-pencere) tüm oturum dosyaları; `sonra`dan beri değişenler (yeni oturum açılmış olabilir). */
+function opsTranskriptleri(projeler, sonra) {
+  const out = []
+  for (const d of fs.readdirSync(projeler, { withFileTypes: true })) {
+    if (!d.isDirectory() || !/-ops-pencere$/i.test(d.name)) continue
+    for (const f of fs.readdirSync(path.join(projeler, d.name))) {
+      if (!f.endsWith('.jsonl')) continue
+      const yol = path.join(projeler, d.name, f)
+      try { if (fs.statSync(yol).mtimeMs >= sonra) out.push(yol) } catch { /* yarış */ }
+    }
+  }
+  return out
+}
+
+/** Bir transkripti tarar: onay mesajı bulundu mu, onaydan sonra geri alma var mı. Tarama sona kadar sürer. */
+function transkriptTara(dosya, isNo, a) {
+  let bulundu = false
+  let iptal = false
+  sonBaytlariOku(dosya, TRANSKRIPT_TARAMA_BAYT, (satir) => {
+    if (!satir.includes(isNo) || satir.length > 4_000_000) return false
+    let o
+    try { o = JSON.parse(satir) } catch { return false }
+    const t = Date.parse(o && o.timestamp)
+    if (!Number.isFinite(t)) return false
+    const ham = insanGirdisi(o)
+    if (ham === null) return false
+    if (t > a.ts + 1000 && geriAlmaMi(ham, isNo)) iptal = true
+    if (Math.abs(t - a.ts) <= ZAMAN_PAYI_MS && yaziliOnayMetni(ham, isNo) && sistemBloklariniAt(ham).replace(/\s+/g, ' ').includes(a.soz)) bulundu = true
+    return false
+  })
+  return { bulundu, iptal }
 }
 
 function transkriptBul(sid, projeler) {
@@ -212,33 +268,23 @@ function transkriptBul(sid, projeler) {
 export function yaziliOnayVar(isNo, s = {}) {
   const simdi = s.simdi ?? Date.now()
   if (typeof isNo !== 'string' || !/^\d{1,4}$/.test(isNo)) return { izin: false, sebep: 'betik iş numarası bildirmiyor (OPS-ONAY-NO)' }
-  const adaylar = defterAdaylari(isNo, simdi, s.defter ?? DEFTER_DOSYASI)
-  if (adaylar === null) return { izin: false, sebep: 'söz defteri okunamadı' }
-  if (adaylar.length === 0) return { izin: false, sebep: `OPS penceresinde ${isNo} için son 24 saatte yazılı onay kaydı yok` }
-  for (const a of adaylar.sort((x, y) => y.ts - x.ts)) {
-    const dosya = transkriptBul(a.sid, s.projeler ?? PROJELER_DIZINI)
+  const d = defterAdaylari(isNo, simdi, s.defter ?? DEFTER_DOSYASI)
+  if (d === null) return { izin: false, sebep: 'söz defteri okunamadı' }
+  if (d.aday.length === 0) return { izin: false, sebep: `OPS penceresinde ${isNo} için son 24 saatte yazılı onay kaydı yok` }
+  const projeler = s.projeler ?? PROJELER_DIZINI
+  for (const a of d.aday.sort((x, y) => y.ts - x.ts)) {
+    const dosya = transkriptBul(a.sid, projeler)
     if (!dosya) continue
-    let bulundu = false
-    let iptal = false
+    let r
+    try { r = transkriptTara(dosya, isNo, a) } catch { continue }
+    if (!r.bulundu) continue
+    let iptal = r.iptal || d.olumsuz.some((t) => t > a.ts + 1000)
+    // onaydan sonra başka oturumda (/clear, yeniden başlatma) yazılan geri almalar da sayılır; okunamayan dosya = geri alma varsayılır (sıkı yön)
     try {
-      // Tarama sona kadar sürer (true dönmez): en yeni karar kazanır. Onaydan SONRA bu numarayı olumsuz anan insan mesajı (sesli dahil) onayı geri alır.
-      sonBaytlariOku(dosya, TRANSKRIPT_TARAMA_BAYT, (satir) => {
-        if (!satir.includes(isNo) || satir.length > 4_000_000) return false
-        let o
-        try { o = JSON.parse(satir) } catch { return false }
-        const t = Date.parse(o && o.timestamp)
-        if (!Number.isFinite(t)) return false
-        const ham = insanGirdisi(o)
-        if (ham === null) return false
-        if (t > a.ts + 1000 && olumsuzAnma(ham, isNo)) iptal = true
-        if (Math.abs(t - a.ts) <= ZAMAN_PAYI_MS && yaziliOnayMetni(ham, isNo) && sistemBloklariniAt(ham).replace(/\s+/g, ' ').includes(a.soz)) bulundu = true
-        return false
-      })
-    } catch {
-      continue
-    }
-    if (bulundu && iptal) return { izin: false, sebep: `${isNo} onayı sonradan geri alındı (OPS penceresinde onaydan sonra bu numarayı olumsuz anan bir mesaj var)` }
-    if (bulundu) return { izin: true, sebep: `yazılı onay OPS transkriptinde doğrulandı (${isNo})` }
+      for (const diger of opsTranskriptleri(projeler, a.ts - ZAMAN_PAYI_MS)) if (diger !== dosya && transkriptTara(diger, isNo, a).iptal) iptal = true
+    } catch { iptal = true }
+    if (iptal) return { izin: false, sebep: `${isNo} onayı sonradan geri alındı (onaydan sonra bu numarayı anan, temiz onay olmayan bir mesaj ya da defter kaydı var)` }
+    return { izin: true, sebep: `yazılı onay OPS transkriptinde doğrulandı (${isNo})` }
   }
   return { izin: false, sebep: `${isNo} için defter kaydı var ama OPS transkriptinde Recep'in yazdığı bir mesajla doğrulanamadı (sesli, başka oturum ya da gözcü mesajı onay sayılmaz)` }
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * OPS-ONAY-NO: 803
+ * OPS-ONAY-MANIFEST-SHA256: 120afcf23fb7d87196e27080a62a00bcde80f9abc0cd48e26b23f7907f995c4c
  * KTL-191 / OPS-803 — 65 değerin YALNIZ BOŞ alana yazımı: iki hedef (UnoPIM, canlı katalog_model.teknik).
  * 24 max_delivery_m3h + 35 max_pressure_pa + 6 voltage_v. Kaynak: `ops803-manifest.json` (her satırda belge + sayfa).
  * Kurallar (saf, testli): `ops803-kurallar.mjs`. Alan DOLUYSA (aynı ya da farklı değer) satır YAZILMAZ, raporlanır.
@@ -46,12 +47,25 @@ const sayimla = (rapor) => rapor.reduce((a, r) => { a[r.durum] = (a[r.durum] ?? 
  * birlikte gerekir; yoksa hiçbir şey okunmadan ya da yazılmadan atılır. Kuru koşu onay istemez.
  * @param {{ apply?: boolean, rollback?: string }} a
  */
-function yazimOnayi(a) {
+function yazimOnayi(a, manifest, planSha) {
   if (!a.apply && !a.rollback) return
   const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env, undefined, { isNo: betikIsNo(fileURLToPath(import.meta.url)) })
-  // OPS-804: yazılı onay yolu ONAYLI paketle sınırlıdır; manifest/kiracı başka dosyaya ya da kiracıya çevrilemez (anahtar yolu eskisi gibi serbest).
-  if (d.izin && d.sebep.startsWith('yazılı onay') && (a.manifest || a.kiraci)) throw new Error('YAZIM ONAYI YOK (yazılı onay yolunda --manifest/--kiraci ile paket değiştirilemez)')
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
+  if (!d.sebep.startsWith('yazılı onay')) return // anahtar yolu eskisi gibi
+  // OPS-804: yazılı onay "<iş no> evet" sözüdür, içerik taşımaz; bu yüzden ONAYLI PAKETE bağlanır (güvenlik denetimi, PR 3281).
+  if (a.manifest || a.kiraci) throw new Error('YAZIM ONAYI YOK (yazılı onay yolunda --manifest/--kiraci ile paket değiştirilemez)')
+  const beklenen = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(readFileSync(fileURLToPath(import.meta.url), 'utf8'))?.[1]
+  if (!beklenen || beklenen !== planSha.manifest) throw new Error('YAZIM ONAYI YOK (manifest onaylı pakette değil: başlıktaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor; yeni içerik yeni onay ister)')
+  if (a.rollback) {
+    const y = JSON.parse(readFileSync(a.rollback, 'utf8'))
+    if (y.manifestSha256 !== planSha.manifest) throw new Error('YAZIM ONAYI YOK (yedek bu manifestin yazımından değil)')
+    const girdi = Array.isArray(y.urunler) ? y.urunler.map((u) => [u.sku, u]) : Object.entries(y.urunler ?? {})
+    for (const [sku, u] of girdi) {
+      for (const alan of Object.keys(u.yazilan ?? {})) {
+        if (!manifest.satirlar.some((r) => r.sku === sku && r.alan === alan)) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} manifestte yok)`)
+      }
+    }
+  }
 }
 
 export function argumanlar(argv) {
@@ -75,7 +89,7 @@ export function argumanlar(argv) {
  * @param {{ manifest: string }} planSha
  */
 export async function canli(a, manifest, planSha) {
-  yazimOnayi(a)
+  yazimOnayi(a, manifest, planSha)
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
@@ -193,7 +207,7 @@ export async function canli(a, manifest, planSha) {
  * @param {{ manifest: string }} planSha
  */
 export async function unopim(a, manifest, planSha) {
-  yazimOnayi(a)
+  yazimOnayi(a, manifest, planSha)
   const kok = process.env.UNOPIM_KOK || 'http://localhost:8000'
   if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(kok)) throw new Error(`DUR: UNOPIM_KOK yalnız yerel adres olabilir (${kok}).`)
   const require = createRequire(import.meta.url)

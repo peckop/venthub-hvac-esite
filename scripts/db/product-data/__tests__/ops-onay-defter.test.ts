@@ -172,6 +172,40 @@ describe('OPS-804 · SABOTAJ: kapı durmalı', () => {
   })
 })
 
+describe('OPS-804 · denetçi bulguları (PR 3281): geri alma yapıya bağlı, soru, ASCII katlama, başka oturum, defter', () => {
+  const sonra = '2026-12-22T10:30:00.000Z'
+  it.each(["803'ü yazma", '803 dur', '803 vazgeç', '803 geri al', '803 sakın', '803 not yet', '803 DEGIL', '803 IPTAL', '8-0-3 hayır ama 803 konuşalım', 'şu paketi konuşalım, 803 hakkında bir sorum var'])(
+    'onaydan sonra %j onayı düşürür (listeye bağlı değil: numarayı anan, temiz onay olmayan her insan mesajı)',
+    (m) => {
+      kur([satirDefter({})], [insan('803 evet'), insan(m, sonra)])
+      expect(sor().izin, m).toBe(false)
+    },
+  )
+  it('4000 karakteri aşan mesajda geçen 803 + olumsuzluk da geri alır (uzunluk sınırı yok)', () => {
+    kur([satirDefter({})], [insan('803 evet'), insan('x '.repeat(3000) + '803 hayır', sonra)])
+    expect(sor().izin).toBe(false)
+  })
+  it('numarayı anmayan sonraki mesaj onayı düşürmez', () => {
+    kur([satirDefter({})], [insan('803 evet'), insan('devam et, teşekkürler', sonra)])
+    expect(sor().izin).toBe(true)
+  })
+  it('SORU ve çekince: "803 evet mi?", "803 evet ama yazma", "803 evet bekliyorum" onay değil', () => {
+    for (const m of ['803 evet mi?', '803 evet ama yazma', '803 evet bekliyorum', '803 evet fakat']) expect(yaziliOnayMetni(m, '803'), m).toBe(false)
+  })
+  it('YENİ OTURUM: onay oturumunda değil, /clear sonrası açılan başka OPS oturumunda yazılan geri alma da sayılır', () => {
+    kur([satirDefter({})], [insan('803 evet')])
+    const dizin = path.join(projeler, 'C--proje--claude-worktrees-ops-pencere')
+    fs.writeFileSync(path.join(dizin, `${DIGER_SID}.jsonl`), JSON.stringify(insan('803 hayır', sonra)) + '\n')
+    expect(sor().izin).toBe(false)
+  })
+  it('DEFTER geri alması: onaydan sonra aynı numarayı olumsuz cevapla anan defter satırı (rol/oturum fark etmez) onayı düşürür', () => {
+    kur([satirDefter({}), satirDefter({ ts: sonra, rol: 'ARAC', sid: DIGER_SID, cevap: 'hayır', soz: '803 hayır' })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+    kur([satirDefter({}), satirDefter({ ts: sonra, no: '804', cevap: 'hayır', soz: '804 hayır' })], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+  })
+})
+
 describe('OPS-804 · saf metin kuralları ve betik bildirimi', () => {
   it.each([
     ['803 evet', true],

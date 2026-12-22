@@ -11,8 +11,8 @@ import { join } from 'node:path'
 import { canli, unopim } from '../ops803-yaz.mjs'
 
 /** OPS onay anahtarı testte taklit edilir: gerçek anahtar dosyasına dokunulmaz; kapı davranışı aşağıda ayrıca sınanır. */
-const onay = vi.hoisted(() => ({ izin: true }))
-vi.mock('../_ops-onay.mjs', () => ({ betikIsNo: () => '803', onayDurumu: () => ({ izin: onay.izin, sebep: onay.izin ? 'test' : 'test: onay yok' }) }))
+const onay = vi.hoisted(() => ({ izin: true, yazili: false }))
+vi.mock('../_ops-onay.mjs', () => ({ betikIsNo: () => '803', onayDurumu: () => ({ izin: onay.izin, sebep: onay.izin ? (onay.yazili ? 'yazılı onay (test)' : 'test') : 'test: onay yok' }) }))
 
 type Json = Record<string, unknown>
 type Urun = { sku: string; parent: null; family: string; additional: null; status: boolean; updated_at: string; values: { common: Json; categories: string[] } }
@@ -94,6 +94,7 @@ beforeEach(() => {
   putHatasi = null
   rpcYazimiYut = false
   onay.izin = true
+  onay.yazili = false
   unopimUrunler = new Map([
     ['VRT-17160', urun('VRT-17160', { max_delivery_m3h: donorDebi, max_pressure_pa: donorBasinc })],
     ['AVE-NS10014225', urun('AVE-NS10014225', { voltage_v: donorGerilim })],
@@ -115,6 +116,44 @@ beforeEach(() => {
   process.env.UNOPIM_SIR = sir
   process.env.SUPABASE_URL = kok
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-anahtari'
+})
+
+describe('yazılı onay ONAYLI PAKETE bağlıdır (PR 3281): manifest özeti başlıkla eşleşmeli, yedek bu manifestten olmalı', () => {
+  const BASLIK_SHA = /OPS-ONAY-MANIFEST-SHA256:\s*([0-9a-f]{64})/.exec(readFileSync(join(__dirname, '..', 'ops803-yaz.mjs'), 'utf8'))?.[1] ?? ''
+  const gercekManifestSha = async () => {
+    const { createHash } = await import('node:crypto')
+    return createHash('sha256').update(readFileSync(join(__dirname, '..', 'ops803-manifest.json'), 'utf8').replace(/\r\n/g, '\n')).digest('hex')
+  }
+  it('başlıktaki özet gerçek manifestin özetidir (manifest değişirse bu test kırmızı: yeni onay + başlık güncellemesi gerekir)', async () => {
+    expect(BASLIK_SHA).toBe(await gercekManifestSha())
+  })
+  it('yazılı onayla: manifest özeti başlıkla eşleşmezse apply da rollback de atılır, hiçbir şey yazılmaz', async () => {
+    onay.yazili = true
+    const cikti = geciciDizin()
+    await expect(canli({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('onaylı pakette değil')
+    await expect(unopim({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('onaylı pakette değil')
+    expect(putSayisi).toBe(0)
+    expect(rpcYazimSayisi).toBe(0)
+  })
+  it('yazılı onayla: --manifest/--kiraci ile paket değiştirilemez', async () => {
+    onay.yazili = true
+    await expect(canli({ cikti: geciciDizin(), apply: true, manifest: 'x.json' } as Parameters<typeof canli>[0], MAN, { manifest: BASLIK_SHA })).rejects.toThrow('paket değiştirilemez')
+    await expect(canli({ cikti: geciciDizin(), apply: true, kiraci: 'baska' }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('paket değiştirilemez')
+  })
+  it('yazılı onayla rollback: yedek başka manifestten ya da manifestte olmayan alan içerirse atılır', async () => {
+    onay.yazili = true
+    const cikti = geciciDizin()
+    const yedek = join(cikti, 'yedek.json')
+    writeFileSync(yedek, JSON.stringify({ hedef: 'canli', manifestSha256: 'baska', urunler: [] }))
+    await expect(canli({ cikti, rollback: yedek }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('manifestin yazımından değil')
+    writeFileSync(yedek, JSON.stringify({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: 'X-1', yazilan: { max_delivery_m3h: 1 }, onceki: {} }] }))
+    await expect(canli({ cikti, rollback: yedek }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('manifestte yok')
+    expect(rpcYazimSayisi).toBe(0)
+  })
+  it('anahtar yolu (eskisi) pakete bağlanmaz: aynı koşullar yazılı olmayan onayla geçer', async () => {
+    onay.yazili = false
+    expect(await canli({ cikti: geciciDizin(), apply: true }, MAN, { manifest: 'abc' })).toBe(0)
+  })
 })
 
 describe('yazım onayı işlevin içinde aranır (dışa aktarılan işlevler onaysız yazamaz)', () => {
