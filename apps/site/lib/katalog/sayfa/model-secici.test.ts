@@ -35,7 +35,7 @@ describe('seciciKur (MD-16, MD-25)', () => {
     expect(ac?.hedef({ cap: '200', motor: 'EC' }, 'motor')).toBe('EC-150')
   })
 
-  it('motor bilgisi yoksa ya da tek motor varsa eski tek eksen: seçenek başına bir model, aynı çap "Ø100 mm · KOD"', () => {
+  it('motor bilgisi hiç yoksa eski tek eksen: seçenek başına bir model, aynı çap "Ø100 mm · KOD"', () => {
     const motorsuz = [k('A', 100), k('B', 100), k('C', 125)]
     const s = seciciKur(motorsuz, 'B', ETIKET)
     expect(s?.eksenler).toHaveLength(1)
@@ -43,8 +43,16 @@ describe('seciciKur (MD-16, MD-25)', () => {
     expect(s?.etiket).toBe('Ø100 · B')
     expect(s?.secim).toEqual({ cap: 'B' })
     expect(s?.hedef({ cap: 'C' }, 'cap')).toBe('C')
+  })
+
+  it('tek motorlu seri de prototipteki gibi iki eksen çizer: çap + motor (tek seçenek seçili, "AC")', () => {
     const tekMotor = [k('A', 100, 'AC'), k('B', 125, 'AC')]
-    expect(seciciKur(tekMotor, 'A', ETIKET)?.eksenler).toHaveLength(1)
+    const s = seciciKur(tekMotor, 'A', ETIKET)
+    expect(s?.eksenler.map((e) => e.id)).toEqual(['cap', 'motor'])
+    expect(s?.eksenler[1]?.secenekler).toEqual([{ deger: 'AC', ad: 'AC' }])
+    expect(s?.secim).toEqual({ cap: '100', motor: 'AC' })
+    expect(s?.etiket).toBe('Ø100 · AC')
+    expect(s?.hedef({ cap: '125', motor: 'AC' }, 'cap')).toBe('B')
   })
 
   it('çaplı model ikiden azsa seçici yok', () => {
