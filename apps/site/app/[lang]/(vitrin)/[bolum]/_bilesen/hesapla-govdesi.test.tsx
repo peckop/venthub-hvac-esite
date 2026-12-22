@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sozluk } from '@/i18n'
 import { HESAP_VERISI } from '@/lib/hesaplayici/veri'
+import { KabukListeBaglam, type KabukListesi } from '@/components/kabuk/liste-saglayici'
 import { HesaplaGovdesi, type HesaplaGovdesiProps } from './hesapla-govdesi'
 import { HESAPLA_ANAHTARLARI, metinKur, sorguluAdres } from './hesapla-ortak'
 
@@ -164,5 +165,41 @@ describe('Hesapla gövdesi: durumlar ve etkileşim', () => {
     fireEvent.change(within(kart('jf')).getByLabelText(/^Uygulama/), { target: { value: 'tunel' } })
     expect(kart('jf').textContent).not.toContain('Ana fan debisi')
     expect(kart('jf').textContent).toContain('Sıkışık trafikte tüneldeki araç')
+  })
+})
+
+describe('Hesapla "Sırada ne var?" bandı: Teklif listesine git (HS-101, HS-146)', () => {
+  const bos = () => {}
+  const liste = (urunler: KabukListesi['urunler']): KabukListesi => ({ urunler, ekle: bos, onAdet: bos, onSil: bos, onGeriKoy: bos, onTemizle: bos, onAc: bos, iller: [] })
+  const sonraki: HesaplaGovdesiProps['sonraki'] = {
+    baslik: 'Sırada ne var?',
+    durum: '',
+    basaDon: 'Başa dön',
+    satirBaslik: '',
+    satirlar: [],
+    liste: { ad: 'Teklif listesine git ({n} ürün)', alt: 'Listenizi gönderin.', bosGizle: true },
+    eylemler: [{ ad: 'Ürünler', alt: 'Tüm ürünler', href: '/tr/urunler' }],
+  }
+  const goster = (urunler: KabukListesi['urunler'] | null) => render(
+    <KabukListeBaglam.Provider value={urunler === null ? null : liste(urunler)}>
+      <HesaplaGovdesi {...taban} sonraki={sonraki} />
+    </KabukListeBaglam.Provider>,
+  )
+
+  it('liste boşken (ya da sağlayıcı yokken) kart hiç çizilmez; "0 ürün" yazılmaz', () => {
+    const bosDurumlar: Array<KabukListesi['urunler'] | null> = [null, []]
+    for (const u of bosDurumlar) {
+      goster(u)
+      expect(screen.queryByRole('button', { name: /Teklif listesine git/ })).toBeNull()
+      expect(document.body.textContent).not.toMatch(/0 ürün/)
+      cleanup()
+    }
+  })
+  it('liste doluyken kart ilk sırada ve sayı başlıktaki Teklif düğmesiyle aynı toplamdır (adet toplamı, satır sayısı değil)', () => {
+    goster([{ sku: 'A', ad: 'A', adet: 2 }])
+    expect(screen.getByRole('button', { name: /Teklif listesine git/ }).textContent).toContain('Teklif listesine git (2 ürün)')
+    cleanup()
+    goster([{ sku: 'A', ad: 'A', adet: 1 }, { sku: 'B', ad: 'B', adet: 2 }])
+    expect(screen.getByRole('button', { name: /Teklif listesine git/ }).textContent).toContain('(3 ürün)')
   })
 })

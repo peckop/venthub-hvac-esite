@@ -95,7 +95,7 @@ export function iletisimGovdesi(dil: Dil, kiraci: KiraciIletisimi = kiraciIletis
             ))}
           </div>
         </section>
-        <section id="il-konu" aria-label={s['ds.il-konu']} className="flex flex-col gap-bosluk-16">
+        <section id="il-konu" aria-label={s['ds.il-konu']} className="flex flex-col gap-bosluk-16" style={{ scrollMarginTop: 'var(--capa-pay)' }}>
           <SectionHeading baslik={s['ds.il-konu']} alt={s['ds.il-konu-alt']} />
           <IletisimKonulari baslik={s['ds.il-konu']} konular={konular} />
         </section>

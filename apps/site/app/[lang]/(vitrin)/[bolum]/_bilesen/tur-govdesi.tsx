@@ -14,6 +14,7 @@ import { turMetniDilden, turSayfaMetni } from '@/lib/katalog/sayfa/tur-sayfasi-m
 import { turSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi-yukle'
 import { TUR_YUKLEYICILERI } from '@/lib/katalog/sayfa/tur-sayfasi-yukleyiciler'
 import { LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
+import { sozluk } from '@/i18n'
 import { rotaAdresi } from '@/lib/rota'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { SayfaKabi } from './liste-bolumleri'
@@ -209,6 +210,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           durum={doldur(m.siradaDurum, { ad: veri.ad })}
           basaDon={m.siradaBasaDon}
           satirBaslik={doldur(m.siradaOteki, { grup: grup.ad })}
+          liste={{ ad: sozluk(dil)['ss.listeye-git'] ?? '', alt: sozluk(dil)['ss.alt-teklif'] ?? '' }}
           satirlar={oteki.flatMap((t) => (t.href === undefined ? [] : [{ ad: t.ad, alt: nModel(t.modelSayisi), href: t.href }]))}
           eylemler={grup.href === undefined ? [] : [{ ad: doldur(m.siradaGrup, { grup: grup.ad }).replace(/\s*[→↑]\s*$/, ''), alt: m.siradaGrupAlt, href: grup.href }]}
         />

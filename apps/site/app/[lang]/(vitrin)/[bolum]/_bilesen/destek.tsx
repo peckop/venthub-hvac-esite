@@ -33,16 +33,19 @@ export function destekGovdesi(dil: Dil) {
   return (
     <main id="icerik" data-tur="destek" className={SAYFA_KABI_SINIFI}>
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
-        <MetinUst
-          baslik={s['ds.destek-baslik']}
-          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.destek'] }]}
-          metin={{
-            'tx.e_konumN': s['tx.e_konumN'],
-            'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
-            'ds.bolumler': s['ds.bolumler'],
-            'ds.diger-n': s['ds.diger-n'],
-          }}
-        />
+        {/* #sss: prototipte hedef Destek sayfasının kendisidir; SSS içeriği yazılana kadar "Sık sorulan sorular" bağlantısı başlık bölümüne iner. */}
+        <div id="sss" style={{ scrollMarginTop: 'var(--capa-pay)' }}>
+          <MetinUst
+            baslik={s['ds.destek-baslik']}
+            konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.destek'] }]}
+            metin={{
+              'tx.e_konumN': s['tx.e_konumN'],
+              'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
+              'ds.bolumler': s['ds.bolumler'],
+              'ds.diger-n': s['ds.diger-n'],
+            }}
+          />
+        </div>
         <div className="flex flex-wrap items-start" style={{ gap: 'var(--bosluk-26)' }}>
           <div style={{ flex: '1 1 440px', minWidth: 0, maxWidth: 640 }}>
             <DestekFormu

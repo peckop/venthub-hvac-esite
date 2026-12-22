@@ -174,6 +174,15 @@ describe('süzgeç sütunu (BL-8..BL-18, BL-39, BL-40)', () => {
     expect(marka.getAllByRole('checkbox').map((s) => s.textContent)).toEqual(['Danfoss1', 'Nicotra Gebhardt3', 'SEAT3', 'Vortice35'])
   })
 
+  it('marka logosu verilen markada satırın solunda çizilir, verilmeyende çizilmez (BL-12)', () => {
+    render(belgelerGovdesi('tr', { ayar: KOKSUZ, markaLogolari: { Vortice: 'https://medya.example/vortice.png' } }))
+    const marka = within(screen.getByRole('group', { name: 'Markalar' }))
+    const logoVar = (ad: RegExp) => marka.getByRole('checkbox', { name: ad }).querySelector('img[src="https://medya.example/vortice.png"]')
+    expect(logoVar(/Vortice/)).not.toBeNull()
+    expect(logoVar(/SEAT/)).toBeNull()
+    expect(marka.getByRole('checkbox', { name: /SEAT/ }).querySelector('img')).toBeNull()
+  })
+
   it('marka seçince sayı, çip ve marka sayıları güncellenir; çipe basmak süzgeci kaldırır (BL-16, BL-17)', () => {
     render(belgelerGovdesi('tr', { ayar: KOKSUZ }))
     fireEvent.click(yan().getByRole('checkbox', { name: /^SEAT/ }))
