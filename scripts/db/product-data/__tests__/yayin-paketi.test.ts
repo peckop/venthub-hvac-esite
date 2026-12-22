@@ -141,7 +141,28 @@ describe('Sanikit içeriği', () => {
     expect(JSON.stringify(m)).not.toContain('"teknik"')
     expect(m.aile.yeni.olcu_cizimi.olcu['VRT-25095']).toEqual({ A: 318, B: 299, C: 399, D: 215, E: 125, F: 160, G: 85 })
     expect(m.aile.yeni.olcu_cizimi.olcu['VRT-25096']).toEqual({ A: 578, B: 722, C: 366, D: 148, E: 125 })
-    expect(m.yuklenecekGorseller).toEqual([])
+  })
+  it('KTL-208: iki model de kendi çizimine bağlı (250 → s.103, 400 → s.105); her harfin konumu ya da "çizimde yok" kaydı var; yükleme listesi yalnız 250 çizimi', () => {
+    const c = m.aile.yeni.olcu_cizimi.cizim as Array<{ kaynakSayfa: number; modeller: string[]; gorsel: string; konum: Record<string, unknown> }>
+    expect(c.map((x) => [x.kaynakSayfa, x.modeller])).toEqual([[103, ['VRT-25095']], [105, ['VRT-25096']]])
+    expect(Object.keys(c[0].konum).sort()).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G'])
+    expect(Object.values(c[0].konum).every((k) => Array.isArray(k))).toBe(true)
+    // 400: ØE çizimde var (s.105 sayfa kelime kutusu), F ve G yok
+    expect(Array.isArray(c[1].konum.E)).toBe(true)
+    expect(c[1].konum.F).toBe('çizimde yok')
+    expect(m.yuklenecekGorseller.map((y: { hedef: string }) => y.hedef)).toEqual([c[0].gorsel])
+    expect(m.eksikGorseller).toEqual([])
+  })
+  it('KTL-208 kuralları: geçersiz konum, paket dışı model ve geçersiz yükleme kaynağı yakalanır; katalog sayfası kırpması geçerli kaynaktır', () => {
+    const k = klon(m)
+    k.aile.yeni.olcu_cizimi.cizim[0].konum.A = [1.4, 0.2]
+    k.aile.yeni.olcu_cizimi.cizim[0].modeller = ['VRT-99999']
+    k.yuklenecekGorseller[0].kaynaklar[0] = { belge: 'x' }
+    const h = manifestIhlalleri(k, 'sanikit').join(' | ')
+    expect(h).toContain('konum[A] geçersiz')
+    expect(h).toContain('paketin dışında')
+    expect(h).toContain('katalog sayfası kırpması değil')
+    expect(manifestIhlalleri(m, 'sanikit')).toEqual([])
   })
 })
 

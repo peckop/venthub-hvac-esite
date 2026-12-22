@@ -73,8 +73,16 @@ export function manifestIhlalleri(m, adi) {
   const oc = yeniAile.olcu_cizimi
   if (oc) {
     if (!oc.olcu || typeof oc.olcu !== 'object') h.push('olcu_cizimi.olcu yok')
-    for (const c of oc.cizim ?? []) if (c.gorsel && !String(c.gorsel).startsWith(`${MEDYA}/`)) h.push(`olcu_cizimi.cizim görseli medya adresinde değil: ${c.gorsel}`)
-    for (const s of skular) {
+    for (const c of oc.cizim ?? []) {
+      if (c.gorsel && !String(c.gorsel).startsWith(`${MEDYA}/`)) h.push(`olcu_cizimi.cizim görseli medya adresinde değil: ${c.gorsel}`)
+      for (const s of c.modeller ?? []) if (!skular.includes(s)) h.push(`olcu_cizimi.cizim modeli paketin dışında: ${s}`)
+      // her harf için konum ya da açık "çizimde yok"; konum çizim görselinin 0-1 aralığında oranıdır
+      for (const harf of oc.harf ?? []) {
+        const k = c.konum?.[harf]
+        const gecerli = k === 'çizimde yok' || (Array.isArray(k) && k.length === 2 && k.every((q) => typeof q === 'number' && q >= 0 && q <= 1))
+        if (!gecerli) h.push(`olcu_cizimi.cizim (s.${c.kaynakSayfa}) konum[${harf}] geçersiz: ${JSON.stringify(k)}`)
+      }
+    }    for (const s of skular) {
       const satir = oc.olcu?.[s]
       if (!satir) { h.push(`olcu_cizimi.olcu[${s}] yok`); continue }
       for (const harf of Object.keys(satir)) {
@@ -85,7 +93,11 @@ export function manifestIhlalleri(m, adi) {
   }
   for (const y of m.yuklenecekGorseller ?? []) {
     if (!String(y.hedef).startsWith(`${MEDYA}/`)) h.push(`yüklenecek görselin hedefi medya adresinde değil: ${y.hedef}`)
-    for (const k of y.kaynaklar ?? []) if (!String(k.adres).startsWith('https://www.vortice.com/')) h.push(`yükleme kaynağı üretici sitesinde değil: ${k.adres}`)
+    for (const k of y.kaynaklar ?? []) {
+      // iki geçerli kaynak: üretici sitesindeki dosya (adres) ya da resmî katalog PDF'inin bir sayfası (belge + sayfa + kırpma; kaynak dizininde olan baskı)
+      const pdf = !k.adres && typeof k.belge === 'string' && Number.isInteger(k.sayfa) && k.sayfa > 0 && Array.isArray(k.kirpma?.x) && Array.isArray(k.kirpma?.y)
+      if (!pdf && !String(k.adres).startsWith('https://www.vortice.com/')) h.push(`yükleme kaynağı üretici sitesinde ya da katalog sayfası kırpması değil: ${k.adres ?? k.belge}`)
+    }
   }
   return h
 }
