@@ -67,7 +67,7 @@ function bayrakVar(m) {
   const s = sokum(m)
   return s !== m && (BAYRAK.test(s) || GEVSEK.test(s))
 }
-const CALISTIRICI = /^(node|nodejs|pnpm|npx|npm|yarn|tsx|ts-node|bun|deno|bash|sh|zsh|env|xargs|eval|exec|time|nohup|start|cmd|powershell|pwsh|python|python3|py)(\.exe|\.cmd)?$/i
+const CALISTIRICI = /^(node|nodejs|pnpm|npx|npm|yarn|tsx|ts-node|bun|deno|bash|sh|zsh|env|xargs|eval|exec|time|nohup|start|cmd|powershell|pwsh|python[0-9.]*|py[0-9.]*)(\.exe|\.cmd)?$/i
 const BETIK_UZANTI = /\.(mjs|cjs|js|ts|mts|cts|py)$/i
 const KLASOR = /scripts[\\/]+(db[\\/]+product-data|icerik-hatti)([\\/]|$)/i
 const ICERIK_KLASOR = /scripts[\\/]+icerik-hatti([\\/]|$)/i
@@ -84,8 +84,15 @@ const YEREL_YAZIM = new Set(['kaynak-eslemesi.mjs', 'toplu-sunum.py', 'paket-soz
 /** Betik argümanı, çözülünce icerik-hatti klasöründe ve adı YEREL_YAZIM'da mı (canlıya yazmayan, bayrağı yerel yazım olan betik). */
 function yerelBetikMi(k, mevcut) {
   const tam = path.resolve(mevcut, gitBashYolu(k))
-  return ICERIK_KLASOR.test(gercekYol(tam).replace(/\\/g, '/') + '/') && YEREL_YAZIM.has(path.basename(tam).toLowerCase())
+  // Yalnız DEPO KÖKÜNÜN scripts/icerik-hatti klasörü: başka bir yerde aynı adlı betik (C:/tmp/x/scripts/icerik-hatti/kaynak-eslemesi.mjs) muaf DEĞİL
+  const icerik = (gercekYol(path.join(kokDizin(), 'scripts', 'icerik-hatti')).replace(/\\/g, '/') + '/').toLowerCase()
+  return (gercekYol(tam).replace(/\\/g, '/') + '/').toLowerCase().startsWith(icerik) && YEREL_YAZIM.has(path.basename(tam).toLowerCase())
 }
+
+/** Satır içi kod çalıştırma ya da modül yükleme (`-e`, `-c`, `import(`, `require(`, `exec(`): betik argümanı tek başına güvenilir değil. */
+const SATIR_ICI = /(^|\s)(-e|-c|-p|-r|--eval|--print|--import|--require|--loader)(\s|=|$)|\bimport\s*\(|\brequire\s*\(|\bexec\s*\(|\bexecfile\s*\(|\bruntpy\b|\brunpy\b/i
+/** Komutun HAM metnindeki bütün betik adları (tırnak/parantez içindekiler dahil). */
+const HAM_BETIK = /[\w.\-/\\:]+\.(?:mjs|cjs|js|mts|cts|ts|py)\b/gi
 
 function kokDizin() {
   return path.resolve(__dirname, '..', '..')
