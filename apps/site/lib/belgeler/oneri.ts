@@ -20,7 +20,7 @@ export interface BelgeOnerisi {
 }
 
 export function belgeOnerileri(q: string, dil: Dil, ayar: BelgeAyari = belgeAyari(), ham: unknown = belgeDizini()): BelgeOnerisi[] {
-  const sozler = normalle(q).split(' ').filter((s) => s !== '')
+  const sozler = normalle(q).split(' ').filter((s) => s.length > 2) // prototip: 2 harften kısa sözcük sayılmaz
   if (sozler.length === 0) return []
   const sayfa = rotaAdresi('sabit', 'belgeler', dil)
   if (sayfa === null) return []

@@ -94,7 +94,8 @@ export const BULUCU_ISLERI: readonly BulucuIsi[] = [
     id: 'ofis-havalandirma',
     tr: 'Ofis ve mağaza havalandırması',
     en: 'Office and shop ventilation',
-    hedef: [['duct-fans', 'alan:ofis-ticari']],
+    // GR-41: canlı alan kaydının kodu "ticari-alan-ofis"dir ("ofis-ticari" yalnız bina/mahal kodudur; yeni.venthub.com.tr ana sayfa verisinde ölçüldü, 22 Aralık).
+    hedef: [['duct-fans', 'alan:ticari-alan-ofis']],
   },
   { id: 'santral-ici', tr: 'Klima santrali ya da plenum içi', en: 'Inside an air handling unit or plenum', hedef: [['plug-fans', null]] },
   { id: 'duvardan-egzoz', tr: 'Duvar açıklığından genel egzoz', en: 'General exhaust through a wall opening', hedef: [['axial-industrial-fans', 'atex0']] },
