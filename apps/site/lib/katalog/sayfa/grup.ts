@@ -5,6 +5,7 @@ import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, Katalo
 import type { Json } from '@db/database.types'
 import type { GrupBulucuVerisi } from './grup-bulucu-veri'
 import { markasizAd } from './grup-istemci'
+import { ilgiliTurler, type GrupIlgiliTur } from './grup-ilgili'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
 import { kartDegerleri, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriNoktalari } from './model-sayfasi'
@@ -32,6 +33,8 @@ export interface GrupYukleyicileri {
   sss(kategoriId: string): Promise<readonly KatalogKategoriSss[]>
   /** Ürün bulucu ve "Hangi tür nerede" düzenleme verisi (URN-258); veri yoksa `null` (bölümler çizilmez). Bugün taslak sabitleri. */
   bulucuVerisi(): Promise<GrupBulucuVerisi | null>
+  /** Grup kodunun "ilgili ürün türleri" bağlantıları (başka grubun altındaki tür kodları, GR-52/53); bağlantısı yoksa boş. */
+  baglantilar(grupKodu: string): Promise<readonly string[]>
 }
 
 export interface GrupSerisi {
@@ -109,6 +112,8 @@ export interface GrupIcerigi {
   turSayisi: number
   modelSayisi: number
   turler: GrupTuru[]
+  /** "İlgili ürün türleri" (GR-52/53): başka grupların altında duran bağlantılı türler; bağlantı yoksa boş (bölüm çizilmez). */
+  ilgili: GrupIlgiliTur[]
   modeller: GrupModeli[]
   /** Liste sütunları (`kol.<kod>` sözlük anahtarı). */
   sutunlar: readonly SutunKodu[]
@@ -313,7 +318,8 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
     return soru === null || cevap === null ? [] : [{ soru, cevap }]
   })
   const kapakFoto = turler[0]?.foto ?? kok.foto
-  const icerik: GrupIcerigi = { id: dugum.id, kod: dugum.kod, ad, tanim, turSayisi: turler.length, modelSayisi: modeller.length, turler, modeller, sutunlar, turAdlari, sss }
+  const ilgili = ilgiliTurler(await y.baglantilar(dugum.kod), agac, dugum.id, dil, sayimlar, seriler, markalar)
+  const icerik: GrupIcerigi = { id: dugum.id, kod: dugum.kod, ad, tanim, turSayisi: turler.length, modelSayisi: modeller.length, turler, ilgili, modeller, sutunlar, turAdlari, sss }
   if (kapakFoto !== undefined) icerik.kapakFoto = kapakFoto
   return icerik
 }

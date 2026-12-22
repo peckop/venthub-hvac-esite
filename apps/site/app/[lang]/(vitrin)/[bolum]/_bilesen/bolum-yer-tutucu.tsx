@@ -13,7 +13,7 @@ export interface BolumYerTutucuProps {
   baslik: string
   /** Başlığın üstündeki küçük etiket (prototipte "Ses"). */
   etiket?: string
-  alt?: string
+  alt?: ReactNode
   /** Verisi olmayan bölümde gösterilen kısa metin (sözlükten: `ds.veri-yok`). */
   veriYok: string
   /** Veri varsa gövde; `null`/verilmezse yer tutucu çizilir. */

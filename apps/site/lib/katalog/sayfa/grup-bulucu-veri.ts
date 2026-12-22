@@ -181,7 +181,7 @@ export const CIP_SIRASI = ['faz', 'motor', 'cap', 'ses', 'kontrol', 'atex', 'kim
 export type CipKimligi = (typeof CIP_SIRASI)[number]
 
 /** Tek model verisi okunabiliyorsa alan "var" sayılır; hiçbir modelde okunmuyorsa çip yer tutucu çizilir (bkz. yukarı). */
-export const ALAN_ISE_YER_TUTUCU: readonly CipKimligi[] = ['faz', 'ses', 'sicak', 'kontrol']
+export const ALAN_ISE_YER_TUTUCU: readonly CipKimligi[] = ['faz', 'ses', 'sicak']
 
 /** "Bir ihtiyacım var" sırası (prototip `kosul.sorular.amac`). */
 export const AMAC_SIRASI: readonly Amac[] = ['egzoz', 'taze', 'nem', 'duman', 'isi', 'perde', 'dolasim']

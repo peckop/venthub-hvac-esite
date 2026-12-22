@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { KatalogAile, KatalogKategoriSss, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { aralikYazisi, farkTablosu, modelFotosu, suzgecGruplari, turModeli, turOzeti, turSerileri, turSirala, turSss, type TurModeli } from './tur-sayfasi'
+import { aralikYazisi, farkTablosu, modelFotosu, suzgecGruplari, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurUstAilesi } from './tur-sayfasi'
 import { BELIRTILMEMIS, SUZGEC, tekSeri, turSuz } from './tur-sayfasi-suz'
 
 /**
@@ -139,6 +139,9 @@ describe('suzgecGruplari (prototip turSuzgec)', () => {
   })
 })
 
+/** Üst aile bilgisi olmadan her seri kendi grubudur. */
+const tekTek = (seriler: ReturnType<typeof turSerileri>) => turSeriGruplari(seriler, new Map(), new Map(), 'tr')
+
 describe('aralikYazisi ve fark tablosu (TR-60…TR-68)', () => {
   it('tek değer, aralık ve boş', () => {
     expect(aralikYazisi([42], 'tr')).toBe('42')
@@ -162,14 +165,84 @@ describe('aralikYazisi ve fark tablosu (TR-60…TR-68)', () => {
     expect(seriler.map((s) => [s.ad, s.modelSayisi])).toEqual([['Vortice Punto', 2], ['Vortice Ariett', 1]])
   })
   it('değeri olmayan hücre "–", model sayısı seri kartıyla aynı', () => {
-    const f = farkTablosu(seriler, modeller.map((m, i) => ({ ...m, seriSlug: i < 2 ? seriler[0]?.slug ?? '' : seriler[1]?.slug ?? '' })), 'tr')
+    const f = farkTablosu(tekTek(seriler), modeller.map((m, i) => ({ ...m, seriSlug: i < 2 ? seriler[0]?.slug ?? '' : seriler[1]?.slug ?? '' })), 'tr')
     expect(f?.satirlar.find((s) => s.tur === 'model')?.degerler).toEqual(['2', '1'])
     expect(f?.satirlar.find((s) => s.tur === 'debi')?.degerler).toEqual(['65–335', '–'])
     expect(f?.satirlar.find((s) => s.tur === 'basinc')?.degerler).toEqual(['21–69', '–'])
     expect(f?.satirlar.find((s) => s.tur === 'cap')?.degerler).toEqual(['90–150', '–'])
   })
   it('tek seri varsa tablo yok', () => {
-    expect(farkTablosu(seriler.slice(0, 1), [], 'tr')).toBeNull()
+    expect(farkTablosu(tekTek(seriler.slice(0, 1)), [], 'tr')).toBeNull()
+  })
+})
+
+describe('turSeriGruplari ve fark tablosu "Ürünler" satırı (TR-52/53, TR-63)', () => {
+  // Şartname ölçümü (banyo fanları): Punto 111 model, 8 ürün; Vort Quadro 11 + Vort Quadro I 9 = 20 model, 2 ürün; Vort Quadro Evo 23 tek seri.
+  const A = (id: string, slug: string, ad: string, ust: string | null) => aile({ id, slug_tr: slug, ad_tr: ad, ust_aile_id: ust })
+  const aileler = [
+    A('p1', 'vortice-punto', 'Vortice Punto', 'u-punto'),
+    A('p2', 'vortice-punto-filo', 'Vortice Punto Filo', 'u-punto'),
+    A('e1', 'vortice-vort-quadro-evo', 'Vortice VORT Quadro Evo', null),
+    A('q1', 'vortice-vort-quadro', 'Vortice Vort Quadro', 'u-quadro'),
+    A('q2', 'vortice-vort-quadro-i', 'Vortice Vort Quadro I', 'u-quadro'),
+    A('t1', 'vortice-tek-seri', 'Vortice Tek', 'u-tek'),
+  ]
+  const sayilar = new Map([['p1', 47], ['p2', 21], ['e1', 23], ['q1', 11], ['q2', 9], ['t1', 5]])
+  const seriler = turSerileri(aileler, sayilar, 'tr')
+  const ustAileOf = new Map([['vortice-punto', 'u-punto'], ['vortice-punto-filo', 'u-punto'], ['vortice-vort-quadro', 'u-quadro'], ['vortice-vort-quadro-i', 'u-quadro'], ['vortice-tek-seri', 'u-tek']])
+  const ust = (ad: string, slug: string): TurUstAilesi => ({ ad, marka: 'Vortice', slug_tr: slug, slug_en: null })
+  const ustAileler = new Map([['u-punto', ust('Punto', 'vortice-punto-serisi')], ['u-quadro', ust('Vort Quadro', 'vortice-vort-quadro-serisi')]])
+
+  it('aynı üst ailenin ikiden çok serisi tek karttır: marka + üst aile adı, model toplamı, ürün sayısı, üst aile sayfası; tek serililer kendi kartı', () => {
+    const g = turSeriGruplari(seriler, ustAileOf, ustAileler, 'tr')
+    expect(g.map((x) => [x.ad, x.kisaAd, x.modelSayisi, x.seriSayisi])).toEqual([
+      ['Vortice Punto', 'Punto', 68, 2],
+      ['Vortice VORT Quadro Evo', 'Vortice VORT Quadro Evo', 23, 1],
+      ['Vortice Vort Quadro', 'Vort Quadro', 20, 2],
+      ['Vortice Tek', 'Vortice Tek', 5, 1],
+    ])
+    expect(g[0]?.href).toBe('/tr/urunler/vortice-punto-serisi')
+    expect(g[2]?.href).toBe('/tr/urunler/vortice-vort-quadro-serisi')
+    // Üst ailesiz seri kendi kartıdır: bağlantı seri sayfası (şartname TR-51 adresi).
+    expect(g[1]?.href).toBe('/tr/urunler/vortice-vort-quadro-evo')
+    expect(g[0]?.seriSluglari).toEqual(['vortice-punto', 'vortice-punto-filo'])
+    // Toplam model sayısı gruplamayla değişmez.
+    expect(g.reduce((t, x) => t + x.modelSayisi, 0)).toBe(seriler.reduce((t, x) => t + x.modelSayisi, 0))
+  })
+
+  it('üst aile satırı okunamadıysa ya da adı boşsa seriler tek tek kalır (uydurma toplu kart yok)', () => {
+    expect(turSeriGruplari(seriler, ustAileOf, new Map(), 'tr')).toHaveLength(seriler.length)
+    expect(turSeriGruplari(seriler, ustAileOf, new Map([['u-punto', ust('  ', 'vortice-punto-serisi')]]), 'tr').filter((x) => x.seriSayisi > 1)).toHaveLength(0)
+  })
+
+  it('üst aile adı markayla başlıyorsa marka iki kez yazılmaz; marka yoksa yalnız üst aile adı', () => {
+    const g = turSeriGruplari(seriler, ustAileOf, new Map([['u-punto', ust('Vortice Punto', 'vortice-punto-serisi')]]), 'tr')
+    expect(g[0]?.ad).toBe('Vortice Punto')
+    const markasiz = turSeriGruplari(seriler, ustAileOf, new Map([['u-punto', { ad: 'Punto', slug_tr: 'vortice-punto-serisi', slug_en: null }]]), 'tr')
+    expect(markasiz[0]?.ad).toBe('Punto')
+  })
+
+  it('üst aile sayfası adresi rota tablosunda yoksa kart bağlantısız kalır', () => {
+    const g = turSeriGruplari(seriler, ustAileOf, new Map([['u-punto', ust('Punto', 'tabloda-olmayan')]]), 'tr')
+    expect(g[0]?.href).toBeUndefined()
+  })
+
+  it('fark tablosu sütunu gruptur; ilk satır "Ürünler" = sütundaki seri sayısı, ikinci satır model toplamı', () => {
+    const g = turSeriGruplari(seriler, ustAileOf, ustAileler, 'tr')
+    const modeller = [satir({ sku: '1', seri: { slug: 'vortice-punto', ad: 'x' }, teknik: { max_delivery_m3h: 65 } }), satir({ sku: '2', seri: { slug: 'vortice-punto-filo', ad: 'x' }, teknik: { max_delivery_m3h: 335 } })]
+    const f = farkTablosu(g, modeller, 'tr')
+    expect(f?.satirlar.map((s) => s.tur)).toEqual(['seri', 'model', 'debi', 'basinc', 'ses', 'cap'])
+    expect(f?.satirlar[0]?.degerler).toEqual(['2', '1', '2', '1'])
+    expect(f?.satirlar[1]?.degerler).toEqual(['68', '23', '20', '5'])
+    expect(f?.satirlar.find((s) => s.tur === 'debi')?.degerler).toEqual(['65–335', '–', '–', '–'])
+    expect(f?.kolonlar.map((k) => k.kisa)).toEqual(['Punto', 'Vortice VORT Quadro Evo', 'Vort Quadro', 'Vortice Tek'])
+    expect(f?.kolonlar[0]?.href).toBe('/tr/urunler/vortice-punto-serisi')
+  })
+
+  it('girdi değişmez', () => {
+    const once = JSON.stringify([seriler, [...ustAileOf], [...ustAileler]])
+    turSeriGruplari(seriler, ustAileOf, ustAileler, 'tr')
+    expect(JSON.stringify([seriler, [...ustAileOf], [...ustAileler]])).toBe(once)
   })
 })
 

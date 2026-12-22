@@ -5,6 +5,7 @@ import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds
 import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { SeriModeli } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { useSeriIhtiyac } from './seri-ihtiyac'
+import { MODELLER_AC_OLAYI } from './seri-olaylar'
 
 /**
  * Seri sayfasının "Modeller" listesi (TSR-150, SR-32..53; prototip `Aile.dc.html` model bölümü). İstemci ucu: açık/kapalı, süzgeç seçimi ve
@@ -33,9 +34,10 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
   const baglam = useSeriIhtiyac()
   const ihtiyac = baglam?.ihtiyac
   const adayKaydet = baglam?.adayKaydet
-  // Seri içi öneri adayları (URN-287): bu liste eğrileri zaten taşır; "Fan performansı" bölümü aynı veriyi buradan okur (ikinci kopya yok).
+  // Seri içi öneri adayları (URN-287; `cap`: SERI_SUZGEC.cap süzgeç değeri, sayfa modülünü istemciye çekmemek için anahtar adıyla okunur)
+  // Bu liste eğrileri zaten taşır; "Fan performansı" bölümü aynı veriyi buradan okur (ikinci kopya yok).
   React.useEffect(() => {
-    adayKaydet?.(modeller.filter((m) => m.egri.length > 0).map((m) => ({ sku: m.sku, ad: m.ad, kademeler: m.egri, ...(m.href === undefined ? {} : { href: m.href }) })))
+    adayKaydet?.(modeller.filter((m) => m.egri.length > 0).map((m) => ({ sku: m.sku, ad: m.ad, kademeler: m.egri, ...(m.href === undefined ? {} : { href: m.href }), ...(typeof m.suz['cap'] === 'number' ? { cap: m.suz['cap'] } : {}) })))
   }, [modeller, adayKaydet])
   const ekle = React.useContext(ListeBaglam)?.ekle
   const onEkle = (sku: string, eylem: 'teklif' | 'sepet') => {
@@ -45,6 +47,12 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
     ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorseller[0] === undefined ? {} : { foto: m.gorseller[0] }) })
   }
   const [acik, setAcik] = React.useState(true)
+  // SR-29 (prototip Aile.dc.html:194 `modelGor`): kapakta "Modeller ↓" liste kapalıysa önce açar, sonra iner.
+  React.useEffect(() => {
+    const ac = () => setAcik(true)
+    window.addEventListener(MODELLER_AC_OLAYI, ac)
+    return () => window.removeEventListener(MODELLER_AC_OLAYI, ac)
+  }, [])
   const [secili, setSecili] = React.useState<Secili>({})
   const [sayfa, setSayfa] = React.useState(1)
 

@@ -66,7 +66,6 @@ const RAF_EKTE = Object.values(RAF_ANAHTARLARI)
 /** Çerez bandının (components/kabuk/cerez-bandi.tsx) prototipte karşılığı olmayan metinleri (TSR-105 Dalga 1). */
 const CEREZ_EKTE = ['cerez.taslak-aciklama'] as const
 /** Ürün türü sayfasının tekil sayaç metni (URN-220; `lib/katalog/sayfa/tur-sayfasi-metin.ts`). */
-const TUR_EKTE = ['tur.n-urun-1'] as const
 /** Teklif iste formunun gönderim durumu metinleri (STS-45; `lib/teklif/form/gonderim-metinleri.ts`, sayfa `app/[lang]/(vitrin)/teklif-iste`). */
 const TEKLIF_EKTE = [
   'teklifIste.gonderiliyor',
@@ -80,6 +79,7 @@ const TEKLIF_EKTE = [
 ] as const
 const TEKLIF_FORM_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/teklif/form')
 const TEKLIF_SAYFA_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/teklif-iste')
+const TUR_EKTE = ['tur.n-urun-1', 'tur.belirtilmemis'] as const
 /** Uygulama alanları liste karosunun tekil sayı satırı (URN-233): `uygulama-alanlari-govdesi.tsx` içinde kullanılır. */
 const UA_EKTE = ['ua.n-model-n-seri-1'] as const
 const UA_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/uygulama-alanlari-govdesi.tsx')
@@ -253,6 +253,9 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     for (const anahtar of TUR_EKTE) expect(kaynak.includes(`'${anahtar}'`), `tur-sayfasi-metin ${anahtar}`).toBe(true)
     expect(sozluk('tr')['tur.n-urun-1']).toBe('1 ürün')
     expect(sozluk('en')['tur.n-urun-1']).toBe('1 product')
+    // TR-72/74: süzgeçte değeri olmayan modellerin seçeneği "Belirtilmemiş" (prototipteki `eb.tur-yok` "Belirtilmedi" değildir).
+    expect(sozluk('tr')['tur.belirtilmemis']).toBe('Belirtilmemiş')
+    expect(sozluk('en')['tur.belirtilmemis']).toBe('Unspecified')
   })
 
   it('uygulama alanları karosunun tekil sayı anahtarı govdede kullanılır ve iki dilde doğru tekildir (EN: 1 series · 1 model)', () => {
