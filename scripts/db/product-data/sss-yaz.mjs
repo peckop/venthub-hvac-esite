@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { ONAYLI_KIRACI, geriAlKarari, geriAlSatirlari, kategoriKarari, manifestIhlalleri, norm, yazilacakSatirlar } from './sss-kurallar.mjs'
+import { ONAYLI_KIRACI, geriAlKarari, geriAlSatirlari, kategoriKarari, manifestIhlalleri, norm, yazilacakSatirlar, yedekIhlalleri } from './sss-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const sha = (x) => createHash('sha256').update(x).digest('hex')
@@ -109,13 +109,18 @@ export async function canli(a, manifest, manifestSha) {
   if (a.rollback) {
     const y = JSON.parse(readFileSync(a.rollback, 'utf8'))
     if (y.kiraci !== kiraci || !Array.isArray(y.kategoriler)) throw new Error('yedek dosyası bu iş ya da kiracı için değil')
+    // iki onay yolunda da: yedek içeriği onaylı manifestle bağlıdır; geri alma satırları MANİFESTTEN kurulur (yedek yalnız kategori seçer)
+    if (y.manifestSha256 !== manifestSha) throw new Error('YAZIM ONAYI YOK (yedek bu manifestin yazımından değil)')
+    const yIhlal = yedekIhlalleri(y, manifest)
+    if (yIhlal.length) throw new Error(`YAZIM ONAYI YOK (yedek manifestle uyuşmuyor: ${yIhlal.join('; ')})`)
     const simdi = await oku(y.kategoriler.map((k) => k.kod))
     const satirlar = []
     const atlanan = []
     for (const k of y.kategoriler) {
-      const kt = geriAlKarari(simdi.get(k.kod), { mevcut: k.mevcut, yeni: k.yeni })
+      const m = manifest.kategoriler.find((x) => x.kod === k.kod)
+      const kt = geriAlKarari(simdi.get(k.kod), m)
       if (kt.durum !== 'geri-alinabilir') { atlanan.push({ kod: k.kod, neden: 'canlı satırlar yazılan paketle aynı değil (sonradan değişmiş)' }); continue }
-      satirlar.push(...geriAlSatirlari({ mevcut: k.mevcut, yeni: k.yeni }, idKod.get(k.kod)))
+      satirlar.push(...geriAlSatirlari(m, idKod.get(k.kod)))
     }
     console.log(`GERİ ALMA: ${satirlar.length} satır · atlanan kategori ${atlanan.length}`)
     if (satirlar.length) {

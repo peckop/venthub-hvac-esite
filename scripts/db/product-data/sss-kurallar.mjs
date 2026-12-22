@@ -75,4 +75,23 @@ export function geriAlKarari(canli, k) {
   return kume(canli).join('|') === kume([...(k.mevcut ?? []), ...k.yeni]).join('|') ? { durum: 'geri-alinabilir' } : { durum: 'kilit' }
 }
 
+/**
+ * Yedek, onaylı manifestle bağlanır: yedekteki her kategori manifestte olmalı (bilinmeyen/yinelenen kod yasak) ve `mevcut` + `yeni` satırları
+ * manifesttekiyle aynı olmalı. Geri alma satırları yedekten değil MANIFESTTEN kurulur; yedek yalnız hangi kategorilerin yazıldığını seçer.
+ * @returns {string[]} ihlaller (boş = temiz)
+ */
+export function yedekIhlalleri(yedek, manifest) {
+  const h = []
+  const goruldu = new Set()
+  for (const k of yedek?.kategoriler ?? []) {
+    const m = manifest.kategoriler.find((x) => x.kod === k.kod)
+    if (!m) { h.push(`yedekteki kategori ${k.kod} manifestte yok`); continue }
+    if (goruldu.has(k.kod)) h.push(`yedekte ${k.kod} iki kez`)
+    goruldu.add(k.kod)
+    if (kume(k.mevcut).join('|') !== kume(m.mevcut).join('|')) h.push(`${k.kod}: yedeğin mevcut satırları manifestle aynı değil`)
+    if (kume(k.yeni).join('|') !== kume(m.yeni).join('|')) h.push(`${k.kod}: yedeğin yeni satırları manifestle aynı değil`)
+  }
+  return h
+}
+
 export { norm }

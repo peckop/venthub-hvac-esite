@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ONAYLI_KIRACI, geriAlKarari, geriAlSatirlari, kategoriKarari, manifestIhlalleri, yazilacakSatirlar } from '../sss-kurallar.mjs'
+import { ONAYLI_KIRACI, geriAlKarari, geriAlSatirlari, kategoriKarari, manifestIhlalleri, yazilacakSatirlar, yedekIhlalleri } from '../sss-kurallar.mjs'
 
 const s = (sira: number, o: Record<string, unknown> = {}) => ({ sira, soru_tr: 'Soru?', soru_en: 'Question?', cevap_tr: 'Cevap.', cevap_en: 'Answer.', durum: 'yayinda', kaynak: 'katalog s.1', ...o })
 const man = (k: Record<string, unknown> = {}) => ({ kiraci: ONAYLI_KIRACI, kategoriler: [{ kod: 'duct-fans', mevcut: [s(1)], yeni: [s(2)], ...k }] })
@@ -49,5 +49,17 @@ describe('kategori kararı ve sil-yaz', () => {
   it('geri alma yalnız canlı satırlar yazılan paketle aynıysa', () => {
     expect(geriAlKarari([s(1), s(2)], k).durum).toBe('geri-alinabilir')
     expect(geriAlKarari([s(1)], k).durum).toBe('kilit')
+  })
+})
+
+describe('geri alma yedeği manifestle bağlı', () => {
+  const m = man()
+  const yedek = (k: Record<string, unknown>) => ({ kategoriler: [{ kod: 'duct-fans', mevcut: [s(1)], yeni: [s(2)], ...k }] })
+  it('manifestle aynı yedek temiz', () => expect(yedekIhlalleri(yedek({}), m)).toEqual([]))
+  it('bilinmeyen kod, yinelenen kod ve değişmiş satır yakalanır', () => {
+    expect(yedekIhlalleri(yedek({ kod: 'x' }), m).join()).toMatch(/manifestte yok/)
+    expect(yedekIhlalleri({ kategoriler: [...yedek({}).kategoriler, ...yedek({}).kategoriler] }, m).join()).toMatch(/iki kez/)
+    expect(yedekIhlalleri(yedek({ yeni: [s(2, { cevap_tr: 'sızdırılmış' })] }), m).join()).toMatch(/yeni satırları/)
+    expect(yedekIhlalleri(yedek({ mevcut: [] }), m).join()).toMatch(/mevcut satırları/)
   })
 })
