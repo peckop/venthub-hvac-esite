@@ -36,10 +36,11 @@ const kartlar = (c: HTMLElement) => [...c.querySelectorAll<HTMLAnchorElement>('[
 const cipler = (c: HTMLElement) => [...c.querySelectorAll<HTMLButtonElement>('[role="group"] button')]
 
 describe('Bilgi Merkezi sözlük anahtarları', () => {
-  it('çizilen anahtarlar TR sözlükte var; olmayanlar raporlanır (ds.bm-liste-alt, ds.bm-ara, ds.bm-bos Ürün işi)', () => {
-    const tr = sozluk('tr') as Readonly<Record<string, string>>
-    const yok = BM_LISTE_ANAHTARLARI.filter((a) => tr[a] === undefined)
-    expect(yok).toEqual(['ds.bm-liste-alt', 'ds.bm-ara', 'ds.bm-bos'])
+  it('çizilen anahtarların hepsi iki dilde sözlükte var (ds.bm-liste-alt, ds.bm-ara, ds.bm-bos URN-204\'te site-ek\'e eklendi)', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      const s = sozluk(dil) as Readonly<Record<string, string>>
+      expect(BM_LISTE_ANAHTARLARI.filter((a) => s[a] === undefined), dil).toEqual([])
+    }
   })
   it('eksik anahtar ⟦anahtar⟧, yer tutucular dolar', () => {
     const A = bmMetinKur({ 'a.b': '{n} yazı' })
