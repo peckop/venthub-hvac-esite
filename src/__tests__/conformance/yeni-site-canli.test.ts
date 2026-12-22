@@ -198,6 +198,14 @@ describe('INV-YENI-SITE-CANLI-1 · sürüm işareti (GIT_SHA) imajdan sağlık u
     expect(calismaAsamasi).toMatch(/^ENV GIT_SHA=\$\{GIT_SHA\}$/m)
   })
 
+  it('belge PDF kökü: derleme argümanı iş akışında sabit adresle, Dockerfile derleme aşamasında ARG+ENV', () => {
+    expect(yorumsuz(IMAJ)).toContain('NEXT_PUBLIC_BELGE_PDF_KOKU=https://katalog.venthub.com.tr')
+    const calisma = DOCKERFILE.indexOf('AS calisma')
+    const derleme = yorumsuz(DOCKERFILE.slice(0, calisma))
+    expect(derleme).toMatch(/^ARG NEXT_PUBLIC_BELGE_PDF_KOKU$/m)
+    expect(derleme).toContain('NEXT_PUBLIC_BELGE_PDF_KOKU=$NEXT_PUBLIC_BELGE_PDF_KOKU')
+  })
+
   it('sağlık ucu GIT_SHA değerini `surum` olarak döner ve her istekte okur (force-dynamic)', () => {
     const kod = yorumsuz(SAGLIK)
     expect(kod).toMatch(/process\.env\.GIT_SHA/)
