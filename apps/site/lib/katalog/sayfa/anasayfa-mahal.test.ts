@@ -85,7 +85,8 @@ describe('mahalVerisi', () => {
   it('sekmeler yalnız bina mahalleri, prototip sırasıyla (tabloda sira yok); adı o dilde boş mahal girmez', async () => {
     const v = await calistir('tr', yukleyiciler())
     expect(v?.sekmeler.map((s) => s.kod)).toEqual(['konut', 'ofis-ticari', 'spor-spa'])
-    expect(v?.sekmeler[0]).toEqual({ kod: 'konut', ad: 'TR konut' })
+    // Sekme bağlantısı mahal SAYFASIDIR (prototip `href: m.adres[dkM]`, URN-262 AN-26): rota tablosundan.
+    expect(v?.sekmeler[0]).toEqual({ kod: 'konut', ad: 'TR konut', href: '/tr/uygulama-alanlari/konut-havalandirmasi' })
     expect(Object.keys(v?.mahaller ?? {}).sort()).toEqual(['banyo-tuvalet', 'konut', 'mutfak', 'ofis-ticari', 'spor-spa'])
   })
 
@@ -96,8 +97,12 @@ describe('mahalVerisi', () => {
 
   it('bina çipleri: mekanlar dizisinin sırası, tabloda olmayan mekan düşer; Genel çipleri sabit listenin var olanları', async () => {
     const v = await calistir('tr', yukleyiciler())
-    expect(v?.mahaller['konut']?.mekanlar).toEqual([{ kod: 'banyo-tuvalet', ad: 'TR banyo-tuvalet' }, { kod: 'mutfak', ad: 'TR mutfak' }])
-    expect(v?.sikMekanlar).toEqual([{ kod: 'banyo-tuvalet', ad: 'TR banyo-tuvalet' }, { kod: 'mutfak', ad: 'TR mutfak' }])
+    const cipler = [
+      { kod: 'banyo-tuvalet', ad: 'TR banyo-tuvalet', href: '/tr/uygulama-alanlari/banyo-havalandirmasi' },
+      { kod: 'mutfak', ad: 'TR mutfak', href: '/tr/uygulama-alanlari/mutfak-havalandirmasi' },
+    ]
+    expect(v?.mahaller['konut']?.mekanlar).toEqual(cipler)
+    expect(v?.sikMekanlar).toEqual(cipler)
   })
 
   it('kapak: başlık yoksa ad; alt yoksa hikâye metni (prototip `secM.alt || secM.hikaye.metin`); o dilde yoksa boş (ödünç yok)', async () => {

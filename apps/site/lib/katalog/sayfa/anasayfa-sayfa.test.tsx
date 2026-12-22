@@ -573,9 +573,8 @@ describe('ana sayfa: boş ve eksik veri', () => {
     sahte.aileModelleriYukle.mockImplementation(async (id: string) => (id === 'a-phantom' ? modeller('phantom', 2) : (MODELLER[id] ?? [])))
     render(await AnaSayfa(ozellik('tr')))
     expect(bolumler().map((b) => b.getAttribute('data-as'))).toEqual(['adim', 'marka', 'grup1', 'grup'])
-    // Devam bağlantısı kalan son şeritte durur (konut), kayıp şeritle birlikte düşmez.
-    expect(baglanti('Tüm ürün ağacı →')).toHaveLength(1)
-    expect(bolumler()[3]?.contains(baglanti('Tüm ürün ağacı →')[0] ?? null)).toBe(true)
+    // OPS kararı (URN-262 AN-46): son aday (igk) kartsızsa "Tüm ürün ağacı →" HİÇ çizilmez; "son çizilene koyma" kalktı (prototip `gi === grSec.length - 1`).
+    expect(baglanti('Tüm ürün ağacı →')).toHaveLength(0)
   })
 
   it('yükleyici hatası yutulmaz', async () => {

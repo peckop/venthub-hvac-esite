@@ -1,8 +1,8 @@
 import type { Dil } from '@/lib/dil'
-import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMahal } from '@/lib/services/katalog/tipler'
 import { kategoriAdlari, urunKarti, type UrunKartiVerisi } from './anasayfa'
+import { adresYedekli, kokAdresi } from './anasayfa-adres'
 import { modelinFotografi, type SeriGorseli } from './anasayfa-bant'
 import type { AnaSayfaYukleyicileri } from './anasayfa-yukle'
 import { dilAdi } from './icerik'
@@ -33,6 +33,8 @@ export const GENEL_MEKANLAR = ['banyo-tuvalet', 'mutfak', 'kapali-havuz-spa', 'l
 export interface MahalSekmesi {
   kod: string
   ad: string
+  /** Mahal sayfası (SEO bağlantısı); tıklama sayfayı değiştirmez, `?mekan=` süzgecini kurar. */
+  href: string
 }
 
 export interface MahalSeritVerisi {
@@ -53,8 +55,8 @@ export interface MahalIcerigi {
   alt: string
   /** Kapak fotoğrafı: prototip `mUrun`un (serilerin ilk fotoğraflı modelleri) ilk fotoğrafı; yoksa alan yok. */
   gorsel?: string
-  /** Mahal sayfası (rota tablosu): şeritlerin "Tümü →" ve "… için tüm çözümler →" hedefi; çözülmüyorsa yok. */
-  href?: string
+  /** Mahal sayfası (rota tablosu): şeritlerin "Tümü →" ve "… için tüm çözümler →" hedefi; her zaman vardır (`adresYedekli`, URN-262). */
+  href: string
   /** Bina için: sekmenin altındaki mekân çipleri (tabloda var ve adı olanlar, `mekanlar` sırasıyla). Mekânda boş. */
   mekanlar: MahalSekmesi[]
   seritler: MahalSeritVerisi[]
@@ -145,9 +147,11 @@ export async function mahalVerisi(
   const kategoriler = kategoriAdlari(agac, dil)
   const kartlar: Record<string, UrunKartiVerisi> = {}
   const icerikler: Record<string, MahalIcerigi> = {}
+  // Sekme ve çipin bağlantısı mahal sayfasıdır (prototip `href: m.adres[dkM]`, SEO: ctrl-tık oraya gider); tıklama tarayıcıda `?mekan=` süzgecine çevrilir (URN-262 AN-26).
+  const mahalSayfasi = (kod: string): string => adresYedekli('uygulama', kod, dil) ?? kokAdresi('uygulama-alanlari', dil)
   const sekme = (kod: string): MahalSekmesi | null => {
     const ad = adlar.get(kod)
-    return ad === undefined ? null : { kod, ad }
+    return ad === undefined ? null : { kod, ad, href: mahalSayfasi(kod) }
   }
   const sekmeler = (kodlar: readonly string[]): MahalSekmesi[] => kodlar.map(sekme).filter((s): s is MahalSekmesi => s !== null)
 
@@ -174,20 +178,22 @@ export async function mahalVerisi(
     const gorsel = (secimler.get(m.kod)?.kapakAdaylari ?? [])
       .map((u) => modelinFotografi(galeriler.get(u.model.id) ?? [], u.model.sku, secimGirdisi.seriGorselleri, u.model.id))
       .find((yol) => yol !== undefined && !yol.includes('448dae0c'))
-    const href = rotaAdresi('uygulama', m.kod, dil)
+    // Mahal şeridinin "Tümü →" ve "… için tüm çözümler →" hedefi her zaman vardır (URN-262 AN-56/74): mahal sayfası (tablo; o dilde yoksa
+    // öbür dil), kayıt hiç yoksa Uygulama alanları kökü. Sayfa önizlemede yoksa 404 kabul.
+    const href = mahalSayfasi(m.kod)
     const icerik: MahalIcerigi = {
       kod: m.kod,
       tip: m.tip === 'mekan' ? 'mekan' : 'bina',
       ad,
       baslik: dilAdi(m.baslik_tr, m.baslik_en, dil) ?? ad,
       alt: dilAdi(m.alt_tr, m.alt_en, dil) ?? dilAdi(m.hikaye_metin_tr, m.hikaye_metin_en, dil) ?? '',
+      href,
       mekanlar: m.tip === 'mekan' ? [] : sekmeler(m.mekanlar),
       seritler,
     }
     if (gorsel !== undefined) icerik.gorsel = gorsel
-    if (href !== null) icerik.href = href
     icerikler[m.kod] = icerik
   }
 
-  return { sekmeler: binalar.map((b) => ({ kod: b.kod, ad: adlar.get(b.kod) ?? b.kod })), mahaller: icerikler, sikMekanlar: sekmeler(GENEL_MEKANLAR), kartlar }
+  return { sekmeler: binalar.map((b) => ({ kod: b.kod, ad: adlar.get(b.kod) ?? b.kod, href: mahalSayfasi(b.kod) })), mahaller: icerikler, sikMekanlar: sekmeler(GENEL_MEKANLAR), kartlar }
 }
