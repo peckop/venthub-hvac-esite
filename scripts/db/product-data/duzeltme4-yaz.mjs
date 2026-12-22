@@ -26,7 +26,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { jsonbEsit } from '../../icerik-hatti/jsonb-esit.mjs'
-import { canliHedef, geriAlKarari, manifestIhlalleri, rpcDenetle, sayiOku, unopimHedef } from './duzeltme4-kurallar.mjs'
+import { beklenenDurumda, canliHedef, geriAlKarari, manifestIhlalleri, rpcDenetle, sayiOku, unopimHedef } from './duzeltme4-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
@@ -77,7 +77,7 @@ function yazimOnayi(a, manifest, planSha) {
         const satir = diskManifest.satirlar.find((r) => r.sku === sku && r.alan === alan)
         if (!satir) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} manifestte yok)`)
         // paket dolu alanı DEĞİŞTİRİR: yedekteki önceki değer manifestteki `beklenen` olmalı; canlı yedekte yazılan değer manifestteki değerdir (UnoPIM yedeğinde ölçü nesnesi, yalnız üyelik denetlenir)
-        if (sayiOku(u.onceki?.[alan]) !== satir.beklenen) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} önceki değeri manifestteki beklenen eski değer değil: bu paket yalnız kilitli eski değeri değiştirir)`)
+        if (!beklenenDurumda(u.onceki?.[alan], satir.beklenen)) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} önceki değeri manifestteki beklenen eski değer değil: bu paket yalnız kilitli eski değeri değiştirir)`)
         if (sayiOku(yazilan) !== satir.deger) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} değeri manifestteki değerle eşleşmiyor)`)
       }
     }

@@ -46,6 +46,15 @@ describe('beklenen: null = yalnız BOŞ alana yazım (KTL-200 NIMUS 401 T2 debis
     expect(canliHedef({ max_delivery_m3h: 9660 }, bos).durum).toBe('zaten-yeni')
     expect(canliHedef({ max_delivery_m3h: 9650 }, bos).yeniTeknik).toBeNull()
   })
+  it('sayıya çevrilemeyen DOLU metin boş sayılmaz (güvenlik incelemesi): "9650 m³/h", "9.650,0", 0, boş ölçü nesnesi hariç', () => {
+    for (const dolu of ['9650 m³/h', '9.650,0', 'yok', 0, { amount: 'abc' }, [], ['a']]) {
+      expect(canliHedef({ max_delivery_m3h: dolu }, bos).durum).toBe('beklenen-degil')
+      expect(unopimHedef({ max_delivery_m3h: dolu }, bos).durum).toBe('beklenen-degil')
+    }
+    for (const bosDeger of [undefined, null, '', '   ', { amount: null }, { amount: '' }, { unit: 'CUBIC_METER_PER_HOUR', amount: undefined }]) {
+      expect(canliHedef({ max_delivery_m3h: bosDeger }, bos).durum).toBe('degisecek')
+    }
+  })
   it('UnoPIM: aynı üç durum; yeni ölçü nesnesi m³/h', () => {
     expect(unopimHedef({}, bos).durum).toBe('degisecek')
     expect(unopimHedef({}, bos).yeni?.unit).toBe('CUBIC_METER_PER_HOUR')

@@ -70,6 +70,22 @@ export function sayiOku(v) {
 export const bosMu = (v) => sayiOku(v) === null
 
 /**
+ * KESİN boşluk (`beklenen: null` satırları için): ham değer undefined, null, boş/boşluk metin ya da miktarı (amount) undefined/null/boş olan ölçü nesnesi.
+ * Sayıya çevrilemeyen DOLU metin ("9650 m³/h", "9.650,0") boş SAYILMAZ; sayiOku'nun null döndürmesi tek başına boşluk kanıtı değildir.
+ */
+export function kesinBos(v) {
+  if (v === undefined || v === null) return true
+  if (typeof v === 'string') return !v.trim()
+  if (typeof v === 'object' && !Array.isArray(v)) return kesinBos(v.amount)
+  return false
+}
+
+/** Hedefteki mevcut değer paketin beklediği ESKİ durumda mı: `beklenen` sayıysa o sayıya eşit, `null` ise KESİN boş. */
+export function beklenenDurumda(onceki, beklenen) {
+  return beklenen === null ? kesinBos(onceki) : sayiOku(onceki) === beklenen
+}
+
+/**
  * Canlı hedef: `teknik` nesnesi ve bir paket satırı → karar.
  * durum: 'degisecek' (alan DOLU ve değeri `beklenen`e eşit; yeni teknik = eski + yeni değer) · 'zaten-yeni' (değer zaten paketteki; yazılmaz) ·
  * 'beklenen-degil' (başka bir değer: paket DURUR). `beklenen` sayıysa boş alan beklenen değil sayılır; `beklenen: null` ise tersi: yalnız BOŞ alan değişir.
@@ -81,7 +97,7 @@ export function canliHedef(teknik, satir) {
   const onceki = t[satir.alan]
   const n = sayiOku(onceki)
   if (n === satir.deger) return { durum: 'zaten-yeni', onceki, yeniTeknik: null }
-  if (n !== satir.beklenen) return { durum: 'beklenen-degil', onceki: onceki ?? null, yeniTeknik: null }
+  if (!beklenenDurumda(onceki, satir.beklenen)) return { durum: 'beklenen-degil', onceki: onceki ?? null, yeniTeknik: null }
   return { durum: 'degisecek', onceki, yeniTeknik: { ...t, [satir.alan]: satir.deger } }
 }
 
@@ -119,7 +135,7 @@ export function unopimHedef(common, satir, donor = null) {
   const onceki = c[satir.alan]
   const n = sayiOku(onceki)
   if (n === satir.deger) return { durum: 'zaten-yeni', onceki, yeni: null }
-  if (n !== satir.beklenen) return { durum: 'beklenen-degil', onceki: onceki ?? null, yeni: null }
+  if (!beklenenDurumda(onceki, satir.beklenen)) return { durum: 'beklenen-degil', onceki: onceki ?? null, yeni: null }
   return { durum: 'degisecek', onceki, yeni: unopimOlcu(satir.alan, satir.deger, donor) }
 }
 

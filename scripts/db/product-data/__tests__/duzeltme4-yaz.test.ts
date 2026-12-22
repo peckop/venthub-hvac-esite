@@ -129,13 +129,19 @@ describe('yazılı onay ONAYLI PAKETE bağlıdır (PR 3281): manifest özeti ba�
     onay.yazili = true
     const cikti = geciciDizin()
     const yedek = join(cikti, 'yedek.json')
-    const disk = JSON.parse(readFileSync(join(__dirname, '..', 'duzeltme4-manifest.json'), 'utf8')) as { satirlar: Array<{ sku: string; alan: string; deger: number; beklenen: number }> }
+    const disk = JSON.parse(readFileSync(join(__dirname, '..', 'duzeltme4-manifest.json'), 'utf8')) as { satirlar: Array<{ sku: string; alan: string; deger: number; beklenen: number | null }> }
     const s0 = disk.satirlar[0]
     const dene = (govde: unknown) => { writeFileSync(yedek, JSON.stringify(govde)); return canli({ cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }) }
     await expect(dene({ hedef: 'canli', manifestSha256: 'baska', urunler: [] })).rejects.toThrow('manifestin yazımından değil')
     await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: 'X-1', yazilan: { max_pressure_pa: 1 }, onceki: {} }] })).rejects.toThrow('manifestte yok')
     await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger }, onceki: { [s0.alan]: 7 } }] })).rejects.toThrow('beklenen eski değer değil')
     await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger + 1 }, onceki: { [s0.alan]: s0.beklenen } }] })).rejects.toThrow('eşleşmiyor')
+    // beklenen: null (NIMUS 401 T2 debisi) satırında yedekteki önceki değer KESİN boş olmalı; dolu ya da çevrilemeyen metin atılır
+    const nm = disk.satirlar.find((s) => s.beklenen === null)
+    if (!nm) throw new Error('manifestte beklenen: null satırı yok')
+    for (const dolu of [9650, '9650 m³/h', { amount: '9650.0000' }]) {
+      await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: nm.sku, yazilan: { [nm.alan]: nm.deger }, onceki: { [nm.alan]: dolu } }] })).rejects.toThrow('beklenen eski değer değil')
+    }
     expect(rpcYazimSayisi).toBe(0)
   })
   it('yazılı onayla: çağıranın verdiği manifest diskteki dosyadan farklıysa (özet doğru söylense bile) atılır', async () => {
