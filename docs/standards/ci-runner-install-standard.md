@@ -152,6 +152,7 @@ mutlak yol, 1024+ karakter), boş/okunamayan liste ve 2000+ dosya da kapıları 
 | db-advisor › rls-role-coverage (anon-yazma, storage-yazma, webhook-yanıt, maliyet-kolon, RLS-sarma, denetim izi nöbetçileri) | ATLANIR | koşar | koşar |
 | db-advisor › tip-drift (Management API, canlı SQL değil) | KOŞAR (daraltılmadı) | koşar | koşar |
 | e2e-smoke › admin-smoke (kurulum, derleme ve test adımları) | adımlar ATLANIR, iş yeşil biter | koşar | koşar (05:00 UTC) |
+| webhook-nobetcisi (ayrı iş akışı, ALT-353; tek sorgu) | koşmaz (PR tetiği yok) | koşmaz | her 2 saatte (UTC 01:17, 03:17, …, 23:17; günde 12 koşu) ve elle |
 | ci, yeni-site, tarayici | KOŞAR (canlı okumaz) | koşar | yalnız PR/itme |
 
 **Master'da admin-smoke sırası.** admin-smoke master itmesinde kendi grubunda İPTALSİZ sıradadır (`cancel-in-progress: false`, `queue: max`): atlanan bir itme de işe girer ve iptalli grup olsaydı canlıyı ilgilendiren önceki
@@ -167,7 +168,7 @@ görünür. catalog-integrity `src/**/*.ts(x)` içindeki kategori slug değişme
 değişmezi taşırsa test kırmızı verir, dosya listeye eklenir). Admin-smoke girdilerinden `playwright.config.ts` listededir; `package.json` ve `pnpm-lock.yaml` bilerek DEĞİL (her bağımlılık PR'ı canlıyı okutmasın; bozulma günlük
 koşuda görünür; OPS kararı). Kalan açık bedel: bu dört dosya dışında, listede olmayan bir dosyaya eklenen slug değişmezi test tarafından PR'da yakalanır (kırmızı vitest), canlı doğrulaması ertesi sabah yapılır. Ek sınır: zamanlı
 koşu ile elle tetikleme `refs/heads/master` üzerinde aynı eşzamanlılık grubundadır ve birbirini iptal edebilir (iş akışı düzeyi `github.ref` anahtarı bekçilerle sabit; ayrı karar). `webhook-yanit-nobetcisi` yalnız son ~6 saati
-görür (pg_net.ttl), günlük koşu 24 saatin ~6'sını örter; sık hafif zamanlı iş ayrı karardır. Zamanlı koşu kırmızı bildirimi GitHub'da son cron düzenleyene gider, depo sahiplerine garanti değildir. Bu, yük kararının bilinçli bedelidir; ikinci aşama (geçici Postgres kopyası, ayrı kart) bu bedeli kaldırmayı hedefler.
+görür (pg_net.ttl, 22 Aralık ölçüldü: 6 saat) ve db-advisor içinde günde bir koşar; bu körlüğü ALT-353 DARALTIR (kapatmaz: GitHub schedule gecikir/düşürür; bu depoda 6 saatlik nominal cron 7-10 saatte koşuyor, 22 Aralık ölçüldü): ayrı iş akışı `webhook-nobetcisi.yml` (UTC 01:17, 03:17, …, 23:17; günde 12 koşu; en uzun NOMİNAL boşluk 2 saat; sıklık kararı: proje sahibi, 22 Aralık 2026, OPS penceresi) yalnız bu TEK sorguyu koşar (kilitli pg sürücüsü, 8 sn statement_timeout (PGOPTIONS; Supavisor uygulaması ölçülmedi, asıl sınır adım zaman aşımı), 8 dk iş sınırı, yalnız `contents: read`). Diğer canlı kontroller günde bir kalır. Bekçi: INV-WEBHOOK-NOBETCI-SIK-1 (`webhook-nobetcisi-is-akisi.test.ts`). Zamanlı koşu kırmızı bildirimi GitHub'da son cron düzenleyene gider, depo sahiplerine garanti değildir. Bu, yük kararının bilinçli bedelidir; ikinci aşama (geçici Postgres kopyası, ayrı kart) bu bedeli kaldırmayı hedefler.
 
 Bekçi: INV-CANLI-DB-YOL-SUZGECI-1 (`src/__tests__/conformance/canli-db-yol-suzgeci.test.ts`; sabotaj: ilgili listeden `supabase/`, `scripts/db/`, kapı iş akışı ya da karar betiği düşerse ve olay listesine `schedule` girerse kırmızı).
 
