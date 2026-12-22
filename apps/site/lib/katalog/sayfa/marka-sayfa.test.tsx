@@ -442,7 +442,7 @@ describe('marka sayfası: şartname MRK (URN-202)', () => {
     expect(bolum).not.toBeNull()
     expect(bolum.textContent).toContain('Kimdir?')
     expect(within(bolum).getByRole('heading', { level: 2 }).textContent).toBe('Vortice hakkında')
-    expect(bolum.textContent).toContain('Merkezi Tribiano')
+    expect(bolum.textContent).toContain("merkezi Tribiano'da bulunan çok uluslu bir grup")
     expect([...bolum.querySelectorAll('time')].map((t) => t.textContent)).toEqual(['1954', '1972', '1974', '1977', '2019'])
     expect(bolum.textContent).toContain('Kaynaklar · 3')
     // MRK-31: Kaynaklar kapalı gelir (OPS kararı 22 Aralık).
