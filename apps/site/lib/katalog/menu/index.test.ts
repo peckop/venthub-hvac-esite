@@ -74,16 +74,16 @@ describe('menuGruplariYukle', () => {
     expect(sahte.kategoriAgaciYukle).not.toHaveBeenCalled()
   })
 
-  it('katalog okuması düşerse FIRLATMAZ: boş liste ve derleme çıktısına uyarı (kabuk her sayfada çizilir, menü düz bağlantıya düşer)', async () => {
+  it('katalog okuması düşerse FIRLATIR (URN-254: sayfa menüsüz önbelleğe girmesin) ve derleme çıktısına uyarı yazar', async () => {
     sahte.menuKategoriAgaciYukle.mockRejectedValue(new Error('katalog okuma hatası (katalog_kategori): TypeError: fetch failed'))
-    await expect(menuGruplariYukle('tr')).resolves.toEqual([])
+    await expect(menuGruplariYukle('tr')).rejects.toThrow('fetch failed')
     expect(uyari).toHaveBeenCalledTimes(1)
     expect(String(uyari.mock.calls[0]?.[0])).toContain('fetch failed')
   })
 
-  it('sayım okuması düşerse de fırlatmaz', async () => {
+  it('sayım okuması düşerse de FIRLATIR (URN-254)', async () => {
     sahte.kategoriModelSayilariYukle.mockRejectedValue(new Error('katalog okuma hatası (katalog_aile): 57014'))
-    await expect(menuGruplariYukle('en')).resolves.toEqual([])
+    await expect(menuGruplariYukle('en')).rejects.toThrow('57014')
   })
 
   it('okuma ortamı kurulu değilse (sayfaların kullandığı AYNI denetim) yükleyiciler çağrılmaz, boş liste döner ve uyarı yazılır', async () => {
