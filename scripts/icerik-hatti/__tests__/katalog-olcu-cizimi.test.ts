@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { argumanlar, BAYT_SINIRI, DUZELTMELER, dizinOku, gorselAdresi, kaynakAyir, konumOku, MEDYA, paketKur, pgBayt, raporDenetle } from '../katalog-olcu-cizimi.mjs'
+import { argumanlar, BAYT_SINIRI, belgeAdiTamamla, belgeAdlari, DUZELTMELER, dizinOku, gorselAdresi, kaynakAyir, konumOku, MEDYA, paketKur, pgBayt, raporDenetle } from '../katalog-olcu-cizimi.mjs'
 
 const dizin = {
   'seri-a': {
@@ -178,6 +178,37 @@ describe('katalog-olcu-cizimi (KTL-178)', () => {
   it('pgBayt: jsonb::text biçimi (iki noktadan ve virgülden sonra boşluk), UTF-8 bayt', () => {
     expect(pgBayt({ a: 1, b: [1, 2] })).toBe('{"a": 1, "b": [1, 2]}'.length)
     expect(pgBayt({ 'ØD': 'ç' })).toBe(Buffer.byteLength('{"ØD": "ç"}', 'utf8'))
+  })
+
+  it('KTL-190: ham belge numarası dizindeki adla ad + numaraya çevrilir; adı olmayan ham kalır ve raporlanır', () => {
+    const k = (belge: string) => ({ olcu: { kaynak: { tr: `${belge} · s.5` }, birim: 'mm', harf: ['A'], deger: { 'VRT-1': { A: 1 } } }, cizim: [] })
+    const d = { 'seri-ad': k('Vortice Industrial Ventilation (163043)'), 'seri-ham': k('163043'), 'seri-adsiz': k('999999') }
+    const canli = new Map([['VRT-1', 'yayinda']])
+    const p = paketKur(d, canli, new Set(Object.keys(d)))
+    const belge = (kod: string) => p.satirlar.find((s: { kod: string }) => s.kod === kod)!.olcu_cizimi.kaynak.belge
+    expect(belge('seri-ham')).toBe('Vortice Industrial Ventilation (163043)')
+    expect(belge('seri-ad')).toBe('Vortice Industrial Ventilation (163043)')
+    expect(belge('seri-adsiz')).toBe('999999')
+    expect(p.belgeAdsiz).toEqual([{ seri: 'seri-adsiz', belge: '999999' }])
+    expect(p.sayim.belgeAdiTamamlanan).toBe(1)
+  })
+
+  it('KTL-190: belgeAdlari bir numaranın en sık yazımını seçer, eşitlikte seçmez', () => {
+    const k = (belge: string) => ({ olcu: { kaynak: { tr: `${belge} · s.1` } } })
+    const a = belgeAdlari({ x: k('Vortice MEV - Heat Recovery (188510)'), y: k('Vortice MEV - Heat Recovery (188510)'), z: k('Vortice MEV - Heat Recovery kataloğu (188510)') })
+    expect(a.get('188510')).toBe('Vortice MEV - Heat Recovery (188510)')
+    expect(belgeAdlari({ x: k('Ad Bir (111111)'), y: k('Ad Iki (111111)') }).has('111111')).toBe(false)
+    expect(belgeAdiTamamla('Ad Bir (111111)', a)).toMatchObject({ tamamlandi: false, adsiz: false })
+  })
+
+  it('KTL-190: gerçek dizinde ham numaralı seri kalmaz (188510, 186926, 163043 adlandırılır)', () => {
+    const d = dizinOku()
+    const canli = new Map<string, string>()
+    for (const s of Object.values(d) as { olcu?: { deger?: object } }[]) for (const x of Object.keys(s.olcu?.deger ?? {})) canli.set(x, 'yayinda')
+    const p = paketKur(d, canli, new Set(Object.keys(d)))
+    const ham = p.satirlar.filter((s: { olcu_cizimi: { kaynak: { belge: string } } }) => /^\d{5,6}$/.test(s.olcu_cizimi.kaynak.belge))
+    expect(ham).toEqual([])
+    expect(p.sayim.belgeAdiTamamlanan).toBeGreaterThanOrEqual(10)
   })
 
   it('bayraklar: bilinmeyen durdurur, --sadece-paket kabul edilir', () => {
