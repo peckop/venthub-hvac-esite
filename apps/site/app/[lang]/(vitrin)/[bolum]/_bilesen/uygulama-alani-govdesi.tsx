@@ -26,8 +26,10 @@ import { UA_SAYFA_KABI_SINIFI, uaMetinKur } from './uygulama-alanlari-ortak'
  * h1 (OPS kararı): görünüş prototiple aynıdır; her sayfanın İLK görünen başlığının etiketi h1 olur. Kapak varsa kapak (PageCover zaten h1), yoksa hikâye
  * başlığı, o da yoksa (mekân) ilk ürün bölümünün başlığı. Yeni görünür başlık uydurulmaz: hikâyesiz ve bölümsüz mekânda h1 çıkmaz (UA-133, raporda).
  *
- * BİLİNÇLİ FARK (OPS kararı): (1) bina bölümü yan boşluğu telefonda 0 (sayfa kabı `px-bosluk-16` zaten verir); prototipte `--oluk` tanımsızdı ve telefonda da 40 uygulanıyordu.
- * (2) Mekânda telefonda "‹ Uygulama alanları" geri bağlantısı kök adrese gider (prototipte `href:'#'`); konumun "Uygulama alanları" öğesi bağlantılıdır (prototipte düz metin).
+ * Bina bölümü (UA-85/89/90, kabul turu A, OPS kararı: prototip esas): bölüm `width:100%` almaz; `margin:0 auto` ile sütun akışında içeriğe daralır ve ortalanır
+ * (prototip Konut 584 px, Ofis 713 px) ve yan boşluk her ölçüde 40 px'tir (prototipte `--oluk` tanımsız; telefonda kartlar 263 px, x=56).
+ *
+ * BİLİNÇLİ FARK (OPS kararı): (2) Mekânda telefonda "‹ Uygulama alanları" geri bağlantısı kök adrese gider (prototipte `href:'#'`); konumun "Uygulama alanları" öğesi bağlantılıdır (prototipte düz metin).
  * (3) Mekân kartında odak halkası (focus-visible) vardır (prototipte yoktu, kural 8).
  */
 
@@ -123,7 +125,7 @@ export function UygulamaAlaniGovdesi({ dil, tur, ad, mobil: mobilProp, anasayfaH
             <SpaceStory h1 tam={!!hikaye.tam} ust={hikaye.ust} baslik={hikaye.baslik} metin={hikaye.metin} gorsel={hikaye.gorsel} gorselAlt={ad} yerTutucu={A('ds.mekan-foto')} mobil={mobil} />
           ) : null}
           {bina && kartlar.length > 0 ? (
-            <section data-screen-label="Bina türü · mekânlar" style={{ width: '100%', maxWidth: 1060, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--bosluk-32) ' + (mobil ? '0' : 'var(--bosluk-40)') + ' var(--bosluk-64)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)' }}>
+            <section data-screen-label="Bina türü · mekânlar" style={{ maxWidth: 1060, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--bosluk-32) var(--bosluk-40) var(--bosluk-64)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 'var(--bosluk-12) var(--bosluk-24)' }}>
                 <SectionHeading baslik={A('ds.bina-mekanlar', { ad })} mobil={mobil} />
                 {teklifHref ? <Button tur="ana" href={teklifHref}>{A('t.teklif-iste')}</Button> : null}

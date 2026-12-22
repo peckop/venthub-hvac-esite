@@ -172,15 +172,23 @@ describe('UygulamaAlaniGovdesi: bina', () => {
     expect(container.textContent).toContain('Request a quote')
     expect(container.textContent).not.toContain('⟦')
   })
-  it('mekân kartı odak halkası ve hover sınıfını taşır; yan boşluk telefonda 0, masaüstünde 40', () => {
+  it('mekân kartı odak halkası ve hover sınıfını taşır', () => {
     const masa = render(<UygulamaAlaniGovdesi {...alan} tur="bina" ad="Konut" mekanKartlari={KARTLAR} />)
     const a = masa.container.querySelector('section[data-screen-label="Bina türü · mekânlar"] a')
     expect(a?.className).toContain('focus-visible:outline')
     expect(a?.className).toContain('hover:border-border-control')
-    expect((masa.container.querySelector('section[data-screen-label="Bina türü · mekânlar"]') as HTMLElement).style.padding).toContain('var(--bosluk-40)')
-    cleanup()
-    const tel = render(<UygulamaAlaniGovdesi {...alan} tur="bina" ad="Konut" mekanKartlari={KARTLAR} mobil />)
-    expect((tel.container.querySelector('section[data-screen-label="Bina türü · mekânlar"]') as HTMLElement).style.padding).not.toContain('var(--bosluk-40)')
+  })
+  it('UA-85/89/90 (prototip esas): bina bölümü içeriğe daralır (width:100% yok, max 1060, margin 0 auto) ve yan boşluk her ölçüde 40', () => {
+    for (const mobil of [false, true]) {
+      const { container } = render(<UygulamaAlaniGovdesi {...alan} tur="bina" ad="Konut" mekanKartlari={KARTLAR} mobil={mobil} />)
+      const bolum = container.querySelector('section[data-screen-label="Bina türü · mekânlar"]') as HTMLElement
+      expect(bolum.style.width).toBe('')
+      expect(bolum.style.maxWidth).toBe('1060px')
+      expect(bolum.style.margin).toBe('0px auto')
+      expect(bolum.style.padding).toBe('var(--bosluk-32) var(--bosluk-40) var(--bosluk-64)')
+      expect(bolum.parentElement?.className).toContain('flex-col')
+      cleanup()
+    }
   })
   it('kart yoksa bölüm çizilmez', () => {
     const { container } = render(<UygulamaAlaniGovdesi {...alan} tur="bina" ad="Konut" mekanKartlari={[]} />)
