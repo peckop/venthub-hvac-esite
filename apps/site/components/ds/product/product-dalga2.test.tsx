@@ -121,6 +121,19 @@ describe('SoundTable', () => {
     expect(container.innerHTML).not.toContain('javascript:')
   })
 
+  it('SR-62: ölçek satırları (rakam, günlük karşılık) ve model satırları kartın 12 px boşluğunu paylaşmaz: bitişik tek sütun', () => {
+    const { container } = render(<SoundTable modeller={MODELLER} metin={METIN} />)
+    const liste = container.querySelector('ul') as HTMLElement
+    const sutun = liste.parentElement as HTMLElement
+    // Kart boşluğu (12 px) kartın doğrudan çocukları arasındadır; ölçek + liste ayrı bir boşluksuz sütundadır (prototip: rakam→etiket 21, değil 33).
+    expect(sutun.style.gap).toBe('')
+    expect(sutun.style.flexDirection).toBe('column')
+    expect(sutun.querySelectorAll(':scope > [aria-hidden="true"]')).toHaveLength(2)
+    const kart = sutun.parentElement as HTMLElement
+    expect(kart.style.gap).toBe('var(--bosluk-12)')
+    expect(kart.children).toHaveLength(1)
+  })
+
   it('onAc yoksa ölü düğme çizilmez', () => {
     render(<SoundTable modeller={MODELLER} metin={METIN} />)
     fireEvent.click(screen.getByRole('button', { name: /Lineo 100/ }))

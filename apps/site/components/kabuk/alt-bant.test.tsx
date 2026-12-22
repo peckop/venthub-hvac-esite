@@ -52,6 +52,12 @@ describe('alt bilgi: telefon', () => {
     expect(telefon().queryByText('Kaynaklar')).toBeNull()
   })
 
+  it('satır yükseklikleri prototipteki gibi: marka 1,3 (16 px → 20,8) ve telif 1,45 (15 px → 21,8); devralınan normal satır değil (kabul turu D2, 375)', () => {
+    const { telefon } = kabuk()
+    expect((telefon().getByText('VentHub') as HTMLElement).style.lineHeight).toBe('1.3')
+    expect((telefon().getByText('© 2026 VentHub') as HTMLElement).style.lineHeight).toBe('1.45')
+  })
+
   it('iletişim verisi yoksa üç satır da adıyla çizilir ama tel:, mailto: ve wa.me adresi uydurulmaz; hepsi İletişim sayfasına gider', () => {
     const { alt, telefon } = kabuk()
     expect(alt('telefon').querySelector('a[href^="tel:"],a[href^="mailto:"],a[href*="wa.me"]')).toBeNull()
