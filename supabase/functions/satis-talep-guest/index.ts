@@ -175,6 +175,18 @@ Deno.serve(async (req: Request) => {
     if (!ipSonuc.allowed) {
       return json({ error: 'cok_fazla_istek' }, 429, { ...cors, ...rateLimitHeaders(limit, ipSonuc.remaining, ipSonuc.resetAt) })
     }
+    // IPv6 KABA kova (/56): /64 başına sayaç, bir bloğun içindeki 256 /64'ü gezerek aşılmasın. IPv4'te yoktur (null).
+    // SIRA ÖNEMLİ: kaynak ağ tükenmişse üçüncü kişinin e-posta/telefon sayacına DOKUNULMAZ (kurban kotası tüketilmesin).
+    const ip56 = istemciIp56(req.headers)
+    if (ip56 !== null) {
+      const { result } = await checkRateLimit(
+        await sayacAnahtari(hmacSirri, geriArama ? 'satis-talep-geri-ip56' : 'satis-talep-ip56', ip56),
+        SUPABASE_URL,
+        SERVICE_ROLE,
+        { limit: IP56_LIMIT, windowSec: SAAT_SN },
+      )
+      if (!result.allowed) return json({ error: 'cok_fazla_istek' }, 429, cors)
+    }
     if (eposta !== null && !geriArama) {
       const { result } = await checkRateLimit(await sayacAnahtari(hmacSirri, 'satis-talep-eposta', eposta), SUPABASE_URL, SERVICE_ROLE, {
         limit: TEKLIF_EPOSTA_LIMIT,
@@ -188,17 +200,6 @@ Deno.serve(async (req: Request) => {
         SUPABASE_URL,
         SERVICE_ROLE,
         { limit: geriArama ? GERI_TEL_LIMIT : TEKLIF_TEL_LIMIT, windowSec: SAAT_SN },
-      )
-      if (!result.allowed) return json({ error: 'cok_fazla_istek' }, 429, cors)
-    }
-    // IPv6 KABA kova (/56): /64 başına sayaç, bir bloğun içindeki 256 /64'ü gezerek aşılmasın. IPv4'te yoktur (null).
-    const ip56 = istemciIp56(req.headers)
-    if (ip56 !== null) {
-      const { result } = await checkRateLimit(
-        await sayacAnahtari(hmacSirri, geriArama ? 'satis-talep-geri-ip56' : 'satis-talep-ip56', ip56),
-        SUPABASE_URL,
-        SERVICE_ROLE,
-        { limit: IP56_LIMIT, windowSec: SAAT_SN },
       )
       if (!result.allowed) return json({ error: 'cok_fazla_istek' }, 429, cors)
     }
