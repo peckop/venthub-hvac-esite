@@ -6,7 +6,9 @@
  * Kurallar (saf, testli): `yayin-paketi-kurallar.mjs`. ESKİ DEĞER KİLİTLİDİR: canlıdaki değer manifestteki `beklenen`e eşit değilse paket DURUR (çıkış 3).
  *
  * VARSAYILAN = KURU KOŞU (hiçbir şey yazmaz; RPC `p_kuru_kosu: true`; dosya indirmez ya da yüklemez). Yazım yalnız onay bayrağı + OPS onay anahtarı
- * (`_ops-onay.mjs`) ve Recep'in "yaz" sözü sonrası OPS tarafından koşulur; bu pakette yalnız ANAHTAR yolu vardır (yazılı onay yolu tanımlı değil).
+ * (`_ops-onay.mjs`) ve Recep'in "yaz" sözü sonrası OPS tarafından koşulur. İki onay yolu: OPS anahtarı, ya da Recep'in OPS penceresinde yazdığı onay (OPS-804)
+ * ve bu YALNIZ paketin kendi ince giriş betiğiyle açılır (yayin-sanikit-yaz.mjs = OPS-809, yayin-ca-we-d-yaz.mjs = OPS-810; her biri kendi başlığında
+ * OPS-ONAY-NO ve OPS-ONAY-MANIFEST-SHA256 taşır). Bu ortak dosya numara taşımaz: doğrudan koşulursa yalnız anahtar yolu çalışır.
  * Görsel dosyalarının medya deposuna yüklenmesi bu betiğin işi DEĞİLDİR: manifestteki `yuklenecekGorseller` listesi Recep onayına girer.
  *
  * Kullanım:
@@ -20,7 +22,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { AILE_ALANLARI, MODEL_ALANLARI, PAKETLER, esit, geriAlKarari, manifestIhlalleri, planKur, siraliHataMi } from './yayin-paketi-kurallar.mjs'
+import { AILE_ALANLARI, MODEL_ALANLARI, OPS_ONAY_NO, PAKETLER, esit, geriAlKarari, manifestIhlalleri, planKur, siraliHataMi } from './yayin-paketi-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const sha = (x) => createHash('sha256').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex')
@@ -30,16 +32,28 @@ const KAYNAK = 'katalog-yayin-paketi'
 /**
  * Yazım onayı YAZIMIN YAPILDIĞI İŞLEVDE aranır (dışa aktarılan işlevler onaysız yazamaz). `--apply` ya da `--rollback` varsa:
  * `--beklenen-ozet` ZORUNLU ve diskteki manifestin özetiyle aynı olmalı; sonra OPS anahtar dosyası + ortam değişkeni. Kuru koşu onay istemez.
- * @param {{ apply?: boolean, rollback?: string, 'beklenen-ozet'?: string }} a
+ * @param {{ apply?: boolean, rollback?: string, paket?: string, 'beklenen-ozet'?: string }} a
  * @param {{ manifest: string }} planSha
+ * @param {string | null} [giris] paketin ince giriş betiğinin yolu (OPS-ONAY-NO ve özet başlığı oradan okunur)
  */
-export function yazimOnayi(a, planSha) {
+export function yazimOnayi(a, planSha, giris = null) {
   if (!a.apply && !a.rollback) return
   if (!a['beklenen-ozet']) throw new Error('YAZIM ONAYI YOK (--beklenen-ozet <sha256> zorunlu: OPS kartta onaylanan manifest özetini verir)')
   if (a['beklenen-ozet'] !== planSha.manifest) throw new Error(`YAZIM ONAYI YOK (verilen --beklenen-ozet ${a['beklenen-ozet'].slice(0, 12)}… diskteki manifestle (${planSha.manifest.slice(0, 12)}…) uyuşmuyor: onay geçersiz, yeniden sorulur)`)
-  const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env, undefined, { isNo: betikIsNo(fileURLToPath(import.meta.url)) })
+  // iş numarası YALNIZ paketin kendi giriş betiğinin başlığından okunur (bu ortak dosya numara taşımaz): yazılı onay yolu giriş betiği olmadan açılamaz
+  const isNo = giris ? betikIsNo(giris) : null
+  const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env, undefined, { isNo })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
-  if (d.yol !== 'anahtar') throw new Error('YAZIM ONAYI YOK (bu pakette yazılı onay yolu tanımlı değil; yalnız OPS anahtar yolu)')
+  if (d.yol === 'anahtar') return
+  // OPS-804 yazılı onay: "<iş no> evet" sözü içerik taşımaz; bu yüzden ONAYLI PAKETE bağlanır (cap-paket-yaz.mjs kalıbı)
+  if (!giris) throw new Error('YAZIM ONAYI YOK (yazılı onay yolu yalnız paketin kendi giriş betiğiyle açılır: yayin-<paket>-yaz.mjs)')
+  if (!OPS_ONAY_NO[a.paket] || isNo !== OPS_ONAY_NO[a.paket]) throw new Error(`YAZIM ONAYI YOK (giriş betiğinin OPS-ONAY-NO değeri ${isNo ?? 'yok'}, ${a.paket} paketi için ${OPS_ONAY_NO[a.paket] ?? 'tanımsız'} gerekir)`)
+  // özet ÇAĞIRANIN verdiği değerden değil, diskteki SABİT manifestten hesaplanır ve giriş betiğinin başlığıyla eşleşmelidir
+  const ham = readFileSync(join(BURASI, `yayin-${a.paket}-manifest.json`), 'utf8')
+  const baslik = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(readFileSync(giris, 'utf8'))?.[1]
+  if (!baslik || baslik !== sha(ham.replace(/\r\n/g, '\n')) || planSha.manifest !== baslik) throw new Error(`YAZIM ONAYI YOK (${a.paket} manifesti onaylı pakette değil: diskteki yayin-${a.paket}-manifest.json özeti giriş betiğinin başlığındaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor; yeni içerik yeni onay ister)`)
+  const ihlal = manifestIhlalleri(JSON.parse(ham), a.paket)
+  if (ihlal.length) throw new Error(`YAZIM ONAYI YOK (manifest ihlali: ${ihlal.join('; ')})`)
 }
 
 export function argumanlar(argv) {
@@ -244,7 +258,9 @@ export function geriAlAdimlari(yedek, canli) {
 
 /* ───────────────────────── ana akış ───────────────────────── */
 async function main(argv = process.argv.slice(2), ortam = {}) {
-  const a = argumanlar(argv)
+  // paket giriş betiğinden gelir (ince giriş: yayin-<paket>-yaz.mjs): `--paket` o betikte verilemez, böylece bir paketin onayıyla öteki koşulamaz
+  if (ortam.paket && argv.some((x) => x === '--paket' || x.startsWith('--paket='))) throw Object.assign(new Error('bu giriş betiğinde --paket verilmez (paket sabit)'), { kod: 2 })
+  const a = argumanlar(ortam.paket ? ['--paket', ortam.paket, ...argv] : argv)
   if (!PAKETLER[a.paket] || !a.cikti) throw Object.assign(new Error('Kullanım: --paket sanikit|ca-we-d --cikti <dizin> [--apply | --rollback <yedek.json>] --beklenen-ozet <sha256>'), { kod: 2 })
   if (a.apply && a.rollback) throw Object.assign(new Error('--apply ve --rollback birlikte verilmez'), { kod: 2 })
   const manifestYolu = join(BURASI, `yayin-${a.paket}-manifest.json`)
@@ -253,7 +269,7 @@ async function main(argv = process.argv.slice(2), ortam = {}) {
   const manifestSha = sha(ham.replace(/\r\n/g, '\n'))
   const ihlal = manifestIhlalleri(m, a.paket)
   if (ihlal.length) throw Object.assign(new Error(`manifest ihlali:\n  ${ihlal.join('\n  ')}`), { kod: 3 })
-  yazimOnayi(a, { manifest: manifestSha })
+  yazimOnayi(a, { manifest: manifestSha }, ortam.giris ?? null)
   const cikti = resolve(a.cikti)
   mkdirSync(cikti, { recursive: true })
   const istek = ortam.istek ?? baglanti()

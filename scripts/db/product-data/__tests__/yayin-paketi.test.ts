@@ -9,14 +9,22 @@ import { fileURLToPath } from 'node:url'
 import { PAKETLER, alanKarari, bosMu, geriAlKarari, gorselKarari, manifestIhlalleri, planKur, siraliHataMi, yasakMi } from '../yayin-paketi-kurallar.mjs'
 import { adimlarKur, argumanlar, geriAlAdimlari, main, medyaAdresleri, medyadaOlmayanlar, raporDenetle, yazimOnayi, yedekIhlalleri, yedekKur } from '../yayin-paketi-yaz.mjs'
 import { createHash } from 'node:crypto'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 
-const onay = vi.hoisted(() => ({ izin: true, yol: 'anahtar' }))
-vi.mock('../_ops-onay.mjs', () => ({
-  betikIsNo: () => '805',
-  onayDurumu: () => ({ izin: onay.izin, sebep: onay.izin ? 'test' : 'test: onay yok', yol: onay.yol }),
-}))
+/** `no`: yazılı onay yolunda Recep'in "onayladığı" iş numarası (yalnız o numarayı bildiren giriş betiği açılır; gerçek `onayDurumu` ile aynı kural). */
+const onay = vi.hoisted(() => ({ izin: true, yol: 'anahtar', no: '809' }))
+vi.mock('../_ops-onay.mjs', async () => {
+  const fs = await import('node:fs')
+  return {
+    betikIsNo: (p: string) => /^[ \t]*\*?[ \t]*OPS-ONAY-NO:[ \t]*(\d{1,4})[ \t]*\r?$/m.exec(fs.readFileSync(p, 'utf8').slice(0, 4096))?.[1] ?? null,
+    onayDurumu: (_a: unknown, _e: unknown, _d: unknown, s?: { isNo?: string | null }) => {
+      if (onay.yol === 'anahtar') return { izin: onay.izin, sebep: onay.izin ? 'test' : 'test: onay yok', yol: 'anahtar' }
+      const var_ = onay.izin && !!s?.isNo && s.isNo === onay.no
+      return { izin: var_, sebep: var_ ? 'test' : 'test: bu numara için yazılı onay yok', yol: var_ ? 'yazili' : 'yok' }
+    },
+  }
+})
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const oku = (paket: string) => JSON.parse(readFileSync(join(BURASI, '..', `yayin-${paket}-manifest.json`), 'utf8'))
@@ -225,7 +233,65 @@ describe('yazım onayı işlevin içinde aranır', () => {
     expect(() => yazimOnayi({ apply: true, 'beklenen-ozet': 'abc' }, { manifest: 'abc' })).toThrow('YAZIM ONAYI YOK')
     onay.izin = true
     onay.yol = 'yazili'
-    expect(() => yazimOnayi({ apply: true, 'beklenen-ozet': 'abc' }, { manifest: 'abc' })).toThrow('yazılı onay yolu tanımlı değil')
+    expect(() => yazimOnayi({ apply: true, 'beklenen-ozet': 'abc' }, { manifest: 'abc' })).toThrow('YAZIM ONAYI YOK')
+    onay.yol = 'anahtar'
+  })
+})
+
+describe('yazılı onay yolu (OPS-804): paket başına ince giriş betiği, 809 / 810', () => {
+  const giris = (p: string) => join(BURASI, '..', `yayin-${p}-yaz.mjs`)
+  const ozetDisk = (p: string) => createHash('sha256').update(readFileSync(join(BURASI, '..', `yayin-${p}-manifest.json`), 'utf8').replace(/\r\n/g, '\n')).digest('hex')
+  const yaz = (paket: string, ozet: string, g: string | null) => yazimOnayi({ apply: true, paket, 'beklenen-ozet': ozet } as never, { manifest: ozet }, g)
+  const ayarla = (no: string) => { onay.izin = true; onay.yol = 'yazili'; onay.no = no }
+
+  it('giriş betiklerinin başlığı doğru numarayı ve DİSKTEKİ manifestin özetini taşır (manifest değişince başlık da değişmeli)', () => {
+    for (const [p, no] of [['sanikit', '809'], ['ca-we-d', '810']] as const) {
+      const b = readFileSync(giris(p), 'utf8')
+      expect(/^[ \t]*\*?[ \t]*OPS-ONAY-NO:[ \t]*(\d+)[ \t]*$/m.exec(b)?.[1]).toBe(no)
+      expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(b)?.[1]).toBe(ozetDisk(p))
+    }
+  })
+  it('kendi numarasının yazılı onayı kendi paketini açar (Sanikit 809, CA WE D 810)', () => {
+    ayarla('809')
+    expect(() => yaz('sanikit', ozetDisk('sanikit'), giris('sanikit'))).not.toThrow()
+    ayarla('810')
+    expect(() => yaz('ca-we-d', ozetDisk('ca-we-d'), giris('ca-we-d'))).not.toThrow()
+  })
+  it('bir paketin onayı ötekini AÇAMAZ: 809 onayı CA WE D girişini, 810 onayı Sanikit girişini açmaz', () => {
+    ayarla('809')
+    expect(() => yaz('ca-we-d', ozetDisk('ca-we-d'), giris('ca-we-d'))).toThrow('YAZIM ONAYI YOK')
+    ayarla('810')
+    expect(() => yaz('sanikit', ozetDisk('sanikit'), giris('sanikit'))).toThrow('YAZIM ONAYI YOK')
+  })
+  it('Sanikit girişiyle CA WE D paketi (ya da tersi) koşulamaz: numara ve özet paketle eşleşmeli', () => {
+    ayarla('809')
+    expect(() => yaz('ca-we-d', ozetDisk('ca-we-d'), giris('sanikit'))).toThrow('OPS-ONAY-NO')
+    ayarla('810')
+    expect(() => yaz('sanikit', ozetDisk('sanikit'), giris('ca-we-d'))).toThrow('OPS-ONAY-NO')
+  })
+  it('giriş betiği olmadan (ortak dosya doğrudan) yazılı onay yolu açılmaz; başlığındaki özet diskteki manifestle uyuşmayan giriş reddedilir', () => {
+    ayarla('809')
+    expect(() => yaz('sanikit', ozetDisk('sanikit'), null)).toThrow('YAZIM ONAYI YOK')
+    const sahte = join(mkdtempSync(join(tmpdir(), 'yayin-giris-')), 'sahte-yaz.mjs')
+    writeFileSync(sahte, `/**\n * OPS-ONAY-NO: 809\n * OPS-ONAY-MANIFEST-SHA256: ${'a'.repeat(64)}\n */\n`)
+    expect(() => yaz('sanikit', ozetDisk('sanikit'), sahte)).toThrow('onaylı pakette değil')
+  })
+  it('ince giriş --paket kabul etmez (paket sabit); anahtar yolu iki pakette de eskisi gibi çalışır', async () => {
+    const istek = vi.fn(async () => { throw new Error('ağ çağrılmamalıydı') })
+    ayarla('809')
+    await expect(main(['--paket', 'ca-we-d', '--cikti', mkdtempSync(join(tmpdir(), 'yayin-test-'))], { paket: 'sanikit', giris: giris('sanikit'), istek })).rejects.toThrow('paket sabit')
+    expect(istek).not.toHaveBeenCalled()
+    onay.izin = true
+    onay.yol = 'anahtar'
+    expect(() => yaz('sanikit', ozetDisk('sanikit'), null)).not.toThrow()
+    expect(() => yaz('ca-we-d', ozetDisk('ca-we-d'), null)).not.toThrow()
+  })
+  it('YASAK_SOZCUK: sanitasyon / arıtma / purif kökleri yakalanır, ürün adı "Sanikit" takılmaz; Sanikit görsel alt metinleri temizdir', () => {
+    for (const t of ['hava sanitasyon kiti', 'air sanitisation kit', 'Air Sanitizer', 'arıtılması', 'air purification', 'VORT SANIKIT 250 hava sanitasyon kiti']) expect(yasakMi(t)).toBe(true)
+    for (const t of ['VORT SANIKIT 250 fotokataliz modüllü kit', 'VORT SANIKIT 250 kit with photocatalysis module', 'Sanikit', 'SANIKIT']) expect(yasakMi(t)).toBe(false)
+    const k = klon(oku('sanikit'))
+    k.modeller[0].gorseller[0].alt_tr = 'VORT SANIKIT 250 hava sanitasyon kiti'
+    expect(manifestIhlalleri(k, 'sanikit').join(' ')).toContain('sağlık beyanı')
   })
 })
 
@@ -301,7 +367,7 @@ describe('denetçi bulguları (B1-B5)', () => {
   })
   it('B5: yasak sözcük büyük İ, aksan ve birleşik karakterle atlatılamaz; yeni sözcükler de yakalanır', () => {
     for (const t of ['VİRÜS', 'virüs', 'BAKTERİ', 'vi\u0307ru\u0308s', 'Bakteri'.normalize('NFD'), 'dezenfekte eder', 'mikrop', 'steril', 'alerji', 'COVID-19']) expect(yasakMi(t)).toBe(true)
-    expect(yasakMi('Hava sanitasyon kiti; ısı geri kazanımlı')).toBe(false)
+    expect(yasakMi('Hava kiti; ısı geri kazanımlı')).toBe(false)
   })
   it('B5 (tur 2): sıfır genişlikli karakter, yumuşak tire, tam genişlikli harf ve yeni sözcükler yakalanır; görsel alt metni de taranır', () => {
     for (const t of ['vi\u200Brus', 'vi\u00ADrus', '\uFF56\uFF49\uFF52\uFF55\uFF53', 'hijyen sağlar', 'infection']) expect(yasakMi(t)).toBe(true)
