@@ -2,18 +2,7 @@
   "surum": 1,
   "not": "Elle düzenlenmez: node scripts/board/kart-durum.cjs --yaz (ALT-326). Doğrulama: node scripts/board/kart-durum.cjs --dogrula",
   "uretici": "scripts/board/kart-durum.cjs --yaz",
-  "generatedAt": "2026-12-22T03:45:52.425Z",
-  "hash": "sha256:b2edd564a9170c5632bc5410cee72519362937a9a96ac259240a957e95307e15",
-  "kartlar": [
-    {
-      "urn": "URN-204",
-      "id": "1d09d0c4-2eae-4f3e-b817-a2b20ddcf996",
-      "numara": "URN-204",
-      "sutun": "Backlog",
-      "columnId": "backlog",
-      "durum": "pending",
-      "acik": true,
-      "completedAt": null
-    }
-  ]
+  "generatedAt": "2026-12-22T05:55:17.200Z",
+  "hash": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "kartlar": []
 }
