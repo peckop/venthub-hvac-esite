@@ -125,7 +125,7 @@ function DestekFormuGovdesi({ dil, metin, konular, belgeTurleri, baslangicKonu, 
             <ChoiceRow key={k.id} tur="tek" baslik={k.ad} alt={k.alt} secili={k.id === konu} onClick={() => setKonu(k.id)} boy="orta" style={{ height: '100%' }} />
           ))}
         </div>
-        <TextField etiket={metin.soruB} zorunlu hata={denendi && !soruTamam ? metin.soruHata : false} yerTutucu={secili?.soruYerTutucu} cokSatir deger={soru} onDeger={setSoru} />
+        <TextField etiket={metin.soruB} hata={denendi && !soruTamam ? metin.soruHata : false} yerTutucu={secili?.soruYerTutucu} cokSatir deger={soru} onDeger={setSoru} />
         {secili && secili.ek.length > 0 ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-destek-ek)', gap: 'var(--bosluk-14)' }}>
             {secili.ek.map((a) => (
@@ -157,7 +157,8 @@ function DestekFormuGovdesi({ dil, metin, konular, belgeTurleri, baslangicKonu, 
             {metin.kvkkSon}
           </CheckboxField>
         </div>
-        <span role="status" data-destek="kapali" style={{ fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>
+        {/* DS-13: boş canlı bölge akışta yükseklik 0 öğe olarak flex aralığına +14 px ekliyordu (prototipte yok); boşken akıştan çıkar, doluyken görünür. */}
+        <span role="status" data-destek="kapali" style={{ ...(kapali ? null : { position: 'absolute' as const }), fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>
           {kapali ? metin.kapali : null}
         </span>
       </div>

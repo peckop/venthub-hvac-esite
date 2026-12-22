@@ -126,3 +126,34 @@ describe('destek formu: Destek iste düğmesi', () => {
     expect(durum()).toBe('Gönderim henüz açık değil')
   })
 })
+
+describe('destek formu: prototip uyumu (kabul turu A, DS-13 ve DS-21)', () => {
+  const etiketMetni = (alan: HTMLElement) => alan.closest('[data-vh-metin-girisi]')?.querySelector('label')?.textContent ?? ''
+
+  it('DS-21: "Sorunuz" etiketinde görünür zorunlu işareti yok; e-posta işareti korunur', async () => {
+    render(await Sayfa(ozellik('tr')))
+    expect(etiketMetni(screen.getByLabelText(/Sorunuz/))).not.toContain('*')
+    expect(etiketMetni(screen.getByLabelText(/E-posta/))).toContain('*')
+  })
+
+  it('DS-21: doğrulama davranışı değişmez, soru 3 karakterden kısaysa hata verir', async () => {
+    render(await Sayfa(ozellik('tr')))
+    yaz(/Sorunuz/, 'ab')
+    fireEvent.click(dugme('Destek iste'))
+    expect(screen.getByText('Sorunuzu yazın.')).toBeTruthy()
+  })
+
+  it('DS-13: boş durum bildirimi akışa girmez (flex aralığına +14 px eklemez); doluyken akışta görünür', async () => {
+    render(await Sayfa(ozellik('tr')))
+    const bos = document.querySelector<HTMLElement>('[data-destek="kapali"]')
+    expect(bos?.getAttribute('role')).toBe('status')
+    expect(bos?.style.position).toBe('absolute')
+    yaz(/Sorunuz/, 'Hangi model uygun?')
+    yaz(/E-posta/, 'ad@firma.com')
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(dugme('Destek iste'))
+    const dolu = document.querySelector<HTMLElement>('[data-destek="kapali"]')
+    expect(dolu?.textContent).toBe('Gönderim henüz açık değil')
+    expect(dolu?.style.position).not.toBe('absolute')
+  })
+})
