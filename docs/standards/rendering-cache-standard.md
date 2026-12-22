@@ -572,14 +572,14 @@ gösterir):
   ölçülmedi (kanıt CI imajı/önizleme). `revalidateTag(t, 'max')` profilinin bayat sunması testte taklit edilmez; yalnız anlık düşme
   (`{ expire: 0 }`) vardır.
 
----
-
-> v1.0 · 2026-08-15 · Bu cetvelin doğuş sebebi ölçülmüş bir olaydır, teorik bir tercih değil:
-> fiyatlar yazıldı, sayfa değişmedi, sebebi görünmedi çünkü kuralı yazan bir yer yoktu.
-
-## 6. Yeni site (`apps/site`) — tarayıcı HTML önbellek başlığı (URN-277, 22 Aralık 2026; ALTYAPI adına OPS onayı)
+### 5.4 Tarayıcı HTML önbellek başlığı (URN-277, 22 Aralık 2026; ALTYAPI adına OPS onayı)
 
 - **Sorun (Next 16.5.1 kaynağı okunarak):** ISR sayfası `Cache-Control: s-maxage=86400, stale-while-revalidate=31449600` ile gider, `max-age` yoktur; tarayıcı tazelik 0 ve SWR ile yayından sonra ilk açılışta eski kopyayı verir.
 - **Kural:** dil önekli HTML (`/:lang(tr|en)/:yol*`) için `next.config.ts` `headers()` `max-age=0, must-revalidate` koyar (Next kendi başlığını yalnız yanıtta başlık yokken yazar). Sunucu tarafı ISR ve `revalidateTag` değişmez. `public` ve `s-maxage` yazılmaz.
 - **Oturumlu ve her istekte çizilen sayfalar kural dışıdır:** `hesap`/`account`, `panel`, `arama`/`search` için Next'in kendi değeri (`private, no-cache, no-store, max-age=0, must-revalidate`) son sırada aynen geri yazılır (`HTML_OZEL_KAYNAKLARI`). Genel kural bu sayfalardan `private` ve `no-store` düşürmemelidir (kişisel veri tarayıcı diskinde ve geri tuşu geçmişinde kalırdı).
 - **Kapı:** `lib/rota/html-onbellek.test.ts` (etkin değer) ve `lib/rota/html-onbellek-dinamik.test.ts` (`app/[lang]` altında `force-dynamic` bulunan her sayfa iki dilde özel kuralın kapsamında olmalı; yeni oturumlu sayfa eklenip kural unutulursa kırmızı).
+
+---
+
+> v1.0 · 2026-08-15 · Bu cetvelin doğuş sebebi ölçülmüş bir olaydır, teorik bir tercih değil:
+> fiyatlar yazıldı, sayfa değişmedi, sebebi görünmedi çünkü kuralı yazan bir yer yoktu.
