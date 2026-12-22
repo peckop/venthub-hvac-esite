@@ -40,13 +40,14 @@ describe('MarkaSayfasiGovdesi bölüm aralığı (MRK-22/36)', () => {
 
 /** Kabul turu E · MRK-40…48: grup başlığı (h3) telefonda da prototipteki 18 px'tir (grup ve tür sayfalarında 16; yalnız marka sayfası). */
 describe('MarkaSayfasiGovdesi grup başlığı boyu (MRK-40…48)', () => {
-  it('seri grubu başlığı --size-h2-mobil (18) ile çizilir, --size-h3 (telefonda 16) ile değil', () => {
+  it('seri grubu başlığı sabit 18px ile çizilir: --size-h3 (telefonda 16) ve --size-h2-mobil (kökte 20) jetonlarına bağlı değildir, iki kipte de 18', () => {
     const seri = { slug: 'ca-rm', ad: 'CA-RM', href: '/tr/urunler/ca-rm' }
     const sayfa: MarkaSayfasi = { ...SAYFA, seriler: [seri], gruplar: [{ id: 'mrk-g-konut', ad: 'Konut Havalandırma Ürünleri', seriler: [seri] }], urunVar: true }
     const { container } = render(<MarkaSayfasiGovdesi dil="tr" sayfa={sayfa} />)
     const baslik = container.querySelector('#mrk-g-konut h3') as HTMLElement
     expect(baslik).not.toBeNull()
-    expect(baslik.style.fontSize).toBe('var(--size-h2-mobil)')
+    expect(baslik.style.fontSize).toBe('18px')
+    expect(baslik.style.fontSize).not.toContain('var(')
   })
 })
 
