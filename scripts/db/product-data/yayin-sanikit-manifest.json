@@ -62,8 +62,8 @@
     },
     "yeni": {
       "kapak_gorsel_yol": "https://medya.venthub.com.tr/vortice-sanikit/VRT-25095.webp",
-      "aciklama_tr": "VORT SANIKIT, merkezi ısı geri kazanım cihazlarından geçen havanın fotokataliz modülüyle arıtılması için tasarlanmış hava sanitasyon kitidir. Plastik gövdeli bir plenum ile ses yalıtımlı, EC fırçasız motorlu bir kanal fanının eşleşmesinden oluşur; fan hızı potansiyometreyle ayarlanır. UV lambanın tahmini ömrü iki yıldır.",
-      "aciklama_en": "VORT SANIKIT is an air sanitisation kit designed to treat the air passing through centralised heat recovery units with a photocatalysis module. It couples a plastic plenum with a soundproof duct fan driven by an EC brushless motor; fan speed is set with a potentiometer. The estimated UV lamp life is two years.",
+      "aciklama_tr": "VORT SANIKIT; fotokataliz modülü, plastik gövdeli bir plenum ve ses yalıtımlı, EC fırçasız motorlu bir kanal fanından oluşan kittir; merkezi ısı geri kazanım cihazlarıyla birlikte kullanılır. Fan hızı potansiyometreyle ayarlanır. UV lambanın tahmini ömrü iki yıldır.",
+      "aciklama_en": "VORT SANIKIT is a kit made up of a photocatalysis module, a plastic plenum and a soundproof duct fan with an EC brushless motor; it is used with centralised heat recovery units. Fan speed is set with a potentiometer. The estimated UV lamp life is two years.",
       "olcu_cizimi": {
         "harf": [
           "A",
@@ -139,8 +139,8 @@
         "durum": "taslak"
       },
       "yeni": {
-        "kisa_aciklama_tr": "Merkezi ısı geri kazanım cihazları için fotokataliz modüllü hava sanitasyon kiti; Lineo Quiet ES 17170 ile birlikte kullanılır.",
-        "kisa_aciklama_en": "Air sanitisation kit with photocatalysis module for centralised heat recovery units; used with Lineo Quiet ES 17170."
+        "kisa_aciklama_tr": "Fotokataliz modüllü, plastik plenumlu kit; merkezi ısı geri kazanım cihazlarıyla, Lineo Quiet ES 17170 ile birlikte kullanılır.",
+        "kisa_aciklama_en": "Kit with photocatalysis module and plastic plenum; used with centralised heat recovery units, Lineo Quiet ES 17170."
       },
       "gorseller": [
         {
@@ -160,8 +160,8 @@
         "durum": "taslak"
       },
       "yeni": {
-        "kisa_aciklama_tr": "Merkezi ısı geri kazanım cihazları için fotokataliz modüllü hava sanitasyon kiti; Lineo Quiet ES 17171 ile birlikte kullanılır.",
-        "kisa_aciklama_en": "Air sanitisation kit with photocatalysis module for centralised heat recovery units; used with Lineo Quiet ES 17171."
+        "kisa_aciklama_tr": "Fotokataliz modüllü, plastik plenumlu kit; merkezi ısı geri kazanım cihazlarıyla, Lineo Quiet ES 17171 ile birlikte kullanılır.",
+        "kisa_aciklama_en": "Kit with photocatalysis module and plastic plenum; used with centralised heat recovery units, Lineo Quiet ES 17171."
       },
       "gorseller": [
         {
