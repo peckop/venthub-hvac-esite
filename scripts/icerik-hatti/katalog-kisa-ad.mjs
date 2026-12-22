@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * OPS-ONAY-NO: 805
+ * OPS-ONAY-MANIFEST-SHA256: 3d76efe721f669f4db1e55ddd2feae3a46bf250387f0ed7f05e8ef3274ff8c9b
  * KTL-194: `katalog_aile.kisa_ad_tr` / `kisa_ad_en` kolonlarını prototipin kısa seri adlarıyla doldurur, YALNIZ BOŞ alana.
  * Kaynak: `veri/seri-kisa-ad.json` (prototip kart-dili-veri seri[].kisa / kisaEn; anahtar = katalog_aile.kod). Prototipte olmayan seri
  * uydurulmaz, raporda listelenir. Dolu alan (aynı ya da farklı değer) EZİLMEZ; farklıysa raporlanır. Başka kolona dokunmaz.
@@ -9,10 +11,11 @@
  * Kullanım:
  *   node --env-file=<.env> scripts/icerik-hatti/katalog-kisa-ad.mjs --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]
  */
+import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { onayDurumu } from '../db/product-data/_ops-onay.mjs'
+import { betikIsNo, onayDurumu } from '../db/product-data/_ops-onay.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 export const TABLO = 'katalog_aile'
@@ -81,15 +84,46 @@ export function raporDenetle(rapor, adet) {
   return h
 }
 
+const BETIK = fileURLToPath(import.meta.url)
+const MANIFEST_YOLU = join(BURASI, 'veri', 'seri-kisa-ad.json')
+const ozet = (x) => createHash('sha256').update(x).digest('hex')
+/** Manifest özeti satır sonundan bağımsız (CRLF → LF), başlıktaki OPS-ONAY-MANIFEST-SHA256 ile aynı hesap. */
+export const manifestOzeti = (yol = MANIFEST_YOLU) => ozet(readFileSync(yol, 'utf8').replace(/\r\n/g, '\n'))
+
 /**
- * Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez.
+ * Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez. Yazılı onay yolunda (OPS-804) onay ONAYLI PAKETE bağlanır:
+ * diskteki sabit manifestin özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile aynı olmalı; geri almada yedek bu manifestin yazımından
+ * olmalı, yazılan değerler manifesttekiyle aynı ve önceki değerler boş olmalı (paket yalnız boş alana yazar).
  * @param {{ yaz?: boolean, 'geri-al'?: string }} a
  * @param {Record<string, string | undefined>} [env]
+ * @param {string} [manifestYolu]
  */
-export function yazimOnayi(a, env = process.env) {
+export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
   if (!a.yaz && !a['geri-al']) return
-  const d = onayDurumu([a['geri-al'] ? '--rollback' : '--apply'], env)
+  const d = onayDurumu([a['geri-al'] ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(BETIK) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
+  if (d.yol === 'anahtar') return
+  const beklenen = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(readFileSync(BETIK, 'utf8'))?.[1]
+  if (!beklenen || beklenen !== manifestOzeti(manifestYolu)) {
+    throw new Error('YAZIM ONAYI YOK (manifest onaylı pakette değil: diskteki seri-kisa-ad.json özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor; yeni içerik yeni onay ister)')
+  }
+  const manifest = JSON.parse(readFileSync(manifestYolu, 'utf8'))
+  const ihlal = manifestDenetle(manifest)
+  if (ihlal.length) throw new Error(`YAZIM ONAYI YOK (manifest ihlali: ${ihlal.join('; ')})`)
+  if (a['geri-al']) {
+    const y = JSON.parse(readFileSync(a['geri-al'], 'utf8'))
+    if (y.manifestSha256 !== beklenen) throw new Error('YAZIM ONAYI YOK (yedek bu manifestin yazımından değil)')
+    for (const s of y.yazilan ?? []) {
+      const m = manifest.seriler[s.kod]
+      if (!m) throw new Error(`YAZIM ONAYI YOK (yedekteki ${s.kod} manifestte yok)`)
+      const onceki = (y.satirlar ?? []).find((x) => x.kod === s.kod)
+      for (const [kolon, dil] of [['kisa_ad_tr', 'tr'], ['kisa_ad_en', 'en']]) {
+        if (!(kolon in s)) continue
+        if (s[kolon] !== m[dil]) throw new Error(`YAZIM ONAYI YOK (yedekteki ${s.kod}.${kolon} değeri manifestteki değerle eşleşmiyor)`)
+        if (!bos(onceki?.[kolon])) throw new Error(`YAZIM ONAYI YOK (yedekteki ${s.kod}.${kolon} önceki değeri boş değil: bu paket yalnız boş alana yazar)`)
+      }
+    }
+  }
 }
 
 const DEGERLI = ['kiraci', 'cikti', 'geri-al']
@@ -165,7 +199,7 @@ async function main() {
   mkdirSync(cikti, { recursive: true })
   const damga = new Date().toISOString().replace(/[:.]/g, '-')
   const yedek = join(cikti, `yedek-${TABLO}-kisa-ad-${damga}.json`)
-  if (!geriAl) writeFileSync(yedek, JSON.stringify({ tablo: TABLO, kiraci, satirlar: once.filter((x) => satirlar.some((s) => s.kod === x.kod)), yazilan: satirlar }, null, 1))
+  if (!geriAl) writeFileSync(yedek, JSON.stringify({ tablo: TABLO, kiraci, manifestSha256: manifestOzeti(), satirlar: once.filter((x) => satirlar.some((s) => s.kod === x.kod)), yazilan: satirlar }, null, 1))
   console.log(geriAl ? 'Geri alma: yedek yeniden yazılmadı.' : `Yedek: ${yedek}`)
   const r = await yukle(satirlar, false)
   writeFileSync(join(cikti, `yazim-${TABLO}-kisa-ad-${damga}.json`), JSON.stringify(r, null, 1))
