@@ -7,6 +7,25 @@ const fan = { sku: 'VRT-1', adlar: { tr: 'Kanal Fanı', en: 'Duct Fan' }, foto: 
 beforeEach(() => window.localStorage.clear())
 
 describe('listeDeposu', () => {
+  it('storage dinleyicisi yalnız abone varken bağlıdır: kurulum bağlamaz, son abone ayrılınca hepsi bırakılır, tekrar kurulan depolar dinleyici biriktirmez', () => {
+    const ekle = vi.spyOn(window, 'addEventListener')
+    const kaldir = vi.spyOn(window, 'removeEventListener')
+    const sayi = (m: typeof ekle) => m.mock.calls.filter((c) => c[0] === 'storage').length
+    for (let i = 0; i < 5; i++) listeDeposu().ekle(fan)
+    expect(sayi(ekle)).toBe(0)
+    const depo = listeDeposu()
+    const a = depo.abone(() => undefined)
+    const b = depo.abone(() => undefined)
+    const baglanan = sayi(ekle)
+    expect(baglanan).toBeGreaterThan(0)
+    a()
+    expect(sayi(kaldir)).toBe(0)
+    b()
+    expect(sayi(kaldir)).toBe(baglanan)
+    ekle.mockRestore()
+    kaldir.mockRestore()
+  })
+
   it('ekler, aynı ürünü ikinci kez eklemek adedi artırır ve yeni depo örneği aynı listeyi okur', () => {
     const depo = listeDeposu()
     depo.ekle(fan)
