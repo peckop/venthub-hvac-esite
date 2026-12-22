@@ -1,10 +1,18 @@
 // @vitest-environment node
 import { createClient } from '@supabase/supabase-js'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { oranDeposuKur } from './oran-siniri'
 import { cerezdekiOturum } from './oturum-cerezi'
-import { oturumuYenile, ucustakiYenilemeSayisi, YENILEME_SINIRI, type YenilemeSonucu } from './oturum-yenile'
+import {
+  AUTH_TOKEN_SAATLIK_SINIR,
+  oturumuYenile,
+  oturumYenilemeDurumunuSifirla,
+  ucustakiYenilemeSayisi,
+  YENILEME_GENEL_SINIRI,
+  YENILEME_SINIRI,
+  type YenilemeSonucu,
+} from './oturum-yenile'
 import { ANAHTAR, ANON_ANAHTAR, hataYaniti, jwt, oturumCerezleri, SUPABASE_URL, yenilemeYaniti } from './test-destegi/oturum'
 
 // Gerçek saat: SDK kalan ömrü kendi `Date.now()`'ına göre hesaplar; sahte tarih SDK'yı "belirteç taze" sanırtır.
@@ -34,6 +42,8 @@ function sahteFetch(...yanitlar: Array<Response | Error | 'asili'>) {
 function degeri(sonuc: YenilemeSonucu) {
   return sonuc.yazilacaklar
 }
+
+beforeEach(() => oturumYenilemeDurumunuSifirla())
 
 describe('oturumuYenile · ağ çağrısı yapılmayan durumlar', () => {
   it('çerez yok: hiçbir şey, Auth çağrısı yok', async () => {
@@ -212,5 +222,54 @@ describe('oturumuYenile · oran sınırı (plan E1) ve eşzamanlılık', () => {
     expect(f).toHaveBeenCalledTimes(1)
     expect([a.tur, b.tur]).toEqual(['yenilendi', 'yenilendi'])
     expect(ucustakiYenilemeSayisi()).toBe(0)
+  })
+})
+
+describe('oturumuYenile · güvenlik incelemesi düzeltmeleri (E-2, Ö-1, Ö-2, Düşük 2)', () => {
+  it('E-2: sınırlar Auth /token saatlik kovasının küçük payıdır (IP ≤ site geneli; toplam kovanın yarısını aşmaz)', () => {
+    const saatlik = (s: { pencereMs: number; azami: number }) => s.azami * (3_600_000 / s.pencereMs)
+    expect(saatlik(YENILEME_SINIRI)).toBeLessThanOrEqual(saatlik(YENILEME_GENEL_SINIRI))
+    expect(saatlik(YENILEME_GENEL_SINIRI)).toBeLessThanOrEqual(AUTH_TOKEN_SAATLIK_SINIR / 2)
+    expect(saatlik(YENILEME_SINIRI)).toBeLessThanOrEqual(AUTH_TOKEN_SAATLIK_SINIR / 20)
+  })
+
+  it('E-2: çok sayıda FARKLI IP bile site geneli tavanı aşamaz (varsayılan sınırlayıcı)', async () => {
+    const { f } = sahteFetch(hataYaniti(400, 'refresh_token_not_found'))
+    const { sinirla: _yok, ...gercekSinirlayici } = taban
+    for (let i = 0; i < YENILEME_GENEL_SINIRI.azami + 50; i++) {
+      await oturumuYenile(
+        { cerezler: oturumCerezleri({ exp: SIMDI - 1, yenileme: `genel-${i}` }), basliklar: baslik(`203.0.113.${(i % 250) + 1}`) },
+        { ...gercekSinirlayici, fetch: f },
+      )
+    }
+    expect(f).toHaveBeenCalledTimes(YENILEME_GENEL_SINIRI.azami)
+  })
+
+  it('Ö-1: zaman aşımında istek GERÇEKTEN iptal edilir ve SDK yeniden deneme yapmaz (tek ağ isteği)', async () => {
+    const f = vi.fn(
+      (_g: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_coz, red) => {
+          init?.signal?.addEventListener('abort', () => red(new DOMException('iptal', 'AbortError')))
+        }),
+    ) as unknown as typeof globalThis.fetch
+    const s = await oturumuYenile({ cerezler: oturumCerezleri({ exp: SIMDI - 5 }), basliklar: baslik() }, { ...taban, fetch: f, zamanAsimiMs: 80 })
+    expect(s).toMatchObject({ tur: 'atlandi', yazilacaklar: [] })
+    await new Promise((coz) => setTimeout(coz, 400))
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it("Ö-2: başarılı yenilemeden hemen sonra eski çerezle gelen ikinci istek Auth'a gitmeden yeni çerezi alır", async () => {
+    const { f } = sahteFetch(yenilemeYaniti(SIMDI + 3600))
+    const g = { cerezler: oturumCerezleri({ exp: SIMDI + 10 }), basliklar: baslik() }
+    const ilk = await oturumuYenile(g, { ...taban, fetch: f })
+    const ikinci = await oturumuYenile(g, { ...taban, fetch: f })
+    expect([ilk.tur, ikinci.tur]).toEqual(['yenilendi', 'yenilendi'])
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it('Düşük 2: expires_at alanı olmayan bozuk çerez "yenilendi" sayılmaz, silme yazılmaz', async () => {
+    const { f } = sahteFetch(yenilemeYaniti(SIMDI + 3600))
+    const s = await oturumuYenile({ cerezler: oturumCerezleri({ exp: SIMDI - 50, sdkExp: 'yok' }), basliklar: baslik() }, { ...taban, fetch: f })
+    expect(s).toMatchObject({ tur: 'gerekmedi', yazilacaklar: [] })
   })
 })

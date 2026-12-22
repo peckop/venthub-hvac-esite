@@ -25,11 +25,26 @@ import { type CerezOgesi, oturumCerezAnahtari, yenilemeKarari } from './oturum-c
  * engelleriz: fail-closed olan yetki kararıdır (çerez yoksa/bozuksa kullanıcı anonim sayılır), çerezin varlığı değil.
  */
 
-/** Yenileme girişimi sınırı: IP başına pencerede en çok `YENILEME_SINIRI.azami` gerçek Auth çağrısı. */
-export const YENILEME_SINIRI = { uc: 'oturum-yenile', pencereMs: 60_000, azami: 30 } as const
+/**
+ * Yenileme girişimi sınırları. Auth'un `/token` ucu (giriş + yenileme) IP başına SAATTE 1800 çağrıdır ve bütün sunucu tek IP görünür
+ * (`auth-account-standard.md` A8); bizim sınırlarımız bu ortak kovanın KÜÇÜK payı olmak zorundadır, yoksa sınırın içinde kalan tek
+ * saldırgan IP kovayı bitirir (güvenlik incelemesi E-2). Meşru kullanıcı saatte ~1 kez yeniler.
+ *  - IP başına: 10 dk'da 10 (saatte en çok 60).
+ *  - Site geneli tavan: 10 dk'da 100 (saatte en çok 600 = kovanın üçte biri; kalanı giriş ve şifre uçlarına).
+ * Oranı `oturum-yenile.test.ts` kilitler (saatlik toplam kovanın yarısını aşamaz).
+ */
+export const YENILEME_SINIRI = { uc: 'oturum-yenile', pencereMs: 600_000, azami: 10 } as const
+export const YENILEME_GENEL_SINIRI = { uc: 'oturum-yenile-genel', pencereMs: 600_000, azami: 100 } as const
 
-/** Auth çağrısı için üst süre (ms). */
+/** Auth `/token` ucunun IP başına saatlik sınırı (A8) ve bizim payımızın tavanı. */
+export const AUTH_TOKEN_SAATLIK_SINIR = 1800
+
+/** Auth çağrısı için üst süre (ms): hem tek HTTP isteğine (`AbortSignal`) hem toplam beklemeye uygulanır. */
 export const YENILEME_ZAMAN_ASIMI_MS = 2_000
+
+/** Başarılı yenilemenin kısa süre paylaşılması (sn): eski çerezle yola çıkmış ön yüklemeler yeniden Auth'a gitmesin. */
+const SON_SONUC_SURESI_SN = 10
+const SON_SONUC_TAVANI = 200
 
 /** Çerezi silen kesin ret sınıfı: yenileme belirteci bir daha asla işe yaramaz. 429, 5xx, zaman aşımı, ağ hatası BURADA DEĞİL. */
 export const KESIN_RET_KODLARI: ReadonlySet<string> = new Set([
@@ -84,9 +99,34 @@ function varsayilanlar(): YenilemeBagimliliklari {
     simdiSn: () => Math.floor(Date.now() / 1000),
     fetch: undefined,
     zamanAsimiMs: YENILEME_ZAMAN_ASIMI_MS,
-    sinirla: (basliklar) => oranSiniri(YENILEME_SINIRI, basliklar),
+    sinirla: (basliklar) => {
+      const ip = oranSiniri(YENILEME_SINIRI, basliklar)
+      if (!ip.izin) return ip
+      // Site geneli tavan: sabit anahtar (`oranSiniri` anahtarı yalnız başlıktan alır; belgelenmiş test adresi 192.0.2.0/24).
+      return oranSiniri(YENILEME_GENEL_SINIRI, GENEL_ANAHTAR_BASLIKLARI)
+    },
   }
 }
+
+const GENEL_ANAHTAR_BASLIKLARI = new Headers({ 'x-real-ip': '192.0.2.1' })
+
+/**
+ * SDK'nın `fetch`'i: her HTTP isteği `sure` ms'de gerçekten iptal edilir (`AbortSignal`), ve `durdu()` doğru olduktan sonra
+ * ağa HİÇ çıkmaz (SDK iptali/ağ hatasını yeniden denerdi: ~8 deneme, ~25 sn; güvenlik incelemesi Ö-1). Durmuş istek
+ * yeniden denenmeyen 429 sınıfı yanıt alır.
+ */
+function sinirliFetch(temel: typeof globalThis.fetch | undefined, sure: number, durdu: () => boolean): typeof globalThis.fetch {
+  return (girdi, init) => {
+    if (durdu()) {
+      return Promise.resolve(Response.json({ code: 429, error_code: 'over_request_rate_limit', msg: 'yenileme durduruldu' }, { status: 429 }))
+    }
+    const sinyal = AbortSignal.timeout(sure)
+    return (temel ?? globalThis.fetch)(girdi, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, sinyal]) : sinyal })
+  }
+}
+
+/** Başarılı yenilemenin kısa süreli kaydı (eski yenileme belirteci → sonuç). Süreç içi, boyut tavanlı. */
+const sonSonuclar = new Map<string, { readonly sonuc: YenilemeSonucu; readonly bitisSn: number }>()
 
 /** Uçuştaki yenilemeler: yenileme belirteci → ortak söz (madde 3). Süreç içidir; çok örnekte her örnek kendininkini tutar. */
 const ucustakiler = new Map<string, Promise<YenilemeSonucu>>()
@@ -132,7 +172,8 @@ async function yenile(
 
   let tampon: YazilacakCerez[] = []
   let gecerli = true
-  const istemci = tamponluIstemci(ortam, bag.fetch, girdi.cerezler, (liste) => {
+  const getirici = sinirliFetch(bag.fetch, bag.zamanAsimiMs, () => !gecerli)
+  const istemci = tamponluIstemci(ortam, getirici, girdi.cerezler, (liste) => {
     if (gecerli) tampon = tampon.concat(liste)
   })
 
@@ -167,14 +208,18 @@ async function yenile(
   if (hata) {
     const kod = 'code' in hata && typeof hata.code === 'string' ? hata.code : ''
     // SDK `session_not_found`'u kodsuz `AuthSessionMissingError`a çevirir (ölçüldü, auth-js 2.120): ad ikinci işarettir.
-    if (KESIN_RET_KODLARI.has(kod) || hata.name === 'AuthSessionMissingError') {
+    // (Yalnız 400 yanıtında: Auth 200 dönüp gövdede oturum yoksa da bu ad gelir; beklenmedik 200 çerezi silmesin.)
+    const oturumYok = hata.name === 'AuthSessionMissingError' && 'status' in hata && hata.status === 400
+    if (KESIN_RET_KODLARI.has(kod) || oturumYok) {
       return { tur: 'temizlendi', yazilacaklar: silmeler(oturumCerezAdlari(girdi.cerezler, anahtar)) }
     }
     gunluk('uyari', 'oturum-yenile-gecici-hata', { kod: kod || 'bilinmiyor', durum: 'status' in hata ? hata.status : undefined })
     return { tur: 'atlandi', neden: 'gecici-hata', yazilacaklar: [] }
   }
-  // Başarı: SDK yazımları (yeni belirteçler) tamponda; yenilemeyen (taze) oturumda tampon boştur.
-  if (tampon.length === 0) return { tur: 'gerekmedi', yazilacaklar: [] }
+  // Başarı: SDK yazımları (yeni belirteçler) tamponda; yenilemeyen (taze) oturumda tampon boştur. Başarı, yeni oturum çerezinin
+  // GERÇEKTEN yazılmış olmasına bağlıdır: yalnız silme içeren tampon (ör. `expires_at`'ı olmayan bozuk çerez) başarı sayılmaz,
+  // çünkü "silme yalnız kesin retlerde" kuralını delerdi.
+  if (!tampon.some((c) => c.value !== '')) return { tur: 'gerekmedi', yazilacaklar: [] }
   return { tur: 'yenilendi', yazilacaklar: tampon }
 }
 
@@ -198,10 +243,16 @@ export async function oturumuYenile(girdi: YenilemeGirdisi, kismi: Partial<Yenil
   }
 
   let sonuc: YenilemeSonucu
+  const simdi = bag.simdiSn()
+  const kayit = sonSonuclar.get(karar.yenilemeBelirteci)
   const uctaki = ucustakiler.get(karar.yenilemeBelirteci)
-  if (uctaki) {
+  if (kayit && kayit.bitisSn > simdi) {
+    // Aynı eski belirteçle yola çıkmış (ön yükleme) istek: yeni çerezi alır, Auth'a ve oran hakkına dokunmaz.
+    sonuc = kayit.sonuc
+  } else if (uctaki) {
     sonuc = await uctaki
   } else {
+    sonSonuclar.delete(karar.yenilemeBelirteci)
     const soz = yenile(girdi, anahtar, karar.sdkYenilerdi, bag, ortam).catch(
       (): YenilemeSonucu => ({ tur: 'atlandi', neden: 'gecici-hata', yazilacaklar: [] }),
     )
@@ -211,6 +262,13 @@ export async function oturumuYenile(girdi: YenilemeGirdisi, kismi: Partial<Yenil
     } finally {
       ucustakiler.delete(karar.yenilemeBelirteci)
     }
+    if (sonuc.tur === 'yenilendi') {
+      if (sonSonuclar.size >= SON_SONUC_TAVANI) {
+        const enEski = sonSonuclar.keys().next().value
+        if (enEski !== undefined) sonSonuclar.delete(enEski)
+      }
+      sonSonuclar.set(karar.yenilemeBelirteci, { sonuc, bitisSn: simdi + SON_SONUC_SURESI_SN })
+    }
   }
   // Yenileme YAPILAMADI ama SDK kalan ömür payının içinde: istek çerezle aşağı akışa giderse SDK yenilemeyi Server Component'te
   // KENDİSİ dener (oran sınırı dışında, çerez de yazılamaz). Bu yüzden çerez yalnız aşağı akışa giden İSTEKTEN düşürülür
@@ -219,6 +277,12 @@ export async function oturumuYenile(girdi: YenilemeGirdisi, kismi: Partial<Yenil
     return { ...sonuc, istektenDusur: oturumCerezAdlari(girdi.cerezler, anahtar) }
   }
   return sonuc
+}
+
+/** Testler için: süreç içi uçuştaki ve kısa süreli sonuç kayıtlarını boşaltır. */
+export function oturumYenilemeDurumunuSifirla(): void {
+  ucustakiler.clear()
+  sonSonuclar.clear()
 }
 
 /** Testler için: uçuştaki yenileme sayısı. */

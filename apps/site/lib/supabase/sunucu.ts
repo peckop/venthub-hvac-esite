@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import type { Database } from '@db/database.types'
 import { CEREZ_SECENEKLERI } from './cerez-secenekleri'
 import { ortamiOku } from './ortam'
+import { yenilemeyiEngelleyenFetch } from './yenileme-engeli'
 
 /**
  * Sunucu tarafı Supabase istemcisi (RSC, route handler, server action): oturum çerezden okunur.
@@ -24,6 +25,8 @@ export async function supabaseSunucuIstemcisi(): Promise<SupabaseClient<Database
 
   return createServerClient<Database>(ortam.url, ortam.anahtar, {
     cookieOptions: { ...CEREZ_SECENEKLERI },
+    // Yenilemenin tek sahibi proxy'dir; SDK burada yenilemeyi kendisi başlatamaz (yenileme-engeli.ts).
+    global: { fetch: yenilemeyiEngelleyenFetch() },
     cookies: {
       getAll() {
         return cerezler.getAll()

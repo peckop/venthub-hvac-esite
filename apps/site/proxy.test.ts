@@ -67,6 +67,25 @@ describe('proxy · yenilenen oturum çerezi', () => {
     expect(y.headers.get('cache-control')).toBe('private, no-store')
   })
 
+  it('308 (eski adres), 404 (iç yol) ve 410 (kalkmış adres) yanıtları da yenilenen çerezi taşır', async () => {
+    const { ESKI_ADRES_HARITASI, GONE_ADRESLERI } = await import('@/lib/yonlendirme')
+    const eski = [...ESKI_ADRES_HARITASI.keys()][0]
+    const gone = [...GONE_ADRESLERI][0]
+    const yollar: Array<[string, number]> = [['/en/hesap', 404]]
+    if (eski !== undefined) yollar.push([eski, 308])
+    if (gone !== undefined) yollar.push([gone, 410])
+    // Gerçek GONE verisi boş olabilir (kalkmış adres yok); 410 yolu `dil-oneki.test.ts`'te enjekte kümeyle ölçülür ve çerez
+    // taşıma yanıt türüne bakmaz (`proxy.ts` tek yoldan yazar). Burada 404 ve 308 zorunlu, 410 veri varsa.
+    expect(yollar.map(([, d]) => d)).toEqual(expect.arrayContaining([404, 308]))
+    yenile.sonuc = YENI
+    for (const [yol, durum] of yollar) {
+      const y = await proxy(istek(yol))
+      expect(y.status, yol).toBe(durum)
+      expect(y.headers.get('set-cookie'), yol).toContain('base64-YENI')
+      expect(y.headers.get('cache-control'), yol).toBe('private, no-store')
+    }
+  })
+
   it('kesin retle temizlenen çerez Max-Age=0 ile silinir ve isteğin çerezinden de düşer', async () => {
     yenile.sonuc = SILINEN
     const y = await proxy(istek('/tr/urunler'))

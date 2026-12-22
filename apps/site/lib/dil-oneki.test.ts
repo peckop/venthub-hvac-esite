@@ -419,6 +419,18 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
   })
 })
 
+describe('INV-YENI-SITE-AUTH-CALLBACK-1 · muafiyet yalnız iki tam yol', () => {
+  it('/auth/callback ve /auth/signout geçer; başka dilsiz auth yolu dil önekine gider (307)', async () => {
+    const proxy = await proxyYukle(harita)
+    for (const yol of ['/auth/callback', '/auth/signout']) {
+      expect(proxy(istek(yol)).headers.get('location'), yol).toBeNull()
+    }
+    const y = proxy(istek('/auth/login'))
+    expect(y.status).toBe(307)
+    expect(y.headers.get('location')).toBe('http://localhost/tr/auth/login')
+  })
+})
+
 describe('INV-YENI-SITE-DIL-1 · matcher', () => {
   async function eslesir(yol: string): Promise<boolean> {
     const { config } = await import('../proxy')
