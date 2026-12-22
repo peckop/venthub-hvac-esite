@@ -133,4 +133,12 @@ describe('katalog-vitrin-alanlari (KTL-154/155)', () => {
     expect(sonDenetim(once, [{ ...once[0], sira: 10, ad: 'x' }, once[1]], hedef, 'sira')[0]).toMatch(/beklenmeyen/)
     expect(sonDenetim(once, [{ ...once[0], sira: 10 }, { ...once[1], sira: 5 }], hedef, 'sira')[0]).toMatch(/diger/)
   })
+
+  it('mekan-hikaye (KTL-172): 3 mahal, medya adresi kısıtına uyan tam adres, tam yalnız mağaza ve bina girişinde true', () => {
+    const s = hedefSatirlar('mekan-hikaye')
+    expect(s.map((x) => x.kod)).toEqual(['endustriyel-tesis', 'magaza-avm', 'bina-girisi'])
+    expect(s.every((x) => /^https:\/\/medya\.venthub\.com\.tr\/[^\s"'()<>\\]+$/.test(x.hikaye_gorsel))).toBe(true)
+    expect(s.map((x) => x.hikaye_tam)).toEqual([false, true, true])
+    expect(s.every((x) => Object.keys(x).join() === 'kod,hikaye_gorsel,hikaye_tam')).toBe(true)
+  })
 })

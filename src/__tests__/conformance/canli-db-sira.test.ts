@@ -66,7 +66,7 @@ describe('INV-CANLI-DB-SIRA-1', () => {
   })
 
   it('iş akışı düzeyindeki PR iptali bozulmadı (PR davranışı aynı)', () => {
-    expect(oku('.github/workflows/e2e-smoke.yml')).toContain("cancel-in-progress: ${{ github.event_name != 'push' }}")
+    expect(oku('.github/workflows/e2e-smoke.yml')).toContain("cancel-in-progress: ${{ github.event_name == 'pull_request' }}")
     expect(oku('.github/workflows/yayin-imaji.yml')).toMatch(/^concurrency:\n {2}group: yayin-imaji-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: true$/m)
     expect(oku('.github/workflows/yeni-site-imaj.yml')).toMatch(/^concurrency:\n {2}group: yeni-site-imaj-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: true$/m)
   })

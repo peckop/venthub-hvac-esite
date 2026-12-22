@@ -117,8 +117,18 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
-      <KabukSerit mobil={mobil} metin={metin} konum={konumMekanli} geri={geri} sayfaAdi={ad} bolumler={bolumler} />
+    <>
+      {/* MD-5 (prototip Urun.dc.html:23-24, SectionRail.tsx:42 "başka bir kutuya sarmaz"): yapışkan şerit kapağın değil sayfa sütununun kardeşi;
+          kapsayıcısı sayfa kadar uzun olduğundan kapak geçilince de yerinde kalır (SR-15 / TSR-182 kalıbı). Şerit ile kapak arası eskisi gibi 14. */}
+      <KabukSerit
+        mobil={mobil}
+        metin={metin}
+        konum={konumMekanli}
+        geri={geri}
+        sayfaAdi={ad}
+        bolumler={bolumler}
+        style={{ marginBottom: 'calc(var(--bosluk-14) - var(--sayfa-ara))' }}
+      />
       <ProductCover
         dil={dil === 'tr' ? 'TR' : 'EN'}
         yerel={dil === 'tr' ? 'tr-TR' : 'en-GB'}
@@ -145,6 +155,6 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         {...(guven.length === 0 ? {} : { guven })}
         {...(wa === undefined || wa === '' ? {} : { iletisim: { metin: urunKonusu } })}
       />
-    </div>
+    </>
   )
 }

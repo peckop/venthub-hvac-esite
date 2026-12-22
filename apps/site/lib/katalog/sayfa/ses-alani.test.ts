@@ -15,4 +15,10 @@ describe('ses alanı sırası (OPS-802)', () => {
     expect(teknikSayi(teknik, SES_ANAHTARLARI)).toBe(35.3)
     expect(bulucuDegerleri(teknik).ses).toBe('a')
   })
+
+  it('ısı geri kazanım modelleri gibi yalnız 3 m değeri olan kayıtta da okunur; yalnız eski değer varsa yedek devreye girer', () => {
+    expect(teknikSayi({ noise_lpa_3m_db: 31 }, SES_ANAHTARLARI)).toBe(31)
+    expect(kartDegerleri({ noise_lpa_3m_db: 31 }, ['ses'], 'tr')[0]?.v).toBe('31')
+    expect(teknikSayi({ noise_level_db_a: 40 }, SES_ANAHTARLARI)).toBe(40)
+  })
 })

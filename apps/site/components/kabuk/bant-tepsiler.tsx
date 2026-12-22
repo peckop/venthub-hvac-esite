@@ -1,16 +1,20 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { altYigin } from './alt-yigin'
 import { KiyasPayi, KiyasTepsisi } from '../ds/shell/KiyasTepsisi'
 import { ListeTepsisi } from '../ds/shell/ListeTepsisi'
+import { bolumeKaydir } from '../ds/shell/SectionRail'
 import { BaslikGizliBaglam } from './baslik-gizleme'
 import { bantAdresi, bantMetni, type BantAyari } from './bant-menu'
 import { KabukKiyasBaglam } from './kiyas-saglayici'
 import { KabukListeBaglam, ListePaneliBaglam } from './liste-saglayici'
 import { useMobil } from './mobil-mi'
 import { useSatinAlKaydi } from './satin-al-kaydi'
+
+const MODEL_BOLUMLERI = ['#modeller', '#k-seri', '#k-modeller']
+const abonelikYok = () => () => {}
 
 /**
  * Vitrinin alt tepsileri (prototip, DS `SiteShell` ile aynı parçalar): kıyas tepsisi (her sayfa, kıyas deposu doluyken) ve
@@ -32,7 +36,17 @@ export function BantTepsileri({ bant }: { bant: BantAyari }) {
   const skular = ogeler.map((x) => x.sku)
   const m = (anahtar: string, degisken: Record<string, string | number> = {}) =>
     Object.entries(degisken).reduce((yazi, [ad, deger]) => yazi.replace(`{${ad}}`, String(deger)), bantMetni(bant, anahtar))
-  // Tek modelde prototipin "Model ekle" yolu (seri sayfasının model listesi) burada yok: ölü düğme çizilmez.
+  // Tek modelde "Model ekle" (prototip SiteShell): sayfada model seçici bölümü varsa ona kaydırır; yoksa düğme çizilmez (ölü düğme yok, MD-24).
+  // DOM'u okur (model bölümü sayfaya aittir): React anlık değeri her çizimde ve işlemeden sonra yeniden ölçer; sunucuda yok.
+  const modelBolumuVar = useSyncExternalStore(
+    abonelikYok,
+    () => MODEL_BOLUMLERI.some((q) => document.querySelector(q) !== null),
+    () => false,
+  )
+  const modelEkle = () => {
+    const hedef = MODEL_BOLUMLERI.map((q) => document.querySelector(q)).find((e) => e !== null)
+    if (hedef) bolumeKaydir(hedef)
+  }
   const hedefVar = !!(kiyas?.panelAdres || kiyas?.onKiyasla)
   const kiyasla = () => {
     if (kiyas?.panelAdres) window.location.assign(kiyas.panelAdres(skular))
@@ -62,7 +76,13 @@ export function BantTepsileri({ bant }: { bant: BantAyari }) {
           alt={mobil ? (satinAl.var ? `${satinAl.yukseklik + 12}px` : `calc(${gizli ? 16 : 86}px + env(safe-area-inset-bottom, 0px))`) : '24px'}
           onKaldir={(sku) => kiyas.cevir(sku)}
           onTemizle={kiyas.temizle}
-          ana={ogeler.length >= 2 && hedefVar ? { ad: m('ds.kaydir-kiyasla'), onClick: kiyasla } : undefined}
+          ana={
+            ogeler.length >= 2 && hedefVar
+              ? { ad: m('ds.kaydir-kiyasla'), onClick: kiyasla }
+              : ogeler.length === 1 && modelBolumuVar
+                ? { ad: m('ds.kiyas-model-ekle'), onClick: modelEkle }
+                : undefined
+          }
         />
       ) : null}
       {listeTepsisi && liste ? (

@@ -176,6 +176,9 @@ describe('INV-KANCA-VITRIN-3 · vitrin-sayfa kartı Done için KABUL notu + şar
     expect(k.kabulReddi(k3({ etiketler: ['vitrin-sayfa', 'kanit-muaf'], notlar: [], aciklama: '' }))).toBe('')
     expect(k.kabulReddi(k3({ etiketler: ['vitrin-sayfa', 'karar-verildi'], notlar: [] }))).toContain('notu yok')
     expect(k.kabulReddi(k3({ kolon: 'done', notlar: [] }))).toBe('')
+    // ARC-422: arşivli kart Done kolonunda durur ama teslim sayılmaz; üç vitrin kuralı da uygulanır
+    expect(k.kabulReddi(k3({ kolon: 'done', durum: 'archived', notlar: [] }))).toContain('notu yok')
+    expect(k.degerlendir(kart({ kolon: 'done', durum: 'archived' }), true)).toBe(k.NEDEN)
     expect(k.kabulReddi(k3({ etiketler: ['yeni-site', 'vitrin'], notlar: [], aciklama: '' }))).toBe('')
     expect(k.kabulReddi(null)).toBe('')
   })
