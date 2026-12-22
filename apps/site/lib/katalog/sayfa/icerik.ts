@@ -198,14 +198,16 @@ export function kokGruplari(
       const tur: KokTuru = { slug: slugKolonu(cocuk, dil) ?? cocuk.kod, ad: turAd, modelSayisi: dalToplami(cocuk, dil, sayilar), seriler: turSerileri }
       const href = urunlerAdresi(dil, slugKolonu(cocuk, dil), ['kategori'])
       if (href !== undefined) tur.href = href
-      const foto = gorsel(cocuk.gorsel_yol)
+      // Kendi fotoğrafı yoksa ilk serinin kapağı (URN-203 fotoğraf kusuru: kartlar boş kalmasın).
+      const foto = gorsel(cocuk.gorsel_yol) ?? turSerileri.find((x) => x.foto !== undefined)?.foto
       if (foto !== undefined) tur.foto = foto
       turler.push(tur)
     }
     const grup: KokGrubu = { slug: slugKolonu(dugum, dil) ?? dugum.kod, ad, modelSayisi: dalToplami(dugum, dil, sayilar), turler }
     const href = urunlerAdresi(dil, slugKolonu(dugum, dil), ['kategori'])
     if (href !== undefined) grup.href = href
-    const foto = gorsel(dugum.gorsel_yol)
+    // Kendi fotoğrafı yoksa ilk türün (o da yoksa ilk serinin) fotoğrafı: Ürünler kökü kartı ve menü aynı kaynağı kullanır (KB-40).
+    const foto = gorsel(dugum.gorsel_yol) ?? turler.find((x) => x.foto !== undefined)?.foto
     if (foto !== undefined) grup.foto = foto
     gruplar.push(grup)
   }
