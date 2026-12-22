@@ -47,11 +47,11 @@ describe('katalog-kisa-ad paketi (KTL-194)', () => {
     expect(manifestDenetle(M)).toEqual([])
   })
 
-  it('gerçek manifest geçerli, 102 seri (42 kart-dili + 60 prototip sAd) ve çelişen seriyi içermiyor', () => {
+  it('gerçek manifest geçerli, 105 seri (42 kart-dili + 60 prototip sAd + Sanikit, CA WE D, In-Line Yuvarlak)', () => {
     const m = veriOku()
     expect(manifestDenetle(m)).toEqual([])
-    expect(Object.keys(m.seriler)).toHaveLength(102)
-    expect(m.seriler['vortice-vort-commercial-in-line-circular']).toBeUndefined()
+    expect(Object.keys(m.seriler)).toHaveLength(105)
+    expect(m.seriler['vortice-vort-commercial-in-line-circular']).toEqual({ tr: 'VORT In-Line Yuvarlak', en: 'VORT In-Line Circular' })
   })
 
   it('kuru koşu raporu: ekleme, silme, hedef dışı kolon ve yanlış sayı reddedilir', () => {

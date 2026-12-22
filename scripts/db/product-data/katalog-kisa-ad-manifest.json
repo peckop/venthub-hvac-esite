@@ -417,7 +417,19 @@
     "vortice-vorticel-a-e": {
       "tr": "Vorticel A-E",
       "en": "Vorticel A-E"
+    },
+    "vortice-sanikit": {
+      "tr": "Sanikit",
+      "en": "Sanikit"
+    },
+    "vortice-ca-we-d": {
+      "tr": "CA WE D",
+      "en": "CA WE D"
+    },
+    "vortice-vort-commercial-in-line-circular": {
+      "tr": "VORT In-Line Yuvarlak",
+      "en": "VORT In-Line Circular"
     }
   },
-  "_kaynak2": "KTL-209 KS-11: eklenen seriler prototip assets/veri/katalog-2026-10-04.json aile[kod].sAd / sAdEn (katalog.js:61 seriAd; sondaki Serisi/Series atılır). Anahtar = katalog_aile.kod."
+  "_kaynak2": "KTL-209 KS-11 (OPS-814): eklenen seriler prototip assets/veri/katalog-2026-10-04.json aile[kod].sAd / sAdEn (katalog.js:61 seriAd; sondaki Serisi/Series atılır); vortice-vort-commercial-in-line-circular: kart-dili-veri kısa adı (KTL-194 değeri, OPS kararı). Anahtar = katalog_aile.kod."
 }
