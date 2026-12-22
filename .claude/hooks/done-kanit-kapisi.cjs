@@ -18,6 +18,10 @@
  * `move_task` / `transition_task` kartı Done'a (columnId, targetColumnId ya da lifecycleStage = done) taşıyacaksa,
  * kartın en son `verificationReport.verdict` değerini kanban veritabanından SALT-OKUMA okur; `passed` değilse DENY verir ve
  * yolu söyler: kanıt komutu ekle (add_check), verify_completion koştur, sonra taşı.
+ * ARC-422 kapsamı: update_task, copy/transfer_task, add/split/merge_tasks ve graf yazımları da aynı kararı alır.
+ * ⚠BİLİNEN AÇIK YOL (kapatılmadı): yumuşak panolarda (completionGate tanımsız: ADMIN, EDGE, TASARIM, SATIS, I18N, MEVZUAT,
+ * TAKİP, MUHASEBE, VİTRİN-ERP) mark_assignment assignmentStatus=completed kartı raporsuz Done yapabilir (kod okumasıyla; canlı ölçülmedi).
+ * Strict panoda aracın kendi kapısı koşar; kancayla engellemek meşru akışı kırar. Ayrı kart ile izlenir.
  *
  * ── NE YAPMAZ (fail-open) ──
  *
@@ -36,7 +40,7 @@ const path = require('node:path')
 
 const ARAC = 'mcp__wrongstack-kanban__kanban_manage'
 // ARC-422 (22 Aralık ölçümü): update_task status=completed / columnId=done kartı kapıdan GEÇMEDEN Done yaptı (DENEME panosunda ölçüldü).
-// copy_task / transfer_task: hedef kolon Done ise kart (kopya) Done'a girer; kopya YENİ karttır, kaynağın raporu taşınmaz (cloneTaskForBoard),
+// copy_task / transfer_task: hedef kolon Done ise kart (kopya) Done'a girer; kopya YENİ kart sayılır ve kapıdan geçer (cloneTaskForBoard raporu yalnız yönetilmeyen hedef panoya taşır; YETENEK hariç, kapı buna güvenmez),
 // bu yüzden copy_task kendi kararını alır (karar(kart, true): 'zaten-done' ve 'verify-passed' muafiyeti yok).
 const EYLEMLER = new Set(['move_task', 'transition_task', 'update_task', 'copy_task', 'transfer_task'])
 // Yeni kart üreten eylemler (verify raporu olamaz): kolon Done ya da durum completed ise reddedilir.
@@ -117,7 +121,7 @@ function karar(kart, kopya = false) {
 function redMetni(sebep) {
   if (sebep === 'kopya-done') {
     return (
-      'DONE KANIT KAPISI (ARC-422): copy_task kopyayı Done kolonuna koyuyor; kopya YENİ karttır, kaynağın verify_completion raporu taşınmaz. ' +
+      'DONE KANIT KAPISI (ARC-422): copy_task kopyayı Done kolonuna koyuyor; kopya YENİ kart sayılır ve kaynağın raporuna güvenilmez. ' +
       'Kopyayı backlog\'a al (targetColumnId verme/backlog yaz), kanıt ekle ve verify_completion koştur; karar/kayıt kartıysa kaynakta `kanit-muaf` ya da `karar-verildi` etiketi olmalı (kanit-muaf\'ı OPS verir). ' +
       'Mükerrer kartı kapatmak için kopyalama değil update_task status=archived kullan (kapıya takılmaz).'
     )
@@ -231,7 +235,7 @@ function main() {
     return
   }
   if (grafDoneMu(girdi) || yeniDoneMu(girdi)) {
-    gunluguYaz(String(girdi.tool_input.action), { sebep: 'yeni-kart-done', izin: false })
+    gunluguYaz('-', { sebep: 'yeni-kart-done', izin: false })
     console.log(
       JSON.stringify({
         hookSpecificOutput: {

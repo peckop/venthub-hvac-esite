@@ -210,13 +210,15 @@ describe('INV-KANCA-DONE-KANIT-1 · gerçek veritabanıyla uçtan uca', () => {
     expect(calistir(ekle({ columnId: 'backlog' })).stdout.trim()).toBe('')
     const kop = (taskId: string) => istek({ action: 'copy_task', taskId, targetBoardId: 'p2', targetColumnId: 'done' })
     expect(JSON.parse(calistir(kop('kanitsiz')).stdout).hookSpecificOutput.permissionDecision).toBe('deny')
-    // kopya yeni karttır: kaynağın passed raporu kopyaya geçmez (cloneTaskForBoard rapor taşımaz) → passed kaynak da reddedilir; yalnız muaf etiket geçer
-    expect(JSON.parse(calistir(kop('yesil')).stdout).hookSpecificOutput.permissionDecisionReason).toMatch(/kopya|Done/)
+    // kopya yeni kart sayılır: kaynağın passed raporuna güvenilmez → passed kaynak da reddedilir; yalnız muaf etiket geçer
+    expect(JSON.parse(calistir(kop('yesil')).stdout).hookSpecificOutput.permissionDecisionReason).toMatch(/kopya YENİ kart sayılır/)
     expect(calistir(kop('muaf')).stdout.trim()).toBe('')
     // hedef kolon verilmeden kopya KAYNAĞIN kolonuna düşer: Done kaynak (karar için kopya kuralı) reddedilir, Done olmayan kaynak geçer
     const kaynaksiz = (taskId: string) => istek({ action: 'copy_task', taskId, targetBoardId: 'p2' })
     expect(JSON.parse(calistir(kaynaksiz('bitmis-kopya')).stdout).hookSpecificOutput.permissionDecision).toBe('deny')
     expect(calistir(kaynaksiz('kanitsiz')).stdout.trim()).toBe('')
+    // hedef kolon Done olmayan açık hedefle Done kaynak geçer (targetColumnId kontrolü)
+    expect(calistir(istek({ action: 'copy_task', taskId: 'bitmis-kopya', targetBoardId: 'p2', targetColumnId: 'backlog' })).stdout.trim()).toBe('')
   })
 
   it('ARC-422 uçtan uca: transfer_task targetColumnId=done, önekli kolon (do) ve update_task status=archived kanıtsız kartı reddeder; split/merge Done doğuramaz', () => {
