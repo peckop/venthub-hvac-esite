@@ -163,6 +163,12 @@ describe('seriSayfasi', () => {
     expect(bozuk?.olcu).toBeNull()
   })
 
+  it('hangisi: başka serinin koduyla işaretli kart bu serinin sayfasında yok (prototip: ortak kayıttan yalnız bu serinin sürümleri)', async () => {
+    const ham = { hangisi: [{ ad: { tr: 'Bu seri', en: 'This' }, ne: { tr: 'a', en: 'a' } }, { ad: { tr: 'Öteki seri', en: 'Other' }, ne: { tr: 'b', en: 'b' }, seri: 'baska-seri-kodu' }, { ad: { tr: 'Aynı seri', en: 'Same' }, ne: { tr: 'c', en: 'c' }, seri: AILE.kod }] }
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, seri_kaydi: ham }) }), ETIKET)
+    expect(v?.kayit?.hangisi.map((h) => h.ad)).toEqual(['Bu seri', 'Aynı seri'])
+  })
+
   it('seri_kaydi ayrıştırılır; boş alan kayit: null verir', async () => {
     const ham = { bloklar: [{ baslik: { tr: 'Ses', en: 'Sound' }, ogeler: [{ b: { tr: 'a', en: 'a' }, t: { tr: 'b', en: 'b' } }] }] }
     const dolu = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, seri_kaydi: ham }) }), ETIKET)

@@ -28,10 +28,36 @@ export interface SeriKaydiSorusu {
   cevap: string
 }
 
+/** "Hangisi bana göre" kartı (prototip `Aile.dc.html:25`): başlık ve kısa açıklama; `seri` başka bir serinin kodudur (kart o serinin sayfasına aittir). */
+export interface SeriKaydiSecimi {
+  ad: string
+  ne: string
+  seri?: string
+}
+
+export interface SeriKesitIsareti {
+  /** Görsel genişliğinin yüzdesi (0–100). */
+  x: number
+  /** Görsel yüksekliğinin yüzdesi (0–100). */
+  y: number
+  ad: string
+  aciklama?: string
+}
+
+/** "Yapısı ve parçaları" kesiti (prototip DS `CutawayView`); işaretsiz ya da görselsiz kesit `null` olur (çizilmez). */
+export interface SeriKesidi {
+  baslik?: string
+  gorsel: string
+  alt: string
+  isaretler: readonly SeriKesitIsareti[]
+}
+
 export interface SeriKaydi {
   bloklar: readonly SeriKaydiBlogu[]
   aksesuar: SeriKaydiAksesuari | null
   sss: readonly SeriKaydiSorusu[]
+  hangisi: readonly SeriKaydiSecimi[]
+  kesit: SeriKesidi | null
 }
 
 const kayit = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -88,6 +114,39 @@ export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
       sss.push({ soru, cevap })
     }
   }
-  if (bloklar.length === 0 && aksesuar === null && sss.length === 0) return null
-  return { bloklar, aksesuar, sss }
+  const hangisi: SeriKaydiSecimi[] = []
+  if (Array.isArray(ham.hangisi)) {
+    for (const h of ham.hangisi) {
+      if (!kayit(h)) continue
+      const ad = metin(h.ad, dil)
+      const ne = metin(h.ne, dil)
+      if (ad === null || ne === null) continue
+      hangisi.push({ ad, ne, ...(typeof h.seri === 'string' && h.seri.trim() !== '' ? { seri: h.seri.trim() } : {}) })
+    }
+  }
+  const kesit = kesitOku(ham.kesit, dil)
+  if (bloklar.length === 0 && aksesuar === null && sss.length === 0 && hangisi.length === 0 && kesit === null) return null
+  return { bloklar, aksesuar, sss, hangisi, kesit }
+}
+
+const oran = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100 ? v : null)
+
+/** Kesit: yalnız https görsel ve en az bir geçerli işaret (konum 0–100, çizilen dilde ad) varsa; aksi halde `null`. */
+function kesitOku(ham: unknown, dil: Dil): SeriKesidi | null {
+  if (!kayit(ham)) return null
+  const gorsel = typeof ham.gorsel === 'string' ? ham.gorsel.trim() : ''
+  if (!gorsel.startsWith('https://') || !Array.isArray(ham.isaretler)) return null
+  const isaretler: SeriKesitIsareti[] = []
+  for (const i of ham.isaretler) {
+    if (!kayit(i)) continue
+    const x = oran(i.x)
+    const y = oran(i.y)
+    const ad = metin(i.ad, dil)
+    if (x === null || y === null || ad === null) continue
+    const aciklama = metin(i.aciklama, dil)
+    isaretler.push({ x, y, ad, ...(aciklama === null ? {} : { aciklama }) })
+  }
+  if (isaretler.length === 0) return null
+  const baslik = metin(ham.baslik, dil)
+  return { gorsel, alt: metin(ham.alt, dil) ?? '', isaretler, ...(baslik === null ? {} : { baslik }) }
 }
