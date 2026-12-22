@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "13.0.5"
   }
   graphql_public: {
     Tables: {
@@ -1634,6 +1634,8 @@ export type Database = {
           kisa_ad_tr: string | null
           kod: string
           marka_id: string
+          olcu_cizimi: Json | null
+          seri_kaydi: Json | null
           seri_kodu: string | null
           sira: number
           slug_en: string | null
@@ -1658,6 +1660,8 @@ export type Database = {
           kisa_ad_tr?: string | null
           kod: string
           marka_id: string
+          olcu_cizimi?: Json | null
+          seri_kaydi?: Json | null
           seri_kodu?: string | null
           sira?: number
           slug_en?: string | null
@@ -1681,6 +1685,8 @@ export type Database = {
           kisa_ad_tr?: string | null
           kod?: string
           marka_id?: string
+          olcu_cizimi?: Json | null
+          seri_kaydi?: Json | null
           seri_kodu?: string | null
           sira?: number
           slug_en?: string | null
@@ -2431,6 +2437,8 @@ export type Database = {
           model_id: string
           ses_lp: Json | null
           ses_lp_dba: number | null
+          ses_lp_mesafe_m: number | null
+          ses_lp_olcut: string | null
           ses_lw: Json | null
           tenant_id: string
           updated_at: string
@@ -2456,6 +2464,8 @@ export type Database = {
           model_id: string
           ses_lp?: Json | null
           ses_lp_dba?: number | null
+          ses_lp_mesafe_m?: number | null
+          ses_lp_olcut?: string | null
           ses_lw?: Json | null
           tenant_id: string
           updated_at?: string
@@ -2480,6 +2490,8 @@ export type Database = {
           model_id?: string
           ses_lp?: Json | null
           ses_lp_dba?: number | null
+          ses_lp_mesafe_m?: number | null
+          ses_lp_olcut?: string | null
           ses_lw?: Json | null
           tenant_id?: string
           updated_at?: string
