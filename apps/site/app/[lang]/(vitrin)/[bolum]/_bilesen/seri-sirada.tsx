@@ -40,7 +40,14 @@ export interface SeriSiradaProps {
    * "Teklif listesine git (n ürün)" kartı (SR-90): kabuktaki liste panelini açar, n listedeki ürün sayısıdır. Liste boşken ya da henüz okunmamışken
    * (sunucu çıktısı, ilk istemci çizimi) sayı yazılmaz: şablonun parantezli kısmı atılır, "0" yazılmaz. Kart `eylemler`in `modellerHedefinden` sonra gelir.
    */
-  liste?: { ad: string; alt: string; /** Liste boşken kart hiç çizilmez (Hesapla, HS-101); seri sayfasında kart her zaman durur ve sayı atılır. */ bosGizle?: boolean }
+  liste?: {
+    ad: string
+    alt: string
+    /** Liste boşken kart hiç çizilmez (Hesapla, HS-101); seri sayfasında kart her zaman durur ve sayı atılır. */
+    bosGizle?: boolean
+    /** Kart ilk sırada durur (tür sayfası, TR-101: liste kartı grup kartından önce); varsayılan: ilk eylemden sonra. */
+    ilk?: boolean
+  }
   /**
    * "Kataloğu açın" kartı (SR-90): katalog görüntüleyici katalog sayfa görsellerini ister (seri içerik dosyası); o gelene kadar kart belgeler
    * sayfasına gider (`href`, rota tablosundan); alt satırı boş-durum metnidir. `href` yoksa basınca bir şey açılmaz.
@@ -56,7 +63,7 @@ export function SeriSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eyle
   const n = listeUrunSayisi(kabukListesi)
   const listeKarti: KartEylemi[] = liste === undefined || (liste.bosGizle === true && n === 0) ? [] : [{ ad: n > 0 ? liste.ad.split('{n}').join(String(n)) : liste.ad.replace(/\s*\([^)]*\)\s*$/, ''), alt: liste.alt, listeAc: true }]
   const katalogKarti: KartEylemi[] = katalog === undefined ? [] : [{ ad: katalog.ad, alt: katalog.alt, ...(katalog.href === undefined ? {} : { href: katalog.href }) }]
-  const tum: KartEylemi[] = [...eylemler.slice(0, 1), ...listeKarti, ...katalogKarti, ...eylemler.slice(1)]
+  const tum: KartEylemi[] = liste?.ilk === true ? [...listeKarti, ...katalogKarti, ...eylemler] : [...eylemler.slice(0, 1), ...listeKarti, ...katalogKarti, ...eylemler.slice(1)]
   return (
     <NextSteps
       baslik={baslik}
