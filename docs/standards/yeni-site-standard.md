@@ -238,6 +238,24 @@ proxy'nin adresi farklı olunca istek dışarı sayılıp ikinci kez proxy'ye gi
 rota tablosunun `sabit` kayıtlarından türer (`lib/rota/ic-yazim.ts`); yeni sabit sayfa için elle satır EKLENMEZ, klasör TR
 adıyla açılır. Kapı: INV-YENI-SITE-ICYAZIM-1 (birim) ve -2 (derlenmiş ve yayındaki site).
 
+**Y27 — Proxy'de oturum yenileme (ALT-371 aşama 1; plan `docs/plans/yeni-site-giris-oturum-plani-2026-12-22.md` §3).** Kural 12 farkı: `proxy.ts`
+veritabanı sorgusu yapmaz, ama oturum çerezi varsa ve erişim belirtecinin kalan ömrü **120 sn'den azsa** Supabase Auth'a HTTP yenileme çağrısı yapar
+(`lib/yetki/oturum-yenile.ts`; karar ve çerez okuması saf, `lib/yetki/oturum-cerezi.ts`). Kurallar:
+- **Eşik SDK payından büyük:** SDK'nın kendi yenileme payı 90 sn; proxy eşiği ondan büyüktür, çünkü SDK yenilemeyi Server Component içinde başlatırsa çerez yazılamaz
+  (`sunucu.ts` `setAll` hatayı yutar) ve yeni yenileme belirteci kaybolur. Büyüklük testle kilitli (SDK'nın gerçek davranışına karşı: 100 sn kalanı SDK yenilemez, 80 sn kalanı yeniler).
+- **Çerez yoksa ya da taze ise ağ çağrısı YOK.** Erişim belirtecinin `exp` değeri imza denetlenmeden okunur; bu yalnız "yenileme denemeye değer mi" kapısıdır, yetki kararı değildir (yetki `getUser`+`getClaims`).
+- **Sahte çerezle ortak kovayı doldurma (E1) engeli:** (a) SUNUCU istemcisi (`lib/supabase/sunucu.ts`) `grant_type=refresh_token` isteğini ağa ÇIKARMAZ (`yenileme-engeli.ts`, yeniden denenmeyen 429 sınıfı yanıt); yenilemenin TEK sahibi proxy'dir (aksi halde SDK çerezdeki `expires_at`'a bakıp Server Component'te sınırsız yenilerdi; üç kırılma girdisi testle kilitli). (b) Proxy'nin kendi çağrısı gerçek Auth çağrısı öncesi `x-real-ip` anahtarlı AYRI oran sınırından geçer: IP başına 10 dk'da 10 (`uc: 'oturum-yenile'`) ve site geneli 10 dk'da 100 (`'oturum-yenile-genel'`; saatte 600 = Auth `/token` IP kovasının (saatte 1800, A8) üçte biri; oran testle kilitli). Sınır aşılırsa yenileme yapılmaz, istek anonim devam eder, çereze dokunulmaz.
+  Aynı yenileme belirteciyle eşzamanlı istekler (RSC önyüklemesi) tek çağrıyı paylaşır. Auth çağrısı 2 sn'de `AbortSignal` ile GERÇEKTEN iptal edilir ve sonra ağa çıkmaz (SDK yeniden denemesi yok). Başarılı yenileme 10 sn paylaşılır (eski çerezle yola çıkmış ön yüklemeler Auth'a gitmez). Başarı, yeni oturum çerezinin yazılmış olmasına bağlıdır (yalnız silme içeren tampon başarı sayılmaz).
+  Kalan ömür JWT `exp` ile oturum nesnesinin `expires_at` alanının ERKENİNE göre ölçülür (SDK `expires_at`'a bakar; yalnız `exp`'e bakmak sahte çerezin sınırı atlamasına yol açardı); okunamayan/geçersiz değer yenilemeye değer sayılır.
+  Yenileme yapılamadıysa (sınır, aşım, geçici hata) ve oturum SDK payının içindeyse çerez YALNIZ aşağı akışa giden istekten düşürülür (yanıta `Set-Cookie` yazılmaz, tarayıcı çerezi tutar): aksi halde SDK yenilemeyi Server Component'te sınırsız dener.
+- **Çerez silme yalnız kesin retlerde** (`refresh_token_not_found`, `refresh_token_already_used`, `session_not_found`/`session_expired`). 429, 5xx, zaman aşımı, ağ hatasında çerez KALIR
+  (SDK bu hatalarda oturumu siler; SDK yazımları tampona alınır, yalnız başarıda ya da kesin retle uygulanır). Fail-closed olan yetki kararıdır, çerezin varlığı değil.
+- **Yenilenen çerez** aynı isteğe (`NextResponse.next({ request })`) ve yanıta yazılır; 307/308/404/410 dönüşleri de taşır; `Set-Cookie` taşıyan yanıt `Cache-Control: private, no-store` alır. Çerez bayrakları sunucu istemcisi ve proxy için tek nesnedir (`lib/supabase/cerez-secenekleri.ts`: canlıda `secure`).
+- **Matcher:** dilsiz `/auth/callback` ve `/auth/signout` proxy dışıdır (dil önekine 307 verip oturum dönüşünü kırmasın); `lib/dil-oneki.ts` `MUAF_TAM_YOLLAR` (yalnız bu iki tam yol) ikinci savunmadır. Kapı: INV-YENI-SITE-AUTH-CALLBACK-1 (`lib/dil-oneki.test.ts` matcher bölümü).
+- **Bilinen sınırlar:** oran sınırı bellek içidir (Y25 sınırları); doğrulanmamış `exp` ile en çok oran sınırı kadar boş yenileme denenir; SDK kalan ömür varken yenileme hatasını gizler (kesin ret, oturum gerçekten bitince temizlenir).
+  Tarayıcı tarafı (bayrak çerezi, `autoRefreshToken:false`) ve uçlar (giriş, callback, çıkış) aşama 2'dedir.
+Kapı: `lib/yetki/oturum-cerezi.test.ts`, `lib/yetki/oturum-yenile.test.ts` (gerçek SDK, sahte `fetch`), `proxy.test.ts`; sabotaj: matcher muafiyeti, eşik, 429'un kesin ret sayılması, oran sınırı kaldırılınca kırmızı.
+
 ---
 
 ## 3. Dağıtım ve önizleme
@@ -409,6 +427,7 @@ tazelenmez (vitrin henüz katalog okumuyor). (5) Hiçbir kapı sabotajsız doğr
 
 ## Değişiklik kaydı
 
+- **v1.6 (2026-12-22, ALT-371):** Y27 proxy'de oturum yenileme eklendi (kural 12 farkı: yalnız sınırlı Auth HTTP çağrısı; eşik 120 sn > SDK payı 90 sn; oran sınırı; kesin retlerde silme; `/auth/callback` ve `/auth/signout` matcher muafiyeti).
 - **v1.5 (2026-12-20, ALT-320):** Y26 eklendi (dile göre adı farklı sabit sayfa: tek klasör, `rewrites()` iç yazımı, iç yol 404).
 - **v1.4 (2026-12-20, ALT-328):** Y14 sözlük prototipten tazelendi (10020 → 11090 yaprak); K12 sınıflı oldu: kayıtlı 10 vitrin anahtarında vitrin değeri kazanır, gerisinde panel kalır. Yalnız bu parça doğrulandı.
 - **v1.3 (2026-12-17, ALT-329):** Y25 anonim uçlarda oran sınırı eklendi (`x-real-ip` tek kaynak, IPv6 /64, tavan uç başına, sınırdaki girdi atılmaz, süresi dolmuş önce tahliye ve 2·azami−1 payı, saat depo kurulurken, uç sayısı ve uç adı tavanı, `uc` sabit literal ve kiracı kuralı, bilinen sınırlar, Traefik başlığı için doğrulama tarifi); §8 ve §9'a satırlar. Yalnız bu parça doğrulandı; "Son doğrulama" satırı değişmedi.

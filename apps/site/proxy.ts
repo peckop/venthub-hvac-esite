@@ -1,66 +1,50 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
-import { dilOnekiKarari } from '@/lib/dil-oneki'
-import { ESKI_ADRES_HARITASI, GONE_ADRESLERI, GONE_GOVDESI } from '@/lib/yonlendirme'
-
-/** A11: yönlendirme ve 410 yanıtları tarayıcı/ara önbellekte kalıcı durmaz (bayat harita ya da GONE satırı düzeltilebilsin). */
-const ONBELLEK_BASLIGI = 'max-age=0, must-revalidate'
+import { dilYaniti } from '@/lib/proxy-dil'
+import { oturumuYenile } from '@/lib/yetki/oturum-yenile'
 
 /**
- * Yeni sitenin proxy'si (Next 16 adı; Node çalışma zamanı). Dil öneki, eski adres 308'i ve kalkmış adres 410'u; veritabanı
- * sorgusu YOK (kural 12). Kararın kendisi saf işlevde (`lib/dil-oneki`); burada yalnız yanıt kurulur. Kurallar:
- * adres-semasi-standard A9 (tek sıçrama), A10 (dil tespiti), A11 (308 önbelleği).
+ * Yeni sitenin proxy'si (Next 16 adı; Node çalışma zamanı). İki iş: (1) oturum yenileme (ALT-371 aşama 1; erişim belirteci
+ * dolmadan önce, yalnız oturum çerezi varsa, sınırlı ve oran-sınırlı; `lib/yetki/oturum-yenile.ts`), (2) dil öneki, eski adres
+ * 308'i ve kalkmış adres 410'u (`lib/proxy-dil.ts`). Veritabanı sorgusu YOK (kural 12): yalnız Auth HTTP çağrısı.
  *
  * İskelette de dosya şart (ölçüldü 11 Aralık): bu dosya yokken Turbopack, çalışma alanı kökündeki eski sitenin
  * `src/middleware.ts`'ini bu uygulamanın ara katmanı diye topladı ve derleme kırıldı.
  *
- * Matcher dışı: `/api/*` (sağlık ucu dahil), `/_next/*`, favicon, robots, site haritası ve statik dosya uzantıları.
- * Matcher sabit bir dizge olmak zorundadır (Next derleme anında okur); `lib/dil-oneki.test.ts` örnek yollarla ölçer.
- * Sonradan eklenecek dilden bağımsız kök rotalar (`/auth/*`, Sentry tüneli `/monitoring`) buraya ayrıca yazılır: aksi
- * `/tr/auth/callback`'e 307 verir ve oturum dönüşü kırılır (eski sitede `/monitoring` için ALT-46'da ölçüldü).
+ * Matcher dışı: `/api/*` (sağlık ucu dahil), `/_next/*`, favicon, robots, site haritası, statik dosya uzantıları ve dilden
+ * bağımsız auth kök rotaları `/auth/callback` ile `/auth/signout` (ALT-371: bunlar matcher'da kalsaydı `/tr/auth/callback`'e
+ * 307 verir ve oturum dönüşü kırılırdı; eski sitede `/monitoring` için ALT-46'da ölçülen aynı hata sınıfı). Matcher sabit
+ * bir dizge olmak zorundadır (Next derleme anında okur); `lib/dil-oneki.test.ts` örnek yollarla ölçer. Sonradan eklenecek
+ * dilden bağımsız kök rotalar (Sentry tüneli `/monitoring`) buraya ayrıca yazılır.
  */
 export const config = {
   matcher: [
-    '/((?!api(?:/|$)|_next(?:/|$)|favicon\\.ico$|robots\\.txt$|sitemap(?:/|\\.xml$)|yandex_[0-9a-f]{16}\\.html$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|txt|xml|webmanifest|woff|woff2|ttf|otf|glb|gltf|hdr|exr|mp4|webm|pdf|js|css|map)$).*)',
+    '/((?!api(?:/|$)|_next(?:/|$)|auth/(?:callback|signout)/?$|favicon\\.ico$|robots\\.txt$|sitemap(?:/|\\.xml$)|yandex_[0-9a-f]{16}\\.html$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|txt|xml|webmanifest|woff|woff2|ttf|otf|glb|gltf|hdr|exr|mp4|webm|pdf|js|css|map)$).*)',
   ],
 }
 
-export function proxy(request: NextRequest) {
-  const karar = dilOnekiKarari({
-    yol: request.nextUrl.pathname,
-    cerez: request.cookies.get('NEXT_LOCALE')?.value,
-    acceptLanguage: request.headers.get('accept-language'),
-    harita: ESKI_ADRES_HARITASI,
-    gone: GONE_ADRESLERI,
-  })
-  if (karar.tur === 'gec') return NextResponse.next()
-  if (karar.tur === 'ic-kapali') {
-    return new NextResponse('404', { status: karar.durum, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } })
-  }
-  if (karar.tur === 'gone') {
-    // Hedefsiz, kalıcı kalkış: 410 (404'ten güçlü sinyal). `noindex` arama motoruna ikinci savunma; önbellek başlığı 308 ile aynı.
-    return new NextResponse(GONE_GOVDESI, {
-      status: karar.durum,
-      headers: {
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': ONBELLEK_BASLIGI,
-        'X-Robots-Tag': 'noindex',
-      },
-    })
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const yenileme = await oturumuYenile({ cerezler: request.cookies.getAll(), basliklar: request.headers })
+  const dusurulecek = yenileme.tur === 'atlandi' ? (yenileme.istektenDusur ?? []) : []
+  if (yenileme.yazilacaklar.length === 0 && dusurulecek.length === 0) return dilYaniti(request)
+
+  // Yenileme yapılamadı (oran sınırı, zaman aşımı, geçici hata) ve SDK payı içindeki oturum: çerez YALNIZ aşağı akışa giden
+  // istekten düşer, yanıta `Set-Cookie` yazılmaz (tarayıcı çerezi tutar, sonraki istek yeniden dener). Aksi halde SDK yenilemeyi
+  // Server Component'te sınırsız dener ve yeni belirteci yazamaz (plan E1).
+  if (yenileme.yazilacaklar.length === 0) {
+    for (const ad of dusurulecek) request.cookies.delete(ad)
+    return dilYaniti(request, () => NextResponse.next({ request }))
   }
 
-  // Hedef, isteğin kendi kökeninden kurulur: harita ya da yol ne olursa Location başka bir siteye çıkamaz.
-  // `nextUrl.clone()` KULLANILMAZ: NextURL yolu atarken özgün yolun sondaki `/`'ını geri ekler (`/contact/` →
-  // `/tr/contact/`), A9'un normalizasyonunu bozar ve Next'in kendi eğik çizgi yönlendirmesine ikinci sıçrama bırakır
-  // (testte yakalandı). Sorgu dizesi: dil önekinde aynen taşınır (`/contact?dept=satis`), eski adres hedefinde yoktur (A7).
-  const hedef = new URL(request.nextUrl.origin)
-  hedef.pathname = karar.hedefYol
-  if (karar.tur !== 'eski-adres') hedef.search = request.nextUrl.search
-
-  const yanit = NextResponse.redirect(hedef, karar.durum)
-  // A11: tarayıcı yönlendirmeyi kalıcı önbelleğe almasın; bayat harita düzeltilince ziyaretçi eski hedefe kilitli kalmaz.
-  // 307 için de aynı başlık: hedef çereze ve Accept-Language'e bağlı, ortak önbellek yalnız aynı değerlerle yeniden kullanır.
-  yanit.headers.set('Cache-Control', ONBELLEK_BASLIGI)
-  if (karar.tur === 'dil-oneki') yanit.headers.set('Vary', 'Accept-Language, Cookie')
+  // Yenilenen çerezler AYNI isteğe de yazılır: aşağıdaki Server Component yeni belirteci okusun, eskisini yeniden yenilemeye
+  // kalkmasın. Yanıta da yazılır (tarayıcı alsın); 307/308/404/410 dönüşleri de taşır (yenileme dönüşten bağımsızdır).
+  for (const c of yenileme.yazilacaklar) {
+    if (c.value === '') request.cookies.delete(c.name)
+    else request.cookies.set(c.name, c.value)
+  }
+  const yanit = dilYaniti(request, () => NextResponse.next({ request }))
+  for (const c of yenileme.yazilacaklar) yanit.cookies.set(c.name, c.value, c.options)
+  // `Set-Cookie` taşıyan yanıt ortak önbelleğe girmez (başka kullanıcıya oturum çerezi sızmasın).
+  yanit.headers.set('Cache-Control', 'private, no-store')
   return yanit
 }

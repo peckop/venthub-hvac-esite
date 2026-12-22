@@ -126,6 +126,7 @@ Saatler tahmindir; G günü hafta içi düşük trafikli bir sabah seçilir. Her
 | 08:50 | Satır sayısı ve nesne sayısı kıyası | ALTYAPI | fark → geri dönüş (bölüm 6, durum A) |
 | 09:00 | pg_cron işleri ve vault sırları elle kurulur (katalog tazeleme kuyruğu için bölüm 2a, satır 1-3 ve 6) | ALTYAPI, EDGE | `katalog_tazeleme_durum()` bayraklarından biri `false` → düzeltilene kadar bakım kipi kalkmaz |
 | 09:10 | Yeni imaj dağıtılır (yeni adres ve anahtarlar); Edge Functions yeni yığına; `IYZICO_CALLBACK_URL` verilir; cron iş akışlarının adresini çeviren önceden hazırlanmış PR birleşir; `SUPABASE_DB_URL` sırrı yeni veritabanına çevrilir | ALTYAPI, EDGE | — |
+| 09:10 | **Yeni site canonical adresi (ALT-372):** `IMAJ_SITE_KOKU` depo değişkeni `https://venthub.com.tr` yapılır, yeni site imajı yeniden derlenir ve dağıtılır. Unutulursa canlı sayfalar `yeni.venthub.com.tr`'yi asıl adres diye gösterir (canonical ve hreflang). **Ölçüm (duman testinde, 09:45):** canlıda bir sayfanın `<link rel="canonical">` ve hreflang adresleri `https://venthub.com.tr/...` ile başlar, `yeni.venthub.com.tr` geçmez | ALTYAPI | canonical başka alan adı → imaj değişkenle yeniden derlenmeden bakım kipi kalkmaz |
 | 09:30 | DNS: `venthub.com.tr` A kaydı Türkiye'deki sunucuya; `www` yönlendirmesi; Coolify proxy yeniden başlatılır ve sertifika alınır | ALTYAPI | sertifika alınamazsa DNS geri çevrilir |
 | 09:45 | Duman testi (bölüm 5) | ALTYAPI, OPS | herhangi bir kırmızı → geri dönüş (durum A) |
 | 10:15 | Bakım kipi kalkar; OPS "geçiş tamam" duyurur | OPS | — |

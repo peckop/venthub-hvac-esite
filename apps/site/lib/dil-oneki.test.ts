@@ -242,7 +242,8 @@ async function proxyYukle(eskiHarita: ReadonlyMap<string, string>, gone: Readonl
     ESKI_ADRES_HARITASI: eskiHarita,
     GONE_ADRESLERI: gone,
   }))
-  return (await import('../proxy')).proxy
+  // Dil kararı yanıtı: eşzamanlı çekirdek (`proxy` oturum yenilemeyle asenkron oldu, ALT-371; yenileme `proxy.test.ts`'te).
+  return (await import('./proxy-dil')).dilYaniti
 }
 
 describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
@@ -418,6 +419,18 @@ describe('INV-YENI-SITE-DIL-1 · proxy yanıtı', () => {
   })
 })
 
+describe('INV-YENI-SITE-AUTH-CALLBACK-1 · muafiyet yalnız iki tam yol', () => {
+  it('/auth/callback ve /auth/signout geçer; başka dilsiz auth yolu dil önekine gider (307)', async () => {
+    const proxy = await proxyYukle(harita)
+    for (const yol of ['/auth/callback', '/auth/signout']) {
+      expect(proxy(istek(yol)).headers.get('location'), yol).toBeNull()
+    }
+    const y = proxy(istek('/auth/login'))
+    expect(y.status).toBe(307)
+    expect(y.headers.get('location')).toBe('http://localhost/tr/auth/login')
+  })
+})
+
 describe('INV-YENI-SITE-DIL-1 · matcher', () => {
   async function eslesir(yol: string): Promise<boolean> {
     const { config } = await import('../proxy')
@@ -426,7 +439,9 @@ describe('INV-YENI-SITE-DIL-1 · matcher', () => {
     return new RegExp(`^${config.matcher[0]}$`).test(yol)
   }
 
-  const girer = ['/', '/tr', '/en/x', '/urunler/x', '/about', '/apiary', '/apis/x', '/_nextx', '/sitemapx', '/robots', '/de/x', '/tr/urunler/fan-%C3%A7ift']
+  const girer = ['/', '/tr', '/en/x', '/urunler/x', '/about', '/apiary', '/apis/x', '/_nextx', '/sitemapx', '/robots', '/de/x', '/tr/urunler/fan-%C3%A7ift',
+    // yalnız `callback` ve `signout` muaf: başka dilsiz auth yolu ve dilli auth yolları matcher'a girer
+    '/auth', '/auth/login', '/auth/callbackx', '/auth/callback/x', '/auth/signoutx', '/tr/auth/callback', '/en/auth/signout']
   const girmez = [
     '/api',
     '/api/health',
@@ -445,6 +460,11 @@ describe('INV-YENI-SITE-DIL-1 · matcher', () => {
     '/models/a.glb',
     '/tr/urunler/a.webp',
     '/manifest.webmanifest',
+    // INV-YENI-SITE-AUTH-CALLBACK-1 (ALT-371): dilsiz auth kök rotaları dil önekine yönlendirilmez
+    '/auth/callback',
+    '/auth/callback/',
+    '/auth/signout',
+    '/auth/signout/',
   ]
 
   it.each(girer)('%s proxy\'ye girer', async (yol) => {

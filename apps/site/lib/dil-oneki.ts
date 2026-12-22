@@ -22,6 +22,9 @@ import { adresKalktiMi, yonlendirmeHedefi } from './yonlendirme'
 /** Dilden bağımsız yollar: dil öneki ALMAZ (matcher bunları zaten dışlar; ikinci kat savunma, sağlık ucu bunlardan biri). */
 const MUAF_ILK_PARCALAR: ReadonlySet<string> = new Set(['api', '_next'])
 
+/** Dilden bağımsız auth kök rotaları (ALT-371): YALNIZ bu iki tam yol muaf; başka `/auth/*` yolu dil önekine gider. Matcher dışıdır, bu ikinci savunma. */
+const MUAF_TAM_YOLLAR: ReadonlySet<string> = new Set(['/auth/callback', '/auth/signout'])
+
 /** Harita hedefi için yasak karakterler: sorgu, parça, ters eğik çizgi, boşluk ve denetim karakterleri. */
 const YASAK_HEDEF_KARAKTERI = /[?#\\\u0000- ]/
 
@@ -122,7 +125,7 @@ export interface DilOnekiGirdisi extends DilSecGirdisi {
 export function dilOnekiKarari(girdi: DilOnekiGirdisi): DilOnekiKarari {
   const yol = yoluNormallestir(girdi.yol)
   const ilk = ilkParca(yol)
-  if (MUAF_ILK_PARCALAR.has(ilk)) return { tur: 'gec' }
+  if (MUAF_ILK_PARCALAR.has(ilk) || MUAF_TAM_YOLLAR.has(yol)) return { tur: 'gec' }
 
   const eskiHedef = yonlendirmeHedefi(yol, girdi.harita)
   if (eskiHedef !== null && guvenliHedefMi(eskiHedef, yol)) {
