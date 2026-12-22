@@ -135,7 +135,8 @@ function yasalGovdesi(sayfa: YasalSayfa, dil: Dil) {
         {icerik.cta === undefined ? null : (
           <div>
             <Button tur="cerceveli" href={icerik.cta.href}>
-              {icerik.cta.ad} →
+              <span>{icerik.cta.ad}</span>
+              <span aria-hidden="true">→</span>
             </Button>
           </div>
         )}

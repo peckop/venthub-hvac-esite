@@ -18,11 +18,14 @@ export function HakkimizdaSonraki({
   const router = useRouter()
   const mobil = React.useContext(OlcuBaglam)
   return (
-    <NextSteps
-      mobil={mobil}
-      baslik={baslik}
-      basaDon={basaDon}
-      eylemler={yollar.map((yol) => ({ ad: yol.ad, ...(yol.alt === undefined ? {} : { alt: yol.alt }), onClick: () => router.push(yol.href) }))}
-    />
+    /* HK-16: prototipte "Sırada ne var?" üstündeki aralık 22; içerik sütunu gap 26 → farkı eksi kenar boşluğu kapatır. */
+    <div style={{ marginTop: 'calc(var(--bosluk-22) - var(--bosluk-26))' }}>
+      <NextSteps
+        mobil={mobil}
+        baslik={baslik}
+        basaDon={basaDon}
+        eylemler={yollar.map((yol) => ({ ad: yol.ad, ...(yol.alt === undefined ? {} : { alt: yol.alt }), onClick: () => router.push(yol.href) }))}
+      />
+    </div>
   )
 }
