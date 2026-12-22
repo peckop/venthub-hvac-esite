@@ -15,7 +15,7 @@
  *   --sadece <sku> bir ürünle sınırlar. Çıkış: 0 temiz · 1 yazım/doğrulama hatası · 2 girdi · 3 ön koşul ihlali.
  * Geri alma yalnız bu paketin yazdığı alanı geri çevirir; değer sonradan değişmişse dokunmaz ve raporlar.
  */
-import './_ops-onay.mjs'
+import { onayDurumu } from './_ops-onay.mjs'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -39,6 +39,18 @@ const grupla = (satirlar) => {
 }
 const sayimla = (rapor) => rapor.reduce((a, r) => { a[r.durum] = (a[r.durum] ?? 0) + 1; return a }, {})
 
+/**
+ * Yazım onayı YAZIMIN YAPILDIĞI İŞLEVDE aranır (içe aktarılan `_ops-onay.mjs` yalnız komut satırı bayrağına bakar; bu işlevler
+ * dışa aktarıldığı için başka bir modül onsuz çağırabilirdi). `--apply` ya da `--rollback` varsa anahtar dosyası + ortam değişkeni
+ * birlikte gerekir; yoksa hiçbir şey okunmadan ya da yazılmadan atılır. Kuru koşu onay istemez.
+ * @param {{ apply?: boolean, rollback?: string }} a
+ */
+function yazimOnayi(a) {
+  if (!a.apply && !a.rollback) return
+  const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env)
+  if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
+}
+
 export function argumanlar(argv) {
   const a = { apply: false }
   const degerli = ['hedef', 'cikti', 'rollback', 'manifest', 'kiraci', 'sadece']
@@ -60,6 +72,7 @@ export function argumanlar(argv) {
  * @param {{ manifest: string }} planSha
  */
 export async function canli(a, manifest, planSha) {
+  yazimOnayi(a)
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
@@ -177,6 +190,7 @@ export async function canli(a, manifest, planSha) {
  * @param {{ manifest: string }} planSha
  */
 export async function unopim(a, manifest, planSha) {
+  yazimOnayi(a)
   const kok = process.env.UNOPIM_KOK || 'http://localhost:8000'
   if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(kok)) throw new Error(`DUR: UNOPIM_KOK yalnız yerel adres olabilir (${kok}).`)
   const require = createRequire(import.meta.url)

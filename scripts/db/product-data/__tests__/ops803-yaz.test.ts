@@ -3,12 +3,16 @@
  * kuru koşu hiçbir şey yazmaz; apply yalnız boş alanı yazar, dolu alana ve olmayan ürüne dokunmaz; yazım sonrası doğrulama;
  * geri alma yalnız yazılan alanı çevirir; PUT hatasında DUR.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { canli, unopim } from '../ops803-yaz.mjs'
+
+/** OPS onay anahtarı testte taklit edilir: gerçek anahtar dosyasına dokunulmaz; kapı davranışı aşağıda ayrıca sınanır. */
+const onay = vi.hoisted(() => ({ izin: true }))
+vi.mock('../_ops-onay.mjs', () => ({ onayDurumu: () => ({ izin: onay.izin, sebep: onay.izin ? 'test' : 'test: onay yok' }) }))
 
 type Json = Record<string, unknown>
 type Urun = { sku: string; parent: null; family: string; additional: null; status: boolean; updated_at: string; values: { common: Json; categories: string[] } }
@@ -89,6 +93,7 @@ beforeEach(() => {
   rpcYazimSayisi = 0
   putHatasi = null
   rpcYazimiYut = false
+  onay.izin = true
   unopimUrunler = new Map([
     ['VRT-17160', urun('VRT-17160', { max_delivery_m3h: donorDebi, max_pressure_pa: donorBasinc })],
     ['AVE-NS10014225', urun('AVE-NS10014225', { voltage_v: donorGerilim })],
@@ -110,6 +115,21 @@ beforeEach(() => {
   process.env.UNOPIM_SIR = sir
   process.env.SUPABASE_URL = kok
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-anahtari'
+})
+
+describe('yazım onayı işlevin içinde aranır (dışa aktarılan işlevler onaysız yazamaz)', () => {
+  it('onay yoksa apply ve rollback hiçbir şey okumadan/yazmadan atılır; kuru koşu onay istemez', async () => {
+    onay.izin = false
+    const cikti = geciciDizin()
+    await expect(unopim({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('YAZIM ONAYI YOK')
+    await expect(canli({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('YAZIM ONAYI YOK')
+    await expect(unopim({ cikti, rollback: join(cikti, 'yok.json') }, MAN, { manifest: 'abc' })).rejects.toThrow('YAZIM ONAYI YOK')
+    await expect(canli({ cikti, rollback: join(cikti, 'yok.json') }, MAN, { manifest: 'abc' })).rejects.toThrow('YAZIM ONAYI YOK')
+    expect(putSayisi).toBe(0)
+    expect(rpcYazimSayisi).toBe(0)
+    expect(await unopim({ cikti }, MAN, { manifest: 'abc' })).toBe(0)
+    expect(await canli({ cikti }, MAN, { manifest: 'abc' })).toBe(0)
+  })
 })
 
 describe('UnoPIM yolu (sahte sunucu)', () => {
