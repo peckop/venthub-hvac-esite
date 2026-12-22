@@ -295,7 +295,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
 export async function modelGovdesiVarsa({ dil, slug, tur }: { dil: Dil; slug: string; tur: SayfaTuru }): Promise<ReactElement | null> {
   if (tur !== 'urun') return null
   const s = sozluk(dil)
-  const veri = await modelSayfaVerisi(slug, dil, MODEL_YUKLEYICILERI, { evet: s['t.evet'], hayir: s['t.hayir'], hiz: (n) => doldur(s['ds.n-hiz'], { n: String(n) }) })
+  const veri = await modelSayfaVerisi(slug, dil, MODEL_YUKLEYICILERI, { evet: s['t.evet'], hayir: s['t.hayir'], hiz: (n) => doldur(s['ds.n-hiz'], { n: String(n) }), ustAileAdi: (ad) => doldur(s['ds.seri-kutu-ad'], { ad }) })
   if (veri === null) return <ModelBulunamadi dil={dil} />
   return <ModelGovdesi dil={dil} veri={veri} />
 }

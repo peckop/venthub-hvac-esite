@@ -6,10 +6,11 @@ import { CompareButton } from '@/components/ds/button/CompareButton'
 import { ProductCover } from '@/components/ds/cover/ProductCover'
 import { useSatinAl } from '@/components/kabuk/satin-al-kaydi'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
-import type { SectionRailBolum } from '@/components/ds/shell/SectionRail'
+import { bolumeKaydir, type SectionRailBolum } from '@/components/ds/shell/SectionRail'
 import { KabukSerit } from '@/components/kabuk/kabuk-serit'
 import type { TrustLineOge } from '@/components/ds/surface/TrustLine'
 import type { ModelKomsusu } from '@/lib/katalog/sayfa/model-sayfasi'
+import { mekanIziOku, type MekanIzi } from '@/lib/katalog/sayfa/mekan-izi'
 import { seciciKur } from '@/lib/katalog/sayfa/model-secici'
 
 /**
@@ -60,6 +61,11 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   const liste = React.useContext(ListeBaglam)
   const kiyas = React.useContext(KiyasBaglam)
   const router = useRouter()
+  // Mekân izi (MD-4; prototip `KT.mekanIz`): ana sayfadan bir mekân seçilerek gelindiyse konumda "‹ mekân" (ana sayfaya, o mekân seçili). Sunucu çıktısında yok:
+  // iz tarayıcı oturumundadır, hidrasyondan sonra okunur.
+  const [mekan, setMekan] = React.useState<MekanIzi | null>(null)
+  React.useEffect(() => setMekan(mekanIziOku(dil)), [dil])
+  const konumMekanli = mekan === null || konum[0] === undefined ? konum : [konum[0], { ad: `\u2039 ${mekan.ad}`, href: `/${dil}?mekan=${encodeURIComponent(mekan.id)}` }, ...konum.slice(1)]
   const [adet, setAdet] = React.useState(1)
   const listede = (liste?.adet(sku) ?? 0) > 0
   const foto = gorseller[0]
@@ -109,7 +115,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
-      <KabukSerit mobil={mobil} metin={metin} konum={konum} geri={geri} sayfaAdi={ad} bolumler={bolumler} />
+      <KabukSerit mobil={mobil} metin={metin} konum={konumMekanli} geri={geri} sayfaAdi={ad} bolumler={bolumler} />
       <ProductCover
         dil={dil === 'tr' ? 'TR' : 'EN'}
         yerel={dil === 'tr' ? 'tr-TR' : 'en-GB'}
@@ -126,7 +132,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         seriGorseli={seriGorseli}
         degerler={degerler.map((d) => ({ ad: d.ad, v: d.v, birim: d.birim }))}
         {...(capCipi === undefined ? {} : { ozellikler: [capCipi] })}
-        {...(egriBolumu === undefined ? {} : { onSecimKarsiliyor: () => document.getElementById(egriBolumu)?.scrollIntoView({ block: 'start' }) })}
+        {...(egriBolumu === undefined ? {} : { onSecimKarsiliyor: () => bolumeKaydir(egriBolumu) })}
         {...(eksen === null ? {} : { eksenler: eksen, secim, onSecim })}
         adet={adet}
         onAdet={setAdet}
