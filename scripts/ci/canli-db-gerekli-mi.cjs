@@ -25,6 +25,8 @@
  *      kopyası yoksa çıktı verilmez ve kapılar koşar (kendi karar betiğini değiştirip kapıyı kapatma engeli; degisiklik-sinifi.cjs ile aynı güven sınırı).
  *   3. Tüketici yalnız DARALTMA yönünde koşullanır: `atla` çıktısı eksik, boş ya da `true` dışı HER değerde kapılar koşar.
  *   4. Master itmesinde (`push`) iş akışı `ITME_ONCESI: ${{ github.event.before }}` verir; `HEAD^1` ona eşit değilse (itme birden çok commit içerir, ilk itme, sıfır SHA) süzgeç YOK, kapılar koşar.
+ *      İSTİSNA (ALT-361, #3294): db-advisor.yml master itmesinde bu betiği HİÇ koşturmaz (iptalli tek grup: iptal edilen ara commit'in migration'ı
+ *      tek commit farkına görünmez), süzgeç db-advisor'da yalnız PR'dadır (`pull_request`); e2e-smoke bu şartı olduğu gibi uygular.
  *
  * Bekçi: INV-CANLI-DB-YOL-SUZGECI-1.
  * Kullanım (komut):     node canli-db-gerekli-mi.cjs      (çalışma dizini = checkout)
