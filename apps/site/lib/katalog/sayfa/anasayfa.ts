@@ -6,6 +6,7 @@ import { GENEL_SERI_SIRASI, MODEL_SIRASI, siraNo } from '@/lib/katalog/prototip-
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { kokAdresi } from './anasayfa-adres'
 import { dilAdi, urunlerAdresi } from './icerik'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 
@@ -292,13 +293,14 @@ export interface MarkaKarosu {
   slug: string
   ad: string
   logo: string
-  /** Marka sayfası; rota tablosu çözmüyorsa yok. */
+  /** Marka sayfası; rota tablosu çözmüyorsa Markalar kökü (karo yine bağlantıdır, AN-83). */
   href?: string
 }
 
 /**
  * Marka ızgarası (prototip satır 198-199): logosu (`logo_yol`, https) ve adı dolu markalar, okuma sırasıyla. Logosu boş marka
- * çizilmez (boş kutu kuralı: karo logosuz çizilemez); hiç marka kalmazsa liste boştur ve bölüm çizilmez.
+ * çizilmez (boş kutu kuralı: karo logosuz çizilemez); hiç marka kalmazsa liste boştur ve bölüm çizilmez. Marka sayfası çözülmezse karo
+ * yine çizilir ve bağlantısı Markalar köküne gider (OPS 22 Aralık: hedef çözülmese de çizilir; AN-83).
  */
 export function markaKarolari(markalar: readonly KatalogMarka[], dil: Dil): MarkaKarosu[] {
   const karolar: MarkaKarosu[] = []
@@ -306,8 +308,7 @@ export function markaKarolari(markalar: readonly KatalogMarka[], dil: Dil): Mark
     const ad = m.ad.trim()
     const logo = m.logo_yol?.trim() ?? ''
     if (ad === '' || !logo.startsWith('https://')) continue
-    const href = rotaAdresi('marka', m.slug, dil)
-    karolar.push(href === null ? { slug: m.slug, ad, logo } : { slug: m.slug, ad, logo, href })
+    karolar.push({ slug: m.slug, ad, logo, href: rotaAdresi('marka', m.slug, dil) ?? kokAdresi('markalar', dil) })
   }
   return karolar
 }
