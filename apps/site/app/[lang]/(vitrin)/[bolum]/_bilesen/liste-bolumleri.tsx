@@ -31,9 +31,10 @@ const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'v
  * vermek için dolgu tam genişlikteki `<main>`'de, `--icerik-max` sınırı ortalanmış iç kaptadır: içerik
  * `max(--space-page, (genişlik - --icerik-max) / 2)` noktasından başlar. Dolgu iç kapta olsaydı 1440 px üstünde içerik
  * başlıktan `--space-page` kadar içeride kalırdı (#3030 doğrulayıcı bulgusu). Üstte `--kapak-ust` boşluk (Tasarım 16 Ara).
- * Kabuk ikinci `main` üretmez, dolgu sayfadadır.
+ * Kabuk ikinci `main` üretmez, dolgu sayfadadır. Alt boşluk: masaüstünde 40 px, telefonda 0 (alt bilgi kartı kendi 32 px üst
+ * boşluğunu getirir); prototipte içerik sonundan alt bilgiye 40 / 32 px (kabul ölçümü 22 Ara: model, teklif, Hakkımızda, İletişim, Bilgi Merkezi).
  */
-export const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page'
+export const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-0 md:px-page md:pb-bosluk-40'
 export const SAYFA_ICI_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col gap-block'
 export const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
 
