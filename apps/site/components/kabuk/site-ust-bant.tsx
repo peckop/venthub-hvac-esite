@@ -15,7 +15,8 @@ import {
   ALT_SUTUNLAR,
   IKINCI_SAG,
   IKINCI_SIRA,
-  TAM_MENU,
+  TAM_MENU_ONCE,
+  TAM_MENU_SONRA,
   YASAL,
   bantAdresi,
   bantBaglantilari,
@@ -23,6 +24,7 @@ import {
   type BantAyari,
   type BantKimligi,
 } from './bant-menu'
+import { SON_GEZILENLER } from '@/lib/katalog/sayfa/son-gezilen'
 import { cerezBandiniAc } from './cerez-olayi'
 import { useGeriOku } from './geri-oku'
 import { KabukListeBaglam, ListePaneliBaglam } from './liste-saglayici'
@@ -169,6 +171,17 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
     ? urunAgaci(gruplar, { ad: m('tx.e_urunler'), href: urunlerAdresi }, () => setTimeout(() => setAgacAcik(false)))
     : null
 
+  const dilKucuk = bant.dil === 'EN' ? 'en' : 'tr'
+  const sonBakilanlar = () =>
+    SON_GEZILENLER.al()
+      .slice(0, 3)
+      .map((k) => {
+        const href = (dilKucuk === 'en' ? (k.adresler.en ?? k.adresler.tr) : (k.adresler.tr ?? k.adresler.en)) ?? undefined
+        return { sku: k.sku, ad: (dilKucuk === 'en' ? k.adlar.en : k.adlar.tr) ?? k.sku, ...(k.gorsel === undefined ? {} : { foto: k.gorsel }), ...(href === undefined ? {} : { href }) }
+      })
+  // KB-18: sayfa bir grubun (ya da altındaki türün) adresiyse o grup seçili açılır.
+  const bulunulanGrup = sayfaYolu ? gruplar.find((g) => g.href === sayfaYolu || g.turler.some((t) => t.href === sayfaYolu))?.id : undefined
+
   /** "Ürünler" panelinin sağ sütunu (prototip sırası); hedefi olmayan yol çizilmez. */
   const yol = (ad: string, alt: string, href: string | undefined) => (href ? [{ ad: m(ad), alt: m(alt), href }] : [])
   const kisaYollar = [
@@ -227,6 +240,10 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
             ? {
                 gruplar,
                 kisaYollar,
+                // KB-16: "Son baktıklarınız" (prototip: ilk 3, açılınca okunur); "Temizle" depoyu boşaltır. KB-18: açılışta bulunulan grup seçili.
+                sonBakilan: sonBakilanlar,
+                sonTemizle: () => SON_GEZILENLER.temizle(),
+                ...(bulunulanGrup === undefined ? {} : { bulunulanGrup }),
                 tumu: urunlerAdresi ? { ad: m('tx.e_agac'), href: urunlerAdresi } : undefined,
                 yerel: bant.dil === 'EN' ? 'en-GB' : 'tr-TR',
               }
@@ -256,11 +273,11 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           // Grup fotoğrafı prototip kuralı: fotoğrafı olan ilk tür (katalog.js grup()).
           gruplar={gruplar.map((g) => ({ id: g.id, ad: g.ad, href: g.href, foto: g.turler.find((t) => t.foto)?.foto }))}
           baglantilar={[
-            // Alt tabaka varken ürün kökü onun sol sütunundadır (prototip). Yoksa telefondaki "Ürünler" sekmesi bu menüyü
-            // açar ve kök burada kalır.
-            ...(!agac && (mobil || gruplar.length === 0) && urunlerAdresi ? [{ ad: m('tx.e_urunler'), href: urunlerAdresi }] : []),
-            ...bantBaglantilari(bant, TAM_MENU),
+            // KB-38: "Ürünler" kök satırı eklenmez (prototip); ürün kökü alt tabakanın sol sütunundadır, ağaç yokken de satır çıkmaz.
+            ...bantBaglantilari(bant, TAM_MENU_ONCE),
+            // KB-37: Teklif listesi İndirme Merkezi'nden sonra.
             { ad: m('js.Teklif listesi'), alt: m('js.Seçtiğiniz modeller tek listede'), onClick: listeAc },
+            ...bantBaglantilari(bant, TAM_MENU_SONRA),
           ]}
           altBaglantilar={
             mobil
@@ -269,7 +286,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
                     b: m('t.yardim'),
                     l: bantBaglantilari(
                       bant,
-                      ALT_SUTUNLAR.filter((s) => s.baslik === 'f.destek').flatMap((s) => s.baglantilar),
+                      // KB-48: Yardım'dan "Nasıl teklif alınır" kalktı (prototip kararı 5B); alt bilgi sütununda kalır.
+                      ALT_SUTUNLAR.filter((s) => s.baslik === 'f.destek').flatMap((s) => s.baglantilar.filter((b) => b.kimlik !== 'nasil-teklif')),
                     ),
                   },
                   {
