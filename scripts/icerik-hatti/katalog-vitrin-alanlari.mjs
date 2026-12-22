@@ -8,6 +8,7 @@
  *   --is marka-ad   : katalog_marka.ad (görünen ad; UnoPIM etiketi, Flexiva prototipten).
  *   --is marka-sira : katalog_marka.sira (prototip sırası). ⚠ `sira` ile aynı koşul: migration gerekir.
  *   --is seri-kapak : katalog_aile.kapak_gorsel_yol (kapağı boş 4 seri; prototipin gösterdiği ilk model fotoğrafı).
+ *   --is mekan-hikaye : uygulama_mahal.hikaye_gorsel + hikaye_tam (KTL-172; 3 mahal, prototipin görselleri).
  *   --is seri-adi   : katalog_aile.ad_tr + ad_en (yalnız yayındaki ve adı prototipten farklı seriler;
  *               `--kaynak-dizin` prototipin iki veri dosyasını verir, özetleri sabittir). UnoPIM'e dokunmaz.
  *
@@ -59,6 +60,19 @@ const IS = {
   'marka-sira': { tablo: 'katalog_marka', kolon: 'sira' },
   'seri-kapak': { tablo: 'katalog_aile', kolon: 'kapak_gorsel_yol' },
   'seri-adi': { tablo: 'katalog_aile', kolon: ['ad_tr', 'ad_en'] },
+  'mekan-hikaye': { tablo: 'uygulama_mahal', kolon: ['hikaye_gorsel', 'hikaye_tam'] },
+}
+
+/**
+ * KTL-172 · uygulama alanı sayfalarının hikâye görseli ve tam-genişlik bayrağı. Değerler prototipin
+ * assets/veri/uygulama-alani.json dosyasından (sha256 f49a4c08…2604a): mahaller[].hikaye.gorsel ve .tam
+ * (tam yazılmamışsa false). Üç dosya medya adresinde 22 Aralık'ta HEAD ile 200 döndü. Ofis, Spor ve spa, Banyo,
+ * Mutfak, Havuz için kaynak görsel yok: yazılmaz, boş kalır.
+ */
+export const MEKAN_HIKAYE = {
+  'endustriyel-tesis': [`${MEDYA}/mekan/endustriyel-tesis.webp`, false],
+  'magaza-avm': [`${MEDYA}/mekan/magaza-avm.webp`, true],
+  'bina-girisi': [`${MEDYA}/mekan/bina-girisi.webp`, true],
 }
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 const sec = (satir, kolon) => Object.fromEntries([].concat(kolon).map((k) => [k, satir[k]]))
@@ -110,6 +124,7 @@ export function hedefSatirlar(is, { plan, yedek, mevcut, adlar } = {}) {
   if (is === 'seri-adi') return adHedefleri(mevcut, adlar)
   if (is === 'logo') return plan.map((p) => ({ kod: p.kod, logo_yol: p.url }))
   if (is === 'seri-kapak') return Object.entries(SERI_KAPAKLARI).map(([kod, url]) => ({ kod, kapak_gorsel_yol: url }))
+  if (is === 'mekan-hikaye') return Object.entries(MEKAN_HIKAYE).map(([kod, [hikaye_gorsel, hikaye_tam]]) => ({ kod, hikaye_gorsel, hikaye_tam }))
   if (is === 'marka-ad') return MARKA_SIRASI.map((kod) => ({ kod, ad: MARKA_ADLARI[kod] }))
   if (is === 'marka-sira') return MARKA_SIRASI.map((kod, i) => ({ kod, sira: (i + 1) * 10 }))
   return KATEGORI_SIRASI.map((kod, i) => ({ kod, sira: (i + 1) * 10 }))
@@ -180,7 +195,7 @@ async function main() {
   const a = argumanlar(process.argv.slice(2))
   const { is, kiraci, cikti, yaz } = a
   const geriAl = a['geri-al']
-  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira|marka-ad|marka-sira|seri-kapak|seri-adi (+ --kaynak-dizin) --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
+  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira|marka-ad|marka-sira|seri-kapak|seri-adi|mekan-hikaye (+ --kaynak-dizin) --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
