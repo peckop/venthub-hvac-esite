@@ -156,6 +156,10 @@ describe('vitrin düzeni: telefonda "Kategoriler" alt tabakası', () => {
     ['/tr/markalar/vortice', 'page'],
     ['/tr/urunler/jet-fanlar', 'page'],
     ['/tr/arama', 'page'],
+    // Kabul turu D · K-3: prototipte Karşılaştır ve Uygulama alanları sayfalarında da "Ürünler" vurgulu.
+    ['/tr/karsilastir', 'page'],
+    ['/tr/uygulama-alanlari', 'page'],
+    ['/tr/uygulama-alanlari/magaza-ve-avm-havalandirmasi', 'page'],
     ['/tr/belgeler', null],
   ])('alt çubukta "Ürünler" sekmesi %s sayfasında işaretli: %s', async (adres, beklenen) => {
     yol.deger = adres
@@ -171,6 +175,16 @@ describe('vitrin düzeni: telefonda "Kategoriler" alt tabakası', () => {
     const cubuk = within(screen.getByRole('navigation', { name: sozluk('tr')['ds.tab-menu'] }))
     expect(cubuk.getByRole('link', { name: sozluk('tr')['ds.tab-iletisim'] }).getAttribute('aria-current')).toBe('page')
     expect(sekme().getAttribute('aria-current')).toBeNull()
+  })
+
+  it('destek sayfasında alt çubukta hiçbir sekme işaretli değil: prototipte destekte seçili sekme yok (kabul turu D · DS-4)', async () => {
+    yol.deger = '/tr/destek'
+    ekran(true)
+    render(await duzen())
+    const cubuk = within(screen.getByRole('navigation', { name: sozluk('tr')['ds.tab-menu'] }))
+    expect(cubuk.getByRole('link', { name: sozluk('tr')['ds.tab-iletisim'] }).getAttribute('aria-current')).toBeNull()
+    expect(sekme().getAttribute('aria-current')).toBeNull()
+    expect(cubuk.queryAllByRole('link').filter((a) => a.getAttribute('aria-current') !== null)).toEqual([])
   })
 
   it('modeli olmayan grup ve tür çizilmez', async () => {

@@ -33,6 +33,8 @@ export type BantKimligi =
   | 'teklif'
   /** Arama sayfası (`?q=`). Verilmezse başlıkta arama çizilmez. */
   | 'arama'
+  /** Karşılaştır sayfası: yalnız telefon alt çubuğunda "Ürünler" sekmesinin işaretlenmesi için (menüde bağlantısı yok). */
+  | 'karsilastir'
   | 'site-haritasi'
 
 export interface BantBaglantisi {

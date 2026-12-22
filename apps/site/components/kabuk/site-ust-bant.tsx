@@ -40,14 +40,14 @@ const IKINCI_SAG_SIMGESI: Partial<Record<BantKimligi, string>> = {
 const aboneYok = () => () => {}
 
 /** Telefon alt çubuğunda "Ürünler" sekmesi: ürün ağacı ve marka sayfaları (prototip Markalar sayfasında Ürünler vurgulu; TSR-149). */
-function urunSekmesiMi(yol: string | null, urunler: string | undefined, markalar: string | undefined, arama?: string): boolean {
+function urunSekmesiMi(yol: string | null, kokler: ReadonlyArray<string | undefined>): boolean {
   if (!yol) return false
-  const altinda = (kok: string | undefined) => !!kok && (yol === kok || yol.startsWith(`${kok}/`))
-  // Arama da ürün bulmanın parçası: prototipte arama sayfasında Ürünler sekmesi vurgulu (kabul ölçümü 21 Aralık, AR-36).
-  return altinda(urunler) || altinda(markalar) || altinda(arama)
+  // Arama, Karşılaştır ve Uygulama alanları da ürün bulmanın parçası: prototipte bu sayfalarda Ürünler sekmesi vurgulu
+  // (arama: kabul ölçümü 21 Aralık, AR-36; karşılaştır ve uygulama alanları: kabul turu D, K-3).
+  return kokler.some((kok) => !!kok && (yol === kok || yol.startsWith(`${kok}/`)))
 }
 
-/** Telefon alt çubuğunda "Bize ulaşın" sekmesi: iletişim ve destek sayfaları (BL-5, DS-4; yardım bu panelde, ayrı sekme yok). */
+/** Telefon alt çubuğunda "Bize ulaşın" sekmesi: yalnız iletişim sayfası (BL-5). Destek sayfasında prototipte hiçbir sekme seçili değildir (kabul turu D, DS-4). */
 function destekSayfasiMi(yol: string | null, adresler: ReadonlyArray<string | undefined>): boolean {
   if (!yol) return false
   return adresler.some((kok) => !!kok && (yol === kok || yol.startsWith(`${kok}/`)))
@@ -303,7 +303,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           sayac={sayac}
           gizli={gizli}
           // Ana sayfa ve ürün ağacı işaretlenir; başka sayfada hiçbir sekme (`yardim` çubukta çizilmez).
-          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, urunlerAdresi, bantAdresi(bant, 'markalar'), aramaAdresi) ? 'urunler' : destekSayfasiMi(sayfaYolu, [bantAdresi(bant, 'iletisim'), bantAdresi(bant, 'soru')]) ? 'iletisim' : 'yardim'}
+          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, [urunlerAdresi, bantAdresi(bant, 'markalar'), aramaAdresi, bantAdresi(bant, 'karsilastir'), bantAdresi(bant, 'uygulama-alanlari')]) ? 'urunler' : destekSayfasiMi(sayfaYolu, [bantAdresi(bant, 'iletisim')]) ? 'iletisim' : 'yardim'}
           // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.
           hrefs={{
             anasayfa: bantAdresi(bant, 'anasayfa'),
