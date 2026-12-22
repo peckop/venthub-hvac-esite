@@ -118,6 +118,9 @@ function siniflandir(prompt) {
   for (const c of CERCEVE_CUMLELERI) m = m.replace(c, ' ')
   m = m.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
   if (m.length < 2) return { recep: false, soz: '', sebep: 'yalniz-dis-blok' }
+  // OPS-804 (22 Aralık, defterde 10:52-10:57 ölçüldü): sesli görüşmede asistanın kendi cümlesi ("Claude (voice): ... 804 evet") istemde
+  // Recep metni gibi gelir ve no/cevap taşıyan karar satırı olarak yazılıyordu. Asistanın sözü Recep'in sözü DEĞİLDİR.
+  if (/^claude\s*\(voice\)\s*:/i.test(m)) return { recep: false, soz: '', sebep: 'ajan-sesli' }
   return { recep: true, soz: m, sebep: 'recep' }
 }
 
