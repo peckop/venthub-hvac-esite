@@ -50,7 +50,7 @@ export function yazimOnayi(a, planSha, giris = null) {
   if (!OPS_ONAY_NO[a.paket] || isNo !== OPS_ONAY_NO[a.paket]) throw new Error(`YAZIM ONAYI YOK (giriş betiğinin OPS-ONAY-NO değeri ${isNo ?? 'yok'}, ${a.paket} paketi için ${OPS_ONAY_NO[a.paket] ?? 'tanımsız'} gerekir)`)
   // özet ÇAĞIRANIN verdiği değerden değil, diskteki SABİT manifestten hesaplanır ve giriş betiğinin başlığıyla eşleşmelidir
   const ham = readFileSync(join(BURASI, `yayin-${a.paket}-manifest.json`), 'utf8')
-  const baslik = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(readFileSync(giris, 'utf8'))?.[1]
+  const baslik = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*\r?$/m.exec(readFileSync(giris, 'utf8'))?.[1]
   if (!baslik || baslik !== sha(ham.replace(/\r\n/g, '\n')) || planSha.manifest !== baslik) throw new Error(`YAZIM ONAYI YOK (${a.paket} manifesti onaylı pakette değil: diskteki yayin-${a.paket}-manifest.json özeti giriş betiğinin başlığındaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor; yeni içerik yeni onay ister)`)
   const ihlal = manifestIhlalleri(JSON.parse(ham), a.paket)
   if (ihlal.length) throw new Error(`YAZIM ONAYI YOK (manifest ihlali: ${ihlal.join('; ')})`)
@@ -186,7 +186,8 @@ export function yedekIhlalleri(yedek, m) {
     if (!skular.has(y.sku)) h.push(`yedekteki model ${y.sku} manifestte yok`)
     if (y.durumOnceki != null && !durumlar.includes(y.durumOnceki)) h.push(`${y.sku}.durumOnceki geçersiz: ${y.durumOnceki}`)
   }
-  for (const g of yedek.gorselDurumOnceki ?? []) if (g.onceki != null && !durumlar.includes(g.onceki)) h.push(`görsel durumOnceki geçersiz: ${g.onceki}`)
+  // plan bir görseli yalnız yokken (null) ya da taslak/arşivdeyken yayına alır; "yayinda" önceki olamaz
+  for (const g of yedek.gorselDurumOnceki ?? []) if (g.onceki != null && !['taslak', 'arsiv'].includes(g.onceki)) h.push(`görsel durumOnceki geçersiz: ${g.onceki}`)
   // değerler manifestle bağlanır: yazılan = manifestin yeni değeri, önceki = kilitli beklenen değer (elle değiştirilmiş yedek rastgele değer yazdıramaz)
   const alanBagi = (ad, alanlar, yeni, beklenen) => {
     for (const [k, v] of Object.entries(alanlar ?? {})) {
@@ -283,14 +284,28 @@ async function main(argv = process.argv.slice(2), ortam = {}) {
     if (yedek.manifestSha256 !== manifestSha || yedek.paket !== m.paket) throw Object.assign(new Error('yedek bu manifestin yazımından değil'), { kod: 3 })
     const yedekIhlal = yedekIhlalleri(yedek, m)
     if (yedekIhlal.length) throw Object.assign(new Error(`yedek bozuk ya da başka pakete ait:\n  ${yedekIhlal.join('\n  ')}`), { kod: 3 })
+    // görsel kayıtları canlıdaki bu paketin modellerine bağlanır (elle değiştirilmiş yedek paketin dışındaki satıra dokunamaz)
+    const idler = new Set(Object.values(canli.modeller).map((c) => c.satir.id))
+    for (const y of [...(yedek.olusturulanGorseller ?? []), ...(yedek.gorselDurumOnceki ?? []), ...(yedek.modeller ?? [])]) if (y.model_id != null && !idler.has(y.model_id)) throw Object.assign(new Error(`yedekteki model kimliği ${y.model_id} bu paketin canlı modellerinden değil`), { kod: 3 })
     const g = geriAlAdimlari(yedek, canli)
     for (const x of g.atlanan) console.log(`  ATLANDI: ${x}`)
+    // önce HEPSİ kuru koşulur: gerçek bir RPC reddi varsa hiçbir şey yazılmaz (yarım geri alma kalmaz); önceki adıma bağlı sıralı hatalar "sınanmadı" sayılır
+    for (const ad of g.adimlar) {
+      const r = await yukle(istek, m, ad.tablo, ad.satirlar, true)
+      const d = raporDenetle(r, { satirlar: ad.satirlar, beklenenSayim: {} })
+      console.log(`  geri alma kuru koşu ${ad.ad}: ${d.hatalar.length ? (d.sinanmadi ? 'SINANMADI' : 'HATA') : 'temiz'}`)
+      for (const h of d.hatalar) console.log(`     ${h}`)
+      if (d.hatalar.length && !d.sinanmadi) throw Object.assign(new Error(`geri alma kuru koşusu reddedildi (${ad.ad}); hiçbir şey yazılmadı`), { kod: 3 })
+    }
     for (const ad of g.adimlar) {
       const r = await yukle(istek, m, ad.tablo, ad.satirlar, false)
       console.log(`  ${ad.ad}: ${ad.satirlar.length} satır · ${JSON.stringify(r?.ozet ?? {})}`)
-      if (!r?.ok) throw Object.assign(new Error(`${ad.ad} başarısız`), { kod: 1 })
+      if (!r?.ok) throw Object.assign(new Error(`${ad.ad} başarısız; kalan adımlar için aynı yedekle yeniden koşulur (geri alma tekrarlanabilir)`), { kod: 1 })
     }
-    writeFileSync(join(cikti, `geri-alma-${m.paket}-${gun}.json`), JSON.stringify({ g, yapildi: true }, null, 1))
+    const sonra = geriAlAdimlari(yedek, await canliOku(istek, m))
+    writeFileSync(join(cikti, `geri-alma-${m.paket}-${gun}.json`), JSON.stringify({ g, yapildi: true, kalanAdim: sonra.adimlar.map((x) => x.ad) }, null, 1))
+    if (sonra.adimlar.length) throw Object.assign(new Error(`geri alma sonrası okuma: hâlâ geri alınacak adım var (${sonra.adimlar.map((x) => x.ad).join(', ')}); yeniden koşulur`), { kod: 1 })
+    console.log('  geri alma sonrası okuma: geri alınacak adım kalmadı')
     return 0
   }
 

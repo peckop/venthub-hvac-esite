@@ -293,6 +293,77 @@ describe('yazılı onay yolu (OPS-804): paket başına ince giriş betiği, 809 
     k.modeller[0].gorseller[0].alt_tr = 'VORT SANIKIT 250 hava sanitasyon kiti'
     expect(manifestIhlalleri(k, 'sanikit').join(' ')).toContain('sağlık beyanı')
   })
+  it('YASAK_SOZCUK (tur 3): antimikrobiyal, germicidal, tireli ve NBSP\'li yazım yakalanır; olcu_cizimi metin yaprakları da taranır', () => {
+    for (const t of ['antimicrobial', 'antimikrobiyal', 'germicidal', 'vi-rus', 'viru\u00A0s', 'bak\u2011teri']) expect(yasakMi(t)).toBe(true)
+    const k = klon(oku('sanikit'))
+    k.aile.yeni.olcu_cizimi.kaynak.belge = 'Virüs temizleme testi'
+    expect(manifestIhlalleri(k, 'sanikit').join(' ')).toContain('sağlık beyanı')
+  })
+})
+
+describe('geri alma (main --rollback): önce kuru koşu, kimlik bağı, geri okuma', () => {
+  const m = oku('sanikit')
+  const ozet = createHash('sha256').update(readFileSync(join(BURASI, '..', 'yayin-sanikit-manifest.json'), 'utf8').replace(/\r\n/g, '\n')).digest('hex')
+  /** Paket yazılmış canlı: değerler yeni, görseller yayında, kimlikler sabit. */
+  function yazilmis() {
+    const c = canliKur(m)
+    Object.assign(c.aile, klon(m.aile.yeni), { durum: 'yayinda' })
+    for (const x of m.modeller) {
+      Object.assign(c.modeller[x.sku].satir, klon(x.yeni), { durum: 'yayinda' })
+      c.modeller[x.sku].gorseller = x.gorseller.map((g: object, i: number) => ({ ...g, model_id: c.modeller[x.sku].satir.id, durum: 'yayinda', sira: i + 1 }))
+    }
+    return c
+  }
+  function kur(rpc: (b: { p_kuru_kosu: boolean; p_tablo: string; p_satirlar: unknown[] }) => unknown) {
+    const c = yazilmis()
+    const cagrilar: Array<{ kuru: boolean; tablo: string }> = []
+    const istek = vi.fn(async (yol: string, sec?: { body?: string }) => {
+      if (yol.startsWith('katalog_aile?')) return [c.aile]
+      if (yol.startsWith('katalog_model?')) return m.modeller.map((x: { sku: string }) => c.modeller[x.sku].satir)
+      if (yol.startsWith('katalog_model_gorsel?')) return m.modeller.flatMap((x: { sku: string }) => c.modeller[x.sku].gorseller)
+      const b = JSON.parse(sec?.body ?? '{}')
+      cagrilar.push({ kuru: b.p_kuru_kosu, tablo: b.p_tablo })
+      return rpc(b)
+    })
+    const plan = planKur(m, canliKur(m))
+    const yedek = yedekKur(plan, m, ozet, c)
+    const yol = join(mkdtempSync(join(tmpdir(), 'yayin-yedek-')), 'yedek.json')
+    return { c, istek, cagrilar, yedek, yol }
+  }
+  const tamam = (b: { p_satirlar: unknown[] }) => ({ ok: true, ozet: { toplam: b.p_satirlar.length, sil: 0 }, satirlar: [] })
+  const argv = (yol: string) => ['--paket', 'sanikit', '--cikti', mkdtempSync(join(tmpdir(), 'yayin-test-')), '--rollback', yol, '--beklenen-ozet', ozet]
+
+  it('her adım ÖNCE kuru koşulur, sonra yazılır; sıra model → görsel → aile; yazım sonrası okuma ile kapanır', async () => {
+    onay.izin = true
+    onay.yol = 'anahtar'
+    const k = kur(tamam)
+    writeFileSync(k.yol, JSON.stringify(k.yedek))
+    // sahte canlı değişmediği için geri okuma "hâlâ adım var" der: kuru/yazım sırası bundan önce ölçülür
+    await expect(main(argv(k.yol), { istek: k.istek, head: async () => 200 })).rejects.toThrow('geri alınacak adım var')
+    const kuru = k.cagrilar.filter((x) => x.kuru).map((x) => x.tablo)
+    const yazim = k.cagrilar.filter((x) => !x.kuru).map((x) => x.tablo)
+    expect(kuru).toEqual(['katalog_model', 'katalog_model_gorsel', 'katalog_aile'])
+    expect(yazim).toEqual(['katalog_model', 'katalog_model_gorsel', 'katalog_aile'])
+    expect(k.cagrilar.findIndex((x) => !x.kuru)).toBeGreaterThan(k.cagrilar.map((x) => x.kuru).lastIndexOf(true))
+  })
+  it('kuru koşu gerçek bir RPC reddi verirse HİÇBİR ŞEY yazılmaz (kod 3)', async () => {
+    onay.izin = true
+    onay.yol = 'anahtar'
+    const k = kur((b) => (b.p_kuru_kosu && b.p_tablo === 'katalog_model_gorsel' ? { ok: false, ozet: { hata: 1 }, satirlar: [{ sira: 1, hatalar: ['zorunlu kolon boş: foto_turu'] }] } : tamam(b)))
+    writeFileSync(k.yol, JSON.stringify(k.yedek))
+    await expect(main(argv(k.yol), { istek: k.istek, head: async () => 200 })).rejects.toMatchObject({ kod: 3 })
+    expect(k.cagrilar.filter((x) => !x.kuru)).toEqual([])
+  })
+  it('yedekteki model kimliği paketin canlı modellerinden değilse yazılmadan durur (kod 3)', async () => {
+    onay.izin = true
+    onay.yol = 'anahtar'
+    const k = kur(tamam)
+    const y = klon(k.yedek)
+    y.gorselDurumOnceki = [{ model_id: 'BASKA-MODEL', yol: m.modeller[0].gorseller[0].yol, onceki: 'arsiv' }]
+    writeFileSync(k.yol, JSON.stringify(y))
+    await expect(main(argv(k.yol), { istek: k.istek, head: async () => 200 })).rejects.toMatchObject({ kod: 3, message: expect.stringContaining('canlı modellerinden değil') })
+    expect(k.cagrilar).toEqual([])
+  })
 })
 
 describe('denetçi bulguları (B1-B5)', () => {

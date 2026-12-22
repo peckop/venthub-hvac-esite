@@ -14,11 +14,11 @@ export const PAKETLER = {
 export const AILE_ALANLARI = ['kapak_gorsel_yol', 'aciklama_tr', 'aciklama_en', 'olcu_cizimi']
 export const MODEL_ALANLARI = ['kisa_aciklama_tr', 'kisa_aciklama_en']
 /** Katalogdaki sağlık beyanları metne konmaz (OPS kararı 22 Aralık). */
-export const YASAK_SOZCUK = /virus|bakteri|bacteri|covid|pathogen|patojen|alerjen|allergen|alerji|allerg|mikrop|steril|dezenfek|disinfect|hijyen|hygien|enfeksiyon|infection|mikroorganizma|microorganism|sanitasy|sanitis|sanitiz|arit|purif/
+export const YASAK_SOZCUK = /virus|bakteri|bacteri|covid|pathogen|patojen|alerjen|allergen|alerji|allerg|mikrop|steril|dezenfek|disinfect|hijyen|hygien|enfeksiyon|infection|mikroorganizma|microorganism|sanitasy|sanitis|sanitiz|arit|purif|antimikrob|antimicrob|germicid|microb|mikrob/
 /** Yazılı onay yolu (OPS-804): paket başına ayrı OPS iş numarası; bir paketin onayı ötekini açamaz. */
 export const OPS_ONAY_NO = { sanikit: '809', 'ca-we-d': '810' }
 /** Büyük İ, ü ve birleşik (NFD) karakterlerle atlatılmaz: aksan ve birleşik işaretler soyulur, küçük harfe çevrilir, sonra aranır. */
-export const normalMetin = (t) => String(t).normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').replace(/ı/g, 'i').toLowerCase()
+export const normalMetin = (t) => String(t).replace(/\u00A0/g, '').normalize('NFKD').replace(/[\p{M}\p{Cf}\u00A0\u2010-\u2015-]/gu, '').replace(/ı/g, 'i').toLowerCase()
 export const yasakMi = (t) => typeof t === 'string' && YASAK_SOZCUK.test(normalMetin(t))
 /** Kiracı SABİTTİR: manifestteki değer buna eşit olmayan paket çalışmaz (onaysiz-paket-yaz.mjs ONAYLI_KIRACI kalıbı). */
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
@@ -43,7 +43,9 @@ export function manifestIhlalleri(m, adi) {
   for (const k of AILE_ALANLARI) if (bosMu(yeniAile[k])) h.push(`aile.${k} boş`)
   for (const k of AILE_ALANLARI) if (!(k in (m.aile?.beklenen ?? {}))) h.push(`aile.beklenen.${k} yok (eski değer kilidi)`)
   if (!('durum' in (m.aile?.beklenen ?? {}))) h.push('aile.beklenen.durum yok')
-  const metinler = [yeniAile.aciklama_tr, yeniAile.aciklama_en]
+  // canlıya giden olcu_cizimi JSON'undaki bütün metin yaprakları da taranır (belge adı, konum notu ...)
+  const yapraklar = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(yapraklar) : [])
+  const metinler = [yeniAile.aciklama_tr, yeniAile.aciklama_en, ...yapraklar(yeniAile.olcu_cizimi)]
   const yollar = new Set()
   for (const x of m.modeller ?? []) {
     for (const k of Object.keys(x.yeni ?? {})) if (!MODEL_ALANLARI.includes(k)) h.push(`${x.sku} için izinsiz alan: ${k}`)
