@@ -34,6 +34,17 @@ describe('KabukTost', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
+  it('TR-82 (kabul turu D): yazının satır yüksekliği 1,2 sabit; tost iki satırda bile 36 px düğmeyi aşmaz (prototip 59 px)', () => {
+    render(
+      <KabukTost metin={{ 'ds.teklif-geri-al': 'Geri al' }}>
+        <Dugme geri={() => undefined} />
+      </KabukTost>,
+    )
+    fireEvent.click(screen.getByText('ekle'))
+    const yazi = screen.getByRole('status').querySelector('[data-tost-yazi]') as HTMLElement
+    expect(yazi.style.lineHeight).toBe('1.2')
+  })
+
   it('geri işlevi yoksa Geri al düğmesi çizilmez; 6 sn sonra kapanır', () => {
     vi.useFakeTimers()
     render(
