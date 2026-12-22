@@ -181,9 +181,14 @@ describe('ModelGovdesi', () => {
 
   it('MD-27/29/30/31/35/45/52: bölüm başlıkları, kademe tablosu ve ölçü değerleri çizilir', () => {
     ciz()
-    for (const baslik of ['Ürün hakkında', 'Teknik özellikler', 'Ölçüler', 'Fan eğrisi', 'Bu üründeki modeller', 'Sık sorulan sorular']) {
+    for (const baslik of ['Ürün hakkında', 'Teknik özellikler', 'Fan eğrisi', 'Bu üründeki modeller', 'Sık sorulan sorular']) {
       expect(screen.getByRole('heading', { level: 2, name: new RegExp(baslik) }), baslik).toBeTruthy()
     }
+    // Prototip: Ölçüler Teknik özellikler bölümünün ilk alt grubudur (h3, kademe tablosundan ve öteki gruplardan önce); kaydırma kimliği k-olculer.
+    const olcu = screen.getByRole('heading', { level: 3, name: /Ölçüler/ })
+    expect(olcu.closest('#k-olculer')?.closest('#k-teknik')).not.toBeNull()
+    const teknikAlt = [...document.querySelectorAll('#k-teknik h3')].map((h) => h.textContent ?? '')
+    expect(teknikAlt[0]).toMatch(/Ölçüler/)
     expect(screen.getByText('Sessiz çalışan karışık akışlı kanal fanı.')).toBeTruthy()
     for (const hucre of ['88,3', '1.880', '294,5']) expect(screen.getAllByText(hucre).length, hucre).toBeGreaterThan(0)
     expect(screen.getByText('Sessiz mi çalışır?')).toBeTruthy()
@@ -350,6 +355,29 @@ describe('ModelGovdesi', () => {
     cleanup()
     ciz({ ...VERI, sku: 'VRT-1', komsular }, 'tr', true)
     expect(screen.getAllByRole('button', { name: /Ø100 · AC/ }).length).toBeGreaterThan(0)
+  })
+
+  it('çekmece ve bölüm alt başlığı: "n model · AC" (bu modelin motor türü), başlıkta TAM seri adı; sayı yalnız aynı motorlu modelleri sayar', () => {
+    const ac = [{ ...KOMSU('VRT-1', 'Lineo 100 AC', 100, '260'), motor: 'AC', debiSayi: 260 }, { ...KOMSU('VRT-3', 'Lineo 125 AC', 125, '320'), motor: 'AC', debiSayi: 320 }]
+    const ec = [{ ...KOMSU('VRT-2', 'Lineo 100 EC', 100, '270'), motor: 'EC', debiSayi: 270 }]
+    ciz({ ...VERI, sku: 'VRT-1', komsular: [...ac, ...ec], seriAdi: 'Lineo Quiet', seriTamAdi: 'Lineo Quiet Sessiz Kanal Fanları' })
+    expect(document.body.textContent).toContain('2 model · AC')
+    expect(document.body.textContent).not.toContain('3 model · ')
+  })
+
+  it('MD-54: Sırada ne var? bandında "<Tür>: öteki seriler" satırı ve türün tüm serileri kartı (seri sayfasıyla aynı veri); tür yoksa satır çizilmez', () => {
+    const tur = { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 6, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/ca-es' }, { slug: 'ca-in', ad: 'CA-IN-LINE', kisaAd: 'CA-IN', modelSayisi: 3, href: '/tr/urunler/ca-in' }] }
+    ciz({ ...VERI, tur })
+    expect(screen.getByText('Kanal Tipi Fanlar: öteki seriler')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /CA ES/ }))
+    expect(itme).toHaveBeenLastCalledWith('/tr/urunler/ca-es')
+    fireEvent.click(screen.getByRole('button', { name: /CA-IN/ }))
+    expect(itme).toHaveBeenLastCalledWith('/tr/urunler/ca-in')
+    fireEvent.click(screen.getByRole('button', { name: /Kanal Tipi Fanlar: bütün 6 seri/ }))
+    expect(itme).toHaveBeenLastCalledWith('/tr/urunler/kanal-tipi-fanlar')
+    cleanup()
+    ciz({ ...VERI, tur: null })
+    expect(screen.queryByText(/öteki seriler/)).toBeNull()
   })
 
   it('telefon (MD-16): çap çipi alttan paneli açar; seçim o modelin adresine gider', () => {

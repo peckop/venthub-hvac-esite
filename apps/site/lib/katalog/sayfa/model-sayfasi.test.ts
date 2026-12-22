@@ -535,6 +535,13 @@ describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Ara
     expect(v?.sinir).toBe('Yer dar ve ses ikincilse Lineo yeterli.')
   })
 
+  it('seriTamAdi tam seri adıdır (kısa ad değil); komşuda debiSayi sayı olarak taşınır', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(v?.seriAdi).toBe('Lineo Quiet')
+    expect(v?.seriTamAdi).toBe('Lineo Quiet Sessiz Kanal Fanları')
+    expect(v?.komsular.every((k) => typeof k.debiSayi === 'number' || k.debiSayi === undefined)).toBe(true)
+  })
+
   it('kısa seri adı: kısa_ad boşsa seri_kaydi.kisaAd, o da yoksa tam ad', async () => {
     const bos = { ...SERI, kisa_ad_tr: null, kisa_ad_en: null }
     const kisa = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...bos, seri_kaydi: { kisaAd: { tr: 'Lineo Quiet', en: 'Lineo Quiet' } } }] }), ETIKET)

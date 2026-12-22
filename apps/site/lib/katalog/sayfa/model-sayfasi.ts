@@ -88,6 +88,8 @@ export interface ModelKomsusu {
   ad: string
   href?: string
   cap?: number
+  /** Debi (m³/h, sayı): seri modellerinin prototip sırası (debiye göre artan, `Urun.dc.html` `ayni`); kayıtta yoksa yok. */
+  debiSayi?: number
   /** Motor tipi ("AC" · "EC"): çap + motor seçicisinin ikinci ekseni (MD-16, MD-25); kayıtta yoksa yok. */
   motor?: string
   /** Kapak seçicisinin yanındaki değer ("260 m³/h" için sayı ve biçim bileşende). */
@@ -165,6 +167,8 @@ export interface ModelSayfaVerisi {
   ad: string
   /** Seri kısa adı (ya da adı); yoksa alt satırda yalnız kod. */
   seriAdi?: string
+  /** Serinin TAM adı ("Lineo Quiet Sessiz Kanal Fanları"): çekmece başlığı ve satır alt metni (prototip `seriAd = SE.ad`); `seriAdi` kısa ad. */
+  seriTamAdi?: string
   /** Serinin kodu (ana sayfa "Son baktıklarınız" kaydı, URN-265): `seri → kök kategori` haritasıyla son bakılan grubu bulur. */
   seriSlug?: string
   kod: string
@@ -472,6 +476,7 @@ function komsuOlustur(model: KatalogModelOzet, dil: Dil, sutunlar: readonly Sutu
   const motor = bulucuDegerleri(model.teknik).motor
   if (motor !== undefined) satir.motor = motor
   if (debi !== null) satir.debi = sayiYaz(debi, dil)
+  if (debi !== null) satir.debiSayi = debi
   if (gorsel !== undefined) satir.gorsel = gorsel
   return satir
 }
@@ -617,6 +622,8 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     garantiYil: GARANTI_KAYNAGI_DOGRULANDI && ayar !== null && typeof ayar.garanti_yil === 'number' && ayar.garanti_yil > 0 ? ayar.garanti_yil : null,
   }
   if (seriAdiHam !== null) veri.seriAdi = seriAdiHam
+  const seriTam = seri === null ? null : dilAdi(seri.ad_tr, seri.ad_en, dil)
+  if (seriTam !== null) veri.seriTamAdi = seriTam
   if (seri !== null && seri.kod.trim() !== '') veri.seriSlug = seri.kod
   if (seriHref !== undefined) veri.seriHref = seriHref
   const cap = teknikSayi(model.teknik, ['diameter_mm'])

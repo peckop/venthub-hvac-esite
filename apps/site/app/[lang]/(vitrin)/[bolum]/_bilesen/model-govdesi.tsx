@@ -10,7 +10,8 @@ import { sozluk } from '@/i18n'
 import { belgeIstekAdresi } from '@/lib/belgeler/veri'
 import type { Dil } from '@/lib/dil'
 import { kiraciIletisimi } from '@/lib/iletisim/veri'
-import { komsuTablosuKur } from '@/lib/katalog/sayfa/model-komsu-tablosu'
+import { komsuTablosuKur, seriModelleri } from '@/lib/katalog/sayfa/model-komsu-tablosu'
+import { seriMetniDoldur, seriSayfaMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { turBulucuMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { modelSayfaVerisi, type KademeSatiri, type ModelSayfaVerisi, type SesKodu, type SesTablosu } from '@/lib/katalog/sayfa/model-sayfasi'
 import { MODEL_YUKLEYICILERI } from '@/lib/katalog/sayfa/model-sayfasi-yukleyiciler'
@@ -87,6 +88,29 @@ export function ModelBulunamadi({ dil }: { dil: Dil }) {
   )
 }
 
+/**
+ * MD-54: "Sırada ne var?" bandındaki "<Tür>: öteki seriler" satırı ve "türün tüm serileri" kartı; seri sayfasıyla AYNI veri (`veri.tur`) ve aynı
+ * kurallar: en çok 4 seri, adresi olmayan düşer, tür kartı yalnız gösterilmeyen seri kaldıysa. Tür yoksa (tek serili ya da seri bilinmiyor) boş.
+ */
+function turSiradaSatiri(dil: Dil, veri: ModelSayfaVerisi): { baslik: string; satirlar: Array<{ ad: string; alt: string; foto?: string; href: string }>; turEylemi?: { ad: string; alt: string; href: string } } {
+  const tur = veri.tur
+  if (tur === null || tur === undefined) return { baslik: '', satirlar: [] }
+  const m = seriSayfaMetni(dil)
+  const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
+  const oteki = tur.otekiler.slice(0, 4)
+  const satirlar = oteki
+    .map((o) => ({
+      ad: o.kisaAd ?? o.ad,
+      alt: seriMetniDoldur(m.siradaNModel, { n: o.modelSayisi.toLocaleString(yerel) }),
+      ...(o.foto === undefined ? {} : { foto: o.foto }),
+      ...(o.href === undefined ? {} : { href: o.href }),
+    }))
+    .filter((o): o is typeof o & { href: string } => o.href !== undefined)
+  const turTum = seriMetniDoldur(m.siradaTurTum, { tur: tur.ad, n: tur.seriSayisi.toLocaleString(yerel) }).replace(/\s*[→↑]\s*$/, '')
+  const turEylemi = tur.href === undefined || tur.seriSayisi - 1 <= oteki.length ? undefined : { ad: turTum, alt: m.siradaAltTur, href: tur.href }
+  return { baslik: seriMetniDoldur(m.siradaOteki, { tur: tur.ad }), satirlar, ...(turEylemi === undefined ? {} : { turEylemi }) }
+}
+
 export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }) {
   const s = sozluk(dil)
   const yerelDil = dil === 'tr' ? 'TR' : 'EN'
@@ -98,7 +122,9 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
 
   const kademeler = veri.kademeTablosu
   const kademeSatirlari = KADEME_SATIRLARI.filter((r) => kademeler.some((k) => k[r.alan] !== null))
-  const modelleriGoster = veri.komsular.length > 1
+  const seriListesi = seriModelleri(veri.sku, veri.komsular)
+  const seriMotoru = veri.komsular.find((k) => k.sku === veri.sku)?.motor
+  const modelleriGoster = seriListesi.length > 1
 
   const adaylar: Array<{ id: string; ad: string } | null> = [
     { id: bolumKimligi.hakkinda, ad: s['t.urun-hakkinda'] },
@@ -131,7 +157,15 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const egriVar = veri.egri.length > 0
   const belgeIstegi = belgeIstekAdresi(dil)
   const belgeTurleri = BELGE_TURU_ADLARI.map((a) => s[a]).join(', ')
-  const komsuTablosu = komsuTablosuKur(veri, { debi: s['t.debi'], basinc: s['t.statik-basinc'], guc: s['t.guc'], ses: s['t.ses'], buModel: s['ds.bu-model'], not: s['ds.en-yuksek-kademe'] })
+  const siradaOteki = turSiradaSatiri(dil, veri)
+  const teknikVar = bolumler.some((b) => b.id === bolumKimligi.teknik)
+  const olcuGovdesi =
+    veri.olculer.length === 0 ? (
+      <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
+    ) : (
+      <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
+    )
+  const komsuTablosu = komsuTablosuKur({ sku: veri.sku, komsular: seriListesi, ...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi }) }, { debi: s['t.debi'], basinc: s['t.statik-basinc'], guc: s['t.guc'], ses: `${s['t.ses']} · Lp 3 m`, buModel: s['ds.bu-model'], not: s['ds.en-yuksek-kademe'] })
 
   return (
     <SayfaKabi tur="urun">
@@ -177,9 +211,14 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             </Card>
           )}
         </section>
-        {bolumler.some((b) => b.id === bolumKimligi.teknik) ? (
+        {teknikVar ? (
           <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
             <SectionHeading baslik={s['t.teknik-ozellikler']} />
+            {/* Prototip Urun.dc.html: Ölçüler, Teknik özellikler bölümünün İLK alt grubudur (sekme çubuğundaki Ölçüler çipi bu alt gruba kaydırır). */}
+            <div id={bolumKimligi.olculer} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', scrollMarginTop: 'var(--capa-pay)' }}>
+              <SectionHeading seviye={3} baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+              {olcuGovdesi}
+            </div>
             {kademeSatirlari.length === 0 ? null : (
               <>
                 <SectionHeading seviye={3} baslik={kademeBasligi} />
@@ -200,14 +239,12 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             ))}
           </section>
         ) : null}
-        <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
-          <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
-          {veri.olculer.length === 0 ? (
-            <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
-          ) : (
-            <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
-          )}
-        </section>
+        {teknikVar ? null : (
+          <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
+            <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+            {olcuGovdesi}
+          </section>
+        )}
         {veri.egri.length === 0 ? null : (
           <section id={bolumKimligi.egri} data-bolum="" style={BOLUM_STILI}>
             <SectionHeading baslik={s['t.fan-egrisi']} />
@@ -249,10 +286,11 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             <ModelSeriListesi
               dil={dil}
               baslik={s['ds.serideki-modeller']}
-              altBaslik={[doldur(s['ds.n-model'], { n: String(veri.komsular.length) }), veri.seriAdi].filter((p): p is string => p !== undefined).join(' · ')}
-              tumu={{ metin: `${s['tx.e_tumu']} →`, aria: doldur(s['ds.serinin-tum-modelleri'], { n: String(veri.komsular.length) }) }}
-              {...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi })}
-              modeller={veri.komsular}
+              altBaslik={[doldur(s['ds.n-model'], { n: String(seriListesi.length) }), seriMotoru].filter((p): p is string => p !== undefined).join(' · ')}
+              cekmeceAlt={doldur(s['ds.n-model'], { n: String(seriListesi.length) })}
+              tumu={{ metin: `${s['tx.e_tumu']} →`, aria: doldur(s['ds.serinin-tum-modelleri'], { n: String(seriListesi.length) }) }}
+              {...(veri.seriTamAdi === undefined ? {} : { seriAdi: veri.seriTamAdi })}
+              modeller={seriListesi}
               tablo={komsuTablosu}
               sutunlar={veri.sutunlar.map((k) => s[`kol.${k}`])}
               metin={listeMetni(dil)}
@@ -312,6 +350,9 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         altSeri={s['ss.alt-seri']}
         kardesVar={veri.komsular.length > 1}
         modellerHedefi={bolumKimligi.modeller}
+        satirBaslik={siradaOteki.baslik}
+        satirlar={siradaOteki.satirlar}
+        {...(siradaOteki.turEylemi === undefined ? {} : { turEylemi: siradaOteki.turEylemi })}
       />
     </SayfaKabi>
   )
