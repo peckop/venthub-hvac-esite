@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useContext, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, Suspense, useContext, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
@@ -9,13 +9,14 @@ import { FilterChips, ModelList, type FiltreGrubu } from '@/components/ds/listin
 import { Pagination } from '@/components/ds/listing/Pagination'
 import { ProductCard } from '@/components/ds/listing/ProductCard'
 import { ViewToggle } from '@/components/ds/listing/ViewToggle'
-import { NextSteps } from '@/components/ds/navigation/NextSteps'
 import { ListeBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { PhotoStage } from '@/components/ds/photo/PhotoStage'
 import { Card } from '@/components/ds/surface/Card'
 import { Chip } from '@/components/ds/surface/Chip'
 import type { TurModeli } from '@/lib/katalog/sayfa/tur-sayfasi'
 import { SUZGEC, tekSeri, turSuz, type TurSecili } from '@/lib/katalog/sayfa/tur-sayfasi-suz'
+import { SeriSirada } from './seri-sirada'
+import { farkSuz, seriKartlariSuz, type TurFarkVerisi } from './tur-suz'
 
 /**
  * Ürün türü sayfasının etkileşimli uçları (TR-47…TR-93; prototip `UrunTuru.dc.html`). İSTEMCİ bileşenidir ve YALNIZ düz veri alır: tam sözlük,
@@ -94,9 +95,25 @@ export interface TurEtkilesimProps {
   dil: 'TR' | 'EN'
   yerel: string
   toplam: number
-  /** Seriler ve Seriler arasındaki fark bölümleri (sunucuda çizilir); yalnız varsayılan görünümde (seri/süzgeç yok) gösterilir. */
-  ustBolumler: ReactNode
+  /**
+   * Seriler ve Seriler arasındaki fark bölümleri: kartlar sunucuda çizilir, hangilerinin görüneceğini ve fark tablosunu seçim belirler (TR-47).
+   * Yalnız varsayılan görünümde (tek seri seçili değil) gösterilir.
+   */
+  ust: TurUst
 }
+
+export interface TurUst {
+  seriBaslik: string
+  /** "{n} ürün" ve tekil biçimi (Seriler başlığının alt satırı). */
+  nUrun: string
+  nUrunTek: string
+  kartlar: Array<{ slug: string; kart: ReactNode }>
+  farkBaslik: string
+  fark: TurFarkVerisi | null
+}
+
+const IZGARA: CSSProperties = { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--bosluk-16)', alignItems: 'stretch' }
+const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', scrollMarginTop: 'var(--capa-pay)' }
 
 const doldur = (sablon: string, n: number, yerel: string): string => sablon.split('{n}').join(n.toLocaleString(yerel))
 
@@ -174,6 +191,37 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
   const gecerli = Math.min(sayfa, sonSayfa)
   const gorunen = uyan.slice((gecerli - 1) * SAYFA_BOYU, gecerli * SAYFA_BOYU)
   const sayi = acik ? uyan.length : p.toplam
+
+  // TR-47: seçim Seriler kartlarını ve fark tablosunu da süzer (prototipte yalnız Modeller süzülüyordu, sayaçlar ve kartlar sabit kalıyordu).
+  const seriKartlari = seriKartlariSuz(p.ust.kartlar, uyan, secili)
+  const farkVerisi = farkSuz(p.ust.fark, uyan, secili, p.dil)
+  const ustBolumler = (
+    <div data-vh-dal="masaustu" className="hidden md:flex md:flex-col md:gap-block">
+      {seriKartlari.length === 0 ? null : (
+        <section id="k-seriler" data-bolum="" style={BOLUM}>
+          <SectionHeading
+            baslik={p.ust.seriBaslik}
+            alt={`${seriKartlari.length === 1 ? p.ust.nUrunTek : doldur(p.ust.nUrun, seriKartlari.length, p.yerel)} · ${sayiYazisi(p, uyan.length)}`}
+          />
+          <ul style={{ ...IZGARA, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))' }}>
+            {seriKartlari.map((k) => (
+              <Fragment key={k.slug}>{k.kart}</Fragment>
+            ))}
+          </ul>
+        </section>
+      )}
+      {farkVerisi === null ? null : (
+        <section id="k-fark" data-bolum="" style={BOLUM}>
+          <SectionHeading baslik={p.ust.farkBaslik} />
+          <TurFark
+            dil={p.dil}
+            kolonlar={farkVerisi.kolonlar.map((k) => ({ kisa: k.kisa, tam: k.tam, ...(k.href === undefined ? {} : { href: k.href }) }))}
+            satirlar={farkVerisi.satirlar.map((s) => ({ ad: s.ad, ...(s.birim === undefined ? {} : { birim: s.birim }), degerler: s.degerler }))}
+          />
+        </section>
+      )}
+    </div>
+  )
 
   const cipler =
     !mobil && p.seriler.length > 1 && !varsayilan ? (
@@ -277,7 +325,7 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
 
   return (
     <>
-      {varsayilan ? p.ustBolumler : null}
+      {varsayilan ? ustBolumler : null}
       {cipler}
       {serit}
       <section id="k-modeller" data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', scrollMarginTop: 'var(--capa-pay)' }}>
@@ -340,19 +388,11 @@ export interface TurSiradaProps {
   satirBaslik: string
   satirlar: Array<{ ad: string; alt: string; href: string }>
   eylemler: Array<{ ad: string; alt?: string; href: string }>
+  /** "Teklif listesine git ({n} ürün)" kartı (TR-101): kabuktaki liste panelini açar; sayı listedeki ADET toplamıdır, liste boşken parantezli kısım atılır. */
+  liste: { ad: string; alt: string }
 }
 
-/** "Sırada ne var?" (TR-99…TR-103): kartlar düğmedir (DS), bağlantı sayfa geçişiyle açılır. */
-export function TurSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eylemler }: TurSiradaProps) {
-  const router = useRouter()
-  return (
-    <NextSteps
-      baslik={baslik}
-      durum={durum}
-      basaDon={basaDon}
-      satirBaslik={satirBaslik}
-      satirlar={satirlar.map((s) => ({ ad: s.ad, alt: s.alt, onClick: () => router.push(s.href) }))}
-      eylemler={eylemler.map((e) => ({ ad: e.ad, ...(e.alt === undefined ? {} : { alt: e.alt }), onClick: () => router.push(e.href) }))}
-    />
-  )
+/** "Sırada ne var?" (TR-99…TR-103): kartlar düğmedir (DS), bağlantı sayfa geçişiyle açılır; liste kartı grup kartından önce gelir (TR-101, TR-102). */
+export function TurSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eylemler, liste }: TurSiradaProps) {
+  return <SeriSirada baslik={baslik} durum={durum} basaDon={basaDon} satirBaslik={satirBaslik} satirlar={satirlar} eylemler={eylemler} liste={{ ...liste, ilk: true }} />
 }
