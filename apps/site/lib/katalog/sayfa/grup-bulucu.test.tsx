@@ -26,8 +26,8 @@ const model = (sku: string, tur: string, ek: Partial<GrupModeli> = {}): GrupMode
 })
 
 const MODELLER: GrupModeli[] = [
-  model('M1', 'k-kanal', { motor: 'EC', cap: 160, koruma: 'IP44', radon: true }),
-  model('M2', 'k-kanal', { motor: 'AC', cap: 200, seriKimlik: 'vortice-lineo-quiet' }),
+  model('M1', 'k-kanal', { motor: 'EC', cap: 160, koruma: 'IP44', radon: true, alanKodlari: ['konut'] }),
+  model('M2', 'k-kanal', { motor: 'AC', cap: 200, seriKimlik: 'vortice-lineo-quiet', alanKodlari: ['konut', 'ofis-ticari'] }),
   model('M3', 'k-aksiyel', { atex: true, koruma: 'IP55' }),
   model('M4', 'k-aksiyel', { motor: 'AC', cap: 300 }),
 ]
@@ -92,9 +92,9 @@ describe('bulucuHesapla', () => {
     expect(h.props.sonuc).toBeNull()
     expect(h.turSayilari).toBeNull()
     expect(h.props.adet).toBe(4)
-    expect(h.props.isler?.map((i) => [i.id, i.n])).toEqual([['atex', 1], ['ev-havalandirma', undefined], ['ofis-havalandirma', undefined], ['duvardan-egzoz', 1], ['radon', 1], ['sessiz', 1]])
-    // Yönlendiren işlerde sayı ölçülmez: "0 model" yazılmaz (n anahtarı hiç yok), süzülen işlerde sayı var.
-    for (const i of h.props.isler ?? []) expect('n' in i, i.id).toBe(!['ev-havalandirma', 'ofis-havalandirma'].includes(i.id))
+    expect(h.props.isler?.map((i) => [i.id, i.n])).toEqual([['atex', 1], ['ev-havalandirma', 2], ['ofis-havalandirma', 1], ['duvardan-egzoz', 1], ['radon', 1], ['sessiz', 1]])
+    // Süzülen her işte sayı var (GR-41: Ev, Ofis, Sessiz artık süzülür; yalnız Davlumbaz yönlendirir ve bu grupta çizilmez).
+    for (const i of h.props.isler ?? []) expect('n' in i, i.id).toBe(true)
     expect(h.props.hizli?.length).toBe(6)
     expect(h.props.ust).toBe('Fan ne iş yapacak?')
   })
@@ -137,6 +137,19 @@ describe('bulucuHesapla', () => {
   })
 })
 
+describe('alan süzgeçli işler: Ev ve Ofis (GR-41)', () => {
+  it('yalnız serisi o uygulama alanına bağlı modeller sayılır; bağ yoksa iş çizilmez', () => {
+    const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr')
+    if (p === null) throw new Error('paket kurulamadı')
+    expect(p.modeller.filter((m) => m.u !== undefined).map((m) => m.u)).toEqual([['konut'], ['konut', 'ofis-ticari']])
+    expect(bulucuHesapla(p, { t: 'is', id: 'ofis-havalandirma' }, METIN).props.sonuc).toEqual({ n: 1, turN: 1 })
+    const bagsiz: GrupIcerigi = { ...ICERIK, modeller: MODELLER.map(({ alanKodlari: _a, ...m }) => m) }
+    const ids = bulucuPaketi(bagsiz, TASLAK_BULUCU_VERISI, 'tr')?.isler.map((i) => i.id) ?? []
+    expect(ids).not.toContain('ev-havalandirma')
+    expect(ids).not.toContain('ofis-havalandirma')
+  })
+})
+
 describe('seri süzgeçli iş: Sessiz çalışması gereken yer (GR-41)', () => {
   it('yalnız o serinin modelleri sayılır; serinin modeli sayfada yoksa iş çizilmez', () => {
     const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr')
@@ -156,7 +169,10 @@ describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () =>
   if (p === null) throw new Error('paket kurulamadı')
 
   it('hedef adres rota çözücüden gelir; çözülemezse adressiz (düğme bir şey yapmaz)', () => {
-    expect(p.isler.find((i) => i.id === 'ev-havalandirma')?.yonlendir).toEqual({ adres: '/tr/uygulama-alanlari/konut-havalandirmasi' })
+    // Ev ve Ofis artık uygulama alanı bağıyla süzülür (GR-41); yönlendirme yalnız Davlumbaz'da kaldı.
+    expect(p.isler.find((i) => i.id === 'ev-havalandirma')?.yonlendir).toBeUndefined()
+    expect(p.isler.find((i) => i.id === 'ev-havalandirma')?.hedef).toEqual([['duct-fans', 'alan:konut']])
+    expect(p.isler.find((i) => i.id === 'ofis-havalandirma')?.hedef).toEqual([['duct-fans', 'alan:ofis-ticari']])
     // Sessiz iş artık süzülür (GR-41): seri süzgeci, yönlendirme yok.
     expect(p.isler.find((i) => i.id === 'sessiz')?.yonlendir).toBeUndefined()
     expect(p.isler.find((i) => i.id === 'sessiz')?.hedef).toEqual([['duct-fans', 'seri:vortice-lineo-quiet']])
@@ -177,8 +193,6 @@ describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () =>
     const hedefler = TASLAK_BULUCU_VERISI.isler.flatMap((i) => (i.yonlendir === undefined ? [] : [[i.id, i.yonlendir.tur, i.yonlendir.kimlik]]))
     expect(hedefler).toEqual([
       ['mutfak-davlumbaz', 'kategori', 'centrifugal-fans'],
-      ['ev-havalandirma', 'uygulama', 'konut'],
-      ['ofis-havalandirma', 'uygulama', 'ofis-ticari'],
     ])
   })
 
@@ -225,7 +239,7 @@ describe('ticari fan: seçenek sayıları prototiple aynı (GR-36/41)', () => {
     modelSayisi: 7,
     turler,
     turAdlari: Object.fromEntries(turler.map((t) => [t.id, t.ad])),
-    modeller: KODLAR.map((kod, i) => model(`T${i}`, `k-${kod}`, { motor: 'AC', cap: 200 + i * 50, ...(i === 0 ? { radon: true, seriKimlik: 'vortice-lineo-quiet' } : {}) })),
+    modeller: KODLAR.map((kod, i) => model(`T${i}`, `k-${kod}`, { motor: 'AC', cap: 200 + i * 50, ...(i === 0 ? { radon: true, seriKimlik: 'vortice-lineo-quiet', alanKodlari: ['konut', 'ofis-ticari'] } : {}) })),
   }
   const pk = bulucuPaketi(icerik, TASLAK_BULUCU_VERISI, 'tr')
   if (pk === null) throw new Error('paket kurulamadı')
@@ -238,7 +252,7 @@ describe('ticari fan: seçenek sayıları prototiple aynı (GR-36/41)', () => {
   })
 
   it('modeli olmayan sorun atılır, seçimi geçersiz sayılır', () => {
-    const az: GrupIcerigi = { ...icerik, turler: [turler[0]!, turler[1]!], modeller: icerik.modeller.slice(0, 2) }
+    const az: GrupIcerigi = { ...icerik, turler: [turler[1]!, turler[2]!], modeller: icerik.modeller.slice(1, 3) }
     const pa = bulucuPaketi(az, TASLAK_BULUCU_VERISI, 'tr')
     if (pa === null) throw new Error('paket kurulamadı')
     const ha = bulucuHesapla(pa, {}, METIN)
@@ -291,12 +305,12 @@ describe('GrupGovdesi: bulucu ve tablo', () => {
     expect(screen.getByRole('button', { name: /^1\s*modeli göster/ })).toBeTruthy()
   })
 
-  it('süzülemeyen hızlı seçim (Ev ve daire havalandırması) prototipteki metniyle çizilir, basınca sayıyı süzmez', () => {
+  it('Ev ve daire havalandırması uygulama alanına bağlı serilerin modellerini süzer (GR-41)', () => {
     ciz(false, bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr'))
     const kart = screen.getByRole('option', { name: /Ev ve daire havalandırması/ })
     expect(screen.getByRole('option', { name: /Sessiz çalışması gereken yer/ })).toBeTruthy()
     fireEvent.click(kart)
-    expect(screen.getByRole('button', { name: /^4\s*modeli göster/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^2\s*modeli göster/ })).toBeTruthy()
   })
 
   it('tablo: başlık, açık gelir, üç sütun ve tür satırı; düğme aria-expanded', () => {
