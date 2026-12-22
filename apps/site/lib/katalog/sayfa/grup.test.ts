@@ -99,6 +99,18 @@ describe('grupIcerigi', () => {
     expect(g?.turSayisi).toBe(1)
   })
 
+  it('GR-67 (prototip: "1 ürün türü · 37 model"): alt kategorisi olmayan grup kendi başına tek türdür; seriler o türün altında, kart adres taşımaz', async () => {
+    const jet = dugum({ id: 'k-jet', kod: 'jet-fans', ad_tr: 'Jet Fanlar', ad_en: 'Jet Fans', slug_tr: 'jet-fanlar', slug_en: 'jet-fans', gorsel_yol: '/g/jet.png', cocuklar: [] })
+    const seriler = [seri({ id: 's-jet', kategori_id: 'k-jet', ad_tr: 'Jet A', ad_en: 'Jet A', model_sayisi: 2 })]
+    const y = { ...yukleyiciler({ agac: [jet], kategori: { id: 'k-jet' } as KatalogKategori, seriler, modeller: { 's-jet': [model({ id: 'j-1', sku: 'J-1' }), model({ id: 'j-2', sku: 'J-2' })] } }), modelSayilari: async () => [{ kategori_id: 'k-jet', model_sayisi: 2, kapak_gorsel_yol: null }] }
+    const g = await grupIcerigi('jet-fanlar', 'tr', y)
+    expect(g?.turSayisi).toBe(1)
+    expect(g?.turler[0]).toMatchObject({ id: 'k-jet', ad: 'Jet Fanlar', modelSayisi: 2 })
+    expect(g?.turler[0]?.href).toBeUndefined()
+    expect(g?.turler[0]?.seriler.map((s) => s.ad)).toEqual(['Jet A'])
+    expect(g?.modelSayisi).toBe(2)
+  })
+
   it('tür: adı boş tür çıkmaz; ad, adres, fotoğraf, sayı ve marka yazısı verilir', async () => {
     const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
     expect(g?.turler).toHaveLength(1)
