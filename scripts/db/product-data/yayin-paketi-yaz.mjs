@@ -110,7 +110,8 @@ export async function medyadaOlmayanlar(adresler, head) {
   return yok
 }
 
-const headIstegi = async (u) => (await fetch(u, { method: 'HEAD' })).status
+// yönlendirme izlenmez (3xx = yok sayılır) ve 10 sn zaman aşımı: kapı başka sunucudan gelen 200 ile geçilemez, askıda kalmaz
+const headIstegi = async (u) => (await fetch(u, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(10000) })).status
 
 /* ───────────────────────── canlı okuma / RPC ───────────────────────── */
 function baglanti() {
@@ -158,6 +159,21 @@ export function yedekKur(plan, m, manifestSha, canli) {
     gorselDurumOnceki: a.gorsel_durum.map((g) => ({ model_id: g.model_id, yol: g.yol, onceki: g.onceki })),
     canliAileId: canli.aile?.id ?? null,
   }
+}
+
+/** Yedek bu manifestin ailesi ve modelleriyle sınırlı olmalı; durum değerleri bilinen kümeden (elle değiştirilmiş yedek başka seriye yazamaz). */
+export function yedekIhlalleri(yedek, m) {
+  const h = []
+  const durumlar = ['taslak', 'yayinda', 'arsiv']
+  if (yedek.aile?.kod !== m.aile.kod) h.push(`yedek aile kodu ${yedek.aile?.kod}, manifest ${m.aile.kod}`)
+  if (yedek.aile?.durumOnceki != null && !durumlar.includes(yedek.aile.durumOnceki)) h.push(`aile.durumOnceki geçersiz: ${yedek.aile.durumOnceki}`)
+  const skular = new Set(m.modeller.map((x) => x.sku))
+  for (const y of yedek.modeller ?? []) {
+    if (!skular.has(y.sku)) h.push(`yedekteki model ${y.sku} manifestte yok`)
+    if (y.durumOnceki != null && !durumlar.includes(y.durumOnceki)) h.push(`${y.sku}.durumOnceki geçersiz: ${y.durumOnceki}`)
+  }
+  for (const g of yedek.gorselDurumOnceki ?? []) if (g.onceki != null && !durumlar.includes(g.onceki)) h.push(`görsel durumOnceki geçersiz: ${g.onceki}`)
+  return h
 }
 
 /** Geri alma adımları (saf): yedek + canlı → sıralı adımlar; sonradan değişen alana dokunulmaz. */
@@ -229,6 +245,8 @@ async function main(argv = process.argv.slice(2), ortam = {}) {
   if (a.rollback) {
     const yedek = JSON.parse(readFileSync(resolve(a.rollback), 'utf8'))
     if (yedek.manifestSha256 !== manifestSha || yedek.paket !== m.paket) throw Object.assign(new Error('yedek bu manifestin yazımından değil'), { kod: 3 })
+    const yedekIhlal = yedekIhlalleri(yedek, m)
+    if (yedekIhlal.length) throw Object.assign(new Error(`yedek bozuk ya da başka pakete ait:\n  ${yedekIhlal.join('\n  ')}`), { kod: 3 })
     const g = geriAlAdimlari(yedek, canli)
     for (const x of g.atlanan) console.log(`  ATLANDI: ${x}`)
     for (const ad of g.adimlar) {

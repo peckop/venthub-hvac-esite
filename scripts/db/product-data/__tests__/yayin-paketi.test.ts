@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PAKETLER, alanKarari, bosMu, geriAlKarari, gorselKarari, manifestIhlalleri, planKur, siraliHataMi, yasakMi } from '../yayin-paketi-kurallar.mjs'
-import { adimlarKur, argumanlar, geriAlAdimlari, main, medyaAdresleri, medyadaOlmayanlar, raporDenetle, yazimOnayi, yedekKur } from '../yayin-paketi-yaz.mjs'
+import { adimlarKur, argumanlar, geriAlAdimlari, main, medyaAdresleri, medyadaOlmayanlar, raporDenetle, yazimOnayi, yedekIhlalleri, yedekKur } from '../yayin-paketi-yaz.mjs'
 import { createHash } from 'node:crypto'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -302,5 +302,26 @@ describe('denetçi bulguları (B1-B5)', () => {
   it('B5: yasak sözcük büyük İ, aksan ve birleşik karakterle atlatılamaz; yeni sözcükler de yakalanır', () => {
     for (const t of ['VİRÜS', 'virüs', 'BAKTERİ', 'vi\u0307ru\u0308s', 'Bakteri'.normalize('NFD'), 'dezenfekte eder', 'mikrop', 'steril', 'alerji', 'COVID-19']) expect(yasakMi(t)).toBe(true)
     expect(yasakMi('Hava sanitasyon kiti; ısı geri kazanımlı')).toBe(false)
+  })
+  it('B5 (tur 2): sıfır genişlikli karakter, yumuşak tire, tam genişlikli harf ve yeni sözcükler yakalanır; görsel alt metni de taranır', () => {
+    for (const t of ['vi\u200Brus', 'vi\u00ADrus', '\uFF56\uFF49\uFF52\uFF55\uFF53', 'hijyen sağlar', 'infection']) expect(yasakMi(t)).toBe(true)
+    const k = klon(m)
+    k.modeller[0].gorseller[0].alt_tr = 'Virüs temizleyen kit'
+    expect(manifestIhlalleri(k, 'sanikit').join(' ')).toContain('sağlık beyanı')
+  })
+  it('DİĞER-1: yedek başka aile koduna, bilinmeyen modele ya da geçersiz duruma çevrilmişse geri alma durur', () => {
+    const plan = planKur(m, canliKur(m))
+    const y = yedekKur(plan, m, 'abc', canliKur(m))
+    expect(yedekIhlalleri(y, m)).toEqual([])
+    const k = klon(y)
+    k.aile.kod = 'baska-aile'
+    k.aile.durumOnceki = 'sil'
+    k.modeller[0].sku = 'XXX-1'
+    expect(yedekIhlalleri(k, m).length).toBe(3)
+  })
+  it('DİĞER-2: ölçü çizimi görseli medya adresinde değilse manifest reddedilir', () => {
+    const k = klon(m)
+    k.aile.yeni.olcu_cizimi.cizim[0].gorsel = 'https://baska.example/x.png'
+    expect(manifestIhlalleri(k, 'sanikit').join(' ')).toContain('olcu_cizimi.cizim görseli medya adresinde değil')
   })
 })

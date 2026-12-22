@@ -14,9 +14,9 @@ export const PAKETLER = {
 export const AILE_ALANLARI = ['kapak_gorsel_yol', 'aciklama_tr', 'aciklama_en', 'olcu_cizimi']
 export const MODEL_ALANLARI = ['kisa_aciklama_tr', 'kisa_aciklama_en']
 /** Katalogdaki sağlık beyanları metne konmaz (OPS kararı 22 Aralık). */
-export const YASAK_SOZCUK = /virus|bakteri|bacteri|covid|pathogen|patojen|alerjen|allergen|alerji|allerg|mikrop|steril|dezenfek|disinfect/
+export const YASAK_SOZCUK = /virus|bakteri|bacteri|covid|pathogen|patojen|alerjen|allergen|alerji|allerg|mikrop|steril|dezenfek|disinfect|hijyen|hygien|enfeksiyon|infection|mikroorganizma|microorganism/
 /** Büyük İ, ü ve birleşik (NFD) karakterlerle atlatılmaz: aksan ve birleşik işaretler soyulur, küçük harfe çevrilir, sonra aranır. */
-export const normalMetin = (t) => String(t).normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i').toLowerCase()
+export const normalMetin = (t) => String(t).normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').replace(/ı/g, 'i').toLowerCase()
 export const yasakMi = (t) => typeof t === 'string' && YASAK_SOZCUK.test(normalMetin(t))
 /** Kiracı SABİTTİR: manifestteki değer buna eşit olmayan paket çalışmaz (onaysiz-paket-yaz.mjs ONAYLI_KIRACI kalıbı). */
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
@@ -55,6 +55,7 @@ export function manifestIhlalleri(m, adi) {
     for (const g of x.gorseller ?? []) {
       if (!String(g.yol).startsWith(`${MEDYA}/`)) h.push(`${x.sku}: görsel yolu medya adresinde değil: ${g.yol}`)
       if (/[\s()"'<>\\]/.test(String(g.yol))) h.push(`${x.sku}: görsel yolunda yasak karakter: ${g.yol}`)
+      metinler.push(g.alt_tr, g.alt_en)
       if (!['model', 'seri'].includes(g.foto_turu)) h.push(`${x.sku}: foto_turu model|seri olmalı`)
       if (bosMu(g.alt_tr) || bosMu(g.alt_en)) h.push(`${x.sku}: görsel alt metni (tr ve en) boş`)
       if (!Number.isInteger(g.sira) || g.sira < 1) h.push(`${x.sku}: görsel sırası tamsayı >= 1 olmalı`)
@@ -68,6 +69,7 @@ export function manifestIhlalleri(m, adi) {
   const oc = yeniAile.olcu_cizimi
   if (oc) {
     if (!oc.olcu || typeof oc.olcu !== 'object') h.push('olcu_cizimi.olcu yok')
+    for (const c of oc.cizim ?? []) if (c.gorsel && !String(c.gorsel).startsWith(`${MEDYA}/`)) h.push(`olcu_cizimi.cizim görseli medya adresinde değil: ${c.gorsel}`)
     for (const s of skular) {
       const satir = oc.olcu?.[s]
       if (!satir) { h.push(`olcu_cizimi.olcu[${s}] yok`); continue }
