@@ -27,6 +27,18 @@ export const MEDYA = 'https://medya.venthub.com.tr'
 
 export const dizinOku = (yol = join(BURASI, 'veri', 'olcu-cizimi-dizin.json')) => JSON.parse(readFileSync(yol, 'utf8')).seri
 
+/**
+ * Kaynak sayfasına karşı doğrulanmış düzeltmeler (seri → sku → harf satırı). Prototip tablosunun satırı katalog sayfasıyla uyuşmuyorsa
+ * satırın TAMAMI sayfadaki değerle değiştirilir; kanıt: sayfa görüntüsü.
+ * VRT-17166 (LINEO 315 QUIET): prototipte A 120, B 180, C 240, ØD 300, G "0", ØM 240 (başka bir tablonun satırı);
+ * Vortice LINEO kataloğu 193047 s.19 (görselle okundu, 22 Aralık): A 415,5 · B 496,5 · C 940 · ØD 307 · E 244 · F 441 · G 309 · H 110 · L 255 · ØM 8,5 · N 780.
+ */
+export const DUZELTMELER = {
+  'vortice-lineo-quiet': {
+    'VRT-17166': { A: 415.5, B: 496.5, C: 940, 'ØD': 307, E: 244, F: 441, G: 309, H: 110, L: 255, 'ØM': 8.5, N: 780 },
+  },
+}
+
 /** 'gorsel/olcu/ariett.png' → 'https://medya.venthub.com.tr/olcu/ariett.png' */
 export const gorselAdresi = (dosya) => `${MEDYA}/olcu/${basename(dosya)}`
 
@@ -62,7 +74,8 @@ export function paketKur(dizin, canliModeller, aileKodlari, yuklu = null) {
       cizim.push({ gorsel, kaynakSayfa: z.kaynakSayfa ?? null, modeller: (z.modeller ?? []).filter(yayinda) })
     }
     const olcu = {}
-    for (const [sku, harfler] of Object.entries(s.olcu?.deger ?? {})) {
+    for (const [sku, ham] of Object.entries(s.olcu?.deger ?? {})) {
+      const harfler = DUZELTMELER[kod]?.[sku] ?? ham
       if (yayinda(sku)) { olcu[sku] = harfler; sayim.model++; sayim.deger += Object.keys(harfler).length } else eslesmeyen.push({ seri: kod, sku, neden: canliModeller.has(sku) ? `yayında değil (${canliModeller.get(sku)})` : 'canlıda yok' })
     }
     if (!cizim.length && !Object.keys(olcu).length) { bosKalan.push(kod); continue }

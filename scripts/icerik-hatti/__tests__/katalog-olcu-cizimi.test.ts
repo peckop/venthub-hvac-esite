@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { argumanlar, dizinOku, gorselAdresi, kaynakAyir, MEDYA, paketKur, raporDenetle } from '../katalog-olcu-cizimi.mjs'
+import { argumanlar, DUZELTMELER, dizinOku, gorselAdresi, kaynakAyir, MEDYA, paketKur, raporDenetle } from '../katalog-olcu-cizimi.mjs'
 
 const dizin = {
   'seri-a': {
@@ -64,6 +64,15 @@ describe('katalog-olcu-cizimi (KTL-178)', () => {
     const adresler = new Set(Object.values(d as Record<string, { cizim?: { dosya: string }[] }>).flatMap((s) => (s.cizim ?? []).map((z) => gorselAdresi(z.dosya))))
     expect(adresler.size).toBe(170)
     for (const ad of adresler) expect(ad).toMatch(/^https:\/\/medya\.venthub\.com\.tr\/olcu\/[^/]+\.png$/)
+  })
+
+  it('kaynak sayfasına karşı doğrulanmış düzeltme: Lineo Quiet VRT-17166 satırı katalog s.19 değerleriyle yazılır, komşu satırlar ham kalır', () => {
+    const d = dizinOku()
+    const lq = paketKur({ 'vortice-lineo-quiet': d['vortice-lineo-quiet'] }, new Map([['VRT-17165', 'yayinda'], ['VRT-17166', 'yayinda']]), new Set(['vortice-lineo-quiet']))
+    const o = lq.satirlar[0].olcu_cizimi.olcu
+    expect(o['VRT-17166']).toEqual({ A: 415.5, B: 496.5, C: 940, 'ØD': 307, E: 244, F: 441, G: 309, H: 110, L: 255, 'ØM': 8.5, N: 780 })
+    expect(o['VRT-17165']).toEqual(d['vortice-lineo-quiet'].olcu.deger['VRT-17165'])
+    expect(Object.keys(DUZELTMELER['vortice-lineo-quiet'])).toEqual(['VRT-17166'])
   })
 
   it('kuru koşu raporu: beklenen sayı, 0 hata, silme ve ekleme yok, hedef dışı kolon reddedilir', () => {
