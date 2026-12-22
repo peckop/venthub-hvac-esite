@@ -4,11 +4,12 @@ import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
-import { seriKartMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
+import { seriEgriMetni, seriKartMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
 import { BolumYerTutucu } from './bolum-yer-tutucu'
 import { SayfaKabi } from './liste-bolumleri'
+import { SeriEgri, SeriIhtiyacSaglayici } from './seri-ihtiyac'
 import { SeriOteki } from './seri-oteki'
 import { SeriModelListesi } from './seri-model-listesi'
 import { SeriSes } from './seri-ses'
@@ -125,6 +126,8 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
 
   return (
     <SayfaKabi tur="aile">
+      {/* Ortak çalışma noktası (URN-278, SR-37): "Fan performansı" girişi ile "Modeller" listesinin ihtiyaç süzmesi aynı durumu paylaşır; sağlayıcı DOM üretmez. */}
+      <SeriIhtiyacSaglayici>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
         <SeriUst
           dil={dil}
@@ -156,7 +159,12 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
         <BolumYerTutucu id="k-ses" etiket={m.ses} baslik={m.sesBaslik} {...yerTutucu}>
           {veri.sesTablosuVar ? <SeriSes dil={dil} ses={veri.ses} modeller={veri.modeller} metin={seriSesMetni(dil)} /> : null}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-performans" baslik={m.performans} {...yerTutucu} />
+        {/* Fan performansı (SR-65..70): seri kipinde model seçici yok; varsayılan model sıralı listedeki eğrisi olan ilk modeldir ve adı başlığın altında durur. Eğri yoksa yer tutucu. */}
+        <BolumYerTutucu id="k-performans" baslik={m.performans} {...(veri.egri === null ? {} : { alt: veri.egri.ad })} {...yerTutucu}>
+          {veri.egri === null ? null : (
+            <SeriEgri dil={dil} {...(veri.egri.cap === undefined ? {} : { cap: veri.egri.cap })} kademeler={veri.egri.kademeler} metin={seriEgriMetni(dil)} />
+          )}
+        </BolumYerTutucu>
         <BolumYerTutucu id="k-olculer" baslik={m.olculer} {...yerTutucu} />
         <BolumYerTutucu id="k-aksesuar" baslik={m.aksesuarlar} {...yerTutucu} />
         <BolumYerTutucu id="k-ayrinti" baslik={m.ayrintilar} {...yerTutucu} />
@@ -171,6 +179,7 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           />
         )}
       </div>
+      </SeriIhtiyacSaglayici>
       <SeriSirada
         baslik={m.siradaBaslik}
         durum={seriMetniDoldur(m.siradaDurum, { ad: gorunenAd })}

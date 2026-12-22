@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { KatalogOkumaHatasi } from './hata'
-import { modelKademeleri } from './kademe'
+import { modelKademeleri, seriEgriKademeleri } from './kademe'
 import { sahteVeritabani, type SatirVerisi } from './test-destek'
-import { KADEME_KOLONLARI } from './tipler'
+import { EGRI_KADEME_KOLONLARI, KADEME_KOLONLARI } from './tipler'
 
 /** Tablo satırı: vitrin kolonlarına ek olarak iç kolonlar (kaynak, kalite, tenant_id, durum) da vardır; servis bunları sızdırmamalı. */
 function satir(ozellik: SatirVerisi): SatirVerisi {
@@ -123,5 +123,49 @@ describe('modelKademeleri', () => {
   it('yetki hatası (42501) da yutulmaz', async () => {
     const { istemci } = sahteVeritabani({ tablolar: {}, hatalar: { katalog_model_kademe: { message: 'permission denied', code: '42501' } } })
     await expect(modelKademeleri(istemci, 'mo-1')).rejects.toMatchObject({ tablo: 'katalog_model_kademe', kod: '42501' })
+  })
+})
+
+describe('seriEgriKademeleri (URN-278: serinin fan eğrileri, TEK toplu okuma)', () => {
+  const EGRILI = satir({ id: 'kd-e1', model_id: 'mo-1', kademe_no: 1, etiket_tr: 'Hız 1', etiket_en: 'Speed 1', egri_pq: [[0, 60], [180, 0]], ses_lp_dba: 28 })
+  const EGRILI_2 = satir({ id: 'kd-e2', model_id: 'mo-1', kademe_no: 2, etiket_tr: 'Hız 2', etiket_en: 'Speed 2', egri_pq: [[0, 90], [260, 0]] })
+  const DIGER_MODEL = satir({ id: 'kd-e3', model_id: 'mo-2', kademe_no: 1, egri_pq: [[0, 40], [100, 0]] })
+  const EGRISIZ = satir({ id: 'kd-e4', model_id: 'mo-2', kademe_no: 2, egri_pq: null })
+
+  it('model kimlikleri için eğrisi DOLU yayındaki kademeleri (model_id, kademe_no) sırasıyla verir; eğrisiz, taslak ve dış model gelmez', async () => {
+    const taslak = satir({ id: 'kd-t', model_id: 'mo-1', kademe_no: 3, egri_pq: [[0, 1], [1, 0]], durum: 'taslak' })
+    const dis = satir({ id: 'kd-d', model_id: 'mo-9', kademe_no: 1, egri_pq: [[0, 1], [1, 0]] })
+    const { istemci } = sahteVeritabani({ tablolar: { katalog_model_kademe: [DIGER_MODEL, EGRILI_2, EGRISIZ, taslak, dis, EGRILI] } })
+    const satirlar = await seriEgriKademeleri(istemci, ['mo-2', 'mo-1'])
+    expect(satirlar.map((k) => [k.model_id, k.kademe_no])).toEqual([['mo-1', 1], ['mo-1', 2], ['mo-2', 1]])
+  })
+
+  it('yalnız izin listesindeki kolonlar döner (model, sıra, iki dilin etiketi, eğri); iç kolonlar ve ses sızmaz', async () => {
+    const { istemci } = sahteVeritabani({ tablolar: { katalog_model_kademe: [EGRILI] } })
+    const [k] = await seriEgriKademeleri(istemci, ['mo-1'])
+    expect(Object.keys(k ?? {}).sort()).toEqual([...EGRI_KADEME_KOLONLARI].sort())
+    expect(k).toMatchObject({ egri_pq: [[0, 60], [180, 0]], etiket_tr: 'Hız 1', etiket_en: 'Speed 1' })
+    for (const yasak of ['tenant_id', 'durum', 'kaynak', 'kalite', 'ses_lp_dba', 'egri_pw']) expect(k, `${yasak} sızdı`).not.toHaveProperty(yasak)
+  })
+
+  it('iki model, TEK sorgu (model başına değil); egri_pq boş satırlar sorguda süzülür', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_model_kademe: [EGRILI, DIGER_MODEL] } })
+    await seriEgriKademeleri(istemci, ['mo-1', 'mo-2'])
+    expect(cagrilar).toHaveLength(1)
+    expect(cagrilar[0]).toMatchObject({ tablo: 'katalog_model_kademe', secim: EGRI_KADEME_KOLONLARI.join(',') })
+    expect(cagrilar[0]?.suzgecler).toEqual(expect.arrayContaining([{ tur: 'eq', kolon: 'durum', deger: 'yayinda' }]))
+    expect(JSON.stringify(cagrilar[0]?.suzgecler)).toContain('egri_pq')
+  })
+
+  it('boş kimlik listesi sorgu atmadan boş dizi verir', async () => {
+    const { istemci, cagrilar } = sahteVeritabani({ tablolar: { katalog_model_kademe: [EGRILI] } })
+    expect(await seriEgriKademeleri(istemci, [])).toEqual([])
+    expect(cagrilar).toEqual([])
+  })
+
+  it('veritabanı hatası yutulmaz ve boş diziye çevrilmez', async () => {
+    const { istemci } = sahteVeritabani({ tablolar: {}, hatalar: { katalog_model_kademe: { message: 'bağlantı koptu', code: '08006' } } })
+    await expect(seriEgriKademeleri(istemci, ['mo-1'])).rejects.toBeInstanceOf(KatalogOkumaHatasi)
+    await expect(seriEgriKademeleri(istemci, ['mo-1'])).rejects.toMatchObject({ tablo: 'katalog_model_kademe', kod: '08006' })
   })
 })

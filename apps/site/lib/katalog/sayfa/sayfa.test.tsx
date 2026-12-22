@@ -37,6 +37,7 @@ const sahte = vi.hoisted(() => ({
   modelGorselleriYukle: vi.fn(),
   modelKademeleriYukle: vi.fn(),
   seriSesKademeleriYukle: vi.fn(),
+  seriEgriKademeleriYukle: vi.fn(),
   ozellikSozlugunuYukle: vi.fn(),
   vitrinAyariYukle: vi.fn(),
 }))
@@ -92,6 +93,7 @@ beforeEach(() => {
   sahte.modelGorselleriYukle.mockResolvedValue([])
   sahte.modelKademeleriYukle.mockResolvedValue([])
   sahte.seriSesKademeleriYukle.mockResolvedValue([])
+  sahte.seriEgriKademeleriYukle.mockResolvedValue([])
   sahte.ozellikSozlugunuYukle.mockResolvedValue({ gruplar: [], ozellikler: [], degerler: [] })
   sahte.kategoriSssYukle.mockResolvedValue([])
   sahte.vitrinAyariYukle.mockResolvedValue(null)

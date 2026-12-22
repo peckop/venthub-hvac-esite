@@ -1,0 +1,41 @@
+'use client'
+
+import React from 'react'
+import { ModelEgri, type ModelEgriProps } from './model-egri'
+
+/**
+ * Seri sayfasının ortak çalışma noktası durumu (URN-278, SR-37): "Fan performansı" bölümüne girilen debi ve basınç, "Modeller" listesinin
+ * ihtiyaç süzmesini (DS `ModelList` `ihtiyac`) besler. İki bileşen sayfada ayrı bölümlerdir ve arada başka bölümler vardır; bu yüzden durum
+ * ortak üst bileşendedir. Sağlayıcı yalnız bağlam taşır (DOM üretmez, sayfa düzenini değiştirmez) ve sunucu bileşeni çocuklarını aynen geçirir:
+ * sayfa statik kalır, `searchParams` okunmaz (kural 5). Durum yalnız istemcide, kullanıcı giriş yapınca oluşur; başlangıç boştur (SSR'da süzme yok).
+ */
+
+export interface SeriIhtiyaci {
+  debi: number | null
+  basinc: number | null
+}
+
+interface SeriIhtiyacBaglami {
+  ihtiyac: SeriIhtiyaci
+  koy: (v: SeriIhtiyaci) => void
+}
+
+const BOS: SeriIhtiyaci = { debi: null, basinc: null }
+const SeriIhtiyacBaglam = React.createContext<SeriIhtiyacBaglami | null>(null)
+
+export function SeriIhtiyacSaglayici({ children }: { children: React.ReactNode }) {
+  const [ihtiyac, koy] = React.useState<SeriIhtiyaci>(BOS)
+  const deger = React.useMemo(() => ({ ihtiyac, koy }), [ihtiyac])
+  return <SeriIhtiyacBaglam.Provider value={deger}>{children}</SeriIhtiyacBaglam.Provider>
+}
+
+/** Sağlayıcı yoksa (tek başına çizilen liste) ihtiyaç yoktur ve yazılamaz. */
+export function useSeriIhtiyac(): SeriIhtiyacBaglami | null {
+  return React.useContext(SeriIhtiyacBaglam)
+}
+
+/** Seri sayfasının "Fan performansı" gövdesi: DS `Performance` çalışma noktasını ortak duruma yazar ve oradan okur. */
+export function SeriEgri(props: Omit<ModelEgriProps, 'ihtiyac' | 'onIhtiyac'>) {
+  const baglam = useSeriIhtiyac()
+  return <ModelEgri {...props} {...(baglam === null ? {} : { ihtiyac: baglam.ihtiyac, onIhtiyac: baglam.koy })} />
+}
