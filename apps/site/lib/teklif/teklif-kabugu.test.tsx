@@ -10,7 +10,10 @@ import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 const yonlendir = vi.fn()
 
 /** Sayfa adreslerini sunucu çözer; testte iki dilin gerçek adresleri sabit verilir. */
-const ADRES = { tr: { karsilastir: '/tr/karsilastir' }, en: { karsilastir: '/en/compare' } } as const
+const ADRES = {
+  tr: { karsilastir: '/tr/karsilastir', teklifIste: '/tr/teklif-iste' },
+  en: { karsilastir: '/en/compare', teklifIste: '/en/request-quote' },
+} as const
 function Kabuk(props: Omit<ComponentProps<typeof TeklifKabugu>, 'adresler'>) {
   return <TeklifKabugu adresler={ADRES[props.dil]} {...props} />
 }
@@ -133,6 +136,35 @@ describe('TeklifKabugu', () => {
     /* Dış adres saklanmaz; o dilde site içi yol yoksa diğer dilinki açılır. */
     act(() => screen.getByRole('button', { name: 'ac' }).click())
     expect(yonlendir).toHaveBeenCalledExactlyOnceWith('/urun/fan')
+  })
+
+  it('Listeyi paylaş: menü yoksa adresi panoya kopyalar; adres yalnız kod ve adet taşır; boş listede kopyalamaz (TL-20)', async () => {
+    const yaz = vi.fn(async () => {})
+    vi.stubGlobal('navigator', { clipboard: { writeText: yaz } })
+    let sonuc: unknown = 'yok'
+    function Paylas() {
+      const kabuk = useContext(KabukListeBaglam)
+      return (
+        <button type="button" onClick={() => void kabuk?.onPaylas?.().then((s) => (sonuc = s))}>
+          paylas
+        </button>
+      )
+    }
+    render(
+      <Kabuk dil="tr">
+        <Gozlem />
+        <Paylas />
+      </Kabuk>,
+    )
+    await act(async () => screen.getByRole('button', { name: 'paylas' }).click())
+    expect(sonuc).toBeNull()
+    expect(yaz).not.toHaveBeenCalled()
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    await act(async () => screen.getByRole('button', { name: 'paylas' }).click())
+    expect(sonuc).toBe('kopyalandi')
+    expect(yaz).toHaveBeenCalledExactlyOnceWith(`${window.location.origin}/tr/teklif-iste?liste=VRT-1:2`)
+    vi.unstubAllGlobals()
   })
 
   it('sonraya saklanan satır saklananlara geçer, yeniden kurulunca kalır, "Listeye al" geri getirir; şehir listesi 81 ildir', () => {
