@@ -88,7 +88,8 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
   // "Kataloğu açın" (SR-90): katalog görüntüleyici gelene kadar belgeler sayfasına gider (rota tablosundan).
   const belgelerAdresi = rotaAdresi('sabit', 'belgeler', dil)
   const marka = veri.marka?.ad
-  const gorunenAd = markasizAd(veri.ad, marka)
+  // Başlık, kırıntı ve "… modelleri" kısa adla (SR-14/20/32/83: "Lineo Quiet"); kısa ad yoksa tam ad. Tam ad kapak görselinin alt metninde kalır.
+  const gorunenAd = markasizAd(veri.kisaAd ?? veri.ad, marka)
 
   const kategoriKonum = veri.kategoriler
   // Kırıntıdaki üst aile katı "Lineo serisi" (SR-14): üst ailenin kayıtlı adı hat adıdır ("Lineo"); "serisi" eki sözlükten.

@@ -35,6 +35,20 @@ export function kademeYeterli(kademe: EgriKademesi, debi: number, basinc: number
 const azamiDebi = (kademeler: EgriKademesi[]): number => kademeler.reduce((en, k) => k.pq.reduce((e, nokta) => Math.max(e, nokta[0]), en), 0)
 
 /**
+ * Çalışma noktası girilmemişken grafiğin modeli (SR-65; prototip `Aile.dc.html:124`): eğrisi olan modellerden EN BÜYÜĞÜ (en yüksek azami debi;
+ * eşitlikte listede önce gelen). Eğrisi olan model yoksa `undefined`.
+ */
+export function enBuyukEgrili<M extends { egri: EgriKademesi[] }>(modeller: readonly M[]): M | undefined {
+  let secilen: { m: M; azami: number } | undefined
+  for (const m of modeller) {
+    if (m.egri.length === 0) continue
+    const azami = azamiDebi(m.egri)
+    if (secilen === undefined || azami > secilen.azami) secilen = { m, azami }
+  }
+  return secilen?.m
+}
+
+/**
  * Görünen model (`gorunenSku`) dışındaki modellerden çalışma noktasını karşılayan en küçüğü. Aday yoksa null (hüküm "seride yok" kalır).
  * Geçersiz giriş (debi sonlu pozitif ya da basınç sonlu sıfır üstü değil) önerisiz kalır.
  */

@@ -56,6 +56,7 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
     suz: m.suz,
     ...(m.href === undefined ? {} : { href: m.href }),
     ...(m.kod === undefined ? {} : { kod: m.kod }),
+    ...(m.motor === undefined ? {} : { motor: m.motor }),
     ...(m.gorseller.length === 0 ? {} : { gorseller: m.gorseller, ...(m.seriGorseli === true ? { seriGorseli: true } : {}) }),
     // Fan eğrisi (URN-278): ihtiyaç süzmesi her modeli kendi eğrisiyle değerlendirir; eğrisi olmayan modelde `kademeler` yoktur ve süzmede elenir.
     ...(m.egri.length === 0 ? {} : { kademeler: m.egri.map((k) => ({ ad: k.ad, pq: k.pq })) }),

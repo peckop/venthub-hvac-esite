@@ -14,6 +14,7 @@ import type {
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
+import { enBuyukEgrili } from './seri-egri-oneri'
 
 /**
  * Seri sayfası içeriği (TSR-150, şartname SR-1…SR-104'ün URUN payı; URN-221). SAF + DI: okumalar `SeriYukleyicileri` ile gelir (gerçek
@@ -73,6 +74,8 @@ export interface SeriModeli {
   ad: string
   href?: string
   kod?: string
+  /** Motor tipi ("AC" · "EC"): satır altında kodun yanında (SR-39…50); katalogda yoksa yok. */
+  motor?: string
   /** Liste sütunları, `SeriSayfasi.sutunlar` sırasıyla; değeri olmayan sütun `{ v: null }`. */
   degerler: Array<{ v: string | null; birim?: string }>
   suz: Record<string, string | number>
@@ -138,6 +141,8 @@ export interface SeriTuru {
 
 export interface SeriSayfasi {
   ad: string
+  /** Serinin kısa adı (SR-14/20/32/83: başlık, kırıntı ve "… modelleri" kısa adla); yoksa ya da addan farksızsa yok. */
+  kisaAd?: string
   adres: string
   marka?: { ad: string; logo?: string }
   /** Açıklama paragrafı: boşsa yok. */
@@ -169,6 +174,7 @@ const TEKNIK = {
   debi: ['max_delivery_m3h', 'nominal_delivery_m3h'],
   basinc: ['max_static_pressure_pa', 'nominal_static_pressure_pa', 'max_pressure_pa'],
   ses: ['noise_level_db_a', 'noise_lpa_3m_db'],
+  motor: ['motor_type'],
 } as const satisfies Record<string, readonly string[]>
 
 const nesne = (teknik: Json): Record<string, Json | undefined> | null =>
@@ -260,6 +266,7 @@ function modelSatiri(model: KatalogModelOzet, sutunlar: readonly SutunKodu[], di
   const degerler = kartDegerleri(model.teknik, sutunlar, dil)
   const cap = teknikSayi(model.teknik, TEKNIK.cap)
   const koruma = teknikMetni(model.teknik, TEKNIK.koruma)
+  const motor = teknikMetni(model.teknik, TEKNIK.motor)
   const suz: Record<string, string | number> = {}
   if (cap !== null) suz[SERI_SUZGEC.cap] = cap
   if (koruma !== null) suz[SERI_SUZGEC.koruma] = koruma
@@ -278,8 +285,10 @@ function modelSatiri(model: KatalogModelOzet, sutunlar: readonly SutunKodu[], di
     egri: [],
   }
   if (baglanti?.href !== undefined) satir.href = baglanti.href
+  // Kod satırı (SR-39…50): model kodu; kayıtta yoksa SKU (prototipte satır altı "VRT-17160 · AC"; model sayfası da SKU'yu kod yazar).
   const kod = model.model_kodu?.trim() ?? ''
-  if (kod !== '') satir.kod = kod
+  satir.kod = kod !== '' ? kod : model.sku
+  if (motor !== null) satir.motor = motor
   if (foto.seriGorseli) satir.seriGorseli = true
   return { id: model.id, satir, teknik: model.teknik, olcu: { debi: satir.debi, basinc: teknikSayi(model.teknik, TEKNIK.basinc), ses: teknikSayi(model.teknik, TEKNIK.ses), cap } }
 }
@@ -410,8 +419,8 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
   const [kademeSatirlari, egriSatirlari] = await Promise.all([y.seriSesKademeleri(cifterIdleri, dil), y.seriEgriKademeleri(cifterIdleri, dil)])
   for (const c of cifter) c.satir.egri = egriKademeleri(egriSatirlari.filter((k) => k.model_id === c.id), c.teknik, dil, etiket.hiz)
   const sirali = seriModelSirala(cifter.map((c) => c.satir))
-  // Fan performansı modeli (SR-65): sıralı listedeki eğrisi olan ilk model; hiçbirinde eğri yoksa bölüm yer tutucudur.
-  const egriModeli = sirali.find((m) => m.egri.length > 0)
+  // Fan performansı varsayılan modeli (SR-65; prototip girdi yokken EN BÜYÜK eğrili model, girdi girilince istemci yeten en küçüğü seçer); hiçbirinde eğri yoksa bölüm yer tutucudur.
+  const egriModeli = enBuyukEgrili(sirali)
   const egriOlcusu = egriModeli === undefined ? undefined : cifter.find((c) => c.satir === egriModeli)?.olcu
   const kademeler = new Map<string, SesKademesi[]>()
   for (const c of cifter) kademeler.set(c.satir.sku, kademeSatirlari.filter((k) => k.model_id === c.id))
@@ -457,6 +466,11 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     tur,
   }
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }
+  // Kapak fotoğrafı (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendi fotoğrafı serinin yedeğinden önce).
+  const kapakYedegi = sirali.find((m) => m.gorseller[0] !== undefined && m.seriGorseli !== true)?.gorseller[0] ?? sirali.find((m) => m.gorseller[0] !== undefined)?.gorseller[0]
   if (kapak !== null) sonuc.kapakFoto = kapak
+  else if (kapakYedegi !== undefined) sonuc.kapakFoto = kapakYedegi
+  const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+  if (kisaAd !== null && kisaAd !== ad) sonuc.kisaAd = kisaAd
   return sonuc
 }
