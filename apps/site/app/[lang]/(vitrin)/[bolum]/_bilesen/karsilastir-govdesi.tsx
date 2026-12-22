@@ -125,9 +125,13 @@ export function KarsilastirGovdesi({
   return (
     <main id="icerik" data-tur="karsilastir" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)' }}>
-        <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
-          <SectionRail mobil={mobil} metin={metin.serit} konum={konum} bolumler={[]} />
-        </div>
+        {/* 375'te +9 px üst boşluk (kabul turu A): telefonda şerit bölümsüz ve geri bağlantısız çizilmez (null), ama bu sarmalayıcı yine sütun
+            boşluğunu (20 px) tüketiyordu; prototipte sayfa kapağı doğrudan içerik üstünde başlar. Telefonda sarmalayıcı hiç çizilmez. */}
+        {mobil ? null : (
+          <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
+            <SectionRail mobil={mobil} metin={metin.serit} konum={konum} bolumler={[]} />
+          </div>
+        )}
         <section data-screen-label="Karşılaştır" aria-label={baslik} className="flex flex-col" style={{ ...KAP_STILI, gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
           <PageTitle mobil={mobil} baslik={baslik} alt={metin.alt} style={{ width: '100%' }}>
             <Button tur="cerceveli" onClick={onGeri}>
@@ -164,7 +168,8 @@ export function KarsilastirGovdesi({
           ) : null}
         </section>
         {sonraki === undefined ? null : (
-          <div style={KAP_STILI}>
+          // KS-17 (kabul turu A): prototipte "Sırada ne var?" kabuktan gelir, 1200 sütununa girmez; sayfa içeriği kadar tam genişliktedir (x=40, 1286 px).
+          <div style={{ width: '100%', minWidth: 0 }}>
             <SeriSirada {...sonraki} />
           </div>
         )}

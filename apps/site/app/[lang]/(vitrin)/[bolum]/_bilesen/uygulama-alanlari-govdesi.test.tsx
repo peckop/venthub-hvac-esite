@@ -228,3 +228,25 @@ describe('UygulamaAlaniGovdesi: mekân', () => {
     expect(container.querySelector('img')?.getAttribute('alt')).toBe('Banyo')
   })
 })
+
+/** Kabul turu A, 375'te +9 px üst boşluk: telefonda çizilmeyen şeridin sarmalayıcısı sütun boşluğunu tüketmez; ilk çocuk doğrudan içeriktir. */
+describe('UA sayfaları: telefonda boş şerit sarmalayıcısı yok', () => {
+  const ilkCocuk = (c: HTMLElement) => c.querySelector('main > div')?.firstElementChild ?? null
+
+  it('liste: telefonda ilk çocuk içerik bloğu; masaüstünde şerit sarmalayıcısı kalır', () => {
+    const tel = render(<UygulamaAlanlariGovdesi {...liste} mobil />)
+    expect(ilkCocuk(tel.container)?.hasAttribute('data-vh-ual')).toBe(true)
+    cleanup()
+    const masa = render(<UygulamaAlanlariGovdesi {...liste} />)
+    expect(ilkCocuk(masa.container)?.hasAttribute('data-vh-ual')).toBe(false)
+  })
+
+  it('alan sayfası: telefonda ilk çocuk içerik bloğu (geri kaydı yerinde); masaüstünde şerit sarmalayıcısı kalır', () => {
+    const tel = render(<UygulamaAlaniGovdesi {...alan} bolumler={BOLUMLER} mobil />)
+    expect(ilkCocuk(tel.container)?.hasAttribute('data-vh-uygulama-alani')).toBe(true)
+    expect(ustSayfayiOku()?.href).toBe('/tr/uygulama-alanlari')
+    cleanup()
+    const masa = render(<UygulamaAlaniGovdesi {...alan} bolumler={BOLUMLER} />)
+    expect(ilkCocuk(masa.container)?.hasAttribute('data-vh-uygulama-alani')).toBe(false)
+  })
+})

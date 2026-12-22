@@ -104,9 +104,15 @@ export function UygulamaAlaniGovdesi({ dil, tur, ad, mobil: mobilProp, anasayfaH
   return (
     <main id="icerik" data-tur="uygulama-alani" className={UA_SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="mx-auto flex w-full max-w-icerik flex-col" style={{ gap: 'var(--bosluk-20)' }}>
-        <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
+        {/* 375'te +9 px üst boşluk (kabul turu A): KabukSerit telefonda geriyi başlığa bırakır, bölümü yoksa hiçbir şey çizmez; sarmalayıcı yine
+            sütun boşluğunu tüketiyordu. Telefonda şerit çizilmez ama üst sayfa kaydı (geri) için KabukSerit yerinde kalır, sarmalayıcı yok. */}
+        {mobil ? (
           <KabukSerit mobil={mobil} metin={serit} konum={konum} geri={geri} bolumler={[]} />
-        </div>
+        ) : (
+          <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
+            <KabukSerit mobil={mobil} metin={serit} konum={konum} geri={geri} bolumler={[]} />
+          </div>
+        )}
         <div data-vh-uygulama-alani="" data-mob={mobil ? '1' : '0'} lang={dilKodu} className="flex flex-col" style={{ gap: 'var(--sayfa-ara)', color: 'hsl(var(--text-strong))', paddingBottom: 'var(--bosluk-40)' }}>
           {kapak ? (
             <div style={KAP_STILI}>
