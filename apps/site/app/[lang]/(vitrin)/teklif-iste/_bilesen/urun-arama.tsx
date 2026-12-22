@@ -62,10 +62,7 @@ export function UrunArama({
   useEffect(() => {
     iptal.current?.abort()
     const sorgu = q.trim()
-    if (Array.from(sorgu).length < EN_AZ) {
-      setSonuclar(null)
-      return undefined
-    }
+    if (Array.from(sorgu).length < EN_AZ) return undefined // kısa sorguda eski sonuç aşağıda gösterilmez (efektte setState yok)
     const denetim = new AbortController()
     iptal.current = denetim
     const zamanlayici = setTimeout(() => {
@@ -84,8 +81,9 @@ export function UrunArama({
     }
   }, [q, dilKodu])
 
+  const sorguYeterli = Array.from(q.trim()).length >= EN_AZ
   const gruplar: SearchBoxGrup[] =
-    sonuclar !== null && sonuclar.length > 0
+    sorguYeterli && sonuclar !== null && sonuclar.length > 0
       ? [
           {
             seviye: 'model',
@@ -126,7 +124,7 @@ export function UrunArama({
         }}
         acik={acik && Array.from(q.trim()).length >= EN_AZ}
         onAcik={setAcik}
-        veriYok={sonuclar === null}
+        veriYok={!sorguYeterli || sonuclar === null}
         gruplar={gruplar}
       />
     </div>

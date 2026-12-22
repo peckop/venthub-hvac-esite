@@ -62,12 +62,20 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
 
   // Taslak yalnız istemcide, ilk çizimden sonra okunur (hidrasyon uyuşmazlığı olmasın); sonra her değişiklikte yazılır.
   useEffect(() => {
-    const kayit = taslakOku(Date.now())
-    if (kayit !== null) {
-      setF(kayit)
-      setTaslakGeri(true)
+    // Okuma ve durum yazımı mikro görevde: efekt gövdesinde eşzamanlı setState zincirleme çizim açar (react-hooks/set-state-in-effect).
+    let iptal = false
+    void Promise.resolve().then(() => {
+      if (iptal) return
+      const kayit = taslakOku(Date.now())
+      if (kayit !== null) {
+        setF(kayit)
+        setTaslakGeri(true)
+      }
+      setHazir(true)
+    })
+    return () => {
+      iptal = true
     }
-    setHazir(true)
   }, [])
   useEffect(() => {
     if (hazir) taslakYaz(f, Date.now())
