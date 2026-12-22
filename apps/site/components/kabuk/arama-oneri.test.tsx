@@ -43,7 +43,7 @@ describe('useAramaOneri', () => {
   })
 
   it('tek harfte uç çağrılmaz; 2 harfte gecikmeyle çağrılır ve sonuç gelir', async () => {
-    const fetchSahte = vi.fn(async (_adres: string) => ({ ok: true, json: async () => YANIT }))
+    const fetchSahte = vi.fn(async (adres: string) => ({ ok: adres.length > 0, json: async () => YANIT }))
     vi.stubGlobal('fetch', fetchSahte)
     const { rerender } = render(<Deneme q="j" />)
     await act(async () => {
