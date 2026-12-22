@@ -24,7 +24,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { jsonbEsit } from '../../icerik-hatti/jsonb-esit.mjs'
-import { bosMu, canliHedef, geriAlKarari, manifestIhlalleri, rpcDenetle, sayiOku, unopimHedef } from './ops803-kurallar.mjs'
+import { canliHedef, geriAlKarari, manifestIhlalleri, rpcDenetle, sayiOku, unopimHedef } from './ops803-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
@@ -38,6 +38,18 @@ const grupla = (satirlar) => {
   const m = new Map()
   for (const s of satirlar) m.set(s.sku, [...(m.get(s.sku) ?? []), s])
   return m
+}
+/**
+ * KATI boşluk (ARC-432, güvenlik taraması): yedekteki önceki değer YALNIZ undefined/null, boşluk dizesi ya da ölçü nesnesi
+ * (amount boş/null; başka anahtar yalnız unit/family/base_data/base_unit/symbol) ise boştur.
+ * `bosMu` (sayısal okuma) "abc", "230/400", true, [] gibi çözümlenemeyen DOLU değerleri de boş sayar; onay kapısında kullanılmaz.
+ */
+const OLCU_ANAHTARLARI = new Set(['amount', 'unit', 'family', 'base_data', 'base_unit', 'symbol'])
+const bosDize = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
+export function katiBos(v) {
+  if (bosDize(v)) return true
+  if (typeof v !== 'object' || Array.isArray(v)) return false
+  return Object.keys(v).every((k) => OLCU_ANAHTARLARI.has(k)) && bosDize(v.amount) && (v.base_data === undefined || bosDize(v.base_data))
 }
 const sayimla = (rapor) => rapor.reduce((a, r) => { a[r.durum] = (a[r.durum] ?? 0) + 1; return a }, {})
 
@@ -73,7 +85,7 @@ function yazimOnayi(a, manifest, planSha) {
         const satir = diskManifest.satirlar.find((r) => r.sku === sku && r.alan === alan)
         if (!satir) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} manifestte yok)`)
         // paket yalnız BOŞ alana yazar: yedekteki önceki değer boş olmalı; canlı yedekte yazılan değer manifestteki değerdir (UnoPIM yedeğinde ölçü nesnesi, yalnız üyelik denetlenir)
-        if (!bosMu(u.onceki?.[alan])) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} önceki değeri boş değil: bu paket yalnız boş alana yazar)`)
+        if (!katiBos(u.onceki?.[alan])) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} önceki değeri boş değil: bu paket yalnız boş alana yazar)`)
         if ((dizi ? yazilan : sayiOku(yazilan)) !== satir.deger) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} değeri manifestteki değerle eşleşmiyor)`)
       }
     }

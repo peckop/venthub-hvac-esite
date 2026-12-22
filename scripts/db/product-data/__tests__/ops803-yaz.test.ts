@@ -161,7 +161,15 @@ describe('yazılı onay ONAYLI PAKETE bağlıdır (PR 3281): manifest özeti ba�
     const s0 = disk.satirlar[0]
     for (const onceki of ['', { amount: null }, null]) {
       writeFileSync(yedek, JSON.stringify({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger }, onceki: { [s0.alan]: onceki } }] }))
-      await canli({ cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }).catch((e: Error) => expect(String(e.message), JSON.stringify(onceki)).not.toContain('boş değil'))
+      // onay kapısını geçer: sonraki adım (canlı bağlantı yok) başka bir sebeple düşebilir, ama ASLA "boş değil" ile
+      const sonuc = await canli({ cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }).then(() => 'gecti', (e: Error) => String(e.message))
+      expect(sonuc, JSON.stringify(onceki)).not.toContain('boş değil')
+      expect(sonuc, JSON.stringify(onceki)).not.toContain('YAZIM ONAYI YOK')
+    }
+    // KATI boşluk: çözümlenemeyen ama DOLU değerler boş sayılmaz (güvenlik taraması: bosMu "abc", "230/400", true, [] için true dönerdi)
+    for (const dolu of ['abc', '230/400', true, [], { foo: 'bar' }, { amount: 5 }, { amount: null, extra: 1 }, 'x']) {
+      writeFileSync(yedek, JSON.stringify({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger }, onceki: { [s0.alan]: dolu } }] }))
+      await expect(canli({ cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }), JSON.stringify(dolu)).rejects.toThrow('boş değil')
     }
     // dolu önceki değer yine reddedilir (sayısal 0 da doludur)
     writeFileSync(yedek, JSON.stringify({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger }, onceki: { [s0.alan]: 0 } }] }))
