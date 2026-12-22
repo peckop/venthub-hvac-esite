@@ -1,9 +1,9 @@
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogKategori, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogKategori, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
 import { seriKartlari } from './icerik'
 import { kategoriSutunlari, sutunSec } from './kart-ozellikleri'
-import { farkTablosu, markaAdi, modelFotosu, turModeli, turOzeti, turSerileri, turSirala, turSss, type TurModeli, type TurSayfasi } from './tur-sayfasi'
+import { farkTablosu, markaAdi, modelFotosu, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurSayfasi, type TurUstAilesi } from './tur-sayfasi'
 
 /** Seri türü galeri satırı (model kimliği + yol): ana sayfa yükleyicisiyle aynı okuma (`seriGorselYollariYukle`). */
 export interface TurSeriGorseli {
@@ -25,6 +25,8 @@ export interface TurYukleyicileri {
   fotografliModeller(): Promise<readonly string[]>
   seriGorselYollari(): Promise<readonly TurSeriGorseli[]>
   modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
+  /** Üst aile satırı (kimlikle; URN-281 TR-52/53 seri kartı toplulaştırması). Satır yoksa `null`: seriler tek tek kalır. */
+  ustAile(ustAileId: string): Promise<KatalogUstAile | null>
 }
 
 /**
@@ -70,15 +72,38 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
     if (kart !== undefined) sayilar.set(aile.id, modeller.filter((m) => m.seriSlug === kart.slug).length)
   }
   const seriler = turSerileri(aileler, sayilar, dil)
+  // TR-52/53: bu türde ikiden çok serisi olan üst ailenin satırı okunur (tek serili üst aile kartı zaten seridir, okuma yok).
+  const ustAileOf = new Map<string, string>()
+  for (const aile of aileler) {
+    const ustId = aile.ust_aile_id
+    const kart = ustId === null ? undefined : seriKartlari([aile], dil)[0]
+    if (ustId !== null && kart !== undefined) ustAileOf.set(kart.slug, ustId)
+  }
+  const ustSayim = new Map<string, number>()
+  for (const s of seriler) {
+    const ustId = ustAileOf.get(s.slug)
+    if (ustId !== undefined) ustSayim.set(ustId, (ustSayim.get(ustId) ?? 0) + 1)
+  }
+  const ustAileler = new Map<string, TurUstAilesi>()
+  await Promise.all(
+    [...ustSayim].flatMap(([ustId, n]) => (n > 1 ? [ustId] : [])).map(async (ustId) => {
+      const satir = await y.ustAile(ustId)
+      if (satir === null) return
+      const marka = markaAdi(markalar, satir.marka_id)
+      ustAileler.set(ustId, { ad: satir.ad, ...(marka === undefined ? {} : { marka }), slug_tr: satir.slug_tr, slug_en: satir.slug_en })
+    }),
+  )
+  const seriGruplari = turSeriGruplari(seriler, ustAileOf, ustAileler, dil)
   const kapak = kategori.gorsel_yol?.trim() ?? ''
   return {
     ad,
     adres,
     modelSayisi: modeller.length,
     seriler,
+    seriGruplari,
     modeller,
     sutunlar,
-    fark: farkTablosu(seriler, modeller, dil),
+    fark: farkTablosu(seriGruplari, modeller, dil),
     ozet: turOzeti(modeller, dil),
     kapakFoto: kapak !== '' ? kapak : (seriler.find((s) => s.foto !== undefined)?.foto ?? null),
     sss: turSss(sssSatirlari, dil),

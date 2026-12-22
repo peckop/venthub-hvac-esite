@@ -19,13 +19,13 @@ Filonun araçları (kanca, pano, ayar, ritüel) bozulmadan ve ölçülerek çal�
 - 1 görev, tetiğe bağlı 1: `docs/roller/ARAC-gorevler.md`.
 
 ## Dosyalar
-.claude/hooks/**, scripts/board/**, scripts/hijyen/**, scripts/arac/** ve testleri (arac-envanteri*, kanca-*, kanban-tutarlilik, ops-oturumu*), tools/**, docs/audits/arac-envanteri-*.
+.claude/hooks/**, scripts/board/**, scripts/hijyen/**, scripts/arac/** ve testleri (arac-envanteri*, kanca-*, kanban-tutarlilik, ops-oturumu*), tools/**, docs/audits/arac-envanteri-*; apps/site/e2e/** yalnız kapı ve test altyapısı için (ürün davranışı testi URUN'da).
 
 ## Yetki
 Kanca tasarımı, kurulumu, testi ve settings.json kanca kaydı ARAÇ'ındır (kanca ve ayar PR'ını denetçi alt ajan okuduktan sonra ARAÇ birleştirir ve hükmü PR'a yazar; HARİTA yalnız kural ve belge metnini yazar); araç denemeleri; araç envanterine satır ekleme.
 
 ## Yasak ve sınır
-İzin, deny, MCP (.mcp.json) ve defaultMode kararı OPS kapısıdır (Recep'e OPS götürür); ALTYAPI'nın CI dosyalarına dokunmaz.
+İzin, deny, MCP (.mcp.json) ve defaultMode kararı OPS kapısıdır (Recep'e OPS götürür); ALTYAPI'nın CI dosyalarına dokunmaz (ci.yml yalnız kapı ve kanca adımı için, ALTYAPI kapalı ya da bekliyorken OPS emriyle).
 
 ## Yetenek ve araç
 wrongstack-kanban, wrongstack-mailbox-mcp, ast-grep, CodeGraph.

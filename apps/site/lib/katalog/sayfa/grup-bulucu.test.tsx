@@ -45,6 +45,7 @@ const ICERIK: GrupIcerigi = {
     { id: 'k-kanal', kod: 'duct-fans', slug: 'kanal-tipi-fanlar', ad: 'Kanal Tipi Fanlar', modelSayisi: 2, markalar: '', seriler: [] },
     { id: 'k-aksiyel', kod: 'axial-industrial-fans', slug: 'aksiyel-fanlar', ad: 'Aksiyel Fanlar', modelSayisi: 2, markalar: '', seriler: [] },
   ],
+  ilgili: [],
   modeller: MODELLER,
   sss: [],
 }
@@ -172,15 +173,19 @@ describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () =>
     expect(bulucuPaketi(tek, TASLAK_BULUCU_VERISI, 'tr')).toBeNull()
   })
 
-  it('veri alanı modelde yoksa besleme, ses, sıcaklık, kontrol çipleri yer tutucu: seçeneksiz, sonucu ve sayıyı değiştirmez', () => {
+  it('veri alanı modelde yoksa besleme, ses, sıcaklık çipleri yer tutucu: seçeneksiz, sonucu ve sayıyı değiştirmez; kontrol çizilmez (GR-37)', () => {
     const h = bulucuHesapla(p, {}, METIN)
     const q = h.props.sorular ?? []
-    for (const id of ['faz', 'ses', 'sicak', 'kontrol']) {
+    for (const id of ['faz', 'ses', 'sicak']) {
       const s = q.find((x) => x.id === id)
       expect(s?.kat).toBe(2)
       expect(s?.secenekler).toEqual([])
       expect(s?.deger).toBeNull()
     }
+    // Prototipte kontrol tek seçenekli olduğu için sorulmaz; çip sırası faz, motor, çap, ses, sıcaklık, koruma (sıcaklık 5.).
+    expect(q.find((x) => x.id === 'kontrol')).toBeUndefined()
+    const teknik = ['faz', 'motor', 'cap', 'ses', 'sicak', 'ip']
+    expect(q.map((x) => x.id).filter((id) => teknik.includes(id))).toEqual(teknik)
     expect(h.props.adet).toBe(4)
     expect(h.props.sonuc).toBeNull()
   })
@@ -194,6 +199,37 @@ describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () =>
     expect(q.find((x) => x.id === 'ses')?.secenekler.map((o) => o.id).sort()).toEqual(['a', 'b'])
     expect(q.find((x) => x.id === 'sicak')?.secenekler.map((o) => o.id).sort()).toEqual(['var', 'yok'])
     expect(bulucuHesapla(pd, { c: { faz: '1' } }, METIN).props.sonuc).toEqual({ n: 1, turN: 1 })
+  })
+})
+
+describe('ticari fan: seçenek sayıları prototiple aynı (GR-36/41)', () => {
+  const KODLAR = ['duct-fans', 'axial-industrial-fans', 'centrifugal-fans', 'plug-fans', 'roof-fans', 'cabinet-fans', 'industrial-ceiling-fans']
+  const turler = KODLAR.map((kod) => ({ id: `k-${kod}`, kod, slug: kod, ad: kod, modelSayisi: 1, markalar: '', seriler: [] }))
+  const icerik: GrupIcerigi = {
+    ...ICERIK,
+    turSayisi: 7,
+    modelSayisi: 7,
+    turler,
+    turAdlari: Object.fromEntries(turler.map((t) => [t.id, t.ad])),
+    modeller: KODLAR.map((kod, i) => model(`T${i}`, `k-${kod}`, { motor: 'AC', cap: 200 + i * 50, ...(i === 0 ? { radon: true } : {}) })),
+  }
+  const pk = bulucuPaketi(icerik, TASLAK_BULUCU_VERISI, 'tr')
+  if (pk === null) throw new Error('paket kurulamadı')
+  const h = bulucuHesapla(pk, {}, METIN)
+
+  it('"Bir sorunum var" yalnız modeli olan sorunları çizer, "Bir ihtiyacım var" ile 7 seçenek, hızlı seçim 10', () => {
+    for (const s of h.props.sorunlar ?? []) expect(s.n, s.id).toBeGreaterThan(0)
+    expect((h.props.sorunlar?.length ?? 0) + (h.props.ihtiyaclar?.length ?? 0)).toBe(7)
+    expect(h.props.hizli?.length).toBe(10)
+  })
+
+  it('modeli olmayan sorun atılır, seçimi geçersiz sayılır', () => {
+    const az: GrupIcerigi = { ...icerik, turler: [turler[0]!, turler[1]!], modeller: icerik.modeller.slice(0, 2) }
+    const pa = bulucuPaketi(az, TASLAK_BULUCU_VERISI, 'tr')
+    if (pa === null) throw new Error('paket kurulamadı')
+    const ha = bulucuHesapla(pa, {}, METIN)
+    expect(ha.props.sorunlar?.length ?? 0).toBeLessThan(h.props.sorunlar?.length ?? 99)
+    for (const s of ha.props.sorunlar ?? []) expect(s.n).toBeGreaterThan(0)
   })
 })
 

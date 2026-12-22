@@ -94,6 +94,16 @@ describe('SeriUst: prototipteki PageCover kapağı (TSR-183, SR-19, 21, 23, 28, 
     expect(container.querySelector('p')?.textContent).toBe('—')
   })
 
+  it('SR-15: bölüm şeridi kapağı saran bir kutunun içinde değil, kapakla aynı kapsayıcının kardeşi (yapışkan şerit kapak geçilince de kalır)', () => {
+    const { container } = render(<SeriUst {...TEMEL} />)
+    const serit = container.firstElementChild
+    const h1 = container.querySelector('h1')
+    expect(serit).not.toBeNull()
+    expect(h1).not.toBeNull()
+    expect(serit?.contains(h1)).toBe(false)
+    expect(serit?.querySelector('nav, button')).not.toBeNull()
+  })
+
   it('erişilebilirlik ihlali yok', async () => {
     const { container } = render(<SeriUst {...TEMEL} />)
     expect((await axe(container)).violations).toEqual([])

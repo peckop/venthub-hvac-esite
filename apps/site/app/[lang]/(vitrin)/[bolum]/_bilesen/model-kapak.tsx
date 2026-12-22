@@ -7,7 +7,8 @@ import { ProductCover } from '@/components/ds/cover/ProductCover'
 import type { VariantPickerEksen } from '@/components/ds/product/VariantPicker'
 import { useSatinAl } from '@/components/kabuk/satin-al-kaydi'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
-import { SectionRail, type SectionRailBolum } from '@/components/ds/shell/SectionRail'
+import type { SectionRailBolum } from '@/components/ds/shell/SectionRail'
+import { KabukSerit } from '@/components/kabuk/kabuk-serit'
 import type { TrustLineOge } from '@/components/ds/surface/TrustLine'
 import type { ModelKomsusu } from '@/lib/katalog/sayfa/model-sayfasi'
 
@@ -123,7 +124,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
-      <SectionRail mobil={mobil} metin={metin} konum={konum} geri={geri} sayfaAdi={ad} bolumler={bolumler} />
+      <KabukSerit mobil={mobil} metin={metin} konum={konum} geri={geri} sayfaAdi={ad} bolumler={bolumler} />
       <ProductCover
         dil={dil === 'tr' ? 'TR' : 'EN'}
         yerel={dil === 'tr' ? 'tr-TR' : 'en-GB'}

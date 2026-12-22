@@ -11,7 +11,7 @@ import { ekSuzgecGruplari, ihtiyacOku, suzDegerleri } from '@/lib/katalog/sayfa/
  * Ürün grubu sayfasının "Tüm modeller" listesi (TSR-150, GR-60..70; prototip `UrunGrubu.dc.html` satır 30 ve `liste` değerleri). İstemci
  * ucu: açık/kapalı, süzgeç seçimi ve sayfa numarası istemci durumudur (DS `ModelList` işlev prop'ları ister); veri sunucudan düz gelir.
  *
- * Açılışta kapalıdır (GR-60), kapalıyken satırlar DOM'da kalır (SEO, DS kuralı). Süzgeç: ürün türü ve marka (≥2 seçenekli olanlar çizilir,
+ * Açılışta kapalıdır (GR-60; telefonda da, prototip `modelAcik` başlangıçta boş), kapalıyken satırlar DOM'da kalır (SEO, DS kuralı). Süzgeç: ürün türü ve marka (≥2 seçenekli olanlar çizilir,
  * tek seçenekli grup çizilmez). Teknik süzgeçler (`KT.turSuzgec`: faz, motor, kanal çapı, koruma sınıfı) ve debi/basınç/ses aralıkları için
  * hangi teknik anahtarın hangi grupta süzgeç olacağı eşlemesi (prototip `KT.turSuzgec`) kararı yoktur; aralık girişleri DS'nin kendi alanlarıdır.
  * Teklif düğmesi (GR-68) kabuktaki liste bağlamına yazar (`ListeBaglam.ekle`, Satış STS-43 bilgisi); kıyas (GR-69) DS satırında kabuk
@@ -73,8 +73,6 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBas
   const [acik, setAcik] = React.useState(gecerliMarka !== null || ihtiyacIstegi !== null)
   const [secili, setSecili] = React.useState<Secili>(gecerliMarka === null ? {} : { marka: [gecerliMarka] })
   const [sayfa, setSayfa] = React.useState(1)
-  // Telefonda liste açık başlar (GR-61: çip şeridi ve Filtrele katlı bölümün içindedir); kullanıcı kapatabilir. Masaüstü kapalı başlar (GR-60).
-  const [telefondaKapali, setTelefondaKapali] = React.useState(false)
 
   const urunler: ModelListUrun[] = modeller.map((m) => ({
     sku: m.sku,
@@ -92,8 +90,8 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBas
   const gruplar: FiltreGrubu[] = [
     { id: 'tur', baslik: turBasligi, secenekler: secenekler(modeller.map((m) => m.tur), (d) => turAdlari[d] ?? d) },
     { id: 'marka', baslik: markaBasligi, secenekler: secenekler(modeller.map((m) => m.marka_suz), (d) => d) },
-    // Teknik süzgeçler (GR-61): motor, kanal çapı, koruma sınıfı; faz için modelin teknik alanında anahtar bilinmiyor.
-    ...ekSuzgecGruplari(modeller, { motor: metin['t.motor-3'] ?? '', cap: metin['ds.kanal-capi'] ?? '', koruma: metin['js.Koruma sınıfı'] ?? '', belirtilmedi: metin['eb.tur-yok'] ?? '' }),
+    // Teknik süzgeçler (GR-61): faz, motor, kanal çapı, koruma sınıfı; tek seçenekli grup çizilmez.
+    ...ekSuzgecGruplari(modeller, { faz: metin['t.faz'] ?? '', tekFaz: metin['t.tek-faz'] ?? '', ucFaz: metin['t.uc-faz'] ?? '', motor: metin['t.motor-3'] ?? '', cap: metin['ds.kanal-capi'] ?? '', koruma: metin['js.Koruma sınıfı'] ?? '', belirtilmedi: metin['tur.belirtilmemis'] ?? '' }),
   ].filter((g) => g.secenekler.length > 1)
 
   return (
@@ -101,8 +99,8 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBas
       <ModelList
         filtreYan={!mobil}
         filtreDugmesi={mobil}
-        acik={mobil ? !telefondaKapali : acik}
-        onAcik={mobil ? (v: boolean) => setTelefondaKapali(!v) : setAcik}
+        acik={acik}
+        onAcik={setAcik}
         baslik={baslik}
         modeller={urunler}
         gruplar={gruplar}
