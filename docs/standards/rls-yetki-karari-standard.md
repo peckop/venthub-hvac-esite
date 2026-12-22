@@ -263,6 +263,11 @@ bir `GRANT` ya da `CREATE OR REPLACE` ile ACL sıfırlanırsa kapı gövdede yok
 - `anonymize_user_personal_data`: kapısı `is_admin_user()` (bu bölümün bayat pencereli kaynağı), `p_user_id` için
   kiracı denetimi yok; silme/anonimleştirme geri alınamaz. Tek kiracıda yönetici zaten tüm veriyi yönetir; ikinci kiracı
   geldiği gün kiracılar arası silme riski doğar → Faz 2 (çok kiracı) işi, `ilk satıştan önce` değil.
+  **ALT-355 (22 Aralık 2026, migration `20261222160000_alt355_anonymize_kiraci_kapisi.sql`, Recep onayıyla birleşince geçerli):**
+  kiracı kapısı eklendi (hedef kullanıcının profili ya da herhangi bir tenant_id taşıyan verisi başka kiracıdaysa `forbidden`; profilsiz kullanıcının
+  projesi varsa kiracısı bilinemez, `forbidden`), talep eşleşme kapısı ve satır süzgeçleri eklendi; gölge sınaması (17 kol + 7 mutant) PR yorumunda; sınama betiği depoda değildir, depo döküm kapısı R2 kişisel alanlı INSERT içeren .sql'i reddeder (OPS kararı bekliyor).
+  Kalan sınır: `service_role` çağrısında kiracı her zaman varsayılan kiracıdır (claim yok); çok kiracılı service_role için çağıran sunucu kodu kiracıyı
+  açıkça doğrulamalıdır (Faz 2, ayrı kayıt). `user_projects`'te `tenant_id` kolonu yok.
 
 ⚠Bu bölüm **ölçüm ve hüküm**dür; hiçbir fonksiyon değiştirilmedi. Değişiklik gerektiren seçenekler (C ve üç fonksiyonun
 rol listesi/kiracı süzgeci) migration olduğundan kural 13 ve karar sahibi Recep/ADMIN'dir.
