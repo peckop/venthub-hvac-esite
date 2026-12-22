@@ -89,8 +89,11 @@ function bekleyenGirdileri(menuMetni) {
     girdiler.push({ adres: m[1], urn: m[2] })
   }
   if (!kapandi) throw new Error('bekleyen-menu.ts: BEKLEYEN_MENU bloğu kapanmıyor (satır başında "}" yok)')
-  if (girdiler.length === 0) throw new Error('bekleyen-menu.ts: BEKLEYEN_MENU boş (ölçülecek adres yok)')
-  return { girdiler, urnler: [...new Set(girdiler.map((g) => g.urn))].sort() }
+  // ARC-425: BOŞ LİSTE GEÇERLİDİR (menüdeki her adres 200 vermek zorunda = en sıkı hâl). "Ayrıştırma başarısız, liste boş göründü" yine kırmızıdır
+  // ve BU DÖNGÜDEN gelir: `BEKLEYEN_MENU … = {` bildirimi bulunmadıysa, blok `}` ile kapanmadıysa ya da gövdede boş/yorum dışı tanınmayan
+  // bir satır varsa yukarıda hata verilir; yani boş sonuç yalnız gövdenin gerçekten boş/yorum olduğu iki satırlı bloktan çıkar.
+  // Tek satırlık `= {}` biçimi bilerek tanınmaz (vitrin-teslim-kapisi.cjs de iki satırlı gövdeyi bekler).
+  return { girdiler, urnler: [...new Set(girdiler.map((g) => g.urn))].sort(), bos: girdiler.length === 0 }
 }
 
 /** Kayıtları kanonik biçime sokar: urn'e göre sıralı, alan sırası sabit, fazladan alan atılır. SAF. */
@@ -122,7 +125,10 @@ function dosyaSorunlari(dosya, secenek = {}) {
   if (dosya.surum !== SURUM) sorun.push(`surum ${SURUM} değil (${JSON.stringify(dosya.surum)})`)
   if (!gecerliTarih(dosya.generatedAt)) sorun.push('generatedAt geçerli bir tarih değil')
   if (typeof dosya.hash !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(dosya.hash)) sorun.push('hash "sha256:<64 hex>" biçiminde değil')
-  if (!Array.isArray(dosya.kartlar) || dosya.kartlar.length === 0) {
+  // ARC-425: kartlar BOŞ olabilir YALNIZ çağıran boş beklenen listeyi açıkça verdiyse (bekleyen liste de boş). Beklenen verilmediyse ya da doluysa
+  // boş dosya hâlâ kırmızıdır (liste ile dosyanın birlikte boşalması dışında boş kart listesi bozulmadır).
+  const bosBeklenir = Array.isArray(secenek.beklenenUrnler) && secenek.beklenenUrnler.length === 0
+  if (!Array.isArray(dosya.kartlar) || (dosya.kartlar.length === 0 && !bosBeklenir)) {
     sorun.push('kartlar boş ya da dizi değil')
     return sorun
   }
@@ -380,7 +386,8 @@ function yazKipi(a) {
   }
   let panoKartlari
   try {
-    panoKartlari = panoKartlariniOku(a.db)
+    // ARC-425: bekleyen liste boşsa bağlanacak kart yoktur; pano okunmaz (DB'siz ortamda boşuna ÖLÇÜLEMEDİ vermesin).
+    panoKartlari = urnler.length === 0 ? [] : panoKartlariniOku(a.db)
   } catch (e) {
     if (e instanceof OlculemediHatasi) return { kod: CIKIS.OLCULEMEDI, satirlar: [`ÖLÇÜLEMEDİ: ${e.message}. Dosyaya dokunulmadı.`] }
     throw e
@@ -428,7 +435,8 @@ function dogrulaKipi(a) {
   }
   let panoKartlari
   try {
-    panoKartlari = panoKartlariniOku(a.db)
+    // ARC-425: liste ve dosya birlikte boşsa (dosyaSorunlari geçti) karşılaştırılacak kart yoktur; pano okunmaz.
+    panoKartlari = dosya.kartlar.length === 0 ? [] : panoKartlariniOku(a.db)
   } catch (e) {
     if (e instanceof OlculemediHatasi) {
       return { kod: CIKIS.OLCULEMEDI, satirlar: [`ÖLÇÜLEMEDİ: ${e.message}. Dosya DB'siz kurallardan geçti ama panoyla karşılaştırılamadı: "geçti" DEĞİLDİR.`] }

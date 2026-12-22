@@ -55,7 +55,7 @@ interface DosyaHam {
   [alan: string]: unknown
 }
 interface KartDurumBetigi {
-  bekleyenGirdileri(menuMetni: string): { girdiler: { adres: string; urn: string }[]; urnler: string[] }
+  bekleyenGirdileri(menuMetni: string): { girdiler: { adres: string; urn: string }[]; urnler: string[]; bos: boolean }
   hashHesapla(kartlar: readonly unknown[]): string
   dosyaSorunlari(dosya: unknown, secenek?: { beklenenUrnler?: readonly string[] }): string[]
   dosyaOlustur(kartlar: readonly unknown[], simdi: Date): DosyaHam
@@ -124,7 +124,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 1: her bekleyen adres tohumda var ve menü
   it('enstrüman: tohum ve menü kümeleri boş değil (boş kümeyle "ihlal yok" yeşil sayılmasın)', () => {
     expect(tohumAdresleri().size).toBeGreaterThan(50)
     expect(menuAdresleri().size).toBeGreaterThanOrEqual(15)
-    expect(Object.keys(BEKLEYEN_MENU).length).toBeGreaterThanOrEqual(1)
+    // ARC-425: boş liste GEÇERLİDİR; "liste boş göründü" yanlış yeşili kol 3'te (betiğin ayrıştırması = modülün gerçek girdileri) kapanır.
   })
 
   it('gerçek liste: ihlal yok', () => {
@@ -159,8 +159,8 @@ describe('INV-YENI-SITE-MENU-2 · kol 2: kart-durum.json içerikle tutarlı ve l
   })
 
   it('enstrüman: dosyada kart var ve en az bir adresli URN listeden türüyor', () => {
-    expect(gercekDosya().kartlar.length).toBeGreaterThanOrEqual(1)
-    expect(BEKLEYEN_URNLER.length).toBeGreaterThanOrEqual(1)
+    // ARC-425: boş liste geçerli; dosyadaki kart sayısı listeden türeyen URN sayısına EŞİT olmalı (iki taraf birlikte boşalabilir).
+    expect(gercekDosya().kartlar.length).toBe(BEKLEYEN_URNLER.length)
     expect(new Set(Object.values(BEKLEYEN_MENU)).size).toBe(BEKLEYEN_URNLER.length)
   })
 
@@ -282,8 +282,39 @@ describe('INV-YENI-SITE-MENU-2 · kol 3: kart-durum.cjs ayrıştırması bekleye
     expect(() => betik.bekleyenGirdileri(iskelet("  ['/tr/' + 'a']: 'URN-1',"))).toThrow(/tanınmayan satır/)
     expect(() => betik.bekleyenGirdileri(iskelet("  '/tr/a': 'URN-1',\n  '/tr/a': 'URN-2',"))).toThrow(/aynı adres iki kez/)
     expect(() => betik.bekleyenGirdileri("export const BEKLEYEN_MENU = {\n  '/tr/a': 'URN-1',\n")).toThrow(/kapanmıyor/)
-    expect(() => betik.bekleyenGirdileri(iskelet('  // yalnız yorum'))).toThrow(/boş/)
     expect(() => betik.bekleyenGirdileri('const baska = 1\n')).toThrow(/bulunamadı/)
+  })
+
+  it('ARC-425 BOŞ LİSTE geçerlidir (en sıkı hâl): yalnız yorum/boş satır gövdesi bos=true, girdi ve URN yok; dolu liste bos=false', () => {
+    const iskelet = (govde: string) => `export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {\n${govde}\n}\n`
+    for (const govde of ['', '  // yalnız yorum', '\n  // bir\n\n  // iki\n']) {
+      const c = betik.bekleyenGirdileri(iskelet(govde))
+      expect([c.girdiler, c.urnler, c.bos]).toEqual([[], [], true])
+    }
+    expect(betik.bekleyenGirdileri(iskelet("  '/tr/a': 'URN-1',")).bos).toBe(false)
+  })
+
+  it('ARC-425 SABOTAJ: "ayrıştırma başarısız, liste boş göründü" KIRMIZI kalır: bildirim yok, tek satırlık `{}`, kapanmayan blok ve tanınmayan girdi hata verir (boş görünen liste sessiz geçmez)', () => {
+    const iskelet = (govde: string) => `export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {\n${govde}\n}\n`
+    expect(() => betik.bekleyenGirdileri('')).toThrow(/bulunamadı/)
+    expect(() => betik.bekleyenGirdileri('export const BAŞKA = {\n}\n')).toThrow(/bulunamadı/)
+    expect(() => betik.bekleyenGirdileri('export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {}\n')).toThrow(/bulunamadı/)
+    expect(() => betik.bekleyenGirdileri('export const BEKLEYEN_MENU = {\n  // yorum\n')).toThrow(/kapanmıyor/)
+    // girdi biçimi tanınmazsa boşmuş gibi atlanmaz
+    expect(() => betik.bekleyenGirdileri(iskelet("  '/tr/a': URN_1,"))).toThrow(/tanınmayan satır/)
+    // blok yorum satırı yorum sayılmaz: içindeki girdi sessizce atlanıp "boş liste" yeşili vermesin (denetçi bulgusu, PR 3217)
+    expect(() => betik.bekleyenGirdileri(iskelet("  /* '/tr/a': 'URN-1', */"))).toThrow(/tanınmayan satır/)
+    expect(() => betik.bekleyenGirdileri(iskelet("  '/tr/a': 'URN-1', '/tr/b': 'URN-2',"))).toThrow(/tanınmayan satır/)
+  })
+
+  it('ARC-425 dosya: boş kart listesi YALNIZ boş beklenen listeyle geçer; beklenen verilmediyse ya da doluysa kırmızı; boş liste + dolu dosya kırmızı', () => {
+    const bos = { surum: 1, generatedAt: '2026-12-22T05:00:00.000Z', hash: '', kartlar: [] as unknown[] }
+    bos.hash = betik.hashHesapla(bos.kartlar)
+    expect(betik.dosyaSorunlari(bos, { beklenenUrnler: [] })).toEqual([])
+    expect(betik.dosyaSorunlari(bos).join('\n')).toContain('kartlar boş')
+    expect(betik.dosyaSorunlari(bos, { beklenenUrnler: ['URN-204'] }).join('\n')).toContain('kartlar boş')
+    const dolu = gercekDosya()
+    expect(betik.dosyaSorunlari(dolu, { beklenenUrnler: [] }).join('\n')).toContain('dosyada olup bekleyen listede olmayan kart')
   })
 })
 
