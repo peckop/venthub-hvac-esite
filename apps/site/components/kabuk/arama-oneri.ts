@@ -12,9 +12,13 @@ import type { SearchBoxGrup, SearchBoxSonuc } from '../ds/navigation/SearchBox'
 
 /** Uç yanıtı (app/api/arama/oneri/route.ts `OneriYaniti`); yalnız bu dosyanın okuduğu alanlar. */
 interface OneriYaniti {
+  /** Uçtaki temizlenmiş sorgu; rakam varsa (model kodu) model grubu önde (prototip). */
+  q?: string
   tur: { ad: string; adres: string | null; modelSayisi: number } | null
   urunler: { ad: string; modelSayisi: number; foto: string | null; adres: string | null }[]
   modeller: { ad: string; kod: string; seriAd: string; adres: string | null }[]
+  /** AR-39 (eski önbellekli yanıtta yok olabilir). */
+  belgeler?: { ad: string; marka: string; kapak: string | null; adres: string }[]
 }
 
 export interface AramaOneri {
@@ -26,45 +30,70 @@ export interface AramaOneri {
 
 const BEKLEME_MS = 200
 const EN_AZ = 2
+const SERI_AZAMI = 3
+const MODEL_AZAMI = 4
+const BELGE_AZAMI = 3
+const DOGRUDAN_SERI_AZAMI = 4
 
 function nModel(metin: Record<string, string>, n: number): string {
   return (metin['ds.n-model'] ?? '').replace('{n}', String(n))
 }
 
-/** Uç yanıtını DS grup biçimine eşler (saf; test edilir). Adresi olmayan satır bağlantısız kalır. */
+/**
+ * Uç yanıtını DS grup biçimine eşler (saf; test edilir). Adresi olmayan satır bağlantısız kalır.
+ *
+ * Kural prototipten (`_kart/katalog.js` `aramaKur`, satır 213-225; OPS 22 Aralık): sorgu bir ürün türüyle eşleşirse (doğrudan git) ÖTEKİ GRUPLAR YOK
+ * ("B-2: doğrudan git varken öteki gruplar yok"), türün serileri doğrudan satırın altında listelenir; eşleşme yoksa gruplar: seriler (en çok 3), modeller
+ * (en çok 4), belgeler (en çok 3). Sorguda rakam varsa (model kodu yazılıyor) model önde ve ilk model vurgulu, seri sonra, belgeler yok; rakam yoksa seri önde.
+ */
 export function oneriGruplari(yanit: OneriYaniti, metin: Record<string, string>): AramaOneri {
-  const gruplar: SearchBoxGrup[] = []
-  if (yanit.urunler.length > 0) {
-    gruplar.push({
-      seviye: 'seri',
-      ad: metin['tx.e_urunler'] ?? '',
-      sonuclar: yanit.urunler.map((u) => ({
-        ad: u.ad,
-        alt: nModel(metin, u.modelSayisi),
-        foto: u.foto,
-        ...(u.adres === null ? {} : { href: u.adres }),
-      })),
-    })
-  }
-  if (yanit.modeller.length > 0) {
-    gruplar.push({
-      seviye: 'model',
-      ad: metin['t.modeller'] ?? '',
-      sonuclar: yanit.modeller.map((m) => ({
-        ad: m.ad,
-        alt: `${m.kod} · ${m.seriAd}`,
-        ...(m.adres === null ? {} : { href: m.adres }),
-      })),
-    })
-  }
+  const urunSatiri = (u: OneriYaniti['urunler'][number]): SearchBoxSonuc => ({
+    ad: u.ad,
+    alt: nModel(metin, u.modelSayisi),
+    foto: u.foto,
+    ...(u.adres === null ? {} : { href: u.adres }),
+  })
   const tur = yanit.tur
-  return {
-    gruplar,
-    dogrudan:
-      tur === null
-        ? undefined
-        : { ad: tur.ad, alt: nModel(metin, tur.modelSayisi), ...(tur.adres === null ? {} : { href: tur.adres }) },
+  if (tur !== null) {
+    const seriler = yanit.urunler.slice(0, DOGRUDAN_SERI_AZAMI).map((u) => ({ ...urunSatiri(u), alt: `${tur.ad} · ${nModel(metin, u.modelSayisi)}` }))
+    return {
+      gruplar: [],
+      dogrudan: { ad: tur.ad, alt: nModel(metin, tur.modelSayisi), ...(tur.adres === null ? {} : { href: tur.adres }), ...(seriler.length > 0 ? { seriler } : {}) },
+    }
   }
+  const rakam = /\d/u.test(yanit.q ?? '')
+  const seriGrubu: SearchBoxGrup[] =
+    yanit.urunler.length === 0 ? [] : [{ seviye: 'seri', ad: metin['t.seriler'] ?? metin['tx.e_urunler'] ?? '', sinir: SERI_AZAMI, sonuclar: yanit.urunler.map(urunSatiri) }]
+  const modelGrubu: SearchBoxGrup[] =
+    yanit.modeller.length === 0
+      ? []
+      : [
+          {
+            seviye: 'model',
+            ad: metin['t.modeller'] ?? '',
+            sinir: MODEL_AZAMI,
+            sonuclar: yanit.modeller.map((m, i) => ({
+              ad: m.ad,
+              alt: `${m.kod} · ${m.seriAd}`,
+              ...(rakam && i === 0 ? { vurgu: true } : {}),
+              ...(m.adres === null ? {} : { href: m.adres }),
+            })),
+          },
+        ]
+  const belgeler = rakam ? [] : (yanit.belgeler ?? [])
+  const belgeGrubu: SearchBoxGrup[] =
+    belgeler.length === 0
+      ? []
+      : [
+          // AR-39: "Belgeler" grubu (ürün satırıyla aynı kalıp; ad "<katalog adı> · katalog", alt satır marka, solda kapak); en çok 3 satır.
+          {
+            seviye: 'seri',
+            ad: metin['t.belgeler'] ?? '',
+            sinir: BELGE_AZAMI,
+            sonuclar: belgeler.map((b) => ({ ad: `${b.ad} · ${metin['ds.belge-katalog'] ?? ''}`.trimEnd(), alt: b.marka, foto: b.kapak, href: b.adres })),
+          },
+        ]
+  return { gruplar: [...(rakam ? [...modelGrubu, ...seriGrubu] : [...seriGrubu, ...modelGrubu]), ...belgeGrubu], dogrudan: undefined }
 }
 
 function yaniMi(veri: unknown): veri is OneriYaniti {
