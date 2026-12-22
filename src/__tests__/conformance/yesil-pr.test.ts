@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
@@ -37,6 +38,7 @@ interface Satir {
   oneri: string
 }
 
+const ritu = require_(path.join(KOK, 'scripts', 'hijyen', 'merge-ritueli.cjs')) as { EMEKLI_HARICI_KAPILAR: { ad: string }[] }
 const motor = require_(path.join(KOK, 'scripts', 'hijyen', 'yesil-pr.cjs')) as {
   siniflandir: (pr: Pr, cekirdek: string[], simdi?: number) => { kova: string; sebep: string }
   tara: (prler: Pr[], cekirdek: string[]) => { satirlar: Satir[]; sayim: Record<string, number> }
@@ -76,6 +78,25 @@ describe('INV-YESIL-PR-1 yeşil PR tarayıcı', () => {
     expect(motor.siniflandir(pr({ kapilar: k }), CEKIRDEK)).toEqual({ kova: 'kirmizi', sebep: 'lint' })
     const s = [...gecti(CEKIRDEK), { name: 'ajan', bucket: 'skipping' }]
     expect(motor.siniflandir(pr({ kapilar: s }), CEKIRDEK).kova).toBe('hazir')
+  })
+
+  it('ARC-434: iptal (cancel) ve bilinmeyen kova kırmızıdır, hazıra sızamaz; emekli kapının cancel kovası sayılmaz', () => {
+    const c = [...gecti(CEKIRDEK), { name: 'ci', bucket: 'cancel' }]
+    expect(motor.siniflandir(pr({ kapilar: c }), CEKIRDEK)).toEqual({ kova: 'kirmizi', sebep: 'ci(cancel)' })
+    const bilinmeyen = [...gecti(CEKIRDEK), { name: 'x', bucket: 'neutral' }]
+    expect(motor.siniflandir(pr({ kapilar: bilinmeyen }), CEKIRDEK).kova).toBe('kirmizi')
+    const bos = [...gecti(CEKIRDEK), { name: 'y', bucket: '' }]
+    expect(motor.siniflandir(pr({ kapilar: bos }), CEKIRDEK).kova).toBe('kirmizi')
+    const emekli = [...gecti(CEKIRDEK), { name: ritu.EMEKLI_HARICI_KAPILAR[0].ad, bucket: 'cancel', workflow: '' }]
+    expect(motor.siniflandir(pr({ kapilar: emekli }), CEKIRDEK).kova).toBe('hazir')
+    // ad sahteciliği: workflow dolu (Actions job'ı "Vercel" adını taşısa da) muaf değil
+    const sahte = [...gecti(CEKIRDEK), { name: ritu.EMEKLI_HARICI_KAPILAR[0].ad, bucket: 'cancel', workflow: 'CI' }]
+    expect(motor.siniflandir(pr({ kapilar: sahte }), CEKIRDEK).kova).toBe('kirmizi')
+  })
+
+  it('ARC-434: gh kapı sorgusu workflow alanını da ister (emekli kapı ayrımı bu alana bağlı; yoksa Vercel cancel kırmızı sayılır)', () => {
+    const kaynak = fs.readFileSync(path.join(KOK, 'scripts', 'hijyen', 'yesil-pr.cjs'), 'utf8')
+    expect(kaynak).toContain("'name,bucket,workflow'")
   })
 
   it('çekirdek kapı doğmamışsa ya da bekliyorsa yeşil sayılmaz (sabotaj: boş kapı listesi hazır olamaz)', () => {

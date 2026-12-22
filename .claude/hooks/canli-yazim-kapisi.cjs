@@ -45,13 +45,15 @@
 const fs = require('fs')
 const path = require('path')
 
-const BAYRAK = /(^|\s|["'=,(])--(apply|rollback)(\s|=|$|["'),])/
+// ARC-433: scripts/icerik-hatti betikleri canlıya `--yaz` / `--geri-al` / `--uygula` ile yazar (product-data: `--apply` / `--rollback`).
+// Bayrak kümesi birleşiktir: ikisinde de herhangi biri, korunan klasöre işaret eden çalıştırıcı parçasında geçerse OPS dışı DENY.
+const BAYRAK = /(^|\s|["'=,(])--(apply|rollback|yaz|geri-al|uygula)(\s|=|$|["'),<>&;|])/
 // PowerShell kurucuları: dize birleştirme, iex, [char], -join, -f: bayrak düz görünmez, product-data işareti varsa DENY.
 const PSKUR = /\biex\b|Invoke-Expression|Invoke-Command|\bicm\b|\[char\]|-join\b|\[string\]::|\+\s*["']|["']\s*\+|-f\s+["']/i
 // OPS kimliği taklidi: başka pencere `claude --agent ops-pencere` ile kendini OPS yapıp komut koşturamaz.
 const OPS_TAKLIT = /\bclaude(\.exe|\.cmd)?\b[\s\S]*--agent[\s=]+["']?ops-pencere/i
 // Söküm sonrası gevşek başlangıç: `${A}ly` gibi parçalanmış bayrağın A=--app kısmı.
-const GEVSEK = /--(ap|ro)/
+const GEVSEK = /--(ap|ro|ya|ge|uy)/
 // Gizleme belirtisi: değişken/komut ikamesi, $'..', \x kaçışı, eval, base64, satır sonu kaçışı.
 const OBFUSK = /\$\{?[A-Za-z_@*#?0-9]|\$'|\$\(|`|\\x[0-9a-fA-F]{2}|\beval\b|base64|\\\r?\n/
 
@@ -63,11 +65,53 @@ function sokum(m) {
 function bayrakVar(m) {
   if (BAYRAK.test(m)) return true
   const s = sokum(m)
-  return s !== m && (BAYRAK.test(s) || GEVSEK.test(s))
+  if (s !== m && (BAYRAK.test(s) || GEVSEK.test(s))) return true
+  // argparse kisaltmasi: python betigi '--ya' ile '--yaz'i calistirir (allow_abbrev); icerik-hatti .py komutunda onek de bayrak sayilir
+  // python yorumlayici kelimesi de yeter: betik adi glob (.p?) ya da -m modulu ile gizlenebilir
+  const python = /\.py\b/i.test(m) || /(^|[\s/\\&;|(){}`"'=])(pythonw?[0-9.]*|pyw?[0-9.]*|pypy[0-9.]*)(\.exe)?(?=[\s<>"'&;|)]|$)/i.test(m)
+  return python && GEVSEK.test(m)
 }
-const CALISTIRICI = /^(node|nodejs|pnpm|npx|npm|yarn|tsx|ts-node|bun|deno|bash|sh|zsh|env|xargs|eval|exec|time|nohup|start|cmd|powershell|pwsh)(\.exe|\.cmd)?$/i
-const BETIK_UZANTI = /\.(mjs|cjs|js|ts|mts|cts)$/i
-const KLASOR = /scripts[\\/]+db[\\/]+product-data([\\/]|$)/i
+const CALISTIRICI = /^(node|nodejs|pnpm|npx|npm|yarn|tsx|ts-node|bun|deno|bash|sh|zsh|env|xargs|eval|exec|time|nohup|start|cmd|powershell|pwsh|pythonw?[0-9.]*|pyw?[0-9.]*|pypy[0-9.]*)(\.exe|\.cmd)?$/i
+const BETIK_UZANTI = /\.(mjs|cjs|js|ts|mts|cts|py)$/i
+const KLASOR = /scripts[\\/]+(db[\\/]+product-data|icerik-hatti)([\\/]|$)/i
+const ICERIK_KLASOR = /scripts[\\/]+icerik-hatti([\\/]|$)/i
+
+/**
+ * ARC-433: `--yaz` bayrağının YEREL dosya yazdığı (canlıya yazmayan) icerik-hatti betikleri. Bu betikler OPS dışında da koşar.
+ * Liste bir ratchet'tir: kanca testi her ad için dosyada canlı yazım göstergesi (POST/PATCH/PUT/DELETE, .update/.upsert/.insert/
+ * .delete, rpc, PutObject) OLMADIĞINI ölçer; betiğe canlı yazım eklenirse test kırmızı olur ve ad buradan çıkarılır.
+ *  - kaynak-eslemesi.mjs, toplu-sunum.py, paket-sozlesme.mjs: paket CSV'sine/raporuna yerel yazar.
+ *  - katalog-disa-aktar.mjs: canlıyı yalnız OKUR (GET), yerel dosyaya dışa aktarır.
+ */
+const YEREL_YAZIM = new Set(['kaynak-eslemesi.mjs', 'toplu-sunum.py', 'paket-sozlesme.mjs', 'katalog-disa-aktar.mjs'])
+
+/** Betik argümanı, çözülünce icerik-hatti klasöründe ve adı YEREL_YAZIM'da mı (canlıya yazmayan, bayrağı yerel yazım olan betik). */
+function yerelBetikMi(k, mevcut) {
+  const tam = path.resolve(mevcut, gitBashYolu(k))
+  // Yalnız DEPO KÖKÜNÜN scripts/icerik-hatti klasörü: başka bir yerde aynı adlı betik (C:/tmp/x/scripts/icerik-hatti/kaynak-eslemesi.mjs) muaf DEĞİL
+  const icerik = gercekYol(path.join(kokDizin(), 'scripts', 'icerik-hatti')).replace(/\\/g, '/').toLowerCase()
+  const gercek = gercekYol(tam).replace(/\\/g, '/').toLowerCase() // adi ve dizini AYNI cozulmus yoldan (symlink adi hedefi gizleyemez)
+  // dizin TAM esit: alt klasordeki ayni adli dosya muaf degil
+  return path.posix.dirname(gercek) === icerik && YEREL_YAZIM.has(path.posix.basename(gercek))
+}
+
+/**
+ * Siki biçim (ARC-433, güvenlik taraması): muafiyet yalnız `<node|python> <yerel betik> [argümanlar]` biçimine verilir. Yorumlayıcı
+ * seçeneği, ortam atamasi, sarmal, satır ici kod ve baska bir betik adı (yem) bu biçimi bozar. Başka her şey muaf DEĞİL (kapalı yön).
+ */
+function sikiYerelBicim(parca, mevcut) {
+  if (OBFUSK.test(parca) || /["'\\*?[\]]/.test(parca)) return false
+  const kel = kelimele(parca)
+  if (kel.length < 2 || !/^(node|nodejs|python[0-9.]*|py[0-9.]*)(\.exe)?$/i.test(path.basename(String(kel[0]).replace(/\\/g, '/')))) return false
+  if (!yerelBetikMi(kel[1], mevcut)) return false
+  // başka betik adı (ham metinde, tırnak içi dahil) yalnız bu betik olabilir
+  return (parca.match(HAM_BETIK) || []).every((k) => yerelBetikMi(k, mevcut)) && !SATIR_ICI.test(parca)
+}
+
+/** Satır içi kod çalıştırma ya da modül yükleme (`-e`, `-c`, `import(`, `require(`, `exec(`): betik argümanı tek başına güvenilir değil. */
+const SATIR_ICI = /(^|\s)(-e|-c|-p|-r|--eval|--print|--import|--require|--loader)(\s|=|$)|\bimport\s*\(|\brequire\s*\(|\bexec\s*\(|\bexecfile\s*\(|\bruntpy\b|\brunpy\b/i
+/** Komutun HAM metnindeki bütün betik adları (tırnak/parantez içindekiler dahil). */
+const HAM_BETIK = /[\w.\-/\\:]+\.(?:mjs|cjs|js|mts|cts|ts|py)\b/gi
 
 function kokDizin() {
   return path.resolve(__dirname, '..', '..')
@@ -89,6 +133,25 @@ function yazanBetikAdlari(kok = kokDizin()) {
   } catch {
     /* klasör yok: yalnız yol/ad kuralları çalışır */
   }
+  // ARC-433: icerik-hatti (alt klasörler dahil): canlıya yazma bayrağını anan betikler; yerel yazanlar (YEREL_YAZIM) listeye girmez.
+  const icerik = (d, derinlik) => {
+    let girdiler = []
+    try { girdiler = fs.readdirSync(d, { withFileTypes: true }) } catch { return }
+    for (const e of girdiler) {
+      const yol = path.join(d, e.name)
+      if (e.isDirectory()) {
+        if (derinlik < 2 && e.name !== '__tests__' && e.name !== 'node_modules') icerik(yol, derinlik + 1)
+        continue
+      }
+      if (!BETIK_UZANTI.test(e.name) || YEREL_YAZIM.has(e.name.toLowerCase())) continue
+      try {
+        if (/--(apply|rollback|yaz|geri-al|uygula)/.test(fs.readFileSync(yol, 'utf8'))) adlar.add(e.name.toLowerCase())
+      } catch {
+        adlar.add(e.name.toLowerCase()) // okunamayan betik: yazıyor say (kapalı düş)
+      }
+    }
+  }
+  icerik(path.join(kok, 'scripts', 'icerik-hatti'), 0)
   return adlar
 }
 
@@ -140,30 +203,38 @@ function incele(komut, cwd, betikler = yazanBetikAdlari(), ps = false) {
   // Dosya adı BÜTÜN bir kelime olarak geçmeli ("baska.mjs" içinde "a.mjs" eşleşmesin).
   const kacis = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const dosyaAdiGecer = [...betikler].some((ad) => new RegExp('(^|[\\s/\\\\"\'=$])' + kacis(ad) + '($|[\\s"\';&|)`}])').test(kucuk))
-  const klasorAdiGecer = /product-data/i.test(metin)
+  const productAdiGecer = /product-data/i.test(metin)
+  // ARC-433: icerik-hatti klasör adı YALNIZ bayrakla birlikte işaret sayılır; bayraksız kuru koşum ve okuma/dışa aktarma serbest
+  // kalır (aşağıda gizleme kuralı da klasör adına değil, yazan betiğin ADINA bağlanır).
+  const icerikAdiGecer = /icerik-hatti/i.test(metin)
+  const klasorAdiGecer = productAdiGecer || icerikAdiGecer
   let mevcut = path.resolve(gitBashYolu(cwd || process.cwd()))
+  let korunanCwd = klasordeMi(mevcut) // baslangic cwd ve gordugumuz HER cd hedefi (gercek kabuk dizini simulasyondan farkli olabilir: kapali yon)
   // Ayırıcılar geniş: & ; | satır sonu, ( ) { } ters tırnak ve $( — ayrıştırıcı farkıyla parça gizlenemesin.
-  for (const parca of metin.split(/&|;|\||\r?\n|\(|\)|\{|\}|`|\$\(/)) {
+  for (const parca of metin.split(/(?<![<>])&(?!>)|;|\||\r?\n|\(|\)|\{|\}|`|\$\(/)) {
     const kelimeler = kelimele(parca)
     if (!kelimeler.length) continue
     const ilk = komutKelimesi(kelimeler)
     if (/^(cd|pushd)$/i.test(ilk)) {
       const hedef = kelimeler.filter((k) => !/^(cd|pushd|\/d|-[a-zA-Z]+)$/i.test(k))[0]
-      if (hedef) mevcut = path.resolve(mevcut, gitBashYolu(hedef))
+      if (hedef) { mevcut = path.resolve(mevcut, gitBashYolu(hedef)); if (klasordeMi(mevcut)) korunanCwd = true }
       continue
     }
     // Çalıştırıcı YALNIZ ilk kelime olmak zorunda değil (sudo/time/env sarmalları): parçadaki herhangi bir kelime.
     const calistiriciVar = ps || kelimeler.some((w) => CALISTIRICI.test(path.basename(String(w).replace(/\\/g, '/'))))
     if (!calistiriciVar || !bayrakVar(parca)) continue
+    // ARC-433: parçadaki TÜM betik argümanları yerel yazan icerik-hatti betikleriyse (`--yaz` paket CSV'sine yazar) ve gizleme yoksa karışma
+    if (sikiYerelBicim(parca, mevcut)) continue
     // (1) betik argümanı çözülünce klasöre düşüyor mu
     for (const k of kelimeler) {
       if (!BETIK_UZANTI.test(k)) continue
       const tam = path.resolve(mevcut, gitBashYolu(k))
-      if (klasordeMi(tam)) return 'betik product-data klasorunde: ' + path.basename(tam)
+      if (klasordeMi(tam)) return 'betik canli yazim klasorunde (product-data/icerik-hatti): ' + path.basename(tam)
     }
     // (2) cwd ya da cd hedefi klasörün içinde ve parçada betik adı var
-    if (klasordeMi(mevcut) && kelimeler.some((k) => BETIK_UZANTI.test(k))) {
-      return 'calisma dizini product-data klasorunde'
+    // betik uzantili kelime ARANMAZ: cwd korunan klasordeyken calistirici + yazim bayragi yeter (python -m modul, glob .p? gizlenebilir)
+    if (korunanCwd || klasordeMi(mevcut)) {
+      return 'calisma dizini canli yazim klasorunde (product-data/icerik-hatti)'
     }
     // (3) klasör adı ya da apply'li bir betiğin adı komutta geçiyor (dolaylı çağrı)
     if (klasorAdiGecer || dosyaAdiGecer) return 'komutta product-data betigine dolayli isaret'
@@ -172,15 +243,21 @@ function incele(komut, cwd, betikler = yazanBetikAdlari(), ps = false) {
   // (`node $(echo …/product-data/a.mjs) --apply`). Bütün komutta üçü birden varsa parçalamaya bakmadan reddet.
   const tumKelimeler = kelimele(metin)
   const tumCalistirici = ps || tumKelimeler.some((w) => CALISTIRICI.test(path.basename(String(w).replace(/\\/g, '/'))))
-  const productVar = klasorAdiGecer || dosyaAdiGecer
-  if (tumCalistirici && productVar && bayrakVar(metin)) {
-    return 'komutta calistirici, --apply/--rollback ve product-data birlikte (parcalanmis ya da gizlenmis cagri)'
+  const productVar = klasorAdiGecer || dosyaAdiGecer || korunanCwd
+  // Gizleme kuralının kapsamı: product-data klasör adı ya da yazan betiğin ADI (icerik-hatti klasör adı tek başına yetmez: bayraksız
+  // kuru koşum ve okuma betikleri değişkenle çağrılabilir).
+  const obfuskKapsami = productAdiGecer || icerikAdiGecer || dosyaAdiGecer || korunanCwd
+  // ARC-433: komuttaki TÜM betik argümanları yerel yazan icerik-hatti betikleriyse ve gizleme yoksa yedek kurallar karışmaz.
+  const yerelKomut = !productAdiGecer && !/&|;|\||\r?\n|\(|\)|\{|\}|`|\$\(/.test(metin) &&
+    sikiYerelBicim(metin, path.resolve(gitBashYolu(cwd || process.cwd())))
+  if (!yerelKomut && tumCalistirici && productVar && bayrakVar(metin)) {
+    return 'komutta calistirici, yazim bayragi (--apply/--rollback/--yaz/--geri-al/--uygula) ve product-data/icerik-hatti birlikte (parcalanmis ya da gizlenmis cagri)'
   }
-  if (tumCalistirici && productVar && OBFUSK.test(metin)) {
-    return 'product-data betigi degisken/komut ikamesi/kacis ile cagriliyor (bayrak gorunmeyebilir)'
+  if (tumCalistirici && obfuskKapsami && OBFUSK.test(metin)) {
+    return 'product-data/icerik-hatti yazan betigi degisken/komut ikamesi/kacis ile cagriliyor (bayrak gorunmeyebilir)'
   }
   // PowerShell: bayrak sayısız yolla kurulabilir; product-data işareti + kurucu yapı varsa çalıştırıcı/bayrak aranmadan DENY
-  if (ps && productVar && PSKUR.test(metin)) {
+  if (ps && obfuskKapsami && PSKUR.test(metin)) {
     return 'PowerShell: product-data betigi dize birlestirme/iex/[char]/-join ile cagriliyor (bayrak gorunmeyebilir)'
   }
   return null
