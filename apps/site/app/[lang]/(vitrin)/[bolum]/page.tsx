@@ -8,6 +8,7 @@ import { markalarKokuMu } from '@/lib/katalog/sayfa/marka'
 import { BASLIK_ANAHTARLARI } from '@/lib/katalog/sayfa/metin'
 import { UYGULAMA_ALANLARI_BOLUMU } from '@/lib/katalog/sayfa/anasayfa-adres'
 import { uygulamaAlanlariKokuMu } from '@/lib/katalog/sayfa/uygulama-alanlari'
+import { belgeMarkaLogolari } from '@/lib/katalog/sayfa/belgeler-logo'
 import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import { sayfasizBolumler } from '@/lib/rota/sayfasiz'
@@ -143,7 +144,8 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && bolum === HAK_BOLUMU) return hakkimizdaGovdesi(lang)
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarGovdesi(lang)
   if (dilMi(lang) && uygulamaAlanlariKokuMu(lang, bolum)) return uygulamaAlanlariGovdesi(lang)
-  if (dilMi(lang) && bolum === BELGE_BOLUMU) return belgelerGovdesi(lang)
+  // Katalog hazır değilse (ortam yok, derleme önizlemesi) Belgeler logosuz çizilir; hazırken okuma hatası yükselir (logosuz sayfa önbelleğe girmesin).
+  if (dilMi(lang) && bolum === BELGE_BOLUMU) return belgelerGovdesi(lang, (await katalogHazirMi(KATALOG_HAZIRLIGI)) ? { markaLogolari: await belgeMarkaLogolari(() => MARKA_YUKLEYICILERI.markalar()) } : {})
   if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return hesaplaGovdesi(lang)
   if (SAYFASIZ_BOLUMLER.includes(bolum)) notFound()
   if (dilMi(lang) && bolum === ILET_BOLUMU) return iletisimGovdesi(lang)
