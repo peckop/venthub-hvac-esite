@@ -315,6 +315,41 @@ describe('ModelGovdesi', () => {
     expect(secenekler.some((t) => /VRT-\d+ mm/.test(t))).toBe(false)
   })
 
+  it('MD-4: ana sayfadan mekân seçilerek gelindiyse konumda "‹ mekân" (ana sayfaya, o mekân seçili); iz başka dildeyse ya da yoksa yok', () => {
+    window.sessionStorage.setItem('vh-mekan', JSON.stringify({ id: 'konut', ad: 'Konut', dil: 'tr' }))
+    try {
+      // Kısa konum (DS uzun zinciri "…"ya katlar): Anasayfa › ‹ Konut › Ürünler › model.
+      const kisa = { ...VERI, konum: [{ ad: 'Lineo 100 Quiet' }] }
+      ciz(kisa)
+      // jsdom'da genişlik ölçülemez: DS konumu katlar; gizli seviyeler menüsü açılır.
+      fireEvent.click(screen.getByRole('button', { name: sozluk('tr')['ds.konum-gizli-seviyeler'] ?? '' }))
+      const bag = screen.getAllByRole('link', { name: '\u2039 Konut' })[0]
+      expect(bag?.getAttribute('href')).toBe('/tr?mekan=konut')
+      cleanup()
+      ciz({ ...VERI, konum: [{ ad: 'Lineo 100 Quiet' }] }, 'en')
+      expect(screen.queryAllByRole('link', { name: '\u2039 Konut' })).toHaveLength(0)
+    } finally {
+      window.sessionStorage.removeItem('vh-mekan')
+    }
+  })
+
+  it('MD-16/25: seri çap × motor ise seçici iki eksendir (çap listesi + Motor AC/EC); motor değişince aynı çaplı modelin adresine gider; telefon çipi "Ø100 · AC"', () => {
+    const komsular = [
+      { ...KOMSU('VRT-1', 'Lineo 100 AC', 100, '260'), motor: 'AC' },
+      { ...KOMSU('VRT-2', 'Lineo 100 EC', 100, '270'), motor: 'EC' },
+      { ...KOMSU('VRT-3', 'Lineo 125 AC', 125, '320'), motor: 'AC' },
+      { ...KOMSU('VRT-4', 'Lineo 125 EC', 125, '330'), motor: 'EC' },
+    ]
+    ciz({ ...VERI, sku: 'VRT-1', komsular })
+    const motorlar = screen.getByRole('radiogroup', { name: 'Motor' })
+    expect(within(motorlar).getAllByRole('radio').map((r) => r.textContent)).toEqual(['AC', 'EC'])
+    fireEvent.click(within(motorlar).getByRole('radio', { name: 'EC' }))
+    expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-2')
+    cleanup()
+    ciz({ ...VERI, sku: 'VRT-1', komsular }, 'tr', true)
+    expect(screen.getAllByRole('button', { name: /Ø100 · AC/ }).length).toBeGreaterThan(0)
+  })
+
   it('telefon (MD-16): çap çipi alttan paneli açar; seçim o modelin adresine gider', () => {
     ciz(VERI, 'tr', true)
     const capCipi = screen.getAllByRole('button', { name: /Ø100/ }).find((b) => b.closest('table') === null)
@@ -328,13 +363,15 @@ describe('ModelGovdesi', () => {
     expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-17161')
   })
 
-  it('telefon (MD-20): Karşılaştır kabuk kıyas bağlamını çağırır', () => {
+  it('telefon (MD-20): kapakta Karşılaştır düğmesi yok (prototip ProductCover telefonda çizmez); kıyas model listesi satırından kabuk bağlamını çağırır', () => {
     ciz(VERI, 'tr', true)
-    // Telefonda kapak düğmesinin adı ürün adıyla başlar; kapak DOM'da ilktir (satır düğmeleri sonra gelir).
-    const kapakKiyas = screen.getAllByRole('checkbox', { name: /Karşılaştır/ })[0]
-    if (kapakKiyas === undefined) throw new Error('kapak Karşılaştır düğmesi yok')
-    fireEvent.click(kapakKiyas)
-    expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adresler: VERI.adresler }))
+    const kiyaslar = screen.getAllByRole('checkbox', { name: /Karşılaştır/ })
+    // Telefonda kapak düğmesi çizilmez (TSR-190): bütün Karşılaştır düğmeleri model listesi bölümündedir.
+    expect(kiyaslar.every((k) => k.closest('#k-modeller') !== null)).toBe(true)
+    const satir = kiyaslar[0]
+    if (satir === undefined) throw new Error('model satırında Karşılaştır düğmesi yok')
+    fireEvent.click(satir)
+    expect(cevir).toHaveBeenCalled()
   })
 
   it('telefon: tek modelli seride çap çipi yok, ekle ve adet var', () => {
@@ -559,12 +596,16 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
   })
 
   it('MD-21: "Seçiminiz karşılıyor mu? ↓" fan eğrisi bölümüne kaydırır; eğri yoksa düğme yok', () => {
-    const kaydir = vi.fn()
-    window.HTMLElement.prototype.scrollIntoView = kaydir
+    // Kaydırma ortak `bolumeKaydir` yardımcısıyla (MD-21: başlık dönerken örtülme düzeltmesi); hedef bölüm olay olarak duyurulur (ham scrollIntoView değil).
+    const gidilen: string[] = []
+    const dinle = (e: Event) => {
+      gidilen[gidilen.length] = (e as CustomEvent<{ id: string }>).detail.id
+    }
+    window.addEventListener('vh-bolum-git', dinle)
     ciz()
     fireEvent.click(screen.getByRole('button', { name: 'Seçiminiz karşılıyor mu? ↓' }))
-    expect(kaydir).toHaveBeenCalledTimes(1)
-    expect(kaydir.mock.contexts[0]).toBe(document.getElementById('k-egri'))
+    window.removeEventListener('vh-bolum-git', dinle)
+    expect(gidilen).toEqual(['k-egri'])
     cleanup()
     ciz({ ...VERI, egri: [] })
     expect(screen.queryByRole('button', { name: 'Seçiminiz karşılıyor mu? ↓' })).toBeNull()

@@ -20,20 +20,31 @@ function oturumDeposu(): Storage | null {
   }
 }
 
-/** Mekân (ya da bina) seçildi: izi yazar. `ad` seçilen kaydın o dildeki adıdır. Kod boşsa (Genel) izi siler. */
-export function mekanIziYaz(id: string, ad: string): void {
+/** Mekân (ya da bina) seçildi: izi yazar. `ad` seçilen kaydın `dil` dilindeki adıdır (okuyan başka dilde sayfada yanlış dilde ad göstermesin diye yazılır). Kod boşsa (Genel) izi siler. */
+export function mekanIziYaz(id: string, ad: string, dil?: string): void {
   const depo = oturumDeposu()
   if (depo === null) return
   try {
     if (id === '') depo.removeItem(MEKAN_IZI_ANAHTARI)
-    else depo.setItem(MEKAN_IZI_ANAHTARI, JSON.stringify({ id, ad }))
+    else depo.setItem(MEKAN_IZI_ANAHTARI, JSON.stringify(dil === undefined ? { id, ad } : { id, ad, dil }))
   } catch {
     // Depo dolu ya da yazma yasak: iz yok, seçim yine çalışır.
   }
 }
 
-/** Okuyan sayfalar için: iz yoksa, bozuksa ya da depo kapalıysa `null` (depodaki metin güvenilmez girdidir). */
-export function mekanIziOku(): MekanIzi | null {
+/** `useSyncExternalStore` anlık görüntüsü: iz metni olduğu gibi (değişmedikçe aynı dizgi); yoksa ya da depo kapalıysa `null`. */
+export function mekanIziHam(): string | null {
+  const depo = oturumDeposu()
+  if (depo === null) return null
+  try {
+    return depo.getItem(MEKAN_IZI_ANAHTARI)
+  } catch {
+    return null
+  }
+}
+
+/** Okuyan sayfalar için: iz yoksa, bozuksa ya da depo kapalıysa `null` (depodaki metin güvenilmez girdidir). `dil` verilirse ve iz başka dilde yazılmışsa `null` (ad sayfanın dilinde yazılır). */
+export function mekanIziOku(dil?: string): MekanIzi | null {
   const depo = oturumDeposu()
   if (depo === null) return null
   try {
@@ -41,7 +52,8 @@ export function mekanIziOku(): MekanIzi | null {
     if (ham === null) return null
     const veri: unknown = JSON.parse(ham)
     if (typeof veri !== 'object' || veri === null) return null
-    const { id, ad } = veri as Record<string, unknown>
+    const { id, ad, dil: yazilanDil } = veri as Record<string, unknown>
+    if (dil !== undefined && typeof yazilanDil === 'string' && yazilanDil !== dil) return null
     return typeof id === 'string' && id !== '' && typeof ad === 'string' ? { id, ad } : null
   } catch {
     return null
