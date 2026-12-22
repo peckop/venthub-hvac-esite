@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bantAyariDilden } from './dilden-metin'
+import { ustSayfayiYaz } from './geri-kaydi'
 import { SiteShell } from './site-shell'
 
 /**
@@ -82,6 +83,23 @@ describe('telefon geri oku', () => {
     expect(assign).toHaveBeenCalledWith('/tr')
     expect(geriDon).not.toHaveBeenCalled()
   })
+
+  it('sayfa üst sayfasını bildirdiyse ‹ onun adını taşır ve geçmişe değil oraya gider (SR-12, prototip serit.geri)', () => {
+    yol.deger = '/tr/urunler/vortice-lineo-serisi'
+    vi.spyOn(document, 'referrer', 'get').mockReturnValue(`${window.location.origin}/tr`)
+    vi.spyOn(window.history, 'length', 'get').mockReturnValue(2)
+    const geriDon = vi.spyOn(window.history, 'back').mockImplementation(() => {})
+    const assign = vi.fn()
+    vi.stubGlobal('location', { origin: window.location.origin, assign })
+    ciz()
+    act(() => ustSayfayiYaz({ ad: 'Ürünler', href: '/tr/urunler' }))
+    const geri = screen.getByRole('link', { name: 'Geri · Ürünler' })
+    fireEvent.click(geri)
+    expect(assign).toHaveBeenCalledWith('/tr/urunler')
+    expect(geriDon).not.toHaveBeenCalled()
+    act(() => ustSayfayiYaz(null))
+    expect(screen.queryByRole('link', { name: 'Geri · Ürünler' })).toBeNull()
+  })
 })
 
 /** jsdom yerleşim hesaplamaz: kaydırma konumu ve sayfa boyu elle verilir. */
@@ -129,6 +147,31 @@ describe('kaydırınca başlık', () => {
     kaydir(400)
     expect(kokDeger('--kabuk-ust')).toBe('0px')
     expect(kokDeger('--kabuk-tam')).toBe('121px')
+  })
+
+  it('başlık boyu ölçülemeden (0) değişkenler 0 değil CSS başlangıç değerine bağlanır; --capa-pay başlığı saymayı bırakmaz (TSR-181)', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(0)
+    ciz()
+    expect(kokDeger('--kabuk-tam')).toBe('var(--kabuk-tam-ilk, 0px)')
+    expect(kokDeger('--kabuk-ust')).toBe('var(--kabuk-tam-ilk, 0px)')
+  })
+
+  it('--capa-pay kabuk kökünde yeniden tanımlıdır ve --kabuk-tam ile --rail-boy\'u orada çözer: kökteki tanım başlığı görmez (TSR-184)', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(156)
+    ciz()
+    const pay = kokDeger('--capa-pay')
+    expect(pay).toContain('var(--kabuk-tam')
+    expect(pay).toContain('var(--rail-boy)')
+    expect(pay).not.toContain('NaN')
+    expect(kokDeger('--kabuk-tam')).toBe('156px')
+  })
+
+  it('başlangıç değeri kökte masaüstü ve telefon için tanımlı ve gerçek başlıktan küçük kalmaz', () => {
+    ciz()
+    const css = document.querySelector('[data-kabuk="vitrin"] > style')?.textContent ?? ''
+    expect(css).toMatch(/\[data-kabuk="vitrin"\]\{--kabuk-tam-ilk:(\d+)px\}/)
+    expect(css).toMatch(/@media \(max-width:767\.98px\)\{\[data-kabuk="vitrin"\]\{--kabuk-tam-ilk:(\d+)px\}\}/)
+    expect(Number(/--kabuk-tam-ilk:(\d+)px/.exec(css)?.[1])).toBeGreaterThanOrEqual(121)
   })
 
   it('gizli başlığa odak gelince başlık döner; sonraki aşağı kaydırma yine gizler (odak başlıkta kalsa da)', () => {

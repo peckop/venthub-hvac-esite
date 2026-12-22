@@ -366,13 +366,13 @@ describe('ana sayfa: hiza ve prototip ölçüleri', () => {
 describe('ana sayfa: açılış ekranı (prototip AnaSayfa.dc.html 58-96)', () => {
   const grup = (anahtar: string) => document.querySelector(`[data-anahtar="${anahtar}"]`)?.textContent
 
-  it('tam bir kez çizilir; ürün grubu adları ve "Geç" sözlükten (Türkçe)', async () => {
+  it('tam bir kez çizilir; ürün grubu adları prototipteki gibi SVG yazısı (AN-17) ve "Geç" sözlükten (Türkçe)', async () => {
     vi.useFakeTimers()
     render(await AnaSayfa(ozellik('tr')))
     expect(document.querySelectorAll('[data-vh-acilis]')).toHaveLength(1)
     expect(document.querySelectorAll('.vh-acilis-kutu')).toHaveLength(1)
-    expect(grup('grup.fan')).toBe('Fanlar')
-    expect(grup('grup.perde')).toBe('Hava Perdeleri')
+    expect(grup('grup.fan')).toBe('Fan')
+    expect(grup('grup.perde')).toBe('Hava Perdesi')
     expect(grup('grup.kontrol')).toBe('Kontrol Cihazları ve Sürücüler')
     expect(screen.queryByRole('button', { name: 'Geç' })).toBeNull()
     await act(async () => { vi.advanceTimersByTime(500) })
@@ -557,6 +557,20 @@ describe('ana sayfa: telefonda kapak karoları ve marka karosu', () => {
     await kabukta('tr', false)
     expect(karolar()).toHaveLength(0)
     expect(baglanti('Model koduyla ara')).toHaveLength(0)
+  })
+
+  // AN-36/77: prototipte "Teklif listem" teklif panelini açar, "Model koduyla ara" üst arama kutusuna odaklanır (sayfa açmaz); Belgeler ve Hesapla sayfa bağlantısıdır.
+  it('Model ara karosu sayfa açmadan üst arama kutusuna odaklanır; Teklif karosu teklif panelini açar; Belgeler tıklaması karoya dokunmaz', async () => {
+    await kabukta('tr', true)
+    const [teklif, ara, belgeler] = karolar() as HTMLAnchorElement[]
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    const aramaTik = fireEvent.click(ara as HTMLAnchorElement)
+    expect(aramaTik).toBe(false) // preventDefault: tarayıcı sayfaya gitmez
+    expect(document.activeElement?.closest('[data-kabuk-arama]')).not.toBeNull()
+    expect(document.activeElement?.tagName).toBe('INPUT')
+    expect(fireEvent.click(teklif as HTMLAnchorElement)).toBe(false)
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(fireEvent.click(belgeler as HTMLAnchorElement)).toBe(true) // sayfa bağlantısı kalır
   })
 
   it('marka karosu prototip boyundadır: masaüstünde 96 px, telefonda 72 px (sayfa boyu DS karosunun boyunu ezmez)', async () => {

@@ -5,8 +5,10 @@ import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, Katalo
 import type { Json } from '@db/database.types'
 import type { GrupBulucuVerisi } from './grup-bulucu-veri'
 import { markasizAd } from './grup-istemci'
+import { ilgiliTurler, type GrupIlgiliTur } from './grup-ilgili'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
 import { kartDegerleri, sutunSec, type SutunKodu } from './kart-ozellikleri'
+import { egriNoktalari } from './model-sayfasi'
 import { teknikSayi } from './tur-sayfasi'
 
 /**
@@ -31,6 +33,8 @@ export interface GrupYukleyicileri {
   sss(kategoriId: string): Promise<readonly KatalogKategoriSss[]>
   /** Ürün bulucu ve "Hangi tür nerede" düzenleme verisi (URN-258); veri yoksa `null` (bölümler çizilmez). Bugün taslak sabitleri. */
   bulucuVerisi(): Promise<GrupBulucuVerisi | null>
+  /** Grup kodunun "ilgili ürün türleri" bağlantıları (başka grubun altındaki tür kodları, GR-52/53); bağlantısı yoksa boş. */
+  baglantilar(grupKodu: string): Promise<readonly string[]>
 }
 
 export interface GrupSerisi {
@@ -79,6 +83,8 @@ export interface GrupModeli {
   ses?: number
   sicak?: number
   kontrol?: 'nem' | 'zaman' | 'sade'
+  /** En yüksek hız fan eğrisi (`teknik.pq_curve`, [debi m³/h, basınç Pa]); `?ihtD&ihtP` ihtiyaç süzmesi bununla çalışır (HS-143). Geçerli eğrisi (≥2 nokta) olmayan modelde yoktur. */
+  egri?: Array<[number, number]>
   /** Süzgeç değerleri: tür kimliği ve marka adı. */
   tur: string
   marka_suz: string
@@ -106,6 +112,8 @@ export interface GrupIcerigi {
   turSayisi: number
   modelSayisi: number
   turler: GrupTuru[]
+  /** "İlgili ürün türleri" (GR-52/53): başka grupların altında duran bağlantılı türler; bağlantı yoksa boş (bölüm çizilmez). */
+  ilgili: GrupIlgiliTur[]
   modeller: GrupModeli[]
   /** Liste sütunları (`kol.<kod>` sözlük anahtarı). */
   sutunlar: readonly SutunKodu[]
@@ -118,10 +126,16 @@ export interface GrupIcerigi {
  * Modelin `teknik` alanındaki dolu metin (kırpılmış); yoksa `null`. Anahtarlar ürün türü sayfasındakilerle aynıdır (`tur-sayfasi.ts`
  * `TEKNIK`: motor_type, ip_rating): iki sayfa aynı alanı aynı süzgeç değeri sayar.
  */
-function teknikMetni(teknik: Json, anahtar: string): string | null {
+export function teknikMetni(teknik: Json, anahtar: string): string | null {
   if (teknik === null || typeof teknik !== 'object' || Array.isArray(teknik)) return null
   const v = teknik[anahtar]
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : null
+}
+
+/** `teknik.pq_curve` geçerli bir eğriyse (≥2 sonlu nokta) noktaları; yoksa `null`. */
+function teknikEgrisi(teknik: Json): Array<[number, number]> | null {
+  if (teknik === null || typeof teknik !== 'object' || Array.isArray(teknik)) return null
+  return egriNoktalari(teknik['pq_curve'])
 }
 
 /** `teknik` alanındaki mantıksal değer; alan yoksa ya da mantıksal değilse `null`. */
@@ -187,11 +201,9 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
 
   const turler: GrupTuru[] = []
   const turAdlari: Record<string, string> = {}
-  adli.forEach((cocuk, i) => {
-    const t = kok.turler[i]
-    if (t === undefined || t.modelSayisi <= 0) return
-    const turSerileri: GrupSerisi[] = []
-    for (const aile of uyeler.filter((s) => seriTuru(s.kategori_id) === cocuk.id)) {
+  const turunSerileri = (turId: string): GrupSerisi[] => {
+    const liste: GrupSerisi[] = []
+    for (const aile of uyeler.filter((s) => seriTuru(s.kategori_id) === turId)) {
       const [kart] = seriKartlari([aile], dil, new Map([[aile.id, aile.model_sayisi]]))
       if (kart === undefined) continue
       const seri: GrupSerisi = { slug: kart.slug, ad: kart.ad, modelSayisi: aile.model_sayisi }
@@ -200,8 +212,14 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       if (kart.kisaAd !== undefined) seri.kisaAd = kart.kisaAd
       if (kart.href !== undefined) seri.href = kart.href
       if (kart.foto !== undefined) seri.foto = kart.foto
-      turSerileri.push(seri)
+      liste.push(seri)
     }
+    return liste
+  }
+  adli.forEach((cocuk, i) => {
+    const t = kok.turler[i]
+    if (t === undefined || t.modelSayisi <= 0) return
+    const turSerileri = turunSerileri(cocuk.id)
     const tur: GrupTuru = {
       id: cocuk.id,
       kod: cocuk.kod,
@@ -217,9 +235,28 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
     turAdlari[cocuk.id] = t.ad
   })
   turAdlari[dugum.id] = ad
+  // GR-67 (prototip ölçümü, UrunGrubu "Jet Fanlar"): alt kategorisi olmayan grup (Jet, Duman Egzoz, Korozyon) kendi başına tek ürün türüdür;
+  // prototip "1 ürün türü · 37 model" yazar ve "Ürün türleri" altında grubun adıyla tek kart çizer (kart serilerini açar). Kart kendi
+  // sayfasına bağlanmaz (adres yok).
+  if (dugum.cocuklar.length === 0) {
+    const dogrudan = turunSerileri(dugum.id)
+    if (dogrudan.length > 0) {
+      const kendi: GrupTuru = {
+        id: dugum.id,
+        kod: dugum.kod,
+        slug: kok.slug,
+        ad,
+        modelSayisi: dogrudan.reduce((t, s) => t + s.modelSayisi, 0),
+        markalar: [...new Set(dogrudan.map((s) => s.marka).filter((m): m is string => m !== undefined))].join(' · '),
+        seriler: dogrudan,
+      }
+      if (kok.foto !== undefined) kendi.foto = kok.foto
+      turler.push(kendi)
+    }
+  }
 
   // Model listesi: türlerin ve doğrudan gruba bağlı serilerin modelleri, tür sırasıyla.
-  const sirali = [...turler.map((t) => t.id), dugum.id].flatMap((turId) => uyeler.filter((s) => seriTuru(s.kategori_id) === turId).map((aile) => ({ aile, turId })))
+  const sirali = [...new Set([...turler.map((t) => t.id), dugum.id])].flatMap((turId) => uyeler.filter((s) => seriTuru(s.kategori_id) === turId).map((aile) => ({ aile, turId })))
   const okunan = await gruplaOku(sirali, OKUMA_GRUBU, (u) => y.aileModelleri(u.aile.id))
   const modeller: GrupModeli[] = []
   sirali.forEach(({ aile, turId }, i) => {
@@ -268,6 +305,8 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const nem = teknikMantik(model.teknik, 'has_humidistat')
       const zaman = teknikMantik(model.teknik, 'has_timer')
       if (nem !== null || zaman !== null) satir.kontrol = nem === true ? 'nem' : zaman === true ? 'zaman' : 'sade'
+      const egri = teknikEgrisi(model.teknik)
+      if (egri !== null) satir.egri = egri
       modeller.push(satir)
     }
   })
@@ -279,7 +318,8 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
     return soru === null || cevap === null ? [] : [{ soru, cevap }]
   })
   const kapakFoto = turler[0]?.foto ?? kok.foto
-  const icerik: GrupIcerigi = { id: dugum.id, kod: dugum.kod, ad, tanim, turSayisi: turler.length, modelSayisi: modeller.length, turler, modeller, sutunlar, turAdlari, sss }
+  const ilgili = ilgiliTurler(await y.baglantilar(dugum.kod), agac, dugum.id, dil, sayimlar, seriler, markalar)
+  const icerik: GrupIcerigi = { id: dugum.id, kod: dugum.kod, ad, tanim, turSayisi: turler.length, modelSayisi: modeller.length, turler, ilgili, modeller, sutunlar, turAdlari, sss }
   if (kapakFoto !== undefined) icerik.kapakFoto = kapakFoto
   return icerik
 }

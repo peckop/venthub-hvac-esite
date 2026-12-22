@@ -50,18 +50,21 @@ interface Ayar {
   modeller?: Record<string, KatalogModelOzet[]>
   sss?: KatalogKategoriSss[]
   agac?: KategoriDugumu[]
+  baglanti?: readonly string[]
+  sayimlar?: Array<{ kategori_id: string; model_sayisi: number; kapak_gorsel_yol: null }>
 }
 
 function yukleyiciler(a: Ayar = {}): GrupYukleyicileri {
   return {
     kategori: async () => (a.kategori === undefined ? KATEGORI : a.kategori),
     kategoriAgaci: async () => a.agac ?? [GRUP],
-    modelSayilari: async () => [{ kategori_id: 'k-banyo', model_sayisi: 2, kapak_gorsel_yol: null }, { kategori_id: 'k-konut', model_sayisi: 1, kapak_gorsel_yol: null }],
+    modelSayilari: async () => a.sayimlar ?? [{ kategori_id: 'k-banyo', model_sayisi: 2, kapak_gorsel_yol: null }, { kategori_id: 'k-konut', model_sayisi: 1, kapak_gorsel_yol: null }],
     seriler: async () => a.seriler ?? [],
     markalar: async () => MARKALAR,
     aileModelleri: async (id) => a.modeller?.[id] ?? [],
     sss: async () => a.sss ?? [],
     bulucuVerisi: async () => null,
+    baglantilar: async () => a.baglanti ?? [],
   }
 }
 
@@ -99,6 +102,48 @@ describe('grupIcerigi', () => {
     expect(g?.turSayisi).toBe(1)
   })
 
+  it('GR-67 (prototip: "1 ürün türü · 37 model"): alt kategorisi olmayan grup kendi başına tek türdür; seriler o türün altında, kart adres taşımaz', async () => {
+    const jet = dugum({ id: 'k-jet', kod: 'jet-fans', ad_tr: 'Jet Fanlar', ad_en: 'Jet Fans', slug_tr: 'jet-fanlar', slug_en: 'jet-fans', gorsel_yol: '/g/jet.png', cocuklar: [] })
+    const seriler = [seri({ id: 's-jet', kategori_id: 'k-jet', ad_tr: 'Jet A', ad_en: 'Jet A', model_sayisi: 2 })]
+    const y = { ...yukleyiciler({ agac: [jet], kategori: { id: 'k-jet' } as KatalogKategori, seriler, modeller: { 's-jet': [model({ id: 'j-1', sku: 'J-1' }), model({ id: 'j-2', sku: 'J-2' })] } }), modelSayilari: async () => [{ kategori_id: 'k-jet', model_sayisi: 2, kapak_gorsel_yol: null }] }
+    const g = await grupIcerigi('jet-fanlar', 'tr', y)
+    expect(g?.turSayisi).toBe(1)
+    expect(g?.turler[0]).toMatchObject({ id: 'k-jet', ad: 'Jet Fanlar', modelSayisi: 2 })
+    expect(g?.turler[0]?.href).toBeUndefined()
+    expect(g?.turler[0]?.seriler.map((s) => s.ad)).toEqual(['Jet A'])
+    expect(g?.modelSayisi).toBe(2)
+  })
+
+  it('GR-52/53: ilgili ürün türleri başka grubun türünden gelir; tek serili türün kartı seri sayfasına gider; kendi altındaki, modeli olmayan ve ağaçta olmayan bağlantı çıkmaz', async () => {
+    const hrv = dugum({
+      id: 'k-igk', kod: 'igk', ad_tr: 'Isı Geri Kazanım', ad_en: 'Heat Recovery', slug_tr: 'isi-geri-kazanim',
+      cocuklar: [
+        dugum({ id: 'k-tek-oda', ust_id: 'k-igk', kademe: 2, kod: 'single-room-hrv', ad_tr: 'Tek Oda Isı Geri Kazanım Cihazları', ad_en: 'Decentralised Heat Recovery Units', slug_tr: 'tek-oda-isi-geri-kazanim-cihazlari', slug_en: 'decentralised-heat-recovery-units', gorsel_yol: '/g/tek-oda.png' }),
+        dugum({ id: 'k-bos-tur', ust_id: 'k-igk', kademe: 2, kod: 'dehumidifiers', ad_tr: 'Nem Alma', ad_en: 'Dehumidifiers', slug_tr: 'nem-alma-cihazlari' }),
+      ],
+    })
+    const mono = seri({ id: 's-mono', kategori_id: 'k-tek-oda', ad_tr: 'Vortice VORT MONO', ad_en: 'Vortice VORT MONO', slug_tr: 'vortice-vort-mono', slug_en: 'vortice-vort-mono', model_sayisi: 8 })
+    const y = yukleyiciler({
+      agac: [GRUP, hrv],
+      seriler: [...SERILER, mono],
+      modeller: MODELLER,
+      baglanti: ['single-room-hrv', 'dehumidifiers', 'banyo', 'yok-boyle-tur'],
+      sayimlar: [{ kategori_id: 'k-banyo', model_sayisi: 2, kapak_gorsel_yol: null }, { kategori_id: 'k-konut', model_sayisi: 1, kapak_gorsel_yol: null }, { kategori_id: 'k-tek-oda', model_sayisi: 8, kapak_gorsel_yol: null }],
+    })
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', y)
+    expect(g?.ilgili).toEqual([
+      { kod: 'single-room-hrv', slug: 'tek-oda-isi-geri-kazanim-cihazlari', ad: 'Tek Oda Isı Geri Kazanım Cihazları', modelSayisi: 8, href: '/tr/urunler/vortice-vort-mono', foto: '/g/tek-oda.png' },
+    ])
+    // İlgili tür grubun kendi sayısına katılmaz.
+    expect(g?.modelSayisi).toBe(3)
+  })
+
+  it('GR-52/53: bağlantısı olmayan grupta ilgili tür listesi boştur; bağlantı okuma hatası yutulmaz', async () => {
+    expect((await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: SERILER, modeller: MODELLER })))?.ilgili).toEqual([])
+    const y = { ...yukleyiciler({ seriler: SERILER, modeller: MODELLER }), baglantilar: async () => Promise.reject(new Error('bağlantı okunamadı')) }
+    await expect(grupIcerigi('konut-havalandirma-urunleri', 'tr', y)).rejects.toThrow('bağlantı okunamadı')
+  })
+
   it('tür: adı boş tür çıkmaz; ad, adres, fotoğraf, sayı ve marka yazısı verilir', async () => {
     const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
     expect(g?.turler).toHaveLength(1)
@@ -133,6 +178,22 @@ describe('grupIcerigi', () => {
     expect(b?.motor).toBeUndefined()
     expect(b?.cap).toBeUndefined()
     expect(b?.koruma).toBeUndefined()
+  })
+
+  it('HS-143: teknik.pq_curve (en yüksek hız eğrisi) satıra egri olarak girer; bozuk ya da tek noktalı eğri girmez', async () => {
+    const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 3 })]
+    const modeller = {
+      's-ca': [
+        model({ id: 'm-a', sku: 'VRT-1', ad_tr: 'A', ad_en: 'A', teknik: { pq_curve: [[0, 200], [100, 150], [300, 0]] } }),
+        model({ id: 'm-b', sku: 'VRT-2', ad_tr: 'B', ad_en: 'B', teknik: { pq_curve: [[0, 200]] } }),
+        model({ id: 'm-c', sku: 'VRT-3', ad_tr: 'C', ad_en: 'C', teknik: { pq_curve: 'bozuk' } }),
+      ],
+    }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
+    const [a, b, c] = g?.modeller ?? []
+    expect(a?.egri).toEqual([[0, 200], [100, 150], [300, 0]])
+    expect(b?.egri).toBeUndefined()
+    expect(c?.egri).toBeUndefined()
   })
 
   it('İngilizce: adı o dilde boş model satırı listeye ve sayıya girmez; tanım yoksa null', async () => {

@@ -8,6 +8,7 @@ import {
   markaSerileriYukle,
 } from '@/lib/services/katalog/yukleyici'
 import type { GrupYukleyicileri } from './grup'
+import { grupBaglantilari } from './grup-baglanti-tohum'
 import { TASLAK_BULUCU_VERISI } from './grup-bulucu-veri'
 
 /**
@@ -25,4 +26,6 @@ export const GRUP_YUKLEYICILERI: GrupYukleyicileri = {
   sss: (kategoriId) => kategoriSssYukle(kategoriId),
   // URN-258: katalogda bulucu/koşul alanı yok; prototipten taşınan taslak (grup-bulucu-veri.ts). Veri gelince DB okuması buraya bağlanır.
   bulucuVerisi: () => Promise.resolve(TASLAK_BULUCU_VERISI),
+  // URN-281 (GR-52/53): ilgili ürün türleri bağlantıları rota tohumundan (katalog_kategori_baglanti anon okumaya açık değil, DB okuması yok).
+  baglantilar: (grupKodu) => Promise.resolve(grupBaglantilari(grupKodu)),
 }

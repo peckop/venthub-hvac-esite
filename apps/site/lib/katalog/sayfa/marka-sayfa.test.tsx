@@ -25,6 +25,8 @@ const sahte = vi.hoisted(() => ({
   markaSerileriYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
+// Bilgi Merkezi yazı yükleyicileri (URN-204) bu testin konusu değil; gerçek bağlama ana sayfa yükleyicisini içe alır.
+vi.mock('@/lib/yazi/yukleyiciler', () => ({ YAZI_YUKLEYICILERI: {} }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -327,5 +329,18 @@ describe('marka sayfası: /tr/markalar/<marka>', () => {
     vi.unstubAllEnvs()
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')
     expect(await slugParametreleri({ params: { lang: 'tr' } })).toEqual([])
+  })
+})
+
+describe('marka sayfaları: ham anahtar kapısı (URN-288)', () => {
+  it.each(['tr', 'en'] as const)('%s: marka listesi ve marka sayfası innerHTML\'inde ⟦ yok', async (dil) => {
+    const bolum = dil === 'tr' ? 'markalar' : 'brands'
+    for (const sayfa of [await MarkaKoku(kokOzellik(dil, bolum)), await KatalogSayfasi(sayfaOzellik(dil, bolum, 'vortice'))]) {
+      render(sayfa)
+      const html = document.body.innerHTML
+      const i = html.indexOf('⟦')
+      expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60)).toBe('')
+      cleanup()
+    }
   })
 })

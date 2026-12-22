@@ -22,6 +22,7 @@ const sahte = vi.hoisted(() => ({
   uygulamaAlanlariYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
+vi.mock('@/lib/yazi/yukleyiciler', () => ({ YAZI_YUKLEYICILERI: {} }))
 vi.mock('@/lib/site-haritasi/veri', () => ({ siteHaritasiSerileriYukle: sahte.siteHaritasiSerileriYukle }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -102,7 +103,11 @@ describe('site haritası sayfası', () => {
   it('katalog hazır olmasa da iki dilde önceden üretilir', async () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')
     for (const lang of ['tr', 'en']) {
-      expect(await generateStaticParams({ params: { lang } })).toEqual([{ bolum: 'site-haritasi' }, { bolum: 'iletisim' }, { bolum: 'destek' }])
+      // Sabit sayfalar + belgeler + sayfasız tek parçalı sabit adresler (TSR-157, sepet vb. 404); katalogsuz ürünler/markalar/hakkımızda yok.
+      const bolumler = (await generateStaticParams({ params: { lang } })).map((p: { bolum: string }) => p.bolum)
+      expect(bolumler).toEqual(expect.arrayContaining(['site-haritasi', 'iletisim', 'destek', 'belgeler', 'sepet']))
+      expect(bolumler).not.toContain('hakkimizda')
+      expect(bolumler).not.toContain('urunler')
     }
   })
 })

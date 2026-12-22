@@ -25,6 +25,8 @@ const sahte = vi.hoisted(() => ({
   markaSerileriYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
+// Bilgi Merkezi yazı yükleyicileri (URN-204) bu testin konusu değil; gerçek bağlama ana sayfa yükleyicisini içe alır.
+vi.mock('@/lib/yazi/yukleyiciler', () => ({ YAZI_YUKLEYICILERI: {} }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
@@ -102,7 +104,7 @@ describe('ürünler kökü: gövde', () => {
   })
 
   it('başka bölüm, dil uyuşmazlığı ve bilinmeyen dil 404; DB\'ye gidilmez', async () => {
-    for (const [lang, bolum] of [['tr', 'brands'], ['en', 'markalar'], ['tr', 'products'], ['en', 'urunler'], ['tr', 'uygulama-alanlari'], ['de', 'urunler']]) {
+    for (const [lang, bolum] of [['tr', 'brands'], ['en', 'markalar'], ['tr', 'products'], ['en', 'urunler'], ['en', 'uygulama-alanlari'], ['tr', 'applications'], ['de', 'urunler']]) {
       await expect(UrunlerKoku(ozellik(lang ?? '', bolum ?? '')), `${lang}/${bolum}`).rejects.toThrow('NEXT_NOT_FOUND')
     }
     expect(sahte.kategoriAgaciYukle).not.toHaveBeenCalled()
@@ -387,8 +389,8 @@ describe('ürünler kökü: üst veri ve önceden üretim', () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://ornek.supabase.co')
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-anahtar-ornek')
     // Üyelik denetimi: yeni sabit sayfa (ör. iletişim) listeye eklenince bu test kırılmasın; ürünler kökü, markalar ve sabitler listede olmalı.
-    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual(expect.arrayContaining([{ bolum: 'urunler' }, { bolum: 'markalar' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }]))
-    expect(await generateStaticParams({ params: { lang: 'en' } })).toEqual(expect.arrayContaining([{ bolum: 'products' }, { bolum: 'brands' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }]))
+    expect(await generateStaticParams({ params: { lang: 'tr' } })).toEqual(expect.arrayContaining([{ bolum: 'urunler' }, { bolum: 'markalar' }, { bolum: 'uygulama-alanlari' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }]))
+    expect(await generateStaticParams({ params: { lang: 'en' } })).toEqual(expect.arrayContaining([{ bolum: 'products' }, { bolum: 'brands' }, { bolum: 'applications' }, { bolum: 'site-haritasi' }, { bolum: 'hakkimizda' }]))
     expect(await generateStaticParams({ params: { lang: 'de' } })).toEqual([])
     vi.unstubAllEnvs()
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')
@@ -396,6 +398,7 @@ describe('ürünler kökü: üst veri ve önceden üretim', () => {
     const katalogsuz = await generateStaticParams({ params: { lang: 'tr' } })
     expect(katalogsuz).toEqual(expect.arrayContaining([{ bolum: 'site-haritasi' }]))
     expect(katalogsuz).not.toContainEqual({ bolum: 'urunler' })
+    expect(katalogsuz).not.toContainEqual({ bolum: 'uygulama-alanlari' })
   })
 
   it('revalidate yedeği 86400 sn', () => {

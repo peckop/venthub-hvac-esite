@@ -18,6 +18,9 @@ import { modelGovdesiVarsa } from '../_bilesen/model-govdesi'
 import { GrupGovdesi, grupSayfaVerisi } from '../_bilesen/grup-govdesi'
 import { seriGovdesiVarsa } from '../_bilesen/seri-govdesi'
 import { turGovdesiVarsa } from '../_bilesen/tur-govdesi'
+import { uygulamaGovdesiVarsa } from '../_bilesen/uygulama-alanlari'
+import { yaziAdresiMi, yaziGovdesi, yaziUstVerisi } from '../_bilesen/yazi-sayfasi'
+import { yaziStatikParametreleri } from '@/lib/yazi/statik'
 
 /**
  * Ürünler ve uygulama alanları: `/<dil>/<bölüm>/<ad>` (URN-189 D0, YALNIZ ROTA İSKELETİ; liste, seri ve model içeriği,
@@ -53,12 +56,14 @@ type SayfaParametreleri = { params: Promise<{ lang: string; bolum: string; slug:
 export async function generateStaticParams({ params }: { params: { lang: string } }) {
   if (!dilMi(params.lang)) return []
   if (!(await katalogHazirMi(KATALOG_HAZIRLIGI))) return []
-  return statikParametreler(params.lang)
+  // Bilgi Merkezi yazıları (URN-204): rota tablosundan (TR); yeni yazı derlemeyi beklemez, ilk istekte üretilir.
+  return [...statikParametreler(params.lang), ...yaziStatikParametreleri(params.lang)]
 }
 
 export async function generateMetadata({ params }: SayfaParametreleri): Promise<Metadata> {
   const { lang, bolum, slug } = await params
   if (!dilMi(lang)) return {}
+  if (yaziAdresiMi(lang, bolum)) return yaziUstVerisi({ dil: lang, bolum, slug })
   const cozum = await sayfaCoz(lang, bolum, slug, SAYFA_YUKLEYICILERI)
   if (cozum.durum !== 'var') return {}
   // Alternates: sayfası olan her dilin adresi (kendisi dahil, karşılıklı). `x-default` eklenmedi (SEO sahibinin kararı).
@@ -79,6 +84,8 @@ export async function generateMetadata({ params }: SayfaParametreleri): Promise<
 export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
   const { lang, bolum, slug } = await params
   if (!dilMi(lang)) notFound()
+  // Bilgi Merkezi yazısı (URN-204): bölüm TR `bilgi-merkezi`; slug toplu yazı listesinden çözülür (bilinmeyen slug 404, yazı başına sorgu açılmaz).
+  if (yaziAdresiMi(lang, bolum)) return yaziGovdesi({ dil: lang, bolum, slug })
   const cozum = await sayfaCoz(lang, bolum, slug, SAYFA_YUKLEYICILERI)
   if (cozum.durum === 'yok') notFound()
   if (cozum.durum === 'yonlen') permanentRedirect(cozum.adres)
@@ -107,6 +114,9 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
   // Model (ürün) sayfası kendi gövdesini çizer (URN-226/227): model değilse `null`, genel gövdeye düşülür.
   const model = await modelGovdesiVarsa({ dil: lang, slug, tur: cozum.tur })
   if (model !== null) return model
+  // Uygulama alanı (bina türü ve mekân) kendi gövdesini çizer (URN-233/234): tür uygulama değilse `null`, genel gövdeye düşülür.
+  const uygulama = await uygulamaGovdesiVarsa({ dil: lang, adres: cozum.adres, tur: cozum.tur })
+  if (uygulama !== null) return uygulama
   const s = sozluk(lang)
   const etiket = s[TUR_ETIKETI[cozum.tur]]
   // Liste içeriği (URN-189 D1 + D2, OPS-754): kategori → alt kategoriler + seriler, üst aile → seriler, seri → modeller.

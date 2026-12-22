@@ -1,0 +1,178 @@
+'use client'
+
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { PageTitle } from '@/components/ds/cover/PageTitle'
+import { Card } from '@/components/ds/surface/Card'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { KabukListeBaglam } from '@/components/kabuk/liste-saglayici'
+import type { TeklifFormuAnahtari } from '@/lib/teklif/form/anahtarlar'
+import { BOS_FORM, eksikAlanlar, type EksikAlanKimligi, type FormDegerleri, type FormYolu } from '@/lib/teklif/form/form-durumu'
+import { taslakOku, taslakSil, taslakYaz } from '@/lib/teklif/form/taslak-deposu'
+import { IletisimBolumu } from './iletisim-bolumu'
+import type { BolumOrtak } from './ortak'
+import { ProjeBolumu } from './proje-bolumu'
+import { UrunBolumu } from './urun-bolumu'
+import { YanSutun } from './yan-sutun'
+
+export interface TeklifFormuAdresleri {
+  /** Ürünler kökü ("Göz at"); yoksa düğme çizilmez. */
+  urunler: string | null
+  /** Seçici/hesaplayıcı sayfası; yoksa "Seçiciyi aç" çizilmez. */
+  secici: string | null
+  /** KVKK aydınlatma metni; yoksa onay metni bağlantısız yazılır. */
+  kvkk: string | null
+}
+
+export interface TeklifFormuGirdisi {
+  dil: 'TR' | 'EN'
+  /** Sunucuda çözülmüş düz sözlük metni (`TEKLIF_FORMU_ANAHTARLARI`); istemci paketine sözlük sızmaz. */
+  metin: Record<string, string>
+  adresler: TeklifFormuAdresleri
+  yolSimgeleri: { a: string | null; b: string | null }
+  /** Sektör kodu → simge adresi (simge seti yoksa boş). */
+  sektorSimgeleri?: Readonly<Record<string, string | null>>
+  /**
+   * Gönderim yolu açık mı. KAPALI iken (sunucu ucu şartnamedeki alanları taşımadığı sürece, STS-45) form çizilir, doğrulanır ve
+   * taslağı saklanır; geçerli bir gönder basışında hata metni gösterilir, talep GİTMEZ ve gitmiş gibi gösterilmez.
+   */
+  gonderimAcik: boolean
+}
+
+const BOS_EKSIK: ReadonlySet<EksikAlanKimligi> = new Set()
+
+function sayfayaGit(adres: string): void {
+  window.location.assign(adres)
+}
+
+/** Teklif iste sayfasının formu (STS-45; şartname TK-1..40). Tek sayfa: 01 Ürünler/İhtiyaç, 02 Proje, 03 İletişim, yan sütunda özet ve Gönder. */
+export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeleri = {}, gonderimAcik }: TeklifFormuGirdisi) {
+  const mobil = useContext(OlcuBaglam)
+  const liste = useContext(KabukListeBaglam)
+  const urunler = useMemo(() => liste?.urunler ?? [], [liste])
+
+  const [f, setF] = useState<FormDegerleri>(BOS_FORM)
+  const [hazir, setHazir] = useState(false)
+  const [kvkk, setKvkk] = useState(false)
+  const [izin, setIzin] = useState(false)
+  const [hataAcik, setHataAcik] = useState(false)
+  const [dosyalar, setDosyalar] = useState<string[]>([])
+  const [taslakGeri, setTaslakGeri] = useState(false)
+  const [silSor, setSilSor] = useState(false)
+  const [gonderimHatasi, setGonderimHatasi] = useState<string | null>(null)
+
+  // Taslak yalnız istemcide, ilk çizimden sonra okunur (hidrasyon uyuşmazlığı olmasın); sonra her değişiklikte yazılır.
+  useEffect(() => {
+    // Okuma ve durum yazımı mikro görevde: efekt gövdesinde eşzamanlı setState zincirleme çizim açar (react-hooks/set-state-in-effect).
+    let iptal = false
+    void Promise.resolve().then(() => {
+      if (iptal) return
+      const kayit = taslakOku(Date.now())
+      if (kayit !== null) {
+        setF(kayit)
+        setTaslakGeri(true)
+      }
+      setHazir(true)
+    })
+    return () => {
+      iptal = true
+    }
+  }, [])
+  useEffect(() => {
+    if (hazir) taslakYaz(f, Date.now())
+  }, [f, hazir])
+
+  const m = useCallback((anahtar: TeklifFormuAnahtari): string => metin[anahtar] ?? '', [metin])
+  const ayarla = useCallback(<K extends keyof FormDegerleri>(anahtar: K, deger: FormDegerleri[K]) => setF((onceki) => ({ ...onceki, [anahtar]: deger })), [])
+
+  const yol: FormYolu | null = urunler.length > 0 ? 'a' : f.yol
+  const eksikler = useMemo(() => eksikAlanlar({ form: f, listeAdedi: urunler.length, kvkk }), [f, urunler.length, kvkk])
+  const hataKumesi = useMemo(() => (hataAcik ? new Set(eksikler.map((e) => e.id)) : null), [hataAcik, eksikler])
+
+  const o: BolumOrtak = { f, ayarla, m, hata: hataKumesi ?? (hataAcik ? BOS_EKSIK : null), dil, mobil }
+
+  const ilkEksigeKaydir = (kimlik: EksikAlanKimligi) => {
+    const kap = document.querySelector<HTMLElement>(`[data-form-alan="${kimlik}"]`)
+    if (kap === null) return
+    kap.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    kap.querySelector<HTMLElement>('input,select,textarea,button')?.focus({ preventScroll: true })
+  }
+
+  const gonder = () => {
+    setHataAcik(true)
+    setGonderimHatasi(null)
+    const ilk = eksikler[0]
+    if (ilk !== undefined) {
+      ilkEksigeKaydir(ilk.id)
+      return
+    }
+    if (!gonderimAcik) setGonderimHatasi(metin['teklifIste.hata-kapali'] ?? '')
+  }
+
+  const bastanBasla = () => {
+    taslakSil()
+    setF(BOS_FORM)
+    setKvkk(false)
+    setIzin(false)
+    setDosyalar([])
+    setHataAcik(false)
+    setGonderimHatasi(null)
+    setTaslakGeri(false)
+    setSilSor(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const taslakVar = hazir && JSON.stringify(f) !== JSON.stringify(BOS_FORM)
+
+  return (
+    <div data-vh-teklif="" data-mob={mobil ? '1' : '0'} lang={dil.toLowerCase()} style={{ boxSizing: 'border-box', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))' }}>
+      <section data-screen-label="Teklif formu" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)', minWidth: 0 }}>
+        <PageTitle mobil={mobil} baslik={m('tx.e_teklifTalebi')} alt={m('tx.e_formNot')} />
+        <div data-tf-yerlesim="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-24)', alignItems: 'flex-start' }}>
+          <div style={{ flex: 'var(--teklif-ana)', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+            <Card dolgu="var(--space-block)">
+              <UrunBolumu
+                o={o}
+                yol={yol}
+                urunler={urunler}
+                onAdet={(sku, adet) => liste?.onAdet(sku, adet)}
+                onSil={(sku) => liste?.onSil(sku)}
+                ekle={(u) => liste?.ekle(u)}
+                yolSec={(y) => ayarla('yol', y)}
+                adresler={{ urunler: adresler.urunler, secici: adresler.secici }}
+                yolSimgeleri={yolSimgeleri}
+                metin={metin}
+                git={sayfayaGit}
+              />
+            </Card>
+            <Card dolgu="var(--space-block)">
+              <ProjeBolumu o={o} yol={yol} dosyalar={dosyalar} dosyaSec={setDosyalar} metin={metin} simgeler={sektorSimgeleri} />
+            </Card>
+            <Card dolgu="var(--space-block)">
+              <IletisimBolumu o={o} metin={metin} />
+            </Card>
+          </div>
+          <YanSutun
+            o={o}
+            yol={yol}
+            urunler={urunler}
+            kvkk={kvkk}
+            kvkkDegis={setKvkk}
+            izin={izin}
+            izinDegis={setIzin}
+            eksikler={hataAcik ? eksikler : []}
+            kalan={eksikler.length}
+            gonder={gonder}
+            gonderiliyor={false}
+            gonderimHatasi={gonderimHatasi}
+            kvkkAdresi={adresler.kvkk}
+            taslakVar={taslakVar}
+            taslakGeriYuklendi={taslakGeri}
+            silSoruAcik={silSor}
+            silSoruAc={setSilSor}
+            bastanBasla={bastanBasla}
+          />
+        </div>
+      </section>
+    </div>
+  )
+}

@@ -1,6 +1,7 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { KART_SUTUN_KODLARI } from './kart-ozellikleri'
+import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 
 /**
  * Model sayfasının istemci uçlarına giden sözlük parçaları (TSR-150 MD). SUNUCU tarafıdır; `'use client'` dosyası bunu içe almaz
@@ -131,6 +132,26 @@ const LISTE_ANAHTARLARI = [
   't.temizle',
 ] as const satisfies readonly SozlukAnahtari[]
 
+/**
+ * Ses bölümü (`SoundTable`, MD-40..44, URN-260): en sessiz cümlesi, günlük ses ölçeği (fısıltı, buzdolabı, sessiz ofis, konuşma), değer notu ve
+ * açılan satırın teklif ve kıyas düğmeleri. Tablo başlıkları ve satır adları sunucu gövdesindedir (`model-govdesi.tsx`), buraya girmez.
+ */
+const SES_ANAHTARLARI = [
+  'ds.ses-en-sessiz',
+  'ds.ses-gunluk-30',
+  'ds.ses-gunluk-40',
+  'ds.ses-gunluk-50',
+  'ds.ses-gunluk-60',
+  'ds.karsilastirmadan-cikar',
+  'ds.sepette',
+  'ds.teklif-listesinde',
+  'qr.listeye-eklendi',
+  'qr.sepete-eklendi',
+  't.karsilastir-2',
+  't.sepete-ekle',
+  't.teklif-listesine-ekle',
+] as const satisfies readonly SozlukAnahtari[]
+
 const sutunAnahtari = (kod: (typeof KART_SUTUN_KODLARI)[number]): SozlukAnahtari => `kol.${kod}`
 
 const parca = (dil: Dil, anahtarlar: readonly SozlukAnahtari[]): Record<string, string> => {
@@ -140,5 +161,7 @@ const parca = (dil: Dil, anahtarlar: readonly SozlukAnahtari[]): Record<string, 
 
 export const kapakMetni = (dil: Dil): Record<string, string> => parca(dil, [...KAPAK_ANAHTARLARI, ...KONUM_ANAHTARLARI])
 export const egriMetni = (dil: Dil): Record<string, string> => parca(dil, EGRI_ANAHTARLARI)
-export const listeMetni = (dil: Dil): Record<string, string> => parca(dil, [...LISTE_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
+/** `SoundTable` notunu (`ds.ses-deger-notu`, "3 m" yazar) uzaklık söylemeyen katalog notuyla değiştirir: ölçülmemiş uzaklık yazılmaz. */
+export const sesMetni = (dil: Dil): Record<string, string> => ({ ...parca(dil, SES_ANAHTARLARI), 'ds.ses-deger-notu': sozluk(dil)['ses.deger-notu-katalog'] })
+export const listeMetni = (dil: Dil): Record<string, string> => parca(dil, [...LISTE_ANAHTARLARI, ...MODEL_SATIRI_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
 export const konumMetni = (dil: Dil): Record<string, string> => parca(dil, KONUM_ANAHTARLARI)

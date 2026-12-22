@@ -1,5 +1,6 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 
 /**
  * Ürün türü sayfasının sözlük parçası. SUNUCU tarafıdır; istemci uçları yalnız bu parçayı alır (tam sözlük ~1 MB istemciye taşınmaz,
@@ -92,7 +93,7 @@ export const TUR_SAYFA_ANAHTARLARI = {
   supMotor: 't.motor-3',
   supCap: 'ds.kanal-capi',
   supKoruma: 'js.Koruma sınıfı',
-  belirtilmedi: 'eb.tur-yok',
+  belirtilmedi: 'tur.belirtilmemis',
   cap: 'js.Çap',
   debi: 'js.Debi',
   basinc: 'ds.basinc',
@@ -111,7 +112,7 @@ export const TUR_SAYFA_ANAHTARLARI = {
 /** İstemci DS bileşenlerine giden metin (yalnız `TUR_ANAHTARLARI`). */
 export function turMetniDilden(dil: Dil): Record<string, string> {
   const kaynak = sozluk(dil)
-  return Object.fromEntries(TUR_ANAHTARLARI.map((anahtar) => [anahtar, kaynak[anahtar]]))
+  return Object.fromEntries([...TUR_ANAHTARLARI, ...MODEL_SATIRI_ANAHTARLARI].map((anahtar) => [anahtar, kaynak[anahtar]]))
 }
 
 /** Sayfanın başlıkları: anahtar adı -> o dilin metni. */
@@ -120,4 +121,47 @@ export function turSayfaMetni(dil: Dil): Record<keyof typeof TUR_SAYFA_ANAHTARLA
   const sonuc = {} as Record<keyof typeof TUR_SAYFA_ANAHTARLARI, string>
   for (const ad of Object.keys(TUR_SAYFA_ANAHTARLARI) as Array<keyof typeof TUR_SAYFA_ANAHTARLARI>) sonuc[ad] = kaynak[TUR_SAYFA_ANAHTARLARI[ad]]
   return sonuc
+}
+
+/**
+ * "Seçiminiz" paneli (URN-259, TR-32…TR-46) için sözlük parçası: panel başlığı ("Seçiminiz"), koşullar etiketi ("Koşullar") ve çip
+ * etiketleri (`ds.bul-<soru>-<değer>`; "ds.bul-cap" yoktur: çap "Ø100 mm" biçiminde sayıdan yazılır). `tur-bulucu.ts` sorularıyla birebir.
+ */
+export const TUR_BULUCU_ANAHTARLARI = [
+  'ds.kosul-secim',
+  'ds.kosul-ince',
+  'ds.kosul-don',
+  'ds.bul-kaldir',
+  'ds.bul-q-faz',
+  'ds.bul-q-motor',
+  'ds.bul-q-cap',
+  'ds.bul-q-ses',
+  'ds.bul-q-kontrol',
+  'ds.bul-q-atex',
+  'ds.bul-q-kimya',
+  'ds.bul-q-sicak',
+  'ds.bul-q-isitici',
+  'ds.bul-q-cihaz',
+  'ds.bul-q-ip',
+  'ds.bul-faz-1',
+  'ds.bul-faz-3',
+  'ds.bul-motor-AC',
+  'ds.bul-motor-EC',
+  'ds.bul-ses-a',
+  'ds.bul-ses-b',
+  'ds.bul-ses-c',
+  'ds.bul-kontrol-nem',
+  'ds.bul-kontrol-zaman',
+  'ds.bul-kontrol-sade',
+  'ds.bul-atex-var',
+  'ds.bul-atex-yok',
+  'ds.bul-sicak-var',
+  'ds.bul-sicak-yok',
+  'ds.bul-ip-dis',
+  'ds.bul-ip-ic',
+] as const satisfies readonly SozlukAnahtari[]
+
+export function turBulucuMetni(dil: Dil): Record<string, string> {
+  const kaynak = sozluk(dil)
+  return Object.fromEntries(TUR_BULUCU_ANAHTARLARI.map((anahtar) => [anahtar, kaynak[anahtar]]))
 }

@@ -3163,6 +3163,84 @@ COMMENT ON FUNCTION "public"."erp_sayac_al"("p_tenant_id" "uuid", "p_tur" "text"
 
 
 
+CREATE OR REPLACE FUNCTION "public"."erp_yetki_alan_k"("p_alan" "text", "p_eylem" "text") RETURNS boolean
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_uid uuid := auth.uid();
+  v_kiraci uuid;
+  v_profil_rol text;
+  v_atanan uuid;
+  v_rol_id uuid;
+  v_sistem boolean;
+  v_moduller text[];
+  v_eylemler text[];
+begin
+  if v_uid is null or p_alan is null or p_eylem is null or p_eylem not in ('gor', 'ekle', 'degistir', 'sil') then
+    return false;
+  end if;
+
+  select up.tenant_id, up.role::text
+    into v_kiraci, v_profil_rol
+    from public.user_profiles up
+   where up.id = v_uid;
+
+  if v_kiraci is null or v_profil_rol is null or v_profil_rol = 'user' then
+    return false;
+  end if;
+
+  -- alan satış modülünün alanı olmalı; paket kapısı: satis modülü kiracının aboneliğinde olmalı
+  if not public.erp_alan_modul_mu(p_alan, 'satis') then
+    return false;
+  end if;
+  if not exists (select 1 from public.tenant_modules tm where tm.tenant_id = v_kiraci and tm.modul = 'satis') then
+    return false;
+  end if;
+
+  select kr.rol_id into v_atanan
+    from public.kullanici_rol kr
+   where kr.tenant_id = v_kiraci and kr.kullanici_id = v_uid;
+
+  if v_atanan is not null then
+    select tr.id, tr.sistem, tr.moduller, tr.eylemler
+      into v_rol_id, v_sistem, v_moduller, v_eylemler
+      from public.tenant_roles tr
+     where tr.tenant_id = v_kiraci and tr.id = v_atanan;
+  else
+    select tr.id, tr.sistem, tr.moduller, tr.eylemler
+      into v_rol_id, v_sistem, v_moduller, v_eylemler
+      from public.tenant_roles tr
+     where tr.tenant_id = v_kiraci and tr.sistem and tr.kod = v_profil_rol;
+  end if;
+
+  if v_rol_id is null then
+    return false;
+  end if;
+
+  if v_sistem then
+    return coalesce('satis' = any (v_moduller) and p_eylem = any (v_eylemler), false);
+  end if;
+
+  return exists (
+    select 1
+      from public.role_permissions rp
+     where rp.tenant_id = v_kiraci
+       and rp.rol_id = v_rol_id
+       and rp.alan = p_alan
+       and (case p_eylem when 'gor' then rp.g when 'ekle' then rp.e when 'degistir' then rp.d else rp.s end)
+  );
+end
+$$;
+
+
+ALTER FUNCTION "public"."erp_yetki_alan_k"("p_alan" "text", "p_eylem" "text") OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."erp_yetki_alan_k"("p_alan" "text", "p_eylem" "text") IS 'Çağıran için ALAN + eylem kararı (erp_yetki_k modül düzeyindedir, bu alan düzeyindedir). FAIL-CLOSED: oturum yok, panelsiz profil, kiracı yok, satis paketi yok, rol çözülemedi, kayıt yok → false. Politikalarda (select public.erp_yetki_alan_k(...)) kalıbıyla çağrılır. STS-46.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."erp_yetki_ic"("p_modul" "text", "p_eylem" "text") RETURNS boolean
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -4916,14 +4994,14 @@ CREATE OR REPLACE FUNCTION "public"."katalog_tablo_kurali"("p_tablo" "text") RET
       ('katalog_marka', 'kod', 'kod,ad,slug,logo_yol,foto_yollari,mensei_tr,mensei_en,kurulus_yili,merkez,grup,web_url,kaynak,durum,sira', 'yetkili_distributor,sira,durum', ''),
       ('katalog_ust_aile', 'kod', 'marka_id,kod,ad,slug_tr,slug_en,kaynak,durum', 'sira,durum', ''),
       ('katalog_aile', 'kod',
-        'marka_id,kategori_id,ust_aile_id,kod,seri_kodu,ad_tr,ad_en,kisa_ad_tr,kisa_ad_en,slug_tr,slug_en,aciklama_tr,aciklama_en,kapak_gorsel_yol,kaynak,durum',
+        'marka_id,kategori_id,ust_aile_id,kod,seri_kodu,ad_tr,ad_en,kisa_ad_tr,kisa_ad_en,slug_tr,slug_en,aciklama_tr,aciklama_en,kapak_gorsel_yol,seri_kaydi,olcu_cizimi,kaynak,durum',
         'sira,durum', ''),
       ('katalog_model', 'sku',
         'aile_id,sku,model_kodu,ad_tr,ad_en,kisa_aciklama_tr,kisa_aciklama_en,slug_tr,slug_en,teknik,ekstra,kontrol,hiz_profili,hiz_profili_kaynak,isi_egrisi,isi_egrisi_kaynak,kaynak,durum',
         'teklif_modu,kdv_orani,durum', ''),
       ('katalog_model_gorsel', 'model_id,yol', 'model_id,yol,foto_turu,sira,alt_tr,alt_en,kaynak,durum', 'durum', ''),
       ('katalog_model_kademe', 'model_id,kademe_no',
-        'model_id,kademe_no,etiket_tr,etiket_en,guc_w,akim_a,devir_dk,debi_m3h,basinc_pa,ses_lp_dba,egri_pq,egri_pw,ses_lw,ses_lp,basinc_turu,kalite,kaynak,durum',
+        'model_id,kademe_no,etiket_tr,etiket_en,guc_w,akim_a,devir_dk,debi_m3h,basinc_pa,ses_lp_dba,egri_pq,egri_pw,ses_lw,ses_lp,basinc_turu,kalite,ses_lp_mesafe_m,ses_lp_olcut,kaynak,durum',
         'durum', ''),
       ('katalog_ozellik_grup', 'kod', 'kod,etiket_tr,etiket_en,sira,kaynak,durum', 'durum', ''),
       ('katalog_ozellik', 'anahtar', 'anahtar,etiket_tr,etiket_en,grup,birim,sira,bicim,kaynak,durum', 'durum', ''),
@@ -8275,9 +8353,13 @@ CREATE TABLE IF NOT EXISTS "public"."katalog_aile" (
     "kaynak" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "seri_kaydi" "jsonb",
+    "olcu_cizimi" "jsonb",
     CONSTRAINT "katalog_aile_durum_ck" CHECK (("durum" = ANY (ARRAY['taslak'::"text", 'yayinda'::"text", 'arsiv'::"text"]))),
     CONSTRAINT "katalog_aile_kapak_gorsel_yol_medya_ck" CHECK ((("kapak_gorsel_yol" IS NULL) OR ("kapak_gorsel_yol" ~ '^https://medya\.venthub\.com\.tr/[^\s"''()<>\\]+$'::"text"))),
     CONSTRAINT "katalog_aile_kod_ck" CHECK (("kod" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text")),
+    CONSTRAINT "katalog_aile_olcu_cizimi_ck" CHECK ((("olcu_cizimi" IS NULL) OR (("jsonb_typeof"("olcu_cizimi") = 'object'::"text") AND ("octet_length"(("olcu_cizimi")::"text") <= 65536)))),
+    CONSTRAINT "katalog_aile_seri_kaydi_ck" CHECK ((("seri_kaydi" IS NULL) OR (("jsonb_typeof"("seri_kaydi") = 'object'::"text") AND ("octet_length"(("seri_kaydi")::"text") <= 65536)))),
     CONSTRAINT "katalog_aile_slug_en_ck" CHECK ((("slug_en" IS NULL) OR ("slug_en" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text"))),
     CONSTRAINT "katalog_aile_slug_tr_ck" CHECK (("slug_tr" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text")),
     CONSTRAINT "katalog_aile_yayinda_en_ck" CHECK ((("durum" <> 'yayinda'::"text") OR ((COALESCE("btrim"("ad_en"), ''::"text") <> ''::"text") AND ("slug_en" IS NOT NULL))))
@@ -8288,6 +8370,14 @@ ALTER TABLE "public"."katalog_aile" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."katalog_aile" IS 'Seri, vitrin birimi. kod: kaynaktaki seri kimliği, değişmeyen iş anahtarı ve upsert hedefi (kiracı, kod); slug değişebilir. seri_kodu boş olabilir ve tekil DEĞİLDİR (eşleme kuralı Katalog''da; arama indeksi var). ust_aile_id doluysa üst aile aynı markadadır (kompozit FK, MATCH SIMPLE: boşken denetlenmez). Kategori yaprak olmalı kuralı M2 doğrulamasındadır (çapraz satır). ALT-245 M1.';
+
+
+
+COMMENT ON COLUMN "public"."katalog_aile"."seri_kaydi" IS 'Seri sayfası içeriği (hangisi bana göre, yapı ve parçalar, aksesuarlar, ayrıntılar, SSS blokları, seri düzeyi ses etiketi). Nesne, ≤ 65536 bayt; blok yapısı Katalog betiğinde doğrulanır. Yazım yalnız paket kaynağı (katalog_yukle). ALT-356.';
+
+
+
+COMMENT ON COLUMN "public"."katalog_aile"."olcu_cizimi" IS 'Seri ölçü çizimi ve harf → mm tablosu (KTL-178): {birim, harf[], cizim[{gorsel,kaynakSayfa,modeller}], olcu{sku:{harf:değer}}, kaynak}. Nesne, ≤ 65536 bayt. Yazım yalnız paket kaynağı (katalog_yukle). ALT-356.';
 
 
 
@@ -8627,12 +8717,16 @@ CREATE TABLE IF NOT EXISTS "public"."katalog_model_kademe" (
     "kaynak" "jsonb" NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "ses_lp_mesafe_m" numeric(3,1),
+    "ses_lp_olcut" "text",
     CONSTRAINT "katalog_model_kademe_basinc_turu_ck" CHECK (("basinc_turu" = ANY (ARRAY['statik'::"text", 'toplam'::"text"]))),
     CONSTRAINT "katalog_model_kademe_durum_ck" CHECK (("durum" = ANY (ARRAY['taslak'::"text", 'yayinda'::"text", 'arsiv'::"text"]))),
     CONSTRAINT "katalog_model_kademe_egri_dizi_ck" CHECK (((("egri_pq" IS NULL) OR ("jsonb_typeof"("egri_pq") = 'array'::"text")) AND (("egri_pw" IS NULL) OR ("jsonb_typeof"("egri_pw") = 'array'::"text")))),
     CONSTRAINT "katalog_model_kademe_kademe_no_ck" CHECK (("kademe_no" >= 1)),
     CONSTRAINT "katalog_model_kademe_kaynak_ck" CHECK (((("jsonb_typeof"("kaynak") = 'object'::"text") AND ("kaynak" <> '{}'::"jsonb")) OR (("jsonb_typeof"("kaynak") = 'string'::"text") AND ("btrim"(("kaynak" #>> '{}'::"text"[])) <> ''::"text")))),
     CONSTRAINT "katalog_model_kademe_olcu_negatif_degil_ck" CHECK (((COALESCE("guc_w", (0)::numeric) >= (0)::numeric) AND (COALESCE("akim_a", (0)::numeric) >= (0)::numeric) AND (COALESCE("devir_dk", 0) >= 0) AND (COALESCE("debi_m3h", (0)::numeric) >= (0)::numeric) AND (COALESCE("basinc_pa", (0)::numeric) >= (0)::numeric) AND (COALESCE("ses_lp_dba", (0)::numeric) >= (0)::numeric))),
+    CONSTRAINT "katalog_model_kademe_ses_lp_mesafe_ck" CHECK ((("ses_lp_mesafe_m" IS NULL) OR ("ses_lp_mesafe_m" > (0)::numeric))),
+    CONSTRAINT "katalog_model_kademe_ses_lp_olcut_ck" CHECK ((("ses_lp_olcut" IS NULL) OR ("ses_lp_olcut" = ANY (ARRAY['olculen'::"text", 'hesaplanan'::"text", 'turetilen'::"text"])))),
     CONSTRAINT "katalog_model_kademe_ses_nesne_ck" CHECK (((("ses_lw" IS NULL) OR ("jsonb_typeof"("ses_lw") = 'object'::"text")) AND (("ses_lp" IS NULL) OR ("jsonb_typeof"("ses_lp") = 'object'::"text"))))
 );
 
@@ -8641,6 +8735,14 @@ ALTER TABLE "public"."katalog_model_kademe" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."katalog_model_kademe" IS 'Hız kademesi başına ses ve eğri verisi. kaynak (jsonb) zorunlu: tek metin, {tr,en} nesnesi ya da formülle üretilen eğri için {"tur":"turetilmis","yontem":...}; hangi eğrinin hangi biçimle gireceği kuralı Katalog ile M2 doğrulamasındadır. etiket_tr/etiket_en kademe adı (en düşük, orta, en yüksek). basinc_turu eğri bilgisidir (statik | toplam) ve boş olabilir. ses_lw ve ses_lp yalnız nesnedir ({emis, ufleme, govde}, kademe başına; dizi ve skaler reddedilir); egri_pq ve egri_pw dizidir. Eğri [x,y] x artan kuralı M2 doğrulamasındadır. ALT-245 M1.';
+
+
+
+COMMENT ON COLUMN "public"."katalog_model_kademe"."ses_lp_mesafe_m" IS 'Ses basıncı (ses_lp_dba) ölçüm mesafesi, metre; null = bilinmiyor. ALT-356.';
+
+
+
+COMMENT ON COLUMN "public"."katalog_model_kademe"."ses_lp_olcut" IS 'Ses basıncı değerinin kaynağı: olculen | hesaplanan | turetilen; null = belirtilmemiş. ALT-356.';
 
 
 
@@ -9500,6 +9602,76 @@ ALTER TABLE "public"."role_permissions" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."role_permissions" IS 'Firma rolünün alan başına izni (14 alan, moduller.js ALAN_MODUL; g/e/d/s = görür/ekler/değiştirir/siler). Sistem rolüne bağlanamaz. Yazma grant''i yok. ALT-276 ERP-1a.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."satis_talep" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "tur" "text" DEFAULT 'teklif'::"text" NOT NULL,
+    "kaynak" "text" DEFAULT 'site'::"text" NOT NULL,
+    "durum" "text" DEFAULT 'alindi'::"text" NOT NULL,
+    "red_nedeni" "text",
+    "yol" "text",
+    "ad" "text" NOT NULL,
+    "eposta" "text",
+    "telefon" "text",
+    "firma" "text",
+    "rol" "text",
+    "donus_kanallari" "text"[] DEFAULT '{}'::"text"[] NOT NULL,
+    "il" "text",
+    "sektorler" "text"[] DEFAULT '{}'::"text"[] NOT NULL,
+    "proje_durumu" "text",
+    "zaman" "text",
+    "proje_adi" "text",
+    "ek_not" "text",
+    "muadil" "text",
+    "montaj" "text",
+    "siklik" "text",
+    "ihtiyac" "text",
+    "teknik" "jsonb",
+    "urunler" "jsonb" DEFAULT '[]'::"jsonb" NOT NULL,
+    "kvkk_aydinlatma_surumu" "text" NOT NULL,
+    "kvkk_onay_zamani" timestamp with time zone NOT NULL,
+    "saklama_bitis" timestamp with time zone NOT NULL,
+    "bildirim_durumu" "text" DEFAULT 'beklemede'::"text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "satis_talep_a_urun_ck" CHECK ((("yol" IS DISTINCT FROM 'a'::"text") OR (("jsonb_array_length"("urunler") >= 1) AND ("jsonb_array_length"("urunler") <= 50)))),
+    CONSTRAINT "satis_talep_ad_dolu_ck" CHECK (("btrim"("ad") <> ''::"text")),
+    CONSTRAINT "satis_talep_b_ihtiyac_ck" CHECK ((("yol" IS DISTINCT FROM 'b'::"text") OR (("ihtiyac" IS NOT NULL) AND ("btrim"("ihtiyac") <> ''::"text")))),
+    CONSTRAINT "satis_talep_bildirim_ck" CHECK (("bildirim_durumu" = ANY (ARRAY['beklemede'::"text", 'gitti'::"text", 'hata'::"text"]))),
+    CONSTRAINT "satis_talep_durum_ck" CHECK (("durum" = ANY (ARRAY['alindi'::"text", 'teklif_hazirlaniyor'::"text", 'teklif_gonderildi'::"text", 'reddedildi'::"text", 'kapandi'::"text"]))),
+    CONSTRAINT "satis_talep_geri_arama_tel_ck" CHECK ((("tur" <> 'geri-arama'::"text") OR (("telefon" IS NOT NULL) AND ("btrim"("telefon") <> ''::"text")))),
+    CONSTRAINT "satis_talep_iletisim_ck" CHECK (((("eposta" IS NOT NULL) AND ("btrim"("eposta") <> ''::"text")) OR (("telefon" IS NOT NULL) AND ("btrim"("telefon") <> ''::"text")))),
+    CONSTRAINT "satis_talep_kanal_kume_ck" CHECK ((("donus_kanallari" <@ ARRAY['eposta'::"text", 'telefon'::"text", 'whatsapp'::"text"]) AND ("cardinality"("donus_kanallari") <= 3))),
+    CONSTRAINT "satis_talep_kanal_tel_ck" CHECK (((NOT ("donus_kanallari" && ARRAY['telefon'::"text", 'whatsapp'::"text"])) OR (("telefon" IS NOT NULL) AND ("btrim"("telefon") <> ''::"text")))),
+    CONSTRAINT "satis_talep_kaynak_ck" CHECK (("kaynak" = ANY (ARRAY['site'::"text", 'eposta'::"text", 'telefon'::"text", 'whatsapp'::"text", 'fuar'::"text"]))),
+    CONSTRAINT "satis_talep_red_durum_ck" CHECK ((("durum" = 'reddedildi'::"text") = ("red_nedeni" IS NOT NULL))),
+    CONSTRAINT "satis_talep_red_nedeni_ck" CHECK ((("red_nedeni" IS NULL) OR ("red_nedeni" = ANY (ARRAY['stok-yok'::"text", 'kapsam-disi'::"text", 'fiyat'::"text", 'mukerrer'::"text", 'cevap-yok'::"text", 'diger'::"text"])))),
+    CONSTRAINT "satis_talep_saklama_ck" CHECK ((("saklama_bitis" > "kvkk_onay_zamani") AND ("saklama_bitis" <= ("kvkk_onay_zamani" + '10 years'::interval)))),
+    CONSTRAINT "satis_talep_sektor_ck" CHECK ((("cardinality"("sektorler") <= 15) AND ("octet_length"("array_to_string"("sektorler", ','::"text")) <= 600))),
+    CONSTRAINT "satis_talep_teklif_yol_ck" CHECK ((("tur" <> 'teklif'::"text") OR ("yol" IS NOT NULL))),
+    CONSTRAINT "satis_talep_teknik_ck" CHECK ((("teknik" IS NULL) OR (("jsonb_typeof"("teknik") = 'object'::"text") AND ("octet_length"(("teknik")::"text") <= 1024)))),
+    CONSTRAINT "satis_talep_telefon_bicim_ck" CHECK ((("telefon" IS NULL) OR ("telefon" ~ '^[+0-9 ()-]{7,40}$'::"text"))),
+    CONSTRAINT "satis_talep_tur_ck" CHECK (("tur" = ANY (ARRAY['teklif'::"text", 'geri-arama'::"text"]))),
+    CONSTRAINT "satis_talep_urunler_ck" CHECK ((("jsonb_typeof"("urunler") = 'array'::"text") AND ("octet_length"(("urunler")::"text") <= 65536))),
+    CONSTRAINT "satis_talep_uzunluk_ck" CHECK (((("char_length"("ad") >= 1) AND ("char_length"("ad") <= 120)) AND ("char_length"("eposta") <= 200) AND ("char_length"("telefon") <= 40) AND ("char_length"("firma") <= 200) AND ("char_length"("rol") <= 60) AND ("char_length"("il") <= 60) AND ("char_length"("proje_durumu") <= 30) AND ("char_length"("zaman") <= 30) AND ("char_length"("proje_adi") <= 200) AND ("char_length"("ek_not") <= 4000) AND ("char_length"("muadil") <= 10) AND ("char_length"("montaj") <= 10) AND ("char_length"("siklik") <= 20) AND ("char_length"("ihtiyac") <= 4000) AND (("char_length"("kvkk_aydinlatma_surumu") >= 1) AND ("char_length"("kvkk_aydinlatma_surumu") <= 40)))),
+    CONSTRAINT "satis_talep_yol_ck" CHECK ((("yol" IS NULL) OR ("yol" = ANY (ARRAY['a'::"text", 'b'::"text"]))))
+);
+
+
+ALTER TABLE "public"."satis_talep" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."satis_talep" IS 'Siteden gelen talep kaydı (STS-46; prototip vh-talepler). TEKLİF DEĞİL: teklif ondan türetilir. Yazım yalnız service_role (uç satis-talep-guest); okuma yalnız sistem yöneticisi (admin, super_admin, sales; OPS kabulü) ve teklif alanında gör yetkisi olan firma rolü (erp_yetki_alan_k). Kişisel veri içerir: saklama_bitis ayardan (firma_ayar teklif.talep_saklama_ay).';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep"."kvkk_aydinlatma_surumu" IS 'Müşterinin onayladığı aydınlatma metninin sürümü; uç yazar.';
+
+
+
+COMMENT ON COLUMN "public"."satis_talep"."kvkk_onay_zamani" IS 'Aydınlatma onayının zamanı; uç now() ile yazar.';
 
 
 
@@ -11134,6 +11306,11 @@ ALTER TABLE ONLY "public"."role_permissions"
 
 
 
+ALTER TABLE ONLY "public"."satis_talep"
+    ADD CONSTRAINT "satis_talep_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."search_reindex_queue"
     ADD CONSTRAINT "search_reindex_queue_pkey" PRIMARY KEY ("id");
 
@@ -12155,6 +12332,10 @@ CREATE INDEX "returns_webhook_events_received_at_idx" ON "public"."returns_webho
 
 
 CREATE INDEX "returns_webhook_events_return_id_idx" ON "public"."returns_webhook_events" USING "btree" ("return_id");
+
+
+
+CREATE INDEX "satis_talep_kiraci_zaman_idx" ON "public"."satis_talep" USING "btree" ("tenant_id", "created_at" DESC);
 
 
 
@@ -14043,6 +14224,11 @@ ALTER TABLE ONLY "public"."role_permissions"
 
 
 
+ALTER TABLE ONLY "public"."satis_talep"
+    ADD CONSTRAINT "satis_talep_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id");
+
+
+
 ALTER TABLE ONLY "public"."shipping_email_events"
     ADD CONSTRAINT "shipping_email_events_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "public"."venthub_orders"("id") ON DELETE CASCADE;
 
@@ -15424,6 +15610,25 @@ ALTER TABLE "public"."role_permissions" ENABLE ROW LEVEL SECURITY;
 
 
 CREATE POLICY "role_permissions_okuma" ON "public"."role_permissions" FOR SELECT TO "authenticated" USING ((("tenant_id" = ( SELECT "public"."erp_kiracim"() AS "erp_kiracim")) AND ( SELECT "public"."erp_eylem_k"('kullanici'::"text") AS "erp_eylem_k")));
+
+
+
+ALTER TABLE "public"."satis_talep" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "satis_talep_yazma_yasak_ekle" ON "public"."satis_talep" AS RESTRICTIVE FOR INSERT TO "anon", "authenticated" WITH CHECK (false);
+
+
+
+CREATE POLICY "satis_talep_yazma_yasak_guncelle" ON "public"."satis_talep" AS RESTRICTIVE FOR UPDATE TO "anon", "authenticated" USING (false) WITH CHECK (false);
+
+
+
+CREATE POLICY "satis_talep_yazma_yasak_sil" ON "public"."satis_talep" AS RESTRICTIVE FOR DELETE TO "anon", "authenticated" USING (false);
+
+
+
+CREATE POLICY "satis_talep_yonetici_okur" ON "public"."satis_talep" FOR SELECT TO "authenticated" USING ((("tenant_id" = ( SELECT "public"."erp_kiracim"() AS "erp_kiracim")) AND ( SELECT "public"."erp_yetki_alan_k"('teklif'::"text", 'gor'::"text") AS "erp_yetki_alan_k")));
 
 
 
@@ -17054,6 +17259,12 @@ REVOKE ALL ON FUNCTION "public"."erp_sayac_al"("p_tenant_id" "uuid", "p_tur" "te
 
 
 
+REVOKE ALL ON FUNCTION "public"."erp_yetki_alan_k"("p_alan" "text", "p_eylem" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."erp_yetki_alan_k"("p_alan" "text", "p_eylem" "text") TO "service_role";
+GRANT ALL ON FUNCTION "public"."erp_yetki_alan_k"("p_alan" "text", "p_eylem" "text") TO "authenticated";
+
+
+
 REVOKE ALL ON FUNCTION "public"."erp_yetki_ic"("p_modul" "text", "p_eylem" "text") FROM PUBLIC;
 
 
@@ -18218,6 +18429,16 @@ GRANT SELECT("updated_at") ON TABLE "public"."katalog_aile" TO "authenticated";
 
 
 
+GRANT SELECT("seri_kaydi") ON TABLE "public"."katalog_aile" TO "anon";
+GRANT SELECT("seri_kaydi") ON TABLE "public"."katalog_aile" TO "authenticated";
+
+
+
+GRANT SELECT("olcu_cizimi") ON TABLE "public"."katalog_aile" TO "anon";
+GRANT SELECT("olcu_cizimi") ON TABLE "public"."katalog_aile" TO "authenticated";
+
+
+
 GRANT ALL ON TABLE "public"."katalog_aile_uygulama" TO "service_role";
 
 
@@ -18892,6 +19113,16 @@ GRANT SELECT("updated_at") ON TABLE "public"."katalog_model_kademe" TO "authenti
 
 
 
+GRANT SELECT("ses_lp_mesafe_m") ON TABLE "public"."katalog_model_kademe" TO "anon";
+GRANT SELECT("ses_lp_mesafe_m") ON TABLE "public"."katalog_model_kademe" TO "authenticated";
+
+
+
+GRANT SELECT("ses_lp_olcut") ON TABLE "public"."katalog_model_kademe" TO "anon";
+GRANT SELECT("ses_lp_olcut") ON TABLE "public"."katalog_model_kademe" TO "authenticated";
+
+
+
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,MAINTAIN,UPDATE ON TABLE "public"."katalog_model_stok" TO "service_role";
 
 
@@ -19357,6 +19588,11 @@ GRANT ALL ON SEQUENCE "public"."returns_webhook_events_id_seq" TO "service_role"
 
 GRANT ALL ON TABLE "public"."role_permissions" TO "service_role";
 GRANT SELECT ON TABLE "public"."role_permissions" TO "authenticated";
+
+
+
+GRANT ALL ON TABLE "public"."satis_talep" TO "service_role";
+GRANT SELECT ON TABLE "public"."satis_talep" TO "authenticated";
 
 
 

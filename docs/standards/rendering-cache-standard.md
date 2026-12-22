@@ -482,6 +482,7 @@ fırlatılır, sayfa önbelleğe girmez. Açılıştan önce model sayfalarını
   `yeniden-deneme.test.ts` (servis düzeyi; gerçek supabase-js ile kontrat: sorgu kurucusu her await'te yeni istek atar, kütüphane ağ hatasını
   ve 503'ü kendisi dener, 57014'ü denemez: kütüphane bu davranışı bırakırsa kırmızı verir; her HTTP isteği sinyal taşır ve her denemenin
   sinyali farklıdır), `guvenlik.test.ts`.
+  **FETCH KATMANI (ALT-332, ALT-354):** `apps/site/lib/supabase/yeniden-dene.ts` (`next build` içinde, yalnız okuma istemcisi) servis katmanının ALTINDA ikinci ve AYRI bir yeniden deneme taşır: 57014/25P02 gövdesi (en çok 2 deneme) ve ağ geçidi hataları 502/504/521/522/523/524 (YALNIZ GET/HEAD, en çok 3 deneme: 1, 3, 7 sn). Ölçülen olay: 22 Aralık 02:07 UTC tek bir Supabase 522'si (o dakika 1256 istekten 4'ü 5xx) "Yeni site imajı" derlemesini düşürdü; postgrest-js yalnız ağ hatasını ve 503/520'yi dener, bu altı kodu hiçbir katman denemiyordu. Çalışma anı, yazma ve 4xx değişmez; denemeler biterse son yanıt aynen döner (derleme düşer, boş veri yayınlanmaz). Eski sitenin kopyası (`src/lib/supabase/yenidenDene.ts`) bayt bayt aynı kalır. Kapı: `apps/site/lib/supabase/yeniden-dene.test.ts` (INV-DERLEME-TEKRAR-1).
 - **Yalnız çerezsiz okuma istemcisi** (`supabaseOkumaIstemcisi`) önbelleğe girer; `unstable_cache` içinde `cookies()` zaten reddedilir.
 - **FİYAT önbelleksizdir** (INV-FIYAT-SIZINTI-3 / §2): oturuma bağlı sonuç (kademeli, bayi fiyatı) kullanıcılar arasında paylaşılırdı.
   `fiyat.ts` ve `fiyatlariAnahtarlaYukle` yalnız `React.cache` kullanır (bir istekle sınırlı), çerezli sunucu istemcisiyle okur. Kapı:
@@ -491,7 +492,7 @@ fırlatılır, sayfa önbelleğe girmez. Açılıştan önce model sayfalarını
   birleşince webhook düşerse en kötü bayatlık yaklaşık **48 saattir** (ISR yeniden üretim anında 24 saate kadar eski veri girdisini
   okuyabilir ve ürettiği sayfa 24 saat daha sunulur).
 
-### 5.2 Alan → yükleyici → etiket (21 katalog yükleyicisi, `lib/services/katalog/yukleyici.ts`)
+### 5.2 Alan → yükleyici → etiket (23 katalog yükleyici satırı, `lib/services/katalog/yukleyici.ts`; tam liste ve tamlık bekçisi: `yukleyici.tazeleme.test.ts`)
 
 Etiketler `esleme.ts` tablo → etiket eşlemesinden çıkarılmıştır; bu tablo yazım tarihlidir (14 Aralık 2026, satırlar `3c16e80ad`;
 URN-195 `kademe`, `sss` ve `vitrin-ayari`, URN-197 iki `yasal` satırını ekledi; 16 Aralık 2026 ALT-313 P3 ürünler menüsü satırını ekledi, satır
@@ -518,6 +519,8 @@ numarası o günkü `yukleyici.ts`tir), kaynak `esleme.ts` ve `yukleyici.ts`tir.
 | `ozellik` | `ozellikSozlugunuYukle` (304) | `ozellikSozlugu` → `katalog_ozellik_grup`, `katalog_ozellik`, `katalog_ozellik_deger` | `ozellik`, tr+en | aynı üç tablo |
 | `liste` | `uygulamaAlanlariYukle` (315) | `uygulamaAlanlari` → `uygulama_alani` | `liste(uygulama)`, tr+en | `uygulama_alani`, `uygulama_mahal`, `katalog_aile_uygulama`, `uygulama_kumesi`, `uygulama_bolumu`, `uygulama_bolum_kalemi`, `uygulama_mahal_parca` |
 | `liste` | `aileUygulamaAlanlariYukle(aileId)` (327) | `aileUygulamaAlanlari` → `katalog_aile_uygulama`, `uygulama_alani` | `liste(uygulama)`, tr+en | yukarıdaki satırla aynı |
+| `liste` | `yaziOzetleriYukle` (579), Bilgi Merkezi (URN-204) | `yaziOzetleri` → `icerik_yazi` | `liste(rehber)`, tr+en | `icerik_yazi` (`icerik_yazi_aile` yalnız `rehberAileBaglariYukle` satırını etkiler) |
+| `liste` | `yaziYukle(kod)` (594), Bilgi Merkezi (URN-204) | `yaziGetir` → `icerik_yazi` | `liste(rehber)`, tr+en (gövde yazı koduyla; etiket listeyle aynı: gövde bayat kalmaz) | `icerik_yazi` |
 | `liste` (menü) | `menuKategoriAgaciYukle` (112) ve `kategoriModelSayilariYukle` (225), ürünler mega menüsü (URN-213, ALT-313 P3) | `kategoriAgaci` → `katalog_kategori`; `kategoriModelSayilari` → `katalog_aile` + gömülü `katalog_model(id)` | YALNIZ `liste(menu)`, tr+en (kabuk her sayfada çizilir: `liste(urun/aile/kategori)` taşınmaz, sayfa ağacı `kategoriAgaciYukle` ayrı girdidir). Etiket `etiket.liste(kiraci, dil, 'menu')` kurucusuyla üretilir. | KOŞULLU (`esleme.ts` kural 6, `menuAlanlari`): her tabloda INSERT, DELETE ya da eski görüntü yokken UPDATE, ayrıca UPDATE'te şu alanlardan biri değişince. `katalog_kategori`: `id`, `ust_id`, `kod`, `slug_tr`, `slug_en`, `ad_tr`, `ad_en`, `gorsel_yol`, `kademe`, `sira`, `durum`. `katalog_aile`: `kategori_id`, `kapak_gorsel_yol`, `sira`, `kod`, `durum` (`sira` ve `kod` seri kapağının seçim sırasıdır: `sira, kod, id`; ALT-327, URN-213 B7). `katalog_model`: `aile_id`, `durum`. Yayın durumunun kolon adı üç tabloda da `durum`dur (`database.types.ts`); her tabloda ek olarak `tenant_id` (kural 12, kiracı değiştiren satır iki kiracının menüsünü bayatlatır). Model teknik alanı (`teknik`, ad, SKU, KDV, teklif modu...), seri adı/slug'ı (seri `kod`u kapak sırasına girdiği için menüyü ÇEKER), kategori açıklaması ve `katalog_kategori_aile_baglanti` (menüde okunmaz) menüyü ÇEKMEZ. Profil olayın profilidir: yayın durumu `anlik`, ad/kapak/taşıma `max`. **Bilinen sınır:** menü okuması hata verirse `menuGruplariOku` hatayı yutup `[]` döner (kabuk düşmesin diye bilinçli); geçici bir DB hatasında düz "Ürünler" bağlantılı menüyle üretilen sayfa ISR önbelleğinde en çok 24 saat kalabilir (yeni yazım, yani `liste(menu)` olayı, ya da 24 saatlik sayfa `revalidate`i düzeltir). Hata anında da menü etiketinin sayfaya eklendiği Next 16.5.1 `unstable-cache.js` kaynağında okundu (etiket, callback çalışmadan önce toplanır), `next build` ile ölçülmedi. Kapı: `esleme.test.ts` (INV-YENI-SITE-TAZELEME-11), `yukleyici.tazeleme.test.ts` C ve D. |
 
 **Yasal metin SÜRÜM KURALI (URN-197, OPS onayı; tek uygulama `lib/services/katalog/yasal.ts` `yururluktekiSurum`, kapı `yasal.test.ts`):** aynı yasal kod için
@@ -570,6 +573,13 @@ gösterir):
   okunarak doğrulandı (`dynamic-rendering.js` `markCurrentScopeAsDynamic`: `unstable-cache` kapsamında etkisiz), `next build` ile
   ölçülmedi (kanıt CI imajı/önizleme). `revalidateTag(t, 'max')` profilinin bayat sunması testte taklit edilmez; yalnız anlık düşme
   (`{ expire: 0 }`) vardır.
+
+### 5.4 Tarayıcı HTML önbellek başlığı (URN-277, 22 Aralık 2026; ALTYAPI adına OPS onayı)
+
+- **Sorun (Next 16.5.1 kaynağı okunarak):** ISR sayfası `Cache-Control: s-maxage=86400, stale-while-revalidate=31449600` ile gider, `max-age` yoktur; tarayıcı tazelik 0 ve SWR ile yayından sonra ilk açılışta eski kopyayı verir.
+- **Kural:** dil önekli HTML (`/:lang(tr|en)/:yol*`) için `next.config.ts` `headers()` `max-age=0, must-revalidate` koyar (Next kendi başlığını yalnız yanıtta başlık yokken yazar). Sunucu tarafı ISR ve `revalidateTag` değişmez. `public` ve `s-maxage` yazılmaz.
+- **Oturumlu ve her istekte çizilen sayfalar kural dışıdır:** `hesap`/`account`, `panel`, `arama`/`search` için Next'in kendi değeri (`private, no-cache, no-store, max-age=0, must-revalidate`) son sırada aynen geri yazılır (`HTML_OZEL_KAYNAKLARI`). Genel kural bu sayfalardan `private` ve `no-store` düşürmemelidir (kişisel veri tarayıcı diskinde ve geri tuşu geçmişinde kalırdı).
+- **Kapı:** `lib/rota/html-onbellek.test.ts` (etkin değer) ve `lib/rota/html-onbellek-dinamik.test.ts` (`app/[lang]` altında `force-dynamic` bulunan her sayfa iki dilde özel kuralın kapsamında olmalı; yeni oturumlu sayfa eklenip kural unutulursa kırmızı).
 
 ---
 

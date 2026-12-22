@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { GRUP_SUZGEC, ekSuzgecGruplari, markasizAd, suzDegerleri, type SuzKaynagi } from './grup-istemci'
+import { GRUP_SUZGEC, ekSuzgecGruplari, ihtiyacOku, markasizAd, suzDegerleri, type SuzKaynagi } from './grup-istemci'
 
 /**
  * Ürün grubu istemci ucunun saf kuralları (TSR-150 GR-47, GR-61). Beklenen değerler bilerek düz yazıdır (bağımsız kaynak).
  */
 
-const ETIKET = { motor: 'Motor', cap: 'Kanal çapı', koruma: 'Koruma sınıfı', belirtilmedi: 'Belirtilmedi' }
+const ETIKET = { faz: 'Faz', tekFaz: 'Tek faz', ucFaz: 'Üç faz', motor: 'Motor', cap: 'Kanal çapı', koruma: 'Koruma sınıfı', belirtilmedi: 'Belirtilmedi' }
 
 const m = (o: Partial<SuzKaynagi>): SuzKaynagi => ({ tur: 't1', marka_suz: 'Vortice', ...o })
 
@@ -80,9 +80,36 @@ describe('ekSuzgecGruplari (GR-61)', () => {
     expect(motor?.secenekler).toEqual([{ deger: 'AC', ad: 'AC', n: 1 }, { deger: 'EC', ad: 'EC', n: 1 }, { deger: '\u2014', ad: 'Belirtilmedi', n: 1 }])
   })
 
+  it('faz grubu: 1 ve 3 sabit sırada, etiket sözlükten; tek fazlı küme ve fazsız model grubu çizmez (GR-61)', () => {
+    const f = [m({ faz: 3 }), m({ faz: 1 }), m({ faz: 3 }), m({})]
+    expect(ekSuzgecGruplari(f, ETIKET).find((x) => x.id === 'faz')).toEqual({ id: 'faz', baslik: 'Faz', secenekler: [{ deger: '1', ad: 'Tek faz', n: 1 }, { deger: '3', ad: 'Üç faz', n: 2 }] })
+    expect(ekSuzgecGruplari([m({ faz: 1 }), m({ faz: 1 }), m({})], ETIKET).find((x) => x.id === 'faz')).toBeUndefined()
+    expect(suzDegerleri(m({ faz: 3 }))).toEqual({ tur: 't1', marka: 'Vortice', faz: '3' })
+  })
+
   it('girdi değişmez', () => {
     const onceki = JSON.stringify(modeller)
     ekSuzgecGruplari(modeller, ETIKET)
     expect(JSON.stringify(modeller)).toBe(onceki)
+  })
+})
+
+describe('ihtiyacOku (HS-143: Hesapla düğmelerinin ihtD/ihtP sorgusu)', () => {
+  it('geçerli debi ve basınç: sayıya çevrilir', () => {
+    expect(ihtiyacOku('1200', '150')).toEqual({ debi: 1200, basinc: 150 })
+    expect(ihtiyacOku('850,5', '0')).toEqual({ debi: 850.5, basinc: 0 })
+  })
+  it('debi yok ya da geçersiz (boş, sıfır, negatif, metin, sonsuz) → null: süzme çalışmaz', () => {
+    for (const d of [null, '', '0', '-5', 'abc', 'Infinity']) expect(ihtiyacOku(d, '150')).toBeNull()
+  })
+  it('basınç yok, boş ya da geçersizse yalnız debi taşınır (DS basınç olmadan süzmez, ama debi okunmuş olur)', () => {
+    expect(ihtiyacOku('1200', null)).toEqual({ debi: 1200, basinc: null })
+    expect(ihtiyacOku('1200', '')).toEqual({ debi: 1200, basinc: null })
+    expect(ihtiyacOku('1200', '-1')).toEqual({ debi: 1200, basinc: null })
+    expect(ihtiyacOku('1200', 'x')).toEqual({ debi: 1200, basinc: null })
+  })
+  it('uç değerler sınırlanır: çok büyük debi reddedilir (sorgu dışarıdan gelir)', () => {
+    expect(ihtiyacOku('99999999', '10')).toBeNull()
+    expect(ihtiyacOku('1000', '99999999')).toEqual({ debi: 1000, basinc: null })
   })
 })

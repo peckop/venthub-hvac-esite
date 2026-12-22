@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { useSyncExternalStore, type MouseEvent } from 'react'
 import { bantAdresi, bantMetni, type BantAyari } from './bant-menu'
+import { ustSayfayaAbone, ustSayfayiOku } from './geri-kaydi'
 
 const aboneYok = () => () => {}
 
@@ -26,8 +27,23 @@ function gecmiseDonulurMu(): boolean {
 export function useGeriOku(bant: BantAyari) {
   const yol = usePathname()
   const gecmise = useSyncExternalStore(aboneYok, gecmiseDonulurMu, () => false)
+  const ust = useSyncExternalStore(ustSayfayaAbone, ustSayfayiOku, () => null)
   const anasayfa = bantAdresi(bant, 'anasayfa')
   if (!yol || !anasayfa || yol === anasayfa || yol === `${anasayfa}/`) return null
+  if (ust !== null) {
+    // SR-12: sayfa kendi üst sayfasını bildirdi; ‹ oraya gider (prototip `serit.geri`), geçmişe değil.
+    return {
+      ad: ust.ad,
+      onClick: (e: MouseEvent) => {
+        if (ust.onClick !== undefined) {
+          ust.onClick(e)
+          return
+        }
+        e.preventDefault()
+        window.location.assign(ust.href ?? anasayfa)
+      },
+    }
+  }
   return {
     ad: gecmise ? '' : bantMetni(bant, 'tx.e_anasayfa'),
     onClick: (e: MouseEvent) => {

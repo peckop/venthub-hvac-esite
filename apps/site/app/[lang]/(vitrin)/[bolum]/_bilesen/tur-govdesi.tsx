@@ -7,16 +7,19 @@ import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { CategoryCard } from '@/components/ds/listing/CategoryCard'
 import type { Dil } from '@/lib/dil'
 import { kokGruplari, modelSayisiHaritasi, type KokGrubu } from '@/lib/katalog/sayfa/icerik'
+import { ustMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { kategoriSeviyesi } from '@/lib/katalog/sayfa/kategori-seviye'
 import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { suzgecGruplari, type TurSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi'
-import { turMetniDilden, turSayfaMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
+import { turBulucuMetni, turMetniDilden, turSayfaMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { turSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi-yukle'
 import { TUR_YUKLEYICILERI } from '@/lib/katalog/sayfa/tur-sayfasi-yukleyiciler'
 import { LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
+import { sozluk } from '@/i18n'
 import { rotaAdresi } from '@/lib/rota'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { SayfaKabi } from './liste-bolumleri'
+import { TurSerit } from './tur-serit'
 import { TurEtkilesim, TurFark, TurSirada } from './tur-istemci'
 
 /**
@@ -81,7 +84,7 @@ export function TurBulunamadi({ dil, agac }: { dil: Dil; agac: KategoriAgacVeris
   const cikis = rotaAdresi('kok', 'urunler', dil)
   return (
     <SayfaKabi tur="kategori">
-      <KategoriAgacli dil={dil} veri={agac}>
+      <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
         <PageTitle baslik={m.bulunamadi}>{cikis === null ? null : <Button tur="cerceveli" href={cikis}>{m.urunlerAdi}</Button>}</PageTitle>
       </KategoriAgacli>
     </SayfaKabi>
@@ -110,10 +113,11 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   })
 
   const kartlar = (mobil: boolean) =>
-    veri.seriler.map((s) => (
-      <li key={s.slug}>
+    veri.seriGruplari.map((s) => (
+      <li key={s.anahtar}>
         <CategoryCard
-          kategori={{ slug: s.slug, ad: s.ad, foto: s.foto ?? null, modelSayisi: s.modelSayisi }}
+          kategori={{ slug: s.anahtar, ad: s.ad, foto: s.foto ?? null, modelSayisi: s.modelSayisi }}
+          {...(s.seriSayisi > 1 ? { ozellik: [doldur(m.nUrun, { n: sayi(s.seriSayisi) })] } : {})}
           {...(s.href === undefined ? {} : { href: s.href })}
           {...(mobil ? { mobil: true } : {})}
           metin={kartMetni}
@@ -123,7 +127,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
       </li>
     ))
 
-  const satirAdi = { model: m.modeller, debi: m.debi, basinc: m.basinc, ses: m.ses, cap: m.cap } as const
+  const satirAdi = { seri: m.urunler, model: m.modeller, debi: m.debi, basinc: m.basinc, ses: m.ses, cap: m.cap } as const
   const satirBirimi = { debi: 'm³/h', basinc: 'Pa', ses: 'dB(A)', cap: 'mm' } as const
   const fark =
     veri.fark === null ? null : (
@@ -134,7 +138,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           kolonlar={veri.fark.kolonlar}
           satirlar={veri.fark.satirlar.map((s) => ({
             ad: satirAdi[s.tur],
-            ...(s.tur === 'model' ? {} : { birim: satirBirimi[s.tur] }),
+            ...(s.tur === 'model' || s.tur === 'seri' ? {} : { birim: satirBirimi[s.tur] }),
             degerler: s.degerler,
           }))}
         />
@@ -161,20 +165,36 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   ].flatMap((o) => (o.v === null ? [] : [{ ad: o.ad, v: o.v }]))
 
   // Grubun öteki türleri ("Sırada ne var?"): bu adresi taşıyan türün grubu; modeli olmayan tür yok (ağaçla aynı kural).
+  const sz = sozluk(dil)
+  const urunlerAdi = sz['tx.e_urunler'] ?? ''
+  const urunlerAdresi = rotaAdresi('kok', 'urunler', dil)
+  const urunlerBag = urunlerAdresi === null ? {} : { href: urunlerAdresi }
   const grup = gruplar.find((g) => g.turler.some((t) => t.href === veri.adres)) ?? null
   const oteki = (grup?.turler ?? []).filter((t) => t.href !== veri.adres && t.modelSayisi > 0 && t.href !== undefined).slice(0, 6)
 
   return (
     <SayfaKabi tur="kategori">
-      <KategoriAgacli dil={dil} veri={agac}>
-        <div data-vh-dal="telefon" className="md:hidden">
-          <PageCover seviye="urun-turu" baslik={veri.ad} altSatir={seriAlt} ozet={ozet} fotoBoy="kapak" fotoTaraf="sag" foto={{ src: veri.kapakFoto, alt: veri.ad }} mobil dil={dsDil(dil)} />
-        </div>
-        <div data-vh-dal="masaustu" className="hidden md:block">
-          <PageTitle baslik={veri.ad} alt={altSatir} />
-        </div>
+      {/* TR-21…29 (TSR-179): ürün türünde ağaç kayıtsız ziyaretçide AÇIK başlar (prototip `MobileTree yan` ilkDar vermez); grup sayfasıyla aynı kural (GR-20). */}
+      <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
+        {/* TSR-182: şerit, kapak ve başlığın kardeşi (sarmalayıcı yok): yapışkan şeridin üst kutusu içerik sütunudur, yoksa yalnız kapak kadar yapışırdı */}
+        <>
+          <TurSerit
+            ad={veri.ad}
+            konum={[{ ad: sz['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, { ad: grup?.ad ?? '', ...(grup?.href === undefined ? {} : { href: grup.href }) }, { ad: veri.ad }].filter((k) => k.ad !== '')}
+            geri={grup === null ? { ad: urunlerAdi, ...urunlerBag } : { ad: grup.ad, ...(grup.href === undefined ? {} : { href: grup.href }) }}
+            urunlerAdi={m.urunler}
+            modellerAdi={m.modeller}
+            metin={ustMetni(dil)}
+          />
+          <div data-vh-dal="telefon" className="md:hidden">
+            <PageCover seviye="urun-turu" baslik={veri.ad} altSatir={seriAlt} ozet={ozet} fotoBoy="kapak" fotoTaraf="sag" foto={{ src: veri.kapakFoto, alt: veri.ad }} mobil dil={dsDil(dil)} />
+          </div>
+          <div data-vh-dal="masaustu" className="hidden md:block">
+            <PageTitle baslik={veri.ad} alt={altSatir} />
+          </div>
+        </>
         {veri.seriler.length === 0 ? null : (
-          <section data-vh-dal="telefon" className="md:hidden" aria-labelledby="tur-seriler-telefon" style={BOLUM}>
+          <section id="tur-seriler-bolum" data-vh-dal="telefon" className="md:hidden" aria-labelledby="tur-seriler-telefon" style={BOLUM}>
             <SectionHeading id="tur-seriler-telefon" baslik={m.urunler} mobil />
             <ul style={{ ...IZGARA, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>{kartlar(true)}</ul>
           </section>
@@ -185,6 +205,8 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           gruplar={gruplarSuzgec}
           sutunlar={veri.sutunlar.map((k) => metin[`kol.${k}`] ?? k)}
           metin={metin}
+          bulucuMetin={turBulucuMetni(dil)}
+          donAdresi={rotaAdresi('kok', 'urunler', dil)}
           etiket={{ modeller: m.modeller, nModel: m.nModel, nModelTek: m.nModelTek, seriGrubu: m.urunler, tumu: metin['t.tumu'] ?? '', seriSayfasi: m.seriSayfasi }}
           dil={dsDil(dil)}
           yerel={yerel}
@@ -209,6 +231,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           durum={doldur(m.siradaDurum, { ad: veri.ad })}
           basaDon={m.siradaBasaDon}
           satirBaslik={doldur(m.siradaOteki, { grup: grup.ad })}
+          liste={{ ad: sozluk(dil)['ss.listeye-git'] ?? '', alt: sozluk(dil)['ss.alt-teklif'] ?? '' }}
           satirlar={oteki.flatMap((t) => (t.href === undefined ? [] : [{ ad: t.ad, alt: nModel(t.modelSayisi), href: t.href }]))}
           eylemler={grup.href === undefined ? [] : [{ ad: doldur(m.siradaGrup, { grup: grup.ad }).replace(/\s*[→↑]\s*$/, ''), alt: m.siradaGrupAlt, href: grup.href }]}
         />

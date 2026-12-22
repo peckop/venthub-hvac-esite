@@ -10,6 +10,7 @@ import { kategoriSeviyesi } from '@/lib/katalog/sayfa/kategori-seviye'
 import { rotaAdresi } from '@/lib/rota'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { GrupBulucuTurleri } from './grup-bulucu'
+import { GrupIlgili } from './grup-ilgili'
 import { GrupModelListesi } from './grup-model-listesi'
 import { GrupTablo } from './grup-tablo'
 import { GrupTurleri } from './grup-turler'
@@ -23,8 +24,8 @@ import { SayfaKabi } from './liste-bolumleri'
  * Sıra (prototip): konum + başlık + tanım · [ürün bulucu] · ürün türleri (Liste / Kart) · [ilgili ürün türleri] · [hangi tür nerede] ·
  * sık sorulan sorular · tüm modeller. Köşeli bölümler koşulludur: ürün bulucu (GR-31..41) ve "Hangi tür nerede kullanılır?" tablosu
  * (GR-54..56) URN-258'den beri `grup-bulucu-veri.ts` taslak verisiyle çizilir (katalogda karşılığı yok; eşleşen iş ≥2 / satır ≥2 değilse
- * bölüm yoktur, uydurma doldurma yok). "İlgili ürün türleri" (GR-52, 53) için `katalog_kategori_baglanti` okuması gerekir; yeni okuma bu
- * dilimin dışındadır, okuma yükleyicisi eklenince bölüm türler bölümünden sonra çizilir.
+ * bölüm yoktur, uydurma doldurma yok). "İlgili ürün türleri" (GR-52, 53, URN-281) türler bölümünden sonra çizilir; bağlantılar rota tohumundan
+ * gelir (`grup-baglanti-tohum.ts`; `katalog_kategori_baglanti` anon okumaya açık değil), bağlantısı olmayan grupta bölüm yoktur.
  */
 
 export interface GrupSayfaVerisi {
@@ -58,7 +59,11 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
   const bulucuMetin = bulucu === null ? {} : bulucuMetni(dil)
   const tablo = kosulSatirlari(g, bulucu, bulucuMetin)
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
-  const altSatir = doldur(s['ds.n-tur-model'], { t: g.turSayisi.toLocaleString(yerel), n: g.modelSayisi.toLocaleString(yerel) })
+  // GR-67: alt kategorisi olmayan grupta (Jet, Duman, Korozyon: seriler doğrudan gruba bağlı) tür sayısı 0'dır; "0 ürün türü" yazılmaz.
+  const altSatir =
+    g.turSayisi > 0
+      ? doldur(s['ds.n-tur-model'], { t: g.turSayisi.toLocaleString(yerel), n: g.modelSayisi.toLocaleString(yerel) })
+      : doldur(s[g.modelSayisi === 1 ? 'ds.n-model-1' : 'ds.n-model'], { n: g.modelSayisi.toLocaleString(yerel) })
   const urunler = rotaAdresi('kok', 'urunler', dil)
   const urunlerAdi = s['tx.e_urunler']
   const urunlerBag = urunler === null ? {} : { href: urunler }
@@ -84,6 +89,7 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
           ) : (
             <GrupBulucuTurleri dil={dil} paket={bulucu} bulucuMetin={bulucuMetin} turBaslik={s['ds.urun-turleri']} turler={g.turler} turMetin={turBolumuMetni(dil)} />
           )}
+          <GrupIlgili dil={dil} baslik={s['ds.grup-baglanti-b']} alt={s['ds.grup-baglanti-alt']} turler={g.ilgili} metin={turBolumuMetni(dil)} />
           {tablo.length === 0 ? null : (
             <GrupTablo
               dil={dil}

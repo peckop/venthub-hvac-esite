@@ -11,7 +11,7 @@ import {
   KART_DURUM_BAYATLIK_MS,
   type KartDurumDosyasi,
   type MenuSonucu,
-  menuKararlari,
+  menuKararlari as menuKararlariGercek,
   yolAnahtari,
 } from './bekleyen-menu'
 
@@ -55,13 +55,22 @@ interface DosyaHam {
   [alan: string]: unknown
 }
 interface KartDurumBetigi {
-  bekleyenGirdileri(menuMetni: string): { girdiler: { adres: string; urn: string }[]; urnler: string[] }
+  bekleyenGirdileri(menuMetni: string): { girdiler: { adres: string; urn: string }[]; urnler: string[]; bos: boolean }
   hashHesapla(kartlar: readonly unknown[]): string
   dosyaSorunlari(dosya: unknown, secenek?: { beklenenUrnler?: readonly string[] }): string[]
   dosyaOlustur(kartlar: readonly unknown[], simdi: Date): DosyaHam
   kartKaydi(urn: string, kart: Record<string, unknown>, sutun: string): KartKaydiHam
 }
 const betik = createRequire(__filename)('../../../scripts/board/kart-durum.cjs') as KartDurumBetigi
+
+/**
+ * ARC-426: karar ve sabotaj testleri GERÇEK listeyi fikstür olarak KULLANMAZ (gerçek liste boşalınca 27 test kırmızı oluyordu).
+ * Sabit liste (iki adres, tek kart) menuKararlari'na enjekte edilir; gerçek liste ve gerçek kart-durum.json yalnız "gerçek ... ihlalsiz" kollarında kalır.
+ */
+const FIKSTUR_MENU: Readonly<Record<string, string>> = { '/tr/bilgi-merkezi': 'URN-204', '/en/knowledge-hub': 'URN-204' }
+const FIKSTUR_HARITA: ReadonlyMap<string, string> = new Map(Object.entries(FIKSTUR_MENU))
+const FIKSTUR_URNLER: readonly string[] = ['URN-204']
+const menuKararlari = (sonuclar: readonly MenuSonucu[], kartDosyasi: unknown, simdi: Date) => menuKararlariGercek(sonuclar, kartDosyasi, simdi, FIKSTUR_HARITA)
 
 const gercekDosya = (): DosyaHam => JSON.parse(readFileSync(KART_DOSYASI, 'utf8')) as DosyaHam
 const kopya = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T
@@ -73,7 +82,7 @@ function yenidenHashle(dosya: DosyaHam): DosyaHam {
 
 /** Tüm bekleyen URN'ler için geçerli, taze bir dosya (kartlar açık ya da seçilenler Done). */
 function dosyaYap(simdi: Date, doneUrnler: readonly string[] = []): DosyaHam {
-  const kartlar = BEKLEYEN_URNLER.map((urn) =>
+  const kartlar = FIKSTUR_URNLER.map((urn) =>
     doneUrnler.includes(urn)
       ? betik.kartKaydi(urn, { id: `id-${urn}`, title: `${urn} · deneme`, columnId: 'done', status: 'completed', completedAt: '2026-12-15T10:00:00.000Z' }, 'Done')
       : betik.kartKaydi(urn, { id: `id-${urn}`, title: `${urn} · deneme`, columnId: 'backlog', status: 'pending' }, 'Backlog'),
@@ -124,7 +133,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 1: her bekleyen adres tohumda var ve menü
   it('enstrüman: tohum ve menü kümeleri boş değil (boş kümeyle "ihlal yok" yeşil sayılmasın)', () => {
     expect(tohumAdresleri().size).toBeGreaterThan(50)
     expect(menuAdresleri().size).toBeGreaterThanOrEqual(15)
-    expect(Object.keys(BEKLEYEN_MENU).length).toBeGreaterThanOrEqual(1)
+    // ARC-425: boş liste GEÇERLİDİR; "liste boş göründü" yanlış yeşili kol 3'te (betiğin ayrıştırması = modülün gerçek girdileri) kapanır.
   })
 
   it('gerçek liste: ihlal yok', () => {
@@ -159,13 +168,13 @@ describe('INV-YENI-SITE-MENU-2 · kol 2: kart-durum.json içerikle tutarlı ve l
   })
 
   it('enstrüman: dosyada kart var ve en az bir adresli URN listeden türüyor', () => {
-    expect(gercekDosya().kartlar.length).toBeGreaterThanOrEqual(1)
-    expect(BEKLEYEN_URNLER.length).toBeGreaterThanOrEqual(1)
+    // ARC-425: boş liste geçerli; dosyadaki kart sayısı listeden türeyen URN sayısına EŞİT olmalı (iki taraf birlikte boşalabilir).
+    expect(gercekDosya().kartlar.length).toBe(BEKLEYEN_URNLER.length)
     expect(new Set(Object.values(BEKLEYEN_MENU)).size).toBe(BEKLEYEN_URNLER.length)
   })
 
   it('SABOTAJ: dosya elle düzenlenmiş (kart Done yapılmış ama hash eski) → hash tutarsız', () => {
-    const d = kopya(gercekDosya())
+    const d = kopya(dosyaYap(SIMDI))
     const k = d.kartlar[0]!
     k.acik = false
     k.columnId = 'done'
@@ -175,19 +184,20 @@ describe('INV-YENI-SITE-MENU-2 · kol 2: kart-durum.json içerikle tutarlı ve l
   })
 
   it('SABOTAJ: kart silinmiş ve hash yeniden yazılmış → listede olup dosyada olmayan kart (DB\'siz kapı)', () => {
-    const d = kopya(gercekDosya())
+    const d = kopya(dosyaYap(SIMDI))
+    d.kartlar.push({ ...d.kartlar[0]!, urn: 'URN-999', numara: 'URN-999', id: 'ek-kimlik' })
     d.kartlar = d.kartlar.filter((k) => k.urn !== 'URN-204')
-    expect(betik.dosyaSorunlari(yenidenHashle(d), { beklenenUrnler: BEKLEYEN_URNLER }).join('\n')).toContain('bekleyen listede olup dosyada olmayan kart: URN-204')
+    expect(betik.dosyaSorunlari(yenidenHashle(d), { beklenenUrnler: FIKSTUR_URNLER }).join('\n')).toContain('bekleyen listede olup dosyada olmayan kart: URN-204')
   })
 
   it('SABOTAJ: listede olmayan fazla kart → dosyada olup listede olmayan kart', () => {
-    const d = kopya(gercekDosya())
+    const d = kopya(dosyaYap(SIMDI))
     d.kartlar.push({ ...d.kartlar[0]!, urn: 'URN-999', numara: 'URN-999', id: 'baska-id' })
-    expect(betik.dosyaSorunlari(yenidenHashle(d), { beklenenUrnler: BEKLEYEN_URNLER }).join('\n')).toContain('dosyada olup bekleyen listede olmayan kart: URN-999')
+    expect(betik.dosyaSorunlari(yenidenHashle(d), { beklenenUrnler: FIKSTUR_URNLER }).join('\n')).toContain('dosyada olup bekleyen listede olmayan kart: URN-999')
   })
 
   it('SABOTAJ: Done kartta completedAt yok → zorunlu kural kırmızı (hash tutarlı olsa bile)', () => {
-    const d = kopya(gercekDosya())
+    const d = kopya(dosyaYap(SIMDI))
     const k = d.kartlar[0]!
     k.acik = false
     k.columnId = 'done'
@@ -196,39 +206,58 @@ describe('INV-YENI-SITE-MENU-2 · kol 2: kart-durum.json içerikle tutarlı ve l
   })
 
   it('SABOTAJ: acik ile columnId çelişiyor ya da açık kartta completedAt dolu ya da fazladan alan ya da sıra bozuk', () => {
-    const celisik = kopya(gercekDosya())
+    const celisik = kopya(dosyaYap(SIMDI))
     celisik.kartlar[0]!.acik = false
     celisik.kartlar[0]!.completedAt = '2026-12-15T10:00:00.000Z'
     expect(betik.dosyaSorunlari(yenidenHashle(celisik)).join('\n')).toContain('Done ⇔ acik=false')
 
-    const acikTarihli = kopya(gercekDosya())
-    acikTarihli.kartlar[1]!.completedAt = '2026-12-15T10:00:00.000Z'
+    const acikTarihli = kopya(dosyaYap(SIMDI))
+    acikTarihli.kartlar[0]!.completedAt = '2026-12-15T10:00:00.000Z'
     expect(betik.dosyaSorunlari(yenidenHashle(acikTarihli)).join('\n')).toContain('kart açık ama completedAt dolu')
 
-    const fazlaAlan = kopya(gercekDosya())
+    const fazlaAlan = kopya(dosyaYap(SIMDI))
     fazlaAlan.kartlar[0]!.gizliAlan = 'x'
     expect(betik.dosyaSorunlari(yenidenHashle(fazlaAlan)).join('\n')).toContain('alan kümesi beklenenden farklı')
 
-    const sirasiz = kopya(gercekDosya())
+    const sirasiz = kopya(dosyaYap(SIMDI))
+    sirasiz.kartlar.push({ ...sirasiz.kartlar[0]!, urn: 'URN-999', numara: 'URN-999', id: 'ek-kimlik' })
     sirasiz.kartlar.reverse()
     expect(betik.dosyaSorunlari(sirasiz).join('\n')).toContain('kartlar urn sırasında değil')
   })
 
   it('SABOTAJ: kartın numarası urn ile farklı (başka karta bağlanmış kayıt) ve tekrar eden kart kimliği → kırmızı', () => {
-    const baska = kopya(gercekDosya())
+    const baska = kopya(dosyaYap(SIMDI))
     baska.kartlar[0]!.numara = 'URN-999'
     expect(betik.dosyaSorunlari(yenidenHashle(baska)).join('\n')).toContain('numara ("URN-999") urn ile aynı değil')
 
-    const ayniKimlik = kopya(gercekDosya())
-    ayniKimlik.kartlar[1]!.id = ayniKimlik.kartlar[0]!.id
+    const ayniKimlik = kopya(dosyaYap(SIMDI))
+    ayniKimlik.kartlar.push({ ...ayniKimlik.kartlar[0]!, urn: 'URN-999', numara: 'URN-999' })
     expect(betik.dosyaSorunlari(yenidenHashle(ayniKimlik)).join('\n')).toContain('kart kimliği tekrar ediyor')
   })
 
   it('SABOTAJ: boş/biçimsiz dosya "sorun yok" demez (null, dizi, kartsız, hash biçimsiz)', () => {
     expect(betik.dosyaSorunlari(null)).not.toEqual([])
     expect(betik.dosyaSorunlari([])).not.toEqual([])
-    expect(betik.dosyaSorunlari({ ...gercekDosya(), kartlar: [] })).not.toEqual([])
-    expect(betik.dosyaSorunlari({ ...gercekDosya(), hash: 'abc' }).join('\n')).toContain('hash')
+    expect(betik.dosyaSorunlari({ ...dosyaYap(SIMDI), kartlar: [] })).not.toEqual([])
+    expect(betik.dosyaSorunlari({ ...dosyaYap(SIMDI), hash: 'abc' }).join('\n')).toContain('hash')
+  })
+})
+
+describe('INV-YENI-SITE-MENU-2 · yayına çıkan sayfa listeden çıkar (URN-206 Hesapla)', () => {
+  it('Hesapla yayında: iki dildeki adresi bekleyen listede ve kart dosyasında YOK; Hesapla menüde ve tohumda durur', () => {
+    expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/tr/hesapla')
+    expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/en/calculate')
+    expect(BEKLEYEN_URNLER).not.toContain('URN-206')
+    expect(BEKLEYEN_URNLER).not.toContain('URN-233')
+    expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/tr/uygulama-alanlari')
+    expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/en/applications')
+    expect(gercekDosya().kartlar.map((k) => k.urn)).not.toContain('URN-206')
+    // ARC-426: Bilgi Merkezi (URN-204) yayında 200 veriyor; iki adres ve kartı listeden çıktı (liste boşaldı).
+    expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/tr/bilgi-merkezi')
+    expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/en/knowledge-hub')
+    expect(BEKLEYEN_URNLER).not.toContain('URN-204')
+    expect(gercekDosya().kartlar.map((k) => k.urn)).not.toContain('URN-204')
+    expect(tohum.sabit.hesapla).toMatchObject({ tr: '/tr/hesapla', en: '/en/calculate' })
   })
 })
 
@@ -267,8 +296,39 @@ describe('INV-YENI-SITE-MENU-2 · kol 3: kart-durum.cjs ayrıştırması bekleye
     expect(() => betik.bekleyenGirdileri(iskelet("  ['/tr/' + 'a']: 'URN-1',"))).toThrow(/tanınmayan satır/)
     expect(() => betik.bekleyenGirdileri(iskelet("  '/tr/a': 'URN-1',\n  '/tr/a': 'URN-2',"))).toThrow(/aynı adres iki kez/)
     expect(() => betik.bekleyenGirdileri("export const BEKLEYEN_MENU = {\n  '/tr/a': 'URN-1',\n")).toThrow(/kapanmıyor/)
-    expect(() => betik.bekleyenGirdileri(iskelet('  // yalnız yorum'))).toThrow(/boş/)
     expect(() => betik.bekleyenGirdileri('const baska = 1\n')).toThrow(/bulunamadı/)
+  })
+
+  it('ARC-425 BOŞ LİSTE geçerlidir (en sıkı hâl): yalnız yorum/boş satır gövdesi bos=true, girdi ve URN yok; dolu liste bos=false', () => {
+    const iskelet = (govde: string) => `export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {\n${govde}\n}\n`
+    for (const govde of ['', '  // yalnız yorum', '\n  // bir\n\n  // iki\n']) {
+      const c = betik.bekleyenGirdileri(iskelet(govde))
+      expect([c.girdiler, c.urnler, c.bos]).toEqual([[], [], true])
+    }
+    expect(betik.bekleyenGirdileri(iskelet("  '/tr/a': 'URN-1',")).bos).toBe(false)
+  })
+
+  it('ARC-425 SABOTAJ: "ayrıştırma başarısız, liste boş göründü" KIRMIZI kalır: bildirim yok, tek satırlık `{}`, kapanmayan blok ve tanınmayan girdi hata verir (boş görünen liste sessiz geçmez)', () => {
+    const iskelet = (govde: string) => `export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {\n${govde}\n}\n`
+    expect(() => betik.bekleyenGirdileri('')).toThrow(/bulunamadı/)
+    expect(() => betik.bekleyenGirdileri('export const BAŞKA = {\n}\n')).toThrow(/bulunamadı/)
+    expect(() => betik.bekleyenGirdileri('export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {}\n')).toThrow(/bulunamadı/)
+    expect(() => betik.bekleyenGirdileri('export const BEKLEYEN_MENU = {\n  // yorum\n')).toThrow(/kapanmıyor/)
+    // girdi biçimi tanınmazsa boşmuş gibi atlanmaz
+    expect(() => betik.bekleyenGirdileri(iskelet("  '/tr/a': URN_1,"))).toThrow(/tanınmayan satır/)
+    // blok yorum satırı yorum sayılmaz: içindeki girdi sessizce atlanıp "boş liste" yeşili vermesin (denetçi bulgusu, PR 3217)
+    expect(() => betik.bekleyenGirdileri(iskelet("  /* '/tr/a': 'URN-1', */"))).toThrow(/tanınmayan satır/)
+    expect(() => betik.bekleyenGirdileri(iskelet("  '/tr/a': 'URN-1', '/tr/b': 'URN-2',"))).toThrow(/tanınmayan satır/)
+  })
+
+  it('ARC-425 dosya: boş kart listesi YALNIZ boş beklenen listeyle geçer; beklenen verilmediyse ya da doluysa kırmızı; boş liste + dolu dosya kırmızı', () => {
+    const bos = { surum: 1, generatedAt: '2026-12-22T05:00:00.000Z', hash: '', kartlar: [] as unknown[] }
+    bos.hash = betik.hashHesapla(bos.kartlar)
+    expect(betik.dosyaSorunlari(bos, { beklenenUrnler: [] })).toEqual([])
+    expect(betik.dosyaSorunlari(bos).join('\n')).toContain('kartlar boş')
+    expect(betik.dosyaSorunlari(bos, { beklenenUrnler: ['URN-204'] }).join('\n')).toContain('kartlar boş')
+    const dolu = dosyaYap(SIMDI)
+    expect(betik.dosyaSorunlari(dolu, { beklenenUrnler: [] }).join('\n')).toContain('dosyada olup bekleyen listede olmayan kart')
   })
 })
 
@@ -294,8 +354,8 @@ describe('INV-YENI-SITE-MENU-2 · kol 4: ön ek / startsWith kullanılmıyor (me
   })
 
   it('SABOTAJ: ön ek tuzağı karar işlevinde kırmızı; ön ekli bir uygulama aynı girdiyi YANLIŞLIKLA bilinen sayardı', () => {
-    const onEkliBilinenMi = (yol: string) => Object.keys(BEKLEYEN_MENU).some((anahtar) => yol.startsWith(anahtar))
-    const tuzaklar = ['/tr/bilgi-merkezi/ek', '/tr/bilgi-merkezi/', '/tr/belgeler/ek', '/en/applications/orders']
+    const onEkliBilinenMi = (yol: string) => Object.keys(FIKSTUR_MENU).some((anahtar) => yol.startsWith(anahtar))
+    const tuzaklar = ['/tr/bilgi-merkezi/ek', '/tr/bilgi-merkezi/', '/en/knowledge-hub/ek', '/en/knowledge-hub/orders']
     const dosya = dosyaYap(SIMDI)
     for (const yol of tuzaklar) {
       expect(onEkliBilinenMi(yol), `ön ekli uygulama ${yol} adresini bilinen sayar (kusur gizlenirdi)`).toBe(true)
@@ -311,20 +371,20 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
   const dosya = dosyaYap(SIMDI)
 
   it('listede + kart AÇIK + 404 → bilinen: kırmızı yok, kayıt düşer (kart numarası ve sütun açıklamada)', () => {
-    const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi'), sonuc404('/en/applications')], dosya, SIMDI)
+    const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi'), sonuc404('/en/knowledge-hub')], dosya, SIMDI)
     expect(karar.kirmizi).toEqual([])
     expect(karar.bilinen.map((b) => [b.urn, b.durum])).toEqual([
       ['URN-204', 404],
-      ['URN-233', 404],
+      ['URN-204', 404],
     ])
     expect(karar.bilinen[0]!.aciklama).toContain('URN-204 açık (Backlog)')
   })
 
-  it('listedeki HER adres kartı açıkken bilinen sayılır (14 adres, 7 kart): liste ile karar tablosu aynı kümeyi kullanır', () => {
-    const sonuclar = Object.keys(BEKLEYEN_MENU).map(sonuc404)
+  it('listedeki HER adres kartı açıkken bilinen sayılır (2 adres, 1 kart): liste ile karar tablosu aynı kümeyi kullanır', () => {
+    const sonuclar = Object.keys(FIKSTUR_MENU).map(sonuc404)
     const karar = menuKararlari(sonuclar, dosya, SIMDI)
     expect(karar.kirmizi).toEqual([])
-    expect(karar.bilinen.length).toBe(Object.keys(BEKLEYEN_MENU).length)
+    expect(karar.bilinen.length).toBe(Object.keys(FIKSTUR_MENU).length)
   })
 
   it('listede + kart Done + 404 → KIRMIZI (sayfa yayında değil ya da kart erken kapandı)', () => {
@@ -334,10 +394,10 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
     expect(karar.kirmizi[0]).toContain('URN-204 kartı Done')
   })
 
-  it('Done kart başka adresin bilinen durumunu bozmaz: yalnız o kartın adresleri kırmızı', () => {
-    const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi'), sonuc404('/tr/hesapla')], dosyaYap(SIMDI, ['URN-204']), SIMDI)
-    expect(karar.kirmizi).toHaveLength(1)
-    expect(karar.bilinen.map((b) => b.urn)).toEqual(['URN-206'])
+  it('Done kartın HER adresi kırmızı olur, bilinen kalmaz', () => {
+    const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi'), sonuc404('/en/knowledge-hub')], dosyaYap(SIMDI, ['URN-204']), SIMDI)
+    expect(karar.kirmizi).toHaveLength(2)
+    expect(karar.bilinen).toEqual([])
   })
 
   it('listede OLMAYAN 404 ve 500 → KIRMIZI "bekleyen listede YOK"', () => {
@@ -366,7 +426,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
 
   it('E1: diğer 4xx/5xx de bilinen sayılmaz (400, 401, 405, 502, 504); yalnız 404 ve 410 geçer', () => {
     for (const durum of [400, 401, 405, 408, 451, 502, 504]) {
-      const karar = menuKararlari([{ adres: 'https://canli.test/tr/hesapla', durum }], dosya, SIMDI)
+      const karar = menuKararlari([{ adres: 'https://canli.test/tr/bilgi-merkezi', durum }], dosya, SIMDI)
       expect(karar.bilinen, String(durum)).toEqual([])
       expect(karar.kirmizi[0], String(durum)).toContain('beklenmeyen durum')
     }
@@ -390,6 +450,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
 
   it('listede olup kartı dosyada OLMAYAN adres → KIRMIZI (dosya geçerli, kart satırı yok)', () => {
     const d = kopya(dosya)
+    d.kartlar.push({ ...d.kartlar[0]!, urn: 'URN-999', numara: 'URN-999', id: 'ek-kimlik' })
     d.kartlar = d.kartlar.filter((k) => k.urn !== 'URN-204')
     const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi')], yenidenHashle(d), SIMDI)
     expect(karar.bilinen).toEqual([])
@@ -454,10 +515,10 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
   })
 
   it('anahtar yol + sorgudur: köken ve parça atılır, sorgu eşleşmeyi bozar (tam eşitlik)', () => {
-    expect(yolAnahtari('https://yeni.venthub.com.tr/tr/hesapla#sss')).toBe('/tr/hesapla')
-    expect(yolAnahtari('/tr/hesapla')).toBe('/tr/hesapla')
-    expect(menuKararlari([sonuc404('/tr/hesapla?x=1')], dosya, SIMDI).kirmizi).toHaveLength(1)
-    expect(menuKararlari([{ adres: 'https://baska.test/tr/hesapla', durum: 404 }], dosya, SIMDI).bilinen).toHaveLength(1)
+    expect(yolAnahtari('https://yeni.venthub.com.tr/tr/bilgi-merkezi#sss')).toBe('/tr/bilgi-merkezi')
+    expect(yolAnahtari('/tr/bilgi-merkezi')).toBe('/tr/bilgi-merkezi')
+    expect(menuKararlari([sonuc404('/tr/bilgi-merkezi?x=1')], dosya, SIMDI).kirmizi).toHaveLength(1)
+    expect(menuKararlari([{ adres: 'https://baska.test/tr/bilgi-merkezi', durum: 404 }], dosya, SIMDI).bilinen).toHaveLength(1)
   })
 
   it('SABOTAJ: "her 4xx bilinen" ya da "kartı hiç bakmadan bilinen" gevşek uygulaması bu tabloyu kırar (kapı gevşemez)', () => {
@@ -469,15 +530,16 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
     expect(menuKararlari([sonuc404('/tr/bilgi-merkezi')], dosyaYap(SIMDI, ['URN-204']), SIMDI).kirmizi).toHaveLength(1)
   })
 
-  it('gerçek kart-durum.json ile karar: DB\'siz geçerli ve (tazeliği kendisi sağlamak üzere) açık kartlar bilinen sayılır', () => {
+  it('GERÇEK liste ve gerçek kart-durum.json ile karar (liste boş da olabilir, ARC-426): listedeki her adres bilinen/kırmızı olur, listede olmayan 404 kırmızı, 200 sessiz geçer', () => {
     const d = gercekDosya() as unknown as KartDurumDosyasi
     // Gerçek dosyanın KENDİ üretim anından 1 saat sonrası: tazelik burada ölçülmez (zamana bağlı), kart sınıflaması ölçülür.
     const oAn = new Date(Date.parse(d.generatedAt) + 60 * 60 * 1000)
-    const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi')], d, oAn)
-    const kart = d.kartlar.find((k) => k.urn === 'URN-204')
-    expect(kart).toBeDefined()
-    expect(karar.bilinen.length + karar.kirmizi.length).toBe(1)
-    expect(karar.kirmizi.length === 0).toBe(kart!.acik)
+    const adresler = Object.keys(BEKLEYEN_MENU)
+    const karar = menuKararlariGercek(adresler.map(sonuc404), d, oAn)
+    expect(karar.bilinen.length + karar.kirmizi.length).toBe(adresler.length)
+    // en sıkı hâl: listede olmayan adreste 404 kırmızıdır, 200 geçer
+    expect(menuKararlariGercek([sonuc404('/tr/listede-olmayan-sayfa')], d, oAn).kirmizi.join('\n')).toContain('bekleyen listede YOK')
+    expect(menuKararlariGercek([{ adres: 'https://canli.test/tr/urunler', durum: 200 }], d, oAn)).toEqual({ kirmizi: [], bilinen: [] })
   })
 })
 

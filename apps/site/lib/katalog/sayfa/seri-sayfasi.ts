@@ -7,11 +7,14 @@ import type {
   KatalogMarka,
   KatalogMarkaSerisi,
   KatalogModelGorsel,
+  KatalogModelKademe,
   KatalogModelOzet,
   KatalogUstAile,
 } from '@/lib/services/katalog/tipler'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
+import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
+import { enBuyukEgrili } from './seri-egri-oneri'
 
 /**
  * Seri sayfası içeriği (TSR-150, şartname SR-1…SR-104'ün URUN payı; URN-221). SAF + DI: okumalar `SeriYukleyicileri` ile gelir (gerçek
@@ -20,8 +23,10 @@ import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './ka
  *
  * Sayım tek kaynağı: başlıktaki "n model", kapak sayaçları ve liste AYNI model kümesinden gelir (adı bu dilde dolu modeller). Kapak
  * sayaçları (en düşük ses, çap aralığı, en yüksek debi, en yüksek basınç) o kümenin teknik alanlarından hesaplanır, sabit yazılmaz.
- * Veri olmayan bölümler (kesit, "hangisi bana göre", ölçü tablosu, aksesuar, ayrıntılar, seri SSS, 3 hızlı ses tablosu) çizilmez:
- * katalogda karşılıkları yoktur (`katalog_aile`te açıklama ve kapaktan başka seri içeriği yok; `katalog_model_kademe.ses_lp_dba` boş).
+ * Veri olmayan bölümler (kesit, "hangisi bana göre", ölçü tablosu, aksesuar, ayrıntılar, seri SSS, fan performansı) URN-260'tan beri
+ * ÇİZİLİR: prototipteki yerinde ve başlığıyla, gövdesi yer tutucu (`ds.veri-yok`), sonucu ve süzgeci etkilemez (katalogda karşılıkları yoktur:
+ * `katalog_aile`te açıklama ve kapaktan başka seri içeriği yok). 3 hızlı ses tablosu koşullu veridir: modellerin `katalog_model_kademe.ses_lp_dba`
+ * değerleri varsa (KTL-168) kendiliğinden dolar (`ses`), yoksa yer tutucudur.
  */
 
 export interface SeriYukleyicileri {
@@ -38,7 +43,26 @@ export interface SeriYukleyicileri {
   fotografliModeller(): Promise<readonly string[]>
   seriGorselYollari(): Promise<readonly { model_id: string; yol: string }[]>
   modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
+  /**
+   * Serinin modellerinin Lp dolu kademeleri, TEK toplu okuma (ses değerleri için; seri başına en çok bir kademe okuması, model başına değil).
+   * Okunamazsa hata fırlatılır; kademesi olmayan model için satır yoktur.
+   */
+  seriSesKademeleri(modelIdleri: readonly string[], dil: Dil): Promise<readonly ModelSesKademesi[]>
+  /**
+   * Serinin modellerinin P-Q eğrisi dolu kademeleri, TEK toplu okuma (URN-278, "Fan performansı" ve ihtiyaç süzmesi). Okunamazsa hata
+   * fırlatılır; eğrisi olmayan model için satır yoktur.
+   */
+  seriEgriKademeleri(modelIdleri: readonly string[], dil: Dil): Promise<readonly ModelEgriKademesi[]>
 }
+
+/** Eğri okumasının satırı: kademe alanları (ham `egri_pq` dahil) + hangi modele ait olduğu. */
+export type ModelEgriKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'egri_pq'> & { model_id: string }
+
+/** Ses tablosunun okuduğu kademe alanları. */
+export type SesKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'ses_lp_dba'>
+
+/** Toplu okumanın satırı: kademe alanları + hangi modele ait olduğu. */
+export type ModelSesKademesi = SesKademesi & { model_id: string }
 
 /** Süzgeç grup kimlikleri: `SeriModeli.suz` anahtarları (DS `ModelList` `suz` sözleşmesi). */
 export const SERI_SUZGEC = { cap: 'cap', koruma: 'koruma' } as const
@@ -50,6 +74,8 @@ export interface SeriModeli {
   ad: string
   href?: string
   kod?: string
+  /** Motor tipi ("AC" · "EC"): satır altında kodun yanında (SR-39…50); katalogda yoksa yok. */
+  motor?: string
   /** Liste sütunları, `SeriSayfasi.sutunlar` sırasıyla; değeri olmayan sütun `{ v: null }`. */
   degerler: Array<{ v: string | null; birim?: string }>
   suz: Record<string, string | number>
@@ -59,6 +85,21 @@ export interface SeriModeli {
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
   debi: number | null
+  /**
+   * Modelin fan eğrisi kademeleri (URN-278): "Fan performansı" ihtiyaç süzmesi her modeli kendi eğrisiyle değerlendirir (DS `ModelList`
+   * `kademeler`). Eğrisi olmayan modelde boş dizi; süzmede elenir.
+   */
+  egri: EgriKademesi[]
+}
+
+/** "Fan performansı" bölümünün modeli: serinin sıralı listesindeki eğrisi olan ilk model (seri kipinde model seçici yoktur, SR-65). */
+export interface SeriEgrisi {
+  sku: string
+  /** Bölüm başlığının altında gösterilen model etiketi (modelin adı). */
+  ad: string
+  /** Kanal çapı (mm): "basıncı bilmiyorum" tahmini bununla hesaplanır; modelde yoksa yok. */
+  cap?: number
+  kademeler: EgriKademesi[]
 }
 
 export interface SeriSuzgecGrubu {
@@ -73,6 +114,15 @@ export interface SeriOzeti {
   cap: string | null
   debi: string | null
   basinc: string | null
+}
+
+/** Ses tablosu satırı (DS `SoundTable` sözleşmesi): hız kademesi başına katalog ses basıncı (Lp, 3 m). */
+export interface SeriSesModeli {
+  sku: string
+  ad: string
+  foto?: string
+  href?: string
+  hizlar: Array<{ ad: string; db: number }>
 }
 
 export interface SeriKonumOgesi {
@@ -91,6 +141,8 @@ export interface SeriTuru {
 
 export interface SeriSayfasi {
   ad: string
+  /** Serinin kısa adı (SR-14/20/32/83: başlık, kırıntı ve "… modelleri" kısa adla); yoksa ya da addan farksızsa yok. */
+  kisaAd?: string
   adres: string
   marka?: { ad: string; logo?: string }
   /** Açıklama paragrafı: boşsa yok. */
@@ -104,6 +156,11 @@ export interface SeriSayfasi {
   sutunlar: readonly SutunKodu[]
   suzgecler: SeriSuzgecGrubu[]
   ozet: SeriOzeti
+  /** 3 hızlı ses tablosu satırları; tablo yalnız en az bir modelde ≥2 hız değeri varsa çizilir (`sesTablosuVar`), yoksa bölüm yer tutucudur. */
+  ses: SeriSesModeli[]
+  sesTablosuVar: boolean
+  /** "Fan performansı" bölümünün modeli; seride hiç eğri yoksa `null` (bölüm yer tutucu kalır). */
+  egri: SeriEgrisi | null
   /** Aynı üst ailedeki öteki seriler (üst aile adı okunduysa). */
   ailedekiler: Array<SeriKarti & { modelSayisi: number }>
   tur: SeriTuru | null
@@ -117,6 +174,7 @@ const TEKNIK = {
   debi: ['max_delivery_m3h', 'nominal_delivery_m3h'],
   basinc: ['max_static_pressure_pa', 'nominal_static_pressure_pa', 'max_pressure_pa'],
   ses: ['noise_level_db_a', 'noise_lpa_3m_db'],
+  motor: ['motor_type'],
 } as const satisfies Record<string, readonly string[]>
 
 const nesne = (teknik: Json): Record<string, Json | undefined> | null =>
@@ -194,8 +252,11 @@ export function seriModelFotosu(sku: string, galeri: readonly Galeri[], seriYoll
 
 type Olcu = { debi: number | null; basinc: number | null; ses: number | null; cap: number | null }
 interface OlculuModel {
+  id: string
   satir: SeriModeli
   olcu: Olcu
+  /** Eğri okumasında `teknik.pq_curve` yedeği için. */
+  teknik: Json
 }
 
 function modelSatiri(model: KatalogModelOzet, sutunlar: readonly SutunKodu[], dil: Dil, foto: { gorseller: string[]; seriGorseli: boolean }): OlculuModel | null {
@@ -205,6 +266,7 @@ function modelSatiri(model: KatalogModelOzet, sutunlar: readonly SutunKodu[], di
   const degerler = kartDegerleri(model.teknik, sutunlar, dil)
   const cap = teknikSayi(model.teknik, TEKNIK.cap)
   const koruma = teknikMetni(model.teknik, TEKNIK.koruma)
+  const motor = teknikMetni(model.teknik, TEKNIK.motor)
   const suz: Record<string, string | number> = {}
   if (cap !== null) suz[SERI_SUZGEC.cap] = cap
   if (koruma !== null) suz[SERI_SUZGEC.koruma] = koruma
@@ -220,12 +282,15 @@ function modelSatiri(model: KatalogModelOzet, sutunlar: readonly SutunKodu[], di
     adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
     debi: teknikSayi(model.teknik, TEKNIK.debi),
+    egri: [],
   }
   if (baglanti?.href !== undefined) satir.href = baglanti.href
+  // Kod satırı (SR-39…50): model kodu; kayıtta yoksa SKU (prototipte satır altı "VRT-17160 · AC"; model sayfası da SKU'yu kod yazar).
   const kod = model.model_kodu?.trim() ?? ''
-  if (kod !== '') satir.kod = kod
+  satir.kod = kod !== '' ? kod : model.sku
+  if (motor !== null) satir.motor = motor
   if (foto.seriGorseli) satir.seriGorseli = true
-  return { satir, olcu: { debi: satir.debi, basinc: teknikSayi(model.teknik, TEKNIK.basinc), ses: teknikSayi(model.teknik, TEKNIK.ses), cap } }
+  return { id: model.id, satir, teknik: model.teknik, olcu: { debi: satir.debi, basinc: teknikSayi(model.teknik, TEKNIK.basinc), ses: teknikSayi(model.teknik, TEKNIK.ses), cap } }
 }
 
 /** Varsayılan sıra: debi artan, değeri olmayan sonda; eşitlikte SKU (kararlı). */
@@ -236,6 +301,31 @@ export function seriModelSirala<M extends { debi: number | null; sku: string }>(
     if (a.debi !== null && b.debi !== null && a.debi !== b.debi) return a.debi - b.debi
     return a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0
   })
+}
+
+/**
+ * 3 hızlı ses tablosu satırları (SR-60..64): modelin yayındaki kademelerinin `ses_lp_dba` değerleri, kademe sırasıyla. Değeri olmayan kademe
+ * (boş, sayı değil) satıra girmez; hiç değeri olmayan model tabloya girmez. Kademe adı kayıttan (iki dil), yoksa "n. hız" etiketi. Uydurma ya da
+ * tahmin değer yoktur: veri gelince (KTL-168) tablo kendiliğinden dolar.
+ */
+export function seriSesModelleri(
+  girdi: ReadonlyArray<{ model: Pick<SeriModeli, 'sku' | 'ad' | 'href' | 'gorseller'>; kademeler: readonly SesKademesi[] }>,
+  dil: Dil,
+  hizAdi: (n: number) => string,
+): SeriSesModeli[] {
+  const sonuc: SeriSesModeli[] = []
+  for (const { model, kademeler } of girdi) {
+    const hizlar = [...kademeler]
+      .sort((a, b) => a.kademe_no - b.kademe_no)
+      .flatMap((k) => (typeof k.ses_lp_dba === 'number' && Number.isFinite(k.ses_lp_dba) ? [{ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), db: k.ses_lp_dba }] : []))
+    if (hizlar.length === 0) continue
+    const satir: SeriSesModeli = { sku: model.sku, ad: model.ad, hizlar }
+    const foto = model.gorseller[0]
+    if (foto !== undefined) satir.foto = foto
+    if (model.href !== undefined) satir.href = model.href
+    sonuc.push(satir)
+  }
+  return sonuc
 }
 
 /**
@@ -289,13 +379,13 @@ function kardesler(aileler: readonly KatalogAile[], benId: string, sayilar: Read
 const TEMIZ_BOS = (yol: string | null | undefined): string | undefined => (dolu(yol) ? yol.trim() : undefined)
 
 /** Seri sayfasının içeriği. Seri bulunamazsa ya da bu dilde adı boşsa `null`. */
-export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: SeriYukleyicileri, etiket: { cap: string; koruma: string }): Promise<SeriSayfasi | null> {
+export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: SeriYukleyicileri, etiket: { cap: string; koruma: string; hiz: (n: number) => string }): Promise<SeriSayfasi | null> {
   const aile = await y.aile(slug, dil)
   if (aile === null) return null
   const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
   if (ad === null) return null
   const ustId = aile.ust_aile_id ?? null
-  const [modeller, agac, markalar, seriler, fotolu, seriGorselleri, ustAileSatiri, ustSeriler] = await Promise.all([
+  const [modeller, agac, markalar, seriler, fotolu, seriGorselleri, ustAileSatiri] = await Promise.all([
     y.aileModelleri(aile.id),
     y.kategoriAgaci(),
     y.markalar(),
@@ -303,8 +393,9 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     y.fotografliModeller(),
     y.seriGorselYollari(),
     ustId === null ? Promise.resolve(null) : y.ustAile(ustId),
-    ustId === null ? Promise.resolve([] as readonly KatalogAile[]) : y.ustAileSerileri(ustId),
   ])
+  // Üst aile satırı okunamadıysa (yok ya da yayında değil) kardeş seriler çizilmez (ad ve adres yok): boşa okuma atılmaz.
+  const ustSeriler: readonly KatalogAile[] = ustId === null || ustAileSatiri === null ? [] : await y.ustAileSerileri(ustId)
   const yol = kategoriYolu(agac, aile.kategori_id)
   const hedef = yol[yol.length - 1]
   const sutunlar = (aile.kategori_id === undefined ? undefined : kategoriSutunlari(agac).get(aile.kategori_id)) ?? sutunSec(hedef?.kod ?? '', yol[0]?.kod ?? '', hedef?.kart_kolonlari ?? [])
@@ -323,7 +414,17 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     const satir = modelSatiri(m, sutunlar, dil, seriModelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kapak))
     if (satir !== null) cifter.push(satir)
   }
+  // Ses ve eğri kademeleri: seri başına ikişer TEK toplu okuma (model başına değil), birlikte.
+  const cifterIdleri = cifter.map((c) => c.id)
+  const [kademeSatirlari, egriSatirlari] = await Promise.all([y.seriSesKademeleri(cifterIdleri, dil), y.seriEgriKademeleri(cifterIdleri, dil)])
+  for (const c of cifter) c.satir.egri = egriKademeleri(egriSatirlari.filter((k) => k.model_id === c.id), c.teknik, dil, etiket.hiz)
   const sirali = seriModelSirala(cifter.map((c) => c.satir))
+  // Fan performansı varsayılan modeli (SR-65; prototip girdi yokken EN BÜYÜK eğrili model, girdi girilince istemci yeten en küçüğü seçer); hiçbirinde eğri yoksa bölüm yer tutucudur.
+  const egriModeli = enBuyukEgrili(sirali)
+  const egriOlcusu = egriModeli === undefined ? undefined : cifter.find((c) => c.satir === egriModeli)?.olcu
+  const kademeler = new Map<string, SesKademesi[]>()
+  for (const c of cifter) kademeler.set(c.satir.sku, kademeSatirlari.filter((k) => k.model_id === c.id))
+  const ses = seriSesModelleri(sirali.map((m) => ({ model: m, kademeler: kademeler.get(m.sku) ?? [] })), dil, etiket.hiz)
   const sayilar = new Map(seriler.map((s) => [s.id, s.model_sayisi] as const))
 
   const marka = markalar.find((m) => m.id === aile.marka_id)
@@ -355,10 +456,21 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     sutunlar,
     suzgecler: seriSuzgecleri(sirali, etiket),
     ozet: seriOzeti(cifter.map((c) => ({ olcu: c.olcu })), dil),
+    ses,
+    sesTablosuVar: ses.some((m) => m.hizlar.length >= 2),
+    egri:
+      egriModeli === undefined
+        ? null
+        : { sku: egriModeli.sku, ad: egriModeli.ad, ...(egriOlcusu?.cap === null || egriOlcusu?.cap === undefined ? {} : { cap: egriOlcusu.cap }), kademeler: egriModeli.egri },
     ailedekiler: ustAile === null ? [] : kardesler(ustSeriler, aile.id, sayilar, dil),
     tur,
   }
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }
+  // Kapak fotoğrafı (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendi fotoğrafı serinin yedeğinden önce).
+  const kapakYedegi = sirali.find((m) => m.gorseller[0] !== undefined && m.seriGorseli !== true)?.gorseller[0] ?? sirali.find((m) => m.gorseller[0] !== undefined)?.gorseller[0]
   if (kapak !== null) sonuc.kapakFoto = kapak
+  else if (kapakYedegi !== undefined) sonuc.kapakFoto = kapakYedegi
+  const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+  if (kisaAd !== null && kisaAd !== ad) sonuc.kisaAd = kisaAd
   return sonuc
 }

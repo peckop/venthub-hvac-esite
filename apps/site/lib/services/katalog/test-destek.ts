@@ -37,7 +37,7 @@ export interface SahteHata {
 export interface CagriKaydi {
   tablo: string
   secim: string | undefined
-  suzgecler: Array<{ tur: 'eq' | 'in'; kolon: string; deger: unknown }>
+  suzgecler: Array<{ tur: 'eq' | 'in' | 'notIsNull'; kolon: string; deger: unknown }>
   siralar: Array<{ kolon: string; artan: boolean }>
   tekil: boolean
   /** Aynı istekte gömülü (`ilişki(id)`) okunan tablolar (URN-213). Yalnız gömülü seçim varsa vardır; tablo başına ayrı `from` yoktur. */
@@ -307,6 +307,14 @@ class SahteSorgu implements PromiseLike<Sonuc> {
   in(kolon: string, degerler: readonly unknown[]): this {
     this.kayit.suzgecler.push({ tur: 'in', kolon, deger: degerler })
     this.eleyiciler.push((satir) => degerler.includes(satir[kolon]))
+    return this
+  }
+
+  /** PostgREST `not(kolon, 'is', null)`: yalnız boş olmayan satırlar (başka işleç sahtede yok; yazılırsa açıkça düşer). */
+  not(kolon: string, islec: string, deger: unknown): this {
+    if (islec !== 'is' || deger !== null) throw new Error(`sahte veritabanı yalnız not(kolon, 'is', null) bilir: ${islec}`)
+    this.kayit.suzgecler.push({ tur: 'notIsNull', kolon, deger })
+    this.eleyiciler.push((satir) => satir[kolon] !== null && satir[kolon] !== undefined)
     return this
   }
 

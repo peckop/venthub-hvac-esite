@@ -131,7 +131,7 @@ const DS_ANAHTARLARI = [
   // Alt tepsiler (ds/shell `KiyasTepsisi`, `ListeTepsisi`; kabuk bant-tepsiler.tsx).
   'ds.kiyas-tepsi', 'ds.kiyas-kaldir', 'ds.kiyas-n', 'ds.kiyas-n-kisa', 'ds.kiyas-tumunu', 'ds.kaydir-kiyasla',
   'ds.liste-devam-alt', 'ds.sepet-devam-alt', 'ds.liste-ac', 't.sepete-git-2',
-  'ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3', 'ds.arama-en-az-2', 't.geri-2', 't.urun-gruplari-2',
+  'ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3', 'ds.arama-en-az-2', 't.modeller', 't.geri-2', 't.urun-gruplari-2',
   'ds.belgeler', 'ds.geri','f.urunler', 't.ara-2', 't.giris-yap', 't.hesabim-2', 't.iletisim', 't.menu-2', 't.sepet', 't.teklif',
   'tx.aramaIpucu', 'tx.e_anasayfa', 'ds.mega-kisa-yol', 'ds.n-model', 'ds.n-model-1', 'ds.n-tur-model', 'ds.son-baktiklariniz', 't.temizle',
   't.tumunu-gor', 'ds.filtrele-n', 'ds.tab-menu', 'js.Ana sayfa', 'tx.e_urunler', 't.hesapla', 'tx.teklif', 't.yardim',
@@ -147,8 +147,13 @@ const DS_ANAHTARLARI = [
   'pf.kdv-dahil', 'pnl.kirli', 'pnl.kirli-kal', 'pnl.kirli-kapat', 'qp.adim-alindi', 'qp.adim-bilgi', 'qp.adim-liste', 'qp.adimlar', 'qp.bilgi-not', 'qp.birlikte-alt', 'qp.kvkk', 'qr.listeye-ekle', 'tf.eksik-liste', 'tf.gonder',
   't.adedi-artir', 't.adedi-azalt', 't.listeden-cikar', 't.not', 't.sepete-ekle', 't.sepetten-cikar', 't.siparisi-tamamla', 't.talebi-tamamla', 't.vazgec',
   'tx.e_adSoyadN', 'tx.e_alindi', 'tx.e_epostaKN', 'tx.e_kvkkLink', 'tx.e_kvkkSon', 'tx.e_talepNoUN', 'tx.e_telefonN',
+  // Belge penceresi (kabuk belge-pencere.tsx, TSR-156); kapat düğmesi adı `t.kapat` zaten listede.
+  'ds.belge-indir',
   // Geri arama paneli (kabuk geri-arama.tsx, TSR-155).
   'ds.geri-arama-not', 'ds.geri-arama-zaman', 'ds.geri-arama-simdi', 'ds.geri-arama-ogleden-sonra', 'ds.geri-arama-yarin', 'ds.teklif-telefon-ph', 'ds.teklif-telefon-hata', 'geriarama.kapali',
+  // Telefon alt satın alma çubuğu (ds/product `MobileBuyBar`: ana düğme, adet, "Model seçin" paneli; URN-288). Kaynak: `MobileBuyBar` ve
+  // `QuoteRequestButton` `M('...')` çağrıları; çubuğu kabuk çizer, metni bu listeden alır (sayfa alt kümesinden DEĞİL).
+  't.adet', 't.model-secin', 't.teklif-listesine-ekle', 'ds.teklif-listesinde', 'ds.sepette',
   'js.ÜRÜN GRUPLARI','js.MENÜ','js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
 ] as const
 

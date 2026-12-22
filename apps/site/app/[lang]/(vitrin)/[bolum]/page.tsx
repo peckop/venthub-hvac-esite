@@ -6,19 +6,29 @@ import { katalogHazirMi } from '@/lib/katalog/sayfa/hazirlik'
 import { kokGruplari, modelSayisiHaritasi, urunlerKokuMu } from '@/lib/katalog/sayfa/icerik'
 import { markalarKokuMu } from '@/lib/katalog/sayfa/marka'
 import { BASLIK_ANAHTARLARI } from '@/lib/katalog/sayfa/metin'
+import { UYGULAMA_ALANLARI_BOLUMU } from '@/lib/katalog/sayfa/anasayfa-adres'
+import { uygulamaAlanlariKokuMu } from '@/lib/katalog/sayfa/uygulama-alanlari'
+import { belgeMarkaLogolari } from '@/lib/katalog/sayfa/belgeler-logo'
 import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
+import { sayfasizBolumler } from '@/lib/rota/sayfasiz'
+import { belgelerGovdesi } from './_bilesen/belgeler'
+import { bilgiMerkeziGovdesi, bilgiMerkeziKokuMu, bilgiMerkeziUstVerisi } from './_bilesen/bilgi-merkezi'
 import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
+import { hesaplaGovdesi } from './_bilesen/hesapla'
 import { destekGovdesi } from './_bilesen/destek'
 import { iletisimGovdesi } from './_bilesen/iletisim'
+import { karsilastirGovdesi } from './_bilesen/karsilastir'
 import { markalarGovdesi } from './_bilesen/markalar-govdesi'
 import { siteHaritasiGovdesi } from './_bilesen/site-haritasi'
+import { uygulamaAlanlariGovdesi } from './_bilesen/uygulama-alanlari'
 import { urunlerKokuGovdesi } from './_bilesen/urunler-koku'
 
 /**
  * Ürünler kökü: `/tr/urunler`, `/en/products` (URN-189, OPS-754). Kök kategorileri ve alt kategorilerini kart olarak verir;
  * menünün "Ürünler" bağlantısı buraya gelir. Tek parçalı adresler: ürünler kökü, marka listesi (`/tr/markalar`, `/en/brands`, URN-202),
- * Hakkımızda ve site haritası; `uygulama-alanlari` ve `bilgi-merkezi` kökleri kendi işleridir (D4) ve burada 404'tür. Cetvel: rendering-cache-standard.md §1 (statik +
+ * Hakkımızda, site haritası, uygulama alanları listesi (`/tr/uygulama-alanlari`, `/en/applications`, URN-233) ve Bilgi Merkezi listesi (`/tr/bilgi-merkezi`, `/en/knowledge-hub`, URN-204;
+ * yazı sayfaları `[slug]` rotasındadır). Cetvel: rendering-cache-standard.md §1 (statik +
  * ISR); tazeleme kategori ağacı yükleyicisinin `liste(kategori)` etiketi, `revalidate` 24 saatlik yedek ([slug] sayfasıyla aynı).
  * Statik: çerez, başlık ve `searchParams` okunmaz.
  */
@@ -38,17 +48,34 @@ const HAK_BOLUMU = rotaAdresi('sabit', 'hakkimizda', 'tr')?.split('/').pop()
 /** Sabit sayfa: İletişim (URN-240); adres kuralı aynı (`/en/contact` içeride bu segmente yazılır). */
 const ILET_BOLUMU = rotaAdresi('sabit', 'iletisim', 'tr')?.split('/').pop()
 
+/** Sabit sayfa: Belgeler / İndirme Merkezi (URN-205, TSR-156); adres kuralı aynı (`/en/documents` içeride bu segmente yazılır). */
+const BELGE_BOLUMU = rotaAdresi('sabit', 'belgeler', 'tr')?.split('/').pop()
+
+/**
+ * Sayfası henüz olmayan tek parçalı sabit adresler (TSR-157): teklif listesi, sepet vb. Rota tablosundan türetilir
+ * (`sayfasizBolumler`), elle ad yazılmaz; sayfası çizilen ya da kendi klasörü olan kayıtlar çıkarılır. Sayfa `notFound()` verir.
+ */
+const SAYFALI_SABITLER: ReadonlySet<string> = new Set(['belgeler', 'hakkimizda', 'destek', 'iletisim', 'site-haritasi', 'arama', 'hesap', 'hesapla', 'karsilastir'])
+
+/** Sabit sayfa: Karşılaştır (URN-270, TSR-165); adres kuralı aynı (`/en/compare` içeride bu segmente yazılır). noindex, statik; seçim istemcide. */
+const KARS_BOLUMU = rotaAdresi('sabit', 'karsilastir', 'tr')?.split('/').pop()
+const SAYFASIZ_BOLUMLER = sayfasizBolumler(SAYFALI_SABITLER)
+
+/** Sabit sayfa: Hesapla (URN-206, TSR-166); adres kuralı aynı (`/en/calculate` içeride bu segmente yazılır). */
+const HESAPLA_BOLUMU = rotaAdresi('sabit', 'hesapla', 'tr')?.split('/').pop()
+
 /** Sabit sayfa: Destek (URN-241); adres kuralı aynı (`/en/support` içeride bu segmente yazılır). */
 const DESTEK_BOLUMU = rotaAdresi('sabit', 'destek', 'tr')?.split('/').pop()
 
-/** Sabit sayfanın üst verisi: canonical ve hreflang rota tablosundan, karşılıklı. */
-function sabitUstVerisi(kimlik: string, lang: Dil, title: string): Metadata {
+/** Sabit sayfanın üst verisi: canonical ve hreflang rota tablosundan, karşılıklı; açıklama verilirse eklenir. */
+function sabitUstVerisi(kimlik: string, lang: Dil, title: string, description?: string): Metadata {
   const languages: Record<string, string> = {}
   for (const dil of DILLER) {
     const adres = rotaAdresi('sabit', kimlik, dil)
     if (adres !== null) languages[dil] = adres
   }
-  return { title, alternates: { canonical: languages[lang], languages } }
+  const alternates = { canonical: languages[lang], languages }
+  return description === undefined ? { title, alternates } : { title, description, alternates }
 }
 
 /** Marka listesinin üst verisi (URN-202): başlık ve açıklama sözlükten, canonical ve hreflang rota tablosundan (karşılıklı). */
@@ -62,6 +89,20 @@ function markalarUstVerisi(lang: Dil): Metadata {
   return { title: s['tx.markalarB'], description: s['tx.markalarA'], alternates: { canonical: languages[lang], languages } }
 }
 
+/**
+ * Uygulama alanları listesinin üst verisi (URN-233, UA-43): başlık ve açıklama sözlükten, canonical ve hreflang rota tablosundan (karşılıklı); dizine girer (noindex yok).
+ * Açıklama aday metni `ds.ua-liste-alt`tır (UA-43: karar Ürün/GEO'da; ayrı açıklama metni yazılmadı).
+ */
+function uygulamaAlanlariUstVerisi(lang: Dil): Metadata {
+  const languages: Record<string, string> = {}
+  for (const dil of DILLER) {
+    const adres = rotaAdresi('kok', UYGULAMA_ALANLARI_BOLUMU, dil)
+    if (adres !== null) languages[dil] = adres
+  }
+  const s = sozluk(lang)
+  return { title: s['ds.uygulama-alanlari'], description: s['ds.ua-liste-alt'], alternates: { canonical: languages[lang], languages } }
+}
+
 /** Bu rota ilk istekte üretilmez: listede olmayan bölüm adı statik 404 (URN-248; önbellek girdisi açılmasın). */
 export const dynamicParams = false
 
@@ -71,10 +112,17 @@ export const dynamicParams = false
  */
 export async function generateStaticParams({ params }: { params: { lang: string } }) {
   if (!dilMi(params.lang)) return []
-  const sabit = [HARITA_BOLUMU, ILET_BOLUMU, DESTEK_BOLUMU].flatMap((bolum) => (bolum === undefined ? [] : [{ bolum }]))
+  const sabit = [HARITA_BOLUMU, ILET_BOLUMU, DESTEK_BOLUMU, BELGE_BOLUMU, KARS_BOLUMU, HESAPLA_BOLUMU, ...SAYFASIZ_BOLUMLER].flatMap((bolum) => (bolum === undefined ? [] : [{ bolum }]))
   if (!(await katalogHazirMi(KATALOG_HAZIRLIGI))) return sabit
   const hak = HAK_BOLUMU === undefined ? [] : [{ bolum: HAK_BOLUMU }]
-  return [{ bolum: BOLUMLER.urunler[params.lang] }, { bolum: BOLUMLER.markalar[params.lang] }, ...sabit, ...hak]
+  return [
+    { bolum: BOLUMLER.urunler[params.lang] },
+    { bolum: BOLUMLER.markalar[params.lang] },
+    { bolum: BOLUMLER[UYGULAMA_ALANLARI_BOLUMU][params.lang] },
+    { bolum: BOLUMLER['bilgi-merkezi'][params.lang] },
+    ...sabit,
+    ...hak,
+  ]
 }
 
 export async function generateMetadata({ params }: KokParametreleri): Promise<Metadata> {
@@ -82,8 +130,14 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return sabitUstVerisi('site-haritasi', lang, sozluk(lang)['f.harita'])
   if (dilMi(lang) && bolum === HAK_BOLUMU) return sabitUstVerisi('hakkimizda', lang, sozluk(lang)['tx.hakB'])
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarUstVerisi(lang)
+  if (dilMi(lang) && uygulamaAlanlariKokuMu(lang, bolum)) return uygulamaAlanlariUstVerisi(lang)
+  if (dilMi(lang) && bilgiMerkeziKokuMu(lang, bolum)) return bilgiMerkeziUstVerisi(lang)
+  if (dilMi(lang) && bolum === BELGE_BOLUMU) return sabitUstVerisi('belgeler', lang, sozluk(lang)['ds.belgeler'])
   if (dilMi(lang) && bolum === ILET_BOLUMU) return sabitUstVerisi('iletisim', lang, sozluk(lang)['tx.e_iletisim'])
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return sabitUstVerisi('destek', lang, sozluk(lang)['ds.destek-baslik'])
+  // KS-1: arama sonucu olmayan, sorguya bağlı sayfa; dizine girmez, bağlantılar izlenir.
+  if (dilMi(lang) && bolum === KARS_BOLUMU) return { ...sabitUstVerisi('karsilastir', lang, sozluk(lang)['t.karsilastirma']), robots: { index: false, follow: true } }
+  if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return sabitUstVerisi('hesapla', lang, sozluk(lang)['t.hesapla'], sozluk(lang)['ds.hesapla-alt'])
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) return {}
   // Adresler rota tablosundan (kural 7: elle adres yazılmaz). Kök kaydı iki dilde de tabloda var (`kok.urunler`).
   const languages: Record<string, string> = {}
@@ -99,8 +153,15 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && bolum === HARITA_BOLUMU) return siteHaritasiGovdesi(lang)
   if (dilMi(lang) && bolum === HAK_BOLUMU) return hakkimizdaGovdesi(lang)
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarGovdesi(lang)
+  if (dilMi(lang) && uygulamaAlanlariKokuMu(lang, bolum)) return uygulamaAlanlariGovdesi(lang)
+  if (dilMi(lang) && bilgiMerkeziKokuMu(lang, bolum)) return bilgiMerkeziGovdesi(lang)
+  // Katalog hazır değilse (ortam yok, derleme önizlemesi) Belgeler logosuz çizilir; hazırken okuma hatası yükselir (logosuz sayfa önbelleğe girmesin).
+  if (dilMi(lang) && bolum === BELGE_BOLUMU) return belgelerGovdesi(lang, (await katalogHazirMi(KATALOG_HAZIRLIGI)) ? { markaLogolari: await belgeMarkaLogolari(() => MARKA_YUKLEYICILERI.markalar()) } : {})
+  if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return hesaplaGovdesi(lang)
+  if (SAYFASIZ_BOLUMLER.includes(bolum)) notFound()
   if (dilMi(lang) && bolum === ILET_BOLUMU) return iletisimGovdesi(lang)
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return destekGovdesi(lang)
+  if (dilMi(lang) && bolum === KARS_BOLUMU) return karsilastirGovdesi(lang)
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) notFound()
   // Seri kademesi (yan ağaç): marka sayfalarının önbellekli yükleyicileri (modeli olan seriler + marka adları); yeni okuma yok, hata yutulmaz.
   const [agac, sayimlar, seriler, markalar] = await Promise.all([

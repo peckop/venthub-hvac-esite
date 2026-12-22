@@ -420,7 +420,7 @@ describe('mekân çipleri', () => {
     expect(seciliSekme()).toEqual(['Genel'])
   })
 
-  it('kapaktaki "Bu sayfadaki bölümler" kısayolu şeridin bölümüne kaydırır (kaydırma yardımcısı o bölümle çağrılır)', async () => {
+  it('kapaktaki "Bu sayfadaki bölümler" kısayolu şeridin GÖVDESİNE kaydırır (prototip AN-32: hedef `data-serit` gövdesi; kaydırma yardımcısı o gövdeyle çağrılır)', async () => {
     window.history.replaceState(null, '', '/tr?mekan=konut')
     render(await AnaSayfa(ozellik('tr')))
     const kisayollar = within(screen.getByRole('navigation', { name: 'Bu sayfadaki bölümler:' }))
@@ -428,8 +428,8 @@ describe('mekân çipleri', () => {
     fireEvent.click(kisayollar.getByRole('button', { name: /Mutfak ve kanal/ }))
     expect(sahte.bolumeKaydir).toHaveBeenCalledTimes(1)
     const hedef = sahte.bolumeKaydir.mock.calls[0]?.[0] as Element
-    expect(hedef.tagName).toBe('SECTION')
-    expect(hedef.querySelector('#as-m-konut-kanal')).not.toBeNull()
+    expect(hedef.id).toBe('as-m-konut-kanal')
+    expect(hedef.hasAttribute('data-serit')).toBe(true)
   })
 })
 

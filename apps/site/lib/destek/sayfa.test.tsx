@@ -5,7 +5,7 @@ import { DESTEK_KISA_YOLLARI, DESTEK_KONULARI } from './veri'
 
 /**
  * URN-241: `/tr/destek` (`/en/support` iç yazımla aynı segment) gerçek sayfa olarak çağrılır. Beklenen metinler prototipten
- * (`Destek.dc.html`) düz yazıdır. Gönderim ucu yok: sayfada gönderme düğmesi çizilmemelidir.
+ * (`Destek.dc.html`) düz yazıdır. Gönderim ucu yok (STS-46): düğme çizilir ama veri hiçbir yere gitmez (destek-gonder.test.tsx).
  */
 const sahte = vi.hoisted(() => ({ katalogHazirMi: vi.fn() }))
 vi.mock('@/lib/katalog/sayfa/hazirlik', () => ({ katalogHazirMi: sahte.katalogHazirMi }))
@@ -14,6 +14,8 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND')
   },
   useRouter: () => ({ push: vi.fn() }),
+  // TSR-162: form adres ön seçimini `useSearchParams` ile okur; parametresiz adres.
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 const ozellik = (lang: string, bolum = 'destek') => ({ params: Promise.resolve({ lang, bolum }) })
@@ -28,7 +30,7 @@ afterEach(() => {
 })
 
 describe('destek sayfası', () => {
-  it('Türkçe: başlık, dört konu, alanlar ve KVKK; gönderme düğmesi yok', async () => {
+  it('Türkçe: başlık, dört konu, alanlar ve KVKK; "Destek iste" düğmesi (TSR-164)', async () => {
     render(await Sayfa(ozellik('tr')))
     expect(screen.getByRole('heading', { level: 1, name: 'Teknik destek' })).toBeTruthy()
     const konu = screen.getByRole('radiogroup', { name: 'Konu' })
@@ -36,7 +38,7 @@ describe('destek sayfası', () => {
     expect(screen.getByLabelText(/Sorunuz/)).toBeTruthy()
     expect(screen.getByLabelText(/E-posta/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'KVKK aydınlatma metnini' }).getAttribute('href')).toBe('/tr/yasal/kvkk')
-    expect(screen.queryByRole('button', { name: /Destek iste|Gönder/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Destek iste' })).toBeTruthy()
     // Kaynaksız ve henüz doğru olmayan cümleler yazılmaz.
     expect(screen.queryByText(/kendiliğinden eklenir/)).toBeNull()
     expect(screen.queryByText(/Aynı gün dönüyoruz/)).toBeNull()

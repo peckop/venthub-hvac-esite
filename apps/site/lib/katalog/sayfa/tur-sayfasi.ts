@@ -1,8 +1,10 @@
 import type { Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { dilAdi, modelBaglantilari, seriKartlari, type SeriKarti } from './icerik'
+import { markasizAd } from './grup-istemci'
+import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
+import { bulucuDegerleri, type BulucuDegerleri } from './tur-bulucu'
 import { BELIRTILMEMIS, SUZGEC } from './tur-sayfasi-suz'
 
 /**
@@ -101,6 +103,8 @@ export interface TurModeli {
   gorseller: string[]
   seriGorseli?: boolean
   suz: Record<string, string | number>
+  /** "Seçiminiz" paneli değerleri (motor, çap, ses, kontrol…; `tur-bulucu.ts`). */
+  bul: BulucuDegerleri
   /** Varsayılan sıralama anahtarı (debi). */
   debi: number | null
   /** Fark tablosu ve kapak özeti için sayısal ölçüler. */
@@ -115,8 +119,38 @@ export interface TurSerisi extends SeriKarti {
 
 export interface TurFarkSatiri {
   /** Sözlük anahtarı (etiket); sayfa çizerken çözer. */
-  tur: 'model' | 'debi' | 'basinc' | 'ses' | 'cap'
+  tur: 'seri' | 'model' | 'debi' | 'basinc' | 'ses' | 'cap'
   degerler: string[]
+}
+
+/**
+ * Seri kartı ve fark tablosu sütunu (TR-52/53, TR-63; prototip `SG`): aynı üst ailenin (Punto, Vario: `katalog_ust_aile`) bu türdeki ikiden çok
+ * serisi TEK kartta toplanır (ad marka + üst aile, bağlantı üst aile sayfası, model sayısı toplamı, "n ürün" çipi); üst ailesi olmayan ya da
+ * türde tek serisi olan seri kendi kartıdır (bağlantı seri sayfası). Seri süzgeci ve başlıktaki ürün sayısı seri düzeyinde kalır.
+ */
+export interface TurSeriGrubu {
+  /** Üst aile kimliği (toplu kart) ya da seri adresi parçası (tek seri); React anahtarı ve kart kimliği. */
+  anahtar: string
+  /** Kartın adı: toplu kartta "Vortice Punto", tek seride serinin adı. */
+  ad: string
+  /** Fark tablosu sütun başlığı: toplu kartta üst aile adı ("Punto"), tek seride serinin kısa adı. */
+  kisaAd: string
+  href?: string
+  foto?: string
+  /** Gruptaki serilerin model sayıları toplamı. */
+  modelSayisi: number
+  /** Gruptaki seri sayısı (tek seri 1; "n ürün" çipi yalnız 1'den çokken çizilir, "Ürünler" satırı bu sayıdır). */
+  seriSayisi: number
+  /** Gruptaki serilerin adres parçaları (`TurModeli.seriSlug`). */
+  seriSluglari: string[]
+}
+
+/** Üst aile satırından kart için gereken alanlar (`KatalogUstAile`); marka adı çağıranda çözülür. */
+export interface TurUstAilesi {
+  ad: string
+  marka?: string
+  slug_tr: string | null
+  slug_en: string | null
 }
 
 export interface TurSayfasi {
@@ -125,6 +159,8 @@ export interface TurSayfasi {
   /** Başlık, süzgeç sayacı ve seri sayılarının tek kaynağı. */
   modelSayisi: number
   seriler: TurSerisi[]
+  /** Seri kartları ve fark tablosu sütunları: üst aile toplulaştırması uygulanmış hâli (TR-52/53). */
+  seriGruplari: TurSeriGrubu[]
   modeller: TurModeli[]
   /** Liste sütun kodları (`kol.<kod>`). */
   sutunlar: readonly SutunKodu[]
@@ -184,6 +220,7 @@ export function turModeli(
     kartDegerleri: degerler,
     gorseller: foto.gorseller,
     suz,
+    bul: bulucuDegerleri(model.teknik),
     debi: teknikSayi(model.teknik, TEKNIK.debi),
     olcu: { debi: teknikSayi(model.teknik, TEKNIK.debi), basinc: teknikSayi(model.teknik, TEKNIK.basinc), ses: teknikSayi(model.teknik, TEKNIK.ses), cap },
     seriSlug: seri.slug,
@@ -273,20 +310,72 @@ export function suzgecGruplari(
   )
 }
 
-/** Seri başına fark tablosu (TR-60…TR-68): model, debi, basınç, ses, çap aralıkları. Tek seri varsa tablo yok. */
-export function farkTablosu(seriler: readonly TurSerisi[], modeller: readonly TurModeli[], dil: Dil): TurSayfasi['fark'] {
-  if (seriler.length < 2) return null
-  const sayilar = (seriSlug: string, olcu: keyof TurModeli['olcu']): number[] =>
+/**
+ * Üst aile toplulaştırması (TR-52/53). `ustAileOf`: seri adres parçası → üst aile kimliği; `ustAileler`: kimlik → okunan üst aile. Bu türde ikiden çok
+ * serisi olan ve adı dolu üst aile tek gruptur (marka adı başa gelir, üst ailenin adı markayla başlıyorsa tekrarlanmaz); öteki seriler kendi
+ * grubudur. Sıra: grupların ilk serisinin `seriler` içindeki sırası (prototip `SG`). Üst aile okunamadıysa (`ustAileler`te yok) seri tek başınadır.
+ */
+export function turSeriGruplari(
+  seriler: readonly TurSerisi[],
+  ustAileOf: ReadonlyMap<string, string>,
+  ustAileler: ReadonlyMap<string, TurUstAilesi>,
+  dil: Dil,
+): TurSeriGrubu[] {
+  const ustUye = new Map<string, TurSerisi[]>()
+  for (const s of seriler) {
+    const ustId = ustAileOf.get(s.slug)
+    if (ustId === undefined || (ustAileler.get(ustId)?.ad.trim() ?? '') === '') continue
+    ustUye.set(ustId, [...(ustUye.get(ustId) ?? []), s])
+  }
+  const gruplar: TurSeriGrubu[] = []
+  const goruldu = new Set<string>()
+  for (const s of seriler) {
+    const ustId = ustAileOf.get(s.slug)
+    const uyeler = ustId === undefined ? undefined : ustUye.get(ustId)
+    const ust = ustId === undefined ? undefined : ustAileler.get(ustId)
+    if (ustId !== undefined && uyeler !== undefined && uyeler.length > 1 && ust !== undefined) {
+      if (goruldu.has(ustId)) continue
+      goruldu.add(ustId)
+      const ustAd = ust.ad.trim()
+      const marka = ust.marka?.trim() ?? ''
+      const grup: TurSeriGrubu = {
+        anahtar: ustId,
+        ad: marka === '' ? ustAd : `${marka} ${markasizAd(ustAd, marka)}`,
+        kisaAd: ustAd,
+        modelSayisi: uyeler.reduce((t, u) => t + u.modelSayisi, 0),
+        seriSayisi: uyeler.length,
+        seriSluglari: uyeler.map((u) => u.slug),
+      }
+      const href = urunlerAdresi(dil, dil === 'tr' ? ust.slug_tr : ust.slug_en, ['aileSayfa'])
+      if (href !== undefined) grup.href = href
+      const foto = uyeler.find((u) => u.foto !== undefined)?.foto
+      if (foto !== undefined) grup.foto = foto
+      gruplar.push(grup)
+      continue
+    }
+    const grup: TurSeriGrubu = { anahtar: s.slug, ad: s.ad, kisaAd: s.kisaAd ?? s.ad, modelSayisi: s.modelSayisi, seriSayisi: 1, seriSluglari: [s.slug] }
+    if (s.href !== undefined) grup.href = s.href
+    if (s.foto !== undefined) grup.foto = s.foto
+    gruplar.push(grup)
+  }
+  return gruplar
+}
+
+/** Grup başına fark tablosu (TR-60…TR-68): ürün (seri) sayısı, model, debi, basınç, ses, çap aralıkları. Tek grup varsa tablo yok. */
+export function farkTablosu(gruplar: readonly TurSeriGrubu[], modeller: readonly TurModeli[], dil: Dil): TurSayfasi['fark'] {
+  if (gruplar.length < 2) return null
+  const sayilar = (g: TurSeriGrubu, olcu: keyof TurModeli['olcu']): number[] =>
     modeller.flatMap((m) => {
-      if (m.seriSlug !== seriSlug) return []
+      if (!g.seriSluglari.includes(m.seriSlug)) return []
       const n = m.olcu[olcu]
       return n === null ? [] : [n]
     })
-  const satir = (tur: Exclude<TurFarkSatiri['tur'], 'model'>): TurFarkSatiri => ({ tur, degerler: seriler.map((s) => aralikYazisi(sayilar(s.slug, tur), dil)) })
+  const satir = (tur: 'debi' | 'basinc' | 'ses' | 'cap'): TurFarkSatiri => ({ tur, degerler: gruplar.map((g) => aralikYazisi(sayilar(g, tur), dil)) })
   return {
-    kolonlar: seriler.map((s) => ({ kisa: s.kisaAd ?? s.ad, tam: s.ad, ...(s.href === undefined ? {} : { href: s.href }) })),
+    kolonlar: gruplar.map((g) => ({ kisa: g.kisaAd, tam: g.ad, ...(g.href === undefined ? {} : { href: g.href }) })),
     satirlar: [
-      { tur: 'model', degerler: seriler.map((s) => String(s.modelSayisi)) },
+      { tur: 'seri', degerler: gruplar.map((g) => String(g.seriSayisi)) },
+      { tur: 'model', degerler: gruplar.map((g) => String(g.modelSayisi)) },
       satir('debi'),
       satir('basinc'),
       satir('ses'),

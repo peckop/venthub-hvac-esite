@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { TurBulunamadi, TurGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/tur-govdesi'
 import { sozluk } from '@/i18n'
 import type { KokGrubu } from './icerik'
@@ -42,7 +43,7 @@ function modeli(sku: string, seriSlug: string, seri: string, o: Partial<TurModel
     adlar: { tr: `Model ${sku}`, en: `Model ${sku} EN` },
     adresler: { tr: `/tr/urunler/model-${sku}-p-${sku}`, en: `/en/products/model-${sku}-p-${sku}` },
     degerler: [{ v: '100', birim: 'm³/h' }, { v: null }, { v: '40', birim: 'dB(A)' }],
-    kartDegerleri: [{ k: 'debi', v: '100', birim: 'm³/h' }], gorseller: [], suz: { seri: seriSlug, motor: 'AC' }, debi: 100,
+    kartDegerleri: [{ k: 'debi', v: '100', birim: 'm³/h' }], gorseller: [], suz: { seri: seriSlug, motor: 'AC' }, bul: {}, debi: 100,
     olcu: { debi: 100, basinc: null, ses: 40, cap: null }, ...o,
   }
 }
@@ -52,6 +53,10 @@ function veri(ad: string, seriAdlari: [string, string]): TurSayfasi {
   return {
     ad, adres: '/tr/urunler/banyo-fanlari', modelSayisi: 3,
     seriler: [{ slug: 's1', ad: seriAdlari[0], modelSayisi: 2 }, { slug: 's2', ad: seriAdlari[1], modelSayisi: 1, href: '/tr/urunler/vortice-vario-serisi' }],
+    seriGruplari: [
+      { anahtar: 's1', ad: seriAdlari[0], kisaAd: seriAdlari[0], modelSayisi: 2, seriSayisi: 1, seriSluglari: ['s1'] },
+      { anahtar: 's2', ad: seriAdlari[1], kisaAd: seriAdlari[1], href: '/tr/urunler/vortice-vario-serisi', modelSayisi: 1, seriSayisi: 1, seriSluglari: ['s2'] },
+    ],
     modeller, sutunlar: ['debi', 'basinc', 'ses'],
     fark: { kolonlar: [{ kisa: seriAdlari[0], tam: seriAdlari[0] }, { kisa: seriAdlari[1], tam: seriAdlari[1] }], satirlar: [{ tur: 'model', degerler: ['2', '1'] }, { tur: 'debi', degerler: ['100', '100'] }] },
     ozet: { cap: null, debi: '100', basinc: null, motor: 'AC · EC' }, kapakFoto: null, sss: [],
@@ -89,6 +94,28 @@ describe('TurGovdesi (TR)', () => {
     expect(document.querySelectorAll('li > [data-etkin="cerceve"]').length).toBeGreaterThanOrEqual(2)
     const adsiz = screen.getAllByRole('button').filter((d) => (d.getAttribute('aria-label') ?? d.textContent ?? '').trim() === '')
     expect(adsiz).toEqual([])
+  })
+
+  it('TR-52/53, TR-63: üst aile kartı "n ürün" çipi ve üst aile sayfasıyla; tek serili kartta çip yok; fark tablosunda "Ürünler" satırı ilk satır', () => {
+    const v = veri('Banyo Fanları', ['Punto', 'Vario'])
+    const gruplu: TurSayfasi = {
+      ...v,
+      seriGruplari: [
+        { anahtar: 'u1', ad: 'Vortice Punto', kisaAd: 'Punto', href: '/tr/urunler/vortice-punto-serisi', modelSayisi: 2, seriSayisi: 2, seriSluglari: ['s1', 's3'] },
+        { anahtar: 's2', ad: 'Vario', kisaAd: 'Vario', href: '/tr/urunler/vortice-vario-serisi', modelSayisi: 1, seriSayisi: 1, seriSluglari: ['s2'] },
+      ],
+      fark: { kolonlar: [{ kisa: 'Punto', tam: 'Vortice Punto' }, { kisa: 'Vario', tam: 'Vario' }], satirlar: [{ tur: 'seri', degerler: ['2', '1'] }, { tur: 'model', degerler: ['2', '1'] }] },
+    }
+    render(<TurGovdesi dil="tr" veri={gruplu} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
+    const kartlar = Array.from(document.querySelectorAll('#k-seriler li'))
+    expect(kartlar).toHaveLength(2)
+    expect(kartlar[0]?.textContent).toContain('2 ürün')
+    expect(kartlar[0]?.querySelector('a')?.getAttribute('href')).toBe('/tr/urunler/vortice-punto-serisi')
+    expect(kartlar[1]?.textContent).not.toContain('ürün')
+    const fark = document.querySelector('#k-fark') as HTMLElement
+    const satirlar = within(fark).getAllByRole('row').map((r) => r.textContent ?? '')
+    expect(satirlar[1]).toMatch(/^Ürünler/)
+    expect(satirlar[2]).toMatch(/^Modeller/)
   })
 
   it('"Sırada ne var?": grubun öteki türü ve grup bağlantısı', () => {
@@ -193,6 +220,97 @@ describe('TurGovdesi (EN): Türkçe kalıntı yok (EK-1b)', () => {
   })
 })
 
+describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
+  const GR = GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')
+  const panelli = (): TurSayfasi => {
+    const v = veri('Banyo Fanları', ['Punto', 'Vario'])
+    const [a1, a2, b1] = v.modeller
+    if (a1 === undefined || a2 === undefined || b1 === undefined) throw new Error('fikstür')
+    return { ...v, modeller: [{ ...a1, bul: { motor: 'AC', ses: 'a' } }, { ...a2, bul: { motor: 'EC', ses: 'a' } }, { ...b1, bul: { motor: 'AC', ses: 'b' } }] }
+  }
+  const ac = () => fireEvent.click(screen.getByRole('button', { name: /Modeller/ }))
+  const panel = () => document.querySelector('section[aria-label="' + sozluk('tr')['ds.kosul-secim'] + '"]') as HTMLElement | null
+
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('başlık "Seçiminiz", etiket "Koşullar"; çipler "etiket · n" ve sayıya göre azalan (AC 2, EC 1; sessiz 2, orta 1)', () => {
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    const p = panel()
+    if (p === null) throw new Error('panel yok')
+    expect(within(p).getByText(sozluk('tr')['ds.kosul-ince'])).toBeTruthy()
+    const m = sozluk('tr')
+    const adlar = within(p).getAllByRole('button').map((d) => d.textContent)
+    // Prototip sırası; değer ayırmayan sorular (faz, kontrol, ATEX, kimyasal, sıcaklık, ısıtıcı, cihaz, koruma, çap) yer tutucu çip olarak yerinde.
+    expect(adlar).toEqual([
+      '✕ ' + m['ds.bul-kaldir'], m['ds.bul-q-faz'], 'AC · 2', m['ds.bul-motor-EC'] + ' · 1', m['ds.bul-q-cap'], m['ds.bul-ses-a'] + ' · 2', m['ds.bul-ses-b'] + ' · 1',
+      m['ds.bul-q-kontrol'], m['ds.bul-q-atex'], m['ds.bul-q-kimya'], m['ds.bul-q-sicak'], m['ds.bul-q-isitici'], m['ds.bul-q-cihaz'], m['ds.bul-q-ip'],
+    ])
+    expect(within(p).getByText(m['ds.kosul-don'])).toBeTruthy()
+    // Yer tutucu sonucu değiştirmez: tıklanamaz, sayım taşımaz.
+    expect((within(p).getByRole('button', { name: m['ds.bul-q-kimya'] }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('çip seçilince adrese b yazılır, çip "✕ AC" olur, Modeller listesi süzülür; ✕ ile kalkınca her şey geri gelir', () => {
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    ac()
+    expect(screen.getAllByText('Model A2').length).toBeGreaterThan(0)
+    fireEvent.click(within(panel() as HTMLElement).getByRole('button', { name: sozluk('tr')['ds.bul-motor-EC'] + ' · 1' }))
+    expect(new URLSearchParams(window.location.search).get('b')).toBe('~motor.EC')
+    expect(within(panel() as HTMLElement).getByRole('button', { name: /✕ EC/ })).toBeTruthy()
+    expect(screen.queryByText('Model A1')).toBeNull()
+    expect(screen.queryByText('Model B1')).toBeNull()
+    expect(screen.getAllByText('Model A2').length).toBeGreaterThan(0)
+    fireEvent.click(within(panel() as HTMLElement).getByRole('button', { name: /✕ EC/ }))
+    expect(new URLSearchParams(window.location.search).has('b')).toBe(false)
+    expect(screen.getAllByText('Model A1').length).toBeGreaterThan(0)
+  })
+
+  it('"Seçimi kaldır" b adresini temizler, "← Seçiminize dön" Ürünler köküne seçimle gider (iş seçimi bağı URN-258 birleşince)', () => {
+    sahte.arama = new URLSearchParams('b=is.banyo~motor.EC')
+    window.history.replaceState(null, '', '/?b=is.banyo~motor.EC')
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    fireEvent.click(screen.getByText(sozluk('tr')['ds.kosul-don']))
+    // Aynı siteden gelinmediği için Ürünler köküne seçimle gider (rota tablosundan), adres sessiz kalmaz.
+    expect(sahte.it).toHaveBeenCalledTimes(1)
+    expect(String(sahte.it.mock.calls[0]?.[0])).toMatch(/^\/tr\/urunler\?b=/)
+    window.history.replaceState(null, '', '/?b=~motor.AC')
+    cleanup()
+    sahte.arama = new URLSearchParams('b=~motor.AC')
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    fireEvent.click(within(panel() as HTMLElement).getByRole('button', { name: '✕ ' + sozluk('tr')['ds.bul-kaldir'] }))
+    expect(new URLSearchParams(window.location.search).has('b')).toBe(false)
+  })
+
+  it('adresteki b açılışta uygulanır: iki koşul birlikte süzer ve ikisi de kaldırılabilir çip olarak durur', () => {
+    sahte.arama = new URLSearchParams('b=~motor.AC~ses.b')
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    ac()
+    const p = panel() as HTMLElement
+    expect(within(p).getByRole('button', { name: /✕ AC/ })).toBeTruthy()
+    expect(within(p).getByRole('button', { name: (ad) => ad.includes('✕ ' + sozluk('tr')['ds.bul-ses-b']) })).toBeTruthy()
+    expect(screen.getAllByText('Model B1').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Model A1')).toBeNull()
+  })
+
+  it('telefonda panel çizilmez (TR-32)', () => {
+    window.matchMedia = (q: string): MediaQueryList => ({
+      matches: true, media: q, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined,
+      addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false,
+    })
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    expect(panel()).toBeNull()
+  })
+
+  it('EN: başlık ve çip etiketleri İngilizce sözlükten', () => {
+    render(<TurGovdesi dil="en" veri={panelli()} gruplar={GRUPLAR('Residential', 'Bathroom Fans', 'Chimney Fans')} agac={null} />)
+    const p = document.querySelector('section[aria-label="' + sozluk('en')['ds.kosul-secim'] + '"]') as HTMLElement
+    expect(within(p).getByText(sozluk('en')['ds.kosul-ince'])).toBeTruthy()
+    expect(within(p).getByRole('button', { name: sozluk('en')['ds.bul-ses-a'] + ' · 2' })).toBeTruthy()
+  })
+})
+
 describe('TurBulunamadi (EK-1d: sessiz boş sayfa yok)', () => {
   it('h1 ve "Ürünler" çıkış bağlantısı çizilir', () => {
     render(<TurBulunamadi dil="tr" agac={null} />)
@@ -203,5 +321,23 @@ describe('TurBulunamadi (EK-1d: sessiz boş sayfa yok)', () => {
   it('EN çıkış adresi /en/products', () => {
     render(<TurBulunamadi dil="en" agac={null} />)
     expect(screen.getByRole('link', { name: sozluk('en')['tx.e_urunler'] }).getAttribute('href')).toBe('/en/products')
+  })
+})
+
+describe('TurGovdesi: ham anahtar kapısı (URN-288)', () => {
+  it('⟦ yok: görünür metin, aria-label, title ve alt dahil (innerHTML); iki dil, masaüstü ve telefon', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      for (const mobil of [false, true]) {
+        render(
+          <OlcuBaglam.Provider value={mobil}>
+            <TurGovdesi dil={dil} veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />
+          </OlcuBaglam.Provider>,
+        )
+        const html = document.body.innerHTML
+        const i = html.indexOf('⟦')
+        expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), `${dil} ${mobil ? 'mobil' : 'masaüstü'}`).toBe('')
+        cleanup()
+      }
+    }
   })
 })

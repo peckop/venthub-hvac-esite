@@ -6,19 +6,22 @@ import {
   markaListesiYukle,
   markaSerileriYukle,
   modelGorselleriYukle,
+  seriEgriKademeleriYukle,
   seriGorselYollariYukle,
+  seriSesKademeleriYukle,
+  ustAileKimlikleYukle,
   ustAileSerileriYukle,
 } from '@/lib/services/katalog/yukleyici'
 import type { SeriYukleyicileri } from './seri-sayfasi'
 
 /**
  * Seri sayfasının gerçek bağlamaları (TSR-150 SR, URN-221): ürünler kökü, kategori ve model sayfalarıyla AYNI önbellekli, çerezsiz
- * yükleyiciler (`React.cache` + etiketli kalıcı önbellek). Yeni okuma yoktur. Sarmallar çağrı anında çözülür (bu dosyayı içe alan
+ * yükleyiciler (`React.cache` + etiketli kalıcı önbellek). Yeni okuma: `ustAile` (URN-260) ve `seriEgriKademeleri` (URN-278: serinin P-Q eğrileri, `model_id in (…)` TEK okuma; "Fan performansı" ve ihtiyaç süzmesi). `seriSesKademeleri` serinin modellerinin Lp dolu
+ * kademelerini TEK toplu okumayla getirir (`model_id in (…)`, model başına ayrı okuma değil); etiketi mevcut kademe olayının çektiğiyle aynıdır. Sarmallar çağrı anında çözülür (bu dosyayı içe alan
  * sayfa testleri yükleyici modülünü kısmen sahteleyebilir). Fiyat yükleyicisi BİLEREK içe alınmaz (sayfa fiyat göstermez).
  *
- * `ustAile`: üst aile satırını KİMLİKLE okuyan yükleyici henüz yoktur (`ustAileYukle` yalnız slug ister). Kimliksiz okuma uydurulmaz:
- * `null` döner ve üst aile adı gerektiren yüzeyler (kırıntıdaki "Lineo serisi", "Bu ürün Lineo serisinden" bölümü) çizilmez.
- * ORTAK DOSYA İSTEĞİ: `lib/services/katalog/yukleyici.ts` `ustAileKimlikleYukle(ustAileId)` (etiket.sayfa/liste ile) eklenince bu satır ona bağlanır.
+ * `ustAile` (URN-260): üst aile satırını KİMLİKLE okuyan `ustAileKimlikleYukle` (önbellekli, `liste(aileSayfa)` etiketli). Kimliği boş
+ * seride çağrılmaz (`seriSayfasi` yalnız `ust_aile_id` doluyken çağırır).
  */
 export const SERI_YUKLEYICILERI: SeriYukleyicileri = {
   aile: (slug, dil) => aileYukle(slug, dil),
@@ -27,8 +30,10 @@ export const SERI_YUKLEYICILERI: SeriYukleyicileri = {
   markalar: () => markaListesiYukle(),
   seriler: () => markaSerileriYukle(),
   ustAileSerileri: (id) => ustAileSerileriYukle(id),
-  ustAile: () => Promise.resolve(null),
+  ustAile: (id) => ustAileKimlikleYukle(id),
   fotografliModeller: () => fotografliModellerYukle(),
   seriGorselYollari: () => seriGorselYollariYukle(),
   modelGorselleri: (id) => modelGorselleriYukle(id),
+  seriSesKademeleri: (idler, dil) => seriSesKademeleriYukle(idler, dil),
+  seriEgriKademeleri: (idler, dil) => seriEgriKademeleriYukle(idler, dil),
 }

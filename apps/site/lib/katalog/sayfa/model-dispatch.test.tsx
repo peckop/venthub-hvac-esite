@@ -20,7 +20,7 @@ const sahte = vi.hoisted(() => ({
   vitrinAyariYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }), useSearchParams: () => new URLSearchParams('') }))
 
 const PARCA = 'vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160'
 

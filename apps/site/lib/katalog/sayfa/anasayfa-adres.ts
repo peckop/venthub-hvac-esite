@@ -30,6 +30,9 @@ const URUNLER_BOLUMU: BolumKimligi = SAYFA_BOLUMLERI[0]
 /** Uygulama alanları bölümü kimliği (`bolum.ts` listesinin ikincisi): mahal sayfası adres yedeği (`anasayfa-mahal.ts`). */
 export const UYGULAMA_ALANLARI_BOLUMU: BolumKimligi = SAYFA_BOLUMLERI[1]
 
+/** Markalar bölümü kimliği (`bolum.ts` listesinin üçüncüsü): marka karosunun yedek bağlantısı Markalar köküdür (`anasayfa.ts`, AN-83). */
+export const MARKALAR_BOLUMU: BolumKimligi = SAYFA_BOLUMLERI[2]
+
 /**
  * Kategori şeridinin "Tümü →" hedefi: tablo çözerse o adres; çözmezse slug'dan kurulan adres (sayfa yoksa 404 kabul); slug da yoksa
  * Ürünler kökü. Her zaman bir adres verir.

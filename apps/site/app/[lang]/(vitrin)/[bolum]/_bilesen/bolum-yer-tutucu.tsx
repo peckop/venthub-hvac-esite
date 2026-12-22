@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react'
+import { SectionHeading } from '@/components/ds/content/SectionHeading'
+
+/**
+ * Prototipteki bölümün yerinde ve başlığıyla duran bölüm kabı (URN-260). Veri varsa `children` çizilir; verisi olmayan bölümde gövde yer
+ * tutucudur: "—" ve prototipin kendi boş-durum metni (`ds.veri-yok`). Yer tutucu sahte sayı ya da metin taşımaz, bölüm sonucunu, süzgeci ya da
+ * teklifi etkilemez. SUNUCU bileşenidir (başlık DS `SectionHeading`, istemci ucu).
+ */
+
+export interface BolumYerTutucuProps {
+  /** Bölüm kimliği (bölüm şeridi ve "↓" düğmeleri bunu hedefler). */
+  id: string
+  baslik: string
+  /** Başlığın üstündeki küçük etiket (prototipte "Ses"). */
+  etiket?: string
+  alt?: ReactNode
+  /** Verisi olmayan bölümde gösterilen kısa metin (sözlükten: `ds.veri-yok`). */
+  veriYok: string
+  /** Veri varsa gövde; `null`/verilmezse yer tutucu çizilir. */
+  children?: ReactNode
+}
+
+/** Boş değer işareti: ölçülmemiş değere "0" ya da uydurma sayı yazılmaz. */
+export const BOS_DEGER = '\u2014'
+
+export function BolumYerTutucu({ id, baslik, etiket, alt, veriYok, children }: BolumYerTutucuProps) {
+  const dolu = children !== undefined && children !== null && children !== false
+  return (
+    <section
+      id={id}
+      data-bolum=""
+      {...(dolu ? {} : { 'data-yer-tutucu': '' })}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', scrollMarginTop: 'var(--capa-pay)' }}
+    >
+      <SectionHeading baslik={baslik} {...(etiket === undefined ? {} : { etiket })} {...(alt === undefined ? {} : { alt })} />
+      {dolu ? (
+        children
+      ) : (
+        <p style={{ margin: 0, fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>
+          <span aria-hidden="true">{BOS_DEGER}</span> {veriYok}
+        </p>
+      )}
+    </section>
+  )
+}

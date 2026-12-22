@@ -272,7 +272,10 @@ export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, me
     ...(i.yonlendir?.adres === undefined ? {} : { href: i.yonlendir.adres }),
   }))
   const ihtiyaclar = [...ihtiyacBy.entries()].map(([id, L]) => ({ id, ad: M(`ds.bul-ihtiyac-${id}`) ?? id, n: L.length, ...(M(`ds.kosul-amac-${id}-alt`) === undefined ? {} : { alt: M(`ds.kosul-amac-${id}-alt`) ?? '' }) }))
-  const sorunlar = p.sorunlar.map((s) => ({ id: s.id, ad: s.ad, n: sorunBy.get(s.id)?.length ?? 0, ...(M(`ds.bul-sorun-${s.id}-alt`) === undefined ? {} : { alt: M(`ds.bul-sorun-${s.id}-alt`) ?? '' }) }))
+  // Bu grupta hiçbir modele denk gelmeyen sorun çizilmez (prototip `.filter(x => x.L.length)`, GR-36: ticari fan 7 seçenek).
+  const sorunlar = p.sorunlar
+    .map((s) => ({ id: s.id, ad: s.ad, n: sorunBy.get(s.id)?.length ?? 0, ...(M(`ds.bul-sorun-${s.id}-alt`) === undefined ? {} : { alt: M(`ds.bul-sorun-${s.id}-alt`) ?? '' }) }))
+    .filter((s) => s.n > 0)
   return {
     props: {
       gruplar: [{ id: p.grupId, ad: p.grupAd, n: p.grupModelSayisi }],

@@ -63,8 +63,13 @@ describe('AcilisEkrani', () => {
     expect(gecDugmesi()).not.toBeNull()
     ilerle(3799)
     expect((katman() as HTMLElement).style.animation).toBe('')
+    const kutu = () => document.querySelector('.vh-acilis-kutu') as HTMLElement
+    expect(kutu().style.opacity).toBe('1')
     ilerle(1)
     expect((katman() as HTMLElement).style.animation).toContain('vhAcSol 600ms')
+    // AN-12: çizim solma başlar başlamaz 160 ms'de söner (prototip AnaSayfa.dc.html:94), zemin 600 ms'de.
+    expect(kutu().style.opacity).toBe('0')
+    expect(kutu().style.transition).toContain('opacity 160ms')
     expect(gecDugmesi()).toBeNull()
     ilerle(599)
     expect(katman()).not.toBeNull()
@@ -144,5 +149,35 @@ describe('AcilisEkrani', () => {
     render(<AcilisEkrani gec="Geç" />)
     expect(katman()?.querySelector('svg')?.getAttribute('viewBox')).toBe('70 0 580 400')
     expect(katman()?.querySelector('.vh-acilis-kutu')?.hasAttribute('data-dar')).toBe(true)
+  })
+
+  describe('?acilis= kipi (AN-9, prototip AnaSayfa.dc.html:60)', () => {
+    afterEach(() => { window.history.replaceState(null, '', '/') })
+    const adres = (q: string) => window.history.replaceState(null, '', `/${q}`)
+
+    it('kapali: oturum boş olsa da hiç çizilmez', () => {
+      adres('?acilis=kapali')
+      render(<AcilisEkrani gec="Geç" />)
+      expect(katman()).toBeNull()
+    })
+
+    it('her-acilista: oturumda görüldü işaretli olsa da yeniden oynar', () => {
+      sessionStorage.setItem('vh-acilis-oturum', '1')
+      adres('?acilis=her-acilista')
+      render(<AcilisEkrani gec="Geç" />)
+      expect(katman()).not.toBeNull()
+    })
+
+    it('bilinmeyen ya da boş değer bir-kez gibi davranır', () => {
+      sessionStorage.setItem('vh-acilis-oturum', '1')
+      adres('?acilis=baska')
+      render(<AcilisEkrani gec="Geç" />)
+      expect(katman()).toBeNull()
+      cleanup()
+      sessionStorage.clear()
+      adres('?acilis=')
+      render(<AcilisEkrani gec="Geç" />)
+      expect(katman()).not.toBeNull()
+    })
   })
 })
