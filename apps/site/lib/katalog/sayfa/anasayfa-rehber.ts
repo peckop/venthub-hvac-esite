@@ -44,28 +44,36 @@ async function seriFotografi(
   return gorsel === undefined ? null : gorsel.yol.trim()
 }
 
-export async function rehberVerisi(dil: Dil, y: AnaSayfaYukleyicileri, fotografli: ReadonlySet<string>): Promise<RehberKarti[]> {
-  const [yazilar, baglar, seriler] = await Promise.all([y.rehberListesi(), y.rehberAileBaglari(), y.yayindakiSeriler()])
-  const yaziByKod = new Map<string, KatalogRehber>(yazilar.map((yazi) => [yazi.kod, yazi] as const))
-  const seriById = new Map<string, KatalogAile>(seriler.map((seri) => [seri.id, seri] as const))
+/** Yazı kimliği → yazının serileri, `sira` sırasıyla (`icerik_yazi_aile`). */
+export function yaziSerileriHaritasi(baglar: readonly KatalogRehberAile[]): Map<string, KatalogRehberAile[]> {
   const baglarByYazi = new Map<string, KatalogRehberAile[]>()
   for (const bag of [...baglar].sort((a, b) => a.sira - b.sira)) {
     const liste = baglarByYazi.get(bag.yazi_id)
     if (liste === undefined) baglarByYazi.set(bag.yazi_id, [bag])
     else liste.push(bag)
   }
+  return baglarByYazi
+}
 
-  const kartlar: RehberKarti[] = []
+/**
+ * Yazı kartı fotoğrafları (ana sayfa şeridi ve Bilgi Merkezi listesi ortak): YAZILAR verilen sırayla dolaşılır; her yazının fotoğrafı kendi serilerinden,
+ * önceki kartlarda KULLANILMAMIŞ ilk fotoğraftır, hepsi kullanılmışsa ilkidir (Recep 11-21: aynı seri her kartta çıkmasın). Serisi ya da fotoğrafı olmayan yazı
+ * sonuçta YOKTUR (kart fotoğrafsız çizilir; fotoğraf uydurulmaz). Anahtar yazı kimliğidir (`icerik_yazi.id`).
+ */
+export async function yaziFotograflari(
+  yaziKimlikleri: readonly string[],
+  baglar: readonly KatalogRehberAile[],
+  seriler: readonly KatalogAile[],
+  y: AnaSayfaYukleyicileri,
+  fotografli: ReadonlySet<string>,
+): Promise<Map<string, string>> {
+  const seriById = new Map<string, KatalogAile>(seriler.map((seri) => [seri.id, seri] as const))
+  const baglarByYazi = yaziSerileriHaritasi(baglar)
+  const sonuc = new Map<string, string>()
   const kullanilan = new Set<string>()
-  for (const kod of ONE_CIKAN_REHBERLER) {
-    const yazi = yaziByKod.get(kod)
-    if (yazi === undefined) continue
-    const ad = dilAdi(yazi.baslik_tr, yazi.baslik_en, dil)
-    const ozet = dilAdi(yazi.kart_ozeti_tr, yazi.kart_ozeti_en, dil)
-    if (ad === null || ozet === null) continue
-
+  for (const yaziId of yaziKimlikleri) {
     const fotolar: string[] = []
-    for (const bag of baglarByYazi.get(yazi.id) ?? []) {
+    for (const bag of baglarByYazi.get(yaziId) ?? []) {
       const seri = seriById.get(bag.aile_id)
       if (seri === undefined) continue
       const foto = await seriFotografi(seri, y, fotografli)
@@ -74,15 +82,35 @@ export async function rehberVerisi(dil: Dil, y: AnaSayfaYukleyicileri, fotografl
       if (!kullanilan.has(foto)) break
     }
     const gorsel = fotolar.find((f) => !kullanilan.has(f)) ?? fotolar[0]
+    if (gorsel !== undefined) {
+      sonuc.set(yaziId, gorsel)
+      kullanilan.add(gorsel)
+    }
+  }
+  return sonuc
+}
 
+export async function rehberVerisi(dil: Dil, y: AnaSayfaYukleyicileri, fotografli: ReadonlySet<string>): Promise<RehberKarti[]> {
+  const [yazilar, baglar, seriler] = await Promise.all([y.rehberListesi(), y.rehberAileBaglari(), y.yayindakiSeriler()])
+  const yaziByKod = new Map<string, KatalogRehber>(yazilar.map((yazi) => [yazi.kod, yazi] as const))
+
+  const secilen: Array<{ yazi: KatalogRehber; ad: string; ozet: string }> = []
+  for (const kod of ONE_CIKAN_REHBERLER) {
+    const yazi = yaziByKod.get(kod)
+    if (yazi === undefined) continue
+    const ad = dilAdi(yazi.baslik_tr, yazi.baslik_en, dil)
+    const ozet = dilAdi(yazi.kart_ozeti_tr, yazi.kart_ozeti_en, dil)
+    if (ad === null || ozet === null) continue
+    secilen.push({ yazi, ad, ozet })
+  }
+  const fotograflar = await yaziFotograflari(secilen.map((s) => s.yazi.id), baglar, seriler, y, fotografli)
+
+  return secilen.map(({ yazi, ad, ozet }) => {
     // Kart bağlantısız çizilmez (URN-262 AN-67/74): yazının sayfası (tablo; o dilde slug yoksa öbür dildeki adres), kayıt hiç yoksa Bilgi Merkezi kökü.
     const href = adresYedekli('rehber', yazi.kod, dil) ?? kokAdresi('bilgi-merkezi', dil)
     const kart: RehberKarti = { id: yazi.kod, raf: yazi.raf, ad, ozet, href }
-    if (gorsel !== undefined) {
-      kart.gorsel = gorsel
-      kullanilan.add(gorsel)
-    }
-    kartlar.push(kart)
-  }
-  return kartlar
+    const gorsel = fotograflar.get(yazi.id)
+    if (gorsel !== undefined) kart.gorsel = gorsel
+    return kart
+  })
 }
