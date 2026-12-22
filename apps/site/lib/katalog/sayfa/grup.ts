@@ -3,6 +3,7 @@ import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import type { Json } from '@db/database.types'
+import type { GrupBulucuVerisi } from './grup-bulucu-veri'
 import { markasizAd } from './grup-istemci'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
 import { kartDegerleri, sutunSec, type SutunKodu } from './kart-ozellikleri'
@@ -28,6 +29,8 @@ export interface GrupYukleyicileri {
   markalar(): Promise<readonly KatalogMarka[]>
   aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
   sss(kategoriId: string): Promise<readonly KatalogKategoriSss[]>
+  /** Ürün bulucu ve "Hangi tür nerede" düzenleme verisi (URN-258); veri yoksa `null` (bölümler çizilmez). Bugün taslak sabitleri. */
+  bulucuVerisi(): Promise<GrupBulucuVerisi | null>
 }
 
 export interface GrupSerisi {
@@ -43,6 +46,8 @@ export interface GrupSerisi {
 export interface GrupTuru {
   /** Kategori kimliği (süzgeçte tür değeri). */
   id: string
+  /** Kategori kodu ("duct-fans"): ürün bulucunun tür eşlemesi (URN-258) bu koda dayanır. */
+  kod: string
   slug: string
   ad: string
   href?: string
@@ -66,6 +71,14 @@ export interface GrupModeli {
   motor?: string
   cap?: number
   koruma?: string
+  /** Ürün bulucu ön süzgeçleri (URN-258): `teknik` ATEX bölgesi/işareti ya da seri adı/adresi "atex" / "radon" içeriyorsa `true`; yoksa alan yoktur. */
+  atex?: true
+  radon?: true
+  /** Bulucu teknik tercihleri (URN-258), `teknik` alanından, değeri olan modelde: besleme fazı, ses (dB(A)), en yüksek sıcaklık (°C), kontrol. */
+  faz?: 1 | 3
+  ses?: number
+  sicak?: number
+  kontrol?: 'nem' | 'zaman' | 'sade'
   /** Süzgeç değerleri: tür kimliği ve marka adı. */
   tur: string
   marka_suz: string
@@ -83,6 +96,8 @@ export interface GrupSorusu {
 
 export interface GrupIcerigi {
   id: string
+  /** Kategori kodu ("ticari-fan"). */
+  kod: string
   ad: string
   /** Tanım paragrafı (GR-27): boşsa yok. */
   tanim: string | null
@@ -107,6 +122,13 @@ function teknikMetni(teknik: Json, anahtar: string): string | null {
   if (teknik === null || typeof teknik !== 'object' || Array.isArray(teknik)) return null
   const v = teknik[anahtar]
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : null
+}
+
+/** `teknik` alanındaki mantıksal değer; alan yoksa ya da mantıksal değilse `null`. */
+function teknikMantik(teknik: Json, anahtar: string): boolean | null {
+  if (teknik === null || typeof teknik !== 'object' || Array.isArray(teknik)) return null
+  const v = teknik[anahtar]
+  return typeof v === 'boolean' ? v : null
 }
 
 const bul = (agac: readonly KategoriDugumu[], id: string): KategoriDugumu | null => {
@@ -182,6 +204,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
     }
     const tur: GrupTuru = {
       id: cocuk.id,
+      kod: cocuk.kod,
       slug: t.slug,
       ad: t.ad,
       modelSayisi: t.modelSayisi,
@@ -233,6 +256,18 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const koruma = teknikMetni(model.teknik, 'ip_rating')
       if (koruma !== null) satir.koruma = koruma
       if (seriKarti?.foto !== undefined) satir.gorsel = seriKarti.foto
+      const seriMetni = `${seriKarti?.slug ?? ''} ${seriKarti?.ad ?? ''}`.toLocaleLowerCase('en-US')
+      if (teknikMetni(model.teknik, 'atex_zone') !== null || teknikMetni(model.teknik, 'atex_marking') !== null || seriMetni.includes('atex')) satir.atex = true
+      if (seriMetni.includes('radon')) satir.radon = true
+      const faz = teknikSayi(model.teknik, ['phase'])
+      if (faz === 1 || faz === 3) satir.faz = faz
+      const ses = teknikSayi(model.teknik, ['noise_level_db_a'])
+      if (ses !== null) satir.ses = ses
+      const sicak = teknikSayi(model.teknik, ['max_operating_temperature_c', 'max_ambient_temp_c'])
+      if (sicak !== null) satir.sicak = sicak
+      const nem = teknikMantik(model.teknik, 'has_humidistat')
+      const zaman = teknikMantik(model.teknik, 'has_timer')
+      if (nem !== null || zaman !== null) satir.kontrol = nem === true ? 'nem' : zaman === true ? 'zaman' : 'sade'
       modeller.push(satir)
     }
   })
@@ -244,7 +279,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
     return soru === null || cevap === null ? [] : [{ soru, cevap }]
   })
   const kapakFoto = turler[0]?.foto ?? kok.foto
-  const icerik: GrupIcerigi = { id: dugum.id, ad, tanim, turSayisi: turler.length, modelSayisi: modeller.length, turler, modeller, sutunlar, turAdlari, sss }
+  const icerik: GrupIcerigi = { id: dugum.id, kod: dugum.kod, ad, tanim, turSayisi: turler.length, modelSayisi: modeller.length, turler, modeller, sutunlar, turAdlari, sss }
   if (kapakFoto !== undefined) icerik.kapakFoto = kapakFoto
   return icerik
 }

@@ -13,6 +13,7 @@ import type { GrupIcerigi } from './grup'
 
 const ICERIK: GrupIcerigi = {
   id: 'k-ticari',
+  kod: 'ticari-fan',
   ad: 'Ticari ve Endüstriyel Fanlar',
   tanim: 'Ticari binalar için fanlar.',
   kapakFoto: '/g/kanal.png',
@@ -22,10 +23,10 @@ const ICERIK: GrupIcerigi = {
   turAdlari: { 'k-kanal': 'Kanal Tipi Fanlar', 'k-aksiyel': 'Aksiyel Fanlar', 'k-ticari': 'Ticari ve Endüstriyel Fanlar' },
   turler: [
     {
-      id: 'k-kanal', slug: 'kanal-tipi-fanlar', ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', foto: '/g/kanal.png', modelSayisi: 2, markalar: 'Vortice · AVenS',
+      id: 'k-kanal', kod: 'duct-fans', slug: 'kanal-tipi-fanlar', ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', foto: '/g/kanal.png', modelSayisi: 2, markalar: 'Vortice · AVenS',
       seriler: [{ slug: 'punto-evo', ad: 'Punto Evo', marka: 'Vortice', modelSayisi: 2 }],
     },
-    { id: 'k-aksiyel', slug: 'aksiyel-fanlar', ad: 'Aksiyel Fanlar', modelSayisi: 1, markalar: '', seriler: [] },
+    { id: 'k-aksiyel', kod: 'axial-industrial-fans', slug: 'aksiyel-fanlar', ad: 'Aksiyel Fanlar', modelSayisi: 1, markalar: '', seriler: [] },
   ],
   modeller: [
     { sku: 'S-1', ad: 'Punto 100', marka: 'Vortice', marka_suz: 'Vortice', seri: 'Punto Evo', tur: 'k-kanal', degerler: [{ v: '95', birim: 'm³/h' }, { v: null }, { v: '31,5', birim: 'dB(A)' }], adlar: { tr: 'Punto 100', en: 'Punto 100 EN' }, adresler: { tr: '/tr/urunler/punto-100-p-s-1', en: '/en/products/punto-100-p-s-1' } },
@@ -34,7 +35,7 @@ const ICERIK: GrupIcerigi = {
   ],
   sss: [{ soru: 'Hangi fanı seçmeliyim?', cevap: 'Debi ve basınca bakın.' }],
 }
-const VERI: GrupSayfaVerisi = { icerik: ICERIK, agac: { dugumler: [], bulunulan: '' } }
+const VERI: GrupSayfaVerisi = { icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu: null }
 
 /** Adres sorgusu (`?marka=`): markalar sayfasındaki grup çipinin hedefi (MK-10). */
 const sorgu = vi.hoisted(() => ({ deger: '' }))

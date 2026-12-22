@@ -1,0 +1,833 @@
+[
+  {
+    "aile": "air-door",
+    "ad": "Air Door",
+    "marka": "Vortice",
+    "sayfaSayisi": 8,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-hava-perdesi",
+      "vortice-h-ad-elektrikli"
+    ],
+    "kapak": "katalog/air-door/z3.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Air_Door_Range_189461.pdf",
+    "mb": 8.3,
+    "baski": "2025-05",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Air_Door_Range_189461.pdf"
+  },
+  {
+    "aile": "ariett",
+    "ad": "Ariett",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-ariett"
+    ],
+    "kapak": "katalog/ariett/z58.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "ca-es",
+    "ad": "CA ES",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-ca-es"
+    ],
+    "kapak": "katalog/ca-es/z50.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+    "mb": 9.1,
+    "baski": "2026-01",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf"
+  },
+  {
+    "aile": "ca-in-line",
+    "ad": "CA-In-Line",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-ca-in-line",
+      "vortice-ca-in-line-quiet",
+      "vortice-ca-in-line-quiet-es"
+    ],
+    "kapak": "katalog/ca-in-line/z90.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+    "mb": 9.1,
+    "baski": "2026-01",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf"
+  },
+  {
+    "aile": "ca-md",
+    "ad": "CA MD",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vort-commercial-in-line-circular",
+      "vortice-ca-md-e-w",
+      "vortice-ca-md-e-rf"
+    ],
+    "kapak": "katalog/ca-md/z3.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+    "mb": 9.1,
+    "baski": "2026-01",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf"
+  },
+  {
+    "aile": "ca-v0",
+    "ad": "CA V0",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-ca-v0"
+    ],
+    "kapak": "katalog/ca-v0/z36.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_In-Line_Fans_Range_191875.pdf",
+    "mb": 9.1,
+    "baski": "2026-01",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_In-Line_Fans_Range_191875.pdf"
+  },
+  {
+    "aile": "danfoss-fc102",
+    "ad": "VLT HVAC Drive FC 102",
+    "marka": "Danfoss",
+    "sayfaSayisi": 220,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "danfoss-fc102"
+    ],
+    "kapak": "katalog/danfoss-fc102/z63.jpg",
+    "katmanli": true,
+    "pdf": "katalog/danfoss/FC102_1.1-90kW_DesignGuide_AJ299549559248en-002001.pdf",
+    "mb": 5.1,
+    "baski": null,
+    "durum": "kontrol-edilmedi",
+    "dosyaAdi": "FC102_1.1-90kW_DesignGuide_AJ299549559248en-002001.pdf"
+  },
+  {
+    "aile": "deumido-ng",
+    "ad": "Deumido NG",
+    "marka": "Vortice",
+    "sayfaSayisi": 12,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-deumido-range"
+    ],
+    "kapak": "katalog/deumido-ng/z3.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Deumido_Evo_Range_177678.pdf",
+    "mb": 9.8,
+    "baski": "2020-01",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Deumido_Evo_Range_177678.pdf"
+  },
+  {
+    "aile": "e-atex",
+    "ad": "E-ATEX",
+    "marka": "Vortice",
+    "sayfaSayisi": 16,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-e-atex"
+    ],
+    "kapak": "katalog/e-atex/z3.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/E_ATEX_Range_yeni_2025.pdf",
+    "mb": 11.7,
+    "baski": "2024-11",
+    "durum": "guncel",
+    "dosyaAdi": "E_ATEX_Range_yeni_2025.pdf"
+  },
+  {
+    "aile": "heatmaster-f400",
+    "ad": "Heatmaster F400",
+    "marka": "Vortice",
+    "sayfaSayisi": 48,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-heatmaster-f400"
+    ],
+    "kapak": "katalog/heatmaster-f400/z4.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Torrette_2026_194503.pdf",
+    "mb": 15.2,
+    "baski": null,
+    "durum": "kontrol-edilmedi",
+    "dosyaAdi": "Doc_Pubblicita_Torrette_2026_194503.pdf"
+  },
+  {
+    "aile": "k-range",
+    "ad": "K",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-k-range"
+    ],
+    "kapak": "katalog/k-range/z54.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "lineo",
+    "ad": "Lineo",
+    "marka": "Vortice",
+    "sayfaSayisi": 40,
+    "diller": [
+      "tr",
+      "en"
+    ],
+    "seriler": [
+      "vortice-lineo",
+      "vortice-lineo-es",
+      "vortice-lineo-quiet",
+      "vortice-lineo-quiet-es"
+    ],
+    "kapak": "katalog/lineo/z12.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Lineo_Range_193047.pdf",
+    "mb": 4.8,
+    "baski": "2026-02",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Lineo_Range_193047.pdf"
+  },
+  {
+    "aile": "nicotra-adh",
+    "ad": "ADH",
+    "marka": "Nicotra Gebhardt",
+    "sayfaSayisi": 94,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "nicotra-gebhardt-adh"
+    ],
+    "kapak": "katalog/nicotra-adh/z2.jpg",
+    "katmanli": true,
+    "pdf": "katalog/nicotra-gebhardt/479-series-adh.pdf",
+    "mb": 8.2,
+    "baski": null,
+    "durum": "kontrol-edilmedi",
+    "dosyaAdi": "479-series-adh.pdf"
+  },
+  {
+    "aile": "nicotra-at",
+    "ad": "AT",
+    "marka": "Nicotra Gebhardt",
+    "sayfaSayisi": 106,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "nicotra-gebhardt-at"
+    ],
+    "kapak": "katalog/nicotra-at/z2.jpg",
+    "katmanli": true,
+    "pdf": "katalog/nicotra-gebhardt/480-series-at.pdf",
+    "mb": 8.6,
+    "baski": null,
+    "durum": "kontrol-edilmedi",
+    "dosyaAdi": "480-series-at.pdf"
+  },
+  {
+    "aile": "nicotra-rdh",
+    "ad": "RDH",
+    "marka": "Nicotra Gebhardt",
+    "sayfaSayisi": 90,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "nicotra-gebhardt-rdh"
+    ],
+    "kapak": "katalog/nicotra-rdh/z2.jpg",
+    "katmanli": true,
+    "pdf": "katalog/nicotra-gebhardt/481-series-rdh.pdf",
+    "mb": 7.9,
+    "baski": null,
+    "durum": "kontrol-edilmedi",
+    "dosyaAdi": "481-series-rdh.pdf"
+  },
+  {
+    "aile": "nordik-hvls",
+    "ad": "Nordik HVLS",
+    "marka": "Vortice",
+    "sayfaSayisi": 24,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vort-nordik-hvls"
+    ],
+    "kapak": "katalog/nordik-hvls/z5.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf",
+    "mb": 1.7,
+    "baski": "2026-08",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Industrial_ceiling_fans_HVLS_194582.pdf"
+  },
+  {
+    "aile": "punto",
+    "ad": "Punto",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-punto",
+      "vortice-punto-filo",
+      "vortice-punto-four",
+      "vortice-punto-ghost",
+      "vortice-punto-evo-flexo",
+      "vortice-punto-evo",
+      "vortice-punto-evo-es",
+      "vortice-punto-evo-gold"
+    ],
+    "kapak": "katalog/punto/z3.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "seat-jet",
+    "ad": "JET",
+    "marka": "SEAT",
+    "sayfaSayisi": null,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "jet-serisi"
+    ],
+    "kapak": "katalog/seat-jet/z4.jpg",
+    "katmanli": true,
+    "pdf": null,
+    "mb": null,
+    "baski": null,
+    "durum": "eski",
+    "dosyaAdi": "JET.pdf"
+  },
+  {
+    "aile": "seat",
+    "ad": "SEAT",
+    "marka": "SEAT",
+    "sayfaSayisi": 52,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "seat-serisi"
+    ],
+    "kapak": "katalog/seat/z4.jpg",
+    "katmanli": true,
+    "pdf": "katalog/seat/seat-brochure-2024-11.pdf",
+    "mb": 4.6,
+    "baski": null,
+    "durum": "kontrol-edilmedi",
+    "dosyaAdi": "seat-brochure-2024-11.pdf"
+  },
+  {
+    "aile": "slimroof-es",
+    "ad": "Slimroof ES",
+    "marka": "Vortice",
+    "sayfaSayisi": 48,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-slimroof-es"
+    ],
+    "kapak": "katalog/slimroof-es/z4.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Torrette_2026_194503.pdf",
+    "mb": 15.2,
+    "baski": null,
+    "durum": "kontrol-edilmedi",
+    "dosyaAdi": "Doc_Pubblicita_Torrette_2026_194503.pdf"
+  },
+  {
+    "aile": "storm",
+    "ad": "STORM",
+    "marka": "SEAT",
+    "sayfaSayisi": null,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "storm-serisi"
+    ],
+    "kapak": "katalog/storm/z4.jpg",
+    "katmanli": true,
+    "pdf": null,
+    "mb": null,
+    "baski": null,
+    "durum": "eski",
+    "dosyaAdi": "Storm_series.pdf"
+  },
+  {
+    "aile": "torrette",
+    "ad": "Torrette",
+    "marka": "Vortice",
+    "sayfaSayisi": 48,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-torrette-rf-eu",
+      "vortice-torrette-tr-e",
+      "vortice-torrette-tr-e-v",
+      "vortice-torrette-tr-ed",
+      "vortice-torrette-tr-ed-v"
+    ],
+    "kapak": "katalog/torrette/z110.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Torrette_2026_194503.pdf",
+    "mb": 15.2,
+    "baski": null,
+    "durum": "kontrol-edilmedi",
+    "dosyaAdi": "Doc_Pubblicita_Torrette_2026_194503.pdf"
+  },
+  {
+    "aile": "vario",
+    "ad": "Vario",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vario",
+      "vortice-vario-i"
+    ],
+    "kapak": "katalog/vario/z42.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "vort-hr",
+    "ad": "Vort HR",
+    "marka": "Vortice",
+    "sayfaSayisi": 16,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-isi-geri-kazanim"
+    ],
+    "kapak": "katalog/vort-hr/z32.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_VORT_HR_W-ALL_100_DF_193392.pdf",
+    "mb": 1.5,
+    "baski": "2025-07",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_VORT_HR_W-ALL_100_DF_193392.pdf"
+  },
+  {
+    "aile": "vort-hri",
+    "ad": "Vort HRI",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-hri-dh",
+      "vortice-hri-flat"
+    ],
+    "kapak": "katalog/vort-hri/z64.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "vort-jet",
+    "ad": "Vort Jet",
+    "marka": "Vortice",
+    "sayfaSayisi": 16,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-jet-a",
+      "vortice-jet-a-f400",
+      "vortice-jet-r",
+      "vortice-jet-r-f400"
+    ],
+    "kapak": "katalog/vort-jet/z38.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Sistema_Vort_Jet_Fan_150574.pdf",
+    "mb": 3.6,
+    "baski": "2019-02",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Sistema_Vort_Jet_Fan_150574.pdf"
+  },
+  {
+    "aile": "vort-mono",
+    "ad": "Vort Mono",
+    "marka": "Vortice",
+    "sayfaSayisi": 32,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vort-mono"
+    ],
+    "kapak": "katalog/vort-mono/z3.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/vortice-vort-mono-wifi-189860.pdf",
+    "mb": 12.3,
+    "baski": "2025-01",
+    "durum": "guncel",
+    "dosyaAdi": "vortice-vort-mono-wifi-189860.pdf"
+  },
+  {
+    "aile": "vort-mpc",
+    "ad": "MPC",
+    "marka": "Vortice",
+    "sayfaSayisi": 168,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-mpc-ed",
+      "vortice-mpc-ed-f400",
+      "vortice-mpc-hp"
+    ],
+    "kapak": "katalog/vort-mpc/z58.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/industrial_Ventilation.pdf",
+    "mb": 12.7,
+    "baski": "2020-05",
+    "durum": "guncel",
+    "dosyaAdi": "industrial_Ventilation.pdf"
+  },
+  {
+    "aile": "vort-notus",
+    "ad": "Vort Notus",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-notus"
+    ],
+    "kapak": "katalog/vort-notus/z4.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "vort-penta",
+    "ad": "Vort Penta",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-penta"
+    ],
+    "kapak": "katalog/vort-penta/z12.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "vort-phantom",
+    "ad": "Vort Phantom",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-phantom"
+    ],
+    "kapak": "katalog/vort-phantom/z76.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "vort-platt",
+    "ad": "Vort Platt",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-platt"
+    ],
+    "kapak": "katalog/vort-platt/z8.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "vort-press",
+    "ad": "Vort Press",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vort-press"
+    ],
+    "kapak": "katalog/vort-press/z70.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "vort-qbk-he",
+    "ad": "Vort QBK HE",
+    "marka": "Vortice",
+    "sayfaSayisi": 28,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-qbk-he-sal",
+      "vortice-qbk-he-comfort"
+    ],
+    "kapak": "katalog/vort-qbk-he/z3.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Vort_QBK_HE_Range_177688.pdf",
+    "mb": 9.1,
+    "baski": null,
+    "durum": "kontrol-edilmedi",
+    "dosyaAdi": "Doc_Pubblicita_Vort_QBK_HE_Range_177688.pdf"
+  },
+  {
+    "aile": "vort-qbk-sal-kc-evo",
+    "ad": "Vort QBK SAL-KC Evo",
+    "marka": "Vortice",
+    "sayfaSayisi": 20,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vort-qbk-sal-kc-evo"
+    ],
+    "kapak": "katalog/vort-qbk-sal-kc-evo/z3.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Vort_QBK_SAL-KC_EVO_190829.pdf",
+    "mb": 10.4,
+    "baski": "2025-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Vort_QBK_SAL-KC_EVO_190829.pdf"
+  },
+  {
+    "aile": "vort-quadro-evo",
+    "ad": "Vort Quadro Evo",
+    "marka": "Vortice",
+    "sayfaSayisi": 22,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vort-quadro-evo"
+    ],
+    "kapak": "katalog/vort-quadro-evo/z4.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf",
+    "mb": 4.8,
+    "baski": "2023-03",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_ventilation_vort_quadro_evo_179649.pdf"
+  },
+  {
+    "aile": "vort-quadro",
+    "ad": "Vort Quadro",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vort-quadro",
+      "vortice-vort-quadro-i"
+    ],
+    "kapak": "katalog/vort-quadro/z82.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "vort-sanikit",
+    "ad": "Vort Sanikit",
+    "marka": "Vortice",
+    "sayfaSayisi": 112,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-sanikit"
+    ],
+    "kapak": "katalog/vort-sanikit/z100.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Residential_Ventilation2024_186926.pdf",
+    "mb": 10.6,
+    "baski": "2024-09",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Residential_Ventilation2024_186926.pdf"
+  },
+  {
+    "aile": "vorticel-a-e-es",
+    "ad": "Vorticel A-E ES",
+    "marka": "Vortice",
+    "sayfaSayisi": 12,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vorticel-a-e-es"
+    ],
+    "kapak": "katalog/vorticel-a-e-es/z3.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Serie_Vorticel_AE_ES_195101.pdf",
+    "mb": 0.9,
+    "baski": "2026-10",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Serie_Vorticel_AE_ES_195101.pdf"
+  },
+  {
+    "aile": "vorticel",
+    "ad": "Vorticel",
+    "marka": "Vortice",
+    "sayfaSayisi": 12,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vorticel-a-e",
+      "vortice-vorticel-e",
+      "vortice-vorticel-mp",
+      "vortice-vorticel-mpc-e"
+    ],
+    "kapak": "katalog/vorticel/z4.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_Serie_Vorticel_AE_ES_195101.pdf",
+    "mb": 0.9,
+    "baski": "2026-10",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_Serie_Vorticel_AE_ES_195101.pdf"
+  },
+  {
+    "aile": "vorticent-c",
+    "ad": "Vorticent C",
+    "marka": "Vortice",
+    "sayfaSayisi": 168,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vorticent-c-e",
+      "vortice-c-atex"
+    ],
+    "kapak": "katalog/vorticent-c/z86.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/industrial_Ventilation.pdf",
+    "mb": 12.7,
+    "baski": "2020-05",
+    "durum": "guncel",
+    "dosyaAdi": "industrial_Ventilation.pdf"
+  },
+  {
+    "aile": "vorticent-cms",
+    "ad": "Vorticent CMS",
+    "marka": "Vortice",
+    "sayfaSayisi": 20,
+    "diller": [
+      "en"
+    ],
+    "seriler": [
+      "vortice-vorticent-cms"
+    ],
+    "kapak": "katalog/vorticent-cms/z3.jpg",
+    "katmanli": true,
+    "pdf": "katalog/vortice/Doc_Pubblicita_VORTICENT_CMS_RANGE_193646.pdf",
+    "mb": 7.4,
+    "baski": "2026-02",
+    "durum": "guncel",
+    "dosyaAdi": "Doc_Pubblicita_VORTICENT_CMS_RANGE_193646.pdf"
+  }
+]
