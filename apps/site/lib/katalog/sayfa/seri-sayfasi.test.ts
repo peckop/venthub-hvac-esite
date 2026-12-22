@@ -225,6 +225,14 @@ describe('seriSayfasi', () => {
     expect(ayni?.kisaAd).toBeUndefined()
   })
 
+  it('kısa ad yedeği (URN-245): kisa_ad_* boşken seri_kaydi.kisaAd okunur; kolon doluysa kolon kazanır', async () => {
+    const kayitta = { ...AILE, seri_kaydi: { kisaAd: { tr: 'Lineo Quiet', en: 'Lineo Quiet EN' } } }
+    const yedek = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve(kayitta) }), ETIKET)
+    expect(yedek?.kisaAd).toBe('Lineo Quiet')
+    const kolon = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...kayitta, kisa_ad_tr: 'Quiet' }) }), ETIKET)
+    expect(kolon?.kisaAd).toBe('Quiet')
+  })
+
   it('kapak fotoğrafı yedeği (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendisi, serinin yedeği değil); kapak varsa o', async () => {
     const kapaksiz = yukleyiciler({
       aile: () => Promise.resolve({ ...AILE, kapak_gorsel_yol: null }),

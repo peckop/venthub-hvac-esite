@@ -74,10 +74,10 @@ const GRUPLAR = (grup: string, tur: string, otesi: string): KokGrubu[] => [
 ]
 
 describe('TurGovdesi (TR)', () => {
-  it('h1 yalnız tür adı (masaüstü başlığı ve telefon kapağı: ürünler kökündeki kalıpla aynı, biri CSS ile gizli); alt satır "3 model · 2 ürün"', () => {
+  it('tek h1, yalnız tür adı (masaüstünde PageTitle, telefonda PageCover); alt satır "3 model · 2 ürün"', () => {
     render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
     const h1ler = screen.getAllByRole('heading', { level: 1 })
-    expect(h1ler.map((h) => h.textContent)).toEqual(['Banyo Fanları', 'Banyo Fanları'])
+    expect(h1ler.map((h) => h.textContent)).toEqual(['Banyo Fanları'])
     expect(screen.getAllByText('3 model · 2 ürün').length).toBeGreaterThan(0)
   })
 

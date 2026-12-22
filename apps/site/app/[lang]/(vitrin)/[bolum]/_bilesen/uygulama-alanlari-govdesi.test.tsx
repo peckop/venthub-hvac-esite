@@ -172,15 +172,23 @@ describe('UygulamaAlaniGovdesi: bina', () => {
     expect(container.textContent).toContain('Request a quote')
     expect(container.textContent).not.toContain('⟦')
   })
-  it('mekân kartı odak halkası ve hover sınıfını taşır; yan boşluk telefonda 0, masaüstünde 40', () => {
+  it('mekân kartı odak halkası ve hover sınıfını taşır', () => {
     const masa = render(<UygulamaAlaniGovdesi {...alan} tur="bina" ad="Konut" mekanKartlari={KARTLAR} />)
     const a = masa.container.querySelector('section[data-screen-label="Bina türü · mekânlar"] a')
     expect(a?.className).toContain('focus-visible:outline')
     expect(a?.className).toContain('hover:border-border-control')
-    expect((masa.container.querySelector('section[data-screen-label="Bina türü · mekânlar"]') as HTMLElement).style.padding).toContain('var(--bosluk-40)')
-    cleanup()
-    const tel = render(<UygulamaAlaniGovdesi {...alan} tur="bina" ad="Konut" mekanKartlari={KARTLAR} mobil />)
-    expect((tel.container.querySelector('section[data-screen-label="Bina türü · mekânlar"]') as HTMLElement).style.padding).not.toContain('var(--bosluk-40)')
+  })
+  it('UA-85/89/90 (prototip esas): bina bölümü içeriğe daralır (width:100% yok, max 1060, margin 0 auto) ve yan boşluk her ölçüde 40', () => {
+    for (const mobil of [false, true]) {
+      const { container } = render(<UygulamaAlaniGovdesi {...alan} tur="bina" ad="Konut" mekanKartlari={KARTLAR} mobil={mobil} />)
+      const bolum = container.querySelector('section[data-screen-label="Bina türü · mekânlar"]') as HTMLElement
+      expect(bolum.style.width).toBe('')
+      expect(bolum.style.maxWidth).toBe('1060px')
+      expect(bolum.style.margin).toBe('0px auto')
+      expect(bolum.style.padding).toBe('var(--bosluk-32) var(--bosluk-40) var(--bosluk-64)')
+      expect(bolum.parentElement?.className).toContain('flex-col')
+      cleanup()
+    }
   })
   it('kart yoksa bölüm çizilmez', () => {
     const { container } = render(<UygulamaAlaniGovdesi {...alan} tur="bina" ad="Konut" mekanKartlari={[]} />)
@@ -226,5 +234,27 @@ describe('UygulamaAlaniGovdesi: mekân', () => {
     const { container } = render(<UygulamaAlaniGovdesi {...alan} hikaye={{ ...HIKAYE, tam: true, gorsel: 'https://medya.venthub.com.tr/mekan/bina-girisi.webp' }} bolumler={BOLUMLER} />)
     expect(basliklar(container)[0]).toBe('H1:Temiz hava')
     expect(container.querySelector('img')?.getAttribute('alt')).toBe('Banyo')
+  })
+})
+
+/** Kabul turu A, 375'te +9 px üst boşluk: telefonda çizilmeyen şeridin sarmalayıcısı sütun boşluğunu tüketmez; ilk çocuk doğrudan içeriktir. */
+describe('UA sayfaları: telefonda boş şerit sarmalayıcısı yok', () => {
+  const ilkCocuk = (c: HTMLElement) => c.querySelector('main > div')?.firstElementChild ?? null
+
+  it('liste: telefonda ilk çocuk içerik bloğu; masaüstünde şerit sarmalayıcısı kalır', () => {
+    const tel = render(<UygulamaAlanlariGovdesi {...liste} mobil />)
+    expect(ilkCocuk(tel.container)?.hasAttribute('data-vh-ual')).toBe(true)
+    cleanup()
+    const masa = render(<UygulamaAlanlariGovdesi {...liste} />)
+    expect(ilkCocuk(masa.container)?.hasAttribute('data-vh-ual')).toBe(false)
+  })
+
+  it('alan sayfası: telefonda ilk çocuk içerik bloğu (geri kaydı yerinde); masaüstünde şerit sarmalayıcısı kalır', () => {
+    const tel = render(<UygulamaAlaniGovdesi {...alan} bolumler={BOLUMLER} mobil />)
+    expect(ilkCocuk(tel.container)?.hasAttribute('data-vh-uygulama-alani')).toBe(true)
+    expect(ustSayfayiOku()?.href).toBe('/tr/uygulama-alanlari')
+    cleanup()
+    const masa = render(<UygulamaAlaniGovdesi {...alan} bolumler={BOLUMLER} />)
+    expect(ilkCocuk(masa.container)?.hasAttribute('data-vh-uygulama-alani')).toBe(false)
   })
 })
