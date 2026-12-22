@@ -7,6 +7,7 @@ import type { Dil } from '@/lib/dil'
 import { DESTEK_KISA_YOLLARI, DESTEK_KONULARI } from '@/lib/destek/veri'
 import { dogrudanKanallar, kiraciIletisimi } from '@/lib/iletisim/veri'
 import { rotaAdresi } from '@/lib/rota'
+import { yasalIcerigi } from '@/lib/yasal/metin'
 import { BELGE_TURLERI, belgeKonusuEkAlanlari } from './destek-belge'
 import { DestekFormu } from './destek-formu'
 import { DestekGeriAramaDugmesi } from './destek-geri-arama'
@@ -26,6 +27,8 @@ export function destekGovdesi(dil: Dil) {
   const s = sozluk(dil)
   // DS-46: SSS bölümünün çapası dile göre (TR #sss, EN #faq; adres şeması: /en/faq → /en/support#faq); kısa yol aynı adı kullanır.
   const sssCapasi = dil === 'en' ? 'faq' : 'sss'
+  // DS-30: aydınlatma metni katmanı yasal sayfanın verisini kullanır (metin burada yazılmaz); sunucuda hesaplanır, forma düz veri gider.
+  const kvkk = yasalIcerigi('kvkk', dil)
   const wa = dogrudanKanallar(kiraciIletisimi()).find((k) => k.id === 'whatsapp')
   const kisa = DESTEK_KISA_YOLLARI.flatMap((y) => {
     // "Sık sorulan sorular": bu sayfanın #sss bölümü (OPS kuralı: prototipte görünen satır, hedef bölüm henüz yazılmamış olsa da görünür).
@@ -77,6 +80,7 @@ export function destekGovdesi(dil: Dil) {
                 kvkkSon: s['tx.e_kvkkSon'],
                 kvkkYeniSekme: s['ds.yeni-sekme'],
                 kvkkHref: rotaAdresi('sabit', 'yasal-kvkk', dil),
+                kvkkKatman: { baslik: kvkk.baslik, ...(kvkk.durum === undefined ? {} : { durum: kvkk.durum }), bolumler: kvkk.bolumler, kapat: s['t.kapat'] },
                 gonder: s['tx.e_destekIsteN'],
                 eksikBaslik: s['ds.teklif-eksik-baslik'],
                 eksikListe: s['tf.eksik-liste'],

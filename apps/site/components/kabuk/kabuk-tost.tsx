@@ -42,7 +42,8 @@ export function KabukTost({ children, metin }: { children: ReactNode; metin: Rec
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-10)', padding: 'var(--bosluk-10) var(--bosluk-8) var(--bosluk-10) var(--bosluk-14)' }}>
             {tost.foto ? <span style={{ flex: 'none', width: 'var(--kontrol-32)', height: 'var(--kontrol-32)', borderRadius: 'var(--bosluk-8)', background: 'hsl(var(--surface-card)) center / 80% no-repeat', backgroundImage: `url(${tost.foto})` }} /> : null}
-            <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--size-body-small)' }}>{tost.metin}</span>
+            {/* Kabul turu D · TR-82: satır yüksekliği sabit 1,2 → iki satırlı yazı bile 36 px'lik Geri al düğmesinin altında kalır; tost 59 px (prototip), yazının satır yüksekliğine bağlı büyümez. */}
+            <span data-tost-yazi="" style={{ flex: 1, minWidth: 0, fontSize: 'var(--size-body-small)', lineHeight: 1.2 }}>{tost.metin}</span>
             {tost.geri ? (
               <button
                 type="button"

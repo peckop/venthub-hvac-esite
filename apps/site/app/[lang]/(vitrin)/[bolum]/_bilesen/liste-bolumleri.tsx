@@ -38,10 +38,18 @@ export const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-0 md:px-page md:pb-bosl
 export const SAYFA_ICI_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col gap-block'
 export const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
 
-export function SayfaKabi({ tur, children }: { tur: string; children: ReactNode }) {
+/**
+ * `telefonBitisik` (ürün türü, kabul turu D · R8): prototip telefonda sekme şeridi başlığın hemen altında başlar (üst dolgu 0) ve şerit
+ * ile kapak arası 10 px'tir; masaüstünde dolgu `--kapak-ust` (20) ve aralık `--space-block` kalır. Dolgu sınıfla verilir (satır içi değer
+ * duyarlı olamaz); `md` eşiği `--space-block`'un telefon/masaüstü değişimiyle aynı sayfa eşiğidir.
+ */
+export const SAYFA_KABI_BITISIK_SINIFI = 'w-full px-bosluk-16 pb-0 pt-0 md:px-page md:pb-bosluk-40 md:pt-bosluk-20'
+export const SAYFA_ICI_BITISIK_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col gap-bosluk-10 md:gap-block'
+
+export function SayfaKabi({ tur, children, telefonBitisik = false }: { tur: string; children: ReactNode; telefonBitisik?: boolean }) {
   return (
-    <main id="icerik" data-tur={tur} className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
-      <div className={SAYFA_ICI_SINIFI}>{children}</div>
+    <main id="icerik" data-tur={tur} className={telefonBitisik ? SAYFA_KABI_BITISIK_SINIFI : SAYFA_KABI_SINIFI} {...(telefonBitisik ? {} : { style: SAYFA_KABI_STILI })}>
+      <div className={telefonBitisik ? SAYFA_ICI_BITISIK_SINIFI : SAYFA_ICI_SINIFI}>{children}</div>
     </main>
   )
 }

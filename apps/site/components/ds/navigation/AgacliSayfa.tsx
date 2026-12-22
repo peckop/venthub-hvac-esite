@@ -18,10 +18,20 @@ export interface AgacliSayfaProps {
   metin: Record<string, string>
   /** Ağaç kayıtsız ziyaretçide daralmış başlasın mı (varsayılan evet, prototip). */
   ilkDar?: boolean
+  /**
+   * İçerik sütununun bölümler arası aralığı. `blok` (varsayılan) `--space-block` (30 px); `dar` masaüstünde `--bosluk-20` (20 px; telefonda blok aralığı kalır): prototip
+   * `urun-turu` ana sütunu 20 px ister (kabul turu D · R1, 1366); grup ve kök sayfaları blok aralığında kalır.
+   */
+  bolumAraligi?: 'blok' | 'dar'
   children: ReactNode
 }
 
-export function AgacliSayfa({ dugumler, bulunulan, metin, ilkDar = true, children }: AgacliSayfaProps) {
+const ARALIK: Record<NonNullable<AgacliSayfaProps['bolumAraligi']>, string> = {
+  blok: 'gap-block',
+  dar: 'gap-block md:gap-bosluk-20',
+}
+
+export function AgacliSayfa({ dugumler, bulunulan, metin, ilkDar = true, bolumAraligi = 'blok', children }: AgacliSayfaProps) {
   return (
     <div data-vh-agacli="" className="flex flex-col md:flex-row md:gap-bosluk-32">
       {dugumler.length === 0 ? null : (
@@ -29,7 +39,9 @@ export function AgacliSayfa({ dugumler, bulunulan, metin, ilkDar = true, childre
           <MobileTree yan ilkDar={ilkDar} dugumler={dugumler} bulunulan={bulunulan} metin={metin} />
         </div>
       )}
-      <div className="flex min-w-0 flex-col gap-block md:flex-1">{children}</div>
+      <div data-vh-agacli-icerik="" className={`flex min-w-0 flex-col ${ARALIK[bolumAraligi]} md:flex-1`}>
+        {children}
+      </div>
     </div>
   )
 }
