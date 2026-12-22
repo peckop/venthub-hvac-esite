@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { DILLER } from '../lib/dil'
 import { adresCoz } from '../lib/rota'
 import { icYazimKarari } from '../lib/rota/ic-yazim'
-import { PANEL_GRUBU, SAYFALAR, VERI_ISTEYEN_SABLONLAR, VITRIN_SAYFALARI } from './sayfalar'
+import { HER_ZAMAN_404_SABLONLARI, PANEL_GRUBU, SAYFALAR, VERI_ISTEYEN_SABLONLAR, VITRIN_SAYFALARI } from './sayfalar'
 
 /**
  * INV-YENI-SITE-A11Y-2 (ALT-273) — tarayıcı kapısının sayfa listesi (sayfalar.ts) ile `app/**\/page.tsx` eşliği.
@@ -62,8 +62,16 @@ describe('INV-YENI-SITE-A11Y-2 — tarayıcı kapısı sayfa listesi ile app/**/
     expect(sablonDeseni('[lang]/urun/[slug]').test('/tr/urun')).toBe(false)
   })
 
-  it('her vitrin sayfası listede, listedeki her şablonun sayfası var', () => {
-    expect(Object.keys(VITRIN_SAYFALARI).sort()).toEqual(vitrinSablonlari)
+  it('her vitrin sayfası listede (VITRIN_SAYFALARI ∪ HER_ZAMAN_404), listedeki her şablonun sayfası var', () => {
+    expect([...Object.keys(VITRIN_SAYFALARI), ...HER_ZAMAN_404_SABLONLARI].sort()).toEqual(vitrinSablonlari)
+  })
+
+  it('HER_ZAMAN_404 yalnız yakalayıcıyı taşır, sayfası app/ altında var ve taranan tabloda değil', () => {
+    expect([...HER_ZAMAN_404_SABLONLARI]).toEqual(['[lang]/[...yakala]'])
+    for (const sablon of HER_ZAMAN_404_SABLONLARI) {
+      expect(vitrinSablonlari, `${sablon} için app/ altında sayfa yok`).toContain(sablon)
+      expect(Object.keys(VITRIN_SAYFALARI), `${sablon} iki listede`).not.toContain(sablon)
+    }
   })
 
   it('her şablon her dilde taranıyor ve adresler şablona uyuyor', () => {
