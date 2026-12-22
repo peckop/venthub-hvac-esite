@@ -251,6 +251,26 @@ describe('ticari fan: seçenek sayıları prototiple aynı (GR-36/41)', () => {
     expect(h.props.hizli?.length).toBe(10)
   })
 
+  it('GR-41: Ofis ve mağaza ofis/kanal bölümünün hücreli aspiratör modellerini de sayar (prototipte tür kısıtı yok)', () => {
+    const ALAN = ['ticari-alan-ofis/kanal']
+    const ofisli: GrupIcerigi = {
+      ...icerik,
+      modeller: [
+        model('K1', 'k-duct-fans', { alanKodlari: ALAN }),
+        model('K2', 'k-duct-fans', { alanKodlari: ALAN }),
+        model('H1', 'k-cabinet-fans', { alanKodlari: ALAN }),
+        model('H2', 'k-cabinet-fans', { alanKodlari: ALAN }),
+        model('H3', 'k-cabinet-fans', {}),
+        model('R1', 'k-roof-fans', { alanKodlari: ALAN }),
+      ],
+    }
+    const po = bulucuPaketi(ofisli, TASLAK_BULUCU_VERISI, 'tr')
+    if (po === null) throw new Error('paket kurulamadı')
+    const ho = bulucuHesapla(po, {}, METIN)
+    // 2 kanal fanı + 2 hücreli aspiratör; ofis/kanal anahtarı olmayan hücreli ve tür dışı çatı fanı sayılmaz.
+    expect(ho.props.hizli?.find((x) => x.id === 'ofis-havalandirma')?.n).toBe(4)
+  })
+
   it('modeli olmayan sorun atılır, seçimi geçersiz sayılır', () => {
     const az: GrupIcerigi = { ...icerik, turler: [turler[1]!, turler[2]!], modeller: icerik.modeller.slice(1, 3) }
     const pa = bulucuPaketi(az, TASLAK_BULUCU_VERISI, 'tr')
