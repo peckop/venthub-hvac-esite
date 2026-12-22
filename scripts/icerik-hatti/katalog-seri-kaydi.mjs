@@ -1,0 +1,172 @@
+#!/usr/bin/env node
+/**
+ * KTL-176: iki serinin (vortice-lineo-quiet, vortice-vort-commercial-in-line-circular) `katalog_aile.seri_kaydi` jsonb alanını
+ * yazar: seri sayfasındaki Hangisi / Yapı / Aksesuar / Ayrıntı / SSS bölümleri. Kaynak: prototip dosyaları
+ * (`veri/seri-kaydi-<kod>.json`, kök anahtar = aile kodu). Başka tabloya ve başka kolona dokunmaz.
+ *
+ * ÖN KOŞUL: ALTYAPI'nın migration'ı (katalog_aile.seri_kaydi) canlıda olmalı. Kolon yokken betik kuru koşuyu BAŞLATMAZ ve
+ * nedenini yazar. Tek yazım yolu `katalog_yukle` RPC'sidir (karar 413); varsayılan KURU KOŞU, `--yaz` yalnız OPS'ta.
+ *
+ * GÖRSEL YOLLARI: prototipte `gorsel/...` göreli yolu duran görseller medyaya (https://medya.venthub.com.tr/...) yüklenmeden
+ * canlıda kırık olur. `GORSEL_ADRESI` tablosunda adresi olmayan göreli yol varsa `--yaz` REDDEDİLİR; kuru koşu raporu listeler.
+ *
+ * Kullanım:
+ *   node --env-file=<.env> scripts/icerik-hatti/katalog-seri-kaydi.mjs --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const BURASI = dirname(fileURLToPath(import.meta.url))
+export const TABLO = 'katalog_aile'
+export const KOLON = 'seri_kaydi'
+export const AILELER = ['vortice-lineo-quiet', 'vortice-vort-commercial-in-line-circular']
+export const MEDYA = 'https://medya.venthub.com.tr'
+/** Göreli prototip yolu → medya adresi. Dosya yüklenip adresi doğrulanınca buraya yazılır (şimdilik boş: görseller yüklenmedi). */
+export const GORSEL_ADRESI = {}
+
+export const veriOku = (kod, dizin = join(BURASI, 'veri')) => {
+  const d = JSON.parse(readFileSync(join(dizin, `seri-kaydi-${kod}.json`), 'utf8'))
+  if (!d[kod] || typeof d[kod] !== 'object') throw new Error(`${kod}: kök anahtar bulunamadı`)
+  return d[kod]
+}
+
+const GORSEL_ANAHTARLARI = new Set(['src', 'dosya'])
+/** Kayıttaki tüm görsel yolu alanlarını gezer; her biri için (yol) döner. */
+export function gorselYollari(o, cikti = []) {
+  if (Array.isArray(o)) o.forEach((x) => gorselYollari(x, cikti))
+  else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) {
+    if (GORSEL_ANAHTARLARI.has(k) && typeof v === 'string') cikti.push(v)
+    else gorselYollari(v, cikti)
+  }
+  return cikti
+}
+
+/** Göreli yolları tabloyla medya adresine çevirir; çevrilemeyenleri döner. Yoldan başka hiçbir alan değişmez. */
+export function gorselleriCoz(kayit, tablo = GORSEL_ADRESI) {
+  const cozulemeyen = []
+  const gez = (o) => {
+    if (Array.isArray(o)) return o.map(gez)
+    if (o && typeof o === 'object') return Object.fromEntries(Object.entries(o).map(([k, v]) => {
+      if (GORSEL_ANAHTARLARI.has(k) && typeof v === 'string') {
+        if (v.startsWith(`${MEDYA}/`)) return [k, v]
+        if (tablo[v]) return [k, tablo[v]]
+        cozulemeyen.push(v)
+        return [k, v]
+      }
+      return [k, gez(v)]
+    }))
+    return o
+  }
+  return { kayit: gez(kayit), cozulemeyen }
+}
+
+export const BOLUMLER = ['ozet', 'hangisi', 'bloklar', 'sss', 'kullanim']
+
+/** Pakete girecek satırlar: aile kodu → seri_kaydi. Zorunlu bölümler yoksa durur. */
+export function satirlariKur(aileKimlikleri, okuyucu = veriOku, tablo = GORSEL_ADRESI) {
+  const eksik = AILELER.filter((k) => !aileKimlikleri[k])
+  if (eksik.length) throw new Error(`canlıda olmayan aile: ${eksik.join(', ')}`)
+  const cozulemeyen = []
+  const satirlar = AILELER.map((kod) => {
+    const k = okuyucu(kod)
+    const yok = BOLUMLER.filter((b) => !Array.isArray(k[b]) || !k[b].length)
+    if (yok.length) throw new Error(`${kod}: boş ya da eksik bölüm: ${yok.join(', ')}`)
+    const c = gorselleriCoz(k, tablo)
+    cozulemeyen.push(...c.cozulemeyen.map((y) => `${kod}: ${y}`))
+    return { kod, [KOLON]: c.kayit }
+  })
+  return { satirlar, cozulemeyen }
+}
+
+/** Kuru koşu raporu: yalnız 2 satır, 0 hata, silme/ekleme yok, hedef dışı kolon yok. */
+export function raporDenetle(rapor, adet) {
+  const h = []
+  const o = rapor.ozet ?? {}
+  if (!rapor.ok || o.hata) {
+    for (const s of rapor.satirlar ?? []) if (s.hatalar?.length) h.push(`satır ${s.sira}: ${s.hatalar.join('; ')}`)
+    if (!h.length) h.push(`rapor başarısız: ${JSON.stringify(o)}`)
+  }
+  if (o.toplam !== adet) h.push(`satır sayısı ${o.toplam}, beklenen ${adet}`)
+  if (o.sil) h.push(`${o.sil} satır siliniyor`)
+  if (o.ekle) h.push(`${o.ekle} satır ekleniyor (yalnız güncelleme beklenir)`)
+  for (const s of rapor.satirlar ?? []) {
+    const fazla = Object.keys(s.fark ?? {}).filter((k) => k !== KOLON && k !== 'kod')
+    if (fazla.length) h.push(`satır ${s.sira}: hedef dışı kolon değişiyor: ${fazla.join(', ')}`)
+  }
+  return h
+}
+
+const DEGERLI = ['kiraci', 'cikti', 'geri-al']
+export function argumanlar(argv) {
+  const a = { yaz: false }
+  for (let i = 0; i < argv.length; i++) {
+    const ad = argv[i].startsWith('--') ? argv[i].slice(2) : null
+    if (ad === 'yaz') { a.yaz = true; continue }
+    if (!ad || !DEGERLI.includes(ad)) throw new Error(`bilinmeyen argüman: ${argv[i]}`)
+    const deger = argv[++i]
+    if (!deger || deger.startsWith('--')) throw new Error(`--${ad} değer ister`)
+    a[ad] = deger
+  }
+  return a
+}
+
+async function main() {
+  const a = argumanlar(process.argv.slice(2))
+  const { kiraci, cikti, yaz } = a
+  if (!kiraci || !cikti) throw new Error('Kullanım: --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
+  const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
+  const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
+  const baslik = { apikey: anahtar, Authorization: `Bearer ${anahtar}`, 'Content-Type': 'application/json' }
+  const istek = async (yol, secenek = {}) => {
+    const r = await fetch(`${url}/rest/v1/${yol}`, { ...secenek, headers: baslik, signal: AbortSignal.timeout(20000) })
+    const g = await r.json().catch(() => null)
+    if (!r.ok) throw new Error(`${yol.split('?')[0]}: HTTP ${r.status} ${g?.message ?? ''}`)
+    return g
+  }
+  const yukle = (satirlar, kuru) => istek('rpc/katalog_yukle', {
+    method: 'POST',
+    body: JSON.stringify({ p_tenant_id: kiraci, p_tablo: TABLO, p_satirlar: satirlar, p_kaynak: 'katalog_betigi', p_kuru_kosu: kuru }),
+  })
+  const kodlar = AILELER.join(',')
+  try { await istek(`${TABLO}?select=${KOLON}&limit=1`) } catch (e) {
+    throw new Error(`${TABLO}.${KOLON} kolonu canlıda yok (ALTYAPI migration'ı uygulanmadı): kuru koşu başlatılmadı. ${e.message}`)
+  }
+  const oku = () => istek(`${TABLO}?select=id,kod,${KOLON}&tenant_id=eq.${encodeURIComponent(kiraci)}&kod=in.(${kodlar})`)
+  const once = await oku()
+  const kimlik = Object.fromEntries(once.map((x) => [x.kod, x.id]))
+  const geriAl = a['geri-al']
+  let satirlar
+  let cozulemeyen = []
+  if (geriAl) {
+    const y = JSON.parse(readFileSync(geriAl, 'utf8'))
+    if (y.tablo !== TABLO || y.kiraci !== kiraci || !Array.isArray(y.satirlar)) throw new Error('yedek dosyası bu iş ya da kiracı için değil')
+    satirlar = y.satirlar.map((s) => ({ kod: s.kod, [KOLON]: s[KOLON] ?? null }))
+  } else ({ satirlar, cozulemeyen } = satirlariKur(kimlik))
+
+  console.log(`${geriAl ? 'GERİ ALMA' : 'HEDEF'}: ${TABLO}.${KOLON} · ${satirlar.length} satır · ${yaz ? 'YAZIM' : 'KURU KOŞU'}`)
+  if (cozulemeyen.length) console.log(`UYARI: ${cozulemeyen.length} görsel yolu medya adresine çevrilemedi:\n  ${cozulemeyen.join('\n  ')}`)
+  const kuru = await yukle(satirlar, true)
+  console.log(`RPC kuru koşu: ${JSON.stringify(kuru.ozet)}`)
+  const sorun = raporDenetle(kuru, satirlar.length)
+  if (sorun.length) throw new Error(`KURU KOŞU REDDEDİLDİ\n  ${sorun.join('\n  ')}`)
+  if (!yaz) return console.log('KURU KOŞU temiz; hiçbir şey yazılmadı.')
+  if (cozulemeyen.length) throw new Error('YAZIM REDDEDİLDİ: çevrilemeyen görsel yolu var (görseller medyaya yüklenip GORSEL_ADRESI doldurulmalı)')
+
+  mkdirSync(cikti, { recursive: true })
+  const damga = new Date().toISOString().replace(/[:.]/g, '-')
+  const yedek = join(cikti, `yedek-${TABLO}-${KOLON}-${damga}.json`)
+  if (!geriAl) writeFileSync(yedek, JSON.stringify({ tablo: TABLO, kiraci, satirlar: once }, null, 1))
+  console.log(geriAl ? 'Geri alma: yedek yeniden yazılmadı.' : `Yedek: ${yedek}`)
+  const r = await yukle(satirlar, false)
+  writeFileSync(join(cikti, `yazim-${TABLO}-${KOLON}-${damga}.json`), JSON.stringify(r, null, 1))
+  const sonra = await oku()
+  const yanlis = satirlar.filter((s) => JSON.stringify(sonra.find((x) => x.kod === s.kod)?.[KOLON]) !== JSON.stringify(s[KOLON]))
+  if (yanlis.length) throw new Error(`YAZILDI ama ${yanlis.length} satır istenen değerde değil (yedek: ${yedek})`)
+  console.log(`YAZILDI ve doğrulandı: ${JSON.stringify(r.ozet)}`)
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main().catch((e) => { console.error(e.message); process.exit(1) })
+}

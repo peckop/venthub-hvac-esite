@@ -1,0 +1,890 @@
+{
+ "vortice-lineo-quiet": {
+  "kaynak": {
+   "tr": "Kaynak: Vortice LINEO kataloğu (Mayıs 2026 baskısı) · s.18–21",
+   "en": "Source: Vortice LINEO catalogue (May 2026 edition) · p.18–21"
+  },
+  "kisaAd": {
+   "tr": "Lineo Quiet",
+   "en": "Lineo Quiet"
+  },
+  "ozet": [
+   {
+    "b": {
+     "tr": "Ses basıncı · gövde, 3 m",
+     "en": "Sound pressure · casing, 3 m"
+    },
+    "d": {
+     "tr": "9,9 – 48,3 dB(A)",
+     "en": "9.9 – 48.3 dB(A)"
+    }
+   },
+   {
+    "b": {
+     "tr": "Ses basıncı · emiş, 3 m",
+     "en": "Sound pressure · intake, 3 m"
+    },
+    "d": {
+     "tr": "20,2 – 58,4 dB(A)",
+     "en": "20.2 – 58.4 dB(A)"
+    }
+   },
+   {
+    "b": {
+     "tr": "Debi (en çok)",
+     "en": "Airflow (max)"
+    },
+    "d": {
+     "tr": "260 – 2890 m³/h",
+     "en": "260 – 2890 m³/h"
+    }
+   },
+   {
+    "b": {
+     "tr": "Kanal çapı",
+     "en": "Duct diameter"
+    },
+    "d": {
+     "tr": "Ø100 – Ø315 mm",
+     "en": "Ø100 – Ø315 mm"
+    }
+   }
+  ],
+  "hangisi": [
+   {
+    "ad": {
+     "tr": "EC motor (Quiet ES)",
+     "en": "EC motor (Quiet ES)"
+    },
+    "ne": {
+     "tr": "Motor iki hızlı EC'dir. Her hız kurulumda ayarlanır ya da birim tek hızda 0–10 V sinyaliyle ayarlanır. Tabloda 4, 6, 8 ve 10 V değerleri vardır. 50/60 Hz besleme. Aynı çapta AC sürümünden düşük güç çeker; örnek Ø150: 10 V’ta 31 W, AC en yüksek hızda 50 W. Ayrı ürün: Lineo Quiet ES.",
+     "en": "The motor is a 2-speed EC. Each speed is set at installation, or the unit runs at one speed adjusted with a 0–10 V signal. The table has values for 4, 6, 8 and 10 V. 50/60 Hz supply. Draws less power than the AC version of the same diameter; example Ø150: 31 W at 10 V, 50 W for AC at maximum speed. Separate product: Lineo Quiet ES.",
+     "kaynakSayfa": "10, 12, 18"
+    },
+    "filtre": {
+     "motor": "EC"
+    },
+    "seri": "vortice-lineo-quiet-es"
+   },
+   {
+    "ad": {
+     "tr": "AC motor (Quiet)",
+     "en": "AC motor (Quiet)"
+    },
+    "ne": {
+     "tr": "Modele göre 2 ya da 3 hızlı AC motor; tabloda en düşük, orta ve en yüksek hız değerleri verilir, 50 Hz besleme. Hız TRIO-LINEO 503 seçici ya da C5 0.5, C 1.5, C 2.5 hız ayarlayıcılarla seçilir.",
+     "en": "AC motor with 2 or 3 speeds depending on the model; values are given for minimum, medium and maximum speed, 50 Hz supply. The speed is selected with the TRIO-LINEO 503 selector or the C5 0.5, C 1.5, C 2.5 speed controllers.",
+     "kaynakSayfa": "10, 18, 21"
+    },
+    "filtre": {
+     "motor": "AC"
+    }
+   },
+   {
+    "ad": {
+     "tr": "Zamanlayıcılı AC (Quiet T)",
+     "en": "AC with timer (Quiet T)"
+    },
+    "ne": {
+     "tr": "Ø100–Ø200 için T sürümü: zamanlayıcı en yüksek hızda çalışmayı programlar; süre kurulumda 3–20 dk arasında ayarlanır. Teknik değerler aynı çaplı Quiet modeliyle aynı satırdadır.",
+     "en": "T version for Ø100–Ø200: the timer programmes operation at maximum speed; the time is set at installation between 3 and 20 min. Technical values are in the same row as the Quiet model of the same diameter.",
+     "kaynakSayfa": "5, 18"
+    },
+    "filtre": {
+     "has_timer": true
+    }
+   }
+  ],
+  "bloklar": [
+   {
+    "baslik": {
+     "tr": "Sessizlik verisi",
+     "en": "Noise data"
+    },
+    "kaynak": {
+     "tr": "Vortice LINEO kataloğu, Mayıs 2026 · s.12, 18, 28, 34",
+     "en": "Vortice LINEO catalogue, May 2026 · p.12, 18, 28, 34"
+    },
+    "ogeler": [
+     {
+      "b": {
+       "tr": "Ses nasıl verilir",
+       "en": "How sound is given"
+      },
+      "t": {
+       "tr": "Her model ve her hız için ses üç noktada ölçülür: emiş (fan girişindeki kanala), üfleme (çıkış kanalına) ve gövde (fanın dış yüzeyinden çevresine yayılan). Ses gücü Lw ve ses basıncı Lp ayrı tablodadır; Lp serbest alanda 3 m mesafe için hesaplanmıştır. Gövde değeri fanın dış yüzeyinden çevreye yayılan sesi, emiş ve üfleme değerleri kanal tarafındaki sesi gösterir.",
+       "en": "For every model and every speed, sound is measured at three points: intake (into the inlet duct), supply (into the outlet duct) and casing (radiated from the outer surface of the fan). Sound power Lw and sound pressure Lp are in separate tables; Lp is calculated in free field at 3 m. The casing value is the sound radiated from the fan’s outer surface; the intake and supply values are the sound on the duct side.",
+       "kaynakSayfa": "12, 18"
+      }
+     },
+     {
+      "b": {
+       "tr": "En düşük değerler",
+       "en": "Lowest values"
+      },
+      "t": {
+       "tr": "Gövde ses basıncı en düşük kademede 9,9 dB(A) (Quiet ES 100, 4 V) ile 39,5 dB(A) (Quiet 315, en düşük hız) arasındadır; emiş tarafında en düşük değer 20,2 dB(A)’dır (Quiet ES 100, 4 V). Sürekli düşük kademede çalışan konut ve ofis havalandırmasında bu satırlar esas alınır.",
+       "en": "Casing sound pressure at the lowest step ranges from 9.9 dB(A) (Quiet ES 100, 4 V) to 39.5 dB(A) (Quiet 315, minimum speed); on the intake side the lowest value is 20.2 dB(A) (Quiet ES 100, 4 V). For residential and office ventilation running continuously at a low step, these rows are the reference.",
+       "kaynakSayfa": "12, 18"
+      }
+     },
+     {
+      "b": {
+       "tr": "Kademeye göre seçim",
+       "en": "Selecting by step"
+      },
+      "t": {
+       "tr": "Quiet ES 150 8 V'ta 430 m³/h'te emişte 35,7 dB(A), Quiet ES 125 10 V'ta 380 m³/h'te emişte 37,5 dB(A) ses verir. Ses değerleri kademeye göre değiştiğinden seçim, fanın çalışacağı kademenin satırına göre yapılır.",
+       "en": "Quiet ES 150 at 8 V gives 430 m³/h with intake 35.7 dB(A); Quiet ES 125 at 10 V gives 380 m³/h with intake 37.5 dB(A). Because sound values change with the step, select by the row of the step the fan will actually run at.",
+       "kaynakSayfa": 12
+      }
+     },
+     {
+      "b": {
+       "tr": "Lineo ES ile yan yana",
+       "en": "Side by side with Lineo ES"
+      },
+      "t": {
+       "tr": "Aynı çaptaki ses sönümleyicisiz Lineo ES modeliyle 10 V kademesi; ses basıncı 3 m, serbest alan. Debiler kademede birebir aynı değildir, her satırda yazılıdır.",
+       "en": "The silencer-free Lineo ES model of the same diameter at the 10 V step; sound pressure at 3 m, free field. The airflows at the step are not identical; each row states them.",
+       "kaynakSayfa": "12, 34"
+      }
+     },
+     {
+      "b": {
+       "tr": "Ø100 · 10 V",
+       "en": "Ø100 · 10 V"
+      },
+      "t": {
+       "tr": "Lineo Quiet ES 17170: 300 m³/h, emiş 38,1 dB(A), gövde 30,9 dB(A). Lineo ES 17159: 305 m³/h, emiş 65,1 dB(A), gövde 31,8 dB(A).",
+       "en": "Lineo Quiet ES 17170: 300 m³/h, intake 38.1 dB(A), casing 30.9 dB(A). Lineo ES 17159: 305 m³/h, intake 65.1 dB(A), casing 31.8 dB(A)."
+      }
+     },
+     {
+      "b": {
+       "tr": "Ø125 · 10 V",
+       "en": "Ø125 · 10 V"
+      },
+      "t": {
+       "tr": "Lineo Quiet ES 17171: 380 m³/h, emiş 37,5 dB(A), gövde 28,7 dB(A). Lineo ES 17178: 370 m³/h, emiş 63,9 dB(A), gövde 31,6 dB(A).",
+       "en": "Lineo Quiet ES 17171: 380 m³/h, intake 37.5 dB(A), casing 28.7 dB(A). Lineo ES 17178: 370 m³/h, intake 63.9 dB(A), casing 31.6 dB(A)."
+      }
+     },
+     {
+      "b": {
+       "tr": "Ø150 · 10 V",
+       "en": "Ø150 · 10 V"
+      },
+      "t": {
+       "tr": "Lineo Quiet ES 17172: 515 m³/h, emiş 40,7 dB(A), gövde 31 dB(A). Lineo ES 17179: 590 m³/h, emiş 70,3 dB(A), gövde 41,9 dB(A).",
+       "en": "Lineo Quiet ES 17172: 515 m³/h, intake 40.7 dB(A), casing 31 dB(A). Lineo ES 17179: 590 m³/h, intake 70.3 dB(A), casing 41.9 dB(A)."
+      }
+     },
+     {
+      "b": {
+       "tr": "Ø160 · 10 V",
+       "en": "Ø160 · 10 V"
+      },
+      "t": {
+       "tr": "Lineo Quiet ES 17173: 525 m³/h, emiş 42 dB(A), gövde 29,2 dB(A). Lineo ES 17183: 630 m³/h, emiş 70 dB(A), gövde 41,8 dB(A).",
+       "en": "Lineo Quiet ES 17173: 525 m³/h, intake 42 dB(A), casing 29.2 dB(A). Lineo ES 17183: 630 m³/h, intake 70 dB(A), casing 41.8 dB(A)."
+      }
+     },
+     {
+      "b": {
+       "tr": "Ø200 · 10 V",
+       "en": "Ø200 · 10 V"
+      },
+      "t": {
+       "tr": "Lineo Quiet ES 17174: 1145 m³/h, emiş 48 dB(A), gövde 35,8 dB(A). Lineo ES 17167: 1100 m³/h, emiş 71,9 dB(A), gövde 44,5 dB(A).",
+       "en": "Lineo Quiet ES 17174: 1145 m³/h, intake 48 dB(A), casing 35.8 dB(A). Lineo ES 17167: 1100 m³/h, intake 71.9 dB(A), casing 44.5 dB(A)."
+      }
+     },
+     {
+      "b": {
+       "tr": "Ø250 · 10 V",
+       "en": "Ø250 · 10 V"
+      },
+      "t": {
+       "tr": "Lineo Quiet ES 17175: 1485 m³/h, emiş 52,9 dB(A), gövde 41 dB(A). Lineo ES 17168: 1500 m³/h, emiş 71,3 dB(A), gövde 43,4 dB(A).",
+       "en": "Lineo Quiet ES 17175: 1485 m³/h, intake 52.9 dB(A), casing 41 dB(A). Lineo ES 17168: 1500 m³/h, intake 71.3 dB(A), casing 43.4 dB(A)."
+      }
+     },
+     {
+      "b": {
+       "tr": "Ø315 · 10 V",
+       "en": "Ø315 · 10 V"
+      },
+      "t": {
+       "tr": "Lineo Quiet ES 17176: 2630 m³/h, emiş 56,5 dB(A), gövde 48,3 dB(A). Lineo ES 17169: 2560 m³/h, emiş 75,3 dB(A), gövde 47,5 dB(A).",
+       "en": "Lineo Quiet ES 17176: 2630 m³/h, intake 56.5 dB(A), casing 48.3 dB(A). Lineo ES 17169: 2560 m³/h, intake 75.3 dB(A), casing 47.5 dB(A)."
+      }
+     },
+     {
+      "b": {
+       "tr": "Sınırlar",
+       "en": "Limits"
+      },
+      "t": {
+       "tr": "Değerler serbest alanda hesaplanmıştır; kurulu hatta duyulan ses bu koşuldan farklı olabilir. Ø200–Ø315 modellerde en yüksek kademede emiş 48–58,4 dB(A) arasına çıkar.",
+       "en": "The values are calculated in free field; the sound heard on an installed line may differ from this condition. On the Ø200–Ø315 models, intake at the highest step rises to 48–58.4 dB(A).",
+       "kaynakSayfa": "12, 18"
+      }
+     }
+    ]
+   },
+   {
+    "baslik": {
+     "tr": "Kullanım yeri ve sınırlar",
+     "en": "Where it is used and limits"
+    },
+    "kaynak": {
+     "tr": "Vortice LINEO kataloğu, Mayıs 2026 · s.4–6, 10, 12–13, 18–19, 34–35",
+     "en": "Vortice LINEO catalogue, May 2026 · p.4–6, 10, 12–13, 18–19, 34–35"
+    },
+    "ogeler": [
+     {
+      "b": {
+       "tr": "Kullanım yeri",
+       "en": "Where it is used"
+      },
+      "t": {
+       "tr": "Yuvarlak kanala seri bağlanan karışık akışlı (mixed flow) kanal fanı; konut, ticari ve endüstriyel mekânların havalandırması için yatay ya da dikey kurulur. Dış gövdeye bütünleşik ses emici kaplama taşır; Vortice’e göre amacı çevreye yayılan sesi azaltmaktır.",
+       "en": "A mixed-flow duct fan connected in-line with a circular duct; installed horizontally or vertically for the ventilation of residential, commercial and industrial premises. It has a sound-absorbing coating integrated in the outer casing; according to Vortice its purpose is to reduce the sound radiated to the surroundings.",
+       "kaynakSayfa": "4, 6"
+      }
+     },
+     {
+      "b": {
+       "tr": "Karışık akış",
+       "en": "Mixed flow"
+      },
+      "t": {
+       "tr": "Karışık akışlı pervane, aksiyel fanın yüksek debisini santrifüj fanın yüksek basıncıyla birleştirir. En yüksek basınç Ø100’de 147,1 Pa (AC) ve 243,2 Pa (ES), Ø315’te 525,7 Pa (AC).",
+       "en": "The mixed-flow impeller combines the high airflow of axial fans with the high pressure of centrifugal fans. Maximum pressure is 147.1 Pa (AC) and 243.2 Pa (ES) at Ø100, 525.7 Pa (AC) at Ø315.",
+       "kaynakSayfa": "5, 12, 18"
+      }
+     },
+     {
+      "b": {
+       "tr": "Ortam sıcaklığı",
+       "en": "Ambient temperature"
+      },
+      "t": {
+       "tr": "Tablodaki en yüksek sıcaklık modele göre değişir: Quiet ES 100–160’ta 60 °C, ES 200–315’te 50 °C; Quiet AC 100 ve 125’te 45 °C, 150 ve 160’ta 55 °C, 200–315’te 50 °C. Sıcak hava taşıyan hatta model bu satıra göre seçilir.",
+       "en": "The maximum temperature in the table depends on the model: 60 °C for Quiet ES 100–160, 50 °C for ES 200–315; 45 °C for Quiet AC 100 and 125, 55 °C for 150 and 160, 50 °C for 200–315. On a run carrying warm air, select the model by this row.",
+       "kaynakSayfa": "12, 18"
+      }
+     },
+     {
+      "b": {
+       "tr": "Gövde boyu ve ağırlık",
+       "en": "Body length and weight"
+      },
+      "t": {
+       "tr": "Ses emici kabuklu modeller aynı çapta daha uzun ve ağırdır. Örnek Ø100: Quiet ES 17170 boy 639 mm, 3,8 kg; Lineo ES 17159 boy 303 mm, 2,3 kg. Kurulum yeri ve taşıyıcı bu ölçülere göre kontrol edilmelidir.",
+       "en": "Models with a sound-absorbing shell are longer and heavier at the same diameter. Example Ø100: Quiet ES 17170 length 639 mm, 3.8 kg; Lineo ES 17159 length 303 mm, 2.3 kg. Check the installation space and the supports against these dimensions.",
+       "kaynakSayfa": "12–13, 34–35"
+      }
+     },
+     {
+      "b": {
+       "tr": "Kanal kesiti",
+       "en": "Duct cross-section"
+      },
+      "t": {
+       "tr": "Bağlantı ağızları yuvarlaktır, nominal Ø100–Ø315 mm.",
+       "en": "The connection spigots are circular, nominal Ø100–Ø315 mm.",
+       "kaynakSayfa": "13, 19"
+      }
+     }
+    ]
+   },
+   {
+    "baslik": {
+     "tr": "Aksesuarlar",
+     "en": "Accessories"
+    },
+    "kaynak": {
+     "tr": "Vortice LINEO kataloğu, Mayıs 2026 · s.15, 21",
+     "en": "Vortice LINEO catalogue, May 2026 · p.15, 21"
+    },
+    "ogeler": [
+     {
+      "b": {
+       "tr": "POT-IT · 12826",
+       "en": "POT-IT · 12826"
+      },
+      "t": {
+       "tr": "Potansiyometre, UNI 503 gömme kutuya. Quiet ES modelleri (17170–17176) için.",
+       "en": "Potentiometer for a UNI 503 flush box. For the Quiet ES models (17170–17176)."
+      }
+     },
+     {
+      "b": {
+       "tr": "POT · 12828",
+       "en": "POT · 12828"
+      },
+      "t": {
+       "tr": "Potansiyometre, DIN gömme kutuya. Quiet ES modelleri (17170–17176) için.",
+       "en": "Potentiometer for a DIN flush box. For the Quiet ES models (17170–17176)."
+      }
+     },
+     {
+      "b": {
+       "tr": "C5 0.5 · 12987",
+       "en": "C5 0.5 · 12987"
+      },
+      "t": {
+       "tr": "5 kademeli hız ayarlayıcı. Quiet AC 17160–17166 için.",
+       "en": "5-step speed controller. For Quiet AC 17160–17166."
+      }
+     },
+     {
+      "b": {
+       "tr": "C 1.5 · 12966",
+       "en": "C 1.5 · 12966"
+      },
+      "t": {
+       "tr": "1,5 A elektronik hız ayarlayıcı. Quiet AC 17160–17166 için.",
+       "en": "1.5 A electronic speed controller. For Quiet AC 17160–17166."
+      }
+     },
+     {
+      "b": {
+       "tr": "C 2.5 · 12967",
+       "en": "C 2.5 · 12967"
+      },
+      "t": {
+       "tr": "2,5 A elektronik hız ayarlayıcı. Quiet AC 250 ve 315 (17165, 17166) için.",
+       "en": "2.5 A electronic speed controller. For Quiet AC 250 and 315 (17165, 17166)."
+      }
+     },
+     {
+      "b": {
+       "tr": "KIT SCB5 · 22483 / KIT SCB · 22481",
+       "en": "KIT SCB5 · 22483 / KIT SCB · 22481"
+      },
+      "t": {
+       "tr": "Hız ayarlayıcıları (12987, 12966, 12967) gömme sürüme çeviren kit ve adaptör.",
+       "en": "Kit and adaptor converting the speed controllers (12987, 12966, 12967) to a built-in version."
+      }
+     },
+     {
+      "b": {
+       "tr": "TRIO-LINEO 503 · 12891",
+       "en": "TRIO-LINEO 503 · 12891"
+      },
+      "t": {
+       "tr": "3 hız seçici. Quiet AC ve Quiet T modelleri (17160–17166, 17190–17194) için.",
+       "en": "3-speed selector. For the Quiet AC and Quiet T models (17160–17166, 17190–17194)."
+      }
+     },
+     {
+      "b": {
+       "tr": "C TEMP · 12992 / C SMOKE · 12993",
+       "en": "C TEMP · 12992 / C SMOKE · 12993"
+      },
+      "t": {
+       "tr": "Sıcaklık sensörü ve hava kalitesi sensörü. Tüm modeller için.",
+       "en": "Temperature sensor and air quality sensor. For all models."
+      }
+     },
+     {
+      "b": {
+       "tr": "C HCS · 12994 / C PIR · 12998 / C TIMER · 12999",
+       "en": "C HCS · 12994 / C PIR · 12998 / C TIMER · 12999"
+      },
+      "t": {
+       "tr": "Bağıl nem sensörü, pasif kızılötesi (hareket) sensörü ve zamanlayıcı. Tüm modeller için.",
+       "en": "Relative humidity sensor, passive infrared (motion) sensor and timer. For all models."
+      }
+     }
+    ]
+   },
+   {
+    "baslik": {
+     "tr": "Yapı ve bileşenler",
+     "en": "Structure and components"
+    },
+    "kaynak": {
+     "tr": "Vortice kataloğu, Mayıs 2026 · s.8–9",
+     "en": "Vortice catalogue, May 2026 · p.8–9"
+    },
+    "ogeler": [
+     {
+      "b": {
+       "tr": "Pervane",
+       "en": "Impeller"
+      },
+      "t": {
+       "tr": "Karışık akışlıdır; ErP verimlilik seviyelerini karşılar.",
+       "en": "Mixed flow; it meets the ErP efficiency levels."
+      },
+      "nokta": [
+       [
+        40.5,
+        38.5
+       ]
+      ]
+     },
+     {
+      "b": {
+       "tr": "Genişleyen eleman",
+       "en": "Divergent element"
+      },
+      "t": {
+       "tr": "Pervanenin performansına katkı sağlar.",
+       "en": "Contributes to the impeller performance."
+      },
+      "nokta": [
+       [
+        38.3,
+        67.7
+       ]
+      ]
+     },
+     {
+      "b": {
+       "tr": "Giriş ve çıkış lüleleri",
+       "en": "Inlet and outlet nozzles"
+      },
+      "t": {
+       "tr": "Ürünü duvar ve tavan kurulumunda taşıyacak şekilde boyutlandırılmıştır.",
+       "en": "Sized to carry the product in wall and ceiling installation."
+      },
+      "nokta": [
+       [
+        3.9,
+        42.7
+       ]
+      ]
+     },
+     {
+      "b": {
+       "tr": "Ortak kalıplanmış kabuk",
+       "en": "Co-moulded shell"
+      },
+      "t": {
+       "tr": "Bakım sırasında, ses sönümleme etkisi bozulmadan çıkarılabilir.",
+       "en": "Can be removed during maintenance without affecting its sound dampening."
+      },
+      "nokta": [
+       [
+        13.2,
+        18.7
+       ],
+       [
+        74.6,
+        69.8
+       ]
+      ]
+     },
+     {
+      "b": {
+       "tr": "Helmholtz rezonatör grubu",
+       "en": "Helmholtz resonator group"
+      },
+      "t": {
+       "tr": "Belirli frekanslarda ses seviyesini düşüren pasif ses sönümleyici.",
+       "en": "Passive sound dampener that reduces the sound level at set frequencies."
+      },
+      "nokta": [
+       [
+        70.8,
+        22
+       ]
+      ]
+     },
+     {
+      "b": {
+       "tr": "Elektrik kutusu",
+       "en": "Electric box"
+      },
+      "t": {
+       "tr": "Elektrik ve yangın dayanımı sağlayan malzemeden üretilmiştir.",
+       "en": "Made of a material that provides electrical and fire resistance."
+      },
+      "nokta": [
+       [
+        53.2,
+        9.8
+       ]
+      ]
+     },
+     {
+      "b": {
+       "tr": "Akış yönlendirici",
+       "en": "Flow driver"
+      },
+      "t": {
+       "tr": "Pervane ve doğrultucudan sonra hava akışını düzeltir; girdaplardan doğan enerji kaybını önler.",
+       "en": "Corrects the airflow after the impeller and the rectifier; prevents energy losses from vortices."
+      },
+      "nokta": [
+       [
+        72.6,
+        50.5
+       ]
+      ]
+     },
+     {
+      "b": {
+       "tr": "Doğrultucu kanatlar",
+       "en": "Rectifier blades"
+      },
+      "t": {
+       "tr": "Pervaneyle birlikte çalışır ve akışı doğrultur.",
+       "en": "Designed together with the impeller; straighten the flow."
+      },
+      "nokta": [
+       [
+        56.3,
+        51
+       ]
+      ]
+     }
+    ],
+    "gorsel": {
+     "src": "gorsel/lineo-quiet-yapi-kesit.png",
+     "alt": {
+      "tr": "LINEO QUIET kesit görünümü",
+      "en": "LINEO QUIET cutaway view"
+     },
+     "kaynak": {
+      "tr": "Vortice kataloğu, Mayıs 2026 · s.8–9",
+      "en": "Vortice catalogue, May 2026 · p.8–9"
+     }
+    }
+   },
+   {
+    "baslik": {
+     "tr": "Montaj ve bakım",
+     "en": "Installation and maintenance"
+    },
+    "kaynak": {
+     "tr": "Vortice kataloğu, Mayıs 2026 · s.4–5",
+     "en": "Vortice catalogue, May 2026 · p.4–5"
+    },
+    "ogeler": [
+     {
+      "b": {
+       "tr": "Kurulum",
+       "en": "Installation"
+      },
+      "t": {
+       "tr": "Kanalda yatay ya da dikey kurulabilir.",
+       "en": "Can be installed in the duct horizontally or vertically."
+      }
+     },
+     {
+      "b": {
+       "tr": "Dönebilen gövde",
+       "en": "Rotating body"
+      },
+      "t": {
+       "tr": "Ana gövde kendi ekseni etrafında döner; dar alanlara yerleştirmeyi ve elektrik bağlantılarına dış yüzeyden ulaşmayı kolaylaştırır.",
+       "en": "The main body rotates on its own axis; this helps fitting in narrow spaces and reaching the wiring from the outer surface."
+      }
+     },
+     {
+      "b": {
+       "tr": "Bakım",
+       "en": "Maintenance"
+      },
+      "t": {
+       "tr": "Çevredeki boru sistemine dokunmadan sökülebilir. Bileşenler komşu elemanlardan kolay ayrılır ve takılır; motor ve pervaneye erişilir.",
+       "en": "Can be removed without altering the surrounding piping. Components connect to and disconnect from neighbouring parts easily; the motor and impeller are accessible."
+      }
+     },
+     {
+      "b": {
+       "tr": "Ses emici kabuk",
+       "en": "Sound-absorbing shell"
+      },
+      "t": {
+       "tr": "Bakımdan sonra yeniden takılan kabuk, test koşullarındaki özgün ses performansını geri getirir (Vortice kataloğuna göre).",
+       "en": "The shell refitted after maintenance restores the original sound performance under test conditions (according to the Vortice catalogue)."
+      }
+     },
+     {
+      "b": {
+       "tr": "Elektrik bağlantısı",
+       "en": "Wiring"
+      },
+      "t": {
+       "tr": "Elektrik kutusu gövdenin dışındadır; gövde döndürülerek bağlantı noktası ulaşılabilir konuma getirilir.",
+       "en": "The electric box is outside the body; the body is rotated to bring the connection point to an accessible position.",
+       "kaynakSayfa": 5
+      }
+     }
+    ],
+    "stil": "kart"
+   },
+   {
+    "baslik": {
+     "tr": "Belgeler ve uyum",
+     "en": "Documents and compliance"
+    },
+    "kaynak": {
+     "tr": "Vortice kataloğu, Mayıs 2026 · s.3–5",
+     "en": "Vortice catalogue, May 2026 · p.3–5"
+    },
+    "ogeler": [
+     {
+      "b": {
+       "tr": "ErP",
+       "en": "ErP"
+      },
+      "t": {
+       "tr": "ErP 327/2011/EU ve 1253/2014/EU yönetmelikleri kapsamındadır.",
+       "en": "It falls under ErP Regulations 327/2011/EU and 1253/2014/EU."
+      }
+     },
+     {
+      "b": {
+       "tr": "CE işareti ve IMQ",
+       "en": "CE marking and IMQ"
+      },
+      "t": {
+       "tr": "LINEO ürünleri aşağıdaki yönerge ve düzenlemelere göre CE işaretlidir; güvenlik ve EMC standartlarına uyum IMQ tarafından belgelenmiştir. Makine (2006/42/CE), Alçak Gerilim (2014/35/EU), EMC (2014/30/EU), Ekotasarım (2009/125/EC), RoHS (2011/65/EU), WEEE (2012/19/EU).",
+       "en": "LINEO products are CE marked according to the listed Directives and Regulations; compliance with safety and EMC standards is certified by IMQ. Machinery (2006/42/CE), Low Voltage (2014/35/EU), EMC (2014/30/EU), Ecodesign (2009/125/EC), RoHS (2011/65/EU), WEEE (2012/19/EU)."
+      }
+     },
+     {
+      "b": {
+       "tr": "Standartlar",
+       "en": "Standards"
+      },
+      "t": {
+       "tr": "Elektrik güvenliği: EN 60335-1, EN 60335-2-80, EN 62233, EN 60529. Makine yönergesi: EN 60204-1, EN 12100, EN 12499, EN 13857. EMC: EN 55014-1, EN 55014-2, EN 61000-3-2, EN 61000-3-3.",
+       "en": "Electrical safety: EN 60335-1, EN 60335-2-80, EN 62233, EN 60529. Machinery directive: EN 60204-1, EN 12100, EN 12499, EN 13857. EMC: EN 55014-1, EN 55014-2, EN 61000-3-2, EN 61000-3-3."
+      }
+     },
+     {
+      "b": {
+       "tr": "Gövde: yangın sınıfı ve su koruması",
+       "en": "Enclosure: fire class and water protection"
+      },
+      "t": {
+       "tr": "Teknopolimer gövde, Vortice’e göre EN ISO 11925-2:2010’a göre E2 yangın dayanım sınıfındadır. Koruma sınıfı kanallı kurulum içindir: Quiet ES modellerinin tümü ve Quiet AC 100–160 IP45, Quiet AC 200–315 IPX5. Sınıf yalnızca doğru kurulmuş ürün için geçerlidir.",
+       "en": "The technopolymer enclosure is in fire resistance class E2 to EN ISO 11925-2:2010, according to Vortice. The protection grade refers to ducted units: IP45 for all Quiet ES models and Quiet AC 100–160, IPX5 for Quiet AC 200–315. The class applies only to a correctly installed product.",
+       "kaynakSayfa": "5, 12, 18"
+      }
+     },
+     {
+      "b": {
+       "tr": "Motor ömrü",
+       "en": "Motor life"
+      },
+      "t": {
+       "tr": "Motorların garanti edilen asgari ömrü, sürekli çalışmada en yüksek devirde ve en yüksek ortam sıcaklığında, tipine göre 30.000 ya da 40.000 saattir.",
+       "en": "The motors have a minimum guaranteed life in continuous operation at maximum speed and maximum ambient temperature of 30,000 or 40,000 hours depending on type."
+      }
+     },
+     {
+      "b": {
+       "tr": "ErP verileri (katalog)",
+       "en": "ErP data (catalogue)"
+      },
+      "t": {
+       "tr": "ErP verisi 250 ve 315 modelleri için vardır. Quiet ES 17175 / 17176: toplam verim %50,53 / %59,06, verim derecesi 70,5 / 75,8, ölçüm kategorisi D. Quiet AC 17165 / 17166: statik verim %41,03 / %48,17, verim derecesi 60,1 / 62,7, ölçüm kategorisi C.",
+       "en": "ErP data exist for the 250 and 315 models. Quiet ES 17175 / 17176: overall efficiency 50.53% / 59.06%, efficiency grade 70.5 / 75.8, test category D. Quiet AC 17165 / 17166: static efficiency 41.03% / 48.17%, efficiency grade 60.1 / 62.7, test category C.",
+       "kaynakSayfa": "15, 21"
+      }
+     },
+     {
+      "b": {
+       "tr": "Patent",
+       "en": "Patent"
+      },
+      "t": {
+       "tr": "Vortice’e göre ses emisyonunu performanstan ödün vermeden azaltan teknik çözümler patentlidir.",
+       "en": "The technical solutions that reduce noise without lowering performance are patented, according to Vortice.",
+       "kaynakSayfa": 3
+      }
+     }
+    ]
+   }
+  ],
+  "sss": [
+   {
+    "s": {
+     "tr": "Lineo Quiet ne kadar sessiz?",
+     "en": "How quiet is Lineo Quiet?"
+    },
+    "c": {
+     "tr": "3 m mesafede, serbest alanda hesaplanan gövde ses basıncı 9,9 dB(A) (Quiet ES 100, 4 V) ile 48,3 dB(A) (Quiet ES 315, 10 V) arasındadır; emiş tarafında 20,2 ile 58,4 dB(A) arasındadır. Her model sayfasında kademe başına emiş, üfleme ve gövde değerleri ayrı verilir.",
+     "en": "The casing sound pressure calculated at 3 m in free field ranges from 9.9 dB(A) (Quiet ES 100, 4 V) to 48.3 dB(A) (Quiet ES 315, 10 V); on the intake side from 20.2 to 58.4 dB(A). Each model page gives intake, supply and casing values per step."
+    },
+    "k": {
+     "tr": "Vortice LINEO kataloğu, Mayıs 2026 · s.12, 18",
+     "en": "Vortice LINEO catalogue, May 2026 · p.12, 18"
+    }
+   },
+   {
+    "s": {
+     "tr": "Lineo ile Lineo Quiet arasındaki fark nedir?",
+     "en": "What is the difference between Lineo and Lineo Quiet?"
+    },
+    "c": {
+     "tr": "Lineo Quiet’in dış gövdesinde bütünleşik ses emici kaplama vardır. 10 V kademesinde emiş ses basıncı Ø100’de Quiet ES 38,1, Lineo ES 65,1 dB(A); Ø200’de 48 ve 71,9 dB(A). Karşılığında Quiet gövdesi daha uzun ve ağırdır (Ø100: 639 mm, 3,8 kg ↔ 303 mm, 2,3 kg). Yer dar ve ses ikincil ise Lineo uygundur.",
+     "en": "Lineo Quiet has a sound-absorbing coating integrated in its outer casing. At the 10 V step, intake sound pressure is 38.1 dB(A) for Quiet ES and 65.1 dB(A) for Lineo ES at Ø100; 48 and 71.9 dB(A) at Ø200. In return the Quiet body is longer and heavier (Ø100: 639 mm, 3.8 kg ↔ 303 mm, 2.3 kg). Where space is tight and noise is secondary, Lineo fits."
+    },
+    "k": {
+     "tr": "Vortice LINEO kataloğu, Mayıs 2026 · s.6, 12–13, 34–35",
+     "en": "Vortice LINEO catalogue, May 2026 · p.6, 12–13, 34–35"
+    }
+   },
+   {
+    "s": {
+     "tr": "EC (ES) mi AC mi seçmeliyim?",
+     "en": "Should I choose EC (ES) or AC?"
+    },
+    "c": {
+     "tr": "ES sürümü 4, 6, 8 ve 10 V değerleriyle ve 0–10 V hız ayarıyla gelir; aynı çapta daha az güç çeker (Ø150: 31 W ↔ 50 W). T zamanlayıcılı sürüm yalnız AC'de ve Ø100–Ø200'de vardır.",
+     "en": "The ES version comes with values for 4, 6, 8 and 10 V and 0–10 V speed setting and draws less power at the same diameter (Ø150: 31 W ↔ 50 W). For a simple installation with a speed selector or a sensor, the AC version and the T timer model are enough; the T version exists only in AC and in Ø100–Ø200."
+    },
+    "k": {
+     "tr": "Vortice LINEO kataloğu, Mayıs 2026 · s.5, 12, 18",
+     "en": "Vortice LINEO catalogue, May 2026 · p.5, 12, 18"
+    }
+   },
+   {
+    "s": {
+     "tr": "Hangi kumanda ve sensörler uyar?",
+     "en": "Which controls and sensors fit?"
+    },
+    "c": {
+     "tr": "ES modellerinde POT-IT (UNI 503) ya da POT (DIN) potansiyometre; AC modellerinde TRIO-LINEO 503 seçici ya da C5 0.5, C 1.5, C 2.5 hız ayarlayıcılar (C 2.5 yalnız 250 ve 315). Sıcaklık, hava kalitesi, nem, hareket sensörü ve zamanlayıcı tüm modellere uyar.",
+     "en": "On ES models the POT-IT (UNI 503) or POT (DIN) potentiometer; on AC models the TRIO-LINEO 503 selector or the C5 0.5, C 1.5, C 2.5 speed controllers (C 2.5 only for 250 and 315). The temperature, air quality, humidity and motion sensors and the timer fit all models."
+    },
+    "k": {
+     "tr": "Vortice LINEO kataloğu, Mayıs 2026 · s.15, 21",
+     "en": "Vortice LINEO catalogue, May 2026 · p.15, 21"
+    }
+   },
+   {
+    "s": {
+     "tr": "Nasıl kurulur, bakımı nasıl yapılır?",
+     "en": "How is it installed and maintained?"
+    },
+    "c": {
+     "tr": "Kanalda yatay ya da dikey kurulabilir. Ana gövde kendi ekseni etrafında döner; elektrik bağlantılarına dış yüzeyden ulaşılır. Çevredeki boru sistemine dokunmadan sökülebilir; motor ve pervaneye erişilir (Vortice kataloğuna göre).",
+     "en": "It can be installed in the duct horizontally or vertically. The main body rotates on its own axis; the wiring is reached from the outer surface. It can be removed without altering the surrounding piping; the motor and impeller are accessible (according to the Vortice catalogue)."
+    },
+    "k": {
+     "tr": "Vortice kataloğu, Mayıs 2026 · s.4–5",
+     "en": "Vortice catalogue, May 2026 · s.4–5"
+    }
+   },
+   {
+    "s": {
+     "tr": "Koruma sınıfı nedir?",
+     "en": "What is the protection class?"
+    },
+    "c": {
+     "tr": "Model tablosundaki değere göre 100–160 Quiet modellerinde ve tüm ES modellerinde IP45; 200–315 Quiet modellerinde IPX5 (kanallı üniteler için). Vortice kataloğuna göre.",
+     "en": "Ducted units are IP45 on the 100–160 Quiet models and all ES models, IPX5 on the 200–315 Quiet models. According to the Vortice catalogue."
+    },
+    "k": {
+     "tr": "Vortice kataloğu, Mayıs 2026 · s.18–20",
+     "en": "Vortice catalogue, May 2026 · s.18–20"
+    }
+   }
+  ],
+  "kullanim": [
+   {
+    "mekan": "mutfak",
+    "bina": "konut",
+    "uygun": "kosullu",
+    "kosul": {
+     "tr": "Kanaldaki hava sıcaklığı en çok 45 °C (Quiet AC Ø100–125), 55 °C (Quiet AC Ø150–160), 50 °C (Quiet AC Ø200–315), 60 °C (Quiet ES Ø100–160), 50 °C (Quiet ES Ø200–315). Yağlı hava (davlumbaz egzozu) için katalogda ayrı izin ya da sınır yoktur.",
+     "en": "Duct air temperature up to 45 °C (Quiet AC Ø100–125), 55 °C (Quiet AC Ø150–160), 50 °C (Quiet AC Ø200–315), 60 °C (Quiet ES Ø100–160), 50 °C (Quiet ES Ø200–315). There is no separate approval or limit for greasy air (hood extract) in the catalogue."
+    },
+    "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (konut havalandırması, kanallı) · s.12, 18 (sıcaklık)"
+   },
+   {
+    "mekan": "banyo-tuvalet",
+    "uygun": "kosullu",
+    "kosul": {
+     "tr": "Kanallı kurulum. Kanallı kurulumda Quiet ES ve Quiet AC Ø100–160 IP45, Quiet AC Ø200–315 IPX5.",
+     "en": "Ducted installation. Ducted: IP45 on Quiet ES and Quiet AC Ø100–160, IPX5 on Quiet AC Ø200–315."
+    },
+    "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (konut havalandırması, kanallı) · s.12, 18 (koruma sınıfı)",
+    "binalar": [
+     "konut",
+     "ofis-ticari"
+    ]
+   },
+   {
+    "mekan": "yasam-calisma-alani",
+    "is": "kanal-havalandirmasi",
+    "uygun": "evet",
+    "kaynak": "LINEO kataloğu (Mayıs 2026) · s.4 (ticari mekânların kanallı havalandırması)",
+    "binalar": [
+     "ofis-ticari"
+    ]
+   }
+  ],
+  "kullanimNot": {
+   "tr": "1 Kasım/2 Kasım: katalog s.4 LINEO’yu konut, ticari ve endüstriyel mekânların kanallı havalandırması için tanımlar; mekân adı (mutfak, banyo) saymaz. Yerleştirme bu genel tanım + sıcaklık ve koruma sınıfı satırına dayanır. ATEX, kimyasal ortam, havuz ve galvaniz için katalogda dayanak yok → konmadı. Endüstriyel mekân bugünkü 9 alandan hiçbirine karşılık gelmiyor.",
+   "en": "Catalogue p.4 defines LINEO for ducted ventilation of residential, commercial and industrial premises; it does not name rooms. Placements rest on this general definition plus the temperature and protection-grade rows. No basis for ATEX, chemical environments, pools or plating → not placed."
+  },
+  "kullanimBicim": "mekan (11-02 GÜNCELLEME): mekan · bina (yalnız koşul binaya göre değişiyorsa) · binalar (katalogun saydığı bina türleri, bilgi) · is (iş/çözüm) · uygun · kosul · kaynak",
+  "modeller": [
+   "17160",
+   "17161",
+   "17162",
+   "17163",
+   "17164",
+   "17165",
+   "17166",
+   "17190",
+   "17191",
+   "17192",
+   "17193",
+   "17194"
+  ],
+  "ayrilma": {
+   "tr": "2 Kasım: Quiet ES modelleri (17170–17176) seri-kaydi-lineo-quiet-es.json’a taşındı. Bu kayıttaki ses ve SSS metinleri Quiet ES ile karşılaştırma için ES değerlerini anar.",
+   "en": "2 November: Quiet ES models (17170–17176) moved to seri-kaydi-lineo-quiet-es.json."
+  },
+  "olcuCizimi": [
+   {
+    "dosya": "gorsel/olcu/lineo-quiet-a.png",
+    "kaynakSayfa": 19,
+    "modeller": [
+     "17164",
+     "17165",
+     "17166",
+     "17194"
+    ],
+    "etiket": "Version A",
+    "not": {
+     "tr": "Katalog s.19 kendi içinde çelişkili: çizim başlığı \"VERSION A\" altında 200/250/315, \"VERSION B\" altında 100–160 modellerini sayar; ölçü tablosunun VERSION sütunu ise 100–160 için A, 200–315 için B yazar. Model eşlemesi çizim başlıklarındaki model listesine göredir.",
+     "en": "Catalogue p.19 is inconsistent: the drawing headings list 200/250/315 under VERSION A and 100–160 under VERSION B, while the table VERSION column says A for 100–160 and B for 200–315. Models are mapped by the drawing headings."
+    }
+   },
+   {
+    "dosya": "gorsel/olcu/lineo-quiet-b.png",
+    "kaynakSayfa": 19,
+    "modeller": [
+     "17160",
+     "17161",
+     "17162",
+     "17163",
+     "17190",
+     "17191",
+     "17192",
+     "17193"
+    ],
+    "etiket": "Version B",
+    "not": {
+     "tr": "Katalog s.19 kendi içinde çelişkili: çizim başlığı \"VERSION A\" altında 200/250/315, \"VERSION B\" altında 100–160 modellerini sayar; ölçü tablosunun VERSION sütunu ise 100–160 için A, 200–315 için B yazar. Model eşlemesi çizim başlıklarındaki model listesine göredir.",
+     "en": "Catalogue p.19 is inconsistent: the drawing headings list 200/250/315 under VERSION A and 100–160 under VERSION B, while the table VERSION column says A for 100–160 and B for 200–315. Models are mapped by the drawing headings."
+    }
+   }
+  ]
+ }
+}
