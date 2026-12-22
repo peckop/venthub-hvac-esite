@@ -13,15 +13,52 @@
 // IP başlığı hiç yoksa anahtar 'bilinmiyor' olur: o kovayı İSTEK ALAN HERKES paylaşır, yani başlıksız gelen bir saldırgan bütün
 // başlıksız meşru ziyaretçilerin kotasını tüketebilir (ret yönünde hata; fail-closed bilinçli). Ölçüm gelene dek bu satır beyandır.
 
-/** İstemci IP'si; başlık yoksa `bilinmiyor`. `x-real-ip` bilerek OKUNMAZ. */
+/**
+ * IP'yi sayaç kovasına indirger. IPv4 aynen; IPv4-eşlenmiş IPv6 (`::ffff:a.b.c.d` ya da `::ffff:c000:0201`) IPv4'e; diğer IPv6
+ * /64 önekine (ilk dört grup): tek bir /64 bloğu istemciye verilir ve her istekte ayrı adres üretmek IP sınırını atlatırdı.
+ * Ayrıştırılamayan değer `bilinmiyor`.
+ */
+export function ipKovasi(ham: string): string {
+  let ip = ham.trim().toLowerCase()
+  if (ip.startsWith('[') && ip.includes(']')) ip = ip.slice(1, ip.indexOf(']'))
+  const bolge = ip.indexOf('%')
+  if (bolge >= 0) ip = ip.slice(0, bolge)
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return ip.split('.').every((p) => Number(p) <= 255) ? ip : 'bilinmiyor'
+  if (!ip.includes(':') || /[^0-9a-f:.]/.test(ip)) return 'bilinmiyor'
+  // sondaki noktalı IPv4 kuyruğu iki on altılık gruba çevrilir
+  const kuyruk = /^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip)
+  if (kuyruk) {
+    const o = [kuyruk[2], kuyruk[3], kuyruk[4], kuyruk[5]].map(Number)
+    if (o.some((x) => x > 255)) return 'bilinmiyor'
+    ip = `${kuyruk[1]}${((o[0] << 8) | o[1]).toString(16)}:${((o[2] << 8) | o[3]).toString(16)}`
+  }
+  const parcalar = ip.split('::')
+  if (parcalar.length > 2) return 'bilinmiyor'
+  const bas = parcalar[0] === '' ? [] : parcalar[0].split(':')
+  const son = parcalar.length === 2 ? (parcalar[1] === '' ? [] : parcalar[1].split(':')) : []
+  let gruplar: string[]
+  if (parcalar.length === 2) {
+    const eksik = 8 - bas.length - son.length
+    if (eksik < 1) return 'bilinmiyor'
+    gruplar = [...bas, ...Array<string>(eksik).fill('0'), ...son]
+  } else {
+    gruplar = bas
+  }
+  if (gruplar.length !== 8 || gruplar.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return 'bilinmiyor'
+  const n = gruplar.map((g) => parseInt(g, 16))
+  if (n.slice(0, 5).every((x) => x === 0) && n[5] === 0xffff) return `${n[6] >> 8}.${n[6] & 255}.${n[7] >> 8}.${n[7] & 255}`
+  return `${n.slice(0, 4).map((x) => x.toString(16)).join(':')}::/64`
+}
+
+/** İstemci IP kovası; başlık yoksa `bilinmiyor`. `x-real-ip` bilerek OKUNMAZ. */
 export function istemciIp(basliklar: { get(ad: string): string | null }): string {
   const cf = (basliklar.get('cf-connecting-ip') ?? '').trim()
-  if (cf) return cf.slice(0, 64)
+  if (cf) return ipKovasi(cf.slice(0, 64))
   const zincir = (basliklar.get('x-forwarded-for') ?? '')
     .split(',')
     .map((p) => p.trim())
     .filter(Boolean)
-  if (zincir.length > 0) return zincir[zincir.length - 1].slice(0, 64)
+  if (zincir.length > 0) return ipKovasi(zincir[zincir.length - 1].slice(0, 64))
   return 'bilinmiyor'
 }
 

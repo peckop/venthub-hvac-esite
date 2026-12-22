@@ -68,6 +68,7 @@ let isleyici: Isleyici = () => {
   throw new Error('isleyici yuklenmedi')
 }
 
+const HMAC_SIRRI = 'test-hmac-sirri-en-az-otuz-iki-karakter-uzunlugunda'
 const TENANT = '11111111-1111-4111-8111-111111111111'
 const TALEP_ID = '0f8fad5b-d9cb-469f-a165-70867728950e'
 
@@ -194,7 +195,7 @@ beforeEach(() => {
     SUPABASE_URL: 'https://p.supabase.test',
     SUPABASE_SERVICE_ROLE_KEY: 'test-servis',
     DEFAULT_TENANT_ID: TENANT,
-    SATIS_TALEP_HMAC_SIRRI: 'test-hmac-sirri',
+    SATIS_TALEP_HMAC_SIRRI: HMAC_SIRRI,
     RESEND_API_KEY: 're_test',
   })
   sorgular = []
@@ -334,6 +335,24 @@ describe('satis-talep-guest · reddedilenler (hiçbir şey yazılmaz)', () => {
     expect(rpcAnahtarlari).toHaveLength(0)
   })
 
+  it('müşteri e-postası alıcı listesi/başlık enjeksiyonuna açık biçimde ise 400 (virgül, noktalı virgül, açılı ayraç)', async () => {
+    for (const eposta of ['a@b.co,kotu@x.co', 'a@b.co;kotu@x.co', '<a@b.co>', 'a@b.co>', 'ali kotu@b.co']) {
+      const r = await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta } })))
+      expect(r.status, eposta).toBe(400)
+      expect(await govde(r)).toEqual({ error: 'eposta_gecersiz' })
+    }
+    expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('reply_to yalnız uygun müşteri e-postasıyla eklenir; alıcı (to) hep satıcı', async () => {
+    await isleyici(gonder(teklifA({ iletisim: { ad: AD, telefon: TELEFON } })))
+    expect(resendCagrilari[0].govde.reply_to).toBeUndefined()
+    expect(resendCagrilari[0].govde.to).toEqual(['satis@venthub.test'])
+    resendCagrilari = []
+    await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: 'iyi@musteri-ornek.test' } })))
+    expect(resendCagrilari[0].govde.reply_to).toBe('iyi@musteri-ornek.test')
+  })
+
   it('geçersiz il, sektör ve ürün alanı 400 (istemciye güvenilmez)', async () => {
     for (const ek of [{ il: 'Atlantis' }, { sektorler: ['uzay'] }, { urunler: [{ sku: 'a b', adet: 1 }] }, { urunler: [{ sku: 'A', adet: 0 }] }]) {
       expect((await isleyici(gonder(teklifA(ek)))).status).toBe(400)
@@ -383,6 +402,35 @@ describe('satis-talep-guest · fail-closed (ortam, ayar, tablo)', () => {
     expect(await govde(r)).toEqual({ error: 'hmac_sirri_eksik' })
     expect(rpcAnahtarlari).toHaveLength(0)
     expect(yazimlar()).toHaveLength(0)
+  })
+
+  it('HMAC sırrı kırpıldıktan sonra 32 karakterden kısaysa 503 (boşluk dolgusu sayılmaz); 32 karakter geçer', async () => {
+    for (const kisa of ['kisa', ' '.repeat(40), ` ${'x'.repeat(31)} `]) {
+      ORTAM.SATIS_TALEP_HMAC_SIRRI = kisa
+      const r = await isleyici(gonder(teklifA()))
+      expect(r.status, JSON.stringify(kisa)).toBe(503)
+      expect(await govde(r)).toEqual({ error: 'hmac_sirri_eksik' })
+    }
+    expect(rpcAnahtarlari).toHaveLength(0)
+    expect(yazimlar()).toHaveLength(0)
+    ORTAM.SATIS_TALEP_HMAC_SIRRI = ` ${'x'.repeat(32)} `
+    expect((await isleyici(gonder(teklifA()))).status).toBe(200)
+  })
+
+  it('üç fail-closed dalı yalnız KOD loglar (CONFIG_MISSING, hmac_sirri_eksik, saklama_ayari_eksik), kişisel veri yok', async () => {
+    delete ORTAM.DEFAULT_TENANT_ID
+    await isleyici(gonder(teklifA()))
+    ORTAM.DEFAULT_TENANT_ID = TENANT
+    delete ORTAM.SATIS_TALEP_HMAC_SIRRI
+    await isleyici(gonder(teklifA()))
+    ORTAM.SATIS_TALEP_HMAC_SIRRI = HMAC_SIRRI
+    ayarSonucu = { data: { deger: {} }, error: null }
+    await isleyici(gonder(teklifA()))
+    expect(logSatirlari).toEqual([
+      'satis-talep-guest: CONFIG_MISSING',
+      'satis-talep-guest: hmac_sirri_eksik',
+      'satis-talep-guest: saklama_ayari_eksik',
+    ])
   })
 
   it('saklama ayarı yok ya da geçersiz: 503, yazım yok (süre koda gömülmez)', async () => {
@@ -483,6 +531,61 @@ describe('satis-talep-guest · hız limiti ve idempotency', () => {
     const ipAnahtarlari = rpcAnahtarlari.filter((k) => k.startsWith('satis-talep-ip:'))
     expect(ipAnahtarlari).toHaveLength(2)
     expect(ipAnahtarlari[0]).toBe(ipAnahtarlari[1])
+  })
+
+  it('kiracı geneli yazım tavanı (saatte 300): aşılınca 429, yazım yok; sayaç ayrı anahtarda', async () => {
+    sayac.set(`satis-talep-kiraci-yazim:${TENANT}`, 300)
+    const r = await isleyici(gonder(teklifA()))
+    expect(r.status).toBe(429)
+    expect(await govde(r)).toEqual({ error: 'cok_fazla_istek' })
+    expect(yazimlar()).toHaveLength(0)
+    expect(rpcAnahtarlari).toContain(`satis-talep-kiraci-yazim:${TENANT}`)
+    sayac.set(`satis-talep-kiraci-yazim:${TENANT}`, 299)
+    expect((await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: 'yeni@musteri-ornek.test' } })))).status).toBe(200)
+  })
+
+  it('kiracı tavanı farklı IP, e-posta ve telefonla aşılamaz: 301. kayıt, kişi sayaçları temiz olsa da 429', async () => {
+    let kabul = 0
+    sayac.set(`satis-talep-kiraci-yazim:${TENANT}`, 298)
+    for (let i = 0; i < 5; i++) {
+      const r = await isleyici(
+        gonder(teklifA({ iletisim: { ad: AD, eposta: `t${i}@musteri-ornek.test`, telefon: `0532 777 00 ${String(i).padStart(2, '0')}` } }), {
+          'cf-connecting-ip': `2001:db8:${i}::1`,
+        }),
+      )
+      if (r.status === 200) kabul += 1
+    }
+    expect(kabul).toBe(2)
+  })
+
+  it('IPv6: aynı /64 içindeki her adres TEK IP kovasını paylaşır; farklı /64 ayrı kova; IPv4-eşlenmiş IPv4 ile aynı kova', async () => {
+    const ipKovasi = async (ip: string) => {
+      rpcAnahtarlari.length = 0
+      await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: `${Math.random()}@o.test` } }), { 'cf-connecting-ip': ip }))
+      return rpcAnahtarlari.find((k) => k.startsWith('satis-talep-ip:'))
+    }
+    const a = await ipKovasi('2001:db8:aaaa:1::1')
+    expect(a).toBeDefined()
+    expect(await ipKovasi('2001:db8:aaaa:1:ffff:ffff:ffff:ffff')).toBe(a)
+    expect(await ipKovasi('2001:db8:aaaa:2::1')).not.toBe(a)
+    const v4 = await ipKovasi('192.0.2.1')
+    expect(await ipKovasi('::ffff:192.0.2.1')).toBe(v4)
+    expect(await ipKovasi('::ffff:c000:201')).toBe(v4)
+  })
+
+  it('IPv6 /64: 11 farklı /64 son eki ile IP sınırı aşılır (tek blok = tek kova)', async () => {
+    for (let i = 0; i < 10; i++) {
+      const r = await isleyici(
+        gonder(teklifA({ iletisim: { ad: AD, eposta: `s${i}@musteri-ornek.test`, telefon: `0532 888 00 ${String(i).padStart(2, '0')}` } }), {
+          'cf-connecting-ip': `2001:db8:cafe:1:${i.toString(16)}::${i + 1}`,
+        }),
+      )
+      expect(r.status, `istek ${i}`).toBe(200)
+    }
+    const r = await isleyici(
+      gonder(teklifA({ iletisim: { ad: AD, eposta: 's99@musteri-ornek.test', telefon: '0532 888 00 99' } }), { 'cf-connecting-ip': '2001:db8:cafe:1:ffff::1' }),
+    )
+    expect(r.status).toBe(429)
   })
 
   it('sayaç anahtarları HAM e-posta, telefon, IP, ad içermez', async () => {

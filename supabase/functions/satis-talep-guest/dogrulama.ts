@@ -92,7 +92,11 @@ export const SINIR = {
   adetEn: 999,
   teknikDeger: 40,
   /** Seçim bağlamı kalem başına bu bayttan büyükse DÜŞÜRÜLÜR (tanısal alan talebi reddettirmez). */
-  secimBaglami: 1024,
+  secimBaglami: 2048,
+  /** Seçim bağlamı izin listesi: en çok 12 anahtar, metin değeri en çok 200 kod noktası, sayı |x| <= 1e9. */
+  baglamAnahtar: 12,
+  baglamMetin: 200,
+  baglamSayi: 1e9,
   /**
    * `urunler` jsonb sütunu tabloda 65536 bayt (`octet_length(urunler::text)`; jsonb METNİ `", "` ve `": "` ayraçlarıyla yazılır,
    * JSON.stringify'dan UZUNDUR). Kalem adı katalogdan eklendikten sonra `jsonbBayt` ile ÖLÇÜLÜR ve bu sınırın altı beklenir
@@ -103,7 +107,8 @@ export const SINIR = {
   katalogAdi: 200,
 } as const
 
-export const EPOSTA_DESENI = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+/** Tek adres: virgül, noktalı virgül ve açılı ayraç yok (alıcı listesi / başlık enjeksiyonu olmasın). Tabloda e-posta CHECK'i yoktur, uç 400 verir. */
+export const EPOSTA_DESENI = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/
 /** Tablo `satis_talep_telefon_bicim_ck` ile aynı desen. */
 export const TELEFON_DESENI = /^[+0-9 ()-]{7,40}$/
 export const SKU_DESENI = /^[A-Z0-9-]+$/
@@ -119,6 +124,8 @@ function temizle(s: string, cokSatir: boolean): string {
   let cikti = ''
   for (const ch of s) {
     const k = ch.codePointAt(0) ?? 0
+    // Tekil vekil (eşlenmemiş yarım vekil) JSON/Postgres'te geçersiz metin üretir (\u0000 gibi): atılır.
+    if (k >= 0xd800 && k <= 0xdfff) continue
     const kontrol = k < 32 || k === 127 || (k >= 0x80 && k <= 0x9f)
     if (!kontrol) cikti += ch
     else if (cokSatir && (ch === '\n' || ch === '\t')) cikti += ch
@@ -146,6 +153,39 @@ function nesneMi(v: unknown): v is Record<string, unknown> {
 
 function baytSayisi(s: string): number {
   return new TextEncoder().encode(s).length
+}
+
+const BAGLAM_ANAHTAR_DESENI = /^[a-zA-Z0-9_.-]{1,40}$/
+const YASAK_ANAHTARLAR = ['__proto__', 'constructor', 'prototype']
+
+/**
+ * Seçim bağlamı İZİN LİSTESİ: yalnız düz nesne; anahtar `^[a-zA-Z0-9_.-]{1,40}$` (en çok 12); değer yalnız sonlu sayı (|x| <= 1e9),
+ * boolean ya da `temizle`den geçmiş kısa metin (<= 200 kod noktası). Başka her şey (iç içe nesne/dizi, null, dev sayı, uzun metin,
+ * fazla anahtar) DÜŞER; geriye hiçbir şey kalmazsa null. Dev sayılar (1e308) `jsonbBayt` ölçümünü şaşırtamaz: dışarıda kalırlar.
+ */
+export function secimBaglamiSuz(v: unknown): Record<string, string | number | boolean> | null {
+  if (!nesneMi(v)) return null
+  const cikti: Record<string, string | number | boolean> = {}
+  let adet = 0
+  for (const [anahtar, deger] of Object.entries(v)) {
+    if (adet >= SINIR.baglamAnahtar) break
+    if (!BAGLAM_ANAHTAR_DESENI.test(anahtar) || YASAK_ANAHTARLAR.includes(anahtar)) continue
+    if (typeof deger === 'number') {
+      if (!Number.isFinite(deger) || Math.abs(deger) > SINIR.baglamSayi) continue
+      cikti[anahtar] = deger
+    } else if (typeof deger === 'boolean') {
+      cikti[anahtar] = deger
+    } else if (typeof deger === 'string') {
+      const t = temizle(deger, false)
+      if (t === '' || uzunluk(t) > SINIR.baglamMetin) continue
+      cikti[anahtar] = t
+    } else {
+      continue
+    }
+    adet += 1
+  }
+  if (adet === 0) return null
+  return baytSayisi(JSON.stringify(cikti)) <= SINIR.secimBaglami ? cikti : null
 }
 
 /** Telefon: noktalar boşluğa çevrilir (form `telefonOk` noktaya izin verir, tablo deseni vermez), fazla boşluk sıkıştırılır. */
@@ -315,15 +355,8 @@ export function talepDogrula(govde: unknown): DogrulamaSonucu {
       if (typeof adet !== 'number' || !Number.isInteger(adet) || adet < 1 || adet > SINIR.adetEn) return { ok: false, hata: 'urun_adet_gecersiz' }
       const kalemNot = metinOku(ham.not, SINIR.kalemNot, true)
       if (kalemNot.durum === 'gecersiz') return { ok: false, hata: 'urun_not_gecersiz' }
-      let baglam: Record<string, unknown> | null = null
-      if (nesneMi(ham.secimBaglami)) {
-        // Tanısal alan: büyükse ya da serileştirilemiyorsa DÜŞÜR, talebi reddetme (quote-standard §3.2.1 ile aynı ilke).
-        try {
-          if (baytSayisi(JSON.stringify(ham.secimBaglami)) <= SINIR.secimBaglami) baglam = ham.secimBaglami
-        } catch {
-          baglam = null
-        }
-      }
+      // Tanısal alan: izin listesinden geçmeyen kısım DÜŞER, kalem ve talep düşmez (quote-standard §3.2.1 ile aynı ilke).
+      const baglam = secimBaglamiSuz(ham.secimBaglami)
       urunler.push({ sku, adet, not: kalemNot.durum === 'ok' ? kalemNot.deger : null, secimBaglami: baglam })
     }
   }

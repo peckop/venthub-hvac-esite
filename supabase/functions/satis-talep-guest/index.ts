@@ -15,6 +15,16 @@
 // her ziyaretçiyi TEK IP görür ve IP kovası (saatte 10) bütün siteyi kapatır. Ayrıntı: anahtar.ts başlığı, plan §3 (ALT-333 tarifi).
 //
 // KİŞİSEL VERİ LOGLANMAZ: ad, e-posta, telefon ve serbest metin hiçbir log/Sentry satırına girmez; hata günlüğü yalnız kod taşır.
+//
+// BİLİNEN SINIRLAR (kapsam dışı, ayrı işlere bağlı; gizlenmiyor):
+//  - Saatlik bildirim tavanı (30) BÜTÜN kiracıyla paylaşılır: tek saldırgan tavanı doldurup gerçek talebin e-postasını bastırabilir
+//    (talep yine kayıtlıdır, bildirim_durumu='hata'). Gönderim kapısı: STS-47/STS-49 (bildirim tekrar deneme).
+//  - Başkası adına kova tüketme: saldırgan bir kişinin e-posta/telefonunu girerek onun kovasını (saatte 5) doldurabilir. Tasarım
+//    bedeli: kimliksiz ucta sayaç anahtarı girdiden türer.
+//  - `_shared/rate_limit.ts` yanıt gövdesi okunamazsa `allowed: true` varsayar (ortak yardımcının fail-open'ı); ayrı kart.
+//  - Aydınlatma sürümü istemciden gelir ve yalnız biçim doğrulanır; tek sabit + site↔Edge bağ testi STS-48'dedir.
+//  - Saklama süresi dolan kayıtların imhası (pg_cron) bu PR'da yok; STS-48.
+//  - Bildirim yazım sonrası, istek içinde ve eşzamanlı beklenir (Resend 8 sn zaman aşımı); kuyruk/yeniden deneme STS-49.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4'
 
@@ -52,6 +62,10 @@ const GERI_IP_LIMIT = 5
 const GERI_TEL_LIMIT = 3
 /** Kiracı başına saatlik iç bildirim tavanı (Resend günlük kotası korunur; quote-notification-webhook ile aynı değer). */
 const BILDIRIM_KIRACI_SAATLIK = 30
+/** Kiracı geneli INSERT tavanı (saatte): IP/e-posta/telefon sayaçlarını döndürerek (IPv6, tek kullanımlık adres) aşılamayan alt sınır. */
+const KIRACI_YAZIM_SAATLIK = 300
+/** HMAC sırrı kırpıldıktan sonra en az bu uzunlukta olmalı (32 karakter). */
+const HMAC_SIRRI_EN_AZ = 32
 
 const UUID_DESENI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** Tek adres: virgül, noktalı virgül ve açılı ayraç yok (alıcı listesi enjeksiyonu olmasın). */
@@ -84,7 +98,12 @@ Deno.serve(async (req: Request) => {
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
   const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
   const tenantId = (Deno.env.get('DEFAULT_TENANT_ID') || '').trim()
-  if (!SUPABASE_URL || !SERVICE_ROLE || !UUID_DESENI.test(tenantId)) return json({ error: 'CONFIG_MISSING' }, 500, cors)
+  if (!SUPABASE_URL || !SERVICE_ROLE || !UUID_DESENI.test(tenantId)) {
+    // Yalnız KOD gönderilir (hangi ortam değişkeninin eksik olduğu bile değil; değer asla): arıza görünür olsun, sessiz kapalı kalmasın.
+    console.error('satis-talep-guest: CONFIG_MISSING')
+    await sentryCaptureMessage('satis-talep-guest: CONFIG_MISSING', 'error', { kod: 'CONFIG_MISSING' })
+    return json({ error: 'CONFIG_MISSING' }, 500, cors)
+  }
 
   const okunan = await govdeyiSinirliOku(req, GOVDE_SINIRI)
   if (!okunan.ok) {
@@ -117,8 +136,13 @@ Deno.serve(async (req: Request) => {
   const veri: TalepVerisi = dogrulama.veri
 
   // ── HMAC SIRRI (fail-closed): yoksa anahtarsız/düz özetli sayaca DÜŞÜLMEZ ────────────────────────────────
-  const hmacSirri = Deno.env.get('SATIS_TALEP_HMAC_SIRRI') || ''
-  if (!hmacSirri) return json({ error: 'hmac_sirri_eksik' }, 503, cors)
+  // Sır kırpıldıktan sonra en az 32 karakter olmalı: kısa/boş sır HMAC'i tahmin edilebilir kılar (sözlük saldırısı), kapı gerçek olmaz.
+  const hmacSirri = (Deno.env.get('SATIS_TALEP_HMAC_SIRRI') || '').trim()
+  if (hmacSirri.length < HMAC_SIRRI_EN_AZ) {
+    console.error('satis-talep-guest: hmac_sirri_eksik')
+    await sentryCaptureMessage('satis-talep-guest: hmac_sirri_eksik', 'error', { kod: 'hmac_sirri_eksik' })
+    return json({ error: 'hmac_sirri_eksik' }, 503, cors)
+  }
 
   const geriArama = veri.tur === 'geri-arama'
   const tel = veri.telefon === null ? null : telefonOzu(veri.telefon)
@@ -153,6 +177,12 @@ Deno.serve(async (req: Request) => {
       )
       if (!result.allowed) return json({ error: 'cok_fazla_istek' }, 429, cors)
     }
+    // Kiracı geneli yazım tavanı (ayrı anahtar): kişi başına sayaçlar (IP, e-posta, telefon) döndürülerek aşılsa bile tablo şişmez.
+    const { result: kiraci } = await checkRateLimit(`satis-talep-kiraci-yazim:${tenantId}`, SUPABASE_URL, SERVICE_ROLE, {
+      limit: KIRACI_YAZIM_SAATLIK,
+      windowSec: SAAT_SN,
+    })
+    if (!kiraci.allowed) return json({ error: 'cok_fazla_istek' }, 429, cors)
   } catch {
     console.error('satis-talep-guest: hiz limiti olculemedi')
     return json({ error: 'rate_limit_unavailable' }, 503, cors)
@@ -174,7 +204,11 @@ Deno.serve(async (req: Request) => {
   const ayarDegeri = (ayar as { deger?: Record<string, unknown> | null } | null)?.deger ?? null
   const saklamaAy = saklamaAyi(ayarDegeri?.talep_saklama_ay)
   // Süre yoksa ya da geçersizse KAYIT YAZILMAZ: sabit bir süre uydurmak, KVKK saklama kararını koda gömmek olurdu (fail-closed).
-  if (saklamaAy === null) return json({ error: 'saklama_ayari_eksik' }, 503, cors)
+  if (saklamaAy === null) {
+    console.error('satis-talep-guest: saklama_ayari_eksik')
+    await sentryCaptureMessage('satis-talep-guest: saklama_ayari_eksik', 'error', { kod: 'saklama_ayari_eksik' })
+    return json({ error: 'saklama_ayari_eksik' }, 503, cors)
+  }
   const bildirimEposta = typeof ayarDegeri?.bildirim_eposta === 'string' ? ayarDegeri.bildirim_eposta.trim() : ''
 
   // ── IDEMPOTENCY — DAMGA ÖNCE KONUR, YAZIM DÜŞERSE GERİ ALINIR ─────────────────────────────────────────────
@@ -334,7 +368,8 @@ Deno.serve(async (req: Request) => {
             from: marka.emailFrom || Deno.env.get('EMAIL_FROM') || '',
             to: [bildirimEposta],
             // Yanıtla düğmesi satıcının işini kolaylaştırır; bu bir GÖNDERİM değildir (alıcı yalnız `to` içindeki satıcıdır).
-            ...(veri.eposta ? { reply_to: veri.eposta } : {}),
+            // Uygun değilse alan ATLANIR (gönderim düşmez).
+            ...(veri.eposta && ALICI_DESENI.test(veri.eposta) ? { reply_to: veri.eposta } : {}),
             subject: ic.subject,
             html: ic.html,
             text: ic.text,

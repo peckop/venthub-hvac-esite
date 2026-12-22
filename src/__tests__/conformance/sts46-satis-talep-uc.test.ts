@@ -203,7 +203,7 @@ function denetle(k: Kaynaklar): string[] {
   // ── tenant ENV'den; kod içi UUID yok; yoksa 500 ve işlem yok ────────────────────────────────────────────────────
   for (const d of dizgeler(sf)) if (UUID_PARCASI.test(d)) ihlal.push('[TENANT] kod içi UUID sabiti var (tenant yalnız DEFAULT_TENANT_ID ortam değişkeninden)')
   if (!dizgeler(sf).includes('DEFAULT_TENANT_ID')) ihlal.push('[TENANT] DEFAULT_TENANT_ID ortam değişkeni okunmuyor')
-  if (!/!UUID_DESENI\.test\(tenantId\)\) return json\(\{ error: ["']CONFIG_MISSING["'] \}, 500/.test(kod)) {
+  if (!/!UUID_DESENI\.test\(tenantId\)\) \{.*?return json\(\{ error: ["']CONFIG_MISSING["'] \}, 500/.test(kod)) {
     ihlal.push('[TENANT] tenant yoksa/UUID değilse 500 CONFIG_MISSING dönmeli (işlem yapılmaz)')
   }
   const tenantOku = ilkKonum(sf, (n) => ts.isStringLiteral(n) && n.text === 'DEFAULT_TENANT_ID')
@@ -223,14 +223,22 @@ function denetle(k: Kaynaklar): string[] {
       !!a0 &&
       ((ts.isAwaitExpression(a0) && ts.isCallExpression(a0.expression) && ts.isIdentifier(a0.expression.expression) && a0.expression.expression.text === 'sayacAnahtari') ||
         (ts.isIdentifier(a0) && a0.text === 'imzaAnahtari') ||
-        (ts.isTemplateExpression(a0) && a0.head.text === 'satis-talep-bildirim-kiraci:' && a0.templateSpans.every((s) => ts.isIdentifier(s.expression) && s.expression.text === 'tenantId')))
+        (ts.isTemplateExpression(a0) && ['satis-talep-bildirim-kiraci:', 'satis-talep-kiraci-yazim:'].includes(a0.head.text) && a0.templateSpans.every((s) => ts.isIdentifier(s.expression) && s.expression.text === 'tenantId')))
     if (!hmacli) ihlal.push(`[HMAC] sayaç anahtarı HMAC'li değil: ${a0?.getText(sf).slice(0, 60)}`)
   }
   // İKİ catch: hız sayaçları ve idempotency damgası; ikisi de 503 dönmeli (biri sessiz geçerse fail-open).
   if ([...kod.matchAll(/catch \{ console\.error\([^)]*\); return json\(\{ error: ['"]rate_limit_unavailable['"] \}, 503/g)].length < 2) {
     ihlal.push('[HIZ_TRY] sayaç düşünce 503 rate_limit_unavailable dönmeli (fail-closed; hız sayaçları ve idempotency için iki catch)')
   }
-  if (!/if \(!hmacSirri\) return json\(\{ error: ["']hmac_sirri_eksik["'] \}, 503/.test(kod)) ihlal.push('[HMAC] HMAC sırrı yoksa 503 dönmeli (fail-closed)')
+  if (!/if \(hmacSirri\.length < HMAC_SIRRI_EN_AZ\) \{.*?return json\(\{ error: ["']hmac_sirri_eksik["'] \}, 503/.test(kod)) ihlal.push('[HMAC] HMAC sırrı yoksa/kısaysa 503 dönmeli (fail-closed)')
+  if (!/HMAC_SIRRI_EN_AZ = 32\b/.test(kod) || !/SATIS_TALEP_HMAC_SIRRI['"]\) \|\| ['"]['"]\)\.trim\(\)/.test(kod)) ihlal.push('[HMAC] sır kırpıldıktan sonra en az 32 karakter olmalı')
+  // kiracı geneli yazım tavanı: ayrı anahtar, kiracıya bağlı, try içinde (yukarıdaki döngü try/HMAC-anahtar biçimini zaten denetler)
+  if (!cagrilar(sf, 'checkRateLimit').some((c) => c.arguments[0] && ts.isTemplateExpression(c.arguments[0]) && c.arguments[0].head.text === 'satis-talep-kiraci-yazim:')) {
+    ihlal.push('[KIRACI_TAVAN] kiracı geneli INSERT tavanı (satis-talep-kiraci-yazim:) yok')
+  }
+  const tavan = /KIRACI_YAZIM_SAATLIK = (\d+)/.exec(kod)
+  if (!tavan || Number(tavan[1]) < 100 || Number(tavan[1]) > 1000) ihlal.push('[KIRACI_TAVAN] kiracı yazım tavanı 100..1000 aralığında bir sabit olmalı')
+  if (!/kiraci\.allowed\) return json\(\{ error: ["']cok_fazla_istek["'] \}, 429/.test(kod)) ihlal.push('[KIRACI_TAVAN] tavan aşılınca 429 dönmeli')
   if (!dizgeler(sf).includes('SATIS_TALEP_HMAC_SIRRI')) ihlal.push('[HMAC] SATIS_TALEP_HMAC_SIRRI okunmuyor')
   const sirOku = ilkKonum(sf, (n) => ts.isStringLiteral(n) && n.text === 'SATIS_TALEP_HMAC_SIRRI')
   if (!(sirOku < ilkHiz)) ihlal.push('[HMAC] sır denetimi ilk sayaçtan ÖNCE olmalı')
@@ -251,6 +259,8 @@ function denetle(k: Kaynaklar): string[] {
   if (!(cf < xff && xff < Number.POSITIVE_INFINITY)) ihlal.push('[IP] sıra cf-connecting-ip → x-forwarded-for olmalı')
   if (!/zincir\[zincir\.length - 1\]/.test(anKod)) ihlal.push('[IP] x-forwarded-for SON öğesi alınmalı (ilk öğe istemci yazabilir)')
   if (/zincir\[0\]/.test(anKod)) ihlal.push('[IP] x-forwarded-for İLK öğesi alınamaz')
+  if (!/::\/64/.test(anKod) || !/slice\(0, 4\)/.test(anKod) || !/istemciIp[\s\S]*ipKovasi\(/.test(anKod)) ihlal.push('[IP64] IPv6 /64 önekine indirilmiyor (ipKovasi + istemciIp)')
+  if (!/n\[6\] >> 8/.test(anKod)) ihlal.push('[IP64] IPv4-eşlenmiş IPv6 (::ffff:a.b.c.d) IPv4e indirilmiyor')
   if (cagrilar(sf, 'istemciIp').length < 1) ihlal.push('[IP] index.ts istemciIp yardımcısını kullanmıyor')
   if (dizgeler(sf).some((d) => d === 'x-forwarded-for' || d === 'cf-connecting-ip')) ihlal.push('[IP] IP başlıkları yalnız anahtar.ts içinde okunur')
   if (!/DOĞRULANMADI/.test(k.index) || !/çağrı yolu ölçülecek/.test(k.index) || !/DOĞRULANMADI/.test(k.anahtar) || !/çağrı yolu ölçülecek/.test(k.anahtar)) {
@@ -271,7 +281,7 @@ function denetle(k: Kaynaklar): string[] {
   })
   if (alici !== 1) ihlal.push('[MUSTERI_EPOSTA] tam bir `to` alanı olmalı')
   if (!/talep_saklama_ay/.test(k.index) || !/bildirim_eposta/.test(k.index)) ihlal.push('[AYAR] saklama süresi ve bildirim alıcısı firma_ayar teklif ayarından okunmalı')
-  if (!/saklamaAy === null\) return json\(\{ error: ["']saklama_ayari_eksik["'] \}, 503/.test(kod)) ihlal.push('[AYAR] saklama ayarı yoksa/geçersizse 503 dönmeli (fail-closed)')
+  if (!/saklamaAy === null\) \{.*?return json\(\{ error: ["']saklama_ayari_eksik["'] \}, 503/.test(kod)) ihlal.push('[AYAR] saklama ayarı yoksa/geçersizse 503 dönmeli (fail-closed)')
   if (!/TABLO_YOK_KODLARI = \[["']42P01["']/.test(kod)) ihlal.push('[TABLO_YOK] 42P01 (tablo yok) 503 olmalı')
   if (!/\{ error: ["']tablo_yok["'] \}, 503/.test(kod)) ihlal.push('[TABLO_YOK] tablo yoksa 503 tablo_yok dönmeli')
 
@@ -288,6 +298,12 @@ function denetle(k: Kaynaklar): string[] {
       ihlal.push(`[LOG] kişisel veri taşıyabilecek log argümanı: ${metin.slice(0, 80)}`)
     }
   })
+
+  // ── fail-closed dalları görünür: yalnız KOD loglanır ve Sentry'ye gider ─────────────────────────────────────────
+  for (const kodAdi of ['CONFIG_MISSING', 'hmac_sirri_eksik', 'saklama_ayari_eksik']) {
+    const desen = new RegExp(`console\\.error\\('satis-talep-guest: ${kodAdi}'\\); await sentryCaptureMessage\\('satis-talep-guest: ${kodAdi}', 'error', \\{ kod: '${kodAdi}' \\}\\);`)
+    if (!desen.test(kod)) ihlal.push(`[FAILCLOSED_GORUNUR] ${kodAdi} dalı console.error + sentryCaptureMessage({kod}) çağırmıyor`)
+  }
 
   // ── eski uç ve teklif tablosu değişmez ──────────────────────────────────────────────────────────────────────────
   for (const y of [sf, ...yanSf]) {
@@ -365,7 +381,7 @@ describe('INV-SATIS-TALEP-2 · sabotaj: kapı bozulunca bekçi KIRMIZI olur (kö
     {
       ad: 'tenant denetimi 500 vermeyince',
       etiket: 'TENANT',
-      uygula: (k) => ({ ...k, index: boz(k.index, "!UUID_DESENI.test(tenantId)) return json({ error: 'CONFIG_MISSING' }, 500, cors)", '!SUPABASE_URL) return json({ error: "CONFIG_MISSING" }, 500, cors)') }),
+      uygula: (k) => ({ ...k, index: boz(k.index, "!UUID_DESENI.test(tenantId)) {", '!SUPABASE_URL) {') }),
     },
     {
       ad: 'x-real-ip okununca',
@@ -405,7 +421,37 @@ describe('INV-SATIS-TALEP-2 · sabotaj: kapı bozulunca bekçi KIRMIZI olur (kö
     {
       ad: 'HMAC sırrı yokken 503 verilmeyince',
       etiket: 'HMAC',
-      uygula: (k) => ({ ...k, index: boz(k.index, "if (!hmacSirri) return json({ error: 'hmac_sirri_eksik' }, 503, cors)", "if (!hmacSirri) return json({ error: 'hmac_sirri_eksik' }, 200, cors)") }),
+      uygula: (k) => ({ ...k, index: boz(k.index, "return json({ error: 'hmac_sirri_eksik' }, 503, cors)", "return json({ error: 'hmac_sirri_eksik' }, 200, cors)") }),
+    },
+    {
+      ad: 'HMAC sırrı uzunluk eşiği 32 yerine 1 olunca',
+      etiket: 'HMAC',
+      uygula: (k) => ({ ...k, index: boz(k.index, 'HMAC_SIRRI_EN_AZ = 32', 'HMAC_SIRRI_EN_AZ = 1') }),
+    },
+    {
+      ad: 'kiracı yazım tavanı kaldırılınca',
+      etiket: 'KIRACI_TAVAN',
+      uygula: (k) => ({ ...k, index: boz(k.index, '`satis-talep-kiraci-yazim:${tenantId}`', '`satis-talep-kiraci-x:${tenantId}`') }),
+    },
+    {
+      ad: 'kiracı tavanı aşılınca 429 verilmeyince',
+      etiket: 'KIRACI_TAVAN',
+      uygula: (k) => ({ ...k, index: boz(k.index, "if (!kiraci.allowed) return json({ error: 'cok_fazla_istek' }, 429, cors)", 'void kiraci') }),
+    },
+    {
+      ad: 'fail-closed dalı Sentry\'ye haber vermeyince',
+      etiket: 'FAILCLOSED_GORUNUR',
+      uygula: (k) => ({ ...k, index: boz(k.index, "await sentryCaptureMessage('satis-talep-guest: saklama_ayari_eksik', 'error', { kod: 'saklama_ayari_eksik' })", 'void 0') }),
+    },
+    {
+      ad: 'IPv6 /64 indirgemesi kalkınca',
+      etiket: 'IP64',
+      uygula: (k) => ({ ...k, anahtar: boz(k.anahtar, "::/64", "::/128") }),
+    },
+    {
+      ad: 'IPv4-eşlenmiş indirgeme kalkınca',
+      etiket: 'IP64',
+      uygula: (k) => ({ ...k, anahtar: boz(k.anahtar, 'n[6] >> 8', 'n[6] >> 7') }),
     },
     {
       ad: 'service_role başka dosyaya sızınca',

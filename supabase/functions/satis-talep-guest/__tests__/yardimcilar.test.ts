@@ -8,6 +8,7 @@ import {
   jsonbBayt,
   referansOlustur,
   saklamaAyi,
+  secimBaglamiSuz,
   SEKTORLER,
   SINIR,
   talepDogrula,
@@ -100,6 +101,35 @@ describe('talepDogrula · iletişim ve telefon kuralı', () => {
     }
   })
 
+  it('e-posta alıcı listesi/başlık enjeksiyonuna açık karakter taşıyamaz (virgül, noktalı virgül, <, >)', () => {
+    for (const e of ['a@b.co,k@x.co', 'a@b.co;k@x.co', '<a@b.co>', 'a@b.co>', 'a<@b.co', 'a@b,co.tr']) {
+      expect(hata(a({ iletisim: { ad: 'A', eposta: e } })), e).toBe('eposta_gecersiz')
+    }
+    expect(talepDogrula(a({ iletisim: { ad: 'A', eposta: 'ali.veli+etiket@alt.ornek.com.tr' } })).ok).toBe(true)
+  })
+
+  it('tekil vekil karakter ve NUL tüm metin alanlarında atılır; sonuç iyi biçimli', () => {
+    const r = talepDogrula(
+      a({
+        iletisim: { ad: 'Ali\ud800\u0000Veli', eposta: 'a@b.co', firma: 'Fir\udfffma' },
+        ihtiyac: 'Satır\u0000bir\ud83d',
+        projeAdi: 'Proje\ude00',
+        urunler: [{ sku: 'ABC-1', adet: 1, not: 'N\ud800ot\u0000' }],
+      }),
+    )
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.veri.ad).toBe('Ali Veli')
+    expect(r.veri.firma).toBe('Firma')
+    expect(r.veri.ihtiyac).toBe('Satır bir')
+    expect(r.veri.projeAdi).toBe('Proje')
+    expect(r.veri.urunler[0].not).toBe('Not')
+    for (const m of [r.veri.ad, r.veri.firma, r.veri.ihtiyac, r.veri.projeAdi, r.veri.urunler[0].not]) {
+      expect(m?.isWellFormed()).toBe(true)
+      expect(m).not.toContain('\u0000')
+    }
+  })
+
   it('e-posta biçimi ve ad sınırı', () => {
     expect(hata(a({ iletisim: { ad: 'A', eposta: 'yok' } }))).toBe('eposta_gecersiz')
     expect(hata(a({ iletisim: { ad: '   ', eposta: 'a@b.co' } }))).toBe('ad_gecersiz')
@@ -188,6 +218,60 @@ describe('talepDogrula · kümeler ve sınırlar', () => {
     const buyuk = talepDogrula(a({ urunler: [{ ...kalem, secimBaglami: { x: 'y'.repeat(2000) } }] }))
     expect(buyuk.ok).toBe(true)
     expect(buyuk.ok && buyuk.veri.urunler[0].secimBaglami).toBeNull()
+  })
+
+  it('seçim bağlamı İZİN LİSTESİ: yalnız sonlu sayı (|x|<=1e9), boolean ve kısa metin; gerisi alan olarak düşer, kalem düşmez', () => {
+    const girdi = {
+      debi: 500,
+      negatif: -1e9,
+      acik: true,
+      yontem: 'Debi \u0000ile\ud800',
+      dev: 1e308,
+      sinirAsan: 1e9 + 1,
+      sonsuz: null,
+      ic: { x: 1 },
+      liste: [1, 2],
+      uzun: 'u'.repeat(201),
+      bos: '   ',
+      'kotu anahtar': 1,
+      [`${'a'.repeat(41)}`]: 1,
+    }
+    const s = secimBaglamiSuz(girdi)
+    expect(s).toEqual({ debi: 500, negatif: -1e9, acik: true, yontem: 'Debi ile' })
+    // JSON.parse ile gelen gerçek '__proto__' anahtarı da düşer
+    const proto = secimBaglamiSuz(JSON.parse('{"__proto__": 1, "constructor": 2, "iyi": 3}') as unknown)
+    expect(proto).toEqual({ iyi: 3 })
+    expect(Object.getPrototypeOf(proto)).toBe(Object.prototype)
+    // hiçbir değer geçmezse null; nesne olmayan null
+    expect(secimBaglamiSuz({ x: null, y: { z: 1 } })).toBeNull()
+    expect(secimBaglamiSuz([1, 2])).toBeNull()
+    expect(secimBaglamiSuz('metin')).toBeNull()
+    // kalem düşmez
+    const r = talepDogrula(a({ urunler: [{ ...kalem, secimBaglami: { dev: 1e308, ic: { x: 1 } } }] }))
+    expect(r.ok).toBe(true)
+    expect(r.ok && r.veri.urunler).toHaveLength(1)
+    expect(r.ok && r.veri.urunler[0].secimBaglami).toBeNull()
+  })
+
+  it('seçim bağlamı en çok 12 anahtar taşır', () => {
+    const cok = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`k${i}`, i]))
+    const s = secimBaglamiSuz(cok)
+    expect(Object.keys(s ?? {})).toHaveLength(12)
+    expect(Object.keys(s ?? {})).toEqual(Array.from({ length: 12 }, (_, i) => `k${i}`))
+  })
+
+  it('jsonbBayt dev sayıyla şaşmaz: 1e308 ve NUL girdileri izin listesinden geçmez, boyut ölçümü tutarlı', () => {
+    const r = talepDogrula(
+      a({ urunler: Array.from({ length: 50 }, (_, i) => ({ sku: `S${i}`, adet: 1, secimBaglami: { dev: 1e308, nul: '\u0000'.repeat(10), ok: 1 } })) }),
+    )
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    // NUL yalnız boşluğa döner ve boş metin düşer; 1e308 düşer; geriye yalnız ok kalır
+    for (const u of r.veri.urunler) expect(u.secimBaglami).toEqual({ ok: 1 })
+    expect(jsonbBayt(r.veri.urunler)).toBeLessThan(SINIR.urunlerJson)
+    // JSON.stringify(1e308) = '1e+308' (6 bayt) iken jsonb numeric bunu 309 haneyle yazar: izin listesi onu zaten dışarıda bırakır
+    expect(JSON.stringify(1e308)).toBe('1e+308')
+    expect(JSON.stringify(r.veri.urunler)).not.toContain('e+')
   })
 
   it('teknik nesnesi yalnız bilinen anahtarlarla ve boşsa null', () => {
@@ -288,9 +372,33 @@ describe('istemciIp · sıra', () => {
     expect(istemciIp(basliklar({ 'x-real-ip': '6.6.6.6', 'x-forwarded-for': '5.5.5.5' }))).toBe('5.5.5.5')
   })
 
-  it('başlık yoksa bilinmiyor; uzun başlık 64 karakterle sınırlanır', () => {
+  it('başlık yoksa bilinmiyor; IP olmayan ya da aşırı uzun değer de bilinmiyor (kova şişmez)', () => {
     expect(istemciIp(basliklar({}))).toBe('bilinmiyor')
-    expect(istemciIp(basliklar({ 'cf-connecting-ip': 'a'.repeat(200) }))).toHaveLength(64)
+    expect(istemciIp(basliklar({ 'cf-connecting-ip': 'a'.repeat(200) }))).toBe('bilinmiyor')
+    expect(istemciIp(basliklar({ 'cf-connecting-ip': '1.2.3.999' }))).toBe('bilinmiyor')
+    expect(istemciIp(basliklar({ 'cf-connecting-ip': 'gecersiz-deger' }))).toBe('bilinmiyor')
+  })
+
+  it('IPv6 /64 önekine iner: aynı blok aynı kova, farklı blok farklı kova', () => {
+    const k = (ip: string) => istemciIp(new Headers({ 'cf-connecting-ip': ip }))
+    expect(k('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2::/64')
+    expect(k('2001:db8:1:2::1')).toBe('2001:db8:1:2::/64')
+    expect(k('2001:DB8:1:2:ffff:ffff:ffff:ffff')).toBe('2001:db8:1:2::/64')
+    expect(k('2001:db8:1:3::1')).toBe('2001:db8:1:3::/64')
+    expect(k('2001:db8::1')).toBe('2001:db8:0:0::/64')
+    expect(k('::1')).toBe('0:0:0:0::/64')
+    expect(k('[2001:db8:1:2::9]')).toBe('2001:db8:1:2::/64')
+    expect(k('fe80::1%eth0')).toBe('fe80:0:0:0::/64')
+    expect(istemciIp(new Headers({ 'x-forwarded-for': '9.9.9.9, 2001:db8:1:2::7' }))).toBe('2001:db8:1:2::/64')
+  })
+
+  it('IPv4-eşlenmiş IPv6 IPv4 kovasına iner (iki yazım biçimi)', () => {
+    const k = (ip: string) => istemciIp(new Headers({ 'cf-connecting-ip': ip }))
+    expect(k('::ffff:192.0.2.1')).toBe('192.0.2.1')
+    expect(k('::ffff:c000:201')).toBe('192.0.2.1')
+    expect(k('0:0:0:0:0:ffff:c000:0201')).toBe('192.0.2.1')
+    expect(k('192.0.2.1')).toBe('192.0.2.1')
+    expect(k('::ffff:192.0.2.999')).toBe('bilinmiyor')
   })
 })
 
@@ -398,6 +506,13 @@ describe('icBildirimOlustur · serbest metin KAÇIŞLI, müşteri adresi gövded
     expect(ic.html).toContain('&lt;script&gt;')
     expect(ic.html).toContain('&lt;img src=x onerror=alert(1)&gt;')
     expect(ic.html).toContain('Fan &lt;x&gt;')
+  })
+
+  it('konu satırı 60 KOD NOKTASINA kesilir (vekil çifti ortadan bölünmez)', () => {
+    const ic = icBildirimOlustur({ ...girdi, ad: '😀'.repeat(100) }, kacirSade)
+    const ad = ic.subject.split(' — ')[1]
+    expect(Array.from(ad)).toHaveLength(60)
+    expect(ic.subject.isWellFormed()).toBe(true)
   })
 
   it('çözülemeyen ürün satırı düşmez ve işaretlenir; konu satırında satır sonu yok, ad 60 karakterle sınırlı', () => {

@@ -69,7 +69,7 @@ const YOL_ADI: Record<string, string> = { a: 'Ürünü biliyor (A)', b: 'İhtiya
 export function icBildirimOlustur(g: BildirimGirdisi, kacir: Kacis): IcBildirim {
   const referans = g.id.replace(/-/g, '').slice(-8).toUpperCase()
   const turAdi = TUR_ADI[g.tur] ?? g.tur
-  const subject = `Siteden ${turAdi.toLowerCase()} #${referans} — ${tekSatir(g.ad).slice(0, 60) || 'Adsız'}`
+  const subject = `Siteden ${turAdi.toLowerCase()} #${referans} — ${Array.from(tekSatir(g.ad)).slice(0, 60).join('') || 'Adsız'}`
 
   const teknikMetin = g.teknik
     ? [g.teknik.debi ? `debi ${g.teknik.debi}` : '', g.teknik.basinc ? `basınç ${g.teknik.basinc}` : '', g.teknik.ses ? `ses ${g.teknik.ses}` : '']
