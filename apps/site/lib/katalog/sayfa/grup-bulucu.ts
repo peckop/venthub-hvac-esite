@@ -261,7 +261,16 @@ export function bulucuHesapla(p: GrupBulucuPaketi, secim: ProductFinderSecim, me
   const turSayilari: Record<string, number> = {}
   for (const m of R) turSayilari[m.t] = (turSayilari[m.t] ?? 0) + 1
 
-  const isler = p.isler.map((i) => ({ id: i.id, ad: i.ad, n: isBy.get(i.id)?.length ?? 0, grup: p.grupId, ...(M(`ds.bul-is-${i.id}-alt`) === undefined ? {} : { alt: M(`ds.bul-is-${i.id}-alt`) ?? '' }), foto: i.foto ?? null }))
+  // Süzülemeyen (yönlendiren) iş: sayı ölçülmez, "0 model" yazılmaz (n verilmez); hedef adres çözüldüyse kart bağlantıdır (URN-265, DS `href`).
+  const isler = p.isler.map((i) => ({
+    id: i.id,
+    ad: i.ad,
+    ...(i.yonlendir === undefined ? { n: isBy.get(i.id)?.length ?? 0 } : {}),
+    grup: p.grupId,
+    ...(M(`ds.bul-is-${i.id}-alt`) === undefined ? {} : { alt: M(`ds.bul-is-${i.id}-alt`) ?? '' }),
+    foto: i.foto ?? null,
+    ...(i.yonlendir?.adres === undefined ? {} : { href: i.yonlendir.adres }),
+  }))
   const ihtiyaclar = [...ihtiyacBy.entries()].map(([id, L]) => ({ id, ad: M(`ds.bul-ihtiyac-${id}`) ?? id, n: L.length, ...(M(`ds.kosul-amac-${id}-alt`) === undefined ? {} : { alt: M(`ds.kosul-amac-${id}-alt`) ?? '' }) }))
   const sorunlar = p.sorunlar.map((s) => ({ id: s.id, ad: s.ad, n: sorunBy.get(s.id)?.length ?? 0, ...(M(`ds.bul-sorun-${s.id}-alt`) === undefined ? {} : { alt: M(`ds.bul-sorun-${s.id}-alt`) ?? '' }) }))
   return {
