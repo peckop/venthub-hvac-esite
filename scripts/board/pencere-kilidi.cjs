@@ -320,10 +320,13 @@ const SERBEST_IFADELERI = [kelime('yasak kalkti'), kelime('yasak yok'), kelime('
  */
 function sesliAyir(m) {
   const metin = String(m || '')
-  if (!/spoken on a voice call|\((?:voice)\)\s*:/i.test(metin)) return { sesli: false, metin }
-  const parca = metin.split(/\b(Claude|User) \(voice\):/i)
+  const ilk = metin.search(/spoken on a voice call|\b(?:Claude|User)\s*\(voice\)\s*:/i)
+  if (ilk < 0) return { sesli: false, metin }
+  // Güvenlik incelemesi: dökümden ÖNCE yazılan metin yazılı sözdür (yasak ifadesi orada da yakalanır); ayraç ve algılama aynı düzenli ifade.
+  const once = metin.slice(0, ilk)
+  const parca = metin.slice(ilk).split(/\b(Claude|User)\s*\(voice\)\s*:/i)
   if (parca.length < 3) return { sesli: true, metin }
-  const kullanici = []
+  const kullanici = [once]
   for (let i = 1; i + 1 < parca.length; i += 2) if (/^user$/i.test(parca[i])) kullanici.push(parca[i + 1])
   return { sesli: true, metin: kullanici.join(' ').replace(/\s+/g, ' ').trim() }
 }
