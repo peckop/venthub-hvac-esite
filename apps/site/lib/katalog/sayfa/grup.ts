@@ -307,7 +307,9 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       if (seriKarti?.slug !== undefined && seriKarti.slug !== '') satir.seriKimlik = seriKarti.slug
       const alanlar = alanBaglari.get(aile.id)
       if (alanlar !== undefined && alanlar.size > 0) satir.alanKodlari = [...alanlar]
-      const faz = teknikSayi(model.teknik, ['phase'])
+      // Canlı katalogda faz metin olarak da gelir ("1", "3"; GR-61): sayı ve sayı yazan metin okunur.
+      const fazMetni = teknikMetni(model.teknik, 'phase')
+      const faz = teknikSayi(model.teknik, ['phase']) ?? (fazMetni === null ? null : Number(fazMetni.trim()))
       if (faz === 1 || faz === 3) satir.faz = faz
       const ses = teknikSayi(model.teknik, SES_ANAHTARLARI)
       if (ses !== null) satir.ses = ses

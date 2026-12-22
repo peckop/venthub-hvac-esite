@@ -118,6 +118,21 @@ describe('TurGovdesi (TR)', () => {
     expect(satirlar[2]).toMatch(/^Modeller/)
   })
 
+  it('TR-49/52/53: telefon dalı üst aile gruplamasını KULLANMAZ, her seri ayrı kart (prototip UrunTuru mobil dalı); masaüstü gruplu kalır', () => {
+    const v = veri('Banyo Fanları', ['Punto', 'Vario'])
+    const gruplu: TurSayfasi = {
+      ...v,
+      seriGruplari: [{ anahtar: 'u1', ad: 'Vortice Punto', kisaAd: 'Punto', href: '/tr/urunler/vortice-punto-serisi', modelSayisi: 3, seriSayisi: 2, seriSluglari: ['s1', 's2'] }],
+    }
+    render(<TurGovdesi dil="tr" veri={gruplu} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
+    const telefon = document.querySelectorAll('#tur-seriler-bolum li')
+    expect(telefon).toHaveLength(gruplu.seriler.length)
+    expect(telefon.length).toBeGreaterThan(1)
+    for (const li of Array.from(telefon)) expect(li.textContent).not.toContain('2 ürün')
+    // Masaüstü bölümü grupludur: tek üst aile kartı.
+    expect(document.querySelectorAll('#k-seriler li')).toHaveLength(1)
+  })
+
   it('"Sırada ne var?": grubun öteki türü ve grup bağlantısı', () => {
     render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
     const bant = document.querySelector('[data-vh-sonraki]') as HTMLElement
@@ -242,14 +257,22 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
     expect(within(p).getByText(sozluk('tr')['ds.kosul-ince'])).toBeTruthy()
     const m = sozluk('tr')
     const adlar = within(p).getAllByRole('button').map((d) => d.textContent)
-    // Prototip sırası; değer ayırmayan sorular (faz, kontrol, ATEX, kimyasal, sıcaklık, ısıtıcı, cihaz, koruma, çap) yer tutucu çip olarak yerinde.
-    expect(adlar).toEqual([
-      '✕ ' + m['ds.bul-kaldir'], m['ds.bul-q-faz'], 'AC · 2', m['ds.bul-motor-EC'] + ' · 1', m['ds.bul-q-cap'], m['ds.bul-ses-a'] + ' · 2', m['ds.bul-ses-b'] + ' · 1',
-      m['ds.bul-q-kontrol'], m['ds.bul-q-atex'], m['ds.bul-q-kimya'], m['ds.bul-q-sicak'], m['ds.bul-q-isitici'], m['ds.bul-q-cihaz'], m['ds.bul-q-ip'],
-    ])
+    // TR-32…46 (prototip `adayCip`): YALNIZ değer ayıran sorular çip olur; ayırmayan sorular (faz, kontrol, ATEX, kimyasal, sıcaklık, ısıtıcı, cihaz, koruma, çap) için
+    // yer tutucu çip YOK (kabul ölçümünde 7 fazla devre dışı çip vardı). İş seçimi yokken "Seçimi kaldır" ve "← Seçiminize dön" de yok.
+    expect(adlar).toEqual(['AC · 2', m['ds.bul-motor-EC'] + ' · 1', m['ds.bul-ses-a'] + ' · 2', m['ds.bul-ses-b'] + ' · 1'])
+    expect(within(p).queryByText(m['ds.kosul-don'])).toBeNull()
+    expect(within(p).queryByRole('button', { name: '✕ ' + m['ds.bul-kaldir'] })).toBeNull()
+    for (const d of within(p).getAllByRole('button')) expect((d as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('iş seçimi varken (b=is.<kod>) "Seçimi kaldır" ve "← Seçiminize dön" çizilir (prototip donVar)', () => {
+    sahte.arama = new URLSearchParams('b=is.banyo')
+    window.history.replaceState(null, '', '/?b=is.banyo')
+    render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
+    const p = panel() as HTMLElement
+    const m = sozluk('tr')
+    expect(within(p).getByRole('button', { name: '✕ ' + m['ds.bul-kaldir'] })).toBeTruthy()
     expect(within(p).getByText(m['ds.kosul-don'])).toBeTruthy()
-    // Yer tutucu sonucu değiştirmez: tıklanamaz, sayım taşımaz.
-    expect((within(p).getByRole('button', { name: m['ds.bul-q-kimya'] }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('çip seçilince adrese b yazılır, çip "✕ AC" olur, Modeller listesi süzülür; ✕ ile kalkınca her şey geri gelir', () => {
@@ -275,9 +298,9 @@ describe('TurGovdesi: "Seçiminiz" paneli (URN-259, TR-32…TR-46)', () => {
     // Aynı siteden gelinmediği için Ürünler köküne seçimle gider (rota tablosundan), adres sessiz kalmaz.
     expect(sahte.it).toHaveBeenCalledTimes(1)
     expect(String(sahte.it.mock.calls[0]?.[0])).toMatch(/^\/tr\/urunler\?b=/)
-    window.history.replaceState(null, '', '/?b=~motor.AC')
+    window.history.replaceState(null, '', '/?b=is.banyo~motor.AC')
     cleanup()
-    sahte.arama = new URLSearchParams('b=~motor.AC')
+    sahte.arama = new URLSearchParams('b=is.banyo~motor.AC')
     render(<TurGovdesi dil="tr" veri={panelli()} gruplar={GR} agac={null} />)
     fireEvent.click(within(panel() as HTMLElement).getByRole('button', { name: '✕ ' + sozluk('tr')['ds.bul-kaldir'] }))
     expect(new URLSearchParams(window.location.search).has('b')).toBe(false)

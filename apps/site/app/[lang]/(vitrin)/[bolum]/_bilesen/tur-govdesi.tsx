@@ -114,8 +114,13 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
     belirtilmemis: m.belirtilmedi,
   })
 
+  // TR-49/52/53: ÜST AİLE GRUPLAMASI yalnız masaüstündedir. Prototip `UrunTuru.dc.html` mobil dalı (satır 125-128) her seriyi AYRI kart çizer
+  // (telefonda 18 kart: Quadro 11 + 9, Vario 10 + 6 ayrı), gruplama masaüstü dalındadır (satır 138-143).
   const kartlar = (mobil: boolean) =>
-    veri.seriGruplari.map((s) => (
+    (mobil
+      ? veri.seriler.map((s) => ({ anahtar: s.slug, ad: s.ad, modelSayisi: s.modelSayisi, seriSayisi: 1, ...(s.foto === undefined ? {} : { foto: s.foto }), ...(s.href === undefined ? {} : { href: s.href }) }))
+      : veri.seriGruplari
+    ).map((s) => (
       <li key={s.anahtar}>
         <CategoryCard
           kategori={{ slug: s.anahtar, ad: s.ad, foto: s.foto ?? null, modelSayisi: s.modelSayisi }}

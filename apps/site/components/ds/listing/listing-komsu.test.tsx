@@ -4,6 +4,7 @@ import { axe } from 'vitest-axe'
 import { AdetHap } from './AdetHap'
 import { MODEL_ROW_COLUMNS, ModelRow, type ModelRowUrun } from './ModelRow'
 import { Pagination } from './Pagination'
+import { ToastBaglam } from '../shell/KiyasBaglam'
 
 /**
  * Listeleme komşuları duman testi (TSR-105, Dalga 1): ModelRow, Pagination, AdetHap ve Performance gerçek hâlleriyle
@@ -48,6 +49,19 @@ describe('ModelRow', () => {
     fireEvent.keyDown(satir, { key: 'Enter' })
     expect(onAc).toHaveBeenCalledTimes(2)
     expect(onAc).toHaveBeenCalledWith('LQ-150')
+  })
+
+  it('masaüstü eylem satırında teklife eklemek de "listeye eklendi, Geri al" bildirimini gösterir (TSR-196: AR 1440 ve TR 375)', () => {
+    const goster = vi.fn()
+    const metin = { ...METIN, 'ds.tost-eklendi': '{ad} listeye eklendi' }
+    render(
+      <ToastBaglam.Provider value={{ goster }}>
+        <ModelRow urun={URUN} metin={metin} onEkle={vi.fn()} />
+      </ToastBaglam.Provider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
+    expect(goster).toHaveBeenCalledTimes(1)
+    expect(goster.mock.calls[0]?.[0]).toMatchObject({ metin: 'Quiet 150 listeye eklendi' })
   })
 
   it('teklif kipinde fiyat yazmaz; satış kipinde fiyatsız model "Fiyat için teklif isteyin" der', () => {
