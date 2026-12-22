@@ -29,6 +29,7 @@ const ANAHTARLAR = [
   'ds.belge-yok',
   'ds.belge-goster',
   't.kapat',
+  't.vazgec',
   ...BELGE_TURLERI.map((t) => t.ad),
 ] as const satisfies readonly SozlukAnahtari[]
 
