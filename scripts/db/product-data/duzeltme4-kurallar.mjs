@@ -22,7 +22,20 @@ export const OLCU = {
  * On beş değer: 2 debi (AVE-248636106 değişir; NIMUS 401 T2 9.660 BOŞ alana yazılır) + 3 basınç (2 Notus, 1 Radon) + 8 kanal çapı
  * (Radon, dış ØD yerine nominal; KTL-195) + NIMUS 401 T2 güç (3000→4000 W) ve akım (5,92→7,63 A) (KTL-200, Casals CV032025 ve Fanware).
  */
-export const BEKLENEN_SAYIM = { max_delivery_m3h: 2, max_pressure_pa: 3, diameter_mm: 8, rated_power_w: 1, absorbed_current_a: 1 }
+export const BEKLENEN_SAYIM = { max_delivery_m3h: 2, max_pressure_pa: 3, diameter_mm: 8, rated_power_w: 1, absorbed_current_a: 1, ad_tr: 1, ad_en: 1, image_alt_tr: 1, image_alt_en: 1 }
+
+/**
+ * METİN alanları (KTL-200, OPS kararı): yalnız burada listelenen dört alan metin olarak yazılır; eski değer BİREBİR kilitlidir
+ * (boşluk dahil tam eşitlik). `canli`: katalog_model kolonu (null = canlıda karşılığı yok, canlı hedefinde atlanır);
+ * `unopim`: values içindeki yol (ad kanal/dil değerinde, görsel alt metni common'da).
+ */
+export const METIN_ALANLARI = {
+  ad_tr: { canli: 'ad_tr', unopim: ['channel_locale_specific', 'default', 'tr_TR', 'name'] },
+  ad_en: { canli: 'ad_en', unopim: ['channel_locale_specific', 'default', 'en_US', 'name'] },
+  image_alt_tr: { canli: null, unopim: ['common', 'image_alt_tr'] },
+  image_alt_en: { canli: null, unopim: ['common', 'image_alt_en'] },
+}
+export const metinMi = (alan) => Object.prototype.hasOwnProperty.call(METIN_ALANLARI, alan)
 /** Bu paket yalnız üç alanı değiştirir; diğer paketlerin alanları burada YOK. */
 export const YASAK_ALANLAR = ['voltage_v', 'min_delivery_m3h', 'max_absorbed_power_w', 'noise_lpa_3m_db', 'noise_level_db_a']
 
@@ -38,8 +51,18 @@ export function manifestIhlalleri(m) {
   for (const s of satirlar) {
     const ad = `${s?.sku}/${s?.alan}`
     if (!SKU.test(s?.sku ?? '')) h.push(`${ad}: sku biçimi geçersiz`)
-    if (!OLCU[s?.alan]) h.push(`${ad}: alan pakette yok`)
+    if (!OLCU[s?.alan] && !metinMi(s?.alan)) h.push(`${ad}: alan pakette yok`)
     if (YASAK_ALANLAR.includes(s?.alan)) h.push(`${ad}: bu alan paket dışı (OPS hükmü)`)
+    if (metinMi(s?.alan)) {
+      if (typeof s?.deger !== 'string' || !s.deger.trim() || s.deger !== s.deger.trim() || /[\r\n]/.test(s.deger)) h.push(`${ad}: metin değeri dolu, kırpılmış, tek satır olmalı`)
+      if (typeof s?.beklenen !== 'string' || !s.beklenen.trim()) h.push(`${ad}: beklenen (kilitli eski metin) dolu metin olmalı`)
+      else if (s.beklenen === s.deger) h.push(`${ad}: beklenen ile yeni değer aynı (değişiklik yok)`)
+      if (typeof s?.kaynak !== 'string' || s.kaynak.length < 10) h.push(`${ad}: kaynak (belge + sayfa) yazılı değil`)
+      if (gorulen.has(ad)) h.push(`${ad}: tekrar`)
+      gorulen.add(ad)
+      sayim[s?.alan] = (sayim[s?.alan] ?? 0) + 1
+      continue
+    }
     if (typeof s?.deger !== 'number' || !Number.isFinite(s.deger) || s.deger <= 0) h.push(`${ad}: değer sonlu pozitif sayı değil`)
     // `beklenen: null` = hedefte alan BOŞ olmalı (yalnız boş alana yazım; dolu alan paketi durdurur)
     if (s?.beklenen !== null && (typeof s?.beklenen !== 'number' || !Number.isFinite(s.beklenen) || s.beklenen <= 0)) h.push(`${ad}: beklenen (kilitli eski değer) sonlu pozitif sayı ya da null (boş olmalı) değil`)
@@ -82,7 +105,25 @@ export function kesinBos(v) {
 
 /** Hedefteki mevcut değer paketin beklediği ESKİ durumda mı: `beklenen` sayıysa o sayıya eşit, `null` ise KESİN boş. */
 export function beklenenDurumda(onceki, beklenen) {
-  return beklenen === null ? kesinBos(onceki) : sayiOku(onceki) === beklenen
+  if (beklenen === null) return kesinBos(onceki)
+  if (typeof beklenen === 'string') return onceki === beklenen // metin alanı: birebir eşitlik
+  return sayiOku(onceki) === beklenen
+}
+
+/** Değer eşitliği: iki taraf da metinse birebir (metin alanları), değilse sayiOku ile (ölçü alanları). */
+export function degerEsit(a, b) {
+  if (typeof a === 'string' && typeof b === 'string' && sayiOku(a) === null) return a === b
+  return sayiOku(a) === sayiOku(b)
+}
+
+/**
+ * Metin alanı hedefi (canlı kolon ya da UnoPIM yolu): `onceki` = hedefteki ham değer. Birebir `beklenen` ise değişir, zaten `deger` ise değişmez,
+ * başka her şeyde (boş dahil) paket DURUR.
+ */
+export function metinHedef(onceki, satir) {
+  if (onceki === satir.deger) return { durum: 'zaten-yeni', onceki, yeni: null }
+  if (typeof onceki !== 'string' || onceki !== satir.beklenen) return { durum: 'beklenen-degil', onceki: onceki ?? null, yeni: null }
+  return { durum: 'degisecek', onceki, yeni: satir.deger }
 }
 
 /**
@@ -151,7 +192,7 @@ export function rpcDenetle(rapor, adet) {
   if (o.sil) h.push(`${o.sil} satır siliniyor`)
   if (o.ekle) h.push(`${o.ekle} satır ekleniyor (yalnız güncelleme beklenir)`)
   for (const s of rapor?.satirlar ?? []) {
-    const fazla = Object.keys(s.fark ?? {}).filter((k) => k !== 'teknik' && k !== 'sku')
+    const fazla = Object.keys(s.fark ?? {}).filter((k) => k !== 'teknik' && k !== 'sku' && k !== 'ad_tr' && k !== 'ad_en')
     if (fazla.length) h.push(`satır ${s.sira}: hedef dışı kolon değişiyor: ${fazla.join(', ')}`)
   }
   return h
@@ -159,6 +200,6 @@ export function rpcDenetle(rapor, adet) {
 
 /** Geri alma kararı: yazılan değer hâlâ yerinde mi? Evetse anahtar eski hâline döner; hayırsa dokunulmaz. */
 export function geriAlKarari(simdiki, yazilan, onceki) {
-  if (sayiOku(simdiki) !== sayiOku(yazilan)) return { eylem: 'atla', neden: 'değer sonradan değişmiş' }
+  if (!degerEsit(simdiki, yazilan)) return { eylem: 'atla', neden: 'değer sonradan değişmiş' }
   return onceki === null || onceki === undefined || onceki === '' ? { eylem: 'sil' } : { eylem: 'eski', deger: onceki }
 }

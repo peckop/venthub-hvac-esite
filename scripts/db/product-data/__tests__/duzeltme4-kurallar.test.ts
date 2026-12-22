@@ -12,7 +12,7 @@ const sat = { sku: 'VRT-11177', alan: 'max_pressure_pa', deger: 86.3, beklenen: 
 describe('gerçek manifest', () => {
   it('temiz: 2 debi + 3 basınç + 8 kanal çapı + NIMUS güç ve akım, her satırda kaynak ve kilitli eski değer (boş olması gereken: null)', () => {
     expect(manifestIhlalleri(MANIFEST)).toEqual([])
-    expect(BEKLENEN_SAYIM).toEqual({ max_delivery_m3h: 2, max_pressure_pa: 3, diameter_mm: 8, rated_power_w: 1, absorbed_current_a: 1 })
+    expect(BEKLENEN_SAYIM).toEqual({ max_delivery_m3h: 2, max_pressure_pa: 3, diameter_mm: 8, rated_power_w: 1, absorbed_current_a: 1, ad_tr: 1, ad_en: 1, image_alt_tr: 1, image_alt_en: 1 })
     expect(MANIFEST.satirlar.map((s) => [s.sku, s.beklenen, s.deger])).toEqual([
       ['AVE-248636106', 14280, 14820],
       ['VRT-11177', 76, 86.3],
@@ -29,6 +29,10 @@ describe('gerçek manifest', () => {
       ['AVE-NS4012100', 3000, 4000],
       ['AVE-NS4012100', 5.92, 7.63],
       ['AVE-NS4012100', null, 9660],
+      ['AVE-NS4012100', 'NIMUS 401 T2 3kW', 'NIMUS 401 T2 4kW'],
+      ['AVE-NS4012100', 'NIMUS 401 T2 3kW', 'NIMUS 401 T2 4kW'],
+      ['AVE-NS4012100', 'NIMUS 401 T2 3kW · ürün fotoğrafı', 'NIMUS 401 T2 4kW · ürün fotoğrafı'],
+      ['AVE-NS4012100', 'NIMUS 401 T2 3kW · product photo', 'NIMUS 401 T2 4kW · product photo'],
     ])
   })
 })

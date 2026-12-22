@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * OPS-ONAY-NO: 805
- * OPS-ONAY-MANIFEST-SHA256: cfb487f13ef0763ae6e07c6caf7dc0d6e6503d0a56d671936b2dfdfa09af8f0f
+ * OPS-ONAY-MANIFEST-SHA256: 7c1d32cb863f9fa28299afa9833a419266ec479d8858da612896a3c1bf754b08
  * DÖRT DEĞER DÜZELTME (OPS hükmü 22 Aralık, KTL-192 madde 2; yalnız hazırla, kuru koş, YAZMA): DOLU alanı DEĞİŞTİREN paket; iki hedef
  * (UnoPIM, canlı katalog_model.teknik). AVE-248636106 max_delivery_m3h 14280→14820; VRT-11177, VRT-11903 max_pressure_pa 76→86,3;
  * VRT-16257 max_pressure_pa 225→922. duzeltme4-yaz.mjs'in kopyasıdır (o dosya boş alana yazar, bu dolu alanı değiştirir). Kaynak: `duzeltme4-manifest.json`.
@@ -26,7 +26,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { jsonbEsit } from '../../icerik-hatti/jsonb-esit.mjs'
-import { beklenenDurumda, canliHedef, geriAlKarari, manifestIhlalleri, rpcDenetle, sayiOku, unopimHedef } from './duzeltme4-kurallar.mjs'
+import { METIN_ALANLARI, beklenenDurumda, canliHedef, degerEsit, geriAlKarari, manifestIhlalleri, metinHedef, metinMi, rpcDenetle, unopimHedef } from './duzeltme4-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
@@ -40,6 +40,22 @@ const grupla = (satirlar) => {
   const m = new Map()
   for (const s of satirlar) m.set(s.sku, [...(m.get(s.sku) ?? []), s])
   return m
+}
+/** values içinde bir alanın değeri: metin alanlarında tanımlı yol, ölçü alanlarında values.common[alan]. */
+export const alanDegeri = (values, alan) => (metinMi(alan) ? METIN_ALANLARI[alan].unopim.reduce((o, k) => o?.[k], values) : values?.common?.[alan])
+/** values'un kopyası, alan yazılmış (deger === undefined: alan silinir). Başka hiçbir yola dokunmaz. */
+export function alanYaz(values, alan, deger) {
+  const k = JSON.parse(JSON.stringify(values ?? {}))
+  if (metinMi(alan)) {
+    const yol = METIN_ALANLARI[alan].unopim
+    let o = k
+    for (const a of yol.slice(0, -1)) { if (!o[a] || typeof o[a] !== 'object') o[a] = {}; o = o[a] }
+    if (deger === undefined) delete o[yol[yol.length - 1]]; else o[yol[yol.length - 1]] = deger
+    return k
+  }
+  k.common = k.common ?? {}
+  if (deger === undefined) delete k.common[alan]; else k.common[alan] = deger
+  return k
 }
 const sayimla = (rapor) => rapor.reduce((a, r) => { a[r.durum] = (a[r.durum] ?? 0) + 1; return a }, {})
 
@@ -78,7 +94,7 @@ function yazimOnayi(a, manifest, planSha) {
         if (!satir) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} manifestte yok)`)
         // paket dolu alanı DEĞİŞTİRİR: yedekteki önceki değer manifestteki `beklenen` olmalı; canlı yedekte yazılan değer manifestteki değerdir (UnoPIM yedeğinde ölçü nesnesi, yalnız üyelik denetlenir)
         if (!beklenenDurumda(u.onceki?.[alan], satir.beklenen)) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} önceki değeri manifestteki beklenen eski değer değil: bu paket yalnız kilitli eski değeri değiştirir)`)
-        if (sayiOku(yazilan) !== satir.deger) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} değeri manifestteki değerle eşleşmiyor)`)
+        if (!degerEsit(yazilan, satir.deger)) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} değeri manifestteki değerle eşleşmiyor)`)
       }
     }
   }
@@ -125,7 +141,7 @@ export async function canli(a, manifest, planSha) {
     const out = new Map()
     for (let i = 0; i < skular.length; i += 40) {
       const dilim = skular.slice(i, i + 40)
-      const s = await istek(`katalog_model?select=sku,durum,teknik&tenant_id=eq.${encodeURIComponent(kiraci)}&sku=in.(${dilim.join(',')})`)
+      const s = await istek(`katalog_model?select=sku,durum,teknik,ad_tr,ad_en&tenant_id=eq.${encodeURIComponent(kiraci)}&sku=in.(${dilim.join(',')})`)
       for (const m of s) out.set(m.sku, m)
     }
     return out
@@ -143,14 +159,23 @@ export async function canli(a, manifest, planSha) {
       const m = simdi.get(u.sku)
       if (!m) { atlanan.push({ sku: u.sku, neden: 'canlıda yok' }); continue }
       const t = { ...(m.teknik ?? {}) }
+      const kolon = {}
       let degisti = false
       for (const [alan, yazilan] of Object.entries(u.yazilan)) {
+        if (metinMi(alan)) {
+          const kol = METIN_ALANLARI[alan].canli
+          if (!kol) continue
+          const kt = geriAlKarari(m[kol], yazilan, u.onceki[alan])
+          if (kt.eylem === 'atla') { atlanan.push({ sku: u.sku, alan, neden: kt.neden }); continue }
+          if (kt.eylem === 'eski') { kolon[kol] = kt.deger; degisti = true }
+          continue
+        }
         const k = geriAlKarari(t[alan], yazilan, u.onceki[alan])
         if (k.eylem === 'atla') { atlanan.push({ sku: u.sku, alan, neden: k.neden }); continue }
         if (k.eylem === 'sil') delete t[alan]; else t[alan] = k.deger
         degisti = true
       }
-      if (degisti) satirlar.push({ sku: u.sku, teknik: t })
+      if (degisti) satirlar.push({ sku: u.sku, teknik: t, ...kolon })
     }
     console.log(`GERİ ALMA (canlı): ${satirlar.length} ürün geri çevrilecek · atlanan ${atlanan.length}`)
     if (satirlar.length) {
@@ -158,7 +183,7 @@ export async function canli(a, manifest, planSha) {
       if (sorun.length) throw new Error(`GERİ ALMA KURU KOŞUSU REDDEDİLDİ\n  ${sorun.join('\n  ')}`)
       await yukle(satirlar, false)
       const sonra = await oku(satirlar.map((s) => s.sku))
-      const yanlis = satirlar.filter((s) => !jsonbEsit(sonra.get(s.sku)?.teknik, s.teknik))
+      const yanlis = satirlar.filter((s) => !jsonbEsit(sonra.get(s.sku)?.teknik, s.teknik) || Object.entries(s).some(([k, v]) => k !== 'sku' && k !== 'teknik' && sonra.get(s.sku)?.[k] !== v))
       if (yanlis.length) throw new Error(`GERİ ALINDI ama ${yanlis.length} ürün beklenen hâlde değil: ${yanlis.map((s) => s.sku).join(', ')}`)
     }
     writeFileSync(join(a.cikti, `geri-alma-canli-${damga()}.json`), JSON.stringify({ atlanan }, null, 1))
@@ -177,12 +202,21 @@ export async function canli(a, manifest, planSha) {
     let t = m.teknik ?? {}
     const yazilan = {}
     const onceki = {}
+    const kolon = {}
     for (const s of satirlar) {
+      if (metinMi(s.alan)) {
+        const kol = METIN_ALANLARI[s.alan].canli
+        if (!kol) { rapor.push({ sku, alan: s.alan, deger: s.deger, beklenen: s.beklenen, durum: 'canli-disi' }); continue }
+        const h = metinHedef(m[kol], s)
+        rapor.push({ sku, alan: s.alan, deger: s.deger, beklenen: s.beklenen, durum: h.durum, onceki: h.onceki })
+        if (h.durum === 'degisecek') { kolon[kol] = h.yeni; yazilan[s.alan] = h.yeni; onceki[s.alan] = h.onceki }
+        continue
+      }
       const h = canliHedef(t, s)
       rapor.push({ sku, alan: s.alan, deger: s.deger, beklenen: s.beklenen, durum: h.durum, onceki: h.onceki })
       if (h.durum === 'degisecek') { t = h.yeniTeknik; yazilan[s.alan] = s.deger; onceki[s.alan] = h.onceki }
     }
-    if (Object.keys(yazilan).length) yazilacak.push({ sku, durum: m.durum, onceTeknik: m.teknik ?? {}, yeniTeknik: t, yazilan, onceki })
+    if (Object.keys(yazilan).length) yazilacak.push({ sku, durum: m.durum, onceTeknik: m.teknik ?? {}, yeniTeknik: t, yazilan, onceki, kolon })
   }
   const plan = { hedef: 'canli', uretim: new Date().toISOString(), manifestSha256: planSha.manifest, satirlar: rapor }
   plan.planSha256 = sha(rapor)
@@ -195,7 +229,7 @@ export async function canli(a, manifest, planSha) {
   if (durdur.length) { console.error(`⛔ BEKLENEN DEĞİL (${durdur.length}) — HİÇ YAZILMADI: ${durdur.map((x) => `${x.sku}/${x.alan}`).join(', ')}`); return 3 }
   if (!yazilacak.length) { console.log('Değişecek satır yok.'); return 0 }
 
-  const satirlar = yazilacak.map((u) => ({ sku: u.sku, teknik: u.yeniTeknik }))
+  const satirlar = yazilacak.map((u) => ({ sku: u.sku, teknik: u.yeniTeknik, ...u.kolon }))
   const kuru = await yukle(satirlar, true)
   const sorun = rpcDenetle(kuru, satirlar.length)
   console.log(`RPC kuru koşu: ${JSON.stringify(kuru.ozet)}`)
@@ -208,7 +242,7 @@ export async function canli(a, manifest, planSha) {
   const r = await yukle(satirlar, false)
   writeFileSync(join(a.cikti, `yazim-canli-${damga()}.json`), JSON.stringify(r, null, 1))
   const sonra = await oku(satirlar.map((s) => s.sku))
-  const yanlis = yazilacak.filter((u) => !jsonbEsit(sonra.get(u.sku)?.teknik, u.yeniTeknik))
+  const yanlis = yazilacak.filter((u) => !jsonbEsit(sonra.get(u.sku)?.teknik, u.yeniTeknik) || Object.entries(u.kolon).some(([k, v]) => sonra.get(u.sku)?.[k] !== v))
   if (yanlis.length) {
     console.error(`⛔ YAZILDI ama ${yanlis.length} ürün beklenen hâlde değil: ${yanlis.map((u) => u.sku).join(', ')} · geri al: --rollback ${yedek}`)
     return 1
@@ -252,12 +286,12 @@ export async function unopim(a, manifest, planSha) {
     if (!r.ok) throw new Error(`UnoPIM GET ${sku}: HTTP ${r.status}`)
     return r.json()
   }
-  const koy = (urun, common) => api('PUT', `/api/v1/rest/products/${encodeURIComponent(urun.sku)}`, { sku: urun.sku, parent: urun.parent ?? null, family: urun.family, additional: urun.additional ?? null, status: urun.status, values: { ...urun.values, common } })
+  const koy = (urun, values) => api('PUT', `/api/v1/rest/products/${encodeURIComponent(urun.sku)}`, { sku: urun.sku, parent: urun.parent ?? null, family: urun.family, additional: urun.additional ?? null, status: urun.status, values })
   /** Hedef alanlar + updated_at dışındaki her şey yazımdan sonra BİREBİR aynı kalmalı. */
   const hedefDisi = (urun, alanlar) => {
     const k = JSON.parse(JSON.stringify(urun))
     delete k.updated_at
-    for (const f of alanlar) delete k.values?.common?.[f]
+    for (const f of alanlar) k.values = alanYaz(k.values, f, undefined)
     return JSON.stringify(k)
   }
   mkdirSync(a.cikti, { recursive: true })
@@ -271,16 +305,16 @@ export async function unopim(a, manifest, planSha) {
     for (const [sku, u] of Object.entries(y.urunler)) {
       const simdi = await getir(sku)
       if (!simdi) { atlanan.push({ sku, neden: 'UnoPIM\'de yok' }); continue }
-      const common = { ...(simdi.values?.common ?? {}) }
+      let values = simdi.values ?? {}
       let degisti = false
       for (const [alan, yazilan] of Object.entries(u.yazilan)) {
-        const k = geriAlKarari(common[alan], yazilan, u.onceki[alan])
+        const k = geriAlKarari(alanDegeri(values, alan), yazilan, u.onceki[alan])
         if (k.eylem === 'atla') { atlanan.push({ sku, alan, neden: k.neden }); continue }
-        if (k.eylem === 'sil') delete common[alan]; else common[alan] = k.deger
+        values = alanYaz(values, alan, k.eylem === 'sil' ? undefined : k.deger)
         degisti = true
       }
       if (!degisti) continue
-      const p = await koy(simdi, common)
+      const p = await koy(simdi, values)
       if (!p.ok) throw new Error(`GERİ ALMA PUT ${sku}: HTTP ${p.status}`)
       geri += 1
     }
@@ -291,22 +325,22 @@ export async function unopim(a, manifest, planSha) {
 
   const secili = manifest.satirlar.filter((s) => !a.sadece || s.sku === a.sadece)
   const donor = {}
-  for (const alan of new Set(secili.map((s) => s.alan))) donor[alan] = (await getir(DONOR[alan]))?.values?.common?.[alan] ?? null
+  for (const alan of new Set(secili.map((s) => s.alan))) if (!metinMi(alan)) donor[alan] = (await getir(DONOR[alan]))?.values?.common?.[alan] ?? null
   console.log(`DONOR şekli: ${JSON.stringify(Object.fromEntries(Object.entries(donor).map(([k, v]) => [k, v ? `${v.unit}/${v.family}/${v.base_unit}` : 'yok (sabit şekil)'])))}`)
   const rapor = []
   const isler = []
   for (const [sku, satirlar] of grupla(secili)) {
     const urun = await getir(sku)
     if (!urun) { for (const s of satirlar) rapor.push({ sku, alan: s.alan, deger: s.deger, beklenen: s.beklenen, durum: 'unopimde-yok' }); continue }
-    let common = urun.values?.common ?? {}
+    let values = urun.values ?? {}
     const yazilan = {}
     const onceki = {}
     for (const s of satirlar) {
-      const h = unopimHedef(common, s, donor[s.alan])
+      const h = metinMi(s.alan) ? metinHedef(alanDegeri(values, s.alan), s) : unopimHedef(values.common ?? {}, s, donor[s.alan])
       rapor.push({ sku, alan: s.alan, deger: s.deger, beklenen: s.beklenen, durum: h.durum, onceki: h.onceki })
-      if (h.durum === 'degisecek') { common = { ...common, [s.alan]: h.yeni }; yazilan[s.alan] = h.yeni; onceki[s.alan] = h.onceki }
+      if (h.durum === 'degisecek') { values = alanYaz(values, s.alan, h.yeni); yazilan[s.alan] = h.yeni; onceki[s.alan] = h.onceki }
     }
-    if (Object.keys(yazilan).length) isler.push({ urun, common, yazilan, onceki })
+    if (Object.keys(yazilan).length) isler.push({ urun, values, yazilan, onceki })
   }
   const plan = { hedef: 'unopim', uretim: new Date().toISOString(), manifestSha256: planSha.manifest, satirlar: rapor }
   plan.planSha256 = sha(rapor)
@@ -327,11 +361,11 @@ export async function unopim(a, manifest, planSha) {
   console.log(`Yedek (yazımdan önce, tam ürünler): ${yedek}`)
   let ok = 0
   for (const is of isler) {
-    const p = await koy(is.urun, is.common)
+    const p = await koy(is.urun, is.values)
     if (!p.ok) { console.error(`⛔ ${is.urun.sku} PUT HTTP ${p.status} — DUR (yazılan ${ok}/${isler.length}) · geri al: --rollback ${yedek}`); return 1 }
     const sonra = await getir(is.urun.sku)
     const alanlar = Object.keys(is.yazilan)
-    const tamam = alanlar.every((f) => sayiOku(sonra?.values?.common?.[f]) === sayiOku(is.yazilan[f]))
+    const tamam = alanlar.every((f) => degerEsit(alanDegeri(sonra?.values, f), is.yazilan[f]))
     const temiz = hedefDisi(is.urun, alanlar) === hedefDisi(sonra, alanlar)
     if (!tamam || !temiz) { console.error(`⛔ ${is.urun.sku} doğrulama başarısız (geri okuma ${tamam}, hedef dışı değişmedi ${temiz}) — DUR · geri al: --rollback ${yedek}`); return 1 }
     ok += 1
