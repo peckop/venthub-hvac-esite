@@ -26,7 +26,7 @@ tek cümleyle OPS üzerinden sorulur.
 
 **S3 — Çıktı:** Sayfa başına **tek kart**, kartta tek not: satır numaralı tablo. Kart numarası sayfanın adına bağlıdır (örnek: "TSR-150 · seri, model,
 grup, tür"). Şartname bitmeden sayfaya kod işi verilmez (S13).
-**S3a — Şablon adı ilk satırdır:** Her şartname dökümünün ilk satırı, prototip rota tablosundaki şablon adıdır (`surec/bolme-plani.json` hedefi, kanıt yoluyla); başka şablondan çıkarılan döküm geçersizdir. Olay: 22 Aralık 2026'da teklif onay ekranının dökümü eski şablondan (TeklifOnay) çıkarıldı, rota tablosu TeklifOnayYeni'yi gösteriyordu; onay geri alındı.
+**S3a — Şablon adı ilk satırdır:** Her şartname dökümünün ilk satırı, prototip rota tablosundaki şablon adıdır (`surec/bolme-plani.json` hedefi; dosya depoda değil, Venthub New projesinde; kanıt yoluyla); başka şablondan çıkarılan döküm geçersizdir. Olay: 22 Aralık 2026'da teklif onay ekranının dökümü eski şablondan (TeklifOnay) çıkarıldı, rota tablosu TeklifOnayYeni'yi gösteriyordu; onay geri alındı.
 **Geçiş (21 Aralık 2026):** şartname biçiminde olmayan mevcut döküm (örn. TSR-149 markalar ve arama özet tablosu, URN-202'nin prototip DOM dökümü) TASARIM tarafından bu cetvelin
 biçimine (S5) çevrilir; çevrilene kadar o sayfaya yeni kod işi verilmez, düzeltme küçükse (tek satır, hata) sahibi satır numarasını sonradan bağlar.
 
