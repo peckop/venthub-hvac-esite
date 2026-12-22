@@ -46,7 +46,9 @@ const SAYI_YEREL: Readonly<Record<Dil, string>> = { tr: 'tr-TR', en: 'en-US' }
  * kararı 0). EN yazımda yalnız ayraçlar dile göre değişir (`14,976.58 ₺`), DS `formatNumber` ile aynı ilke.
  */
 export function paraYaz(tutar: number, para: TeklifParaBirimi, dil: Dil): string {
-  const sayi = (Number.isFinite(tutar) ? tutar : 0).toLocaleString(SAYI_YEREL[dil], { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  // Sayı olmayan tutar "0,00" diye yazılmaz (sahte sıfır müşteriyi yanıltır); çizgi yazılır, "NaN" ekrana çıkmaz.
+  if (typeof tutar !== 'number' || !Number.isFinite(tutar)) return '–'
+  const sayi = tutar.toLocaleString(SAYI_YEREL[dil], { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return `${sayi} ${PARA_SIMGESI[para]}`
 }
 

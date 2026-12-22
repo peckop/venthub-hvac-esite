@@ -65,6 +65,8 @@ export interface TeklifOnayIletisimi {
 export interface TeklifOnayGorunumu {
   /** Teklif numarası (örn. `TK-2026-0001`); `bl.tur-teklif` ile "Teklif · {no}" olur. */
   no: string
+  /** Belge sürüm damgası (sürüm numarası ya da güncellenme damgası); kabul, istek ve ret çağrısıyla sunucuya gider (`eylemler.ts`). */
+  surum: string
   /** Firma (kiracı) adı; yoksa null ve portal başlığında boş kalır (TO-1). */
   firma: string | null
   durum: TeklifDurumu
@@ -108,11 +110,16 @@ export interface KararDurumu {
   uyari: boolean
 }
 
-export function kararDurumu(g: Pick<TeklifOnayGorunumu, 'durum' | 'gecerlilik'>, bugun: string): KararDurumu {
+/**
+ * Karar durumu. SAĞLAM SINIR: genel toplam sonlu bir sayı değilse (`toplamlar` verilmişse) ya da geçerlilik tarihi DOLU ama çözülemiyorsa
+ * müşteri işlem yapamaz (`islem` false, kutu kapalı): bozuk bir belge üzerinde kabul düğmesi açılmaz.
+ */
+export function kararDurumu(g: Pick<TeklifOnayGorunumu, 'durum' | 'gecerlilik'> & { toplamlar?: Pick<TeklifOnayToplamlari, 'genel'> }, bugun: string): KararDurumu {
   const gun = kalanGun(g.gecerlilik, bugun)
   const bitti = gun !== null && gun < 0
   const kabul = g.durum === 'kabul' || g.durum === 'siparise_dondu'
-  const islem = g.durum === 'gonderildi' && !bitti
+  const saglam = (g.toplamlar === undefined || Number.isFinite(g.toplamlar.genel)) && (g.gecerlilik === null || gun !== null)
+  const islem = g.durum === 'gonderildi' && !bitti && saglam
   return {
     islem,
     kabul,

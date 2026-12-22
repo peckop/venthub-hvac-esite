@@ -46,7 +46,12 @@ const KOSUL_ETIKETLERI: Readonly<Record<KosulAnahtari, string>> = {
 /** Yeni sürüm bağlantısı yalnız site içi yoldan çizilir (`/` ile başlar; `//` ve ters bölü yok). */
 function siteIciAdres(adres: string | null | undefined): string | null {
   if (typeof adres !== 'string') return null
-  return adres.startsWith('/') && !adres.startsWith('//') && !adres.includes('\\') ? adres : null
+  // Tarayıcı sekme, satır sonu ve kontrol karakterlerini adresten SİLER ("/\t/x" → "//x": şemasız dış adres); boşluk da reddedilir.
+  for (const harf of adres) {
+    const kod = harf.codePointAt(0) ?? 0
+    if (kod <= 0x20 || (kod >= 0x7f && kod <= 0x9f) || harf === '\\') return null
+  }
+  return adres.startsWith('/') && !adres.startsWith('//') ? adres : null
 }
 
 /** Telefon ya da WhatsApp numarasından yalnız rakamlar (başta `+` korunur); rakam yoksa null. */
@@ -62,7 +67,7 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => teklifOnayMetni(metin, anahtar, degerler)
   const dsDil = dil === 'en' ? 'EN' : 'TR'
   const para = (tutar: number) => paraYaz(tutar, g.para, dil)
-  const d = kararDurumu(g, bugun)
+  const d = kararDurumu({ durum: g.durum, gecerlilik: g.gecerlilik, toplamlar: g.toplamlar }, bugun)
   const kimlik = `${M('bl.tur-teklif')} · ${g.no}`
 
   // Geçerlilik metni: tarih yoksa ya da teklif kabul edilmişse boş (hücre ve satır çizilmez).
@@ -223,6 +228,8 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
               kimlik={kimlik}
               genelAd={M('tk.genel')}
               genel={para(g.toplamlar.genel)}
+              surum={g.surum}
+              gorulenToplam={g.toplamlar.genel}
               gecerlilik={gecerlilik}
               uyari={d.uyari}
               islem={d.islem}

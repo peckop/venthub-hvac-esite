@@ -64,6 +64,15 @@ describe('tarih ve süre (TO-3, TO-10, TO-18)', () => {
     expect(kararDurumu({ durum: 'gonderildi', gecerlilik: null }, '2026-12-22')).toMatchObject({ islem: true, gun: null, uyari: false, bitti: false })
   })
 
+  it('kararDurumu: genel toplam sonlu değilse ya da dolu geçerlilik çözülemiyorsa işlem AÇILMAZ (kapalı)', () => {
+    const toplam = ORNEK.toplamlar
+    expect(kararDurumu({ durum: 'gonderildi', gecerlilik: '2027-01-05', toplamlar: toplam }, '2026-12-22')).toMatchObject({ islem: true })
+    for (const genel of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(kararDurumu({ durum: 'gonderildi', gecerlilik: '2027-01-05', toplamlar: { ...toplam, genel } }, '2026-12-22'), String(genel)).toMatchObject({ islem: false, kapali: true })
+    }
+    expect(kararDurumu({ durum: 'gonderildi', gecerlilik: 'yarın', toplamlar: toplam }, '2026-12-22')).toMatchObject({ islem: false, kapali: true })
+  })
+
   it('tarihYaz: gg.aa.yyyy; boş ve bozuk girdi boş dize', () => {
     expect(tarihYaz('2026-12-22')).toBe('22.12.2026')
     expect(tarihYaz('2026-12-22T10:00:00Z')).toBe('22.12.2026')
@@ -82,9 +91,9 @@ describe('para ve sayı yazımı (TO-5, TO-6)', () => {
     expect(paraYaz(14976.58, 'TRY', 'en')).toBe('14,976.58 ₺')
   })
 
-  it('paraYaz: sonsuz ya da sayı olmayan tutar 0 yazılır, "NaN" ekrana çıkmaz', () => {
-    expect(paraYaz(Number.NaN, 'TRY', 'tr')).toBe('0,00 ₺')
-    expect(paraYaz(Number.POSITIVE_INFINITY, 'TRY', 'tr')).toBe('0,00 ₺')
+  it('paraYaz: sonsuz ya da sayı olmayan tutar "0,00" YAZILMAZ (sahte sıfır olur), "NaN" da çıkmaz: "–"', () => {
+    expect(paraYaz(Number.NaN, 'TRY', 'tr')).toBe('–')
+    expect(paraYaz(Number.POSITIVE_INFINITY, 'TRY', 'tr')).toBe('–')
   })
 
   it('iskontoYaz: yalnız sıfırdan büyükler "%x + %y"; boşsa boş dize', () => {
@@ -147,7 +156,6 @@ describe('teklifOku sınırı (sağlayıcı bu PR\'da bağlı değil)', () => {
   it('sağlayıcı bağlı değil: HER istekte yok (sayfa 404); bağlı sağlayıcı yok', async () => {
     expect(bagliSaglayici()).toBeNull()
     expect(await teklifOku(girdi)).toEqual({ tur: 'yok' })
-    expect(await teklifOku({ ...girdi, belirtec: null })).toEqual({ tur: 'yok' })
   })
 
   it('ağ çağrısı yapmaz (fetch hiç çağrılmaz)', async () => {
@@ -180,9 +188,58 @@ describe('teklifOku sınırı (sağlayıcı bu PR\'da bağlı değil)', () => {
     expect(TEKLIF_NO_KALIBI.test('TK-2026-0001')).toBe(true)
   })
 
-  it('sağlayıcı fırlatırsa yok döner (ham hata dışarı çıkmaz)', async () => {
-    const saglayici: TeklifSaglayici = { oku: () => Promise.reject(new Error('veritabani-ham-hata')) }
-    expect(await teklifOku(girdi, saglayici)).toEqual({ tur: 'yok' })
+  it('sağlayıcı fırlatırsa yok döner (ham hata dışarı çıkmaz); sunucu günlüğüne TEK satır yazılır, belirteç ve hata iletisi içermez', async () => {
+    const yazilan: string[] = []
+    const yaz = vi.spyOn(process.stderr, 'write').mockImplementation((parca: string | Uint8Array) => {
+      yazilan.push(String(parca))
+      return true
+    })
+    try {
+      const saglayici: TeklifSaglayici = { oku: () => Promise.reject(new Error('veritabani-ham-hata k1')) }
+      expect(await teklifOku({ ...girdi, belirtec: 'gizli-belirtec-k1' }, saglayici)).toEqual({ tur: 'yok' })
+    } finally {
+      yaz.mockRestore()
+    }
+    expect(yazilan).toHaveLength(1)
+    expect(yazilan[0]!.trim().split('\n')).toHaveLength(1)
+    expect(yazilan[0]).not.toContain('gizli-belirtec')
+    expect(yazilan[0]).not.toContain('veritabani-ham-hata')
+  })
+
+  it('çıktı strict doğrulamadan geçer: maliyet, kâr, alış, iç not ve bilinmeyen alan hiçbir yolda taşınmaz (üst, kalem, toplam, kabul, iletişim)', async () => {
+    const kirli = {
+      ...ORNEK,
+      maliyet: 1,
+      kar: 2,
+      alis: 3,
+      ic_not: 'GIZLI-IC-NOT',
+      kalemler: ORNEK.kalemler.map((k) => ({ ...k, maliyet: 4, kar: 5, alis_fiyati: 6, ic_not: 'KALEM-GIZLI' })),
+      toplamlar: { ...ORNEK.toplamlar, kar: 7 },
+      iletisim: { tel: '+90 555 000 00 00', eposta: null, whatsapp: null, ic_not: 'ILETISIM-GIZLI' },
+    }
+    const saglayici: TeklifSaglayici = { oku: async () => ({ tur: 'bulundu', gorunum: kirli }) }
+    const sonuc = await teklifOku(girdi, saglayici)
+    expect(sonuc.tur).toBe('bulundu')
+    const metin = JSON.stringify(sonuc)
+    for (const sir of ['GIZLI', 'maliyet', 'alis', '"kar"', 'ic_not']) expect(metin, sir).not.toContain(sir)
+    expect(sonuc.tur === 'bulundu' ? sonuc.gorunum.iletisim : null).toEqual({ tel: '+90 555 000 00 00', eposta: null, whatsapp: null })
+  })
+
+  it('bozuk model yok döner: genel toplam sayı değil, dolu geçerlilik çözülemiyor, bilinmeyen durum, eksik alan', async () => {
+    const bozuklar: unknown[] = [
+      { ...ORNEK, toplamlar: { ...ORNEK.toplamlar, genel: Number.NaN } },
+      { ...ORNEK, toplamlar: { ...ORNEK.toplamlar, genel: Number.POSITIVE_INFINITY } },
+      { ...ORNEK, gecerlilik: 'yarın' },
+      { ...ORNEK, durum: 'bilinmeyen' },
+      { ...ORNEK, kalemler: 'yok' },
+      { ...ORNEK, surum: undefined },
+      null,
+      'metin',
+    ]
+    for (const ham of bozuklar) {
+      const saglayici: TeklifSaglayici = { oku: async () => ({ tur: 'bulundu', gorunum: ham as typeof ORNEK }) }
+      expect(await teklifOku(girdi, saglayici), JSON.stringify(ham)).toEqual({ tur: 'yok' })
+    }
   })
 
   it('okuma sınırı dosyası sır, service_role ya da ağ çağrısı içermez (sağlayıcı ayrı kart)', () => {

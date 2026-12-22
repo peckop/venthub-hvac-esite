@@ -4,7 +4,7 @@ import { axe } from 'vitest-axe'
 import type { Dil } from '@/lib/dil'
 import { ONAY_UCLARI_ACIK } from '@/lib/teklif/gonderim'
 import type { TeklifOnayGorunumu } from '@/lib/teklif/onay/gorunum'
-import type { TeklifOnayEylemleri } from '@/lib/teklif/onay/eylemler'
+import type { KabulGirdisi, TeklifOnayEylemleri } from '@/lib/teklif/onay/eylemler'
 import { TeklifOnaySayfasi } from './teklif-onay-sayfasi'
 import { BUGUN, GECERLI_SECIM, GIRILMEDI_SECIM, METIN_EN, METIN_TR, ORNEK } from './teklif-onay.fikstur'
 
@@ -446,13 +446,19 @@ describe('TO-15 / TO-16: doğrulama kodu (uçlar AÇIKKEN, sahte eylemlerle); ö
   })
 
   it('TO-17: doğru kodla kabul → kabul kutusu; kabul, istek ve ret alanları kalkar', async () => {
-    const kabulEt = vi.fn(async () => ({ tur: 'tamam' as const }))
+    const cagrilar: KabulGirdisi[] = []
+    const kabulEt = vi.fn(async (girdi: KabulGirdisi) => {
+      cagrilar.push(girdi)
+      return { tur: 'tamam' as const }
+    })
     await kodAsamasi(eylemSahte({ kabulEt }))
     fireEvent.change(within(kutu()).getByLabelText(/Doğrulama kodu/), { target: { value: '123456' } })
     await act(async () => {
       fireEvent.click(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' }))
     })
-    expect(kabulEt).toHaveBeenCalledWith(expect.objectContaining({ ad: 'Ali Veli', kod: '123456' }))
+    // Belge sürümü ve müşterinin gördüğü toplam çağrıyla gider; alıcı türü istemciden GİTMEZ (sunucu kendisi okur).
+    expect(kabulEt).toHaveBeenCalledWith(expect.objectContaining({ ad: 'Ali Veli', kod: '123456', surum: ORNEK.surum, gorulenToplam: ORNEK.toplamlar.genel }))
+    expect(Object.keys(cagrilar[0]!)).not.toContain('tuketici')
     expect(within(kutu()).getByText('Teklifi kabul ettiniz')).toBeTruthy()
     expect(within(kutu()).queryByRole('button', { name: 'Teklifi kabul et' })).toBeNull()
     expect(within(kutu()).queryByRole('button', { name: 'Teklifi reddet' })).toBeNull()
@@ -548,6 +554,59 @@ describe('TO-17 / TO-18 / TO-19: kabul, kapalı ve eski sürüm kutuları', () =
     ciz({ durum: 'eski_surum', yeniSurum: { adres: '//kotu.example/teklif' } })
     expect(within(kutu()).queryByRole('link', { name: 'Güncel sürümü aç' })).toBeNull()
   })
+
+  it('TO-19: sekme, satır sonu ve kontrol karakteri taşıyan adres çizilmez (tarayıcı "/\\t/x" yi şemasız dış adrese çevirir)', () => {
+    for (const adres of ['/\t/kotu.example', '/\n/kotu.example', '/\r/kotu.example', '/\u0000/kotu.example', '/a\u007fb', '/a b', '\\\\kotu.example', 'javascript:alert(1)']) {
+      ciz({ durum: 'eski_surum', yeniSurum: { adres } })
+      expect(within(kutu()).queryByRole('link', { name: 'Güncel sürümü aç' }), JSON.stringify(adres)).toBeNull()
+      cleanup()
+    }
+  })
+})
+
+describe('sağlam sınır: bozuk model kabul düğmesini AÇMAZ', () => {
+  it('genel toplam sayı değilse (NaN, sonsuz) kabul düğmesi yok, kutu kapalı; tutar "0,00" diye yazılmaz', () => {
+    for (const genel of [Number.NaN, Number.POSITIVE_INFINITY]) {
+      ciz({ toplamlar: { ...ORNEK.toplamlar, genel } })
+      expect(within(kutu()).queryByRole('button', { name: 'Teklifi kabul et' })).toBeNull()
+      expect(kutu().textContent).toContain('Bu teklif işlem almıyor')
+      expect(document.body.textContent).not.toContain('NaN')
+      cleanup()
+    }
+  })
+
+  it('dolu ama çözülemeyen geçerlilik tarihi kabul düğmesini açmaz', () => {
+    ciz({ gecerlilik: 'yarın' })
+    expect(within(kutu()).queryByRole('button', { name: 'Teklifi kabul et' })).toBeNull()
+    expect(kutu().textContent).toContain('Bu teklif işlem almıyor')
+  })
+})
+
+describe('tüketici kabulünden sonra özet', () => {
+  async function kabulEdildi(tuketiciMi: boolean) {
+    ciz({ tuketiciMi }, { satisKipiAcik: true, ucAcik: true, eylemler: eylemSahte() })
+    kabulAc()
+    adYaz('Ali Veli')
+    for (const onayKutusu of within(kutu()).queryAllByRole('checkbox')) fireEvent.click(onayKutusu)
+    await act(async () => {
+      fireEvent.click(within(kutu()).getByRole('button', { name: 'Kod gönder' }))
+    })
+    fireEvent.change(within(kutu()).getByLabelText(/Doğrulama kodu/), { target: { value: '123456' } })
+    await act(async () => {
+      fireEvent.click(within(kutu()).getByRole('button', { name: 'Kabul ediyorum' }))
+    })
+  }
+
+  it('tüketici: kopya cümlesi ön bilgilendirme ve sözleşmeyi de anar', async () => {
+    await kabulEdildi(true)
+    expect(kutu().textContent).toContain('Kabul özeti, ön bilgilendirme formu ve sözleşme e-posta adresinize gönderildi.')
+  })
+
+  it('tüketici değil: yalnız kabul özeti', async () => {
+    await kabulEdildi(false)
+    expect(kutu().textContent).toContain('Kabul özeti e-posta adresinize gönderildi.')
+    expect(kutu().textContent).not.toContain('ön bilgilendirme formu ve sözleşme e-posta')
+  })
 })
 
 describe('TO-20: Yazdır / PDF', () => {
@@ -562,6 +621,31 @@ describe('TO-20: Yazdır / PDF', () => {
     ciz()
     fireEvent.click(within(kutu()).getByRole('button', { name: 'Yazdır / PDF' }))
     expect(yazdir).toHaveBeenCalledTimes(1)
+  })
+
+  it('yazdırmadan ÖNCE adresten k (bağlantı belirteci) düşer, sonra geri gelir; başka sorgu ve parça korunur', () => {
+    window.history.replaceState(null, '', '/tr/teklif/TK20260002?k=gizli-belirtec&dil=tr#ust')
+    let yazdirirkenAdres = ''
+    vi.stubGlobal('print', () => {
+      yazdirirkenAdres = window.location.pathname + window.location.search + window.location.hash
+    })
+    ciz()
+    fireEvent.click(within(kutu()).getByRole('button', { name: 'Yazdır / PDF' }))
+    expect(yazdirirkenAdres).toBe('/tr/teklif/TK20260002?dil=tr#ust')
+    expect(yazdirirkenAdres).not.toContain('gizli-belirtec')
+    expect(window.location.search).toBe('?k=gizli-belirtec&dil=tr')
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('adreste k yoksa adres değişmez ve yazdırma yine çalışır', () => {
+    window.history.replaceState(null, '', '/tr/teklif/TK20260002')
+    const yazdir = vi.fn()
+    vi.stubGlobal('print', yazdir)
+    ciz()
+    fireEvent.click(within(kutu()).getByRole('button', { name: 'Yazdır / PDF' }))
+    expect(yazdir).toHaveBeenCalledTimes(1)
+    expect(window.location.pathname + window.location.search).toBe('/tr/teklif/TK20260002')
+    window.history.replaceState(null, '', '/')
   })
 })
 
@@ -593,7 +677,7 @@ describe('TO-21 / TO-22: değişiklik isteği ve ret (uçlar kapalı)', () => {
     await act(async () => {
       fireEvent.click(within(kutu()).getByRole('button', { name: 'Gönder' }))
     })
-    expect(istekGonder).toHaveBeenCalledWith('Adedi 6 yapın')
+    expect(istekGonder).toHaveBeenCalledWith({ metin: 'Adedi 6 yapın', surum: ORNEK.surum, gorulenToplam: ORNEK.toplamlar.genel })
     expect(within(kutu()).getByText('İsteğiniz firmaya iletildi.').getAttribute('role')).toBe('status')
     expect(within(kutu()).queryByPlaceholderText('Ör. 2. kattaki fanların adedi 6 olsun')).toBeNull()
   })
@@ -624,7 +708,7 @@ describe('TO-21 / TO-22: değişiklik isteği ve ret (uçlar kapalı)', () => {
     await act(async () => {
       fireEvent.click(within(kutu()).getByRole('button', { name: 'Teklifi reddet' }))
     })
-    expect(reddet).toHaveBeenCalledWith('Bütçe uygun değil')
+    expect(reddet).toHaveBeenCalledWith({ neden: 'Bütçe uygun değil', surum: ORNEK.surum, gorulenToplam: ORNEK.toplamlar.genel })
   })
 })
 

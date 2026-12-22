@@ -29,6 +29,9 @@ export interface KararKutusuProps {
   genelAd: string
   /** Biçimlenmiş genel toplam. */
   genel: string
+  /** Müşterinin gördüğü belge sürüm damgası ve genel toplam: kabul, istek ve ret çağrısıyla sunucuya gider (eylemler.ts). */
+  surum: string
+  gorulenToplam: number
   /** Geçerlilik metni; boş ise satır çizilmez (kabul edilmiş ya da tarih yok). */
   gecerlilik: string
   /** Süre uyarısı: bant çıkar. */
@@ -56,6 +59,25 @@ type KodHatasi = 'yanlis' | 'sure' | null
 
 const BLOK_STILI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' } as const
 
+/**
+ * Yazdır / PDF: bağlantı belirteci (`k`) yazdırma başlığında ve PDF'te adres olarak çıkmasın diye yazdırmadan ÖNCE adresten düşer,
+ * sonra geri konur (yazdırma penceresi kapanınca sayfa aynı adreste kalır; yenileme çalışır). Başka sorgu ve parça korunur.
+ */
+function yazdir() {
+  const ilk = new URL(window.location.href)
+  const belirtecli = ilk.searchParams.has('k')
+  if (belirtecli) {
+    const temiz = new URL(ilk.href)
+    temiz.searchParams.delete('k')
+    window.history.replaceState(window.history.state, '', temiz.pathname + temiz.search + temiz.hash)
+  }
+  try {
+    window.print()
+  } finally {
+    if (belirtecli) window.history.replaceState(window.history.state, '', ilk.pathname + ilk.search + ilk.hash)
+  }
+}
+
 /** Eylemi güvenle çağırır: reddedilirse (ağ yok) `ag`; ham hata ekrana ve konsola gitmez (kural 14, KVKK). */
 async function calistir<T extends { tur: string }>(is: () => Promise<T>): Promise<T | { tur: 'ag' }> {
   try {
@@ -68,6 +90,7 @@ async function calistir<T extends { tur: string }>(is: () => Promise<T>): Promis
 export function KararKutusu(p: KararKutusuProps) {
   const { metin, dil, eylemler } = p
   const M = (anahtar: string, degerler?: Readonly<Record<string, string | number>>) => teklifOnayMetni(metin, anahtar, degerler)
+  const gorulen = { surum: p.surum, gorulenToplam: p.gorulenToplam }
   const servis = p.ucAcik ? eylemler : undefined
   const acik = servis !== undefined
 
@@ -163,13 +186,13 @@ export function KararKutusu(p: KararKutusuProps) {
       return
     }
     setBekliyor(true)
-    const sonuc = await calistir(() => servis.kabulEt({ ad: ad.trim(), unvan: unvan.trim(), kod, tuketici: p.tuketiciOnayi, onaylar: { onBilgi, mesafeli } }))
+    const sonuc = await calistir(() => servis.kabulEt({ ad: ad.trim(), unvan: unvan.trim(), kod, onaylar: { onBilgi, mesafeli }, ...gorulen }))
     setBekliyor(false)
     if (sonuc.tur === 'kod_yanlis') return setKodHata('yanlis')
     if (sonuc.tur === 'kod_sure') return setKodHata('sure')
     if (!basariliMi(sonuc, 'kabul')) return
     const kimOldu = [ad.trim(), unvan.trim()].filter((x) => x !== '').join(' · ')
-    setKabulYerel([M('mo.kabul-alt', { ad: kimOldu, tarih: tarihYaz(bugunIso(new Date())) }), M('mo.kopya')].join(' '))
+    setKabulYerel([M('mo.kabul-alt', { ad: kimOldu, tarih: tarihYaz(bugunIso(new Date())) }), M(p.tuketiciOnayi ? 'mo.kopya-tuketici' : 'mo.kopya')].join(' '))
     kabulKapat()
   }
 
@@ -179,7 +202,7 @@ export function KararKutusu(p: KararKutusuProps) {
     setRetHata(null)
     if (servis === undefined) return setBildirim({ yer: 'istek', tur: 'kapali' })
     setBekliyor(true)
-    const sonuc = await calistir(() => servis.istekGonder(istek.trim()))
+    const sonuc = await calistir(() => servis.istekGonder({ metin: istek.trim(), ...gorulen }))
     setBekliyor(false)
     if (basariliMi(sonuc, 'istek')) {
       setIstek('')
@@ -193,7 +216,7 @@ export function KararKutusu(p: KararKutusuProps) {
     setRetHata(null)
     if (servis === undefined) return setBildirim({ yer: 'istek', tur: 'kapali' })
     setBekliyor(true)
-    const sonuc = await calistir(() => servis.reddet(ret.trim()))
+    const sonuc = await calistir(() => servis.reddet({ neden: ret.trim(), ...gorulen }))
     setBekliyor(false)
     if (basariliMi(sonuc, 'istek')) setReddedildi(true)
   }
@@ -361,7 +384,7 @@ export function KararKutusu(p: KararKutusuProps) {
           </Button>
         ) : null}
 
-        <Button tur="cerceveli" tam onClick={() => window.print()}>
+        <Button tur="cerceveli" tam onClick={yazdir}>
           {M('mo.pdf')}
         </Button>
       </div>

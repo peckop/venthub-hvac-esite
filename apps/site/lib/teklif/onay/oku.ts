@@ -16,16 +16,59 @@
  * Açık bir "okunamadı" sonucu yoktur: müşteri için "bulunamadı" ile "şu an okunamadı" farkı yeni bilgi vermez ve numara
  * sızdırmaz; ayrım gerekirse sağlayıcı kartında SATIŞ karar verir.
  */
+import { z } from 'zod'
 import type { Dil } from '@/lib/dil'
-import type { TeklifOnayGorunumu } from './gorunum'
+import { gunluk } from '@/lib/tazeleme/gunluk'
+import { kalanGun } from './bicim'
+import { KOSUL_ANAHTARLARI, TEKLIF_DURUMLARI, type TeklifOnayGorunumu } from './gorunum'
 
 export interface TeklifOkumaGirdisi {
   /** Adres parçası (`/tr/teklif/{no}`); sayfa biçimini doğrular (`TEKLIF_NO_KALIBI`). */
   no: string
-  /** `?k=` bağlantı belirteci; yoksa null. Günlüğe, hata iletisine ya da yanıt başlığına YAZILMAZ. */
-  belirtec: string | null
+  /** `?k=` bağlantı belirteci (zorunlu: belirteçsiz istek sağlayıcıya HİÇ gelmez). Günlüğe, hata iletisine ya da yanıt başlığına YAZILMAZ. */
+  belirtec: string
   dil: Dil
 }
+
+/**
+ * Sağlayıcı çıktısının SIKI doğrulaması: yalnız müşteri yüzü alanları geçer; maliyet, kâr, alış, iç not ve bilinmeyen her alan
+ * AYIKLANIR (zod nesnesi bilinmeyen anahtarı atar), yani sağlayıcı yanlışlıkla fazladan alan verse de ekrana ve sayfa yüküne gitmez.
+ * Bozuk model (sayı olmayan tutar, dolu ama çözülemeyen geçerlilik tarihi, bilinmeyen durum, eksik alan) `yok` olur.
+ * `selection_context` ham kalır (görünüm kendi zod'undan geçirir).
+ */
+const sayi = z.number()
+const metinOrNull = z.string().nullable()
+const gorunumSemasi = z
+  .object({
+    no: z.string().min(1),
+    surum: z.string().min(1),
+    firma: metinOrNull,
+    durum: z.enum(TEKLIF_DURUMLARI),
+    para: z.enum(['TRY', 'USD', 'EUR']),
+    tarih: metinOrNull,
+    gecerlilik: metinOrNull,
+    musteri: metinOrNull,
+    tuketiciMi: z.boolean(),
+    kalemler: z.array(
+      z.object({
+        ad: z.string(),
+        aciklama: metinOrNull,
+        miktar: sayi,
+        fiyat: sayi.nullable(),
+        iskontolar: z.array(sayi),
+        tutar: sayi,
+        selection_context: z.unknown().optional(),
+      }),
+    ),
+    toplamlar: z.object({ araToplam: sayi, kdv: sayi, genel: sayi }),
+    kosullar: z.partialRecord(z.enum(KOSUL_ANAHTARLARI), z.string()),
+    sorumlu: metinOrNull,
+    yeniSurum: z.object({ adres: z.string() }).nullable(),
+    kabul: z.object({ ad: z.string(), unvan: metinOrNull, tarih: metinOrNull, tuketici: z.boolean() }).nullable(),
+    iletisim: z.object({ tel: metinOrNull, eposta: metinOrNull, whatsapp: metinOrNull }).nullable(),
+    imzaliDosyaAdi: metinOrNull,
+  })
+  .refine((g) => g.gecerlilik === null || kalanGun(g.gecerlilik, '2000-01-01') !== null, { path: ['gecerlilik'] })
 
 export type TeklifOkumaSonucu = { tur: 'bulundu'; gorunum: TeklifOnayGorunumu } | { tur: 'yok' }
 
@@ -54,10 +97,19 @@ export function bagliSaglayici(): TeklifSaglayici | null {
 export async function teklifOku(girdi: TeklifOkumaGirdisi, saglayici: TeklifSaglayici | null = bagliSaglayici()): Promise<TeklifOkumaSonucu> {
   if (saglayici === null) return { tur: 'yok' }
   if (!TEKLIF_NO_KALIBI.test(girdi.no)) return { tur: 'yok' }
-  if (girdi.belirtec !== null && (girdi.belirtec === '' || girdi.belirtec.length > BELIRTEC_EN_UZUN)) return { tur: 'yok' }
+  if (typeof girdi.belirtec !== 'string' || girdi.belirtec === '' || girdi.belirtec.length > BELIRTEC_EN_UZUN) return { tur: 'yok' }
   try {
-    return await saglayici.oku(girdi)
-  } catch {
+    const ham = await saglayici.oku(girdi)
+    if (ham.tur !== 'bulundu') return { tur: 'yok' }
+    const sonuc = gorunumSemasi.safeParse(ham.gorunum)
+    if (!sonuc.success) {
+      gunluk('hata', 'teklif-okuma-model-gecersiz', { alanlar: sonuc.error.issues.map((s) => s.path.join('.')).slice(0, 5) })
+      return { tur: 'yok' }
+    }
+    return { tur: 'bulundu', gorunum: sonuc.data }
+  } catch (hata) {
+    // Sunucu günlüğüne TEK satır: belirteç, numara ve hata iletisi YAZILMAZ (sır ve kişisel veri yok); yalnız hata türü.
+    gunluk('hata', 'teklif-okuma-hatasi', { tur: hata instanceof Error ? hata.name : typeof hata })
     return { tur: 'yok' }
   }
 }

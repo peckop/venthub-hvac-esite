@@ -10,6 +10,7 @@ export const BUGUN = '2026-12-22'
 
 export const ORNEK: TeklifOnayGorunumu = {
   no: 'TK20260002',
+  surum: '3',
   firma: 'Örnek Firma',
   durum: 'gonderildi',
   para: 'TRY',

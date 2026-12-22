@@ -20,7 +20,8 @@ import { teklifOku } from '@/lib/teklif/onay/oku'
  * VERİR; görünüm `components/teklif-onay` testleriyle, bu sayfanın bulunan-teklif dalı sahte sağlayıcıyla kanıtlanır. Sağlayıcı ve
  * uçlar AYRI kart ve AYRI güvenlik incelemesidir (ödeme, KVKK, yetki alanı; INV-AUTH-DEFINER-ANON-1).
  *
- * Satış kipi yalnız teklif bulunduktan sonra okunur (tüketici onayları satış kipine bağlıdır); okuma başarısızsa kapalı sayılır (fail-closed).
+ * Satış kipi yalnız teklif bulunduktan sonra okunur (tüketici onayları satış kipine bağlıdır). Kip okunamazsa kapalı sayılır: tüketici
+ * onayları ÇİZİLMEZ ve kabul sunucuda REDDEDİLİR (sunucu alıcı türünü ve kipi kendisi okur, istemciden almaz; `lib/teklif/onay/eylemler.ts`).
  * Bugün sunucuda hesaplanır (Türkiye günü); görünüm saat okumaz.
  */
 export const dynamic = 'force-dynamic'
