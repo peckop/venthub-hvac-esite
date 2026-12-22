@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PAKETLER, alanKarari, bosMu, geriAlKarari, gorselKarari, manifestIhlalleri, oranIhlalleri, planKur, siraliHataMi, yasakMi } from '../yayin-paketi-kurallar.mjs'
+import { PAKETLER, alanKarari, bagintiIhlalleri, bosMu, geriAlKarari, gorselKarari, manifestIhlalleri, oranIhlalleri, planKur, siraliHataMi, yasakMi } from '../yayin-paketi-kurallar.mjs'
 import { adimlarKur, argumanlar, geriAlAdimlari, main, medyaAdresleri, medyadaOlmayanlar, raporDenetle, yazimOnayi, yedekIhlalleri, yedekKur } from '../yayin-paketi-yaz.mjs'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, writeFileSync } from 'node:fs'
@@ -129,9 +129,23 @@ describe('CA WE D içeriği', () => {
     expect(JSON.stringify(m)).not.toContain('"teknik"')
     expect(m.kaynak.not).toContain('12,57,50')
   })
-  it('ölçü tablosu katalog s.76 ile aynı: 16092 H = 80,5; 16089 E = 157', () => {
+  it('ölçü tablosu: 16092 H = 80,5 (katalog s.76); 16089 ØE = 197 (üretici sayfası; katalog 157 yazar, satır tekrarı)', () => {
     expect(m.aile.yeni.olcu_cizimi.olcu['VRT-16092'].H).toBe(80.5)
-    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-16089'].E).toBe(157)
+    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-16089'].E).toBe(197)
+    expect(m.aile.yeni.olcu_cizimi.kaynak.not).toContain('157')
+  })
+  it('H + E/2 bağıntısı gövde boyu başına sabit (büyük 179,5, küçük 141,5); bozulursa yakalanır', () => {
+    const oc = m.aile.yeni.olcu_cizimi
+    expect(bagintiIhlalleri(oc)).toEqual([])
+    const k = klon(oc)
+    k.olcu['VRT-16089'].E = 157
+    expect(bagintiIhlalleri(k).join(' | ')).toContain('A=360 grubunda VRT-16089')
+    const b = klon(oc)
+    delete b.olcu['VRT-16087'].H
+    expect(bagintiIhlalleri(b).join(' | ')).toContain('terim eksik')
+    const y = klon(oc)
+    delete y.baginti
+    expect(bagintiIhlalleri(y)).toEqual([])
   })
 })
 

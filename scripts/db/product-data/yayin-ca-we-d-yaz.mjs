@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * OPS-ONAY-NO: 810
- * OPS-ONAY-MANIFEST-SHA256: 8014f81dc83e3a7768fee15186eaf304280ed7eac74310f61e97a9eadfd3d910
+ * OPS-ONAY-MANIFEST-SHA256: 70eb751ba8f2caf0278dcc308d591b5eddd33c2756940fcb61f1f4a84aa77c2d
  * CA WE D yayın paketi giriş betiği (KTL-207; OPS emri 22 Aralık; yalnız hazırla ve kuru koş, YAZMA). Paket SABİT `yayin-ca-we-d-manifest.json`dır:
  * başlıktaki OPS-ONAY-MANIFEST-SHA256 onun özetidir; manifest değişirse özet ve onay yenilenir. Tüm mantık `yayin-paketi-yaz.mjs`tedir; bu dosya yalnız
  * paketi sabitler (`--paket` verilemez) ve KENDİ iş numarasını taşır, böylece CA WE D onayı (810) Sanikit paketini (809) açamaz.
