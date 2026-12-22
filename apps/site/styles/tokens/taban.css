@@ -1,6 +1,5 @@
 /* Taban (Recep 11-04 "her sayfada farklı yazı karakteri"): tarayıcı varsayılanı (Times, düğmede Arial) hiçbir yerde çıkmasın. Sayfa ve form öğeleri arayüz yazısını alır. Tek yer. */
 html,body{font-family:var(--font-sans);color:hsl(var(--text-strong))}
-html{line-height:normal} /* TSR-154: prototipte Tailwind preflight yok, satır yüksekliği normal; preflight'ın 1,5 değeri etiket/başlık kutularını 2-4 px uzatıyordu (alt sekme 50,5↔48, "Kategoriler" 25,5↔21,7). Açık lineHeight yazan öğeler etkilenmez. */
 button,input,select,textarea{font-family:inherit}
 /* Etkileşim durumları (Recep 11-10 "standartları kabuğa göre oturtalım"): üstüne gelme · basma · klavye odağı TEK YER.
  * Bileşen tıklanan kökte data-etkin taşır: secim (seçim kartı/satırı/kutusu: ChoiceRow, ApplicationTile, Segmented secim) · kip (kip düğmesi: Segmented kip) · cip (Chip) · kart (tıklanan kart: SeriesCard) · cerceve (kendisi bağlantı olmayan bilgi kartı: marka kartı; yalnız kenar navy) · genel (öteki düğme/satır: zemin %5 koyulaşır — Pagination, ViewToggle, VariantPicker, TabbedPanel, ExpandCard, ScrollArrows, TrustLine, Performance, SoundTable, QuantityStepper). Kart (Card) kendi gölgesini --shadow-kart-hover ile verir.
