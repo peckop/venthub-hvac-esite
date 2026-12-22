@@ -94,9 +94,19 @@ function ogeler(v: unknown, dil: Dil): SeriKaydiOgesi[] {
   return sonuc
 }
 
+/**
+ * Yedek okuma (SR-80/81, KTL-211): bazı seri kayıtlarında aksesuar listesi üst anahtar `aksesuar` yerine `bloklar` içinde başlığı "Aksesuarlar"
+ * (EN "Accessories") olan bloktur. Üst anahtar yoksa o blok aksesuar bölümüne alınır ve blok listesinden çıkarılır (iki kez çizilmez);
+ * ikisi de varsa üst anahtar kazanır, blok olduğu gibi blok kalır.
+ */
+const AKSESUAR_BASLIKLARI = new Set(['aksesuarlar', 'accessories'])
+const aksesuarBasligiMi = (b: Record<string, unknown>): boolean => (['tr', 'en'] as const).some((d) => AKSESUAR_BASLIKLARI.has(metin(b.baslik, d)?.toLocaleLowerCase('en-US') ?? ''))
+
 export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
   if (!kayit(ham)) return null
   const bloklar: SeriKaydiBlogu[] = []
+  const ustAksesuarVar = kayit(ham.aksesuar) && ogeler(ham.aksesuar.ogeler, dil).length > 0
+  let yedekAksesuar: SeriKaydiAksesuari | null = null
   if (Array.isArray(ham.bloklar)) {
     for (const b of ham.bloklar) {
       if (!kayit(b)) continue
@@ -104,10 +114,14 @@ export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
       const liste = ogeler(b.ogeler, dil)
       if (baslik === null || liste.length === 0) continue
       const kaynak = metin(b.kaynak, dil)
+      if (!ustAksesuarVar && yedekAksesuar === null && aksesuarBasligiMi(b)) {
+        yedekAksesuar = { ogeler: liste, ...(kaynak === null ? {} : { kaynak }) }
+        continue
+      }
       bloklar.push({ baslik, ogeler: liste, ...(kaynak === null ? {} : { kaynak }) })
     }
   }
-  let aksesuar: SeriKaydiAksesuari | null = null
+  let aksesuar: SeriKaydiAksesuari | null = yedekAksesuar
   if (kayit(ham.aksesuar)) {
     const liste = ogeler(ham.aksesuar.ogeler, dil)
     if (liste.length > 0) {
