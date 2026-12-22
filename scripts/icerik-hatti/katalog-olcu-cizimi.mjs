@@ -24,6 +24,8 @@ const BURASI = dirname(fileURLToPath(import.meta.url))
 export const TABLO = 'katalog_aile'
 export const KOLON = 'olcu_cizimi'
 export const MEDYA = 'https://medya.venthub.com.tr'
+/** Canlı SKU önekleri (prototipte önek eksik anahtarlar için; yalnız tek önekle eşleşirse kullanılır). */
+export const SKU_ONEKLERI = ['VRT-', 'AVE-', 'SEA-']
 
 export const dizinOku = (yol = join(BURASI, 'veri', 'olcu-cizimi-dizin.json')) => JSON.parse(readFileSync(yol, 'utf8')).seri
 
@@ -70,7 +72,21 @@ export const DUZELTMELER = {
    */
   'seat-serisi': {
     'SEA-51352001': { P: 822, S: 432, X1: 132, X2: 600 },
-    'SEA-51350000': null, 'SEA-51352003': null, 'SEA-51352004': null, '52302000': null, '52302010': null, '52352000': null,
+    // KTL-181 (görselle s.18): 51352003 ve 51352004 de 400/690 V ATEX; "1450 ATEX or 7,5 kW" satırı geçerli
+    'SEA-51352003': { P: 822, S: 432, X1: 132, X2: 600 },
+    'SEA-51352004': { P: 822, S: 432, X1: 132, X2: 600 },
+    // 730 d/dk ve 1720 d/dk EC kodları için kaynakta boyut satırı yok (yalnız 930 ve 1450): satır çıkarılır
+    'SEA-51350000': null, '52302000': null, '52302010': null, '52352000': null,
+  },
+  /** HRI FLAT 188510 s.64 (KTL-181): E hücresine Ø yapışmış ("551 125", "650 150"); E yalnız 551 ve 650. Ø nominal çap ayrı sütun (harf listesinde yok). */
+  'vortice-hri-flat': { 'VRT-11281': { E: 551 }, 'VRT-11282': { E: 650 } },
+  /**
+   * ISI GERİ KAZANIM 188510 (KTL-181): s.47 ortak satır (10911, 12106) A712 B845 C455 D700 E215 F410 G220 Ø150: prototipte G 455 ve E 220 kaymış.
+   * 10930 için boyut satırı yok (prototip 10924 satırıyla aynı), 12101 için s.53 harf başlığı okunamadı: bu iki satır çıkarılır.
+   */
+  'vortice-isi-geri-kazanim': {
+    'VRT-10911': { G: 220, E: 215 }, 'VRT-12106': { G: 220, E: 215 },
+    'VRT-10930': null, 'VRT-12101': null,
   },
   /**
    * VORT PRESS 186926 (KTL-181, görselle s.80): 11971/11972 (140 LL I) prototip satırı s.80'de birebir doğru. 11995/11996 (110 LL I) prototipte
@@ -153,16 +169,26 @@ export function paketKur(dizin, canliModeller, aileKodlari, yuklu = null) {
   const sayim = { model: 0, deger: 0, cizim: 0 }
   for (const [kod, s] of Object.entries(dizin)) {
     if (!aileKodlari.has(kod)) { aileYok.push(kod); continue }
-    const yayinda = (sku) => canliModeller.get(sku) === 'yayinda'
+    // Prototip anahtarlarının bir kısmı önek taşımaz ("17147", "52302000"); canlı SKU'da önek vardır (VRT-, AVE-, SEA-). Tek önekle eşleşiyorsa canlı SKU kullanılır.
+    const kanon = (sku) => {
+      if (canliModeller.has(sku)) return sku
+      const adaylar = SKU_ONEKLERI.filter((o) => canliModeller.has(o + sku))
+      return adaylar.length === 1 ? adaylar[0] + sku : sku
+    }
+    const yayinda = (sku) => canliModeller.get(kanon(sku)) === 'yayinda'
     const cizim = []
     for (const z of s.cizim ?? []) {
       const gorsel = gorselAdresi(z.dosya)
       if (yuklu && !yuklu.has(gorsel)) { eksikGorsel.push({ seri: kod, gorsel }); continue }
-      cizim.push({ gorsel, kaynakSayfa: z.kaynakSayfa ?? null, modeller: (z.modeller ?? []).filter(yayinda) })
+      cizim.push({ gorsel, kaynakSayfa: z.kaynakSayfa ?? null, modeller: (z.modeller ?? []).filter(yayinda).map(kanon) })
     }
     const olcu = {}
-    for (const [sku, ham] of Object.entries(s.olcu?.deger ?? {})) {
-      const harfler = duzeltmeUygula(ham, DUZELTMELER[kod]?.[sku])
+    for (const [ham0, ham] of Object.entries(s.olcu?.deger ?? {})) {
+      const sku = kanon(ham0)
+      const duzTablo = DUZELTMELER[kod] ?? {}
+      // null "satırı çıkar" anlamına gelir; bu yüzden ?? değil, anahtarın varlığına bakılır
+      const duz = Object.hasOwn(duzTablo, ham0) ? duzTablo[ham0] : duzTablo[sku]
+      const harfler = duzeltmeUygula(ham, duz)
       if (harfler === null) { eslesmeyen.push({ seri: kod, sku, neden: 'kaynakta satır eşlemesi doğrulanamadı' }); continue }
       if (yayinda(sku)) { olcu[sku] = harfler; sayim.model++; sayim.deger += Object.keys(harfler).length } else eslesmeyen.push({ seri: kod, sku, neden: canliModeller.has(sku) ? `yayında değil (${canliModeller.get(sku)})` : 'canlıda yok' })
     }

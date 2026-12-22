@@ -118,7 +118,17 @@ describe('katalog-olcu-cizimi (KTL-178)', () => {
     expect(paket('avens-nimus').satirlar[0].olcu_cizimi.olcu.NS501614107.O).toBe(130)
     const seat = paket('seat-serisi')
     expect(seat.satirlar[0].olcu_cizimi.olcu['SEA-51352001']).toMatchObject({ P: 822, S: 432, X1: 132, X2: 600 })
-    expect(seat.eslesmeyen.map((e: { sku: string }) => e.sku).sort()).toEqual(['52302000', '52302010', '52352000', 'SEA-51350000', 'SEA-51352003', 'SEA-51352004'])
+    expect(seat.eslesmeyen.map((e: { sku: string }) => e.sku).sort()).toEqual(['52302000', '52302010', '52352000', 'SEA-51350000'])
+    expect(seat.satirlar[0].olcu_cizimi.olcu['SEA-51352004']).toMatchObject({ P: 822, S: 432, X1: 132, X2: 600 })
+  })
+
+  it('önek eksik prototip anahtarı canlı SKU ile eşleşir ve canlı SKU adıyla yazılır; belirsiz ya da yayında olmayan eşleşmez', () => {
+    const d2 = { 'seri-x': { cizim: [{ dosya: 'gorsel/olcu/x.png', kaynakSayfa: 1, modeller: ['17147'] }], olcu: { birim: 'mm', harf: ['A'], deger: { '17147': { A: 5 }, '99999': { A: 6 } } } } }
+    const c2 = new Map([['VRT-17147', 'yayinda'], ['VRT-99999', 'yayinda'], ['AVE-99999', 'yayinda']])
+    const p = paketKur(d2, c2, new Set(['seri-x']))
+    expect(Object.keys(p.satirlar[0].olcu_cizimi.olcu)).toEqual(['VRT-17147'])
+    expect(p.satirlar[0].olcu_cizimi.cizim[0].modeller).toEqual(['VRT-17147'])
+    expect(p.eslesmeyen).toEqual([{ seri: 'seri-x', sku: '99999', neden: 'canlıda yok' }])
   })
 
   it('kuru koşu raporu: beklenen sayı, 0 hata, silme ve ekleme yok, hedef dışı kolon reddedilir', () => {
