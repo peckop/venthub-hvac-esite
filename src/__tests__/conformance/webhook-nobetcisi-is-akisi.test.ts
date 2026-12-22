@@ -28,7 +28,10 @@ export function ihlaller(ham: string): string[] {
     .join('\n')
   const on = /^on:\n((?:[ \t]+.*\n?|\n)+)/m.exec(yaml)?.[1] ?? ''
   if (!/^\s+workflow_dispatch:/m.test(on)) out.push('workflow_dispatch yok')
-  const tetikler = [...on.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1])
+  // Girinti ve tırnak biçiminden bağımsız: `on:` bloğunun EN SIĞ girintisindeki anahtarlar tetiktir ("pull_request": ya da 4 boşluk dahil).
+  const anahtarlar = [...on.matchAll(/^([ \t]+)["']?([a-z_]+)["']?:/gm)].map((m) => ({ girinti: m[1].length, ad: m[2] }))
+  const enSig = Math.min(...anahtarlar.map((a) => a.girinti))
+  const tetikler = anahtarlar.filter((a) => a.girinti === enSig).map((a) => a.ad)
   const izinli = new Set(['schedule', 'workflow_dispatch'])
   const fazla = tetikler.filter((t) => !izinli.has(t))
   if (fazla.length) out.push(`izin listesi dışı tetik: ${fazla.join(',')} (yalnız schedule ve workflow_dispatch)`)
@@ -55,7 +58,19 @@ export function ihlaller(ham: string): string[] {
   if (/:\s*write\b/.test(yaml)) out.push('yazma izni var')
   if (/self-hosted/.test(yaml)) out.push('self-hosted runner')
   if (/secrets\s*\[|toJSON\s*\(\s*secrets|secrets\s*\}\}|inherit/.test(yaml)) out.push('secrets[..] / toJSON(secrets) / inherit yasak (yalnız secrets.SUPABASE_DB_URL)')
-  if (/\|\|\s*true|continue-on-error|^\s+if:\s/m.test(yaml)) out.push('fail-open: `|| true`, continue-on-error ya da `if:` (olcememek gecmek degildir)')
+  // Fail-open yolları (olcememek gecmek degildir): `|| true`/`|| :`/`|| exit 0`, `; true`/`; exit 0`, `set +e`, continue-on-error,
+  // `if:` (adımın ilk anahtarı `- if:` dahil). Denetçi ölçümü (#3187 O2): önceki desen bunların dokuzuna kördü.
+  if (/\|\|\s*(true\b|:|exit\s+0\b)|;\s*(true\b|exit\s+0\b)|set\s+\+e|continue-on-error|^\s*(?:-\s+)?if:/m.test(yaml)) {
+    out.push('fail-open: `|| true`/`|| :`/`|| exit 0`, `; true`, `set +e`, continue-on-error ya da `if:` (olcememek gecmek degildir)')
+  }
+  // Olumlu doğrulama: koruyucu satırlar BULUNMALI (silinmesi de kırmızıdır).
+  if (!/^\s+runs-on: ubuntu-latest\s*$/m.test(yaml)) out.push('runs-on sabit `ubuntu-latest` olmalı')
+  const adimlar = yaml.split(/^\s+- name:/m)
+  const nobetciAdimi = adimlar.find((a) => a.includes('node scripts/db/checks/webhook-yanit-nobetcisi.mjs')) ?? ''
+  if (!/^\s+timeout-minutes:\s*\d+\s*$/m.test(nobetciAdimi)) out.push('nöbetçi adımında timeout-minutes yok')
+  if (!/^\s+set -Eeuo pipefail\s*$/m.test(nobetciAdimi)) out.push('nöbetçi adımında `set -Eeuo pipefail` yok')
+  const sonSatir = yaml.split('\n').map((l) => l.trim()).filter(Boolean).at(-1)
+  if (sonSatir !== 'node scripts/db/checks/webhook-yanit-nobetcisi.mjs') out.push('run bloğu nöbetçi betik komutuyla bitmiyor')
   if (/\bnpm\s+(i|install|add)\b|\byarn\b/.test(yaml)) out.push('kilitsiz kurulum (npm install/yarn) yasak; yalnız kur.sh pg-surucu')
   const secrets = [...yaml.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1])
   if (secrets.some((s) => s !== 'SUPABASE_DB_URL') || secrets.length !== 1) out.push(`yalnız SUPABASE_DB_URL sırrı (bulunan: ${secrets.join(',') || 'yok'})`)
@@ -102,6 +117,16 @@ describe('INV-WEBHOOK-NOBETCI-SIK-1 · webhook nöbetçisi zamanlı iş akışı
     ['fail-open: || true', (s) => s.replace('node scripts/db/checks/webhook-yanit-nobetcisi.mjs', 'node scripts/db/checks/webhook-yanit-nobetcisi.mjs || true'), 'fail-open'],
     ['fail-open: continue-on-error', (s) => s.replace('        timeout-minutes: 3\n', '        timeout-minutes: 3\n        continue-on-error: true\n'), 'fail-open'],
     ['fail-open: if false', (s) => s.replace('        timeout-minutes: 3\n', '        timeout-minutes: 3\n        if: false\n'), 'fail-open'],
+    ['fail-open: adımın ilk anahtarı `- if: false`', (s) => s.replace('      - name: Webhook yanit', '      - if: false\n        name: Webhook yanit'), 'fail-open'],
+    ['fail-open: || exit 0', (s) => s.replace('mjs\n', 'mjs || exit 0\n'), 'fail-open'],
+    ['fail-open: || :', (s) => s.replace('mjs\n', 'mjs || :\n'), 'fail-open'],
+    ['fail-open: ; true', (s) => s.replace('mjs\n', 'mjs; true\n'), 'fail-open'],
+    ['fail-open: set +e', (s) => s.replace('set -Eeuo pipefail\n', 'set +e\n'), 'fail-open'],
+    ['set -Eeuo pipefail silinir', (s) => s.replace(/ {10}set -Eeuo pipefail\n/, ''), 'pipefail'],
+    ['nöbetçi adımının timeout-minutes silinir', (s) => s.replace('        timeout-minutes: 3\n', ''), 'timeout-minutes'],
+    ['tırnaklı "pull_request": tetiği', (s) => s.replace('  workflow_dispatch:\n', '  workflow_dispatch:\n  "pull_request":\n'), 'pull_request'],
+    ['4 boşluk girintili on: bloğuna pull_request', (s) => s.replace(/^on:\n([\s\S]*?)\n\n(?=# Depo PUBLIC)/m, (_m, b: string) => `on:\n${b.split('\n').map((l) => (l ? `  ${l}` : l)).join('\n')}\n    pull_request:\n\n`), 'pull_request'],
+    ['runs-on sabit değil', (s) => s.replace('runs-on: ubuntu-latest', 'runs-on: ${{ inputs.runner }}'), 'runs-on'],
     ['her saat koşar', (s) => s.replace("'17 1,6,11,16,21 * * *'", "'17 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *'"), 'günde'],
     ['statement_timeout 99999', (s) => s.replace('statement_timeout=8000', 'statement_timeout=99999'), 'statement_timeout'],
     ['kilitsiz npm kurulum', (s) => s.replace('bash .github/ci-bagimliliklari/kur.sh pg-surucu', 'npm install pg'), 'kilitsiz'],
