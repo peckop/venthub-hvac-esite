@@ -1,69 +1,148 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import VitrinBulunamadi from './not-found'
 
-const parametreler = vi.hoisted(() => ({ lang: 'tr' as string | undefined, yol: '/tr/urunler/yok' }))
-vi.mock('next/navigation', () => ({ useParams: () => ({ lang: parametreler.lang }), usePathname: () => parametreler.yol }))
+const durum = vi.hoisted(() => ({
+  lang: 'tr' as string | undefined,
+  yol: '/tr/urunler/yok',
+  itilen: [] as string[],
+  menu: null as null | (() => Promise<unknown>),
+}))
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ lang: durum.lang }),
+  usePathname: () => durum.yol,
+  useRouter: () => ({ push: (adres: string) => durum.itilen.push(adres) }),
+}))
+vi.mock('@/lib/katalog/menu', () => ({
+  menuGruplariYukle: (dil: string) =>
+    durum.menu !== null
+      ? durum.menu()
+      : Promise.resolve([
+          { id: 'fanlar', ad: dil === 'en' ? 'Fans' : 'Fanlar', model: 12, href: dil === 'en' ? '/en/products/fans' : '/tr/urunler/fanlar', turler: [] },
+          { id: 'bos', ad: 'Boş grup', model: 0, href: '/tr/urunler/bos', turler: [] },
+        ]),
+}))
 
-/* Kabul ölçümü EK-1d: bilinmeyen grup/tür adresi başlıksız, çıkışsız İngilizce varsayılan 404 veriyordu. */
+async function ciz() {
+  return render(await VitrinBulunamadi())
+}
+
+/* Kabul ölçümü EK-1d (bilinmeyen grup/tür adresi başlıksız, çıkışsız İngilizce varsayılan 404 veriyordu) ve şartname ALT-370 DR-4..DR-10 (prototip Durum.dc.html 404). */
 describe('vitrin 404 sayfası', () => {
   afterEach(cleanup)
 
   beforeEach(() => {
-    parametreler.lang = 'tr'
-    parametreler.yol = '/tr/urunler/yok'
+    durum.lang = 'tr'
+    durum.yol = '/tr/urunler/yok'
+    durum.itilen = []
+    durum.menu = null
   })
 
-  it('Türkçe: başlık, mesaj ve iki çıkış bağlantısı; adsız bağlantı ve ham anahtar yok', () => {
-    const { container } = render(<VitrinBulunamadi />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Sayfa bulunamadı' })).toBeTruthy()
-    expect(screen.getByText('Aradığınız sayfa yayında değil ya da kaldırılmış.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Ana sayfaya dön' }).getAttribute('href')).toBe('/tr')
-    expect(screen.getByRole('link', { name: 'Ürünlere dön' }).getAttribute('href')).toBe('/tr/urunler')
+  it('Türkçe: "404 · {adres}" satırı, tx.e_nf1 başlığı, tx.e_nf2 açıklaması; ham anahtar yok', async () => {
+    const { container } = await ciz()
+    expect(container.querySelector('[data-adres]')?.textContent).toBe('404 · /tr/urunler/yok')
+    expect(screen.getByRole('heading', { level: 1, name: 'Bu adreste bir sayfa yok.' })).toBeTruthy()
+    expect(container.textContent).toContain('Taşınan sayfalar yeni adreslerine kendiliğinden yönlenir')
     expect(container.textContent).not.toContain('⟦')
     expect(container.querySelector('[lang="tr"]')).not.toBeNull()
-    // Sayfa kabı (yan boşluk, içerik genişliği sınırı) ve düğmeler başlığın ALTINDA (prototip Sayfa.dc.html `sy.yok`).
     expect(container.querySelector('main#icerik[data-tur="bulunamadi"]')).not.toBeNull()
+    // Adres satırı başlığın ÜSTÜNDE (prototip sırası: adres, başlık, çıkış kartı).
+    const adres = container.querySelector('[data-adres]') as Element
     const baslik = screen.getByRole('heading', { level: 1 })
-    const cikis = screen.getByRole('link', { name: 'Ana sayfaya dön' })
-    expect(baslik.compareDocumentPosition(cikis) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    for (const dugme of container.querySelectorAll('a,button')) expect((dugme.textContent ?? '').trim() !== '' || dugme.getAttribute('aria-label')).toBeTruthy()
+    const kart = container.querySelector('[data-cikislar]') as Element
+    expect(adres.compareDocumentPosition(baslik) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(baslik.compareDocumentPosition(kart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('İngilizce: EN başlık ve /en/products çıkışı, Türkçe kalıntı yok', () => {
-    parametreler.lang = 'en'
-    const { container } = render(<VitrinBulunamadi />)
-    expect(screen.getByRole('link', { name: /products/i }).getAttribute('href')).toBe('/en/products')
-    expect(screen.getAllByRole('link', { name: /\bhome\b/i }).map((a) => a.getAttribute('href'))).toEqual(['/en', '/en'])
+  it('prototipte olmayan dolu "Ana sayfaya dön" ve "Ürünlere dön" düğmeleri çizilmez (OPS kararı)', async () => {
+    await ciz()
+    expect(screen.queryByRole('link', { name: 'Ana sayfaya dön' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Ürünlere dön' })).toBeNull()
+  })
+
+  it('üç çıkış kartı sırayla: Aramayı kullanın, Ürün gruplarından gidin, Teklif iste; adsız düğme yok', async () => {
+    const { container } = await ciz()
+    const dugmeler = [...container.querySelectorAll('[data-cikislar] button')]
+    expect(dugmeler.map((d) => d.textContent)).toEqual([
+      expect.stringContaining('Aramayı kullanın'),
+      expect.stringContaining('Ürün gruplarından gidin'),
+      expect.stringContaining('Teklif iste'),
+    ])
+    expect(dugmeler.map((d) => d.textContent?.slice(0, 2))).toEqual(['01', '02', '03'])
+    for (const d of container.querySelectorAll('a,button')) expect((d.textContent ?? '').trim() !== '' || d.getAttribute('aria-label')).toBeTruthy()
+  })
+
+  it('"Aramayı kullanın" üst çubuğun vh-arama-ac olayını tetikler', async () => {
+    await ciz()
+    const dinleyici = vi.fn()
+    window.addEventListener('vh-arama-ac', dinleyici)
+    fireEvent.click(screen.getByRole('button', { name: /Aramayı kullanın/ }))
+    window.removeEventListener('vh-arama-ac', dinleyici)
+    expect(dinleyici).toHaveBeenCalledTimes(1)
+  })
+
+  it('"Ürün gruplarından gidin" ürünler sayfasına, "Teklif iste" teklif formuna gider (adresler rota tablosundan)', async () => {
+    await ciz()
+    fireEvent.click(screen.getByRole('button', { name: /Ürün gruplarından gidin/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Teklif iste/ }))
+    expect(durum.itilen).toEqual(['/tr/urunler', '/tr/teklif-iste'])
+  })
+
+  it('grup çipleri yalnız modeli olan grupları grup sayfasına bağlar', async () => {
+    await ciz()
+    const cip = screen.getByRole('link', { name: 'Fanlar' })
+    expect(cip.getAttribute('href')).toBe('/tr/urunler/fanlar')
+    expect(screen.queryByRole('link', { name: 'Boş grup' })).toBeNull()
+  })
+
+  it('katalog okuması düşerse 404 sayfası yine çizilir, çipsiz', async () => {
+    durum.menu = () => Promise.reject(new Error('katalog yok'))
+    await ciz()
+    expect(screen.getByRole('heading', { level: 1, name: 'Bu adreste bir sayfa yok.' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Teklif iste/ })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Fanlar' })).toBeNull()
+  })
+
+  it('İngilizce: EN başlık, 404 adres satırı ve /en çıkışları, Türkçe kalıntı yok', async () => {
+    durum.lang = 'en'
+    durum.yol = '/en/products/nothing'
+    const { container } = await ciz()
+    expect(container.querySelector('[data-adres]')?.textContent).toBe('404 · /en/products/nothing')
+    expect(screen.getByRole('heading', { level: 1, name: 'There is no page at this address.' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Fans' }).getAttribute('href')).toBe('/en/products/fans')
+    fireEvent.click(screen.getByRole('button', { name: /Go by product group/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Request a quote/ }))
+    expect(durum.itilen).toEqual(['/en/products', '/en/request-quote'])
     expect(container.textContent).not.toMatch(/[çğıöşüÇĞİÖŞÜ]/)
     expect(container.querySelector('[lang="en"]')).not.toBeNull()
   })
+
+  it('adres okunamazsa yer tutucu "/tr/…" yazılır', async () => {
+    durum.yol = ''
+    const { container } = await ciz()
+    expect(container.querySelector('[data-adres]')?.textContent).toBe('404 · /tr/…')
+  })
+
   // URN-303 (prototip Urun.dc.html sayfaYokM): adres model biçimindeyse modele özel gövde; durum kodu 404 kalır (notFound() sayfa katmanında).
-  it('model biçimli adres (-p-<sku>): "Model bulunamadı" başlığı, Bulunamadı rozeti, tek "Ürünler" düğmesi', () => {
-    parametreler.yol = '/tr/urunler/lineo-quiet-p-vrt-99999'
-    const { container } = render(<VitrinBulunamadi />)
+  it('model biçimli adres (-p-<sku>): "Model bulunamadı" başlığı, Bulunamadı rozeti, tek "Ürünler" düğmesi; çıkış kartı yok', async () => {
+    durum.yol = '/tr/urunler/lineo-quiet-p-vrt-99999'
+    const { container } = await ciz()
     expect(screen.getByRole('heading', { level: 1, name: 'Model bulunamadı' })).toBeTruthy()
     expect(container.textContent).toContain('Bulunamadı')
     expect(container.textContent).toContain('Bu adresteki model bulunamadı')
     expect(screen.getByRole('link', { name: 'Ürünler' }).getAttribute('href')).toBe('/tr/urunler')
     expect(screen.queryByRole('link', { name: 'Ürünlere dön' })).toBeNull()
     expect(container.querySelectorAll('[data-sayfa-yok] a')).toHaveLength(1)
+    expect(container.querySelector('[data-cikislar]')).toBeNull()
     expect(container.textContent).not.toContain('⟦')
   })
 
-  it('model biçimli adres İngilizce: EN başlık ve /en/products çıkışı', () => {
-    parametreler.lang = 'en'
-    parametreler.yol = '/en/products/lineo-quiet-p-vrt-99999'
-    const { container } = render(<VitrinBulunamadi />)
+  it('model biçimli adres İngilizce: EN başlık ve /en/products çıkışı', async () => {
+    durum.lang = 'en'
+    durum.yol = '/en/products/lineo-quiet-p-vrt-99999'
+    const { container } = await ciz()
     expect(screen.getByRole('heading', { level: 1, name: 'Model not found' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Products' }).getAttribute('href')).toBe('/en/products')
     expect(container.textContent).not.toMatch(/[çğıöşüÇĞİÖŞÜ]/)
-  })
-
-  it('model biçimli olmayan adres genel 404 gövdesini korur', () => {
-    parametreler.yol = '/tr/urunler/yok-sayfa'
-    render(<VitrinBulunamadi />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Sayfa bulunamadı' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Ana sayfaya dön' })).toBeTruthy()
   })
 })
