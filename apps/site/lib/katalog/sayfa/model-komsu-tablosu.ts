@@ -47,6 +47,20 @@ function kisaAd(k: ModelKomsusu, komsular: readonly ModelKomsusu[], seriAdi: str
   return `\u00D8${k.cap}${ek === '' ? '' : ` ${ek}`}`
 }
 
+/**
+ * Seri modelleri, prototipteki "ayni" listesi (`Urun.dc.html`): bu modelle AYNI motor tipindekiler (AC sayfasında AC modeller; motoru bilinmeyen model
+ * hepsini görür) ve debiye göre artan sırada (debisi olmayan sona, eşitlikte girdi sırası). "12 model · AC", komşu tablosu ve çekmece bunu kullanır; çap +
+ * motor seçicisi ise serinin BÜTÜN modellerini okur (motor ekseni). Girdi değişmez.
+ */
+export function seriModelleri(sku: string, komsular: readonly ModelKomsusu[]): ModelKomsusu[] {
+  const motor = komsular.find((k) => k.sku === sku)?.motor
+  const ayni = motor === undefined ? [...komsular] : komsular.filter((k) => k.motor === motor)
+  return ayni
+    .map((k, i) => ({ k, i }))
+    .sort((a, b) => (a.k.debiSayi ?? Number.POSITIVE_INFINITY) - (b.k.debiSayi ?? Number.POSITIVE_INFINITY) || a.i - b.i)
+    .map((x) => x.k)
+}
+
 export function komsuTablosuKur(veri: Pick<ModelSayfaVerisi, 'sku' | 'komsular' | 'seriAdi'>, e: KomsuTablosuEtiketleri): KomsuTablosuVerisi {
   const komsular = veri.komsular
   const kolonlar = komsular.map((k) => ({

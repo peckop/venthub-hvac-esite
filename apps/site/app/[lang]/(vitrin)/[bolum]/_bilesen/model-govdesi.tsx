@@ -10,7 +10,7 @@ import { sozluk } from '@/i18n'
 import { belgeIstekAdresi } from '@/lib/belgeler/veri'
 import type { Dil } from '@/lib/dil'
 import { kiraciIletisimi } from '@/lib/iletisim/veri'
-import { komsuTablosuKur } from '@/lib/katalog/sayfa/model-komsu-tablosu'
+import { komsuTablosuKur, seriModelleri } from '@/lib/katalog/sayfa/model-komsu-tablosu'
 import { seriMetniDoldur, seriSayfaMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { turBulucuMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { modelSayfaVerisi, type KademeSatiri, type ModelSayfaVerisi, type SesKodu, type SesTablosu } from '@/lib/katalog/sayfa/model-sayfasi'
@@ -122,7 +122,9 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
 
   const kademeler = veri.kademeTablosu
   const kademeSatirlari = KADEME_SATIRLARI.filter((r) => kademeler.some((k) => k[r.alan] !== null))
-  const modelleriGoster = veri.komsular.length > 1
+  const seriListesi = seriModelleri(veri.sku, veri.komsular)
+  const seriMotoru = veri.komsular.find((k) => k.sku === veri.sku)?.motor
+  const modelleriGoster = seriListesi.length > 1
 
   const adaylar: Array<{ id: string; ad: string } | null> = [
     { id: bolumKimligi.hakkinda, ad: s['t.urun-hakkinda'] },
@@ -163,7 +165,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
     ) : (
       <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
     )
-  const komsuTablosu = komsuTablosuKur(veri, { debi: s['t.debi'], basinc: s['t.statik-basinc'], guc: s['t.guc'], ses: `${s['t.ses']} · Lp 3 m`, buModel: s['ds.bu-model'], not: s['ds.en-yuksek-kademe'] })
+  const komsuTablosu = komsuTablosuKur({ sku: veri.sku, komsular: seriListesi, ...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi }) }, { debi: s['t.debi'], basinc: s['t.statik-basinc'], guc: s['t.guc'], ses: `${s['t.ses']} · Lp 3 m`, buModel: s['ds.bu-model'], not: s['ds.en-yuksek-kademe'] })
 
   return (
     <SayfaKabi tur="urun">
@@ -284,11 +286,11 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             <ModelSeriListesi
               dil={dil}
               baslik={s['ds.serideki-modeller']}
-              altBaslik={[doldur(s['ds.n-model'], { n: String(veri.komsular.length) }), veri.seriAdi].filter((p): p is string => p !== undefined).join(' · ')}
-              cekmeceAlt={doldur(s['ds.n-model'], { n: String(veri.komsular.length) })}
-              tumu={{ metin: `${s['tx.e_tumu']} →`, aria: doldur(s['ds.serinin-tum-modelleri'], { n: String(veri.komsular.length) }) }}
-              {...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi })}
-              modeller={veri.komsular}
+              altBaslik={[doldur(s['ds.n-model'], { n: String(seriListesi.length) }), seriMotoru].filter((p): p is string => p !== undefined).join(' · ')}
+              cekmeceAlt={doldur(s['ds.n-model'], { n: String(seriListesi.length) })}
+              tumu={{ metin: `${s['tx.e_tumu']} →`, aria: doldur(s['ds.serinin-tum-modelleri'], { n: String(seriListesi.length) }) }}
+              {...(veri.seriTamAdi === undefined ? {} : { seriAdi: veri.seriTamAdi })}
+              modeller={seriListesi}
               tablo={komsuTablosu}
               sutunlar={veri.sutunlar.map((k) => s[`kol.${k}`])}
               metin={listeMetni(dil)}

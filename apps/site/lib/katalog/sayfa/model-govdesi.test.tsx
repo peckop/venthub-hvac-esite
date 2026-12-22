@@ -357,6 +357,14 @@ describe('ModelGovdesi', () => {
     expect(screen.getAllByRole('button', { name: /Ø100 · AC/ }).length).toBeGreaterThan(0)
   })
 
+  it('çekmece ve bölüm alt başlığı: "n model · AC" (bu modelin motor türü), başlıkta TAM seri adı; sayı yalnız aynı motorlu modelleri sayar', () => {
+    const ac = [{ ...KOMSU('VRT-1', 'Lineo 100 AC', 100, '260'), motor: 'AC', debiSayi: 260 }, { ...KOMSU('VRT-3', 'Lineo 125 AC', 125, '320'), motor: 'AC', debiSayi: 320 }]
+    const ec = [{ ...KOMSU('VRT-2', 'Lineo 100 EC', 100, '270'), motor: 'EC', debiSayi: 270 }]
+    ciz({ ...VERI, sku: 'VRT-1', komsular: [...ac, ...ec], seriAdi: 'Lineo Quiet', seriTamAdi: 'Lineo Quiet Sessiz Kanal Fanları' })
+    expect(document.body.textContent).toContain('2 model · AC')
+    expect(document.body.textContent).not.toContain('3 model · ')
+  })
+
   it('MD-54: Sırada ne var? bandında "<Tür>: öteki seriler" satırı ve türün tüm serileri kartı (seri sayfasıyla aynı veri); tür yoksa satır çizilmez', () => {
     const tur = { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 6, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/ca-es' }, { slug: 'ca-in', ad: 'CA-IN-LINE', kisaAd: 'CA-IN', modelSayisi: 3, href: '/tr/urunler/ca-in' }] }
     ciz({ ...VERI, tur })
