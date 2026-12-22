@@ -370,7 +370,7 @@ const HEP_KOSAN = HEP_KOSAN_BEKLENTISI.map((h) => h.ad)
 
 /** `ci` işinde bulunabilecek job düzeyi anahtarlar: BAŞKASI (özellikle `if`) işin kendisini atlatabilir ya da yetkisini değiştirir. */
 const IS_ANAHTARLARI = ['runs-on', 'timeout-minutes', 'defaults', 'steps']
-const ZAMAN_ASIMI = "timeout-minutes: ${{ github.event.action == 'edited' && 30 || 15 }}"
+const ZAMAN_ASIMI = 'timeout-minutes: 30'
 /** ALT-161: master push grubu SHA başına, iptal yalnız push dışı olaylarda (master koşuları birbirini iptal etmez). */
 const CONCURRENCY = [
   "group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}${{ github.event.action == 'edited' && '-edited' || '' }}",
@@ -988,7 +988,7 @@ function isDuzeyiniDenetle(metin: string): string[] {
   }
   const sure = anahtarlar.filter((k) => k.anahtar === 'timeout-minutes')
   if (sure.length !== 1 || `timeout-minutes: ${sure[0].deger}` !== ZAMAN_ASIMI) {
-    ihlal.push('timeout-minutes edited için 30, diğerleri için 15 olmalı (ayna tam koşuyu bekleyebilir ve gerekirse paketin tamamını koşar)')
+    ihlal.push('timeout-minutes 30 olmalı (edited tam koşuyu bekleyebilir; pull_request kuyrukta shard bekler, ALT-352)')
   }
   const varsayilan = anahtarlar.find((k) => k.anahtar === 'defaults')
   if (varsayilan) {
@@ -1254,8 +1254,8 @@ const BOZULMALAR: readonly Bozulma[] = [
   { ad: 'job düzeyi `continue-on-error: true`', boz: (c) => isaAnahtarEkle(c, 'continue-on-error: true'), beklenen: ['job düzeyi `continue-on-error`'] },
   { ad: 'job düzeyi `needs:`', boz: (c) => isaAnahtarEkle(c, 'needs: [baska-is]'), beklenen: ['beklenmeyen job düzeyi anahtar `needs`'] },
   { ad: 'job düzeyi `permissions: write-all`', boz: (c) => isaAnahtarEkle(c, 'permissions: write-all'), beklenen: ['job düzeyi `permissions`', 'yazma yetkisi'] },
-  { ad: 'job `timeout-minutes` silinir', boz: (c) => isAnahtariniSil(c, 'timeout-minutes'), beklenen: ['ci işinde `timeout-minutes` yok', 'timeout-minutes edited için 30'] },
-  { ad: 'job `timeout-minutes` 30 yerine 15 olur', boz: (c) => isIciSatiriYaz(c, ZAMAN_ASIMI, '    timeout-minutes: 15'), beklenen: ['timeout-minutes edited için 30'] },
+  { ad: 'job `timeout-minutes` silinir', boz: (c) => isAnahtariniSil(c, 'timeout-minutes'), beklenen: ['ci işinde `timeout-minutes` yok', 'timeout-minutes 30 olmalı'] },
+  { ad: 'job `timeout-minutes` 30 yerine 15 olur (ALT-352 sahte kırmızı)', boz: (c) => isIciSatiriYaz(c, ZAMAN_ASIMI, '    timeout-minutes: 15'), beklenen: ['timeout-minutes 30 olmalı'] },
   { ad: 'job `defaults.run.shell: bash` silinir (pipefail düşer)', boz: (c) => isAnahtariniSil(c, 'defaults'), beklenen: ['ci işinde `defaults` yok', 'defaults.run.shell: bash'] },
   { ad: 'job `defaults.run.shell` bash yerine sh olur', boz: (c) => isIciSatiriYaz(c, 'shell: bash', '        shell: sh'), beklenen: ['defaults.run.shell: bash'] },
 

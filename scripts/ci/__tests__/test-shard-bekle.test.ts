@@ -287,8 +287,8 @@ describe('bekle: karar tablosu (sahte saat, sahte API)', () => {
     expect(r.sonuc.neden).toContain('test-shard (4/4)=yok')
   })
 
-  it('varsayılan sabit değerler: aralık 10 sn, tolerans 45 sn, toplam bekleme 900 sn (ci timeout-minutes 15 ile uyumlu)', () => {
-    expect([B.ARALIK_SN, B.EKSIK_TOLERANS_SN, B.BEKLEME_SN]).toEqual([10, 45, 900])
+  it('varsayılan sabit değerler: aralık 10 sn, tolerans 45 sn, toplam bekleme 1500 sn (ci timeout-minutes 30 ile uyumlu; ALT-352)', () => {
+    expect([B.ARALIK_SN, B.EKSIK_TOLERANS_SN, B.BEKLEME_SN]).toEqual([10, 45, 1500])
   })
 
   it('API 3 kez ÜST ÜSTE okunamazsa KIRMIZI (doğrulanamayan shard yeşil sayılmaz): tam 3 çağrı, 2 uyku', async () => {
@@ -411,9 +411,9 @@ describe('gercekApi: URL koşunun BU DENEMESİNE kilitli, sayfalı, sahte `gh` i
 describe('ortamiOku: eksik ya da geçersiz ortam FIRLATIR (bekleyici sessizce varsayılana düşmez)', () => {
   const gecerli = { DEPO: 'sahip/depo', KOSU_ID: '123456789', KOSU_DENEME: '2', SHARD_TOPLAM: '4' }
 
-  it('geçerli ortam: sayılar sayıya çevrilir, bekleme süresi varsayılan 900', () => {
-    expect(B.ortamiOku(gecerli)).toEqual({ depo: 'sahip/depo', kosuId: '123456789', deneme: '2', toplam: 4, bekleSn: 900 })
-    expect(B.ortamiOku({ ...gecerli, BEKLEME_SN: '' }).bekleSn).toBe(900)
+  it('geçerli ortam: sayılar sayıya çevrilir, bekleme süresi varsayılan 1500', () => {
+    expect(B.ortamiOku(gecerli)).toEqual({ depo: 'sahip/depo', kosuId: '123456789', deneme: '2', toplam: 4, bekleSn: 1500 })
+    expect(B.ortamiOku({ ...gecerli, BEKLEME_SN: '' }).bekleSn).toBe(1500)
     expect(B.ortamiOku({ ...gecerli, BEKLEME_SN: '60' }).bekleSn).toBe(60)
     expect(B.ortamiOku({ ...gecerli, DEPO: 'a.b-c/d_e.f', SHARD_TOPLAM: '32' })).toMatchObject({ depo: 'a.b-c/d_e.f', toplam: 32 })
   })
