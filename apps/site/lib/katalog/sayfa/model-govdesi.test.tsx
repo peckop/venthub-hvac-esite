@@ -160,7 +160,7 @@ describe('ModelGovdesi', () => {
 
   it('MD-18: "Teklif listesine ekle" kabuk liste bağlamına iki dilin adı ve adresiyle yazar; listedeyken ikinci basış çıkarır', () => {
     ciz()
-    fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Teklif listesine ekle' }))
     expect(ekle).toHaveBeenCalledWith({
       sku: 'VRT-17160',
       adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' },
@@ -180,14 +180,14 @@ describe('ModelGovdesi', () => {
   it('MD-17: adet artırılınca ekleme o adetle listeye taşınır', () => {
     ciz()
     fireEvent.click(screen.getByRole('button', { name: /Adedi artır/i }))
-    fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Teklif listesine ekle' }))
     expect(ekle).toHaveBeenCalledTimes(1)
     expect(onAdet).toHaveBeenCalledWith('VRT-17160', 2)
   })
 
   it('MD-20: Karşılaştır kabuk kıyas bağlamını çağırır (sku, adlar, adresler, foto)', () => {
     ciz()
-    fireEvent.click(screen.getByRole('checkbox', { name: /Karşılaştır/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Karşılaştır' }))
     expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' }, adresler: VERI.adresler }))
   })
 
@@ -212,6 +212,19 @@ describe('ModelGovdesi', () => {
     fireEvent.click(screen.getByRole('button', { name: /Çap \(mm\)/ }))
     fireEvent.click(screen.getByRole('option', { name: /Ø125/ }))
     expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-17161')
+  })
+
+  it('URN-266: model satırı düğmeleri (teklif, kıyas) basılınca da ham anahtar (⟦) yok; yalnız metin değil etiket/başlık özellikleri de taranır', () => {
+    ciz()
+    for (const d of screen.getAllByRole('button', { name: 'Teklif listesine ekle' })) fireEvent.click(d)
+    for (const c of screen.queryAllByRole('checkbox', { name: 'Karşılaştır' })) fireEvent.click(c)
+    const html = document.body.innerHTML
+    const i = html.indexOf('⟦')
+    expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60)).toBe('')
+    cleanup()
+    ciz(VERI, 'en')
+    for (const d of screen.getAllByRole('button', { name: /Add to quote list/i })) fireEvent.click(d)
+    expect(document.body.innerHTML).not.toContain('⟦')
   })
 
   it('URN-264: fotoğraflı komşu satırlarında ham anahtar (⟦) yok; satırda "Seri görseli" etiketi çizilmez', () => {
@@ -242,9 +255,9 @@ describe('ModelGovdesi', () => {
 
   it('telefon (MD-17/18/25): alt çubukta adet ve "Teklif listesine ekle" çalışır; ekle yüzeyi tektir', () => {
     ciz(VERI, 'tr', true)
-    expect(screen.getAllByRole('button', { name: /Teklif listesine ekle/ })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Teklif listesine ekle' })).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: /Adedi artır/i }))
-    fireEvent.click(screen.getByRole('button', { name: /Teklif listesine ekle/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Teklif listesine ekle' }))
     expect(ekle).toHaveBeenCalledWith(expect.objectContaining({ sku: 'VRT-17160', adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' } }))
     expect(onAdet).toHaveBeenCalledWith('VRT-17160', 2)
   })
@@ -267,14 +280,17 @@ describe('ModelGovdesi', () => {
 
   it('telefon (MD-20): Karşılaştır kabuk kıyas bağlamını çağırır', () => {
     ciz(VERI, 'tr', true)
-    fireEvent.click(screen.getByRole('checkbox', { name: /Karşılaştır/ }))
+    // Telefonda kapak düğmesinin adı ürün adıyla başlar; kapak DOM'da ilktir (satır düğmeleri sonra gelir).
+    const kapakKiyas = screen.getAllByRole('checkbox', { name: /Karşılaştır/ })[0]
+    if (kapakKiyas === undefined) throw new Error('kapak Karşılaştır düğmesi yok')
+    fireEvent.click(kapakKiyas)
     expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adresler: VERI.adresler }))
   })
 
   it('telefon: tek modelli seride çap çipi yok, ekle ve adet var', () => {
     ciz({ ...VERI, komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')] }, 'tr', true)
     expect(screen.queryByRole('button', { name: /Ø100/ })).toBeNull()
-    expect(screen.getAllByRole('button', { name: /Teklif listesine ekle/ })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Teklif listesine ekle' })).toHaveLength(1)
   })
 
   it('telefon (MD-18, gerçek kabuk): alt çubuktan ekleme TeklifKabugu liste deposuna (vh-liste) adet 1 ve adresle yazar', () => {
@@ -288,7 +304,7 @@ describe('ModelGovdesi', () => {
         </TeklifKabugu>
       </OlcuBaglam.Provider>,
     )
-    act(() => screen.getByRole('button', { name: /Teklif listesine ekle/ }).click())
+    act(() => screen.getByRole('button', { name: 'Teklif listesine ekle' }).click())
     const kayit = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; adet: number }[]
     expect(kayit).toHaveLength(1)
     expect(kayit[0]).toMatchObject({ sku: 'VRT-17160', adet: 1, ad_tr: 'Lineo 100 Quiet', adres_tr: '/tr/urunler/vrt-17160' })
@@ -301,7 +317,7 @@ describe('ModelGovdesi', () => {
         <ModelGovdesi dil="tr" veri={VERI} />
       </TeklifKabugu>,
     )
-    const dugme = screen.getAllByRole('button', { name: /Teklif listesine ekle/ })[0]
+    const dugme = screen.getAllByRole('button', { name: 'Teklif listesine ekle' })[0]
     if (dugme === undefined) throw new Error('Teklif listesine ekle düğmesi yok')
     act(() => dugme.click())
     const kayit = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; adet: number; ad_tr: string | null; ad_en: string | null; adres_tr?: string; adres_en?: string }[]

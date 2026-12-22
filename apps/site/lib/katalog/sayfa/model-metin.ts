@@ -18,6 +18,8 @@ const KAPAK_ANAHTARLARI = [
   'ds.teknik-foy-indir',
   'ds.toplu-alim-teklif',
   'ds.urun-ulas',
+  'qr.listeye-eklendi',
+  'qr.sepete-eklendi',
   't.adet',
   'ds.n-fotograf',
   'ds.tam-ekran-ac',
@@ -116,6 +118,17 @@ const LISTE_ANAHTARLARI = [
   't.modeller',
   't.sayfalar',
   't.tumu',
+  /* Satır düğmeleri (URN-266, yayın ölçümü: ham ⟦anahtar⟧ sızıntısı): teklif, kıyas ve sepet durumları, seri görseli etiketi. */
+  'ds.karsilastirmadan-cikar',
+  'ds.sepette',
+  'ds.seri-gorseli',
+  'ds.teklif-listesinde',
+  'qr.listeye-eklendi',
+  'qr.sepete-eklendi',
+  't.karsilastir-2',
+  't.sepete-ekle',
+  't.teklif-listesine-ekle',
+  't.temizle',
 ] as const satisfies readonly SozlukAnahtari[]
 
 const sutunAnahtari = (kod: (typeof KART_SUTUN_KODLARI)[number]): SozlukAnahtari => `kol.${kod}`
