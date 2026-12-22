@@ -8,6 +8,7 @@ import {
   markaSerileriYukle,
 } from '@/lib/services/katalog/yukleyici'
 import type { GrupYukleyicileri } from './grup'
+import { TASLAK_BULUCU_VERISI } from './grup-bulucu-veri'
 
 /**
  * Ürün grubu sayfasının gerçek bağlamaları (TSR-150 GR): ürünler kökü ve seri/model listesiyle AYNI önbellekli, çerezsiz yükleyiciler
@@ -22,4 +23,6 @@ export const GRUP_YUKLEYICILERI: GrupYukleyicileri = {
   markalar: () => markaListesiYukle(),
   aileModelleri: (aileId) => aileModelleriYukle(aileId),
   sss: (kategoriId) => kategoriSssYukle(kategoriId),
+  // URN-258: katalogda bulucu/koşul alanı yok; prototipten taşınan taslak (grup-bulucu-veri.ts). Veri gelince DB okuması buraya bağlanır.
+  bulucuVerisi: () => Promise.resolve(TASLAK_BULUCU_VERISI),
 }
