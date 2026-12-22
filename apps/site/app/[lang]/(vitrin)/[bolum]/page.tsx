@@ -13,6 +13,7 @@ import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import { sayfasizBolumler } from '@/lib/rota/sayfasiz'
 import { belgelerGovdesi } from './_bilesen/belgeler'
 import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
+import { hesaplaGovdesi } from './_bilesen/hesapla'
 import { destekGovdesi } from './_bilesen/destek'
 import { iletisimGovdesi } from './_bilesen/iletisim'
 import { karsilastirGovdesi } from './_bilesen/karsilastir'
@@ -48,26 +49,30 @@ const ILET_BOLUMU = rotaAdresi('sabit', 'iletisim', 'tr')?.split('/').pop()
 const BELGE_BOLUMU = rotaAdresi('sabit', 'belgeler', 'tr')?.split('/').pop()
 
 /**
- * Sayfası henüz olmayan tek parçalı sabit adresler (TSR-157): hesapla, teklif listesi, sepet vb. Rota tablosundan türetilir
+ * Sayfası henüz olmayan tek parçalı sabit adresler (TSR-157): teklif listesi, sepet vb. Rota tablosundan türetilir
  * (`sayfasizBolumler`), elle ad yazılmaz; sayfası çizilen ya da kendi klasörü olan kayıtlar çıkarılır. Sayfa `notFound()` verir.
  */
-const SAYFALI_SABITLER: ReadonlySet<string> = new Set(['belgeler', 'hakkimizda', 'destek', 'iletisim', 'site-haritasi', 'arama', 'hesap', 'karsilastir'])
+const SAYFALI_SABITLER: ReadonlySet<string> = new Set(['belgeler', 'hakkimizda', 'destek', 'iletisim', 'site-haritasi', 'arama', 'hesap', 'hesapla', 'karsilastir'])
 
 /** Sabit sayfa: Karşılaştır (URN-270, TSR-165); adres kuralı aynı (`/en/compare` içeride bu segmente yazılır). noindex, statik; seçim istemcide. */
 const KARS_BOLUMU = rotaAdresi('sabit', 'karsilastir', 'tr')?.split('/').pop()
 const SAYFASIZ_BOLUMLER = sayfasizBolumler(SAYFALI_SABITLER)
 
+/** Sabit sayfa: Hesapla (URN-206, TSR-166); adres kuralı aynı (`/en/calculate` içeride bu segmente yazılır). */
+const HESAPLA_BOLUMU = rotaAdresi('sabit', 'hesapla', 'tr')?.split('/').pop()
+
 /** Sabit sayfa: Destek (URN-241); adres kuralı aynı (`/en/support` içeride bu segmente yazılır). */
 const DESTEK_BOLUMU = rotaAdresi('sabit', 'destek', 'tr')?.split('/').pop()
 
-/** Sabit sayfanın üst verisi: canonical ve hreflang rota tablosundan, karşılıklı. */
-function sabitUstVerisi(kimlik: string, lang: Dil, title: string): Metadata {
+/** Sabit sayfanın üst verisi: canonical ve hreflang rota tablosundan, karşılıklı; açıklama verilirse eklenir. */
+function sabitUstVerisi(kimlik: string, lang: Dil, title: string, description?: string): Metadata {
   const languages: Record<string, string> = {}
   for (const dil of DILLER) {
     const adres = rotaAdresi('sabit', kimlik, dil)
     if (adres !== null) languages[dil] = adres
   }
-  return { title, alternates: { canonical: languages[lang], languages } }
+  const alternates = { canonical: languages[lang], languages }
+  return description === undefined ? { title, alternates } : { title, description, alternates }
 }
 
 /** Marka listesinin üst verisi (URN-202): başlık ve açıklama sözlükten, canonical ve hreflang rota tablosundan (karşılıklı). */
@@ -104,7 +109,7 @@ export const dynamicParams = false
  */
 export async function generateStaticParams({ params }: { params: { lang: string } }) {
   if (!dilMi(params.lang)) return []
-  const sabit = [HARITA_BOLUMU, ILET_BOLUMU, DESTEK_BOLUMU, BELGE_BOLUMU, KARS_BOLUMU, ...SAYFASIZ_BOLUMLER].flatMap((bolum) => (bolum === undefined ? [] : [{ bolum }]))
+  const sabit = [HARITA_BOLUMU, ILET_BOLUMU, DESTEK_BOLUMU, BELGE_BOLUMU, KARS_BOLUMU, HESAPLA_BOLUMU, ...SAYFASIZ_BOLUMLER].flatMap((bolum) => (bolum === undefined ? [] : [{ bolum }]))
   if (!(await katalogHazirMi(KATALOG_HAZIRLIGI))) return sabit
   const hak = HAK_BOLUMU === undefined ? [] : [{ bolum: HAK_BOLUMU }]
   return [{ bolum: BOLUMLER.urunler[params.lang] }, { bolum: BOLUMLER.markalar[params.lang] }, { bolum: BOLUMLER[UYGULAMA_ALANLARI_BOLUMU][params.lang] }, ...sabit, ...hak]
@@ -121,6 +126,7 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return sabitUstVerisi('destek', lang, sozluk(lang)['ds.destek-baslik'])
   // KS-1: arama sonucu olmayan, sorguya bağlı sayfa; dizine girmez, bağlantılar izlenir.
   if (dilMi(lang) && bolum === KARS_BOLUMU) return { ...sabitUstVerisi('karsilastir', lang, sozluk(lang)['t.karsilastirma']), robots: { index: false, follow: true } }
+  if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return sabitUstVerisi('hesapla', lang, sozluk(lang)['t.hesapla'], sozluk(lang)['ds.hesapla-alt'])
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) return {}
   // Adresler rota tablosundan (kural 7: elle adres yazılmaz). Kök kaydı iki dilde de tabloda var (`kok.urunler`).
   const languages: Record<string, string> = {}
@@ -138,6 +144,7 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (dilMi(lang) && markalarKokuMu(lang, bolum)) return markalarGovdesi(lang)
   if (dilMi(lang) && uygulamaAlanlariKokuMu(lang, bolum)) return uygulamaAlanlariGovdesi(lang)
   if (dilMi(lang) && bolum === BELGE_BOLUMU) return belgelerGovdesi(lang)
+  if (dilMi(lang) && bolum === HESAPLA_BOLUMU) return hesaplaGovdesi(lang)
   if (SAYFASIZ_BOLUMLER.includes(bolum)) notFound()
   if (dilMi(lang) && bolum === ILET_BOLUMU) return iletisimGovdesi(lang)
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return destekGovdesi(lang)

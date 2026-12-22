@@ -102,6 +102,11 @@ describe('karsilastirVerisi', () => {
     expect(en.modeller.map((m) => m.ad)).toEqual(['Lineo A EN · Quiet', 'Lineo B EN'])
     expect(en.satirlar[0]).toEqual({ grup: 'Electrical', ad: 'Power', degerler: ['27 W', '35 W'] })
     expect(en.modeller[0]?.adlar).toEqual({ tr: 'Lineo A · Quiet', en: 'Lineo A EN · Quiet' })
+    // Teklif listesine "Ekle": iki dilin adresi, sayfa dili ne olursa olsun aynı; sayfa dilinin adresi `href` ile aynı (adres yoksa ikisi de boş).
+    // Bu fikstürün SKU'ları rota tohumunda yok: adres çözülemezse `null` kalır, uydurma yol yazılmaz.
+    expect(v.modeller[0]?.adresler).toEqual(en.modeller[0]?.adresler)
+    expect(v.modeller[0]?.adresler.tr ?? undefined).toBe(v.modeller[0]?.href)
+    expect(en.modeller[0]?.adresler.en ?? undefined).toBe(en.modeller[0]?.href)
   })
 
   it('KS-6: ikinci modelin grubu farklıysa düşer; bilinmeyen SKU sessizce düşer; en çok 4 model okunur', async () => {

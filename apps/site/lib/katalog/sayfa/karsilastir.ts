@@ -40,6 +40,8 @@ export interface KarsilastirModeli {
   marka?: string
   foto?: string
   href?: string
+  /** Ürün sayfası adresi iki dilde (teklif listesine "Ekle": dil değişince liste doğru adrese gider). */
+  adresler: { tr: string | null; en: string | null }
 }
 
 export interface KarsilastirSatiri {
@@ -122,7 +124,8 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     const modelFotosu = (gorseller[i] ?? []).find((g) => g.foto_turu !== 'seri' && bos(g.yol) !== '')
     const foto = modelFotosu !== undefined ? bos(modelFotosu.yol) : seri === null ? '' : bos(seri.kapak_gorsel_yol)
     const href = modelBaglantilari([m], dil)[0]?.href
-    const kayit: KarsilastirModeli = { sku: m.sku, ad, adlar: { tr: dilAdi(m.ad_tr, m.ad_en, 'tr'), en: dilAdi(m.ad_tr, m.ad_en, 'en') } }
+    const adresler = { tr: modelBaglantilari([m], 'tr')[0]?.href ?? null, en: modelBaglantilari([m], 'en')[0]?.href ?? null }
+    const kayit: KarsilastirModeli = { sku: m.sku, ad, adlar: { tr: dilAdi(m.ad_tr, m.ad_en, 'tr'), en: dilAdi(m.ad_tr, m.ad_en, 'en') }, adresler }
     if (marka !== undefined && bos(marka.ad) !== '') kayit.marka = marka.ad.trim()
     if (foto !== '') kayit.foto = foto
     if (href !== undefined) kayit.href = href
