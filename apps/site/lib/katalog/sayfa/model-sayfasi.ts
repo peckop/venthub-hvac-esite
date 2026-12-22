@@ -16,6 +16,7 @@ import type {
 } from '@/lib/services/katalog/tipler'
 import { dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
+import { bulucuDegerleri } from './tur-bulucu'
 
 /**
  * Model (ürün) sayfasının içeriği (TSR-150, şartname MD-1..57'nin URUN payı; prototip `templates/urun/Urun.dc.html`). SAF + DI: okumalar
@@ -77,6 +78,8 @@ export interface ModelKomsusu {
   ad: string
   href?: string
   cap?: number
+  /** Motor tipi ("AC" · "EC"): çap + motor seçicisinin ikinci ekseni (MD-16, MD-25); kayıtta yoksa yok. */
+  motor?: string
   /** Kapak seçicisinin yanındaki değer ("260 m³/h" için sayı ve biçim bileşende). */
   debi?: string
   /** Komşu model tablosu (MD-46): Debi, Statik basınç, Güç, Ses (Lp). */
@@ -428,6 +431,8 @@ function komsuOlustur(model: KatalogModelOzet, dil: Dil, sutunlar: readonly Sutu
   }
   if (b.href !== undefined) satir.href = b.href
   if (cap !== null) satir.cap = cap
+  const motor = bulucuDegerleri(model.teknik).motor
+  if (motor !== undefined) satir.motor = motor
   if (debi !== null) satir.debi = sayiYaz(debi, dil)
   if (gorsel !== undefined) satir.gorsel = gorsel
   return satir

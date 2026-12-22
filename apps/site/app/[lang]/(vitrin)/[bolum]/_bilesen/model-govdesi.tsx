@@ -153,6 +153,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           guvenMetni={{ garanti: garantiMetni, stok: s['ds.guven-stok-sor'], stokMesaji }}
           urunKonusu={veri.ad}
           capEtiketi={s['ds.cap-mm']}
+          motorEtiketi={s['t.motor-3']}
         />
         <ModelSecimSeridi metin={turBulucuMetni(dil)} donAdresi={urunler} />
         {veri.aciklama === null && veri.sinir === null ? null : (
