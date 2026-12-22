@@ -447,7 +447,7 @@ function al() {
 
 // ALT-346 (ölçüm 22 Aralık: 15, 16, 17 ve 21 Aralık gecelerinde ilk deneme havuzun `EAUTHQUERY auth_query secret check timed out` hatasıyla düştü; aynı gün ikinci deneme 75 sn'de geçti).
 // Yalnız bağlantı kurulamadı sınıfı yeniden denenir; doğrulama kapıları (boş yedek, şema, anahtar, depo içi hedef) kalıcı sonuçtur.
-const GECICI_HATA = /EAUTHQUERY|auth_query|timed out|connection to server at .* failed|server closed the connection|ECONNRESET|ETIMEDOUT|could not connect to server/i
+const GECICI_HATA = /EAUTHQUERY|auth_query|timed out|could not translate host name|Name or service not known|Temporary failure in name resolution|getaddrinfo|connection to server at .* failed|server closed the connection|ECONNRESET|ETIMEDOUT|could not connect to server/i
 function gecicimi(e) {
   if (e instanceof YedekHatasi && e.kod !== 1) return false
   const mesaj = String((e && e.message) || '')
