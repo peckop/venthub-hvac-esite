@@ -143,16 +143,23 @@ describe('sonuç sayfası', () => {
   })
 
   it('URN-266: ham anahtar (⟦) yok: görünür metin, aria-label, title ve alt dahil; teklif/kıyas düğmelerine basıldıktan sonra da (iki dil)', async () => {
-    for (const lang of ['tr', 'en'] as const) {
-      await ciz(lang, { q: lang === 'tr' ? 'kanal fanı' : 'duct fans' })
-      await act(async () => {
-        for (const d of screen.queryAllByRole('button', { name: /ekle|add to/i })) d.click()
-        for (const c of screen.queryAllByRole('checkbox', { name: /Karşılaştır|Compare/i })) c.click()
-      })
-      const html = document.body.innerHTML
-      const i = html.indexOf('⟦')
-      expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), lang).toBe('')
-      cleanup()
+    // Teklif düğmesi 1,4 sn'lik "eklendi" zamanlayıcısı kurar; sahte zamanlayıcı olmazsa test bitince ortam kapanmış olarak tetiklenir (CI: window is not defined).
+    vi.useFakeTimers()
+    try {
+      for (const lang of ['tr', 'en'] as const) {
+        await ciz(lang, { q: lang === 'tr' ? 'kanal fanı' : 'duct fans' })
+        await act(async () => {
+          for (const d of screen.queryAllByRole('button', { name: /ekle|add to/i })) d.click()
+          for (const c of screen.queryAllByRole('checkbox', { name: /Karşılaştır|Compare/i })) c.click()
+        })
+        const html = document.body.innerHTML
+        const i = html.indexOf('⟦')
+        expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), lang).toBe('')
+        cleanup()
+      }
+    } finally {
+      vi.clearAllTimers()
+      vi.useRealTimers()
     }
   })
 
