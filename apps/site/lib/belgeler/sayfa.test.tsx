@@ -306,9 +306,10 @@ describe('telefon düzeni (BL-20, BL-45..BL-47)', () => {
   const telefon = () =>
     render(<OlcuBaglam.Provider value>{belgelerGovdesi('tr', { ayar: KOKSUZ })}</OlcuBaglam.Provider>)
 
-  it('yan sütun yok, tek sütun, iki sütunlu kart ızgarası; "Belgeleri süz" düğmesi alttan panel açar', () => {
+  it('yan sütun DOM\'da gizli (BL-45, prototip display:none), tek sütun, iki sütunlu kart ızgarası; "Belgeleri süz" düğmesi alttan panel açar', () => {
     telefon()
-    expect(document.querySelector('aside[data-vh-belge-yan]')).toBeNull()
+    expect((document.querySelector('aside[data-vh-belge-yan]') as HTMLElement).hidden).toBe(true)
+    expect(screen.queryByRole('complementary')).toBeNull()
     expect((document.querySelector('[data-vh-belge-sayfa]') as HTMLElement).style.gridTemplateColumns).toBe('minmax(0,1fr)')
     expect(izgara().style.gridTemplateColumns).toBe('var(--izgara-belge-mobil)')
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -326,7 +327,7 @@ describe('telefon düzeni (BL-20, BL-45..BL-47)', () => {
   it('masaüstünde "Belgeleri süz" düğmesi ve panel yoktur', () => {
     render(belgelerGovdesi('tr', { ayar: KOKSUZ }))
     expect(screen.queryByRole('button', { name: /^Belgeleri süz/ })).toBeNull()
-    expect(document.querySelector('aside[data-vh-belge-yan]')).toBeTruthy()
+    expect((document.querySelector('aside[data-vh-belge-yan]') as HTMLElement).hidden).toBe(false)
     expect((document.querySelector('[data-vh-belge-sayfa]') as HTMLElement).style.gridTemplateColumns).toBe('var(--izgara-belge-sayfa)')
     expect(izgara().style.gridTemplateColumns).toBe('var(--izgara-belge)')
   })
