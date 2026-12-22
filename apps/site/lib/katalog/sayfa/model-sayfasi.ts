@@ -17,6 +17,7 @@ import type {
 } from '@/lib/services/katalog/tipler'
 import { dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
+import { SES_ANAHTARLARI } from './ses-alani'
 import { bulucuDegerleri } from './tur-bulucu'
 
 /**
@@ -345,8 +346,6 @@ export function sonektenBirim(anahtar: string): string {
   return SONEK_BIRIMI.find(([sonek]) => anahtar.endsWith(sonek))?.[1] ?? ''
 }
 
-/** Teknik tablodaki tek ses değeri alanları; kapaktaki ses değeriyle aynı olmalıdır (MD-15: aynı sayfada iki farklı Lp görünmez). */
-const SES_ANAHTARLARI: readonly string[] = ['noise_level_db_a', 'noise_lpa_3m_db']
 
 /**
  * `sesDegeri`: kapakta görünen ses değeri ("22,8–35,3" ya da kademesiz modelde tek değer). Verilirse Teknik'in ses satırı kapakla AYNI değeri

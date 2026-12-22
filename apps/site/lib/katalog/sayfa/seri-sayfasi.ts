@@ -15,6 +15,7 @@ import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti 
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
 import { enBuyukEgrili } from './seri-egri-oneri'
+import { SES_ANAHTARLARI } from './ses-alani'
 
 /**
  * Seri sayfası içeriği (TSR-150, şartname SR-1…SR-104'ün URUN payı; URN-221). SAF + DI: okumalar `SeriYukleyicileri` ile gelir (gerçek
@@ -173,7 +174,7 @@ const TEKNIK = {
   koruma: ['ip_rating'],
   debi: ['max_delivery_m3h', 'nominal_delivery_m3h'],
   basinc: ['max_static_pressure_pa', 'nominal_static_pressure_pa', 'max_pressure_pa'],
-  ses: ['noise_level_db_a', 'noise_lpa_3m_db'],
+  ses: SES_ANAHTARLARI,
   motor: ['motor_type'],
 } as const satisfies Record<string, readonly string[]>
 

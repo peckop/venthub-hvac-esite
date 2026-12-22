@@ -166,7 +166,7 @@ export const CIP_VERI_ALANLARI = {
   faz: { alan: 'katalog_model.teknik.phase (1 | 3)', taslak: false },
   motor: { alan: 'katalog_model.teknik.motor_type (EC | AC)', taslak: false },
   cap: { alan: 'katalog_model.teknik.diameter_mm', taslak: false },
-  ses: { alan: 'katalog_model.teknik.noise_level_db_a (≤40 | 41-50 | >50)', taslak: false },
+  ses: { alan: 'katalog_model.teknik.noise_lpa_3m_db, yoksa noise_level_db_a (≤40 | 41-50 | >50)', taslak: false },
   kontrol: { alan: 'katalog_model.teknik.has_humidistat | has_timer', taslak: false },
   atex: { alan: 'katalog_model.teknik.atex_zone | atex_marking | seri adı', taslak: false },
   kimya: { alan: 'tür kodu acid-resistant-fans', taslak: false },
