@@ -833,6 +833,7 @@ madde 1 gereği araç sayılmaz.
 | `scripts/ci/imaj-gerekli-mi.cjs` | ALT-332 — master'a itmede eski sitenin imajı gerçekten derlenmeli mi? | ALTYAPI | .github/workflows/yayin-imaji.yml, src/__tests__/conformance/yayin-imaji-atlama.test.ts (betik taramasi) | olculemedi (repo disi izler taranmadi) | src/__tests__/conformance/yayin-imaji-atlama.test.ts | YENI |
 | `scripts/ci/canli-db-gerekli-mi.cjs` | OPS-780 / ALT-332 — PR yalnız apps/site ve docs değiştiriyorsa canlı veritabanı kapıları atlanır (Recep onaylı, geçici yük kalkanı) | ALTYAPI | .github/workflows/db-advisor.yml, .github/workflows/e2e-smoke.yml, src/__tests__/conformance/canli-db-yol-suzgeci.test.ts (betik taramasi) | olculemedi (repo disi izler taranmadi) | src/__tests__/conformance/canli-db-yol-suzgeci.test.ts | YENI |
 | `scripts/board/pr-sartname-kapisi.cjs` | PR ŞARTNAME KAPISI (ARC-424, OPS-786, Recep talimatı 21 Aralık 2026): yeni site sayfa kodu şartnamesiz birleşmez. | ARAC | .github/workflows/ci.yml (adım PR şartname kapısı), src/__tests__/conformance/ci-edited-ayna.test.ts | olculemedi (repo disi izler taranmadi) | src/__tests__/conformance/pr-sartname-kapisi.test.ts, src/__tests__/conformance/ci-edited-ayna.test.ts | AKTIF |
+| `scripts/hijyen/__tests__/canli-yedek-bayat.test.ts` | @vitest-environment node | ALTYAPI | scripts/ci/test-haritasi.json (betik taramasi) | olculemedi (repo disi izler taranmadi) | yok | AKTIF |
 
 ### 3.3 · skill (39 tekil ad, 64 satır ağaç-bazlı)
 
