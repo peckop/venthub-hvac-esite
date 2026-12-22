@@ -64,6 +64,20 @@ describe('GrupGovdesi', () => {
     expect(screen.getByText('Ticari binalar için fanlar.')).toBeTruthy()
   })
 
+  it('GR-67: alt kategorisi olmayan grupta (doğrudan bağlı seri) alt satır "0 ürün türü" demez, yalnız model sayısını yazar; model listesi dolu', () => {
+    const jet: GrupIcerigi = { ...ICERIK, turSayisi: 0, turler: [], modelSayisi: 3 }
+    ciz(false, { ...VERI, icerik: jet })
+    expect(screen.queryByText(/0 ürün türü/)).toBeNull()
+    expect(screen.getAllByText('3 model').length).toBeGreaterThan(0)
+    expect(screen.getByText('Punto 100')).toBeTruthy()
+    cleanup()
+    ciz(false, { ...VERI, icerik: { ...jet, modelSayisi: 1, modeller: jet.modeller.slice(0, 1) } })
+    expect(screen.getAllByText('1 model').length).toBeGreaterThan(0)
+    cleanup()
+    ciz(false, { ...VERI, icerik: jet }, 'en')
+    expect(screen.getAllByText('3 models').length).toBeGreaterThan(0)
+  })
+
   it('masaüstü varsayılanı Kart: tür kartları gerçek bağlantı; panel kapalı, karta basınca açılır ve seri kartı gelir', () => {
     ciz(false)
     expect(screen.getByRole('heading', { level: 2, name: 'Ürün türleri' })).toBeTruthy()

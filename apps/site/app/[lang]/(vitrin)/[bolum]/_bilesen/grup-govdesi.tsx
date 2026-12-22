@@ -58,7 +58,11 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
   const bulucuMetin = bulucu === null ? {} : bulucuMetni(dil)
   const tablo = kosulSatirlari(g, bulucu, bulucuMetin)
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
-  const altSatir = doldur(s['ds.n-tur-model'], { t: g.turSayisi.toLocaleString(yerel), n: g.modelSayisi.toLocaleString(yerel) })
+  // GR-67: alt kategorisi olmayan grupta (Jet, Duman, Korozyon: seriler doğrudan gruba bağlı) tür sayısı 0'dır; "0 ürün türü" yazılmaz.
+  const altSatir =
+    g.turSayisi > 0
+      ? doldur(s['ds.n-tur-model'], { t: g.turSayisi.toLocaleString(yerel), n: g.modelSayisi.toLocaleString(yerel) })
+      : doldur(s[g.modelSayisi === 1 ? 'ds.n-model-1' : 'ds.n-model'], { n: g.modelSayisi.toLocaleString(yerel) })
   const urunler = rotaAdresi('kok', 'urunler', dil)
   const urunlerAdi = s['tx.e_urunler']
   const urunlerBag = urunler === null ? {} : { href: urunler }
