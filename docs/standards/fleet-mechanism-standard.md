@@ -2949,6 +2949,6 @@ bu Recep gözüyle ölçülecek. Kural bu yüzden "OPS emri + kayıtta `entrypoi
 1. Hata NEDENİ (`errorCode`, git_info_fail) commit durumundan GELMEZ; mesaj "GitHub ikincil hız sınırı olabilir" der ama bunu kanıtlamaz. Kesin neden için Vercel API'si ya da `npx vercel inspect` gerekir (bu kapı kullanmaz).
 2. `pending` durumunun açıklama metni ölçülmedi; kapı ona bağlı değildir.
 3. Gerçek bir master push koşusu ölçülmedi (birleşmeden sonraki ilk koşu ölçümdür); sınıflayıcı yalnız 14 Ekim'de `gh api` ile okunan açıklamalarla sınanmıştır.
-4. Vercel'in commit durumu gecikmeli düşebilir; 12 dk dolarsa ZAMAN_AŞIMI uyarıdır, hata değil.
+4. Vercel'in commit durumu gecikmeli düşebilir; bağlam görüldüyse 12 dk, hiç görülmediyse 3 dk (ALT-352) dolarsa ZAMAN_AŞIMI uyarıdır, hata değil. 3 dk eşiği gerçek Vercel gecikme kuyruğuna karşı ölçülmedi (14 Kasım'da incelenen iki koşuda `pending` ilk denemede görüldü).
 
 **Kapı:** `INV-DAGITIM-HAZIR-1` (`scripts/ci/__tests__/dagitim-hazir-kapisi.test.ts`): ölçülmüş fikstürlerle tablo güdümlü sınıflayıcı, sahte ağ ve saatle yoklama, enjeksiyon/token sızıntısı, iş akışı dosyası değişmezleri ve kaynağa tek tek hata sokan sabotaj kolları.

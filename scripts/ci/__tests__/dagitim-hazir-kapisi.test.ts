@@ -448,6 +448,8 @@ const SABOTAJLAR: Sabotaj[] = [
   { ad: 'terminal durumda yoklama durmaz (sonuç zaman aşımına kadar sürer)', eski: "if (sonOlcum.sinif !== 'YOK' && sonOlcum.sinif !== 'BEKLIYOR') return", yeni: 'if (false) return' },
   { ad: 'kalıcı HTTP kodu geçici sayılır (403 12 dk yoklanır)', eski: 'const KALICI_HTTP = new Set([401, 403, 404, 422]);', yeni: 'const KALICI_HTTP = new Set([]);' },
   { ad: 'yoklama sınırı bir eksik (>=)', eski: 'if (saat() - baslangic + aralikMs > azamiMs) break;', yeni: 'if (saat() - baslangic + aralikMs >= azamiMs) break;' },
+  { ad: 'bağlam-yok sınırı bir eksik (>=)', eski: 'saat() - baslangic + aralikMs > baglamYokMs', yeni: 'saat() - baslangic + aralikMs >= baglamYokMs' },
+  { ad: 'Vercel görüldü işareti kalkar (3 dk kuralı görülen bağlamda da işler)', eski: "if (sonOlcum.sinif !== 'YOK') vercelGoruldu = true;", yeni: '' },
   { ad: 'yoklama aralığı uygulanmaz (uyku 0)', eski: 'await uyku(aralikMs);', yeni: 'await uyku(0);' },
   { ad: 'durum ucu sayfalanmaz (per_page yok)', eski: '?per_page=100', yeni: '' },
   { ad: 'master ucu yanlış dal', eski: '/commits/master`;', yeni: '/commits/main`;' },

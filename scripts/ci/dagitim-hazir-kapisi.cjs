@@ -15,10 +15,11 @@
  *   İPTAL, yerine geçildi  failure + /^Canceled/, master ucu bu commit DEĞİL    → ::notice, çıkış 0
  *   İPTAL, yerine geçen yok failure + /^Canceled/, master ucu BU commit         → ::error,  çıkış 1 (elle dağıtım gerekir)
  *   HATA                   failure/error + diğer her şey                       → ::error,  çıkış 1
- *   ZAMAN_AŞIMI            ~12 dk (20 sn aralıkla) içinde terminal durum yok   → ::warning, çıkış 0
+ *   ZAMAN_AŞIMI            ~12 dk (20 sn aralıkla) içinde terminal durum yok; `Vercel` bağlamı
+ *                          3 dk içinde HİÇ görülmezse (ALT-352) daha erken     → ::warning, çıkış 0
  *   ÖLÇÜLEMEDİ             API okunamadı (401/403/404/422, ağ, 5xx sürekli), girdi eksik/geçersiz, beklenmeyen state ya da tanınmayan
  *                          success açıklaması                                  → ::warning, çıkış 0 — "ölçülemedi" açıkça yazılır, SESSİZ YEŞİL YOK
- *   `pending` yalnız state'e bakılarak beklenir (açıklama metnine bağımlı değil); `Vercel` bağlamı hiç yoksa yoklama sürer (dağıtım henüz açılmamış olabilir).
+ *   `pending` yalnız state'e bakılarak beklenir (açıklama metnine bağımlı değil); `Vercel` bağlamı hiç yoksa yoklama 3 dk sürer (dağıtım henüz açılmamış olabilir; bağlam bir kez görülürse 12 dk).
  *
  * KARAR NOTLARI (sapma yok, yorum): `error` state'i (GitHub'ın dördüncü durumu) `failure` gibi sayılır; tanınmayan state'in kendisi ÖLÇÜLEMEDİ'dir.
  * Kalıcı görünen HTTP kodlarında (401/403/404/422) yoklama SÜRMEZ: yetki/uç yanlışı beklemekle düzelmez ve hız sınırını zorlamamak gerekir.
