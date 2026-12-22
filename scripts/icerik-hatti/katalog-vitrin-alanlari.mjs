@@ -9,6 +9,8 @@
  *   --is marka-sira : katalog_marka.sira (prototip sırası). ⚠ `sira` ile aynı koşul: migration gerekir.
  *   --is seri-kapak : katalog_aile.kapak_gorsel_yol (kapağı boş 4 seri; prototipin gösterdiği ilk model fotoğrafı).
  *   --is mekan-hikaye : uygulama_mahal.hikaye_gorsel + hikaye_tam (KTL-172; 3 mahal, prototipin görselleri).
+ *   --is kategori-tanim : katalog_kategori.aciklama_tr + aciklama_en (KTL-169, GR-27): yalnız iki dili de boş kategoriye,
+ *               prototipin kaynaklı `ne` cümlesi (`--kaynak-dizin`, grup-tanitim dosyası özetle sabit). Dolu tanıma dokunmaz.
  *   --is seri-adi   : katalog_aile.ad_tr + ad_en (yalnız yayındaki ve adı prototipten farklı seriler;
  *               `--kaynak-dizin` prototipin iki veri dosyasını verir, özetleri sabittir). UnoPIM'e dokunmaz.
  *
@@ -61,6 +63,7 @@ const IS = {
   'seri-kapak': { tablo: 'katalog_aile', kolon: 'kapak_gorsel_yol' },
   'seri-adi': { tablo: 'katalog_aile', kolon: ['ad_tr', 'ad_en'] },
   'mekan-hikaye': { tablo: 'uygulama_mahal', kolon: ['hikaye_gorsel', 'hikaye_tam'] },
+  'kategori-tanim': { tablo: 'katalog_kategori', kolon: ['aciklama_tr', 'aciklama_en'] },
 }
 
 /**
@@ -92,6 +95,34 @@ export function prototipAdlari(dizin, oku = (yol) => readFileSync(yol)) {
   return seriAdlari(v.katalog, v.kartDili)
 }
 
+/** KTL-169 (GR-27): prototipin grup tanıtım dosyası (Design-İçerik 2 Kasım 2026); `ne` kaynaklı tanım cümlesidir. */
+export const TANITIM_KAYNAGI = ['grup-tanitim-2026-11-02.json', '7507eded48b60db04d0ffa125afebf69de295f736000d60de184603f51b16b1e']
+
+export function prototipTanimlari(dizin, oku = (yol) => readFileSync(yol)) {
+  const [dosya, beklenen] = TANITIM_KAYNAGI
+  const icerik = oku(join(dizin, dosya))
+  if (sha(icerik) !== beklenen) throw new Error(`${dosya}: özet uyuşmuyor; prototipin dosyası değil`)
+  return JSON.parse(icerik.toString('utf8')).grup
+}
+
+const bosMetin = (v) => v === null || v === undefined || String(v).trim() === ''
+
+/**
+ * Yalnız iki dili de BOŞ olan kategori ve prototipte iki dilde kaynaklı `ne` cümlesi bulunan kategori yazılır.
+ * Dolu tanımın üstüne yazılmaz; prototipten farklı dolu tanımlar `catismalar` olarak ayrıca döner (karar verilmez).
+ */
+export function tanimHedefleri(mevcut, grup) {
+  const hedef = []
+  const catisma = []
+  for (const s of mevcut) {
+    const ne = grup[s.kod]?.ne
+    if (!ne?.tr || !ne?.en) continue
+    if (bosMetin(s.aciklama_tr) && bosMetin(s.aciklama_en)) hedef.push({ kod: s.kod, aciklama_tr: ne.tr, aciklama_en: ne.en })
+    else if (s.aciklama_tr !== ne.tr || s.aciklama_en !== ne.en) catisma.push({ kod: s.kod, canli_tr: s.aciklama_tr, prototip_tr: ne.tr })
+  }
+  return { hedef, catisma }
+}
+
 /** Yalnız yayındaki ve adı prototipten farklı seriler; prototipte adı olmayan dil mevcut değerinde kalır. */
 export function adHedefleri(mevcut, adlar) {
   return mevcut.filter((s) => s.durum === 'yayinda' && adlar[s.kod]).flatMap((s) => {
@@ -119,9 +150,10 @@ export function logoPlani(dizin, oku = (yol) => readFileSync(yol)) {
 }
 
 /** Yazılacak satırlar: yalnız iş anahtarı (kod) ve hedef kolon. */
-export function hedefSatirlar(is, { plan, yedek, mevcut, adlar } = {}) {
+export function hedefSatirlar(is, { plan, yedek, mevcut, adlar, grup } = {}) {
   if (yedek) return yedek.satirlar.map((s) => ({ kod: s.kod, ...sec(s, IS[is].kolon) }))
   if (is === 'seri-adi') return adHedefleri(mevcut, adlar)
+  if (is === 'kategori-tanim') return tanimHedefleri(mevcut, grup).hedef
   if (is === 'logo') return plan.map((p) => ({ kod: p.kod, logo_yol: p.url }))
   if (is === 'seri-kapak') return Object.entries(SERI_KAPAKLARI).map(([kod, url]) => ({ kod, kapak_gorsel_yol: url }))
   if (is === 'mekan-hikaye') return Object.entries(MEKAN_HIKAYE).map(([kod, [hikaye_gorsel, hikaye_tam]]) => ({ kod, hikaye_gorsel, hikaye_tam }))
@@ -195,7 +227,7 @@ async function main() {
   const a = argumanlar(process.argv.slice(2))
   const { is, kiraci, cikti, yaz } = a
   const geriAl = a['geri-al']
-  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira|marka-ad|marka-sira|seri-kapak|seri-adi|mekan-hikaye (+ --kaynak-dizin) --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
+  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira|marka-ad|marka-sira|seri-kapak|seri-adi|mekan-hikaye|kategori-tanim (+ --kaynak-dizin) --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
@@ -218,8 +250,15 @@ async function main() {
   const plan = is === 'logo' && !geriAl ? logoPlani(a['logo-dizin'] ?? LOGO_DIZINI) : undefined
   if (is === 'seri-adi' && !geriAl && !a['kaynak-dizin']) throw new Error('--is seri-adi için --kaynak-dizin gerekli')
   const adlar = is === 'seri-adi' && !geriAl ? prototipAdlari(a['kaynak-dizin']) : undefined
+  if (is === 'kategori-tanim' && !geriAl && !a['kaynak-dizin']) throw new Error('--is kategori-tanim için --kaynak-dizin gerekli')
+  const grup = is === 'kategori-tanim' && !geriAl ? prototipTanimlari(a['kaynak-dizin']) : undefined
   const once = await oku()
-  const hedef = hedefSatirlar(is, { plan, yedek: yedekGirdi, mevcut: once, adlar })
+  const hedef = hedefSatirlar(is, { plan, yedek: yedekGirdi, mevcut: once, adlar, grup })
+  if (grup) {
+    const { catisma } = tanimHedefleri(once, grup)
+    for (const c of catisma) console.log(`  ÇATIŞMA (yazılmaz): ${c.kod} canlıda dolu tanım var; prototip cümlesi farklı`)
+    for (const s of once) if (s.kademe === 1 && !grup[s.kod]?.ne?.tr && !s.aciklama_tr) console.log(`  KAYNAKSIZ (yazılmaz): ${s.kod} prototipte kaynaklı tanım yok`)
+  }
   if (!hedef.length) return console.log('Fark yok; hiçbir şey yazılmadı.')
   const mevcut = new Map(once.map((s) => [s.kod, s]))
   const yok = hedef.filter((s) => !mevcut.has(s.kod)).map((s) => s.kod)
