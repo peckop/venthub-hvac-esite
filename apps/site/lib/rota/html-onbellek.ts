@@ -23,4 +23,11 @@ export const HTML_ONBELLEK_KAYNAGI = '/:lang(tr|en)/:yol*'
  * uygulanır, aynı anahtarda son kural kazanır). Yeni oturumlu sayfa eklenirse buraya da eklenir (test hesap ve panel için kilitli).
  */
 export const HTML_OZEL_BASLIGI = 'private, no-cache, no-store, max-age=0, must-revalidate'
-export const HTML_OZEL_KAYNAKLARI = ['/:lang(tr|en)/hesap/:yol*', '/:lang(tr|en)/account/:yol*', '/:lang(tr|en)/panel/:yol*'] as const
+export const HTML_OZEL_KAYNAKLARI = [
+  '/:lang(tr|en)/hesap/:yol*',
+  '/:lang(tr|en)/account/:yol*',
+  '/:lang(tr|en)/panel/:yol*',
+  // Arama her istekte çizilir (searchParams): Next'in bugünkü başlığı aynen gider (OPS ölçümü, canlı /tr/arama).
+  '/:lang(tr|en)/arama/:yol*',
+  '/:lang(tr|en)/search/:yol*',
+] as const
