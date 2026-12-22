@@ -26,6 +26,11 @@ const ETIKET = 'vitrin-sayfa'
 const AD = 'yeni-site-canli'
 // gh tek komutta hem sonucu hem iş akışı adını denetler; verify_completion komutu kabuksuz koşturur (yorum/`||` işlemez).
 const KANIT_KALIBI = /^gh run view \d+ --json workflowName,conclusion -q 'if \.conclusion=="success" and \.workflowName=="yeni-site-canli" then \. else error\("kanit degil"\) end'$/
+
+// ARC-422: arşivli kart (status=archived) Done KOLONUNDA durur ama teslim edilmiş değildir; muafiyet yalnız gerçekten tamamlanmış karta.
+function zatenDone(kart) {
+  return kart.kolon === 'done' && kart.durum !== 'archived'
+}
 const YOL = /apps\/site\/app\/\S*\(vitrin\)/
 
 const ORNEK = `gh run view <koşu-no> --json workflowName,conclusion -q 'if .conclusion=="success" and .workflowName=="${AD}" then . else error("kanit degil") end'`
@@ -71,7 +76,7 @@ function listeMetni(kok) {
 
 /** @returns {string} red metni ya da '' */
 function listeReddi(kart, metin) {
-  if (metin === undefined || !kart || kart.kolon === 'done') return ''
+  if (metin === undefined || !kart || zatenDone(kart)) return ''
   if ((kart.etiketler || []).some((e) => String(e).toLowerCase() === 'kanit-muaf')) return ''
   const urn = (/^\s*(URN-\d+)\b/.exec(String(kart.baslik || '')) || [])[1]
   const urnler = metin === null ? null : listedekiUrnler(metin)
@@ -103,7 +108,7 @@ const KABUL_NEDEN =
 
 /** @returns {string} red metni ya da '' (yalnız `vitrin-sayfa` etiketli kart; kanit-muaf geçer, karar-verildi bu kuralda GEÇMEZ) */
 function kabulReddi(kart) {
-  if (!kart || kart.kolon === 'done') return ''
+  if (!kart || zatenDone(kart)) return ''
   const etiketler = (kart.etiketler || []).map((e) => String(e).toLowerCase())
   if (!etiketler.includes(ETIKET) || etiketler.includes('kanit-muaf')) return ''
   const notlar = (kart.notlar || []).map((n) => String(n || ''))
@@ -126,7 +131,7 @@ function canliKanitiVarMi(kart) {
 function degerlendir(kart, testKurulu) {
   if (!testKurulu || !kart) return ''
   const etiketler = (kart.etiketler || []).map((e) => String(e).toLowerCase())
-  if (etiketler.includes('kanit-muaf') || etiketler.includes('karar-verildi') || kart.kolon === 'done') return ''
+  if (etiketler.includes('kanit-muaf') || etiketler.includes('karar-verildi') || zatenDone(kart)) return ''
   if (!vitrinKartiMi(kart) || canliKanitiVarMi(kart)) return ''
   return NEDEN
 }
@@ -147,7 +152,7 @@ function kartiOku(dbYolu, taskId) {
     const kartlar = satirlar.map((s) => JSON.parse(s.kart))
     const k = kartlar.find((x) => x.id === taskId) || (kartlar.length === 1 ? kartlar[0] : null)
     return k
-      ? { etiketler: k.labels, aciklama: k.description, baslik: k.title, kriterler: k.successCriteria, rapor: k.verificationReport, kolon: k.columnId, notlar: (k.notes || []).map((n) => n && n.content) }
+      ? { etiketler: k.labels, aciklama: k.description, baslik: k.title, kriterler: k.successCriteria, rapor: k.verificationReport, kolon: k.columnId, durum: k.status, notlar: (k.notes || []).map((n) => n && n.content) }
       : null
   } catch {
     return null
