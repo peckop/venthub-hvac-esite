@@ -5,6 +5,7 @@ import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds
 import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { SeriModeli } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { useSeriIhtiyac } from './seri-ihtiyac'
+import { MODELLER_AC_OLAYI } from './seri-olaylar'
 
 /**
  * Seri sayfasının "Modeller" listesi (TSR-150, SR-32..53; prototip `Aile.dc.html` model bölümü). İstemci ucu: açık/kapalı, süzgeç seçimi ve
@@ -46,6 +47,12 @@ export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, m
     ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorseller[0] === undefined ? {} : { foto: m.gorseller[0] }) })
   }
   const [acik, setAcik] = React.useState(true)
+  // SR-29 (prototip Aile.dc.html:194 `modelGor`): kapakta "Modeller ↓" liste kapalıysa önce açar, sonra iner.
+  React.useEffect(() => {
+    const ac = () => setAcik(true)
+    window.addEventListener(MODELLER_AC_OLAYI, ac)
+    return () => window.removeEventListener(MODELLER_AC_OLAYI, ac)
+  }, [])
   const [secili, setSecili] = React.useState<Secili>({})
   const [sayfa, setSayfa] = React.useState(1)
 

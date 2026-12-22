@@ -1,5 +1,6 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { ustSayfayiOku } from '@/components/kabuk/geri-kaydi'
 import { sozluk } from '@/i18n'
 import { UygulamaAlaniGovdesi, type UygulamaAlaniGovdesiProps } from './uygulama-alani-govdesi'
 import { UygulamaAlanlariGovdesi, type UygulamaAlanlariGovdesiProps } from './uygulama-alanlari-govdesi'
@@ -212,12 +213,13 @@ describe('UygulamaAlaniGovdesi: mekân', () => {
     expect(container.querySelectorAll('h1')).toHaveLength(0)
     expect(container.querySelector('[data-vh-uygulama-alani]')).not.toBeNull()
   })
-  it('konum: Uygulama alanları bağlantılı; telefonda geri bağlantısı kök adrese', () => {
+  it('konum: Uygulama alanları bağlantılı; telefonda geri okunu şerit değil başlık taşır, üst sayfa kök adrese kayıtlıdır (SR-12)', () => {
     const masa = render(<UygulamaAlaniGovdesi {...alan} bolumler={BOLUMLER} />)
     expect(masa.container.querySelector('a[href="/tr/uygulama-alanlari"]')).not.toBeNull()
     cleanup()
     const tel = render(<UygulamaAlaniGovdesi {...alan} bolumler={BOLUMLER} mobil />)
-    expect(tel.container.querySelector('a[href="/tr/uygulama-alanlari"]')).not.toBeNull()
+    expect(tel.container.querySelector('a[href="/tr/uygulama-alanlari"]')).toBeNull()
+    expect(ustSayfayiOku()?.href).toBe('/tr/uygulama-alanlari')
     expect(tel.container.querySelector('[data-vh-uygulama-alani]')?.getAttribute('data-mob')).toBe('1')
   })
   it('tam hikâye görselle: kapaksız tam kip, h1', () => {

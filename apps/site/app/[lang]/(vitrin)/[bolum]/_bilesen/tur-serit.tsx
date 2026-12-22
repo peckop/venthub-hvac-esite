@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
-import { SectionRail } from '@/components/ds/shell/SectionRail'
+import { KabukSerit } from '@/components/kabuk/kabuk-serit'
 
 /**
  * Ürün türü sayfasının yapışkan şeridi (TR-15…20; prototip `UrunTuru.dc.html` satır 86 `rail`). İstemci ucu yalnız ölçü (telefon / masaüstü) için:
@@ -23,7 +23,7 @@ export interface TurSeritProps {
 export function TurSerit({ ad, konum, geri, urunlerAdi, modellerAdi, metin }: TurSeritProps) {
   const mobil = React.useContext(OlcuBaglam)
   return (
-    <SectionRail
+    <KabukSerit
       mobil={mobil}
       metin={metin}
       konum={konum}

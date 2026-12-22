@@ -5,7 +5,9 @@ import { Button } from '@/components/ds/button/Button'
 import { TermText } from '@/components/ds/content/TermText'
 import { PageCover } from '@/components/ds/cover/PageCover'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
-import { bolumeKaydir, SectionRail, type SectionRailBolum } from '@/components/ds/shell/SectionRail'
+import { bolumeKaydir, type SectionRailBolum } from '@/components/ds/shell/SectionRail'
+import { KabukSerit } from '@/components/kabuk/kabuk-serit'
+import { modelleriAcVeGit } from './seri-olaylar'
 
 /**
  * Seri sayfasının üst bölümü (TSR-183, SR-14, 15, 18..23, 28..30; prototip `Aile.dc.html` seri kipi, satır 21 ve 86). İstemci ucu yalnız ölçü
@@ -99,7 +101,7 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
       {/* SR-15 (prototip bundle.js:46669, 52487): yapışkan şerit kapağın değil sayfa sütununun kardeşi; kapsayıcısı sayfa kadar uzun olduğu için
           kapak geçilince de yerinde kalır ve bölüm çipleri sonraki bölümlerde görünür (TSR-182 grup/tür sayfalarındaki kalıp). Şerit ile kapak arası
           marjla + sütun boşluğuyla --kapak-ust eder. */}
-      <SectionRail
+      <KabukSerit
         mobil={mobil}
         metin={metin}
         konum={konum}
@@ -143,7 +145,7 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
           >
             {perfDugmesi}
           </Button>
-          <Button tur="cerceveli" onClick={() => bolumeKaydir(modellerHedefi)}>
+          <Button tur="cerceveli" onClick={() => modelleriAcVeGit(() => bolumeKaydir(modellerHedefi))}>
             {modellerDugmesi}
           </Button>
           {/* Katalog modu (SR-30): tam ekran görüntüleyici katalog sayfa görsellerine bağlı; veri gelene kadar devre dışı düğme. */}
