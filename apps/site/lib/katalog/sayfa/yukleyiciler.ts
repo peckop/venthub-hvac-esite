@@ -7,11 +7,11 @@ import {
   kategoriYukle,
   markaListesiYukle,
   markaSerileriYukle,
+  mahalListesiYukle,
   markaYukle,
   modelAdresiyleYukle,
   ustAileSerileriYukle,
   ustAileYukle,
-  uygulamaAlanlariYukle,
 } from '@/lib/services/katalog/yukleyici'
 import { ortamiOku } from '@/lib/supabase/ortam'
 import type { SayfaYukleyicileri } from './cozum'
@@ -29,7 +29,8 @@ export const SAYFA_YUKLEYICILERI: SayfaYukleyicileri = {
   aile: aileYukle,
   ustAile: ustAileYukle,
   model: modelAdresiyleYukle,
-  uygulamalar: uygulamaAlanlariYukle,
+  // Uygulama alanı sayfaları `uygulama_mahal` kaydıdır (bina türü ve mekân; URN-233): ad ve kod mahal listesinden, eşleme kodla (`cozum.ts`).
+  uygulamalar: () => mahalListesiYukle(),
   // Sarmal çağrı anında çözülür (modül yüklenirken değil): bu dosyayı içe alan başka sayfaların testleri yükleyici modülünü kısmen sahteler.
   marka: (slug) => markaYukle(slug),
 }

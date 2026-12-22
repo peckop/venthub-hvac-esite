@@ -21,6 +21,14 @@ describe('taban.css etkin durumları', () => {
     expect(medya).toBeGreaterThan(-1)
     expect(kural).toBeGreaterThan(medya)
   })
+
+  it('cerceve: kenar geçişi 160 ms (prototip), ortak hızlı süre 120 ms değişmez', () => {
+    const kural = css.split('\n').find((s) => s.startsWith('[data-etkin="cerceve"]{'))
+    expect(kural, 'cerceve geçiş kuralı taban.css içinde olmalı').toBeTruthy()
+    expect(kural).toContain('transition:border-color 160ms')
+    const hareket = readFileSync(join(__dirname, 'hareket.css'), 'utf8')
+    expect(hareket).toContain('--hareket-hizli: 120ms')
+  })
 })
 
 describe('taban.css odak halkası (TSR-150 EK-2, bilinçli fark, OPS onayı 21 Aralık)', () => {

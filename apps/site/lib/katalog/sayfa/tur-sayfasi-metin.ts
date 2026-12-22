@@ -1,5 +1,6 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
+import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 
 /**
  * Ürün türü sayfasının sözlük parçası. SUNUCU tarafıdır; istemci uçları yalnız bu parçayı alır (tam sözlük ~1 MB istemciye taşınmaz,
@@ -111,7 +112,7 @@ export const TUR_SAYFA_ANAHTARLARI = {
 /** İstemci DS bileşenlerine giden metin (yalnız `TUR_ANAHTARLARI`). */
 export function turMetniDilden(dil: Dil): Record<string, string> {
   const kaynak = sozluk(dil)
-  return Object.fromEntries(TUR_ANAHTARLARI.map((anahtar) => [anahtar, kaynak[anahtar]]))
+  return Object.fromEntries([...TUR_ANAHTARLARI, ...MODEL_SATIRI_ANAHTARLARI].map((anahtar) => [anahtar, kaynak[anahtar]]))
 }
 
 /** Sayfanın başlıkları: anahtar adı -> o dilin metni. */

@@ -189,7 +189,36 @@ describe('anaSayfaVerisi', () => {
 
   it('boş katalog: şerit yok, marka yok, hata yok', async () => {
     const veri = await anaSayfaVerisi('tr', yukleyiciler({ kategoriAgaci: async () => [], markaListesi: async () => [] }))
-    expect(veri).toEqual({ seritler: [], markalar: [], modelSayisi: 15, mahal: null, rehberler: [] })
+    expect(veri).toEqual({ seritler: [], sonSeritKartli: false, seriGrubu: {}, markalar: [], modelSayisi: 15, mahal: null, rehberler: [] })
+  })
+
+  it('"Tüm ürün ağacı →" son ADAYIN şeridine bağlıdır (prototip `gi === grSec.length - 1`): son aday kartsızsa sonSeritKartli false, kartlıysa true', async () => {
+    // Varsayılan düzenek: igk (üçüncü aday) yalnız 2 model verir, şerit çizilmez ve yerine başkası gelmez.
+    const kartsiz = await anaSayfaVerisi('tr', yukleyiciler())
+    expect(kartsiz.seritler.map((s) => s.kod)).toEqual(['ticari-fan', 'konut'])
+    expect(kartsiz.sonSeritKartli).toBe(false)
+    // igk 4 modele çıkınca üç şerit de çizilir ve son aday kartlıdır.
+    const kartli = await anaSayfaVerisi('tr', yukleyiciler({ aileModelleri: async (aileId) => modeller(aileId.replace(/^a-/, ''), 4) }))
+    expect(kartli.seritler.map((s) => s.kod)).toEqual(['ticari-fan', 'konut', 'igk'])
+    expect(kartli.sonSeritKartli).toBe(true)
+  })
+
+  it('seri -> kök kategori haritası: son bakılan ürünün serisinden grup bulunur (kökün torunlarındaki seriler köke bağlanır)', async () => {
+    const aileler = Object.entries(SERILER).flatMap(([kategoriId, seriler]) => seriler.map((s) => ({ ...s, kategori_id: kategoriId })))
+    const veri = await anaSayfaVerisi('tr', yukleyiciler({ yayindakiSeriler: async () => aileler }))
+    expect(veri.seriGrubu).toEqual({ lineo: 'ticari-fan', vorticel: 'ticari-fan', punto: 'konut', ariett: 'konut', phantom: 'igk', perdeli: 'perde' })
+  })
+
+  it('"Tümü →" hiç düşmez (URN-262 AN-45): tablo çözmüyorsa slug\'dan kurulan adres, slug da yoksa Ürünler kökü', async () => {
+    const agac = [
+      kategori({ id: 'k-ticari', kod: 'ticari-fan', ad_tr: 'Ticari', slug_tr: 'tabloda-olmayan-grup', cocuklar: [kategori({ id: 'k-kanal', ust_id: 'k-ticari', kademe: 2, kod: 'duct-fans' })] }),
+      kategori({ id: 'k-konut', kod: 'konut', ad_tr: 'Konut', slug_tr: null, cocuklar: [kategori({ id: 'k-banyo', ust_id: 'k-konut', kademe: 2, kod: 'bathroom-toilet-fans' })] }),
+    ]
+    const veri = await anaSayfaVerisi('tr', yukleyiciler({ kategoriAgaci: async () => agac, aileModelleri: async (aileId) => modeller(aileId.replace(/^a-/, ''), 4) }))
+    expect(veri.seritler.map((s) => [s.kod, s.href])).toEqual([
+      ['ticari-fan', '/tr/urunler/tabloda-olmayan-grup'],
+      ['konut', '/tr/urunler'],
+    ])
   })
 
   it('hiçbir kökün serisi yoksa şerit yok', async () => {

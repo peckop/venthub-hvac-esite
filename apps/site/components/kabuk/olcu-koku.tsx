@@ -26,7 +26,7 @@ export function OlcuKoku({ children }: { children: ReactNode }) {
     <OlcuBaglam.Provider value={mobil}>
       <BaslikGizliBaglam.Provider value={gizleme}>
         <ListePaneliBaglam.Provider value={listePaneli}>
-          <div ref={kok} data-kabuk="vitrin" data-olcu={mobil ? 'mobil' : undefined} style={degiskenler} className="flex min-h-screen flex-col bg-surface-page font-sans text-text-body">
+          <div ref={kok} data-kabuk="vitrin" data-yuz="site" data-olcu={mobil ? 'mobil' : undefined} style={degiskenler} className="flex min-h-screen flex-col bg-surface-page font-sans text-text-body">
             {children}
           </div>
         </ListePaneliBaglam.Provider>

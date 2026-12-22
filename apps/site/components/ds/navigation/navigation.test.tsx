@@ -281,6 +281,22 @@ describe('NextSteps', () => {
     pencere.mockRestore()
   })
 
+  it('href verilen yol ve seri bağlantı (a) olarak çizilir, verilmeyen düğme kalır; axe 0', async () => {
+    const { container } = render(
+      <NextSteps
+        baslik="Sırada ne var?"
+        eylemler={[{ ad: 'Teklif iste', href: '/tr/teklif' }, { ad: 'Hesapla' }]}
+        satirBaslik="Öteki seriler"
+        satirlar={[{ ad: 'Lineo', alt: '12 model', href: '/tr/lineo' }, { ad: 'Seat' }]}
+      />,
+    )
+    expect(screen.getByRole('link', { name: /Teklif iste/ }).getAttribute('href')).toBe('/tr/teklif')
+    expect(screen.getByRole('link', { name: /Lineo/ }).getAttribute('href')).toBe('/tr/lineo')
+    expect(screen.getByRole('button', { name: /Hesapla/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Seat/ })).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
   it('ürün kartları ProductCard ile çizilir; ilk render en çok 4 kart (jsdom ızgara ölçemez)', () => {
     const kartlar = [1, 2, 3, 4, 5].map((n) => ({ urun: { sku: 'VRT-' + n, ad: 'Model ' + n } }))
     render(<NextSteps baslik="Sırada ne var?" kartBaslik="Öteki modeller" kartlar={kartlar} />)
@@ -386,6 +402,16 @@ describe('ProductFinder', () => {
     render(<ProductFinder kip="is" metin={METIN} onSecim={onSecim} hizli={[{ id: 'i1', ad: 'Egzoz', n: 9, grup: 'g' }]} isler={[{ id: 'i1', ad: 'Egzoz', n: 9, grup: 'g' }]} />)
     fireEvent.click(screen.getByRole('option', { name: /Egzoz/ }))
     expect(onSecim).toHaveBeenCalledWith({ t: 'is', id: 'i1', c: {} })
+  })
+
+  it("kip 'is': n verilmeyen kart sayı yazmaz, href verilen kart bağlantıdır", () => {
+    const hizli = [{ id: 'i2', ad: 'Davlumbaz', grup: 'g', href: '/tr/urunler/davlumbaz' }]
+    const { container } = render(<ProductFinder kip="is" metin={METIN} hizli={hizli} isler={hizli} />)
+    const kart = screen.getAllByRole('option', { name: /Davlumbaz/ })[0] as HTMLElement
+    expect(kart.tagName).toBe('A')
+    expect(kart.getAttribute('href')).toBe('/tr/urunler/davlumbaz')
+    expect(container.textContent).not.toMatch(/ds\.bul-n-model/)
+    expect(container.textContent).not.toMatch(/\b0 model/)
   })
 
   it("kip 'is': boş veriyle hatasız çizilir (ağ yok, veri boş)", () => {

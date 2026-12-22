@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { GrupGovdesi, type GrupSayfaVerisi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/grup-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
@@ -13,6 +13,7 @@ import type { GrupIcerigi } from './grup'
 
 const ICERIK: GrupIcerigi = {
   id: 'k-ticari',
+  kod: 'ticari-fan',
   ad: 'Ticari ve Endüstriyel Fanlar',
   tanim: 'Ticari binalar için fanlar.',
   kapakFoto: '/g/kanal.png',
@@ -22,10 +23,10 @@ const ICERIK: GrupIcerigi = {
   turAdlari: { 'k-kanal': 'Kanal Tipi Fanlar', 'k-aksiyel': 'Aksiyel Fanlar', 'k-ticari': 'Ticari ve Endüstriyel Fanlar' },
   turler: [
     {
-      id: 'k-kanal', slug: 'kanal-tipi-fanlar', ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', foto: '/g/kanal.png', modelSayisi: 2, markalar: 'Vortice · AVenS',
+      id: 'k-kanal', kod: 'duct-fans', slug: 'kanal-tipi-fanlar', ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', foto: '/g/kanal.png', modelSayisi: 2, markalar: 'Vortice · AVenS',
       seriler: [{ slug: 'punto-evo', ad: 'Punto Evo', marka: 'Vortice', modelSayisi: 2 }],
     },
-    { id: 'k-aksiyel', slug: 'aksiyel-fanlar', ad: 'Aksiyel Fanlar', modelSayisi: 1, markalar: '', seriler: [] },
+    { id: 'k-aksiyel', kod: 'axial-industrial-fans', slug: 'aksiyel-fanlar', ad: 'Aksiyel Fanlar', modelSayisi: 1, markalar: '', seriler: [] },
   ],
   modeller: [
     { sku: 'S-1', ad: 'Punto 100', marka: 'Vortice', marka_suz: 'Vortice', seri: 'Punto Evo', tur: 'k-kanal', degerler: [{ v: '95', birim: 'm³/h' }, { v: null }, { v: '31,5', birim: 'dB(A)' }], adlar: { tr: 'Punto 100', en: 'Punto 100 EN' }, adresler: { tr: '/tr/urunler/punto-100-p-s-1', en: '/en/products/punto-100-p-s-1' } },
@@ -34,7 +35,14 @@ const ICERIK: GrupIcerigi = {
   ],
   sss: [{ soru: 'Hangi fanı seçmeliyim?', cevap: 'Debi ve basınca bakın.' }],
 }
-const VERI: GrupSayfaVerisi = { icerik: ICERIK, agac: { dugumler: [], bulunulan: '' } }
+const VERI: GrupSayfaVerisi = { icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu: null }
+
+/** Adres sorgusu (`?marka=`): markalar sayfasındaki grup çipinin hedefi (MK-10). */
+const sorgu = vi.hoisted(() => ({ deger: '' }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(sorgu.deger), useRouter: () => ({ push: () => undefined }) }))
+beforeEach(() => {
+  sorgu.deger = ''
+})
 
 function ciz(mobil: boolean, veri: GrupSayfaVerisi = VERI, dil: 'tr' | 'en' = 'tr') {
   return render(
@@ -48,12 +56,47 @@ beforeEach(() => window.localStorage.clear())
 afterEach(cleanup)
 
 describe('GrupGovdesi', () => {
+  it('URN-266: ham anahtar (⟦) yok: görünür metin, aria-label, title ve alt dahil; teklif/kıyas düğmelerine basıldıktan sonra da (iki dil, iki ölçü)', () => {
+    // Teklif düğmesi 1,4 sn'lik "eklendi" zamanlayıcısı kurar; sahte zamanlayıcı olmazsa test bitince ortam kapanmış olarak tetiklenir (CI: window is not defined).
+    vi.useFakeTimers()
+    try {
+      for (const dil of ['tr', 'en'] as const) {
+        for (const mobil of [false, true]) {
+          ciz(mobil, VERI, dil)
+          for (const d of screen.queryAllByRole('button', { name: /ekle|add to/i })) fireEvent.click(d)
+          for (const c of screen.queryAllByRole('checkbox', { name: /Karşılaştır|Compare/i })) fireEvent.click(c)
+          const html = document.body.innerHTML
+          const i = html.indexOf('⟦')
+          expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), `${dil} ${mobil ? 'mobil' : 'masaüstü'}`).toBe('')
+          cleanup()
+        }
+      }
+    } finally {
+      vi.clearAllTimers()
+      vi.useRealTimers()
+    }
+  })
+
   it('masaüstü: tek h1 grup adı, alt satır "2 ürün türü · 3 model", tanım, kırıntıda grup adı', () => {
     ciz(false)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1, name: 'Ticari ve Endüstriyel Fanlar' })).toBeTruthy()
     expect(screen.getByText('2 ürün türü · 3 model')).toBeTruthy()
     expect(screen.getByText('Ticari binalar için fanlar.')).toBeTruthy()
+  })
+
+  it('GR-67: alt kategorisi olmayan grupta (doğrudan bağlı seri) alt satır "0 ürün türü" demez, yalnız model sayısını yazar; model listesi dolu', () => {
+    const jet: GrupIcerigi = { ...ICERIK, turSayisi: 0, turler: [], modelSayisi: 3 }
+    ciz(false, { ...VERI, icerik: jet })
+    expect(screen.queryByText(/0 ürün türü/)).toBeNull()
+    expect(screen.getAllByText('3 model').length).toBeGreaterThan(0)
+    expect(screen.getByText('Punto 100')).toBeTruthy()
+    cleanup()
+    ciz(false, { ...VERI, icerik: { ...jet, modelSayisi: 1, modeller: jet.modeller.slice(0, 1) } })
+    expect(screen.getAllByText('1 model').length).toBeGreaterThan(0)
+    cleanup()
+    ciz(false, { ...VERI, icerik: jet }, 'en')
+    expect(screen.getAllByText('3 models').length).toBeGreaterThan(0)
   })
 
   it('masaüstü varsayılanı Kart: tür kartları gerçek bağlantı; panel kapalı, karta basınca açılır ve seri kartı gelir', () => {
@@ -69,7 +112,9 @@ describe('GrupGovdesi', () => {
 
   it('telefon varsayılanı Liste: tür satırı kapalı gelir, açılınca seri satırı ve "Tümü →" bağlantısı görünür', () => {
     ciz(true)
-    const satir = screen.getByRole('button', { name: /Kanal Tipi Fanlar/ })
+    // Telefonda liste açık başlar: tür çipi de aynı adı taşır, açılır satır aria-expanded ile ayrılır.
+    const satir = screen.getAllByRole('button', { name: /Kanal Tipi Fanlar/ }).find((b) => b.hasAttribute('aria-expanded'))
+    if (satir === undefined) throw new Error('Tür satırı yok')
     expect(satir.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(satir)
     expect(satir.getAttribute('aria-expanded')).toBe('true')
@@ -123,6 +168,19 @@ describe('GrupGovdesi', () => {
     expect(JSON.stringify(depo[0])).toContain('/tr/urunler/punto-100-p-s-1')
   })
 
+  it('?marka=AVenS: model listesi açık gelir ve yalnız bu markanın modelleri görünür; listede olmayan marka yok sayılır (MK-10)', () => {
+    sorgu.deger = 'marka=AVenS'
+    ciz(false)
+    expect(screen.getByRole('button', { name: /Tüm modeller/ }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.queryByText('Punto 100')).toBeNull()
+    expect(screen.getByText('Punto 120')).toBeTruthy()
+    cleanup()
+    sorgu.deger = 'marka=Yokmarka'
+    ciz(false)
+    expect(screen.getByRole('button', { name: /Tüm modeller/ }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByText('Punto 100')).toBeTruthy()
+  })
+
   it('tür yoksa ürün türleri bölümü çizilmez; model listesi yine çizilir', () => {
     ciz(false, { ...VERI, icerik: { ...ICERIK, turSayisi: 0, turler: [] } })
     expect(screen.queryByRole('heading', { level: 2, name: 'Ürün türleri' })).toBeNull()
@@ -154,6 +212,48 @@ describe('GrupGovdesi', () => {
       expect(adsiz.map((b) => b.outerHTML)).toEqual([])
       cleanup()
     }
+  })
+
+  it('GR-47: seri kartı başlığında marka tek kez ("Vortice MPC-HP", "Vortice Vortice MPC-HP" değil)', () => {
+    const veri: GrupSayfaVerisi = {
+      ...VERI,
+      icerik: { ...ICERIK, turler: [{ ...ICERIK.turler[0]!, seriler: [{ slug: 'mpc-hp', ad: 'Vortice MPC-HP', marka: 'Vortice', modelSayisi: 2 }] }, ICERIK.turler[1]!] },
+    }
+    ciz(false, veri)
+    fireEvent.click(screen.getByRole('link', { name: /Kanal Tipi Fanlar/ }))
+    expect(document.body.textContent).toContain('Vortice MPC-HP')
+    expect(document.body.textContent).not.toContain('Vortice Vortice')
+    expect(document.body.textContent).not.toMatch(/VORTICE\s*VORTICE/)
+  })
+
+  const TEKNIKLI: GrupSayfaVerisi = {
+    ...VERI,
+    icerik: {
+      ...ICERIK,
+      modeller: [
+        { ...ICERIK.modeller[0]!, kod: 'VRT-16200', motor: 'EC', cap: 100, koruma: 'IPX4', seri: 'CA ES' },
+        { ...ICERIK.modeller[1]!, kod: 'VRT-16201', motor: 'AC', cap: 125, koruma: 'IP20', seri: 'CA ES' },
+        { ...ICERIK.modeller[2]!, kod: 'S-3' },
+      ],
+    },
+  }
+
+  it('GR-65: model satırı ikinci satırı "SKU · motor · seri"', () => {
+    ciz(false, TEKNIKLI)
+    fireEvent.click(screen.getByRole('button', { name: /Tüm modeller/ }))
+    expect(document.body.textContent).toContain('VRT-16200')
+    const satir = Array.from(document.querySelectorAll('[title]')).find((e) => e.getAttribute('title') === 'VRT-16200 · EC · CA ES')
+    expect(satir).toBeTruthy()
+  })
+
+  it('GR-61: teknik süzgeçler (motor, kanal çapı, koruma sınıfı) süzgeç alanında; telefonda liste açık, Filtrele düğmesi ve tür çipleri görünür', () => {
+    ciz(true, TEKNIKLI)
+    expect(screen.getByRole('button', { name: 'Filtrele' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Tüm modeller/ }).getAttribute('aria-expanded')).toBe('true')
+    cleanup()
+    ciz(false, TEKNIKLI)
+    fireEvent.click(screen.getByRole('button', { name: /Tüm modeller/ }))
+    for (const ad of ['Motor', 'Kanal çapı', 'Koruma sınıfı']) expect(screen.getAllByText(ad).length).toBeGreaterThan(0)
   })
 
   it('erişilebilirlik: axe ihlali yok', async () => {

@@ -34,10 +34,13 @@ export interface SectionHeadingProps {
   mobil?: boolean;
   /** Koyu zemin (ana sayfa renkli bant): başlık, açıklama ve "Tümü →" text-on-dark. */
   koyu?: boolean;
+  /** Sayfanın ilk görünen başlığı bu ise etiket h1 olur (görünüş değişmez; yalnız düz başlıkta, varsayılan h2). */
+  h1?: boolean;
   id?: string;
   style?: React.CSSProperties;
 }
-export function SectionHeading({ baslik, alt, etiket, sag, ek, yardim, tumu, seviye = 2, mobil: mobilProp, koyu = false, katli, vurgu = false, id, style }: SectionHeadingProps) {
+export function SectionHeading({ baslik, alt, etiket, sag, ek, yardim, tumu, seviye = 2, mobil: mobilProp, koyu = false, katli, vurgu = false, h1 = false, id, style }: SectionHeadingProps) {
+  const DuzBaslik = h1 ? 'h1' : 'h2';
   /* koyu (Recep 10-30 · ana sayfa renkli bant): koyu zeminde yazılar text-on-dark. */
   const kY = koyu ? 'hsl(var(--text-on-dark))' : null;
   const ayarK = React.useContext(AyarKalipCtx);
@@ -80,7 +83,7 @@ export function SectionHeading({ baslik, alt, etiket, sag, ek, yardim, tumu, sev
     <div id={id} style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 'var(--bosluk-6) var(--bosluk-16)', flexWrap: mobil ? 'nowrap' : 'wrap' /* mobilde "Tümü →" başlıkla aynı satırda (10-27) */, fontFamily: 'var(--font-sans)', paddingBottom: 'var(--bolum-cizgi-bosluk, 0)', borderBottom: 'var(--bolum-cizgi, 0)' /* panelde bölüm başlığının altında ince çizgi (11-06) */, ...style }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-4)', minWidth: 0, flex: '1 1 auto' /* alt satır başlık genişliğine sıkışmasın (ana sayfa 10-26) */ }}>
         {etiket ? <span style={{ fontSize: 'var(--size-overline)', fontWeight: 'var(--weight-overline)', letterSpacing: 'var(--track-overline)', textTransform: 'uppercase', color: kY || 'hsl(var(--primary-navy))' }}>{etiket}</span> : null}
-        <h2 style={{ margin: 0, fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--bolum-baslik-boy, var(--size-h2-mobil))' : 'var(--bolum-baslik-boy, var(--size-h2))', fontWeight: 'var(--bolum-baslik-agirlik, var(--weight-h1))' /* 11-30: kayıt kartı gövdesinde sık başlık ([data-kayit-govde]) */, letterSpacing: '-0.02em', lineHeight: 1.2, color: kY || 'hsl(var(--text-strong))', textWrap: 'balance', ...(yardim ? { display: 'flex', alignItems: 'flex-start', flexWrap: 'nowrap', gap: 'var(--bosluk-8)' } : {}) /* f-62 7h: dar sütunda "?" alt satıra düşüp başlığı bölüyordu; başlık kendi içinde kırılır, "?" yanında kalır */ }}>{yardim ? <span style={{ flex: '0 1 auto', minWidth: 0, overflowWrap: 'anywhere' }}>{baslik}</span> : baslik}{yardim ? <span style={{ flex: 'none', alignSelf: 'center', display: 'inline-flex', fontSize: 'var(--size-body-small)', fontWeight: 400, letterSpacing: 0 }}><YardimIpucu yardim={yardim} /></span> : null /* 11-30 c-2 OPS 15-7: açıklama başlığın yanında "?" içinde */}</h2>
+        <DuzBaslik style={{ margin: 0, fontFamily: 'var(--font-baslik)', fontSize: mobil ? 'var(--bolum-baslik-boy, var(--size-h2-mobil))' : 'var(--bolum-baslik-boy, var(--size-h2))', fontWeight: 'var(--bolum-baslik-agirlik, var(--weight-h1))' /* 11-30: kayıt kartı gövdesinde sık başlık ([data-kayit-govde]) */, letterSpacing: '-0.02em', lineHeight: 1.2, color: kY || 'hsl(var(--text-strong))', textWrap: 'balance', ...(yardim ? { display: 'flex', alignItems: 'flex-start', flexWrap: 'nowrap', gap: 'var(--bosluk-8)' } : {}) /* f-62 7h: dar sütunda "?" alt satıra düşüp başlığı bölüyordu; başlık kendi içinde kırılır, "?" yanında kalır */ }}>{yardim ? <span style={{ flex: '0 1 auto', minWidth: 0, overflowWrap: 'anywhere' }}>{baslik}</span> : baslik}{yardim ? <span style={{ flex: 'none', alignSelf: 'center', display: 'inline-flex', fontSize: 'var(--size-body-small)', fontWeight: 400, letterSpacing: 0 }}><YardimIpucu yardim={yardim} /></span> : null /* 11-30 c-2 OPS 15-7: açıklama başlığın yanında "?" içinde */}</DuzBaslik>
         {alt ? <span style={{ fontSize: 'var(--size-caption)', lineHeight: 1.45, color: kY || 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</span> : null}
       </div>
       {sag ? <div style={{ flex: 'none' }}>{sag}</div> : null}

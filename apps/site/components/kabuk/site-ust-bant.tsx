@@ -27,6 +27,7 @@ import { cerezBandiniAc } from './cerez-olayi'
 import { useGeriOku } from './geri-oku'
 import { KabukListeBaglam, ListePaneliBaglam } from './liste-saglayici'
 import { useMobil } from './mobil-mi'
+import { useSatinAlKaydi } from './satin-al-kaydi'
 import { urunAgaci, yoldakiDugum } from './urun-agaci'
 
 /** İkinci kat simgeleri (prototip `venthub-ui-*` dosyaları). Adres `ikonKok`tan ya da `bant.simgeler`den gelir. */
@@ -39,10 +40,11 @@ const IKINCI_SAG_SIMGESI: Partial<Record<BantKimligi, string>> = {
 const aboneYok = () => () => {}
 
 /** Telefon alt çubuğunda "Ürünler" sekmesi: ürün ağacı ve marka sayfaları (prototip Markalar sayfasında Ürünler vurgulu; TSR-149). */
-function urunSekmesiMi(yol: string | null, urunler: string | undefined, markalar: string | undefined): boolean {
+function urunSekmesiMi(yol: string | null, urunler: string | undefined, markalar: string | undefined, arama?: string): boolean {
   if (!yol) return false
   const altinda = (kok: string | undefined) => !!kok && (yol === kok || yol.startsWith(`${kok}/`))
-  return altinda(urunler) || altinda(markalar)
+  // Arama da ürün bulmanın parçası: prototipte arama sayfasında Ürünler sekmesi vurgulu (kabul ölçümü 21 Aralık, AR-36).
+  return altinda(urunler) || altinda(markalar) || altinda(arama)
 }
 
 /** Kapatılmış duyuru metni (oturum deposu); depo yoksa ya da kapalıysa null. */
@@ -81,6 +83,8 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const [menuAcik, setMenuAcik] = useState(false)
   const [agacAcik, setAgacAcik] = useState(false)
   const sayfaYolu = usePathname()
+  // Sayfa satın alma çubuğunu kabuğa kaydettiyse (ürün sayfası) alt sekme çubuğu çizilmez, sayaç başlıkta durur (DS SiteShell `satinAl`).
+  const satinAlVar = useSatinAlKaydi().var
   // "Bize ulaşın" ve "Teklif listeniz" panelleri (prototip). FullMenu kartı `vh-ulas-ac` olayını yayar.
   const [ulas, setUlas] = useState(false)
   const { acik: listeAcik, ayarla: setListeAcik } = useContext(ListePaneliBaglam)
@@ -133,11 +137,16 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
       const dosya = IKINCI_SAG_SIMGESI[b.kimlik]
       return { ad: b.ad, href: b.href, ikon: dosya ? simge(dosya) : undefined }
     }),
-    // Prototip kuralı (OPS-786 düzeltmesi): numara ortam değişkeninde yoksa Ara ve WhatsApp çizilmez, varsa çizilir; yer tutucu numara taşınmaz.
-    ...(tel ? [{ ad: m('ds.telefonla-ara'), ikon: simge('ui-telefon.svg'), href: `tel:${tel.replace(/\s/g, '')}` }] : []),
-    ...(whatsapp
-      ? [{ ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: `https://wa.me/${whatsapp}`, dis: true }]
-      : []),
+    // Recep kararı (21 Aralık, OPS aktarımı): önizlemede prototipteki öğeler görünür olur; Ara ve WhatsApp numara yoksa da prototipteki yerinde ve
+    // görünüşünde çizilir (görünmezse yapılmadı sanılıyor). Numara yoksa İletişim sayfasına gider; yer tutucu numara uydurulmaz.
+    {
+      ad: m('ds.telefonla-ara'),
+      ikon: simge('ui-telefon.svg'),
+      href: tel ? `tel:${tel.replace(/\s/g, '')}` : bantAdresi(bant, 'iletisim'),
+    },
+    whatsapp
+      ? { ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: `https://wa.me/${whatsapp}`, dis: true }
+      : { ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: bantAdresi(bant, 'iletisim') },
   ]
 
   const urunlerAdresi = bantAdresi(bant, 'urunler')
@@ -193,7 +202,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
       {duyuru ? <div className="md:hidden">{duyuruSeridi(true)}</div> : null}
       {duyuru ? <div className="hidden md:block">{duyuruSeridi(false)}</div> : null}
       {/* Telefon: 48px tek kat. */}
-      <ShellBand {...ortak} mobil geri={geri} genisOrta={genisArama} className="md:hidden">
+      <ShellBand {...ortak} mobil geri={geri} genisOrta={genisArama} sayacMobil={satinAlVar} className="md:hidden">
         {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} gruplar={gruplar} mobil genisKutu={genisArama} /> : null}
       </ShellBand>
       {/* Masaüstü: iki kat. */}
@@ -277,7 +286,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
         />
       ) : null}
       {/* Shift+Tab gizli çubuğa girerse çubuk geri gelir (odak ekran dışında kalmaz). */}
-      <div className="md:hidden" onFocus={goster}>
+      <div className={satinAlVar ? 'hidden' : 'md:hidden'} onFocus={goster}>
         <BottomTabBar
           metin={bant.metin}
           isaretSrc={bant.logoIsaret}
@@ -285,7 +294,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           sayac={sayac}
           gizli={gizli}
           // Ana sayfa ve ürün ağacı işaretlenir; başka sayfada hiçbir sekme (`yardim` çubukta çizilmez).
-          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, urunlerAdresi, bantAdresi(bant, 'markalar')) ? 'urunler' : 'yardim'}
+          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, urunlerAdresi, bantAdresi(bant, 'markalar'), aramaAdresi) ? 'urunler' : 'yardim'}
           // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.
           hrefs={{
             anasayfa: bantAdresi(bant, 'anasayfa'),
@@ -308,6 +317,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           metin={bant.metin}
           M={m}
           iletisim={bant.iletisim}
+          iletisimAdresi={bantAdresi(bant, 'iletisim')}
           onKapat={() => setUlas(false)}
           onTeklif={() => {
             setUlas(false)

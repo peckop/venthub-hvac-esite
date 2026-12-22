@@ -139,8 +139,10 @@ interface RotaDeseni {
  * Katalog rotalarının URL segmentleri (grup ve slot segmentleri URL'de yok): `app/[lang]/(vitrin)/[bolum]/[slug]/page.tsx`
  * (URN-189 D0) ve bölüm kökü `app/[lang]/(vitrin)/[bolum]/page.tsx` (URN-189 ürünler kökü, OPS-754; ALTYAPI izni). İkisinin de
  * deseni (`/<dil>/<x>/<y>`, `/<dil>/<x>`) eski adres anahtarlarının çoğunu kapsar; yaşayan adresleri rota tablosuyla tanımlıdır.
+ * Üçüncü rota `[lang]/[...yakala]` (TSR-157, OPS izni): her zaman `notFound()` verir, hiçbir adres sunmaz; deseni (`/<dil>/<bir ya da çok parça>`)
+ * her eski adresi kapsadığından yaşayanlığı yine rota tablosuyla ölçülür. Gövdesi ileride içerik çizerse bu kural bozulur; `yakala.test.tsx` notFound'u kilitler.
  */
-const KATALOG_ROTA_SEGMENTLERI: ReadonlySet<string> = new Set(['[lang]/[bolum]/[slug]', '[lang]/[bolum]'])
+const KATALOG_ROTA_SEGMENTLERI: ReadonlySet<string> = new Set(['[lang]/[bolum]/[slug]', '[lang]/[bolum]', '[lang]/[...yakala]'])
 
 /**
  * Rota dosyası listesinden adres desenleri: `[lang]` → tr|en, `(grup)` ve `@slot` URL'de yok, `[x]` → tek parça,

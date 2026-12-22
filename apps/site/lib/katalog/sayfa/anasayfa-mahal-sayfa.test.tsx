@@ -190,8 +190,9 @@ describe('Genel (varsayılan): bugünkü düzen + kapak', () => {
     expect(html).toContain('Havalandırmada doğru model, tek seferde teklif.')
     expect(html).toContain('as-g-ticari-fan')
     expect(html).not.toContain('as-m-')
-    expect(html).toContain('href="?mekan=konut"')
-    expect(html).toContain('href="?mekan=ofis-ticari"')
+    // Sekme bağlantısı mahal sayfasıdır (URN-262 AN-26); `?mekan=` süzgeci tıklamada kurulur.
+    expect(html).toContain('href="/tr/uygulama-alanlari/konut-havalandirmasi"')
+    expect(html).toContain('href="/tr/uygulama-alanlari/ofis-ve-ticari-bina-havalandirmasi"')
     expect(html).not.toContain('olmayan')
   })
 
@@ -207,10 +208,24 @@ describe('Genel (varsayılan): bugünkü düzen + kapak', () => {
     expect([...document.querySelectorAll('[data-serit]')].map((s) => s.id)).toEqual(['as-g-ticari-fan', 'as-g-konut', 'as-g-igk'])
   })
 
-  it('sekmeler ve çipler GERÇEK bağlantıdır (yeni sekmede açılır, paylaşılır; JS yokken sunucu çıktısı yine Genel): Genel "?", bina ve mekân "?mekan=<kod>"', async () => {
+  it('sekmeler ve çipler GERÇEK bağlantıdır (JS yokken sunucu çıktısı yine Genel): Genel "?", bina ve mekân prototipteki gibi MAHAL SAYFASI (rota tablosu; ctrl-tık oraya gider), tıklama ?mekan= süzgecini kurar (URN-262 AN-26)', async () => {
     render(await AnaSayfa(ozellik('tr')))
-    expect([...document.querySelectorAll('nav[aria-label="Mekân"] a')].map((a) => a.getAttribute('href'))).toEqual(['?', '?mekan=konut', '?mekan=ofis-ticari'])
-    expect([...cipGrubu('Sık aranan:').querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['?mekan=banyo-tuvalet', '?mekan=mutfak'])
+    expect([...document.querySelectorAll('nav[aria-label="Mekân"] a')].map((a) => a.getAttribute('href'))).toEqual([
+      '?',
+      '/tr/uygulama-alanlari/konut-havalandirmasi',
+      '/tr/uygulama-alanlari/ofis-ve-ticari-bina-havalandirmasi',
+    ])
+    expect([...cipGrubu('Sık aranan:').querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/tr/uygulama-alanlari/banyo-havalandirmasi',
+      '/tr/uygulama-alanlari/mutfak-havalandirmasi',
+    ])
+    // Düz tık sayfayı yenilemez: süzgeç kurulur, mekân izi oturuma yazılır (AN-35).
+    const konut = mekanSekmeleri().getByRole('link', { name: 'Konut' })
+    expect(tikla(konut)).toBe(true)
+    expect(adres()).toBe('/tr?mekan=konut')
+    expect(JSON.parse(window.sessionStorage.getItem('vh-mekan') ?? 'null')).toEqual({ id: 'konut', ad: 'Konut' })
+    fireEvent.click(mekanSekmeleri().getByRole('link', { name: 'Genel' }))
+    expect(window.sessionStorage.getItem('vh-mekan')).toBeNull()
   })
 
   it('sunucu HTML\'i ile istemcinin ilk çizimi aynıdır (hidrasyon uyarısı yok); adreste ?mekan= varsa sonra mahale döner', async () => {

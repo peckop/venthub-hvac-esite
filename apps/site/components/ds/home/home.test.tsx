@@ -219,6 +219,12 @@ describe('WelcomeGuide', () => {
     expect(screen.getAllByRole('link', { name: 'Genel' })[0]?.getAttribute('aria-current')).toBe('true')
     expect((await axe(container)).violations).toEqual([])
   })
+  it('telefonda "Sık aranan" çip satırı negatif kenar boşluğu taşımaz (kap zaten kenara taşıyor; 375\'te yatay taşma 391 idi)', () => {
+    render(<WelcomeGuide {...temel} mobil />)
+    const grup = screen.getByRole('group', { name: 'Sık aranan' })
+    expect(grup.style.marginLeft).not.toContain('calc(-1')
+    expect(grup.style.marginRight).not.toContain('calc(-1')
+  })
   it('onClick verilen mekân yerinde döner (gezinme kesilir); verilmeyen bağlantı normal gezinir', () => {
     const sec = vi.fn()
     render(<WelcomeGuide {...temel} mahaller={[mahaller[0]!, { ...mahaller[1]!, onClick: sec }]} />)

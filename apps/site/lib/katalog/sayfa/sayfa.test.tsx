@@ -16,18 +16,36 @@ const sahte = vi.hoisted(() => ({
   ustAileYukle: vi.fn(),
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
+  // Uygulama alanı sayfası (URN-233): mahal, parça, bölüm, kalem ve seri etiketi okumaları; çözüm mahal listesinden kodla eşler.
+  mahalListesiYukle: vi.fn(),
+  mahalParcalariYukle: vi.fn(),
+  uygulamaBolumleriYukle: vi.fn(),
+  bolumKalemleriYukle: vi.fn(),
+  aileUygulamaEtiketleriYukle: vi.fn(),
   kategoriModelSayilariYukle: vi.fn(),
   kategoriAgaciYukle: vi.fn(),
   kategoriSerileriYukle: vi.fn(),
   kategoriSssYukle: vi.fn(),
   aileModelleriYukle: vi.fn(),
   ustAileSerileriYukle: vi.fn(),
+  ustAileKimlikleYukle: vi.fn(),
   markaYukle: vi.fn(),
   markaListesiYukle: vi.fn(),
   markaSerileriYukle: vi.fn(),
+  fotografliModellerYukle: vi.fn(),
+  seriGorselYollariYukle: vi.fn(),
+  modelGorselleriYukle: vi.fn(),
+  modelKademeleriYukle: vi.fn(),
+  seriSesKademeleriYukle: vi.fn(),
+  ozellikSozlugunuYukle: vi.fn(),
+  vitrinAyariYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
 vi.mock('next/navigation', () => ({
+  // Seri gövdesinin "Sırada ne var?" kartları sayfa geçişi için yönlendiriciyi ister (URN-221).
+  useRouter: () => ({ push: vi.fn() }),
+  // Grup model listesi `?marka=` süzgecini okur (MK-10, URN-202).
+  useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
@@ -58,7 +76,7 @@ function cagriSayisi(): number {
     sahte.aileYukle.mock.calls.length +
     sahte.ustAileYukle.mock.calls.length +
     sahte.modelAdresiyleYukle.mock.calls.length +
-    sahte.uygulamaAlanlariYukle.mock.calls.length +
+    sahte.mahalListesiYukle.mock.calls.length +
     sahte.markaYukle.mock.calls.length
   )
 }
@@ -69,10 +87,23 @@ beforeEach(() => {
   sahte.aileYukle.mockResolvedValue({ ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet EN' })
   // Üst ailenin adı tek kolondur (`katalog_ust_aile.ad`): iki dilde de aynı hat adı.
   sahte.ustAileYukle.mockResolvedValue({ ad: 'Lineo' })
-  sahte.modelAdresiyleYukle.mockResolvedValue({ ad_tr: 'Lineo 100 Quiet', ad_en: 'Lineo 100 Quiet EN' })
-  sahte.uygulamaAlanlariYukle.mockResolvedValue([
-    { ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', adres_tr: UYGULAMA.tr, adres_en: UYGULAMA.en },
+  // Model sayfası kendi gövdesini çizer (URN-226/227): satır kimlik, seri ve teknik alan taşır, çocuk okumalar boştur.
+  sahte.modelAdresiyleYukle.mockResolvedValue({ id: 'm-1', aile_id: 'a-yok', sku: 'VRT-17160', ad_tr: 'Lineo 100 Quiet', ad_en: 'Lineo 100 Quiet EN', teknik: {} })
+  sahte.modelGorselleriYukle.mockResolvedValue([])
+  sahte.modelKademeleriYukle.mockResolvedValue([])
+  sahte.seriSesKademeleriYukle.mockResolvedValue([])
+  sahte.ozellikSozlugunuYukle.mockResolvedValue({ gruplar: [], ozellikler: [], degerler: [] })
+  sahte.kategoriSssYukle.mockResolvedValue([])
+  sahte.vitrinAyariYukle.mockResolvedValue(null)
+  // DB'deki mahal adı görünen addır (rota tablosundaki uzun ad değil); eşleme mahal koduyladır.
+  sahte.mahalListesiYukle.mockResolvedValue([
+    { id: 'h-banyo', kod: 'banyo-tuvalet', tip: 'mekan', ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', mekanlar: [], baslik_tr: null, baslik_en: null, alt_tr: null, alt_en: null, hikaye_metin_tr: null, hikaye_metin_en: null, hikaye_ust_tr: null, hikaye_ust_en: null, hikaye_baslik_tr: null, hikaye_baslik_en: null, hikaye_gorsel: null, hikaye_tam: false },
   ])
+  sahte.uygulamaAlanlariYukle.mockResolvedValue([])
+  sahte.mahalParcalariYukle.mockResolvedValue([])
+  sahte.uygulamaBolumleriYukle.mockResolvedValue([])
+  sahte.bolumKalemleriYukle.mockResolvedValue([])
+  sahte.aileUygulamaEtiketleriYukle.mockResolvedValue([])
   sahte.kategoriAgaciYukle.mockResolvedValue([])
   sahte.kategoriModelSayilariYukle.mockResolvedValue([])
   sahte.kategoriSerileriYukle.mockResolvedValue([])
@@ -80,9 +111,14 @@ beforeEach(() => {
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.aileModelleriYukle.mockResolvedValue([])
   sahte.ustAileSerileriYukle.mockResolvedValue([])
+  sahte.ustAileKimlikleYukle.mockResolvedValue(null)
   // Ağaçlı sayfa (grup, tür) ağaç verisini ürünler kökünün okumalarından alır (URN-219/220).
   sahte.markaSerileriYukle.mockResolvedValue([])
   sahte.markaListesiYukle.mockResolvedValue([])
+  // Seri gövdesi (URN-221) model fotoğrafı okumalarını da yapar.
+  sahte.fotografliModellerYukle.mockResolvedValue([])
+  sahte.seriGorselYollariYukle.mockResolvedValue([])
+  sahte.modelGorselleriYukle.mockResolvedValue([])
 })
 
 /**
@@ -143,10 +179,9 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     await expect(KatalogSayfasi(ozellik(KATEGORI.tr))).rejects.toThrow('ağaç okuması koptu')
   })
 
-  it('seri sayfası ağaç okumalarına gitmez (ağaçlı yerleşim yalnız kategori türünde)', async () => {
+  it('seri sayfası yan ağaç çizmez (ağaçlı yerleşim yalnız kategori türünde)', async () => {
     sahte.aileYukle.mockResolvedValue({ id: 'a-1', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet EN' })
     render(await KatalogSayfasi(ozellik(SERI.tr)))
-    expect(sahte.markaListesiYukle).not.toHaveBeenCalled()
     expect(document.querySelector('[data-vh-agacli]')).toBeNull()
   })
 
@@ -167,7 +202,7 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     await expect(KatalogSayfasi(ozellik('/tr/urunler/kanal-tipi-fanlar'))).rejects.toThrow('seri sayımı koptu')
   })
 
-  it('seri sayfası model bağlantılarını <slug>-p-<sku> adresiyle çizer; tabloda olmayan model bağlantısız kalır', async () => {
+  it('seri sayfası (URN-221) modelleri satır olarak çizer ve seri kimliğiyle okur; model okuması hatası yutulmaz', async () => {
     sahte.aileYukle.mockResolvedValue({ id: 'a-1', ad_tr: 'Lineo Quiet', ad_en: 'Lineo Quiet EN' })
     sahte.aileModelleriYukle.mockResolvedValue([
       { sku: 'AVE-01801', ad_tr: '5 A Hız Anahtarı', ad_en: 'Speed', slug_tr: 'avens-5a-hiz-anahtari', slug_en: 'avens-5a-speed-controller' },
@@ -175,10 +210,12 @@ describe('liste içeriği: kategori → alt kategoriler + seriler, seri → mode
     ])
     render(await KatalogSayfasi(ozellik(SERI.tr)))
     expect(sahte.aileModelleriYukle).toHaveBeenCalledWith('a-1')
-    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: '5 A Hız Anahtarı' }).getAttribute('href')).toBe('/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801')
-    expect(screen.queryByRole('link', { name: 'Tablosuz Model' })).toBeNull()
+    expect(screen.getByRole('button', { name: /Lineo Quiet modelleri/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /5 A Hız Anahtarı/ })).toBeTruthy()
     expect(document.body.textContent).toContain('Tablosuz Model')
+    cleanup()
+    sahte.aileModelleriYukle.mockRejectedValue(new Error('modeller koptu'))
+    await expect(KatalogSayfasi(ozellik(SERI.tr))).rejects.toThrow('modeller koptu')
   })
 
   it('model ve uygulama sayfası liste yükleyicilerine gitmez', async () => {
@@ -201,14 +238,8 @@ describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>'
   it.each([
     ['kategori', 'tr', KATEGORI, 'kategori', '', 'Konut Havalandırma Ürünleri'],
     ['kategori', 'en', KATEGORI, 'kategori', '', 'Residential Ventilation Products'],
-    ['seri', 'tr', SERI, 'aile', 'Seri', 'Lineo Quiet'],
-    ['seri', 'en', SERI, 'aile', 'Series', 'Lineo Quiet EN'],
     ['üst aile', 'tr', UST_AILE, 'aileSayfa', 'Ürün ailesi', 'Lineo'],
     ['üst aile', 'en', UST_AILE, 'aileSayfa', 'Product family', 'Lineo'],
-    ['model', 'tr', MODEL, 'urun', 'Model', 'Lineo 100 Quiet'],
-    ['model', 'en', MODEL, 'urun', 'Model', 'Lineo 100 Quiet EN'],
-    ['uygulama', 'tr', UYGULAMA, 'uygulama', 'Uygulama alanı', 'Banyo ve tuvalet'],
-    ['uygulama', 'en', UYGULAMA, 'uygulama', 'Application', 'Bathroom and toilet'],
   ] as const)('%s (%s): başlık, sözlükteki tür etiketini ve kaydın adını taşır', async (_ad, dil, adresler, tur, etiket, ad) => {
     render(await KatalogSayfasi(ozellik(adresler[dil])))
     const ana = document.querySelector('main#icerik')
@@ -229,8 +260,9 @@ describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>'
       render(await KatalogSayfasi(ozellik(KATEGORI[dil])))
       expect(screen.getByRole('heading').textContent).not.toContain(sozluk(dil)['ps.kategori'])
       cleanup()
+      // Seri (URN-221) kendi gövdesini çizer: H1 yalnız addır (tür etiketi ön eki yok).
       render(await KatalogSayfasi(ozellik(SERI[dil])))
-      expect(screen.getByRole('heading').textContent).toContain(sozluk(dil)['ds.duzey-seri'])
+      expect(screen.getByRole('heading', { level: 1 }).textContent).not.toContain(sozluk(dil)['ds.duzey-seri'])
       cleanup()
     }
   })
@@ -238,6 +270,34 @@ describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>'
   it('fiyat çizilmez ve fiyat yükleyicisine hiç gidilmez (yalnız beş katalog yükleyicisi sahtede var)', async () => {
     render(await KatalogSayfasi(ozellik(MODEL.tr)))
     expect(document.body.textContent).not.toMatch(/₺|TL\b|\bTRY\b|fiyat/i)
+  })
+})
+
+describe('seri sayfası başlığı (URN-221)', () => {
+  it.each([
+    ['tr', SERI.tr, 'Lineo Quiet'],
+    ['en', SERI.en, 'Lineo Quiet EN'],
+  ] as const)('%s: tek main, tek h1, h1 seri adıdır; data-tur aile', async (_dil, adres, ad) => {
+    render(await KatalogSayfasi(ozellik(adres)))
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(document.querySelector('main#icerik')?.getAttribute('data-tur')).toBe('aile')
+    const h1ler = screen.getAllByRole('heading', { level: 1 })
+    expect(h1ler).toHaveLength(1)
+    expect(h1ler[0]?.textContent).toContain(ad)
+  })
+})
+
+describe('model sayfası başlığı (URN-226/227)', () => {
+  it.each([
+    ['tr', MODEL.tr, 'Lineo 100 Quiet'],
+    ['en', MODEL.en, 'Lineo 100 Quiet EN'],
+  ] as const)('%s: tek main, tek h1, h1 model adıdır; data-tur urun', async (_dil, adres, ad) => {
+    render(await KatalogSayfasi(ozellik(adres)))
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(document.querySelector('main#icerik')?.getAttribute('data-tur')).toBe('urun')
+    const h1ler = screen.getAllByRole('heading', { level: 1 })
+    expect(h1ler).toHaveLength(1)
+    expect(h1ler[0]?.textContent).toContain(ad)
   })
 })
 
@@ -262,7 +322,7 @@ describe('sayfa: bulunamayan ve yönlenen adresler', () => {
   })
 
   it('DB\'de olmayan uygulama alanı (liste boş ya da adres yok) notFound çağırır', async () => {
-    sahte.uygulamaAlanlariYukle.mockResolvedValue([])
+    sahte.mahalListesiYukle.mockResolvedValue([])
     await expect(KatalogSayfasi(ozellik(UYGULAMA.tr))).rejects.toThrow('NEXT_NOT_FOUND')
   })
 

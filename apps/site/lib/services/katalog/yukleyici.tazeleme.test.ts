@@ -228,6 +228,14 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: ['en'],
   },
   {
+    // URN-260: kimlikle okuma slug bilmez; katalog_ust_aile olayı liste(aileSayfa) etiketini esleme.ts'te zaten çeker.
+    ad: 'ustAileKimlikleYukle',
+    cagir: () => yukleyici.ustAileKimlikleYukle(uuid(3)),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'aileSayfa')]),
+    olaylar: [{ tablo: 'katalog_ust_aile', kayit: UST_AILE }],
+    diller: DILLER,
+  },
+  {
     ad: 'ustAileSerileriYukle',
     cagir: () => yukleyici.ustAileSerileriYukle(uuid(3)),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile')]),
@@ -393,6 +401,15 @@ const YUKLEYICILER: Yukleyici[] = [
     etiketler: ikiDil((d) => [etiket.kademe(K, d, uuid(5)), etiket.kademe(K, d)]),
     olaylar: [{ tablo: 'katalog_model_kademe', kayit: KADEME }],
     diller: DILLER,
+  },
+  {
+    // URN-260. Serinin ses kademeleri TEK toplu okuma; TEK dil (sayfanın dili): her modelin kademe etiketi + kimliksiz geniş etiket. Mevcut kademe
+    // olayı (model kimliği taşır) bu girdiyi de düşürür.
+    ad: 'seriSesKademeleriYukle',
+    cagir: () => yukleyici.seriSesKademeleriYukle([uuid(5)], 'tr'),
+    etiketler: [etiket.kademe(K, 'tr'), etiket.kademe(K, 'tr', uuid(5))],
+    olaylar: [{ tablo: 'katalog_model_kademe', kayit: KADEME }],
+    diller: ['tr'],
   },
   {
     ad: 'rehberListesiYukle',

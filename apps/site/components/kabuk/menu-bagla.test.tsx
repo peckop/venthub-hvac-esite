@@ -155,6 +155,7 @@ describe('vitrin düzeni: telefonda "Kategoriler" alt tabakası', () => {
     ['/tr/markalar', 'page'],
     ['/tr/markalar/vortice', 'page'],
     ['/tr/urunler/jet-fanlar', 'page'],
+    ['/tr/arama', 'page'],
     ['/tr/belgeler', null],
   ])('alt çubukta "Ürünler" sekmesi %s sayfasında işaretli: %s', async (adres, beklenen) => {
     yol.deger = adres

@@ -482,6 +482,7 @@ fırlatılır, sayfa önbelleğe girmez. Açılıştan önce model sayfalarını
   `yeniden-deneme.test.ts` (servis düzeyi; gerçek supabase-js ile kontrat: sorgu kurucusu her await'te yeni istek atar, kütüphane ağ hatasını
   ve 503'ü kendisi dener, 57014'ü denemez: kütüphane bu davranışı bırakırsa kırmızı verir; her HTTP isteği sinyal taşır ve her denemenin
   sinyali farklıdır), `guvenlik.test.ts`.
+  **FETCH KATMANI (ALT-332, ALT-354):** `apps/site/lib/supabase/yeniden-dene.ts` (`next build` içinde, yalnız okuma istemcisi) servis katmanının ALTINDA ikinci ve AYRI bir yeniden deneme taşır: 57014/25P02 gövdesi (en çok 2 deneme) ve ağ geçidi hataları 502/504/521/522/523/524 (YALNIZ GET/HEAD, en çok 3 deneme: 1, 3, 7 sn). Ölçülen olay: 22 Aralık 02:07 UTC tek bir Supabase 522'si (o dakika 1256 istekten 4'ü 5xx) "Yeni site imajı" derlemesini düşürdü; postgrest-js yalnız ağ hatasını ve 503/520'yi dener, bu altı kodu hiçbir katman denemiyordu. Çalışma anı, yazma ve 4xx değişmez; denemeler biterse son yanıt aynen döner (derleme düşer, boş veri yayınlanmaz). Eski sitenin kopyası (`src/lib/supabase/yenidenDene.ts`) bayt bayt aynı kalır. Kapı: `apps/site/lib/supabase/yeniden-dene.test.ts` (INV-DERLEME-TEKRAR-1).
 - **Yalnız çerezsiz okuma istemcisi** (`supabaseOkumaIstemcisi`) önbelleğe girer; `unstable_cache` içinde `cookies()` zaten reddedilir.
 - **FİYAT önbelleksizdir** (INV-FIYAT-SIZINTI-3 / §2): oturuma bağlı sonuç (kademeli, bayi fiyatı) kullanıcılar arasında paylaşılırdı.
   `fiyat.ts` ve `fiyatlariAnahtarlaYukle` yalnız `React.cache` kullanır (bir istekle sınırlı), çerezli sunucu istemcisiyle okur. Kapı:
@@ -570,6 +571,13 @@ gösterir):
   okunarak doğrulandı (`dynamic-rendering.js` `markCurrentScopeAsDynamic`: `unstable-cache` kapsamında etkisiz), `next build` ile
   ölçülmedi (kanıt CI imajı/önizleme). `revalidateTag(t, 'max')` profilinin bayat sunması testte taklit edilmez; yalnız anlık düşme
   (`{ expire: 0 }`) vardır.
+
+### 5.4 Tarayıcı HTML önbellek başlığı (URN-277, 22 Aralık 2026; ALTYAPI adına OPS onayı)
+
+- **Sorun (Next 16.5.1 kaynağı okunarak):** ISR sayfası `Cache-Control: s-maxage=86400, stale-while-revalidate=31449600` ile gider, `max-age` yoktur; tarayıcı tazelik 0 ve SWR ile yayından sonra ilk açılışta eski kopyayı verir.
+- **Kural:** dil önekli HTML (`/:lang(tr|en)/:yol*`) için `next.config.ts` `headers()` `max-age=0, must-revalidate` koyar (Next kendi başlığını yalnız yanıtta başlık yokken yazar). Sunucu tarafı ISR ve `revalidateTag` değişmez. `public` ve `s-maxage` yazılmaz.
+- **Oturumlu ve her istekte çizilen sayfalar kural dışıdır:** `hesap`/`account`, `panel`, `arama`/`search` için Next'in kendi değeri (`private, no-cache, no-store, max-age=0, must-revalidate`) son sırada aynen geri yazılır (`HTML_OZEL_KAYNAKLARI`). Genel kural bu sayfalardan `private` ve `no-store` düşürmemelidir (kişisel veri tarayıcı diskinde ve geri tuşu geçmişinde kalırdı).
+- **Kapı:** `lib/rota/html-onbellek.test.ts` (etkin değer) ve `lib/rota/html-onbellek-dinamik.test.ts` (`app/[lang]` altında `force-dynamic` bulunan her sayfa iki dilde özel kuralın kapsamında olmalı; yeni oturumlu sayfa eklenip kural unutulursa kırmızı).
 
 ---
 

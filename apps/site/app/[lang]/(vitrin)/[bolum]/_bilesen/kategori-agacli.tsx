@@ -45,10 +45,10 @@ export async function agacVerisi(dil: Dil, adres: string): Promise<KategoriAgacV
 }
 
 /** Ağaç verisi yoksa (ağaçsız türler) içerik olduğu gibi çizilir. */
-export function KategoriAgacli({ dil, veri, children }: { dil: Dil; veri: KategoriAgacVerisi | null; children: ReactNode }) {
+export function KategoriAgacli({ dil, veri, ilkDar, children }: { dil: Dil; veri: KategoriAgacVerisi | null; ilkDar?: boolean; children: ReactNode }) {
   if (veri === null) return <>{children}</>
   return (
-    <AgacliSayfa dugumler={veri.dugumler} bulunulan={veri.bulunulan} metin={agacMetni(dil)}>
+    <AgacliSayfa dugumler={veri.dugumler} bulunulan={veri.bulunulan} metin={agacMetni(dil)} {...(ilkDar === undefined ? {} : { ilkDar })}>
       {children}
     </AgacliSayfa>
   )

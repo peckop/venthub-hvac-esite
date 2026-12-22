@@ -28,7 +28,8 @@ import {
 import { bantModelleri, seritFotograflilari, type SeriGorseli } from './anasayfa-bant'
 import { mahalDunyasiOku, mahalVerisi, type MahalSayfaVerisi } from './anasayfa-mahal'
 import { rehberVerisi, type RehberKarti } from './anasayfa-rehber'
-import { dilAdi, urunlerAdresi } from './icerik'
+import { kategoriAdresiYedekli } from './anasayfa-adres'
+import { dilAdi } from './icerik'
 import { kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
 
 /**
@@ -67,13 +68,17 @@ export interface UrunSeridiVerisi {
   id: string
   kod: string
   ad: string
-  /** Kategori sayfası; rota tablosu çözmüyorsa yok. */
-  href?: string
+  /** "Tümü →" hedefi (her zaman var: tablo adresi, yoksa slug'dan kurulan adres, yoksa Ürünler kökü; `anasayfa-adres.ts`). */
+  href: string
   kartlar: UrunKartiVerisi[]
 }
 
 export interface AnaSayfaVerisi {
   seritler: UrunSeridiVerisi[]
+  /** Şerit adaylarının SONUNCUSU kartlı bir şerit verdi mi ("Tüm ürün ağacı →" yalnız o zaman çizilir; prototip `gi === grSec.length - 1`). */
+  sonSeritKartli: boolean
+  /** Seri kodu -> kök kategori kodu: tekrar gelen ziyaretçide son bakılan ürünün grubu şeridi başa alınır (AN-39). */
+  seriGrubu: Record<string, string>
   markalar: MarkaKarosu[]
   /** Yayındaki toplam model sayısı (kimlik bandı alt yazısı); okunamayan ya da boş katalogda 0 (alt yazı çizilmez). */
   modelSayisi: number
@@ -83,7 +88,7 @@ export interface AnaSayfaVerisi {
   rehberler: RehberKarti[]
 }
 
-export const BOS_ANA_SAYFA: AnaSayfaVerisi = { seritler: [], markalar: [], modelSayisi: 0, mahal: null, rehberler: [] }
+export const BOS_ANA_SAYFA: AnaSayfaVerisi = { seritler: [], sonSeritKartli: false, seriGrubu: {}, markalar: [], modelSayisi: 0, mahal: null, rehberler: [] }
 
 /**
  * Ana sayfanın katalog verisi. Akış: kök kategoriler (en çok 3) → her kökün alt kategorilerindeki seriler → serilerin modelleri
@@ -110,13 +115,16 @@ export async function anaSayfaVerisi(dil: Dil, y: AnaSayfaYukleyicileri): Promis
   const fotografli: ReadonlySet<string> = seritFotograflilari(modelFotolu, seriGorselleri, modelListeleri.flat())
   const bant: ReadonlySet<string> = bantModelleri({ agac, aileler, modeller, fotografli, blokAileleri: mahalOkumasi.blokAileleri })
 
-  const [seritler, mahal, rehberler] = await Promise.all([
+  const [adaySeritler, mahal, rehberler] = await Promise.all([
     Promise.all(anaKategoriAdaylari(agac, dil).map((kok) => seritOku(kok, dil, y, markaAdlari, fotografli, sutunlar, bant, kategoriAdlari(agac, dil)))),
     mahalVerisi(dil, y, agac, markaAdlari, fotografli, mahalOkumasi, { bant, seriGorselleri }),
     rehberVerisi(dil, y, modelFotolu),
   ])
   return {
-    seritler: seritler.filter((serit): serit is UrunSeridiVerisi => serit !== null),
+    seritler: adaySeritler.filter((serit): serit is UrunSeridiVerisi => serit !== null),
+    // Prototip `devamVar: gi === grSec.length - 1`: "Tüm ürün ağacı →" aday sırasındaki SON adayın şeridine bağlıdır; o aday kartsızsa bağlantı hiç çıkmaz.
+    sonSeritKartli: adaySeritler.length > 0 && adaySeritler[adaySeritler.length - 1] !== null,
+    seriGrubu: seriGrubuHaritasi(agac, aileler),
     markalar: markaKarolari(markalar, dil),
     modelSayisi: sayilar.reduce((toplam, s) => toplam + s.model_sayisi, 0),
     mahal,
@@ -154,6 +162,22 @@ async function seritOku(
     return urunKarti(s, markaAdi === undefined || markaAdi === '' ? baglam : { ...baglam, markaAdi })
   })
 
-  const href = urunlerAdresi(dil, dil === 'tr' ? kok.slug_tr : kok.slug_en, ['kategori'])
-  return href === undefined ? { id: `as-g-${kok.kod}`, kod: kok.kod, ad, kartlar } : { id: `as-g-${kok.kod}`, kod: kok.kod, ad, href, kartlar }
+  // "Tümü →" her zaman çizilir (URN-262 AN-45): tablo çözmezse slug'dan kurulan adres, o da yoksa Ürünler kökü.
+  const href = kategoriAdresiYedekli(dil, dil === 'tr' ? kok.slug_tr : kok.slug_en, ['kategori'])
+  return { id: `as-g-${kok.kod}`, kod: kok.kod, ad, href, kartlar }
+}
+
+/**
+ * Seri kodu -> kök kategori kodu (prototip `sonG`: son bakılan ürünün kök grubu). Seri, birincil kategorisinin kökünün grubundadır; yalnız
+ * düz veri (yüz kadar kısa satır), istemci son bakılan ürünün serisinden grubu bulur. Köke bağlanamayan seri haritada yoktur.
+ */
+function seriGrubuHaritasi(agac: readonly KategoriDugumu[], aileler: readonly KatalogAile[]): Record<string, string> {
+  const kokByKategori = new Map<string, string>()
+  for (const kok of agac) for (const dugum of torunlar(kok)) kokByKategori.set(dugum.id, kok.kod)
+  const harita: Record<string, string> = {}
+  for (const aile of aileler) {
+    const kok = kokByKategori.get(aile.kategori_id)
+    if (kok !== undefined) harita[aile.kod] = kok
+  }
+  return harita
 }
