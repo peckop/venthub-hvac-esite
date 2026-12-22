@@ -86,7 +86,7 @@ export function YaziSayfaSonu({ sssBaslik, sss = [], kaynakBaslik, kaynaklar = [
         </section>
       ) : null}
       {kaynaklar.length ? (
-        <section id="y-kaynak" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', scrollMarginTop: 'var(--capa-pay)' }}>
+        <section id="y-kaynak" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', scrollMarginTop: 'var(--capa-pay)', minWidth: 0, overflowWrap: 'anywhere' }}>
           <SectionHeading baslik={kaynakBaslik} seviye={2} mobil={mobil} />
           <ArticleBody bloklar={[...kaynaklar]} vhAdres={vhAdres} mobil={mobil} />
         </section>

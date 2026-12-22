@@ -86,6 +86,7 @@ describe('YaziGovdesi', () => {
     expect(kok?.getAttribute('lang')).toBe('tr')
     expect(container.querySelector('[data-vh-yazi-pano]')).not.toBeNull()
     expect(container.textContent).not.toContain('⟦')
+    expect(container.innerHTML).not.toContain('⟦')
     expect(container.textContent).not.toContain('undefined')
   })
   it('künye: üç çip, değerler props, yazar ve tarih yok; verilmeyen çip çizilmez', () => {
@@ -181,6 +182,7 @@ describe('YaziGovdesi', () => {
     expect(not?.getAttribute('lang')).toBe('en')
     expect(container.querySelector('article[data-vh-yazi]')?.getAttribute('lang')).toBe('tr')
     expect(container.textContent).not.toContain('⟦')
+    expect(container.innerHTML).not.toContain('⟦')
   })
   it('boş yollar: bölümsüz yazıda kısa cevap, yan liste ve kart ızgarası yok; başlık yine h1', () => {
     const { container } = render(<YaziGovdesi {...hazir} bolumler={[]} giris={[]} />)
