@@ -26,6 +26,7 @@ interface Kart {
 }
 interface Kanca {
   doneIstegiMi: (girdi: Record<string, unknown>) => boolean
+  grafDoneMu: (girdi: Record<string, unknown>) => boolean
   karar: (kart: Kart | null) => { izin: boolean; sebep: string }
   redMetni: (sebep: string) => string
   veritabaniYolu: (ortam?: Record<string, string | undefined>, cwd?: string) => string
@@ -42,9 +43,36 @@ describe('INV-KANCA-DONE-KANIT-1 · Done isteği tanıma', () => {
     expect(k.doneIstegiMi(istek({ action: 'transition_task', lifecycleStage: 'done' }))).toBe(true)
   })
 
+  it('ARC-422: update_task status=completed / columnId=done / lifecycleStage=done da Done isteğidir (DENEME panosunda kapı bunları görmüyordu)', () => {
+    expect(k.doneIstegiMi(istek({ action: 'update_task', status: 'completed' }))).toBe(true)
+    expect(k.doneIstegiMi(istek({ action: 'update_task', status: ' Completed ' }))).toBe(true)
+    expect(k.doneIstegiMi(istek({ action: 'update_task', columnId: 'done' }))).toBe(true)
+    expect(k.doneIstegiMi(istek({ action: 'update_task', lifecycleStage: 'done' }))).toBe(true)
+  })
+
+  it('ARC-422: sync_task_graph / create_from_graph tamamlanmış düğümle Done kart üretir; bekleyen düğüm, includeCompletedTasks:false ve bozuk girdi üretmez', () => {
+    const graf = (dugumler: unknown, o: Record<string, unknown> = {}) => ({
+      tool_name: ARAC,
+      tool_input: { action: 'sync_task_graph', boardId: 'p1', taskGraph: { id: 'g', nodes: dugumler }, ...o },
+    })
+    expect(k.grafDoneMu(graf([{ id: 'a', status: 'completed' }]))).toBe(true)
+    expect(k.grafDoneMu(graf([['a', { status: 'completed' }]]))).toBe(true) // [id, düğüm] çifti biçimi
+    expect(k.grafDoneMu(graf({ a: { status: 'Completed' } }))).toBe(true) // nesne biçimi
+    expect(k.grafDoneMu(graf([{ id: 'a', status: 'completed' }], { action: 'create_from_graph' }))).toBe(true)
+    expect(k.grafDoneMu(graf([{ id: 'a', status: 'pending' }, { id: 'b', status: 'in_progress' }]))).toBe(false)
+    expect(k.grafDoneMu(graf([{ id: 'a', status: 'completed' }], { includeCompletedTasks: false }))).toBe(false)
+    expect(k.grafDoneMu(graf(null))).toBe(false)
+    expect(k.grafDoneMu({ tool_name: ARAC, tool_input: { action: 'sync_task_graph' } })).toBe(false)
+    expect(k.grafDoneMu({ tool_name: ARAC, tool_input: { action: 'import_session_tasks' } })).toBe(false) // girdide düğüm yok: kapsam dışı
+    expect(k.grafDoneMu(graf([{ id: 'a', status: 'completed' }], { action: 'update_check' }))).toBe(false) // kanıt durumu, Done üretmez
+    expect(k.grafDoneMu(null as unknown as Record<string, unknown>)).toBe(false)
+  })
+
   it('başka kolon, başka eylem, başka araç ve kartsız çağrı Done isteği değildir', () => {
     expect(k.doneIstegiMi(istek({ columnId: 'review' }))).toBe(false)
-    expect(k.doneIstegiMi(istek({ action: 'update_task', columnId: 'done' }))).toBe(false)
+    expect(k.doneIstegiMi(istek({ action: 'update_task', columnId: 'review' }))).toBe(false)
+    expect(k.doneIstegiMi(istek({ action: 'update_task', status: 'pending' }))).toBe(false)
+    expect(k.doneIstegiMi(istek({ action: 'update_check', columnId: 'done' }))).toBe(false)
     expect(k.doneIstegiMi({ tool_name: 'Bash', tool_input: { action: 'move_task', taskId: 'x', columnId: 'done' } })).toBe(false)
     expect(k.doneIstegiMi(istek({ columnId: 'done', taskId: '' }))).toBe(false)
     expect(k.doneIstegiMi(null as unknown as Record<string, unknown>)).toBe(false)
@@ -125,6 +153,28 @@ describe('INV-KANCA-DONE-KANIT-1 · gerçek veritabanıyla uçtan uca', () => {
     expect(c.hookSpecificOutput.hookEventName).toBe('PreToolUse')
     expect(c.hookSpecificOutput.permissionDecision).toBe('deny')
     expect(c.hookSpecificOutput.permissionDecisionReason).toMatch(/verify_completion raporu yok/)
+  })
+
+  it('ARC-422 uçtan uca: update_task status=completed ve columnId=done kanıtsız kartı reddeder, passed/muaf kart geçer', () => {
+    for (const ek of [{ status: 'completed' }, { columnId: 'done' }]) {
+      const r = calistir(istek({ action: 'update_task', taskId: 'kanitsiz', ...ek }))
+      expect(r.status).toBe(0)
+      expect(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision).toBe('deny')
+      expect(calistir(istek({ action: 'update_task', taskId: 'yesil', ...ek })).stdout.trim()).toBe('')
+      expect(calistir(istek({ action: 'update_task', taskId: 'muaf', ...ek })).stdout.trim()).toBe('')
+    }
+    expect(calistir(istek({ action: 'update_task', taskId: 'kanitsiz', title: 'yeni başlık' })).stdout.trim()).toBe('') // Done isteği değil
+  })
+
+  it('ARC-422 uçtan uca: tamamlanmış düğümlü sync_task_graph reddedilir, bekleyen düğümlü geçer, vana kapatır', () => {
+    const graf = (status: string) => ({ tool_name: ARAC, tool_input: { action: 'sync_task_graph', boardId: 'p1', taskGraph: { id: 'g', nodes: [{ id: 'a', status }] } } })
+    const r = calistir(graf('completed'))
+    expect(r.status).toBe(0)
+    const c = JSON.parse(r.stdout)
+    expect(c.hookSpecificOutput.permissionDecision).toBe('deny')
+    expect(c.hookSpecificOutput.permissionDecisionReason).toMatch(/ARC-422/)
+    expect(calistir(graf('pending')).stdout.trim()).toBe('')
+    expect(calistir(graf('completed'), { VENTHUB_DONE_KAPISI_KAPALI: '1' }).stdout.trim()).toBe('')
   })
 
   it('kırmızı raporlu kart de reddedilir', () => {

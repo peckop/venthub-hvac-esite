@@ -35,7 +35,13 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ARAC = 'mcp__wrongstack-kanban__kanban_manage'
-const EYLEMLER = new Set(['move_task', 'transition_task'])
+// ARC-422 (22 Aralık ölçümü): update_task status=completed / columnId=done kartı kapıdan GEÇMEDEN Done yaptı (DENEME panosunda ölçüldü).
+const EYLEMLER = new Set(['move_task', 'transition_task', 'update_task'])
+// Done kartı ÜRETEN toplu yazımlar (düğüm status=completed, includeCompletedTasks varsayılanı AÇIK): kartın verify raporu olamaz.
+// Kapsam dışı (kodu okunarak): import_session_tasks (görevleri oturum dosyasından okur, girdide düğüm yok; yalnız `session:` etiketli
+// oturum panosuna yazar, proje panolarına dokunmaz), update_check (kanıt maddesi durumu yazar, kartı Done'a taşımaz; Done yine
+// verify_completion raporu ister).
+const GRAF_EYLEMLER = new Set(['sync_task_graph', 'create_from_graph'])
 const MUAF_ETIKETLER = new Set(['kanit-muaf', 'karar-verildi'])
 const MUAF_PANO = /^Linear Bekleyenler/i
 const VANA = 'VENTHUB_DONE_KAPISI_KAPALI'
@@ -46,7 +52,19 @@ function doneIstegiMi(girdi) {
   const t = girdi.tool_input || {}
   if (!EYLEMLER.has(t.action)) return false
   if (typeof t.taskId !== 'string' || t.taskId === '') return false
+  if (t.action === 'update_task' && typeof t.status === 'string' && t.status.trim().toLowerCase() === 'completed') return true
   return [t.columnId, t.targetColumnId, t.lifecycleStage].some((v) => typeof v === 'string' && v.trim().toLowerCase() === 'done')
+}
+
+/** sync_task_graph / create_from_graph tamamlanmış düğümle Done kartı üretecek mi? SAF; bozuk girdide false (fail-open). */
+function grafDoneMu(girdi) {
+  if (!girdi || girdi.tool_name !== ARAC) return false
+  const t = girdi.tool_input || {}
+  if (!GRAF_EYLEMLER.has(t.action) || t.includeCompletedTasks === false) return false
+  const g = t.taskGraph
+  if (!g || typeof g !== 'object') return false
+  const dugumler = Array.isArray(g.nodes) ? g.nodes.map((e) => (Array.isArray(e) ? e[1] : e)) : g.nodes && typeof g.nodes === 'object' ? Object.values(g.nodes) : []
+  return dugumler.some((d) => d && typeof d === 'object' && typeof d.status === 'string' && d.status.trim().toLowerCase() === 'completed')
 }
 
 /**
@@ -174,6 +192,21 @@ function main() {
   } catch {
     return
   }
+  if (grafDoneMu(girdi)) {
+    gunluguYaz(String(girdi.tool_input.action), { sebep: 'graf-completed', izin: false })
+    console.log(
+      JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'deny',
+          permissionDecisionReason:
+            'DONE KANIT KAPISI (ARC-422): taskGraph "completed" düğüm taşıyor; bu, verify_completion raporu olmayan Done kart üretir. Düğümleri bekleyen durumla gönder (ya da includeCompletedTasks:false ver), ' +
+            'kanıt komutunu add_check ile ekle, verify_completion koştur, sonra kartı Done\'a taşı. Kural: .claude/rules/filo-ortak.md "İş ve kart".',
+        },
+      })
+    )
+    return
+  }
   if (!doneIstegiMi(girdi)) return
   const k = karar(kartiOku(veritabaniYolu(), girdi.tool_input.taskId))
   gunluguYaz(girdi.tool_input.taskId, k)
@@ -194,4 +227,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { doneIstegiMi, karar, redMetni, veritabaniYolu, kartiOku, gunluguYaz, MUAF_ETIKETLER }
+module.exports = { doneIstegiMi, grafDoneMu, karar, redMetni, veritabaniYolu, kartiOku, gunluguYaz, MUAF_ETIKETLER }
