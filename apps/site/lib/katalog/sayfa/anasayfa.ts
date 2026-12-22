@@ -6,7 +6,7 @@ import { GENEL_SERI_SIRASI, MODEL_SIRASI, siraNo } from '@/lib/katalog/prototip-
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { kokAdresi } from './anasayfa-adres'
+import { kokAdresi, MARKALAR_BOLUMU } from './anasayfa-adres'
 import { dilAdi, urunlerAdresi } from './icerik'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 
@@ -308,7 +308,7 @@ export function markaKarolari(markalar: readonly KatalogMarka[], dil: Dil): Mark
     const ad = m.ad.trim()
     const logo = m.logo_yol?.trim() ?? ''
     if (ad === '' || !logo.startsWith('https://')) continue
-    karolar.push({ slug: m.slug, ad, logo, href: rotaAdresi('marka', m.slug, dil) ?? kokAdresi('markalar', dil) })
+    karolar.push({ slug: m.slug, ad, logo, href: rotaAdresi('marka', m.slug, dil) ?? kokAdresi(MARKALAR_BOLUMU, dil) })
   }
   return karolar
 }
