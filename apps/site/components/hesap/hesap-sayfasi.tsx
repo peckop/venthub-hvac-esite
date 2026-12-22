@@ -120,7 +120,7 @@ export function HesapSayfasi({
   const ad = kimlikAdi(kullanici.ad, kullanici.eposta)
   const adresSayisi = adresler.tur === 'tamam' ? adresler.adresler.length : null
   const baslik =
-    gorunen === 'genel' && ad !== '' ? m('hs.merhaba').replace('{ad}', ad) : gorunen === 'genel' ? m('hs.baslik-giris') : sadeEtiket(m(SEKME_BASLIK_ANAHTARLARI[gorunen] as HesapAnahtari))
+    gorunen === 'genel' && ad !== '' ? m('hs.merhaba').replace('{ad}', () => ad) : gorunen === 'genel' ? m('hs.baslik-giris') : sadeEtiket(m(SEKME_BASLIK_ANAHTARLARI[gorunen] as HesapAnahtari))
 
   return (
     <main id="icerik" style={KAP_STILI}>
