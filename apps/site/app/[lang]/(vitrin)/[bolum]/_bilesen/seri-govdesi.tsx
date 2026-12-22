@@ -11,6 +11,7 @@ import { rotaAdresi } from '@/lib/rota'
 import { BOS_DEGER, BolumYerTutucu } from './bolum-yer-tutucu'
 import { SayfaKabi } from './liste-bolumleri'
 import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
+import { SeriAksesuarlari, SeriAyrintilari, SeriSss } from './seri-kayit-bolumleri'
 import { SeriOlcu } from './seri-olcu'
 import { SeriOteki } from './seri-oteki'
 import { SeriModelListesi } from './seri-model-listesi'
@@ -206,9 +207,15 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
             />
           )}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-aksesuar" baslik={m.aksesuarlar} {...yerTutucu} />
-        <BolumYerTutucu id="k-ayrinti" baslik={m.ayrintilar} {...yerTutucu} />
-        <BolumYerTutucu id="k-sss" baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} {...yerTutucu} />
+        <BolumYerTutucu id="k-aksesuar" baslik={m.aksesuarlar} {...(veri.kayit?.aksesuar?.kaynak === undefined ? {} : { alt: veri.kayit.aksesuar.kaynak })} {...yerTutucu}>
+          {veri.kayit?.aksesuar == null ? null : <SeriAksesuarlari aksesuar={veri.kayit.aksesuar} />}
+        </BolumYerTutucu>
+        <BolumYerTutucu id="k-ayrinti" baslik={m.ayrintilar} {...yerTutucu}>
+          {veri.kayit === null || veri.kayit.bloklar.length === 0 ? null : <SeriAyrintilari bloklar={veri.kayit.bloklar} />}
+        </BolumYerTutucu>
+        <BolumYerTutucu id="k-sss" baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} {...yerTutucu}>
+          {veri.kayit === null || veri.kayit.sss.length === 0 ? null : <SeriSss baslik={s['ds.sss-b'] ?? ''} sorular={veri.kayit.sss} dil={dil} />}
+        </BolumYerTutucu>
         {ailedekiler === null ? null : (
           <SeriOteki
             kartlar={ailedekiler}

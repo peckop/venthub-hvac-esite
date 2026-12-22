@@ -163,6 +163,14 @@ describe('seriSayfasi', () => {
     expect(bozuk?.olcu).toBeNull()
   })
 
+  it('seri_kaydi ayrıştırılır; boş alan kayit: null verir', async () => {
+    const ham = { bloklar: [{ baslik: { tr: 'Ses', en: 'Sound' }, ogeler: [{ b: { tr: 'a', en: 'a' }, t: { tr: 'b', en: 'b' } }] }] }
+    const dolu = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, seri_kaydi: ham }) }), ETIKET)
+    expect(dolu?.kayit?.bloklar.map((b) => b.baslik)).toEqual(['Ses'])
+    const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(bos?.kayit).toBeNull()
+  })
+
   it('tür: kendisi hariç öteki seriler model sayısı çoktan aza; seri sayısı türdeki yayındaki seri sayısı', async () => {
     const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     expect(v?.tur?.ad).toBe('Kanal Tipi Fanlar')
