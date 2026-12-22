@@ -64,6 +64,8 @@ on:
       - 'scripts/db/checks/k19_stok_adedi.sql'
       - 'src/__tests__/conformance/erp1b-cari-proje-pg.test.ts'
       - 'scripts/db/checks/erp1b_cari_proje.sql'
+      - 'src/__tests__/conformance/sts46-satis-talep-pg.test.ts'
+      - 'scripts/db/geri-alma/20261222100000_sts46_satis_talep.geri-al.sql'
       - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
       - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
       - 'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql'
@@ -85,6 +87,8 @@ on:
       - 'scripts/db/checks/k19_stok_adedi.sql'
       - 'src/__tests__/conformance/erp1b-cari-proje-pg.test.ts'
       - 'scripts/db/checks/erp1b_cari_proje.sql'
+      - 'src/__tests__/conformance/sts46-satis-talep-pg.test.ts'
+      - 'scripts/db/geri-alma/20261222100000_sts46_satis_talep.geri-al.sql'
       - 'scripts/db/geri-alma/20261215130000_erp1b_cari_proje_yer.geri-al.sql'
       - 'scripts/db/geri-alma/20261215130100_erp1b_anonimlestirme_govde.geri-al.sql'
       - 'scripts/db/geri-alma/20261215150000_alt311_finans_denetim_gizle.geri-al.sql'
@@ -174,3 +178,8 @@ jobs:
       - name: Katalog tazeleme kuyrugu davranisi testi (zorunlu kip)
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run src/__tests__/conformance/katalog-tazeleme-kuyrugu-pg.test.ts
+
+      # STS-46 PR-A: satis_talep ve erp_yetki_alan_k davranisi (depo/servis gormez, teklif gor yetkisi gorur, baska kiraci gormez, anonim yazamaz, CHECK dallari, geri alma).
+      - name: STS-46 satis talep davranisi testi (zorunlu kip)
+        if: ${{ !cancelled() }}
+        run: pnpm exec vitest run src/__tests__/conformance/sts46-satis-talep-pg.test.ts
