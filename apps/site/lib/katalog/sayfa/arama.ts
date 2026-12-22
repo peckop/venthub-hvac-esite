@@ -7,7 +7,7 @@ import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services
 import tetikDosyasi from './arama-sayfa-tetikleri.json'
 import { teknikMetni } from './grup'
 import { kartDegerleri, kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
-import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
+import { aileKisaAdi, dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 
 /**
  * Arama sonuç sayfasının verisi (URN-203 D1). Veritabanına sorgu atılmaz: önbellekli katalog okumalarından (kategori ağacı, yayındaki
@@ -281,7 +281,7 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
     }
     if (seriModelleri.length === 0) return
     modeller.push(...seriModelleri)
-    const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+    const kisaAd = aileKisaAdi(aile, dil)
     seriler.push({
       aile,
       ad: kart.ad,
