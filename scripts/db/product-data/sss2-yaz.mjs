@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 /**
  * OPS-ONAY-NO: 815
- * OPS-ONAY-NO: 815
- * OPS-ONAY-NO: 815
- * OPS-ONAY-NO: 815
  * OPS-ONAY-MANIFEST-SHA256: 51de5da8932b51cc04f89bdc6a70ecdbdca4d3d1c402d0a0d4f4947e269a4b80
  * KATEGORİ SSS İKİNCİ PAKETİ (KTL-209; OPS emri 22 Aralık; yalnız hazırla, kuru koş, YAZMA): birinci paketin (`sss-yaz.mjs`, OPS-812) dışında kalan 20 önerinin
  * kaynakta doğrulanan 14 sorusu, canlı `katalog_kategori_sss` tablosuna `katalog_yukle` ile (kategori başına SİL-YAZ). Kaynak: `sss2-manifest.json`; kurallar (saf, testli): `sss-kurallar.mjs`.
