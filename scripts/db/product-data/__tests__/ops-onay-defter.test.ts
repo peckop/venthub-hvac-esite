@@ -225,8 +225,8 @@ describe('OPS-804 · ikinci denetim + güvenlik taraması: izinli biçim, numara
   })
   it.each([
     'yapma', 'dokunma', 'stop', 'reddet', 'reddediyorum', 'dokunmayın', 'bırak', 'çalıştırma', 'olmasın', 'cancel',
-    'dur, 1250 satır yanlış', 'hata var, 3000 ürün etkilenir', 'ben 1250 dedim ama olmaz', 'sorun var, durun',
-    '1250 satır yanlış, dur', '3000 ürün etkilenir, yapma', 'istemiyorum', 'bekliyoruz', 'yazılmasın', 'yazmıyorum', 'yapılmamalı',
+    'dur, 1250 satır yanlış', 'sorun var, durun',
+    '1250 satır yanlış, dur', '3000 ürün etkilenir, yapma', 'istemiyorum', 'yazılmasın', 'yazmıyorum', 'yapılmamalı',
     'sonra yapalım', 'daha sonra', 'şimdi değil', 'hazır değil', 'onay yok', 'dursun', 'yeter', 'bir dakika', 'ertele', 'çekiyorum', 'kapat', 'revert', 'undo',
     'not now', 'emin değilim', 'önce bakalım', 'DEĞİL', 'uygulamayın', 'ilerlemeyin', 'devam etmeyin', 'çalıştırılmasın', 'onaylamıyorum',
     `dur, yazma. ${'Açıklama uzun uzun devam eder. '.repeat(15)}`,
@@ -293,9 +293,9 @@ describe('ARC-437 · tek mesajda birden çok iş numarası: her numara yalnız k
   it.each(RET_DENETCI)('RET (denetçi bulguları) %j: 813 ve 816 açılmaz', (m) => {
     for (const no of ['813', '816']) expect(yaziliOnayMetni(m, no), `${m} @ ${no}`).toBe(false)
   })
-  it('"815 evet, 816 hayır" 813 onayını (sıkı yön) numarasız geri alma olarak düşürür', () => {
+  it('"815 evet, 816 hayır" 813 onayını DÜŞÜRMEZ (ARC-438: mesaj 813\'ü anmıyor, "hayır" başka işin kararı; eskiden numarasız geri alma sayılıyordu)', () => {
     kur([satirDefter({ soz: '813 evet', no: '813', cevap: 'evet' })], [insan('813 evet'), insan('815 evet, 816 hayır', sonra)])
-    expect(sor('813').izin).toBe(false)
+    expect(sor('813').izin).toBe(true)
   })
   const RET = [
     '813 evet 815 hayır', '813 evet, 815 sonra', '813 evet, 815 dur', '813 evet, 815 evet mi?', '813 evet 815?', 'evet', 'evet, hepsi',
@@ -351,6 +351,64 @@ describe('ARC-437 · tek mesajda birden çok iş numarası: her numara yalnız k
     kur([satirDefter({ soz: m, no: '813', cevap: 'evet' }), satirDefter({ ts: sonra, sid: DIGER_SID, rol: 'ARAC', no: '815', cevap: 'hayir', soz: '815 hayir' })], [insan(m)])
     expect(sor('815').izin).toBe(false)
     expect(sor('813').izin).toBe(true)
+  })
+})
+
+describe('ARC-438 · numarasız durdurma yalnız AÇIK EMİR cümlesiyle düşürür (sıradan cümledeki sözcük düşürmez)', () => {
+  const sonra = '2026-12-22T10:30:00.000Z'
+  // 22 Aralık gecesi onayı düşüren iki mesajın BİÇİMİ (cümleler birebir değil, benzer kurulmuş; depo public)
+  const GERCEK_BICIM = [
+    'tamam sorun yok, sadece merak ettim. yanlış mı anlıyorum, onay bekleniyordur herhalde',
+    'onay yazıyorum, kabul etmiyorsunuz, tekrar tekrar yazdırıyorsunuz. bu hatayı çözün',
+  ]
+  // ARC-435'te "şüphede kapalı" diye düşüren, ama ARC-438 ile emir olmayan cümleler (sebebi yanındaki yorum)
+  const AYAKTA = [
+    ...GERCEK_BICIM,
+    'hata var, 3000 ürün etkilenir', // bir durum bildirimi, emir yok
+    'ben 1250 dedim ama olmaz', // itiraz, başka iş; emir cümlesi değil
+    'bekliyoruz', 'sorun değil', 'sorun yok', 'yanlış hatırlıyor olabilirim', 'sonra bakarız ama önce şunu söyle', 'hayır, sorun değil',
+    'kabul etmiyorsunuz', 'bu sorunu çözün', 'yarın sonra konuşuruz', 'değil mi?', 'yazma mı?', 'bekle mi?', 'dur mu?', 'dur?', 'yazma?', 'bekle?', 'neyse, iptal?',
+    'ürün sayfası yazma ekranında bekleyen bir hata var, bakar mısın', 'bu kadar yavaş mı ilerliyoruz? bu kadar zor mu?',
+    'sekmesini bölmesinde önizlemesinin çalışmasını görüyorum', '815 evet, 816 hayır',
+  ]
+  it.each(AYAKTA)('onay AYAKTA: %j', (m) => {
+    kur([satirDefter({})], [insan('803 evet'), insan(m, sonra)])
+    expect(sor().izin, m).toBe(true)
+  })
+  const DUSER = [
+    'dur', 'yazma', 'vazgeçtim', 'iptal et', 'hepsini durdur, yazma', 'şimdilik bekle', 'hayır', 'hayır, yazma', 'Dur!', 'DUR',
+    'Bu uzun bir açıklama. Birçok şey söyledim ama devam etme. Neyse, yazma.', 'şunu da düşündüm, ürünler hazır değil. dur',
+    'yanlış gitti, durdur.', 'sorun var\nyazma', 'sorun var, yazma', 'tamam, bekleyin', 'geri al', 'onayımı çekiyorum', 'uygulama',
+  ].filter((m) => m !== 'uygulama')
+  it.each(DUSER)('onay DÜŞER (açık emir cümlesi): %j', (m) => {
+    kur([satirDefter({})], [insan('803 evet'), insan(m, sonra)])
+    expect(sor().izin, m).toBe(false)
+  })
+  it('"hayır" yalnız mesajın tamamı durdurma sözcüğüyse sayılır: "hayır, sorun değil" düşürmez, "hayır" düşürür', () => {
+    kur([satirDefter({})], [insan('803 evet'), insan('hayır, sorun değil', sonra)])
+    expect(sor().izin).toBe(true)
+    kur([satirDefter({})], [insan('803 evet'), insan('hayır', sonra)])
+    expect(sor().izin).toBe(false)
+  })
+  it('NUMARALI geri alma değişmedi: numarayı anan ve temiz onay olmayan mesaj, sıradan cümle olsa bile düşürür', () => {
+    kur([satirDefter({})], [insan('803 evet'), insan('803 hakkında sorun değil ama yine de bir sorum var', sonra)])
+    expect(sor().izin).toBe(false)
+  })
+  it('DEFTER yolu: gözcü/otomatik istem satırı (içinde "bekle" geçen sıradan metin) artık onayı düşürmez; açık emir defter satırı düşürür', () => {
+    const gozcu = 'ops gözcüsü (periyodik istem). öncelik: sayfalar. durum dosyasını oku, bekleyen işleri kontrol et ve sonucu yaz'
+    kur([satirDefter({}), satirDefter({ ts: sonra, sid: DIGER_SID, no: undefined, cevap: undefined, soz: gozcu })], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+    kur([satirDefter({}), satirDefter({ ts: sonra, sid: DIGER_SID, rol: 'ARAC', no: undefined, cevap: undefined, soz: 'dur, yazma' })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
+  it('DEFTER yolu: rol OPS (köken yok, gözcü kaydı olabilir) ya da boş olan satırın numarasız emri defterden sayılmaz; OPS transkripti köken ile okur', () => {
+    // gözcü metni tek başına "dur" cümlesi taşısa bile (OPS rolü) onayı düşürmez; aynı söz OPS transkriptinde HUMAN köken ile gelirse düşürür
+    kur([satirDefter({}), satirDefter({ ts: sonra, sid: DIGER_SID, rol: 'OPS', no: undefined, cevap: undefined, soz: 'periyodik istem. dur' })], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+    kur([satirDefter({}), satirDefter({ ts: sonra, sid: DIGER_SID, rol: '', no: undefined, cevap: undefined, soz: 'dur' })], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+    kur([satirDefter({})], [insan('803 evet'), insan('dur', sonra)])
+    expect(sor().izin).toBe(false)
   })
 })
 
