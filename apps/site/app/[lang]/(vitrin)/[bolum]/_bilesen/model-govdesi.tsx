@@ -3,8 +3,7 @@ import { Button } from '@/components/ds/button/Button'
 import { FAQ } from '@/components/ds/content/FAQ'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
-import { CompareTable } from '@/components/ds/data/CompareTable'
-import { SpecGrid } from '@/components/ds/data/SpecGrid'
+import { ModelKarsilastirmaTablosu, ModelOzellikIzgarasi } from './model-tablolar'
 import { Card } from '@/components/ds/surface/Card'
 import { sozluk } from '@/i18n'
 import { belgeIstekAdresi } from '@/lib/belgeler/veri'
@@ -110,7 +109,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
 
   const kademeBasligi = doldur(s['ds.kademe-baslik'], { liste: kademeSatirlari.map((r) => s[r.ad].toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en-GB')).join(', ') })
   const sesTablosu = (t: SesTablosu) => (
-    <CompareTable
+    <ModelKarsilastirmaTablosu
       dil={yerelDil}
       kartIci
       kolonlar={t.kolonlar.map((k) => ({ kisa: k }))}
@@ -153,6 +152,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           guvenMetni={{ garanti: garantiMetni, stok: s['ds.guven-stok-sor'], stokMesaji }}
           urunKonusu={veri.ad}
           capEtiketi={s['ds.cap-mm']}
+          motorEtiketi={s['t.motor-3']}
         />
         <ModelSecimSeridi metin={turBulucuMetni(dil)} donAdresi={urunler} />
         {veri.aciklama === null && veri.sinir === null ? null : (
@@ -177,7 +177,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             {kademeSatirlari.length === 0 ? null : (
               <>
                 <SectionHeading seviye={3} baslik={kademeBasligi} />
-                <CompareTable
+                <ModelKarsilastirmaTablosu
                   dil={yerelDil}
                   kartIci
                   kolonlar={kademeler.map((k) => ({ kisa: k.ad }))}
@@ -189,7 +189,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             {veri.teknik.map((g) => (
               <div key={g.kod} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
                 <SectionHeading seviye={3} baslik={g.ad} />
-                <SpecGrid satirlar={g.satirlar.map((r) => ({ ad: r.ad, v: r.v }))} />
+                <ModelOzellikIzgarasi satirlar={g.satirlar.map((r) => ({ ad: r.ad, v: r.v }))} />
               </div>
             ))}
           </section>
@@ -197,7 +197,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         {veri.olculer.length === 0 ? null : (
           <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
             <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
-            <SpecGrid kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
+            <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
           </section>
         )}
         {veri.egri.length === 0 ? null : (
@@ -294,7 +294,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
 export async function modelGovdesiVarsa({ dil, slug, tur }: { dil: Dil; slug: string; tur: SayfaTuru }): Promise<ReactElement | null> {
   if (tur !== 'urun') return null
   const s = sozluk(dil)
-  const veri = await modelSayfaVerisi(slug, dil, MODEL_YUKLEYICILERI, { evet: s['t.evet'], hayir: s['t.hayir'], hiz: (n) => doldur(s['ds.n-hiz'], { n: String(n) }) })
+  const veri = await modelSayfaVerisi(slug, dil, MODEL_YUKLEYICILERI, { evet: s['t.evet'], hayir: s['t.hayir'], hiz: (n) => doldur(s['ds.n-hiz'], { n: String(n) }), ustAileAdi: (ad) => doldur(s['ds.seri-kutu-ad'], { ad }) })
   if (veri === null) return <ModelBulunamadi dil={dil} />
   return <ModelGovdesi dil={dil} veri={veri} />
 }

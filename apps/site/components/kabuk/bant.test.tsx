@@ -279,6 +279,18 @@ describe('bant: telefon', () => {
     vi.unstubAllEnvs()
   })
 
+  it('vh-ulas-ac olayı konu taşırsa panel WhatsApp bağlantısına konuyu ekler (MD-23)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '905000000000')
+    ekran(true)
+    render(await duzen('tr'))
+    act(() => {
+      window.dispatchEvent(new CustomEvent('vh-ulas-ac', { detail: { konu: 'Model X' } }))
+    })
+    const panel = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['ds.ulas-baslik'] }))
+    expect(within(panel).getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toBe('https://wa.me/905000000000?text=Model%20X')
+    vi.unstubAllEnvs()
+  })
+
   it('masaüstü ikinci kat: Ara ve WhatsApp numara yoksa da çizilir ve İletişim sayfasına gider (Recep 21 Aralık); yer tutucu numara taşınmaz', async () => {
     ekran(false)
     const bant = () => screen.getByRole('navigation', { name: sozluk('tr')['f.urunler'] })

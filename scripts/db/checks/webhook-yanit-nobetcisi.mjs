@@ -12,8 +12,9 @@
  * created from net._http_response. Tablo pg_net.ttl (ölçüldü 2026-11-01: 6 saat) kadar saklar.
  *
  * ⚠SINIR (adıyla):
- *  (1) Bu nöbetçi yalnız KOŞTUĞU ANDAKİ son ~6 saati görür; PR/master push'ta koşar, zamanlanmış değildir.
- *      6 saatten eski 401'ler görünmez. Kalıcı sayaç ve zamanlama ayrı karardır (cron = Recep, karar 53).
+ *  (1) Bu nöbetçi yalnız KOŞTUĞU ANDAKİ son ~6 saati görür; 6 saatten eski 401'ler görünmez. Sıklık (ALT-353): db-advisor.yml
+ *      günde bir ve canlıyı ilgilendiren PR'larda koşar; ayrıca .github/workflows/webhook-nobetcisi.yml her 2 saatte (UTC 01:17,
+ *      03:17, …, 23:17) bu betiği TEK başına koşar: en uzun NOMİNAL boşluk 2 saat < ttl 6 saat (GitHub schedule gecikmesi garantiyi kaldırır; daraltır, kapatmaz). Kalıcı sayaç (tablo) migration'dır, ayrı karar.
  *  (2) net._http_response'ta adres sütunu yoktur: tablo TÜM pg_net çağrılarını (teklif ve ödeme bildirimleri
  *      dahil) içerir. Bu yüzden sayı "önbellek webhook'u" değil "pg_net giden istekleri" için ölçümdür.
  *  (3) Kırmızı eşiği (aşağıda) bir ÖNERİDİR, ölçülmüş bir taban değildir; ilk haftalarda gözle ayarlanır.

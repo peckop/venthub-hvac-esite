@@ -334,9 +334,9 @@ describe('SeriGovdesi', () => {
     })
   })
 
-  it('"Sırada ne var?": Teklif listesine git kartı (sayı yazılmaz: liste boş) ve Kataloğu açın kartı prototipteki yerinde durur (SR-90)', () => {
+  it('"Sırada ne var?": Teklif listesine git kartı liste boşken çizilmez (bosGizle), Kataloğu açın kartı prototipteki yerinde durur (SR-90)', () => {
     ciz()
-    expect(screen.getByRole('button', { name: /^Teklif listesine git/ }).textContent).not.toMatch(/\(\s*0\s/)
+    expect(screen.queryByRole('button', { name: /^Teklif listesine git/ })).toBeNull()
     expect(screen.getByRole('button', { name: /Kataloğu açın/ }).textContent).toContain('Üreticinin kataloğu, sayfa sayfa')
     expect(screen.getByRole('button', { name: /Kataloğu açın/ }).textContent).not.toContain('veri yok')
   })
@@ -393,6 +393,12 @@ describe('SeriGovdesi', () => {
     expect(screen.getByText('Sessiz mi?')).toBeTruthy()
     // aksesuar bölümü yok: şerit yer tutucu kalır, bloktan üretilmez
     expect(document.querySelector('#k-aksesuar')?.hasAttribute('data-yer-tutucu')).toBe(true)
+  })
+
+  it('"bütün N seri" kartı yalnız türdeki seri sayısı - 1, gösterilen öteki serilerden çoksa çizilir (SR-91)', () => {
+    ciz(false, { ...VERI, tur: { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 2, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/kanal-tipi-fanlar' }] } })
+    expect(screen.queryByRole('button', { name: /bütün/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /CA ES/ })).toBeTruthy()
   })
 
   it('tür yoksa öteki seri satırı ve tür kartı çizilmez; model seçme kartı kalır', () => {

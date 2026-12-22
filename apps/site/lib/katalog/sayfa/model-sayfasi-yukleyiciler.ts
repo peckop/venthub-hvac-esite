@@ -8,6 +8,7 @@ import {
   modelGorselleriYukle,
   modelKademeleriYukle,
   ozellikSozlugunuYukle,
+  ustAileKimlikleYukle,
   vitrinAyariYukle,
 } from '@/lib/services/katalog/yukleyici'
 import type { ModelYukleyicileri } from './model-sayfasi'
@@ -28,4 +29,5 @@ export const MODEL_YUKLEYICILERI: ModelYukleyicileri = {
   aileModelleri: (aileId) => aileModelleriYukle(aileId),
   sss: (kategoriId) => kategoriSssYukle(kategoriId),
   vitrinAyari: () => vitrinAyariYukle(),
+  ustAile: (id) => ustAileKimlikleYukle(id),
 }

@@ -128,7 +128,7 @@ describe('seriSayfasi', () => {
     expect(v?.kategoriler.map((k) => k.ad)).toEqual(['Ticari ve Endüstriyel Fanlar', 'Kanal Tipi Fanlar'])
     expect(v?.kategoriler[1]?.href).toBe('/tr/urunler/kanal-tipi-fanlar')
     expect(v?.ustAile).toEqual({ ad: 'Lineo', href: '/tr/urunler/vortice-lineo-serisi' })
-    expect(v?.ailedekiler.map((s) => s.slug)).toEqual(['vortice-lineo-kanal-fanlari', 'vortice-lineo-es-kanal-tipi-fanlar'])
+    expect(v?.ailedekiler.map((s) => s.slug)).toEqual(['vortice-lineo-es-kanal-tipi-fanlar', 'vortice-lineo-kanal-fanlari'])
     const yok = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ ustAile: () => Promise.resolve(null) }), ETIKET)
     expect(yok?.ustAile).toBeNull()
     expect(yok?.ailedekiler).toEqual([])
@@ -171,12 +171,12 @@ describe('seriSayfasi', () => {
     expect(bos?.kayit).toBeNull()
   })
 
-  it('tür: kendisi hariç öteki seriler model sayısı çoktan aza; seri sayısı türdeki yayındaki seri sayısı', async () => {
+  it('tür: kendisi hariç öteki seriler katalog (aile) sırasında, model sayısına göre dizilmez (SR-92); seri sayısı türdeki yayındaki seri sayısı', async () => {
     const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     expect(v?.tur?.ad).toBe('Kanal Tipi Fanlar')
     expect(v?.tur?.href).toBe('/tr/urunler/kanal-tipi-fanlar')
     expect(v?.tur?.seriSayisi).toBe(3)
-    expect(v?.tur?.otekiler.map((s) => [s.slug, s.modelSayisi])).toEqual([['vortice-lineo-kanal-fanlari', 8], ['vortice-lineo-es-kanal-tipi-fanlar', 5]])
+    expect(v?.tur?.otekiler.map((s) => [s.slug, s.modelSayisi])).toEqual([['vortice-lineo-es-kanal-tipi-fanlar', 5], ['vortice-lineo-kanal-fanlari', 8]])
   })
 
   it('marka logosu ve kapak fotoğrafı; SKU adlı seri fotoğrafı modelin satır görseli olur, yoksa seri kapağı ("Seri görseli")', async () => {

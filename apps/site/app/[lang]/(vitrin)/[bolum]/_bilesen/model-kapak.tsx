@@ -2,15 +2,15 @@
 
 import React from 'react'
 import { useRouter } from 'next/navigation'
-import { CompareButton } from '@/components/ds/button/CompareButton'
 import { ProductCover } from '@/components/ds/cover/ProductCover'
-import type { VariantPickerEksen } from '@/components/ds/product/VariantPicker'
 import { useSatinAl } from '@/components/kabuk/satin-al-kaydi'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
-import type { SectionRailBolum } from '@/components/ds/shell/SectionRail'
+import { bolumeKaydir, type SectionRailBolum } from '@/components/ds/shell/SectionRail'
 import { KabukSerit } from '@/components/kabuk/kabuk-serit'
 import type { TrustLineOge } from '@/components/ds/surface/TrustLine'
 import type { ModelKomsusu } from '@/lib/katalog/sayfa/model-sayfasi'
+import { mekanIziHam, mekanIziOku } from '@/lib/katalog/sayfa/mekan-izi'
+import { seciciKur } from '@/lib/katalog/sayfa/model-secici'
 
 /**
  * Model sayfasının üst bölümü (TSR-150, MD-2..25): konum + bölüm sekmeleri (`SectionRail`) ve ürün kapağı (`ProductCover`). İstemci ucu:
@@ -51,33 +51,24 @@ export interface ModelKapagiProps {
   urunKonusu: string
   /** Çap seçicisi etiketi ("Çap (mm)"). */
   capEtiketi: string
+  /** İkinci eksen etiketi ("Motor"): çap + motor seçicisi (MD-16, MD-25). */
+  motorEtiketi: string
 }
 
-function eksenOlustur(komsular: ModelKomsusu[], capEtiketi: string): VariantPickerEksen | null {
-  const capli = komsular.filter((k) => k.cap !== undefined)
-  if (capli.length < 2) return null
-  const sayac = new Map<number, number>()
-  for (const k of capli) sayac.set(k.cap ?? 0, (sayac.get(k.cap ?? 0) ?? 0) + 1)
-  return {
-    id: 'cap',
-    ad: capEtiketi,
-    secenekler: capli.map((k) => {
-      const cap = k.cap ?? 0
-      // Aynı çapta birden çok model (125 ve 125 T) ayrışsın: kod yazılır.
-      const ayni = (sayac.get(cap) ?? 0) > 1
-      const ad = ayni ? `Ø${cap} · ${k.sku}` : `Ø${cap}`
-      // Birim çapın hemen arkasında: "Ø100 mm · VRT-17143" (URN-288; eskiden "Ø100 · VRT-17143 mm", mm kodun arkasına düşüyordu).
-      const liste = ayni ? `Ø${cap} mm · ${k.sku}` : `Ø${cap} mm`
-      return { deger: k.sku, ad, liste, ...(k.debi === undefined ? {} : { ek: `${k.debi} m³/h` }) }
-    }),
-  }
-}
-
-export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi }: ModelKapagiProps) {
+export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi, motorEtiketi }: ModelKapagiProps) {
   const mobil = React.useContext(OlcuBaglam)
   const liste = React.useContext(ListeBaglam)
   const kiyas = React.useContext(KiyasBaglam)
   const router = useRouter()
+  // Mekân izi (MD-4; prototip `KT.mekanIz`): ana sayfadan bir mekân seçilerek gelindiyse konumda "‹ mekân" (ana sayfaya, o mekân seçili). Sunucu çıktısında yok:
+  // iz tarayıcı oturumundadır, hidrasyondan sonra okunur.
+  const mekanHam = React.useSyncExternalStore(
+    () => () => undefined,
+    mekanIziHam,
+    () => null,
+  )
+  const mekan = mekanHam === null ? null : mekanIziOku(dil)
+  const konumMekanli = mekan === null || konum[0] === undefined ? konum : [konum[0], { ad: `\u2039 ${mekan.ad}`, href: `/${dil}?mekan=${encodeURIComponent(mekan.id)}` }, ...konum.slice(1)]
   const [adet, setAdet] = React.useState(1)
   const listede = (liste?.adet(sku) ?? 0) > 0
   const foto = gorseller[0]
@@ -93,10 +84,13 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
     if (n > 1) liste.onAdet(sku, n)
   }
 
-  const eksen = eksenOlustur(komsular, capEtiketi)
-  const secim = eksen === null ? undefined : { cap: sku }
-  const onSecim = (s: Record<string, string>) => {
-    const hedef = komsular.find((k) => k.sku === s['cap'])
+  // Çap + motor seçicisi (MD-16, MD-25): seri modelleri çap × motor bileşimleridir; motor bilgisi yoksa tek eksen (seçenek başına bir model).
+  const secici = seciciKur(komsular, sku, { cap: capEtiketi, motor: motorEtiketi })
+  const eksen = secici === null ? null : secici.eksenler
+  const secim = secici === null ? undefined : secici.secim
+  const onSecim = (s: Record<string, string>, degisen: string) => {
+    const hedefSku = secici?.hedef(s, degisen)
+    const hedef = komsular.find((k) => k.sku === hedefSku)
     if (hedef?.href !== undefined && hedef.sku !== sku) router.push(hedef.href)
   }
 
@@ -104,7 +98,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   if (wa !== undefined && wa !== '') guven.push({ tur: 'stok', metin: guvenMetni.stok, href: `https://wa.me/${wa}?text=${encodeURIComponent(guvenMetni.stokMesaji)}` })
   if (guvenMetni.garanti !== null) guven.push({ tur: 'garanti', metin: guvenMetni.garanti })
 
-  const secimEtiketi = eksen?.secenekler.find((o) => o.deger === sku)?.ad
+  const secimEtiketi = secici?.etiket
   /* Telefon satın alma çubuğunu kabuk çizer (TSR-105, #3177): sayfa yalnız ayarını kaydeder; kabuk alt sekmeyi kaldırır, alt bilgi
    * payını ve kıyas tepsisini çubuğun ölçülen yüksekliğine göre ayarlar. Masaüstünde kayıt yok. Her çizimde güncel ayar yazılır. */
   useSatinAl(
@@ -112,7 +106,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
       ? {
           kip: 'teklif',
           yerel: dil === 'tr' ? 'tr-TR' : 'en-GB',
-          ...(eksen === null || secimEtiketi === undefined ? {} : { secimEtiketi, eksenler: [eksen], secim, onSecim }),
+          ...(eksen === null || secimEtiketi === undefined || secimEtiketi === '' ? {} : { secimEtiketi, eksenler: eksen, secim, onSecim }),
           degerler: degerler.map((d) => ({ e: d.ad, v: `${d.v} ${d.birim}`.trim() })),
           adet,
           onAdet: setAdet,
@@ -123,8 +117,18 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
-      <KabukSerit mobil={mobil} metin={metin} konum={konum} geri={geri} sayfaAdi={ad} bolumler={bolumler} />
+    <>
+      {/* MD-5 (prototip Urun.dc.html:23-24, SectionRail.tsx:42 "başka bir kutuya sarmaz"): yapışkan şerit kapağın değil sayfa sütununun kardeşi;
+          kapsayıcısı sayfa kadar uzun olduğundan kapak geçilince de yerinde kalır (SR-15 / TSR-182 kalıbı). Şerit ile kapak arası eskisi gibi 14. */}
+      <KabukSerit
+        mobil={mobil}
+        metin={metin}
+        konum={konumMekanli}
+        geri={geri}
+        sayfaAdi={ad}
+        bolumler={bolumler}
+        style={{ marginBottom: 'calc(var(--bosluk-14) - var(--sayfa-ara))' }}
+      />
       <ProductCover
         dil={dil === 'tr' ? 'TR' : 'EN'}
         yerel={dil === 'tr' ? 'tr-TR' : 'en-GB'}
@@ -141,8 +145,8 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         seriGorseli={seriGorseli}
         degerler={degerler.map((d) => ({ ad: d.ad, v: d.v, birim: d.birim }))}
         {...(capCipi === undefined ? {} : { ozellikler: [capCipi] })}
-        {...(egriBolumu === undefined ? {} : { onSecimKarsiliyor: () => document.getElementById(egriBolumu)?.scrollIntoView({ block: 'start' }) })}
-        {...(eksen === null ? {} : { eksenler: [eksen], secim, onSecim })}
+        {...(egriBolumu === undefined ? {} : { onSecimKarsiliyor: () => bolumeKaydir(egriBolumu) })}
+        {...(eksen === null ? {} : { eksenler: eksen, secim, onSecim })}
         adet={adet}
         onAdet={setAdet}
         listede={listede}
@@ -151,16 +155,6 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         {...(guven.length === 0 ? {} : { guven })}
         {...(wa === undefined || wa === '' ? {} : { iletisim: { metin: urunKonusu } })}
       />
-      {mobil ? (
-        <>
-          {/* Telefonda kapak adet, ekle, çap ve kıyas yüzeylerini çizmez (ProductCover `!mobil`): çap, adet ve ekle alt çubukta, kıyas burada (MD-16/17/18/20/25). */}
-          {kiyas === null ? null : (
-            <div style={{ display: 'flex' }}>
-              <CompareButton boyut="etiket" yazili secili={kiyas.skular.includes(sku)} onClick={() => kiyas.cevir(sku, bilgi)} metin={metin} urunAd={ad} />
-            </div>
-          )}
-        </>
-      ) : null}
-    </div>
+    </>
   )
 }

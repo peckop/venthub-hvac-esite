@@ -3,8 +3,11 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { sozluk } from '@/i18n'
 import { DILLER, dilMi, type Dil } from '@/lib/dil'
+import { alanSimgesi } from '@/components/ds/varlik/alan-simge'
 import { rotaAdresi } from '@/lib/rota'
 import { TEKLIF_FORMU_ANAHTARLARI } from '@/lib/teklif/form/anahtarlar'
+import { SEKTORLER } from '@/lib/teklif/form/veri'
+import projeDosyasi from '../_gorsel/venthub-ui-proje-22.svg'
 import teklifDosyasi from '../_gorsel/venthub-ui-teklif-listesi-22.svg'
 import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from '../[bolum]/_bilesen/liste-bolumleri'
 import { TeklifFormu } from './_bilesen/teklif-formu'
@@ -26,6 +29,11 @@ type Ozellikler = { params: Promise<{ lang: string }> }
 
 /** Next içe aktarımı `{src}`, vitest düz adres verir. */
 const dosyaAdresi = (dosya: unknown): string => (typeof dosya === 'string' ? dosya : (dosya as { src: string }).src)
+
+/** Sektör kodu → 24 px alan simgesi (TK-43; prototipte `alanSimge(SKS[anahtar] || 'genel-bina', 24)`). */
+const SEKTOR_SIMGELERI: Readonly<Record<string, string | null>> = Object.fromEntries(
+  SEKTORLER.map((s) => [s.id, alanSimgesi(s.alanKimligi)]),
+)
 
 function adresler(dil: Dil): Pick<NonNullable<Metadata['alternates']>, 'canonical' | 'languages'> {
   const languages: Record<string, string> = {}
@@ -61,7 +69,8 @@ export default async function TeklifIsteRotasi({ params }: Ozellikler) {
           dil={lang === 'en' ? 'EN' : 'TR'}
           metin={formMetni(lang)}
           adresler={{ urunler: rotaAdresi('kok', 'urunler', lang), secici: rotaAdresi('sabit', 'hesapla', lang), kvkk: rotaAdresi('sabit', 'yasal-kvkk', lang) }}
-          yolSimgeleri={{ a: dosyaAdresi(teklifDosyasi), b: null }}
+          yolSimgeleri={{ a: dosyaAdresi(teklifDosyasi), b: dosyaAdresi(projeDosyasi) }}
+          sektorSimgeleri={SEKTOR_SIMGELERI}
           gonderimAcik={false}
         />
       </div>

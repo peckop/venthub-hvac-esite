@@ -379,7 +379,8 @@ function kardesler(aileler: readonly KatalogAile[], benId: string, sayilar: Read
     const kart = seriKartlari([aile], dil, sayilar)[0]
     if (kart !== undefined && n > 0) sirali.push({ ...kart, modelSayisi: n })
   }
-  return sirali.map((s, i) => ({ s, i })).sort((a, b) => b.s.modelSayisi - a.s.modelSayisi || a.i - b.i).map((x) => x.s)
+  // SR-88/SR-92: öteki seriler katalogdaki aile sırasıyla gelir (prototip), model sayısına göre yeniden dizilmez.
+  return sirali
 }
 
 const TEMIZ_BOS = (yol: string | null | undefined): string | undefined => (dolu(yol) ? yol.trim() : undefined)

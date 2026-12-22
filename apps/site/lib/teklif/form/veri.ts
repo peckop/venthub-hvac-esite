@@ -4,8 +4,8 @@
 
  * KAYNAK: prototip `assets/veri/iller.json` (81 il, alfabetik TR; "canlıda teslimat bölgeleri tablosundan gelir" notu var, yeni
  * sitede teslimat bölgesi tablosu bağlanana kadar bu liste kullanılır) ve `templates/teklif-formu/TeklifFormu.dc.html` SK/SKS
- * tabloları (15 sektör, sözlük anahtarlı). Sektör SİMGELERİ burada yoktur: yeni sitede uygulama alanı simge dosyası henüz yok
- * (ApplicationTile simgesiz çizilir, kutuyu çizmez); simge gelince `simge` alanı doldurulur (TASARIM'a yazıldı).
+ * tabloları (15 sektör, sözlük anahtarlı). Sektör SİMGELERİ burada değil, sayfada çözülür (`alanSimgesi(alanKimligi)`,
+ * components/ds/varlik/alan-simge; `simge` alanı kullanılmaz, her zaman null).
  *
  * Kimlikler tarayıcı taslağına ve gönderime yazılır; ad (sözlük anahtarı) görünürdür, ikisi ayrıdır.
  */
@@ -26,7 +26,7 @@ export interface SektorKaydi {
   sozlukAnahtari: string
   /** Simge için uygulama alanı kimliği (`alanSimgesi(alanKimligi)`, TK-43). */
   alanKimligi: string
-  /** Simge adresi; `alanSimgesi` (TASARIM, components/ds/varlik/alan-simge) master'a girene kadar null (kutu simgesiz çizilir). */
+  /** Kullanılmaz (null): simge sayfada `alanSimgesi(alanKimligi)` ile çözülür. */
   simge: string | null
 }
 
