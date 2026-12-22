@@ -20,6 +20,7 @@ import type { SayfaTuru } from '@/lib/katalog/sayfa/tur'
 import { rotaAdresi } from '@/lib/rota'
 import { ModelEgri } from './model-egri'
 import { ModelKapagi } from './model-kapak'
+import { BolumSutunu } from './bolum-sutunu'
 import { ModelSecimSeridi } from './model-secim-seridi'
 import { ModelSes } from './model-ses'
 import { ModelSirada } from './model-sirada'
@@ -196,6 +197,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           motorEtiketi={s['t.motor-3']}
         />
         <ModelSecimSeridi metin={turBulucuMetni(dil)} donAdresi={urunler} />
+        <BolumSutunu>
         <section id={bolumKimligi.hakkinda} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
           <SectionHeading baslik={s['t.urun-hakkinda']} />
           {veri.aciklama === null && veri.sinir === null ? <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p> : null}
@@ -333,6 +335,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             <FAQ baslik={s['ds.sss-b']} sorular={veri.sss.map((q) => ({ soru: q.soru, cevap: q.cevap }))} tekAcik dil={yerelDil} />
           </section>
         )}
+        </BolumSutunu>
       </div>
       {/* MD-53: "Sırada ne var?" (prototip `sonraki('model')`): Kıyasla + seri kartı. MD-54 (öteki seriler satırı) veri ister: `ModelSayfaVerisi`nde türün öteki serileri yok. */}
       <ModelSirada
