@@ -91,6 +91,27 @@ describe('vitrin düzeni: ürün menüsü', () => {
     expect(panel.getByRole('link', { name: sozluk('tr')['tx.e_agac'] }).getAttribute('href')).toBe('/tr/urunler')
   })
 
+  it('KB-19: ikinci katta "Nasıl teklif alınır" yok (prototip kararı 5B)', async () => {
+    render(await duzen())
+    const nav = screen.getByRole('navigation', { name: 'Ürünler' })
+    expect(within(nav).queryByRole('link', { name: sozluk('tr')['f.nasil'] })).toBeNull()
+  })
+
+  it('KB-16: son baktığınız ürünler menüde (ilk 3), "Temizle" listeyi boşaltır; KB-18 (bulunulan grup seçimi DS MegaMenu içindedir, burada yalnız kimlik geçirilir)', async () => {
+    const kayit = (sku: string) => ({ sku, adlar: { tr: `Model ${sku}`, en: null }, adresler: { tr: `/tr/urunler/m-${sku}`, en: null } })
+    window.localStorage.setItem('vh-son-gez', JSON.stringify(['a', 'b', 'c', 'd'].map(kayit)))
+    yol.deger = '/tr/urunler/jet-fanlar'
+    render(await duzen())
+    const nav = screen.getByRole('navigation', { name: 'Ürünler' })
+    fireEvent.click(within(nav).getByRole('button', { name: 'Ürünler' }))
+    const panel = within(screen.getByRole('dialog', { name: 'Ürünler' }))
+    const sonlar = () => panel.getAllByRole('link').map((a) => a.getAttribute('href') ?? '').filter((h) => h.startsWith('/tr/urunler/m-'))
+    expect(sonlar()).toEqual(['/tr/urunler/m-a', '/tr/urunler/m-b', '/tr/urunler/m-c'])
+    fireEvent.click(panel.getByRole('button', { name: sozluk('tr')['t.temizle'] }))
+    expect(sonlar()).toEqual([])
+    window.localStorage.clear()
+  })
+
   it('boş liste (okuma hatası): açılmayan düğme yok, "Ürünler" düz bağlantıdır', async () => {
     yukle.mockResolvedValue([])
     render(await duzen())
@@ -227,14 +248,14 @@ describe('vitrin düzeni: telefonda "Kategoriler" alt tabakası', () => {
     expect((await axe(document.body)).violations).toEqual([])
   })
 
-  it('grup verisi yokken sekme bugünkü gibi tam ekran menüyü açar ve menüde "Ürünler" satırı kalır', async () => {
+  it('grup verisi yokken sekme bugünkü gibi tam ekran menüyü açar ve menüde "Ürünler" kök satırı EKLENMEZ (KB-38)', async () => {
     yukle.mockResolvedValue([])
     ekran(true)
     render(await duzen())
     fireEvent.click(sekme())
     const pencere = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['js.MENÜ'] }))
     expect(screen.queryByRole('dialog', { name: 'Kategoriler' })).toBeNull()
-    expect(within(pencere).getByRole('link', { name: /^Ürünler/ }).getAttribute('href')).toBe('/tr/urunler')
+    expect(within(pencere).queryByRole('link', { name: /^Ürünler/ })).toBeNull()
   })
 })
 
@@ -246,9 +267,10 @@ describe('vitrin düzeni: tam ekran menü site gezintisi', () => {
     ['Bilgi Merkezi', 'Seçim, montaj ve verimlilik yazıları'],
     ['Hesapla', 'Debi, basınç kaybı, hava perdesi, jet fan'],
     ['İndirme Merkezi', 'Katalog, teknik föy, CAD'],
+    // KB-37: Teklif listesi İndirme Merkezi'nden sonra.
+    ['Teklif listesi', 'Seçtiğiniz modeller tek listede'],
     ['İletişim', 'Teknik soru ve teklif talebi'],
     ['Hakkımızda', 'VentHub ve bu site hakkında'],
-    ['Teklif listesi', 'Seçtiğiniz modeller tek listede'],
   ] as const
 
   const menuyuAc = async (mobil: boolean) => {

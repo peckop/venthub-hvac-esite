@@ -49,7 +49,7 @@ export interface BantBaglantisi {
 export const IKINCI_SIRA: readonly BantBaglantisi[] = [
   { kimlik: 'uygulama-alanlari', anahtar: 'ds.uygulama-alanlari' },
   { kimlik: 'markalar', anahtar: 'f.markalar' },
-  { kimlik: 'nasil-teklif', anahtar: 'f.nasil' },
+  // KB-19: "Nasıl teklif alınır" ikinci kattan kalktı (prototip kararı 5B, VRP-36 s-52).
 ]
 
 /** Header ikinci katı, sağda (simge + ad). Telefon ve WhatsApp iletişim verisiyle (`bant.iletisim`) eklenir. */
@@ -113,15 +113,22 @@ export const YASAL: readonly BantBaglantisi[] = [
  * "Teklif listesi" satırı panel açan eylemdir, `site-ust-bant.tsx` ekler. "Ürünler" satırı yoktur: ürün grupları menünün kendi
  * sütunu, telefonda ürün kökü "Kategoriler" alt tabakasındadır; yalnız grup verisi yokken `site-ust-bant` kökü ekler.
  */
-export const TAM_MENU: readonly BantBaglantisi[] = [
+export const TAM_MENU_ONCE: readonly BantBaglantisi[] = [
   { kimlik: 'uygulama-alanlari', anahtar: 'ds.uygulama-alanlari', altAnahtar: 'ds.ua-liste-alt' },
   { kimlik: 'markalar', anahtar: 'f.markalar', altAnahtar: 'js.Marka sayfaları ve ürünleri' },
   { kimlik: 'bilgi-merkezi', anahtar: 'ds.rehberler', altAnahtar: 'ds.rehberler-alt' },
   { kimlik: 'hesapla', anahtar: 't.hesapla', altAnahtar: 'ds.hesapla-alt-kisa' },
   { kimlik: 'belgeler', anahtar: 'ds.belgeler', altAnahtar: 'ds.belgeler-alt' },
+]
+
+/** KB-37: "Teklif listesi" satırı (panel açan eylem, `site-ust-bant.tsx` ekler) İndirme Merkezi'nden sonra, İletişim'den önce durur. */
+export const TAM_MENU_SONRA: readonly BantBaglantisi[] = [
   { kimlik: 'iletisim', anahtar: 'f.iletisim', altAnahtar: 'js.Teknik soru ve teklif talebi' },
   { kimlik: 'hakkimizda', anahtar: 'f.hak', altAnahtar: 'js.VentHub ve bu site hakkında' },
 ]
+
+/** Tam ekran menünün bağlantı satırları (Teklif listesi hariç, yukarıdaki iki parça). */
+export const TAM_MENU: readonly BantBaglantisi[] = [...TAM_MENU_ONCE, ...TAM_MENU_SONRA]
 
 /** Bant bileşenlerinin kendi okuduğu anahtarlar; kaynak: ds/shell ve ds/navigation `M('...')` çağrıları. */
 const DS_ANAHTARLARI = [

@@ -1,0 +1,230 @@
+/* Müşteri teklif onay ekranı (STS-52; şartname TSR-200, TO-1..TO-27). Prototip `TeklifOnayYeni.dc.html` kalıbı (pt-* sınıfları) DS
+ * jetonlarıyla yeniden: keyfi değer yok, renk CSS özel özelliği (HSL), 13 px altına inilmez (kural 8). */
+
+[data-teklif-onay] {
+  font-family: var(--font-sans);
+  font-size: var(--size-overline);
+  line-height: 1.5;
+  color: hsl(var(--text-strong));
+}
+
+/* TO-1: müşteri portal başlığı (site menüsü değil): sol firma adı, sağ teklif kimliği. */
+[data-teklif-onay] .to-ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bosluk-12);
+  min-height: var(--hedef-min);
+  padding: 0 var(--bosluk-12);
+  box-sizing: border-box;
+  background: hsl(var(--surface-card));
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
+}
+[data-teklif-onay] .to-ust strong {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+[data-teklif-onay] .to-cerceve {
+  width: 100%;
+  max-width: var(--icerik-max);
+  margin: 0 auto;
+  padding: var(--bosluk-12);
+  box-sizing: border-box;
+}
+
+/* TO-9: iki sütun; sağ sütun üstten başlar, iç kutu sticky (inline: top var(--bosluk-24)). 375'te tek sütun: kutu kalemlerden sonra. */
+[data-teklif-onay] .to-ikili {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--kolon-kart) + var(--bosluk-20));
+  gap: var(--bosluk-12);
+  align-items: stretch;
+}
+[data-teklif-onay] .to-sol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-12);
+  min-width: 0;
+}
+[data-teklif-onay] .to-sag {
+  min-width: 0;
+  align-self: stretch;
+}
+@media (max-width: 767px) {
+  [data-teklif-onay] .to-ikili {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+[data-teklif-onay] .to-kutu {
+  min-width: 0;
+  background: hsl(var(--surface-card));
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--radius-kart);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+[data-teklif-onay] .to-kutu-ust {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--bosluk-12);
+  padding: var(--bosluk-8) var(--bosluk-12);
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  font-size: var(--size-caption);
+  font-weight: 700;
+}
+[data-teklif-onay] .to-kutu-ust h2 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+[data-teklif-onay] .to-kutu-ic {
+  padding: var(--bosluk-12);
+}
+
+/* TO-3: özet şeridi; 375'te hücreler iki satıra sarar. */
+[data-teklif-onay] .to-ozet-serit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bosluk-12) var(--bosluk-24);
+  padding: var(--bosluk-12);
+}
+[data-teklif-onay] [data-ozet-hucre] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-2);
+  min-width: var(--kolon-mini);
+}
+[data-teklif-onay] [data-ozet-hucre] span {
+  font-weight: 400;
+  color: hsl(var(--text-body));
+}
+[data-teklif-onay] [data-ozet-hucre] strong {
+  font-weight: 700;
+}
+[data-teklif-onay] [data-ozet-hucre][data-uyari] strong {
+  color: hsl(var(--action-terracotta-deep));
+}
+
+/* TO-5: kalem tablosu; sayılar sağa hizalı ve bölünmez, ad uzunsa sarar (375'te taşma yok). */
+[data-teklif-onay] .to-tablo {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-overline);
+}
+[data-teklif-onay] .to-tablo th,
+[data-teklif-onay] .to-tablo td {
+  padding: var(--bosluk-8) var(--bosluk-6);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: var(--cizgi-ince) solid hsl(var(--border-hairline));
+}
+[data-teklif-onay] .to-tablo th {
+  font-weight: 700;
+  color: hsl(var(--text-body));
+}
+[data-teklif-onay] .to-tablo .sag {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+[data-teklif-onay] .to-tablo td.sag {
+  white-space: nowrap;
+}
+[data-teklif-onay] .to-tablo th:first-child,
+[data-teklif-onay] .to-tablo td:first-child {
+  padding-left: var(--bosluk-12);
+}
+[data-teklif-onay] .to-tablo th:last-child,
+[data-teklif-onay] .to-tablo td:last-child {
+  padding-right: var(--bosluk-12);
+}
+[data-teklif-onay] .to-kalem-ad {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+[data-teklif-onay] .to-kalem-aciklama {
+  font-weight: 400;
+  color: hsl(var(--text-body));
+  overflow-wrap: anywhere;
+}
+/* TO-27: seçim özeti kalem satırının altında; satır çizgisi kalemle birlikte. */
+[data-teklif-onay] .to-tablo tr[data-secim-satiri] td {
+  padding-top: 0;
+  padding-left: var(--bosluk-12);
+}
+[data-teklif-onay] .to-tablo tr[data-kalem]:has(+ tr[data-secim-satiri]) td {
+  border-bottom: 0;
+}
+
+[data-teklif-onay] [data-toplamlar] {
+  padding: var(--bosluk-8) var(--bosluk-12);
+  font-size: var(--size-caption);
+}
+[data-teklif-onay] [data-toplamlar] strong {
+  font-weight: 700;
+}
+
+/* TO-7: koşullar. */
+[data-teklif-onay] .to-kosul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bosluk-4) var(--bosluk-16);
+  padding: var(--bosluk-4) 0;
+}
+[data-teklif-onay] .to-kosul > span:first-child {
+  flex: 0 0 var(--kolon-mini);
+  font-weight: 700;
+  color: hsl(var(--text-body));
+}
+[data-teklif-onay] .to-kosul > span:last-child {
+  flex: 1 1 var(--kolon-dar);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Karar kutusu içi. */
+[data-teklif-onay] [data-onay-kutu] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-16);
+  min-width: 0;
+}
+[data-teklif-onay] .to-blok {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-12);
+  min-width: 0;
+  padding: var(--bosluk-12);
+  background: hsl(var(--surface-card));
+  border: var(--cizgi-ince) solid hsl(var(--border-hairline));
+  border-radius: var(--radius-kart);
+  box-sizing: border-box;
+}
+[data-teklif-onay] .to-kart-satir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bosluk-4) var(--bosluk-8);
+  align-items: baseline;
+}
+[data-teklif-onay] .to-kart-satir b {
+  font-weight: 700;
+}
+[data-teklif-onay] .to-satir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bosluk-8);
+  align-items: center;
+}
+[data-teklif-onay] .to-not {
+  margin: 0;
+  color: hsl(var(--text-body));
+}
+[data-teklif-onay] .to-hata {
+  margin: 0;
+  font-weight: 600;
+  color: hsl(var(--status-danger));
+}
+[data-teklif-onay] .to-sorumlu strong {
+  font-weight: 700;
+}
