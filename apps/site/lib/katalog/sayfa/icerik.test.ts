@@ -197,6 +197,23 @@ describe('kart görseli (foto)', () => {
     expect(g3?.foto).toBe(URL)
     expect(g4).not.toHaveProperty('foto')
   })
+
+  it('türsüz grup (Jet Fanlar): serileri doğrudan köke bağlıysa tek tür satırı kökün kendisidir, kapak ilk serinin kapağıdır', () => {
+    const SERI = 'https://medya.venthub.com.tr/urun/cccccccccccccccc.webp'
+    const agac = [kategori({ id: 'jet', kod: 'jet', ad_tr: 'Jet Fanlar' }), kategori({ id: 'bos', kod: 'bos', ad_tr: 'Boş Grup' })]
+    const seriler = [
+      aile({ id: 'j1', kod: 'j1', kategori_id: 'jet', kapak_gorsel_yol: SERI, model_sayisi: 3 } as Partial<KatalogAile>),
+      aile({ id: 'j2', kod: 'j2', kategori_id: 'jet', model_sayisi: 0 } as Partial<KatalogAile>),
+    ] as never
+    const [jet, bos] = kokGruplari(agac, 'tr', new Map(), seriler, [])
+    expect(jet?.foto).toBe(SERI)
+    expect(jet?.turler).toHaveLength(1)
+    expect(jet?.turler[0]?.ad).toBe('Jet Fanlar')
+    expect(jet?.turler[0]?.seriler).toHaveLength(1)
+    expect(jet?.turler[0]?.foto).toBe(SERI)
+    expect(bos?.turler).toEqual([])
+    expect(bos).not.toHaveProperty('foto')
+  })
 })
 
 describe('modelBaglantilari', () => {

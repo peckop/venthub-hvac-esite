@@ -203,12 +203,33 @@ export function kokGruplari(
       if (foto !== undefined) tur.foto = foto
       turler.push(tur)
     }
+    // Yaprak kök (alt kategorisi yok, serileri doğrudan köke bağlı, ör. Jet Fanlar): ağaçta ve kartta tek tür satırı kökün kendisidir (GR-22/23).
+    const dogrudanSeriler: KokSerisi[] = []
+    if (dugum.cocuklar.length === 0) {
+      for (const aile of seriler) {
+        if (aile.kategori_id !== dugum.id || !(aile.model_sayisi > 0)) continue
+        const [kart] = seriKartlari([aile], dil)
+        if (kart === undefined) continue
+        const seri: KokSerisi = { slug: kart.slug, ad: kart.ad, modelSayisi: aile.model_sayisi }
+        const marka = markaAdi.get(aile.marka_id)
+        if (marka !== undefined && marka !== '') seri.marka = marka
+        if (kart.href !== undefined) seri.href = kart.href
+        if (kart.foto !== undefined) seri.foto = kart.foto
+        dogrudanSeriler.push(seri)
+      }
+    }
     const grup: KokGrubu = { slug: slugKolonu(dugum, dil) ?? dugum.kod, ad, modelSayisi: dalToplami(dugum, dil, sayilar), turler }
     const href = urunlerAdresi(dil, slugKolonu(dugum, dil), ['kategori'])
     if (href !== undefined) grup.href = href
     // Kendi fotoğrafı yoksa ilk türün (o da yoksa ilk serinin) fotoğrafı: Ürünler kökü kartı ve menü aynı kaynağı kullanır (KB-40).
-    const foto = gorsel(dugum.gorsel_yol) ?? turler.find((x) => x.foto !== undefined)?.foto
+    const foto = gorsel(dugum.gorsel_yol) ?? turler.find((x) => x.foto !== undefined)?.foto ?? dogrudanSeriler.find((x) => x.foto !== undefined)?.foto
     if (foto !== undefined) grup.foto = foto
+    if (dogrudanSeriler.length > 0) {
+      const tur: KokTuru = { slug: grup.slug, ad, modelSayisi: grup.modelSayisi, seriler: dogrudanSeriler }
+      if (grup.href !== undefined) tur.href = grup.href
+      if (foto !== undefined) tur.foto = foto
+      turler.push(tur)
+    }
     gruplar.push(grup)
   }
   return gruplar
