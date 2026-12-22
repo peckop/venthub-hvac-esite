@@ -108,7 +108,8 @@ export function AcilisKatmani({ gec, etiketler }: AcilisEkraniProps) {
       onClick={kapat}
       style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'hsl(var(--primary-navy))', cursor: 'pointer', animation: faz === 'sol' ? `vhAcSol ${SOLMA_MS}ms cubic-bezier(0.2,0.9,0.25,1) forwards` : undefined }}
     >
-      <div className="vh-acilis-kutu" data-dar={dar ? '' : undefined} dangerouslySetInnerHTML={svg} />
+      {/* AN-12 (prototip `AnaSayfa.dc.html` satır 94, VRP-30 madde 2): solma sırasında çizimdeki VentHub yazısı sayfa başlığının üstünde kalıp iki yazı üst üste görünmesin; çizim 160 ms'de söner, zemin 600 ms'de. */}
+      <div className="vh-acilis-kutu" data-dar={dar ? '' : undefined} style={{ opacity: faz === 'sol' ? 0 : 1, transition: 'opacity 160ms ease-out' }} dangerouslySetInnerHTML={svg} />
       {gecVar && faz === 'oyna' ? (
         <button
           type="button"

@@ -63,8 +63,13 @@ describe('AcilisEkrani', () => {
     expect(gecDugmesi()).not.toBeNull()
     ilerle(3799)
     expect((katman() as HTMLElement).style.animation).toBe('')
+    const kutu = () => document.querySelector('.vh-acilis-kutu') as HTMLElement
+    expect(kutu().style.opacity).toBe('1')
     ilerle(1)
     expect((katman() as HTMLElement).style.animation).toContain('vhAcSol 600ms')
+    // AN-12: çizim solma başlar başlamaz 160 ms'de söner (prototip AnaSayfa.dc.html:94), zemin 600 ms'de.
+    expect(kutu().style.opacity).toBe('0')
+    expect(kutu().style.transition).toContain('opacity 160ms')
     expect(gecDugmesi()).toBeNull()
     ilerle(599)
     expect(katman()).not.toBeNull()
