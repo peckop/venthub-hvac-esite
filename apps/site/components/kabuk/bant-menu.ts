@@ -151,6 +151,9 @@ const DS_ANAHTARLARI = [
   'ds.belge-indir',
   // Geri arama paneli (kabuk geri-arama.tsx, TSR-155).
   'ds.geri-arama-not', 'ds.geri-arama-zaman', 'ds.geri-arama-simdi', 'ds.geri-arama-ogleden-sonra', 'ds.geri-arama-yarin', 'ds.teklif-telefon-ph', 'ds.teklif-telefon-hata', 'geriarama.kapali',
+  // Telefon alt satın alma çubuğu (ds/product `MobileBuyBar`: ana düğme, adet, "Model seçin" paneli; URN-288). Kaynak: `MobileBuyBar` ve
+  // `QuoteRequestButton` `M('...')` çağrıları; çubuğu kabuk çizer, metni bu listeden alır (sayfa alt kümesinden DEĞİL).
+  't.adet', 't.model-secin', 't.teklif-listesine-ekle', 'ds.teklif-listesinde', 'ds.sepette',
   'js.ÜRÜN GRUPLARI','js.MENÜ','js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
 ] as const
 

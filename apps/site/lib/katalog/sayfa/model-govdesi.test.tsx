@@ -306,6 +306,15 @@ describe('ModelGovdesi', () => {
     expect(onSil).toHaveBeenCalledWith('VRT-17160')
   })
 
+  it('URN-288: aynı çapta iki model — seçenek "Ø100 mm · KOD" (mm çapın arkasında, kodun değil)', () => {
+    const ikinci = { ...KOMSU('VRT-17143', 'Lineo 100 T', 100, '280'), href: '/tr/urunler/vrt-17143' }
+    ciz({ ...VERI, komsular: [...VERI.komsular, ikinci] })
+    fireEvent.click(screen.getByRole('button', { name: /Çap \(mm\)/ }))
+    const secenekler = screen.getAllByRole('option').map((o) => o.textContent ?? '')
+    expect(secenekler.some((t) => t.includes('Ø100 mm · VRT-17143'))).toBe(true)
+    expect(secenekler.some((t) => /VRT-\d+ mm/.test(t))).toBe(false)
+  })
+
   it('telefon (MD-16): çap çipi alttan paneli açar; seçim o modelin adresine gider', () => {
     ciz(VERI, 'tr', true)
     const capCipi = screen.getAllByRole('button', { name: /Ø100/ }).find((b) => b.closest('table') === null)

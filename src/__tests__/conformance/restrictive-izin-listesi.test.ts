@@ -96,6 +96,7 @@ type Izin = { sinif: Sinif; komutlar: string[]; neden: string }
  */
 const IZIN_LISTESI: Record<string, Izin> = {
   contact_messages: { sinif: 'yasak', komutlar: ['insert', 'delete'], neden: 'ERP-0 (ALT-173): yazma yalnız submit_contact_message (DEFINER). UPDATE bilerek yasaklanmadı (ileride mesaj durumu akışı).' },
+  satis_talep: { sinif: 'yasak', komutlar: ['insert', 'update', 'delete'], neden: 'STS-46: siteden gelen talep yalnız uçtan (service_role) yazılır; istemci yazamaz, okuma yetkisi erp_yetki_alan_k(teklif, gor) ile.' },
   order_number_counters: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: sipariş sayacı yalnız DEFINER yazar.' },
   quote_number_counters: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: teklif sayacı yalnız DEFINER yazar.' },
   search_reindex_queue: { sinif: 'yasak', komutlar: ['all'], neden: 'ALT-135: arama yeniden dizinleme kuyruğu yalnız tetik/DEFINER yazar.' },

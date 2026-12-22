@@ -19,6 +19,7 @@ const BETIK = path.resolve(__dirname, '../canli-db-yedek.cjs')
 const modul = require(BETIK) as {
   bosKapisi: (g: { tabloSayisi: number; bayt: number; oncekiBayt: number; tabloTabani: number; mutlakTaban: number }) => string[]
   semaKapisi: (canli: string[], dokum: string[]) => string[]
+  gecicimi: (e: unknown) => boolean
   saklamaPlani: (adlar: string[], simdi: Date, gun: number, enAz: number, oku: (ad: string) => { dogrulandi?: boolean } | null) => { tut: string[]; sil: string[] }
 }
 
@@ -37,6 +38,13 @@ if (a.includes('--version')) { console.log('pg_dump (PostgreSQL) 17.4 SAHTE'); p
 if (a.includes('-c')) { console.log((process.env.FAKE_CANLI_SEMALAR || 'public,auth,storage,extensions,vault').split(',').join('\\n')); process.exit(0) }
 const dosyaArg = a.find((x) => x.startsWith('--file='))
 if (dosyaArg) {
+  if (process.env.FAKE_SAYAC) {
+    const sf = process.env.FAKE_SAYAC
+    const kac = fs.existsSync(sf) ? Number(fs.readFileSync(sf, 'utf8')) : 0
+    fs.writeFileSync(sf, String(kac + 1))
+    if (kac < Number(process.env.FAKE_ILK_HATA || 0)) { console.error('pg_dump: hata: connection to server at ' + process.env.PGHOST + ' failed: FATAL:  (EAUTHQUERY) auth_query secret check timed out'); process.exit(1) }
+  }
+  if (process.env.FAKE_MODU === 'kalici') { console.error('pg_dump: hata: permission denied for table x'); process.exit(1) }
   if (process.env.FAKE_MODU === 'hata') { console.error('connection to server at ' + process.env.PGHOST + ' failed for ' + process.env.FAKE_SIZINTI); process.exit(1) }
   const n = Number(process.env.FAKE_TABLO || 60)
   const sat = ['PGDMP']
@@ -90,6 +98,8 @@ function kos(komut: string[], ek: Record<string, string> = {}, oz: { hedef?: str
     CANLI_YEDEK_KIMLIK: 'url',
     FAKE_SIZINTI: URL_SIR,
     FAKE_LOG: log,
+    CANLI_YEDEK_DENEME: '1', // ALT-346: varsayılan tek deneme; yeniden deneme testleri kendi değerini verir
+    CANLI_YEDEK_BEKLE_SN: '0',
     ...ek,
   }
   const r = spawnSync(process.execPath, [BETIK, ...komut], { encoding: 'utf8', env, timeout: 60000 })
@@ -257,6 +267,65 @@ describe('INV-CANLI-YEDEK-1 sır sızıntısı', () => {
     const r = kos(['al'], { SUPABASE_DB_URL: 'bu-bir-url-degil-Gizli123' }, { hedef: path.join(taban, 'hedef-bozuk-url') })
     expect(r.durum).toBe(1)
     expect(r.cikti + r.hata).not.toContain('Gizli123')
+  })
+})
+
+describe('INV-CANLI-YEDEK-1 geçici bağlantı hatasında yeniden deneme (ALT-346)', () => {
+  const sayacDosyasi = (ad: string): string => path.join(taban, `sayac-${ad}.txt`)
+  const say = (ad: string): number => (fs.existsSync(sayacDosyasi(ad)) ? Number(fs.readFileSync(sayacDosyasi(ad), 'utf8')) : 0)
+
+  it('ilk iki deneme havuz auth_query zaman aşımına düşer, üçüncüsü geçer: tek yedek yazılır, çıkış 0', () => {
+    const hedef = path.join(taban, 'hedef-deneme-gecer')
+    const r = kos(['al'], { CANLI_YEDEK_DENEME: '3', FAKE_SAYAC: sayacDosyasi('gecer'), FAKE_ILK_HATA: '2' }, { hedef })
+    expect(r.durum).toBe(0)
+    expect(r.hata).toMatch(/DENEME 1\/3 düştü/)
+    expect(r.hata).toMatch(/DENEME 2\/3 düştü/)
+    expect(r.cikti).toMatch(/DENEME 3\/3 BAŞARILI/)
+    expect(r.cikti).toMatch(/YEDEK TAMAM/)
+    expect(vhencler(hedef)).toHaveLength(1)
+    expect(say('gecer')).toBe(3)
+    for (const s of SIRLAR) expect(r.cikti + r.hata).not.toContain(s)
+  })
+
+  it('üç denemenin üçü de düşerse çıkış 1, yedek yazılmaz, tam üç deneme yapılır', () => {
+    const hedef = path.join(taban, 'hedef-deneme-biter')
+    const r = kos(['al'], { CANLI_YEDEK_DENEME: '3', FAKE_SAYAC: sayacDosyasi('biter'), FAKE_ILK_HATA: '99' }, { hedef })
+    expect(r.durum).toBe(1)
+    expect(r.hata).toMatch(/ÇIKIŞ: 3\/3\. denemede düştü \(geçici hata, deneme hakkı bitti\)/)
+    for (const s of SIRLAR) expect(r.cikti + r.hata).not.toContain(s)
+    expect(vhencler(hedef)).toHaveLength(0)
+    expect(say('biter')).toBe(3)
+  })
+
+  it('kalıcı hata (izin reddi) yeniden DENENMEZ: tek deneme', () => {
+    const hedef = path.join(taban, 'hedef-deneme-kalici')
+    const r = kos(['al'], { CANLI_YEDEK_DENEME: '3', FAKE_SAYAC: sayacDosyasi('kalici'), FAKE_ILK_HATA: '0', FAKE_MODU: 'kalici' }, { hedef })
+    expect(r.durum).toBe(1)
+    expect(r.hata).toMatch(/kalıcı hata, yeniden denenmez/)
+    expect(say('kalici')).toBe(1)
+  })
+
+  it('doğrulama kapısı (boş/şüpheli yedek) yeniden DENENMEZ', () => {
+    const hedef = path.join(taban, 'hedef-deneme-bos')
+    const r = kos(['al'], { CANLI_YEDEK_DENEME: '3', FAKE_SAYAC: sayacDosyasi('bos'), FAKE_TABLO: '3' }, { hedef })
+    expect(r.durum).toBe(1)
+    expect(r.hata).toMatch(/BOŞ\/ŞÜPHELİ YEDEK REDDEDİLDİ/)
+    expect(say('bos')).toBe(1)
+  })
+
+  it('deneme sayısı üst sınırı 5: CANLI_YEDEK_DENEME=50 en çok 5 deneme yapar', () => {
+    const hedef = path.join(taban, 'hedef-deneme-sinir')
+    const r = kos(['al'], { CANLI_YEDEK_DENEME: '50', FAKE_SAYAC: sayacDosyasi('sinir'), FAKE_ILK_HATA: '99' }, { hedef })
+    expect(r.durum).toBe(1)
+    expect(say('sinir')).toBe(5)
+  })
+
+  it('gecicimi saf: bağlantı kopması geçici, izin reddi ve kapı hatası kalıcı', () => {
+    expect(modul.gecicimi(new Error('pg_dump → çıkış 1: FATAL: (EAUTHQUERY) auth_query secret check timed out'))).toBe(true)
+    expect(modul.gecicimi(new Error('connection to server at "x" (1.2.3.4), port 5432 failed: Connection refused'))).toBe(true)
+    expect(modul.gecicimi(new Error('pg_dump çalıştırılamadı: spawnSync pg_dump ETIMEDOUT'))).toBe(false) // 30 dk takılma yeniden denenmez
+    expect(modul.gecicimi(new Error('permission denied for table x'))).toBe(false)
+    expect(modul.gecicimi(new Error('BOŞ/ŞÜPHELİ YEDEK REDDEDİLDİ'))).toBe(false)
   })
 })
 

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { TurBulunamadi, TurGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/tur-govdesi'
 import { sozluk } from '@/i18n'
 import type { KokGrubu } from './icerik'
@@ -52,6 +53,10 @@ function veri(ad: string, seriAdlari: [string, string]): TurSayfasi {
   return {
     ad, adres: '/tr/urunler/banyo-fanlari', modelSayisi: 3,
     seriler: [{ slug: 's1', ad: seriAdlari[0], modelSayisi: 2 }, { slug: 's2', ad: seriAdlari[1], modelSayisi: 1, href: '/tr/urunler/vortice-vario-serisi' }],
+    seriGruplari: [
+      { anahtar: 's1', ad: seriAdlari[0], kisaAd: seriAdlari[0], modelSayisi: 2, seriSayisi: 1, seriSluglari: ['s1'] },
+      { anahtar: 's2', ad: seriAdlari[1], kisaAd: seriAdlari[1], href: '/tr/urunler/vortice-vario-serisi', modelSayisi: 1, seriSayisi: 1, seriSluglari: ['s2'] },
+    ],
     modeller, sutunlar: ['debi', 'basinc', 'ses'],
     fark: { kolonlar: [{ kisa: seriAdlari[0], tam: seriAdlari[0] }, { kisa: seriAdlari[1], tam: seriAdlari[1] }], satirlar: [{ tur: 'model', degerler: ['2', '1'] }, { tur: 'debi', degerler: ['100', '100'] }] },
     ozet: { cap: null, debi: '100', basinc: null, motor: 'AC · EC' }, kapakFoto: null, sss: [],
@@ -89,6 +94,28 @@ describe('TurGovdesi (TR)', () => {
     expect(document.querySelectorAll('li > [data-etkin="cerceve"]').length).toBeGreaterThanOrEqual(2)
     const adsiz = screen.getAllByRole('button').filter((d) => (d.getAttribute('aria-label') ?? d.textContent ?? '').trim() === '')
     expect(adsiz).toEqual([])
+  })
+
+  it('TR-52/53, TR-63: üst aile kartı "n ürün" çipi ve üst aile sayfasıyla; tek serili kartta çip yok; fark tablosunda "Ürünler" satırı ilk satır', () => {
+    const v = veri('Banyo Fanları', ['Punto', 'Vario'])
+    const gruplu: TurSayfasi = {
+      ...v,
+      seriGruplari: [
+        { anahtar: 'u1', ad: 'Vortice Punto', kisaAd: 'Punto', href: '/tr/urunler/vortice-punto-serisi', modelSayisi: 2, seriSayisi: 2, seriSluglari: ['s1', 's3'] },
+        { anahtar: 's2', ad: 'Vario', kisaAd: 'Vario', href: '/tr/urunler/vortice-vario-serisi', modelSayisi: 1, seriSayisi: 1, seriSluglari: ['s2'] },
+      ],
+      fark: { kolonlar: [{ kisa: 'Punto', tam: 'Vortice Punto' }, { kisa: 'Vario', tam: 'Vario' }], satirlar: [{ tur: 'seri', degerler: ['2', '1'] }, { tur: 'model', degerler: ['2', '1'] }] },
+    }
+    render(<TurGovdesi dil="tr" veri={gruplu} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
+    const kartlar = Array.from(document.querySelectorAll('#k-seriler li'))
+    expect(kartlar).toHaveLength(2)
+    expect(kartlar[0]?.textContent).toContain('2 ürün')
+    expect(kartlar[0]?.querySelector('a')?.getAttribute('href')).toBe('/tr/urunler/vortice-punto-serisi')
+    expect(kartlar[1]?.textContent).not.toContain('ürün')
+    const fark = document.querySelector('#k-fark') as HTMLElement
+    const satirlar = within(fark).getAllByRole('row').map((r) => r.textContent ?? '')
+    expect(satirlar[1]).toMatch(/^Ürünler/)
+    expect(satirlar[2]).toMatch(/^Modeller/)
   })
 
   it('"Sırada ne var?": grubun öteki türü ve grup bağlantısı', () => {
@@ -294,5 +321,23 @@ describe('TurBulunamadi (EK-1d: sessiz boş sayfa yok)', () => {
   it('EN çıkış adresi /en/products', () => {
     render(<TurBulunamadi dil="en" agac={null} />)
     expect(screen.getByRole('link', { name: sozluk('en')['tx.e_urunler'] }).getAttribute('href')).toBe('/en/products')
+  })
+})
+
+describe('TurGovdesi: ham anahtar kapısı (URN-288)', () => {
+  it('⟦ yok: görünür metin, aria-label, title ve alt dahil (innerHTML); iki dil, masaüstü ve telefon', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      for (const mobil of [false, true]) {
+        render(
+          <OlcuBaglam.Provider value={mobil}>
+            <TurGovdesi dil={dil} veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />
+          </OlcuBaglam.Provider>,
+        )
+        const html = document.body.innerHTML
+        const i = html.indexOf('⟦')
+        expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), `${dil} ${mobil ? 'mobil' : 'masaüstü'}`).toBe('')
+        cleanup()
+      }
+    }
   })
 })

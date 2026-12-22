@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
@@ -10,6 +12,7 @@ import { CEREZ_ANAHTARLARI, CEREZ_DEPO_ANAHTARI, CEREZ_SURUMU, kayitCoz } from '
 import { bantAdresleriDilden, bantAyariDilden, cerezMetniDilden } from './dilden-metin'
 import { CerezBandi } from './index'
 import { cerezBandiniAc } from './cerez-olayi'
+import { useSatinAl } from './satin-al-kaydi'
 
 /**
  * TSR-105 Dalga 1: vitrin bandı (gerçek düzen + gerçek sözlük + gerçek rota tablosu) ve çerez bandı. Boyutlar (276×44 /
@@ -65,6 +68,66 @@ describe('bant: sözlük', () => {
     const kaynak: Readonly<Record<string, string>> = sozluk(dil)
     const eksik = [...BANT_ANAHTARLARI, ...CEREZ_ANAHTARLARI].filter((a) => !kaynak[a]?.trim() || kaynak[a] === a)
     expect(eksik).toEqual([])
+  })
+})
+
+/**
+ * URN-288 kalıcı kapı: telefon satın alma çubuğunu KABUK çizer ve metnini `bant.metin`den alır (sayfa alt kümesinden değil). Çubuğun ve
+ * içindeki bileşenlerin `M('...')` anahtarı `BANT_ANAHTARLARI`nda yoksa çubuk "⟦t.adet⟧" gibi ham anahtar gösterir (t.ara-2 ve t.adet olayları).
+ */
+const CUBUK_KAYNAKLARI = [
+  '../ds/product/MobileBuyBar.tsx',
+  '../ds/button/QuoteRequestButton.tsx',
+  '../ds/data/QuantityStepper.tsx',
+  '../ds/product/VariantPicker.tsx',
+  '../ds/product/FiyatNot.tsx',
+  '../ds/surface/Panel.tsx',
+]
+
+describe('bant: telefon satın alma çubuğu sözlüğü (URN-288)', () => {
+  it('çubuğun bileşenlerinin her M() anahtarı bant anahtarlarında', () => {
+    const bant = new Set<string>(BANT_ANAHTARLARI)
+    const eksik: string[] = []
+    for (const dosya of CUBUK_KAYNAKLARI) {
+      const kaynak = readFileSync(fileURLToPath(new URL(dosya, import.meta.url)), 'utf8')
+      for (const e of kaynak.matchAll(/\bM\('([^']+)'\)/g)) {
+        const anahtar = e[1]
+        if (anahtar !== undefined && !bant.has(anahtar)) eksik.push(`${dosya}: ${anahtar}`)
+      }
+    }
+    expect(eksik).toEqual([])
+  })
+
+  function CubukKaydi() {
+    useSatinAl({
+      kip: 'teklif',
+      secimEtiketi: 'Ø100',
+      eksenler: [{ id: 'cap', ad: 'Çap (mm)', secenekler: [{ deger: 'a', ad: 'Ø100' }, { deger: 'b', ad: 'Ø125' }] }],
+      secim: { cap: 'a' },
+      onSecim: () => {},
+      degerler: [{ e: 'Debi', v: '300 m³/h' }],
+      onAdet: () => {},
+      adet: 1,
+      onEkle: () => {},
+    })
+    return <p>sayfa</p>
+  }
+
+  it.each(DILLER)('%s: gerçek düzende çubuk ve "Model seçin" paneli ham anahtar (⟦) göstermez', async (dil) => {
+    ekran(true)
+    const { container } = render(
+      await VitrinDuzeni({
+        children: (
+          <main id="icerik">
+            <CubukKaydi />
+          </main>
+        ),
+        params: Promise.resolve({ lang: dil }),
+      }),
+    )
+    expect(container.innerHTML).not.toContain('⟦')
+    fireEvent.click(screen.getByRole('button', { name: /Ø100/ }))
+    expect(document.body.innerHTML).not.toContain('⟦')
   })
 })
 

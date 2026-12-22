@@ -8,6 +8,7 @@ import {
   markaListesiYukle,
   modelGorselleriYukle,
   seriGorselYollariYukle,
+  ustAileKimlikleYukle,
 } from '@/lib/services/katalog/yukleyici'
 import type { TurYukleyicileri } from './tur-sayfasi-yukle'
 
@@ -26,4 +27,5 @@ export const TUR_YUKLEYICILERI: TurYukleyicileri = {
   fotografliModeller: () => fotografliModellerYukle(),
   seriGorselYollari: () => seriGorselYollariYukle(),
   modelGorselleri: (id) => modelGorselleriYukle(id),
+  ustAile: (id) => ustAileKimlikleYukle(id),
 }

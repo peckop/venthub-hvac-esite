@@ -28,6 +28,7 @@ const ICERIK: GrupIcerigi = {
     },
     { id: 'k-aksiyel', kod: 'axial-industrial-fans', slug: 'aksiyel-fanlar', ad: 'Aksiyel Fanlar', modelSayisi: 1, markalar: '', seriler: [] },
   ],
+  ilgili: [],
   modeller: [
     { sku: 'S-1', ad: 'Punto 100', marka: 'Vortice', marka_suz: 'Vortice', seri: 'Punto Evo', tur: 'k-kanal', degerler: [{ v: '95', birim: 'm³/h' }, { v: null }, { v: '31,5', birim: 'dB(A)' }], adlar: { tr: 'Punto 100', en: 'Punto 100 EN' }, adresler: { tr: '/tr/urunler/punto-100-p-s-1', en: '/en/products/punto-100-p-s-1' } },
     { sku: 'S-2', ad: 'Punto 120', marka: 'AVenS', marka_suz: 'AVenS', seri: 'Punto Evo', tur: 'k-kanal', degerler: [{ v: '120', birim: 'm³/h' }, { v: null }, { v: null }], adlar: { tr: 'Punto 120', en: null }, adresler: { tr: null, en: null } },
@@ -231,8 +232,8 @@ describe('GrupGovdesi', () => {
     icerik: {
       ...ICERIK,
       modeller: [
-        { ...ICERIK.modeller[0]!, kod: 'VRT-16200', motor: 'EC', cap: 100, koruma: 'IPX4', seri: 'CA ES' },
-        { ...ICERIK.modeller[1]!, kod: 'VRT-16201', motor: 'AC', cap: 125, koruma: 'IP20', seri: 'CA ES' },
+        { ...ICERIK.modeller[0]!, kod: 'VRT-16200', motor: 'EC', cap: 100, koruma: 'IPX4', seri: 'CA ES', faz: 1 },
+        { ...ICERIK.modeller[1]!, kod: 'VRT-16201', motor: 'AC', cap: 125, koruma: 'IP20', seri: 'CA ES', faz: 3 },
         { ...ICERIK.modeller[2]!, kod: 'S-3' },
       ],
     },
@@ -246,14 +247,39 @@ describe('GrupGovdesi', () => {
     expect(satir).toBeTruthy()
   })
 
-  it('GR-61: teknik süzgeçler (motor, kanal çapı, koruma sınıfı) süzgeç alanında; telefonda liste açık, Filtrele düğmesi ve tür çipleri görünür', () => {
+  it('GR-61: teknik süzgeçler (faz, motor, kanal çapı, koruma sınıfı) süzgeç alanında; telefonda da liste kapalı başlar, açılınca Filtrele düğmesi görünür', () => {
     ciz(true, TEKNIKLI)
+    const dugme = screen.getByRole('button', { name: /Tüm modeller/ })
+    expect(dugme.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(dugme)
+    expect(dugme.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('button', { name: 'Filtrele' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Tüm modeller/ }).getAttribute('aria-expanded')).toBe('true')
     cleanup()
     ciz(false, TEKNIKLI)
     fireEvent.click(screen.getByRole('button', { name: /Tüm modeller/ }))
-    for (const ad of ['Motor', 'Kanal çapı', 'Koruma sınıfı']) expect(screen.getAllByText(ad).length).toBeGreaterThan(0)
+    for (const ad of ['Faz', 'Motor', 'Kanal çapı', 'Koruma sınıfı']) expect(screen.getAllByText(ad).length).toBeGreaterThan(0)
+  })
+
+  it('GR-52/53: ilgili ürün türleri türlerden sonra, kartlar gerçek bağlantı; bağlantı yoksa bölüm çizilmez', () => {
+    const { container } = ciz(false)
+    expect(container.querySelector('#k-baglanti')).toBeNull()
+    expect(screen.queryByText('İlgili ürün türleri')).toBeNull()
+    cleanup()
+    const veri: GrupSayfaVerisi = {
+      ...VERI,
+      icerik: { ...ICERIK, ilgili: [{ kod: 'single-room-hrv', slug: 'tek-oda-isi-geri-kazanim', ad: 'Tek Oda Isı Geri Kazanım', modelSayisi: 8, href: '/tr/urunler/vortice-vort-mono', foto: '/g/mono.png' }] },
+    }
+    const k = ciz(false, veri).container
+    const bolum = k.querySelector('#k-baglanti')
+    expect(bolum).not.toBeNull()
+    expect(bolum?.querySelector('h2')?.textContent).toBe('İlgili ürün türleri')
+    expect(bolum?.textContent).toContain('Başka gruplarda duran, bu ihtiyaçla birlikte seçilen türler.')
+    const bag = bolum?.querySelector('a')
+    expect(bag?.getAttribute('href')).toBe('/tr/urunler/vortice-vort-mono')
+    expect(bag?.textContent).toContain('Tek Oda Isı Geri Kazanım')
+    expect(bag?.textContent).toContain('8')
+    // Sıra: Ürün türleri bölümü, sonra ilgili türler.
+    expect(k.querySelector('#k-turler')?.compareDocumentPosition(bolum as Element) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it('erişilebilirlik: axe ihlali yok', async () => {
