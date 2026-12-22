@@ -207,8 +207,8 @@
           "sira": 0,
           "soru_tr": "STORM ile SEAT arasındaki fark nedir?",
           "soru_en": "What is the difference between STORM and SEAT?",
-          "cevap_tr": "STORM aynı malzemeden, daha yüksek statik basınç için tasarlanmıştır: 600–4500 Pa; SEAT serisi 600–2000 Pa aralığındadır.",
-          "cevap_en": "STORM is made of the same material for higher static pressure: 600–4500 Pa; the SEAT series ranges 600–2000 Pa.",
+          "cevap_tr": "STORM, SEAT ile aynı malzemeden ve daha yüksek statik basınç için tasarlanmıştır: 600–4500 Pa; SEAT serisi 600–2000 Pa aralığındadır.",
+          "cevap_en": "STORM is made of the same material as SEAT, for higher static pressure: 600–4500 Pa; the SEAT series ranges 600–2000 Pa.",
           "durum": "yayinda",
           "kaynak": "SEAT Ventilation broşürü (Kasım 2024) s.9, s.23"
         },
