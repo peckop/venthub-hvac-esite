@@ -89,6 +89,9 @@
 ## ERP araştırma kaydı (HRT-153)
 - ERP ekranı ya da özelliği hakkında iş veya karar → önce ERP araştırma kaydının (`docs/research/erp-modul-arastirmalari.md`) ilgili modül satırını oku; yeni araştırma yaparsan kayda ekle.
 
+## Yeni site sayfa şartnamesi (HRT-160)
+- `apps/site` sayfası ya da panel ekranı şartnamesiz kodlanmaz (S13): emir açan OPS kartta `Şartname: <kart>` satırı arar, yoksa önce şartname işi açar; kodlayan PR gövdesine `Şartname: <kart> · satırlar: n-m` yazar, kabul ölçümü fark 0 çıkmadan kart kapanmaz. Cetvel: `docs/standards/yeni-site-sayfa-yapim-standard.md`.
+
 ## Design yorumuna yanıt (ARC-51)
 - Design'a iş veren (yeni istek, sorulan soru, bekleyen karar) OPS yanıtının gövdesine "CEVAP BEKLİYOR" yazılır (büyük/küçük harf fark etmez). Yazılmayan OPS yanıtı, Design'ın hemen önceki yorumuna verilmiş kapanış sayılır ve `--durum` "OPS N yorum yanıtsız" sayacında yanıtsız sayılmaz.
 - Okuyucu ve sınır: `scripts/board/linear-yeni-yorum.cjs`. İşaretsiz yazılan iş veren yanıt için sessizlik uyarısı çalmaz; işaret OPS'un yazım kuralıdır, kod bunu tahmin etmez.

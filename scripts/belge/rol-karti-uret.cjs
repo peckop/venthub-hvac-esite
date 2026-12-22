@@ -349,6 +349,15 @@ const YENI_SITE_SINIR_KURALI = [
   '- Eski admin ekranları (sipariş, iade, kupon, kullanıcı) yeni panelde yok; K16 kararına göre eski uygulamada `/admin` yolunda yaşar ve eski düzene aittir. Yeni karşılık yazılırsa sipariş, iade ve kupon SATIS\'a, kullanıcı ADMIN\'e gider; K16 kapanışında ayrı kartla açılır.',
   '- Ortak bileşenler (DataTable ve benzerleri) ve kabuk görünüşü TASARIM\'ındır; kabuk kodu URUN\'da, panel kabuğu kodu ADMIN\'de; ADMIN ve SATIS yalnız kullanır.',
 ].join('\n')
+/**
+ * YENİ SİTE SAYFA ŞARTNAMESİ (HRT-160, OPS denetimi 22 Aralık bulgu 3; cetvel yeni-site-sayfa-yapim-standard S13/S1): TASARIM ve SATIS
+ * kuralı rol-is-kurallari.json'da taşır; OPS emri açar, satır yoktu; ADMIN kuralı rol-is-kurallari.json'dadır. Kapı koşusu (panel yolu) ARAÇ işidir.
+ */
+const YENI_SITE_SARTNAME_ROLLERI = ['OPS']
+const YENI_SITE_SARTNAME_KURALI = [
+  '## Yeni site sayfa şartnamesi (HRT-160)',
+  '- `apps/site` sayfası ya da panel ekranı şartnamesiz kodlanmaz (S13): emir açan OPS kartta `Şartname: <kart>` satırı arar, yoksa önce şartname işi açar; kodlayan PR gövdesine `Şartname: <kart> · satırlar: n-m` yazar, kabul ölçümü fark 0 çıkmadan kart kapanmaz. Cetvel: `docs/standards/yeni-site-sayfa-yapim-standard.md`.',
+].join('\n')
 const ICERIK_KURALI = [
   '## İçerik kuralı (HRT-46)',
   '- Sitede kullanıcıya görünen metinde şirket iddiası (firma, kurum, ekip, kuruluş yılı, referans, "biz" dili) ve reklam dili yazılmaz; tek istisna marka adı VentHub\'dır. Cetveller: `docs/standards/rehber-yazisi-standard.md` R4 madde 10, `docs/standards/i18n-localization-standard.md` §4.',
@@ -528,6 +537,7 @@ function kuralDosyasi(ad) {
     ...(ERP_KAYDI_ROLLERI.includes(ad) ? [ERP_KAYDI_KURALI, ''] : []),
     ...(YENI_SITE_SINIR_ROLLERI.includes(ad) ? [YENI_SITE_SINIR_KURALI, ''] : []),
     ...(YENI_SITE_DALGA1_ROLLERI.includes(ad) ? [YENI_SITE_DALGA1_KURALI, ''] : []),
+    ...(YENI_SITE_SARTNAME_ROLLERI.includes(ad) ? [YENI_SITE_SARTNAME_KURALI, ''] : []),
     ...(UNVAN_OLCUM_KURALI_ROLLERI.includes(ad) ? [UNVAN_OLCUM_KURALI, ''] : []),
     ...(OPS_YANIT_KURALI_ROLLERI.includes(ad) ? [OPS_YANIT_KURALI, ''] : []),
   ].join('\n')
@@ -541,7 +551,7 @@ const RECEP_KAPILARI = [
   '4. Canlı veritabanına yazım.',
   '5. Para harcatan her şey (ücretli plan, servis, satın alma).',
   '',
-  'Kapılar 1-5 Recep\'te kalır (söz işi koşan pencerede); kanca tasarımı ve departman iyileştirmesi onayı OPS\'tadır (16 Ekim), kapı gevşetme Recep\'e gider. Aktarım yalnız OPS\'tan (karar 224, §17 Kural 4).',
+  'Kapılar 1-5 Recep\'te kalır (söz işi koşan pencerede); kapı 4 sözü OPS\'ta; kanca tasarımı ve departman iyileştirmesi onayı OPS\'tadır, kapı gevşetme Recep\'e gider. Aktarım yalnız OPS\'tan (§17 Kural 4).',
   'CLAUDE.md OPS kapısıdır, Recep\'e OPS götürür; izin, .mcp.json ve hesap Recep sözüyle, kaydı OPS uygular.',
 ].join('\n')
 
@@ -615,7 +625,7 @@ const ROLLER = {
     dosyalar: 'Kod dosyası sahibi değildir. Durum dosyası: memory/ops-cycle-audit-state.md; plan: memory/tek-plan-v3.md.',
     pencereTetik: "Skill'leri Skill aracıyla adıyla çağır: fikir, 'şunu yapsak mı' → office-hours; kart aç, Done, iş durumu → wrongstack-kanban; görev metni, ajan tanımı, skill açıklaması yazarken → prompt-engineering.",
     yetki: 'Recep oturumlu paneldeki sıradan işi (önbellek, yükleme, dışa aktarma) Chrome ile kendisi yapar. Merge ve iş sırası kararı, ayar/belge/hafıza düzeni kararı (Recep\'e yalnız bütün çözüm onaya gider), karar numarası atama. Karar sorusu açarken her sayısal iddianın kaynağı (betik + çıktı + tarih) kararın Kanban kartına ve Kararlar belgesine yazılır; Recep\'in karar tablosunda kaynak sütunu yoktur (kural: karara giden sayı betikten gelir).',
-    yasak: 'Kod yazmaz; tekil düzen kararını Recep\'e sormaz; Recep kapıları yukarıdaki gibi.',
+    yasak: 'Kod yazmaz; tekil düzen kararını Recep\'e sormaz; Recep kapıları yukarıdaki gibi. Şartnamesiz (kartta `Şartname:` yok) yeni site sayfa emri vermez.',
     yetenek: 'Pano (board.cjs), Kanban (WrongStack), SendMessage, workflow orkestrasyonu, plan-challenger.',
     durum: 'Açık.',
   },

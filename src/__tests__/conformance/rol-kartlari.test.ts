@@ -777,7 +777,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
     const diskMetni = (ad: string): string =>
       fs.readFileSync(path.join(KOK, 'docs', 'roller', uretici.kuralDosyaAdi(ad)), 'utf8').replace(/\r\n/g, '\n')
     const veri = uretici.isKurallariOku(KOK)
-    expect(Object.keys(veri).sort(), 'ilk paketin altı departmanı').toEqual(['ALTYAPI', 'ARAC', 'BLOG', 'GEO-SEO', 'HARITA', 'KATALOG', 'MEVZUAT', 'MUHASEBE', 'SATIS', 'TASARIM', 'URUN', 'YETENEK'])
+    expect(Object.keys(veri).sort(), 'veri dosyasındaki departmanlar (ilk paket + ADMIN, HRT-160)').toEqual(['ADMIN', 'ALTYAPI', 'ARAC', 'BLOG', 'GEO-SEO', 'HARITA', 'KATALOG', 'MEVZUAT', 'MUHASEBE', 'SATIS', 'TASARIM', 'URUN', 'YETENEK'])
     for (const [ad, metin] of Object.entries(kuralMetinleri)) {
       for (const [m, etiket] of [[metin, `${ad} (üretilen)`], [diskMetni(ad), `${ad} (disk)`]] as Array<[string, string]>) {
         if (veri[ad]) {
@@ -808,7 +808,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
 
   it('HRT-71: yol kapsamlı işaretçi kural dosyaları üreticiyle diskte bire bir, paths taşır, 2 KB altında, sahipsiz dosya yok', () => {
     const uretilen = uretici.uretYolKurallari()
-    expect(Object.keys(uretilen).sort(), 'yollar alanı olan on rol').toEqual(['altyapi.md', 'arac.md', 'geo-seo.md', 'harita.md', 'katalog.md', 'mevzuat.md', 'muhasebe.md', 'satis.md', 'tasarim.md', 'urun.md', 'yetenek.md'])
+    expect(Object.keys(uretilen).sort(), 'yollar alanı olan on bir rol').toEqual(['admin.md', 'altyapi.md', 'arac.md', 'geo-seo.md', 'harita.md', 'katalog.md', 'mevzuat.md', 'muhasebe.md', 'satis.md', 'tasarim.md', 'urun.md', 'yetenek.md'])
     const dizin = path.join(KOK, '.claude', 'rules')
     for (const [dosya, metin] of Object.entries(uretilen)) {
       const disk = fs.readFileSync(path.join(dizin, dosya), 'utf8').replace(/\r\n/g, '\n')

@@ -2,6 +2,9 @@
 paths:
   - "src/design-system/**"
   - "src/components/ds/**"
+  - "apps/site/app/**"
+  - "apps/site/components/**"
+  - "apps/site/styles/**"
 ---
 
 # TASARIM: departmana özgü iş kuralları (başlıklar; yol kapsamlı, üretilmiş)

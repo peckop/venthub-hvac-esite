@@ -61,11 +61,12 @@ yazı boyutu ve ağırlığı, öğe sayıları. Ölçüm kuralları:
 **S8 — İki ayrı kural, karıştırılmaz** (21 Aralık 2026, OPS düzeltmesi):
 
 - **Hedef sayfası henüz olmayan bağlantı:** prototipte görünüyorsa yeni sitede de **görünür** kalır (önizleme müşteriye açık değil; 404 kabul). Uydurma
-  hedef konmaz.
-- **Kiracı ya da veriye bağlı koşullu öğe** (örnek: telefon numarası ortam değişkeninde yoksa Ara ve WhatsApp çizilmez): prototipteki **koşul aynen**
-  kurulur. Koşul sağlanmıyorsa öğe çizilmez; yer tutucu numara taşınmaz.
+  hedef konmaz. Bağlantı yeni sitenin menüsündeyse canlı menü testi (`yeni-site-standard.md` Y24) 404'te kırmızı verir: adres
+  `apps/site/e2e/bekleyen-menu.ts` listesine, açık Ürün kartıyla tam adres olarak eklenir; "404 kabul" yalnız menü dışı bağlantı içindir.
+- **Kiracı ya da veriye bağlı öğe** (örnek: WhatsApp, Ara): önizlemede prototipteki her öğe görünür; veri (numara) yokken de görünür kalır, değer yerine — ya da
+  prototipteki boş hâl çizilir; numara uydurulmaz. (21 Aralık akşamı kararı; önceki "çizilmez" satırının yerini alır. Örnek: Destek acil kartı, TSR-196.)
 
-Şartnamede iki durum ayrı yazılır: "hedefsiz görünür" ve "koşullu çizilir (koşul: …)".
+Şartnamede iki durum ayrı yazılır: "hedefsiz görünür" ve "veriye bağlı görünür (veri yoksa: —)".
 
 ## 3. Kod
 

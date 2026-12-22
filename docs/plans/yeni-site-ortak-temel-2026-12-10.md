@@ -349,6 +349,8 @@ dalgalarıyla yazar; her departman kendi PR'ını §5 kapısından geçirip birl
 (DS arşivi, prototip) ve kural sınamalarının (ör. `sinama_s11.py`) sahibidir; biten ekranı prototiple karşılaştırır
 (§5.8'in insan yarısı) ve bulguyu OPS üzerinden sahibe verir. ALTYAPI ortak kalıbı, migration'ları ve kapıyı taşır.
 
+**Yöntem notu (22 Aralık 2026, HRT-160):** sayfa yapım yöntemi (şartname, tüm satırlar kod, tek yan yana kabul ölçümü; ölçümü TASARIM yapar) `docs/standards/yeni-site-sayfa-yapim-standard.md` cetvelidir ve bu bölümdeki "Vitrin-ERP karşılaştırır" anlatımından önce gelir.
+
 **Deneme:** bir modülde Vitrin-ERP'nin kodu PR ile yazması ölçülecek; modülü OPS seçip bildirir. O modülde
 ikinci çürütmenin beş maddesi geçerlidir: sohbetin çalışma süresi, PR bazında kapı, yol kapısı (dış yazarın PR'ı
 `supabase/migrations/**`, `.github/**`, `Dockerfile`, kök ayarlara dokunamaz; migration'lar yalnız ALTYAPI'nin ERP-n
@@ -639,6 +641,8 @@ Ayrıca hook atfı satır 56-57'ye, prototip güncelleme kapsamı s-81'e düzelt
 saat dilimi eklendi. Çürütücünün önerisiyle üçüncü okuma yapılmadı; N3 ölçümü Dalga 0 topoloji denemesine bağlı.
 
 ## 12. Prototip → yeni site geçiş tablosu (ALT-322, OPS-763; 16 Aralık 2026)
+
+**Yöntem notu (22 Aralık 2026, HRT-160):** bu bölümün sayfa başına geçiş yöntemi için `docs/standards/yeni-site-sayfa-yapim-standard.md` geçerlidir (şartname önce, kabul ölçümü tek ve TASARIM'da); geçiş tablosu ve günlük sayım bu cetvele göre okunur (tablo ALTYAPI'da güncelleniyor).
 
 **Geçiş yöntemi (Recep onayı OPS üzerinden, 16 Aralık 2026; OPS-763).** Bu beş madde §12'nin kuralıdır:
 

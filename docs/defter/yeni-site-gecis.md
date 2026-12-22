@@ -211,6 +211,7 @@ Bu arada eski sitede yalnız iki tür iş yapılır: bugün zarar veren sorunlar
 | 2026-12-10 | 2. Yeni sitenin sayfalarını departmanlar yazar; Vitrin-ERP şartname, kaynak ve kural sınamalarının sahibidir, her modül için devir paketi verir (ilk paket Teklif, OPS-683) | OPS kararı; ALT-260 §4, K18 |
 | 2026-12-10 | 3. Kurallar ve hesaplar önce test edilir: kural sınaması ve sözleşme testi kod yazılmadan önce yazılır, kod onlara göre yazılır | OPS kararı |
 | 2026-12-10 | 4. Ekranlar önce kurulur, sonra ölçülür: her ekran prototiple yan yana kıyaslanır, her dalganın sonunda ortak kapı koşar | OPS kararı; ALT-260 §5 |
+| 2026-12-21 | 5. Sayfa şartnamesiz kodlanmaz: önce satır numaralı şartname, sonra tüm satırlar kod, sonra tek yan yana ölçüm (1366 ve 375); şartnamesi olmayan sayfaya kod işi verilmez | OPS-786; cetvel `docs/standards/yeni-site-sayfa-yapim-standard.md` |
 | 2026-11-18 | Kurumsal belgelerin (basılı/PDF) tek kaynağı "VentHub Kurumsal Belgeler" Design projesidir; panel kopyayı alır, kaydı tek `veri` alanıyla verir | OPS-334 |
 | 2026-11-18 | Rehber yazılarında tarih sayfada ve aramada görünmez, botlar görebilir; önce tek yazıda pilot, sonra hepsi | BLG-87, OPS-332 |
 | 2026-11-18 | Rehber yazılarının yayın kararı yazı başına Recep'tedir | OPS-331 |
