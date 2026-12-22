@@ -63,14 +63,26 @@ function kayitBul(tablo: readonly RotaKaydi[], turler: readonly RotaTuru[], anah
   return null
 }
 
+/**
+ * Eski sitenin yazı metnindeki kimlik → yeni sitenin rota tablosundaki kimlik (KTL-182). Yazı metni (müşteri sitesiyle ortak kaynak) DEĞİŞMEZ; eşleme yalnız burada.
+ * Anahtar ve değer `tür/anahtar`. `aile/vortice-aksiyel-endustriyel-fanlar` için aile kaydı yoktur: kategori sayfasına gider; aile sayfası gelirse bu satır silinir.
+ */
+export const ESKI_KIMLIK_ESLEMESI: Readonly<Record<string, string>> = {
+  'kategori/heat-recovery-vmc': 'kategori/igk',
+  'aile/avens-qe-b-kasa-serisi': 'aile/avens-qe-b-kasa',
+  'aile/vortice-radon-serisi-cati-fanlari': 'aile/vortice-radon-range-roof',
+  'aile/vortice-radon-serisi-kanal-fanlari': 'aile/vortice-radon-range-circular',
+  'aile/vortice-aksiyel-endustriyel-fanlar': 'kategori/axial-industrial-fans',
+}
+
 /** `vh:` hedeflerinin adres haritası (anahtar: hedefin tamamı, ör. `vh:kategori/radyal-fanlar`). Çözülemeyen hedef haritada yoktur. */
 export function vhAdresleriCoz(hedefler: readonly string[], girdi: BaglantiGirdisi, dil: Dil): Record<string, string> {
   const tablo = girdi.tablo ?? ROTA_TABLOSU
   const harita: Record<string, string> = {}
   for (const hedef of hedefler) {
     const m = /^vh:([a-z]+)\/([a-z0-9][a-z0-9-]*)$/.exec(hedef)
-    const tur = m?.[1]
-    const anahtar = m?.[2]
+    const eslenmis = m?.[1] === undefined || m[2] === undefined ? undefined : ESKI_KIMLIK_ESLEMESI[`${m[1]}/${m[2]}`]
+    const [tur, anahtar] = eslenmis === undefined ? [m?.[1], m?.[2]] : eslenmis.split('/')
     if (tur === undefined || anahtar === undefined) continue
     let adres: string | null = null
     if (tur === 'yazi') {
