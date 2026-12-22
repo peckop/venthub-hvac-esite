@@ -39,6 +39,7 @@ function doldur(sablon: string, degerler: Record<string, string | number>): stri
   return s
 }
 
+/** AR-15/18: sağdaki sayı YALNIZ sayıdır ("Ürünler 4", "Modeller 1"); prototip `SectionHeading sag={nf(n)}` çizer, sözcük eklemez. */
 function BolumBasligi({ id, children, sayi }: { id: string; children: ReactNode; sayi: string }) {
   return (
     <div style={BASLIK_SATIRI}>
@@ -164,7 +165,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
 
       {sonuc.seriler.length === 0 ? null : (
         <section aria-labelledby="arama-seriler" style={BOLUM}>
-          <BolumBasligi id="arama-seriler" sayi={doldur(s['ds.arama-n-seri'], { n: nf(sonuc.seriler.length) })}>
+          <BolumBasligi id="arama-seriler" sayi={nf(sonuc.seriler.length)}>
             {s['t.seriler']}
           </BolumBasligi>
           <ul style={LISTE} className={SERI_IZGARASI_SINIFI}>
@@ -185,7 +186,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
 
       {sonuc.modelToplam === 0 ? null : (
         <section aria-labelledby={modelBasligi} style={BOLUM}>
-          <BolumBasligi id={modelBasligi} sayi={doldur(s['ds.arama-n-model'], { n: nf(sonuc.modelToplam) })}>
+          <BolumBasligi id={modelBasligi} sayi={nf(sonuc.modelToplam)}>
             {s['t.modeller']}
           </BolumBasligi>
           <ul style={{ ...LISTE, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
@@ -227,8 +228,9 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
             {s['ds.arama-yok-yazim']}
           </p>
           {gorunenGruplar.length === 0 ? null : (
-            <div style={BOLUM}>
-              <h2 style={{ margin: 0, fontSize: 'var(--size-body-small)' }}>{s['ds.arama-yok-gruplar']}</h2>
+            // AR-28: prototipte etiket düz metindir (`span`, 600, boşluk 10), başlık değildir; ikinci bir `h2` çizilmez.
+            <div style={{ ...BOLUM, gap: 'var(--bosluk-10)' }}>
+              <span style={{ fontSize: 'var(--size-body-small)', fontWeight: 600 }}>{s['ds.arama-yok-gruplar']}</span>
               <ul style={{ ...LISTE, display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
                 {gorunenGruplar.map((g) => (
                   <li key={g.slug}>

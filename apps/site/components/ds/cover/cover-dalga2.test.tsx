@@ -47,6 +47,13 @@ describe('BrandCover', () => {
     expect(screen.getByRole('link', { name: /vortice\.com/ }).getAttribute('rel')).toBe('noopener noreferrer')
     expect((await axe(container)).violations).toEqual([])
   })
+  it('MRK-11: resmî web bağlantısında ad ve ok tek flex öğesindedir ("ad ↗", aradaki boşluk korunur)', () => {
+    render(<BrandCover ad="Vortice" web={{ href: 'https://www.vortice.com' }} />)
+    const baglanti = screen.getByRole('link', { name: /vortice\.com/ })
+    expect(baglanti.children).toHaveLength(1)
+    expect(baglanti.firstElementChild?.tagName).toBe('SPAN')
+    expect(baglanti.textContent).toBe('www.vortice.com ↗')
+  })
   it('mobil kipte künye tanım listesidir', () => {
     const { container } = render(<BrandCover ad="Vortice" mobil kunye={[{ k: 'Kuruluş', v: '1954' }]} />)
     expect(container.querySelector('dt')?.textContent).toBe('Kuruluş')
