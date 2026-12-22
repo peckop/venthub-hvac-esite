@@ -1,0 +1,423 @@
+{
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "aileler": [
+  {
+   "kod": "jet-serisi",
+   "onceki_sha256": "1c3e94d4ad1270540f087b4493237364be621adbfdacbb726bb956e066054405",
+   "hedef_sha256": "2212b4ad6492729f922824ce68a89c8985e1b5e267a1ac9c5ee660ed8100d052",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "Çatı ve duvar uygulamaları için yatay ve dikey montaja uygun, 200–3.500 m³/h debi ve 2.000 Pa'ya kadar statik basınç sunan santrifüj çatı fanlarıdır. Kimyasallara ve aşındırıcı gazlara karşı dayanıklıdır; laboratuvar egzozu ve kimya endüstrisi gibi yüksek korozif ortamlar için uygun polipropilen (PPH) gövde ve çarka sahiptir. Ailede JET 20, JET 25 ve JET 30 modellerinin ATEX Bölge 2 (Zone 2), Kategori 3 G'ye uygun, patlamaya dayanıklı motorlu versiyonları da bulunur.",
+     "yeni": "Çatı ve duvar uygulamaları için 200–4.000 m³/h debi ve 800–2.000 Pa statik basınç sunan santrifüj çatı fanlarıdır. Kimyasallara ve aşındırıcı gazlara karşı dayanıklıdır; laboratuvar egzozu ve kimya endüstrisi gibi yüksek korozif ortamlar için uygun polipropilen (PPH) gövde ve çarka sahiptir. Ailede JET 20, JET 25 ve JET 30 modellerinin ATEX Bölge 2 (Zone 2), Kategori 3 G'ye uygun, patlamaya dayanıklı motorlu versiyonları da bulunur.",
+     "neden": "SEAT broşürü 2024-11 s.35: JET 20 200–1600, JET 25 500–3000, JET 30 700–4000 m³/h; basınç 1100/2000/800 Pa; montaj çatı kaidesi, isteğe bağlı braketle duvar (s.35-36)"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "These are centrifugal roof fans suitable for horizontal and vertical mounting in roof and wall applications, offering an airflow of 200–3,500 m³/h and static pressure up to 2,000 Pa. They are resistant to chemicals and corrosive gases; the polypropylene (PPH) housing and impeller are suited to highly corrosive environments such as laboratory exhaust and the chemical industry. The family also includes JET 20, JET 25, and JET 30 models with explosion-proof motor versions compliant with ATEX Zone 2, Category 3 G.",
+     "yeni": "These are centrifugal roof fans for roof and wall applications, offering an airflow of 200–4,000 m³/h and static pressure of 800–2,000 Pa. They are resistant to chemicals and corrosive gases; the polypropylene (PPH) housing and impeller are suited to highly corrosive environments such as laboratory exhaust and the chemical industry. The family also includes JET 20, JET 25, and JET 30 models with explosion-proof motor versions compliant with ATEX Zone 2, Category 3 G.",
+     "neden": "SEAT broşürü 2024-11 s.35-36"
+    }
+   ]
+  },
+  {
+   "kod": "nicotra-gebhardt-at",
+   "onceki_sha256": "7586b33e543e5a9d37b6615cee6c33e1d603744fa219e461b8969c8b1f7b9305",
+   "hedef_sha256": "5f6d2bb27a9128cb925e336c37003ffd47ce0087cc215d1d30454630d8b87590",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "NICOTRA Gebhardt AT serisi; düşük basınçlı, kayış kasnak tahrikli, öne eğimli ve sık kanatlı çift emişli radyal fan ailesidir.",
+     "yeni": "NICOTRA Gebhardt AT serisi; kayış kasnak tahrikli, öne eğimli ve sık kanatlı çift emişli radyal fan ailesidir.",
+     "neden": "Nicotra 480-series AT s.5: en çok 2.500 Pa, düşük basınç sınıfı değil"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "The NICOTRA Gebhardt AT series is a low-pressure, belt-driven, forward-curved, multi-blade, double-inlet centrifugal fan family.",
+     "yeni": "The NICOTRA Gebhardt AT series is a belt-driven, forward-curved, multi-blade, double-inlet centrifugal fan family.",
+     "neden": "Nicotra 480-series AT s.5"
+    }
+   ]
+  },
+  {
+   "kod": "nicotra-gebhardt-adh",
+   "onceki_sha256": "5a870c038733920db857cead7b9ce57ad9cce3fe396fce6d2120663826cfda30",
+   "hedef_sha256": "6867d1419c4fe6eb2f5597e82d67c1c9f1261e0fa45930dbaa76634182f627da",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "NICOTRA Gebhardt ADH serisi; öne eğimli, sık kanatlı, kayış kasnak tahrikli çift emişli radyal fandır. Endüstriyel tip taze hava ve egzoz uygulamaları için özel olarak dizayn edilmiştir.",
+     "yeni": "NICOTRA Gebhardt ADH serisi; öne eğimli, sık kanatlı, kayış kasnak tahrikli çift emişli radyal fandır.",
+     "neden": "Nicotra ADH üretici sınıfı \"havalandırma ve iklimlendirme\"; \"endüstriyel tip\" kaynakta yok"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "The NICOTRA Gebhardt ADH series is a forward-curved, multi-blade, belt-driven, double-inlet radial fan. It is specifically designed for industrial-type fresh air and exhaust applications.",
+     "yeni": "The NICOTRA Gebhardt ADH series is a forward-curved, multi-blade, belt-driven, double-inlet radial fan.",
+     "neden": "Nicotra ADH üretici sınıfı"
+    }
+   ]
+  },
+  {
+   "kod": "avens-plug-fanlar",
+   "onceki_sha256": "291749caa4602a238b1225f12bd9b40e8cab7354fe444ccad9dab85f6c9e9644",
+   "hedef_sha256": "7da28ed152545612340ff1f588acea4d5b4b753afdd8576e9a010aa0c51d0a87",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Backward-curved high-performance direct-drive plug fan with IEC standard motor. Features 315 mm nominal diameter, IP55 rating, and Class F insulation, three-phase model.",
+     "yeni": "Backward-curved high-performance direct-drive plug fan with IEC standard motor. Features 315–630 mm nominal diameters, IP55 rating, and Class F insulation, three-phase model.",
+     "neden": "Casals plug fan kataloğu s.18 (basılı; PDF s.20): Ø315–630 mm"
+    }
+   ]
+  },
+  {
+   "kod": "avens-isi-geri-kazanim",
+   "onceki_sha256": "46e58d147c14589105ca446966a989a80dd6e3b0d2d15f2e02428eeaa3f598e1",
+   "hedef_sha256": "7fb6fe0534f92bc4b8f27c0d5dc81ce1a808a6cfaa2c9850b912fcb725fee7b6",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "Eurovent sertifikalı alüminyum eşanjör, G4 filtre ve plug fan ile kurulmuş, kanal bağlantılı ısı geri kazanım cihazı ailesidir.",
+     "yeni": "Alüminyum eşanjör ve G4 filtre ile kurulmuş, kanal bağlantılı ısı geri kazanım cihazı ailesidir.",
+     "neden": "AVenS fiyat listesi s.68 dipnotu: AVenS 5000 radyal fanlı (plug fan değil); Eurovent belgesi dizinde yok (OPS: belge gelene kadar kaldırılır)"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "This is a family of duct-connected heat recovery units built with a Eurovent-certified aluminum heat exchanger, G4 filter, and plug fan.",
+     "yeni": "This is a family of duct-connected heat recovery units built with an aluminum heat exchanger and a G4 filter.",
+     "neden": "AVenS fiyat listesi s.68; Eurovent belgesi yok"
+    }
+   ]
+  },
+  {
+   "kod": "avens-qe-b-kasa",
+   "onceki_sha256": "10c08d1154903a6861e91b468e07c872f06a53630e04ee76fee072bf1c47fced",
+   "hedef_sha256": "75e715da94e3d5b0163f77585861aa32bf8808688b694d85215afd964bea17e4",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "Gömme (I) ya da duvar/tavan (M) montajı için kullanılan temel fan kasası ve valf grubudur; DIN 18017-3'e uygun olarak Alman TUV Enstitüsü onaylıdır. QE-B I ve QE-B M modellerinde kasa ve valf ABS plastiktendir; QE-B M VK90'da ABS kasa ile yangına dayanıklı paslanmaz çelik valf, K90 kodlu gömme modellerde ise yangına dayanıklı K90 kasa ile nominal çapı 80 mm olan paslanmaz çelik valf bulunur. Gömme montaj tipi (I) modellerde toz ve sıva girişini önleyen kare çerçeve vardır; QE-B I ve QE-B I VK90 modellerine ikinci bir odadan hava çıkarmak için valf bağlantı noktası (QE-AD, aksesuar olarak) eklenebilir.",
+     "yeni": "Gömme (I) ya da duvar/tavan (M) montajı için kullanılan temel fan kasası ve valf grubudur; valf ve geri tepme klapesi DIN 18017-3'e uygun olarak onaylıdır (K90 valflerde onay kuruluşu TUM). QE-B I ve QE-B M modellerinde kasa ve valf ABS plastiktendir; QE-B M VK90'da ABS kasa ile yangına dayanıklı paslanmaz çelik valf, K90 kodlu gömme modellerde ise yangına dayanıklı K90 kasa ile nominal çapı 80 mm olan paslanmaz çelik valf bulunur. Gömme montaj tipi (I) modellerde toz ve sıva girişini önleyen kare çerçeve vardır; QE-B I ve QE-B I VK90 modellerine ikinci bir odadan hava çıkarmak için valf bağlantı noktası (QE-AD, aksesuar olarak) eklenebilir.",
+     "neden": "Vortice Residential 186926 s.95, s.98: onay valf ve geri tepme klapesi için; K90 valflerde kuruluş TUM; kasa ve valf grubu onaylı denmez"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "A base fan housing and valve set for recessed (I) or wall/ceiling (M) installation, approved by the German TUV Institute to DIN 18017-3. On the QE-B I and QE-B M the housing and valve are ABS plastic; the QE-B M VK90 has an ABS housing with a fire-resistant stainless steel valve, while the K90-coded recessed models have a fire-resistant K90 housing with a stainless steel valve of 80 mm nominal diameter. Recessed-type (I) models include a square frame that prevents dust and plaster ingress; on the QE-B I and QE-B I VK90, a valve connection point (QE-AD, available as an accessory) can be added to extract air from a second room.",
+     "yeni": "A base fan housing and valve set for recessed (I) or wall/ceiling (M) installation, with the valve and non-return flap approved to DIN 18017-3 (approval body for K90 valves: TUM). On the QE-B I and QE-B M the housing and valve are ABS plastic; the QE-B M VK90 has an ABS housing with a fire-resistant stainless steel valve, while the K90-coded recessed models have a fire-resistant K90 housing with a stainless steel valve of 80 mm nominal diameter. Recessed-type (I) models include a square frame that prevents dust and plaster ingress; on the QE-B I and QE-B I VK90, a valve connection point (QE-AD, available as an accessory) can be added to extract air from a second room.",
+     "neden": "Vortice Residential 186926 s.95, s.98"
+    }
+   ]
+  },
+  {
+   "kod": "avens-hiz-anahtarlari",
+   "onceki_sha256": "f912b388df623a024b96ddcc3977f1e05ab83eb122ef29c3fd076867c7e8d150",
+   "hedef_sha256": "db004e126e79896d4f5c74d991036b14b28ddecd33eab7b0cf5a6131db6faa1b",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "AVenS hız anahtarları ailesi 60006 kodlu AVenS 2,5 A Hız Anahtarı (maks. akım 2,5 A) ile 01801 kodlu AVenS 5 A Hız Anahtarı'ndan (maks. akım 5 A) oluşur. Fiyat listesinde dikdörtgen kanal tipi radyal fanlardan 2,5 A model AVENS 40x20, 50x25 ve 60x30 ile, 5 A model ise AVENS 60x35 ve 70x40 ile eşleştirilir. Davlumbaz fanlarında ise 2,5 A model VORT QBK SAL KC EVO 315 M4 ve 355 M4 ile, 5 A model VORT QBK SAL KC EVO 400 M4 ile eşleştirilir.",
+     "yeni": "AVenS hız anahtarları ailesi 60006 kodlu AVenS 2,5 A Hız Anahtarı (maks. akım 2,5 A) ile 01801 kodlu AVenS 5 A Hız Anahtarı'ndan (maks. akım 5 A) oluşur. Dikdörtgen kanal tipi radyal fanlardan 2,5 A model AVENS 40x20, 50x25 ve 60x30 ile, 5 A model ise AVENS 60x35 ve 70x40 ile eşleştirilir. Davlumbaz fanlarında ise 2,5 A model VORT QBK SAL KC EVO 315 M4 ve 355 M4 ile, 5 A model VORT QBK SAL KC EVO 400 M4 ile eşleştirilir.",
+     "neden": "Kaynak atfı (\"fiyat listesinde\") açıklama metninden kaldırılır; eşleştirme anlamı kalır (OPS kararı)"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "The AVenS speed switch family consists of the 60006 AVenS 2.5 A Speed Switch (max. current 2.5 A) and the 01801 AVenS 5 A Speed Switch (max. current 5 A). In the price list, among rectangular duct centrifugal fans the 2.5 A model is paired with the AVENS 40x20, 50x25 and 60x30, and the 5 A model with the AVENS 60x35 and 70x40. Among kitchen hood fans, the 2.5 A model is paired with the VORT QBK SAL KC EVO 315 M4 and 355 M4, and the 5 A model with the VORT QBK SAL KC EVO 400 M4.",
+     "yeni": "The AVenS speed switch family consists of the 60006 AVenS 2.5 A Speed Switch (max. current 2.5 A) and the 01801 AVenS 5 A Speed Switch (max. current 5 A). Among rectangular duct centrifugal fans the 2.5 A model is paired with the AVENS 40x20, 50x25 and 60x30, and the 5 A model with the AVENS 60x35 and 70x40. Among kitchen hood fans, the 2.5 A model is paired with the VORT QBK SAL KC EVO 315 M4 and 355 M4, and the 5 A model with the VORT QBK SAL KC EVO 400 M4.",
+     "neden": "Kaynak atfı kaldırılır (OPS kararı)"
+    }
+   ]
+  },
+  {
+   "kod": "danfoss-fc51",
+   "onceki_sha256": "b88da2a5b4b7e3f6842c525ae33899b7f747a98e776615c500bd3fa976407003",
+   "hedef_sha256": "e5b266d9de69f21a690a73f3453d298ec0828e971247d10e35af1debaed1d887",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "Danfoss FC-51, AVenS fiyat listesinde bazı küçük güçlü çatı tipi (HEATMASTER F400) ve davlumbaz (VORT QBK SAL KC EVO) fan modellerinde hız kontrolü için listelenen kompakt bir frekans konvertörüdür.",
+     "yeni": "Danfoss FC-51, bazı küçük güçlü çatı tipi (HEATMASTER F400) ve davlumbaz (VORT QBK SAL KC EVO) fan modellerinde hız kontrolü için kullanılan kompakt bir frekans konvertörüdür.",
+     "neden": "Kaynak atfı kaldırılır (OPS kararı)"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Danfoss FC-51 is a compact frequency converter listed in the AVenS price list for speed control of some low-power roof-type (HEATMASTER F400) and hood (VORT QBK SAL KC EVO) fan models.",
+     "yeni": "Danfoss FC-51 is a compact frequency converter used for speed control of some low-power roof-type (HEATMASTER F400) and hood (VORT QBK SAL KC EVO) fan models.",
+     "neden": "Kaynak atfı kaldırılır (OPS kararı)"
+    }
+   ]
+  },
+  {
+   "kod": "avens-nimus",
+   "onceki_sha256": "a6f204804bcff8afe47b1ee47395b5a7a189e3d3f2f3061d4ebf9fef0397fa58",
+   "hedef_sha256": "acd3979c2a9c701f0efcb88ada00429ac14b015f241cf3ebf45d43fc5c8a6a10",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "Çelik gövdeli, direkt akuple, orta basınçlı, korozyona dayanıklı bir santrifüj fandır. IP-55 koruma sınıfı ve F sınıfı elektrik yalıtımlı motorla çalışır. En yüksek sürekli çalışma sıcaklığı taşınan havada 130 °C, ortamda 60 °C'dir. Temiz veya tozlu hava taşımaya uygundur; boya kabinleri, toz toplama, gıda endüstrisi kurutucuları, gıda işleme ve endüstride koku kontrolü gibi uygulamalarda kullanılır.",
+     "yeni": "Çelik gövdeli, direkt akuple, orta basınçlı, korozyona dayanıklı bir santrifüj fandır. IP-55 koruma sınıfı ve F sınıfı elektrik yalıtımlı motorla çalışır. En yüksek sürekli çalışma sıcaklığı taşınan havada 130 °C, ortamda 60 °C'dir. Temiz veya az tozlu hava taşımaya uygundur; boya kabinleri, toz toplama, gıda endüstrisi kurutucuları, gıda işleme ve endüstride koku kontrolü gibi uygulamalarda kullanılır.",
+     "neden": "NIMUS üretici verisi: temiz ya da az tozlu hava"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "The NIMUS is a steel-housed, direct-coupled, medium-pressure, corrosion-resistant centrifugal fan. It is driven by a motor with IP-55 protection and class F electrical insulation. Maximum continuous working temperature is 130 °C for the transported air and 60 °C ambient. It is suitable for moving clean or dusty air, used in applications such as paint booths, dust collection, dryers of the food industry, food processing, and odour control in industry.",
+     "yeni": "The NIMUS is a steel-housed, direct-coupled, medium-pressure, corrosion-resistant centrifugal fan. It is driven by a motor with IP-55 protection and class F electrical insulation. Maximum continuous working temperature is 130 °C for the transported air and 60 °C ambient. It is suitable for moving clean or slightly dusty air, used in applications such as paint booths, dust collection, dryers of the food industry, food processing, and odour control in industry.",
+     "neden": "NIMUS üretici verisi"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-heatmaster-f400",
+   "onceki_sha256": "081bba060e5d4df274f49b96e3144c46f85e8141fc9fe517cd9e9dc9eea92262",
+   "hedef_sha256": "df1eeb361ae990e38ba6e6c01fa5ea70378872acc2b05cc8d7dc5f6343642587",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Dual-purpose roof centrifugal extractor certified F400 (400°C/2h) for emergency smoke extraction and continuous ventilation. Radial discharge design with 2580 m3/h maximum airflow, IP55 protection class, single-phase model.",
+     "yeni": "Dual-purpose roof centrifugal extractor certified F400 (400°C/2h) for emergency smoke extraction and continuous ventilation. Radial discharge design with up to 22,550 m3/h airflow, IP55 protection class.",
+     "neden": "Vortice güncel baskı: Torrette 2026 s.4, s.6 (315 M4 = 2.590; seri üst sınır 22.550); 2.580 eski baskıda; tek model/faz notu seri geneli değil"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-vorticel-e",
+   "onceki_sha256": "32503a08c6610b4b057068ca1ea426a0cb7c81b465b2731605fe03955b10a879",
+   "hedef_sha256": "f23e5cdd63001167584dd51230b73b9041d4a1b2d0be8043b3c9e7a4cda826a2",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "Ticari ve endüstriyel hacimlerin — spor salonu, kuru temizleme, marangozhane, garaj, depo, ahır — havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi. Aile, Vortice'in üç serisini birlikte kapsar: VORTICEL E, VORTICEL A-E ve VORTICEL MP. ``",
+     "yeni": "Ticari ve endüstriyel hacimlerin — spor salonu, kuru temizleme, marangozhane, garaj, depo, ahır — havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi.",
+     "neden": "Editör cümlesi ve artık işaret (kaynak değil)"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Wall-mounted industrial axial fan, 350 mm nominal diameter, 4-pole, high-performance model (three-phase model).",
+     "yeni": "Wall-mounted industrial axial fan, 250–350 mm nominal diameters, 4-pole, high-performance model.",
+     "neden": "Vortice industrial_Ventilation 2020-05 s.4, s.14, s.24: seri çap aralığı; \"350 mm ... three-phase\" tek model değeri (E 354 T)"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-vorticel-a-e",
+   "onceki_sha256": "32503a08c6610b4b057068ca1ea426a0cb7c81b465b2731605fe03955b10a879",
+   "hedef_sha256": "ece45b66dd8e8228dc20c060e2089801fa2bbc9dc5b7a4ad382c5737380756ab",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "Ticari ve endüstriyel hacimlerin — spor salonu, kuru temizleme, marangozhane, garaj, depo, ahır — havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi. Aile, Vortice'in üç serisini birlikte kapsar: VORTICEL E, VORTICEL A-E ve VORTICEL MP. ``",
+     "yeni": "Ticari ve endüstriyel hacimlerin — spor salonu, kuru temizleme, marangozhane, garaj, depo, ahır — havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi.",
+     "neden": "Editör cümlesi ve artık işaret (kaynak değil)"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Wall-mounted industrial axial fan, 350 mm nominal diameter, 4-pole, high-performance model (three-phase model).",
+     "yeni": "Wall-mounted industrial axial fan, 250–630 mm nominal diameters, 4-pole, high-performance model.",
+     "neden": "Vortice industrial_Ventilation 2020-05 s.4, s.14, s.24: seri çap aralığı; \"350 mm ... three-phase\" tek model değeri (E 354 T)"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-vorticel-mp",
+   "onceki_sha256": "32503a08c6610b4b057068ca1ea426a0cb7c81b465b2731605fe03955b10a879",
+   "hedef_sha256": "48393055aaf3324a9d5c8c226fe7f4710dcb11cb9024d1660404f11360029ea6",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "Ticari ve endüstriyel hacimlerin — spor salonu, kuru temizleme, marangozhane, garaj, depo, ahır — havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi. Aile, Vortice'in üç serisini birlikte kapsar: VORTICEL E, VORTICEL A-E ve VORTICEL MP. ``",
+     "yeni": "Ticari ve endüstriyel hacimlerin — spor salonu, kuru temizleme, marangozhane, garaj, depo, ahır — havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi.",
+     "neden": "Editör cümlesi ve artık işaret (kaynak değil)"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Wall-mounted industrial axial fan, 350 mm nominal diameter, 4-pole, high-performance model (three-phase model).",
+     "yeni": "Wall-mounted industrial axial fan, 250–600 mm nominal diameters, 4-pole, high-performance model.",
+     "neden": "Vortice industrial_Ventilation 2020-05 s.4, s.14, s.24: seri çap aralığı; \"350 mm ... three-phase\" tek model değeri (E 354 T)"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-e-atex",
+   "onceki_sha256": "2087965d4268d2b1904de9825db7f53f8f65c0e2c46bb97dc374bff9981be116",
+   "hedef_sha256": "c44de1285cf08fbe83dc42ce20c53659118bf6600fb739583e6c6485ef5e00aa",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Wall-mounted, 250 mm nominal diameter, 4-pole, high-efficiency ex-proof axial industrial fan. Designed for ventilation of environments with explosive dust and gas (ATEX II 2G/D h T3/125°C X Gb/Db), single-phase model.",
+     "yeni": "Wall-mounted, 250 mm nominal diameter, 4-pole, high-efficiency ex-proof axial industrial fan. Designed for ventilation of environments with explosive dust and gas (ATEX II 2G/D h T3/125°C X Gb/Db).",
+     "neden": "Model/faz notu tek model değeri (E 254 M), seri geneli değil"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-hava-perdesi",
+   "onceki_sha256": "c48f74552d7b9d0db6b5529fdc8ae26f21fd46f87114b3e4ad58bc51de706588",
+   "hedef_sha256": "9c79245d181132ddcf450ec9c1a00c0b6c21e004270b3bc6782917131b6f379e",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "An air barrier unit designed for installation above doorways to maintain indoor temperature by preventing thermal exchange, featuring ambient configuration (monofaze model).",
+     "yeni": "An air barrier unit designed for installation above doorways to maintain indoor temperature by preventing thermal exchange, featuring ambient configuration.",
+     "neden": "Türkçe sızıntı ve model notu"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-vort-nordik-hvls",
+   "onceki_sha256": "6758df6d3af97ff5cac37729f2bb50e859feb55f1e1dc27cbb8cf7eaf5bf0e5b",
+   "hedef_sha256": "3c35e7a285ee3c1ac61e8d28c37ed808dbd3e666f6d925efd7cb029375e9fe05",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Reversible industrial ceiling fan equipped with high-efficiency brushless EC motor, 5 extruded aluminum blades, and a nominal diameter of 3.0 m. Designed for cooling and thermal destratification of large buildings (monofaze model).",
+     "yeni": "Reversible industrial ceiling fan equipped with high-efficiency brushless EC motor, 5 extruded aluminum blades, and a nominal diameter of 3.0 m. Designed for cooling and thermal destratification of large buildings.",
+     "neden": "Türkçe sızıntı ve model notu"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-slimroof-es",
+   "onceki_sha256": "a380a40fb317dad47041b5a31695280c82b5fd61627b06cbba2baf8130b61c56",
+   "hedef_sha256": "5c4fa3b9ccdf244c055358f1ce7960fa8eafc97e1f8a0a213d6e3367f1259215",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Rooftop centrifugal extractor with high-efficiency EC motor and radial discharge. Nominal airflow is 460 m3/h, with IP54 protection class, single-phase model.",
+     "yeni": "Rooftop centrifugal extractor with high-efficiency EC motor and radial discharge. Nominal airflow is 460 m3/h, with IP54 protection class.",
+     "neden": "Model/faz notu tek model değeri, seri geneli değil"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-vort-commercial-in-line-rectangular",
+   "onceki_sha256": "bf40e07cf7db1406e9f0b1521c1fbad9c7c54a7ec040b35647565575482fd9c0",
+   "hedef_sha256": "3d23023fbc5b09eefc94e00f8e852e2f1cf490e5c76a5330a2775896fb479c18",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Inline centrifugal rectangular duct fan, features high-efficiency EC motor, galvanized steel casing (single-phase model).",
+     "yeni": "Inline centrifugal rectangular duct fan, features high-efficiency EC motor, galvanized steel casing.",
+     "neden": "Model/faz notu tek model değeri"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-vort-qbk-sal-kc-evo",
+   "onceki_sha256": "ecb5dc4aefa2b402652be24622b539f23a9688defa21e12030a39afb7e336e6d",
+   "hedef_sha256": "fe37b06aaefa7c60b38901bd28e446c38f4ddfe48c86f0bcaaeba247430f3eae",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Centrifugal cabinet kitchen fan with backward-curved plug impeller, equipped with 25 mm rockwool acoustic insulation. Features motor out of the airflow, 315 mm nominal diameter, three-phase model.",
+     "yeni": "Centrifugal cabinet kitchen fan with backward-curved plug impeller, equipped with 25 mm rockwool acoustic insulation. Features motor out of the airflow, 315 mm nominal diameter.",
+     "neden": "Model/faz notu tek model değeri"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-vort-mono",
+   "onceki_sha256": "fd2bf78b46817c9a21c44a44acd12b7ea10dcb9ad193b48bfc57e2e0506b8328",
+   "hedef_sha256": "73d4e65751eadda37a523586e84b59f7a0029cda4467045735ed2ac30667b823",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Decentralized heat recovery ventilation unit, 30 m³/h nominal (38 m³/h max), mono, EVO series, without timer or humidistat.",
+     "yeni": "Decentralized heat recovery ventilation unit, 30 m³/h nominal (38 m³/h max), mono, EVO series.",
+     "neden": "Kaynakta yok: seride kronometreli/nem sensörlü (HCS) sürümler var"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-lineo-quiet",
+   "onceki_sha256": "877ebfd3d3ec57a159dedfc284d2ea6448f35901a84bfa0886000173c3c64032",
+   "hedef_sha256": "8017f13d776ccda9ef967920bee3ad6e579db195a642bf8873cc6a3a477c4d27",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Ultra-quiet mixed-flow inline duct fan series with acoustic silencer housing. Available in 100–315 mm diameters with an airflow range of 260–2890 m³/h, suitable for residential and commercial ventilation.",
+     "yeni": "Low-noise mixed-flow inline duct fan series with acoustic silencer housing. Available in 100–315 mm diameters with an airflow range of 260–2890 m³/h, suitable for residential and commercial ventilation.",
+     "neden": "Kaynakta \"ultra\" yok; fiyat listesi \"susturuculu gövde düşük ses seviyesi\""
+    }
+   ]
+  },
+  {
+   "kod": "vortice-vort-commercial-in-line-circular",
+   "onceki_sha256": "7d66b5be931d02bd0bd74633d01df3c8646e3a47e7a87df0b8feb4d1fb2f7358",
+   "hedef_sha256": "069f13127ff228a55fbf09a7ecdccd84ae0c435180440786ed52032af29c058a",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "High performance, minimum power consumption, low noise emission, with self-extinguishing V0 plastic casing (single-phase model).",
+     "yeni": "Round duct-type fan series with a painted sheet steel casing, mounted above a suspended ceiling or between roof layers; a low-visual-impact ventilation solution for residential, commercial and industrial spaces (kitchens, toilets, laboratories, bars, restaurants, laundries, shops).",
+     "neden": "EN metni Lineo bölümünden karışmış (fiyat listesi s.24); CA MD (In-Line 191875 s.42) için TR doğru, EN TR metninin çevirisiyle değiştirilir"
+    }
+   ]
+  }
+ ]
+}
