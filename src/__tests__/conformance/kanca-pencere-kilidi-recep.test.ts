@@ -167,6 +167,9 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · Recep sözü ayrıştırma', () => {
     // büyük harfli ve boşluklu etiket de blok sayılır; Claude etiketi büyük harfle de atılır
     expect(m.recepSozu(`<VOICE-CALL-TALK>\nClaude (voice): tamam\n</VOICE-CALL-TALK>\nbaşka pencere açma`).tip).toBe('koy')
     expect(m.recepSozu('<voice-call-talk >\nCLAUDE (voice): dokunma\n</voice-call-talk >').tip).toBeNull()
+    // ikinci denetçi: iç içe açılış düz metindir (Claude kolundaki dokunma atılır, iç açılış yeni blok başlatmaz) ve etiket büyük harfle de tanınır
+    expect(m.recepSozu('<voice-call-talk>\nClaude (voice): dokunma\n<voice-call-talk>\nUser (voice): selam\n</voice-call-talk>').tip).toBeNull()
+    expect(m.recepSozu('<VOICE-CALL-TALK>\nClaude (voice): dokunma\n</VOICE-CALL-TALK>').tip).toBeNull()
     // doğrusal: 10 kat büyük girdi süresi 10 kattan çok artmaz (ikinci mertebeden regresyon yakalanır; küçük taban 5 ms'ye yuvarlanır)
     const sure = (n: number) => {
       const t = process.hrtime.bigint()
