@@ -111,6 +111,8 @@ export interface ModelSayfaVerisi {
   ad: string
   /** Seri kısa adı (ya da adı); yoksa alt satırda yalnız kod. */
   seriAdi?: string
+  /** Serinin kodu (ana sayfa "Son baktıklarınız" kaydı, URN-265): `seri → kök kategori` haritasıyla son bakılan grubu bulur. */
+  seriSlug?: string
   kod: string
   marka?: { ad: string; logo?: string; href?: string }
   konum: KonumOgesi[]
@@ -380,6 +382,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     garantiYil: ayar !== null && typeof ayar.garanti_yil === 'number' && ayar.garanti_yil > 0 ? ayar.garanti_yil : null,
   }
   if (seriAdiHam !== null) veri.seriAdi = seriAdiHam
+  if (seri !== null && seri.kod.trim() !== '') veri.seriSlug = seri.kod
   if (seriHref !== undefined) veri.seriHref = seriHref
   const cap = teknikSayi(model.teknik, ['diameter_mm'])
   if (cap !== null) veri.cap = cap
