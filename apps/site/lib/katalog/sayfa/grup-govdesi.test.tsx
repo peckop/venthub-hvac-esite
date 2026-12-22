@@ -57,16 +57,23 @@ afterEach(cleanup)
 
 describe('GrupGovdesi', () => {
   it('URN-266: ham anahtar (⟦) yok: görünür metin, aria-label, title ve alt dahil; teklif/kıyas düğmelerine basıldıktan sonra da (iki dil, iki ölçü)', () => {
-    for (const dil of ['tr', 'en'] as const) {
-      for (const mobil of [false, true]) {
-        ciz(mobil, VERI, dil)
-        for (const d of screen.queryAllByRole('button', { name: /ekle|add to/i })) fireEvent.click(d)
-        for (const c of screen.queryAllByRole('checkbox', { name: /Karşılaştır|Compare/i })) fireEvent.click(c)
-        const html = document.body.innerHTML
-        const i = html.indexOf('⟦')
-        expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), `${dil} ${mobil ? 'mobil' : 'masaüstü'}`).toBe('')
-        cleanup()
+    // Teklif düğmesi 1,4 sn'lik "eklendi" zamanlayıcısı kurar; sahte zamanlayıcı olmazsa test bitince ortam kapanmış olarak tetiklenir (CI: window is not defined).
+    vi.useFakeTimers()
+    try {
+      for (const dil of ['tr', 'en'] as const) {
+        for (const mobil of [false, true]) {
+          ciz(mobil, VERI, dil)
+          for (const d of screen.queryAllByRole('button', { name: /ekle|add to/i })) fireEvent.click(d)
+          for (const c of screen.queryAllByRole('checkbox', { name: /Karşılaştır|Compare/i })) fireEvent.click(c)
+          const html = document.body.innerHTML
+          const i = html.indexOf('⟦')
+          expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), `${dil} ${mobil ? 'mobil' : 'masaüstü'}`).toBe('')
+          cleanup()
+        }
       }
+    } finally {
+      vi.clearAllTimers()
+      vi.useRealTimers()
     }
   })
 
