@@ -126,7 +126,8 @@ export async function canli(a, manifest, manifestSha) {
     const yIhlal = yedekIhlalleri(y, manifest)
     if (yIhlal.length) throw new Error(`YAZIM ONAYI YOK (yedek manifestle uyuşmuyor: ${yIhlal.join('; ')})`)
     const ters = { modeller: manifest.modeller.filter((r) => y.modeller.some((u) => u.sku === r.sku)).map((r) => ({ ...r, slug_tr: { eski: r.slug_tr.yeni, yeni: r.slug_tr.eski }, slug_en: { eski: r.slug_en.yeni, yeni: r.slug_en.eski } })) }
-    const sonuc = await adimAdim(ters, oku, yukle, a.cikti, null)
+    // yedekteki günlük: bu betiğin taslağa çektiği modeller. Başka sebeple taslakta olan model geri almada da yayına çıkarılmaz.
+    const sonuc = await adimAdim(ters, oku, yukle, a.cikti, new Set(y.taslagaCekilen ?? []), () => {})
     console.log(`GERİ ALMA TAMAM: ${sonuc.bitti} model eski adrese döndü · atlanan ${JSON.stringify(sonuc.atlanan)}`)
     return sonuc.hata ? 1 : 0
   }
@@ -157,15 +158,17 @@ export async function canli(a, manifest, manifestSha) {
   if (!a.apply) { console.log('KURU KOŞU temiz; hiçbir şey yazılmadı (2. ve 3. adım yazım sırasında her biri kuru koşuyla doğrulanır).'); return 0 }
 
   const yedek = join(a.cikti, `yedek-adres-${damga()}.json`)
-  writeFileSync(yedek, JSON.stringify({ kiraci, manifestSha256: manifestSha, planSha256: plan.planSha256, modeller: manifest.modeller.map((r) => mevcut.get(r.sku)).filter(Boolean).map((m) => ({ sku: m.sku, durum: m.durum, slug_tr: m.slug_tr, slug_en: m.slug_en })) }, null, 1))
+  const yedekGovde = { kiraci, manifestSha256: manifestSha, planSha256: plan.planSha256, modeller: manifest.modeller.map((r) => mevcut.get(r.sku)).filter(Boolean).map((m) => ({ sku: m.sku, durum: m.durum, slug_tr: m.slug_tr, slug_en: m.slug_en })), taslagaCekilen: [] }
+  const kaydet = (kume) => writeFileSync(yedek, JSON.stringify({ ...yedekGovde, taslagaCekilen: [...kume] }, null, 1))
+  kaydet(new Set())
   console.log(`Yedek (yazımdan önce): ${yedek}`)
-  const sonuc = await adimAdim(manifest, oku, yukle, a.cikti, new Set())
+  const sonuc = await adimAdim(manifest, oku, yukle, a.cikti, new Set(), kaydet)
   console.log(`YAZILDI: ${sonuc.bitti}/${manifest.modeller.length} model · atlanan ${JSON.stringify(sonuc.atlanan)}\nGERİ ALMA: node scripts/db/product-data/adres-yaz.mjs --cikti ${a.cikti} --rollback ${yedek} --beklenen-ozet ${manifestSha}`)
   return sonuc.hata ? 1 : 0
 }
 
 /** Her modeli üç adımda yürütür; adım hata verirse model hemen yayına geri alınır. Durum her adımdan önce canlıdan okunur. */
-async function adimAdim(manifest, oku, yukle, cikti, taslagaCekilen) {
+async function adimAdim(manifest, oku, yukle, cikti, taslagaCekilen, kaydet) {
   const gunluk = []
   const atlanan = []
   let bitti = 0
@@ -177,21 +180,21 @@ async function adimAdim(manifest, oku, yukle, cikti, taslagaCekilen) {
       const k = adimKarari(simdi, r)
       if (k.adim === 'bitti') { tamam = true; break }
       if (k.adim === 'kilit') { atlanan.push({ sku: r.sku, neden: k.neden }); break }
-      // yayına ÇIKARMA yalnız bu çalıştırmanın kendi taslağa çektiği model için (taslagaCekilen null = geri alma: yedek önceki durumu yayında kanıtlar)
-      if ((k.adim === 'adres-yaz' || k.adim === 'yayinla') && taslagaCekilen && !taslagaCekilen.has(r.sku)) { atlanan.push({ sku: r.sku, neden: 'model taslakta ama bu çalıştırma taslağa çekmedi; yayına çıkarılmaz' }); break }
+      // yayına ÇIKARMA yalnız bu betiğin kendi taslağa çektiği model için (günlük yedek dosyasında durur; geri alma günlükten besler)
+      if ((k.adim === 'adres-yaz' || k.adim === 'yayinla') && !taslagaCekilen.has(r.sku)) { atlanan.push({ sku: r.sku, neden: 'model taslakta ama bu çalıştırma taslağa çekmedi; yayına çıkarılmaz' }); break }
       const satir = adimSatiri(k.adim, r)
       try {
         const sorun = rpcDenetle(await yukle([satir], true), 1)
         if (sorun.length) throw new Error(sorun.join('; '))
         const s = await yukle([satir], false)
-        if (k.adim === 'taslaga-cek') taslagaCekilen?.add(r.sku)
+        if (k.adim === 'taslaga-cek') { taslagaCekilen.add(r.sku); kaydet(taslagaCekilen) }
         gunluk.push({ sku: r.sku, adim: k.adim, ozet: s.ozet })
       } catch (e) {
         hata = true
         atlanan.push({ sku: r.sku, neden: `${k.adim} adımı hata verdi: ${e.message}` })
-        if (k.adim === 'taslaga-cek' && taslagaCekilen && (await oku([r.sku]).then((m) => m.get(r.sku)?.durum, () => null)) === 'taslak') taslagaCekilen.add(r.sku) // istek kopsa da sunucu yazmış olabilir
+        if (k.adim === 'taslaga-cek' && (await oku([r.sku]).then((m) => m.get(r.sku)?.durum, () => null)) === 'taslak') { taslagaCekilen.add(r.sku); kaydet(taslagaCekilen) } // istek kopsa da sunucu yazmış olabilir
         // taslakta kalmasın: yayına geri al (adres eskide kalır ya da yeni olur, ikisi de tutarlı)
-        if (!taslagaCekilen || taslagaCekilen.has(r.sku)) await yukle([{ sku: r.sku, durum: 'yayinda' }], false).catch((e2) => atlanan.push({ sku: r.sku, neden: `yayına geri alınamadı: ${e2.message}` }))
+        if (taslagaCekilen.has(r.sku)) await yukle([{ sku: r.sku, durum: 'yayinda' }], false).catch((e2) => atlanan.push({ sku: r.sku, neden: `yayına geri alınamadı: ${e2.message}` }))
         break
       }
     }
