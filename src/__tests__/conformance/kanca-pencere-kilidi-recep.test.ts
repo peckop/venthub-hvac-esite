@@ -297,6 +297,11 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · gerçek süreçler (uçtan uca)', () => 
     expect(koy.status).toBe(0)
     expect(karar(koy)?.additionalContext).toContain('KİLİT AÇILDI')
 
+    // istem tavanı: 200 bin karakterden sonraki iz sayılmaz
+    const tavanSayac = path.join(gecici, 'sayac3.log')
+    calis(KOK, 'pencere-kilidi-recep.cjs', istemde('x'.repeat(250000) + sesli), { ...e, VH_SESLI_SAYAC_DOSYASI: tavanSayac })
+    expect(fs.existsSync(tavanSayac)).toBe(false)
+
     // ReDoS: boşluksuz ş/ğ/ı yığını (eski regex'te 10 bin karakter ~4 sn)
     const t0 = Date.now()
     const r = calis(KOK, 'pencere-kilidi-recep.cjs', istemde('aş'.repeat(30000)), e)
