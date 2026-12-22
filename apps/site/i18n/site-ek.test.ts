@@ -92,7 +92,7 @@ const KARS_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../ap
 /** Model sayfası Ses bölümünün uzaklık söylemeyen katalog notu (URN-260; `lib/katalog/sayfa/model-metin.ts` ve `model-govdesi.tsx` kullanır). */
 const SES_EKTE = ['ses.deger-notu-katalog'] as const
 /** Model sayfası kabul farkları (URN-281): Ø çipi (MD-14), garanti süresi boş değeri (MD-22), belge isteği bağlantısı (MD-51); `model-govdesi.tsx` kullanır. */
-const MD_EKTE = ['md.cap-cip', 'md.garanti-yok', 'md.belge-iste-ok'] as const
+const MD_EKTE = ['md.cap-cip', 'md.garanti-yok', 'md.belge-iste-ok', 'md.ses-3m'] as const
 const MD_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi.tsx')
 /**
  * Bilgi Merkezi liste sayfasının üç metni (URN-204, BM-196): `bilgi-merkezi-govdesi.tsx` kullanır. `tx.e_destekKisa` ve `tx.e_destekAraPhN` destek ve belgeler

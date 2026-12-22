@@ -429,6 +429,20 @@ describe('modelSayfaVerisi: ses bölümü (URN-260)', () => {
     ])
   })
 
+  it('yalnız ses_lp_dba dolu kademeler (ses_lp boş, KTL-217): Lp tablosu tek "oda" satırıdır; kademesi boş olan hücre null, ses_lp doluysa o kazanır', async () => {
+    const kademeler = async () => [
+      KADEME({ kademe_no: 1, etiket_tr: 'Düşük', etiket_en: 'Low', ses_lp_dba: 43.2, ses_lp: null }),
+      KADEME({ kademe_no: 2, etiket_tr: 'Yüksek', etiket_en: 'High', ses_lp_dba: null, ses_lp: null }),
+      KADEME({ kademe_no: 3, etiket_tr: 'En yüksek', etiket_en: 'Top', ses_lp_dba: 48, ses_lp: null }),
+    ]
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler }), ETIKET)
+    expect(v?.ses?.lp.kolonlar).toEqual(['Düşük', 'En yüksek'])
+    expect(v?.ses?.lp.satirlar).toEqual([{ kod: 'oda', degerler: ['43,2', '48'] }])
+    expect(v?.ses?.lw).toBeNull()
+    const karma = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, etiket_tr: 'Düşük', etiket_en: 'Low', ses_lp_dba: 43.2, ses_lp: { emis: 40 } })] }), ETIKET)
+    expect(karma?.ses?.lp.satirlar).toEqual([{ kod: 'emis', degerler: ['40'] }])
+  })
+
   it('EN: kademe adları ve sayı biçimi İngilizce (nokta)', async () => {
     const v = await modelSayfaVerisi(PARCA, 'en', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
     expect(v?.ses?.lp.kolonlar).toEqual(['Lowest', 'Medium', 'Highest'])
@@ -442,8 +456,8 @@ describe('modelSayfaVerisi: ses bölümü (URN-260)', () => {
     expect([emis?.[0], emis?.at(-1)]).toEqual(['22,8', '35,3'])
   })
 
-  it('Lp yoksa ses hiç yok: kademe satırı olsa da, yalnız Lw olsa da, ses_lp nesne dışı olsa da', async () => {
-    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, ses_lp_dba: 22.8 })] }), ETIKET)
+  it('Lp yoksa ses hiç yok: Lp hiçbir yerde yazılı değilse (ses_lp_dba da boş), yalnız Lw olsa da, ses_lp nesne dışı olsa da', async () => {
+    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, ses_lp_dba: null })] }), ETIKET)
     expect(yok?.ses).toBeNull()
     const yalnizLw = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ ses_lw: { emis: 40 } })] }), ETIKET)
     expect(yalnizLw?.ses).toBeNull()

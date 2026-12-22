@@ -67,7 +67,8 @@ const KADEME_SATIRLARI: ReadonlyArray<{ alan: keyof Omit<KademeSatiri, 'ad'>; ad
   { alan: 'devir', ad: 't.devir', birim: 'ds.birim-devir' },
 ]
 
-const SES_SATIR_ADLARI = { emis: 't.emis', ufleme: 't.ufleme', govde: 't.govde', oda: 't.oda' } as const satisfies Record<SesKodu, 't.emis' | 't.ufleme' | 't.govde' | 't.oda'>
+/** `oda` satırı kataloğun tek Lp değeridir; ölçüm koşulu "3 m" (Katalog KTL-217), "oda" yazılmaz. */
+const SES_SATIR_ADLARI = { emis: 't.emis', ufleme: 't.ufleme', govde: 't.govde', oda: 'md.ses-3m' } as const satisfies Record<SesKodu, 't.emis' | 't.ufleme' | 't.govde' | 'md.ses-3m'>
 
 const doldur = (sablon: string, degerler: Record<string, string>): string => Object.entries(degerler).reduce((m, [a, d]) => m.split(`{${a}}`).join(d), sablon)
 
@@ -147,7 +148,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
       dil={yerelDil}
       kartIci
       kolonlar={t.kolonlar.map((k) => ({ kisa: k }))}
-      satirlar={t.satirlar.map((r) => ({ ad: s[SES_SATIR_ADLARI[r.kod]], degerler: r.degerler }))}
+      satirlar={t.satirlar.map((r) => ({ ad: s[SES_SATIR_ADLARI[r.kod]], degerler: r.degerler.map((d) => d ?? '—') }))}
       ozellikEtiketi={s['t.ses']}
     />
   )

@@ -320,7 +320,8 @@ function sesTablosu(kademeler: ReadonlyArray<{ ad: string; kayit: SesKaydi | nul
 /** Ses bölümü: Lp tablosu yoksa `null` (bölüm ve sekme çizilmez); Lw yoksa yalnız `lw` boş (MD-40, MD-42, MD-43). */
 function sesBilgisi(kademeler: readonly KatalogModelKademe[], dil: Dil, etiketler: ModelEtiketleri): ModelSesi | null {
   const ad = (k: KatalogModelKademe): string => dilAdi(k.etiket_tr, k.etiket_en, dil) ?? etiketler.hiz(k.kademe_no)
-  const lpKademe = kademeler.map((k) => ({ ad: ad(k), kayit: sesKaydi(k.ses_lp) }))
+  // Yalnız `ses_lp_dba` dolu kademe (katalog tek Lp değeri, ölçüm koşulu 3 m): tek satırlı tabloya girer (`oda` kodu, etiketi "3 m"); `ses_lp` doluysa o kazanır.
+  const lpKademe = kademeler.map((k) => ({ ad: ad(k), kayit: sesKaydi(k.ses_lp) ?? (sayiMi(k.ses_lp_dba) ? { oda: k.ses_lp_dba } : null) }))
   const lp = sesTablosu(lpKademe, dil)
   if (lp === null) return null
   const lw = sesTablosu(

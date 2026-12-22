@@ -566,14 +566,16 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(screen.queryAllByText('Ses')).toEqual([])
   })
 
-  it('"oda" satırı yalnız kayıtta varsa çizilir ("Ortam"); kademede kaydı olmayan hücre boş', () => {
+  it('tek katalog Lp değeri satırı "3 m" etiketli çizilir ("Ortam" ya da "oda" yazılmaz); kademede kaydı olmayan hücre "—"', () => {
     const ses = VERI.ses
     if (ses === null) throw new Error('fixture')
     ciz({ ...VERI, ses: { ...ses, lp: { ...ses.lp, satirlar: [...ses.lp.satirlar, { kod: 'oda', degerler: ['18,5', null, '30,2'] }] } } })
     const bolum = document.getElementById('k-ses')
     if (bolum === null) throw new Error('k-ses bölümü yok')
-    expect(within(bolum).getAllByText('Ortam').length).toBeGreaterThanOrEqual(1)
+    expect(within(bolum).getAllByText('3 m').length).toBeGreaterThanOrEqual(1)
+    expect(within(bolum).queryByText('Ortam')).toBeNull()
     expect(within(bolum).getAllByText('18,5').length).toBeGreaterThan(0)
+    expect(within(bolum).getAllByText('—').length).toBeGreaterThanOrEqual(1)
   })
 
   it('tek kademe: ses ölçeği DS kuralıyla çizilmez ama değer notu bir kez yazılır; emiş kaydı yoksa ölçek ve not yok, tablo kalır', () => {

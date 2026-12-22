@@ -93,6 +93,7 @@ export const trEk = {
   'md.cap-cip': 'Ø {n} mm',
   'md.garanti-yok': 'Garanti süresi: —',
   'md.belge-iste-ok': 'Belge iste →',
+  'md.ses-3m': '3 m',
   // Bilgi Merkezi liste sayfası (URN-204, BM-196, OPS hükmü 3): `tx.e_destekKisa` ve `tx.e_destekAraPhN` destek ve belgeler sayfalarıyla ORTAK anahtardır ve EN değerleri
   // başka sayfanın cümlesiydi; bu sayfa kendi anahtarını kullanır. TR değerleri prototipin Bilgi Merkezi metniyle AYNIDIR (kasıtlı yineleme: `site-ek.test.ts` BM_TR_YINELEMESI).
   'ds.bm-liste-alt': 'Havalandırma ürünlerini seçerken sorulan soruların cevapları: nasıl çalışır, nasıl seçilir, nelere dikkat edilir.',
@@ -177,6 +178,7 @@ export const enEk = {
   'md.cap-cip': 'Ø {n} mm',
   'md.garanti-yok': 'Warranty period: —',
   'md.belge-iste-ok': 'Request a document →',
+  'md.ses-3m': '3 m',
   'ds.bm-liste-alt': 'Answers to the questions asked when choosing ventilation products: how they work, how to choose, and what to look out for.',
   'ds.bm-ara': 'Search articles',
   'ds.bm-bos': 'There are no articles at the moment.',
