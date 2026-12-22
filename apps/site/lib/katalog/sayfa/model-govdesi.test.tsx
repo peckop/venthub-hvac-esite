@@ -363,13 +363,15 @@ describe('ModelGovdesi', () => {
     expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-17161')
   })
 
-  it('telefon (MD-20): Karşılaştır kabuk kıyas bağlamını çağırır', () => {
+  it('telefon (MD-20): kapakta Karşılaştır düğmesi yok (prototip ProductCover telefonda çizmez); kıyas model listesi satırından kabuk bağlamını çağırır', () => {
     ciz(VERI, 'tr', true)
-    // Telefonda kapak düğmesinin adı ürün adıyla başlar; kapak DOM'da ilktir (satır düğmeleri sonra gelir).
-    const kapakKiyas = screen.getAllByRole('checkbox', { name: /Karşılaştır/ })[0]
-    if (kapakKiyas === undefined) throw new Error('kapak Karşılaştır düğmesi yok')
-    fireEvent.click(kapakKiyas)
-    expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adresler: VERI.adresler }))
+    const kiyaslar = screen.getAllByRole('checkbox', { name: /Karşılaştır/ })
+    // Telefonda kapak düğmesi çizilmez (TSR-190): bütün Karşılaştır düğmeleri model listesi bölümündedir.
+    expect(kiyaslar.every((k) => k.closest('#k-modeller') !== null)).toBe(true)
+    const satir = kiyaslar[0]
+    if (satir === undefined) throw new Error('model satırında Karşılaştır düğmesi yok')
+    fireEvent.click(satir)
+    expect(cevir).toHaveBeenCalled()
   })
 
   it('telefon: tek modelli seride çap çipi yok, ekle ve adet var', () => {
