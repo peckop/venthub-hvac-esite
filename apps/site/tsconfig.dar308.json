@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false},"include":["app/*/*/*/tur-bulucu.tsx","app/*/*/*/tur-istemci.tsx","app/*/*/*/tur-govdesi.tsx","lib/katalog/sayfa/tur-sayfasi-govde.test.tsx"]}
