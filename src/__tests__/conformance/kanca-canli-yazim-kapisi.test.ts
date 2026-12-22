@@ -283,6 +283,17 @@ describe('INV-KANCA-CANLI-YAZIM-1 · ARC-433 icerik-hatti', () => {
     ['ENGEL 3: py -3', `py -3 ${I}/faz4-teknik-yukle.py --yaz`],
     ['argparse kısaltması --ya', `python ${I}/teknik-duzelt.py --duzeltme x.json --ya`],
     ['argparse kısaltması --uyg', `python ${I}/faz4-teknik-yukle.py --uyg`],
+    // ARC-436: tek harfli ve her geçerli önek (argparse allow_abbrev), her çalıştırıcıda
+    ['ARC-436: --y', `python ${I}/teknik-duzelt.py --y`],
+    ['ARC-436: --a', `python ${I}/teknik-duzelt.py --a`],
+    ['ARC-436: --r', `python ${I}/teknik-duzelt.py --r`],
+    ['ARC-436: --g', `python ${I}/teknik-duzelt.py --g`],
+    ['ARC-436: --u', `python ${I}/teknik-duzelt.py --u`],
+    ['ARC-436: --a=1', `python3 ${I}/teknik-duzelt.py --a=1`],
+    ['ARC-436: --geri-', `python ${I}/teknik-duzelt.py --geri-`],
+    ['ARC-436: --rollb', `python ${I}/teknik-duzelt.py --rollb`],
+    ['ARC-436: product-data --ap', 'node scripts/db/product-data/x.mjs --ap'],
+    ['ARC-436: yönlendirme bitişik --y>log', `python ${I}/teknik-duzelt.py --y>log`],
     ['yerel betik yanında yem betik argümanı', `node ${I}/kaynak-eslemesi.mjs --yaz ${I}/yazi-yaz.mjs`],
     ['yorumlayıcı seçeneği yerel betikten önce', `node --import ./${I}/yazi-yaz.mjs ${I}/kaynak-eslemesi.mjs --yaz`],
     ['glob ile .py gizlenmiş + kısaltma', `python ${I}/teknik-duzelt.p? --ya`],
@@ -301,6 +312,11 @@ describe('INV-KANCA-CANLI-YAZIM-1 · ARC-433 icerik-hatti', () => {
     ['yerel yazan betik --yaz (kaynak eşlemesi)', `node ${I}/kaynak-eslemesi.mjs --yaz`],
     ['yerel dışa aktarma --yaz', `node ${I}/katalog-disa-aktar.mjs --yaz`],
     ['yerel sunum --yaz', `python ${I}/toplu-sunum.py --yaz`],
+    // ARC-436: yalnız bayrağın ÖNEKİ yazımdır; bayrağı önek olarak taşıyan başka seçenek ya da ilgisiz bayrak değil
+    ['ARC-436: --yazdir (yaz ile başlar ama önek değil)', `node ${I}/aile-metni-yaz.mjs --yazdir`],
+    ['ARC-436: --dry-run', `python ${I}/teknik-duzelt.py --dry-run`],
+    ['ARC-436: --all', `python ${I}/teknik-duzelt.py --all`],
+    ['ARC-436: --limit=5', `python ${I}/teknik-duzelt.py --limit=5`],
   ])('geçer: %s', (_ad, komut) => {
     expect(sor(komut)).toBe(false)
   })
