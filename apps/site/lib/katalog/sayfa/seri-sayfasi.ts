@@ -15,6 +15,7 @@ import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti 
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
 import { enBuyukEgrili } from './seri-egri-oneri'
+import { otekiSeriler, turOzeti, type TurOzeti } from './tur-ozeti'
 
 /**
  * Seri sayfası içeriği (TSR-150, şartname SR-1…SR-104'ün URUN payı; URN-221). SAF + DI: okumalar `SeriYukleyicileri` ile gelir (gerçek
@@ -130,14 +131,8 @@ export interface SeriKonumOgesi {
   href?: string
 }
 
-export interface SeriTuru {
-  ad: string
-  href?: string
-  /** Türdeki (bu seri dahil) yayındaki seri sayısı. */
-  seriSayisi: number
-  /** Aynı türdeki öteki seriler (model sayısı çoktan aza). */
-  otekiler: Array<SeriKarti & { modelSayisi: number }>
-}
+/** Serinin bağlı olduğu tür ve öteki seriler (model sayfasıyla ortak okuyucu: `tur-ozeti.ts`). */
+export type SeriTuru = TurOzeti
 
 export interface SeriSayfasi {
   ad: string
@@ -365,18 +360,6 @@ export function kategoriYolu(agac: readonly KategoriDugumu[], kategoriId: string
   return []
 }
 
-function kardesler(aileler: readonly KatalogAile[], benId: string, sayilar: ReadonlyMap<string, number>, dil: Dil): Array<SeriKarti & { modelSayisi: number }> {
-  const sirali: Array<SeriKarti & { modelSayisi: number }> = []
-  for (const aile of aileler) {
-    if (aile.id === benId) continue
-    const n = sayilar.get(aile.id) ?? 0
-    const kart = seriKartlari([aile], dil, sayilar)[0]
-    if (kart !== undefined && n > 0) sirali.push({ ...kart, modelSayisi: n })
-  }
-  // SR-88/SR-92: öteki seriler katalogdaki aile sırasıyla gelir (prototip), model sayısına göre yeniden dizilmez.
-  return sirali
-}
-
 const TEMIZ_BOS = (yol: string | null | undefined): string | undefined => (dolu(yol) ? yol.trim() : undefined)
 
 /** Seri sayfasının içeriği. Seri bulunamazsa ya da bu dilde adı boşsa `null`. */
@@ -442,9 +425,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
   const ustAile: SeriKonumOgesi | null = ustAileSatiri === null || ustAdi === '' ? null : ustHref === undefined ? { ad: ustAdi } : { ad: ustAdi, href: ustHref }
 
   const turKonumu = kategoriler[kategoriler.length - 1]
-  const turOtekiler = hedef === undefined ? [] : kardesler(seriler.filter((s) => s.kategori_id === hedef.id), aile.id, sayilar, dil)
-  const turSeriSayisi = hedef === undefined ? 0 : seriler.filter((s) => s.kategori_id === hedef.id && s.model_sayisi > 0).length
-  const tur: SeriTuru | null = turKonumu === undefined || turSeriSayisi === 0 ? null : { ad: turKonumu.ad, ...(turKonumu.href === undefined ? {} : { href: turKonumu.href }), seriSayisi: turSeriSayisi, otekiler: turOtekiler }
+  const tur: SeriTuru | null = turOzeti({ tur: turKonumu, kategoriId: hedef?.id, seriler, benId: aile.id, dil })
 
   const sonuc: SeriSayfasi = {
     ad,
@@ -463,7 +444,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
       egriModeli === undefined
         ? null
         : { sku: egriModeli.sku, ad: egriModeli.ad, ...(egriOlcusu?.cap === null || egriOlcusu?.cap === undefined ? {} : { cap: egriOlcusu.cap }), kademeler: egriModeli.egri },
-    ailedekiler: ustAile === null ? [] : kardesler(ustSeriler, aile.id, sayilar, dil),
+    ailedekiler: ustAile === null ? [] : otekiSeriler(ustSeriler, aile.id, sayilar, dil),
     tur,
   }
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }

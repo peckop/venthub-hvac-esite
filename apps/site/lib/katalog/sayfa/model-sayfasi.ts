@@ -18,6 +18,7 @@ import type {
 import { dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
 import { bulucuDegerleri } from './tur-bulucu'
+import { turOzeti, type TurOzeti } from './tur-ozeti'
 
 /**
  * Model (ürün) sayfasının içeriği (TSR-150, şartname MD-1..57'nin URUN payı; prototip `templates/urun/Urun.dc.html`). SAF + DI: okumalar
@@ -165,6 +166,8 @@ export interface ModelSayfaVerisi {
   kod: string
   marka?: { ad: string; logo?: string; href?: string }
   konum: KonumOgesi[]
+  /** Serinin bağlı olduğu tür ve öteki seriler (MD-54; seri sayfasındaki `veri.tur` ile aynı okuyucu); türde başka seri yoksa ya da seri bilinmiyorsa `null`. */
+  tur?: TurOzeti | null
   /** Seri sayfası adresi (kırıntı ve "Sırada ne var" için). */
   seriHref?: string
   gorseller: string[]
@@ -479,11 +482,14 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   }
   const zincir = kategoriZinciri(agac, seri?.kategori_id ?? null)
   const konum: KonumOgesi[] = []
+  const turKonumu: KonumOgesi[] = []
   for (const d of zincir) {
     const kAd = dilAdi(d.ad_tr, d.ad_en, dil)
     if (kAd === null) continue
     const href = urunlerAdresi(dil, dil === 'tr' ? d.slug_tr : d.slug_en, ['kategori'])
-    konum.push(href === undefined ? { ad: kAd } : { ad: kAd, href })
+    const oge = href === undefined ? { ad: kAd } : { ad: kAd, href }
+    konum.push(oge)
+    turKonumu.push(oge)
   }
   // Üst aile katı (MD-4; prototip: kategori › Lineo serisi › Lineo Quiet › model): seri bir üst aileye bağlıysa ve satırı okunduysa.
   const ustId = seri?.ust_aile_id ?? null
@@ -554,6 +560,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     ad,
     kod: model.sku,
     konum,
+    tur: seri === null ? null : turOzeti({ tur: turKonumu[turKonumu.length - 1], kategoriId: seri.kategori_id, seriler, benId: seri.id, dil }),
     gorseller: gorselListe,
     seriGorseli,
     kapakDegerleri,
