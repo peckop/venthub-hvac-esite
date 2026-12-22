@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MODELLER, manifestIhlalleri, satirlariKur } from '../ktl217-kurallar.mjs'
-import { argumanlar, manifestOzeti, yazimOnayi } from '../ktl217-yaz.mjs'
+import { argumanlar, manifestOzeti, yazimOnayi, yedekIhlalleri } from '../ktl217-yaz.mjs'
 
 const dizin = join(__dirname, '..')
 const manifest = JSON.parse(readFileSync(join(dizin, 'ktl217-manifest.json'), 'utf8'))
@@ -63,6 +63,18 @@ describe('satır kurulumu', () => {
     expect(s.ses_lp).toBeUndefined()
     expect(s.ses_lp_dba).toBe(29.4)
     expect(() => satirlariKur(manifest, { 'VRT-17143': 'x' }, [])).toThrow(/canlıda olmayan/)
+  })
+})
+
+describe('geri alma yedeği', () => {
+  const ids = new Set(MODELLER.map((s) => kimlik[s]))
+  const yedek = { manifestSha256: 'x'.repeat(64), satirlar: mevcut.map((s) => ({ model_id: s.model_id, kademe_no: 1 })) }
+  it('geçerli yedek temiz; başka manifest, yabancı model, tekrar ve eksik kademe 1 reddedilir', () => {
+    expect(yedekIhlalleri(yedek, 'x'.repeat(64), ids)).toEqual([])
+    expect(yedekIhlalleri(yedek, 'y'.repeat(64), ids).join()).toMatch(/manifestSha256/)
+    expect(yedekIhlalleri({ ...yedek, satirlar: [...yedek.satirlar, { model_id: 'yabanci', kademe_no: 1 }] }, 'x'.repeat(64), ids).join()).toMatch(/pakete ait olmayan/)
+    expect(yedekIhlalleri({ ...yedek, satirlar: [...yedek.satirlar, yedek.satirlar[0]] }, 'x'.repeat(64), ids).join()).toMatch(/tekrarlı/)
+    expect(yedekIhlalleri({ ...yedek, satirlar: yedek.satirlar.slice(1) }, 'x'.repeat(64), ids).join()).toMatch(/kademe 1 satırı olmalı/)
   })
 })
 

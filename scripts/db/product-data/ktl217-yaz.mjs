@@ -39,6 +39,22 @@ export function argumanlar(argv) {
   return a
 }
 
+/** Geri alma girdisi (yedek) bu paketin yazımından önce alınmış olmalı: aynı manifest, yalnız 14 modelin satırları, tekrarsız. */
+export function yedekIhlalleri(y, manifestSha, modelKimlikleri) {
+  const h = []
+  if (y.manifestSha256 !== manifestSha) h.push('yedek bu manifestle alınmamış (manifestSha256 eşleşmiyor)')
+  const gorulen = new Set()
+  for (const s of y.satirlar ?? []) {
+    if (!modelKimlikleri.has(s.model_id)) h.push(`yedekte pakete ait olmayan model: ${s.model_id}`)
+    const a = `${s.model_id}#${s.kademe_no}`
+    if (gorulen.has(a)) h.push(`yedekte tekrarlı satır: ${a}`)
+    gorulen.add(a)
+  }
+  const kademe1 = new Set((y.satirlar ?? []).filter((s) => s.kademe_no === 1).map((s) => s.model_id))
+  if (kademe1.size !== modelKimlikleri.size) h.push(`yedekte ${modelKimlikleri.size} modelin kademe 1 satırı olmalı, ${kademe1.size} var`)
+  return h
+}
+
 /** Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez. */
 export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
   if (!a.apply && !a.rollback) return
@@ -86,6 +102,8 @@ export async function calis(a, manifest) {
   if (a.rollback) {
     const y = JSON.parse(readFileSync(a.yedek, 'utf8'))
     if (y.tablo !== TABLO || y.kiraci !== kiraci || !Array.isArray(y.satirlar)) throw new Error('yedek dosyası bu iş ya da kiracı için değil')
+    const yedekSorun = yedekIhlalleri(y, manifestOzeti(), new Set(Object.values(kimlik)))
+    if (yedekSorun.length) { console.error(`⛔ YEDEK REDDEDİLDİ — HİÇ YAZILMADI:\n  ${yedekSorun.join('\n  ')}`); return 3 }
     hedef = geriAlmaSatirlari(ileri, y.satirlar)
   }
   const anahtarSatir = (s) => `${s.model_id}#${s.kademe_no}`
