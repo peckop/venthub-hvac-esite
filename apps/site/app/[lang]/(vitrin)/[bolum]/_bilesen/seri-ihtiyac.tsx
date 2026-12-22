@@ -2,7 +2,7 @@
 
 import React from 'react'
 import type { PerformanceOneri } from '@/components/ds/product/Performance'
-import { seriBuyuguBul, type SeriEgriAdayi } from '@/lib/katalog/sayfa/seri-egri-oneri'
+import { egriModeliSec, seriBuyuguBul, type SeriEgriAdayi } from '@/lib/katalog/sayfa/seri-egri-oneri'
 import { ModelEgri, type ModelEgriProps } from './model-egri'
 
 /**
@@ -46,14 +46,31 @@ function oneriyeGit(href: string | undefined): (() => void) | undefined {
   return href === undefined ? undefined : () => window.location.assign(href)
 }
 
-export function SeriEgri({ gorunenSku, ...props }: Omit<ModelEgriProps, 'ihtiyac' | 'onIhtiyac' | 'seriBuyugu'> & { gorunenSku: string }) {
+/**
+ * Grafikteki model (URN-286, prototip `Aile.dc.html:124`): çalışma noktası girilmemişse varsayılan model; girilmişse eğrili modellerden yetenlerin en küçüğü,
+ * hiçbiri yetmiyorsa en büyük model. Girdi kırpılmaz: yazılan değer olduğu gibi kalır, model değişir.
+ */
+export function useSeriEgriModeli(): SeriEgriAdayi | null {
+  const baglam = useSeriIhtiyac()
+  if (baglam === null) return null
+  return egriModeliSec(baglam.adaylar, baglam.ihtiyac.debi, baglam.ihtiyac.basinc)
+}
+
+/** "Fan performansı" başlığının altındaki model etiketi: grafikteki modelle birlikte değişir; seçilen yoksa sunucunun verdiği varsayılan ad. */
+export function SeriEgriEtiketi({ varsayilanAd }: { varsayilanAd: string }) {
+  return <>{useSeriEgriModeli()?.ad ?? varsayilanAd}</>
+}
+
+export function SeriEgri({ gorunenSku, kademeler, cap, ...props }: Omit<ModelEgriProps, 'ihtiyac' | 'onIhtiyac' | 'seriBuyugu'> & { gorunenSku: string }) {
   const baglam = useSeriIhtiyac()
   const adaylar = baglam?.adaylar
+  const secilen = useSeriEgriModeli()
+  const model = secilen ?? { sku: gorunenSku, cap, kademeler }
   const seriBuyugu = React.useCallback((debi: number, basinc: number): PerformanceOneri | null => {
-    const o = seriBuyuguBul(adaylar ?? [], gorunenSku, debi, basinc)
+    const o = seriBuyuguBul(adaylar ?? [], model.sku, debi, basinc)
     if (o === null) return null
     const git = oneriyeGit(o.href)
     return { ad: o.ad, kademe: o.kademe, ...(git === undefined ? {} : { onSec: git }) }
-  }, [adaylar, gorunenSku])
-  return <ModelEgri {...props} seriBuyugu={seriBuyugu} {...(baglam === null ? {} : { ihtiyac: baglam.ihtiyac, onIhtiyac: baglam.koy })} />
+  }, [adaylar, model.sku])
+  return <ModelEgri {...props} kademeler={model.kademeler} {...(model.cap === undefined ? {} : { cap: model.cap })} seriBuyugu={seriBuyugu} {...(baglam === null ? {} : { ihtiyac: baglam.ihtiyac, onIhtiyac: baglam.koy })} />
 }

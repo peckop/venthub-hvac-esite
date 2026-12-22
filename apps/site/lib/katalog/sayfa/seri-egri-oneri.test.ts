@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { seriBuyuguBul, type SeriEgriAdayi } from './seri-egri-oneri'
+import { egriModeliSec, seriBuyuguBul, type SeriEgriAdayi } from './seri-egri-oneri'
 
 /** Basınç debiyle doğrusal düşer: azami debi `q`, kapalı basınç `p`. */
 const egri = (ad: string, q: number, p: number) => ({ ad, pq: [[0, p], [q / 2, p * 0.7], [q, 0]] as Array<[number, number]> })
@@ -33,5 +33,22 @@ describe('seriBuyuguBul (URN-287)', () => {
     expect(seriBuyuguBul([orta], 'K', 100, -1)).toBeNull()
     expect(seriBuyuguBul([orta], 'K', Number.NaN, 10)).toBeNull()
     expect(seriBuyuguBul([{ sku: 'X', ad: 'X', kademeler: [] }, { sku: 'Y', ad: 'Y', kademeler: [{ ad: 't', pq: [[10, 5]] }] }], 'K', 5, 1)).toBeNull()
+  })
+})
+
+describe('egriModeliSec (URN-286, prototip Aile.dc.html:124)', () => {
+  it('yetenlerin en küçüğü; sıra girdi sırasına bağlı değil', () => {
+    expect(egriModeliSec([buyuk, orta, kucuk], 300, 100)?.sku).toBe('O')
+    expect(egriModeliSec([buyuk, kucuk, orta], 100, 30)?.sku).toBe('K')
+  })
+  it('hiçbiri yetmiyorsa en büyük model', () => {
+    expect(egriModeliSec([kucuk, buyuk, orta], 3000, 600)?.sku).toBe('B')
+  })
+  it('girdi eksik ya da geçersizse ya da aday yoksa null (varsayılan modelde kalınır)', () => {
+    expect(egriModeliSec([kucuk, orta], null, 100)).toBeNull()
+    expect(egriModeliSec([kucuk, orta], 100, null)).toBeNull()
+    expect(egriModeliSec([kucuk, orta], 0, 10)).toBeNull()
+    expect(egriModeliSec([], 100, 10)).toBeNull()
+    expect(egriModeliSec([{ sku: 'X', ad: 'X', kademeler: [] }], 100, 10)).toBeNull()
   })
 })
