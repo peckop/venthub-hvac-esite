@@ -60,7 +60,8 @@ beforeAll(() => {
   }
   const db = new DatabaseSync(dbYolu)
   db.exec('create table kanban_boards (id text primary key, payload text, revision integer, updated_at text)')
-  const kart = (id: string, baslik: string, description: string, labels: string[] = []) => ({ id, title: baslik, description, columnId: 'in-progress', createdAt: YENI, labels })
+  const kart = (id: string, baslik: string, description: string, labels: string[] = [], ek: Record<string, unknown> = {}) => ({ id, title: baslik, description, columnId: 'in-progress', createdAt: YENI, labels, ...ek })
+  const SIMDI = new Date().toISOString()
   db.prepare('insert into kanban_boards values (?,?,?,?)').run(
     'p1',
     JSON.stringify({
@@ -73,6 +74,9 @@ beforeAll(() => {
         kart('olcumsuz', 'ARC-905 · yayın', PLANSIZ, ['olcum-yayin-oncesi']),
         kart('olcumlu', 'ARC-906 · yayın', `${PLANSIZ}\n${OLCUM_SATIRI}`, ['olcum-yayin-oncesi']),
         kart('yertutucu', 'ARC-909 · yer tutucu', YER_TUTUCULU),
+        // ARC-429: yeni açılmış kartlar (şimdi); biri kanıt kontrolsüz, biri kontrollü
+        kart('kanitsiz', 'ARC-910 · kanıtsız', PLANSIZ, [], { createdAt: SIMDI }),
+        kart('kanitli', 'ARC-911 · kanıtlı', PLANSIZ, [], { createdAt: SIMDI, successCriteria: [{ id: 'c1', description: 'x', type: 'manual', status: 'pending' }] }),
       ],
     }),
     1,
@@ -154,6 +158,16 @@ function senaryolar(kancaYolu: string): string[] {
   dogru(reviewYerTutucu.status === 0 && !/permissionDecision/.test(reviewYerTutucu.stdout) && /ÖNCEKİ ÇALIŞMA UYARI/.test(baglam(reviewYerTutucu)), 'Review geçişinde yer tutucu yalnız UYARI olmalı, teslimi tıkamaz')
   dogru(sessiz(calistir(kancaYolu, acilis(YER_TUTUCULU), { VENTHUB_KART_PLAN_BAGI_KAPALI: '1' })), 'vana yer tutucu reddini de kapatmalı')
 
+  // ARC-429: yeni kartta kanıt kontrolü (add_check) yoksa add_note ve Review geçişinde UYARI; eski kart, kontrollü kart, bilinmeyen kart sessiz
+  const notEkle = (taskId: string) => arac({ action: 'add_note', boardId: 'p1', taskId, note: 'x' })
+  const kanitsiz = calistir(kancaYolu, notEkle('kanitsiz'))
+  dogru(kanitsiz.status === 0 && /KANITSIZ UYARI/.test(baglam(kanitsiz)) && /ARC-910/.test(baglam(kanitsiz)) && !/permissionDecision/.test(kanitsiz.stdout), 'add_note: yeni kartta kanıt kontrolü yoksa uyarmalı (reddetmeden, kart numarasıyla)')
+  dogru(sessiz(calistir(kancaYolu, notEkle('kanitli'))), 'add_note: kanıt kontrolü olan kart sessiz olmalı')
+  dogru(sessiz(calistir(kancaYolu, notEkle('tam'))), 'add_note: 14 günden eski kart sessiz olmalı (gürültü sınırı)')
+  dogru(sessiz(calistir(kancaYolu, notEkle('yok-boyle-kart'))), 'add_note: bilinmeyen kart sessiz (fail-open)')
+  dogru(/KANITSIZ UYARI/.test(baglam(calistir(kancaYolu, reviewTasi('kanitsiz')))), 'Review geçişinde de kanıtsız yeni kart uyarılmalı')
+  dogru(sessiz(calistir(kancaYolu, reviewTasi('kanitli'))), 'Review geçişinde kanıtlı kart sessiz olmalı')
+
   dogru(sessiz(calistir(kancaYolu, reviewTasi('eksik'), { VENTHUB_KART_PLAN_BAGI_KAPALI: '1' })), 'vana kapatmalı')
   dogru(sessiz(calistir(kancaYolu, reviewTasi('eksik'), { VENTHUB_KANBAN_DB: path.join(dizin, 'yok.sqlite') })), 'fail-open: veritabanı yoksa sessiz')
   dogru(sessiz(calistir(kancaYolu, reviewTasi('yok-boyle-kart'))), 'fail-open: bilinmeyen kart sessiz')
@@ -196,6 +210,10 @@ describe('INV-KANCA-KART-PLAN-BAGI-1 · SABOTAJ: kancaya konan her tek hata en a
     ['ARC-300 (d): yalnız "aranmadı" satırı kırmızı sayılmaz', ' || ARANMADI.test(katli)', ''],
     ['ARC-300: add_task kırmızıda reddetmez', "permissionDecision: 'deny', permissionDecisionReason", "permissionDecisionX: 'deny', permissionDecisionReasonX"],
     ['ARC-300: Review geçişi de reddeder (teslim tıkanır)', 'kirmizi && acilisMi', 'kirmizi'],
+    ['ARC-429: kanıt sayısı okunmaz (kanıtlı kart da uyarılır)', 'kanit: Number(satir.kanit) || 0', 'kanit: 0'],
+    ['ARC-429: 14 gün sınırı kalkar (eski kart da uyarılır)', 'simdi - t > KANIT_YASI_GUN * 86400000', 'false'],
+    ['ARC-429: add_note kolu kaldırıldı', "t.action === 'add_note'", "t.action === 'add_note_kapali'"],
+    ['ARC-429: Review yolunda kanıtsız satır eklenmez', '    ...kanitsiz,\n', ''],
     ['ARC-300: Review geçişinde kırmızı uyarılmaz', '...(kirmizi ? [', '...(false ? ['],
   ]
 
