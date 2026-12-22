@@ -727,8 +727,8 @@ export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: A
     const okunan = await Promise.all(kategoriler.map(async (k) => ({ k, sorular: await okuyucu(k.id) })))
     for (const { k, sorular } of okunan) {
       for (const o of sorular) {
-        const soru = (girdi.dil === 'en' ? o.soru_en : o.soru_tr).trim()
-        const cevap = (girdi.dil === 'en' ? o.cevap_en : o.cevap_tr).trim()
+        const soru = (girdi.dil === 'en' ? o.soru_en : o.soru_tr)?.trim() ?? ''
+        const cevap = (girdi.dil === 'en' ? o.cevap_en : o.cevap_tr)?.trim() ?? ''
         if (soru === '') continue
         const yazi = sade(`${soru} ${cevap} ${k.ad}`)
         if (!sozler.every((x) => yazi.includes(x))) continue
