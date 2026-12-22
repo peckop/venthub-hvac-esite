@@ -16,10 +16,10 @@ describe('MarkaSirada (MRK-55/56)', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('telefonda bant, sayfa kabının bölüm aralığına prototipin --sayfa-ara farkını ekler (18 → 24)', () => {
+  it('telefonda bant çizilir ve kendi üst boşluğunu taşımaz (aralık sayfa kökünden gelir, MRK-22/36)', () => {
     const { container } = render(<OlcuBaglam.Provider value><MarkaSirada {...P} /></OlcuBaglam.Provider>)
     const bant = container.querySelector('[data-vh-sonraki]') as HTMLElement
     expect(bant).not.toBeNull()
-    expect((bant.parentElement as HTMLElement).style.marginTop).toBe('calc(var(--sayfa-ara) - var(--space-block))')
+    expect((bant.parentElement as HTMLElement).style.marginTop).toBe('')
   })
 })

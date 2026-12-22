@@ -22,9 +22,9 @@ export function MarkaSirada({ baslik, basaDon, markalarAd, markalarHref, listeAd
   const mobil = React.useContext(OlcuBaglam)
   if (!mobil) return null
   return (
-    // MRK-55/56 (375): sayfa kabı bölümleri `--space-block` (telefonda 18) ile ayırır, prototip son bölümden bu bandı `--sayfa-ara` (telefonda 24) ile ayırır
-    // (ölçüm 22 Ara: son kart tabanından bant tepesine 24 ↔ 18; "Sırada ne var?" başlığına 70,4 ↔ 64,4). Fark yalnız bu bant üstüne eklenir.
-    <div data-marka-sirada="" style={{ marginTop: 'calc(var(--sayfa-ara) - var(--space-block))' }}>
+    // MRK-55/56 (375): prototip son bölümden bu bandı `--sayfa-ara` (telefonda 24) ile ayırır; aralık artık marka sayfası kökünün
+    // sütun boşluğundan gelir (`SAYFA_ARALIGI`, MRK-22/36), bu bantta ayrı üst boşluk yok.
+    <div data-marka-sirada="">
       <SeriSirada
         baslik={baslik}
         durum=""

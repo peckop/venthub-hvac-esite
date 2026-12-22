@@ -36,7 +36,7 @@ export function MarkaTanitimi({ baslik, ust, kaynakBaslik, ad, web, kurulus, par
       {...(kurulus === undefined ? {} : { kurulus })}
       paragraf={paragraf}
       kilometre={kilometre}
-      kaynakAcik /* MRK-31: prototipte Kaynaklar varsayılan açık */
+      /* MRK-31 (kabul D3): prototipte "Kaynaklar · N" KAPALI gelir (aria-expanded=false); `kaynakAcik` verilmez, düğmeyle açılıp kapanır. */
     />
   )
 }
