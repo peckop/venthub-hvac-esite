@@ -6,8 +6,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PAKETLER, alanKarari, bosMu, geriAlKarari, gorselKarari, manifestIhlalleri, planKur, siraliHataMi } from '../yayin-paketi-kurallar.mjs'
-import { adimlarKur, geriAlAdimlari, raporDenetle, yazimOnayi, yedekKur } from '../yayin-paketi-yaz.mjs'
+import { PAKETLER, alanKarari, bosMu, geriAlKarari, gorselKarari, manifestIhlalleri, planKur, siraliHataMi, yasakMi } from '../yayin-paketi-kurallar.mjs'
+import { adimlarKur, argumanlar, geriAlAdimlari, main, medyaAdresleri, medyadaOlmayanlar, raporDenetle, yazimOnayi, yedekKur } from '../yayin-paketi-yaz.mjs'
+import { createHash } from 'node:crypto'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 
 const onay = vi.hoisted(() => ({ izin: true, yol: 'anahtar' }))
 vi.mock('../_ops-onay.mjs', () => ({
@@ -223,5 +226,81 @@ describe('yazım onayı işlevin içinde aranır', () => {
     onay.izin = true
     onay.yol = 'yazili'
     expect(() => yazimOnayi({ apply: true, 'beklenen-ozet': 'abc' }, { manifest: 'abc' })).toThrow('yazılı onay yolu tanımlı değil')
+  })
+})
+
+describe('denetçi bulguları (B1-B5)', () => {
+  const m = oku('sanikit')
+  const ozet = createHash('sha256').update(readFileSync(join(BURASI, '..', 'yayin-sanikit-manifest.json'), 'utf8').replace(/\r\n/g, '\n')).digest('hex')
+
+  it('B1: geri alma sonrası (görseller arşivde) yeniden uygulama görselleri taslak adımına alır, model adımı gizlenmez', () => {
+    const c = canliKur(m)
+    for (const x of m.modeller) c.modeller[x.sku].gorseller = x.gorseller.map((g: object) => ({ ...g, durum: 'arsiv' }))
+    const plan = planKur(m, c)
+    expect(plan.ihlal).toEqual([])
+    const toplam = m.modeller.reduce((n: number, x: { gorseller: object[] }) => n + x.gorseller.length, 0)
+    expect(plan.adimlar.gorseller.length).toBe(toplam)
+    expect(plan.adimlar.gorseller.every((g: { mevcut: boolean }) => g.mevcut)).toBe(true)
+    const ad = adimlarKur(plan, m)
+    expect(ad.find((x: { ad: string }) => x.ad === 'gorsel-taslak')?.beklenenSayim).toEqual({ ekle: 0, guncelle: toplam })
+    expect(ad.map((x: { ad: string }) => x.ad)).toEqual(['aile-alan', 'gorsel-taslak', 'aile-durum', 'model', 'gorsel-yayin'])
+  })
+  it('B1: görseli hiç olmayan ve taslağa da alınmayan model ihlaldir (sıralı hata diye gizlenemez)', () => {
+    const k = klon(m)
+    const c = canliKur(k)
+    k.modeller[0].gorseller = []
+    expect(planKur(k, c).ihlal.join(' ')).toContain('görseli yok')
+  })
+  it('B2: --manifest ve --kiraci kabul edilmez; kiracı sabittir', () => {
+    expect(() => argumanlar(['--manifest', 'x.json'])).toThrow('bilinmeyen argüman')
+    expect(() => argumanlar(['--kiraci', 'baska'])).toThrow('bilinmeyen argüman')
+    const k = klon(m)
+    k.kiraci = '00000000-0000-0000-0000-000000000000'
+    expect(manifestIhlalleri(k, 'sanikit').join(' ')).toContain('onaylı kiracı değil')
+  })
+  it('B3: medyada olmayan adres (HEAD ≠ 200) ve ağ hatası "yok" sayılır; kapak, görsel ve çizim adresleri toplanır', async () => {
+    const adresler = medyaAdresleri(m)
+    expect(adresler).toContain(m.aile.yeni.kapak_gorsel_yol)
+    expect(adresler).toContain(m.aile.yeni.olcu_cizimi.cizim[0].gorsel)
+    const yok = await medyadaOlmayanlar(['a', 'b', 'c'], async (u: string) => { if (u === 'c') throw new Error('ağ'); return u === 'a' ? 200 : 404 })
+    expect(yok).toEqual(['b (HTTP 404)', 'c (HTTP ağ hatası)'])
+  })
+  it('B4: main içinde onay kapısı ağdan ÖNCE işler: özet yok, yanlış özet ya da onay yokken hiçbir istek atılmaz (apply ve rollback)', async () => {
+    const istek = vi.fn(async () => { throw new Error('ağ çağrılmamalıydı') })
+    const cikti = mkdtempSync(join(tmpdir(), 'yayin-test-'))
+    const o = { istek, head: async () => 200 }
+    onay.izin = true
+    onay.yol = 'anahtar'
+    await expect(main(['--paket', 'sanikit', '--cikti', cikti, '--apply'], o)).rejects.toThrow('--beklenen-ozet')
+    await expect(main(['--paket', 'sanikit', '--cikti', cikti, '--rollback', 'y.json'], o)).rejects.toThrow('--beklenen-ozet')
+    await expect(main(['--paket', 'sanikit', '--cikti', cikti, '--apply', '--beklenen-ozet', 'baska'], o)).rejects.toThrow('uyuşmuyor')
+    onay.izin = false
+    await expect(main(['--paket', 'sanikit', '--cikti', cikti, '--apply', '--beklenen-ozet', ozet], o)).rejects.toThrow('YAZIM ONAYI YOK')
+    onay.izin = true
+    expect(istek).not.toHaveBeenCalled()
+  })
+  it('B3+B4: görsel medyada yokken uygulama yazmadan durur (kod 3); yazım RPC çağrısı yok', async () => {
+    const c = canliKur(m)
+    const yazimlar: unknown[] = []
+    const istek = vi.fn(async (yol: string, sec?: { body?: string }) => {
+      if (yol.startsWith('katalog_aile?')) return [c.aile]
+      if (yol.startsWith('katalog_model?')) return m.modeller.map((x: { sku: string }) => c.modeller[x.sku].satir)
+      if (yol.startsWith('katalog_model_gorsel?')) return []
+      const b = JSON.parse(sec?.body ?? '{}')
+      if (!b.p_kuru_kosu) yazimlar.push(b)
+      const n = b.p_satirlar.length
+      const taslak = b.p_tablo === 'katalog_model_gorsel' && b.p_satirlar[0].durum === 'taslak'
+      const gy = b.p_tablo === 'katalog_model_gorsel' && !taslak
+      return { ok: true, ozet: { toplam: n, sil: 0, ...(taslak ? { ekle: n, guncelle: 0 } : gy ? {} : { guncelle: n, ekle: 0 }) }, satirlar: [] }
+    })
+    const cikti = mkdtempSync(join(tmpdir(), 'yayin-test-'))
+    onay.izin = true
+    onay.yol = 'anahtar'
+    await expect(main(['--paket', 'sanikit', '--cikti', cikti, '--apply', '--beklenen-ozet', ozet], { istek, head: async () => 404 })).rejects.toMatchObject({ kod: 3, message: expect.stringContaining('medyada yok') })
+    expect(yazimlar).toEqual([])
+  })
+  it('B5: yasak sözcük büyük İ, aksan ve birleşik karakterle atlatılamaz; yeni sözcükler de yakalanır', () => {
+    for (const t of ['VİRÜS', 'virüs', 'BAKTERİ', 'vi\u0307ru\u0308s', 'Bakteri'.normalize('NFD'), 'dezenfekte eder', 'mikrop', 'steril', 'alerji', 'COVID-19']) expect(yasakMi(t)).toBe(true)
+    expect(yasakMi('Hava sanitasyon kiti; ısı geri kazanımlı')).toBe(false)
   })
 })

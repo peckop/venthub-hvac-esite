@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { PAKETLER, geriAlKarari, manifestIhlalleri, planKur, siraliHataMi } from './yayin-paketi-kurallar.mjs'
+import { AILE_ALANLARI, MODEL_ALANLARI, PAKETLER, geriAlKarari, manifestIhlalleri, planKur, siraliHataMi } from './yayin-paketi-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const sha = (x) => createHash('sha256').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex')
@@ -30,7 +30,7 @@ const KAYNAK = 'katalog-yayin-paketi'
 /**
  * Yazım onayı YAZIMIN YAPILDIĞI İŞLEVDE aranır (dışa aktarılan işlevler onaysız yazamaz). `--apply` ya da `--rollback` varsa:
  * `--beklenen-ozet` ZORUNLU ve diskteki manifestin özetiyle aynı olmalı; sonra OPS anahtar dosyası + ortam değişkeni. Kuru koşu onay istemez.
- * @param {{ apply?: boolean, rollback?: string, manifest?: string, kiraci?: string, 'beklenen-ozet'?: string }} a
+ * @param {{ apply?: boolean, rollback?: string, 'beklenen-ozet'?: string }} a
  * @param {{ manifest: string }} planSha
  */
 export function yazimOnayi(a, planSha) {
@@ -44,7 +44,8 @@ export function yazimOnayi(a, planSha) {
 
 export function argumanlar(argv) {
   const a = { apply: false }
-  const degerli = ['paket', 'cikti', 'rollback', 'manifest', 'kiraci', 'beklenen-ozet']
+  // --manifest ve --kiraci YOK: manifest paket adından türer, kiracı sabittir (onaylanan içerik başka dosyayla değiştirilemez)
+  const degerli = ['paket', 'cikti', 'rollback', 'beklenen-ozet']
   for (let i = 0; i < argv.length; i++) {
     const ad = argv[i].startsWith('--') ? argv[i].slice(2) : null
     if (ad === 'apply') { a.apply = true; continue }
@@ -61,7 +62,7 @@ export function adimlarKur(plan, m) {
   const ad = []
   const a = plan.adimlar
   if (a.aile_alan?.durum === 'yazilacak') ad.push({ ad: 'aile-alan', tablo: 'katalog_aile', beklenenSayim: { guncelle: 1, ekle: 0 }, satirlar: [{ kod: m.aile.kod, ...Object.fromEntries(Object.entries(a.aile_alan.fark).map(([k, v]) => [k, v.yeni])) }] })
-  if (a.gorseller.length) ad.push({ ad: 'gorsel-taslak', tablo: 'katalog_model_gorsel', beklenenSayim: { ekle: a.gorseller.length, guncelle: 0 }, satirlar: a.gorseller.map((g) => ({ model_id: g.model_id, yol: g.yol, foto_turu: g.foto_turu, sira: g.sira, alt_tr: g.alt_tr, alt_en: g.alt_en, kaynak: KAYNAK, durum: 'taslak' })) })
+  if (a.gorseller.length) ad.push({ ad: 'gorsel-taslak', tablo: 'katalog_model_gorsel', beklenenSayim: { ekle: a.gorseller.filter((g) => !g.mevcut).length, guncelle: a.gorseller.filter((g) => g.mevcut).length }, satirlar: a.gorseller.map((g) => ({ model_id: g.model_id, yol: g.yol, foto_turu: g.foto_turu, sira: g.sira, alt_tr: g.alt_tr, alt_en: g.alt_en, kaynak: KAYNAK, durum: 'taslak' })) })
   if (a.aile_durum) ad.push({ ad: 'aile-durum', tablo: 'katalog_aile', beklenenSayim: { guncelle: 1, ekle: 0 }, satirlar: [{ kod: m.aile.kod, durum: 'yayinda' }] })
   const model = a.modeller.filter((x) => x.alan?.durum === 'yazilacak' || x.durum)
   if (model.length) ad.push({ ad: 'model', tablo: 'katalog_model', beklenenSayim: { guncelle: model.length, ekle: 0 }, satirlar: model.map((x) => ({ sku: x.sku, ...Object.fromEntries(Object.entries(x.alan?.fark ?? {}).map(([k, v]) => [k, v.yeni])), ...(x.durum ? { durum: 'yayinda' } : {}) })) })
@@ -88,6 +89,28 @@ export function raporDenetle(rapor, adim) {
   for (const [k, n] of Object.entries(adim.beklenenSayim)) if ((o[k] ?? 0) !== n) h.push(`${k} ${o[k] ?? 0}, beklenen ${n}`)
   return { sinanmadi: false, hatalar: h }
 }
+
+/** Yayına alınacak her medya adresi (kapak, model görselleri, ölçü çizimi görselleri). */
+export function medyaAdresleri(m) {
+  const s = new Set()
+  if (m.aile?.yeni?.kapak_gorsel_yol) s.add(m.aile.yeni.kapak_gorsel_yol)
+  for (const x of m.modeller ?? []) for (const g of x.gorseller ?? []) s.add(g.yol)
+  for (const c of m.aile?.yeni?.olcu_cizimi?.cizim ?? []) if (c.gorsel) s.add(c.gorsel)
+  return [...s]
+}
+
+/** Medyada olmayan adresler (HEAD ≠ 200). Ağ hatası "yok" sayılır: emin olunamayan görsel yayına bağlanmaz. */
+export async function medyadaOlmayanlar(adresler, head) {
+  const yok = []
+  for (const u of adresler) {
+    let kod = 0
+    try { kod = await head(u) } catch { kod = 0 }
+    if (kod !== 200) yok.push(`${u} (HTTP ${kod || 'ağ hatası'})`)
+  }
+  return yok
+}
+
+const headIstegi = async (u) => (await fetch(u, { method: 'HEAD' })).status
 
 /* ───────────────────────── canlı okuma / RPC ───────────────────────── */
 function baglanti() {
@@ -149,6 +172,7 @@ export function geriAlAdimlari(yedek, canli) {
     if (!c) { atlanan.push(`${y.sku}: canlıda yok`); continue }
     const satir = { sku: y.sku }
     for (const [k, v] of Object.entries(y.alanlar)) {
+      if (!MODEL_ALANLARI.includes(k)) { atlanan.push(`${y.sku}.${k}: izinli alan değil (yedek bozuk)`); continue }
       const k2 = geriAlKarari(c[k], v.yazilan, v.onceki)
       if (k2.eylem === 'geri') satir[k] = k2.deger; else atlanan.push(`${y.sku}.${k}: ${k2.neden}`)
     }
@@ -173,6 +197,7 @@ export function geriAlAdimlari(yedek, canli) {
   // 3) aile: durum taslağa, alanlar eskiye
   const aile = { kod: yedek.aile.kod }
   for (const [k, v] of Object.entries(yedek.aile.alanlar)) {
+    if (!AILE_ALANLARI.includes(k)) { atlanan.push(`aile.${k}: izinli alan değil (yedek bozuk)`); continue }
     const k2 = geriAlKarari(canli.aile?.[k], v.yazilan, v.onceki)
     if (k2.eylem === 'geri') aile[k] = k2.deger; else atlanan.push(`aile.${k}: ${k2.neden}`)
   }
@@ -186,7 +211,7 @@ async function main(argv = process.argv.slice(2), ortam = {}) {
   const a = argumanlar(argv)
   if (!PAKETLER[a.paket] || !a.cikti) throw Object.assign(new Error('Kullanım: --paket sanikit|ca-we-d --cikti <dizin> [--apply | --rollback <yedek.json>] --beklenen-ozet <sha256>'), { kod: 2 })
   if (a.apply && a.rollback) throw Object.assign(new Error('--apply ve --rollback birlikte verilmez'), { kod: 2 })
-  const manifestYolu = resolve(a.manifest ?? join(BURASI, `yayin-${a.paket}-manifest.json`))
+  const manifestYolu = join(BURASI, `yayin-${a.paket}-manifest.json`)
   const ham = readFileSync(manifestYolu, 'utf8')
   const m = JSON.parse(ham)
   const manifestSha = sha(ham.replace(/\r\n/g, '\n'))
@@ -235,7 +260,11 @@ async function main(argv = process.argv.slice(2), ortam = {}) {
   const kirmizi = rapor.filter((r) => r.hatalar.length && !r.sinanmadi)
   if (kirmizi.length) throw Object.assign(new Error(`kuru koşu hatası: ${kirmizi.map((r) => r.adim).join(', ')}; hiçbir şey yazılmadı`), { kod: 3 })
   for (const y of m.yuklenecekGorseller ?? []) console.log(`  YÜKLENECEK GÖRSEL (bu betik yüklemez): ${y.hedef} ← ${y.kaynaklar.length} kaynak sayfa (Recep onayı)`)
+  // görsel medyada yokken yayına bağlanmaz: kuru koşuda uyarı, yazımda kod 3 (RPC yalnız adres desenine bakar, dosyanın varlığına bakmaz)
+  const medyaYok = await medyadaOlmayanlar(medyaAdresleri(m), ortam.head ?? headIstegi)
+  for (const u of medyaYok) console.log(`  MEDYADA YOK: ${u}`)
   if (!a.apply) return 0
+  if (medyaYok.length) throw Object.assign(new Error(`${medyaYok.length} görsel medyada yok (yükleme Recep onayında); yayın yazılmadı`), { kod: 3 })
 
   const yedek = yedekKur(plan, m, manifestSha, canli)
   const yedekYolu = join(cikti, `yedek-${m.paket}-${gun}.json`)

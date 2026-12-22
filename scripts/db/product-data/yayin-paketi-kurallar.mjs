@@ -14,7 +14,12 @@ export const PAKETLER = {
 export const AILE_ALANLARI = ['kapak_gorsel_yol', 'aciklama_tr', 'aciklama_en', 'olcu_cizimi']
 export const MODEL_ALANLARI = ['kisa_aciklama_tr', 'kisa_aciklama_en']
 /** Katalogdaki sağlık beyanları metne konmaz (OPS kararı 22 Aralık). */
-export const YASAK_SOZCUK = /vir[uü]s|bakteri|bacteri|covid|pathogen|patojen|alerjen|allergen/i
+export const YASAK_SOZCUK = /virus|bakteri|bacteri|covid|pathogen|patojen|alerjen|allergen|alerji|allerg|mikrop|steril|dezenfek|disinfect/
+/** Büyük İ, ü ve birleşik (NFD) karakterlerle atlatılmaz: aksan ve birleşik işaretler soyulur, küçük harfe çevrilir, sonra aranır. */
+export const normalMetin = (t) => String(t).normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i').toLowerCase()
+export const yasakMi = (t) => typeof t === 'string' && YASAK_SOZCUK.test(normalMetin(t))
+/** Kiracı SABİTTİR: manifestteki değer buna eşit olmayan paket çalışmaz (onaysiz-paket-yaz.mjs ONAYLI_KIRACI kalıbı). */
+export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 /** Performans değeri olmayan alanlara dokunulmaz: paket yalnız yukarıdaki alanları ve durumu yazar. */
 export const YASAK_ANAHTAR = ['teknik', 'ekstra', 'kontrol', 'hiz_profili', 'isi_egrisi', 'slug_tr', 'slug_en', 'ad_tr', 'ad_en']
 
@@ -57,7 +62,8 @@ export function manifestIhlalleri(m, adi) {
       yollar.add(`${x.sku}|${g.yol}`)
     }
   }
-  for (const t of metinler) if (typeof t === 'string' && YASAK_SOZCUK.test(t)) h.push(`sağlık beyanı sözcüğü metinde: ${t.slice(0, 60)}`)
+  if (m.kiraci !== ONAYLI_KIRACI) h.push(`kiracı ${m.kiraci} onaylı kiracı değil`)
+  for (const t of metinler) if (yasakMi(t)) h.push(`sağlık beyanı sözcüğü metinde: ${t.slice(0, 60)}`)
   if (yeniAile.kapak_gorsel_yol && !String(yeniAile.kapak_gorsel_yol).startsWith(`${MEDYA}/`)) h.push('kapak_gorsel_yol medya adresinde değil')
   const oc = yeniAile.olcu_cizimi
   if (oc) {
@@ -135,10 +141,20 @@ export function planKur(m, canli) {
       const gk = gorselKarari(c.gorseller, g)
       if (gk.durum === 'kilit') ihlal.push(`model ${x.sku}: görsel ${g.yol} canlıda farklı (${JSON.stringify(gk.canli)})`)
       else {
-        if (gk.durum === 'yazilacak') adimlar.gorseller.push({ sku: x.sku, model_id: c.satir.id, ...g, durum: 'taslak' })
         const canliG = (c.gorseller ?? []).find((q) => q.yol === g.yol)
+        // arşivdeki (örn. geri alma sonrası) aynı görsel de taslak adımına girer: model yayına geçmeden önce arşivden çıkmalı (mevcut satır: güncelleme)
+        if (gk.durum === 'yazilacak') adimlar.gorseller.push({ sku: x.sku, model_id: c.satir.id, ...g, durum: 'taslak', mevcut: false })
+        else if (canliG?.durum === 'arsiv') adimlar.gorseller.push({ sku: x.sku, model_id: c.satir.id, ...g, durum: 'taslak', mevcut: true })
         if (!canliG || canliG.durum !== 'yayinda') adimlar.gorsel_durum.push({ sku: x.sku, model_id: c.satir.id, yol: g.yol, onceki: canliG?.durum ?? null })
       }
+    }
+    // yayına geçecek modelin yayında ya da taslağa alınacak en az bir görseli olmalı; yoksa sıralı hata sayılıp gizlenmesin
+    if (durum) {
+      const kapsanir = x.gorseller.some((g) => {
+        const q = (c.gorseller ?? []).find((r) => r.yol === g.yol)
+        return (q && q.durum !== 'arsiv') || adimlar.gorseller.some((t) => t.sku === x.sku && t.yol === g.yol)
+      })
+      if (!kapsanir) ihlal.push(`model ${x.sku}: yayına geçecek ama arşivden çıkarılacak ya da yayında görseli yok`)
     }
   }
   return { ihlal, adimlar }
