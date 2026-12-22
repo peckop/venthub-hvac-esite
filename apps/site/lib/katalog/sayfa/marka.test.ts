@@ -495,7 +495,7 @@ describe('markaSayfasi: ürün grubuna göre seriler ve kapak dalları (MRK-12, 
 describe('markaSayfasi: tanıtım (kapak cümlesi ve "Kimdir?")', () => {
   it('kapak cümlesi tanıtımın ilk paragrafı; hikaye kalan paragraflar ve kilometre taşları, hepsi kaynaklı', () => {
     const sayfa = markaSayfasi(marka({}), [seri({})], 'tr')
-    expect(sayfa.cumle).toBe("Vortice, 1954'te Milano'da Attilio Pagani tarafından kuruldu. İlk ürünü bir aspiratördü.")
+    expect(sayfa.cumle).toBe("Vortice, 1954'te Milano'da Attilio Pagani tarafından kuruldu. Şirkete adını veren ilk ürün, mutfak davlumbazları için geliştirilen bir aspiratördü.")
     expect(sayfa.hikaye?.baslik).toBe('Vortice hakkında')
     expect(sayfa.hikaye?.paragraf).toHaveLength(1)
     expect(sayfa.hikaye?.kilometre.map((k) => k.y)).toEqual(['1954', '1972', '1974', '1977', '2019'])
