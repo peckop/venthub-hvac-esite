@@ -233,11 +233,11 @@ describe('ModelGovdesi', () => {
     expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' }, adresler: VERI.adresler }))
   })
 
-  it('MD-22: WhatsApp numarası yoksa stok bağlantısı çizilmez; varsa ürün adı ve SKU\'lu mesajla; garanti süresi doğrulanana kadar "—"', () => {
+  it('MD-22: WhatsApp numarası yoksa stok bağlantısı çizilmez; varsa ürün adı ve SKU\'lu mesajla; garanti yılı yoksa öğe hiç çizilmez', () => {
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '')
     ciz({ ...VERI, garantiYil: null })
     expect(screen.queryByRole('link', { name: /Stok ve teslim süresi için sorun/ })).toBeNull()
-    expect(screen.getByText('Garanti süresi: —')).toBeTruthy()
+    expect(screen.queryByText(/Garanti süresi/)).toBeNull()
     expect(screen.queryByText(/yıl garanti/)).toBeNull()
     cleanup()
     // Süre kaydı varsa (kaynak doğrulanınca) yıl yazılır.
@@ -741,7 +741,7 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     ciz({ ...VERI, sinir: 'Do not use in oily air.', garantiYil: null }, 'en')
     expect(document.body.textContent).not.toContain('⟦')
     expect(screen.getByRole('heading', { level: 2, name: 'Accessories' })).toBeTruthy()
-    expect(screen.getByText('Warranty period: —')).toBeTruthy()
+    expect(screen.queryByText(/Warranty/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Request a document →' }).getAttribute('href')).toBe('/en/support?konu=belge')
     expect(document.querySelector('[data-sinir]')?.textContent).toContain('When it is not the right choice')
   })

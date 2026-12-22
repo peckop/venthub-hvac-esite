@@ -153,8 +153,8 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
     />
   )
   const stokMesaji = doldur(s['ds.guven-stok-mesaj-sku'], { ad: veri.ad, sku: veri.sku })
-  // Garanti süresi kaynağı doğrulanana kadar süre yazılmaz (MD-22): "Garanti süresi: —".
-  const garantiMetni = veri.garantiYil === null ? s['md.garanti-yok'] : doldur(s['ds.guven-garanti'], { n: String(veri.garantiYil) })
+  // Garanti yılı kiracı ayarında yoksa öğe hiç çizilmez (prototip KT.guven: verisi olmayan öğe yok, MD-22); sabit süre yazılmaz.
+  const garantiMetni = veri.garantiYil === null ? null : doldur(s['ds.guven-garanti'], { n: String(veri.garantiYil) })
   const capCipi = veri.cap === undefined ? undefined : doldur(s['md.cap-cip'], { n: String(veri.cap) })
   const egriVar = veri.egri.length > 0
   const belgeIstegi = belgeIstekAdresi(dil)
