@@ -35,6 +35,24 @@ describe('HTML önbellek başlığı (URN-277)', () => {
     for (const yol of ['/_next/static/chunks/a.js', '/api/saglik', '/robots.txt', '/sitemap.xml', '/favicon.ico', '/de/urunler', '/trx', '/']) expect(eslesir(yol), yol).toBe(false)
   })
 
+  it.each([true, false])('canlı=%s: oturumlu sayfalar (hesap, account, panel) SON değerde private + no-store kalır, vitrin sayfaları ve belgeler max-age=0 olur', async (canli) => {
+    const liste = await basliklar(canli)
+    // Next kuralları sırayla uygular, aynı anahtarda son eşleşen kazanır.
+    const etkin = (yol: string): string | undefined => {
+      let deger: string | undefined
+      for (const k of liste) {
+        const h = k.headers.find((x) => x.key === 'Cache-Control')
+        if (h !== undefined && match(k.source)(yol) !== false) deger = h.value
+      }
+      return deger
+    }
+    for (const yol of ['/tr/hesap', '/tr/hesap/siparisler', '/en/account', '/en/account/orders', '/tr/panel', '/en/panel/belge-onizle']) {
+      expect(etkin(yol), yol).toContain('private')
+      expect(etkin(yol), yol).toContain('no-store')
+    }
+    for (const yol of ['/tr', '/tr/urunler', '/en/applications/car-parks', '/tr/hesapla', '/tr/hesaplama-rehberi']) expect(etkin(yol), yol).toBe('max-age=0, must-revalidate')
+  })
+
   it('canlı değilken noindex kuralı korunur (önizleme arama motoruna sızmaz); canlıdayken yalnız önbellek kuralı kalır', async () => {
     const onizleme = await basliklar(false)
     expect(onizleme.some((k) => k.headers.some((h) => h.key === 'X-Robots-Tag' && h.value === 'noindex, nofollow'))).toBe(true)

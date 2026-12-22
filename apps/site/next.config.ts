@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next'
-import { HTML_ONBELLEK_BASLIGI, HTML_ONBELLEK_KAYNAGI } from './lib/rota/html-onbellek'
+import { HTML_ONBELLEK_BASLIGI, HTML_ONBELLEK_KAYNAGI, HTML_OZEL_BASLIGI, HTML_OZEL_KAYNAKLARI } from './lib/rota/html-onbellek'
 import { icYazimKurallari } from './lib/rota/ic-yazim'
 
 /**
@@ -28,8 +28,10 @@ const yapilandirma: NextConfig = {
   async headers() {
     // URN-277: tarayıcı yayından sonra eski HTML kopyasını göstermesin (kök sebep ve çözüm lib/rota/html-onbellek.ts).
     const onbellek = { source: HTML_ONBELLEK_KAYNAGI, headers: [{ key: 'Cache-Control', value: HTML_ONBELLEK_BASLIGI }] }
-    if (canli) return [onbellek]
-    return [{ source: '/:yol*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }, onbellek]
+    // Oturumlu sayfalar genel kuraldan SONRA gelir: private/no-store geri yazılır (aynı anahtarda son kural kazanır).
+    const ozel = HTML_OZEL_KAYNAKLARI.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: HTML_OZEL_BASLIGI }] }))
+    if (canli) return [onbellek, ...ozel]
+    return [{ source: '/:yol*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }, onbellek, ...ozel]
   },
 }
 
