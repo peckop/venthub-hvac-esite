@@ -9,6 +9,13 @@ import { depoHucresi, tarayiciDepolamasi, type Depolama } from './tarayici-depos
 
 export const LISTE_ANAHTARI = 'vh-liste'
 export const SAKLAMA_ANAHTARI = 'vh-sakla'
+/** Proje klasörleri (TL-18/19, prototip Ada 10-27): `vh-projeler` = [{id, ad}], `vh-proje-aktif` = açık projenin kimliği ('' genel liste), proje listesi `vh-liste:<id>`. */
+export const PROJELER_ANAHTARI = 'vh-projeler'
+export const PROJE_AKTIF_ANAHTARI = 'vh-proje-aktif'
+export interface Proje {
+  id: string
+  ad: string
+}
 const EN_COK_ADET = 9999
 
 export interface UrunAdlari {
@@ -93,9 +100,49 @@ function coz(ham: string | null): ListeKalemi[] {
   return [...kalemler.values()]
 }
 
+function projeleriCoz(ham: string | null): Proje[] {
+  if (!ham) return []
+  try {
+    const veri: unknown = JSON.parse(ham)
+    if (!Array.isArray(veri)) return []
+    return veri.flatMap((p: unknown): Proje[] => {
+      if (typeof p !== 'object' || p === null) return []
+      const { id, ad } = p as Record<string, unknown>
+      return typeof id === 'string' && id !== '' && typeof ad === 'string' && ad.trim() !== '' ? [{ id, ad: ad.trim() }] : []
+    })
+  } catch {
+    return []
+  }
+}
+
 export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi) {
-  const hucre = depoHucresi(LISTE_ANAHTARI, depolama)
+  const projelerHucresi = depoHucresi(PROJELER_ANAHTARI, depolama)
+  const aktifHucresi = depoHucresi(PROJE_AKTIF_ANAHTARI, depolama)
   const saklamaHucresi = depoHucresi(SAKLAMA_ANAHTARI, depolama)
+  const dinleyenler = new Set<() => void>()
+  const bildir = () => dinleyenler.forEach((d) => d())
+  // Aktif projenin listesi kendi hücresindedir ('' = genel liste). Hücreler anahtar başına bir kez kurulur ve ortak bildirime bağlanır;
+  // proje değişince eski hücreye yazılan abonelik yeni hücreyi kaçırmaz.
+  const hucreler = new Map<string, ReturnType<typeof depoHucresi>>()
+  const hucreAl = (anahtar: string) => {
+    let h = hucreler.get(anahtar)
+    if (h === undefined) {
+      h = depoHucresi(anahtar, depolama)
+      h.abone(bildir)
+      hucreler.set(anahtar, h)
+    }
+    return h
+  }
+  projelerHucresi.abone(bildir)
+  aktifHucresi.abone(bildir)
+  saklamaHucresi.abone(bildir)
+  const projeler = (): Proje[] => projeleriCoz(projelerHucresi.oku())
+  /** Silinmiş ya da bilinmeyen proje kimliği genel listeye düşer (liste kaybolmaz). */
+  const aktifProje = (): string => {
+    const id = aktifHucresi.oku() ?? ''
+    return id !== '' && projeler().some((p) => p.id === id) ? id : ''
+  }
+  const hucre = { oku: () => hucreAl(aktifProje() === '' ? LISTE_ANAHTARI : `${LISTE_ANAHTARI}:${aktifProje()}`).oku(), yaz: (d: string | null) => hucreAl(aktifProje() === '' ? LISTE_ANAHTARI : `${LISTE_ANAHTARI}:${aktifProje()}`).yaz(d) }
   /* Paneldeki "Geri al" yalnız sku ve adet verir; silinen satırın adı ve fotoğrafı burada bekler. */
   const silinenler = new Map<string, ListeKalemi>()
   const al = (): ListeKalemi[] => coz(hucre.oku())
@@ -105,14 +152,25 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
 
   return {
     al,
-    /** Liste ya da saklananlar değişince haber verir. */
+    /** Liste, saklananlar ya da proje değişince haber verir. */
     abone(dinleyen: () => void) {
-      const birinci = hucre.abone(dinleyen)
-      const ikinci = saklamaHucresi.abone(dinleyen)
+      dinleyenler.add(dinleyen)
       return () => {
-        birinci()
-        ikinci()
+        dinleyenler.delete(dinleyen)
       }
+    },
+    projeler,
+    aktifProje,
+    /** Proje seç ('' genel liste); bilinmeyen kimlik genel listeye düşer. */
+    projeSec(id: string) {
+      aktifHucresi.yaz(id)
+    },
+    /** Yeni proje ekler ve açar (prototip projeEkle: ad boşsa kimlik ad olur). Dönüş: yeni kimlik. */
+    projeEkle(ad: string): string {
+      const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      projelerHucresi.yaz(JSON.stringify([...projeler(), { id, ad: ad.trim() || id }]))
+      aktifHucresi.yaz(id)
+      return id
     },
     /** "Sonraya saklananlar": listeden çıkarılıp hatırlanan satırlar (prototip `vh-sakla`). */
     saklananlar,

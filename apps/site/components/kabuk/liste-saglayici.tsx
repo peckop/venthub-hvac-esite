@@ -27,6 +27,11 @@ export interface KabukListesi {
   onSakla?: QuotePanelProps['onSakla']
   onSaklaGeri?: QuotePanelProps['onSaklaGeri']
   onSaklaSil?: QuotePanelProps['onSaklaSil']
+  /** Proje klasörleri (TL-18/19): "Genel liste" çipi + proje çipleri + "+ Yeni proje". Verilmezse çip satırı çizilmez. */
+  projeler?: QuotePanelProps['projeler']
+  aktifProje?: QuotePanelProps['aktifProje']
+  onProjeSec?: QuotePanelProps['onProjeSec']
+  onProjeEkle?: QuotePanelProps['onProjeEkle']
   /** "Listeyi paylaş" (TL-20): liste adresi paylaşılır ya da kopyalanır; yalnız model kodu ve adet adrese girer. */
   onPaylas?: QuotePanelProps['onPaylas']
   /** Paylaşılan adresle gelen liste (`?liste=`) bir kez içe alınır (teklif iste sayfası çağırır). */

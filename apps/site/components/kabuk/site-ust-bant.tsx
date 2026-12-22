@@ -372,6 +372,10 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           onGeriKoy={liste?.onGeriKoy}
           onTemizle={liste?.onTemizle}
           saklananlar={liste?.saklananlar}
+          projeler={liste?.projeler}
+          aktifProje={liste?.aktifProje}
+          onProjeSec={liste?.onProjeSec}
+          onProjeEkle={liste?.onProjeEkle}
           onSakla={liste?.onSakla}
           onSaklaGeri={liste?.onSaklaGeri}
           onSaklaSil={liste?.onSaklaSil}

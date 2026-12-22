@@ -14,7 +14,7 @@ import { ILLER } from '@/lib/teklif/form/veri'
 import { TALEP_GONDERIMI_ACIK } from '@/lib/teklif/gonderim'
 import { adresiPaylas, listeAdresi } from '@/lib/teklif/paylasim'
 import { kiyasDeposu, type KiyasKalemi } from '@/lib/teklif/kiyas-deposu'
-import { kalemAdi, kalemAdresi, listeDeposu, type ListeKalemi } from '@/lib/teklif/liste-deposu'
+import { kalemAdi, kalemAdresi, listeDeposu, type ListeKalemi, type Proje } from '@/lib/teklif/liste-deposu'
 
 const sayfayaGit = (adres: string) => window.location.assign(adres)
 
@@ -43,11 +43,15 @@ export function TeklifKabugu({
   const [kalemler, setKalemler] = useState<ListeKalemi[]>([])
   const [kiyasKalemleri, setKiyasKalemleri] = useState<KiyasKalemi[]>([])
   const [saklanan, setSaklanan] = useState<ListeKalemi[]>([])
+  const [projeler, setProjeler] = useState<Proje[]>([])
+  const [aktifProje, setAktifProje] = useState('')
 
   useEffect(() => {
     const oku = () => {
       setKalemler(depo.al())
       setSaklanan(depo.saklananlar())
+      setProjeler(depo.projeler())
+      setAktifProje(depo.aktifProje())
     }
     oku()
     return depo.abone(oku)
@@ -74,6 +78,13 @@ export function TeklifKabugu({
     onSaklaGeri: depo.saklaGeri,
     onSaklaSil: depo.saklaSil,
     iceAl: depo.iceAl,
+    // Proje klasörleri (TL-18/19): her projenin ayrı listesi, "Genel liste" varsayılan.
+    projeler,
+    aktifProje,
+    onProjeSec: depo.projeSec,
+    onProjeEkle: (ad) => {
+      depo.projeEkle(ad)
+    },
     ...(adresler.teklifIste
       ? {
           onPaylas: async () => {

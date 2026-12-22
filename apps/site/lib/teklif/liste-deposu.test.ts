@@ -208,3 +208,50 @@ describe('listeDeposu — sonraya saklananlar', () => {
     expect(listeDeposu().saklananlar().map((k) => k.sku)).toEqual(['VRT-2'])
   })
 })
+
+describe('listeDeposu: proje klasörleri (TL-18/19, prototip vh-projeler / vh-proje-aktif / vh-liste:<id>)', () => {
+  it('varsayılan genel liste; yeni proje eklenince açılır ve kendi boş listesi vardır, genel liste dokunulmaz', () => {
+    const depo = listeDeposu()
+    depo.ekle(fan)
+    expect(depo.aktifProje()).toBe('')
+    const id = depo.projeEkle('  Okul projesi ')
+    expect(depo.projeler()).toEqual([{ id, ad: 'Okul projesi' }])
+    expect(depo.aktifProje()).toBe(id)
+    expect(depo.al()).toEqual([])
+    depo.ekle({ ...fan, sku: 'VRT-2' })
+    expect(depo.al().map((k) => k.sku)).toEqual(['VRT-2'])
+    expect(window.localStorage.getItem(`vh-liste:${id}`)).toContain('VRT-2')
+    depo.projeSec('')
+    expect(depo.al().map((k) => k.sku)).toEqual(['VRT-1'])
+    depo.projeSec(id)
+    expect(depo.al().map((k) => k.sku)).toEqual(['VRT-2'])
+  })
+
+  it('proje adı boşsa kimlik ad olur; bozuk ya da bilinmeyen kayıt genel listeye düşer (liste kaybolmaz)', () => {
+    const depo = listeDeposu()
+    const id = depo.projeEkle('   ')
+    expect(depo.projeler()[0]?.ad).toBe(id)
+    window.localStorage.setItem('vh-proje-aktif', 'silinmis')
+    expect(depo.aktifProje()).toBe('')
+    window.localStorage.setItem('vh-projeler', 'bozuk json')
+    expect(depo.projeler()).toEqual([])
+    window.localStorage.setItem('vh-projeler', JSON.stringify([{ id: 'a', ad: 'A' }, { id: '', ad: 'x' }, { ad: 'y' }, 7]))
+    expect(depo.projeler()).toEqual([{ id: 'a', ad: 'A' }])
+  })
+
+  it('proje değişince ve proje listesi yazılınca abone bildirilir (yeni hücre de ortak bildirime bağlı)', () => {
+    const depo = listeDeposu()
+    const dinleyen = vi.fn()
+    const kaldir = depo.abone(dinleyen)
+    const id = depo.projeEkle('Otel')
+    const sayi = dinleyen.mock.calls.length
+    expect(sayi).toBeGreaterThan(0)
+    depo.ekle(fan)
+    expect(dinleyen.mock.calls.length).toBeGreaterThan(sayi)
+    kaldir()
+    const son = dinleyen.mock.calls.length
+    depo.projeSec('')
+    expect(dinleyen.mock.calls.length).toBe(son)
+    expect(id).not.toBe('')
+  })
+})
