@@ -9,7 +9,7 @@ import { dogrudanKanallar, kiraciIletisimi } from '@/lib/iletisim/veri'
 import { rotaAdresi } from '@/lib/rota'
 import { BELGE_TURLERI, belgeKonusuEkAlanlari } from './destek-belge'
 import { DestekFormu } from './destek-formu'
-import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from './liste-bolumleri'
+import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from './liste-bolumleri'
 import { MetinUst } from './metin-ust'
 
 /**
@@ -31,7 +31,7 @@ export function destekGovdesi(dil: Dil) {
     return href === null ? [] : [{ ad: s[y.ad], ne: s[y.ne], href }]
   })
   return (
-    <main id="icerik" data-tur="destek" className={SAYFA_KABI_SINIFI}>
+    <main id="icerik" data-tur="destek" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
         {/* #sss: prototipte hedef Destek sayfasının kendisidir; SSS içeriği yazılana kadar "Sık sorulan sorular" bağlantısı başlık bölümüne iner. */}
         <div id="sss" style={{ scrollMarginTop: 'var(--capa-pay)' }}>
