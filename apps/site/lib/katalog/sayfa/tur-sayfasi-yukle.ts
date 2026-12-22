@@ -57,7 +57,7 @@ export async function turSayfasi(slug: string, adres: string, ad: string, dil: D
   for (const { aile, modeller } of modelListeleri) {
     const kart = seriKartlari([aile], dil)[0]
     if (kart === undefined) continue
-    const seri = { slug: kart.slug, ad: kart.kisaAd ?? kart.ad, ...(kart.href === undefined ? {} : { href: kart.href }) }
+    const seri = { slug: kart.slug, kod: aile.kod, ad: kart.kisaAd ?? kart.ad, ...(kart.href === undefined ? {} : { href: kart.href }) }
     const marka = markaAdi(markalar, aile.marka_id)
     for (const m of modeller) {
       const foto = modelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kart.foto ?? null)

@@ -15,6 +15,7 @@ import type {
   KatalogUstAile,
   KatalogVitrinAyari,
 } from '@/lib/services/katalog/tipler'
+import { modelListeAdlari } from './marka-on-eki'
 import { dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
 import { SES_ANAHTARLARI } from './ses-alani'
@@ -465,7 +466,14 @@ function ekstraMetni(ekstra: Json | null, anahtar: string, dil: Dil): string | n
   return dilAdi(typeof tr === 'string' ? tr : null, typeof en === 'string' ? en : null, dil)
 }
 
-function komsuOlustur(model: KatalogModelOzet, dil: Dil, sutunlar: readonly SutunKodu[], gorsel: string | undefined): ModelKomsusu | null {
+function komsuOlustur(
+  model: KatalogModelOzet,
+  dil: Dil,
+  sutunlar: readonly SutunKodu[],
+  gorsel: string | undefined,
+  markaAdi: string | undefined,
+  aileKodu: string,
+): ModelKomsusu | null {
   const [b] = modelBaglantilari([model], dil)
   if (b === undefined) return null
   const degerler = sutunlar.map((k) => {
@@ -480,7 +488,7 @@ function komsuOlustur(model: KatalogModelOzet, dil: Dil, sutunlar: readonly Sutu
     ad: adBicim(b.ad, dil),
     tablo: { debi: tabloDegeri('debi'), basinc: tabloDegeri('basinc'), guc: tabloDegeri('guc'), ses: tabloDegeri('ses') },
     degerler,
-    adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
+    adlar: modelListeAdlari(model, markaAdi, aileKodu),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
   }
   if (b.href !== undefined) satir.href = b.href
@@ -524,7 +532,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   const komsular: ModelKomsusu[] = []
   const hamSutunlar: readonly SutunKodu[] = ['debi', 'basinc', 'ses']
   for (const k of kardesler) {
-    const komsu = komsuOlustur(k, dil, hamSutunlar, seriKapagi === '' ? undefined : seriKapagi)
+    const komsu = komsuOlustur(k, dil, hamSutunlar, seriKapagi === '' ? undefined : seriKapagi, marka?.ad.trim(), seri?.kod ?? '')
     if (komsu !== null) komsular.push(komsu)
   }
   const zincir = kategoriZinciri(agac, seri?.kategori_id ?? null)
@@ -618,7 +626,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     gorseller: gorselListe,
     seriGorseli,
     kapakDegerleri,
-    adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
+    adlar: modelListeAdlari(model, marka?.ad.trim(), seri?.kod ?? ''),
     adresler,
     aciklama,
     sinir: (ozet?.sinir === undefined ? null : ozetMetniniCapaGore(sayfaAtfiniAyikla(ozet.sinir), modelCapi)) ?? ekstraMetni(model.ekstra, 'sinir', dil),

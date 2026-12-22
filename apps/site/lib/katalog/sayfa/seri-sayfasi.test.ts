@@ -115,7 +115,7 @@ describe('seriSayfasi', () => {
   it('teklif listesi için iki dilin adı ve adresi taşınır; adı bu dilde boş model listeye girmez', async () => {
     const tr = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     const ilk = tr?.modeller.find((m) => m.sku === 'VRT-17160')
-    expect(ilk?.adlar).toEqual({ tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet' })
+    expect(ilk?.adlar).toEqual({ tr: 'Vortice Lineo 100 Quiet', en: 'Vortice Lineo 100 Quiet' })
     expect(ilk?.adresler.tr).toBe('/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160')
     expect(ilk?.href).toBe(ilk?.adresler.tr)
     const en = await seriSayfasi(AILE.slug_en ?? '', '/en/products/vortice-lineo-quiet-inline-duct-fans', 'en', yukleyiciler(), ETIKET)
