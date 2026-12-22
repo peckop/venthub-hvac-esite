@@ -366,13 +366,13 @@ describe('ana sayfa: hiza ve prototip ölçüleri', () => {
 describe('ana sayfa: açılış ekranı (prototip AnaSayfa.dc.html 58-96)', () => {
   const grup = (anahtar: string) => document.querySelector(`[data-anahtar="${anahtar}"]`)?.textContent
 
-  it('tam bir kez çizilir; ürün grubu adları ve "Geç" sözlükten (Türkçe)', async () => {
+  it('tam bir kez çizilir; ürün grubu adları prototipteki gibi SVG yazısı (AN-17) ve "Geç" sözlükten (Türkçe)', async () => {
     vi.useFakeTimers()
     render(await AnaSayfa(ozellik('tr')))
     expect(document.querySelectorAll('[data-vh-acilis]')).toHaveLength(1)
     expect(document.querySelectorAll('.vh-acilis-kutu')).toHaveLength(1)
-    expect(grup('grup.fan')).toBe('Fanlar')
-    expect(grup('grup.perde')).toBe('Hava Perdeleri')
+    expect(grup('grup.fan')).toBe('Fan')
+    expect(grup('grup.perde')).toBe('Hava Perdesi')
     expect(grup('grup.kontrol')).toBe('Kontrol Cihazları ve Sürücüler')
     expect(screen.queryByRole('button', { name: 'Geç' })).toBeNull()
     await act(async () => { vi.advanceTimersByTime(500) })
