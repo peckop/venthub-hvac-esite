@@ -379,9 +379,8 @@ function teknikSatiri(o: CozulenOzellik, yerel: string, etiketler: ModelEtiketle
   if (sesDegeri !== null && typeof o.deger === 'number' && SES_ANAHTARLARI.some((k) => k === o.anahtar)) v = sesDegeri
   if (etiketler.fazAdlari !== undefined && o.anahtar === 'phase') {
     const faz = Number(o.deger)
-    if (faz === 1) v = etiketler.fazAdlari.mono
-    else if (faz === 3) v = etiketler.fazAdlari.tri
-    if (faz === 1 || faz === 3) return { ad: o.etiket, v }
+    if (faz === 1) return { ad: o.etiket, v: etiketler.fazAdlari.mono }
+    if (faz === 3) return { ad: o.etiket, v: etiketler.fazAdlari.tri }
   }
   if (etiketler.capOnEki !== undefined && o.anahtar === 'diameter_mm' && typeof o.deger === 'number' && v !== null) v = `${etiketler.capOnEki}${v}`
   if (v === null || v === '') return null
