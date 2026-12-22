@@ -1,0 +1,41 @@
+{
+  "ad": "dort-deger-duzeltme",
+  "kart": "KTL-192",
+  "tarih": "2026-12-22",
+  "durum": "ONAYSIZ: yalnız hazırlandı ve kuru koşuldu; DOLU alanı değiştirir, yazım Recep'in ayrı onayıyla OPS'ta",
+  "not": "Her satırda `beklenen` hedefteki ESKİ değerdir ve kilitlidir: hedefte başka değer (ya da boş) varsa paket durur. Değerler üretici sayfasındaki 'en çok' sütunundan, sayfa görüntüsüyle doğrulandı.",
+  "satirlar": [
+    {
+      "sku": "AVE-248636106",
+      "alan": "max_delivery_m3h",
+      "deger": 14820,
+      "beklenen": 14280,
+      "kaynak": "Casals plug fans kataloğu (CV092024) s.21 (basılı 19), KENTALFAN 630 T6 1,5 kW, 'Air flow m3/h' sütunu 14.820; aynı satır Casals AF 2024 kesit dizinde s.39 (basılı 491). Eski değer 14.280 yalnız AVenS fiyat listesi s.51'de aynı satırda.",
+      "not": "İçerik'in kaynak notundaki s.528/529 atfı tutmuyor; rakam yer değişimi kanıtlanmadı, üretici sayfası 14.820 diyor."
+    },
+    {
+      "sku": "VRT-11177",
+      "alan": "max_pressure_pa",
+      "deger": 86.3,
+      "beklenen": 76,
+      "kaynak": "Vortice MEV - Heat Recovery kataloğu (188510) s.4 (TECHNICAL DATA, 'PA' 86.3) ve s.6 (MAX PRESSURE Pa min/max 23.5 / 86.3); sayfa görüntüsüyle okundu.",
+      "not": "Sayfalar arasında iki kodun adı yer değiştirmiş: s.4'te 11177 = VORT NOTUS, 11903 = VORT NOTUS T-HCS; s.6'da 11903 = VORT NOTUS, 11177 = VORT NOTUS T-HCS. İki kodun da en çok basıncı iki sayfada 86,3 Pa; yani kodlar yer değişse de değer değişmiyor. Eski değer 76 bu belgede ve kaynak dizininde yok."
+    },
+    {
+      "sku": "VRT-11903",
+      "alan": "max_pressure_pa",
+      "deger": 86.3,
+      "beklenen": 76,
+      "kaynak": "Vortice MEV - Heat Recovery kataloğu (188510) s.4 ve s.6 (86.3 Pa); sayfa görüntüsüyle okundu.",
+      "not": "VRT-11177 satırındaki ad yer değiştirme notuna bakın; değer iki kod için de 86,3."
+    },
+    {
+      "sku": "VRT-16257",
+      "alan": "max_pressure_pa",
+      "deger": 922,
+      "beklenen": 225,
+      "kaynak": "Vortice CA RADON 178112 s.11 (MAX PRESSURE Pa, CA-RM 150 RF ES, 10 V); Radon 193591 s.11 (Haziran 2026) aynı 922.",
+      "not": "Eski değer 225, s.13 ErP bölümündeki 'nominal dış basınç' (nominal debi 0,211 m³/s) değerinin kopyası, maksimum değil."
+    }
+  ]
+}
