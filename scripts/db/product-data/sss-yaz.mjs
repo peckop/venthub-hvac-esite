@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * OPS-ONAY-MANIFEST-SHA256: 1969633d4b5e5ceaed28eff9750eb9f4215794b23f8282d0d88a08b742d2dc71
+ * OPS-ONAY-NO: 812
+ * OPS-ONAY-MANIFEST-SHA256: 4c7a95f70fe32c02a087c0dfdd9313dee12f30d4f33f95880f4f36353ab20c25
  * KATEGORİ SSS PAKETİ (KTL-209; OPS emri 22 Aralık; yalnız hazırla, kuru koş, YAZMA): kaynağa karşı doğrulanmış soru-cevaplar,
  * canlı `katalog_kategori_sss` tablosuna `katalog_yukle` ile (kategori başına SİL-YAZ). Kaynak: `sss-manifest.json`; kurallar (saf, testli): `sss-kurallar.mjs`.
  * Her kategori için canlıdaki MEVCUT satırlar da pakete girer (silinip aynen geri yazılır); mevcut satırlar KİLİTLİDİR: canlıdaki satırlar

@@ -45,8 +45,8 @@
           "sira": 1,
           "soru_tr": "Hangi kumanda ve sensörler uyar?",
           "soru_en": "Which controls and sensors fit?",
-          "cevap_tr": "ES modellerinde POT-IT (UNI 503) ya da POT (DIN) potansiyometre; AC modellerinde TRIO-LINEO 503 seçici ya da C5 0.5, C 1.5, C 2.5 hız ayarlayıcılar (C 2.5 yalnız 250 ve 315). Sıcaklık, hava kalitesi, nem, hareket sensörü ve zamanlayıcı tüm modellere uyar.",
-          "cevap_en": "On ES models the POT-IT (UNI 503) or POT (DIN) potentiometer; on AC models the TRIO-LINEO 503 selector or the C5 0.5, C 1.5, C 2.5 speed controllers (C 2.5 only for 250 and 315). The temperature, air quality, humidity and motion sensors and the timer fit all models.",
+          "cevap_tr": "ES modellerinde POT-IT (UNI 503) ya da POT (DIN) potansiyometre kullanılır; AC modellerinde TRIO-LINEO 503 seçici ya da C5 0.5, C 1.5, C 2.5 hız ayarlayıcılar kullanılır (C 2.5 yalnız 250 ve 315 modellerinde). Sıcaklık, hava kalitesi, nem, hareket sensörü ve zamanlayıcı tüm modellere uyar.",
+          "cevap_en": "ES models use the POT-IT (UNI 503) or POT (DIN) potentiometer; AC models use the TRIO-LINEO 503 selector or the C5 0.5, C 1.5 and C 2.5 speed controllers (C 2.5 only for sizes 250 and 315). The temperature, air quality, humidity and motion sensors and the timer fit all models.",
           "durum": "yayinda",
           "kaynak": "Vortice LINEO kataloğu 193047 (Mayıs 2026) s.15, s.21"
         },
@@ -78,8 +78,8 @@
           "sira": 0,
           "soru_tr": "Sıcak havada kullanılır mı?",
           "soru_en": "Can it be used with hot air?",
-          "cevap_tr": "Katalog sürekli çalışma aralığını −15 / +70 °C olarak verir; sıcak dumanla çalışmada en çok 70 °C.",
-          "cevap_en": "The catalogue gives the continuous operating range as −15 / +70 °C; maximum 70 °C when handling hot fumes.",
+          "cevap_tr": "Katalog sürekli çalışma aralığını −15 °C ile +70 °C arasında verir; sıcak duman taşırken üst sınır 70 °C’dir.",
+          "cevap_en": "The catalogue gives the continuous operating range as −15 °C to +70 °C; the upper limit is 70 °C when handling hot fumes.",
           "durum": "yayinda",
           "kaynak": "Vortice Industrial Ventilation kataloğu 163043 (Mayıs 2020) s.24"
         }
@@ -93,8 +93,8 @@
           "sira": 0,
           "soru_tr": "Hangi sıcaklığa kadar kullanılır?",
           "soru_en": "Up to what temperature can it be used?",
-          "cevap_tr": "Taşınan hava sürekli çalışmada en çok 130 °C, ortam 60 °C.",
-          "cevap_en": "Transported air up to 130 °C in continuous operation, ambient 60 °C.",
+          "cevap_tr": "Taşınan hava sürekli çalışmada en çok 130 °C, ortam sıcaklığı en çok 60 °C olabilir.",
+          "cevap_en": "The transported air may be up to 130 °C in continuous operation, and the ambient up to 60 °C.",
           "durum": "yayinda",
           "kaynak": "Casals AF 2024 kataloğu (CV092024) s.13"
         },
@@ -120,8 +120,8 @@
           "sira": 3,
           "soru_tr": "Dış mekâna kurulabilir mi?",
           "soru_en": "Can it be installed outdoors?",
-          "cevap_tr": "Evet, TEJ yağmur başlığıyla.",
-          "cevap_en": "Yes, with the TEJ rain cover.",
+          "cevap_tr": "Evet, TEJ yağmur başlığı takılırsa.",
+          "cevap_en": "Yes, when the TEJ rain cover is fitted.",
           "durum": "yayinda",
           "kaynak": "Vortice VORT QBK SAL-KC EVO kataloğu 190829 (Eylül 2025) s.7, s.18"
         }
@@ -144,8 +144,8 @@
           "sira": 1,
           "soru_tr": "Hız nasıl ayarlanır?",
           "soru_en": "How is the speed adjusted?",
-          "cevap_tr": "0–10 V ya da PWM sinyaliyle.",
-          "cevap_en": "By a 0–10 V or PWM signal.",
+          "cevap_tr": "Hız 0–10 V ya da PWM sinyaliyle ayarlanır.",
+          "cevap_en": "Speed is set with a 0–10 V or PWM signal.",
           "durum": "yayinda",
           "kaynak": "Casals plug fan kataloğu (ENKELFAN EEC) s.16-18"
         }
@@ -250,8 +250,8 @@
           "sira": 1,
           "soru_tr": "Yangında çalışır mı?",
           "soru_en": "Does it work in a fire?",
-          "cevap_tr": "Katalog çift kullanımlı olarak tanımlar: acil durumda (S2) 400 °C’de 2 saat sıcak duman tahliyesi.",
-          "cevap_en": "The catalogue defines it as dual-use: hot-fume extraction at 400 °C for 2 h (S2) in an emergency.",
+          "cevap_tr": "Katalog çift kullanımlı olarak tanımlar; acil durumda (S2) 400 °C’de 2 saat sıcak duman tahliyesi yapar.",
+          "cevap_en": "The catalogue defines it as dual-use; in an emergency (S2) it performs hot-fume extraction at 400 °C for 2 h.",
           "durum": "yayinda",
           "kaynak": "Vortice Torrette kataloğu 194503 (2026) s.4-7"
         },
@@ -359,7 +359,7 @@
           "sira": 1,
           "soru_tr": "Çamaşır kurutur mu?",
           "soru_en": "Does it dry laundry?",
-          "cevap_tr": "NG 16 ve NG 20'de yüksek hızlı fanla kurutma işlevi var; çamaşır cihazın üstüne konur. NG 10'da bu işlev yok.",
+          "cevap_tr": "NG 16 ve NG 20’de yüksek hızlı fanla kurutma işlevi var; çamaşır cihazın üstüne konur. NG 10’da bu işlev yok.",
           "cevap_en": "NG 16 and NG 20 have a drying function with high-speed ventilation; laundry is placed above the unit. NG 10 does not have it.",
           "durum": "yayinda",
           "kaynak": "Vortice DEUMIDO NG kataloğu (2018) s.6-9"
@@ -383,8 +383,8 @@
           "sira": 0,
           "soru_tr": "Ne kadar yükseğe kurulabilir?",
           "soru_en": "How high can it be installed?",
-          "cevap_tr": "En az 2,3 m, önerilen en çok 4 m.",
-          "cevap_en": "At least 2.3 m, recommended maximum 4 m.",
+          "cevap_tr": "Montaj yüksekliği en az 2,3 m olmalıdır; önerilen en yüksek değer 4 m’dir.",
+          "cevap_en": "The minimum mounting height is 2.3 m; the recommended maximum is 4 m.",
           "durum": "yayinda",
           "kaynak": "Vortice AIR DOOR kataloğu 189461 (Mayıs 2025) s.5"
         },
@@ -392,8 +392,8 @@
           "sira": 1,
           "soru_tr": "Ne kadar ses yapar?",
           "soru_en": "How much noise does it make?",
-          "cevap_tr": "2 m’de ses basıncı modele göre 55 dB(A) · düşük hız · 2 m ile 61 dB(A) · yüksek hız · 2 m arasındadır.",
-          "cevap_en": "Sound pressure at 2 m ranges from 55 dB(A) · low speed · 2 m to 61 dB(A) · high speed · 2 m depending on the model.",
+          "cevap_tr": "2 m’de ses basıncı modele ve hıza göre 55 dB(A) (düşük hız) ile 61 dB(A) (yüksek hız) arasındadır.",
+          "cevap_en": "At 2 m the sound pressure is between 55 dB(A) (low speed) and 61 dB(A) (high speed), depending on the model and speed.",
           "durum": "yayinda",
           "kaynak": "Vortice AIR DOOR kataloğu 189461 (Mayıs 2025) s.6"
         }
@@ -416,8 +416,8 @@
           "sira": 1,
           "soru_tr": "Ne kadar yükseğe kurulabilir?",
           "soru_en": "How high can it be installed?",
-          "cevap_tr": "En az 2,3 m, önerilen en çok 4 m.",
-          "cevap_en": "At least 2.3 m, recommended maximum 4 m.",
+          "cevap_tr": "Montaj yüksekliği en az 2,3 m olmalıdır; önerilen en yüksek değer 4 m’dir.",
+          "cevap_en": "The minimum mounting height is 2.3 m; the recommended maximum is 4 m.",
           "durum": "yayinda",
           "kaynak": "Vortice AIR DOOR kataloğu 189461 (Mayıs 2025) s.5"
         }
