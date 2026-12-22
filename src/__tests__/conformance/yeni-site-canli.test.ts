@@ -216,6 +216,14 @@ describe('INV-YENI-SITE-CANLI-1 · sürüm işareti (GIT_SHA) imajdan sağlık u
     expect(derleme).toContain('NEXT_PUBLIC_BELGE_KAPAK_KOKU=$NEXT_PUBLIC_BELGE_KAPAK_KOKU')
   })
 
+  it('site kökü (ALT-372, ARC-439): iş akışı değişkenle ya da önizleme adresiyle derleme argümanı verir, Dockerfile derleme aşamasında ARG+ENV; ad yazım hatası sessizce varsayılana düşmesin', () => {
+    expect(yorumsuz(IMAJ)).toContain("NEXT_PUBLIC_SITE_KOKU=${{ vars.IMAJ_SITE_KOKU || 'https://yeni.venthub.com.tr' }}")
+    const calisma = DOCKERFILE.indexOf('AS calisma')
+    const derleme = yorumsuz(DOCKERFILE.slice(0, calisma))
+    expect(derleme).toMatch(/^ARG NEXT_PUBLIC_SITE_KOKU$/m)
+    expect(derleme).toContain('NEXT_PUBLIC_SITE_KOKU=$NEXT_PUBLIC_SITE_KOKU')
+  })
+
   it('sağlık ucu GIT_SHA değerini `surum` olarak döner ve her istekte okur (force-dynamic)', () => {
     const kod = yorumsuz(SAGLIK)
     expect(kod).toMatch(/process\.env\.GIT_SHA/)
