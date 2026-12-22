@@ -16,7 +16,7 @@ import { HATA_KODU_YER_TUTUCU } from './yedek-metin'
  * ve yığın ASLA basılmaz (üretimde Next zaten gizler, geliştirmede sızmasın diye de okunmaz). `digest` yoksa prototipin yer tutucusu
  * yazılır (GB-3: kodun kaynağı karar bekliyor). Hata Sentry'ye gönderilmez: yeni sitede Sentry kurulu değil.
  */
-export function HataGovdesi({ digest, reset }: { digest?: string; reset: () => void }) {
+export function HataGovdesi({ digest, reset, retry }: { digest?: string; reset: () => void; retry?: () => void }) {
   const m = useDurumMetni()
   const mobil = useContext(OlcuBaglam)
   return (
@@ -28,7 +28,8 @@ export function HataGovdesi({ digest, reset }: { digest?: string; reset: () => v
             {m.hataGovde}
           </VerdictBox>
           <div style={{ display: 'flex', gap: 'var(--bosluk-10)', flexWrap: 'wrap' }}>
-            <Button tur="cerceveli" onClick={() => reset()}>
+            {/* Next 16: `retry` içeriği yeniden getirip çizer; `reset` yeniden getirmeden temizler ve sunucu bileşeni hatasında hata geri döner (Next belgesi error.md). `retry` varsa o kullanılır. */}
+            <Button tur="cerceveli" onClick={() => (retry ?? reset)()}>
               {m.tekrar}
             </Button>
             {m.destekAdresi === null ? null : (

@@ -39,6 +39,16 @@ describe('hata sayfası (DR-14..DR-18)', () => {
     expect(container.textContent).not.toContain('⟦')
   })
 
+  it('"Yeniden dene": retry verilmişse retry çağrılır (reset değil); yoksa reset', () => {
+    const reset = vi.fn()
+    const retry = vi.fn()
+    const { unmount } = saglayiciyla('tr', <HataGovdesi reset={reset} retry={retry} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Yeniden dene' }))
+    expect(retry).toHaveBeenCalledTimes(1)
+    expect(reset).not.toHaveBeenCalled()
+    unmount()
+  })
+
   it('"Yeniden dene" Next reset işlevini çağırır', () => {
     const reset = vi.fn()
     saglayiciyla('tr', <HataGovdesi reset={reset} />)

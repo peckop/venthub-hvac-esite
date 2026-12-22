@@ -21,14 +21,14 @@ function adresDili(): 'tr' | 'en' {
   return yol === '/en' || yol.startsWith('/en/') ? 'en' : 'tr'
 }
 
-export default function KokHatasi({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function KokHatasi({ error, reset, retry }: { error: Error & { digest?: string }; reset: () => void; retry?: () => void }) {
   // Dil adresten okunur (dış kaynak okuması: effect içinde setState değil; sunucu anlık görüntüsü her zaman 'tr').
   const dil = useSyncExternalStore(abonelikYok, adresDili, () => 'tr' as const)
   return (
     <html lang={dil}>
       <body>
         <DurumMetniSaglayici metin={YEDEK_METIN[dil]}>
-          <HataGovdesi digest={error.digest} reset={reset} />
+          <HataGovdesi digest={error.digest} reset={reset} {...(retry === undefined ? {} : { retry })} />
         </DurumMetniSaglayici>
       </body>
     </html>
