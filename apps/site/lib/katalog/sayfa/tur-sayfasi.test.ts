@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { KatalogAile, KatalogKategoriSss, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import prototipSira from '../prototip-sira.json'
 import { aralikYazisi, farkTablosu, modelFotosu, suzgecGruplari, turModeli, turOzeti, turSeriGruplari, turSerileri, turSirala, turSss, type TurModeli, type TurUstAilesi } from './tur-sayfasi'
 import { BELIRTILMEMIS, SUZGEC, tekSeri, turSuz } from './tur-sayfasi-suz'
 
@@ -243,6 +244,18 @@ describe('turSeriGruplari ve fark tablosu "Ürünler" satırı (TR-52/53, TR-63)
     const once = JSON.stringify([seriler, [...ustAileOf], [...ustAileler]])
     turSeriGruplari(seriler, ustAileOf, ustAileler, 'tr')
     expect(JSON.stringify([seriler, [...ustAileOf], [...ustAileler]])).toBe(once)
+  })
+})
+
+describe('turSerileri: eşit model sayısında prototip sırası', () => {
+  it('sayı eşitse prototip-sira.json sırası, listede olmayan seri sonda ada göre', () => {
+    const [k1, k2] = [prototipSira.mekanSeriSirasi[3] ?? '', prototipSira.mekanSeriSirasi[1] ?? '']
+    const sira = turSerileri(
+      [aile({ id: 'z', kod: 'zzz-yok', ad_tr: 'Zeta' }), aile({ id: 'a', kod: k1, ad_tr: 'Üçüncü' }), aile({ id: 'b', kod: 'aaa-yok', ad_tr: 'Alfa' }), aile({ id: 'c', kod: k2, ad_tr: 'İkinci' })],
+      new Map([['z', 5], ['a', 5], ['b', 5], ['c', 5]]),
+      'tr',
+    )
+    expect(sira.map((x) => x.ad)).toEqual(['İkinci', 'Üçüncü', 'Alfa', 'Zeta'])
   })
 })
 
