@@ -78,7 +78,7 @@ export function HesaplaGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin, ser
           <PageTitle mobil={mobil} baslik={A('t.hesapla')} alt={A('ds.hesapla-alt')} style={{ width: '100%' }} />
           <div style={KART_IZGARASI}>
             <Card>
-              <PageTitle kart baslik={A('ds.hesapla-debi')} alt={A('ds.hesapla-debi-alt')} />
+              <PageTitle kart seviye={2} baslik={A('ds.hesapla-debi')} alt={A('ds.hesapla-debi-alt')} />
               <TextField etiket={etAlan} birim="m²" sayisal deger={alan} onDeger={setAlan} kaydirici={{ min: 5, max: 300, adim: 1 }} hata={hata(alan, etAlan)} />
               <TextField etiket={etYuk} birim="m" sayisal deger={yuk} onDeger={setYuk} kaydirici={{ min: 2, max: 6, adim: 0.1 }} hata={hata(yuk, etYuk)} />
               <TextField etiket={etDeg} birim="1/h" sayisal deger={deg} onDeger={setDeg} kaydirici={{ min: 1, max: 20, adim: 1 }} hata={hata(deg, etDeg)} />

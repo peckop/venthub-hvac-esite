@@ -101,13 +101,13 @@ describe('UygulamaAlanlariGovdesi (liste)', () => {
     expect(img?.getAttribute('alt')).toBe('')
     expect(img?.getAttribute('src')).toBe('/x/konut.svg')
   })
-  it('telefon: mobil satır (simge kutusu 48), masaüstü 72 (bilinçli fark UA-39)', () => {
+  it('telefon da masaüstü karosu çizer, prototipteki gibi (UA-39)', () => {
     const masa = render(<UygulamaAlanlariGovdesi {...liste} mobil={false} karolar={[liste.karolar[0]!]} />)
     expect(masa.container.querySelector('[data-vh-ual] img')?.getAttribute('width')).toBe('48')
     expect(masa.container.querySelector('[data-vh-ual]')?.getAttribute('data-mob')).toBe('0')
     cleanup()
     const tel = render(<UygulamaAlanlariGovdesi {...liste} mobil karolar={[liste.karolar[0]!]} />)
-    expect(tel.container.querySelector('[data-vh-ual] img')?.getAttribute('width')).toBe('36')
+    expect(tel.container.querySelector('[data-vh-ual] img')?.getAttribute('width')).toBe('48')
     expect(tel.container.querySelector('[data-vh-ual]')?.getAttribute('data-mob')).toBe('1')
   })
   it('0 karo: yalnız başlık, hata iletisi yok', () => {

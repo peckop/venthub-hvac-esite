@@ -164,6 +164,15 @@ describe('vitrin düzeni: telefonda "Kategoriler" alt tabakası', () => {
     expect(sekme().getAttribute('aria-current')).toBe(beklenen)
   })
 
+  it('alt çubukta "Bize ulaşın" sekmesi iletişim sayfasında işaretli, Ürünler değil (BL-5, DS-4)', async () => {
+    yol.deger = '/tr/iletisim'
+    ekran(true)
+    render(await duzen())
+    const cubuk = within(screen.getByRole('navigation', { name: sozluk('tr')['ds.tab-menu'] }))
+    expect(cubuk.getByRole('link', { name: sozluk('tr')['ds.tab-iletisim'] }).getAttribute('aria-current')).toBe('page')
+    expect(sekme().getAttribute('aria-current')).toBeNull()
+  })
+
   it('modeli olmayan grup ve tür çizilmez', async () => {
     yukle.mockResolvedValue([
       { ...GRUPLAR[0]!, turler: [...GRUPLAR[0]!.turler, { id: 'bos-tur', ad: 'Boş tür', model: 0 }] },
