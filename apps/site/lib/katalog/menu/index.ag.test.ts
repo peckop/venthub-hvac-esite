@@ -82,6 +82,21 @@ describe('menuGruplariYukle: gerçek yükleyiciler, ağ sahte', () => {
     for (const cagri of uyari.mock.calls) expect(String(cagri[0])).toContain('ortamı kurulu değil')
   })
 
+  it('derlemede (NEXT_PHASE=phase-production-build) sahte loopback adresiyle ağa gidilmez: boş liste ve "ortamı kurulu değil" uyarısı (URN-254, CI derlemesi)', async () => {
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    const ag = vi.fn(() => Promise.reject(new TypeError('fetch failed')))
+    vi.stubGlobal('fetch', ag)
+
+    for (const adres of ['http://127.0.0.1:54321', 'http://localhost:54321']) {
+      vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', adres)
+      await expect(menuGruplariYukle(adres.includes('local') ? 'en' : 'tr')).resolves.toEqual([])
+    }
+
+    expect(ag).not.toHaveBeenCalled()
+    expect(uyari).toHaveBeenCalledTimes(2)
+    for (const cagri of uyari.mock.calls) expect(String(cagri[0])).toContain('ortamı kurulu değil')
+  })
+
   it('kontrol: ağ yanıt verince aynı bağlama menüyü kurar (iki tablo okunur, tür fotoğrafı serinin kapağına düşer, hata uyarısı yok)', async () => {
     const yanit = (govde: unknown): Response => new Response(JSON.stringify(govde), { status: 200, headers: { 'content-type': 'application/json' } })
     const ag = vi.fn((girdi: string | URL | Request) => {
@@ -113,6 +128,7 @@ describe('menuGruplariYukle: gerçek yükleyiciler, ağ sahte', () => {
   it('derlemede (NEXT_PHASE=phase-production-build) tek geçici 522 menü okumasını düşürmez: yeniden denenir ve menü kurulur', async () => {
     vi.useFakeTimers()
     vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://proje.supabase.co') // gerçek adres: loopback kısa devresi yok
     const yanit = (govde: unknown, durum = 200): Response => new Response(JSON.stringify(govde), { status: durum, headers: { 'content-type': 'application/json' } })
     let kopmaVerildi = false
     const ag = vi.fn((girdi: string | URL | Request) => {
@@ -139,6 +155,7 @@ describe('menuGruplariYukle: gerçek yükleyiciler, ağ sahte', () => {
   it('derlemede 522 yeniden deneme sınırını aşarsa menü FIRLATIR (boş menüyle sayfa üretilmez)', async () => {
     vi.useFakeTimers()
     vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://proje.supabase.co') // gerçek adres: loopback kısa devresi yok
     const ag = vi.fn(() => Promise.resolve(new Response('error code: 522', { status: 522 })))
     vi.stubGlobal('fetch', ag)
 

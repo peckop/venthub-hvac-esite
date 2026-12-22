@@ -2,6 +2,7 @@ import { cache } from 'react'
 import type { MegaMenuGrup } from '@/components/ds/shell/MegaMenu'
 import type { Dil } from '@/lib/dil'
 import { okumaOrtamiHazirMi } from '@/lib/katalog/sayfa/yukleyiciler'
+import { derlemedeSahteAdresMi } from '@/lib/supabase/derleme-asamasi'
 import { kategoriModelSayilariYukle, menuKategoriAgaciYukle } from '@/lib/services/katalog/yukleyici'
 import { menuGruplariOku, type MenuBagimliliklari } from './oku'
 
@@ -18,7 +19,8 @@ import { menuGruplariOku, type MenuBagimliliklari } from './oku'
  */
 
 const MENU_BAGIMLILIKLARI: MenuBagimliliklari = {
-  ortamHazirMi: okumaOrtamiHazirMi,
+  // Derlemede sahte (loopback) adres "kurulu değil" sayılır: boş menü o derlemenin sayfalarını yazar ama canlı imaj gerçek adresle derler (URN-189 eşi).
+  ortamHazirMi: () => okumaOrtamiHazirMi() && !derlemedeSahteAdresMi(),
   kategoriAgaci: () => menuKategoriAgaciYukle(),
   modelSayilari: () => kategoriModelSayilariYukle(),
   uyar: (mesaj) => process.emitWarning(mesaj),
