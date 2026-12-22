@@ -158,7 +158,7 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[]) {
         {agac === null ? null : (
           <div data-vh-agac="" className="hidden md:block md:flex-none">
             {/* UK-5 / GR-20 (TSR-204): prototip 1366'da ağaç 260 AÇIK (içerik x332, 979 geniş, 3 sütun); yeni dar şeritle başlıyordu (içerik x116, 4 sütun) */}
-            <MobileTree yan ilkDar={false} dugumler={agac} bulunulan="urunler" metin={agacMetni(dil)} />
+            <MobileTree yan ilkDar dugumler={agac} bulunulan="urunler" metin={agacMetni(dil)} />
           </div>
         )}
         {/* UK-3 (TSR-154): prototip içerik sütunu boşluğu `--sayfa-ara` (56; telefon 36), `--space-block` (30/18) değil */}
