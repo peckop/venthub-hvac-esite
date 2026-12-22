@@ -1,0 +1,184 @@
+{
+  "paket": "sanikit",
+  "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+  "kaynak": {
+    "belge": "Vortice MEV - Heat Recovery (188510)",
+    "baski": "2025-01",
+    "sayfa": "100-106",
+    "not": "Katalogda debi, güç, basınç ve ses değeri YOK; teknik alanı boş kalır, ölçüler olcu_cizimi yoluyla yazılır. Sağlık beyanları (virüs, bakteri, COVID) metne konmadı."
+  },
+  "aile": {
+    "kod": "vortice-sanikit",
+    "beklenen": {
+      "kapak_gorsel_yol": null,
+      "aciklama_tr": null,
+      "aciklama_en": null,
+      "olcu_cizimi": {
+        "harf": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "olcu": {},
+        "birim": "mm",
+        "cizim": [
+          {
+            "konum": {
+              "A": [
+                0.165,
+                0.928
+              ],
+              "B": [
+                0.715,
+                0.739
+              ],
+              "C": [
+                0.481,
+                0.486
+              ],
+              "D": [
+                0.973,
+                0.384
+              ],
+              "E": "çizimde yok",
+              "F": "çizimde yok",
+              "G": "çizimde yok"
+            },
+            "gorsel": "https://medya.venthub.com.tr/olcu/sanikit-s105.png",
+            "modeller": [],
+            "kaynakSayfa": 105
+          }
+        ],
+        "kaynak": {
+          "belge": "Vortice MEV - Heat Recovery (188510)",
+          "sayfa": "103, 105"
+        }
+      },
+      "durum": "taslak"
+    },
+    "yeni": {
+      "kapak_gorsel_yol": "https://medya.venthub.com.tr/vortice-sanikit/VRT-25095.webp",
+      "aciklama_tr": "VORT SANIKIT, merkezi ısı geri kazanım cihazlarından geçen havanın fotokataliz modülüyle arıtılması için tasarlanmış hava sanitasyon kitidir. Plastik gövdeli bir plenum ile ses yalıtımlı, EC fırçasız motorlu bir kanal fanının eşleşmesinden oluşur; fan hızı potansiyometreyle ayarlanır. UV lambanın tahmini ömrü iki yıldır.",
+      "aciklama_en": "VORT SANIKIT is an air sanitisation kit designed to treat the air passing through centralised heat recovery units with a photocatalysis module. It couples a plastic plenum with a soundproof duct fan driven by an EC brushless motor; fan speed is set with a potentiometer. The estimated UV lamp life is two years.",
+      "olcu_cizimi": {
+        "harf": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "olcu": {
+          "VRT-25095": {
+            "A": 318,
+            "B": 299,
+            "C": 399,
+            "D": 215,
+            "E": 125,
+            "F": 160,
+            "G": 85
+          },
+          "VRT-25096": {
+            "A": 578,
+            "B": 722,
+            "C": 366,
+            "D": 148,
+            "E": 125
+          }
+        },
+        "birim": "mm",
+        "cizim": [
+          {
+            "konum": {
+              "A": [
+                0.165,
+                0.928
+              ],
+              "B": [
+                0.715,
+                0.739
+              ],
+              "C": [
+                0.481,
+                0.486
+              ],
+              "D": [
+                0.973,
+                0.384
+              ],
+              "E": "çizimde yok",
+              "F": "çizimde yok",
+              "G": "çizimde yok"
+            },
+            "gorsel": "https://medya.venthub.com.tr/olcu/sanikit-s105.png",
+            "modeller": [
+              "VRT-25096"
+            ],
+            "kaynakSayfa": 105
+          }
+        ],
+        "kaynak": {
+          "belge": "Vortice MEV - Heat Recovery (188510)",
+          "sayfa": "103, 105"
+        }
+      }
+    }
+  },
+  "modeller": [
+    {
+      "sku": "VRT-25095",
+      "beklenen": {
+        "kisa_aciklama_tr": null,
+        "kisa_aciklama_en": null,
+        "durum": "taslak"
+      },
+      "yeni": {
+        "kisa_aciklama_tr": "Merkezi ısı geri kazanım cihazları için fotokataliz modüllü hava sanitasyon kiti; Lineo Quiet ES 17170 ile birlikte kullanılır.",
+        "kisa_aciklama_en": "Air sanitisation kit with photocatalysis module for centralised heat recovery units; used with Lineo Quiet ES 17170."
+      },
+      "gorseller": [
+        {
+          "yol": "https://medya.venthub.com.tr/vortice-sanikit/VRT-25095.webp",
+          "foto_turu": "model",
+          "sira": 1,
+          "alt_tr": "VORT SANIKIT 250 hava sanitasyon kiti",
+          "alt_en": "VORT SANIKIT 250 air sanitisation kit"
+        }
+      ]
+    },
+    {
+      "sku": "VRT-25096",
+      "beklenen": {
+        "kisa_aciklama_tr": null,
+        "kisa_aciklama_en": null,
+        "durum": "taslak"
+      },
+      "yeni": {
+        "kisa_aciklama_tr": "Merkezi ısı geri kazanım cihazları için fotokataliz modüllü hava sanitasyon kiti; Lineo Quiet ES 17171 ile birlikte kullanılır.",
+        "kisa_aciklama_en": "Air sanitisation kit with photocatalysis module for centralised heat recovery units; used with Lineo Quiet ES 17171."
+      },
+      "gorseller": [
+        {
+          "yol": "https://medya.venthub.com.tr/vortice-sanikit/VRT-25096.webp",
+          "foto_turu": "model",
+          "sira": 1,
+          "alt_tr": "VORT SANIKIT 400 hava sanitasyon kiti",
+          "alt_en": "VORT SANIKIT 400 air sanitisation kit"
+        }
+      ]
+    }
+  ],
+  "yuklenecekGorseller": [],
+  "eksikGorseller": [
+    {
+      "ne": "VORT SANIKIT 250 ölçü çizimi (katalog s.103) medya adresinde yok; olcu_cizimi.cizim yalnız s.105 (400)",
+      "yapilacak": "çizim görseli üretilip yüklenecek ve konumlar çıkarılacak (ayrı iş, Recep onayı)"
+    }
+  ]
+}
