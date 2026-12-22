@@ -268,6 +268,30 @@ describe('modelSayfaVerisi', () => {
     expect(tek?.konum.map((k) => k.ad)).toEqual(['Konut Havalandırma', 'Kanal Tipi Fanlar', 'Lineo 100 Quiet'])
   })
 
+  it('motor seçicisi: üst aile kardeş serilerinin modelleri seçiciye katılır; komşu tablosu ve "n model" sayısı (komsular) değişmez', async () => {
+    const bagli = { ...SERI, ust_aile_id: 'u-lineo' }
+    const ES: KatalogMarkaSerisi = { ...SERI, id: 'a-es', kod: 'lq-es', ust_aile_id: 'u-lineo', slug_tr: 'lineo-quiet-es', slug_en: 'lineo-quiet-es-en' }
+    const ESMODEL: KatalogModelOzet = { ...KARDES, id: 'm-es', aile_id: 'a-es', sku: 'VRT-17170', ad_tr: 'Lineo 100 Quiet ES', ad_en: 'Lineo 100 Quiet ES', teknik: { ...TEKNIK, motor_type: 'EC' }, slug_tr: 'lineo-100-quiet-es', slug_en: 'lineo-100-quiet-es-en' }
+    const yuk = (kardesVar: boolean) => yukleyiciler({
+      seriler: async () => (kardesVar ? [bagli, ES] : [bagli]),
+      aileModelleri: async (id) => (id === 'a-es' ? [ESMODEL] : [MODEL, KARDES]),
+    })
+    const tek = await modelSayfaVerisi(PARCA, 'tr', yuk(false), ETIKET)
+    const iki = await modelSayfaVerisi(PARCA, 'tr', yuk(true), ETIKET)
+    expect(iki?.komsular.map((k) => k.sku)).toEqual(['VRT-17160', 'VRT-17161'])
+    expect(iki?.komsular).toEqual(tek?.komsular)
+    expect(iki?.seciciKomsulari.map((k) => k.sku)).toEqual(['VRT-17160', 'VRT-17161', 'VRT-17170'])
+    expect(iki?.seciciKomsulari.at(-1)?.motor).toBe('EC')
+    expect(tek?.seciciKomsulari.map((k) => k.sku)).toEqual(['VRT-17160', 'VRT-17161'])
+  })
+
+  it('motor seçicisi: kardeş serinin modelleri okunamazsa seçici yalnız bu seriyle kurulur', async () => {
+    const bagli = { ...SERI, ust_aile_id: 'u-lineo' }
+    const ES: KatalogMarkaSerisi = { ...SERI, id: 'a-es', kod: 'lq-es', ust_aile_id: 'u-lineo' }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [bagli, ES], aileModelleri: async (id) => { if (id === 'a-es') throw new Error('ağ yok'); return [MODEL, KARDES] } }), ETIKET)
+    expect(v?.seciciKomsulari.map((k) => k.sku)).toEqual(['VRT-17160', 'VRT-17161'])
+  })
+
   it('MD-4: seri bir üst aileye bağlıysa konumda "Lineo serisi" katı (kategori ile seri arasında, bağlantılı); satırı okunamazsa ya da etiket verilmezse kat yok', async () => {
     const bagli = { ...SERI, ust_aile_id: 'u-lineo' }
     const UST = { id: 'u-lineo', marka_id: 'mk-1', kod: 'lineo', ad: 'Lineo', slug_tr: 'vortice-lineo-serisi', slug_en: 'vortice-lineo-range', sira: 1 }

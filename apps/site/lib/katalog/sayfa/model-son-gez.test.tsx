@@ -29,6 +29,7 @@ const VERI = (ek: Partial<ModelSayfaVerisi> = {}): ModelSayfaVerisi =>
     kademeTablosu: [],
     egri: [],
     komsular: [],
+    seciciKomsulari: [],
     sutunlar: [],
     sss: [],
     garantiYil: null,

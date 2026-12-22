@@ -35,6 +35,8 @@ export interface ModelKapagiProps {
   adresler: { tr: string | null; en: string | null }
   /** Seri içi modeller (çap seçici). */
   komsular: ModelKomsusu[]
+  /** Çap + motor seçicisinin modelleri (üst aile kardeş serileri dahil); verilmezse `komsular`. */
+  seciciKomsulari?: ModelKomsusu[]
   cap?: number
   /** Kapaktaki çap çipi ("Ø 100 mm", MD-14); modelin çapı yoksa verilmez ve çip çizilmez. */
   capCipi?: string
@@ -55,7 +57,7 @@ export interface ModelKapagiProps {
   motorEtiketi: string
 }
 
-export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi, motorEtiketi }: ModelKapagiProps) {
+export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, seciciKomsulari, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi, motorEtiketi }: ModelKapagiProps) {
   const mobil = React.useContext(OlcuBaglam)
   const liste = React.useContext(ListeBaglam)
   const kiyas = React.useContext(KiyasBaglam)
@@ -85,12 +87,12 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   }
 
   // Çap + motor seçicisi (MD-16, MD-25): seri modelleri çap × motor bileşimleridir; motor bilgisi yoksa tek eksen (seçenek başına bir model).
-  const secici = seciciKur(komsular, sku, { cap: capEtiketi, motor: motorEtiketi })
+  const secici = seciciKur(seciciKomsulari ?? komsular, sku, { cap: capEtiketi, motor: motorEtiketi })
   const eksen = secici === null ? null : secici.eksenler
   const secim = secici === null ? undefined : secici.secim
   const onSecim = (s: Record<string, string>, degisen: string) => {
     const hedefSku = secici?.hedef(s, degisen)
-    const hedef = komsular.find((k) => k.sku === hedefSku)
+    const hedef = (seciciKomsulari ?? komsular).find((k) => k.sku === hedefSku)
     if (hedef?.href !== undefined && hedef.sku !== sku) router.push(hedef.href)
   }
 

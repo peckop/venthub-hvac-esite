@@ -149,6 +149,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           adlar={veri.adlar}
           adresler={veri.adresler}
           komsular={veri.komsular}
+          seciciKomsulari={veri.seciciKomsulari}
           {...(capCipi === undefined ? {} : { capCipi })}
           {...(egriVar ? { egriBolumu: bolumKimligi.egri } : {})}
           {...(wa === undefined ? {} : { wa })}
