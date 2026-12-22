@@ -30,7 +30,13 @@ type Secili = Record<string, Array<string | number>>
 export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, metin }: SeriModelListesiProps) {
   const mobil = React.useContext(OlcuBaglam)
   // Çalışma noktası (SR-37): "Fan performansı" bölümündeki debi ve basınç; sağlayıcı yoksa süzme yok.
-  const ihtiyac = useSeriIhtiyac()?.ihtiyac
+  const baglam = useSeriIhtiyac()
+  const ihtiyac = baglam?.ihtiyac
+  const adayKaydet = baglam?.adayKaydet
+  // Seri içi öneri adayları (URN-287): bu liste eğrileri zaten taşır; "Fan performansı" bölümü aynı veriyi buradan okur (ikinci kopya yok).
+  React.useEffect(() => {
+    adayKaydet?.(modeller.filter((m) => m.egri.length > 0).map((m) => ({ sku: m.sku, ad: m.ad, kademeler: m.egri, ...(m.href === undefined ? {} : { href: m.href }) })))
+  }, [modeller, adayKaydet])
   const ekle = React.useContext(ListeBaglam)?.ekle
   const onEkle = (sku: string, eylem: 'teklif' | 'sepet') => {
     if (eylem !== 'teklif' || ekle === undefined) return

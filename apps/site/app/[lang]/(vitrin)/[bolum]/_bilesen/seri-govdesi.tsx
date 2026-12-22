@@ -174,7 +174,6 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
               kademeler={veri.egri.kademeler}
               metin={seriEgriMetni(dil)}
               gorunenSku={veri.egri.sku}
-              adaylar={veri.modeller.filter((mm) => mm.egri.length > 0).map((mm) => ({ sku: mm.sku, ad: mm.ad, kademeler: mm.egri, ...(mm.href === undefined ? {} : { href: mm.href }) }))}
             />
           )}
         </BolumYerTutucu>
