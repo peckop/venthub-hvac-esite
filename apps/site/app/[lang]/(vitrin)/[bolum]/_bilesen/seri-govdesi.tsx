@@ -5,19 +5,20 @@ import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
-import { seriEgriMetni, seriKartMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
+import { seriEgriMetni, seriKartMetni, seriListeMetni, seriKesitMetni, seriMetniDoldur, seriSayfaMetni, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
 import { BOS_DEGER, BolumYerTutucu } from './bolum-yer-tutucu'
 import { SayfaKabi } from './liste-bolumleri'
 import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
-import { SeriAksesuarlari, SeriAyrintilari, SeriSss } from './seri-kayit-bolumleri'
+import { SeriAksesuarlari, SeriAyrintilari, SeriHangisi, SeriKesit, SeriSss } from './seri-kayit-bolumleri'
 import { SeriOlcu } from './seri-olcu'
 import { SeriOteki } from './seri-oteki'
 import { SeriModelListesi } from './seri-model-listesi'
 import { SeriSes } from './seri-ses'
 import { SeriSirada } from './seri-sirada'
 import { SeriUst } from './seri-ust'
+import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 
 /**
  * Seri sayfası gövdesi (TSR-150, şartname SR-1…SR-104'ün URUN payı, URN-221; prototip `templates/aile/Aile.dc.html` seri kipi). `aile` rota
@@ -43,13 +44,17 @@ export interface SeriGovdesiGirdisi {
 export async function seriGovdesiVarsa({ dil, slug, adres, tur }: SeriGovdesiGirdisi): Promise<ReactElement | null> {
   if (tur !== 'aile') return null
   const s = sozluk(dil)
-  const veri = await seriSayfasi(slug, adres, dil, SERI_YUKLEYICILERI, {
-    cap: `${s['ds.kanal-capi']} (mm)`,
-    koruma: s['js.Koruma sınıfı'],
-    hiz: (n) => seriMetniDoldur(s['ds.n-hiz'], { n: String(n) }),
-  })
+  // SR-17: sol "Kategoriler" ağacı (1180 altında dar "Aç: Kategoriler" düğmesi); veri ürünler kökünün önbellekli okumalarıdır, hata yutulmaz.
+  const [veri, agac] = await Promise.all([
+    seriSayfasi(slug, adres, dil, SERI_YUKLEYICILERI, {
+      cap: `${s['ds.kanal-capi']} (mm)`,
+      koruma: s['js.Koruma sınıfı'],
+      hiz: (n) => seriMetniDoldur(s['ds.n-hiz'], { n: String(n) }),
+    }),
+    agacVerisi(dil, adres),
+  ])
   if (veri === null) return <SeriBulunamadi dil={dil} />
-  return <SeriGovdesi dil={dil} veri={veri} />
+  return <SeriGovdesi dil={dil} veri={veri} agac={agac} />
 }
 
 /** Seri okunamadığında: başlık (h1) + açıklama + "Ürünler" çıkış düğmesi. */
@@ -81,7 +86,7 @@ export function markasizAd(ad: string, marka: string | undefined): string {
   return ad.toLocaleLowerCase('en-US').startsWith(onek.toLocaleLowerCase('en-US')) ? ad.slice(onek.length).trimStart() : ad
 }
 
-export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
+export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSayfasi; agac?: KategoriAgacVerisi | null }) {
   const m = seriSayfaMetni(dil)
   const s = sozluk(dil)
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
@@ -141,6 +146,7 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
 
   return (
     <SayfaKabi tur="aile">
+      <KategoriAgacli dil={dil} veri={agac}>
       {/* Ortak çalışma noktası (URN-278, SR-37): "Fan performansı" girişi ile "Modeller" listesinin ihtiyaç süzmesi aynı durumu paylaşır; sağlayıcı DOM üretmez. */}
       <SeriIhtiyacSaglayici>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
@@ -178,8 +184,12 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           <SeriOteki key={k.id} id={`k-${k.id}`} kartlar={k.urunler} etiket="" baslik={k.baslik} alt={k.alt} />
         ))}
         {/* Prototipin sayfa sırası (SR-16): Modeller, Hangisi, Kesit, Ses, Fan performansı, Ölçüler, Aksesuar, Ayrıntılar, SSS. Veri yoksa yer tutucu. */}
-        <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu} />
-        <BolumYerTutucu id="k-kesit" baslik={m.yapi} {...yerTutucu} />
+        <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu}>
+          {veri.kayit === null || veri.kayit.hangisi.length === 0 ? null : <SeriHangisi secimler={veri.kayit.hangisi} />}
+        </BolumYerTutucu>
+        <BolumYerTutucu id="k-kesit" baslik={m.yapi} {...yerTutucu}>
+          {veri.kayit?.kesit == null ? null : <SeriKesit kesit={veri.kayit.kesit} metin={seriKesitMetni(dil)} />}
+        </BolumYerTutucu>
         <BolumYerTutucu id="k-ses" etiket={m.ses} baslik={m.sesBaslik} {...yerTutucu}>
           {veri.sesTablosuVar ? <SeriSes dil={dil} ses={veri.ses} modeller={veri.modeller} metin={seriSesMetni(dil)} /> : null}
         </BolumYerTutucu>
@@ -250,6 +260,7 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           ...(veri.tur === null || veri.tur.href === undefined || turTum === null || veri.tur.seriSayisi - 1 <= otekiSeriler.length ? [] : [{ ad: turTum, alt: m.siradaAltTur, href: veri.tur.href }]),
         ]}
       />
+      </KategoriAgacli>
     </SayfaKabi>
   )
 }

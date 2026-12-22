@@ -139,7 +139,7 @@ const DS_ANAHTARLARI = [
   'ds.arama-ph', 'ds.arama-ph-kisa', 'ds.sesle', 'ds.sesle-izin', 'ds.sesle-duyulmadi', 'ds.sesle-yok',
   'ds.tara', 'ds.tara-bul', 'ds.tara-elle', 'ds.tara-foto', 'ds.tara-foto-yok', 'ds.tara-not', 'ds.tara-yok',
   'ds.kisa-kodla-ara', 'ds.mega-kod-alt', 'ds.kisa-uygun-urun', 'ds.mega-hesap-alt', 'ds.kisa-alanlar', 'ds.mega-alan-alt',
-  'f.aciklamaS', 'f.aciklamaT', 'f.iletisim', 'ss.basa-don',
+  'f.aciklamaS', 'f.aciklamaT', 'f.iletisim', 'ss.basa-don', 'js.Telefon', 'js.E-posta',
   // Dolu "Teklif listeniz" paneli (ds/shell `QuotePanel` ve içindeki `Panel`, `QuantityStepper`, `TextField`, `bicim`).
   'ds.kdv-n', 'ds.liste-ara-toplam', 'ds.liste-baglanti-kopyalandi', 'ds.liste-bosalt', 'ds.liste-bosalt-soru', 'ds.liste-bosaltildi', 'ds.liste-fiyatsiz-not', 'ds.liste-hepsi-saklandi', 'ds.liste-kaldirildi', 'ds.liste-listeye-al', 'ds.liste-paylas', 'ds.liste-sakla-bosalt', 'ds.liste-saklanandan-sil', 'ds.liste-saklananlar', 'ds.liste-saklandi', 'ds.liste-sepete-al', 'ds.liste-sonraya-sakla', 'ds.liste-tumunu-kaldir', 'ds.n-urun-n-adet',
   'ds.birlikte', 'ds.proje-adi', 'ds.proje-ekle', 'ds.proje-genel', 'ds.proje-not-yer', 'ds.proje-yeni', 'ds.talep-durum-alindi', 'ds.talep-durum-gonderildi', 'ds.talep-durum-hazirlaniyor', 'ds.talep-ihtiyac', 'ds.talep-ozet', 'ds.talep-son', 'ds.talep-tekrar', 'ds.talep-tekrarlandi',
