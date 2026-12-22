@@ -13,14 +13,13 @@ set statement_timeout = '60s';
 
 begin;
 
--- sayımla silme arasında yeni satır girmesin
-lock table if exists public.satis_talep in access exclusive mode;
-
 do $g$
 declare
   v_say bigint;
 begin
   if to_regclass('public.satis_talep') is not null then
+    -- sayımla silme arasında yeni satır girmesin (LOCK TABLE'ın IF EXISTS biçimi yok; koşul burada)
+    execute 'lock table public.satis_talep in access exclusive mode';
     execute 'select count(*) from public.satis_talep' into v_say;
     if v_say > 0 and coalesce(current_setting('sts46.geri_alma_veri_silme_onayi', true), '') <> 'evet' then
       raise exception 'STS-46 geri alma: satis_talep tablosunda % satir var; veri silme onayi yok (sts46.geri_alma_veri_silme_onayi = evet)', v_say;
