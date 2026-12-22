@@ -13,8 +13,8 @@
  *
  * ⚠SINIR (adıyla):
  *  (1) Bu nöbetçi yalnız KOŞTUĞU ANDAKİ son ~6 saati görür; 6 saatten eski 401'ler görünmez. Sıklık (ALT-353): db-advisor.yml
- *      günde bir ve canlıyı ilgilendiren PR'larda koşar; ayrıca .github/workflows/webhook-nobetcisi.yml her 5 saatte (UTC 01:17,
- *      06:17, 11:17, 16:17, 21:17) bu betiği TEK başına koşar: en uzun NOMİNAL boşluk 5 saat < ttl 6 saat (GitHub schedule gecikmesi garantiyi kaldırır; daraltır, kapatmaz). Kalıcı sayaç (tablo) migration'dır, ayrı karar.
+ *      günde bir ve canlıyı ilgilendiren PR'larda koşar; ayrıca .github/workflows/webhook-nobetcisi.yml her 2 saatte (UTC 01:17,
+ *      03:17, …, 23:17) bu betiği TEK başına koşar: en uzun NOMİNAL boşluk 2 saat < ttl 6 saat (GitHub schedule gecikmesi garantiyi kaldırır; daraltır, kapatmaz). Kalıcı sayaç (tablo) migration'dır, ayrı karar.
  *  (2) net._http_response'ta adres sütunu yoktur: tablo TÜM pg_net çağrılarını (teklif ve ödeme bildirimleri
  *      dahil) içerir. Bu yüzden sayı "önbellek webhook'u" değil "pg_net giden istekleri" için ölçümdür.
  *  (3) Kırmızı eşiği (aşağıda) bir ÖNERİDİR, ölçülmüş bir taban değildir; ilk haftalarda gözle ayarlanır.

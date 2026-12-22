@@ -1,4 +1,4 @@
-name: Webhook nobetcisi (5 saatlik)
+name: Webhook nobetcisi (2 saatlik)
 
 # ══════════════════════════════════════════════════════════════════════════════
 # ALT-353 / ALT-349 — INV-WEBHOOK-YANIT-1 nöbetçisinin SIK ve HAFİF zamanlı koşusu.
@@ -9,13 +9,13 @@ name: Webhook nobetcisi (5 saatlik)
 # KÖR. 17 Kasım'daki gerçek olay (ALT-206: 10 imzalı webhook'un 10'u 401) bu pencerede, PR koşusunda yakalandı.
 # ÖLÇÜM (6 gün, 327 koşu): nöbetçi #3163'ten ÖNCE de PR trafiğine bağlıydı ve 6 saati aşan boşluklar vardı
 # (17,7 / 76,9 / 10,9 / 8,3 saat); bu iş o boşlukları DARALTIR.
-# ⚠NOMİNAL 5 SAAT, GARANTİ DEĞİL: GitHub schedule yük altında gecikir ve koşu düşürebilir (belge: events-that-trigger-workflows).
+# ⚠NOMİNAL 2 SAAT, GARANTİ DEĞİL: GitHub schedule yük altında gecikir ve koşu düşürebilir (belge: events-that-trigger-workflows).
 # Bu depoda ölçüldü (22 Aralık): 6 saatlik nominal cron 7-10 saatte koşuyor ("Dunya durumu"). Bu yüzden 6 saatlik pencere SIK kaçırılabilir;
 # kapatan çözüm kalıcı sayaç (tablo = migration, Recep onayı) ya da daha sık cron'dur ve ayrı karardır.
 #
 # ⚠YÜK: TEK sorgu (select ... from net._http_response), TEK bağlantı, kısa süre sınırı. Diğer canlı DB kapıları
 # (advisor, catalog-integrity, rls-role-coverage, admin-smoke) günde bir kalır (OPS-791, Recep 344 kararı).
-# Nominal aralık ttl'den (6 saat) kısadır: UTC 01, 06, 11, 16, 21 (en uzun nominal boşluk 5 saat; gecikmede aşılabilir).
+# Nominal aralık ttl'den (6 saat) kısadır: UTC tek saatler 01, 03, ..., 23 (günde 12 koşu; en uzun nominal boşluk 2 saat; GitHub gecikmesi 4 saate kadar çıksa da çoğu boşluk 6 saatin altında kalır). Karar: proje sahibi 22 Aralık 2026 OPS penceresinde 2 saatte bire onay verdi (ALT-353, denetçi O1).
 #
 # ⚠YENİ CRON: bu iş akışı yeni bir zamanlayıcıdır; OPS'a bildirildi (karar 53, OPS-791 kapsamı).
 # Kırmızı = nöbetçi kırmızı (yanıtların yarısı 401) ya da ÖLÇEMEDİ (olcememek gecmek degildir); bloklayacak PR yoktur
@@ -26,7 +26,7 @@ name: Webhook nobetcisi (5 saatlik)
 on:
   schedule:
     # Dakika 0 KASITEN değil (saat başı kuyruğu yoğun, schedule orada gecikir/düşer).
-    - cron: '17 1,6,11,16,21 * * *'
+    - cron: '17 1,3,5,7,9,11,13,15,17,19,21,23 * * *'
   workflow_dispatch:
 
 # Depo PUBLIC: `permissions:` yazılınca varsayılanlar düşer, `contents: read` ZORUNLU.

@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 const KOK = process.cwd()
 const YOL = '.github/workflows/webhook-nobetcisi.yml'
 const TTL_SAAT = 6
-const MAKS_GUNLUK_KOSU = 6
+const MAKS_GUNLUK_KOSU = 12
 const MAKS_STATEMENT_TIMEOUT_MS = 15000
 
 /** Saf denetim: iş akışı metninden ihlal listesi çıkarır (boş = temiz). */
@@ -49,7 +49,7 @@ export function ihlaller(ham: string): string[] {
         const sonraki = i === sirali.length - 1 ? sirali[0] + 24 : sirali[i + 1]
         enUzun = Math.max(enUzun, sonraki - s)
       })
-      if (sirali.length > MAKS_GUNLUK_KOSU) out.push(`günde ${sirali.length} koşu: yük kararı en çok ${MAKS_GUNLUK_KOSU} (Recep 344)`)
+      if (sirali.length > MAKS_GUNLUK_KOSU) out.push(`günde ${sirali.length} koşu: yük kararı en çok ${MAKS_GUNLUK_KOSU} (proje sahibi kararı, 22 Aralık, ALT-353)`)
       if (sirali.length < 2 || enUzun >= TTL_SAAT) out.push(`en uzun boşluk ${enUzun} saat: pg_net.ttl (${TTL_SAAT} saat) altında olmalı`)
       if (dk === '0') out.push('dakika 0 yasak (saat başı kuyruğu)')
     }
@@ -97,9 +97,9 @@ describe('INV-WEBHOOK-NOBETCI-SIK-1 · webhook nöbetçisi zamanlı iş akışı
   })
 
   const SABOTAJLAR: Array<[string, (s: string) => string, string]> = [
-    ['cron günde bire seyrelir', (s) => s.replace("'17 1,6,11,16,21 * * *'", "'17 4 * * *'"), 'en uzun boşluk'],
-    ['cron boşluğu 6 saate çıkar', (s) => s.replace("'17 1,6,11,16,21 * * *'", "'17 0,6,12,18 * * *'"), 'en uzun boşluk 6'],
-    ['cron dakika 0 olur', (s) => s.replace("'17 1,6,11,16,21 * * *'", "'0 1,6,11,16,21 * * *'"), 'dakika 0'],
+    ['cron günde bire seyrelir', (s) => s.replace("'17 1,3,5,7,9,11,13,15,17,19,21,23 * * *'", "'17 4 * * *'"), 'en uzun boşluk'],
+    ['cron boşluğu 6 saate çıkar', (s) => s.replace("'17 1,3,5,7,9,11,13,15,17,19,21,23 * * *'", "'17 0,6,12,18 * * *'"), 'en uzun boşluk 6'],
+    ['cron dakika 0 olur', (s) => s.replace("'17 1,3,5,7,9,11,13,15,17,19,21,23 * * *'", "'0 1,3,5,7,9,11,13,15,17,19,21,23 * * *'"), 'dakika 0'],
     ['schedule kalkar', (s) => s.replace(/  schedule:\n(?: {4}#.*\n)*    - cron: '[^']+'\n/, ''), 'tam bir cron'],
     ['pull_request tetiği eklenir', (s) => s.replace('  workflow_dispatch:\n', '  workflow_dispatch:\n  pull_request:\n'), 'pull_request'],
     ['workflow_dispatch kalkar', (s) => s.replace('  workflow_dispatch:\n', ''), 'workflow_dispatch yok'],
@@ -127,7 +127,7 @@ describe('INV-WEBHOOK-NOBETCI-SIK-1 · webhook nöbetçisi zamanlı iş akışı
     ['tırnaklı "pull_request": tetiği', (s) => s.replace('  workflow_dispatch:\n', '  workflow_dispatch:\n  "pull_request":\n'), 'pull_request'],
     ['4 boşluk girintili on: bloğuna pull_request', (s) => s.replace(/^on:\n([\s\S]*?)\n\n(?=# Depo PUBLIC)/m, (_m, b: string) => `on:\n${b.split('\n').map((l) => (l ? `  ${l}` : l)).join('\n')}\n    pull_request:\n\n`), 'pull_request'],
     ['runs-on sabit değil', (s) => s.replace('runs-on: ubuntu-latest', 'runs-on: ${{ inputs.runner }}'), 'runs-on'],
-    ['her saat koşar', (s) => s.replace("'17 1,6,11,16,21 * * *'", "'17 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *'"), 'günde'],
+    ['her saat koşar', (s) => s.replace("'17 1,3,5,7,9,11,13,15,17,19,21,23 * * *'", "'17 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *'"), 'günde'],
     ['statement_timeout 99999', (s) => s.replace('statement_timeout=8000', 'statement_timeout=99999'), 'statement_timeout'],
     ['kilitsiz npm kurulum', (s) => s.replace('bash .github/ci-bagimliliklari/kur.sh pg-surucu', 'npm install pg'), 'kilitsiz'],
     ['concurrency iptalli olur', (s) => s.replace('cancel-in-progress: false', 'cancel-in-progress: true'), 'concurrency'],
