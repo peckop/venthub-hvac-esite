@@ -3,19 +3,19 @@
  * OPS-ONAY-NO: 805
  * OPS-ONAY-MANIFEST-SHA256: 3d76efe721f669f4db1e55ddd2feae3a46bf250387f0ed7f05e8ef3274ff8c9b
  * KTL-194: `katalog_aile.kisa_ad_tr` / `kisa_ad_en` kolonlarını prototipin kısa seri adlarıyla doldurur, YALNIZ BOŞ alana.
- * Kaynak: `veri/seri-kisa-ad.json` (prototip kart-dili-veri seri[].kisa / kisaEn; anahtar = katalog_aile.kod). Prototipte olmayan seri
+ * Kaynak: `katalog-kisa-ad-manifest.json` (prototip kart-dili-veri seri[].kisa / kisaEn; anahtar = katalog_aile.kod). Prototipte olmayan seri
  * uydurulmaz, raporda listelenir. Dolu alan (aynı ya da farklı değer) EZİLMEZ; farklıysa raporlanır. Başka kolona dokunmaz.
- * Tek yazım yolu `katalog_yukle` RPC'sidir (karar 413). Varsayılan KURU KOŞU; `--yaz` yalnız OPS penceresinde, Recep "yaz" dedikten
+ * Tek yazım yolu `katalog_yukle` RPC'sidir (karar 413). Varsayılan KURU KOŞU; `--apply` yalnız OPS penceresinde, Recep "yaz" dedikten
  * sonra ve `_ops-onay.mjs` kapısından geçerek koşulur (bu pencere koşmaz).
  *
  * Kullanım:
- *   node --env-file=<.env> scripts/icerik-hatti/katalog-kisa-ad.mjs --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]
+ *   node --env-file=<.env> scripts/db/product-data/katalog-kisa-ad.mjs --kiraci <uuid> --cikti <dizin> [--apply] [--rollback <yedek.json>]
  */
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { betikIsNo, onayDurumu } from '../db/product-data/_ops-onay.mjs'
+import { betikIsNo, onayDurumu } from './_ops-onay.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 export const TABLO = 'katalog_aile'
@@ -23,7 +23,7 @@ export const KOLONLAR = ['kisa_ad_tr', 'kisa_ad_en']
 /** Yazılı onayın (OPS-ONAY-NO) geçtiği tek kiracı; başka kiracıya yazım yalnız anahtar yoluyla olur. */
 export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 
-export const veriOku = (yol = join(BURASI, 'veri', 'seri-kisa-ad.json')) => JSON.parse(readFileSync(yol, 'utf8'))
+export const veriOku = (yol = join(BURASI, 'katalog-kisa-ad-manifest.json')) => JSON.parse(readFileSync(yol, 'utf8'))
 
 const bos = (v) => v === null || v === undefined || (typeof v === 'string' && !v.trim())
 
@@ -87,7 +87,7 @@ export function raporDenetle(rapor, adet) {
 }
 
 const BETIK = fileURLToPath(import.meta.url)
-const MANIFEST_YOLU = join(BURASI, 'veri', 'seri-kisa-ad.json')
+const MANIFEST_YOLU = join(BURASI, 'katalog-kisa-ad-manifest.json')
 const ozet = (x) => createHash('sha256').update(x).digest('hex')
 /** Manifest özeti satır sonundan bağımsız (CRLF → LF), başlıktaki OPS-ONAY-MANIFEST-SHA256 ile aynı hesap. */
 export const manifestOzeti = (yol = MANIFEST_YOLU) => ozet(readFileSync(yol, 'utf8').replace(/\r\n/g, '\n'))
@@ -96,25 +96,25 @@ export const manifestOzeti = (yol = MANIFEST_YOLU) => ozet(readFileSync(yol, 'ut
  * Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez. Yazılı onay yolunda (OPS-804) onay ONAYLI PAKETE bağlanır:
  * diskteki sabit manifestin özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile aynı olmalı; geri almada yedek bu manifestin yazımından
  * olmalı, yazılan değerler manifesttekiyle aynı ve önceki değerler boş olmalı (paket yalnız boş alana yazar).
- * @param {{ yaz?: boolean, 'geri-al'?: string, kiraci?: string }} a
+ * @param {{ apply?: boolean, rollback?: string, kiraci?: string }} a
  * @param {Record<string, string | undefined>} [env]
  * @param {string} [manifestYolu]
  */
 export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
-  if (!a.yaz && !a['geri-al']) return
-  const d = onayDurumu([a['geri-al'] ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(BETIK) })
+  if (!a.apply && !a.rollback) return
+  const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(BETIK) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
   if (d.yol === 'anahtar') return
   if (a.kiraci !== ONAYLI_KIRACI) throw new Error(`YAZIM ONAYI YOK (yazılı onay yalnız onaylı kiracı için geçer: ${ONAYLI_KIRACI})`)
   const beklenen = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(readFileSync(BETIK, 'utf8'))?.[1]
   if (!beklenen || beklenen !== manifestOzeti(manifestYolu)) {
-    throw new Error('YAZIM ONAYI YOK (manifest onaylı pakette değil: diskteki seri-kisa-ad.json özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor; yeni içerik yeni onay ister)')
+    throw new Error('YAZIM ONAYI YOK (manifest onaylı pakette değil: diskteki katalog-kisa-ad-manifest.json özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor; yeni içerik yeni onay ister)')
   }
   const manifest = JSON.parse(readFileSync(manifestYolu, 'utf8'))
   const ihlal = manifestDenetle(manifest)
   if (ihlal.length) throw new Error(`YAZIM ONAYI YOK (manifest ihlali: ${ihlal.join('; ')})`)
-  if (a['geri-al']) {
-    const y = JSON.parse(readFileSync(a['geri-al'], 'utf8'))
+  if (a.rollback) {
+    const y = JSON.parse(readFileSync(a.rollback, 'utf8'))
     if (y.manifestSha256 !== beklenen) throw new Error('YAZIM ONAYI YOK (yedek bu manifestin yazımından değil)')
     for (const s of y.yazilan ?? []) {
       const m = manifest.seriler[s.kod]
@@ -129,12 +129,12 @@ export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
   }
 }
 
-const DEGERLI = ['kiraci', 'cikti', 'geri-al']
+const DEGERLI = ['kiraci', 'cikti', 'rollback']
 export function argumanlar(argv) {
-  const a = { yaz: false }
+  const a = { apply: false }
   for (let i = 0; i < argv.length; i++) {
     const ad = argv[i].startsWith('--') ? argv[i].slice(2) : null
-    if (ad === 'yaz') { a.yaz = true; continue }
+    if (ad === 'apply') { a.apply = true; continue }
     if (!ad || !DEGERLI.includes(ad)) throw new Error(`bilinmeyen argüman: ${argv[i]}`)
     const deger = argv[++i]
     if (!deger || deger.startsWith('--')) throw new Error(`--${ad} değer ister`)
@@ -145,8 +145,8 @@ export function argumanlar(argv) {
 
 async function main() {
   const a = argumanlar(process.argv.slice(2))
-  const { kiraci, cikti, yaz } = a
-  if (!kiraci || !cikti) throw new Error('Kullanım: --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
+  const { kiraci, cikti, apply } = a
+  if (!kiraci || !cikti) throw new Error('Kullanım: --kiraci <uuid> --cikti <dizin> [--apply] [--rollback <yedek.json>]')
   yazimOnayi(a)
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -164,7 +164,7 @@ async function main() {
   })
   const oku = () => istek(`${TABLO}?select=id,kod,${KOLONLAR.join(',')}&tenant_id=eq.${encodeURIComponent(kiraci)}&limit=1000`)
   const once = await oku()
-  const geriAl = a['geri-al']
+  const geriAl = a.rollback
   let satirlar
   if (geriAl) {
     const y = JSON.parse(readFileSync(geriAl, 'utf8'))
@@ -191,13 +191,13 @@ async function main() {
     if (p.canlidaYok.length) console.log(`CANLIDA YOK: ${p.canlidaYok.join(', ')}`)
     if (p.manifestDisi.length) console.log(`PROTOTİPTE KISA AD YOK (uydurulmadı): ${p.manifestDisi.join(', ')}`)
   }
-  console.log(`${geriAl ? 'GERİ ALMA' : 'HEDEF'}: ${TABLO} · ${satirlar.length} satır · ${yaz || geriAl ? 'YAZIM' : 'KURU KOŞU'}`)
+  console.log(`${geriAl ? 'GERİ ALMA' : 'HEDEF'}: ${TABLO} · ${satirlar.length} satır · ${apply || geriAl ? 'YAZIM' : 'KURU KOŞU'}`)
   if (!satirlar.length) return console.log('Yazılacak satır yok.')
   const kuru = await yukle(satirlar, true)
   console.log(`RPC kuru koşu: ${JSON.stringify(kuru.ozet)}`)
   const sorun = raporDenetle(kuru, satirlar.length)
   if (sorun.length) throw new Error(`KURU KOŞU REDDEDİLDİ\n  ${sorun.join('\n  ')}`)
-  if (!yaz && !geriAl) return console.log('KURU KOŞU temiz; hiçbir şey yazılmadı.')
+  if (!apply && !geriAl) return console.log('KURU KOŞU temiz; hiçbir şey yazılmadı.')
 
   mkdirSync(cikti, { recursive: true })
   const damga = new Date().toISOString().replace(/[:.]/g, '-')
