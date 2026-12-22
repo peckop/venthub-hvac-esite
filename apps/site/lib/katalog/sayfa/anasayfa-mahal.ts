@@ -2,7 +2,7 @@ import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMahal } from '@/lib/services/katalog/tipler'
 import { kategoriAdlari, urunKarti, type UrunKartiVerisi } from './anasayfa'
-import { adresYedekli, kokAdresi } from './anasayfa-adres'
+import { adresYedekli, kokAdresi, UYGULAMA_ALANLARI_BOLUMU } from './anasayfa-adres'
 import { modelinFotografi, type SeriGorseli } from './anasayfa-bant'
 import type { AnaSayfaYukleyicileri } from './anasayfa-yukle'
 import { dilAdi } from './icerik'
@@ -148,7 +148,7 @@ export async function mahalVerisi(
   const kartlar: Record<string, UrunKartiVerisi> = {}
   const icerikler: Record<string, MahalIcerigi> = {}
   // Sekme ve çipin bağlantısı mahal sayfasıdır (prototip `href: m.adres[dkM]`, SEO: ctrl-tık oraya gider); tıklama tarayıcıda `?mekan=` süzgecine çevrilir (URN-262 AN-26).
-  const mahalSayfasi = (kod: string): string => adresYedekli('uygulama', kod, dil) ?? kokAdresi('uygulama-alanlari', dil)
+  const mahalSayfasi = (kod: string): string => adresYedekli('uygulama', kod, dil) ?? kokAdresi(UYGULAMA_ALANLARI_BOLUMU, dil)
   const sekme = (kod: string): MahalSekmesi | null => {
     const ad = adlar.get(kod)
     return ad === undefined ? null : { kod, ad, href: mahalSayfasi(kod) }
