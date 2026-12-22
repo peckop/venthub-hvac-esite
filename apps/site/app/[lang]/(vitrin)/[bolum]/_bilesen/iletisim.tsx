@@ -7,7 +7,7 @@ import { dogrudanKanallar, firmaSatirlari, ILETISIM_KONULARI, kiraciIletisimi, t
 import { rotaAdresi } from '@/lib/rota'
 import { IletisimKanalKarti } from './iletisim-kanal-karti'
 import { IletisimKonulari } from './iletisim-konulari'
-import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from './liste-bolumleri'
+import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from './liste-bolumleri'
 import { MetinUst } from './metin-ust'
 
 /** Konu bölümünün sayfa içi adresi: kanal kartları veri yokken buraya iner (IL-9). */
@@ -56,7 +56,7 @@ export function iletisimGovdesi(dil: Dil, kiraci: KiraciIletisimi = kiraciIletis
   ]
   const firma = doluFirma.length > 0 ? doluFirma : bosFirma
   return (
-    <main id="icerik" data-tur="iletisim" className={SAYFA_KABI_SINIFI}>
+    <main id="icerik" data-tur="iletisim" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
       {/* IL-2 (TSR-154): prototip bölüm boşluğu masaüstünde 40, telefonda 26 */}
       <div className={`${SAYFA_ICI_SINIFI} gap-bosluk-26 md:gap-bosluk-40`} style={{ color: 'hsl(var(--text-strong))' }}>
         <MetinUst
