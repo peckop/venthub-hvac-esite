@@ -70,6 +70,8 @@ export const trEk = {
   'tur.n-urun-1': '1 ürün',
   // Geri arama paneli (TSR-155, IL-25): gönderim sunucuda yok (STS-45); düğme bunu söyler.
   'geriarama.kapali': 'Gönderim henüz açık değil',
+  // Karşılaştır sayfasının hata durumu (URN-270; `[bolum]/_bilesen/karsilastir.tsx`): veri ucu yanıt vermedi ya da ağ yok.
+  'karsilastir.hata': 'Karşılaştırma verisi şu anda alınamadı. Bağlantınızı kontrol edip tekrar deneyin.',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -113,4 +115,5 @@ export const enEk = {
   'hesap.fatura.varsayilan_oldu': 'Default billing details updated.',
   'tur.n-urun-1': '1 product',
   'geriarama.kapali': 'Sending is not open yet',
+  'karsilastir.hata': 'The comparison data could not be loaded right now. Check your connection and try again.',
 } as const satisfies Readonly<Record<string, string>>
