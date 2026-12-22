@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { govdeImzasi, hmacHex, istemciIp, sayacAnahtari } from '../anahtar'
+import { govdeImzasi, hmacHex, ipKabaKovasi56, istemciIp, istemciIp56, sayacAnahtari } from '../anahtar'
 import { icBildirimOlustur } from '../bildirim'
+import { sinirliSentry } from '../sentry_sinirli'
 import {
   ayEkle,
   ILLER,
@@ -399,6 +400,60 @@ describe('istemciIp · sıra', () => {
     expect(k('0:0:0:0:0:ffff:c000:0201')).toBe('192.0.2.1')
     expect(k('192.0.2.1')).toBe('192.0.2.1')
     expect(k('::ffff:192.0.2.999')).toBe('bilinmiyor')
+  })
+})
+
+describe('IPv6 /56 kaba kova', () => {
+  it('aynı /56 (ilk üç grup + dördüncü grubun üst baytı) tek kova; /56 sınırı geçilince ayrı', () => {
+    const a = ipKabaKovasi56('2001:db8:cafe:1::1')
+    expect(a).toBe('2001:db8:cafe:0::/56')
+    expect(ipKabaKovasi56('2001:db8:cafe:ff:ffff:ffff:ffff:ffff')).toBe(a)
+    expect(ipKabaKovasi56('2001:db8:cafe:100::1')).not.toBe(a)
+    expect(ipKabaKovasi56('2001:db8:caff:1::1')).not.toBe(a)
+  })
+  it('IPv4, IPv4-eşlenmiş ve ayrıştırılamayan değerde kaba kova yok (null)', () => {
+    for (const ip of ['192.0.2.1', '::ffff:192.0.2.1', '::ffff:c000:201', 'bozuk', '1.2.3', '2001:db8::1::2', '']) {
+      expect(ipKabaKovasi56(ip), ip).toBeNull()
+    }
+  })
+  it('istemciIp56 aynı başlık sırasını kullanır (cf → XFF son); x-real-ip okunmaz', () => {
+    const b = (h: Record<string, string>) => ({ get: (k: string) => h[k] ?? null })
+    expect(istemciIp56(b({ 'cf-connecting-ip': '2001:db8:cafe:1::1' }))).toBe(ipKabaKovasi56('2001:db8:cafe:1::1'))
+    expect(istemciIp56(b({ 'x-forwarded-for': '9.9.9.9, 2001:db8:cafe:1::1' }))).toBe(ipKabaKovasi56('2001:db8:cafe:1::1'))
+    expect(istemciIp56(b({ 'x-real-ip': '2001:db8:cafe:1::1' }))).toBeNull()
+    expect(istemciIp56(b({}))).toBeNull()
+  })
+})
+
+describe('sinirliSentry', () => {
+  it('aynı anahtar aralık içinde bir kez gider; aralık dolunca yeniden; başka anahtar ayrı sınırda', async () => {
+    let t = 1_000_000
+    const gidenler: Array<{ mesaj: string; ek: Record<string, unknown> }> = []
+    const bildir = sinirliSentry(async (mesaj, _seviye, ek) => void gidenler.push({ mesaj, ek }), { simdi: () => t, aralikMs: 300_000 })
+    await bildir('A', 'a mesaj')
+    await bildir('A', 'a mesaj')
+    t += 299_999
+    await bildir('A', 'a mesaj')
+    expect(gidenler).toHaveLength(1)
+    await bildir('B', 'b mesaj')
+    expect(gidenler).toHaveLength(2)
+    t += 2
+    await bildir('A', 'a mesaj')
+    expect(gidenler).toHaveLength(3)
+    expect(gidenler[0].ek).toEqual({ kod: 'A' })
+  })
+  it('takılan gönderici yanıtı beklemeyle sınırlı tutar ve atılan hata yutulur', async () => {
+    const bas = performance.now()
+    await sinirliSentry(() => new Promise<void>(() => {}), { beklemeMs: 40 })('T', 'm')
+    expect(performance.now() - bas).toBeLessThan(1000)
+    await expect(sinirliSentry(async () => { throw new Error('ag') })('E', 'm')).resolves.toBeUndefined()
+    await expect(sinirliSentry(() => { throw new Error('eşzamanlı') })('S', 'm')).resolves.toBeUndefined()
+  })
+  it('anahtar haritası sınırsız büyümez (50 anahtardan sonra temizlenir)', async () => {
+    let n = 0
+    const bildir = sinirliSentry(async () => void (n += 1), { simdi: () => 5 })
+    for (let i = 0; i < 120; i++) await bildir(`k${i}`, 'm')
+    expect(n).toBe(120)
   })
 })
 

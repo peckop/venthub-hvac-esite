@@ -34,7 +34,8 @@ import { kacir } from '../_shared/kodlama.ts'
 import { checkRateLimit, rateLimitHeaders } from '../_shared/rate_limit.ts'
 import { sentryCaptureMessage } from '../_shared/sentry.ts'
 import { getTenantBranding } from '../_shared/tenant_config.ts'
-import { govdeImzasi, istemciIp, sayacAnahtari } from './anahtar.ts'
+import { govdeImzasi, istemciIp, istemciIp56, sayacAnahtari } from './anahtar.ts'
+import { sinirliSentry } from './sentry_sinirli.ts'
 import { icBildirimOlustur } from './bildirim.ts'
 import type { BildirimKalemi } from './bildirim.ts'
 import {
@@ -62,8 +63,15 @@ const GERI_IP_LIMIT = 5
 const GERI_TEL_LIMIT = 3
 /** Kiracı başına saatlik iç bildirim tavanı (Resend günlük kotası korunur; quote-notification-webhook ile aynı değer). */
 const BILDIRIM_KIRACI_SAATLIK = 30
-/** Kiracı geneli INSERT tavanı (saatte): IP/e-posta/telefon sayaçlarını döndürerek (IPv6, tek kullanımlık adres) aşılamayan alt sınır. */
-const KIRACI_YAZIM_SAATLIK = 300
+/** IPv6 KABA kova (/56 = 256 ayrı /64): saatte 30; /64 sınırı (10 / 5) ayrıca sürer. IPv4'te kaba kova yoktur. */
+const IP56_LIMIT = 30
+/**
+ * Kiracı geneli INSERT tavanı (saatte), TUR başına AYRI anahtar: IP/e-posta/telefon sayaçlarını döndürerek (IPv6, tek kullanımlık
+ * adres) aşılamayan alt sınır. Sayaç INSERT'ten HEMEN ÖNCE artar: doğrulama, KVKK, honeypot, mükerrer damgası, SKU ve boyut
+ * kontrollerinden geçemeyen istek kiracı bütçesini tüketmez.
+ */
+const KIRACI_YAZIM_TEKLIF_SAATLIK = 200
+const KIRACI_YAZIM_GERI_SAATLIK = 200
 /** HMAC sırrı kırpıldıktan sonra en az bu uzunlukta olmalı (32 karakter). */
 const HMAC_SIRRI_EN_AZ = 32
 
@@ -86,6 +94,12 @@ function rastgeleReferans(): string {
 
 type HataSatiri = { code?: string } | null
 
+/**
+ * Sentry TEK çıkış kapısı (modül düzeyi = isolate başına durum): anahtar başına 5 dakikada bir, en çok 2 sn bekler, hata yutulur.
+ * Bu dosyada `sentryCaptureMessage` doğrudan ÇAĞRILMAZ; bekçi (INV-SATIS-TALEP-2) bunu çiviler.
+ */
+const sentryBildir = sinirliSentry(sentryCaptureMessage)
+
 Deno.serve(async (req: Request) => {
   const cors = getCorsHeaders(req)
 
@@ -101,7 +115,7 @@ Deno.serve(async (req: Request) => {
   if (!SUPABASE_URL || !SERVICE_ROLE || !UUID_DESENI.test(tenantId)) {
     // Yalnız KOD gönderilir (hangi ortam değişkeninin eksik olduğu bile değil; değer asla): arıza görünür olsun, sessiz kapalı kalmasın.
     console.error('satis-talep-guest: CONFIG_MISSING')
-    await sentryCaptureMessage('satis-talep-guest: CONFIG_MISSING', 'error', { kod: 'CONFIG_MISSING' })
+    await sentryBildir('CONFIG_MISSING', 'satis-talep-guest: CONFIG_MISSING')
     return json({ error: 'CONFIG_MISSING' }, 500, cors)
   }
 
@@ -140,7 +154,7 @@ Deno.serve(async (req: Request) => {
   const hmacSirri = (Deno.env.get('SATIS_TALEP_HMAC_SIRRI') || '').trim()
   if (hmacSirri.length < HMAC_SIRRI_EN_AZ) {
     console.error('satis-talep-guest: hmac_sirri_eksik')
-    await sentryCaptureMessage('satis-talep-guest: hmac_sirri_eksik', 'error', { kod: 'hmac_sirri_eksik' })
+    await sentryBildir('hmac_sirri_eksik', 'satis-talep-guest: hmac_sirri_eksik')
     return json({ error: 'hmac_sirri_eksik' }, 503, cors)
   }
 
@@ -177,12 +191,17 @@ Deno.serve(async (req: Request) => {
       )
       if (!result.allowed) return json({ error: 'cok_fazla_istek' }, 429, cors)
     }
-    // Kiracı geneli yazım tavanı (ayrı anahtar): kişi başına sayaçlar (IP, e-posta, telefon) döndürülerek aşılsa bile tablo şişmez.
-    const { result: kiraci } = await checkRateLimit(`satis-talep-kiraci-yazim:${tenantId}`, SUPABASE_URL, SERVICE_ROLE, {
-      limit: KIRACI_YAZIM_SAATLIK,
-      windowSec: SAAT_SN,
-    })
-    if (!kiraci.allowed) return json({ error: 'cok_fazla_istek' }, 429, cors)
+    // IPv6 KABA kova (/56): /64 başına sayaç, bir bloğun içindeki 256 /64'ü gezerek aşılmasın. IPv4'te yoktur (null).
+    const ip56 = istemciIp56(req.headers)
+    if (ip56 !== null) {
+      const { result } = await checkRateLimit(
+        await sayacAnahtari(hmacSirri, geriArama ? 'satis-talep-geri-ip56' : 'satis-talep-ip56', ip56),
+        SUPABASE_URL,
+        SERVICE_ROLE,
+        { limit: IP56_LIMIT, windowSec: SAAT_SN },
+      )
+      if (!result.allowed) return json({ error: 'cok_fazla_istek' }, 429, cors)
+    }
   } catch {
     console.error('satis-talep-guest: hiz limiti olculemedi')
     return json({ error: 'rate_limit_unavailable' }, 503, cors)
@@ -206,7 +225,7 @@ Deno.serve(async (req: Request) => {
   // Süre yoksa ya da geçersizse KAYIT YAZILMAZ: sabit bir süre uydurmak, KVKK saklama kararını koda gömmek olurdu (fail-closed).
   if (saklamaAy === null) {
     console.error('satis-talep-guest: saklama_ayari_eksik')
-    await sentryCaptureMessage('satis-talep-guest: saklama_ayari_eksik', 'error', { kod: 'saklama_ayari_eksik' })
+    await sentryBildir('saklama_ayari_eksik', 'satis-talep-guest: saklama_ayari_eksik')
     return json({ error: 'saklama_ayari_eksik' }, 503, cors)
   }
   const bildirimEposta = typeof ayarDegeri?.bildirim_eposta === 'string' ? ayarDegeri.bildirim_eposta.trim() : ''
@@ -286,6 +305,28 @@ Deno.serve(async (req: Request) => {
       urunler = sigan
     }
 
+    // ── KİRACI YAZIM TAVANI (tur başına ayrı anahtar), INSERT'ten HEMEN ÖNCE ─────────────────────────────────
+    // Kişi başına sayaçlar (IP, e-posta, telefon) döndürülerek aşılsa bile tablo şişmez. Buraya yalnız doğrulama, KVKK, honeypot,
+    // mükerrer damgası, SKU çözümü ve boyut kontrollerinden GEÇMİŞ istek gelir; bozuk istek kiracı bütçesini tüketmez.
+    // GERİ VERME YOK (bilinçli): `rate_limits` satırını silmek bütün kiracının saatlik sayacını SIFIRLAR (başka isteklerin sayımını
+    // da uçurur), saldırgan için tavan sıfırlama düğmesi olurdu; tek sayaç düşüren RPC yok ve migration bu PR'ın dışında. Bedel:
+    // yalnız INSERT'in DB hatasıyla düştüğü (nadir) isteklerin sayacı harcanmış kalır; damga (tek istek anahtarı) geri alınır.
+    try {
+      const kiraciOnek = geriArama ? 'satis-talep-kiraci-yazim-geri' : 'satis-talep-kiraci-yazim-teklif'
+      const { result: kiraci } = await checkRateLimit(`${kiraciOnek}:${tenantId}`, SUPABASE_URL, SERVICE_ROLE, {
+        limit: geriArama ? KIRACI_YAZIM_GERI_SAATLIK : KIRACI_YAZIM_TEKLIF_SAATLIK,
+        windowSec: SAAT_SN,
+      })
+      if (!kiraci.allowed) {
+        await damgayiGeriAl()
+        return json({ error: 'cok_fazla_istek' }, 429, cors)
+      }
+    } catch {
+      console.error('satis-talep-guest: kiraci tavani olculemedi')
+      await damgayiGeriAl()
+      return json({ error: 'rate_limit_unavailable' }, 503, cors)
+    }
+
     // ── YAZIM: TEK INSERT (service_role) ──────────────────────────────────────────────────────────────────
     const simdi = new Date()
     const { data: kayit, error: yazimHatasi } = await supabase
@@ -326,7 +367,7 @@ Deno.serve(async (req: Request) => {
       console.error('satis-talep-guest: talep yazilamadi', kod)
       await damgayiGeriAl()
       if (TABLO_YOK_KODLARI.includes(kod)) return json({ error: 'tablo_yok' }, 503, cors)
-      await sentryCaptureMessage('satis-talep-guest: talep yazilamadi', 'error', { kod })
+      await sentryBildir('talep_yazilamadi', 'satis-talep-guest: talep yazilamadi', { kod })
       return json({ error: 'talep_yazilamadi' }, 500, cors)
     }
     const talepId = String((kayit as { id: string }).id)

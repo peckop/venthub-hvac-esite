@@ -84,6 +84,8 @@ let ayarSonucu: Sonuc
 let katalogSonucu: Sonuc
 let insertSonucu: Sonuc
 let logSatirlari: string[]
+let sentryCagrilari: string[]
+let sentryAskida: boolean
 
 const AYAR_TAMAM: Sonuc = { data: { deger: { talep_saklama_ay: 24, bildirim_eposta: 'satis@venthub.test' } }, error: null }
 const KATALOG_TAMAM: Sonuc = {
@@ -157,6 +159,11 @@ const fetchSahte = vi.fn(async (url: string, init?: RequestInit): Promise<Respon
       status: 200,
     })
   }
+  if (url.includes('ingest.sentry.test')) {
+    sentryCagrilari.push(String(init?.body))
+    if (sentryAskida) return new Promise<Response>(() => {})
+    return new Response('{}', { status: 200 })
+  }
   if (url === 'https://api.resend.com/emails') {
     if (resendAg) throw new TypeError('fetch failed')
     resendCagrilari.push({
@@ -209,6 +216,8 @@ beforeEach(() => {
   katalogSonucu = KATALOG_TAMAM
   insertSonucu = { data: { id: TALEP_ID }, error: null }
   logSatirlari = []
+  sentryCagrilari = []
+  sentryAskida = false
   fetchSahte.mockClear()
   const yakala = (...a: unknown[]) => {
     logSatirlari.push(a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' '))
@@ -433,6 +442,55 @@ describe('satis-talep-guest · fail-closed (ortam, ayar, tablo)', () => {
     ])
   })
 
+  it('Sentry: yapılandırma hatası isolate başına KOD başına 5 dakikada bir gider; console.error her seferinde yazılır', async () => {
+    ORTAM.SENTRY_DSN = 'https://anahtar@o1.ingest.sentry.test/42'
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2030-01-01T00:00:00Z'))
+      delete ORTAM.DEFAULT_TENANT_ID
+      for (let i = 0; i < 4; i++) expect((await isleyici(gonder(teklifA()))).status).toBe(500)
+      expect(sentryCagrilari).toHaveLength(1)
+      expect(logSatirlari.filter((s) => s === 'satis-talep-guest: CONFIG_MISSING')).toHaveLength(4)
+      vi.setSystemTime(new Date('2030-01-01T00:04:59Z'))
+      await isleyici(gonder(teklifA()))
+      expect(sentryCagrilari).toHaveLength(1)
+      vi.setSystemTime(new Date('2030-01-01T00:05:01Z'))
+      await isleyici(gonder(teklifA()))
+      expect(sentryCagrilari).toHaveLength(2)
+      // başka kod kendi sınırında: CONFIG_MISSING susmuşken hmac_sirri_eksik gider ve o da tekrarlanmaz
+      ORTAM.DEFAULT_TENANT_ID = TENANT
+      delete ORTAM.SATIS_TALEP_HMAC_SIRRI
+      for (let i = 0; i < 3; i++) expect((await isleyici(gonder(teklifA()))).status).toBe(503)
+      expect(sentryCagrilari).toHaveLength(3)
+      // gönderilen gövde yalnız kod taşır: kişisel veri yok
+      for (const g of sentryCagrilari) {
+        for (const sizinti of ['ayse', 'musteri-ornek', '5321234567', '0532', 'Gizlisoyad', '203.0.113']) expect(g).not.toContain(sizinti)
+      }
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('Sentry takılırsa yanıt en çok ~2 sn bekler ve hata yutulur (istek düşmez)', async () => {
+    ORTAM.SENTRY_DSN = 'https://anahtar@o1.ingest.sentry.test/42'
+    sentryAskida = true
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2031-01-01T00:00:00Z'))
+      delete ORTAM.SATIS_TALEP_HMAC_SIRRI
+      const bas = performance.now()
+      const r = await isleyici(gonder(teklifA()))
+      const sure = performance.now() - bas
+      expect(r.status).toBe(503)
+      expect(await govde(r)).toEqual({ error: 'hmac_sirri_eksik' })
+      expect(sentryCagrilari).toHaveLength(1)
+      expect(sure).toBeGreaterThanOrEqual(1500)
+      expect(sure).toBeLessThan(4500)
+    } finally {
+      vi.useRealTimers()
+    }
+  }, 15000)
+
   it('saklama ayarı yok ya da geçersiz: 503, yazım yok (süre koda gömülmez)', async () => {
     for (const sonuc of [
       { data: null, error: null },
@@ -533,20 +591,101 @@ describe('satis-talep-guest · hız limiti ve idempotency', () => {
     expect(ipAnahtarlari[0]).toBe(ipAnahtarlari[1])
   })
 
-  it('kiracı geneli yazım tavanı (saatte 300): aşılınca 429, yazım yok; sayaç ayrı anahtarda', async () => {
-    sayac.set(`satis-talep-kiraci-yazim:${TENANT}`, 300)
+  const KIRACI_TEKLIF = `satis-talep-kiraci-yazim-teklif:${TENANT}`
+  const KIRACI_GERI = `satis-talep-kiraci-yazim-geri:${TENANT}`
+  const geriGovde = (i: number) => ({ tur: 'geri-arama', iletisim: { ad: `Kişi ${i}`, telefon: `0533 000 00 ${String(i).padStart(2, '0')}` }, kvkkOnay: true, kvkkAydinlatmaSurumu: 'v1' })
+
+  it('kiracı geneli yazım tavanı (teklif saatte 200): aşılınca 429, yazım yok; damga geri alınır ve tavan açılınca aynı istek geçer', async () => {
+    sayac.set(KIRACI_TEKLIF, 200)
     const r = await isleyici(gonder(teklifA()))
     expect(r.status).toBe(429)
     expect(await govde(r)).toEqual({ error: 'cok_fazla_istek' })
     expect(yazimlar()).toHaveLength(0)
-    expect(rpcAnahtarlari).toContain(`satis-talep-kiraci-yazim:${TENANT}`)
-    sayac.set(`satis-talep-kiraci-yazim:${TENANT}`, 299)
-    expect((await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: 'yeni@musteri-ornek.test' } })))).status).toBe(200)
+    expect(rpcAnahtarlari).toContain(KIRACI_TEKLIF)
+    sayac.set(KIRACI_TEKLIF, 199)
+    expect((await isleyici(gonder(teklifA()))).status, 'tavan 429 damgayı geri almadı: kullanıcı 409 ile kilitlendi').toBe(200)
   })
 
-  it('kiracı tavanı farklı IP, e-posta ve telefonla aşılamaz: 301. kayıt, kişi sayaçları temiz olsa da 429', async () => {
+  it('teklif ve geri arama AYRI kiracı tavanı: biri dolunca öteki etkilenmez (her biri 200)', async () => {
+    sayac.set(KIRACI_TEKLIF, 200)
+    expect((await isleyici(gonder(geriGovde(1)))).status).toBe(200)
+    expect(sayac.get(KIRACI_GERI)).toBe(1)
+    sayac.set(KIRACI_GERI, 200)
+    expect((await isleyici(gonder(geriGovde(2)))).status).toBe(429)
+    sayac.set(KIRACI_TEKLIF, 10)
+    expect((await isleyici(gonder(teklifA()))).status).toBe(200)
+  })
+
+  it('kiracı sayacı INSERT öncesinde ve yalnız GEÇERLİ istekte artar: bozuk/erken reddedilen istek bütçeyi tüketmez', async () => {
+    const eksikOnay = { ...teklifA(), kvkkOnay: false }
+    const bozuk = teklifA({ iletisim: { ad: AD, eposta: 'bozuk@@o.test' } })
+    const bal = { ...teklifA(), website: 'bot' }
+    expect((await isleyici(gonder(eksikOnay))).status).toBe(400)
+    expect((await isleyici(gonder(bozuk))).status).toBe(400)
+    expect((await isleyici(gonder(bal))).status).toBe(200)
+    expect((await isleyici(gonder('{', {}, '{'))).status).toBe(400)
+    // geçerli istek: ilki yazılır; AYNI gövde 409 (mükerrer damgası) ve bütçe yemez
+    expect((await isleyici(gonder(teklifA()))).status).toBe(200)
+    expect((await isleyici(gonder(teklifA()))).status).toBe(409)
+    // katalog okunamadı ve ürün boyutu reddi de INSERT'e varmadan düşer
+    katalogSonucu = { data: null, error: { code: '57014' } }
+    expect((await isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: 'k1@o.test' } })))).status).toBe(503)
+    expect(sayac.get(KIRACI_TEKLIF)).toBe(1)
+    // sıra: kiracı sayacı idempotency damgasından SONRA ve INSERT'ten ÖNCE
+    const idem = rpcAnahtarlari.findIndex((k) => k.startsWith('satis-talep-idem:'))
+    const kiraci = rpcAnahtarlari.findIndex((k) => k === KIRACI_TEKLIF)
+    expect(idem).toBeGreaterThanOrEqual(0)
+    expect(kiraci).toBeGreaterThan(idem)
+  })
+
+  it('INSERT düşerse kiracı sayacı SIFIRLANMAZ (satır silinmez): yalnız tek istek damgası geri alınır', async () => {
+    sayac.set(KIRACI_TEKLIF, 50)
+    insertSonucu = { data: null, error: { code: '23514' } }
+    expect((await isleyici(gonder(teklifA()))).status).toBe(500)
+    expect(sayac.get(KIRACI_TEKLIF)).toBe(51)
+    const silinenler = sorgular.filter((s) => s.tablo === 'rate_limits' && s.islem === 'delete').map((s) => s.filtreler.find(([k]) => k === 'key')?.[1])
+    expect(silinenler.every((k) => typeof k === 'string' && k.startsWith('satis-talep-idem:'))).toBe(true)
+  })
+
+  it('kiracı sayacı ölçülemezse 503 ve damga geri alınır (korumasız yazılmaz)', async () => {
+    const asil = fetchSahte.getMockImplementation()
+    fetchSahte.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.includes('/rest/v1/rpc/bump_rate_limit') && String(init?.body).includes('satis-talep-kiraci-yazim')) throw new TypeError('fetch failed')
+      return asil ? asil(url, init) : new Response('x', { status: 500 })
+    })
+    try {
+      const r = await isleyici(gonder(teklifA()))
+      expect(r.status).toBe(503)
+      expect(await govde(r)).toEqual({ error: 'rate_limit_unavailable' })
+      expect(yazimlar()).toHaveLength(0)
+    } finally {
+      if (asil) fetchSahte.mockImplementation(asil)
+    }
+    expect((await isleyici(gonder(teklifA()))).status, 'damga geri alınmadı').toBe(200)
+  })
+
+  it('IPv6 /56 kaba kova: aynı /56 içindeki 31 farklı /64 saatte 30 ile sınırlı; farklı /56 ve IPv4 etkilenmez', async () => {
+    const kisi = (i: number, ip: string) =>
+      isleyici(gonder(teklifA({ iletisim: { ad: AD, eposta: `b${i}@musteri-ornek.test`, telefon: `0534 000 ${String(i).padStart(4, '0')}` } }), { 'cf-connecting-ip': ip }))
+    for (let i = 0; i < 30; i++) expect((await kisi(i, `2001:db8:cafe:${i}::1`)).status, `istek ${i}`).toBe(200)
+    expect((await kisi(30, '2001:db8:cafe:1e::1')).status).toBe(429)
+    expect((await kisi(31, '2001:db8:cafe:100::1')).status, 'farklı /56').toBe(200)
+    expect((await kisi(32, '198.51.100.9')).status, 'IPv4').toBe(200)
+    expect(rpcAnahtarlari.filter((k) => k.startsWith('satis-talep-ip56:'))).toHaveLength(32)
+  })
+
+  it('geri arama /56 kaba kovası AYRI anahtarda (geri-ip56) ve aynı sınıra tabi', async () => {
+    const kisi = (i: number) =>
+      isleyici(gonder({ ...geriGovde(i), iletisim: { ad: `K${i}`, telefon: `0535 000 ${String(i).padStart(4, '0')}` } }, { 'cf-connecting-ip': `2001:db8:beef:${i}::1` }))
+    for (let i = 0; i < 30; i++) expect((await kisi(i)).status, `istek ${i}`).toBe(200)
+    expect((await kisi(30)).status).toBe(429)
+    expect(rpcAnahtarlari.some((k) => k.startsWith('satis-talep-geri-ip56:'))).toBe(true)
+    expect(rpcAnahtarlari.some((k) => k.startsWith('satis-talep-ip56:'))).toBe(false)
+  })
+
+  it('kiracı tavanı farklı IP, e-posta ve telefonla aşılamaz: tavandaki kayıt, kişi sayaçları temiz olsa da 429', async () => {
     let kabul = 0
-    sayac.set(`satis-talep-kiraci-yazim:${TENANT}`, 298)
+    sayac.set(KIRACI_TEKLIF, 198)
     for (let i = 0; i < 5; i++) {
       const r = await isleyici(
         gonder(teklifA({ iletisim: { ad: AD, eposta: `t${i}@musteri-ornek.test`, telefon: `0532 777 00 ${String(i).padStart(2, '0')}` } }), {
