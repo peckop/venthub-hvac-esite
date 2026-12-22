@@ -179,7 +179,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           {...(veri.marka === undefined ? {} : { marka: veri.marka })}
           gorseller={veri.gorseller}
           seriGorseli={veri.seriGorseli}
-          degerler={veri.kapakDegerleri.map((d) => ({ ad: etiketOf[d.kod], v: d.v, birim: d.birim }))}
+          degerler={veri.kapakDegerleri.map((d) => ({ ad: d.kod === 'ses' && d.lp === true ? `${etiketOf.ses} · Lp 3 m` : etiketOf[d.kod], v: d.v, birim: d.birim }))}
           adlar={veri.adlar}
           adresler={veri.adresler}
           komsular={veri.komsular}
@@ -192,7 +192,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           metin={kapakMetni(dil)}
           guvenMetni={{ garanti: garantiMetni, stok: s['ds.guven-stok-sor'], stokMesaji }}
           urunKonusu={veri.ad}
-          capEtiketi={s['ds.cap-mm']}
+          capEtiketi={s['t.cap']}
           motorEtiketi={s['t.motor-3']}
         />
         <ModelSecimSeridi metin={turBulucuMetni(dil)} donAdresi={urunler} />

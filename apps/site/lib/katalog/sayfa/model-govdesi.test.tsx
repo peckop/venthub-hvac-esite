@@ -253,7 +253,7 @@ describe('ModelGovdesi', () => {
 
   it('MD-16: çap seçici birden çok modelde çizilir; seçim o modelin adresine gider', () => {
     ciz()
-    fireEvent.click(screen.getByRole('button', { name: /Çap \(mm\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Çap/ }))
     fireEvent.click(screen.getByRole('option', { name: /Ø125/ }))
     expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-17161')
   })
@@ -316,7 +316,7 @@ describe('ModelGovdesi', () => {
   it('URN-288: aynı çapta iki model — seçenek "Ø100 mm · KOD" (mm çapın arkasında, kodun değil)', () => {
     const ikinci = { ...KOMSU('VRT-17143', 'Lineo 100 T', 100, '280'), href: '/tr/urunler/vrt-17143' }
     ciz({ ...VERI, komsular: [...VERI.komsular, ikinci] })
-    fireEvent.click(screen.getByRole('button', { name: /Çap \(mm\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Çap/ }))
     const secenekler = screen.getAllByRole('option').map((o) => o.textContent ?? '')
     expect(secenekler.some((t) => t.includes('Ø100 mm · VRT-17143'))).toBe(true)
     expect(secenekler.some((t) => /VRT-\d+ mm/.test(t))).toBe(false)
@@ -535,6 +535,15 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adresler: VERI.adresler }))
     fireEvent.click(satir)
     expect(satir.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('MD-15: kapak ses kutusunun etiketi kademe Lp\'sinden gelen değerde "Ses · Lp 3 m", tek katalog değerinde yalnız "Ses"', () => {
+    const lpli = VERI.kapakDegerleri.map((d) => (d.kod === 'ses' ? { ...d, lp: true as const } : d))
+    const { unmount } = ciz({ ...VERI, kapakDegerleri: lpli })
+    const lpliSayi = screen.getAllByText('Ses · Lp 3 m').length // komşu tablosu da aynı etiketi yazar
+    unmount()
+    ciz({ ...VERI, kapakDegerleri: VERI.kapakDegerleri.map((d) => (d.kod === 'ses' ? { kod: d.kod, v: d.v, birim: d.birim } : d)) })
+    expect(screen.getAllByText('Ses · Lp 3 m').length).toBe(lpliSayi - 1)
   })
 
   it('Lp tablosu yoksa bölüm ve sekme yok (ses: null)', () => {

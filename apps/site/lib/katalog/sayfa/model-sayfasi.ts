@@ -79,6 +79,8 @@ export interface KapakDegeri {
   kod: KapakDegerKodu
   v: string
   birim: string
+  /** Yalnız `ses`: değer katalog Lp (kademe kayıtlarından) ise `true`; kapak etiketi "Ses · Lp 3 m" olur (prototip Karar 7). Tek `noise_level_db_a` değeri Lp değildir, etiket yalnız "Ses" kalır. */
+  lp?: true
 }
 
 /** Komşu model tablosunun dört satırı (MD-46): biçimli değer, kayıt yoksa `null` (satırın hücresi boş kalır). */
@@ -583,7 +585,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     sesDegeri = sayiYaz(tekSes, dil)
     enYuksekSes = tekSes
   }
-  if (sesDegeri !== null) kapakDegerleri.push({ kod: 'ses', v: sesDegeri, birim: 'dB(A)' })
+  if (sesDegeri !== null) kapakDegerleri.push({ kod: 'ses', v: sesDegeri, birim: 'dB(A)', ...(sesler.length > 0 ? { lp: true as const } : {}) })
   // Komşu tablosunda bu modelin sütunu kapakla aynı Lp'yi gösterir: en yüksek kademe (MD-46 "Değerler en yüksek kademede").
   const kendisi = komsular.find((k) => k.sku === model.sku)
   if (kendisi !== undefined && enYuksekSes !== null) kendisi.tablo.ses = sayiYaz(enYuksekSes, dil)

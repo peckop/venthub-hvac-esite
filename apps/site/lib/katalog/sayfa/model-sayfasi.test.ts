@@ -241,9 +241,9 @@ describe('modelSayfaVerisi', () => {
 
   it('ses aralığı yalnız kademe Lp değerlerinden (en düşük–en yüksek); tek kademede tek değer', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, ses_lp_dba: 22.8 }), KADEME({ kademe_no: 3, ses_lp_dba: 35.3 }), KADEME({ kademe_no: 2, ses_lp_dba: 30.8 })] }), ETIKET)
-    expect(v?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '22,8–35,3', birim: 'dB(A)' })
+    expect(v?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '22,8–35,3', birim: 'dB(A)', lp: true })
     const tek = await modelSayfaVerisi(PARCA, 'en', yukleyiciler({ kademeler: async () => [KADEME({ ses_lp_dba: 26.1 })] }), ETIKET)
-    expect(tek?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '26.1', birim: 'dB(A)' })
+    expect(tek?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '26.1', birim: 'dB(A)', lp: true })
   })
 
   it('tur (MD-54): seri sayfasıyla aynı okuyucu; türdeki öteki seriler kategori sırasında, kendisi hariç', async () => {
@@ -437,7 +437,7 @@ describe('modelSayfaVerisi: ses bölümü (URN-260)', () => {
 
   it('kapak aralığı ve Lp tablosunun emiş satırı aynı en düşük ve en yüksek kademe değerini verir (MD-15 ile MD-42 tutarlı)', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
-    expect(v?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '22,8–35,3', birim: 'dB(A)' })
+    expect(v?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '22,8–35,3', birim: 'dB(A)', lp: true })
     const emis = v?.ses?.lp.satirlar[0]?.degerler
     expect([emis?.[0], emis?.at(-1)]).toEqual(['22,8', '35,3'])
   })
