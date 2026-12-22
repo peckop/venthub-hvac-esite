@@ -14,8 +14,8 @@ export const KIRMIZI_DURUMLAR = new Set(['unopim_farkli', 'canli_farkli', 'ikisi
 
 export const ONEKLER = ['VRT-', 'AVE-', 'SEA-', 'NIC-', 'DAN-']
 
-/** Site, ses için bu sırayla ilk dolu alanı okur (apps/site/lib/katalog/sayfa/*: kart-ozellikleri.ts, model-sayfasi.ts SES_ANAHTARLARI). */
-export const SITE_SES_SIRASI = ['noise_level_db_a', 'noise_lpa_3m_db']
+/** Site, ses için bu sırayla ilk dolu alanı okur: apps/site/lib/katalog/sayfa/ses-alani.ts SES_ANAHTARLARI (OPS-802; önce 3 m ses basıncı, eski alan yedek; tür/kasa işi #3267). */
+export const SITE_SES_SIRASI = ['noise_lpa_3m_db', 'noise_level_db_a']
 
 /**
  * Ölçüm noktası İçerik'te açıkça yazılı olan ses kaynakları: dosya öneki → İçerik `lp` listesinin hangi noktayı ve hangi alanı temsil ettiği.
