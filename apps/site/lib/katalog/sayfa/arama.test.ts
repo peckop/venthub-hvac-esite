@@ -510,6 +510,8 @@ describe('model satırı değer sütunları ve motor (AR-21, AR-22)', () => {
   it('aramaSutunlari: debi+ses varsa ikisi; yoksa kategorinin ilk ikisi; kategori bilinmiyorsa debi+ses', () => {
     expect(aramaSutunlari(['debi', 'basinc', 'ses'])).toEqual(['debi', 'ses'])
     expect(aramaSutunlari(['guc', 'akim', 'gerilim'])).toEqual(['guc', 'akim'])
+    // AR-22: debisi olan kategoride ses sütunu yoksa güç ses yuvasına düşmez (yuva "—")
+    expect(aramaSutunlari(['debi', 'guc', 'akim'])).toEqual(['debi', 'ses'])
     expect(aramaSutunlari(undefined)).toEqual(['debi', 'ses'])
   })
 })

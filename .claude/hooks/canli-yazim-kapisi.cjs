@@ -47,7 +47,10 @@ const path = require('path')
 
 // ARC-433: scripts/icerik-hatti betikleri canlıya `--yaz` / `--geri-al` / `--uygula` ile yazar (product-data: `--apply` / `--rollback`).
 // Bayrak kümesi birleşiktir: ikisinde de herhangi biri, korunan klasöre işaret eden çalıştırıcı parçasında geçerse OPS dışı DENY.
-const BAYRAK = /(^|\s|["'=,(])--(apply|rollback|yaz|geri-al|uygula)(\s|=|$|["'),<>&;|])/
+// ARC-436: Python argparse uzun seçenek önekini kabul eder (`--y` = `--yaz`); bu yüzden her bayrağın boş olmayan TÜM önekleri de bayraktır.
+const YAZIM_BAYRAKLARI = ['apply', 'rollback', 'yaz', 'geri-al', 'uygula']
+const YAZIM_ONEKLERI = [...new Set(YAZIM_BAYRAKLARI.flatMap((b) => Array.from({ length: b.length }, (_, i) => b.slice(0, i + 1))))].sort((a, b) => b.length - a.length)
+const BAYRAK = new RegExp(`(^|\\s|["'=,(])--(${YAZIM_ONEKLERI.join('|')})(\\s|=|$|["'),<>&;|])`)
 // PowerShell kurucuları: dize birleştirme, iex, [char], -join, -f: bayrak düz görünmez, product-data işareti varsa DENY.
 const PSKUR = /\biex\b|Invoke-Expression|Invoke-Command|\bicm\b|\[char\]|-join\b|\[string\]::|\+\s*["']|["']\s*\+|-f\s+["']/i
 // OPS kimliği taklidi: başka pencere `claude --agent ops-pencere` ile kendini OPS yapıp komut koşturamaz.

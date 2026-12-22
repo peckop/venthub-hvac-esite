@@ -89,7 +89,7 @@ export function PerdeKarti({ A, dil, veri, urunler }: AracOrtak) {
   return (
     <Card>
       <section data-hesap="hp" style={KART_ICI}>
-        <PageTitle kart baslik={A('hp.baslik')} alt={A('hp.alt')} />
+        <PageTitle kart seviye={2} baslik={A('hp.baslik')} alt={A('hp.alt')} />
         <div style={SECICI_SATIRI}>
           <SelectField etiket={A('hp.uygulama')} baslik={A('hp.uygulama')} secenekler={[sec('konfor', 'hp.u-konfor'), sec('bocek', 'hp.u-bocek'), sec('soguk', 'hp.u-soguk')]} secili={uyg} onSec={setUyg} />
           <SelectField etiket={A('hp.ruzgar')} baslik={A('hp.ruzgar')} secenekler={[sec('yok', 'hp.r-yok'), sec('hafif', 'hp.r-hafif'), sec('orta', 'hp.r-orta'), sec('siddetli', 'hp.r-siddetli')]} secili={ruz} onSec={setRuz} />
@@ -159,7 +159,7 @@ export function JetKarti({ A, dil, veri, urunler }: AracOrtak) {
   return (
     <Card>
       <section data-hesap="jf" style={KART_ICI}>
-        <PageTitle kart baslik={A('jf.baslik')} alt={A('jf.alt')} />
+        <PageTitle kart seviye={2} baslik={A('jf.baslik')} alt={A('jf.alt')} />
         <div style={SECICI_SATIRI}>
           <SelectField etiket={A('jf.tip')} baslik={A('jf.tip')} secenekler={[sec('otopark', 'jf.t-otopark'), sec('tunel', 'jf.t-tunel')]} secili={tip} onSec={setTip} />
           <SelectField etiket={A('jf.mod')} baslik={A('jf.mod')} secenekler={[sec('normal', 'jf.m-normal'), sec('duman', 'jf.m-duman')]} secili={mod} onSec={setMod} />
