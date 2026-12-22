@@ -36,10 +36,10 @@ const kuyruk = (metin: string, ts = T, origin: Record<string, unknown> = { kind:
 })
 const satirDefter = (o: Record<string, unknown>) => JSON.stringify({ ts: T, sid: SID, rol: 'OPS', pencere: 'OPS', no: '803', cevap: 'evet', soz: '803 evet', ...o })
 
-function kur(defterSatirlari: string[], transkript: unknown[] | null, sid = SID) {
+function kur(defterSatirlari: string[], transkript: unknown[] | null, sid = SID, klasor = 'C--proje--claude-worktrees-ops-pencere') {
   fs.writeFileSync(defter, defterSatirlari.join('\n') + '\n')
   if (transkript) {
-    const dizin = path.join(projeler, 'C--proje')
+    const dizin = path.join(projeler, klasor)
     fs.mkdirSync(dizin, { recursive: true })
     fs.writeFileSync(path.join(dizin, `${sid}.jsonl`), transkript.map((x) => JSON.stringify(x)).join('\n') + '\n')
   }
@@ -146,6 +146,25 @@ describe('OPS-804 · SABOTAJ: kapı durmalı', () => {
       kur([satirDefter({ soz: m })], [insan(m)])
       expect(sor().izin, m).toBe(false)
     }
+  })
+  it('GERİ ALMA: onaydan SONRA aynı numarayı olumsuz anan insan mesajı (yazılı ya da sesli) onayı düşürür; olumlu tekrar düşürmez', () => {
+    const sonra = '2026-12-22T10:30:00.000Z'
+    kur([satirDefter({})], [insan('803 evet'), insan('803 hayır, vazgeçtim', sonra)])
+    expect(sor().izin).toBe(false)
+    expect(sor().sebep).toContain('geri alındı')
+    kur([satirDefter({})], [insan('803 evet'), insan('Spoken on a voice call: 803 dur, iptal', sonra)])
+    expect(sor().izin).toBe(false)
+    kur([satirDefter({})], [insan('803 evet'), insan('803 evet, devam', sonra)])
+    expect(sor().izin).toBe(true)
+    kur([satirDefter({})], [insan('803 evet'), insan('804 hayır', sonra)])
+    expect(sor().izin).toBe(true)
+  })
+  it('büyük harfli olumsuzluk da yakalanır (DEĞİL, İPTAL)', () => {
+    for (const m of ['803 evet DEĞİL', '803 evet İPTAL']) expect(yaziliOnayMetni(m, '803'), m).toBe(false)
+  })
+  it('ROL KANITI: transkript OPS pencere klasöründe değilse defterdeki rol alanı yetmez', () => {
+    kur([satirDefter({})], [insan('803 evet')], SID, 'C--proje--claude-worktrees-arac-pencere')
+    expect(sor().izin).toBe(false)
   })
   it('defter satırı başka oturuma ait ve o oturumun transkripti yok', () => {
     kur([satirDefter({ sid: DIGER_SID })], [insan('803 evet')])

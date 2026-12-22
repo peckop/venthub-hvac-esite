@@ -99,9 +99,17 @@ export function yaziliOnayMetni(hamMetin, isNo) {
   const ham = String(hamMetin || '')
   if (ham.length > 20_000 || SESLI_IZ.test(ham)) return false
   const m = sistemBloklariniAt(ham).replace(/\s+/g, ' ').trim()
-  if (!m || m.length > 600 || OLUMSUZ.test(m)) return false
-  const k = [...m.toLocaleLowerCase('tr').matchAll(KARAR)]
+  const kucuk = m.toLocaleLowerCase('tr') // olumsuzluk ve karar AYNI normalleştirilmiş metinde aranır (DEĞİL, İPTAL büyük harfle de yakalanır)
+  if (!m || m.length > 600 || OLUMSUZ.test(kucuk)) return false
+  const k = [...kucuk.matchAll(KARAR)]
   return k.length > 0 && k.every((x) => x[1] === isNo && OLUMLU.has(x[2]))
+}
+
+/** Mesaj bu iş numarasını OLUMSUZ anıyor mu (geri alma)? Sesli mesaj da geri alabilir (sıkı yön). */
+function olumsuzAnma(ham, isNo) {
+  const m = sistemBloklariniAt(String(ham)).replace(/\s+/g, ' ').trim().toLocaleLowerCase('tr')
+  if (!m.includes(isNo) || m.length > 4000) return false
+  return OLUMSUZ.test(m) || [...m.matchAll(KARAR)].some((x) => x[1] === isNo && !OLUMLU.has(x[2]))
 }
 
 function metinCikar(icerik) {
@@ -186,7 +194,8 @@ function defterAdaylari(isNo, simdi, defterDosya) {
 function transkriptBul(sid, projeler) {
   try {
     for (const d of fs.readdirSync(projeler, { withFileTypes: true })) {
-      if (!d.isDirectory()) continue
+      // rol kanıtı defterdeki `rol` alanı DEĞİL: transkript OPS penceresinin proje klasöründe (…-ops-pencere) durmalı
+      if (!d.isDirectory() || !/-ops-pencere$/i.test(d.name)) continue
       const yol = path.join(projeler, d.name, `${sid}.jsonl`)
       if (fs.existsSync(yol)) return yol
     }
@@ -210,20 +219,25 @@ export function yaziliOnayVar(isNo, s = {}) {
     const dosya = transkriptBul(a.sid, s.projeler ?? PROJELER_DIZINI)
     if (!dosya) continue
     let bulundu = false
+    let iptal = false
     try {
-      bulundu = sonBaytlariOku(dosya, TRANSKRIPT_TARAMA_BAYT, (satir) => {
+      // Tarama sona kadar sürer (true dönmez): en yeni karar kazanır. Onaydan SONRA bu numarayı olumsuz anan insan mesajı (sesli dahil) onayı geri alır.
+      sonBaytlariOku(dosya, TRANSKRIPT_TARAMA_BAYT, (satir) => {
         if (!satir.includes(isNo) || satir.length > 4_000_000) return false
         let o
         try { o = JSON.parse(satir) } catch { return false }
         const t = Date.parse(o && o.timestamp)
-        if (!Number.isFinite(t) || Math.abs(t - a.ts) > ZAMAN_PAYI_MS) return false
+        if (!Number.isFinite(t)) return false
         const ham = insanGirdisi(o)
-        if (ham === null || !yaziliOnayMetni(ham, isNo)) return false
-        return sistemBloklariniAt(ham).replace(/\s+/g, ' ').includes(a.soz)
+        if (ham === null) return false
+        if (t > a.ts + 1000 && olumsuzAnma(ham, isNo)) iptal = true
+        if (Math.abs(t - a.ts) <= ZAMAN_PAYI_MS && yaziliOnayMetni(ham, isNo) && sistemBloklariniAt(ham).replace(/\s+/g, ' ').includes(a.soz)) bulundu = true
+        return false
       })
     } catch {
       continue
     }
+    if (bulundu && iptal) return { izin: false, sebep: `${isNo} onayı sonradan geri alındı (OPS penceresinde onaydan sonra bu numarayı olumsuz anan bir mesaj var)` }
     if (bulundu) return { izin: true, sebep: `yazılı onay OPS transkriptinde doğrulandı (${isNo})` }
   }
   return { izin: false, sebep: `${isNo} için defter kaydı var ama OPS transkriptinde Recep'in yazdığı bir mesajla doğrulanamadı (sesli, başka oturum ya da gözcü mesajı onay sayılmaz)` }

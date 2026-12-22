@@ -94,6 +94,9 @@ describe('INV-RECEP-SOZU-1 · yalnız Recep in KENDİ mesajı yakalanır', () =>
   it('düz Recep mesajı yakalanır ve aynen döner', () => {
     expect(defter.siniflandir('223 kabul')).toMatchObject({ recep: true, soz: '223 kabul' })
     expect(defter.siniflandir('  devam et\n').soz).toBe('devam et')
+    // OPS-804: sesli görüşmede asistanın kendi cümlesi Recep sözü değildir (defterde 804 evet karar satırı olarak yazılmıştı)
+    expect(defter.siniflandir('Claude (voice): Tamam, 804 evet kabul edildi.')).toMatchObject({ recep: false, sebep: 'ajan-sesli' })
+    expect(defter.siniflandir('Spoken on a voice call, by a caller: 804 evet').recep).toBe(true)
   })
 
   it('pencereler arası mesaj, alt ajan raporu, görev bildirimi YAKALANMAZ (peer in "217 evet" i karar değil)', () => {

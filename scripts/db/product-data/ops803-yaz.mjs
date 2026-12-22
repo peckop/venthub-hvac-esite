@@ -49,6 +49,8 @@ const sayimla = (rapor) => rapor.reduce((a, r) => { a[r.durum] = (a[r.durum] ?? 
 function yazimOnayi(a) {
   if (!a.apply && !a.rollback) return
   const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env, undefined, { isNo: betikIsNo(fileURLToPath(import.meta.url)) })
+  // OPS-804: yazılı onay yolu ONAYLI paketle sınırlıdır; manifest/kiracı başka dosyaya ya da kiracıya çevrilemez (anahtar yolu eskisi gibi serbest).
+  if (d.izin && d.sebep.startsWith('yazılı onay') && (a.manifest || a.kiraci)) throw new Error('YAZIM ONAYI YOK (yazılı onay yolunda --manifest/--kiraci ile paket değiştirilemez)')
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
 }
 
