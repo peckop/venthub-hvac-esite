@@ -163,7 +163,7 @@ export interface ModelSorusu {
   cevap: string
 }
 
-/** Seri kaydındaki aksesuar satırı (MD-50). Katalogda okunabilir kaynak yok: yükleyici şimdilik boş döner. */
+/** Seri kaydındaki aksesuar satırı (MD-50): `seri_kaydi.aksesuar.ogeler` (b = ad, t = açıklama). */
 export interface ModelAksesuari {
   ad: string
   aciklama?: string
@@ -197,8 +197,10 @@ export interface ModelSayfaVerisi {
   aciklama: string | null
   /** "Ne zaman uygun değil" metni (MD-28); kayıtta yoksa `null` ve kart çizilmez. */
   sinir: string | null
-  /** Seri aksesuarları (MD-50); kaynak yoksa boş (bölüm yine çizilir, "kayıt yok" metniyle). */
+  /** Seri aksesuarları (MD-50; seri kaydının aksesuar bölümü); kayıt yoksa boş (bölüm yine çizilir, "kayıt yok" metniyle). */
   aksesuarlar: ModelAksesuari[]
+  /** Aksesuar listesinin kaynak satırı ("Vortice LINEO kataloğu, Mayıs 2026 · s.15, 21"); kayıtta yoksa alan yoktur. */
+  aksesuarKaynak?: string
   teknik: TeknikGrup[]
   olculer: TeknikSatir[]
   kademeTablosu: KademeSatiri[]
@@ -633,7 +635,8 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     adresler,
     aciklama,
     sinir: (ozet?.sinir === undefined ? null : ozetMetniniCapaGore(sayfaAtfiniAyikla(ozet.sinir), modelCapi)) ?? ekstraMetni(model.ekstra, 'sinir', dil),
-    aksesuarlar: [],
+    aksesuarlar: (seriKaydi?.aksesuar?.ogeler ?? []).map((o): ModelAksesuari => ({ ad: o.b, aciklama: o.t })),
+    ...(seriKaydi?.aksesuar?.kaynak === undefined ? {} : { aksesuarKaynak: seriKaydi.aksesuar.kaynak }),
     teknik: teknikTablosu(model, sozluk, dil, etiketler, sesDegeri, zincir.map((d) => d.kod)),
     olculer: olculer(model.teknik, dil),
     kademeTablosu,

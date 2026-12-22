@@ -542,6 +542,18 @@ describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Ara
     expect(en?.aciklama).toBe('Quiet in-duct ventilation.')
   })
 
+  it('MD-50: aksesuarlar seri kaydının aksesuar bölümünden gelir (ad, açıklama, kaynak); kayıt ya da bölüm yoksa boş', async () => {
+    const kayit = { aksesuar: { kaynak: { tr: 'Katalog s.15', en: 'Catalogue p.15' }, ogeler: [{ b: { tr: 'C5 0.5', en: 'C5 0.5' }, t: { tr: 'Hız anahtarı.', en: 'Speed switch.' } }] } }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: kayit }] }), ETIKET)
+    expect(v?.aksesuarlar).toEqual([{ ad: 'C5 0.5', aciklama: 'Hız anahtarı.' }])
+    expect(v?.aksesuarKaynak).toBe('Katalog s.15')
+    const en = await modelSayfaVerisi(PARCA, 'en', yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: kayit }] }), ETIKET)
+    expect(en?.aksesuarlar).toEqual([{ ad: 'C5 0.5', aciklama: 'Speed switch.' }])
+    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: null }] }), ETIKET)
+    expect(yok?.aksesuarlar).toEqual([])
+    expect(yok?.aksesuarKaynak).toBeUndefined()
+  })
+
   it('seri özet metni (ozetMetin) Ürün hakkında ve Ne zaman uygun değil olur; başka çapın cümlesi düşer (modelin çapı 100)', async () => {
     const ham = { ozetMetin: { metin: { tr: 'Gövde ses emici. Ø100’de 3,8 kg. Ø150’de 4,5 kg.', en: 'x' }, sinir: { tr: 'Yer dar ve ses ikincilse Lineo yeterli.', en: 'y' } } }
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: ham }] }), ETIKET)
