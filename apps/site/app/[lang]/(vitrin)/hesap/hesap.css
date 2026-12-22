@@ -1,0 +1,22 @@
+/* Hesabım yerleşimi (TSR-199, HT-2, HT-3, HT-6). Masaüstünde yan menü + içerik; telefonda üst üste ve menü içerikle AYNI genişlikte
+   (onaylı karar 2: prototipte menü içerikten 24 px dardı, hizasızdı). Sayı kartları masaüstünde üç, telefonda iki sütun. */
+[data-hesap-yerlesim] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-block);
+  align-items: start;
+}
+
+[data-hesap-ozet] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 768px) {
+  [data-hesap-yerlesim] {
+    grid-template-columns: minmax(0, 16.25rem) minmax(0, 1fr);
+  }
+
+  [data-hesap-ozet] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

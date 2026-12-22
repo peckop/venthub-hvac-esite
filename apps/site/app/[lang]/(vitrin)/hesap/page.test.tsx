@@ -59,8 +59,8 @@ const PROFIL_SATIRI = {
 const tabloYaniti = (adresler: unknown, profiller: unknown) => (kayit: { tablo: string }) =>
   basari(kayit.tablo === 'user_addresses' ? adresler : profiller)
 
-async function ciz(lang: string) {
-  const sayfa = await HesapRotasi({ params: Promise.resolve({ lang }) })
+async function ciz(lang: string, sekme?: string | string[]) {
+  const sayfa = await HesapRotasi({ params: Promise.resolve({ lang }), searchParams: Promise.resolve(sekme === undefined ? {} : { sekme }) })
   return render(sayfa)
 }
 
@@ -70,22 +70,52 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('hesap rotası · başarı', () => {
-  it('adres ve fatura profili sunucuda okunur ve çizilir (TR)', async () => {
+  it('sekme yok: Genel bakış; kimlik oturum e-postasından, adres sayısı sunucuda okunan listeden', async () => {
     const db = sahteVeritabani({ yanit: tabloYaniti([ADRES_SATIRI], [PROFIL_SATIRI]) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
     await ciz('tr')
-    expect(screen.getByRole('heading', { level: 1, name: T('hs.baslik-giris') })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Merhaba, ayse')
+    expect(document.querySelector('[data-hesap-kimlik]')?.textContent).toContain('ayse@example.com')
+    expect(screen.getByRole('navigation', { name: T('hs.menu') }).querySelector('[aria-current="page"]')?.getAttribute('href')).toBe('?sekme=genel')
+    expect(document.querySelector('[data-hesap-ozet] a[href="?sekme=adresler"]')?.textContent).toContain('1')
+  })
+
+  it.each([
+    ['bilinmeyen değer', 'bayi'],
+    ['prototip anahtarı', 'constructor'],
+    ['yol kaçırma', '../panel'],
+    ['boş', ''],
+  ])('%s: Genel bakış (onaylı karar B2)', async (_ad, sekme) => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], []) }).istemci)
+    await ciz('tr', sekme)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Merhaba, ayse')
+  })
+
+  it('sekme iki kez yazılırsa (dizi) ilk değer kullanılır', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: tabloYaniti([], []) }).istemci)
+    await ciz('tr', ['adresler', 'bilgiler'])
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Adreslerim')
+  })
+
+  it('adres ve fatura profili sunucuda okunur ve çizilir (TR): adresler ve bilgiler sekmeleri', async () => {
+    const db = sahteVeritabani({ yanit: tabloYaniti([ADRES_SATIRI], [PROFIL_SATIRI]) })
+    istemciFabrikasi.mockResolvedValue(db.istemci)
+    const { unmount } = await ciz('tr', 'adresler')
     expect(screen.getByRole('heading', { level: 3, name: 'Ev' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Adreslerim (1)' })).toBeTruthy()
+    unmount()
+    await ciz('tr', 'bilgiler')
+    expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
   })
 
   it('EN: metin İngilizce sözlükten gelir', async () => {
     const db = sahteVeritabani({ yanit: tabloYaniti([], []) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
-    await ciz('en')
-    expect(screen.getByRole('heading', { level: 1, name: 'My account' })).toBeTruthy()
+    const { unmount } = await ciz('en', 'adresler')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My addresses')
     expect(screen.getByText(T('hs.adr-bos', 'en'))).toBeTruthy()
+    unmount()
+    await ciz('en', 'bilgiler')
     expect(screen.getByText(T('hesap.fatura.bos', 'en'))).toBeTruthy()
     expect(T('hs.adr-bos', 'en')).not.toBe(T('hs.adr-bos', 'tr'))
   })
@@ -132,20 +162,23 @@ describe('hesap rotası · oturum yok', () => {
 })
 
 describe('hesap rotası · hata yolları (ağ yok, yetki yok, veri yok)', () => {
-  it('ağ koptu: iki bölümde de ağ metni ve tekrar dene bağlantısı; ham hata yok', async () => {
+  it('ağ koptu: adres ve bilgiler sekmelerinde ağ metni ve tekrar dene bağlantısı; ham hata yok', async () => {
     const db = sahteVeritabani({ yanit: () => agYaniti() })
     istemciFabrikasi.mockResolvedValue(db.istemci)
-    await ciz('tr')
-    const uyarilar = screen.getAllByRole('alert')
-    expect(uyarilar).toHaveLength(2)
-    for (const uyari of uyarilar) expect(uyari.textContent).toBe(T('hesap.hata.ag'))
-    expect(screen.getAllByRole('link', { name: T('ck.r-tekrar') }).map((a) => a.getAttribute('href'))).toEqual(['/tr/hesap', '/tr/hesap'])
-    expect(document.body.textContent).not.toContain('ECONNREFUSED')
+    for (const sekme of ['adresler', 'bilgiler']) {
+      const { unmount } = await ciz('tr', sekme)
+      const uyarilar = screen.getAllByRole('alert')
+      expect(uyarilar).toHaveLength(1)
+      expect(uyarilar[0]?.textContent).toBe(T('hesap.hata.ag'))
+      expect(screen.getByRole('link', { name: T('ck.r-tekrar') }).getAttribute('href')).toBe('/tr/hesap')
+      expect(document.body.textContent).not.toContain('ECONNREFUSED')
+      unmount()
+    }
   })
 
   it('oturum sunucusuna ulaşılamadı: giriş mesajı DEĞİL ağ metni ("tekrar giriş yap" denmez)', async () => {
     istemciFabrikasi.mockResolvedValue(sahteVeritabani({ oturumFirlat: true }).istemci)
-    await ciz('tr')
+    await ciz('tr', 'adresler')
     expect(screen.queryByText(T('hesap.hata.oturum_yok'))).toBeNull()
     expect(screen.getAllByRole('alert')[0]?.textContent).toBe(T('hesap.hata.ag'))
   })
@@ -153,17 +186,26 @@ describe('hesap rotası · hata yolları (ağ yok, yetki yok, veri yok)', () => 
   it('RLS reddi: yetki metni; yalnız adres tablosu reddedilirse fatura bölümü yine çalışır', async () => {
     const db = sahteVeritabani({ yanit: (k) => (k.tablo === 'user_addresses' ? dbHatasi('42501', 403) : basari([PROFIL_SATIRI])) })
     istemciFabrikasi.mockResolvedValue(db.istemci)
-    await ciz('tr')
+    const { unmount } = await ciz('tr', 'adresler')
     const adres = screen.getByRole('region', { name: 'Adreslerim (0)' })
     expect(within(adres).getByRole('alert').textContent).toBe(T('hesap.hata.yetki_yok'))
+    unmount()
+    await ciz('tr', 'bilgiler')
     expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
   })
 
   it('veri hatası: genel metin; PostgREST mesajı görünmez', async () => {
     istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: () => dbHatasi('XX000', 500) }).istemci)
-    await ciz('tr')
+    await ciz('tr', 'adresler')
     for (const uyari of screen.getAllByRole('alert')) expect(uyari.textContent).toBe(T('hesap.hata.genel'))
-    expect(document.body.textContent).not.toContain('ayse@example.com')
+    expect(document.body.textContent).not.toContain('XX000')
+  })
+
+  it('Genel bakışta okuma hatası uyarı çıkarmaz: sayı yerine tire (bölüm sekmesi tekrar dene sunar)', async () => {
+    istemciFabrikasi.mockResolvedValue(sahteVeritabani({ yanit: () => agYaniti() }).istemci)
+    await ciz('tr')
+    expect(screen.queryAllByRole('alert')).toHaveLength(0)
+    expect(document.querySelector('[data-hesap-ozet] a[href="?sekme=adresler"]')?.textContent).toContain('–')
   })
 })
 

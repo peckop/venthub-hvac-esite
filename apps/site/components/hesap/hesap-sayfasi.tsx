@@ -1,3 +1,4 @@
+import type { Dil } from '@/lib/dil'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { Button } from '@/components/ds/button'
 import { VerdictBox } from '@/components/ds/surface'
@@ -5,29 +6,55 @@ import type { HesapAdresi } from '@/lib/hesap/adres'
 import type { HesapFaturaProfili } from '@/lib/hesap/fatura-profili'
 import type { HesapSonucu } from '@/lib/hesap/ortak'
 import { AdresDefteri, type AdresEylemleri } from './adres-defteri'
+import { Belgelerim, HesapDurumu, HizliSiparis, Kisiler } from './bayi-ekranlari'
+import { bayiSekmeleri, type FirmaKapisi } from './bayi-kapi'
 import { FaturaProfilleri, type FaturaProfiliEylemleri } from './fatura-profilleri'
+import { BosDurum } from './bos-durum'
+import { GenelBakis } from './genel-bakis'
+import { HesapMenusu } from './hesap-menusu'
+import { IadeServis } from './iade-servis'
+import { TeklifListem } from './teklif-listem'
 import { hesapMetni, type HesapAnahtari, type HesapMetni } from './metin'
+import { kimlikAdi, menuSirasi, sadeEtiket, SEKME_ALT_ANAHTARLARI, SEKME_BASLIK_ANAHTARLARI, type HesapSekmesi } from './sekmeler'
 
 /**
- * Hesabım sayfa gövdesi (STS-27): sunucu bileşeni, durumsuz. Sayfa (`app/[lang]/(vitrin)/hesap/page.tsx`) servisleri çağırır ve
- * sonuçları buraya verir; bu bileşen üç durumu çizer:
- *  1. OTURUM YOK (`oturum_yok`, iki okumadan biri): tek mesaj ve giriş bağlantısı; kişisel veri bölümü, form ve düğme çizilmez.
- *     Panelin 404 kapısından ayrıdır: müşteri sayfasına gelen ziyaretçiye yol gösterilir (vitrin sayfası, panel değil).
+ * Hesabım sayfa gövdesi (STS-27, TSR-199 HT-1..8): sunucu bileşeni, durumsuz. Sayfa (`app/[lang]/(vitrin)/hesap/page.tsx`) servisleri
+ * çağırır, sekmeyi çözer ve sonuçları buraya verir. Yedi sekme tek adreste `?sekme=` sorgusuyla seçilir; yalnız seçili sekmenin gövdesi
+ * çizilir. h1 her sekmede sekme adıdır, yalnız Genel bakış "Merhaba, {ad}" der (onaylı karar 3). Üç durum:
+ *  1. OTURUM YOK (`oturum_yok`, iki okumadan biri): tek mesaj ve giriş bağlantısı; menü, kimlik, kişisel veri bölümü, form ve düğme
+ *     çizilmez. Panelin 404 kapısından ayrıdır: müşteri sayfasına gelen ziyaretçiye yol gösterilir (vitrin sayfası, panel değil).
  *  2. BÖLÜM HATASI (ağ, yetki, veri): her bölüm kendi sonucuyla çizilir; biri okunamasa öteki çalışır, hata sözlük metniyle
- *     bölümün içinde görünür ve "tekrar dene" bağlantısı sayfanın kendisine döner. Ham hata ekrana gitmez.
- *  3. BAŞARI: adres defteri ve fatura bilgisi (boş liste hata değildir).
- * Etkileşim istemci bileşenlerindedir (`AdresDefteri`, `FaturaProfilleri`); yazma işlemleri `adresEylemleri` ve `faturaEylemleri`
- * (sunucu eylemleri) ile yapılır. Metin `metin` prop'undan gelir; adresler (giriş, tekrar dene) rota tablosundan çözülüp verilir.
+ *     bölümün içinde görünür ve "tekrar dene" bağlantısı sayfanın kendisine döner. Ham hata ekrana gitmez. Genel bakışta ve menüde
+ *     okunamayan sayı çizilmez ya da tire olur ("0" yazılıp yanıltılmaz).
+ *  3. BAŞARI: kimlik kartı, yedi sekmeli menü ve seçili sekme (boş liste hata değildir).
+ * Etkileşim istemci bileşenlerindedir; yazma işlemleri sunucu eylemleriyle yapılır. Metin `metin` prop'undan gelir; adresler (giriş,
+ * tekrar dene, çıkış, anasayfa) rota tablosundan çözülüp verilir.
  */
 
 export interface HesapSayfasiProps {
   metin: HesapMetni
+  sekme: HesapSekmesi
+  /** Firma (cari) kapısı: bayi sekmelerini açar; yoksa null (bayi sekmesi çizilmez, menüde görünmez). Sayfa `sekme`yi aynı kapıyla çözer. */
+  kapi?: FirmaKapisi | null
+  /** Oturumdaki kullanıcının görünen bilgisi (e-posta oturumdan; ad yoksa null, başlıkta e-postanın @ öncesi kullanılır). */
+  kullanici: { ad: string | null; eposta: string | null }
   adresler: HesapSonucu<{ adresler: HesapAdresi[] }>
   profiller: HesapSonucu<{ profiller: HesapFaturaProfili[] }>
   /** Giriş sayfasının adresi (rota tablosu); yoksa null (bağlantı çizilmez). */
   girisHref: string | null
   /** Bu sayfanın adresi ("tekrar dene"); yoksa null. */
   hesapHref: string | null
+  /** Oturumu kapatan adres; yoksa null (çıkış bağlantısı çizilmez, ölü bağlantı konmaz). */
+  cikisHref: string | null
+  /** Ana sayfa adresi (kırıntı); yoksa null (kırıntıda düz yazı). */
+  anasayfaHref: string | null
+  dil: Dil
+  /** Ürün gruplarının adresi (Teklif listem boş kartı); yoksa null. */
+  urunlerHref: string | null
+  /** Teklif formunun adresi; yoksa null. */
+  teklifIsteHref: string | null
+  /** Teknik destek sayfasının adresi (Gönderdiğim talepler boş kartı); yoksa null. */
+  destekHref: string | null
   adresEylemleri: AdresEylemleri
   faturaEylemleri: FaturaProfiliEylemleri
 }
@@ -48,7 +75,24 @@ function oturumYokMu(sonuc: HesapSonucu<object>): boolean {
   return sonuc.tur === 'hata' && sonuc.kod === 'oturum_yok'
 }
 
-export function HesapSayfasi({ metin, adresler, profiller, girisHref, hesapHref, adresEylemleri, faturaEylemleri }: HesapSayfasiProps) {
+export function HesapSayfasi({
+  metin,
+  sekme,
+  kapi = null,
+  kullanici,
+  adresler,
+  profiller,
+  girisHref,
+  hesapHref,
+  cikisHref,
+  anasayfaHref,
+  dil,
+  urunlerHref,
+  teklifIsteHref,
+  destekHref,
+  adresEylemleri,
+  faturaEylemleri,
+}: HesapSayfasiProps) {
   const m = (anahtar: HesapAnahtari) => hesapMetni(metin, anahtar)
 
   if (oturumYokMu(adresler) || oturumYokMu(profiller)) {
@@ -69,25 +113,106 @@ export function HesapSayfasi({ metin, adresler, profiller, girisHref, hesapHref,
     )
   }
 
+  const sirali = menuSirasi(bayiSekmeleri(kapi))
+  // Kapıdan geçmeyen bayi sekmesi hiç çizilmez (sayfa da Genel bakışa düşürür; burada ikinci savunma).
+  const gorunen: HesapSekmesi = sirali.includes(sekme) ? sekme : 'genel'
+  const altAnahtari = SEKME_ALT_ANAHTARLARI[gorunen]
+  const ad = kimlikAdi(kullanici.ad, kullanici.eposta)
+  const adresSayisi = adresler.tur === 'tamam' ? adresler.adresler.length : null
+  const baslik =
+    gorunen === 'genel' && ad !== '' ? m('hs.merhaba').replace('{ad}', ad) : gorunen === 'genel' ? m('hs.baslik-giris') : sadeEtiket(m(SEKME_BASLIK_ANAHTARLARI[gorunen] as HesapAnahtari))
+
   return (
     <main id="icerik" style={KAP_STILI}>
-      <PageTitle baslik={m('hs.baslik-giris')} />
-      <AdresDefteri
-        metin={metin}
-        adresler={adresler.tur === 'tamam' ? adresler.adresler : []}
-        hataAnahtari={adresler.tur === 'hata' ? adresler.sozlukAnahtari : undefined}
-        eylemler={adresEylemleri}
-        girisHref={girisHref ?? undefined}
-        yenileHref={hesapHref ?? undefined}
-      />
-      <FaturaProfilleri
-        metin={metin}
-        profiller={profiller.tur === 'tamam' ? profiller.profiller : []}
-        hataAnahtari={profiller.tur === 'hata' ? profiller.sozlukAnahtari : undefined}
-        eylemler={faturaEylemleri}
-        girisHref={girisHref ?? undefined}
-        yenileHref={hesapHref ?? undefined}
-      />
+      <nav aria-label={m('pn.konum')} style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
+        {anasayfaHref === null ? m('tx.e_anasayfa') : <a href={anasayfaHref}>{m('tx.e_anasayfa')}</a>}
+        <span aria-hidden="true"> › </span>
+        <span>{m('hs.baslik-giris')}</span>
+      </nav>
+      <div data-hesap-yerlesim="">
+        <HesapMenusu
+          metin={metin}
+          sekme={gorunen}
+          sekmeler={sirali}
+          ad={kullanici.ad?.trim() ?? ''}
+          eposta={kullanici.eposta}
+          sayilar={{ talepler: 0, iadeServis: 0, siparisler: 0, adresler: adresSayisi }}
+          cikisHref={cikisHref}
+        />
+        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-block)' }}>
+          {gorunen === 'iade-servis' ? (
+            // h1 ve iki başlatma düğmesi aynı satırdadır (HT-18): başlığı ekranın kendisi çizer, durum (açık panel) orada yaşar.
+            <IadeServis metin={metin} adresler={adresler.tur === 'tamam' ? adresler.adresler : []} />
+          ) : (
+            <PageTitle baslik={baslik} alt={altAnahtari === undefined ? undefined : m(altAnahtari as HesapAnahtari)} />
+          )}
+          {gorunen === 'hizli-siparis' ? <HizliSiparis metin={metin} /> : null}
+          {gorunen === 'hesap-durumu' ? <HesapDurumu metin={metin} /> : null}
+          {gorunen === 'belgelerim' ? <Belgelerim metin={metin} /> : null}
+          {gorunen === 'kisiler' ? <Kisiler metin={metin} /> : null}
+          {gorunen === 'genel' ? (
+            <>
+              <GenelBakis metin={metin} siparisSayisi={0} adresSayisi={adresSayisi} />
+              <TeklifListem metin={metin} dil={dil} urunlerHref={urunlerHref} teklifIsteHref={teklifIsteHref} onizleme />
+            </>
+          ) : null}
+          {gorunen === 'teklif' ? <TeklifListem metin={metin} dil={dil} urunlerHref={urunlerHref} teklifIsteHref={teklifIsteHref} onizleme={false} /> : null}
+          {gorunen === 'talepler' ? (
+            // Müşterinin kendi talepleri okunamaz: `satis_talep` tablosunda user_id yok ve okuma politikası yalnız yönetici (ölçüldü).
+            // Veri yolu ayrı kart (migration, Recep kapısı); o gelene dek boş durum çizilir, gizlenmez (onaylı karar 6).
+            <BosDurum baslik={m('hs.tal-bos')} aciklama={m('hs.tal-bos-ac')} eylemAdi={m('ds.destek-baslik')} eylemHref={destekHref} />
+          ) : null}
+          {gorunen === 'siparisler' ? (
+            <BosDurum baslik={m('hs.sip-bos')} aciklama={m('hs.sip-bos-ac')} eylemAdi={m('hs.gruplara')} eylemHref={urunlerHref} />
+          ) : null}
+          {gorunen === 'adresler' ? (
+            <AdresDefteri
+              metin={metin}
+              adresler={adresler.tur === 'tamam' ? adresler.adresler : []}
+              hataAnahtari={adresler.tur === 'hata' ? adresler.sozlukAnahtari : undefined}
+              eylemler={adresEylemleri}
+              girisHref={girisHref ?? undefined}
+              yenileHref={hesapHref ?? undefined}
+            />
+          ) : null}
+          {gorunen === 'bilgiler' ? (
+            <>
+              <section
+                aria-label={m('hs.bilgilerim')}
+                style={{
+                  padding: 'var(--bosluk-16)',
+                  background: 'hsl(var(--surface-card))',
+                  border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
+                  borderRadius: 'var(--radius-kart)',
+                }}
+              >
+                <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 'var(--bosluk-8) var(--bosluk-24)' }}>
+                  {kullanici.ad === null || kullanici.ad.trim() === '' ? null : (
+                    <>
+                      <dt style={{ fontWeight: 600 }}>{m('hs.ad')}</dt>
+                      <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{kullanici.ad}</dd>
+                    </>
+                  )}
+                  {kullanici.eposta === null ? null : (
+                    <>
+                      <dt style={{ fontWeight: 600 }}>{m('hs.eposta')}</dt>
+                      <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{kullanici.eposta}</dd>
+                    </>
+                  )}
+                </dl>
+              </section>
+              <FaturaProfilleri
+                metin={metin}
+                profiller={profiller.tur === 'tamam' ? profiller.profiller : []}
+                hataAnahtari={profiller.tur === 'hata' ? profiller.sozlukAnahtari : undefined}
+                eylemler={faturaEylemleri}
+                girisHref={girisHref ?? undefined}
+                yenileHref={hesapHref ?? undefined}
+              />
+            </>
+          ) : null}
+        </div>
+      </div>
     </main>
   )
 }
