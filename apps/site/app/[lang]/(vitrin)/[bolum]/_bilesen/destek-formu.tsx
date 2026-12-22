@@ -72,7 +72,7 @@ function DestekFormuGovdesi({ dil, metin, konular, belgeTurleri, baslangicKonu, 
   const mobil = React.useContext(OlcuBaglam)
   const [konu, setKonu] = React.useState(baslangicKonu ?? konular[0]?.id ?? '')
   const [soru, setSoru] = React.useState('')
-  const [ek, setEk] = React.useState<Record<string, string>>(() => {
+  const [ek, setEk] = React.useState<Record<string, string>>((): Record<string, string> => {
     const adlar = baslangicBelge.flatMap((id) => belgeTurleri.find((t) => t.id === id)?.ad ?? [])
     return adlar.length > 0 ? { [BELGE_EK_KIMLIGI]: adlar.join(', ') } : {}
   })
