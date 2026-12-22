@@ -404,6 +404,21 @@ describe('ana sayfa: açılış ekranı (prototip AnaSayfa.dc.html 58-96)', () =
   })
 })
 
+describe('ana sayfa: ham anahtar (URN-266)', () => {
+  it('⟦ yok: görünür metin, aria-label, title ve alt dahil; bölüm okları ve karo bağlantıları tıklanınca da (iki dil)', async () => {
+    for (const dil of ['tr', 'en'] as const) {
+      render(await AnaSayfa(ozellik(dil)))
+      await act(async () => {
+        for (const d of screen.queryAllByRole('button')) d.click()
+      })
+      const html = document.body.innerHTML
+      const i = html.indexOf('⟦')
+      expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), dil).toBe('')
+      cleanup()
+    }
+  })
+})
+
 describe('ana sayfa: İngilizce', () => {
   it('başlıklar, bağlantılar ve model adresi İngilizce bölümle (/en/products, /en/brands)', async () => {
     render(await AnaSayfa(ozellik('en')))

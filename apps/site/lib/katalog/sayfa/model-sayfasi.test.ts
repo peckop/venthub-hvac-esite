@@ -182,6 +182,7 @@ describe('modelSayfaVerisi', () => {
     expect(v?.ad).toBe('Lineo 100 Quiet')
     expect(v?.kod).toBe('VRT-17160')
     expect(v?.seriAdi).toBe('Lineo Quiet')
+    expect(v?.seriSlug).toBe('lq')
     expect(v?.cap).toBe(100)
     expect(v?.marka).toMatchObject({ ad: 'Vortice', logo: 'https://medya.example/vortice.svg', href: '/tr/markalar/vortice' })
     expect(v?.kapakDegerleri).toEqual([

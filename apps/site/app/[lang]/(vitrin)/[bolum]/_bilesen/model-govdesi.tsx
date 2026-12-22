@@ -16,6 +16,7 @@ import { rotaAdresi } from '@/lib/rota'
 import { ModelEgri } from './model-egri'
 import { ModelKapagi } from './model-kapak'
 import { ModelSeriListesi } from './model-seri-listesi'
+import { ModelSonGez } from './model-son-gez'
 import { SayfaKabi } from './liste-bolumleri'
 
 /**
@@ -91,6 +92,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
 
   return (
     <SayfaKabi tur="urun">
+      <ModelSonGez veri={veri} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
         <ModelKapagi
           dil={dil}

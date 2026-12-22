@@ -54,6 +54,20 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('SeriGovdesi', () => {
+  it('URN-266: ham anahtar (⟦) yok: görünür metin, aria-label, title ve alt dahil; teklif/kıyas düğmelerine basıldıktan sonra da (iki dil, iki ölçü)', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      for (const mobil of [false, true]) {
+        ciz(mobil, VERI, dil)
+        for (const d of screen.queryAllByRole('button', { name: /ekle|add to/i })) fireEvent.click(d)
+        for (const c of screen.queryAllByRole('checkbox', { name: /Karşılaştır|Compare/i })) fireEvent.click(c)
+        const html = document.body.innerHTML
+        const i = html.indexOf('⟦')
+        expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), `${dil} ${mobil ? 'mobil' : 'masaüstü'}`).toBe('')
+        cleanup()
+      }
+    }
+  })
+
   it('tek h1: seri adı (marka öneki tekrarlanmaz); açıklama ve değer hücreleri (SR-20, 22, 24..27)', () => {
     ciz()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)

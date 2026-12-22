@@ -91,7 +91,9 @@ describe('bulucuHesapla', () => {
     expect(h.props.sonuc).toBeNull()
     expect(h.turSayilari).toBeNull()
     expect(h.props.adet).toBe(4)
-    expect(h.props.isler?.map((i) => [i.id, i.n])).toEqual([['atex', 1], ['ev-havalandirma', 0], ['ofis-havalandirma', 0], ['duvardan-egzoz', 1], ['radon', 1], ['sessiz', 0]])
+    expect(h.props.isler?.map((i) => [i.id, i.n])).toEqual([['atex', 1], ['ev-havalandirma', undefined], ['ofis-havalandirma', undefined], ['duvardan-egzoz', 1], ['radon', 1], ['sessiz', undefined]])
+    // Yönlendiren işlerde sayı ölçülmez: "0 model" yazılmaz (n anahtarı hiç yok), süzülen işlerde sayı var.
+    for (const i of h.props.isler ?? []) expect('n' in i, i.id).toBe(!['ev-havalandirma', 'ofis-havalandirma', 'sessiz'].includes(i.id))
     expect(h.props.hizli?.length).toBe(6)
     expect(h.props.ust).toBe('Fan ne iş yapacak?')
   })
