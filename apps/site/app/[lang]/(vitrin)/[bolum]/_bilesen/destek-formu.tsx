@@ -11,6 +11,7 @@ import { TextField } from '@/components/ds/form/TextField'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { telefonGecerliMi } from '@/components/kabuk/geri-arama'
 import { BELGE_EK_KIMLIGI, destekIstegiOku } from './destek-istek'
+import { KvkkKatmani, type KvkkKatmanVerisi } from './kvkk-katmani'
 
 /** Prototipteki e-posta kuralı (`VHForm.epostaOk`; TextField'ın satır içi denetimiyle aynı). */
 const EPOSTA_KURALI = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -32,6 +33,11 @@ export interface DestekFormMetni {
   /** DS-57: KVKK bağlantısı yeni sekmede açılır; ekran okuyucuya bilgi (görünmez ek metin). */
   kvkkYeniSekme: string
   kvkkHref: string | null
+  /**
+   * DS-30: aydınlatma metni sayfa içi katmanda açılır (prototip; kutuyu işaretlemez). Veri yoksa bağlantı eski gibi yasal sayfayı yeni
+   * sekmede açar (`kvkkHref`); ikisi de yoksa düz yazı.
+   */
+  kvkkKatman?: KvkkKatmanVerisi
   /** Gönder düğmesi (`tx.e_destekIsteN`). */
   gonder: string
   /** Form özeti başlığı ve cümlesi (`{eksik}` yer tutucusu alan adlarıyla dolar). */
@@ -99,6 +105,7 @@ function DestekFormuGovdesi({ dil, metin, konular, belgeTurleri, baslangicKonu, 
   const [tel, setTel] = React.useState('')
   const [dosyalar, setDosyalar] = React.useState<string[]>([])
   const [kvkk, setKvkk] = React.useState(false)
+  const [kvkkAcik, setKvkkAcik] = React.useState(false)
   const secili = konular.find((k) => k.id === konu) ?? konular[0]
   const [denendi, setDenendi] = React.useState(false)
   const [kapali, setKapali] = React.useState(false)
@@ -147,7 +154,20 @@ function DestekFormuGovdesi({ dil, metin, konular, belgeTurleri, baslangicKonu, 
         <FileField baslik={metin.dosyaB} dugme={metin.dosyaDugme} dosyalar={dosyalar} onSec={(f) => setDosyalar(f.map((x) => x.name))} />
         <div data-form-alan="kvkk">
           <CheckboxField secili={kvkk} onDegis={setKvkk} zorunlu hata={denendi && !kvkk}>
-            {metin.kvkkHref === null ? (
+            {metin.kvkkKatman !== undefined ? (
+              // DS-30: bağlantı yasal sayfaya gitmez, katmanı açar (kutu işaretlenmez: etiketin içindeki etkileşimli öğe etiketi tetiklemez, tıklama da durdurulur).
+              <a
+                href={metin.kvkkHref ?? '#'}
+                aria-haspopup="dialog"
+                onClick={(olay) => {
+                  olay.preventDefault()
+                  setKvkkAcik(true)
+                }}
+                style={{ color: 'hsl(var(--primary-navy))', fontWeight: 600 }}
+              >
+                {metin.kvkkLink}
+              </a>
+            ) : metin.kvkkHref === null ? (
               metin.kvkkLink
             ) : (
               <a href={metin.kvkkHref} target="_blank" rel="noopener noreferrer" title={metin.kvkkYeniSekme} aria-label={`${metin.kvkkLink} (${metin.kvkkYeniSekme})`} style={{ color: 'hsl(var(--primary-navy))', fontWeight: 600 }}>
@@ -157,6 +177,7 @@ function DestekFormuGovdesi({ dil, metin, konular, belgeTurleri, baslangicKonu, 
             {metin.kvkkSon}
           </CheckboxField>
         </div>
+        {metin.kvkkKatman === undefined ? null : <KvkkKatmani veri={metin.kvkkKatman} acik={kvkkAcik} onKapat={() => setKvkkAcik(false)} />}
         {/* DS-13: boş canlı bölge akışta yükseklik 0 öğe olarak flex aralığına +14 px ekliyordu (prototipte yok); boşken akıştan çıkar, doluyken görünür. */}
         <span role="status" data-destek="kapali" style={{ ...(kapali ? null : { position: 'absolute' as const }), fontSize: 'var(--size-body-small)', fontWeight: 600, lineHeight: 1.45, color: 'hsl(var(--text-body))' }}>
           {kapali ? metin.kapali : null}
