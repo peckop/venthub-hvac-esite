@@ -174,7 +174,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   // Grubun öteki türleri ("Sırada ne var?"): bu adresi taşıyan türün grubu; modeli olmayan tür yok (ağaçla aynı kural).
   const sz = sozluk(dil)
   // TR-109: telefon kapağının etiketi ("ÜRÜN TÜRÜ") ve fotoğraf yazıları bu sözlükten; kapak sözlük almaz (istemci ucu).
-  const kapakMetin = Object.fromEntries(['ds.urun-turu-ust', 'ds.n-fotograf', 'ds.tam-ekran-ac'].map((a) => [a, sz[a] ?? '']))
+  const kapakMetin = Object.fromEntries((['ds.urun-turu-ust', 'ds.n-fotograf', 'ds.tam-ekran-ac'] as const).map((a) => [a, sz[a] ?? '']))
   const urunlerAdi = sz['tx.e_urunler'] ?? ''
   const urunlerAdresi = rotaAdresi('kok', 'urunler', dil)
   const urunlerBag = urunlerAdresi === null ? {} : { href: urunlerAdresi }
