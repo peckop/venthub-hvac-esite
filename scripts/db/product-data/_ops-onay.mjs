@@ -44,6 +44,10 @@
  *     serbest metin görülmez. Rakam yazıyla söylenirse ("sekiz yüz üç hayır") numaralı geri alma görülmez; numarasız kısa durdurma
  *     mesajı ("dur", "vazgeç", "iptal", "yazma") onayı düşürür (sıkı yön: ilgisiz kısa "bekle" bile düşürür, yeniden onay gerekir).
  *   · Onay İZİNLİ BİÇİMLE verilir (`<no> evet|onay|kabul|olur`, ops- öneki, devam/yaz/tamam/lütfen soneki); başka her mesaj onay DEĞİL.
+ *   · ARC-437: tek mesajda BİRDEN ÇOK numara onaylanabilir ("813 evet, 815 evet" · "813, 815 ve 816 evet" · "evet 813 ve 815" · satır satır ·
+ *     "813'e evet"); her numara yalnız kendi işini açar. Mesajda olumsuz/belirsiz tek söz ya da eşleşmeyen numara ("813 evet 815 hayır",
+ *     "813 evet 815") TÜM mesajı reddeder (soru sorulur). Geri alma numara bazındadır: "815 hayır" 813'ü düşürmez, numarasız durdurma sözü hepsini düşürür.
+ *     Gevşetme Recep'in isteğidir (22 Aralık 2026, OPS penceresi); numara aralığı ("813-815") ve "hepsi/tümü" gibi toplu sözler KABUL EDİLMEZ.
  *   · Okunamayan oturum dosyası, 4 MB üstü numaralı satır ve 32 MB üstü düşürülen satır geri alma varsayılır / kapalı düşer.
  *   · ÖLÇÜLDÜ (22 Aralık 2026, OPS transkripti 69c8cf17, 16 Aralık'tan beri): mcp send_message ile gelen mesajlar ("uds" ve "local_"
  *     adresli, 982 girdi) HEPSİ origin.kind=peer düşer, human düşen yok; kapıdan onay olarak geçemez.
@@ -122,8 +126,46 @@ export function yaziliOnayMetni(hamMetin, isNo) {
   const m = sistemBloklariniAt(ham).replace(/\s+/g, ' ').trim()
   const kucuk = katla(m) // olumsuzluk ve karar AYNI katlanmış metinde aranır (DEĞİL, İPTAL, DEGIL büyük harfle de yakalanır)
   if (!m || m.length > 600 || m.includes('?') || OLUMSUZ.test(kucuk)) return false // soru ("803 evet mi?") onay değildir
-  // İZİNLİ BİÇİM (kara liste değil): tüm mesaj "<no> evet|onay|kabul|olur" (+ ops- öneki, noktalama, küçük sonek). Başka her şey onay DEĞİL.
-  return new RegExp(`^(?:ops[- ]?)?${isNo}\\s*[.:,;-]?\\s*(?:${[...OLUMLU].join('|')})\\s*[.!]?(?:,?\\s*(?:devam|yaz|tamam|lutfen)\\s*[.!]?)?$`, 'u').test(kucuk)
+  // İZİNLİ BİÇİM (kara liste değil): tüm mesaj numara(lar) + olumlu sözcük dilbilgisine uymalı (onaylananNolar). Başka her şey onay DEĞİL.
+  return onaylananNolar(kucuk).has(isNo)
+}
+
+/**
+ * ARC-437: tek mesajdaki onaylı iş numaraları. SAF; girdi katlanmış, sistem blokları atılmış, olumsuzluk/soru taramasından geçmiş metin.
+ * Dilbilgisi (tüm mesaj bu biçimde olmalı, aksi hâlde BOŞ küme döner = hiçbir iş açılmaz):
+ *   numara listesi + olumlu sözcük   "813 evet, 815 evet" · "813, 815 ve 816 evet" · "813'e evet" · "ops-813 onay"
+ *   olumlu sözcük + numara listesi   "evet 813 ve 815"
+ *   sonda tek "devam|yaz|tamam|lutfen"; ayraç yalnız , . ; : ! ve "ve"; numara olumlu sözcükle eşleşmediyse ("813 evet 815") HİÇBİRİ açılmaz.
+ * Numara aralığı ("813-815") ve tanınmayan her sözcük (5 dakika, de olsun, mi ...) mesajı bütünüyle reddeder.
+ */
+function onaylananNolar(kucuk) {
+  const bos = new Set()
+  let s = kucuk.replace(/ops[- ]?(?=\d)/g, '').replace(/(\d{1,4})['\u2019\u2018`](?:ye|ya|de|da|yi|yu|ni|nu|nin|nun|in|un|le|la|e|a|i|u)(?![a-z0-9])/g, '$1')
+  s = s.replace(/[\s,.;:!]*(?:\b(?:devam|yaz|tamam|lutfen)\b)?[\s.!]*$/, '')
+  if (/\d\s*-\s*\d/.test(s)) return bos
+  const jeton = /\s*(?:(\d{1,4})(?!\d)|([a-z]+)|([,.;:!-]))/y
+  const onay = new Set()
+  let bekleyen = []
+  let sozOnde = false // "evet 813 ve 815": olumlu sözcük numaralardan ÖNCE geldi
+  let konum = 0
+  while (konum < s.length) {
+    jeton.lastIndex = konum
+    const e = jeton.exec(s)
+    if (!e) {
+      if (/^\s*$/.test(s.slice(konum))) break
+      return bos
+    }
+    konum = jeton.lastIndex
+    if (e[1] !== undefined) {
+      if (sozOnde) onay.add(e[1])
+      else bekleyen.push(e[1])
+    } else if (e[2] !== undefined) {
+      if (OLUMLU.has(e[2])) {
+        if (bekleyen.length) { for (const n of bekleyen) onay.add(n); bekleyen = []; sozOnde = false } else sozOnde = true
+      } else if (e[2] !== 've') return bos
+    }
+  }
+  return bekleyen.length ? bos : onay
 }
 
 /** Numarasız ama açıkça durdurma bildiren KISA insan mesajı ("dur, yazma", "vazgeçtim"): onaydan sonra gelirse geri almadır. Başka iş numarası anan mesaj sayılmaz. */
@@ -241,8 +283,9 @@ function defterAdaylari(isNo, simdi, defterDosya) {
     if (anar && typeof k.cevap === 'string' && k.cevap && !OLUMLU.has(k.cevap)) olumsuz.push(t)
     else if (katla(k.soz).includes(isNo) && geriAlmaMi(k.soz, isNo)) olumsuz.push(t)
     else if (numarasizGeriAlma(k.soz)) olumsuz.push(t) // numarasız durdurma sözü de düşürür (ARC-435; yanlış pozitif yalnız yeniden onay ister)
-    if (String(k.rol || '').toUpperCase() !== 'OPS' || k.no !== isNo || !OLUMLU.has(String(k.cevap)) || SESLI_IZ.test(k.soz)) continue
-    if (Array.isArray(k.nolar) && k.nolar.some((n) => n !== isNo)) continue
+    // ARC-437: aday seçimi defterin no/nolar/cevap alanlarına DEĞİL sözün kendi ayrıştırmasına bağlı (kanca "813, 815 ve 816 evet" gibi biçimlerde yalnız birini
+    // ya da hiçbirini alana yazar); asıl kanıt yine transkripttir.
+    if (String(k.rol || '').toUpperCase() !== 'OPS' || SESLI_IZ.test(k.soz) || !yaziliOnayMetni(k.soz, isNo)) continue
     aday.push({ sid: k.sid, ts: t, soz: k.soz.replace(/\s+/g, ' ').trim() })
   }
   return { aday, olumsuz }

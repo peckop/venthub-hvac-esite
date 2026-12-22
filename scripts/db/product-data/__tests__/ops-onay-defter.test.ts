@@ -96,9 +96,11 @@ describe('OPS-804 · SABOTAJ: kapı durmalı', () => {
     expect(sor('803').izin).toBe(false)
     expect(sor('804').izin).toBe(true)
   })
-  it('aynı mesajda iki numara: "803 evet, 804 evet" tek işi açmaz', () => {
+  it('aynı mesajda iki numara (ARC-437): "803 evet, 804 evet" HER İKİSİNİ de açar, üçüncü numarayı açmaz', () => {
     kur([satirDefter({ soz: '803 evet, 804 evet', nolar: ['803', '804'] })], [insan('803 evet, 804 evet')])
-    expect(sor('803').izin).toBe(false)
+    expect(sor('803').izin).toBe(true)
+    expect(sor('804').izin).toBe(true)
+    expect(sor('805').izin).toBe(false)
   })
   it('sesli kayıt (transkriptte sesli hatırlatma): onay sayılmaz', () => {
     const sesli = '<system-reminder>The first line of text after this note came from a voice call that the user started</system-reminder>\nSpoken on a voice call, by a caller: 803 evet'
@@ -260,6 +262,87 @@ describe('OPS-804 · ikinci denetim + güvenlik taraması: izinli biçim, numara
   })
 })
 
+describe('ARC-437 · tek mesajda birden çok iş numarası: her numara yalnız kendi işini açar', () => {
+  const sonra = '2026-12-22T10:30:00.000Z'
+  const KABUL: Array<[string, string[]]> = [
+    ['813 evet, 815 evet, 816 evet', ['813', '815', '816']],
+    ['813, 815 ve 816 evet', ['813', '815', '816']],
+    ['evet 813 ve 815', ['813', '815']],
+    ['813 evet\n815 evet\n816 evet', ['813', '815', '816']],
+    ["813'e evet, yaz", ['813']],
+    ["813'e evet, 815'e evet", ['813', '815']],
+    ['ops-813 evet, ops-815 onay', ['813', '815']],
+    ['813 evet 815 evet', ['813', '815']],
+    ['813 ve 815 onay, devam', ['813', '815']],
+    ['813 evet, 815 evet.', ['813', '815']],
+  ]
+  it.each(KABUL)('KABUL %j → yalnız %j açılır, anılmayan numara açılmaz', (m, acilanlar) => {
+    for (const no of ['813', '815', '816', '817']) expect(yaziliOnayMetni(m, no), `${m} @ ${no}`).toBe(acilanlar.includes(no))
+  })
+  it.each(KABUL)('KABUL (kapı, defter+transkript) %j: açılan her numara izin alır, diğerleri almaz', (m, acilanlar) => {
+    // defter satırı kancanın gerçek biçimi gibi: no/cevap ilk eşleşmeden, "evet 813 ve 815" gibi biçimlerde boş olabilir
+    kur([satirDefter({ soz: m, no: acilanlar[0], cevap: 'evet' })], [insan(m)])
+    for (const no of ['813', '815', '816', '817']) expect(sor(no).izin, `${m} @ ${no}`).toBe(acilanlar.includes(no))
+    kur([satirDefter({ soz: m, no: null, cevap: null })], [insan(m)])
+    for (const no of ['813', '815', '816', '817']) expect(sor(no).izin, `${m} @ ${no} (no/cevap boş)`).toBe(acilanlar.includes(no))
+  })
+  const RET = [
+    '813 evet 815 hayır', '813 evet, 815 sonra', '813 evet, 815 dur', '813 evet, 815 evet mi?', '813 evet 815?', 'evet', 'evet, hepsi',
+    '813 evet, 815 hayır, 816 evet', 'evet 813 ve 815 ama yazma', '813 ve 815', '813 evet, 815', '813 evet ve 815 de olsun', '813 evet 815 bekle',
+    'evet, 813 belki', '813 evet 815 değil', '813 evet, 815 evet, yazma', '813 evet, 815 evet, 5 dakika sonra', '813 evet 1250 satır',
+    '813 evet, 815 onay vermiyorum', 'Spoken on a voice call: 813 evet, 815 evet', '813 evet (voice): 815 evet', '813 evet, 815 evet bekliyorum',
+    '813 evet, 815 evet fakat', '813 evet, 815 iptal', '813 evet, 815 ret', '813 evet, 815 olmaz',
+  ]
+  it.each(RET)('RET %j: hiçbir numarayı açmaz', (m) => {
+    for (const no of ['813', '815', '816']) expect(yaziliOnayMetni(m, no), `${m} @ ${no}`).toBe(false)
+  })
+  it.each(RET.slice(0, 8))('RET (kapı) %j: defter+transkript olsa da hiçbir iş açılmaz', (m) => {
+    kur([satirDefter({ soz: m, no: '813', cevap: 'evet' })], [insan(m)])
+    for (const no of ['813', '815', '816']) expect(sor(no).izin, `${m} @ ${no}`).toBe(false)
+  })
+  it('kaynak türü korunur: sesli, peer ve gözcü mesajındaki çoklu onay açmaz', () => {
+    const m = '813 evet, 815 evet'
+    kur([satirDefter({ soz: m, no: '813', cevap: 'evet' })], [kuyruk(m, T, { kind: 'peer' }, undefined)])
+    expect(sor('813').izin).toBe(false)
+    kur([satirDefter({ soz: m, no: '813', cevap: 'evet' })], [kuyruk(m, T, { kind: 'task-notification' }, undefined)])
+    expect(sor('815').izin).toBe(false)
+    kur([satirDefter({ soz: m, no: '813', cevap: 'evet', rol: 'KATALOG' })], [insan(m)])
+    expect(sor('813').izin).toBe(false)
+    kur([satirDefter({ soz: m, no: '813', cevap: 'evet', ts: '2026-12-21T10:00:00.000Z' })], [insan(m, '2026-12-21T10:00:00.000Z')])
+    expect(sor('815').izin).toBe(false)
+  })
+  it('geri alma yalnız anılan numarayı düşürür: çoklu onaydan sonra "815 hayır" 813\'ü düşürmez', () => {
+    const m = '813 evet, 815 evet'
+    kur([satirDefter({ soz: m, no: '813', cevap: 'evet' })], [insan(m), insan('815 hayır', sonra)])
+    expect(sor('815').izin).toBe(false)
+    expect(sor('813').izin).toBe(true)
+    kur([satirDefter({ soz: m, no: '813', cevap: 'evet' })], [insan(m), insan('813 evet, devam', sonra)])
+    expect(sor('813').izin).toBe(true)
+    expect(sor('815').izin).toBe(true)
+  })
+  it('numarasız durdurma sözü çoklu onayın TÜM numaralarını düşürür; sonraki başka işin çoklu onayı düşürmez', () => {
+    const m = '813 evet, 815 evet'
+    kur([satirDefter({ soz: m, no: '813', cevap: 'evet' })], [insan(m), insan('dur, yazma', sonra)])
+    expect(sor('813').izin).toBe(false)
+    expect(sor('815').izin).toBe(false)
+    kur([satirDefter({ soz: m, no: '813', cevap: 'evet' })], [insan(m), insan('816 evet, 817 evet', sonra)])
+    expect(sor('813').izin).toBe(true)
+    expect(sor('815').izin).toBe(true)
+  })
+  it('çoklu onayı sonradan gelen çoklu "hayır" düşürür: "813 hayır, 815 hayır"', () => {
+    const m = '813 evet, 815 evet'
+    kur([satirDefter({ soz: m, no: '813', cevap: 'evet' })], [insan(m), insan('813 hayır, 815 hayır', sonra)])
+    expect(sor('813').izin).toBe(false)
+    expect(sor('815').izin).toBe(false)
+  })
+  it('defterde "813 evet 815 hayır" satırı çoklu onay satırını numara bazında düşürür', () => {
+    const m = '813 evet, 815 evet'
+    kur([satirDefter({ soz: m, no: '813', cevap: 'evet' }), satirDefter({ ts: sonra, sid: DIGER_SID, rol: 'ARAC', no: '815', cevap: 'hayir', soz: '815 hayir' })], [insan(m)])
+    expect(sor('815').izin).toBe(false)
+    expect(sor('813').izin).toBe(true)
+  })
+})
+
 describe('OPS-804 · saf metin kuralları ve betik bildirimi', () => {
   it.each([
     ['803 evet', true],
@@ -268,7 +351,8 @@ describe('OPS-804 · saf metin kuralları ve betik bildirimi', () => {
     ['804 evet', false],
     ['evet', false],
     ['803', false],
-    ['803 evet 804 evet', false],
+    ['803 evet 804 evet', true],
+    ['803 evet 804', false],
     ['Spoken on a voice call: 803 evet', false],
     ['803 evet (voice): x', false],
   ])('%j → %s', (m, beklenen) => {
