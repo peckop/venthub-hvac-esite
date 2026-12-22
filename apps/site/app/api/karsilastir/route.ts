@@ -1,3 +1,4 @@
+import { karsilastirEtiketleri } from '@/lib/katalog/sayfa/karsilastir-etiket'
 import { sozluk } from '@/i18n'
 import { dilMi } from '@/lib/dil'
 import { karsilastirVerisi, skulerAyikla } from '@/lib/katalog/sayfa/karsilastir'
@@ -38,11 +39,7 @@ export async function GET(istek: Request): Promise<Response> {
 
   const s = sozluk(dil)
   try {
-    const veri = await karsilastirVerisi(skuler, dil, KARSILASTIR_YUKLEYICILERI, {
-      evet: s['t.evet'],
-      hayir: s['t.hayir'],
-      hiz: (n) => s['ds.n-hiz'].split('{n}').join(String(n)),
-    })
+    const veri = await karsilastirVerisi(skuler, dil, KARSILASTIR_YUKLEYICILERI, karsilastirEtiketleri(s))
     return Response.json({ durum: 'ok', veri }, { headers: BASLIK })
   } catch (hata) {
     gunluk('hata', 'karsilastir-okuma-dustu', { neden: hata instanceof Error ? hata.message : 'bilinmiyor' })

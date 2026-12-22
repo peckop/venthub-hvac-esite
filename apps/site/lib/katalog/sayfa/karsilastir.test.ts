@@ -85,6 +85,24 @@ describe('skulerAyikla', () => {
 })
 
 describe('karsilastirVerisi', () => {
+  it('KS-14: faz Monofaze/Trifaze, çap Ø100 mm (prototip biçimi); etiket verilmezse ham değer', async () => {
+    const sozluk = {
+      ...SOZLUK,
+      ozellikler: [
+        { id: 'o-3', anahtar: 'phase', etiket_tr: 'Faz', etiket_en: 'Phase', grup: 'elektrik', birim: '', bicim: null, sira: 3 },
+        { id: 'o-4', anahtar: 'diameter_mm', etiket_tr: 'Çap', etiket_en: 'Diameter', grup: 'elektrik', birim: 'mm', bicim: null, sira: 4 },
+      ],
+    }
+    const p1 = model({ teknik: { phase: 1, diameter_mm: 100 } })
+    const p3 = model({ id: 'm-2', sku: 'VRT-2', teknik: { phase: '3', diameter_mm: 125 } })
+    const y = yukleyiciler({ ozellikSozlugu: async () => sozluk, model: async (s) => (s === 'VRT-1' ? p1 : p3) })
+    const etiket: ModelEtiketleri = { ...ETIKET, fazAdlari: { mono: 'Monofaze', tri: 'Trifaze' }, capOnEki: '\u00D8' }
+    const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, etiket)
+    expect(v.satirlar.map((s) => [s.ad, s.degerler])).toEqual([['Faz', ['Monofaze', 'Trifaze']], ['Çap', ['\u00D8100 mm', '\u00D8125 mm']]])
+    const ham = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', y, ETIKET)
+    expect(ham.satirlar.find((s) => s.ad === 'Çap')?.degerler).toEqual(['100 mm', '125 mm'])
+  })
+
   it('2 model: tablo ürün sayfası biçiminde, ortak satırlar birimli, eğriler kayıtlı pq_curve; ad TR/EN', async () => {
     const v = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'tr', yukleyiciler(), ETIKET)
     expect(v.modeller.map((m) => [m.sku, m.ad, m.marka])).toEqual([['VRT-1', 'Lineo A · Quiet', 'Vortice'], ['VRT-2', 'Lineo B', 'Vortice']])
