@@ -167,7 +167,8 @@ export function SeriSerit({ ad, konum, geri, bolumler, metin }: SeriSeritProps) 
       geri={geri}
       sayfaAdi={ad}
       bolumler={bolumler}
-      style={{ marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--space-block))' }}
+      /* Telefonda boşluk verilmez (tür sayfasıyla aynı sebep): uygulansa başlık 18 px yukarı çekilirdi, şerit zaten 84. */
+      {...(mobil ? {} : { style: { marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--space-block))' } })}
     />
   )
 }

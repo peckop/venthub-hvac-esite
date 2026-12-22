@@ -34,7 +34,8 @@ export function TurSerit({ ad, konum, geri, urunlerAdi, modellerAdi, metin }: Tu
       bolumler={mobil ? [{ id: 'tur-seriler-bolum', ad: urunlerAdi }, { id: 'k-modeller', ad: modellerAdi }] : []}
       /* Şerit kapağın kardeşidir (kapsayıcısı içerik sütunu): yapışkan öğenin üst kutusu sütun boyunca uzanır, kaydırınca yerinde kalır (TSR-182).
          Kabuk zaten --kapak-ust üst boşluk veriyor; şerit en üstte, aralık sütun boşluğu + bu alt kenar. */
-      style={{ marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--space-block))' }}
+      /* Telefonda boşluk verilmez: tür sayfası 375'te zaten prototiple aynı (şerit 84, başlık 423,6); SectionRail'in telefon dalı artık sayfa boşluğunu uyguladığı için burada vermek başlığı 18 px yukarı çekerdi. */
+      {...(mobil ? {} : { style: { marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--space-block))' } })}
     />
   )
 }
