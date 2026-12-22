@@ -7,7 +7,7 @@ import { PageCover } from '@/components/ds/cover/PageCover'
 import { SpaceStory } from '@/components/ds/home/SpaceStory'
 import { ApplicationSection, type ApplicationSectionProps } from '@/components/ds/listing/ApplicationSection'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
-import { SectionRail } from '@/components/ds/shell/SectionRail'
+import { KabukSerit } from '@/components/kabuk/kabuk-serit'
 import { UA_SAYFA_KABI_SINIFI, uaMetinKur } from './uygulama-alanlari-ortak'
 
 /**
@@ -105,7 +105,7 @@ export function UygulamaAlaniGovdesi({ dil, tur, ad, mobil: mobilProp, anasayfaH
     <main id="icerik" data-tur="uygulama-alani" className={UA_SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="mx-auto flex w-full max-w-icerik flex-col" style={{ gap: 'var(--bosluk-20)' }}>
         <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
-          <SectionRail mobil={mobil} metin={serit} konum={konum} geri={geri} bolumler={[]} />
+          <KabukSerit mobil={mobil} metin={serit} konum={konum} geri={geri} bolumler={[]} />
         </div>
         <div data-vh-uygulama-alani="" data-mob={mobil ? '1' : '0'} lang={dilKodu} className="flex flex-col" style={{ gap: 'var(--sayfa-ara)', color: 'hsl(var(--text-strong))', paddingBottom: 'var(--bosluk-40)' }}>
           {kapak ? (
