@@ -24,6 +24,10 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   '[lang]/arama': ['/tr/arama', '/en/search'],
   // STS-45 teklif iste formu: sunucuda yalnız sabit metin ve il/sektör listesi çizilir, veritabanı OKUMAZ (ürün arama yalnız yazınca istemciden çağrılır).
   '[lang]/teklif-iste': ['/tr/teklif-iste', '/en/request-quote'],
+  // STS-52 (TSR-200) müşteri teklif onayı: belirteçli ve kişiye özel; veri sağlayıcısı bağlı olmadığından bugün her istekte `notFound()`
+  // verir (VERI_ISTEYEN_SABLONLAR: eşlik tablosunda kalır, taranmaz). Sağlayıcı bağlanınca şablon oradan çıkar ve sahte tohumlu belirteçli adres taranır.
+  // Görünümün axe ölçümü `components/teklif-onay` testlerindedir. EN adresi dışarıda `quote`; proxy içeride `teklif` klasörüne yazar.
+  '[lang]/teklif/[no]': ['/tr/teklif/TK-0000', '/en/quote/TK-0000'],
   // Yasal sayfalar (URN-208): DB okumaz, tarayıcı kapısı tarar. EN adresi iç yazımla aynı klasöre gelir.
   '[lang]/yasal/kvkk': ['/tr/yasal/kvkk', '/en/legal/privacy-notice'],
   '[lang]/yasal/gizlilik': ['/tr/yasal/gizlilik', '/en/legal/privacy-policy'],
@@ -52,7 +56,7 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
  * VERI_ISTEYEN_SABLONLAR'dan çıkarılır. `VITRIN_SAYFALARI['[lang]/[bolum]/[slug]']` altındaki 4 adres rota tablosundan seçilmiş
  * gerçek kayıtlardır; veri geldiğinde ilk taranacak adresler bunlardır.
  */
-export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]', '[lang]/[bolum]/[slug]']
+export const VERI_ISTEYEN_SABLONLAR: readonly string[] = ['[lang]/[bolum]', '[lang]/[bolum]/[slug]', '[lang]/teklif/[no]']
 
 /**
  * Her zaman 404 veren yakalayıcı şablonlar (TSR-157, OPS izni 22 Aralık): sayfası `notFound()` çağırır, taranacak 200 yanıtı yoktur
