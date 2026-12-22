@@ -1,0 +1,552 @@
+{
+ "kiraci": "d3b07384-d113-495f-a558-8c38634e0000",
+ "kaynaklar": {
+  "lineo": {
+   "belge": "Vortice LINEO range kataloğu (Doc_Pubblicita_Lineo_Range_193047.pdf, Mayıs 2026), s.28",
+   "pdf_hash": "0ab5054fcaefa15c73dbe9b15b8fbf53095585a1943c79350b85d814c25aca74"
+  },
+  "inline": {
+   "belge": "Vortice In-Line Fans kataloğu (Doc_Pubblicita_In-Line_Fans_Range_191875.pdf, Ocak 2026), s.43",
+   "pdf_hash": "c5a11bb01af3456b88d2650830b1279993570c737dc366d23e9f956f3c651454"
+  }
+ },
+ "bos_birakilan": [
+  {
+   "sku": "VRT-17180",
+   "kademe_no": 1,
+   "alan": "ses_lw.ufleme",
+   "neden": "kaynakta 78.6 basılı ama aynı satırdaki Lp ile ve diğer kademelerle tutarsız (orta 70.5, yüksek 74.3); basılı hata olabilir, değer yazılmaz"
+  },
+  {
+   "sku": "VRT-17181",
+   "kademe_no": 2,
+   "alan": "ses_lp.govde",
+   "neden": "kaynakta \"4O.8\" (harf O) basılı; okunabilir ama sayı değil, yazılmaz"
+  },
+  {
+   "sku": "VRT-17181",
+   "kademe_no": 3,
+   "alan": "ses_lp.govde",
+   "neden": "kaynakta 35.5 basılı (en düşük kademeyle aynı); Lw ile uyuşmaz, yazılmaz"
+  },
+  {
+   "sku": "VRT-16155",
+   "kademe_no": 2,
+   "alan": "akim_a",
+   "neden": "kaynakta \"070\" basılı, ondalık noktası yok; yazılmaz"
+  }
+ ],
+ "modeller": {
+  "VRT-17143": {
+   "ad": "LINEO 100 Q",
+   "kaynak": "lineo",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 12,
+     "akim_a": 0.09,
+     "devir_dk": 1860,
+     "debi_m3h": 155,
+     "basinc_pa": 63.8,
+     "ses_lp_dba": 29.4
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 15,
+     "akim_a": 0.11,
+     "devir_dk": 2450,
+     "debi_m3h": 200,
+     "basinc_pa": 73.6,
+     "ses_lp_dba": 37.9
+    }
+   ]
+  },
+  "VRT-17144": {
+   "ad": "LINEO 100",
+   "kaynak": "lineo",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 20,
+     "akim_a": 0.09,
+     "devir_dk": 1860,
+     "debi_m3h": 180,
+     "basinc_pa": 127.5,
+     "ses_lp_dba": 30.7
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 23,
+     "akim_a": 0.11,
+     "devir_dk": 2450,
+     "debi_m3h": 255,
+     "basinc_pa": 161.9,
+     "ses_lp_dba": 39.4
+    }
+   ]
+  },
+  "VRT-17145": {
+   "ad": "LINEO 125",
+   "kaynak": "lineo",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 25,
+     "akim_a": 0.11,
+     "devir_dk": 1570,
+     "debi_m3h": 250,
+     "basinc_pa": 127.5,
+     "ses_lp_dba": 33.9
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 33,
+     "akim_a": 0.15,
+     "devir_dk": 2140,
+     "debi_m3h": 365,
+     "basinc_pa": 166.8,
+     "ses_lp_dba": 43
+    }
+   ]
+  },
+  "VRT-17146": {
+   "ad": "LINEO 150",
+   "kaynak": "lineo",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 40,
+     "akim_a": 0.18,
+     "devir_dk": 1580,
+     "debi_m3h": 385,
+     "basinc_pa": 206,
+     "ses_lp_dba": 41.4
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 58,
+     "akim_a": 0.26,
+     "devir_dk": 2100,
+     "debi_m3h": 550,
+     "basinc_pa": 264.9,
+     "ses_lp_dba": 50.5
+    }
+   ]
+  },
+  "VRT-17180": {
+   "ad": "LINEO 200",
+   "kaynak": "lineo",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 80,
+     "akim_a": 0.34,
+     "devir_dk": 1925,
+     "debi_m3h": 815,
+     "basinc_pa": 210.9,
+     "ses_lp": {
+      "emis": 47.4,
+      "ufleme": 51.9,
+      "govde": 36.9
+     },
+     "ses_lp_dba": 51.9,
+     "ses_lw": {
+      "emis": 64.9,
+      "govde": 57.4
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "orta hız",
+     "etiket_en": "medium speed",
+     "guc_w": 95,
+     "akim_a": 0.42,
+     "devir_dk": 2450,
+     "debi_m3h": 1025,
+     "basinc_pa": 267.7,
+     "ses_lp": {
+      "emis": 52,
+      "ufleme": 52.9,
+      "govde": 43.1
+     },
+     "ses_lp_dba": 52.9,
+     "ses_lw": {
+      "emis": 69.5,
+      "ufleme": 70.5,
+      "govde": 63.7
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 110,
+     "akim_a": 0.49,
+     "devir_dk": 2710,
+     "debi_m3h": 1135,
+     "basinc_pa": 294.2,
+     "ses_lp": {
+      "emis": 55.4,
+      "ufleme": 56.8,
+      "govde": 46.9
+     },
+     "ses_lp_dba": 56.8,
+     "ses_lw": {
+      "emis": 72.9,
+      "ufleme": 74.3,
+      "govde": 67.5
+     }
+    }
+   ]
+  },
+  "VRT-17181": {
+   "ad": "LINEO 250",
+   "kaynak": "lineo",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 95,
+     "akim_a": 0.42,
+     "devir_dk": 1500,
+     "debi_m3h": 675,
+     "basinc_pa": 197.1,
+     "ses_lp": {
+      "emis": 46.4,
+      "ufleme": 47.1,
+      "govde": 35.5
+     },
+     "ses_lp_dba": 47.1,
+     "ses_lw": {
+      "emis": 63.9,
+      "ufleme": 64.7,
+      "govde": 56
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "orta hız",
+     "etiket_en": "medium speed",
+     "guc_w": 125,
+     "akim_a": 0.55,
+     "devir_dk": 2240,
+     "debi_m3h": 1240,
+     "basinc_pa": 309.9,
+     "ses_lp": {
+      "emis": 54.1,
+      "ufleme": 54.8
+     },
+     "ses_lp_dba": 54.8,
+     "ses_lw": {
+      "emis": 71.7,
+      "ufleme": 72.3,
+      "govde": 61.3
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 150,
+     "akim_a": 0.65,
+     "devir_dk": 2730,
+     "debi_m3h": 1470,
+     "basinc_pa": 368.7,
+     "ses_lp": {
+      "emis": 58,
+      "ufleme": 57.4
+     },
+     "ses_lp_dba": 58,
+     "ses_lw": {
+      "emis": 75.5,
+      "ufleme": 74.9,
+      "govde": 64.7
+     }
+    }
+   ]
+  },
+  "VRT-17182": {
+   "ad": "LINEO 315",
+   "kaynak": "lineo",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 210,
+     "akim_a": 0.95,
+     "devir_dk": 1900,
+     "debi_m3h": 1845,
+     "basinc_pa": 293.2,
+     "ses_lp": {
+      "emis": 53.4,
+      "ufleme": 54.7,
+      "govde": 42.9
+     },
+     "ses_lp_dba": 54.7,
+     "ses_lw": {
+      "emis": 70.9,
+      "ufleme": 72.2,
+      "govde": 63.4
+     }
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "orta hız",
+     "etiket_en": "medium speed",
+     "guc_w": 270,
+     "akim_a": 1.15,
+     "devir_dk": 2370,
+     "debi_m3h": 2330,
+     "basinc_pa": 435.4,
+     "ses_lp": {
+      "emis": 58.5,
+      "ufleme": 60.4,
+      "govde": 47.6
+     },
+     "ses_lp_dba": 60.4,
+     "ses_lw": {
+      "emis": 76,
+      "ufleme": 77.9,
+      "govde": 68.2
+     }
+    },
+    {
+     "kademe_no": 3,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 360,
+     "akim_a": 1.55,
+     "devir_dk": 2710,
+     "debi_m3h": 2740,
+     "basinc_pa": 559,
+     "ses_lp": {
+      "emis": 62.2,
+      "ufleme": 64.9,
+      "govde": 51.6
+     },
+     "ses_lp_dba": 64.9,
+     "ses_lw": {
+      "emis": 79.7,
+      "ufleme": 82.5,
+      "govde": 72.1
+     }
+    }
+   ]
+  },
+  "VRT-16107": {
+   "ad": "CA 100 MD",
+   "kaynak": "inline",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 60,
+     "akim_a": 0.3,
+     "devir_dk": 1730,
+     "debi_m3h": 220,
+     "basinc_pa": 294,
+     "ses_lp_dba": 32.2
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 85,
+     "akim_a": 0.4,
+     "devir_dk": 2450,
+     "debi_m3h": 340,
+     "basinc_pa": 383,
+     "ses_lp_dba": 43.2
+    }
+   ]
+  },
+  "VRT-16108": {
+   "ad": "CA 125 MD",
+   "kaynak": "inline",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 60,
+     "akim_a": 0.3,
+     "devir_dk": 1580,
+     "debi_m3h": 280,
+     "basinc_pa": 265,
+     "ses_lp_dba": 30.8
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 85,
+     "akim_a": 0.4,
+     "devir_dk": 2380,
+     "debi_m3h": 450,
+     "basinc_pa": 363,
+     "ses_lp_dba": 45.9
+    }
+   ]
+  },
+  "VRT-16109": {
+   "ad": "CA 150 Q MD",
+   "kaynak": "inline",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 60,
+     "akim_a": 0.3,
+     "devir_dk": 1430,
+     "debi_m3h": 300,
+     "basinc_pa": 206,
+     "ses_lp_dba": 34.7
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 85,
+     "akim_a": 0.4,
+     "devir_dk": 2350,
+     "debi_m3h": 500,
+     "basinc_pa": 343,
+     "ses_lp_dba": 48.1
+    }
+   ]
+  },
+  "VRT-16153": {
+   "ad": "CA 150 MD",
+   "kaynak": "inline",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 110,
+     "akim_a": 0.5,
+     "devir_dk": 1815,
+     "debi_m3h": 570,
+     "basinc_pa": 432,
+     "ses_lp_dba": 40.7
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 155,
+     "akim_a": 0.7,
+     "devir_dk": 2080,
+     "debi_m3h": 770,
+     "basinc_pa": 530,
+     "ses_lp_dba": 48
+    }
+   ]
+  },
+  "VRT-16155": {
+   "ad": "CA 200 MD",
+   "kaynak": "inline",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 110,
+     "akim_a": 0.55,
+     "devir_dk": 1700,
+     "debi_m3h": 820,
+     "basinc_pa": 363,
+     "ses_lp_dba": 43.8
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 155,
+     "devir_dk": 2100,
+     "debi_m3h": 1050,
+     "basinc_pa": 471,
+     "ses_lp_dba": 49.6
+    }
+   ]
+  },
+  "VRT-16156": {
+   "ad": "CA 250 MD",
+   "kaynak": "inline",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 115,
+     "akim_a": 0.55,
+     "devir_dk": 1800,
+     "debi_m3h": 950,
+     "basinc_pa": 412,
+     "ses_lp_dba": 46.7
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 200,
+     "akim_a": 0.9,
+     "devir_dk": 2420,
+     "debi_m3h": 1300,
+     "basinc_pa": 549,
+     "ses_lp_dba": 55.9
+    }
+   ]
+  },
+  "VRT-16157": {
+   "ad": "CA 315 MD",
+   "kaynak": "inline",
+   "kademe": [
+    {
+     "kademe_no": 1,
+     "etiket_tr": "en düşük hız",
+     "etiket_en": "minimum speed",
+     "guc_w": 190,
+     "akim_a": 0.85,
+     "devir_dk": 1940,
+     "debi_m3h": 1350,
+     "basinc_pa": 510,
+     "ses_lp_dba": 52.4
+    },
+    {
+     "kademe_no": 2,
+     "etiket_tr": "en yüksek hız",
+     "etiket_en": "maximum speed",
+     "guc_w": 280,
+     "akim_a": 1.25,
+     "devir_dk": 2500,
+     "debi_m3h": 1800,
+     "basinc_pa": 706,
+     "ses_lp_dba": 57.7
+    }
+   ]
+  }
+ }
+}
