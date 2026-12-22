@@ -528,6 +528,13 @@ describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Ara
     expect(en?.aciklama).toBe('Quiet in-duct ventilation.')
   })
 
+  it('seri özet metni (ozetMetin) Ürün hakkında ve Ne zaman uygun değil olur; başka çapın cümlesi düşer (modelin çapı 100)', async () => {
+    const ham = { ozetMetin: { metin: { tr: 'Gövde ses emici. Ø100’de 3,8 kg. Ø150’de 4,5 kg.', en: 'x' }, sinir: { tr: 'Yer dar ve ses ikincilse Lineo yeterli.', en: 'y' } } }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: ham }] }), ETIKET)
+    expect(v?.aciklama).toBe('Gövde ses emici. Ø100’de 3,8 kg.')
+    expect(v?.sinir).toBe('Yer dar ve ses ikincilse Lineo yeterli.')
+  })
+
   it('seri kaydı yoksa: modelin kısa açıklaması ve kategori SSS yedeği (uydurma yok)', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(v?.sss).toEqual([{ soru: 'Sessiz mi?', cevap: 'Evet.' }])

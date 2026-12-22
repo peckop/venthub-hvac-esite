@@ -28,6 +28,17 @@ const TURLER: Readonly<Record<string, readonly string[]>> = teknikAlanlari.tur
  */
 const EK_ANAHTAR: Readonly<Record<string, readonly string[]>> = { basinc: ['max_pressure_pa'] }
 
+/** Besleme (OPS 22 Aralık): prototipte satırı var, canlıda tek anahtarı yok; gerilim ve (varsa) frekans birlikte, "230 V · 50 Hz". */
+const BESLEME_ANAHTARLARI = ['voltage_v', 'frequency_hz'] as const
+
+function beslemeDegeri(degerler: ReadonlyMap<string, string>): string | undefined {
+  const parcalar = BESLEME_ANAHTARLARI.flatMap((k) => {
+    const v = degerler.get(k)
+    return v === undefined || v === '' ? [] : [v]
+  })
+  return parcalar.length === 0 ? undefined : parcalar.join(' · ')
+}
+
 /** Kategori zincirinde (kökten yaprağa) türü sözlükte olan en derin kategori kodu; yoksa `null`. */
 export function teknikTuru(kategoriKodlari: readonly string[]): string | null {
   for (let i = kategoriKodlari.length - 1; i >= 0; i--) {
@@ -51,8 +62,7 @@ export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tu
       if (alan === undefined || alan.grup !== kod) continue
       // `olcu` alanı ayrı "Ölçüler" bölümünde çizilir (prototip: ölçü satırı varken tablodan düşer).
       if (id === 'olcu') continue
-      const anahtar = [...alan.db, ...(EK_ANAHTAR[id] ?? [])].find((k) => degerler.has(k))
-      const v = anahtar === undefined ? undefined : degerler.get(anahtar)
+      const v = id === 'besleme' ? beslemeDegeri(degerler) : degerler.get([...alan.db, ...(EK_ANAHTAR[id] ?? [])].find((k) => degerler.has(k)) ?? '')
       if (v === undefined || v === '') continue
       satirlar.push({ ad: dil === 'tr' ? alan.tr : alan.en, v })
     }
@@ -70,6 +80,7 @@ export function eslesmeyenAnahtarlar(anahtarlar: Iterable<string>, tur: string):
     for (const k of alan.db) kullanilan.add(k)
     for (const k of alan.dbEs) kullanilan.add(k)
     for (const k of EK_ANAHTAR[id] ?? []) kullanilan.add(k)
+    if (id === 'besleme') for (const k of BESLEME_ANAHTARLARI) kullanilan.add(k)
   }
   return [...anahtarlar].filter((k) => !kullanilan.has(k))
 }

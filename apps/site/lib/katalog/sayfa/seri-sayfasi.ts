@@ -20,6 +20,7 @@ import { kasaBolumleri, type KasaBolumu } from './kasa-bolumu'
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { enBuyukEgrili } from './seri-egri-oneri'
 import { otekiSeriler, turOzeti, type TurOzeti } from './tur-ozeti'
+import { SES_ANAHTARLARI } from './ses-alani'
 
 /** Katalog sayfa atıfı "(s.10)" görünmez (prototip `sayfaSil`); veri değişmez, yalnız gösterimde ayıklanır. */
 function tanimAyikla(tanim: string | null): string | null {
@@ -183,7 +184,7 @@ const TEKNIK = {
   koruma: ['ip_rating'],
   debi: ['max_delivery_m3h', 'nominal_delivery_m3h'],
   basinc: ['max_static_pressure_pa', 'nominal_static_pressure_pa', 'max_pressure_pa'],
-  ses: ['noise_level_db_a', 'noise_lpa_3m_db'],
+  ses: SES_ANAHTARLARI,
   motor: ['motor_type'],
 } as const satisfies Record<string, readonly string[]>
 

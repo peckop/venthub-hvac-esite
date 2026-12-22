@@ -45,6 +45,13 @@ describe('teknik tablo prototip gruplaması', () => {
 
   it('eşleşmeyen anahtarlar bildirilir (sessizce düşmez)', () => {
     const kalan = eslesmeyenAnahtarlar(['max_delivery_m3h', 'erp_compliant', 'max_pressure_pa', 'voltage_v'], 'duct-fans')
-    expect(kalan).toEqual(['erp_compliant', 'voltage_v'])
+    expect(kalan).toEqual(['erp_compliant'])
+  })
+
+  it('Besleme: gerilim ve (varsa) frekans birlikte; yalnız gerilim varsa yalnız o', () => {
+    const iki = teknikGruplariProtokol(new Map([['voltage_v', '230 V'], ['frequency_hz', '50 Hz']]), 'duct-fans', 'tr')
+    expect(iki).toEqual([{ kod: 'elektrik', ad: 'Elektrik', satirlar: [{ ad: 'Besleme', v: '230 V · 50 Hz' }] }])
+    const tek = teknikGruplariProtokol(new Map([['voltage_v', '230 V']]), 'duct-fans', 'tr')
+    expect(tek[0]?.satirlar).toEqual([{ ad: 'Besleme', v: '230 V' }])
   })
 })
