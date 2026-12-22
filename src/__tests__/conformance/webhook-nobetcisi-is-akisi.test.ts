@@ -15,6 +15,8 @@ import { describe, expect, it } from 'vitest'
 const KOK = process.cwd()
 const YOL = '.github/workflows/webhook-nobetcisi.yml'
 const TTL_SAAT = 6
+const MAKS_GUNLUK_KOSU = 6
+const MAKS_STATEMENT_TIMEOUT_MS = 15000
 
 /** Saf denetim: iş akışı metninden ihlal listesi çıkarır (boş = temiz). */
 export function ihlaller(ham: string): string[] {
@@ -26,7 +28,10 @@ export function ihlaller(ham: string): string[] {
     .join('\n')
   const on = /^on:\n((?:[ \t]+.*\n?|\n)+)/m.exec(yaml)?.[1] ?? ''
   if (!/^\s+workflow_dispatch:/m.test(on)) out.push('workflow_dispatch yok')
-  if (/pull_request|^\s+push:/m.test(on)) out.push('pull_request/push tetiği var (zamanlı bekçi PR bloklamaz)')
+  const tetikler = [...on.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1])
+  const izinli = new Set(['schedule', 'workflow_dispatch'])
+  const fazla = tetikler.filter((t) => !izinli.has(t))
+  if (fazla.length) out.push(`izin listesi dışı tetik: ${fazla.join(',')} (yalnız schedule ve workflow_dispatch)`)
   const cronlar = [...on.matchAll(/-\s*cron:\s*'([^']+)'/g)].map((m) => m[1])
   if (cronlar.length !== 1) out.push(`tam bir cron satırı beklenir (bulunan ${cronlar.length})`)
   else {
@@ -41,6 +46,7 @@ export function ihlaller(ham: string): string[] {
         const sonraki = i === sirali.length - 1 ? sirali[0] + 24 : sirali[i + 1]
         enUzun = Math.max(enUzun, sonraki - s)
       })
+      if (sirali.length > MAKS_GUNLUK_KOSU) out.push(`günde ${sirali.length} koşu: yük kararı en çok ${MAKS_GUNLUK_KOSU} (Recep 344)`)
       if (sirali.length < 2 || enUzun >= TTL_SAAT) out.push(`en uzun boşluk ${enUzun} saat: pg_net.ttl (${TTL_SAAT} saat) altında olmalı`)
       if (dk === '0') out.push('dakika 0 yasak (saat başı kuyruğu)')
     }
@@ -48,6 +54,9 @@ export function ihlaller(ham: string): string[] {
   if (!/^permissions:\n\s+contents: read\n(?![ \t]+\S)/m.test(yaml)) out.push('permissions yalnız `contents: read` olmalı')
   if (/:\s*write\b/.test(yaml)) out.push('yazma izni var')
   if (/self-hosted/.test(yaml)) out.push('self-hosted runner')
+  if (/secrets\s*\[|toJSON\s*\(\s*secrets|secrets\s*\}\}|inherit/.test(yaml)) out.push('secrets[..] / toJSON(secrets) / inherit yasak (yalnız secrets.SUPABASE_DB_URL)')
+  if (/\|\|\s*true|continue-on-error|^\s+if:\s/m.test(yaml)) out.push('fail-open: `|| true`, continue-on-error ya da `if:` (olcememek gecmek degildir)')
+  if (/\bnpm\s+(i|install|add)\b|\byarn\b/.test(yaml)) out.push('kilitsiz kurulum (npm install/yarn) yasak; yalnız kur.sh pg-surucu')
   const secrets = [...yaml.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1])
   if (secrets.some((s) => s !== 'SUPABASE_DB_URL') || secrets.length !== 1) out.push(`yalnız SUPABASE_DB_URL sırrı (bulunan: ${secrets.join(',') || 'yok'})`)
   const uses = yaml.split('\n').filter((s) => /^\s*-?\s*uses:/.test(s))
@@ -56,7 +65,8 @@ export function ihlaller(ham: string): string[] {
   if (!/bash \.github\/ci-bagimliliklari\/kur\.sh pg-surucu/.test(yaml)) out.push('kilitli pg sürücü kurulumu yok')
   const saat = Number(/timeout-minutes:\s*(\d+)\s*\n\s+steps:/.exec(yaml)?.[1])
   if (!Number.isFinite(saat) || saat > 10) out.push(`iş zaman sınırı ≤ 10 dk olmalı (bulunan ${saat})`)
-  if (!/PGOPTIONS: -c statement_timeout=\d{3,5}\b/.test(yaml)) out.push('sunucu tarafı statement_timeout yok')
+  const st = Number(/PGOPTIONS: -c statement_timeout=(\d+)\b/.exec(yaml)?.[1])
+  if (!Number.isFinite(st) || st > MAKS_STATEMENT_TIMEOUT_MS) out.push(`PGOPTIONS statement_timeout yok ya da > ${MAKS_STATEMENT_TIMEOUT_MS} ms (bulunan ${st})`)
   if (!/node scripts\/db\/checks\/webhook-yanit-nobetcisi\.mjs/.test(yaml)) out.push('nöbetçi betiği çağrılmıyor')
   const canliKontrol = ['advisor.mjs', 'catalog-integrity', 'rls-role-coverage', 'anon-yazma', 'storage-yazma', 'maliyet-kolon', 'playwright']
   for (const k of canliKontrol) if (yaml.includes(k) && new RegExp(`node .*${k}`).test(yaml)) out.push(`ek canlı DB kontrolü (${k}): bu iş tek sorgudur`)
@@ -83,9 +93,18 @@ describe('INV-WEBHOOK-NOBETCI-SIK-1 · webhook nöbetçisi zamanlı iş akışı
     ['aksiyon etikete düşer', (s) => s.replace(/actions\/checkout@[0-9a-f]{40} # v7\.0\.1/, 'actions/checkout@v4'), 'SHA ile sabit'],
     ['pnpm install eklenir', (s) => s.replace('      - name: Webhook yanit', '      - run: pnpm install\n      - name: Webhook yanit'), 'pnpm install'],
     ['zaman sınırı 30 dk olur', (s) => s.replace('timeout-minutes: 8', 'timeout-minutes: 30'), 'zaman sınırı'],
-    ['statement_timeout kalkar', (s) => s.replace(/ {10}# Sunucu.*\n {10}PGOPTIONS:.*\n/, ''), 'statement_timeout'],
+    ['statement_timeout kalkar', (s) => s.replace(/ {10}PGOPTIONS:.*\n/, ''), 'statement_timeout'],
     ['nöbetçi yerine başka betik', (s) => s.replace('webhook-yanit-nobetcisi.mjs', 'baska.mjs'), 'nöbetçi betiği'],
     ['ek canlı kontrol eklenir', (s) => `${s}          node scripts/db/checks/catalog-integrity.mjs\n`, 'ek canlı DB'],
+    ['issue_comment tetiği eklenir', (s) => s.replace('  workflow_dispatch:\n', '  workflow_dispatch:\n  issue_comment:\n'), 'izin listesi'],
+    ['workflow_run tetiği eklenir', (s) => s.replace('  workflow_dispatch:\n', '  workflow_dispatch:\n  workflow_run:\n'), 'izin listesi'],
+    ['secrets[] biçimi', (s) => s.replace('${{ secrets.SUPABASE_DB_URL }}', "${{ secrets['SUPABASE_DB_URL'] }}"), 'secrets['],
+    ['fail-open: || true', (s) => s.replace('node scripts/db/checks/webhook-yanit-nobetcisi.mjs', 'node scripts/db/checks/webhook-yanit-nobetcisi.mjs || true'), 'fail-open'],
+    ['fail-open: continue-on-error', (s) => s.replace('        timeout-minutes: 3\n', '        timeout-minutes: 3\n        continue-on-error: true\n'), 'fail-open'],
+    ['fail-open: if false', (s) => s.replace('        timeout-minutes: 3\n', '        timeout-minutes: 3\n        if: false\n'), 'fail-open'],
+    ['her saat koşar', (s) => s.replace("'17 1,6,11,16,21 * * *'", "'17 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 * * *'"), 'günde'],
+    ['statement_timeout 99999', (s) => s.replace('statement_timeout=8000', 'statement_timeout=99999'), 'statement_timeout'],
+    ['kilitsiz npm kurulum', (s) => s.replace('bash .github/ci-bagimliliklari/kur.sh pg-surucu', 'npm install pg'), 'kilitsiz'],
     ['concurrency iptalli olur', (s) => s.replace('cancel-in-progress: false', 'cancel-in-progress: true'), 'concurrency'],
   ]
   it.each(SABOTAJLAR)('sabotaj: %s → kırmızı', (_ad, boz, beklenen) => {

@@ -8,11 +8,14 @@ name: Webhook nobetcisi (5 saatlik)
 # zamanlı koşuyor ve yalnız canlıyı ilgilendiren PR'larda koşuyor; webhook adımı bu yüzden günün ~18 saatinde
 # KÖR. 17 Kasım'daki gerçek olay (ALT-206: 10 imzalı webhook'un 10'u 401) bu pencerede, PR koşusunda yakalandı.
 # ÖLÇÜM (6 gün, 327 koşu): nöbetçi #3163'ten ÖNCE de PR trafiğine bağlıydı ve 6 saati aşan boşluklar vardı
-# (17,7 / 76,9 / 10,9 / 8,3 saat); bu iş o boşlukları kapatır.
+# (17,7 / 76,9 / 10,9 / 8,3 saat); bu iş o boşlukları DARALTIR.
+# ⚠NOMİNAL 5 SAAT, GARANTİ DEĞİL: GitHub schedule yük altında gecikir ve koşu düşürebilir (belge: events-that-trigger-workflows).
+# Bu depoda ölçüldü (22 Aralık): 6 saatlik nominal cron 7-10 saatte koşuyor ("Dunya durumu"). Bu yüzden 6 saatlik pencere SIK kaçırılabilir;
+# kapatan çözüm kalıcı sayaç (tablo = migration, Recep onayı) ya da daha sık cron'dur ve ayrı karardır.
 #
 # ⚠YÜK: TEK sorgu (select ... from net._http_response), TEK bağlantı, kısa süre sınırı. Diğer canlı DB kapıları
 # (advisor, catalog-integrity, rls-role-coverage, admin-smoke) günde bir kalır (OPS-791, Recep 344 kararı).
-# 5 saatlik aralık ttl'den (6 saat) kısadır: UTC 01, 06, 11, 16, 21 (en uzun boşluk 5 saat).
+# Nominal aralık ttl'den (6 saat) kısadır: UTC 01, 06, 11, 16, 21 (en uzun nominal boşluk 5 saat; gecikmede aşılabilir).
 #
 # ⚠YENİ CRON: bu iş akışı yeni bir zamanlayıcıdır; OPS'a bildirildi (karar 53, OPS-791 kapsamı).
 # Kırmızı = nöbetçi kırmızı (yanıtların yarısı 401) ya da ÖLÇEMEDİ (olcememek gecmek degildir); bloklayacak PR yoktur
@@ -55,7 +58,8 @@ jobs:
         timeout-minutes: 3
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          # Sunucu tarafı sınır: sorgu 8 sn'de düşer (OPS-787 postgres rolü 15 sn; bu ayrıca dar).
+          # İstemci PGOPTIONS'ı başlangıç parametresi olarak yollar (pg 8.23 kaynağında doğrulandı); Supavisor bunu sessizce atabilir,
+          # sunucu tarafında uygulandığı ÖLÇÜLMEDİ. Gerçek koruma: adım timeout-minutes: 3 ve OPS-787 postgres rolü 15 sn.
           PGOPTIONS: -c statement_timeout=8000
         run: |
           set -Eeuo pipefail
