@@ -5,13 +5,13 @@ import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
-import { seriEgriMetni, seriKartMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
+import { seriEgriMetni, seriKartMetni, seriListeMetni, seriKesitMetni, seriMetniDoldur, seriSayfaMetni, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
 import { BOS_DEGER, BolumYerTutucu } from './bolum-yer-tutucu'
 import { SayfaKabi } from './liste-bolumleri'
 import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
-import { SeriAksesuarlari, SeriAyrintilari, SeriSss } from './seri-kayit-bolumleri'
+import { SeriAksesuarlari, SeriAyrintilari, SeriHangisi, SeriKesit, SeriSss } from './seri-kayit-bolumleri'
 import { SeriOlcu } from './seri-olcu'
 import { SeriOteki } from './seri-oteki'
 import { SeriModelListesi } from './seri-model-listesi'
@@ -178,8 +178,12 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           <SeriOteki key={k.id} id={`k-${k.id}`} kartlar={k.urunler} etiket="" baslik={k.baslik} alt={k.alt} />
         ))}
         {/* Prototipin sayfa sırası (SR-16): Modeller, Hangisi, Kesit, Ses, Fan performansı, Ölçüler, Aksesuar, Ayrıntılar, SSS. Veri yoksa yer tutucu. */}
-        <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu} />
-        <BolumYerTutucu id="k-kesit" baslik={m.yapi} {...yerTutucu} />
+        <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu}>
+          {veri.kayit === null || veri.kayit.hangisi.length === 0 ? null : <SeriHangisi secimler={veri.kayit.hangisi} />}
+        </BolumYerTutucu>
+        <BolumYerTutucu id="k-kesit" baslik={m.yapi} {...yerTutucu}>
+          {veri.kayit?.kesit == null ? null : <SeriKesit kesit={veri.kayit.kesit} metin={seriKesitMetni(dil)} />}
+        </BolumYerTutucu>
         <BolumYerTutucu id="k-ses" etiket={m.ses} baslik={m.sesBaslik} {...yerTutucu}>
           {veri.sesTablosuVar ? <SeriSes dil={dil} ses={veri.ses} modeller={veri.modeller} metin={seriSesMetni(dil)} /> : null}
         </BolumYerTutucu>
