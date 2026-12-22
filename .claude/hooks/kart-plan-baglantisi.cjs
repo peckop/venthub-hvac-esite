@@ -134,11 +134,13 @@ function kartiOku(dbYolu, taskId) {
     db = new DatabaseSync(dbYolu, { readOnly: true })
     const satir = db
       .prepare(
-        "select json_extract(t.value,'$.title') as baslik, json_extract(t.value,'$.description') as aciklama, json_extract(t.value,'$.createdAt') as olusturuldu, json_extract(t.value,'$.labels') as etiketler, json_array_length(json_extract(t.value,'$.successCriteria')) as kanit " +
-          "from kanban_boards b, json_each(b.payload, '$.tasks') t where json_extract(t.value,'$.id') = ? limit 1",
+        "select json_extract(t.value,'$.title') as baslik, json_extract(t.value,'$.description') as aciklama, json_extract(t.value,'$.createdAt') as olusturuldu, json_extract(t.value,'$.labels') as etiketler, json_array_length(json_extract(t.value,'$.successCriteria')) as kanit, json_extract(t.value,'$.columnId') as kolon, json_extract(t.value,'$.id') as kimlik " +
+          // Tam kimlik, yoksa 8+ haneli öneki TEK karta uyuyorsa (done-kanit-kapisi.cjs kısa kimlik kuralı ile aynı).
+          "from kanban_boards b, json_each(b.payload, '$.tasks') t where json_extract(t.value,'$.id') = ? or (length(?) >= 8 and json_extract(t.value,'$.id') like ? || '%') limit 3",
       )
-      .get(taskId)
-    return satir ? { baslik: String(satir.baslik || ''), aciklama: String(satir.aciklama || ''), olusturuldu: satir.olusturuldu || undefined, etiketler: etiketCoz(satir.etiketler), kanit: Number(satir.kanit) || 0 } : null
+      .all(taskId, taskId, taskId)
+    const aday = satir.find((s) => s.kimlik === taskId) || (satir.length === 1 ? satir[0] : null)
+    return aday ? { baslik: String(aday.baslik || ''), aciklama: String(aday.aciklama || ''), olusturuldu: aday.olusturuldu || undefined, etiketler: etiketCoz(aday.etiketler), kanit: Number(aday.kanit) || 0, kolon: String(aday.kolon || '') } : null
   } catch {
     return null
   } finally {
@@ -151,6 +153,7 @@ function kartiOku(dbYolu, taskId) {
 }
 
 const KANIT_YASI_GUN = 14
+const MUAF_ETIKETLER = new Set(['kanit-muaf', 'karar-verildi'])
 
 /**
  * ARC-429 (ARC-427 öneri a): yakın zamanda açılmış kartta HİÇ kanıt kontrolü (add_check) yoksa uyarır; Done'a geçiş
@@ -160,7 +163,9 @@ const KANIT_YASI_GUN = 14
  */
 function kanitsizSatir(kart, ad, simdi) {
   if (!kart || kart.kanit > 0) return []
-  const t = Date.parse(String(kart.olusturuldu || ''))
+  // Done kapısı bu kartları zaten muaf tutar (done-kanit-kapisi.cjs): muaf etiket ya da zaten Done'daki kart uyarılmaz.
+  if (String(kart.kolon || '').toLowerCase() === 'done' || (kart.etiketler || []).some((e) => MUAF_ETIKETLER.has(e))) return []
+  const t =Date.parse(String(kart.olusturuldu || ''))
   if (!Number.isFinite(t) || simdi - t > KANIT_YASI_GUN * 86400000) return []
   return [`KART KANITSIZ UYARI (ARC-429; ${ad}): kartta kanıt kontrolü yok. add_check ile açılışta ekle (PR için command: gh api repos/peckop/venthub-hvac-esite/pulls/<N>/merge); kanıtsız kart Done'a geçemez.`]
 }
