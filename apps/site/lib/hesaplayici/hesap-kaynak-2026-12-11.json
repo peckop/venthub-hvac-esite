@@ -1,0 +1,66 @@
+{
+ "_damga": "VRP-39 B (OPS-701, Recep 12-11): Hesapla sayfasındaki hava perdesi ve jet fan araçlarının üretici verisi ve sabit kaynakları. Değerler kaynak dizininden (venthub-pdf-ingestor kaynak-dizini/sayfalar.jsonl, 4eaac49) elle okundu; her satır kaynağını taşır. Hesap kodu templates/_kart/hesap-arac.js.",
+ "belge": {
+  "vortice-jet-sistem": "Vortice, VORT JET FAN SYSTEM (Doc_Pubblicita_Industrial_ventilation_vort_jet_fan_system_1.pdf)",
+  "vortice-endustriyel": "Vortice, Industrial Ventilation kataloğu (industrial_Ventilation.pdf)",
+  "vortice-air-door": "Vortice, AIR DOOR RANGE (Air_Conditioning_Air_Door_2.pdf, 07/15)",
+  "avens-fiyat-2026": "AVenS Ürün Fiyat Kataloğu 2026 (avens_fiyat_listesi_2026_HQ.pdf)"
+ },
+ "perde": {
+  "montajMin": { "m": 2.3, "kaynak": "vortice-air-door s.5" },
+  "montajMax": { "m": 4, "kaynak": "vortice-air-door s.5 (en çok önerilen montaj yüksekliği)" },
+  "atis": { "kaynak": "vortice-air-door s.5", "hiz": [[0, 8, 11.5], [1, 4, 5], [2, 3, 4.5], [3, 2, 3.5]] },
+  "model": [
+   { "sku": "VRT-65195", "seri": "vortice-hava-perdesi", "kapiM": 1, "debi": 1400, "cikisHiz": 11, "kaynak": "avens-fiyat-2026 s.64 (kapı genişliği) · vortice-air-door s.7 (debi, hız)" },
+   { "sku": "VRT-65196", "seri": "vortice-hava-perdesi", "kapiM": 1.2, "debi": 1900, "cikisHiz": 11, "kaynak": "avens-fiyat-2026 s.64 · vortice-air-door s.7" },
+   { "sku": "VRT-65197", "seri": "vortice-hava-perdesi", "kapiM": 1.5, "debi": 2500, "cikisHiz": 11, "kaynak": "avens-fiyat-2026 s.64 · vortice-air-door s.7" },
+   { "sku": "VRT-65198", "seri": "vortice-hava-perdesi", "kapiM": 2, "debi": 3600, "cikisHiz": 11, "kaynak": "avens-fiyat-2026 s.64 · vortice-air-door s.7" },
+   { "sku": "VRT-65155", "seri": "vortice-h-ad-elektrikli", "kapiM": 1, "debi": 1200, "cikisHiz": 9.5, "isitici": true, "kaynak": "avens-fiyat-2026 s.64 · vortice-air-door s.7" },
+   { "sku": "VRT-65156", "seri": "vortice-h-ad-elektrikli", "kapiM": 1, "debi": 1200, "cikisHiz": 9.5, "isitici": true, "kaynak": "avens-fiyat-2026 s.64 · vortice-air-door s.7" },
+   { "sku": "VRT-65157", "seri": "vortice-h-ad-elektrikli", "kapiM": 1.2, "debi": 1700, "cikisHiz": 9.5, "isitici": true, "kaynak": "avens-fiyat-2026 s.64 · vortice-air-door s.7" },
+   { "sku": "VRT-65158", "seri": "vortice-h-ad-elektrikli", "kapiM": 1.5, "debi": 2200, "cikisHiz": 9.5, "isitici": true, "kaynak": "avens-fiyat-2026 s.64 · vortice-air-door s.7" }
+  ]
+ },
+ "jet": {
+  "aralik": { "kaynak": "vortice-jet-sistem s.8 (itkiye göre iki jet fan arası ideal mesafe)", "tablo": [[30, 8, 10, 15, 20], [50, 15, 15, 35, 40], [80, 15, 15, 55, 60], [100, 15, 17, 70, 80]] },
+  "model": [
+   { "sku": "VRT-45641", "seri": "vortice-jet-a", "itki": 24, "jetHiz": 16, "debi": 4500, "sinif": "F300/120", "kaynak": "vortice-endustriyel s.39" },
+   { "sku": "VRT-45643", "seri": "vortice-jet-a", "itki": 24, "jetHiz": 16, "debi": 4500, "sinif": "F300/120", "ters": true, "kaynak": "vortice-endustriyel s.39 (ters yönlü; başarım satırı 45641 ile ortak)" },
+   { "sku": "VRT-45645", "seri": "vortice-jet-a", "itki": 45, "jetHiz": 20, "debi": 7000, "sinif": "F300/120", "kaynak": "vortice-endustriyel s.39" },
+   { "sku": "VRT-45647", "seri": "vortice-jet-a", "itki": 45, "jetHiz": 20, "debi": 7000, "sinif": "F300/120", "ters": true, "kaynak": "vortice-endustriyel s.39 (başarım satırı 45645 ile ortak)" },
+   { "sku": "VRT-45649", "seri": "vortice-jet-a", "itki": 50, "jetHiz": 18.2, "debi": 8200, "sinif": "F300/120", "kaynak": "vortice-endustriyel s.39" },
+   { "sku": "VRT-45651", "seri": "vortice-jet-a", "itki": 50, "jetHiz": 18.2, "debi": 8200, "sinif": "F300/120", "ters": true, "kaynak": "vortice-endustriyel s.39 (başarım satırı 45649 ile ortak)" },
+   { "sku": "VRT-45653", "seri": "vortice-jet-a", "itki": 85, "jetHiz": 23.7, "debi": 10000, "sinif": "F300/120", "kaynak": "vortice-endustriyel s.39" },
+   { "sku": "VRT-45655", "seri": "vortice-jet-a", "itki": 75, "jetHiz": 22.3, "debi": 10650, "sinif": "F300/120", "ters": true, "kaynak": "vortice-endustriyel s.39" },
+   { "sku": "VRT-45612", "seri": "vortice-jet-a-f400", "itki": 23, "jetHiz": 16.27, "debi": 4280, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45613", "seri": "vortice-jet-a-f400", "itki": 22, "jetHiz": 16.27, "debi": 4140, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45614", "seri": "vortice-jet-a-f400", "itki": 23, "jetHiz": 16.27, "debi": 4280, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45615", "seri": "vortice-jet-a-f400", "itki": 22, "jetHiz": 15.74, "debi": 4140, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45637", "seri": "vortice-jet-a-f400", "itki": 33, "jetHiz": 19.54, "debi": 5140, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45638", "seri": "vortice-jet-a-f400", "itki": 26, "jetHiz": 17.11, "debi": 4500, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45639", "seri": "vortice-jet-a-f400", "itki": 33, "jetHiz": 19.54, "debi": 5140, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45640", "seri": "vortice-jet-a-f400", "itki": 22, "jetHiz": 13.09, "debi": 4930, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45616", "seri": "vortice-jet-a-f400", "itki": 22, "jetHiz": 13.09, "debi": 4930, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45617", "seri": "vortice-jet-a-f400", "itki": 24, "jetHiz": 13.78, "debi": 5190, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45618", "seri": "vortice-jet-a-f400", "itki": 22, "jetHiz": 13.09, "debi": 4930, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45619", "seri": "vortice-jet-a-f400", "itki": 24, "jetHiz": 13.78, "debi": 5190, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45642", "seri": "vortice-jet-a-f400", "itki": 37, "jetHiz": 17.2, "debi": 6480, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45644", "seri": "vortice-jet-a-f400", "itki": 36, "jetHiz": 16.99, "debi": 6400, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45646", "seri": "vortice-jet-a-f400", "itki": 37, "jetHiz": 17.2, "debi": 6480, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45648", "seri": "vortice-jet-a-f400", "itki": 36, "jetHiz": 16.99, "debi": 6400, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45633", "seri": "vortice-jet-a-f400", "itki": 47, "jetHiz": 17.53, "debi": 8050, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45634", "seri": "vortice-jet-a-f400", "itki": 43, "jetHiz": 16.86, "debi": 7740, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45635", "seri": "vortice-jet-a-f400", "itki": 47, "jetHiz": 17.53, "debi": 8050, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45636", "seri": "vortice-jet-a-f400", "itki": 43, "jetHiz": 16.86, "debi": 7740, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45650", "seri": "vortice-jet-a-f400", "itki": 57, "jetHiz": 19.27, "debi": 8850, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45652", "seri": "vortice-jet-a-f400", "itki": 55, "jetHiz": 18.92, "debi": 8890, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45654", "seri": "vortice-jet-a-f400", "itki": 55, "jetHiz": 18.92, "debi": 8690, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45656", "seri": "vortice-jet-a-f400", "itki": 57, "jetHiz": 19.27, "debi": 8850, "sinif": "F400/120", "ters": true, "kaynak": "vortice-endustriyel s.46" },
+   { "sku": "VRT-45657", "seri": "vortice-jet-r", "itki": 50, "jetHiz": 25.6, "debi": 5087, "sinif": "F300/120", "kaynak": "vortice-endustriyel s.51" },
+   { "sku": "VRT-45659", "seri": "vortice-jet-r", "itki": 96, "jetHiz": 31.5, "debi": 9072, "sinif": "F300/120", "kaynak": "vortice-endustriyel s.51" },
+   { "sku": "VRT-45717", "seri": "vortice-jet-r-f400", "itki": 50, "jetHiz": 23.9, "debi": 5800, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.55" },
+   { "sku": "VRT-45718", "seri": "vortice-jet-r-f400", "itki": 75, "jetHiz": 28.7, "debi": 8300, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.55" },
+   { "sku": "VRT-45719", "seri": "vortice-jet-r-f400", "itki": 100, "jetHiz": 31.9, "debi": 9200, "sinif": "F400/120", "kaynak": "vortice-endustriyel s.55 (metin sırasından okundu: düşük hızda 75 N, yüksek hızda 100 N)" }
+  ]
+ }
+}
