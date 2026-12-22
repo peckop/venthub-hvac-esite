@@ -72,9 +72,12 @@ export function BulunamadiGovdesi({ metin, yonler }: { metin: BulunamadiMetin; y
         ) : (
           <>
             {/* Kırıntı şeridi MetinUst ile aynı yerleşimde (kabuğun --kapak-ust boşluğu şeridin altına düşer); gövde prototipteki gibi ortalı dar sütun. */}
-            <div style={{ marginTop: 'calc(-1 * var(--kapak-ust))' }}>
-              <SectionRail mobil={mobil} metin={m} konum={konum} bolumler={[]} />
-            </div>
+            {/* Telefonda şerit hiçbir şey çizmez (geri bağlantısı yok); boş kap kendi negatif boşluğu ve kabın 20 px aralığıyla "404 ·" satırını prototipten 9 px aşağı itiyordu (kabul ölçümü 375, 23 Aralık). */}
+            {mobil ? null : (
+              <div style={{ marginTop: 'calc(-1 * var(--kapak-ust))' }}>
+                <SectionRail mobil={mobil} metin={m} konum={konum} bolumler={[]} />
+              </div>
+            )}
             <section data-sayfa-yok-genel="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', maxWidth: 'var(--sayfa-form)', margin: '0 auto', width: '100%' }}>
               <span data-adres="" style={{ fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.12em', fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--brand-cyan-ink))', overflowWrap: 'anywhere' }}>
                 404 · {yol !== null && yol !== '' ? yol : `/${dil}/…`}

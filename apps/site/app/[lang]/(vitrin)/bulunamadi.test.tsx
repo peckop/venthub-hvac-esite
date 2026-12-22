@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import VitrinBulunamadi from './not-found'
 
 const durum = vi.hoisted(() => ({
@@ -52,6 +53,14 @@ describe('vitrin 404 sayfası', () => {
     const kart = container.querySelector('[data-cikislar]') as Element
     expect(adres.compareDocumentPosition(baslik) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(baslik.compareDocumentPosition(kart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('telefonda boş şerit kabı çizilmez ("404 ·" satırı kapak boşluğunun hemen altında); masaüstünde şerit kabı kalır', async () => {
+    const telefon = render(<OlcuBaglam.Provider value>{await VitrinBulunamadi()}</OlcuBaglam.Provider>)
+    expect(telefon.container.querySelector('[data-sayfa="bulunamadi"]')?.firstElementChild?.hasAttribute('data-sayfa-yok-genel')).toBe(true)
+    cleanup()
+    const masaustu = await ciz()
+    expect(masaustu.container.querySelector('[data-sayfa="bulunamadi"]')?.firstElementChild?.hasAttribute('data-sayfa-yok-genel')).toBe(false)
   })
 
   it('prototipte olmayan dolu "Ana sayfaya dön" ve "Ürünlere dön" düğmeleri çizilmez (OPS kararı)', async () => {
