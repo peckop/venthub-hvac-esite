@@ -194,28 +194,39 @@ describe('markaSayfasi: kapak ve seriler', () => {
     logo_yol: 'https://medya.venthub.com.tr/vortice.png',
   })
 
-  it('künye KAPALI: doğrulanmamış beyan sayfaya yazılmaz (KUNYE_ACIK=false)', () => {
-    expect(KUNYE_ACIK).toBe(false)
-    expect(markaSayfasi(TAM, [seri({})], 'tr').kunye).toEqual([])
-    expect(markaSayfasi(TAM, [seri({})], 'en').kunye).toEqual([])
-  })
-
-  it('künye mantığı (açıkken): dolu alanlar sırasıyla (menşei, kuruluş, merkez, grup); menşei dile göre', () => {
-    const tr = kunyeSatirlari(TAM, 'tr', true)
+  it('künye AÇIK (OPS 22 Aralık): değerler doğrulanmış kayıttan gelir, her satır kaynak taşır; katalog satırındaki değer künyeye kaynak olmaz', () => {
+    expect(KUNYE_ACIK).toBe(true)
+    // TAM satırında merkez 'Milano' ve grup 'Vortice Grup' yazılı; sayfa bunları değil KTL-204'ün doğruladığı değeri yazar.
+    const tr = markaSayfasi(TAM, [seri({})], 'tr').kunye
     expect(tr).toEqual([
-      { alan: 'mensei', deger: 'İtalya' },
-      { alan: 'kurulus', deger: '1954' },
-      { alan: 'merkez', deger: 'Milano' },
-      { alan: 'grup', deger: 'Vortice Grup' },
+      { alan: 'mensei', deger: 'İtalya', kaynak: 'https://www.vortice.com/en/company' },
+      { alan: 'kurulus', deger: '1954', kaynak: 'https://www.vortice.com/en/the_history' },
+      { alan: 'merkez', deger: 'Tribiano, Milano', kaynak: 'https://www.vortice.com/en/company' },
+      { alan: 'grup', deger: 'Vortice Group', kaynak: 'https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/' },
     ])
-    expect(kunyeSatirlari(TAM, 'en', true)[0]).toEqual({ alan: 'mensei', deger: 'Italy' })
+    expect(markaSayfasi(TAM, [seri({})], 'en').kunye.map((s) => [s.alan, s.deger])).toEqual([
+      ['mensei', 'Italy'],
+      ['kurulus', '1954'],
+      ['merkez', 'Tribiano, Milan'],
+      ['grup', 'Vortice Group'],
+    ])
+    for (const satir of tr) expect(satir.kaynak).toMatch(/^https:\/\//)
   })
 
-  it('boş değer satır üretmez: İngilizce menşei yoksa EN künyesinde menşei yok (TR değeri ödünç alınmaz); boş marka künyesiz', () => {
-    const enYok = marka({ mensei_tr: 'İtalya', mensei_en: null })
-    expect(kunyeSatirlari(enYok, 'en', true)).toEqual([])
-    expect(kunyeSatirlari(enYok, 'tr', true)).toEqual([{ alan: 'mensei', deger: 'İtalya' }])
-    expect(kunyeSatirlari(marka({ merkez: '  ', grup: '', kurulus_yili: 0 }), 'tr', true)).toEqual([])
+  it('doğrulanmamış değer yazılmaz: SEAT kuruluş 1968 katalogda olsa da çıkmaz; Nicotra menşei "Almanya ve İtalya", merkez Waldenburg yok; AVenS yalnız kuruluş', () => {
+    const seat = marka({ slug: 'seat', ad: 'SEAT', mensei_tr: 'Fransa', kurulus_yili: 1968, merkez: 'Verniolle' })
+    expect(kunyeSatirlari(seat, 'tr').map((s) => [s.alan, s.deger])).toEqual([['mensei', 'Fransa'], ['merkez', 'Verniolle']])
+    const nicotra = marka({ slug: 'nicotra-gebhardt', merkez: 'Waldenburg', mensei_tr: 'Almanya' })
+    const n = kunyeSatirlari(nicotra, 'tr')
+    expect(n.find((s) => s.alan === 'mensei')?.deger).toBe('Almanya ve İtalya')
+    expect(n.some((s) => s.alan === 'merkez')).toBe(false)
+    expect(kunyeSatirlari(marka({ slug: 'avens' }), 'tr').map((s) => [s.alan, s.deger])).toEqual([['kurulus', '2017']])
+    expect(kunyeSatirlari(marka({ slug: 'flexiva' }), 'tr')).toEqual([])
+  })
+
+  it('kaydı olmayan marka ve kapalı bayrak künyesizdir (boş kutu çizilmez)', () => {
+    expect(kunyeSatirlari(marka({ slug: 'kayitsiz-marka', mensei_tr: 'İtalya', kurulus_yili: 1954 }), 'tr')).toEqual([])
+    expect(kunyeSatirlari(TAM, 'tr', false)).toEqual([])
   })
 
   it('resmî site yalnız http ve https; logo yalnız https', () => {
@@ -384,5 +395,125 @@ describe('grupMarkalari: grup-tur kökü ve derin düğüm (MK-10)', () => {
     const once = JSON.stringify([agac, seriler])
     grupMarkalari(agac, seriler, [VORTICE, SEAT], 'tr')
     expect(JSON.stringify([agac, seriler])).toBe(once)
+  })
+})
+
+/**
+ * URN-202 MRK-12, 36..50: ürün grubuna göre gruplama ve kapak dalları. Grup sırası ağaç sırasıdır; grup içinde model sayısı azalan (eşitte okuma sırası);
+ * kapak dalı grup sayısı 3 ve üzeriyse grup, değilse seridir. Sayılar fikstürdeki `model_sayisi`ndan gelir (koda sabit sayı yazılmaz).
+ */
+describe('markaSayfasi: ürün grubuna göre seriler ve kapak dalları (MRK-12, 36..50)', () => {
+  const VORTICE = marka({})
+  const kok = (id: string, kod: string, ad: string, sira: number, cocuklar: KategoriDugumu[] = []) =>
+    dugum({ id, kod, slug_tr: `${kod}-tr`, slug_en: `${kod}-en`, ad_tr: ad, ad_en: `${ad} EN`, sira, cocuklar })
+  const agac4 = [
+    kok('g-konut', 'konut', 'Konut', 1, [dugum({ id: 't-banyo', kod: 'banyo', ust_id: 'g-konut', kademe: 2, ad_tr: 'Banyo' })]),
+    kok('g-ticari', 'ticari', 'Ticari', 2),
+    kok('g-jet', 'jet', 'Jet Fanlar', 3),
+    kok('g-bos', 'bos', '', 4),
+  ].map((d) => (d.id === 'g-bos' ? { ...d, ad_tr: null, ad_en: null } : d)) as KategoriDugumu[]
+  const FOTO = 'https://medya.venthub.com.tr/a.webp'
+  const seriler = [
+    seri({ id: 'a-1', kategori_id: 't-banyo', ad_tr: 'Az Modelli', ad_en: 'Few', slug_tr: 'az', slug_en: 'few', model_sayisi: 2 }),
+    seri({ id: 'a-2', kategori_id: 'g-konut', ad_tr: 'Çok Modelli', ad_en: 'Many', slug_tr: 'cok', slug_en: 'many', model_sayisi: 9, kapak_gorsel_yol: FOTO }),
+    seri({ id: 'a-3', kategori_id: 'g-ticari', ad_tr: 'Ticari Seri', ad_en: 'Commercial', slug_tr: 'ticari-seri', slug_en: 'commercial', model_sayisi: 5 }),
+    seri({ id: 'a-4', kategori_id: 'g-jet', ad_tr: 'Jet Seri', ad_en: 'Jet', slug_tr: 'jet-seri', slug_en: 'jet', model_sayisi: 1 }),
+    seri({ id: 'a-5', kategori_id: 'g-bos', ad_tr: 'Başlıksız Grup Serisi', ad_en: 'Orphan', slug_tr: 'bosgrup', slug_en: 'orphan', model_sayisi: 3 }),
+    seri({ id: 'a-6', kategori_id: 'k-yok', ad_tr: 'Ağaçta Yok', ad_en: 'Not in tree', slug_tr: 'agacta-yok', slug_en: 'not-in-tree', model_sayisi: 4 }),
+    seri({ id: 'a-7', marka_id: 'm-seat', kategori_id: 'g-konut', ad_tr: 'Başka Marka', model_sayisi: 99 }),
+  ]
+
+  it('gruplar ağaç sırasıyla, grup içinde model sayısı azalan; grup kimliği mrk-g-<kök adresi>; grubun fotoğrafı fotoğraflı ilk serisinin', () => {
+    const sayfa = markaSayfasi(VORTICE, seriler, 'tr', agac4)
+    expect(sayfa.gruplar.map((g) => [g.id, g.ad, g.seriler.map((s) => s.ad)])).toEqual([
+      ['mrk-g-konut-tr', 'Konut', ['Çok Modelli', 'Az Modelli']],
+      ['mrk-g-ticari-tr', 'Ticari', ['Ticari Seri']],
+      ['mrk-g-jet-tr', 'Jet Fanlar', ['Jet Seri']],
+    ])
+    expect(sayfa.gruplar[0]?.foto).toBe(FOTO)
+    expect(sayfa.gruplar[1]).not.toHaveProperty('foto')
+    expect(markaSayfasi(VORTICE, seriler, 'en', agac4).gruplar[0]).toMatchObject({ id: 'mrk-g-konut-en', ad: 'Konut EN' })
+  })
+
+  it('kart model sayısı serinin yayındaki model sayısıdır (koda sabit değil); başka markanın serisi girmez', () => {
+    const sayfa = markaSayfasi(VORTICE, seriler, 'tr', agac4)
+    expect(sayfa.gruplar[0]?.seriler.map((s) => s.modelSayisi)).toEqual([9, 2])
+    expect(sayfa.gruplar.flatMap((g) => g.seriler).some((s) => s.ad === 'Başka Marka')).toBe(false)
+    const degisen = markaSayfasi(VORTICE, seriler.map((s) => (s.id === 'a-3' ? { ...s, model_sayisi: 17 } : s)), 'tr', agac4)
+    expect(degisen.gruplar[1]?.seriler[0]?.modelSayisi).toBe(17)
+  })
+
+  it('adı bu dilde boş kök grup başlık olamaz ve ağaçta olmayan kategori: seri kaybolmaz, grupsuz ızgarada kalır (okuma sırası)', () => {
+    const sayfa = markaSayfasi(VORTICE, seriler, 'tr', agac4)
+    expect(sayfa.grupsuz.map((s) => s.ad)).toEqual(['Başlıksız Grup Serisi', 'Ağaçta Yok'])
+    const toplam = sayfa.gruplar.reduce((n, g) => n + g.seriler.length, 0) + sayfa.grupsuz.length
+    expect(toplam).toBe(sayfa.seriler.length)
+  })
+
+  it('kapak dalı: en az 3 grup varsa her grup bir dal (bağlantı sayfa içi: href yok, kimlik mrk-g-…), fotoğraf grubun serisinin', () => {
+    const dallar = markaSayfasi(VORTICE, seriler, 'tr', agac4).dallar
+    expect(dallar.map((d) => [d.id, d.ad])).toEqual([['mrk-g-konut-tr', 'Konut'], ['mrk-g-ticari-tr', 'Ticari'], ['mrk-g-jet-tr', 'Jet Fanlar']])
+    expect(dallar[0]).toMatchObject({ foto: FOTO })
+    for (const d of dallar) expect(d).not.toHaveProperty('href')
+  })
+
+  it('kapak dalı: grup en çok 9 dal olur; 3 gruptan azsa ilk 8 seri dalıdır', () => {
+    const onKok = Array.from({ length: 11 }, (_, i) => kok(`g-${i}`, `kok${i}`, `Grup ${i}`, i))
+    const onbirSeri = onKok.map((k, i) => seri({ id: `s-${i}`, kategori_id: k.id, ad_tr: `Seri ${i}`, slug_tr: `seri-${i}`, model_sayisi: 1 }))
+    expect(markaSayfasi(VORTICE, onbirSeri, 'tr', onKok).dallar).toHaveLength(9)
+    const ikiKok = onKok.slice(0, 2)
+    const cokSeri = Array.from({ length: 12 }, (_, i) => seri({ id: `x-${i}`, kategori_id: i % 2 === 0 ? 'g-0' : 'g-1', ad_tr: `X ${i}`, slug_tr: `x-${i}`, model_sayisi: 1 }))
+    const iki = markaSayfasi(VORTICE, cokSeri, 'tr', ikiKok)
+    expect(iki.gruplar).toHaveLength(2)
+    expect(iki.dallar).toHaveLength(8)
+    expect(iki.dallar.every((d) => d.id.startsWith('x-'))).toBe(true)
+  })
+
+  it('ağaç verilmezse gruplanmaz: gruplar boş, tüm seriler başlıksız ızgarada kalır, seri dalları çizilir', () => {
+    const sayfa = markaSayfasi(VORTICE, seriler, 'tr')
+    expect(sayfa.gruplar).toEqual([])
+    expect(sayfa.grupsuz).toHaveLength(sayfa.seriler.length)
+    expect(sayfa.seriler.map((s) => s.ad)).toContain('Çok Modelli')
+    expect(sayfa.dallar[0]?.id).toBe('az')
+  })
+
+  it('girdi değişmez', () => {
+    const once = JSON.stringify([seriler, agac4])
+    markaSayfasi(VORTICE, seriler, 'tr', agac4)
+    expect(JSON.stringify([seriler, agac4])).toBe(once)
+  })
+
+  it('yükleyici: ağaç okuması birlikte beklenir; verilmezse gruplanmaz; ağaç hatası yutulmaz', async () => {
+    const y: MarkaYukleyicileri = { markalar: async () => [VORTICE], marka: async () => VORTICE, seriler: async () => seriler }
+    expect((await markaSayfasiIcerigi('vortice', 'tr', y, async () => agac4))?.gruplar).toHaveLength(3)
+    expect((await markaSayfasiIcerigi('vortice', 'tr', y))?.gruplar).toEqual([])
+    await expect(markaSayfasiIcerigi('vortice', 'tr', y, async () => Promise.reject(new Error('ağaç koptu')))).rejects.toThrow('ağaç koptu')
+  })
+})
+
+/** Tanıtım verisi sayfaya nasıl girer (MRK-6, 22..35): kapak cümlesi ilk paragraf, "Kimdir?" kalanı; veri yoksa bölüm yok. */
+describe('markaSayfasi: tanıtım (kapak cümlesi ve "Kimdir?")', () => {
+  it('kapak cümlesi tanıtımın ilk paragrafı; hikaye kalan paragraflar ve kilometre taşları, hepsi kaynaklı', () => {
+    const sayfa = markaSayfasi(marka({}), [seri({})], 'tr')
+    expect(sayfa.cumle).toBe("Vortice, 1954'te Milano'da Attilio Pagani tarafından kuruldu. İlk ürünü bir aspiratördü.")
+    expect(sayfa.hikaye?.baslik).toBe('Vortice hakkında')
+    expect(sayfa.hikaye?.paragraf).toHaveLength(1)
+    expect(sayfa.hikaye?.kilometre.map((k) => k.y)).toEqual(['1954', '1972', '1974', '1977', '2019'])
+    for (const oge of [...(sayfa.hikaye?.paragraf ?? []), ...(sayfa.hikaye?.kilometre ?? [])]) expect(oge.k.length).toBeGreaterThan(0)
+  })
+
+  it('İngilizce kendi metnini kullanır; TR metni ödünç alınmaz', () => {
+    const sayfa = markaSayfasi(marka({}), [seri({})], 'en')
+    expect(sayfa.hikaye?.baslik).toBe('About Vortice')
+    expect(sayfa.cumle).toMatch(/^Vortice was founded in Milan in 1954/)
+  })
+
+  it('SEAT: kilometre yok, yalnız paragraf; tanıtım kaydı olmayan marka bölümsüz ve cümlesiz', () => {
+    const seat = markaSayfasi(marka({ slug: 'seat', ad: 'SEAT' }), [], 'tr')
+    expect(seat.hikaye?.kilometre).toEqual([])
+    expect(seat.hikaye?.paragraf).toHaveLength(1)
+    const yok = markaSayfasi(marka({ slug: 'kayitsiz-marka' }), [], 'tr')
+    expect(yok).not.toHaveProperty('hikaye')
+    expect(yok).not.toHaveProperty('cumle')
   })
 })

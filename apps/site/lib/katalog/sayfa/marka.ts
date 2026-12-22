@@ -1,4 +1,5 @@
 import type { Dil } from '@/lib/dil'
+import { dogrulanmisKunye, type KunyeAlani, markaTanitimi, type MarkaTanitimi } from '@/lib/katalog/icerik/marka-tanitim'
 import { BOLUMLER, rotaAdresi } from '@/lib/rota'
 import type { KatalogMarka, KatalogMarkaSerisi, KategoriDugumu } from '@/lib/services/katalog'
 import { dilAdi, type KokGrubu, seriKartlari, type SeriKarti } from './icerik'
@@ -161,12 +162,26 @@ export function markaKartlari(
 }
 
 /** Künye satırının alanı; etiketi sözlükten çizen taraf seçer (`ds.marka-mensei`, `-kurulus`, `-merkez`, `-grup`). */
-export type KunyeAlani = 'mensei' | 'kurulus' | 'merkez' | 'grup'
+export type { KunyeAlani }
 
 export interface KunyeSatiri {
   alan: KunyeAlani
   deger: string
+  /** Değerin resmî kaynak adresi (KTL-204 7.1); kaynaksız satır üretilmez. */
+  kaynak: string
 }
+
+/** Marka sayfasında bir ürün grubu (kök kategori): grubun serileri model sayısı azalan sıradadır. `id` sayfa içi bağlantı hedefidir (`mrk-g-<kök>`). */
+export interface MarkaGrubu {
+  id: string
+  ad: string
+  seriler: SeriKarti[]
+  /** Grubun fotoğraflı ilk serisinin kapağı (kapak dalı fotoğrafı). */
+  foto?: string
+}
+
+/** Marka tanıtımı bölümü ("Kimdir?"): kapak cümlesi çıkarıldıktan sonra kalan paragraflar ve kilometre taşları. */
+export type MarkaHikayesi = MarkaTanitimi
 
 /** Kapağın seri dalı (BrandCover): en çok `KAPAK_DAL_SAYISI` seri; kısa ad varsa o yazılır. */
 export interface MarkaDali {
@@ -181,15 +196,29 @@ export interface MarkaSayfasi {
   logo?: string
   /** Resmî site (`web_url`, http ya da https); yoksa alan yazılmaz. */
   web?: string
+  /** Kapak tanıtım cümlesi: tanıtım verisinin ilk paragrafı (kaynaklı); veri yoksa yazılmaz. */
+  cumle?: string
+  /** "Kimdir?" bölümü; kaynaklı paragraf ya da kilometre yoksa yazılmaz (bölüm çizilmez). */
+  hikaye?: MarkaHikayesi
   kunye: KunyeSatiri[]
   seriler: SeriKarti[]
+  /** Ürün gruplarına göre seriler (ağaç sırası); ağaç verilmediyse boş. */
+  gruplar: MarkaGrubu[]
+  /** Hiçbir adlı kök gruba bağlanamayan seriler (okuma sırası); başlıksız ızgarada çizilir. */
+  grupsuz: SeriKarti[]
   dallar: MarkaDali[]
   /** Bu dilde adı dolu, yayında modeli olan en az bir seri var mı? Yoksa sayfa `noindex` ve teklif bilgisi çizer. */
   urunVar: boolean
 }
 
-/** Kapakta en çok bu kadar dal çizilir (BrandCover bir sırada en çok 8 dal; prototip `slice(0, 8)`). */
+/** Seri dalı kipinde (3'ten az ürün grubu) kapakta en çok bu kadar seri dalı çizilir (prototip `slice(0, 8)`). */
 export const KAPAK_DAL_SAYISI = 8
+
+/** Grup dalı kipinde (en az 3 ürün grubu) kapakta en çok bu kadar grup dalı çizilir (MRK-12: BrandCover 9 dalı 5 + 4 iki sıraya böler). */
+export const KAPAK_GRUP_DAL_SAYISI = 9
+
+/** Kapakta her ürün grubu bir dal olur; bundan az grup varsa kapak seri dallarına döner (şartname MRK-12). */
+export const GRUP_DALI_ESIGI = 3
 
 const temiz = (ham: string | null | undefined): string => ham?.trim() ?? ''
 
@@ -200,53 +229,118 @@ function webAdresi(ham: string | null): string | undefined {
 }
 
 /**
- * KÜNYE KAPALI (OPS, 21 Aralık 2026): menşei, kuruluş, merkez ve grup değerleri resmî kaynakla doğrulanmadı; doğrulanmamış beyan sayfaya
- * yazılmaz. Doğrulama bitince `true` yapılır (kart: URN-202 notu). Mantık ve testler hazırdır, yalnız çıktı kapalıdır.
+ * KÜNYE AÇIK (OPS ek kararı, 22 Aralık 2026): menşei, kuruluş, merkez ve grup satırları sayfada görünür, ama YALNIZ resmî kaynakla doğrulanmış
+ * değerlerle (KTL-204 bölüm 7.1; veri `lib/katalog/icerik/marka-tanitim.json`, kaynak adresi zorunlu). Katalogdaki marka satırı künyeye
+ * KAYNAK OLMAZ: canlı satırda doğrulanmamış değer olabilir (ör. SEAT kuruluş 1968) ve doğrulanmamış beyan yazılmaz.
  */
-export const KUNYE_ACIK = false
+export const KUNYE_ACIK = true
 
 /**
- * Künye: katalogdaki marka satırından, değeri dolu alanlar (Menşei, Kuruluş, Merkez, Grup). Menşei dile göre kolondur ve başka dilden ödünç
- * alınmaz (prototip: değerin EN'i yoksa satır EN'de çizilmez). Kuruluş yılı sayıdır. Boş değer satır üretmez (boş kutu çizilmez).
+ * Künye: doğrulanmış kayıttan (menşei, kuruluş, merkez, grup sırasıyla), bu dildeki değerle. Doğrulanmamış alan satır üretmez (prototipin boş hâli:
+ * satır çizilmez); kaydı olmayan marka künyesizdir. `acik` kapalıysa hiçbir satır çıkmaz.
  */
-export function kunyeSatirlari(marka: KatalogMarka, dil: Dil, acik: boolean = KUNYE_ACIK): KunyeSatiri[] {
-  const satirlar: KunyeSatiri[] = []
-  if (!acik) return satirlar
-  const mensei = temiz(dil === 'tr' ? marka.mensei_tr : marka.mensei_en)
-  if (mensei !== '') satirlar.push({ alan: 'mensei', deger: mensei })
-  if (marka.kurulus_yili !== null && Number.isFinite(marka.kurulus_yili) && marka.kurulus_yili > 0) {
-    satirlar.push({ alan: 'kurulus', deger: String(marka.kurulus_yili) })
+export function kunyeSatirlari(marka: Pick<KatalogMarka, 'slug'>, dil: Dil, acik: boolean = KUNYE_ACIK): KunyeSatiri[] {
+  if (!acik) return []
+  return dogrulanmisKunye(marka.slug, dil).map((s) => ({ alan: s.alan, deger: s.deger, kaynak: s.kaynak }))
+}
+
+/** Kategori kimliği -> bağlı olduğu kök kategori (ağaçta kendisi dahil). */
+function kokHaritasi(agac: readonly KategoriDugumu[]): Map<string, KategoriDugumu> {
+  const harita = new Map<string, KategoriDugumu>()
+  const dola = (dugum: KategoriDugumu, kok: KategoriDugumu): void => {
+    harita.set(dugum.id, kok)
+    for (const cocuk of dugum.cocuklar) dola(cocuk, kok)
   }
-  const merkez = temiz(marka.merkez)
-  if (merkez !== '') satirlar.push({ alan: 'merkez', deger: merkez })
-  const grup = temiz(marka.grup)
-  if (grup !== '') satirlar.push({ alan: 'grup', deger: grup })
-  return satirlar
+  for (const kok of agac) dola(kok, kok)
+  return harita
 }
 
 /**
- * Marka sayfasının içeriği: kapak (ad, logo, künye, resmî site, seri dalları) ve seri kartları. Seriler markanın kendi serileridir
- * (`marka_id`), okuma sırasıyla; adı bu dilde boş seri girmez. Kapak dalları ilk `KAPAK_DAL_SAYISI` seridir (prototip: 3 ürün grubundan az
- * ise seri dalları); gruplara ayırma bu dilimde yoktur.
+ * Serileri kök ürün grubuna böler (MRK-36..49): grup sırası ağaç sırasıdır, grup içinde model sayısı azalan (eşitte okuma sırası). Adı bu dilde
+ * boş kök grup başlık olamaz: serileri `grupsuz`a düşer (seri kaybolmaz). Grubun fotoğrafı fotoğraflı ilk serisinindir.
  */
-export function markaSayfasi(marka: KatalogMarka, seriler: readonly KatalogMarkaSerisi[], dil: Dil): MarkaSayfasi {
-  const kartlar = seriKartlari(markaSerileri(marka.id, seriler, dil), dil)
+function serileriGrupla(
+  aileler: readonly KatalogMarkaSerisi[],
+  agac: readonly KategoriDugumu[],
+  dil: Dil,
+): { gruplar: MarkaGrubu[]; grupsuz: SeriKarti[] } {
+  const sayilar = new Map(aileler.map((a) => [a.id, a.model_sayisi] as const))
+  const kokler = kokHaritasi(agac)
+  const grupAilesi = new Map<string, KatalogMarkaSerisi[]>()
+  const sahipsiz: KatalogMarkaSerisi[] = []
+  for (const aile of aileler) {
+    const kok = kokler.get(aile.kategori_id)
+    if (kok === undefined || dilAdi(kok.ad_tr, kok.ad_en, dil) === null) {
+      sahipsiz.push(aile)
+      continue
+    }
+    const liste = grupAilesi.get(kok.id) ?? []
+    liste.push(aile)
+    grupAilesi.set(kok.id, liste)
+  }
+  const gruplar: MarkaGrubu[] = []
+  for (const kok of agac) {
+    const ad = dilAdi(kok.ad_tr, kok.ad_en, dil)
+    const liste = grupAilesi.get(kok.id)
+    if (ad === null || liste === undefined) continue
+    const sirali = liste.map((a, sira) => ({ a, sira })).sort((x, y) => y.a.model_sayisi - x.a.model_sayisi || x.sira - y.sira).map((x) => x.a)
+    const kartlar = seriKartlari(sirali, dil, sayilar)
+    const slug = (dil === 'tr' ? kok.slug_tr : kok.slug_en) ?? kok.kod
+    const grup: MarkaGrubu = { id: `mrk-g-${slug}`, ad, seriler: kartlar }
+    const foto = kartlar.find((k) => k.foto !== undefined)?.foto
+    if (foto !== undefined) grup.foto = foto
+    if (kartlar.length > 0) gruplar.push(grup)
+  }
+  return { gruplar, grupsuz: seriKartlari(sahipsiz, dil, sayilar) }
+}
+
+/** Kapak dalı: en az `GRUP_DALI_ESIGI` ürün grubu varsa her grup bir dal (sayfa içi bağlantı, en çok `KAPAK_GRUP_DAL_SAYISI`), yoksa ilk `KAPAK_DAL_SAYISI` seri. */
+function kapakDallari(gruplar: readonly MarkaGrubu[], kartlar: readonly SeriKarti[]): MarkaDali[] {
+  if (gruplar.length >= GRUP_DALI_ESIGI) {
+    return gruplar.slice(0, KAPAK_GRUP_DAL_SAYISI).map((grup) => {
+      // href yazılmaz: kapak `#<id>` sayfa içi bağlantısını kendisi kurar.
+      const dal: MarkaDali = { id: grup.id, ad: grup.ad }
+      if (grup.foto !== undefined) dal.foto = grup.foto
+      return dal
+    })
+  }
+  return kartlar.slice(0, KAPAK_DAL_SAYISI).map((kart) => {
+    const dal: MarkaDali = { id: kart.slug, ad: kart.kisaAd ?? kart.ad }
+    if (kart.foto !== undefined) dal.foto = kart.foto
+    if (kart.href !== undefined) dal.href = kart.href
+    return dal
+  })
+}
+
+/**
+ * Marka sayfasının içeriği: kapak (ad, logo, tanıtım cümlesi, künye, resmî site, dallar), "Kimdir?" bölümü ve gruplanmış seri kartları. Seriler markanın
+ * kendi serileridir (`marka_id`), adı bu dilde boş seri girmez; `agac` (ürünler kökünün önbellekli kategori ağacı, yeni okuma değil) verilirse seriler
+ * kök ürün grubuna bölünür. Kart model sayısı serinin yayındaki model sayısıdır (`model_sayisi`), koda sabit sayı yazılmaz.
+ */
+export function markaSayfasi(marka: KatalogMarka, seriler: readonly KatalogMarkaSerisi[], dil: Dil, agac: readonly KategoriDugumu[] = []): MarkaSayfasi {
+  const aileler = markaSerileri(marka.id, seriler, dil)
+  const sayilar = new Map(aileler.map((a) => [a.id, a.model_sayisi] as const))
+  const kartlar = seriKartlari(aileler, dil, sayilar)
+  const { gruplar, grupsuz } = serileriGrupla(aileler, agac, dil)
   const sayfa: MarkaSayfasi = {
     ad: marka.ad.trim(),
     kunye: kunyeSatirlari(marka, dil),
     seriler: kartlar,
-    dallar: kartlar.slice(0, KAPAK_DAL_SAYISI).map((kart) => {
-      const dal: MarkaDali = { id: kart.slug, ad: kart.kisaAd ?? kart.ad }
-      if (kart.foto !== undefined) dal.foto = kart.foto
-      if (kart.href !== undefined) dal.href = kart.href
-      return dal
-    }),
+    gruplar,
+    grupsuz,
+    dallar: kapakDallari(gruplar, kartlar),
     urunVar: kartlar.length > 0,
   }
   const logo = logoAdresi(marka.logo_yol)
   if (logo !== undefined) sayfa.logo = logo
   const web = webAdresi(marka.web_url)
   if (web !== undefined) sayfa.web = web
+  const tanitim = markaTanitimi(marka.slug, dil)
+  if (tanitim !== null) {
+    const [ilk, ...kalan] = tanitim.paragraf
+    if (ilk !== undefined) sayfa.cumle = ilk.m
+    if (kalan.length > 0 || tanitim.kilometre.length > 0) sayfa.hikaye = { baslik: tanitim.baslik, paragraf: kalan, kilometre: tanitim.kilometre }
+  }
   return sayfa
 }
 
@@ -281,8 +375,11 @@ export async function markaListesiIcerigi(
   return markaKartlari(markalar, seriler, dil, gruplar, eslesme)
 }
 
-/** Marka sayfasının içeriği; marka bulunamazsa (çözümden sonra kalkmış) `null` (çağıran 404 verir). Hata yükselir. */
-export async function markaSayfasiIcerigi(slug: string, dil: Dil, y: MarkaYukleyicileri): Promise<MarkaSayfasi | null> {
-  const [marka, seriler] = await Promise.all([y.marka(slug), y.seriler()])
-  return marka === null ? null : markaSayfasi(marka, seriler, dil)
+/**
+ * Marka sayfasının içeriği; marka bulunamazsa (çözümden sonra kalkmış) `null` (çağıran 404 verir). Hata yükselir. `agac`: ürünler kökünün
+ * önbellekli kategori ağacı (serileri ürün grubuna bölmek için; çağıran ağaç okumasını kendi yükleyicisinden verir, verilmezse seriler gruplanmaz).
+ */
+export async function markaSayfasiIcerigi(slug: string, dil: Dil, y: MarkaYukleyicileri, agac: () => Promise<readonly KategoriDugumu[]> = async () => []): Promise<MarkaSayfasi | null> {
+  const [marka, seriler, dugumler] = await Promise.all([y.marka(slug), y.seriler(), agac()])
+  return marka === null ? null : markaSayfasi(marka, seriler, dil, dugumler)
 }
