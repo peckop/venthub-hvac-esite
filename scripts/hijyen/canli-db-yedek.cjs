@@ -22,6 +22,8 @@
  *   CANLI_YEDEK_PG_EK_BAYRAK   pg_dump'a eklenecek `--` bayrakları (boşlukla ayrık; '@' içeremez). Varsayılan boş.
  *   CANLI_YEDEK_SEMA_KAPISI=kapali   şema karşılaştırmasını açıkça atlar (çıktıya yazılır; varsayılan AÇIK).
  *   CANLI_YEDEK_SIMDI      saklama hesabı için "şimdi" (ISO; yalnız test).
+ *   CANLI_YEDEK_DENEME (3, 1-5) · CANLI_YEDEK_BEKLE_SN (180)   ALT-346: `al` YALNIZ geçici bağlantı hatasında (havuz auth_query zaman aşımı, bağlantı kopması) yeniden dener;
+ *                          bekleme her denemede iki katına çıkar (180 + 360 sn: gece görevi 30 dk sınırının çok altında). Kapı/şema/anahtar hatası ASLA yeniden denenmez.
  *
  * ÇIKIŞ KODLARI: 0 tamam · 1 kapı/eşik/doğrulama/hata · 2 kullanım · 3 ÖLÇÜLEMEDİ (araç yok, şema sorgulanamadı: "yeşil" sayılmaz).
  *
@@ -443,6 +445,38 @@ function al() {
   saklamayiUygula(hedef, false)
 }
 
+// ALT-346 (ölçüm 22 Aralık: 15, 16, 17 ve 21 Aralık gecelerinde ilk deneme havuzun `EAUTHQUERY auth_query secret check timed out` hatasıyla düştü; aynı gün ikinci deneme 75 sn'de geçti).
+// Yalnız bağlantı kurulamadı sınıfı yeniden denenir; doğrulama kapıları (boş yedek, şema, anahtar, depo içi hedef) kalıcı sonuçtur.
+const GECICI_HATA = /EAUTHQUERY|auth_query|timed out|connection to server at .* failed|server closed the connection|ECONNRESET|ETIMEDOUT|could not connect to server/i
+function gecicimi(e) {
+  if (e instanceof YedekHatasi && e.kod !== 1) return false
+  return GECICI_HATA.test(String((e && e.message) || ''))
+}
+function bekle(sn) {
+  if (sn > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, sn * 1000)
+}
+function alDeneyerek() {
+  const azami = Math.min(5, Math.max(1, Math.floor(sayiOrtam('CANLI_YEDEK_DENEME', 3))))
+  let bekleSn = sayiOrtam('CANLI_YEDEK_BEKLE_SN', 180)
+  for (let n = 1; ; n++) {
+    try {
+      al()
+      if (n > 1) console.log(`DENEME ${n}/${azami} BAŞARILI`)
+      return
+    } catch (e) {
+      const gecici = gecicimi(e)
+      if (n >= azami || !gecici) {
+        console.error(`ÇIKIŞ: ${n}/${azami}. denemede düştü (${gecici ? 'geçici hata, deneme hakkı bitti' : 'kalıcı hata, yeniden denenmez'})`)
+        throw e
+      }
+      const gizli = e && e.gizli ? e.gizli : []
+      console.error(`DENEME ${n}/${azami} düştü (geçici bağlantı hatası): ${suz(e && e.message, gizli).slice(0, 200)} · ${bekleSn} sn sonra yeniden`)
+      bekle(bekleSn)
+      bekleSn *= 2
+    }
+  }
+}
+
 function enYeni(hedef) {
   const adlar = fs.readdirSync(hedef).filter((a) => AD_DESENI.test(a)).sort()
   if (!adlar.length) throw new YedekHatasi(`${hedef} içinde yedek-*.vhenc yok`)
@@ -479,7 +513,7 @@ function main(argv) {
   const [komut, arg, arg2] = argv
   try {
     if (komut === 'anahtar-uret') anahtarUret()
-    else if (komut === 'al') al()
+    else if (komut === 'al') alDeneyerek()
     else if (komut === 'dene') dene(arg)
     else if (komut === 'coz') cozKomutu(arg, arg2)
     else if (komut === 'temizle') saklamayiUygula(hedefDizini(), arg === '--kuru')
@@ -497,4 +531,4 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2))
 
-module.exports = { hedefDepoIcindeMi, bosKapisi, semaKapisi, saklamaPlani, icerikCozumle, bagKapsami, suz, sifrele, coz, DISLANAN_SEMALAR, DISLANAN_VERI, SIHIR }
+module.exports = { gecicimi, hedefDepoIcindeMi, bosKapisi, semaKapisi, saklamaPlani, icerikCozumle, bagKapsami, suz, sifrele, coz, DISLANAN_SEMALAR, DISLANAN_VERI, SIHIR }
