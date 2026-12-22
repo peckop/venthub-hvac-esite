@@ -175,7 +175,8 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
     <SayfaKabi tur="kategori">
       {/* TR-21…29 (TSR-179): ürün türünde ağaç kayıtsız ziyaretçide AÇIK başlar (prototip `MobileTree yan` ilkDar vermez); grup sayfasıyla aynı kural (GR-20). */}
       <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', marginTop: 'calc(-1 * var(--kapak-ust))' /* kabuk zaten --kapak-ust üst boşluk veriyor; şerit en üstte, boşluk şeridin altında (GrupUst ile aynı) */ }}>
+        {/* TSR-182: şerit, kapak ve başlığın kardeşi (sarmalayıcı yok): yapışkan şeridin üst kutusu içerik sütunudur, yoksa yalnız kapak kadar yapışırdı */}
+        <>
           <TurSerit
             ad={veri.ad}
             konum={[{ ad: sz['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, { ad: grup?.ad ?? '', ...(grup?.href === undefined ? {} : { href: grup.href }) }, { ad: veri.ad }].filter((k) => k.ad !== '')}
@@ -190,7 +191,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           <div data-vh-dal="masaustu" className="hidden md:block">
             <PageTitle baslik={veri.ad} alt={altSatir} />
           </div>
-        </div>
+        </>
         {veri.seriler.length === 0 ? null : (
           <section id="tur-seriler-bolum" data-vh-dal="telefon" className="md:hidden" aria-labelledby="tur-seriler-telefon" style={BOLUM}>
             <SectionHeading id="tur-seriler-telefon" baslik={m.urunler} mobil />

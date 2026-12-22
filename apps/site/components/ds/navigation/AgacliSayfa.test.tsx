@@ -55,6 +55,18 @@ describe('AgacliSayfa', () => {
     }
   })
 
+  it('yan sütun sütun boyuna uzanır (items-start yok) ve ağaç kabuk değişkeniyle yapışır: yoksa ağaç kaydırınca yapışmaz (TSR-182)', () => {
+    const { container } = render(
+      <AgacliSayfa dugumler={AGAC} bulunulan="g:fan" metin={METIN}>
+        <p>İçerik</p>
+      </AgacliSayfa>,
+    )
+    expect(container.querySelector('[data-vh-agacli]')?.className).not.toContain('items-start')
+    const aside = container.querySelector('[data-vh-agac] aside') as HTMLElement
+    expect(aside.style.position).toBe('sticky')
+    expect(aside.style.top).toContain('--kabuk-ust')
+  })
+
   it('ağaç verisi boşsa yan sütun çizilmez, içerik kalır (veri boş yolu)', () => {
     const { container } = render(
       <AgacliSayfa dugumler={[]} bulunulan="" metin={METIN}>
