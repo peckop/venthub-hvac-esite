@@ -320,6 +320,30 @@ const SERBEST_IFADELERI = [kelime('yasak kalkti'), kelime('yasak yok'), kelime('
  */
 function sesliAyir(m) {
   const metin = String(m || '')
+  // Gerçek biçim (OPS transkripti, 22 Aralık): her konuşma `<voice-call-talk>\nUser|Claude (voice): ...\n</voice-call-talk>` bloğudur. Blokların DIŞINDAKİ metin
+  // (kapanıştan sonrası dahil) YAZILI sözdür; blok içinde yalnız "Claude" etiketli olan atılır. Kapanmamış açılış etiketi ya da etiketsiz blok: hiçbir şey atılmaz (sıkı yön).
+  if (/<voice-call-talk\s*>/i.test(metin)) {
+    // Tek geçişli etiket taraması (doğrusal): açılış-kapanış çiftleri blok; blok içindeki iç içe açılış düz metindir. Kapanmamış açılıştan sonrası blok DIŞIdır (yazılı).
+    // Blok içi de etiket başına bölünür: YALNIZ Claude kolları atılır (birleşik blokta `Claude (voice): ... User (voice): dokunma` yasağı düşürmez).
+    const parcalar = []
+    const etiket = /<(\/?)voice-call-talk\s*>/gi
+    let imle = 0
+    let ac = -1
+    for (let e = etiket.exec(metin); e; e = etiket.exec(metin)) {
+      if (ac < 0 && !e[1]) {
+        parcalar.push(metin.slice(imle, e.index)) // blok dışı = yazılı söz
+        ac = e.index + e[0].length
+      } else if (ac >= 0 && e[1]) {
+        const kolu = metin.slice(ac, e.index).split(/\b(\p{L}{1,32})\s*\(voice\)\s*:/iu)
+        parcalar.push(kolu[0])
+        for (let i = 1; i + 1 < kolu.length; i += 2) if (!/^claude$/i.test(kolu[i])) parcalar.push(kolu[i + 1])
+        imle = e.index + e[0].length
+        ac = -1
+      }
+    }
+    parcalar.push(metin.slice(ac >= 0 ? ac : imle)) // son kapanıştan sonrası ya da kapanmamış bloğun içeriği: tümü yazılı (sıkı yön)
+    return { sesli: true, metin: parcalar.join(' ').replace(/\s+/g, ' ').trim() }
+  }
   const ilk = metin.search(/spoken on a voice call|\b\p{L}{1,32}\s*\(voice\)\s*:/iu)
   if (ilk < 0) return { sesli: false, metin }
   // Güvenlik incelemesi: dökümden ÖNCE yazılan metin yazılı sözdür (yasak ifadesi orada da yakalanır); ayraç ve algılama aynı düzenli ifade.
