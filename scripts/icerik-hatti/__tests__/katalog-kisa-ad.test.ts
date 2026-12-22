@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { manifestDenetle, manifestOzeti, planKur, raporDenetle, veriOku, yazimOnayi } from '../katalog-kisa-ad.mjs'
+import { ONAYLI_KIRACI, manifestDenetle, manifestOzeti, planKur, raporDenetle, veriOku, yazimOnayi } from '../katalog-kisa-ad.mjs'
 
 const onay = vi.hoisted(() => ({ izin: true, yazili: true }))
 vi.mock('../../db/product-data/_ops-onay.mjs', () => ({
@@ -87,18 +87,27 @@ describe('katalog-kisa-ad paketi (KTL-194)', () => {
     it('başlık özeti diskteki dosyayla eşleşmezse --yaz atılır', () => {
       const yol = join(mkdtempSync(join(tmpdir(), 'kisa-ad-')), 'seri-kisa-ad.json')
       writeFileSync(yol, JSON.stringify({ seriler: { x: { tr: 'X', en: 'X' } } }))
-      expect(() => yazimOnayi({ yaz: true }, {}, yol)).toThrow('onaylı pakette değil')
+      expect(() => yazimOnayi({ yaz: true, kiraci: ONAYLI_KIRACI }, {}, yol)).toThrow('onaylı pakette değil')
     })
     it('onaylı manifestle --yaz geçer; anahtar yolu pakete bağlanmaz', () => {
-      expect(() => yazimOnayi({ yaz: true }, {})).not.toThrow()
+      expect(() => yazimOnayi({ yaz: true, kiraci: ONAYLI_KIRACI }, {})).not.toThrow()
       onay.yazili = false
       expect(() => yazimOnayi({ yaz: true }, {}, '/yok.json')).not.toThrow()
+      onay.yazili = true
+    })
+    it('yazılı onay yalnız onaylı kiracı için geçer: başka kiracı --yaz ve --geri-al için atılır, anahtar yolu etkilenmez', () => {
+      const baska = '00000000-0000-0000-0000-000000000001'
+      expect(() => yazimOnayi({ yaz: true, kiraci: baska }, {})).toThrow('onaylı kiracı')
+      expect(() => yazimOnayi({ yaz: true }, {})).toThrow('onaylı kiracı')
+      expect(() => yazimOnayi({ 'geri-al': yedek({}), kiraci: baska }, {})).toThrow('onaylı kiracı')
+      onay.yazili = false
+      expect(() => yazimOnayi({ yaz: true, kiraci: baska }, {})).not.toThrow()
       onay.yazili = true
     })
     it('geri alma: yedek başka manifestten, manifestte olmayan seri, farklı değer ya da dolu önceki değer içerirse atılır', () => {
       const satir = { kod, kisa_ad_tr: m0.tr, kisa_ad_en: m0.en }
       const bos = { kod, kisa_ad_tr: null, kisa_ad_en: null }
-      const dene = (g: object) => () => yazimOnayi({ 'geri-al': yedek(g) }, {})
+      const dene = (g: object) => () => yazimOnayi({ 'geri-al': yedek(g), kiraci: ONAYLI_KIRACI }, {})
       expect(dene({ manifestSha256: 'baska', yazilan: [satir], satirlar: [bos] })).toThrow('manifestin yazımından değil')
       expect(dene({ manifestSha256: BASLIK, yazilan: [{ ...satir, kod: 'yok-seri' }], satirlar: [] })).toThrow('manifestte yok')
       expect(dene({ manifestSha256: BASLIK, yazilan: [{ ...satir, kisa_ad_tr: 'Başka' }], satirlar: [bos] })).toThrow('eşleşmiyor')

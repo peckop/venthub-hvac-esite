@@ -20,6 +20,8 @@ import { betikIsNo, onayDurumu } from '../db/product-data/_ops-onay.mjs'
 const BURASI = dirname(fileURLToPath(import.meta.url))
 export const TABLO = 'katalog_aile'
 export const KOLONLAR = ['kisa_ad_tr', 'kisa_ad_en']
+/** Yazılı onayın (OPS-ONAY-NO) geçtiği tek kiracı; başka kiracıya yazım yalnız anahtar yoluyla olur. */
+export const ONAYLI_KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 
 export const veriOku = (yol = join(BURASI, 'veri', 'seri-kisa-ad.json')) => JSON.parse(readFileSync(yol, 'utf8'))
 
@@ -94,7 +96,7 @@ export const manifestOzeti = (yol = MANIFEST_YOLU) => ozet(readFileSync(yol, 'ut
  * Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez. Yazılı onay yolunda (OPS-804) onay ONAYLI PAKETE bağlanır:
  * diskteki sabit manifestin özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile aynı olmalı; geri almada yedek bu manifestin yazımından
  * olmalı, yazılan değerler manifesttekiyle aynı ve önceki değerler boş olmalı (paket yalnız boş alana yazar).
- * @param {{ yaz?: boolean, 'geri-al'?: string }} a
+ * @param {{ yaz?: boolean, 'geri-al'?: string, kiraci?: string }} a
  * @param {Record<string, string | undefined>} [env]
  * @param {string} [manifestYolu]
  */
@@ -103,6 +105,7 @@ export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
   const d = onayDurumu([a['geri-al'] ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(BETIK) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
   if (d.yol === 'anahtar') return
+  if (a.kiraci !== ONAYLI_KIRACI) throw new Error(`YAZIM ONAYI YOK (yazılı onay yalnız onaylı kiracı için geçer: ${ONAYLI_KIRACI})`)
   const beklenen = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(readFileSync(BETIK, 'utf8'))?.[1]
   if (!beklenen || beklenen !== manifestOzeti(manifestYolu)) {
     throw new Error('YAZIM ONAYI YOK (manifest onaylı pakette değil: diskteki seri-kisa-ad.json özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor; yeni içerik yeni onay ister)')
