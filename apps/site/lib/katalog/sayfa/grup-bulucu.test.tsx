@@ -26,8 +26,8 @@ const model = (sku: string, tur: string, ek: Partial<GrupModeli> = {}): GrupMode
 })
 
 const MODELLER: GrupModeli[] = [
-  model('M1', 'k-kanal', { motor: 'EC', cap: 160, koruma: 'IP44', radon: true, alanKodlari: ['konut'] }),
-  model('M2', 'k-kanal', { motor: 'AC', cap: 200, seriKimlik: 'vortice-lineo-quiet', alanKodlari: ['konut', 'ticari-alan-ofis'] }),
+  model('M1', 'k-kanal', { motor: 'EC', cap: 160, koruma: 'IP44', radon: true, alanKodlari: ['konut-havalandirmasi/mutfak-kanal'] }),
+  model('M2', 'k-kanal', { motor: 'AC', cap: 200, seriKimlik: 'vortice-lineo-quiet', alanKodlari: ['konut-havalandirmasi/mutfak-kanal', 'ticari-alan-ofis/kanal'] }),
   model('M3', 'k-aksiyel', { atex: true, koruma: 'IP55' }),
   model('M4', 'k-aksiyel', { motor: 'AC', cap: 300 }),
 ]
@@ -141,7 +141,7 @@ describe('alan süzgeçli işler: Ev ve Ofis (GR-41)', () => {
   it('yalnız serisi o uygulama alanına bağlı modeller sayılır; bağ yoksa iş çizilmez', () => {
     const p = bulucuPaketi(ICERIK, TASLAK_BULUCU_VERISI, 'tr')
     if (p === null) throw new Error('paket kurulamadı')
-    expect(p.modeller.filter((m) => m.u !== undefined).map((m) => m.u)).toEqual([['konut'], ['konut', 'ticari-alan-ofis']])
+    expect(p.modeller.filter((m) => m.u !== undefined).map((m) => m.u)).toEqual([['konut-havalandirmasi/mutfak-kanal'], ['konut-havalandirmasi/mutfak-kanal', 'ticari-alan-ofis/kanal']])
     expect(bulucuHesapla(p, { t: 'is', id: 'ofis-havalandirma' }, METIN).props.sonuc).toEqual({ n: 1, turN: 1 })
     const bagsiz: GrupIcerigi = { ...ICERIK, modeller: MODELLER.map((m) => { const k = { ...m }; delete k.alanKodlari; return k }) }
     const ids = bulucuPaketi(bagsiz, TASLAK_BULUCU_VERISI, 'tr')?.isler.map((i) => i.id) ?? []
@@ -171,8 +171,8 @@ describe('süzülemeyen işler ve veri alanı bekleyen çipler (URN-258)', () =>
   it('hedef adres rota çözücüden gelir; çözülemezse adressiz (düğme bir şey yapmaz)', () => {
     // Ev ve Ofis artık uygulama alanı bağıyla süzülür (GR-41); yönlendirme yalnız Davlumbaz'da kaldı.
     expect(p.isler.find((i) => i.id === 'ev-havalandirma')?.yonlendir).toBeUndefined()
-    expect(p.isler.find((i) => i.id === 'ev-havalandirma')?.hedef).toEqual([['duct-fans', 'alan:konut']])
-    expect(p.isler.find((i) => i.id === 'ofis-havalandirma')?.hedef).toEqual([['duct-fans', 'alan:ticari-alan-ofis']])
+    expect(p.isler.find((i) => i.id === 'ev-havalandirma')?.hedef).toEqual([['duct-fans', 'alan:konut-havalandirmasi/mutfak-kanal']])
+    expect(p.isler.find((i) => i.id === 'ofis-havalandirma')?.hedef).toEqual([['duct-fans', 'alan:ticari-alan-ofis/kanal']])
     // Sessiz iş artık süzülür (GR-41): seri süzgeci, yönlendirme yok.
     expect(p.isler.find((i) => i.id === 'sessiz')?.yonlendir).toBeUndefined()
     expect(p.isler.find((i) => i.id === 'sessiz')?.hedef).toEqual([['duct-fans', 'seri:vortice-lineo-quiet']])
@@ -239,7 +239,7 @@ describe('ticari fan: seçenek sayıları prototiple aynı (GR-36/41)', () => {
     modelSayisi: 7,
     turler,
     turAdlari: Object.fromEntries(turler.map((t) => [t.id, t.ad])),
-    modeller: KODLAR.map((kod, i) => model(`T${i}`, `k-${kod}`, { motor: 'AC', cap: 200 + i * 50, ...(i === 0 ? { radon: true, seriKimlik: 'vortice-lineo-quiet', alanKodlari: ['konut', 'ticari-alan-ofis'] } : {}) })),
+    modeller: KODLAR.map((kod, i) => model(`T${i}`, `k-${kod}`, { motor: 'AC', cap: 200 + i * 50, ...(i === 0 ? { radon: true, seriKimlik: 'vortice-lineo-quiet', alanKodlari: ['konut-havalandirmasi/mutfak-kanal', 'ticari-alan-ofis/kanal'] } : {}) })),
   }
   const pk = bulucuPaketi(icerik, TASLAK_BULUCU_VERISI, 'tr')
   if (pk === null) throw new Error('paket kurulamadı')

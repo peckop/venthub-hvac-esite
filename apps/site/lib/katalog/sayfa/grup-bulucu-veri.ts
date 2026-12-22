@@ -88,14 +88,15 @@ export const BULUCU_ISLERI: readonly BulucuIsi[] = [
     id: 'ev-havalandirma',
     tr: 'Ev ve daire havalandırması',
     en: 'Home and apartment ventilation',
-    hedef: [['duct-fans', 'alan:konut']],
+    // GR-41: prototip `{ alan: 'konut-havalandirmasi', bolum: 'mutfak-kanal' }`; alan kodu "konut" canlıda YOKTUR ("konut-havalandirmasi"), kart bu yüzden hiç çıkmıyordu.
+    hedef: [['duct-fans', 'alan:konut-havalandirmasi/mutfak-kanal']],
   },
   {
     id: 'ofis-havalandirma',
     tr: 'Ofis ve mağaza havalandırması',
     en: 'Office and shop ventilation',
     // GR-41: canlı alan kaydının kodu "ticari-alan-ofis"dir ("ofis-ticari" yalnız bina/mahal kodudur; yeni.venthub.com.tr ana sayfa verisinde ölçüldü, 22 Aralık).
-    hedef: [['duct-fans', 'alan:ticari-alan-ofis']],
+    hedef: [['duct-fans', 'alan:ticari-alan-ofis/kanal']],
   },
   { id: 'santral-ici', tr: 'Klima santrali ya da plenum içi', en: 'Inside an air handling unit or plenum', hedef: [['plug-fans', null]] },
   { id: 'duvardan-egzoz', tr: 'Duvar açıklığından genel egzoz', en: 'General exhaust through a wall opening', hedef: [['axial-industrial-fans', 'atex0']] },
