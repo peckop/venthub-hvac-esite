@@ -2,16 +2,22 @@ import type { MegaMenuGrup } from '../ds/shell/MegaMenu'
 import type { MobileTreeDugum } from '../ds/navigation/MobileTree'
 
 /**
- * Telefondaki "Kategoriler" alt tabakasının ağacı (TSR-136; prototip `VHKatalog.agac`): Ürünler › ürün grubu › ürün türü.
- * Veri mega menüyle AYNIDIR (`menuGruplariYukle`). Modeli olmayan grup ve tür çizilmez; çizilecek grup yoksa `null`
- * (kabuk tam ekran menüye düşer). Seri kademesi menü verisinde yoktur, uydurulmaz. Kimlikler önekli: tek türlü grupta
- * grup ve tür aynı kimliği taşıyabilir.
+ * Telefondaki "Kategoriler" alt tabakasının ağacı (TSR-136; prototip `VHKatalog.agac`): Ürünler › ürün grubu › ürün türü › seri.
+ * Veri mega menüyle AYNIDIR (`menuGruplariYukle`). Modeli olmayan grup, tür ve seri çizilmez; çizilecek grup yoksa `null`
+ * (kabuk tam ekran menüye düşer). Seri kademesi yalnız menü verisi 2+ seri verirse açılır (tek serili tür açılmaz);
+ * veri yoksa uydurulmaz. Kimlikler önekli: tek türlü grupta grup ve tür aynı kimliği taşıyabilir.
  */
 export function urunAgaci(gruplar: readonly MegaMenuGrup[], kok: { ad: string; href: string }, onClick: () => void): MobileTreeDugum[] | null {
   const dugumler = gruplar.flatMap((g): MobileTreeDugum[] => {
     const turler = g.turler
       .filter((t) => t.model > 0)
-      .map((t): MobileTreeDugum => ({ id: `t:${t.id}`, ad: t.ad, seviye: 'urun-turu', n: t.model, foto: t.foto, href: t.href, onClick }))
+      .map((t): MobileTreeDugum => {
+        const seriler = (t.seriler ?? [])
+          .filter((s) => s.model > 0)
+          .map((s): MobileTreeDugum => ({ id: `s:${s.id}`, ad: s.ad, seviye: 'seri', marka: s.marka, n: s.model, foto: s.foto, href: s.href, onClick }))
+        const cocuklar = seriler.length > 1 ? seriler : undefined
+        return { id: `t:${t.id}`, ad: t.ad, seviye: 'urun-turu', n: t.model, foto: t.foto, href: t.href, onClick, cocuklar }
+      })
     const model = g.model ?? g.turler.reduce((toplam, t) => toplam + t.model, 0)
     if (model <= 0) return []
     return [{ id: `g:${g.id}`, ad: g.ad, seviye: 'urun-grubu', n: model, href: g.href, onClick, cocuklar: turler }]

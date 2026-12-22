@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { spawn, spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
@@ -27,6 +28,7 @@ const DOCKERFILE = oku('apps/site/Dockerfile')
 const SAGLIK = oku('apps/site/app/api/health/route.ts')
 
 const BEKLEME_ADIMI = 'Dağıtımın yayına çıkmasını bekle'
+const SONRA_ADIMI = 'Ölçüm sırasında yayın değişti mi'
 const imajAdi = /^name:\s*(.+)$/m.exec(IMAJ)?.[1]?.trim() ?? ''
 
 const yorumsuz = (metin: string) =>
@@ -138,6 +140,19 @@ function incele(metin: string, imajIsAkisiAdi: string): string[] {
   if (!/timeout-minutes: 17\b/.test(yaml)) ihlal.push('bekleme: adım zaman sınırı 17 dk yok')
   if (!/^ {4}timeout-minutes: 45\n/m.test(yaml)) ihlal.push('süre: iş sınırı 45 dk yok')
 
+  // Ölçüm sonrası denetim (ALT-326 Y1): ilk adım ölçüm başındaki sürümü OLCUM_SURUM olarak not eder, SON adım yeniden okuyup karşılaştırır.
+  if (!/echo "OLCUM_SURUM=\$\{gorulen\}" >> "\$\{GITHUB_ENV:-\/dev\/null\}"/.test(betik)) ihlal.push('bekleme: elle tetikte ölçüm başındaki sürüm not edilmiyor (OLCUM_SURUM)')
+  if (!/echo "OLCUM_SURUM=\$\{HEDEF_SHA\}" >> "\$\{GITHUB_ENV:-\/dev\/null\}"/.test(betik)) ihlal.push('bekleme: workflow_run yolunda yayına çıkan sürüm not edilmiyor (OLCUM_SURUM)')
+  const adimAdlari = [...yaml.matchAll(/^ {6}- name: (.+)$/gm)].map((e) => e[1] ?? '')
+  const sonAdim = adimAdlari[adimAdlari.length - 1] ?? ''
+  if (!sonAdim.startsWith(SONRA_ADIMI)) ihlal.push(`ölçüm sonrası: son adım "${SONRA_ADIMI}" değil ("${sonAdim}")`)
+  const sonraBetik = adimBetigi(metin, SONRA_ADIMI)
+  if (!/^ {8}if: \$\{\{ !cancelled\(\) \}\}$/m.test(yaml)) ihlal.push('ölçüm sonrası: adım `if: ${{ !cancelled() }}` ile koşmuyor (testler kırmızı olsa da yayın değişimi söylenmeli)')
+  if (!/CANLI_TABAN\}\/api\/health/.test(sonraBetik)) ihlal.push('ölçüm sonrası: /api/health yeniden okunmuyor')
+  if (!/"\$\{sonraki\}" != "\$\{OLCUM_SURUM\}"/.test(sonraBetik)) ihlal.push('ölçüm sonrası: sürüm ölçüm başındakiyle karşılaştırılmıyor')
+  if (!/::error::ölçüm sırasında yayın değişti, yeniden koş/.test(sonraBetik)) ihlal.push('ölçüm sonrası: değişimde "ölçüm sırasında yayın değişti, yeniden koş" hatası yok')
+  if (!/::warning::ölçüm sonrası sürüm okunamadı/.test(sonraBetik)) ihlal.push('ölçüm sonrası: okunamayan sürüm uyarı olarak yazılmıyor')
+
   if (!/^env:\n\s+CANLI_TABAN: https:\/\/yeni\.venthub\.com\.tr\n/m.test(yaml)) ihlal.push('adres: CANLI_TABAN https://yeni.venthub.com.tr değil')
   if (!/E2E_BASE_URL: \$\{\{ env\.CANLI_TABAN \}\}/.test(yaml)) ihlal.push('komut: E2E_BASE_URL canlı adres değil')
   if (!/E2E_CANLI: '1'/.test(yaml)) ihlal.push("komut: E2E_CANLI '1' yok (menü hedef testi canlıda koşmaz)")
@@ -227,6 +242,19 @@ describe('INV-YENI-SITE-CANLI-1 · SABOTAJ: dosyaya konan her tek hata en az bir
     ['hata ayıklama günlüğü', "E2E_CANLI: '1'\n", "E2E_CANLI: '1'\n          DEBUG: pw:api\n"],
     ['trace komut satırından', 'run: pnpm exec playwright test --config', 'run: pnpm exec playwright test --trace on --config'],
     ['iş sınırı değişti', 'timeout-minutes: 45\n', 'timeout-minutes: 360\n'],
+    // ALT-326 Y1: ölçüm sonrası sürüm denetimi
+    ['ölçüm sonrası adım koşulu silindi', '        if: ${{ !cancelled() }}\n', ''],
+    ['ölçüm sonrası adım adı değişti', `- name: ${SONRA_ADIMI}`, '- name: Başka son adım'],
+    ['ölçüm sonrası karşılaştırma silindi', '"${sonraki}" != "${OLCUM_SURUM}"', '"${sonraki}" != "x"'],
+    ['ölçüm sonrası hata iletisi silindi', '::error::ölçüm sırasında yayın değişti, yeniden koş', '::error::tamam'],
+    ['ölçüm sonrası okunamayan sürüm uyarısı silindi', '::warning::ölçüm sonrası sürüm okunamadı', '::notice::ölçüm sonrası sürüm okunamadı'],
+    ['elle tetikte ölçüm başı sürümü not edilmiyor', 'echo "OLCUM_SURUM=${gorulen}" >> "${GITHUB_ENV:-/dev/null}"', 'echo x'],
+    ['yayında yolunda ölçüm başı sürümü not edilmiyor', 'echo "OLCUM_SURUM=${HEDEF_SHA}" >> "${GITHUB_ENV:-/dev/null}"', 'echo x'],
+    [
+      'ölçüm sonrası adımdan sonra başka adım eklendi',
+      'echo "ölçüm boyunca yayın değişmedi: surum=${sonraki}"\n',
+      'echo "ölçüm boyunca yayın değişmedi: surum=${sonraki}"\n\n      - name: Ek adım\n        run: echo x\n',
+    ],
   ]
 
   it.each(SABOTAJLAR)('%s', (ad, eski, yeni) => {
@@ -241,7 +269,14 @@ describe('INV-YENI-SITE-CANLI-1 · SABOTAJ: dosyaya konan her tek hata en az bir
     ['bağlaç && → || (çatal koşusu açılır)', "conclusion == 'success' &&", "conclusion == 'success' ||", 'koşul: ifade beklenen'],
     ['parantez kalktı', "      (github.event.workflow_run.conclusion", '      github.event.workflow_run.conclusion', 'koşul: ifade beklenen'],
     ['HEDEF_SHA dal ucuna kaydı', 'HEDEF_SHA: ${{ github.event.workflow_run.head_sha }}', 'HEDEF_SHA: ${{ github.sha }}', 'bekleme: HEDEF_SHA'],
-    ['run: gövdesine olay değeri gömüldü', '          set -uo pipefail\n', '          set -uo pipefail\n          echo "${{ github.event.workflow_run.head_branch }}"\n', 'enjeksiyon:'],
+    // Sabotaj noktası `set -uo pipefail` iki adımda da geçer; bekleme adımının kendi ardıl satırıyla tekilleştirildi (ALT-326 Y1).
+    ['run: gövdesine olay değeri gömüldü', '          set -uo pipefail\n          # Yanıt', '          set -uo pipefail\n          echo "${{ github.event.workflow_run.head_branch }}"\n          # Yanıt', 'enjeksiyon:'],
+    // ALT-326 Y1: ölçüm sonrası denetimin her kuralı YALNIZ kendi iletisiyle yakalanmalı
+    ['ölçüm sonrası adım koşulu silindi', '        if: ${{ !cancelled() }}\n', '', 'ölçüm sonrası: adım `if:'],
+    ['ölçüm sonrası hata iletisi silindi', '::error::ölçüm sırasında yayın değişti, yeniden koş', '::error::tamam', 'ölçüm sonrası: değişimde'],
+    ['ölçüm sonrası karşılaştırma silindi', '"${sonraki}" != "${OLCUM_SURUM}"', '"${sonraki}" != "x"', 'ölçüm sonrası: sürüm ölçüm başındakiyle'],
+    ['elle tetikte ölçüm başı sürümü not edilmiyor', 'echo "OLCUM_SURUM=${gorulen}" >> "${GITHUB_ENV:-/dev/null}"', 'echo x', 'bekleme: elle tetikte'],
+    ['yayında yolunda ölçüm başı sürümü not edilmiyor', 'echo "OLCUM_SURUM=${HEDEF_SHA}" >> "${GITHUB_ENV:-/dev/null}"', 'echo x', 'bekleme: workflow_run yolunda'],
   ]
 
   it.each(HEDEFLI)('%s (kendi kuralıyla)', (ad, eski, yeni, beklenen) => {
@@ -267,6 +302,8 @@ interface Kosu {
   kod: number | null
   cikti: string
   istek: number
+  /** GITHUB_ENV dosyasının içeriği (`githubEnv: true` ile koşulduysa; yoksa boş). */
+  envDosyasi: string
 }
 
 const sunucular: Server[] = []
@@ -274,8 +311,21 @@ afterEach(() => {
   for (const s of sunucular.splice(0)) s.close()
 })
 
-/** `govdeler` sırayla verilir, sonuncusu tekrarlanır; `null` dizi = sunucu yok (kapalı kapı). */
-async function kos(opts: { olay: string; hedef: string; govdeler: string[] | null; tavan?: number; aralik?: number }): Promise<Kosu> {
+/**
+ * `govdeler` sırayla verilir, sonuncusu tekrarlanır; `null` dizi = sunucu yok (kapalı kapı). `betik` verilmezse bekleme adımı koşulur;
+ * `ortam` betiğe ek ortam değişkenleri (ör. OLCUM_SURUM) verir; `githubEnv` geçici bir GITHUB_ENV dosyası kurar ve içeriğini döner.
+ * GITHUB_ENV ve OLCUM_SURUM işletim ortamından ASLA devralınmaz (CI'da gerçek runner dosyasına yazılmasın).
+ */
+async function kos(opts: {
+  olay: string
+  hedef: string
+  govdeler: string[] | null
+  tavan?: number
+  aralik?: number
+  betik?: string
+  ortam?: Record<string, string>
+  githubEnv?: boolean
+}): Promise<Kosu> {
   let istek = 0
   const sunucu = createServer((_, yanit) => {
     const govde = opts.govdeler?.[Math.min(istek, opts.govdeler.length - 1)] ?? ''
@@ -288,7 +338,10 @@ async function kos(opts: { olay: string; hedef: string; govdeler: string[] | nul
   if (opts.govdeler === null) await new Promise<void>((coz) => sunucu.close(() => coz()))
   else sunucular.push(sunucu)
 
-  const alt = spawn('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', BEKLEME_BETIGI], {
+  const envDizini = opts.githubEnv ? mkdtempSync(path.join(tmpdir(), 'yeni-site-canli-env-')) : ''
+  const envYolu = envDizini ? path.join(envDizini, 'github_env') : ''
+  if (envYolu) writeFileSync(envYolu, '')
+  const alt = spawn('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', opts.betik ?? BEKLEME_BETIGI], {
     env: {
       ...process.env,
       GITHUB_EVENT_NAME: opts.olay,
@@ -296,13 +349,18 @@ async function kos(opts: { olay: string; hedef: string; govdeler: string[] | nul
       CANLI_TABAN: `http://127.0.0.1:${port}`,
       TAVAN_SN: String(opts.tavan ?? 0),
       ARALIK_SN: String(opts.aralik ?? 0),
+      GITHUB_ENV: envYolu, // boş = betikte `${GITHUB_ENV:-/dev/null}` çöpe gider
+      OLCUM_SURUM: '',
+      ...opts.ortam,
     },
   })
   let cikti = ''
   alt.stdout.on('data', (p: Buffer) => (cikti += p.toString('utf8')))
   alt.stderr.on('data', (p: Buffer) => (cikti += p.toString('utf8')))
   const kod = await new Promise<number | null>((coz) => alt.on('close', coz))
-  return { kod, cikti, istek }
+  const envDosyasi = envYolu ? readFileSync(envYolu, 'utf8') : ''
+  if (envDizini) rmSync(envDizini, { recursive: true, force: true })
+  return { kod, cikti, istek, envDosyasi }
 }
 
 const saglik = (surum: string | null) => JSON.stringify({ durum: 'ok', surum })
@@ -355,16 +413,87 @@ describe.skipIf(!BASH_VE_CURL_VAR)('INV-YENI-SITE-CANLI-1 · bekleme adımının
     expect(r.kod).toBe(1)
   })
 
-  it('elle tetiklemede beklenmez ve sunucuya hiç istek atılmaz', async () => {
+  it('elle tetiklemede beklenmez: sürüm eski olsa da geçer, TEK okuma yapılır (bekleme döngüsü yok)', async () => {
     const r = await kos({ olay: 'workflow_dispatch', hedef: '', govdeler: [saglik(ESKI)] })
     expect(r.kod, r.cikti).toBe(0)
-    expect(r.istek).toBe(0)
+    expect(r.istek).toBe(1)
     expect(r.cikti).toContain('elle tetikleme')
+  })
+
+  it('Y1: ölçüm başındaki sürüm GITHUB_ENV dosyasına OLCUM_SURUM olarak yazılır: workflow_run\'da yayına çıkan commit, elle tetikte o anki sürüm', async () => {
+    const a = await kos({ olay: 'workflow_run', hedef: HEDEF, govdeler: [saglik(ESKI), saglik(HEDEF)], tavan: 10, githubEnv: true })
+    expect(a.kod, a.cikti).toBe(0)
+    expect(a.envDosyasi).toBe(`OLCUM_SURUM=${HEDEF}\n`)
+    const b = await kos({ olay: 'workflow_dispatch', hedef: '', govdeler: [saglik(ESKI)], githubEnv: true })
+    expect(b.kod, b.cikti).toBe(0)
+    expect(b.envDosyasi).toBe(`OLCUM_SURUM=${ESKI}\n`)
+    expect(b.cikti).toContain(`ölçüm başındaki sürüm: ${ESKI}`)
+  })
+
+  it('Y1: kırmızı yolda (dağıtım gelmedi) ve elle tetikte sürüm okunamadığında OLCUM_SURUM YAZILMAZ; elle tetik kırmızı olmaz, uyarı yazar', async () => {
+    const gelmedi = await kos({ olay: 'workflow_run', hedef: HEDEF, govdeler: [saglik(ESKI)], githubEnv: true })
+    expect(gelmedi.kod).toBe(1)
+    expect(gelmedi.envDosyasi).toBe('')
+    for (const govdeler of [null, [JSON.stringify({ durum: 'ok' })], ['<html>502</html>']]) {
+      const r = await kos({ olay: 'workflow_dispatch', hedef: '', govdeler, githubEnv: true })
+      expect(r.kod, r.cikti).toBe(0)
+      expect(r.envDosyasi).toBe('')
+      expect(r.cikti).toContain('::warning::ölçüm başındaki sürüm okunamadı')
+    }
   })
 
   it('workflow_run olayında head_sha boşsa KIRMIZI (beklenecek sürüm bilinmeden geçilmez)', async () => {
     const r = await kos({ olay: 'workflow_run', hedef: '', govdeler: [saglik(HEDEF)] })
     expect(r.kod).toBe(1)
     expect(r.istek).toBe(0)
+  })
+})
+
+/* Y1: ölçüm SONRASI denetim. Son adımın betiği çıkarılıp gerçek bash ile yerel sunucuya karşı koşturulur; OLCUM_SURUM ilk adımın bıraktığı değerdir. */
+const SONRA_BETIGI = adimBetigi(CANLI, SONRA_ADIMI)
+
+describe.skipIf(!BASH_VE_CURL_VAR)('INV-YENI-SITE-CANLI-1 · ölçüm sonrası sürüm denetiminin davranışı (ALT-326 Y1, gerçek bash, yerel sunucu)', () => {
+  const sonra = (olcum: string, govdeler: string[] | null) => kos({ olay: 'workflow_run', hedef: HEDEF, govdeler, betik: SONRA_BETIGI, ortam: { OLCUM_SURUM: olcum } })
+
+  it('betik iş akışından çıkarıldı (kör yeşil değil)', () => {
+    expect(SONRA_BETIGI.length).toBeGreaterThan(150)
+  })
+
+  it('yayın değişmediyse geçer ve sürümü yazar', async () => {
+    const r = await sonra(HEDEF, [saglik(HEDEF)])
+    expect(r.kod, r.cikti).toBe(0)
+    expect(r.istek).toBe(1)
+    expect(r.cikti).toContain(`ölçüm boyunca yayın değişmedi: surum=${HEDEF}`)
+  })
+
+  it('yayın DEĞİŞTİYSE ayrı iletiyle KIRMIZI: "ölçüm sırasında yayın değişti, yeniden koş", başta ve sonda görülen sürümlerle', async () => {
+    const r = await sonra(ESKI, [saglik(HEDEF)])
+    expect(r.kod).toBe(1)
+    expect(r.cikti).toContain('::error::ölçüm sırasında yayın değişti, yeniden koş')
+    expect(r.cikti).toContain(`başta surum=${ESKI}`)
+    expect(r.cikti).toContain(`sonda surum=${HEDEF}`)
+    // "dağıtım yayına çıkmadı" iletisinden AYRIDIR (iki farklı arıza karışmasın)
+    expect(r.cikti).not.toContain('dağıtım yayına çıkmadı')
+  })
+
+  it('kısmi eşleşme değişim sayılır: başta kısaltılmış commit, sonda tam commit', async () => {
+    const r = await sonra(HEDEF.slice(0, 20), [saglik(HEDEF)])
+    expect(r.kod).toBe(1)
+    expect(r.cikti).toContain('yayın değişti')
+  })
+
+  it('ölçüm başındaki sürüm not edilmemişse (OLCUM_SURUM boş) denetim atlanır: kırmızı değil, sunucuya istek atılmaz', async () => {
+    const r = await sonra('', [saglik(HEDEF)])
+    expect(r.kod, r.cikti).toBe(0)
+    expect(r.istek).toBe(0)
+    expect(r.cikti).toContain('denetlenmedi')
+  })
+
+  it('ölçüm sonrası sürüm okunamıyorsa (ulaşılamıyor, surum alanı yok, hata sayfası) KIRMIZI DEĞİL: uyarı yazılır (ölçülemeyen sürüm değişim kanıtı değildir)', async () => {
+    for (const govdeler of [null, [JSON.stringify({ durum: 'ok' })], ['<html>502</html>']]) {
+      const r = await sonra(HEDEF, govdeler)
+      expect(r.kod, r.cikti).toBe(0)
+      expect(r.cikti).toContain('::warning::ölçüm sonrası sürüm okunamadı')
+    }
   })
 })

@@ -14,13 +14,16 @@ import { statikParametreler } from './statik-parametreler'
  * = 1478 adres her dilde, iki dilde 2956 (11 Aralık sürümünde 1334 / 2668: seri 104, model 1165, mekân 10). URN-190 ÖNCESİ üst aile sayfaları (`aileSayfa`, 17 kayıt, dil başına 17 adres,
  * toplam 34) bu kümenin DIŞINDAYDI (üst aile için katalog yükleyicisi yoktu: adın DB'de olup olmadığı doğrulanamıyordu) ve
  * küme 1317 / 2634 idi. Yükleyici (`ustAileYukle`) gelince üst aile adresleri de önceden üretilir.
+ * URN-248: model adresleri derlemede üretilmez (ilk istekte): dil başına 171, iki dilde 342.
+ * URN-202: marka sayfaları (7 marka, `_liste` kökü hariç: o `[bolum]/page.tsx`in işidir) çiftlere girer: dil başına 178, iki dilde 356.
  */
 const SAYFA_BOLUMLERI_HAM: Readonly<Record<Dil, readonly string[]>> = {
-  tr: ['urunler', 'uygulama-alanlari'],
-  en: ['products', 'applications'],
+  tr: ['urunler', 'uygulama-alanlari', 'markalar'],
+  en: ['products', 'applications', 'brands'],
 }
 
-const BEKLENEN_DIL_BASINA = 1478
+const BEKLENEN_DIL_BASINA = 178
+const BEKLENEN_MARKA_DIL_BASINA = 7
 const BEKLENEN_UST_AILE_DIL_BASINA = 17
 
 interface Cift {
@@ -49,7 +52,16 @@ const anahtar = (c: Cift): string => `${c.bolum}/${c.slug}`
 
 describe('statikParametreler: adres tablosundan {bolum, slug} çiftleri', () => {
   const ham = hamTohum()
-  const sayfaBolumleri = [ham.kategori, ham.aileSayfa, ham.aile, ham.model, ham.uygulama.mekan, ham.uygulama.bina]
+  // `_liste` marka LİSTESİNİN kökü (`/tr/markalar`, tür `kok`): tek parçalıdır ve `[bolum]/page.tsx`te üretilir, bu çiftlerde yoktur.
+  const markalarHam = () => Object.fromEntries(Object.entries(ham.marka).filter(([kimlik]) => kimlik !== '_liste'))
+  const sayfaBolumleri = [ham.kategori, ham.aileSayfa, ham.aile, ham.uygulama.mekan, ham.uygulama.bina, markalarHam()]
+
+  it.each(DILLER)('%s: hiçbir model adresi derlemede üretilmez (URN-248)', (dil) => {
+    const uretilen = new Set(statikParametreler(dil).map(anahtar))
+    const modeller = hamCiftler(dil, [ham.model])
+    expect(modeller.length).toBeGreaterThan(1000)
+    expect(modeller.filter((c) => uretilen.has(anahtar(c)))).toEqual([])
+  })
 
   it.each(DILLER)('%s: çiftler ham tohumdaki adreslerle birebir aynı kümedir (eksik de fazla da yok)', (dil) => {
     const beklenen = hamCiftler(dil, sayfaBolumleri).map(anahtar).sort()
@@ -59,9 +71,9 @@ describe('statikParametreler: adres tablosundan {bolum, slug} çiftleri', () => 
     expect(gelen).toEqual(beklenen)
   })
 
-  it('iki dilde toplam 2956 adres; her dilde çiftler tekil', () => {
+  it('iki dilde toplam 356 adres (400 altı); her dilde çiftler tekil', () => {
     const toplam = DILLER.reduce((n, dil) => n + statikParametreler(dil).length, 0)
-    expect(toplam).toBe(2956)
+    expect(toplam).toBe(356)
     for (const dil of DILLER) {
       const anahtarlar = statikParametreler(dil).map(anahtar)
       expect(new Set(anahtarlar).size).toBe(anahtarlar.length)
@@ -78,13 +90,27 @@ describe('statikParametreler: adres tablosundan {bolum, slug} çiftleri', () => 
       expect(hedef?.dil).toBe(dil)
       turler.add(hedef?.tur ?? 'yok')
     }
-    // Beş tür birlikte: kategori, üst aile (aileSayfa), seri (aile), model (urun) ve uygulama.
-    expect([...turler].sort()).toEqual(['aile', 'aileSayfa', 'kategori', 'urun', 'uygulama'])
+    // Beş tür birlikte: kategori, üst aile (aileSayfa), seri (aile), uygulama ve marka (URN-202); model derlemede üretilmez.
+    expect([...turler].sort()).toEqual(['aile', 'aileSayfa', 'kategori', 'marka', 'uygulama'])
   })
 
-  it('başka dilin bölüm adı sızmaz: tr çiftleri products/applications, en çiftleri urunler/uygulama-alanlari taşımaz', () => {
-    expect(statikParametreler('tr').filter((c) => c.bolum === 'products' || c.bolum === 'applications')).toEqual([])
-    expect(statikParametreler('en').filter((c) => c.bolum === 'urunler' || c.bolum === 'uygulama-alanlari')).toEqual([])
+  it('başka dilin bölüm adı sızmaz: tr çiftleri products/applications/brands, en çiftleri urunler/uygulama-alanlari/markalar taşımaz', () => {
+    expect(statikParametreler('tr').filter((c) => c.bolum === 'products' || c.bolum === 'applications' || c.bolum === 'brands')).toEqual([])
+    expect(statikParametreler('en').filter((c) => c.bolum === 'urunler' || c.bolum === 'uygulama-alanlari' || c.bolum === 'markalar')).toEqual([])
+  })
+
+  it('marka sayfaları (URN-202) çiftlerdedir: her dilde 7 marka, marka listesi kökü (`_liste`) değil', () => {
+    for (const dil of DILLER) {
+      const markaCiftleri = hamCiftler(dil, [markalarHam()])
+      expect(markaCiftleri).toHaveLength(BEKLENEN_MARKA_DIL_BASINA)
+      const gelen = new Set(statikParametreler(dil).map(anahtar))
+      for (const c of markaCiftleri) {
+        expect(gelen.has(anahtar(c)), `${dil}: ${anahtar(c)} çiftlerde olmalı`).toBe(true)
+        expect(adresCoz(`/${dil}/${c.bolum}/${c.slug}`)?.tur, `${dil}: ${anahtar(c)}`).toBe('marka')
+      }
+      // Kök (`/tr/markalar`) çift değildir: tek parçalı adres `[bolum]/page.tsx`in işidir.
+      expect(statikParametreler(dil).some((c) => c.slug === '' || c.slug === 'markalar' || c.slug === 'brands')).toBe(false)
+    }
   })
 
   it('üst aile sayfaları (URN-190) çiftlerdedir: her dilde 17 adresin hepsi var ve çözülünce aileSayfa türü verir', () => {
@@ -107,9 +133,10 @@ describe('statikParametreler: adres tablosundan {bolum, slug} çiftleri', () => 
     const yanlisBolum: RotaKaydi[] = [{ tur: 'kategori', kimlik: 'fans', adres: { tr: '/tr/products/fanlar', en: '' } }]
     expect(() => statikParametreler('tr', yanlisBolum)).toThrow(/fans/)
 
-    // Türü bu rotanın dışında olan kayıt (marka, rehber, sabit, kök) çift üretmez; hata da vermez.
+    // Türü bu rotanın dışında olan kayıt (rehber, sabit, kök) çift üretmez; hata da vermez.
     const baskaTur: RotaKaydi[] = [
-      { tur: 'marka', kimlik: 'vortice', adres: { tr: '/tr/markalar/vortice', en: '/en/brands/vortice' } },
+      { tur: 'rehber', kimlik: 'fan-secimi', adres: { tr: '/tr/bilgi-merkezi/fan-secimi', en: '/en/knowledge-hub/fan-secimi' } },
+      { tur: 'kok', kimlik: 'markalar', adres: { tr: '/tr/markalar', en: '/en/brands' } },
       { tur: 'sabit', kimlik: 'kvkk', adres: { tr: '/tr/yasal/kvkk', en: '' } },
     ]
     expect(statikParametreler('tr', baskaTur)).toEqual([])

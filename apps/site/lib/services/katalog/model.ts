@@ -59,6 +59,31 @@ export async function modelGorselleri(supabase: SupabaseClient<Database>, modelI
 const FOTOGRAF_SAYFA_BOYUTU = 500
 
 /**
+ * Seri türündeki galeri satırlarının model kimliği ve yolu (URN-245). Aktarım, modele özel fotoğrafların çoğunu `seri` olarak yazar ve dosyayı
+ * o modelin SKU'su ile adlandırır (`.../VRT-30134.webp`); prototip bunları modelin kendi fotoğrafı sayar (`seritSec` `fV`). Ayrımı yapan taraf
+ * (şerit seçimi) SKU'yu bilir, burada eşleme yoktur. Yayında, yolu dolu satırlar; `fotografliModeller` ile aynı tarama ve sayfa boyu.
+ * Hata `KatalogOkumaHatasi` (yarım liste dönmez).
+ */
+export async function seriGorselYollari(supabase: SupabaseClient<Database>): Promise<Array<Pick<KatalogModelGorsel, 'model_id' | 'yol'>>> {
+  const satirlar: Array<Pick<KatalogModelGorsel, 'model_id' | 'yol'>> = []
+  for (let bas = 0; ; bas += FOTOGRAF_SAYFA_BOYUTU) {
+    const sayfa = await listeOku(
+      'katalog_model_gorsel',
+      supabase
+        .from('katalog_model_gorsel')
+        .select(secim(MODEL_GORSEL_KOLONLARI))
+        .eq('durum', YAYINDA)
+        .eq('foto_turu', 'seri')
+        .order('id')
+        .range(bas, bas + FOTOGRAF_SAYFA_BOYUTU - 1),
+    )
+    for (const gorsel of sayfa) if (gorsel.yol.trim() !== '') satirlar.push({ model_id: gorsel.model_id, yol: gorsel.yol.trim() })
+    if (sayfa.length < FOTOGRAF_SAYFA_BOYUTU) break
+  }
+  return satirlar
+}
+
+/**
  * Model fotoğrafı (`foto_turu = 'model'`, yolu dolu, yayında) olan modellerin kimlikleri (URN-212: ana sayfa şerit seçimi
  * "fotoğraflı seri ve model önce" kuralı için, prototip `seritSec` `fV`). Seri fotoğrafı model fotoğrafı sayılmaz (galeri
  * sunumundaki ayrımla aynı: `modelGorselleri`). TEK tablo ve yalnız anon'a açık galeri kolonları; model başına ayrı okuma

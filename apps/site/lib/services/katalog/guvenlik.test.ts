@@ -20,6 +20,8 @@ const KLASOR = path.dirname(fileURLToPath(import.meta.url))
 const KAPALI_TABLOLAR = ['katalog_model_fiyat', 'katalog_model_stok', 'katalog_fiyat_listesi']
 const OKUNABILIR_TABLOLAR = [
   'icerik_yasal',
+  'icerik_yazi',
+  'icerik_yazi_aile',
   'katalog_aile',
   'katalog_aile_uygulama',
   'katalog_kategori',
@@ -33,6 +35,10 @@ const OKUNABILIR_TABLOLAR = [
   'katalog_ozellik_grup',
   'katalog_ust_aile',
   'uygulama_alani',
+  'uygulama_bolum_kalemi',
+  'uygulama_bolumu',
+  'uygulama_mahal',
+  'uygulama_mahal_parca',
   'vitrin_ayari',
 ]
 
@@ -58,7 +64,7 @@ const KAYNAKLAR = uretimDosyalari().map((ad) => ({ ad, kod: kodOlarak(readFileSy
 describe('katalog servis kaynakları', () => {
   it('üretim dosyaları bulundu (boş tarama geçerli sayılmaz)', () => {
     const adlar = KAYNAKLAR.map((k) => k.ad)
-    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kademe.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'onbellek.ts', 'ozellik.ts', 'sorgu.ts', 'sss.ts', 'tipler.ts', 'ust-aile.ts', 'uygulama.ts', 'vitrin-ayari.ts', 'yasal.ts', 'yukleyici.ts']) {
+    for (const beklenen of ['aile.ts', 'fiyat.ts', 'hata.ts', 'index.ts', 'kademe.ts', 'kategori.ts', 'marka.ts', 'model.ts', 'onbellek.ts', 'ozellik.ts', 'sorgu.ts', 'sss.ts', 'tipler.ts', 'ust-aile.ts', 'uygulama.ts', 'mahal.ts', 'vitrin-ayari.ts', 'yasal.ts', 'yukleyici.ts', 'rehber.ts']) {
       expect(adlar).toContain(beklenen)
     }
   })
@@ -120,7 +126,7 @@ describe('katalog servis kaynakları', () => {
         okunan.add(tablo)
       }
     }
-    // URN-190: üst aile tablosunun servisi (`ust-aile.ts`) var; URN-197: yasal metin tablosunun servisi (`yasal.ts`) var; on beş okunabilir tablonun
+    // URN-190: üst aile tablosunun servisi (`ust-aile.ts`) var; URN-197: yasal metin tablosunun servisi (`yasal.ts`) var; URN-212 D3: mahal tablolarının servisi (`mahal.ts`) var; on dokuz okunabilir tablonun
     // HEPSİ en az bir serviste okunur.
     expect([...okunan].sort()).toEqual(OKUNABILIR_TABLOLAR)
   })
@@ -252,9 +258,9 @@ describe('katalog servis kaynakları', () => {
         expect(parca, `${ad}: durum süzgeci yok → .from(${parca.slice(0, 30).trim()}`).toContain(".eq('durum', YAYINDA)")
       }
     }
-    // Servis zincir sayısı: kategori 2, marka 2, aile 3 (seri + kategorinin serileri, URN-189 D1; kategori başına model sayımı, URN-213),
-    // üst aile 2 (üst aile + serileri), model 5 (URN-212: model fotoğrafı olan model kimlikleri dahil), ozellik 3, uygulama 3, kademe 1,
-    // sss 1, vitrin ayarı 1 (URN-195), yasal metin 2 (URN-197: tek metin ve liste) = 25.
-    expect(zincir).toBe(25)
+    // Servis zincir sayısı: kategori 2, marka 3 (marka, markalar ve URN-202: markaya göre seriler), aile 3 (seri + kategorinin serileri, URN-189 D1; kategori başına model sayımı, URN-213),
+    // üst aile 2 (üst aile + serileri), model 6 (URN-212: model fotoğrafı olan model kimlikleri; URN-245: seri galeri yolları dahil), ozellik 3, uygulama 3, kademe 1,
+    // sss 1, vitrin ayarı 1 (URN-195), yasal metin 2 (URN-197: tek metin ve liste), mahal 6 (URN-212 D3: mahal, parça, bölüm, kalem, seri etiketi, tüm seriler), rehber 2 (URN-212 D4: yazı ve seri bağı) = 35.
+    expect(zincir).toBe(35)
   })
 })

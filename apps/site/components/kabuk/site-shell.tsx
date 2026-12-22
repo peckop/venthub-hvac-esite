@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { AtlaBaglantisi } from './atla-baglantisi'
 import type { BantAyari } from './bant-menu'
+import { BantTepsileri } from './bant-tepsiler'
+import { GeriArama } from './geri-arama'
+import { KabukTost } from './kabuk-tost'
 import { MenuDugmesi } from './menu-dugmesi'
 import { KABUK_ANAHTARLARI, kabukMetni, type KabukMetni } from './metin'
 import { OlcuKoku } from './olcu-koku'
@@ -39,6 +42,7 @@ export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, e
   if (bant) {
     return (
       <OlcuKoku>
+        <KabukTost metin={bant.metin}>
         <AtlaBaglantisi metin={metin} />
         <SiteUstBant bant={bant} />
         {/* Telefonda sabit alt sekme çubuğunun payı alt bilginin altındadır (site-alt-bant.tsx). */}
@@ -54,7 +58,10 @@ export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, e
             ) : undefined
           }
         />
+        <BantTepsileri bant={bant} />
+        <GeriArama metin={bant.metin} />
         {ekler}
+        </KabukTost>
       </OlcuKoku>
     )
   }

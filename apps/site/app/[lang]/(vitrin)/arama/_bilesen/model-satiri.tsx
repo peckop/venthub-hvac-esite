@@ -1,0 +1,64 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useContext } from 'react'
+import { ModelRow } from '@/components/ds/listing/ModelRow'
+import { ListeBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { useMobil } from '@/components/kabuk/mobil-mi'
+
+/**
+ * Arama sonucunun model satırı (URN-203 AR-19..25, AR-31): DS `ModelRow` + iki bağ.
+ *  - Teklif listesine ekleme (AR-24): `onEkle(sku, 'teklif')` kabuğun liste bağlamına (`ListeBaglam.ekle`, `TeklifKabugu` verir; depo
+ *    tarayıcıda `vh-liste`) yazar; satırın "listede" durumunu ve adedi `ModelRow` aynı bağlamdan (`adet`) okur. Kabuk yoksa düğme çalışmaz,
+ *    çökmez.
+ *  - Kıyas (AR-25): `ModelRow` `KiyasBaglam`'dan (`SiteShell`) kendisi okur; burada ek bağ yoktur. Tepsi kabuktadır.
+ * Satır bağlantısı, `href` varsa modelin gerçek adresidir (sayfa içi gezinme `router.push`; ad ayrıca gerçek `<a>`dır).
+ * Modelin kendi görseli bu okumada yoktur: serinin kapağı kullanılır. `seriGorseli` VERİLMEZ (AR-19, AR-20): DS bayrağı görünür "Seri görseli"
+ * etiketi çizer, sahneyi 44'e ve satırı +2,9 px büyütür; prototipte görsel 60×50 ve etiket görünmez. Değer sütunları (debi, ses) ve
+ * fiyat KATALOG/SATIS işidir (AR-22, AR-23); kip `teklif` olduğundan fiyat sütunu boştur.
+ */
+
+export interface ModelSatiriVerisi {
+  sku: string
+  ad: string
+  href?: string
+  seriAd: string
+  foto?: string
+  adlar: { tr: string | null; en: string | null }
+  adresler: { tr: string | null; en: string | null }
+}
+
+export function ModelSatiri({ model, metin, yerel }: { model: ModelSatiriVerisi; metin: Record<string, string>; yerel: string }) {
+  const router = useRouter()
+  const liste = useContext(ListeBaglam)
+  const mobil = useMobil()
+  const ekle = liste?.ekle
+  const href = model.href
+  return (
+    <ModelRow
+      urun={{
+        sku: model.sku,
+        ad: model.ad,
+        kod: model.sku,
+        seri: model.seriAd,
+        ...(href === undefined ? {} : { href }),
+        ...(model.foto === undefined ? {} : { gorseller: [model.foto] }),
+      }}
+      kip="teklif"
+      seriGoster
+      degerSayisi={0}
+      mobil={mobil}
+      metin={metin}
+      yerel={yerel}
+      onEkle={
+        ekle === undefined
+          ? undefined
+          : (sku, eylem) => {
+              if (eylem !== 'teklif') return
+              ekle({ sku, adlar: model.adlar, adresler: model.adresler, ...(model.foto === undefined ? {} : { foto: model.foto }) })
+            }
+      }
+      onAc={href === undefined ? undefined : () => router.push(href)}
+    />
+  )
+}

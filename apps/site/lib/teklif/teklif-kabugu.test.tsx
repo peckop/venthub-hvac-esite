@@ -1,0 +1,128 @@
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { useContext, type ComponentProps } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { ListeBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { KabukKiyasBaglam } from '@/components/kabuk/kiyas-saglayici'
+import { KabukListeBaglam } from '@/components/kabuk/liste-saglayici'
+import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
+
+const yonlendir = vi.fn()
+
+/** Sayfa adreslerini sunucu çözer; testte iki dilin gerçek adresleri sabit verilir. */
+const ADRES = { tr: { karsilastir: '/tr/karsilastir' }, en: { karsilastir: '/en/compare' } } as const
+function Kabuk(props: Omit<ComponentProps<typeof TeklifKabugu>, 'adresler'>) {
+  return <TeklifKabugu adresler={ADRES[props.dil]} {...props} />
+}
+
+function Gozlem() {
+  const kart = useContext(ListeBaglam)
+  const kabuk = useContext(KabukListeBaglam)
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => kart?.ekle?.({ sku: 'VRT-1', adlar: { tr: 'Kanal Fanı', en: 'Duct Fan' }, ...({ adresler: { tr: '/urun/fan', en: '//kotu.example' } }) })}
+      >
+        ekle
+      </button>
+      <button type="button" onClick={() => kabuk?.onAc('VRT-1')}>
+        ac
+      </button>
+      <output>{kabuk?.urunler.map((u) => `${u.ad}:${u.adet}`).join(',') ?? ''}</output>
+    </>
+  )
+}
+
+const cizilen = () => screen.getByRole('status').textContent
+
+beforeEach(() => window.localStorage.clear())
+afterEach(cleanup)
+
+describe('TeklifKabugu', () => {
+  it('ilk çizim boştur; depo bağlandıktan sonra okunur, başka sekmenin yazımı da yansır, kapanınca dinleme biter', () => {
+    window.localStorage.setItem('vh-liste', JSON.stringify([{ sku: 'A', adet: 3, ad_tr: 'Fan', ad_en: 'Fan' }]))
+    const ilkCizim: string[] = []
+    function Ilk() {
+      ilkCizim.push(useContext(KabukListeBaglam)?.urunler.length.toString() ?? '-')
+      return null
+    }
+    const kurulu = render(
+      <Kabuk dil="tr">
+        <Ilk />
+        <Gozlem />
+      </Kabuk>,
+    )
+    expect(ilkCizim[0]).toBe('0')
+    expect(cizilen()).toBe('Fan:3')
+    act(() => {
+      window.localStorage.setItem('vh-liste', '[]')
+      window.dispatchEvent(new StorageEvent('storage', { key: 'vh-liste' }))
+    })
+    expect(cizilen()).toBe('')
+    kurulu.unmount()
+    window.localStorage.setItem('vh-liste', '[]')
+    expect(() => window.dispatchEvent(new StorageEvent('storage', { key: 'vh-liste' }))).not.toThrow()
+  })
+
+  it('karşılaştırma: karttan seçilen model tepsiye düşer, dile göre adlanır, yenilemede kalır, temizlenir; "Kıyasla" adresi dile göre karşılaştır sayfasıdır (sayfa yoksa 404 kabul)', () => {
+    function Kiyas() {
+      const kiyas = useContext(KabukKiyasBaglam)
+      return (
+        <>
+          <button type="button" onClick={() => kiyas?.cevir('VRT-1', { adlar: { tr: 'Kanal Fanı', en: 'Duct Fan' }, foto: '/f.webp' })}>
+            sec
+          </button>
+          <button type="button" onClick={() => kiyas?.temizle()}>
+            bosalt
+          </button>
+          <output aria-label="kiyas">{kiyas?.ogeler.map((o) => `${o.ad}|${o.foto ?? ''}`).join(',') ?? ''}</output>
+          <output aria-label="bag">{kiyas?.panelAdres ? kiyas.panelAdres(['A B', 'C']) : 'yok'}</output>
+        </>
+      )
+    }
+    const goster = () => screen.getByLabelText('kiyas').textContent
+    const ilk = render(
+      <Kabuk dil="tr">
+        <Kiyas />
+      </Kabuk>,
+    )
+    act(() => screen.getByRole('button', { name: 'sec' }).click())
+    expect(goster()).toBe('Kanal Fanı|/f.webp')
+    expect(screen.getByLabelText('bag').textContent).toBe('/tr/karsilastir?m=A%20B,C')
+    ilk.unmount()
+    render(
+      <Kabuk dil="en">
+        <Kiyas />
+      </Kabuk>,
+    )
+    expect(goster()).toBe('Duct Fan|/f.webp')
+    expect(screen.getByLabelText('bag').textContent).toBe('/en/compare?m=A%20B,C')
+    act(() => screen.getByRole('button', { name: 'sec' }).click())
+    expect(goster()).toBe('')
+    act(() => screen.getByRole('button', { name: 'sec' }).click())
+    act(() => screen.getByRole('button', { name: 'bosalt' }).click())
+    expect(goster()).toBe('')
+  })
+
+  it('karttan eklenen ürün kabuğun listesine düşer ve yeniden kurulunca kalır', () => {
+    const ilk = render(
+      <Kabuk dil="tr">
+        <Gozlem />
+      </Kabuk>,
+    )
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    expect(cizilen()).toBe('Kanal Fanı:2')
+    ilk.unmount()
+    render(
+      <Kabuk dil="en" gitAction={yonlendir}>
+        <Gozlem />
+      </Kabuk>,
+    )
+    expect(cizilen()).toBe('Duct Fan:2')
+    /* Dış adres saklanmaz; o dilde site içi yol yoksa diğer dilinki açılır. */
+    act(() => screen.getByRole('button', { name: 'ac' }).click())
+    expect(yonlendir).toHaveBeenCalledExactlyOnceWith('/urun/fan')
+  })
+})

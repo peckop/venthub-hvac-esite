@@ -14,7 +14,9 @@ export function generateStaticParams() {
   return DILLER.map((lang) => ({ lang }))
 }
 
-export const dynamicParams = false
+// `dynamicParams` BİLEREK dışa verilmez (URN-248): Next yolun etkin değerini tüm katmanların birleşiminden hesaplar; burada
+// `false` olsaydı derlemede üretilmeyen model sayfaları 404 olurdu. Dil dışındaki ilk parça aşağıdaki `notFound()` ile,
+// tabloda olmayan katalog adresi sayfanın çözümüyle 404 verir.
 
 /**
  * Varsayılan belge başlığı (ALT-273): Next varsayılanında `title` null'dır ve `<title>` basılmaz; axe `document-title`

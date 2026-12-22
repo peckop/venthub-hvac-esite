@@ -1,0 +1,627 @@
+import { aramaNorm } from '@/components/ds/listing/arama'
+import { sozluk, type SozlukAnahtari } from '@/i18n'
+import type { Dil } from '@/lib/dil'
+import { rotaAdresi } from '@/lib/rota'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import tetikDosyasi from './arama-sayfa-tetikleri.json'
+import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
+
+/**
+ * Arama sonuç sayfasının verisi (URN-203 D1). Veritabanına sorgu atılmaz: önbellekli katalog okumalarından (kategori ağacı, yayındaki
+ * seriler, serilerin modelleri) gelen satırlar TS'te süzülür; `ilike` YOKTUR. Eşleme `components/ds/listing/arama.tsx` ile aynıdır
+ * (`aramaNorm`: Türkçe harf farkı yok sayılır; yazım hatası eşlemede TOLERE EDİLMEZ, AR-9: öneri olarak çıkar). Kiracı sunucuda sabittir: yükleyiciler
+ * vitrin kiracısına bağlıdır (`VITRIN_KIRACI_ID`), bu işlev kiracı almaz ve istekten bir kiracı okunamaz.
+ *
+ * Davranış prototipten (`templates/arama/Arama.dc.html`, `_kart/katalog.js` `ara()`): gruplar Doğrudan git → Seriler → Modeller → Sayfalar;
+ * sonuç yokken önce "bunu mu demek istediniz" (≥4 harfli sözcük, ≥7 harfte mesafe ≤2, katalog sözcüğüne), sonra sözcük bırakarak gevşetme
+ * (sayı içeren sözcük önce; yalnız sayı kalacaksa gevşetme yok). Sıra: tam (0) → baştan (1) → her sorgu sözcüğü bir ad sözcüğünün başı (2) →
+ * içinde geçer (3); eşitte kısa ad, sonra alfabe. Doğrudan git yokken adı eşleşen en çok 3 kategorinin bütün modelleri listeye girer (AR-18).
+ *
+ * Hata yutulmaz: bir okuma düşerse arama düşer (yarım sonuç dönmez). Ad kuralı (kural 7): o dilin adı boş olan seri, model ve kategori
+ * sonuca girmez; başka dilden ödünç alınmaz.
+ */
+
+/** Sorgu sınırları: kırpılmış 2-64 karakter. Altı `kisa` durumudur. */
+export const ARAMA_EN_AZ = 2
+export const ARAMA_EN_FAZLA = 64
+/** Sözcük bırakarak gevşetme tavanları (her deneme tam katalog taraması; oran sınırı istek sayar, maliyet saymaz). */
+export const GEVSETME_SOZCUK_TAVANI = 8
+export const GEVSETME_DENEME_TAVANI = 4
+/** Model grubunun sayfa boyu (prototip: 24/sayfa). */
+export const ARAMA_SAYFA_BOYUTU = 24
+
+/** Aramanın okuduğu yükleyiciler; DI ile bağlanır (gerçek bağlama `arama-yukleyiciler.ts`), testte sahtelenir. */
+export interface AramaYukleyicileri {
+  kategoriAgaci(): Promise<readonly KategoriDugumu[]>
+  yayindakiSeriler(): Promise<readonly KatalogAile[]>
+  aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
+  /** Marka süzgeci çipleri için (URN-203 AR-13); mevcut önbellekli marka listesi, yeni sorgu değil. Verilmezse marka çipi çıkmaz (öneri ucu bu okumayı yapmaz). */
+  markalar?(): Promise<readonly KatalogMarka[]>
+}
+
+/** Süzgeç çipi (AR-12, AR-13): `deger` adres parametresidir (tür = kategori kodu, marka = marka slug'ı), `sayi` çapraz sayımdır. */
+export interface AramaCipi {
+  deger: string
+  ad: string
+  sayi: number
+  secili: boolean
+}
+
+export interface AramaSuzgeci {
+  turler: AramaCipi[]
+  markalar: AramaCipi[]
+}
+
+export interface AramaDogrudan {
+  ad: string
+  href?: string
+  foto?: string
+  seriSayisi: number
+  modelSayisi: number
+}
+
+/** Seri kartı + serinin (bu dilde adı dolu) model sayısı ("n model"). */
+export interface AramaSerisi extends SeriKarti {
+  modelSayisi: number
+}
+
+export interface AramaModeli {
+  sku: string
+  ad: string
+  href?: string
+  /** Modelin serisinin adı (satırın alt yazısı). */
+  seriAd: string
+  /** Serinin kapak fotoğrafı: modelin kendi görseli bu okumada yok, satır "Seri görseli" olarak yazar (AR-20). */
+  foto?: string
+  /** Teklif listesine ekleme (AR-24): iki dilin adı ve adresi; dil değişince liste doğru adrese gider. */
+  adlar: { tr: string | null; en: string | null }
+  adresler: { tr: string | null; en: string | null }
+}
+
+export interface AramaSayfasi {
+  anahtar: SozlukAnahtari
+  href: string
+}
+
+/** `bos`: sorgu yok (yalnız "Ne arıyorsunuz?", AR-29). Tek harfli sorgu ayrı durum DEĞİLDİR, sonuçsuz ekranıdır (AR-30). */
+export type AramaDurumu = 'bos' | 'sonuc' | 'sonucsuz'
+
+export interface AramaSonucu {
+  durum: AramaDurumu
+  /** Temizlenmiş sorgu (kırpılmış, boşlukları tekleştirilmiş, en çok 64 karakter). */
+  q: string
+  dogrudan: AramaDogrudan | null
+  seriler: AramaSerisi[]
+  /** Yalnız geçerli sayfanın modelleri. */
+  modeller: AramaModeli[]
+  modelToplam: number
+  sayfa: number
+  sayfaSayisi: number
+  sayfalar: AramaSayfasi[]
+  /** "n sonuç": ekranda görünen seri kartı + model satırı + sayfa bağlantısı sayısı (doğrudan git kartı sayılmaz, AR-7); süzgeçle değişir. */
+  toplam: number
+  /** Süzgeç çipleri (süzgeçsiz sonuçtan, çapraz sayımla) ve geçerli seçim. */
+  suzgec: AramaSuzgeci
+  tur: string | null
+  marka: string | null
+  /** Sonuç ancak sözcük bırakılınca bulunduysa: özgün sorgu ve kullanılan sorgu. */
+  gevsek: { q: string; q2: string } | null
+  /** Sonuç yok ama yazım düzeltmesiyle bulunacaksa: önerilen ad ve düzeltilmiş sorgu. */
+  bunuMu: { ad: string; q: string } | null
+}
+
+/** Ham sorgu parametresini temizler: ilk değer, denetim karakteri boşluk, boşluk tekleştirilir, kırpılır, 64 kod noktasında kesilir. */
+export function aramaSorgusu(ham: string | readonly string[] | undefined): string {
+  const ilk = Array.isArray(ham) ? ham[0] : ham
+  if (typeof ilk !== 'string') return ''
+  const temiz = ilk.replace(/\p{C}/gu, ' ').replace(/\s+/gu, ' ').trim()
+  return Array.from(temiz).slice(0, ARAMA_EN_FAZLA).join('').trim()
+}
+
+/** Sayfa parametresi: yalnız pozitif tam sayı (en çok 6 hane); bozuk değer 1. */
+export function aramaSayfasi(ham: string | readonly string[] | undefined): number {
+  const ilk = Array.isArray(ham) ? ham[0] : ham
+  if (typeof ilk !== 'string' || !/^\d{1,6}$/u.test(ilk)) return 1
+  return Math.max(1, Number(ilk))
+}
+
+/** Karşılaştırma biçimi: `aramaNorm` + harf ve rakam dışı her şey tek boşluk ("VRT-17160" = "vrt 17160"). */
+const sade = (s: string): string => aramaNorm(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+/**
+ * Bir metnin sorguya puanı (düşük iyi) ya da eşleşmiyorsa `null`. `sorgu` = `sade(ham sorgu)`.
+ * AR-9: eşleme yazım toleransı TAŞIMAZ (prototip `puan`: 0..3, ardından `null`). Yanlış yazılmış sorgu liste vermez; sonuç boşsa
+ * "Bunu mu demek istediniz" önerisi çıkar (`duzelt`). Toleranslı eşleme listeyi dolduruyordu ve öneriyi hiç çıkarmıyordu
+ * ("kanall fan" 8 sonuç döndü, öneri yoktu).
+ */
+function puanla(metin: string, sorgu: string): number | null {
+  const n = sade(metin)
+  if (n === '') return null
+  if (n === sorgu) return 0
+  if (n.startsWith(sorgu)) return 1
+  const sozler = n.split(' ')
+  if (sorgu.split(' ').every((w) => sozler.some((x) => x.startsWith(w)))) return 2
+  if (n.includes(sorgu) || n.replace(/ /gu, '').includes(sorgu.replace(/ /gu, ''))) return 3
+  return null
+}
+
+function enIyiPuan(metinler: readonly string[], sorgu: string): number | null {
+  let en: number | null = null
+  for (const m of metinler) {
+    const p = puanla(m, sorgu)
+    if (p !== null && (en === null || p < en)) en = p
+  }
+  return en
+}
+
+interface Kategori {
+  id: string
+  /** Süzgeç adres değeri (`tur=`). */
+  kod: string
+  ad: string
+  href?: string
+  foto?: string
+  /** Kendisi ve bütün altları (adı bu dilde boş olanlar dahil: seri o kategoriye bağlıysa sayılır). */
+  kimlikler: ReadonlySet<string>
+}
+
+interface Seri {
+  aile: KatalogAile
+  ad: string
+  kart: SeriKarti
+  metinler: readonly string[]
+  modelSayisi: number
+}
+
+interface Model {
+  sku: string
+  ad: string
+  href?: string
+  seriAd: string
+  aileId: string
+  kategoriId: string
+  markaId: string | null
+  foto?: string
+  adlar: { tr: string | null; en: string | null }
+  adresler: { tr: string | null; en: string | null }
+  metinler: readonly string[]
+}
+
+interface Veri {
+  kategoriler: Kategori[]
+  seriler: Seri[]
+  modeller: Model[]
+  markalar: readonly KatalogMarka[]
+}
+
+const gorselYolu = (yol: string | null): string | undefined => {
+  const temiz = yol?.trim() ?? ''
+  return temiz === '' ? undefined : temiz
+}
+
+function kategoriKimlikleri(dugum: KategoriDugumu, hedef: Set<string>): void {
+  hedef.add(dugum.id)
+  for (const cocuk of dugum.cocuklar) kategoriKimlikleri(cocuk, hedef)
+}
+
+function kategorileriDuzlestir(agac: readonly KategoriDugumu[], dil: Dil, cikti: Kategori[]): void {
+  for (const dugum of agac) {
+    const ad = dilAdi(dugum.ad_tr, dugum.ad_en, dil)
+    if (ad !== null) {
+      const kimlikler = new Set<string>()
+      kategoriKimlikleri(dugum, kimlikler)
+      const slug = dil === 'tr' ? dugum.slug_tr : dugum.slug_en
+      const kategori: Kategori = { id: dugum.id, kod: dugum.kod, ad, kimlikler }
+      const href = urunlerAdresi(dil, slug, ['kategori'])
+      if (href !== undefined) kategori.href = href
+      const foto = gorselYolu(dugum.gorsel_yol)
+      if (foto !== undefined) kategori.foto = foto
+      cikti.push(kategori)
+    }
+    // Adı bu dilde boş düğümün altları kendi adlarıyla aranabilir kalır (menü ve kart kuralıyla aynı değil: orada dal gizlenir; burada yalnız kendisi).
+    kategorileriDuzlestir(dugum.cocuklar, dil, cikti)
+  }
+}
+
+async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
+  const [agac, aileler, markalar] = await Promise.all([y.kategoriAgaci(), y.yayindakiSeriler(), y.markalar?.() ?? Promise.resolve<readonly KatalogMarka[]>([])])
+  const modelSatirlari = await Promise.all(aileler.map((a) => y.aileModelleri(a.id)))
+  const kategoriler: Kategori[] = []
+  kategorileriDuzlestir(agac, dil, kategoriler)
+
+  const seriler: Seri[] = []
+  const modeller: Model[] = []
+  aileler.forEach((aile, i) => {
+    const kart = seriKartlari([aile], dil)[0]
+    if (kart === undefined) return
+    const seriModelleri: Model[] = []
+    for (const satir of modelSatirlari[i] ?? []) {
+      const baglanti = modelBaglantilari([satir], dil)[0]
+      if (baglanti === undefined) continue
+      const model: Model = {
+        sku: baglanti.sku,
+        ad: baglanti.ad,
+        seriAd: kart.ad,
+        aileId: aile.id,
+        kategoriId: aile.kategori_id,
+        markaId: aile.marka_id,
+        adlar: { tr: dilAdi(satir.ad_tr, satir.ad_en, 'tr'), en: dilAdi(satir.ad_tr, satir.ad_en, 'en') },
+        adresler: { tr: modelBaglantilari([satir], 'tr')[0]?.href ?? null, en: modelBaglantilari([satir], 'en')[0]?.href ?? null },
+        metinler: [baglanti.ad, satir.sku, satir.model_kodu ?? ''],
+      }
+      if (kart.foto !== undefined) model.foto = kart.foto
+      if (baglanti.href !== undefined) model.href = baglanti.href
+      seriModelleri.push(model)
+    }
+    if (seriModelleri.length === 0) return
+    modeller.push(...seriModelleri)
+    const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+    seriler.push({
+      aile,
+      ad: kart.ad,
+      kart,
+      metinler: [kart.ad, kisaAd ?? '', aile.seri_kodu ?? ''],
+      modelSayisi: seriModelleri.length,
+    })
+  })
+  return { kategoriler, seriler, modeller, markalar }
+}
+
+/** Sıralama: puan, sonra kısa ad, sonra alfabe. */
+function sirala<T extends { ad: string }>(liste: { oge: T; puan: number }[], dil: Dil): T[] {
+  const yerel = dil === 'tr' ? 'tr' : 'en'
+  return liste
+    .sort((a, b) => a.puan - b.puan || a.oge.ad.length - b.oge.ad.length || a.oge.ad.localeCompare(b.oge.ad, yerel))
+    .map((x) => x.oge)
+}
+
+/**
+ * "Sayfalar" grubu (AR-27): sözcükler koda gömülü değil, prototipin veri dosyasından taşınan `arama-sayfa-tetikleri.json`dadır (sekiz sayfa).
+ * Yüklemede her sözcük aynı `sade` kuralıyla sadeleşir (küçük harf, ı/i ş/s ğ/g ç/c ö/o ü/u, noktalama boşluk). Ad sözlük anahtarından gelir;
+ * dosyada olmayan anahtar yüklemede hata verir (sessiz boş sayfa grubu çıkmaz).
+ */
+interface SayfaDosyaKaydi {
+  kimlik: string
+  anahtar: string
+  hedef: { tur: string; kimlik: string; parca?: Record<string, string> }
+  tr: readonly string[]
+  en: readonly string[]
+}
+interface SayfaKaydi {
+  kimlik: string
+  anahtar: SozlukAnahtari
+  hedef: { tur: 'sabit' | 'kok'; kimlik: string; parca?: Record<string, string> }
+  s: Record<Dil, readonly string[]>
+}
+
+function sayfaKayitlari(): SayfaKaydi[] {
+  const dosya: { sayfalar: readonly SayfaDosyaKaydi[] } = tetikDosyasi
+  const trSozluk = sozluk('tr')
+  return dosya.sayfalar.map((k) => {
+    if (!Object.hasOwn(trSozluk, k.anahtar)) throw new Error(`arama-sayfa-tetikleri.json: sözlükte olmayan anahtar ${k.anahtar}`)
+    const tur = k.hedef.tur
+    if (tur !== 'sabit' && tur !== 'kok') throw new Error(`arama-sayfa-tetikleri.json: bilinmeyen hedef türü ${tur}`)
+    return { kimlik: k.kimlik, anahtar: k.anahtar as SozlukAnahtari, hedef: { ...k.hedef, tur }, s: { tr: k.tr.map(sade), en: k.en.map(sade) } }
+  })
+}
+const SAYFA_KAYITLARI: readonly SayfaKaydi[] = sayfaKayitlari()
+
+/**
+ * Hedef adres rota tablosundan (`rotaAdresi(tur, kimlik, dil)`); elle dil öneki yazılmaz. SSS ve "Nasıl teklif alınır" ayrı sayfa değildir:
+ * tablo bunları destek sayfasına yönlendirir (`yonlenSabit`), bağlantı doğrudan hedefe verilir; dosyada `parca` varsa adrese `#` ile eklenir.
+ */
+function sayfaAdresi(hedef: SayfaKaydi['hedef'], dil: Dil): string | null {
+  const adres = rotaAdresi(hedef.tur, hedef.kimlik, dil)
+  const parca = hedef.parca?.[dil]
+  return adres === null || parca === undefined ? adres : `${adres}#${parca}`
+}
+
+function sayfaBul(sorgu: string, dil: Dil): AramaSayfasi[] {
+  const bulunan: AramaSayfasi[] = []
+  for (const kayit of SAYFA_KAYITLARI) {
+    const eslesir = kayit.s[dil].some((w) => w === sorgu || sorgu.startsWith(`${w} `) || (sorgu.length >= 3 && w.startsWith(sorgu)))
+    if (!eslesir) continue
+    const href = sayfaAdresi(kayit.hedef, dil)
+    if (href !== null) bulunan.push({ anahtar: kayit.anahtar, href })
+  }
+  return bulunan
+}
+
+interface Bulgu {
+  dogrudan: AramaDogrudan | null
+  seriler: Seri[]
+  modeller: Model[]
+  sayfalar: AramaSayfasi[]
+}
+
+const bulguBosMu = (b: Bulgu): boolean => b.dogrudan === null && b.seriler.length === 0 && b.modeller.length === 0 && b.sayfalar.length === 0
+
+/** AR-18: doğrudan git yokken modelleri listeye tümüyle giren, adı sorguyla eşleşen kategori (tür) sayısı (prototip `tur.slice(0, 3)`). */
+export const TUR_MODEL_TAVANI = 3
+
+/** Tek bir sade sorgunun bulguları. */
+function bul(veri: Veri, sorgu: string, dil: Dil): Bulgu {
+  // Doğrudan git: adı sorguyla tam ya da baştan eşleşen, yayında modeli olan en iyi kategori (tür).
+  let dogruKategori: { kategori: Kategori; puan: number; seriler: Seri[] } | null = null
+  for (const kategori of veri.kategoriler) {
+    const puan = puanla(kategori.ad, sorgu)
+    if (puan === null || puan > 1) continue
+    const seriler = veri.seriler.filter((s) => kategori.kimlikler.has(s.aile.kategori_id))
+    if (seriler.length === 0) continue
+    const onde = dogruKategori === null || puan < dogruKategori.puan || (puan === dogruKategori.puan && kategori.ad.length < dogruKategori.kategori.ad.length)
+    if (onde) dogruKategori = { kategori, puan, seriler }
+  }
+
+  const eslesenModeller = sirala(
+    veri.modeller.flatMap((oge) => {
+      const puan = enIyiPuan(oge.metinler, sorgu)
+      return puan === null ? [] : [{ oge, puan }]
+    }),
+    dil,
+  )
+  const sayfalar = sayfaBul(sorgu, dil)
+
+  if (dogruKategori !== null) {
+    const seriler = [...dogruKategori.seriler].sort((a, b) => b.modelSayisi - a.modelSayisi)
+    const kimlikler = new Set(seriler.map((s) => s.aile.id))
+    const kategoriModelleri = veri.modeller.filter((m) => kimlikler.has(m.aileId))
+    const goruldu = new Set(kategoriModelleri.map((m) => m.sku))
+    const dogrudan: AramaDogrudan = {
+      ad: dogruKategori.kategori.ad,
+      seriSayisi: seriler.length,
+      modelSayisi: kategoriModelleri.length,
+    }
+    if (dogruKategori.kategori.href !== undefined) dogrudan.href = dogruKategori.kategori.href
+    if (dogruKategori.kategori.foto !== undefined) dogrudan.foto = dogruKategori.kategori.foto
+    return {
+      dogrudan,
+      seriler,
+      modeller: [...kategoriModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))],
+      sayfalar,
+    }
+  }
+
+  const eslesenSeriler = sirala(
+    veri.seriler.flatMap((oge) => {
+      const puan = enIyiPuan(oge.metinler, sorgu)
+      return puan === null ? [] : [{ oge, puan }]
+    }),
+    dil,
+  )
+
+  // AR-18: tür bulunduysa türün bütün modelleri listeye girer (prototip: `R.tur` → `KT.modeller(tür)`, ardından arama sonucu modelleri).
+  // Doğrudan git olmayan sorguda (ad kategoriyle baştan değil içeriden eşleşir: "fan" → "Banyo Fanları", "Plug Fanlar") yalnız modelin
+  // KENDİ adı sorguyu içeriyorsa sayılırdı; çoğu modelin adında sorgu geçmediği için canlıda "fan" 24 model veriyordu (prototip 217).
+  // En çok `TUR_MODEL_TAVANI` kategori: puan, sonra kısa ad, sonra alfabe (`sirala`).
+  const turler = sirala(
+    veri.kategoriler.flatMap((kategori) => {
+      const puan = puanla(kategori.ad, sorgu)
+      if (puan === null || !veri.seriler.some((s) => kategori.kimlikler.has(s.aile.kategori_id))) return []
+      return [{ oge: kategori, puan }]
+    }),
+    dil,
+  ).slice(0, TUR_MODEL_TAVANI)
+  if (turler.length === 0) return { dogrudan: null, seriler: eslesenSeriler, modeller: eslesenModeller, sayfalar }
+  const goruldu = new Set<string>()
+  const turModelleri: Model[] = []
+  for (const tur of turler) {
+    for (const m of veri.modeller) {
+      if (!tur.kimlikler.has(m.kategoriId) || goruldu.has(m.sku)) continue
+      goruldu.add(m.sku)
+      turModelleri.push(m)
+    }
+  }
+  return { dogrudan: null, seriler: eslesenSeriler, modeller: [...turModelleri, ...eslesenModeller.filter((m) => !goruldu.has(m.sku))], sayfalar }
+}
+
+/** Yazım düzeltmesi için en çok 2 mesafeli Levenshtein; aşılırsa 9. */
+function mesafe(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 9
+  let onceki = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const simdiki = [i]
+    for (let j = 1; j <= b.length; j++) {
+      simdiki[j] = Math.min((onceki[j] ?? 0) + 1, (simdiki[j - 1] ?? 0) + 1, (onceki[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1))
+    }
+    onceki = simdiki
+  }
+  return onceki[b.length] ?? 9
+}
+
+/** Marka ve teknik kısaltmalar düzeltilmez (prototip `KORU`). */
+const KORUNAN = new Set(['plug', 'avens', 'seat', 'es', 'ec', 'ac', 'atex', 'erp'])
+
+/** Katalog sözcükleri: kategori ve seri adları (üç harf ve üstü, rakamsız). */
+function sozcukDagarcigi(veri: Veri): string[] {
+  const kume = new Set<string>()
+  const ekle = (metin: string) => {
+    for (const w of sade(metin).split(' ')) if (w.length >= 3 && !/\d/u.test(w)) kume.add(w)
+  }
+  for (const k of veri.kategoriler) ekle(k.ad)
+  for (const s of veri.seriler) for (const m of s.metinler) ekle(m)
+  return [...kume]
+}
+
+/** Her sözcüğü (≥4 harf, rakamsız, korunmayan) en yakın katalog sözcüğüne çeker; hiçbiri değişmediyse `null`. */
+function duzelt(sozler: readonly string[], dagarcik: readonly string[]): string | null {
+  let degisti = false
+  const yeni = sozler.map((w) => {
+    if (KORUNAN.has(w) || /\d/u.test(w) || w.length < 4) return w
+    const sinir = w.length >= 7 ? 2 : 1
+    let en: string | null = null
+    let enMesafe = 9
+    for (const v of dagarcik) {
+      const d = mesafe(w, v)
+      if (d < enMesafe) {
+        enMesafe = d
+        en = v
+      }
+    }
+    if (en !== null && en !== w && enMesafe <= sinir) {
+      degisti = true
+      return en
+    }
+    return w
+  })
+  return degisti ? yeni.join(' ') : null
+}
+
+/** Adres parametresi (`tur`, `marka`): ilk değer, küçük harf, yalnız `a-z 0-9 - _ .` ve en çok 64 karakter; bozuk ya da boş değer `null`. */
+export function aramaSuzgecDegeri(ham: string | readonly string[] | undefined): string | null {
+  const ilk = Array.isArray(ham) ? ham[0] : ham
+  if (typeof ilk !== 'string') return null
+  const temiz = ilk.trim().toLowerCase()
+  return /^[a-z0-9._-]{1,64}$/u.test(temiz) ? temiz : null
+}
+
+interface SuzgecGirdisi {
+  veri: Veri
+  tur: string | null
+  marka: string | null
+}
+
+interface SuzgecSonucu {
+  suzgec: AramaSuzgeci
+  tur: string | null
+  marka: string | null
+  bulgu: Bulgu
+}
+
+/**
+ * Süzgeç (AR-10..13). Çipler SÜZGEÇSİZ bulgudan çıkar (seçim çipi yok etmez), sayılar çaprazdır: tür çipinin sayısı seçili markaya,
+ * marka çipinin sayısı seçili türe göre (prototip: Plug seçilince Vortice 0). Sayılan şey ekranda görünen şeydir: seri kartı + model
+ * satırı. Tanınmayan seçim (sonuçta olmayan tür ya da marka) yok sayılır. Çip sırası: sayı azalan, sonra ad.
+ */
+function suzgecUygula(bulgu: Bulgu, g: SuzgecGirdisi): SuzgecSonucu {
+  const kategoriler = new Map(g.veri.kategoriler.map((k) => [k.id, k]))
+  const markalar = new Map(g.veri.markalar.map((m) => [m.id, m]))
+  const turDe = (kategoriId: string): string | null => kategoriler.get(kategoriId)?.kod.toLowerCase() ?? null
+  const markaDe = (markaId: string | null): string | null => (markaId === null ? null : (markalar.get(markaId)?.slug.toLowerCase() ?? null))
+  const seriOgeleri = bulgu.seriler.map((s) => ({ tur: turDe(s.aile.kategori_id), marka: markaDe(s.aile.marka_id) }))
+  const modelOgeleri = bulgu.modeller.map((m) => ({ tur: turDe(m.kategoriId), marka: markaDe(m.markaId) }))
+  const ogeler = [...seriOgeleri, ...modelOgeleri]
+
+  const turler = new Set<string>()
+  const markaKumesi = new Set<string>()
+  for (const o of ogeler) {
+    if (o.tur !== null) turler.add(o.tur)
+    if (o.marka !== null) markaKumesi.add(o.marka)
+  }
+  const tur = g.tur !== null && turler.has(g.tur) ? g.tur : null
+  const marka = g.marka !== null && markaKumesi.has(g.marka) ? g.marka : null
+
+  const turSayi = new Map<string, number>([...turler].map((k) => [k, 0]))
+  const markaSayi = new Map<string, number>([...markaKumesi].map((k) => [k, 0]))
+  for (const o of ogeler) {
+    if (o.tur !== null && (marka === null || o.marka === marka)) turSayi.set(o.tur, (turSayi.get(o.tur) ?? 0) + 1)
+    if (o.marka !== null && (tur === null || o.tur === tur)) markaSayi.set(o.marka, (markaSayi.get(o.marka) ?? 0) + 1)
+  }
+  const turAd = new Map(g.veri.kategoriler.map((k) => [k.kod.toLowerCase(), k.ad]))
+  const markaAd = new Map(g.veri.markalar.map((m) => [m.slug.toLowerCase(), m.ad]))
+  const cipler = (sayilar: Map<string, number>, adlar: Map<string, string>, secili: string | null): AramaCipi[] =>
+    [...sayilar]
+      .map(([deger, sayi]) => ({ deger, ad: adlar.get(deger) ?? deger, sayi, secili: deger === secili }))
+      .sort((a, b) => b.sayi - a.sayi || a.ad.localeCompare(b.ad, 'tr'))
+
+  const gecer = (o: { tur: string | null; marka: string | null }): boolean => (tur === null || o.tur === tur) && (marka === null || o.marka === marka)
+  return {
+    suzgec: { turler: cipler(turSayi, turAd, tur), markalar: cipler(markaSayi, markaAd, marka) },
+    tur,
+    marka,
+    bulgu: {
+      ...bulgu,
+      seriler: bulgu.seriler.filter((_, i) => gecer(seriOgeleri[i] ?? { tur: null, marka: null })),
+      modeller: bulgu.modeller.filter((_, i) => gecer(modelOgeleri[i] ?? { tur: null, marka: null })),
+    },
+  }
+}
+
+const BOS_SUZGEC: AramaSuzgeci = { turler: [], markalar: [] }
+
+function sonucKur(bulguHam: Bulgu, q: string, sayfaIstegi: number, g?: SuzgecGirdisi): AramaSonucu {
+  const suz = g === undefined ? null : suzgecUygula(bulguHam, g)
+  const bulgu = suz === null ? bulguHam : suz.bulgu
+  const kartlar: AramaSerisi[] = bulgu.seriler.map((s) => ({ ...s.kart, modelSayisi: s.modelSayisi }))
+  const modelToplam = bulgu.modeller.length
+  const sayfaSayisi = Math.max(1, Math.ceil(modelToplam / ARAMA_SAYFA_BOYUTU))
+  const sayfa = Math.min(sayfaSayisi, Math.max(1, Math.trunc(sayfaIstegi) || 1))
+  const modeller: AramaModeli[] = bulgu.modeller.slice((sayfa - 1) * ARAMA_SAYFA_BOYUTU, sayfa * ARAMA_SAYFA_BOYUTU).map((m) => {
+    const satir: AramaModeli = { sku: m.sku, ad: m.ad, seriAd: m.seriAd, adlar: m.adlar, adresler: m.adresler }
+    if (m.href !== undefined) satir.href = m.href
+    if (m.foto !== undefined) satir.foto = m.foto
+    return satir
+  })
+  // AR-7: sayaç ekranda görüneni sayar; doğrudan git kartı bir sonuç satırı değildir (prototipte plug sorgusu: sayaç 26, görünen 25).
+  const toplam = kartlar.length + modelToplam + bulgu.sayfalar.length
+  return {
+    // Süzgeç sonucu boşaltsa bile (adresten gelen kombinasyon) sorgunun kendisi sonuç verdi: sonuçsuz ekranı değil, 0 sonuçlu liste.
+    durum: bulguBosMu(bulguHam) ? 'sonucsuz' : 'sonuc',
+    q,
+    dogrudan: bulgu.dogrudan,
+    seriler: kartlar,
+    modeller,
+    modelToplam,
+    sayfa,
+    sayfaSayisi,
+    sayfalar: bulgu.sayfalar,
+    toplam,
+    suzgec: suz === null ? BOS_SUZGEC : suz.suzgec,
+    tur: suz === null ? null : suz.tur,
+    marka: suz === null ? null : suz.marka,
+    gevsek: null,
+    bunuMu: null,
+  }
+}
+
+/**
+ * Arama. `q` ham girdi olabilir (temizlenir); harf/rakam yoksa `bos`, 2 karakterden kısa ise sonuçsuz durumu ve HİÇ okuma yapılmaz.
+ * `sayfa` model grubunun sayfasıdır (aralık dışı değer en yakın geçerli sayfaya iner). `tur` ve `marka` süzgeç değerleridir
+ * (`aramaSuzgecDegeri` ile temizlenmiş); sonuçta olmayan değer yok sayılır.
+ */
+export async function aramaYap(girdi: { q: string; sayfa: number; dil: Dil; tur?: string | null; marka?: string | null }, y: AramaYukleyicileri): Promise<AramaSonucu> {
+  const { dil } = girdi
+  const q = aramaSorgusu(girdi.q)
+  const sorgu = sade(q)
+  const bosBulgu: Bulgu = { dogrudan: null, seriler: [], modeller: [], sayfalar: [] }
+  // AR-29: harf ya da rakam yoksa sorgu yoktur (yalnız "Ne arıyorsunuz?"). AR-30: tek karakter ayrı durum değil, sonuçsuz ekranıdır;
+  // katalog taranmaz (tek harf her adı eşler, prototipte de sonuç boştur).
+  if (sorgu === '') return { ...sonucKur(bosBulgu, q, 1), durum: 'bos' }
+  if (sorgu.replace(/ /gu, '').length < ARAMA_EN_AZ) return sonucKur(bosBulgu, q, 1)
+
+  const veri = await veriOku(dil, y)
+  const suz: SuzgecGirdisi = { veri, tur: girdi.tur ?? null, marka: girdi.marka ?? null }
+  const ilk = bul(veri, sorgu, dil)
+  if (!bulguBosMu(ilk)) return sonucKur(ilk, q, girdi.sayfa, suz)
+  const bos = sonucKur(ilk, q, 1)
+
+  const sozler = sorgu.split(' ')
+  // 1) Katalog sözcüğüne yazım düzeltmesi: yalnız düzeltilmiş sorgu sonuç veriyorsa önerilir (sonuç listesi yine boştur).
+  const duzeltilmis = duzelt(sozler, sozcukDagarcigi(veri))
+  if (duzeltilmis !== null) {
+    const b2 = bul(veri, duzeltilmis, dil)
+    if (!bulguBosMu(b2)) {
+      const ad = b2.dogrudan?.ad ?? b2.seriler[0]?.ad ?? b2.modeller[0]?.ad
+      if (ad !== undefined) return { ...bos, bunuMu: { ad, q: duzeltilmis } }
+    }
+  }
+
+  // 2) Sözcük bırakarak gevşetme: sayı içeren sözcük önce, sonra sondan başa; kalanda ≥3 harfli rakamsız sözcük olmalı.
+  // Maliyet tavanı (URN-203 D3 güvenlik okuması, bulgu 1): her deneme tam katalog taramasıdır; sözcük sayısı ve deneme sayısı
+  // sınırlıdır ve aynı sorgu iki kez taranmaz. 64 karakterlik "x 1 1 1 …" sorgusu tek istekte ~30 tarama açamaz.
+  if (sozler.length >= 2 && sozler.length <= GEVSETME_SOZCUK_TAVANI) {
+    const sira = sozler.map((_, i) => i).sort((a, b) => Number(/\d/u.test(sozler[b] ?? '')) - Number(/\d/u.test(sozler[a] ?? '')) || b - a)
+    const denendi = new Set<string>()
+    for (const i of sira) {
+      if (denendi.size >= GEVSETME_DENEME_TAVANI) break
+      const kalan = sozler.filter((_, j) => j !== i)
+      if (!kalan.some((w) => w.length >= 3 && !/\d/u.test(w))) continue
+      const q2 = kalan.join(' ')
+      if (denendi.has(q2)) continue
+      denendi.add(q2)
+      const b3 = bul(veri, q2, dil)
+      if (!bulguBosMu(b3)) return { ...sonucKur(b3, q, girdi.sayfa, suz), gevsek: { q, q2 } }
+    }
+  }
+  return bos
+}

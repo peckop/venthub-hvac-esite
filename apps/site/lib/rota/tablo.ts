@@ -1,4 +1,4 @@
-import type { Dil } from '@/lib/dil'
+import type { Dil } from '../dil'
 import { adresParcala } from './kural'
 import adresTohumu from './tohum/adres.json'
 import { tohumSemasi, tohumdanTablo } from './tohum'

@@ -5,6 +5,9 @@ import {
   kategoriModelSayilariYukle,
   kategoriSerileriYukle,
   kategoriYukle,
+  markaListesiYukle,
+  markaSerileriYukle,
+  markaYukle,
   modelAdresiyleYukle,
   ustAileSerileriYukle,
   ustAileYukle,
@@ -14,6 +17,7 @@ import { ortamiOku } from '@/lib/supabase/ortam'
 import type { SayfaYukleyicileri } from './cozum'
 import type { HazirlikBagimliliklari } from './hazirlik'
 import type { ListeYukleyicileri } from './liste'
+import type { MarkaYukleyicileri } from './marka'
 
 /**
  * `[bolum]/[slug]` sayfasının gerçek bağlamaları (URN-189 D0): URN-188 D3 yükleyicileri (`React.cache` sarmalı, çerezsiz anon
@@ -26,6 +30,8 @@ export const SAYFA_YUKLEYICILERI: SayfaYukleyicileri = {
   ustAile: ustAileYukle,
   model: modelAdresiyleYukle,
   uygulamalar: uygulamaAlanlariYukle,
+  // Sarmal çağrı anında çözülür (modül yüklenirken değil): bu dosyayı içe alan başka sayfaların testleri yükleyici modülünü kısmen sahteler.
+  marka: (slug) => markaYukle(slug),
 }
 
 /** Liste içeriğinin bağlamaları (URN-189 kök + D1 + D2): aynı çerezsiz yükleyiciler; çözümde okunan satır önbellekten gelir. */
@@ -34,10 +40,23 @@ export const LISTE_YUKLEYICILERI: ListeYukleyicileri = {
   modelSayilari: kategoriModelSayilariYukle,
   kategori: kategoriYukle,
   kategoriSerileri: kategoriSerileriYukle,
+  // Sarmal çağrı anında çözülür (bkz. SAYFA_YUKLEYICILERI.marka).
+  seriSayilari: () => markaSerileriYukle(),
   aile: aileYukle,
   aileModelleri: aileModelleriYukle,
   ustAile: ustAileYukle,
   ustAileSerileri: ustAileSerileriYukle,
+}
+
+/**
+ * Marka listesi ve marka sayfasının bağlamaları (URN-202): marka satırı (`markaListesiYukle`, `markaYukle`) ve markaya göre seriler
+ * (`markaSerileriYukle`, modeli olmayan seri yok). Aynı çerezsiz yükleyiciler; çözümde okunan marka satırı önbellekten gelir.
+ */
+export const MARKA_YUKLEYICILERI: MarkaYukleyicileri = {
+  // Sarmallar çağrı anında çözülür (bkz. SAYFA_YUKLEYICILERI.marka).
+  markalar: () => markaListesiYukle(),
+  marka: (slug) => markaYukle(slug),
+  seriler: () => markaSerileriYukle(),
 }
 
 /**

@@ -9,6 +9,7 @@ import { tr } from '@/i18n/dictionaries/tr'
 import { getDictValue } from '@/i18n/getDictValue'
 import { sessizFanRehberHref } from '@/lib/bilgiMerkezi/sessizFanRehberi'
 import { ilgiliRehberler } from '@/lib/bilgiMerkezi/tersDizin'
+import { getCachedAileListesi, listeSayfasi } from '@/lib/data/aileListesi'
 import { kategoriKanonikAdresi } from '@/lib/data/kategoriSegmenti'
 import { altAgacKimlikleri, ataZinciriGetir, cocuklarHaritasi } from '@/lib/data/kategoriZinciri'
 import { getCachedKategoriUstById, type KategoriUst } from '@/lib/data/preload'
@@ -16,7 +17,6 @@ import { aciklamaKirp } from '@/lib/seo/aciklamaKirp'
 import { hreflangAlani, pasifKategoriRobots } from '@/lib/seo/enYayinKurali'
 import { assertNoUuid, buildCategoryJsonLd } from '@/lib/seo/jsonld'
 import { sayfaUstVerisi } from '@/lib/seo/sayfaUstVerisi'
-import { getFamiliesEnriched } from '@/lib/services/family.service'
 import { getSessizFanCanliKodlari } from '@/lib/services/sessizFanKodlari.service'
 import { supabaseStaticClient as supabase } from '@/lib/supabase/static'
 import {
@@ -109,35 +109,9 @@ const getCachedKategoriAgaci = (lang: string, tenantId: string) => unstable_cach
   ['category-tree', lang, tenantId],
   { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
 )()
-
-/**
- * Aile listesi önbelleği. Anahtar SaaS kuralı gereği hem `lang` hem `tenantId`
- * hem de kategori + sayfa içerir (kural 12); etiketler ana sayfa (home-data) değil
- * KEŞİF (discovery) alanıdır — stok hareketi bu listeyi thrash etmez (PS-042).
- *
- * URN-144: anahtara `categoryIds` ÖZETİ de girer. Liste yalnız kategori kimliğine değil KÜMEYE bağlıdır (kök sayfası
- * alt ağaçtaki tüm aileleri listeler); küme değişince (yeni yaprak, göç) aynı kimlikli eski liste dönmesin.
- */
-const getCachedFamilies = (
-  lang: string,
-  tenantId: string,
-  categoryId: string,
-  page: number,
-  categoryIds: string[]
-) => unstable_cache(
-  async () => getFamiliesEnriched(supabase, {
-    categoryIds,
-    limit: PAGE_SIZE,
-    offset: (page - 1) * PAGE_SIZE
-  }),
-  ['category-families', lang, tenantId, categoryId, String(page), [...categoryIds].sort().join(',')],
-  // revalidate: 86400 = emniyet kemeri (webhook sinyali kaçarsa en fazla 24 saat bayat; ALT-187).
-  { tags: [PRODUCTS_DISCOVERY_TAG, discoveryTag(tenantId)], revalidate: 86400 }
-)()
-
 /**
  * ⭐SAYFA DAİMA 1 (REC-59). `?page=` kalktı — `parsePageParam` ile birlikte, çünkü artık
- * okunacak bir parametre yok. Sabit, `unstable_cache` anahtarında ve JSON-LD'de niçin hâlâ
+ * okunacak bir parametre yok. Sabit, JSON-LD'de niçin hâlâ
  * bir "sayfa" kavramı geçtiğini açıklamak için duruyor: veri katmanı sayfalamayı destekliyor,
  * bu rota onu KULLANMIYOR. Segment tabanlı sayfalama gerekirse (bkz. PAGE_SIZE notu) burası
  * yeniden okunur.
@@ -446,7 +420,9 @@ export async function KategoriSayfasi({ lang, category, categorySlug }: Kategori
       if (!categoryIds.includes(id) && agacSatiri.get(id)?.is_active === true && (countMap.get(id) ?? 0) > 0) categoryIds.push(id)
     }
 
-    const familiesPage = await getCachedFamilies(lang, tenantId, category.id, page, categoryIds)
+    // URN-246: kategori başına ayrı RPC YOK — süzgeçsiz liste `lang` × `tenantId` başına bir kez okunur, küme bellekte
+    // süzülür (küme her çizimde yeniden hesaplanır; aynı kimlikli eski liste sorunu kalmaz). Hata FIRLATILIR (eskisi gibi).
+    const familiesPage = listeSayfasi(await getCachedAileListesi(lang, tenantId), PAGE_SIZE, categoryIds)
     // INV-DIL-DUSUSU-1: aile satırı {tr,en} açıklamayı taşır; kart göstermese de istemciye
     // giden gömülü veriye yazılıyordu (2026-09-23 ölçümü, /en/category/fans) → sayfanın diline iner.
     // URN-142: teklif modunda min_price RSC yüküne girmez (karar `quoteModeHesapla`, kategori metadata'sından).

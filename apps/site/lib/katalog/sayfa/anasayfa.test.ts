@@ -206,6 +206,55 @@ describe('seritUrunleri', () => {
 })
 
 /**
+ * KTL-165: prototipin seri ve model sırası YALNIZ eşitlik bozar (`prototip-sira.json`). Beklenen kodlar ve SKU'lar prototipten
+ * elle alınmıştır (katalog-2026-10-04.json `aile` anahtar sırası ve `aile.<seri>.urun` dizisi).
+ */
+describe('seritUrunleri: prototip sırası yalnız eşitlik bozar', () => {
+  const FOTOSUZ: ReadonlySet<string> = new Set()
+  const aday = (kod: string) => ({ aile: aile({ id: `a-${kod}`, kod }), kategoriKod: 'centrifugal-fans' })
+  const harita = (liste: Record<string, KatalogModelOzet[]>) => new Map(Object.entries(liste).map(([kod, m]) => [`a-${kod}`, m]))
+  const QBK = 'vortice-vort-qbk-sal-kc-evo'
+  const AT = 'nicotra-gebhardt-at'
+  const ilkKodlar = (sonuc: ReturnType<typeof seritUrunleri>) => sonuc?.slice(0, 2).map((s) => s.aile.kod)
+
+  it('eşit model sayısında ağaç sırası değil prototip seri sırası geçerli', () => {
+    const veri = harita({ [QBK]: modeller('q', 2), [AT]: modeller('t', 2) })
+    expect(ilkKodlar(seritUrunleri([aday(AT), aday(QBK)], veri, 'tr', FOTOSUZ))).toEqual([QBK, AT])
+  })
+
+  it('model sayısı farkı seri sırasını ezer', () => {
+    const veri = harita({ [QBK]: modeller('q', 2), [AT]: modeller('t', 3) })
+    expect(ilkKodlar(seritUrunleri([aday(QBK), aday(AT)], veri, 'tr', FOTOSUZ))).toEqual([AT, QBK])
+  })
+
+  it('listede olmayan yeni seri, listedekilerin ardından, kendi aralarında aday sırasıyla düşer', () => {
+    const veri = harita({ 'yeni-b': modeller('b', 2), 'yeni-a': modeller('a', 2), [AT]: modeller('t', 2) })
+    const sonuc = seritUrunleri([aday('yeni-b'), aday('yeni-a'), aday(AT)], veri, 'tr', FOTOSUZ)
+    expect(sonuc?.slice(0, 3).map((s) => s.aile.kod)).toEqual([AT, 'yeni-b', 'yeni-a'])
+  })
+
+  it('seri içi model sırası prototipten; listede olmayan SKU sona düşer (okuma sırasıyla)', () => {
+    const m = (sku: string) => model({ id: sku, aile_id: 'a-vortice-heatmaster-f400', sku, ad_tr: sku, ad_en: sku })
+    const veri = harita({ 'vortice-heatmaster-f400': [m('YENI-2'), m('VRT-15260'), m('VRT-15261'), m('YENI-1')] })
+    const sonuc = seritUrunleri([aday('vortice-heatmaster-f400')], veri, 'tr', FOTOSUZ)
+    expect(sonuc?.map((s) => s.model.sku)).toEqual(['VRT-15261', 'VRT-15260', 'YENI-2', 'YENI-1'])
+  })
+
+  it('fotoğraflı model prototip sırasının önünde kalır', () => {
+    const m = (sku: string) => model({ id: sku, aile_id: 'a-vortice-heatmaster-f400', sku, ad_tr: sku, ad_en: sku })
+    const veri = harita({ 'vortice-heatmaster-f400': [m('VRT-15260'), m('VRT-15261'), m('VRT-15262')] })
+    const sonuc = seritUrunleri([aday('vortice-heatmaster-f400')], veri, 'tr', new Set(['VRT-15260']))
+    expect(sonuc?.map((s) => s.model.sku)).toEqual(['VRT-15260', 'VRT-15261', 'VRT-15262'])
+  })
+
+  it('boş seri sırası verilirse aday sırası korunur (mekân şeridi)', () => {
+    const veri = harita({ [QBK]: modeller('q', 2), [AT]: modeller('t', 2) })
+    const sonuc = seritUrunleri([aday(AT), aday(QBK)], veri, 'tr', FOTOSUZ, { seriSirasi: new Map() })
+    expect(ilkKodlar(sonuc)).toEqual([AT, QBK])
+  })
+})
+
+/**
  * Fotoğraf önceliği (prototip `seritSec`, AnaSayfa.dc.html:175): "fotoğraflı seri/model önce, fotoğrafsız boş alanla girer".
  * Dördüncü bağımsız değişken, model fotoğrafı (`foto_turu = 'model'`) olan model kimlikleridir. Beklenen sıralar prototip
  * kuralından elle çıkarılmıştır (modelin kendi fotoğrafı; seri kapağı sayılmaz).
@@ -257,15 +306,63 @@ describe('urunKarti', () => {
   const AILE = aile({ id: 'a-1', kod: 'avens-hiz-anahtarlari', ad_tr: 'AVenS Hız Anahtarları', ad_en: 'AVenS Speed Switches', kisa_ad_tr: 'Hız Anahtarları', kisa_ad_en: null, slug_tr: 'avens-hiz-anahtarlari', slug_en: 'avens-speed-switches', kapak_gorsel_yol: 'https://medya.venthub.com.tr/seri-kapak.webp' })
   const MODEL = model({ id: 'm-1', aile_id: 'a-1', sku: 'AVE-01801', ad_tr: '5 A Hız Anahtarı', ad_en: 'AVenS 5 A Speed Controller', slug_tr: 'avens-5a-hiz-anahtari', slug_en: 'avens-5a-speed-controller' })
 
-  it('alanlar: sku, ad, seri (kısa ad), marka, seri kodu', () => {
+  it('alanlar: sku, ad, seri (uzun ad), marka, seri kodu', () => {
     const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', markaAdi: 'AVenS', gorseller: [] })
-    expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: '5 A Hız Anahtarı', seri: 'Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
+    expect(kart.urun).toMatchObject({ sku: 'AVE-01801', ad: 'AVenS 5 A Hız Anahtarı', seri: 'AVenS Hız Anahtarları', marka: 'AVenS', seriSlug: 'avens-hiz-anahtarlari' })
+  })
+
+  it('iki dilin adı her dilde aynı kurallarla gelir; o dilde ad yoksa null', () => {
+    const ikisi = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', markaAdi: 'AVenS', gorseller: [] }).urun.adlar
+    expect(ikisi).toEqual({ tr: 'AVenS 5 A Hız Anahtarı', en: 'AVenS 5 A Speed Controller' })
+    const tek = urunKarti({ aile: AILE, model: model({ ...MODEL, ad_en: null }) }, { dil: 'tr', gorseller: [] }).urun.adlar
+    expect(tek).toEqual({ tr: '5 A Hız Anahtarı', en: null })
+  })
+
+  it('iki dilin model yolu: href ile aynı kural; o dilde slug yoksa null', () => {
+    const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'en', gorseller: [] })
+    expect(kart.urun.adresler.en).toBe(kart.href)
+    expect(kart.urun.adresler.tr).toContain('avens-5a-hiz-anahtari')
+    expect(urunKarti({ aile: AILE, model: model({ ...MODEL, slug_tr: '' }) }, { dil: 'en', gorseller: [] }).urun.adresler.tr).toBeNull()
+  })
+
+  it('başlıkta marka ön eki aile bazında: Vortice ailelerinde var (ikisi hariç), diğerlerinde yalnız listedeki ailelerde; ad markayla başlıyorsa ikinci kez yazılmaz', () => {
+    const ad = (modelAdi: string, markaAdi?: string, kod = 'baska-aile') =>
+      urunKarti({ aile: aile({ ...AILE, kod }), model: model({ ...MODEL, ad_tr: modelAdi }) }, markaAdi === undefined ? { dil: 'tr', gorseller: [] } : { dil: 'tr', gorseller: [], markaAdi }).urun.ad
+    expect(ad('VORT HRW 60 MONO EVO HCS', 'Vortice')).toBe('Vortice VORT HRW 60 Mono Evo HCS')
+    expect(ad('VORT QBK SAL KC EVO', 'Vortice', 'vortice-vort-qbk-sal-kc-evo')).toBe('VORT QBK SAL KC Evo')
+    expect(ad('VORTICENT CMS ATEX 31', 'Vortice', 'vortice-vorticent-cms-atex')).toBe('VORTICENT CMS ATEX 31')
+    expect(ad('400 ATEX', 'SEAT', 'seat-serisi')).toBe('SEAT 400 ATEX')
+    expect(ad('Vortice Lineo 160', 'Vortice')).toBe('Vortice Lineo 160')
+    expect(ad('VORTICENT ATEX 250', 'Vortice')).toBe('Vortice VORTICENT ATEX 250')
+    expect(ad('NIMUS 1001 T4', 'Casals')).toBe('NIMUS 1001 T4')
+    expect(ad('DD 7/7 147W', 'Nicotra Gebhardt')).toBe('DD 7/7 147W')
+    expect(ad('VORT HRW 60')).toBe('VORT HRW 60')
+  })
+
+  it('seri satırı serinin uzun adıdır, marka dâhil; kısa ad dolu olsa da kullanılmaz (bilinçli fark: Recep kararı 20 Ara)', () => {
+    const seri = (o: Partial<KatalogAile>) => urunKarti({ aile: aile({ ...AILE, ...o }), model: MODEL }, { dil: 'tr', gorseller: [], markaAdi: 'Vortice' }).urun.seri
+    expect(seri({ ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', kisa_ad_tr: 'Lineo Quiet' })).toBe('Vortice Lineo Quiet Sessiz Kanal Fanları')
+    expect(seri({ ad_tr: 'Casals NIMUS Santrifüj Fanlar', kisa_ad_tr: null })).toBe('Casals NIMUS Santrifüj Fanlar')
+  })
+
+  it('seri adı türü söylemiyorsa kategori adı eklenir, söylüyorsa eklenmez; dile göre (Recep kararı 20 Ara)', () => {
+    const seri = (o: Partial<KatalogAile>, dil: 'tr' | 'en' = 'tr', kategoriAdi = 'Banyo Fanları') =>
+      urunKarti({ aile: aile({ ...AILE, ...o }), model: MODEL }, { dil, gorseller: [], kategoriAdi }).urun.seri
+    expect(seri({ ad_tr: 'Vortice Punto' })).toBe('Vortice Punto · Banyo Fanları')
+    expect(seri({ ad_tr: 'Vortice VORT HR Isı Geri Kazanım' })).toBe('Vortice VORT HR Isı Geri Kazanım')
+    expect(seri({ ad_en: 'Vortice Punto' }, 'en', 'Bathroom Fans')).toBe('Vortice Punto · Bathroom Fans')
+    expect(seri({ ad_tr: 'SEAT' }, 'tr', 'Frekans Konvertörleri (İnvertör)')).toBe('SEAT · Frekans Konvertörleri') // parantez içi yer kaplamasın
+  })
+
+  it('kartta tek fotoğraf (prototipte kart galerisi yok: nokta ve üstüne gelince değişme çizilmez)', () => {
+    const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [gorsel({ id: 'g1', yol: 'https://medya.venthub.com.tr/1.webp' }), gorsel({ id: 'g3', yol: 'https://medya.venthub.com.tr/3.webp' })] })
+    expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/1.webp'])
   })
 
   it('EN: o dilin adı; kısa ad boşsa seri adı; marka verilmediyse alan yok', () => {
     const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'en', gorseller: [] })
     expect(kart.urun.ad).toBe('AVenS 5 A Speed Controller')
-    expect(kart.urun.seri).toBe('AVenS Speed Switches')
+    expect(kart.urun.seri).toBe('AVenS Speed Switches') // marka verilmediyse ön ek atılacak marka da yok
     expect(kart.urun.marka).toBeUndefined()
   })
 
@@ -298,12 +395,12 @@ describe('urunKarti', () => {
     expect(kart.seriHref).toBeUndefined()
   })
 
-  it('görseller: yalnız model fotoğrafları, okuma sırasıyla; seri fotoğrafı karışmaz', () => {
+  it('görsel: ilk model fotoğrafı (okuma sırasıyla); seri fotoğrafı karışmaz', () => {
     const kart = urunKarti(
       { aile: AILE, model: MODEL },
       { dil: 'tr', gorseller: [gorsel({ id: 'g1', yol: 'https://medya.venthub.com.tr/1.webp' }), gorsel({ id: 'g2', foto_turu: 'seri', yol: 'https://medya.venthub.com.tr/seri.webp' }), gorsel({ id: 'g3', yol: 'https://medya.venthub.com.tr/3.webp' })] },
     )
-    expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/1.webp', 'https://medya.venthub.com.tr/3.webp'])
+    expect(kart.urun.gorseller).toEqual(['https://medya.venthub.com.tr/1.webp'])
     expect(kart.urun.seriGorseli).toBeFalsy()
   })
 
@@ -352,5 +449,20 @@ describe('markaKarolari', () => {
 
   it('boş veri boş liste', () => {
     expect(markaKarolari([], 'tr')).toEqual([])
+  })
+})
+
+describe('urunKarti özellik satırları (URN-245)', () => {
+  const AILE = aile({ id: 'a-1', kod: 'lineo' })
+  const MODEL = model({ sku: 'VRT-16200', teknik: { max_delivery_m3h: 385, max_pressure_pa: 510, noise_level_db_a: 46.9 } })
+
+  it('seçilen sütunlar degerler olarak verilir', () => {
+    const kart = urunKarti({ aile: AILE, model: MODEL }, { dil: 'tr', gorseller: [], sutunlar: ['debi', 'basinc', 'ses'] })
+    expect(kart.urun.degerler).toEqual([{ k: 'debi', v: '385', birim: 'm³/h' }, { k: 'basinc', v: '510', birim: 'Pa' }, { k: 'ses', v: '46,9', birim: 'dB(A)' }])
+  })
+
+  it('hiçbir sütunun değeri yoksa degerler alanı yok', () => {
+    const kart = urunKarti({ aile: AILE, model: model({ teknik: {} }) }, { dil: 'tr', gorseller: [], sutunlar: ['debi'] })
+    expect(Object.keys(kart.urun)).not.toContain('degerler')
   })
 })

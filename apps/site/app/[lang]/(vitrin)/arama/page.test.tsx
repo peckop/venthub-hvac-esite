@@ -1,0 +1,520 @@
+import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { axe } from 'vitest-axe'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
+import AramaRotasi, { generateMetadata } from './page'
+
+/**
+ * URN-203 D2: `[lang]/(vitrin)/arama/page.tsx` gerçek sayfa olarak çağrılır; yalnız dış sınırlar sahtedir: `next/navigation` (404 atış olur)
+ * ve katalog yükleyicileri (DB). Arama mantığı (D1), rota tablosu, sözlük ve çizim GERÇEKTİR. Beklenen metinler ve adresler düz yazıdır
+ * (sözlük ve tohum `adres.json`'dan bağımsız kaynak): sözlük anahtarı yanlış bağlanırsa test kırmızı olur.
+ */
+const sahte = vi.hoisted(() => ({
+  kategoriAgaciYukle: vi.fn(),
+  yayindakiSerilerYukle: vi.fn(),
+  aileModelleriYukle: vi.fn(),
+  kategoriModelSayilariYukle: vi.fn(),
+  markaListesiYukle: vi.fn(),
+  aileYukle: vi.fn(),
+  kategoriYukle: vi.fn(),
+  kategoriSerileriYukle: vi.fn(),
+  modelAdresiyleYukle: vi.fn(),
+  ustAileSerileriYukle: vi.fn(),
+  ustAileYukle: vi.fn(),
+  uygulamaAlanlariYukle: vi.fn(),
+}))
+vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
+const git = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+  useRouter: () => ({ push: git.push }),
+}))
+
+// Yük altında axe'li testler 5 sn'yi aşabilir: sahte flaky olmasın.
+vi.setConfig({ testTimeout: 30_000 })
+
+function kategori(o: Partial<KategoriDugumu>): KategoriDugumu {
+  return {
+    id: 'k', ust_id: null, kademe: 1, kod: 'kod', baslik: false, slug_tr: null, slug_en: null, ad_tr: 'Ad', ad_en: 'Name',
+    kisa_ad_tr: null, kisa_ad_en: null, ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [],
+    sira: 0, cocuklar: [], ...o,
+  } as KategoriDugumu
+}
+function aile(o: Partial<KatalogAile>): KatalogAile {
+  return {
+    id: 'a', marka_id: null, kategori_id: 'k', ust_aile_id: null, kod: 'kod', seri_kodu: null, ad_tr: 'Seri', ad_en: 'Series',
+    kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null,
+    sira: 0, ...o,
+  } as KatalogAile
+}
+function model(o: Partial<KatalogModelOzet>): KatalogModelOzet {
+  return {
+    id: 'm', aile_id: 'a', sku: 'SKU-1', model_kodu: null, ad_tr: 'Model', ad_en: 'Model EN', kisa_aciklama_tr: null, kisa_aciklama_en: null,
+    slug_tr: '', slug_en: '', teknik: {}, teklif_modu: true, ...o,
+  } as KatalogModelOzet
+}
+
+const AGAC = [
+  kategori({ id: 'k-konut', kod: 'konut', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products' }),
+  kategori({ id: 'k-kanal', kod: 'kanal', ad_tr: 'Kanal Fanları', ad_en: 'Duct Fans' }),
+]
+const LINEO = aile({
+  id: 'a-lineo', kategori_id: 'k-kanal', kod: 'lineo-quiet', ad_tr: 'Lineo Quiet Sessiz Kanal Fanları', ad_en: 'Lineo Quiet Inline Duct Fans', kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: 'Lineo Quiet',
+  slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-inline-duct-fans',
+})
+const MODELLER: KatalogModelOzet[] = [
+  model({
+    id: 'm-17160', aile_id: 'a-lineo', sku: 'VRT-17160', ad_tr: 'Lineo 100 Quiet Kanal Tipi Fan', ad_en: 'Lineo 100 Quiet Inline Duct Fan',
+    slug_tr: 'vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h', slug_en: 'vortice-lineo-100-quiet-inline-duct-fan-147pa-260m3h',
+  }),
+  ...Array.from({ length: 29 }, (_, i) => model({ id: `m-lq-${i}`, aile_id: 'a-lineo', sku: `LQ-${String(i + 1).padStart(3, '0')}`, ad_tr: `Lineo Quiet Model ${i + 1}`, ad_en: `Lineo Quiet Model ${i + 1}` })),
+]
+
+type Sorgu = Record<string, string | string[] | undefined>
+async function ciz(lang: string, sorgu: Sorgu = {}) {
+  const sayfa = await AramaRotasi({ params: Promise.resolve({ lang }), searchParams: Promise.resolve(sorgu) })
+  return render(sayfa)
+}
+const hrefler = () => [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href'))
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  sahte.kategoriAgaciYukle.mockResolvedValue(AGAC)
+  sahte.yayindakiSerilerYukle.mockResolvedValue([LINEO])
+  sahte.aileModelleriYukle.mockResolvedValue(MODELLER)
+  sahte.kategoriModelSayilariYukle.mockResolvedValue([{ kategori_id: 'k-konut', model_sayisi: 5, kapak_gorsel_yol: null }])
+  sahte.markaListesiYukle.mockResolvedValue([])
+})
+afterEach(cleanup)
+
+describe('sonuç sayfası', () => {
+  it('TR: başlık, sonuç sayısı, seri kartı, model satırları ve sayfalama; tek <main id="icerik"> ve tek <h1>', async () => {
+    await ciz('tr', { q: 'lineo' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('“lineo” için sonuçlar')
+    expect(document.querySelectorAll('main#icerik')).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(document.body.textContent).toContain('31 sonuç')
+    expect(screen.getByRole('heading', { level: 2, name: 'Ürünler' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' })).toBeTruthy()
+    expect(document.body.textContent).toContain('30 model')
+    const h = hrefler()
+    expect(h).toContain('/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari')
+    // Eşit puanda kısa ad önce: uzun adlı VRT-17160 ikinci sayfadadır (aşağıdaki test).
+    expect(h).not.toContain('/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160')
+    // 24 model satırı sayfa 1'de; sayfalama düz bağlantıdır.
+    const liste = screen.getByRole('heading', { level: 2, name: 'Modeller' }).closest('section')
+    expect(liste).not.toBeNull()
+    expect(within(liste as HTMLElement).getAllByRole('listitem')).toHaveLength(24)
+    expect(h).toContain('/tr/arama?q=lineo&sayfa=2')
+    const nav = screen.getByRole('navigation', { name: 'Sayfalar' })
+    expect(within(nav).getByRole('link', { name: '2' })).toBeTruthy()
+    expect(within(nav).getByText('1').getAttribute('aria-current')).toBe('page')
+  })
+
+  it('kırıntı: Anasayfa › Arama (prototip); son öğe bağlantı değil', async () => {
+    await ciz('tr', { q: 'lineo' })
+    const konum = screen.getByRole('navigation', { name: 'Konum' })
+    expect(within(konum).getByRole('link', { name: 'Anasayfa' }).getAttribute('href')).toBe('/tr')
+    expect(konum.textContent).toContain('Arama')
+    expect(within(konum).queryByRole('link', { name: 'Arama' })).toBeNull()
+  })
+
+  it('sayfa=2: kalan 6 model, geçerli sayfa 2, önceki sayfa bağlantısı sayfa 1 (sayfa parametresiz)', async () => {
+    await ciz('tr', { q: 'lineo', sayfa: '2' })
+    const liste = screen.getByRole('heading', { level: 2, name: 'Modeller' }).closest('section') as HTMLElement
+    expect(within(liste).getAllByRole('listitem')).toHaveLength(6)
+    expect(hrefler()).toContain('/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160')
+    const nav = screen.getByRole('navigation', { name: 'Sayfalar' })
+    expect(within(nav).getByText('2').getAttribute('aria-current')).toBe('page')
+    expect(within(nav).getByRole('link', { name: 'Önceki sayfa' }).getAttribute('href')).toBe('/tr/arama?q=lineo')
+    expect(within(nav).queryByRole('link', { name: 'Sonraki sayfa' })).toBeNull()
+  })
+
+  it('bozuk sayfa parametresi 1. sayfayı verir; aralık dışı son sayfayı', async () => {
+    await ciz('tr', { q: 'lineo', sayfa: 'abc' })
+    expect(within(screen.getByRole('navigation', { name: 'Sayfalar' })).getByText('1').getAttribute('aria-current')).toBe('page')
+    cleanup()
+    await ciz('tr', { q: 'lineo', sayfa: '99' })
+    expect(within(screen.getByRole('navigation', { name: 'Sayfalar' })).getByText('2').getAttribute('aria-current')).toBe('page')
+  })
+
+  it('EN: İngilizce metin ve EN adresler (/en/products, /en/search)', async () => {
+    await ciz('en', { q: 'duct fans' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Results for “duct fans”')
+    const h = hrefler()
+    expect(h).toContain('/en/products/vortice-lineo-quiet-inline-duct-fans')
+    expect(h).toContain('/en/search?q=duct+fans&sayfa=2')
+    expect(h.some((x) => x?.startsWith('/tr/'))).toBe(false)
+  })
+
+  it('doğrudan git: kategori adı baştan eşleşince kart (etiket, ad, "n seri · n model") ve rota tablosundan adres', async () => {
+    await ciz('tr', { q: 'konut havalandirma' })
+    // Konut kategorisinde yayında seri yok: doğrudan git çıkmaz (sonuçsuz sayfa).
+    expect(document.querySelector('[data-arama-dogrudan]')).toBeNull()
+    expect(document.body.textContent).not.toContain('Doğrudan git')
+    cleanup()
+    await ciz('tr', { q: 'kanal fan' })
+    // Kanal Fanları kategorisinin slug'ı yok (adres verilemez): kart bağlantısız, ama çizilir.
+    expect(document.body.textContent).toContain('Doğrudan git')
+    expect(document.body.textContent).toContain('Kanal Fanları')
+    expect(document.body.textContent).toContain('1 seri · 30 model')
+    cleanup()
+    sahte.kategoriAgaciYukle.mockResolvedValue([kategori({ id: 'k-kanal', kod: 'kanal', ad_tr: 'Kanal Fanları', ad_en: 'Duct Fans', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products' })])
+    await ciz('tr', { q: 'kanal fan' })
+    expect(document.querySelector('a[data-arama-dogrudan]')?.getAttribute('href')).toBe('/tr/urunler/konut-havalandirma-urunleri')
+  })
+
+  it('gevşetilmiş sonuç: not satırı sözlükten', async () => {
+    await ciz('tr', { q: 'lineo quiet 99999' })
+    expect(document.body.textContent).toContain('“lineo quiet 99999” bulunamadı; “lineo quiet” için sonuçlar.')
+  })
+
+  it('sayfa grubu: "teklif" teklif sayfasına bağlanır', async () => {
+    await ciz('tr', { q: 'teklif' })
+    expect(screen.getByRole('heading', { level: 2, name: 'Sayfalar' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Teklif iste' }).getAttribute('href')).toBe('/tr/teklif-iste')
+  })
+
+  it('axe: ihlal yok', async () => {
+    const { container } = await ciz('tr', { q: 'lineo' })
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('sonuçsuz sayfa', () => {
+  it('başlık, yazım ipucu, modeli olan ürün grupları ve teklif bağlantısı', async () => {
+    await ciz('tr', { q: 'xqzvwk' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('“xqzvwk” ile eşleşen ürün bulunamadı.')
+    expect(document.body.textContent).toContain('Yazımı denetleyin; model kodu, ürün adı ya da ürün türü yazabilirsiniz.')
+    expect(screen.getByRole('heading', { level: 2, name: 'Ürün gruplarından seçin' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Konut Havalandırma Ürünleri' }).getAttribute('href')).toBe('/tr/urunler/konut-havalandirma-urunleri')
+    // Modeli olmayan (sayımı yok) grup önerilmez.
+    expect(screen.queryByRole('link', { name: 'Kanal Fanları' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Ne gerektiğini bilmiyorsanız teklif isteyin; ihtiyacınızı formda tarif edersiniz.' }).getAttribute('href')).toBe('/tr/teklif-iste')
+    expect(screen.queryByRole('heading', { level: 2, name: 'Modeller' })).toBeNull()
+  })
+
+  it('EN sonuçsuz: İngilizce metin ve /en/request-quote', async () => {
+    await ciz('en', { q: 'xqzvwk' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('No product matches “xqzvwk”.')
+    expect(screen.getByRole('link', { name: 'Not sure what you need? Request a quote and describe it in the form.' }).getAttribute('href')).toBe('/en/request-quote')
+  })
+
+  it('"bunu mu demek istediniz": düzeltilmiş aramaya bağlantı', async () => {
+    await ciz('tr', { q: 'fanalri' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('“fanalri” ile eşleşen ürün bulunamadı.')
+    expect(screen.getByRole('link', { name: 'Bunu mu demek istediniz: Lineo Quiet Sessiz Kanal Fanları?' }).getAttribute('href')).toBe('/tr/arama?q=fanlari')
+  })
+
+  it('veri boşken (katalog boş) hata değil sonuçsuz sayfa', async () => {
+    sahte.kategoriAgaciYukle.mockResolvedValue([])
+    sahte.yayindakiSerilerYukle.mockResolvedValue([])
+    sahte.kategoriModelSayilariYukle.mockResolvedValue([])
+    await ciz('tr', { q: 'lineo' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('“lineo” ile eşleşen ürün bulunamadı.')
+    expect(screen.queryByRole('heading', { level: 2, name: 'Ürün gruplarından seçin' })).toBeNull()
+  })
+
+  it('axe: ihlal yok', async () => {
+    const { container } = await ciz('tr', { q: 'xqzvwk' })
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('boş sorgu (AR-29)', () => {
+  it.each([undefined, '', ' ', '!'])('q=%j: yalnız H1 "Ne arıyorsunuz?"; not, süzgeç, bölüm yok; hiçbir okuma yok', async (q) => {
+    await ciz('tr', q === undefined ? {} : { q })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ne arıyorsunuz?')
+    expect(document.body.textContent).not.toContain('En az 2 harf')
+    expect(document.body.textContent).not.toContain('bulunamadı')
+    expect(screen.queryAllByRole('heading', { level: 2 })).toEqual([])
+    expect(document.querySelectorAll('main#icerik p')).toHaveLength(0)
+    for (const y of [sahte.kategoriAgaciYukle, sahte.yayindakiSerilerYukle, sahte.aileModelleriYukle, sahte.kategoriModelSayilariYukle]) expect(y).not.toHaveBeenCalled()
+  })
+
+  it('EN boş sorgu', async () => {
+    await ciz('en', {})
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('What are you looking for?')
+    expect(document.body.textContent).not.toContain('at least 2')
+  })
+})
+
+describe('tek karakterli sorgu (AR-30)', () => {
+  it.each(['a', ' a '])('q=%j: ayrı durum yok, sonuçsuz ekranı (H1, yazım ipucu, gruplar, teklif); katalog taranmaz', async (q) => {
+    await ciz('tr', { q })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('“a” ile eşleşen ürün bulunamadı.')
+    expect(document.body.textContent).toContain('Yazımı denetleyin')
+    expect(document.body.textContent).not.toContain('En az 2 harf')
+    expect(screen.getByRole('heading', { level: 2, name: 'Ürün gruplarından seçin' })).toBeTruthy()
+    for (const y of [sahte.yayindakiSerilerYukle, sahte.aileModelleriYukle]) expect(y).not.toHaveBeenCalled()
+  })
+
+  it('EN tek karakter', async () => {
+    await ciz('en', { q: 'a' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('No product matches “a”.')
+  })
+})
+
+describe('güvenlik ve hata yolları', () => {
+  it('geçersiz dil notFound; okuma yapılmaz', async () => {
+    await expect(ciz('de', { q: 'lineo' })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(sahte.yayindakiSerilerYukle).not.toHaveBeenCalled()
+  })
+
+  it('sorgudaki işaretleme metin olarak çizilir (HTML olarak değil)', async () => {
+    await ciz('tr', { q: '<img src=x onerror=alert(1)>' })
+    expect(document.querySelector('main img[src="x"]')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('<img src=x onerror=alert(1)>')
+  })
+
+  it('kiracı ya da başka parametre sonucu değiştirmez: yükleyiciler argümansız / seri kimliğiyle çağrılır', async () => {
+    await ciz('tr', { q: 'lineo', kiraci: 'baska-kiraci', tenant_id: 'x' })
+    expect(sahte.yayindakiSerilerYukle).toHaveBeenCalledWith()
+    expect(sahte.kategoriAgaciYukle).toHaveBeenCalledWith()
+    expect(sahte.aileModelleriYukle).toHaveBeenCalledWith('a-lineo')
+  })
+
+  it('katalog okuması düşerse sayfa düşer (boş sayfa ya da yarım sonuç çizilmez)', async () => {
+    sahte.yayindakiSerilerYukle.mockRejectedValue(new Error('ağ yok'))
+    await expect(ciz('tr', { q: 'lineo' })).rejects.toThrow('ağ yok')
+  })
+})
+
+describe('üst veri', () => {
+  const uretim = (lang: string, sorgu: Sorgu = {}) => generateMetadata({ params: Promise.resolve({ lang }), searchParams: Promise.resolve(sorgu) })
+
+  it('noindex, canonical sorgusuz ve rota tablosundan, hreflang iki dilde', async () => {
+    const ust = await uretim('tr', { q: 'lineo' })
+    expect(ust.robots).toEqual({ index: false, follow: false })
+    expect(ust.alternates?.canonical).toBe('/tr/arama')
+    expect(ust.alternates?.languages).toEqual({ tr: '/tr/arama', en: '/en/search' })
+    const en = await uretim('en', { q: 'lineo' })
+    expect(en.alternates?.canonical).toBe('/en/search')
+  })
+
+  it('başlık sorguyu taşır; sorgusuzken "Ne arıyorsunuz?"', async () => {
+    expect((await uretim('tr', { q: 'lineo' })).title).toBe('“lineo” için sonuçlar')
+    expect((await uretim('en', { q: 'lineo' })).title).toBe('Results for “lineo”')
+    expect((await uretim('tr')).title).toBe('Ne arıyorsunuz?')
+  })
+
+  it('başlık gövde H1\'iyle aynı kaynaktan (AR-6, AR-38): boş "Ne arıyorsunuz?", sonuçsuz "… bulunamadı.", sonuçlu "… için sonuçlar"', async () => {
+    for (const q of ['!', '-', '? ?', '']) expect((await uretim('tr', { q })).title).toBe('Ne arıyorsunuz?')
+    expect((await uretim('tr', { q: 'a' })).title).toBe('“a” ile eşleşen ürün bulunamadı.')
+    expect((await uretim('tr', { q: 'xqzvwk' })).title).toBe('“xqzvwk” ile eşleşen ürün bulunamadı.')
+    expect((await uretim('en', { q: 'xqzvwk' })).title).toBe('No product matches “xqzvwk”.')
+    expect((await uretim('tr', { q: 'lineo' })).title).toBe('“lineo” için sonuçlar')
+  })
+
+  it('geçersiz dilde boş üst veri', async () => {
+    expect(await uretim('de', { q: 'x' })).toEqual({})
+  })
+})
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// URN-203 / TSR-150 AR satırları: sayaç, süzgeç, ızgara, sayfalama, model satırı eylemleri, sonuçsuz CTA.
+// ---------------------------------------------------------------------------------------------------------------------------------------
+
+const KONUT_SERI = aile({ id: 'a-konut', marka_id: 'mk-csl', kategori_id: 'k-konut', kod: 'konut-lineo', ad_tr: 'Lineo Konut Fanı', ad_en: 'Lineo Residential Fan', slug_tr: 'lineo-konut-fani', slug_en: 'lineo-residential-fan' })
+const KONUT_MODELI = model({ id: 'm-konut', aile_id: 'a-konut', sku: 'KNT-1', ad_tr: 'Lineo Konut 1', ad_en: 'Lineo Residential 1', slug_tr: 'lineo-konut-1', slug_en: 'lineo-residential-1' })
+function suzgecVerisi() {
+  sahte.yayindakiSerilerYukle.mockResolvedValue([{ ...LINEO, marka_id: 'mk-vrt' }, KONUT_SERI])
+  sahte.aileModelleriYukle.mockImplementation(async (id: string) => (id === 'a-konut' ? [KONUT_MODELI] : MODELLER))
+  sahte.markaListesiYukle.mockResolvedValue([
+    { id: 'mk-vrt', slug: 'vortice', ad: 'Vortice' },
+    { id: 'mk-csl', slug: 'casals', ad: 'Casals' },
+  ])
+}
+const dugme = (ad: RegExp | string) => screen.getByRole('button', { name: ad }) as HTMLButtonElement
+
+describe('süzgeç paneli (AR-10..13)', () => {
+  beforeEach(() => git.push.mockReset())
+
+  it('bir grupta ≥2 çip varken görünür; çipler sayıyla, seçili değil; basınca adrese gider (?q korunur, sayfa yazılmaz)', async () => {
+    suzgecVerisi()
+    await ciz('tr', { q: 'lineo' })
+    expect(screen.getByRole('heading', { level: 2, name: 'Filtrele' })).toBeTruthy()
+    const kanal = dugme('Kanal Fanları 31')
+    expect(kanal.getAttribute('aria-pressed')).toBe('false')
+    expect(dugme('Konut Havalandırma Ürünleri 2').getAttribute('aria-pressed')).toBe('false')
+    expect(dugme('Vortice 31')).toBeTruthy()
+    expect(dugme('Casals 2')).toBeTruthy()
+    kanal.click()
+    expect(git.push).toHaveBeenCalledWith('/tr/arama?q=lineo&tur=kanal', { scroll: false })
+    // Süzgeç yokken Temizle yok.
+    expect(document.querySelector('[data-arama-temizle]')).toBeNull()
+  })
+
+  it('tür seçili: çip aria-pressed ve ✓; sayaç ve liste süzülür; ikinci basış seçimi kaldırır; Temizle yalnız ?q bırakır', async () => {
+    suzgecVerisi()
+    await ciz('tr', { q: 'lineo', tur: 'konut' })
+    const secili = dugme('Konut Havalandırma Ürünleri 2')
+    expect(secili.getAttribute('aria-pressed')).toBe('true')
+    expect(secili.textContent).toContain('✓')
+    expect(document.body.textContent).toContain('2 sonuç')
+    expect(screen.queryByRole('heading', { level: 2, name: 'Kanal Fanları' })).toBeNull()
+    expect(document.body.textContent).toContain('1 model')
+    secili.click()
+    expect(git.push).toHaveBeenLastCalledWith('/tr/arama?q=lineo', { scroll: false })
+    ;(document.querySelector('[data-arama-temizle]') as HTMLElement).click()
+    expect(git.push).toHaveBeenLastCalledWith('/tr/arama?q=lineo', { scroll: false })
+  })
+
+  it('sayısı 0 olan seçili olmayan çip disabled (tür seçiliyken diğer marka)', async () => {
+    suzgecVerisi()
+    await ciz('tr', { q: 'lineo', tur: 'konut' })
+    expect(dugme('Vortice 0').disabled).toBe(true)
+    expect(dugme('Casals 2').disabled).toBe(false)
+  })
+
+  it('süzgeç sayfalama bağlantılarında korunur', async () => {
+    suzgecVerisi()
+    await ciz('tr', { q: 'lineo', tur: 'kanal', marka: 'vortice' })
+    expect(hrefler()).toContain('/tr/arama?q=lineo&tur=kanal&marka=vortice&sayfa=2')
+  })
+
+  it('tek grup ve tek çipte panel yok (varsayılan fikstür: tek tür, marka bilgisi yok)', async () => {
+    await ciz('tr', { q: 'lineo' })
+    expect(screen.queryByRole('heading', { level: 2, name: 'Filtrele' })).toBeNull()
+  })
+
+  it('EN: panel yazıları İngilizce', async () => {
+    suzgecVerisi()
+    await ciz('en', { q: 'lineo' })
+    expect(screen.getByRole('heading', { level: 2, name: 'Filter' })).toBeTruthy()
+    expect(document.body.textContent).toContain('Product type')
+  })
+
+  it('axe: süzgeçli sayfada ihlal yok', async () => {
+    suzgecVerisi()
+    const { container } = await ciz('tr', { q: 'lineo', tur: 'konut' })
+    expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () => {
+  it('sayaç görünenle eşit: doğrudan git kartı sayılmaz (1 seri + 30 model = 31)', async () => {
+    await ciz('tr', { q: 'kanal fan' })
+    expect(document.querySelector('[data-tur="arama"]')?.textContent).toContain('Doğrudan git')
+    expect(document.body.textContent).toContain('31 sonuç')
+  })
+
+  it('seri ızgarası: telefonda 2 sütun, 1280 üstü 6 sütun (sınıfla; satır içi display yok)', async () => {
+    await ciz('tr', { q: 'lineo' })
+    const izgara = screen.getByRole('heading', { level: 2, name: 'Ürünler' }).closest('section')?.querySelector('ul')
+    expect(izgara?.className).toContain('grid-cols-2')
+    expect(izgara?.className).toContain('xl:grid-cols-6')
+    expect(izgara?.className).toContain('gap-bosluk-10')
+    expect(izgara?.className).toContain('md:gap-bosluk-14')
+    expect(izgara?.getAttribute('style') ?? '').not.toContain('display')
+  })
+
+  it('sayfalama: 31 modelde var, ≤24 modelde çizilmez; telefon biçimi "Sayfa 1 / 2"; numaralar md altında gizli sınıflı', async () => {
+    await ciz('tr', { q: 'lineo' })
+    const nav = screen.getByRole('navigation', { name: 'Sayfalar' })
+    expect(nav.textContent).toContain('Sayfa 1 / 2')
+    expect(within(nav).getByRole('link', { name: '2' }).className).toContain('hidden')
+    cleanup()
+    await ciz('tr', { q: 'lineo quiet model 1' })
+    expect(screen.queryByRole('navigation', { name: 'Sayfalar' })).toBeNull()
+  })
+
+  it('Sayfalar grubu: "kanal" → Hesapla →', async () => {
+    await ciz('tr', { q: 'kanal' })
+    expect(screen.getByRole('heading', { level: 2, name: 'Sayfalar' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Hesapla' }).getAttribute('href')).toBe('/tr/hesapla')
+  })
+
+  it('model kodu sorgusu (AR-31): tek model satırı; Ürünler, süzgeç ve sayfalama yok; "1 sonuç"; kod tek satırda', async () => {
+    await ciz('tr', { q: 'VRT-17160' })
+    expect(document.body.textContent).toContain('1 sonuç')
+    expect(screen.queryByRole('heading', { level: 2, name: 'Ürünler' })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Filtrele' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Sayfalar' })).toBeNull()
+    const satir = screen.getByRole('link', { name: /VRT-17160/ })
+    expect(within(satir).getAllByText(/VRT-17160/).length).toBeGreaterThan(0)
+  })
+})
+
+describe('sonuçsuz ekran (AR-28)', () => {
+  it('teklif bağlantısı sarılır: nowrap yok, kabın genişliğini aşmaz', async () => {
+    await ciz('tr', { q: 'xqzvwk' })
+    const cta = document.querySelector('a[data-arama-teklif]') as HTMLElement
+    expect(cta.getAttribute('href')).toBe('/tr/teklif-iste')
+    expect(cta.style.whiteSpace).toBe('normal')
+    expect(cta.style.maxWidth).toBe('100%')
+    expect(cta.getAttribute('style') ?? '').not.toContain('nowrap')
+  })
+})
+
+describe('EN çizim ve erişilebilir adlar (EK-1b, EK-1d)', () => {
+  const TR_HARF = /[ğüşöçıİĞÜŞÖÇ]/u
+
+  it('EN: adı İngilizce boş seri, model ve kategori ekrana TR kalıntı olarak girmez; sorgusuz EN metin', async () => {
+    const yalnizTr = aile({ id: 'a-tr', kategori_id: 'k-tr', kod: 'tr-seri', ad_tr: 'Yalnız Türkçe Fanı', ad_en: '', slug_tr: 'yalniz-turkce-fani', slug_en: '' })
+    sahte.kategoriAgaciYukle.mockResolvedValue([...AGAC, kategori({ id: 'k-tr', kod: 'trk', ad_tr: 'Şömine ve Baca Fanları', ad_en: '' })])
+    sahte.yayindakiSerilerYukle.mockResolvedValue([LINEO, yalnizTr])
+    sahte.aileModelleriYukle.mockImplementation(async (id: string) => (id === 'a-tr' ? [model({ id: 'm-tr', aile_id: 'a-tr', sku: 'TR-1', ad_tr: 'Yalnız Türkçe Model', ad_en: '' })] : MODELLER))
+    await ciz('en', { q: 'fan' })
+    const govde = document.querySelector('main#icerik')?.textContent ?? ''
+    expect(govde).not.toContain('Yalnız')
+    expect(govde).not.toContain('Şömine')
+    expect(TR_HARF.test(govde)).toBe(false)
+  })
+
+  it('EN: başlık ve sekme başlığı kesilmez (uzun sorgu tam yazılır)', async () => {
+    const uzun = 'quiet-running mixed-flow inline duct fan'
+    await ciz('en', { q: uzun })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`No product matches “${uzun}”.`)
+    const ust = await generateMetadata({ params: Promise.resolve({ lang: 'en' }), searchParams: Promise.resolve({ q: uzun }) })
+    expect(ust.title).toBe(`No product matches “${uzun}”.`)
+  })
+
+  it.each(['tr', 'en'])('%s: her düğme, bağlantı ve onay kutusunun erişilebilir adı var (adsız düğme yok)', async (dil) => {
+    suzgecVerisi()
+    await ciz(dil, { q: 'lineo', tur: 'konut' })
+    for (const rol of ['button', 'link', 'checkbox'] as const) {
+      for (const oge of screen.queryAllByRole(rol)) {
+        const ad = oge.getAttribute('aria-label') ?? oge.getAttribute('title') ?? oge.textContent ?? ''
+        expect(ad.trim(), `${rol} ${oge.outerHTML.slice(0, 80)}`).not.toBe('')
+      }
+    }
+  })
+})
+
+describe('model satırı eylemleri (AR-24, AR-25)', () => {
+  beforeEach(() => window.localStorage.clear())
+
+  async function kabukta(sorgu: Sorgu) {
+    const sayfa = await AramaRotasi({ params: Promise.resolve({ lang: 'tr' }), searchParams: Promise.resolve(sorgu) })
+    return render(<TeklifKabugu dil="tr" adresler={{ karsilastir: '/tr/karsilastir' }}>{sayfa}</TeklifKabugu>)
+  }
+
+  it('"Teklif listesine ekle" kabuğun liste deposuna (vh-liste) yazar: sku, iki dilin adı, iki dilin adresi, seri görseli', async () => {
+    await kabukta({ q: 'VRT-17160' })
+    const ekle = screen.getByRole('button', { name: /Teklif listesine ekle/ })
+    act(() => ekle.click())
+    const depo = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; adet: number; ad_tr: string | null; ad_en: string | null }[]
+    expect(depo).toHaveLength(1)
+    expect(depo[0]).toMatchObject({ sku: 'VRT-17160', adet: 1, ad_tr: 'Lineo 100 Quiet Kanal Tipi Fan', ad_en: 'Lineo 100 Quiet Inline Duct Fan' })
+    expect(JSON.stringify(depo[0])).toContain('/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160')
+  })
+
+  it('"Karşılaştır" kabuğun kıyas listesine (vh-kiyas) yazar; sayfa değişmez', async () => {
+    await kabukta({ q: 'VRT-17160' })
+    const kiyas = screen.getByRole('checkbox', { name: /Karşılaştır/ })
+    expect(kiyas.getAttribute('aria-checked')).toBe('false')
+    act(() => kiyas.click())
+    expect(window.localStorage.getItem('vh-kiyas') ?? '').toContain('VRT-17160')
+    expect(git.push).not.toHaveBeenCalled()
+  })
+
+  it('kabuk yoksa düğme çökmez (liste bağlamı yok)', async () => {
+    await ciz('tr', { q: 'VRT-17160' })
+    expect(() => act(() => screen.getByRole('button', { name: /Teklif listesine ekle/ }).click())).not.toThrow()
+  })
+})

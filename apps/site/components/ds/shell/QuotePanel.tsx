@@ -146,7 +146,7 @@ export function QuotePanel({ acik = true, onKapat, kip = 'teklif', urunler = [],
     </Panel>
   );
   return (
-    <Panel acik mobil={mobil} genislik={440} onKapat={onKapat} metin={metin} baslik={B} eylemler={{ ana: dolu ? { ad: satis ? M('t.siparisi-tamamla') : M('t.talebi-tamamla'), onClick: akis ? () => setAdim('bilgi') : onTamamla } : undefined, ikincil: { ad: M('t.sayfaya-don'), onClick: onKapat } }} alt={dolu ? M('ds.n-urun-n-adet', { n: urunler.length, adet: top }) : undefined} style={style}
+    <Panel acik mobil={mobil} genislik={440} onKapat={onKapat} metin={metin} baslik={B} eylemler={{ ana: dolu && (akis || onTamamla) ? { ad: satis ? M('t.siparisi-tamamla') : M('t.talebi-tamamla'), onClick: akis ? () => setAdim('bilgi') : onTamamla } : undefined, ikincil: { ad: M('t.sayfaya-don'), onClick: onKapat } }} alt={dolu ? M('ds.n-urun-n-adet', { n: urunler.length, adet: top }) : undefined} style={style}
       altBolum={(
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)' }}>
           {dolu && satis ? <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }}><span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{M('ds.liste-ara-toplam')}</span><span style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--bosluk-6)' }}><b style={{ fontSize: 'var(--size-h3)', fontVariantNumeric: 'tabular-nums' }}>{formatPrice(tutar, yerel)}</b><span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{kdvEtiket(M)}</span></span></div> : null}

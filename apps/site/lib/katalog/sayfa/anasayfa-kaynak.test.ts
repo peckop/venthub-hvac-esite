@@ -80,6 +80,8 @@ const DOSYALAR = [
   { ad: 'page.tsx', yol: [VITRIN, 'page.tsx'] },
   { ad: '_bilesen/anasayfa-bolumleri.tsx', yol: [VITRIN, '_bilesen', 'anasayfa-bolumleri.tsx'] },
   { ad: '_bilesen/urun-seridi.tsx', yol: [VITRIN, '_bilesen', 'urun-seridi.tsx'] },
+  { ad: '_bilesen/mahal-secici.tsx', yol: [VITRIN, '_bilesen', 'mahal-secici.tsx'] },
+  { ad: '_bilesen/rehber-bolumu.tsx', yol: [VITRIN, '_bilesen', 'rehber-bolumu.tsx'] },
 ] as const
 const KAYNAK = Object.fromEntries(DOSYALAR.map((d) => [d.ad, { kod: oku(...d.yol), ham: okuHam(...d.yol) }]))
 const kod = (ad: (typeof DOSYALAR)[number]['ad']): string => KAYNAK[ad]?.kod ?? ''
@@ -89,12 +91,27 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
     for (const d of DOSYALAR) expect(kod(d.ad).length, d.ad).toBeGreaterThan(200)
   })
 
-  it('sayfa ve sunucu bölümleri RSC; tek istemci ucu şerittir', () => {
+  it('sayfa ve sunucu bölümleri RSC; istemci uçları yalnız şerit, mahal seçici ve rehber bölümüdür', () => {
+    expect(istemciMi(kod('_bilesen/rehber-bolumu.tsx'))).toBe(true)
     expect(istemciMi(kod('page.tsx'))).toBe(false)
     expect(istemciMi(kod('_bilesen/anasayfa-bolumleri.tsx'))).toBe(false)
     expect(istemciMi(kod('_bilesen/urun-seridi.tsx'))).toBe(true)
+    expect(istemciMi(kod('_bilesen/mahal-secici.tsx'))).toBe(true)
     const istemciDosyalari = readdirSync(path.join(VITRIN, '_bilesen')).filter((ad) => /\.tsx?$/.test(ad) && istemciMi(oku(VITRIN, '_bilesen', ad)))
-    expect(istemciDosyalari).toEqual(['urun-seridi.tsx'])
+    expect(istemciDosyalari).toEqual(['mahal-secici.tsx', 'rehber-bolumu.tsx', 'urun-seridi.tsx'])
+  })
+
+  it('mahal seçimi tarayıcıdadır: useSyncExternalStore + pushState, sayfa searchParams okumaz; sunucu anlığı Genel (boş dize)', () => {
+    const secici = kod('_bilesen/mahal-secici.tsx')
+    expect(secici).toMatch(/useSyncExternalStore\(mahalAbone,\s*mahalOku,\s*SUNUCU_ANLIGI\)/)
+    expect(secici).toMatch(/const SUNUCU_ANLIGI = \(\): string => ''/)
+    // Seçim ve geri tuşu `mahal-secimi.ts`tedir; bileşen kendi başına adres ya da depo yazmaz.
+    expect(secici).not.toMatch(/\b(?:pushState|replaceState|localStorage)\b/)
+    const secim = oku(SITE, 'lib', 'katalog', 'sayfa', 'mahal-secimi.ts')
+    expect(secim).toMatch(/window\.history\.pushState\(/)
+    expect(secim).toMatch(/addEventListener\('popstate'/)
+    // Sunucuda çalışsa da patlamaz: pencere yokken Genel.
+    expect(secim).toMatch(/typeof window === 'undefined'/)
   })
 
   it('telefon kipi kabuktan gelir: sayfa ve _bilesen kendi OlcuBaglam sağlayıcısını ya da ölçü kancasını kurmaz', () => {
@@ -113,9 +130,9 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
     const serit = kod('_bilesen/urun-seridi.tsx')
     expect(serit).toMatch(/<ProductCard\b[^>]*\bhref=\{/)
     expect(serit).not.toMatch(/\bonAc\b/)
-    // Seri satırı için DS href vermez (yalnız onSeri); gezinme yalnız orada kalır.
-    expect(serit.match(/yonlendirici\.push\(/g) ?? []).toHaveLength(1)
-    expect(serit).toMatch(/onSeri:\s*\(\)\s*=>\s*yonlendirici\.push\(seriHref\)/)
+    // Seri satırı da gerçek adrestir (URN-245): yönlendirici ve `onSeri` yok.
+    expect(serit).not.toMatch(/useRouter|\.push\(|\bonSeri:/)
+    expect(serit).toMatch(/\{\s*\.\.\.kart\.urun,\s*seriHref\s*\}/)
   })
 
   it('açılış ekranı sayfada tek kez ve sunucuda bağlanır; metni acilisMetniDilden\'den gelir', () => {
@@ -129,9 +146,9 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
 
   it('sayfa yalnız default ve revalidate dışa verir; revalidate 86400 sabitidir', () => {
     const sayfa = kod('page.tsx')
-    expect(disaAktarimlar(sayfa).sort()).toEqual(['default', 'revalidate'])
+    expect(disaAktarimlar(sayfa).sort()).toEqual(['default', 'dynamicParams', 'revalidate'])
     expect(sayfa).toMatch(/^export const revalidate = 86400$/m)
-    expect(/^export\s+(?:const|let|var)\s+dynamicParams\b/m.test(sayfa)).toBe(false)
+    expect(sayfa).toMatch(/^export const dynamicParams = false$/m)
   })
 
   it('dinamikleştiren API, fiyat yükleyicisi ve elle adres yok', () => {
@@ -155,6 +172,6 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
   })
 
   it('istemci uçları sözlüğü ve sunucu metin modülünü içe almaz', () => {
-    expect(kod('_bilesen/urun-seridi.tsx')).not.toMatch(/@\/i18n|anasayfa-metin|dilden-metin/)
+    for (const ad of ['_bilesen/urun-seridi.tsx', '_bilesen/mahal-secici.tsx', '_bilesen/rehber-bolumu.tsx'] as const) expect(kod(ad), ad).not.toMatch(/@\/i18n|anasayfa-metin|dilden-metin/)
   })
 })

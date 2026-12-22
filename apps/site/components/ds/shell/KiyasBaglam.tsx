@@ -5,7 +5,9 @@ import type { FilterGroupsProps } from '../listing/ModelList';
 import type { ImageViewerProps } from '../photo/ImageViewer';
 
 /* Bağlam değer tipleri (TSR-105 Dalga 1): kabuk (SiteShell) sağlar; tüketici bileşenler (ModelRow, ProductCard, PageCover, ModelList...) buradan okur. Arşivde tipsizdi; tipler sağlayıcının verdiği ve tüketicilerin kullandığı biçimden çıkarıldı. */
-export interface KiyasDeger { skular: string[]; cevir: (sku: string) => void }
+/** Kıyasa eklenen ürünün tepside görünecek adı (iki dilde) ve fotoğrafı; bilmeyen çağıran vermez. */
+export type KiyasBilgi = Omit<ListeyeEklenecek, 'sku'>
+export interface KiyasDeger { skular: string[]; cevir: (sku: string, bilgi?: KiyasBilgi) => void }
 /** Filtre bağlamı: ModelList'in kabuğa bildirdiği süzgeç (FilterGroups props'u + sayı + değer aralığı). */
 export interface FiltreKaydi {
   n: number;
@@ -44,11 +46,20 @@ export interface OnizlemeOge {
   onAc?: (sku: string) => void;
 }
 export interface OnizlemeDeger { ac: (u: OnizlemeOge) => void }
-/** Liste bağlamı: kabuk listedeki adedi ve adet değiştirmeyi verir. */
+/** Listeye eklenecek ürün: depo adı iki dilde saklar (dil değişince liste çevrilebilsin). */
+export interface ListeyeEklenecek {
+  sku: string;
+  adlar: { tr: string | null; en: string | null };
+  /** Ürün sayfası adresi, iki dilde; dil değişince liste doğru adrese gider. */
+  adresler?: { tr: string | null; en: string | null };
+  foto?: string;
+}
+/** Liste bağlamı: kabuk listedeki adedi, adet değiştirmeyi ve (depo verdiyse) eklemeyi verir. */
 export interface ListeDeger {
   adet: (sku: string) => number;
   onAdet: (sku: string, adet: number) => void;
   onSil?: (sku: string) => void;
+  ekle?: (urun: ListeyeEklenecek) => void;
 }
 /** Bildirim (tek geri al tostu). */
 export interface TostIstek { metin: string; foto?: string; geri?: () => void; dinle?: boolean }

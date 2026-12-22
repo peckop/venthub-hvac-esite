@@ -23,7 +23,8 @@ import type { MarkaKarosu } from '@/lib/katalog/sayfa/anasayfa'
  * Üstte `--kapak-ust` boşluk (Tasarım 16 Ara). Kabuk ikinci `main` üretmez, dolgu sayfadadır.
  */
 const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-bosluk-64 md:px-page'
-const SAYFA_ICI_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col'
+// `md:mb-bosluk-40`: prototipte `SiteShell` içeriği masaüstünde ayrıca `padding-bottom: var(--bosluk-40)` ile alt bilgiden ayırır (64 + 40 = 105 px ölçüldü, TSR-149); telefonda alt bilgi yok. Kabuk bu payı vermez.
+const SAYFA_ICI_SINIFI = 'mx-auto mb-0 flex w-full max-w-icerik flex-col md:mb-bosluk-40'
 const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
 const SAYFA_ICI_STILI: CSSProperties = { gap: 'var(--sayfa-ara)' }
 
@@ -38,6 +39,8 @@ export function SayfaKabi({ children }: { children: ReactNode }) {
 }
 
 const KART_BOYU: CSSProperties = { width: '100%', height: '100%' }
+/** Marka karosunun boyu DS'indir (masaüstü 96, telefon 72 px; prototip ile aynı): yükseklik verilmez, yoksa logo boyuna iner. */
+const MARKA_KARO_BOYU: CSSProperties = { width: '100%' }
 
 /** "Nasıl teklif alınır": üç numaralı adım (teklif kipi). Telefonda tek sütun (prototip satır 13). */
 export function NasilTeklif({ baslik, adimlar }: { baslik: string; adimlar: readonly string[] }) {
@@ -79,7 +82,7 @@ export function MarkaIzgarasi({
       >
         {karolar.map((karo) => (
           <li key={karo.slug} className="min-w-0 snap-start">
-            <BrandTile ad={karo.ad} logo={karo.logo} href={karo.href} style={KART_BOYU} />
+            <BrandTile ad={karo.ad} logo={karo.logo} href={karo.href} style={MARKA_KARO_BOYU} />
           </li>
         ))}
       </ul>

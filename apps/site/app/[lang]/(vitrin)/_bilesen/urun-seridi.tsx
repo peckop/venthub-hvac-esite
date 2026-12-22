@@ -1,7 +1,6 @@
 'use client'
 
 import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { ProductCard } from '@/components/ds/listing/ProductCard'
@@ -12,9 +11,8 @@ import type { UrunKartiVerisi } from '@/lib/katalog/sayfa/anasayfa'
 /**
  * Ana sayfa ürün şeridi (URN-212 D2; prototip `AnaSayfa.dc.html` satır 18, 35, 56): bölüm başlığı + "Tümü →", son şeritte devam
  * bağlantısı, masaüstünde taşma varken ‹ › okları, yatay kayan kart şeridi. İSTEMCİ ucu: oklar şeridin kaydırma kutusunu
- * yönetir (ölçü + kaydırma) ve seri satırı işlev prop'u (`onSeri`) ister; RSC'den yalnız düz veri gelir. Kart GERÇEK bağlantıdır
- * (`ProductCard href`, TSR-144): gezinmeyi tarayıcı yapar, `onAc` yoktur. Seri satırı için DS `href` almaz (yalnız `onSeri`):
- * gezinme yalnız orada `router.push` ile kalır (DS'te seri `href`'i eksik, rapora yazıldı).
+ * yönetir (ölçü + kaydırma); RSC'den yalnız düz veri gelir. Kart GERÇEK bağlantıdır (`ProductCard href`, TSR-144) ve seri
+ * satırı da gerçek adrestir (`urun.seriHref`, URN-245): gezinmeyi tarayıcı yapar, `onAc` ve `onSeri` yoktur.
  *
  * Ölçüler (prototip satır 13): masaüstünde ekranda en çok 4 kart (`(genişlik − 3 boşluk) / 4`), telefonda 176 px kart; ikisi
  * `max()` ile tek ifadede (medya sorgusu gerekmez, ilk çizimde sıçrama yok). Kart aralığı telefonda 10 px, masaüstünde 16 px
@@ -47,7 +45,6 @@ const KARTA_ENI_STILI: CSSProperties = { width: '100%' }
 const BASLIK_STILI: CSSProperties = { flex: '1 1 320px', minWidth: 0 }
 
 export function UrunSeridi({ id, ilk, baslik, tumu, devam, kartlar, metin, oklar, yerel }: UrunSeridiProps) {
-  const yonlendirici = useRouter()
   const mobil = useContext(OlcuBaglam)
   const iz = useRef<HTMLDivElement>(null)
   const [tasiyor, setTasiyor] = useState(false)
@@ -69,9 +66,8 @@ export function UrunSeridi({ id, ilk, baslik, tumu, devam, kartlar, metin, oklar
   return (
     <section data-as={ilk ? 'grup1' : 'grup'} aria-label={baslik} className="flex min-w-0 flex-col gap-bosluk-12">
       <div className="flex items-center justify-between gap-x-bosluk-16 gap-y-bosluk-8">
-        <div className="flex min-w-0 flex-1 flex-col gap-bosluk-4">
-          <SectionHeading baslik={baslik} tumu={tumu} mobil={mobil} style={BASLIK_STILI} />
-        </div>
+        {/* Başlık satırın DOĞRUDAN çocuğudur: `BASLIK_STILI` (flex-basis 320px) sütun kabında yükseklik olur ve başlığın üstünde boşluk açar. */}
+        <SectionHeading baslik={baslik} tumu={tumu} mobil={mobil} style={BASLIK_STILI} />
         <div className="flex items-center gap-bosluk-10">
           {devam === undefined ? null : (
             <Button tur="baglanti" href={devam.href}>
@@ -92,7 +88,7 @@ export function UrunSeridi({ id, ilk, baslik, tumu, devam, kartlar, metin, oklar
       >
         {kartlar.map((kart) => {
           const { href, seriHref } = kart
-          const urun = seriHref === undefined ? kart.urun : { ...kart.urun, onSeri: () => yonlendirici.push(seriHref) }
+          const urun = seriHref === undefined ? kart.urun : { ...kart.urun, seriHref }
           return (
             <div key={kart.urun.sku} data-kart="" className="flex min-w-0 snap-start self-stretch">
               {/* href = model sayfası adresi: kart gerçek `<a href>` olur (yeni sekmede açılır, tarayıcı gezdirir). Adresi çözülmeyen

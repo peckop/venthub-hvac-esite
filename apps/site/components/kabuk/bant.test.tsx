@@ -152,7 +152,11 @@ describe('bant: telefon', () => {
     expect(urunler.getAttribute('href')).toBe('/tr/urunler')
     // "Çerez tercihleri" adres değil eylemdir (FullMenu onu "#" ile çizer): tıklaması engellenir, ayrı sınanır.
     const eylem = menu.getByRole('link', { name: sozluk('tr')['f.cerezTercih'] })
-    const baglantilar = menu.getAllByRole('link').filter((a) => a !== eylem)
+    // "Teklif listesi" de panel açan eylemdir.
+    const panelSatiri = menu.getByRole('link', { name: new RegExp(`^${sozluk('tr')['js.Teklif listesi']}`) })
+    // "Bize ulaşın" kutusu da panel açan eylemdir (kanal verisi olmasa da görünür, Recep 21 Aralık).
+    const ulasKutusu = menu.getByRole('link', { name: new RegExp(`^${sozluk('tr')['ds.ulas-baslik']}`) })
+    const baglantilar = menu.getAllByRole('link').filter((a) => a !== eylem && a !== panelSatiri && a !== ulasKutusu)
     const hrefler = baglantilar.map((a) => a.getAttribute('href') ?? '')
     expect(hrefler.length).toBeGreaterThan(10)
     expect(hrefler.filter((h) => !h.startsWith('/tr/'))).toEqual([])
@@ -161,18 +165,86 @@ describe('bant: telefon', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: sozluk('tr')['js.MENÜ'] })).toBeNull())
   })
 
+  it('duyuru şeridi başlığın üstünde durur, Nasıl çalışır Destek sayfasına gider; kapatılınca oturum boyunca kalkar', async () => {
+    window.sessionStorage.clear()
+    ekran(true)
+    const metin = sozluk('tr')['ds.duyuru-teklif']
+    const ilk = render(await duzen('tr'))
+    // Telefon ve masaüstü varyantı sunucu çıktısında hazırdır; görünürlüğü `md` sınıfı seçer (erişilebilirlik ağacı
+    // yalnız görüneni sayar), bu yüzden belge üzerinden okunur.
+    const seritler = [...document.querySelectorAll<HTMLElement>(`[role="region"][aria-label="${sozluk('tr')['ds.duyuru']}"]`)]
+    expect(seritler).toHaveLength(2)
+    const bag = sozluk('tr')['ds.duyuru-teklif-bag']
+    for (const s of seritler) {
+      expect(s.textContent).toContain(metin)
+      const a = s.querySelector('a')
+      expect(a?.textContent).toContain(bag)
+      expect(a?.getAttribute('href')).toBe('/tr/destek')
+      expect(s.closest('[data-kabuk-baslik]')).toBeTruthy()
+    }
+    fireEvent.click(within(seritler[0]!).getByRole('button', { name: sozluk('tr')['t.duyuruyu-kapat'] }))
+    expect(screen.queryByRole('region', { name: sozluk('tr')['ds.duyuru'] })).toBeNull()
+    ilk.unmount()
+    render(await duzen('tr'))
+    expect(screen.queryByRole('region', { name: sozluk('tr')['ds.duyuru'] })).toBeNull()
+    window.sessionStorage.clear()
+  })
+
+  it('"Bize ulaşın" sekmesi paneli açar; numara yoksa WhatsApp satırı İletişim sayfasına gider', async () => {
+    ekran(true)
+    render(await duzen('tr'))
+    fireEvent.click(screen.getByRole('link', { name: sozluk('tr')['ds.tab-iletisim'] }))
+    const panel = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['ds.ulas-baslik'] }))
+    expect(within(panel).getByText(sozluk('tr')['ds.ulas-teklif'])).toBeTruthy()
+    const wa = within(panel).getByText('WhatsApp').closest('a')
+    expect(wa?.getAttribute('href')).toMatch(/iletisim$/)
+    expect(wa?.getAttribute('target')).toBeNull()
+    expect(panel.textContent).not.toContain('⟦')
+    fireEvent.click(within(panel).getByText(sozluk('tr')['ds.ulas-teklif']))
+    const liste = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['t.teklif-listeniz'] }))
+    expect(liste.textContent).not.toContain('⟦')
+  })
+
+  it('numara tanımlıyken menü kartı paneli açar (ölü düğme yok)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '905000000000')
+    ekran(true)
+    render(await duzen('tr'))
+    const menu = await menuyuAc()
+    fireEvent.click(menu.getByText(sozluk('tr')['ds.ulas-baslik']))
+    const panel = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['ds.ulas-baslik'] }))
+    expect(within(panel).getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toBe('https://wa.me/905000000000')
+    vi.unstubAllEnvs()
+  })
+
+  it('masaüstü ikinci kat: Ara ve WhatsApp numara yoksa da çizilir ve İletişim sayfasına gider (Recep 21 Aralık); yer tutucu numara taşınmaz', async () => {
+    ekran(false)
+    const bant = () => screen.getByRole('navigation', { name: sozluk('tr')['f.urunler'] })
+    render(await duzen('tr'))
+    const wa = within(bant()).getByRole('link', { name: 'WhatsApp' })
+    const ara = within(bant()).getByRole('link', { name: sozluk('tr')['ds.telefonla-ara'] })
+    for (const a of [wa, ara]) {
+      expect(a.getAttribute('href')).toMatch(/iletisim$/)
+      expect(a.getAttribute('href')).not.toMatch(/^(tel:|https:\/\/wa\.me)/)
+    }
+    cleanup()
+    vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '905000000000')
+    render(await duzen('tr'))
+    expect(within(bant()).getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toBe('https://wa.me/905000000000')
+    vi.unstubAllEnvs()
+  })
+
   it('menüden "Çerez tercihleri" bandı açar ve odağı banda taşır', async () => {
     ekran(true)
     window.localStorage.setItem(CEREZ_DEPO_ANAHTARI, JSON.stringify({ surum: CEREZ_SURUMU, analitik: false, pazarlama: false }))
     render(await duzen('tr'))
-    expect(screen.queryByRole('region', { name: sozluk('tr')['cerez.baslik'] })).toBeNull()
+    expect(screen.queryByRole('region', { name: sozluk('tr')['cz2.baslik'] })).toBeNull()
     const menu = await menuyuAc()
     fireEvent.click(menu.getByText(sozluk('tr')['f.cerezTercih']))
-    const bolge = screen.getByRole('region', { name: sozluk('tr')['cerez.baslik'] })
+    const bolge = screen.getByRole('region', { name: sozluk('tr')['cz2.baslik'] })
     expect(document.activeElement).toBe(bolge)
   })
 
-  it('başlıkta açık zemin logosu, alt bilgide koyu zemin logosu ana sayfaya bağlanır; arama kutusu çizilmez', async () => {
+  it('başlıkta açık zemin logosu, alt bilgide koyu zemin logosu ana sayfaya bağlanır; arama masaüstünde kutudur', async () => {
     const { logoAcik, logoKoyu } = bantAyariDilden('en')
     expect(logoAcik).toBeTruthy()
     expect(logoKoyu).toBeTruthy()
@@ -188,7 +260,8 @@ describe('bant: telefon', () => {
       expect(logo.style.height).toBe(mobil ? '24px' : '32px')
       expect(logo.style.width).toBe('auto')
       expect(document.querySelector(`footer img[src="${logoKoyu}"]`)).toBeTruthy()
-      expect(baslik.querySelector('input')).toBeNull()
+      // Arama kutusu: telefonda düğme (ana sayfa dışı), masaüstünde kutu.
+      expect(!!baslik.querySelector('input')).toBe(!mobil)
       cleanup()
     }
   })
@@ -282,15 +355,15 @@ describe('çerez bandı', () => {
   const bandi = (dil: 'tr' | 'en' = 'tr') => <CerezBandi metin={cerezMetniDilden(dil)} politikaHref={`/${dil}/yasal/cerez`} />
   const T = (dil: 'tr' | 'en', anahtar: string) => (sozluk(dil) as Readonly<Record<string, string>>)[anahtar] ?? ''
   const kayit = () => kayitCoz(window.localStorage.getItem(CEREZ_DEPO_ANAHTARI))
-  const bant = (dil: 'tr' | 'en' = 'tr') => screen.queryByRole('region', { name: T(dil, 'cerez.baslik') })
+  const bant = (dil: 'tr' | 'en' = 'tr') => screen.queryByRole('region', { name: T(dil, 'cz2.baslik') })
   const bas = (ad: string) => fireEvent.click(screen.getByRole('button', { name: ad }))
 
   it('prototip ölçüsü: düğme yatay dolgusu 16 px ve başlık satır yüksekliği 1.3', () => {
     render(bandi())
-    for (const ad of [T('tr', 'cerez.tumunu-reddet'), T('tr', 't.tumunu-kabul-et')]) {
+    for (const ad of [T('tr', 'cz2.reddet'), T('tr', 't.tumunu-kabul-et')]) {
       expect(screen.getByRole('button', { name: ad }).style.padding, ad).toBe('0 var(--bosluk-16)')
     }
-    expect(screen.getByText(T('tr', 'cerez.baslik')).style.lineHeight).toBe('1.3')
+    expect(screen.getByText(T('tr', 'cz2.baslik')).style.lineHeight).toBe('1.3')
   })
 
   it('prototip ölçüsü: kart köşesi telefonda da 16 px', () => {
@@ -308,11 +381,11 @@ describe('çerez bandı', () => {
     const { container } = render(bandi(dil))
     expect(bant(dil)).toBeTruthy()
     expect(document.activeElement).toBe(document.body)
-    const reddet = screen.getByRole('button', { name: T(dil, 'cerez.tumunu-reddet') })
+    const reddet = screen.getByRole('button', { name: T(dil, 'cz2.reddet') })
     const kabul = screen.getByRole('button', { name: T(dil, 't.tumunu-kabul-et') })
     // Prototip kartı: başlık, AYNEN metin ve politika bağlantısı.
-    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cerez.baslik'))).toBeTruthy()
-    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cerez.bant'))).toBeTruthy()
+    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cz2.baslik'))).toBeTruthy()
+    expect(within(bant(dil) as HTMLElement).getByText(T(dil, 'cz2.band'))).toBeTruthy()
     expect(reddet.getAttribute('style')).toBe(kabul.getAttribute('style'))
     expect((await axe(container)).violations).toEqual([])
   })

@@ -11,26 +11,36 @@ import {
   aileGetir,
   aileModelleri,
   aileUygulamaAlanlari,
+  aileUygulamaEtiketleri,
+  bolumKalemleri,
   fotografliModeller,
+  seriGorselYollari,
   kategoriAgaci,
   kategoriGetir,
   kategoriModelSayilari,
   kategoriSerileri,
   kategoriSss,
+  mahalListesi,
+  mahalParcalari,
   markaGetir,
   markaListesi,
+  markaSerileri,
   modelAdresiylaGetir,
   modelGetir,
   modelGorselleri,
   modelKademeleri,
   ozellikSozlugu,
   ozellikleriCoz,
+  rehberAileBaglari,
+  rehberler,
   ustAileGetir,
   ustAileSerileri,
   uygulamaAlanlari,
+  uygulamaBolumleri,
   vitrinAyari,
   yasalMetinGetir,
   yasalMetinleri,
+  yayindakiSeriler,
   type KatalogYasalMetin,
   type KatalogYasalOzet,
 } from './index'
@@ -155,6 +165,23 @@ export const markaYukle = cache(async (slug: string) =>
     girdiler: [slug],
     etiketler: (kiraciId, dil) => [etiket.sayfa(kiraciId, dil, sayfaAdresi('marka', slug, slug, dil))],
     oku: () => markaGetir(vitrinOkumaIstemcisi(), slug),
+  }),
+)
+
+/**
+ * Markaya göre okunabilir seriler (URN-202, marka listesi ve marka sayfası): her seri `marka_id` ve yayındaki model sayısıyla gelir, modeli olmayan
+ * seri yoktur. Argümansız ve dil bağımsız: iki sayfa türü aynı girdiyi paylaşır, marka süzgeci çağıranda. Okunan tablolar `katalog_aile` ve
+ * `katalog_model` (gömülü): etiket `liste(aile)` ve `liste(urun)`; seri ya da model yayını ve kaldırılışı ikisinden birini çeker (marka sayfası ve
+ * listede "ürünü var mı" kararı bu okumadandır). Marka satırının kendisi `markaListesiYukle` / `markaYukle`'dedir.
+ */
+export const markaSerileriYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'marka-serileri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile'), etiket.liste(kiraciId, dil, 'urun')],
+    oku: () => markaSerileri(vitrinOkumaIstemcisi()),
   }),
 )
 
@@ -295,6 +322,21 @@ export const fotografliModellerYukle = cache(async () =>
 )
 
 /**
+ * Seri türündeki galeri satırlarının model kimliği ve yolu (URN-245, ana sayfa şerit seçimi: SKU adlı seri fotoğrafı modelin fotoğrafı sayılır).
+ * `fotografliModellerYukle` ile aynı tarama ve aynı etiket: galeri olayı `liste(urun)` etiketini çeker.
+ */
+export const seriGorselYollariYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'seri-gorsel-yollari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'urun')],
+    oku: () => seriGorselYollari(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/**
  * Hız kademeleri (URN-195), çocuk okuma: ebeveyn modelin kimliğiyle etiketlenir; kimliksiz geniş etiket de (UUID olmayan FK geniş etiket çeker).
  * İki dilin kolonlarını (`etiket_tr/en`) birlikte getirir: iki dilin etiketini taşır, seçimi çizen taraf yapar.
  */
@@ -397,6 +439,103 @@ export const uygulamaAlanlariYukle = cache(async () =>
     girdiler: [],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
     oku: () => uygulamaAlanlari(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/**
+ * Ana sayfa mahal seçimi okumaları (URN-212 D3): mahal, parça, bölüm ve kalem tabloları YALNIZ `liste(uygulama)` etiketini taşır (`esleme.ts`: bu tabloların her olayı o
+ * etiketi çeker). Seri etiketi (`katalog_aile_uygulama`) olayı `liste(aile)` ve `liste(uygulama)` çeker, ikisini de taşır; tüm seriler `liste(aile)` taşır. Hepsi argümansızdır
+ * (kimliksiz toplu okuma), iki dilin kolonlarını birlikte getirir ve seçimi çizen taraf yapar.
+ */
+export const mahalListesiYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'mahal-listesi',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => mahalListesi(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const mahalParcalariYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'mahal-parcalari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => mahalParcalari(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const uygulamaBolumleriYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'uygulama-bolumleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => uygulamaBolumleri(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const bolumKalemleriYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'bolum-kalemleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => bolumKalemleri(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const aileUygulamaEtiketleriYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'aile-uygulama-etiketleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile'), etiket.liste(kiraciId, dil, 'uygulama')],
+    oku: () => aileUygulamaEtiketleri(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const yayindakiSerilerYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'yayindaki-seriler',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'aile')],
+    oku: () => yayindakiSeriler(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/**
+ * Bilgi Merkezi yazı kartları (URN-212 D4). `icerik_yazi` olayı `liste(rehber)` çeker; yazı ↔ seri bağının olayı (`icerik_yazi_aile`)
+ * `liste(rehber)` ve `liste(aile)` çeker (`esleme.ts`).
+ */
+export const rehberListesiYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'rehber-listesi',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'rehber')],
+    oku: () => rehberler(vitrinOkumaIstemcisi()),
+  }),
+)
+
+export const rehberAileBaglariYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'rehber-aile-baglari',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'rehber'), etiket.liste(kiraciId, dil, 'aile')],
+    oku: () => rehberAileBaglari(vitrinOkumaIstemcisi()),
   }),
 )
 

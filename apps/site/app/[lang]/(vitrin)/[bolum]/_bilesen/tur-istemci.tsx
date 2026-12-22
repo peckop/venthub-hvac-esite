@@ -1,0 +1,358 @@
+'use client'
+
+import { Suspense, useContext, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Button } from '@/components/ds/button/Button'
+import { SectionHeading } from '@/components/ds/content/SectionHeading'
+import { CompareTable } from '@/components/ds/data/CompareTable'
+import { FilterChips, ModelList, type FiltreGrubu } from '@/components/ds/listing/ModelList'
+import { Pagination } from '@/components/ds/listing/Pagination'
+import { ProductCard } from '@/components/ds/listing/ProductCard'
+import { ViewToggle } from '@/components/ds/listing/ViewToggle'
+import { NextSteps } from '@/components/ds/navigation/NextSteps'
+import { ListeBaglam } from '@/components/ds/shell/KiyasBaglam'
+import { PhotoStage } from '@/components/ds/photo/PhotoStage'
+import { Card } from '@/components/ds/surface/Card'
+import { Chip } from '@/components/ds/surface/Chip'
+import type { TurModeli } from '@/lib/katalog/sayfa/tur-sayfasi'
+import { SUZGEC, tekSeri, turSuz, type TurSecili } from '@/lib/katalog/sayfa/tur-sayfasi-suz'
+
+/**
+ * Ürün türü sayfasının etkileşimli uçları (TR-47…TR-93; prototip `UrunTuru.dc.html`). İSTEMCİ bileşenidir ve YALNIZ düz veri alır: tam sözlük,
+ * rota tablosu ve servis katmanı buraya girmez (kural 4); süzgeç kuralı `tur-sayfasi-suz.ts`, saf ve hafiftir.
+ *
+ * Durum: seçili süzgeçler (Ürün, Marka, Motor, Kanal çapı, Koruma sınıfı), sayfa, görünüm (Liste/Kart; cihazda saklı `vh-model-gorunum`,
+ * varsayılan masaüstü Kart, telefon Liste) ve Modeller bölümünün açık/kapalı hâli. Liste ve Kart AYNI süzülmüş kümeyi çizer (turSuz).
+ * Seri seçimi adrese `?seri=<slug>` yazılır (geçmişe kayıt eklenmez; paylaşılabilir, TR-94). `useSearchParams` yalnız bu uçta, kendi `Suspense`
+ * sınırında (kural 5): sınırın yedeği aynı gövdedir, sunucu HTML'i tam gelir.
+ */
+
+const SAYFA_BOYU = 24
+const GORUNUM_ANAHTARI = 'vh-model-gorunum'
+type Gorunum = 'liste' | 'kart'
+
+const gorunumAboneleri = new Set<() => void>()
+function gorunumAbonesi(cb: () => void): () => void {
+  gorunumAboneleri.add(cb)
+  window.addEventListener('storage', cb)
+  return () => {
+    gorunumAboneleri.delete(cb)
+    window.removeEventListener('storage', cb)
+  }
+}
+function gorunumOku(): Gorunum | null {
+  try {
+    const v = window.localStorage.getItem(GORUNUM_ANAHTARI)
+    return v === 'kart' || v === 'liste' ? v : null
+  } catch {
+    return null
+  }
+}
+function gorunumYaz(v: Gorunum): void {
+  try {
+    window.localStorage.setItem(GORUNUM_ANAHTARI, v)
+  } catch {
+    // Depo dolu ya da yasak: seçim yine bu açılışta geçerli kalır (abonelere bildirilir), yalnız sonraki ziyarete taşınmaz.
+  }
+  gorunumAboneleri.forEach((f) => f())
+}
+
+const TELEFON = '(max-width: 767.98px)'
+function telefonAbonesi(cb: () => void): () => void {
+  const q = window.matchMedia(TELEFON)
+  q.addEventListener('change', cb)
+  return () => q.removeEventListener('change', cb)
+}
+
+export interface TurEtiketleri {
+  modeller: string
+  /** "{n}" yer tutuculu: "203 model". */
+  nModel: string
+  nModelTek: string
+  seriGrubu: string
+  tumu: string
+  seriSayfasi: string
+}
+
+export interface TurIstemciSeri {
+  slug: string
+  /** Süzgeçte ve şeritte görünen tam ad. */
+  ad: string
+  kisaAd: string
+  href?: string
+  foto?: string
+  modelSayisi: number
+}
+
+export interface TurEtkilesimProps {
+  modeller: TurModeli[]
+  seriler: TurIstemciSeri[]
+  gruplar: FiltreGrubu[]
+  sutunlar: string[]
+  metin: Record<string, string>
+  etiket: TurEtiketleri
+  dil: 'TR' | 'EN'
+  yerel: string
+  toplam: number
+  /** Seriler ve Seriler arasındaki fark bölümleri (sunucuda çizilir); yalnız varsayılan görünümde (seri/süzgeç yok) gösterilir. */
+  ustBolumler: ReactNode
+}
+
+const doldur = (sablon: string, n: number, yerel: string): string => sablon.split('{n}').join(n.toLocaleString(yerel))
+
+function sayiYazisi(p: TurEtkilesimProps, n: number): string {
+  return doldur(n === 1 ? p.etiket.nModelTek : p.etiket.nModel, n, p.yerel)
+}
+
+/** Sunucu yedeği ve gerçek uç: ikisi aynı bileşendir; `?seri=` yalnız ilk durumu verir. */
+export function TurEtkilesim(props: TurEtkilesimProps) {
+  return (
+    <Suspense fallback={<TurIc {...props} ilkSeri={null} ilkAcik={false} />}>
+      <TurAdresOkuyucu {...props} />
+    </Suspense>
+  )
+}
+
+function TurAdresOkuyucu(props: TurEtkilesimProps) {
+  const sp = useSearchParams()
+  const seri = sp.get('seri')
+  return <TurIc {...props} ilkSeri={seri !== null && props.seriler.some((s) => s.slug === seri) ? seri : null} ilkAcik={sp.get('modeller') === 'ac'} />
+}
+
+function adreseSeriYaz(seri: string | null): void {
+  try {
+    const url = new URL(window.location.href)
+    if (seri === null) url.searchParams.delete('seri')
+    else url.searchParams.set('seri', seri)
+    window.history.replaceState(window.history.state, '', url)
+  } catch {
+    // Adres yazılamazsa süzgeç yine çalışır; yalnız paylaşılabilir adres oluşmaz.
+  }
+}
+
+function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string | null; ilkAcik: boolean }) {
+  const [secili, setSecili] = useState<TurSecili>(ilkSeri === null ? {} : { [SUZGEC.seri]: [ilkSeri] })
+  const [sayfa, setSayfa] = useState(1)
+  const [acikAyar, setAcikAyar] = useState<boolean | null>(null)
+  const mobil = useSyncExternalStore(
+    telefonAbonesi,
+    () => window.matchMedia(TELEFON).matches,
+    () => false,
+  )
+  const kayitli = useSyncExternalStore(gorunumAbonesi, gorunumOku, () => null)
+  const gorunum: Gorunum = kayitli ?? (mobil ? 'liste' : 'kart')
+
+  // Teklif düğmesi kabuğun liste deposuna yazar (GR-68 ile aynı bağlam); kabuk yoksa düğme çizilmez, tıklama çökmez.
+  const ekle = useContext(ListeBaglam)?.ekle
+  const onEkle = (sku: string, eylem: 'teklif' | 'sepet') => {
+    if (eylem !== 'teklif' || ekle === undefined) return
+    const m = p.modeller.find((x) => x.sku === sku)
+    if (m === undefined) return
+    ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorseller[0] === undefined ? {} : { foto: m.gorseller[0] }) })
+  }
+  // Sayfa değişince Modeller başına dönülür (TR-84): uzun liste altında kalan kullanıcı yeni sayfanın başını görür.
+  const sayfaGit = (n: number) => {
+    setSayfa(n)
+    document.getElementById('k-modeller')?.scrollIntoView({ block: 'start' })
+  }
+
+  const seri = tekSeri(secili)
+  const seciliSeri = p.seriler.find((s) => s.slug === seri) ?? null
+  // Varsayılan görünüm (seri seçili değil): Seriler ve fark bölümleri görünür, Modeller katlı kapalı (prototip `turGor`).
+  const varsayilan = seri === null
+  const acik = mobil || !varsayilan || (acikAyar ?? ilkAcik)
+
+  const degistir = (yeni: TurSecili) => {
+    setSecili(yeni)
+    setSayfa(1)
+    adreseSeriYaz(tekSeri(yeni))
+  }
+  const seriSec = (slug: string | null) => degistir({ ...secili, [SUZGEC.seri]: slug === null ? [] : [slug] })
+
+  const uyan = turSuz(p.modeller, secili)
+  const sonSayfa = Math.max(1, Math.ceil(uyan.length / SAYFA_BOYU))
+  const gecerli = Math.min(sayfa, sonSayfa)
+  const gorunen = uyan.slice((gecerli - 1) * SAYFA_BOYU, gecerli * SAYFA_BOYU)
+  const sayi = acik ? uyan.length : p.toplam
+
+  const cipler =
+    !mobil && p.seriler.length > 1 && !varsayilan ? (
+      <div role="group" aria-label={p.etiket.seriGrubu} style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
+        <Chip secili={false} onClick={() => seriSec(null)}>
+          {p.etiket.tumu}
+        </Chip>
+        {p.seriler.map((s) => (
+          <Chip key={s.slug} secili={seri === s.slug} onClick={() => seriSec(seri === s.slug ? null : s.slug)}>
+            {`${s.kisaAd} · ${s.modelSayisi}`}
+          </Chip>
+        ))}
+      </div>
+    ) : null
+
+  const serit =
+    seciliSeri === null || mobil ? null : (
+      <Card dolgu="var(--bosluk-14) var(--bosluk-16)">
+        <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', gap: 'var(--bosluk-16)', alignItems: 'center' }}>
+          <PhotoStage src={seciliSeri.foto ?? null} bos alt={seciliSeri.ad} boy="satir" genislik="72px" yukseklik={56} />
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)', minWidth: 0 }}>
+            <b style={{ fontSize: 'var(--size-body)', color: 'hsl(var(--text-strong))' }}>{seciliSeri.ad}</b>
+            <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{sayiYazisi(p, seciliSeri.modelSayisi)}</span>
+          </span>
+          {seciliSeri.href === undefined ? null : (
+            <Button tur="cerceveli" href={seciliSeri.href}>
+              {`${p.etiket.seriSayfasi} →`}
+            </Button>
+          )}
+        </div>
+      </Card>
+    )
+
+  const suzgecCipleri = (
+    <FilterChips gruplar={p.gruplar} secili={secili as Record<string, Array<string | number>>} onDegis={(s) => degistir(s)} modeller={p.modeller} dil={p.dil} metin={p.metin} />
+  )
+  const gorunumAnahtari = (
+    <ViewToggle deger={gorunum} onDegisim={gorunumYaz} metin={p.metin} mobil={mobil} />
+  )
+
+  const kartlar = (
+    <>
+      <div
+        data-vh-izgara=""
+        style={{
+          display: 'grid',
+          gridTemplateColumns: mobil ? 'repeat(2, minmax(0, 1fr))' : 'var(--izgara-urun-karti)',
+          gap: mobil ? 'var(--bosluk-10)' : 'var(--bosluk-16)',
+        }}
+      >
+        {gorunen.map((m) => (
+          <ProductCard
+            key={m.sku}
+            urun={{
+              sku: m.sku,
+              ad: m.ad,
+              seri: m.seri,
+              adlar: m.adlar,
+              adresler: m.adresler,
+              ...(m.marka === undefined ? {} : { marka: m.marka }),
+              ...(m.seriHref === undefined ? {} : { seriHref: m.seriHref }),
+              gorseller: m.gorseller,
+              ...(m.seriGorseli === true ? { seriGorseli: true } : {}),
+              degerler: m.kartDegerleri,
+            }}
+            ayrinti
+            {...(m.href === undefined ? {} : { href: m.href })}
+            metin={p.metin}
+            yerel={p.yerel}
+          />
+        ))}
+      </div>
+      {gorunen.length === 0 ? <p role="status" style={{ margin: 0, color: 'hsl(var(--text-body))' }}>{p.metin['ds.secimle-model-yok']}</p> : null}
+      <Pagination toplam={uyan.length} boyut={SAYFA_BOYU} sayfa={gecerli} onSayfa={sayfaGit} kisa={mobil} metin={p.metin} />
+    </>
+  )
+
+  const liste = (
+    <ModelList
+      ciplerDisarida
+      baslik=""
+      modeller={p.modeller}
+      gruplar={p.gruplar}
+      sutunlar={p.sutunlar}
+      serit={SUZGEC.seri}
+      secili={secili as Record<string, Array<string | number>>}
+      onSecili={(s) => degistir(s)}
+      sayfa={sayfa}
+      onSayfa={sayfaGit}
+      sayfaBoyutu={SAYFA_BOYU}
+      kip="teklif"
+      {...(ekle === undefined ? {} : { onEkle })}
+      seriGoster
+      mobil={mobil}
+      filtreDugmesi={mobil}
+      metin={p.metin}
+      dil={p.dil}
+      yerel={p.yerel}
+    />
+  )
+
+  return (
+    <>
+      {varsayilan ? p.ustBolumler : null}
+      {cipler}
+      {serit}
+      <section id="k-modeller" data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)', scrollMarginTop: 'var(--capa-pay)' }}>
+        {mobil ? null : (
+          <SectionHeading
+            baslik={p.etiket.modeller}
+            sag={sayiYazisi(p, sayi)}
+            {...(varsayilan ? { katli: { acik, onDegisim: (v: boolean) => setAcikAyar(v) } } : {})}
+          />
+        )}
+        <div
+          // Kapalıyken satırlar DOM'da kalır (SEO; DS ModelList katlı kalıbıyla aynı), etkileşime kapalıdır.
+          style={{ display: acik ? 'flex' : 'none', flexDirection: 'column', gap: 'var(--bosluk-16)' }}
+          inert={!acik}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: mobil ? 'flex-end' : 'space-between', gap: 'var(--bosluk-12)' }}>
+            {mobil ? null : suzgecCipleri}
+            {gorunumAnahtari}
+          </div>
+          {gorunum === 'kart' ? kartlar : liste}
+        </div>
+      </section>
+    </>
+  )
+}
+
+export interface TurFarkProps {
+  kolonlar: Array<{ kisa: string; tam: string; href?: string }>
+  satirlar: Array<{ ad: string; birim?: string; degerler: string[] }>
+  dil: 'TR' | 'EN'
+}
+
+/** Seriler arasındaki fark tablosu (TR-60…TR-68): sütun başlığı seri sayfasına gider (CompareTable başlığı düğmedir, işlev ister). */
+export function TurFark({ kolonlar, satirlar, dil }: TurFarkProps) {
+  const router = useRouter()
+  return (
+    <CompareTable
+      dil={dil}
+      kolonlar={kolonlar.map((k) => ({
+        kisa: k.kisa,
+        tam: k.tam,
+        ...(k.href === undefined
+          ? {}
+          : {
+              onAc: (e: MouseEvent) => {
+                e.preventDefault()
+                if (k.href !== undefined) router.push(k.href)
+              },
+            }),
+      }))}
+      satirlar={satirlar}
+    />
+  )
+}
+
+export interface TurSiradaProps {
+  baslik: string
+  durum: string
+  basaDon: string
+  satirBaslik: string
+  satirlar: Array<{ ad: string; alt: string; href: string }>
+  eylemler: Array<{ ad: string; alt?: string; href: string }>
+}
+
+/** "Sırada ne var?" (TR-99…TR-103): kartlar düğmedir (DS), bağlantı sayfa geçişiyle açılır. */
+export function TurSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eylemler }: TurSiradaProps) {
+  const router = useRouter()
+  return (
+    <NextSteps
+      baslik={baslik}
+      durum={durum}
+      basaDon={basaDon}
+      satirBaslik={satirBaslik}
+      satirlar={satirlar.map((s) => ({ ad: s.ad, alt: s.alt, onClick: () => router.push(s.href) }))}
+      eylemler={eylemler.map((e) => ({ ad: e.ad, ...(e.alt === undefined ? {} : { alt: e.alt }), onClick: () => router.push(e.href) }))}
+    />
+  )
+}

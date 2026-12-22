@@ -1,11 +1,14 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { BottomTabBar, type AltSekme } from '../ds/navigation/BottomTabBar'
 import { MobileTree } from '../ds/navigation/MobileTree'
+import { DuyuruSeridi } from '../ds/shell/DuyuruSeridi'
 import { FullMenu } from '../ds/shell/FullMenu'
+import { QuotePanel } from '../ds/shell/QuotePanel'
 import { ShellBand } from '../ds/shell/ShellBand'
+import { UlasPaneli } from '../ds/shell/UlasPaneli'
 import { BantArama } from './bant-arama'
 import { BaslikGizliBaglam } from './baslik-gizleme'
 import {
@@ -22,20 +25,39 @@ import {
 } from './bant-menu'
 import { cerezBandiniAc } from './cerez-olayi'
 import { useGeriOku } from './geri-oku'
+import { KabukListeBaglam, ListePaneliBaglam } from './liste-saglayici'
 import { useMobil } from './mobil-mi'
 import { urunAgaci, yoldakiDugum } from './urun-agaci'
 
-/** İkinci kat simgeleri (prototip `venthub-ui-*` dosyaları); yalnız `ikonKok` verilince. */
+/** İkinci kat simgeleri (prototip `venthub-ui-*` dosyaları). Adres `ikonKok`tan ya da `bant.simgeler`den gelir. */
 const IKINCI_SAG_SIMGESI: Partial<Record<BantKimligi, string>> = {
   'bilgi-merkezi': 'venthub-ui-yardim-22.svg',
   hesapla: 'venthub-ui-hesapla-22.svg',
   belgeler: 'venthub-ui-indir-22.svg',
 }
 
-/** Alt sekme → bant kimliği. `urunler` menü açar, `liste` teklif/sepet adresine gider. */
+const aboneYok = () => () => {}
+
+/** Telefon alt çubuğunda "Ürünler" sekmesi: ürün ağacı ve marka sayfaları (prototip Markalar sayfasında Ürünler vurgulu; TSR-149). */
+function urunSekmesiMi(yol: string | null, urunler: string | undefined, markalar: string | undefined, arama?: string): boolean {
+  if (!yol) return false
+  const altinda = (kok: string | undefined) => !!kok && (yol === kok || yol.startsWith(`${kok}/`))
+  // Arama da ürün bulmanın parçası: prototipte arama sayfasında Ürünler sekmesi vurgulu (kabul ölçümü 21 Aralık, AR-36).
+  return altinda(urunler) || altinda(markalar) || altinda(arama)
+}
+
+/** Kapatılmış duyuru metni (oturum deposu); depo yoksa ya da kapalıysa null. */
+function kapaliDuyuruOku(): string | null {
+  try {
+    return window.sessionStorage.getItem('vh-duyuru-kapali')
+  } catch {
+    return null
+  }
+}
+
+/** Alt sekme → bant kimliği. `urunler` menü açar; `iletisim` ve `liste` panel açar. */
 const SEKME_ADRESI: Partial<Record<AltSekme, BantKimligi>> = {
   anasayfa: 'anasayfa',
-  iletisim: 'iletisim',
   hesap: 'hesap',
 }
 
@@ -52,11 +74,29 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const mobil = useMobil()
   const geri = useGeriOku(bant)
   const { gizli, goster } = useContext(BaslikGizliBaglam)
+  // Teklif listesi (KabukListesiSaglayici). Yoksa sayaç `bant.sayac`, panel boş hâlde.
+  const liste = useContext(KabukListeBaglam)
+  const sayac = liste ? liste.urunler.reduce((toplam, u) => toplam + u.adet, 0) : (bant.sayac ?? 0)
 
   const [menuKurulu, setMenuKurulu] = useState(false)
   const [menuAcik, setMenuAcik] = useState(false)
   const [agacAcik, setAgacAcik] = useState(false)
   const sayfaYolu = usePathname()
+  // "Bize ulaşın" ve "Teklif listeniz" panelleri (prototip). FullMenu kartı `vh-ulas-ac` olayını yayar.
+  const [ulas, setUlas] = useState(false)
+  const { acik: listeAcik, ayarla: setListeAcik } = useContext(ListePaneliBaglam)
+  useEffect(() => {
+    const ac = () => {
+      setMenuAcik(false)
+      setUlas(true)
+    }
+    window.addEventListener('vh-ulas-ac', ac)
+    return () => window.removeEventListener('vh-ulas-ac', ac)
+  }, [])
+  const listeAc = () => {
+    setMenuAcik(false)
+    setListeAcik(true)
+  }
   const m = (anahtar: string) => bantMetni(bant, anahtar)
   const git = (kimlik: BantKimligi) => () => {
     const adres = bantAdresi(bant, kimlik)
@@ -68,23 +108,49 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
     requestAnimationFrame(() => setMenuAcik(true))
   }
 
+  // Kapatılan duyuru oturum boyunca gizli kalır (DS SiteShell ile aynı anahtar); metin değişirse yeniden çıkar. Depo
+  // sunucuda okunamaz: ilk çizimde şerit vardır, kapatılmışsa bağlandıktan sonra kalkar.
+  const depodakiKapali = useSyncExternalStore(aboneYok, kapaliDuyuruOku, () => null)
+  const [buSayfadaKapali, setKapaliDuyuru] = useState<string | null>(null)
+  const kapaliDuyuru = buSayfadaKapali ?? depodakiKapali
+  const duyuru = bant.duyuru?.metin && bant.duyuru.metin !== kapaliDuyuru ? bant.duyuru.metin : null
+  const duyuruKapat = () => {
+    if (!duyuru) return
+    setKapaliDuyuru(duyuru)
+    try {
+      window.sessionStorage.setItem('vh-duyuru-kapali', duyuru)
+    } catch {
+      /* depo kapalı: yalnız bu sayfada gizlenir */
+    }
+  }
+  const duyuruSeridi = (dar: boolean) =>
+    duyuru ? <DuyuruSeridi metin={duyuru} bag={bant.duyuru?.bag} mobil={dar} bolgeAdi={m('ds.duyuru')} kapatAdi={m('t.duyuruyu-kapat')} onKapat={duyuruKapat} /> : null
+
   const tel = bant.iletisim?.tel
   const whatsapp = bant.iletisim?.whatsapp
-  const simge = (ad: string) => (bant.ikonKok ? `${bant.ikonKok}ui/${ad}` : undefined)
+  const simge = (ad: string) => (bant.ikonKok ? `${bant.ikonKok}ui/${ad}` : bant.simgeler?.[ad])
   const ikinciSag = [
     ...bantBaglantilari(bant, IKINCI_SAG).map((b) => {
       const dosya = IKINCI_SAG_SIMGESI[b.kimlik]
       return { ad: b.ad, href: b.href, ikon: dosya ? simge(dosya) : undefined }
     }),
-    ...(tel ? [{ ad: m('ds.telefonla-ara'), ikon: simge('ui-telefon.svg'), href: `tel:${tel.replace(/\s/g, '')}` }] : []),
-    ...(whatsapp
-      ? [{ ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: `https://wa.me/${whatsapp}`, dis: true }]
-      : []),
+    // Recep kararı (21 Aralık, OPS aktarımı): önizlemede prototipteki öğeler görünür olur; Ara ve WhatsApp numara yoksa da prototipteki yerinde ve
+    // görünüşünde çizilir (görünmezse yapılmadı sanılıyor). Numara yoksa İletişim sayfasına gider; yer tutucu numara uydurulmaz.
+    {
+      ad: m('ds.telefonla-ara'),
+      ikon: simge('ui-telefon.svg'),
+      href: tel ? `tel:${tel.replace(/\s/g, '')}` : bantAdresi(bant, 'iletisim'),
+    },
+    whatsapp
+      ? { ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: `https://wa.me/${whatsapp}`, dis: true }
+      : { ad: 'WhatsApp', ikon: simge('venthub-ui-iletisim-22.svg'), href: bantAdresi(bant, 'iletisim') },
   ]
 
   const urunlerAdresi = bantAdresi(bant, 'urunler')
   const gruplar = bant.urunGruplari ?? []
   const aramaAdresi = bantAdresi(bant, 'arama')
+  // Prototipte geniş arama kutusu telefonda yalnız ana sayfadadır.
+  const genisArama = !!aramaAdresi && sayfaYolu === bantAdresi(bant, 'anasayfa')
 
   // Bağlantıya basınca tabaka bir sonraki turda kapanır: aynı olayda sökülen bağlantıya tarayıcı gitmez.
   const agac = urunlerAdresi
@@ -110,31 +176,31 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   /** İki başlık varyantının ortak ayarı. */
   const ortak = {
     rol: 'header' as const,
-    yapiskan: true,
     metin: bant.metin,
     logoSrc: bant.logoAcik,
     // Logo dosyası henüz depoda yok: yerinde marka adı (ana sayfa bağlantısı).
     logoMetni: 'VentHub',
     logoHref: bantAdresi(bant, 'anasayfa'),
     kip: bant.kip ?? ('teklif' as const),
-    sayac: bant.sayac ?? 0,
+    sayac,
     onMenu: menuAc,
-    'data-kabuk-baslik': '',
-    // Klavye odağı gizli başlığa girerse başlık geri gelir (odak ekran dışında kalmaz).
-    onFocus: goster,
-    // DS SiteShell ile aynı: başlık yukarı kayarak gizlenir.
-    style: {
-      zIndex: 40,
-      transform: gizli ? 'translateY(-100%)' : 'none',
-      transition: 'transform var(--hareket-normal) var(--hareket-egri)',
-    },
   }
 
   return (
     <>
+      {/* DS SiteShell ile aynı: duyuru ve başlık tek yapışkan blok, yukarı kayarak birlikte gizlenir. */}
+      <div
+        data-kabuk-baslik=""
+        // Klavye odağı gizli başlığa girerse başlık geri gelir (odak ekran dışında kalmaz).
+        onFocus={goster}
+        className="sticky top-0 z-40"
+        style={{ transform: gizli ? 'translateY(-100%)' : 'none', transition: 'transform var(--hareket-normal) var(--hareket-egri)' }}
+      >
+      {duyuru ? <div className="md:hidden">{duyuruSeridi(true)}</div> : null}
+      {duyuru ? <div className="hidden md:block">{duyuruSeridi(false)}</div> : null}
       {/* Telefon: 48px tek kat. */}
-      <ShellBand {...ortak} mobil geri={geri} className="md:hidden">
-        {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} mobil /> : null}
+      <ShellBand {...ortak} mobil geri={geri} genisOrta={genisArama} className="md:hidden">
+        {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} gruplar={gruplar} mobil genisKutu={genisArama} /> : null}
       </ShellBand>
       {/* Masaüstü: iki kat. */}
       <ShellBand
@@ -142,7 +208,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
         className="hidden md:block"
         ikiKat
         // Arama adresi yoksa kutu çizilmez (ölü denetim olmasın).
-        arama={aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} /> : false}
+        arama={aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} gruplar={gruplar} /> : false}
         // Grup verisi yokken MegaMenu "Ürünler" düz bağlantısı çizer; adres de yoksa ikinci kat hiç çizilmez.
         urunMenu={
           gruplar.length > 0 || urunlerAdresi
@@ -156,10 +222,11 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
         }
         ikinciSira={bantBaglantilari(bant, IKINCI_SIRA)}
         ikinciSag={ikinciSag}
-        onSayacClick={git('teklif')}
+        onSayacClick={listeAc}
         onHesap={git('hesap')}
         onIndir={git('belgeler')}
       />
+      </div>
       {menuKurulu ? (
         <FullMenu
           acik={menuAcik}
@@ -173,6 +240,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           logo={bant.logoKoyu}
           metin={bant.metin}
           iletisim={bant.iletisim}
+          onTeklif={listeAc}
           // Grup fotoğrafı prototip kuralı: fotoğrafı olan ilk tür (katalog.js grup()).
           gruplar={gruplar.map((g) => ({ id: g.id, ad: g.ad, href: g.href, foto: g.turler.find((t) => t.foto)?.foto }))}
           baglantilar={[
@@ -180,6 +248,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
             // açar ve kök burada kalır.
             ...(!agac && (mobil || gruplar.length === 0) && urunlerAdresi ? [{ ad: m('tx.e_urunler'), href: urunlerAdresi }] : []),
             ...bantBaglantilari(bant, TAM_MENU),
+            { ad: m('js.Teklif listesi'), alt: m('js.Seçtiğiniz modeller tek listede'), onClick: listeAc },
           ]}
           altBaglantilar={
             mobil
@@ -219,10 +288,10 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           metin={bant.metin}
           isaretSrc={bant.logoIsaret}
           kip={bant.kip ?? 'teklif'}
-          sayac={bant.sayac ?? 0}
+          sayac={sayac}
           gizli={gizli}
-          // Kabuk hangi sayfada olduğunu bilmez: hiçbir sekme "bulunulan sayfa" işaretlenmez (`yardim` çubukta çizilmez).
-          secili="yardim"
+          // Ana sayfa ve ürün ağacı işaretlenir; başka sayfada hiçbir sekme (`yardim` çubukta çizilmez).
+          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, urunlerAdresi, bantAdresi(bant, 'markalar'), aramaAdresi) ? 'urunler' : 'yardim'}
           // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.
           hrefs={{
             anasayfa: bantAdresi(bant, 'anasayfa'),
@@ -232,11 +301,55 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           }}
           onSec={(sekme) => {
             if (sekme === 'urunler') return agac ? setAgacAcik(true) : menuAc()
-            const kimlik = sekme === 'liste' ? 'teklif' : SEKME_ADRESI[sekme]
+            if (sekme === 'iletisim') return setUlas(true)
+            if (sekme === 'liste') return listeAc()
+            const kimlik = SEKME_ADRESI[sekme]
             if (kimlik) git(kimlik)()
           }}
         />
       </div>
+      {ulas ? (
+        <UlasPaneli
+          mobil={mobil}
+          metin={bant.metin}
+          M={m}
+          iletisim={bant.iletisim}
+          iletisimAdresi={bantAdresi(bant, 'iletisim')}
+          onKapat={() => setUlas(false)}
+          onTeklif={() => {
+            setUlas(false)
+            listeAc()
+          }}
+          onDestek={() => {
+            setUlas(false)
+            git('soru')()
+          }}
+        />
+      ) : null}
+      {/* Liste deposu bağlı değilse panel prototipin boş hâliyle açılır. */}
+      {listeAcik ? (
+        <QuotePanel
+          acik
+          mobil={mobil}
+          kip={bant.kip ?? 'teklif'}
+          yerel={bant.dil === 'EN' ? 'en-GB' : 'tr-TR'}
+          metin={bant.metin}
+          onKapat={() => setListeAcik(false)}
+          urunler={liste?.urunler ?? []}
+          onAdet={liste?.onAdet}
+          onSil={liste?.onSil}
+          onGeriKoy={liste?.onGeriKoy}
+          onTemizle={liste?.onTemizle}
+          onAc={liste?.onAc}
+          // Satış kipinde talep panelde tamamlanmaz (DS SiteShell ile aynı).
+          onGonder={bant.kip === 'satis' ? undefined : liste?.onGonder}
+          onTamamla={liste?.onTamamla}
+          iller={liste?.iller}
+          // Depo vermezse aydınlatma metni yeni sekmede açılır (form kaybolmaz).
+          onKvkk={liste?.onKvkk ?? (() => window.open(bant.adresler?.kvkk, '_blank', 'noopener'))}
+          bilgi={liste?.bilgi}
+        />
+      ) : null}
     </>
   )
 }

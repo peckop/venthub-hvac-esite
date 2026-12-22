@@ -6,6 +6,7 @@ import { dilMi, type Dil } from '@/lib/dil'
 import { menuGruplariYukle } from '@/lib/katalog/menu'
 import { rotaAdresi } from '@/lib/rota'
 import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
+import { BANT_SIMGELERI } from './bant-simge'
 import isaretDosyasi from './varlik/venthub-isaret-lacivert.svg'
 import kilitKoyuDosyasi from './varlik/venthub-kilit-yatay-tamrenk-koyu.svg'
 import kilitDosyasi from './varlik/venthub-kilit-yatay-tamrenk.svg'
@@ -71,6 +72,8 @@ export function acilisMetniDilden(dil: Dil): AcilisEkraniProps {
 export function bantAdresleriDilden(dil: Dil): Partial<Record<BantKimligi, string>> {
   const destek = rotaAdresi('sabit', 'destek', dil)
   const adaylar: Partial<Record<BantKimligi, string | null>> = {
+    // Sonuç sayfası URN-203'te (Ürün); kutu prototipteki gibi görünür, Enter oraya gider.
+    arama: rotaAdresi('sabit', 'arama', dil),
     anasayfa: `/${dil}`,
     urunler: rotaAdresi('kok', 'urunler', dil),
     'uygulama-alanlari': rotaAdresi('kok', 'uygulama-alanlari', dil),
@@ -108,9 +111,27 @@ const logoIsaret = dosyaAdresi(isaretDosyasi)
 const logoAcik = dosyaAdresi(kilitDosyasi)
 const logoKoyu = dosyaAdresi(kilitKoyuDosyasi)
 
+/**
+ * İletişim kanalları. Numara tek kaynaktan gelir (ortam değişkeni, eski siteyle aynı kural: en az 10 rakam). Veri yoksa
+ * WhatsApp hiç çizilmez. Telefon ve e-posta için henüz kaynak yok; uydurma numara yazılmaz.
+ */
+function iletisimKanallari(): BantAyari['iletisim'] {
+  const whatsapp = (process.env.NEXT_PUBLIC_SHOP_WHATSAPP ?? '').replace(/\D/g, '')
+  return whatsapp.length >= 10 ? { whatsapp } : undefined
+}
+
+/** Duyuru şeridinin "Nasıl çalışır" bağlantısı: prototipte Destek sayfasına gider; adres rota tablosundan. */
+function duyuruBagi(dil: Dil, metin: Record<string, string>): { bag?: { ad: string; href: string } } {
+  const href = rotaAdresi('sabit', 'destek', dil)
+  const ad = metin['ds.duyuru-teklif-bag']
+  return href === null || ad === undefined ? {} : { bag: { ad, href } }
+}
+
 /** Vitrin düzeninin bant ayarı: metin, adresler ve çerez tercihi tetikleyicisi. */
 export function bantAyariDilden(dil: Dil): BantAyari {
-  return { dil: dil === 'en' ? 'EN' : 'TR', metin: bantMetniDilden(dil), adresler: bantAdresleriDilden(dil), cerezTercihi: true, logoIsaret, logoAcik, logoKoyu }
+  const metin = bantMetniDilden(dil)
+  // Duyuru sözü prototiple aynı (teklif kipi); "Nasıl çalışır" Destek sayfasına gider (URN-241).
+  return { dil: dil === 'en' ? 'EN' : 'TR', metin, duyuru: { metin: metin['ds.duyuru-teklif']!, ...duyuruBagi(dil, metin) }, adresler: bantAdresleriDilden(dil), cerezTercihi: true, iletisim: iletisimKanallari(), simgeler: BANT_SIMGELERI, logoIsaret, logoAcik, logoKoyu }
 }
 
 async function dilParametreden(params: Promise<{ lang: string }>): Promise<Dil> {
