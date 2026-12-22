@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { useRouter } from 'next/navigation'
+import { CompareButton } from '@/components/ds/button/CompareButton'
 import { ProductCover } from '@/components/ds/cover/ProductCover'
 import { useSatinAl } from '@/components/kabuk/satin-al-kaydi'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
@@ -145,6 +146,16 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         {...(guven.length === 0 ? {} : { guven })}
         {...(wa === undefined || wa === '' ? {} : { iletisim: { metin: urunKonusu } })}
       />
+      {mobil ? (
+        <>
+          {/* Telefonda kapak adet, ekle, çap ve kıyas yüzeylerini çizmez (ProductCover `!mobil`): çap, adet ve ekle alt çubukta, kıyas burada (MD-16/17/18/20/25). */}
+          {kiyas === null ? null : (
+            <div style={{ display: 'flex' }}>
+              <CompareButton boyut="etiket" yazili secili={kiyas.skular.includes(sku)} onClick={() => kiyas.cevir(sku, bilgi)} metin={metin} urunAd={ad} />
+            </div>
+          )}
+        </>
+      ) : null}
     </div>
   )
 }
