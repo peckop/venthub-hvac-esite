@@ -397,7 +397,7 @@ const UNVAN_OLCUM_KURALI = [
 const OPS_YANIT_KURALI_ROLLERI = ['OPS']
 const OPS_YANIT_KURALI = [
   '## Design yorumuna yanıt (ARC-51)',
-  '- Design\'a iş veren (yeni istek, sorulan soru, bekleyen karar) OPS yanıtının gövdesine "CEVAP BEKLİYOR" yazılır (büyük/küçük harf fark etmez). Yazılmayan OPS yanıtı, Design\'ın hemen önceki yorumuna verilmiş kapanış sayılır ve `--durum` "OPS N yorum yanıtsız" sayacında yanıtsız sayılmaz.',
+  '- Design\'a iş veren (yeni istek, sorulan soru, bekleyen karar) OPS yanıtının gövdesine "CEVAP BEKLİYOR" yazılır (büyük/küçük harf fark etmez). Yazılmayan OPS yanıtı, Design\'ın hemen önceki yorumuna verilmiş kapanış sayılır ve `--durum` "OPS N yorum yanıtsız" sayacında yanıtsız sayılmaz. Durum (22 Aralık 2026, HRT-160 bulgu 10): gözlenen: Design bu tarihte arşiv ve okunur kaynak (prototip Venthub New), düzeltmeler koda yapılıyor; resmî karar teyidi bekleniyor (OPS ya da sahip). Design kanalı anlatımı Design aktifken yazılmıştır, tarihçe olarak durur.',
   '- Okuyucu ve sınır: `scripts/board/linear-yeni-yorum.cjs`. İşaretsiz yazılan iş veren yanıt için sessizlik uyarısı çalmaz; işaret OPS\'un yazım kuralıdır, kod bunu tahmin etmez.',
 ].join('\n')
 
