@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * OPS-ONAY-NO: 803
  * KTL-191 / OPS-803 — 65 değerin YALNIZ BOŞ alana yazımı: iki hedef (UnoPIM, canlı katalog_model.teknik).
  * 24 max_delivery_m3h + 35 max_pressure_pa + 6 voltage_v. Kaynak: `ops803-manifest.json` (her satırda belge + sayfa).
  * Kurallar (saf, testli): `ops803-kurallar.mjs`. Alan DOLUYSA (aynı ya da farklı değer) satır YAZILMAZ, raporlanır.
@@ -15,7 +16,7 @@
  *   --sadece <sku> bir ürünle sınırlar. Çıkış: 0 temiz · 1 yazım/doğrulama hatası · 2 girdi · 3 ön koşul ihlali.
  * Geri alma yalnız bu paketin yazdığı alanı geri çevirir; değer sonradan değişmişse dokunmaz ve raporlar.
  */
-import { onayDurumu } from './_ops-onay.mjs'
+import { betikIsNo, onayDurumu } from './_ops-onay.mjs'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -47,7 +48,7 @@ const sayimla = (rapor) => rapor.reduce((a, r) => { a[r.durum] = (a[r.durum] ?? 
  */
 function yazimOnayi(a) {
   if (!a.apply && !a.rollback) return
-  const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env)
+  const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env, undefined, { isNo: betikIsNo(fileURLToPath(import.meta.url)) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
 }
 

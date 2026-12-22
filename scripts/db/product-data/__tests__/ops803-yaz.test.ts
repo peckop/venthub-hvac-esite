@@ -12,7 +12,7 @@ import { canli, unopim } from '../ops803-yaz.mjs'
 
 /** OPS onay anahtarı testte taklit edilir: gerçek anahtar dosyasına dokunulmaz; kapı davranışı aşağıda ayrıca sınanır. */
 const onay = vi.hoisted(() => ({ izin: true }))
-vi.mock('../_ops-onay.mjs', () => ({ onayDurumu: () => ({ izin: onay.izin, sebep: onay.izin ? 'test' : 'test: onay yok' }) }))
+vi.mock('../_ops-onay.mjs', () => ({ betikIsNo: () => '803', onayDurumu: () => ({ izin: onay.izin, sebep: onay.izin ? 'test' : 'test: onay yok' }) }))
 
 type Json = Record<string, unknown>
 type Urun = { sku: string; parent: null; family: string; additional: null; status: boolean; updated_at: string; values: { common: Json; categories: string[] } }
