@@ -311,6 +311,14 @@ const HEP_KOSAN_BEKLENTISI: HepKosanBeklentisi[] = [
     },
     anahtarlar: ['name', 'if', 'env', 'run'],
   },
+  // ARC-424 (OPS-786): PR şartname kapısı. Yalnız PR olayında; gövde yalnız env'den; koşulsuz çalışır (ayna koşulu taşırsa düzenleme koşusunda atlanırdı), `continue-on-error` yok.
+  {
+    ad: 'PR şartname kapısı (OPS-786)',
+    kosul: PR_KOSULU,
+    run: 'run: node scripts/board/pr-sartname-kapisi.cjs',
+    env: { PR_GOVDE: '${{ github.event.pull_request.body }}' },
+    anahtarlar: ['name', 'if', 'env', 'run'],
+  },
   // ALT-181 (ALT-177): yönlendirme tablosu kapısı. Salt-okuma, olaydan bağımsız; koşulsuz çalışır (ayna koşulu taşırsa düzenleme koşusunda atlanırdı), `continue-on-error` yok.
   {
     ad: 'Yönlendirme tablosu kapısı (ALT-181)',

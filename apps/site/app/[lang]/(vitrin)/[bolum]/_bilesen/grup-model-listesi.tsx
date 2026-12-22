@@ -1,5 +1,6 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import React from 'react'
 import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds/listing/ModelList'
 import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
@@ -39,7 +40,24 @@ function secenekler(degerler: readonly string[], adOf: (d: string) => string): F
   return [...sayac].map(([deger, n]) => ({ deger, ad: adOf(deger), n }))
 }
 
-export function GrupModelListesi({ dil, baslik, modeller, sutunlar, turAdlari, turBasligi, markaBasligi, metin }: GrupModelListesiProps) {
+/**
+ * `?marka=<ad>` (markalar sayfasındaki grup çipinin hedefi, MK-10): yalnız bu uçta okunur (`useSearchParams` kendi `Suspense`'inde; yedek
+ * aynı listeyi isteksiz çizer, sunucu HTML'i tam gelir). Liste açılır ve marka süzgeci seçili başlar; listede olmayan marka yok sayılır.
+ */
+function MarkaIstegiOku(props: GrupModelListesiProps) {
+  const istek = useSearchParams()?.get('marka') ?? null
+  return <GrupModelListesiIc {...props} markaIstegi={istek} />
+}
+
+export function GrupModelListesi(props: GrupModelListesiProps) {
+  return (
+    <React.Suspense fallback={<GrupModelListesiIc {...props} markaIstegi={null} />}>
+      <MarkaIstegiOku {...props} />
+    </React.Suspense>
+  )
+}
+
+function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBasligi, markaBasligi, metin, markaIstegi }: GrupModelListesiProps & { markaIstegi: string | null }) {
   const mobil = React.useContext(OlcuBaglam)
   const ekle = React.useContext(ListeBaglam)?.ekle
   const onEkle = (sku: string, eylem: 'teklif' | 'sepet') => {
@@ -48,8 +66,9 @@ export function GrupModelListesi({ dil, baslik, modeller, sutunlar, turAdlari, t
     if (m === undefined) return
     ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorsel === undefined ? {} : { foto: m.gorsel }) })
   }
-  const [acik, setAcik] = React.useState(false)
-  const [secili, setSecili] = React.useState<Secili>({})
+  const gecerliMarka = markaIstegi !== null && markaIstegi !== '' && modeller.some((m) => m.marka_suz === markaIstegi) ? markaIstegi : null
+  const [acik, setAcik] = React.useState(gecerliMarka !== null)
+  const [secili, setSecili] = React.useState<Secili>(gecerliMarka === null ? {} : { marka: [gecerliMarka] })
   const [sayfa, setSayfa] = React.useState(1)
   // Telefonda liste açık başlar (GR-61: çip şeridi ve Filtrele katlı bölümün içindedir); kullanıcı kapatabilir. Masaüstü kapalı başlar (GR-60).
   const [telefondaKapali, setTelefondaKapali] = React.useState(false)

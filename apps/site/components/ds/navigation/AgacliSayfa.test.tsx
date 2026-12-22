@@ -31,6 +31,30 @@ describe('AgacliSayfa', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('ilkDar=false (ürün grubu, GR-20): kayıtsız ziyaretçide 1366 genişlikte ağaç AÇIK başlar; varsayılan daralmış ray', () => {
+    const onceki = window.innerWidth
+    window.innerWidth = 1366
+    window.localStorage.removeItem('vh-agac-dar')
+    try {
+      const { unmount } = render(
+        <AgacliSayfa dugumler={AGAC} bulunulan="g:fan" metin={METIN} ilkDar={false}>
+          <h1>Fanlar</h1>
+        </AgacliSayfa>,
+      )
+      expect(screen.getByPlaceholderText('ds.agacta-ara')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'ds.genislet' })).toBeNull()
+      unmount()
+      render(
+        <AgacliSayfa dugumler={AGAC} bulunulan="g:fan" metin={METIN}>
+          <h1>Fanlar</h1>
+        </AgacliSayfa>,
+      )
+      expect(screen.getByRole('button', { name: 'ds.genislet' })).toBeTruthy()
+    } finally {
+      window.innerWidth = onceki
+    }
+  })
+
   it('ağaç verisi boşsa yan sütun çizilmez, içerik kalır (veri boş yolu)', () => {
     const { container } = render(
       <AgacliSayfa dugumler={[]} bulunulan="" metin={METIN}>

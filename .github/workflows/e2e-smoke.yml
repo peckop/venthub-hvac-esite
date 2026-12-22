@@ -39,6 +39,11 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+  # ALT-344 (1. aşama, Recep onayı OPS-791): admin-smoke canlıyı okur; PR ve master itmesinde YALNIZ değişiklik canlıyı ilgilendiriyorsa koşar
+  # (karar scripts/ci/canli-db-gerekli-mi.cjs). Diğer değişiklikler günde 1 kez bu zamanlı koşuda ve elle tetiklemede denetlenir. 05:00 UTC =
+  # 08:00 TSİ (DB Advisor 04:30 UTC'de başlar; ikisi aynı anda canlıya yüklenmesin). Kırmızı zamanlı koşu depo sahiplerine GitHub e-postası gönderir.
+  schedule:
+    - cron: '0 5 * * *'
 
 # Güvenlik karnesi 2026-11 C8 (OPS-211): en dar izin, `ci.yml` ile aynı ölçü. Depo PUBLIC: `permissions:` yazılınca
 # `contents: read` ZORUNLU. `pull-requests: read`: elle tetiklemede `gh pr list` (merge-ref çözümü, aşağıda).
@@ -57,15 +62,17 @@ jobs:
   admin-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # OPS-780 / ALT-332 / ALT-340: master push'ta admin-smoke KENDİ grubunda koşar ve yeni birleşme gelince eski commit'in
-    # smoke'u (bekleyen ya da çalışan) İPTAL edilir: eski commit'in smoke'u artık bir şey söylemez (PR'ı birleşmeden önce
-    # geçti, yenisi son hâli sınar). Eskiden üç iş ortak iptalsiz sıradaydı (queue: max) ve her birleşmenin smoke'u imaj
-    # yayınlarını 20+ dk bekletti (21 Aralık). İmaj işleri ayrı gruplardadır (yayin-imaji.yml, yeni-site-imaj.yml).
+    # OPS-780 / ALT-332 / ALT-340 / ALT-344: master push'ta admin-smoke KENDİ grubunda ve İPTALSİZ sırada koşar (queue: max). ALT-344'ten
+    # beri canlıyı ilgilendirmeyen itmeler adım düzeyinde atlanır ama işe yine girer; iptalli grup olsaydı atlanan bir itme, canlıyı
+    # ilgilendiren önceki commit'in smoke'unu İPTAL ederdi (denetçi bulgusu, #3163). Atlanan koşu saniyeler sürer, sıra kısa kalır.
+    # Eskiden üç iş ortak sıradaydı ve smoke'lar imaj yayınlarını 20+ dk bekletti (21 Aralık); İmaj işleri ayrı gruplardadır
+    # (yayin-imaji.yml, yeni-site-imaj.yml), bu sıra yalnız smoke'ları dizer.
     # PR ve elle koşumda grup koşuya özeldir (run_id): PR davranışı iş akışı düzeyindeki concurrency'de aynen durur.
     # Bekçi: INV-CANLI-DB-SIRA-1.
     concurrency:
       group: ${{ github.event_name == 'push' && 'canli-db-okuma-master-smoke' || format('canli-db-okuma-{0}-{1}', github.workflow, github.run_id) }}
-      cancel-in-progress: true
+      cancel-in-progress: false
+      queue: max
     steps:
       # ══════════════════════════════════════════════════════════════════════
       # ELLE TETİKLEMEDE DE MERGE-REF TEST EDİLİR (T066-VH, 2026-08-16)
@@ -110,20 +117,31 @@ jobs:
       # PR'ın değişen dosyalarının TÜMÜ dar sınıflardaysa (belge, edge, betik, karma) siteye dokunulmamıştır: derleme, tarayıcı ve canlı veritabanı
       # smoke'u ATLANIR; iş yine koşar ve `admin-smoke` adıyla YEŞİL biter (zorunlu kontrol adı değişmez; iş düzeyinde `if`/`needs` KULLANILMAZ:
       # sınıf işi çökerse bağımlı iş "atlandı" = yeşil sayılırdı, adım düzeyi bu deliği kapatır). Çıktı boş/eksik/bilinmiyorsa HER ŞEY koşar.
-      # OPS-780 / ALT-332 — KAPI DARALTMASI (Recep onayı 21 Aralık 2026): PR yalnız `apps/site/` ve `docs/` altını değiştiriyorsa bu işin
-      # CANLI veritabanını okuyan adımları atlanır (iş ADI admin-smoke DEĞİŞMEZ: zorunlu kontrol, adım düzeyinde atlama yeşil sayılır).
+      # OPS-780 / ALT-332 / ALT-344 — KAPI DARALTMASI (Recep onayı 21 Aralık 2026, genişletme OPS-791): PR ve master itmesi migration, edge
+      # fonksiyonu, kapı betikleri ya da kapının kendi iş akışını DEĞİŞTİRMİYORSA bu işin CANLI veritabanını okuyan adımları atlanır (iş ADI
+      # admin-smoke DEĞİŞMEZ: zorunlu kontrol, adım düzeyinde atlama yeşil sayılır; yeşil "bu koşuda canlı okunmadı" demektir, aşağıdaki
+      # bildirim adımı bunu koşu sayfasında yazar). Zamanlı (günde 1) ve elle tetiklemede karar üretilmez: her adım koşar.
       # Karar scripts/ci/canli-db-gerekli-mi.cjs'te ve TABANDAN çıkarılır; taban kopyası yoksa ya da herhangi bir hata varsa çıktı boş kalır
-      # ve her adım KOŞAR. Master itmesinde koşmaz (yalnız pull_request), yani master'da hep tam. GERİ DÖNÜŞ ŞARTI: kopya veritabanı /
-      # Türkiye sunucusu kurulunca kaldırılır (docs/standards/ci-runner-install-standard.md §2.10). Bekçi: INV-CANLI-DB-YOL-SUZGECI-1.
-      - name: Canlı DB kapıları atlanabilir mi (yalnız apps/site|docs)
+      # ve her adım KOŞAR. BEDEL: src/apps değişikliğinde duman testi PR'da koşmaz, bozulma ertesi günkü zamanlı koşuda görünür.
+      # GERİ DÖNÜŞ ŞARTI: kopya veritabanı / Türkiye sunucusu kurulunca kaldırılır (docs/standards/ci-runner-install-standard.md §2.10).
+      # Bekçi: INV-CANLI-DB-YOL-SUZGECI-1.
+      - name: Canlı DB kapıları gerekli mi (yalnız migration, edge fonksiyonu, kapı betikleri)
         id: canlidb
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          ITME_ONCESI: ${{ github.event.before }}
         run: |
           if ! git show HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs > "$RUNNER_TEMP/canli-db-gerekli-mi.cjs" 2>/dev/null; then
             echo "::notice::canlı DB kapıları: KOŞAR — taban kopyası yok (HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs)"
             exit 0
           fi
           node "$RUNNER_TEMP/canli-db-gerekli-mi.cjs" || echo "::warning::karar betiği çöktü: kapılar koşar"
+
+      - name: Bildirim — bu koşuda canlı okunmadı
+        if: ${{ steps.canlidb.outputs.atla == 'true' }}
+        run: |
+          echo "::notice title=admin-smoke::Bu değişiklik canlıyı ilgilendirmiyor: canlı veritabanı OKUNMADI, duman testi KOŞMADI. Günlük zamanlı koşu ve elle tetikleme denetler (ALT-344)."
+          echo "admin-smoke: bu koşuda canlı okunmadı (ALT-344)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Değişiklik sınıfı (siteye dokunmayan PR'da Build atlanır)
         id: sinif

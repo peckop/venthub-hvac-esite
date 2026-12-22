@@ -22,7 +22,7 @@ export function SiteHaritasiUst({
 }) {
   const mobil = React.useContext(OlcuBaglam)
   return (
-    <div>
+    <div style={{ marginTop: 'calc(-1 * var(--kapak-ust))' /* 12-21 kabul: kabuk zaten --kapak-ust üst boşluk veriyor (metin-ust ile aynı) */ }}>
       <SectionRail mobil={mobil} metin={metin} konum={[anaSayfa, { ad: baslik }]} bolumler={[]} />
       {/* Kabuktaki düzen: içerik konum satırının (telefonda başlığın) `--kapak-ust` altında başlar. */}
       <div style={{ marginTop: 'var(--kapak-ust)', maxWidth: 760 }}>

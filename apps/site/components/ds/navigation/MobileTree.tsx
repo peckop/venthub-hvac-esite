@@ -166,7 +166,7 @@ export function MobileTree({ dugumler = [], bulunulan, onGit, panel = false, aci
           ) : (
             <>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-8)' }}>
-                <span style={{ fontSize: 'var(--size-editorial)', fontWeight: 600, letterSpacing: '-0.01em', color: 'hsl(var(--text-strong))' }}>{KAT}</span>
+                <span style={{ fontSize: 'var(--size-editorial)', fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 'normal' /* GR-18: prototipte preflight yok, satır yüksekliği normal (21,7) */, color: 'hsl(var(--text-strong))' }}>{KAT}</span>
                 <button type="button" onClick={() => darYaz(true)} aria-label={M('ds.daralt', { ad: KAT })} aria-expanded={true} title={M('ds.daralt', { ad: KAT })} onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'hsl(var(--border-control))'; e.currentTarget.style.background = 'hsl(var(--surface-subtle))'; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.background = 'transparent'; }} style={{ flex: 'none', minWidth: '44px', height: '44px', padding: '0 var(--bosluk-10)', border: 'var(--cizgi-ince) solid transparent', borderRadius: '22px', background: 'transparent', color: 'hsl(var(--text-strong))', font: 'inherit', fontSize: 'var(--size-overline)', fontWeight: 600, cursor: 'pointer' }}>‹ {M('t.gizle')}</button>
               </div>
               <TextField deger={q} onDeger={(v) => setQ(v ?? '')} yerTutucu={M('ds.agacta-ara')} aria-label={M('ds.agacta-ara')} metin={metin} />

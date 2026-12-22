@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { GrupGovdesi, type GrupSayfaVerisi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/grup-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
@@ -36,6 +36,13 @@ const ICERIK: GrupIcerigi = {
   sss: [{ soru: 'Hangi fanı seçmeliyim?', cevap: 'Debi ve basınca bakın.' }],
 }
 const VERI: GrupSayfaVerisi = { icerik: ICERIK, agac: { dugumler: [], bulunulan: '' }, bulucu: null }
+
+/** Adres sorgusu (`?marka=`): markalar sayfasındaki grup çipinin hedefi (MK-10). */
+const sorgu = vi.hoisted(() => ({ deger: '' }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(sorgu.deger), useRouter: () => ({ push: () => undefined }) }))
+beforeEach(() => {
+  sorgu.deger = ''
+})
 
 function ciz(mobil: boolean, veri: GrupSayfaVerisi = VERI, dil: 'tr' | 'en' = 'tr') {
   return render(
@@ -124,6 +131,19 @@ describe('GrupGovdesi', () => {
     expect(depo).toHaveLength(1)
     expect(depo[0]).toMatchObject({ sku: 'S-1', adet: 1, ad_tr: 'Punto 100', ad_en: 'Punto 100 EN' })
     expect(JSON.stringify(depo[0])).toContain('/tr/urunler/punto-100-p-s-1')
+  })
+
+  it('?marka=AVenS: model listesi açık gelir ve yalnız bu markanın modelleri görünür; listede olmayan marka yok sayılır (MK-10)', () => {
+    sorgu.deger = 'marka=AVenS'
+    ciz(false)
+    expect(screen.getByRole('button', { name: /Tüm modeller/ }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.queryByText('Punto 100')).toBeNull()
+    expect(screen.getByText('Punto 120')).toBeTruthy()
+    cleanup()
+    sorgu.deger = 'marka=Yokmarka'
+    ciz(false)
+    expect(screen.getByRole('button', { name: /Tüm modeller/ }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByText('Punto 100')).toBeTruthy()
   })
 
   it('tür yoksa ürün türleri bölümü çizilmez; model listesi yine çizilir', () => {

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { AtlaBaglantisi } from './atla-baglantisi'
 import type { BantAyari } from './bant-menu'
 import { BantTepsileri } from './bant-tepsiler'
+import { GeriArama } from './geri-arama'
 import { KabukTost } from './kabuk-tost'
 import { MenuDugmesi } from './menu-dugmesi'
 import { KABUK_ANAHTARLARI, kabukMetni, type KabukMetni } from './metin'
@@ -58,6 +59,7 @@ export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, e
           }
         />
         <BantTepsileri bant={bant} />
+        <GeriArama metin={bant.metin} />
         {ekler}
         </KabukTost>
       </OlcuKoku>

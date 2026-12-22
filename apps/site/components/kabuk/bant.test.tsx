@@ -154,7 +154,9 @@ describe('bant: telefon', () => {
     const eylem = menu.getByRole('link', { name: sozluk('tr')['f.cerezTercih'] })
     // "Teklif listesi" de panel açan eylemdir.
     const panelSatiri = menu.getByRole('link', { name: new RegExp(`^${sozluk('tr')['js.Teklif listesi']}`) })
-    const baglantilar = menu.getAllByRole('link').filter((a) => a !== eylem && a !== panelSatiri)
+    // "Bize ulaşın" kutusu da panel açan eylemdir (kanal verisi olmasa da görünür, Recep 21 Aralık).
+    const ulasKutusu = menu.getByRole('link', { name: new RegExp(`^${sozluk('tr')['ds.ulas-baslik']}`) })
+    const baglantilar = menu.getAllByRole('link').filter((a) => a !== eylem && a !== panelSatiri && a !== ulasKutusu)
     const hrefler = baglantilar.map((a) => a.getAttribute('href') ?? '')
     expect(hrefler.length).toBeGreaterThan(10)
     expect(hrefler.filter((h) => !h.startsWith('/tr/'))).toEqual([])
@@ -188,13 +190,15 @@ describe('bant: telefon', () => {
     window.sessionStorage.clear()
   })
 
-  it('"Bize ulaşın" sekmesi paneli açar; numara yoksa WhatsApp satırı çizilmez', async () => {
+  it('"Bize ulaşın" sekmesi paneli açar; numara yoksa WhatsApp satırı İletişim sayfasına gider', async () => {
     ekran(true)
     render(await duzen('tr'))
     fireEvent.click(screen.getByRole('link', { name: sozluk('tr')['ds.tab-iletisim'] }))
     const panel = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['ds.ulas-baslik'] }))
     expect(within(panel).getByText(sozluk('tr')['ds.ulas-teklif'])).toBeTruthy()
-    expect(within(panel).queryByText('WhatsApp')).toBeNull()
+    const wa = within(panel).getByText('WhatsApp').closest('a')
+    expect(wa?.getAttribute('href')).toMatch(/iletisim$/)
+    expect(wa?.getAttribute('target')).toBeNull()
     expect(panel.textContent).not.toContain('⟦')
     fireEvent.click(within(panel).getByText(sozluk('tr')['ds.ulas-teklif']))
     const liste = await waitFor(() => screen.getByRole('dialog', { name: sozluk('tr')['t.teklif-listeniz'] }))
@@ -212,12 +216,16 @@ describe('bant: telefon', () => {
     vi.unstubAllEnvs()
   })
 
-  it('masaüstü ikinci kat: Ara ve WhatsApp prototipteki gibi yalnız numara varsa çizilir (OPS-786); yer tutucu numara taşınmaz', async () => {
+  it('masaüstü ikinci kat: Ara ve WhatsApp numara yoksa da çizilir ve İletişim sayfasına gider (Recep 21 Aralık); yer tutucu numara taşınmaz', async () => {
     ekran(false)
     const bant = () => screen.getByRole('navigation', { name: sozluk('tr')['f.urunler'] })
     render(await duzen('tr'))
-    expect(within(bant()).queryByText('WhatsApp')).toBeNull()
-    expect(within(bant()).queryByText(sozluk('tr')['ds.telefonla-ara'])).toBeNull()
+    const wa = within(bant()).getByRole('link', { name: 'WhatsApp' })
+    const ara = within(bant()).getByRole('link', { name: sozluk('tr')['ds.telefonla-ara'] })
+    for (const a of [wa, ara]) {
+      expect(a.getAttribute('href')).toMatch(/iletisim$/)
+      expect(a.getAttribute('href')).not.toMatch(/^(tel:|https:\/\/wa\.me)/)
+    }
     cleanup()
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '905000000000')
     render(await duzen('tr'))
