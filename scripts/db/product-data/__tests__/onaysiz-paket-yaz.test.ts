@@ -154,6 +154,18 @@ describe('yazılı onay ONAYLI PAKETE bağlıdır (PR 3281): manifest özeti ba�
     await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger + 1 }, onceki: {} }] })).rejects.toThrow('eşleşmiyor')
     expect(rpcYazimSayisi).toBe(0)
   })
+  it('yazılı onayla rollback: boş ama null olmayan önceki değer ("" ya da {amount:null}) geri almayı KİLİTLEMEZ (ARC-432 kalıbı)', async () => {
+    onay.yazili = true
+    const cikti = geciciDizin()
+    const yedek = join(cikti, 'yedek.json')
+    const disk = JSON.parse(readFileSync(join(__dirname, '..', 'onaysiz-paket-manifest.json'), 'utf8')) as { satirlar: Array<{ sku: string; alan: string; deger: number }> }
+    const s0 = disk.satirlar[0]
+    for (const onceki of ['', '  ', { unit: 'WATT', amount: null }, { amount: '' }]) {
+      writeFileSync(yedek, JSON.stringify({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger }, onceki: { [s0.alan]: onceki } }] }))
+      const sonuc = await canli({ 'beklenen-ozet': BASLIK_SHA, cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }).then(() => '', (e: Error) => e.message)
+      expect(sonuc, JSON.stringify(onceki)).not.toContain('boş değil')
+    }
+  })
   it('yazılı onayla: çağıranın verdiği manifest diskteki dosyadan farklıysa (özet doğru söylense bile) atılır', async () => {
     onay.yazili = true
     await expect(canli({ 'beklenen-ozet': BASLIK_SHA, cikti: geciciDizin(), apply: true }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('onaylı pakette değil')
@@ -298,6 +310,8 @@ describe('katı boşluk ve zorunlu özet (OPS kararı 22 Aralık, ARC-432 kalıb
     expect(geriAlKarari(160, 160, null).eylem).toBe('sil')
     expect(geriAlKarari('160.0000', 160, '').eylem).toBe('sil')
     expect(geriAlKarari(160, 160, 125)).toEqual({ eylem: 'eski', deger: 125 })
+    expect(geriAlKarari(160, 160, { unit: 'WATT', amount: null })).toEqual({ eylem: 'eski', deger: { unit: 'WATT', amount: null } })
+    expect(geriAlKarari(160, 160, undefined).eylem).toBe('sil')
   })
   it('--beklenen-ozet ZORUNLU: verilmezse ya da yanlışsa apply ve rollback iki onay yolunda da durur; kuru koşu özet istemez', async () => {
     const cikti = geciciDizin()
