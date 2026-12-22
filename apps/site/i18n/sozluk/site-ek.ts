@@ -68,6 +68,8 @@ export const trEk = {
   'hesap.fatura.varsayilan_oldu': 'Varsayılan fatura bilgisi güncellendi.',
   // Ürün türü sayfası (URN-220): "n ürün" sayacının tekili; prototipte yalnız çoğul anahtar (`ds.n-seri`) var, EN'de "1 products" çıkıyordu.
   'tur.n-urun-1': '1 ürün',
+  // Ürün türü ve ürün grubu süzgeçlerinde değeri olmayan modellerin seçeneği (TR-72/74): prototipte `eb.tur-yok` 'Belirtilmedi', canlı ölçümde 'Belirtilmemiş'.
+  'tur.belirtilmemis': 'Belirtilmemiş',
   // Uygulama alanları liste karosunun sayı satırı (URN-233, kural 4): prototipte yalnız çoğul anahtar (`ds.n-model-n-seri`) var, EN'de "1 series · 1 models" çıkıyordu. Tekil yalnız 1 seri ve 1 model iken; 1 seri çok model ya da çok seri çoğul biçimle doğrudur.
   'ua.n-model-n-seri-1': '1 seri · 1 model',
   // Geri arama paneli (TSR-155, IL-25): gönderim sunucuda yok (STS-45); düğme bunu söyler.
@@ -125,6 +127,7 @@ export const enEk = {
   'hesap.fatura.silindi': 'Billing details deleted.',
   'hesap.fatura.varsayilan_oldu': 'Default billing details updated.',
   'tur.n-urun-1': '1 product',
+  'tur.belirtilmemis': 'Unspecified',
   'ua.n-model-n-seri-1': '1 series · 1 model',
   'geriarama.kapali': 'Sending is not open yet',
   'karsilastir.hata': 'The comparison data could not be loaded right now. Check your connection and try again.',

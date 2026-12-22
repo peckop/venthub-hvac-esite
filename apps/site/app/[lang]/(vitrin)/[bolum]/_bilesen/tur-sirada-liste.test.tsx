@@ -46,6 +46,10 @@ function veri(): TurSayfasi {
   return {
     ad: 'Banyo Fanları', adres: '/tr/urunler/banyo-fanlari', modelSayisi: 3,
     seriler: [{ slug: 's1', ad: 'Punto', modelSayisi: 2 }, { slug: 's2', ad: 'Vario', modelSayisi: 1, href: '/tr/urunler/vortice-vario-serisi' }],
+    seriGruplari: [
+      { anahtar: 's1', ad: 'Punto', kisaAd: 'Punto', modelSayisi: 2, seriSayisi: 1, seriSluglari: ['s1'] },
+      { anahtar: 's2', ad: 'Vario', kisaAd: 'Vario', href: '/tr/urunler/vortice-vario-serisi', modelSayisi: 1, seriSayisi: 1, seriSluglari: ['s2'] },
+    ],
     modeller, sutunlar: ['debi', 'basinc', 'ses'],
     fark: { kolonlar: [{ kisa: 'Punto', tam: 'Punto' }, { kisa: 'Vario', tam: 'Vario' }], satirlar: [{ tur: 'model', degerler: ['2', '1'] }, { tur: 'debi', degerler: ['100–300', '100'] }] },
     ozet: { cap: null, debi: '100', basinc: null, motor: 'AC · EC' }, kapakFoto: null, sss: [],

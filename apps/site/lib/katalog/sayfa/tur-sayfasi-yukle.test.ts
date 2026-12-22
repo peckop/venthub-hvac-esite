@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogKategori, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogKategori, KatalogMarka, KatalogModelGorsel, KatalogModelOzet, KatalogUstAile } from '@/lib/services/katalog/tipler'
 import { turSayfasi, type TurYukleyicileri } from './tur-sayfasi-yukle'
 
 /**
@@ -49,6 +49,7 @@ function yukleyiciler(o: Partial<TurYukleyicileri> = {}): TurYukleyicileri {
     fotografliModeller: vi.fn(async () => ['x1']),
     seriGorselYollari: vi.fn(async () => [{ model_id: 'x2', yol: 'https://m/X2.webp' }]),
     modelGorselleri: vi.fn(async (): Promise<readonly KatalogModelGorsel[]> => [{ id: 'g', model_id: 'x1', yol: 'https://m/kendi.webp', foto_turu: 'model', sira: 0, alt_tr: null, alt_en: null }]),
+    ustAile: vi.fn(async (): Promise<KatalogUstAile | null> => null),
     ...o,
   }
 }
@@ -94,6 +95,35 @@ describe('turSayfasi', () => {
   it('okuma hatası yutulmaz', async () => {
     const y = yukleyiciler({ aileModelleri: vi.fn(async () => Promise.reject(new Error('ağ yok'))) })
     await expect(turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', y)).rejects.toThrow('ağ yok')
+  })
+
+  it('TR-52/53: aynı üst ailenin iki serisi tek kart ve tek fark sütunu olur; üst aile satırı yalnız ikiden çok serili üst aile için okunur; liste ve süzgeç seri düzeyinde kalır', async () => {
+    const ustAile = vi.fn(async (id: string): Promise<KatalogUstAile | null> =>
+      id === 'u1' ? { id: 'u1', marka_id: 'm1', kod: 'punto', ad: 'Punto', slug_tr: 'vortice-punto-serisi', slug_en: 'vortice-punto-range', sira: 0 } : null,
+    )
+    const y = yukleyiciler({
+      kategoriSerileri: vi.fn(async () => [aile('a1', { ad_tr: 'Punto', ust_aile_id: 'u1' }), aile('a2', { ad_tr: 'Punto Filo', ust_aile_id: 'u1' }), aile('a3', { ad_tr: 'Ariett', ust_aile_id: 'u2' })]),
+      aileModelleri: vi.fn(async (id: string) => [model(`${id}-1`, id, {}), model(`${id}-2`, id, {})]),
+      markalar: vi.fn(async (): Promise<readonly KatalogMarka[]> => [{ id: 'm1', ad: 'Vortice' } as KatalogMarka]),
+      ustAile,
+    })
+    const v = await turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', y)
+    expect(v?.seriler).toHaveLength(3)
+    expect(v?.modelSayisi).toBe(6)
+    expect(v?.seriGruplari.map((g) => [g.ad, g.modelSayisi, g.seriSayisi])).toEqual([['Vortice Punto', 4, 2], ['Ariett', 2, 1]])
+    expect(v?.seriGruplari[0]?.href).toBe('/tr/urunler/vortice-punto-serisi')
+    expect(v?.fark?.satirlar[0]).toEqual({ tur: 'seri', degerler: ['2', '1'] })
+    expect(v?.fark?.kolonlar.map((k) => k.kisa)).toEqual(['Punto', 'Ariett'])
+    // u2 yalnız bir seride: satırı okunmaz.
+    expect(ustAile.mock.calls.map((c) => c[0])).toEqual(['u1'])
+  })
+
+  it('üst aile satırı bulunamazsa (null) seriler tek tek kalır; okuma hatası yutulmaz', async () => {
+    const seriler = vi.fn(async () => [aile('a1', { ad_tr: 'Punto', ust_aile_id: 'u1' }), aile('a2', { ad_tr: 'Punto Filo', ust_aile_id: 'u1' })])
+    const v = await turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', yukleyiciler({ kategoriSerileri: seriler, aileModelleri: vi.fn(async (id: string) => [model(`${id}-1`, id, {})]) }))
+    expect(v?.seriGruplari.map((g) => g.seriSayisi)).toEqual([1, 1])
+    const y = yukleyiciler({ kategoriSerileri: seriler, aileModelleri: vi.fn(async (id: string) => [model(`${id}-1`, id, {})]), ustAile: vi.fn(async () => Promise.reject(new Error('üst aile okunamadı'))) })
+    await expect(turSayfasi('banyo-fanlari', '/tr/urunler/banyo-fanlari', 'Banyo Fanları', 'tr', y)).rejects.toThrow('üst aile okunamadı')
   })
 
   it('SSS boşsa bölüm verisi boş (DB 21 Aralık: bu türün SSS satırı yok)', async () => {

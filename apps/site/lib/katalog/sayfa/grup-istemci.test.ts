@@ -6,7 +6,7 @@ import { GRUP_SUZGEC, ekSuzgecGruplari, ihtiyacOku, markasizAd, suzDegerleri, ty
  * Ürün grubu istemci ucunun saf kuralları (TSR-150 GR-47, GR-61). Beklenen değerler bilerek düz yazıdır (bağımsız kaynak).
  */
 
-const ETIKET = { motor: 'Motor', cap: 'Kanal çapı', koruma: 'Koruma sınıfı', belirtilmedi: 'Belirtilmedi' }
+const ETIKET = { faz: 'Faz', tekFaz: 'Tek faz', ucFaz: 'Üç faz', motor: 'Motor', cap: 'Kanal çapı', koruma: 'Koruma sınıfı', belirtilmedi: 'Belirtilmedi' }
 
 const m = (o: Partial<SuzKaynagi>): SuzKaynagi => ({ tur: 't1', marka_suz: 'Vortice', ...o })
 
@@ -78,6 +78,13 @@ describe('ekSuzgecGruplari (GR-61)', () => {
     const k = [m({ motor: 'AC' }), m({ motor: 'EC' }), m({})]
     const motor = ekSuzgecGruplari(k, ETIKET).find((x) => x.id === 'motor')
     expect(motor?.secenekler).toEqual([{ deger: 'AC', ad: 'AC', n: 1 }, { deger: 'EC', ad: 'EC', n: 1 }, { deger: '\u2014', ad: 'Belirtilmedi', n: 1 }])
+  })
+
+  it('faz grubu: 1 ve 3 sabit sırada, etiket sözlükten; tek fazlı küme ve fazsız model grubu çizmez (GR-61)', () => {
+    const f = [m({ faz: 3 }), m({ faz: 1 }), m({ faz: 3 }), m({})]
+    expect(ekSuzgecGruplari(f, ETIKET).find((x) => x.id === 'faz')).toEqual({ id: 'faz', baslik: 'Faz', secenekler: [{ deger: '1', ad: 'Tek faz', n: 1 }, { deger: '3', ad: 'Üç faz', n: 2 }] })
+    expect(ekSuzgecGruplari([m({ faz: 1 }), m({ faz: 1 }), m({})], ETIKET).find((x) => x.id === 'faz')).toBeUndefined()
+    expect(suzDegerleri(m({ faz: 3 }))).toEqual({ tur: 't1', marka: 'Vortice', faz: '3' })
   })
 
   it('girdi değişmez', () => {

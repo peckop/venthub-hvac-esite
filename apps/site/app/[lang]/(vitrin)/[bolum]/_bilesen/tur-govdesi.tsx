@@ -113,10 +113,11 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   })
 
   const kartlar = (mobil: boolean) =>
-    veri.seriler.map((s) => (
-      <li key={s.slug}>
+    veri.seriGruplari.map((s) => (
+      <li key={s.anahtar}>
         <CategoryCard
-          kategori={{ slug: s.slug, ad: s.ad, foto: s.foto ?? null, modelSayisi: s.modelSayisi }}
+          kategori={{ slug: s.anahtar, ad: s.ad, foto: s.foto ?? null, modelSayisi: s.modelSayisi }}
+          {...(s.seriSayisi > 1 ? { ozellik: [doldur(m.nUrun, { n: sayi(s.seriSayisi) })] } : {})}
           {...(s.href === undefined ? {} : { href: s.href })}
           {...(mobil ? { mobil: true } : {})}
           metin={kartMetni}
@@ -126,7 +127,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
       </li>
     ))
 
-  const satirAdi = { model: m.modeller, debi: m.debi, basinc: m.basinc, ses: m.ses, cap: m.cap } as const
+  const satirAdi = { seri: m.urunler, model: m.modeller, debi: m.debi, basinc: m.basinc, ses: m.ses, cap: m.cap } as const
   const satirBirimi = { debi: 'm³/h', basinc: 'Pa', ses: 'dB(A)', cap: 'mm' } as const
   const fark =
     veri.fark === null ? null : (
@@ -137,7 +138,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           kolonlar={veri.fark.kolonlar}
           satirlar={veri.fark.satirlar.map((s) => ({
             ad: satirAdi[s.tur],
-            ...(s.tur === 'model' ? {} : { birim: satirBirimi[s.tur] }),
+            ...(s.tur === 'model' || s.tur === 'seri' ? {} : { birim: satirBirimi[s.tur] }),
             degerler: s.degerler,
           }))}
         />
