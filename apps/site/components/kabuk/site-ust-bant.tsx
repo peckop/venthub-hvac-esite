@@ -87,10 +87,13 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
   const satinAlVar = useSatinAlKaydi().var
   // "Bize ulaşın" ve "Teklif listeniz" panelleri (prototip). FullMenu kartı `vh-ulas-ac` olayını yayar.
   const [ulas, setUlas] = useState(false)
+  const [ulasKonu, setUlasKonu] = useState('')
   const { acik: listeAcik, ayarla: setListeAcik } = useContext(ListePaneliBaglam)
   useEffect(() => {
-    const ac = () => {
+    const ac = (ev: Event) => {
+      const d = (ev as CustomEvent<{ konu?: string } | null>).detail
       setMenuAcik(false)
+      setUlasKonu((d && d.konu) || '')
       setUlas(true)
     }
     window.addEventListener('vh-ulas-ac', ac)
@@ -318,6 +321,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           M={m}
           iletisim={bant.iletisim}
           iletisimAdresi={bantAdresi(bant, 'iletisim')}
+          konu={ulasKonu}
           onKapat={() => setUlas(false)}
           onTeklif={() => {
             setUlas(false)
