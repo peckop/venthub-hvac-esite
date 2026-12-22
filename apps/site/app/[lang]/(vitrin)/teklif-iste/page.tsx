@@ -69,7 +69,7 @@ export default async function TeklifIsteRotasi({ params }: Ozellikler) {
         <TeklifFormu
           dil={lang === 'en' ? 'EN' : 'TR'}
           metin={formMetni(lang)}
-          adresler={{ urunler: rotaAdresi('kok', 'urunler', lang), secici: rotaAdresi('sabit', 'hesapla', lang), kvkk: rotaAdresi('sabit', 'yasal-kvkk', lang) }}
+          adresler={{ urunler: rotaAdresi('kok', 'urunler', lang), secici: rotaAdresi('sabit', 'hesapla', lang), kvkk: rotaAdresi('sabit', 'yasal-kvkk', lang), anasayfa: `/${lang}`, hesapOlustur: rotaAdresi('sabit', 'kayit', lang) }}
           yolSimgeleri={{ a: dosyaAdresi(teklifDosyasi), b: dosyaAdresi(projeDosyasi) }}
           sektorSimgeleri={SEKTOR_SIMGELERI}
           gonderimAcik={TALEP_GONDERIMI_ACIK}
