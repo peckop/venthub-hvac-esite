@@ -367,6 +367,8 @@ describe('ARC-438 · numarasız durdurma yalnız AÇIK EMİR cümlesiyle düşü
     'hata var, 3000 ürün etkilenir', // bir durum bildirimi, emir yok
     'ben 1250 dedim ama olmaz', // itiraz, başka iş; emir cümlesi değil
     'bekliyoruz', 'sorun değil', 'sorun yok', 'yanlış hatırlıyor olabilirim', 'sonra bakarız ama önce şunu söyle', 'hayır, sorun değil',
+    // OPS incelemesi (#3385, fb023aa2b): son-fiil kuralı bunları düşürüyordu
+    'merak etme', 'dert etme', 'sorun olmasın', 'aksama olmasın', 'teker teker yazmak istemiyorum', 'müşteri beklesin', 'bunu ben yazmıyorum',
     'kabul etmiyorsunuz', 'bu sorunu çözün', 'yarın sonra konuşuruz', 'değil mi?', 'yazma mı?', 'bekle mi?', 'dur mu?', 'dur?', 'yazma?', 'bekle?', 'neyse, iptal?',
     'ürün sayfası yazma ekranında bekleyen bir hata var, bakar mısın', 'veritabanına yazmayı mı bırakalım?', 'canlı yazımı durdur mu?', 'işi iptal et mi?',
     'durdurulduğunu görüyorum', 'yazmanın sorunu yok', 'biraz sonra bakarız', 'iptal edildi', 'bırakmadım', 'yazmadan önce kontrol ettim', 'bu kadar yavaş mı ilerliyoruz? bu kadar zor mu?',
@@ -387,6 +389,7 @@ describe('ARC-438 · numarasız durdurma yalnız AÇIK EMİR cümlesiyle düşü
     'canlı yazımı durdur', 'her şeyi durdur', 'bu gece yazma', 'veritabanına yazma', 'işi iptal et', 'yazmayalım', 'yapmayalım', 'iptal edelim', 'biraz bekle',
     // güvenlik taraması: sondaki nezaket dolgusu ve DURDUR_SOZ'deki yasak fiiller de son-fiil kuralında
     'veritabanına yazma lütfen', 'canlı yazımı durdur lütfen', 'veritabanına dokunma', 'canlıya gönderme', 'işi hemen iptal et lütfen', 'bunu artık yapma tamam',
+    'devam etme', 'devam etmeyin', 'yazılmasın', 'olmasın', 'bekleyin', 'yazmıyorum', 'onaylamıyorum', 'reddettim', 'durun',
     'yazmayı bırak', 'sorun var, bunu şimdi durdur', 'durduralım', 'çalıştırmayın', 'vazgeçelim', 'bence geri alalım hemen yazma', 'o halde geri al', 'işi bırakalım',
   ]
   it.each(DUSER)('onay DÜŞER (açık emir cümlesi): %j', (m) => {

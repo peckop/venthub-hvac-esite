@@ -197,7 +197,11 @@ const DURDUR_DOLGU = new Set([
  * bağımsız emirdir ("canlı yazımı durdur", "bu gece yazma", "veritabanına yazma", "işi iptal et", "yazmayalım", "yazmayı bırak"). İki anlamlı sözcükler
  * (dur, olmaz, bekle, sakin, ret, wait, hold) burada YOK: onlar yalnız tam-cümle kuralında sayılır.
  */
-const IKI_ANLAMLI = new Set(['dur', 'olmaz', 'bekle', 'sakin', 'ret', 'red', 'wait', 'hold'])
+// Bu sözcükler sıradan cümleyi de bitirir ("merak etme", "sorun olmasın", "müşteri beklesin", "bunu ben yazmıyorum"): son-fiil kuralında YOK, yalnız tam-cümle kuralında ("devam etme" yine düşer)
+const IKI_ANLAMLI = new Set([
+  'dur', 'olmaz', 'bekle', 'sakin', 'ret', 'red', 'wait', 'hold', 'etme', 'etmeyin', 'istemiyorum', 'olmasin', 'olmamali', 'beklesin', 'bekleyin', 'beklet', 'bekletin',
+  'bekleyelim', 'bekletelim', 'dursun', 'durun', 'duralim', 'yazmiyorum', 'yapmiyorum', 'onaylamiyorum', 'reddettim',
+])
 // DURDUR_SOZ'den türetilir (iki küme birbirinden kopmasın: güvenlik taraması) + "-alım/-elim" önerme kipleri
 const DURDUR_SON = new Set([
   ...[...DURDUR_SOZ].filter((t) => !IKI_ANLAMLI.has(t)),
