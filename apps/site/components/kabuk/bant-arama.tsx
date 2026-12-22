@@ -127,7 +127,7 @@ export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false,
             })),
           }}
           // Prototip (aramaKur): doğrudan eşleşmede "tüm sonuçlar" satırı yok; yazım düzeltmesi ve gevşetme notu öneri kutusunda.
-          {...(oneriler === undefined && sorgu.trim().length >= 2 && !okunan.dogrudan ? { tumSonuc: { metin: yerTutucuDoldur(metin['ds.arama-tum'] ?? '', { q: sorgu.trim() }), onClick: () => ara(sorgu) } } : {})}
+          {...(oneriler === undefined && sorgu.trim().length >= 2 && !okunan.dogrudan ? { tumSonuc: { metin: yerTutucuDoldur(metin['ds.arama-tum'] ?? '', { q: sorgu.trim() }), href: `${adres}?q=${encodeURIComponent(sorgu.trim())}`, onClick: (e) => { e.preventDefault(); ara(sorgu) } } } : {})}
           {...(oneriler === undefined && okunan.bunuMu ? { bunuMu: { metin: yerTutucuDoldur(metin['ds.arama-bunu-mu'] ?? '', { ad: okunan.bunuMu.ad }), onClick: () => setSorgu(okunan.bunuMu?.q ?? '') } } : {})}
           {...(oneriler === undefined && okunan.uyari ? { uyari: yerTutucuDoldur(metin['ds.arama-gevsek'] ?? '', { q: okunan.uyari.q, q2: okunan.uyari.q2 }) } : {})}
           // Boş kutuda: son aramalar (8, bu cihazda) ve son baktıklarınız (3). Yalnız kutu açıkken okunur (sunucu çıktısı depoya dokunmaz).

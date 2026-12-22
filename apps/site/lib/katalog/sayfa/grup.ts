@@ -305,7 +305,8 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const seriMetni = `${seriKarti?.slug ?? ''} ${seriKarti?.ad ?? ''}`.toLocaleLowerCase('en-US')
       if (teknikMetni(model.teknik, 'atex_zone') !== null || teknikMetni(model.teknik, 'atex_marking') !== null || seriMetni.includes('atex')) satir.atex = true
       if (seriMetni.includes('radon')) satir.radon = true
-      if (seriKarti?.slug !== undefined && seriKarti.slug !== '') satir.seriKimlik = seriKarti.slug
+      // GR-41: dilden bağımsız kararlı kimlik (seri kodu); adres parçası (`slug_tr`/`slug_en`) dile göre değişir ve `seri:` hedefiyle eşleşmezdi.
+      if (aile.kod !== '') satir.seriKimlik = aile.kod
       const alanlar = alanBaglari.get(aile.id)
       if (alanlar !== undefined && alanlar.size > 0) satir.alanKodlari = [...alanlar]
       // Canlı katalogda faz metin olarak da gelir ("1", "3"; GR-61): sayı ve sayı yazan metin okunur.

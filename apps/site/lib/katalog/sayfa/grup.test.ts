@@ -116,6 +116,26 @@ describe('grupIcerigi', () => {
     expect(g?.modelSayisi).toBe(2)
   })
 
+  it('GR-41: model satırının seri kimliği seri KODUdur (dilden bağımsız); adres parçası bulucunun seri: hedefiyle eşleşmezdi', async () => {
+    const quiet = seri({ id: 's-quiet', kategori_id: 'k-banyo', kod: 'vortice-lineo-quiet', ad_tr: 'Lineo Quiet', slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-silent-duct-fans', model_sayisi: 1 })
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: [quiet], modeller: { 's-quiet': [model({ id: 'q-1', sku: 'Q-1' })] } }))
+    expect(g?.modeller.map((m) => m.seriKimlik)).toEqual(['vortice-lineo-quiet'])
+  })
+
+  it('GR-53: çocuksuz "grup-tür" kökü (Nem Alma) kendisi tür olarak ilgili türlerde çıkar; kartı seri sayfasına gider', async () => {
+    const nem = dugum({ id: 'k-nem', kod: 'dehumidifiers', ad_tr: 'Nem Alma Cihazları', ad_en: 'Dehumidifiers', slug_tr: 'nem-alma-cihazlari', slug_en: 'dehumidifiers', cocuklar: [] })
+    const deumido = seri({ id: 's-deumido', kategori_id: 'k-nem', ad_tr: 'Vortice Deumido', ad_en: 'Vortice Deumido', slug_tr: 'vortice-deumido-nem-alma-cihazlari', slug_en: 'vortice-deumido-dehumidifiers', model_sayisi: 3 })
+    const y = yukleyiciler({
+      agac: [GRUP, nem],
+      seriler: [...SERILER, deumido],
+      modeller: MODELLER,
+      baglanti: ['dehumidifiers'],
+      sayimlar: [{ kategori_id: 'k-banyo', model_sayisi: 2, kapak_gorsel_yol: null }, { kategori_id: 'k-konut', model_sayisi: 1, kapak_gorsel_yol: null }, { kategori_id: 'k-nem', model_sayisi: 3, kapak_gorsel_yol: null }],
+    })
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', y)
+    expect(g?.ilgili).toMatchObject([{ kod: 'dehumidifiers', ad: 'Nem Alma Cihazları', modelSayisi: 3, href: '/tr/urunler/vortice-deumido-nem-alma-cihazlari' }])
+  })
+
   it('GR-52/53: ilgili ürün türleri başka grubun türünden gelir; tek serili türün kartı seri sayfasına gider; kendi altındaki, modeli olmayan ve ağaçta olmayan bağlantı çıkmaz', async () => {
     const hrv = dugum({
       id: 'k-igk', kod: 'igk', ad_tr: 'Isı Geri Kazanım', ad_en: 'Heat Recovery', slug_tr: 'isi-geri-kazanim',

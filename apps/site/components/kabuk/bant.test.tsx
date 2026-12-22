@@ -224,12 +224,11 @@ describe('bant: telefon', () => {
     return engellendi
   }
 
-  it('menüdeki her bağlantı gerçek adrese gider: tıklama engellenmez, menü kapanır; "Ürünler" menüde', async () => {
+  it('menüdeki her bağlantı gerçek adrese gider: tıklama engellenmez, menü kapanır; "Ürünler" kök satırı yok (KB-38)', async () => {
     ekran(true)
     render(await duzen('tr'))
     const menu = await menuyuAc()
-    const urunler = menu.getByRole('link', { name: new RegExp(`^${sozluk('tr')['tx.e_urunler']}`) })
-    expect(urunler.getAttribute('href')).toBe('/tr/urunler')
+    expect(menu.queryByRole('link', { name: new RegExp(`^${sozluk('tr')['tx.e_urunler']}`) })).toBeNull()
     // "Çerez tercihleri" adres değil eylemdir (FullMenu onu "#" ile çizer): tıklaması engellenir, ayrı sınanır.
     const eylem = menu.getByRole('link', { name: sozluk('tr')['f.cerezTercih'] })
     // "Teklif listesi" de panel açan eylemdir.
