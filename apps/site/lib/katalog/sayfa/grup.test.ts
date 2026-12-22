@@ -147,6 +147,22 @@ describe('grupIcerigi', () => {
     expect(b?.koruma).toBeUndefined()
   })
 
+  it('HS-143: teknik.pq_curve (en yüksek hız eğrisi) satıra egri olarak girer; bozuk ya da tek noktalı eğri girmez', async () => {
+    const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 3 })]
+    const modeller = {
+      's-ca': [
+        model({ id: 'm-a', sku: 'VRT-1', ad_tr: 'A', ad_en: 'A', teknik: { pq_curve: [[0, 200], [100, 150], [300, 0]] } }),
+        model({ id: 'm-b', sku: 'VRT-2', ad_tr: 'B', ad_en: 'B', teknik: { pq_curve: [[0, 200]] } }),
+        model({ id: 'm-c', sku: 'VRT-3', ad_tr: 'C', ad_en: 'C', teknik: { pq_curve: 'bozuk' } }),
+      ],
+    }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
+    const [a, b, c] = g?.modeller ?? []
+    expect(a?.egri).toEqual([[0, 200], [100, 150], [300, 0]])
+    expect(b?.egri).toBeUndefined()
+    expect(c?.egri).toBeUndefined()
+  })
+
   it('İngilizce: adı o dilde boş model satırı listeye ve sayıya girmez; tanım yoksa null', async () => {
     const g = await grupIcerigi('residential-ventilation-products', 'en', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
     expect(g?.tanim).toBeNull()

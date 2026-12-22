@@ -95,3 +95,29 @@ export function ekSuzgecGruplari(modeller: readonly SuzKaynagi[], etiket: GrupSu
     (g) => g.secenekler.length > 1,
   )
 }
+
+/** Hesapla'nın `ihtD` (m³/h) üst sınırı: dışarıdan gelen sorgu makul bir değerle sınırlanır (DS ihtiyaç süzmesi sayı bekler). */
+const IHTIYAC_DEBI_UST = 10_000_000
+/** `ihtP` (Pa) üst sınırı. */
+const IHTIYAC_BASINC_UST = 100_000
+
+/** Sorgu değeri → pozitif sonlu sayı (virgül ondalık kabul); aksi halde `null`. `sifirOk`: 0 geçerli sayılır (basınç). */
+function sorguSayisi(ham: string | null, ust: number, sifirOk: boolean): number | null {
+  if (ham === null) return null
+  const s = ham.trim().replace(',', '.')
+  if (s === '' || !/^\d+(\.\d+)?$/.test(s)) return null
+  const n = Number(s)
+  if (!Number.isFinite(n) || n > ust) return null
+  return n > 0 || (sifirOk && n === 0) ? n : null
+}
+
+/**
+ * Hesapla düğmelerinin (`Bu debiyle ürün bul`, `Uygun fanları göster`) `?ihtD=<debi>&ihtP=<basınç>` sorgusu (HS-143). Debi geçerli değilse
+ * `null` (süzme çalışmaz, liste olduğu gibi kalır); basınç geçersiz ya da yoksa yalnız debi taşınır (DS süzmeyi ikisi birden doluyken çalıştırır).
+ * Saf kural: istemci ucu yalnız bunu çağırır; sorgu dışarıdan gelir, bu yüzden sayı biçimi ve üst sınır burada denetlenir.
+ */
+export function ihtiyacOku(ihtD: string | null, ihtP: string | null): { debi: number; basinc: number | null } | null {
+  const debi = sorguSayisi(ihtD, IHTIYAC_DEBI_UST, false)
+  if (debi === null) return null
+  return { debi, basinc: sorguSayisi(ihtP, IHTIYAC_BASINC_UST, true) }
+}
