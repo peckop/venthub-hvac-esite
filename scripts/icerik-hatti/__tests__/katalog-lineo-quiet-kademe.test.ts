@@ -85,6 +85,10 @@ describe('katalog-lineo-quiet-kademe (KTL-175)', () => {
     const once = [{ model_id: 'a', kademe_no: 1, guc_w: null, durum: 'yayinda' }, { model_id: 'b', kademe_no: 1, guc_w: 1, durum: 'yayinda' }]
     expect(sonDenetim(once, [{ model_id: 'a', kademe_no: 1, guc_w: 5, durum: 'yayinda' }, once[1]], hedef)).toEqual([])
     expect(sonDenetim(once, [once[0], once[1]], hedef)[0]).toMatch(/guc_w/)
+    // jsonb anahtar sırası farklı gelse de eşit değer "istenen değerde değil" sayılmaz (22 Aralık yazımı)
+    const jh = [{ model_id: 'a', kademe_no: 1, guc_w: 5, egri_pq: { b: 2, aa: 1 } }]
+    const jo = [{ model_id: 'a', kademe_no: 1, guc_w: null, egri_pq: null }]
+    expect(sonDenetim(jo, [{ model_id: 'a', kademe_no: 1, guc_w: 5, egri_pq: { aa: 1, b: 2 } }], jh)).toEqual([])
     expect(() => argumanlar(['--yaa'])).toThrow(/bilinmeyen/)
     expect(argumanlar(['--kiraci', 'k', '--yaz'])).toEqual({ yaz: true, kiraci: 'k' })
   })

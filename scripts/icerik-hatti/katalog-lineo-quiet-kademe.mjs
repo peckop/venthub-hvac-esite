@@ -18,6 +18,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { jsonbEsit } from './jsonb-esit.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 export const TABLO = 'katalog_model_kademe'
@@ -103,12 +104,12 @@ export function sonDenetim(once, sonra, hedef) {
     const y = yeni.get(anahtar(e))
     if (!y) { h.push(`${anahtar(e)}: satır yok`); continue }
     if (hedefAnahtar.has(anahtar(e))) continue
-    for (const k of Object.keys(e)) if (k !== 'updated_at' && JSON.stringify(e[k]) !== JSON.stringify(y[k])) h.push(`${anahtar(e)}: beklenmeyen değişiklik (${k})`)
+    for (const k of Object.keys(e)) if (k !== 'updated_at' && !jsonbEsit(e[k], y[k])) h.push(`${anahtar(e)}: beklenmeyen değişiklik (${k})`)
   }
   for (const t of hedef) {
     const y = yeni.get(anahtar(t))
     if (!y) { h.push(`${anahtar(t)}: yazılmamış`); continue }
-    for (const k of KOLONLAR) if (k in t && JSON.stringify(y[k]) !== JSON.stringify(t[k])) h.push(`${anahtar(t)}: ${k} istenen değerde değil`)
+    for (const k of KOLONLAR) if (k in t && !jsonbEsit(y[k], t[k])) h.push(`${anahtar(t)}: ${k} istenen değerde değil`)
   }
   return h
 }
