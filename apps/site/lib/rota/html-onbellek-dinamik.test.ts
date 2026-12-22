@@ -14,7 +14,7 @@ const { match } = require('next/dist/compiled/path-to-regexp') as { match: (kayn
 
 const KOK = join(process.cwd(), 'app', '[lang]')
 // Dış (EN) ad içeride TR klasör adıyla durur (next.config rewrites); kuralın iki dilli kaynakları için karşılıklar.
-const EN_ADI: Record<string, string> = { hesap: 'account', arama: 'search' }
+const EN_ADI: Record<string, string> = { hesap: 'account', arama: 'search', teklif: 'quote' }
 
 function dosyalar(klasor: string): string[] {
   return readdirSync(klasor, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? dosyalar(join(klasor, d.name)) : [join(klasor, d.name)]))
