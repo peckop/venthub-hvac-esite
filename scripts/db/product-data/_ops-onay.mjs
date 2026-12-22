@@ -134,6 +134,9 @@ const DURDUR = new RegExp(
     'vazgec\\w*', 'bekle\\w*', 'beklet\\w*', 'olmaz', 'olmasin', 'olmamali', 'redd\\w*', 'reddet\\w*', 'red', 'ret', 'reject\\w*',
     'geri al\\w*', 'geri cek\\w*', 'geri donus\\w*', 'birak\\w*', 'kaldir\\w*', 'sakin', 'engelle\\w*', 'kes', 'kesin\\w* dur\\w*',
     'yanlis\\w*', 'hata\\w*', 'sorun\\w*', 'tutma\\w*', 'ama', 'fakat', 'ancak', 'henuz', 'not yet', 'dont', "don't", 'no', 'bekliyor\\w*', 'istemiyor\\w*',
+    // ertelenen/çekilen/belirsiz (denetçi ölçümü: "sonra", "değil", "onay yok", "yeter", "ertele", "kapat", "revert" düşürmüyordu)
+    'sonra', 'daha sonra', 'degil', 'onay yok', 'dursun', 'duralim', 'yeter', 'bu kadar', 'bir dakika', 'bir saniye', 'ertele\\w*', 'tutalim',
+    'cek\\w*', 'kapat\\w*', 'sil', 'silin', 'kill', 'revert', 'undo', 'rollback', 'do not', 'not now', 'once bakal\\w*', 'emin degil\\w*', 'sakla\\w*', 'sabret\\w*',
     // olumsuz çekimler (katlanmış metinde): yazmıyorum, yazılmasın, yapılmamalı, yazmayın
     '\\w*m[iu]yor\\w*', '\\w*m[ae]sin\\w*', '\\w*m[ae]mal\\w*', '\\w*m[ae]yin\\w*', '\\w*m[ae]yalim\\w*',
   ].join('|') + ')\\b', 'u')

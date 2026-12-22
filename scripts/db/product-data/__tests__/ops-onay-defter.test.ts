@@ -225,6 +225,8 @@ describe('OPS-804 · ikinci denetim + güvenlik taraması: izinli biçim, numara
     'yapma', 'dokunma', 'stop', 'reddet', 'reddediyorum', 'dokunmayın', 'bırak', 'çalıştırma', 'olmasın', 'cancel',
     'dur, 1250 satır yanlış', 'hata var, 3000 ürün etkilenir', 'ben 1250 dedim ama olmaz', 'sorun var, durun',
     '1250 satır yanlış, dur', '3000 ürün etkilenir, yapma', 'istemiyorum', 'bekliyoruz', 'yazılmasın', 'yazmıyorum', 'yapılmamalı',
+    'sonra yapalım', 'daha sonra', 'şimdi değil', 'hazır değil', 'onay yok', 'dursun', 'yeter', 'bir dakika', 'ertele', 'çekiyorum', 'kapat', 'revert', 'undo',
+    'not now', 'emin değilim', 'önce bakalım', 'DEĞİL', 'uygulamayın', 'ilerlemeyin', 'devam etmeyin', 'çalıştırılmasın', 'onaylamıyorum',
     `dur, yazma. ${'Açıklama uzun uzun devam eder. '.repeat(15)}`,
   ])('ARC-435 geri çekme sözcükleri: onaydan sonra %j onayı düşürür (şüphede kapalı)', (m) => {
     kur([satirDefter({})], [insan('803 evet'), insan(m, sonra)])
