@@ -30,7 +30,9 @@ export function TurSerit({ ad, konum, geri, urunlerAdi, modellerAdi, metin }: Tu
       geri={geri}
       sayfaAdi={ad}
       bolumler={mobil ? [{ id: 'tur-seriler-bolum', ad: urunlerAdi }, { id: 'k-modeller', ad: modellerAdi }] : []}
-      style={{ marginBottom: 'calc(var(--kapak-ust) - var(--bosluk-14))' }}
+      /* Şerit kapağın kardeşidir (kapsayıcısı içerik sütunu): yapışkan öğenin üst kutusu sütun boyunca uzanır, kaydırınca yerinde kalır (TSR-182).
+         Kabuk zaten --kapak-ust üst boşluk veriyor; şerit en üstte, aralık sütun boşluğu + bu alt kenar. */
+      style={{ marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--space-block))' }}
     />
   )
 }

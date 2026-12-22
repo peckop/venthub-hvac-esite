@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { AgacliSayfa } from './AgacliSayfa'
-import type { MobileTreeDugum } from './MobileTree'
+import { MobileTree, type MobileTreeDugum } from './MobileTree'
 
 afterEach(cleanup)
 
@@ -53,6 +53,29 @@ describe('AgacliSayfa', () => {
     } finally {
       window.innerWidth = onceki
     }
+  })
+
+  it('yan sütun sütun boyuna uzanır (items-start yok) ve ağaç kabuk değişkeniyle yapışır: yoksa ağaç kaydırınca yapışmaz (TSR-182)', () => {
+    const { container } = render(
+      <AgacliSayfa dugumler={AGAC} bulunulan="g:fan" metin={METIN}>
+        <p>İçerik</p>
+      </AgacliSayfa>,
+    )
+    expect(container.querySelector('[data-vh-agacli]')?.className).not.toContain('items-start')
+    const aside = container.querySelector('[data-vh-agac] aside') as HTMLElement
+    expect(aside.style.position).toBe('sticky')
+    expect(aside.style.top).toContain('--kabuk-ust')
+    expect(aside.style.maxHeight).not.toContain('NaN')
+    expect(aside.style.maxHeight).toContain('--kabuk-ust')
+  })
+
+  it('ustBosluk verilince üst ve en çok yükseklik eski sabit değerle kalır', () => {
+    const { container } = render(<MobileTree yan dugumler={AGAC} bulunulan="g:fan" metin={METIN} ustBosluk={130} />)
+    const aside = container.querySelector('aside') as HTMLElement
+    expect(aside.style.top).toBe('130px')
+    // jsdom'un CSS ayrıştırıcısı yalın calc(100vh - 150px) değerini bozuyor; eski değerin kabuk değişkenine geçmediğini ve NaN olmadığını ölçeriz.
+    expect(aside.style.maxHeight).not.toContain('--kabuk-ust')
+    expect(aside.style.maxHeight).not.toContain('NaN')
   })
 
   it('ağaç verisi boşsa yan sütun çizilmez, içerik kalır (veri boş yolu)', () => {

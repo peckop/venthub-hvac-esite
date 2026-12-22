@@ -23,7 +23,7 @@ export interface AgacliSayfaProps {
 
 export function AgacliSayfa({ dugumler, bulunulan, metin, ilkDar = true, children }: AgacliSayfaProps) {
   return (
-    <div data-vh-agacli="" className="flex flex-col md:flex-row md:items-start md:gap-bosluk-32">
+    <div data-vh-agacli="" className="flex flex-col md:flex-row md:gap-bosluk-32">
       {dugumler.length === 0 ? null : (
         <div data-vh-agac="" className="hidden md:block md:flex-none">
           <MobileTree yan ilkDar={ilkDar} dugumler={dugumler} bulunulan={bulunulan} metin={metin} />
