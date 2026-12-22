@@ -10,7 +10,7 @@
 > **Sahibi:** ALTYAPI (ortak temel; alt sahiplik §1)
 > **Kayıt:** ALT-273 (OPS-709, kararlar 11 Aralık 2026). Geçici cetvel: `docs/plans/yeni-site-ortak-temel-2026-12-10.md` (ALT-260; plan değişmez,
 > süre ve ekran dağılımı orada kalır).
-> **Son doğrulama:** 2026-12-11 (ölçüm tabanı: `master` c32c1b907; kod okuması `apps/site` ağacı, `.github/workflows/yeni-site*.yml`, kök kapı dosyaları)
+> **Son doğrulama:** 2026-12-11; yalnız Y15 `components/ds` satırları 2026-12-22'de yeniden ölçüldü (HRT-160: dizin ve `envanter.json` okundu), diğer satırlar 11 Aralık okumasıdır (ölçüm tabanı: `master` c32c1b907; kod okuması `apps/site` ağacı, `.github/workflows/yeni-site*.yml`, kök kapı dosyaları)
 > **İlgili cetveller:** `yeni-site-sayfa-yapim-standard.md` (sayfa nasıl yapılır: şartname, kod, kabul; OPS-786) · `erp-workspace-design-standard.md` (tek kabuk, paket ≠ rol, görünürlük sunucuda) · `rendering-cache-standard.md`
 > (tazeleme yolu) · `adres-semasi-standard.md` (§1A yeni site şeması; A12 için Y6'daki K3 notuna bak) · `rls-yetki-karari-standard.md` (karar
 > yardımcısı, bayat belirteç) · `quote-standard.md` · `migration-safety-standard.md` · `edge-function-security-standard.md` ·
@@ -188,7 +188,7 @@ yeni sitenin elle yazılan `site-ek.ts`'i (ikisinin kesişimi boş olmak zorunda
 
 **Y15 — Token ve tasarım sistemi.** `styles/tokens/` elle düzenlenmez: `apps/site/scripts/token-kopyala.mjs` üretir, `KAYNAK.json` her dosyanın kaynağını ve dönüşümü yazar (HEX → HSL, uzak `@import` çıkarma); renkler HEX değil CSS özel özelliği (kural 8). Yazı tipleri `next/font/google` ile derleme
 anında indirilip kendi barındırmamızdan sunulur; derleme Google'a erişebilen ortamda koşar. Eski `src/design-system/tokens.js` yeni siteye taşınmaz. **Tasarım sistemi kaynağı (K2: Yol A):** 155 bileşenin JSX kaynağı çalışma makinesinin Belgeler klasöründeki `venthub-ds-kaynak-2026-12-10/` arşivindedir (depo dışı; tam yol OPS kaydında;
-zip sha256 `0f6d10ca534bf750…`; 409 dosya, 138 `.jsx`, kaynak = paket 138/138). Sayfa dalgaları (V1'den başlayarak, `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §4) kaynağı **arşivden** alır, canlı tasarım sisteminden değil (`DataTable` düzeltmesi yalnız arşivdedir; canlıya yayın izni reddedildi). Dönüşüm mekaniktir (JSX → TSX, prop tipleri, `'use client'` yalnız etkileşimli bileşende). `apps/site/components/ds/` bugün YOKTUR.
+zip sha256 `0f6d10ca534bf750…`; 409 dosya, 138 `.jsx`, kaynak = paket 138/138). Sayfa dalgaları (V1'den başlayarak, `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §4) kaynağı **arşivden** alır, canlı tasarım sisteminden değil (`DataTable` düzeltmesi yalnız arşivdedir; canlıya yayın izni reddedildi). Dönüşüm mekaniktir (JSX → TSX, prop tipleri, `'use client'` yalnız etkileşimli bileşende). `apps/site/components/ds/` 12 Aralık 2026'dan beri VARDIR (TSR-105, #2909: 78 dışa aktarım, `envanter.json`; 22 Aralık 2026 okuması).
 
 **Y16 — Servis katmanı ve alan kuralları (vitrin servisleri V1, panel alan mantığı UI'sız hazırlık olarak V1 ile aynı haftalarda; `docs/plans/yeni-site-ortak-temel-2026-12-10.md` §4; henüz yazılmadı).** `lib/services/*` her fonksiyonu ilk parametre `supabase: SupabaseClient<Database>` alır (kural 2); RSC'de tekrar eden okumalar `React.cache()` ile (kural 6). `lib/alan/belge.ts`: prototip `DURUM` veri tablosu TS'e alınır; SQL tetiği bundan ÜRETİLMEZ (SQL elle yazılır, **ayna testi** TS tablosu ile DB geçiş listesini karşılaştırır; emsal `quote-machine-ssot.test.ts`).
 Durum değiştirmeyen eylemler (`hedef:null`) durum makinesi değil ayrı eylem sözleşmesidir. Geri kenarlar (kural 11 "yalnız ileri") iptal/iade belgesiyle ya da sahip kararıyla yazılı istisna olur (K17, açık). Stok miktarı = hareket toplamı − rezervasyon (plan önerisi; K19 henüz karara bağlanmadı, §8). Prototip davranışı aynı girdilerle aynı sonucu veren birim testle sabitlenir.
@@ -382,7 +382,7 @@ K19 (stokun tek kaynağı: plan önerisi hareket tablosu kaynak, `katalog_model_
 | Y10 yetki | KISMEN: kapı VAR, modül×eylem DB tablosu ve K13 izin içeriği YOK |
 | Y12, Y13 tazeleme | VAR; tüketen okuma YOK (bekleme listesinde) |
 | Y14 sözlük, K12 | VAR, kapalı |
-| Y15 token | VAR; `components/ds` YOK |
+| Y15 token | VAR; `components/ds` VAR (TSR-105, 12 Aralık) |
 | Y16 servis ve alan kuralları | YOK (V1) |
 | Y17-Y20 dağıtım, önizleme | VAR (önizleme OPS kaydı) |
 | Y24 canlı tarayıcı testi (`yeni-site-canli`) | YAZILDI, GitHub'da koşmadı (§8); ilk koşular menü testinden KIRMIZI beklenir |
