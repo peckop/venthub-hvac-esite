@@ -3,7 +3,7 @@ import { Button } from '@/components/ds/button/Button'
 import { TaleplerListe } from '@/components/satis-talep/talepler-liste'
 import { dilMi } from '@/lib/dil'
 import { talepKaydi } from '@/lib/satis-talep/liste'
-import { imhaUyarisiOku, talepleriOku } from '@/lib/satis-talep/okuma'
+import { TALEP_SAYFA_SINIRI, imhaUyarisiOku, talepleriOku } from '@/lib/satis-talep/okuma'
 import type { ImhaUyarisi } from '@/lib/satis-talep/tipler'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { panelKapisi } from '@/lib/yetki'
@@ -11,17 +11,18 @@ import { talepMetniDilden } from './metin-dilden'
 
 export const dynamic = 'force-dynamic'
 
-const UYARI_ANAHTARLARI: Record<Exclude<ImhaUyarisi, 'tamam'>, string> = {
+const UYARI_ANAHTARLARI: Record<Exclude<ImhaUyarisi, 'tamam' | 'yetkisiz'>, string> = {
   'hic-kosmadi': 'talep.imha.hic-kosmadi',
   gecikti: 'talep.imha.gecikti',
+  eksik: 'talep.imha.eksik',
   olculemedi: 'talep.imha.olculemedi',
 }
 
 /**
- * Panel › Müşteri talepleri (STS-47): SALT OKUNUR. Kapı ilk satırda (kaynak-kapisi.test.ts). Veri yalnız oturumlu sunucu
+ * Panel › Müşteri talepleri (STS-47): SALT OKUNUR. Kapı ilk satırda; bunu page.test.tsx ölçer (kaynak-kapisi.test.ts yalnız lib/yetki ve lib/supabase dosyalarını tarar). Veri yalnız oturumlu sunucu
  * istemcisiyle okunur (RLS), service_role yok, dışa aktarma yok, kişisel veri log'a yazılmaz.
  * "Kayıt yok" ile "okunamadı" ayrı durumdur: okuma hatası boş liste gibi gösterilmez. İmha uyarısı listenin üstünde tek satırdır;
- * `tamam` iken hiçbir şey çizilmez. Süzgeç, arama, sıralama ve çekmece istemci bileşenindedir.
+ * `tamam` ve `yetkisiz` iken çizilmez (yetkisizlik listede söylenir). Süzgeç, arama, sıralama ve çekmece istemci bileşenindedir.
  */
 export default async function TaleplerSayfasi({ params }: { params: Promise<{ lang: string }> }) {
   await panelKapisi()
@@ -42,13 +43,15 @@ export default async function TaleplerSayfasi({ params }: { params: Promise<{ la
           {metin['tl.ekle']}
         </Button>
       </header>
-      {uyari === 'tamam' ? null : <p role="status">{metin[UYARI_ANAHTARLARI[uyari]]}</p>}
+      {uyari === 'tamam' || uyari === 'yetkisiz' ? null : <p role="status">{metin[UYARI_ANAHTARLARI[uyari]]}</p>}
       {talepler.durum === 'olculemedi' ? (
         <p role="alert">{metin['talep.okunamadi']}</p>
+      ) : talepler.durum === 'yetkisiz' ? (
+        <p role="alert">{metin['talep.yetkisiz']}</p>
       ) : talepler.durum === 'bos' ? (
         <p>{metin['tl.bos-yeni']}</p>
       ) : (
-        <TaleplerListe kayitlar={talepler.satirlar.map(talepKaydi)} dil={lang} metin={metin} />
+        <TaleplerListe kayitlar={talepler.satirlar.map(talepKaydi)} dil={lang} metin={metin} kesildi={talepler.kesildi} sinir={TALEP_SAYFA_SINIRI} />
       )}
     </main>
   )

@@ -104,6 +104,10 @@ export const trEk = {
   'talep.imha.gecikti': 'Son talep imhası 36 saatten eski; süresi geçen kayıtlar silinmemiş olabilir.',
   'talep.imha.olculemedi': 'Talep imhasının çalışıp çalışmadığı ölçülemedi.',
   'talep.okunamadi': 'Talepler okunamadı. Liste boş değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
+  'talep.imha.eksik': 'Son talep imhası süresi dolan kayıtların bir kısmını silemedi.',
+  'talep.yetkisiz': 'Müşteri taleplerini görme yetkiniz yok; bu ekran yetki yokluğunu boş liste olarak göstermez.',
+  'talep.kesildi': 'En yeni {n} talep gösteriliyor; arama ve süzgeç yalnız bunlar üzerinde çalışır.',
+  'talep.suzgec-bos': 'Süzgece uyan kayıt yok.',
   'talep.t-geri-arama': 'Geri arama',
   'talep.bagli-degil': 'Bu işlem henüz bağlı değil',
 } as const satisfies Readonly<Record<string, string>>
@@ -171,6 +175,10 @@ export const enEk = {
   'talep.imha.gecikti': 'The last request purge is older than 36 hours; expired records may not have been deleted.',
   'talep.imha.olculemedi': 'Could not measure whether the request purge is running.',
   'talep.okunamadi': 'Requests could not be read. The list is not empty, the read failed; try again shortly.',
+  'talep.imha.eksik': 'The last request purge could not delete some of the expired records.',
+  'talep.yetkisiz': 'You do not have permission to view customer requests; this screen does not show missing permission as an empty list.',
+  'talep.kesildi': 'Showing the newest {n} requests; search and filters work only on these.',
+  'talep.suzgec-bos': 'No records match the filter.',
   'talep.t-geri-arama': 'Callback request',
   'talep.bagli-degil': 'This action is not connected yet',
 } as const satisfies Readonly<Record<string, string>>

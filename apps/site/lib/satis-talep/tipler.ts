@@ -17,16 +17,31 @@ export interface ImhaGunlukSatiri {
   tenant_id: string
 }
 
-/** Talep okumasının sonucu: "kayıt yok" ile "okunamadı" AYRI durumlardır (boş liste hatayı gizlemez). */
+/** Listenin ihtiyaç duyduğu sütunlar (okuma select listesiyle aynı; kiracı, KVKK ve bildirim alanları OKUNMAZ). */
+export type TalepSatiri = Pick<
+  SatisTalepSatiri,
+  | 'id' | 'tur' | 'kaynak' | 'durum' | 'ad' | 'eposta' | 'telefon' | 'firma' | 'rol' | 'donus_kanallari' | 'il' | 'proje_durumu' | 'zaman'
+  | 'proje_adi' | 'ek_not' | 'ihtiyac' | 'teknik' | 'red_nedeni' | 'created_at' | 'urunler'
+>
+
+/**
+ * Talep okumasının sonucu: "kayıt yok", "yetki yok" ve "okunamadı" AYRI durumlardır (boş liste hatayı gizlemez).
+ * kesildi: sınırın ötesinde daha eski kayıt var (ilk sinir satır verilir).
+ */
 export type TalepOkuma =
-  | { durum: 'tamam'; satirlar: readonly SatisTalepSatiri[] }
+  | { durum: 'tamam'; satirlar: readonly TalepSatiri[]; kesildi: boolean }
   | { durum: 'bos' }
+  | { durum: 'yetkisiz' }
   | { durum: 'olculemedi' }
 
 /** İmha günlüğü okumasının sonucu. */
 export type GunlukOkuma =
   | { durum: 'tamam'; satirlar: readonly ImhaGunlukSatiri[] }
+  | { durum: 'yetkisiz' }
   | { durum: 'olculemedi' }
 
-/** İmha uyarısı: yalnız `tamam` yeşildir; `olculemedi` yeşil DEĞİLDİR. */
-export type ImhaUyarisi = 'tamam' | 'gecikti' | 'hic-kosmadi' | 'olculemedi'
+/**
+ * İmha uyarısı: yalnız tamam yeşildir; olculemedi yeşil DEĞİLDİR. eksik: son koşum süresi geçen kayıtların bir kısmını silemedi
+ * (kalan > 0). yetkisiz: okuma yetkisi yok, imha hakkında hüküm verilmez.
+ */
+export type ImhaUyarisi = 'tamam' | 'gecikti' | 'hic-kosmadi' | 'eksik' | 'yetkisiz' | 'olculemedi'

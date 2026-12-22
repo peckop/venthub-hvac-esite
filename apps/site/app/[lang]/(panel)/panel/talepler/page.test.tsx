@@ -20,8 +20,9 @@ vi.mock('next/navigation', () => ({
 
 type Sonuc = { data: unknown; error: unknown }
 
-function sahteIstemci(talep: Sonuc, gunluk: Sonuc) {
+function sahteIstemci(talep: Sonuc, gunluk: Sonuc, yetki: unknown) {
   return {
+    rpc: () => Promise.resolve({ data: yetki, error: null }),
     from: (tablo: string) => {
       const sonuc = tablo === 'satis_talep' ? talep : gunluk
       const zincir: Record<string, unknown> = {}
@@ -45,8 +46,8 @@ function satir(ek: Record<string, unknown> = {}) {
 }
 const taze = (): Sonuc => ({ data: [{ kosum_id: 'k', kosum_zamani: new Date().toISOString(), silinen: 0, kalan: 0, parti_sayisi: 0, tenant_id: 't' }], error: null })
 
-async function ac(talep: Sonuc, gunluk: Sonuc = taze(), lang = 'tr') {
-  istemciFabrikasi.mockResolvedValue(sahteIstemci(talep, gunluk))
+async function ac(talep: Sonuc, gunluk: Sonuc = taze(), lang = 'tr', yetki: unknown = true) {
+  istemciFabrikasi.mockResolvedValue(sahteIstemci(talep, gunluk, yetki))
   const el = await TaleplerSayfasi({ params: Promise.resolve({ lang }) })
   return render(el)
 }
@@ -180,6 +181,53 @@ describe('talepler sayfası', () => {
       for (const cagri of iz.mock.calls) expect(JSON.stringify(cagri)).not.toMatch(/Gizli|gizli\.kisi/)
       iz.mockRestore()
     }
+  })
+
+  it('yetki yok (RLS 0 satır + RPC false): ayrı yetki metni; "kayıt yok" ve "hiç koşmadı" DENMEZ', async () => {
+    await ac({ data: [], error: null }, { data: [], error: null }, 'tr', false)
+    expect(screen.getByRole('alert').textContent).toContain('yetkiniz yok')
+    expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
+    expect(screen.queryByText(/hiç çalışmadı/)).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('yetki sorusu hata verirse: okunamadı (yetki yok ya da kayıt yok değil)', async () => {
+    await ac({ data: [], error: null }, taze(), 'tr', 'beklenmeyen')
+    expect(screen.getByRole('alert').textContent).toContain('okunamadı')
+    expect(screen.queryByText(/yetkiniz yok/)).toBeNull()
+  })
+
+  it('imha: son koşum kalan > 0 bıraktıysa "silemedi" uyarısı', async () => {
+    const gunluk = { data: [{ kosum_id: 'k', kosum_zamani: new Date().toISOString(), silinen: 2, kalan: 3, parti_sayisi: 1, tenant_id: 't' }], error: null }
+    await ac({ data: [satir()], error: null }, gunluk)
+    expect(screen.getByRole('status').textContent).toContain('bir kısmını silemedi')
+  })
+
+  it('201 satır gelirse 200 gösterilir ve "En yeni 200 talep" uyarısı çıkar; 200 satırda uyarı yok', async () => {
+    const cok = (n: number) => Array.from({ length: n }, (_, i) => satir({ id: `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`, ad: `Kişi ${i}` }))
+    await ac({ data: cok(201), error: null })
+    expect(screen.getByRole('status').textContent).toContain('En yeni 200 talep gösteriliyor')
+    expect(screen.getByText(/200 kayıt/)).toBeTruthy()
+    cleanup()
+    await ac({ data: cok(200), error: null })
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('süzgeç sonucu boşken "Süzgece uyan kayıt yok" ve temizleme düğmesi; "Yeni talep yok" DEĞİL', async () => {
+    await ac({ data: [satir()], error: null })
+    const rail = screen.getByRole('complementary', { name: /Süzgeç/ })
+    fireEvent.click(within(rail).getByRole('button', { name: /Reddedildi/ }))
+    expect(screen.getByText('Süzgece uyan kayıt yok.')).toBeTruthy()
+    expect(screen.queryByText(/Yeni talep yok/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Süzgeci temizle' }))
+    expect(screen.getByText(GIZLI_AD)).toBeTruthy()
+    expect(localStorage.getItem('vh-talep-durum')).toBeNull()
+  })
+
+  it('bilinmeyen kod ham değer olarak görünür (boş çizilmez; prototip adı da kod sayılır)', async () => {
+    await ac({ data: [satir({ kaynak: 'toString' })], error: null })
+    expect(within(screen.getByRole('table')).getByText('toString')).toBeTruthy()
   })
 
   it('İngilizce: EN sözlükten çizer', async () => {

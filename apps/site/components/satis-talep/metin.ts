@@ -8,7 +8,8 @@
 export const TALEP_ANAHTARLARI = [
   // sayfa
   'pn.talepler', 'tl.alt', 'tl.ekle', 'tl.bos', 'tl.bos-yeni',
-  'talep.bagli-degil', 'talep.okunamadi', 'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.olculemedi',
+  'talep.bagli-degil', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi', 'talep.suzgec-bos', 'bl.suzgec-temizle',
+  'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi',
   // tablo ve süzgeç
   'tl.c-kim', 'tl.c-kaynak', 'tl.c-urun', 'tl.c-durum', 'tl.c-tarih', 'tl.durum', 'tl.o-tur', 'isv.s-hepsi', 'lk.suzgec', 'ms.p-kayit-n', 't.ara-2',
   // durum, kaynak, tür, ret nedeni

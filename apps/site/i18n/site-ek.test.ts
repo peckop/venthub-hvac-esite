@@ -100,7 +100,10 @@ const MD_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
  */
 const BM_EKTE = ['ds.bm-liste-alt', 'ds.bm-ara', 'ds.bm-bos'] as const
 /** Panel › Müşteri talepleri (STS-47): `components/satis-talep/metin.ts` listesi bu anahtarları taşır; sayfa ve liste kullanır. */
-const TALEP_EKTE = ['talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.olculemedi', 'talep.okunamadi', 'talep.t-geri-arama', 'talep.bagli-degil'] as const
+const TALEP_EKTE = [
+  'talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.eksik', 'talep.imha.olculemedi', 'talep.okunamadi', 'talep.yetkisiz', 'talep.kesildi',
+  'talep.suzgec-bos', 'talep.t-geri-arama', 'talep.bagli-degil',
+] as const
 const TALEP_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/satis-talep/metin.ts')
 const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
 const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'] }

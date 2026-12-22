@@ -35,3 +35,29 @@ describe('imhaUyarisi', () => {
     expect(imhaUyarisi(gun(SAAT), SIMDI)).toBe(imhaUyarisi(gun(SAAT), SIMDI))
   })
 })
+
+describe('imhaUyarisi: kalan ve yetki', () => {
+  const kalanli = (kalan: number, oncekiMs = SAAT): GunlukOkuma => ({
+    durum: 'tamam',
+    satirlar: [{ kosum_id: 'k', kosum_zamani: new Date(SIMDI.getTime() - oncekiMs).toISOString(), silinen: 3, kalan, parti_sayisi: 1, tenant_id: 't' }],
+  })
+  it('kalan 0: tamam; kalan 1: eksik', () => {
+    expect(imhaUyarisi(kalanli(0), SIMDI)).toBe('tamam')
+    expect(imhaUyarisi(kalanli(1), SIMDI)).toBe('eksik')
+  })
+  it('gecikti, eksik\'ten önce gelir (36 saat dolmuşsa kalan ne olursa olsun)', () => {
+    expect(imhaUyarisi(kalanli(9, 36 * SAAT), SIMDI)).toBe('gecikti')
+    expect(imhaUyarisi(kalanli(9, 36 * SAAT - 60_000), SIMDI)).toBe('eksik')
+  })
+  it('kalan yalnız EN YENİ koşumdan okunur', () => {
+    const eski = kalanli(5, 20 * SAAT)
+    const yeni = kalanli(0, SAAT)
+    if (eski.durum === 'tamam' && yeni.durum === 'tamam') expect(imhaUyarisi({ durum: 'tamam', satirlar: [...eski.satirlar, ...yeni.satirlar] }, SIMDI)).toBe('tamam')
+  })
+  it('yetki yok: yetkisiz (hiç kayıt DEĞİL, yeşil DEĞİL)', () => {
+    const s = imhaUyarisi({ durum: 'yetkisiz' }, SIMDI)
+    expect(s).toBe('yetkisiz')
+    expect(s).not.toBe('hic-kosmadi')
+    expect(s).not.toBe('tamam')
+  })
+})

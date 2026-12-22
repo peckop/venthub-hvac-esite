@@ -1,7 +1,7 @@
 import type { Json } from '@db/database.types'
 import { ROL_ANAHTARLARI } from '@/lib/teklif/form/veri'
 import { talepReferansi } from './okuma'
-import type { SatisTalepSatiri } from './tipler'
+import type { TalepSatiri } from './tipler'
 
 /**
  * Talepler listesinin saf yardımcıları (STS-47): satır → istemci kaydı, süzgeç, arama, sıralama, sayfalama, etiket anahtarları.
@@ -78,7 +78,7 @@ function teknikOku(teknik: Json | null): TalepTeknik | null {
   return t.debi === null && t.basinc === null && t.ses === null ? null : t
 }
 
-export function talepKaydi(s: SatisTalepSatiri): TalepKaydi {
+export function talepKaydi(s: TalepSatiri): TalepKaydi {
   return {
     id: s.id,
     no: talepReferansi(s.id),

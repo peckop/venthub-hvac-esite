@@ -38,7 +38,9 @@ import type { TalepMetni } from './metin'
 /**
  * Talepler listesi (STS-47): SALT OKUNUR. Süzgeç, arama, sıralama, sayfalama ve satır çekmecesi istemcidedir; veri sunucudan
  * dar kayıt olarak gelir. Hiçbir düğme veri yazmaz: arkasında işlem olmayan düğmeler (Teklife çevir, Reddet) devre dışıdır ve
- * nedeni başlıkta yazar. Kişisel veri log'a, depoya ya da adrese yazılmaz; yalnız durum süzgecinin KODU tarayıcıda saklanır.
+ * nedeni başlıkta yazar. Bu bileşen kişisel veriyi log'a, adrese ya da depoya yazmaz; yalnız durum süzgecinin KODU tarayıcıda saklanır.
+ * SINIR: DS araç çubuğunun "Görünümü kaydet" düğmesi (ListToolbar) kullanıcı isterse o anki arama metnini adla tarayıcı depolamasına
+ * yazar; bu düğmeyi kapatan bir prop DS'te yok. Arama kutusuna kişisel veri yazılırsa görünüm adıyla saklanabilir.
  */
 
 /** Prototipteki 'vh-talep-durum' kaydı: yalnız durum KODU (kişisel veri yok), geçerli küme dışı değer yok sayılır. */
@@ -74,13 +76,16 @@ export interface TaleplerListeProps {
   kayitlar: readonly TalepKaydi[]
   dil: 'tr' | 'en'
   metin: TalepMetni
+  /** Sınırın ötesinde daha eski kayıt var: `sinir` satır gösteriliyor ve bunu söyleyen satır çizilir. */
+  kesildi?: boolean
+  sinir?: number
 }
 
-export function TaleplerListe({ kayitlar, dil, metin }: TaleplerListeProps) {
+export function TaleplerListe({ kayitlar, dil, metin, kesildi = false, sinir = 0 }: TaleplerListeProps) {
   const M = (anahtar: string): string => metin[anahtar] ?? ''
   const etiket = (harita: Readonly<Record<string, string>>, kod: string): string => {
-    const anahtar = harita[kod]
-    return anahtar === undefined ? kod : M(anahtar)
+    // Bilinmeyen kod (ya da "constructor" gibi prototip adı) ham değer olarak görünür; boş çizilmez.
+    return Object.hasOwn(harita, kod) ? M(harita[kod]!) : kod
   }
 
   const sakliDurum = useSyncExternalStore(sabitAbone, saklidanOku, () => null)
@@ -92,6 +97,8 @@ export function TaleplerListe({ kayitlar, dil, metin }: TaleplerListeProps) {
   const [sira, setSira] = useState(VARSAYILAN_SIRA)
   const [sayfaNo, setSayfaNo] = useState(1)
   const [acikId, setAcikId] = useState<string | null>(null)
+  /** Arama kutusu kendi yerel değerini tutar; temizlemede yeniden kurulsun diye anahtar artar. */
+  const [temizSayac, setTemizSayac] = useState(0)
 
   const suzgec: TalepSuzgeci = { ...BOS_SUZGEC, durum, kaynak, tur, arama }
   const suzulen = sirala(suz(kayitlar, suzgec), sira)
@@ -103,6 +110,14 @@ export function TaleplerListe({ kayitlar, dil, metin }: TaleplerListeProps) {
     setDurumSecim(yeni)
     saklayaYaz(yeni)
     setSayfaNo(1)
+  }
+
+  const suzgecleriTemizle = (): void => {
+    durumSec(null)
+    setKaynak(null)
+    setTur(null)
+    setArama('')
+    setTemizSayac((n) => n + 1)
   }
 
   const satirlar: DataTableSatir[] = dilim.satirlar.map((k) => {
@@ -146,7 +161,9 @@ export function TaleplerListe({ kayitlar, dil, metin }: TaleplerListeProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }}>
+      {kesildi ? <p role="status">{M('talep.kesildi').split('{n}').join(String(sinir))}</p> : null}
       <ListToolbar
+        key={temizSayac}
         kip="panel"
         sayi={suzulen.length}
         sayiMetin={M('ms.p-kayit-n').split('{n}').join(String(suzulen.length))}
@@ -169,7 +186,8 @@ export function TaleplerListe({ kayitlar, dil, metin }: TaleplerListeProps) {
         onSirala={(id) => { if (id === 'tarih' || id === 'urun') { setSira((m) => siraDegistir(m, id as SiraAlani)); setSayfaNo(1) } }}
         onBak={(id) => setAcikId(id)}
         bakilan={acikId}
-        bos={durum === 'alindi' ? M('tl.bos-yeni') : M('tl.bos')}
+        bos={M('talep.suzgec-bos')}
+        bosEylem={{ ad: M('bl.suzgec-temizle'), onClick: suzgecleriTemizle, tur: 'cerceveli' }}
         solPanel={<FilterRail bloklar={bloklar} etiket={M('lk.suzgec')} />}
         sayfaBoyutu={SAYFA_BOYUTU}
         metin={metin}
