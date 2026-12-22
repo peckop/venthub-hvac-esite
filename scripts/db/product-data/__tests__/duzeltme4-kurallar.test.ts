@@ -10,14 +10,22 @@ const MANIFEST = JSON.parse(readFileSync(join(__dirname, '..', 'duzeltme4-manife
 const sat = { sku: 'VRT-11177', alan: 'max_pressure_pa', deger: 86.3, beklenen: 76, kaynak: 'Vortice MEV 188510 s.4 ve s.6' }
 
 describe('gerçek manifest', () => {
-  it('temiz: 1 debi + 3 basınç, her satırda kaynak ve kilitli eski değer', () => {
+  it('temiz: 1 debi + 3 basınç + 8 kanal çapı, her satırda kaynak ve kilitli eski değer', () => {
     expect(manifestIhlalleri(MANIFEST)).toEqual([])
-    expect(BEKLENEN_SAYIM).toEqual({ max_delivery_m3h: 1, max_pressure_pa: 3 })
+    expect(BEKLENEN_SAYIM).toEqual({ max_delivery_m3h: 1, max_pressure_pa: 3, diameter_mm: 8 })
     expect(MANIFEST.satirlar.map((s) => [s.sku, s.beklenen, s.deger])).toEqual([
       ['AVE-248636106', 14280, 14820],
       ['VRT-11177', 76, 86.3],
       ['VRT-11903', 76, 86.3],
       ['VRT-16257', 225, 922],
+      ['VRT-16257', 147, 150],
+      ['VRT-16258', 157, 160],
+      ['VRT-16259', 197, 200],
+      ['VRT-16277', 97, 100],
+      ['VRT-16278', 122, 125],
+      ['VRT-16279', 147, 150],
+      ['VRT-16280', 157, 160],
+      ['VRT-16281', 197, 200],
     ])
   })
 })

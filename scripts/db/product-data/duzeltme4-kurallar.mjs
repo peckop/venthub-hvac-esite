@@ -3,20 +3,22 @@
  * (ağ yok, dosya yok; testli). Önceki paketlerin (boş alana yazım) tersi: burada alan DOLU olmalı ve eski değer manifestte
  * `beklenen` olarak KİLİTLİDİR; canlıdaki/UnoPIM'deki değer `beklenen`e eşit değilse paket DURUR (hiçbir şey yazılmaz).
  * Dört değer: AVE-248636106 max_delivery_m3h 14280→14820; VRT-11177 ve VRT-11903 max_pressure_pa 76→86,3; VRT-16257 max_pressure_pa 225→922.
+ * KTL-195: sekiz Radon modelinde diameter_mm dış bağlantı çapı (ØD) yerine nominal kanal çapı (147→150, 157→160, 197→200, 97→100, 122→125).
  * Canlı yazım Recep'in ayrı onayıyla, OPS koşar.
  */
 /** UnoPIM ölçü alanları: birim, aile, taban birim, base_data böleni. `base_data` = değer / bolen (6 hane). */
 export const OLCU = {
   max_delivery_m3h: { birim: 'CUBIC_METER_PER_HOUR', aile: 'VolumeFlow', tabanBirim: 'CUBIC_METER_PER_SECOND', bolen: 3600, sembol: 'm³/h' },
   max_pressure_pa: { birim: 'PASCAL', aile: 'Pressure', tabanBirim: 'BAR', bolen: 100000, sembol: 'Pa' },
+  diameter_mm: { birim: 'MILLIMETER', aile: 'Length', tabanBirim: 'METER', bolen: 1000, sembol: 'mm' },
   voltage_v: { birim: 'VOLT', aile: 'Voltage', tabanBirim: 'VOLT', bolen: 1, sembol: 'V' },
   min_delivery_m3h: { birim: 'CUBIC_METER_PER_HOUR', aile: 'VolumeFlow', tabanBirim: 'CUBIC_METER_PER_SECOND', bolen: 3600, sembol: 'm³/h' },
   max_absorbed_power_w: { birim: 'WATT', aile: 'Power', tabanBirim: 'WATT', bolen: 1, sembol: 'W' },
   noise_lpa_3m_db: { birim: 'DECIBEL', aile: 'Decibel', tabanBirim: 'DECIBEL', bolen: 1, sembol: 'dB' },
 }
-/** Dört değer: 1 debi (AVE) + 3 basınç (2 Notus, 1 Radon). */
-export const BEKLENEN_SAYIM = { max_delivery_m3h: 1, max_pressure_pa: 3 }
-/** Bu paket yalnız iki alanı değiştirir; diğer paketlerin alanları burada YOK. */
+/** On iki değer: 1 debi (AVE) + 3 basınç (2 Notus, 1 Radon) + 8 kanal çapı (Radon, dış ØD yerine nominal; KTL-195). */
+export const BEKLENEN_SAYIM = { max_delivery_m3h: 1, max_pressure_pa: 3, diameter_mm: 8 }
+/** Bu paket yalnız üç alanı değiştirir; diğer paketlerin alanları burada YOK. */
 export const YASAK_ALANLAR = ['voltage_v', 'min_delivery_m3h', 'max_absorbed_power_w', 'noise_lpa_3m_db', 'noise_level_db_a']
 
 const SKU = /^(VRT|AVE|SEA)-[A-Z0-9]+$/

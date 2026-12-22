@@ -29,7 +29,7 @@ import { canliHedef, geriAlKarari, manifestIhlalleri, rpcDenetle, sayiOku, unopi
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 /** UnoPIM ölçü nesnesinin şekli bu ürünlerden OKUNUP kopyalanır (sembol ve taban birim UnoPIM'in kendi yazımı). */
-const DONOR = { max_delivery_m3h: 'VRT-17160', max_pressure_pa: 'VRT-17160' }
+const DONOR = { max_delivery_m3h: 'VRT-17160', max_pressure_pa: 'VRT-17160', diameter_mm: 'VRT-17162' }
 
 const sha = (x) => createHash('sha256').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex')
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms))

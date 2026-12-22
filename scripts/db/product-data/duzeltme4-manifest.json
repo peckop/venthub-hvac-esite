@@ -1,9 +1,9 @@
 {
   "ad": "dort-deger-duzeltme",
-  "kart": "KTL-192",
+  "kart": "KTL-192, KTL-195",
   "tarih": "2026-12-22",
   "durum": "ONAYSIZ: yalnız hazırlandı ve kuru koşuldu; DOLU alanı değiştirir, yazım Recep'in ayrı onayıyla OPS'ta",
-  "not": "Her satırda `beklenen` hedefteki ESKİ değerdir ve kilitlidir: hedefte başka değer (ya da boş) varsa paket durur. Değerler üretici sayfasındaki 'en çok' sütunundan, sayfa görüntüsüyle doğrulandı.",
+  "not": "Her satırda `beklenen` hedefteki ESKİ değerdir ve kilitlidir: hedefte başka değer (ya da boş) varsa paket durur. Değerler üretici sayfasındaki 'en çok' sütunundan, sayfa görüntüsüyle doğrulandı. KTL-195: sekiz Radon modelinin diameter_mm değeri dış ØD yerine nominal kanal çapına çevrilir.",
   "satirlar": [
     {
       "sku": "AVE-248636106",
@@ -36,6 +36,70 @@
       "beklenen": 225,
       "kaynak": "Vortice CA RADON 178112 s.11 (MAX PRESSURE Pa, CA-RM 150 RF ES, 10 V); Radon 193591 s.11 (Haziran 2026) aynı 922.",
       "not": "Eski değer 225, s.13 ErP bölümündeki 'nominal dış basınç' (nominal debi 0,211 m³/s) değerinin kopyası, maksimum değil."
+    },
+    {
+      "sku": "VRT-16257",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "beklenen": 147,
+      "kaynak": "Vortice CA RADON 193591 (Haziran 2026) s.15 tablosu, ØD sütunu = dış bağlantı çapı 147; model adı CA-RM 150 RF ES; İçerik radon-veri-2026-11-01 \"Kanal çapı (nominal)\" 150.",
+      "not": "Canlıdaki ve UnoPIM'deki eski değer dış bağlantı çapıdır (ØD), nominal kanal çapı değil; sitede bu alan \"kanal çapı\" olarak okunur. UnoPIM değeri canlıyla aynı (15 Aralık dökümü)."
+    },
+    {
+      "sku": "VRT-16258",
+      "alan": "diameter_mm",
+      "deger": 160,
+      "beklenen": 157,
+      "kaynak": "Vortice CA RADON 193591 (Haziran 2026) s.15 tablosu, ØD sütunu = dış bağlantı çapı 157; model adı CA-RM 160 RF ES; İçerik radon-veri-2026-11-01 \"Kanal çapı (nominal)\" 160.",
+      "not": "Canlıdaki ve UnoPIM'deki eski değer dış bağlantı çapıdır (ØD), nominal kanal çapı değil; sitede bu alan \"kanal çapı\" olarak okunur. UnoPIM değeri canlıyla aynı (15 Aralık dökümü). Katalogdaki KIT FSG-FLS 160 açıklamasında \"nominal diameter of 150 mm\" yazıyor (191875 s.70, katalog içi tutarsızlık); model adı ve İçerik 160 diyor."
+    },
+    {
+      "sku": "VRT-16259",
+      "alan": "diameter_mm",
+      "deger": 200,
+      "beklenen": 197,
+      "kaynak": "Vortice CA RADON 193591 (Haziran 2026) s.15 tablosu, ØD sütunu = dış bağlantı çapı 197; model adı CA-RM 200 RF ES; İçerik radon-veri-2026-11-01 \"Kanal çapı (nominal)\" 200.",
+      "not": "Canlıdaki ve UnoPIM'deki eski değer dış bağlantı çapıdır (ØD), nominal kanal çapı değil; sitede bu alan \"kanal çapı\" olarak okunur. UnoPIM değeri canlıyla aynı (15 Aralık dökümü)."
+    },
+    {
+      "sku": "VRT-16277",
+      "alan": "diameter_mm",
+      "deger": 100,
+      "beklenen": 97,
+      "kaynak": "Vortice CA RADON 193591 (Haziran 2026) s.14 tablosu, ØD sütunu = dış bağlantı çapı 97; model adı CA-RM 100 ES; İçerik radon-veri-2026-11-01 \"Kanal çapı (nominal)\" 100; KIT FSG 100 (s.20) CA-RM 100 ES için.",
+      "not": "Canlıdaki ve UnoPIM'deki eski değer dış bağlantı çapıdır (ØD), nominal kanal çapı değil; sitede bu alan \"kanal çapı\" olarak okunur. UnoPIM değeri canlıyla aynı (15 Aralık dökümü)."
+    },
+    {
+      "sku": "VRT-16278",
+      "alan": "diameter_mm",
+      "deger": 125,
+      "beklenen": 122,
+      "kaynak": "Vortice CA RADON 193591 (Haziran 2026) s.14 tablosu, ØD sütunu = dış bağlantı çapı 122; model adı CA-RM 125 ES; İçerik radon-veri-2026-11-01 \"Kanal çapı (nominal)\" 125; KIT FSG 125 (s.20) CA-RM 125 ES için.",
+      "not": "Canlıdaki ve UnoPIM'deki eski değer dış bağlantı çapıdır (ØD), nominal kanal çapı değil; sitede bu alan \"kanal çapı\" olarak okunur. UnoPIM değeri canlıyla aynı (15 Aralık dökümü)."
+    },
+    {
+      "sku": "VRT-16279",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "beklenen": 147,
+      "kaynak": "Vortice CA RADON 193591 (Haziran 2026) s.14 tablosu, ØD sütunu = dış bağlantı çapı 147; model adı CA-RM 150 ES; İçerik radon-veri-2026-11-01 \"Kanal çapı (nominal)\" 150; KIT FSG 150 (s.20) CA-RM 150 ES için.",
+      "not": "Canlıdaki ve UnoPIM'deki eski değer dış bağlantı çapıdır (ØD), nominal kanal çapı değil; sitede bu alan \"kanal çapı\" olarak okunur. UnoPIM değeri canlıyla aynı (15 Aralık dökümü)."
+    },
+    {
+      "sku": "VRT-16280",
+      "alan": "diameter_mm",
+      "deger": 160,
+      "beklenen": 157,
+      "kaynak": "Vortice CA RADON 193591 (Haziran 2026) s.14 tablosu, ØD sütunu = dış bağlantı çapı 157; model adı CA-RM 160 ES; İçerik radon-veri-2026-11-01 \"Kanal çapı (nominal)\" 160; KIT FSG 160 (s.20) CA-RM 160 ES için.",
+      "not": "Canlıdaki ve UnoPIM'deki eski değer dış bağlantı çapıdır (ØD), nominal kanal çapı değil; sitede bu alan \"kanal çapı\" olarak okunur. UnoPIM değeri canlıyla aynı (15 Aralık dökümü). Katalogdaki KIT FSG-FLS 160 açıklamasında \"nominal diameter of 150 mm\" yazıyor (191875 s.70, katalog içi tutarsızlık); model adı ve İçerik 160 diyor."
+    },
+    {
+      "sku": "VRT-16281",
+      "alan": "diameter_mm",
+      "deger": 200,
+      "beklenen": 197,
+      "kaynak": "Vortice CA RADON 193591 (Haziran 2026) s.14 tablosu, ØD sütunu = dış bağlantı çapı 197; model adı CA-RM 200 ES; İçerik radon-veri-2026-11-01 \"Kanal çapı (nominal)\" 200; KIT FSG 200 (s.20) CA-RM 200 ES için.",
+      "not": "Canlıdaki ve UnoPIM'deki eski değer dış bağlantı çapıdır (ØD), nominal kanal çapı değil; sitede bu alan \"kanal çapı\" olarak okunur. UnoPIM değeri canlıyla aynı (15 Aralık dökümü)."
     }
   ]
 }
