@@ -47,6 +47,26 @@ describe('teklif iste sayfası (STS-45)', () => {
     expect((await generateMetadata({ params: Promise.resolve({ lang: 'en' }) })).alternates?.canonical).toBe('/en/request-quote')
   })
 
+  it('iki yol seçeneğinin ikisi de simgeli; B yolu proje simgesi (TK-9)', async () => {
+    const { container } = await ciz('tr')
+    const yollar = container.querySelectorAll('[role="radiogroup"] img')
+    expect(yollar.length).toBe(2)
+    for (const img of Array.from(yollar)) expect(img.getAttribute('src')).toBeTruthy()
+    // vitest svg'yi veri adresi olarak verir: iki yolun simgesi farklı dosyadır (A teklif listesi, B proje)
+    expect(yollar[0]?.getAttribute('src')).not.toBe(yollar[1]?.getAttribute('src'))
+  })
+
+  it('B yolunda 15 sektör düğmesinin hepsi simgeli (TK-43)', async () => {
+    const { container } = await ciz('tr')
+    fireEvent.click(screen.getByText('İhtiyacımı anlatacağım'))
+    await act(async () => {})
+    const grup = container.querySelector('[data-form-alan="sektor"] [role="group"]')
+    expect(grup).not.toBeNull()
+    const dugmeler = Array.from(grup!.querySelectorAll('button'))
+    expect(dugmeler.length).toBe(15)
+    for (const d of dugmeler) expect(d.querySelector('img')?.getAttribute('src'), d.textContent ?? '').toBeTruthy()
+  })
+
   it('üç kart, yan sütun ve iki yol seçeneği çizilir (liste boş)', async () => {
     await ciz('tr')
     expect(screen.getByRole('heading', { level: 1, name: 'Teklif talebi' })).toBeTruthy()
