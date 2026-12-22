@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { egriModeliSec, seriBuyuguBul, type SeriEgriAdayi } from './seri-egri-oneri'
+import { egriModeliSec, enBuyukEgrili, seriBuyuguBul, type SeriEgriAdayi } from './seri-egri-oneri'
 
 /** Basınç debiyle doğrusal düşer: azami debi `q`, kapalı basınç `p`. */
 const egri = (ad: string, q: number, p: number) => ({ ad, pq: [[0, p], [q / 2, p * 0.7], [q, 0]] as Array<[number, number]> })
@@ -50,5 +50,16 @@ describe('egriModeliSec (URN-286, prototip Aile.dc.html:124)', () => {
     expect(egriModeliSec([kucuk, orta], 0, 10)).toBeNull()
     expect(egriModeliSec([], 100, 10)).toBeNull()
     expect(egriModeliSec([{ sku: 'X', ad: 'X', kademeler: [] }], 100, 10)).toBeNull()
+  })
+})
+
+describe('enBuyukEgrili (SR-65, girdi yokken varsayılan)', () => {
+  const satir = (sku: string, q: number | null) => ({ sku, egri: q === null ? [] : [egri('1. hız', q, 100)] })
+  it('eğrisi olan modellerin azami debisi en yüksek olanı; eğrisizler atlanır; eşitlikte listede ilk', () => {
+    expect(enBuyukEgrili([satir('A', 200), satir('B', null), satir('C', 900), satir('D', 900), satir('E', 500)])?.sku).toBe('C')
+  })
+  it('hiçbir modelde eğri yoksa ya da liste boşsa undefined', () => {
+    expect(enBuyukEgrili([satir('A', null)])).toBeUndefined()
+    expect(enBuyukEgrili([])).toBeUndefined()
   })
 })
