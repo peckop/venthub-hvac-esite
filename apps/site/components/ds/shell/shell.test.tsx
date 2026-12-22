@@ -288,13 +288,21 @@ describe('QuotePanel', () => {
 
   it('nasil: boş listede 3 adım açık, dolu listede kapalı açılır kart (aria-expanded)', () => {
     const { rerender } = render(<QuotePanel acik urunler={[]} nasil={nasil} metin={METIN} />)
-    expect(screen.getAllByRole('listitem').length).toBe(3)
+    expect(screen.getByRole('region', { name: 'Nasıl çalışır' })).toBeTruthy()
+    for (const a of nasil.adimlar) expect(screen.getByText(a)).toBeTruthy()
+    expect(screen.getByText('1')).toBeTruthy()
+    expect(screen.getByText('3')).toBeTruthy()
     rerender(<QuotePanel acik urunler={urunler} nasil={nasil} metin={METIN} />)
     const dugme = screen.getByRole('button', { name: /Nasıl çalışır/ })
     expect(dugme.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(dugme)
     expect(dugme.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByText('Bilgilerinizi yazın')).toBeTruthy()
+  })
+
+  it('nasil.not verilirse adımların altında çizilir', () => {
+    render(<QuotePanel acik urunler={[]} nasil={{ ...nasil, not: 'Teklif hazırlanınca e-postanıza gelir.' }} metin={METIN} />)
+    expect(screen.getByText('Teklif hazırlanınca e-postanıza gelir.')).toBeTruthy()
   })
 
   it('gonderimUyari: alanlar tamam, Gönder uyarıyı role=alert ile gösterir; onGonder çağrılmaz, alanlar ve KVKK korunur', () => {
