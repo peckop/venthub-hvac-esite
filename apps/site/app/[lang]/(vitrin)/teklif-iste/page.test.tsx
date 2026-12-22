@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
-import { TASLAK_ANAHTARI } from '@/lib/teklif/form/taslak-deposu'
+import { TASLAK_ANAHTARI, TASLAK_OTURUM_ANAHTARI } from '@/lib/teklif/form/taslak-deposu'
 import TeklifIsteRotasi, { generateMetadata } from './page'
 
 /**
@@ -28,6 +28,7 @@ async function ciz(lang: 'tr' | 'en') {
 
 beforeEach(() => {
   window.localStorage.clear()
+  window.sessionStorage.clear()
   window.scrollTo = vi.fn()
   window.HTMLElement.prototype.scrollIntoView = vi.fn()
 })
@@ -92,7 +93,8 @@ describe('teklif iste sayfası (STS-45)', () => {
   })
 
   it('kayıtlı taslak sayfa açılınca geri gelir ve bildirilir', async () => {
-    window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', ad: 'Ayşe Yılmaz', uygulama: 'Otel mutfağı egzozu' } }))
+    window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', uygulama: 'Otel mutfağı egzozu' } }))
+    window.sessionStorage.setItem(TASLAK_OTURUM_ANAHTARI, JSON.stringify({ ad: 'Ayşe Yılmaz' }))
     await ciz('tr')
     expect((screen.getByLabelText(/Ad soyad/) as HTMLInputElement).value).toBe('Ayşe Yılmaz')
     expect(screen.getByRole('status').textContent).toContain('geri getirildi')
