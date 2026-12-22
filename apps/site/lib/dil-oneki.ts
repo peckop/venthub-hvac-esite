@@ -20,7 +20,7 @@ import { adresKalktiMi, yonlendirmeHedefi } from './yonlendirme'
  */
 
 /** Dilden bağımsız yollar: dil öneki ALMAZ (matcher bunları zaten dışlar; ikinci kat savunma, sağlık ucu bunlardan biri). */
-const MUAF_ILK_PARCALAR: ReadonlySet<string> = new Set(['api', '_next'])
+const MUAF_ILK_PARCALAR: ReadonlySet<string> = new Set(['api', '_next', 'auth'])
 
 /** Harita hedefi için yasak karakterler: sorgu, parça, ters eğik çizgi, boşluk ve denetim karakterleri. */
 const YASAK_HEDEF_KARAKTERI = /[?#\\\u0000- ]/

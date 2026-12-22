@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { NextRequest } from 'next/server'
 import { describe, expect, it } from 'vitest'
-import { proxy } from '@/proxy'
+import { dilYaniti as proxy } from '@/lib/proxy-dil'
 import yapilandirma from '../../next.config'
 import { icEslemeleri, icYazimKarari, icYazimKurallari } from './ic-yazim'
 import { hamTohum } from './ham-tohum'
