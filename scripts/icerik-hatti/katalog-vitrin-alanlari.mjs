@@ -14,6 +14,14 @@
  *   --is seri-adi   : katalog_aile.ad_tr + ad_en (yalnız yayındaki ve adı prototipten farklı seriler;
  *               `--kaynak-dizin` prototipin iki veri dosyasını verir, özetleri sabittir). UnoPIM'e dokunmaz.
  *
+ *   --is tur-sira : katalog_kategori.sira, 2. kademe (21 ürün türü; KTL-221, GR-44). Sıra prototipin katalog-grup-2026-11-24b.json dosyasındaki
+ *               her grubun `tur` dizisi sırasıdır; ebeveyn başına 10, 20, 30… Yalnız bu kip özet kilitlidir: `--yaz` ve `--geri-al … --yaz`
+ *               için `--beklenen-ozet <sha256>` (aşağıdaki OPS-ONAY-MANIFEST-SHA256) ve `_ops-onay.mjs` onayı zorunlu; canlıda 21 türün
+ *               hepsi 0 (önceki hâl) değilse ya da küme/ebeveyn değişmişse HİÇBİRİ yazılmaz.
+ *
+ * OPS-ONAY-NO: 821
+ * OPS-ONAY-MANIFEST-SHA256: 7ab14558e23ffce171378f39606f8ca21ac119b058c7370d9a4d13ad66a091a7
+ *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (karar 413). Varsayılan KURU KOŞU; `--yaz` olmadan ne dosya yüklenir
  * ne satır yazılır. Yazımdan önce yedek dosyası yazılır; geri alma: `--is <…> --geri-al <yedek.json> --yaz`.
  *
@@ -27,7 +35,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { betikIsNo, onayDurumu } from '../db/product-data/_ops-onay.mjs'
 import { jsonbEsit } from './jsonb-esit.mjs'
 import { MARKA_ADLARI, SERI_KAPAKLARI, seriAdlari } from './katalog-m2-paket-kurallar.mjs'
 
@@ -52,6 +61,85 @@ export const KATEGORI_SIRASI = [
   'igk', 'isitici', 'dehumidifiers', 'perde', 'siginak', 'kontrol',
 ]
 
+/**
+ * KTL-221 (GR-44): 2. kademe türlerin sırası, ebeveyn grup başına. Kaynak: prototipin katalog-grup-2026-11-24b.json dosyası
+ * (grup[].tur[] dizi sırası; dosyada tür satırları: bathroom-toilet-fans 20, chimney-fans 195, duct-fans 244, axial-industrial-fans 370,
+ * centrifugal-fans 456, plug-fans 548, roof-fans 577, cabinet-fans 628, industrial-ceiling-fans 669, ducted-central-hrv 926,
+ * single-room-hrv 976, merkezi-egzoz 998, water-coil-duct-heaters 1044, electric-duct-heaters 1065, unheated-air-curtains 1127,
+ * electric-heated-air-curtains 1149, shelter-ventilation 1186, frequency-converters 1223, speed-controllers 1259,
+ * spare-parts-sensors 1280, mekanik-aksesuar 1302). Prototipte dizisi boş gruplar (acid-resistant-fans … dehumidifiers) türsüzdür.
+ */
+export const TUR_SIRASI = {
+  konut: ['bathroom-toilet-fans', 'chimney-fans'],
+  'ticari-fan': ['duct-fans', 'axial-industrial-fans', 'centrifugal-fans', 'plug-fans', 'roof-fans', 'cabinet-fans', 'industrial-ceiling-fans'],
+  igk: ['ducted-central-hrv', 'single-room-hrv', 'merkezi-egzoz'],
+  isitici: ['water-coil-duct-heaters', 'electric-duct-heaters'],
+  perde: ['unheated-air-curtains', 'electric-heated-air-curtains'],
+  siginak: ['shelter-ventilation'],
+  kontrol: ['frequency-converters', 'speed-controllers', 'spare-parts-sensors', 'mekanik-aksesuar'],
+}
+
+/** Prototipin dosyası bayt bayt aynı olmalı (onizleme sürümü, 15 Aralık 2026). */
+export const TUR_KAYNAGI = ['katalog-grup-2026-11-24b.json', '012c0414c5983be6b916d7c560a2ce7c09bb8212ccf9c793b7cf6e103bba17c4']
+
+/** Her tür: kod, ebeveyn grup, sıra (ebeveyn içinde 10, 20, 30…). */
+export const turHedefleri = () => Object.entries(TUR_SIRASI).flatMap(([ust, kodlar]) => kodlar.map((kod, i) => ({ kod, ust, sira: (i + 1) * 10 })))
+
+/** Onaylanan paketin parmak izi: yalnız (kod, ebeveyn, sıra) üçlüleri; başlıktaki OPS-ONAY-MANIFEST-SHA256 ile aynı olmalı. */
+export const turOzeti = () => createHash('sha256').update(JSON.stringify(turHedefleri().map((t) => [t.kod, t.ust, t.sira]))).digest('hex')
+
+/** Prototip dosyasından gerçek tür sırasını okur ve sabit tabloyla karşılaştırır (sapma → ihlal listesi). */
+export function turKaynakDenetle(dizin, oku = (yol) => readFileSync(yol)) {
+  const [dosya, beklenen] = TUR_KAYNAGI
+  const icerik = oku(join(dizin, dosya))
+  if (createHash('sha256').update(icerik).digest('hex') !== beklenen) throw new Error(`${dosya}: özet uyuşmuyor; prototipin dosyası değil`)
+  const g = JSON.parse(icerik.toString('utf8')).grup
+  const h = []
+  for (const [ust, kodlar] of Object.entries(TUR_SIRASI)) {
+    // Prototipte `mekanik-aksesuar` türünün `db` alanı spare-parts-sensors'a gider; sıra `id` dizisindedir.
+    const dosyadaki = (g.find((x) => x.id === ust)?.tur ?? []).map((t) => t.id)
+    if (JSON.stringify(dosyadaki) !== JSON.stringify(kodlar)) h.push(`${ust}: prototip ${dosyadaki.join(' > ')} ≠ ${kodlar.join(' > ')}`)
+  }
+  for (const x of g) if (!(x.id in TUR_SIRASI) && (x.tur ?? []).length) h.push(`${x.id}: prototipte türü var, tabloda yok`)
+  return h
+}
+
+/**
+ * Önceki değer kilidi (yazımdan ve geri almadan önce): canlıdaki 2. kademe kümesi tam bu 21 tür, her türün ebeveyni beklenen grup,
+ * her türün `sira`sı yalnız 0 (önceki hâl) ya da hedef değer. Aksi hâlde HİÇBİRİ yazılmaz (biri paneli kullanmış olabilir).
+ */
+export function turKilidi(mevcut) {
+  const h = []
+  const hedef = turHedefleri()
+  const kodOf = new Map(mevcut.map((s) => [s.id, s.kod]))
+  const ikinci = mevcut.filter((s) => s.kademe === 2)
+  const var_ = new Map(ikinci.map((s) => [s.kod, s]))
+  for (const t of hedef) if (!var_.has(t.kod)) h.push(`${t.kod}: canlıda yok`)
+  for (const s of ikinci) if (!hedef.some((t) => t.kod === s.kod)) h.push(`${s.kod}: canlıda var, pakette yok (yeni tür; sıra elle verilmeli)`)
+  for (const t of hedef) {
+    const s = var_.get(t.kod)
+    if (!s) continue
+    if (kodOf.get(s.ust_id) !== t.ust) h.push(`${t.kod}: ebeveyn ${kodOf.get(s.ust_id) ?? '—'}, beklenen ${t.ust}`)
+    if (s.sira !== 0 && s.sira !== t.sira) h.push(`${t.kod}: sira ${s.sira} (önceki hâl 0 ya da hedef ${t.sira} olmalı; değer değişmiş, yazılmaz)`)
+  }
+  return h
+}
+
+const BETIK = fileURLToPath(import.meta.url)
+
+/** Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez. Yalnız `tur-sira` kipi özet kilitlidir. */
+export function turYazimOnayi(a, env = process.env, betikYolu = BETIK) {
+  if (a.is !== 'tur-sira' || !a.yaz) return
+  const ozet = turOzeti()
+  if (!a['beklenen-ozet']) throw new Error('YAZIM ONAYI YOK (--beklenen-ozet <sha256> zorunlu: OPS kartta onaylanan paket özetini verir)')
+  if (a['beklenen-ozet'] !== ozet) throw new Error('YAZIM ONAYI YOK (verilen --beklenen-ozet bu paketin özetiyle eşleşmiyor: onaylanan paket değil)')
+  const d = onayDurumu([a['geri-al'] ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(betikYolu) })
+  if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
+  if (d.yol === 'anahtar') return
+  const baslik = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(readFileSync(betikYolu, 'utf8'))?.[1]
+  if (!baslik || baslik !== ozet) throw new Error('YAZIM ONAYI YOK (paket onaylı değil: tür tablosunun özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor; yeni içerik yeni onay ister)')
+}
+
 /** Markalar, prototipin sırasında (kod); MARKA_ADLARI ile aynı sıra. */
 export const MARKA_SIRASI = Object.keys(MARKA_ADLARI)
 
@@ -59,6 +147,7 @@ const TUR = { '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp
 const IS = {
   logo: { tablo: 'katalog_marka', kolon: 'logo_yol' },
   sira: { tablo: 'katalog_kategori', kolon: 'sira' },
+  'tur-sira': { tablo: 'katalog_kategori', kolon: 'sira' },
   'marka-ad': { tablo: 'katalog_marka', kolon: 'ad' },
   'marka-sira': { tablo: 'katalog_marka', kolon: 'sira' },
   'seri-kapak': { tablo: 'katalog_aile', kolon: 'kapak_gorsel_yol' },
@@ -158,6 +247,7 @@ export function hedefSatirlar(is, { plan, yedek, mevcut, adlar, grup } = {}) {
   if (is === 'logo') return plan.map((p) => ({ kod: p.kod, logo_yol: p.url }))
   if (is === 'seri-kapak') return Object.entries(SERI_KAPAKLARI).map(([kod, url]) => ({ kod, kapak_gorsel_yol: url }))
   if (is === 'mekan-hikaye') return Object.entries(MEKAN_HIKAYE).map(([kod, [hikaye_gorsel, hikaye_tam]]) => ({ kod, hikaye_gorsel, hikaye_tam }))
+  if (is === 'tur-sira') return turHedefleri().map(({ kod, sira }) => ({ kod, sira }))
   if (is === 'marka-ad') return MARKA_SIRASI.map((kod) => ({ kod, ad: MARKA_ADLARI[kod] }))
   if (is === 'marka-sira') return MARKA_SIRASI.map((kod, i) => ({ kod, sira: (i + 1) * 10 }))
   return KATEGORI_SIRASI.map((kod, i) => ({ kod, sira: (i + 1) * 10 }))
@@ -208,7 +298,7 @@ export function sonDenetim(once, sonra, hedef, kolon) {
   return h
 }
 
-const DEGERLI = ['is', 'kiraci', 'cikti', 'geri-al', 'logo-dizin', 'kaynak-dizin']
+const DEGERLI = ['is', 'kiraci', 'cikti', 'geri-al', 'logo-dizin', 'kaynak-dizin', 'beklenen-ozet']
 
 /** Bilinmeyen ya da değersiz bayrakta durur: yanlış yazılmış `--geri-al` sessizce İLERİ yazıma dönmesin. */
 export function argumanlar(argv) {
@@ -228,7 +318,8 @@ async function main() {
   const a = argumanlar(process.argv.slice(2))
   const { is, kiraci, cikti, yaz } = a
   const geriAl = a['geri-al']
-  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira|marka-ad|marka-sira|seri-kapak|seri-adi|mekan-hikaye|kategori-tanim (+ --kaynak-dizin) --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]')
+  if (!IS[is] || !kiraci || !cikti) throw new Error('Kullanım: --is logo|sira|tur-sira|marka-ad|marka-sira|seri-kapak|seri-adi|mekan-hikaye|kategori-tanim (+ --kaynak-dizin) --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>] [--beklenen-ozet <sha256>: tur-sira yazımı]')
+  turYazimOnayi(a)
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
@@ -254,6 +345,16 @@ async function main() {
   if (is === 'kategori-tanim' && !geriAl && !a['kaynak-dizin']) throw new Error('--is kategori-tanim için --kaynak-dizin gerekli')
   const grup = is === 'kategori-tanim' && !geriAl ? prototipTanimlari(a['kaynak-dizin']) : undefined
   const once = await oku()
+  if (is === 'tur-sira') {
+    if (a['kaynak-dizin']) {
+      const sapma = turKaynakDenetle(a['kaynak-dizin'])
+      if (sapma.length) throw new Error(`PROTOTİP SIRASI UYUŞMUYOR (paket kurulmaz, OPS'a yazılır)\n  ${sapma.join('\n  ')}`)
+      console.log('Prototip dosyası özeti doğru ve 21 türün sırası tabloyla aynı.')
+    }
+    const kilit = turKilidi(once)
+    if (kilit.length) throw new Error(`ÖNCEKİ DEĞER KİLİDİ (hiçbiri yazılmaz)\n  ${kilit.join('\n  ')}`)
+    console.log(`Paket özeti (OPS-ONAY-MANIFEST-SHA256): ${turOzeti()}`)
+  }
   const hedef = hedefSatirlar(is, { plan, yedek: yedekGirdi, mevcut: once, adlar, grup })
   if (grup) {
     const { catisma } = tanimHedefleri(once, grup)
