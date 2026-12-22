@@ -13,14 +13,17 @@ import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { SectionRail } from '@/components/ds/shell/SectionRail'
 import { Panel } from '@/components/ds/surface/Panel'
 import { BM_SAYFA_KABI_SINIFI, bmMetinKur } from './bilgi-merkezi-ortak'
+import { YaziKisaca, YaziOneCikanTablo, YaziSayfaSonu, yaziOneCikanTablo, type YaziSayfaSonuProps } from './yazi-blok-parcalari'
 import { yaziGirisiniBol, yaziBolumOzeti, yaziOkunanAnahtari, yaziOkunanlariOku } from './yazi-ortak'
+import { YaziSirada, type YaziSiradaProps } from './yazi-sirada'
 
 /**
  * Bilgi Merkezi yazı sayfası iskeleti (TSR-169 parça 2, şartname BM-7, BM-9, BM-12, BM-13, BM-63…BM-80, BM-85, BM-86, BM-93…BM-95, BM-106…BM-124, BM-149, BM-191, BM-192; prototip `templates/yazi/Yazi.dc.html`, "D birleşik" görünüş).
  * SAF SUNUM: yazı okuma, `yaziGovdesiCoz` çıktısının bloklara bölünmesi, adres, `vh:` çözücü, okuma süresi, üst veri ve JSON-LD çağıranın (ÜRÜN). Bu dosya hesaplamaz: künye değerleri props'tur.
  *
  * İstemci dosyasıdır (yan liste takibi, panel, okundu kaydı, sesli okuma): sözlük modülü içe alınmaz (INV-YENI-SITE-SOZLUK-3); her metin `metin` nesnesiyle gelir (`YAZI_ISKELET_ANAHTARLARI`).
- * Parça 3 yuvaları: `kisacaYuva`, `tabloYuva` (kısa cevaptan sonra), `sonYuva` (SSS, kaynaklar, not, NextSteps; pano sütununun dışında, tam genişlik). Gövde blokları parça 3'tedir.
+ * Parça 3 (gövde blokları): Kısaca, öne çıkan tablo (ilk tablolu bölümün ilk tablosu), SSS, kaynaklar, not ve "Sırada ne var?" veri proplarıyla doldurulur
+ * (`yazi-blok-parcalari.tsx`, `yazi-sirada.tsx`); `kisacaYuva`, `tabloYuva`, `sonYuva` ek içerik içindir. Sayfa sırası: başlık, kısa cevap, giriş devamı, Kısaca, tablo, bölüm kartları | SSS, kaynaklar, not, NextSteps.
  *
  * BİLİNÇLİ FARKLAR:
  * - Girişin 3. ve sonraki cümleleri düşmez: kısa cevap kutusunda ilk iki cümle, kalanı kutudan sonra ayrı paragraf (OPS hükmü 11; prototipte kayıptı, BM-95).
@@ -72,7 +75,15 @@ export interface YaziGovdesiProps {
   ilgili?: ReadonlyArray<{ ad: string; href?: string }>
   /** Telefon konum şeridine eklenen bölümler ("Sık sorulan sorular", "Kaynaklar"; id'leri sayfada bulunmalı). */
   ekBolumler?: ReadonlyArray<{ id: string; ad: string }>
-  /** Parça 3 yuvaları. */
+  /** "Kısaca" maddeleri (`yaziGovdesiCoz` `kisaca` bloğunun `li` öğeleri); yoksa kutu çizilmez (BM-97). */
+  kisaca?: ReadonlyArray<{ x: string }>
+  /** SSS (`sss` parçasının `sorular`ı), kaynaklar (`kaynaklar` parçasının blokları), not (`not` parçasının blokları): OPS hükmü 16, gövdedeki Markdown tek kaynak. */
+  sss?: YaziSayfaSonuProps['sss']
+  kaynaklar?: YaziSayfaSonuProps['kaynaklar']
+  not?: YaziSayfaSonuProps['not']
+  /** Sayfa sonu bandı verisi (`ss.*` metinleri yazı olarak); verilmezse çizilmez. */
+  sirada?: YaziSiradaProps
+  /** Parça 2 yuvaları (ek içerik için; veri propları yerine kullanılabilir). */
   kisacaYuva?: React.ReactNode
   tabloYuva?: React.ReactNode
   sonYuva?: React.ReactNode
@@ -91,7 +102,7 @@ function bolumNo(i: number): string {
 export function YaziGovdesi({
   dil, mobil: mobilProp, anasayfaHref, kokHref, kod, ad, konuAd, metin, serit, giris, bolumler,
   kisaSn, tamamiDk, kaynakSayisi, teklifHref, vhAdres, satirBaglari, ilgili = [], ekBolumler = [],
-  kisacaYuva, tabloYuva, sonYuva,
+  kisaca, sss, kaynaklar, not, sirada, kisacaYuva, tabloYuva, sonYuva,
 }: YaziGovdesiProps) {
   const baglamMobil = React.useContext(OlcuBaglam)
   const mobil = mobilProp ?? baglamMobil
@@ -158,6 +169,7 @@ export function YaziGovdesi({
   const etkin = panel ?? hedef ?? gorunen[0] ?? null
 
   const g = React.useMemo(() => yaziGirisiniBol(giris), [giris])
+  const oneCikan = React.useMemo(() => yaziOneCikanTablo(bolumler), [bolumler])
   const kisaVar = bolumler.length > 0 && g.cevap !== ''
   const konum = [{ ad: A('tx.e_anasayfa'), href: anasayfaHref }, { ad: A('ds.rehberler'), href: kokHref }, { ad }]
   const railBolumleri = mobil ? [...bolumler.map((b) => ({ id: b.id, ad: b.ad })), ...ekBolumler.map((b) => ({ id: b.id, ad: b.ad }))] : []
@@ -224,7 +236,9 @@ export function YaziGovdesi({
                     <ArticleBody bloklar={g.kalan.map((x) => ({ t: 'p', x }))} vhAdres={vhAdres} mobil={mobil} />
                   </div>
                 ) : null}
+                {kisaca ? <YaziKisaca baslik={A('ds.yazi-kisaca')} maddeler={kisaca} mobil={mobil} /> : null}
                 {kisacaYuva}
+                {oneCikan ? <YaziOneCikanTablo bolumAd={oneCikan.bolumAd} blok={oneCikan.blok} satirBaglari={satirBaglari} vhAdres={vhAdres} metin={metin} mobil={mobil} /> : null}
                 {tabloYuva}
                 {bolumler.length ? (
                   <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
@@ -250,6 +264,8 @@ export function YaziGovdesi({
                 ) : null}
               </div>
             </div>
+            <YaziSayfaSonu sssBaslik={A('tx.e_sss')} sss={sss} kaynakBaslik={A('ds.yazi-kaynaklar')} kaynaklar={kaynaklar} notEtiketi={A('ds.yazi-not')} not={not} vhAdres={vhAdres} metin={metin} mobil={mobil} />
+            {sirada ? <YaziSirada {...sirada} /> : null}
             {sonYuva}
           </article>
         </div>
