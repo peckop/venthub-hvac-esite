@@ -72,6 +72,9 @@ const GERI_ARAMA_EKTE = ['geriarama.kapali'] as const
 /** Karşılaştır sayfasının hata metni (URN-270; `app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx`). */
 const KARS_EKTE = ['karsilastir.hata'] as const
 const KARS_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx')
+/** Model sayfası Ses bölümünün uzaklık söylemeyen katalog notu (URN-260; `lib/katalog/sayfa/model-metin.ts` ve `model-govdesi.tsx` kullanır). */
+const SES_EKTE = ['ses.deger-notu-katalog'] as const
+const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
 const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
 const CEREZ_BANDI_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/cerez-bandi.tsx')
@@ -178,8 +181,8 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...GERI_ARAMA_EKTE, ...KARS_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...GERI_ARAMA_EKTE, ...KARS_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE].sort())
   })
 
   it('karşılaştır hata anahtarı karsilastir.tsx içinde kullanılır ve iki dilde dolu', () => {
@@ -189,6 +192,12 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
       expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
     }
+  })
+
+  it('model Ses bölümünün katalog notu model-metin.ts içinde kullanılır ve hiçbir dilde ölçüm uzaklığı yazmaz (URN-260)', () => {
+    const kaynak = readFileSync(SES_METIN_YOLU, 'utf8')
+    for (const anahtar of SES_EKTE) expect(kaynak.includes(`'${anahtar}'`), `model-metin ${anahtar}`).toBe(true)
+    for (const dil of ['tr', 'en'] as const) expect(sozluk(dil)['ses.deger-notu-katalog']).not.toMatch(/\b\d+(?:[.,]\d+)?\s*m\b/)
   })
 
   it('ürün türü sayfasının tekil sayaç anahtarı tur-sayfasi-metin.ts içinde kullanılır ve iki dilde doğru tekildir', () => {

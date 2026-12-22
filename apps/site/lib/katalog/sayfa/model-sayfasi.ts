@@ -25,8 +25,9 @@ import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
  * Veri olmayan yerde uydurma yoktur: kademe tablosu, ses değerleri, eğri ve SSS yalnız kayıt varsa çıkar; yoksa alan boş döner ve bölüm
  * (ve sekmesi) çizilmez (MD-5, MD-15, MD-30, MD-35, MD-40, MD-52 "koşullu"). Bilinen veri boşlukları: canlıda VRT-17160'ın tek kademe satırında
  * yalnız P-Q eğrisi var (debi, güç, ses ve Lp/Lw tabloları boş): kademe tablosu ve kapaktaki ses aralığı o modelde çıkmaz; bunlar
- * `katalog_model_kademe` doldurulunca kendiliğinden çıkar (KATALOG kararı). Ses BÖLÜMÜ (Lp/Lw tabloları) bu kodda henüz YOKTUR:
- * kademe verisi dolsa da çıkmaz, ayrı iş olarak yazılması gerekir.
+ * `katalog_model_kademe` doldurulunca kendiliğinden çıkar (KATALOG kararı). Ses bölümü (MD-40..44, URN-260) kademe satırlarındaki `ses_lp` ve
+ * `ses_lw` nesnelerinden kurulur (kademe başına `{emis, ufleme, govde}`, isteğe bağlı `oda`; sayı olmayan ya da sonsuz değer yok sayılır):
+ * Lp tablosu yoksa bölüm (ve sekmesi) yoktur, Lw yoksa Lw alt başlığı ve tablosu yoktur, kayıtta olmayan satır çizilmez.
  */
 
 export interface ModelYukleyicileri {
@@ -101,6 +102,29 @@ export interface EgriKademesi {
   pq: Array<[number, number]>
 }
 
+export type SesKodu = 'emis' | 'ufleme' | 'govde' | 'oda'
+
+export interface SesSatiri {
+  kod: SesKodu
+  /** Kademe sırasıyla, biçimli dB(A); o kademede kaydı olmayan hücre `null`. */
+  degerler: Array<string | null>
+}
+
+export interface SesTablosu {
+  /** Kademe adları (tabloda değeri olan kademeler, kademe sırasıyla). */
+  kolonlar: string[]
+  satirlar: SesSatiri[]
+}
+
+export interface ModelSesi {
+  /** Ses basıncı Lp tablosu; bu yoksa `ses` hiç kurulmaz (bölüm yok). */
+  lp: SesTablosu
+  /** Ses gücü Lw tablosu; yoksa `null` (alt başlık ve tablo çizilmez). */
+  lw: SesTablosu | null
+  /** Emiş Lp, kademe başına ham sayı (SoundTable ölçeği, MD-41); emiş kaydı yoksa boş. */
+  emisHizlari: Array<{ ad: string; db: number }>
+}
+
 export interface ModelSorusu {
   soru: string
   cevap: string
@@ -131,6 +155,8 @@ export interface ModelSayfaVerisi {
   olculer: TeknikSatir[]
   kademeTablosu: KademeSatiri[]
   egri: EgriKademesi[]
+  /** Ses bölümü (MD-40..44); kademe Lp kaydı yoksa `null`. */
+  ses: ModelSesi | null
   /** Seri içindeki öteki modeller (kendisi dahil, SKU sırasıyla). */
   komsular: ModelKomsusu[]
   sutunlar: readonly SutunKodu[]
@@ -193,6 +219,45 @@ function kademeBilgisi(k: KatalogModelKademe, dil: Dil, etiketler: ModelEtiketle
     devir: yaz(k.devir_dk),
   }
   return satir.debi === null && satir.basinc === null && satir.guc === null && satir.akim === null && satir.devir === null ? null : satir
+}
+
+const SES_KODLARI: readonly SesKodu[] = ['emis', 'ufleme', 'govde', 'oda']
+
+type SesKaydi = Partial<Record<SesKodu, number>>
+
+/** Kademenin `ses_lp` / `ses_lw` nesnesi; nesne değilse ya da hiç sonlu sayı yoksa `null`. */
+function sesKaydi(ham: Json | null): SesKaydi | null {
+  if (typeof ham !== 'object' || ham === null || Array.isArray(ham)) return null
+  const kayit: SesKaydi = {}
+  for (const kod of SES_KODLARI) {
+    const d = ham[kod]
+    if (typeof d === 'number' && Number.isFinite(d)) kayit[kod] = d
+  }
+  return Object.keys(kayit).length > 0 ? kayit : null
+}
+
+function sesTablosu(kademeler: ReadonlyArray<{ ad: string; kayit: SesKaydi | null }>, dil: Dil): SesTablosu | null {
+  const dolu = kademeler.filter((k) => k.kayit !== null)
+  const satirlar = SES_KODLARI.flatMap((kod): SesSatiri[] => {
+    const degerler = dolu.map((k) => k.kayit?.[kod])
+    if (degerler.every((d) => d === undefined)) return []
+    return [{ kod, degerler: degerler.map((d) => (d === undefined ? null : sayiYaz(d, dil))) }]
+  })
+  return satirlar.length === 0 ? null : { kolonlar: dolu.map((k) => k.ad), satirlar }
+}
+
+/** Ses bölümü: Lp tablosu yoksa `null` (bölüm ve sekme çizilmez); Lw yoksa yalnız `lw` boş (MD-40, MD-42, MD-43). */
+function sesBilgisi(kademeler: readonly KatalogModelKademe[], dil: Dil, etiketler: ModelEtiketleri): ModelSesi | null {
+  const ad = (k: KatalogModelKademe): string => dilAdi(k.etiket_tr, k.etiket_en, dil) ?? etiketler.hiz(k.kademe_no)
+  const lpKademe = kademeler.map((k) => ({ ad: ad(k), kayit: sesKaydi(k.ses_lp) }))
+  const lp = sesTablosu(lpKademe, dil)
+  if (lp === null) return null
+  const lw = sesTablosu(
+    kademeler.map((k) => ({ ad: ad(k), kayit: sesKaydi(k.ses_lw) })),
+    dil,
+  )
+  const emisHizlari = lpKademe.flatMap((k) => (k.kayit?.emis === undefined ? [] : [{ ad: k.ad, db: k.kayit.emis }]))
+  return { lp, lw, emisHizlari }
 }
 
 /**
@@ -371,6 +436,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     const s = kademeBilgisi(k, dil, etiketler)
     return s === null ? [] : [s]
   })
+  const ses = sesBilgisi(siraliKademe, dil, etiketler)
   // Eğri: kademe satırlarının P-Q eğrisi; kademede yoksa modelin tek eğrisi (`teknik.pq_curve`, katalog grafiği).
   const egri: EgriKademesi[] = []
   for (const k of siraliKademe) {
@@ -410,6 +476,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     olculer: olculer(model.teknik, dil),
     kademeTablosu,
     egri,
+    ses,
     komsular,
     sutunlar: hamSutunlar,
     sss,
