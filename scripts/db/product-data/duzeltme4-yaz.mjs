@@ -63,12 +63,14 @@ const sayimla = (rapor) => rapor.reduce((a, r) => { a[r.durum] = (a[r.durum] ?? 
  * Yazım onayı YAZIMIN YAPILDIĞI İŞLEVDE aranır (içe aktarılan `_ops-onay.mjs` yalnız komut satırı bayrağına bakar; bu işlevler
  * dışa aktarıldığı için başka bir modül onsuz çağırabilirdi). `--apply` ya da `--rollback` varsa anahtar dosyası + ortam değişkeni
  * birlikte gerekir; yoksa hiçbir şey okunmadan ya da yazılmadan atılır. Kuru koşu onay istemez.
- * @param {{ apply?: boolean, rollback?: string, manifest?: string, kiraci?: string }} a
+ * @param {{ apply?: boolean, rollback?: string, manifest?: string, kiraci?: string, 'beklenen-ozet'?: string }} a
  * @param {{ satirlar: Array<{ sku: string, alan: string, deger: number }> }} manifest
  * @param {{ manifest: string }} planSha
  */
 function yazimOnayi(a, manifest, planSha) {
   if (!a.apply && !a.rollback) return
+  // OPS-805: koşan, onaylanan manifest özetini verir; diskteki manifest o özetle uyuşmuyorsa HİÇBİR ŞEY yazılmaz (onay özet değişince geçersizdir)
+  if (a['beklenen-ozet'] && a['beklenen-ozet'] !== planSha.manifest) throw new Error(`YAZIM ONAYI YOK (verilen --beklenen-ozet ${a['beklenen-ozet'].slice(0, 12)}… diskteki manifestle (${planSha.manifest.slice(0, 12)}…) uyuşmuyor: onay geçersiz, yeniden sorulur)`)
   const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env, undefined, { isNo: betikIsNo(fileURLToPath(import.meta.url)) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
   if (d.yol === 'anahtar') return // anahtar yolu eskisi gibi; YAPILANDIRILMIŞ alan (sebep metnine bağlı değil): 'anahtar' dışındaki her şey yazılı onay sayılır ve pakete bağlanır
@@ -102,7 +104,7 @@ function yazimOnayi(a, manifest, planSha) {
 
 export function argumanlar(argv) {
   const a = { apply: false }
-  const degerli = ['hedef', 'cikti', 'rollback', 'manifest', 'kiraci', 'sadece']
+  const degerli = ['hedef', 'cikti', 'rollback', 'manifest', 'kiraci', 'sadece', 'beklenen-ozet']
   for (let i = 0; i < argv.length; i++) {
     const ad = argv[i].startsWith('--') ? argv[i].slice(2) : null
     if (ad === 'apply') { a.apply = true; continue }
@@ -116,7 +118,7 @@ export function argumanlar(argv) {
 
 /* ───────────────────────── canlı katalog_model.teknik ───────────────────────── */
 /**
- * @param {{ cikti: string, apply?: boolean, rollback?: string, sadece?: string, kiraci?: string }} a
+ * @param {{ cikti: string, apply?: boolean, rollback?: string, sadece?: string, kiraci?: string, 'beklenen-ozet'?: string }} a
  * @param {{ satirlar: Array<{ sku: string, alan: string, deger: number }> }} manifest
  * @param {{ manifest: string }} planSha
  */
@@ -253,7 +255,7 @@ export async function canli(a, manifest, planSha) {
 
 /* ───────────────────────── UnoPIM (values.common) ───────────────────────── */
 /**
- * @param {{ cikti: string, apply?: boolean, rollback?: string, sadece?: string }} a
+ * @param {{ cikti: string, apply?: boolean, rollback?: string, sadece?: string, 'beklenen-ozet'?: string }} a
  * @param {{ satirlar: Array<{ sku: string, alan: string, deger: number }> }} manifest
  * @param {{ manifest: string }} planSha
  */
@@ -376,7 +378,7 @@ export async function unopim(a, manifest, planSha) {
 
 async function main() {
   const a = argumanlar(process.argv.slice(2))
-  if (!['canli', 'unopim'].includes(a.hedef) || !a.cikti) throw Object.assign(new Error('Kullanım: --hedef canli|unopim --cikti <dizin> [--apply | --rollback <yedek.json>] [--sadece <sku>]'), { kod: 2 })
+  if (!['canli', 'unopim'].includes(a.hedef) || !a.cikti) throw Object.assign(new Error('Kullanım: --hedef canli|unopim --cikti <dizin> [--apply | --rollback <yedek.json>] [--sadece <sku>] [--beklenen-ozet <sha256>]'), { kod: 2 })
   const yol = resolve(a.manifest ?? join(BURASI, 'duzeltme4-manifest.json'))
   const ham = readFileSync(yol, 'utf8')
   const manifest = JSON.parse(ham)

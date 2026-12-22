@@ -148,6 +148,17 @@ describe('yazılı onay ONAYLI PAKETE bağlıdır (PR 3281): manifest özeti ba�
     onay.yazili = true
     await expect(canli({ cikti: geciciDizin(), apply: true }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('onaylı pakette değil')
   })
+  it('--beklenen-ozet: verilen özet manifestle uyuşmuyorsa apply ve rollback her iki onay yolunda da durur, hiçbir şey yazılmaz; uyuşuyorsa geçer', async () => {
+    for (const yazili of [false, true]) {
+      onay.yazili = yazili
+      const once = rpcYazimSayisi
+      await expect(canli({ cikti: geciciDizin(), apply: true, 'beklenen-ozet': 'baska-ozet' }, MAN, { manifest: 'abc' })).rejects.toThrow('uyuşmuyor')
+      await expect(canli({ cikti: geciciDizin(), rollback: join(geciciDizin(), 'yok.json'), 'beklenen-ozet': 'baska-ozet' }, MAN, { manifest: 'abc' })).rejects.toThrow('uyuşmuyor')
+      expect(rpcYazimSayisi).toBe(once)
+    }
+    onay.yazili = false
+    expect(await canli({ cikti: geciciDizin(), apply: true, 'beklenen-ozet': 'abc' }, MAN, { manifest: 'abc' })).toBe(0)
+  })
   it('anahtar yolu (eskisi) pakete bağlanmaz: aynı koşullar yazılı olmayan onayla geçer', async () => {
     onay.yazili = false
     expect(await canli({ cikti: geciciDizin(), apply: true }, MAN, { manifest: 'abc' })).toBe(0)

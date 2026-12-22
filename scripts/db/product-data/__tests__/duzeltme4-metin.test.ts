@@ -31,6 +31,10 @@ describe('metin alanı: eski değer birebir kilitli', () => {
     expect(degerEsit('NIMUS 401 T2 4kW', 'NIMUS 401 T2 4kW')).toBe(true)
     expect(degerEsit('NIMUS 401 T2 4kW', 'NIMUS 401 T2 3kW')).toBe(false)
     expect(degerEsit('3000.0000', 3000)).toBe(true)
+    // ayrıştırılamayan iki değer (null, undefined, boş nesne, farklı tür) asla eşit sayılmaz
+    for (const [x, y] of [[null, undefined], [null, null], [undefined, undefined], [{ amount: '' }, null], [{}, 'NIMUS 401 T2 4kW'], ['NIMUS 401 T2 4kW', null], [null, 'NIMUS 401 T2 4kW']]) expect(degerEsit(x, y)).toBe(false)
+    expect(geriAlKarari(null, 'NIMUS 401 T2 4kW', 'NIMUS 401 T2 3kW').eylem).toBe('atla')
+    expect(geriAlKarari({}, 'NIMUS 401 T2 4kW', 'NIMUS 401 T2 3kW').eylem).toBe('atla')
     expect(geriAlKarari('NIMUS 401 T2 4kW', 'NIMUS 401 T2 4kW', 'NIMUS 401 T2 3kW')).toEqual({ eylem: 'eski', deger: 'NIMUS 401 T2 3kW' })
     expect(geriAlKarari('Başka ad', 'NIMUS 401 T2 4kW', 'NIMUS 401 T2 3kW').eylem).toBe('atla')
   })

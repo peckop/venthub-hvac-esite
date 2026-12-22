@@ -112,8 +112,11 @@ export function beklenenDurumda(onceki, beklenen) {
 
 /** Değer eşitliği: iki taraf da metinse birebir (metin alanları), değilse sayiOku ile (ölçü alanları). */
 export function degerEsit(a, b) {
-  if (typeof a === 'string' && typeof b === 'string' && sayiOku(a) === null) return a === b
-  return sayiOku(a) === sayiOku(b)
+  const na = sayiOku(a)
+  const nb = sayiOku(b)
+  if (na !== null || nb !== null) return na === nb
+  // iki taraf da sayıya çevrilemiyor: yalnız ikisi de METİNse ve birebir aynıysa eşit; null/undefined/boş nesne asla eşit sayılmaz
+  return typeof a === 'string' && typeof b === 'string' && a === b
 }
 
 /**
