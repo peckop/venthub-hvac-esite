@@ -48,7 +48,8 @@ export interface KararKutusuProps {
   tuketiciOnayi: boolean
   yasalAdresler: { onBilgi: string | null; mesafeli: string | null }
   imzaliDosyaAdi: string | null
-  iletisim: ReadonlyArray<{ ad: string; href: string; disarida: boolean }>
+  /** Üç satır (tel, e-posta, WhatsApp); değeri olmayan satırda `ad` ve `href` null ("—" çizilir). */
+  iletisim: ReadonlyArray<{ anahtar: 'tel' | 'eposta' | 'whatsapp'; ad: string | null; href: string | null; disarida: boolean }>
   ucAcik: boolean
   eylemler?: TeklifOnayEylemleri | undefined
 }
@@ -458,16 +459,21 @@ export function KararKutusu(p: KararKutusuProps) {
         </div>
       ) : null}
 
-      {p.iletisim.length > 0 ? (
-        <div data-bolum="iletisim" style={{ display: 'flex', flexDirection: 'column' }}>
-          <b>{M('mo.soru')}</b>
-          {p.iletisim.map((o) => (
-            <Button key={o.href} tur="baglanti" href={o.href} {...(o.disarida ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-              {o.ad}
-            </Button>
-          ))}
-        </div>
-      ) : null}
+      {/* TO-24: bölüm HER ZAMAN çizilir (eksik öğe gizlenmez, REC-425); firma ayarı olmayan satırda numara ya da e-posta uydurulmaz: "—". */}
+      <div data-bolum="iletisim" style={{ display: 'flex', flexDirection: 'column' }}>
+        <b>{M('mo.soru')}</b>
+        {p.iletisim.map((o) => (
+          <div key={o.anahtar} data-iletisim-satiri={o.anahtar}>
+            {o.ad !== null && o.href !== null ? (
+              <Button tur="baglanti" href={o.href} {...(o.disarida ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                {o.ad}
+              </Button>
+            ) : (
+              <span>—</span>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

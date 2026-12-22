@@ -770,17 +770,30 @@ describe('TO-24: iletişim', () => {
     expect(baglantilar.map((a) => a.textContent)).toEqual(['+90 555 000 00 00', 'satis@ornek.test', 'WhatsApp ile yaz'])
   })
 
-  it('firma ayarı yoksa bölüm çizilmez; kısmi ayarda yalnız dolu olanlar', () => {
+  it('firma ayarı yoksa bölüm YİNE çizilir: üç satır da "—" (eksik öğe gizlenmez, numara ve e-posta uydurulmaz)', () => {
     ciz({ iletisim: null })
-    expect(document.querySelector('[data-bolum="iletisim"]')).toBeNull()
-    cleanup()
-    ciz({ iletisim: { tel: null, eposta: 'satis@ornek.test', whatsapp: null } })
-    expect(within(document.querySelector('[data-bolum="iletisim"]') as HTMLElement).getAllByRole('link')).toHaveLength(1)
+    const bolum = document.querySelector('[data-bolum="iletisim"]') as HTMLElement
+    expect(bolum).not.toBeNull()
+    expect(within(bolum).getByText('Sorunuz mu var?')).toBeTruthy()
+    expect(within(bolum).queryAllByRole('link')).toHaveLength(0)
+    expect(within(bolum).getAllByText('—')).toHaveLength(3)
+    expect(Array.from(bolum.querySelectorAll('[data-iletisim-satiri]')).map((s) => s.getAttribute('data-iletisim-satiri'))).toEqual(['tel', 'eposta', 'whatsapp'])
+    expect(bolum.textContent).not.toMatch(/\d{5}|@|wa\.me/)
   })
 
-  it('numara rakamsızsa (harf, boş) bağlantı üretilmez', () => {
+  it('kısmi ayarda dolu satır bağlantı, eksik satırlar "—"', () => {
+    ciz({ iletisim: { tel: null, eposta: 'satis@ornek.test', whatsapp: null } })
+    const bolum = document.querySelector('[data-bolum="iletisim"]') as HTMLElement
+    expect(within(bolum).getAllByRole('link')).toHaveLength(1)
+    expect(within(bolum).getAllByText('—')).toHaveLength(2)
+  })
+
+  it('numara rakamsızsa (harf, boş) bağlantı üretilmez, ham değer de yazılmaz: "—"', () => {
     ciz({ iletisim: { tel: 'abc', eposta: null, whatsapp: 'yok' } })
-    expect(document.querySelector('[data-bolum="iletisim"]')).toBeNull()
+    const bolum = document.querySelector('[data-bolum="iletisim"]') as HTMLElement
+    expect(within(bolum).queryAllByRole('link')).toHaveLength(0)
+    expect(within(bolum).getAllByText('—')).toHaveLength(3)
+    expect(bolum.textContent).not.toContain('abc')
   })
 })
 

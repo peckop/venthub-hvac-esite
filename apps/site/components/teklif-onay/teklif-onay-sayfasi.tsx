@@ -90,14 +90,21 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
       ].join(' ')
     : null
 
-  const iletisim: Array<{ ad: string; href: string; disarida: boolean }> = []
+  // Üç satır HER ZAMAN vardır (TO-24, REC-425); geçerli değer yoksa `ad` ve `href` null kalır ve kutu "—" çizer.
   const telHam = g.iletisim?.tel ?? null
   const tel = numara(telHam)
-  if (telHam !== null && tel !== null) iletisim.push({ ad: telHam, href: `tel:${tel.arti ? '+' : ''}${tel.rakam}`, disarida: false })
   const eposta = g.iletisim?.eposta?.trim() ?? ''
-  if (EPOSTA.test(eposta)) iletisim.push({ ad: eposta, href: `mailto:${eposta}`, disarida: false })
   const wa = numara(g.iletisim?.whatsapp ?? null)
-  if (wa !== null) iletisim.push({ ad: M('t.whatsapp-ile-yaz'), href: `https://wa.me/${wa.rakam}?text=${encodeURIComponent(M('mo.wa-mesaj', { no: g.no }))}`, disarida: true })
+  const iletisim: Array<{ anahtar: 'tel' | 'eposta' | 'whatsapp'; ad: string | null; href: string | null; disarida: boolean }> = [
+    { anahtar: 'tel', ad: telHam !== null && tel !== null ? telHam : null, href: tel !== null ? `tel:${tel.arti ? '+' : ''}${tel.rakam}` : null, disarida: false },
+    { anahtar: 'eposta', ad: EPOSTA.test(eposta) ? eposta : null, href: EPOSTA.test(eposta) ? `mailto:${eposta}` : null, disarida: false },
+    {
+      anahtar: 'whatsapp',
+      ad: wa !== null ? M('t.whatsapp-ile-yaz') : null,
+      href: wa !== null ? `https://wa.me/${wa.rakam}?text=${encodeURIComponent(M('mo.wa-mesaj', { no: g.no }))}` : null,
+      disarida: true,
+    },
+  ]
 
   const hucre = (etiket: string, deger: string, uyari = false) => (
     <div data-ozet-hucre="" {...(uyari ? { 'data-uyari': '' } : {})}>
