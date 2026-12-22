@@ -83,7 +83,7 @@ export function BulunamadiGovdesi({ metin, yonler }: { metin: BulunamadiMetin; y
               <div data-cikislar="" style={{ display: 'flex', flexDirection: 'column', background: 'hsl(var(--surface-card))', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--bosluk-16)', overflow: 'hidden' }}>
                 {cikislar.map((c) => (
                   <div key={c.no} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-10)', padding: 'var(--bosluk-14) var(--bosluk-18)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}>
-                    <ChoiceRow tur="eylem" no={c.no} baslik={c.ad ?? ''} alt={c.ne} onClick={c.ac} style={{ border: 0, padding: 0, background: 'transparent' }} />
+                    <ChoiceRow tur="eylem" no={c.no} baslik={c.ad ?? ''} alt={c.ne} onClick={c.ac} /* 404 adım düğmesi: prototipte x-import style'ı uygulanmıyor (kenar, dolgu 8×14, kart zemini kalır): 60 px, 22 Aralık ölçümü */ />
                     {c.cipler !== undefined && c.cipler.length > 0 ? (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)', paddingLeft: 'var(--bosluk-48)' }}>
                         {c.cipler.map((g) => (
