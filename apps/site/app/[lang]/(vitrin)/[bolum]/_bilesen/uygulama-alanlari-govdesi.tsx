@@ -14,8 +14,8 @@ import { UA_SAYFA_KABI_SINIFI, uaMetinKur, uaSayi } from './uygulama-alanlari-or
  * İstemci dosyasıdır (ölçü bağlamı `OlcuBaglam` okunur): sözlük modülü içe alınmaz (INV-YENI-SITE-SOZLUK-3); her metin `metin` nesnesiyle
  * (anahtarlar `UA_LISTE_ANAHTARLARI`) gelir. Karo sırası çağıranın verdiği sırayladır (prototipte J sırası; bina ve mekân ayrı gruplanmaz, başlık yok).
  *
- * BİLİNÇLİ FARK (OPS kararı, UA-39): prototip telefonda karoyu masaüstü boyunda çiziyordu (`mobil` göndermiyordu); yorumdaki niyet uygulanır:
- * telefonda mobil satır (simge kutusu 48, `min-height` 72). Yan boşluk: sitenin mevcut sayfa kabı (`px-bosluk-16`), yeni değer yok.
+ * UA-39 (OPS hükmü 22 Aralık: çalışan prototip esas): prototip telefonda karoyu masaüstü boyunda çizer (`mobil` göndermez); karo da öyle:
+ * telefonda da simge kutusu 72, `min-height` 96 (eski "mobil satır" farkı kaldırıldı). Yan boşluk: sitenin mevcut sayfa kabı (`px-bosluk-16`), yeni değer yok.
  * Çizilmeyenler: teklif, sepet, fiyat (UA-38); boş değerde sayı satırı ve alt satır (K7).
  */
 
@@ -73,7 +73,7 @@ export function UygulamaAlanlariGovdesi({ dil, mobil: mobilProp, anasayfaHref, m
                     ? A('ua.n-model-n-seri-1')
                     : A('ds.n-model-n-seri', { s: uaSayi(k.seriSayisi, dil), n: uaSayi(k.modelSayisi, dil) })
                   : undefined
-                return <ApplicationTile key={k.kimlik} ad={k.ad} alt={alt || undefined} sayi={sayi} ikon={k.simge} href={k.href} mobil={mobil} style={{ width: '100%', height: '100%' }} />
+                return <ApplicationTile key={k.kimlik} ad={k.ad} alt={alt || undefined} sayi={sayi} ikon={k.simge} href={k.href} mobil={false} /* UA-39 (OPS hükmü 22 Aralık: prototip esas): prototip telefonda da masaüstü karosu çizer (simge 72, karo ≥ 96) */ style={{ width: '100%', height: '100%' }} />
               })}
             </div>
           </section>
