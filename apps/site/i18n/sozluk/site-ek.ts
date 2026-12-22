@@ -109,6 +109,14 @@ export const trEk = {
   'hak.sayilar-b': 'Sitede neler var',
   'hak.iletisim-on': 'Hangi ürünün uygun olduğundan emin değilseniz ',
   'hak.iletisim-bag': 'bize yazın',
+  // Müşteri teklif onay ekranı (STS-52, TSR-200): prototipte karşılığı olmayan üç metin. Gönderim kapalıyken kabul, istek, ret ve dosya düğmeleri bunu söyler (`geriarama.kapali` ile aynı cümle; yüzey öneki ayrıdır).
+  'teklifOnay.satis-sorumlusu': 'Satış sorumlusu',
+  'teklifOnay.kalem-1': '1 kalem',
+  'teklifOnay.gonderim-kapali': 'Gönderim henüz açık değil',
+  // DS `SecimKaydi` (TSR-119) üç yeni siteye özgü anahtarı: seçim yöntemi "yalnız debi", hüküm "fazla büyük" (r > 1,3) ve "kesişim yok". Prototipte karşılığı yok.
+  'secim.yontem-debi': 'Yalnız debi',
+  'secim.hukum-buyuk': 'Fazla büyük',
+  'secim.hukum-yok': 'Kesişim yok',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -180,4 +188,10 @@ export const enEk = {
   'hak.sayilar-b': 'What is on the site',
   'hak.iletisim-on': 'If you are not sure which product suits you, ',
   'hak.iletisim-bag': 'write to us',
+  'teklifOnay.satis-sorumlusu': 'Sales representative',
+  'teklifOnay.kalem-1': '1 item',
+  'teklifOnay.gonderim-kapali': 'Sending is not open yet',
+  'secim.yontem-debi': 'Airflow only',
+  'secim.hukum-buyuk': 'Oversized',
+  'secim.hukum-yok': 'No intersection',
 } as const satisfies Readonly<Record<string, string>>
