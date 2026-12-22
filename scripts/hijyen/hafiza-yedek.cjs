@@ -443,7 +443,7 @@ function kancaKos(girdi, secenek) {
   const r = kancaKosIc(girdi, secenek)
   const olay = girdi && girdi.hook_event_name
   arsivYedekTetikle(olay, secenek)
-  const uyari = yedekUyariSatiri(olay)
+  const uyari = [yedekUyariSatiri(olay), canliYedekBayatSatiri(olay)].filter(Boolean).join('\n')
   if (!uyari) return r
   const hs = (r.cikti && r.cikti.hookSpecificOutput) || { hookEventName: olay, additionalContext: '' }
   hs.additionalContext = hs.additionalContext ? hs.additionalContext + '\n' + uyari : uyari
@@ -463,6 +463,41 @@ function yedekUyariSatiri(olay) {
     // Kontrol karakterleri (ESC, NUL, U+2028 vb.) bağlama girmesin.
     const temiz = ilk ? ilk.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').trim() : ''
     return temiz ? '⚠YEDEK UYARI: ' + temiz.slice(0, 200) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * ALT-346: canlı DB gece yedeği ("bugün koşmadı" ya da üç denemede de düştü) oturum açılışında görünür.
+ * Görev her gün 21:00 TSİ = 18:00 UTC koşar (VentHub-Drive-Yedek). En son tamamlanmış yedek, "şimdi - 3 saat" öncesindeki son 18:00 UTC sınırından
+ * (yedek adındaki damga) eskiyse uyarı: ilk gece 21:00 TSİ + 3 sa = 00:00 TSİ'den itibaren görünür; 3 saat, makine geç açılınca (StartWhenAvailable) ve
+ * yeniden deneme beklemeleri (en çok ~10 dk) için paydır. Dizin yok/okunamaz (Drive bağlı değil) → null (fail-open; o durumu başka sinyal verir).
+ * Vana: VENTHUB_YEDEK_UYARI_KAPAT=1. Test: dizin ve "şimdi" parametreyle verilir.
+ */
+const CANLI_YEDEK_DIZIN_VARSAYILAN = "G:/Drive'ım/VentHub-Tasima/yedek/canli-db"
+const CANLI_YEDEK_AD = /^yedek-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z\.vhenc$/
+function canliYedekBayatSatiri(olay, dizin, simdiMs) {
+  try {
+    if (olay !== 'SessionStart' || process.env.VENTHUB_YEDEK_UYARI_KAPAT === '1') return null
+    const kok = dizin || process.env.CANLI_YEDEK_DIZIN || CANLI_YEDEK_DIZIN_VARSAYILAN
+    const simdi = simdiMs === undefined ? Date.now() : simdiMs
+    const adlar = fs.readdirSync(kok).filter((a) => CANLI_YEDEK_AD.test(a)).sort()
+    const SAAT = 3600000
+    // Beklenen son koşu: (şimdi - 3 sa) öncesindeki en yakın 18:00 UTC.
+    const t = new Date(simdi - 3 * SAAT)
+    let sinir = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), 18, 0, 0)
+    if (sinir > t.getTime()) sinir -= 24 * SAAT
+    let sonMs = null
+    let sonAd = null
+    if (adlar.length) {
+      const m = CANLI_YEDEK_AD.exec(adlar[adlar.length - 1])
+      sonAd = adlar[adlar.length - 1]
+      sonMs = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])
+    }
+    if (sonMs !== null && sonMs >= sinir - 5 * 60000) return null
+    const yas = sonMs === null ? 'hiç yok' : 'son yedek ' + Math.floor((simdi - sonMs) / SAAT) + ' sa önce (' + sonAd + ')'
+    return '⚠CANLI DB YEDEĞİ BAYAT: ' + yas + '; gece görevi koşmadı ya da yeniden denemelerde düştü (gorev-gunlugu.txt, canli-db satırı)'
   } catch {
     return null
   }
@@ -512,5 +547,6 @@ module.exports = {
   basarisizNeden,
   kancaKos,
   yedekUyariSatiri,
+  canliYedekBayatSatiri,
 }
 if (require.main === module) main()
