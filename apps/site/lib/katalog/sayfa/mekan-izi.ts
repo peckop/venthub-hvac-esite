@@ -32,6 +32,17 @@ export function mekanIziYaz(id: string, ad: string, dil?: string): void {
   }
 }
 
+/** `useSyncExternalStore` anlık görüntüsü: iz metni olduğu gibi (değişmedikçe aynı dizgi); yoksa ya da depo kapalıysa `null`. */
+export function mekanIziHam(): string | null {
+  const depo = oturumDeposu()
+  if (depo === null) return null
+  try {
+    return depo.getItem(MEKAN_IZI_ANAHTARI)
+  } catch {
+    return null
+  }
+}
+
 /** Okuyan sayfalar için: iz yoksa, bozuksa ya da depo kapalıysa `null` (depodaki metin güvenilmez girdidir). `dil` verilirse ve iz başka dilde yazılmışsa `null` (ad sayfanın dilinde yazılır). */
 export function mekanIziOku(dil?: string): MekanIzi | null {
   const depo = oturumDeposu()

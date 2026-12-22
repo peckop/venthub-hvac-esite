@@ -10,6 +10,7 @@ import { SeriesCard } from '@/components/ds/listing/SeriesCard'
 import { ViewToggle } from '@/components/ds/listing/ViewToggle'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { GrupTuru } from '@/lib/katalog/sayfa/grup'
+import { turKartiAdresi } from '@/lib/katalog/sayfa/tur-karti-adresi'
 import { markasizAd } from '@/lib/katalog/sayfa/grup-istemci'
 
 /**
@@ -93,7 +94,7 @@ export function GrupTurleri({ dil, baslik, turler, metin }: GrupTurleriProps) {
               <React.Fragment key={t.id}>
                 <CategoryCard
                   kategori={{ slug: t.slug, ad: t.ad, foto: t.foto ?? null, modelSayisi: t.modelSayisi }}
-                  {...(t.href === undefined ? {} : { href: t.href })}
+                  {...(turKartiAdresi(t) === undefined ? {} : { href: turKartiAdresi(t) })}
                   data-etkin="cerceve"
                   secili={sec}
                   onAc={() => setSecili(sec ? null : t.id)}
@@ -103,7 +104,7 @@ export function GrupTurleri({ dil, baslik, turler, metin }: GrupTurleriProps) {
                 />
                 {sec ? (
                   <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>
-                    <SelectionPanel baslik={t.ad} ek={nModel(t.modelSayisi)} tumu={{ metin: tumu, ...(t.href === undefined ? {} : { href: t.href }), aria: tumuAria(t.ad) }} mobil={mobil}>
+                    <SelectionPanel baslik={t.ad} ek={nModel(t.modelSayisi)} tumu={{ metin: tumu, ...(turKartiAdresi(t) === undefined ? {} : { href: turKartiAdresi(t) }), aria: tumuAria(t.ad) }} mobil={mobil}>
                       <div
                         data-serit=""
                         style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'var(--serit-kart)', gap: 'var(--bosluk-12)', overflowX: 'auto', overflowY: 'hidden', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', paddingBottom: 'var(--bosluk-6)', minWidth: 0 }}
@@ -155,7 +156,7 @@ export function GrupTurleri({ dil, baslik, turler, metin }: GrupTurleriProps) {
                     {...(s.href === undefined ? {} : { href: s.href })}
                   />
                 ))}
-                {t.href === undefined ? null : <LinkRow ad={tumu} cizgi="yok" style={{ fontWeight: 600 }} href={t.href} />}
+                {turKartiAdresi(t) === undefined ? null : <LinkRow ad={tumu} cizgi="yok" style={{ fontWeight: 600 }} href={turKartiAdresi(t) ?? ""} />}
               </div>
             </ExpandRow>
           ))}

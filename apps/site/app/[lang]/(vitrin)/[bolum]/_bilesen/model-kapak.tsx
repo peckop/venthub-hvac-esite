@@ -10,7 +10,7 @@ import { bolumeKaydir, type SectionRailBolum } from '@/components/ds/shell/Secti
 import { KabukSerit } from '@/components/kabuk/kabuk-serit'
 import type { TrustLineOge } from '@/components/ds/surface/TrustLine'
 import type { ModelKomsusu } from '@/lib/katalog/sayfa/model-sayfasi'
-import { mekanIziOku, type MekanIzi } from '@/lib/katalog/sayfa/mekan-izi'
+import { mekanIziHam, mekanIziOku } from '@/lib/katalog/sayfa/mekan-izi'
 import { seciciKur } from '@/lib/katalog/sayfa/model-secici'
 
 /**
@@ -63,8 +63,12 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   const router = useRouter()
   // Mekân izi (MD-4; prototip `KT.mekanIz`): ana sayfadan bir mekân seçilerek gelindiyse konumda "‹ mekân" (ana sayfaya, o mekân seçili). Sunucu çıktısında yok:
   // iz tarayıcı oturumundadır, hidrasyondan sonra okunur.
-  const [mekan, setMekan] = React.useState<MekanIzi | null>(null)
-  React.useEffect(() => setMekan(mekanIziOku(dil)), [dil])
+  const mekanHam = React.useSyncExternalStore(
+    () => () => undefined,
+    mekanIziHam,
+    () => null,
+  )
+  const mekan = mekanHam === null ? null : mekanIziOku(dil)
   const konumMekanli = mekan === null || konum[0] === undefined ? konum : [konum[0], { ad: `\u2039 ${mekan.ad}`, href: `/${dil}?mekan=${encodeURIComponent(mekan.id)}` }, ...konum.slice(1)]
   const [adet, setAdet] = React.useState(1)
   const listede = (liste?.adet(sku) ?? 0) > 0
