@@ -235,7 +235,8 @@ function kanonik(satir: readonly string[]): string[] {
 }
 
 /** Bir işin başlığında bulunabilecek anahtarlar. Başkası (if, continue-on-error, environment, needs, strategy ...) testi atlatır ya da bekletir. */
-const IZINLI_IS_ANAHTARI = ['defaults', 'runs-on', 'timeout-minutes']
+/** `name`: yalnız görünen ad (ALT-360: derleme işi `ci-derleme`); iş koşulu, continue-on-error ve environment gibi atlatan/bekleten anahtarlar yine yasak. */
+const IZINLI_IS_ANAHTARI = ['defaults', 'name', 'runs-on', 'timeout-minutes']
 /** Kabuk `bash` olmazsa GitHub `bash -e` verir, pipefail YOK: `... | tee x.log` komutunun çıkışı tee'den gelir (hep 0) ve kırmızı yutulur. */
 const KABUK_BLOGU = ['  defaults:', '    run:', '      shell: bash']
 const DUNYA_ADIMI = [
