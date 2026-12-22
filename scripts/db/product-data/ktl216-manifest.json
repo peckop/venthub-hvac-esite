@@ -218,7 +218,7 @@
   {
    "kod": "vortice-vorticel-e",
    "onceki_sha256": "32503a08c6610b4b057068ca1ea426a0cb7c81b465b2731605fe03955b10a879",
-   "hedef_sha256": "f23e5cdd63001167584dd51230b73b9041d4a1b2d0be8043b3c9e7a4cda826a2",
+   "hedef_sha256": "251920d6dcf525aad12b08e388bc8c5d485535354b9ff4234f2a0ada676b2851",
    "ops": [
     {
      "yol": [
@@ -233,69 +233,69 @@
       "aciklama_en"
      ],
      "eski": "Wall-mounted industrial axial fan, 350 mm nominal diameter, 4-pole, high-performance model (three-phase model).",
-     "yeni": "Wall-mounted industrial axial fan, 250–350 mm nominal diameters, 4-pole, high-performance model.",
-     "neden": "Vortice industrial_Ventilation 2020-05 s.4, s.14, s.24: seri çap aralığı; \"350 mm ... three-phase\" tek model değeri (E 354 T)"
+     "yeni": "Wall-mounted industrial axial fan, 250–600 mm nominal diameters, for commercial and industrial premises such as gyms, dry cleaners, joineries, garages, warehouses and stables.",
+     "neden": "Vortice industrial_Ventilation 2020-05 s.4, s.14, s.24: seri çap aralığı; \"350 mm ... three-phase\" tek model değeri (E 354 T); \"4-pole, high-performance\" seri geneli değil (E 2 ve 4 kutup; \"high performance\" yalnız MP)"
     }
    ]
   },
   {
    "kod": "vortice-vorticel-a-e",
    "onceki_sha256": "32503a08c6610b4b057068ca1ea426a0cb7c81b465b2731605fe03955b10a879",
-   "hedef_sha256": "ece45b66dd8e8228dc20c060e2089801fa2bbc9dc5b7a4ad382c5737380756ab",
+   "hedef_sha256": "fa233edd09d0a0164eef79481e719e642ab545739116835a7b22cc23af4948b4",
    "ops": [
     {
      "yol": [
       "aciklama_tr"
      ],
      "eski": "Ticari ve endüstriyel hacimlerin — spor salonu, kuru temizleme, marangozhane, garaj, depo, ahır — havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi. Aile, Vortice'in üç serisini birlikte kapsar: VORTICEL E, VORTICEL A-E ve VORTICEL MP. ``",
-     "yeni": "Ticari ve endüstriyel hacimlerin — spor salonu, kuru temizleme, marangozhane, garaj, depo, ahır — havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi.",
-     "neden": "Editör cümlesi ve artık işaret (kaynak değil)"
+     "yeni": "Ticari ve endüstriyel hacimlerin havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi.",
+     "neden": "Editör cümlesi ve artık işaret (kaynak değil); kullanım listesi yalnız VORTICEL E için kaynaklı (industrial_Ventilation 2020-05 s.4), A-E (s.14) ve MP (s.24) listeleri farklı"
     },
     {
      "yol": [
       "aciklama_en"
      ],
      "eski": "Wall-mounted industrial axial fan, 350 mm nominal diameter, 4-pole, high-performance model (three-phase model).",
-     "yeni": "Wall-mounted industrial axial fan, 250–630 mm nominal diameters, 4-pole, high-performance model.",
-     "neden": "Vortice industrial_Ventilation 2020-05 s.4, s.14, s.24: seri çap aralığı; \"350 mm ... three-phase\" tek model değeri (E 354 T)"
+     "yeni": "Wall-mounted industrial axial fan, 250–630 mm nominal diameters.",
+     "neden": "Vortice industrial_Ventilation 2020-05 s.4, s.14, s.24: seri çap aralığı; \"350 mm ... three-phase\" tek model değeri (E 354 T); \"4-pole, high-performance\" seri geneli değil (E 2 ve 4 kutup; \"high performance\" yalnız MP)"
     }
    ]
   },
   {
    "kod": "vortice-vorticel-mp",
    "onceki_sha256": "32503a08c6610b4b057068ca1ea426a0cb7c81b465b2731605fe03955b10a879",
-   "hedef_sha256": "48393055aaf3324a9d5c8c226fe7f4710dcb11cb9024d1660404f11360029ea6",
+   "hedef_sha256": "8da9b999c3cf98780a335c935b1362fa439638bf5f4dd22bd95673fc28f1cb41",
    "ops": [
     {
      "yol": [
       "aciklama_tr"
      ],
      "eski": "Ticari ve endüstriyel hacimlerin — spor salonu, kuru temizleme, marangozhane, garaj, depo, ahır — havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi. Aile, Vortice'in üç serisini birlikte kapsar: VORTICEL E, VORTICEL A-E ve VORTICEL MP. ``",
-     "yeni": "Ticari ve endüstriyel hacimlerin — spor salonu, kuru temizleme, marangozhane, garaj, depo, ahır — havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi.",
-     "neden": "Editör cümlesi ve artık işaret (kaynak değil)"
+     "yeni": "Ticari ve endüstriyel hacimlerin havalandırması için tasarlanmış, farklı çaplarda, monofaze ve trifaze sürümleri bulunan duvar tipi endüstriyel aksiyel fan ailesi.",
+     "neden": "Editör cümlesi ve artık işaret (kaynak değil); kullanım listesi yalnız VORTICEL E için kaynaklı (industrial_Ventilation 2020-05 s.4), A-E (s.14) ve MP (s.24) listeleri farklı"
     },
     {
      "yol": [
       "aciklama_en"
      ],
      "eski": "Wall-mounted industrial axial fan, 350 mm nominal diameter, 4-pole, high-performance model (three-phase model).",
-     "yeni": "Wall-mounted industrial axial fan, 250–600 mm nominal diameters, 4-pole, high-performance model.",
-     "neden": "Vortice industrial_Ventilation 2020-05 s.4, s.14, s.24: seri çap aralığı; \"350 mm ... three-phase\" tek model değeri (E 354 T)"
+     "yeni": "Wall-mounted industrial axial fan, 250–600 mm nominal diameters.",
+     "neden": "Vortice industrial_Ventilation 2020-05 s.4, s.14, s.24: seri çap aralığı; \"350 mm ... three-phase\" tek model değeri (E 354 T); \"4-pole, high-performance\" seri geneli değil (E 2 ve 4 kutup; \"high performance\" yalnız MP)"
     }
    ]
   },
   {
    "kod": "vortice-e-atex",
    "onceki_sha256": "2087965d4268d2b1904de9825db7f53f8f65c0e2c46bb97dc374bff9981be116",
-   "hedef_sha256": "c44de1285cf08fbe83dc42ce20c53659118bf6600fb739583e6c6485ef5e00aa",
+   "hedef_sha256": "aecc0e51d65f3503b9568d6678d7fc54a8ada4a82dbfcc7d3ca8601f853b0b1a",
    "ops": [
     {
      "yol": [
       "aciklama_en"
      ],
      "eski": "Wall-mounted, 250 mm nominal diameter, 4-pole, high-efficiency ex-proof axial industrial fan. Designed for ventilation of environments with explosive dust and gas (ATEX II 2G/D h T3/125°C X Gb/Db), single-phase model.",
-     "yeni": "Wall-mounted, 250 mm nominal diameter, 4-pole, high-efficiency ex-proof axial industrial fan. Designed for ventilation of environments with explosive dust and gas (ATEX II 2G/D h T3/125°C X Gb/Db).",
-     "neden": "Model/faz notu tek model değeri (E 254 M), seri geneli değil"
+     "yeni": "Plate-mounted, 250–630 mm nominal diameters, 4- or 6-pole ex-proof axial industrial fan. Designed for ventilation of environments with explosive dust and gas (ATEX II 2G/D h T3/125°C X Gb/Db).",
+     "neden": "E_ATEX_Range 2024-11 s.1, s.5, s.6: plaka tipi, Ø250–630 mm, 4 veya 6 kutup; \"high efficiency\" kaynakta yok; model/faz notu tek model değeri (E 254 M)"
     }
    ]
   },
@@ -362,30 +362,83 @@
   {
    "kod": "vortice-vort-qbk-sal-kc-evo",
    "onceki_sha256": "ecb5dc4aefa2b402652be24622b539f23a9688defa21e12030a39afb7e336e6d",
-   "hedef_sha256": "fe37b06aaefa7c60b38901bd28e446c38f4ddfe48c86f0bcaaeba247430f3eae",
+   "hedef_sha256": "78bf836730f22a610261adc1df658fe35f397aea8e71f51e5aa290c49e134f04",
    "ops": [
     {
      "yol": [
       "aciklama_en"
      ],
      "eski": "Centrifugal cabinet kitchen fan with backward-curved plug impeller, equipped with 25 mm rockwool acoustic insulation. Features motor out of the airflow, 315 mm nominal diameter, three-phase model.",
-     "yeni": "Centrifugal cabinet kitchen fan with backward-curved plug impeller, equipped with 25 mm rockwool acoustic insulation. Features motor out of the airflow, 315 mm nominal diameter.",
-     "neden": "Model/faz notu tek model değeri"
+     "yeni": "Centrifugal cabinet kitchen fan with reverse-blade impeller, equipped with 25 mm rockwool acoustic insulation. Features motor out of the airflow, 315–630 mm nominal diameters.",
+     "neden": "QBK SAL-KC EVO 190829 s.5-7: Ø315–630 mm; kaynak \"reverse blade type\" (backward-curved ve plug kaynakta yok); 25 mm taş yünlü, ses emici yalıtım (s.5, s.7) olduğundan \"rockwool acoustic insulation\" aynen kalır; model/faz notu tek model değeri"
     }
    ]
   },
   {
    "kod": "vortice-vort-mono",
    "onceki_sha256": "fd2bf78b46817c9a21c44a44acd12b7ea10dcb9ad193b48bfc57e2e0506b8328",
-   "hedef_sha256": "73d4e65751eadda37a523586e84b59f7a0029cda4467045735ed2ac30667b823",
+   "hedef_sha256": "324a443a6fc4a0f39cdf37b1d1abe281c1c505c1e0b756984fac6368738fe202",
    "ops": [
     {
      "yol": [
       "aciklama_en"
      ],
      "eski": "Decentralized heat recovery ventilation unit, 30 m³/h nominal (38 m³/h max), mono, EVO series, without timer or humidistat.",
-     "yeni": "Decentralized heat recovery ventilation unit, 30 m³/h nominal (38 m³/h max), mono, EVO series.",
-     "neden": "Kaynakta yok: seride kronometreli/nem sensörlü (HCS) sürümler var"
+     "yeni": "Decentralized heat recovery ventilation unit, maximum airflow 38–60 m³/h.",
+     "neden": "Vort Mono 189860 s.17: azami debi HRW 30 = 38, HRW 40 = 40, HRW 60 = 60 m³/h; \"nominal\" kaynakta yok; seride kronometreli/nem sensörlü (HCS) sürümler var"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-isi-geri-kazanim",
+   "onceki_sha256": "5b1c6ee9e38ab1598b73b0729281a04465891d815aaacf514e7cfa33f985e613",
+   "hedef_sha256": "2645d37100091645de18fdf548d31b4882b87220a5bdf7c26e6a62ae2ba9c29a",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_tr"
+     ],
+     "eski": "Konutların, ticari işletmelerin ve otel odalarının havalandırmasını tek merkezden yürüten, çift akışlı (dual-flow) ısı geri kazanımlı merkezi havalandırma üniteleri.",
+     "yeni": "Konutların ve ticari mekânların havalandırmasını tek merkezden yürüten, çift akışlı (dual-flow) ısı geri kazanımlı merkezi havalandırma üniteleri; karşı akışlı plastik ısı eşanjörü ve otomatik by-pass içerir, motorlar EC'dir.",
+     "neden": "MEV IoT 188510 s.32, s.46, s.52-55, s.58-61: beş modelde ortak nitelikler; \"otel odası\" yalnız Mini Top (s.58)"
+    },
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Vortice Vort Invisible Mini Top is a high-efficiency heat recovery unit designed for space-constrained ceiling voids. With a depth of only 218 mm and an EC motor, it provides energy-efficient ventilation for residential applications.",
+     "yeni": "Centralised dual-flow heat recovery ventilation units for residential and commercial premises, with a counterflow plastic heat exchanger and automatic bypass; EC motors.",
+     "neden": "EN metni tek modele (Invisible Mini Top) aitti; MEV IoT 188510 s.32, s.46, s.52-55, s.58-61 ortak nitelikler"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-deumido-range",
+   "onceki_sha256": "192314349ead8bed92c17161c3f5caa54217d38cc9e70b82b4eb7245daf605a8",
+   "hedef_sha256": "1c2b21476d44011f8fb79566cdef3ef65829719f99dde34146073a0b36bc7f82",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Portable electronic dehumidifier designed for residential and commercial applications. Features a capacity to remove 10.0 liters of moisture per 24 hours, a 2.5 L transparent water tank, and a washable dust filter.",
+     "yeni": "Portable electronic dehumidifier designed for residential and commercial applications. Moisture removal capacity of 10–20 liters per 24 hours and a 2.5–3 L water tank, depending on the model.",
+     "neden": "Deumido EVO 177678 s.7-9: 10/14/20 L ve 2,5/2,5/3 L; \"10.0 liters\" tek model değeri"
+    }
+   ]
+  },
+  {
+   "kod": "vortice-vort-quadro-evo",
+   "onceki_sha256": "d2db4cd6723e809c5a8bcd468b0e1e176f9febbed387fb6e0e685a1f9a4d5165",
+   "hedef_sha256": "e83da6aad6c0f6edc8006314b297ca465669f10b36a5b89600754ca2b4a1c3e1",
+   "ops": [
+    {
+     "yol": [
+      "aciklama_en"
+     ],
+     "eski": "Centrifugal duct fan designed for wall or ceiling installation, equipped with ball bearing motor (Long Life).",
+     "yeni": "Residential centrifugal extractor fans for bathrooms and toilets, for wall, ceiling or recessed installation; IP45 protection, ball-bearing motor.",
+     "neden": "Quadro Evo 179649 s.4, s.6: \"Residential centrifugal extractor fans\", IP45; \"duct fan\" ve \"Long Life\" kaynakta yok (186926 s.82 duct fan VORT QUADRO serisi)"
     }
    ]
   },

@@ -11,9 +11,14 @@ const dizin = join(__dirname, '..')
 const manifest = JSON.parse(readFileSync(join(dizin, 'ktl216-manifest.json'), 'utf8'))
 
 describe('manifest', () => {
-  it('temiz, 22 izinli seri, her düzeltmenin nedeni var', () => {
+  it('betik başlığındaki OPS-ONAY-MANIFEST-SHA256 diskteki manifestin özetiyle aynı, onay numarası 820', () => {
+    const kaynak = readFileSync(join(dizin, 'ktl216-yaz.mjs'), 'utf8')
+    expect(/^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(kaynak)?.[1]).toBe(manifestOzeti())
+    expect(/OPS-ONAY-NO:[ \t]*(\d+)/.exec(kaynak)?.[1]).toBe('820')
+  })
+  it('temiz, 25 izinli seri, her düzeltmenin nedeni var', () => {
     expect(manifestIhlalleri(manifest)).toEqual([])
-    expect(manifest.aileler).toHaveLength(22)
+    expect(manifest.aileler).toHaveLength(25)
     expect(manifest.aileler.every((a: any) => AILELER.includes(a.kod))).toBe(true)
   })
   it('önceki hâl + düzeltmeler = hedef özeti (her seri)', () => {
