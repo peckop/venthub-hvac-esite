@@ -320,12 +320,12 @@ const SERBEST_IFADELERI = [kelime('yasak kalkti'), kelime('yasak yok'), kelime('
  */
 function sesliAyir(m) {
   const metin = String(m || '')
-  const ilk = metin.search(/spoken on a voice call|\b\p{L}+\s*\(voice\)\s*:/iu)
+  const ilk = metin.search(/spoken on a voice call|\b\p{L}{1,32}\s*\(voice\)\s*:/iu)
   if (ilk < 0) return { sesli: false, metin }
   // Güvenlik incelemesi: dökümden ÖNCE yazılan metin yazılı sözdür (yasak ifadesi orada da yakalanır); ayraç ve algılama aynı düzenli ifade.
   // Etiket herhangi bir harf dizisi olabilir: YALNIZ "Claude" bölümü atılır, diğer her etiket (User, You, bozuk) yasak denetimine girer (sıkı yön).
   const once = metin.slice(0, ilk)
-  const parca = metin.slice(ilk).split(/\b(\p{L}+)\s*\(voice\)\s*:/iu)
+  const parca = metin.slice(ilk).split(/\b(\p{L}{1,32})\s*\(voice\)\s*:/iu)
   if (parca.length < 3) return { sesli: true, metin }
   const kullanici = [once]
   for (let i = 1; i + 1 < parca.length; i += 2) if (!/^claude$/i.test(parca[i])) kullanici.push(parca[i + 1])
