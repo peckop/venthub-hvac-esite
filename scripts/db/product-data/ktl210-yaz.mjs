@@ -49,6 +49,16 @@ export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
   if (a['beklenen-ozet'] !== disk) throw new Error('YAZIM ONAYI YOK (verilen --beklenen-ozet diskteki manifestin özetiyle eşleşmiyor: onaylanan paket değil)')
   const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(BETIK) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
+  if (a.rollback) {
+    // iki onay yolunda da: yedek yalnız seçim yapar; geri alınacak değerler MANİFESTTEN gelir, yedekteki değer manifestle aynı olmalı
+    const m = JSON.parse(readFileSync(manifestYolu, 'utf8'))
+    const y = JSON.parse(readFileSync(a.rollback, 'utf8'))
+    const ihlal = [
+      ...(y.aile ?? []).filter((x) => m.aile_ad_en?.find((s) => s.kod === x.kod)?.beklenen !== x.onceki).map((x) => `aile ${x.kod}`),
+      ...(y.model ?? []).filter((x) => !m.model_teknik?.some((s) => s.sku === x.sku && s.alan === x.alan)).map((x) => `model ${x.sku}`),
+    ]
+    if (ihlal.length) throw new Error(`YAZIM ONAYI YOK (yedek manifestle uyuşmuyor: ${ihlal.join(', ')})`)
+  }
   if (d.yol === 'anahtar') return
   const beklenen = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(readFileSync(BETIK, 'utf8'))?.[1]
   if (!beklenen || beklenen !== disk) throw new Error('YAZIM ONAYI YOK (manifest onaylı pakette değil: diskteki ktl210-manifest.json özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor; yeni içerik yeni onay ister)')
@@ -100,7 +110,7 @@ export async function calis(a, manifest) {
     const simdiAile = await aileOku((y.aile ?? []).map((x) => x.kod))
     for (const x of y.aile ?? []) {
       const m = aile.find((s) => s.kod === x.kod)
-      if (m && simdiAile.get(x.kod) === m.deger) aileSatir.push({ kod: x.kod, ad_en: x.onceki })
+      if (m && simdiAile.get(x.kod) === m.deger) aileSatir.push({ kod: x.kod, ad_en: m.beklenen })
       else atlanan.push({ bolum: 'aile', kod: x.kod, neden: 'canlı değer yazılan değer değil' })
     }
     const modelSatir = []
