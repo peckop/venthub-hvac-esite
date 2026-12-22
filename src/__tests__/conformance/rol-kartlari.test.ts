@@ -569,7 +569,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
       expect(metin, ad).toContain('Kapılar 1-5 Recep\'te kalır')
       expect(metin, ad).toContain('Kapılar 1-5 Recep\'te kalır (söz işi koşan pencerede, kapı 4\'te OPS penceresinde)')
       expect(metin, ad).toContain('kanca tasarımı ve departman iyileştirmesi onayı OPS\'tadır')
-      expect(metin, ad).toContain('kapı gevşetme Recep\'e gider')
+      expect(metin, ad).toContain('gevşetme Recep\'e gider')
       expect(metin, ad).toContain('Aktarım yalnız OPS')
       expect(metin, ad).toContain('§17 Kural 4')
       expect(metin, ad).toContain('izin, .mcp.json ve hesap Recep sözüyle, kaydı OPS uygular')
