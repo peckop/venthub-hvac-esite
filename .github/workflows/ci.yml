@@ -183,6 +183,17 @@ jobs:
           DEFTER_KAPISI_KIP: uyari
         run: node scripts/ci/defter-pr-kapisi.cjs
 
+      # ARC-424 / OPS-786 — PR ŞARTNAME KAPISI (Recep talimatı 21 Aralık 2026). apps/site vitrin rotaları (app/[lang]/(vitrin)) ya da katalog sayfa
+      # kütüphanesi (lib/katalog/sayfa) altında ÜRETİM kodu değişen PR'ın gövdesinde `Şartname: <ÖN EK>-<sayı>` satırı yoksa KIRMIZI; yalnız test/belge
+      # değişen PR muaf. Cetvel: docs/standards/yeni-site-sayfa-yapim-standard.md. Mantık ve test: scripts/board/pr-sartname-kapisi.cjs (ARAÇ), INV-PR-SARTNAME-1.
+      # Saf git + desen: yeni sır yok, LLM yok, ağ yok. Değişen dosyalar merge-ref farkından (HEAD^1..HEAD) okunur; okunamazsa KIRMIZI (ölçülemedi yeşil değildir).
+      # PR gövdesi ORTAM DEĞİŞKENİ olarak geçer, `run:` satırına gömülmez (enjeksiyon). `continue-on-error` YOK (INV-CI-EDITED-1).
+      - name: PR şartname kapısı (OPS-786)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_GOVDE: ${{ github.event.pull_request.body }}
+        run: node scripts/board/pr-sartname-kapisi.cjs
+
       # ALT-181 / ALT-177 — YÖNLENDİRME TABLOSU KAPISI. Eski->yeni adres tablosu (docs/plans/rec-300-adres-esleme/eski-yeni.csv)
       # A5-A7 ve A9 kurallarına karşı ölçülür (tek sıçrama, ölü hedef yok, eski adres canlı değil, bütçe). Salt-okuma, ağ yok, LLM yok,
       # yeni sır yok; ihlalde çıkış 1 (KIRMIZI). Mantık ve test: scripts/ci/yonlendirme-kapisi.cjs (INV-YONLENDIRME-TABLO-1).

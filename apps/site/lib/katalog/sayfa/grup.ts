@@ -2,8 +2,11 @@ import { adBicim } from '@/lib/katalog/ad-bicim'
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { Json } from '@db/database.types'
+import { markasizAd } from './grup-istemci'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
 import { kartDegerleri, sutunSec, type SutunKodu } from './kart-ozellikleri'
+import { teknikSayi } from './tur-sayfasi'
 
 /**
  * Ürün grubu sayfasının içeriği (TSR-150, şartname GR-25..28, 42..50, 57..70). SAF + DI: okumalar `GrupYukleyicileri` ile gelir (gerçek
@@ -57,7 +60,12 @@ export interface GrupModeli {
   href?: string
   marka?: string
   kod?: string
+  /** Seri adı, markasız ("CA ES"); model satırı ikinci satırında SKU ve motorun yanında yazar. */
   seri: string
+  /** Motor tipi ("EC"), kanal çapı (mm) ve koruma sınıfı: `teknik` alanından, değeri olan modelde (süzgeç ve ikinci satır). */
+  motor?: string
+  cap?: number
+  koruma?: string
   /** Süzgeç değerleri: tür kimliği ve marka adı. */
   tur: string
   marka_suz: string
@@ -89,6 +97,16 @@ export interface GrupIcerigi {
   /** Tür kimliği → görünen ad (süzgeç seçenekleri). */
   turAdlari: Record<string, string>
   sss: GrupSorusu[]
+}
+
+/**
+ * Modelin `teknik` alanındaki dolu metin (kırpılmış); yoksa `null`. Anahtarlar ürün türü sayfasındakilerle aynıdır (`tur-sayfasi.ts`
+ * `TEKNIK`: motor_type, ip_rating): iki sayfa aynı alanı aynı süzgeç değeri sayar.
+ */
+function teknikMetni(teknik: Json, anahtar: string): string | null {
+  if (teknik === null || typeof teknik !== 'object' || Array.isArray(teknik)) return null
+  const v = teknik[anahtar]
+  return typeof v === 'string' && v.trim() !== '' ? v.trim() : null
 }
 
 const bul = (agac: readonly KategoriDugumu[], id: string): KategoriDugumu | null => {
@@ -183,8 +201,9 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   const modeller: GrupModeli[] = []
   sirali.forEach(({ aile, turId }, i) => {
     const [seriKarti] = seriKartlari([aile], dil)
-    const seriAdi = seriKarti?.kisaAd ?? seriKarti?.ad ?? ''
     const marka = markaAdi.get(aile.marka_id)
+    // Model satırı ikinci satırı "SKU · motor · seri" (GR-65): marka satırın başka yerinde yazar, seri adında marka tekrarlanmaz.
+    const seriAdi = markasizAd(seriKarti?.kisaAd ?? seriKarti?.ad ?? '', marka)
     for (const model of okunan[i] ?? []) {
       const [b] = modelBaglantilari([model], dil)
       if (b === undefined) continue
@@ -204,8 +223,15 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       }
       if (b.href !== undefined) satir.href = b.href
       if (marka !== undefined && marka !== '') satir.marka = marka
+      // Satırın kodu model kodudur; yoksa SKU (prototip "VRT-16200 · EC · CA ES"; model kodu çoğu satırda boştur).
       const kod = model.model_kodu?.trim() ?? ''
-      if (kod !== '') satir.kod = kod
+      satir.kod = kod !== '' ? kod : model.sku
+      const motor = teknikMetni(model.teknik, 'motor_type')
+      if (motor !== null) satir.motor = motor
+      const cap = teknikSayi(model.teknik, ['diameter_mm'])
+      if (cap !== null) satir.cap = cap
+      const koruma = teknikMetni(model.teknik, 'ip_rating')
+      if (koruma !== null) satir.koruma = koruma
       if (seriKarti?.foto !== undefined) satir.gorsel = seriKarti.foto
       modeller.push(satir)
     }

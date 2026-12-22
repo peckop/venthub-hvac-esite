@@ -6,6 +6,9 @@
 @media (min-width: 768px) {
   .vh-acilis-kutu { width: 72%; }
 }
+/* Dar ekran (< 600 px, prototip dar kuralı): tam genişlik, çizimin boş kenarı kırpılır (viewBox 70 0 580 400), oran 580/400. */
+.vh-acilis-kutu[data-dar] { width: 100%; aspect-ratio: 580 / 400; }
+.vh-acilis-kutu[data-dar] > svg { width: 100%; height: 100%; }
 
 /* MARKA CSS'i aileyi düz adla ister (Archivo, Onest); next/font adı karma olduğundan --yazi-* değişkenine bağlanır. */
 .vha .vha-yazi { font-family: var(--yazi-archivo, 'Archivo'), sans-serif; }

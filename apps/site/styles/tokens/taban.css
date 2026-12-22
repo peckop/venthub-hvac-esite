@@ -11,6 +11,7 @@ button,input,select,textarea{font-family:inherit}
 [role="link"][tabindex="0"]:focus-visible{outline:var(--odak-halka)!important;outline-offset:calc(-1 * var(--odak-pay))!important}
 :not([data-vh-ara]):not([data-panel-shell]):has(> input[data-cercevesiz]:focus-visible){outline:var(--odak-halka);outline-offset:var(--odak-pay)}
 [data-etkin]{transition:background-color var(--hareket-hizli) var(--hareket-egri),border-color var(--hareket-hizli) var(--hareket-egri),box-shadow var(--hareket-hizli) var(--hareket-egri),transform var(--hareket-hizli) var(--hareket-egri),filter var(--hareket-hizli) var(--hareket-egri) !important}
+[data-etkin="cerceve"]{transition:border-color 160ms var(--hareket-egri) !important} /* TSR-154 MK-4: marka kartı kenarı prototipte 160 ms (ortak --hareket-hizli 120 ms'ye dokunulmaz; yalnız bu kural) */
 @media (hover:hover){
 [data-etkin="secim"]:not([aria-checked="true"]):not([aria-pressed="true"]):not([aria-disabled="true"]):hover{background:var(--etkin-zemin) !important;border-color:hsl(var(--primary-navy)) !important;box-shadow:var(--shadow-kart-hover) !important;transform:translateY(var(--etkin-kalk)) !important}
 [data-etkin="kart"]:hover{box-shadow:var(--shadow-kart-hover) !important;transform:translateY(var(--etkin-kalk)) !important}

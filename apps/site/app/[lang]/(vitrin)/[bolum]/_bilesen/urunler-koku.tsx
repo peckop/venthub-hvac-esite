@@ -156,7 +156,8 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[]) {
             <MobileTree yan ilkDar dugumler={agac} bulunulan="urunler" metin={agacMetni(dil)} />
           </div>
         )}
-        <div className="flex min-w-0 flex-col gap-block md:flex-1">
+        {/* UK-3 (TSR-154): prototip içerik sütunu boşluğu `--sayfa-ara` (56; telefon 36), `--space-block` (30/18) değil */}
+        <div className="flex min-w-0 flex-col md:flex-1" style={{ gap: 'var(--sayfa-ara)' }}>
           <div data-vh-dal="telefon" className="md:hidden">
             <PageCover sade seviye="urunler" baslik={baslik} altSatir={altSatir} mobil dil={dil === 'tr' ? 'TR' : 'EN'} {...(bulucu === null ? {} : { eylem: bulucu })} />
           </div>
