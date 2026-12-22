@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
+
 import { DurumMetniSaglayici } from '@/components/durum/durum-metni'
 import { HataGovdesi } from '@/components/durum/hata-govdesi'
 import { YEDEK_METIN } from '@/components/durum/yedek-metin'
@@ -14,12 +15,15 @@ import { YEDEK_METIN } from '@/components/durum/yedek-metin'
  * (CSS içe alan dosya istemci olmamalı; emsal `AcilisEkrani.tsx`) ve hata dosyası istemci olmak zorundadır. Kök düzen çöktüğünde token
  * CSS'i yoktur: sayfa sade tarayıcı stiliyle çizilir (kalan boşluk, rapora yazıldı).
  */
+const abonelikYok = () => () => {}
+function adresDili(): 'tr' | 'en' {
+  const yol = window.location.pathname
+  return yol === '/en' || yol.startsWith('/en/') ? 'en' : 'tr'
+}
+
 export default function KokHatasi({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  const [dil, setDil] = useState<'tr' | 'en'>('tr')
-  useEffect(() => {
-    const yol = window.location.pathname
-    if (yol === '/en' || yol.startsWith('/en/')) setDil('en')
-  }, [])
+  // Dil adresten okunur (dış kaynak okuması: effect içinde setState değil; sunucu anlık görüntüsü her zaman 'tr').
+  const dil = useSyncExternalStore(abonelikYok, adresDili, () => 'tr' as const)
   return (
     <html lang={dil}>
       <body>
