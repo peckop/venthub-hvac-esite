@@ -461,6 +461,16 @@ describe('ModelGovdesi', () => {
     const { container } = ciz()
     expect((await axe(container)).violations).toEqual([])
   })
+
+  it('G-1: ürün bölümleri (Ürün hakkında … SSS) 960 px bölüm sütununda durur, kapak (h1) sütunun dışındadır', () => {
+    const { container } = ciz()
+    const sutun = container.querySelector('[data-bolum-sutun]') as HTMLElement
+    expect(sutun).not.toBeNull()
+    const bolumler = [...container.querySelectorAll('[data-bolum]')]
+    expect(bolumler.length).toBeGreaterThan(0)
+    expect(bolumler.every((b) => sutun.contains(b))).toBe(true)
+    expect(sutun.contains(container.querySelector('h1'))).toBe(false)
+  })
 })
 
 /**
