@@ -9,7 +9,7 @@
  * (migration, edge fonksiyonu, kapı betikleri, kapının kendi iş akışı) ilgilendiriyorsa koşar; geri kalan her şeyi günde 1 kez zamanlı koşu
  * (`schedule`) ve elle tetikleme (`workflow_dispatch`) denetler, kırmızıysa koşu sayfasında görünür uyarı verir.
  *
- * BEDEL (açık yazılır): src/ ve apps/ değişikliğinde admin-smoke (render-döngüsü + ödeme hunisi duman testi) PR'da koşmaz; bozuk bir değişiklik
+ * BEDEL (açık yazılır): src/ ve apps/ değişikliğinde (ALT-350 dar giriş/ödeme yolları hariç) admin-smoke (render-döngüsü + ödeme hunisi duman testi) PR'da koşmaz; bozuk bir değişiklik
  * birleşebilir ve ancak ertesi günkü zamanlı koşuda ya da elle tetiklemede görünür. Bu, Recep'in verdiği yük kararıdır (OPS-791).
  *
  * TEK DEĞİŞMEZ: `atla=true` YALNIZ `pull_request` ya da `push` olayında, değişen dosya listesi okunabilir ve boş değilse ve HİÇBİR dosya canlıyla
@@ -48,6 +48,30 @@ const CANLI_ILGILI_YOLLAR = Object.freeze([
   'src/types/database.types.ts',
   'src/lib/rbac.ts',
   'playwright.config.ts',
+  // ALT-350 (OPS): admin-smoke giriş ve ödeme hunisini SINAR; bu yolların bozulması ertesi sabahı beklememeli. Yollar e2e/admin-smoke.e2e.ts ve
+  // e2e/checkout-smoke.e2e.ts'in dokunduklarından türetildi (login sayfası, sepet, checkout, oturum/sepet bağlamı, yönlendirme, sağlık ve webhook ucu).
+  // `src/**` tamamı ve package.json/kilit dosyası bilerek DIŞARIDA (günlük koşu yeter). Bu dosyalar nadiren değişir, DB yükü artmaz.
+  'src/middleware.ts',
+  'src/app/[lang]/auth/',
+  'src/app/[lang]/cart/',
+  'src/app/[lang]/checkout/',
+  'src/views/checkout/',
+  'src/contexts/AuthContext.tsx',
+  'src/contexts/AuthContextDefinition.ts',
+  'src/contexts/CartContext.tsx',
+  'src/contexts/CartProvider.tsx',
+  'src/lib/ensureSessionFresh.ts',
+  'src/lib/supabase/',
+  'src/lib/order.ts',
+  'src/lib/orderStatusService.ts',
+  'src/app/api/webhook/',
+  'src/app/api/health/',
+  'src/views/LoginPage.tsx',
+  'src/views/CheckoutPage.tsx',
+  'src/views/CartPage.tsx',
+  'src/hooks/useAuth.ts',
+  'src/hooks/useCartHook.ts',
+  'src/utils/router.ts',
   // catalog-integrity `src/**` içinde kategori slug değişmezlerini tarar; bugün yalnız şu dört dosya taşır. Yeni dosya slug değişmezi
   // taşırsa bekçi testi (INV-CANLI-DB-YOL-SUZGECI-1, "slug taraması") kırmızı verir ve dosya buraya eklenir.
   'src/app/_components/kategoriSayfasi.tsx',
