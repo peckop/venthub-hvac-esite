@@ -148,6 +148,12 @@ describe('sayfa ISR kalır: sunucu tarafında searchParams / headers / cookies o
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/^\s*\/\/.*$/gm, '')
   const YASAK = /searchParams|next\/headers|\bcookies\s*\(|\bheaders\s*\(/
+  /**
+   * ISR kuralının ADLA verilmiş tek muafiyet listesi (VITRIN'e göre göreli yol). Yalnız belirteçli, kişiye özel sayfa girer:
+   * teklif onayı (STS-52) her istekte çizilir, önbelleğe girmez. Listeye eklemek OPS/Altyapı kararıdır; listede olmayan
+   * `force-dynamic` vitrin sayfası bu bekçide kırmızı kalır.
+   */
+  const KISIYE_OZEL: readonly string[] = ['teklif/[no]/page.tsx']
 
   it('okuma servisi kendisi istek bağlamı okumaz', () => {
     expect(kod(path.join(__dirname, 'satis-kipi.ts'))).not.toMatch(YASAK)
@@ -158,9 +164,16 @@ describe('sayfa ISR kalır: sunucu tarafında searchParams / headers / cookies o
     expect(sayfalar.length).toBeGreaterThan(3)
     for (const sayfa of sayfalar) {
       if (!/lib\/kip\/satis-kipi/.test(kod(sayfa))) continue
-      // Kişiye özel, belirteçli sayfalar (teklif onayı, STS-52) ISR olamaz: her istekte çizilir (`force-dynamic`), önbelleğe girmez
-      // ve noindex'tir; kipi her istekte okur. Bu muafiyet YALNIZ açık `force-dynamic` bildirimi olan sayfaya geçer.
-      if (/export const dynamic = 'force-dynamic'/.test(kod(sayfa))) continue
+      const goreli = path.relative(VITRIN, sayfa).split(path.sep).join('/')
+      if (KISIYE_OZEL.includes(goreli)) {
+        // Adla verilmiş muafiyet kendi kuralını sağlar: her istekte çizilir, arama motoruna girmez, ISR süresi yok.
+        const k = kod(sayfa)
+        expect(k, `${goreli}: force-dynamic`).toMatch(/export const dynamic = 'force-dynamic'/)
+        expect(k, `${goreli}: noindex`).toMatch(/index:\s*false/)
+        expect(k, `${goreli}: revalidate olmamalı`).not.toMatch(/export const revalidate/)
+        continue
+      }
+      expect(kod(sayfa), `${path.relative(SITE, sayfa)}: force-dynamic (KISIYE_OZEL listesinde değil)`).not.toMatch(/export const dynamic = 'force-dynamic'/)
       expect(kod(sayfa), `${path.relative(SITE, sayfa)}: revalidate`).toMatch(/export const revalidate = 86400/)
       expect(kod(sayfa), `${path.relative(SITE, sayfa)}: istek bağlamı`).not.toMatch(YASAK)
     }
