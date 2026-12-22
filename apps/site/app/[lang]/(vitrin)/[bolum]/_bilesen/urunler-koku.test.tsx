@@ -1,5 +1,6 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { KokGrubu } from '@/lib/katalog/sayfa/icerik'
 import { urunlerKokuGovdesi } from './urunler-koku'
 
@@ -24,6 +25,15 @@ describe('Ürünler kökü gövdesi (şartname UK)', () => {
     const dugum = container.querySelector<HTMLElement>('[data-vh-urunler] > div:last-child')
     expect(dugum).not.toBeNull()
     expect(dugum?.style.gap).toBe('var(--sayfa-ara)')
+  })
+
+  it('UK-4: masaüstünde "Anasayfa › Ürünler" konum şeridi sayfa gövdesinin ilk öğesi; telefonda çizilmez', () => {
+    const { container } = render(urunlerKokuGovdesi('tr', GRUPLAR))
+    const serit = container.querySelector('nav[aria-label]')
+    expect(serit).not.toBeNull()
+    expect(serit?.textContent).toContain('Anasayfa')
+    const { container: tel } = render(<OlcuBaglam.Provider value={true}>{urunlerKokuGovdesi('tr', GRUPLAR)}</OlcuBaglam.Provider>)
+    expect(tel.querySelector('nav[aria-label="Konum"]')).toBeNull()
   })
 
   it('UK-2/UK-5: ağaç masaüstünde solda, "Ne arıyorsunuz?" bölümü grup kartını çizer', () => {

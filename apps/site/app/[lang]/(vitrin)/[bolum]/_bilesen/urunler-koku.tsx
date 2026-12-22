@@ -9,9 +9,11 @@ import { MobileTree, type MobileTreeDugum } from '@/components/ds/navigation/Mob
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import type { KokGrubu, KokTuru } from '@/lib/katalog/sayfa/icerik'
+import { ustMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { BASLIK_ANAHTARLARI, kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { rotaAdresi } from '@/lib/rota'
 import { SayfaKabi } from './liste-bolumleri'
+import { UrunlerKokuSerit } from './urunler-koku-serit'
 
 /**
  * Ürünler kökü gövdesi (URN-214): prototip `templates/urunler/Urunler.dc.html` ile aynı yapı. SUNUCU bileşenidir; istemci uçları
@@ -150,10 +152,13 @@ export function urunlerKokuGovdesi(dil: Dil, tumGruplar: readonly KokGrubu[]) {
     )
   return (
     <SayfaKabi tur="kok">
+      {/* UK-4 (TSR-204): prototipteki "Anasayfa › Ürünler" konum şeridi ağacın ve başlığın üstünde (masaüstü); önceden yoktu (h1 48 px yukarıda). */}
+      <UrunlerKokuSerit ad={baslik} konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: baslik }]} geri={{ ad: s['tx.e_anasayfa'], href: `/${dil}` }} metin={ustMetni(dil)} />
       <div data-vh-urunler="" className="flex flex-col md:flex-row md:items-start md:gap-bosluk-32">
         {agac === null ? null : (
           <div data-vh-agac="" className="hidden md:block md:flex-none">
-            <MobileTree yan ilkDar dugumler={agac} bulunulan="urunler" metin={agacMetni(dil)} />
+            {/* UK-5 / GR-20 (TSR-204): prototip 1366'da ağaç 260 AÇIK (içerik x332, 979 geniş, 3 sütun); yeni dar şeritle başlıyordu (içerik x116, 4 sütun) */}
+            <MobileTree yan ilkDar={false} dugumler={agac} bulunulan="urunler" metin={agacMetni(dil)} />
           </div>
         )}
         {/* UK-3 (TSR-154): prototip içerik sütunu boşluğu `--sayfa-ara` (56; telefon 36), `--space-block` (30/18) değil */}
