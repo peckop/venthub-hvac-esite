@@ -127,7 +127,9 @@ export async function canli(a, manifest, manifestSha) {
     if (yIhlal.length) throw new Error(`YAZIM ONAYI YOK (yedek manifestle uyuşmuyor: ${yIhlal.join('; ')})`)
     const ters = { modeller: manifest.modeller.filter((r) => y.modeller.some((u) => u.sku === r.sku)).map((r) => ({ ...r, slug_tr: { eski: r.slug_tr.yeni, yeni: r.slug_tr.eski }, slug_en: { eski: r.slug_en.yeni, yeni: r.slug_en.eski } })) }
     // yedekteki günlük: bu betiğin taslağa çektiği modeller. Başka sebeple taslakta olan model geri almada da yayına çıkarılmaz.
-    const sonuc = await adimAdim(ters, oku, yukle, a.cikti, new Set(y.taslagaCekilen ?? []), () => {})
+    const gunluk = y.taslagaCekilen ?? []
+    if (!Array.isArray(gunluk) || gunluk.some((sku) => !y.modeller.some((u) => u.sku === sku))) throw new Error('YAZIM ONAYI YOK (yedekteki taslagaCekilen günlüğü yedeğin modellerinden biri değil)')
+    const sonuc = await adimAdim(ters, oku, yukle, a.cikti, new Set(gunluk), () => {})
     console.log(`GERİ ALMA TAMAM: ${sonuc.bitti} model eski adrese döndü · atlanan ${JSON.stringify(sonuc.atlanan)}`)
     return sonuc.hata ? 1 : 0
   }
@@ -188,13 +190,14 @@ async function adimAdim(manifest, oku, yukle, cikti, taslagaCekilen, kaydet) {
         if (sorun.length) throw new Error(sorun.join('; '))
         const s = await yukle([satir], false)
         if (k.adim === 'taslaga-cek') { taslagaCekilen.add(r.sku); kaydet(taslagaCekilen) }
+        if (k.adim === 'yayinla') { taslagaCekilen.delete(r.sku); kaydet(taslagaCekilen) } // artık taslakta değil
         gunluk.push({ sku: r.sku, adim: k.adim, ozet: s.ozet })
       } catch (e) {
         hata = true
         atlanan.push({ sku: r.sku, neden: `${k.adim} adımı hata verdi: ${e.message}` })
         if (k.adim === 'taslaga-cek' && (await oku([r.sku]).then((m) => m.get(r.sku)?.durum, () => null)) === 'taslak') { taslagaCekilen.add(r.sku); kaydet(taslagaCekilen) } // istek kopsa da sunucu yazmış olabilir
         // taslakta kalmasın: yayına geri al (adres eskide kalır ya da yeni olur, ikisi de tutarlı)
-        if (taslagaCekilen.has(r.sku)) await yukle([{ sku: r.sku, durum: 'yayinda' }], false).catch((e2) => atlanan.push({ sku: r.sku, neden: `yayına geri alınamadı: ${e2.message}` }))
+        if (taslagaCekilen.has(r.sku)) await yukle([{ sku: r.sku, durum: 'yayinda' }], false).then(() => { taslagaCekilen.delete(r.sku); kaydet(taslagaCekilen) }).catch((e2) => atlanan.push({ sku: r.sku, neden: `yayına geri alınamadı: ${e2.message}` }))
         break
       }
     }
