@@ -15,6 +15,9 @@ import { useMobil } from './mobil-mi'
  * TSR-134: kaydırınca gizlenme durumu da buradadır; yapışkan alt öğeler için kökte `--kabuk-ust` (başlık görünürken boyu,
  * gizliyken 0) ve `--kabuk-tam` (başlığın boyu) yazılır, DS `SiteShell` ile aynı adlar.
  */
+/** TSR-181: ölçümden önceki `--kabuk-tam-ilk` (ilk boyama, #çapa ile açılış); gerçek ölçüm gelince satır içi değişkenler bunun yerine geçer. */
+export const BASLANGIC_BOYU = '[data-kabuk="vitrin"]{--kabuk-tam-ilk:150px}@media (max-width:767.98px){[data-kabuk="vitrin"]{--kabuk-tam-ilk:88px}}'
+
 export function OlcuKoku({ children }: { children: ReactNode }) {
   const mobil = useMobil()
   const kok = useRef<HTMLDivElement>(null)
@@ -44,6 +47,8 @@ export function OlcuKoku({ children }: { children: ReactNode }) {
       <BaslikGizliBaglam.Provider value={gizleme}>
         <ListePaneliBaglam.Provider value={listePaneli}>
           <div ref={kok} data-kabuk="vitrin" data-yuz="site" data-olcu={mobil ? 'mobil' : undefined} style={degiskenler} className="flex min-h-screen flex-col bg-surface-page font-sans text-text-body">
+            {/* Başlık boyu ölçülene kadarki başlangıç değeri (token dosyası değil: tokens/*.css kaynak bütünlüğüne bağlıdır). Masaüstü: duyuru + iki satır; telefon: duyuru + tek satır. */}
+            <style>{BASLANGIC_BOYU}</style>
             {children}
           </div>
         </ListePaneliBaglam.Provider>

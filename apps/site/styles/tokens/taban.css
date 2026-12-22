@@ -40,8 +40,3 @@ input[type="search"]::-webkit-search-cancel-button,input[type="search"]::-webkit
 
 /* 11-29 Recep v4-70: aranan seçim alanında (SelectField aranir · datalist) tarayıcının kendi ▼ işareti çıkıyordu; alanın kendi ⌄ işareti var */
 input[role="combobox"][list]::-webkit-calendar-picker-indicator{display:none !important}
-
-/* TSR-181 (OPS 22 Aralık): vitrin kabuğunun başlık boyu ÖLÇÜLENE kadar (ilk boyama, adreste #çapa ile açılış) yapışkan öğelerin ve --capa-pay'in kullandığı başlangıç değeri.
- * JS ölçümü (olcu-koku.tsx) gerçek boyu satır içi yazar ve bunun yerine geçer; duyuru kapanınca ya da genişlik değişince yine o günceller. Masaüstü: duyuru + iki satır; telefon: duyuru + tek satır. */
-[data-kabuk="vitrin"]{--kabuk-tam-ilk:150px}
-@media (max-width:767.98px){[data-kabuk="vitrin"]{--kabuk-tam-ilk:88px}}

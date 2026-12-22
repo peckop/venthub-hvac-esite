@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bantAyariDilden } from './dilden-metin'
@@ -140,8 +138,9 @@ describe('kaydırınca başlık', () => {
     expect(kokDeger('--kabuk-ust')).toBe('var(--kabuk-tam-ilk, 0px)')
   })
 
-  it('başlangıç değeri taban.css içinde masaüstü ve telefon için tanımlı ve gerçek başlıktan küçük kalmaz', () => {
-    const css = readFileSync(join(__dirname, '../../styles/tokens/taban.css'), 'utf8')
+  it('başlangıç değeri kökte masaüstü ve telefon için tanımlı ve gerçek başlıktan küçük kalmaz', () => {
+    ciz()
+    const css = document.querySelector('[data-kabuk="vitrin"] > style')?.textContent ?? ''
     expect(css).toMatch(/\[data-kabuk="vitrin"\]\{--kabuk-tam-ilk:(\d+)px\}/)
     expect(css).toMatch(/@media \(max-width:767\.98px\)\{\[data-kabuk="vitrin"\]\{--kabuk-tam-ilk:(\d+)px\}\}/)
     expect(Number(/--kabuk-tam-ilk:(\d+)px/.exec(css)?.[1])).toBeGreaterThanOrEqual(121)
