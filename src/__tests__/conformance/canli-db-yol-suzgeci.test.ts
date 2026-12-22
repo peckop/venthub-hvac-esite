@@ -244,9 +244,10 @@ describe('INV-CANLI-DB-YOL-SUZGECI-1', () => {
       expect(adv).not.toMatch(/\n {2}tip-drift:\n {4}needs: \[/)
     })
 
-    it('db-advisor ve e2e-smoke: karar adımı tabandan çıkarır, yalnız pull_request ve push olaylarında', () => {
+    it('db-advisor (yalnız pull_request; master push iptalli tek grupta süzgeçsiz, ALT-361) ve e2e-smoke (pull_request ve push): karar adımı tabandan çıkarır', () => {
       expect(adv).toContain('git show HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs')
-      expect(adv).toMatch(/id: karar\n {8}if: github\.event_name == 'pull_request' \|\| github\.event_name == 'push'/)
+      expect(adv).toMatch(/id: karar\n(?: {8}#.*\n)* {8}if: github\.event_name == 'pull_request'\n/)
+      expect(adv).not.toMatch(/id: karar\n(?: {8}#.*\n)* {8}if: github\.event_name == 'pull_request' \|\| github\.event_name == 'push'/)
       expect(e2e).toContain('git show HEAD^1:scripts/ci/canli-db-gerekli-mi.cjs')
       expect(e2e).toMatch(/id: canlidb\n {8}if: github\.event_name == 'pull_request' \|\| github\.event_name == 'push'/)
     })
