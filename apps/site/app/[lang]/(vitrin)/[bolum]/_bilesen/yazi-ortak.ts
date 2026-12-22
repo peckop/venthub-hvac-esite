@@ -14,6 +14,12 @@ export const YAZI_ISKELET_ANAHTARLARI: readonly string[] = [
   'tx.e_anasayfa', 'ds.rehberler', 'ds.yazi-yalniz-tr', 'ds.yazi-icindekiler', 'ds.yazi-okundu', 'ds.yazi-okundu-n', 'ds.kesif-sifirla', 't.teklif-iste',
   'ds.yazi-hizli', 'ds.kesif-dinle', 'ds.kesif-durdur', 'ds.kesif-dinle-yok', 'ds.yazi-kisa-sn', 'ds.yazi-tamami-dk', 'ds.yazi-kaynak-n',
   'ds.yazi-bolumler', 'ds.yazi-bolum-alt', 'ds.yazi-devami', 'ds.yazi-sonraki', 'ds.yazi-kapat', 'ds.yazi-ilgili', 'tx.e_sss', 'ds.yazi-kaynaklar',
+  'ds.yazi-kisaca', 'ds.yazi-not', 't.buyut', 't.kapat', 'ds.kl-tamam', 't.temizle',
+]
+
+/** "Sırada ne var?" bandının sözlük anahtarları (BM-200); metni sunucu `YaziSirada`ya yazıyla verir. */
+export const YAZI_SIRADA_ANAHTARLARI: readonly string[] = [
+  'ss.sirada', 'ss.basa-don', 'ss.yazidaki', 'ss.rehberler', 'ss.alt-bilgi', 'ss.alt-teklif', 'ss.listeye-git', 'ss.sepete-git',
 ]
 
 const ATIF = /\s*\[\d+(?:[,\s\u2013-]+\d+)*\]/g
