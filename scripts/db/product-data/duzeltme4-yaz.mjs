@@ -70,7 +70,9 @@ const sayimla = (rapor) => rapor.reduce((a, r) => { a[r.durum] = (a[r.durum] ?? 
 function yazimOnayi(a, manifest, planSha) {
   if (!a.apply && !a.rollback) return
   // OPS-805: koşan, onaylanan manifest özetini verir; diskteki manifest o özetle uyuşmuyorsa HİÇBİR ŞEY yazılmaz (onay özet değişince geçersizdir)
-  if (a['beklenen-ozet'] && a['beklenen-ozet'] !== planSha.manifest) throw new Error(`YAZIM ONAYI YOK (verilen --beklenen-ozet ${a['beklenen-ozet'].slice(0, 12)}… diskteki manifestle (${planSha.manifest.slice(0, 12)}…) uyuşmuyor: onay geçersiz, yeniden sorulur)`)
+  // ZORUNLU (OPS kararı 22 Aralık): özet verilmeden --apply/--rollback koşmaz; kuru koşu özet istemez
+  if (!a['beklenen-ozet']) throw new Error('YAZIM ONAYI YOK (--beklenen-ozet <sha256> zorunlu: OPS kartta onaylanan manifest özetini verir)')
+  if (a['beklenen-ozet'] !== planSha.manifest) throw new Error(`YAZIM ONAYI YOK (verilen --beklenen-ozet ${a['beklenen-ozet'].slice(0, 12)}… diskteki manifestle (${planSha.manifest.slice(0, 12)}…) uyuşmuyor: onay geçersiz, yeniden sorulur)`)
   const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env, undefined, { isNo: betikIsNo(fileURLToPath(import.meta.url)) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
   if (d.yol === 'anahtar') return // anahtar yolu eskisi gibi; YAPILANDIRILMIŞ alan (sebep metnine bağlı değil): 'anahtar' dışındaki her şey yazılı onay sayılır ve pakete bağlanır
