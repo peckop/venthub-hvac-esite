@@ -86,6 +86,18 @@ describe('yasal sayfalar', () => {
     }
   })
 
+  it('gizlilik ve çerez: bölüm olmasa da boş 66ch sarmalayıcı çizilir, CTA ondan sonra gelir (YS-15/16, prototip flex aralığı)', async () => {
+    for (const modul of [Gizlilik, Cerez]) {
+      await ciz(modul, 'tr')
+      const govde = document.querySelector('[data-yasal-govde]')
+      if (govde === null) throw new Error('boş sarmalayıcı yok')
+      expect(govde.children).toHaveLength(0)
+      const cta = screen.getByRole('link', { name: /Destek iste/ })
+      expect(govde.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      cleanup()
+    }
+  })
+
   it('iade: "Online satış şu an kapalıdır" notu, başlıksız iki paragraf, destek düğmesi', async () => {
     await ciz(Iade, 'tr')
     expect(screen.getByRole('status').textContent).toContain('Online satış şu an kapalıdır')
