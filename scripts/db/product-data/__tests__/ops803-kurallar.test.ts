@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { canliHedef, geriAlKarari, manifestIhlalleri, rpcDenetle, sayiOku, unopimHedef, unopimOlcu } from '../ops803-kurallar.mjs'
+import { bosMu, canliHedef, geriAlKarari, manifestIhlalleri, rpcDenetle, sayiOku, unopimHedef, unopimOlcu } from '../ops803-kurallar.mjs'
 
 type Satir = { sku: string; alan: string; deger: number | string; grup: string; kaynak: string }
 const manifest: { satirlar: Satir[] } = JSON.parse(readFileSync(join(__dirname, '..', 'ops803-manifest.json'), 'utf8'))
@@ -63,6 +63,18 @@ describe('yalnız boş alana yaz (canlı)', () => {
   })
   it('sıfır DOLU sayılır (ezilmez)', () => {
     expect(canliHedef({ max_delivery_m3h: 0 }, satir).durum).toBe('dolu-farkli')
+  })
+  it('ARC-432: çözümlenemeyen ama DOLU değerler ezilmez ("abc", "230/400", true, [], nesne); apply ile onay kapısı aynı yüklemi kullanır', () => {
+    for (const dolu of ['abc', '230/400', '5mm', true, false, [], [5], { foo: 'bar' }, { amount: 'abc' }, { amount: null, extra: 1 }]) {
+      expect(canliHedef({ max_delivery_m3h: dolu }, satir), JSON.stringify(dolu)).toMatchObject({ durum: 'dolu-farkli', yeniTeknik: null })
+      expect(bosMu(dolu), JSON.stringify(dolu)).toBe(false)
+    }
+    for (const bos of [undefined, null, '', '  ', {}, { amount: null }, { amount: '' }, { amount: null, unit: 'mm' }]) {
+      expect(bosMu(bos), JSON.stringify(bos)).toBe(true)
+    }
+    // UnoPIM tarafı da aynı yüklem
+    expect(unopimHedef({ max_delivery_m3h: 'abc' }, satir).durum).toBe('dolu-farkli')
+    expect(unopimHedef({ max_delivery_m3h: true }, satir).durum).toBe('dolu-farkli')
   })
 })
 
