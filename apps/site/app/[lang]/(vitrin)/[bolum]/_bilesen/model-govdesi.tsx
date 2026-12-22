@@ -54,10 +54,7 @@ const KADEME_SATIRLARI: ReadonlyArray<{ alan: keyof Omit<KademeSatiri, 'ad'>; ad
 
 const SES_SATIR_ADLARI = { emis: 't.emis', ufleme: 't.ufleme', govde: 't.govde', oda: 't.oda' } as const satisfies Record<SesKodu, 't.emis' | 't.ufleme' | 't.govde' | 't.oda'>
 
-/** Lp ve Lw tablosunun ölçüm koşulu: katalog Lp değerleri 3 m uzaklıktadır (`ds.ses-deger-notu`), birim sözlükten. */
-const LP_MESAFESI = '3 m'
-
-const doldur =(sablon: string, degerler: Record<string, string>): string => Object.entries(degerler).reduce((m, [a, d]) => m.split(`{${a}}`).join(d), sablon)
+const doldur = (sablon: string, degerler: Record<string, string>): string => Object.entries(degerler).reduce((m, [a, d]) => m.split(`{${a}}`).join(d), sablon)
 
 /** Model bulunamadı ya da okunamadı: başlık, açıklama ve ürünler listesine çıkış (EK-1d, MD-56). */
 export function ModelBulunamadi({ dil }: { dil: Dil }) {
@@ -192,10 +189,10 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
               />
             )}
             {veri.ses.emisHizlari.length !== 1 ? null : (
-              <p style={{ margin: 0, fontSize: 'var(--size-overline)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{s['ds.ses-deger-notu']}</p>
+              <p style={{ margin: 0, fontSize: 'var(--size-overline)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{s['ses.deger-notu-katalog']}</p>
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
-              <SectionHeading seviye={3} baslik={s['ds.ses-basinci-lp']} ek={`${LP_MESAFESI} · ${s['ds.birim-ses']}`} />
+              <SectionHeading seviye={3} baslik={s['ds.ses-basinci-lp']} ek={s['ds.birim-ses']} />
               {sesTablosu(veri.ses.lp)}
             </div>
             {veri.ses.lw === null ? null : (

@@ -7,7 +7,7 @@ import { KiyasBaglam, ListeBaglam, OlcuBaglam } from '@/components/ds/shell/Kiya
 /**
  * Ses bölümünün ses ölçeği (TSR-150, MD-41, URN-260): DS `SoundTable` (20-60 dB(A) ölçeği, "En sessizi ... dB(A)" cümlesi, satıra basınca kademe
  * değerleri, teklif ve kıyas düğmeleri). İstemci ucu: açık satır durumu DS'nindir; teklif ve kıyas düğmeleri kabuk bağlamlarına yazar (MD-18/20 ile
- * aynı kalıp: `ListeBaglam.ekle` iki dilin adı ve adresiyle, listedeyken ikinci basış çıkarır). Değerler emiş tarafı, 3 m (katalog Lp); emiş kaydı
+ * aynı kalıp: `ListeBaglam.ekle` iki dilin adı ve adresiyle, listedeyken ikinci basış çıkarır). Değerler emiş tarafı (katalog Lp; ölçüm uzaklığı modelde saklanmaz, yazılmaz); emiş kaydı
  * yoksa ya da tek kademe varsa DS kendisi hiçbir şey çizmez. "Ürün sayfası" düğmesi VERİLMEZ: model kendi sayfasındadır, düğme işlevsiz olurdu.
  */
 export interface ModelSesProps {

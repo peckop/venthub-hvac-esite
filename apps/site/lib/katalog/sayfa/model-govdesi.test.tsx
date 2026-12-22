@@ -384,12 +384,14 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(screen.getAllByText('Ses').length).toBeGreaterThanOrEqual(2)
   })
 
-  it('MD-42: "Ses basıncı Lp" H3 ("3 m · dB(A)") ve emiş, üfleme, gövde satırları kademe değerleriyle', () => {
+  it('MD-42: "Ses basıncı Lp" H3 (birim "dB(A)", uzaklık yazılmaz) ve emiş, üfleme, gövde satırları kademe değerleriyle', () => {
     ciz()
     const bolum = document.getElementById('k-ses')
     if (bolum === null) throw new Error('k-ses bölümü yok')
     const baslik = hucre(bolum, 'Ses basıncı Lp')
-    expect(baslik.parentElement?.textContent).toContain('3 m · dB(A)')
+    expect(baslik.parentElement?.textContent).toContain('dB(A)')
+    // Ölçüm uzaklığı modelde saklanmaz; kataloglarda 1, 1,5, 2 ya da 3 m: hiçbir yerde uzaklık yazılmaz.
+    expect(bolum.textContent).not.toMatch(/\b3 m\b/)
     for (const d of ['Emiş', 'Üfleme', 'Gövde']) expect(within(bolum).getAllByText(d).length, d).toBeGreaterThanOrEqual(2)
     for (const d of ['22,8', '30,8', '35,3', '22,5', '30,3', '35,1', '16', '23,5', '28,4']) expect(within(bolum).getAllByText(d).length, d).toBeGreaterThan(0)
     expect(within(bolum).queryByText('Ortam')).toBeNull()
@@ -408,11 +410,11 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(document.body.textContent).not.toContain('40,3')
   })
 
-  it('MD-44: değer notu bir kez ("emiş tarafında, 3 m uzaklıkta"); kaynak satırı uydurulmaz', () => {
+  it('MD-44: değer notu bir kez (uzaklık söylemez); kaynak satırı uydurulmaz', () => {
     ciz()
     const bolum = document.getElementById('k-ses')
     if (bolum === null) throw new Error('k-ses bölümü yok')
-    expect(within(bolum).getAllByText('Değerler katalogdan: emiş tarafında, 3 m uzaklıkta ölçülen ses basıncı.')).toHaveLength(1)
+    expect(within(bolum).getAllByText('Değerler üretici kataloğundan alınmıştır; ses basıncının ölçüm uzaklığı katalogdaki koşula bağlıdır.')).toHaveLength(1)
     expect(bolum.textContent).not.toMatch(/Kaynak|Vortice LINEO/)
   })
 
@@ -466,13 +468,13 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     let bolum = document.getElementById('k-ses')
     if (bolum === null) throw new Error('k-ses bölümü yok')
     expect(within(bolum).queryByText(/En sessizi/)).toBeNull()
-    expect(within(bolum).getAllByText(/Değerler katalogdan/)).toHaveLength(1)
+    expect(within(bolum).getAllByText(/Değerler üretici kataloğundan/)).toHaveLength(1)
     cleanup()
     ciz({ ...VERI, ses: { ...ses, emisHizlari: [] } })
     bolum = document.getElementById('k-ses')
     if (bolum === null) throw new Error('k-ses bölümü yok')
     expect(within(bolum).queryByText(/En sessizi/)).toBeNull()
-    expect(within(bolum).queryByText(/Değerler katalogdan/)).toBeNull()
+    expect(within(bolum).queryByText(/Değerler üretici kataloğundan/)).toBeNull()
     expect(within(bolum).getByRole('heading', { level: 3, name: /Ses basıncı Lp/ })).toBeTruthy()
   })
 
@@ -487,8 +489,8 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(within(bolum).getByRole('heading', { level: 3, name: /Sound pressure Lp/ })).toBeTruthy()
     expect(within(bolum).getByRole('heading', { level: 3, name: /Sound power Lw/ })).toBeTruthy()
     for (const d of ['Extract', 'Supply', 'Radiated']) expect(within(bolum).getAllByText(d).length, d).toBeGreaterThanOrEqual(1)
-    expect(within(bolum).getByText('Catalogue values: sound pressure measured on the inlet side at 3 m.')).toBeTruthy()
-    for (const tr of ['Emiş', 'Üfleme', 'Gövde', 'Ses basıncı', 'Ses gücü', 'Değerler katalogdan', 'fısıltı']) expect(bolum.textContent).not.toContain(tr)
+    expect(within(bolum).getByText("Values are taken from the manufacturer's catalogue; the measurement distance of the sound pressure follows the catalogue's conditions.")).toBeTruthy()
+    for (const tr of ['Emiş', 'Üfleme', 'Gövde', 'Ses basıncı', 'Ses gücü', 'Değerler üretici', 'fısıltı']) expect(bolum.textContent).not.toContain(tr)
     expect(document.body.innerHTML).not.toContain('⟦')
   })
 

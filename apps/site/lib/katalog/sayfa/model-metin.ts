@@ -137,7 +137,6 @@ const LISTE_ANAHTARLARI = [
  */
 const SES_ANAHTARLARI = [
   'ds.ses-en-sessiz',
-  'ds.ses-deger-notu',
   'ds.ses-gunluk-30',
   'ds.ses-gunluk-40',
   'ds.ses-gunluk-50',
@@ -152,7 +151,7 @@ const SES_ANAHTARLARI = [
   't.teklif-listesine-ekle',
 ] as const satisfies readonly SozlukAnahtari[]
 
-const sutunAnahtari =(kod: (typeof KART_SUTUN_KODLARI)[number]): SozlukAnahtari => `kol.${kod}`
+const sutunAnahtari = (kod: (typeof KART_SUTUN_KODLARI)[number]): SozlukAnahtari => `kol.${kod}`
 
 const parca = (dil: Dil, anahtarlar: readonly SozlukAnahtari[]): Record<string, string> => {
   const kaynak = sozluk(dil)
@@ -161,6 +160,7 @@ const parca = (dil: Dil, anahtarlar: readonly SozlukAnahtari[]): Record<string, 
 
 export const kapakMetni = (dil: Dil): Record<string, string> => parca(dil, [...KAPAK_ANAHTARLARI, ...KONUM_ANAHTARLARI])
 export const egriMetni = (dil: Dil): Record<string, string> => parca(dil, EGRI_ANAHTARLARI)
-export const sesMetni = (dil: Dil): Record<string, string> => parca(dil, SES_ANAHTARLARI)
-export const listeMetni =(dil: Dil): Record<string, string> => parca(dil, [...LISTE_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
+/** `SoundTable` notunu (`ds.ses-deger-notu`, "3 m" yazar) uzaklık söylemeyen katalog notuyla değiştirir: ölçülmemiş uzaklık yazılmaz. */
+export const sesMetni = (dil: Dil): Record<string, string> => ({ ...parca(dil, SES_ANAHTARLARI), 'ds.ses-deger-notu': sozluk(dil)['ses.deger-notu-katalog'] })
+export const listeMetni = (dil: Dil): Record<string, string> => parca(dil, [...LISTE_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
 export const konumMetni = (dil: Dil): Record<string, string> => parca(dil, KONUM_ANAHTARLARI)
