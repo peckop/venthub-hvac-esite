@@ -47,7 +47,7 @@ const path = require('path')
 
 // ARC-433: scripts/icerik-hatti betikleri canlıya `--yaz` / `--geri-al` / `--uygula` ile yazar (product-data: `--apply` / `--rollback`).
 // Bayrak kümesi birleşiktir: ikisinde de herhangi biri, korunan klasöre işaret eden çalıştırıcı parçasında geçerse OPS dışı DENY.
-const BAYRAK = /(^|\s|["'=,(])--(apply|rollback|yaz|geri-al|uygula)(\s|=|$|["'),])/
+const BAYRAK = /(^|\s|["'=,(])--(apply|rollback|yaz|geri-al|uygula)(\s|=|$|["'),<>&;|])/
 // PowerShell kurucuları: dize birleştirme, iex, [char], -join, -f: bayrak düz görünmez, product-data işareti varsa DENY.
 const PSKUR = /\biex\b|Invoke-Expression|Invoke-Command|\bicm\b|\[char\]|-join\b|\[string\]::|\+\s*["']|["']\s*\+|-f\s+["']/i
 // OPS kimliği taklidi: başka pencere `claude --agent ops-pencere` ile kendini OPS yapıp komut koşturamaz.
@@ -68,10 +68,10 @@ function bayrakVar(m) {
   if (s !== m && (BAYRAK.test(s) || GEVSEK.test(s))) return true
   // argparse kisaltmasi: python betigi '--ya' ile '--yaz'i calistirir (allow_abbrev); icerik-hatti .py komutunda onek de bayrak sayilir
   // python yorumlayici kelimesi de yeter: betik adi glob (.p?) ya da -m modulu ile gizlenebilir
-  const python = /\.py\b/i.test(m) || /(^|[\s/\\&;|(){}`"'=])(python[0-9.]*|py[0-9.]*)(\.exe)?(?=[\s<>"'&;|)]|$)/i.test(m)
+  const python = /\.py\b/i.test(m) || /(^|[\s/\\&;|(){}`"'=])(pythonw?[0-9.]*|pyw?[0-9.]*|pypy[0-9.]*)(\.exe)?(?=[\s<>"'&;|)]|$)/i.test(m)
   return python && GEVSEK.test(m)
 }
-const CALISTIRICI = /^(node|nodejs|pnpm|npx|npm|yarn|tsx|ts-node|bun|deno|bash|sh|zsh|env|xargs|eval|exec|time|nohup|start|cmd|powershell|pwsh|python[0-9.]*|py[0-9.]*)(\.exe|\.cmd)?$/i
+const CALISTIRICI = /^(node|nodejs|pnpm|npx|npm|yarn|tsx|ts-node|bun|deno|bash|sh|zsh|env|xargs|eval|exec|time|nohup|start|cmd|powershell|pwsh|pythonw?[0-9.]*|pyw?[0-9.]*|pypy[0-9.]*)(\.exe|\.cmd)?$/i
 const BETIK_UZANTI = /\.(mjs|cjs|js|ts|mts|cts|py)$/i
 const KLASOR = /scripts[\\/]+(db[\\/]+product-data|icerik-hatti)([\\/]|$)/i
 const ICERIK_KLASOR = /scripts[\\/]+icerik-hatti([\\/]|$)/i
@@ -209,14 +209,15 @@ function incele(komut, cwd, betikler = yazanBetikAdlari(), ps = false) {
   const icerikAdiGecer = /icerik-hatti/i.test(metin)
   const klasorAdiGecer = productAdiGecer || icerikAdiGecer
   let mevcut = path.resolve(gitBashYolu(cwd || process.cwd()))
+  let korunanCwd = klasordeMi(mevcut) // baslangic cwd ve gordugumuz HER cd hedefi (gercek kabuk dizini simulasyondan farkli olabilir: kapali yon)
   // Ayırıcılar geniş: & ; | satır sonu, ( ) { } ters tırnak ve $( — ayrıştırıcı farkıyla parça gizlenemesin.
-  for (const parca of metin.split(/&|;|\||\r?\n|\(|\)|\{|\}|`|\$\(/)) {
+  for (const parca of metin.split(/(?<![<>])&(?!>)|;|\||\r?\n|\(|\)|\{|\}|`|\$\(/)) {
     const kelimeler = kelimele(parca)
     if (!kelimeler.length) continue
     const ilk = komutKelimesi(kelimeler)
     if (/^(cd|pushd)$/i.test(ilk)) {
       const hedef = kelimeler.filter((k) => !/^(cd|pushd|\/d|-[a-zA-Z]+)$/i.test(k))[0]
-      if (hedef) mevcut = path.resolve(mevcut, gitBashYolu(hedef))
+      if (hedef) { mevcut = path.resolve(mevcut, gitBashYolu(hedef)); if (klasordeMi(mevcut)) korunanCwd = true }
       continue
     }
     // Çalıştırıcı YALNIZ ilk kelime olmak zorunda değil (sudo/time/env sarmalları): parçadaki herhangi bir kelime.
@@ -232,7 +233,7 @@ function incele(komut, cwd, betikler = yazanBetikAdlari(), ps = false) {
     }
     // (2) cwd ya da cd hedefi klasörün içinde ve parçada betik adı var
     // betik uzantili kelime ARANMAZ: cwd korunan klasordeyken calistirici + yazim bayragi yeter (python -m modul, glob .p? gizlenebilir)
-    if (klasordeMi(mevcut)) {
+    if (korunanCwd || klasordeMi(mevcut)) {
       return 'calisma dizini canli yazim klasorunde (product-data/icerik-hatti)'
     }
     // (3) klasör adı ya da apply'li bir betiğin adı komutta geçiyor (dolaylı çağrı)
@@ -242,10 +243,10 @@ function incele(komut, cwd, betikler = yazanBetikAdlari(), ps = false) {
   // (`node $(echo …/product-data/a.mjs) --apply`). Bütün komutta üçü birden varsa parçalamaya bakmadan reddet.
   const tumKelimeler = kelimele(metin)
   const tumCalistirici = ps || tumKelimeler.some((w) => CALISTIRICI.test(path.basename(String(w).replace(/\\/g, '/'))))
-  const productVar = klasorAdiGecer || dosyaAdiGecer
+  const productVar = klasorAdiGecer || dosyaAdiGecer || korunanCwd
   // Gizleme kuralının kapsamı: product-data klasör adı ya da yazan betiğin ADI (icerik-hatti klasör adı tek başına yetmez: bayraksız
   // kuru koşum ve okuma betikleri değişkenle çağrılabilir).
-  const obfuskKapsami = productAdiGecer || icerikAdiGecer || dosyaAdiGecer
+  const obfuskKapsami = productAdiGecer || icerikAdiGecer || dosyaAdiGecer || korunanCwd
   // ARC-433: komuttaki TÜM betik argümanları yerel yazan icerik-hatti betikleriyse ve gizleme yoksa yedek kurallar karışmaz.
   const yerelKomut = !productAdiGecer && !/&|;|\||\r?\n|\(|\)|\{|\}|`|\$\(/.test(metin) &&
     sikiYerelBicim(metin, path.resolve(gitBashYolu(cwd || process.cwd())))

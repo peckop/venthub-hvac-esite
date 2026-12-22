@@ -313,6 +313,20 @@ describe('INV-KANCA-CANLI-YAZIM-1 · ARC-433 icerik-hatti', () => {
     // betik uzantısı aranmaz: -m modülü ve glob ile gizlenmiş betik de cwd'den yakalanır
     expect(k.incele('python -m teknik-duzelt --ya', ICERIK, BETIKLER)).not.toBeNull()
     expect(k.incele('python teknik-duzelt.p? --yaz', ICERIK, BETIKLER)).not.toBeNull()
+    // güvenlik taraması 4. tur: yönlendirme bitişik bayrak, 2>&1, cd ile çıkış, gizli bayrak, python ailesi
+    expect(k.incele('python -m teknik-duzelt 2>&1 --yaz', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('python -m teknik-duzelt --yaz>log', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('A=--yaz; python -m teknik-duzelt $A', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('cd /tmp & python -m teknik-duzelt --yaz', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('(cd /tmp); python -m teknik-duzelt --yaz', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('pythonw -m teknik-duzelt --ya', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('pyw -m teknik-duzelt --yaz', ICERIK, BETIKLER)).not.toBeNull()
+  })
+
+  it('bayrak yönlendirmeyle bitişikken de görülür (--yaz>log, --apply>log)', () => {
+    expect(sor(`node ${I}/aile-metni-yaz.mjs --yaz>log`)).toBe(true)
+    expect(sor('node scripts/db/product-data/a.mjs --apply>log')).toBe(true)
+    expect(sor(`node ${I}/aile-metni-yaz.mjs --yaz<girdi`)).toBe(true)
   })
 
   it.each([
