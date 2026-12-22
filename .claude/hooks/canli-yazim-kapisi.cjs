@@ -67,7 +67,7 @@ function bayrakVar(m) {
   const s = sokum(m)
   if (s !== m && (BAYRAK.test(s) || GEVSEK.test(s))) return true
   // argparse kisaltmasi: python betigi '--ya' ile '--yaz'i calistirir (allow_abbrev); icerik-hatti .py komutunda onek de bayrak sayilir
-  return /\.py\b/i.test(m) && /icerik-hatti/i.test(m) && GEVSEK.test(m)
+  return /\.py\b/i.test(m) && GEVSEK.test(m)
 }
 const CALISTIRICI = /^(node|nodejs|pnpm|npx|npm|yarn|tsx|ts-node|bun|deno|bash|sh|zsh|env|xargs|eval|exec|time|nohup|start|cmd|powershell|pwsh|python[0-9.]*|py[0-9.]*)(\.exe|\.cmd)?$/i
 const BETIK_UZANTI = /\.(mjs|cjs|js|ts|mts|cts|py)$/i
@@ -98,7 +98,7 @@ function yerelBetikMi(k, mevcut) {
  * seçeneği, ortam atamasi, sarmal, satır ici kod ve baska bir betik adı (yem) bu biçimi bozar. Başka her şey muaf DEĞİL (kapalı yön).
  */
 function sikiYerelBicim(parca, mevcut) {
-  if (OBFUSK.test(parca)) return false
+  if (OBFUSK.test(parca) || /["'\\*?[\]]/.test(parca)) return false
   const kel = kelimele(parca)
   if (kel.length < 2 || !/^(node|nodejs|python[0-9.]*|py[0-9.]*)(\.exe)?$/i.test(path.basename(String(kel[0]).replace(/\\/g, '/')))) return false
   if (!yerelBetikMi(kel[1], mevcut)) return false

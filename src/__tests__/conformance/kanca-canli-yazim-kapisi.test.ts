@@ -285,7 +285,10 @@ describe('INV-KANCA-CANLI-YAZIM-1 · ARC-433 icerik-hatti', () => {
     ['argparse kısaltması --uyg', `python ${I}/faz4-teknik-yukle.py --uyg`],
     ['yerel betik yanında yem betik argümanı', `node ${I}/kaynak-eslemesi.mjs --yaz ${I}/yazi-yaz.mjs`],
     ['yorumlayıcı seçeneği yerel betikten önce', `node --import ./${I}/yazi-yaz.mjs ${I}/kaynak-eslemesi.mjs --yaz`],
-    ['icerik-hatti adı + gizleme, bayrak dosyada', `node ${I}/aile-metni-yaz.mjs $(cat bayrak.txt)`],
+    ['tırnakla bitişik betik adı (bash birleştirir)', `node ${I}/kaynak-esl"e"mesi.mjs --yaz`],
+    ['tek tırnaklı yerel betik + yem', `node '${I}/kaynak-eslemesi.mjs' --yaz`],
+    ['glob ile betik adı', `node ${I}/kaynak-es*.mjs --yaz`],
+    ['icerik-hatti adı + gizleme, bayrak dosyada',`node ${I}/aile-metni-yaz.mjs $(cat bayrak.txt)`],
   ])('reddedilir: %s', (_ad, komut) => {
     expect(sor(komut)).toBe(true)
   })
@@ -298,6 +301,17 @@ describe('INV-KANCA-CANLI-YAZIM-1 · ARC-433 icerik-hatti', () => {
     ['yerel sunum --yaz', `python ${I}/toplu-sunum.py --yaz`],
   ])('geçer: %s', (_ad, komut) => {
     expect(sor(komut)).toBe(false)
+  })
+
+  it('cwd icerik-hatti içindeyken yalın betik adı ve argparse kısaltması (--ya) reddedilir; yerel betik geçer', () => {
+    expect(k.incele('python teknik-duzelt.py --ya', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('python3.12 teknik-duzelt.py --uyg', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('node aile-metni-yaz.mjs --yaz', ICERIK, BETIKLER)).not.toBeNull()
+    expect(k.incele('node kaynak-eslemesi.mjs --yaz', ICERIK, BETIKLER)).toBeNull()
+  })
+
+  it('.py kısaltması klasör dışında karışmaz (başka python betiği)', () => {
+    expect(k.incele('python scripts/baska/rapor.py --genel', KOK, BETIKLER)).toBeNull()
   })
 
   it('yerel muafiyet yalnız tek başına yerel betikte: yanında canlı yazan betik varsa reddedilir', () => {
