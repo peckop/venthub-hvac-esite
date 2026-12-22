@@ -36,6 +36,7 @@ const VERI: SeriSayfasi = {
   sesTablosuVar: false,
   egri: null,
   ailedekiler: [{ slug: 'vortice-lineo-kanal-fanlari', ad: 'Vortice Lineo', href: '/tr/urunler/vortice-lineo-kanal-fanlari', modelSayisi: 8 }],
+  kasalar: [],
   tur: {
     ad: 'Kanal Tipi Fanlar',
     href: '/tr/urunler/kanal-tipi-fanlar',
@@ -399,6 +400,23 @@ describe('SeriGovdesi', () => {
     ciz(false, { ...VERI, tur: { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 2, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/kanal-tipi-fanlar' }] } })
     expect(screen.queryByRole('button', { name: /bütün/ })).toBeNull()
     expect(screen.getByRole('button', { name: /CA ES/ })).toBeTruthy()
+  })
+
+  it('kasa bölümü (SR-101): bölüm adı başlık, serinin tam adı alt satır, ürünler foto ve bağlantıyla; şeritte de görünür', () => {
+    ciz(false, {
+      ...VERI,
+      kasalar: [{ id: 'kasalar', baslik: 'Kasalar ve Valf Grupları', alt: 'Avens QE B Kasa Serisi', urunler: [{ slug: 'AVE-11560', ad: 'QE-B 1', href: '/tr/urunler/avens-qe-b-kasa-p-ave-11560', foto: 'https://medya.example/a.webp' }] }],
+    })
+    const bolum = document.querySelector('#k-kasalar')
+    expect(bolum).not.toBeNull()
+    expect(within(bolum as HTMLElement).getByRole('heading', { name: 'Kasalar ve Valf Grupları' })).toBeTruthy()
+    expect(within(bolum as HTMLElement).getByText('Avens QE B Kasa Serisi')).toBeTruthy()
+    expect(within(bolum as HTMLElement).getByRole('link', { name: /QE-B 1/ }).getAttribute('href')).toBe('/tr/urunler/avens-qe-b-kasa-p-ave-11560')
+  })
+
+  it('kasa yokken bölüm çizilmez', () => {
+    ciz()
+    expect(document.querySelector('#k-kasalar')).toBeNull()
   })
 
   it('tür yoksa öteki seri satırı ve tür kartı çizilmez; model seçme kartı kalır', () => {

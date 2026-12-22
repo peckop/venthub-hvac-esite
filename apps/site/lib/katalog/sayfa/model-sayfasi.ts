@@ -17,8 +17,10 @@ import type {
 } from '@/lib/services/katalog/tipler'
 import { dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
+import { SES_ANAHTARLARI } from './ses-alani'
 import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { bulucuDegerleri } from './tur-bulucu'
+import { turOzeti, type TurOzeti } from './tur-ozeti'
 
 /**
  * Model (ürün) sayfasının içeriği (TSR-150, şartname MD-1..57'nin URUN payı; prototip `templates/urun/Urun.dc.html`). SAF + DI: okumalar
@@ -166,6 +168,8 @@ export interface ModelSayfaVerisi {
   kod: string
   marka?: { ad: string; logo?: string; href?: string }
   konum: KonumOgesi[]
+  /** Serinin bağlı olduğu tür ve öteki seriler (MD-54; seri sayfasındaki `veri.tur` ile aynı okuyucu); türde başka seri yoksa ya da seri bilinmiyorsa `null`. */
+  tur?: TurOzeti | null
   /** Seri sayfası adresi (kırıntı ve "Sırada ne var" için). */
   seriHref?: string
   gorseller: string[]
@@ -346,8 +350,6 @@ export function sonektenBirim(anahtar: string): string {
   return SONEK_BIRIMI.find(([sonek]) => anahtar.endsWith(sonek))?.[1] ?? ''
 }
 
-/** Teknik tablodaki tek ses değeri alanları; kapaktaki ses değeriyle aynı olmalıdır (MD-15: aynı sayfada iki farklı Lp görünmez). */
-const SES_ANAHTARLARI: readonly string[] = ['noise_level_db_a', 'noise_lpa_3m_db']
 
 /**
  * `sesDegeri`: kapakta görünen ses değeri ("22,8–35,3" ya da kademesiz modelde tek değer). Verilirse Teknik'in ses satırı kapakla AYNI değeri
@@ -365,7 +367,7 @@ export function teknikGruplari(model: KatalogModel, sozluk: OzellikSozlugu, dil:
       else if (typeof o.deger === 'number') v = new Intl.NumberFormat(yerel, { maximumFractionDigits: 2 }).format(o.deger)
       else if (typeof o.deger === 'boolean') v = o.deger ? etiketler.evet : etiketler.hayir
       else if (typeof o.deger === 'string') v = o.deger.trim()
-      if (sesDegeri !== null && typeof o.deger === 'number' && SES_ANAHTARLARI.includes(o.anahtar)) v = sesDegeri
+      if (sesDegeri !== null && typeof o.deger === 'number' && SES_ANAHTARLARI.some((k) => k === o.anahtar)) v = sesDegeri
       if (v === null || v === '') continue
       const birim = (o.birim?.trim() ?? '') !== '' ? (o.birim ?? '').trim() : typeof o.deger === 'number' ? sonektenBirim(o.anahtar) : ''
       satirlar.push({ ad: o.etiket, v: birim === '' || typeof o.deger === 'boolean' || o.degerEtiketi !== null ? v : `${v} ${birim}` })
@@ -480,11 +482,14 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   }
   const zincir = kategoriZinciri(agac, seri?.kategori_id ?? null)
   const konum: KonumOgesi[] = []
+  const turKonumu: KonumOgesi[] = []
   for (const d of zincir) {
     const kAd = dilAdi(d.ad_tr, d.ad_en, dil)
     if (kAd === null) continue
     const href = urunlerAdresi(dil, dil === 'tr' ? d.slug_tr : d.slug_en, ['kategori'])
-    konum.push(href === undefined ? { ad: kAd } : { ad: kAd, href })
+    const oge = href === undefined ? { ad: kAd } : { ad: kAd, href }
+    konum.push(oge)
+    turKonumu.push(oge)
   }
   // Üst aile katı (MD-4; prototip: kategori › Lineo serisi › Lineo Quiet › model): seri bir üst aileye bağlıysa ve satırı okunduysa.
   const ustId = seri?.ust_aile_id ?? null
@@ -556,6 +561,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     ad,
     kod: model.sku,
     konum,
+    tur: seri === null ? null : turOzeti({ tur: turKonumu[turKonumu.length - 1], kategoriId: seri.kategori_id, seriler, benId: seri.id, dil }),
     gorseller: gorselListe,
     seriGorseli,
     kapakDegerleri,

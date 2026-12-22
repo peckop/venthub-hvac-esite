@@ -246,6 +246,20 @@ describe('modelSayfaVerisi', () => {
     expect(tek?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '26.1', birim: 'dB(A)' })
   })
 
+  it('tur (MD-54): seri sayfasıyla aynı okuyucu; türdeki öteki seriler kategori sırasında, kendisi hariç', async () => {
+    const ote = { ...SERI, id: 'a-es', kod: 'vortice-lineo-es', slug_tr: 'vortice-lineo-es-kanal-tipi-fanlar', slug_en: 'vortice-lineo-es-inline-duct-fans', model_sayisi: 5 }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [SERI, ote] }), ETIKET)
+    expect(v?.tur?.seriSayisi).toBe(2)
+    expect(v?.tur?.otekiler.map((o) => [o.slug, o.modelSayisi])).toEqual([['vortice-lineo-es-kanal-tipi-fanlar', 5]])
+  })
+
+  it('tur: seri tek başınaysa öteki seri yok (satır çizilmez), seri bilinmiyorsa null', async () => {
+    const tek = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(tek?.tur?.otekiler).toEqual([])
+    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [] }), ETIKET)
+    expect(yok?.tur).toBeNull()
+  })
+
   it('konum: kategori zinciri, seri (birden çok modelde, bağlantılı) ve son öğe model; tek modelli seride seri katı yok', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(v?.konum.map((k) => k.ad)).toEqual(['Konut Havalandırma', 'Kanal Tipi Fanlar', 'Lineo Quiet', 'Lineo 100 Quiet'])
