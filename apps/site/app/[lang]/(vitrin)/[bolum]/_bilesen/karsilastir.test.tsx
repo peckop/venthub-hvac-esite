@@ -1,0 +1,267 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Sayfa, { generateMetadata, generateStaticParams } from '@/app/[lang]/(vitrin)/[bolum]/page'
+import type { KarsilastirVerisi } from '@/lib/katalog/sayfa/karsilastir'
+import { KIYAS_ANAHTARI } from '@/lib/teklif/kiyas-deposu'
+
+/**
+ * URN-270 (KS-1, KS-5, KS-6, KS-7, KS-18, KS-19, KS-20, KS-21): `/tr/karsilastir` ve `/en/compare` gerçek sayfa olarak çağrılır. Sahte olan yalnız
+ * ağ (`/api/karsilastir` yanıtı) ve yönlendirici; seçim kuralı, kıyas deposu, gövde ve sözlük GERÇEKTİR.
+ */
+
+const sahte = vi.hoisted(() => ({
+  katalogHazirMi: vi.fn(),
+  push: vi.fn(),
+  replace: vi.fn(),
+  back: vi.fn(),
+  sorgu: { deger: '' },
+}))
+vi.mock('@/lib/katalog/sayfa/hazirlik', () => ({ katalogHazirMi: sahte.katalogHazirMi }))
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+  useRouter: () => ({ push: sahte.push, replace: sahte.replace, back: sahte.back }),
+  useSearchParams: () => new URLSearchParams(sahte.sorgu.deger),
+}))
+
+const ozellik = (lang: string, bolum = 'karsilastir') => ({ params: Promise.resolve({ lang, bolum }) })
+
+const MODELLER: Record<string, { ad: string; en: string; deger: string }> = {
+  'VRT-1': { ad: 'Lineo A', en: 'Lineo A EN', deger: '260 m³/h' },
+  'VRT-2': { ad: 'Lineo B', en: 'Lineo B EN', deger: '320 m³/h' },
+  'VRT-3': { ad: 'Lineo C', en: 'Lineo C EN', deger: '400 m³/h' },
+  'VRT-4': { ad: 'Lineo D', en: 'Lineo D EN', deger: '500 m³/h' },
+}
+
+/** Ucun gerçek yanıt biçimi: `lang` ve `skuler` sorgudan okunur. */
+function yanit(url: string): KarsilastirVerisi {
+  const u = new URL(url, 'http://yerel.test')
+  const en = u.searchParams.get('lang') === 'en'
+  const skuler = (u.searchParams.get('skuler') ?? '').split(',').filter((s) => MODELLER[s] !== undefined)
+  const modeller = skuler.map((sku) => ({ sku, ad: en ? (MODELLER[sku]?.en ?? sku) : (MODELLER[sku]?.ad ?? sku), adlar: { tr: MODELLER[sku]?.ad ?? null, en: MODELLER[sku]?.en ?? null }, marka: 'Vortice' }))
+  return {
+    modeller,
+    grup: { ad: en ? 'Residential' : 'Konut Havalandırma', href: '/tr/urunler/konut' },
+    satirlar: modeller.length >= 2 ? [{ grup: en ? 'Electrical' : 'Elektrik', ad: en ? 'Airflow' : 'Debi', degerler: skuler.map((s) => MODELLER[s]?.deger ?? null) }] : [],
+    farkYok: false,
+    egriler: [],
+    oneri: modeller.length === 1 ? [{ sku: 'VRT-2', ad: 'Lineo B', ozet: '320 m³/h', adlar: { tr: 'Lineo B', en: 'Lineo B EN' } }] : [],
+    ...(modeller.length === 1 ? { seri: { ad: 'Lineo Quiet', href: '/tr/urunler/lineo' } } : {}),
+  }
+}
+
+const cekilen: string[] = []
+function agKur(tepki: (url: string) => Response | Promise<Response> = (url) => Response.json({ durum: 'ok', veri: yanit(url) })) {
+  const f = vi.fn(async (girdi: RequestInfo | URL) => {
+    const url = String(girdi)
+    cekilen.push(url)
+    return tepki(url)
+  })
+  vi.stubGlobal('fetch', f)
+  return f
+}
+
+const depoyaYaz = (skuler: string[]) => window.localStorage.setItem(KIYAS_ANAHTARI, JSON.stringify({ t: Date.now(), L: skuler, B: {} }))
+const depodakiler = (): string[] => {
+  const ham = window.localStorage.getItem(KIYAS_ANAHTARI)
+  return ham === null ? [] : (JSON.parse(ham) as { L: string[] }).L
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  sahte.katalogHazirMi.mockResolvedValue(false)
+  sahte.sorgu.deger = ''
+  cekilen.length = 0
+  window.localStorage.clear()
+  Object.defineProperty(window.history, 'length', { value: 2, configurable: true })
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('karşılaştır sayfası: rota ve üst veri', () => {
+  it('statik parametre listesinde iki dilde bir kez; sayfasız (404) listesinde değil', async () => {
+    for (const lang of ['tr', 'en']) {
+      const bolumler = (await generateStaticParams({ params: { lang } })).map((p: { bolum: string }) => p.bolum)
+      expect(bolumler.filter((b: string) => b === 'karsilastir')).toHaveLength(1)
+    }
+    sahte.sorgu.deger = ''
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByText('Karşılaştırılacak model seçilmedi')).toBeTruthy())
+  })
+
+  it('KS-1: noindex,follow; canonical ve hreflang rota tablosundan, karşılıklı', async () => {
+    const tr = await generateMetadata(ozellik('tr'))
+    expect(tr.robots).toEqual({ index: false, follow: true })
+    expect(tr.alternates?.canonical).toBe('/tr/karsilastir')
+    expect(tr.alternates?.languages).toEqual({ tr: '/tr/karsilastir', en: '/en/compare' })
+    const en = await generateMetadata(ozellik('en'))
+    expect(en.alternates?.canonical).toBe('/en/compare')
+    expect(en.robots).toEqual({ index: false, follow: true })
+  })
+})
+
+describe('karşılaştır sayfası: model seçimi (KS-5, KS-6)', () => {
+  it('liste boşsa ağa çıkılmaz ve boş durum çizilir', async () => {
+    const f = agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByText('Karşılaştırılacak model seçilmedi')).toBeTruthy())
+    expect(f).not.toHaveBeenCalled()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('adreste ?skuler= varsa o kullanılır (depo yok sayılır); 4 modelden fazlası ağa gitmez', async () => {
+    depoyaYaz(['VRT-4'])
+    sahte.sorgu.deger = 'skuler=vrt-1,VRT-2,VRT-3,VRT-4,VRT-5,VRT-6'
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(cekilen).toEqual(['/api/karsilastir?skuler=VRT-1%2CVRT-2%2CVRT-3%2CVRT-4&lang=tr'])
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('4 modeli karşılaştır')
+  })
+
+  it('tepsinin ?m= bağlantısı da okunur', async () => {
+    sahte.sorgu.deger = 'm=VRT-1,VRT-2'
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(cekilen[0]).toContain('skuler=VRT-1%2CVRT-2')
+  })
+
+  it('adres yoksa kullanıcının kıyas listesi (vh-kiyas) kullanılır', async () => {
+    depoyaYaz(['VRT-3', 'VRT-1'])
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(cekilen).toEqual(['/api/karsilastir?skuler=VRT-3%2CVRT-1&lang=tr'])
+  })
+
+  it('KS-7 ve KS-21: Türkçe sayfada TR ad, İngilizce sayfada EN ad ve EN metin; ham ⟦ anahtar yok', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    agKur()
+    const tr = render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(screen.getAllByText('Lineo A').length).toBeGreaterThan(0)
+    expect(tr.container.textContent).not.toContain('⟦')
+    cleanup()
+    cekilen.length = 0
+    const en = render(await Sayfa(ozellik('en')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(cekilen[0]).toContain('lang=en')
+    expect(screen.getAllByText('Lineo A EN').length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Compare 2 models')
+    expect(screen.getByRole('button', { name: 'Clear selection' })).toBeTruthy()
+    expect(en.container.textContent).not.toContain('⟦')
+  })
+})
+
+describe('karşılaştır sayfası: kaldır ve temizle (KS-18, KS-19, KS-20)', () => {
+  it('depodan gelen listede Kaldır: model depodan düşer, adres yazılmaz', async () => {
+    depoyaYaz(['VRT-1', 'VRT-2', 'VRT-3'])
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    fireEvent.click(screen.getAllByRole('button', { name: 'Kaldır' })[1] as HTMLElement)
+    expect(depodakiler()).toEqual(['VRT-1', 'VRT-3'])
+    expect(sahte.replace).not.toHaveBeenCalled()
+    await waitFor(() => expect(cekilen.at(-1)).toBe('/api/karsilastir?skuler=VRT-1%2CVRT-3&lang=tr'))
+  })
+
+  it('adresten gelen listede Kaldır: depo ve adres aynı kalan listeyle güncellenir; sonuncuyu bırakırken adres sade yola döner', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    fireEvent.click(screen.getAllByRole('button', { name: 'Kaldır' })[0] as HTMLElement)
+    expect(depodakiler()).toEqual(['VRT-2'])
+    expect(sahte.replace).toHaveBeenCalledWith('/tr/karsilastir?skuler=VRT-2', { scroll: false })
+  })
+
+  it('Seçimi temizle: depo boşalır, adresten gelmişse adres sade yola döner (boş duruma)', async () => {
+    depoyaYaz(['VRT-1', 'VRT-2'])
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    agKur()
+    render(await Sayfa(ozellik('en')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+    expect(depodakiler()).toEqual([])
+    expect(sahte.replace).toHaveBeenCalledWith('/en/compare', { scroll: false })
+  })
+
+  it('depodan gelen listede temizle: depo boşalır ve sayfa boş duruma döner', async () => {
+    depoyaYaz(['VRT-1', 'VRT-2'])
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Seçimi temizle' }))
+    expect(depodakiler()).toEqual([])
+    await waitFor(() => expect(screen.getByText('Karşılaştırılacak model seçilmedi')).toBeTruthy())
+  })
+
+  it('1 model: seriye dön bağlantısı ve öneri; öneriye basınca model kıyas listesine eklenir', async () => {
+    depoyaYaz(['VRT-1'])
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByText('Bir model daha seçin')).toBeTruthy())
+    expect(screen.getByRole('link', { name: '← Lineo Quiet serisi' }).getAttribute('href')).toBe('/tr/urunler/lineo')
+    fireEvent.click(screen.getByRole('button', { name: '+ Lineo B · 320 m³/h' }))
+    expect(depodakiler()).toEqual(['VRT-1', 'VRT-2'])
+  })
+
+  it('KS-20: Geri dön geçmiş varsa geri gider, yoksa ürünler sayfasına', async () => {
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByText('Karşılaştırılacak model seçilmedi')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: '← Geri dön' }))
+    expect(sahte.back).toHaveBeenCalledTimes(1)
+    Object.defineProperty(window.history, 'length', { value: 1, configurable: true })
+    fireEvent.click(screen.getByRole('button', { name: '← Geri dön' }))
+    expect(sahte.push).toHaveBeenCalledWith('/tr/urunler')
+  })
+})
+
+describe('karşılaştır sayfası: hata yolları', () => {
+  it('ağ yok: hata iletisi ve Yeniden dene; yeniden denemede veri gelir', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    let dus = true
+    agKur((url) => {
+      if (dus) throw new TypeError('fetch failed')
+      return Response.json({ durum: 'ok', veri: yanit(url) })
+    })
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByText(/Karşılaştırma verisi şu anda alınamadı/)).toBeTruthy())
+    expect(screen.queryByRole('table')).toBeNull()
+    dus = false
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Yeniden dene' }))
+    })
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+  })
+
+  it('uç 500 verirse hata iletisi (EN): sayfa çökmez', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    agKur(() => Response.json({ durum: 'hata' }, { status: 500 }))
+    render(await Sayfa(ozellik('en')))
+    await waitFor(() => expect(screen.getByText(/could not be loaded right now/)).toBeTruthy())
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  })
+
+  it('SKU bulunamadı (hepsi bilinmiyor): boş durum, hata değil', async () => {
+    sahte.sorgu.deger = 'skuler=YOK-1,YOK-2'
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByText('Karşılaştırılacak model seçilmedi')).toBeTruthy())
+    expect(screen.queryByText(/alınamadı/)).toBeNull()
+  })
+
+  it('tek model: tablo çizilmez, "bir model daha seçin" durumu', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1'
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByText('Bir model daha seçin')).toBeTruthy())
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+})

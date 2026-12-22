@@ -13,6 +13,7 @@ import { belgelerGovdesi } from './_bilesen/belgeler'
 import { hakkimizdaGovdesi } from './_bilesen/hakkimizda'
 import { destekGovdesi } from './_bilesen/destek'
 import { iletisimGovdesi } from './_bilesen/iletisim'
+import { karsilastirGovdesi } from './_bilesen/karsilastir'
 import { markalarGovdesi } from './_bilesen/markalar-govdesi'
 import { siteHaritasiGovdesi } from './_bilesen/site-haritasi'
 import { urunlerKokuGovdesi } from './_bilesen/urunler-koku'
@@ -47,7 +48,10 @@ const BELGE_BOLUMU = rotaAdresi('sabit', 'belgeler', 'tr')?.split('/').pop()
  * Sayfası henüz olmayan tek parçalı sabit adresler (TSR-157): hesapla, teklif listesi, sepet vb. Rota tablosundan türetilir
  * (`sayfasizBolumler`), elle ad yazılmaz; sayfası çizilen ya da kendi klasörü olan kayıtlar çıkarılır. Sayfa `notFound()` verir.
  */
-const SAYFALI_SABITLER: ReadonlySet<string> = new Set(['belgeler', 'hakkimizda', 'destek', 'iletisim', 'site-haritasi', 'arama', 'hesap'])
+const SAYFALI_SABITLER: ReadonlySet<string> = new Set(['belgeler', 'hakkimizda', 'destek', 'iletisim', 'site-haritasi', 'arama', 'hesap', 'karsilastir'])
+
+/** Sabit sayfa: Karşılaştır (URN-270, TSR-165); adres kuralı aynı (`/en/compare` içeride bu segmente yazılır). noindex, statik; seçim istemcide. */
+const KARS_BOLUMU = rotaAdresi('sabit', 'karsilastir', 'tr')?.split('/').pop()
 const SAYFASIZ_BOLUMLER = sayfasizBolumler(SAYFALI_SABITLER)
 
 /** Sabit sayfa: Destek (URN-241); adres kuralı aynı (`/en/support` içeride bu segmente yazılır). */
@@ -83,7 +87,7 @@ export const dynamicParams = false
  */
 export async function generateStaticParams({ params }: { params: { lang: string } }) {
   if (!dilMi(params.lang)) return []
-  const sabit = [HARITA_BOLUMU, ILET_BOLUMU, DESTEK_BOLUMU, BELGE_BOLUMU, ...SAYFASIZ_BOLUMLER].flatMap((bolum) => (bolum === undefined ? [] : [{ bolum }]))
+  const sabit = [HARITA_BOLUMU, ILET_BOLUMU, DESTEK_BOLUMU, BELGE_BOLUMU, KARS_BOLUMU, ...SAYFASIZ_BOLUMLER].flatMap((bolum) => (bolum === undefined ? [] : [{ bolum }]))
   if (!(await katalogHazirMi(KATALOG_HAZIRLIGI))) return sabit
   const hak = HAK_BOLUMU === undefined ? [] : [{ bolum: HAK_BOLUMU }]
   return [{ bolum: BOLUMLER.urunler[params.lang] }, { bolum: BOLUMLER.markalar[params.lang] }, ...sabit, ...hak]
@@ -97,6 +101,8 @@ export async function generateMetadata({ params }: KokParametreleri): Promise<Me
   if (dilMi(lang) && bolum === BELGE_BOLUMU) return sabitUstVerisi('belgeler', lang, sozluk(lang)['ds.belgeler'])
   if (dilMi(lang) && bolum === ILET_BOLUMU) return sabitUstVerisi('iletisim', lang, sozluk(lang)['tx.e_iletisim'])
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return sabitUstVerisi('destek', lang, sozluk(lang)['ds.destek-baslik'])
+  // KS-1: arama sonucu olmayan, sorguya bağlı sayfa; dizine girmez, bağlantılar izlenir.
+  if (dilMi(lang) && bolum === KARS_BOLUMU) return { ...sabitUstVerisi('karsilastir', lang, sozluk(lang)['t.karsilastirma']), robots: { index: false, follow: true } }
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) return {}
   // Adresler rota tablosundan (kural 7: elle adres yazılmaz). Kök kaydı iki dilde de tabloda var (`kok.urunler`).
   const languages: Record<string, string> = {}
@@ -116,6 +122,7 @@ export default async function UrunlerKoku({ params }: KokParametreleri) {
   if (SAYFASIZ_BOLUMLER.includes(bolum)) notFound()
   if (dilMi(lang) && bolum === ILET_BOLUMU) return iletisimGovdesi(lang)
   if (dilMi(lang) && bolum === DESTEK_BOLUMU) return destekGovdesi(lang)
+  if (dilMi(lang) && bolum === KARS_BOLUMU) return karsilastirGovdesi(lang)
   if (!dilMi(lang) || !urunlerKokuMu(lang, bolum)) notFound()
   // Seri kademesi (yan ağaç): marka sayfalarının önbellekli yükleyicileri (modeli olan seriler + marka adları); yeni okuma yok, hata yutulmaz.
   const [agac, sayimlar, seriler, markalar] = await Promise.all([

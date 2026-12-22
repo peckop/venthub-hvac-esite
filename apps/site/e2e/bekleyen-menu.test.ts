@@ -295,7 +295,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 4: ön ek / startsWith kullanılmıyor (me
 
   it('SABOTAJ: ön ek tuzağı karar işlevinde kırmızı; ön ekli bir uygulama aynı girdiyi YANLIŞLIKLA bilinen sayardı', () => {
     const onEkliBilinenMi = (yol: string) => Object.keys(BEKLEYEN_MENU).some((anahtar) => yol.startsWith(anahtar))
-    const tuzaklar = ['/tr/bilgi-merkezi/ek', '/tr/bilgi-merkezi/', '/tr/belgeler/ek', '/en/applications/orders']
+    const tuzaklar = ['/tr/bilgi-merkezi/ek', '/tr/bilgi-merkezi/', '/tr/hesapla/ek', '/en/applications/orders']
     const dosya = dosyaYap(SIMDI)
     for (const yol of tuzaklar) {
       expect(onEkliBilinenMi(yol), `ön ekli uygulama ${yol} adresini bilinen sayar (kusur gizlenirdi)`).toBe(true)

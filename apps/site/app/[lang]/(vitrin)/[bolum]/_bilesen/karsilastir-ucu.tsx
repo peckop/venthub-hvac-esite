@@ -1,0 +1,189 @@
+'use client'
+
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Button } from '@/components/ds/button/Button'
+import { PageTitle } from '@/components/ds/cover/PageTitle'
+import { VerdictBox } from '@/components/ds/surface/VerdictBox'
+import type { KarsilastirVerisi } from '@/lib/katalog/sayfa/karsilastir'
+import { skulerAyikla } from '@/lib/katalog/sayfa/karsilastir-sku'
+import { kiyasDeposu } from '@/lib/teklif/kiyas-deposu'
+import { KarsilastirGovdesi, type KarsilastirMetin } from './karsilastir-govdesi'
+
+/**
+ * Karşılaştır sayfasının istemci ucu (URN-270, KS-5, KS-6, KS-18, KS-19, KS-20): seçili modelleri belirler, verisini `/api/karsilastir`dan alır
+ * ve Tasarım'ın sunum gövdesine (`KarsilastirGovdesi`) verir. `useSearchParams` yalnız burada, sayfa kendi `Suspense`'ini sarar (kural 5).
+ *
+ * Model seçimi: adreste `?skuler=A,B` (tepsinin "Kıyasla" bağlantısı `?m=` yazar; ikisi de okunur) varsa o, yoksa tarayıcıdaki kıyas listesi
+ * (`vh-kiyas`, `lib/teklif/kiyas-deposu.ts`). Kaldır, Temizle ve öneriden ekleme kıyas deposunu GÜNCELLER (depo = ekranda görünen liste,
+ * prototip `bildir`) ve liste adresten gelmişse adresi de yeniden yazar. Depo sunucuda ve ilk istemci çiziminde okunmadığı için o zamana
+ * kadar "yükleniyor" çizilir (boş durum yanıp sönmez).
+ */
+
+export interface KarsilastirUcMetin {
+  govde: KarsilastirMetin
+  yukleniyor: string
+  hata: string
+  tekrar: string
+  kaldir: string
+  /** `ss.seri-git` ("{seri} serisi →"). */
+  seriGit: string
+  /** `ss.kiyas-oneri` ("{ad} ile aynı seriden bir model seçin:"). */
+  oneriBaslik: string
+}
+
+export interface KarsilastirUcProps {
+  dil: 'tr' | 'en'
+  metin: KarsilastirUcMetin
+  adres: string
+  anasayfaHref: string
+  urunlereGit: { etiket: string; href: string }
+}
+
+type Sonuc = { anahtar: string; durum: 'ok'; veri: KarsilastirVerisi } | { anahtar: string; durum: 'hata' }
+
+const doldur = (sablon: string, deger: Record<string, string>): string => Object.entries(deger).reduce((m, [a, d]) => m.split(`{${a}}`).join(d), sablon)
+
+export function KarsilastirDurumu({ dil, metin, yukleniyor, onTekrar }: { dil: 'TR' | 'EN'; metin: KarsilastirUcMetin; yukleniyor: boolean; onTekrar?: () => void }) {
+  return (
+    <main id="icerik" data-tur="karsilastir" className="w-full px-bosluk-16 pb-block md:px-page" style={{ paddingTop: 'var(--kapak-ust)' }}>
+      <div className="flex flex-col" style={{ width: '100%', maxWidth: 1200, margin: '0 auto', gap: 'var(--bosluk-20)' }}>
+        <PageTitle baslik={metin.govde.baslik} alt={metin.govde.alt} />
+        {yukleniyor ? (
+          <span role="status" style={{ fontSize: 'var(--size-body-small)' }}>
+            {metin.yukleniyor}
+          </span>
+        ) : (
+          <div className="flex flex-col" style={{ gap: 'var(--bosluk-12)', maxWidth: 560 }}>
+            <VerdictBox hal="yetmez" etiket={metin.hata} dil={dil}>
+              {onTekrar === undefined ? null : (
+                <Button tur="cerceveli" onClick={onTekrar}>
+                  {metin.tekrar}
+                </Button>
+              )}
+            </VerdictBox>
+          </div>
+        )}
+      </div>
+    </main>
+  )
+}
+
+export function KarsilastirUcu({ dil, metin, adres, anasayfaHref, urunlereGit }: KarsilastirUcProps) {
+  const router = useRouter()
+  const params = useSearchParams()
+  const [depo] = useState(() => kiyasDeposu())
+  const dilB = dil === 'en' ? 'EN' : 'TR'
+  const depoAnahtar = useSyncExternalStore(
+    depo.abone,
+    () => depo.al().map((k) => k.sku).join(','),
+    () => null,
+  )
+  const [sonuc, setSonuc] = useState<Sonuc | null>(null)
+  const [deneme, setDeneme] = useState(0)
+
+  const adresListe = skulerAyikla(params.get('skuler') ?? params.get('m'))
+  const adrestenGeldi = adresListe.length > 0
+  const liste = adrestenGeldi ? adresListe : depoAnahtar === null ? null : skulerAyikla(depoAnahtar)
+  const anahtar = liste === null ? null : liste.join(',')
+
+  useEffect(() => {
+    if (anahtar === null || anahtar === '') return
+    const iptal = new AbortController()
+    fetch(`/api/karsilastir?skuler=${encodeURIComponent(anahtar)}&lang=${dil}`, { signal: iptal.signal })
+      .then(async (yanit) => {
+        if (!yanit.ok) throw new Error(`durum ${yanit.status}`)
+        const govde = (await yanit.json()) as { durum: string; veri?: KarsilastirVerisi }
+        if (govde.durum !== 'ok' || govde.veri === undefined) throw new Error('beklenmeyen yanıt')
+        setSonuc({ anahtar, durum: 'ok', veri: govde.veri })
+      })
+      .catch(() => {
+        if (!iptal.signal.aborted) setSonuc({ anahtar, durum: 'hata' })
+      })
+    return () => iptal.abort()
+  }, [anahtar, dil, deneme])
+
+  if (liste === null) return <KarsilastirDurumu dil={dilB} metin={metin} yukleniyor />
+  const guncel = anahtar === '' ? null : sonuc !== null && sonuc.anahtar === anahtar ? sonuc : undefined
+  if (guncel === undefined) return <KarsilastirDurumu dil={dilB} metin={metin} yukleniyor />
+  if (guncel !== null && guncel.durum === 'hata') {
+    return (
+      <KarsilastirDurumu
+        dil={dilB}
+        metin={metin}
+        yukleniyor={false}
+        onTekrar={() => {
+          setSonuc(null)
+          setDeneme((d) => d + 1)
+        }}
+      />
+    )
+  }
+
+  const veri: KarsilastirVerisi | null = guncel === null ? null : guncel.veri
+  const modeller = veri?.modeller ?? []
+  const n = modeller.length
+
+  /** Yeni listeyi kıyas deposuna yazar (depo = görünen liste) ve liste adresten geldiyse adresi de günceller. */
+  const yaz = (yeni: readonly string[], bilgi: Record<string, { tr: string | null; en: string | null; foto?: string }>) => {
+    depo.temizle()
+    for (const sku of yeni) {
+      const b = bilgi[sku]
+      depo.cevir(sku, b === undefined ? undefined : { adlar: { tr: b.tr, en: b.en }, ...(b.foto === undefined ? {} : { foto: b.foto }) })
+    }
+    if (adrestenGeldi) router.replace(yeni.length === 0 ? adres : `${adres}?skuler=${yeni.map(encodeURIComponent).join(',')}`, { scroll: false })
+  }
+  const bilgiler = Object.fromEntries(modeller.map((m) => [m.sku, { tr: m.adlar.tr, en: m.adlar.en, ...(m.foto === undefined ? {} : { foto: m.foto }) }]))
+  const gorunen = modeller.map((m) => m.sku)
+
+  return (
+    <KarsilastirGovdesi
+      dil={dilB}
+      modelSayisi={n}
+      anasayfaHref={anasayfaHref}
+      {...(veri?.grup === undefined ? {} : { grup: veri.grup })}
+      metin={metin.govde}
+      onGeri={() => {
+        if (window.history.length > 1) router.back()
+        else router.push(urunlereGit.href)
+      }}
+      urunlereGit={urunlereGit}
+      onTemizle={() => yaz([], {})}
+      {...(n === 1 && veri?.seri !== undefined
+        ? { seriyeDon: { etiket: `← ${doldur(metin.seriGit, { seri: veri.seri.ad }).replace(/\s*→\s*$/, '')}`, href: veri.seri.href } }
+        : {})}
+      {...(n === 1 && veri !== null && veri.oneri.length > 0
+        ? {
+            oneri: {
+              baslik: doldur(metin.oneriBaslik, { ad: modeller[0]?.ad ?? '' }),
+              secenekler: veri.oneri.map((o) => ({
+                etiket: `+ ${o.ad}${o.ozet === '' ? '' : ` · ${o.ozet}`}`,
+                onClick: () => yaz([...gorunen, o.sku], { ...bilgiler, [o.sku]: { tr: o.adlar.tr, en: o.adlar.en } }),
+              })),
+            },
+          }
+        : {})}
+      {...(n >= 2 && veri !== null
+        ? {
+            tablo: {
+              kolonlar: modeller.map((m) => {
+                const href = m.href
+                return {
+                  kisa: m.ad.split(' · ')[0] ?? m.ad,
+                  tam: `${m.ad} · ${m.sku}`,
+                  kod: m.sku,
+                  ...(m.marka === undefined ? {} : { marka: m.marka }),
+                  ...(m.foto === undefined ? {} : { foto: m.foto }),
+                  ...(href === undefined ? {} : { onAc: () => router.push(href) }),
+                  eylemler: [{ ad: metin.kaldir, tur: 'kaldir' as const, onClick: () => yaz(gorunen.filter((s) => s !== m.sku), bilgiler) }],
+                }
+              }),
+              satirlar: veri.satirlar.map((s) => ({ grup: s.grup, ad: s.ad, degerler: s.degerler })),
+            },
+            farkYok: veri.farkYok,
+            egriler: veri.egriler.map((e) => ({ ad: e.ad, noktalar: e.noktalar })),
+          }
+        : {})}
+    />
+  )
+}
