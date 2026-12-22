@@ -252,6 +252,27 @@ describe('SeriGovdesi', () => {
       expect(document.body.innerHTML.includes('⟦')).toBe(false)
     })
 
+    it('URN-287: görünen model yetmiyor, serideki büyük model yetiyorsa "Bir büyüğü" önerilir (yanlış "model yok" yazılmaz); seride yeten yoksa "model yok" kalır', () => {
+      const [ilk, ikinci] = VERI.modeller
+      if (ilk === undefined || ikinci === undefined) throw new Error('fikstür')
+      const BUYUK: Array<[number, number]> = [[0, 600], [800, 300], [1200, 0]]
+      const veri: SeriSayfasi = { ...egriliVeri(), modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, { ...ikinci, egri: [{ ad: '1. hız', pq: BUYUK }] }] }
+      ciz(false, veri)
+      const b = within(document.getElementById('k-performans') as HTMLElement)
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '350' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '200' } })
+      expect(document.getElementById('k-performans')?.textContent).toContain('Bir büyüğü: Lineo 315 Quiet · 1. hız')
+      expect(document.getElementById('k-performans')?.textContent).not.toContain('karşılayan model yok')
+      cleanup()
+      // Büyük modelin eğrisi de yetmiyorsa seride yeten yoktur: hüküm doğru.
+      ciz(false, { ...veri, modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, { ...ikinci, egri: [{ ad: '1. hız', pq: [[0, 100], [400, 0]] }] }] })
+      const b2 = within(document.getElementById('k-performans') as HTMLElement)
+      fireEvent.change(giris(b2, /^Debi/), { target: { value: '350' } })
+      fireEvent.change(giris(b2, /^Statik basınç/), { target: { value: '200' } })
+      expect(document.getElementById('k-performans')?.textContent).toContain('karşılayan model yok')
+      expect(document.getElementById('k-performans')?.textContent).not.toContain('Bir büyüğü')
+    })
+
     it('yalnız debi girilirse (basınç yok) liste süzülmez', () => {
       ciz(false, egriliVeri())
       const b = within(document.getElementById('k-performans') as HTMLElement)
