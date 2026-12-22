@@ -113,6 +113,19 @@ describe('menuGruplariYukle: gerçek yükleyiciler, ağ sahte', () => {
     expect(ag).toHaveBeenCalled()
   })
 
+  it('bayrak canlıya sızsa bile gerçek adreste etkisizdir: okuma yapılır ve hata FIRLAR (sessiz boş menü olmaz)', async () => {
+    vi.useFakeTimers()
+    vi.stubEnv('E2E_SAHTE_SUPABASE', '1')
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://proje.supabase.co')
+    const ag = vi.fn(() => Promise.reject(new TypeError('fetch failed')))
+    vi.stubGlobal('fetch', ag)
+
+    const [sonuc] = await Promise.all([menuGruplariYukle('tr').then(() => null, (e: unknown) => e), vi.advanceTimersByTimeAsync(15_000)])
+
+    expect(sonuc).toBeInstanceOf(Error)
+    expect(ag).toHaveBeenCalled()
+  })
+
   it('kontrol: ağ yanıt verince aynı bağlama menüyü kurar (iki tablo okunur, tür fotoğrafı serinin kapağına düşer, hata uyarısı yok)', async () => {
     const yanit = (govde: unknown): Response => new Response(JSON.stringify(govde), { status: 200, headers: { 'content-type': 'application/json' } })
     const ag = vi.fn((girdi: string | URL | Request) => {
