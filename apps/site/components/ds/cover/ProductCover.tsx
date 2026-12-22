@@ -82,7 +82,7 @@ function debiBul(degerler: ProductCoverProps['degerler']): number | undefined {
 export function ProductCover({ guven, iletisim, ozellikler, secimEtiketi, marka, markaLogo, markaHref, ad, altSatir, gorseller = [], seriGorseli = false, yuva, belge, degerler = [], kod, adet = 1, onAdet, teknikFoy, onSecimKarsiliyor, onTopluAlim, eksenler, secim, onSecim, kip = 'teklif', fiyat, fiyatNot, kdvOrani = 20, kdvDahil = false, listede = false, onEkle, karsilastirmada: karsilastirmadaP, onKarsilastir: onKarsilastirP, mobil = false, metin, dil = 'TR', fotoTaraf = 'sol', yerel = 'tr-TR', style }: ProductCoverProps) {
   const M = (k: string, v?: Record<string, string | number>): string => { let s = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '⟦' + k + '⟧' : '') /* sözlük yüklenirken boş */; if (v) for (const x in v) s = s.split('{' + x + '}').join(String(v[x])); return s }
   const KB = React.useContext(KiyasBaglam) /* kıyas kabuktan */
-  const onKarsilastir = onKarsilastirP || (KB && kod ? () => KB.cevir(kod) : undefined)
+  const onKarsilastir = onKarsilastirP || (KB && kod ? () => KB.cevir(kod, { adlar: { tr: ad, en: ad }, foto: gorseller[0] }) : undefined)
   const karsilastirmada = karsilastirmadaP ?? (KB && kod ? KB.skular.includes(kod) : false)
   const GB = React.useContext(GoruntuBaglam)
   const [gi, setGi] = React.useState(0)

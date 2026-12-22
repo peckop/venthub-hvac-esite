@@ -1,0 +1,16 @@
+import { aileModelleriYukle, kategoriAgaciYukle, markaListesiYukle, yayindakiSerilerYukle } from '@/lib/services/katalog/yukleyici'
+import type { AramaYukleyicileri } from './arama'
+
+/**
+ * Arama sayfasının gerçek bağlamaları (URN-203 D1): URN-188 D3 yükleyicileri (`React.cache` + etiketli kalıcı önbellek, çerezsiz anon
+ * okuma istemcisi). Kiracı yükleyicilerde sabittir (`VITRIN_KIRACI_ID`); sorgudan kiracı okunmaz. Fiyat yükleyicisi BİLEREK içe alınmaz:
+ * arama sonucu fiyat göstermez (fiyat çerezli istemciyle okunur ve sayfayı kişiselleştirirdi). Serilerin model okuması seri başına bir
+ * önbellek girdisidir ve ana sayfa, seri sayfası ve menüyle paylaşılır.
+ */
+export const ARAMA_YUKLEYICILERI: AramaYukleyicileri = {
+  kategoriAgaci: kategoriAgaciYukle,
+  yayindakiSeriler: yayindakiSerilerYukle,
+  aileModelleri: aileModelleriYukle,
+  // Marka süzgeci çipleri (AR-13): marka sayfası ve marka listesiyle paylaşılan önbellekli okuma.
+  markalar: () => markaListesiYukle(),
+}

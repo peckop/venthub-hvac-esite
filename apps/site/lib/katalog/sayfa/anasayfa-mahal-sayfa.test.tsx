@@ -36,6 +36,7 @@ const sahte = vi.hoisted(() => ({
   markaListesiYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   fotografliModellerYukle: vi.fn(),
+  seriGorselYollariYukle: vi.fn(),
   push: vi.fn(),
   bolumeKaydir: vi.fn(),
 }))
@@ -97,9 +98,9 @@ const ALANLAR = [
   { id: 'u-ofis', kod: 'ticari-alan-ofis', kume_id: null, sira: 1, ad_tr: 'Ofis', ad_en: 'Office', adres_tr: null, adres_en: null },
 ]
 const BOLUMLER = [
-  { id: 'bo-banyo', alan_id: 'u-konut', kod: 'banyo', sira: 0, ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', kural_etiket: 'konut', kural_tur: ['bathroom-toilet-fans'] },
-  { id: 'bo-kanal', alan_id: 'u-konut', kod: 'kanal', sira: 1, ad_tr: 'Mutfak ve kanal', ad_en: 'Kitchen and duct', kural_etiket: 'konut', kural_tur: ['duct-fans'] },
-  { id: 'bo-ofis', alan_id: 'u-ofis', kod: 'igk', sira: 0, ad_tr: 'Isı geri kazanım', ad_en: 'Heat recovery', kural_etiket: 'ticari-alan-ofis', kural_tur: ['ducted-central-hrv'] },
+  { id: 'bo-banyo', alan_id: 'u-konut', kod: 'banyo', sira: 0, ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', kural_etiket: 'konut', kural_tur: ['bathroom-toilet-fans'], ana_sayfa: true },
+  { id: 'bo-kanal', alan_id: 'u-konut', kod: 'kanal', sira: 1, ad_tr: 'Mutfak ve kanal', ad_en: 'Kitchen and duct', kural_etiket: 'konut', kural_tur: ['duct-fans'], ana_sayfa: true },
+  { id: 'bo-ofis', alan_id: 'u-ofis', kod: 'igk', sira: 0, ad_tr: 'Isı geri kazanım', ad_en: 'Heat recovery', kural_etiket: 'ticari-alan-ofis', kural_tur: ['ducted-central-hrv'], ana_sayfa: true },
 ]
 const ETIKETLER = [
   { id: 'e-1', aile_id: 'a-punto', alan_id: 'u-konut' },
@@ -140,6 +141,7 @@ function varsayilanYukleyiciler() {
   sahte.uygulamaAlanlariYukle.mockResolvedValue(ALANLAR)
   sahte.aileUygulamaEtiketleriYukle.mockResolvedValue(ETIKETLER)
   sahte.yayindakiSerilerYukle.mockResolvedValue(SERILER)
+  sahte.seriGorselYollariYukle.mockResolvedValue([])
   sahte.rehberListesiYukle.mockResolvedValue([])
   sahte.rehberAileBaglariYukle.mockResolvedValue([])
 }
@@ -188,8 +190,9 @@ describe('Genel (varsayılan): bugünkü düzen + kapak', () => {
     expect(html).toContain('Havalandırmada doğru model, tek seferde teklif.')
     expect(html).toContain('as-g-ticari-fan')
     expect(html).not.toContain('as-m-')
-    expect(html).toContain('href="?mekan=konut"')
-    expect(html).toContain('href="?mekan=ofis-ticari"')
+    // Sekme bağlantısı mahal sayfasıdır (URN-262 AN-26); `?mekan=` süzgeci tıklamada kurulur.
+    expect(html).toContain('href="/tr/uygulama-alanlari/konut-havalandirmasi"')
+    expect(html).toContain('href="/tr/uygulama-alanlari/ofis-ve-ticari-bina-havalandirmasi"')
     expect(html).not.toContain('olmayan')
   })
 
@@ -205,10 +208,24 @@ describe('Genel (varsayılan): bugünkü düzen + kapak', () => {
     expect([...document.querySelectorAll('[data-serit]')].map((s) => s.id)).toEqual(['as-g-ticari-fan', 'as-g-konut', 'as-g-igk'])
   })
 
-  it('sekmeler ve çipler GERÇEK bağlantıdır (yeni sekmede açılır, paylaşılır; JS yokken sunucu çıktısı yine Genel): Genel "?", bina ve mekân "?mekan=<kod>"', async () => {
+  it('sekmeler ve çipler GERÇEK bağlantıdır (JS yokken sunucu çıktısı yine Genel): Genel "?", bina ve mekân prototipteki gibi MAHAL SAYFASI (rota tablosu; ctrl-tık oraya gider), tıklama ?mekan= süzgecini kurar (URN-262 AN-26)', async () => {
     render(await AnaSayfa(ozellik('tr')))
-    expect([...document.querySelectorAll('nav[aria-label="Mekân"] a')].map((a) => a.getAttribute('href'))).toEqual(['?', '?mekan=konut', '?mekan=ofis-ticari'])
-    expect([...cipGrubu('Sık aranan:').querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['?mekan=banyo-tuvalet', '?mekan=mutfak'])
+    expect([...document.querySelectorAll('nav[aria-label="Mekân"] a')].map((a) => a.getAttribute('href'))).toEqual([
+      '?',
+      '/tr/uygulama-alanlari/konut-havalandirmasi',
+      '/tr/uygulama-alanlari/ofis-ve-ticari-bina-havalandirmasi',
+    ])
+    expect([...cipGrubu('Sık aranan:').querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/tr/uygulama-alanlari/banyo-havalandirmasi',
+      '/tr/uygulama-alanlari/mutfak-havalandirmasi',
+    ])
+    // Düz tık sayfayı yenilemez: süzgeç kurulur, mekân izi oturuma yazılır (AN-35).
+    const konut = mekanSekmeleri().getByRole('link', { name: 'Konut' })
+    expect(tikla(konut)).toBe(true)
+    expect(adres()).toBe('/tr?mekan=konut')
+    expect(JSON.parse(window.sessionStorage.getItem('vh-mekan') ?? 'null')).toEqual({ id: 'konut', ad: 'Konut' })
+    fireEvent.click(mekanSekmeleri().getByRole('link', { name: 'Genel' }))
+    expect(window.sessionStorage.getItem('vh-mekan')).toBeNull()
   })
 
   it('sunucu HTML\'i ile istemcinin ilk çizimi aynıdır (hidrasyon uyarısı yok); adreste ?mekan= varsa sonra mahale döner', async () => {
@@ -243,9 +260,28 @@ describe('mahal seçimi: adres, depo ve sekme', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Banyo ve tuvalet', 'Mutfak ve kanal', 'Markalar', 'Nasıl teklif alınır'])
     expect(bolumTurleri()).toEqual(['grup1', 'grup', 'marka', 'adim'])
     expect(seciliSekme()).toEqual(['Konut'])
-    // Mahal şeridinde "Tümü →" ve "Tüm ürün ağacı →" yok (hedef sayfa yok: Genel'e özgü bağlantılar).
-    expect(screen.queryAllByRole('link', { name: /^Tümü/ })).toHaveLength(0)
+    // "Tüm ürün ağacı →" Genel'e özgüdür.
     expect(screen.queryAllByRole('link', { name: 'Tüm ürün ağacı →' })).toHaveLength(0)
+  })
+
+  it('mahal şeridinin başlığında "Tümü →" ve altında "Konut için tüm çözümler →": ikisi de mahalin rota tablosundaki sayfası; "#" yok; sıra şeritler, düğme, Markalar', async () => {
+    window.history.replaceState(null, '', '/tr?mekan=konut')
+    render(await AnaSayfa(ozellik('tr')))
+    const tumu = screen.getAllByRole('link', { name: /^Tümü:/ })
+    expect(tumu.map((a) => a.getAttribute('aria-label'))).toEqual(['Tümü: Banyo ve tuvalet', 'Tümü: Mutfak ve kanal'])
+    expect(tumu.map((a) => a.getAttribute('href'))).toEqual(['/tr/uygulama-alanlari/konut-havalandirmasi', '/tr/uygulama-alanlari/konut-havalandirmasi'])
+    const dugme = screen.getByRole('link', { name: 'Konut için tüm çözümler →' })
+    expect(dugme.getAttribute('href')).toBe('/tr/uygulama-alanlari/konut-havalandirmasi')
+    const marka = screen.getByRole('heading', { level: 2, name: 'Markalar' })
+    expect(dugme.compareDocumentPosition(marka) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.querySelector('a[href="#"]')).toBeNull()
+  })
+
+  it('mekân seçiliyken bağlantılar mekânın kendi sayfasıdır; İngilizce düğme metni ve adres İngilizce', async () => {
+    window.history.replaceState(null, '', '/en?mekan=banyo-tuvalet')
+    render(await AnaSayfa(ozellik('en')))
+    const dugme = screen.getByRole('link', { name: 'All solutions for Bathroom and toilet →' })
+    expect(dugme.getAttribute('href')).toBe('/en/applications/bathroom-ventilation')
   })
 
   it('?mekan= ile AÇILIŞ depoyu yazmaz (paylaşılan bağlantı son seçimi ezmez); tıklama yazar', async () => {
@@ -319,6 +355,36 @@ describe('mahal seçimi: adres, depo ve sekme', () => {
     expect(h1()).toBe('Havalandırmada doğru model, tek seferde teklif.')
     expect(window.localStorage.getItem('vh-mahal')).toBe('')
     expect(document.getElementById('as-g-ticari-fan')).not.toBeNull()
+  })
+})
+
+describe('prototip fV ve bant: şerit seçimi (URN-245)', () => {
+  it('ana sayfa bloğunda olmayan büyük serilerin ilk modeli banttadır: Genel ve mahal şeritlerine girmez', async () => {
+    sahte.uygulamaBolumleriYukle.mockResolvedValue(BOLUMLER.map((b) => ({ ...b, ana_sayfa: false })))
+    render(await AnaSayfa(ozellik('tr')))
+    const genel = [...document.querySelectorAll('[data-serit]')].map((s) => s.textContent).join(' ')
+    expect(genel).not.toMatch(/avens model 1(?![0-9])/)
+    expect(genel).toMatch(/avens model 2(?![0-9])/)
+    cleanup()
+    window.history.replaceState(null, '', '/tr?mekan=konut')
+    render(await AnaSayfa(ozellik('tr')))
+    expect(kartSayisi('as-m-konut-banyo')).toBe(3)
+    expect(serit('as-m-konut-banyo')?.textContent).not.toContain('punto model 1')
+  })
+
+  it('öne çıkan serinin ilk modeli (bant) hiçbir şeride girmez; SKU adlı seri fotoğrafı modelin fotoğrafı sayılır ve kapak olur', async () => {
+    // Model türünde fotoğraf yok: yalnız AVENS-3 için SKU adlı seri fotoğrafı var, o model serisinin başına geçer.
+    sahte.fotografliModellerYukle.mockResolvedValue([])
+    sahte.seriGorselYollariYukle.mockResolvedValue([
+      { model_id: 'avens-m3', yol: 'https://medya.venthub.com.tr/avens/AVENS-3.webp' },
+      { model_id: 'punto-m2', yol: 'https://medya.venthub.com.tr/punto/0123456789abcdef.webp' },
+    ])
+    sahte.modelGorselleriYukle.mockResolvedValue([])
+    window.history.replaceState(null, '', '/tr?mekan=konut')
+    render(await AnaSayfa(ozellik('tr')))
+    const ilkKart = serit('as-m-konut-kanal')?.querySelector('[data-kart]')?.textContent
+    expect(ilkKart).toContain('avens model 3')
+    expect(document.querySelector('[data-as="kim"] img')?.getAttribute('src')).toBe('https://medya.venthub.com.tr/avens/AVENS-3.webp')
   })
 })
 

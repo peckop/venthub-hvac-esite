@@ -108,7 +108,7 @@ export const YASAL: readonly BantBaglantisi[] = [
 
 /**
  * Tam ekran menü (☰): site gezintisi, prototipin sırası ve açıklamalarıyla (DS SiteShell `baglantilar`). Prototipteki
- * "Teklif listesi" satırı arkasında işleyen veri olmadığı için yok. "Ürünler" satırı yoktur: ürün grupları menünün kendi
+ * "Teklif listesi" satırı panel açan eylemdir, `site-ust-bant.tsx` ekler. "Ürünler" satırı yoktur: ürün grupları menünün kendi
  * sütunu, telefonda ürün kökü "Kategoriler" alt tabakasındadır; yalnız grup verisi yokken `site-ust-bant` kökü ekler.
  */
 export const TAM_MENU: readonly BantBaglantisi[] = [
@@ -125,6 +125,13 @@ export const TAM_MENU: readonly BantBaglantisi[] = [
 const DS_ANAHTARLARI = [
   // "Kategoriler" alt tabakası (ds/navigation `MobileTree` panel, ds/surface `Panel`).
   'ds.kategoriler', 'ds.tum-ad', 'ds.buradasiniz', 't.kapat',
+  // "Bize ulaşın" ve "Teklif listeniz" panelleri.
+  'ds.ulas-baslik', 'ds.ulas-alt', 'ds.ulas-whatsapp', 'ds.ulas-eposta', 'ds.ulas-teklif', 'ds.ulas-teklif-alt', 'ds.ulas-destek', 'ds.ulas-destek-alt', 'ds.beni-arayin', 'ds.beni-arayin-alt', 'js.Teklif listesi', 'js.Seçtiğiniz modeller tek listede', 't.sayfaya-don', 't.teklif-listeniz', 't.listeniz-bos-model-kartlarindaki-teklif-listesin', 't.sepetiniz', 't.sepetiniz-bos-fiyati-gorunen-urunleri-model-kart',
+  'ds.duyuru', 'ds.duyuru-teklif', 'ds.duyuru-teklif-bag', 't.duyuruyu-kapat',
+  // Alt tepsiler (ds/shell `KiyasTepsisi`, `ListeTepsisi`; kabuk bant-tepsiler.tsx).
+  'ds.kiyas-tepsi', 'ds.kiyas-kaldir', 'ds.kiyas-n', 'ds.kiyas-n-kisa', 'ds.kiyas-tumunu', 'ds.kaydir-kiyasla',
+  'ds.liste-devam-alt', 'ds.sepet-devam-alt', 'ds.liste-ac', 't.sepete-git-2',
+  'ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3', 'ds.arama-en-az-2', 't.geri-2', 't.urun-gruplari-2',
   'ds.belgeler', 'ds.geri','f.urunler', 't.ara-2', 't.giris-yap', 't.hesabim-2', 't.iletisim', 't.menu-2', 't.sepet', 't.teklif',
   'tx.aramaIpucu', 'tx.e_anasayfa', 'ds.mega-kisa-yol', 'ds.n-model', 'ds.n-model-1', 'ds.n-tur-model', 'ds.son-baktiklariniz', 't.temizle',
   't.tumunu-gor', 'ds.filtrele-n', 'ds.tab-menu', 'js.Ana sayfa', 'tx.e_urunler', 't.hesapla', 'tx.teklif', 't.yardim',
@@ -133,7 +140,16 @@ const DS_ANAHTARLARI = [
   'ds.tara', 'ds.tara-bul', 'ds.tara-elle', 'ds.tara-foto', 'ds.tara-foto-yok', 'ds.tara-not', 'ds.tara-yok',
   'ds.kisa-kodla-ara', 'ds.mega-kod-alt', 'ds.kisa-uygun-urun', 'ds.mega-hesap-alt', 'ds.kisa-alanlar', 'ds.mega-alan-alt',
   'f.aciklamaS', 'f.aciklamaT', 'f.iletisim', 'ss.basa-don',
-  'js.ÜRÜN GRUPLARI','js.MENÜ', 'js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
+  // Dolu "Teklif listeniz" paneli (ds/shell `QuotePanel` ve içindeki `Panel`, `QuantityStepper`, `TextField`, `bicim`).
+  'ds.kdv-n', 'ds.liste-ara-toplam', 'ds.liste-baglanti-kopyalandi', 'ds.liste-bosalt', 'ds.liste-bosalt-soru', 'ds.liste-bosaltildi', 'ds.liste-fiyatsiz-not', 'ds.liste-hepsi-saklandi', 'ds.liste-kaldirildi', 'ds.liste-listeye-al', 'ds.liste-paylas', 'ds.liste-sakla-bosalt', 'ds.liste-saklanandan-sil', 'ds.liste-saklananlar', 'ds.liste-saklandi', 'ds.liste-sepete-al', 'ds.liste-sonraya-sakla', 'ds.liste-tumunu-kaldir', 'ds.n-urun-n-adet',
+  'ds.birlikte', 'ds.proje-adi', 'ds.proje-ekle', 'ds.proje-genel', 'ds.proje-not-yer', 'ds.proje-yeni', 'ds.talep-durum-alindi', 'ds.talep-durum-gonderildi', 'ds.talep-durum-hazirlaniyor', 'ds.talep-ihtiyac', 'ds.talep-ozet', 'ds.talep-son', 'ds.talep-tekrar', 'ds.talep-tekrarlandi',
+  'ds.teklif-adet-et', 'ds.teklif-alindi-1-ne', 'ds.teklif-alindi-eposta', 'ds.teklif-ek-bilgiler', 'ds.teklif-eposta-hata', 'ds.teklif-geri', 'ds.teklif-geri-al', 'ds.teklif-istege-bagli', 'ds.teklif-sehir',
+  'pf.kdv-dahil', 'pnl.kirli', 'pnl.kirli-kal', 'pnl.kirli-kapat', 'qp.adim-alindi', 'qp.adim-bilgi', 'qp.adim-liste', 'qp.adimlar', 'qp.bilgi-not', 'qp.birlikte-alt', 'qp.kvkk', 'qr.listeye-ekle', 'tf.eksik-liste', 'tf.gonder',
+  't.adedi-artir', 't.adedi-azalt', 't.listeden-cikar', 't.not', 't.sepete-ekle', 't.sepetten-cikar', 't.siparisi-tamamla', 't.talebi-tamamla', 't.vazgec',
+  'tx.e_adSoyadN', 'tx.e_alindi', 'tx.e_epostaKN', 'tx.e_kvkkLink', 'tx.e_kvkkSon', 'tx.e_talepNoUN', 'tx.e_telefonN',
+  // Geri arama paneli (kabuk geri-arama.tsx, TSR-155).
+  'ds.geri-arama-not', 'ds.geri-arama-zaman', 'ds.geri-arama-simdi', 'ds.geri-arama-ogleden-sonra', 'ds.geri-arama-yarin', 'ds.teklif-telefon-ph', 'ds.teklif-telefon-hata', 'geriarama.kapali',
+  'js.ÜRÜN GRUPLARI','js.MENÜ','js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
 ] as const
 
 /** Bandın ihtiyaç duyduğu TÜM sözlük anahtarları (tekrarsız, sıralı). Sunucu bu listeyle `bant.metin` üretir. */
@@ -160,9 +176,13 @@ export interface BantAyari {
   logoIsaret?: string
   /** Simge dosyalarının kök yolu (`ui/...` eklenir). Verilmezse ikinci kat simgesiz çizilir. */
   ikonKok?: string
+  /** `ikonKok` yoksa hazır simge adresleri (dosya adı → adres); sunucu tarafında `bant-simge.ts`ten gelir. */
+  simgeler?: Readonly<Record<string, string>>
   /** Ürün grupları (`menuGruplariYukle`). Boşsa "Ürünler ⌄" yerine "Ürünler" düz bağlantısı çizilir (MegaMenu). */
   urunGruplari?: MegaMenuGrup[]
   iletisim?: { tel?: string; whatsapp?: string; eposta?: string }
+  /** Başlığın üstündeki tek satır duyuru; metin yoksa çizilmez. `bag` ("Nasıl çalışır") yalnız hedef sayfa varsa verilir. */
+  duyuru?: { metin: string; bag?: { ad: string; href: string } }
   kip?: 'teklif' | 'satis'
   sayac?: number
   /** Alt bilgide ve mobil menüde "Çerez tercihleri" tetikleyicisi (sayfada `CerezBandi` varsa). */

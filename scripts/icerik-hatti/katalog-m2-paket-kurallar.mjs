@@ -346,7 +346,7 @@ export function uygulamaSatirlari(uyg, etiket, aileKodlari, mekanGorsel = {}, ai
     }
   }
   // KTL-148 (OPS, 15 Aralık 2026): açık seri etiketi (seri-uygulama-etiket.json) olmayan seriye, uygulama bölümlerinin kuralından etiket türetilir.
-  // Bölümün `kural.tur` listesinde seri kategorisi varsa ya da seri bölümün `icerik` listesinde geçiyorsa alan etiketi olur; bölümün `cikar` listesindeki seri
+  // Seri bölümün `icerik` listesinde geçiyorsa (ya da kuralında etiket OLMAYAN bölümün `kural.tur` kategorisindeyse) alan etiketi olur; bölümün `cikar` listesindeki seri
   // hariçtir. Açık etiketi olan seriye dokunulmaz (açık etiket kuralı ezer). Yayına geçen her serinin en az bir etiketi olmalıdır (veritabanı kuralı).
   const acikEtiketli = new Set(aileUyg.map((x) => x.aile_id.anahtar[0]))
   const turetilen = new Set()
@@ -354,7 +354,8 @@ export function uygulamaSatirlari(uyg, etiket, aileKodlari, mekanGorsel = {}, ai
     for (const b of a.bolumler || []) {
       // `icerik` girişi üç biçimde: çıplak tür kodu (o türün tüm serileri), `tür:seri` (yalnız o seri) ya da çıplak seri kodu.
       const girisler = (b.icerik || []).map(String)
-      const turler = new Set([...(b.kural?.tur || []), ...girisler.filter((g) => !g.includes(':'))])
+      // KTL-163: etiketli kural `tür ∩ açık etiket` demektir; türün tamamına alan etiketi vermek (ATEX olmayan fana ATEX) yanlıştır.
+      const turler = new Set([...(b.kural?.etiket ? [] : b.kural?.tur || []), ...girisler.filter((g) => !g.includes(':'))])
       const icerik = new Set(girisler.map((g) => (g.includes(':') ? g.split(':')[1] : g)))
       const haric = new Set((b.cikar || []).map((x) => String(x).split(':').pop()))
       for (const aileKodu of aileKodlari) {

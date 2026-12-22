@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import * as navigation from './index'
@@ -28,6 +30,7 @@ import {
   ScrollArrows,
   SearchBox,
 } from './index'
+import { ALT_CUBUK_USTU } from './FloatingNav'
 import type { MobileTreeDugum } from './MobileTree'
 
 /**
@@ -128,6 +131,19 @@ describe('FloatingNav', () => {
     expect(screen.getByText('2')).toBeTruthy()
     expect((await axe(container)).violations).toEqual([])
   })
+
+  it('sabit varsayılan: alt çubuktaki Teklif düğmesinin (üst kenarı alttan 87 px) üstünde durur, onu örtmez (AR-34)', () => {
+    const { container } = render(<FloatingNav metin={METIN} onFiltrele={() => {}} />)
+    const kap = container.firstElementChild as HTMLElement
+    expect(kap.style.position).toBe('fixed')
+    expect(parseInt(kap.style.bottom, 10)).toBeGreaterThanOrEqual(87 + 8)
+    expect(ALT_CUBUK_USTU).toBe(96)
+  })
+
+  it('alt çubuk gizlenince çağıranın verdiği alttan (16) geçerli kalır', () => {
+    const { container } = render(<FloatingNav metin={METIN} onFiltrele={() => {}} alttan={16} />)
+    expect((container.firstElementChild as HTMLElement).style.bottom).toBe('16px')
+  })
 })
 
 describe('ScrollArrows', () => {
@@ -173,6 +189,13 @@ describe('MobileTree', () => {
 
   /* URN-196 (TSR-56 H1): iki sütunda gruba dokununca kayan ata başa dönmezse yeni grubun bağlantıları görünür alanın
    * üstünde kalır ve "dokununca kayıyor, açılmıyor" hatası geri gelir. */
+  /* TSR-136: 375 px'te sol sütun 127,5 px kalınca seçili (700) "Havalandırma" (104,8 px) ortadan bölünüyordu.
+     Taban: 320'de 7.5rem, büyüyen ekranda 36%, en çok 8.25rem (132 px, prototip ölçümü). jsdom yerleşim yapmaz; kural metni ölçülür. */
+  it('panel kipi: sol sütun tabanı 375 px genişlikte 132 px (TSR-136)', () => {
+    render(<MobileTree panel dugumler={AGAC} metin={METIN} onKapat={() => {}} />)
+    const izgara = screen.getByRole('navigation', { name: METIN['ds.kategoriler'] ?? '' }).parentElement
+    expect(izgara?.getAttribute('style')).toContain('grid-template-columns: minmax(clamp(7.5rem, 36%, 8.25rem), 34%) minmax(0,1fr)')
+  })
   it('panel kipi: gruba dokununca kayan ata başa döner (TSR-56 H1)', async () => {
     render(<MobileTree panel dugumler={AGAC} metin={METIN} onKapat={() => {}} />)
     const sol = screen.getByRole('navigation', { name: 'ds.kategoriler' })
@@ -206,6 +229,25 @@ describe('MobileTree', () => {
     window.localStorage.setItem('vh-agac-dar', '1')
     render(<MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />)
     expect(screen.getByRole('button', { name: 'ds.genislet' })).toBeTruthy()
+    window.localStorage.removeItem('vh-agac-dar')
+  })
+
+  it('yan kipi: kayıtlı "dar" seçimle hidrasyon uyuşmazlığı yok, sonra şeride geçer', async () => {
+    /* sunucuda depo yoktur: çıktı kayıtsız üretilir, kayıt yalnız tarayıcıda vardır */
+    window.localStorage.removeItem('vh-agac-dar')
+    /* React 19 uyuşmazlığı console.error ile değil onRecoverableError ile bildirir: asıl kapı bu. */
+    const hatalar: unknown[] = []
+    const sunucu = renderToString(<MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />)
+    window.localStorage.setItem('vh-agac-dar', '1')
+    const kap = document.createElement('div')
+    kap.innerHTML = sunucu
+    document.body.appendChild(kap)
+    await act(async () => {
+      hydrateRoot(kap, <MobileTree yan genisEsik={100} dugumler={AGAC} metin={METIN} />, { onRecoverableError: (e) => hatalar.push(e) })
+    })
+    expect(hatalar).toEqual([])
+    expect(screen.getByRole('button', { name: 'ds.genislet' })).toBeTruthy()
+    kap.remove()
     window.localStorage.removeItem('vh-agac-dar')
   })
 })
@@ -344,6 +386,16 @@ describe('ProductFinder', () => {
     render(<ProductFinder kip="is" metin={METIN} onSecim={onSecim} hizli={[{ id: 'i1', ad: 'Egzoz', n: 9, grup: 'g' }]} isler={[{ id: 'i1', ad: 'Egzoz', n: 9, grup: 'g' }]} />)
     fireEvent.click(screen.getByRole('option', { name: /Egzoz/ }))
     expect(onSecim).toHaveBeenCalledWith({ t: 'is', id: 'i1', c: {} })
+  })
+
+  it("kip 'is': n verilmeyen kart sayı yazmaz, href verilen kart bağlantıdır", () => {
+    const hizli = [{ id: 'i2', ad: 'Davlumbaz', grup: 'g', href: '/tr/urunler/davlumbaz' }]
+    const { container } = render(<ProductFinder kip="is" metin={METIN} hizli={hizli} isler={hizli} />)
+    const kart = screen.getAllByRole('option', { name: /Davlumbaz/ })[0] as HTMLElement
+    expect(kart.tagName).toBe('A')
+    expect(kart.getAttribute('href')).toBe('/tr/urunler/davlumbaz')
+    expect(container.textContent).not.toMatch(/ds\.bul-n-model/)
+    expect(container.textContent).not.toMatch(/\b0 model/)
   })
 
   it("kip 'is': boş veriyle hatasız çizilir (ağ yok, veri boş)", () => {

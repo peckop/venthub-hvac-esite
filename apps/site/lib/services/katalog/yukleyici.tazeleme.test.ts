@@ -182,6 +182,17 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // URN-202: marka listesi ve marka sayfasının serileri; okuma seri (katalog_aile) ve gömülü model (katalog_model) tablolarındandır.
+    ad: 'markaSerileriYukle',
+    cagir: () => yukleyici.markaSerileriYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'aile'), etiket.liste(K, d, 'urun')]),
+    olaylar: [
+      { tablo: 'katalog_aile', kayit: AILE },
+      { tablo: 'katalog_model', kayit: MODEL },
+    ],
+    diller: DILLER,
+  },
+  {
     ad: 'aileYukle',
     cagir: () => yukleyici.aileYukle('lineo-tr', 'tr'),
     etiketler: [etiket.sayfa(K, 'tr', '/tr/urunler/lineo-tr')],
@@ -290,6 +301,14 @@ const YUKLEYICILER: Yukleyici[] = [
     // (`katalog_model_gorsel`) `liste(urun)` etiketini çeker: okuma onu taşır (yeni fotoğraf ya da kalkan fotoğraf şerit sırasını değiştirir).
     ad: 'fotografliModellerYukle',
     cagir: () => yukleyici.fotografliModellerYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'urun')]),
+    olaylar: [{ tablo: 'katalog_model_gorsel', kayit: GORSEL }],
+    diller: DILLER,
+  },
+  {
+    // URN-245: SKU adlı seri fotoğrafı şerit seçiminde modelin fotoğrafı sayılır; aynı galeri olayı bunu da tazeler.
+    ad: 'seriGorselYollariYukle',
+    cagir: () => yukleyici.seriGorselYollariYukle(),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'urun')]),
     olaylar: [{ tablo: 'katalog_model_gorsel', kayit: GORSEL }],
     diller: DILLER,

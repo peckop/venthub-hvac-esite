@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../types/database.types'
 import type { DbCategory } from '../../types/db-rows'
 import type { FamilyListItem } from '../../types/ui-models'
+import { aileSlugBirlestir } from '../../utils/aileSlugBirlestir'
 
 // F5-B W2.x — Aile (product_families) servis katmanı.
 // Vitrin listeleri varyant satırı değil AİLE satırı tüketir (PS-041);
@@ -599,7 +600,7 @@ export async function getSeriesLanding(
  * ise doğrudan varyantı yoktur. Ayrı çekilmezse seri landing sayfaları ne sitemap'te
  * ne `generateStaticParams`'ta olur — sessiz boşluk.
  */
-async function getSeriesSlugs(supabase: SupabaseClient<Database>): Promise<{ slug: string }[]> {
+export async function getSeriesSlugs(supabase: SupabaseClient<Database>): Promise<{ slug: string }[]> {
   const { data: children, error } = await supabase
     .from('product_families')
     .select('parent_family_id')
@@ -624,47 +625,47 @@ async function getSeriesSlugs(supabase: SupabaseClient<Database>): Promise<{ slu
 }
 
 /**
- * Sitemap/statik üretim için aile slug listesi — boş aile (aktif varyantsız)
- * RPC tarafından zaten gizlenir; ayrı bir sorgu tutmamak için liste RPC'si kullanılır.
- * T138 K1: SERİ slug'ları RPC'de görünmediği için ayrıca eklenir (bkz. `getSeriesSlugs`).
+ * Süzgeçsiz aile listesinin TAMAMI (RPC sırasıyla). SESSİZ KIRPMA YASAK: tek sayfa yerine total'e ulaşana kadar
+ * SAYFALAYARAK tüketilir. (Ölçüm 2026-08-21: sabit limit 96 + total yok sayımı; model katmanıyla aile sayısı
+ * 96'yı aşınca sitemap ve generateStaticParams sessizce kesilirdi — T138 ön-koşulu, render-dalga1 §W5.
+ * Bekçi: INV-FAMILY-SLUGS-1.) Eksik kalırsa FIRLATIR: eksik liste önbelleğe de yazılmaz.
  */
-export async function getAllFamilySlugs(
+export async function getTumAileler(
   supabase: SupabaseClient<Database>
-): Promise<{ slug: string }[]> {
-  // SESSİZ KIRPMA YASAK: tek sayfa yerine total'e ulaşana kadar SAYFALAYARAK tüketilir.
-  // (Ölçüm 2026-08-21: sabit limit 96 + total yok sayımı; model katmanıyla aile sayısı
-  // 96'yı aşınca sitemap ve generateStaticParams sessizce kesilirdi — T138 ön-koşulu,
-  // render-dalga1 §W5. Bekçi: INV-FAMILY-SLUGS-1.)
+): Promise<FamilyListItem[]> {
   const PAGE = 96
   const MAX_PAGES = 50 // 4800 aile tavanı — sonsuz döngü emniyeti
-  const slugs: { slug: string }[] = []
+  const aileler: FamilyListItem[] = []
   let offset = 0
   let total = 0
   for (let page = 0; page < MAX_PAGES; page++) {
     const { items, total: t } = await getFamiliesEnriched(supabase, { limit: PAGE, offset })
     total = t
-    slugs.push(...items.map((f) => ({ slug: f.slug })))
+    aileler.push(...items)
     offset += items.length
-    if (items.length < PAGE || slugs.length >= total) break
+    if (items.length < PAGE || aileler.length >= total) break
   }
-  if (total > 0 && slugs.length < total) {
+  if (total > 0 && aileler.length < total) {
     // Fail-visible: eksik liste sitemap/SSG'de sessiz boşluk demektir.
     throw new Error(
-      'getAllFamilySlugs: ' + slugs.length + '/' + total +
+      'getAllFamilySlugs: ' + aileler.length + '/' + total +
         ' aile alinabildi (sayfalama tavani ' + MAX_PAGES * PAGE + ')'
     )
   }
+  return aileler
+}
 
-  // Seri landing slug'ları RPC'de görünmez (yukarıdaki tavan kontrolü RPC toplamına aittir;
-  // bu yüzden birleştirme kontrolden SONRA yapılır, aksi halde eşitlik sahte kırmızı verirdi).
-  const seen = new Set(slugs.map((s) => s.slug))
-  for (const s of await getSeriesSlugs(supabase)) {
-    if (!seen.has(s.slug)) {
-      seen.add(s.slug)
-      slugs.push(s)
-    }
-  }
-  return slugs
+/**
+ * Sitemap/statik üretim için aile slug listesi — boş aile (aktif varyantsız)
+ * RPC tarafından zaten gizlenir; ayrı bir sorgu tutmamak için liste RPC'si kullanılır.
+ * T138 K1: SERİ slug'ları RPC'de görünmediği için ayrıca eklenir (bkz. `getSeriesSlugs`).
+ * Derleme içinde paylaşılan önbellekli karşılığı: `lib/data/aileListesi.ts` `getCachedAileSlugListesi` (URN-246).
+ */
+export async function getAllFamilySlugs(
+  supabase: SupabaseClient<Database>
+): Promise<{ slug: string }[]> {
+  const aileler = await getTumAileler(supabase)
+  return aileSlugBirlestir(aileler, await getSeriesSlugs(supabase))
 }
 
 /** Site haritasına girecek bir MODEL: ailesinin slug'ı, SKU'su ve kendi `updated_at`'i (REC-300 3e-2). */

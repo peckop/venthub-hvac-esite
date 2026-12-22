@@ -2,7 +2,7 @@ import type { Dil } from '@/lib/dil'
 import { modelAdresParcasi } from '@/lib/katalog/model-adresi'
 import { BOLUMLER, adresCoz, type RotaTuru } from '@/lib/rota'
 import type { KatalogKategoriSayimi, KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { sayfaYolu } from './cozum'
 
 /**
@@ -10,7 +10,7 @@ import { sayfaYolu } from './cozum'
  * görünen ad ve bağlantı üretir; sayfa bileşeni yalnız çizer.
  *
  * Bağlantı kuralı: adres DB slug'ından kurulur (`/<dil>/<ürünler bölümü>/<slug>`) ama YALNIZ rota tablosu o adresi aynı
- * dilde ve beklenen türde çözüyorsa verilir. `[lang]/layout.tsx` `dynamicParams=false` olduğu için tabloda olmayan adres 404
+ * dilde ve beklenen türde çözüyorsa verilir. Sayfa çözümü yalnız tablodaki adresi tanıdığı için tabloda olmayan adres 404
  * döner; tabloda olmayan kayda bağlantı vermek kullanıcıyı 404'e götürürdü. Bağlantısız kayıt yine listelenir (adı görünür).
  *
  * Ad kuralı (kural 7): o dilin kolonu, kırpılmış; boşsa kayıt bu dilde LİSTEYE GİRMEZ (başka dilden ödünç alınmaz).
@@ -122,6 +122,87 @@ export function kategoriKartlari(dugumler: readonly KategoriDugumu[], dil: Dil, 
   return kartlar
 }
 
+/** Ürünler kökünde bir seri (yan ağacın seri kademesi): yalnız yayında modeli olan, adı bu dilde dolu seri. */
+export interface KokSerisi {
+  slug: string
+  ad: string
+  /** Marka adı (ağaçta seriler marka başlığı altında toplanır); marka satırı okunamadıysa yazılmaz. */
+  marka?: string
+  href?: string
+  foto?: string
+  modelSayisi: number
+}
+
+/** Ürünler kökünde bir ürün türü (grubun alt kategorisi): ad, adres, fotoğraf, model toplamı ve serileri. */
+export interface KokTuru {
+  slug: string
+  ad: string
+  href?: string
+  foto?: string
+  modelSayisi: number
+  seriler: KokSerisi[]
+}
+
+/** Ürünler kökünde bir ürün grubu ve türleri (prototip `Urunler.dc.html`: yan ağaç, grup kartı, telefon grup satırı hep bu veriden). */
+export interface KokGrubu {
+  slug: string
+  ad: string
+  href?: string
+  foto?: string
+  modelSayisi: number
+  turler: KokTuru[]
+}
+
+/**
+ * Ürünler kökü verisi: kök kategoriler (grup) ve adı bu dilde dolu alt kategorileri (tür). Sıra ağaçtaki sıradır; adı boş düğüm
+ * girmez. Model sayıları `kategoriKartlari` ile AYNI tanımdan (`dalToplami`), kart ile ağaç aynı grup için farklı sayı yazmaz.
+ */
+export function kokGruplari(
+  dugumler: readonly KategoriDugumu[],
+  dil: Dil,
+  sayilar: ReadonlyMap<string, number>,
+  seriler: readonly KatalogMarkaSerisi[] = [],
+  markalar: readonly KatalogMarka[] = [],
+): KokGrubu[] {
+  const markaAdi = new Map(markalar.map((m) => [m.id, m.ad.trim()]))
+  const gruplar: KokGrubu[] = []
+  for (const dugum of dugumler) {
+    const ad = dilAdi(dugum.ad_tr, dugum.ad_en, dil)
+    if (ad === null) continue
+    const turler: KokTuru[] = []
+    for (const cocuk of dugum.cocuklar) {
+      const turAd = dilAdi(cocuk.ad_tr, cocuk.ad_en, dil)
+      if (turAd === null) continue
+      const turSerileri: KokSerisi[] = []
+      for (const aile of seriler) {
+        // Eşleme aile.kategori_id üzerinden; modeli olmayan seri kaynak yükleyicide zaten yok, yine de sayı 0 ise girmez.
+        if (aile.kategori_id !== cocuk.id || !(aile.model_sayisi > 0)) continue
+        const [kart] = seriKartlari([aile], dil)
+        if (kart === undefined) continue
+        const seri: KokSerisi = { slug: kart.slug, ad: kart.ad, modelSayisi: aile.model_sayisi }
+        const marka = markaAdi.get(aile.marka_id)
+        if (marka !== undefined && marka !== '') seri.marka = marka
+        if (kart.href !== undefined) seri.href = kart.href
+        if (kart.foto !== undefined) seri.foto = kart.foto
+        turSerileri.push(seri)
+      }
+      const tur: KokTuru = { slug: slugKolonu(cocuk, dil) ?? cocuk.kod, ad: turAd, modelSayisi: dalToplami(cocuk, dil, sayilar), seriler: turSerileri }
+      const href = urunlerAdresi(dil, slugKolonu(cocuk, dil), ['kategori'])
+      if (href !== undefined) tur.href = href
+      const foto = gorsel(cocuk.gorsel_yol)
+      if (foto !== undefined) tur.foto = foto
+      turler.push(tur)
+    }
+    const grup: KokGrubu = { slug: slugKolonu(dugum, dil) ?? dugum.kod, ad, modelSayisi: dalToplami(dugum, dil, sayilar), turler }
+    const href = urunlerAdresi(dil, slugKolonu(dugum, dil), ['kategori'])
+    if (href !== undefined) grup.href = href
+    const foto = gorsel(dugum.gorsel_yol)
+    if (foto !== undefined) grup.foto = foto
+    gruplar.push(grup)
+  }
+  return gruplar
+}
+
 /** Ağaçta kimliği verilen düğümün çocukları; düğüm yoksa boş liste. */
 export function altKategoriler(agac: readonly KategoriDugumu[], kategoriId: string): KategoriDugumu[] {
   for (const dugum of agac) {
@@ -139,15 +220,19 @@ export interface SeriKarti {
   href?: string
   /** Seri kapak fotoğrafı (`kapak_gorsel_yol`); yoksa alan yazılmaz. */
   foto?: string
+  /** Yayındaki model sayısı ("n model"); sayım verilmediyse ya da seri sayımda yoksa alan yazılmaz (uydurma 0 yok). */
+  modelSayisi?: number
 }
 
 /** Seri satırlarından kart listesi; adı bu dilde boş seri girmez. Bağlantı seri ya da üst aile türüne çözülmelidir. */
-export function seriKartlari(aileler: readonly KatalogAile[], dil: Dil): SeriKarti[] {
+export function seriKartlari(aileler: readonly KatalogAile[], dil: Dil, modelSayilari?: ReadonlyMap<string, number>): SeriKarti[] {
   const kartlar: SeriKarti[] = []
   for (const aile of aileler) {
     const ad = dilAdi(aile.ad_tr, aile.ad_en, dil)
     if (ad === null) continue
     const kart: SeriKarti = { slug: slugKolonu(aile, dil) ?? aile.kod, ad }
+    const sayi = modelSayilari?.get(aile.id)
+    if (sayi !== undefined) kart.modelSayisi = sayi
     const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
     if (kisaAd !== null && kisaAd !== ad) kart.kisaAd = kisaAd
     const href = urunlerAdresi(dil, slugKolonu(aile, dil), ['aile'])

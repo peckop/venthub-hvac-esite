@@ -322,14 +322,15 @@ export async function AileSayfasi({ lang, slug, sunucuSku = null, ilgiliAileler 
   if (resolution.kind === 'not-found') notFound()
 
   // `unavailable` = veri yok DEĞİL, veriye ULAŞILAMADI (ağ/RPC/env). 404 basılmaz —
-  // önbelleğe alınabilen kalıcı bir yokluk beyanı olurdu; mevcut "bulunamadı" görünümü çizilir.
+  // önbelleğe alınabilen kalıcı bir yokluk beyanı olurdu.
   const detail = resolution.kind === 'family' ? resolution.detail : null
 
-  // URN-38: MODEL rotasında (canonical'ı kendi adresi) veri yoksa içi boş 200 çizilmez — o sayfa
-  // önbelleğe girer ve indekslenebilirdi. Hata fırlatılır: sayfa önbelleğe alınmaz, ISR son iyi
-  // sayfayı korur. Aile rotası (`sunucuSku` yok) bugünkü "bulunamadı" görünümünü çizmeye devam eder.
-  if (sunucuSku && !detail) {
-    throw new Error(`model sayfası verisi alınamadı (${slug}, ${sunucuSku}): veriye ulaşılamadı`)
+  // URN-38 + URN-247: veri yoksa içi boş 200 ("Ürün Bulunamadı") çizilmez — o sayfa önbelleğe girer ve
+  // indekslenebilirdi. Hata fırlatılır: sayfa önbelleğe alınmaz, ISR son iyi sayfayı korur.
+  // Yalnız 'generic' prerender tohumu muaf (veri okumaz).
+  if (!detail && (sunucuSku || slug !== 'generic')) {
+    const sayfa = sunucuSku ? 'model' : 'aile'
+    throw new Error(`${sayfa} sayfası verisi alınamadı (${slug}, ${sunucuSku ?? '-'}): veriye ulaşılamadı`)
   }
 
   const family = detail?.family ?? null

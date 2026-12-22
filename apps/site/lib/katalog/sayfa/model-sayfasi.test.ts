@@ -1,0 +1,337 @@
+import { describe, expect, it } from 'vitest'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import type {
+  KatalogKategori,
+  KatalogMarka,
+  KatalogMarkaSerisi,
+  KatalogModel,
+  KatalogModelGorsel,
+  KatalogModelKademe,
+  KatalogModelOzet,
+  KatalogVitrinAyari,
+} from '@/lib/services/katalog/tipler'
+import { egriNoktalari, modelSayfaVerisi, sonektenBirim, tabloyaGirer, type ModelEtiketleri, type ModelYukleyicileri } from './model-sayfasi'
+
+/**
+ * Model sayfası verisi (TSR-150 MD): sahte olan yalnız okumalar; kural, rota tablosu ve sözlük sütunları GERÇEKTİR. Beklenen değerler
+ * canlı ölçümden (16 Aralık, VRT-17160: tek kademe satırı yalnız P-Q eğrisi taşıyor) ve şartnamedeki değerlerden düz yazılmıştır.
+ */
+
+const PARCA = 'vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160'
+const ETIKET: ModelEtiketleri = { evet: 'Evet', hayir: 'Hayır', hiz: (n) => `${n}. hız` }
+
+const TEKNIK = {
+  diameter_mm: 100,
+  max_delivery_m3h: 260,
+  max_pressure_pa: 147.1,
+  max_absorbed_power_w: 27,
+  noise_level_db_a: 26.1,
+  size_a_mm: 210,
+  size_b_mm: 294.5,
+  weight_kg: 3.8,
+  erp_compliant: true,
+  pq_curve: '[[0, 149.7], [130, 75], [260, 0.1]]',
+}
+
+const MODEL: KatalogModel = {
+  id: 'm-1',
+  aile_id: 'a-lq',
+  sku: 'VRT-17160',
+  model_kodu: null,
+  ad_tr: 'Lineo 100 Quiet',
+  ad_en: 'Lineo 100 Quiet EN',
+  kisa_aciklama_tr: 'Sessiz kanal fanı.',
+  kisa_aciklama_en: 'Quiet duct fan.',
+  slug_tr: 'vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h',
+  slug_en: 'vortice-lineo-100-quiet-inline-duct-fan-147pa-260m3h',
+  teknik: TEKNIK,
+  teklif_modu: true,
+  ekstra: null,
+  kontrol: null,
+  hiz_profili: null,
+  isi_egrisi: null,
+}
+
+const KARDES: KatalogModelOzet = {
+  ...MODEL,
+  id: 'm-2',
+  sku: 'VRT-17161',
+  ad_tr: 'Lineo 125 Quiet',
+  ad_en: 'Lineo 125 Quiet EN',
+  slug_tr: 'vortice-lineo-125-quiet-kanal-tipi-fan',
+  slug_en: 'vortice-lineo-125-quiet-inline-duct-fan',
+  teknik: { ...TEKNIK, diameter_mm: 125, max_delivery_m3h: 320 },
+}
+
+const SERI: KatalogMarkaSerisi = {
+  id: 'a-lq',
+  marka_id: 'mk-1',
+  kategori_id: 'k-kanal',
+  ust_aile_id: null,
+  kod: 'lq',
+  seri_kodu: null,
+  ad_tr: 'Lineo Quiet Sessiz Kanal Fanları',
+  ad_en: 'Lineo Quiet Inline Duct Fans',
+  kisa_ad_tr: 'Lineo Quiet',
+  kisa_ad_en: 'Lineo Quiet',
+  slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari',
+  slug_en: 'vortice-lineo-quiet-inline-duct-fans',
+  aciklama_tr: null,
+  aciklama_en: null,
+  kapak_gorsel_yol: 'https://medya.example/seri.webp',
+  sira: 1,
+  model_sayisi: 2,
+}
+
+const MARKA: KatalogMarka = {
+  id: 'mk-1',
+  kod: 'vortice',
+  slug: 'vortice',
+  ad: 'Vortice',
+  grup: null,
+  merkez: null,
+  mensei_tr: null,
+  mensei_en: null,
+  kurulus_yili: null,
+  yetkili_distributor: false,
+  web_url: null,
+  logo_yol: 'https://medya.example/vortice.svg',
+  foto_yollari: [],
+  sira: 1,
+}
+
+const KATEGORI = (ek: Partial<KatalogKategori>): KatalogKategori => ({
+  id: 'k',
+  ust_id: null,
+  kademe: 1,
+  kod: 'k',
+  baslik: false,
+  slug_tr: null,
+  slug_en: null,
+  ad_tr: 'K',
+  ad_en: 'K',
+  kisa_ad_tr: null,
+  kisa_ad_en: null,
+  ikon: null,
+  gorsel_yol: null,
+  aciklama_tr: null,
+  aciklama_en: null,
+  kart_kolonlari: [],
+  sira: 1,
+  ...ek,
+})
+
+const AGAC: KategoriDugumu[] = [
+  {
+    ...KATEGORI({ id: 'k-konut', kod: 'konut', ad_tr: 'Konut Havalandırma', ad_en: 'Residential', slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products' }),
+    cocuklar: [
+      { ...KATEGORI({ id: 'k-kanal', ust_id: 'k-konut', kademe: 2, kod: 'kanal', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'Duct Fans', slug_tr: 'kanal-tipi-fanlar', slug_en: 'duct-fans' }), cocuklar: [] },
+    ],
+  },
+]
+
+const KADEME = (ek: Partial<KatalogModelKademe>): KatalogModelKademe => ({
+  id: 'kd',
+  model_id: 'm-1',
+  kademe_no: 1,
+  etiket_tr: null,
+  etiket_en: null,
+  guc_w: null,
+  akim_a: null,
+  devir_dk: null,
+  debi_m3h: null,
+  basinc_pa: null,
+  ses_lp_dba: null,
+  egri_pq: null,
+  egri_pw: null,
+  ses_lw: null,
+  ses_lp: null,
+  basinc_turu: null,
+  ...ek,
+})
+
+const AYAR: KatalogVitrinAyari = { id: 'v', garanti_yil: 2, stok_gosterimi: 'sor' }
+
+function yukleyiciler(ek: Partial<ModelYukleyicileri> = {}): ModelYukleyicileri {
+  return {
+    model: async () => MODEL,
+    seriler: async () => [SERI],
+    markalar: async () => [MARKA],
+    kategoriAgaci: async () => AGAC,
+    gorseller: async () => [],
+    kademeler: async () => [],
+    ozellikSozlugu: async () => ({
+      gruplar: [{ id: 'g-1', kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 1 }],
+      ozellikler: [
+        { id: 'o-1', anahtar: 'max_absorbed_power_w', etiket_tr: 'Güç', etiket_en: 'Power', grup: 'elektrik', birim: 'W', bicim: null, sira: 1 },
+        { id: 'o-2', anahtar: 'erp_compliant', etiket_tr: 'ErP uyumlu', etiket_en: 'ErP compliant', grup: 'elektrik', birim: null, bicim: null, sira: 2 },
+      ],
+      degerler: [],
+    }),
+    aileModelleri: async () => [MODEL, KARDES],
+    sss: async () => [{ id: 's-1', kategori_id: 'k-kanal', sira: 1, soru_tr: 'Sessiz mi?', soru_en: 'Quiet?', cevap_tr: 'Evet.', cevap_en: 'Yes.' }],
+    vitrinAyari: async () => AYAR,
+    ...ek,
+  }
+}
+
+describe('modelSayfaVerisi', () => {
+  it('kapak: ad, kod, seri adı, marka, çap ve değerler katalogdan; kademe yok → ses kartı yok (uydurma yok)', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(v).not.toBeNull()
+    expect(v?.ad).toBe('Lineo 100 Quiet')
+    expect(v?.kod).toBe('VRT-17160')
+    expect(v?.seriAdi).toBe('Lineo Quiet')
+    expect(v?.cap).toBe(100)
+    expect(v?.marka).toMatchObject({ ad: 'Vortice', logo: 'https://medya.example/vortice.svg', href: '/tr/markalar/vortice' })
+    expect(v?.kapakDegerleri).toEqual([
+      { kod: 'debi', v: '260', birim: 'm³/h' },
+      { kod: 'basinc', v: '147,1', birim: 'Pa' },
+      { kod: 'guc', v: '27', birim: 'W' },
+    ])
+  })
+
+  it('ses aralığı yalnız kademe Lp değerlerinden (en düşük–en yüksek); tek kademede tek değer', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, ses_lp_dba: 22.8 }), KADEME({ kademe_no: 3, ses_lp_dba: 35.3 }), KADEME({ kademe_no: 2, ses_lp_dba: 30.8 })] }), ETIKET)
+    expect(v?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '22,8–35,3', birim: 'dB(A)' })
+    const tek = await modelSayfaVerisi(PARCA, 'en', yukleyiciler({ kademeler: async () => [KADEME({ ses_lp_dba: 26.1 })] }), ETIKET)
+    expect(tek?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '26.1', birim: 'dB(A)' })
+  })
+
+  it('konum: kategori zinciri, seri (birden çok modelde, bağlantılı) ve son öğe model; tek modelli seride seri katı yok', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(v?.konum.map((k) => k.ad)).toEqual(['Konut Havalandırma', 'Kanal Tipi Fanlar', 'Lineo Quiet', 'Lineo 100 Quiet'])
+    expect(v?.konum.at(-1)).toEqual({ ad: 'Lineo 100 Quiet' })
+    const tek = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ aileModelleri: async () => [MODEL] }), ETIKET)
+    expect(tek?.konum.map((k) => k.ad)).toEqual(['Konut Havalandırma', 'Kanal Tipi Fanlar', 'Lineo 100 Quiet'])
+  })
+
+  it('galeri: model fotoğrafları; seri türü model fotoğrafı sayılmaz, hiç yoksa seri kapağı "seri görseli" işaretiyle', async () => {
+    const g = (ek: Partial<KatalogModelGorsel>): KatalogModelGorsel => ({ id: 'g', model_id: 'm-1', yol: 'https://medya.example/m1.webp', foto_turu: 'model', sira: 1, alt_tr: null, alt_en: null, ...ek })
+    const model = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ gorseller: async () => [g({}), g({ yol: 'https://medya.example/seri.webp', foto_turu: 'seri' }), g({ yol: '  ' })] }), ETIKET)
+    expect(model?.gorseller).toEqual(['https://medya.example/m1.webp'])
+    expect(model?.seriGorseli).toBe(false)
+    const seri = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ gorseller: async () => [g({ foto_turu: 'seri' })] }), ETIKET)
+    expect(seri?.gorseller).toEqual(['https://medya.example/seri.webp'])
+    expect(seri?.seriGorseli).toBe(true)
+  })
+
+  it('eğri: kademe satırında yoksa modelin katalog eğrisi (JSON dizgisi); bozuk eğri bölüm açmaz', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(v?.egri).toEqual([{ ad: '1. hız', pq: [[0, 149.7], [130, 75], [260, 0.1]] }])
+    const kademeli = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 2, egri_pq: [[0, 100], [50, 0]] }), KADEME({ kademe_no: 1, egri_pq: [[0, 80], [40, 0]] })] }), ETIKET)
+    expect(kademeli?.egri.map((e) => e.ad)).toEqual(['1. hız', '2. hız'])
+    const bozuk = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ model: async () => ({ ...MODEL, teknik: { ...TEKNIK, pq_curve: 'bozuk' } }) }), ETIKET)
+    expect(bozuk?.egri).toEqual([])
+  })
+
+  it('kademe tablosu: yalnız sayı taşıyan satırlar; tamamen boş kademe (VRT-17160 canlı hâli) tabloya girmez', async () => {
+    const bos = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ egri_pq: [[0, 1], [1, 0]] })] }), ETIKET)
+    expect(bos?.kademeTablosu).toEqual([])
+    const dolu = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 2, debi_m3h: 1855.5, devir_dk: 1455, etiket_tr: 'Orta' }), KADEME({ kademe_no: 1, debi_m3h: 150 })] }), ETIKET)
+    expect(dolu?.kademeTablosu).toEqual([
+      { ad: '1. hız', debi: '150', basinc: null, guc: null, akim: null, devir: null },
+      { ad: 'Orta', debi: '1.855,5', basinc: null, guc: null, akim: null, devir: '1.455' },
+    ])
+  })
+
+  it('teknik gruplar: sözlükteki özellikler biçimli (birim, evet/hayır); ölçü harfleri ayrı ve sıralı', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(v?.teknik).toEqual([{ kod: 'elektrik', ad: 'Elektrik', satirlar: [{ ad: 'Güç', v: '27 W' }, { ad: 'ErP uyumlu', v: 'Evet' }] }])
+    expect(v?.olculer).toEqual([{ ad: 'A', v: '210' }, { ad: 'B', v: '294,5' }])
+    const en = await modelSayfaVerisi(PARCA, 'en', yukleyiciler(), ETIKET)
+    expect(en?.teknik[0]?.ad).toBe('Electrical')
+    expect(en?.olculer[1]).toEqual({ ad: 'B', v: '294.5' })
+  })
+
+  it('URN-264: eğri, iç kaynak alanları, dizi/nesne ve JSON metni özellik tablosuna girmez; birimsiz güç anahtar sonekinden W alır', async () => {
+    const sozluk = async () => ({
+      gruplar: [{ id: 'g-1', kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1 }],
+      ozellikler: [
+        { id: 'o-1', anahtar: 'max_absorbed_power_w', etiket_tr: 'Çekilen güç (en çok)', etiket_en: 'Power', grup: 'performans', birim: null, bicim: null, sira: 1 },
+        { id: 'o-2', anahtar: 'pq_curve', etiket_tr: 'Basınç-debi eğrisi', etiket_en: 'PQ curve', grup: 'performans', birim: null, bicim: null, sira: 2 },
+        { id: 'o-3', anahtar: 'pq_curve_kaynak', etiket_tr: 'Eğri kaynağı', etiket_en: 'Curve source', grup: 'performans', birim: null, bicim: null, sira: 3 },
+        { id: 'o-4', anahtar: 'pq_curve_kaynak_ref', etiket_tr: 'Eğri kaynak atfı', etiket_en: 'Curve ref', grup: 'performans', birim: null, bicim: null, sira: 4 },
+        { id: 'o-5', anahtar: 'ham_dizi', etiket_tr: 'Ham dizi', etiket_en: 'Raw array', grup: 'performans', birim: null, bicim: null, sira: 5 },
+        { id: 'o-6', anahtar: 'ham_nesne', etiket_tr: 'Ham nesne', etiket_en: 'Raw object', grup: 'performans', birim: null, bicim: null, sira: 6 },
+      ],
+      degerler: [],
+    })
+    const teknik = {
+      max_absorbed_power_w: 25,
+      pq_curve: '[[0, 298.5], [25, 265]]',
+      pq_curve_kaynak: 'kitapcik_grafik',
+      pq_curve_kaynak_ref: 'Vortice 2024 s.12',
+      ham_dizi: [[0, 1], [2, 3]],
+      ham_nesne: { a: 1 },
+    }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ ozellikSozlugu: sozluk, model: async () => ({ ...MODEL, teknik }) }), ETIKET)
+    expect(v?.teknik).toEqual([{ kod: 'performans', ad: 'Performans', satirlar: [{ ad: 'Çekilen güç (en çok)', v: '25 W' }] }])
+    expect(JSON.stringify(v?.teknik)).not.toMatch(/kitapcik|\[\[|⟦/)
+  })
+
+  it('tabloyaGirer ve sonektenBirim: sınıf kuralı', () => {
+    expect(tabloyaGirer('pq_curve', '[[0,1]]')).toBe(false)
+    expect(tabloyaGirer('x_kaynak', 'a')).toBe(false)
+    expect(tabloyaGirer('x_kaynak_ref', 'a')).toBe(false)
+    expect(tabloyaGirer('x', [1])).toBe(false)
+    expect(tabloyaGirer('x', { a: 1 })).toBe(false)
+    expect(tabloyaGirer('x', null)).toBe(false)
+    expect(tabloyaGirer('x', ' [1,2]')).toBe(false)
+    expect(tabloyaGirer('x', 'metin')).toBe(true)
+    expect(tabloyaGirer('x', 0)).toBe(true)
+    expect(tabloyaGirer('x', false)).toBe(true)
+    expect(sonektenBirim('max_absorbed_power_w')).toBe('W')
+    expect(sonektenBirim('noise_level_db_a')).toBe('dB(A)')
+    expect(sonektenBirim('absorbed_current_a')).toBe('A')
+    expect(sonektenBirim('diameter_mm')).toBe('mm')
+    expect(sonektenBirim('ip_rating')).toBe('')
+  })
+
+  it('komşular: serinin modelleri, çap ve debi ile; teklif listesi için iki dilin adı ve adresi', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(v?.komsular.map((k) => [k.sku, k.cap, k.debi])).toEqual([['VRT-17160', 100, '260'], ['VRT-17161', 125, '320']])
+    expect(v?.komsular[1]?.adlar).toEqual({ tr: 'Lineo 125 Quiet', en: 'Lineo 125 Quiet EN' })
+    // Rota tablosunda olmayan adres bağlantı almaz (404'e götürmez): kardeşin sahte slug'ı tabloda yok, kendi adresi var.
+    expect(v?.komsular[1]?.adresler.tr).toBeNull()
+    expect(v?.komsular[1]?.href).toBeUndefined()
+    expect(v?.komsular[0]?.adresler.tr).toBe('/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160')
+    expect(v?.adresler.en).toBe('/en/products/vortice-lineo-100-quiet-inline-duct-fan-147pa-260m3h-p-vrt-17160')
+  })
+
+  it('SSS dilin sorusu ve cevabı (ikisi de dolu olan); garanti vitrin ayarından, yoksa null', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'en', yukleyiciler(), ETIKET)
+    expect(v?.sss).toEqual([{ soru: 'Quiet?', cevap: 'Yes.' }])
+    expect(v?.garantiYil).toBe(2)
+    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ vitrinAyari: async () => null, sss: async () => [] }), ETIKET)
+    expect(yok?.garantiYil).toBeNull()
+    expect(yok?.sss).toEqual([])
+  })
+
+  it('model yok ya da bu dilde adı boş: null (çağıran "bulunamadı" çizer); seri okunamıyorsa model yine döner', async () => {
+    expect(await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ model: async () => null }), ETIKET)).toBeNull()
+    expect(await modelSayfaVerisi(PARCA, 'en', yukleyiciler({ model: async () => ({ ...MODEL, ad_en: ' ' }) }), ETIKET)).toBeNull()
+    const seriz = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [] }), ETIKET)
+    expect(seriz?.ad).toBe('Lineo 100 Quiet')
+    expect(seriz?.marka).toBeUndefined()
+    expect(seriz?.komsular).toEqual([])
+  })
+
+  it('okuma hatası yutulmaz (sayfa önbelleğe girmez)', async () => {
+    await expect(modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => Promise.reject(new Error('ağ yok')) }), ETIKET)).rejects.toThrow('ağ yok')
+  })
+})
+
+describe('egriNoktalari', () => {
+  it.each([
+    [[[0, 1], [2, 3]], [[0, 1], [2, 3]]],
+    ['[[0, 1], [2, 3]]', [[0, 1], [2, 3]]],
+    [[[0, 1]], null],
+    [[[0, 'a'], [1, 2], [3, 4]], [[1, 2], [3, 4]]],
+    ['bozuk', null],
+    [null, null],
+    [{ a: 1 }, null],
+  ])('%j → %j', (girdi, beklenen) => {
+    expect(egriNoktalari(girdi)).toEqual(beklenen)
+  })
+})

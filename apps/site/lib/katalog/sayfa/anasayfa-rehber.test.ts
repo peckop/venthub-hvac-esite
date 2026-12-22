@@ -22,6 +22,7 @@ function yukleyiciler(o: Partial<AnaSayfaYukleyicileri> = {}): AnaSayfaYukleyici
     rehberListesi: async () => [yazi(RADYAL), yazi('baska'), yazi(ISI), yazi(SESSIZ)],
     rehberAileBaglari: async () => [],
     yayindakiSeriler: async () => [],
+    seriGorselYollari: async () => [],
     aileModelleri: async (id: string) => [{ id: `${id}-m1` }] as KatalogModelOzet[],
     modelGorselleri: async (id: string) => [{ yol: `https://medya.venthub.com.tr/${id}.webp` }] as KatalogModelGorsel[],
     ...o,
@@ -57,6 +58,17 @@ describe('rehberVerisi', () => {
     expect(isi?.gorsel).toBe('https://medya.venthub.com.tr/ortak.webp')
     expect(sessiz?.gorsel).toBe('https://medya.venthub.com.tr/b-m1.webp')
     expect(radyal).not.toHaveProperty('gorsel')
+  })
+
+  it('kart bağlantısız çizilmez (URN-262 AN-67/74): rota tablosundaki sayfa; o dilde slug yoksa öbür dilin adresi', async () => {
+    const tr = await rehberVerisi('tr', yukleyiciler(), new Set())
+    expect(tr.map((k) => k.href)).toEqual(['/tr/bilgi-merkezi/isi-geri-kazanim-cihazi-nedir-nasil-secilir', '/tr/bilgi-merkezi/sessiz-fan-nasil-secilir', '/tr/bilgi-merkezi/radyal-fan-mi-aksiyel-fan-mi'])
+    const en = await rehberVerisi(
+      'en',
+      yukleyiciler({ rehberListesi: async () => [yazi(SESSIZ, { baslik_en: 'Quiet fans', kart_ozeti_en: 'Which' })] }),
+      new Set(),
+    )
+    expect(en.map((k) => k.href)).toEqual(['/tr/bilgi-merkezi/sessiz-fan-nasil-secilir'])
   })
 
   it('okuma hatası yutulmaz', async () => {

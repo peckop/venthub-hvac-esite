@@ -1,0 +1,193 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import type { KatalogAile, KatalogKategoriSss, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { aralikYazisi, farkTablosu, modelFotosu, suzgecGruplari, turModeli, turOzeti, turSerileri, turSirala, turSss, type TurModeli } from './tur-sayfasi'
+import { BELIRTILMEMIS, SUZGEC, tekSeri, turSuz } from './tur-sayfasi-suz'
+
+/**
+ * Ürün türü sayfası saf kuralları (TR-47…TR-93). Beklenen değerler bağımsız kaynaktan (elle hesap, şartname sayıları): bileşen çıktısı
+ * tekrar hesaplanmaz. Adresler GERÇEK rota tablosundan (`avens-5a-hiz-anahtari-p-ave-01801`).
+ */
+
+function aile(o: Partial<KatalogAile>): KatalogAile {
+  return {
+    id: 'a', marka_id: 'm', kategori_id: 'k', ust_aile_id: null, kod: 'kod', seri_kodu: null, ad_tr: 'Seri', ad_en: 'Series',
+    kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 0, ...o,
+  } as KatalogAile
+}
+
+function model(o: Partial<KatalogModelOzet>): KatalogModelOzet {
+  return {
+    id: 'mid', aile_id: 'a', sku: 'AVE-01801', model_kodu: null, ad_tr: 'Model', ad_en: 'Model EN', kisa_aciklama_tr: null,
+    kisa_aciklama_en: null, slug_tr: 'avens-5a-hiz-anahtari', slug_en: 'avens-5a-hiz-anahtari', teknik: {}, teklif_modu: true, ...o,
+  } as KatalogModelOzet
+}
+
+const SUTUNLAR = ['debi', 'basinc', 'ses'] as const
+const SERI = { slug: 'punto', ad: 'Punto' }
+const FOTO = { gorseller: [], seriGorseli: false }
+
+function satir(o: { sku: string; teknik?: KatalogModelOzet['teknik']; seri?: { slug: string; ad: string } }): TurModeli {
+  const sonuc = turModeli(model({ sku: o.sku, id: o.sku, teknik: o.teknik ?? {} }), o.seri ?? SERI, SUTUNLAR, 'tr', 'Vortice', FOTO)
+  if (sonuc === null) throw new Error('model satırı kurulamadı')
+  return sonuc
+}
+
+describe('modelFotosu (TR-78, TR-91)', () => {
+  it('modelin kendi fotoğrafı önce gelir ve "Seri görseli" değildir', () => {
+    expect(modelFotosu('VRT-1', [{ foto_turu: 'model', yol: ' https://x/a.webp ' }], ['https://x/VRT-1.webp'], 'https://x/kapak.webp')).toEqual({ gorseller: ['https://x/a.webp'], seriGorseli: false })
+  })
+  it('SKU adlı seri fotoğrafı modelin fotoğrafı sayılır (aktarım kuralı), uzantı ve harf boyu önemsiz', () => {
+    expect(modelFotosu('VRT-30134', [], ['https://x/baska.webp', 'https://x/vrt-30134.WEBP'], null)).toEqual({ gorseller: ['https://x/vrt-30134.WEBP'], seriGorseli: false })
+  })
+  it('SKU adı eşleşmeyen seri fotoğrafı ya da kapak "Seri görseli" olarak yazılır', () => {
+    expect(modelFotosu('VRT-1', [], ['https://x/baska.webp'], null)).toEqual({ gorseller: ['https://x/baska.webp'], seriGorseli: true })
+    expect(modelFotosu('VRT-1', [{ foto_turu: 'seri', yol: 'https://x/s.webp' }], [], 'https://x/kapak.webp')).toEqual({ gorseller: ['https://x/kapak.webp'], seriGorseli: true })
+  })
+  it('hiç fotoğraf yoksa boş (kart boş fotoğraf alanı çizer)', () => {
+    expect(modelFotosu('VRT-1', [{ foto_turu: 'model', yol: '  ' }], [], '  ')).toEqual({ gorseller: [], seriGorseli: false })
+  })
+})
+
+describe('turModeli', () => {
+  it('sütunlar sırasıyla değer taşır, değeri olmayan sütun boş kalır, süzgeç değerleri teknikten okunur', () => {
+    const m = satir({ sku: 'AVE-01801', teknik: { max_delivery_m3h: 70, noise_level_db_a: 40, motor_type: 'AC', diameter_mm: 100, ip_rating: 'IP45' } })
+    expect(m.degerler).toEqual([{ v: '70', birim: 'm³/h' }, { v: null }, { v: '40', birim: 'dB(A)' }])
+    expect(m.suz).toEqual({ seri: 'punto', marka: 'Vortice', motor: 'AC', cap: 100, koruma: 'IP45' })
+    expect(m.motor).toBe('AC')
+    expect(m.href).toBe('/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801')
+    expect(m.olcu).toEqual({ debi: 70, basinc: null, ses: 40, cap: 100 })
+  })
+  it('teknik alanı olmayan modelin süzgeç değeri yoktur (Belirtilmemiş seçeneğine düşer)', () => {
+    const m = satir({ sku: 'AVE-01801' })
+    expect(m.suz).toEqual({ seri: 'punto', marka: 'Vortice' })
+    expect(turSuz([m], { motor: [BELIRTILMEMIS] })).toHaveLength(1)
+    expect(turSuz([m], { motor: ['AC'] })).toHaveLength(0)
+  })
+  it('bu dilde adı boş model girmez (başka dilden ödünç yok)', () => {
+    expect(turModeli(model({ ad_en: '  ' }), SERI, SUTUNLAR, 'en', undefined, FOTO)).toBeNull()
+  })
+})
+
+describe('turSirala', () => {
+  it('debi artan, değeri olmayan sonda, eşitte SKU', () => {
+    const a = satir({ sku: 'B', teknik: { max_delivery_m3h: 100 } })
+    const b = satir({ sku: 'A', teknik: { max_delivery_m3h: 100 } })
+    const c = satir({ sku: 'C', teknik: { max_delivery_m3h: 50 } })
+    const d = satir({ sku: 'D' })
+    expect(turSirala([d, a, b, c]).map((m) => m.sku)).toEqual(['C', 'A', 'B', 'D'])
+  })
+})
+
+describe('turSuz: Liste ve Kart AYNI kümeyi görür (bulgu 1: kart Motor/Kanal çapı/Koruma süzmüyordu)', () => {
+  const AC = satir({ sku: 'AC1', teknik: { motor_type: 'AC', diameter_mm: 100, ip_rating: 'IP45' } })
+  const EC = satir({ sku: 'EC1', teknik: { motor_type: 'EC', diameter_mm: 120, ip_rating: 'IP20' } })
+  const BOS = satir({ sku: 'X' })
+  const hepsi = [AC, EC, BOS]
+  it('boş seçim süzmez', () => {
+    expect(turSuz(hepsi, {})).toHaveLength(3)
+    expect(turSuz(hepsi, { motor: [] })).toHaveLength(3)
+  })
+  it('motor, çap ve koruma ayrı ayrı süzer', () => {
+    expect(turSuz(hepsi, { motor: ['EC'] }).map((m) => m.sku)).toEqual(['EC1'])
+    expect(turSuz(hepsi, { cap: [100] }).map((m) => m.sku)).toEqual(['AC1'])
+    expect(turSuz(hepsi, { koruma: ['IP20'] }).map((m) => m.sku)).toEqual(['EC1'])
+  })
+  it('gruplar arası VE, grup içi VEYA', () => {
+    expect(turSuz(hepsi, { motor: ['AC', 'EC'] })).toHaveLength(2)
+    expect(turSuz(hepsi, { motor: ['AC', 'EC'], cap: [120] }).map((m) => m.sku)).toEqual(['EC1'])
+    expect(turSuz(hepsi, { motor: ['AC'], cap: [120] })).toHaveLength(0)
+  })
+  it('girdi değişmez', () => {
+    const once = JSON.stringify(hepsi)
+    turSuz(hepsi, { motor: ['AC'] })
+    expect(JSON.stringify(hepsi)).toBe(once)
+  })
+  it('tekSeri yalnız tam bir seri seçiliyken seri verir', () => {
+    expect(tekSeri({ [SUZGEC.seri]: ['punto'] })).toBe('punto')
+    expect(tekSeri({ [SUZGEC.seri]: ['punto', 'vario'] })).toBeNull()
+    expect(tekSeri({})).toBeNull()
+  })
+})
+
+describe('suzgecGruplari (prototip turSuzgec)', () => {
+  const ET = { seri: 'Ürün', marka: 'Marka', motor: 'Motor', cap: 'Kanal çapı (mm)', koruma: 'Koruma sınıfı', belirtilmemis: 'Belirtilmedi' }
+  const seriler = [{ slug: 'punto', ad: 'Vortice Punto' }, { slug: 'vario', ad: 'Vortice Vario' }]
+  const m = [
+    satir({ sku: '1', teknik: { motor_type: 'AC', diameter_mm: 100 } }),
+    satir({ sku: '2', teknik: { motor_type: 'AC', diameter_mm: 100 } }),
+    satir({ sku: '3', teknik: { motor_type: 'EC', diameter_mm: 120, ip_rating: 'IP45' }, seri: { slug: 'vario', ad: 'Vario' } }),
+    satir({ sku: '4', seri: { slug: 'vario', ad: 'Vario' } }),
+  ]
+  const gruplar = suzgecGruplari(m, seriler, ET)
+  const grup = (id: string) => gruplar.find((g) => g.id === id)
+
+  it('seçeneği 2den az olan grup çizilmez (tek marka, tek koruma değeri)', () => {
+    expect(grup('marka')).toBeUndefined()
+    expect(grup('koruma')).toBeUndefined()
+  })
+  it('seri grubu tam adı ve sayıyı taşır', () => {
+    expect(grup('seri')?.secenekler).toEqual([{ deger: 'punto', ad: 'Vortice Punto', n: 2 }, { deger: 'vario', ad: 'Vortice Vario', n: 2 }])
+  })
+  it('motor: değeri olmayan model "Belirtilmedi" seçeneğine düşer ve sayılar toplamı tutar', () => {
+    const motor = grup('motor')
+    expect(motor?.secenekler).toEqual([{ deger: 'AC', ad: 'AC', n: 2 }, { deger: 'EC', ad: 'EC', n: 1 }, { deger: BELIRTILMEMIS, ad: 'Belirtilmedi', n: 1 }])
+    expect(motor?.secenekler.reduce((t, o) => t + o.n, 0)).toBe(m.length)
+  })
+  it('çap sayıdır, değere göre sıralıdır, Belirtilmedi seçeneği yoktur', () => {
+    expect(grup('cap')?.secenekler).toEqual([{ deger: 100, ad: '100', n: 2 }, { deger: 120, ad: '120', n: 1 }])
+  })
+})
+
+describe('aralikYazisi ve fark tablosu (TR-60…TR-68)', () => {
+  it('tek değer, aralık ve boş', () => {
+    expect(aralikYazisi([42], 'tr')).toBe('42')
+    expect(aralikYazisi([65, 335, 100], 'tr')).toBe('65–335')
+    expect(aralikYazisi([220, 1750], 'tr')).toBe('220–1.750')
+    expect(aralikYazisi([220, 1750], 'en')).toBe('220–1,750')
+    expect(aralikYazisi([86.3], 'tr')).toBe('86,3')
+    expect(aralikYazisi([], 'tr')).toBe('–')
+  })
+  const modeller = [
+    satir({ sku: '1', teknik: { max_delivery_m3h: 65, max_static_pressure_pa: 21, diameter_mm: 90 } }),
+    satir({ sku: '2', teknik: { max_delivery_m3h: 335, max_static_pressure_pa: 69, diameter_mm: 150 } }),
+    satir({ sku: '3', seri: { slug: 'vario', ad: 'Vario' } }),
+  ]
+  const seriler = turSerileri(
+    [aile({ id: 'a1', slug_tr: 'vortice-punto-banyo-fanlari', ad_tr: 'Vortice Punto' }), aile({ id: 'a2', slug_tr: 'vortice-ariett-banyo-fanlari', ad_tr: 'Vortice Ariett' })],
+    new Map([['a1', 2], ['a2', 1]]),
+    'tr',
+  )
+  it('seri kartları çoktan aza sıralanır', () => {
+    expect(seriler.map((s) => [s.ad, s.modelSayisi])).toEqual([['Vortice Punto', 2], ['Vortice Ariett', 1]])
+  })
+  it('değeri olmayan hücre "–", model sayısı seri kartıyla aynı', () => {
+    const f = farkTablosu(seriler, modeller.map((m, i) => ({ ...m, seriSlug: i < 2 ? seriler[0]?.slug ?? '' : seriler[1]?.slug ?? '' })), 'tr')
+    expect(f?.satirlar.find((s) => s.tur === 'model')?.degerler).toEqual(['2', '1'])
+    expect(f?.satirlar.find((s) => s.tur === 'debi')?.degerler).toEqual(['65–335', '–'])
+    expect(f?.satirlar.find((s) => s.tur === 'basinc')?.degerler).toEqual(['21–69', '–'])
+    expect(f?.satirlar.find((s) => s.tur === 'cap')?.degerler).toEqual(['90–150', '–'])
+  })
+  it('tek seri varsa tablo yok', () => {
+    expect(farkTablosu(seriler.slice(0, 1), [], 'tr')).toBeNull()
+  })
+})
+
+describe('turSerileri: modeli olmayan seri girmez', () => {
+  it('sayısı 0 ya da yok olan seri kartı yoktur', () => {
+    const s = turSerileri([aile({ id: 'a1', ad_tr: 'Dolu' }), aile({ id: 'a2', ad_tr: 'Boş' }), aile({ id: 'a3', ad_tr: 'Sayımsız' })], new Map([['a1', 3], ['a2', 0]]), 'tr')
+    expect(s.map((x) => x.ad)).toEqual(['Dolu'])
+  })
+})
+
+describe('turOzeti ve turSss', () => {
+  it('kapak özeti aralıkları ve motor tiplerini verir; değeri olmayan hücre null', () => {
+    const o = turOzeti([satir({ sku: '1', teknik: { max_delivery_m3h: 42, motor_type: 'EC', diameter_mm: 80 } }), satir({ sku: '2', teknik: { max_delivery_m3h: 1750, motor_type: 'AC', diameter_mm: 150 } })], 'tr')
+    expect(o).toEqual({ cap: 'Ø80–150', debi: '42–1.750', basinc: null, motor: 'AC · EC' })
+  })
+  it('SSS: sıraya göre, bu dilde soru ve cevabı dolu olanlar', () => {
+    const s = (sira: number, o: Partial<KatalogKategoriSss>): KatalogKategoriSss => ({ id: String(sira), kategori_id: 'k', sira, soru_tr: 'S', soru_en: 'Q', cevap_tr: 'C', cevap_en: 'A', ...o })
+    expect(turSss([s(2, { soru_tr: 'İkinci' }), s(1, { soru_tr: 'Birinci' }), s(3, { cevap_tr: ' ' })], 'tr').map((x) => x.soru)).toEqual(['Birinci', 'İkinci'])
+    expect(turSss([s(1, { soru_en: '' })], 'en')).toEqual([])
+  })
+})

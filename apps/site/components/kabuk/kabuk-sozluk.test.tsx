@@ -89,11 +89,13 @@ describe('düzenler: kabuk metni sözlükten gelir', () => {
   })
 
   it('kabuğa YALNIZ kabuk anahtarları gider: yedi dizgi, tam sözlük değil (kural 4)', async () => {
-    const vitrin = (await VitrinDuzeni({ children: SAYFA, params: parametre('tr') })) as ReactElement<{ metin: KabukMetni }>
+    // Vitrin düzeni kabuğu istemci sağlayıcılarıyla sarabilir (STS-40 teklif listesi); SiteShell'e kadar soyulur.
+    let vitrin = (await VitrinDuzeni({ children: SAYFA, params: parametre('tr') })) as ReactElement<{ metin?: KabukMetni; children?: ReactElement }>
+    while (vitrin.type !== SiteShell && vitrin.props.children) vitrin = vitrin.props.children as typeof vitrin
     const panel = (await PanelDuzeni({ children: SAYFA, params: parametre('en') })) as ReactElement<{ metin: KabukMetni }>
     for (const eleman of [vitrin, panel]) {
-      expect(Object.keys(eleman.props.metin).sort()).toEqual([...ANAHTAR_DEGERLERI].sort())
-      expect(Object.values(eleman.props.metin).every((deger) => typeof deger === 'string' && deger !== '')).toBe(true)
+      expect(Object.keys(eleman.props.metin ?? {}).sort()).toEqual([...ANAHTAR_DEGERLERI].sort())
+      expect(Object.values(eleman.props.metin ?? {}).every((deger) => typeof deger === 'string' && deger !== '')).toBe(true)
     }
     expect(vitrin.type).toBe(SiteShell)
     expect(panel.type).toBe(PanelShell)

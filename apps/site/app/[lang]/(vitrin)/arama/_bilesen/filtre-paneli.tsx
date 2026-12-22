@@ -1,0 +1,118 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useState, type CSSProperties } from 'react'
+import { FloatingNav } from '@/components/ds/navigation/FloatingNav'
+import { Chip } from '@/components/ds/surface/Chip'
+import { Panel } from '@/components/ds/surface/Panel'
+
+/**
+ * Arama süzgeci (URN-203 AR-10..13, AR-34, AR-35): ürün türü ve marka çipleri + Temizle. Her çipin adresi sunucuda hesaplanır (`?q` korunur,
+ * `tur`/`marka` yazılır, sayfa 1'e döner); tıklama yalnız o adrese gider, süzme sunucuda yapılır (liste ve sayaç sayfa yenilenince değişir).
+ * Seçili çip `aria-pressed` + "✓" (DS `Chip`), sayısı 0 olan seçili olmayan çip `disabled`. Bir grupta 2'den az çip varsa panel çizilmez.
+ *
+ * İki yüzey, tek veri: `md` ve üstü satır içi panel (AR-10); `md` altı prototipteki gibi yüzen "Filtrele" düğmesi (`FloatingNav`, alt çubuğun
+ * ve Teklif düğmesinin üstünde) ve alttan açılan `Panel` (AR-34/35: çip seçimi anında uygular, "Sonuçları göster (N)" kapatır).
+ * Yüzey seçimi CSS ile yapılır (`hidden md:flex` / `md:hidden`): sunucu çıktısı iki yüzeyi de taşır, pencere genişliği için istemci ölçümü yok.
+ */
+
+export interface SuzgecCipi {
+  deger: string
+  ad: string
+  sayi: number
+  secili: boolean
+  /** Bu çipe basınca gidilecek adres (seçiliyse seçimi kaldıran adres). */
+  href: string
+}
+
+// AR-10: kap 1366'da prototiple aynı boyda: dolgu 16/18, başlık 17/600 (satır 1,3), her grup "etiket üstte, çipler altta" (aralık 8), gruplar arası 12.
+const KUTU: CSSProperties = {
+  flexDirection: 'column',
+  gap: 'var(--bosluk-12)',
+  padding: 'var(--bosluk-16) var(--bosluk-18)',
+  background: 'hsl(var(--surface-card))',
+  border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
+  borderRadius: 'var(--bosluk-16)',
+}
+const GRUP: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }
+const CIPLER: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }
+const BASLIK_SATIRI: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-12)' }
+const ETIKET: CSSProperties = { fontSize: 'var(--size-caption)', fontWeight: 600, lineHeight: 1.3, color: 'hsl(var(--text-body))' }
+const SAYI: CSSProperties = { fontWeight: 400, fontVariantNumeric: 'tabular-nums' }
+// AR-11: masaüstü Temizle düğmesi 98×48 (çip 77×36 idi): boy `--dugme-boy`, yan dolgu 24 (yazı 49 + 48 ≈ 97).
+const TEMIZLE: CSSProperties = { height: 'var(--dugme-boy)', padding: '0 var(--bosluk-24)' }
+
+export function FiltrePaneli({
+  turler,
+  markalar,
+  temizleAdresi,
+  sonucSayisi,
+  metin,
+}: {
+  turler: readonly SuzgecCipi[]
+  markalar: readonly SuzgecCipi[]
+  /** Seçim varsa Temizle'nin adresi (yalnız `?q` kalır); yoksa `null` ve düğme çizilmez (AR-11). */
+  temizleAdresi: string | null
+  /** Geçerli sonuç sayısı (telefonda "Sonuçları göster (N)"). */
+  sonucSayisi: number
+  metin: Record<string, string>
+}) {
+  const yonlendirici = useRouter()
+  const [acik, setAcik] = useState(false)
+  // AR-10: panel yalnız bir grupta ≥2 çip varken anlamlıdır.
+  if (turler.length < 2 && markalar.length < 2) return null
+  const git = (href: string) => () => yonlendirici.push(href, { scroll: false })
+  const secimSayisi = [...turler, ...markalar].filter((c) => c.secili).length
+  const grup = (ad: string, cipler: readonly SuzgecCipi[]) =>
+    cipler.length < 2 ? null : (
+      <div role="group" aria-label={ad} style={GRUP}>
+        <span style={ETIKET}>{ad}</span>
+        <div style={CIPLER}>
+          {cipler.map((c) => (
+            <Chip key={c.deger} secili={c.secili} disabled={c.sayi === 0 && !c.secili} onClick={git(c.href)}>
+              {c.ad} <span style={SAYI}>{c.sayi}</span>
+            </Chip>
+          ))}
+        </div>
+      </div>
+    )
+  return (
+    <>
+      <section aria-labelledby="arama-filtre" className="hidden md:flex" style={KUTU} data-arama-filtre="">
+        <div style={BASLIK_SATIRI}>
+          <h2 id="arama-filtre" style={{ margin: 0, fontSize: 'var(--size-editorial)', fontWeight: 600, lineHeight: 1.3 }}>
+            {metin['ds.filtrele']}
+          </h2>
+          {temizleAdresi === null ? null : (
+            <Chip onClick={git(temizleAdresi)} style={TEMIZLE} data-arama-temizle="">
+              {metin['t.temizle']}
+            </Chip>
+          )}
+        </div>
+        {grup(metin['ds.urun-turu'] ?? '', turler)}
+        {grup(metin['t.marka'] ?? '', markalar)}
+      </section>
+
+      <div className="md:hidden" data-arama-filtre-mobil="">
+        <FloatingNav onFiltrele={() => setAcik(true)} filtreSayisi={secimSayisi} metin={{ 'ds.filtrele': metin['ds.filtrele'] ?? null }} />
+        <Panel
+          acik={acik}
+          mobil
+          sorma
+          baslik={metin['ds.filtrele']}
+          onKapat={() => setAcik(false)}
+          metin={{ 't.kapat': metin['t.kapat'] ?? null }}
+          eylemler={{
+            ana: { ad: `${metin['t.sonuclari-goster'] ?? ''} (${sonucSayisi})`, onClick: () => setAcik(false) },
+            ...(temizleAdresi === null ? {} : { ikincil: { ad: metin['t.temizle'] ?? '', onClick: git(temizleAdresi) } }),
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
+            {grup(metin['ds.urun-turu'] ?? '', turler)}
+            {grup(metin['t.marka'] ?? '', markalar)}
+          </div>
+        </Panel>
+      </div>
+    </>
+  )
+}

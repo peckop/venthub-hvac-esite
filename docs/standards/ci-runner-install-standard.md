@@ -129,6 +129,51 @@ tetiklenmedi: kuyruğun kesilmesi mekanizma ve test (INV-E2E-HIZLI-3/4) olarak k
   yükseltmesi; Chromium'un çalışma kütüphaneleri koşucu imajında zaten kurulu ("already the newest version"). Adım 2.6'ya göre KALDIRILABİLİR görünür, ama yazı tipi kümesini
   değiştirir: test ortamının yazı tipi kümesi değişirse reflow ve axe ölçümleri etkilenebilir. O karar ayrı bir iştir ve ÖLÇÜLMEDİ; bu işte yalnız adımın maliyeti gizlendi.
 
+### 2.10 Canlı veritabanı okuma cetveli: hangi kontrol, ne zaman canlıyı okur (OPS-780 / ALT-332 / ALT-344, 21-22 Aralık 2026)
+
+**Karar (Recep, yazılı: 21 Aralık yol süzgeci; 22 Aralık genişletme, kart OPS-791).** Canlı proje Free planda Nano (0,5 GB; IO tabanı 250 IOPS / 5 MB/s). CI koşucuları 20 Aralık 14Z-20Z'de 6 saatte ~209 bin okuma
+yaptı; 21 Aralık'ta (13:29Z ve ~14:00Z-22:16Z) disk IO bütçesi tükenip veritabanı bağlantı kabul etmedi. Bu yüzden canlıyı okuyan kapılar PR ve master itmesinde YALNIZ değişiklik canlıyı ilgilendiriyorsa koşar;
+geri kalan her şeyi GÜNDE 1 zamanlı koşu ve elle tetikleme denetler. Karar `scripts/ci/canli-db-gerekli-mi.cjs`'te; betik PR'ın/itmenin kendisinden değil TABANDAN (`git show HEAD^1:`) çıkarılır, taban kopyası
+yoksa ya da herhangi bir hata varsa kapılar KOŞAR. Zorunlu kontrol adları (`ci`, `admin-smoke`, `yeni-site`, `tarayici`) değişmez; `admin-smoke`ta atlama ADIM düzeyindedir (iş ADI yeşil biter ve koşu sayfasına
+"bu koşuda canlı okunmadı" yazar), db-advisor işleri zorunlu kontrol değildir (`gh api .../branches/master/protection` → `required_status_checks.contexts`, 21 Aralık'ta ölçüldü). Dal koruma ayarı DEĞİŞMEZ.
+**Canlıyı ilgilendiren yollar** (bu listedeki bir dosya değişirse kapılar KOŞAR): `supabase/**` (migration, edge fonksiyonu, ayar), `scripts/db/**` (kapı betikleri), `e2e/**`, `src/types/database.types.ts`,
+`docs/anon-yazma-politika-ilani.json` (anon-yazma nöbetçisinin girdisi), `scripts/katalog/katalog-sayim.mjs` ve `.github/ci-bagimliliklari/**` (kapıların içe aktardığı/çağırdığı dosyalar), `src/lib/rbac.ts`,
+`src/views/admin/**`, `src/lib/admin/**`, `src/components/admin/**` (rls-role-coverage bu üç yüzeyi YEREL tarar), `src/app/admin/**` ve `src/app/**/admin/**` (eski kuralın devamı, ihtiyatlı), `.github/workflows/db-advisor.yml`,
+`.github/workflows/e2e-smoke.yml`, `scripts/ci/canli-db-gerekli-mi.cjs`. ALT-350: admin-smoke'un SINADIĞI giriş ve ödeme hunisi yolları da listededir (`e2e/admin-smoke.e2e.ts` ve `e2e/checkout-smoke.e2e.ts`'in dokunduklarından
+türetildi: `src/middleware.ts`, `src/app/[lang]/{auth,cart,checkout}/`, `src/views/checkout/`, `src/contexts/{AuthContext,AuthContextDefinition,CartContext,CartProvider}`, `src/lib/{ensureSessionFresh,order,orderStatusService}.ts`,
+`src/lib/supabase/`, `src/app/api/{webhook,health}/`, `src/views/{LoginPage,CheckoutPage,CartPage}.tsx`, `src/hooks/{useAuth,useCartHook}.ts`, `src/utils/router.ts`; denetçi turu giriş formu ve checkout orkestrasını ekletti); bu dosyalar nadiren değişir, DB yükü artmaz. Bekçi listedeki her yolun depoda var olduğunu ölçer (taşıma listeyi sessizce boşaltamaz). `src/**` tamamı ve
+`package.json`/kilit dosyası DIŞARIDA kalır. Master itmesinde süzgeç yalnız `HEAD^1 == github.event.before` iken (tek commit) geçerlidir; çok commit'li itme, ilk itme ya da sıfır SHA'da kapılar koşar. Şüpheli yol (`..`, `\`, kontrol karakteri,
+mutlak yol, 1024+ karakter), boş/okunamayan liste ve 2000+ dosya da kapıları koşturur. Git farkı `--no-renames` ile okunur (taşıma, eski yolu gizleyemez).
+
+| Kontrol | PR / master itmesi, değişiklik canlıyı ilgilendirmiyor | PR / master itmesi, canlıyı ilgilendiriyor | Günlük zamanlı koşu ve elle tetikleme |
+|---|---|---|---|
+| db-advisor › advisor (SQL denetimleri) | ATLANIR | koşar | koşar (04:30 UTC) |
+| db-advisor › catalog-integrity (arama davranışı, aile-kategori dahil; 8 sn sorgu sınırı, tek sıra) | ATLANIR | koşar | koşar |
+| db-advisor › rls-role-coverage (anon-yazma, storage-yazma, webhook-yanıt, maliyet-kolon, RLS-sarma, denetim izi nöbetçileri) | ATLANIR | koşar | koşar |
+| db-advisor › tip-drift (Management API, canlı SQL değil) | KOŞAR (daraltılmadı) | koşar | koşar |
+| e2e-smoke › admin-smoke (kurulum, derleme ve test adımları) | adımlar ATLANIR, iş yeşil biter | koşar | koşar (05:00 UTC) |
+| ci, yeni-site, tarayici | KOŞAR (canlı okumaz) | koşar | yalnız PR/itme |
+
+**Master'da admin-smoke sırası.** admin-smoke master itmesinde kendi grubunda İPTALSİZ sıradadır (`cancel-in-progress: false`, `queue: max`): atlanan bir itme de işe girer ve iptalli grup olsaydı canlıyı ilgilendiren önceki
+commit'in smoke'unu iptal ederdi (denetçi bulgusu). Atlanan koşu saniyeler sürer. İmaj işleri ayrı gruplardadır (ALT-340), bu sıra yalnız smoke'ları dizer. Listede olmayan `scripts/ci/font-preload-olc.cjs` ve
+`scripts/ci/degisiklik-sinifi.cjs` gibi admin-smoke yardımcıları da aynı açık bedel sınıfındadır.
+
+**Görünür uyarı.** Günlük DB Advisor koşusunda bir kapı kırmızıysa `gunluk-uyari` işi koşu sayfasına kırmızı açıklama ve özet yazar ve kendisi kırmızı biter; GitHub zamanlı koşu başarısızlığını depo sahiplerine
+e-postayla da bildirebilir (bildirim cron satırını son düzenleyene gider, garanti değildir). Kalıcı bir kayıt (issue) açmak ek yazma izni ister; izin değişikliği bu işin dışındadır.
+
+**BEDEL (açık).** `src/` ve `apps/` değişikliğinde admin-smoke duman testi (render-döngüsü, ödeme hunisi) PR'da koşmaz: bozuk bir değişiklik birleşebilir ve ancak ertesi günkü zamanlı koşuda ya da elle tetiklemede
+görünür. catalog-integrity `src/**/*.ts(x)` içindeki kategori slug değişmezlerini (`Routes.category('…')`, `categorySlug:`) canlı kategorilerle karşılaştırır; bugün bunu yalnız dört dosya taşır ve DAR yol olarak listededir
+(`kategoriSayfasi.tsx`, `CategoryShowcase.tsx`, `ApplicationSolutions.tsx`, `CategoryLandingView.tsx`); bekçi testi desenleri `catalog-integrity.mjs`'ten okuyup slug taşıyan her dosyanın listede olduğunu ölçer (yeni dosya slug
+değişmezi taşırsa test kırmızı verir, dosya listeye eklenir). Admin-smoke girdilerinden `playwright.config.ts` listededir; `package.json` ve `pnpm-lock.yaml` bilerek DEĞİL (her bağımlılık PR'ı canlıyı okutmasın; bozulma günlük
+koşuda görünür; OPS kararı). Kalan açık bedel: bu dört dosya dışında, listede olmayan bir dosyaya eklenen slug değişmezi test tarafından PR'da yakalanır (kırmızı vitest), canlı doğrulaması ertesi sabah yapılır. Ek sınır: zamanlı
+koşu ile elle tetikleme `refs/heads/master` üzerinde aynı eşzamanlılık grubundadır ve birbirini iptal edebilir (iş akışı düzeyi `github.ref` anahtarı bekçilerle sabit; ayrı karar). `webhook-yanit-nobetcisi` yalnız son ~6 saati
+görür (pg_net.ttl), günlük koşu 24 saatin ~6'sını örter; sık hafif zamanlı iş ayrı karardır. Zamanlı koşu kırmızı bildirimi GitHub'da son cron düzenleyene gider, depo sahiplerine garanti değildir. Bu, yük kararının bilinçli bedelidir; ikinci aşama (geçici Postgres kopyası, ayrı kart) bu bedeli kaldırmayı hedefler.
+
+Bekçi: INV-CANLI-DB-YOL-SUZGECI-1 (`src/__tests__/conformance/canli-db-yol-suzgeci.test.ts`; sabotaj: ilgili listeden `supabase/`, `scripts/db/`, kapı iş akışı ya da karar betiği düşerse ve olay listesine `schedule` girerse kırmızı).
+
+**GERİ DÖNÜŞ ŞARTI.** Kopya veritabanı ya da Türkiye sunucusu (ALT-247) kurulup CI okumaları canlı projeye gitmez olunca bu daraltma KALDIRILIR ve her PR'da kapılar tam koşar. Bu geçici bir yük kalkanıdır,
+kalıcı kapı kararı değildir; kaldırma işi ALT-247 kapanışının maddesidir. **Kapıyı gevşettiği için** sahibi Recep'tir: kapsamı genişletmek (başka yol eklemek) Recep kararı ister.
+
 ## 3. Muafiyetler — ADLA yazılır
 
 **Şu an muafiyet YOK.** Liste bilerek boş: tek muafiyet (`db-advisor.yml`) yazıldığı

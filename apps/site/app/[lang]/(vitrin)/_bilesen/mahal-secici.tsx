@@ -1,11 +1,17 @@
 'use client'
 
 import { useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { WelcomeGuide, type WelcomeGuideSecenek } from '@/components/ds/home/WelcomeGuide'
+import { Button } from '@/components/ds/button/Button'
+import { WelcomeGuide, type WelcomeGuideKisaYol, type WelcomeGuideSecenek } from '@/components/ds/home/WelcomeGuide'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/SectionRail'
+import type { Dil } from '@/lib/dil'
 import type { MahalSayfaVerisi } from '@/lib/katalog/sayfa/anasayfa-mahal'
+import type { UrunSeridiVerisi } from '@/lib/katalog/sayfa/anasayfa-yukle'
 import { gecerliMahal, mahalAbone, mahalAdresi, mahalOku, mahalSec } from '@/lib/katalog/sayfa/mahal-secimi'
+import { mekanIziYaz } from '@/lib/katalog/sayfa/mekan-izi'
+import { SON_GEZILENLER, sonGezilenKarti, sonGezilenleriCoz } from '@/lib/katalog/sayfa/son-gezilen'
+import { tekrarAbone, tekrarOku, tekrarSunucu } from '@/lib/katalog/sayfa/tekrar-gelen'
 import { UrunSeridi } from './urun-seridi'
 
 /**
@@ -13,10 +19,13 @@ import { UrunSeridi } from './urun-seridi'
  * tarayıcıdadır (`?mekan=` adresi ve `localStorage['vh-mahal']`, bkz. `mahal-secimi.ts`), sayfa statik kalır (`searchParams` okunmaz).
  *
  * `useSyncExternalStore`: sunucu çizimi ve hidrasyonun ilk geçişi GENEL'dir (sunucu anlığı boş dize); tarayıcıda gerçek seçim okunur ve gerekirse hemen
- * yeniden çizilir. Ürün şeritleri, "Nasıl teklif alınır" ve marka ızgarası SUNUCUDA hazırlanıp `ReactNode` olarak gelir (RSC; burada yalnız yer değiştirir).
+ * yeniden çizilir. "Nasıl teklif alınır" ve marka ızgarası SUNUCUDA hazırlanıp `ReactNode` olarak gelir (RSC; burada yalnız yer değiştirir). Genel'in ürün
+ * şeritleri düz veri olarak gelir: tekrar gelen ziyaretçide (URN-262; `tekrar-gelen.ts`) şerit sırası ve "Tüm ürün ağacı →" bağlantısı burada kurulur ve
+ * kapağın üstüne "Son baktıklarınız" şeridi gelir (`son-gezilen.ts`, tarayıcı kaydı). Sunucu çıktısı her zaman ilk gelen hâlidir.
  *
  *  - Genel (varsayılan, bugünkü düzen): kapak, Nasıl teklif alınır, Markalar, ürün şeritleri. Kapak "Havalandırmada doğru model, tek seferde teklif.".
- *  - Mahal seçilince: kapak (mahalin başlığı ve alt yazısı), mahalin bölüm şeritleri (parça sırası), Markalar, Nasıl teklif alınır; Genel'in ürün şeritleri gizlenir.
+ *  - Mahal seçilince: kapak (mahalin başlığı ve alt yazısı), mahalin bölüm şeritleri (parça sırası, başlıkta "Tümü →" mahal sayfasına), "… için tüm
+ *    çözümler →" düğmesi, Markalar, Nasıl teklif alınır; Genel'in ürün şeritleri gizlenir. Mahal adresi rota tablosunda yoksa bağlantı ve düğme çizilmez.
  *  - Mahal verisi yoksa (`veri` null) ya da bilinmeyen `?mekan=` kodu: Genel; boş kutu çizilmez (sekme yok, şerit yok).
  *
  * Sekmeler ve çipler gerçek bağlantıdır (`?mekan=<kod>`; ctrl/cmd tık tarayıcıya kalır); tıklama sayfayı yeniden yüklemez. Çipler: bina seçiliyken o binanın
@@ -33,10 +42,24 @@ export interface MahalSeciciMetni {
   sik: string
   /** Kapaktaki bölüm kısayollarının etiketi ("Bu sayfadaki bölümler:"). */
   atla: string
+  /** Mahal şeritlerinin altındaki düğme; `{ad}` mahal adıdır. */
+  tumCozum: string
+  /** Mahal şeridi başlığındaki "Tümü →". */
+  tumu: string
+  /** "Tümü →" bağlantı adı; `{hedef}` şeridin adıdır. */
+  tumuAriaSablonu: string
   /** Genel kapak başlığı (h1). */
   baslik: string
   /** Genel kapak alt yazısı; sayılar yoksa `undefined` (çizilmez). */
   alt: string | undefined
+  /** Genel kapak ürün fotoğrafı (prototip sahne verisinin ilk görseli). */
+  gorsel?: string
+  /** Son şeridin devam bağlantısı ("Tüm ürün ağacı →"); yalnız ilk gelen ziyaretçide çizilir. */
+  agac: string
+  /** "Son baktıklarınız" şeridinin başlığı, açıklaması ve "Temizle" düğmesi. */
+  sonBaktiklariniz: string
+  sonAlt: string
+  temizle: string
 }
 
 export interface MahalSeciciProps {
@@ -47,8 +70,18 @@ export interface MahalSeciciProps {
   kartMetni: Record<string, string>
   oklar: { onceki: string; sonraki: string }
   yerel: string
-  /** Genel'in ürün şeritleri (sunucuda hazırlanmış). */
-  genel: ReactNode
+  /** Kartların ve son bakılan kayıtların dili (kayıt iki dilli ad ve adres taşır). */
+  dil: Dil
+  /** Kapağın altındaki kare karolar; yalnız telefonda çizilir (prototip: masaüstünde hepsi üst menüde vardır). */
+  kisaYollar?: WelcomeGuideKisaYol[]
+  /** Genel'in ürün şeritleri (düz veri; sırayı ve devam bağlantısını ziyaretçi durumuna göre bu uç kurar). */
+  genel: readonly UrunSeridiVerisi[]
+  /** Şerit adaylarının sonuncusu kartlı şerit verdi mi (yoksa "Tüm ürün ağacı →" hiç çıkmaz; prototip `gi === grSec.length - 1`). */
+  sonSeritKartli: boolean
+  /** "Tüm ürün ağacı →" hedefi (Ürünler kökü). */
+  agacHref: string
+  /** Seri kodu -> kök kategori kodu (tekrar gelende son bakılan ürünün grubu şeridi başa alınır). */
+  seriGrubu: Readonly<Record<string, string>>
   /** "Nasıl teklif alınır" bölümü (sunucuda hazırlanmış; boşsa `null`). */
   nasil: ReactNode
   /** Markalar bölümü (sunucuda hazırlanmış; boşsa `null`). */
@@ -68,9 +101,17 @@ function satiraIn(id: string): void {
   if (!azalt && typeof bolum.animate === 'function') bolum.animate([{ background: 'hsl(var(--p2-tint))' }, { background: 'transparent' }], { duration: 1400, easing: 'ease-out' })
 }
 
-export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, genel, nasil, markalar }: MahalSeciciProps) {
+/** Sunucu ve hidrasyonun ilk geçişinde "son baktıklarınız" kaydı yoktur (kayıt tarayıcıdadır). */
+const SUNUCU_KAYDI = (): string | null => null
+
+export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, dil, kisaYollar, genel, sonSeritKartli, agacHref, seriGrubu, nasil, markalar }: MahalSeciciProps) {
   const mobil = useContext(OlcuBaglam)
   const anlik = useSyncExternalStore(mahalAbone, mahalOku, SUNUCU_ANLIGI)
+  // İlk gelen ↔ tekrar gelen: açılışta bir kez (sunucu çıktısı ilk gelen; hidrasyon sonrası tarayıcı kaydı okunur, `tekrar-gelen.ts`).
+  const tekrar = useSyncExternalStore(tekrarAbone, tekrarOku, tekrarSunucu)
+  const sonHam = useSyncExternalStore(SON_GEZILENLER.abone, SON_GEZILENLER.oku, SUNUCU_KAYDI)
+  const sonKayitlar = useMemo(() => sonGezilenleriCoz(sonHam), [sonHam])
+  const sonKartlar = useMemo(() => sonKayitlar.map((kayit) => sonGezilenKarti(kayit, dil)), [sonKayitlar, dil])
   /** Mekân seçilmeden önce açık olan bina (tıklamayla kurulur; adresten gelen mekânda bilinmez ve Genel sayılır). */
   const [sonBina, setSonBina] = useState('')
   const kodlar = useMemo(() => new Set(veri === null ? [] : Object.keys(veri.mahaller)), [veri])
@@ -80,17 +121,21 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, genel, nasil
   const sonBinaIcerigi = veri !== null && sonBina !== '' ? veri.mahaller[sonBina] : undefined
   const binaKod = icerik === undefined ? '' : icerik.tip === 'bina' ? icerik.kod : sonBinaIcerigi?.tip === 'bina' ? sonBina : ''
 
-  const sec = (kod: string, bina: string) => {
+  // Seçim tıklamayla olur: sekme/çip `?mekan=` süzgecine çevrilir, mekân izi oturuma yazılır (prototip `KT.mekanKoy`; Genel izi siler).
+  const sec = (kod: string, bina: string, ad: string) => {
     setSonBina(bina)
+    mekanIziYaz(kod, ad)
     mahalSec(kod)
   }
 
+  // Bina sekmesi ve mekân çipi bağlantısı mahal SAYFASIDIR (prototip `href: m.adres[dkM]`; ctrl/cmd tık oraya gider), tıklama sayfayı yenilemez.
+  // Genel'in mahal sayfası yoktur: bağlantısı `?` (aynı sayfa, süzgeçsiz; prototipte bağlantısız düğme, işlevi aynı).
   const mahaller: WelcomeGuideSecenek[] | undefined =
     veri === null
       ? undefined
       : [
-          { id: 'genel', ad: metin.genel, href: mahalAdresi(''), secili: binaKod === '', onClick: () => sec('', '') },
-          ...veri.sekmeler.map((s) => ({ id: s.kod, ad: s.ad, href: mahalAdresi(s.kod), secili: binaKod === s.kod, onClick: () => sec(s.kod, s.kod) })),
+          { id: 'genel', ad: metin.genel, href: mahalAdresi(''), secili: binaKod === '', onClick: () => sec('', '', '') },
+          ...veri.sekmeler.map((s) => ({ id: s.kod, ad: s.ad, href: s.href, secili: binaKod === s.kod, onClick: () => sec(s.kod, s.kod, s.ad) })),
         ]
   const cipler = veri === null ? [] : binaKod === '' ? veri.sikMekanlar : (veri.mahaller[binaKod]?.mekanlar ?? [])
   const mekanlar =
@@ -98,7 +143,7 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, genel, nasil
       ? undefined
       : {
           etiket: binaKod === '' ? metin.sik : metin.mekanlar,
-          liste: cipler.map((m) => ({ id: m.kod, ad: m.ad, href: mahalAdresi(m.kod), secili: secili === m.kod, onClick: () => sec(m.kod, binaKod) })),
+          liste: cipler.map((m) => ({ id: m.kod, ad: m.ad, href: m.href, secili: secili === m.kod, onClick: () => sec(m.kod, binaKod, m.ad) })),
         }
   const atla =
     icerik === undefined || icerik.seritler.length === 0
@@ -107,7 +152,7 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, genel, nasil
 
   const baslik = icerik === undefined ? metin.baslik : icerik.baslik
   const alt = icerik === undefined ? metin.alt : icerik.alt === '' ? undefined : icerik.alt
-  const gorsel = icerik?.gorsel
+  const gorsel = icerik === undefined ? metin.gorsel : icerik.gorsel
 
   const kapak = (
     <div data-as="kim" className="min-w-0">
@@ -121,17 +166,65 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, genel, nasil
         atlaBicim="liste"
         atla={atla}
         mobil={mobil}
+        sabitYol={mobil && (kisaYollar?.length ?? 0) > 0}
+        kisaYollar={mobil ? kisaYollar : undefined}
       />
     </div>
   )
 
+  // "Son baktıklarınız" (prototip `order:-3`): kapağın ÜSTÜNDE, her kipte; "Temizle" kaydı boşaltır ve şerit kalkar (düzen kararı donuk kalır).
+  const sonSeridiCiz = (): ReactNode => {
+    if (sonKartlar.length === 0) return null
+    return (
+      <UrunSeridi
+        id="as-son"
+        ilk={false}
+        kisisel
+        baslik={metin.sonBaktiklariniz}
+        alt={metin.sonAlt}
+        temizle={{ ad: metin.temizle, onClick: () => SON_GEZILENLER.temizle() }}
+        kartlar={sonKartlar}
+        metin={kartMetni}
+        oklar={oklar}
+        yerel={yerel}
+      />
+    )
+  }
+  const sonSerit = sonSeridiCiz()
+
+  // Genel'in ürün şeritleri. Tekrar gelende son bakılan ürünün grubu başa alınır (prototip `sonG`; en çok 3 şerit, kalanlar sırasıyla). Şerit
+  // sayfada hazır olanlardandır: son bakılan grup hazır üç şeritte değilse sıra değişmez (statik sayfada o grubun şeridi yoktur).
+  const sonSeri = tekrar ? sonKayitlar[0]?.seriSlug : undefined
+  const sonGrup = sonSeri !== undefined && Object.hasOwn(seriGrubu, sonSeri) ? seriGrubu[sonSeri] : undefined
+  const siraliGenel = sonGrup === undefined ? genel : [...genel.filter((serit) => serit.kod === sonGrup), ...genel.filter((serit) => serit.kod !== sonGrup)]
+  // "Tüm ürün ağacı →" yalnız İLK GELENDE ve yalnız SON adayın şeridinde (prototip `!TEKRAR && gi === grSec.length - 1`); son aday kartsızsa hiç çıkmaz.
+  const agacBagi = !tekrar && sonSeritKartli ? { ad: metin.agac, href: agacHref } : undefined
+  const genelSeritleriCiz = (): ReactNode => {
+    return siraliGenel.map((serit, i) => (
+      <UrunSeridi
+        key={serit.id}
+        id={serit.id}
+        ilk={i === 0}
+        baslik={serit.ad}
+        tumu={{ metin: metin.tumu, href: serit.href, aria: metin.tumuAriaSablonu.split('{hedef}').join(serit.ad) }}
+        devam={i === siraliGenel.length - 1 ? agacBagi : undefined}
+        kartlar={serit.kartlar}
+        metin={kartMetni}
+        oklar={oklar}
+        yerel={yerel}
+      />
+    ))
+  }
+  const genelSeritleri = genelSeritleriCiz()
+
   if (veri === null || icerik === undefined) {
     return (
       <>
+        {sonSerit}
         {kapak}
         {nasil}
         {markalar}
-        {genel}
+        {genelSeritleri}
       </>
     )
   }
@@ -143,13 +236,35 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, genel, nasil
     })
     return kartlar.length === 0
       ? []
-      : [<UrunSeridi key={serit.id} id={serit.id} ilk={i === 0} baslik={serit.ad} kartlar={kartlar} metin={kartMetni} oklar={oklar} yerel={yerel} />]
+      : [
+          <UrunSeridi
+            key={serit.id}
+            id={serit.id}
+            ilk={i === 0}
+            baslik={serit.ad}
+            tumu={{ metin: metin.tumu, href: icerik.href, aria: metin.tumuAriaSablonu.split('{hedef}').join(serit.ad) }}
+            kartlar={kartlar}
+            metin={kartMetni}
+            oklar={oklar}
+            yerel={yerel}
+          />,
+        ]
   })
+
+  const tumCozumMetni = metin.tumCozum.split('{ad}').join(icerik.ad)
 
   return (
     <>
+      {sonSerit}
       {kapak}
       {seritler}
+      {seritler.length === 0 ? null : (
+        <div data-as="grup" className="flex min-w-0">
+          <Button tur="cerceveli" href={icerik.href}>
+            {tumCozumMetni}
+          </Button>
+        </div>
+      )}
       {markalar}
       {nasil}
     </>

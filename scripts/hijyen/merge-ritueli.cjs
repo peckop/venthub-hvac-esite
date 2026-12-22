@@ -58,7 +58,7 @@
 
 'use strict'
 
-const { execFileSync } = require('child_process')
+const { execFileSync, spawnSync } = require('child_process')
 const fs = require('fs')
 const path = require('path')
 
@@ -610,7 +610,203 @@ function degerlendir(girdi) {
       '  — birlestirme OPS-192 yolundan: tam fark okunur, ARAC hukmu, elle gh pr merge (--admin YOK). Istisna yok.')
   }
 
+  // 10 — KART DURUMU TAZE (ALT-326): PR, bekleyen menü sayfası listesine ya da kart-durum.json'a dokunuyorsa dosya panonun ŞİMDİKİ
+  // okumasıyla karşılaştırılır (`kart-durum.cjs --dogrula`). `undefined` = çağıran ölçmedi (eski fikstür) → madde eklenmez;
+  // `null` = dokunuş OKUNAMADI (fail-closed KIRMIZI); `{gerekli:false}` = dokunmuyor → madde GÖRÜNMEZ (çıktı değişmez).
+  // Gerekli ise: doğrulayıcı betik PR'da değiştiyse KIRMIZI (kendi kendini doğrulayamaz; OPS-192 yolundan), çıkış 0 dışı KIRMIZI;
+  // 3 = ÖLÇÜLEMEDİ de KIRMIZI ("geçti" değildir). Ölçüm `kartDurumuOlc` ile git BLOB'larından yapılır (çalışma ağacı ölçülmez:
+  // kirli ağaç ne yeşile ne kırmızıya çevirebilir). Detaya bekleyen listeden eklenen/çıkarılan adres sayısı yazılır (denetçi görsün).
+  if (girdi.kartDurum === null) {
+    ekle(10, 'KART DURUMU TAZE', false, 'degisen dosya listesi OKUNAMADI — kart-durum.json\'a dokunuluyor mu bilinmiyor, olculemedi (fail-closed)')
+  } else if (girdi.kartDurum && girdi.kartDurum.gerekli === true) {
+    const k = girdi.kartDurum
+    const ozet = (k.ozet || '').split('\n').filter(Boolean).slice(0, 3).join(' | ')
+    // Detay eki: adres sayısı + dosya yaşı + okunan pano (HEPSİ yalnız BİLGİ: karar `kod` ve doğrulayıcı değişikliğinden gelir, bunlardan değil).
+    const adresEki = Number.isInteger(k.eklenen) && Number.isInteger(k.cikarilan) ? ' · bekleyen adres: +' + k.eklenen + ' -' + k.cikarilan : ''
+    const sayiEki = adresEki + kartDurumBilgiEki(k)
+    if (k.dogrulayiciDegisti) {
+      ekle(10, 'KART DURUMU TAZE', false,
+        'scripts/board/kart-durum.cjs bu PR\'da DEGISIYOR — dogrulayici kendi kendini dogrulayamaz. Birlestirme OPS-192 yolundan: ' +
+        'tam fark okunur, ARAC hukmu, elle gh pr merge (--admin YOK).' + sayiEki)
+    } else if (k.kod === 0) {
+      ekle(10, 'KART DURUMU TAZE', true, (ozet || 'kart-durum.json panoyla ayni') + sayiEki)
+    } else if (k.kod === 3) {
+      ekle(10, 'KART DURUMU TAZE', false, 'OLCULEMEDI (pano dosyasi yok/okunamadi) — "gecti" DEGIL (fail-closed): ' + ozet + sayiEki)
+    } else if (k.kod === 1) {
+      ekle(10, 'KART DURUMU TAZE', false, 'FARK/BOZUK — pano dosyadan farkli ya da dosya elle duzenlenmis: ' + ozet + '  — node scripts/board/kart-durum.cjs --yaz, commit' + sayiEki)
+    } else {
+      ekle(10, 'KART DURUMU TAZE', false, 'dogrulayici CALISMADI (cikis ' + String(k.kod) + ') — olculemedi (fail-closed): ' + ozet + sayiEki)
+    }
+  }
+
   return { maddeler, kirmizi: maddeler.filter((m) => !m.gecti).length }
+}
+
+/**
+ * Kart durumu ölçümünü tetikleyen yollar (ALT-326). TAM yol eşitliği (ön ek değil): bekleyen menü listesi, onun kart durumu dosyası,
+ * listeyi tüketen canlı menü testi (menu.e2e.ts: karar çağrısını söküp kapıyı sessizce kapatmak da bir kapı değişikliğidir) ve
+ * doğrulayıcı betik. Değişiklik bunlardan birine dokunuyorsa madde 10 koşar; dokunmuyorsa koşmaz (ilgisiz PR'ı pano hareketi
+ * kilitlemesin: kart başka yerde Done olunca HER PR kırmızı olurdu, gürültülü kapı okunmaz, §25).
+ */
+const KART_DURUM_JSON = 'apps/site/e2e/kart-durum.json'
+const KART_DURUM_LISTE = 'apps/site/e2e/bekleyen-menu.ts'
+const KART_DURUM_MENU_E2E = 'apps/site/e2e/menu.e2e.ts'
+const KART_DURUM_DOGRULAYICI = 'scripts/board/kart-durum.cjs'
+const KART_DURUM_YOLLARI = [KART_DURUM_JSON, KART_DURUM_LISTE, KART_DURUM_MENU_E2E, KART_DURUM_DOGRULAYICI]
+
+/**
+ * Dosya yaşı BİLGİ eşikleri (saat). Canlı menü testi dosyayı `yaş > 3 gün` olunca bayat sayar (apps/site/e2e/bekleyen-menu.ts
+ * KART_DURUM_BAYATLIK_MS); ritüel 48 saati geçince "yakında bayat", 72 saati geçince "3 gün sınırı AŞILDI" der. Madde KIRMIZI OLMAZ:
+ * tazelik ölçümü canlı testtedir, buradaki satır yalnız birleştiren kişi yenilemenin yaklaştığını görsün diyedir.
+ */
+const KART_DURUM_YAKIN_SAAT = 48
+const KART_DURUM_BAYAT_SAAT = 72
+
+/**
+ * Madde 10 detayına eklenen BİLGİ parçaları (yaş, pano); karar vermez. SAF. `yasSaat`: undefined = çağıran ölçmedi (ek yok), null = okunamadı;
+ * `pano`: { ad (yalnız dosya adı, yol YAZILMAZ), mtime (ISO, saniye), ezildi } ya da yok. `ezildi` = pano --db ya da VENTHUB_KANBAN_DB ile
+ * varsayılan ana depo panosundan başka bir dosyaya yöneltilmiş: sahte bir panoyla alınan "yeşil" gerçek panoyu yansıtmaz, birleştiren görsün.
+ * @param {{ yasSaat?: number|null, pano?: { ad: string, mtime: string|null, ezildi: boolean }|null }} k
+ * @returns {string}
+ */
+function kartDurumBilgiEki(k) {
+  const parca = []
+  if (k.yasSaat === null) {
+    parca.push('dosya yaşı okunamadı')
+  } else if (typeof k.yasSaat === 'number' && Number.isFinite(k.yasSaat)) {
+    let s = 'dosya yaşı ' + Math.floor(k.yasSaat) + ' sa'
+    if (k.yasSaat > KART_DURUM_BAYAT_SAAT) s += ' (3 gün sınırı AŞILDI: canlı menü testi dosyayı bayat sayar, yenile)'
+    else if (k.yasSaat > KART_DURUM_YAKIN_SAAT) s += ' (yakında bayat: 2 günü geçti)'
+    parca.push(s)
+  }
+  const p = k.pano
+  if (p && typeof p.ad === 'string') {
+    parca.push('pano ' + p.ad + ', son değişiklik ' + (p.mtime ? p.mtime : 'okunamadı'))
+    if (p.ezildi === true) {
+      parca.push('UYARI: pano ezilmiş (VENTHUB_KANBAN_DB ya da --db varsayılan ana depo panosundan başka dosya): ' + p.ad + ' gerçek panoyu yansıtmayabilir')
+    }
+  }
+  return parca.length ? ' · ' + parca.join(' · ') : ''
+}
+
+/** Pano yolu karşılaştırma anahtarı: gerçek yol (dosya yoksa üst dizini), düz bölü, Windows'ta küçük harf. */
+function panoYoluAnahtari(yol) {
+  let y = path.resolve(String(yol))
+  try {
+    y = fs.realpathSync(y)
+  } catch {
+    try { y = path.join(fs.realpathSync(path.dirname(y)), path.basename(y)) } catch { /* çözülemeyen yol olduğu gibi karşılaştırılır */ }
+  }
+  y = y.replace(/\\/g, '/').replace(/\/+$/, '')
+  return process.platform === 'win32' ? y.toLowerCase() : y
+}
+
+/** kart-durum.json blob'unun yaşı (saat, 2 ondalık); generatedAt bozuksa ya da ölçüm anı geçersizse null. */
+function kartDurumDosyaYasi(metin, simdi) {
+  try {
+    const olusma = Date.parse(JSON.parse(metin).generatedAt)
+    const an = simdi === undefined ? Date.now() : new Date(simdi).getTime()
+    if (!Number.isFinite(olusma) || !Number.isFinite(an)) return null
+    return Math.round(((an - olusma) / 3600000) * 100) / 100
+  } catch {
+    return null
+  }
+}
+
+/**
+ * PR kart durumu ölçümünü gerektiriyor mu? SAF. Girdi `--no-renames` listesidir; ters bölü normalleştirilir.
+ * @param {string[]|null|undefined} dosyalar
+ * @returns {{ gerekli: boolean, dogrulayiciDegisti: boolean, tetikleyen: string[] }}
+ */
+function kartDurumGerekli(dosyalar) {
+  const ad = (dosyalar || []).map((d) => String(d).replace(/\\/g, '/'))
+  const tetikleyen = ad.filter((d) => KART_DURUM_YOLLARI.includes(d))
+  return { gerekli: tetikleyen.length > 0, dogrulayiciDegisti: tetikleyen.includes(KART_DURUM_DOGRULAYICI), tetikleyen }
+}
+
+/**
+ * Madde 10 ölçümü (ALT-326, O3). ÇALIŞMA AĞACINI OKUMAZ: birleşecek olan şey `origin/<dal>` ucundaki blob'lardır; ağaçtaki commit'e
+ * girmemiş bir düzeltme ölçümü yeşile, commit'e girmemiş bir kirlilik kırmızıya çevirirdi (ikisi de yanlış). Üç dosya geçici
+ * dizine `git show` ile çıkarılır: bekleyen menü ve kart durumu DAL ucundan, doğrulayıcı betik `origin/master`'dan (PR kendi
+ * gevşetilmiş doğrulayıcısıyla kendini geçiremesin). Doğrulayıcı `--menu/--cikti/--db` ile koşar; geçici dizin HER yolda silinir.
+ * Ek olarak bekleyen listenin master'a göre eklenen/çıkarılan (adres, kart) çiftleri sayılır (denetçi PR'ın liste etkisini görsün).
+ *
+ * @param {(args: string[]) => string} git  HAM çıktı veren git (`-C <ağaç>`); trim ETMEZ (blob baytları aynen)
+ * @param {string} dal  PR dalı (`origin/<dal>` yerelde olmalı)
+ * @param {{ db?: string|null, tmpKok?: string, simdi?: string|number|Date }} [secenek]  db: pano sqlite yolu (yoksa VENTHUB_KANBAN_DB, sonra git-common-dir'den ana depo);
+ *   simdi: dosya yaşı için ölçüm anı (yalnız testler; varsayılan Date.now())
+ * @returns {{ kod: number|null, ozet: string, eklenen: number|null, cikarilan: number|null, yasSaat?: number|null, pano?: { ad: string, mtime: string|null, ezildi: boolean } }}
+ *   kod null = okunamadı/çalışmadı (fail-closed). yasSaat/pano BİLGİdir (madde 10 detayına yazılır, karar vermez); okunamadan dönen yollarda yok.
+ */
+function kartDurumuOlc(git, dal, secenek = {}) {
+  const bilgi = { yasSaat: undefined, pano: undefined }
+  const sonuc = (kod, ozet, eklenen = null, cikarilan = null) => ({ kod, ozet, eklenen, cikarilan, yasSaat: bilgi.yasSaat, pano: bilgi.pano })
+  let dizin = null
+  try {
+    dizin = fs.mkdtempSync(path.join(secenek.tmpKok || process.env.RUNNER_TEMP || process.env.TMPDIR || process.env.TEMP || '/tmp', 'kart-durum-ritual-'))
+    const oku = (ref, yol) => {
+      try { return { metin: git(['show', ref + ':' + yol]) } } catch (e) {
+        const neden = e && e.stderr ? ' (' + String(e.stderr).split('\n')[0].slice(0, 120) + ')' : ''
+        return { hata: 'okunamadi: ' + ref + ':' + yol + ' blob\'u okunamadi' + neden }
+      }
+    }
+    const betik = oku('origin/master', KART_DURUM_DOGRULAYICI)
+    if (betik.hata) return sonuc(null, betik.hata + ' — dogrulayici PR\'dan degil origin/master\'dan alinir')
+    const json = oku('origin/' + dal, KART_DURUM_JSON)
+    if (json.hata) return sonuc(null, json.hata)
+    bilgi.yasSaat = kartDurumDosyaYasi(json.metin, secenek.simdi)
+    const liste = oku('origin/' + dal, KART_DURUM_LISTE)
+    if (liste.hata) return sonuc(null, liste.hata)
+    const betikYolu = path.join(dizin, 'kart-durum.cjs')
+    const jsonYolu = path.join(dizin, 'kart-durum.json')
+    const listeYolu = path.join(dizin, 'bekleyen-menu.ts')
+    fs.writeFileSync(betikYolu, betik.metin)
+    fs.writeFileSync(jsonYolu, json.metin)
+    fs.writeFileSync(listeYolu, liste.metin)
+
+    // Liste etkisi: master listesi yoksa (ilk PR) boş sayılır; blok bulunamazsa sayı null (katı ayrıştırma doğrulayıcıdadır ve zaten
+    // kırmızı verir; burası yalnız sayar). Doğrulayıcıyı require etmeyiz: modül yalnız yerleşik modül ister (INV-RITUEL-5).
+    let eklenen = null
+    let cikarilan = null
+    try {
+      const ciftler = (metin) => {
+        const blok = /export const BEKLEYEN_MENU[^\n]*\{\n([\s\S]*?)\n\}/.exec(String(metin).replace(/\r\n/g, '\n'))
+        if (!blok) throw new Error('BEKLEYEN_MENU blogu yok')
+        return new Set([...blok[1].matchAll(/^[ \t]*'(\/[^'\n]+)':[ \t]*'(URN-\d{1,5})'/gm)].map((m) => m[1] + ' ' + m[2]))
+      }
+      const eski = oku('origin/master', KART_DURUM_LISTE)
+      const onceki = eski.hata ? new Set() : ciftler(eski.metin)
+      const sonraki = ciftler(liste.metin)
+      eklenen = [...sonraki].filter((c) => !onceki.has(c)).length
+      cikarilan = [...onceki].filter((c) => !sonraki.has(c)).length
+    } catch { /* sayı bilgi satırıdır, ölçüt değil */ }
+
+    // Pano: elle verilen (--db / VENTHUB_KANBAN_DB) ya da ana depodaki varsayılan. Elle verilen varsayılandan FARKLIYSA `ezildi`.
+    const acikDb = secenek.db || process.env.VENTHUB_KANBAN_DB || null
+    let varsayilanDb = null
+    try {
+      const ortak = git(['rev-parse', '--path-format=absolute', '--git-common-dir']).trim()
+      if (ortak) varsayilanDb = path.join(path.dirname(ortak), '.wrongstack', 'kanbans', '_kanban.sqlite')
+    } catch { /* doğrulayıcı kendi çözümüne düşer; pano yoksa çıkış 3 */ }
+    const db = acikDb || varsayilanDb
+    if (db) {
+      let mtime = null
+      try { mtime = fs.statSync(db).mtime.toISOString().slice(0, 19) + 'Z' } catch { /* pano yok: doğrulayıcı çıkış 3 verir */ }
+      bilgi.pano = {
+        ad: path.basename(db),
+        mtime,
+        ezildi: Boolean(acikDb) && (varsayilanDb === null || panoYoluAnahtari(acikDb) !== panoYoluAnahtari(varsayilanDb)),
+      }
+    }
+    const r = spawnSync(process.execPath,
+      [betikYolu, '--dogrula', '--menu', listeYolu, '--cikti', jsonYolu, ...(db ? ['--db', db] : [])],
+      { cwd: dizin, encoding: 'utf8', timeout: 60000, windowsHide: true })
+    return sonuc(r.status, String(r.stdout || '') + String(r.stderr || ''), eklenen, cikarilan)
+  } catch (e) {
+    return sonuc(null, 'okunamadi: olcum kurulamadi — ' + String((e && e.message) || e).slice(0, 160))
+  } finally {
+    if (dizin) { try { fs.rmSync(dizin, { recursive: true, force: true }) } catch { /* geçici dizin; bir sonraki koşuda yeni ad */ } }
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -761,6 +957,7 @@ function ozDogrulama(yerelMetin, masterMetin) {
 
 module.exports = {
   ozDogrulama,
+  kartDurumGerekli, KART_DURUM_YOLLARI, kartDurumuOlc,
   turetCekirdek, turetCekirdekTabandan, workflowCoz, workflowDegisiklikleri, KAPI_TANIM_ONEKLERI, adListesiCoz, degisenAdlari, degerlendir, onayGecerli, okumaSorusuGerekli, edgeDegisiklikleri, acikIncelemeBulgusu,
   imajKapisiCoz, imajKapisiTuret, yolDeseniEslesir, emekliMi, emekliKapi, EMEKLI_HARICI_KAPILAR,
   DUSEN_KOVALARI, BEKLEYEN_KOVALARI, ONAY_ASGARI, OKUMA_SORUSU_YOLLARI, OKUMA_SORUSU_METNI,
@@ -908,10 +1105,32 @@ if (require.main === module) {
     : 'TURETILEMEDI (' + imaj.sinir + ') — imaj yolu degisen PR\'da fail-closed'))
   for (const s of sinirlar) yaz('  ⚠sinir : ' + s)
 
+  // ALT-326 madde 10: PR bekleyen menü listesine/kart durumu dosyasına/canlı menü testine dokunuyorsa dosya panoyla karşılaştırılır.
+  // Ölçüm ÇALIŞMA AĞACINI okumaz (O3): `kartDurumuOlc` üç dosyayı `git show` ile çıkarır (menü ve json origin/<dal> ucundan, doğrulayıcı
+  // origin/master'dan); AGAC'ın hangi dalda/ne kadar kirli olduğu sonucu değiştirmez. Doğrulayıcı PR'da değişse bile sayı eki için ölçülür.
+  const gitHam = (args) => execFileSync('git', ['-C', AGAC, ...args], { encoding: 'utf8', timeout: 120000, maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
+  let kartDurum
+  if (degisenDosyalar === null) {
+    kartDurum = null
+  } else {
+    const g = kartDurumGerekli(degisenDosyalar)
+    kartDurum = { gerekli: g.gerekli, dogrulayiciDegisti: g.dogrulayiciDegisti }
+    if (g.gerekli) {
+      const o = kartDurumuOlc(gitHam, dal)
+      kartDurum.kod = o.kod
+      kartDurum.ozet = o.ozet
+      kartDurum.eklenen = o.eklenen
+      kartDurum.cikarilan = o.cikarilan
+      kartDurum.yasSaat = o.yasSaat
+      kartDurum.pano = o.pano
+    }
+  }
+
   const { maddeler, kirmizi } = degerlendir({
     pv, pvHata, kapilar, cekirdek, uzakSha, migrationlar, mergeCommitSha, onay: ONAY, functionsDegisen, inceleme,
     imajKapisi: imaj.kapi, degisenDosyalar, fetchTamam,
     workflowDegisen: degisenDosyalar === null ? null : workflowDegisiklikleri(degisenDosyalar),
+    kartDurum,
   })
   for (const m of maddeler) {
     yaz((m.gecti ? '  YESIL   ' : '  ⛔KIRMIZI ') + m.no + '. ' + m.ad + (m.detay ? '  — ' + m.detay : ''))

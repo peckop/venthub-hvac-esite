@@ -17,7 +17,17 @@ export const PANEL_GRUBU = '(panel)'
 /** Rota şablonu → taranacak somut adresler. Yeni vitrin sayfası eklenince buraya. */
 export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>> = {
   '[lang]': ['/tr', '/en'],
-  '[lang]/hesap': ['/tr/hesap', '/en/hesap'],
+  // EN adresi dışarıda farklıdır; proxy içeride `hesap` klasörüne yazar (lib/rota/ic-yazim, ALT-320).
+  '[lang]/hesap': ['/tr/hesap', '/en/account'],
+  // URN-203 arama sonuç sayfası: sorgusuz adres "en az 2 karakter" durumunu çizer ve veritabanı OKUMAZ (aramaYap kısa sorguda yükleyiciyi çağırmaz),
+  // bu yüzden DB'siz tarayıcı kapısı tarar. EN adresi dışarıda `search`; proxy içeride `arama` klasörüne yazar (lib/rota/ic-yazim, ALT-320).
+  '[lang]/arama': ['/tr/arama', '/en/search'],
+  // Yasal sayfalar (URN-208): DB okumaz, tarayıcı kapısı tarar. EN adresi iç yazımla aynı klasöre gelir.
+  '[lang]/yasal/kvkk': ['/tr/yasal/kvkk', '/en/legal/privacy-notice'],
+  '[lang]/yasal/gizlilik': ['/tr/yasal/gizlilik', '/en/legal/privacy-policy'],
+  '[lang]/yasal/cerez': ['/tr/yasal/cerez', '/en/legal/cookies'],
+  '[lang]/yasal/kullanim-kosullari': ['/tr/yasal/kullanim-kosullari', '/en/legal/terms-of-use'],
+  '[lang]/yasal/iade': ['/tr/yasal/iade', '/en/legal/returns'],
   // URN-189 D0: ürünler ve uygulama alanları (kategori, uygulama alanı). Adresler rota tablosundan (lib/rota) seçilmiş gerçek kayıtlardır.
   // URN-189 ürünler kökü (OPS-754, ALTYAPI izni): kök kategoriler kartları. Adresler rota tablosunun kök kaydı (`kok.urunler`).
   '[lang]/[bolum]': ['/tr/urunler', '/en/products'],

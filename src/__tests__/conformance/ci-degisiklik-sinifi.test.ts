@@ -40,7 +40,8 @@ const sinifi = (yol: string): string => S.siniflandir([yol]).sinif
 /** Dar sınıf kümesi sınıflayıcıdan TÜRER: yeni bir dar sınıf eklenirse iş akışları ona bağlanmadan bu test kırmızı olur. */
 const DAR = [...Object.keys(S.DAR_SINIFLAR), 'karma'].sort()
 const DAR_LITERAL = '["belge","edge","betik","karma"]'
-const KOSUL_E2E = `if: \${{ !contains(fromJSON('${DAR_LITERAL}'), steps.sinif.outputs.sinif) }}`
+// OPS-780: ikinci, bağımsız daraltma (canlı DB yol süzgeci, scripts/ci/canli-db-gerekli-mi.cjs): yalnız AÇIK `atla == 'true'` iken atlanır.
+const KOSUL_E2E = `if: \${{ !contains(fromJSON('${DAR_LITERAL}'), steps.sinif.outputs.sinif) && steps.canlidb.outputs.atla != 'true' }}`
 const PR_KOSULU = "if: github.event_name == 'pull_request'"
 const SINIF_ADI = "Değişiklik sınıfı (siteye dokunmayan PR'da Build atlanır)"
 /**
@@ -48,7 +49,7 @@ const SINIF_ADI = "Değişiklik sınıfı (siteye dokunmayan PR'da Build atlanı
  * kod kapıları (Lint, tip, Deno...) sınıfı KENDİLERİ okumaz, o kararın çıktısını (`steps.hizli.outputs.belge`) okur: Test ve öteki kapılar hâlâ HİÇBİR sınıfta doğrudan atlanmaz.
  */
 const CI_SINIF_OKUYAN = ['Next.js derleme önbelleği', 'Build (blocking)', 'Hızlı yol (yalnız .md/.txt/.csv belgesi; kod kapıları atlanır)']
-const E2E_HEP_KOSAN = ['Merge-ref çözümle (yalnız elle tetiklemede)', 'Checkout', SINIF_ADI]
+const E2E_HEP_KOSAN = ['Merge-ref çözümle (yalnız elle tetiklemede)', 'Checkout', 'Canlı DB kapıları gerekli mi (yalnız migration, edge fonksiyonu, kapı betikleri)', 'Bildirim — bu koşuda canlı okunmadı', SINIF_ADI]
 /** Çökme yedeği: `node` çıkış kodu sıfırdan farklıysa adım `tam` yazar (gövde girintisi atılmış hâliyle, adımın SON satırları). */
 const COKME_YEDEGI = /node "\$RUNNER_TEMP\/degisiklik-sinifi\.cjs" \|\| cikis=\$\?\nif \[ "\$cikis" -ne 0 \]; then\n[^\n]*\n  printf 'sinif=tam\\n[^\n]*>> "\$GITHUB_OUTPUT"\nfi$/
 
@@ -269,7 +270,7 @@ describe('INV-CI-SINIF-1 · sınıf kararı iki iş akışında AYNI ve güvenli
     { ad: 'iş düzeyinde `if` (atlanan iş yeşil sayılır)', boz: (c) => c.replace('  admin-smoke:\n    runs-on: ubuntu-latest\n', "  admin-smoke:\n    if: github.event.action != 'edited'\n    runs-on: ubuntu-latest\n"), beklenen: 'iş düzeyinde `if` taşıyor' },
     { ad: 'iş düzeyinde `needs` (sınıf işi çökerse iş atlanır = yeşil)', boz: (c) => c.replace('  admin-smoke:\n    runs-on: ubuntu-latest\n', '  admin-smoke:\n    needs: [baska]\n    runs-on: ubuntu-latest\n'), beklenen: 'iş düzeyinde `needs` taşıyor' },
     { ad: 'dar kümeye `tam` girer', boz: (c) => c.split(DAR_LITERAL).join('["belge","edge","betik","karma","tam"]'), beklenen: 'dar sınıf kümesi sınıflayıcıyla AYNI değil' },
-    { ad: 'sınıf adımı PR koşulunu kaybeder', boz: (c) => c.replace("        if: github.event_name == 'pull_request'\n        run: |\n          if ! git show", '        run: |\n          if ! git show'), beklenen: 'sınıf adımı `if: github.event_name' },
+    { ad: 'sınıf adımı PR koşulunu kaybeder', boz: (c) => c.replace("        id: sinif\n        if: github.event_name == 'pull_request'\n        run: |\n          if ! git show", '        id: sinif\n        run: |\n          if ! git show'), beklenen: 'sınıf adımı `if: github.event_name' },
     { ad: 'sınıf adımı PR kopyasını koşar (tabandan çıkarılmaz)', boz: (c) => c.replace('git show HEAD^1:scripts/ci/degisiklik-sinifi.cjs', 'cat scripts/ci/degisiklik-sinifi.cjs'), beklenen: 'sınıf adımının gövdesi ci.yml\'dekiyle BİREBİR aynı değil' },
     { ad: 'çökme yedeği yalnız bu iş akışında silinir (iki yerde farklı karar)', boz: (c) => c.replace(' || cikis=$?', ''), beklenen: 'sınıf adımının gövdesi ci.yml\'dekiyle BİREBİR aynı değil' },
   ]

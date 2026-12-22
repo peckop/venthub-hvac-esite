@@ -44,6 +44,13 @@ export interface YaziMetni {
    * ve kartOzetiYuzeyler.test.tsx.
    */
   kartOzeti: string
+  /**
+   * YENİ SİTE KART METNİ (BLG-101, OPS-789): yeni sitenin ana sayfa Bilgi Merkezi kartında iki satırı dolduran
+   * özet (110-150 karakter). `scripts/icerik-hatti/yazi-yaz.mjs` bunu `icerik_yazi.kart_ozeti_tr`ye yazar ve boşsa durur.
+   * Eski sitenin kart yüzeyleri bunu BASMAZ; onlar kısa `kartOzeti`yi basar (OPS-368, karar 412).
+   * `kartOzeti` ile aynı kural: yazının kendi metninden, gövdede olmayan sayı, marka ya da iddia yok, `ozet`i kopyalamaz.
+   */
+  kartOzetiYeniSite?: string
   /** Markdown; tek `# ` başlık (H1) ile başlar. */
   govde: string
 }
@@ -109,6 +116,7 @@ export const YAZILAR: readonly RehberYazisi[] = [
         ozet: 'Frekans konvertörü, motora uyguladığı gerilimi ve frekansı değiştirerek motorun hızını ayarlayan elektronik bir kontrol cihazıdır.',
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ya da konu listesini tekrarlamaz; yeni iddia, sayı ya da marka yok.
         kartOzeti: 'Konvertör seçimine nereden başlayacağınızı bu rehberde bulun.',
+        kartOzetiYeniSite: "Sürücünün fan ve pompada hızı nasıl ayarladığını, değişken ve sabit tork farkını ve seçimde bakılacak değerleri bu rehberde okuyun.",
         govde: `# Frekans konvertörü nedir, fan ve pompada nasıl seçilir?
 
 Frekans konvertörü, motora verdiği gerilimi ve frekansı değiştirerek motorun hızını ayarlayan elektronik kontrol cihazıdır [1]. Fan ve pompa için seçim besleme gerilimine, güç aralığına, koruma sınıfına, çalışma ortamına ve uygulamanın tork karakteristiğine bakılarak yapılır [1][2]. Fan ve pompada hız anma değerine göre %20 azaltıldığında, üretici belgesindeki örnekte elektrik tüketimi %50 azalır [2].
@@ -310,6 +318,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Radyal ve aksiyel fan farkı: hava yönü, basınç ve debi, verim, ses, kirli hava ve kullanım alanları; kanat tipleri ve fan eğrisinin okunması.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140; meta açıklamasından AYRI alan, SEO-30): rehberin cümlelerini tekrarlamaz; yeni iddia, sayı ya da marka yok.
         kartOzeti: 'Uygulamanıza hangi fan tipinin uyduğunu bu rehberde bulun.',
+        kartOzetiYeniSite: "İki fan tipini hava yönü, basınç, verim ve sese göre karşılaştırın; kanat tiplerini ve fan eğrisinin nasıl okunacağını öğrenin.",
         govde: `# Radyal ve aksiyel fan farkı nedir?
 
 Aksiyel fanda hava fan ekseni boyunca ilerler; radyal (santrifüj) fanda hava radyal yönde hızlandırılır ve kinetik enerji basınca dönüşür [1]. Temiz, düşük basınçlı ve yüksek debili hava akımlarında çoğunlukla aksiyel fan; yüksek basınç gerektiren ya da kirli, parçacıklı ve yüksek sıcaklıklı hava akımlarında çoğunlukla radyal fan öne çıkar [1].
@@ -547,6 +556,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: 'Sessiz fan nedir ve nasıl seçilir? Ses basıncı ile ses gücü farkını, ölçüm koşulunu ve yatak odası değerlerini okuyun; örnek: Vortice Lineo Quiet.',
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ya da konu listesini tekrarlamaz; yeni iddia, sayı ya da marka yok.
         kartOzeti: 'Ses değerini hangi koşulda okuyacağınızı bu rehberde bulun.',
+        kartOzetiYeniSite: "Ses gücü ile ses basıncı farkını, katalog değerinin hangi koşulda verildiğini ve kanal fanında sesi neyin belirlediğini okuyun.",
         govde: `# Sessiz kanal fanı nasıl seçilir? dB(A) ve ses gücü
 
 Sessiz kanal fanı seçerken fanın sürekli çalışacağı ayardaki ses değerine bakılır: Vortice Lineo Quiet kataloğunda aynı modelin sesi ayar noktasına ve yola (emiş, üfleme, gövde) göre değişir [2]. Bu katalogda ses basıncı 3 m mesafede, serbest alanda hesaplanır [2]; Binaların Gürültüye Karşı Korunması Hakkında Yönetmeliğin sınırı odada ölçülen düzey içindir [1].
@@ -761,6 +771,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Kanal fanları nelerdir, nerede kullanılır? Kullanım alanları, yuvarlak ve dikdörtgen kesit farkı, fan türleri ve seçimde bakılacak bilgiler.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini, kategori sayfası metnini ve meta açıklamasını tekrarlamaz; yeni iddia, sayı ya da marka yok.
         kartOzeti: 'Kanal fanı türlerini ve yerini bu rehberde karşılaştırın.',
+        kartOzetiYeniSite: "Kanal fanı çeşitlerini, yuvarlak ve dikdörtgen kesit farkını, kullanım yerlerini ve seçimde hangi bilgilere bakılacağını okuyun.",
         govde: `# Kanal tipi fan nedir, nerede kullanılır? Fan türleri ve seçimde bakılacaklar
 
 Kanal fanları (kanal tipi fanlar), havalandırma sistemlerinde kullanılan ve kanala entegre edilen fanlardır; bağlandıkları kanalın kesiti yuvarlak ya da dikdörtgen olabilir [2]. ABD Enerji Bakanlığı (DOE) ile AMCA International'ın rehberi fanları santrifüj ve aksiyel diye ikiye ayırır, kanallı iklimlendirme tesisatı için tüp tipi aksiyel fanı uygun tür olarak anlatır [1].
@@ -921,6 +932,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Isı geri kazanım cihazı egzoz havasının ısısını taze havaya aktarır. Çalışma prensibi, eşanjör türleri ve seçimde bakılacak debi, filtre, verim ve ses.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini, kategori sayfası metnini ve meta açıklamasını tekrarlamaz; yeni iddia, sayı ya da marka yok.
         kartOzeti: 'Cihaz türlerini ve seçim ölçütlerini bu rehberde karşılaştırın.',
+        kartOzetiYeniSite: "Kanal ve oda tipi cihazların farkını, eşanjör türlerini, verimin nasıl okunacağını ve seçimde debi, filtre ve ses değerlerini okuyun.",
         govde: `# Isı geri kazanım cihazı nedir, nasıl seçilir?
 
 Isı geri kazanım cihazı, egzoz havasıyla dışarı atılacak ısıyı içeri alınan taze havaya aktaran havalandırma cihazıdır [1][2]. Isı geri kazanımlı havalandırıcıda (HRV) hava-hava ısı eşanjörü iki yalıtılmış hava akımı arasında ısı aktarır [2]. Nemi de aktaran türe enerji geri kazanımlı havalandırıcı (ERV) denir [4][1].
@@ -1151,6 +1163,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Hava perdesi kapı açıkken dış havanın içeri girişini azaltmaya çalışır. Çalışma ilkesi, enerji etkisinin sınırları, model ve montaj yüksekliği seçenekleri.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini, kategori sayfası metnini ve meta açıklamasını tekrarlamaz.
         kartOzeti: 'Model bilgisini ve enerji etkisini bu rehberde okuyun.',
+        kartOzetiYeniSite: "Isıtıcılı ve ısıtıcısız modelleri, montaj yüksekliği ile hava hızının ilişkisini ve enerji tasarrufu beklentisinin sınırlarını okuyun.",
         govde: `# Hava perdesi nedir, nasıl seçilir? Isıtıcılı ve ısıtıcısız model, montaj yüksekliği ve enerji etkisi
 
 Hava perdesi, kapı ya da geçiş açıklığının üstüne monte edilen ve açıklık boyunca aşağı doğru hava akımı üfleyen cihazdır; bu akım kapı açıkken dış havanın içeri girişini sınırlamaya çalışır [1][3]. Perdenin sağladığı tasarruf sabit bir yüzde değildir [2][3]; Hava Hareketi ve Kontrol Derneği'nin (AMCA) bir bilgisayar modelleme çalışmasına göre enerji performansı kapı kullanım sıklığına ve bina girişinin yönüne bağlıdır [2].
@@ -1330,6 +1343,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Fan çeşitleri akış yoluna göre aksiyel, radyal ve karma akışlı olarak ayrılır. AB tüzüğündeki akış açısı sınırları ve VentHub fan kategorileri bu yazıda. Endüstriyel fan çeşitleri de VentHub kategorileri içinde listelenir.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini, kategori sayfası metnini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Fan türlerini akış yoluna göre bu rehberde karşılaştırın.",
+        kartOzetiYeniSite: "Fanların akış yoluna göre nasıl ayrıldığını, seçime nereden başlanacağını ve kanal tipi, hücreli aspiratör, çapraz akışlı ve plug fanı okuyun.",
         govde: `# Fan çeşitleri nelerdir? Aksiyel, radyal ve karma akışlı fanlar
 
 Havalandırmada kullanılan fanlar, havanın çarktan geçerken izlediği yola göre başlıca aksiyel, radyal (santrifüj), karma akışlı ve çapraz akışlı olarak ayrılır [1][4]. ABD Enerji Bakanlığı kılavuzu iki ana tür sayar: aksiyel ve santrifüj [2]; Avrupa Birliği'nin (AB) 2024/1834 sayılı fan tüzüğüne göre fan aksiyel, santrifüj, çapraz akışlı, karma akışlı ya da jet olabilir (madde 2(1)) [1]. Hangi türün seçileceği hava özelliklerine, debiye, basınca ve sistem yerleşimine bağlıdır [2].
@@ -1467,6 +1481,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Plug fan nedir? Çark ve tahrik yapısı, kullanım yerleri, seçim girdileri ve VentHub'daki plug fan serileri.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini, kategori sayfası metnini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Plug fan seçiminde gereken girdileri bu rehberde bulun.",
+        kartOzetiYeniSite: "Plug fanın çark ve tahrik yapısını, hangi makinelerde kullanıldığını ve teklif öncesi hangi seçim girdilerinin gerektiğini okuyun.",
         govde: `# Plug fan nedir, nasıl çalışır, nerede kullanılır?
 
 Plug fan, kasasız bir fan türüdür; ASHRAE Journal'da 1997'de yayımlanan bir makalenin başlığında "unhoused (plug/plenum) fans" ifadesiyle geçer [2]. Casals kataloğunda EC ve IEC motorlu plug fanlar geriye eğik kanatlı, tek emişli, doğrudan tahrikli çarkı olan radyal (santrifüj) fanlardır [4]. Casals bu fanları klima cihazı, plenum, kompresör, kurutucu, kabin ve fotovoltaik invertöre entegre edilmek üzere uygun görür [4].
@@ -1578,6 +1593,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Asit fanı, yani korozyona dayanıklı fan nedir? Hangi ortamlarda gündeme gelir, PP asit fanı dahil hangi malzemeler anılır, motor nerede olmalı, ATEX ile ilişkisi.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Asit fanında neye bakılacağını bu rehberde bulun.",
+        kartOzetiYeniSite: "Korozyona dayanıklı fanın hangi ortamlarda gündeme geldiğini, kullanılan malzemeleri, motorun yerini ve ATEX ile farkını okuyun.",
         govde: `# Asit fanı nedir? Korozyona ve kimyasala dayanıklı fan nasıl seçilir
 
 Asit fanı, havadaki aşındırıcı gaz, buhar ya da damlacıklara dayanacak malzemelerle yapılan fandır. Laboratuvar çeker ocağı, kapalı yüzme havuzu ve atık su arıtma kaynaklarda aşındırıcı ortam örnekleri olarak geçer [2][5][6]. Malzeme seçimi, kaynaklara göre tahliye edilen maddelerle uyuma bağlıdır; anılan malzemeler arasında polipropilen, PVC, cam elyaf ve kaplamalı çelik vardır [2][3][4].
@@ -1729,6 +1745,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Çatı tipi fan nedir? Çatıdan egzoz atarken hangi ilke belirleyicidir, çatıda hangi fan türleri kullanılır, seçimde hangi bilgiler gerekir ve VentHub'da hangi çatı tipi fan serileri var.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Çatı tipi fanda neye bakılacağını bu rehberde bulun.",
+        kartOzetiYeniSite: "Çatıdan egzoz atarken belirleyici ilkeyi, çatıda kullanılan fan türlerini ve seçim için gereken bilgileri bu rehberde okuyun.",
         govde: `# Çatı tipi fan nedir, nasıl seçilir? Egzoz atış yeri, fan türü ve bakım erişimi
 
 Çatı tipi fan, çatıya monte edilip havayı binanın dışına atan fan anlamında kullanılır; üretici sayfalarında terim egzoz çatı fanları için bu anlamda geçer, bazı üreticiler besleme çatı fanlarını da aynı adla sunar [4][6][8]. Seçimde iki soru sorulur: atılan hava binaya geri girecek mi [2] ve fan hangi koşulda çalışacak [1].
@@ -1840,6 +1857,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "ATEX nedir, bölge ve ekipman kategorisi ne anlama gelir, bölge 2'de hangi kategori kullanılır, Türkiye'de karşılığı olan yönetmelikler hangileridir ve VentHub'da hangi serilerin sayfasında ATEX bölgesi yazılı.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Bölge ve ekipman kategorisini bu rehberde okuyun.",
+        kartOzetiYeniSite: "ATEX'in hangi iki direktifi kapsadığını, bölgeyi kimin belirlediğini ve bölge ile ekipman kategorisinin nasıl eşleştiğini okuyun.",
         govde: `# Patlayıcı ortamda fan seçimi: ATEX, bölge ve kategori nedir?
 
 ATEX, patlayıcı ortamlara ilişkin iki AB direktifine verilen addır: biri bu ortamlarda kullanılacak ekipmanı, öteki işyerinde çalışanların korunmasını düzenler [3]. Fan seçiminde iki soru sorulur: işyerindeki alan hangi bölgeye sınıflandırılmış [2][3] ve o bölgede hangi ekipman kategorisi kullanılabilir [2]. Gaz ortamında bölge 2 için kategori 3 ekipman sayılır [1][2].
@@ -1968,6 +1986,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Hücreli aspiratör nedir, nasıl seçilir? Debi hesabı, basınç kaybı, kanat tipi, kayışlı ve doğrudan tahrik, montaj ve kayış bakımı; teklif için hangi bilgiler gerekir.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Hücreli aspiratörde neye bakılacağını bu rehberde bulun.",
+        kartOzetiYeniSite: "Kanat tiplerini, kayışlı ile doğrudan tahrik farkını, debinin nasıl hesaplandığını, dirsek etkisini ve kayış bakımını bu rehberde okuyun.",
         govde: `# Hücreli aspiratör nedir, nasıl seçilir?
 
 Hücreli aspiratör, çift cidarlı hücre panelli bir gövdesi olan ve yüksek debi ile yüksek basınç için sunulan radyal (santrifüj) fandır. AVenS 2026 ürün kataloğu bu aileleri 50 mm standart hücre panelli, sık ya da seyrek kanatlı kayış kasnaklı hücreli radyal fanlar olarak tanımlar [4]. Seçim hava özellikleri, debi, basınç ve sistem yerleşimiyle başlar [1].
@@ -2112,6 +2131,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Banyo ve tuvalet fanı imar yönetmeliğine göre zorunlu mu? Debi, ses ve kumanda ölçütleri nelerdir; teklif için hangi bilgiler gerekir.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Mevzuat, debi, ses ve kumandayı bu rehberde okuyun.",
+        kartOzetiYeniSite: "Banyo ve tuvalet havalandırmasının yönetmelikteki yerini, debi ölçütlerini, ses değerlerini ve kumanda türlerini okuyun.",
         govde: `# Banyo ve tuvalet fanı nasıl seçilir?
 
 Banyo ve tuvalet fanı, nemi ve kirleticileri oluştuğu yerde odadan atan yerel egzoz fanıdır; ABD Enerji Bakanlığı banyo egzoz fanlarını bu türden sayar [5]. Türkiye'de incelenen iki yönetmeliğin gövde metninde bu fanlar için debi değeri yoktur [1][2]. Ölçütler yurt dışı kaynaklıdır [3][4].
@@ -2238,6 +2258,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Mutfak egzoz fanı seçimi, havanın özellikleri ile debi, basınç ve sistem yerleşimi bilinerek başlar; gaz yakan cihazlarda tamamlama havası önemlidir.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Tamamlama havası ve motor konumunu bu rehberde okuyun.",
+        kartOzetiYeniSite: "Ticari mutfakta havalandırmanın neleri kapsadığını, gaz yakan cihazlarda tamamlama havasını ve motorun konumunu okuyun.",
         govde: `# Mutfak egzoz fanı nasıl seçilir?
 
 Mutfak egzoz fanının seçimi, taşınacak havanın nem, sıcaklık, yoğunluk ve kirlilik düzeyi gibi özellikleri ile gereken debi, basınç ve sistem yerleşimi bilinerek başlar [3]. VentHub'daki Vortice VORT QBK SAL KC Evo ailesi, sıcak, nemli ve kirli havayı dışarı atmak için tasarlanmış, yağ ve is yüklü havanın işlenmesine uygun hücreli bir mutfak egzoz fanı ailesidir [2].
@@ -2339,6 +2360,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Depoda fan seçimi işe bağlıdır: havalandırma temiz hava getirip iç havayı uzaklaştırır, endüstriyel tavan vantilatörü içerideki havayı karıştırır.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Depoda fan ile tavan vantilatörünü bu rehberde karşılaştırın.",
+        kartOzetiYeniSite: "Depoda havalandırma ile hava karıştırmanın farkını ve endüstriyel tavan vantilatörünün ne işe yaradığını bu rehberde okuyun.",
         govde: `# Depo havalandırma fanı nasıl seçilir?
 
 Depoda fan seçimi önce yapılacak işe bağlıdır: havalandırma dışarıdan temiz hava getirip iç havayı uzaklaştırır [3], endüstriyel (büyük çaplı) tavan vantilatörü ise havayı dışarı atmadan içerideki havayı karıştırır [2]. Seçimi belirleyen sorular arasında tavan vantilatöründe tavan yüksekliği, kapsanacak alan ve asma noktasının taşıma kapasitesi, duvar tipi aksiyel ve çatı tipi fanda gereken debi vardır [2][4].
@@ -2441,6 +2463,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Boyahane fanı seçerken egzoz havası miktarına, fan malzemesine ve topraklamaya, motor yerine ve elektrik donanımının patlayıcı ortama uygunluğuna bakılır.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Boyahane fanı seçimini bu rehberde okuyun.",
+        kartOzetiYeniSite: "Boyahanede egzoz havası miktarını, fanın malzemesini ve motorunu, bölge ile donanım kategorisinin eşleşmesini okuyun.",
         govde: `# Boyahane havalandırma fanı nasıl seçilir?
 
 Boyahane havalandırma fanı seçilirken egzoz havasının miktarına, fanın malzemesine ve topraklanmasına, motorun yerine ve elektrik donanımının patlayıcı ortama uygunluğuna bakılır [2][3][4][5]. Hava miktarı ve motor yeri için ABD OSHA kuralları, donanım kategorisi için Avrupa Birliği'nin 1999/92/AT Direktifi hüküm koyar [2][4][5].
@@ -2560,6 +2583,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Atölye havalandırma fanı seçimi, havanın nem, sıcaklık, yoğunluk ve kirlilik düzeyi ile debi, basınç ve sistem yerleşimi bilinerek başlar.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Atölye fanı seçimini bu rehberde okuyun.",
+        kartOzetiYeniSite: "Atölyede genel havalandırma ile zararlı maddelerin havadan uzaklaştırılmasının nasıl ayrıldığını ve teklif için gereken bilgileri okuyun.",
         govde: `# Atölye havalandırma fanı nasıl seçilir?
 
 Atölye havalandırma fanı seçimi; taşınacak havanın nem, sıcaklık, yoğunluk ve kirlilik düzeyi gibi özellikleri, gereken hava debisi, basınç ve sistem yerleşimi bilinerek başlar [1]. Kaynak dumanı ve proseslerin ürettiği toz gibi zararlı maddelerin havadan uzaklaştırılması ise HSE'nin işyeri havalandırması rehberinin kapsamı dışındadır [2].
@@ -2651,6 +2675,7 @@ Bu yazı genel mühendislik bilgisi verir; projeye özel hesabın, üretici kıl
         ozet: "Demir çelik tesislerinde ısıya maruziyet, OSHA'nın sıraladığı mühendislik kontrolleriyle azaltılabilir: genel havalandırma, soğutma fanları, yerel egzoz.",
         // Kart metni YÖNLENDİRME cümlesidir (URN-140): rehberin cümlelerini ve meta açıklamasını tekrarlamaz.
         kartOzeti: "Demir çelik tesislerinde ısı önlemlerini bu rehberde okuyun.",
+        kartOzetiYeniSite: "Demir çelik tesislerinde ısıya maruziyeti azaltmak için sayılan önlemleri: genel havalandırma, soğutma fanları ve yerel egzozu okuyun.",
         govde: `# Demir çelik tesislerinde ısı kontrolü ve havalandırma nasıl sağlanır?
 
 Demir çelik tesislerinde ısıya maruziyet, OSHA'nın iş yerleri için sıraladığı mühendislik kontrolleriyle azaltılabilir: genel havalandırmayı artırmak, soğutma fanları, yüksek ısı ya da nem üretilen noktalarda yerel egzoz havalandırması, fırın duvarları gibi sıcak yüzeylerin yalıtımı ve ışınımlı ısıyı başka yöne çeviren yansıtıcı kalkanlar [2]. Demir çelik tesisleri ve dökümhaneler, kapalı alanda tehlikeli ısı maruziyetinin görülebildiği işler arasındadır [1].

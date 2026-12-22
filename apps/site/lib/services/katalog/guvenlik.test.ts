@@ -258,9 +258,9 @@ describe('katalog servis kaynakları', () => {
         expect(parca, `${ad}: durum süzgeci yok → .from(${parca.slice(0, 30).trim()}`).toContain(".eq('durum', YAYINDA)")
       }
     }
-    // Servis zincir sayısı: kategori 2, marka 2, aile 3 (seri + kategorinin serileri, URN-189 D1; kategori başına model sayımı, URN-213),
-    // üst aile 2 (üst aile + serileri), model 5 (URN-212: model fotoğrafı olan model kimlikleri dahil), ozellik 3, uygulama 3, kademe 1,
-    // sss 1, vitrin ayarı 1 (URN-195), yasal metin 2 (URN-197: tek metin ve liste), mahal 6 (URN-212 D3: mahal, parça, bölüm, kalem, seri etiketi, tüm seriler), rehber 2 (URN-212 D4: yazı ve seri bağı) = 33.
-    expect(zincir).toBe(33)
+    // Servis zincir sayısı: kategori 2, marka 3 (marka, markalar ve URN-202: markaya göre seriler), aile 3 (seri + kategorinin serileri, URN-189 D1; kategori başına model sayımı, URN-213),
+    // üst aile 2 (üst aile + serileri), model 6 (URN-212: model fotoğrafı olan model kimlikleri; URN-245: seri galeri yolları dahil), ozellik 3, uygulama 3, kademe 1,
+    // sss 1, vitrin ayarı 1 (URN-195), yasal metin 2 (URN-197: tek metin ve liste), mahal 6 (URN-212 D3: mahal, parça, bölüm, kalem, seri etiketi, tüm seriler), rehber 2 (URN-212 D4: yazı ve seri bağı) = 35.
+    expect(zincir).toBe(35)
   })
 })

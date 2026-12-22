@@ -20,8 +20,17 @@ name: yeni-site-canli
 # Testler birleşen commit'in KENDİ ağacından koşar (checkout ref = head_sha): sonradan birleşen bir test, henüz dağıtılmamış bir
 # sayfayı aramasın.
 #
-# BEKLENEN İLK DURUM: menü bağlantılarının hedef sayfalarının çoğu henüz yazılmadı (apps/site/e2e/menu.e2e.ts, INV-YENI-SITE-MENU-1);
-# canlı kip o sayfalar yayına çıkana kadar KIRMIZIDIR ve bu istenen davranıştır (kırmızı gerçek bir eksiği gösterir).
+# BEKLENEN DURUM (ALT-326): menü bağlantılarının hedef sayfalarının çoğu henüz yazılmadı (apps/site/e2e/menu.e2e.ts, INV-YENI-SITE-MENU-1);
+# bu adresler apps/site/e2e/bekleyen-menu.ts'te TAM adresle bir Ürün kartına bağlıdır: kart açıkken 404 "bilinen bekleyen sayfa" olarak
+# adıyla basılır ve koşu yeşildir; kartı Done olan, listede olmayan, 404/410 dışı bir durum veren (5xx, 401, 403, 429), listede olup
+# artık AÇILAN ya da kart-durum.json'u bayat (3 gün) adres KIRMIZIDIR.
+#
+# ÖLÇÜM SONRASI DENETİM (ALT-326 Y1): ölçüm sürerken yeni bir sürüm yayına çıkabilir (arka arkaya birleşmeler, Coolify dağıtımı); o zaman
+# testlerin bir kısmı eski, bir kısmı yeni sürümde koşmuş olur ve sonuç hiçbirinin kanıtı değildir. İlk adım ölçüm başındaki sürümü not
+# eder (workflow_run: doğrulanan head_sha; elle tetikte: o anki sürümün tek okunuşu, beklemeden) ve OLCUM_SURUM olarak sonraki adımlara
+# verir. Son adım testler kırmızı da olsa koşar (`!cancelled()`), /api/health `surum` değerini YENİDEN okur; değişmişse ayrı bir iletiyle
+# ("ölçüm sırasında yayın değişti, yeniden koş") kırmızı düşer. Sürüm okunamazsa yalnız uyarı yazılır (ölçülemeyen sürüm değişim kanıtı
+# değildir; kırmızıyı testler zaten verir).
 #
 # ÇIKTI: Playwright çıktısı YÜKLENMEZ (INV-E2E-CIKTI-1; bu işte sır ve giriş yok, kural yine de aynı). Başarısızlık hata iletisinde
 # adresle listelenir. Sır YOK, self-hosted runner YOK, canlıya yalnız GET atılır (yazma yok).
@@ -71,8 +80,22 @@ jobs:
           HEDEF_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -uo pipefail
+          # Yanıt route.ts'te sabit biçimdedir (Response.json: bitişik JSON); jq ya da node varsayımı yok, sed yeter.
+          surum_oku() {
+            local yanit
+            yanit=$(curl --silent --max-time 10 --header 'Cache-Control: no-cache' "${CANLI_TABAN}/api/health" || true)
+            printf '%s' "${yanit}" | sed -n 's/.*"surum":[[:space:]]*"\([0-9a-f]\{7,40\}\)".*/\1/p' | head -n 1 || true
+          }
           if [ "${GITHUB_EVENT_NAME}" != "workflow_run" ]; then
             echo "elle tetikleme: sürüm beklenmez; canlıdaki sürüm olduğu gibi ölçülür"
+            # Ölçüm başındaki sürüm TEK okunur (bekleme yok): ölçüm sonrası denetimin karşılaştıracağı değer.
+            gorulen=$(surum_oku)
+            if [ -n "${gorulen}" ]; then
+              echo "OLCUM_SURUM=${gorulen}" >> "${GITHUB_ENV:-/dev/null}"
+              echo "ölçüm başındaki sürüm: ${gorulen}"
+            else
+              echo "::warning::ölçüm başındaki sürüm okunamadı (${CANLI_TABAN}/api/health); ölçüm sonrası yayın değişimi denetlenmeyecek"
+            fi
             exit 0
           fi
           if [ -z "${HEDEF_SHA}" ]; then
@@ -83,11 +106,10 @@ jobs:
           bitis=$((SECONDS + ${TAVAN_SN:-900}))
           gorulen=""
           while true; do
-            yanit=$(curl --silent --max-time 10 --header 'Cache-Control: no-cache' "${CANLI_TABAN}/api/health" || true)
-            # Yanıt route.ts'te sabit biçimdedir (Response.json: bitişik JSON); jq ya da node varsayımı yok, sed yeter.
-            gorulen=$(printf '%s' "${yanit}" | sed -n 's/.*"surum":[[:space:]]*"\([0-9a-f]\{7,40\}\)".*/\1/p' | head -n 1 || true)
+            gorulen=$(surum_oku)
             if [ "${gorulen}" = "${HEDEF_SHA}" ]; then
               echo "yayında: surum = ${HEDEF_SHA} (${SECONDS}. saniye)"
+              echo "OLCUM_SURUM=${HEDEF_SHA}" >> "${GITHUB_ENV:-/dev/null}"
               exit 0
             fi
             if [ "${SECONDS}" -ge "${bitis}" ]; then
@@ -136,3 +158,26 @@ jobs:
           E2E_BASE_URL: ${{ env.CANLI_TABAN }}
           E2E_CANLI: '1'
         run: pnpm exec playwright test --config apps/site/playwright.config.ts
+
+      # Ölçüm sırasında yayın değişti mi: testler kırmızı da olsa koşar (kırmızının sebebi karışık sürüm olabilir). OLCUM_SURUM ilk adımdan gelir
+      # (boşsa ilk adım sürümü not edemedi: denetim atlanır). Yalnız GET.
+      - name: Ölçüm sırasında yayın değişti mi (/api/health surum, ölçüm sonrası)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: |
+          set -uo pipefail
+          if [ -z "${OLCUM_SURUM:-}" ]; then
+            echo "ölçüm başındaki sürüm not edilmedi; yayın değişimi denetlenmedi"
+            exit 0
+          fi
+          yanit=$(curl --silent --max-time 10 --header 'Cache-Control: no-cache' "${CANLI_TABAN}/api/health" || true)
+          sonraki=$(printf '%s' "${yanit}" | sed -n 's/.*"surum":[[:space:]]*"\([0-9a-f]\{7,40\}\)".*/\1/p' | head -n 1 || true)
+          if [ -z "${sonraki}" ]; then
+            echo "::warning::ölçüm sonrası sürüm okunamadı (${CANLI_TABAN}/api/health); yayın değişimi denetlenemedi"
+            exit 0
+          fi
+          if [ "${sonraki}" != "${OLCUM_SURUM}" ]; then
+            echo "::error::ölçüm sırasında yayın değişti, yeniden koş: başta surum=${OLCUM_SURUM}, sonda surum=${sonraki} (karışık sürümde alınan sonuç kanıt sayılmaz)"
+            exit 1
+          fi
+          echo "ölçüm boyunca yayın değişmedi: surum=${sonraki}"

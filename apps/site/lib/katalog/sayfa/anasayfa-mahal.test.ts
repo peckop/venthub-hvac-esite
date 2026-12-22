@@ -13,7 +13,7 @@ import type {
   KatalogUygulamaBolumu,
 } from '@/lib/services/katalog/tipler'
 import type { AnaSayfaYukleyicileri } from './anasayfa-yukle'
-import { BINA_SIRASI, GENEL_MEKANLAR, mahalVerisi } from './anasayfa-mahal'
+import { BINA_SIRASI, GENEL_MEKANLAR, mahalDunyasiOku, mahalVerisi } from './anasayfa-mahal'
 
 /**
  * URN-212 D3: mahal verisinin bileşimi. Sahte olan yalnız yükleyiciler (DB); seçim kuralları (`mahal.ts`) ve kart kurucusu GERÇEKTİR.
@@ -60,6 +60,7 @@ function yukleyiciler(o: Partial<AnaSayfaYukleyicileri> = {}): AnaSayfaYukleyici
     aileModelleri: vi.fn(async (id: string) => modeller(id.replace(/^a-/, ''), 3)),
     modelGorselleri: vi.fn(async (id: string) => [gorsel(id)]),
     fotografliModeller: async () => [],
+    seriGorselYollari: async () => [],
     markaListesi: async () => [],
     modelSayilari: async () => [],
     mahalListesi: async () => MAHALLER,
@@ -75,13 +76,17 @@ function yukleyiciler(o: Partial<AnaSayfaYukleyicileri> = {}): AnaSayfaYukleyici
   }
 }
 const BAGLAM = { markaAdlari: new Map([['mk-1', 'Vortice']]), fotografli: new Set<string>() }
-const calistir = (dil: 'tr' | 'en', y: AnaSayfaYukleyicileri) => mahalVerisi(dil, y, AGAC, BAGLAM.markaAdlari, BAGLAM.fotografli)
+const calistir = async (dil: 'tr' | 'en', y: AnaSayfaYukleyicileri, fotografli: ReadonlySet<string> = BAGLAM.fotografli) => {
+  const okuma = await mahalDunyasiOku(dil, y, AGAC, await y.yayindakiSeriler())
+  return mahalVerisi(dil, y, AGAC, BAGLAM.markaAdlari, fotografli, okuma, { bant: new Set(), seriGorselleri: [] })
+}
 
 describe('mahalVerisi', () => {
   it('sekmeler yalnız bina mahalleri, prototip sırasıyla (tabloda sira yok); adı o dilde boş mahal girmez', async () => {
     const v = await calistir('tr', yukleyiciler())
     expect(v?.sekmeler.map((s) => s.kod)).toEqual(['konut', 'ofis-ticari', 'spor-spa'])
-    expect(v?.sekmeler[0]).toEqual({ kod: 'konut', ad: 'TR konut' })
+    // Sekme bağlantısı mahal SAYFASIDIR (prototip `href: m.adres[dkM]`, URN-262 AN-26): rota tablosundan.
+    expect(v?.sekmeler[0]).toEqual({ kod: 'konut', ad: 'TR konut', href: '/tr/uygulama-alanlari/konut-havalandirmasi' })
     expect(Object.keys(v?.mahaller ?? {}).sort()).toEqual(['banyo-tuvalet', 'konut', 'mutfak', 'ofis-ticari', 'spor-spa'])
   })
 
@@ -92,8 +97,12 @@ describe('mahalVerisi', () => {
 
   it('bina çipleri: mekanlar dizisinin sırası, tabloda olmayan mekan düşer; Genel çipleri sabit listenin var olanları', async () => {
     const v = await calistir('tr', yukleyiciler())
-    expect(v?.mahaller['konut']?.mekanlar).toEqual([{ kod: 'banyo-tuvalet', ad: 'TR banyo-tuvalet' }, { kod: 'mutfak', ad: 'TR mutfak' }])
-    expect(v?.sikMekanlar).toEqual([{ kod: 'banyo-tuvalet', ad: 'TR banyo-tuvalet' }, { kod: 'mutfak', ad: 'TR mutfak' }])
+    const cipler = [
+      { kod: 'banyo-tuvalet', ad: 'TR banyo-tuvalet', href: '/tr/uygulama-alanlari/banyo-havalandirmasi' },
+      { kod: 'mutfak', ad: 'TR mutfak', href: '/tr/uygulama-alanlari/mutfak-havalandirmasi' },
+    ]
+    expect(v?.mahaller['konut']?.mekanlar).toEqual(cipler)
+    expect(v?.sikMekanlar).toEqual(cipler)
   })
 
   it('kapak: başlık yoksa ad; alt yoksa hikâye metni (prototip `secM.alt || secM.hikaye.metin`); o dilde yoksa boş (ödünç yok)', async () => {
@@ -146,11 +155,14 @@ describe('mahalVerisi', () => {
     expect(okunan.sort()).toEqual(['a-b1', 'a-b2', 'a-c1', 'a-c2'])
   })
 
-  it('kapak görseli: mahalin ilk şeridinin ilk kartının model fotoğrafı; fotoğrafsız kartta alan yok', async () => {
-    const v = await calistir('tr', yukleyiciler())
+  it('kapak görseli (prototip mUrun): serilerin ilk fotoğraflı modelinin fotoğrafı; fotoğraflı model ya da galeri yoksa alan yok', async () => {
+    const hepsi = new Set(['b1', 'b2', 'c1', 'c2'].flatMap((s) => modeller(s, 3).map((m) => m.id)))
+    const v = await calistir('tr', yukleyiciler(), hepsi)
     const ilk = v?.kartlar[v.mahaller['konut']?.seritler[0]?.skular[0] ?? '']
     expect(v?.mahaller['konut']?.gorsel).toBe(ilk?.urun.gorseller?.[0])
-    const bos = await calistir('tr', yukleyiciler({ modelGorselleri: async () => [] }))
+    const fotosuz = await calistir('tr', yukleyiciler())
+    expect(fotosuz?.mahaller['konut']).not.toHaveProperty('gorsel')
+    const bos = await calistir('tr', yukleyiciler({ modelGorselleri: async () => [] }), hepsi)
     expect(bos?.mahaller['konut']).not.toHaveProperty('gorsel')
   })
 
@@ -169,5 +181,13 @@ describe('mahalVerisi', () => {
 
   it('okuma hatası yutulmaz: yükleyici düşerse mahalVerisi aynı hatayla reddeder (ISR son iyi sayfayı korur)', async () => {
     await expect(calistir('tr', yukleyiciler({ uygulamaBolumleri: async () => { throw new Error('bölüm okunamadı') } }))).rejects.toThrow('bölüm okunamadı')
+  })
+})
+
+describe('mahalVerisi özellik satırları (URN-245)', () => {
+  it('mahal şeridinin kartı da serinin kategorisinin sütunlarını taşır', async () => {
+    const aileModelleri = async (id: string) => modeller(id.replace(/^a-/, ''), 3).map((m) => ({ ...m, teknik: { max_delivery_m3h: 100, rated_power_w: 80 } }))
+    const v = await calistir('tr', yukleyiciler({ aileModelleri }))
+    expect(v?.kartlar['B1-1']?.urun.degerler).toEqual([{ k: 'debi', v: '100', birim: 'm³/h' }])
   })
 })

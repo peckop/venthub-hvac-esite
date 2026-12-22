@@ -1,6 +1,6 @@
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogKategoriSayimi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogKategoriSayimi, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import {
   altKategoriler,
   kategoriKartlari,
@@ -29,6 +29,8 @@ export interface ListeYukleyicileri {
   modelSayilari(): Promise<readonly KatalogKategoriSayimi[]>
   kategori(slug: string, dil: Dil): Promise<Kimlikli | null>
   kategoriSerileri(kategoriId: string): Promise<readonly KatalogAile[]>
+  /** Yayındaki serilerin model sayısı (seri kartında "n model"); marka sayfalarıyla aynı önbellekli okuma. */
+  seriSayilari(): Promise<readonly KatalogMarkaSerisi[]>
   aile(slug: string, dil: Dil): Promise<Kimlikli | null>
   aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
   ustAile(slug: string, dil: Dil): Promise<Kimlikli | null>
@@ -47,7 +49,7 @@ const bos = (): ListeIcerigi => ({ altKategoriler: [], seriler: [], modeller: []
 
 /**
  * Türe göre liste içeriği: kategori → alt kategoriler + kendine bağlı seriler; üst aile → serileri; seri → modelleri.
- * Model ve uygulama alanı sayfasının liste içeriği yoktur (model sayfası içeriği D3, uygulama alanı D4). Satır bulunamazsa
+ * Model, uygulama alanı ve marka sayfasının liste içeriği yoktur (marka sayfasının serileri `marka.ts`te kurulur) (model sayfası içeriği D3, uygulama alanı D4). Satır bulunamazsa
  * (çözümden sonra kalkmış) boş içerik.
  */
 export async function listeIcerigi(tur: SayfaTuru, slug: string, dil: Dil, y: ListeYukleyicileri): Promise<ListeIcerigi> {
@@ -55,10 +57,12 @@ export async function listeIcerigi(tur: SayfaTuru, slug: string, dil: Dil, y: Li
     case 'kategori': {
       const kategori = await y.kategori(slug, dil)
       if (kategori === null) return bos()
-      const [agac, seriler, sayimlar] = await Promise.all([y.kategoriAgaci(), y.kategoriSerileri(kategori.id), y.modelSayilari()])
+      const [agac, seriler, sayimlar, seriSayimlari] = await Promise.all([y.kategoriAgaci(), y.kategoriSerileri(kategori.id), y.modelSayilari(), y.seriSayilari()])
+      // Seri kartında "n model": marka sayfalarının önbellekli okuması (yayında seri + yayında model sayısı); yeni DB okuması yok.
+      const seriModelSayilari = new Map(seriSayimlari.map((s) => [s.id, s.model_sayisi] as const))
       return {
         altKategoriler: kategoriKartlari(altKategoriler(agac, kategori.id), dil, modelSayisiHaritasi(sayimlar)),
-        seriler: seriKartlari(seriler, dil),
+        seriler: seriKartlari(seriler, dil, seriModelSayilari),
         modeller: [],
       }
     }
@@ -74,6 +78,7 @@ export async function listeIcerigi(tur: SayfaTuru, slug: string, dil: Dil, y: Li
     }
     case 'urun':
     case 'uygulama':
+    case 'marka':
       return bos()
   }
 }

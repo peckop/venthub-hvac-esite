@@ -99,6 +99,19 @@ export const AILE_KOLONLARI = [
 export const AILE_SAYIM_KOLONLARI = ['id', 'kategori_id', 'kapak_gorsel_yol', 'katalog_model(id)'] as const
 
 /**
+ * Marka sayfalarının seri okuması (URN-202): seri kolonlarının tamamı ve GÖMÜLÜ yayındaki model kimlikleri (sayıyı dizi uzunluğu verir;
+ * `(count)` biçimi anon için 42501 verir, bkz. `AILE_SAYIM_KOLONLARI`). Marka listesi "yalnız ürünü olan markalar" kuralını ve marka sayfası
+ * serileri aynı okumadan alır. `satisfies Kolonlar` yok: gömülü parça bir kolon adı değildir.
+ */
+export const MARKA_SERI_KOLONLARI = [...AILE_KOLONLARI, 'katalog_model(id)'] as const
+
+/**
+ * `markaSerileri` çıktısı: bir seri satırı ve YAYINDAKİ model sayısı (hep 1 ya da daha çok: modeli olmayan seri bu okumada yoktur).
+ * Yukarıdaki sayım tipinin kardeşi; gömülü model kimlikleri sızmaz, yalnız sayı kalır.
+ */
+export type KatalogMarkaSerisi = KatalogAile & { model_sayisi: number }
+
+/**
  * `kategoriModelSayilari` çıktısı: kategorinin KENDİ serilerindeki yayındaki model sayısı (alt kategoriler toplanmamıştır, kurucu toplar) ve
  * kategorinin yayındaki (ve yayında modeli olan) serileri arasında kategori sayfasındaki sırayla (`sira`, `kod`, `id`) İLK dolu `kapak_gorsel_yol` (yoksa `null`). Kapak ham değerdir:
  * adres kuralı (https) kurucudadır (`lib/katalog/menu/menu.ts`).
@@ -220,8 +233,8 @@ export const MAHAL_PARCA_KOLONLARI = [
 ] as const satisfies Kolonlar<'uygulama_mahal_parca'>
 
 /**
- * Uygulama bölümü: seri kuralı (`kural_etiket` = alan kodu, `kural_tur` = kategori kodları). `kaynak` iç kolondur ve yoktur; `ana_sayfa`
- * ana sayfa mahal seçiminde kullanılmaz (eski "Uygulama alanlarından" bloğunun işaretidir).
+ * Uygulama bölümü: seri kuralı (`kural_etiket` = alan kodu, `kural_tur` = kategori kodları). `kaynak` iç kolondur ve yoktur. `ana_sayfa`
+ * (anon'a açık) prototipin "Uygulama alanlarından" bloğunun işaretidir; o bloktaki seriler öne çıkan banttan (şeritlerden dışlanan modeller) düşer (URN-245).
  */
 export const UYGULAMA_BOLUMU_KOLONLARI = [
   'id',
@@ -232,6 +245,7 @@ export const UYGULAMA_BOLUMU_KOLONLARI = [
   'ad_en',
   'kural_etiket',
   'kural_tur',
+  'ana_sayfa',
 ] as const satisfies Kolonlar<'uygulama_bolumu'>
 
 /** Bölümün elle eklenen ya da çıkarılan serisi (`haric`). `kaynak` ve `kosul_kaynak` iç kolondur ve yoktur; koşul metinleri ana sayfada kullanılmaz. */

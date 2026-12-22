@@ -1,0 +1,179 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import type { KategoriDugumu } from '@/lib/services/katalog'
+import type { KatalogKategori, KatalogKategoriSss, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { grupIcerigi, soyKimlikleri, type GrupYukleyicileri } from './grup'
+
+/**
+ * Ürün grubu içeriği (TSR-150 GR). SAF + DI: yükleyiciler sahte, adresler GERÇEK rota tablosundan (tohum) doğrulanır. Beklenen değerler
+ * bilerek düz yazıdır (bağımsız kaynak).
+ */
+
+function dugum(o: Partial<KategoriDugumu>): KategoriDugumu {
+  return {
+    id: 'k', ust_id: null, kademe: 1, kod: 'kod', baslik: false, slug_tr: null, slug_en: null, ad_tr: 'Ad', ad_en: 'Name',
+    kisa_ad_tr: null, kisa_ad_en: null, ikon: null, gorsel_yol: null, aciklama_tr: null, aciklama_en: null, kart_kolonlari: [],
+    sira: 0, cocuklar: [], ...o,
+  } as KategoriDugumu
+}
+
+function seri(o: Partial<KatalogMarkaSerisi>): KatalogMarkaSerisi {
+  return {
+    id: 'a', marka_id: 'm1', kategori_id: 'k-banyo', ust_aile_id: null, kod: 'kod', seri_kodu: null, ad_tr: 'Seri', ad_en: 'Series',
+    kisa_ad_tr: null, kisa_ad_en: null, slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null,
+    sira: 0, model_sayisi: 1, ...o,
+  } as KatalogMarkaSerisi
+}
+
+function model(o: Partial<KatalogModelOzet>): KatalogModelOzet {
+  return {
+    id: 'mo', aile_id: 'a', sku: 'AVE-01801', model_kodu: null, ad_tr: 'Model', ad_en: 'Model', kisa_aciklama_tr: null,
+    kisa_aciklama_en: null, slug_tr: null, slug_en: null, teknik: {}, teklif_modu: false, ...o,
+  } as KatalogModelOzet
+}
+
+const GRUP = dugum({
+  id: 'k-konut', kod: 'konut', ad_tr: 'Konut Havalandırma Ürünleri', ad_en: 'Residential Ventilation Products',
+  slug_tr: 'konut-havalandirma-urunleri', slug_en: 'residential-ventilation-products', aciklama_tr: 'Evler için havalandırma.', aciklama_en: null,
+  cocuklar: [
+    dugum({ id: 'k-banyo', ust_id: 'k-konut', kademe: 2, kod: 'banyo', ad_tr: 'Banyo Fanları', ad_en: 'Bathroom Fans', slug_tr: 'banyo-fanlari', gorsel_yol: '/g/banyo.png' }),
+    dugum({ id: 'k-bos', ust_id: 'k-konut', kademe: 2, kod: 'bos', ad_tr: '  ', ad_en: '' }),
+  ],
+})
+
+const KATEGORI = { id: 'k-konut' } as KatalogKategori
+const MARKALAR = [{ id: 'm1', ad: 'Vortice' }, { id: 'm2', ad: 'AVenS' }] as KatalogMarka[]
+
+interface Ayar {
+  kategori?: KatalogKategori | null
+  seriler?: KatalogMarkaSerisi[]
+  modeller?: Record<string, KatalogModelOzet[]>
+  sss?: KatalogKategoriSss[]
+  agac?: KategoriDugumu[]
+}
+
+function yukleyiciler(a: Ayar = {}): GrupYukleyicileri {
+  return {
+    kategori: async () => (a.kategori === undefined ? KATEGORI : a.kategori),
+    kategoriAgaci: async () => a.agac ?? [GRUP],
+    modelSayilari: async () => [{ kategori_id: 'k-banyo', model_sayisi: 2, kapak_gorsel_yol: null }, { kategori_id: 'k-konut', model_sayisi: 1, kapak_gorsel_yol: null }],
+    seriler: async () => a.seriler ?? [],
+    markalar: async () => MARKALAR,
+    aileModelleri: async (id) => a.modeller?.[id] ?? [],
+    sss: async () => a.sss ?? [],
+    bulucuVerisi: async () => null,
+  }
+}
+
+const SERILER = [
+  seri({ id: 's-banyo', kategori_id: 'k-banyo', ad_tr: 'Punto Evo', ad_en: 'Punto Evo', kapak_gorsel_yol: '/g/punto.png', model_sayisi: 2 }),
+  // Doğrudan gruba bağlı seri (bilinen bulgu: kartta sayılıyor, listede yoktu).
+  seri({ id: 's-dogrudan', kategori_id: 'k-konut', marka_id: 'm2', ad_tr: 'Ofis Serisi', ad_en: 'Office', model_sayisi: 1 }),
+]
+const MODELLER = {
+  's-banyo': [
+    model({ id: 'm-1', sku: 'AVE-01801', ad_tr: 'Punto 100', ad_en: 'Punto 100', slug_tr: 'avens-5a-hiz-anahtari', model_kodu: 'P100', teknik: { max_delivery_m3h: 95, noise_level_db_a: 31.5 } }),
+    model({ id: 'm-2', sku: 'X-2', ad_tr: 'Punto 120', ad_en: '', teknik: { max_delivery_m3h: 120 } }),
+  ],
+  's-dogrudan': [model({ id: 'm-3', sku: 'X-3', ad_tr: 'Ofis 1', ad_en: 'Office 1' })],
+}
+
+describe('soyKimlikleri', () => {
+  it('düğüm ve bu dilde adı dolu soyu; adı boş dal ve altı yok', () => {
+    expect(soyKimlikleri(GRUP, 'tr')).toEqual(['k-konut', 'k-banyo'])
+    const derin = dugum({ id: 'a', cocuklar: [dugum({ id: 'b', cocuklar: [dugum({ id: 'c' }), dugum({ id: 'd', ad_tr: '', ad_en: '' })] })] })
+    expect(soyKimlikleri(derin, 'en')).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('grupIcerigi', () => {
+  it('kategori yoksa ya da ağaçta bulunmuyorsa null', async () => {
+    expect(await grupIcerigi('x', 'tr', yukleyiciler({ kategori: null }))).toBeNull()
+    expect(await grupIcerigi('x', 'tr', yukleyiciler({ agac: [] }))).toBeNull()
+  })
+
+  it('başlık sayısı listelenen satır sayısıdır: doğrudan gruba bağlı seri de listededir (Jet Fanlar / 203-193 bulgusu)', async () => {
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
+    expect(g?.modeller.map((m) => m.sku)).toEqual(['AVE-01801', 'X-2', 'X-3'])
+    expect(g?.modelSayisi).toBe(3)
+    expect(g?.turSayisi).toBe(1)
+  })
+
+  it('tür: adı boş tür çıkmaz; ad, adres, fotoğraf, sayı ve marka yazısı verilir', async () => {
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
+    expect(g?.turler).toHaveLength(1)
+    expect(g?.turler[0]).toMatchObject({ id: 'k-banyo', ad: 'Banyo Fanları', href: '/tr/urunler/banyo-fanlari', foto: '/g/banyo.png', modelSayisi: 2, markalar: 'Vortice' })
+    expect(g?.turler[0]?.seriler.map((s) => s.ad)).toEqual(['Punto Evo'])
+    expect(g?.turAdlari).toEqual({ 'k-banyo': 'Banyo Fanları', 'k-konut': 'Konut Havalandırma Ürünleri' })
+    expect(g?.kapakFoto).toBe('/g/banyo.png')
+  })
+
+  it('model satırı: değerler sütun sırasıyla, eksik değer null; adres rota tablosundan; seri görseli', async () => {
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
+    expect(g?.sutunlar).toEqual(['debi', 'basinc', 'ses'])
+    const ilk = g?.modeller[0]
+    expect(ilk).toMatchObject({ sku: 'AVE-01801', kod: 'P100', marka: 'Vortice', seri: 'Punto Evo', tur: 'k-banyo', gorsel: '/g/punto.png', href: '/tr/urunler/avens-5a-hiz-anahtari-p-ave-01801' })
+    expect(ilk?.degerler).toEqual([{ v: '95', birim: 'm³/h' }, { v: null }, { v: '31,5', birim: 'dB(A)' }])
+    expect(g?.modeller[1]?.degerler).toEqual([{ v: '120', birim: 'm³/h' }, { v: null }, { v: null }])
+    expect(g?.modeller[2]).toMatchObject({ tur: 'k-konut', marka: 'AVenS', marka_suz: 'AVenS' })
+  })
+
+  it('GR-65: model satırı ikinci satırı "SKU · motor · seri": kod yoksa SKU, motor teknikten, seri adı markasız', async () => {
+    const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 2 })]
+    const modeller = {
+      's-ca': [
+        model({ id: 'm-a', sku: 'VRT-16200', ad_tr: 'CA 100 ES', ad_en: 'CA 100 ES', teknik: { motor_type: 'EC', diameter_mm: 100, ip_rating: 'IPX4' } }),
+        model({ id: 'm-b', sku: 'VRT-16201', model_kodu: ' P125 ', ad_tr: 'CA 125 ES', ad_en: 'CA 125 ES', teknik: { motor_type: '  ', diameter_mm: 'yüz' } }),
+      ],
+    }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
+    const [a, b] = g?.modeller ?? []
+    expect(a).toMatchObject({ kod: 'VRT-16200', motor: 'EC', cap: 100, koruma: 'IPX4', seri: 'CA ES' })
+    expect(b).toMatchObject({ kod: 'P125', seri: 'CA ES' })
+    expect(b?.motor).toBeUndefined()
+    expect(b?.cap).toBeUndefined()
+    expect(b?.koruma).toBeUndefined()
+  })
+
+  it('İngilizce: adı o dilde boş model satırı listeye ve sayıya girmez; tanım yoksa null', async () => {
+    const g = await grupIcerigi('residential-ventilation-products', 'en', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
+    expect(g?.tanim).toBeNull()
+    expect(g?.modeller.map((m) => m.sku)).toEqual(['AVE-01801', 'X-3'])
+    expect(g?.modelSayisi).toBe(2)
+  })
+
+  it('İngilizce: adı o dilde boş tür çıkmaz, Türkçe ad cümleye ödünç girmez', async () => {
+    const agac = [dugum({ ...GRUP, cocuklar: [dugum({ id: 'k-banyo', ust_id: 'k-konut', kod: 'banyo', ad_tr: 'Banyo Fanları', ad_en: '', slug_tr: 'banyo-fanlari' })] })]
+    const g = await grupIcerigi('residential-ventilation-products', 'en', yukleyiciler({ agac, seriler: SERILER, modeller: MODELLER }))
+    expect(g?.turler).toEqual([])
+    expect(JSON.stringify(g)).not.toContain('Banyo Fanları')
+    expect(g?.turAdlari).toEqual({ 'k-konut': 'Residential Ventilation Products' })
+  })
+
+  it('tanım kırpılarak gelir; modeli olmayan seri listede yok', async () => {
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: [...SERILER, seri({ id: 's-bos', model_sayisi: 0 })], modeller: MODELLER }))
+    expect(g?.tanim).toBe('Evler için havalandırma.')
+    expect(g?.modeller).toHaveLength(3)
+  })
+
+  it('SSS: iki dilde dolu soru ve cevap alınır, eksik dil düşer (TR ile doldurulmaz)', async () => {
+    const sss = [
+      { soru_tr: 'Soru 1', soru_en: 'Question 1', cevap_tr: 'Cevap 1', cevap_en: 'Answer 1' },
+      { soru_tr: 'Soru 2', soru_en: null, cevap_tr: 'Cevap 2', cevap_en: null },
+    ] as KatalogKategoriSss[]
+    const y = yukleyiciler({ seriler: SERILER, modeller: MODELLER, sss })
+    expect((await grupIcerigi('konut-havalandirma-urunleri', 'tr', y))?.sss).toEqual([{ soru: 'Soru 1', cevap: 'Cevap 1' }, { soru: 'Soru 2', cevap: 'Cevap 2' }])
+    expect((await grupIcerigi('residential-ventilation-products', 'en', y))?.sss).toEqual([{ soru: 'Question 1', cevap: 'Answer 1' }])
+  })
+
+  it('okuma hatası yutulmaz: model okuması düşerse içerik de düşer', async () => {
+    const y = { ...yukleyiciler({ seriler: SERILER, modeller: MODELLER }), aileModelleri: async () => { throw new Error('ağ yok') } }
+    await expect(grupIcerigi('konut-havalandirma-urunleri', 'tr', y)).rejects.toThrow('ağ yok')
+  })
+
+  it('girdi değişmez: ağaç ve seri listesi okumadan sonra aynı', async () => {
+    const onceki = JSON.stringify([GRUP, SERILER])
+    await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler: SERILER, modeller: MODELLER }))
+    expect(JSON.stringify([GRUP, SERILER])).toBe(onceki)
+  })
+})

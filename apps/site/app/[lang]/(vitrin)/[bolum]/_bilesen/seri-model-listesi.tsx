@@ -1,0 +1,81 @@
+'use client'
+
+import React from 'react'
+import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds/listing/ModelList'
+import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
+import type { SeriModeli } from '@/lib/katalog/sayfa/seri-sayfasi'
+
+/**
+ * Seri sayfasının "Modeller" listesi (TSR-150, SR-32..53; prototip `Aile.dc.html` model bölümü). İstemci ucu: açık/kapalı, süzgeç seçimi ve
+ * sayfa numarası istemci durumudur (DS `ModelList` işlev prop'ları ister); veri sunucudan düz gelir. Bölüm AÇIK açılır (SR-32) ve kapalıyken
+ * satırlar DOM'da kalır (SEO, DS kuralı). Süzgeç: kanal çapı ve koruma sınıfı (sunucuda hesaplanır, ≥2 seçenekli olanlar); debi, basınç ve ses
+ * aralık girişleri ve sıralama başlıkları DS'nin kendi alanlarıdır. 24/sayfa; model sayısı eşiği aşmazsa sayfalama çizilmez.
+ * Teklif düğmesi (SR-51) kabuktaki liste bağlamına yazar (`ListeBaglam.ekle`); kıyas (SR-52) DS satırında kabuk `KiyasBaglam`'dan gelir
+ * (`onKarsilastir` verilmez).
+ */
+
+export interface SeriModelListesiProps {
+  dil: 'tr' | 'en'
+  baslik: string
+  modeller: readonly SeriModeli[]
+  /** Sütun başlıkları (`kol.<kod>` sözlük değerleri), `degerler` sırasıyla. */
+  sutunlar: readonly string[]
+  suzgecler: readonly FiltreGrubu[]
+  metin: Record<string, string>
+}
+
+type Secili = Record<string, Array<string | number>>
+
+export function SeriModelListesi({ dil, baslik, modeller, sutunlar, suzgecler, metin }: SeriModelListesiProps) {
+  const mobil = React.useContext(OlcuBaglam)
+  const ekle = React.useContext(ListeBaglam)?.ekle
+  const onEkle = (sku: string, eylem: 'teklif' | 'sepet') => {
+    if (eylem !== 'teklif' || ekle === undefined) return
+    const m = modeller.find((x) => x.sku === sku)
+    if (m === undefined) return
+    ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorseller[0] === undefined ? {} : { foto: m.gorseller[0] }) })
+  }
+  const [acik, setAcik] = React.useState(true)
+  const [secili, setSecili] = React.useState<Secili>({})
+  const [sayfa, setSayfa] = React.useState(1)
+
+  const urunler: ModelListUrun[] = modeller.map((m) => ({
+    sku: m.sku,
+    ad: m.ad,
+    degerler: m.degerler.map((d) => ({ v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }) })),
+    suz: m.suz,
+    ...(m.href === undefined ? {} : { href: m.href }),
+    ...(m.kod === undefined ? {} : { kod: m.kod }),
+    ...(m.gorseller.length === 0 ? {} : { gorseller: m.gorseller, ...(m.seriGorseli === true ? { seriGorseli: true } : {}) }),
+  }))
+  const gruplar: FiltreGrubu[] = suzgecler.map((g) => ({ id: g.id, baslik: g.baslik, secenekler: g.secenekler.map((o) => ({ deger: o.deger, ad: o.ad, n: o.n })) }))
+
+  return (
+    <section id="k-modeller" data-bolum="" style={{ scrollMarginTop: 'var(--capa-pay)' }}>
+      <ModelList
+        filtreDugmesi={mobil}
+        acik={acik}
+        onAcik={setAcik}
+        baslik={baslik}
+        modeller={urunler}
+        gruplar={gruplar}
+        sutunlar={[...sutunlar]}
+        secili={secili}
+        onSecili={(s) => {
+          setSecili(s)
+          setSayfa(1)
+        }}
+        sayfa={sayfa}
+        onSayfa={setSayfa}
+        sayfaBoyutu={24}
+        kip="teklif"
+        seriGoster={false}
+        {...(ekle === undefined ? {} : { onEkle })}
+        mobil={mobil}
+        metin={metin}
+        dil={dil === 'tr' ? 'TR' : 'EN'}
+        yerel={dil === 'tr' ? 'tr-TR' : 'en-GB'}
+      />
+    </section>
+  )
+}
