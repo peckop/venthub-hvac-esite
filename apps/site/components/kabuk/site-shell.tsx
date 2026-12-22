@@ -7,6 +7,7 @@ import { KabukTost } from './kabuk-tost'
 import { MenuDugmesi } from './menu-dugmesi'
 import { KABUK_ANAHTARLARI, kabukMetni, type KabukMetni } from './metin'
 import { OlcuKoku } from './olcu-koku'
+import { SatinAlCubugu, SatinAlSaglayici } from './satin-al-kaydi'
 import { SiteAltBant } from './site-alt-bant'
 import { SiteUstBant } from './site-ust-bant'
 
@@ -43,6 +44,7 @@ export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, e
     return (
       <OlcuKoku>
         <KabukTost metin={bant.metin}>
+        <SatinAlSaglayici>
         <AtlaBaglantisi metin={metin} />
         <SiteUstBant bant={bant} />
         {/* Telefonda sabit alt sekme çubuğunun payı alt bilginin altındadır (site-alt-bant.tsx). */}
@@ -58,9 +60,11 @@ export function SiteShell({ children, metin, marka, menu, dilSecici, altBilgi, e
             ) : undefined
           }
         />
+        <SatinAlCubugu metin={bant.metin} />
         <BantTepsileri bant={bant} />
         <GeriArama metin={bant.metin} />
         {ekler}
+        </SatinAlSaglayici>
         </KabukTost>
       </OlcuKoku>
     )
