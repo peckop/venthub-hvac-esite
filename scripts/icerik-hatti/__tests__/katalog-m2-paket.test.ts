@@ -59,7 +59,7 @@ describe('katalog M2 paket kuralları (KTL-141)', () => {
     expect(r.atlanan).toHaveLength(1)
   })
 
-  it('açık etiketi olmayan seriye bölüm kuralından etiket türetilir; açık etiket ve hariç tutma kuralı ezer', () => {
+  it('açık etiketi olmayan seriye bölüm içeriğinden etiket türetilir; etiketli kuralın türü tek başına etiket vermez (KTL-163)', () => {
     const uyg = {
       kumeler: {},
       mahaller: [],
@@ -78,9 +78,7 @@ describe('katalog M2 paket kuralları (KTL-141)', () => {
     expect(cift.sort()).toEqual([
       'acik:ofis:design-seri-uygulama-etiket',
       'elle-seri:konut:design-uygulama-kural',
-      'haric-seri:ofis:design-uygulama-kural',
       'turetilen:konut:design-uygulama-kural',
-      'turetilen:ofis:design-uygulama-kural',
     ])
     // kategori bilgisi verilmeyince (eski çağrı) yalnız bölüm içeriğinden türetilir
     expect(uygulamaSatirlari(uyg, {}, aileler).aileUyg.map((x: { aile_id: { anahtar: string[] } }) => x.aile_id.anahtar[0])).toEqual(['elle-seri'])

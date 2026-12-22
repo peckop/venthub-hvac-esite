@@ -404,6 +404,21 @@ describe('ana sayfa: açılış ekranı (prototip AnaSayfa.dc.html 58-96)', () =
   })
 })
 
+describe('ana sayfa: ham anahtar (URN-266)', () => {
+  it('⟦ yok: görünür metin, aria-label, title ve alt dahil; bölüm okları ve karo bağlantıları tıklanınca da (iki dil)', async () => {
+    for (const dil of ['tr', 'en'] as const) {
+      render(await AnaSayfa(ozellik(dil)))
+      await act(async () => {
+        for (const d of screen.queryAllByRole('button')) d.click()
+      })
+      const html = document.body.innerHTML
+      const i = html.indexOf('⟦')
+      expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), dil).toBe('')
+      cleanup()
+    }
+  })
+})
+
 describe('ana sayfa: İngilizce', () => {
   it('başlıklar, bağlantılar ve model adresi İngilizce bölümle (/en/products, /en/brands)', async () => {
     render(await AnaSayfa(ozellik('en')))
@@ -573,9 +588,8 @@ describe('ana sayfa: boş ve eksik veri', () => {
     sahte.aileModelleriYukle.mockImplementation(async (id: string) => (id === 'a-phantom' ? modeller('phantom', 2) : (MODELLER[id] ?? [])))
     render(await AnaSayfa(ozellik('tr')))
     expect(bolumler().map((b) => b.getAttribute('data-as'))).toEqual(['adim', 'marka', 'grup1', 'grup'])
-    // Devam bağlantısı kalan son şeritte durur (konut), kayıp şeritle birlikte düşmez.
-    expect(baglanti('Tüm ürün ağacı →')).toHaveLength(1)
-    expect(bolumler()[3]?.contains(baglanti('Tüm ürün ağacı →')[0] ?? null)).toBe(true)
+    // OPS kararı (URN-262 AN-46): son aday (igk) kartsızsa "Tüm ürün ağacı →" HİÇ çizilmez; "son çizilene koyma" kalktı (prototip `gi === grSec.length - 1`).
+    expect(baglanti('Tüm ürün ağacı →')).toHaveLength(0)
   })
 
   it('yükleyici hatası yutulmaz', async () => {

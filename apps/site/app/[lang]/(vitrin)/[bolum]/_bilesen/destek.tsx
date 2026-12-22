@@ -1,3 +1,4 @@
+import { Button } from '@/components/ds/button/Button'
 import { LinkRow } from '@/components/ds/listing/LinkRow'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { Card } from '@/components/ds/surface/Card'
@@ -6,13 +7,14 @@ import type { Dil } from '@/lib/dil'
 import { DESTEK_KISA_YOLLARI, DESTEK_KONULARI } from '@/lib/destek/veri'
 import { dogrudanKanallar, kiraciIletisimi } from '@/lib/iletisim/veri'
 import { rotaAdresi } from '@/lib/rota'
+import { BELGE_TURLERI, belgeKonusuEkAlanlari } from './destek-belge'
 import { DestekFormu } from './destek-formu'
 import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from './liste-bolumleri'
 import { MetinUst } from './metin-ust'
 
 /**
  * Destek (URN-241): `/tr/destek`, `/en/support`. Prototip `templates/destek/Destek.dc.html`. Sol: konu, soru ve iletişim alanları
- * (gönderim ucu bağlanana kadar gönderme düğmesi yok). Sağ: acil kanal (WhatsApp, yalnız numara varsa) ve "Önce bunlara bakın"
+ * (TSR-164: "Destek iste" düğmesi alanları denetler; gönderim ucu bağlanana kadar "açık değil" der, veri gitmez). Sağ: acil kanal (WhatsApp, yalnız numara varsa) ve "Önce bunlara bakın"
  * kısa yolları. SUNUCU bileşenidir; yalnız form istemcidir.
  *
  * Prototipten BİLİNÇLİ fark: sayfa açıklaması (`tx.e_destekNot`: model ve hat değerleri soruya kendiliğinden eklenir; o bağlam kutusu
@@ -30,7 +32,7 @@ export function destekGovdesi(dil: Dil) {
   })
   return (
     <main id="icerik" data-tur="destek" className={SAYFA_KABI_SINIFI}>
-      <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-26)', color: 'hsl(var(--text-strong))' }}>
+      <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
         <MetinUst
           baslik={s['ds.destek-baslik']}
           konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.destek'] }]}
@@ -50,8 +52,9 @@ export function destekGovdesi(dil: Dil) {
                 ad: s[k.ad],
                 alt: s[k.alt],
                 soruYerTutucu: s[k.soruYerTutucu],
-                ek: k.ek.map((a) => ({ id: a.id, etiket: s[a.etiket], yerTutucu: a.yerTutucu === undefined ? undefined : s[a.yerTutucu], birim: a.birim })),
+                ek: [...k.ek, ...(k.id === 'belge' ? belgeKonusuEkAlanlari() : [])].map((a) => ({ id: a.id, etiket: s[a.etiket], yerTutucu: a.yerTutucu === undefined ? undefined : s[a.yerTutucu], birim: 'birim' in a ? a.birim : undefined })),
               }))}
+              belgeTurleri={BELGE_TURLERI.map((t) => ({ id: t.id, ad: s[t.ad] }))}
               metin={{
                 konuB: s['tx.e_konuN'],
                 soruB: s['tx.e_sorunuzN'],
@@ -67,6 +70,13 @@ export function destekGovdesi(dil: Dil) {
                 kvkkLink: s['tx.e_kvkkLink'],
                 kvkkSon: s['tx.e_kvkkSon'],
                 kvkkHref: rotaAdresi('sabit', 'yasal-kvkk', dil),
+                gonder: s['tx.e_destekIsteN'],
+                eksikBaslik: s['ds.teklif-eksik-baslik'],
+                eksikListe: s['tf.eksik-liste'],
+                soruHata: s['ds.destek-eksik'],
+                epostaHata: s['ds.teklif-eposta-hata'],
+                telHata: s['ds.teklif-telefon-hata'],
+                kapali: s['geriarama.kapali'],
               }}
             />
           </div>
@@ -75,14 +85,9 @@ export function destekGovdesi(dil: Dil) {
               <Card dolgu="var(--bosluk-20)" data-destek="acil">
                 <div className="flex flex-col gap-bosluk-12">
                   <SectionHeading seviye={3} baslik={s['ds.destek-acil']} />
-                  <a
-                    href={wa.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ alignSelf: 'flex-start', minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '0 var(--bosluk-20)', borderRadius: 'var(--radius-dugme)', background: 'hsl(var(--primary-navy))', color: 'hsl(var(--text-on-dark))', fontWeight: 600, textDecoration: 'none' }}
-                  >
+                  <Button tur="cerceveli" href={wa.href} target="_blank" rel="noopener noreferrer" style={{ alignSelf: 'flex-start' }}>
                     WhatsApp
-                  </a>
+                  </Button>
                 </div>
               </Card>
             )}

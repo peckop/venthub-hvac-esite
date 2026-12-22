@@ -33,12 +33,10 @@ afterEach(() => {
 })
 
 describe('iletişim sayfası', () => {
-  it('Türkçe: başlık, açıklama, konum ve prototipteki dört konu satırı; veri yoksa kanal ve firma çizilmez', async () => {
+  it('Türkçe: başlık, açıklama, konum ve prototipteki dört konu satırı; veri yokken kanal ve firma kartı "—" ile çizilir (IL-9)', async () => {
     render(await Sayfa(ozellik('tr')))
     expect(screen.getByRole('heading', { level: 1, name: 'İletişim' })).toBeTruthy()
-    // Kanal yokken "Hemen ulaşın" sözü yazılmaz: açıklama yalnız konu seçimini anlatır.
-    expect(screen.getByText('Seçin; ilgili sayfa açılır.', { selector: 'p' })).toBeTruthy()
-    expect(screen.queryByText(/Hemen ulaşın/)).toBeNull()
+    expect(screen.getByText('Hemen ulaşın ya da ne yapmak istediğinizi seçin; ilgili sayfa açılır.', { selector: 'p' })).toBeTruthy()
     const liste = screen.getByRole('list', { name: 'Ne yapmak istiyorsunuz?' })
     expect(within(liste).getAllByRole('listitem')).toHaveLength(4)
     expect(within(liste).getByText('Talebimi ya da siparişimi soracağım')).toBeTruthy()
@@ -47,8 +45,21 @@ describe('iletişim sayfası', () => {
     // OPS kuralı (21 Aralık): prototipte görünen satır hedef sayfası yokken de görünür (önizlemede 404 kabul).
     expect(within(liste).getByText('Teklif almak istiyorum')).toBeTruthy()
     expect(within(liste).getByText('Belge arıyorum')).toBeTruthy()
-    expect(document.querySelector('[data-il="kanal"]')).toBeNull()
-    expect(document.querySelector('[data-il="firma"]')).toBeNull()
+    // IL-9: veri yokken de üç kanal kartı ve firma kartı prototipteki yerinde; değer "—", numara uydurulmaz.
+    const kanal = document.querySelector('[data-il="kanal"]') as HTMLElement
+    expect(within(kanal).getByText('Konu seçmeden doğrudan yazın ya da arayın.')).toBeTruthy()
+    const kartlar = within(kanal).getAllByRole('link')
+    expect(kartlar.map((k) => k.getAttribute('href'))).toEqual(['#il-konu', '#il-konu', '#il-konu'])
+    expect(within(kanal).getByText('WhatsApp')).toBeTruthy()
+    expect(within(kanal).getByText('Beni arayın')).toBeTruthy()
+    expect(within(kanal).getByText('E-posta')).toBeTruthy()
+    expect(within(kanal).getAllByText('—')).toHaveLength(2)
+    expect(kartlar[0]?.getAttribute('target')).toBeNull()
+    expect(kartlar.every((k) => k.querySelector('img')?.getAttribute('width') === '24')).toBe(true)
+    expect(document.querySelector('section#il-konu')).toBeTruthy()
+    const firma = document.querySelector('[data-il="firma"]') as HTMLElement
+    expect(within(firma).getAllByText('—')).toHaveLength(4)
+    expect(within(firma).getByText('Ticari unvan')).toBeTruthy()
   })
 
   it('İngilizce: sözlük İngilizce, satırlar kendi dilinin adresine gider', async () => {
@@ -70,6 +81,25 @@ describe('iletişim sayfası', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(4)
   })
 
+  it('"Beni arayın" kartı geri arama panelini açan olayı yollar (IL-8); öteki kart olay yollamaz', () => {
+    render(iletisimGovdesi('tr', { whatsapp: '+90 555 000 00 00' }))
+    const olay = vi.fn()
+    window.addEventListener('vh-geri-arama-ac', olay)
+    const kanal = document.querySelector('[data-il="kanal"]') as HTMLElement
+    fireEvent.click(within(kanal).getByText('WhatsApp'))
+    expect(olay).not.toHaveBeenCalled()
+    fireEvent.click(within(kanal).getByText('Beni arayın'))
+    expect(olay).toHaveBeenCalledTimes(1)
+    window.removeEventListener('vh-geri-arama-ac', olay)
+  })
+
+  it('bölüm boşluğu prototipteki: masaüstü 40, telefon 26 (IL-2)', () => {
+    render(iletisimGovdesi('tr', {}))
+    const kap = document.querySelector('main#icerik > div') as HTMLElement
+    expect(kap.className).toContain('md:gap-bosluk-40')
+    expect(kap.className).toContain('gap-bosluk-26')
+  })
+
   it('kiracı bilgisi verilince kanallar ve firma kartı çizilir', () => {
     render(
       iletisimGovdesi('tr', { whatsapp: '+90 555 000 00 00', eposta: 'bilgi@ornek.test', unvan: 'Örnek AŞ', saat: '09-18' }),
@@ -81,7 +111,8 @@ describe('iletişim sayfası', () => {
     expect(wa.getAttribute('rel')).toContain('noopener')
     // Yanıt süresi beyanı yok: WhatsApp kartında yalnız ad, alt satır yazılmaz.
     expect(within(wa).queryByText(/dakika|minutes/)).toBeNull()
-    expect(within(kanal).queryByText(/arayın/)).toBeNull()
+    // "Beni arayın" prototipte geri arama panelini açar (IL-8); panel gelene kadar konu bölümüne iner.
+    expect(within(kanal).getByText('Beni arayın').closest('a')?.getAttribute('href')).toBe('#il-konu')
     expect(screen.getByText('Hemen ulaşın ya da ne yapmak istediğinizi seçin; ilgili sayfa açılır.', { selector: 'p' })).toBeTruthy()
     expect(within(kanal).getByRole('link', { name: /bilgi@ornek.test/ }).getAttribute('href')).toBe('mailto:bilgi@ornek.test')
     const firma = document.querySelector('[data-il="firma"]') as HTMLElement

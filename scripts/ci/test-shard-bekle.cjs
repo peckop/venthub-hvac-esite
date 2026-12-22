@@ -21,7 +21,7 @@ const cp = require('node:child_process');
 
 const IS_ON_EKI = 'test-shard';
 const ARALIK_SN = 10;
-const BEKLEME_SN = 900;
+const BEKLEME_SN = 1500;
 const EKSIK_TOLERANS_SN = 45;
 const ART_ARDA_HATA = 3;
 const SAYFA = 100;

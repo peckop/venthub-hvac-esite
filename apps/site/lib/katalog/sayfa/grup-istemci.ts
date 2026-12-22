@@ -1,0 +1,97 @@
+/**
+ * Ürün grubu sayfasının istemci ucuna giren saf kurallar (TSR-150 GR-47, GR-61). İSTEMCİ paketine girer: rota tablosu, sözlük ve servis
+ * içe alınmaz (`tur-sayfasi-suz.ts` ile aynı kural). Süzgeç grup biçimi DS `FiltreGrubu` ile aynıdır.
+ */
+
+/** Süzgeç grup kimlikleri; modelin `suz` anahtarlarıyla aynıdır (DS `ModelList` `suz` sözleşmesi). */
+export const GRUP_SUZGEC = { tur: 'tur', marka: 'marka', motor: 'motor', cap: 'cap', koruma: 'koruma' } as const
+
+/** Değeri olmayan modelin süzgeç değeri (DS `suzD`: boş değer "—" seçeneğine düşer). */
+const BELIRTILMEMIS = '\u2014'
+
+/** Süzgeç değerlerini taşıyan model alanları (`GrupModeli` bunları kapsar). */
+export interface SuzKaynagi {
+  tur: string
+  marka_suz: string
+  motor?: string
+  cap?: number
+  koruma?: string
+}
+
+export interface GrupSuzgecGrubu {
+  id: string
+  baslik: string
+  secenekler: Array<{ deger: string | number; ad: string; n: number }>
+}
+
+export interface GrupSuzgecEtiketleri {
+  motor: string
+  cap: string
+  koruma: string
+  belirtilmedi: string
+}
+
+/** Büyük/küçük harf ve Türkçe İ farkını yok sayar; uzunluk korunur (önek kesmesi bu uzunlukla yapılır). */
+const karsilastirma = (s: string): string => s.replace(/\u0130/g, 'i').toLocaleLowerCase('en-US')
+
+/**
+ * Seri kartı başlığı ("marka + kısa ad", DS `SeriesCard`) markayı kendisi başa koyar; seri adı da markayla başlıyorsa ("Vortice MPC-HP")
+ * marka iki kez yazılırdı (GR-47). Ad markayla bir sözcük sınırında başlıyorsa önek atılır; markanın tümü olan ad, markasız ad boş
+ * kalacağından aynen kalır.
+ */
+export function markasizAd(ad: string, marka: string | undefined): string {
+  const m = marka?.trim() ?? ''
+  if (m === '') return ad
+  const bas = ad.trimStart()
+  if (!karsilastirma(bas).startsWith(karsilastirma(m))) return ad
+  const kalan = bas.slice(m.length)
+  if (!/^\s/.test(kalan) || kalan.trim() === '') return ad
+  return kalan.trim()
+}
+
+/** Modelin DS `suz` kaydı: tür ve marka her zaman, motor, kanal çapı ve koruma yalnız değeri olan modelde. */
+export function suzDegerleri(m: SuzKaynagi): Record<string, string | number> {
+  const suz: Record<string, string | number> = { [GRUP_SUZGEC.tur]: m.tur, [GRUP_SUZGEC.marka]: m.marka_suz }
+  if (m.motor !== undefined) suz[GRUP_SUZGEC.motor] = m.motor
+  if (m.cap !== undefined) suz[GRUP_SUZGEC.cap] = m.cap
+  if (m.koruma !== undefined) suz[GRUP_SUZGEC.koruma] = m.koruma
+  return suz
+}
+
+/**
+ * Teknik süzgeç grupları (prototip `turSuzgec`, GR-61), ürün türü ve marka grubundan sonra gelenler: motor, kanal çapı, koruma sınıfı.
+ * Seçeneği 2'den az olan grup çizilmez. Motor ve koruma serbest metindir: 8'den çok seçenekliyse grup yok, değeri olmayan modeller
+ * "Belirtilmedi" seçeneğine düşer (yalnız en az iki gerçek seçenek varken; sayılar toplamda tutar). Kanal çapı sayıdır: en çok modeli
+ * olan 10 değer, değere göre artan. Faz süzgeci yoktur: modelin `teknik` alanında faz anahtarı bilinmiyor (rapor: veri farkı).
+ */
+export function ekSuzgecGruplari(modeller: readonly SuzKaynagi[], etiket: GrupSuzgecEtiketleri): GrupSuzgecGrubu[] {
+  const say = <T extends string | number>(deger: (m: SuzKaynagi) => T | undefined): Map<T, number> => {
+    const harita = new Map<T, number>()
+    for (const m of modeller) {
+      const v = deger(m)
+      if (v === undefined || v === '') continue
+      harita.set(v, (harita.get(v) ?? 0) + 1)
+    }
+    return harita
+  }
+  const secenekler = <T extends string | number>(h: Map<T, number>, ad: (d: T) => string): GrupSuzgecGrubu['secenekler'] =>
+    [...h].map(([deger, n]) => ({ deger, ad: ad(deger), n }))
+  const metinGrubu = (id: string, baslik: string, deger: (m: SuzKaynagi) => string | undefined): GrupSuzgecGrubu => {
+    let liste = secenekler(say(deger), (d) => d).sort((a, b) => String(a.deger).localeCompare(String(b.deger), 'tr'))
+    if (liste.length > 8) liste = []
+    const bos = modeller.length - liste.reduce((t, o) => t + o.n, 0)
+    if (liste.length > 1 && bos > 0) liste.push({ deger: BELIRTILMEMIS, ad: etiket.belirtilmedi, n: bos })
+    return { id, baslik, secenekler: liste }
+  }
+  const cap: GrupSuzgecGrubu = {
+    id: GRUP_SUZGEC.cap,
+    baslik: etiket.cap,
+    secenekler: secenekler(say((m) => m.cap), (d) => String(d))
+      .sort((a, b) => b.n - a.n || Number(a.deger) - Number(b.deger))
+      .slice(0, 10)
+      .sort((a, b) => Number(a.deger) - Number(b.deger)),
+  }
+  return [metinGrubu(GRUP_SUZGEC.motor, etiket.motor, (m) => m.motor), cap, metinGrubu(GRUP_SUZGEC.koruma, etiket.koruma, (m) => m.koruma)].filter(
+    (g) => g.secenekler.length > 1,
+  )
+}

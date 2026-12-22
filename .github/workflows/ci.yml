@@ -40,8 +40,9 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    # `edited` koşusu tam koşunun bitmesini bekleyebilir (en çok 11 dk) ve gerekirse paketin tamamını koşar.
-    timeout-minutes: ${{ github.event.action == 'edited' && 30 || 15 }}
+    # ALT-352: 30 dk her olayda. `edited` koşusu tam koşunun bitmesini bekleyebilir ve gerekirse paketin tamamını koşar; pull_request koşusu ise runner kuyruğunda
+    # bekleyen shard'ları (scripts/ci/test-shard-bekle.cjs, 25 dk) bekler: 15 dk sınırı 22 Aralık gecesi kuyrukta SAHTE KIRMIZI verdi (#3076). Bu yalnız bekleme payıdır, denetim çıkmaz.
+    timeout-minutes: 30
     # KRİTİK: GitHub Actions'ın örtük varsayılanı `bash -e` — pipefail YOK.
     # Adımlar `... 2>&1 | tee X.log` şeklinde olduğu için exit kodu tee'den geliyordu
     # (her zaman 0) → Lint/Type check/Test/Build/Deno check adımlarının HİÇBİRİ
@@ -182,6 +183,17 @@ jobs:
           PR_ACILIS: ${{ github.event.pull_request.created_at }}
           DEFTER_KAPISI_KIP: uyari
         run: node scripts/ci/defter-pr-kapisi.cjs
+
+      # ARC-424 / OPS-786 — PR ŞARTNAME KAPISI (Recep talimatı 21 Aralık 2026). apps/site vitrin rotaları (app/[lang]/(vitrin)) ya da katalog sayfa
+      # kütüphanesi (lib/katalog/sayfa) altında ÜRETİM kodu değişen PR'ın gövdesinde `Şartname: <ÖN EK>-<sayı>` satırı yoksa KIRMIZI; yalnız test/belge
+      # değişen PR muaf. Cetvel: docs/standards/yeni-site-sayfa-yapim-standard.md. Mantık ve test: scripts/board/pr-sartname-kapisi.cjs (ARAÇ), INV-PR-SARTNAME-1.
+      # Saf git + desen: yeni sır yok, LLM yok, ağ yok. Değişen dosyalar merge-ref farkından (HEAD^1..HEAD) okunur; okunamazsa KIRMIZI (ölçülemedi yeşil değildir).
+      # PR gövdesi ORTAM DEĞİŞKENİ olarak geçer, `run:` satırına gömülmez (enjeksiyon). `continue-on-error` YOK (INV-CI-EDITED-1).
+      - name: PR şartname kapısı (OPS-786)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_GOVDE: ${{ github.event.pull_request.body }}
+        run: node scripts/board/pr-sartname-kapisi.cjs
 
       # ALT-181 / ALT-177 — YÖNLENDİRME TABLOSU KAPISI. Eski->yeni adres tablosu (docs/plans/rec-300-adres-esleme/eski-yeni.csv)
       # A5-A7 ve A9 kurallarına karşı ölçülür (tek sıçrama, ölü hedef yok, eski adres canlı değil, bütçe). Salt-okuma, ağ yok, LLM yok,

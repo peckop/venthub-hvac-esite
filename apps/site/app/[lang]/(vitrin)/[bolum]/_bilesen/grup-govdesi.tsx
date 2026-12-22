@@ -3,12 +3,15 @@ import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { grupIcerigi, type GrupIcerigi } from '@/lib/katalog/sayfa/grup'
 import { GRUP_YUKLEYICILERI } from '@/lib/katalog/sayfa/grup-yukleyiciler'
-import { modelListesiMetni, turBolumuMetni, ustMetni } from '@/lib/katalog/sayfa/grup-metin'
+import { bulucuPaketi, kosulSatirlari, type GrupBulucuPaketi } from '@/lib/katalog/sayfa/grup-bulucu'
+import { bulucuMetni, modelListesiMetni, turBolumuMetni, ustMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { kokGruplari, modelSayisiHaritasi } from '@/lib/katalog/sayfa/icerik'
 import { kategoriSeviyesi } from '@/lib/katalog/sayfa/kategori-seviye'
 import { rotaAdresi } from '@/lib/rota'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
+import { GrupBulucuTurleri } from './grup-bulucu'
 import { GrupModelListesi } from './grup-model-listesi'
+import { GrupTablo } from './grup-tablo'
 import { GrupTurleri } from './grup-turler'
 import { GrupUst } from './grup-ust'
 import { SayfaKabi } from './liste-bolumleri'
@@ -18,14 +21,17 @@ import { SayfaKabi } from './liste-bolumleri'
  * türüdür; grup (kök kategori) mu, tür (alt kategori) mi ayrımı `kategoriSeviyesi` ile yapılır, sayfa dosyası yalnız bu iki işlevi çağırır.
  *
  * Sıra (prototip): konum + başlık + tanım · [ürün bulucu] · ürün türleri (Liste / Kart) · [ilgili ürün türleri] · [hangi tür nerede] ·
- * sık sorulan sorular · tüm modeller. Köşeli bölümler bu dilimde YOKTUR: bulucu, koşul tablosu ve ara kademe başlıkları katalogda karşılığı
- * olmayan düzenleme verisine dayanır; "ilgili ürün türleri" (`katalog_kategori_baglanti`) için okuma yoktur (rapor: ORTAK DOSYA İSTEĞİ).
- * Kapsanmayan bölümün yeri boş bırakılır, uydurma veriyle doldurulmaz.
+ * sık sorulan sorular · tüm modeller. Köşeli bölümler koşulludur: ürün bulucu (GR-31..41) ve "Hangi tür nerede kullanılır?" tablosu
+ * (GR-54..56) URN-258'den beri `grup-bulucu-veri.ts` taslak verisiyle çizilir (katalogda karşılığı yok; eşleşen iş ≥2 / satır ≥2 değilse
+ * bölüm yoktur, uydurma doldurma yok). "İlgili ürün türleri" (GR-52, 53) için `katalog_kategori_baglanti` okuması gerekir; yeni okuma bu
+ * dilimin dışındadır, okuma yükleyicisi eklenince bölüm türler bölümünden sonra çizilir.
  */
 
 export interface GrupSayfaVerisi {
   icerik: GrupIcerigi
   agac: KategoriAgacVerisi
+  /** Ürün bulucu paketi (URN-258); bulucu yoksa `null`. */
+  bulucu: GrupBulucuPaketi | null
 }
 
 /**
@@ -38,16 +44,25 @@ export async function grupSayfaVerisi(dil: Dil, slug: string, adres: string): Pr
   if (kategoriSeviyesi(kokGruplari(agac, dil, modelSayisiHaritasi(sayimlar), seriler, markalar), adres) !== 'grup') return null
   const icerik = await grupIcerigi(slug, dil, y)
   if (icerik === null) return null
-  return { icerik, agac: await agacVerisi(dil, adres) }
+  // Süzülemeyen hızlı seçimin hedefi rota tablosundan; çözülemezse ürünler kökü (düğme sessiz kalmaz). Dört hedefin tabloda olduğu testle sabit.
+  const yedek = rotaAdresi('kok', 'urunler', dil)
+  const bulucu = bulucuPaketi(icerik, await y.bulucuVerisi(), dil, (tur, kimlik) => rotaAdresi(tur, kimlik, dil) ?? yedek)
+  return { icerik, agac: await agacVerisi(dil, adres), bulucu }
 }
 
 const doldur = (sablon: string, degerler: Record<string, string>): string => Object.entries(degerler).reduce((m, [a, d]) => m.split(`{${a}}`).join(d), sablon)
 
 export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) {
-  const { icerik: g, agac } = veri
+  const { icerik: g, agac, bulucu } = veri
   const s = sozluk(dil)
+  const bulucuMetin = bulucu === null ? {} : bulucuMetni(dil)
+  const tablo = kosulSatirlari(g, bulucu, bulucuMetin)
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
-  const altSatir = doldur(s['ds.n-tur-model'], { t: g.turSayisi.toLocaleString(yerel), n: g.modelSayisi.toLocaleString(yerel) })
+  // GR-67: alt kategorisi olmayan grupta (Jet, Duman, Korozyon: seriler doğrudan gruba bağlı) tür sayısı 0'dır; "0 ürün türü" yazılmaz.
+  const altSatir =
+    g.turSayisi > 0
+      ? doldur(s['ds.n-tur-model'], { t: g.turSayisi.toLocaleString(yerel), n: g.modelSayisi.toLocaleString(yerel) })
+      : doldur(s[g.modelSayisi === 1 ? 'ds.n-model-1' : 'ds.n-model'], { n: g.modelSayisi.toLocaleString(yerel) })
   const urunler = rotaAdresi('kok', 'urunler', dil)
   const urunlerAdi = s['tx.e_urunler']
   const urunlerBag = urunler === null ? {} : { href: urunler }
@@ -55,7 +70,8 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
   const sutunlar = g.sutunlar.map((kod) => modelMetni[`kol.${kod}`] ?? '')
   return (
     <SayfaKabi tur="kategori">
-      <KategoriAgacli dil={dil} veri={agac}>
+      {/* GR-20 (TSR-154): ürün grubunda ağaç kayıtsız ziyaretçide AÇIK başlar (prototip 1366: ağaç 260, içerik 980, 4 sütun); daraltma cihazda saklanır */}
+      <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
           <GrupUst
             dil={dil}
@@ -67,7 +83,19 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
             geri={{ ad: urunlerAdi, ...urunlerBag }}
             metin={ustMetni(dil)}
           />
-          <GrupTurleri dil={dil} baslik={s['ds.urun-turleri']} turler={g.turler} metin={turBolumuMetni(dil)} />
+          {bulucu === null ? (
+            <GrupTurleri dil={dil} baslik={s['ds.urun-turleri']} turler={g.turler} metin={turBolumuMetni(dil)} />
+          ) : (
+            <GrupBulucuTurleri dil={dil} paket={bulucu} bulucuMetin={bulucuMetin} turBaslik={s['ds.urun-turleri']} turler={g.turler} turMetin={turBolumuMetni(dil)} />
+          )}
+          {tablo.length === 0 ? null : (
+            <GrupTablo
+              dil={dil}
+              baslik={s['ds.grup-tablo-b']}
+              sutunlar={{ ne: s['ds.grup-tablo-ne'], nerede: s['ds.grup-tablo-nerede'], nereye: s['ds.grup-tablo-nereye'] }}
+              satirlar={tablo}
+            />
+          )}
           {g.sss.length === 0 ? null : (
             <section id="k-sss" data-bolum="" style={{ scrollMarginTop: 'var(--capa-pay)' }}>
               <FAQ baslik={s['ds.sss-b']} sorular={g.sss} tekAcik dil={dil === 'tr' ? 'TR' : 'EN'} />

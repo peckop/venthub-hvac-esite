@@ -2936,7 +2936,7 @@ bu Recep gözüyle ölçülecek. Kural bu yüzden "OPS emri + kayıtta `entrypoi
 | İPTAL, yerine geçildi | `failure` + "Canceled…" ve master ucu bu commit DEĞİL | notice · 0 |
 | İPTAL, yerine geçen yok | `failure` + "Canceled…" ve master ucu BU commit | error · **1** (elle dağıtım gerekir) |
 | HATA | `failure` ya da `error` + diğer her şey | error · **1** |
-| ZAMAN_AŞIMI | ~12 dk içinde terminal durum yok (Vercel bağlamı hiç gelmedi ya da hâlâ `pending`) | warning · 0 |
+| ZAMAN_AŞIMI | ~12 dk içinde terminal durum yok (Vercel bağlamı bir kez görüldü ama hâlâ `pending`) ya da Vercel bağlamı **3 dk** içinde HİÇ görülmedi (ALT-352: barındırma 15 Kasım'dan beri DO+Coolify; 22 Aralık ölçümü: son 24 saatte 17 koşunun hepsi bağlamsız 12 dk yoklayıp koşucu tuttu) | warning · 0 |
 | ÖLÇÜLEMEDİ | API 401/403/404/422, ağ ya da 5xx sürekli, girdi eksik, beklenmeyen `state`, tanınmayan `success` açıklaması | warning · 0 — "ölçülemedi" açık yazılır, sessiz yeşil YOK |
 
 `pending` yalnız `state`e bakılarak beklenir (açıklama metnine bağımlı değildir). Kalıcı görünen HTTP kodlarında (401/403/404/422) yoklama sürdürülmez.
@@ -2949,6 +2949,6 @@ bu Recep gözüyle ölçülecek. Kural bu yüzden "OPS emri + kayıtta `entrypoi
 1. Hata NEDENİ (`errorCode`, git_info_fail) commit durumundan GELMEZ; mesaj "GitHub ikincil hız sınırı olabilir" der ama bunu kanıtlamaz. Kesin neden için Vercel API'si ya da `npx vercel inspect` gerekir (bu kapı kullanmaz).
 2. `pending` durumunun açıklama metni ölçülmedi; kapı ona bağlı değildir.
 3. Gerçek bir master push koşusu ölçülmedi (birleşmeden sonraki ilk koşu ölçümdür); sınıflayıcı yalnız 14 Ekim'de `gh api` ile okunan açıklamalarla sınanmıştır.
-4. Vercel'in commit durumu gecikmeli düşebilir; 12 dk dolarsa ZAMAN_AŞIMI uyarıdır, hata değil.
+4. Vercel'in commit durumu gecikmeli düşebilir; bağlam görüldüyse 12 dk, hiç görülmediyse 3 dk (ALT-352) dolarsa ZAMAN_AŞIMI uyarıdır, hata değil. 3 dk eşiği gerçek Vercel gecikme kuyruğuna karşı ölçülmedi (14 Kasım'da incelenen iki koşuda `pending` ilk denemede görüldü).
 
 **Kapı:** `INV-DAGITIM-HAZIR-1` (`scripts/ci/__tests__/dagitim-hazir-kapisi.test.ts`): ölçülmüş fikstürlerle tablo güdümlü sınıflayıcı, sahte ağ ve saatle yoklama, enjeksiyon/token sızıntısı, iş akışı dosyası değişmezleri ve kaynağa tek tek hata sokan sabotaj kolları.
