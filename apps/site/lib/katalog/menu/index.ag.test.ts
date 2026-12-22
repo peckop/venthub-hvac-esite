@@ -108,4 +108,43 @@ describe('menuGruplariYukle: gerçek yükleyiciler, ağ sahte', () => {
     // Yalnız menünün iki okuması: model tablosuna ayrı istek yok (sayım gömülü kimlikle aynı sorguda).
     expect(istenenler.some((a) => a.includes('/rest/v1/katalog_model'))).toBe(false)
   })
+  // URN-254 şartı (OPS): derlemede TEK geçici kopma menü okumasını (dolayısıyla imajı) düşürmemeli; okuma istemcisinin derleme yeniden denemesi
+  // (`lib/supabase/yeniden-dene.ts`: 522 ve benzeri ağ geçidi hataları, 57014/25P02) menü okumasını da kapsar. Üst üste kopma ise fırlatır.
+  it('derlemede (NEXT_PHASE=phase-production-build) tek geçici 522 menü okumasını düşürmez: yeniden denenir ve menü kurulur', async () => {
+    vi.useFakeTimers()
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    const yanit = (govde: unknown, durum = 200): Response => new Response(JSON.stringify(govde), { status: durum, headers: { 'content-type': 'application/json' } })
+    let kopmaVerildi = false
+    const ag = vi.fn((girdi: string | URL | Request) => {
+      const adres = String(girdi instanceof Request ? girdi.url : girdi)
+      if (adres.includes('/rest/v1/katalog_kategori')) {
+        if (!kopmaVerildi) {
+          kopmaVerildi = true
+          return Promise.resolve(new Response('error code: 522', { status: 522 }))
+        }
+        return Promise.resolve(yanit(KATEGORILER))
+      }
+      if (adres.includes('/rest/v1/katalog_aile')) return Promise.resolve(yanit(SERILER))
+      return Promise.reject(new TypeError(`beklenmeyen istek: ${adres}`))
+    })
+    vi.stubGlobal('fetch', ag)
+
+    const [gruplar] = await Promise.all([menuGruplariYukle('tr'), vi.advanceTimersByTimeAsync(15_000)])
+
+    expect(kopmaVerildi).toBe(true)
+    expect(gruplar).toHaveLength(1)
+    expect(uyari).not.toHaveBeenCalled()
+  })
+
+  it('derlemede 522 yeniden deneme sınırını aşarsa menü FIRLATIR (boş menüyle sayfa üretilmez)', async () => {
+    vi.useFakeTimers()
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    const ag = vi.fn(() => Promise.resolve(new Response('error code: 522', { status: 522 })))
+    vi.stubGlobal('fetch', ag)
+
+    const [sonuc] = await Promise.all([menuGruplariYukle('en').then(() => null, (e: unknown) => e), vi.advanceTimersByTimeAsync(30_000)])
+
+    expect(sonuc).toBeInstanceOf(Error)
+    expect(ag.mock.calls.length).toBeGreaterThan(1)
+  })
 })
