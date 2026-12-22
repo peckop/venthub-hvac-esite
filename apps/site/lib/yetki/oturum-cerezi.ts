@@ -34,6 +34,10 @@ export interface CerezOgesi {
 export interface CerezdekiOturum {
   readonly erisimBelirteci: string
   readonly yenilemeBelirteci: string
+  /** Oturum nesnesinin `expires_at` alanı (saniye); alan yoksa `undefined`. */
+  readonly sdkBitisSn: number | undefined
+  /** `expires_at` VAR ama sonlu sayı değil: SDK'nın ne yapacağı belirsiz, yenilemeye değer sayılır. */
+  readonly sdkBitisGecersiz: boolean
 }
 
 /**
@@ -96,7 +100,13 @@ export function cerezdekiOturum(cerezler: readonly CerezOgesi[], anahtar: string
   const erisim: unknown = Object.getOwnPropertyDescriptor(nesne, 'access_token')?.value
   const yenileme: unknown = Object.getOwnPropertyDescriptor(nesne, 'refresh_token')?.value
   if (!dizeMi(erisim) || !dizeMi(yenileme)) return null
-  return { erisimBelirteci: erisim, yenilemeBelirteci: yenileme }
+  // Oturum nesnesinin kendi `expires_at` alanı: SDK yenileme kararını BUNA göre verir (JWT `exp`'e değil). İkisi çelişirse
+  // (ör. `exp` ileride, `expires_at` geçmişte) yalnız JWT'ye bakmak sahte çerezin proxy'deki oran sınırını atlayıp SDK'nın
+  // yenilemesini Server Component'te sınırsız tetiklemesine yol açardı; bu yüzden ikisinin ERKENİ alınır.
+  const bitisHam: unknown = Object.getOwnPropertyDescriptor(nesne, 'expires_at')?.value
+  const sdkBitisSn = typeof bitisHam === 'number' && Number.isFinite(bitisHam) ? bitisHam : undefined
+  const sdkBitisGecersiz = bitisHam !== undefined && sdkBitisSn === undefined
+  return { erisimBelirteci: erisim, yenilemeBelirteci: yenileme, sdkBitisSn, sdkBitisGecersiz }
 }
 
 /** JWT `exp` (saniye, epoch); imza DENETLENMEZ (dosya başlığına bak). Okunamazsa `null`. */
@@ -131,7 +141,9 @@ export type YenilemeKarari =
 export function yenilemeKarari(cerezler: readonly CerezOgesi[], anahtar: string, simdiSn: number): YenilemeKarari {
   const oturum = cerezdekiOturum(cerezler, anahtar)
   if (oturum === null) return { tur: 'yok' }
-  const bitis = belirtecBitisSn(oturum.erisimBelirteci)
+  const jwtBitis = belirtecBitisSn(oturum.erisimBelirteci)
+  // İkisinin erkeni (üst yorum): SDK `expires_at`'a, biz her ikisine bakarız; okunamayan/geçersiz her değer yenilemeye değer.
+  const bitis = jwtBitis === null || oturum.sdkBitisGecersiz ? null : Math.min(jwtBitis, oturum.sdkBitisSn ?? jwtBitis)
   const kalanSn = bitis === null ? 0 : bitis - simdiSn
   if (bitis !== null && kalanSn >= YENILEME_ESIGI_SN) return { tur: 'taze' }
   return { tur: 'yenile', yenilemeBelirteci: oturum.yenilemeBelirteci, kalanSn, sdkYenilerdi: kalanSn <= SDK_YENILEME_PAYI_SN }

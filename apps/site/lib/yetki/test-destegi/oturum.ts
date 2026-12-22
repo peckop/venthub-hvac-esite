@@ -19,6 +19,8 @@ export interface OturumYapisi {
   readonly erisim?: string
   readonly yenileme?: string
   readonly parcali?: boolean
+  /** Oturum nesnesinin `expires_at` alanı: verilmezse `exp`; 'yok' alanı hiç yazmaz; sayı dışı (dize) geçersiz alanı sınar. */
+  readonly sdkExp?: number | string
 }
 
 /** SDK'nın yazdığı biçimde (`base64-` + base64url JSON) oturum çerezi/çerezleri. */
@@ -27,7 +29,7 @@ export function oturumCerezleri(yapi: OturumYapisi): CerezOgesi[] {
   const oturum = {
     access_token: erisim,
     refresh_token: yapi.yenileme ?? 'yenileme-1',
-    expires_at: yapi.exp ?? 0,
+    ...(yapi.sdkExp === 'yok' ? {} : { expires_at: yapi.sdkExp ?? yapi.exp ?? 0 }),
     expires_in: 3600,
     token_type: 'bearer',
     user: { id: 'kullanici-1', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' },

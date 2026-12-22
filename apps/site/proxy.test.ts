@@ -75,6 +75,16 @@ describe('proxy · yenilenen oturum çerezi', () => {
     expect(y.headers.get('x-middleware-request-cookie') ?? '').not.toContain('sb-abcdefgh-auth-token')
   })
 
+  it('oran sınırına takılan, SDK payı içindeki oturum: çerez yalnız aşağı akışa giden istekten düşer, Set-Cookie YOK', async () => {
+    yenile.sonuc = { tur: 'atlandi', neden: 'oran-siniri', yazilacaklar: [], istektenDusur: ['sb-abcdefgh-auth-token'] }
+    const y = await proxy(istek('/tr/urunler', 'sb-abcdefgh-auth-token=base64-ESKI; NEXT_LOCALE=tr'))
+    expect(y.headers.get('x-middleware-next')).toBe('1')
+    expect(y.headers.get('set-cookie')).toBeNull()
+    const iletilen = y.headers.get('x-middleware-request-cookie') ?? ''
+    expect(iletilen).not.toContain('sb-abcdefgh-auth-token')
+    expect(iletilen).toContain('NEXT_LOCALE=tr')
+  })
+
   it('atlanan yenileme (oran sınırı, geçici hata) çerezi ve başlıkları olduğu gibi bırakır', async () => {
     yenile.sonuc = { tur: 'atlandi', neden: 'oran-siniri', yazilacaklar: [] }
     const y = await proxy(istek('/tr/urunler'))

@@ -91,6 +91,20 @@ describe('yenilemeKarari', () => {
     expect(yenilemeKarari(cerezler, ANAHTAR, SIMDI).tur).toBe('yenile')
   })
 
+  it('JWT exp ile oturumun expires_at alanı çelişirse ERKEN olan geçerli (SDK expires_at\'a bakar: oran sınırı atlanamaz)', () => {
+    const jwtIleride = yenilemeKarari(oturumCerezleri({ exp: SIMDI + 3600, sdkExp: SIMDI - 1000 }), ANAHTAR, SIMDI)
+    expect(jwtIleride.tur).toBe('yenile')
+    const alanIleride = yenilemeKarari(oturumCerezleri({ exp: SIMDI + 10, sdkExp: SIMDI + 3600 }), ANAHTAR, SIMDI)
+    expect(alanIleride.tur).toBe('yenile')
+    expect(yenilemeKarari(oturumCerezleri({ exp: SIMDI + 3600, sdkExp: SIMDI + 3500 }), ANAHTAR, SIMDI).tur).toBe('taze')
+  })
+
+  it('expires_at yoksa yalnız JWT exp; expires_at sayı değilse yenilemeye değer', () => {
+    expect(yenilemeKarari(oturumCerezleri({ exp: SIMDI + 3600, sdkExp: 'yok' }), ANAHTAR, SIMDI).tur).toBe('taze')
+    const bozuk = yenilemeKarari(oturumCerezleri({ exp: SIMDI + 3600, sdkExp: 'yarin' }), ANAHTAR, SIMDI)
+    expect(bozuk.tur === 'yenile' && bozuk.sdkYenilerdi).toBe(true)
+  })
+
   it('eşik SDK payından BÜYÜKTÜR (aksi halde Server Component yenilemeyi kendisi başlatır)', () => {
     expect(YENILEME_ESIGI_SN).toBeGreaterThan(SDK_YENILEME_PAYI_SN)
   })

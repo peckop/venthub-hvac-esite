@@ -25,7 +25,16 @@ export const config = {
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const yenileme = await oturumuYenile({ cerezler: request.cookies.getAll(), basliklar: request.headers })
-  if (yenileme.yazilacaklar.length === 0) return dilYaniti(request)
+  const dusurulecek = yenileme.tur === 'atlandi' ? (yenileme.istektenDusur ?? []) : []
+  if (yenileme.yazilacaklar.length === 0 && dusurulecek.length === 0) return dilYaniti(request)
+
+  // Yenileme yapılamadı (oran sınırı, zaman aşımı, geçici hata) ve SDK payı içindeki oturum: çerez YALNIZ aşağı akışa giden
+  // istekten düşer, yanıta `Set-Cookie` yazılmaz (tarayıcı çerezi tutar, sonraki istek yeniden dener). Aksi halde SDK yenilemeyi
+  // Server Component'te sınırsız dener ve yeni belirteci yazamaz (plan E1).
+  if (yenileme.yazilacaklar.length === 0) {
+    for (const ad of dusurulecek) request.cookies.delete(ad)
+    return dilYaniti(request, () => NextResponse.next({ request }))
+  }
 
   // Yenilenen çerezler AYNI isteğe de yazılır: aşağıdaki Server Component yeni belirteci okusun, eskisini yeniden yenilemeye
   // kalkmasın. Yanıta da yazılır (tarayıcı alsın); 307/308/404/410 dönüşleri de taşır (yenileme dönüşten bağımsızdır).

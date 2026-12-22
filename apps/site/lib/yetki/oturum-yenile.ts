@@ -53,7 +53,13 @@ export type YenilemeSonucu =
   /** Kesin ret: oturum çerezleri silinir. */
   | { readonly tur: 'temizlendi'; readonly yazilacaklar: readonly YazilacakCerez[] }
   /** Oran sınırı, zaman aşımı ya da geçici hata: istek anonim devam eder, çerez olduğu gibi kalır. */
-  | { readonly tur: 'atlandi'; readonly neden: 'oran-siniri' | 'zaman-asimi' | 'gecici-hata' | 'ortam'; readonly yazilacaklar: readonly [] }
+  | {
+      readonly tur: 'atlandi'
+      readonly neden: 'oran-siniri' | 'zaman-asimi' | 'gecici-hata' | 'ortam'
+      readonly yazilacaklar: readonly []
+      /** Aşağı akışa giden İSTEKTEN düşürülecek çerez adları (yanıta `Set-Cookie` YAZILMAZ; tarayıcı çerezi tutar). */
+      readonly istektenDusur?: readonly string[]
+    }
 
 export interface YenilemeGirdisi {
   readonly cerezler: readonly CerezOgesi[]
@@ -191,17 +197,28 @@ export async function oturumuYenile(girdi: YenilemeGirdisi, kismi: Partial<Yenil
     return { tur: 'atlandi', neden: 'ortam', yazilacaklar: [] }
   }
 
+  let sonuc: YenilemeSonucu
   const uctaki = ucustakiler.get(karar.yenilemeBelirteci)
-  if (uctaki) return uctaki
-  const soz = yenile(girdi, anahtar, karar.sdkYenilerdi, bag, ortam).catch(
-    (): YenilemeSonucu => ({ tur: 'atlandi', neden: 'gecici-hata', yazilacaklar: [] }),
-  )
-  ucustakiler.set(karar.yenilemeBelirteci, soz)
-  try {
-    return await soz
-  } finally {
-    ucustakiler.delete(karar.yenilemeBelirteci)
+  if (uctaki) {
+    sonuc = await uctaki
+  } else {
+    const soz = yenile(girdi, anahtar, karar.sdkYenilerdi, bag, ortam).catch(
+      (): YenilemeSonucu => ({ tur: 'atlandi', neden: 'gecici-hata', yazilacaklar: [] }),
+    )
+    ucustakiler.set(karar.yenilemeBelirteci, soz)
+    try {
+      sonuc = await soz
+    } finally {
+      ucustakiler.delete(karar.yenilemeBelirteci)
+    }
   }
+  // Yenileme YAPILAMADI ama SDK kalan ömür payının içinde: istek çerezle aşağı akışa giderse SDK yenilemeyi Server Component'te
+  // KENDİSİ dener (oran sınırı dışında, çerez de yazılamaz). Bu yüzden çerez yalnız aşağı akışa giden İSTEKTEN düşürülür
+  // (tarayıcıdaki çerez durur; `Set-Cookie` yok); o istek anonim işlenir. Taze çerez (SDK payının dışı) dokunulmadan geçer.
+  if (sonuc.tur === 'atlandi' && sonuc.neden !== 'ortam' && karar.sdkYenilerdi) {
+    return { ...sonuc, istektenDusur: oturumCerezAdlari(girdi.cerezler, anahtar) }
+  }
+  return sonuc
 }
 
 /** Testler için: uçuştaki yenileme sayısı. */

@@ -163,6 +163,21 @@ describe('oturumuYenile · oran sınırı (plan E1) ve eşzamanlılık', () => {
     expect(f).not.toHaveBeenCalled()
   })
 
+  it('yenilenemeyen ve SDK payı içindeki oturum: çerez aşağı akışa giden İSTEKTEN düşürülür (SDK sınırsız yenilemeyi kendi denemesin)', async () => {
+    const { f } = sahteFetch(yenilemeYaniti(SIMDI + 3600))
+    const sinirda = { ...taban, fetch: f, sinirla: () => ({ izin: false, kalan: 0, retryAfterSn: 7 }) }
+    const icinde = await oturumuYenile({ cerezler: oturumCerezleri({ exp: SIMDI + 30, parcali: true }), basliklar: baslik() }, sinirda)
+    expect(icinde).toMatchObject({ tur: 'atlandi', neden: 'oran-siniri', yazilacaklar: [], istektenDusur: [`${ANAHTAR}.0`, `${ANAHTAR}.1`] })
+    // JWT exp ileride ama expires_at geçmişte: SDK yenilerdi; yine düşürülür.
+    const celisen = await oturumuYenile({ cerezler: oturumCerezleri({ exp: SIMDI + 3600, sdkExp: SIMDI - 5 }), basliklar: baslik() }, sinirda)
+    expect(celisen).toMatchObject({ tur: 'atlandi', neden: 'oran-siniri', istektenDusur: [ANAHTAR] })
+    // SDK payının DIŞINDA (100 sn kalan): SDK yenilemeyi kendisi başlatmaz, çerez olduğu gibi geçer.
+    const disinda = await oturumuYenile({ cerezler: oturumCerezleri({ exp: SIMDI + 100 }), basliklar: baslik() }, sinirda)
+    expect(disinda).toMatchObject({ tur: 'atlandi', neden: 'oran-siniri' })
+    expect(disinda).not.toHaveProperty('istektenDusur')
+    expect(f).not.toHaveBeenCalled()
+  })
+
   it('sahte süresi geçmiş çerezle 200 istek: gerçek sınırlayıcıyla Auth çağrısı en çok azami kadar', async () => {
     const depo = oranDeposuKur(1000)
     const sinirla = (basliklar: Headers) => depo.sinirla(YENILEME_SINIRI, basliklar)
