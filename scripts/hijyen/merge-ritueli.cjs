@@ -937,6 +937,26 @@ function okumaSorusuGerekli(dosyalar) {
 }
 
 /**
+ * ARC-428: imaj koşusu İPTAL uyarısı. YENİ SİTE imajı (`Yeni site imajı (GHCR)`, yeni-site-imaj.yml) master'daki her itmede başlar ve
+ * eşzamanlılık grubu yenisi gelince eskisini iptal eder; 22 Aralık'ta art arda birleştirmeler koşuyu 7 kez iptal etti, yayın gecikti.
+ * UYARI satırıdır: madde DEĞİL, kırmızı sayısına girmez, çıkış kodunu ve birleştirmeyi ETKİLEMEZ; ölçülemezse "ölçülemedi" der.
+ * Saf: değişen dosyalar + master'da `in_progress` imaj koşuları (`gh run list --json headSha,databaseId`) alır, satır dizisi döndürür.
+ * @param {string[]|null} dosyalar  PR'ın değişen dosyaları; null = okunamadı
+ * @param {Array<{headSha?:string}>|null} kosular  master'da süren imaj koşuları; null = okunamadı
+ * @returns {string[]}
+ */
+function imajIptalUyarisi(dosyalar, kosular) {
+  if (!Array.isArray(dosyalar)) return ['  bilgi   imaj iptal uyarisi: OLCULEMEDI (degisen dosyalar okunamadi); birlestirme durmaz']
+  const apps = dosyalar.some((d) => typeof d === 'string' && d.replace(/\\/g, '/').startsWith('apps/'))
+  if (!apps) return []
+  if (!Array.isArray(kosular)) return ['  bilgi   imaj iptal uyarisi: OLCULEMEDI (gh run list okunamadi, ag/yetki); birlestirme durmaz']
+  return kosular.map((k) => {
+    const sha = typeof k.headSha === 'string' && k.headSha ? k.headSha.slice(0, 9) : '?'
+    return '  ⚠UYARI imaj koşusu ' + sha + ' sürüyor, birleştirirsen iptal olur; toplu birleştir ya da yayını bekle (engellemez)'
+  })
+}
+
+/**
  * ÖZ-DOĞRULAMA (ARC-194 öneri 3b, Recep OPS-198): `--merge` YALNIZ master'daki betikle koşar. İzin kuralı ritüeli
  * ADIYLA güveniyor; oturumda düzenlenmiş (kapıyı gevşetmiş) bir kopya aynı adla koşmasın. Saf: iki metin alır.
  * CRLF/LF farkı sayılmaz (Windows checkout'u). master metni yoksa (çevrimdışı/okunamadı) fail-closed.
@@ -956,7 +976,7 @@ function ozDogrulama(yerelMetin, masterMetin) {
 }
 
 module.exports = {
-  ozDogrulama,
+  ozDogrulama, imajIptalUyarisi,
   kartDurumGerekli, KART_DURUM_YOLLARI, kartDurumuOlc,
   turetCekirdek, turetCekirdekTabandan, workflowCoz, workflowDegisiklikleri, KAPI_TANIM_ONEKLERI, adListesiCoz, degisenAdlari, degerlendir, onayGecerli, okumaSorusuGerekli, edgeDegisiklikleri, acikIncelemeBulgusu,
   imajKapisiCoz, imajKapisiTuret, yolDeseniEslesir, emekliMi, emekliKapi, EMEKLI_HARICI_KAPILAR,
@@ -1147,6 +1167,15 @@ if (require.main === module) {
     const degisen = degisenAdlari(git, dal)
     if (okumaSorusuGerekli(degisen)) yaz('  ' + OKUMA_SORUSU_METNI)
   } catch { /* hatırlatma, ölçüt değil */ }
+
+  // ARC-428: master'da yeni site imajı koşusu sürerken apps/** birleştirmesi onu iptal eder (UYARI, madde değil).
+  {
+    let kosular = null
+    try {
+      kosular = JSON.parse(gh(['run', 'list', '--workflow', 'yeni-site-imaj.yml', '--branch', 'master', '--status', 'in_progress', '--json', 'headSha,databaseId']))
+    } catch { kosular = null }
+    for (const s of imajIptalUyarisi(degisenDosyalar, kosular)) yaz(s)
+  }
 
   yaz('')
   yaz(kirmizi === 0

@@ -54,6 +54,7 @@ const ritual = require_(path.join(KOK, 'scripts', 'hijyen', 'merge-ritueli.cjs')
   onayGecerli: (ham: unknown) => { gecerli: boolean; sebep: string; metin: string }
   ONAY_ASGARI: number
   okumaSorusuGerekli: (dosyalar: unknown) => boolean
+  imajIptalUyarisi: (dosyalar: unknown, kosular: unknown) => string[]
   OKUMA_SORUSU_METNI: string
   kartDurumGerekli: (dosyalar: unknown) => { gerekli: boolean; dogrulayiciDegisti: boolean; tetikleyen: string[] }
   KART_DURUM_YOLLARI: string[]
@@ -400,6 +401,43 @@ describe('INV-RITUEL-2 · okuma sorusu (kanca/ayar/MCP sınıfı)', () => {
     expect(ritual.okumaSorusuGerekli(null)).toBe(false)
     expect(ritual.okumaSorusuGerekli(undefined)).toBe(false)
     expect(ritual.okumaSorusuGerekli([undefined, 42, null])).toBe(false)
+  })
+
+  // ARC-428: imaj koşusu İPTAL uyarısı (madde değil; birleştirmeyi engellemez)
+  it('ARC-428 imaj uyarısı: apps/** değişiyor ve master\'da imaj koşusu sürüyorsa her koşu için satır; sha kısalır, "iptal olur" ve "toplu birleştir" yazar', () => {
+    const s = ritual.imajIptalUyarisi(['apps/site/app/page.tsx', 'docs/README.md'], [{ headSha: '0123456789abcdef0123' }, { headSha: 'fedcba9876543210' }])
+    expect(s).toHaveLength(2)
+    expect(s[0]).toContain('imaj koşusu 012345678 sürüyor')
+    expect(s[0]).toContain('birleştirirsen iptal olur')
+    expect(s[0]).toContain('toplu birleştir')
+    expect(s[1]).toContain('fedcba987')
+    // Windows ayracı da apps/ sayılır
+    expect(ritual.imajIptalUyarisi(['apps\\site\\x.ts'], [{ headSha: 'abcdef012' }])).toHaveLength(1)
+  })
+
+  it('ARC-428 imaj uyarısı SESSİZ kollar: apps/** yok, koşu yok, benzer ad (apps-eski/, myapps/) → satır yok', () => {
+    expect(ritual.imajIptalUyarisi(['src/app/page.tsx', 'docs/x.md'], [{ headSha: 'abcdef012' }])).toEqual([])
+    expect(ritual.imajIptalUyarisi(['apps-eski/x.ts', 'myapps/x.ts'], [{ headSha: 'abcdef012' }])).toEqual([])
+    expect(ritual.imajIptalUyarisi(['apps/site/x.ts'], [])).toEqual([])
+  })
+
+  it('ARC-428 imaj uyarısı ÖLÇÜLEMEDİ kolları: dosya listesi ya da koşu listesi okunamazsa "OLCULEMEDI" der, fırlatmaz; apps/** yoksa koşu okunamasa da sessiz', () => {
+    expect(ritual.imajIptalUyarisi(null, [])[0]).toContain('OLCULEMEDI')
+    expect(ritual.imajIptalUyarisi(['apps/site/x.ts'], null)[0]).toContain('OLCULEMEDI')
+    expect(ritual.imajIptalUyarisi(['apps/site/x.ts'], null)[0]).toContain('birlestirme durmaz')
+    expect(ritual.imajIptalUyarisi(['docs/x.md'], null)).toEqual([])
+    expect(ritual.imajIptalUyarisi(['apps/site/x.ts'], [{}, { headSha: 42 }])).toHaveLength(2)
+  })
+
+  it('ARC-428 kaynak kilidi: CLI uyarıyı yeni-site-imaj.yml koşularından üretir, madde (ekle) ya da çıkış koduna bağlamaz; iş akışı adı eşleşir', () => {
+    const k = fs.readFileSync(path.join(KOK, 'scripts', 'hijyen', 'merge-ritueli.cjs'), 'utf8').replace(/\r\n/g, '\n')
+    const blok = k.slice(k.indexOf('// ARC-428: master'), k.indexOf('// ARC-428: master') + 700)
+    expect(blok).toContain("'--workflow', 'yeni-site-imaj.yml'")
+    expect(blok).toContain("'--status', 'in_progress'")
+    expect(blok).toContain('imajIptalUyarisi(degisenDosyalar, kosular)')
+    expect(blok).not.toMatch(/\bekle\(|process\.exit/)
+    const yml = fs.readFileSync(path.join(KOK, '.github', 'workflows', 'yeni-site-imaj.yml'), 'utf8')
+    expect(yml).toMatch(/^name: Yeni site imajı \(GHCR\)/m)
   })
 
   it('Windows ayracı da sınıfa girer', () => {
