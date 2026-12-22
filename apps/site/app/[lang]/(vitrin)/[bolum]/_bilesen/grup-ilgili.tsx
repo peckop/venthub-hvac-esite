@@ -26,7 +26,8 @@ export function GrupIlgili({ dil, baslik, alt, turler, metin }: GrupIlgiliProps)
   return (
     <section id="k-baglanti" data-bolum="" style={{ scrollMarginTop: 'var(--capa-pay)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
       <SectionHeading baslik={baslik} alt={alt} mobil={mobil} />
-      <div data-vh-izgara="" style={{ display: 'grid', gridTemplateColumns: 'var(--izgara-kategori)', gap: 'var(--bosluk-16)', alignItems: 'stretch' }}>
+      {/* GR-53 (c): prototip `[data-vh-urun-grubu][data-mob="1"] [data-vh-izgara]` telefonda kartları 2 sütun ve 10 px aralıkla yan yana dizer (auto-fill 220 px telefonda tek sütun verirdi). */}
+      <div data-vh-izgara="" style={{ display: 'grid', gridTemplateColumns: mobil ? 'repeat(2, minmax(0, 1fr))' : 'var(--izgara-kategori)', gap: mobil ? 'var(--bosluk-10)' : 'var(--bosluk-16)', alignItems: 'stretch' }}>
         {turler.map((t) => (
           <CategoryCard
             key={t.kod}
