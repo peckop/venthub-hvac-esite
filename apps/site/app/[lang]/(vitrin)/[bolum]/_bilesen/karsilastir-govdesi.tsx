@@ -128,7 +128,7 @@ export function KarsilastirGovdesi({
         <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
           <SectionRail mobil={mobil} metin={metin.serit} konum={konum} bolumler={[]} />
         </div>
-        <section data-screen-label="Karşılaştır" className="flex flex-col" style={{ ...KAP_STILI, gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
+        <section data-screen-label="Karşılaştır" aria-label={baslik} className="flex flex-col" style={{ ...KAP_STILI, gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
           <PageTitle mobil={mobil} baslik={baslik} alt={metin.alt} style={{ width: '100%' }}>
             <Button tur="cerceveli" onClick={onGeri}>
               {metin.geriDon}

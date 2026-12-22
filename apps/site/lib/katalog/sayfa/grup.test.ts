@@ -180,6 +180,20 @@ describe('grupIcerigi', () => {
     expect(b?.koruma).toBeUndefined()
   })
 
+  it('GR-61: besleme fazı sayı ya da metin ("1", "3") olarak okunur; başka değer girmez', async () => {
+    const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 4 })]
+    const modeller = {
+      's-ca': [
+        model({ id: 'm-a', sku: 'VRT-1', ad_tr: 'A', ad_en: 'A', teknik: { phase: 3 } }),
+        model({ id: 'm-b', sku: 'VRT-2', ad_tr: 'B', ad_en: 'B', teknik: { phase: '1' } }),
+        model({ id: 'm-c', sku: 'VRT-3', ad_tr: 'C', ad_en: 'C', teknik: { phase: ' 3 ' } }),
+        model({ id: 'm-d', sku: 'VRT-4', ad_tr: 'D', ad_en: 'D', teknik: { phase: 'üç' } }),
+      ],
+    }
+    const g = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
+    expect(g?.modeller.map((m) => m.faz)).toEqual([3, 1, 3, undefined])
+  })
+
   it('HS-143: teknik.pq_curve (en yüksek hız eğrisi) satıra egri olarak girer; bozuk ya da tek noktalı eğri girmez', async () => {
     const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 3 })]
     const modeller = {

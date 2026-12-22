@@ -37,7 +37,7 @@ describe('destek sayfası', () => {
     expect(within(konu).getAllByRole('radio')).toHaveLength(4)
     expect(screen.getByLabelText(/Sorunuz/)).toBeTruthy()
     expect(screen.getByLabelText(/E-posta/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'KVKK aydınlatma metnini' }).getAttribute('href')).toBe('/tr/yasal/kvkk')
+    expect(screen.getByRole('link', { name: 'KVKK aydınlatma metnini (yeni sekmede açılır)' }).getAttribute('href')).toBe('/tr/yasal/kvkk')
     expect(screen.getByRole('button', { name: 'Destek iste' })).toBeTruthy()
     // Kaynaksız ve henüz doğru olmayan cümleler yazılmaz.
     expect(screen.queryByText(/kendiliğinden eklenir/)).toBeNull()
@@ -56,12 +56,16 @@ describe('destek sayfası', () => {
     expect(screen.queryByLabelText(/Seri no/)).toBeNull()
   })
 
-  it('sağ kolon: kısa yollar gerçek bağlantı; numara yoksa acil kart çizilmez', async () => {
+  it('sağ kolon: kısa yollar gerçek bağlantı; numara yoksa acil kart "—" ile çizilir (DS-36/37/38), Beni arayın görünür', async () => {
     render(await Sayfa(ozellik('tr')))
     const kisa = document.querySelector('[data-destek="kisa"]') as HTMLElement
     const adresler = within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))
     expect(adresler).toEqual(['/tr/destek#sss', '/tr/belgeler', '/tr/yasal/garanti', '/tr/yasal/teslimat'])
-    expect(document.querySelector('[data-destek="acil"]')).toBeNull()
+    const acil = document.querySelector('[data-destek="acil"]') as HTMLElement
+    expect(acil).not.toBeNull()
+    expect(within(acil).queryByRole('link', { name: 'WhatsApp' })).toBeNull()
+    expect(within(acil).getByText('—')).toBeTruthy()
+    expect(within(acil).getByRole('button', { name: 'Beni arayın' })).toBeTruthy()
   })
 
   it('numara tanımlıysa acil kartta WhatsApp bağlantısı (yeni sekme, noopener)', async () => {

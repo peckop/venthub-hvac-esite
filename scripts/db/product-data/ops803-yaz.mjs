@@ -24,7 +24,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { jsonbEsit } from '../../icerik-hatti/jsonb-esit.mjs'
-import { canliHedef, geriAlKarari, manifestIhlalleri, rpcDenetle, sayiOku, unopimHedef } from './ops803-kurallar.mjs'
+import { bosMu, canliHedef, geriAlKarari, manifestIhlalleri, rpcDenetle, sayiOku, unopimHedef } from './ops803-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
@@ -73,8 +73,8 @@ function yazimOnayi(a, manifest, planSha) {
         const satir = diskManifest.satirlar.find((r) => r.sku === sku && r.alan === alan)
         if (!satir) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} manifestte yok)`)
         // paket yalnız BOŞ alana yazar: yedekteki önceki değer boş olmalı; canlı yedekte yazılan değer manifestteki değerdir (UnoPIM yedeğinde ölçü nesnesi, yalnız üyelik denetlenir)
-        if (u.onceki?.[alan] != null) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} önceki değeri boş değil: bu paket yalnız boş alana yazar)`)
-        if (dizi && yazilan !== satir.deger) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} değeri manifestteki değerle eşleşmiyor)`)
+        if (!bosMu(u.onceki?.[alan])) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} önceki değeri boş değil: bu paket yalnız boş alana yazar)`)
+        if ((dizi ? yazilan : sayiOku(yazilan)) !== satir.deger) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} değeri manifestteki değerle eşleşmiyor)`)
       }
     }
   }

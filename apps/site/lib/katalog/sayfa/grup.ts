@@ -297,7 +297,9 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const seriMetni = `${seriKarti?.slug ?? ''} ${seriKarti?.ad ?? ''}`.toLocaleLowerCase('en-US')
       if (teknikMetni(model.teknik, 'atex_zone') !== null || teknikMetni(model.teknik, 'atex_marking') !== null || seriMetni.includes('atex')) satir.atex = true
       if (seriMetni.includes('radon')) satir.radon = true
-      const faz = teknikSayi(model.teknik, ['phase'])
+      // Canlı katalogda faz metin olarak da gelir ("1", "3"; GR-61): sayı ve sayı yazan metin okunur.
+      const fazMetni = teknikMetni(model.teknik, 'phase')
+      const faz = teknikSayi(model.teknik, ['phase']) ?? (fazMetni === null ? null : Number(fazMetni.trim()))
       if (faz === 1 || faz === 3) satir.faz = faz
       const ses = teknikSayi(model.teknik, SES_ANAHTARLARI)
       if (ses !== null) satir.ses = ses

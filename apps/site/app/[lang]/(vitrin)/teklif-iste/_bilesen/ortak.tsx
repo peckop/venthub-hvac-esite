@@ -80,7 +80,12 @@ export function ChipSatiri<T extends string>({
       <FieldLabel ek={ek}>{etiket}</FieldLabel>
       <div role={rol} aria-label={etiket} data-hata={hata ? '1' : '0'} style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)', borderRadius: 'var(--radius-dugme)' }}>
         {secenekler.map(([id, ad]) => (
-          <Chip key={id} secili={secili.includes(id)} onClick={() => onSec(id)}>
+          <Chip
+            key={id}
+            secili={secili.includes(id)}
+            onClick={() => onSec(id)}
+            {...(rol === 'radiogroup' ? { role: 'radio', 'aria-checked': secili.includes(id), 'aria-pressed': undefined } : {})}
+          >
             {ad}
           </Chip>
         ))}

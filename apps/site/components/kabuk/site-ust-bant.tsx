@@ -47,6 +47,12 @@ function urunSekmesiMi(yol: string | null, urunler: string | undefined, markalar
   return altinda(urunler) || altinda(markalar) || altinda(arama)
 }
 
+/** Telefon alt çubuğunda "Bize ulaşın" sekmesi: iletişim ve destek sayfaları (BL-5, DS-4; yardım bu panelde, ayrı sekme yok). */
+function destekSayfasiMi(yol: string | null, adresler: ReadonlyArray<string | undefined>): boolean {
+  if (!yol) return false
+  return adresler.some((kok) => !!kok && (yol === kok || yol.startsWith(`${kok}/`)))
+}
+
 /** Kapatılmış duyuru metni (oturum deposu); depo yoksa ya da kapalıysa null. */
 function kapaliDuyuruOku(): string | null {
   try {
@@ -297,7 +303,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           sayac={sayac}
           gizli={gizli}
           // Ana sayfa ve ürün ağacı işaretlenir; başka sayfada hiçbir sekme (`yardim` çubukta çizilmez).
-          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, urunlerAdresi, bantAdresi(bant, 'markalar'), aramaAdresi) ? 'urunler' : 'yardim'}
+          secili={sayfaYolu === bantAdresi(bant, 'anasayfa') ? 'anasayfa' : urunSekmesiMi(sayfaYolu, urunlerAdresi, bantAdresi(bant, 'markalar'), aramaAdresi) ? 'urunler' : destekSayfasiMi(sayfaYolu, [bantAdresi(bant, 'iletisim'), bantAdresi(bant, 'soru')]) ? 'iletisim' : 'yardim'}
           // Hidrasyondan önce de sekmeler gerçek adrese gider; sonrasında `onSec` devralır.
           hrefs={{
             anasayfa: bantAdresi(bant, 'anasayfa'),

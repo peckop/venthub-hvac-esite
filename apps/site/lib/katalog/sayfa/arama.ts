@@ -234,10 +234,11 @@ function kategorileriDuzlestir(agac: readonly KategoriDugumu[], dil: Dil, cikti:
 
 /**
  * Arama model satırının iki değer sütunu (AR-22, prototip: debi ve ses): kategorinin sütunları (tür/grup listeleriyle aynı kural,
- * `kart-ozellikleri.ts`) debi ve sesi içeriyorsa ikisi; içermiyorsa ilk ikisi. Kategori bilinmiyorsa debi + ses.
+ * `kart-ozellikleri.ts`) debi ve sesi içeriyorsa ikisi; debisi olan (hava) kategoride ses sütunu yoksa da debi + ses (prototip: ses yoksa "—", güç ses
+ * yuvasına düşmez, AR-22); debisiz kategoride ilk ikisi. Kategori bilinmiyorsa debi + ses.
  */
 export function aramaSutunlari(sutunlar: readonly SutunKodu[] | undefined): SutunKodu[] {
-  if (sutunlar === undefined || (sutunlar.includes('debi') && sutunlar.includes('ses'))) return ['debi', 'ses']
+  if (sutunlar === undefined || sutunlar.includes('debi')) return ['debi', 'ses']
   return sutunlar.slice(0, 2)
 }
 
