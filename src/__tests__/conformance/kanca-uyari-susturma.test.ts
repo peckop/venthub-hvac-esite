@@ -22,7 +22,8 @@ const pano = () => {
   return d
 }
 afterEach(() => {
-  for (const d of gecici.splice(0)) rmSync(d, { recursive: true, force: true })
+  // Kanca arka planda (ayrılmış çocuk süreç) pano dizinine yazmayı sürdürebilir: ENOTEMPTY'de yeniden dener (CI 22 Ara, test-shard 1/4).
+  for (const d of gecici.splice(0)) rmSync(d, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 })
 })
 
 const ILK = 'BAGIMLILIK: son tarama 11 gun · high 1\nTABAN: taban 2026-10-26 (1 gun) · sonrasinda migration yok\nBAGLAM: 180k/1M\n⚠BELGE: CLAUDE.md 18 gun (vekil)\n'

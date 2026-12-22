@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { argumanlar, DUZELTMELER, dizinOku, gorselAdresi, kaynakAyir, MEDYA, paketKur, raporDenetle } from '../katalog-olcu-cizimi.mjs'
+import { argumanlar, BAYT_SINIRI, belgeAdiTamamla, belgeAdlari, DUZELTMELER, dizinOku, gorselAdresi, kaynakAyir, konumOku, MEDYA, paketKur, pgBayt, raporDenetle } from '../katalog-olcu-cizimi.mjs'
 
 const dizin = {
   'seri-a': {
@@ -138,6 +138,77 @@ describe('katalog-olcu-cizimi (KTL-178)', () => {
     expect(raporDenetle({ ...iyi, ozet: { ...iyi.ozet, sil: 1 } }, 87)[0]).toMatch(/siliniyor/)
     expect(raporDenetle({ ...iyi, satirlar: [{ sira: 1, fark: { ad_tr: {} } }] }, 87)[0]).toMatch(/hedef dışı/)
     expect(raporDenetle({ ...iyi, ozet: { ...iyi.ozet, toplam: 86 } }, 87)[0]).toMatch(/satır sayısı/)
+  })
+
+  it('KTL-186 konum: çizime aynen eklenir ("çizimde yok", "veri yok", etiketEk dahil), başka hiçbir alan değişmez; verisiz çizim ve artık kayıt sayılır', () => {
+    const konum = {
+      'seri-a': { 'a.png': { A: [0.1, 0.2], 'ØD': 'çizimde yok', etiketEk: { A: [[0.3, 0.4]] } }, 'yok.png': { A: [0.5, 0.5] } },
+      'seri-c': { 'c.png': { A: 'veri yok' } },
+    }
+    const ham = paketKur(dizin, canli, aileler)
+    const p = paketKur(dizin, canli, aileler, null, konum)
+    const a = p.satirlar.find((s: { kod: string }) => s.kod === 'seri-a')!.olcu_cizimi
+    expect(a.cizim[0].konum).toEqual({ A: [0.1, 0.2], 'ØD': 'çizimde yok', etiketEk: { A: [[0.3, 0.4]] } })
+    expect(a.cizim[1]).not.toHaveProperty('konum')
+    expect(p.satirlar.find((s: { kod: string }) => s.kod === 'seri-c')!.olcu_cizimi.cizim[0].konum).toEqual({ A: 'veri yok' })
+    // konum çıkarılınca kayıt konumsuz paketle birebir aynı
+    const temiz = JSON.parse(JSON.stringify(p.satirlar))
+    for (const s of temiz) for (const c of s.olcu_cizimi.cizim) delete c.konum
+    expect(temiz).toEqual(ham.satirlar)
+    expect(p.sayim).toMatchObject({ konumlu: 2, konumsuz: 2, konumluSeri: 2 })
+    expect(p.konumsuzCizim).toEqual([{ seri: 'seri-a', dosya: 'a2.png' }, { seri: 'seri-b', dosya: 'b.png' }])
+    expect(p.artikKonum).toEqual([{ seri: 'seri-a', dosya: 'yok.png' }])
+    // konum verilmezse sayaç ve alan yok
+    expect(ham.sayim).toMatchObject({ konumlu: 0, konumsuz: 0 })
+    expect(JSON.stringify(ham.satirlar)).not.toContain('konum')
+  })
+
+  it('KTL-186 gerçek veri: 81 seri 107 çizim konumu dizindeki çizimlerle birebir eşleşir (artık 0), konumsuz 64 çizim 6 seride; en büyük satır CHECK sınırının altında', () => {
+    const d = dizinOku()
+    const k = konumOku()
+    const canliHepsi = new Map<string, string>(Object.values(d as Record<string, { olcu?: { deger?: Record<string, unknown> } }>).flatMap((s) => Object.keys(s.olcu?.deger ?? {}).map((x): [string, string] => [x, 'yayinda'])))
+    const p = paketKur(d, canliHepsi, new Set(Object.keys(d)), null, k)
+    expect(Object.keys(k)).toHaveLength(81)
+    expect(p.sayim).toMatchObject({ konumluSeri: 81, konumlu: 107, konumsuz: 64 })
+    expect(p.artikKonum).toEqual([])
+    expect(new Set(p.konumsuzCizim.map((x: { seri: string }) => x.seri)).size).toBe(6)
+    expect(p.sayim.enBuyukBayt).toBeLessThan(BAYT_SINIRI)
+  })
+
+  it('pgBayt: jsonb::text biçimi (iki noktadan ve virgülden sonra boşluk), UTF-8 bayt', () => {
+    expect(pgBayt({ a: 1, b: [1, 2] })).toBe('{"a": 1, "b": [1, 2]}'.length)
+    expect(pgBayt({ 'ØD': 'ç' })).toBe(Buffer.byteLength('{"ØD": "ç"}', 'utf8'))
+  })
+
+  it('KTL-190: ham belge numarası dizindeki adla ad + numaraya çevrilir; adı olmayan ham kalır ve raporlanır', () => {
+    const k = (belge: string) => ({ olcu: { kaynak: { tr: `${belge} · s.5` }, birim: 'mm', harf: ['A'], deger: { 'VRT-1': { A: 1 } } }, cizim: [] })
+    const d = { 'seri-ad': k('Vortice Industrial Ventilation (163043)'), 'seri-ham': k('163043'), 'seri-adsiz': k('999999') }
+    const canli = new Map([['VRT-1', 'yayinda']])
+    const p = paketKur(d, canli, new Set(Object.keys(d)))
+    const belge = (kod: string) => p.satirlar.find((s: { kod: string }) => s.kod === kod)!.olcu_cizimi.kaynak.belge
+    expect(belge('seri-ham')).toBe('Vortice Industrial Ventilation (163043)')
+    expect(belge('seri-ad')).toBe('Vortice Industrial Ventilation (163043)')
+    expect(belge('seri-adsiz')).toBe('999999')
+    expect(p.belgeAdsiz).toEqual([{ seri: 'seri-adsiz', belge: '999999' }])
+    expect(p.sayim.belgeAdiTamamlanan).toBe(1)
+  })
+
+  it('KTL-190: belgeAdlari bir numaranın en sık yazımını seçer, eşitlikte seçmez', () => {
+    const k = (belge: string) => ({ olcu: { kaynak: { tr: `${belge} · s.1` } } })
+    const a = belgeAdlari({ x: k('Vortice MEV - Heat Recovery (188510)'), y: k('Vortice MEV - Heat Recovery (188510)'), z: k('Vortice MEV - Heat Recovery kataloğu (188510)') })
+    expect(a.get('188510')).toBe('Vortice MEV - Heat Recovery (188510)')
+    expect(belgeAdlari({ x: k('Ad Bir (111111)'), y: k('Ad Iki (111111)') }).has('111111')).toBe(false)
+    expect(belgeAdiTamamla('Ad Bir (111111)', a)).toMatchObject({ tamamlandi: false, adsiz: false })
+  })
+
+  it('KTL-190: gerçek dizinde ham numaralı seri kalmaz (188510, 186926, 163043 adlandırılır)', () => {
+    const d = dizinOku()
+    const canli = new Map<string, string>()
+    for (const s of Object.values(d) as { olcu?: { deger?: object } }[]) for (const x of Object.keys(s.olcu?.deger ?? {})) canli.set(x, 'yayinda')
+    const p = paketKur(d, canli, new Set(Object.keys(d)))
+    const ham = p.satirlar.filter((s: { olcu_cizimi: { kaynak: { belge: string } } }) => /^\d{5,6}$/.test(s.olcu_cizimi.kaynak.belge))
+    expect(ham).toEqual([])
+    expect(p.sayim.belgeAdiTamamlanan).toBeGreaterThanOrEqual(10)
   })
 
   it('bayraklar: bilinmeyen durdurur, --sadece-paket kabul edilir', () => {
