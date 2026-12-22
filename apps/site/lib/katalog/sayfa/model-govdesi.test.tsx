@@ -181,9 +181,14 @@ describe('ModelGovdesi', () => {
 
   it('MD-27/29/30/31/35/45/52: bölüm başlıkları, kademe tablosu ve ölçü değerleri çizilir', () => {
     ciz()
-    for (const baslik of ['Ürün hakkında', 'Teknik özellikler', 'Ölçüler', 'Fan eğrisi', 'Bu üründeki modeller', 'Sık sorulan sorular']) {
+    for (const baslik of ['Ürün hakkında', 'Teknik özellikler', 'Fan eğrisi', 'Bu üründeki modeller', 'Sık sorulan sorular']) {
       expect(screen.getByRole('heading', { level: 2, name: new RegExp(baslik) }), baslik).toBeTruthy()
     }
+    // Prototip: Ölçüler Teknik özellikler bölümünün ilk alt grubudur (h3, kademe tablosundan ve öteki gruplardan önce); kaydırma kimliği k-olculer.
+    const olcu = screen.getByRole('heading', { level: 3, name: /Ölçüler/ })
+    expect(olcu.closest('#k-olculer')?.closest('#k-teknik')).not.toBeNull()
+    const teknikAlt = [...document.querySelectorAll('#k-teknik h3')].map((h) => h.textContent ?? '')
+    expect(teknikAlt[0]).toMatch(/Ölçüler/)
     expect(screen.getByText('Sessiz çalışan karışık akışlı kanal fanı.')).toBeTruthy()
     for (const hucre of ['88,3', '1.880', '294,5']) expect(screen.getAllByText(hucre).length, hucre).toBeGreaterThan(0)
     expect(screen.getByText('Sessiz mi çalışır?')).toBeTruthy()

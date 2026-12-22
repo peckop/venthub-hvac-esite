@@ -2,8 +2,9 @@ import type { ModelKomsusu, ModelSayfaVerisi } from './model-sayfasi'
 
 /**
  * Komşu model tablosunun saf kurucusu (MD-46; prototip `Urun.dc` `seriSatirlari`). Her komşu bir sütun; satırlar Debi, Statik basınç, Güç ve
- * Ses. Bu modelin sütunu `secili` olur; sütun başlığı ("Ø100") modelin çapından, aynı çapta birden çok model varsa kodla ("Ø125 · SKU")
- * ayrışır; çapsız modelde kod yazılır. Hiçbir sütunda değeri olmayan satır tabloya girmez. Girdi değişmez.
+ * Ses. Bu modelin sütunu `secili` olur; sütun başlığı ("Ø100") modelin çapından, aynı çapta birden çok model varsa ad farkıyla ("Ø125 T")
+ * ayrışır; çapsız modelde kısa model adı yazılır (prototip `Urun.dc.html` `kolonlar`: ad, seri adının sözcükleri ve çap atılarak kalan kısım;
+ * kalan yoksa tam ad). Hiçbir sütunda değeri olmayan satır tabloya girmez. Girdi değişmez.
  */
 
 export interface KomsuTablosuEtiketleri {
@@ -32,16 +33,24 @@ const SATIRLAR = [
   { alan: 'ses', birim: 'dB(A)' },
 ] as const satisfies ReadonlyArray<{ alan: keyof ModelKomsusu['tablo']; birim: string }>
 
-function kisaAd(k: ModelKomsusu, komsular: readonly ModelKomsusu[]): string {
-  if (k.cap === undefined) return k.sku
-  const ayni = komsular.filter((x) => x.cap === k.cap).length > 1
-  return ayni ? `\u00D8${k.cap} \u00B7 ${k.sku}` : `\u00D8${k.cap}`
+/** Model adından seri adının sözcükleri (büyük/küçük harf farkı yok) atılır: "LINEO 160 T QUIET" − "Lineo Quiet" = "160 T". */
+function serisiz(ad: string, seriAdi: string): string[] {
+  const seri = new Set(seriAdi.toLocaleLowerCase('en-US').split(/\s+/).filter((w) => w !== ''))
+  return ad.split(/\s+/).filter((w) => w !== '' && !seri.has(w.toLocaleLowerCase('en-US')))
 }
 
-export function komsuTablosuKur(veri: Pick<ModelSayfaVerisi, 'sku' | 'komsular'>, e: KomsuTablosuEtiketleri): KomsuTablosuVerisi {
+function kisaAd(k: ModelKomsusu, komsular: readonly ModelKomsusu[], seriAdi: string): string {
+  const kalan = serisiz(k.ad, seriAdi)
+  if (k.cap === undefined) return kalan.join(' ') || k.ad
+  const ayni = komsular.filter((x) => x.cap === k.cap).length > 1
+  const ek = ayni ? kalan.filter((w) => w !== String(k.cap)).join(' ') : ''
+  return `\u00D8${k.cap}${ek === '' ? '' : ` ${ek}`}`
+}
+
+export function komsuTablosuKur(veri: Pick<ModelSayfaVerisi, 'sku' | 'komsular' | 'seriAdi'>, e: KomsuTablosuEtiketleri): KomsuTablosuVerisi {
   const komsular = veri.komsular
   const kolonlar = komsular.map((k) => ({
-    kisa: kisaAd(k, komsular),
+    kisa: kisaAd(k, komsular, veri.seriAdi ?? ''),
     tam: k.ad,
     ...(k.href === undefined || k.sku === veri.sku ? {} : { href: k.href }),
   }))
