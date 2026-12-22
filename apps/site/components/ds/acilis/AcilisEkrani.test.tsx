@@ -145,4 +145,34 @@ describe('AcilisEkrani', () => {
     expect(katman()?.querySelector('svg')?.getAttribute('viewBox')).toBe('70 0 580 400')
     expect(katman()?.querySelector('.vh-acilis-kutu')?.hasAttribute('data-dar')).toBe(true)
   })
+
+  describe('?acilis= kipi (AN-9, prototip AnaSayfa.dc.html:60)', () => {
+    afterEach(() => { window.history.replaceState(null, '', '/') })
+    const adres = (q: string) => window.history.replaceState(null, '', `/${q}`)
+
+    it('kapali: oturum boş olsa da hiç çizilmez', () => {
+      adres('?acilis=kapali')
+      render(<AcilisEkrani gec="Geç" />)
+      expect(katman()).toBeNull()
+    })
+
+    it('her-acilista: oturumda görüldü işaretli olsa da yeniden oynar', () => {
+      sessionStorage.setItem('vh-acilis-oturum', '1')
+      adres('?acilis=her-acilista')
+      render(<AcilisEkrani gec="Geç" />)
+      expect(katman()).not.toBeNull()
+    })
+
+    it('bilinmeyen ya da boş değer bir-kez gibi davranır', () => {
+      sessionStorage.setItem('vh-acilis-oturum', '1')
+      adres('?acilis=baska')
+      render(<AcilisEkrani gec="Geç" />)
+      expect(katman()).toBeNull()
+      cleanup()
+      sessionStorage.clear()
+      adres('?acilis=')
+      render(<AcilisEkrani gec="Geç" />)
+      expect(katman()).not.toBeNull()
+    })
+  })
 })

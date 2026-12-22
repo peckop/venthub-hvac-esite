@@ -24,8 +24,19 @@ const SOLMA_MS = 600
 
 const abone = () => () => {}
 
+export type AcilisKipi = 'kapali' | 'bir-kez' | 'her-acilista'
+
+/** `?acilis=` değeri (prototip AnaSayfa.dc.html:60, AN-9): bilinmeyen ya da boş değer `bir-kez` sayılır. Yalnız istemcide okunur; sayfa statik kalır. */
+export function acilisKipi(arama: string): AcilisKipi {
+  const v = new URLSearchParams(arama).get('acilis')
+  return v === 'kapali' || v === 'her-acilista' ? v : 'bir-kez'
+}
+
 function oturumdaGoruldu(): boolean {
   if (typeof window === 'undefined') return false
+  const kip = acilisKipi(window.location.search)
+  if (kip === 'kapali') return true
+  if (kip === 'her-acilista') return false
   try {
     return window.sessionStorage.getItem(ANAHTAR) === '1'
   } catch {
