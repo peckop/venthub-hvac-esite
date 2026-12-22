@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { GRUP_SUZGEC, ekSuzgecGruplari, markasizAd, suzDegerleri, type SuzKaynagi } from './grup-istemci'
+import { GRUP_SUZGEC, ekSuzgecGruplari, ihtiyacOku, markasizAd, suzDegerleri, type SuzKaynagi } from './grup-istemci'
 
 /**
  * Ürün grubu istemci ucunun saf kuralları (TSR-150 GR-47, GR-61). Beklenen değerler bilerek düz yazıdır (bağımsız kaynak).
@@ -84,5 +84,25 @@ describe('ekSuzgecGruplari (GR-61)', () => {
     const onceki = JSON.stringify(modeller)
     ekSuzgecGruplari(modeller, ETIKET)
     expect(JSON.stringify(modeller)).toBe(onceki)
+  })
+})
+
+describe('ihtiyacOku (HS-143: Hesapla düğmelerinin ihtD/ihtP sorgusu)', () => {
+  it('geçerli debi ve basınç: sayıya çevrilir', () => {
+    expect(ihtiyacOku('1200', '150')).toEqual({ debi: 1200, basinc: 150 })
+    expect(ihtiyacOku('850,5', '0')).toEqual({ debi: 850.5, basinc: 0 })
+  })
+  it('debi yok ya da geçersiz (boş, sıfır, negatif, metin, sonsuz) → null: süzme çalışmaz', () => {
+    for (const d of [null, '', '0', '-5', 'abc', 'Infinity']) expect(ihtiyacOku(d, '150')).toBeNull()
+  })
+  it('basınç yok, boş ya da geçersizse yalnız debi taşınır (DS basınç olmadan süzmez, ama debi okunmuş olur)', () => {
+    expect(ihtiyacOku('1200', null)).toEqual({ debi: 1200, basinc: null })
+    expect(ihtiyacOku('1200', '')).toEqual({ debi: 1200, basinc: null })
+    expect(ihtiyacOku('1200', '-1')).toEqual({ debi: 1200, basinc: null })
+    expect(ihtiyacOku('1200', 'x')).toEqual({ debi: 1200, basinc: null })
+  })
+  it('uç değerler sınırlanır: çok büyük debi reddedilir (sorgu dışarıdan gelir)', () => {
+    expect(ihtiyacOku('99999999', '10')).toBeNull()
+    expect(ihtiyacOku('1000', '99999999')).toEqual({ debi: 1000, basinc: null })
   })
 })

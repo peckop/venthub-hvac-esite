@@ -1,6 +1,7 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { KART_SUTUN_KODLARI } from './kart-ozellikleri'
+import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 
 /**
  * Model sayfasının istemci uçlarına giden sözlük parçaları (TSR-150 MD). SUNUCU tarafıdır; `'use client'` dosyası bunu içe almaz
@@ -162,5 +163,5 @@ export const kapakMetni = (dil: Dil): Record<string, string> => parca(dil, [...K
 export const egriMetni = (dil: Dil): Record<string, string> => parca(dil, EGRI_ANAHTARLARI)
 /** `SoundTable` notunu (`ds.ses-deger-notu`, "3 m" yazar) uzaklık söylemeyen katalog notuyla değiştirir: ölçülmemiş uzaklık yazılmaz. */
 export const sesMetni = (dil: Dil): Record<string, string> => ({ ...parca(dil, SES_ANAHTARLARI), 'ds.ses-deger-notu': sozluk(dil)['ses.deger-notu-katalog'] })
-export const listeMetni = (dil: Dil): Record<string, string> => parca(dil, [...LISTE_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
+export const listeMetni = (dil: Dil): Record<string, string> => parca(dil, [...LISTE_ANAHTARLARI, ...MODEL_SATIRI_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
 export const konumMetni = (dil: Dil): Record<string, string> => parca(dil, KONUM_ANAHTARLARI)

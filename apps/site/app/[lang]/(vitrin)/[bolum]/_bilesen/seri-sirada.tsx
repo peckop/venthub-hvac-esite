@@ -6,6 +6,7 @@ import { NextSteps } from '@/components/ds/navigation/NextSteps'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { bolumeKaydir } from '@/components/ds/shell/SectionRail'
 import { KabukListeBaglam, ListePaneliBaglam } from '@/components/kabuk/liste-saglayici'
+import { listeUrunSayisi } from './liste-sayisi'
 
 /**
  * Seri sayfasının "Sırada ne var?" bandı (TSR-150, SR-89..92). Kartlar düğmedir (DS `NextSteps`): bağlantılı olanlar sayfa geçişiyle açılır
@@ -39,7 +40,7 @@ export interface SeriSiradaProps {
    * "Teklif listesine git (n ürün)" kartı (SR-90): kabuktaki liste panelini açar, n listedeki ürün sayısıdır. Liste boşken ya da henüz okunmamışken
    * (sunucu çıktısı, ilk istemci çizimi) sayı yazılmaz: şablonun parantezli kısmı atılır, "0" yazılmaz. Kart `eylemler`in `modellerHedefinden` sonra gelir.
    */
-  liste?: { ad: string; alt: string }
+  liste?: { ad: string; alt: string; /** Liste boşken kart hiç çizilmez (Hesapla, HS-101); seri sayfasında kart her zaman durur ve sayı atılır. */ bosGizle?: boolean }
   /**
    * "Kataloğu açın" kartı (SR-90): katalog görüntüleyici katalog sayfa görsellerini ister (seri içerik dosyası); o gelene kadar kart belgeler
    * sayfasına gider (`href`, rota tablosundan); alt satırı boş-durum metnidir. `href` yoksa basınca bir şey açılmaz.
@@ -52,8 +53,8 @@ export function SeriSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eyle
   const mobil = React.useContext(OlcuBaglam)
   const kabukListesi = React.useContext(KabukListeBaglam)
   const panel = React.useContext(ListePaneliBaglam)
-  const n = kabukListesi?.urunler.length ?? 0
-  const listeKarti: KartEylemi[] = liste === undefined ? [] : [{ ad: n > 0 ? liste.ad.split('{n}').join(String(n)) : liste.ad.replace(/\s*\([^)]*\)\s*$/, ''), alt: liste.alt, listeAc: true }]
+  const n = listeUrunSayisi(kabukListesi)
+  const listeKarti: KartEylemi[] = liste === undefined || (liste.bosGizle === true && n === 0) ? [] : [{ ad: n > 0 ? liste.ad.split('{n}').join(String(n)) : liste.ad.replace(/\s*\([^)]*\)\s*$/, ''), alt: liste.alt, listeAc: true }]
   const katalogKarti: KartEylemi[] = katalog === undefined ? [] : [{ ad: katalog.ad, alt: katalog.alt, ...(katalog.href === undefined ? {} : { href: katalog.href }) }]
   const tum: KartEylemi[] = [...eylemler.slice(0, 1), ...listeKarti, ...katalogKarti, ...eylemler.slice(1)]
   return (

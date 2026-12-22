@@ -26,6 +26,8 @@ export interface BelgelerAlaniProps {
   istek: string | null
   /** Adres sorgusundan gelen ilk arama sözcüğü (`?q=`, BL-38). */
   ilkQ?: string
+  /** Marka adı → logo adresi (BL-12). Kaynak Markalar sayfasının `markaKartlari` çıktısıdır (`logo`, yalnız https); verilmeyen markada satır logosuz çizilir. */
+  markaLogolari?: Readonly<Record<string, string>>
 }
 
 const SIRA_DUZENI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)' } as const
@@ -37,7 +39,7 @@ const SIRA_DUZENI = { display: 'flex', flexDirection: 'column', gap: 'var(--bosl
  * PDF'li kart "İncele" olayı (`vh-belge-ac`) yollar, PDF'siz kart "Belge iste" bağlantısıdır (adres uydurulmaz: BL-26, OPS 22 Aralık).
  * Telefon düzeni `OlcuBaglam`'dan gelir (ilk çizim masaüstü, bağlanınca telefona geçer: `useMobil` ile aynı kural).
  */
-export function BelgelerAlani({ kartlar, dil, metin, simgeler, istek, ilkQ = '' }: BelgelerAlaniProps) {
+export function BelgelerAlani({ kartlar, dil, metin, simgeler, istek, ilkQ = '', markaLogolari }: BelgelerAlaniProps) {
   const mobil = useContext(OlcuBaglam)
   const [tur, setTur] = useState<string[]>([])
   const [marka, setMarka] = useState<string[]>([])
@@ -100,7 +102,7 @@ export function BelgelerAlani({ kartlar, dil, metin, simgeler, istek, ilkQ = '' 
         <div role="group" aria-label={M('t.markalar')} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>
           <FieldLabel>{M('t.markalar')}</FieldLabel>
           {markalar.map((ad) => (
-            <ChoiceRow key={ad} tur="cok" boy="kucuk" baslik={ad} sag={String(sonuc.markaSayisi[ad] ?? 0)} secili={marka.includes(ad)} onClick={() => markaDegistir(ad)} />
+            <ChoiceRow key={ad} tur="cok" boy="kucuk" logo={markaLogolari?.[ad]} baslik={ad} sag={String(sonuc.markaSayisi[ad] ?? 0)} secili={marka.includes(ad)} onClick={() => markaDegistir(ad)} />
           ))}
         </div>
       ) : null}

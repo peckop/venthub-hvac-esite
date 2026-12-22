@@ -1,6 +1,7 @@
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { KART_SUTUN_KODLARI, type SutunKodu } from './kart-ozellikleri'
+import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 import { kartMetniDilden } from './metin'
 
 /**
@@ -14,6 +15,7 @@ const MODEL_LISTESI_ANAHTARLARI = [
   'ds.aralik',
   'ds.aralik-temizle',
   'ds.en-az',
+  'ds.en-yuksek',
   'ds.en-cok',
   'ds.filtrele',
   'ds.filtrele-n',
@@ -71,7 +73,7 @@ const parca = (dil: Dil, anahtarlar: readonly SozlukAnahtari[]): Record<string, 
 
 /** Model listesi için: liste anahtarları, görünen sütun başlıkları (`kol.<kod>`). */
 export function modelListesiMetni(dil: Dil): Record<string, string> {
-  return parca(dil, [...MODEL_LISTESI_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
+  return parca(dil, [...MODEL_LISTESI_ANAHTARLARI, ...MODEL_SATIRI_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
 }
 
 /** Tür bölümü için: kart ve seri kartı metni (mevcut paket) ile görünüm anahtarı. */

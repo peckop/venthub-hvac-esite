@@ -281,6 +281,22 @@ describe('NextSteps', () => {
     pencere.mockRestore()
   })
 
+  it('href verilen yol ve seri bağlantı (a) olarak çizilir, verilmeyen düğme kalır; axe 0', async () => {
+    const { container } = render(
+      <NextSteps
+        baslik="Sırada ne var?"
+        eylemler={[{ ad: 'Teklif iste', href: '/tr/teklif' }, { ad: 'Hesapla' }]}
+        satirBaslik="Öteki seriler"
+        satirlar={[{ ad: 'Lineo', alt: '12 model', href: '/tr/lineo' }, { ad: 'Seat' }]}
+      />,
+    )
+    expect(screen.getByRole('link', { name: /Teklif iste/ }).getAttribute('href')).toBe('/tr/teklif')
+    expect(screen.getByRole('link', { name: /Lineo/ }).getAttribute('href')).toBe('/tr/lineo')
+    expect(screen.getByRole('button', { name: /Hesapla/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Seat/ })).toBeTruthy()
+    expect((await axe(container)).violations).toEqual([])
+  })
+
   it('ürün kartları ProductCard ile çizilir; ilk render en çok 4 kart (jsdom ızgara ölçemez)', () => {
     const kartlar = [1, 2, 3, 4, 5].map((n) => ({ urun: { sku: 'VRT-' + n, ad: 'Model ' + n } }))
     render(<NextSteps baslik="Sırada ne var?" kartBaslik="Öteki modeller" kartlar={kartlar} />)

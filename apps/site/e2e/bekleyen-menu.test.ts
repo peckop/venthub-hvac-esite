@@ -176,6 +176,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 2: kart-durum.json içerikle tutarlı ve l
 
   it('SABOTAJ: kart silinmiş ve hash yeniden yazılmış → listede olup dosyada olmayan kart (DB\'siz kapı)', () => {
     const d = kopya(gercekDosya())
+    d.kartlar.push({ ...d.kartlar[0]!, urn: 'URN-999', numara: 'URN-999', id: 'ek-kimlik' })
     d.kartlar = d.kartlar.filter((k) => k.urn !== 'URN-204')
     expect(betik.dosyaSorunlari(yenidenHashle(d), { beklenenUrnler: BEKLEYEN_URNLER }).join('\n')).toContain('bekleyen listede olup dosyada olmayan kart: URN-204')
   })
@@ -202,7 +203,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 2: kart-durum.json içerikle tutarlı ve l
     expect(betik.dosyaSorunlari(yenidenHashle(celisik)).join('\n')).toContain('Done ⇔ acik=false')
 
     const acikTarihli = kopya(gercekDosya())
-    acikTarihli.kartlar[1]!.completedAt = '2026-12-15T10:00:00.000Z'
+    acikTarihli.kartlar[0]!.completedAt = '2026-12-15T10:00:00.000Z'
     expect(betik.dosyaSorunlari(yenidenHashle(acikTarihli)).join('\n')).toContain('kart açık ama completedAt dolu')
 
     const fazlaAlan = kopya(gercekDosya())
@@ -210,6 +211,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 2: kart-durum.json içerikle tutarlı ve l
     expect(betik.dosyaSorunlari(yenidenHashle(fazlaAlan)).join('\n')).toContain('alan kümesi beklenenden farklı')
 
     const sirasiz = kopya(gercekDosya())
+    sirasiz.kartlar.push({ ...sirasiz.kartlar[0]!, urn: 'URN-999', numara: 'URN-999', id: 'ek-kimlik' })
     sirasiz.kartlar.reverse()
     expect(betik.dosyaSorunlari(sirasiz).join('\n')).toContain('kartlar urn sırasında değil')
   })
@@ -220,7 +222,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 2: kart-durum.json içerikle tutarlı ve l
     expect(betik.dosyaSorunlari(yenidenHashle(baska)).join('\n')).toContain('numara ("URN-999") urn ile aynı değil')
 
     const ayniKimlik = kopya(gercekDosya())
-    ayniKimlik.kartlar[1]!.id = ayniKimlik.kartlar[0]!.id
+    ayniKimlik.kartlar.push({ ...ayniKimlik.kartlar[0]!, urn: 'URN-999', numara: 'URN-999' })
     expect(betik.dosyaSorunlari(yenidenHashle(ayniKimlik)).join('\n')).toContain('kart kimliği tekrar ediyor')
   })
 
@@ -237,6 +239,9 @@ describe('INV-YENI-SITE-MENU-2 · yayına çıkan sayfa listeden çıkar (URN-20
     expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/tr/hesapla')
     expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/en/calculate')
     expect(BEKLEYEN_URNLER).not.toContain('URN-206')
+    expect(BEKLEYEN_URNLER).not.toContain('URN-233')
+    expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/tr/uygulama-alanlari')
+    expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/en/applications')
     expect(gercekDosya().kartlar.map((k) => k.urn)).not.toContain('URN-206')
     expect(tohum.sabit.hesapla).toMatchObject({ tr: '/tr/hesapla', en: '/en/calculate' })
   })
@@ -305,7 +310,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 4: ön ek / startsWith kullanılmıyor (me
 
   it('SABOTAJ: ön ek tuzağı karar işlevinde kırmızı; ön ekli bir uygulama aynı girdiyi YANLIŞLIKLA bilinen sayardı', () => {
     const onEkliBilinenMi = (yol: string) => Object.keys(BEKLEYEN_MENU).some((anahtar) => yol.startsWith(anahtar))
-    const tuzaklar = ['/tr/bilgi-merkezi/ek', '/tr/bilgi-merkezi/', '/tr/uygulama-alanlari/ek', '/en/applications/orders']
+    const tuzaklar = ['/tr/bilgi-merkezi/ek', '/tr/bilgi-merkezi/', '/en/knowledge-hub/ek', '/en/knowledge-hub/orders']
     const dosya = dosyaYap(SIMDI)
     for (const yol of tuzaklar) {
       expect(onEkliBilinenMi(yol), `ön ekli uygulama ${yol} adresini bilinen sayar (kusur gizlenirdi)`).toBe(true)
@@ -321,16 +326,16 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
   const dosya = dosyaYap(SIMDI)
 
   it('listede + kart AÇIK + 404 → bilinen: kırmızı yok, kayıt düşer (kart numarası ve sütun açıklamada)', () => {
-    const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi'), sonuc404('/en/applications')], dosya, SIMDI)
+    const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi'), sonuc404('/en/knowledge-hub')], dosya, SIMDI)
     expect(karar.kirmizi).toEqual([])
     expect(karar.bilinen.map((b) => [b.urn, b.durum])).toEqual([
       ['URN-204', 404],
-      ['URN-233', 404],
+      ['URN-204', 404],
     ])
     expect(karar.bilinen[0]!.aciklama).toContain('URN-204 açık (Backlog)')
   })
 
-  it('listedeki HER adres kartı açıkken bilinen sayılır (14 adres, 7 kart): liste ile karar tablosu aynı kümeyi kullanır', () => {
+  it('listedeki HER adres kartı açıkken bilinen sayılır (2 adres, 1 kart): liste ile karar tablosu aynı kümeyi kullanır', () => {
     const sonuclar = Object.keys(BEKLEYEN_MENU).map(sonuc404)
     const karar = menuKararlari(sonuclar, dosya, SIMDI)
     expect(karar.kirmizi).toEqual([])
@@ -344,10 +349,10 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
     expect(karar.kirmizi[0]).toContain('URN-204 kartı Done')
   })
 
-  it('Done kart başka adresin bilinen durumunu bozmaz: yalnız o kartın adresleri kırmızı', () => {
-    const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi'), sonuc404('/tr/uygulama-alanlari')], dosyaYap(SIMDI, ['URN-204']), SIMDI)
-    expect(karar.kirmizi).toHaveLength(1)
-    expect(karar.bilinen.map((b) => b.urn)).toEqual(['URN-233'])
+  it('Done kartın HER adresi kırmızı olur, bilinen kalmaz', () => {
+    const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi'), sonuc404('/en/knowledge-hub')], dosyaYap(SIMDI, ['URN-204']), SIMDI)
+    expect(karar.kirmizi).toHaveLength(2)
+    expect(karar.bilinen).toEqual([])
   })
 
   it('listede OLMAYAN 404 ve 500 → KIRMIZI "bekleyen listede YOK"', () => {
@@ -376,7 +381,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
 
   it('E1: diğer 4xx/5xx de bilinen sayılmaz (400, 401, 405, 502, 504); yalnız 404 ve 410 geçer', () => {
     for (const durum of [400, 401, 405, 408, 451, 502, 504]) {
-      const karar = menuKararlari([{ adres: 'https://canli.test/tr/uygulama-alanlari', durum }], dosya, SIMDI)
+      const karar = menuKararlari([{ adres: 'https://canli.test/tr/bilgi-merkezi', durum }], dosya, SIMDI)
       expect(karar.bilinen, String(durum)).toEqual([])
       expect(karar.kirmizi[0], String(durum)).toContain('beklenmeyen durum')
     }
@@ -400,6 +405,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
 
   it('listede olup kartı dosyada OLMAYAN adres → KIRMIZI (dosya geçerli, kart satırı yok)', () => {
     const d = kopya(dosya)
+    d.kartlar.push({ ...d.kartlar[0]!, urn: 'URN-999', numara: 'URN-999', id: 'ek-kimlik' })
     d.kartlar = d.kartlar.filter((k) => k.urn !== 'URN-204')
     const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi')], yenidenHashle(d), SIMDI)
     expect(karar.bilinen).toEqual([])
@@ -464,10 +470,10 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
   })
 
   it('anahtar yol + sorgudur: köken ve parça atılır, sorgu eşleşmeyi bozar (tam eşitlik)', () => {
-    expect(yolAnahtari('https://yeni.venthub.com.tr/tr/uygulama-alanlari#sss')).toBe('/tr/uygulama-alanlari')
-    expect(yolAnahtari('/tr/uygulama-alanlari')).toBe('/tr/uygulama-alanlari')
-    expect(menuKararlari([sonuc404('/tr/uygulama-alanlari?x=1')], dosya, SIMDI).kirmizi).toHaveLength(1)
-    expect(menuKararlari([{ adres: 'https://baska.test/tr/uygulama-alanlari', durum: 404 }], dosya, SIMDI).bilinen).toHaveLength(1)
+    expect(yolAnahtari('https://yeni.venthub.com.tr/tr/bilgi-merkezi#sss')).toBe('/tr/bilgi-merkezi')
+    expect(yolAnahtari('/tr/bilgi-merkezi')).toBe('/tr/bilgi-merkezi')
+    expect(menuKararlari([sonuc404('/tr/bilgi-merkezi?x=1')], dosya, SIMDI).kirmizi).toHaveLength(1)
+    expect(menuKararlari([{ adres: 'https://baska.test/tr/bilgi-merkezi', durum: 404 }], dosya, SIMDI).bilinen).toHaveLength(1)
   })
 
   it('SABOTAJ: "her 4xx bilinen" ya da "kartı hiç bakmadan bilinen" gevşek uygulaması bu tabloyu kırar (kapı gevşemez)', () => {

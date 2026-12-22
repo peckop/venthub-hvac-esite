@@ -67,8 +67,11 @@ export function UygulamaAlanlariGovdesi({ dil, mobil: mobilProp, anasayfaHref, m
             <div style={IZGARA_STILI}>
               {karolar.map((k) => {
                 const alt = (k.bolumler ?? []).filter(Boolean).join(' · ')
-                const sayi = k.seriSayisi !== undefined && k.modelSayisi !== undefined
-                  ? A('ds.n-model-n-seri', { s: uaSayi(k.seriSayisi, dil), n: uaSayi(k.modelSayisi, dil) })
+                // Boş kutu çizilmez (K7): seri ve model yoksa sayı satırı yok. EN tekil: yalnız 1 seri ve 1 model iken ayrı anahtar ("1 series · 1 model", kural 4).
+                const sayi = k.seriSayisi !== undefined && k.modelSayisi !== undefined && k.seriSayisi > 0 && k.modelSayisi > 0
+                  ? k.seriSayisi === 1 && k.modelSayisi === 1
+                    ? A('ua.n-model-n-seri-1')
+                    : A('ds.n-model-n-seri', { s: uaSayi(k.seriSayisi, dil), n: uaSayi(k.modelSayisi, dil) })
                   : undefined
                 return <ApplicationTile key={k.kimlik} ad={k.ad} alt={alt || undefined} sayi={sayi} ikon={k.simge} href={k.href} mobil={mobil} style={{ width: '100%', height: '100%' }} />
               })}

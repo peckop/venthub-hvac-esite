@@ -40,7 +40,7 @@ const ANAHTARLAR = [
  * Statik sayfa: `?q=` yalnız `BelgelerSorgu` ucunda, kendi `Suspense`'inde okunur; yedek çıktı süzgeçsiz tüm kartlardır (arama motoru
  * ve JS'siz okur için de 42 kart HTML'dedir). Sayfa dalı ve `generateStaticParams` ÜRÜN'ündür (`[bolum]/page.tsx`).
  */
-export function belgelerGovdesi(dil: Dil, secenek: { ham?: unknown; ayar?: BelgeAyari } = {}) {
+export function belgelerGovdesi(dil: Dil, secenek: { ham?: unknown; ayar?: BelgeAyari; markaLogolari?: Readonly<Record<string, string>> } = {}) {
   const s = sozluk(dil)
   const metin = Object.fromEntries(ANAHTARLAR.map((a) => [a, s[a]]))
   const simgeler = Object.fromEntries(BELGE_TURLERI.map((t) => [t.simge, belgeSimgesi(t.simge)]))
@@ -50,6 +50,7 @@ export function belgelerGovdesi(dil: Dil, secenek: { ham?: unknown; ayar?: Belge
     dil,
     metin,
     istek: belgeIstekAdresi(dil),
+    markaLogolari: secenek.markaLogolari,
   }
   return (
     <main id="icerik" data-tur="belgeler" className={SAYFA_KABI_SINIFI}>

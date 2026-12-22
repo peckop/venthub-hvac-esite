@@ -67,6 +67,28 @@ describe('UygulamaAlanlariGovdesi (liste)', () => {
     expect(container.textContent).toContain('3 series · 2,121 models')
     expect(container.querySelector('[data-vh-ual]')?.getAttribute('lang')).toBe('en')
   })
+  it('EN tekil (URN-233, kural 4): yalnız 1 seri ve 1 model iken "1 series · 1 model"; 1 seri çok modelde "1 series · 5 models"; TR her durumda "{s} seri · {n} model"', () => {
+    const enProps = { ...liste, dil: 'EN' as const, metin: suz('en', UA_LISTE_ANAHTARLARI), serit: suz('en', UA_SERIT_ANAHTARLARI) }
+    const yaz = (props: UygulamaAlanlariGovdesiProps, s: number, n: number) => {
+      const { container } = render(<UygulamaAlanlariGovdesi {...props} karolar={[KARO('x', { seriSayisi: s, modelSayisi: n })]} />)
+      const metin = container.textContent ?? ''
+      cleanup()
+      return metin
+    }
+    expect(yaz(enProps, 1, 1)).toContain('1 series · 1 model')
+    expect(yaz(enProps, 1, 1)).not.toContain('1 models')
+    expect(yaz(enProps, 1, 5)).toContain('1 series · 5 models')
+    expect(yaz(enProps, 3, 4)).toContain('3 series · 4 models')
+    expect(yaz(liste, 1, 1)).toContain('1 seri · 1 model')
+    expect(yaz(liste, 1, 5)).toContain('1 seri · 5 model')
+  })
+  it('sıfır seri ya da sıfır model: sayı satırı çizilmez ("0 seri · 0 model" boş kutusu yok)', () => {
+    for (const [s, n] of [[0, 0], [0, 3], [2, 0]] as const) {
+      const { container } = render(<UygulamaAlanlariGovdesi {...liste} karolar={[KARO('x', { seriSayisi: s, modelSayisi: n })]} />)
+      expect(container.textContent).not.toMatch(/\d+ seri|\d+ series/)
+      cleanup()
+    }
+  })
   it('boş değerde alt satır ve sayı satırı çizilmez (K7); simge yoksa kutu yok', () => {
     const { container } = render(<UygulamaAlanlariGovdesi {...liste} karolar={[KARO('bos')]} />)
     expect(container.textContent).not.toContain('seri')

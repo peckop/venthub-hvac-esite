@@ -5,7 +5,7 @@ import React from 'react'
 import { ModelList, type FiltreGrubu, type ModelListUrun } from '@/components/ds/listing/ModelList'
 import { ListeBaglam, OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import type { GrupModeli } from '@/lib/katalog/sayfa/grup'
-import { ekSuzgecGruplari, suzDegerleri } from '@/lib/katalog/sayfa/grup-istemci'
+import { ekSuzgecGruplari, ihtiyacOku, suzDegerleri } from '@/lib/katalog/sayfa/grup-istemci'
 
 /**
  * Ürün grubu sayfasının "Tüm modeller" listesi (TSR-150, GR-60..70; prototip `UrunGrubu.dc.html` satır 30 ve `liste` değerleri). İstemci
@@ -43,21 +43,24 @@ function secenekler(degerler: readonly string[], adOf: (d: string) => string): F
 /**
  * `?marka=<ad>` (markalar sayfasındaki grup çipinin hedefi, MK-10): yalnız bu uçta okunur (`useSearchParams` kendi `Suspense`'inde; yedek
  * aynı listeyi isteksiz çizer, sunucu HTML'i tam gelir). Liste açılır ve marka süzgeci seçili başlar; listede olmayan marka yok sayılır.
+ *
+ * `?ihtD=<debi>&ihtP=<basınç>` (Hesapla düğmeleri, HS-143): geçerli debi varsa liste açılır ve DS ihtiyaç süzmesi her modelin kendi fan eğrisiyle
+ * (`egri`) çalışır: yetmeyen ve eğrisi olmayan model gizlenir, "Hepsini göster" geri getirir. Basınç yoksa süzme çalışmaz, liste olduğu gibi kalır.
  */
 function MarkaIstegiOku(props: GrupModelListesiProps) {
-  const istek = useSearchParams()?.get('marka') ?? null
-  return <GrupModelListesiIc {...props} markaIstegi={istek} />
+  const arama = useSearchParams()
+  return <GrupModelListesiIc {...props} markaIstegi={arama?.get('marka') ?? null} ihtiyacIstegi={ihtiyacOku(arama?.get('ihtD') ?? null, arama?.get('ihtP') ?? null)} />
 }
 
 export function GrupModelListesi(props: GrupModelListesiProps) {
   return (
-    <React.Suspense fallback={<GrupModelListesiIc {...props} markaIstegi={null} />}>
+    <React.Suspense fallback={<GrupModelListesiIc {...props} markaIstegi={null} ihtiyacIstegi={null} />}>
       <MarkaIstegiOku {...props} />
     </React.Suspense>
   )
 }
 
-function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBasligi, markaBasligi, metin, markaIstegi }: GrupModelListesiProps & { markaIstegi: string | null }) {
+function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBasligi, markaBasligi, metin, markaIstegi, ihtiyacIstegi }: GrupModelListesiProps & { markaIstegi: string | null; ihtiyacIstegi: { debi: number; basinc: number | null } | null }) {
   const mobil = React.useContext(OlcuBaglam)
   const ekle = React.useContext(ListeBaglam)?.ekle
   const onEkle = (sku: string, eylem: 'teklif' | 'sepet') => {
@@ -67,7 +70,7 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBas
     ekle({ sku, adlar: m.adlar, adresler: m.adresler, ...(m.gorsel === undefined ? {} : { foto: m.gorsel }) })
   }
   const gecerliMarka = markaIstegi !== null && markaIstegi !== '' && modeller.some((m) => m.marka_suz === markaIstegi) ? markaIstegi : null
-  const [acik, setAcik] = React.useState(gecerliMarka !== null)
+  const [acik, setAcik] = React.useState(gecerliMarka !== null || ihtiyacIstegi !== null)
   const [secili, setSecili] = React.useState<Secili>(gecerliMarka === null ? {} : { marka: [gecerliMarka] })
   const [sayfa, setSayfa] = React.useState(1)
   // Telefonda liste açık başlar (GR-61: çip şeridi ve Filtrele katlı bölümün içindedir); kullanıcı kapatabilir. Masaüstü kapalı başlar (GR-60).
@@ -83,6 +86,7 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBas
     ...(m.href === undefined ? {} : { href: m.href }),
     ...(m.marka === undefined ? {} : { marka: m.marka }),
     ...(m.kod === undefined ? {} : { kod: m.kod }),
+    ...(m.egri === undefined ? {} : { kademeler: [{ ad: metin['ds.en-yuksek'] ?? '', pq: m.egri }] }),
     ...(m.gorsel === undefined ? {} : { gorseller: [m.gorsel], seriGorseli: true }),
   }))
   const gruplar: FiltreGrubu[] = [
@@ -113,6 +117,7 @@ function GrupModelListesiIc({ dil, baslik, modeller, sutunlar, turAdlari, turBas
         onSayfa={setSayfa}
         sayfaBoyutu={24}
         kip="teklif"
+        {...(ihtiyacIstegi === null ? {} : { ihtiyac: ihtiyacIstegi })}
         {...(ekle === undefined ? {} : { onEkle })}
         seriGoster
         mobil={mobil}

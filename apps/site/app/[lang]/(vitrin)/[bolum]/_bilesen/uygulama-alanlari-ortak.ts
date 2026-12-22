@@ -16,7 +16,7 @@ export function uaMetinKur(metin: Readonly<Record<string, string>>): UaMetinFn {
 }
 
 /** Liste sayfasının çizdiği sözlük anahtarları (UA-120…UA-122, UA-127). */
-export const UA_LISTE_ANAHTARLARI: readonly string[] = ['ds.uygulama-alanlari', 'ds.ua-liste-alt', 'ds.n-model-n-seri', 'tx.e_anasayfa']
+export const UA_LISTE_ANAHTARLARI: readonly string[] = ['ds.uygulama-alanlari', 'ds.ua-liste-alt', 'ds.n-model-n-seri', 'ua.n-model-n-seri-1', 'tx.e_anasayfa']
 
 /** Bina ve mekân sayfasının çizdiği sözlük anahtarları (UA-120, UA-123…UA-128; kapak etiketi `ds.uygulama-alani-ust`). `ds.n-model*` seri kartındandır. */
 export const UA_ALAN_ANAHTARLARI: readonly string[] = [

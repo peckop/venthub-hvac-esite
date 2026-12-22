@@ -33,6 +33,20 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('destek: #sss çapası (DS-45)', () => {
+  it('"Sık sorulan sorular" bağlantısı #sss\'e gider ve sayfada bu kimlikli başlık bölümü vardır (TR ve EN)', async () => {
+    for (const dil of ['tr', 'en'] as const) {
+      render(await Sayfa(ozellik(dil)))
+      const hedef = document.getElementById('sss')
+      expect(hedef).not.toBeNull()
+      expect(hedef?.querySelector('h1')).not.toBeNull()
+      const baglanti = Array.from(document.querySelectorAll('a')).find((a) => (a.getAttribute('href') ?? '').endsWith('#sss'))
+      expect(baglanti).toBeTruthy()
+      cleanup()
+    }
+  })
+})
+
 describe('destek formu: Destek iste düğmesi', () => {
   it('düğme çizilir (TR ve EN), form kartının altında tek dolu düğme', async () => {
     render(await Sayfa(ozellik('tr')))
