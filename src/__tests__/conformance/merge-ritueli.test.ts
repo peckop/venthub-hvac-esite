@@ -142,6 +142,18 @@ describe('INV-RITUEL-1 · zorunlu çekirdek TÜRETİLİR (elle liste yazılmaz)'
     ).toEqual(['gercek-kapi'])
   })
 
+  it('ALT-360: `if: always()` işi KOŞULLU SAYILMAZ (her koşuda doğar: `ci` toplayıcısı), bileşik `always() && ...` ve başka koşullar elenir', () => {
+    const kok = sahteRepo({
+      'toplayici.yml':
+        'on:\n  pull_request:\n\njobs:\n  ci-kapi:\n    name: ci\n    needs: [a]\n    if: ${{ always() }}\n    runs-on: x\n' +
+        '  yalin:\n    if: always()\n    runs-on: x\n' +
+        '  bilesik:\n    if: ${{ always() && github.actor == \'x\' }}\n    runs-on: x\n' +
+        '  basarili:\n    if: ${{ success() }}\n    runs-on: x\n' +
+        '  iptalsiz:\n    if: ${{ !cancelled() }}\n    runs-on: x\n',
+    })
+    expect(ritual.turetCekirdek(kok).kapilar).toEqual(['ci', 'yalin'])
+  })
+
   it('TERS YÖN: synchronize İÇEREN types ve çok satırlı liste çekirdeğe GİRER', () => {
     // Bu kol olmasa "types gördüğü her şeyi eleyen" bir uygulama da üstteki kolu geçerdi —
     // ve gerçek kapıları (pr-size-check gibi) sessizce çekirdek dışında bırakırdı.

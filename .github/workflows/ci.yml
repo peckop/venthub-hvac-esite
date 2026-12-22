@@ -38,10 +38,13 @@ permissions:
   pull-requests: read
 
 jobs:
+  # ALT-360: bu iş DERLEME işidir (Lint, Type check, Build, Deno, kapılar; master dalına gönderimde, elle koşumda ve `edited` koşusunda TAM test de). İş KİMLİĞİ `ci` kalır (testler ve
+  # `needs` ona bağlı) ama görünen adı `ci-derleme`dir: zorunlu kontrol `ci` artık aşağıdaki `ci-kapi` işidir (toplayıcı) ve bu işin sonucuyla birlikte test-shard sonucunu da okur.
   ci:
+    name: ci-derleme
     runs-on: ubuntu-latest
-    # ALT-352: 30 dk her olayda. `edited` koşusu tam koşunun bitmesini bekleyebilir ve gerekirse paketin tamamını koşar; pull_request koşusu ise runner kuyruğunda
-    # bekleyen shard'ları (scripts/ci/test-shard-bekle.cjs, 25 dk) bekler: 15 dk sınırı 22 Aralık gecesi kuyrukta SAHTE KIRMIZI verdi (#3076). Bu yalnız bekleme payıdır, denetim çıkmaz.
+    # ALT-352: 30 dk her olayda: `edited` koşusu gerekirse paketin tamamını koşar, master koşusu tam testi koşar. ALT-360: shard bekleme adımı KALKTI (shard sonucunu `ci-kapi`
+    # toplayıcısı `needs` ile okur, runner tutmaz); pull_request koşusu artık kuyrukta bekleyen shard yüzünden uzamaz.
     timeout-minutes: 30
     # KRİTİK: GitHub Actions'ın örtük varsayılanı `bash -e` — pipefail YOK.
     # Adımlar `... 2>&1 | tee X.log` şeklinde olduğu için exit kodu tee'den geliyordu
@@ -422,22 +425,9 @@ jobs:
         if: steps.ayna.outputs.atla != 'true' && steps.hizli.outputs.belge != 'true' && !cancelled()
         run: bash scripts/ci/arka-plan.sh bekle lint 600
 
-      # ALT-38c-2 — TEST SHARD SONUÇLARI (mantık ve test: scripts/ci/test-shard-bekle.cjs). pull_request'te (edited hariç) Test aşağıdaki `test-shard` işlerinde koşar;
-      # bu adım AYNI koşunun AYNI denemesindeki shard işlerinin HEPSİNİN `success` olmasını bekler (Lint ve Build ile üst üste ilerlediği için son adımdır).
-      # Kırmızı/iptal/atlanan/eksik shard, zaman aşımı ve okunamayan API KIRMIZIDIR. `ci` adı ve adımları değişmez. SHARD_TOPLAM matrix ile BİREBİR aynı olmalı.
-      - name: Test shard sonuçları (bekle ve doğrula)
-        if: github.event_name == 'pull_request' && github.event.action != 'edited'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DEPO: ${{ github.repository }}
-          KOSU_ID: ${{ github.run_id }}
-          KOSU_DENEME: ${{ github.run_attempt }}
-          SHARD_TOPLAM: '4'
-        run: node scripts/ci/test-shard-bekle.cjs
-
   # ALT-38c-2 — TEST SHARD'LARI (cetvel: docs/standards/test-karnesi-standard.md §4.2). Yalnız pull_request'te ve `edited` DEĞİLKEN koşar. Zorunlu kontrol bu iş
-  # DEĞİL `ci`dir; kırmızı bir shard `ci`yi kırmızı yapar. Dosyalar süreye göre dengeli dağıtılır (scripts/ci/test-shard.cjs); her test dosyası TAM BİR shard'a girer.
-  # Kurulum `ci` ile aynıdır (tam geçmiş: INV-DOC-2 `git log` okur; Deno: bazı testler `deno` çağırır). Matrix sayısı `ci`nin SHARD_TOPLAM'ı ve `--toplam` ile aynı olmalı.
+  # DEĞİL `ci`dir (ALT-360: `ci-kapi` toplayıcısı); kırmızı, iptal edilen, atlanan ya da hiç başlamayan bir shard `ci`yi kırmızı yapar. Dosyalar süreye göre dengeli dağıtılır (scripts/ci/test-shard.cjs); her test dosyası TAM BİR shard'a girer.
+  # Kurulum `ci` ile aynıdır (tam geçmiş: INV-DOC-2 `git log` okur; Deno: bazı testler `deno` çağırır). Matrix sayısı iş adındaki `/N` ve `--toplam` ile aynı olmalı.
   #
   # ALT-38e — TEST SEÇİMİ (cetvel: §4.3; mantık: scripts/ci/test-sec.cjs, dağıtıcı girdisi: scripts/ci/test-shard.cjs `--secim`). Seçim YALNIZ BU İŞTE vardır: bu iş yalnız `pull_request`te (edited HARİÇ)
   # koşar; master push, elle koşum, `edited` ve zamanlı koşuda seçici HİÇ çalışmaz ve tam paket koşar (`ci` içindeki Test). Seçici, haritası ve sınıflayıcısı PR'ın kendi kopyasından DEĞİL TABANDAN (`git show HEAD^1:`)
@@ -562,3 +552,31 @@ jobs:
           VENTHUB_DUNYA_DURUMU: dislan
           NODE_COMPILE_CACHE: ${{ runner.temp }}/node-compile-cache
         run: VENTHUB_TEST_SHARD_DOSYALARI="$RUNNER_TEMP/shard.json" pnpm test -- --run --reporter=dot 2>&1 | tee ci-test.log
+
+  # ALT-360 — `ci` TOPLAYICISI (zorunlu kontrol `ci`nin KENDİSİ; karar: scripts/ci/ci-toplayici.cjs, test: scripts/ci/__tests__/ci-toplayici.test.ts, bağ: INV-CI-SHARD-1).
+  # `needs` ile derleme işi (`ci`, görünen ad `ci-derleme`) ve `test-shard` matrisi BİTİNCE koşar; runner tutmaz, API çağırmaz. `if: always()` ŞARTTIR: needs kırmızıyken iş
+  # atlanırsa (skipped) zorunlu kontrol "atlandı" olarak YEŞİL sayılabilir; always() ile iş koşar ve kararı verir. Kararın kendisi betiktedir: pull_request'te (edited hariç) dört shard
+  # `success` olmalı (iptal, atlanan, hiç başlamayan KIRMIZI), derleme işi her olayda `success` olmalı. Adım tek ve koşulsuzdur: `if`, `continue-on-error`, `|| true` YASAK.
+  # Checkout yalnız `scripts/ci` için (sparse): bu iş kodu derlemez. Zorunlu kontrol adı `ci` DEĞİŞMEZ (branch protection: ci, admin-smoke, yeni-site, tarayici).
+  ci-kapi:
+    name: ci
+    needs: [ci, test-shard]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout (yalnız scripts/ci)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/ci
+          persist-credentials: false
+
+      - name: ci sonucu (derleme + test-shard toplayıcısı)
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          OLAY: ${{ github.event_name }}
+          EYLEM: ${{ github.event.action }}
+        run: node scripts/ci/ci-toplayici.cjs
