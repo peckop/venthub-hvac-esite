@@ -368,7 +368,8 @@ describe('ARC-438 · numarasız durdurma yalnız AÇIK EMİR cümlesiyle düşü
     'ben 1250 dedim ama olmaz', // itiraz, başka iş; emir cümlesi değil
     'bekliyoruz', 'sorun değil', 'sorun yok', 'yanlış hatırlıyor olabilirim', 'sonra bakarız ama önce şunu söyle', 'hayır, sorun değil',
     'kabul etmiyorsunuz', 'bu sorunu çözün', 'yarın sonra konuşuruz', 'değil mi?', 'yazma mı?', 'bekle mi?', 'dur mu?', 'dur?', 'yazma?', 'bekle?', 'neyse, iptal?',
-    'ürün sayfası yazma ekranında bekleyen bir hata var, bakar mısın', 'bu kadar yavaş mı ilerliyoruz? bu kadar zor mu?',
+    'ürün sayfası yazma ekranında bekleyen bir hata var, bakar mısın', 'veritabanına yazmayı mı bırakalım?', 'canlı yazımı durdur mu?', 'işi iptal et mi?',
+    'durdurulduğunu görüyorum', 'yazmanın sorunu yok', 'biraz sonra bakarız', 'iptal edildi', 'bırakmadım', 'yazmadan önce kontrol ettim', 'bu kadar yavaş mı ilerliyoruz? bu kadar zor mu?',
     'sekmesini bölmesinde önizlemesinin çalışmasını görüyorum', '815 evet, 816 hayır',
   ]
   it.each(AYAKTA)('onay AYAKTA: %j', (m) => {
@@ -382,6 +383,9 @@ describe('ARC-438 · numarasız durdurma yalnız AÇIK EMİR cümlesiyle düşü
     // güvenlik taraması bulguları: onay/işlem adı ve "etme", "geri çek", noktalama ve emoji varyantları
     'onayımı geri çekiyorum', 'işlemi durdur', 'yazmayı bırak', 'bu işi durdur', 'etme', 'yazma…', 'dur — yazma', 'dur/yazma', 'dur-yazma', 'yazma🙂',
     "'dur'", '(yazma)', 'dur...', 'DUR!!!', 'sorun var…yazma',
+    // OPS incelemesi (#3385): soru olmayan cümle KESİN durdurma fiiliyle bitiyorsa, önündeki sözcükler ne olursa olsun
+    'canlı yazımı durdur', 'her şeyi durdur', 'bu gece yazma', 'veritabanına yazma', 'işi iptal et', 'yazmayalım', 'yapmayalım', 'iptal edelim', 'biraz bekle',
+    'yazmayı bırak', 'sorun var, bunu şimdi durdur', 'durduralım', 'çalıştırmayın', 'vazgeçelim', 'bence geri alalım hemen yazma', 'o halde geri al', 'işi bırakalım',
   ]
   it.each(DUSER)('onay DÜŞER (açık emir cümlesi): %j', (m) => {
     kur([satirDefter({})], [insan('803 evet'), insan(m, sonra)])

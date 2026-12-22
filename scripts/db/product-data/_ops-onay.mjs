@@ -43,7 +43,7 @@
  *   · Geri alma yalnız OPS proje klasörlerindeki transkriptlerde ve söz defterinde aranır; başka departman penceresinde söylenen
  *     serbest metin görülmez. Rakam yazıyla söylenirse ("sekiz yüz üç hayır") numaralı geri alma görülmez.
  *   · ARC-438: numarasız durdurma yalnız AÇIK EMİR cümlesi varsa onayı düşürür ("dur", "yazma", "vazgeçtim", "iptal et", "hepsini durdur, yazma",
- *     "şimdilik bekle", uzun mesajda ayrı cümle "… Neyse, yazma."). Sıradan cümledeki "sorun, yanlış, değil, sonra, bekliyor" ve soru cümlesi düşürmez.
+ *     "şimdilik bekle", uzun mesajda ayrı cümle "… Neyse, yazma."; kesin fiille biten cümle de emirdir: "canlı yazımı durdur", "bu gece yazma", "işi iptal et"). Sıradan cümledeki "sorun, yanlış, değil, sonra, bekliyor" ve soru cümlesi düşürmez.
  *     Sınır: emir cümlesi yalnız tanınan durdurma sözcüklerinden ve dolgudan oluşmalı; "bu işi şimdi yazmayı bırakır mısın" gibi serbest
  *     biçimli (tanınmayan sözcüklü) bir emir onayı DÜŞÜRMEZ, açık biçimle ("dur", "yazma") söylenmelidir. Defter yolu numarasız söz için yalnız OPS
  *     olarak tanınmayan satırı (başka pencere ya da rolü bilinmeyen) sayar (defterde köken yok, gözcü/periyodik istemler de yazılıyor); OPS penceresinin sözü transkriptte köken ile okunur.
@@ -190,7 +190,16 @@ const DURDUR_SOZ = new Set([
 ])
 const DURDUR_DOLGU = new Set([
   'neyse', 'tamam', 'peki', 'ama', 'fakat', 'evet', 'tabi', 'tabii', 'o', 'zaman', 'simdilik', 'simdi', 'hemen', 'su', 'an', 'lutfen', 'kesinlikle', 'hepsini', 'hepsi', 'bunu', 'bunlari',
-  'sunu', 'hicbirini', 'hicbir', 'sey', 'seyi', 've', 'de', 'da', 'bir', 'tane', 'daha', 'tekrar', 'et', 'edin', 'ediyorum', 'ettim', 'yani', 'artik', 'devam', 'yazimi', 'yazmayi', 'yapmayi', 'islemi', 'isi', 'bu', 'onay', 'onayi', 'onayimi', 'tum', 'her',
+  'sunu', 'hicbirini', 'hicbir', 'sey', 'seyi', 've', 'de', 'da', 'bir', 'tane', 'daha', 'tekrar', 'et', 'edin', 'ediyorum', 'ettim', 'yani', 'artik', 'devam', 'yazimi', 'yazmayi', 'yapmayi', 'islemi', 'isi', 'bu', 'onay', 'onayi', 'onayimi', 'tum', 'her', 'biraz',
+])
+/**
+ * KESİN durdurma fiili: soru olmayan bir cümle/yan cümle BU sözcüklerden biriyle (ya da "iptal et/edin/edelim") BİTİYORSA, önündeki sözcüklerden
+ * bağımsız emirdir ("canlı yazımı durdur", "bu gece yazma", "veritabanına yazma", "işi iptal et", "yazmayalım", "yazmayı bırak"). İki anlamlı sözcükler
+ * (dur, olmaz, bekle, sakin, ret, wait, hold) burada YOK: onlar yalnız tam-cümle kuralında sayılır.
+ */
+const DURDUR_SON = new Set([
+  'durdur', 'durdurun', 'durduralim', 'yazma', 'yazmayin', 'yazmayalim', 'yapma', 'yapmayin', 'yapmayalim', 'calistirma', 'calistirmayin', 'calistirmayalim',
+  'vazgec', 'vazgectim', 'vazgecelim', 'geri_al', 'birak', 'birakin', 'birakalim',
 ])
 /** Tam cümle olarak erteleme/çekme ifadeleri (ARC-435'ten kalan açık emirler): cümlenin TAMAMI bunlardan biriyse durdurmadır, içinde geçmesi değil. */
 const DURDUR_IFADE = new RegExp(
@@ -200,7 +209,7 @@ const DURDUR_IFADE = new RegExp(
   ].join('|') + ')$', 'u')
 function numarasizGeriAlma(ham) {
   const tum = katla(sistemBloklariniAt(String(ham)).replace(/\r?\n/g, '.').replace(/[ \t]+/g, ' ').trim())
-    .replace(/\bgeri (?:al|alin|cek|cekin)\b/g, 'geri_al').replace(/\bdo not\b/g, 'dont').replace(/(?<=\w)['\u2019](?=t\b)/g, '').replace(/[^\p{L}\p{N}_\s?]+/gu, '.') // harf/rakam/_/boşluk/? dışındaki her işaret (… — / emoji tırnak parantez) yan cümle ayracı
+    .replace(/\bgeri (?:al|alin|alalim|cek|cekin)\b/g, 'geri_al').replace(/\bdo not\b/g, 'dont').replace(/(?<=\w)['\u2019](?=t\b)/g, '').replace(/[^\p{L}\p{N}_\s?]+/gu, '.') // harf/rakam/_/boşluk/? dışındaki her işaret (… — / emoji tırnak parantez) yan cümle ayracı
   if (!tum) return false
   const parcalar = []
   for (const e of tum.matchAll(/([^.!?;,:]+)([.!?;,:]*)/g)) {
@@ -216,7 +225,8 @@ function numarasizGeriAlma(ham) {
     }
     return soz
   }
-  if (parcalar.some((p) => !p.soru && (emirMi(p.kelimeler, false) || DURDUR_IFADE.test(p.kelimeler.join(' '))))) return true
+  const sonaEmir = (k) => DURDUR_SON.has(k[k.length - 1]) || (k.length > 1 && k[k.length - 2] === 'iptal' && ['et', 'edin', 'edelim'].includes(k[k.length - 1]))
+  if (parcalar.some((p) => !p.soru && (emirMi(p.kelimeler, false) || DURDUR_IFADE.test(p.kelimeler.join(' ')) || sonaEmir(p.kelimeler)))) return true
   // "hayır" yalnız mesajın tamamı durdurma sözcüklerinden ibaretse (soru işareti yok)
   const hepsi = parcalar.flatMap((p) => p.kelimeler)
   return !parcalar.some((p) => p.soru) && hepsi.includes('hayir') && emirMi(hepsi, true)
