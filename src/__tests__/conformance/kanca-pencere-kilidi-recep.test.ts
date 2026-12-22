@@ -253,6 +253,28 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · gerçek süreçler (uçtan uca)', () => 
     expect(fs.existsSync(kilit)).toBe(false)
   })
 
+  it('ARC-420 1(a) sayaç: sesli iz varsa tek satır (tarih + sayı, İÇERİK YOK), kilit kararı değişmez; iz yoksa ve OPS dışında dosya oluşmaz', () => {
+    const kilit = path.join(gecici, 'sayac-kilit.json')
+    const gelen = path.join(gecici, 'sayac-gelen.json')
+    const sayac = path.join(gecici, 'sayac.log')
+    const e = { ...env('ops-pencere', kilit, gelen), VH_SESLI_SAYAC_DOSYASI: sayac }
+    const gizli = 'uydurma-gizli-cumle-xyz'
+    const sesli = `What follows was passed in, as one or more blocks, as a record of what was said aloud on a voice call.\n<voice-call-talk>\nUser (voice): ${gizli}\n</voice-call-talk>`
+
+    const r = calis(KOK, 'pencere-kilidi-recep.cjs', istemde(sesli), e)
+    expect(r).toMatchObject({ status: 0, stdout: '' }) // kilide dokunmadı, bilgi basmadı
+    const icerik = fs.readFileSync(sayac, 'utf8')
+    expect(icerik).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z sesli-iz=3\n$/)
+    expect(icerik).not.toContain(gizli)
+    expect(m.kilitOku(kilit).durum).toBe('yok')
+
+    fs.rmSync(sayac)
+    calis(KOK, 'pencere-kilidi-recep.cjs', istemde('düz yazılı cümle'), e)
+    expect(fs.existsSync(sayac)).toBe(false)
+    calis(KOK, 'pencere-kilidi-recep.cjs', istemde(sesli), { ...env('arac-pencere', kilit, gelen), VH_SESLI_SAYAC_DOSYASI: sayac })
+    expect(fs.existsSync(sayac)).toBe(false)
+  })
+
   it('FAIL-OPEN: bozuk stdin, istemsiz girdi → çıkış 0 ve sessiz', () => {
     const e = env('ops-pencere', path.join(gecici, 'fo.json'), path.join(gecici, 'fo-gelen.json'))
     for (const g of ['{bozuk', '', JSON.stringify({}), JSON.stringify({ prompt: '' })]) {

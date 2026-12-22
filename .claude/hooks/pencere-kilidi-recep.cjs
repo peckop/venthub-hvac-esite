@@ -34,6 +34,27 @@ function yaz(metin) {
   }
 }
 
+// ARC-420 1(a) ölçüm sayacı: istemde sesli döküm izi varsa tek satır "<ISO tarih> sesli-iz=<sayı>" ekler.
+// İÇERİK YAZMAZ, kilidin kararını DEĞİŞTİRMEZ. Dosya: VH_SESLI_SAYAC_DOSYASI, yoksa ~/.claude/mod-durum/sesli-sayac.log.
+const SESLI_IZ = /said aloud on a voice call|<voice-call-talk>|\b\p{L}+\s*\(voice\)\s*:/giu
+
+// shortcut: dosya 64 KB'ı geçince yazmaz (döndürme yok), ölçüm kısa sürer; sürerse döndürme eklenir.
+function seslIziSay(prompt) {
+  try {
+    const n = (prompt.match(SESLI_IZ) || []).length
+    if (!n) return
+    const dosya = process.env.VH_SESLI_SAYAC_DOSYASI || path.join(require('os').homedir(), '.claude', 'mod-durum', 'sesli-sayac.log')
+    try {
+      if (fs.statSync(dosya).size > 65536) return
+    } catch {
+      fs.mkdirSync(path.dirname(dosya), { recursive: true })
+    }
+    fs.appendFileSync(dosya, `${new Date().toISOString()} sesli-iz=${n}\n`)
+  } catch {
+    /* ölçüm hatası kilidi etkilemez */
+  }
+}
+
 function calistir() {
   let girdi
   try {
@@ -46,6 +67,8 @@ function calistir() {
   const kilit = require(path.join(__dirname, '..', '..', 'scripts', 'board', 'pencere-kilidi.cjs'))
   const rol = pk.rolAdi(pk.agentAdi({ cwd: girdi.cwd, agentType: girdi.agent_type }))
   if (rol !== 'OPS') return
+
+  seslIziSay(girdi.prompt)
 
   kilit.gelenKaydet(kilit.gelenMesajlar(girdi.prompt))
 
@@ -76,4 +99,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { calistir }
+module.exports = { calistir, seslIziSay }
