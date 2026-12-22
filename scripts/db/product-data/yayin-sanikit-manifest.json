@@ -81,19 +81,64 @@
             "C": 399,
             "D": 215,
             "E": 125,
-            "F": 160,
-            "G": 85
+            "F": 85,
+            "G": 478
           },
           "VRT-25096": {
             "A": 578,
             "B": 722,
-            "C": 366,
-            "D": 148,
             "E": 125
           }
         },
         "birim": "mm",
         "cizim": [
+          {
+            "konum": {
+              "A": [
+                0.12,
+                0.625
+              ],
+              "B": [
+                0.316,
+                0.115
+              ],
+              "C": [
+                0.635,
+                0.117
+              ],
+              "D": [
+                0.889,
+                0.526
+              ],
+              "E": [
+                0.831,
+                0.566
+              ],
+              "F": [
+                0.366,
+                0.936
+              ],
+              "G": [
+                0.658,
+                0.873
+              ]
+            },
+            "gorsel": "https://medya.venthub.com.tr/olcu/sanikit-s103.png",
+            "modeller": [
+              "VRT-25095"
+            ],
+            "kaynakSayfa": 103,
+            "referansModel": "VRT-25095",
+            "olcumPx": {
+              "A": 193,
+              "B": 195,
+              "C": 245,
+              "D": 125,
+              "E": 75,
+              "F": 45,
+              "G": 290
+            }
+          },
           {
             "konum": {
               "A": [
@@ -112,7 +157,10 @@
                 0.973,
                 0.384
               ],
-              "E": "çizimde yok",
+              "E": [
+                0.273,
+                0.86
+              ],
               "F": "çizimde yok",
               "G": "çizimde yok"
             },
@@ -120,12 +168,24 @@
             "modeller": [
               "VRT-25096"
             ],
-            "kaynakSayfa": 105
+            "kaynakSayfa": 105,
+            "referansModel": "VRT-25096",
+            "olcumPx": {
+              "A": 343,
+              "B": 442,
+              "C": 129,
+              "D": 225,
+              "E": 53
+            },
+            "oranIstisna": {
+              "E": "ØE işareti yassı alt etiketin altında; yuvarlak bağlantı çapı olmayabilir. Üretici ürün sayfası ve katalog Ø125 diyor, tutuldu; ölçülemedi."
+            }
           }
         ],
         "kaynak": {
           "belge": "Vortice MEV - Heat Recovery (188510)",
-          "sayfa": "103, 105"
+          "sayfa": "103, 105",
+          "ek": "250 için ØF ve G: üretici ürün sayfası (vortice.com, kod 25095, 22 Aralık 2026 okundu: F Ø85, G 478). Katalog s.103 tablosu ØF 160, G 85 yazıyor ve çizimle çelişiyor; ürün sayfası değeri alındı. 400 için C ve D: katalog s.105 tablosu ve ürün sayfası C 366, D 148 veriyor, çizimde C D'den kısa; iki kaynak çizimle çelişiyor, değerler pakete konmadı."
         }
       }
     }
@@ -174,11 +234,32 @@
       ]
     }
   ],
-  "yuklenecekGorseller": [],
-  "eksikGorseller": [
+  "yuklenecekGorseller": [
     {
-      "ne": "VORT SANIKIT 250 ölçü çizimi (katalog s.103) medya adresinde yok; olcu_cizimi.cizim yalnız s.105 (400)",
-      "yapilacak": "çizim görseli üretilip yüklenecek ve konumlar çıkarılacak (ayrı iş, Recep onayı)"
+      "hedef": "https://medya.venthub.com.tr/olcu/sanikit-s103.png",
+      "donusum": "PDF sayfası kırpılıp PNG (s.105 çizimiyle aynı yöntem; yeniden çizim yok, katalog görüntüsüdür)",
+      "kaynaklar": [
+        {
+          "belge": "Vortice MEV - Heat Recovery (188510)",
+          "baski": "2025-01",
+          "sayfa": 103,
+          "kirpma": {
+            "x": [
+              0.2,
+              0.78
+            ],
+            "y": [
+              0.795,
+              0.936
+            ]
+          },
+          "olcek": 3,
+          "boyut": "1036x358",
+          "dosya": "C:/tmp/ktl208/sanikit-s103.png",
+          "sha256": "9fcc95b7aa7ff1bae7fb0e33c5f2a7dbcd976d7dc7e63a4594f7c335f3f82f0e"
+        }
+      ]
     }
-  ]
+  ],
+  "eksikGorseller": []
 }
