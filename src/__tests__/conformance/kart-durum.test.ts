@@ -318,6 +318,38 @@ describe('INV-KART-DURUM-1 · --dogrula', () => {
     expect(r.kod).toBe(1)
     expect(r.cikti).toContain('tanınmayan satır')
   })
+
+  it('ARC-425 BOŞ liste: --yaz boş kartlı dosya üretir, --dogrula pano OLMADAN da 0 verir (okunacak kart yok); dolu dosya + boş liste, bildirimsiz liste ve dosyasız boş liste çıkış 1', () => {
+    const bos = MENU.replace(/\n {2}'\/[^\n]*/g, '') // girdi satırları gider, bildirim ve kapanış kalır
+    expect(bos).not.toMatch(/'URN-/)
+    fs.writeFileSync(menu, bos, 'utf8')
+    try {
+      const y = kos('--yaz', '--simdi', SIMDI_1)
+      expect(y.kod, y.cikti).toBe(0)
+      expect(dosyaOku().kartlar).toEqual([])
+      fs.rmSync(db, { force: true }) // pano yok: boş listede pano okunmaz, ÖLÇÜLEMEDİ (3) olmaz
+      const d = kos('--dogrula')
+      expect(d.kod, d.cikti).toBe(0)
+      // kart-durum.json'u olmayan boş liste kırmızıdır (dosya sessizce yok sayılmaz)
+      fs.rmSync(cikti, { force: true })
+      expect(kos('--dogrula').kod).toBe(1)
+      // liste boşalmış ama dosyada eski kart kalmış → kırmızı
+      fs.writeFileSync(menu, MENU, 'utf8')
+      panoKur([A(), B(), ILGISIZ])
+      kos('--yaz', '--simdi', SIMDI_1)
+      fs.writeFileSync(menu, bos, 'utf8')
+      const k = kos('--dogrula')
+      expect(k.kod).toBe(1)
+      expect(k.cikti).toContain('dosyada olup bekleyen listede olmayan kart')
+      // bildirim yok ("liste boş göründü" ayrıştırma hatası) → kırmızı
+      fs.writeFileSync(menu, 'export const BASKA = {\n}\n', 'utf8')
+      const b = kos('--dogrula')
+      expect(b.kod).toBe(1)
+      expect(b.cikti).toContain('bulunamadı')
+    } finally {
+      fs.writeFileSync(menu, MENU, 'utf8')
+    }
+  })
 })
 
 describe('INV-KART-DURUM-1 · kullanım', () => {
