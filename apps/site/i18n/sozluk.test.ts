@@ -350,7 +350,21 @@ describe('INV-YENI-SITE-SOZLUK-1: birleştirme çekirdeği (gerçek veriden kü�
  * Düzeltme katmanından ayrılır: düzeltme metni değiştirir ve boş değer kabul etmez; çıkarma anahtarı yeni sitenin
  * sözlüğünden kaldırır. Kayıt prototip düzelene kadar yaşar; prototipte anahtar kalmayınca yerel üretim kırmızıdır, satır silinir.
  */
-const CIKARILAN_BEKLENEN = ['ck.tut', 'ck.tut-bitti'] // OPS-732: ödeme öncesinde geçici stok ayırma yok; başka anahtar bu testi elle değiştirmeden eklenemez.
+const CIKARILAN_BEKLENEN = [
+  'ck.tut',
+  'ck.tut-bitti', // OPS-732: ödeme öncesinde geçici stok ayırma yok; başka anahtar bu testi elle değiştirmeden eklenemez.
+  // TSR-194 (Recep kararı 22 Aralık): Hakkımızda yeni yazı; eski metinler sayfadan kalktı.
+  't.katalog-kaydi',
+  't.sayilar-katalog-kaydindan-okunur-kayitta-olmayan',
+  'tx.hak1b',
+  'tx.hak1m',
+  'tx.hak2b',
+  'tx.hak2m',
+  'tx.hak3b',
+  'tx.hak3m',
+  'tx.hakLead',
+  'tx.hakNasilB',
+].sort()
 
 describe('INV-YENI-SITE-SOZLUK-5: çıkarılan anahtarlar (gerçek kayıt)', () => {
   it('kayıt bugün tam iki anahtarı taşır: ck.tut ve ck.tut-bitti (başkası eklenirse bu liste bilerek değiştirilir)', () => {
