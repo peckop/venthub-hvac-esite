@@ -8,7 +8,7 @@
  * Eski özet dosyası (`katalog-2026-10-04.json`), veritabanı dökümleri ve 2020 baskıları değer kaynağı DEĞİLDİR; kaynak yalnız İçerik klasörüdür.
  */
 
-export const DURUMLAR = ['tamam', 'unopim_farkli', 'canli_farkli', 'ikisi_farkli', 'unopim_bos', 'canli_bos', 'ikisi_bos', 'sku_yok']
+export const DURUMLAR = ['tamam', 'kabul_edilen_fark', 'unopim_farkli', 'canli_farkli', 'ikisi_farkli', 'unopim_bos', 'canli_bos', 'ikisi_bos', 'sku_yok']
 /** Kırmızı verenler: değer var ve İçerik ile aynı değil. Boşluk bilgi amaçlıdır (ayrı sayılır, çıkışı değiştirmez). */
 export const KIRMIZI_DURUMLAR = new Set(['unopim_farkli', 'canli_farkli', 'ikisi_farkli'])
 
@@ -84,14 +84,28 @@ export function icerikDegerleri(dosyalar, dizinSku, bilinenSkular) {
   return { satirlar, atlanan }
 }
 
+/**
+ * Kabul listesi eşleşmesi: sku, alan ve ÜÇ değerin (İçerik, UnoPIM, canlı) TAMAMI kayıttakiyle aynıysa kayıt döner. Biri değişirse null (satır kırmızı kalır).
+ * Kayıtta neden ve kanıt dosyası yoksa kayıt yok sayılır.
+ */
+export function kabulBul(kabul, satir, unopim, canli) {
+  return (kabul ?? []).find((k) => k.sku === satir.sku && k.alan === satir.alan && typeof k.neden === 'string' && k.neden.length >= 20 && typeof k.kanit === 'string' && k.kanit.length > 0
+    && k.icerik === satir.icerik && k.unopim === unopim && k.canli === canli) ?? null
+}
+
 /** İki yandaki ham `teknik`/`common` nesnesinden alan değerini okur; sku o tarafta yoksa undefined. */
 const oku = (taraf, sku, alan) => { const t = taraf.get(sku); return t ? sayi(t[alan]) : undefined }
 
 /**
  * Üçlü karşılaştırma. `unopim` ve `canli`: Map<sku, {alan: değer}>.
  * Her satır: İçerik, UnoPIM, canlı değeri; sitenin okuduğu alan ve değer (yalnız ses); durum.
+ * `kabul`: gerekçeli kabul edilen fark listesi (icerik-uclu-kabul.mjs); yalnız tam değer çiftinde kırmızıyı 'kabul_edilen_fark'a çevirir.
+ * @param {object[]} satirlar
+ * @param {Map<string, object>} unopim
+ * @param {Map<string, object>} canli
+ * @param {{ siteSesSirasi?: string[], kabul?: object[] }} [secenek]
  */
-export function ucluKarsilastir(satirlar, unopim, canli, { siteSesSirasi = SITE_SES_SIRASI } = {}) {
+export function ucluKarsilastir(satirlar, unopim, canli, { siteSesSirasi = SITE_SES_SIRASI, kabul = [] } = {}) {
   const sonuc = []
   for (const s of satirlar) {
     const u = s.sku ? oku(unopim, s.sku, s.alan) : undefined
@@ -108,12 +122,17 @@ export function ucluKarsilastir(satirlar, unopim, canli, { siteSesSirasi = SITE_
       else if (!uTamam && !cTamam) durum = 'ikisi_farkli'
       else durum = uTamam ? 'canli_farkli' : 'unopim_farkli'
     }
+    let kabulNeden = null; let kabulKanit = null
+    if (KIRMIZI_DURUMLAR.has(durum)) {
+      const k = kabulBul(kabul, s, u ?? null, c ?? null)
+      if (k) { durum = 'kabul_edilen_fark'; kabulNeden = k.neden; kabulKanit = k.kanit }
+    }
     let siteAlan = null; let siteDeger = null; let siteUyumlu = null
     if (s.kural === 'ses' && s.sku && canli.has(s.sku)) {
       for (const a of siteSesSirasi) { const v = oku(canli, s.sku, a); if (v != null) { siteAlan = a; siteDeger = v; break } }
       siteUyumlu = siteAlan == null ? null : (siteAlan === s.alan || esit(s.icerik, siteDeger))
     }
-    sonuc.push({ ...s, unopim: u ?? null, canli: c ?? null, durum, siteAlan, siteDeger, siteUyumlu })
+    sonuc.push({ ...s, unopim: u ?? null, canli: c ?? null, durum, kabulNeden, kabulKanit, siteAlan, siteDeger, siteUyumlu })
   }
   return sonuc
 }
@@ -124,7 +143,7 @@ export function ozetle(sonuc) {
   for (const r of sonuc) sayim[r.durum]++
   const siteUyumsuz = sonuc.filter((r) => r.siteUyumlu === false)
   const kirmizi = sonuc.filter((r) => KIRMIZI_DURUMLAR.has(r.durum))
-  return { toplam: sonuc.length, sayim, kirmizi: kirmizi.length, siteUyumsuz: siteUyumsuz.length, kirmiziSatirlar: kirmizi, siteUyumsuzSatirlar: siteUyumsuz }
+  return { toplam: sonuc.length, sayim, kabul: sayim.kabul_edilen_fark, kirmizi: kirmizi.length, siteUyumsuz: siteUyumsuz.length, kirmiziSatirlar: kirmizi, siteUyumsuzSatirlar: siteUyumsuz }
 }
 
 /**
