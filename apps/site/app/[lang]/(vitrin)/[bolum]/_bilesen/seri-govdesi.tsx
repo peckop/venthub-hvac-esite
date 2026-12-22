@@ -168,7 +168,14 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
         {/* Fan performansı (SR-65..70): seri kipinde model seçici yok; varsayılan model sıralı listedeki eğrisi olan ilk modeldir ve adı başlığın altında durur. Eğri yoksa yer tutucu. */}
         <BolumYerTutucu id="k-performans" baslik={m.performans} {...(veri.egri === null ? {} : { alt: veri.egri.ad })} {...yerTutucu}>
           {veri.egri === null ? null : (
-            <SeriEgri dil={dil} {...(veri.egri.cap === undefined ? {} : { cap: veri.egri.cap })} kademeler={veri.egri.kademeler} metin={seriEgriMetni(dil)} />
+            <SeriEgri
+              dil={dil}
+              {...(veri.egri.cap === undefined ? {} : { cap: veri.egri.cap })}
+              kademeler={veri.egri.kademeler}
+              metin={seriEgriMetni(dil)}
+              gorunenSku={veri.egri.sku}
+              adaylar={veri.modeller.filter((mm) => mm.egri.length > 0).map((mm) => ({ sku: mm.sku, ad: mm.ad, kademeler: mm.egri, ...(mm.href === undefined ? {} : { href: mm.href }) }))}
+            />
           )}
         </BolumYerTutucu>
         <BolumYerTutucu id="k-olculer" baslik={m.olculer} {...yerTutucu} />

@@ -28,7 +28,7 @@ import { UrunSeridi } from './urun-seridi'
  *
  *  - Genel (varsayılan, bugünkü düzen): kapak, Nasıl teklif alınır, Markalar, ürün şeritleri. Kapak "Havalandırmada doğru model, tek seferde teklif.".
  *  - Mahal seçilince: kapak (mahalin başlığı ve alt yazısı), mahalin bölüm şeritleri (parça sırası, başlıkta "Tümü →" mahal sayfasına), "… için tüm
- *    çözümler →" düğmesi, Markalar, Nasıl teklif alınır; Genel'in ürün şeritleri gizlenir. Mahal adresi rota tablosunda yoksa bağlantı ve düğme çizilmez.
+ *    çözümler →" düğmesi, Markalar, Nasıl teklif alınır; Genel'in ürün şeritleri gizlenir. "Tümü →" ve "… için tüm çözümler →" HER ZAMAN çizilir (AN-74, OPS kararı): adres rota tablosundan, tabloda yoksa bölüm köküne düşer (`kokAdresi`); "#" yazılmaz.
  *  - Mahal verisi yoksa (`veri` null) ya da bilinmeyen `?mekan=` kodu: Genel; boş kutu çizilmez (sekme yok, şerit yok).
  *
  * Sekmeler ve çipler gerçek bağlantıdır (`?mekan=<kod>`; ctrl/cmd tık tarayıcıya kalır); tıklama sayfayı yeniden yüklemez. Çipler: bina seçiliyken o binanın

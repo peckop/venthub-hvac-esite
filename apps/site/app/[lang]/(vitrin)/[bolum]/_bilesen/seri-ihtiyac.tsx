@@ -1,6 +1,8 @@
 'use client'
 
 import React from 'react'
+import type { PerformanceOneri } from '@/components/ds/product/Performance'
+import { seriBuyuguBul, type SeriEgriAdayi } from '@/lib/katalog/sayfa/seri-egri-oneri'
 import { ModelEgri, type ModelEgriProps } from './model-egri'
 
 /**
@@ -35,7 +37,18 @@ export function useSeriIhtiyac(): SeriIhtiyacBaglami | null {
 }
 
 /** Seri sayfasının "Fan performansı" gövdesi: DS `Performance` çalışma noktasını ortak duruma yazar ve oradan okur. */
-export function SeriEgri(props: Omit<ModelEgriProps, 'ihtiyac' | 'onIhtiyac'>) {
+/** Seride yeten büyük modele gider: seri sayfasında model seçici yoktur (SR-65), öneri o modelin sayfasını açar. */
+function oneriyeGit(href: string | undefined): (() => void) | undefined {
+  return href === undefined ? undefined : () => window.location.assign(href)
+}
+
+export function SeriEgri({ gorunenSku, adaylar, ...props }: Omit<ModelEgriProps, 'ihtiyac' | 'onIhtiyac' | 'seriBuyugu'> & { gorunenSku: string; adaylar: readonly SeriEgriAdayi[] }) {
   const baglam = useSeriIhtiyac()
-  return <ModelEgri {...props} {...(baglam === null ? {} : { ihtiyac: baglam.ihtiyac, onIhtiyac: baglam.koy })} />
+  const seriBuyugu = React.useCallback((debi: number, basinc: number): PerformanceOneri | null => {
+    const o = seriBuyuguBul(adaylar, gorunenSku, debi, basinc)
+    if (o === null) return null
+    const git = oneriyeGit(o.href)
+    return { ad: o.ad, kademe: o.kademe, ...(git === undefined ? {} : { onSec: git }) }
+  }, [adaylar, gorunenSku])
+  return <ModelEgri {...props} seriBuyugu={seriBuyugu} {...(baglam === null ? {} : { ihtiyac: baglam.ihtiyac, onIhtiyac: baglam.koy })} />
 }

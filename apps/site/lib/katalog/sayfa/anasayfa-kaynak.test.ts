@@ -138,7 +138,7 @@ describe('INV-YENI-SITE-ANASAYFA-1: kaynak sözleşmeleri', () => {
   it('açılış ekranı sayfada tek kez ve sunucuda bağlanır; metni acilisMetniDilden\'den gelir', () => {
     const sayfa = kod('page.tsx')
     expect(sayfa.match(/<AcilisEkrani\b/g) ?? []).toHaveLength(1)
-    expect(sayfa).toMatch(/<AcilisEkrani\s+\{\.\.\.acilisMetniDilden\(lang\)\}\s*\/>/)
+    expect(sayfa).toMatch(/<AcilisEkrani\s+\{\.\.\.acilisMetniDilden\(lang,\s*veri\.kontrolGrubuAdi\)\}\s*\/>/)
     expect(sayfa).toMatch(/import\s*\{\s*AcilisEkrani\s*\}\s*from\s*'@\/components\/ds\/acilis\/AcilisEkrani'/)
     expect(sayfa).toMatch(/import\s*\{\s*acilisMetniDilden\s*\}\s*from\s*'@\/components\/kabuk\/dilden-metin'/)
     expect(istemciMi(sayfa)).toBe(false)
