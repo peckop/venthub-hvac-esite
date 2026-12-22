@@ -60,7 +60,9 @@ jobs:
 
       - name: Canlı DB kapıları gerekli mi (yalnız migration, edge fonksiyonu, kapı betikleri)
         id: karar
-        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        # ALT-361: yol süzgeci YALNIZ PR'da. Master itmesi artık iptalli tek grupta: A (migration) iptal edilip B (ilgisiz) tek başına süzülürse
+        # A hiç denetlenmezdi (fark yalnız B^1..B). Push'ta karar çıktısı boş kalır, `atla != 'true'` olduğundan kapılar KOŞAR; iptal yığını zaten eritir.
+        if: github.event_name == 'pull_request'
         env:
           ITME_ONCESI: ${{ github.event.before }}
         run: |

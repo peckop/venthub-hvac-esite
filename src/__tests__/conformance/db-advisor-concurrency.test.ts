@@ -20,6 +20,12 @@ describe('INV-DB-ADVISOR-SIRA-1', () => {
     expect(yaml).toMatch(IYI)
   })
 
+  it('master push yol süzgecinden GEÇMEZ: iptalli grupta ara commit düşer, süzgeç yalnız son commit farkını görürdü (ilgili commit denetimsiz kalırdı)', () => {
+    const adim = yaml.slice(yaml.indexOf('id: karar'), yaml.indexOf('ITME_ONCESI'))
+    expect(adim).toMatch(/\n {8}if: github\.event_name == 'pull_request'\n/)
+    expect(adim).not.toMatch(/if: github\.event_name == 'pull_request' \|\| github\.event_name == 'push'/)
+  })
+
   it('sabotaj: blok silinir, iptal her koşuda true olur, master SHA başına bölünür ya da grup sabit olursa kırmızı', () => {
     expect(yaml.replace(/^concurrency:\n.*\n.*\n/m, '')).not.toMatch(IYI)
     expect(yaml.replace("github.event_name == 'pull_request' || github.event_name == 'push' }}", 'true }}')).not.toMatch(IYI)
