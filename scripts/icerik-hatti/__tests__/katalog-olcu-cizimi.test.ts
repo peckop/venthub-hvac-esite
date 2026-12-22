@@ -75,6 +75,15 @@ describe('katalog-olcu-cizimi (KTL-178)', () => {
     expect(Object.keys(DUZELTMELER['vortice-lineo-quiet'])).toEqual(['VRT-17166'])
   })
 
+  it('in-line MD modelleri (extra EU): yalnız C ikinci tablodan değişir, diğer harfler ham kalır', () => {
+    const d = dizinOku()['vortice-vort-commercial-in-line-circular']
+    const canliHepsi = new Map(Object.keys(d.olcu.deger).map((s) => [s, 'yayinda']))
+    const o = paketKur({ 'vortice-vort-commercial-in-line-circular': d }, canliHepsi, new Set(['vortice-vort-commercial-in-line-circular'])).satirlar[0].olcu_cizimi.olcu
+    expect(['VRT-16107', 'VRT-16108', 'VRT-16109', 'VRT-16153', 'VRT-16155', 'VRT-16156', 'VRT-16157'].map((s) => o[s].C)).toEqual([300, 300, 300, 424, 424, 394, 458])
+    expect(o['VRT-16156'].B).toBe(275)
+    expect(o['VRT-16107']).toMatchObject({ 'ØA': 255, B: 239, 'ØD': 97, E: 15, F: 15 })
+  })
+
   it('kuru koşu raporu: beklenen sayı, 0 hata, silme ve ekleme yok, hedef dışı kolon reddedilir', () => {
     const iyi = { ok: true, ozet: { toplam: 87, ekle: 0, guncelle: 87, degismez: 0, hata: 0, sil: 0 }, satirlar: [] }
     expect(raporDenetle(iyi, 87)).toEqual([])

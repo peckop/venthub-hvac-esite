@@ -34,6 +34,15 @@ export const dizinOku = (yol = join(BURASI, 'veri', 'olcu-cizimi-dizin.json')) =
  * Vortice LINEO kataloğu 193047 s.19 (görselle okundu, 22 Aralık): A 415,5 · B 496,5 · C 940 · ØD 307 · E 244 · F 441 · G 309 · H 110 · L 255 · ØM 8,5 · N 780.
  */
 export const DUZELTMELER = {
+  /**
+   * In-line Fans 191875: s.43 teknik tablosunda "CA 100 MD*, CA 125 MD*, CA 150 Q MD*, CA 150 MD*, CA 200 MD*, CA 250 MD*, CA 315 MD*" satırları
+   * (kodlar 16107, 16108, 16109, 16153, 16155, 16156, 16157) "* Available only for the Extra EU market" ile işaretli; s.45'te ölçü tablosu iki tane
+   * ve ikincisi "AVAILABLE ONLY FOR EXTRA EU MARKET". Satılan kodlar MD (extra EU) olduğu için C ikinci tablodan: 300/300/300/424/424/394/458.
+   * (İkinci tabloda CA160 ve CA250 için B = 375 basılı; birinci tabloda 275. Aynı gövdede iki ayrı değer olduğundan B'ye dokunulmadı.)
+   */
+  'vortice-vort-commercial-in-line-circular': {
+    'VRT-16107': { C: 300 }, 'VRT-16108': { C: 300 }, 'VRT-16109': { C: 300 }, 'VRT-16153': { C: 424 }, 'VRT-16155': { C: 424 }, 'VRT-16156': { C: 394 }, 'VRT-16157': { C: 458 },
+  },
   'vortice-lineo-quiet': {
     'VRT-17166': { A: 415.5, B: 496.5, C: 940, 'ØD': 307, E: 244, F: 441, G: 309, H: 110, L: 255, 'ØM': 8.5, N: 780 },
   },
@@ -75,7 +84,7 @@ export function paketKur(dizin, canliModeller, aileKodlari, yuklu = null) {
     }
     const olcu = {}
     for (const [sku, ham] of Object.entries(s.olcu?.deger ?? {})) {
-      const harfler = DUZELTMELER[kod]?.[sku] ?? ham
+      const harfler = { ...ham, ...(DUZELTMELER[kod]?.[sku] ?? {}) }
       if (yayinda(sku)) { olcu[sku] = harfler; sayim.model++; sayim.deger += Object.keys(harfler).length } else eslesmeyen.push({ seri: kod, sku, neden: canliModeller.has(sku) ? `yayında değil (${canliModeller.get(sku)})` : 'canlıda yok' })
     }
     if (!cizim.length && !Object.keys(olcu).length) { bosKalan.push(kod); continue }
