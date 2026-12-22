@@ -91,7 +91,7 @@ export const TUR_SAYFA_ANAHTARLARI = {
   supSeri: 'tx.markaKolS',
   supMarka: 'tx.e_marka',
   supMotor: 't.motor-3',
-  supCap: 'ds.kanal-capi',
+  supCap: 'tur.kanal-capi-agiz',
   supKoruma: 'js.Koruma sınıfı',
   belirtilmedi: 'tur.belirtilmemis',
   cap: 'js.Çap',

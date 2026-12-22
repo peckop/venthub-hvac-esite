@@ -80,7 +80,7 @@ const TEKLIF_EKTE = [
 ] as const
 const TEKLIF_FORM_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/teklif/form')
 const TEKLIF_SAYFA_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/teklif-iste')
-const TUR_EKTE = ['tur.n-urun-1', 'tur.belirtilmemis'] as const
+const TUR_EKTE = ['tur.n-urun-1', 'tur.belirtilmemis', 'tur.kanal-capi-agiz'] as const
 /** Uygulama alanları liste karosunun tekil sayı satırı (URN-233): `uygulama-alanlari-govdesi.tsx` içinde kullanılır. */
 const UA_EKTE = ['ua.n-model-n-seri-1'] as const
 const UA_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/uygulama-alanlari-govdesi.tsx')

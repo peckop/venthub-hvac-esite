@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { ARAMA_SAYFA_BOYUTU, aramaOneriEslesmeleri, aramaSayfasi, aramaSutunlari, aramaSorgusu, aramaYap, type AramaYukleyicileri } from './arama'
 
 /**
@@ -530,6 +530,25 @@ describe('aramaOneriEslesmeleri (AR-P2: markalar 3, ürün grupları 2, ürün t
     expect(b.turler.map((t) => t.ad)).toEqual(['Banyo Fanları'])
     expect(b.turler[0]?.modelSayisi).toBe(3)
     expect(b.gruplar).toEqual([])
-    expect(await aramaOneriEslesmeleri({ q: 'k', dil: 'tr' }, yukleyiciler())).toEqual({ markalar: [], gruplar: [], turler: [] })
+    expect(await aramaOneriEslesmeleri({ q: 'k', dil: 'tr' }, yukleyiciler())).toEqual({ markalar: [], gruplar: [], turler: [], sss: [] })
+  })
+
+  it('SSS (AR-P2, OPS-812): sorgu sözcüklerinin hepsi soru + cevap + tür adında geçerse; en çok 3; satır tür sayfasına gider; okuyucu yoksa grup yok', async () => {
+    const soru = (id: string, tr: string, cevap: string, en: string) => ({ id, kategori_id: 'k-banyo', sira: 1, soru_tr: tr, soru_en: en, cevap_tr: cevap, cevap_en: cevap }) as KatalogKategoriSss
+    const sorular = [
+      soru('1', 'Banyo fanı sessiz mi?', 'Düşük ses seviyeli modeller vardır.', 'Is the bath fan quiet?'),
+      soru('2', 'Bakım nasıl yapılır?', 'Filtre yılda bir temizlenir.', 'How is maintenance done?'),
+      soru('3', 'Kablo kesiti nedir?', 'Banyo içinde 3 x 1 mm2.', 'Cable size?'),
+      soru('4', 'Montaj nerede olmalı?', 'Banyo tavanında.', 'Where to mount?'),
+    ]
+    const sss = vi.fn(async (id: string) => (id === 'k-banyo' ? sorular : []))
+    const m = await aramaOneriEslesmeleri({ q: 'banyo sessiz', dil: 'tr' }, yukleyiciler({ sss }))
+    expect(m.sss).toEqual([{ ad: 'Banyo fanı sessiz mi?', alt: 'Banyo Fanları' }])
+    const t = await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler({ sss }))
+    expect(t.sss.map((x) => x.ad)).toEqual(['Banyo fanı sessiz mi?', 'Bakım nasıl yapılır?', 'Kablo kesiti nedir?'])
+    const en = await aramaOneriEslesmeleri({ q: 'bath fan', dil: 'en' }, yukleyiciler({ sss }))
+    expect(en.sss.map((x) => x.ad)).toEqual(['Is the bath fan quiet?', 'How is maintenance done?', 'Cable size?'])
+    const yok = await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler())
+    expect(yok.sss).toEqual([])
   })
 })

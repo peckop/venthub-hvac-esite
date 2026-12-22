@@ -53,22 +53,24 @@ describe('oneriGruplari', () => {
   })
 
   it('AR-P2: grup sırası markalar · ürün grupları · ürün türleri · seriler (ilki vurgulu) · modeller · sayfalar · belgeler; rakamda model önde', () => {
-    const metin = { ...METIN, 't.markalar': 'Markalar', 't.urun-gruplari-2': 'Ürün grupları', 'ds.urun-turleri': 'Ürün türleri', 't.seriler': 'Seriler', 'ds.arama-sayfalar': 'Sayfalar', 't.belgeler': 'Belgeler', 'ds.belge-katalog': 'katalog', 'f.iletisim': 'İletişim' }
+    const metin = { ...METIN, 't.markalar': 'Markalar', 't.urun-gruplari-2': 'Ürün grupları', 'ds.urun-turleri': 'Ürün türleri', 't.seriler': 'Seriler', 'ds.arama-sayfalar': 'Sayfalar', 't.sss': 'SSS', 't.belgeler': 'Belgeler', 'ds.belge-katalog': 'katalog', 'f.iletisim': 'İletişim' }
     const tam = {
       ...TURSUZ,
       markalar: [{ ad: 'Vortice', logo: 'https://m.test/v.svg', href: '/tr/markalar/vortice' }],
       gruplar: [{ ad: 'Konut', modelSayisi: 3 }],
       turler: [{ ad: 'Kanal Fanları', modelSayisi: 5, href: '/tr/urunler/kanal' }],
       sayfalar: [{ anahtar: 'f.iletisim', href: '/tr/iletisim' }],
+      sss: [{ ad: 'Bakım nasıl yapılır?', alt: 'Kanal Fanları', href: '/tr/urunler/kanal' }],
       belgeler: [{ ad: 'Lineo', marka: 'Vortice', kapak: null, adres: '/tr/belgeler?q=Lineo' }],
     }
     const g = oneriGruplari(tam, metin).gruplar ?? []
-    expect(g.map((x) => x.ad)).toEqual(['Markalar', 'Ürün grupları', 'Ürün türleri', 'Seriler', 'Modeller', 'Sayfalar', 'Belgeler'])
+    expect(g.map((x) => x.ad)).toEqual(['Markalar', 'Ürün grupları', 'Ürün türleri', 'Seriler', 'Modeller', 'Sayfalar', 'SSS', 'Belgeler'])
+    expect(g[6]?.sonuclar).toEqual([{ ad: 'Bakım nasıl yapılır?', alt: 'Kanal Fanları', href: '/tr/urunler/kanal' }])
     expect(g[0]?.sonuclar[0]).toEqual({ ad: 'Vortice', foto: 'https://m.test/v.svg', href: '/tr/markalar/vortice' })
     expect(g[3]?.sonuclar[0]).toMatchObject({ vurgu: true })
     expect(g[5]?.sonuclar).toEqual([{ ad: 'İletişim', href: '/tr/iletisim' }])
     const rakamli = oneriGruplari({ ...tam, q: 'vrt 17161' }, metin).gruplar ?? []
-    expect(rakamli.map((x) => x.ad)).toEqual(['Markalar', 'Ürün grupları', 'Ürün türleri', 'Modeller', 'Seriler', 'Sayfalar'])
+    expect(rakamli.map((x) => x.ad)).toEqual(['Markalar', 'Ürün grupları', 'Ürün türleri', 'Modeller', 'Seriler', 'Sayfalar', 'SSS'])
   })
 
   it('AR-P5: sonuçsuz sorguda "bunu mu demek istediniz" ve gevşetme notu yanıttan taşınır', () => {

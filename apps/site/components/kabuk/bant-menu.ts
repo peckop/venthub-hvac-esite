@@ -140,7 +140,7 @@ const DS_ANAHTARLARI = [
   // Alt tepsiler (ds/shell `KiyasTepsisi`, `ListeTepsisi`; kabuk bant-tepsiler.tsx).
   'ds.kiyas-tepsi', 'ds.kiyas-kaldir', 'ds.kiyas-n', 'ds.kiyas-n-kisa', 'ds.kiyas-tumunu', 'ds.kaydir-kiyasla', 'ds.kiyas-model-ekle',
   'ds.liste-devam-alt', 'ds.sepet-devam-alt', 'ds.liste-ac', 't.sepete-git-2',
-  'ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3', 'ds.arama-en-az-2', 't.modeller', 't.seriler', 't.markalar', 'ds.urun-turleri', 'ds.arama-sayfalar', 'ds.arama-tum', 'ds.arama-bunu-mu', 'ds.arama-gevsek', 't.belgeler', 'ds.belge-katalog', 'ds.arama-dogrudan-git', 'ds.arama-son', 'ds.arama-yeri', 'ds.arama-yok-baslik', 'ds.arama-yok-gruplar', 'ds.arama-yok-teklif', 'ds.arama-yok-yazim', 't.son-baktiklariniz', 't.teklif-iste', 't.geri-2', 't.urun-gruplari-2',
+  'ds.arama-ornek-1', 'ds.arama-ornek-2', 'ds.arama-ornek-3', 'ds.arama-en-az-2', 't.modeller', 't.seriler', 't.markalar', 'ds.urun-turleri', 'ds.arama-sayfalar', 't.sss', 'ds.arama-tum', 'ds.arama-bunu-mu', 'ds.arama-gevsek', 't.belgeler', 'ds.belge-katalog', 'ds.arama-dogrudan-git', 'ds.arama-son', 'ds.arama-yeri', 'ds.arama-yok-baslik', 'ds.arama-yok-gruplar', 'ds.arama-yok-teklif', 'ds.arama-yok-yazim', 't.son-baktiklariniz', 't.teklif-iste', 't.geri-2', 't.urun-gruplari-2',
   'ds.belgeler', 'ds.geri','f.urunler', 't.ara-2', 't.giris-yap', 't.hesabim-2', 't.iletisim', 't.menu-2', 't.sepet', 't.teklif',
   'tx.aramaIpucu', 'tx.e_anasayfa', 'ds.mega-kisa-yol', 'ds.n-model', 'ds.n-model-1', 'ds.n-tur-model', 'ds.son-baktiklariniz', 't.temizle',
   't.tumunu-gor', 'ds.filtrele-n', 'ds.tab-menu', 'js.Ana sayfa', 'tx.e_urunler', 't.hesapla', 'tx.teklif', 't.yardim',

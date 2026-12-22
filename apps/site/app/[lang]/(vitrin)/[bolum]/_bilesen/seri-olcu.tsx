@@ -26,6 +26,10 @@ export interface SeriOlcuMetni {
   konumYok: string
   /** "Bu harf bu çizimde gösterilmiyor." */
   cizimdeYok: string
+  /** Seçim yokken ipucu (`ds.olcu-ipucu`): "Harfe basın: sütun ve çizimdeki etiket adı; modele basın: satır." Yoksa ipucu satırı çizilmez. */
+  ipucu?: string
+  /** Harf seçiliyken satır (`ds.olcu-harf-sec`, `{h}` harf, `{c}` çizimdeki etiket): "Seçili harf ØD (çizimde "Ø D")". */
+  harfSec?: string
 }
 
 /** Seçili harfin bu çizimdeki halkaları (ana konum + ek yerler); konum yoksa boş. */
@@ -46,7 +50,21 @@ function konumMetni(cizimler: readonly OlcuCizimiGorseli[], harf: string | null,
 
 const sayiBicim = (n: number, yerel: string): string => n.toLocaleString(yerel, { maximumFractionDigits: 1 })
 
-export function SeriOlcu({ olcu, metin, dil }: { olcu: OlcuCizimi; metin: SeriOlcuMetni; dil: 'tr' | 'en' }) {
+/**
+ * Tablonun üstündeki seçim satırı (SR-74; prototip `Aile.dc.html` `secimMetin`): seçim yokken ipucu; harf seçiliyse "Seçili harf ØD (çizimde "Ø D")",
+ * modelle birlikte seçiliyse " · model adı: değer birim"; yalnız model seçiliyse model adı. Metin yoksa (`ipucu` verilmemiş) satır çizilmez.
+ */
+export function olcuSecimMetni(girdi: { harf: string | null; ad: string | null; deger: string | null; birim: string; metin: SeriOlcuMetni }): string | null {
+  const { harf, ad, deger, birim, metin } = girdi
+  if (harf !== null && metin.harfSec !== undefined) {
+    const ana = metin.harfSec.split('{h}').join(harf).split('{c}').join(harf.replace(/^Ø/, 'Ø '))
+    return ad === null ? ana : `${ana} · ${ad}: ${deger === null ? metin.veriYok : `${deger} ${birim}`}`
+  }
+  if (ad !== null) return ad
+  return metin.ipucu ?? null
+}
+
+export function SeriOlcu({ olcu, metin, dil, adlar }: { olcu: OlcuCizimi; metin: SeriOlcuMetni; dil: 'tr' | 'en'; /** Model kodu (SKU) → görünen ad: sütun başlığı modelin adıdır, kod altında durur (SR-77). */ adlar?: Readonly<Record<string, string>> }) {
   const mobil = React.useContext(OlcuBaglam)
   const [harf, harfSec] = React.useState<string | null>(null)
   const [model, modelSec] = React.useState<string | null>(null)
@@ -55,6 +73,16 @@ export function SeriOlcu({ olcu, metin, dil }: { olcu: OlcuCizimi; metin: SeriOl
   const gorunenHarf = harf === null ? olcu.harf : olcu.harf.filter((h) => h === harf)
   const konumUyari = konumMetni(olcu.cizimler, harf, metin)
   const seciliSira = model === null ? -1 : olcu.modeller.findIndex((m) => m.kod === model)
+  const adOf = (kod: string): string => adlar?.[kod] ?? kod
+  const seciliModel = seciliSira < 0 ? undefined : olcu.modeller[seciliSira]
+  const seciliDeger = seciliModel === undefined || harf === null ? undefined : seciliModel.degerler[harf]
+  const secimMetni = olcuSecimMetni({
+    harf,
+    ad: seciliModel === undefined ? null : adOf(seciliModel.kod),
+    deger: seciliDeger === null || seciliDeger === undefined ? null : typeof seciliDeger === 'number' ? sayiBicim(seciliDeger, yerel) : seciliDeger,
+    birim: olcu.birim,
+    metin,
+  })
   return (
     <>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--sutun-genis, 22rem)), 1fr))', gap: 'var(--bosluk-20)', alignItems: 'start' }}>
@@ -102,6 +130,11 @@ export function SeriOlcu({ olcu, metin, dil }: { olcu: OlcuCizimi; metin: SeriOl
         )}
         {!tabloVar ? null : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', minWidth: 0 }}>
+            {secimMetni === null ? null : (
+              <p role="status" style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>
+                {secimMetni}
+              </p>
+            )}
             <div role="group" aria-label={metin.harfler} style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-6)' }}>
               {olcu.harf.map((h) => (
                 <Chip key={h} secili={harf === h} onClick={() => harfSec(harf === h ? null : h)}>
@@ -113,7 +146,7 @@ export function SeriOlcu({ olcu, metin, dil }: { olcu: OlcuCizimi; metin: SeriOl
               kartIci
               mobil={mobil}
               dil={dil === 'tr' ? 'TR' : 'EN'}
-              kolonlar={olcu.modeller.map((m) => ({ kisa: m.kod, onAc: () => modelSec(model === m.kod ? null : m.kod) }))}
+              kolonlar={olcu.modeller.map((m) => ({ kisa: adOf(m.kod), ...(adlar?.[m.kod] === undefined ? {} : { kod: m.kod.replace(/^[A-Z]+-/, '') }), onAc: () => modelSec(model === m.kod ? null : m.kod) }))}
               satirlar={gorunenHarf.map((h) => ({
                 ad: h,
                 birim: olcu.birim,
