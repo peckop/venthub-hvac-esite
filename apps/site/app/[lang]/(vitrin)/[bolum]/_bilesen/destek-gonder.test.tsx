@@ -40,6 +40,8 @@ describe('destek: #sss çapası (DS-45)', () => {
       const hedef = document.getElementById('sss')
       expect(hedef).not.toBeNull()
       expect(hedef?.querySelector('h1')).not.toBeNull()
+      // Yapışkan başlığın altında kalmaz: kaydırma payı kabuk başlığının tam boyu (--capa-pay, olcu.css).
+      expect(hedef?.style.scrollMarginTop).toBe('var(--capa-pay)')
       const baglanti = Array.from(document.querySelectorAll('a')).find((a) => (a.getAttribute('href') ?? '').endsWith('#sss'))
       expect(baglanti).toBeTruthy()
       cleanup()
