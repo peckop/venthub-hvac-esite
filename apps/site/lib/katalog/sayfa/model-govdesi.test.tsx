@@ -233,11 +233,11 @@ describe('ModelGovdesi', () => {
     expect(cevir).toHaveBeenCalledWith('VRT-17160', expect.objectContaining({ adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' }, adresler: VERI.adresler }))
   })
 
-  it('MD-22: WhatsApp numarası yoksa stok bağlantısı çizilmez; varsa ürün adı ve SKU\'lu mesajla; garanti süresi doğrulanana kadar "—"', () => {
+  it('MD-22: WhatsApp numarası yoksa stok bağlantısı çizilmez; varsa ürün adı ve SKU\'lu mesajla; garanti yılı yoksa öğe hiç çizilmez', () => {
     vi.stubEnv('NEXT_PUBLIC_SHOP_WHATSAPP', '')
     ciz({ ...VERI, garantiYil: null })
     expect(screen.queryByRole('link', { name: /Stok ve teslim süresi için sorun/ })).toBeNull()
-    expect(screen.getByText('Garanti süresi: —')).toBeTruthy()
+    expect(screen.queryByText(/Garanti süresi/)).toBeNull()
     expect(screen.queryByText(/yıl garanti/)).toBeNull()
     cleanup()
     // Süre kaydı varsa (kaynak doğrulanınca) yıl yazılır.
@@ -253,7 +253,7 @@ describe('ModelGovdesi', () => {
 
   it('MD-16: çap seçici birden çok modelde çizilir; seçim o modelin adresine gider', () => {
     ciz()
-    fireEvent.click(screen.getByRole('button', { name: /Çap \(mm\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Çap/ }))
     fireEvent.click(screen.getByRole('option', { name: /Ø125/ }))
     expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-17161')
   })
@@ -316,7 +316,7 @@ describe('ModelGovdesi', () => {
   it('URN-288: aynı çapta iki model — seçenek "Ø100 mm · KOD" (mm çapın arkasında, kodun değil)', () => {
     const ikinci = { ...KOMSU('VRT-17143', 'Lineo 100 T', 100, '280'), href: '/tr/urunler/vrt-17143' }
     ciz({ ...VERI, komsular: [...VERI.komsular, ikinci] })
-    fireEvent.click(screen.getByRole('button', { name: /Çap \(mm\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Çap/ }))
     const secenekler = screen.getAllByRole('option').map((o) => o.textContent ?? '')
     expect(secenekler.some((t) => t.includes('Ø100 mm · VRT-17143'))).toBe(true)
     expect(secenekler.some((t) => /VRT-\d+ mm/.test(t))).toBe(false)
@@ -555,6 +555,15 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(satir.getAttribute('aria-expanded')).toBe('false')
   })
 
+  it('MD-15: kapak ses kutusunun etiketi kademe Lp\'sinden gelen değerde "Ses · Lp 3 m", tek katalog değerinde yalnız "Ses"', () => {
+    const lpli = VERI.kapakDegerleri.map((d) => (d.kod === 'ses' ? { ...d, lp: true as const } : d))
+    const { unmount } = ciz({ ...VERI, kapakDegerleri: lpli })
+    const lpliSayi = screen.getAllByText('Ses · Lp 3 m').length // komşu tablosu da aynı etiketi yazar
+    unmount()
+    ciz({ ...VERI, kapakDegerleri: VERI.kapakDegerleri.map((d) => (d.kod === 'ses' ? { kod: d.kod, v: d.v, birim: d.birim } : d)) })
+    expect(screen.getAllByText('Ses · Lp 3 m').length).toBe(lpliSayi - 1)
+  })
+
   it('Lp tablosu yoksa bölüm ve sekme yok (ses: null)', () => {
     ciz({ ...VERI, ses: null, kapakDegerleri: VERI.kapakDegerleri.filter((d) => d.kod !== 'ses'), komsular: SESSIZ_KOMSULAR })
     expect(document.getElementById('k-ses')).toBeNull()
@@ -565,14 +574,16 @@ describe('ModelGovdesi: Ses bölümü (MD-40..44)', () => {
     expect(screen.queryAllByText('Ses')).toEqual([])
   })
 
-  it('"oda" satırı yalnız kayıtta varsa çizilir ("Ortam"); kademede kaydı olmayan hücre boş', () => {
+  it('tek katalog Lp değeri satırı "3 m" etiketli çizilir ("Ortam" ya da "oda" yazılmaz); kademede kaydı olmayan hücre "—"', () => {
     const ses = VERI.ses
     if (ses === null) throw new Error('fixture')
     ciz({ ...VERI, ses: { ...ses, lp: { ...ses.lp, satirlar: [...ses.lp.satirlar, { kod: 'oda', degerler: ['18,5', null, '30,2'] }] } } })
     const bolum = document.getElementById('k-ses')
     if (bolum === null) throw new Error('k-ses bölümü yok')
-    expect(within(bolum).getAllByText('Ortam').length).toBeGreaterThanOrEqual(1)
+    expect(within(bolum).getAllByText('3 m').length).toBeGreaterThanOrEqual(1)
+    expect(within(bolum).queryByText('Ortam')).toBeNull()
     expect(within(bolum).getAllByText('18,5').length).toBeGreaterThan(0)
+    expect(within(bolum).getAllByText('—').length).toBeGreaterThanOrEqual(1)
   })
 
   it('tek kademe: ses ölçeği DS kuralıyla çizilmez ama değer notu bir kez yazılır; emiş kaydı yoksa ölçek ve not yok, tablo kalır', () => {
@@ -738,7 +749,7 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     ciz({ ...VERI, sinir: 'Do not use in oily air.', garantiYil: null }, 'en')
     expect(document.body.textContent).not.toContain('⟦')
     expect(screen.getByRole('heading', { level: 2, name: 'Accessories' })).toBeTruthy()
-    expect(screen.getByText('Warranty period: —')).toBeTruthy()
+    expect(screen.queryByText(/Warranty/)).toBeNull()
     expect(screen.getByRole('link', { name: 'Request a document →' }).getAttribute('href')).toBe('/en/support?konu=belge')
     expect(document.querySelector('[data-sinir]')?.textContent).toContain('When it is not the right choice')
   })

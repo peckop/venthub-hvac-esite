@@ -92,7 +92,7 @@ const KARS_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../ap
 /** Model sayfası Ses bölümünün uzaklık söylemeyen katalog notu (URN-260; `lib/katalog/sayfa/model-metin.ts` ve `model-govdesi.tsx` kullanır). */
 const SES_EKTE = ['ses.deger-notu-katalog'] as const
 /** Model sayfası kabul farkları (URN-281): Ø çipi (MD-14), garanti süresi boş değeri (MD-22), belge isteği bağlantısı (MD-51); `model-govdesi.tsx` kullanır. */
-const MD_EKTE = ['md.cap-cip', 'md.garanti-yok', 'md.belge-iste-ok'] as const
+const MD_EKTE = ['md.cap-cip', 'md.belge-iste-ok', 'md.ses-3m'] as const
 const MD_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi.tsx')
 /**
  * Bilgi Merkezi liste sayfasının üç metni (URN-204, BM-196): `bilgi-merkezi-govdesi.tsx` kullanır. `tx.e_destekKisa` ve `tx.e_destekAraPhN` destek ve belgeler
@@ -250,8 +250,6 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     const kaynak = readFileSync(MD_GOVDE_YOLU, 'utf8')
     for (const anahtar of MD_EKTE) expect(kaynak.includes(`'${anahtar}'`), `model-govdesi ${anahtar}`).toBe(true)
     expect(sozluk('tr')['md.cap-cip']).toBe('Ø {n} mm')
-    expect(sozluk('tr')['md.garanti-yok']).toBe('Garanti süresi: —')
-    expect(sozluk('en')['md.garanti-yok']).toBe('Warranty period: —')
     expect(sozluk('tr')['md.belge-iste-ok']).toBe('Belge iste →')
     expect(sozluk('en')['md.belge-iste-ok']).toBe('Request a document →')
   })

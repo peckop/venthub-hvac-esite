@@ -79,6 +79,8 @@ export interface KapakDegeri {
   kod: KapakDegerKodu
   v: string
   birim: string
+  /** Yalnız `ses`: değer katalog Lp (kademe kayıtlarından) ise `true`; kapak etiketi "Ses · Lp 3 m" olur (prototip Karar 7). Tek `noise_level_db_a` değeri Lp değildir, etiket yalnız "Ses" kalır. */
+  lp?: true
 }
 
 /** Komşu model tablosunun dört satırı (MD-46): biçimli değer, kayıt yoksa `null` (satırın hücresi boş kalır). */
@@ -318,7 +320,8 @@ function sesTablosu(kademeler: ReadonlyArray<{ ad: string; kayit: SesKaydi | nul
 /** Ses bölümü: Lp tablosu yoksa `null` (bölüm ve sekme çizilmez); Lw yoksa yalnız `lw` boş (MD-40, MD-42, MD-43). */
 function sesBilgisi(kademeler: readonly KatalogModelKademe[], dil: Dil, etiketler: ModelEtiketleri): ModelSesi | null {
   const ad = (k: KatalogModelKademe): string => dilAdi(k.etiket_tr, k.etiket_en, dil) ?? etiketler.hiz(k.kademe_no)
-  const lpKademe = kademeler.map((k) => ({ ad: ad(k), kayit: sesKaydi(k.ses_lp) }))
+  // Yalnız `ses_lp_dba` dolu kademe (katalog tek Lp değeri, ölçüm koşulu 3 m): tek satırlı tabloya girer (`oda` kodu, etiketi "3 m"); `ses_lp` doluysa o kazanır.
+  const lpKademe = kademeler.map((k) => ({ ad: ad(k), kayit: sesKaydi(k.ses_lp) ?? (sayiMi(k.ses_lp_dba) ? { oda: k.ses_lp_dba } : null) }))
   const lp = sesTablosu(lpKademe, dil)
   if (lp === null) return null
   const lw = sesTablosu(
@@ -583,7 +586,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     sesDegeri = sayiYaz(tekSes, dil)
     enYuksekSes = tekSes
   }
-  if (sesDegeri !== null) kapakDegerleri.push({ kod: 'ses', v: sesDegeri, birim: 'dB(A)' })
+  if (sesDegeri !== null) kapakDegerleri.push({ kod: 'ses', v: sesDegeri, birim: 'dB(A)', ...(sesler.length > 0 ? { lp: true as const } : {}) })
   // Komşu tablosunda bu modelin sütunu kapakla aynı Lp'yi gösterir: en yüksek kademe (MD-46 "Değerler en yüksek kademede").
   const kendisi = komsular.find((k) => k.sku === model.sku)
   if (kendisi !== undefined && enYuksekSes !== null) kendisi.tablo.ses = sayiYaz(enYuksekSes, dil)
