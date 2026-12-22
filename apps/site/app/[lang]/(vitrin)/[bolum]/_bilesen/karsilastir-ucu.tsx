@@ -1,14 +1,17 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
+import { ListeBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
-import type { KarsilastirVerisi } from '@/lib/katalog/sayfa/karsilastir'
+import { ListePaneliBaglam } from '@/components/kabuk/liste-saglayici'
+import type { KarsilastirModeli, KarsilastirVerisi } from '@/lib/katalog/sayfa/karsilastir'
 import { skulerAyikla } from '@/lib/katalog/sayfa/karsilastir-sku'
 import { kiyasDeposu } from '@/lib/teklif/kiyas-deposu'
 import { KarsilastirGovdesi, type KarsilastirMetin } from './karsilastir-govdesi'
+import type { SeriSiradaProps } from './seri-sirada'
 
 /**
  * Karşılaştır sayfasının istemci ucu (URN-270, KS-5, KS-6, KS-18, KS-19, KS-20): seçili modelleri belirler, verisini `/api/karsilastir`dan alır
@@ -30,6 +33,25 @@ export interface KarsilastirUcMetin {
   seriGit: string
   /** `ss.kiyas-oneri` ("{ad} ile aynı seriden bir model seçin:"). */
   oneriBaslik: string
+  /** `t.teklif-listesine-ekle`: tablodaki "Ekle" eylemi (KS-14). */
+  ekle: string
+  /** `tx.e_listedeKN`: model zaten listedeyken aynı eylemin etiketi. */
+  listede: string
+  /** Sayfa sonu "Sırada ne var" bandı (KS-17; prototip `VHKatalog.sonraki('karsilastir')`: listeye ekle + ürünler). */
+  sirada: {
+    baslik: string
+    basaDon: string
+    /** `ss.listeye-ekle` (1 model). */
+    ekleTekil: string
+    /** `ss.secilenleri-ekle` (2+ model). */
+    ekleCogul: string
+    /** `ss.alt-ekle`. */
+    altEkle: string
+    /** `ss.urunler` (sondaki ok çizimde atılır). */
+    urunler: string
+    /** `ss.alt-urunler`. */
+    altUrunler: string
+  }
 }
 
 export interface KarsilastirUcProps {
@@ -73,6 +95,8 @@ export function KarsilastirUcu({ dil, metin, adres, anasayfaHref, urunlereGit }:
   const router = useRouter()
   const params = useSearchParams()
   const [depo] = useState(() => kiyasDeposu())
+  const kabukListe = useContext(ListeBaglam)
+  const panel = useContext(ListePaneliBaglam)
   const dilB = dil === 'en' ? 'EN' : 'TR'
   const depoAnahtar = useSyncExternalStore(
     depo.abone,
@@ -136,6 +160,35 @@ export function KarsilastirUcu({ dil, metin, adres, anasayfaHref, urunlereGit }:
   const bilgiler = Object.fromEntries(modeller.map((m) => [m.sku, { tr: m.adlar.tr, en: m.adlar.en, ...(m.foto === undefined ? {} : { foto: m.foto }) }]))
   const gorunen = modeller.map((m) => m.sku)
 
+  /* Teklif listesi (KS-14, KS-17): kabuğun liste bağlamı yoksa ekleme eylemleri çizilmez (ölü düğme olmaz). */
+  const listeyeEkle = kabukListe?.ekle
+  const listede = (m: KarsilastirModeli): boolean => (kabukListe?.adet(m.sku) ?? 0) > 0
+  const modeliEkle = (m: KarsilastirModeli): void => {
+    listeyeEkle?.({ sku: m.sku, adlar: m.adlar, adresler: m.adresler, ...(m.foto === undefined ? {} : { foto: m.foto }) })
+  }
+  const sonraki: SeriSiradaProps = {
+    baslik: metin.sirada.baslik,
+    durum: '',
+    basaDon: metin.sirada.basaDon,
+    satirBaslik: '',
+    satirlar: [],
+    eylemler: [
+      ...(listeyeEkle === undefined || n === 0
+        ? []
+        : [
+            {
+              ad: (n > 1 ? metin.sirada.ekleCogul : metin.sirada.ekleTekil).replace(/\s*[→↑]\s*$/, ''),
+              alt: metin.sirada.altEkle,
+              onClick: () => {
+                for (const m of modeller) if (!listede(m)) modeliEkle(m)
+                panel.ayarla(true)
+              },
+            },
+          ]),
+      { ad: metin.sirada.urunler.replace(/\s*[→↑]\s*$/, ''), alt: metin.sirada.altUrunler, href: urunlereGit.href },
+    ],
+  }
+
   return (
     <KarsilastirGovdesi
       dil={dilB}
@@ -143,6 +196,7 @@ export function KarsilastirUcu({ dil, metin, adres, anasayfaHref, urunlereGit }:
       anasayfaHref={anasayfaHref}
       {...(veri?.grup === undefined ? {} : { grup: veri.grup })}
       metin={metin.govde}
+      sonraki={sonraki}
       onGeri={() => {
         if (window.history.length > 1) router.back()
         else router.push(urunlereGit.href)
@@ -175,7 +229,10 @@ export function KarsilastirUcu({ dil, metin, adres, anasayfaHref, urunlereGit }:
                   ...(m.marka === undefined ? {} : { marka: m.marka }),
                   ...(m.foto === undefined ? {} : { foto: m.foto }),
                   ...(href === undefined ? {} : { onAc: () => router.push(href) }),
-                  eylemler: [{ ad: metin.kaldir, tur: 'kaldir' as const, onClick: () => yaz(gorunen.filter((s) => s !== m.sku), bilgiler) }],
+                  eylemler: [
+                    ...(listeyeEkle === undefined ? [] : [{ ad: listede(m) ? metin.listede : metin.ekle, onClick: () => (listede(m) ? panel.ayarla(true) : modeliEkle(m)) }]),
+                    { ad: metin.kaldir, tur: 'kaldir' as const, onClick: () => yaz(gorunen.filter((s) => s !== m.sku), bilgiler) },
+                  ],
                 }
               }),
               satirlar: veri.satirlar.map((s) => ({ grup: s.grup, ad: s.ad, degerler: s.degerler })),

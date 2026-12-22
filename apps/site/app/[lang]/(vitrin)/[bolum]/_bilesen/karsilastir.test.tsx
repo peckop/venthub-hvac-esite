@@ -1,6 +1,9 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sayfa, { generateMetadata, generateStaticParams } from '@/app/[lang]/(vitrin)/[bolum]/page'
+import { ListeBaglam, type ListeDeger } from '@/components/ds/shell/KiyasBaglam'
+import { ListePaneliBaglam } from '@/components/kabuk/liste-saglayici'
 import type { KarsilastirVerisi } from '@/lib/katalog/sayfa/karsilastir'
 import { KIYAS_ANAHTARI } from '@/lib/teklif/kiyas-deposu'
 
@@ -39,7 +42,7 @@ function yanit(url: string): KarsilastirVerisi {
   const u = new URL(url, 'http://yerel.test')
   const en = u.searchParams.get('lang') === 'en'
   const skuler = (u.searchParams.get('skuler') ?? '').split(',').filter((s) => MODELLER[s] !== undefined)
-  const modeller = skuler.map((sku) => ({ sku, ad: en ? (MODELLER[sku]?.en ?? sku) : (MODELLER[sku]?.ad ?? sku), adlar: { tr: MODELLER[sku]?.ad ?? null, en: MODELLER[sku]?.en ?? null }, marka: 'Vortice' }))
+  const modeller = skuler.map((sku) => ({ sku, ad: en ? (MODELLER[sku]?.en ?? sku) : (MODELLER[sku]?.ad ?? sku), adlar: { tr: MODELLER[sku]?.ad ?? null, en: MODELLER[sku]?.en ?? null }, adresler: { tr: `/tr/urunler/${sku}`, en: `/en/products/${sku}` }, marka: 'Vortice' }))
   return {
     modeller,
     grup: { ad: en ? 'Residential' : 'Konut Havalandırma', href: '/tr/urunler/konut' },
@@ -263,5 +266,122 @@ describe('karşılaştır sayfası: hata yolları', () => {
     render(await Sayfa(ozellik('tr')))
     await waitFor(() => expect(screen.getByText('Bir model daha seçin')).toBeTruthy())
     expect(screen.queryByRole('table')).toBeNull()
+  })
+})
+
+/** Kabuğun liste bağlamı: yalnız sayfanın dokunduğu parça (adet, ekle, onSil) sahte; liste = `varOlan` SKU'ları. */
+function listeKur(varOlan: string[] = []) {
+  const urunler = new Set(varOlan)
+  const ekle = vi.fn((u: { sku: string }) => {
+    urunler.add(u.sku)
+  })
+  const onSil = vi.fn()
+  const deger: ListeDeger = { adet: (sku) => (urunler.has(sku) ? 1 : 0), onAdet: vi.fn(), onSil, ekle }
+  const ayarla = vi.fn()
+  const sar = (govde: ReactNode) => (
+    <ListeBaglam.Provider value={deger}>
+      <ListePaneliBaglam.Provider value={{ acik: false, ayarla }}>{govde}</ListePaneliBaglam.Provider>
+    </ListeBaglam.Provider>
+  )
+  return { ekle, onSil, ayarla, sar }
+}
+
+describe('karşılaştır sayfası: sayfa sonu "Sırada ne var" bandı (KS-17)', () => {
+  it('2+ modelde başlık, "Başa dön", "Ürünler" yol kartı (alt satırıyla) çizilir; Ürünler ürün gruplarına gider', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    agKur()
+    const l = listeKur()
+    render(l.sar(await Sayfa(ozellik('tr'))))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(screen.getByRole('heading', { level: 2, name: 'Sırada ne var?' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Başa dön/ })).toBeTruthy()
+    const urunler = screen.getByRole('button', { name: /^Ürünler\s+Bütün ürün grupları\./ })
+    fireEvent.click(urunler)
+    expect(sahte.push).toHaveBeenCalledWith('/tr/urunler')
+  })
+
+  it('boş durumda da çizilir; kıyas listesi boşken "listeye ekle" kartı YOKTUR', async () => {
+    agKur()
+    const l = listeKur()
+    render(l.sar(await Sayfa(ozellik('tr'))))
+    await waitFor(() => expect(screen.getByText('Karşılaştırılacak model seçilmedi')).toBeTruthy())
+    expect(screen.getByRole('heading', { level: 2, name: 'Sırada ne var?' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /teklif listesine ekle/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Seçilenleri teklif listesine ekle/ })).toBeNull()
+  })
+
+  it('2+ modelde "Seçilenleri teklif listesine ekle": hepsini iki dilin adı ve adresiyle listeye ekler, listede olanı yinelemez, paneli açar', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2,VRT-3'
+    agKur()
+    const l = listeKur(['VRT-2'])
+    render(l.sar(await Sayfa(ozellik('tr'))))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: /^Seçilenleri teklif listesine ekle\s+Kıyastaki modelleri listenize ekleyin\./ }))
+    expect(l.ekle.mock.calls.map(([u]) => u.sku)).toEqual(['VRT-1', 'VRT-3'])
+    expect(l.ekle).toHaveBeenNthCalledWith(1, expect.objectContaining({ adlar: { tr: 'Lineo A', en: 'Lineo A EN' }, adresler: { tr: '/tr/urunler/VRT-1', en: '/en/products/VRT-1' } }))
+    expect(l.ayarla).toHaveBeenCalledWith(true)
+  })
+
+  it('1 modelde kart tekil adlıdır ("Teklif listesine ekle"); İngilizce sayfada EN metin', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1'
+    agKur()
+    const l = listeKur()
+    render(l.sar(await Sayfa(ozellik('en'))))
+    await waitFor(() => expect(screen.getByText('Select one more model')).toBeTruthy())
+    expect(screen.getByRole('heading', { level: 2, name: "What's next?" })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Add to quote list\s+Add the compared models to your list\./ }))
+    expect(l.ekle).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: /^Products\s+All product groups\./ })).toBeTruthy()
+  })
+
+  it('kabuk liste bağlamı yoksa (sağlayıcısız) "listeye ekle" kartı çizilmez, öteki kart durur', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    expect(screen.queryByRole('button', { name: /^Seçilenleri teklif listesine ekle/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Ürünler\s+Bütün ürün grupları\./ })).toBeTruthy()
+  })
+})
+
+describe('karşılaştır sayfası: tablodaki "Ekle" eylemi (KS-14)', () => {
+  it('her sütunda "Teklif listesine ekle" ve "Kaldır"; Ekle yalnız o modeli iki dilin adı ve adresiyle listeye ekler', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    agKur()
+    const l = listeKur()
+    render(l.sar(await Sayfa(ozellik('tr'))))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    const tablo = within(screen.getByRole('table'))
+    expect(tablo.getAllByRole('button', { name: 'Kaldır' })).toHaveLength(2)
+    const eklemeler = tablo.getAllByRole('button', { name: 'Teklif listesine ekle' })
+    expect(eklemeler).toHaveLength(2)
+    fireEvent.click(eklemeler[1] as HTMLElement)
+    expect(l.ekle).toHaveBeenCalledTimes(1)
+    expect(l.ekle).toHaveBeenCalledWith(expect.objectContaining({ sku: 'VRT-2', adlar: { tr: 'Lineo B', en: 'Lineo B EN' }, adresler: { tr: '/tr/urunler/VRT-2', en: '/en/products/VRT-2' } }))
+    expect(depodakiler()).toEqual([])
+  })
+
+  it('listedeki model "Listede" yazar; basınca ikinci kez eklenmez, liste paneli açılır', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    agKur()
+    const l = listeKur(['VRT-1'])
+    render(l.sar(await Sayfa(ozellik('tr'))))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    const tablo = within(screen.getByRole('table'))
+    expect(tablo.getAllByRole('button', { name: 'Listede' })).toHaveLength(1)
+    expect(tablo.getAllByRole('button', { name: 'Teklif listesine ekle' })).toHaveLength(1)
+    fireEvent.click(tablo.getByRole('button', { name: 'Listede' }))
+    expect(l.ekle).not.toHaveBeenCalled()
+    expect(l.ayarla).toHaveBeenCalledWith(true)
+  })
+
+  it('kabuk liste bağlamı yoksa tabloda yalnız "Kaldır" kalır (ölü düğme çizilmez)', async () => {
+    sahte.sorgu.deger = 'skuler=VRT-1,VRT-2'
+    agKur()
+    render(await Sayfa(ozellik('tr')))
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy())
+    const tablo = within(screen.getByRole('table'))
+    expect(tablo.queryByRole('button', { name: 'Teklif listesine ekle' })).toBeNull()
+    expect(tablo.getAllByRole('button', { name: 'Kaldır' })).toHaveLength(2)
   })
 })

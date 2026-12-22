@@ -41,6 +41,17 @@ export function karsilastirGovdesi(dil: Dil) {
     kaldir: s['t.kaldir'],
     seriGit: s['ss.seri-git'],
     oneriBaslik: s['ss.kiyas-oneri'],
+    ekle: s['t.teklif-listesine-ekle'],
+    listede: s['tx.e_listedeKN'],
+    sirada: {
+      baslik: s['ss.sirada'],
+      basaDon: s['ss.basa-don'],
+      ekleTekil: s['ss.listeye-ekle'],
+      ekleCogul: s['ss.secilenleri-ekle'],
+      altEkle: s['ss.alt-ekle'],
+      urunler: s['ss.urunler'],
+      altUrunler: s['ss.alt-urunler'],
+    },
   }
   const dilB = dil === 'en' ? 'EN' : 'TR'
   const urunlerHref = rotaAdresi('kok', 'urunler', dil) ?? `/${dil}`

@@ -21,6 +21,8 @@ export interface SeriSiradaEylem {
   href?: string
   /** Aynı sayfada kaydırılacak bölüm kimliği. */
   hedef?: string
+  /** Sayfaya özgü işlem (öncelik alır): karşılaştır sayfasının "teklif listesine ekle" kartı. */
+  onClick?: () => void
 }
 
 type KartEylemi = SeriSiradaEylem & { listeAc?: boolean }
@@ -65,7 +67,8 @@ export function SeriSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eyle
         ad: e.ad,
         ...(e.alt === undefined ? {} : { alt: e.alt }),
         onClick: () => {
-          if (e.listeAc === true) panel.ayarla(true)
+          if (e.onClick !== undefined) e.onClick()
+          else if (e.listeAc === true) panel.ayarla(true)
           else if (e.hedef !== undefined) bolumeKaydir(e.hedef)
           else if (e.href !== undefined) router.push(e.href)
         },
