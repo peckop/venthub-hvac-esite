@@ -206,6 +206,45 @@ describe('OPS-804 · denetçi bulguları (PR 3281): geri alma yapıya bağlı, s
   })
 })
 
+describe('OPS-804 · ikinci denetim + güvenlik taraması: izinli biçim, numarasız geri alma, yapılandırılmış yol, kapalı düşme', () => {
+  const sonra = '2026-12-22T10:30:00.000Z'
+  it.each(['803 onay vermiyorum', '803 onay verilmedi', '803 evet demedim', '803 olur diyemem', '803 evet, yazılmasın', '803 evet, 5 dakika sonra', '803 evet ve 804 de olsun'])(
+    'onay kara listeyle değil İZİNLİ BİÇİMLE verilir: %j onay değil',
+    (m) => expect(yaziliOnayMetni(m, '803'), m).toBe(false),
+  )
+  it.each(['803 evet', 'OPS-803 evet', '803, evet.', '803 onay, devam', '803 EVET yaz'])('izinli biçim: %j onay', (m) => expect(yaziliOnayMetni(m, '803'), m).toBe(true))
+  it('NFD (ayrıştırılmış Unicode) "değil" de yakalanır', () => {
+    expect(yaziliOnayMetni('803 evet de\u011F\u0306il'.normalize('NFD'), '803')).toBe(false)
+    expect(yaziliOnayMetni('803 evet değil'.normalize('NFD'), '803')).toBe(false)
+  })
+  it.each(['dur, yazma', 'vazgeçtim', 'iptal et', 'hepsini durdur', 'yazımı bekletelim', 'hayır'])('NUMARASIZ geri alma: onaydan sonra %j onayı düşürür', (m) => {
+    kur([satirDefter({})], [insan('803 evet'), insan(m, sonra)])
+    expect(sor().izin, m).toBe(false)
+  })
+  it('numarasız ama durdurma bildirmeyen ya da başka numarayı anan mesaj onayı düşürmez', () => {
+    kur([satirDefter({})], [insan('803 evet'), insan('devam, teşekkürler', sonra), insan('804 dur', sonra)])
+    expect(sor().izin).toBe(true)
+  })
+  it('DEFTER geri alması ham sözden: cevap alanı boş olsa bile numarayı anan temiz-olmayan satır onayı düşürür; temiz tekrar düşürmez', () => {
+    kur([satirDefter({}), satirDefter({ ts: sonra, sid: DIGER_SID, rol: 'ARAC', no: undefined, cevap: undefined, soz: "803'ü yazma" })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+    kur([satirDefter({}), satirDefter({ ts: sonra, soz: '803 evet' })], [insan('803 evet')])
+    expect(sor().izin).toBe(true)
+  })
+  it('değerlendirilemeyen dev satır (4 MB üstü, numarayı içeren) onaydan sonra gelirse kapalı düşer', () => {
+    kur([satirDefter({})], [insan('803 evet'), insan('803 ' + 'x'.repeat(4_100_000), sonra)])
+    expect(sor().izin).toBe(false)
+  })
+  it('onayDurumu yapılandırılmış YOL döner (mock\'suz): yazılı onay → yazili, anahtar → anahtar; sebep metnine bağlı değil', () => {
+    kur([satirDefter({})], [insan('803 evet')])
+    const yok = path.join(kok, 'yok.txt')
+    expect(onayDurumu(['--apply'], {}, yok, { isNo: '803', simdi: SIMDI, defter, projeler })).toMatchObject({ izin: true, yol: 'yazili' })
+    const anahtar = path.join(kok, 'anahtar.txt')
+    fs.writeFileSync(anahtar, 'gizli')
+    expect(onayDurumu(['--apply'], { VENTHUB_OPS_YAZIM_ONAYI: 'gizli' }, anahtar, { isNo: '803', simdi: SIMDI, defter, projeler })).toMatchObject({ izin: true, yol: 'anahtar' })
+  })
+})
+
 describe('OPS-804 · saf metin kuralları ve betik bildirimi', () => {
   it.each([
     ['803 evet', true],

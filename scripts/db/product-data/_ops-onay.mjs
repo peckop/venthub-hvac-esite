@@ -29,18 +29,24 @@
  * (okuma iznine dayanır). Kimin koşabileceği ayrı katmandır: canli-yazim-kapisi.cjs kancası `--apply/--rollback` komutunu
  * OPS penceresi dışında DENY eder. Bu iki katman birbirinin yerine geçmez.
  *
- * BİLİNEN SINIRLAR (PR 3281 denetimi; kabul edilmiş, gizlenmemiş):
+ * BİLİNEN SINIRLAR (PR 3281, iki bağımsız denetim + güvenlik taraması; kabul edilmiş, gizlenmemiş):
  *   · "Kim koşar" bu dosyada ayrışmaz: Recep'in sözünden sonraki 24 saat, canli-yazim-kapisi.cjs'yi atlatan her dolaylı çağrı
  *     (komutta bayrak görünmeden) betik kapısından geçer. Yalnız o kanca kimin koştuğunu ayırır.
- *   · Onay "<iş no> evet" sözüdür, içerik taşımaz: betik tarafında onaylı manifest özeti (OPS-ONAY-MANIFEST-SHA256 başlığı) ve
- *     yedeğin aynı manifestten olması ayrıca denetlenir; yine de onay tek kullanımlık DEĞİLDİR (24 saat içinde tekrar koşar).
+ *   · Onay "<iş no> evet" sözüdür, içerik taşımaz. Betik tarafındaki manifest özeti bağı (OPS-ONAY-MANIFEST-SHA256) ÖZ-BEYANDIR:
+ *     özet diskteki sabit manifestten hesaplanır ve başlıkla karşılaştırılır, ama başlığı ve manifesti birlikte değiştiren ajan
+ *     bağı bozmaz; betik KODU (hangi tabloya/URL'ye nasıl yazdığı) hiçbir şeye bağlı değildir. Yedek doğrulaması (özet, sku/alan üyeliği,
+ *     canlı yedekte değer eşleşmesi, önceki değer boş) elle hazırlanmış bir yedeği MANİFESTTEKİ hücrelerle sınırlar, kanıtlamaz.
+ *     Onay tek kullanımlık DEĞİLDİR (24 saat içinde tekrar koşar).
  *   · OPS-ONAY-NO başlığı bir İDDİADIR: başlığa başka numara yazan betik o numaranın onayıyla açılır (kopyala-yapıştır riski).
- *   · Rol kanıtı transkriptin \`…-ops-pencere\` proje klasöründe durmasıdır; o dizinde başlayan her oturum aynı klasöre düşer.
+ *   · Rol kanıtı transkriptin `…-ops-pencere` proje klasöründe durmasıdır; o dizinde başlayan her oturum aynı klasöre düşer.
  *   · Sesli ayrımı harness'in "voice call" uyarı metnine dayanır (köken alanı sesliyi ayırmaz, 50/50 ölçüldü); cümle değişirse bozulur.
- *   · Rakam yazıyla söylenirse ("sekiz yüz üç hayır") transkriptte geri alma görülmez; defter satırı (no alanı) yakalar.
- *   · mcp send_message ile gönderilen mesajın transkriptte hangi origin.kind ile düştüğü ÖLÇÜLMEDİ (human düşerse hiçbir dosya
- *     yazmadan sahte onay mümkün olur).
- *   · Geri alma sıkı yöndür: onaydan sonra numarayı anan her temiz-olmayan mesaj (tartışma dahil) onayı düşürür; yeniden onay gerekir.
+ *   · Geri alma yalnız OPS proje klasörlerindeki transkriptlerde ve söz defterinde aranır; başka departman penceresinde söylenen
+ *     serbest metin görülmez. Rakam yazıyla söylenirse ("sekiz yüz üç hayır") numaralı geri alma görülmez; numarasız kısa durdurma
+ *     mesajı ("dur", "vazgeç", "iptal", "yazma") onayı düşürür (sıkı yön: ilgisiz kısa "bekle" bile düşürür, yeniden onay gerekir).
+ *   · Onay İZİNLİ BİÇİMLE verilir (`<no> evet|onay|kabul|olur`, ops- öneki, devam/yaz/tamam/lütfen soneki); başka her mesaj onay DEĞİL.
+ *   · Okunamayan oturum dosyası, 4 MB üstü numaralı satır ve 32 MB üstü düşürülen satır geri alma varsayılır / kapalı düşer.
+ *   · ÖLÇÜLDÜ (22 Aralık 2026, OPS transkripti 69c8cf17, 16 Aralık'tan beri): mcp send_message ile gelen mesajlar ("uds" ve "local_"
+ *     adresli, 982 girdi) HEPSİ origin.kind=peer düşer, human düşen yok; kapıdan onay olarak geçemez.
  *
  * Bu kapı metin taramasına dayanan canli-yazim-kapisi.cjs (#1998) kancasının ARKASINDAKİ ikinci katmandır:
  * kanca komut metnine bakar, bu dosya betiğin kendisine.
@@ -73,10 +79,9 @@ const SESLI_IZ = /voice call|\(voice\)|voice-call-talk/i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const OLUMLU = new Set(['evet', 'onay', 'kabul', 'olur'])
 /** Türkçe harfler ASCII'ye katlanır (ı→i, ğ→g ...): "DEGIL", "IPTAL", "değil" aynı biçime düşer. */
-const katla = (t) => t.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
+const katla = (t) => t.normalize('NFC').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
 /** Katlanmış metinde durdurma/çekince sözcükleri (doğal Türkçe: yazma, dur, vazgeç, geri al, sakın, ama ...). */
 const OLUMSUZ = /\b(hayir|degil|olmaz|yapma\w*|yazma\w*|durdur\w*|dur|vazgec\w*|geri al\w*|sakin|iptal|bekle\w*|bekliyor\w*|dokunma\w*|reddet\w*|ret|ama|fakat|ancak|not yet|stop|cancel|dont|don't)\b/u
-const KARAR = /(?<![\d\-:/.])(\d{1,4})\s*[.:,;-]?\s*(evet|hay[ıi]r|kabul|ret|reddet|onay|olur|tamam|beklemede|iptal|ertele)\b/giu
 
 /** Betiğin kendi başlığındaki `OPS-ONAY-NO: 803` bildirimi (ilk 4 KB). Yoksa null: o betik YOL 2'den yararlanamaz. */
 export function betikIsNo(dosyaYolu) {
@@ -117,8 +122,15 @@ export function yaziliOnayMetni(hamMetin, isNo) {
   const m = sistemBloklariniAt(ham).replace(/\s+/g, ' ').trim()
   const kucuk = katla(m) // olumsuzluk ve karar AYNI katlanmış metinde aranır (DEĞİL, İPTAL, DEGIL büyük harfle de yakalanır)
   if (!m || m.length > 600 || m.includes('?') || OLUMSUZ.test(kucuk)) return false // soru ("803 evet mi?") onay değildir
-  const k = [...kucuk.matchAll(KARAR)]
-  return k.length > 0 && k.every((x) => x[1] === isNo && OLUMLU.has(x[2]))
+  // İZİNLİ BİÇİM (kara liste değil): tüm mesaj "<no> evet|onay|kabul|olur" (+ ops- öneki, noktalama, küçük sonek). Başka her şey onay DEĞİL.
+  return new RegExp(`^(?:ops[- ]?)?${isNo}\\s*[.:,;-]?\\s*(?:${[...OLUMLU].join('|')})\\s*[.!]?(?:,?\\s*(?:devam|yaz|tamam|lutfen)\\s*[.!]?)?$`, 'u').test(kucuk)
+}
+
+/** Numarasız ama açıkça durdurma bildiren KISA insan mesajı ("dur, yazma", "vazgeçtim"): onaydan sonra gelirse geri almadır. Başka iş numarası anan mesaj sayılmaz. */
+const DURDUR = /\b(hayir|iptal|dur|durdur\w*|yazma\w*|vazgec\w*|bekle\w*|olmaz|geri al\w*)\b/u
+function numarasizGeriAlma(ham) {
+  const m = katla(sistemBloklariniAt(String(ham)).replace(/\s+/g, ' ').trim())
+  return m.length > 0 && m.length <= 300 && !/\d{3,4}/.test(m) && DURDUR.test(m)
 }
 
 /**
@@ -154,6 +166,7 @@ function sonBaytlariOku(dosya, bayt, satirIsle) {
     let konum = Math.max(0, boy - bayt)
     let atla = konum > 0 // ortadan başlayan ilk satır kesiktir
     let artik = Buffer.alloc(0)
+    let dusen = false
     while (konum < boy) {
       const n = Math.min(PARCA_BAYT, boy - konum)
       const parca = Buffer.alloc(n)
@@ -162,7 +175,7 @@ function sonBaytlariOku(dosya, bayt, satirIsle) {
       const tum = Buffer.concat([artik, parca])
       const son = tum.lastIndexOf(0x0a)
       if (son < 0) {
-        artik = tum.length > 32 * 1024 * 1024 ? Buffer.alloc(0) : tum // dev satır: sınırı aşarsa bırak
+        if (tum.length > 32 * 1024 * 1024) { artik = Buffer.alloc(0); dusen = true } else artik = tum // dev satır: sınırı aşarsa bırak ama KANIT EKSİK say
         continue
       }
       const tamam = tum.subarray(0, son)
@@ -171,6 +184,7 @@ function sonBaytlariOku(dosya, bayt, satirIsle) {
       if (atla) { satirlar = satirlar.slice(1); atla = false }
       for (const s of satirlar) if (s && satirIsle(s)) return true
     }
+    if (dusen) throw new Error('32 MB üstü satır düşürüldü: transkript kanıtı eksik (kapalı düşer)')
     if (artik.length && !atla) return satirIsle(artik.toString('utf8')) === true
     return false
   } finally {
@@ -206,7 +220,9 @@ function defterAdaylari(isNo, simdi, defterDosya) {
     const t = Date.parse(k.ts)
     if (!Number.isFinite(t) || simdi - t > ONAY_SURESI_MS || t - simdi > ZAMAN_PAYI_MS) continue
     const anar = k.no === isNo || (Array.isArray(k.nolar) && k.nolar.includes(isNo))
+    // geri alma cevap alanına DEĞİL ham söze de bakar (sözü yazan kanca cevabı sınıflayamamış olabilir): numarayı anan temiz-olmayan her satır
     if (anar && typeof k.cevap === 'string' && k.cevap && !OLUMLU.has(k.cevap)) olumsuz.push(t)
+    else if (katla(k.soz).includes(isNo) && geriAlmaMi(k.soz, isNo)) olumsuz.push(t)
     if (String(k.rol || '').toUpperCase() !== 'OPS' || k.no !== isNo || !OLUMLU.has(String(k.cevap)) || SESLI_IZ.test(k.soz)) continue
     if (Array.isArray(k.nolar) && k.nolar.some((n) => n !== isNo)) continue
     aday.push({ sid: k.sid, ts: t, soz: k.soz.replace(/\s+/g, ' ').trim() })
@@ -222,7 +238,7 @@ function opsTranskriptleri(projeler, sonra) {
     for (const f of fs.readdirSync(path.join(projeler, d.name))) {
       if (!f.endsWith('.jsonl')) continue
       const yol = path.join(projeler, d.name, f)
-      try { if (fs.statSync(yol).mtimeMs >= sonra) out.push(yol) } catch { /* yarış */ }
+      try { if (fs.statSync(yol).mtimeMs >= sonra) out.push(yol) } catch { out.push(yol) } // okunamayan dosya: tarama açılışta hata verir, kapalı düşer
     }
   }
   return out
@@ -233,14 +249,15 @@ function transkriptTara(dosya, isNo, a) {
   let bulundu = false
   let iptal = false
   sonBaytlariOku(dosya, TRANSKRIPT_TARAMA_BAYT, (satir) => {
-    if (!satir.includes(isNo) || satir.length > 4_000_000) return false
+    if (satir.length > 4_000_000) { if (satir.includes(isNo)) iptal = true; return false } // değerlendirilemeyen büyük satır: sıkı yön
+    if (!satir.includes(isNo) && !satir.includes('"human"')) return false
     let o
     try { o = JSON.parse(satir) } catch { return false }
     const t = Date.parse(o && o.timestamp)
     if (!Number.isFinite(t)) return false
     const ham = insanGirdisi(o)
     if (ham === null) return false
-    if (t > a.ts + 1000 && geriAlmaMi(ham, isNo)) iptal = true
+    if (t > a.ts + 1000 && (geriAlmaMi(ham, isNo) || numarasizGeriAlma(ham))) iptal = true
     if (Math.abs(t - a.ts) <= ZAMAN_PAYI_MS && yaziliOnayMetni(ham, isNo) && sistemBloklariniAt(ham).replace(/\s+/g, ' ').includes(a.soz)) bulundu = true
     return false
   })
@@ -298,7 +315,7 @@ export function onayDurumu(argv, ortam, dosya = ANAHTAR_DOSYASI, secenek = {}) {
   const eski = anahtarKarari(ortam, dosya)
   if (eski.izin || !secenek.isNo) return eski
   const y = yaziliOnayVar(secenek.isNo, secenek)
-  return y.izin ? y : { izin: false, sebep: `${eski.sebep}; ${y.sebep}` }
+  return y.izin ? { ...y, yol: 'yazili' } : { izin: false, sebep: `${eski.sebep}; ${y.sebep}`, yol: 'yok' }
 }
 
 function anahtarKarari(ortam, dosya) {
@@ -313,7 +330,7 @@ function anahtarKarari(ortam, dosya) {
   if (!beklenen) return { izin: false, sebep: 'anahtar dosyası boş' }
   const a = crypto.createHash('sha256').update(girilen).digest()
   const b = crypto.createHash('sha256').update(beklenen).digest()
-  return crypto.timingSafeEqual(a, b) ? { izin: true, sebep: 'onay eşleşti' } : { izin: false, sebep: 'onay değeri eşleşmiyor' }
+  return crypto.timingSafeEqual(a, b) ? { izin: true, sebep: 'onay eşleşti', yol: 'anahtar' } : { izin: false, sebep: 'onay değeri eşleşmiyor' }
 }
 
 // Modül düzeyi kontrol: giriş betiğinin (process.argv[1]) kendi OPS-ONAY-NO bildirimi varsa YOL 2 de denenir.

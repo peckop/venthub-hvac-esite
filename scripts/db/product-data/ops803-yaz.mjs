@@ -51,18 +51,30 @@ function yazimOnayi(a, manifest, planSha) {
   if (!a.apply && !a.rollback) return
   const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env, undefined, { isNo: betikIsNo(fileURLToPath(import.meta.url)) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
-  if (!d.sebep.startsWith('yazılı onay')) return // anahtar yolu eskisi gibi
+  if (d.yol === 'anahtar') return // anahtar yolu eskisi gibi; YAPILANDIRILMIŞ alan (sebep metnine bağlı değil): 'anahtar' dışındaki her şey yazılı onay sayılır ve pakete bağlanır
   // OPS-804: yazılı onay "<iş no> evet" sözüdür, içerik taşımaz; bu yüzden ONAYLI PAKETE bağlanır (güvenlik denetimi, PR 3281).
   if (a.manifest || a.kiraci) throw new Error('YAZIM ONAYI YOK (yazılı onay yolunda --manifest/--kiraci ile paket değiştirilemez)')
+  // özet ÇAĞIRANIN verdiği değerden değil, diskteki SABİT manifest dosyasından hesaplanır; yazılacak içerik de bu dosyayla birebir aynı olmalı
+  const ham = readFileSync(join(BURASI, 'ops803-manifest.json'), 'utf8')
+  const diskManifest = JSON.parse(ham)
   const beklenen = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(readFileSync(fileURLToPath(import.meta.url), 'utf8'))?.[1]
-  if (!beklenen || beklenen !== planSha.manifest) throw new Error('YAZIM ONAYI YOK (manifest onaylı pakette değil: başlıktaki OPS-ONAY-MANIFEST-SHA256 ile eşleşmiyor; yeni içerik yeni onay ister)')
+  if (!beklenen || beklenen !== sha(ham.replace(/\r\n/g, '\n')) || JSON.stringify(manifest) !== JSON.stringify(diskManifest) || planSha.manifest !== beklenen) {
+    throw new Error('YAZIM ONAYI YOK (manifest onaylı pakette değil: diskteki ops803-manifest.json özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile ya da yazılacak içerikle eşleşmiyor; yeni içerik yeni onay ister)')
+  }
+  const ihlal = manifestIhlalleri(diskManifest)
+  if (ihlal.length) throw new Error(`YAZIM ONAYI YOK (manifest ihlali: ${ihlal.join('; ')})`)
   if (a.rollback) {
     const y = JSON.parse(readFileSync(a.rollback, 'utf8'))
-    if (y.manifestSha256 !== planSha.manifest) throw new Error('YAZIM ONAYI YOK (yedek bu manifestin yazımından değil)')
-    const girdi = Array.isArray(y.urunler) ? y.urunler.map((u) => [u.sku, u]) : Object.entries(y.urunler ?? {})
+    if (y.manifestSha256 !== beklenen) throw new Error('YAZIM ONAYI YOK (yedek bu manifestin yazımından değil)')
+    const dizi = Array.isArray(y.urunler)
+    const girdi = dizi ? y.urunler.map((u) => [u.sku, u]) : Object.entries(y.urunler ?? {})
     for (const [sku, u] of girdi) {
-      for (const alan of Object.keys(u.yazilan ?? {})) {
-        if (!manifest.satirlar.some((r) => r.sku === sku && r.alan === alan)) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} manifestte yok)`)
+      for (const [alan, yazilan] of Object.entries(u.yazilan ?? {})) {
+        const satir = diskManifest.satirlar.find((r) => r.sku === sku && r.alan === alan)
+        if (!satir) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} manifestte yok)`)
+        // paket yalnız BOŞ alana yazar: yedekteki önceki değer boş olmalı; canlı yedekte yazılan değer manifestteki değerdir (UnoPIM yedeğinde ölçü nesnesi, yalnız üyelik denetlenir)
+        if (u.onceki?.[alan] != null) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} önceki değeri boş değil: bu paket yalnız boş alana yazar)`)
+        if (dizi && yazilan !== satir.deger) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} değeri manifestteki değerle eşleşmiyor)`)
       }
     }
   }
