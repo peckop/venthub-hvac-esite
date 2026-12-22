@@ -51,6 +51,7 @@ interface Ayar {
   sss?: KatalogKategoriSss[]
   agac?: KategoriDugumu[]
   baglanti?: readonly string[]
+  alanlar?: Record<string, string[]>
   sayimlar?: Array<{ kategori_id: string; model_sayisi: number; kapak_gorsel_yol: null }>
 }
 
@@ -65,6 +66,7 @@ function yukleyiciler(a: Ayar = {}): GrupYukleyicileri {
     sss: async () => a.sss ?? [],
     bulucuVerisi: async () => null,
     baglantilar: async () => a.baglanti ?? [],
+    ...(a.alanlar === undefined ? {} : { aileAlanKodlari: async () => new Map(Object.entries(a.alanlar ?? {}).map(([id, k]) => [id, new Set(k)])) }),
   }
 }
 
@@ -178,6 +180,17 @@ describe('grupIcerigi', () => {
     expect(b?.motor).toBeUndefined()
     expect(b?.cap).toBeUndefined()
     expect(b?.koruma).toBeUndefined()
+  })
+
+  it('GR-41: serisinin bağlı olduğu uygulama alanı kodları modele girer; bağ ya da okuyucu yoksa alan yoktur', async () => {
+    const seriler = [seri({ id: 's-ca', kategori_id: 'k-banyo', marka_id: 'm1', ad_tr: 'Vortice CA ES', ad_en: 'Vortice CA ES', model_sayisi: 1 })]
+    const modeller = { 's-ca': [model({ id: 'm-a', sku: 'VRT-1', ad_tr: 'A', ad_en: 'A', teknik: {} })] }
+    const bagli = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller, alanlar: { 's-ca': ['konut', 'ofis-ticari'] } }))
+    expect(bagli?.modeller[0]?.alanKodlari).toEqual(['konut', 'ofis-ticari'])
+    const bagsiz = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller, alanlar: {} }))
+    expect(bagsiz?.modeller[0]?.alanKodlari).toBeUndefined()
+    const okuyucusuz = await grupIcerigi('konut-havalandirma-urunleri', 'tr', yukleyiciler({ seriler, modeller }))
+    expect(okuyucusuz?.modeller[0]?.alanKodlari).toBeUndefined()
   })
 
   it('GR-61: besleme fazı sayı ya da metin ("1", "3") olarak okunur; başka değer girmez', async () => {

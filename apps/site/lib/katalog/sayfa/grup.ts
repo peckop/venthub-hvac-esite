@@ -34,6 +34,8 @@ export interface GrupYukleyicileri {
   sss(kategoriId: string): Promise<readonly KatalogKategoriSss[]>
   /** Ürün bulucu ve "Hangi tür nerede" düzenleme verisi (URN-258); veri yoksa `null` (bölümler çizilmez). Bugün taslak sabitleri. */
   bulucuVerisi(): Promise<GrupBulucuVerisi | null>
+  /** Seri kimliği → bağlı uygulama alanı kodları (`katalog_aile_uygulama`, GR-41 Ev/Ofis süzgeci). Verilmezse ya da bağ yoksa alan süzgeçli iş çizilmez. */
+  aileAlanKodlari?(): Promise<ReadonlyMap<string, ReadonlySet<string>>>
   /** Grup kodunun "ilgili ürün türleri" bağlantıları (başka grubun altındaki tür kodları, GR-52/53); bağlantısı yoksa boş. */
   baglantilar(grupKodu: string): Promise<readonly string[]>
 }
@@ -79,6 +81,10 @@ export interface GrupModeli {
   /** Ürün bulucu ön süzgeçleri (URN-258): `teknik` ATEX bölgesi/işareti ya da seri adı/adresi "atex" / "radon" içeriyorsa `true`; yoksa alan yoktur. */
   atex?: true
   radon?: true
+  /** Serinin kanonik adres parçası (GR-41: "Sessiz çalışması gereken yer" gibi seri süzgeçli iş); seri kartı yoksa alan yoktur. */
+  seriKimlik?: string
+  /** Serisinin bağlı olduğu uygulama alanı kodları (GR-41: "Ev ve daire", "Ofis ve mağaza" işleri); bağ yoksa alan yoktur. */
+  alanKodlari?: string[]
   /** Bulucu teknik tercihleri (URN-258), `teknik` alanından, değeri olan modelde: besleme fazı, ses (dB(A)), en yüksek sıcaklık (°C), kontrol. */
   faz?: 1 | 3
   ses?: number
@@ -259,6 +265,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
   // Model listesi: türlerin ve doğrudan gruba bağlı serilerin modelleri, tür sırasıyla.
   const sirali = [...new Set([...turler.map((t) => t.id), dugum.id])].flatMap((turId) => uyeler.filter((s) => seriTuru(s.kategori_id) === turId).map((aile) => ({ aile, turId })))
   const okunan = await gruplaOku(sirali, OKUMA_GRUBU, (u) => y.aileModelleri(u.aile.id))
+  const alanBaglari = y.aileAlanKodlari === undefined ? new Map<string, ReadonlySet<string>>() : await y.aileAlanKodlari()
   const modeller: GrupModeli[] = []
   sirali.forEach(({ aile, turId }, i) => {
     const [seriKarti] = seriKartlari([aile], dil)
@@ -297,6 +304,9 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const seriMetni = `${seriKarti?.slug ?? ''} ${seriKarti?.ad ?? ''}`.toLocaleLowerCase('en-US')
       if (teknikMetni(model.teknik, 'atex_zone') !== null || teknikMetni(model.teknik, 'atex_marking') !== null || seriMetni.includes('atex')) satir.atex = true
       if (seriMetni.includes('radon')) satir.radon = true
+      if (seriKarti?.slug !== undefined && seriKarti.slug !== '') satir.seriKimlik = seriKarti.slug
+      const alanlar = alanBaglari.get(aile.id)
+      if (alanlar !== undefined && alanlar.size > 0) satir.alanKodlari = [...alanlar]
       // Canlı katalogda faz metin olarak da gelir ("1", "3"; GR-61): sayı ve sayı yazan metin okunur.
       const fazMetni = teknikMetni(model.teknik, 'phase')
       const faz = teknikSayi(model.teknik, ['phase']) ?? (fazMetni === null ? null : Number(fazMetni.trim()))
