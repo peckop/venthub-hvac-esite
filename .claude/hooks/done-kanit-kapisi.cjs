@@ -62,8 +62,8 @@ function doneRef(v) {
 }
 
 const tamamlandi = (v) => typeof v === 'string' && v.trim().toLowerCase() === 'completed'
-// update_task status=archived kolon verilmeden kartı Done kolonuna düşürür (columnIdForKanbanStatus tercih listesi done, archive, backlog; DENEME panosunda ölçüldü).
-const tamamlandiVeyaArsiv = (v) => typeof v === 'string' && ['completed', 'archived'].includes(v.trim().toLowerCase())
+// update_task status=archived (mükerrer kart kapatma: departmanların MEŞRU işi, OPS 22 Aralık) kolon verilmeden kartı Done KOLONUNA düşürür
+// (DENEME panosunda ölçüldü) ama durum "archived" kalır, tamamlanmış sayılmaz: tamamlandı iddiası değildir, KAPIYA TAKILMAZ (bilinçli, testte sabit).
 
 /** Bu çağrı bir kartı Done'a taşıyor (ya da kopyalıyor) mu? SAF. */
 function doneIstegiMi(girdi) {
@@ -71,7 +71,7 @@ function doneIstegiMi(girdi) {
   const t = girdi.tool_input || {}
   if (!EYLEMLER.has(t.action)) return false
   if (typeof t.taskId !== 'string' || t.taskId === '') return false
-  if (t.action === 'update_task' && tamamlandiVeyaArsiv(t.status)) return true
+  if (t.action === 'update_task' && tamamlandi(t.status)) return true
   return [t.columnId, t.targetColumnId, t.lifecycleStage].some(doneRef)
 }
 
@@ -113,6 +113,13 @@ function karar(kart, kopya = false) {
 
 /** Reddetme metni: neden ve çalışan yol. */
 function redMetni(sebep) {
+  if (sebep === 'kopya-done') {
+    return (
+      'DONE KANIT KAPISI (ARC-422): copy_task kopyayı Done kolonuna koyuyor; kopya YENİ karttır, kaynağın verify_completion raporu taşınmaz. ' +
+      'Kopyayı backlog\'a al (targetColumnId verme/backlog yaz), kanıt ekle ve verify_completion koştur; karar/kayıt kartıysa kaynakta `kanit-muaf` ya da `karar-verildi` etiketi olmalı (kanit-muaf\'ı OPS verir). ' +
+      'Mükerrer kartı kapatmak için kopyalama değil update_task status=archived kullan (kapıya takılmaz).'
+    )
+  }
   const durum =
     sebep === 'verify-yok'
       ? 'bu kartta verify_completion raporu yok'

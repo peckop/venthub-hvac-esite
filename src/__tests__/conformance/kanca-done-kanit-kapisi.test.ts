@@ -83,7 +83,8 @@ describe('INV-KANCA-DONE-KANIT-1 · Done isteği tanıma', () => {
     expect(k.yeniDoneMu(ekle({ columnId: '' }))).toBe(false)
     for (const eylem of ['split_task', 'merge_tasks']) expect(k.yeniDoneMu(ekle({ action: eylem, targetColumnId: 'done' }))).toBe(true)
     expect(k.doneIstegiMi(istek({ action: 'transfer_task', targetColumnId: 'done', targetBoardId: 'p2' }))).toBe(true)
-    expect(k.doneIstegiMi(istek({ action: 'update_task', status: 'archived' }))).toBe(true)
+    // arşivleme (mükerrer kart kapatma) departmanların meşru işi ve tamamlandı iddiası değil: kapıya takılmaz (bilinçli)
+    expect(k.doneIstegiMi(istek({ action: 'update_task', status: 'archived' }))).toBe(false)
     expect(k.doneIstegiMi(istek({ action: 'move_task', columnId: 'do' }))).toBe(true)
     expect(k.yeniDoneMu({ tool_name: ARAC, tool_input: { action: 'update_task', columnId: 'done' } })).toBe(false)
     expect(k.yeniDoneMu(null as unknown as Record<string, unknown>)).toBe(false)
@@ -220,7 +221,8 @@ describe('INV-KANCA-DONE-KANIT-1 · gerçek veritabanıyla uçtan uca', () => {
     const r = (o: Record<string, unknown>) => JSON.parse(calistir(istek({ taskId: 'kanitsiz', ...o })).stdout || '{"hookSpecificOutput":{}}').hookSpecificOutput.permissionDecision
     expect(r({ action: 'transfer_task', targetBoardId: 'p1', targetColumnId: 'done' })).toBe('deny')
     expect(r({ action: 'move_task', targetColumnId: 'do' })).toBe('deny') // araç benzersiz kolon önekini çözer
-    expect(r({ action: 'update_task', status: 'archived' })).toBe('deny') // kolon verilmeden Done kolonuna düşer (DENEME'de ölçüldü)
+    expect(r({ action: 'update_task', status: 'archived' })).toBeUndefined() // mükerrer kart kapatma: kapı durdurmaz (OPS 22 Aralık)
+    expect(JSON.parse(calistir(istek({ action: 'copy_task', taskId: 'kanitsiz', targetBoardId: 'p2', targetColumnId: 'done' })).stdout).hookSpecificOutput.permissionDecisionReason).toMatch(/status=archived kullan \(kapıya takılmaz\)/) // ret metni izinli yolu söyler
     const yeni = (o: Record<string, unknown>) => JSON.parse(calistir({ tool_name: ARAC, tool_input: { boardId: 'p1', ...o } }).stdout || '{"hookSpecificOutput":{}}').hookSpecificOutput.permissionDecision
     expect(yeni({ action: 'split_task', taskId: 'kanitsiz', columnId: 'done', childTitles: ['a'] })).toBe('deny')
     expect(yeni({ action: 'merge_tasks', targetColumnId: 'don', taskIds: ['a', 'b'] })).toBe('deny')
