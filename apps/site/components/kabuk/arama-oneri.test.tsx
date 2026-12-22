@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { oneriGruplari, useAramaOneri } from './arama-oneri'
+import { oneriGruplari, sonAramaKaydet, sonAramalariOku, sonAramalariTemizle, useAramaOneri, yerTutucuDoldur } from './arama-oneri'
 
 const METIN = { 'tx.e_urunler': 'Ürünler', 't.modeller': 'Modeller', 'ds.n-model': '{n} model' }
 const YANIT = {
@@ -50,6 +50,44 @@ describe('oneriGruplari', () => {
     expect(g?.sonuclar).toEqual([{ ad: 'Air Door · katalog', alt: 'Vortice', foto: 'https://m.test/k.jpg', href: '/tr/belgeler?q=Air%20Door' }])
     expect(oneriGruplari({ ...TURSUZ, belgeler: [] }, metin).gruplar?.some((x) => x.ad === 'Belgeler')).toBe(false)
     expect(oneriGruplari(TURSUZ, metin).gruplar?.some((x) => x.ad === 'Belgeler')).toBe(false)
+  })
+
+  it('AR-P2: grup sırası markalar · ürün grupları · ürün türleri · seriler (ilki vurgulu) · modeller · sayfalar · belgeler; rakamda model önde', () => {
+    const metin = { ...METIN, 't.markalar': 'Markalar', 't.urun-gruplari-2': 'Ürün grupları', 'ds.urun-turleri': 'Ürün türleri', 't.seriler': 'Seriler', 'ds.arama-sayfalar': 'Sayfalar', 't.belgeler': 'Belgeler', 'ds.belge-katalog': 'katalog', 'f.iletisim': 'İletişim' }
+    const tam = {
+      ...TURSUZ,
+      markalar: [{ ad: 'Vortice', logo: 'https://m.test/v.svg', href: '/tr/markalar/vortice' }],
+      gruplar: [{ ad: 'Konut', modelSayisi: 3 }],
+      turler: [{ ad: 'Kanal Fanları', modelSayisi: 5, href: '/tr/urunler/kanal' }],
+      sayfalar: [{ anahtar: 'f.iletisim', href: '/tr/iletisim' }],
+      belgeler: [{ ad: 'Lineo', marka: 'Vortice', kapak: null, adres: '/tr/belgeler?q=Lineo' }],
+    }
+    const g = oneriGruplari(tam, metin).gruplar ?? []
+    expect(g.map((x) => x.ad)).toEqual(['Markalar', 'Ürün grupları', 'Ürün türleri', 'Seriler', 'Modeller', 'Sayfalar', 'Belgeler'])
+    expect(g[0]?.sonuclar[0]).toEqual({ ad: 'Vortice', foto: 'https://m.test/v.svg', href: '/tr/markalar/vortice' })
+    expect(g[3]?.sonuclar[0]).toMatchObject({ vurgu: true })
+    expect(g[5]?.sonuclar).toEqual([{ ad: 'İletişim', href: '/tr/iletisim' }])
+    const rakamli = oneriGruplari({ ...tam, q: 'vrt 17161' }, metin).gruplar ?? []
+    expect(rakamli.map((x) => x.ad)).toEqual(['Markalar', 'Ürün grupları', 'Ürün türleri', 'Modeller', 'Seriler', 'Sayfalar'])
+  })
+
+  it('AR-P5: sonuçsuz sorguda "bunu mu demek istediniz" ve gevşetme notu yanıttan taşınır', () => {
+    const o = oneriGruplari({ ...TURSUZ, urunler: [], modeller: [], bunuMu: { ad: 'Kanal Tipi Fanlar', q: 'kanal fan' }, gevsek: { q: 'a', q2: 'b' } }, METIN)
+    expect(o.bunuMu).toEqual({ ad: 'Kanal Tipi Fanlar', q: 'kanal fan' })
+    expect(o.uyari).toEqual({ q: 'a', q2: 'b' })
+  })
+
+  it('AR-P6: son aramalar bu cihazda tutulur (en çok 8, yeni başta, tekrar yok), temizlenir', () => {
+    const depo = new Map<string, string>()
+    const sahte = { getItem: (k: string) => depo.get(k) ?? null, setItem: (k: string, v: string) => void depo.set(k, v) }
+    for (let i = 0; i < 10; i++) sonAramaKaydet('sorgu ' + i, sahte)
+    sonAramaKaydet('SORGU 5', sahte)
+    expect(sonAramalariOku(sahte)).toHaveLength(8)
+    expect(sonAramalariOku(sahte)[0]).toBe('SORGU 5')
+    expect(sonAramalariOku(sahte).filter((x) => x.toLowerCase() === 'sorgu 5')).toHaveLength(1)
+    sonAramalariTemizle(sahte)
+    expect(sonAramalariOku(sahte)).toEqual([])
+    expect(yerTutucuDoldur('Tüm sonuçlar: {q}', { q: 'jet' })).toBe('Tüm sonuçlar: jet')
   })
 
   it('boş yanıt: grup yok, doğrudan satır yok', () => {

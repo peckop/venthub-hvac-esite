@@ -6,6 +6,7 @@ import { dilMi, type Dil } from '@/lib/dil'
 import { menuGruplariYukle } from '@/lib/katalog/menu'
 import { rotaAdresi } from '@/lib/rota'
 import { BANT_ANAHTARLARI, type BantAyari, type BantKimligi } from './bant-menu'
+import aramaSayfaTetikleri from '@/lib/katalog/sayfa/arama-sayfa-tetikleri.json'
 import { BANT_SIMGELERI } from './bant-simge'
 import isaretDosyasi from './varlik/venthub-isaret-lacivert.svg'
 import kilitKoyuDosyasi from './varlik/venthub-kilit-yatay-tamrenk-koyu.svg'
@@ -13,6 +14,10 @@ import kilitDosyasi from './varlik/venthub-kilit-yatay-tamrenk.svg'
 import { CEREZ_ANAHTARLARI } from './cerez-kayit'
 import { grupSimgeleriEkle } from './grup-simge'
 import { KABUK_ANAHTARLARI, PANEL_MODUL_ANAHTARLARI, type KabukAnahtari, type KabukMetni } from './metin'
+
+/** Öneri panelinin "Sayfalar" grubu: satır adı tetik dosyasındaki sözlük anahtarıdır (sunucuda eklenir; istemci modülü JSON içe almaz). */
+const ARAMA_SAYFA_ANAHTARLARI: readonly string[] = aramaSayfaTetikleri.sayfalar.map((s) => s.anahtar)
+
 
 /**
  * Rota düzenleri ile kabuk arasındaki sözlük köprüsü (ALT-261 Dalga 0, TSR-104). SUNUCU tarafıdır.
@@ -41,7 +46,7 @@ function parcaSozluk(dil: Dil, anahtarlar: readonly string[]): Record<string, st
  * anahtar anahtarın kendisi olur; her anahtarın iki dilde dolu olduğunu `bant.test.tsx` ölçer.
  */
 export function bantMetniDilden(dil: Dil): Record<string, string> {
-  return parcaSozluk(dil, BANT_ANAHTARLARI)
+  return parcaSozluk(dil, [...BANT_ANAHTARLARI, ...ARAMA_SAYFA_ANAHTARLARI])
 }
 
 /** Çerez bandının metni: yalnız `CEREZ_ANAHTARLARI`. */

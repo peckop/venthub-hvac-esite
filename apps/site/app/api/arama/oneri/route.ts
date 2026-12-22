@@ -1,5 +1,5 @@
 import { dilMi } from '@/lib/dil'
-import { aramaSorgusu, aramaYap, ARAMA_EN_AZ } from '@/lib/katalog/sayfa/arama'
+import { aramaOneriEslesmeleri, aramaSorgusu, aramaYap, ARAMA_EN_AZ, type OneriEslesmeleri, type OneriMarkaSatiri } from '@/lib/katalog/sayfa/arama'
 import { belgeOnerileri, type BelgeOnerisi } from '@/lib/belgeler/oneri'
 import { ARAMA_YUKLEYICILERI } from '@/lib/katalog/sayfa/arama-yukleyiciler'
 import { gunluk } from '@/lib/tazeleme/gunluk'
@@ -23,6 +23,7 @@ const PENCERE_MS = 10_000
 const AZAMI = 30
 const URUN_AZAMI = 4
 const MODEL_AZAMI = 6
+const SAYFA_AZAMI = 4
 
 /** Yanıt gövdesi; alanlar arama sayfasıyla aynı kaynaktan (`aramaYap`) gelir. */
 export interface OneriYaniti {
@@ -34,6 +35,15 @@ export interface OneriYaniti {
   modeller: { ad: string; kod: string; seriAd: string; adres: string | null }[]
   /** AR-39: adı (katalog adı + marka) eşleşen kataloglar, en çok 3; `belgeler?q=<ad>` adresiyle. */
   belgeler: BelgeOnerisi[]
+  /** Prototip `ara()`: ad eşlemeli markalar (3), ürün grupları (2), ürün türleri (3). */
+  markalar: OneriMarkaSatiri[]
+  gruplar: OneriEslesmeleri['gruplar']
+  turler: OneriEslesmeleri['turler']
+  /** Sayfa bağlantıları (en çok 4): ad istemcide sözlük anahtarından yazılır. */
+  sayfalar: { anahtar: string; href: string }[]
+  /** Yazım düzeltmesi ("Bunu mu demek istediniz") ve gevşetilmiş sorgu notu. */
+  bunuMu: { ad: string; q: string } | null
+  gevsek: { q: string; q2: string } | null
 }
 
 const BASLIK = { 'Cache-Control': 'public, max-age=60' } as const
@@ -48,12 +58,12 @@ export async function GET(istek: Request): Promise<Response> {
 
   const q = aramaSorgusu(url.searchParams.get('q') ?? undefined)
   if (Array.from(q).length < ARAMA_EN_AZ) {
-    const bos: OneriYaniti = { durum: 'ok', q, tur: null, urunler: [], modeller: [], belgeler: [] }
+    const bos: OneriYaniti = { durum: 'ok', q, tur: null, urunler: [], modeller: [], belgeler: [], markalar: [], gruplar: [], turler: [], sayfalar: [], bunuMu: null, gevsek: null }
     return Response.json(bos, { headers: BASLIK })
   }
 
   try {
-    const sonuc = await aramaYap({ q, sayfa: 1, dil }, ARAMA_YUKLEYICILERI)
+    const [sonuc, eslesme] = await Promise.all([aramaYap({ q, sayfa: 1, dil }, ARAMA_YUKLEYICILERI), aramaOneriEslesmeleri({ q, dil }, ARAMA_YUKLEYICILERI)])
     const yanit: OneriYaniti = {
       durum: 'ok',
       q: sonuc.q,
@@ -61,6 +71,12 @@ export async function GET(istek: Request): Promise<Response> {
       urunler: sonuc.seriler.slice(0, URUN_AZAMI).map((s) => ({ ad: s.ad, modelSayisi: s.modelSayisi, foto: s.foto ?? null, adres: s.href ?? null })),
       modeller: sonuc.modeller.slice(0, MODEL_AZAMI).map((m) => ({ ad: m.ad, kod: m.sku, seriAd: m.seriAd, adres: m.href ?? null })),
       belgeler: belgeOnerileri(sonuc.q, dil),
+      markalar: eslesme.markalar,
+      gruplar: eslesme.gruplar,
+      turler: eslesme.turler,
+      sayfalar: sonuc.sayfalar.slice(0, SAYFA_AZAMI).map((s) => ({ anahtar: s.anahtar, href: s.href })),
+      bunuMu: sonuc.bunuMu,
+      gevsek: sonuc.gevsek,
     }
     return Response.json(yanit, { headers: BASLIK })
   } catch (hata) {

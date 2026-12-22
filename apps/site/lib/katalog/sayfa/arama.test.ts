@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { ARAMA_SAYFA_BOYUTU, aramaSayfasi, aramaSutunlari, aramaSorgusu, aramaYap, type AramaYukleyicileri } from './arama'
+import { ARAMA_SAYFA_BOYUTU, aramaOneriEslesmeleri, aramaSayfasi, aramaSutunlari, aramaSorgusu, aramaYap, type AramaYukleyicileri } from './arama'
 
 /**
  * URN-203 D1: arama sonuç verisi. Sahte olan yalnız yükleyiciler (DB); eşleme (`aramaNorm`/`aramaBul`), rota tablosu ve sıralama
@@ -513,5 +513,23 @@ describe('model satırı değer sütunları ve motor (AR-21, AR-22)', () => {
     // AR-22: debisi olan kategoride ses sütunu yoksa güç ses yuvasına düşmez (yuva "—")
     expect(aramaSutunlari(['debi', 'guc', 'akim'])).toEqual(['debi', 'ses'])
     expect(aramaSutunlari(undefined)).toEqual(['debi', 'ses'])
+  })
+})
+
+describe('aramaOneriEslesmeleri (AR-P2: markalar 3, ürün grupları 2, ürün türleri 3)', () => {
+  const MARKA = { id: 'm1', slug: 'vortice', ad: ' Vortice ', logo_yol: 'https://medya.venthub.com.tr/vortice.svg' } as KatalogMarka
+
+  it('ad eşleşen marka (logo https), kök kategori ürün grubu, alt kategori ürün türü; modeli olmayan çıkmaz; kısa sorguda boş', async () => {
+    const y = yukleyiciler({ markalar: vi.fn(async () => [MARKA]) })
+    const m = await aramaOneriEslesmeleri({ q: 'vortice', dil: 'tr' }, y)
+    expect(m.markalar).toEqual([{ ad: 'Vortice', logo: 'https://medya.venthub.com.tr/vortice.svg', href: expect.stringContaining('vortice') }])
+    const k = await aramaOneriEslesmeleri({ q: 'konut', dil: 'tr' }, yukleyiciler())
+    expect(k.gruplar.map((g) => g.ad)).toEqual(['Konut Havalandırma Ürünleri'])
+    expect(k.turler).toEqual([])
+    const b = await aramaOneriEslesmeleri({ q: 'banyo', dil: 'tr' }, yukleyiciler())
+    expect(b.turler.map((t) => t.ad)).toEqual(['Banyo Fanları'])
+    expect(b.turler[0]?.modelSayisi).toBe(3)
+    expect(b.gruplar).toEqual([])
+    expect(await aramaOneriEslesmeleri({ q: 'k', dil: 'tr' }, yukleyiciler())).toEqual({ markalar: [], gruplar: [], turler: [] })
   })
 })
