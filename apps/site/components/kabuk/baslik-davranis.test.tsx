@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bantAyariDilden } from './dilden-metin'
+import { ustSayfayiYaz } from './geri-kaydi'
 import { SiteShell } from './site-shell'
 
 /**
@@ -81,6 +82,23 @@ describe('telefon geri oku', () => {
     fireEvent.click(screen.getByRole('link', GERI))
     expect(assign).toHaveBeenCalledWith('/tr')
     expect(geriDon).not.toHaveBeenCalled()
+  })
+
+  it('sayfa üst sayfasını bildirdiyse ‹ onun adını taşır ve geçmişe değil oraya gider (SR-12, prototip serit.geri)', () => {
+    yol.deger = '/tr/urunler/vortice-lineo-serisi'
+    vi.spyOn(document, 'referrer', 'get').mockReturnValue(`${window.location.origin}/tr`)
+    vi.spyOn(window.history, 'length', 'get').mockReturnValue(2)
+    const geriDon = vi.spyOn(window.history, 'back').mockImplementation(() => {})
+    const assign = vi.fn()
+    vi.stubGlobal('location', { origin: window.location.origin, assign })
+    ciz()
+    act(() => ustSayfayiYaz({ ad: 'Ürünler', href: '/tr/urunler' }))
+    const geri = screen.getByRole('link', { name: 'Geri · Ürünler' })
+    fireEvent.click(geri)
+    expect(assign).toHaveBeenCalledWith('/tr/urunler')
+    expect(geriDon).not.toHaveBeenCalled()
+    act(() => ustSayfayiYaz(null))
+    expect(screen.queryByRole('link', { name: 'Geri · Ürünler' })).toBeNull()
   })
 })
 
