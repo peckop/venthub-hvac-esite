@@ -26,7 +26,8 @@ export function belgeOnerileri(q: string, dil: Dil, ayar: BelgeAyari = belgeAyar
   if (sayfa === null) return []
   const bulunan: BelgeOnerisi[] = []
   for (const k of belgeKartlari(ham, dil, ayar)) {
-    const yazi = normalle(`${k.ad} ${k.marka}`)
+    // Satırda "<ad> · katalog" yazılır; "lineo katalog" yazan kullanıcı satırı görebildiği sözcükle arar (OPS D2: öneri çıkmıyordu).
+    const yazi = normalle(`${k.ad} ${k.marka} katalog catalog`)
     if (!sozler.every((s) => yazi.includes(s))) continue
     bulunan.push({ ad: k.ad, marka: k.marka, kapak: k.kapak, adres: `${sayfa}?q=${encodeURIComponent(k.ad)}` })
     if (bulunan.length === BELGE_ONERI_AZAMI) break

@@ -22,6 +22,11 @@ describe('belgeOnerileri (AR-39)', () => {
     expect(belgeOnerileri('SEAT jet', 'tr', AYAR, HAM).map((b) => b.ad)).toEqual(['Seat Jet'])
   })
 
+  it('"<ad> katalog" sorgusu da eşler: satırda görünen "katalog" sözcüğü aramaya katılır (D2: "lineo katalog")', () => {
+    expect(belgeOnerileri('seat jet katalog', 'tr', AYAR, HAM).map((b) => b.ad)).toEqual(['Seat Jet'])
+    expect(belgeOnerileri('seat jet catalog', 'en', AYAR, HAM).map((b) => b.ad)).toEqual(['Seat Jet'])
+  })
+
   it('en çok 3 satır; eşleşme yoksa ya da sorgu boşsa liste boş (grup çizilmez)', () => {
     expect(belgeOnerileri('vortice', 'tr', AYAR, HAM)).toHaveLength(3)
     expect(belgeOnerileri('kanal fanı', 'tr', AYAR, HAM)).toEqual([])

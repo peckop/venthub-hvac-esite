@@ -24,6 +24,7 @@ interface OneriYaniti {
   gruplar?: { ad: string; modelSayisi: number; foto?: string; href?: string }[]
   turler?: { ad: string; modelSayisi: number; foto?: string; href?: string }[]
   sayfalar?: { anahtar: string; href: string }[]
+  sss?: { ad: string; alt: string; href?: string }[]
   bunuMu?: { ad: string; q: string } | null
   gevsek?: { q: string; q2: string } | null
 }
@@ -47,6 +48,7 @@ const MARKA_AZAMI = 3
 const GRUP_AZAMI = 2
 const TUR_AZAMI = 3
 const SAYFA_AZAMI = 4
+const SSS_AZAMI = 3
 const DOGRUDAN_SERI_AZAMI = 4
 
 function nModel(metin: Record<string, string>, n: number): string {
@@ -60,7 +62,7 @@ function nModel(metin: Record<string, string>, n: number): string {
  * ("B-2: doğrudan git varken öteki gruplar yok"), türün serileri doğrudan satırın altında listelenir; eşleşme yoksa gruplar: seriler (en çok 3), modeller
  * (en çok 4), belgeler (en çok 3). Sorguda rakam varsa (model kodu yazılıyor) model önde ve ilk model vurgulu, seri sonra, belgeler yok; rakam yoksa seri önde.
  * Tam sıra (OPS 22 Aralık, aramaKur 256-287): markalar (3, logo) · ürün grupları (2) · ürün türleri (3) · seriler (3, ilki vurgulu) · modeller (4) ·
- * sayfalar (4) · SSS (VERİ YOK: kategori SSS paketi canlıya yazılınca) · belgeler (3). Verisi olmayan grup çizilmez.
+ * sayfalar (4) · SSS (3, soru + tür adı, tür sayfasına; OPS-812) · belgeler (3). Verisi olmayan grup çizilmez.
  */
 export function oneriGruplari(yanit: OneriYaniti, metin: Record<string, string>): AramaOneri {
   const urunSatiri = (u: OneriYaniti['urunler'][number]): SearchBoxSonuc => ({
@@ -95,6 +97,10 @@ export function oneriGruplari(yanit: OneriYaniti, metin: Record<string, string>)
     (yanit.sayfalar ?? []).length === 0
       ? []
       : [{ seviye: 'urun-grubu', ad: metin['ds.arama-sayfalar'] ?? '', sinir: SAYFA_AZAMI, sonuclar: (yanit.sayfalar ?? []).map((s) => ({ ad: metin[s.anahtar] ?? '', href: s.href })) }]
+  const sssGrubu: SearchBoxGrup[] =
+    (yanit.sss ?? []).length === 0
+      ? []
+      : [{ seviye: 'urun-grubu', ad: metin['t.sss'] ?? '', sinir: SSS_AZAMI, sonuclar: (yanit.sss ?? []).map((x) => ({ ad: x.ad, alt: x.alt, ...(x.href === undefined ? {} : { href: x.href }) })) }]
   const seriGrubu: SearchBoxGrup[] =
     yanit.urunler.length === 0 ? [] : [{ seviye: 'seri', ad: metin['t.seriler'] ?? metin['tx.e_urunler'] ?? '', sinir: SERI_AZAMI, sonuclar: yanit.urunler.map((u, i) => ({ ...urunSatiri(u), ...(!rakam && i === 0 ? { vurgu: true } : {}) })) }]
   const modelGrubu: SearchBoxGrup[] =
@@ -126,7 +132,7 @@ export function oneriGruplari(yanit: OneriYaniti, metin: Record<string, string>)
             sonuclar: belgeler.map((b) => ({ ad: `${b.ad} · ${metin['ds.belge-katalog'] ?? ''}`.trimEnd(), alt: b.marka, foto: b.kapak, href: b.adres })),
           },
         ]
-  const gruplar = [...oncekiGruplar, ...(rakam ? [...modelGrubu, ...seriGrubu] : [...seriGrubu, ...modelGrubu]), ...sayfaGrubu, ...belgeGrubu]
+  const gruplar = [...oncekiGruplar, ...(rakam ? [...modelGrubu, ...seriGrubu] : [...seriGrubu, ...modelGrubu]), ...sayfaGrubu, ...sssGrubu, ...belgeGrubu]
   return {
     gruplar,
     dogrudan: undefined,
