@@ -29,7 +29,16 @@ function Gozlem() {
       <button type="button" onClick={() => kabuk?.onAc('VRT-1')}>
         ac
       </button>
+      <button type="button" onClick={() => kabuk?.onSakla?.('VRT-1')}>
+        sakla
+      </button>
+      <button type="button" onClick={() => kabuk?.onSaklaGeri?.('VRT-1')}>
+        geri
+      </button>
       <output>{kabuk?.urunler.map((u) => `${u.ad}:${u.adet}`).join(',') ?? ''}</output>
+      <p data-testid="saklanan">{kabuk?.saklananlar?.map((u) => `${u.ad}:${u.adet}`).join(',') ?? ''}</p>
+      <p data-testid="iller">{kabuk?.iller.length ?? 0}</p>
+      <p data-testid="kapali">{String(kabuk?.gonderimKapali)}</p>
     </>
   )
 }
@@ -124,5 +133,31 @@ describe('TeklifKabugu', () => {
     /* Dış adres saklanmaz; o dilde site içi yol yoksa diğer dilinki açılır. */
     act(() => screen.getByRole('button', { name: 'ac' }).click())
     expect(yonlendir).toHaveBeenCalledExactlyOnceWith('/urun/fan')
+  })
+
+  it('sonraya saklanan satır saklananlara geçer, yeniden kurulunca kalır, "Listeye al" geri getirir; şehir listesi 81 ildir', () => {
+    const ilk = render(
+      <Kabuk dil="tr">
+        <Gozlem />
+      </Kabuk>,
+    )
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    act(() => screen.getByRole('button', { name: 'sakla' }).click())
+    expect(cizilen()).toBe('')
+    expect(screen.getByTestId('saklanan').textContent).toBe('Kanal Fanı:2')
+    expect(screen.getByTestId('iller').textContent).toBe('81')
+    /* Gönderim kapalıyken panel Gönder'de uyarı verir (lib/teklif/gonderim.ts). */
+    expect(screen.getByTestId('kapali').textContent).toBe('true')
+    ilk.unmount()
+    render(
+      <Kabuk dil="en">
+        <Gozlem />
+      </Kabuk>,
+    )
+    expect(screen.getByTestId('saklanan').textContent).toBe('Duct Fan:2')
+    act(() => screen.getByRole('button', { name: 'geri' }).click())
+    expect(cizilen()).toBe('Duct Fan:2')
+    expect(screen.getByTestId('saklanan').textContent).toBe('')
   })
 })

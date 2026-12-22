@@ -8,6 +8,7 @@ import type { Dil } from '@/lib/dil'
 import { depoHucresi, tarayiciDepolamasi, type Depolama } from './tarayici-deposu'
 
 export const LISTE_ANAHTARI = 'vh-liste'
+export const SAKLAMA_ANAHTARI = 'vh-sakla'
 const EN_COK_ADET = 9999
 
 export interface UrunAdlari {
@@ -87,14 +88,50 @@ function coz(ham: string | null): ListeKalemi[] {
 
 export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi) {
   const hucre = depoHucresi(LISTE_ANAHTARI, depolama)
+  const saklamaHucresi = depoHucresi(SAKLAMA_ANAHTARI, depolama)
   /* Paneldeki "Geri al" yalnız sku ve adet verir; silinen satırın adı ve fotoğrafı burada bekler. */
   const silinenler = new Map<string, ListeKalemi>()
   const al = (): ListeKalemi[] => coz(hucre.oku())
   const yaz = (kalemler: ListeKalemi[]) => hucre.yaz(JSON.stringify(kalemler))
+  const saklananlar = (): ListeKalemi[] => coz(saklamaHucresi.oku())
+  const saklamaYaz = (kalemler: ListeKalemi[]) => saklamaHucresi.yaz(JSON.stringify(kalemler))
 
   return {
     al,
-    abone: hucre.abone,
+    /** Liste ya da saklananlar değişince haber verir. */
+    abone(dinleyen: () => void) {
+      const birinci = hucre.abone(dinleyen)
+      const ikinci = saklamaHucresi.abone(dinleyen)
+      return () => {
+        birinci()
+        ikinci()
+      }
+    },
+    /** "Sonraya saklananlar": listeden çıkarılıp hatırlanan satırlar (prototip `vh-sakla`). */
+    saklananlar,
+    /** Satır listeden saklananlara taşınır; adedi korunur. Listede olmayan kod yok sayılır. */
+    sakla(skular: string | string[]) {
+      const istenen = new Set(typeof skular === 'string' ? [skular] : skular)
+      const kalemler = al()
+      const giden = kalemler.filter((kalem) => istenen.has(kalem.sku))
+      if (!giden.length) return
+      const kalan = saklananlar().filter((kalem) => !istenen.has(kalem.sku))
+      saklamaYaz([...kalan, ...giden])
+      yaz(kalemler.filter((kalem) => !istenen.has(kalem.sku)))
+    },
+    /** "Listeye al": satır saklananlardan listeye döner; listede zaten varsa adetler toplanır. */
+    saklaGeri(sku: string) {
+      const bekleyen = saklananlar()
+      const kalem = bekleyen.find((k) => k.sku === sku)
+      if (!kalem) return
+      const kalemler = al()
+      const var_ = kalemler.find((k) => k.sku === sku)
+      yaz(var_ ? kalemler.map((k) => (k.sku === sku ? { ...k, adet: adetKirp(k.adet + kalem.adet) } : k)) : [...kalemler, kalem])
+      saklamaYaz(bekleyen.filter((k) => k.sku !== sku))
+    },
+    saklaSil(sku: string) {
+      saklamaYaz(saklananlar().filter((kalem) => kalem.sku !== sku))
+    },
     adet: (sku: string): number => al().find((kalem) => kalem.sku === sku)?.adet ?? 0,
     /** Listede varsa adedini bir artırır, yoksa 1 adetle ekler (prototip davranışı). */
     ekle(urun: ListeUrunu) {

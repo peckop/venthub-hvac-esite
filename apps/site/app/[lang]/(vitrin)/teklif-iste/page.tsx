@@ -7,6 +7,7 @@ import { alanSimgesi } from '@/components/ds/varlik/alan-simge'
 import { rotaAdresi } from '@/lib/rota'
 import { TEKLIF_FORMU_ANAHTARLARI } from '@/lib/teklif/form/anahtarlar'
 import { SEKTORLER } from '@/lib/teklif/form/veri'
+import { TALEP_GONDERIMI_ACIK } from '@/lib/teklif/gonderim'
 import projeDosyasi from '../_gorsel/venthub-ui-proje-22.svg'
 import teklifDosyasi from '../_gorsel/venthub-ui-teklif-listesi-22.svg'
 import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from '../[bolum]/_bilesen/liste-bolumleri'
@@ -71,7 +72,7 @@ export default async function TeklifIsteRotasi({ params }: Ozellikler) {
           adresler={{ urunler: rotaAdresi('kok', 'urunler', lang), secici: rotaAdresi('sabit', 'hesapla', lang), kvkk: rotaAdresi('sabit', 'yasal-kvkk', lang) }}
           yolSimgeleri={{ a: dosyaAdresi(teklifDosyasi), b: dosyaAdresi(projeDosyasi) }}
           sektorSimgeleri={SEKTOR_SIMGELERI}
-          gonderimAcik={false}
+          gonderimAcik={TALEP_GONDERIMI_ACIK}
         />
       </div>
     </main>

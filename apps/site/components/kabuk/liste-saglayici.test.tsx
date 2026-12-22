@@ -29,6 +29,7 @@ interface Izler {
   ekle?: (u: ListeyeEklenecek) => void
   onGonder?: KabukListesi['onGonder']
   onTamamla?: KabukListesi['onTamamla']
+  gonderimKapali?: boolean
 }
 
 function Tuketici() {
@@ -56,6 +57,7 @@ function Depolu({ dil, izler, satis = false }: { dil: 'tr' | 'en'; izler: Izler;
     onAc: () => {},
     onGonder: izler.onGonder,
     onTamamla: izler.onTamamla,
+    ...(izler.gonderimKapali ? { gonderimKapali: true } : {}),
     iller: ['Ankara', 'İzmir'],
   }
   const bant = bantAyariDilden(dil)
@@ -143,7 +145,42 @@ describe('KabukListesiSaglayici', () => {
     sizmaYok()
   })
 
-  it('onTamamla (STS-42): panelde gönderme yokken "Talebi tamamla" görünür ve onTamamla\'yı çağırır; verilmezse çizilmez', () => {
+  it.each(['tr', 'en'] as const)('%s: gönderim kapalıyken Gönder uyarı verir, talep gitmez, Alındı çizilmez, girilen bilgi kalır (STS-51, TL-45)', async (dil) => {
+    const s = sozluk(dil)
+    const onGonder = vi.fn(() => 'T-100')
+    render(<Depolu dil={dil} izler={{ onGonder, gonderimKapali: true }} />)
+    fireEvent.click(sayacDugmesi())
+    fireEvent.click(within(panel()).getByRole('button', { name: s['t.talebi-tamamla'] }))
+    const yaz = (tur: string, v: string) => fireEvent.change(panel().querySelector(`input[autocomplete="${tur}"]`)!, { target: { value: v } })
+    yaz('name', 'Deneme Kişi')
+    yaz('email', 'deneme@example.com')
+    await act(async () => {})
+    fireEvent.change(panel().querySelector('select, input[list]') ?? panel().querySelector('select')!, { target: { value: 'Ankara' } })
+    fireEvent.click(panel().querySelector<HTMLInputElement>('input[type="checkbox"]')!)
+    fireEvent.click(within(panel()).getByRole('button', { name: s['tf.gonder'] }))
+    expect(onGonder).not.toHaveBeenCalled()
+    expect(within(panel()).getByRole('alert').textContent).toContain(s['teklifIste.hata-kapali'])
+    expect(within(panel()).queryByText('T-100')).toBeNull()
+    expect(panel().querySelector<HTMLInputElement>('input[autocomplete="name"]')?.value).toBe('Deneme Kişi')
+    expect(panel().querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(true)
+    sizmaYok()
+  })
+
+  it.each(['tr', 'en'] as const)('%s: "Nasıl çalışır" dolu listede kapalı kart olarak çizilir, adımları ve "1 iş günü" notu sözlükten gelir (STS-51, TL-32)', (dil) => {
+    const s = sozluk(dil)
+    render(<Depolu dil={dil} izler={{ onGonder: () => null }} />)
+    fireEvent.click(sayacDugmesi())
+    const dugme = within(panel()).getByRole('button', { name: s['t.nasil-calisir'] })
+    expect(dugme.getAttribute('aria-expanded')).toBe('false')
+    expect(panel().querySelector('[data-qp-nasil]')).toBeNull()
+    fireEvent.click(dugme)
+    const kart = panel().querySelector('[data-qp-nasil]')
+    expect(kart).toBeTruthy()
+    for (const anahtar of ['ds.nasil-1-ne', 'ds.nasil-2-ne', 'ds.nasil-3-ne', 'ds.duyuru-teklif'] as const) expect(kart?.textContent).toContain(s[anahtar])
+    sizmaYok()
+  })
+
+  it('onTamamla (STS-42, yedek yol): onGonder yokken "Talebi tamamla" görünür ve onTamamla\'yı çağırır; verilmezse çizilmez', () => {
     const onTamamla = vi.fn()
     const s = sozluk('tr')
     const { unmount } = render(<Depolu dil="tr" izler={{ onTamamla }} />)

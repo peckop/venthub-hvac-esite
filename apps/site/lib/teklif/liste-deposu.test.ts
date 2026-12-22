@@ -125,3 +125,53 @@ describe('listeDeposu', () => {
     expect(depo.adet('VRT-1')).toBe(2)
   })
 })
+
+describe('listeDeposu — sonraya saklananlar', () => {
+  const dolu = () => {
+    const depo = listeDeposu()
+    depo.ekle(fan)
+    depo.ekle(fan)
+    depo.ekle({ sku: 'VRT-2', adlar: { tr: 'Aspiratör', en: 'Extractor' } })
+    return depo
+  }
+
+  it('saklanan satır listeden çıkar, adedi ve adıyla saklananlarda bekler', () => {
+    const depo = dolu()
+    depo.sakla('VRT-1')
+    expect(depo.al().map((k) => k.sku)).toEqual(['VRT-2'])
+    expect(depo.saklananlar()).toEqual([{ sku: 'VRT-1', adet: 2, ad_tr: 'Kanal Fanı', ad_en: 'Duct Fan', foto: '/f.webp' }])
+  })
+
+  it('birden çok kod saklanır; listede olmayan kod yok sayılır', () => {
+    const depo = dolu()
+    depo.sakla(['VRT-1', 'VRT-2', 'yok'])
+    expect(depo.al()).toEqual([])
+    expect(depo.saklananlar().map((k) => k.sku)).toEqual(['VRT-1', 'VRT-2'])
+    depo.sakla('yok')
+    expect(depo.saklananlar()).toHaveLength(2)
+  })
+
+  it('"Listeye al" satırı adediyle geri koyar; listede varsa adetler toplanır', () => {
+    const depo = dolu()
+    depo.sakla('VRT-1')
+    depo.saklaGeri('VRT-1')
+    expect(depo.saklananlar()).toEqual([])
+    expect(depo.adet('VRT-1')).toBe(2)
+    depo.sakla('VRT-1')
+    depo.ekle(fan)
+    depo.saklaGeri('VRT-1')
+    expect(depo.adet('VRT-1')).toBe(3)
+    depo.saklaGeri('yok')
+    expect(depo.saklananlar()).toEqual([])
+  })
+
+  it('"Saklananlardan sil" yalnız o satırı kaldırır; saklanan liste yenilemede kalır ve abone haber alır', () => {
+    const depo = dolu()
+    const dinleyen = vi.fn()
+    depo.abone(dinleyen)
+    depo.sakla(['VRT-1', 'VRT-2'])
+    expect(dinleyen).toHaveBeenCalled()
+    depo.saklaSil('VRT-1')
+    expect(listeDeposu().saklananlar().map((k) => k.sku)).toEqual(['VRT-2'])
+  })
+})
