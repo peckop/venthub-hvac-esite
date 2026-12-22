@@ -320,6 +320,25 @@ const SERBEST_IFADELERI = [kelime('yasak kalkti'), kelime('yasak yok'), kelime('
  */
 function sesliAyir(m) {
   const metin = String(m || '')
+  // Gerçek biçim (OPS transkripti, 22 Aralık): her konuşma `<voice-call-talk>\nUser|Claude (voice): ...\n</voice-call-talk>` bloğudur. Blokların DIŞINDAKİ metin
+  // (kapanıştan sonrası dahil) YAZILI sözdür; blok içinde yalnız "Claude" etiketli olan atılır. Kapanmamış açılış etiketi ya da etiketsiz blok: hiçbir şey atılmaz (sıkı yön).
+  if (metin.includes('<voice-call-talk>')) {
+    // Doğrusal tarama (indexOf): kapanışı olmayan açılışın ardından kapanış da yoktur, döngü durur (ikinci mertebeden düzenli ifade taraması yok).
+    const parcalar = []
+    let imle = 0
+    for (;;) {
+      const ac = metin.indexOf('<voice-call-talk>', imle)
+      const kapa = ac < 0 ? -1 : metin.indexOf('</voice-call-talk>', ac + 17)
+      if (kapa < 0) break
+      parcalar.push(metin.slice(imle, ac)) // blok dışı = yazılı söz
+      const ic = metin.slice(ac + 17, kapa)
+      const e = /^\s*(\p{L}{1,32})\s*\(voice\)\s*:([\s\S]*)$/iu.exec(ic)
+      parcalar.push(e ? (/^claude$/i.test(e[1]) ? '' : e[2]) : ic)
+      imle = kapa + 18
+    }
+    parcalar.push(metin.slice(imle))
+    return { sesli: true, metin: parcalar.join(' ').replace(/\s+/g, ' ').trim() }
+  }
   const ilk = metin.search(/spoken on a voice call|\b\p{L}{1,32}\s*\(voice\)\s*:/iu)
   if (ilk < 0) return { sesli: false, metin }
   // Güvenlik incelemesi: dökümden ÖNCE yazılan metin yazılı sözdür (yasak ifadesi orada da yakalanır); ayraç ve algılama aynı düzenli ifade.

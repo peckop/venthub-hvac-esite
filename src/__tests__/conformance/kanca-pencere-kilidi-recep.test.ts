@@ -142,6 +142,27 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · Recep sözü ayrıştırma', () => {
     expect(m.recepSozu('devam').tip).toBe('kaldir')
   })
 
+  it('ARC-420 md 3 GERÇEK biçim: <voice-call-talk> blokları; kapanıştan SONRA yazılan söz yazılı sayılır, Claude bloğu atılır, kapanmamış blok sıkı yön', () => {
+    const blok = (etiket: string, s: string) => `<voice-call-talk>\n${etiket} (voice): ${s}\n</voice-call-talk>`
+    const baslik = 'What follows was passed in, as one or more blocks, as a record of what was said aloud on a voice call. Nobody typed it and nobody checked it.\n\n'
+    const dokum = `${baslik}${blok('User', 'selam')}\n${blok('Claude', 'tamam')}`
+    expect(m.recepSozu(dokum).tip).toBeNull()
+    // son Claude bloğundan SONRA yazılan yasak yakalanır (kaçak kapandı); kaldırma sözü sesli işaretle yine kaldırmaz
+    expect(m.recepSozu(`${dokum}\nbaşka pencere açma`).tip).toBe('koy')
+    expect(m.recepSozu(`${dokum}\ndevam`).tip).toBeNull()
+    // Claude bloğunun içindeki yasak/serbest söz sayılmaz; User bloğundaki yasak sayılır, serbest kaldırmaz
+    expect(m.recepSozu(`${baslik}${blok('Claude', 'dokunma')}`).tip).toBeNull()
+    expect(m.recepSozu(`${baslik}${blok('User', 'başka pencere açma')}`).tip).toBe('koy')
+    expect(m.recepSozu(`${baslik}${blok('User', 'devam')}`).tip).toBeNull()
+    // etiketsiz blok ve kapanmamış açılış: hiçbir şey atılmaz (sıkı yön)
+    expect(m.recepSozu(`${baslik}<voice-call-talk>\ndokunma\n</voice-call-talk>`).tip).toBe('koy')
+    expect(m.recepSozu(`${baslik}<voice-call-talk>\nClaude (voice): dokunma`).tip).toBe('koy')
+    // sahte kapanış/açılış kalabalığı doğrusal kalır
+    const t0 = Date.now()
+    m.recepSozu('<voice-call-talk>'.repeat(20_000))
+    expect(Date.now() - t0).toBeLessThan(1500)
+  })
+
   it('ARC-420 md 3 ReDoS: etiketsiz ASCII/ş dizisi 20 bin karakterde ikinci mertebeden yavaşlamaz (etiket uzunluğu sınırlı)', () => {
     const t0 = Date.now()
     m.recepSozu('Spoken on a voice call.\n' + 'aş'.repeat(10_000))
