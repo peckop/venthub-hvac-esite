@@ -1,1 +1,0 @@
-{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false},"include":["lib/supabase/derleme-asamasi.ts","lib/katalog/menu/index.ts","lib/katalog/menu/index.ag.test.ts","lib/katalog/menu/oku.ts"]}

@@ -1,1 +1,0 @@
-{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false},"include":["lib/katalog/menu/*.ts","components/kabuk/dilden-metin.ts"]}

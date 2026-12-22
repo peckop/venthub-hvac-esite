@@ -1,1 +1,0 @@
-{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false},"include":["next-env.d.ts","lib/services/katalog/model.ts","lib/services/katalog/kademe.ts","lib/services/katalog/index.ts","lib/services/katalog/yukleyici.ts","lib/services/katalog/yukleyici.derleme.test.ts"]}

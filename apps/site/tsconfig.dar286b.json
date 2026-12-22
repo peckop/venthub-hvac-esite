@@ -1,5 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": { "incremental": false, "noEmit": true },
-  "include": ["next-env.d.ts", "types/**/*.d.ts", "lib/katalog/sayfa/seri-sayfasi.ts", "lib/katalog/sayfa/seri-sayfasi.test.ts", "lib/katalog/sayfa/seri-egri-oneri.ts", "lib/katalog/sayfa/seri-egri-oneri.test.ts", "lib/katalog/sayfa/seri-govdesi.test.tsx", "app/*/(vitrin)/*/_bilesen/seri-govdesi.tsx", "app/*/(vitrin)/*/_bilesen/seri-model-listesi.tsx"]
-}

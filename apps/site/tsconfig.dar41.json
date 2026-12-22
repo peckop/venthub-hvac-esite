@@ -1,1 +1,0 @@
-{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false},"include":["lib/katalog/sayfa/grup.ts","lib/katalog/sayfa/grup-bulucu.ts","lib/katalog/sayfa/grup-bulucu-veri.ts","lib/katalog/sayfa/grup-bulucu.test.tsx"]}

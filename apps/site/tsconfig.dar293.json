@@ -1,1 +1,0 @@
-{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false},"include":["next-env.d.ts","lib/katalog/sayfa/seri-kaydi.ts","lib/katalog/sayfa/seri-kaydi.test.ts","lib/katalog/sayfa/seri-sayfasi.ts","lib/katalog/sayfa/seri-sayfasi.test.ts","lib/katalog/sayfa/seri-govdesi.test.tsx","app/[[]lang]/(vitrin)/[[]bolum]/_bilesen/seri-govdesi.tsx"]}
