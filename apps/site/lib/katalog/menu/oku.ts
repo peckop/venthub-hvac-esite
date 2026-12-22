@@ -20,14 +20,15 @@ export interface MenuBagimliliklari {
 }
 
 /**
- * Menü gruplarını okur ve kurar; HİÇBİR DURUMDA FIRLATMAZ. Kabuk her sayfada çizilir: menü verisi okunamadı diye bütün site düşmemeli.
- * Bu, katalog sayfalarından BİLİNÇLİ bir ayrımdır: kategori sayfası okuyamazsa hatayı error sınırına bırakır (yanlış boş sayfa
- * göstermemek için, `KatalogOkumaHatasi`), menü ise okuyamazsa BOŞ liste verir ve `MegaMenu` bunu düz "Ürünler" bağlantısı olarak çizer
- * (grup verisi yokken açılmayan düğme yerine bağlantı, TSR-105). Boş liste "katalog boş" ile aynı görünür; ikisini ayıran, her okuma
- * hatasında `uyar` ile yazılan uyarıdır (`katalogHazirMi` ile aynı yol: hata yutulur ama görünmez kalmaz).
+ * Menü gruplarını okur ve kurar. OKUMA HATASI FIRLATILIR (URN-254, açılış öncesi): kabuk her sayfayı çizer ve sayfa ISR ile 24 saat
+ * önbellekte kalır; menü okuması düşünce `[]` verip sayfayı menüsüz üretmek, o sayfayı müşteriye 24 saat menüsüz sunmak demekti. Hata
+ * fırlayınca render düşer ve sayfa önbelleğe GİRMEZ (kategori sayfalarıyla aynı kural: `KatalogOkumaHatasi`, [slug]/page.tsx başlık notu);
+ * ISR önceki iyi sayfayı sunmaya devam eder, ilk üretimde hata sınırı çizilir ve bir sonraki istek yeniden okur. Hata `uyar` ile de yazılır.
  *
- * Hata önbelleğe YAZILMAZ: iki okuma da `unstable_cache` içindedir (hata girdi açmaz), bir sonraki istek yeniden okur; `[]` hiçbir
- * yerde saklanmaz (yalnız o render'ın `React.cache` girdisidir).
+ * Boş liste YALNIZ iki durumda kalır ve ikisi hata değildir: Supabase ortamı kurulu değil (sayfa yükleyicileriyle aynı denetim, yerel ve
+ * ortamsız derleme) ve katalog gerçekten boş. Bu ikisinde `MegaMenu` düz "Ürünler" bağlantısı çizer (TSR-105).
+ *
+ * Hata önbelleğe YAZILMAZ: iki okuma da `unstable_cache` içindedir (hata girdi açmaz), bir sonraki istek yeniden okur.
  */
 export async function menuGruplariOku(dil: Dil, bag: MenuBagimliliklari): Promise<MegaMenuGrup[]> {
   if (!bag.ortamHazirMi()) {
@@ -39,7 +40,7 @@ export async function menuGruplariOku(dil: Dil, bag: MenuBagimliliklari): Promis
     return menuGruplari(agac, sayimlar, dil)
   } catch (hata) {
     const neden = hata instanceof Error ? hata.message : 'bilinmeyen hata'
-    bag.uyar(`URN-213: ürünler menüsü verisi okunamadı (${neden}); menü düz bağlantı olarak çiziliyor.`)
-    return []
+    bag.uyar(`URN-254: ürünler menüsü verisi okunamadı (${neden}); sayfa önbelleğe girmesin diye hata fırlatılıyor.`)
+    throw new Error(`ürünler menüsü verisi okunamadı: ${neden}`, { cause: hata })
   }
 }
