@@ -30,7 +30,7 @@ export const HTML_OZEL_KAYNAKLARI = [
   // Arama her istekte çizilir (searchParams): Next'in bugünkü başlığı aynen gider (OPS ölçümü, canlı /tr/arama).
   '/:lang(tr|en)/arama/:yol*',
   '/:lang(tr|en)/search/:yol*',
-  // ALT-369: müşteri teklif onayı belirteci adreste taşır; tarayıcı geri tuşu ve ara önbellek kişisel sayfayı saklamasın.
-  '/tr/teklif/:yol*',
-  '/en/quote/:yol*',
+  // Müşteri teklif onayı (STS-52, TSR-200): belirteçli ve kişiye özel, her istekte çizilir; ortak önbelleğe ve geri tuşuna kalmaz.
+  '/:lang(tr|en)/teklif/:yol*',
+  '/:lang(tr|en)/quote/:yol*',
 ] as const

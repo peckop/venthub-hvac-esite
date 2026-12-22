@@ -4,3 +4,12 @@
  * Açarken panelin `onGonder`'i (lib/teklif/teklif-kabugu.tsx) gerçek uca bağlanmalıdır: şimdi hiç çağrılmaz.
  */
 export const TALEP_GONDERIMI_ACIK = false
+
+/**
+ * Müşteri teklif onay ekranının sunucu uçları açık mı (STS-52, TSR-200): kod gönderme/doğrulama, kabul kaydı, değişiklik isteği,
+ * ret ve imzalı dosya yükleme. Bu uçlar yeni sitede YOK (ödeme/KVKK/yetki alanı, ayrı kart ve ayrı güvenlik incelemesi); bayrak
+ * kapalıyken ekran düğmeleri "Gönderim henüz açık değil" der ve hiçbir ağ çağrısı yapılmaz. `TALEP_GONDERIMI_ACIK`tan AYRIDIR:
+ * talep gönderimi (müşterinin teklif istemesi) ile onay uçları ayrı canlıya çıkar. Açarken `teklif-onay-karar-kutusu.tsx`
+ * `eylemler` prop'u gerçek uçlara bağlanmalıdır: şimdi hiç verilmez.
+ */
+export const ONAY_UCLARI_ACIK = false
