@@ -58,15 +58,9 @@ const TEST_DOSYASI = /\.(test|spec)\.[cm]?[jt]sx?$/
 /** Belge: YALNIZ `docs/` altındaki `.md` (docs/ altında çalıştırılabilir .mjs/.cjs da var, onlar izinli değil). */
 const BELGE = /^docs\/.+\.md$/
 
-/**
- * Test haritası (ALT-365): ÜRETİLMİŞ test dosyası YOL listesidir (`scripts/ci/test-haritasi-uret.cjs`); bu kapının kendi test dosyası da (adında dizgi geçer)
- * haritada anahtar olarak yer alır. Canlıya yazmaz, hiçbir şey çalıştırmaz: tam yol izinlidir (ön ek DEĞİL: `scripts/ci/baska.json` izinli sayılmaz).
- */
-const HARITA_DOSYASI = 'scripts/ci/test-haritasi.json'
-
 /** Saf karar: bu yolda yer tutucu dizgisi bulunmasına izin var mı? */
 function izinliMi(yol: string): boolean {
-  return IZINLI_ON_EKLER.some((o) => yol.startsWith(o)) || TEST_DOSYASI.test(yol) || BELGE.test(yol) || yol === HARITA_DOSYASI
+  return IZINLI_ON_EKLER.some((o) => yol.startsWith(o)) || TEST_DOSYASI.test(yol) || BELGE.test(yol)
 }
 
 /** Canlıya yazan yüzeyler (evren ön koşulu: her birinde dosya var; hepsinde dizgi YOK). */
@@ -125,9 +119,8 @@ describe('INV-TOHUM-YER-TUTUCU-1 — ön koşul: tarama evreni dolu ve dizgiler 
       'scripts/db/tohum/adres-tohum.mjs',
       'scripts/db/tohum/yayin.test.mjs',
       'docs/plans/x.md',
-      'src/__tests__/conformance/tohum-yer-tutucu-kapisi.test.ts',
+      'src/__tests__/conformance/tohum-degerleri-kapisi.test.ts',
       'apps/site/lib/rota/x.test.ts',
-      'scripts/ci/test-haritasi.json',
     ]) {
       expect(izinliMi(iyi), iyi).toBe(true)
     }
@@ -144,8 +137,6 @@ describe('INV-TOHUM-YER-TUTUCU-1 — ön koşul: tarama evreni dolu ve dizgiler 
       'docs/audits/x.mjs',
       'supabase/functions/__tests__/yardimci.mjs',
       'src/__tests__/fixtures/x.ts',
-      'scripts/ci/baska.json',
-      'scripts/ci/test-haritasi.json.yedek',
     ]) {
       expect(izinliMi(kotu), kotu).toBe(false)
     }
@@ -170,7 +161,7 @@ describe('INV-TOHUM-YER-TUTUCU-1 — yer tutucu değerleri canlıya yazan yüzey
   })
 
   it('betik tarafı: gölge kurucusu ve canlıya dokunan DB betikleri dizgiyi taşımaz (yalnız scripts/db/tohum/ taşır)', () => {
-    const betikler = dizgiliDosyalar().filter((d) => d.startsWith('scripts/') && !TEST_DOSYASI.test(d) && d !== HARITA_DOSYASI)
+    const betikler = dizgiliDosyalar().filter((d) => d.startsWith('scripts/') && !TEST_DOSYASI.test(d))
     expect(betikler.length).toBeGreaterThan(0) // ön koşul: üretici gerçekten bulundu
     for (const b of betikler) expect(b.startsWith('scripts/db/tohum/'), b).toBe(true)
   })
