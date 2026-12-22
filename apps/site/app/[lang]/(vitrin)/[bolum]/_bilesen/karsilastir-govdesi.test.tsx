@@ -12,6 +12,8 @@ const metin: KarsilastirMetin = {
   alt: 'En çok 4 model, aynı kategoriden',
   geriDon: 'Geri dön',
   secimiTemizle: 'Seçimi temizle',
+  yalnizFark: 'Yalnız farklar ({n})',
+  tumSatir: 'Tüm satırlar ({n})',
   farkYok: 'Seçilen modellerin kayıtlı değerleri aynı',
   birModelDahaSecin: 'Bir model daha seçin',
   modelSecilmedi: 'Karşılaştırılacak model seçilmedi',
@@ -43,6 +45,39 @@ const tablo = {
 }
 
 afterEach(cleanup)
+
+describe('karşılaştır gövdesi: Yalnız farklar / Tüm satırlar seçicisi (KS-12)', () => {
+  const karisik = {
+    kolonlar: tablo.kolonlar,
+    satirlar: [
+      { ad: 'Debi', birim: 'm³/h', degerler: ['260', '310'] },
+      { ad: 'Faz', degerler: ['Mono', 'Mono'] },
+      { ad: 'Ses', birim: 'dB(A)', degerler: ['30', '34'] },
+    ],
+  }
+
+  it('bazı satırlar farklıysa seçici çizilir; varsayılan yalnız farklar (2/3), Tüm satırlar hepsini getirir', () => {
+    render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={karisik} onTemizle={() => {}} />)
+    expect(screen.getByText('Yalnız farklar (2)')).toBeTruthy()
+    expect(screen.getByText('Tüm satırlar (3)')).toBeTruthy()
+    expect(document.body.textContent).toContain('Debi')
+    expect(document.body.textContent).toContain('Ses')
+    expect(document.body.textContent).not.toContain('Faz')
+    fireEvent.click(screen.getByText('Tüm satırlar (3)'))
+    expect(document.body.textContent).toContain('Faz')
+    fireEvent.click(screen.getByText('Yalnız farklar (2)'))
+    expect(document.body.textContent).not.toContain('Faz')
+  })
+
+  it('hepsi farklıysa ya da hiçbiri farklı değilse seçici yoktur (prototip farkTikVar)', () => {
+    render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={tablo} />)
+    expect(screen.queryByText(/Yalnız farklar/)).toBeNull()
+    cleanup()
+    render(<KarsilastirGovdesi {...taban} modelSayisi={2} tablo={{ kolonlar: tablo.kolonlar, satirlar: [{ ad: 'Faz', degerler: ['Mono', 'Mono'] }] }} farkYok />)
+    expect(screen.queryByText(/Yalnız farklar/)).toBeNull()
+    expect(document.body.textContent).toContain('Faz')
+  })
+})
 
 describe('karşılaştır gövdesi: durumlar', () => {
   it('0 model: bilgi kutusu ve Ürünlere git; tablo, öneri, Seriye dön, Seçimi temizle yok', () => {
