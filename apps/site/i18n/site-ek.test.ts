@@ -77,6 +77,14 @@ const KARS_EKTE = ['karsilastir.hata'] as const
 const KARS_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx')
 /** Model sayfası Ses bölümünün uzaklık söylemeyen katalog notu (URN-260; `lib/katalog/sayfa/model-metin.ts` ve `model-govdesi.tsx` kullanır). */
 const SES_EKTE = ['ses.deger-notu-katalog'] as const
+/**
+ * Bilgi Merkezi liste sayfasının üç metni (URN-204, BM-196): `bilgi-merkezi-govdesi.tsx` kullanır. `tx.e_destekKisa` ve `tx.e_destekAraPhN` destek ve belgeler
+ * sayfalarıyla ortak anahtardır, EN değerleri başka sayfanın cümlesidir; Bilgi Merkezi kendi anahtarını alır. TR değerleri o anahtarlarla AYNI olduğundan yineleme
+ * kuralının BU iki anahtar için TR'de adıyla istisnası vardır (`BM_TR_YINELEMESI`); başka yineleme hâlâ kırmızıdır.
+ */
+const BM_EKTE = ['ds.bm-liste-alt', 'ds.bm-ara', 'ds.bm-bos'] as const
+const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
+const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'] }
 const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
 const GERI_ARAMA_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/kabuk/geri-arama.tsx')
 const TUR_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/tur-sayfasi-metin.ts')
@@ -136,7 +144,7 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
   })
 
   it('prototipte karşılığı olan metin YİNELENMEZ: ek değerler üretilmiş sözlükte aynı dilde başka anahtarın değeri değil', () => {
-    expect(yinelenenler(trEk, tr, 'tr')).toEqual({})
+    expect(yinelenenler(trEk, tr, 'tr')).toEqual(BM_TR_YINELEMESI)
     expect(yinelenenler(enEk, en, 'en')).toEqual({})
   })
 
@@ -184,8 +192,8 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE].sort())
   })
 
   it('karşılaştır hata anahtarı karsilastir.tsx içinde kullanılır ve iki dilde dolu', () => {
@@ -195,6 +203,17 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
       expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
     }
+  })
+
+  it('Bilgi Merkezi liste anahtarları bilgi-merkezi-govdesi.tsx içinde kullanılır, iki dilde dolu; EN karşılıkları destek sayfası cümlesi değildir (BM-196)', () => {
+    const kaynak = readFileSync(BM_YOLU, 'utf8')
+    for (const anahtar of BM_EKTE) {
+      expect(kaynak.includes(`'${anahtar}'`), `bilgi-merkezi-govdesi ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
+    }
+    expect(sozluk('en')['ds.bm-liste-alt']).not.toMatch(/datasheets/i)
+    expect(sozluk('en')['ds.bm-ara']).not.toMatch(/documents/i)
   })
 
   it('model Ses bölümünün katalog notu model-metin.ts içinde kullanılır ve hiçbir dilde ölçüm uzaklığı yazmaz (URN-260)', () => {

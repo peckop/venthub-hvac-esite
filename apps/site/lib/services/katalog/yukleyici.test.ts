@@ -167,6 +167,8 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['yasalMetinleriYukle', () => yukleyici.yasalMetinleriYukle(BUGUN)],
   ['rehberListesiYukle', () => yukleyici.rehberListesiYukle()],
   ['rehberAileBaglariYukle', () => yukleyici.rehberAileBaglariYukle()],
+  ['yaziOzetleriYukle', () => yukleyici.yaziOzetleriYukle()],
+  ['yaziYukle', () => yukleyici.yaziYukle('a-yazi')],
 ]
 
 beforeEach(() => {

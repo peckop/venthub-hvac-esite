@@ -72,7 +72,7 @@ export function BilgiMerkeziGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin
   /* Konu çipleri: yazıların ilk görünme sırasıyla, tekil (BM-27, BM-30). */
   const konular = React.useMemo(() => {
     const goruldu = new Map<string, string>()
-    for (const y of yazilar) if (!goruldu.has(y.konu)) goruldu.set(y.konu, y.konuAd)
+    for (const y of yazilar) if (y.konuAd !== '' && !goruldu.has(y.konu)) goruldu.set(y.konu, y.konuAd)
     return [...goruldu].map(([kod, ad]) => ({ kod, ad }))
   }, [yazilar])
   const seciliKonu = konu !== null && konular.some((k) => k.kod === konu) ? konu : null

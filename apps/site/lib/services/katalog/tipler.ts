@@ -332,6 +332,18 @@ export const REHBER_KOLONLARI = [
   'raf',
 ] as const satisfies Kolonlar<'icerik_yazi'>
 
+/**
+ * Bilgi Merkezi sayfaları için yazı özeti (URN-204, BM-205/211): kart alanları + tek okuma süresi kaynağı (`okuma_dk`, OPS hükmü 2) + liste sırası ve
+ * site haritası `lastmod` girdisi (`guncelleme_tarihi`, hükmü 6). Gövde YOK: toplu okuma ağır gövdeyi taşımaz. Tarih okura gösterilmez.
+ */
+export const YAZI_OZET_KOLONLARI = [...REHBER_KOLONLARI, 'okuma_dk', 'guncelleme_tarihi'] as const satisfies Kolonlar<'icerik_yazi'>
+
+/**
+ * Tek yazı sayfası (URN-204): özet + `ozet_tr` (meta açıklaması, kart özetinden AYRI, KTL-161) + `govde` (jsonb dizi, Markdown tek blok). `sss`, `vurgu` ve `kaynaklar` kolonları BİLEREK okunmaz: canlıda 0/18 dolu,
+ * gövdedeki Markdown bölümleri tek kaynaktır (OPS hükmü 16). `kaynak` iç kolondur ve yoktur.
+ */
+export const YAZI_KOLONLARI = [...YAZI_OZET_KOLONLARI, 'ozet_tr', 'govde'] as const satisfies Kolonlar<'icerik_yazi'>
+
 /** Yazı ↔ seri bağı (kart fotoğrafı yazının kendi serisinden). `kaynak` iç kolondur ve yoktur. */
 export const REHBER_AILE_KOLONLARI = ['id', 'yazi_id', 'aile_id', 'sira'] as const satisfies Kolonlar<'icerik_yazi_aile'>
 
@@ -388,6 +400,8 @@ export const VITRIN_SECIMLERI = {
   rehberAile: { tablo: 'icerik_yazi_aile', kolonlar: REHBER_AILE_KOLONLARI },
 } as const
 
+export type KatalogYaziOzeti = Pick<Satir<'icerik_yazi'>, (typeof YAZI_OZET_KOLONLARI)[number]>
+export type KatalogYazi = Pick<Satir<'icerik_yazi'>, (typeof YAZI_KOLONLARI)[number]>
 export type KatalogRehber = Pick<Satir<'icerik_yazi'>, (typeof REHBER_KOLONLARI)[number]>
 export type KatalogRehberAile = Pick<Satir<'icerik_yazi_aile'>, (typeof REHBER_AILE_KOLONLARI)[number]>
 
