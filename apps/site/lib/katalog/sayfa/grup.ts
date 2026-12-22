@@ -118,7 +118,7 @@ export interface GrupIcerigi {
  * Modelin `teknik` alanındaki dolu metin (kırpılmış); yoksa `null`. Anahtarlar ürün türü sayfasındakilerle aynıdır (`tur-sayfasi.ts`
  * `TEKNIK`: motor_type, ip_rating): iki sayfa aynı alanı aynı süzgeç değeri sayar.
  */
-function teknikMetni(teknik: Json, anahtar: string): string | null {
+export function teknikMetni(teknik: Json, anahtar: string): string | null {
   if (teknik === null || typeof teknik !== 'object' || Array.isArray(teknik)) return null
   const v = teknik[anahtar]
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : null

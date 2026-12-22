@@ -5,6 +5,8 @@ import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import tetikDosyasi from './arama-sayfa-tetikleri.json'
+import { teknikMetni } from './grup'
+import { kartDegerleri, kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 
 /**
@@ -72,6 +74,10 @@ export interface AramaModeli {
   href?: string
   /** Modelin serisinin adı (satırın alt yazısı). */
   seriAd: string
+  /** Motor tipi (`teknik.motor_type`, "EC"); değeri yoksa alan yoktur (alt yazıda boşluk bırakılmaz, AR-21). */
+  motor?: string
+  /** Değer sütunları (AR-22): kategorinin sütunlarından debi + ses (ikisi yoksa ilk ikisi); değeri olmayanın `v`si `null` (satır "—" yazar). */
+  degerler: { v: string | null; birim?: string }[]
   /** Serinin kapak fotoğrafı: modelin kendi görseli bu okumada yok, satır "Seri görseli" olarak yazar (AR-20). */
   foto?: string
   /** Teklif listesine ekleme (AR-24): iki dilin adı ve adresi; dil değişince liste doğru adrese gider. */
@@ -179,6 +185,8 @@ interface Model {
   ad: string
   href?: string
   seriAd: string
+  motor?: string
+  degerler: { v: string | null; birim?: string }[]
   aileId: string
   kategoriId: string
   markaId: string | null
@@ -224,11 +232,21 @@ function kategorileriDuzlestir(agac: readonly KategoriDugumu[], dil: Dil, cikti:
   }
 }
 
+/**
+ * Arama model satırının iki değer sütunu (AR-22, prototip: debi ve ses): kategorinin sütunları (tür/grup listeleriyle aynı kural,
+ * `kart-ozellikleri.ts`) debi ve sesi içeriyorsa ikisi; içermiyorsa ilk ikisi. Kategori bilinmiyorsa debi + ses.
+ */
+export function aramaSutunlari(sutunlar: readonly SutunKodu[] | undefined): SutunKodu[] {
+  if (sutunlar === undefined || (sutunlar.includes('debi') && sutunlar.includes('ses'))) return ['debi', 'ses']
+  return sutunlar.slice(0, 2)
+}
+
 async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
   const [agac, aileler, markalar] = await Promise.all([y.kategoriAgaci(), y.yayindakiSeriler(), y.markalar?.() ?? Promise.resolve<readonly KatalogMarka[]>([])])
   const modelSatirlari = await Promise.all(aileler.map((a) => y.aileModelleri(a.id)))
   const kategoriler: Kategori[] = []
   kategorileriDuzlestir(agac, dil, kategoriler)
+  const kategoriSutun = kategoriSutunlari(agac)
 
   const seriler: Seri[] = []
   const modeller: Model[] = []
@@ -243,6 +261,10 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
         sku: baglanti.sku,
         ad: baglanti.ad,
         seriAd: kart.ad,
+        degerler: aramaSutunlari(kategoriSutun.get(aile.kategori_id)).map((k) => {
+          const d = kartDegerleri(satir.teknik, [k], dil)[0]
+          return d === undefined ? { v: null } : d.birim === undefined ? { v: d.v } : { v: d.v, birim: d.birim }
+        }),
         aileId: aile.id,
         kategoriId: aile.kategori_id,
         markaId: aile.marka_id,
@@ -250,6 +272,8 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
         adresler: { tr: modelBaglantilari([satir], 'tr')[0]?.href ?? null, en: modelBaglantilari([satir], 'en')[0]?.href ?? null },
         metinler: [baglanti.ad, satir.sku, satir.model_kodu ?? ''],
       }
+      const motor = teknikMetni(satir.teknik, 'motor_type')
+      if (motor !== null) model.motor = motor
       if (kart.foto !== undefined) model.foto = kart.foto
       if (baglanti.href !== undefined) model.href = baglanti.href
       seriModelleri.push(model)
@@ -547,7 +571,8 @@ function sonucKur(bulguHam: Bulgu, q: string, sayfaIstegi: number, g?: SuzgecGir
   const sayfaSayisi = Math.max(1, Math.ceil(modelToplam / ARAMA_SAYFA_BOYUTU))
   const sayfa = Math.min(sayfaSayisi, Math.max(1, Math.trunc(sayfaIstegi) || 1))
   const modeller: AramaModeli[] = bulgu.modeller.slice((sayfa - 1) * ARAMA_SAYFA_BOYUTU, sayfa * ARAMA_SAYFA_BOYUTU).map((m) => {
-    const satir: AramaModeli = { sku: m.sku, ad: m.ad, seriAd: m.seriAd, adlar: m.adlar, adresler: m.adresler }
+    const satir: AramaModeli = { sku: m.sku, ad: m.ad, seriAd: m.seriAd, degerler: m.degerler, adlar: m.adlar, adresler: m.adresler }
+    if (m.motor !== undefined) satir.motor = m.motor
     if (m.href !== undefined) satir.href = m.href
     if (m.foto !== undefined) satir.foto = m.foto
     return satir
