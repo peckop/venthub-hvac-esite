@@ -14,7 +14,8 @@ import './teklif-onay.css'
  * alır, kalem tablosunu, toplamları, koşulları ve sorumluyu çizer; yalnız etkileşimli sağ sütun (`KararKutusu`) istemcidir.
  * Bu dosya `@/i18n`'i içe almaz: metin `metin` prop'undan gelir (sayfa `teklifOnayMetniDilden` ile hazırlar).
  *
- * Yerleşim (TO-9): sol sütun özet, kalemler, toplamlar, koşullar, sorumlu; sağ sütun ÜSTTEN başlar, iç kutu yapışkan (üstten 24).
+ * Yerleşim (TO-9): sol sütun özet, kalemler, toplamlar, koşullar; sağ sütun ÜSTTEN başlar, içinde karar kutusu ve altında sorumlu kutusu TEK yapışkan
+ * sarmalayıcıda (üstten 24; prototipteki sağ aside, Tasarım kararı 22 Aralık).
  * 375'te tek sütundur: DOM sırası sol sonra sağdır, yani karar kutusu kalemlerden SONRA gelir. Portal başlığı site menüsü değildir
  * (TO-1); sayfa içi bir çubuktur ve `main` içinde durur (ikinci bir sayfa başlığı ana işaretçisi doğurmaz). Alt bilgi kabuğundur (TO-26).
  *
@@ -208,20 +209,11 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
                 </div>
               </section>
             ) : null}
-
-            {g.sorumlu !== null && g.sorumlu.trim() !== '' ? (
-              <section className="to-kutu to-sorumlu" data-bolum="sorumlu">
-                <div className="to-kutu-ic">
-                  <div>
-                    <strong>{g.sorumlu}</strong>
-                  </div>
-                  <div className="to-not">{M('teklifOnay.satis-sorumlusu')}</div>
-                </div>
-              </section>
-            ) : null}
           </div>
 
           <div className="to-sag" data-sag-sutun="">
+            {/* TO-9: karar kutusu ve altındaki sorumlu kutusu TEK yapışkan sarmalayıcıda (üstten 24); sağ sütun üstten başlar. */}
+            <div data-sag-yapiskan="" style={{ position: 'sticky', top: 'var(--bosluk-24)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
             <KararKutusu
               metin={metin}
               dil={dil}
@@ -243,6 +235,17 @@ export function TeklifOnaySayfasi({ gorunum: g, metin, dil, bugun, satisKipiAcik
               ucAcik={ucAcik}
               {...(eylemler !== undefined ? { eylemler } : {})}
             />
+            {g.sorumlu !== null && g.sorumlu.trim() !== '' ? (
+              <section className="to-kutu to-sorumlu" data-bolum="sorumlu">
+                <div className="to-kutu-ic">
+                  <div>
+                    <strong>{g.sorumlu}</strong>
+                  </div>
+                  <div className="to-not">{M('teklifOnay.satis-sorumlusu')}</div>
+                </div>
+              </section>
+            ) : null}
+            </div>
           </div>
         </div>
       </div>

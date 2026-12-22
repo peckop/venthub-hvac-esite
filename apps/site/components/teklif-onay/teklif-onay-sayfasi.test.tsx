@@ -251,14 +251,26 @@ describe('TO-7 / TO-8: koşullar ve satış sorumlusu', () => {
 })
 
 describe('TO-9 / TO-10: karar kutusu yerleşimi ve kartı', () => {
-  it('TO-9: iç kutu sticky top 24 (var(--bosluk-24)); sağ sütun üstten başlar (sütun içinde itme yok)', () => {
-    ciz()
-    expect(kutu().style.position).toBe('sticky')
-    expect(kutu().style.top).toBe('var(--bosluk-24)')
-    const sag = kutu().closest('[data-sag-sutun]') as HTMLElement
+  it('TO-9: iç sarmalayıcı sticky top 24 (var(--bosluk-24)); sağ sütun üstten başlar (sütun içinde itme yok)', () => {
+    ciz({ sorumlu: 'Ayşe Yılmaz' })
+    const yapiskan = kutu().closest('[data-sag-yapiskan]') as HTMLElement
+    expect(yapiskan).not.toBeNull()
+    expect(yapiskan.style.position).toBe('sticky')
+    expect(yapiskan.style.top).toBe('var(--bosluk-24)')
+    const sag = yapiskan.closest('[data-sag-sutun]') as HTMLElement
     expect(sag).not.toBeNull()
     expect(sag.style.alignSelf).not.toBe('end')
     expect(sag.style.marginTop).toBe('')
+  })
+
+  it('TO-8/TO-9: sorumlu kutusu SAĞ sütunda, karar kutusunun ALTINDA, aynı yapışkan sarmalayıcıda; sol sütunda yok', () => {
+    ciz({ sorumlu: 'Ayşe Yılmaz' })
+    const sorumlu = document.querySelector('section[data-bolum="sorumlu"]') as HTMLElement
+    const yapiskan = document.querySelector('[data-sag-yapiskan]') as HTMLElement
+    expect(yapiskan.contains(sorumlu)).toBe(true)
+    expect(yapiskan.contains(kutu())).toBe(true)
+    expect((document.querySelector('[data-sol-sutun]') as HTMLElement).contains(sorumlu)).toBe(false)
+    expect(kutu().compareDocumentPosition(sorumlu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('TO-9: 375 px sıra: karar kutusu kalemlerden SONRA gelir (DOM sırası tek sütunun sırasıdır)', () => {

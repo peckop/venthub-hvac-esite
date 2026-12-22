@@ -246,7 +246,7 @@ export function KararKutusu(p: KararKutusuProps) {
     )
 
   return (
-    <div data-onay-kutu="" style={{ position: 'sticky', top: 'var(--bosluk-24)' }}>
+    <div data-onay-kutu="">
       <div className="to-blok">
         {p.uyari ? (
           <VerdictBox hal="sinirda" etiket={null} dil={dil === 'en' ? 'EN' : 'TR'} data-uyari-bandi="">
