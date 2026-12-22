@@ -9,11 +9,14 @@ import TeklifIsteRotasi, { generateMetadata } from './page'
  * Sözlük, rota tablosu, form durumu, taslak ve çizim GERÇEKTİR. Beklenen metinler düz yazıdır (sözlükten bağımsız): anahtar yanlış
  * bağlanırsa test kırmızı olur. Gönderim kapalı olduğundan "talebiniz alındı" ekranı yoktur ve bu da ölçülür.
  */
+/** Adres sorgusu (`?ihtD=...`): test başına `adresSorgusu.deger` ile kurulur (TK-13). */
+const adresSorgusu = vi.hoisted(() => ({ deger: '' }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND')
   },
   useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(adresSorgusu.deger),
 }))
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -27,6 +30,7 @@ async function ciz(lang: 'tr' | 'en') {
 }
 
 beforeEach(() => {
+  adresSorgusu.deger = ''
   window.localStorage.clear()
   window.sessionStorage.clear()
   window.scrollTo = vi.fn()
@@ -88,6 +92,44 @@ describe('teklif iste sayfası (STS-45)', () => {
     fireEvent.click(screen.getByText('İhtiyacımı anlatacağım'))
     expect(screen.getByLabelText(/İhtiyacınızı kısaca yazın/)).toBeTruthy()
     expect(screen.getByText('İhtiyaç')).toBeTruthy()
+  })
+
+  it('?ihtD ve ?ihtP: ihtiyaç yolu seçili, teknik değerler dolu açılır (TK-13 = HS-144)', async () => {
+    adresSorgusu.deger = 'ihtD=325&ihtP=130'
+    await ciz('tr')
+    await act(async () => {})
+    expect(screen.getByLabelText(/İhtiyacınızı kısaca yazın/)).toBeTruthy()
+    expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('325')
+    expect((screen.getByLabelText(/Gereken basınç/) as HTMLInputElement).value).toBe('130')
+  })
+
+  it('?ihtD tek başına: debi dolu, basınç boş kalır', async () => {
+    adresSorgusu.deger = 'ihtD=2500'
+    await ciz('tr')
+    await act(async () => {})
+    expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('2500')
+    expect((screen.getByLabelText(/Gereken basınç/) as HTMLInputElement).value).toBe('')
+  })
+
+  it('geçersiz ya da eksik ihtiyaç sorgusu yok sayılır: yol seçilmez, alan çizilmez', async () => {
+    for (const sorgu of ['ihtD=abc&ihtP=130', 'ihtP=130', 'ihtD=-5', 'ihtD=99999999999', '']) {
+      adresSorgusu.deger = sorgu
+      await ciz('tr')
+      await act(async () => {})
+      expect(screen.queryByLabelText(/Gereken debi/), sorgu).toBeNull()
+      expect(screen.queryByLabelText(/İhtiyacınızı kısaca yazın/), sorgu).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('adres sorgusu eski taslağı ezer (açık istek kazanır)', async () => {
+    window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify({ t: Date.now() - 1000, v: { yol: 'b', uygulama: 'Otel mutfağı', teknik: 'evet', debi: '999', basinc: '50' } }))
+    adresSorgusu.deger = 'ihtD=325&ihtP=130'
+    await ciz('tr')
+    await act(async () => {})
+    expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('325')
+    expect((screen.getByLabelText(/Gereken basınç/) as HTMLInputElement).value).toBe('130')
+    expect((screen.getByLabelText(/İhtiyacınızı kısaca yazın/) as HTMLTextAreaElement).value).toBe('Otel mutfağı')
   })
 
   it('boş formda Gönder eksik listesini gösterir ve talep gitmez', async () => {
