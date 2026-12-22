@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * OPS-ONAY-NO: 813
  * OPS-ONAY-MANIFEST-SHA256: ee16175326bc6bbb0a13a12092f270e860017cf24f169cb99300565449e9a9a4
  * MODEL ADRES DÜZELTMESİ (KTL-209; OPS emri 22 Aralık; yalnız hazırla, kuru koş, YAZMA): ölçü değişince eskimiş 9 modelin 18 adresi (slug_tr, slug_en)
  * canlıdaki ölçüye uydurulur. Kaynak: `adres-manifest.json`; kurallar (saf, testli): `adres-kurallar.mjs`.
