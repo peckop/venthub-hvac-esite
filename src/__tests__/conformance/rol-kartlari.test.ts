@@ -567,7 +567,7 @@ describe('INV-ROL-1 — gerçek depoda mandal', () => {
   it('karar 224: her kart canlı dışı onay yolunu (OPS) ve aktarım yetkisinin yalnız OPS\'ta olduğunu taşır; OPS kartı genel müdür', () => {
     for (const [ad, metin] of Object.entries(uretilen)) {
       expect(metin, ad).toContain('Kapılar 1-5 Recep\'te kalır')
-      expect(metin, ad).toContain('Kapılar 1-5 Recep\'te kalır (söz işi koşan pencerede)')
+      expect(metin, ad).toContain('Kapılar 1-5 Recep\'te kalır (söz işi koşan pencerede, kapı 4\'te OPS penceresinde)')
       expect(metin, ad).toContain('kanca tasarımı ve departman iyileştirmesi onayı OPS\'tadır')
       expect(metin, ad).toContain('kapı gevşetme Recep\'e gider')
       expect(metin, ad).toContain('Aktarım yalnız OPS')

@@ -44,7 +44,7 @@ Açık. Skill atama tablosunu bu rol doldurur (kapılar: INV-SKILL-BAGLI-1).
 4. Canlı veritabanına yazım.
 5. Para harcatan her şey (ücretli plan, servis, satın alma).
 
-Kapılar 1-5 Recep'te kalır (söz işi koşan pencerede); kapı 4 sözü OPS'ta; kanca tasarımı ve departman iyileştirmesi onayı OPS'tadır, kapı gevşetme Recep'e gider. Aktarım yalnız OPS'tan (§17 Kural 4).
+Kapılar 1-5 Recep'te kalır (söz işi koşan pencerede, kapı 4'te OPS penceresinde); kanca tasarımı ve departman iyileştirmesi onayı OPS'tadır, gevşetme Recep'e gider. Aktarım yalnız OPS'tan (§17 Kural 4).
 CLAUDE.md OPS kapısıdır, Recep'e OPS götürür; izin, .mcp.json ve hesap Recep sözüyle, kaydı OPS uygular.
 
 ## İletişim
