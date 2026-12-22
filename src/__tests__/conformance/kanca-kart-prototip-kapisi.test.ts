@@ -18,7 +18,7 @@ describe('INV-KANCA-PROTOTIP-1 · prototip satırı', () => {
   it('kapsamdaki kart satırsız reddedilir', () => {
     expect(karar({ ...KART, description: 'Ad: soru' })).toContain('PROTOTİP')
     expect(karar({ ...KART, description: undefined })).not.toBeNull()
-    for (const konu of ['erp', 'vrp']) expect(karar({ ...KART, labels: [konu, 'karar-bekliyor'], description: 'x' })).not.toBeNull()
+    for (const konu of ['erp', 'vrp', 'yeni-site'])expect(karar({ ...KART, labels: [konu, 'karar-bekliyor'], description: 'x' })).not.toBeNull()
   })
 
   it('geçerli satır biçimleri açılır: dosya:satır, "yok — aranan: yer", büyük/küçük harf, ayraç sonrası', () => {

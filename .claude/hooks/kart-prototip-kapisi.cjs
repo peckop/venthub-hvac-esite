@@ -7,7 +7,7 @@
  * NİÇİN: 11 Aralık'ta OPS adres sorularını prototipe bakmadan Recep'e sordu (OPS-701) ve VRP-37 kararı prototip kuralıyla
  * çelişip 7 dakikada geri alındı; "Recep'e araştırmadan soru" sınıfı 5+ kez tekrarladı. Prototipte cevabı olan konu Recep'e gitmez.
  *
- * NE YAPAR: kart yeni-site/ERP/VRP konusundaysa (etiket `defter:yeni-site-gecis`, `erp`, `vrp`) VE Recep'e bağlanıyorsa
+ * NE YAPAR: kart yeni-site/ERP/VRP konusundaysa (etiket `defter:yeni-site-gecis`, `yeni-site`, `erp`, `vrp`) VE Recep'e bağlanıyorsa
  * (etiket `recep-bekliyor` ya da `karar-bekliyor`) VE açıklamada dolu bir "PROTOTİP: <dosya:satır>" ya da
  * "PROTOTİP: yok — aranan: <yer>" satırı yoksa kartı AÇTIRMAZ (permissionDecision deny).
  *
@@ -22,7 +22,7 @@ const fs = require('node:fs')
 const ARAC_ADI = 'mcp__wrongstack-kanban__kanban_manage'
 const VANA = 'VENTHUB_PROTOTIP_KAPISI_KAPAT'
 
-const KONU_ETIKETLERI = new Set(['defter:yeni-site-gecis', 'erp', 'vrp'])
+const KONU_ETIKETLERI = new Set(['defter:yeni-site-gecis', 'yeni-site', 'erp', 'vrp'])
 const KARAR_ETIKETLERI = new Set(['recep-bekliyor', 'karar-bekliyor'])
 
 // Satır başında ya da " · " / "|" ayracından sonra; "yok" ise "aranan:" şart, aksi halde ":" sonrası dolu bir değer yeter.
