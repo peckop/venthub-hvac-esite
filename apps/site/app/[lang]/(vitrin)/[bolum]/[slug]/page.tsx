@@ -91,7 +91,7 @@ export default async function KatalogSayfasi({ params }: SayfaParametreleri) {
   if (cozum.durum === 'yonlen') permanentRedirect(cozum.adres)
   if (markaTuruMu(cozum.tur)) {
     // Marka sayfası kendi kapağını çizer (URN-202): BrandCover + seri kartları.
-    const marka = await markaSayfasiIcerigi(slug, lang, MARKA_YUKLEYICILERI)
+    const marka = await markaSayfasiIcerigi(slug, lang, MARKA_YUKLEYICILERI, LISTE_YUKLEYICILERI.kategoriAgaci)
     if (marka === null) notFound()
     return (
       <SayfaKabi tur={cozum.tur}>
