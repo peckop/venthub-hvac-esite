@@ -178,7 +178,7 @@ const KURALLAR: Readonly<Record<string, TabloKurali>> = {
   katalog_model_stok: { fk: [{ alan: 'stok', kimlikAlani: 'model_id' }] },
   katalog_model_gorsel: { fk: [{ alan: 'gorsel', kimlikAlani: 'model_id' }], listeler: ['urun'], anlikAlanlar: DURUM },
   katalog_model_kademe: { fk: [{ alan: 'kademe', kimlikAlani: 'model_id' }], listeler: ['urun'], anlikAlanlar: DURUM },
-  katalog_kategori_sss: { fk: [{ alan: 'sss', kimlikAlani: 'kategori_id' }], anlikAlanlar: DURUM },
+  katalog_kategori_sss: { fk: [{ alan: 'sss', kimlikAlani: 'kategori_id' }], listeler: ['kategori'], anlikAlanlar: DURUM },
 
   // Bağ ve sözlük tabloları: toplu okumaları etkiler.
   katalog_kategori_baglanti: { listeler: ['kategori'], anlikAlanlar: DURUM },

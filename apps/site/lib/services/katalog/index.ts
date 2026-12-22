@@ -14,7 +14,7 @@ export { aileModelleri, fotografliModeller, seriGorselYollari, modelAdresiylaGet
 export { modelOzellikleri, ozellikSozlugu, ozellikleriCoz } from './ozellik'
 export type { OzellikGrubu, OzellikSatiri, OzellikSozlugu } from './ozellik'
 export { rehberAileBaglari, rehberler, yaziGetir, yaziOzetleri } from './rehber'
-export { kategoriSss } from './sss'
+export { kategoriSss, tumSss } from './sss'
 export { ustAileGetir, ustAileKimlikleGetir, ustAileSerileri } from './ust-aile'
 export { aileUygulamaEtiketleri, bolumKalemleri, mahalListesi, mahalParcalari, uygulamaBolumleri, yayindakiSeriler } from './mahal'
 export { aileUygulamaAlanlari, uygulamaAlanlari } from './uygulama'

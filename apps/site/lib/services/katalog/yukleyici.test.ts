@@ -162,6 +162,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['seriSesKademeleriYukle', () => yukleyici.seriSesKademeleriYukle(SERI_MODEL_KIMLIKLERI, 'tr')],
   ['seriEgriKademeleriYukle', () => yukleyici.seriEgriKademeleriYukle(SERI_MODEL_KIMLIKLERI, 'tr')],
   ['kategoriSssYukle', () => yukleyici.kategoriSssYukle('k-fan')],
+  ['tumSssYukle', () => yukleyici.tumSssYukle()],
   ['vitrinAyariYukle', () => yukleyici.vitrinAyariYukle()],
   ['yasalMetniYukle', () => yukleyici.yasalMetniYukle('kvkk', BUGUN)],
   ['yasalMetinleriYukle', () => yukleyici.yasalMetinleriYukle(BUGUN)],

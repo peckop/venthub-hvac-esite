@@ -460,6 +460,13 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    ad: 'tumSssYukle',
+    cagir: () => yukleyici.tumSssYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'kategori')]),
+    olaylar: [{ tablo: 'katalog_kategori_sss', kayit: SSS }],
+    diller: DILLER,
+  },
+  {
     // Geniş okuma: tek satırlı ayar tablosunun kimliği yoktur, etiket yalnız kiracı ve dildir.
     ad: 'vitrinAyariYukle',
     cagir: () => yukleyici.vitrinAyariYukle(),

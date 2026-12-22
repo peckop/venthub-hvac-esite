@@ -41,8 +41,8 @@ export interface AramaYukleyicileri {
   aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
   /** Marka süzgeci çipleri için (URN-203 AR-13); mevcut önbellekli marka listesi, yeni sorgu değil. Verilmezse marka çipi çıkmaz (öneri ucu bu okumayı yapmaz). */
   markalar?(): Promise<readonly KatalogMarka[]>
-  /** Öneri paneli SSS grubu (AR-P2): kategorinin yayındaki soru-cevapları (önbellekli okuma). Verilmezse SSS grubu çıkmaz. */
-  sss?(kategoriId: string): Promise<readonly KatalogKategoriSss[]>
+  /** Öneri paneli SSS grubu (AR-P2): bütün yayındaki soru-cevaplar, TEK önbellekli okuma (tür başına sorgu yok). Verilmezse SSS grubu çıkmaz. */
+  sss?(): Promise<readonly KatalogKategoriSss[]>
 }
 
 /** Süzgeç çipi (AR-12, AR-13): `deger` adres parametresidir (tür = kategori kodu, marka = marka slug'ı), `sayi` çapraz sayımdır. */
@@ -723,9 +723,12 @@ export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: A
   const sozler = sorgu.split(' ').filter((x) => x.length > 2)
   const sss: OneriSssSatiri[] = []
   if (y.sss !== undefined && sozler.length > 0) {
-    const okuyucu = y.sss
-    const okunan = await Promise.all(kategoriler.map(async (k) => ({ k, sorular: await okuyucu(k.id) })))
-    for (const { k, sorular } of okunan) {
+    // Hata yalıtımı: SSS okuması düşerse yalnız SSS grubu boş kalır; ürün, model ve diğer gruplar gelir.
+    const tum = await y.sss().catch((): readonly KatalogKategoriSss[] => [])
+    const soruBy = new Map<string, KatalogKategoriSss[]>()
+    for (const o of tum) soruBy.set(o.kategori_id, [...(soruBy.get(o.kategori_id) ?? []), o])
+    for (const k of kategoriler) {
+      const sorular = soruBy.get(k.id) ?? []
       for (const o of sorular) {
         const soru = (girdi.dil === 'en' ? o.soru_en : o.soru_tr)?.trim() ?? ''
         const cevap = (girdi.dil === 'en' ? o.cevap_en : o.cevap_tr)?.trim() ?? ''
