@@ -1,0 +1,44 @@
+import { FAQ } from '@/components/ds/content/FAQ'
+import { ExpandRow } from '@/components/ds/button/ExpandRow'
+import type { SeriKaydiAksesuari, SeriKaydiBlogu, SeriKaydiSorusu } from '@/lib/katalog/sayfa/seri-kaydi'
+
+/**
+ * Seri sayfasının `seri_kaydi` bölümleri (URN-286; prototip `Aile.dc.html:34,36,37`). Ayrıntılar: her blok bir açılır satır (öğeler "başlık · metin",
+ * altında kaynak). Aksesuarlar: yalnız `aksesuar` bölümünden madde listesi (bloktan üretilmez). SSS: kayıttaki sorular, DS `FAQ`.
+ */
+
+export function SeriAyrintilari({ bloklar }: { bloklar: readonly SeriKaydiBlogu[] }) {
+  return (
+    <div style={{ borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
+      {bloklar.map((b) => (
+        <ExpandRow key={b.baslik} baslik={b.baslik}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+            {b.ogeler.map((o) => (
+              <p key={o.b} style={{ margin: 0, fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>
+                <b style={{ color: 'hsl(var(--text-strong))' }}>{o.b}</b> · {o.t}
+              </p>
+            ))}
+            {b.kaynak === undefined ? null : <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-muted))' }}>{b.kaynak}</span>}
+          </div>
+        </ExpandRow>
+      ))}
+    </div>
+  )
+}
+
+export function SeriAksesuarlari({ aksesuar }: { aksesuar: SeriKaydiAksesuari }) {
+  return (
+    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+      {aksesuar.ogeler.map((o) => (
+        <li key={o.b} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', fontSize: 'var(--size-body)', color: 'hsl(var(--text-body))' }}>
+          <b style={{ color: 'hsl(var(--text-strong))' }}>{o.b}</b>
+          <span>{o.t}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function SeriSss({ baslik, sorular, dil }: { baslik: string; sorular: readonly SeriKaydiSorusu[]; dil: 'tr' | 'en' }) {
+  return <FAQ baslik={baslik} sorular={sorular.map((q) => ({ soru: q.soru, cevap: q.cevap }))} tekAcik dil={dil === 'tr' ? 'TR' : 'EN'} />
+}

@@ -67,7 +67,7 @@ const SERI: KatalogMarkaSerisi = {
   id: 'a-lq',
   marka_id: 'mk-1',
   kategori_id: 'k-kanal',
-  ust_aile_id: null,
+  ust_aile_id: null, olcu_cizimi: null, seri_kaydi: null,
   kod: 'lq',
   seri_kodu: null,
   ad_tr: 'Lineo Quiet Sessiz Kanal Fanları',

@@ -12,7 +12,7 @@ const ETIKET = { cap: 'Kanal çapı (mm)', koruma: 'Koruma sınıfı', hiz: (n: 
 
 const AILE: KatalogAile = {
   id: 'a-lq', marka_id: 'm-v', kategori_id: 'k-kanal', ust_aile_id: 'u-lineo', kod: 'vortice-lineo-quiet', seri_kodu: 'LINEO',
-  ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', ad_en: 'Vortice Lineo Quiet Inline Duct Fans', kisa_ad_tr: null, kisa_ad_en: null,
+  ad_tr: 'Vortice Lineo Quiet Sessiz Kanal Fanları', ad_en: 'Vortice Lineo Quiet Inline Duct Fans', kisa_ad_tr: null, kisa_ad_en: null, olcu_cizimi: null, seri_kaydi: null,
   slug_tr: 'vortice-lineo-quiet-sessiz-kanal-fanlari', slug_en: 'vortice-lineo-quiet-inline-duct-fans',
   aciklama_tr: 'Ses emici kaplaması dış gövdeye tam entegre edilmiş fan.', aciklama_en: 'Ultra-quiet mixed-flow fan.', kapak_gorsel_yol: 'https://medya.venthub.com.tr/urun/kapak.webp', sira: 1,
 }
@@ -150,6 +150,25 @@ describe('seriSayfasi', () => {
     cagri.length = 0
     await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', izli({ aile: () => Promise.resolve({ ...AILE, ust_aile_id: null }) }), ETIKET)
     expect(cagri).toEqual([])
+  })
+
+  it('olcu_cizimi alanı ayrıştırılır; boş ya da bozuk alan olcu: null verir', async () => {
+    const ham = { harf: ['A'], olcu: { 'VRT-1': { A: 156 } }, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }] }
+    const dolu = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: ham }) }), ETIKET)
+    expect(dolu?.olcu?.modeller.map((m) => m.kod)).toEqual(['VRT-1'])
+    expect(dolu?.olcu?.cizimler).toHaveLength(1)
+    const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(bos?.olcu).toBeNull()
+    const bozuk = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, olcu_cizimi: 'x' }) }), ETIKET)
+    expect(bozuk?.olcu).toBeNull()
+  })
+
+  it('seri_kaydi ayrıştırılır; boş alan kayit: null verir', async () => {
+    const ham = { bloklar: [{ baslik: { tr: 'Ses', en: 'Sound' }, ogeler: [{ b: { tr: 'a', en: 'a' }, t: { tr: 'b', en: 'b' } }] }] }
+    const dolu = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, seri_kaydi: ham }) }), ETIKET)
+    expect(dolu?.kayit?.bloklar.map((b) => b.baslik)).toEqual(['Ses'])
+    const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(bos?.kayit).toBeNull()
   })
 
   it('tür: kendisi hariç öteki seriler katalog (aile) sırasında, model sayısına göre dizilmez (SR-92); seri sayısı türdeki yayındaki seri sayısı', async () => {
