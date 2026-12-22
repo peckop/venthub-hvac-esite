@@ -22,6 +22,8 @@ export const VITRIN_SAYFALARI: Readonly<Record<string, readonly `/${string}`[]>>
   // URN-203 arama sonuç sayfası: sorgusuz adres "en az 2 karakter" durumunu çizer ve veritabanı OKUMAZ (aramaYap kısa sorguda yükleyiciyi çağırmaz),
   // bu yüzden DB'siz tarayıcı kapısı tarar. EN adresi dışarıda `search`; proxy içeride `arama` klasörüne yazar (lib/rota/ic-yazim, ALT-320).
   '[lang]/arama': ['/tr/arama', '/en/search'],
+  // STS-45 teklif iste formu: sunucuda yalnız sabit metin ve il/sektör listesi çizilir, veritabanı OKUMAZ (ürün arama yalnız yazınca istemciden çağrılır).
+  '[lang]/teklif-iste': ['/tr/teklif-iste', '/en/request-quote'],
   // Yasal sayfalar (URN-208): DB okumaz, tarayıcı kapısı tarar. EN adresi iç yazımla aynı klasöre gelir.
   '[lang]/yasal/kvkk': ['/tr/yasal/kvkk', '/en/legal/privacy-notice'],
   '[lang]/yasal/gizlilik': ['/tr/yasal/gizlilik', '/en/legal/privacy-policy'],
