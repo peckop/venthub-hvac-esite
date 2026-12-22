@@ -467,7 +467,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
         : { sku: egriModeli.sku, ad: egriModeli.ad, ...(egriOlcusu?.cap === null || egriOlcusu?.cap === undefined ? {} : { cap: egriOlcusu.cap }), kademeler: egriModeli.egri },
     ailedekiler: ustAile === null ? [] : kardesler(ustSeriler, aile.id, sayilar, dil),
     tur,
-    olcu: olcuCizimiOku(aile.olcu_cizimi),
+    olcu: olcuCizimiOku(aile.olcu_cizimi, dil),
   }
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }
   // Kapak fotoğrafı (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendi fotoğrafı serinin yedeğinden önce).

@@ -371,7 +371,7 @@ describe('SeriGovdesi', () => {
     ciz(false, { ...VERI, olcu })
     expect(document.querySelector('#k-olculer')?.hasAttribute('data-yer-tutucu')).toBe(false)
     expect(document.querySelector('#k-olculer [data-olcu-cizim]')).not.toBeNull()
-    expect(screen.getByText('Katalog, s.5')).toBeTruthy()
+    expect(screen.getByText('Katalog · s.5')).toBeTruthy()
   })
 
   it('tür yoksa öteki seri satırı ve tür kartı çizilmez; model seçme kartı kalır', () => {

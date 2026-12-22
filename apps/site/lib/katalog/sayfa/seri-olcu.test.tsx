@@ -9,7 +9,7 @@ const METIN: SeriOlcuMetni = { harfler: 'Ölçü harfleri', not: 'Ölçüler mm.
 
 const OLCU = olcuCizimiOku({
   harf: ['A', 'B'],
-  olcu: { 'VRT-1': { A: 156, B: 23.5 }, 'VRT-2': { A: 200 } },
+  olcu: { 'VRT-1': { A: 156, B: 23.5 }, 'VRT-2': { A: 200 }, 'VRT-3': { A: 210, B: 'M12' } },
   cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [], konum: { A: [0.5, 0.25], B: 'çizimde yok' } }],
   kaynak: { belge: 'Katalog 2024', sayfa: '59' },
 })
@@ -25,6 +25,7 @@ describe('SeriOlcu', () => {
     expect(document.querySelector('[data-olcu-cizim]')?.getAttribute('href')).toBe('https://medya.example/olcu/a.png')
     expect(screen.getAllByText('veri yok').length).toBeGreaterThan(0)
     expect(screen.getAllByText('23,5').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('M12').length).toBeGreaterThan(0)
   })
 
   it('harf çipine basınca yalnız o harfin satırı kalır; tekrar basınca hepsi döner', () => {

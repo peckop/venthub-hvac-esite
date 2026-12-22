@@ -119,7 +119,8 @@ export function SeriOlcu({ olcu, metin, dil }: { olcu: OlcuCizimi; metin: SeriOl
                 birim: olcu.birim,
                 degerler: olcu.modeller.map((m) => {
                   const v = m.degerler[h]
-                  return v === null || v === undefined ? metin.veriYok : sayiBicim(v, yerel)
+                  if (v === null || v === undefined) return metin.veriYok
+                  return typeof v === 'number' ? sayiBicim(v, yerel) : v
                 }),
               }))}
               {...(seciliSira < 0 ? {} : { secili: seciliSira, seciliEtiket: metin.secili })}
