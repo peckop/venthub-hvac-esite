@@ -9,5 +9,7 @@ export function karsilastirEtiketleri(s: Readonly<Record<string, string>>): Mode
     evet: s['t.var'] ?? '',
     hayir: s['t.yok'] ?? '',
     hiz: (n) => (s['ds.n-hiz'] ?? '').split('{n}').join(String(n)),
+    // TR-67: tablodaki ses değeri 3 m ses basıncıdır (`noise_lpa_3m_db`); satır model sayfasıyla aynı anahtarla "Ses basıncı Lp" yazar.
+    ...(s['ds.ses-basinci-lp'] === undefined ? {} : { sesAdi: s['ds.ses-basinci-lp'] }),
   }
 }

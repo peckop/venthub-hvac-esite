@@ -60,6 +60,8 @@ export interface ModelEtiketleri {
   hiz: (n: number) => string
   /** Üst aile kat adı ("Lineo serisi"; sözlükte `ds.seri-kutu-ad`). Verilmezse üst aile katı çizilmez. */
   ustAileAdi?: (ad: string) => string
+  /** 3 m ses basıncı satırının adı (`ds.ses-basinci-lp`, model sayfasındaki ses bölümüyle aynı sözlük anahtarı); verilmezse satır sözlüğün etiketiyle kalır. */
+  sesAdi?: string
 }
 
 export interface KonumOgesi {
@@ -374,7 +376,8 @@ function teknikSatiri(o: CozulenOzellik, yerel: string, etiketler: ModelEtiketle
   if (sesDegeri !== null && typeof o.deger === 'number' && SES_ANAHTARLARI.some((k) => k === o.anahtar)) v = sesDegeri
   if (v === null || v === '') return null
   const birim = (o.birim?.trim() ?? '') !== '' ? (o.birim ?? '').trim() : typeof o.deger === 'number' ? sonektenBirim(o.anahtar) : ''
-  return { ad: o.etiket, v: birim === '' || typeof o.deger === 'boolean' || o.degerEtiketi !== null ? v : `${v} ${birim}` }
+  const ad = etiketler.sesAdi !== undefined && o.anahtar === SES_ANAHTARLARI[0] ? etiketler.sesAdi : o.etiket
+  return { ad, v: birim === '' || typeof o.deger === 'boolean' || o.degerEtiketi !== null ? v : `${v} ${birim}` }
 }
 
 export function teknikGruplari(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, sesDegeri: string | null = null): TeknikGrup[] {

@@ -18,6 +18,11 @@ describe('karsilastirEtiketleri', () => {
     expect(e.hayir).toBe('No')
   })
 
+  it('TR-67: 3 m ses basıncı satırı model sayfasıyla aynı anahtarla adlanır', () => {
+    expect(karsilastirEtiketleri(sozluk('tr')).sesAdi).toBe(sozluk('tr')['ds.ses-basinci-lp'])
+    expect(karsilastirEtiketleri(sozluk('en')).sesAdi).toBe('Sound pressure Lp')
+  })
+
   it('hız etiketi {n} yer tutucusunu doldurur', () => {
     expect(karsilastirEtiketleri(sozluk('tr')).hiz(3)).toContain('3')
   })
