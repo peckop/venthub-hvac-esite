@@ -312,7 +312,8 @@ async function main() {
   const manifest = JSON.parse(ham)
   const ihlal = manifestIhlalleri(manifest)
   if (ihlal.length) { console.error(`⛔ MANIFEST İHLALİ (${ihlal.length}) — HİÇ YAZILMADI:\n  ${ihlal.join('\n  ')}`); return 3 }
-  const planSha = { manifest: sha(ham) }
+  // Parmak izi satır sonundan bağımsız (git CRLF/LF çevirisi izi değiştirmesin): CRLF → LF sonra özet.
+  const planSha = { manifest: sha(ham.replace(/\r\n/g, '\n')) }
   console.log(`MANIFEST ${yol} · ${manifest.satirlar.length} satır · temiz`)
   return a.hedef === 'canli' ? canli(a, manifest, planSha) : unopim(a, manifest, planSha)
 }
