@@ -7,6 +7,7 @@ import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { CategoryCard } from '@/components/ds/listing/CategoryCard'
 import type { Dil } from '@/lib/dil'
 import { kokGruplari, modelSayisiHaritasi, type KokGrubu } from '@/lib/katalog/sayfa/icerik'
+import { ustMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { kategoriSeviyesi } from '@/lib/katalog/sayfa/kategori-seviye'
 import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { suzgecGruplari, type TurSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi'
@@ -18,6 +19,7 @@ import { sozluk } from '@/i18n'
 import { rotaAdresi } from '@/lib/rota'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { SayfaKabi } from './liste-bolumleri'
+import { TurSerit } from './tur-serit'
 import { TurEtkilesim, TurFark, TurSirada } from './tur-istemci'
 
 /**
@@ -82,7 +84,7 @@ export function TurBulunamadi({ dil, agac }: { dil: Dil; agac: KategoriAgacVeris
   const cikis = rotaAdresi('kok', 'urunler', dil)
   return (
     <SayfaKabi tur="kategori">
-      <KategoriAgacli dil={dil} veri={agac}>
+      <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
         <PageTitle baslik={m.bulunamadi}>{cikis === null ? null : <Button tur="cerceveli" href={cikis}>{m.urunlerAdi}</Button>}</PageTitle>
       </KategoriAgacli>
     </SayfaKabi>
@@ -162,20 +164,35 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   ].flatMap((o) => (o.v === null ? [] : [{ ad: o.ad, v: o.v }]))
 
   // Grubun öteki türleri ("Sırada ne var?"): bu adresi taşıyan türün grubu; modeli olmayan tür yok (ağaçla aynı kural).
+  const sz = sozluk(dil)
+  const urunlerAdi = sz['tx.e_urunler'] ?? ''
+  const urunlerAdresi = rotaAdresi('kok', 'urunler', dil)
+  const urunlerBag = urunlerAdresi === null ? {} : { href: urunlerAdresi }
   const grup = gruplar.find((g) => g.turler.some((t) => t.href === veri.adres)) ?? null
   const oteki = (grup?.turler ?? []).filter((t) => t.href !== veri.adres && t.modelSayisi > 0 && t.href !== undefined).slice(0, 6)
 
   return (
     <SayfaKabi tur="kategori">
-      <KategoriAgacli dil={dil} veri={agac}>
-        <div data-vh-dal="telefon" className="md:hidden">
-          <PageCover seviye="urun-turu" baslik={veri.ad} altSatir={seriAlt} ozet={ozet} fotoBoy="kapak" fotoTaraf="sag" foto={{ src: veri.kapakFoto, alt: veri.ad }} mobil dil={dsDil(dil)} />
-        </div>
-        <div data-vh-dal="masaustu" className="hidden md:block">
-          <PageTitle baslik={veri.ad} alt={altSatir} />
+      {/* TR-21…29 (TSR-179): ürün türünde ağaç kayıtsız ziyaretçide AÇIK başlar (prototip `MobileTree yan` ilkDar vermez); grup sayfasıyla aynı kural (GR-20). */}
+      <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', marginTop: 'calc(-1 * var(--kapak-ust))' /* kabuk zaten --kapak-ust üst boşluk veriyor; şerit en üstte, boşluk şeridin altında (GrupUst ile aynı) */ }}>
+          <TurSerit
+            ad={veri.ad}
+            konum={[{ ad: sz['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, { ad: grup?.ad ?? '', ...(grup?.href === undefined ? {} : { href: grup.href }) }, { ad: veri.ad }].filter((k) => k.ad !== '')}
+            geri={grup === null ? { ad: urunlerAdi, ...urunlerBag } : { ad: grup.ad, ...(grup.href === undefined ? {} : { href: grup.href }) }}
+            urunlerAdi={m.urunler}
+            modellerAdi={m.modeller}
+            metin={ustMetni(dil)}
+          />
+          <div data-vh-dal="telefon" className="md:hidden">
+            <PageCover seviye="urun-turu" baslik={veri.ad} altSatir={seriAlt} ozet={ozet} fotoBoy="kapak" fotoTaraf="sag" foto={{ src: veri.kapakFoto, alt: veri.ad }} mobil dil={dsDil(dil)} />
+          </div>
+          <div data-vh-dal="masaustu" className="hidden md:block">
+            <PageTitle baslik={veri.ad} alt={altSatir} />
+          </div>
         </div>
         {veri.seriler.length === 0 ? null : (
-          <section data-vh-dal="telefon" className="md:hidden" aria-labelledby="tur-seriler-telefon" style={BOLUM}>
+          <section id="tur-seriler-bolum" data-vh-dal="telefon" className="md:hidden" aria-labelledby="tur-seriler-telefon" style={BOLUM}>
             <SectionHeading id="tur-seriler-telefon" baslik={m.urunler} mobil />
             <ul style={{ ...IZGARA, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>{kartlar(true)}</ul>
           </section>
