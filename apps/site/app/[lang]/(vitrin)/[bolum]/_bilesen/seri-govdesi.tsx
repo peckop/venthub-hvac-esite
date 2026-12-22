@@ -121,6 +121,7 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
   // Bölüm şeridi prototipin sırasıyla (SR-15): şerit sırası sayfa sırasından farklıdır (SR-16); bölümlerin hepsi sayfada durur, çip yalnız var olan bölüm içindir.
   const bolumler = [
     { id: 'k-modeller', ad: m.modeller },
+    ...veri.kasalar.map((k) => ({ id: `k-${k.id}`, ad: k.baslik })),
     { id: 'k-olculer', ad: m.olculer },
     { id: 'k-aksesuar', ad: m.aksesuarlar },
     { id: 'k-hangisi', ad: m.hangisi },
@@ -170,6 +171,10 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           suzgecler={veri.suzgecler}
           metin={seriListeMetni(dil)}
         />
+        {/* SR-101: üst serinin sayfasında bağlı kasa serisinin ürünleri (kendi model kartlarından; kart etiketi bölüm adı, başlık seri adı değil bölüm adı). */}
+        {veri.kasalar.map((k) => (
+          <SeriOteki key={k.id} id={`k-${k.id}`} kartlar={k.urunler} etiket="" baslik={k.baslik} alt={k.alt} />
+        ))}
         {/* Prototipin sayfa sırası (SR-16): Modeller, Hangisi, Kesit, Ses, Fan performansı, Ölçüler, Aksesuar, Ayrıntılar, SSS. Veri yoksa yer tutucu. */}
         <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu} />
         <BolumYerTutucu id="k-kesit" baslik={m.yapi} {...yerTutucu} />

@@ -14,6 +14,7 @@ import type {
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
+import { kasaBolumleri, type KasaBolumu } from './kasa-bolumu'
 import { enBuyukEgrili } from './seri-egri-oneri'
 
 /**
@@ -164,6 +165,8 @@ export interface SeriSayfasi {
   /** Aynı üst ailedeki öteki seriler (üst aile adı okunduysa). */
   ailedekiler: Array<SeriKarti & { modelSayisi: number }>
   tur: SeriTuru | null
+  /** "Kasalar ve Valf Grupları" gibi bağlı seri bölümleri (SR-101); ilişki yoksa boş. */
+  kasalar: KasaBolumu[]
 }
 
 // ---- teknik alanlar ----------------------------------------------------------------------------------------------------------------
@@ -464,6 +467,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
         : { sku: egriModeli.sku, ad: egriModeli.ad, ...(egriOlcusu?.cap === null || egriOlcusu?.cap === undefined ? {} : { cap: egriOlcusu.cap }), kademeler: egriModeli.egri },
     ailedekiler: ustAile === null ? [] : kardesler(ustSeriler, aile.id, sayilar, dil),
     tur,
+    kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
   }
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }
   // Kapak fotoğrafı (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendi fotoğrafı serinin yedeğinden önce).

@@ -152,6 +152,24 @@ describe('seriSayfasi', () => {
     expect(cagri).toEqual([])
   })
 
+  it('SR-101 (geçici sabit eşleme): Quadro Evo sayfasında kasa serisinin ürünleri markasız adla, bağlantıyla gelir; eşleme yoksa boş', async () => {
+    const quadro = { ...AILE, kod: 'vortice-vort-quadro-evo' }
+    const kasa = { ...ES, id: 'a-kasa', kod: 'avens-qe-b-kasa', ad_tr: 'Avens QE B Kasa Serisi', ad_en: 'Avens QE B Housing Series', marka_id: 'm-v' }
+    const kasaModelleri = [model('VRT-17160', 'Vortice Lineo 100 Quiet', {})]
+    const y = yukleyiciler({
+      aile: () => Promise.resolve(quadro),
+      seriler: () => Promise.resolve([...SERILER, { ...kasa, model_sayisi: 1 }]),
+      aileModelleri: (id) => Promise.resolve(id === 'a-kasa' ? kasaModelleri : MODELLER),
+    })
+    const v = await seriSayfasi(quadro.slug_tr ?? '', ADRES, 'tr', y, ETIKET)
+    expect(v?.kasalar).toHaveLength(1)
+    expect(v?.kasalar[0]).toMatchObject({ id: 'kasalar', baslik: 'Kasalar ve Valf Grupları', alt: 'Avens QE B Kasa Serisi' })
+    expect(v?.kasalar[0]?.urunler.map((u) => [u.slug, u.ad])).toEqual([['VRT-17160', 'Lineo 100 Quiet']])
+    expect(v?.kasalar[0]?.urunler[0]?.href).toContain('17160')
+    const diger = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(diger?.kasalar).toEqual([])
+  })
+
   it('tür: kendisi hariç öteki seriler model sayısı çoktan aza; seri sayısı türdeki yayındaki seri sayısı', async () => {
     const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     expect(v?.tur?.ad).toBe('Kanal Tipi Fanlar')
