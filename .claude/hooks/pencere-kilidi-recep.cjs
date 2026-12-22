@@ -36,18 +36,27 @@ function yaz(metin) {
 
 // ARC-420 1(a) ölçüm sayacı: istemde sesli döküm izi varsa tek satır "<ISO tarih> sesli-iz=<sayı>" ekler.
 // İÇERİK YAZMAZ, kilidin kararını DEĞİŞTİRMEZ. Dosya: VH_SESLI_SAYAC_DOSYASI, yoksa ~/.claude/mod-durum/sesli-sayac.log.
-const SESLI_IZ = /said aloud on a voice call|<voice-call-talk>|\b\p{L}+\s*\(voice\)\s*:/giu
+// Etiket öneki (\p{L}+) bilerek YOK: ş/ğ/ı ile \b birleşince O(n²) gider (denetçi ölçümü, 10 bin karakterde 4 sn); istem de tavanlı.
+const SESLI_IZ = /said aloud on a voice call|<voice-call-talk>|\(voice\)\s*:/gi
+const ISTEM_TAVAN = 200000
+const SAYAC_TAVAN = 65536
 
 // shortcut: dosya 64 KB'ı geçince yazmaz (döndürme yok), ölçüm kısa sürer; sürerse döndürme eklenir.
 function seslIziSay(prompt) {
   try {
-    const n = (prompt.match(SESLI_IZ) || []).length
+    const n = (prompt.slice(0, ISTEM_TAVAN).match(SESLI_IZ) || []).length
     if (!n) return
     const dosya = process.env.VH_SESLI_SAYAC_DOSYASI || path.join(require('os').homedir(), '.claude', 'mod-durum', 'sesli-sayac.log')
+    let boyut = 0
     try {
-      if (fs.statSync(dosya).size > 65536) return
+      boyut = fs.statSync(dosya).size
     } catch {
       fs.mkdirSync(path.dirname(dosya), { recursive: true })
+    }
+    // Dolunca tek "# dolu" satırı: ölçüm "sıfır sesli iz" gibi görünmesin.
+    if (boyut > SAYAC_TAVAN) {
+      if (boyut < SAYAC_TAVAN + 100 && !fs.readFileSync(dosya, 'utf8').endsWith('# dolu\n')) fs.appendFileSync(dosya, '# dolu\n')
+      return
     }
     fs.appendFileSync(dosya, `${new Date().toISOString()} sesli-iz=${n}\n`)
   } catch {

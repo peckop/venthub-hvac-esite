@@ -275,6 +275,35 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · gerçek süreçler (uçtan uca)', () => 
     expect(fs.existsSync(sayac)).toBe(false)
   })
 
+  it('ARC-420 1(a) sayaç: dosya tavanında tek "# dolu" satırı; yazılamaz yolda kilit yine konur; ş/ğ/ı yığını kanca zamanını yemez', () => {
+    const kilit = path.join(gecici, 'sayac2-kilit.json')
+    const gelen = path.join(gecici, 'sayac2-gelen.json')
+    const sayac = path.join(gecici, 'sayac2.log')
+    const e = { ...env('ops-pencere', kilit, gelen), VH_SESLI_SAYAC_DOSYASI: sayac }
+    const sesli = 'said aloud on a voice call'
+
+    fs.writeFileSync(sayac, 'x'.repeat(65537))
+    calis(KOK, 'pencere-kilidi-recep.cjs', istemde(sesli), e)
+    calis(KOK, 'pencere-kilidi-recep.cjs', istemde(sesli), e)
+    const dolu = fs.readFileSync(sayac, 'utf8')
+    expect(dolu.length).toBe(65537 + '# dolu\n'.length) // tek işaret, satır eklenmedi
+    expect(dolu.endsWith('# dolu\n')).toBe(true)
+
+    // sayaç yazamazsa (dizin yerine dosya) Recep yasak sözü yine kilidi koyar
+    const engel = path.join(gecici, 'engel-dosyasi')
+    fs.writeFileSync(engel, '')
+    const bozuk = { ...e, VH_SESLI_SAYAC_DOSYASI: path.join(engel, 'alt', 'sayac.log') }
+    const koy = calis(KOK, 'pencere-kilidi-recep.cjs', istemde(`${sesli} başka pencere açma`), bozuk)
+    expect(koy.status).toBe(0)
+    expect(karar(koy)?.additionalContext).toContain('KİLİT AÇILDI')
+
+    // ReDoS: boşluksuz ş/ğ/ı yığını (eski regex'te 10 bin karakter ~4 sn)
+    const t0 = Date.now()
+    const r = calis(KOK, 'pencere-kilidi-recep.cjs', istemde('aş'.repeat(30000)), e)
+    expect(r.status).toBe(0)
+    expect(Date.now() - t0).toBeLessThan(5000)
+  })
+
   it('FAIL-OPEN: bozuk stdin, istemsiz girdi → çıkış 0 ve sessiz', () => {
     const e = env('ops-pencere', path.join(gecici, 'fo.json'), path.join(gecici, 'fo-gelen.json'))
     for (const g of ['{bozuk', '', JSON.stringify({}), JSON.stringify({ prompt: '' })]) {
