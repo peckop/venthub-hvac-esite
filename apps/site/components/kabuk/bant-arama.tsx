@@ -64,6 +64,8 @@ export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false,
   const [yazilan, setSorgu] = useState<string | null>(null)
   const sorgu = yazilan ?? adresSorgusu
   const [acik, setAcik] = useState(false)
+  // "Temizle" depoyu boşaltır ama kutu zaten boşsa durum değişmez; sürüm sayacı yeniden çizdirir ve liste yeniden okunur.
+  const [, setSonSurum] = useState(0)
   // Öneriler (URN-268): verilmediyse uçtan okunur (gecikmeli, iptal edilebilir, hata sessiz). YALNIZ kutu açıkken: arama
   // sayfası `?q=` ile dolu açılınca kimse yazmadan uç çağrılmaz (iki örnek kurulu olsa da; OPS #3182).
   const okunan = useAramaOneri(sorgu, dil, metin, oneriler === undefined && acik)
@@ -127,11 +129,12 @@ export function BantArama({ adres, metin, dil, mobil = false, genisKutu = false,
             })),
           }}
           // Prototip (aramaKur): doğrudan eşleşmede "tüm sonuçlar" satırı yok; yazım düzeltmesi ve gevşetme notu öneri kutusunda.
-          {...(oneriler === undefined && sorgu.trim().length >= 2 && !okunan.dogrudan ? { tumSonuc: { metin: yerTutucuDoldur(metin['ds.arama-tum'] ?? '', { q: sorgu.trim() }), href: `${adres}?q=${encodeURIComponent(sorgu.trim())}`, onClick: (e) => { e.preventDefault(); ara(sorgu) } } } : {})}
+          {...(oneriler === undefined && sorgu.trim().length >= 2 && !okunan.dogrudan ? { tumSonuc: { metin: yerTutucuDoldur(metin['ds.arama-tum'] ?? '', { q: sorgu.trim() }), href: `${adres}?q=${encodeURIComponent(sorgu.trim())}`, onClick: (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button === 1) return; e.preventDefault(); ara(sorgu) } } } : {})}
           {...(oneriler === undefined && okunan.bunuMu ? { bunuMu: { metin: yerTutucuDoldur(metin['ds.arama-bunu-mu'] ?? '', { ad: okunan.bunuMu.ad }), onClick: () => setSorgu(okunan.bunuMu?.q ?? '') } } : {})}
           {...(oneriler === undefined && okunan.uyari ? { uyari: yerTutucuDoldur(metin['ds.arama-gevsek'] ?? '', { q: okunan.uyari.q, q2: okunan.uyari.q2 }) } : {})}
           // Boş kutuda: son aramalar (8, bu cihazda) ve son baktıklarınız (3). Yalnız kutu açıkken okunur (sunucu çıktısı depoya dokunmaz).
-          {...(acik && !sorgu.trim() ? { sonAramalar: { liste: sonAramalariOku(), onKaydet: sonAramaKaydet, onTemizle: () => { sonAramalariTemizle(); setSorgu('') } }, sonBakilan: sonBakilanSatirlari(dil) } : {})}
+          {...(acik ? { sonAramalar: { liste: sorgu.trim() ? [] : sonAramalariOku(), onKaydet: sonAramaKaydet, onTemizle: () => { sonAramalariTemizle(); setSonSurum((v) => v + 1) } } } : {})}
+          {...(acik && !sorgu.trim() ? { sonBakilan: sonBakilanSatirlari(dil) } : {})}
           eylemler={[
             ...(sesVar ? [{ ad: metin['ds.sesle'] ?? '', onClick: sesle, simge: MIKROFON }] : []),
             { ad: metin['ds.tara'] ?? '', onClick: taraAc, simge: TARA },

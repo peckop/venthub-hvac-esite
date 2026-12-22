@@ -22,7 +22,7 @@ const UC = 'arama-oneri'
 const PENCERE_MS = 10_000
 const AZAMI = 30
 const URUN_AZAMI = 4
-const MODEL_AZAMI = 6
+const MODEL_AZAMI = 4
 const SAYFA_AZAMI = 4
 
 /** Yanıt gövdesi; alanlar arama sayfasıyla aynı kaynaktan (`aramaYap`) gelir. */
@@ -41,6 +41,8 @@ export interface OneriYaniti {
   turler: OneriEslesmeleri['turler']
   /** Sayfa bağlantıları (en çok 4): ad istemcide sözlük anahtarından yazılır. */
   sayfalar: { anahtar: string; href: string }[]
+  /** SSS grubu (AR-P2): soru, alt satırda tür adı, tür sayfası; en çok 3. */
+  sss: OneriEslesmeleri['sss']
   /** Yazım düzeltmesi ("Bunu mu demek istediniz") ve gevşetilmiş sorgu notu. */
   bunuMu: { ad: string; q: string } | null
   gevsek: { q: string; q2: string } | null
@@ -58,7 +60,7 @@ export async function GET(istek: Request): Promise<Response> {
 
   const q = aramaSorgusu(url.searchParams.get('q') ?? undefined)
   if (Array.from(q).length < ARAMA_EN_AZ) {
-    const bos: OneriYaniti = { durum: 'ok', q, tur: null, urunler: [], modeller: [], belgeler: [], markalar: [], gruplar: [], turler: [], sayfalar: [], bunuMu: null, gevsek: null }
+    const bos: OneriYaniti = { durum: 'ok', q, tur: null, urunler: [], modeller: [], belgeler: [], markalar: [], gruplar: [], turler: [], sayfalar: [], sss: [], bunuMu: null, gevsek: null }
     return Response.json(bos, { headers: BASLIK })
   }
 
@@ -74,6 +76,7 @@ export async function GET(istek: Request): Promise<Response> {
       markalar: eslesme.markalar,
       gruplar: eslesme.gruplar,
       turler: eslesme.turler,
+      sss: eslesme.sss,
       sayfalar: sonuc.sayfalar.slice(0, SAYFA_AZAMI).map((s) => ({ anahtar: s.anahtar, href: s.href })),
       bunuMu: sonuc.bunuMu,
       gevsek: sonuc.gevsek,

@@ -3,7 +3,7 @@ import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
-import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { modelListeAdlari } from './marka-on-eki'
 import tetikDosyasi from './arama-sayfa-tetikleri.json'
 import { teknikMetni } from './grup'
@@ -41,6 +41,8 @@ export interface AramaYukleyicileri {
   aileModelleri(aileId: string): Promise<readonly KatalogModelOzet[]>
   /** Marka süzgeci çipleri için (URN-203 AR-13); mevcut önbellekli marka listesi, yeni sorgu değil. Verilmezse marka çipi çıkmaz (öneri ucu bu okumayı yapmaz). */
   markalar?(): Promise<readonly KatalogMarka[]>
+  /** Öneri paneli SSS grubu (AR-P2): kategorinin yayındaki soru-cevapları (önbellekli okuma). Verilmezse SSS grubu çıkmaz. */
+  sss?(kategoriId: string): Promise<readonly KatalogKategoriSss[]>
 }
 
 /** Süzgeç çipi (AR-12, AR-13): `deger` adres parametresidir (tür = kategori kodu, marka = marka slug'ı), `sayi` çapraz sayımdır. */
@@ -663,7 +665,15 @@ export interface OneriMarkaSatiri {
   href?: string
 }
 
+/** Öneri paneli SSS satırı: soru, alt satırda tür adı, tür sayfasına bağlantı (prototip aramaEk: SSS → tür sayfası). */
+export interface OneriSssSatiri {
+  ad: string
+  alt: string
+  href?: string
+}
+
 export interface OneriEslesmeleri {
+  sss: OneriSssSatiri[]
   markalar: OneriMarkaSatiri[]
   gruplar: { ad: string; modelSayisi: number; foto?: string; href?: string }[]
   turler: { ad: string; modelSayisi: number; foto?: string; href?: string }[]
@@ -672,13 +682,14 @@ export interface OneriEslesmeleri {
 export const ONERI_MARKA_AZAMI = 3
 export const ONERI_GRUP_AZAMI = 2
 export const ONERI_TUR_AZAMI = 3
+export const ONERI_SSS_AZAMI = 3
 
 /**
  * Öneri paneli için marka, ürün grubu ve ürün türü adı eşleşmeleri. Aynı `puanla` kuralı (tam, baştan, sözcük başı, içeride; yazım toleransı yok);
  * sıra puan, sonra kısa ad. Yayında modeli olmayan grup ve tür çıkmaz; logosu olmayan marka logosuz çıkar.
  */
 export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: AramaYukleyicileri): Promise<OneriEslesmeleri> {
-  const bos: OneriEslesmeleri = { markalar: [], gruplar: [], turler: [] }
+  const bos: OneriEslesmeleri = { markalar: [], gruplar: [], turler: [], sss: [] }
   const sorgu = sade(aramaSorgusu(girdi.q))
   if (sorgu.replace(/ /gu, '').length < ARAMA_EN_AZ) return bos
   const veri = await veriOku(girdi.dil, y)
@@ -708,7 +719,27 @@ export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: A
       return satir
     })
   const kategoriler = veri.kategoriler.filter((k) => veri.seriler.some((s) => k.kimlikler.has(s.aile.kategori_id)))
+  // SSS (AR-P2, prototip aramaEk): yazılan >2 harfli sözcüklerin HEPSİ soru + cevap + tür adında geçiyorsa; en çok 3; satır tür sayfasına gider.
+  const sozler = sorgu.split(' ').filter((x) => x.length > 2)
+  const sss: OneriSssSatiri[] = []
+  if (y.sss !== undefined && sozler.length > 0) {
+    const okuyucu = y.sss
+    const okunan = await Promise.all(kategoriler.map(async (k) => ({ k, sorular: await okuyucu(k.id) })))
+    for (const { k, sorular } of okunan) {
+      for (const o of sorular) {
+        const soru = (girdi.dil === 'en' ? o.soru_en : o.soru_tr).trim()
+        const cevap = (girdi.dil === 'en' ? o.cevap_en : o.cevap_tr).trim()
+        if (soru === '') continue
+        const yazi = sade(`${soru} ${cevap} ${k.ad}`)
+        if (!sozler.every((x) => yazi.includes(x))) continue
+        const satir: OneriSssSatiri = { ad: soru, alt: k.ad }
+        if (k.href !== undefined) satir.href = k.href
+        sss.push(satir)
+      }
+    }
+  }
   return {
+    sss: sss.slice(0, ONERI_SSS_AZAMI),
     markalar,
     gruplar: sirali(kategoriler.filter((k) => k.kok)).slice(0, ONERI_GRUP_AZAMI).map(kategoriSatiri),
     turler: sirali(kategoriler.filter((k) => !k.kok)).slice(0, ONERI_TUR_AZAMI).map(kategoriSatiri),
