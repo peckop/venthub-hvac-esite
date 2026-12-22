@@ -49,11 +49,11 @@
       "tr": {
         "baslik": "Casals hakkında",
         "paragraf": [
-          { "m": "Casals'ın geçmişi 1881'e uzanıyor. Şirket 1924'te ilk endüstriyel fan modellerini üretmeye başladı.", "k": ["https://www.casals.com/en/company/history/"] },
-          { "m": "Ar-Ge merkezi Sant Joan de les Abadesses ve Ripoll'da. Endüstri ve hizmet sektörü için endüstriyel fan üretiyor; 2019'dan beri Vortice Grubu'nun parçası.", "k": ["https://www.casals.com/en/company/", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
+          { "m": "Casals'ın geçmişi 1881'e, Francesc Casals Fransoy'un Ripoll'da (Girona) açtığı küçük bir atölyeye uzanıyor. Şirket 1924'te ilk endüstriyel fan modellerini üretmeye başladı.", "k": ["https://www.casals.com/en/company/history/"] },
+          { "m": "Üretim tesisleri ve Ar-Ge merkezi Sant Joan de les Abadesses ve Ripoll'da. Endüstri ve hizmet sektörü için endüstriyel fan üretiyor; 2019'dan beri Vortice Grubu'nun parçası.", "k": ["https://www.casals.com/en/company/history/", "https://www.casals.com/en/company/", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
         ],
         "kilometre": [
-          { "y": "1881", "m": "Casals'ın başlangıcı", "k": ["https://www.casals.com/en/company/history/"] },
+          { "y": "1881", "m": "Ripoll'da atölye", "k": ["https://www.casals.com/en/company/history/"] },
           { "y": "1924", "m": "İlk endüstriyel fanlar", "k": ["https://www.casals.com/en/company/history/"] },
           { "y": "2019", "m": "Vortice Grubu'na katıldı", "k": ["https://www.casals.com/en/company/history/", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
         ]
@@ -61,11 +61,11 @@
       "en": {
         "baslik": "About Casals",
         "paragraf": [
-          { "m": "Casals traces its history back to 1881. The company began producing its first industrial fan models in 1924.", "k": ["https://www.casals.com/en/company/history/"] },
-          { "m": "Its R&D centre is in Sant Joan de les Abadesses and Ripoll. It makes industrial fans for industry and the service sector and has been part of the Vortice Group since 2019.", "k": ["https://www.casals.com/en/company/", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
+          { "m": "Casals traces its history to 1881, when Francesc Casals Fransoy opened a small workshop in Ripoll (Girona). The company began producing its first industrial fan models in 1924.", "k": ["https://www.casals.com/en/company/history/"] },
+          { "m": "Its production plants and R&D centre are in Sant Joan de les Abadesses and Ripoll. It makes industrial fans for industry and the service sector and has been part of the Vortice Group since 2019.", "k": ["https://www.casals.com/en/company/history/", "https://www.casals.com/en/company/", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
         ],
         "kilometre": [
-          { "y": "1881", "m": "The beginning of Casals", "k": ["https://www.casals.com/en/company/history/"] },
+          { "y": "1881", "m": "Workshop in Ripoll", "k": ["https://www.casals.com/en/company/history/"] },
           { "y": "1924", "m": "First industrial fans", "k": ["https://www.casals.com/en/company/history/"] },
           { "y": "2019", "m": "Joined the Vortice Group", "k": ["https://www.casals.com/en/company/history/", "https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/"] }
         ]
@@ -100,7 +100,7 @@
       "tr": {
         "baslik": "AVenS hakkında",
         "paragraf": [
-          { "m": "AVenS Havalandırma, Şubat 2017'de İstanbul'da kuruldu.", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] },
+          { "m": "AVenS Havalandırma, iklimlendirme sektöründe uzun yıllar tecrübe kazanmış mühendisler ve alanında uzman kişiler tarafından Şubat 2017'de İstanbul'da kuruldu.", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] },
           { "m": "Vortice ve Casals'ın Türkiye distribütörü. Hücreli fanlar, ısı geri kazanım cihazları, sığınak havalandırma üniteleri ve dikdörtgen kanal tipi fanlar sunuyor.", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] }
         ],
         "kilometre": [
@@ -110,7 +110,7 @@
       "en": {
         "baslik": "About AVenS",
         "paragraf": [
-          { "m": "AVenS Havalandırma was founded in Istanbul in February 2017.", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] },
+          { "m": "AVenS Havalandırma was founded in Istanbul in February 2017 by engineers and specialists with long experience in the HVAC sector.", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] },
           { "m": "It is the Turkish distributor of Vortice and Casals. It offers cabinet fans, heat recovery units, shelter ventilation units and rectangular duct fans.", "k": ["https://www.avensair.com/public/avens-havalandirma-kurucu-ortagi-yusuf-koc"] }
         ],
         "kilometre": [
@@ -159,8 +159,8 @@
       "tr": {
         "baslik": "Danfoss hakkında",
         "paragraf": [
-          { "m": "Danfoss, 1933'te Mads Clausen tarafından Nordborg'daki (Danimarka) çiftlik evinde kuruldu. Şirket 1946'da Danfoss adını aldı.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
-          { "m": "Termostatik radyatör vanasının prototipi 1940'larda geliştirildi.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
+          { "m": "Danfoss'u 1933'te Mads Clausen, ailesinin Nordborg'daki (Danimarka) çiftlik evinde kurdu; ilk ürünleri arasında termostatik genleşme valfleri vardı. Şirket 1946'da Danfoss adını aldı.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
+          { "m": "Termostatik radyatör vanasının prototipi 1940'larda geliştirildi. Merkezi hâlâ aile çiftliğinin hemen yanında, Nordborg'da.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
         ],
         "kilometre": [
           { "y": "1933", "m": "Nordborg'da kuruluş", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
@@ -171,8 +171,8 @@
       "en": {
         "baslik": "About Danfoss",
         "paragraf": [
-          { "m": "Danfoss was founded in 1933 by Mads Clausen in the family farmhouse in Nordborg, Denmark. The company took the name Danfoss in 1946.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
-          { "m": "The prototype of the thermostatic radiator valve was developed in the 1940s.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
+          { "m": "Danfoss was founded in 1933 by Mads Clausen in his parents' farmhouse in Nordborg, Denmark; its first products included thermostatic expansion valves. The company took the name Danfoss in 1946.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
+          { "m": "The prototype of the thermostatic radiator valve was developed in the 1940s. Its headquarters is still right next to the family farm in Nordborg.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
         ],
         "kilometre": [
           { "y": "1933", "m": "Founded in Nordborg", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
