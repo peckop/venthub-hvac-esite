@@ -8,7 +8,7 @@ import { modelListeAdlari } from './marka-on-eki'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri } from './kart-ozellikleri'
 import { KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
-import { egriNoktalari, teknikGruplari, type ModelEtiketleri } from './model-sayfasi'
+import { egriNoktalari, kategoriZinciri, teknikTablosu, type ModelEtiketleri } from './model-sayfasi'
 
 /**
  * Karşılaştır sayfasının verisi (URN-270, şartname KS-5, KS-6, KS-7; TSR-165). SAF + DI: okumalar `KarsilastirYukleyicileri` ile gelir
@@ -132,7 +132,10 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     if (href !== undefined) kayit.href = href
     modeller.push(kayit)
 
-    for (const g of teknikGruplari(m, sozluk, dil, etiketler)) {
+    // KS-14 (OPS 22 Aralık): ürün sayfasıyla AYNI sözlük ve gruplama (teknik-alanlar.json: Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu; alan adı ve sıra),
+    // türü sözlükte olmayan model eski veritabanı sözlüğüne düşer (teknikTablosu). Canlı katalog_ozellik etiketleri artık satır adını belirlemez.
+    const kodlar = kategoriZinciri(agac, seri?.kategori_id ?? null).map((d) => d.kod)
+    for (const g of teknikTablosu(m, sozluk, dil, etiketler, null, kodlar)) {
       let grup = gruplar.find((x) => x.kod === g.kod)
       if (grup === undefined) {
         grup = { kod: g.kod, ad: g.ad, satirlar: new Map() }
