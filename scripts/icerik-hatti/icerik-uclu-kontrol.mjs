@@ -21,6 +21,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
+import { KABUL_EDILEN_FARKLAR } from './icerik-uclu-kabul.mjs'
 import { bozmaUygula, icerikDegerleri, klasorKontrol, ozetle, SITE_SES_SIRASI, ucluKarsilastir } from './icerik-uclu-kurallar.mjs'
 
 const arg = (ad, varsayilan) => { const i = process.argv.indexOf(ad); return i >= 0 ? process.argv[i + 1] : varsayilan }
@@ -89,12 +90,12 @@ for (const [ad, x] of Object.entries(dizin)) if (!ad.startsWith('_') && x && typ
 const dosyalar = [...bulunan.keys()].filter((y) => /-veri-[^/]*\.json$/.test(y) && !y.includes('/')).map((y) => ({ dosya: y, veri: json(join(KLASOR, y)) }))
 const bilinen = new Set([...unopim.keys(), ...canli.keys()])
 let { satirlar, atlanan } = icerikDegerleri(dosyalar, dizinSku, bilinen)
-const temiz = ozetle(ucluKarsilastir(satirlar, unopim, canli, { siteSesSirasi: SITE_SIRASI }))
+const temiz = ozetle(ucluKarsilastir(satirlar, unopim, canli, { siteSesSirasi: SITE_SIRASI, kabul: KABUL_EDILEN_FARKLAR }))
 if (BOZMA) satirlar = bozmaUygula(satirlar)
-const sonuc = ucluKarsilastir(satirlar, unopim, canli, { siteSesSirasi: SITE_SIRASI })
+const sonuc = ucluKarsilastir(satirlar, unopim, canli, { siteSesSirasi: SITE_SIRASI, kabul: KABUL_EDILEN_FARKLAR })
 const o = ozetle(sonuc)
 
-const cikti = { tarih: new Date().toISOString(), icerikKlasoru: KLASOR, icerikDosya: dosyalar.length, atlanan, ozet: { toplam: o.toplam, sayim: o.sayim, kirmizi: o.kirmizi, siteUyumsuz: o.siteUyumsuz }, kirmizi: o.kirmiziSatirlar.slice(0, 500), siteUyumsuz: o.siteUyumsuzSatirlar.slice(0, 500) }
+const cikti = { tarih: new Date().toISOString(), icerikKlasoru: KLASOR, icerikDosya: dosyalar.length, atlanan, ozet: { toplam: o.toplam, kabulEdilen: o.kabul, sayim: o.sayim, kirmizi: o.kirmizi, siteUyumsuz: o.siteUyumsuz }, kirmizi: o.kirmiziSatirlar.slice(0, 500), siteUyumsuz: o.siteUyumsuzSatirlar.slice(0, 500) }
 if (arg('--cikti')) writeFileSync(arg('--cikti'), JSON.stringify(cikti, null, 1))
 console.log(JSON.stringify({ icerikDosya: dosyalar.length, atlanan: { ...atlanan, dNesnesiYok: atlanan.dNesnesiYok.length }, ozet: cikti.ozet }))
 

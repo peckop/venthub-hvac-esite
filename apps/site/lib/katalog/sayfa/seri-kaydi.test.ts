@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seriKaydiOku } from './seri-kaydi'
+import { ozetMetniniCapaGore, seriKaydiOku } from './seri-kaydi'
 
 const HAM = {
   bloklar: [
@@ -81,5 +81,32 @@ describe('seriKaydiOku: hangisi ve kesit', () => {
     expect(seriKaydiOku({ kesit: { ...KESIT, isaretler: [] } }, 'tr')).toBeNull()
     expect(seriKaydiOku({ kesit: 'x' }, 'tr')).toBeNull()
     expect(seriKaydiOku({ kesit: KESIT }, 'tr')?.kesit).not.toBeNull()
+  })
+})
+
+describe('seriKaydiOku: kısa ad', () => {
+  it('kisaAd bu dilin metniyle okunur; yoksa null; tek başına da kayıt sayılır', () => {
+    const kisa = { tr: 'Lineo Quiet', en: 'Lineo Quiet EN' }
+    expect(seriKaydiOku({ kisaAd: kisa }, 'tr')?.kisaAd).toBe('Lineo Quiet')
+    expect(seriKaydiOku({ kisaAd: kisa }, 'en')?.kisaAd).toBe('Lineo Quiet EN')
+    expect(seriKaydiOku({ sss: [{ s: { tr: 'a', en: 'a' }, c: { tr: 'b', en: 'b' } }] }, 'tr')?.kisaAd).toBeNull()
+  })
+})
+
+describe('seriKaydiOku: ozetMetin ve çap süzgeci', () => {
+  const OZET = { metin: { tr: 'Gövdede ses emici kaplama vardır. Ø100’de Quiet ES 639 mm uzundur (Ø100). Ø150’de 31 W çeker (Ø150). Ø100–150 iki hızlıdır.', en: 'It has a lining.' }, sinir: { tr: 'Yer dar ve ses ikincilse Lineo yeterli.', en: '' } }
+
+  it('ozetMetin bu dilin metniyle okunur; sinir dilde yoksa yok; bölüm yoksa null', () => {
+    expect(seriKaydiOku({ ozetMetin: OZET }, 'tr')?.ozetMetin).toEqual({ metin: OZET.metin.tr, sinir: 'Yer dar ve ses ikincilse Lineo yeterli.' })
+    expect(seriKaydiOku({ ozetMetin: OZET }, 'en')?.ozetMetin).toEqual({ metin: 'It has a lining.' })
+    expect(seriKaydiOku({ ozetMetin: { metin: { tr: '', en: '' } } }, 'tr')).toBeNull()
+    expect(seriKaydiOku({ sss: [{ s: { tr: 'a', en: 'a' }, c: { tr: 'b', en: 'b' } }] }, 'tr')?.ozetMetin).toBeNull()
+  })
+
+  it('başka çapın örneği bu sayfada çizilmez (prototip Urun.dc.html:142); aralık cümlesi ve çapsız cümle kalır', () => {
+    const m = OZET.metin.tr
+    expect(ozetMetniniCapaGore(m, 150)).toBe('Gövdede ses emici kaplama vardır. Ø150’de 31 W çeker (Ø150). Ø100–150 iki hızlıdır.')
+    expect(ozetMetniniCapaGore(m, null)).toBe(m)
+    expect(ozetMetniniCapaGore('Ø200 örneği.', 100)).toBeNull()
   })
 })

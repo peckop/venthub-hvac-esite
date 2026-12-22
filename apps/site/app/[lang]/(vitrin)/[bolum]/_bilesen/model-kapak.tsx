@@ -153,7 +153,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         onEkle={onEkle}
         {...(kiyas === null ? {} : { onKarsilastir: () => kiyas.cevir(sku, bilgi), karsilastirmada: kiyas.skular.includes(sku) })}
         {...(guven.length === 0 ? {} : { guven })}
-        {...(wa === undefined || wa === '' ? {} : { iletisim: { metin: urunKonusu } })}
+        iletisim={{ metin: urunKonusu }}
       />
     </>
   )

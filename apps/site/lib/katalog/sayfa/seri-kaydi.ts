@@ -1,4 +1,5 @@
 import type { Dil } from '@/lib/dil'
+import { sayfaAtfiniAyikla } from './sayfa-atfi'
 
 /**
  * Seri kaydı (URN-286): `katalog_aile.seri_kaydi` jsonb alanının SAF ayrıştırıcısı (Katalog yazımı, 2026-12-22; canlıda Lineo Quiet ve In-Line
@@ -52,12 +53,22 @@ export interface SeriKesidi {
   isaretler: readonly SeriKesitIsareti[]
 }
 
+/** Prototipteki `lineo.<dil>.json` `ozet[seri]` metni: `metin` özet paragrafı, `sinir` "ne zaman uygun değil" cümlesi. */
+export interface SeriOzetMetni {
+  metin: string
+  sinir?: string
+}
+
 export interface SeriKaydi {
   bloklar: readonly SeriKaydiBlogu[]
   aksesuar: SeriKaydiAksesuari | null
   sss: readonly SeriKaydiSorusu[]
   hangisi: readonly SeriKaydiSecimi[]
   kesit: SeriKesidi | null
+  /** Seri özet paragrafı ve "ne zaman uygun değil" cümlesi (Katalog PR 3274, `seri_kaydi.ozetMetin`); bölüm yoksa `null` (sayfa çizmez). */
+  ozetMetin: SeriOzetMetni | null
+  /** Kısa seri adı (`seri_kaydi.kisaAd`, örn. "Lineo Quiet"); `katalog_aile.kisa_ad_*` canlıda boş olduğu için yedek kaynak. */
+  kisaAd: string | null
 }
 
 const kayit = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -125,9 +136,17 @@ export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
     }
   }
   const kesit = kesitOku(ham.kesit, dil)
-  if (bloklar.length === 0 && aksesuar === null && sss.length === 0 && hangisi.length === 0 && kesit === null) return null
-  return { bloklar, aksesuar, sss, hangisi, kesit }
+  let ozetMetin: SeriOzetMetni | null = null
+  if (kayit(ham.ozetMetin)) {
+    const m = metin(ham.ozetMetin.metin, dil)
+    const sinir = metin(ham.ozetMetin.sinir, dil)
+    if (m !== null) ozetMetin = { metin: m, ...(sinir === null ? {} : { sinir }) }
+  }
+  const kisaAd = metin(ham.kisaAd, dil)
+  if (bloklar.length === 0 && aksesuar === null && sss.length === 0 && hangisi.length === 0 && kesit === null && ozetMetin === null && kisaAd === null) return null
+  return { bloklar, aksesuar, sss, hangisi, kesit, ozetMetin, kisaAd }
 }
+
 
 const oran = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100 ? v : null)
 
@@ -149,4 +168,37 @@ function kesitOku(ham: unknown, dil: Dil): SeriKesidi | null {
   if (isaretler.length === 0) return null
   const baslik = metin(ham.baslik, dil)
   return { gorsel, alt: metin(ham.alt, dil) ?? '', isaretler, ...(baslik === null ? {} : { baslik }) }
+}
+
+
+/**
+ * "Ürün hakkında" metni (prototip `Urun.dc.html`: `kyOge(/^(Kullanım yeri|Use|Application|Where)/i)`): seri kaydındaki ilk "Kullanım yeri"
+ * öğesinin metni; sayfa atfı ("(s.10)") gösterimde ayıklanır. Öğe yoksa `null` (metin uydurulmaz).
+ */
+export function kullanimYeriMetni(kayit: SeriKaydi | null): string | null {
+  if (kayit === null) return null
+  for (const blok of kayit.bloklar) {
+    for (const oge of blok.ogeler) {
+      if (/^(Kullanım yeri|Use|Application|Where)/i.test(oge.b)) {
+        const t = sayfaAtfiniAyikla(oge.t)
+        if (t !== '') return t
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * Prototip `Urun.dc.html:142`: başka çapın örneği bu sayfada çizilmez. Cümleler ayrılır; "Ø100–150" gibi aralıklar çıkarıldıktan sonra kalan
+ * "Ø<sayı>" çaplarının hepsi modelin çapına eşit değilse cümle düşer. Çapı olmayan cümle kalır. Hiç cümle kalmazsa `null`.
+ */
+export function ozetMetniniCapaGore(metin: string, cap: number | null): string | null {
+  const cumleler = metin.split(/(?<=\.)\s+/)
+  if (cap === null) return metin.trim() === '' ? null : metin.trim()
+  const kalan = cumleler.filter((c) => {
+    const caplar = [...c.replace(/Ø?\d+\s*[–-]\s*Ø?\d+/g, '').matchAll(/Ø(\d+)/g)].map((m) => m[1])
+    return caplar.length === 0 || caplar.every((x) => x === String(cap))
+  })
+  const t = kalan.join(' ').trim()
+  return t === '' ? null : t
 }

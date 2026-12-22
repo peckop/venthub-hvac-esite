@@ -98,6 +98,17 @@ export const trEk = {
   'ds.bm-ara': 'Yazılarda ara',
   // Hiç yazı yokken (EN kökü dahil) liste sayfasının tek bildirimi; prototipte karşılığı yoktur (BM-39).
   'ds.bm-bos': 'Şu anda yayında yazı yok.',
+  // Hakkımızda yeni yazı (TSR-194, Recep kararı 22 Aralık): prototipten BİLİNÇLİ fark; metinler prototip sözlüğünde yok.
+  'hak.giris': 'VentHub, havalandırma ve iklimlendirme ürünlerini tek yerde toplayan yeni bir sitedir. Aradığınız ürünü bulmanız, teknik değerlerini görmeniz ve teklif istemeniz için hazırlandı.',
+  'hak.bulursunuz-b': 'Ne bulursunuz?',
+  'hak.bulursunuz-m': 'Fanlar, ısı geri kazanım cihazları, hava perdeleri ve bunların aksesuarları marka, tür ve kullanım yerine göre dizilidir. Ürün sayfalarında teknik değerler, ölçüler ve varsa üretici belgeleri yer alır.',
+  'hak.kimler-b': 'Kimler için?',
+  'hak.kimler-m': 'Evi ya da iş yeri için ürün arayanlar, proje hazırlayan mühendisler ve montaj yapan ekipler için.',
+  'hak.kaynak-b': 'Bilgiler nereden geliyor?',
+  'hak.kaynak-m': 'Teknik değerleri üreticilerin kataloglarından alırız. Kaynağında bulamadığımız değeri yazmayız.',
+  'hak.sayilar-b': 'Sitede neler var',
+  'hak.iletisim-on': 'Hangi ürünün uygun olduğundan emin değilseniz ',
+  'hak.iletisim-bag': 'bize yazın',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -159,4 +170,14 @@ export const enEk = {
   'ds.bm-liste-alt': 'Answers to the questions asked when choosing ventilation products: how they work, how to choose, and what to look out for.',
   'ds.bm-ara': 'Search articles',
   'ds.bm-bos': 'There are no articles at the moment.',
+  'hak.giris': 'VentHub is a new site that brings ventilation and air-conditioning products together in one place. It is built so that you can find the product you are looking for, see its technical values and request a quote.',
+  'hak.bulursunuz-b': 'What will you find?',
+  'hak.bulursunuz-m': 'Fans, heat recovery units, air curtains and their accessories are arranged by brand, type and place of use. Product pages show technical values, dimensions and, where available, manufacturer documents.',
+  'hak.kimler-b': 'Who is it for?',
+  'hak.kimler-m': 'For people looking for products for their home or workplace, engineers preparing projects, and installation crews.',
+  'hak.kaynak-b': 'Where does the information come from?',
+  'hak.kaynak-m': "We take technical values from manufacturers' catalogs. We do not write a value we cannot find in the source.",
+  'hak.sayilar-b': 'What is on the site',
+  'hak.iletisim-on': 'If you are not sure which product suits you, ',
+  'hak.iletisim-bag': 'write to us',
 } as const satisfies Readonly<Record<string, string>>
