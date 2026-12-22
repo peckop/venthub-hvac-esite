@@ -9,6 +9,7 @@ import { dogrudanKanallar, kiraciIletisimi } from '@/lib/iletisim/veri'
 import { rotaAdresi } from '@/lib/rota'
 import { BELGE_TURLERI, belgeKonusuEkAlanlari } from './destek-belge'
 import { DestekFormu } from './destek-formu'
+import { DestekGeriAramaDugmesi } from './destek-geri-arama'
 import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from './liste-bolumleri'
 import { MetinUst } from './metin-ust'
 
@@ -84,16 +85,22 @@ export function destekGovdesi(dil: Dil) {
             />
           </div>
           <div className="flex flex-col gap-bosluk-12" style={{ flex: '1 1 320px', minWidth: 0 }}>
-            {wa === undefined ? null : (
-              <Card dolgu="var(--bosluk-20)" data-destek="acil">
-                <div className="flex flex-col gap-bosluk-12">
-                  <SectionHeading seviye={3} baslik={s['ds.destek-acil']} />
-                  <Button tur="cerceveli" href={wa.href} target="_blank" rel="noopener noreferrer" style={{ alignSelf: 'flex-start' }}>
+            {/* DS-36/37/38: prototipteki her öğe görünür; WhatsApp numarası yoksa düğme yerine "—" (numara uydurulmaz), süre cümlesi yok (kaynaksız beyan). */}
+            <Card dolgu="var(--bosluk-20)" data-destek="acil">
+              <div className="flex flex-col gap-bosluk-12">
+                <SectionHeading seviye={3} baslik={s['ds.destek-acil']} />
+                {wa === undefined ? (
+                  <span data-destek="acil-yok" style={{ color: 'hsl(var(--text-body))' }}>
+                    —
+                  </span>
+                ) : (
+                  <Button tur="ana" href={wa.href} target="_blank" rel="noopener noreferrer" style={{ alignSelf: 'flex-start' }}>
                     WhatsApp
                   </Button>
-                </div>
-              </Card>
-            )}
+                )}
+                <DestekGeriAramaDugmesi>{s['ds.beni-arayin']}</DestekGeriAramaDugmesi>
+              </div>
+            </Card>
             {kisa.length === 0 ? null : (
               <section data-destek="kisa" aria-label={s['t.once-bunlara-bakin']} className="flex flex-col gap-bosluk-12">
                 <SectionHeading seviye={3} baslik={s['t.once-bunlara-bakin']} />
