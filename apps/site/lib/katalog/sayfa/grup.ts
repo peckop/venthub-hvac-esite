@@ -3,6 +3,7 @@ import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategori, KatalogKategoriSayimi, KatalogKategoriSss, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import type { Json } from '@db/database.types'
+import { modelListeAdlari } from './marka-on-eki'
 import type { GrupBulucuVerisi } from './grup-bulucu-veri'
 import { markasizAd } from './grup-istemci'
 import { ilgiliTurler, type GrupIlgiliTur } from './grup-ilgili'
@@ -286,7 +287,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
         tur: turId,
         marka_suz: marka ?? '',
         degerler,
-        adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
+        adlar: modelListeAdlari(model, marka === undefined || marka === '' ? undefined : marka, aile.kod),
         adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
       }
       if (b.href !== undefined) satir.href = b.href

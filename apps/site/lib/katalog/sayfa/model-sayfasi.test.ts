@@ -366,7 +366,7 @@ describe('modelSayfaVerisi', () => {
   it('komşular: serinin modelleri, çap ve debi ile; teklif listesi için iki dilin adı ve adresi', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(v?.komsular.map((k) => [k.sku, k.cap, k.debi])).toEqual([['VRT-17160', 100, '260'], ['VRT-17161', 125, '320']])
-    expect(v?.komsular[1]?.adlar).toEqual({ tr: 'Lineo 125 Quiet', en: 'Lineo 125 Quiet EN' })
+    expect(v?.komsular[1]?.adlar).toEqual({ tr: 'Vortice Lineo 125 Quiet', en: 'Vortice Lineo 125 Quiet EN' })
     // Rota tablosunda olmayan adres bağlantı almaz (404'e götürmez): kardeşin sahte slug'ı tabloda yok, kendi adresi var.
     expect(v?.komsular[1]?.adresler.tr).toBeNull()
     expect(v?.komsular[1]?.href).toBeUndefined()

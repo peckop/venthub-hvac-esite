@@ -119,7 +119,7 @@ describe('karsilastirVerisi', () => {
     const en = await karsilastirVerisi(['VRT-1', 'VRT-2'], 'en', yukleyiciler(), ETIKET)
     expect(en.modeller.map((m) => m.ad)).toEqual(['Lineo A EN · Quiet', 'Lineo B EN'])
     expect(en.satirlar[0]).toEqual({ grup: 'Electrical', ad: 'Power', degerler: ['27 W', '35 W'] })
-    expect(en.modeller[0]?.adlar).toEqual({ tr: 'Lineo A · Quiet', en: 'Lineo A EN · Quiet' })
+    expect(en.modeller[0]?.adlar).toEqual({ tr: 'Vortice Lineo A · Quiet', en: 'Vortice Lineo A EN · Quiet' })
     // Teklif listesine "Ekle": iki dilin adresi, sayfa dili ne olursa olsun aynı; sayfa dilinin adresi `href` ile aynı (adres yoksa ikisi de boş).
     // Bu fikstürün SKU'ları rota tohumunda yok: adres çözülemezse `null` kalır, uydurma yol yazılmaz.
     expect(v.modeller[0]?.adresler).toEqual(en.modeller[0]?.adresler)

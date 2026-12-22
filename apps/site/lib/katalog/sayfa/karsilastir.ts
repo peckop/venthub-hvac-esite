@@ -4,6 +4,7 @@ import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { OzellikSozlugu } from '@/lib/services/katalog/ozellik'
 import type { KatalogMarka, KatalogMarkaSerisi, KatalogModel, KatalogModelGorsel, KatalogModelKademe, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { modelListeAdlari } from './marka-on-eki'
 import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri } from './kart-ozellikleri'
 import { KARSILASTIR_EN_COK, skulerAyikla } from './karsilastir-sku'
@@ -125,7 +126,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
     const foto = modelFotosu !== undefined ? bos(modelFotosu.yol) : seri === null ? '' : bos(seri.kapak_gorsel_yol)
     const href = modelBaglantilari([m], dil)[0]?.href
     const adresler = { tr: modelBaglantilari([m], 'tr')[0]?.href ?? null, en: modelBaglantilari([m], 'en')[0]?.href ?? null }
-    const kayit: KarsilastirModeli = { sku: m.sku, ad, adlar: { tr: dilAdi(m.ad_tr, m.ad_en, 'tr'), en: dilAdi(m.ad_tr, m.ad_en, 'en') }, adresler }
+    const kayit: KarsilastirModeli = { sku: m.sku, ad, adlar: modelListeAdlari(m, marka?.ad.trim(), seri?.kod ?? ''), adresler }
     if (marka !== undefined && bos(marka.ad) !== '') kayit.marka = marka.ad.trim()
     if (foto !== '') kayit.foto = foto
     if (href !== undefined) kayit.href = href
@@ -166,6 +167,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
       const seriAd = aileKisaAdi(seri, dil) ?? dilAdi(seri.ad_tr, seri.ad_en, dil)
       const seriHref = urunlerAdresi(dil, dil === 'tr' ? seri.slug_tr : seri.slug_en, ['aile'])
       if (seriAd !== null && seriHref !== undefined) veri.seri = { ad: seriAd, href: seriHref }
+      const seriMarka = markalar.find((k) => k.id === seri.marka_id)?.ad.trim()
       const kardesler = (await y.aileModelleri(seri.id)).filter((k) => k.sku !== m.sku).slice(0, 6)
       for (const k of kardesler) {
         const b = modelBaglantilari([k], dil)[0]
@@ -174,7 +176,7 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
           .slice(0, 2)
           .map((d) => (d.birim === undefined ? d.v : `${d.v} ${d.birim}`))
           .join(' · ')
-        veri.oneri.push({ sku: k.sku, ad: adBicim(b.ad, dil), ozet, adlar: { tr: dilAdi(k.ad_tr, k.ad_en, 'tr'), en: dilAdi(k.ad_tr, k.ad_en, 'en') } })
+        veri.oneri.push({ sku: k.sku, ad: adBicim(b.ad, dil), ozet, adlar: modelListeAdlari(k, seriMarka, seri.kod) })
       }
     }
   }
