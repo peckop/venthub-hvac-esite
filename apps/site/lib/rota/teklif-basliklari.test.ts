@@ -60,6 +60,16 @@ describe('teklif onay adresi güvenlik başlıkları (ALT-369)', () => {
     }
   })
 
+  it('kaynaklar rota tablosundaki teklif-onay adresine bağlı: adres değişirse bu test kırmızı olur (kaynak listesi elle taşınmasın)', async () => {
+    const { rotaAdresi } = await import('./cozucu')
+    const liste = await basliklar(true)
+    for (const dil of ['tr', 'en'] as const) {
+      const adres = rotaAdresi('sabit', 'teklif-onay', dil, { no: 'TK-2026-0001' })
+      expect(adres, dil).not.toBeNull()
+      for (const anahtar of Object.keys(BEKLENEN)) expect(etkin(liste, adres ?? '', anahtar), `${adres} ${anahtar}`).toBe(BEKLENEN[anahtar as keyof typeof BEKLENEN])
+    }
+  })
+
   it.each([true, false])('canlı=%s: teklif adresi kişiseldir, son Cache-Control private + no-store (genel max-age=0 kuralı onu gevşetmez)', async (canli) => {
     const liste = await basliklar(canli)
     for (const yol of ['/tr/teklif/T-1', '/en/quote/T-1', '/tr/teklif', '/en/quote/T-1/print']) {
