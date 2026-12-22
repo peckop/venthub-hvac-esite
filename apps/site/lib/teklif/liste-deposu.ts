@@ -148,6 +148,17 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
       }
       yaz(var_ ? kalemler.map((kalem) => (kalem.sku === urun.sku ? yeni : kalem)) : [...kalemler, yeni])
     },
+    /**
+     * Paylaşılan adresten gelen liste (STS-51, TL-20): listede olmayan kod eklenir, olanın adedi değişmez (prototip `iceAl`).
+     * Ad ve fotoğraf adreste taşınmaz; kod bu yüzden ad yerine görünür, kayıt ürüne gidilince tamamlanır.
+     */
+    iceAl(ogeler: readonly { sku: string; adet: number }[]) {
+      const kalemler = al()
+      const yeniler = ogeler
+        .filter((oge) => !kalemler.some((kalem) => kalem.sku === oge.sku))
+        .map((oge): ListeKalemi => ({ sku: oge.sku, adet: adetKirp(oge.adet), ad_tr: null, ad_en: null }))
+      if (yeniler.length) yaz([...kalemler, ...yeniler])
+    },
     adetYaz(sku: string, adet: number) {
       yaz(al().map((kalem) => (kalem.sku === sku ? { ...kalem, adet: adetKirp(adet) } : kalem)))
     },

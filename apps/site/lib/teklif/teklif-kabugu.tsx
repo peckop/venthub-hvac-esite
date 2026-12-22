@@ -12,6 +12,7 @@ import { KabukListesiSaglayici, type KabukListesi } from '@/components/kabuk/lis
 import type { Dil } from '@/lib/dil'
 import { ILLER } from '@/lib/teklif/form/veri'
 import { TALEP_GONDERIMI_ACIK } from '@/lib/teklif/gonderim'
+import { adresiPaylas, listeAdresi } from '@/lib/teklif/paylasim'
 import { kiyasDeposu, type KiyasKalemi } from '@/lib/teklif/kiyas-deposu'
 import { kalemAdi, kalemAdresi, listeDeposu, type ListeKalemi } from '@/lib/teklif/liste-deposu'
 
@@ -20,6 +21,8 @@ const sayfayaGit = (adres: string) => window.location.assign(adres)
 /** O dilin sayfa adresleri; rota tablosu büyük olduğu için sunucuda çözülür, buraya düz metin gelir. */
 export interface TeklifAdresleri {
   karsilastir: string
+  /** Paylaşılan liste adresinin tabanı (`/tr/teklif-iste`); alıcı bu sayfada listeyi içe alır. Verilmezse "Listeyi paylaş" çizilmez. */
+  teklifIste?: string
 }
 
 /** `gitAction` yalnız testte verilir (sunucu düzeni işlev geçiremez). */
@@ -70,6 +73,19 @@ export function TeklifKabugu({
     onSakla: depo.sakla,
     onSaklaGeri: depo.saklaGeri,
     onSaklaSil: depo.saklaSil,
+    iceAl: depo.iceAl,
+    ...(adresler.teklifIste
+      ? {
+          onPaylas: async () => {
+            const adres = listeAdresi(`${window.location.origin}${adresler.teklifIste}`, kalemler)
+            if (!adres) return null
+            return adresiPaylas(adres, {
+              ...(typeof navigator.share === 'function' ? { share: (veri) => navigator.share(veri) } : {}),
+              ...(navigator.clipboard ? { yaz: (metin) => navigator.clipboard.writeText(metin) } : {}),
+            })
+          },
+        }
+      : {}),
     /* Talep panelde 3 adımda tamamlanır (2. adım ve doğrulama çalışır); gönderim kapalıyken Gönder uyarı verir, `onGonder` çağrılmaz. */
     onGonder: () => null,
     gonderimKapali: !TALEP_GONDERIMI_ACIK,

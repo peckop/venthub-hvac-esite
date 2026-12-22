@@ -20,7 +20,10 @@ vi.mock('next/navigation', () => ({
 }))
 vi.setConfig({ testTimeout: 30_000 })
 
-const ADRES = { tr: { karsilastir: '/tr/karsilastir' }, en: { karsilastir: '/en/compare' } }
+const ADRES = {
+  tr: { karsilastir: '/tr/karsilastir', teklifIste: '/tr/teklif-iste' },
+  en: { karsilastir: '/en/compare', teklifIste: '/en/request-quote' },
+}
 
 async function ciz(lang: 'tr' | 'en') {
   const sayfa = await TeklifIsteRotasi({ params: Promise.resolve({ lang }) })
@@ -101,6 +104,24 @@ describe('teklif iste sayfası (STS-45)', () => {
     expect(screen.getByLabelText(/İhtiyacınızı kısaca yazın/)).toBeTruthy()
     expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('325')
     expect((screen.getByLabelText(/Statik basınç/) as HTMLInputElement).value).toBe('130')
+  })
+
+  it('paylaşılan liste adresi (?liste=KOD:ADET) listeye bir kez alınır; listedeki koda dokunmaz, adresten silinir (TL-20)', async () => {
+    window.localStorage.setItem('vh-liste', JSON.stringify([{ sku: 'VRT-1', adet: 5, ad_tr: 'Kanal Fanı', ad_en: null }]))
+    window.history.replaceState(null, '', '/tr/teklif-iste?liste=VRT-1:2,VRT-2:3&x=1')
+    adresSorgusu.deger = 'liste=VRT-1:2,VRT-2:3&x=1'
+    await ciz('tr')
+    await act(async () => {})
+    const kayit = JSON.parse(window.localStorage.getItem('vh-liste') ?? '[]') as { sku: string; adet: number }[]
+    expect(kayit.map((k) => `${k.sku}:${k.adet}`)).toEqual(['VRT-1:5', 'VRT-2:3'])
+    expect(window.location.search).toBe('?x=1')
+  })
+
+  it('bozuk paylaşım adresi listeyi değiştirmez', async () => {
+    adresSorgusu.deger = 'liste=<script>:1,a b:2'
+    await ciz('tr')
+    await act(async () => {})
+    expect(window.localStorage.getItem('vh-liste')).toBeNull()
   })
 
   it('?ihtD tek başına: debi dolu, basınç boş kalır', async () => {
