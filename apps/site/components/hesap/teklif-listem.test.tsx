@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, configure, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { KabukListeBaglam, type KabukListesi } from '@/components/kabuk/liste-saglayici'
@@ -12,7 +12,8 @@ import { TeklifListem, type TeklifListemProps } from './teklif-listem'
  * 3 satır ve "Tümünü gör" (önizleme). Beklenen DAVRANIŞ şartnameden elle yazılmıştır; satırlar gerçek depodan (jsdom localStorage) gelir.
  */
 
-vi.setConfig({ testTimeout: 30_000, asyncUtilTimeout: 30_000 })
+vi.setConfig({ testTimeout: 30_000 })
+configure({ asyncUtilTimeout: 30_000 })
 
 const metin = hesapMetniDilden('tr')
 const T = (anahtar: string): string => metin[anahtar] ?? `⟦${anahtar}⟧`

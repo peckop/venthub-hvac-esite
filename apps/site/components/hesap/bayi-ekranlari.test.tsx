@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, configure, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { Belgelerim, HesapDurumu, HizliSiparis, Kisiler } from './bayi-ekranlari'
@@ -9,7 +9,8 @@ import { hesapMetniDilden } from './dilden-metin'
  * yazma düğmeleri "Gönderim henüz açık değil" der ve ağ çağrısı yapmaz. Beklenen DAVRANIŞ şartnameden elle yazılmıştır.
  */
 
-vi.setConfig({ testTimeout: 30_000, asyncUtilTimeout: 30_000 })
+vi.setConfig({ testTimeout: 30_000 })
+configure({ asyncUtilTimeout: 30_000 })
 
 const metin = hesapMetniDilden('tr')
 const T = (anahtar: string): string => metin[anahtar] ?? `⟦${anahtar}⟧`

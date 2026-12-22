@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, configure, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import type { HesapAdresi } from '@/lib/hesap/adres'
@@ -17,7 +17,8 @@ import { HESAP_SEKMELERI, type HesapSekmesi } from './sekmeler'
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 // Yük altında axe'li testler 5 sn'yi aşabilir: sahte flaky olmasın.
-vi.setConfig({ testTimeout: 30_000, asyncUtilTimeout: 30_000 })
+vi.setConfig({ testTimeout: 30_000 })
+configure({ asyncUtilTimeout: 30_000 })
 
 const metin = hesapMetniDilden('tr')
 const T = (anahtar: string): string => metin[anahtar] ?? `⟦${anahtar}⟧`
@@ -138,6 +139,11 @@ describe('HesapSayfasi · kabuk', () => {
 })
 
 describe('HesapSayfasi · h1 sekmeye göre (onaylı karar 3)', () => {
+  it.each(["Ay$&şe", "Ay$'şe", 'Ay$`şe', 'Ay$$şe', '{ad}'])('ad özel değiştirme dizisi taşısa da harfi harfine yazılır: %s', (ad) => {
+    render(<HesapSayfasi {...props({ kullanici: { ad, eposta: 'ayse@example.com' } })} />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`Merhaba, ${ad}`)
+  })
+
   it('Genel bakış: "Merhaba, {ad}"; ad yoksa e-postanın @ öncesi', () => {
     render(<HesapSayfasi {...props()} />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Merhaba, ayse')
@@ -216,7 +222,7 @@ describe('HesapSayfasi · Adreslerim ve Bilgilerim', () => {
   })
 
   it('boş listeler hata değildir: iki boş durum metni ve iki ekleme düğmesi', () => {
-    const bos = { adresler: { tur: 'tamam', adresler: [] }, profiller: { tur: 'tamam', profiller: [] } } as const
+    const bos: Pick<HesapSayfasiProps, 'adresler' | 'profiller'> = { adresler: { tur: 'tamam', adresler: [] }, profiller: { tur: 'tamam', profiller: [] } }
     const { unmount } = render(<HesapSayfasi {...props({ ...bos, sekme: 'adresler' })} />)
     expect(screen.getByText(T('hs.adr-bos'))).toBeTruthy()
     expect(screen.getByRole('button', { name: T('hs.k-adr-ekle') })).toBeTruthy()

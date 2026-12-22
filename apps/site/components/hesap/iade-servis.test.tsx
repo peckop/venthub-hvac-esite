@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, configure, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import type { HesapAdresi } from '@/lib/hesap/adres'
@@ -12,7 +12,8 @@ import { IadeServis, type IadeServisProps } from './iade-servis'
  * çağrısı yapılmaz. Garanti sekmesi, bedel onayı, aşama çizelgesi ve yazışma bu dilimde YOK. Beklenen DAVRANIŞ şartnameden elle yazılmıştır.
  */
 
-vi.setConfig({ testTimeout: 30_000, asyncUtilTimeout: 30_000 })
+vi.setConfig({ testTimeout: 30_000 })
+configure({ asyncUtilTimeout: 30_000 })
 
 const metin = hesapMetniDilden('tr')
 const T = (anahtar: string): string => metin[anahtar] ?? `⟦${anahtar}⟧`
