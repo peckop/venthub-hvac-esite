@@ -1,6 +1,8 @@
 'use client'
 
 import React from 'react'
+import { PageCover } from '@/components/ds/cover/PageCover'
+import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { KabukSerit } from '@/components/kabuk/kabuk-serit'
 
@@ -34,5 +36,32 @@ export function TurSerit({ ad, konum, geri, urunlerAdi, modellerAdi, metin }: Tu
          Kabuk zaten --kapak-ust üst boşluk veriyor; şerit en üstte, aralık sütun boşluğu + bu alt kenar. */
       style={{ marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--space-block))' }}
     />
+  )
+}
+
+export interface TurKapakProps {
+  ad: string
+  /** Masaüstü başlık altı: "203 model · 19 ürün". */
+  altSatir: string
+  /** Telefon kapağı alt satırı: "19 ürün · 203 model". */
+  seriAlt: string
+  /** Telefon kapağı özet hücreleri (değeri olmayan çağıranca atılmıştır). */
+  ozet: Array<{ ad: string; v: string }>
+  kapakFoto: string | null
+  dil: 'TR' | 'EN'
+  /** Kapak sözcükleri (`ds.urun-turu-ust`, `ds.n-fotograf`, `ds.tam-ekran-ac`): etiket "ÜRÜN TÜRÜ" bunlardan çıkar (TR-109). */
+  metin: Record<string, string>
+}
+
+/**
+ * Ürün türü sayfasının başlığı: telefonda kapak (`PageCover`, etiketli), masaüstünde `PageTitle`. Yalnız biri çizilir, böylece sayfada tek `h1` olur
+ * (kabul turu A: iki dal da DOM'daydı ve biri `display:none` iki `h1` veriyordu). Ölçüt kabuğun ölçü bağlamıdır (`GrupUst` ile aynı kalıp).
+ */
+export function TurKapak({ ad, altSatir, seriAlt, ozet, kapakFoto, dil, metin }: TurKapakProps) {
+  const mobil = React.useContext(OlcuBaglam)
+  return mobil ? (
+    <PageCover seviye="urun-turu" baslik={ad} altSatir={seriAlt} ozet={ozet} fotoBoy="kapak" fotoTaraf="sag" foto={{ src: kapakFoto, alt: ad }} mobil metin={metin} dil={dil} />
+  ) : (
+    <PageTitle baslik={ad} alt={altSatir} />
   )
 }

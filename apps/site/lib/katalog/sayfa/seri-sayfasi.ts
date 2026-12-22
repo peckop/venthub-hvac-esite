@@ -11,7 +11,7 @@ import type {
   KatalogModelOzet,
   KatalogUstAile,
 } from '@/lib/services/katalog/tipler'
-import { dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
+import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
 import { olcuCizimiOku, type OlcuCizimi } from './olcu-cizimi'
@@ -481,7 +481,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
   const kapakYedegi = sirali.find((m) => m.gorseller[0] !== undefined && m.seriGorseli !== true)?.gorseller[0] ?? sirali.find((m) => m.gorseller[0] !== undefined)?.gorseller[0]
   if (kapak !== null) sonuc.kapakFoto = kapak
   else if (kapakYedegi !== undefined) sonuc.kapakFoto = kapakYedegi
-  const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+  const kisaAd = aileKisaAdi(aile, dil)
   if (kisaAd !== null && kisaAd !== ad) sonuc.kisaAd = kisaAd
   return sonuc
 }

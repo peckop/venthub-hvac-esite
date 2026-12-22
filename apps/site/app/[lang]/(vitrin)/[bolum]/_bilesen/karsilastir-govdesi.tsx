@@ -5,6 +5,7 @@ import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { CompareTable, type CompareTableKolon, type CompareTableSatir } from '@/components/ds/data/CompareTable'
+import { Segmented } from '@/components/ds/form/Segmented'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { SectionRail } from '@/components/ds/shell/SectionRail'
 import { VerdictBox } from '@/components/ds/surface/VerdictBox'
@@ -19,7 +20,8 @@ import { SeriSirada, type SeriSiradaProps } from './seri-sirada'
  *
  * Durumlar: 0 model → bilgi kutusu + "Ürünlere git"; 1 model → bilgi kutusu + aynı seriden öneri düğmeleri + "Seriye dön" + "Ürünlere git";
  * 2+ model → kontrol satırı ("Seçimi temizle"), fark yok iletisi, CompareTable (kart içi), eğri bölümü (kayıtlı eğri 2+ ise), sayfa sonu.
- * Prototipte kapalı olan "Yalnız farklar / Tüm satırlar" seçicisi ve katman kipi (KS-22, KS-24) çizilmez.
+ * "Yalnız farklar (n) / Tüm satırlar (n)" seçicisi (KS-12; prototip `farkTikVar = fark>0 && fark<top`): yalnız bazı satırlar farklıysa çizilir ve
+ * varsayılan "yalnız farklar"dır; hepsi farklı ya da hiçbiri farklı değilse seçici yoktur, tüm satırlar görünür. Katman kipi (KS-22, KS-24) çizilmez.
  */
 
 export interface KarsilastirMetin {
@@ -33,6 +35,10 @@ export interface KarsilastirMetin {
   geriDon: string
   /** `t.secimi-temizle`. */
   secimiTemizle: string
+  /** `ds.kars-yalniz-fark`: "Yalnız farklar ({n})". */
+  yalnizFark: string
+  /** `ds.kars-tum-satir`: "Tüm satırlar ({n})". */
+  tumSatir: string
   /** `t.secilen-modellerin-kayitli-degerleri-ayni`. */
   farkYok: string
   /** `t.bir-model-daha-secin` (1 model). */
@@ -96,6 +102,11 @@ const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page'
 const KAP_STILI:React.CSSProperties = { width: '100%', maxWidth: 1200, minWidth: 0, margin: '0 auto' }
 const EGRI_RENKLERI = ['--primary-navy', '--action-terracotta-deep'] as const
 
+/** Satırın değerleri birbirinden farklı mı (boş değer de bir değerdir; `karsilastir.ts` farkYok kuralıyla aynı). */
+export function satirFarkliMi(s: CompareTableSatir): boolean {
+  return s.degerler.some((d) => d !== s.degerler[0])
+}
+
 export function KarsilastirGovdesi({
   dil,
   mobil: mobilProp,
@@ -116,6 +127,12 @@ export function KarsilastirGovdesi({
   const baglamMobil = React.useContext(OlcuBaglam)
   const mobil = mobilProp ?? baglamMobil
   const tabloVar = modelSayisi >= 2 && tablo !== undefined
+  // Fark seçicisi (KS-12): yalnız bazı satırlar farklıysa çizilir, varsayılan "yalnız farklar".
+  const farkliSayi = tablo === undefined ? 0 : tablo.satirlar.filter(satirFarkliMi).length
+  const toplamSatir = tablo === undefined ? 0 : tablo.satirlar.length
+  const secici = farkliSayi > 0 && farkliSayi < toplamSatir
+  const [tumSatirlar, setTumSatirlar] = React.useState(false)
+  const gorunenSatirlar = tablo === undefined ? [] : secici && !tumSatirlar ? tablo.satirlar.filter(satirFarkliMi) : tablo.satirlar
   const baslik = modelSayisi >= 2 ? metin.baslikN.split('{n}').join(String(modelSayisi)) : metin.baslik
   const konum = [
     { ad: metin.anasayfa, href: anasayfaHref },
@@ -125,9 +142,13 @@ export function KarsilastirGovdesi({
   return (
     <main id="icerik" data-tur="karsilastir" className={SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)' }}>
-        <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
-          <SectionRail mobil={mobil} metin={metin.serit} konum={konum} bolumler={[]} />
-        </div>
+        {/* 375'te +9 px üst boşluk (kabul turu A): telefonda şerit bölümsüz ve geri bağlantısız çizilmez (null), ama bu sarmalayıcı yine sütun
+            boşluğunu (20 px) tüketiyordu; prototipte sayfa kapağı doğrudan içerik üstünde başlar. Telefonda sarmalayıcı hiç çizilmez. */}
+        {mobil ? null : (
+          <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
+            <SectionRail mobil={mobil} metin={metin.serit} konum={konum} bolumler={[]} />
+          </div>
+        )}
         <section data-screen-label="Karşılaştır" aria-label={baslik} className="flex flex-col" style={{ ...KAP_STILI, gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
           <PageTitle mobil={mobil} baslik={baslik} alt={metin.alt} style={{ width: '100%' }}>
             <Button tur="cerceveli" onClick={onGeri}>
@@ -146,11 +167,25 @@ export function KarsilastirGovdesi({
           ) : null}
           {tabloVar ? (
             <div className="flex flex-col" style={{ gap: 'var(--bosluk-20)' }}>
-              {onTemizle === undefined ? null : (
+              {onTemizle === undefined && !secici ? null : (
                 <div className="flex flex-wrap items-center" style={{ gap: 'var(--bosluk-10) var(--bosluk-14)' }}>
-                  <Button tur="cerceveli" onClick={onTemizle}>
-                    {metin.secimiTemizle}
-                  </Button>
+                  {secici ? (
+                    <Segmented
+                      tur="kip"
+                      etiket={metin.yalnizFark.split('{n}').join(String(farkliSayi))}
+                      secenekler={[
+                        { id: 'fark', ad: metin.yalnizFark.split('{n}').join(String(farkliSayi)) },
+                        { id: 'tum', ad: metin.tumSatir.split('{n}').join(String(toplamSatir)) },
+                      ]}
+                      secili={tumSatirlar ? 'tum' : 'fark'}
+                      onSec={(id) => setTumSatirlar(id === 'tum')}
+                    />
+                  ) : null}
+                  {onTemizle === undefined ? null : (
+                    <Button tur="cerceveli" onClick={onTemizle}>
+                      {metin.secimiTemizle}
+                    </Button>
+                  )}
                 </div>
               )}
               {farkYok ? (
@@ -158,13 +193,14 @@ export function KarsilastirGovdesi({
                   {metin.farkYok}
                 </span>
               ) : null}
-              <CompareTable kolonlar={tablo.kolonlar} satirlar={tablo.satirlar} kartIci mobil={mobil} dil={dil} />
+              <CompareTable kolonlar={tablo.kolonlar} satirlar={gorunenSatirlar} kartIci mobil={mobil} dil={dil} />
               <EgriBolumu dil={dil} metin={metin} egriler={egriler} />
             </div>
           ) : null}
         </section>
         {sonraki === undefined ? null : (
-          <div style={KAP_STILI}>
+          // KS-17 (kabul turu A): prototipte "Sırada ne var?" kabuktan gelir, 1200 sütununa girmez; sayfa içeriği kadar tam genişliktedir (x=40, 1286 px).
+          <div style={{ width: '100%', minWidth: 0 }}>
             <SeriSirada {...sonraki} />
           </div>
         )}

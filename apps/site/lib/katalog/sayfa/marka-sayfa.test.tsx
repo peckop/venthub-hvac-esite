@@ -445,6 +445,9 @@ describe('marka sayfası: şartname MRK (URN-202)', () => {
     expect(bolum.textContent).toContain('Merkezi Tribiano')
     expect([...bolum.querySelectorAll('time')].map((t) => t.textContent)).toEqual(['1954', '1972', '1974', '1977', '2019'])
     expect(bolum.textContent).toContain('Kaynaklar · 3')
+    // MRK-31: prototipte Kaynaklar varsayılan açık gelir.
+    const kaynakDugme = [...bolum.querySelectorAll('button')].find((b) => b.textContent?.includes('Kaynaklar · 3'))
+    expect(kaynakDugme?.getAttribute('aria-expanded')).toBe('true')
     const adresler = [...bolum.querySelectorAll('li[id^="mrk-tanitim-k"] a')].map((a) => a.getAttribute('href'))
     expect(adresler).toEqual(['https://www.vortice.com/en/company', 'https://www.vortice.com/en/the_history', 'https://www.casals.com/en/news/casals-ventilacion-joins-vortice-group/'])
     expect(bolum.innerHTML.toLowerCase()).not.toMatch(/wikipedia|isib|tesisatmarket|fondazionefiera/)
