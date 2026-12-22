@@ -9,7 +9,7 @@
  * sonra ve `_ops-onay.mjs` kapısından geçerek koşulur (bu pencere koşmaz).
  *
  * Kullanım:
- *   node --env-file=<.env> scripts/db/product-data/katalog-kisa-ad.mjs --kiraci <uuid> --cikti <dizin> [--apply] [--rollback <yedek.json>]
+ *   node --env-file=<.env> scripts/db/product-data/katalog-kisa-ad.mjs --kiraci <uuid> --cikti <dizin> [--apply] [--rollback <yedek.json>] [--beklenen-ozet <sha256>]
  */
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -96,12 +96,16 @@ export const manifestOzeti = (yol = MANIFEST_YOLU) => ozet(readFileSync(yol, 'ut
  * Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez. Yazılı onay yolunda (OPS-804) onay ONAYLI PAKETE bağlanır:
  * diskteki sabit manifestin özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile aynı olmalı; geri almada yedek bu manifestin yazımından
  * olmalı, yazılan değerler manifesttekiyle aynı ve önceki değerler boş olmalı (paket yalnız boş alana yazar).
- * @param {{ apply?: boolean, rollback?: string, kiraci?: string }} a
+ * `--beklenen-ozet <sha256>` verilmişse (OPS, karttaki özetle koşar) diskteki manifestin özeti bununla aynı olmalı; değilse iki onay yolunda da durur.
+ * @param {{ apply?: boolean, rollback?: string, kiraci?: string, beklenenOzet?: string }} a
  * @param {Record<string, string | undefined>} [env]
  * @param {string} [manifestYolu]
  */
 export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
   if (!a.apply && !a.rollback) return
+  if (a.beklenenOzet !== undefined && a.beklenenOzet !== manifestOzeti(manifestYolu)) {
+    throw new Error('YAZIM ONAYI YOK (verilen --beklenen-ozet diskteki manifestin özetiyle eşleşmiyor: onaylanan paket değil)')
+  }
   const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(BETIK) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
   if (d.yol === 'anahtar') return
@@ -129,7 +133,7 @@ export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
   }
 }
 
-const DEGERLI = ['kiraci', 'cikti', 'rollback']
+const DEGERLI = ['kiraci', 'cikti', 'rollback', 'beklenen-ozet']
 export function argumanlar(argv) {
   const a = { apply: false }
   for (let i = 0; i < argv.length; i++) {
@@ -138,7 +142,7 @@ export function argumanlar(argv) {
     if (!ad || !DEGERLI.includes(ad)) throw new Error(`bilinmeyen argüman: ${argv[i]}`)
     const deger = argv[++i]
     if (!deger || deger.startsWith('--')) throw new Error(`--${ad} değer ister`)
-    a[ad] = deger
+    a[ad === 'beklenen-ozet' ? 'beklenenOzet' : ad] = deger
   }
   return a
 }

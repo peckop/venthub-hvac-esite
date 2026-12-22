@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ONAYLI_KIRACI, manifestDenetle, manifestOzeti, planKur, raporDenetle, veriOku, yazimOnayi } from '../katalog-kisa-ad.mjs'
+import { ONAYLI_KIRACI, argumanlar, manifestDenetle, manifestOzeti, planKur, raporDenetle, veriOku, yazimOnayi } from '../katalog-kisa-ad.mjs'
 
 const onay = vi.hoisted(() => ({ izin: true, yazili: true }))
 vi.mock('../_ops-onay.mjs', () => ({
@@ -94,6 +94,21 @@ describe('katalog-kisa-ad paketi (KTL-194)', () => {
       onay.yazili = false
       expect(() => yazimOnayi({ apply: true }, {}, '/yok.json')).not.toThrow()
       onay.yazili = true
+    })
+    it('--beklenen-ozet: yanlış özet iki onay yolunda da yazım için atılır, doğru özet ve verilmemiş özet geçer', () => {
+      const yanlis = 'a'.repeat(64)
+      expect(() => yazimOnayi({ apply: true, kiraci: ONAYLI_KIRACI, beklenenOzet: yanlis }, {})).toThrow('--beklenen-ozet')
+      expect(() => yazimOnayi({ rollback: yedek({}), kiraci: ONAYLI_KIRACI, beklenenOzet: yanlis }, {})).toThrow('--beklenen-ozet')
+      onay.yazili = false
+      expect(() => yazimOnayi({ apply: true, beklenenOzet: yanlis }, {})).toThrow('--beklenen-ozet')
+      onay.yazili = true
+      expect(() => yazimOnayi({ apply: true, kiraci: ONAYLI_KIRACI, beklenenOzet: manifestOzeti() }, {})).not.toThrow()
+      expect(() => yazimOnayi({ apply: true, kiraci: ONAYLI_KIRACI }, {})).not.toThrow()
+      expect(() => yazimOnayi({ apply: false, beklenenOzet: yanlis }, {})).not.toThrow()
+    })
+    it('argüman ayrıştırma: --beklenen-ozet değer ister ve beklenenOzet olarak okunur', () => {
+      expect(argumanlar(['--beklenen-ozet', 'ab']).beklenenOzet).toBe('ab')
+      expect(() => argumanlar(['--beklenen-ozet'])).toThrow('değer ister')
     })
     it('yazılı onay yalnız onaylı kiracı için geçer: başka kiracı --apply ve --rollback için atılır, anahtar yolu etkilenmez', () => {
       const baska = '00000000-0000-0000-0000-000000000001'
