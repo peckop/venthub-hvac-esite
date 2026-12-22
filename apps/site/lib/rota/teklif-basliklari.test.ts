@@ -60,8 +60,13 @@ describe('teklif onay adresi güvenlik başlıkları (ALT-369)', () => {
     }
   })
 
-  it.each([true, false])('canlı=%s: önbellek başlığı (URN-277) teklif adresinde de korunur', async (canli) => {
+  it.each([true, false])('canlı=%s: teklif adresi kişiseldir, son Cache-Control private + no-store (genel max-age=0 kuralı onu gevşetmez)', async (canli) => {
     const liste = await basliklar(canli)
-    for (const yol of ['/tr/teklif/T-1', '/en/quote/T-1']) expect(etkin(liste, yol, 'Cache-Control'), yol).toBe('max-age=0, must-revalidate')
+    for (const yol of ['/tr/teklif/T-1', '/en/quote/T-1', '/tr/teklif', '/en/quote/T-1/print']) {
+      expect(etkin(liste, yol, 'Cache-Control'), yol).toContain('private')
+      expect(etkin(liste, yol, 'Cache-Control'), yol).toContain('no-store')
+    }
+    // Komşu vitrin adresi genel kuralda kalır.
+    expect(etkin(liste, '/tr/teklif-iste', 'Cache-Control')).toBe('max-age=0, must-revalidate')
   })
 })
