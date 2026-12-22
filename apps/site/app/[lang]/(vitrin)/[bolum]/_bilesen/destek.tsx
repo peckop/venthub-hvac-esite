@@ -14,7 +14,7 @@ import { MetinUst } from './metin-ust'
 
 /**
  * Destek (URN-241): `/tr/destek`, `/en/support`. Prototip `templates/destek/Destek.dc.html`. Sol: konu, soru ve iletişim alanları
- * (gönderim ucu bağlanana kadar gönderme düğmesi yok). Sağ: acil kanal (WhatsApp, yalnız numara varsa) ve "Önce bunlara bakın"
+ * (TSR-164: "Destek iste" düğmesi alanları denetler; gönderim ucu bağlanana kadar "açık değil" der, veri gitmez). Sağ: acil kanal (WhatsApp, yalnız numara varsa) ve "Önce bunlara bakın"
  * kısa yolları. SUNUCU bileşenidir; yalnız form istemcidir.
  *
  * Prototipten BİLİNÇLİ fark: sayfa açıklaması (`tx.e_destekNot`: model ve hat değerleri soruya kendiliğinden eklenir; o bağlam kutusu
@@ -70,6 +70,13 @@ export function destekGovdesi(dil: Dil) {
                 kvkkLink: s['tx.e_kvkkLink'],
                 kvkkSon: s['tx.e_kvkkSon'],
                 kvkkHref: rotaAdresi('sabit', 'yasal-kvkk', dil),
+                gonder: s['tx.e_destekIsteN'],
+                eksikBaslik: s['ds.teklif-eksik-baslik'],
+                eksikListe: s['tf.eksik-liste'],
+                soruHata: s['ds.destek-eksik'],
+                epostaHata: s['ds.teklif-eposta-hata'],
+                telHata: s['ds.teklif-telefon-hata'],
+                kapali: s['geriarama.kapali'],
               }}
             />
           </div>
