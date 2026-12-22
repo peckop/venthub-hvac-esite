@@ -1,0 +1,63 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { teklifOnayMetniDilden } from '@/components/teklif-onay/dilden-metin'
+import { TeklifOnaySayfasi } from '@/components/teklif-onay/teklif-onay-sayfasi'
+import { sozluk } from '@/i18n'
+import { dilMi } from '@/lib/dil'
+import { satisKipiYukle } from '@/lib/kip/satis-kipi'
+import { rotaAdresi } from '@/lib/rota'
+import { ONAY_UCLARI_ACIK } from '@/lib/teklif/gonderim'
+import { bugunIso } from '@/lib/teklif/onay/bicim'
+import { teklifOku } from '@/lib/teklif/onay/oku'
+
+/**
+ * Müşteri teklif onay sayfası (STS-52, TSR-200): `/tr/teklif/{no}?k=<belirteç>`, `/en/quote/{no}?k=<belirteç>` (EN adres içeride bu
+ * klasöre yazılır, `lib/rota/ic-yazim.ts`; rota tablosu `teklif-onay`: noindex, site haritasında yok, belirteç zorunlu). Kişiye
+ * özel ve belirteçlidir: her istekte çizilir (`force-dynamic`), önbelleğe girmez; arama motoruna girmez. Cetvel: rendering-cache-standard.md.
+ *
+ * ⛔ VERİ SAĞLAYICISI BAĞLI DEĞİL: yeni sitede müşteri bağlantısıyla teklif okuyan uç yoktur (kabul, kod, istek, ret, imzalı yükleme
+ * uçları da yoktur). `teklifOku()` bu yüzden HER istekte `yok` döner ve sayfa `notFound()` verir: UCU OLMAYAN SAYFA CANLIDA 404
+ * VERİR; görünüm `components/teklif-onay` testleriyle, bu sayfanın bulunan-teklif dalı sahte sağlayıcıyla kanıtlanır. Sağlayıcı ve
+ * uçlar AYRI kart ve AYRI güvenlik incelemesidir (ödeme, KVKK, yetki alanı; INV-AUTH-DEFINER-ANON-1).
+ *
+ * Satış kipi yalnız teklif bulunduktan sonra okunur (tüketici onayları satış kipine bağlıdır); okuma başarısızsa kapalı sayılır (fail-closed).
+ * Bugün sunucuda hesaplanır (Türkiye günü); görünüm saat okumaz.
+ */
+export const dynamic = 'force-dynamic'
+
+type Ozellikler = {
+  params: Promise<{ lang: string; no: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export async function generateMetadata({ params }: Pick<Ozellikler, 'params'>): Promise<Metadata> {
+  const { lang } = await params
+  if (!dilMi(lang)) return {}
+  return { title: sozluk(lang)['mo.baslik'], robots: { index: false, follow: false } }
+}
+
+export default async function TeklifOnayRotasi({ params, searchParams }: Ozellikler) {
+  const { lang, no } = await params
+  if (!dilMi(lang)) notFound()
+  const sorgu = await searchParams
+  const ham = sorgu['k']
+  const belirtec = typeof ham === 'string' && ham !== '' ? ham : null
+  // Belirteçsiz açılmaz (rota tablosu notu): numara tek başına teklifi açmaz.
+  if (belirtec === null) notFound()
+
+  const sonuc = await teklifOku({ no, belirtec, dil: lang })
+  if (sonuc.tur === 'yok') notFound()
+
+  const kip = await satisKipiYukle()
+  return (
+    <TeklifOnaySayfasi
+      gorunum={sonuc.gorunum}
+      metin={teklifOnayMetniDilden(lang)}
+      dil={lang}
+      bugun={bugunIso(new Date())}
+      satisKipiAcik={kip.acik}
+      ucAcik={ONAY_UCLARI_ACIK}
+      adresler={{ onBilgi: rotaAdresi('sabit', 'yasal-onbilgi', lang), mesafeli: rotaAdresi('sabit', 'yasal-mesafeli', lang) }}
+    />
+  )
+}
