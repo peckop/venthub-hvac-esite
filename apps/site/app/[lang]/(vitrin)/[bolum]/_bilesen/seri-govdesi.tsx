@@ -7,7 +7,7 @@ import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
 import { seriKartMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
-import { BolumYerTutucu } from './bolum-yer-tutucu'
+import { BOS_DEGER, BolumYerTutucu } from './bolum-yer-tutucu'
 import { SayfaKabi } from './liste-bolumleri'
 import { SeriOteki } from './seri-oteki'
 import { SeriModelListesi } from './seri-model-listesi'
@@ -105,6 +105,11 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
   ]
 
   const ailedekiler = veri.ustAile === null || veri.ailedekiler.length === 0 ? null : veri.ailedekiler
+  // Kapak üst etiketi (SR-19; prototip `Aile.dc.html` 159: yalnız ailede birden çok seri varken): "Lineo serisi · 4 ürün"; sayı = bu seri + ailedeki öteki seriler (veriden, uydurma yok).
+  const ustAileEtiketi =
+    ailedekiler === null || veri.ustAile === null
+      ? null
+      : { ad: seriMetniDoldur(s['ds.aile-etiket'], { ad: veri.ustAile.ad, n: String(ailedekiler.length + 1) }), ...(veri.ustAile.href === undefined ? {} : { href: veri.ustAile.href }) }
   // Bölüm şeridi prototipin sırasıyla (SR-15): şerit sırası sayfa sırasından farklıdır (SR-16); bölümlerin hepsi sayfada durur, çip yalnız var olan bölüm içindir.
   const bolumler = [
     { id: 'k-modeller', ad: m.modeller },
@@ -130,7 +135,8 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           dil={dil}
           ad={gorunenAd}
           {...(marka === undefined ? {} : { marka })}
-          {...(veri.marka?.logo === undefined ? {} : { markaLogo: veri.marka.logo })}
+          {...(ustAileEtiketi === null ? {} : { ustAile: ustAileEtiketi })}
+          iddia={null}
           tanim={veri.tanim}
           {...(veri.kapakFoto === undefined ? {} : { kapakFoto: veri.kapakFoto })}
           kapakAlt={veri.ad}
@@ -138,8 +144,12 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           konum={konum}
           geri={geri}
           bolumler={bolumler}
+          perfDugmesi={`${s['ds.fan-performansi']} ↓`}
+          perfHedefi="k-performans"
           modellerDugmesi={`${m.modeller} ↓`}
           modellerHedefi="k-modeller"
+          katalogDugmesi={s['ds.katalog-modu']}
+          bosDeger={BOS_DEGER}
           metin={seriUstMetni(dil)}
         />
         <SeriModelListesi
