@@ -3,7 +3,7 @@
 /**
  * Vitrin kabuğunu tarayıcıdaki teklif listesine bağlar (STS-40). Depo `lib/teklif/liste-deposu`, bağlanma noktası
  * `KabukListesiSaglayici`; burada yalnız ikisi birleştirilir. Talep panelde 3 adımda tamamlanır (STS-51, prototip 11-23);
- * gönderim kapalıyken `onGonder` bağlanmaz (kapalı gönderim uyarısı DS'e geldiğinde bağlanacak, STS-51 PR gövdesi).
+ * gönderim kapalıyken (`lib/teklif/gonderim.ts`) panel Gönder'de uyarı verir ve talep gitmez.
  */
 import { useEffect, useState, type ReactNode } from 'react'
 
@@ -11,6 +11,7 @@ import { KabukKiyasSaglayici, type KabukKiyasi } from '@/components/kabuk/kiyas-
 import { KabukListesiSaglayici, type KabukListesi } from '@/components/kabuk/liste-saglayici'
 import type { Dil } from '@/lib/dil'
 import { ILLER } from '@/lib/teklif/form/veri'
+import { TALEP_GONDERIMI_ACIK } from '@/lib/teklif/gonderim'
 import { kiyasDeposu, type KiyasKalemi } from '@/lib/teklif/kiyas-deposu'
 import { kalemAdi, kalemAdresi, listeDeposu, type ListeKalemi } from '@/lib/teklif/liste-deposu'
 
@@ -69,6 +70,9 @@ export function TeklifKabugu({
     onSakla: depo.sakla,
     onSaklaGeri: depo.saklaGeri,
     onSaklaSil: depo.saklaSil,
+    /* Talep panelde 3 adımda tamamlanır (2. adım ve doğrulama çalışır); gönderim kapalıyken Gönder uyarı verir, `onGonder` çağrılmaz. */
+    onGonder: () => null,
+    gonderimKapali: !TALEP_GONDERIMI_ACIK,
     ekle: depo.ekle,
     onAdet: depo.adetYaz,
     onSil: depo.sil,

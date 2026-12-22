@@ -38,6 +38,7 @@ function Gozlem() {
       <output>{kabuk?.urunler.map((u) => `${u.ad}:${u.adet}`).join(',') ?? ''}</output>
       <p data-testid="saklanan">{kabuk?.saklananlar?.map((u) => `${u.ad}:${u.adet}`).join(',') ?? ''}</p>
       <p data-testid="iller">{kabuk?.iller.length ?? 0}</p>
+      <p data-testid="kapali">{String(kabuk?.gonderimKapali)}</p>
     </>
   )
 }
@@ -146,6 +147,8 @@ describe('TeklifKabugu', () => {
     expect(cizilen()).toBe('')
     expect(screen.getByTestId('saklanan').textContent).toBe('Kanal Fanı:2')
     expect(screen.getByTestId('iller').textContent).toBe('81')
+    /* Gönderim kapalıyken panel Gönder'de uyarı verir (lib/teklif/gonderim.ts). */
+    expect(screen.getByTestId('kapali').textContent).toBe('true')
     ilk.unmount()
     render(
       <Kabuk dil="en">

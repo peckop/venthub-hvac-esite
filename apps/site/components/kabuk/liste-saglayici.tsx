@@ -28,6 +28,8 @@ export interface KabukListesi {
   onSaklaGeri?: QuotePanelProps['onSaklaGeri']
   onSaklaSil?: QuotePanelProps['onSaklaSil']
   onGonder?: QuotePanelProps['onGonder']
+  /** Gönderim henüz açık değil: Gönder'e basınca panel "gönderim henüz açık değil" uyarısını gösterir, talep gitmez, bilgiler kalır. */
+  gonderimKapali?: boolean
   /** Panelde gönderme yoksa "Talebi tamamla" bu işlevi çağırır (teklif listesi sayfasına gider). `onGonder` varsa o kullanılır. */
   onTamamla?: QuotePanelProps['onTamamla']
   iller: NonNullable<QuotePanelProps['iller']>
