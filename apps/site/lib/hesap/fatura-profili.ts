@@ -211,6 +211,14 @@ export async function faturaProfiliGuncelle(
 ): Promise<HesapSonucu<{ profil: HesapFaturaProfili }>> {
   // Boş vergi no yalnız bireysel tür AÇIKÇA verilmişse geçer (null yazılır); türü bilinmeyen ya da kurumsal yamada reddedilir.
   const vergiNoBosVerildi = yama.tax_number === null || bosVerildi(yama.tax_number ?? undefined)
+  // Tür değişimi satırdaki eski numarayı yeni türde bırakmasın: tür verilen yama vergi no'yu da verir ve biçim türe uyar
+  // (bireysel boş ya da 11 hane; kurumsal 10 ya da 11 hane). Biçim güvencesi formdakiyle aynıdır, sunucuda yinelenir.
+  const turVarVergiYok = yama.profile_type !== undefined && yama.tax_number === undefined
+  const vergiBicimiKotu =
+    yama.profile_type !== undefined &&
+    !bosMu(yama.tax_number) &&
+    !(yama.profile_type === 'individual' ? /^\d{11}$/ : /^\d{10,11}$/).test(yama.tax_number?.trim() ?? '')
+  if (turVarVergiYok || vergiBicimiKotu) return hata('gecersiz_girdi')
   if (id.trim() === '' || (vergiNoBosVerildi && yama.profile_type !== 'individual') || bosVerildi(yama.city) || bosVerildi(yama.district) || bosVerildi(yama.address_line)) {
     return hata('gecersiz_girdi')
   }
