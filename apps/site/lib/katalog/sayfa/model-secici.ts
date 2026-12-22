@@ -3,8 +3,8 @@ import type { VariantPickerEksen } from '@/components/ds/product/VariantPicker'
 /**
  * Model sayfasının çap + motor seçicisi (MD-16, MD-25; prototip `Urun.dc.html` "Çap · Motor"): seri modelleri çap × motor tipi (AC/EC) bileşimleridir.
  * Çap seçenekleri benzersiz çaplardır ("Ø100", 6 tane), motor ikinci eksendir (AC/EC); bileşimi olmayan seçenek pasiftir. Seçim, seçilen bileşimin
- * modelinin sayfasına gider. SAF: DS bileşeni ve kabuk içe alınmaz (yalnız tip). Motor bilgisi olmayan seride (ya da tek motorlu seride) eski tek
- * eksen kalır: seçenek başına bir model, aynı çapta iki model "Ø100 · KOD" ile ayrılır.
+ * modelinin sayfasına gider. SAF: DS bileşeni ve kabuk içe alınmaz (yalnız tip). Tek motorlu seride de iki eksen çizilir (prototip `Urun.dc.html` eksenleri her zaman çap + motor;
+ * motor tek seçenektir). Motor bilgisi hiç olmayan seride eski tek eksen kalır: seçenek başına bir model, aynı çapta iki model "Ø100 · KOD" ile ayrılır.
  */
 
 export interface SeciciKomsu {
@@ -32,7 +32,7 @@ export function seciciKur(komsular: readonly SeciciKomsu[], sku: string, etiket:
   if (capli.length < 2) return null
   const ben = capli.find((k) => k.sku === sku)
   const motorlar = [...new Set(capli.flatMap((k) => (k.motor === undefined ? [] : [k.motor])))].sort((a, b) => a.localeCompare(b, 'en-US'))
-  if (ben === undefined || ben.cap === undefined || ben.motor === undefined || motorlar.length < 2) return tekEksen(capli, sku, etiket.cap)
+  if (ben === undefined || ben.cap === undefined || ben.motor === undefined || motorlar.length < 1) return tekEksen(capli, sku, etiket.cap)
 
   const caplar = [...new Set(capli.map((k) => k.cap ?? 0))].sort(sayiSirasi)
   const cap = ben.cap

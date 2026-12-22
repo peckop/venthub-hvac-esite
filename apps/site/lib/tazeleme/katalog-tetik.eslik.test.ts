@@ -126,7 +126,6 @@ const MUAF_GEREKCE: Readonly<Record<string, string>> = {
   katalog_model_fiyat: 'yalniz fiyat etiketi uretir; fiyat oturuma bagli oldugundan onbellege girmez (INV-FIYAT-SIZINTI-3), tuketen okuma yok (bekleme.ts)',
   katalog_fiyat_listesi: 'yalniz fiyat etiketi uretir; ayni gerekce (bekleme.ts: fiyat)',
   katalog_model_stok: 'yalniz stok etiketi uretir; stok tuketen okuma Dalga 1 (bekleme.ts: stok)',
-  site_settings: 'kiracisiz tek ayar tablosu; satis-kipi/fiyat/sitemap uretir, hicbiri tuketilmiyor (bekleme.ts); tetigi eski kanalda kurulu (on_site_settings_satis_kipi_ins/upd/del -> handle_supabase_webhook)',
 }
 
 interface Girdi {
