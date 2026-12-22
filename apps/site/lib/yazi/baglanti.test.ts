@@ -121,4 +121,20 @@ describe('gerçek fikstür gövdeleri (18 yazı) ve gerçek rota tablosu', () =>
     expect(toplam).toBeGreaterThan(0)
     expect(cozulen / toplam).toBeGreaterThan(0.8)
   })
+
+  // KTL-182: 18 yazıda çözülmeyen vh: bağlantısı SIFIRdır; yazıya yeni bir eski kimlik girerse ve eşleme yoksa bu test kırmızı olur.
+  it('18 yazıda çözülmeyen vh: bağlantısı yok (iki dilde)', async () => {
+    const { ROTA_TABLOSU } = await import('../rota')
+    const yazi = yazilar.map((y) => ({ kod: y.kod, slug_tr: y.slug_tr }))
+    for (const dil of ['tr', 'en'] as const) {
+      const cozulmeyen: string[] = []
+      for (const y of yazilar) {
+        const bloklar = yaziGovdesiCoz(y.govde).parcalar.flatMap((x) => [...x.bloklar, ...(x.tur === 'sss' ? x.sorular.flatMap((q) => q.bloklar) : [])])
+        const hedefler = vhHedefleri(bloklar)
+        const harita = vhAdresleriCoz(hedefler, { yazilar: yazi, tablo: ROTA_TABLOSU }, dil)
+        for (const h of hedefler) if (harita[h] === undefined) cozulmeyen.push(`${y.kod}: ${h}`)
+      }
+      expect(cozulmeyen, dil).toEqual([])
+    }
+  })
 })
