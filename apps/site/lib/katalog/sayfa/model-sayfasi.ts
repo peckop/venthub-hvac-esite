@@ -418,7 +418,7 @@ export function teknikDegerleri(model: KatalogModel, sozluk: OzellikSozlugu, dil
 }
 
 /** Teknik tablo: kategori türü prototip sözlüğünde varsa prototip gruplaması (Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu), yoksa veritabanı sözlüğü gruplaması. */
-function teknikTablosu(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, sesDegeri: string | null, kategoriKodlari: readonly string[]): TeknikGrup[] {
+export function teknikTablosu(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri, sesDegeri: string | null, kategoriKodlari: readonly string[]): TeknikGrup[] {
   const tur = teknikTuru(kategoriKodlari)
   if (tur === null) return teknikGruplari(model, sozluk, dil, etiketler, sesDegeri)
   return teknikGruplariProtokol(teknikDegerleri(model, sozluk, dil, etiketler, sesDegeri), tur, dil)
@@ -436,7 +436,7 @@ function olculer(teknik: Json, dil: Dil): TeknikSatir[] {
   return satirlar.sort((a, b) => a.ad.localeCompare(b.ad, 'en'))
 }
 
-function kategoriZinciri(agac: readonly KategoriDugumu[], kategoriId: string | null): KategoriDugumu[] {
+export function kategoriZinciri(agac: readonly KategoriDugumu[], kategoriId: string | null): KategoriDugumu[] {
   if (kategoriId === null) return []
   const yol = (liste: readonly KategoriDugumu[], onceki: KategoriDugumu[]): KategoriDugumu[] | null => {
     for (const d of liste) {
