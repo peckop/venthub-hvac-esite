@@ -7,6 +7,7 @@ import type { GrupBulucuVerisi } from './grup-bulucu-veri'
 import { markasizAd } from './grup-istemci'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
 import { kartDegerleri, sutunSec, type SutunKodu } from './kart-ozellikleri'
+import { egriNoktalari } from './model-sayfasi'
 import { teknikSayi } from './tur-sayfasi'
 
 /**
@@ -79,6 +80,8 @@ export interface GrupModeli {
   ses?: number
   sicak?: number
   kontrol?: 'nem' | 'zaman' | 'sade'
+  /** En yüksek hız fan eğrisi (`teknik.pq_curve`, [debi m³/h, basınç Pa]); `?ihtD&ihtP` ihtiyaç süzmesi bununla çalışır (HS-143). Geçerli eğrisi (≥2 nokta) olmayan modelde yoktur. */
+  egri?: Array<[number, number]>
   /** Süzgeç değerleri: tür kimliği ve marka adı. */
   tur: string
   marka_suz: string
@@ -122,6 +125,12 @@ export function teknikMetni(teknik: Json, anahtar: string): string | null {
   if (teknik === null || typeof teknik !== 'object' || Array.isArray(teknik)) return null
   const v = teknik[anahtar]
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : null
+}
+
+/** `teknik.pq_curve` geçerli bir eğriyse (≥2 sonlu nokta) noktaları; yoksa `null`. */
+function teknikEgrisi(teknik: Json): Array<[number, number]> | null {
+  if (teknik === null || typeof teknik !== 'object' || Array.isArray(teknik)) return null
+  return egriNoktalari(teknik['pq_curve'])
 }
 
 /** `teknik` alanındaki mantıksal değer; alan yoksa ya da mantıksal değilse `null`. */
@@ -291,6 +300,8 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       const nem = teknikMantik(model.teknik, 'has_humidistat')
       const zaman = teknikMantik(model.teknik, 'has_timer')
       if (nem !== null || zaman !== null) satir.kontrol = nem === true ? 'nem' : zaman === true ? 'zaman' : 'sade'
+      const egri = teknikEgrisi(model.teknik)
+      if (egri !== null) satir.egri = egri
       modeller.push(satir)
     }
   })

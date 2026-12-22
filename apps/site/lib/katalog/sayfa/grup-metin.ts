@@ -14,6 +14,7 @@ const MODEL_LISTESI_ANAHTARLARI = [
   'ds.aralik',
   'ds.aralik-temizle',
   'ds.en-az',
+  'ds.en-yuksek',
   'ds.en-cok',
   'ds.filtrele',
   'ds.filtrele-n',
