@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { OlcuBaglam } from '../ds/shell/KiyasBaglam'
+import { capaKimligi, KAYDIRMA_ESIGI } from './capa-kimligi'
 import { BaslikGizliBaglam, useBaslikBoyu, useBaslikGizli } from './baslik-gizleme'
 import { ListePaneliBaglam } from './liste-saglayici'
 import { useMobil } from './mobil-mi'
@@ -24,10 +25,16 @@ export function OlcuKoku({ children }: { children: ReactNode }) {
   const degiskenler = { '--kabuk-ust': gizleme.gizli ? '0px' : tam, '--kabuk-tam': tam } as CSSProperties
   // Adres #çapa ile açıldıysa tarayıcı çapaya HİDRASYONDAN ÖNCE, başlangıç değeriyle kaydırır; gerçek boy ölçülünce çapaya bir kez daha gidilir.
   const duzeltildi = useRef(false)
+  // Tarayıcının çapa konumu: bağlanma anındaki kaydırma (çapaya hidrasyondan önce gidilmiştir). Ziyaretçi bundan belirgin uzaklaştıysa düzeltme atlanır.
+  const ilkKaydirma = useRef(0)
+  useEffect(() => {
+    ilkKaydirma.current = window.scrollY
+  }, [])
   useEffect(() => {
     if (boy <= 0 || duzeltildi.current) return
     duzeltildi.current = true
-    const kimlik = decodeURIComponent(window.location.hash.slice(1))
+    if (Math.abs(window.scrollY - ilkKaydirma.current) > KAYDIRMA_ESIGI) return
+    const kimlik = capaKimligi(window.location.hash)
     if (kimlik !== '') document.getElementById(kimlik)?.scrollIntoView()
   }, [boy])
   const [listeAcik, setListeAcik] = useState(false)
