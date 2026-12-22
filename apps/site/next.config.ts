@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { HTML_ONBELLEK_BASLIGI, HTML_ONBELLEK_KAYNAGI } from './lib/rota/html-onbellek'
 import { icYazimKurallari } from './lib/rota/ic-yazim'
 
 /**
@@ -25,8 +26,10 @@ const yapilandirma: NextConfig = {
     return { beforeFiles: icYazimKurallari(), afterFiles: [], fallback: [] }
   },
   async headers() {
-    if (canli) return []
-    return [{ source: '/:yol*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }]
+    // URN-277: tarayıcı yayından sonra eski HTML kopyasını göstermesin (kök sebep ve çözüm lib/rota/html-onbellek.ts).
+    const onbellek = { source: HTML_ONBELLEK_KAYNAGI, headers: [{ key: 'Cache-Control', value: HTML_ONBELLEK_BASLIGI }] }
+    if (canli) return [onbellek]
+    return [{ source: '/:yol*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }, onbellek]
   },
 }
 
