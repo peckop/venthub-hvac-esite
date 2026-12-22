@@ -125,6 +125,9 @@ describe('SSS, kaynaklar, not', () => {
     expect(sss.textContent).toContain('CEVAP-İKİ')
     expect(sss.querySelectorAll('[aria-expanded="true"]')).toHaveLength(0)
     expect(sss.compareDocumentPosition(kaynak) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // URN-285: uzun kaynak adresi telefonda sayfayı yatay taşırıyordu (375 yerine 725 px; jsdom genişlik ölçemez, bu yüzden kural kendisi kapıdır).
+    expect(kaynak.style.overflowWrap).toBe('anywhere')
+    expect(kaynak.style.minWidth).toBe('0px')
     expect(kaynak.compareDocumentPosition(not) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(kaynak.querySelector('h2')?.textContent).toBe('Kaynaklar')
     expect(kaynak.textContent).toContain('01')

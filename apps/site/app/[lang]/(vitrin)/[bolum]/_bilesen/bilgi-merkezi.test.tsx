@@ -59,6 +59,8 @@ describe('bilgi merkezi liste sayfası', () => {
     expect(baglar.indexOf('/tr/bilgi-merkezi/b-yazisi')).toBeLessThan(baglar.indexOf('/tr/bilgi-merkezi/a-yazisi'))
     expect(container.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(1)
     expect(container.textContent).not.toContain('⟦')
+    // Öznitelikler de (aria-label, placeholder): textContent onları görmez, "⟦t.ara-2⟧" etiketi böyle kaçmıştı.
+    expect(container.innerHTML).not.toContain('⟦')
     expect(sahte.yazi).not.toHaveBeenCalled()
   })
 
@@ -67,6 +69,8 @@ describe('bilgi merkezi liste sayfası', () => {
     expect(container.querySelectorAll('a[href*="/bilgi-merkezi/"]')).toHaveLength(0)
     expect(container.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(0)
     expect(container.textContent).not.toContain('⟦')
+    // Öznitelikler de (aria-label, placeholder): textContent onları görmez, "⟦t.ara-2⟧" etiketi böyle kaçmıştı.
+    expect(container.innerHTML).not.toContain('⟦')
     expect(container.textContent).toContain('There are no articles at the moment.')
   })
 
