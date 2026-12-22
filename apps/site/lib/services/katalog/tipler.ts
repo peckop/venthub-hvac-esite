@@ -336,10 +336,10 @@ export const REHBER_KOLONLARI = [
 export const YAZI_OZET_KOLONLARI = [...REHBER_KOLONLARI, 'okuma_dk', 'guncelleme_tarihi'] as const satisfies Kolonlar<'icerik_yazi'>
 
 /**
- * Tek yazı sayfası (URN-204): özet + `govde` (jsonb dizi, Markdown tek blok). `sss`, `vurgu` ve `kaynaklar` kolonları BİLEREK okunmaz: canlıda 0/18 dolu,
+ * Tek yazı sayfası (URN-204): özet + `ozet_tr` (meta açıklaması, kart özetinden AYRI, KTL-161) + `govde` (jsonb dizi, Markdown tek blok). `sss`, `vurgu` ve `kaynaklar` kolonları BİLEREK okunmaz: canlıda 0/18 dolu,
  * gövdedeki Markdown bölümleri tek kaynaktır (OPS hükmü 16). `kaynak` iç kolondur ve yoktur.
  */
-export const YAZI_KOLONLARI = [...YAZI_OZET_KOLONLARI, 'govde'] as const satisfies Kolonlar<'icerik_yazi'>
+export const YAZI_KOLONLARI = [...YAZI_OZET_KOLONLARI, 'ozet_tr', 'govde'] as const satisfies Kolonlar<'icerik_yazi'>
 
 /** Yazı ↔ seri bağı (kart fotoğrafı yazının kendi serisinden). `kaynak` iç kolondur ve yoktur. */
 export const REHBER_AILE_KOLONLARI = ['id', 'yazi_id', 'aile_id', 'sira'] as const satisfies Kolonlar<'icerik_yazi_aile'>
