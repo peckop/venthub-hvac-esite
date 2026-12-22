@@ -140,7 +140,7 @@ export function yaziliOnayMetni(hamMetin, isNo) {
  */
 function onaylananNolar(kucuk) {
   const bos = new Set()
-  let s = kucuk.replace(/ops[- ]?(?=\d)/g, '').replace(/(\d{1,4})['\u2019\u2018`](?:ye|ya|de|da|yi|yu|ni|nu|nin|nun|in|un|le|la|e|a|i|u)(?![a-z0-9])/g, '$1')
+  let s = kucuk.replace(/(?<![a-z0-9])ops[- ]?(?=\d)/g, '').replace(/(\d{1,4})['\u2019\u2018`](?:ye|ya|de|da|yi|yu|ni|nu|nin|nun|in|un|le|la|e|a|i|u)(?![a-z0-9])/g, '$1')
   s = s.replace(/[\s,.;:!]*(?:\b(?:devam|yaz|tamam|lutfen)\b)?[\s.!]*$/, '')
   if (/\d\s*-\s*\d/.test(s)) return bos
   const jeton = /\s*(?:(\d{1,4})(?!\d)|([a-z]+)|([,.;:!-]))/y
@@ -161,7 +161,8 @@ function onaylananNolar(kucuk) {
       else bekleyen.push(e[1])
     } else if (e[2] !== undefined) {
       if (OLUMLU.has(e[2])) {
-        if (bekleyen.length) { for (const n of bekleyen) onay.add(n); bekleyen = []; sozOnde = false } else sozOnde = true
+        if (bekleyen.length) { for (const n of bekleyen) onay.add(n); bekleyen = []; sozOnde = false } else if (sozOnde || onay.size) return bos // fazladan "evet" sonraki numarayı sızdırmaz
+        else sozOnde = true
       } else if (e[2] !== 've') return bos
     }
   }

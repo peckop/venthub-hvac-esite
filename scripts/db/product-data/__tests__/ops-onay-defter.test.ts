@@ -286,6 +286,17 @@ describe('ARC-437 · tek mesajda birden çok iş numarası: her numara yalnız k
     kur([satirDefter({ soz: m, no: null, cevap: null })], [insan(m)])
     for (const no of ['813', '815', '816', '817']) expect(sor(no).izin, `${m} @ ${no} (no/cevap boş)`).toBe(acilanlar.includes(no))
   })
+  const RET_DENETCI = [
+    '813 evet 815 evet evet 816', 'evet 813 evet 815 816', '1813 evet', '8130 evet', '0813 evet', '813a evet', '81ops3 evet', '8ops 13 evet',
+    '813\u200b evet', '８１３ evet', '813 evet 815 evet 816',
+  ]
+  it.each(RET_DENETCI)('RET (denetçi bulguları) %j: 813 ve 816 açılmaz', (m) => {
+    for (const no of ['813', '816']) expect(yaziliOnayMetni(m, no), `${m} @ ${no}`).toBe(false)
+  })
+  it('"815 evet, 816 hayır" 813 onayını (sıkı yön) numarasız geri alma olarak düşürür', () => {
+    kur([satirDefter({ soz: '813 evet', no: '813', cevap: 'evet' })], [insan('813 evet'), insan('815 evet, 816 hayır', sonra)])
+    expect(sor('813').izin).toBe(false)
+  })
   const RET = [
     '813 evet 815 hayır', '813 evet, 815 sonra', '813 evet, 815 dur', '813 evet, 815 evet mi?', '813 evet 815?', 'evet', 'evet, hepsi',
     '813 evet, 815 hayır, 816 evet', 'evet 813 ve 815 ama yazma', '813 ve 815', '813 evet, 815', '813 evet ve 815 de olsun', '813 evet 815 bekle',
