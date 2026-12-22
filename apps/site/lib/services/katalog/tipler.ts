@@ -204,10 +204,10 @@ export const UYGULAMA_ALANI_KOLONLARI = [
 ] as const satisfies Kolonlar<'uygulama_alani'>
 
 /**
- * Mahal (bina ve mekân; URN-212 D3, ana sayfa mekân seçimi). `kaynak` iç kolondur ve yoktur. Adres ve hikâye görseli de YOKTUR: mahal
- * sayfaları (`/tr/uygulama/...`) yeni sitede henüz yok, kapak hikâyesi (WelcomeGuide `hikaye`) yalnız `atlaBicim="serit"` iken çizilir
- * ve ana sayfa `liste` biçimini kullanır; kullanılmayan kolon vitrine taşınmaz. `hikaye_metin_*` yalnız `alt_*` boşken kapak alt yazısının
- * yedeğidir (prototip: `secM.alt || secM.hikaye.metin`).
+ * Mahal (bina ve mekân; URN-212 D3, ana sayfa mekân seçimi; URN-233 mahal sayfaları). `kaynak` iç kolondur ve yoktur. Site içi adres kolonları
+ * (`adres_*`) YOKTUR: adres yalnız rota tablosundan gelir (kural 7; DB kolonu eski öneri adresleri taşıyabilir, UA-143). `hikaye_*` (üst satır, başlık, metin,
+ * görsel, tam sayfa bayrağı) mahal sayfasının `SpaceStory` hikâyesidir (UA-70…UA-84); başlık ve metin birlikte dolu ya da birlikte boştur (tablo kısıtı).
+ * `hikaye_metin_*` ana sayfada `alt_*` boşken kapak alt yazısının yedeğidir (prototip: `secM.alt || secM.hikaye.metin`).
  */
 export const MAHAL_KOLONLARI = [
   'id',
@@ -222,6 +222,12 @@ export const MAHAL_KOLONLARI = [
   'alt_en',
   'hikaye_metin_tr',
   'hikaye_metin_en',
+  'hikaye_ust_tr',
+  'hikaye_ust_en',
+  'hikaye_baslik_tr',
+  'hikaye_baslik_en',
+  'hikaye_gorsel',
+  'hikaye_tam',
 ] as const satisfies Kolonlar<'uygulama_mahal'>
 
 /** Mahalin parçaları: hangi bölüm hangi sırada. `kaynak` iç kolondur ve yoktur. */

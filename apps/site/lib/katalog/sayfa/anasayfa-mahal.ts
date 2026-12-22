@@ -74,7 +74,7 @@ export interface MahalSayfaVerisi {
 }
 
 /** Kategori kimliği → kod ve kök kod (aksesuar elemesi için). */
-function kategoriBilgileri(agac: readonly KategoriDugumu[]): Map<string, KategoriBilgisi> {
+export function kategoriBilgileri(agac: readonly KategoriDugumu[]): Map<string, KategoriBilgisi> {
   const sonuc = new Map<string, KategoriBilgisi>()
   const gez = (dugum: KategoriDugumu, kokKod: string): void => {
     sonuc.set(dugum.id, { kod: dugum.kod, kokKod })

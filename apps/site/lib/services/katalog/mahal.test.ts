@@ -25,10 +25,10 @@ const aile = (o: SatirVerisi): SatirVerisi => ({
   slug_tr: null, slug_en: null, aciklama_tr: null, aciklama_en: null, kapak_gorsel_yol: null, sira: 0, ...ORTAK, ...o,
 })
 
-const IC_KOLONLAR = ['tenant_id', 'durum', 'kaynak', 'kosul_kaynak', 'created_at', 'updated_at', 'adres_tr', 'adres_en', 'hikaye_gorsel', 'kosul_tr', 'kosul_en']
+const IC_KOLONLAR = ['tenant_id', 'durum', 'kaynak', 'kosul_kaynak', 'created_at', 'updated_at', 'adres_tr', 'adres_en', 'kosul_tr', 'kosul_en']
 
 describe('mahalListesi', () => {
-  it('yayındaki mahalleri kod sırasıyla verir; taslak girmez; iç kolon, adres ve hikâye görseli taşınmaz', async () => {
+  it('yayındaki mahalleri kod sırasıyla verir; taslak girmez; iç kolon ve adres taşınmaz, hikâye kolonları (üst, başlık, görsel, tam) taşınır (URN-233)', async () => {
     const { istemci } = sahteVeritabani({
       tablolar: { uygulama_mahal: [mahal({ id: '2', kod: 'ofis-ticari' }), mahal({ id: '3', kod: 'gizli', durum: 'taslak' }), mahal({ id: '1', kod: 'konut' })] },
     })
@@ -36,6 +36,7 @@ describe('mahalListesi', () => {
     expect(liste.map((m) => m.kod)).toEqual(['konut', 'ofis-ticari'])
     for (const yasak of IC_KOLONLAR) expect(liste[0], `${yasak} sızdı`).not.toHaveProperty(yasak)
     expect(liste[0]).toMatchObject({ id: '1', tip: 'bina', ad_tr: 'Konut', ad_en: 'Residential', mekanlar: [] })
+    for (const kolon of ['hikaye_ust_tr', 'hikaye_ust_en', 'hikaye_baslik_tr', 'hikaye_baslik_en', 'hikaye_gorsel', 'hikaye_tam']) expect(liste[0], `${kolon} okunmadı`).toHaveProperty(kolon)
   })
 
   it('1000 satır sınırı: 1206 satır sayfa sayfa okunur ve hiçbiri düşmez (sahte motor 1000\'de keser)', async () => {

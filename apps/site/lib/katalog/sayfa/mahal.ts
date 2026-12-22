@@ -80,15 +80,15 @@ const KAPAK_ADAYI_EN_COK = 3
 
 const bosMu = (deger: string | null): boolean => deger === null || deger.trim() === ''
 
-interface BolumSerileri {
+export interface BolumSerileri {
   bolum: KatalogUygulamaBolumu
   alanKod: string
   /** Bölümün serileri: kural_tur sırası, tür içi yayındaki sıra, sonra kalemle eklenenler (model sayısına göre sıralama modeller bilinince yapılır). */
   aileler: KatalogAile[]
 }
 
-/** Bölümlerin seri kümeleri (modelsiz). Girdileri değiştirmez. */
-function bolumSeriKumeleri(d: MahalDunyasi): Map<string, BolumSerileri> {
+/** Bölümlerin seri kümeleri (modelsiz). Girdileri değiştirmez. Uygulama alanı sayfaları (URN-233) aynı kuralı kullanır: ana sayfa ile sayfa arasında seri kuralı ayrışmaz. */
+export function bolumSeriKumeleri(d: MahalDunyasi): Map<string, BolumSerileri> {
   const alanKodu = new Map(d.alanlar.map((a) => [a.id, a.kod] as const))
   const etiketler = new Map<string, Set<string>>()
   for (const e of d.etiketler) {
@@ -149,7 +149,7 @@ function bolumSeriKumeleri(d: MahalDunyasi): Map<string, BolumSerileri> {
 }
 
 /** Parçaları mahala göre gruplar; sıra `sira`, eşitse parça kimliği (kararlı). */
-function parcalarMahalaGore(d: MahalDunyasi): Map<string, string[]> {
+export function parcalarMahalaGore(d: MahalDunyasi): Map<string, string[]> {
   const sirali = [...d.parcalar].sort((a, b) => a.sira - b.sira || a.id.localeCompare(b.id))
   const sonuc = new Map<string, string[]>()
   for (const p of sirali) sonuc.set(p.mahal_id, [...(sonuc.get(p.mahal_id) ?? []), p.bolum_id])

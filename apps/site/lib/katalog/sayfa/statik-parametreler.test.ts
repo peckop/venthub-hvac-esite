@@ -125,6 +125,24 @@ describe('statikParametreler: adres tablosundan {bolum, slug} çiftleri', () => 
     }
   })
 
+  it('URN-233: beş bina adresi iki dilde de önceden üretilir (TR 200 / EN 200 beklenen adresler, sabit literal) ve uygulama türü verir', () => {
+    // Beklenen adresler OPS'un karta yazdığı sabit listedir (tohumdan türetilmez): tohum bir adresi düşürürse bu test görür.
+    const BINA: Readonly<Record<Dil, readonly string[]>> = {
+      tr: ['endustriyel-tesis-havalandirmasi', 'konut-havalandirmasi', 'magaza-ve-avm-havalandirmasi', 'ofis-ve-ticari-bina-havalandirmasi', 'spor-ve-spa-tesisi-havalandirmasi'],
+      en: ['industrial-facility-ventilation', 'office-and-commercial-building-ventilation', 'residential-ventilation', 'retail-and-mall-ventilation', 'sports-and-spa-facility-ventilation'],
+    }
+    for (const dil of DILLER) {
+      const bolum = SAYFA_BOLUMLERI_HAM[dil][1]
+      const gelen = new Set(statikParametreler(dil).map(anahtar))
+      for (const slug of BINA[dil]) {
+        expect(gelen.has(anahtar({ bolum: bolum ?? '', slug })), `${dil}: ${slug} çiftlerde olmalı`).toBe(true)
+        expect(adresCoz(`/${dil}/${bolum}/${slug}`)?.tur, `${dil}: ${slug}`).toBe('uygulama')
+      }
+      // Her dilde 16 uygulama adresi (11 mekân + 5 bina) çiftlerdedir; kök (`/tr/uygulama-alanlari`) çift değildir.
+      expect(statikParametreler(dil).filter((c) => c.bolum === bolum)).toHaveLength(16)
+    }
+  })
+
   it('sayfası olmayan dil atlanır; kural dışı adres sessizce geçilmez, fırlatır', () => {
     const yalnizTr: RotaKaydi[] = [{ tur: 'kategori', kimlik: 'fans', adres: { tr: '/tr/urunler/fanlar', en: '' } }]
     expect(statikParametreler('tr', yalnizTr)).toEqual([{ bolum: 'urunler', slug: 'fanlar' }])
