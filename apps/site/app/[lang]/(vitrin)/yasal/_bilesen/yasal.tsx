@@ -116,22 +116,21 @@ function yasalGovdesi(sayfa: YasalSayfa, dil: Dil) {
             </VerdictBox>
           </div>
         )}
-        {icerik.bolumler.length === 0 ? null : (
-          <div className="flex flex-col" style={{ maxWidth: '66ch' }}>
-            {icerik.bolumler.map((bolum, i) => (
-              <div
-                key={bolum.baslik ?? i}
-                className="flex flex-col gap-bosluk-10"
-                style={{ padding: 'var(--bosluk-14) 0', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}
-              >
-                {bolum.baslik === undefined ? null : <SectionHeading baslik={bolum.baslik} />}
-                {bolum.bloklar.map((blok, j) => (
-                  <Blok key={j} blok={blok} />
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
+        {/* Bölüm yokken de çizilir: prototip 66ch sarmalayıcıyı koşulsuz çizer, boş kalsa da flex aralığı (20) CTA'yı aşağı iter (YS-15/16). */}
+        <div data-yasal-govde="" className="flex flex-col" style={{ maxWidth: '66ch' }}>
+          {icerik.bolumler.map((bolum, i) => (
+            <div
+              key={bolum.baslik ?? i}
+              className="flex flex-col gap-bosluk-10"
+              style={{ padding: 'var(--bosluk-14) 0', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}
+            >
+              {bolum.baslik === undefined ? null : <SectionHeading baslik={bolum.baslik} />}
+              {bolum.bloklar.map((blok, j) => (
+                <Blok key={j} blok={blok} />
+              ))}
+            </div>
+          ))}
+        </div>
         {icerik.cta === undefined ? null : (
           <div>
             <Button tur="cerceveli" href={icerik.cta.href}>
