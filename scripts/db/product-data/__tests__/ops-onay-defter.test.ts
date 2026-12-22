@@ -221,6 +221,17 @@ describe('OPS-804 · ikinci denetim + güvenlik taraması: izinli biçim, numara
     kur([satirDefter({})], [insan('803 evet'), insan(m, sonra)])
     expect(sor().izin, m).toBe(false)
   })
+  it.each([
+    'yapma', 'dokunma', 'stop', 'reddet', 'reddediyorum', 'dokunmayın', 'bırak', 'çalıştırma', 'olmasın', 'cancel',
+    'dur, 1250 satır yanlış', 'hata var, 3000 ürün etkilenir', 'ben 1250 dedim ama olmaz', 'sorun var, durun',
+  ])('ARC-435 geri çekme sözcükleri: onaydan sonra %j onayı düşürür (şüphede kapalı)', (m) => {
+    kur([satirDefter({})], [insan('803 evet'), insan(m, sonra)])
+    expect(sor().izin, m).toBe(false)
+  })
+  it('ARC-435 DEFTER: numarasız durdurma sözü de onayı düşürür', () => {
+    kur([satirDefter({}), satirDefter({ ts: sonra, sid: DIGER_SID, rol: 'ARAC', no: undefined, cevap: undefined, soz: 'dur, yapma' })], [insan('803 evet')])
+    expect(sor().izin).toBe(false)
+  })
   it('numarasız ama durdurma bildirmeyen ya da başka numarayı anan mesaj onayı düşürmez', () => {
     kur([satirDefter({})], [insan('803 evet'), insan('devam, teşekkürler', sonra), insan('804 dur', sonra)])
     expect(sor().izin).toBe(true)
