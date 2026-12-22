@@ -70,6 +70,7 @@ const MODELLER: KatalogModelOzet[] = [
   model({
     id: 'm-17160', aile_id: 'a-lineo', sku: 'VRT-17160', ad_tr: 'Lineo 100 Quiet Kanal Tipi Fan', ad_en: 'Lineo 100 Quiet Inline Duct Fan',
     slug_tr: 'vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h', slug_en: 'vortice-lineo-100-quiet-inline-duct-fan-147pa-260m3h',
+    teknik: { max_delivery_m3h: 260, motor_type: 'EC' },
   }),
   ...Array.from({ length: 29 }, (_, i) => model({ id: `m-lq-${i}`, aile_id: 'a-lineo', sku: `LQ-${String(i + 1).padStart(3, '0')}`, ad_tr: `Lineo Quiet Model ${i + 1}`, ad_en: `Lineo Quiet Model ${i + 1}` })),
 ]
@@ -458,6 +459,14 @@ describe('sayaç, ızgara, sayfalama, sayfalar (AR-7, AR-16, AR-26, AR-27)', () 
     expect(screen.queryByRole('navigation', { name: 'Sayfalar' })).toBeNull()
     const satir = screen.getByRole('link', { name: /VRT-17160/ })
     expect(within(satir).getAllByText(/VRT-17160/).length).toBeGreaterThan(0)
+  })
+
+  it('AR-21/AR-22: satırda debi değeri birimiyle, ses yoksa "—"; alt satırda "kod · motor"', async () => {
+    await ciz('tr', { q: 'VRT-17160' })
+    const satir = screen.getByRole('link', { name: /VRT-17160/ })
+    expect(within(satir).getByText('260').parentElement?.textContent).toContain('260 m³/h')
+    expect(within(satir).getAllByText('—').length).toBeGreaterThan(0)
+    expect(satir.textContent).toContain('VRT-17160 · EC')
   })
 })
 

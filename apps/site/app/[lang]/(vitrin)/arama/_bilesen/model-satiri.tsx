@@ -14,8 +14,9 @@ import { useMobil } from '@/components/kabuk/mobil-mi'
  *  - Kıyas (AR-25): `ModelRow` `KiyasBaglam`'dan (`SiteShell`) kendisi okur; burada ek bağ yoktur. Tepsi kabuktadır.
  * Satır bağlantısı, `href` varsa modelin gerçek adresidir (sayfa içi gezinme `router.push`; ad ayrıca gerçek `<a>`dır).
  * Modelin kendi görseli bu okumada yoktur: serinin kapağı kullanılır. `seriGorseli` VERİLMEZ (AR-19, AR-20): DS bayrağı görünür "Seri görseli"
- * etiketi çizer, sahneyi 44'e ve satırı +2,9 px büyütür; prototipte görsel 60×50 ve etiket görünmez. Değer sütunları (debi, ses) ve
- * fiyat KATALOG/SATIS işidir (AR-22, AR-23); kip `teklif` olduğundan fiyat sütunu boştur.
+ * etiketi çizer, sahneyi 44'e ve satırı +2,9 px büyütür; prototipte görsel 60×50 ve etiket görünmez. Değer sütunları (debi, ses; AR-22)
+ * ve motor tipi (AR-21) modelin `teknik` alanından gelir, değeri olmayan sütun "—" yazar. Fiyat SATIS işidir (AR-23); kip `teklif`
+ * olduğundan fiyat sütunu boştur.
  */
 
 export interface ModelSatiriVerisi {
@@ -23,6 +24,10 @@ export interface ModelSatiriVerisi {
   ad: string
   href?: string
   seriAd: string
+  /** Motor tipi ("EC"): satırın alt yazısında kodun yanında yazar (AR-21). */
+  motor?: string
+  /** Değer sütunları (AR-22); değeri olmayanın `v`si `null`, satır "—" yazar. */
+  degerler: { v: string | null; birim?: string }[]
   foto?: string
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
@@ -41,12 +46,14 @@ export function ModelSatiri({ model, metin, yerel }: { model: ModelSatiriVerisi;
         ad: model.ad,
         kod: model.sku,
         seri: model.seriAd,
+        degerler: model.degerler.map((d) => ({ v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }) })),
+        ...(model.motor === undefined ? {} : { motor: model.motor }),
         ...(href === undefined ? {} : { href }),
         ...(model.foto === undefined ? {} : { gorseller: [model.foto] }),
       }}
       kip="teklif"
       seriGoster
-      degerSayisi={0}
+      degerSayisi={2}
       mobil={mobil}
       metin={metin}
       yerel={yerel}
