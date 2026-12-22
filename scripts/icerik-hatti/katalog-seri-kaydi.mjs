@@ -19,6 +19,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { nesneVarMi, SERI_GORSELLERI, TABAN } from './seri-gorsel-r2-yukle.mjs'
+import { jsonbEsit } from './jsonb-esit.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 export const TABLO = 'katalog_aile'
@@ -211,7 +212,7 @@ async function main() {
   const r = await yukle(satirlar, false)
   writeFileSync(join(cikti, `yazim-${TABLO}-${KOLON}-${damga}.json`), JSON.stringify(r, null, 1))
   const sonra = await oku()
-  const yanlis = satirlar.filter((s) => JSON.stringify(sonra.find((x) => x.kod === s.kod)?.[KOLON]) !== JSON.stringify(s[KOLON]))
+  const yanlis = satirlar.filter((s) => !jsonbEsit(sonra.find((x) => x.kod === s.kod)?.[KOLON], s[KOLON]))
   if (yanlis.length) throw new Error(`YAZILDI ama ${yanlis.length} satır istenen değerde değil (yedek: ${yedek})`)
   console.log(`YAZILDI ve doğrulandı: ${JSON.stringify(r.ozet)}`)
 }

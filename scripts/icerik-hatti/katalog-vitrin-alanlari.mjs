@@ -28,6 +28,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { jsonbEsit } from './jsonb-esit.mjs'
 import { MARKA_ADLARI, SERI_KAPAKLARI, seriAdlari } from './katalog-m2-paket-kurallar.mjs'
 
 export const MEDYA = 'https://medya.venthub.com.tr'
@@ -200,7 +201,7 @@ export function sonDenetim(once, sonra, hedef, kolon) {
     if (!y) { h.push(`${e.kod}: satır yok`); continue }
     for (const k of Object.keys(e)) {
       if (k === 'updated_at' || (kolonlar.includes(k) && istenen.has(e.kod))) continue
-      if (JSON.stringify(e[k]) !== JSON.stringify(y[k])) h.push(`${e.kod}: beklenmeyen değişiklik (${k})`)
+      if (!jsonbEsit(e[k], y[k])) h.push(`${e.kod}: beklenmeyen değişiklik (${k})`)
     }
     for (const k of istenen.has(e.kod) ? kolonlar : []) if (y[k] !== istenen.get(e.kod)[k]) h.push(`${e.kod}: ${k} yazılmamış`)
   }
