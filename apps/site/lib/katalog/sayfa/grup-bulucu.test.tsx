@@ -145,7 +145,7 @@ describe('seri süzgeçli iş: Sessiz çalışması gereken yer (GR-41)', () => 
     const h = bulucuHesapla(p, { t: 'is', id: 'sessiz' }, METIN)
     expect(h.props.sonuc).toEqual({ n: 1, turN: 1 })
     expect(h.turSayilari).toEqual({ 'k-kanal': 1 })
-    const yok: GrupIcerigi = { ...ICERIK, modeller: MODELLER.map(({ seriKimlik: _s, ...m }) => m) }
+    const yok: GrupIcerigi = { ...ICERIK, modeller: MODELLER.map((m) => { const k = { ...m }; delete k.seriKimlik; return k }) }
     expect(bulucuPaketi(yok, TASLAK_BULUCU_VERISI, 'tr')?.isler.map((i) => i.id)).not.toContain('sessiz')
   })
 })
