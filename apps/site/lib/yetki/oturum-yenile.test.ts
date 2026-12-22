@@ -235,7 +235,7 @@ describe('oturumuYenile · güvenlik incelemesi düzeltmeleri (E-2, Ö-1, Ö-2, 
 
   it('E-2: çok sayıda FARKLI IP bile site geneli tavanı aşamaz (varsayılan sınırlayıcı)', async () => {
     const { f } = sahteFetch(hataYaniti(400, 'refresh_token_not_found'))
-    const { sinirla: _yok, ...gercekSinirlayici } = taban
+    const gercekSinirlayici = { supabaseUrl: taban.supabaseUrl, anahtar: taban.anahtar, simdiSn: taban.simdiSn }
     for (let i = 0; i < YENILEME_GENEL_SINIRI.azami + 50; i++) {
       await oturumuYenile(
         { cerezler: oturumCerezleri({ exp: SIMDI - 1, yenileme: `genel-${i}` }), basliklar: baslik(`203.0.113.${(i % 250) + 1}`) },
@@ -246,9 +246,11 @@ describe('oturumuYenile · güvenlik incelemesi düzeltmeleri (E-2, Ö-1, Ö-2, 
   })
 
   it('Ö-1: zaman aşımında istek GERÇEKTEN iptal edilir ve SDK yeniden deneme yapmaz (tek ağ isteği)', async () => {
+    let sinyal: AbortSignal | undefined
     const f = vi.fn(
       (_g: RequestInfo | URL, init?: RequestInit) =>
         new Promise<Response>((_coz, red) => {
+          sinyal = init?.signal ?? undefined
           init?.signal?.addEventListener('abort', () => red(new DOMException('iptal', 'AbortError')))
         }),
     ) as unknown as typeof globalThis.fetch
@@ -256,6 +258,21 @@ describe('oturumuYenile · güvenlik incelemesi düzeltmeleri (E-2, Ö-1, Ö-2, 
     expect(s).toMatchObject({ tur: 'atlandi', yazilacaklar: [] })
     await new Promise((coz) => setTimeout(coz, 400))
     expect(f).toHaveBeenCalledTimes(1)
+    expect(sinyal?.aborted, 'bekleyen Auth isteği AbortSignal ile iptal edildi').toBe(true)
+  })
+
+  it('D-2: Auth hızlı 5xx dönse de bir hak TEK ağ isteğidir (SDK yeniden denemesi ağa çıkmaz)', async () => {
+    const { f } = sahteFetch(hataYaniti(503, 'unexpected_failure'))
+    const s = await oturumuYenile({ cerezler: oturumCerezleri({ exp: SIMDI - 5 }), basliklar: baslik() }, { ...taban, fetch: f })
+    expect(s.tur).toBe('atlandi')
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it('D-1: Auth 200 + boş gövde dönerse (AuthSessionMissingError) geçerli çerez SİLİNMEZ', async () => {
+    const { f } = sahteFetch(Response.json({}, { status: 200 }))
+    const s = await oturumuYenile({ cerezler: oturumCerezleri({ exp: SIMDI - 5 }), basliklar: baslik() }, { ...taban, fetch: f })
+    expect(s.tur).not.toBe('temizlendi')
+    expect(s.yazilacaklar).toEqual([])
   })
 
   it("Ö-2: başarılı yenilemeden hemen sonra eski çerezle gelen ikinci istek Auth'a gitmeden yeni çerezi alır", async () => {

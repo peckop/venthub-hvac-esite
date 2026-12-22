@@ -115,13 +115,23 @@ const GENEL_ANAHTAR_BASLIKLARI = new Headers({ 'x-real-ip': '192.0.2.1' })
  * ağa HİÇ çıkmaz (SDK iptali/ağ hatasını yeniden denerdi: ~8 deneme, ~25 sn; güvenlik incelemesi Ö-1). Durmuş istek
  * yeniden denenmeyen 429 sınıfı yanıt alır.
  */
-function sinirliFetch(temel: typeof globalThis.fetch | undefined, sure: number, durdu: () => boolean): typeof globalThis.fetch {
-  return (girdi, init) => {
-    if (durdu()) {
-      return Promise.resolve(Response.json({ code: 429, error_code: 'over_request_rate_limit', msg: 'yenileme durduruldu' }, { status: 429 }))
+function sinirliFetch(
+  temel: typeof globalThis.fetch | undefined,
+  sure: number,
+  durdu: () => boolean,
+  kayit: { cagri: number; durum: number | undefined },
+): typeof globalThis.fetch {
+  return async (girdi, init) => {
+    // Bir hak = BİR Auth çağrısı (D-2): ilk istekten sonrası (SDK'nın 5xx/ağ yeniden denemesi) ağa çıkmadan 429 alır.
+    if (durdu() || kayit.cagri >= 1) {
+      return Response.json({ code: 429, error_code: 'over_request_rate_limit', msg: 'yenileme durduruldu' }, { status: 429 })
     }
+    kayit.cagri++
     const sinyal = AbortSignal.timeout(sure)
-    return (temel ?? globalThis.fetch)(girdi, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, sinyal]) : sinyal })
+    const yanit = await (temel ?? globalThis.fetch)(girdi, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, sinyal]) : sinyal })
+    // Gerçek HTTP durumu (D-1): SDK `AuthSessionMissingError`ı durumu hep 400 yazarak üretir (200 + boş gövdede de); hata sınıfı tek başına yetmez.
+    kayit.durum = yanit.status
+    return yanit
   }
 }
 
@@ -172,7 +182,8 @@ async function yenile(
 
   let tampon: YazilacakCerez[] = []
   let gecerli = true
-  const getirici = sinirliFetch(bag.fetch, bag.zamanAsimiMs, () => !gecerli)
+  const ag = { cagri: 0, durum: undefined as number | undefined }
+  const getirici = sinirliFetch(bag.fetch, bag.zamanAsimiMs, () => !gecerli, ag)
   const istemci = tamponluIstemci(ortam, getirici, girdi.cerezler, (liste) => {
     if (gecerli) tampon = tampon.concat(liste)
   })
@@ -209,7 +220,7 @@ async function yenile(
     const kod = 'code' in hata && typeof hata.code === 'string' ? hata.code : ''
     // SDK `session_not_found`'u kodsuz `AuthSessionMissingError`a çevirir (ölçüldü, auth-js 2.120): ad ikinci işarettir.
     // (Yalnız 400 yanıtında: Auth 200 dönüp gövdede oturum yoksa da bu ad gelir; beklenmedik 200 çerezi silmesin.)
-    const oturumYok = hata.name === 'AuthSessionMissingError' && 'status' in hata && hata.status === 400
+    const oturumYok = hata.name === 'AuthSessionMissingError' && ag.durum === 400
     if (KESIN_RET_KODLARI.has(kod) || oturumYok) {
       return { tur: 'temizlendi', yazilacaklar: silmeler(oturumCerezAdlari(girdi.cerezler, anahtar)) }
     }
@@ -244,6 +255,8 @@ export async function oturumuYenile(girdi: YenilemeGirdisi, kismi: Partial<Yenil
 
   let sonuc: YenilemeSonucu
   const simdi = bag.simdiSn()
+  // Süresi dolan paylaşım kayıtları erişimde süpürülür (en çok SON_SONUC_TAVANI girdi: ucuz); yoksa eski belirteç çiftleri bellekte kalırdı.
+  for (const [ad, k] of sonSonuclar) if (k.bitisSn <= simdi) sonSonuclar.delete(ad)
   const kayit = sonSonuclar.get(karar.yenilemeBelirteci)
   const uctaki = ucustakiler.get(karar.yenilemeBelirteci)
   if (kayit && kayit.bitisSn > simdi) {
