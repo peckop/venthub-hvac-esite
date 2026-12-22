@@ -142,18 +142,20 @@ yoksa ya da herhangi bir hata varsa kapılar KOŞAR. Zorunlu kontrol adları (`c
 `.github/workflows/e2e-smoke.yml`, `scripts/ci/canli-db-gerekli-mi.cjs`. ALT-350: admin-smoke'un SINADIĞI giriş ve ödeme hunisi yolları da listededir (`e2e/admin-smoke.e2e.ts` ve `e2e/checkout-smoke.e2e.ts`'in dokunduklarından
 türetildi: `src/middleware.ts`, `src/app/[lang]/{auth,cart,checkout}/`, `src/views/checkout/`, `src/contexts/{AuthContext,AuthContextDefinition,CartContext,CartProvider}`, `src/lib/{ensureSessionFresh,order,orderStatusService}.ts`,
 `src/lib/supabase/`, `src/app/api/{webhook,health}/`, `src/views/{LoginPage,CheckoutPage,CartPage}.tsx`, `src/hooks/{useAuth,useCartHook}.ts`, `src/utils/router.ts`; denetçi turu giriş formu ve checkout orkestrasını ekletti); bu dosyalar nadiren değişir, DB yükü artmaz. Bekçi listedeki her yolun depoda var olduğunu ölçer (taşıma listeyi sessizce boşaltamaz). `src/**` tamamı ve
-`package.json`/kilit dosyası DIŞARIDA kalır. Master itmesinde süzgeç yalnız `HEAD^1 == github.event.before` iken (tek commit) geçerlidir; çok commit'li itme, ilk itme ya da sıfır SHA'da kapılar koşar. Şüpheli yol (`..`, `\`, kontrol karakteri,
+`package.json`/kilit dosyası DIŞARIDA kalır. Master itmesinde süzgeç yalnız `HEAD^1 == github.event.before` iken (tek commit) geçerlidir; çok commit'li itme, ilk itme ya da sıfır SHA'da kapılar koşar. **İSTİSNA (ALT-361, #3294, 22 Aralık): db-advisor'da süzgeç master itmesinde YOKTUR**, yalnız PR'da çalışır; master itmesinde kapılar her zaman koşar (aşağıdaki "db-advisor master itmesi" paragrafı). e2e-smoke aynı kalır. Şüpheli yol (`..`, `\`, kontrol karakteri,
 mutlak yol, 1024+ karakter), boş/okunamayan liste ve 2000+ dosya da kapıları koşturur. Git farkı `--no-renames` ile okunur (taşıma, eski yolu gizleyemez).
 
 | Kontrol | PR / master itmesi, değişiklik canlıyı ilgilendirmiyor | PR / master itmesi, canlıyı ilgilendiriyor | Günlük zamanlı koşu ve elle tetikleme |
 |---|---|---|---|
-| db-advisor › advisor (SQL denetimleri) | ATLANIR | koşar | koşar (04:30 UTC) |
-| db-advisor › catalog-integrity (arama davranışı, aile-kategori dahil; 8 sn sorgu sınırı, tek sıra) | ATLANIR | koşar | koşar |
-| db-advisor › rls-role-coverage (anon-yazma, storage-yazma, webhook-yanıt, maliyet-kolon, RLS-sarma, denetim izi nöbetçileri) | ATLANIR | koşar | koşar |
+| db-advisor › advisor (SQL denetimleri) | PR: ATLANIR; master itmesi: KOŞAR (ALT-361) | koşar | koşar (04:30 UTC) |
+| db-advisor › catalog-integrity (arama davranışı, aile-kategori dahil; 8 sn sorgu sınırı, tek sıra) | PR: ATLANIR; master itmesi: KOŞAR (ALT-361) | koşar | koşar |
+| db-advisor › rls-role-coverage (anon-yazma, storage-yazma, webhook-yanıt, maliyet-kolon, RLS-sarma, denetim izi nöbetçileri) | PR: ATLANIR; master itmesi: KOŞAR (ALT-361) | koşar | koşar |
 | db-advisor › tip-drift (Management API, canlı SQL değil) | KOŞAR (daraltılmadı) | koşar | koşar |
 | e2e-smoke › admin-smoke (kurulum, derleme ve test adımları) | adımlar ATLANIR, iş yeşil biter | koşar | koşar (05:00 UTC) |
 | webhook-nobetcisi (ayrı iş akışı, ALT-353; tek sorgu) | koşmaz (PR tetiği yok) | koşmaz | her 2 saatte (UTC 01:17, 03:17, …, 23:17; günde 12 koşu) ve elle |
 | ci, yeni-site, tarayici | KOŞAR (canlı okumaz) | koşar | yalnız PR/itme |
+
+**db-advisor master itmesi (ALT-361, #3294, 22 Aralık).** DB Advisor master'da her birleşme için ayrı koşuyordu (SHA başına grup, iptalsiz; 22 Aralık'ta 11+ kuyruk, canlı veritabanı zaman aşımı). Artık master itmesi TEK grupta (`db-advisor-master`) ve iptallidir: kuyrukta ya da koşarken yeni commit gelince eskisi iptal edilir, yalnız en yeni commit koşar. Yol süzgeci (`kapi` işi, `id: karar`) bu yüzden YALNIZ PR'dadır: iptalli grupta A (migration) iptal edilip B (ilgisiz) gelirse süzgeç yalnız B^1..B farkına bakar ve A hiç denetlenmezdi. Master'da kapılar her zaman koşar. Ölçüm (7 gün, 15-22 Aralık): 248 master itmesi, 216'sı (%87) canlıyla ilgisiz; tam koşunun aktif SQL süresi ~1-2,5 dk (advisor 16-33, catalog-integrity 13-76, rls-role-coverage 11-38 sn), başarılı koşu süresi kuyruk dahil medyan 118 sn, p90 2240 sn. Bilinçli olarak YAPILMADI: süzgeci push'ta "son başarılı koşunun commit'inden bu yana" farka bağlamak (gh API + `actions: read` + fetch-depth 0 + karar betiği yeniden yazımı; kazanç burst başına ~2 dk SQL). Yeniden açma eşiği: veritabanı bir kez daha tıkanır ve DB Advisor SQL'inin payı ölçülürse (kart ALT-363). Bekçi: INV-DB-ADVISOR-SIRA-1, INV-CANLI-DB-YOL-SUZGECI-1.
 
 **Master'da admin-smoke sırası.** admin-smoke master itmesinde kendi grubunda İPTALSİZ sıradadır (`cancel-in-progress: false`, `queue: max`): atlanan bir itme de işe girer ve iptalli grup olsaydı canlıyı ilgilendiren önceki
 commit'in smoke'unu iptal ederdi (denetçi bulgusu). Atlanan koşu saniyeler sürer. İmaj işleri ayrı gruplardadır (ALT-340), bu sıra yalnız smoke'ları dizer. Listede olmayan `scripts/ci/font-preload-olc.cjs` ve
