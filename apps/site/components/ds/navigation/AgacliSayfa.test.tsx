@@ -92,8 +92,10 @@ describe('AgacliSayfa', () => {
         <p>İçerik</p>
       </AgacliSayfa>,
     )
-    expect(icerik().className).toContain('gap-bosluk-20')
-    expect(icerik().className).not.toContain('gap-block')
+    // Telefonda blok aralığı (18 px) kalır; 20 px yalnız masaüstünde (md).
+    expect(icerik().className).toContain('md:gap-bosluk-20')
+    expect(icerik().className.split(' ')).toContain('gap-block')
+    expect(icerik().className.split(' ')).not.toContain('gap-bosluk-20')
   })
 
   it('ağaç verisi boşsa yan sütun çizilmez, içerik kalır (veri boş yolu)', () => {

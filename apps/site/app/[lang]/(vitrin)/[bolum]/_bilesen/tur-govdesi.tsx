@@ -182,7 +182,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   const oteki = (grup?.turler ?? []).filter((t) => t.href !== veri.adres && t.modelSayisi > 0 && t.href !== undefined).slice(0, 6)
 
   return (
-    <SayfaKabi tur="kategori">
+    <SayfaKabi tur="kategori" telefonBitisik>
       {/* TR-17…20 (kabul turu A): kırıntı satırı ağacın ÜSTÜNDE ve sayfa içeriği kadar geniştir (prototip x=40); önceden içerik sütununun içindeydi (x=332).
           Yapışkan şeridin üst kutusu sayfa sütunudur (TSR-182). */}
       <TurSerit
