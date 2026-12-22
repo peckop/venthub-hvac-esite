@@ -180,5 +180,5 @@ export async function karsilastirVerisi(skuler: readonly string[], dil: Dil, y: 
 
 /** Karşılaştır sayfasının kendi adresi (iki dilde rota tablosundan). */
 export function karsilastirAdresi(dil: Dil): string {
-  return rotaAdresi('sabit', 'karsilastir', dil) ?? `/${dil}`
+  return rotaAdresi('sabit', 'karsilastir', dil) ?? (dil === 'en' ? '/en' : '/tr')
 }
