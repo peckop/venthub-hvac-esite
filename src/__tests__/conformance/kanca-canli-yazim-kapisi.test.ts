@@ -254,3 +254,54 @@ describe('INV-KANCA-CANLI-YAZIM-1 · OPS penceresi geçer, diğerleri reddedilir
     expect(r.stdout.trim()).toBe('')
   })
 })
+
+/** ARC-433: scripts/icerik-hatti altındaki betikler de aynı kapıdan geçer (tek noktadan koruma; 36 bayraklı betiğin 0'ı onay kapısı içe aktarıyor). */
+describe('INV-KANCA-CANLI-YAZIM-1 · ARC-433 icerik-hatti', () => {
+  const I = 'scripts/icerik-hatti'
+  const ICERIK = path.join(KOK, 'scripts', 'icerik-hatti')
+  it.each([
+    ['--yaz', `node ${I}/aile-metni-yaz.mjs --yaz`],
+    ['--geri-al', `node ${I}/foto-zemin/yukle.mjs --geri-al`],
+    ['--uygula', `node ${I}/egri-unopim-yaz.mjs --uygula`],
+    ['--apply', `node ${I}/aile-metni-yaz.mjs --apply`],
+    ['--rollback', `node ${I}/aile-metni-yaz.mjs --rollback`],
+    ['--yaz=1', `node ${I}/aile-metni-yaz.mjs --yaz=1`],
+    ['python betiği', `python ${I}/teknik-duzelt.py --uygula`],
+    ['cd zinciri', `cd ${I} && node aile-metni-yaz.mjs --yaz`],
+    ['mutlak yol', `node ${path.join(ICERIK, 'aile-metni-yaz.mjs').replace(/\\/g, '/')} --yaz`],
+    ['dolaylı değişken', `S=${I}/aile-metni-yaz.mjs; node $S --yaz`],
+    ['bash -c', `bash -c "node ${I}/aile-metni-yaz.mjs --yaz"`],
+    ['gizli bayrak', `A=--yaz; node ${I}/aile-metni-yaz.mjs $A`],
+  ])('reddedilir: %s', (_ad, komut) => {
+    expect(sor(komut)).toBe(true)
+  })
+
+  it.each([
+    ['bayraksız kuru koşu', `node ${I}/aile-metni-yaz.mjs`],
+    ['okuma / ölçüm betiği', `node ${I}/unopim-icerik-olc.mjs`],
+    ['yerel yazan betik --yaz (kaynak eşlemesi)', `node ${I}/kaynak-eslemesi.mjs --yaz`],
+    ['yerel dışa aktarma --yaz', `node ${I}/katalog-disa-aktar.mjs --yaz`],
+    ['yerel sunum --yaz', `python ${I}/toplu-sunum.py --yaz`],
+  ])('geçer: %s', (_ad, komut) => {
+    expect(sor(komut)).toBe(false)
+  })
+
+  it('yerel muafiyet yalnız tek başına yerel betikte: yanında canlı yazan betik varsa reddedilir', () => {
+    expect(sor(`node ${I}/kaynak-eslemesi.mjs --yaz && node ${I}/aile-metni-yaz.mjs --yaz`)).toBe(true)
+  })
+
+  it('RATCHET: yerel-yazım muafiyetli betiklerde canlı yazım göstergesi yok (yalnız GET/yerel dosya)', () => {
+    const adlar = ['kaynak-eslemesi.mjs', 'toplu-sunum.py', 'paket-sozlesme.mjs', 'katalog-disa-aktar.mjs']
+    for (const ad of adlar) {
+      const m = fs.readFileSync(path.join(ICERIK, ad), 'utf8')
+      expect(m, ad).not.toMatch(/method:\s*['"](POST|PATCH|PUT|DELETE)|\.(upsert|insert|update|delete)\(|\.rpc\(/)
+    }
+  })
+
+  it('yazanBetikAdlari icerik-hatti bayraklı betikleri bulur, yerel muaflar hariç', () => {
+    const ad = k.yazanBetikAdlari(KOK)
+    expect(ad.has('aile-metni-yaz.mjs')).toBe(true)
+    expect(ad.has('egri-unopim-yaz.mjs')).toBe(true)
+    expect(ad.has('kaynak-eslemesi.mjs')).toBe(false)
+  })
+})
