@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { Card } from '@/components/ds/surface/Card'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
@@ -8,6 +8,7 @@ import { KabukListeBaglam } from '@/components/kabuk/liste-saglayici'
 import type { TeklifFormuAnahtari } from '@/lib/teklif/form/anahtarlar'
 import { BOS_FORM, eksikAlanlar, type EksikAlanKimligi, type FormDegerleri, type FormYolu } from '@/lib/teklif/form/form-durumu'
 import { taslakOku, taslakSil, taslakYaz } from '@/lib/teklif/form/taslak-deposu'
+import { IhtiyacSorgusu, type IhtiyacSorgusuDegeri } from './ihtiyac-sorgusu'
 import { IletisimBolumu } from './iletisim-bolumu'
 import type { BolumOrtak } from './ortak'
 import { ProjeBolumu } from './proje-bolumu'
@@ -59,6 +60,8 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   const [taslakGeri, setTaslakGeri] = useState(false)
   const [silSor, setSilSor] = useState(false)
   const [gonderimHatasi, setGonderimHatasi] = useState<string | null>(null)
+  const [sorgu, setSorgu] = useState<IhtiyacSorgusuDegeri | null>(null)
+  const sorguOku = useCallback((d: IhtiyacSorgusuDegeri) => setSorgu(d), [])
 
   // Taslak yalnız istemcide, ilk çizimden sonra okunur (hidrasyon uyuşmazlığı olmasın); sonra her değişiklikte yazılır.
   useEffect(() => {
@@ -80,6 +83,19 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
   useEffect(() => {
     if (hazir) taslakYaz(f, Date.now())
   }, [f, hazir])
+  // TK-13: adresten gelen ihtiyaç (`?ihtD=&ihtP=`) taslaktan SONRA uygulanır (açık adres sorgusu eski taslağı ezer): teknik ihtiyaç yolu
+  // seçili, debi ve basınç dolu. Durum yazımı mikro görevde (react-hooks/set-state-in-effect).
+  useEffect(() => {
+    if (!hazir || sorgu === null) return
+    let iptal = false
+    void Promise.resolve().then(() => {
+      if (iptal) return
+      setF((onceki) => ({ ...onceki, yol: 'b', teknik: 'evet', debi: String(sorgu.debi), basinc: sorgu.basinc === null ? '' : String(sorgu.basinc) }))
+    })
+    return () => {
+      iptal = true
+    }
+  }, [hazir, sorgu])
 
   const m = useCallback((anahtar: TeklifFormuAnahtari): string => metin[anahtar] ?? '', [metin])
   const ayarla = useCallback(<K extends keyof FormDegerleri>(anahtar: K, deger: FormDegerleri[K]) => setF((onceki) => ({ ...onceki, [anahtar]: deger })), [])
@@ -125,6 +141,9 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
 
   return (
     <div data-vh-teklif="" data-mob={mobil ? '1' : '0'} lang={dil.toLowerCase()} style={{ boxSizing: 'border-box', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))' }}>
+      <Suspense fallback={null}>
+        <IhtiyacSorgusu onOku={sorguOku} />
+      </Suspense>
       <section data-screen-label="Teklif formu" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)', minWidth: 0 }}>
         <PageTitle mobil={mobil} baslik={m('tx.e_teklifTalebi')} alt={m('tx.e_formNot')} />
         <div data-tf-yerlesim="" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-24)', alignItems: 'flex-start' }}>
