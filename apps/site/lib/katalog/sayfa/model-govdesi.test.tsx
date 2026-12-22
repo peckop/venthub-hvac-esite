@@ -85,7 +85,6 @@ const VERI: ModelSayfaVerisi = {
     ],
   },
   komsular: [KOMSU('VRT-17160', 'Lineo 100 Quiet', 100, '260'), KOMSU('VRT-17161', 'Lineo 125 Quiet', 125, '320')],
-  seciciKomsulari: [KOMSU('VRT-17160', 'Lineo 100 Quiet', 100, '260'), KOMSU('VRT-17161', 'Lineo 125 Quiet', 125, '320')],
   sutunlar: ['debi', 'basinc', 'ses'],
   sss: [{ soru: 'Sessiz mi çalışır?', cevap: 'Evet, katalogdaki ses değerleri düşüktür.' }],
   garantiYil: 2,
@@ -171,7 +170,7 @@ describe('ModelGovdesi', () => {
     expect(screen.getAllByText('Performans').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('SSS').length).toBeGreaterThanOrEqual(1)
     cleanup()
-    ciz({ ...VERI, aciklama: null, olculer: [], egri: [], ses: null, sss: [], komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')], seciciKomsulari: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')], teknik: [], kademeTablosu: [] })
+    ciz({ ...VERI, aciklama: null, olculer: [], egri: [], ses: null, sss: [], komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')], teknik: [], kademeTablosu: [] })
     // Veri bölümü kalmaz; yalnız her modelde çizilen Aksesuarlar ve Belgeler (MD-50/51) durur.
     expect([...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)).toEqual(['k-aksesuar', 'k-belge'])
     expect(screen.queryByRole('heading', { level: 2, name: 'Ürün hakkında' })).toBeNull()
@@ -273,7 +272,7 @@ describe('ModelGovdesi', () => {
   })
 
   it('tek modelli seride çap seçici ve "Bu üründeki modeller" yok', () => {
-    ciz({ ...VERI, komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')], seciciKomsulari: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')] })
+    ciz({ ...VERI, komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')] })
     expect(screen.queryByText(/Ø125/)).toBeNull()
     expect(screen.queryByRole('heading', { level: 2, name: 'Bu üründeki modeller' })).toBeNull()
   })
@@ -309,7 +308,7 @@ describe('ModelGovdesi', () => {
 
   it('URN-288: aynı çapta iki model — seçenek "Ø100 mm · KOD" (mm çapın arkasında, kodun değil)', () => {
     const ikinci = { ...KOMSU('VRT-17143', 'Lineo 100 T', 100, '280'), href: '/tr/urunler/vrt-17143' }
-    ciz({ ...VERI, komsular: [...VERI.komsular, ikinci], seciciKomsulari: [...VERI.komsular, ikinci] })
+    ciz({ ...VERI, komsular: [...VERI.komsular, ikinci] })
     fireEvent.click(screen.getByRole('button', { name: /Çap \(mm\)/ }))
     const secenekler = screen.getAllByRole('option').map((o) => o.textContent ?? '')
     expect(secenekler.some((t) => t.includes('Ø100 mm · VRT-17143'))).toBe(true)
@@ -341,26 +340,14 @@ describe('ModelGovdesi', () => {
       { ...KOMSU('VRT-3', 'Lineo 125 AC', 125, '320'), motor: 'AC' },
       { ...KOMSU('VRT-4', 'Lineo 125 EC', 125, '330'), motor: 'EC' },
     ]
-    ciz({ ...VERI, sku: 'VRT-1', komsular, seciciKomsulari: komsular })
+    ciz({ ...VERI, sku: 'VRT-1', komsular })
     const motorlar = screen.getByRole('radiogroup', { name: 'Motor' })
     expect(within(motorlar).getAllByRole('radio').map((r) => r.textContent)).toEqual(['AC', 'EC'])
     fireEvent.click(within(motorlar).getByRole('radio', { name: 'EC' }))
     expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-2')
     cleanup()
-    ciz({ ...VERI, sku: 'VRT-1', komsular, seciciKomsulari: komsular }, 'tr', true)
+    ciz({ ...VERI, sku: 'VRT-1', komsular }, 'tr', true)
     expect(screen.getAllByRole('button', { name: /Ø100 · AC/ }).length).toBeGreaterThan(0)
-  })
-
-  it('motor seçicisi kardeş serideki EC modelleri de sayar: seri AC-only olsa da iki eksen çizilir, "n model" sayısı serinin kendi modelleri kalır', () => {
-    const ac = [{ ...KOMSU('VRT-1', 'Lineo 100 AC', 100, '260'), motor: 'AC' }, { ...KOMSU('VRT-3', 'Lineo 125 AC', 125, '320'), motor: 'AC' }]
-    const ec = [{ ...KOMSU('VRT-2', 'Lineo 100 EC', 100, '270'), motor: 'EC' }]
-    ciz({ ...VERI, sku: 'VRT-1', komsular: ac, seciciKomsulari: [...ac, ...ec] })
-    const motorlar = screen.getByRole('radiogroup', { name: 'Motor' })
-    expect(within(motorlar).getAllByRole('radio').map((r) => r.textContent)).toEqual(['AC', 'EC'])
-    fireEvent.click(within(motorlar).getByRole('radio', { name: 'EC' }))
-    expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-2')
-    expect(document.body.textContent).toContain('2 model · ')
-    expect(document.body.textContent).not.toContain('3 model · ')
   })
 
   it('MD-54: Sırada ne var? bandında "<Tür>: öteki seriler" satırı ve türün tüm serileri kartı (seri sayfasıyla aynı veri); tür yoksa satır çizilmez', () => {
@@ -393,7 +380,7 @@ describe('ModelGovdesi', () => {
 
   it('telefon (MD-20, MD-45): kapakta ve sayfada Karşılaştır düğmesi yok (prototip ProductCover telefonda çizmez, satır içi liste yok); kıyas "Tümü" çekmecesindeki model satırından kabuk bağlamını çağırır', () => {
     const dortModel = [...VERI.komsular, KOMSU('VRT-17162', 'Lineo 150 Quiet', 150, '400'), KOMSU('VRT-17163', 'Lineo 160 Quiet', 160, '450')]
-    ciz({ ...VERI, komsular: dortModel, seciciKomsulari: dortModel }, 'tr', true)
+    ciz({ ...VERI, komsular: dortModel }, 'tr', true)
     // Telefonda pencere 3 model: dördüncü model "Tümü →" ile çekmecede; sayfada hiçbir Karşılaştır düğmesi çizilmez.
     expect(screen.queryAllByRole('checkbox', { name: /Karşılaştır/ })).toHaveLength(0)
     fireEvent.click(screen.getByRole('link', { name: /Ürünün bütün modelleri/ }))
@@ -405,7 +392,7 @@ describe('ModelGovdesi', () => {
   })
 
   it('telefon: tek modelli seride çap çipi yok, ekle ve adet var', () => {
-    ciz({ ...VERI, komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')], seciciKomsulari: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')] }, 'tr', true)
+    ciz({ ...VERI, komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')] }, 'tr', true)
     expect(screen.queryByRole('button', { name: /Ø100/ })).toBeNull()
     expect(screen.getAllByRole('button', { name: 'Teklif listesine ekle' })).toHaveLength(1)
   })

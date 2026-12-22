@@ -193,11 +193,6 @@ export interface ModelSayfaVerisi {
   ses: ModelSesi | null
   /** Seri içindeki öteki modeller (kendisi dahil, SKU sırasıyla). */
   komsular: ModelKomsusu[]
-  /**
-   * Çap + motor seçicisinin modelleri: bu serinin modelleri ve aynı üst ailedeki kardeş serilerin modelleri (prototip AC+EC'yi tek ailede sayar).
-   * YALNIZ seçici okur; komşu tablosu, "n model" sayısı ve çekmece `komsular` ile kalır.
-   */
-  seciciKomsulari: ModelKomsusu[]
   sutunlar: readonly SutunKodu[]
   sss: ModelSorusu[]
   garantiYil: number | null
@@ -485,20 +480,6 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     const komsu = komsuOlustur(k, dil, hamSutunlar, seriKapagi === '' ? undefined : seriKapagi)
     if (komsu !== null) komsular.push(komsu)
   }
-  // Seçici: üst aile kardeş serilerinin modelleri de eklenir (AC serisi ile EC serisi ayrı ailedir); okuma hatası seçiciyi bu seriyle sınırlar.
-  const seciciKomsulari: ModelKomsusu[] = [...komsular]
-  const ustKimlik = seri?.ust_aile_id ?? null
-  if (seri !== null && ustKimlik !== null) {
-    const kardesSeriler = seriler.filter((s) => s.ust_aile_id === ustKimlik && s.id !== seri.id)
-    const kardesModeller = await Promise.all(kardesSeriler.map(async (s) => ({ s, modeller: await y.aileModelleri(s.id).catch(() => []) })))
-    for (const { s, modeller } of kardesModeller) {
-      const kapak = bos(s.kapak_gorsel_yol)
-      for (const k of modeller) {
-        const komsu = komsuOlustur(k, dil, hamSutunlar, kapak === '' ? undefined : kapak)
-        if (komsu !== null) seciciKomsulari.push(komsu)
-      }
-    }
-  }
   const zincir = kategoriZinciri(agac, seri?.kategori_id ?? null)
   const konum: KonumOgesi[] = []
   const turKonumu: KonumOgesi[] = []
@@ -595,7 +576,6 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
     egri,
     ses,
     komsular,
-    seciciKomsulari,
     sutunlar: hamSutunlar,
     sss,
     garantiYil: GARANTI_KAYNAGI_DOGRULANDI && ayar !== null && typeof ayar.garanti_yil === 'number' && ayar.garanti_yil > 0 ? ayar.garanti_yil : null,
