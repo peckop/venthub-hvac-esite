@@ -55,7 +55,7 @@ export function SectionHeading({ baslik, alt, etiket, sag, ek, yardim, tumu, sev
           <span style={{ fontFamily: 'var(--font-baslik)', fontSize: seviye === 3 ? 'var(--size-h3)' : mobil ? 'var(--size-h2-mobil)' : 'var(--size-h2)', fontWeight: 'var(--weight-h1)', letterSpacing: '-0.02em', lineHeight: 1.2, textWrap: 'balance' }}>{baslik}</span>
           {alt ? <span style={{ fontSize: 'var(--size-caption)', fontWeight: 400, lineHeight: 1.45, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{alt}</span> : null}
         </span>
-        {sag ? <span style={{ flex: 'none', fontWeight: 400 }}>{sag}</span> : null}
+        {sag ? <span style={{ flex: 'none', fontWeight: 400, fontSize: mobil ? 'var(--size-h2-mobil)' : 'var(--size-h2)' /* TR-69 (kabul turu A): prototipte düğme h2'nin boyunu devralır (24 px); preflight h2'yi 16 px'e indiriyordu, başlıkla aynı boy yazılır */ }}>{sag}</span> : null}
         <AcKapaOk acik={!!katli.acik} />
       </button>
   );

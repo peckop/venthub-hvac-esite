@@ -2,7 +2,6 @@ import type { CSSProperties, ReactElement } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { FAQ } from '@/components/ds/content/FAQ'
-import { PageCover } from '@/components/ds/cover/PageCover'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { CategoryCard } from '@/components/ds/listing/CategoryCard'
 import type { Dil } from '@/lib/dil'
@@ -19,7 +18,7 @@ import { sozluk } from '@/i18n'
 import { rotaAdresi } from '@/lib/rota'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 import { SayfaKabi } from './liste-bolumleri'
-import { TurSerit } from './tur-serit'
+import { TurKapak, TurSerit } from './tur-serit'
 import { TurEtkilesim, TurFark, TurSirada } from './tur-istemci'
 
 /**
@@ -165,7 +164,8 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   )
 
   const ozet = [
-    { ad: m.cap, v: veri.ozet.cap },
+    // TR-109: prototip özeti "Çap Ø80–150 mm" (birim yazılır; debi ve basınç gibi).
+    { ad: m.cap, v: veri.ozet.cap === null ? null : `${veri.ozet.cap} ${satirBirimi.cap}` },
     { ad: m.debi, v: veri.ozet.debi === null ? null : `${veri.ozet.debi} ${satirBirimi.debi}` },
     { ad: m.basinc, v: veri.ozet.basinc === null ? null : `${veri.ozet.basinc} ${satirBirimi.basinc}` },
     { ad: m.supMotor, v: veri.ozet.motor },
@@ -173,6 +173,8 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
 
   // Grubun öteki türleri ("Sırada ne var?"): bu adresi taşıyan türün grubu; modeli olmayan tür yok (ağaçla aynı kural).
   const sz = sozluk(dil)
+  // TR-109: telefon kapağının etiketi ("ÜRÜN TÜRÜ") ve fotoğraf yazıları bu sözlükten; kapak sözlük almaz (istemci ucu).
+  const kapakMetin = Object.fromEntries((['ds.urun-turu-ust', 'ds.n-fotograf', 'ds.tam-ekran-ac'] as const).map((a) => [a, sz[a] ?? '']))
   const urunlerAdi = sz['tx.e_urunler'] ?? ''
   const urunlerAdresi = rotaAdresi('kok', 'urunler', dil)
   const urunlerBag = urunlerAdresi === null ? {} : { href: urunlerAdresi }
@@ -181,29 +183,24 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
 
   return (
     <SayfaKabi tur="kategori">
+      {/* TR-17…20 (kabul turu A): kırıntı satırı ağacın ÜSTÜNDE ve sayfa içeriği kadar geniştir (prototip x=40); önceden içerik sütununun içindeydi (x=332).
+          Yapışkan şeridin üst kutusu sayfa sütunudur (TSR-182). */}
+      <TurSerit
+        ad={veri.ad}
+        konum={[{ ad: sz['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, { ad: grup?.ad ?? '', ...(grup?.href === undefined ? {} : { href: grup.href }) }, { ad: veri.ad }].filter((k) => k.ad !== '')}
+        geri={grup === null ? { ad: urunlerAdi, ...urunlerBag } : { ad: grup.ad, ...(grup.href === undefined ? {} : { href: grup.href }) }}
+        urunlerAdi={m.urunler}
+        modellerAdi={m.modeller}
+        metin={ustMetni(dil)}
+      />
       {/* TR-21…29 (TSR-179): ürün türünde ağaç kayıtsız ziyaretçide AÇIK başlar (prototip `MobileTree yan` ilkDar vermez); grup sayfasıyla aynı kural (GR-20). */}
       <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
-        {/* TSR-182: şerit, kapak ve başlığın kardeşi (sarmalayıcı yok): yapışkan şeridin üst kutusu içerik sütunudur, yoksa yalnız kapak kadar yapışırdı */}
-        <>
-          <TurSerit
-            ad={veri.ad}
-            konum={[{ ad: sz['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, { ad: grup?.ad ?? '', ...(grup?.href === undefined ? {} : { href: grup.href }) }, { ad: veri.ad }].filter((k) => k.ad !== '')}
-            geri={grup === null ? { ad: urunlerAdi, ...urunlerBag } : { ad: grup.ad, ...(grup.href === undefined ? {} : { href: grup.href }) }}
-            urunlerAdi={m.urunler}
-            modellerAdi={m.modeller}
-            metin={ustMetni(dil)}
-          />
-          <div data-vh-dal="telefon" className="md:hidden">
-            <PageCover seviye="urun-turu" baslik={veri.ad} altSatir={seriAlt} ozet={ozet} fotoBoy="kapak" fotoTaraf="sag" foto={{ src: veri.kapakFoto, alt: veri.ad }} mobil dil={dsDil(dil)} />
-          </div>
-          <div data-vh-dal="masaustu" className="hidden md:block">
-            <PageTitle baslik={veri.ad} alt={altSatir} />
-          </div>
-        </>
+        <TurKapak ad={veri.ad} altSatir={altSatir} seriAlt={seriAlt} ozet={ozet} kapakFoto={veri.kapakFoto} dil={dsDil(dil)} metin={kapakMetin} />
         {veri.seriler.length === 0 ? null : (
           <section id="tur-seriler-bolum" data-vh-dal="telefon" className="flex md:hidden" aria-labelledby="tur-seriler-telefon" style={BOLUM_ICI}>
             <SectionHeading id="tur-seriler-telefon" baslik={m.urunler} mobil />
-            <ul style={{ ...IZGARA, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>{kartlar(true)}</ul>
+            {/* TR-49 (kabul turu A): telefon kart aralığı 10 px (prototip: kart 166,5); 16 px kartı 163,5 yapıyordu. */}
+            <ul style={{ ...IZGARA, gap: 'var(--bosluk-10)', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>{kartlar(true)}</ul>
           </section>
         )}
         <TurEtkilesim

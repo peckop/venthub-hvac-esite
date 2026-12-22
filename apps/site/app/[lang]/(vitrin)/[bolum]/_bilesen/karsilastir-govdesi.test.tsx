@@ -204,3 +204,26 @@ describe('eğri geometrisi', () => {
     expect(g!.seriler.map((s) => s.kesik)).toEqual([undefined, '7 4'])
   })
 })
+
+describe('karşılaştır gövdesi: telefonda üst boşluk (kabul turu A, +9 px)', () => {
+  const ilkCocuk = (c: HTMLElement) => c.querySelector('main > div')?.firstElementChild ?? null
+
+  it('telefonda çizilmeyen şeridin sarmalayıcısı yok: ilk çocuk bölümün kendisi; masaüstünde sarmalayıcı kalır', () => {
+    const tel = render(<KarsilastirGovdesi {...taban} mobil />)
+    expect(ilkCocuk(tel.container)?.tagName).toBe('SECTION')
+    cleanup()
+    const masa = render(<KarsilastirGovdesi {...taban} />)
+    expect(ilkCocuk(masa.container)?.tagName).toBe('DIV')
+  })
+
+  it('KS-17: "Sırada ne var?" 1200 sütununa girmez, sayfa içeriği kadar tam genişliktedir (prototip x=40, 1286 px)', () => {
+    const sonraki = { baslik: 'Sırada ne var?', durum: 'Durum', basaDon: 'Başa dön', satirBaslik: 'Satırlar', satirlar: [], eylemler: [{ ad: 'Teklif iste', href: '/tr/teklif-iste' }] }
+    const { container } = render(<KarsilastirGovdesi {...taban} sonraki={sonraki} />)
+    const sarmal = container.querySelector('main > div')?.lastElementChild as HTMLElement | null
+    expect(sarmal?.textContent).toContain('Sırada ne var?')
+    expect(sarmal?.style.maxWidth).toBe('')
+    expect(sarmal?.style.width).toBe('100%')
+    const bolum = container.querySelector('main section')
+    expect((bolum as HTMLElement | null)?.style.maxWidth).toBe('1200px')
+  })
+})
