@@ -97,22 +97,36 @@ const KONTROLLER: Record<string, (m: string) => boolean> = {
   'imha DEFINER + sabit search_path': (m) => blok(m, IMHA) !== '' && /security definer\s+set search_path = ''\s+as \$f\$/.test(blok(m, IMHA)),
   'sil_iletisim DEFINER + sabit search_path': (m) => blok(m, SIL) !== '' && /security definer\s+set search_path = ''\s+as \$f\$/.test(blok(m, SIL)),
   'imha EXECUTE yalnız service_role': (m) =>
-    /revoke all on function public\.satis_talep_imha\(integer, integer\) from public, anon, authenticated;/.test(m) &&
-    /grant execute on function public\.satis_talep_imha\(integer, integer\) to service_role;/.test(m) &&
-    !/grant execute on function public\.satis_talep_imha\(integer, integer\) to [^;]*\b(anon|authenticated|public)\b/.test(m),
+    /revoke all on function public\.satis_talep_imha\(integer, integer, numeric\) from public, anon, authenticated;/.test(m) &&
+    /grant execute on function public\.satis_talep_imha\(integer, integer, numeric\) to service_role;/.test(m) &&
+    !/grant execute on function public\.satis_talep_imha\(integer, integer, numeric\) to [^;]*\b(anon|authenticated|public)\b/.test(m),
   'sil_iletisim EXECUTE yalnız service_role': (m) =>
-    /revoke all on function public\.satis_talep_sil_iletisim\(uuid, text, text, boolean, integer\) from public, anon, authenticated;/.test(m) &&
-    /grant execute on function public\.satis_talep_sil_iletisim\(uuid, text, text, boolean, integer\) to service_role;/.test(m) &&
-    !/grant execute on function public\.satis_talep_sil_iletisim\(uuid, text, text, boolean, integer\) to [^;]*\b(anon|authenticated|public)\b/.test(m),
+    /revoke all on function public\.satis_talep_sil_iletisim\(uuid, text, text, boolean, integer, uuid, uuid\) from public, anon, authenticated;/.test(m) &&
+    /grant execute on function public\.satis_talep_sil_iletisim\(uuid, text, text, boolean, integer, uuid, uuid\) to service_role;/.test(m) &&
+    !/grant execute on function public\.satis_talep_sil_iletisim\(uuid, text, text, boolean, integer, uuid, uuid\) to [^;]*\b(anon|authenticated|public)\b/.test(m),
   'yetkiler kendini sınar (DO guard)': (m) =>
-    /has_function_privilege\('anon', 'public\.satis_talep_imha\(integer,integer\)', 'execute'\)/.test(m) &&
-    /has_function_privilege\('authenticated', 'public\.satis_talep_sil_iletisim\(uuid,text,text,boolean,integer\)', 'execute'\)/.test(m) &&
+    /has_function_privilege\('anon', 'public\.satis_talep_imha\(integer,integer,numeric\)', 'execute'\)/.test(m) &&
+    /has_function_privilege\('authenticated', 'public\.satis_talep_sil_iletisim\(uuid,text,text,boolean,integer,uuid,uuid\)', 'execute'\)/.test(m) &&
     /has_table_privilege\('service_role', 'public\.satis_talep_imha_gunlugu', 'insert'\)/.test(m) &&
     say(blok(m, /do \$guard\$[\s\S]*?\$guard\$;/), /raise exception 'DURDU: [^']*STS-48/) >= 3,
 
   // ── imha ──
   'imha parti sınırları 1..1000 ve 1..50, varsayılan 500 × 40': (m) =>
-    /p_parti not between 1 and 1000/.test(blok(m, IMHA)) && /p_azami_parti not between 1 and 50/.test(blok(m, IMHA)) && /p_parti integer default 500, p_azami_parti integer default 40\)/.test(m),
+    /p_parti not between 1 and 1000/.test(blok(m, IMHA)) && /p_azami_parti not between 1 and 50/.test(blok(m, IMHA)) && /p_parti integer default 500, p_azami_parti integer default 40, p_butce_sn numeric default 20\)/.test(m),
+  'imha zaman bütçesi (clock_timestamp, döngü içinde normal çıkış, aralık doğrulaması)': (m) => {
+    const b = blok(m, IMHA)
+    const c = b.indexOf('exit when clock_timestamp() - v_basla > make_interval(secs => p_butce_sn::double precision);')
+    return (
+      /v_basla\s+timestamptz := clock_timestamp\(\)/.test(b) &&
+      /p_butce_sn not between 0\.001 and 600/.test(b) &&
+      c !== -1 &&
+      c > b.indexOf('while v_parti_say < p_azami_parti loop') &&
+      c < b.indexOf('end loop;')
+    )
+  },
+  'imha günlük upsert kalıpları (toplama ve on conflict ... set kalan)': (m) =>
+    /on conflict \(kosum_id, tenant_id\) do update\s+set silinen = g\.silinen \+ excluded\.silinen,\s+parti_sayisi = g\.parti_sayisi \+ 1/.test(blok(m, IMHA)) &&
+    /on conflict \(kosum_id, tenant_id\) do update\s+set kalan = excluded\.kalan;/.test(blok(m, IMHA)),
   'imha parti sınırı KESİN (any(array(... limit ... skip locked)))': (m) =>
     /t\.id = any\(array\(\s*select s\.id[\s\S]*?limit p_parti\s+for update skip locked\s*\)\)/.test(blok(m, IMHA)),
   'imha skip locked': (m) => /for update skip locked/.test(blok(m, IMHA)),
@@ -143,12 +157,14 @@ const KONTROLLER: Record<string, (m: string) => boolean> = {
     /if p_beklenen <> v_eslesen then\s+raise exception[^;]*errcode = '22023'/.test(blok(m, SIL)) &&
     /p_beklenen integer default null/.test(m),
   'sil_iletisim silinen ≠ eşleşen ise geri alır': (m) => /if v_silinen <> v_eslesen then\s+raise exception/.test(blok(m, SIL)),
-  'sil_iletisim silme izi aynı işlemde (delete → insert günlük)': (m) => {
+  'sil_iletisim silme izi aynı işlemde (delete → insert günlük, başvuru ve yapan ile)': (m) => {
     const b = blok(m, SIL)
     const d = b.indexOf('delete from public.satis_talep t')
-    const i = b.indexOf('insert into public.satis_talep_silme_gunlugu (tenant_id, silinen, eslesme_turu)')
-    return d !== -1 && i > d && i < b.indexOf('return jsonb_build_object(')
+    const i = b.indexOf('insert into public.satis_talep_silme_gunlugu (tenant_id, silinen, eslesme_turu, basvuru_id, yapan)')
+    return d !== -1 && i > d && i < b.indexOf('return jsonb_build_object(') && /values \(p_tenant_id, v_silinen, v_tur, p_basvuru_id, p_yapan\);/.test(b)
   },
+  'sil_iletisim iz yalnız silinen > 0 iken': (m) => /if v_silinen > 0 then\s+insert into public\.satis_talep_silme_gunlugu/.test(blok(m, SIL)),
+  'sil_iletisim başvuru ve yapan parametreleri (isteğe bağlı uuid)': (m) => /p_basvuru_id uuid default null,\s+p_yapan uuid default null\s*\)/.test(m),
   'sil_iletisim jsonb döner, iki kip ayırt edilir': (m) =>
     /\)\s+returns jsonb\s+language plpgsql/.test(blok(m, SIL)) &&
     /'kip', case when v_silme then 'silindi' else 'kuru' end/.test(blok(m, SIL)) &&
@@ -186,7 +202,7 @@ const KONTROLLER: Record<string, (m: string) => boolean> = {
 
   // ── günlük tabloları (imha + silme) ──
   ...gunlukKontrolleri(IMHA_G, ['id', 'kosum_id', 'tenant_id', 'kosum_zamani', 'silinen', 'kalan', 'parti_sayisi']),
-  ...gunlukKontrolleri(SILME_G, ['id', 'tenant_id', 'zaman', 'silinen', 'eslesme_turu']),
+  ...gunlukKontrolleri(SILME_G, ['id', 'tenant_id', 'zaman', 'silinen', 'eslesme_turu', 'basvuru_id', 'yapan']),
   'silme günlüğü eşleşme türü kümesi': (m) => /satis_talep_silme_gunlugu_tur_ck check \(eslesme_turu in \('eposta', 'telefon', 'ikisi'\)\)/.test(m),
 
   // ── dokunulmazlar ──
@@ -230,15 +246,20 @@ describe('INV-SATIS-TALEP-3 · satis_talep imha migration (STS-48)', () => {
       // yetki ve güvenlik kipi
       ['imha DEFINER + sabit search_path', (m) => m.replace("set search_path = ''", '')],
       ['sil_iletisim DEFINER + sabit search_path', (m) => m.replace(/(create or replace function public\.satis_talep_sil_iletisim\([\s\S]*?)set search_path = ''/, '$1')],
-      ['imha EXECUTE yalnız service_role', (m) => m.replace('revoke all on function public.satis_talep_imha(integer, integer) from public, anon, authenticated;', '')],
-      ['imha EXECUTE yalnız service_role', (m) => m + '\ngrant execute on function public.satis_talep_imha(integer, integer) to authenticated;'],
-      ['sil_iletisim EXECUTE yalnız service_role', (m) => m.replace('revoke all on function public.satis_talep_sil_iletisim(uuid, text, text, boolean, integer) from public, anon, authenticated;', '')],
-      ['sil_iletisim EXECUTE yalnız service_role', (m) => m + '\ngrant execute on function public.satis_talep_sil_iletisim(uuid, text, text, boolean, integer) to anon;'],
+      ['imha EXECUTE yalnız service_role', (m) => m.replace('revoke all on function public.satis_talep_imha(integer, integer, numeric) from public, anon, authenticated;', '')],
+      ['imha EXECUTE yalnız service_role', (m) => m + '\ngrant execute on function public.satis_talep_imha(integer, integer, numeric) to authenticated;'],
+      ['sil_iletisim EXECUTE yalnız service_role', (m) => m.replace('revoke all on function public.satis_talep_sil_iletisim(uuid, text, text, boolean, integer, uuid, uuid) from public, anon, authenticated;', '')],
+      ['sil_iletisim EXECUTE yalnız service_role', (m) => m + '\ngrant execute on function public.satis_talep_sil_iletisim(uuid, text, text, boolean, integer, uuid, uuid) to anon;'],
       ['yetkiler kendini sınar (DO guard)', (m) => m.replace("raise exception 'DURDU: STS-48 işlevleri anon/authenticated tarafından çalıştırılabiliyor';", 'null;')],
       // imha
       ['imha parti sınırları 1..1000 ve 1..50, varsayılan 500 × 40', (m) => m.replace('p_parti not between 1 and 1000', 'p_parti < 0')],
       ['imha parti sınırları 1..1000 ve 1..50, varsayılan 500 × 40', (m) => m.replace('p_azami_parti not between 1 and 50', 'p_azami_parti < 0')],
-      ['imha parti sınırları 1..1000 ve 1..50, varsayılan 500 × 40', (m) => m.replace('p_azami_parti integer default 40)', 'p_azami_parti integer default 20)')],
+      ['imha parti sınırları 1..1000 ve 1..50, varsayılan 500 × 40', (m) => m.replace('p_azami_parti integer default 40,', 'p_azami_parti integer default 20,')],
+      ['imha zaman bütçesi (clock_timestamp, döngü içinde normal çıkış, aralık doğrulaması)', (m) => m.replace('exit when clock_timestamp() - v_basla > make_interval(secs => p_butce_sn::double precision);', '')],
+      ['imha zaman bütçesi (clock_timestamp, döngü içinde normal çıkış, aralık doğrulaması)', (m) => m.replace('exit when clock_timestamp() - v_basla >', 'exit when now() - v_basla >')],
+      ['imha zaman bütçesi (clock_timestamp, döngü içinde normal çıkış, aralık doğrulaması)', (m) => m.replace('p_butce_sn not between 0.001 and 600', 'p_butce_sn < 0')],
+      ['imha günlük upsert kalıpları (toplama ve on conflict ... set kalan)', (m) => m.replace('set kalan = excluded.kalan;', 'set kalan = g.kalan;')],
+      ['imha günlük upsert kalıpları (toplama ve on conflict ... set kalan)', (m) => m.replace('parti_sayisi = g.parti_sayisi + 1', 'parti_sayisi = g.parti_sayisi')],
       ['imha parti sınırı KESİN (any(array(... limit ... skip locked)))', (m) => m.replace(/t\.id = any\(array\(/, 't.id in (')],
       ['imha skip locked', (m) => m.replace(/limit p_parti\n\s+for update skip locked/, 'limit p_parti')],
       ['imha kısa parti çıkışı (v_n < p_parti)', (m) => m.replace('exit when v_n < p_parti;', '')],
@@ -262,7 +283,10 @@ describe('INV-SATIS-TALEP-3 · satis_talep imha migration (STS-48)', () => {
       ['sil_iletisim silme p_beklenen ister ve eşleşenle eşitlenir (22023)', (m) => m.replace('if p_beklenen is null then', 'if false then')],
       ['sil_iletisim silme p_beklenen ister ve eşleşenle eşitlenir (22023)', (m) => m.replace('if p_beklenen <> v_eslesen then', 'if false then')],
       ['sil_iletisim silinen ≠ eşleşen ise geri alır', (m) => m.replace('if v_silinen <> v_eslesen then', 'if false then')],
-      ['sil_iletisim silme izi aynı işlemde (delete → insert günlük)', (m) => m.replace('insert into public.satis_talep_silme_gunlugu (tenant_id, silinen, eslesme_turu) values (p_tenant_id, v_silinen, v_tur);', '')],
+      ['sil_iletisim silme izi aynı işlemde (delete → insert günlük, başvuru ve yapan ile)', (m) => m.replace(/insert into public\.satis_talep_silme_gunlugu \(tenant_id, silinen, eslesme_turu, basvuru_id, yapan\)\s+values \([^)]*\);/, '')],
+      ['sil_iletisim silme izi aynı işlemde (delete → insert günlük, başvuru ve yapan ile)', (m) => m.replace('values (p_tenant_id, v_silinen, v_tur, p_basvuru_id, p_yapan);', 'values (p_tenant_id, v_silinen, v_tur, null, null);')],
+      ['sil_iletisim iz yalnız silinen > 0 iken', (m) => m.replace('if v_silinen > 0 then', 'if true then')],
+      ['sil_iletisim başvuru ve yapan parametreleri (isteğe bağlı uuid)', (m) => m.replace('p_yapan uuid default null\n)', 'p_yapan text default null\n)')],
       ['sil_iletisim jsonb döner, iki kip ayırt edilir', (m) => m.replace("'kip', case when v_silme then 'silindi' else 'kuru' end,", "'kip', 'kuru',")],
       ['sil_iletisim loglamaz', (m) => m.replace('v_tur := case', "raise notice 'sil';\n  v_tur := case")],
       ['imha ve sil_iletisim raise/pg_notify kişisel kolon ya da parametre taşımaz', (m) => m.replace('v_tur := case', "raise exception 'x %', p_eposta;\n  v_tur := case")],
@@ -282,7 +306,7 @@ describe('INV-SATIS-TALEP-3 · satis_talep imha migration (STS-48)', () => {
       ['zaman aşımı set local (begin içinde, oturum düzeyi yok)', (m) => "set statement_timeout = '60s';\n" + m],
       // günlük tabloları
       ...gunlukSabotajlari(IMHA_G, 'parti_sayisi'),
-      ...gunlukSabotajlari(SILME_G, 'eslesme_turu'),
+      ...gunlukSabotajlari(SILME_G, 'yapan'),
       ['silme günlüğü eşleşme türü kümesi', (m) => m.replace("eslesme_turu in ('eposta', 'telefon', 'ikisi')", "eslesme_turu in ('eposta', 'telefon', 'ikisi', 'ad')")],
       // dokunulmazlar
       ['satis_talep tablosu, venthub_quotes ve mevcut yetki işlevlerine dokunulmaz', (m) => m + '\nalter table public.satis_talep drop column ad;'],
@@ -313,6 +337,14 @@ describe('INV-SATIS-TALEP-3 · satis_talep imha migration (STS-48)', () => {
     expect(MIG).toMatch(/yılda 365 satır/)
     expect(MIG).toMatch(/günde en çok 9\.600/)
     expect(MIG).not.toMatch(/7\.200/)
+    // açık sınırlar (güvenlik okuması 2/3/4) ve zaman bütçesi
+    expect(MIG).toMatch(/p_beklenen YALNIZ SAYIYI onaylar, aramayı BAĞLAMAZ/)
+    expect(MIG).toMatch(/yalniz_eposta ve yalniz_telefon DAİMA 0/)
+    expect(MIG).toMatch(/son 10 haneyle sınırlıdır: yabancı bir numara/)
+    expect(MIG).toMatch(/Yönetici, ortak telefon ve[\s\S]*?ayırt eder/)
+    expect(MIG).toMatch(/yalnız RPC\/parametreli çağrı[\s\S]*?STATEMENT/)
+    expect(MIG).toMatch(/admin_audit_log'a yazar \(STS-47\)/)
+    expect(MIG).toMatch(/ZAMAN BÜTÇESİ vardır/)
     expect(MIG).not.toMatch(/Karar \(OPS, 22 Aralık\): imha SİL'dir/)
     expect(MIG).not.toMatch(/mevcut hiçbir tablo[^.\n]*DEĞİŞMEZ\)/)
   })
@@ -320,13 +352,16 @@ describe('INV-SATIS-TALEP-3 · satis_talep imha migration (STS-48)', () => {
   it("geri alma: günlükler doluyken onaysız reddeder; cron guard'lı; işlevler, iki günlük tablosu ve dizin kaldırılır; iş kalmadı denetimi; satis_talep'e dokunmaz", () => {
     const g = kod(GERI)
     expect(g).toMatch(/sts48\.geri_alma_gunluk_silme_onayi/)
+    // onay tarifi: oturum düzeyi (false); dosya kendi begin'ini açtığı için is_local=true çalışmaz
+    expect(GERI).toMatch(/set_config\('sts48\.geri_alma_gunluk_silme_onayi', 'evet', false\)/)
+    expect(GERI).not.toMatch(/set_config\('sts48\.geri_alma_gunluk_silme_onayi', 'evet', true\)/)
     expect(g).toMatch(/raise exception 'STS-48 geri alma: gunluk tablolarinda/)
     expect(g).toMatch(/execute 'lock table public\.satis_talep_imha_gunlugu in access exclusive mode'/)
     expect(g).toMatch(/execute 'lock table public\.satis_talep_silme_gunlugu in access exclusive mode'/)
     expect(g).not.toMatch(/lock table if exists/i)
     expect(g).toMatch(/if to_regprocedure\('cron\.unschedule\(text\)'\) is not null then\s+perform cron\.unschedule\('satis-talep-imha'\)/)
-    expect(g).toMatch(/drop function if exists public\.satis_talep_imha\(integer, integer\)/)
-    expect(g).toMatch(/drop function if exists public\.satis_talep_sil_iletisim\(uuid, text, text, boolean, integer\)/)
+    expect(g).toMatch(/drop function if exists public\.satis_talep_imha\(integer, integer, numeric\)/)
+    expect(g).toMatch(/drop function if exists public\.satis_talep_sil_iletisim\(uuid, text, text, boolean, integer, uuid, uuid\)/)
     expect(g).toMatch(/drop table if exists public\.satis_talep_imha_gunlugu/)
     expect(g).toMatch(/drop table if exists public\.satis_talep_silme_gunlugu/)
     expect(g).toMatch(/drop index if exists public\.satis_talep_saklama_bitis_idx/)

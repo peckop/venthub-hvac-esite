@@ -162,11 +162,13 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
 
   const servis = <T,>(f: () => Promise<T>): Promise<T> => olarak('service_role', null, f)
 
-  async function imha(parti?: number, azami?: number): Promise<Ozet> {
+  async function imha(parti?: number, azami?: number, butce?: number): Promise<Ozet> {
     const r =
       parti === undefined
         ? await c.query<{ r: Ozet }>('select public.satis_talep_imha() as r')
-        : await c.query<{ r: Ozet }>('select public.satis_talep_imha($1, $2) as r', [parti, azami ?? 20])
+        : butce === undefined
+          ? await c.query<{ r: Ozet }>('select public.satis_talep_imha($1, $2) as r', [parti, azami ?? 20])
+          : await c.query<{ r: Ozet }>('select public.satis_talep_imha($1, $2, $3) as r', [parti, azami ?? 20, butce])
     return r.rows[0].r
   }
 
@@ -181,8 +183,8 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
     return r.rows
   }
 
-  async function silTam(tenant: string | null, eposta: string | null, telefon: string | null, silme = false, beklenen: number | null = null): Promise<SilSonuc> {
-    const r = await c.query<{ r: SilSonuc }>('select public.satis_talep_sil_iletisim($1, $2, $3, $4, $5) as r', [tenant, eposta, telefon, silme, beklenen])
+  async function silTam(tenant: string | null, eposta: string | null, telefon: string | null, silme = false, beklenen: number | null = null, basvuru: string | null = null, yapan: string | null = null): Promise<SilSonuc> {
+    const r = await c.query<{ r: SilSonuc }>('select public.satis_talep_sil_iletisim($1, $2, $3, $4, $5, $6, $7) as r', [tenant, eposta, telefon, silme, beklenen, basvuru, yapan])
     return r.rows[0].r
   }
   /** Kuru kipin eşleşen sayısı. */
@@ -320,6 +322,28 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
     expect(await kod(() => servis(() => c.query('select public.satis_talep_imha(10, null)')))).toBe('22023')
     expect(await kod(() => servis(() => imha(1000, 50)))).toBeNull() // sınır değerleri kabul
     expect(await kod(() => servis(() => imha(1, 1)))).toBeNull()
+    // p_butce_sn aralığı 0.001..600 (22023); null da reddedilir
+    for (const b of [0, 601, -1]) expect(await kod(() => servis(() => imha(10, 20, b))), `butce ${b}`).toBe('22023')
+    expect(await kod(() => servis(() => c.query('select public.satis_talep_imha(10, 20, null)')))).toBe('22023')
+    expect(await kod(() => servis(() => imha(10, 20, 600)))).toBeNull()
+  })
+
+  it('zaman bütçesi: bütçe dolunca döngüden çıkılır, o ana kadarki ilerleme kalır, günlük satırı yazılır, kalan > 0 (ORTA-1)', async () => {
+    await servis(async () => {
+      await c.query(topluGecmis(T1, 3000))
+      const o = await imha(100, 50, 0.001) // 1 ms: ilk partiden sonra bütçe aşılır
+      expect(o.silinen).toBeGreaterThan(0)
+      expect(o.silinen).toBeLessThan(3000)
+      expect(o.silinen + o.kalan).toBe(3000)
+      expect(o.parti_sayisi).toBeLessThan(50)
+      expect(await sayi()).toBe(o.kalan)
+      const g = (await gunluk()).find((x) => x.t === T1)
+      expect(g).toEqual({ t: T1, silinen: o.silinen, kalan: o.kalan, parti_sayisi: o.parti_sayisi })
+      // bütçesiz (varsayılan 20 sn) çağrı kalanı bitirir
+      const s = await imha(500, 40)
+      expect(s.kalan).toBe(0)
+      expect(await sayi()).toBe(0)
+    })
   })
 
   it('skip locked: başka bağlantı satırı tutarken imha atlar (kalan>0), bırakınca siler', async () => {
@@ -427,16 +451,21 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
       await c.query(talepSql(T1, { eposta: 'iz@b.invalid', telefon: '0532 000 11 22', ad: 'Izli Kisi', gecmis: false }))
       await silTam(T1, 'iz@b.invalid', null)
       expect(await sayi('select count(*) as n from public.satis_talep_silme_gunlugu')).toBe(0)
-      expect((await silTam(T1, 'iz@b.invalid', '+90 532 000 11 22', true, 1)).silinen).toBe(1)
-      const iz = (await c.query<{ t: string; silinen: number; tur: string }>('select tenant_id::text as t, silinen, eslesme_turu as tur from public.satis_talep_silme_gunlugu')).rows
-      expect(iz).toEqual([{ t: T1, silinen: 1, tur: 'ikisi' }])
+      const BASVURU = '00000000-0000-4000-8000-0000000003b1'
+      expect((await silTam(T1, 'iz@b.invalid', '+90 532 000 11 22', true, 1, BASVURU, U.admin)).silinen).toBe(1)
+      const iz = (await c.query<{ t: string; silinen: number; tur: string; b: string; y: string }>('select tenant_id::text as t, silinen, eslesme_turu as tur, basvuru_id::text as b, yapan::text as y from public.satis_talep_silme_gunlugu')).rows
+      expect(iz).toEqual([{ t: T1, silinen: 1, tur: 'ikisi', b: BASVURU, y: U.admin }])
+      // silinen = 0 ise iz YAZILMAZ (boş silme olay değildir); başvuru/yapan verilmezse null kalır
+      expect(await silTam(T1, 'yok@b.invalid', null, true, 0, BASVURU, U.admin)).toMatchObject({ kip: 'silindi', silinen: 0 })
+      expect(await sayi('select count(*) as n from public.satis_talep_silme_gunlugu')).toBe(1)
       await c.query(talepSql(T1, { eposta: 'iz2@b.invalid', gecmis: false }))
       await sil(T1, 'iz2@b.invalid', null)
       await c.query(talepSql(T1, { eposta: null, telefon: '0555 000 11 22', gecmis: false }))
       await sil(T1, null, '0555 000 11 22')
       expect((await c.query<{ tur: string }>('select eslesme_turu as tur from public.satis_talep_silme_gunlugu order by zaman, eslesme_turu')).rows.map((x) => x.tur).sort()).toEqual(['eposta', 'ikisi', 'telefon'])
       const kolonlar = (await c.query<{ c: string }>("select column_name as c from information_schema.columns where table_schema = 'public' and table_name = 'satis_talep_silme_gunlugu' order by ordinal_position")).rows.map((x) => x.c)
-      expect(kolonlar).toEqual(['id', 'tenant_id', 'zaman', 'silinen', 'eslesme_turu'])
+      expect(kolonlar).toEqual(['id', 'tenant_id', 'zaman', 'silinen', 'eslesme_turu', 'basvuru_id', 'yapan'])
+      expect((await c.query<{ n: string }>("select count(*) as n from public.satis_talep_silme_gunlugu where basvuru_id is null and yapan is null")).rows[0].n).toBe('2') // parametresiz iki silme
       expect(await sayi("select count(*) as n from public.satis_talep_silme_gunlugu g where g::text ~* 'izli|invalid'")).toBe(0)
     })
   })
@@ -483,7 +512,7 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
              has_function_privilege('service_role', p.oid, 'EXECUTE') as s
         from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('satis_talep_imha', 'satis_talep_sil_iletisim') order by 1`)
     // sil_iletisim imzası beş argümanlı ve jsonb döner
-    expect((await c.query<{ r: string }>("select pg_get_function_result('public.satis_talep_sil_iletisim(uuid,text,text,boolean,integer)'::regprocedure) as r")).rows[0].r).toBe('jsonb')
+    expect((await c.query<{ r: string }>("select pg_get_function_result('public.satis_talep_sil_iletisim(uuid,text,text,boolean,integer,uuid,uuid)'::regprocedure) as r")).rows[0].r).toBe('jsonb')
     expect(meta.rows).toHaveLength(2)
     for (const r of meta.rows) {
       expect(r.definer, r.ad).toBe(true)
@@ -498,7 +527,7 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
     }
     expect(await kod(() => servis(() => imha()))).toBeNull()
     // varsayılanlar: azami parti 40 (kapasite gerekçesi: 500 × 40 = 20.000 ≥ günde 9.600)
-    expect((await c.query<{ a: string }>("select pg_get_function_arguments('public.satis_talep_imha(integer,integer)'::regprocedure) as a")).rows[0].a).toBe('p_parti integer DEFAULT 500, p_azami_parti integer DEFAULT 40')
+    expect((await c.query<{ a: string }>("select pg_get_function_arguments('public.satis_talep_imha(integer,integer,numeric)'::regprocedure) as a")).rows[0].a).toBe('p_parti integer DEFAULT 500, p_azami_parti integer DEFAULT 40, p_butce_sn numeric DEFAULT 20')
   })
 
   it('günlükler (imha + silme): kendi kiracısının yöneticisi yalnız kendi satırlarını görür; yetkisiz, başka kiracı ve anon görmez; istemci VE service_role doğrudan yazamaz', async () => {
@@ -557,12 +586,13 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
     await c.query('rollback').catch(() => undefined)
     expect((await c.query<{ t: string }>("select to_regclass('public.satis_talep_imha_gunlugu')::text as t")).rows[0].t).toBe('satis_talep_imha_gunlugu')
     expect(await sayi("select count(*) as n from cron.job where jobname = 'satis-talep-imha'")).toBe(1) // reddedilince iş de yerinde (atomik)
-    await c.query(`begin; select set_config('sts48.geri_alma_gunluk_silme_onayi', 'evet', true);`)
-    await c.query(lf(YOL.geri).replace(/^begin;/m, '').replace(/^commit;\s*$/m, ''))
-    await c.query('commit')
+    // başlıktaki tarif: oturum düzeyi onay (is_local=false), dosya OLDUĞU GİBİ koşar
+    await c.query(`select set_config('sts48.geri_alma_gunluk_silme_onayi', 'evet', false)`)
+    await c.query(lf(YOL.geri))
+    await c.query(`reset sts48.geri_alma_gunluk_silme_onayi`)
     expect((await c.query<{ t: string | null }>("select to_regclass('public.satis_talep_imha_gunlugu')::text as t")).rows[0].t).toBeNull()
-    expect((await c.query<{ t: string | null }>("select to_regprocedure('public.satis_talep_imha(integer,integer)')::text as t")).rows[0].t).toBeNull()
-    expect((await c.query<{ t: string | null }>("select to_regprocedure('public.satis_talep_sil_iletisim(uuid,text,text,boolean,integer)')::text as t")).rows[0].t).toBeNull()
+    expect((await c.query<{ t: string | null }>("select to_regprocedure('public.satis_talep_imha(integer,integer,numeric)')::text as t")).rows[0].t).toBeNull()
+    expect((await c.query<{ t: string | null }>("select to_regprocedure('public.satis_talep_sil_iletisim(uuid,text,text,boolean,integer,uuid,uuid)')::text as t")).rows[0].t).toBeNull()
     expect((await c.query<{ t: string | null }>("select to_regclass('public.satis_talep_silme_gunlugu')::text as t")).rows[0].t).toBeNull()
     expect(await sayi("select count(*) as n from cron.job where jobname = 'satis-talep-imha'")).toBe(0)
     expect((await c.query<{ t: string | null }>("select to_regclass('public.satis_talep')::text as t")).rows[0].t).toBe('satis_talep')
@@ -588,9 +618,10 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
     await c.query(lf(YOL.mig))
     // unschedule başarısızsa (işi silmeyen taklit) geri alma son denetimde DÜŞER
     await c.query(`create or replace function cron.unschedule(job_name text) returns boolean language sql as $f$ select false $f$;`)
-    await c.query(`begin; select set_config('sts48.geri_alma_gunluk_silme_onayi', 'evet', true);`)
-    const geriHata = await c.query(lf(YOL.geri).replace(/^begin;/m, '').replace(/^commit;\s*$/m, '')).then(() => null, (e: { message?: string }) => e)
+    await c.query(`select set_config('sts48.geri_alma_gunluk_silme_onayi', 'evet', false)`)
+    const geriHata = await c.query(lf(YOL.geri)).then(() => null, (e: { message?: string }) => e)
     await c.query('rollback').catch(() => undefined)
+    await c.query(`reset sts48.geri_alma_gunluk_silme_onayi`)
     expect(geriHata?.message).toContain('cron isi satis-talep-imha kaldi')
     await c.query(`create or replace function cron.unschedule(job_name text) returns boolean language sql as $f$ with d as (delete from cron.job where jobname = job_name returning 1) select count(*) > 0 from d $f$;`)
   })
@@ -605,10 +636,10 @@ describe.skipIf(!URL_)("INV-SATIS-TALEP-PG-3 · satis_talep imha ve iletişimle 
       expect((await imha()).silinen).toBe(1)
     })
     // geri alma da cron YOKKEN düşmez
-    await c.query(`begin; select set_config('sts48.geri_alma_gunluk_silme_onayi', 'evet', true);`)
-    await c.query(lf(YOL.geri).replace(/^begin;/m, '').replace(/^commit;\s*$/m, ''))
-    await c.query('commit')
-    expect((await c.query<{ t: string | null }>("select to_regprocedure('public.satis_talep_imha(integer,integer)')::text as t")).rows[0].t).toBeNull()
+    await c.query(`select set_config('sts48.geri_alma_gunluk_silme_onayi', 'evet', false)`)
+    await c.query(lf(YOL.geri))
+    await c.query(`reset sts48.geri_alma_gunluk_silme_onayi`)
+    expect((await c.query<{ t: string | null }>("select to_regprocedure('public.satis_talep_imha(integer,integer,numeric)')::text as t")).rows[0].t).toBeNull()
   })
 })
 
