@@ -40,6 +40,13 @@ function Gozlem() {
       </button>
       <output>{kabuk?.urunler.map((u) => `${u.ad}:${u.adet}`).join(',') ?? ''}</output>
       <p data-testid="saklanan">{kabuk?.saklananlar?.map((u) => `${u.ad}:${u.adet}`).join(',') ?? ''}</p>
+      <button type="button" onClick={() => kabuk?.onProjeEkle?.('Okul')}>
+        proje-ekle
+      </button>
+      <button type="button" onClick={() => kabuk?.onProjeSec?.('')}>
+        proje-genel
+      </button>
+      <p data-testid="projeler">{(kabuk?.projeler ?? []).map((p) => p.ad).join(',')}|{kabuk?.aktifProje === '' ? 'genel' : 'proje'}</p>
       <p data-testid="iller">{kabuk?.iller.length ?? 0}</p>
       <p data-testid="kapali">{String(kabuk?.gonderimKapali)}</p>
     </>
@@ -191,5 +198,18 @@ describe('TeklifKabugu', () => {
     act(() => screen.getByRole('button', { name: 'geri' }).click())
     expect(cizilen()).toBe('Duct Fan:2')
     expect(screen.getByTestId('saklanan').textContent).toBe('')
+  })
+
+  it('proje klasörleri (TL-18/19): yeni proje kabuk listesinde açılır, kendi listesi vardır; Genel liste geri getirir', () => {
+    render(<Kabuk dil="tr"><Gozlem /></Kabuk>)
+    act(() => screen.getByRole('button', { name: 'ekle' }).click())
+    expect(cizilen()).toBe('Kanal Fanı:1')
+    expect(screen.getByTestId('projeler').textContent).toBe('|genel')
+    act(() => screen.getByRole('button', { name: 'proje-ekle' }).click())
+    expect(screen.getByTestId('projeler').textContent).toBe('Okul|proje')
+    expect(cizilen()).toBe('')
+    act(() => screen.getByRole('button', { name: 'proje-genel' }).click())
+    expect(screen.getByTestId('projeler').textContent).toBe('Okul|genel')
+    expect(cizilen()).toBe('Kanal Fanı:1')
   })
 })
