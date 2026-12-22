@@ -14,11 +14,18 @@ export interface OlcuModeli {
   degerler: Readonly<Record<string, number | null>>
 }
 
+/** Harfin çizimdeki yeri: [x, y] resme oranla (0–1); ya da 'cizimde-yok' (harf bu çizimde gösterilmiyor) / 'veri-yok' (konum ölçülmemiş). */
+export type OlcuKonumu = readonly [number, number] | 'cizimde-yok' | 'veri-yok'
+
 export interface OlcuCizimiGorseli {
   src: string
   /** Bu çizimin geçerli olduğu model kodları; boş = serinin tamamı. */
   modeller: readonly string[]
   kaynakSayfa?: number
+  /** Harf → konum; yoksa bu çizimde hiçbir harf konumu bilinmiyor ("konum yok" metni). */
+  konum?: Readonly<Record<string, OlcuKonumu>>
+  /** Aynı harfin çizimdeki ek yerleri (ör. iki yanda tekrar eden ölçü). */
+  etiketEk?: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>>
 }
 
 export interface OlcuCizimi {
@@ -28,6 +35,13 @@ export interface OlcuCizimi {
   cizimler: readonly OlcuCizimiGorseli[]
   /** "belge, s.59, 63" biçiminde tek satır; kaynak yoksa `undefined`. */
   kaynak?: string
+}
+
+const nokta = (v: unknown): readonly [number, number] | null => {
+  if (!Array.isArray(v) || v.length < 2) return null
+  const x = sayi(v[0])
+  const y = sayi(v[1])
+  return x === null || y === null || x < 0 || x > 1 || y < 0 || y > 1 ? null : [x, y]
 }
 
 const kayit = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -71,7 +85,31 @@ export function olcuCizimiOku(ham: unknown): OlcuCizimi | null {
       if (!kayit(c) || typeof c.gorsel !== 'string' || !/^https:\/\//.test(c.gorsel)) continue
       const modellerKodu = Array.isArray(c.modeller) ? c.modeller.filter((m): m is string => typeof m === 'string') : []
       const sayfa = sayi(c.kaynakSayfa)
-      cizimler.push({ src: c.gorsel, modeller: modellerKodu, ...(sayfa === null ? {} : { kaynakSayfa: sayfa }) })
+      const konum: Record<string, OlcuKonumu> = {}
+      if (kayit(c.konum)) {
+        for (const [h, v] of Object.entries(c.konum)) {
+          if (v === 'çizimde yok') konum[h] = 'cizimde-yok'
+          else if (v === 'veri yok') konum[h] = 'veri-yok'
+          else {
+            const p = nokta(v)
+            if (p !== null) konum[h] = p
+          }
+        }
+      }
+      const etiketEk: Record<string, Array<readonly [number, number]>> = {}
+      if (kayit(c.etiketEk)) {
+        for (const [h, v] of Object.entries(c.etiketEk)) {
+          const noktalar = Array.isArray(v) ? v.map(nokta).filter((p): p is readonly [number, number] => p !== null) : []
+          if (noktalar.length > 0) etiketEk[h] = noktalar
+        }
+      }
+      cizimler.push({
+        src: c.gorsel,
+        modeller: modellerKodu,
+        ...(sayfa === null ? {} : { kaynakSayfa: sayfa }),
+        ...(Object.keys(konum).length === 0 ? {} : { konum }),
+        ...(Object.keys(etiketEk).length === 0 ? {} : { etiketEk }),
+      })
     }
   }
   const tabloVar = harf.length > 0 && modeller.length > 0

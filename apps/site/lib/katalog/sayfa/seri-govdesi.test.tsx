@@ -4,6 +4,7 @@ import { axe } from 'vitest-axe'
 import { SeriBulunamadi, SeriGovdesi, markasizAd, seriGovdesiVarsa } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/seri-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
+import { olcuCizimiOku } from './olcu-cizimi'
 import type { SeriSayfasi } from './seri-sayfasi'
 
 const itme = vi.hoisted(() => ({ push: vi.fn() }))
@@ -40,6 +41,7 @@ const VERI: SeriSayfasi = {
     seriSayisi: 16,
     otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/kanal-tipi-fanlar' }],
   },
+  olcu: null,
 }
 
 function ciz(mobil = false, veri: SeriSayfasi = VERI, dil: 'tr' | 'en' = 'tr') {
@@ -359,6 +361,17 @@ describe('SeriGovdesi', () => {
     fireEvent.click(oteki)
     expect(itme.push).toHaveBeenLastCalledWith('/tr/urunler/kanal-tipi-fanlar')
     expect(oteki.textContent).toContain('8 model')
+  })
+
+  it('Ölçüler bölümü olcu verisi varken çizim ve harf tablosunu çizer, yokken yer tutucu kalır', () => {
+    ciz()
+    expect(document.querySelector('#k-olculer')?.hasAttribute('data-yer-tutucu')).toBe(true)
+    cleanup()
+    const olcu = olcuCizimiOku({ harf: ['A'], olcu: { 'VRT-1': { A: 156 } }, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }], kaynak: { belge: 'Katalog', sayfa: '5' } })
+    ciz(false, { ...VERI, olcu })
+    expect(document.querySelector('#k-olculer')?.hasAttribute('data-yer-tutucu')).toBe(false)
+    expect(document.querySelector('#k-olculer [data-olcu-cizim]')).not.toBeNull()
+    expect(screen.getByText('Katalog, s.5')).toBeTruthy()
   })
 
   it('tür yoksa öteki seri satırı ve tür kartı çizilmez; model seçme kartı kalır', () => {

@@ -2,11 +2,10 @@
 
 import React from 'react'
 import { CompareTable } from '@/components/ds/data/CompareTable'
-import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { MedyaImg } from '@/components/ds/photo/MedyaImg'
 import { Chip } from '@/components/ds/surface/Chip'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
-import type { OlcuCizimi } from '@/lib/katalog/sayfa/olcu-cizimi'
+import type { OlcuCizimi, OlcuCizimiGorseli } from '@/lib/katalog/sayfa/olcu-cizimi'
 
 /**
  * Seri sayfası "Ölçüler" bölümü (URN-286, prototip `Aile.dc.html` seri kipi: çizim + harf tablosu). Sol: serinin ölçü çizimleri (görsel bağlantısı
@@ -16,7 +15,6 @@ import type { OlcuCizimi } from '@/lib/katalog/sayfa/olcu-cizimi'
  */
 
 export interface SeriOlcuMetni {
-  baslik: string
   harfler: string
   /** "Ölçüler mm. Harfe ya da modele basın: değer vurgulanır." — birimle doldurulmuş. */
   not: string
@@ -24,6 +22,26 @@ export interface SeriOlcuMetni {
   secili: string
   /** Görsel alt metni. */
   cizimAlt: string
+  /** "Bu çizimde harf konumu yok." */
+  konumYok: string
+  /** "Bu harf bu çizimde gösterilmiyor." */
+  cizimdeYok: string
+}
+
+/** Seçili harfin bu çizimdeki halkaları (ana konum + ek yerler); konum yoksa boş. */
+function halkalar(c: OlcuCizimiGorseli, harf: string | null): ReadonlyArray<readonly [number, number]> {
+  if (harf === null) return []
+  const k = c.konum?.[harf]
+  if (k === undefined || typeof k === 'string') return []
+  return [k, ...(c.etiketEk?.[harf] ?? [])]
+}
+
+/** Harf seçiliyken hiçbir çizimde konumu yoksa gösterilecek metin: hepsi "çizimde yok" diyorsa o, değilse "konum yok" (prototip VE-51). */
+function konumMetni(cizimler: readonly OlcuCizimiGorseli[], harf: string | null, metin: SeriOlcuMetni): string | null {
+  if (harf === null || cizimler.length === 0) return null
+  if (cizimler.some((c) => halkalar(c, harf).length > 0)) return null
+  const cizimdeYok = cizimler.some((c) => c.konum?.[harf] === 'cizimde-yok') && !cizimler.some((c) => c.konum?.[harf] === 'veri-yok')
+  return cizimdeYok ? metin.cizimdeYok : metin.konumYok
 }
 
 const sayiBicim = (n: number, yerel: string): string => n.toLocaleString(yerel, { maximumFractionDigits: 1 })
@@ -35,10 +53,10 @@ export function SeriOlcu({ olcu, metin, dil }: { olcu: OlcuCizimi; metin: SeriOl
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
   const tabloVar = olcu.harf.length > 0 && olcu.modeller.length > 0
   const gorunenHarf = harf === null ? olcu.harf : olcu.harf.filter((h) => h === harf)
+  const konumUyari = konumMetni(olcu.cizimler, harf, metin)
   const seciliSira = model === null ? -1 : olcu.modeller.findIndex((m) => m.kod === model)
   return (
     <>
-      <SectionHeading baslik={metin.baslik} {...(olcu.kaynak === undefined ? {} : { alt: olcu.kaynak })} mobil={mobil} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, var(--sutun-genis, 22rem)), 1fr))', gap: 'var(--bosluk-20)', alignItems: 'start' }}>
         {olcu.cizimler.length === 0 ? null : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>
@@ -51,9 +69,35 @@ export function SeriOlcu({ olcu, metin, dil }: { olcu: OlcuCizimi; metin: SeriOl
                 data-olcu-cizim=""
                 style={{ position: 'relative', display: 'block', border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))', borderRadius: 'var(--radius-kart)', background: 'hsl(var(--surface-card))', padding: 'var(--bosluk-8)' }}
               >
-                <MedyaImg src={c.src} alt={metin.cizimAlt} loading="lazy" style={{ display: 'block', width: '100%', height: 'auto' }} />
+                <span style={{ position: 'relative', display: 'block' }}>
+                  <MedyaImg src={c.src} alt={metin.cizimAlt} loading="lazy" style={{ display: 'block', width: '100%', height: 'auto' }} />
+                  {halkalar(c, harf).map(([x, y], i) => (
+                    <span
+                      key={i}
+                      aria-hidden="true"
+                      data-olcu-halka=""
+                      style={{
+                        position: 'absolute',
+                        left: `${(x * 100).toFixed(1)}%`,
+                        top: `${(y * 100).toFixed(1)}%`,
+                        width: 'var(--olcu-halka, 34px)',
+                        height: 'var(--olcu-halka, 34px)',
+                        transform: 'translate(-50%,-50%)',
+                        border: 'var(--cizgi-kalin) solid hsl(var(--primary-navy))',
+                        borderRadius: '50%',
+                        boxShadow: '0 0 0 var(--cizgi-kalin) hsl(var(--surface-card) / .85)',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  ))}
+                </span>
               </a>
             ))}
+            {konumUyari === null ? null : (
+              <span role="status" style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>
+                {konumUyari}
+              </span>
+            )}
           </div>
         )}
         {!tabloVar ? null : (

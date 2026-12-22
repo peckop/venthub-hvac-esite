@@ -83,6 +83,8 @@ export const AILE_KOLONLARI = [
   'aciklama_tr',
   'aciklama_en',
   'kapak_gorsel_yol',
+  'olcu_cizimi',
+  'seri_kaydi',
   'sira',
 ] as const satisfies Kolonlar<'katalog_aile'>
 

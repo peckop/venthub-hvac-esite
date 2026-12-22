@@ -5,12 +5,12 @@ import { olcuCizimiOku } from './olcu-cizimi'
 
 afterEach(cleanup)
 
-const METIN: SeriOlcuMetni = { baslik: 'Ölçüler', harfler: 'Ölçü harfleri', not: 'Ölçüler mm.', veriYok: 'veri yok', secili: 'seçili', cizimAlt: 'Ölçü çizimi' }
+const METIN: SeriOlcuMetni = { harfler: 'Ölçü harfleri', not: 'Ölçüler mm.', veriYok: 'veri yok', secili: 'seçili', cizimAlt: 'Ölçü çizimi', konumYok: 'konum yok', cizimdeYok: 'çizimde yok' }
 
 const OLCU = olcuCizimiOku({
   harf: ['A', 'B'],
   olcu: { 'VRT-1': { A: 156, B: 23.5 }, 'VRT-2': { A: 200 } },
-  cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }],
+  cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [], konum: { A: [0.5, 0.25], B: 'çizimde yok' } }],
   kaynak: { belge: 'Katalog 2024', sayfa: '59' },
 })
 
@@ -20,10 +20,8 @@ function ciz() {
 }
 
 describe('SeriOlcu', () => {
-  it('başlık, kaynak, çizim bağlantısı ve harf satırları çizilir; eksik değer "veri yok"', () => {
+  it('çizim bağlantısı ve harf satırları çizilir; eksik değer "veri yok"', () => {
     ciz()
-    expect(screen.getByRole('heading', { name: 'Ölçüler' })).toBeTruthy()
-    expect(screen.getByText('Katalog 2024, s.59')).toBeTruthy()
     expect(document.querySelector('[data-olcu-cizim]')?.getAttribute('href')).toBe('https://medya.example/olcu/a.png')
     expect(screen.getAllByText('veri yok').length).toBeGreaterThan(0)
     expect(screen.getAllByText('23,5').length).toBeGreaterThan(0)
@@ -35,9 +33,20 @@ describe('SeriOlcu', () => {
     const b = Array.from(grup.querySelectorAll('button')).find((d) => d.textContent?.includes('B'))
     if (b === undefined) throw new Error('B çipi yok')
     fireEvent.click(b)
+    expect(screen.getByText('çizimde yok')).toBeTruthy()
+    expect(document.querySelector('[data-olcu-halka]')).toBeNull()
     expect(screen.queryAllByText('156').length).toBe(0)
     expect(screen.getAllByText('23,5').length).toBeGreaterThan(0)
     fireEvent.click(b)
     expect(screen.getAllByText('156').length).toBeGreaterThan(0)
+  })
+
+  it('konumu bilinen harf seçilince çizimde halka çıkar, uyarı metni çıkmaz', () => {
+    ciz()
+    const a = Array.from(screen.getByRole('group', { name: 'Ölçü harfleri' }).querySelectorAll('button')).find((d) => d.textContent?.includes('A'))
+    if (a === undefined) throw new Error('A çipi yok')
+    fireEvent.click(a)
+    expect(document.querySelectorAll('[data-olcu-halka]')).toHaveLength(1)
+    expect(screen.queryByText('konum yok')).toBeNull()
   })
 })

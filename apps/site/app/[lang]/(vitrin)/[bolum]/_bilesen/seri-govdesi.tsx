@@ -11,6 +11,7 @@ import { rotaAdresi } from '@/lib/rota'
 import { BOS_DEGER, BolumYerTutucu } from './bolum-yer-tutucu'
 import { SayfaKabi } from './liste-bolumleri'
 import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
+import { SeriOlcu } from './seri-olcu'
 import { SeriOteki } from './seri-oteki'
 import { SeriModelListesi } from './seri-model-listesi'
 import { SeriSes } from './seri-ses'
@@ -188,7 +189,23 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
             />
           )}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-olculer" baslik={m.olculer} {...yerTutucu} />
+        <BolumYerTutucu id="k-olculer" baslik={m.olculer} {...(veri.olcu?.kaynak === undefined ? {} : { alt: veri.olcu.kaynak })} {...yerTutucu}>
+          {veri.olcu === null ? null : (
+            <SeriOlcu
+              olcu={veri.olcu}
+              dil={dil}
+              metin={{
+                harfler: s['ds.harfler'] ?? '',
+                not: seriMetniDoldur(s['ds.olcu-birim'] ?? '', { b: veri.olcu.birim }),
+                veriYok: s['ds.veri-yok'] ?? '',
+                secili: s['ds.secili'] ?? '',
+                cizimAlt: m.olculer,
+                konumYok: s['ds.olcu-konum-yok-2'] ?? '',
+                cizimdeYok: s['ds.olcu-cizimde-yok'] ?? '',
+              }}
+            />
+          )}
+        </BolumYerTutucu>
         <BolumYerTutucu id="k-aksesuar" baslik={m.aksesuarlar} {...yerTutucu} />
         <BolumYerTutucu id="k-ayrinti" baslik={m.ayrintilar} {...yerTutucu} />
         <BolumYerTutucu id="k-sss" baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} {...yerTutucu} />
