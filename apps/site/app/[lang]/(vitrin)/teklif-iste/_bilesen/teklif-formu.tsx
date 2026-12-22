@@ -10,6 +10,7 @@ import { BOS_FORM, eksikAlanlar, type EksikAlanKimligi, type FormDegerleri, type
 import { taslakOku, taslakSil, taslakYaz } from '@/lib/teklif/form/taslak-deposu'
 import { IhtiyacSorgusu, type IhtiyacSorgusuDegeri } from './ihtiyac-sorgusu'
 import { IletisimBolumu } from './iletisim-bolumu'
+import { ListeSorgusu } from './liste-sorgusu'
 import type { BolumOrtak } from './ortak'
 import { ProjeBolumu } from './proje-bolumu'
 import { UrunBolumu } from './urun-bolumu'
@@ -143,6 +144,9 @@ export function TeklifFormu({ dil, metin, adresler, yolSimgeleri, sektorSimgeler
     <div data-vh-teklif="" data-mob={mobil ? '1' : '0'} lang={dil.toLowerCase()} style={{ boxSizing: 'border-box', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))' }}>
       <Suspense fallback={null}>
         <IhtiyacSorgusu onOku={sorguOku} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <ListeSorgusu />
       </Suspense>
       <section data-screen-label="Teklif formu" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)', minWidth: 0 }}>
         <PageTitle mobil={mobil} baslik={m('tx.e_teklifTalebi')} alt={m('tx.e_formNot')} />

@@ -126,6 +126,27 @@ describe('listeDeposu', () => {
   })
 })
 
+describe('listeDeposu — paylaşılan listeyi içe alma', () => {
+  it('olmayan kodu ekler (adı yok, kod görünür); olan kodun adedine ve adına dokunmaz', () => {
+    const depo = listeDeposu()
+    depo.ekle(fan)
+    depo.ekle(fan)
+    depo.iceAl([{ sku: 'VRT-1', adet: 9 }, { sku: 'VRT-2', adet: 3 }])
+    expect(depo.al()).toEqual([
+      { sku: 'VRT-1', adet: 2, ad_tr: 'Kanal Fanı', ad_en: 'Duct Fan', foto: '/f.webp' },
+      { sku: 'VRT-2', adet: 3, ad_tr: null, ad_en: null },
+    ])
+    expect(kalemAdi(depo.al()[1]!, 'tr')).toBe('VRT-2')
+  })
+
+  it('aynı adresi ikinci kez almak listeyi değiştirmez', () => {
+    const depo = listeDeposu()
+    depo.iceAl([{ sku: 'A', adet: 2 }])
+    depo.iceAl([{ sku: 'A', adet: 2 }])
+    expect(depo.al()).toHaveLength(1)
+  })
+})
+
 describe('listeDeposu — sonraya saklananlar', () => {
   const dolu = () => {
     const depo = listeDeposu()

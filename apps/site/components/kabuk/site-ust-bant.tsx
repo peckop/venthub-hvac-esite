@@ -357,6 +357,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           onSakla={liste?.onSakla}
           onSaklaGeri={liste?.onSaklaGeri}
           onSaklaSil={liste?.onSaklaSil}
+          onPaylas={liste?.onPaylas}
           onAc={liste?.onAc}
           // Satış kipinde talep panelde tamamlanmaz (DS SiteShell ile aynı).
           onGonder={bant.kip === 'satis' ? undefined : liste?.onGonder}
