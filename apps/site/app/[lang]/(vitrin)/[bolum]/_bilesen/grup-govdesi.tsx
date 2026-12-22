@@ -59,7 +59,8 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
   const sutunlar = g.sutunlar.map((kod) => modelMetni[`kol.${kod}`] ?? '')
   return (
     <SayfaKabi tur="kategori">
-      <KategoriAgacli dil={dil} veri={agac}>
+      {/* GR-20 (TSR-154): ürün grubunda ağaç kayıtsız ziyaretçide AÇIK başlar (prototip 1366: ağaç 260, içerik 980, 4 sütun); daraltma cihazda saklanır */}
+      <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
           <GrupUst
             dil={dil}

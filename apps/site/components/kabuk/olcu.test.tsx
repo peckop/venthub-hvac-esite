@@ -53,6 +53,14 @@ describe('vitrin kabuğu: telefon kipi', () => {
     expect(oku(container)).toBe('false')
   })
 
+  it('her ekranda data-yuz="site" (masaüstü giriş 44 px kuralı, TSR-154 GR-62) ve masaüstü arama kabı en çok 620', () => {
+    ekran(false)
+    const { container } = render(kabuk())
+    expect(kok(container).getAttribute('data-yuz')).toBe('site')
+    const arama = container.querySelector<HTMLElement>('[data-kabuk-arama="masaustu"]')
+    if (arama !== null) expect(arama.style.maxWidth).toBe('620px')
+  })
+
   it('sunucu çıktısı masaüstüdür; telefonda hydrate hatasız, sonra telefon kipine geçer', async () => {
     ekran(true)
     const html = renderToString(kabuk())

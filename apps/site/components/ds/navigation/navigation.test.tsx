@@ -388,6 +388,16 @@ describe('ProductFinder', () => {
     expect(onSecim).toHaveBeenCalledWith({ t: 'is', id: 'i1', c: {} })
   })
 
+  it("kip 'is': n verilmeyen kart sayı yazmaz, href verilen kart bağlantıdır", () => {
+    const hizli = [{ id: 'i2', ad: 'Davlumbaz', grup: 'g', href: '/tr/urunler/davlumbaz' }]
+    const { container } = render(<ProductFinder kip="is" metin={METIN} hizli={hizli} isler={hizli} />)
+    const kart = screen.getAllByRole('option', { name: /Davlumbaz/ })[0] as HTMLElement
+    expect(kart.tagName).toBe('A')
+    expect(kart.getAttribute('href')).toBe('/tr/urunler/davlumbaz')
+    expect(container.textContent).not.toMatch(/ds\.bul-n-model/)
+    expect(container.textContent).not.toMatch(/\b0 model/)
+  })
+
   it("kip 'is': boş veriyle hatasız çizilir (ağ yok, veri boş)", () => {
     const { container } = render(<ProductFinder kip="is" metin={METIN} />)
     expect(container.querySelector('section')).toBeTruthy()
