@@ -138,5 +138,5 @@ export function geriAlKarari(simdiki, yazilan, onceki) {
   const y = sayiOku(yazilan)
   if (y === null) return { eylem: 'atla', neden: 'yedekteki yazılan değer okunamıyor' }
   if (sayiOku(simdiki) !== y) return { eylem: 'atla', neden: 'değer sonradan değişmiş' }
-  return bosMu(onceki) ? { eylem: 'sil' } : { eylem: 'eski', deger: onceki }
+  return onceki === null || onceki === undefined || onceki === '' ? { eylem: 'sil' } : { eylem: 'eski', deger: onceki }
 }
