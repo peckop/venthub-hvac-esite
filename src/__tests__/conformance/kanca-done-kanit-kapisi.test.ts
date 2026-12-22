@@ -27,6 +27,7 @@ interface Kart {
 interface Kanca {
   doneIstegiMi: (girdi: Record<string, unknown>) => boolean
   grafDoneMu: (girdi: Record<string, unknown>) => boolean
+  yeniDoneMu: (girdi: Record<string, unknown>) => boolean
   karar: (kart: Kart | null) => { izin: boolean; sebep: string }
   redMetni: (sebep: string) => string
   veritabaniYolu: (ortam?: Record<string, string | undefined>, cwd?: string) => string
@@ -66,6 +67,19 @@ describe('INV-KANCA-DONE-KANIT-1 · Done isteği tanıma', () => {
     expect(k.grafDoneMu({ tool_name: ARAC, tool_input: { action: 'import_session_tasks' } })).toBe(false) // girdide düğüm yok: kapsam dışı
     expect(k.grafDoneMu(graf([{ id: 'a', status: 'completed' }], { action: 'update_check' }))).toBe(false) // kanıt durumu, Done üretmez
     expect(k.grafDoneMu(null as unknown as Record<string, unknown>)).toBe(false)
+  })
+
+  it('ARC-422: add_task Done kolonunda ya da completed durumda yeni kart açıyorsa reddedilir; normal add_task geçer; copy_task targetColumnId=done Done isteğidir', () => {
+    const ekle = (o: Record<string, unknown>) => ({ tool_name: ARAC, tool_input: { action: 'add_task', boardId: 'p1', title: 'x', ...o } })
+    expect(k.yeniDoneMu(ekle({ columnId: 'done' }))).toBe(true) // DENEME panosunda ölçüldü: kart Done doğdu
+    expect(k.yeniDoneMu(ekle({ status: 'completed' }))).toBe(true)
+    expect(k.yeniDoneMu(ekle({ lifecycleStage: 'Done' }))).toBe(true)
+    expect(k.yeniDoneMu(ekle({}))).toBe(false)
+    expect(k.yeniDoneMu(ekle({ columnId: 'backlog' }))).toBe(false)
+    expect(k.yeniDoneMu({ tool_name: ARAC, tool_input: { action: 'update_task', columnId: 'done' } })).toBe(false)
+    expect(k.yeniDoneMu(null as unknown as Record<string, unknown>)).toBe(false)
+    expect(k.doneIstegiMi(istek({ action: 'copy_task', targetColumnId: 'done', targetBoardId: 'p2' }))).toBe(true)
+    expect(k.doneIstegiMi(istek({ action: 'copy_task', targetColumnId: 'backlog', targetBoardId: 'p2' }))).toBe(false)
   })
 
   it('başka kolon, başka eylem, başka araç ve kartsız çağrı Done isteği değildir', () => {
@@ -175,6 +189,15 @@ describe('INV-KANCA-DONE-KANIT-1 · gerçek veritabanıyla uçtan uca', () => {
     expect(c.hookSpecificOutput.permissionDecisionReason).toMatch(/ARC-422/)
     expect(calistir(graf('pending')).stdout.trim()).toBe('')
     expect(calistir(graf('completed'), { VENTHUB_DONE_KAPISI_KAPALI: '1' }).stdout.trim()).toBe('')
+  })
+
+  it('ARC-422 uçtan uca: add_task columnId=done reddedilir, backlog kartı geçer; copy_task kanıtsız kaynağı Done kolonuna kopyalayamaz', () => {
+    const ekle = (o: Record<string, unknown>) => ({ tool_name: ARAC, tool_input: { action: 'add_task', boardId: 'p1', title: 'x', ...o } })
+    expect(JSON.parse(calistir(ekle({ columnId: 'done' })).stdout).hookSpecificOutput.permissionDecision).toBe('deny')
+    expect(calistir(ekle({ columnId: 'backlog' })).stdout.trim()).toBe('')
+    const kop = (taskId: string) => istek({ action: 'copy_task', taskId, targetBoardId: 'p2', targetColumnId: 'done' })
+    expect(JSON.parse(calistir(kop('kanitsiz')).stdout).hookSpecificOutput.permissionDecision).toBe('deny')
+    expect(calistir(kop('yesil')).stdout.trim()).toBe('')
   })
 
   it('kırmızı raporlu kart de reddedilir', () => {

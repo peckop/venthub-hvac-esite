@@ -36,7 +36,8 @@ const path = require('node:path')
 
 const ARAC = 'mcp__wrongstack-kanban__kanban_manage'
 // ARC-422 (22 Aralık ölçümü): update_task status=completed / columnId=done kartı kapıdan GEÇMEDEN Done yaptı (DENEME panosunda ölçüldü).
-const EYLEMLER = new Set(['move_task', 'transition_task', 'update_task'])
+// copy_task: targetColumnId=done kopyayı Done kolonuna koyar; kaynak kartın raporu aynı karardan geçer (kaynak kanıtsızsa kopya da kanıtsız Done olur).
+const EYLEMLER = new Set(['move_task', 'transition_task', 'update_task', 'copy_task'])
 // Done kartı ÜRETEN toplu yazımlar (düğüm status=completed, includeCompletedTasks varsayılanı AÇIK): kartın verify raporu olamaz.
 // Kapsam dışı (kodu okunarak): import_session_tasks (görevleri oturum dosyasından okur, girdide düğüm yok; yalnız `session:` etiketli
 // oturum panosuna yazar, proje panolarına dokunmaz), update_check (kanıt maddesi durumu yazar, kartı Done'a taşımaz; Done yine
@@ -54,6 +55,15 @@ function doneIstegiMi(girdi) {
   if (typeof t.taskId !== 'string' || t.taskId === '') return false
   if (t.action === 'update_task' && typeof t.status === 'string' && t.status.trim().toLowerCase() === 'completed') return true
   return [t.columnId, t.targetColumnId, t.lifecycleStage].some((v) => typeof v === 'string' && v.trim().toLowerCase() === 'done')
+}
+
+/** add_task Done kolonunda ya da completed durumda yeni kart açıyor mu? (Yeni kartın verify raporu olamaz; DENEME panosunda ölçüldü.) SAF. */
+function yeniDoneMu(girdi) {
+  if (!girdi || girdi.tool_name !== ARAC) return false
+  const t = girdi.tool_input || {}
+  if (t.action !== 'add_task') return false
+  const dene = (v) => typeof v === 'string' && v.trim().toLowerCase() === 'done'
+  return (typeof t.status === 'string' && t.status.trim().toLowerCase() === 'completed') || [t.columnId, t.targetColumnId, t.lifecycleStage].some(dene)
 }
 
 /** sync_task_graph / create_from_graph tamamlanmış düğümle Done kartı üretecek mi? SAF; bozuk girdide false (fail-open). */
@@ -192,15 +202,15 @@ function main() {
   } catch {
     return
   }
-  if (grafDoneMu(girdi)) {
-    gunluguYaz(String(girdi.tool_input.action), { sebep: 'graf-completed', izin: false })
+  if (grafDoneMu(girdi) || yeniDoneMu(girdi)) {
+    gunluguYaz(String(girdi.tool_input.action), { sebep: 'yeni-kart-done', izin: false })
     console.log(
       JSON.stringify({
         hookSpecificOutput: {
           hookEventName: 'PreToolUse',
           permissionDecision: 'deny',
           permissionDecisionReason:
-            'DONE KANIT KAPISI (ARC-422): taskGraph "completed" düğüm taşıyor; bu, verify_completion raporu olmayan Done kart üretir. Düğümleri bekleyen durumla gönder (ya da includeCompletedTasks:false ver), ' +
+            'DONE KANIT KAPISI (ARC-422): bu çağrı Done kolonunda ya da completed durumda YENİ kart üretiyor (add_task columnId=done/status=completed ya da taskGraph "completed" düğüm); yeni kartın verify_completion raporu olamaz. Kartı bekleyen durumla aç (graf için düğümleri bekleyen gönder ya da includeCompletedTasks:false ver), ' +
             'kanıt komutunu add_check ile ekle, verify_completion koştur, sonra kartı Done\'a taşı. Kural: .claude/rules/filo-ortak.md "İş ve kart".',
         },
       })
@@ -227,4 +237,4 @@ if (require.main === module) {
   process.exit(0)
 }
 
-module.exports = { doneIstegiMi, grafDoneMu, karar, redMetni, veritabaniYolu, kartiOku, gunluguYaz, MUAF_ETIKETLER }
+module.exports = { doneIstegiMi, grafDoneMu, yeniDoneMu, karar, redMetni, veritabaniYolu, kartiOku, gunluguYaz, MUAF_ETIKETLER }
