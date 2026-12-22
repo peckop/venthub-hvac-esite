@@ -323,6 +323,94 @@ describe('modelSayfaVerisi', () => {
   })
 })
 
+/**
+ * Ses bölümü verisi (URN-260, MD-40..44). Beklenen sayılar şartnamedeki prototip ölçümüdür (Lineo 100 Quiet, VRT-17160):
+ * Lp emiş 22,8/30,8/35,3; üfleme 22,5/30,3/35,1; gövde 16/23,5/28,4; Lw emiş 40,3/48,3/52,8; üfleme 40/47,8/52,6; gövde 36,5/44/48,9.
+ */
+const SES_KADEMELERI = (): KatalogModelKademe[] => [
+  KADEME({ kademe_no: 3, etiket_tr: 'En yüksek', etiket_en: 'Highest', ses_lp_dba: 35.3, ses_lp: { emis: 35.3, ufleme: 35.1, govde: 28.4 }, ses_lw: { emis: 52.8, ufleme: 52.6, govde: 48.9 } }),
+  KADEME({ kademe_no: 1, etiket_tr: 'En düşük', etiket_en: 'Lowest', ses_lp_dba: 22.8, ses_lp: { emis: 22.8, ufleme: 22.5, govde: 16 }, ses_lw: { emis: 40.3, ufleme: 40, govde: 36.5 } }),
+  KADEME({ kademe_no: 2, etiket_tr: 'Orta', etiket_en: 'Medium', ses_lp_dba: 30.8, ses_lp: { emis: 30.8, ufleme: 30.3, govde: 23.5 }, ses_lw: { emis: 48.3, ufleme: 47.8, govde: 44 } }),
+]
+
+describe('modelSayfaVerisi: ses bölümü (URN-260)', () => {
+  it('Lp ve Lw tabloları kademe sırasıyla (girdi sırası karışık), satırlar emiş, üfleme, gövde; sayılar TR biçiminde', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
+    expect(v?.ses?.lp.kolonlar).toEqual(['En düşük', 'Orta', 'En yüksek'])
+    expect(v?.ses?.lp.satirlar).toEqual([
+      { kod: 'emis', degerler: ['22,8', '30,8', '35,3'] },
+      { kod: 'ufleme', degerler: ['22,5', '30,3', '35,1'] },
+      { kod: 'govde', degerler: ['16', '23,5', '28,4'] },
+    ])
+    expect(v?.ses?.lw?.satirlar).toEqual([
+      { kod: 'emis', degerler: ['40,3', '48,3', '52,8'] },
+      { kod: 'ufleme', degerler: ['40', '47,8', '52,6'] },
+      { kod: 'govde', degerler: ['36,5', '44', '48,9'] },
+    ])
+    expect(v?.ses?.emisHizlari).toEqual([
+      { ad: 'En düşük', db: 22.8 },
+      { ad: 'Orta', db: 30.8 },
+      { ad: 'En yüksek', db: 35.3 },
+    ])
+  })
+
+  it('EN: kademe adları ve sayı biçimi İngilizce (nokta)', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'en', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
+    expect(v?.ses?.lp.kolonlar).toEqual(['Lowest', 'Medium', 'Highest'])
+    expect(v?.ses?.lp.satirlar[0]).toEqual({ kod: 'emis', degerler: ['22.8', '30.8', '35.3'] })
+  })
+
+  it('kapak aralığı ve Lp tablosunun emiş satırı aynı en düşük ve en yüksek kademe değerini verir (MD-15 ile MD-42 tutarlı)', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
+    expect(v?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '22,8–35,3', birim: 'dB(A)' })
+    const emis = v?.ses?.lp.satirlar[0]?.degerler
+    expect([emis?.[0], emis?.at(-1)]).toEqual(['22,8', '35,3'])
+  })
+
+  it('Lp yoksa ses hiç yok: kademe satırı olsa da, yalnız Lw olsa da, ses_lp nesne dışı olsa da', async () => {
+    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, ses_lp_dba: 22.8 })] }), ETIKET)
+    expect(yok?.ses).toBeNull()
+    const yalnizLw = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ ses_lw: { emis: 40 } })] }), ETIKET)
+    expect(yalnizLw?.ses).toBeNull()
+    const bozuk = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ ses_lp: [22.8] }), KADEME({ kademe_no: 2, ses_lp: 'x' }), KADEME({ kademe_no: 3, ses_lp: {} })] }), ETIKET)
+    expect(bozuk?.ses).toBeNull()
+    expect((await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET))?.ses).toBeNull()
+  })
+
+  it('Lw yoksa yalnız lw boş; Lp kalır', async () => {
+    const lwsiz = SES_KADEMELERI().map((k) => ({ ...k, ses_lw: null }))
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => lwsiz }), ETIKET)
+    expect(v?.ses?.lw).toBeNull()
+    expect(v?.ses?.lp.satirlar).toHaveLength(3)
+  })
+
+  it('"oda" satırı yalnız kayıtta varsa çıkar; kayıtta olmayan satır (üfleme) çıkmaz; sayı olmayan ve sonsuz değer yok sayılır', async () => {
+    const kademeler = [
+      KADEME({ kademe_no: 1, ses_lp: { emis: 20, oda: 18.5, ufleme: 'x' } }),
+      KADEME({ kademe_no: 2, ses_lp: { emis: 25, oda: Infinity } }),
+    ]
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => kademeler }), ETIKET)
+    expect(v?.ses?.lp.satirlar).toEqual([
+      { kod: 'emis', degerler: ['20', '25'] },
+      { kod: 'oda', degerler: ['18,5', null] },
+    ])
+    const odasiz = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => SES_KADEMELERI() }), ETIKET)
+    expect(odasiz?.ses?.lp.satirlar.map((s) => s.kod)).toEqual(['emis', 'ufleme', 'govde'])
+  })
+
+  it('emiş kaydı yoksa SoundTable ölçeği boş (üfleme ve gövde ölçeğe girmez)', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ ses_lp: { ufleme: 22, govde: 18 } }), KADEME({ kademe_no: 2, ses_lp: { ufleme: 30, govde: 25 } })] }), ETIKET)
+    expect(v?.ses?.emisHizlari).toEqual([])
+    expect(v?.ses?.lp.satirlar.map((s) => s.kod)).toEqual(['ufleme', 'govde'])
+  })
+
+  it('adsız kademe "{n}. hız" adını alır; yalnız Lw değeri olan kademe Lp kolonuna girmez', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kademeler: async () => [KADEME({ kademe_no: 1, ses_lp: { emis: 20 } }), KADEME({ kademe_no: 2, ses_lw: { emis: 41 } })] }), ETIKET)
+    expect(v?.ses?.lp.kolonlar).toEqual(['1. hız'])
+    expect(v?.ses?.lw?.kolonlar).toEqual(['2. hız'])
+  })
+})
+
 describe('egriNoktalari', () => {
   it.each([
     [[[0, 1], [2, 3]], [[0, 1], [2, 3]]],

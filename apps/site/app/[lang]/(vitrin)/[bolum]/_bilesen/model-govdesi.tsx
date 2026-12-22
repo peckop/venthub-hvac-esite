@@ -8,13 +8,14 @@ import { SpecGrid } from '@/components/ds/data/SpecGrid'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { kiraciIletisimi } from '@/lib/iletisim/veri'
-import { modelSayfaVerisi, type KademeSatiri, type ModelSayfaVerisi } from '@/lib/katalog/sayfa/model-sayfasi'
+import { modelSayfaVerisi, type KademeSatiri, type ModelSayfaVerisi, type SesKodu, type SesTablosu } from '@/lib/katalog/sayfa/model-sayfasi'
 import { MODEL_YUKLEYICILERI } from '@/lib/katalog/sayfa/model-sayfasi-yukleyiciler'
-import { egriMetni, kapakMetni, listeMetni } from '@/lib/katalog/sayfa/model-metin'
+import { egriMetni, kapakMetni, listeMetni, sesMetni } from '@/lib/katalog/sayfa/model-metin'
 import type { SayfaTuru } from '@/lib/katalog/sayfa/tur'
 import { rotaAdresi } from '@/lib/rota'
 import { ModelEgri } from './model-egri'
 import { ModelKapagi } from './model-kapak'
+import { ModelSes } from './model-ses'
 import { ModelSeriListesi } from './model-seri-listesi'
 import { ModelSonGez } from './model-son-gez'
 import { SayfaKabi } from './liste-bolumleri'
@@ -24,7 +25,8 @@ import { SayfaKabi } from './liste-bolumleri'
  * `modelGovdesiVarsa` çağırır: tür model değilse `null` (genel gövdeye düşülür). SUNUCU bileşenidir; istemci uçları kapak, eğri ve seri listesidir.
  *
  * Sıra (prototip): konum + bölüm sekmeleri · kapak · ürün hakkında · teknik özellikler (kademe tablosu + gruplar) · ölçüler · fan eğrisi · bu üründeki
- * modeller · SSS. Veri olmayan bölüm (ve sekmesi) çizilmez (MD-5). "Bu PR'da yok" olanlar: ses bölümü (Lp/Lw tabloları katalogda boş), ölçü çizimi ve
+ * modeller · SSS; ses bölümü fan eğrisinden sonra gelir (MD-40..44, URN-260: ses ölçeği, Lp ve Lw tabloları, değer notu; kaynak satırı yoktur, çünkü
+ * katalog kaynağı okunabilir kolonlarda değildir ve Teknik'te de çizilmiyor, MD-34). Veri olmayan bölüm (ve sekmesi) çizilmez (MD-5). "Bu PR'da yok" olanlar: ölçü çizimi ve
  * harf çipleri (çizim ve konum verisi yok), aksesuarlar (kayıt yok), belgeler (dosya yok), "Sırada ne var" (kabuk kararı), satış kipi (fiyat kapalı).
  *
  * Çözümü var ama verisi okunamayan model SESSİZ BOŞ SAYFA vermez (EK-1d): başlık, açıklama ve "Ürünler" çıkışı çizilir.
@@ -35,6 +37,7 @@ const bolumKimligi = {
   teknik: 'k-teknik',
   olculer: 'k-olculer',
   egri: 'k-egri',
+  ses: 'k-ses',
   modeller: 'k-modeller',
   sss: 'k-sss',
 } as const
@@ -48,6 +51,8 @@ const KADEME_SATIRLARI: ReadonlyArray<{ alan: keyof Omit<KademeSatiri, 'ad'>; ad
   { alan: 'akim', ad: 'ds.akim', birim: 'ds.birim-akim' },
   { alan: 'devir', ad: 't.devir', birim: 'ds.birim-devir' },
 ]
+
+const SES_SATIR_ADLARI = { emis: 't.emis', ufleme: 't.ufleme', govde: 't.govde', oda: 't.oda' } as const satisfies Record<SesKodu, 't.emis' | 't.ufleme' | 't.govde' | 't.oda'>
 
 const doldur = (sablon: string, degerler: Record<string, string>): string => Object.entries(degerler).reduce((m, [a, d]) => m.split(`{${a}}`).join(d), sablon)
 
@@ -82,12 +87,22 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
     veri.teknik.length > 0 || kademeSatirlari.length > 0 ? { id: bolumKimligi.teknik, ad: s['t.teknik-ozellikler'] } : null,
     veri.olculer.length > 0 ? { id: bolumKimligi.olculer, ad: s['ds.olculer'] } : null,
     veri.egri.length > 0 ? { id: bolumKimligi.egri, ad: s['t.performans'] } : null,
+    veri.ses === null ? null : { id: bolumKimligi.ses, ad: s['t.ses'] },
     modelleriGoster ? { id: bolumKimligi.modeller, ad: s['ds.serideki-modeller'] } : null,
     veri.sss.length > 0 ? { id: bolumKimligi.sss, ad: s['t.sss'] } : null,
   ]
   const bolumler = adaylar.filter((b): b is { id: string; ad: string } => b !== null)
 
   const kademeBasligi = doldur(s['ds.kademe-baslik'], { liste: kademeSatirlari.map((r) => s[r.ad].toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en-GB')).join(', ') })
+  const sesTablosu = (t: SesTablosu) => (
+    <CompareTable
+      dil={yerelDil}
+      kartIci
+      kolonlar={t.kolonlar.map((k) => ({ kisa: k }))}
+      satirlar={t.satirlar.map((r) => ({ ad: s[SES_SATIR_ADLARI[r.kod]], degerler: r.degerler }))}
+      ozellikEtiketi={s['t.ses']}
+    />
+  )
   const stokMesaji = doldur(s['ds.guven-stok-mesaj-sku'], { ad: veri.ad, sku: veri.sku })
 
   return (
@@ -156,6 +171,36 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           <section id={bolumKimligi.egri} data-bolum="" style={BOLUM_STILI}>
             <SectionHeading baslik={s['t.fan-egrisi']} />
             <ModelEgri dil={dil} {...(veri.cap === undefined ? {} : { cap: veri.cap })} kademeler={veri.egri} metin={egriMetni(dil)} />
+          </section>
+        )}
+        {veri.ses === null ? null : (
+          <section id={bolumKimligi.ses} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+            <SectionHeading baslik={s['t.ses']} />
+            {veri.ses.emisHizlari.length === 0 ? null : (
+              <ModelSes
+                dil={dil}
+                sku={veri.sku}
+                ad={veri.ad}
+                adlar={veri.adlar}
+                adresler={veri.adresler}
+                {...(veri.gorseller[0] === undefined ? {} : { foto: veri.gorseller[0] })}
+                hizlar={veri.ses.emisHizlari}
+                metin={sesMetni(dil)}
+              />
+            )}
+            {veri.ses.emisHizlari.length !== 1 ? null : (
+              <p style={{ margin: 0, fontSize: 'var(--size-overline)', lineHeight: 1.5, color: 'hsl(var(--text-body))' }}>{s['ses.deger-notu-katalog']}</p>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+              <SectionHeading seviye={3} baslik={s['ds.ses-basinci-lp']} ek={s['ds.birim-ses']} />
+              {sesTablosu(veri.ses.lp)}
+            </div>
+            {veri.ses.lw === null ? null : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+                <SectionHeading seviye={3} baslik={s['ds.ses-gucu']} ek={s['ds.birim-ses']} />
+                {sesTablosu(veri.ses.lw)}
+              </div>
+            )}
           </section>
         )}
         {modelleriGoster ? (
