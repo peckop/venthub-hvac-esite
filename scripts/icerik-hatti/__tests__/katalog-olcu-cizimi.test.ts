@@ -84,6 +84,40 @@ describe('katalog-olcu-cizimi (KTL-178)', () => {
     expect(o['VRT-16107']).toMatchObject({ 'ØA': 255, B: 239, 'ØD': 97, E: 15, F: 15 })
   })
 
+  it('KTL-179 düzeltmeleri: tam satır, harf silme ve satır çıkarma doğru uygulanır; komşu satırlar ham kalır', () => {
+    const d = dizinOku()
+    const paket = (kod: string) => {
+      const canliHepsi = new Map(Object.keys(d[kod].olcu.deger).map((s) => [s, 'yayinda']))
+      return paketKur({ [kod]: d[kod] }, canliHepsi, new Set([kod]))
+    }
+    // CMS: 30187 satırı s.9'dan tam değişir (30158 kopyasından eser kalmaz), 30158 ham kalır
+    const cms = paket('vortice-vorticent-cms')
+    const co = cms.satirlar[0].olcu_cizimi.olcu
+    expect(co['VRT-30187']).toMatchObject({ A2: 292.4, B1: 266.2, 'ØD': 394.5, N1: 224 })
+    expect(co['VRT-30187'].A).toBeUndefined()
+    expect(co['VRT-30158']).toEqual(d['vortice-vorticent-cms'].olcu.deger['VRT-30158'])
+    expect(co['VRT-30150'].S).toBe(282)
+    expect(co['VRT-30159'].X).toBeUndefined()
+    expect(co['VRT-30159'].Z).toBeUndefined()
+    expect(co['VRT-30161'].Z).toBe(200)
+    // C-E: A–R bloğu boyut satırından, ikinci blok (ØA…ØG) ham
+    const ce = paket('vortice-vorticent-c-e').satirlar[0].olcu_cizimi.olcu
+    expect(ce['VRT-30321']).toMatchObject({ A: 350, 'ØB': 258, R: 90, 'ØA': 152, B: 123, 'ØG': 8.5 })
+    expect(ce['VRT-30302'].A).toBe(260)
+    // kaynakta eşlemesi doğrulanamayan satır paketten çıkar ve nedeniyle listelenir
+    const press = paket('vortice-vort-press')
+    expect(press.satirlar[0].olcu_cizimi.olcu['VRT-11971']).toBeUndefined()
+    expect(press.eslesmeyen).toContainEqual({ seri: 'vortice-vort-press', sku: 'VRT-11971', neden: 'kaynakta satır eşlemesi doğrulanamadı' })
+    // Ariett LL I / LL I T: A–F s.67'den, H–M ham, G yazılmaz
+    const ar = paket('vortice-ariett').satirlar[0].olcu_cizimi.olcu
+    expect(ar['VRT-12010']).toEqual({ A: 252, B: 23, C: 65, D: 214.5, E: 228, F: 135.5, H: 96.5, I: 180, L: 92, M: 76 })
+    // Nimus O sayı, SEAT 51352001 s.18 ATEX satırı
+    expect(paket('avens-nimus').satirlar[0].olcu_cizimi.olcu.NS501614107.O).toBe(130)
+    const seat = paket('seat-serisi')
+    expect(seat.satirlar[0].olcu_cizimi.olcu['SEA-51352001']).toMatchObject({ P: 822, S: 432, X1: 132, X2: 600 })
+    expect(seat.eslesmeyen.map((e: { sku: string }) => e.sku).sort()).toEqual(['52302000', '52302010', '52352000', 'SEA-51350000', 'SEA-51352003', 'SEA-51352004'])
+  })
+
   it('kuru koşu raporu: beklenen sayı, 0 hata, silme ve ekleme yok, hedef dışı kolon reddedilir', () => {
     const iyi = { ok: true, ozet: { toplam: 87, ekle: 0, guncelle: 87, degismez: 0, hata: 0, sil: 0 }, satirlar: [] }
     expect(raporDenetle(iyi, 87)).toEqual([])

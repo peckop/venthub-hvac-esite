@@ -46,6 +46,77 @@ export const DUZELTMELER = {
   'vortice-lineo-quiet': {
     'VRT-17166': { A: 415.5, B: 496.5, C: 940, 'ØD': 307, E: 244, F: 441, G: 309, H: 110, L: 255, 'ØM': 8.5, N: 780 },
   },
+  /** LINEO QUIET ES 193047 s.13 (görselle): 17173 ØD basılı 156,5; prototipte bozuk metin "156.5 N". */
+  'vortice-lineo-quiet-es': { 'VRT-17173': { 'ØD': 156.5 } },
+  /**
+   * ARIETT 186926 s.67 (görselle): LL I / LL I T satırında A 252 · B 23 · C 65 · D 214,5 · E 228 · F 135,5; prototip bu altı değeri
+   * ARIETT LL satırından (s.59) kopyalamış. G sütununda iki alt satır (31,5 ve 76,7) var; hangisinin hangi modele ait olduğu
+   * kaynaktan çıkmadığı için G yazılmaz. H 96,5 · I 180 · L 92 · M 76 prototipte doğru.
+   */
+  'vortice-ariett': {
+    'VRT-12010': { A: 252, B: 23, C: 65, D: 214.5, E: 228, F: 135.5 },
+    'VRT-12011': { A: 252, B: 23, C: 65, D: 214.5, E: 228, F: 135.5 },
+  },
+  /** MPC-HP 163043 s.67 ve MPC-ED s.61 (görselle): 800 mm gövdede F aralığı "450–840" (prototip "67–840" / "61–840"). */
+  'vortice-mpc-hp': { 'VRT-HP-800': { F: '450–840' }, 'VRT-HP-800-D': { F: '450–840' } },
+  'vortice-mpc-ed': { 'VRT-ED-800': { F: '450–840' }, 'VRT-ED-800-D': { F: '450–840' } },
+  /** NIMUS Casals AF katalog s.15–18 (görselle): O sütunu yalnız sayı; "20x18" / "24x18" N2xØ2 sütununun değeri ve O'ya yapışmış. */
+  'avens-nimus': {
+    NS501611281: { O: 100 }, NS501611282: { O: 100 }, NS501612586: { O: 100 }, NS501612588: { O: 100 }, NS501614106: { O: 130 }, NS501614107: { O: 130 },
+  },
+  /**
+   * SEAT (SEAT 35, s.18, görselle): 1450 d/dk 7,5 kW ATEX satırı P 822 · S 432 · X1 132 · X2 600. 51352003/04 için ATEX satırının mı 1450 satırının mı
+   * geçerli olduğu, 730 d/dk ve 1720 d/dk EC kodları için de hangi boyut satırının geçerli olduğu kaynaktan çıkmıyor: bu satırlar paketten çıkarılır (null).
+   */
+  'seat-serisi': {
+    'SEA-51352001': { P: 822, S: 432, X1: 132, X2: 600 },
+    'SEA-51350000': null, 'SEA-51352003': null, 'SEA-51352004': null, '52302000': null, '52302010': null, '52352000': null,
+  },
+  /** VORT PRESS 186926 s.72, 75: 11971 ve 11972'nin prototip satırı iki sayfada da yok ve model ataması kaynaktan çıkmıyor; satırlar çıkarılır. */
+  'vortice-vort-press': { 'VRT-11971': null, 'VRT-11972': null },
+  /**
+   * VORTICENT C-E 163043 (basılı s.89, görselle/metinle): A–R bloğu boyut satırına göre (prototip 12 modelde "C 10/2" satırını kopyalamış).
+   * C 15 (30902, 30951) · C 20 (30321, 30322) · C 25/2 M (30323) · C 30/2 (30325, 30326) · C 30/4 (30327, 30328) · C 35/4 M (30330) · C 37/4 M (30332) · C 40/4 M (30334).
+   */
+  'vortice-vorticent-c-e': {
+    'VRT-30902': { A: 281, 'ØB': 234, C: 206, D: 108, E: 100, F: 7, G: 56, H: 83, L: 88, 'ØM': 108, N: 99, P: 79, Q: 36, R: 71 },
+    'VRT-30951': { A: 281, 'ØB': 234, C: 206, D: 108, E: 100, F: 7, G: 56, H: 83, L: 88, 'ØM': 108, N: 99, P: 79, Q: 36, R: 71 },
+    'VRT-30321': { A: 350, 'ØB': 258, C: 232, D: 123, E: 123, F: 8.5, G: 71, H: 102, L: 98, 'ØM': 108, N: 117, P: 87, Q: 45, R: 90 },
+    'VRT-30322': { A: 350, 'ØB': 258, C: 232, D: 123, E: 123, F: 8.5, G: 71, H: 102, L: 98, 'ØM': 108, N: 117, P: 87, Q: 45, R: 90 },
+    'VRT-30323': { A: 369, 'ØB': 258, C: 232, D: 124, E: 142, F: 8.5, G: 71, H: 115, L: 98, 'ØM': 108, N: 117, P: 87, Q: 45, R: 90 },
+    'VRT-30325': { A: 366, 'ØB': 308, C: 272, D: 126, E: 137, F: 8.5, G: 71, H: 117, L: 108, 'ØM': 132, N: 131, P: 111, Q: 45, R: 90 },
+    'VRT-30326': { A: 366, 'ØB': 308, C: 272, D: 126, E: 137, F: 8.5, G: 71, H: 117, L: 108, 'ØM': 132, N: 131, P: 111, Q: 45, R: 90 },
+    'VRT-30327': { A: 352, 'ØB': 308, C: 272, D: 126, E: 137, F: 8.5, G: 71, H: 117, L: 108, 'ØM': 132, N: 131, P: 111, Q: 45, R: 90 },
+    'VRT-30328': { A: 352, 'ØB': 308, C: 272, D: 126, E: 137, F: 8.5, G: 71, H: 117, L: 108, 'ØM': 132, N: 131, P: 111, Q: 45, R: 90 },
+    'VRT-30330': { A: 390, 'ØB': 400, C: 340, D: 164, E: 174, F: 8.5, G: 71, H: 149, L: 137, 'ØM': 170, N: 152, P: 144, Q: 45, R: 90 },
+    'VRT-30332': { A: 437, 'ØB': 471, C: 416.5, D: 220, E: 182, F: 8.5, G: 80, H: 149, L: 187, 'ØM': 199, N: 181.5, P: 146, Q: 50, R: 100 },
+    'VRT-30334': { A: 468, 'ØB': 472, C: 418, D: 214, E: 208, F: 8.5, G: 80, H: 185, L: 187, 'ØM': 199, N: 181.5, P: 147, Q: 50, R: 100 },
+  },
+  /**
+   * VORTICENT CMS 193646 (görselle/metinle): s.9 ilk tablo 30187–30190 satırları (prototip 30158 satırını kopyalamış; satır tümüyle değişir, "$tam");
+   * s.7 S sütununda sayı 0T sütunuyla yapışmış ("282 9" → 282); s.8 X sütunu 30159–30168'de yıldız ya da 400/415/438, Z 30159/60/63/64/65'te yıldız ya da 200: prototipin 11 ve 13 değerleri kaynakta yok, silinir (null).
+   */
+  'vortice-vorticent-cms': {
+    'VRT-30187': { $tam: true, A2: 292.4, B: 22.5, B1: 266.2, B2: 352.6, 'ØC': 289, 'ØD': 394.5, 'ØD1': 11.5, 'ØD2': 20, E: 383.5, F: 406.52, G: 233, H: 35.5, HC: 460.6, I: 116.5, J: 412.8, K: 224.3, L: 270, M: 92, N: 304, N1: 224 },
+    'VRT-30188': { $tam: true, A2: 328.2, B: 22.5, B1: 294.3, B2: 396.1, 'ØC': 325, 'ØD': 438, 'ØD1': 11.5, 'ØD2': 20, E: 380.5, F: 406.5, G: 261, H: 38.5, HC: 510.6, I: 130.5, J: 464, K: 253, L: 270, M: 106, N: 332, N1: 252 },
+    'VRT-30189': { $tam: true, A2: 367.7, B: 22.5, B1: 325.4, B2: 444, 'ØC': 365, 'ØD': 485, 'ØD1': 11.5, 'ØD2': 20, E: 539.15, F: 526.6, G: 293, H: 48.5, HC: 570.6, I: 146.5, J: 520.3, K: 284.3, L: 385, M: 112, N: 364, N1: 284 },
+    'VRT-30190': { $tam: true, A2: 367.7, B: 22.5, B1: 325.4, B2: 444, 'ØC': 365, 'ØD': 485, 'ØD1': 11.5, 'ØD2': 20, E: 539.15, F: 526.6, G: 293, H: 48.5, HC: 570.6, I: 146.5, J: 520.3, K: 284.3, L: 385, M: 112, N: 364, N1: 284 },
+    'VRT-30150': { S: 282 }, 'VRT-30151': { S: 282 }, 'VRT-30152': { S: 314 }, 'VRT-30153': { S: 314 }, 'VRT-30154': { S: 364 },
+    'VRT-30155': { S: 282 }, 'VRT-30156': { S: 314 }, 'VRT-30157': { S: 364 }, 'VRT-30185': { S: 282 },
+    'VRT-30159': { X: null, Z: null }, 'VRT-30160': { X: null, Z: null }, 'VRT-30161': { X: null }, 'VRT-30162': { X: null },
+    'VRT-30163': { X: null, Z: null }, 'VRT-30164': { X: null, Z: null }, 'VRT-30165': { X: null, Z: null },
+    'VRT-30166': { X: null }, 'VRT-30167': { X: null }, 'VRT-30168': { X: null },
+  },
+}
+
+/** DÜZELTMELER'i bir satıra uygular: undefined → ham; null (sku) → satır çıkar; $tam → ham yok sayılır; harf null → harf silinir. */
+export function duzeltmeUygula(ham, duz) {
+  if (duz === undefined) return ham
+  if (duz === null) return null
+  const { $tam, ...yeni } = duz
+  const sonuc = $tam ? { ...yeni } : { ...ham, ...yeni }
+  for (const [h, d] of Object.entries(sonuc)) if (d === null) delete sonuc[h]
+  return sonuc
 }
 
 /** 'gorsel/olcu/ariett.png' → 'https://medya.venthub.com.tr/olcu/ariett.png' */
@@ -84,7 +155,8 @@ export function paketKur(dizin, canliModeller, aileKodlari, yuklu = null) {
     }
     const olcu = {}
     for (const [sku, ham] of Object.entries(s.olcu?.deger ?? {})) {
-      const harfler = { ...ham, ...(DUZELTMELER[kod]?.[sku] ?? {}) }
+      const harfler = duzeltmeUygula(ham, DUZELTMELER[kod]?.[sku])
+      if (harfler === null) { eslesmeyen.push({ seri: kod, sku, neden: 'kaynakta satır eşlemesi doğrulanamadı' }); continue }
       if (yayinda(sku)) { olcu[sku] = harfler; sayim.model++; sayim.deger += Object.keys(harfler).length } else eslesmeyen.push({ seri: kod, sku, neden: canliModeller.has(sku) ? `yayında değil (${canliModeller.get(sku)})` : 'canlıda yok' })
     }
     if (!cizim.length && !Object.keys(olcu).length) { bosKalan.push(kod); continue }
