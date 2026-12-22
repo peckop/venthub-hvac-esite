@@ -50,6 +50,33 @@ export async function seriSesKademeleri(supabase: SupabaseClient<Database>, mode
   )
 }
 
+/** Toplu kademe okumasının sayfa boyutu: PostgREST 1000'de SESSİZCE keser; 500 o sınırın altında kalır. */
+const KADEME_SAYFA_BOYUTU = 500
+
+/**
+ * DERLEME toplu okuması (ALT-361): yayındaki TÜM hız kademeleri, model kimliğine göre gruplu ve her grup `kademe_no` sırasıyla
+ * (`modelKademeleri` ile aynı sıra). Model başına ayrı okuma yerine bir kez, `(model_id, kademe_no)` (tekil) sırasıyla sayfalı okunur: istek
+ * sayısı model sayısıyla artmaz. Hata `KatalogOkumaHatasi` (yarım harita dönmez). Yalnız yükleyicinin derleme kolu çağırır.
+ */
+export async function tumModelKademeleri(supabase: SupabaseClient<Database>): Promise<Map<string, KatalogModelKademe[]>> {
+  const harita = new Map<string, KatalogModelKademe[]>()
+  for (let bas = 0; ; bas += KADEME_SAYFA_BOYUTU) {
+    const sayfa = await listeOku(
+      'katalog_model_kademe',
+      supabase
+        .from('katalog_model_kademe')
+        .select(secim(KADEME_KOLONLARI))
+        .eq('durum', YAYINDA)
+        .order('model_id')
+        .order('kademe_no')
+        .range(bas, bas + KADEME_SAYFA_BOYUTU - 1),
+    )
+    for (const kademe of sayfa) harita.set(kademe.model_id, [...(harita.get(kademe.model_id) ?? []), kademe])
+    if (sayfa.length < KADEME_SAYFA_BOYUTU) break
+  }
+  return harita
+}
+
 /**
  * Bir modelin yayındaki hız kademeleri (ses ve eğri verisi), `kademe_no` sırasıyla (modelde `(model_id, kademe_no)` tekildir,
  * sıra kararlıdır). Ürün sayfası okur; liste ve kart görünümünde ağır eğriler yoktur. Hiç kademesi olmayan model için boş
