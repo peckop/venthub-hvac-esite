@@ -48,7 +48,7 @@ export async function seriGovdesiVarsa({ dil, slug, adres, tur }: SeriGovdesiGir
   // SR-17: sol "Kategoriler" ağacı (1180 altında dar "Aç: Kategoriler" düğmesi); veri ürünler kökünün önbellekli okumalarıdır, hata yutulmaz.
   const [veri, agac] = await Promise.all([
     seriSayfasi(slug, adres, dil, SERI_YUKLEYICILERI, {
-      cap: `${s['ds.kanal-capi']} (mm)`,
+      cap: `${s['tur.kanal-capi-agiz']} (mm)`, // SR-33: süzgeç başlığı prototipin alan adı "Kanal çapı / ağız (mm)"
       koruma: s['js.Koruma sınıfı'],
       hiz: (n) => seriMetniDoldur(s['ds.n-hiz'], { n: String(n) }),
     }),

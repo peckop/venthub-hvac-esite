@@ -404,7 +404,7 @@ export interface TurSiradaProps {
   satirlar: Array<{ ad: string; alt: string; href: string }>
   eylemler: Array<{ ad: string; alt?: string; href: string }>
   /** "Teklif listesine git ({n} ürün)" kartı (TR-101): kabuktaki liste panelini açar; sayı listedeki ADET toplamıdır, liste boşken parantezli kısım atılır. */
-  liste: { ad: string; alt: string }
+  liste: { ad: string; alt: string; bosGizle?: boolean }
 }
 
 /** "Sırada ne var?" (TR-99…TR-103): kartlar düğmedir (DS), bağlantı sayfa geçişiyle açılır; liste kartı grup kartından önce gelir (TR-101, TR-102). */
