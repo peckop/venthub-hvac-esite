@@ -6,7 +6,7 @@
  */
 export { aileGetir, kategoriModelSayilari, kategoriSerileri } from './aile'
 export { KatalogOkumaHatasi } from './hata'
-export { modelKademeleri } from './kademe'
+export { modelKademeleri, seriSesKademeleri } from './kademe'
 export { kategoriAgaci, kategoriGetir } from './kategori'
 export type { KategoriDugumu } from './kategori'
 export { markaGetir, markaListesi, markaSerileri } from './marka'

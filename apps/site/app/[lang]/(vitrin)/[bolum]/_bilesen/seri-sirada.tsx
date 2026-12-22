@@ -39,10 +39,10 @@ export interface SeriSiradaProps {
    */
   liste?: { ad: string; alt: string }
   /**
-   * "Kataloğu açın" kartı (SR-90): katalog görüntüleyici katalog sayfa görsellerini ister (seri içerik dosyası); veri olmayan seride kart yerinde durur,
-   * alt satırı boş-durum metnidir ve basınca bir şey açılmaz.
+   * "Kataloğu açın" kartı (SR-90): katalog görüntüleyici katalog sayfa görsellerini ister (seri içerik dosyası); o gelene kadar kart belgeler
+   * sayfasına gider (`href`, rota tablosundan); alt satırı boş-durum metnidir. `href` yoksa basınca bir şey açılmaz.
    */
-  katalog?: { ad: string; alt: string }
+  katalog?: { ad: string; alt: string; href?: string }
 }
 
 export function SeriSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eylemler, liste, katalog }: SeriSiradaProps) {
@@ -52,7 +52,7 @@ export function SeriSirada({ baslik, durum, basaDon, satirBaslik, satirlar, eyle
   const panel = React.useContext(ListePaneliBaglam)
   const n = kabukListesi?.urunler.length ?? 0
   const listeKarti: KartEylemi[] = liste === undefined ? [] : [{ ad: n > 0 ? liste.ad.split('{n}').join(String(n)) : liste.ad.replace(/\s*\([^)]*\)\s*$/, ''), alt: liste.alt, listeAc: true }]
-  const katalogKarti: KartEylemi[] = katalog === undefined ? [] : [{ ad: katalog.ad, alt: katalog.alt }]
+  const katalogKarti: KartEylemi[] = katalog === undefined ? [] : [{ ad: katalog.ad, alt: katalog.alt, ...(katalog.href === undefined ? {} : { href: katalog.href }) }]
   const tum: KartEylemi[] = [...eylemler.slice(0, 1), ...listeKarti, ...katalogKarti, ...eylemler.slice(1)]
   return (
     <NextSteps

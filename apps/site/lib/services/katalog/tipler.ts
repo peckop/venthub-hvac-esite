@@ -281,6 +281,9 @@ export const KADEME_KOLONLARI = [
   'basinc_turu',
 ] as const satisfies Kolonlar<'katalog_model_kademe'>
 
+/** Seri sayfasının ses tablosu için toplu kademe okuması (URN-260): yalnız model, sıra, iki dilin etiketi ve Lp (eğri ve güç yok). */
+export const SES_KADEME_KOLONLARI = ['model_id', 'kademe_no', 'etiket_tr', 'etiket_en', 'ses_lp_dba'] as const satisfies Kolonlar<'katalog_model_kademe'>
+
 /** Kategori soru-cevapları (yayında iki dil de dolu, CHECK). `kaynak` iç kolondur ve yoktur. */
 export const SSS_KOLONLARI = [
   'id',
@@ -396,6 +399,7 @@ export type KatalogMahalParcasi = Pick<Satir<'uygulama_mahal_parca'>, (typeof MA
 export type KatalogUygulamaBolumu = Pick<Satir<'uygulama_bolumu'>, (typeof UYGULAMA_BOLUMU_KOLONLARI)[number]>
 export type KatalogBolumKalemi = Pick<Satir<'uygulama_bolum_kalemi'>, (typeof BOLUM_KALEMI_KOLONLARI)[number]>
 export type KatalogModelKademe = Pick<Satir<'katalog_model_kademe'>, (typeof KADEME_KOLONLARI)[number]>
+export type KatalogSesKademesi = Pick<Satir<'katalog_model_kademe'>, (typeof SES_KADEME_KOLONLARI)[number]>
 export type KatalogKategoriSss = Pick<Satir<'katalog_kategori_sss'>, (typeof SSS_KOLONLARI)[number]>
 export type KatalogVitrinAyari = Pick<Satir<'vitrin_ayari'>, (typeof VITRIN_AYARI_KOLONLARI)[number]>
 export type KatalogYasalMetin = Pick<Satir<'icerik_yasal'>, (typeof YASAL_KOLONLARI)[number]>

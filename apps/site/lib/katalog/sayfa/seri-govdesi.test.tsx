@@ -202,6 +202,12 @@ describe('SeriGovdesi', () => {
     expect(screen.getByRole('button', { name: /Kataloğu açın/ }).textContent).toContain('veri yok')
   })
 
+  it('"Kataloğu açın" kartı basınca belgeler sayfasına gider (katalog görüntüleyici gelene kadar; rota tablosundan, SR-90)', () => {
+    ciz()
+    fireEvent.click(screen.getByRole('button', { name: /Kataloğu açın/ }))
+    expect(itme.push).toHaveBeenCalledWith('/tr/belgeler')
+  })
+
   it('üst aile adı okunmadıysa o bölüm ve kırıntı öğesi çizilmez (uydurma ad yok)', () => {
     ciz(false, { ...VERI, ustAile: null, ailedekiler: [] })
     expect(screen.queryByRole('heading', { level: 2, name: /öteki ürünleri/ })).toBeNull()

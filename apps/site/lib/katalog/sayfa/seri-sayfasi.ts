@@ -41,12 +41,18 @@ export interface SeriYukleyicileri {
   fotografliModeller(): Promise<readonly string[]>
   seriGorselYollari(): Promise<readonly { model_id: string; yol: string }[]>
   modelGorselleri(modelId: string): Promise<readonly KatalogModelGorsel[]>
-  /** Modelin hız kademeleri (ses değerleri için; model sayfasının kullandığı önbellekli okuma). Okunamayan model için boş dizi değil, hata fırlatılır. */
-  modelKademeleri(modelId: string): Promise<readonly SesKademesi[]>
+  /**
+   * Serinin modellerinin Lp dolu kademeleri, TEK toplu okuma (ses değerleri için; seri başına en çok bir kademe okuması, model başına değil).
+   * Okunamazsa hata fırlatılır; kademesi olmayan model için satır yoktur.
+   */
+  seriSesKademeleri(modelIdleri: readonly string[], dil: Dil): Promise<readonly ModelSesKademesi[]>
 }
 
 /** Ses tablosunun okuduğu kademe alanları. */
 export type SesKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'ses_lp_dba'>
+
+/** Toplu okumanın satırı: kademe alanları + hangi modele ait olduğu. */
+export type ModelSesKademesi = SesKademesi & { model_id: string }
 
 /** Süzgeç grup kimlikleri: `SeriModeli.suz` anahtarları (DS `ModelList` `suz` sözleşmesi). */
 export const SERI_SUZGEC = { cap: 'cap', koruma: 'koruma' } as const
@@ -371,7 +377,9 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     if (satir !== null) cifter.push(satir)
   }
   const sirali = seriModelSirala(cifter.map((c) => c.satir))
-  const kademeler = new Map(await Promise.all(cifter.map(async (c): Promise<[string, readonly SesKademesi[]]> => [c.satir.sku, await y.modelKademeleri(c.id)])))
+  const kademeSatirlari = await y.seriSesKademeleri(cifter.map((c) => c.id), dil)
+  const kademeler = new Map<string, SesKademesi[]>()
+  for (const c of cifter) kademeler.set(c.satir.sku, kademeSatirlari.filter((k) => k.model_id === c.id))
   const ses = seriSesModelleri(sirali.map((m) => ({ model: m, kademeler: kademeler.get(m.sku) ?? [] })), dil, etiket.hiz)
   const sayilar = new Map(seriler.map((s) => [s.id, s.model_sayisi] as const))
 

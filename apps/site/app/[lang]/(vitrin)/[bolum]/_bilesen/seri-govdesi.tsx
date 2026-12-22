@@ -78,6 +78,8 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
   const yerel = dil === 'tr' ? 'tr-TR' : 'en-GB'
   const urunler = rotaAdresi('kok', 'urunler', dil)
   const urunlerBag = urunler === null ? {} : { href: urunler }
+  // "Kataloğu açın" (SR-90): katalog görüntüleyici gelene kadar belgeler sayfasına gider (rota tablosundan).
+  const belgelerAdresi = rotaAdresi('sabit', 'belgeler', dil)
   const marka = veri.marka?.ad
   const gorunenAd = markasizAd(veri.ad, marka)
 
@@ -181,7 +183,7 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           ...(o.href === undefined ? {} : { href: o.href }),
         })).filter((o): o is typeof o & { href: string } => o.href !== undefined)}
         liste={{ ad: m.siradaListeyeGit, alt: m.siradaAltTeklif }}
-        katalog={{ ad: m.siradaKatalogAc, alt: m.veriYok }}
+        katalog={{ ad: m.siradaKatalogAc, alt: m.veriYok, ...(belgelerAdresi === null ? {} : { href: belgelerAdresi }) }}
         eylemler={[
           { ad: m.siradaModelSec.replace(/\s*[→↑]\s*$/, ''), alt: m.siradaAltModeller, hedef: 'k-modeller' },
           ...(veri.tur === null || veri.tur.href === undefined || turTum === null ? [] : [{ ad: turTum, alt: m.siradaAltTur, href: veri.tur.href }]),

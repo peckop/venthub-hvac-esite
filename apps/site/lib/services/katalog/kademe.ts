@@ -1,7 +1,27 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import { YAYINDA, listeOku, secim } from './sorgu'
-import { KADEME_KOLONLARI, type KatalogModelKademe } from './tipler'
+import { KADEME_KOLONLARI, SES_KADEME_KOLONLARI, type KatalogModelKademe, type KatalogSesKademesi } from './tipler'
+
+/**
+ * Bir serinin modellerinin Lp değeri DOLU kademeleri TEK sorguda (URN-260, seri sayfası ses tablosu): model başına ayrı okuma (61 modelli
+ * seride 61 eşzamanlı sorgu) yerine `model_id in (…)`. Yalnız model, kademe_no, iki dilin etiketi ve `ses_lp_dba`; `ses_lp_dba` boş satır
+ * gelmez (tabloya girmez). Sıra `(model_id, kademe_no)`. Boş kimlik listesi sorgu atmadan boş liste verir.
+ */
+export async function seriSesKademeleri(supabase: SupabaseClient<Database>, modelIdleri: readonly string[]): Promise<KatalogSesKademesi[]> {
+  if (modelIdleri.length === 0) return []
+  return listeOku(
+    'katalog_model_kademe',
+    supabase
+      .from('katalog_model_kademe')
+      .select(secim(SES_KADEME_KOLONLARI))
+      .in('model_id', [...modelIdleri])
+      .eq('durum', YAYINDA)
+      .not('ses_lp_dba', 'is', null)
+      .order('model_id')
+      .order('kademe_no'),
+  )
+}
 
 /**
  * Bir modelin yayındaki hız kademeleri (ses ve eğri verisi), `kademe_no` sırasıyla (modelde `(model_id, kademe_no)` tekildir,

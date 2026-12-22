@@ -71,7 +71,7 @@ function yukleyiciler(over: Partial<SeriYukleyicileri> = {}): SeriYukleyicileri 
     fotografliModeller: () => Promise.resolve([]),
     seriGorselYollari: () => Promise.resolve([{ model_id: 'id-VRT-17160', yol: 'https://medya.venthub.com.tr/urun/VRT-17160.webp' }]),
     modelGorselleri: () => Promise.resolve([]),
-    modelKademeleri: () => Promise.resolve([]),
+    seriSesKademeleri: () => Promise.resolve([]),
     ...over,
   }
 }
@@ -190,12 +190,12 @@ describe('seriSayfasi', () => {
     const bos = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
     expect(bos?.ses).toEqual([])
     expect(bos?.sesTablosuVar).toBe(false)
-    const kademe = (no: number, db: number | null) => ({ kademe_no: no, etiket_tr: null, etiket_en: null, ses_lp_dba: db })
+    const kademe = (model: string, no: number, db: number | null) => ({ model_id: model, kademe_no: no, etiket_tr: null, etiket_en: null, ses_lp_dba: db })
     const dolu = await seriSayfasi(
       AILE.slug_tr ?? '',
       ADRES,
       'tr',
-      yukleyiciler({ modelKademeleri: (id) => Promise.resolve(id === 'id-VRT-17161' ? [kademe(3, 34.7), kademe(1, 21.7), kademe(2, 26.6)] : id === 'id-VRT-17160' ? [kademe(1, 22.8), kademe(2, null)] : []) }),
+      yukleyiciler({ seriSesKademeleri: () => Promise.resolve([kademe('id-VRT-17161', 3, 34.7), kademe('id-VRT-17161', 1, 21.7), kademe('id-VRT-17161', 2, 26.6), kademe('id-VRT-17160', 1, 22.8), kademe('id-VRT-17160', 2, null)]) }),
       ETIKET,
     )
     // Satır sırası model sırasıdır (debi artan: 260 m³/h, 320 m³/h); kademe sırası kademe numarasıdır; boş (null) kademe satıra girmez.
@@ -204,13 +204,34 @@ describe('seriSayfasi', () => {
     expect(dolu?.ses[0]?.hizlar).toEqual([{ ad: '1. hız', db: 22.8 }])
     expect(dolu?.sesTablosuVar).toBe(true)
     // Yalnız tek hız değeri olan seride tablo çizilmez (DS de kendini çizmez): yer tutucu kalır.
-    const tek = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ modelKademeleri: (id) => Promise.resolve(id === 'id-VRT-17160' ? [kademe(1, 22.8)] : []) }), ETIKET)
+    const tek = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ seriSesKademeleri: () => Promise.resolve([kademe('id-VRT-17160', 1, 22.8)]) }), ETIKET)
     expect(tek?.ses).toHaveLength(1)
     expect(tek?.sesTablosuVar).toBe(false)
   })
 
   it('kademe okuması hatası sayfaya fırlatılır (sessiz boş ses tablosu yok)', async () => {
-    await expect(seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ modelKademeleri: () => Promise.reject(new Error('kademe koptu')) }), ETIKET)).rejects.toThrow('kademe koptu')
+    await expect(seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ seriSesKademeleri: () => Promise.reject(new Error('kademe koptu')) }), ETIKET)).rejects.toThrow('kademe koptu')
+  })
+
+  it('seri başına EN ÇOK BİR kademe okuması: model sayısından bağımsız, tek çağrıda tüm model kimlikleri ve sayfanın dili (URN-260)', async () => {
+    const cagrilar: Array<{ idler: readonly string[]; dil: string }> = []
+    const v = await seriSayfasi(
+      AILE.slug_tr ?? '',
+      ADRES,
+      'tr',
+      yukleyiciler({
+        seriSesKademeleri: (idler, dil) => {
+          cagrilar.push({ idler, dil })
+          return Promise.resolve([])
+        },
+      }),
+      ETIKET,
+    )
+    expect(v?.modelSayisi).toBeGreaterThan(1)
+    expect(cagrilar).toHaveLength(1)
+    expect(cagrilar[0]?.dil).toBe('tr')
+    expect(new Set(cagrilar[0]?.idler).size).toBe(cagrilar[0]?.idler.length)
+    expect(cagrilar[0]?.idler.length).toBeGreaterThanOrEqual(v?.modelSayisi ?? 0)
   })
 
   it('yükleyici çıktısı değiştirilmez (girdi değişmezliği)', async () => {

@@ -6,8 +6,8 @@ import {
   markaListesiYukle,
   markaSerileriYukle,
   modelGorselleriYukle,
-  modelKademeleriYukle,
   seriGorselYollariYukle,
+  seriSesKademeleriYukle,
   ustAileKimlikleYukle,
   ustAileSerileriYukle,
 } from '@/lib/services/katalog/yukleyici'
@@ -15,8 +15,8 @@ import type { SeriYukleyicileri } from './seri-sayfasi'
 
 /**
  * Seri sayfasının gerçek bağlamaları (TSR-150 SR, URN-221): ürünler kökü, kategori ve model sayfalarıyla AYNI önbellekli, çerezsiz
- * yükleyiciler (`React.cache` + etiketli kalıcı önbellek). Yeni okuma: yalnız `ustAile` (URN-260). `modelKademeleri` model sayfasının AYNI
- * önbellekli okumasıdır (model başına bir okuma; ses tablosu için), yeni sorgu türü değildir. Sarmallar çağrı anında çözülür (bu dosyayı içe alan
+ * yükleyiciler (`React.cache` + etiketli kalıcı önbellek). Yeni okuma: yalnız `ustAile` (URN-260). `seriSesKademeleri` serinin modellerinin Lp dolu
+ * kademelerini TEK toplu okumayla getirir (`model_id in (…)`, model başına ayrı okuma değil); etiketi mevcut kademe olayının çektiğiyle aynıdır. Sarmallar çağrı anında çözülür (bu dosyayı içe alan
  * sayfa testleri yükleyici modülünü kısmen sahteleyebilir). Fiyat yükleyicisi BİLEREK içe alınmaz (sayfa fiyat göstermez).
  *
  * `ustAile` (URN-260): üst aile satırını KİMLİKLE okuyan `ustAileKimlikleYukle` (önbellekli, `liste(aileSayfa)` etiketli). Kimliği boş
@@ -33,5 +33,5 @@ export const SERI_YUKLEYICILERI: SeriYukleyicileri = {
   fotografliModeller: () => fotografliModellerYukle(),
   seriGorselYollari: () => seriGorselYollariYukle(),
   modelGorselleri: (id) => modelGorselleriYukle(id),
-  modelKademeleri: (id) => modelKademeleriYukle(id),
+  seriSesKademeleri: (idler, dil) => seriSesKademeleriYukle(idler, dil),
 }

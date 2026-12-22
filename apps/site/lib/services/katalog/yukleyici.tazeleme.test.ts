@@ -403,6 +403,15 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: DILLER,
   },
   {
+    // URN-260. Serinin ses kademeleri TEK toplu okuma; TEK dil (sayfanın dili): her modelin kademe etiketi + kimliksiz geniş etiket. Mevcut kademe
+    // olayı (model kimliği taşır) bu girdiyi de düşürür.
+    ad: 'seriSesKademeleriYukle',
+    cagir: () => yukleyici.seriSesKademeleriYukle([uuid(5)], 'tr'),
+    etiketler: [etiket.kademe(K, 'tr'), etiket.kademe(K, 'tr', uuid(5))],
+    olaylar: [{ tablo: 'katalog_model_kademe', kayit: KADEME }],
+    diller: ['tr'],
+  },
+  {
     ad: 'rehberListesiYukle',
     cagir: () => yukleyici.rehberListesiYukle(),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'rehber')]),

@@ -83,6 +83,8 @@ const KADEME: SatirVerisi = {
   id: 'kd-1', model_id: 'mo-1', kademe_no: 1, etiket_tr: 'En düşük', etiket_en: 'Lowest', guc_w: 12, akim_a: null, devir_dk: null, debi_m3h: 180, basinc_pa: null,
   ses_lp_dba: 28, egri_pq: null, egri_pw: null, ses_lw: null, ses_lp: null, basinc_turu: 'statik', kalite: 'B', ...ICLER,
 }
+/** `React.cache` argümanları kimlikle karşılaştırır: aynı render'da aynı dizi örneği tek okuma sayılır (liste testi bunu ölçer). */
+const SERI_MODEL_KIMLIKLERI: readonly string[] = ['mo-1']
 const SSS: SatirVerisi = { id: 's-1', kategori_id: 'k-fan', sira: 1, soru_tr: 'Soru', soru_en: 'Question', cevap_tr: 'Cevap', cevap_en: 'Answer', ...ICLER }
 const AYAR: SatirVerisi = {
   id: 'va-1', garanti_yil: 2, stok_gosterimi: 'gizle', sirket: { unvan: 'ic' }, yasal_deger: {}, satis_kipi: 'ic', ...ICLER,
@@ -157,6 +159,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['aileUygulamaEtiketleriYukle', () => yukleyici.aileUygulamaEtiketleriYukle()],
   ['yayindakiSerilerYukle', () => yukleyici.yayindakiSerilerYukle()],
   ['modelKademeleriYukle', () => yukleyici.modelKademeleriYukle('mo-1')],
+  ['seriSesKademeleriYukle', () => yukleyici.seriSesKademeleriYukle(SERI_MODEL_KIMLIKLERI, 'tr')],
   ['kategoriSssYukle', () => yukleyici.kategoriSssYukle('k-fan')],
   ['vitrinAyariYukle', () => yukleyici.vitrinAyariYukle()],
   ['yasalMetniYukle', () => yukleyici.yasalMetniYukle('kvkk', BUGUN)],
@@ -268,6 +271,22 @@ describe('yükleyici sarmalı', () => {
     // Ayrı girdi: iki okuma da veritabanına gider (tek girdi olsaydı ikincisi önbellekten gelir ve 1 sorgu olurdu).
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_kategori', 'katalog_kategori'])
     expect(sunucuIstemcisi).not.toHaveBeenCalled()
+  })
+
+  it('seriSesKademeleriYukle (URN-260): TEK sorgu, yalnız model_id/kademe_no/etiketler/ses_lp_dba; Lp boş satır ve başka model gelmez; boş liste sorgu atmaz', async () => {
+    const bos = { ...KADEME, id: 'kd-2', kademe_no: 2, ses_lp_dba: null }
+    const baska = { ...KADEME, id: 'kd-3', model_id: 'mo-2', kademe_no: 1, ses_lp_dba: 31 }
+    const dis = { ...KADEME, id: 'kd-4', model_id: 'mo-9', kademe_no: 1, ses_lp_dba: 40 }
+    sahte = sahteVeritabani({ tablolar: { ...TABLOLAR, katalog_model_kademe: [KADEME, bos, baska, dis] } })
+    okumaIstemcisi.mockImplementation(() => sahte.istemci)
+    const satirlar = await yukleyici.seriSesKademeleriYukle(['mo-2', 'mo-1'], 'tr')
+    expect(satirlar.map((s) => [s.model_id, s.kademe_no, s.ses_lp_dba])).toEqual([['mo-1', 1, 28], ['mo-2', 1, 31]])
+    expect(Object.keys(satirlar[0] ?? {}).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id', 'ses_lp_dba'])
+    // İki model, TEK sorgu (model başına değil).
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_model_kademe'])
+    sahte.cagrilar.length = 0
+    expect(await yukleyici.seriSesKademeleriYukle([], 'tr')).toEqual([])
+    expect(sahte.cagrilar).toHaveLength(0)
   })
 
   it('modelKademeleriYukle ve kategoriSssYukle: ebeveyn kimliğine bağlıdır, farklı kimlik ayrı sorgudur, kendi tablosunu okur (URN-195)', async () => {

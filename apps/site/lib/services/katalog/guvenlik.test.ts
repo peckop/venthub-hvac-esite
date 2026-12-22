@@ -259,8 +259,8 @@ describe('katalog servis kaynakları', () => {
       }
     }
     // Servis zincir sayısı: kategori 2, marka 3 (marka, markalar ve URN-202: markaya göre seriler), aile 3 (seri + kategorinin serileri, URN-189 D1; kategori başına model sayımı, URN-213),
-    // üst aile 3 (üst aile + kimlikle üst aile, URN-260 + serileri), model 6 (URN-212: model fotoğrafı olan model kimlikleri; URN-245: seri galeri yolları dahil), ozellik 3, uygulama 3, kademe 1,
-    // sss 1, vitrin ayarı 1 (URN-195), yasal metin 2 (URN-197: tek metin ve liste), mahal 6 (URN-212 D3: mahal, parça, bölüm, kalem, seri etiketi, tüm seriler), rehber 2 (URN-212 D4: yazı ve seri bağı) = 36.
-    expect(zincir).toBe(36)
+    // üst aile 3 (üst aile + kimlikle üst aile, URN-260 + serileri), model 6 (URN-212: model fotoğrafı olan model kimlikleri; URN-245: seri galeri yolları dahil), ozellik 3, uygulama 3, kademe 2 (model başına + URN-260: serinin ses kademeleri toplu),
+    // sss 1, vitrin ayarı 1 (URN-195), yasal metin 2 (URN-197: tek metin ve liste), mahal 6 (URN-212 D3: mahal, parça, bölüm, kalem, seri etiketi, tüm seriler), rehber 2 (URN-212 D4: yazı ve seri bağı) = 37.
+    expect(zincir).toBe(37)
   })
 })

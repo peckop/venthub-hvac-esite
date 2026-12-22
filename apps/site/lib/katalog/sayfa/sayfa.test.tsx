@@ -30,6 +30,7 @@ const sahte = vi.hoisted(() => ({
   seriGorselYollariYukle: vi.fn(),
   modelGorselleriYukle: vi.fn(),
   modelKademeleriYukle: vi.fn(),
+  seriSesKademeleriYukle: vi.fn(),
   ozellikSozlugunuYukle: vi.fn(),
   vitrinAyariYukle: vi.fn(),
 }))
@@ -84,6 +85,7 @@ beforeEach(() => {
   sahte.modelAdresiyleYukle.mockResolvedValue({ id: 'm-1', aile_id: 'a-yok', sku: 'VRT-17160', ad_tr: 'Lineo 100 Quiet', ad_en: 'Lineo 100 Quiet EN', teknik: {} })
   sahte.modelGorselleriYukle.mockResolvedValue([])
   sahte.modelKademeleriYukle.mockResolvedValue([])
+  sahte.seriSesKademeleriYukle.mockResolvedValue([])
   sahte.ozellikSozlugunuYukle.mockResolvedValue({ gruplar: [], ozellikler: [], degerler: [] })
   sahte.kategoriSssYukle.mockResolvedValue([])
   sahte.vitrinAyariYukle.mockResolvedValue(null)
