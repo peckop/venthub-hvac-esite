@@ -153,8 +153,9 @@ describe('faturaProfiliDogrula · vergi no yalnız RAKAM: bireysel 11 hane, kuru
     expect(faturaProfiliDogrula(kurumsal({ tax_number: deger }))).toEqual(gecer ? {} : { tax_number: VKN })
   })
 
-  it('boş vergi no hâlâ ZORUNLU hatasıdır (biçim hatası değil)', () => {
-    expect(faturaProfiliDogrula(bireysel({ tax_number: '' }))).toEqual({ tax_number: ZORUNLU })
+  it('HB-44: bireyselde boş T.C. kimlik no GEÇERLİDİR (isteğe bağlı); kurumsalda boş vergi no ZORUNLU hatasıdır (biçim hatası değil)', () => {
+    expect(faturaProfiliDogrula(bireysel({ tax_number: '' }))).toEqual({})
+    expect(faturaProfiliDogrula(bireysel({ tax_number: '   ' }))).toEqual({})
     expect(faturaProfiliDogrula(kurumsal({ tax_number: '  ' }))).toEqual({ tax_number: ZORUNLU })
   })
 })
@@ -267,11 +268,11 @@ describe('faturaProfiliDogrula · tür ile ad alanları tutarlı olmalı (STS-25
     expect(faturaProfiliDogrula(bireysel({ company_name: 'Eski Unvan' }))).toEqual({})
   })
 
-  it('vergi no, il, ilçe, adres satırı iki türde de zorunlu; vergi dairesi isteğe bağlı', () => {
+  it('il, ilçe, adres satırı iki türde de zorunlu; vergi no yalnız kurumsalda zorunlu (HB-44); vergi dairesi isteğe bağlı', () => {
     const bos = { tax_number: '', city: '', district: '', address_line: '' }
-    const beklenen = { tax_number: ZORUNLU, city: ZORUNLU, district: ZORUNLU, address_line: ZORUNLU }
+    const beklenen = { city: ZORUNLU, district: ZORUNLU, address_line: ZORUNLU }
     expect(faturaProfiliDogrula(bireysel(bos))).toEqual(beklenen)
-    expect(faturaProfiliDogrula(kurumsal({ ...bos, tax_office: '' }))).toEqual(beklenen)
+    expect(faturaProfiliDogrula(kurumsal({ ...bos, tax_office: '' }))).toEqual({ ...beklenen, tax_number: ZORUNLU })
     expect(faturaProfiliDogrula(kurumsal({ tax_office: '' }))).toEqual({})
   })
 

@@ -81,7 +81,8 @@ export interface FaturaProfiliGirdisi {
   last_name?: string | null
   /** Kurumsal: zorunlu. Bireyselde yok sayılır (null yazılır). */
   company_name?: string | null
-  tax_number: string
+  /** Kurumsal: zorunlu. Bireysel: T.C. kimlik no isteğe bağlıdır (HB-44); boş ya da null verilirse null yazılır. */
+  tax_number: string | null
   tax_office?: string | null
   city: string
   district: string
@@ -169,7 +170,7 @@ export async function faturaProfiliOlustur(
 ): Promise<HesapSonucu<{ profil: HesapFaturaProfili }>> {
   const bireysel = girdi.profile_type === 'individual'
   const adEksik = bireysel ? bosMu(girdi.first_name) || bosMu(girdi.last_name) : bosMu(girdi.company_name)
-  if (adEksik || bosMu(girdi.tax_number) || bosMu(girdi.city) || bosMu(girdi.district) || bosMu(girdi.address_line)) {
+  if (adEksik || (!bireysel && bosMu(girdi.tax_number)) || bosMu(girdi.city) || bosMu(girdi.district) || bosMu(girdi.address_line)) {
     return hata('gecersiz_girdi')
   }
   const oturum = await oturumKullanicisi(supabase)
@@ -181,7 +182,7 @@ export async function faturaProfiliOlustur(
     first_name: bireysel ? (girdi.first_name ?? null) : null,
     last_name: bireysel ? (girdi.last_name ?? null) : null,
     company_name: bireysel ? null : (girdi.company_name ?? null),
-    tax_number: girdi.tax_number,
+    tax_number: bosMu(girdi.tax_number) ? null : (girdi.tax_number?.trim() ?? null),
     tax_office: girdi.tax_office ?? null,
     city: girdi.city,
     district: girdi.district,
@@ -208,7 +209,9 @@ export async function faturaProfiliGuncelle(
   id: string,
   yama: FaturaProfiliYamasi,
 ): Promise<HesapSonucu<{ profil: HesapFaturaProfili }>> {
-  if (id.trim() === '' || bosVerildi(yama.tax_number) || bosVerildi(yama.city) || bosVerildi(yama.district) || bosVerildi(yama.address_line)) {
+  // Boş vergi no yalnız bireysel tür AÇIKÇA verilmişse geçer (null yazılır); türü bilinmeyen ya da kurumsal yamada reddedilir.
+  const vergiNoBosVerildi = yama.tax_number === null || bosVerildi(yama.tax_number ?? undefined)
+  if (id.trim() === '' || (vergiNoBosVerildi && yama.profile_type !== 'individual') || bosVerildi(yama.city) || bosVerildi(yama.district) || bosVerildi(yama.address_line)) {
     return hata('gecersiz_girdi')
   }
 
@@ -223,7 +226,7 @@ export async function faturaProfiliGuncelle(
     patch.first_name = null
     patch.last_name = null
   }
-  if (yama.tax_number !== undefined) patch.tax_number = yama.tax_number
+  if (yama.tax_number !== undefined) patch.tax_number = bosMu(yama.tax_number) ? null : yama.tax_number
   if (yama.tax_office !== undefined) patch.tax_office = yama.tax_office
   if (yama.city !== undefined) patch.city = yama.city
   if (yama.district !== undefined) patch.district = yama.district

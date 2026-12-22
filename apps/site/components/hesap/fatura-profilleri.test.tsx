@@ -222,10 +222,13 @@ describe('FaturaProfilleri · form: tür seçimi alanları değiştirir', () => 
   it('zorunlu alanlar aria-required; vergi dairesi ve ülke dışındaki isteğe bağlılar işaretsiz', () => {
     ciz([])
     formuAc()
-    for (const ad of [T('hesap.fatura.ad'), T('hesap.fatura.soyad'), T('hf.tckn'), T('ck.il'), T('ck.ilce'), T('ck.adres-satir'), T('hesap.fatura.ulke')]) {
+    for (const ad of [T('hesap.fatura.ad'), T('hesap.fatura.soyad'), T('ck.il'), T('ck.ilce'), T('ck.adres-satir'), T('hesap.fatura.ulke')]) {
       expect(alan(ad).getAttribute('aria-required'), ad).toBe('true')
     }
+    // HB-44: bireysel T.C. kimlik no isteğe bağlıdır; kurumsal vergi no zorunludur.
+    expect(alan(T('hf.tckn')).getAttribute('aria-required')).toBeNull()
     fireEvent.click(tur(T('hf.firma')))
+    expect(alan(T('hf.vkn')).getAttribute('aria-required')).toBe('true')
     expect(alan(T('hf.vd')).getAttribute('aria-required')).toBeNull()
     expect(alan(T('hf.unvan')).getAttribute('aria-required')).toBe('true')
   })
@@ -238,12 +241,12 @@ describe('FaturaProfilleri · form: tür seçimi alanları değiştirir', () => 
 })
 
 describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve tür-ad tutarlılığı)', () => {
-  it('bireysel boş gönderim: eylem ÇAĞRILMAZ; ad, soyad, vergi no, il, ilçe, adres aria-invalid ve hata metnine bağlı', async () => {
+  it('bireysel boş gönderim: eylem ÇAĞRILMAZ; ad, soyad, il, ilçe, adres aria-invalid ve hata metnine bağlı', async () => {
     const { e } = ciz([])
     formuAc()
     kaydet()
     expect(e.kaydet).not.toHaveBeenCalled()
-    for (const ad of [T('hesap.fatura.ad'), T('hesap.fatura.soyad'), T('hf.tckn'), T('ck.il'), T('ck.ilce'), T('ck.adres-satir')]) {
+    for (const ad of [T('hesap.fatura.ad'), T('hesap.fatura.soyad'), T('ck.il'), T('ck.ilce'), T('ck.adres-satir')]) {
       expect(alan(ad).getAttribute('aria-invalid'), ad).toBe('true')
       expect(aciklamalar(alan(ad)), ad).toContain(ZORUNLU)
     }
@@ -256,7 +259,7 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     ciz([])
     formuAc()
     kaydet()
-    const hatali = [T('hesap.fatura.ad'), T('hesap.fatura.soyad'), T('hf.tckn'), T('ck.il'), T('ck.ilce'), T('ck.adres-satir')]
+    const hatali = [T('hesap.fatura.ad'), T('hesap.fatura.soyad'), T('ck.il'), T('ck.ilce'), T('ck.adres-satir')]
     for (const ad of hatali) {
       const satir = hataSatiri(alan(ad))
       expect(satir, ad).toBeDefined()
@@ -299,6 +302,27 @@ describe('FaturaProfilleri · gönderimden ÖNCE alan hataları (ülke kodu ve t
     expect(e.kaydet).not.toHaveBeenCalled()
     expect(alan(T('hesap.fatura.ad')).getAttribute('aria-invalid')).toBe('true')
     expect(alan(T('hesap.fatura.soyad')).getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('HB-44: bireysel T.C. kimlik no boş bırakılabilir (eylem çağrılır)', async () => {
+    const { e } = ciz([])
+    formuAc()
+    bireyselDoldur()
+    doldur(T('hf.tckn'), '')
+    kaydet()
+    await waitFor(() => expect(e.kaydet).toHaveBeenCalledTimes(1))
+    expect(e.kaydet).toHaveBeenCalledWith({ alanlar: expect.objectContaining({ profile_type: 'individual', tax_number: '' }) })
+  })
+
+  it('HB-44: kurumsal vergi no boşsa eylem çağrılmaz ve alan hata gösterir', () => {
+    const { e } = ciz([])
+    formuAc()
+    fireEvent.click(tur(T('hf.firma')))
+    doldur(T('hf.unvan'), 'Örnek A.Ş.')
+    doldur(T('hf.vkn'), '')
+    kaydet()
+    expect(e.kaydet).not.toHaveBeenCalled()
+    expect(alan(T('hf.vkn')).getAttribute('aria-invalid')).toBe('true')
   })
 
   it.each([

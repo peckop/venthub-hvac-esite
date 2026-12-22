@@ -269,7 +269,6 @@ describe('faturaProfiliOlustur', () => {
   })
 
   it.each([
-    ['vergi/TC no boş', { tax_number: ' ' }],
     ['şehir boş', { city: '' }],
     ['ilçe boş', { district: ' ' }],
     ['adres satırı boş', { address_line: '' }],
@@ -280,6 +279,19 @@ describe('faturaProfiliOlustur', () => {
     expect(await faturaProfiliOlustur(db.istemci, { ...GIRDI_BIREYSEL, ...ek })).toEqual(HATA('gecersiz_girdi'))
     expect(db.cagrilar).toHaveLength(0)
     expect(db.oturum.cagri).toBe(0)
+  })
+
+  it.each([' ', '', null])('HB-44: bireyselde T.C. kimlik no %j boşsa kayıt YAZILIR ve tax_number null gider', async (bos) => {
+    const db = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+    const sonuc = await faturaProfiliOlustur(db.istemci, { ...GIRDI_BIREYSEL, tax_number: bos })
+    expect(sonuc.tur).toBe('tamam')
+    expect(bul(db.cagrilar, 'user_invoice_profiles', 'insert')?.yuk).toMatchObject({ tax_number: null })
+  })
+
+  it.each([' ', '', null])('HB-44: kurumsalda vergi no %j boşsa gecersiz_girdi; ağa çıkılmaz', async (bos) => {
+    const db = sahteVeritabani()
+    expect(await faturaProfiliOlustur(db.istemci, { ...GIRDI_KURUMSAL, tax_number: bos })).toEqual(HATA('gecersiz_girdi'))
+    expect(db.cagrilar).toHaveLength(0)
   })
 
   it('kurumsalda firma adı boş: gecersiz_girdi', async () => {
@@ -295,6 +307,17 @@ describe('faturaProfiliOlustur', () => {
 })
 
 describe('faturaProfiliGuncelle', () => {
+  it('HB-44: boş vergi no yalnız bireysel tür AÇIKÇA verilmişse geçer ve null yazılır; kurumsalda ve türsüz yamada reddedilir', async () => {
+    const db = sahteVeritabani({ yanit: sirali(basari(BIREYSEL)) })
+    expect((await faturaProfiliGuncelle(db.istemci, 'p-1', { profile_type: 'individual', tax_number: '' })).tur).toBe('tamam')
+    expect(bul(db.cagrilar, 'user_invoice_profiles', 'update')?.yuk).toMatchObject({ tax_number: null })
+    for (const yama of [{ profile_type: 'corporate' as const, tax_number: '' }, { tax_number: null }]) {
+      const kapali = sahteVeritabani()
+      expect(await faturaProfiliGuncelle(kapali.istemci, 'p-1', yama)).toEqual(HATA('gecersiz_girdi'))
+      expect(kapali.cagrilar).toHaveLength(0)
+    }
+  })
+
   it('yama yalnız GUNCELLENEN kolonlardan oluşur; user_id/tenant_id/id yamaya girmez; süzgeç id + user_id', async () => {
     const db = sahteVeritabani({ yanit: sirali(basari({ ...BIREYSEL, city: 'Ankara' })) })
     const kotu = { city: 'Ankara', user_id: 'baska', tenant_id: 't-9', id: 'x' } as unknown as Parameters<typeof faturaProfiliGuncelle>[2]
