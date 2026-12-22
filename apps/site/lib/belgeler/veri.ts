@@ -1,0 +1,99 @@
+import type { Dil } from '@/lib/dil'
+import { rotaAdresi } from '@/lib/rota'
+import KATALOG_DIZINI from './katalog-dizini.json'
+import { istegeBelgeEkle, type BelgeKarti } from './suzgec'
+
+/**
+ * İndirme Merkezi verisi (TSR-156, şartname BL-22, BL-26, BL-43). Prototip `templates/_kart/katalog.js` `kataloglar()`. Gerçek veri
+ * KATALOG'dan gelir (KTL-170, `scripts/icerik-hatti/veri/belge-katalog-dizini.json`; burada `katalog-dizini.json` kopyası, 42 nesne:
+ * aile, ad, marka, kapak, pdf, mb, durum…); bu modül biçimi, okuma kurallarını ve adres kurallarını taşır. Adres UYDURULMAZ: PDF ve kapak kökü
+ * yapılandırma değeridir; yoksa kart "Belge iste" olur. SUNUCU modülüdür (rota tablosunu içe alır; istemci `suzgec.ts`'i kullanır).
+ */
+
+export interface BelgeAyari {
+  /** PDF deposu kökü (`NEXT_PUBLIC_BELGE_PDF_KOKU`); yoksa `null`: 42 kartın hepsi "Belge iste". */
+  pdfKok: string | null
+  /** Kapak görselleri kökü (`NEXT_PUBLIC_BELGE_KAPAK_KOKU`); yoksa `null`. */
+  kapakKok: string | null
+}
+
+/** Kök yalnız `https://` ya da `/` ile başlayan adres olabilir; başka şema (javascript:, data:, //host) yok sayılır. Sondaki `/` atılır. */
+export function kokuTemizle(ham: string | undefined | null): string | null {
+  const k = (ham ?? '').trim()
+  if (k === '' || k.startsWith('//')) return null
+  if (!(k.startsWith('https://') || k.startsWith('/'))) return null
+  const kesik = k.replace(/\/+$/, '')
+  return kesik === '' ? null : kesik
+}
+
+/** Ortam değişkenlerinden ayar. `NEXT_PUBLIC_*` değerleri yapıda satır içine yazılır; bu yüzden doğrudan okunur. */
+export function belgeAyari(): BelgeAyari {
+  return {
+    pdfKok: kokuTemizle(process.env.NEXT_PUBLIC_BELGE_PDF_KOKU),
+    kapakKok: kokuTemizle(process.env.NEXT_PUBLIC_BELGE_KAPAK_KOKU),
+  }
+}
+
+function metinMi(d: unknown): d is string {
+  return typeof d === 'string' && d.trim() !== ''
+}
+
+/** Dizin nesnesi (KTL-170): `aile` kimlik, `kapak` ve `pdf` R2 anahtarı (PDF'i olmayan belgede `null`), `mb` boy. Geçersiz nesne `null`. */
+function satirOku(r: unknown): { kimlik: string; ad: string; marka: string; kapak: string | null; pdf: string | null; boy: number | null } | null {
+  if (r === null || typeof r !== 'object' || Array.isArray(r)) return null
+  const { aile, ad, marka, kapak, pdf, mb } = r as Record<string, unknown>
+  if (!metinMi(aile) || !metinMi(ad) || !metinMi(marka)) return null
+  return {
+    kimlik: aile,
+    ad,
+    marka,
+    kapak: metinMi(kapak) ? kapak : null,
+    pdf: metinMi(pdf) ? pdf : null,
+    boy: typeof mb === 'number' && Number.isFinite(mb) && mb > 0 ? mb : null,
+  }
+}
+
+/** Anahtarın yol parçalarını kodlar (`katalog/vortice/Doc x.pdf`), `..` ve boş parçaları atar. */
+function kokluAdres(kok: string, anahtar: string): string | null {
+  const parcalar = anahtar.split('/').filter((p) => p !== '' && p !== '.' && p !== '..')
+  return parcalar.length === 0 ? null : `${kok}/${parcalar.map(encodeURIComponent).join('/')}`
+}
+
+/**
+ * "Belge iste" adresi (BL-28, BL-33): destek sayfası, `?konu=belge` ve (istenen belgesiz türler varsa) `&belge=foy,cad`. Parametrelerin
+ * destek sayfasında okunması Destek şartnamesinin işidir; burada yalnız adres üretilir. Rota tablosunda destek yoksa `null`.
+ */
+export function belgeIstekAdresi(dil: Dil, belgeTurleri: readonly string[] = []): string | null {
+  const sayfa = rotaAdresi('sabit', 'destek', dil)
+  return sayfa === null ? null : istegeBelgeEkle(`${sayfa}?konu=belge`, belgeTurleri)
+}
+
+/**
+ * Ham diziden kartlar. Biçimi geçerli nesneler alınır (hatalı satır sessizce atlanır, tüm sayfa düşmez);
+ * ham veri dizi değilse boş liste döner. Sıra: marka + ad, Türkçe yerel sıralı (BL-22).
+ */
+export function belgeKartlari(ham: unknown, dil: Dil, ayar: BelgeAyari = belgeAyari()): BelgeKarti[] {
+  if (!Array.isArray(ham)) return []
+  const istek = belgeIstekAdresi(dil)
+  const kartlar: BelgeKarti[] = []
+  for (const r of ham) {
+    const s = satirOku(r)
+    if (s === null) continue
+    kartlar.push({
+      kimlik: s.kimlik,
+      tur: 'katalog',
+      ad: s.ad,
+      marka: s.marka,
+      pdf: ayar.pdfKok !== null && s.pdf !== null ? kokluAdres(ayar.pdfKok, s.pdf) : null,
+      boy: s.boy,
+      kapak: ayar.kapakKok !== null && s.kapak !== null ? kokluAdres(ayar.kapakKok, s.kapak) : null,
+      istek,
+    })
+  }
+  return kartlar.sort((a, b) => `${a.marka}${a.ad}`.localeCompare(`${b.marka}${b.ad}`, 'tr'))
+}
+
+/** Katalog belge dizini (ham, doğrulanmamış; `belgeKartlari` süzer). */
+export function belgeDizini(): unknown {
+  return KATALOG_DIZINI
+}
