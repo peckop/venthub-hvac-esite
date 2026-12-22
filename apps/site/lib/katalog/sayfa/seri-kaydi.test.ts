@@ -19,7 +19,7 @@ describe('seriKaydiOku', () => {
     expect(k?.bloklar[0]?.kaynak).toBe('Katalog s.12')
     expect(k?.aksesuar?.ogeler[0]).toEqual({ b: 'Esnek bağlantı', t: 'Titreşimi keser.' })
     expect(k?.aksesuar?.kaynak).toBe('Katalog s.15')
-    expect(k?.sss).toEqual([{ soru: 'Sessiz mi?', cevap: 'Evet.', kaynak: 'Katalog' }])
+    expect(k?.sss).toEqual([{ soru: 'Sessiz mi?', cevap: 'Evet.' }])
     expect(JSON.stringify(k)).not.toContain('editör')
   })
 

@@ -26,7 +26,6 @@ export interface SeriKaydiAksesuari {
 export interface SeriKaydiSorusu {
   soru: string
   cevap: string
-  kaynak?: string
 }
 
 export interface SeriKaydi {
@@ -86,8 +85,7 @@ export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
       const soru = metin(q.s, dil)
       const cevap = metin(q.c, dil)
       if (soru === null || cevap === null) continue
-      const kaynak = metin(q.k, dil)
-      sss.push({ soru, cevap, ...(kaynak === null ? {} : { kaynak }) })
+      sss.push({ soru, cevap })
     }
   }
   if (bloklar.length === 0 && aksesuar === null && sss.length === 0) return null
