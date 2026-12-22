@@ -8,7 +8,7 @@ import type { EtiketAlani } from './etiket'
  * yükleyicileri (`lib/services/katalog/yukleyici.ts`) `sayfa`, `liste`, `gorsel` ve `ozellik`, URN-195 ile `kademe`, `sss` ve
  * `vitrin-ayari`, URN-197 ile `yasal` etiketlerini tüketir ve bu sekiz alan listeden çıktı. Aşağıdaki alanlar tazeleme ucundan çıkar ama onları tüketen okuma yazılmadı. `fiyat` oturuma
  * bağlı olduğu için önbelleğe GİRMEZ (INV-FIYAT-SIZINTI-3); etiketi emniyet olarak çekilir ve alan bu yüzden listede durur.
- * `satis-kipi`'nin tüketicisi URN-193'te yazılmadı; önbelleğe girip girmeyeceği ayrı karardır. Liste bu durumu açık tutar:
+ * `satis-kipi`'nin tüketicisi ALT-357'de yazıldı (`lib/kip/satis-kipi.ts`: kalıcı önbellekli, etiketli, hata teklif sayılır ve yazılmaz); alan listeden çıktı. Liste bu durumu açık tutar:
  *
  *  - Bir alanın tüketicisi (`etiket.<kurucu>(…)` çağrısı, `lib/tazeleme` ve testler dışında) yazılınca alan BURADAN SİLİNİR;
  *    silinmezse `esleme.eslik.test.ts` kırmızıdır ("tüketen var, listede duruyor").
@@ -20,7 +20,6 @@ import type { EtiketAlani } from './etiket'
 export const TUKETEN_OKUMA_BEKLEYEN = {
   fiyat: { dalga: 1, tuketen: 'vitrin_fiyat okuma servisi (PDP, JSON-LD Offer)' },
   stok: { dalga: 1, tuketen: 'katalog okuma servisleri (stokta bilgisi)' },
-  'satis-kipi': { dalga: 1, tuketen: 'satış kipi okuması (`site_settings`, karar 412)' },
   sitemap: { dalga: 4, tuketen: 'sayfalı site haritası (Ürün, Dalga 4)' },
 } as const satisfies Partial<Record<EtiketAlani, { dalga: number; tuketen: string }>>
 
