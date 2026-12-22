@@ -8,7 +8,7 @@
  * Eğri: hangi hıza ait olduğu kanıtlanan 12 modelde eğri son kademe satırına taşınır; kanıtlanamayan 2 modelde (VRT-16153, VRT-16155) kademe_no 1 eğri satırı
  * olduğu gibi kalır, hızlar kademe_no 2 ve 3 olarak eklenir (manifest `egri` ve `egri_kanit`).
  * OPS-ONAY-NO: 819
- * OPS-ONAY-MANIFEST-SHA256: 362f817999331e96dac87453ab47988e449112ab618000071ddd8f27b1ab961f
+ * OPS-ONAY-MANIFEST-SHA256: 5b6af1984d77dfc2778c4bcf07f04c1a1d6bda62a9c1f4642221c954da56558b
  *
  * Kullanım:
  *   node --env-file=<.env> scripts/db/product-data/ktl217-yaz.mjs --cikti <dizin> [--apply | --rollback --yedek <yedek.json>] [--beklenen-ozet <sha256>]

@@ -41,7 +41,9 @@ export function satirlariKur(manifest, kimlik, mevcut = []) {
     // ölçülen hızlar kademe_no 2'den başlar. Boş satır kademe tablosuna ve ses tablosuna girmez (okuyucu: egriKademeleri, kademeBilgisi).
     const kaydir = m.egri === 'dokunma' ? 1 : 0
     const son = m.kademe.length
-    return m.kademe.map((k) => {
+    // Eğri satırı yalnız etiket alır (OPS-819 düzeltmesi): sayfada "1. hız" yerine "Fan eğrisi" yazar, yanındaki hız tablosuyla çelişmez; başka alanına dokunulmaz.
+    const egriSatiri = kaydir ? [{ model_id: id, kademe_no: 1, etiket_tr: m.egri_etiket.tr, etiket_en: m.egri_etiket.en }] : []
+    return [...egriSatiri, ...m.kademe.map((k) => {
       const s = { model_id: id, kademe_no: k.kademe_no + kaydir, etiket_tr: k.etiket_tr, etiket_en: k.etiket_en, kaynak, durum: 'yayinda' }
       for (const a of SAYISAL) if (k[a] !== undefined) s[a] = k[a]
       if (k.ses_lw) s.ses_lw = k.ses_lw
@@ -56,7 +58,7 @@ export function satirlariKur(manifest, kimlik, mevcut = []) {
       const yerlesik = mevcut.find((x) => x.model_id === id && x.kademe_no === son && x.egri_pq)
       if (!eski && yerlesik && k.kademe_no === son) s.kaynak = yerlesik.kaynak
       return s
-    })
+    })]
   })
 }
 
@@ -71,6 +73,7 @@ export function manifestIhlalleri(m) {
   for (const [sku, mo] of Object.entries(m?.modeller ?? {})) {
     if (!m.kaynaklar?.[mo.kaynak]) h.push(`${sku}: kaynak tanımsız`)
     if (!['tasi', 'dokunma'].includes(mo.egri)) h.push(`${sku}: egri "tasi" ya da "dokunma" olmalı`)
+    if (mo.egri === 'dokunma' && (!mo.egri_etiket?.tr || !mo.egri_etiket?.en)) h.push(`${sku}: egri "dokunma" için egri_etiket {tr, en} gerekli`)
     if (!mo.egri_kanit) h.push(`${sku}: egri_kanit (eğrinin hızla eşleşme kanıtı ya da kanıtsızlık nedeni) yok`)
     const kn = (mo.kademe ?? []).map((k) => k.kademe_no)
     if (kn.length < 2 || kn.some((n, i) => n !== i + 1)) h.push(`${sku}: kademe numaraları 1..n sıralı olmalı`)

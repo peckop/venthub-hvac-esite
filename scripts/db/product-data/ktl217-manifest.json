@@ -462,6 +462,10 @@
    "kaynak": "inline",
    "egri": "dokunma",
    "egri_kanit": "eğri sonu 681,6 m3/h; tabloda en düşük hız 570, en yüksek 770 m3/h: hiçbirine uymuyor (en yüksek hıza %11,5 uzak). In-Line 191875 eğri sayfaları yalnız AB sürümlerini (16150, 16163…) gösteriyor; bu 2 hızlı model için görüntü yok. Hangi hıza ait olduğu kanıtlanamadı: eğri satırı (kademe_no 1) dokunulmadan kalır",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
    "kademe": [
     {
      "kademe_no": 1,
@@ -492,6 +496,10 @@
    "kaynak": "inline",
    "egri": "dokunma",
    "egri_kanit": "eğri sonu 1099,4 m3/h ve q=0 basıncı 496,9 Pa; tablo en yüksek hız 1050 m3/h ve 471 Pa (%4,7 ve %5,5 fazla). Bu 2 hızlı model için eğri görüntüsü yok: kanıtlanamadı, eğri satırı (kademe_no 1) dokunulmadan kalır",
+   "egri_etiket": {
+    "tr": "Fan eğrisi",
+    "en": "Fan curve"
+   },
    "kademe": [
     {
      "kademe_no": 1,

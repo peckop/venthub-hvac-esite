@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { MODELLER, manifestIhlalleri, satirlariKur } from '../ktl217-kurallar.mjs'
+import { MODELLER, geriAlmaSatirlari, manifestIhlalleri, satirlariKur } from '../ktl217-kurallar.mjs'
 import { argumanlar, manifestOzeti, yazimOnayi, yedekIhlalleri } from '../ktl217-yaz.mjs'
 
 const dizin = join(__dirname, '..')
@@ -40,7 +40,7 @@ describe('manifest', () => {
 describe('satır kurulumu', () => {
   const satirlar = satirlariKur(manifest, kimlik, mevcut)
   it('31 satır; eğri 1. satırdan son kademe satırına taşınır', () => {
-    expect(satirlar).toHaveLength(31)
+    expect(satirlar).toHaveLength(33) // 31 hız satırı + 2 eğri satırı etiketi (VRT-16153, VRT-16155)
     const s1 = satirlar.find((s: any) => s.model_id === 'id-0' && s.kademe_no === 1)
     const s2 = satirlar.find((s: any) => s.model_id === 'id-0' && s.kademe_no === 2)
     expect(s1.egri_pq).toBeNull()
@@ -55,10 +55,24 @@ describe('satır kurulumu', () => {
     expect(Object.values(manifest.modeller).filter((m: any) => m.egri === 'tasi')).toHaveLength(12)
     const id = kimlik['VRT-16153']
     const s = satirlar.filter((x: any) => x.model_id === id)
-    expect(s.map((x: any) => x.kademe_no)).toEqual([2, 3])
+    expect(s.map((x: any) => x.kademe_no)).toEqual([1, 2, 3])
     expect(s.every((x: any) => !('egri_pq' in x) && !('basinc_turu' in x))).toBe(true)
-    expect(s[0].etiket_tr).toBe('en düşük hız')
-    expect(s[1].debi_m3h).toBe(770)
+    // kademe_no 1 eğri satırı YALNIZ etiket alır (OPS-819): "Fan eğrisi" / "Fan curve"; başka alanına dokunulmaz.
+    expect(Object.keys(s[0]).sort()).toEqual(['etiket_en', 'etiket_tr', 'kademe_no', 'model_id'])
+    expect(s[0].etiket_tr).toBe('Fan eğrisi')
+    expect(s[0].etiket_en).toBe('Fan curve')
+    expect(s[1].etiket_tr).toBe('en düşük hız')
+    expect(s[2].debi_m3h).toBe(770)
+  })
+  it('geri alma: eğri satırının etiketi boşalır, yeni açılan hız satırları arşive gider', () => {
+    const id = kimlik['VRT-16153']
+    const geri = geriAlmaSatirlari(satirlar, mevcut.map((s: any) => ({ ...s, etiket_tr: null, etiket_en: null })))
+    const g = geri.filter((x: any) => x.model_id === id)
+    expect(g.map((x: any) => x.kademe_no)).toEqual([1, 2, 3])
+    expect(g[0].etiket_tr).toBeNull()
+    expect(g[0].etiket_en).toBeNull()
+    expect(g[0].egri_pq).toEqual([[0, 1]])
+    expect(g.slice(1).every((x: any) => x.durum === 'arsiv')).toBe(true)
   })
   it('yeniden koşuda eğri son satırdaysa yerinde kalır (idempotent)', () => {
     const sonra = satirlar.map((s: any) => ({ ...s }))
