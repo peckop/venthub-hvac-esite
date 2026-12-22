@@ -25,6 +25,17 @@ describe('oneriGruplari', () => {
     expect(dogrudan).toMatchObject({ ad: 'Kanal Tipi Fanlar', alt: '126 model', href: '/tr/urunler/kanal-tipi-fanlar' })
   })
 
+  it('AR-39: belgeler "Belgeler" grubu olur (en çok 3 satır, ad "<katalog> · katalog", alt satır marka, kapak, belgeler?q= adresi); belgesiz yanıtta grup yok', () => {
+    const metin = { ...METIN, 't.belgeler': 'Belgeler', 'ds.belge-katalog': 'katalog' }
+    const belge = { ad: 'Air Door', marka: 'Vortice', kapak: 'https://m.test/k.jpg', adres: '/tr/belgeler?q=Air%20Door' }
+    const { gruplar } = oneriGruplari({ ...YANIT, belgeler: [belge] }, metin)
+    const g = gruplar?.find((x) => x.ad === 'Belgeler')
+    expect(g?.sinir).toBe(3)
+    expect(g?.sonuclar).toEqual([{ ad: 'Air Door · katalog', alt: 'Vortice', foto: 'https://m.test/k.jpg', href: '/tr/belgeler?q=Air%20Door' }])
+    expect(oneriGruplari({ ...YANIT, belgeler: [] }, metin).gruplar?.some((x) => x.ad === 'Belgeler')).toBe(false)
+    expect(oneriGruplari(YANIT, metin).gruplar?.some((x) => x.ad === 'Belgeler')).toBe(false)
+  })
+
   it('boş yanıt: grup yok, doğrudan satır yok', () => {
     const { gruplar, dogrudan } = oneriGruplari({ tur: null, urunler: [], modeller: [] }, METIN)
     expect(gruplar).toEqual([])
