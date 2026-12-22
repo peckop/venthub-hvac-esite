@@ -186,6 +186,13 @@ describe('bant: gerçek vitrin düzeni (masaüstü)', () => {
     expect(within(nav).queryByRole('button')).toBeNull()
   })
 
+  it('K-1 (kabul turu D): ikinci kat bandı içerik kutusu modelinde: min 46 px + alt çizgi 1 px = 47 px (prototip), Tailwind preflight daraltmaz', async () => {
+    render(await duzen('tr'))
+    const nav = screen.getByRole('navigation', { name: 'Ürünler' })
+    expect(nav.style.boxSizing).toBe('content-box')
+    expect(nav.style.minHeight).toBe('46px')
+  })
+
   it('alt bilgide "Çerez politikası" yasal sayfaya gider', async () => {
     render(await duzen('tr'))
     const alt = screen.getByRole('contentinfo')
