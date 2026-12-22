@@ -14,7 +14,7 @@ import { GrupIlgili } from './grup-ilgili'
 import { GrupModelListesi } from './grup-model-listesi'
 import { GrupTablo } from './grup-tablo'
 import { GrupTurleri } from './grup-turler'
-import { GrupUst } from './grup-ust'
+import { GrupSerit, GrupUst } from './grup-ust'
 import { SayfaKabi } from './liste-bolumleri'
 
 /**
@@ -71,6 +71,14 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
   const sutunlar = g.sutunlar.map((kod) => modelMetni[`kol.${kod}`] ?? '')
   return (
     <SayfaKabi tur="kategori">
+      {/* GR-17/18/24 (kabul turu D3): kırıntı satırı ağacın ÜSTÜNDE ve sayfa içeriği kadar geniştir (prototip x=40; önceden içerik sütunundaydı, x=332) ve
+          ağaç başlığı h1 hizasında başlar. Yapışkan şeridin üst kutusu sayfa sütunudur (TSR-182). */}
+      <GrupSerit
+        ad={g.ad}
+        konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, { ad: g.ad }]}
+        geri={{ ad: urunlerAdi, ...urunlerBag }}
+        metin={ustMetni(dil)}
+      />
       {/* GR-20 (TSR-154): ürün grubunda ağaç kayıtsız ziyaretçide AÇIK başlar (prototip 1366: ağaç 260, içerik 980, 4 sütun); daraltma cihazda saklanır */}
       <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
@@ -80,8 +88,6 @@ export function GrupGovdesi({ dil, veri }: { dil: Dil; veri: GrupSayfaVerisi }) 
             altSatir={altSatir}
             tanim={g.tanim}
             {...(g.kapakFoto === undefined ? {} : { kapakFoto: g.kapakFoto })}
-            konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: urunlerAdi, ...urunlerBag }, { ad: g.ad }]}
-            geri={{ ad: urunlerAdi, ...urunlerBag }}
             metin={ustMetni(dil)}
           />
           {bulucu === null ? (

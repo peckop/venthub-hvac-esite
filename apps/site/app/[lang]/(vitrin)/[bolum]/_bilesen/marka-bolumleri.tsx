@@ -187,6 +187,13 @@ export function MarkaListesi({ dil, kartlar }: { dil: Dil; kartlar: readonly Mar
   )
 }
 
+/**
+ * Marka sayfası bölüm aralığı (MRK-22/36, kabul D3): sayfa kabı çocukları `--space-block` (30 / telefonda 18) ile ayırır, prototipte kapak, tanıtım,
+ * Seriler ve "Sırada ne var?" arası `--sayfa-ara`'dır (56 / telefonda 24; ölçüm 22 Ara: 56 ↔ 30, 375'te 24 ↔ 18). Tek sütun kökü aralığı kökten kurar;
+ * telefon bandının ayrı üst boşluğu (MRK-55/56) bu yüzden kalkar. Boş dönen bölüm (masaüstünde bant) DOM üretmez, ek aralık doğmaz.
+ */
+const SAYFA_ARALIGI: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }
+
 /** Seri kartı ızgarası (MRK-49): 1366'da dört sütun (kart 312,5), telefonda iki sütun; boşluk 12 / 10. */
 const SERI_ZEMIN_SINIFI = 'grid list-none grid-cols-2 gap-bosluk-10 p-0 m-0 md:grid-cols-4 md:gap-bosluk-12'
 
@@ -251,7 +258,7 @@ export function MarkaSayfasiGovdesi({ dil, sayfa }: { dil: Dil; sayfa: MarkaSayf
   const markalarAdresi = rotaAdresi('kok', 'markalar', dil)
   const kurulus = sayfa.kunye.find((satir) => satir.alan === 'kurulus')?.deger
   return (
-    <>
+    <div style={SAYFA_ARALIGI} data-marka-sayfa="">
       <MarkaKapagi
         konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['tx.markalarB'], ...(markalarAdresi === null ? {} : { href: markalarAdresi }) }, { ad: sayfa.ad }]}
         konumMetin={{
@@ -301,6 +308,6 @@ export function MarkaSayfasiGovdesi({ dil, sayfa }: { dil: Dil; sayfa: MarkaSayf
         listeAlt={s['ss.alt-teklif']}
         {...(markalarAdresi === null ? {} : { markalarHref: markalarAdresi })}
       />
-    </>
+    </div>
   )
 }
