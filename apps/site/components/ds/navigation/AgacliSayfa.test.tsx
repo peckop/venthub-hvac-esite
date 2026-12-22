@@ -78,6 +78,24 @@ describe('AgacliSayfa', () => {
     expect(aside.style.maxHeight).not.toContain('NaN')
   })
 
+  it('bölüm aralığı: varsayılan blok (30 px), bolumAraligi="dar" prototip ürün türü aralığı 20 px (kabul turu D · R1)', () => {
+    const { container, rerender } = render(
+      <AgacliSayfa dugumler={AGAC} bulunulan="g:fan" metin={METIN}>
+        <p>İçerik</p>
+      </AgacliSayfa>,
+    )
+    const icerik = () => container.querySelector('[data-vh-agacli-icerik]') as HTMLElement
+    expect(icerik().className).toContain('gap-block')
+    expect(icerik().className).not.toContain('gap-bosluk-20')
+    rerender(
+      <AgacliSayfa dugumler={AGAC} bulunulan="g:fan" metin={METIN} bolumAraligi="dar">
+        <p>İçerik</p>
+      </AgacliSayfa>,
+    )
+    expect(icerik().className).toContain('gap-bosluk-20')
+    expect(icerik().className).not.toContain('gap-block')
+  })
+
   it('ağaç verisi boşsa yan sütun çizilmez, içerik kalır (veri boş yolu)', () => {
     const { container } = render(
       <AgacliSayfa dugumler={[]} bulunulan="" metin={METIN}>
