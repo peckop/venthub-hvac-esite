@@ -87,12 +87,12 @@ describe('katalog-kisa-ad paketi (KTL-194)', () => {
     it('başlık özeti diskteki dosyayla eşleşmezse --apply atılır', () => {
       const yol = join(mkdtempSync(join(tmpdir(), 'kisa-ad-')), 'seri-kisa-ad.json')
       writeFileSync(yol, JSON.stringify({ seriler: { x: { tr: 'X', en: 'X' } } }))
-      expect(() => yazimOnayi({ apply: true, kiraci: ONAYLI_KIRACI }, {}, yol)).toThrow('onaylı pakette değil')
+      expect(() => yazimOnayi({ beklenenOzet: manifestOzeti(yol), apply: true, kiraci: ONAYLI_KIRACI }, {}, yol)).toThrow('onaylı pakette değil')
     })
     it('onaylı manifestle --apply geçer; anahtar yolu pakete bağlanmaz', () => {
-      expect(() => yazimOnayi({ apply: true, kiraci: ONAYLI_KIRACI }, {})).not.toThrow()
+      expect(() => yazimOnayi({ beklenenOzet: manifestOzeti(), apply: true, kiraci: ONAYLI_KIRACI }, {})).not.toThrow()
       onay.yazili = false
-      expect(() => yazimOnayi({ apply: true }, {}, '/yok.json')).not.toThrow()
+      expect(() => yazimOnayi({ beklenenOzet: manifestOzeti(), apply: true }, {})).not.toThrow()
       onay.yazili = true
     })
     it('--beklenen-ozet: yanlış özet iki onay yolunda da yazım için atılır, doğru özet ve verilmemiş özet geçer', () => {
@@ -103,8 +103,16 @@ describe('katalog-kisa-ad paketi (KTL-194)', () => {
       expect(() => yazimOnayi({ apply: true, beklenenOzet: yanlis }, {})).toThrow('--beklenen-ozet')
       onay.yazili = true
       expect(() => yazimOnayi({ apply: true, kiraci: ONAYLI_KIRACI, beklenenOzet: manifestOzeti() }, {})).not.toThrow()
-      expect(() => yazimOnayi({ apply: true, kiraci: ONAYLI_KIRACI }, {})).not.toThrow()
+      expect(() => yazimOnayi({ beklenenOzet: manifestOzeti(), apply: true, kiraci: ONAYLI_KIRACI }, {})).not.toThrow()
       expect(() => yazimOnayi({ apply: false, beklenenOzet: yanlis }, {})).not.toThrow()
+    })
+    it('--beklenen-ozet ZORUNLU: verilmezse --apply ve --rollback iki onay yolunda da durur; kuru koşu özet istemez', () => {
+      expect(() => yazimOnayi({ apply: true, kiraci: ONAYLI_KIRACI }, {})).toThrow('--beklenen-ozet')
+      expect(() => yazimOnayi({ rollback: yedek({}), kiraci: ONAYLI_KIRACI }, {})).toThrow('--beklenen-ozet')
+      onay.yazili = false
+      expect(() => yazimOnayi({ apply: true }, {})).toThrow('--beklenen-ozet')
+      onay.yazili = true
+      expect(() => yazimOnayi({ apply: false }, {})).not.toThrow()
     })
     it('argüman ayrıştırma: --beklenen-ozet değer ister ve beklenenOzet olarak okunur', () => {
       expect(argumanlar(['--beklenen-ozet', 'ab']).beklenenOzet).toBe('ab')
@@ -112,17 +120,17 @@ describe('katalog-kisa-ad paketi (KTL-194)', () => {
     })
     it('yazılı onay yalnız onaylı kiracı için geçer: başka kiracı --apply ve --rollback için atılır, anahtar yolu etkilenmez', () => {
       const baska = '00000000-0000-0000-0000-000000000001'
-      expect(() => yazimOnayi({ apply: true, kiraci: baska }, {})).toThrow('onaylı kiracı')
-      expect(() => yazimOnayi({ apply: true }, {})).toThrow('onaylı kiracı')
-      expect(() => yazimOnayi({ rollback: yedek({}), kiraci: baska }, {})).toThrow('onaylı kiracı')
+      expect(() => yazimOnayi({ beklenenOzet: manifestOzeti(), apply: true, kiraci: baska }, {})).toThrow('onaylı kiracı')
+      expect(() => yazimOnayi({ beklenenOzet: manifestOzeti(), apply: true }, {})).toThrow('onaylı kiracı')
+      expect(() => yazimOnayi({ beklenenOzet: manifestOzeti(), rollback: yedek({}), kiraci: baska }, {})).toThrow('onaylı kiracı')
       onay.yazili = false
-      expect(() => yazimOnayi({ apply: true, kiraci: baska }, {})).not.toThrow()
+      expect(() => yazimOnayi({ beklenenOzet: manifestOzeti(), apply: true, kiraci: baska }, {})).not.toThrow()
       onay.yazili = true
     })
     it('geri alma: yedek başka manifestten, manifestte olmayan seri, farklı değer ya da dolu önceki değer içerirse atılır', () => {
       const satir = { kod, kisa_ad_tr: m0.tr, kisa_ad_en: m0.en }
       const bos = { kod, kisa_ad_tr: null, kisa_ad_en: null }
-      const dene = (g: object) => () => yazimOnayi({ rollback: yedek(g), kiraci: ONAYLI_KIRACI }, {})
+      const dene = (g: object) => () => yazimOnayi({ beklenenOzet: manifestOzeti(), rollback: yedek(g), kiraci: ONAYLI_KIRACI }, {})
       expect(dene({ manifestSha256: 'baska', yazilan: [satir], satirlar: [bos] })).toThrow('manifestin yazımından değil')
       expect(dene({ manifestSha256: BASLIK, yazilan: [{ ...satir, kod: 'yok-seri' }], satirlar: [] })).toThrow('manifestte yok')
       expect(dene({ manifestSha256: BASLIK, yazilan: [{ ...satir, kisa_ad_tr: 'Başka' }], satirlar: [bos] })).toThrow('eşleşmiyor')

@@ -96,14 +96,16 @@ export const manifestOzeti = (yol = MANIFEST_YOLU) => ozet(readFileSync(yol, 'ut
  * Yazım onayı yazımın yapıldığı işlevde aranır; kuru koşu onay istemez. Yazılı onay yolunda (OPS-804) onay ONAYLI PAKETE bağlanır:
  * diskteki sabit manifestin özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile aynı olmalı; geri almada yedek bu manifestin yazımından
  * olmalı, yazılan değerler manifesttekiyle aynı ve önceki değerler boş olmalı (paket yalnız boş alana yazar).
- * `--beklenen-ozet <sha256>` verilmişse (OPS, karttaki özetle koşar) diskteki manifestin özeti bununla aynı olmalı; değilse iki onay yolunda da durur.
+ * `--beklenen-ozet <sha256>` --apply/--rollback için ZORUNLU (OPS, karttaki özetle koşar): diskteki manifestin özeti bununla aynı olmalı; yoksa ya da farklıysa iki onay yolunda da durur.
  * @param {{ apply?: boolean, rollback?: string, kiraci?: string, beklenenOzet?: string }} a
  * @param {Record<string, string | undefined>} [env]
  * @param {string} [manifestYolu]
  */
 export function yazimOnayi(a, env = process.env, manifestYolu = MANIFEST_YOLU) {
   if (!a.apply && !a.rollback) return
-  if (a.beklenenOzet !== undefined && a.beklenenOzet !== manifestOzeti(manifestYolu)) {
+  // ZORUNLU (OPS kararı 22 Aralık): özet verilmeden --apply/--rollback koşmaz; kuru koşu özet istemez
+  if (a.beklenenOzet === undefined) throw new Error('YAZIM ONAYI YOK (--beklenen-ozet <sha256> zorunlu: OPS kartta onaylanan manifest özetini verir)')
+  if (a.beklenenOzet !== manifestOzeti(manifestYolu)) {
     throw new Error('YAZIM ONAYI YOK (verilen --beklenen-ozet diskteki manifestin özetiyle eşleşmiyor: onaylanan paket değil)')
   }
   const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], env, undefined, { isNo: betikIsNo(BETIK) })
