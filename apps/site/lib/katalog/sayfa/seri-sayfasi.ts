@@ -11,7 +11,7 @@ import type {
   KatalogModelOzet,
   KatalogUstAile,
 } from '@/lib/services/katalog/tipler'
-import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
+import { dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
 import { olcuCizimiOku, type OlcuCizimi } from './olcu-cizimi'
