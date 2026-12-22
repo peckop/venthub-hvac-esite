@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bantAyariDilden } from './dilden-metin'
@@ -129,6 +131,20 @@ describe('kaydırınca başlık', () => {
     kaydir(400)
     expect(kokDeger('--kabuk-ust')).toBe('0px')
     expect(kokDeger('--kabuk-tam')).toBe('121px')
+  })
+
+  it('başlık boyu ölçülemeden (0) değişkenler 0 değil CSS başlangıç değerine bağlanır; --capa-pay başlığı saymayı bırakmaz (TSR-181)', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(0)
+    ciz()
+    expect(kokDeger('--kabuk-tam')).toBe('var(--kabuk-tam-ilk, 0px)')
+    expect(kokDeger('--kabuk-ust')).toBe('var(--kabuk-tam-ilk, 0px)')
+  })
+
+  it('başlangıç değeri taban.css içinde masaüstü ve telefon için tanımlı ve gerçek başlıktan küçük kalmaz', () => {
+    const css = readFileSync(join(__dirname, '../../styles/tokens/taban.css'), 'utf8')
+    expect(css).toMatch(/\[data-kabuk="vitrin"\]\{--kabuk-tam-ilk:(\d+)px\}/)
+    expect(css).toMatch(/@media \(max-width:767\.98px\)\{\[data-kabuk="vitrin"\]\{--kabuk-tam-ilk:(\d+)px\}\}/)
+    expect(Number(/--kabuk-tam-ilk:(\d+)px/.exec(css)?.[1])).toBeGreaterThanOrEqual(121)
   })
 
   it('gizli başlığa odak gelince başlık döner; sonraki aşağı kaydırma yine gizler (odak başlıkta kalsa da)', () => {

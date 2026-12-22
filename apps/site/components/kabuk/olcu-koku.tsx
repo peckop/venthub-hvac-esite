@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { OlcuBaglam } from '../ds/shell/KiyasBaglam'
 import { BaslikGizliBaglam, useBaslikBoyu, useBaslikGizli } from './baslik-gizleme'
 import { ListePaneliBaglam } from './liste-saglayici'
@@ -19,7 +19,17 @@ export function OlcuKoku({ children }: { children: ReactNode }) {
   const kok = useRef<HTMLDivElement>(null)
   const gizleme = useBaslikGizli()
   const boy = useBaslikBoyu(kok)
-  const degiskenler = { '--kabuk-ust': `${gizleme.gizli ? 0 : boy}px`, '--kabuk-tam': `${boy}px` } as CSSProperties
+  // TSR-181: boy ölçülene kadar (ilk boyama, #çapa ile açılış) CSS'teki başlangıç değeri (`--kabuk-tam-ilk`, taban.css) kullanılır; 0 yazılırsa `--capa-pay` başlığı saymaz ve çapa bandın altında kalır.
+  const tam = boy > 0 ? `${boy}px` : 'var(--kabuk-tam-ilk, 0px)'
+  const degiskenler = { '--kabuk-ust': gizleme.gizli ? '0px' : tam, '--kabuk-tam': tam } as CSSProperties
+  // Adres #çapa ile açıldıysa tarayıcı çapaya HİDRASYONDAN ÖNCE, başlangıç değeriyle kaydırır; gerçek boy ölçülünce çapaya bir kez daha gidilir.
+  const duzeltildi = useRef(false)
+  useEffect(() => {
+    if (boy <= 0 || duzeltildi.current) return
+    duzeltildi.current = true
+    const kimlik = decodeURIComponent(window.location.hash.slice(1))
+    if (kimlik !== '') document.getElementById(kimlik)?.scrollIntoView()
+  }, [boy])
   const [listeAcik, setListeAcik] = useState(false)
   const listePaneli = useMemo(() => ({ acik: listeAcik, ayarla: setListeAcik }), [listeAcik])
   return (
