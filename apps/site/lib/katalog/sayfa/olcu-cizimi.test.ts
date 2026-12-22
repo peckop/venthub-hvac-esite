@@ -76,7 +76,7 @@ describe('olcuCizimiOku konum', () => {
     const o = olcuCizimiOku({
       harf: ['A'],
       olcu: { K: { A: 1 } },
-      cizim: [{ gorsel: 'https://medya.example/x.png', modeller: [], konum: { A: [0.25, 0.5], B: 'çizimde yok', C: 'veri yok', D: [2, 0.1], E: 'x' }, etiketEk: { A: [[0.75, 0.5], [9, 9]] } }],
+      cizim: [{ gorsel: 'https://medya.example/x.png', modeller: [], konum: { A: [0.25, 0.5], B: 'çizimde yok', C: 'veri yok', D: [2, 0.1], E: 'x', etiketEk: { A: [[0.75, 0.5], [9, 9]] } } }],
     })
     expect(o?.cizimler[0]?.konum).toEqual({ A: [0.25, 0.5], B: 'cizimde-yok', C: 'veri-yok' })
     expect(o?.cizimler[0]?.etiketEk).toEqual({ A: [[0.75, 0.5]] })

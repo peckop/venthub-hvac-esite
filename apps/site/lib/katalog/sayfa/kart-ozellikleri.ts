@@ -1,6 +1,7 @@
 import type { Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
+import { SES_ANAHTARLARI } from './ses-alani'
 
 /**
  * Model kartının üç özellik satırı (URN-245): SAF kurucu. Sütun seçimi prototipin `kart-dili-modeller-2026-10-23.json` `kol`
@@ -19,7 +20,7 @@ interface Sutun {
 const SUTUNLAR = {
   debi: { anahtarlar: ['max_delivery_m3h', 'nominal_delivery_m3h'], birim: 'm³/h' },
   basinc: { anahtarlar: ['max_static_pressure_pa', 'nominal_static_pressure_pa', 'max_pressure_pa'], birim: 'Pa' },
-  ses: { anahtarlar: ['noise_level_db_a', 'noise_lpa_3m_db'], birim: 'dB(A)' },
+  ses: { anahtarlar: SES_ANAHTARLARI, birim: 'dB(A)' },
   guc: { anahtarlar: ['rated_power_w', 'max_absorbed_power_w'], birim: 'W' },
   akim: { anahtarlar: ['absorbed_current_a', 'max_current_a'], birim: 'A' },
   gerilim: { anahtarlar: ['voltage_v'], birim: 'V' },
