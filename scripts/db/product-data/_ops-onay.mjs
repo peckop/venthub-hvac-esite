@@ -41,8 +41,12 @@
  *   · Rol kanıtı transkriptin `…-ops-pencere` proje klasöründe durmasıdır; o dizinde başlayan her oturum aynı klasöre düşer.
  *   · Sesli ayrımı harness'in "voice call" uyarı metnine dayanır (köken alanı sesliyi ayırmaz, 50/50 ölçüldü); cümle değişirse bozulur.
  *   · Geri alma yalnız OPS proje klasörlerindeki transkriptlerde ve söz defterinde aranır; başka departman penceresinde söylenen
- *     serbest metin görülmez. Rakam yazıyla söylenirse ("sekiz yüz üç hayır") numaralı geri alma görülmez; numarasız kısa durdurma
- *     mesajı ("dur", "vazgeç", "iptal", "yazma") onayı düşürür (sıkı yön: ilgisiz kısa "bekle" bile düşürür, yeniden onay gerekir).
+ *     serbest metin görülmez. Rakam yazıyla söylenirse ("sekiz yüz üç hayır") numaralı geri alma görülmez.
+ *   · ARC-438: numarasız durdurma yalnız AÇIK EMİR cümlesi varsa onayı düşürür ("dur", "yazma", "vazgeçtim", "iptal et", "hepsini durdur, yazma",
+ *     "şimdilik bekle", uzun mesajda ayrı cümle "… Neyse, yazma."; kesin fiille biten cümle de emirdir: "canlı yazımı durdur", "bu gece yazma", "işi iptal et"). Sıradan cümledeki "sorun, yanlış, değil, sonra, bekliyor" ve soru cümlesi düşürmez.
+ *     Sınır: emir cümlesi yalnız tanınan durdurma sözcüklerinden ve dolgudan oluşmalı; "bu işi şimdi yazmayı bırakır mısın" gibi serbest
+ *     biçimli (tanınmayan sözcüklü) bir emir onayı DÜŞÜRMEZ, açık biçimle ("dur", "yazma") söylenmelidir. Defter yolu numarasız söz için yalnız OPS
+ *     olarak tanınmayan satırı (başka pencere ya da rolü bilinmeyen) sayar (defterde köken yok, gözcü/periyodik istemler de yazılıyor); OPS penceresinin sözü transkriptte köken ile okunur.
  *   · Onay İZİNLİ BİÇİMLE verilir (`<no> evet|onay|kabul|olur`, ops- öneki, devam/yaz/tamam/lütfen soneki); başka her mesaj onay DEĞİL.
  *   · ARC-437: tek mesajda BİRDEN ÇOK numara onaylanabilir ("813 evet, 815 evet" · "813, 815 ve 816 evet" · "evet 813 ve 815" · satır satır ·
  *     "813'e evet"); her numara yalnız kendi işini açar. Mesajda olumsuz/belirsiz tek söz ya da eşleşmeyen numara ("813 evet 815 hayır",
@@ -169,28 +173,75 @@ function onaylananNolar(kucuk) {
   return bekleyen.length ? bos : onay
 }
 
-/** Numarasız ama açıkça durdurma bildiren KISA insan mesajı ("dur, yazma", "vazgeçtim"): onaydan sonra gelirse geri almadır. Başka iş numarası anan mesaj sayılmaz. */
-const DURDUR = new RegExp(
-  '\\b(?:' + [
-    'hayir', 'iptal\\w*', 'dur', 'durdur\\w*', 'durma\\w*', 'durun', 'stop\\w*', 'cancel\\w*', 'abort\\w*', 'halt', 'hold', 'wait',
-    'yazma\\w*', 'yazdirma\\w*', 'yapma\\w*', 'yapmayin', 'dokunma\\w*', 'kosma\\w*', 'kosturma\\w*', 'calistirma\\w*', 'basma\\w*', 'gonderme\\w*',
-    'vazgec\\w*', 'bekle\\w*', 'beklet\\w*', 'olmaz', 'olmasin', 'olmamali', 'redd\\w*', 'reddet\\w*', 'red', 'ret', 'reject\\w*',
-    'geri al\\w*', 'geri cek\\w*', 'geri donus\\w*', 'birak\\w*', 'kaldir\\w*', 'sakin', 'engelle\\w*', 'kes', 'kesin\\w* dur\\w*',
-    'yanlis\\w*', 'hata\\w*', 'sorun\\w*', 'tutma\\w*', 'ama', 'fakat', 'ancak', 'henuz', 'not yet', 'dont', "don't", 'no', 'bekliyor\\w*', 'istemiyor\\w*',
-    // ertelenen/çekilen/belirsiz (denetçi ölçümü: "sonra", "değil", "onay yok", "yeter", "ertele", "kapat", "revert" düşürmüyordu)
-    'sonra', 'daha sonra', 'degil', 'onay yok', 'dursun', 'duralim', 'yeter', 'bu kadar', 'bir dakika', 'bir saniye', 'ertele\\w*', 'tutalim',
-    'cek\\w*', 'kapat\\w*', 'sil', 'silin', 'kill', 'revert', 'undo', 'rollback', 'do not', 'not now', 'once bakal\\w*', 'emin degil\\w*', 'sakla\\w*', 'sabret\\w*',
-    // olumsuz çekimler (katlanmış metinde): yazmıyorum, yazılmasın, yapılmamalı, yazmayın
-    '\\w*m[iu]yor\\w*', '\\w*m[ae]sin\\w*', '\\w*m[ae]mal\\w*', '\\w*m[ae]yin\\w*', '\\w*m[ae]yalim\\w*',
-  ].join('|') + ')\\b', 'u')
-/** Başka bir işi anan TAM-MESAJ biçimi ("804 dur", "ops-804 iptal."): yalnız bu biçim muaf; gövdede gelen sayı ("dur, 1250 satır yanlış", "1250 satır yanlış, dur") DEĞİL (ARC-435). */
-const BASKA_IS = /^(?:ops[- ]?)?\d{3,4}\s*[.:,;-]?\s*(?:dur|durdur\w*|hayir|iptal|yazma|vazgec\w*|olmaz)\s*[.!]?$/
+/**
+ * ARC-438: numarasız durdurma. Numara anmayan bir mesaj onayı YALNIZ içinde AÇIK BİR DURDURMA EMRİ olan bir cümle (ya da virgülle ayrılmış
+ * yan cümle) varsa düşürür; emir cümlesi yalnız durdurma sözcüklerinden ve dolgudan oluşur ("dur", "yazma", "vazgeçtim", "iptal et",
+ * "hepsini durdur, yazma", "şimdilik bekle", "... Neyse, yazma."). Sıradan cümle içinde geçen "sorun, yanlış, değil, sonra, bekliyor,
+ * etmiyorsunuz" sözcükleri tek başına düşürmez; soru cümlesi ("yazma mı?") emir değildir. "hayır" yalnız mesajın TAMAMI durdurma
+ * sözcüklerinden ibaretse sayılır ("hayır", "hayır, yazma"): "hayır, sorun değil" bir durdurma değildir.
+ * Numarayı anan mesajlar bu işlevden bağımsız `geriAlmaMi` ile (numara + temiz onay değil → düşer) ayrıca korunur.
+ */
+const DURDUR_SOZ = new Set([
+  'dur', 'durun', 'durdur', 'durdurun', 'dursun', 'duralim', 'yazma', 'yazmayin', 'yazdirma', 'yazdirmayin', 'yapma', 'yapmayin', 'dokunma', 'dokunmayin',
+  'calistirma', 'calistirmayin', 'kosma', 'kosmayin', 'baslatma', 'baslatmayin', 'gonderme', 'gondermeyin', 'uygulamayin', 'ilerlemeyin', 'etmeyin', 'etme',
+  'vazgec', 'vazgectim', 'vazgectik', 'vazgeciyorum', 'vazgecin', 'iptal', 'olmaz', 'olmasin', 'yazilmasin', 'yapilmasin', 'calistirilmasin', 'uygulanmasin',
+  'yazilmamali', 'yapilmamali', 'olmamali', 'bekle', 'bekleyin', 'beklet', 'bekletin', 'beklesin', 'bekleyelim', 'bekletelim', 'geri_al', 'birak', 'birakin', 'sakin',
+  'reddet', 'reddediyorum', 'reddettim', 'red', 'ret', 'istemiyorum', 'yazmiyorum', 'yapmiyorum', 'onaylamiyorum', 'stop', 'cancel', 'abort', 'halt', 'hold', 'wait', 'dont',
+])
+const DURDUR_DOLGU = new Set([
+  'neyse', 'tamam', 'peki', 'ama', 'fakat', 'evet', 'tabi', 'tabii', 'o', 'zaman', 'simdilik', 'simdi', 'hemen', 'su', 'an', 'lutfen', 'kesinlikle', 'hepsini', 'hepsi', 'bunu', 'bunlari',
+  'sunu', 'hicbirini', 'hicbir', 'sey', 'seyi', 've', 'de', 'da', 'bir', 'tane', 'daha', 'tekrar', 'et', 'edin', 'ediyorum', 'ettim', 'yani', 'artik', 'devam', 'yazimi', 'yazmayi', 'yapmayi', 'islemi', 'isi', 'bu', 'onay', 'onayi', 'onayimi', 'tum', 'her', 'biraz',
+])
+/**
+ * KESİN durdurma fiili: soru olmayan bir cümle/yan cümle BU sözcüklerden biriyle (ya da "iptal et/edin/edelim") BİTİYORSA, önündeki sözcüklerden
+ * bağımsız emirdir ("canlı yazımı durdur", "bu gece yazma", "veritabanına yazma", "işi iptal et", "yazmayalım", "yazmayı bırak"). İki anlamlı sözcükler
+ * (dur, olmaz, bekle, sakin, ret, wait, hold) burada YOK: onlar yalnız tam-cümle kuralında sayılır.
+ */
+// Bu sözcükler sıradan cümleyi de bitirir ("merak etme", "sorun olmasın", "müşteri beklesin", "bunu ben yazmıyorum"): son-fiil kuralında YOK, yalnız tam-cümle kuralında ("devam etme" yine düşer)
+const IKI_ANLAMLI = new Set([
+  'dur', 'olmaz', 'bekle', 'sakin', 'ret', 'red', 'wait', 'hold', 'etme', 'etmeyin', 'istemiyorum', 'olmasin', 'olmamali', 'beklesin', 'bekleyin', 'beklet', 'bekletin',
+  'bekleyelim', 'bekletelim', 'dursun', 'durun', 'duralim', 'yazmiyorum', 'yapmiyorum', 'onaylamiyorum', 'reddettim',
+])
+// DURDUR_SOZ'den türetilir (iki küme birbirinden kopmasın: güvenlik taraması) + "-alım/-elim" önerme kipleri
+const DURDUR_SON = new Set([
+  ...[...DURDUR_SOZ].filter((t) => !IKI_ANLAMLI.has(t)),
+  'durduralim', 'yazmayalim', 'yapmayalim', 'calistirmayalim', 'vazgecelim', 'birakalim', 'dokunmayalim', 'gondermeyelim',
+])
+/** Son sözcükten sonra gelen nezaket/zaman dolgusu ("yazma lütfen", "durdur hemen") sondaki fiili gizlemesin. */
+const SON_DOLGU = new Set(['lutfen', 'artik', 'hemen', 'simdi', 'simdilik', 'tamam', 'yani', 'de', 'da', 'ya'])
+/** Tam cümle olarak erteleme/çekme ifadeleri (ARC-435'ten kalan açık emirler): cümlenin TAMAMI bunlardan biriyse durdurmadır, içinde geçmesi değil. */
+const DURDUR_IFADE = new RegExp(
+  '^(?:(?:neyse|peki|tamam|ama|evet|simdilik) )*(?:' + [
+    '(?:daha )?sonra(?: yapalim| bakalim| konusalim)?', '(?:simdi|simdilik|henuz|hazir) degil', 'onay yok', 'once bakalim', 'bir (?:dakika|saniye)',
+    'yeter(?: artik)?', 'bu kadar', 'ertele(?:yelim|in)?', 'kapat(?:in)?', '(?:onayi(?:mi)? )?(?:geri )?cekiyorum', 'revert', 'undo', 'not now', 'emin degilim', 'degil',
+  ].join('|') + ')$', 'u')
 function numarasizGeriAlma(ham) {
-  const m = katla(sistemBloklariniAt(String(ham)).replace(/\s+/g, ' ').trim())
-  // uzunluk sınırı YOK: uzun mesajdaki durdurma sözü de geri çekmedir (şüphede kapalı, yanlış pozitif yalnız yeniden onay ister)
-  if (!m || !DURDUR.test(m)) return false
-  if (BASKA_IS.test(m)) return false
-  return true
+  const tum = katla(sistemBloklariniAt(String(ham)).replace(/\r?\n/g, '.').replace(/[ \t]+/g, ' ').trim())
+    .replace(/\bgeri (?:al|alin|alalim|cek|cekin)\b/g, 'geri_al').replace(/\bdo not\b/g, 'dont').replace(/(?<=\w)['\u2019](?=t\b)/g, '').replace(/[^\p{L}\p{N}_\s?]+/gu, '.') // harf/rakam/_/boşluk/? dışındaki her işaret (… — / emoji tırnak parantez) yan cümle ayracı
+  if (!tum) return false
+  const parcalar = []
+  for (const e of tum.matchAll(/([^.!?;,:]+)([.!?;,:]*)/g)) {
+    const kelimeler = e[1].trim().split(/\s+/).filter(Boolean)
+    if (kelimeler.length) parcalar.push({ kelimeler, soru: e[2].includes('?') })
+  }
+  const emirMi = (kelimeler, hayirSayilir) => {
+    if (kelimeler.length > 8) return false
+    let soz = false
+    for (const k of kelimeler) {
+      if (DURDUR_SOZ.has(k) || (hayirSayilir && k === 'hayir')) soz = true
+      else if (!DURDUR_DOLGU.has(k)) return false
+    }
+    return soz
+  }
+  const sonaEmir = (kelimeler) => {
+    const k = [...kelimeler]
+    while (k.length > 1 && SON_DOLGU.has(k[k.length - 1])) k.pop()
+    return DURDUR_SON.has(k[k.length - 1]) || (k.length > 1 && k[k.length - 2] === 'iptal' && ['et', 'edin', 'edelim'].includes(k[k.length - 1]))
+  }
+  if (parcalar.some((p) => !p.soru && (emirMi(p.kelimeler, false) || DURDUR_IFADE.test(p.kelimeler.join(' ')) || sonaEmir(p.kelimeler)))) return true
+  // "hayır" yalnız mesajın tamamı durdurma sözcüklerinden ibaretse (soru işareti yok)
+  const hepsi = parcalar.flatMap((p) => p.kelimeler)
+  return !parcalar.some((p) => p.soru) && hepsi.includes('hayir') && emirMi(hepsi, true)
 }
 
 /**
@@ -283,7 +334,10 @@ function defterAdaylari(isNo, simdi, defterDosya) {
     // geri alma cevap alanına DEĞİL ham söze de bakar (sözü yazan kanca cevabı sınıflayamamış olabilir): numarayı anan temiz-olmayan her satır
     if (anar && typeof k.cevap === 'string' && k.cevap && !OLUMLU.has(k.cevap)) olumsuz.push(t)
     else if (katla(k.soz).includes(isNo) && geriAlmaMi(k.soz, isNo)) olumsuz.push(t)
-    else if (numarasizGeriAlma(k.soz)) olumsuz.push(t) // numarasız durdurma sözü de düşürür (ARC-435; yanlış pozitif yalnız yeniden onay ister)
+    // numarasız durdurma sözü de düşürür (ARC-435). ARC-438: OPS penceresinin sözü transkriptte KÖKENLE (human) okunur; defterde köken yok ve gözcü/periyodik
+    // istemler de "Recep sözü" gibi yazılıyor (ölçüm: son 30 günde numarasız durdurmaya takılan otomatik satırın büyük kısmı rol OPS), bu yüzden defter yolu
+    // yalnız OPS OLARAK TANINMAYAN satırların sözünü sayar (rol boş/bilinmiyorsa FAIL-CLOSED: sayılır, güvenlik taraması bulgusu).
+    else if (String(k.rol || '').toUpperCase() !== 'OPS' && numarasizGeriAlma(k.soz)) olumsuz.push(t)
     // ARC-437: aday seçimi defterin no/nolar/cevap alanlarına DEĞİL sözün kendi ayrıştırmasına bağlı (kanca "813, 815 ve 816 evet" gibi biçimlerde yalnız birini
     // ya da hiçbirini alana yazar); asıl kanıt yine transkripttir.
     if (String(k.rol || '').toUpperCase() !== 'OPS' || SESLI_IZ.test(k.soz) || !yaziliOnayMetni(k.soz, isNo)) continue
