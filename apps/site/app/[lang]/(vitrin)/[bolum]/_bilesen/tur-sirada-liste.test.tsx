@@ -74,3 +74,13 @@ describe('TurGovdesi: "Sırada ne var?" Teklif listesine git kartı (TR-101)', (
     expect(adlar[liste]).not.toMatch(/\(\d+/)
   })
 })
+
+describe('TurGovdesi: yapışkan konum satırı (TR-17…20)', () => {
+  it('konum satırı Anasayfa bağlantısı ile başlar, tür bulunulan sayfa olarak bağlantısız biter (dar ölçüde ortadaki seviyeler katlanır)', () => {
+    render(<TurGovdesi dil="tr" veri={veri()} gruplar={GRUPLAR} agac={null} />)
+    const konum = document.querySelector('[data-vh-konum]') as HTMLElement
+    expect(konum.textContent).toContain('Banyo Fanları')
+    expect(within(konum).getByRole('link', { name: 'Anasayfa' }).getAttribute('href')).toBe('/tr')
+    expect(within(konum).queryByRole('link', { name: 'Banyo Fanları' })).toBeNull()
+  })
+})
