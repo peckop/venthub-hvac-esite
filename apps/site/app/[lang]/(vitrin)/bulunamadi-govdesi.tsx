@@ -2,6 +2,7 @@
 
 import { useParams } from 'next/navigation'
 import { Button } from '@/components/ds/button/Button'
+import { SayfaKabi } from './[bolum]/_bilesen/liste-bolumleri'
 import { MetinUst } from './[bolum]/_bilesen/metin-ust'
 import { BOLUMLER } from '@/lib/rota/kural'
 
@@ -17,18 +18,21 @@ export function BulunamadiGovdesi({ metin }: { metin: BulunamadiMetin }) {
   const dil = lang === 'en' ? 'en' : 'tr'
   const m = metin[dil]
   return (
-    <div data-sayfa="bulunamadi" lang={dil}>
-      <MetinUst
-        baslik={m['sy.yok'] ?? ''}
-        alt={m['sy.yok-alt']}
-        konum={[{ ad: m['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: m['ds.konum-404'] ?? '' }]}
-        metin={m}
-      >
+    // Diğer metin sayfaları gibi sayfa kabında (yan boşluk, içerik genişliği sınırı, alt boşluk); prototip Sayfa.dc.html `sy.yok`:
+    // başlık, açıklama, ALTINDA düğmeler (düğmeler başlığın üstünde çizilmez).
+    <SayfaKabi tur="bulunamadi">
+      <div data-sayfa="bulunamadi" lang={dil} className="flex flex-col gap-bosluk-20">
+        <MetinUst
+          baslik={m['sy.yok'] ?? ''}
+          alt={m['sy.yok-alt']}
+          konum={[{ ad: m['tx.e_anasayfa'] ?? '', href: `/${dil}` }, { ad: m['ds.konum-404'] ?? '' }]}
+          metin={m}
+        />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--bosluk-8)' }}>
           <Button tur="ana" href={`/${dil}`}>{m['tx.e_anaDon']}</Button>
           <Button tur="cerceveli" href={`/${dil}/${BOLUMLER.urunler[dil]}`}>{m['ds.urunlere-don']}</Button>
         </div>
-      </MetinUst>
-    </div>
+      </div>
+    </SayfaKabi>
   )
 }
