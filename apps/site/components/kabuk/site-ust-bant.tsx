@@ -211,7 +211,7 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
       {duyuru ? <div className="md:hidden">{duyuruSeridi(true)}</div> : null}
       {duyuru ? <div className="hidden md:block">{duyuruSeridi(false)}</div> : null}
       {/* Telefon: 48px tek kat. */}
-      <ShellBand {...ortak} mobil geri={geri} genisOrta={genisArama} sayacMobil={satinAlVar} className="md:hidden">
+      <ShellBand {...ortak} mobil geri={geri} genisOrta={genisArama} sayacMobil={satinAlVar} onSayacClick={listeAc} className="md:hidden">
         {aramaAdresi ? <BantArama adres={aramaAdresi} metin={bant.metin} dil={bant.dil} gruplar={gruplar} mobil genisKutu={genisArama} /> : null}
       </ShellBand>
       {/* Masaüstü: iki kat. */}

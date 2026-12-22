@@ -131,6 +131,23 @@ describe('bant: telefon satın alma çubuğu sözlüğü (URN-288)', () => {
   })
 })
 
+describe('bant: telefon başlığındaki Teklif simgesi (TL-2)', () => {
+  function Kayit() {
+    useSatinAl({ kip: 'teklif', secimEtiketi: 'Ø100', eksenler: [], secim: {}, onSecim: () => {}, degerler: [], onAdet: () => {}, adet: 1, onEkle: () => {} })
+    return <p>sayfa</p>
+  }
+
+  it('basınca teklif listesi panelini açar (prototip)', async () => {
+    ekran(true)
+    render(await VitrinDuzeni({ children: <main id="icerik"><Kayit /></main>, params: Promise.resolve({ lang: 'tr' }) }))
+    const dugme = document.querySelector<HTMLButtonElement>('[data-kabuk-baslik] button[data-vh-ucus-hedef="teklif"]')
+    if (dugme === null) throw new Error('telefon başlığında Teklif simgesi yok')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(dugme)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+})
+
 describe('bant: gerçek vitrin düzeni (masaüstü)', () => {
   it.each(DILLER)('%s: axe 0, tek header ve footer, kabuk main üretmez, gezinme adlı', async (dil) => {
     const { container } = render(await duzen(dil))
