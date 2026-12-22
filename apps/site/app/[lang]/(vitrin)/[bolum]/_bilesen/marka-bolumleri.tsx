@@ -193,7 +193,7 @@ const SERI_ZEMIN_SINIFI = 'grid list-none grid-cols-2 gap-bosluk-10 p-0 m-0 md:g
 /** Sayfa içi bağlantı hedefi: yapışkan şeridin altında kalmasın. */
 const BASLIK_PAYI: CSSProperties = { scrollMarginTop: 'var(--bosluk-96)' }
 
-/** Serinin kartı: model sayısı yayındaki sayıdır (`model_sayisi`); sayı yoksa kart sayı yazmaz. */
+/** Serinin kartı: ad TAM addır (prototip Marka kartı tam ad gösterir, MRK-50…53; kısa ad yalnız prototipte kısa olan yüzeylerde); model sayısı yayındaki sayıdır (`model_sayisi`); sayı yoksa kart sayı yazmaz. */
 function SeriKartlari({ kartlar, dil }: { kartlar: readonly SeriKarti[]; dil: Dil }) {
   const metin = kartMetniDilden(dil)
   return (
@@ -201,7 +201,7 @@ function SeriKartlari({ kartlar, dil }: { kartlar: readonly SeriKarti[]; dil: Di
       {kartlar.map((kart) => (
         <li key={kart.slug}>
           <SeriesCard
-            seri={{ slug: kart.slug, ad: kart.ad, foto: kart.foto ?? null, ...(kart.kisaAd === undefined ? {} : { kisaAd: kart.kisaAd }), ...(kart.modelSayisi === undefined ? {} : { modelSayisi: kart.modelSayisi }) }}
+            seri={{ slug: kart.slug, ad: kart.ad, foto: kart.foto ?? null, ...(kart.modelSayisi === undefined ? {} : { modelSayisi: kart.modelSayisi }) }}
             href={kart.href}
             metin={metin}
             dil={dil === 'tr' ? 'TR' : 'EN'}
