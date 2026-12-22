@@ -33,7 +33,7 @@ function modeli(sku: string, seriSlug: string, seri: string, o: Partial<TurModel
     adresler: { tr: `/tr/urunler/model-${sku}-p-${sku}`, en: `/en/products/model-${sku}-p-${sku}` },
     degerler: [{ v: '100', birim: 'm³/h' }, { v: null }, { v: '40', birim: 'dB(A)' }],
     kartDegerleri: [{ k: 'debi', v: '100', birim: 'm³/h' }], gorseller: [], suz: { seri: seriSlug, motor: 'AC' }, debi: 100,
-    olcu: { debi: 100, basinc: null, ses: 40, cap: null }, ...o,
+    olcu: { debi: 100, basinc: null, ses: 40, cap: null }, bul: {}, ...o,
   }
 }
 

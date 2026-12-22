@@ -1,7 +1,7 @@
 'use client'
 
 import type { MouseEvent } from 'react'
-import { ProductFinder } from '@/components/ds/navigation/ProductFinder'
+import { ProductFinder, type ProductFinderKosul } from '@/components/ds/navigation/ProductFinder'
 import {
   BULUCU_SORULARI,
   CIP_SIRASI,
@@ -42,7 +42,7 @@ function etiket(soru: BulucuSorusu, deger: string, metin: Record<string, string>
 export function TurBulucuPaneli({ modeller, kosul, onKosul, onTemizle, onDon, metin, yerel, mobil }: TurBulucuPaneliProps) {
   if (mobil) return null
   const kalan = kosulSuz(modeller, kosul)
-  const secili = BULUCU_SORULARI.flatMap((q) => {
+  const secili = BULUCU_SORULARI.flatMap((q): ProductFinderKosul[] => {
     const deger = kosul[q]
     if (deger === undefined) return []
     return [{ id: `s-${q}`, ad: `\u2715 ${etiket(q, deger, metin)}`, secili: true, onClick: () => onKosul(kosulKaldir(kosul, q)) }]
@@ -50,7 +50,7 @@ export function TurBulucuPaneli({ modeller, kosul, onKosul, onTemizle, onDon, me
   const adaylar = bulucuAdaylari(kalan, kosul)
   // Prototipteki her teknik tercih prototip sırasında görünür: değer ayıran soru gerçek çip, ayırmayan ya da alanı olmayan YER TUTUCU
   // (devre dışı, sayım ve seçenek yok, sonucu değiştirmez). Beklenen veri alanı: `CIP_VERI_ALANLARI` (tur-bulucu.ts).
-  const sirali = CIP_SIRASI.flatMap((q) => {
+  const sirali = CIP_SIRASI.flatMap((q): ProductFinderKosul[] => {
     if (Object.entries(kosul).some(([k, v]) => k === q && v !== undefined)) return []
     const buSoru = adaylar.filter((a) => a.soru === q)
     if (buSoru.length > 0) {
