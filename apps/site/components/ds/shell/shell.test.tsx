@@ -243,6 +243,17 @@ describe('SectionRail', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  it('telefonda sayfanın verdiği üst/alt boşluk uygulanır (kısa `margin` ile çakışmaz; kabul 375)', () => {
+    const { container } = render(
+      <SectionRail mobil metin={METIN} bolumler={[{ id: 'b1', ad: 'Genel' }]} style={{ marginTop: '-10px', marginBottom: '-14px' }} />,
+    )
+    const serit = container.querySelector('[data-vh-rail]') as HTMLElement
+    expect(serit.style.marginTop).toBe('-10px')
+    expect(serit.style.marginBottom).toBe('-14px')
+    expect(serit.style.marginLeft).toContain('--space-page-mobile')
+    expect(serit.style.marginRight).toContain('--space-page-mobile')
+  })
+
   it('bölümsüz çizilir (hata yolu: boş veri)', () => {
     const { container } = render(<SectionRail bolumler={[]} />)
     expect(container).toBeTruthy()

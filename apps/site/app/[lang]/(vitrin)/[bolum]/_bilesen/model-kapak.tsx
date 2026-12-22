@@ -127,7 +127,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         geri={geri}
         sayfaAdi={ad}
         bolumler={bolumler}
-        style={{ marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--bosluk-20) - var(--sayfa-ara))' /* kabuk --kapak-ust boşluğu şeridin altına düşer (GrupSerit/MetinUst kalıbı); kabul ölçümü 23 Aralık 1366: şerit y 176→156 (prototip 157), şerit→"MODEL" 116→122 */ }}
+        style={{ marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: `calc(var(${mobil ? '--bosluk-10' : '--bosluk-20'}) - var(--sayfa-ara))` /* telefonda şerit→kapak 10 (prototip 375 ölçümü: şerit 84–129, kapak 139) */ /* kabuk --kapak-ust boşluğu şeridin altına düşer (GrupSerit/MetinUst kalıbı); kabul ölçümü 23 Aralık 1366: şerit y 176→156 (prototip 157), şerit→"MODEL" 116→122 */ }}
       />
       <ProductCover
         dil={dil === 'tr' ? 'TR' : 'EN'}
