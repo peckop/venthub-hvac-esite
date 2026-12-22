@@ -15,6 +15,8 @@ interface OneriYaniti {
   tur: { ad: string; adres: string | null; modelSayisi: number } | null
   urunler: { ad: string; modelSayisi: number; foto: string | null; adres: string | null }[]
   modeller: { ad: string; kod: string; seriAd: string; adres: string | null }[]
+  /** AR-39 (eski önbellekli yanıtta yok olabilir). */
+  belgeler?: { ad: string; marka: string; kapak: string | null; adres: string }[]
 }
 
 export interface AramaOneri {
@@ -55,6 +57,16 @@ export function oneriGruplari(yanit: OneriYaniti, metin: Record<string, string>)
         alt: `${m.kod} · ${m.seriAd}`,
         ...(m.adres === null ? {} : { href: m.adres }),
       })),
+    })
+  }
+  const belgeler = yanit.belgeler ?? []
+  if (belgeler.length > 0) {
+    // AR-39: "Belgeler" grubu (ürün satırıyla aynı kalıp; ad "<katalog adı> · katalog", alt satır marka, solda kapak); en çok 3 satır.
+    gruplar.push({
+      seviye: 'seri',
+      ad: metin['t.belgeler'] ?? '',
+      sinir: 3,
+      sonuclar: belgeler.map((b) => ({ ad: `${b.ad} · ${metin['ds.belge-katalog'] ?? ''}`.trimEnd(), alt: b.marka, foto: b.kapak, href: b.adres })),
     })
   }
   const tur = yanit.tur

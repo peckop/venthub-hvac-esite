@@ -61,7 +61,7 @@ describe('GET /api/arama/oneri', () => {
     expect(dynamic).toBe('force-dynamic')
     const yanit = await GET(istek('q=l&lang=tr'))
     expect(yanit.status).toBe(200)
-    expect(await yanit.json()).toEqual({ durum: 'ok', q: 'l', tur: null, urunler: [], modeller: [] })
+    expect(await yanit.json()).toEqual({ durum: 'ok', q: 'l', tur: null, urunler: [], modeller: [], belgeler: [] })
   })
 
   it('sonuç: en çok 4 ürün ve 6 model; adresler rota tablosundan, foto yoksa null', async () => {
