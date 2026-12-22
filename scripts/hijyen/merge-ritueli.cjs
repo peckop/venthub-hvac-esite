@@ -191,7 +191,9 @@ function workflowCoz(metin) {
       if (!cur) continue
       const ad = /^ {4}name:[ \t]*(.+?)[ \t]*$/.exec(satir)
       if (ad && cur.ad === null) { cur.ad = ad[1].replace(/^['"]|['"]$/g, ''); continue }
-      if (/^ {4}if:/.test(satir)) cur.kosullu = true
+      // ALT-360: `if: always()` (ya da `${{ always() }}`) işi KOŞULLU yapmaz: iş her koşuda doğar. `ci` toplayıcısı (`ci-kapi`, görünen ad `ci`) tam böyle yazılır;
+      // koşullu sayılsaydı `ci` çekirdekten düşer ve kapı hiç doğmasa da ritüel fark etmezdi. `always() && ...` gibi bileşik ifadeler KOŞULLU kalır.
+      if (/^ {4}if:/.test(satir) && !/^ {4}if:[ \t]*(?:\$\{\{[ \t]*always\(\)[ \t]*\}\}|always\(\))[ \t]*(?:#.*)?$/.test(satir)) cur.kosullu = true
     }
   } else if (joblar.length === 0) {
     sinir = sinir || '`jobs:` bloğu bulunamadı'

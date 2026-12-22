@@ -45,10 +45,9 @@ import { describe, expect, it } from 'vitest'
  *  12. `Test` adımının koşulu artık `steps.ayna.outputs.atla != 'true' && !(<shard olayı>)`: master push, elle koşum ve `edited` koşusunda `ci` içinde TAM koşar
  *      (eskisi gibi), pull_request'in (edited hariç) koşusunda koşmaz. Koşul ya hiç kapanmazsa PR'da testler İKİ yerde koşar (süre kazancı sıfır), PR'da `edited`
  *      dahil kapanırsa ya da push'ta kapanırsa HİÇBİR yerde koşmaz (kapsam kaybı): satır eşitliğiyle sabit.
- *  13. `ci` işinin SON adımı "Test shard sonuçları (bekle ve doğrula)": aynı koşunun `test-shard` işlerinin hepsi `success` olmadan `ci` yeşil olmaz. Bu adım ayna
- *      kararına BAĞLI DEĞİLDİR (koşulu yalnız olaydır: `edited` koşusunda zaten Test `ci` içinde koşar) ve HER koşulda kapı gibi sertleştirilir: `if` satır eşitliği,
- *      `continue-on-error` ve hata yutma yok, ortam değerleri sabit, Build'den SONRA. Matrix sayısı ile bağı ve son-adım kuralı INV-CI-SHARD-1'de, kapsam kanıtı
- *      INV-CI-SHARD-2'dedir (ci-test-shard.test.ts).
+ *  13. (ALT-360) Shard sonucunu bekleyen adım KALKTI: `ci` işinin görünen adı `ci-derleme` oldu, zorunlu kontrol `ci` artık `ci-kapi` toplayıcı işidir (`needs`, `always()`,
+ *      karar scripts/ci/ci-toplayici.cjs). Toplayıcının iş akışı bağı ve bozma testleri INV-CI-SHARD-1'de (ci-test-shard.test.ts), karar tablosu scripts/ci/__tests__/ci-toplayici.test.ts'tedir.
+ *      Bu dosyada bekleme adımı artık HEP KOŞAN listesinde ve sıra kurallarında YOKTUR; derleme işinde (`ci`) bekleme adımı eklenirse "adım listesi" denetimi kırmızı verir.
  *
  * ALT-38e · BELGE HIZLI YOLU: yeni HEP KOŞAN adım "Hızlı yol" (sınıf adımından sonra; `edited` DIŞINDAKİ pull_request'te ve sınıf `belge` iken yalnız .md/.txt/.csv farkında `belge=true` yazar) ve onu okuyan sekiz kod kapısı
  *  (Setup Deno, kurulum, Lint, tip, Deno check, edge guard'ları, V8 önbelleği: `if` = ayna koşulu VE `steps.hizli.outputs.belge != 'true'`). Ayna koşulu burada da korunur; çıktı yoksa kapılar KOŞAR. Ayrıntı: ci-test-secimi.test.ts.
@@ -98,17 +97,8 @@ const NODE_ONBELLEK_ADI = 'Node derleme önbelleği (V8 bayt kodu)'
 const SHARD_OLAYI = "github.event_name == 'pull_request' && github.event.action != 'edited'"
 /** `ci` içindeki Test: ayna koşulu VE shard olayı DEĞİL (master push, elle koşum ve `edited` koşusunda eskisi gibi TAM koşar). */
 const KOSUL_TEST = `if: steps.ayna.outputs.atla != 'true' && !(${SHARD_OLAYI})`
-const SHARD_BEKLE_ADI = 'Test shard sonuçları (bekle ve doğrula)'
-const SHARD_BEKLE_KOSULU = `if: ${SHARD_OLAYI}`
-const SHARD_BEKLE_RUN = 'run: node scripts/ci/test-shard-bekle.cjs'
-/** Bekleme adımının ortamı: `SHARD_TOPLAM` değeri desenle sınanır (matrix sayısıyla eşitliği INV-CI-SHARD-1 ölçer); ötekiler TAM değer. */
-const SHARD_BEKLE_ENV: Record<string, string | RegExp> = {
-  GH_TOKEN: '${{ github.token }}',
-  DEPO: '${{ github.repository }}',
-  KOSU_ID: '${{ github.run_id }}',
-  KOSU_DENEME: '${{ github.run_attempt }}',
-  SHARD_TOPLAM: /^'[1-9]\d*'$/,
-}
+/** ALT-360: eski bekleme adımının adı; derleme işinde ARTIK BULUNMAMALI (toplayıcı işine taşındı). */
+const ESKI_BEKLE_ADI = 'Test shard sonuçları (bekle ve doğrula)'
 
 // ── ALT-38e · BELGE HIZLI YOLU: yalnız .md/.txt/.csv belge PR'ında kod kapıları (kurulum, Lint, tip, Deno) atlanır ─────────────────
 /** Hızlı yol adımı: `edited` DIŞINDAKİ pull_request'te ve sınıf `belge` iken değerlendirir; ayna kararından BAĞIMSIZDIR (HEP KOŞAN). Gövde ve sabotajlar INV-CI-SECIM-1'dedir (ci-test-secimi.test.ts). */
@@ -356,20 +346,11 @@ const HEP_KOSAN_BEKLENTISI: HepKosanBeklentisi[] = [
     govde: HIZLI_RUN_GOVDESI,
     anahtarlar: ['name', 'id', 'if', 'run'],
   },
-  // ALT-38c-2: shard sonuçlarını bekleyen SON adım. `edited` koşusunda KOŞMAZ (Test o koşuda `ci` içinde koşar) ama bu ayna kararına bağlı DEĞİL, olay koşuludur:
-  // ayna koşulu taşırsa `steps.ayna` bu adımı da sessizce atlatabilir. Kapı gibi sertleştirilir: kırmızı shard burada `ci`yi kırmızı yapar.
-  {
-    ad: SHARD_BEKLE_ADI,
-    kosul: SHARD_BEKLE_KOSULU,
-    run: SHARD_BEKLE_RUN,
-    env: SHARD_BEKLE_ENV,
-    anahtarlar: ['name', 'if', 'env', 'run'],
-  },
 ]
 const HEP_KOSAN = HEP_KOSAN_BEKLENTISI.map((h) => h.ad)
 
 /** `ci` işinde bulunabilecek job düzeyi anahtarlar: BAŞKASI (özellikle `if`) işin kendisini atlatabilir ya da yetkisini değiştirir. */
-const IS_ANAHTARLARI = ['runs-on', 'timeout-minutes', 'defaults', 'steps']
+const IS_ANAHTARLARI = ['name', 'runs-on', 'timeout-minutes', 'defaults', 'steps']
 const ZAMAN_ASIMI = 'timeout-minutes: 30'
 /** ALT-161: master push grubu SHA başına, iptal yalnız push dışı olaylarda (master koşuları birbirini iptal etmez). */
 const CONCURRENCY = [
@@ -699,15 +680,6 @@ const SINIF_SIRASI: ReadonlyArray<readonly [string, string, string]> = [
 ]
 
 /**
- * ALT-38c-2 sırası: bekleme adımı Build'den SONRA. Lint, Type check ve Build shard işleriyle ÜST ÜSTE koşar; bekleme erkene alınırsa `ci` shard'lar bitene dek
- * hiçbir şey yapmaz (süre kazancı sıfır). "SON adım" kuralı (bekleme adımından sonra adım yok) INV-CI-SHARD-1'de ayrıca sınanır.
- */
-const SHARD_SIRASI: ReadonlyArray<readonly [string, string, string]> = [
-  ['Build (blocking)', SHARD_BEKLE_ADI, "bekleme adımı Build'den ÖNCE: ci shard'lar bitene dek bekler, Lint/Build onlarla üst üste koşmaz (süre kazancı sıfır)"],
-  ['Test', SHARD_BEKLE_ADI, "bekleme adımı Test'ten ÖNCE: master push ve elle koşumda sıra bozulur"],
-]
-
-/**
  * ALT-80 sırası: Lint sonucu (KAPI) başlatmadan SONRA, Build'den SONRA ve shard bekleme adımından ÖNCE. Başlatmadan önce gelirse `bekle` hiç başlatılmamış komutu bekler (125: iş KIRMIZI);
  * Build'den önce gelirse Lint, Build bitmeden beklenir (paralellik kazancı sıfır); shard beklemesinden sonra gelirse "son adım" kuralı (INV-CI-SHARD-1) bozulur ve Lint kırmızısı
  * dakikalarca shard'ları bekledikten sonra görünür. Hızlı yol adımından SONRA: koşulu hızlı yol çıktısını okur (çıktı yazılmadan okunursa belge PR'ında da koşar: 125).
@@ -715,7 +687,6 @@ const SHARD_SIRASI: ReadonlyArray<readonly [string, string, string]> = [
 const LINT_SIRASI: ReadonlyArray<readonly [string, string, string]> = [
   [LINT_BASLAT_ADI, LINT_BEKLE_ADI, 'Lint sonucu adımı Lint başlatma adımından ÖNCE: `bekle` hiç başlatılmamış komutu bekler (125: iş kırmızı)'],
   ['Build (blocking)', LINT_BEKLE_ADI, "Lint sonucu adımı Build'den ÖNCE: Lint Build'i beklemeden bitmeyi bekler (paralellik kazancı sıfır)"],
-  [LINT_BEKLE_ADI, SHARD_BEKLE_ADI, "shard bekleme adımı Lint sonucu adımından ÖNCE: bekleme adımı SON adım olmaktan çıkar ve Lint kırmızısı shard'lar bitene dek görünmez"],
   [HIZLI_ADI, LINT_BEKLE_ADI, 'Lint sonucu adımı hızlı yol adımından ÖNCE: koşulu henüz yazılmamış çıktıyı okur (belge PR\'ında da koşar: 125)'],
 ]
 
@@ -738,7 +709,7 @@ function siraDenetle(adimlar: Adim[]): string[] {
     const i = sira(ad)
     if (aynaSira >= 0 && i >= 0 && i < aynaSira) ihlal.push(`AĞIR adım "${ad}" ayna adımından ÖNCE: koşul henüz hesaplanmamışken koşar`)
   }
-  for (const [once, sonra, neden] of [...IZ_SIRASI, ...SINIF_SIRASI, ...SHARD_SIRASI, ...LINT_SIRASI]) {
+  for (const [once, sonra, neden] of [...IZ_SIRASI, ...SINIF_SIRASI, ...LINT_SIRASI]) {
     const i = sira(once)
     const j = sira(sonra)
     if (i >= 0 && j >= 0 && j < i) ihlal.push(neden)
@@ -1328,22 +1299,6 @@ const BOZULMALAR: readonly Bozulma[] = [
   { ad: 'Test koşulunda `!(...)` düşer (shard olayı AÇIKÇA koşturur: PR da hem ci hem shard)', boz: (c) => adimAnahtariniYaz(c, 'Test', 'if', `if: steps.ayna.outputs.atla != 'true' && (${SHARD_OLAYI})`), beklenen: ['AĞIR adım "Test" atlama koşulu TAM eşit değil'] },
   { ad: 'Test koşulu ayna koşulunu kaybeder (ayna koşusunda da tam paket koşar: kazanç sıfır)', boz: (c) => adimAnahtariniYaz(c, 'Test', 'if', `if: !(${SHARD_OLAYI})`), beklenen: ['AĞIR adım "Test" atlama koşulu TAM eşit değil'] },
 
-  // ── ALT-38c-2: shard bekleme adımı (kırmızı shard = kırmızı `ci`: bu adım atlanır ya da yutulursa shard kırmızısı görünmez olur) ────
-  { ad: 'bekleme adımı silinir (shard kırmızısı `ci`yi kırmızı yapmaz: zorunlu kontrol yeşil kalır)', boz: (c) => adimiSil(c, SHARD_BEKLE_ADI), beklenen: [`adım "${SHARD_BEKLE_ADI}" ci.yml içinde yok`] },
-  { ad: 'bekleme adımından `if:` silinir (push ve elle koşumda da koşar, shard işi olmadığından orada kırmızı verir)', boz: (c) => adimAnahtariniYaz(c, SHARD_BEKLE_ADI, 'if', null), beklenen: [`HEP KOŞAN adım "${SHARD_BEKLE_ADI}" beklenen`, 'koşulunu taşımıyor'] },
-  { ad: "bekleme adımı koşulu `edited`i de kapsar (edited koşusunda shard yok: adım hep kırmızı)", boz: (c) => adimAnahtariniYaz(c, SHARD_BEKLE_ADI, 'if', "if: github.event_name == 'pull_request'"), beklenen: [`HEP KOŞAN adım "${SHARD_BEKLE_ADI}" atlama koşulu taşıyor`] },
-  { ad: 'bekleme adımına ayna koşulu girer (ayna kararı shard sonucunu atlatabilir)', boz: (c) => adimAnahtariniYaz(c, SHARD_BEKLE_ADI, 'if', `${SHARD_BEKLE_KOSULU} && steps.ayna.outputs.atla != 'true'`), beklenen: [`HEP KOŞAN adım "${SHARD_BEKLE_ADI}" atlama koşulu taşıyor`] },
-  { ad: 'bekleme adımına ikinci `if:` satırı (`always()`: kırmızı shard varken de koşturur ya da hiç koşturmaz)', boz: (c) => adimaAnahtarEkle(c, SHARD_BEKLE_ADI, 'if: always()'), beklenen: [`HEP KOŞAN adım "${SHARD_BEKLE_ADI}" atlama koşulu taşıyor`] },
-  { ad: 'bekleme adımına `continue-on-error: true` (kırmızı shard adımı kırmızı yapsa da iş yeşil kalır)', boz: (c) => adimaAnahtarEkle(c, SHARD_BEKLE_ADI, 'continue-on-error: true'), beklenen: [`HEP KOŞAN adım "${SHARD_BEKLE_ADI}" continue-on-error taşıyor`] },
-  { ad: 'bekleme `run` satırına `|| true` (bekleyicinin kırmızısı yutulur)', boz: (c) => adimAnahtariniYaz(c, SHARD_BEKLE_ADI, 'run', `${SHARD_BEKLE_RUN} || true`), beklenen: [`HEP KOŞAN adım "${SHARD_BEKLE_ADI}" run komutu hatayı yutuyor`, 'run satırı beklenen TAM'] },
-  { ad: 'bekleme `run` satırı başka betiği koşar', boz: (c) => adimAnahtariniYaz(c, SHARD_BEKLE_ADI, 'run', 'run: node scripts/ci/test-shard-bekle-eski.cjs'), beklenen: ['run satırı beklenen TAM'] },
-  { ad: 'bekleme adımından `KOSU_DENEME` düşer (yeniden koşumda eski deneme yeşili sayılır ya da betik kırılır)', boz: (c) => adimEnviniYaz(c, SHARD_BEKLE_ADI, 'KOSU_DENEME', null), beklenen: [`HEP KOŞAN adım "${SHARD_BEKLE_ADI}" KOSU_DENEME ortam değişkeni yok`] },
-  { ad: 'bekleme `KOSU_ID` run_number olur (başka koşunun shard işleri okunur)', boz: (c) => adimEnviniYaz(c, SHARD_BEKLE_ADI, 'KOSU_ID', '${{ github.run_number }}'), beklenen: [`HEP KOŞAN adım "${SHARD_BEKLE_ADI}" KOSU_ID değeri beklenen değil`] },
-  { ad: 'bekleme `DEPO` başka depoya bakar', boz: (c) => adimEnviniYaz(c, SHARD_BEKLE_ADI, 'DEPO', 'baska/depo'), beklenen: [`HEP KOŞAN adım "${SHARD_BEKLE_ADI}" DEPO değeri beklenen değil`] },
-  { ad: 'bekleme `SHARD_TOPLAM` boşaltılır (bekleyici geçersiz ortamla kırmızı kalır)', boz: (c) => adimEnviniYaz(c, SHARD_BEKLE_ADI, 'SHARD_TOPLAM', "''"), beklenen: [`HEP KOŞAN adım "${SHARD_BEKLE_ADI}" SHARD_TOPLAM değeri beklenen değil`] },
-  { ad: 'bekleme adımına fazladan ortam değişkeni (BEKLEME_SN: bekleme süresi kısalır)', boz: (c) => adimEnviniYaz(c, SHARD_BEKLE_ADI, 'BEKLEME_SN', '1'), beklenen: [`HEP KOŞAN adım "${SHARD_BEKLE_ADI}" beklenmeyen ortam değişkeni BEKLEME_SN`] },
-  { ad: "bekleme adımı Build'den ÖNCEYE taşınır (shard'larla üst üste binme kazancı kaybolur)", boz: (c) => adimiTasi(c, SHARD_BEKLE_ADI, 'Build (blocking)', 'once'), beklenen: ["bekleme adımı Build'den ÖNCE"] },
-  { ad: 'bekleme adımı Test adımından ÖNCEYE taşınır', boz: (c) => adimiTasi(c, SHARD_BEKLE_ADI, 'Test', 'once'), beklenen: ["bekleme adımı Test'ten ÖNCE"] },
   { ad: 'Build adımına `continue-on-error: true`', boz: (c) => adimaAnahtarEkle(c, 'Build (blocking)', 'continue-on-error: true'), beklenen: ['AĞIR adım "Build (blocking)" continue-on-error taşıyor'] },
   { ad: 'Lint başlatma `run` satırına `|| true` (tek satırlık ağır adım hatayı yutar)', boz: (c) => adimAnahtariniYaz(c, LINT_BASLAT_ADI, 'run', `${LINT_BASLAT_RUN} || true`), beklenen: [`AĞIR adım "${LINT_BASLAT_ADI}" run komutu hatayı yutuyor`, 'run satırı beklenen TAM'] },
 
@@ -1366,7 +1321,6 @@ const BOZULMALAR: readonly Bozulma[] = [
   { ad: 'Lint sonucu adımına beklenmeyen anahtar (timeout-minutes)', boz: (c) => adimaAnahtarEkle(c, LINT_BEKLE_ADI, 'timeout-minutes: 1'), beklenen: [`Lint hattı: adım "${LINT_BEKLE_ADI}" beklenmeyen anahtar \`timeout-minutes\``] },
   { ad: "Lint sonucu adımı Build'den ÖNCEYE taşınır (paralellik kazancı kaybolur)", boz: (c) => adimiTasi(c, LINT_BEKLE_ADI, 'Build (blocking)', 'once'), beklenen: ["Lint sonucu adımı Build'den ÖNCE"] },
   { ad: 'Lint sonucu adımı Lint başlatma adımından ÖNCEYE taşınır (bekleme hiç başlatılmamış komutu bekler)', boz: (c) => adimiTasi(c, LINT_BEKLE_ADI, LINT_BASLAT_ADI, 'once'), beklenen: ['Lint sonucu adımı Lint başlatma adımından ÖNCE'] },
-  { ad: "Lint sonucu adımı shard bekleme adımının SONRASINA taşınır (son adım kuralı bozulur, Lint kırmızısı geç görünür)", boz: (c) => adimiTasi(c, LINT_BEKLE_ADI, SHARD_BEKLE_ADI, 'sonra'), beklenen: ['shard bekleme adımı Lint sonucu adımından ÖNCE'] },
   { ad: 'Lint sonucu adımı hızlı yol adımının ÖNCESİNE taşınır (çıktı yazılmadan okunur)', boz: (c) => adimiTasi(c, LINT_BEKLE_ADI, HIZLI_ADI, 'once'), beklenen: ['Lint sonucu adımı hızlı yol adımından ÖNCE'] },
   { ad: 'Test `run` satırına `|| :`', boz: (c) => adimAnahtariniYaz(c, 'Test', 'run', 'run: pnpm test -- --run --reporter=dot 2>&1 | tee ci-test.log || :'), beklenen: ['AĞIR adım "Test" run komutu hatayı yutuyor'] },
 
@@ -1507,22 +1461,14 @@ describe('INV-CI-EDITED-1 — edited aynası ci iş akışına doğru bağlı', 
     expect(AGIR.map((ad) => ifSatirlari(ci, ad))).toEqual(AGIR.map((ad) => [beklenenKosul(ad)]))
   })
 
-  it('ALT-38c-2: Test koşulu shard olayının TERSİ, bekleme adımının koşulu shard olayının KENDİSİ; bekleme adımı Build ve Test SONRASI, ayna kararına bağlı değil', () => {
+  it('ALT-38c-2/ALT-360: Test koşulu shard olayının TERSİ; derleme işinde shard bekleme adımı YOK (toplayıcı `ci-kapi` işinde)', () => {
     const adimlar = adimlariAyir(ci)
     expect(ifSatirlari(ci, 'Test')).toEqual([KOSUL_TEST])
-    expect(ifSatirlari(ci, SHARD_BEKLE_ADI)).toEqual([SHARD_BEKLE_KOSULU])
-    // iki koşul AYNI ifadeden türer: biri değişirse öteki de değişmek zorunda (testlerin hiçbir yerde ya da iki yerde koşma boşluğu)
+    // Test koşulu shard olayının tersi: shard `if`i ile AYNI ifadeden türer (testlerin hiçbir yerde ya da iki yerde koşma boşluğu)
     expect(KOSUL_TEST).toContain(`!(${SHARD_OLAYI})`)
-    expect(SHARD_BEKLE_KOSULU).toBe(`if: ${SHARD_OLAYI}`)
-    expect(adimlar.filter((a) => a.ad === SHARD_BEKLE_ADI)).toHaveLength(1)
+    expect(adimlar.filter((a) => a.ad === ESKI_BEKLE_ADI), `eski bekleme adımı derleme işine geri geldi: shard sonucunu toplayıcı okur, derleme işi runner tutup beklemez`).toHaveLength(0)
     expect(siraDenetle(adimlar)).toEqual([])
-    const sira = (ad: string) => adimlar.findIndex((a) => a.ad === ad)
-    expect(sira('Test')).toBeGreaterThanOrEqual(0)
-    expect(sira('Build (blocking)')).toBeLessThan(sira(SHARD_BEKLE_ADI))
-    expect(sira('Test')).toBeLessThan(sira(SHARD_BEKLE_ADI))
-    const bekle = adimlar.find((a) => a.ad === SHARD_BEKLE_ADI)
-    expect(bekle, 'bekleme adımı yok').toBeDefined()
-    expect(yorumsuz(bekle?.satirlar ?? []).join('\n')).not.toMatch(/steps\.ayna\.outputs/)
+    expect(adimlar.some((a) => /test-shard-bekle/.test(a.satirlar.join('\n'))), 'test-shard-bekle.cjs derleme işinde kaldı').toBe(false)
   })
 
   it('ayna adımının ortam değişkenleri DEĞERLERİYLE birebir (HEAD_SHA/KOSU_ID/TABAN_DEGISTI dahil; BASE_REF YOK)', () => {

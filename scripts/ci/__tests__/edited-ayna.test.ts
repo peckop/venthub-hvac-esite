@@ -241,6 +241,27 @@ describe('siniflandir — ayna adımı sonucu → tür tablosu (sertleştirme)',
     })
     expect(r).toBe('tam')
   })
+
+  // ALT-360: derleme işinin görünen adı `ci-derleme`; zorunlu kontrol `ci` toplayıcı işidir (adımlarında ayna/iz yok).
+  it('ALT-360: `ci-derleme` işinin ayna adımı okunur; toplayıcı `ci` işi (ayna adımı yok) onu `tam` yapmaz', () => {
+    const yeni = (sonuc: string) => ({
+      jobs: [
+        { name: 'ci-derleme', steps: [{ name: M.AYNA_ADIM_ADI, conclusion: sonuc }] },
+        { name: 'ci', steps: [{ name: 'Set up job', conclusion: 'success' }, { name: 'ci sonucu (derleme + test-shard toplayıcısı)', conclusion: 'success' }] },
+      ],
+    })
+    expect(M.siniflandir(yeni('success'))).toBe('ayna')
+    expect(M.siniflandir(yeni('skipped'))).toBe('tam')
+    expect(M.siniflandir(yeni('failure'))).toBe('ayna')
+  })
+
+  it('ALT-360: yalnız toplayıcı `ci` işi varsa (derleme işi listede yok) koşu BELİRSİZ okunur, `tam` diye yanlış okunmaz', () => {
+    expect(M.siniflandir({ jobs: [{ name: 'ci', steps: [{ name: 'ci sonucu (derleme + test-shard toplayıcısı)', conclusion: 'success' }] }] })).toBe('belirsiz')
+  })
+
+  it("ALT-360: ESKİ koşular (derleme işi `ci` adını taşırdı) hâlâ okunur", () => {
+    expect(M.siniflandir({ jobs: [{ name: 'ci', steps: [{ name: M.AYNA_ADIM_ADI, conclusion: 'success' }] }] })).toBe('ayna')
+  })
 })
 
 describe('izTabani — koşunun test ettiği tabanı `taban izi <sha>` adımının ADINDAN okur (B1)', () => {
@@ -305,6 +326,17 @@ describe('izTabani — koşunun test ettiği tabanı `taban izi <sha>` adımın�
       ],
     }
     expect(M.izTabani(karisik)).toBe(TABAN_A)
+  })
+
+  it('ALT-360: iz `ci-derleme` işinden okunur; toplayıcı `ci` işi iz taşımaz ve derleme işini gölgelemez; yalnız toplayıcı varsa null', () => {
+    const yeni = {
+      jobs: [
+        { name: 'ci-derleme', steps: [{ name: `taban izi ${TABAN_A}`, conclusion: 'success' }] },
+        { name: 'ci', steps: [{ name: 'ci sonucu (derleme + test-shard toplayıcısı)', conclusion: 'success' }] },
+      ],
+    }
+    expect(M.izTabani(yeni)).toBe(TABAN_A)
+    expect(M.izTabani({ jobs: [yeni.jobs[1]] })).toBeNull()
   })
 
   it('bozuk girdiler FIRLATMAZ, null döner: null, undefined, boş nesne, işsiz yanıt, adımsız iş, null adım', () => {

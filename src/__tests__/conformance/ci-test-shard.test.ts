@@ -8,7 +8,10 @@ import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 /**
- * INV-CI-SHARD-1 · `test-shard` işi ve `ci`nin bekleme adımı ci.yml'ye DOĞRU bağlı (ALT-38c-2).
+ * INV-CI-SHARD-1 · `test-shard` işi ve `ci` TOPLAYICISI (`ci-kapi` işi) ci.yml'ye DOĞRU bağlı (ALT-38c-2, ALT-360).
+ * ALT-360 NOTU: aşağıdaki 1., 5. ve 7. maddelerde geçen `ci` bekleme adımı KALKTI. Zorunlu kontrol `ci` artık `ci-kapi` işidir (görünen ad `ci`; `needs: [ci, test-shard]`, `if: always()`,
+ * karar scripts/ci/ci-toplayici.cjs); derleme işinin (iş kimliği `ci`) görünen adı `ci-derleme`dir. Aynı bozulma türleri toplayıcı için yeniden yazıldı (iptal/atlanan/hiç başlamayan shard,
+ * düşen derleme işi, `if`/`continue-on-error`/`|| true`, iki işin aynı adı taşıması).
  * INV-CI-SHARD-2 · shard bölmesi KAPSAMI kanıtlar: birleşim = `vitest list`, kesişim 0, hiçbir test dosyası düşmez, hiçbiri iki kez koşmaz.
  *
  * NİÇİN VAR: pull_request'te (edited HARİÇ) testler `ci` işinde değil, paralel `test-shard` işlerinde koşar; `ci` son adımında aynı koşunun aynı denemesindeki
@@ -55,18 +58,12 @@ const SHARD = require_(path.join(KOK, 'scripts/ci/test-shard.cjs')) as {
   vitestListesi: (kok?: string, ortam?: NodeJS.ProcessEnv) => string[]
   yoluNormallestir: (yol: string, kok?: string) => string
 }
-interface IsKaydi {
-  name: string
-  status: string
-  conclusion: string | null
-}
-const BEKLE = require_(path.join(KOK, 'scripts/ci/test-shard-bekle.cjs')) as {
-  BEKLEME_SN: number
-  beklenenAdlar: (toplam: number) => string[]
-  main: (
-    ortam: Record<string, string | undefined>,
-    g?: { api?: { isler: () => Promise<IsKaydi[]> }; uyku?: (ms: number) => Promise<void>; simdi?: () => number; yaz?: (m: string) => void },
-  ) => Promise<number>
+/** ci.yml'deki `test-shard` işinin adıyla BİREBİR: `test-shard (${{ matrix.shard }}/N)`. */
+const beklenenAdlar = (toplam: number): string[] => Array.from({ length: toplam }, (_, i) => `test-shard (${i + 1}/${toplam})`)
+/** Shard işinin azami zaman aşımı (dk): toplayıcı shard bitene dek bekler, takılan shard bu sınırla kesilir (eski bekleyicinin 25 dk sınırından türetilmişti). */
+const SHARD_ZAMAN_ASIMI_AZAMI = 20
+const TOPLAYICI = require_(path.join(KOK, 'scripts/ci/ci-toplayici.cjs')) as {
+  main: (ortam: Record<string, string | undefined>, yaz?: (m: string) => void) => number
 }
 
 // ── SABİTLER: ci.yml'de TAM bu metinler bulunmalı (değişirse bilinçle burada da değişir) ──────────────────────────────────────────
@@ -76,8 +73,26 @@ const CI_ISI = 'ci'
 const SHARD_OLAYI = "github.event_name == 'pull_request' && github.event.action != 'edited'"
 const SHARD_IF = `if: ${SHARD_OLAYI}`
 const TEST_IF = `if: steps.ayna.outputs.atla != 'true' && !(${SHARD_OLAYI})`
-const BEKLE_ADI = 'Test shard sonuçları (bekle ve doğrula)'
-const BEKLE_RUN = 'run: node scripts/ci/test-shard-bekle.cjs'
+/** ALT-360: eski bekleme adımı; derleme işinde (`ci`) ARTIK BULUNMAMALI. */
+const ESKI_BEKLE_ADI = 'Test shard sonuçları (bekle ve doğrula)'
+const KAPI_ISI = 'ci-kapi'
+const KAPI_GORUNEN_AD = 'ci'
+const DERLEME_GORUNEN_AD = 'ci-derleme'
+const KAPI_CHECKOUT_ADI = 'Checkout (yalnız scripts/ci)'
+const TOPLAYICI_ADIM_ADI = 'ci sonucu (derleme + test-shard toplayıcısı)'
+const TOPLAYICI_RUN = 'run: node scripts/ci/ci-toplayici.cjs'
+/** Toplayıcı adımının ortamı: TAM küme ve TAM değer (`needs` JSON'u, olay adı ve eylemi; başka bir şey karar vermez). */
+const TOPLAYICI_ENV: Record<string, string> = {
+  NEEDS_JSON: '${{ toJSON(needs) }}',
+  OLAY: '${{ github.event_name }}',
+  EYLEM: '${{ github.event.action }}',
+}
+/** Toplayıcı işinde bulunabilecek job düzeyi anahtarlar (başkası bilinçle eklenir). */
+const KAPI_IS_ANAHTARLARI = ['name', 'needs', 'if', 'runs-on', 'timeout-minutes', 'defaults', 'steps']
+const KAPI_IF = 'if: ${{ always() }}'
+const KAPI_NEEDS = 'needs: [ci, test-shard]'
+const KAPI_AZAMI_DK = 10
+const CHECKOUT_SABITLI = /^actions\/checkout@[0-9a-f]{40}(?:\s|$)/
 const SHARD_TEST_ONEKI = 'Test (shard '
 /** ALT-38e: dağıtım Test adımından AYRILDI (boş parçada vitest koşmasın diye `kos` çıktısı verir); `test-shard.cjs` yalnız bu adımda çağrılır. */
 const SHARD_DAGIT_ONEKI = 'Test dağıtımı (shard '
@@ -96,8 +111,8 @@ function shardAdimKosulu(ad: string): string | null {
 /** test-shard işinde bulunabilecek job düzeyi anahtarlar: başkası (needs, continue-on-error, environment, permissions...) bilinçle eklenir. */
 const IS_ANAHTARLARI = ['name', 'if', 'runs-on', 'timeout-minutes', 'strategy', 'defaults', 'steps']
 const IS_ANAHTARI_NEDENI: Record<string, string> = {
-  needs: "iş başka işe bağlanırsa sıra ve atlama davranışı değişir (needs'li toplayıcı tasarımda YOK: `ci` shard'ları API'den bekler)",
-  'continue-on-error': 'shard kırmızı olsa da iş yeşil kalır, `ci` bekleme adımı kırmızıyı görmez',
+  needs: 'iş başka işe bağlanırsa sıra ve atlama davranışı değişir (toplayıcı test-shard\'a bağlanır, tersi OLMAZ: shard işleri derlemeyi beklemeden paralel koşar)',
+  'continue-on-error': 'shard kırmızı olsa da iş yeşil kalır, toplayıcı kırmızıyı görmez',
   environment: 'iş onay bekletir ya da ortam sırlarına erişir',
   permissions: 'izinler yalnız workflow düzeyindeki en az yetki bloğundan gelir',
 }
@@ -124,13 +139,6 @@ const KOMUT_KOS = 'VENTHUB_TEST_SHARD_DOSYALARI="$RUNNER_TEMP/shard.json" pnpm t
 /** Tek satırlık `run:` anahtar satırları (adımlar artık blok değil, tek komut taşır). */
 const RUN_DAGIT = (n: number): string => `run: ${KOMUT_DAGIT(n)}`
 const RUN_KOS = `run: ${KOMUT_KOS}`
-/** Bekleme adımının ortamı (SHARD_TOPLAM hariç: değeri matrix sayısından türer). */
-const BEKLE_ENV_SABIT: Record<string, string> = {
-  GH_TOKEN: '${{ github.token }}',
-  DEPO: '${{ github.repository }}',
-  KOSU_ID: '${{ github.run_id }}',
-  KOSU_DENEME: '${{ github.run_attempt }}',
-}
 /** Dağıtımın dengesi: en yüklü shard / ortalama yük. Ölçülen: 1,00 (622 dosya, 4 shard). */
 const DENGE_ESIGI = 1.25
 
@@ -325,21 +333,21 @@ function shardIsiDenetle(metin: string): string[] {
   if (ifler.length > 0 && (ifler.length !== 1 || `if: ${ifler[0].deger}` !== SHARD_IF)) {
     ihlal.push(`test-shard işinin \`if:\` satırı beklenen TAM \`${SHARD_IF}\` değil (bulunan: ${ifler.map((k) => `\`if: ${k.deger}\``).join(' ; ')}): iş ya her olayda koşar ya da pull_request'te koşmaz, testler kapsam dışı kalır`)
   }
-  // ad: `ci` bekleme adımı işleri bu adla arar
+  // ad: iş adı `test-shard (i/N)` biçiminde sabittir (kanca-ci-uyandirici ve kart kanıtları bu adı okur)
   const ad = anahtarlar.find((k) => k.anahtar === 'name')?.deger
   if (ad !== undefined) {
     const m = /^test-shard \(\$\{\{ matrix\.shard \}\}\/(\d+)\)$/.exec(ad)
     if (!m) {
-      ihlal.push(`test-shard işinin adı beklenen \`test-shard (\${{ matrix.shard }}/N)\` biçiminde değil (bulunan: \`${ad}\`): bekleyici işleri bu adla arar, ad ayrışırsa her koşuda "eksik shard" ile kırmızı kalır`)
+      ihlal.push(`test-shard işinin adı beklenen \`test-shard (\${{ matrix.shard }}/N)\` biçiminde değil (bulunan: \`${ad}\`): iş adı sabit biçimdedir, ad ayrışırsa matrix numarası adlardan okunamaz`)
     } else if (n !== null && Number(m[1]) !== n) {
-      ihlal.push(`iş adındaki /${m[1]} matrix sayısı ${n} ile aynı değil: bekleyici işleri \`/${n}\` adıyla arar, hiçbirini bulamaz ve \`ci\` hep kırmızı kalır`)
+      ihlal.push(`iş adındaki /${m[1]} matrix sayısı ${n} ile aynı değil: iş adı matrix sayısını taşır, ayrışırsa kontrol listesi yanlış sayıyı gösterir`)
     }
   }
-  // süre sınırı: bekleyici BEKLEME_SN sonra vazgeçer; daha uzun süren shard dakika yakar
+  // süre sınırı: toplayıcı shard bitene dek bekler; takılan shard dakika yakmasın
   const sure = anahtarlar.find((k) => k.anahtar === 'timeout-minutes')?.deger
-  const enFazla = BEKLE.BEKLEME_SN / 60
+  const enFazla = SHARD_ZAMAN_ASIMI_AZAMI
   if (sure !== undefined && !(/^\d+$/.test(sure) && Number(sure) >= 1 && Number(sure) <= enFazla)) {
-    ihlal.push(`test-shard işinin timeout-minutes değeri 1..${enFazla} aralığında bir sayı değil (bulunan: \`${sure}\`): bekleyici ${BEKLE.BEKLEME_SN} sn sonra vazgeçer`)
+    ihlal.push(`test-shard işinin timeout-minutes değeri 1..${enFazla} aralığında bir sayı değil (bulunan: \`${sure}\`): takılan shard toplayıcıyı da bekletir`)
   }
   // kabuk: açık bash pipefail açar; yoksa `| tee` kırmızıyı yutar
   const varsayilan = anahtarlar.find((k) => k.anahtar === 'defaults')
@@ -372,12 +380,12 @@ function shardIsiDenetle(metin: string): string[] {
       if (degerler.length < 1 || degerler.length > SHARD.EN_FAZLA_SHARD) ihlal.push(`matrix sayısı 1..${SHARD.EN_FAZLA_SHARD} olmalı (bulunan: ${degerler.length})`)
     }
   }
-  // bekleyicinin beklediği adlar = işin gerçek adları
+  // iş adları = beklenen sabit biçim
   if (n !== null && ad !== undefined) {
     const gercek = (matrisDegerleri(metin) ?? []).map((v) => ad.replace('${{ matrix.shard }}', String(v)))
-    const beklenen = BEKLE.beklenenAdlar(n)
+    const beklenen = beklenenAdlar(n)
     if (gercek.join('|') !== beklenen.join('|')) {
-      ihlal.push(`test-shard iş adları [${gercek.join(', ')}] bekleyicinin beklediği [${beklenen.join(', ')}] ile birebir aynı değil: ci hep eksik/fazla shard der`)
+      ihlal.push(`test-shard iş adları [${gercek.join(', ')}] beklenen [${beklenen.join(', ')}] ile birebir aynı değil`)
     }
   }
   return ihlal
@@ -455,39 +463,78 @@ function shardAdimlariniDenetle(metin: string): string[] {
   return ihlal
 }
 
-function bekleAdiminiDenetle(metin: string): string[] {
-  const adimlar = isAdimlari(metin, CI_ISI)
-  if (adimlar.length === 0) return ['`ci` işinin adımları ayrıştırılamadı: bekleme adımı denetlenemedi']
-  const bekle = adimlar.filter((a) => a.ad === BEKLE_ADI)
-  if (bekle.length !== 1) return [`\`ci\` işinde "${BEKLE_ADI}" adımı TAM BİR tane olmalı (bulunan ${bekle.length}): kırmızı shard \`ci\`yi kırmızı yapmaz, zorunlu kontrol yeşil kalır`]
-  const a = bekle[0]
+/** Her işin GÖRÜNEN adı (`name:` yoksa iş kimliği). Zorunlu kontrol `ci` adı TAM BİR işte olmalı: iki iş aynı adı taşırsa koruma yanlış işe bağlanır ya da biri sessizce yeşil kalır. */
+function gorunenAdlar(metin: string): Map<string, string> {
+  const s = metin.split('\n')
+  const jobs = s.findIndex((x) => x.trimEnd() === 'jobs:')
+  const adlar = new Map<string, string>()
+  if (jobs < 0) return adlar
+  for (let i = jobs + 1; i < s.length; i++) {
+    const m = /^ {2}([A-Za-z_][\w-]*):\s*$/.exec(s[i])
+    if (m) adlar.set(m[1], isAdi(metin, m[1]) || m[1])
+  }
+  return adlar
+}
+
+/** ALT-360: `ci` TOPLAYICISI. Kırmızı, iptal edilen, atlanan ya da hiç başlamayan shard ve düşen derleme işi zorunlu kontrol `ci`yi KIRMIZI yapar; bu denetim o yolların iş akışında açık kalmadığını sabitler. */
+function toplayiciDenetle(metin: string): string[] {
   const ihlal: string[] = []
-  const son = adimlar[adimlar.length - 1]
-  if (son !== a) ihlal.push(`bekleme adımı \`ci\` işinin SON adımı değil (son adım: "${son.ad}"): Lint ve Build shard'larla ÜST ÜSTE koşar, bekleme erkene alınırsa süre kazancı kaybolur; sonradan eklenen adım sonucun önüne geçer`)
-  const kosullar = adimIfSatirlari(a)
-  if (kosullar.length === 0) ihlal.push(`bekleme adımı beklenen \`${SHARD_IF}\` koşulunu taşımıyor: push ve elle koşumda da koşar (orada shard işi yoktur: hep kırmızı)`)
-  else if (kosullar.length !== 1 || kosullar[0] !== SHARD_IF) ihlal.push(`bekleme adımının \`if:\` satırı beklenen TAM \`${SHARD_IF}\` değil (bulunan: ${kosullar.map((k) => `\`${k}\``).join(' ; ')}): shard olayında atlanabilir ya da başka olayda koşar`)
-  if (/steps\.ayna\.outputs/.test(yorumsuz(a.satirlar).join('\n'))) ihlal.push('bekleme adımı ayna koşulu taşıyor: ayna kararı shard sonucunu atlatabilir')
-  ihlal.push(...kapiAtlatmaDenetle(a, 'bekleme adımı'))
+  const s = metin.split('\n')
+  // derleme işi: görünen ad `ci-derleme`; eski bekleme adımı geri gelmemiş
+  const derlemeAdi = isAdi(metin, CI_ISI)
+  if (derlemeAdi !== DERLEME_GORUNEN_AD) ihlal.push(`derleme işinin (jobs.${CI_ISI}) görünen adı \`${DERLEME_GORUNEN_AD}\` olmalı (bulunan: \`${derlemeAdi || 'yok'}\`): zorunlu kontrol \`ci\` ile aynı ad iki işte olursa koruma yanlış işe bağlanır`)
+  const derlemeAdimlari = isAdimlari(metin, CI_ISI)
+  if (derlemeAdimlari.length === 0) ihlal.push('derleme işinin adımları ayrıştırılamadı: eski bekleme adımı denetlenemedi')
+  if (derlemeAdimlari.some((a) => a.ad === ESKI_BEKLE_ADI || /test-shard-bekle/.test(a.satirlar.join('\n')))) {
+    ihlal.push(`derleme işinde eski shard bekleme adımı duruyor ("${ESKI_BEKLE_ADI}"): shard sonucunu toplayıcı okur, derleme işi runner tutup beklemez`)
+  }
+  const kapiAdlari = [...gorunenAdlar(metin).entries()].filter(([, ad]) => ad === KAPI_GORUNEN_AD).map(([id]) => id)
+  if (kapiAdlari.length !== 1 || kapiAdlari[0] !== KAPI_ISI) {
+    ihlal.push(`zorunlu kontrol adı \`${KAPI_GORUNEN_AD}\` TAM BİR işte ve o iş \`${KAPI_ISI}\` olmalı (bulunan: ${kapiAdlari.join(', ') || 'yok'}): birden fazla iş \`ci\` adını taşırsa ya da toplayıcı başka adla anılırsa kapı yeşil/kırmızı yanlış işten gelir`)
+  }
+  const is = isAraligi(s, KAPI_ISI)
+  if (!is) return [...ihlal, `\`jobs.${KAPI_ISI}\` toplayıcı işi ci.yml içinde yok: zorunlu kontrol \`ci\` shard sonucunu hiç okumaz`]
+  const anahtarlar = cocuklar(s, is.bas)
+  for (const k of anahtarlar) {
+    if (!KAPI_IS_ANAHTARLARI.includes(k.anahtar)) ihlal.push(`toplayıcı işinde beklenmeyen job düzeyi anahtar \`${k.anahtar}\` (izinli: ${KAPI_IS_ANAHTARLARI.join(', ')}): continue-on-error, environment, permissions ve benzerleri kapıyı gevşetir`)
+  }
+  const deger = (a: string): string | undefined => anahtarlar.find((k) => k.anahtar === a)?.deger
+  if (deger('name') !== KAPI_GORUNEN_AD) ihlal.push(`toplayıcı işinin adı \`${KAPI_GORUNEN_AD}\` olmalı (bulunan: \`${deger('name') ?? 'yok'}\`): zorunlu kontrol ada göre eşleşir`)
+  const needs = deger('needs')
+  if (needs === undefined) ihlal.push('toplayıcı işinde needs yok: derleme ve shard bitmeden karar verir')
+  else if (`needs: ${needs}` !== KAPI_NEEDS) ihlal.push(`toplayıcı işinin needs satırı beklenen TAM \`${KAPI_NEEDS}\` değil (bulunan: \`needs: ${needs}\`): derleme ya da test-shard sonucu okunmaz`)
+  const ifler = anahtarlar.filter((k) => k.anahtar === 'if')
+  if (ifler.length !== 1 || `if: ${ifler[0].deger}` !== KAPI_IF) {
+    ihlal.push(`toplayıcı işinin if satırı beklenen TAM \`${KAPI_IF}\` değil (bulunan: ${ifler.map((k) => `\`if: ${k.deger}\``).join(' ; ') || 'yok'}): needs kırmızıyken iş atlanır ve zorunlu kontrol "atlandı" ile geçebilir`)
+  }
+  const sure = deger('timeout-minutes')
+  if (sure === undefined || !(/^\d+$/.test(sure) && Number(sure) >= 1 && Number(sure) <= KAPI_AZAMI_DK)) ihlal.push(`toplayıcı işinin timeout-minutes değeri 1..${KAPI_AZAMI_DK} aralığında bir sayı değil (bulunan: \`${sure ?? 'yok'}\`)`)
+  // adımlar: TAM iki (checkout, toplayıcı), bu sırayla
+  const adimlar = isAdimlari(metin, KAPI_ISI)
+  if (adimlar.length === 0) return [...ihlal, 'toplayıcı işinin adımları ayrıştırılamadı']
+  if (adimlar.length !== 2) ihlal.push(`toplayıcı işinde TAM İKİ adım olmalı (checkout, toplayıcı; bulunan ${adimlar.length}: ${adimlar.map((a) => `"${a.ad}"`).join(', ')}): araya giren adım kararı gölgeler`)
+  const checkout = adimlar.filter((a) => a.ad === KAPI_CHECKOUT_ADI)
+  if (checkout.length !== 1) ihlal.push(`toplayıcı işinde "${KAPI_CHECKOUT_ADI}" adımı TAM BİR tane olmalı (bulunan ${checkout.length})`)
+  else {
+    const c = checkout[0]
+    const uses = c.anahtarlar.find((k) => k.anahtar === 'uses')?.deger ?? ''
+    if (!CHECKOUT_SABITLI.test(uses)) ihlal.push(`toplayıcı checkout adımı actions/checkout'u 40 haneli commit'e sabitlemiyor (bulunan: \`${uses || 'yok'}\`)`)
+    ihlal.push(...haritaDenetle(c.girdiler, { 'sparse-checkout': 'scripts/ci', 'persist-credentials': 'false' }, 'toplayıcı Checkout adımında', 'girdisi yok', 'beklenmeyen girdi'))
+    ihlal.push(...kapiAtlatmaDenetle(c, 'toplayıcı checkout adımı'))
+    if (adimIfSatirlari(c).length) ihlal.push('toplayıcı checkout adımı if taşıyor: checkout atlanırsa betik yok, toplayıcı koşmadan kırmızı kalır')
+  }
+  const toplayici = adimlar.filter((a) => a.ad === TOPLAYICI_ADIM_ADI)
+  if (toplayici.length !== 1) return [...ihlal, `toplayıcı işinde "${TOPLAYICI_ADIM_ADI}" adımı TAM BİR tane olmalı (bulunan ${toplayici.length}): karar hiç verilmez`]
+  const a = toplayici[0]
+  if (adimlar[adimlar.length - 1] !== a) ihlal.push(`toplayıcı adımı işin SON adımı değil (son adım: "${adimlar[adimlar.length - 1].ad}")`)
+  if (adimIfSatirlari(a).length) ihlal.push(`toplayıcı adımı if taşıyor (${adimIfSatirlari(a).join(' ; ')}): adım atlanırsa iş yeşil biter`)
+  ihlal.push(...kapiAtlatmaDenetle(a, 'toplayıcı adımı'))
   const run = a.anahtarlar.filter((k) => k.anahtar === 'run').map((k) => `run: ${k.deger}`)
-  if (run.length !== 1 || run[0] !== BEKLE_RUN) ihlal.push(`bekleme adımının run satırı beklenen TAM \`${BEKLE_RUN}\` değil (bulunan: ${run.join(' ; ') || 'yok'})`)
+  if (run.length !== 1 || run[0] !== TOPLAYICI_RUN) ihlal.push(`toplayıcı adımının run satırı beklenen TAM \`${TOPLAYICI_RUN}\` değil (bulunan: ${run.join(' ; ') || 'yok'})`)
   for (const k of a.anahtarlar) {
-    if (!['name', 'if', 'env', 'run'].includes(k.anahtar)) ihlal.push(`bekleme adımı beklenmeyen anahtar \`${k.anahtar}\` taşıyor (izinli: name, if, env, run)`)
+    if (!['name', 'env', 'run'].includes(k.anahtar)) ihlal.push(`toplayıcı adımı beklenmeyen anahtar \`${k.anahtar}\` taşıyor (izinli: name, env, run)`)
   }
-  // ortam: SHARD_TOPLAM matrix sayısıyla aynı; ötekiler TAM değer
-  const n = matrisSayisi(metin)
-  const beklenenEnv: Record<string, string> = { ...BEKLE_ENV_SABIT }
-  const toplam = a.env.get('SHARD_TOPLAM')
-  if (toplam === undefined) {
-    ihlal.push('bekleme adımında SHARD_TOPLAM ortam değişkeni yok: bekleyici kaç shard bekleyeceğini bilemez ve kırmızı kalır')
-  } else {
-    beklenenEnv.SHARD_TOPLAM = toplam
-    if (n !== null) {
-      const x = /^'(\d+)'$/.exec(toplam)?.[1]
-      if (x !== String(n)) ihlal.push(`ci SHARD_TOPLAM ${x ?? toplam} matrix sayısı ${n} ile aynı değil: bekleyici ${x ?? toplam} shard bekler, ${n} iş koşar (hep kırmızı ya da bazı shard'lar hiç beklenmez)`)
-    }
-  }
-  ihlal.push(...haritaDenetle(a.env, beklenenEnv, 'bekleme adımında', 'ortam değişkeni yok', 'beklenmeyen ortam değişkeni'))
+  ihlal.push(...haritaDenetle(a.env, TOPLAYICI_ENV, 'toplayıcı adımında', 'ortam değişkeni yok', 'beklenmeyen ortam değişkeni'))
   return ihlal
 }
 
@@ -504,17 +551,17 @@ function ciTestKosuluDenetle(metin: string): string[] {
   return []
 }
 
-/** Workflow izinleri: `actions: read` (bekleyici koşunun işlerini `actions/runs/{id}/attempts/{n}/jobs` ile okur). */
+/** Workflow izinleri: `actions: read` (edited aynası önceki koşuların işlerini `actions/runs/{id}/jobs` ile okur; toplayıcı API çağırmaz). */
 function izinleriDenetle(metin: string): string[] {
   const s = metin.split('\n')
   const bas = s.findIndex((x) => x.trimEnd() === 'permissions:')
-  if (bas < 0) return ['workflow düzeyi `permissions:` bloğu yok: bekleyici işleri okuyamaz ve jeton varsayılan (yazma dahil) yetkilerle çalışır']
+  if (bas < 0) return ['workflow düzeyi `permissions:` bloğu yok: edited aynası işleri okuyamaz ve jeton varsayılan (yazma dahil) yetkilerle çalışır']
   const govde = cocuklar(s, bas).map((k) => `${k.anahtar}: ${k.deger}`)
-  return govde.includes('actions: read') ? [] : ["permissions: actions: read yok: bekleyici koşunun işlerini API'den okuyamaz, `ci` her pull_request koşusunda kırmızı kalır"]
+  return govde.includes('actions: read') ? [] : ["permissions: actions: read yok: edited aynası önceki koşuların işlerini API'den okuyamaz (her edited koşusu tam koşar)"]
 }
 
 function denetle(metin: string): string[] {
-  return [...shardIsiDenetle(metin), ...shardAdimlariniDenetle(metin), ...bekleAdiminiDenetle(metin), ...ciTestKosuluDenetle(metin), ...izinleriDenetle(metin)]
+  return [...shardIsiDenetle(metin), ...shardAdimlariniDenetle(metin), ...toplayiciDenetle(metin), ...ciTestKosuluDenetle(metin), ...izinleriDenetle(metin)]
 }
 
 // ── BOZUCULAR (satırı içeriğiyle bulur; hedef yoksa metni DEĞİŞTİRMEZ: tablo testi "değişmedi"yi KIRMIZI sayar) ──────────────────────
@@ -536,7 +583,9 @@ function adimAraligi(c: string, isId: string, ad: string, onEk = false): Aralik 
   }
   return { bas, bit }
 }
-const bekleAr = (c: string): Aralik | null => adimAraligi(c, CI_ISI, BEKLE_ADI)
+const kapiAr = (c: string): Aralik | null => isAr(c, KAPI_ISI)
+const toplayiciAr = (c: string): Aralik | null => adimAraligi(c, KAPI_ISI, TOPLAYICI_ADIM_ADI)
+const kapiCheckoutAr = (c: string): Aralik | null => adimAraligi(c, KAPI_ISI, KAPI_CHECKOUT_ADI)
 const shardTestAr = (c: string): Aralik | null => adimAraligi(c, SHARD_ISI, SHARD_TEST_ONEKI, true)
 const shardDagitAr = (c: string): Aralik | null => adimAraligi(c, SHARD_ISI, SHARD_DAGIT_ONEKI, true)
 const ciTestAr = (c: string): Aralik | null => adimAraligi(c, CI_ISI, 'Test')
@@ -623,25 +672,23 @@ const CI_METNI = readFileSync(CI_YOLU, 'utf8').replace(/\r\n/g, '\n')
 /** Tablodaki sayısal bozucular için gerçek shard sayısı (ci.yml matrix'i). */
 const N0 = matrisSayisi(CI_METNI) ?? 4
 const liste1N = (k: number): string => `[${Array.from({ length: k }, (_, i) => i + 1).join(', ')}]`
-const bekleEnv = (c: string, ad: string, yeni: string | null): string => sd(c, bekleAr(c), new RegExp(`^${ad}:`), yeni === null ? null : `${ad}: ${yeni}`)
+const toplayiciEnv = (c: string, ad: string, yeni: string | null): string => sd(c, toplayiciAr(c), new RegExp(`^${ad}:`), yeni === null ? null : `${ad}: ${yeni}`)
 const matrisSatiri = /^shard: \[/
 
 const BOZULMALAR: readonly Bozulma[] = [
-  // ── shard sayısı DÖRT yerde aynı olmalı ────────────────────────────────────────────────────────────────────────────
-  { ad: 'ci SHARD_TOPLAM bir eksiğe düşer (bekleyici daha az shard bekler: son shard HİÇ beklenmez, kırmızısı görünmez)', boz: (c) => bekleEnv(c, 'SHARD_TOPLAM', `'${N0 - 1}'`), beklenen: [`ci SHARD_TOPLAM ${N0 - 1} matrix sayısı ${N0} ile aynı değil`] },
-  { ad: 'ci SHARD_TOPLAM bir fazlaya çıkar (bekleyici olmayan shard için bekler: ci hep kırmızı)', boz: (c) => bekleEnv(c, 'SHARD_TOPLAM', `'${N0 + 1}'`), beklenen: [`ci SHARD_TOPLAM ${N0 + 1} matrix sayısı ${N0} ile aynı değil`] },
+  // ── shard sayısı ÜÇ yerde aynı olmalı (matrix, `--toplam`, iş adındaki /N) ────────────────────────────────────────────────────────────────────────────
   {
-    ad: 'matrix bir fazla shard alır (matrix N+1; --toplam, SHARD_TOPLAM ve iş adı N kalır)',
+    ad: 'matrix bir fazla shard alır (matrix N+1; --toplam ve iş adı N kalır)',
     boz: (c) => sd(c, isAr(c, SHARD_ISI), matrisSatiri, `shard: ${liste1N(N0 + 1)}`),
-    beklenen: [`\`--toplam ${N0}\` matrix sayısı ${N0 + 1} ile aynı değil`, `ci SHARD_TOPLAM ${N0} matrix sayısı ${N0 + 1} ile aynı değil`, `iş adındaki /${N0} matrix sayısı ${N0 + 1} ile aynı değil`],
+    beklenen: [`\`--toplam ${N0}\` matrix sayısı ${N0 + 1} ile aynı değil`, `iş adındaki /${N0} matrix sayısı ${N0 + 1} ile aynı değil`],
   },
   { ad: 'matrix bir eksik shard alır (son parça hiçbir işe girmez)', boz: (c) => sd(c, isAr(c, SHARD_ISI), matrisSatiri, `shard: ${liste1N(N0 - 1)}`), beklenen: [`\`--toplam ${N0}\` matrix sayısı ${N0 - 1} ile aynı değil`] },
   { ad: 'matrix listesi ardışık değil (3 numaralı parça hiç koşmaz)', boz: (c) => sd(c, isAr(c, SHARD_ISI), matrisSatiri, 'shard: [1, 2, 4, 5]'), beklenen: ['matrix.shard listesi ardışık 1..N olmalı'] },
   { ad: 'matrix listesi okunamaz (satır içi liste değil)', boz: (c) => sd(c, isAr(c, SHARD_ISI), matrisSatiri, 'shard: ${{ fromJSON(vars.SHARDLAR) }}'), beklenen: ['matrix.shard satır içi tam sayı listesi olarak okunamadı'] },
   { ad: 'matrix `exclude` ekler (bir shard işi hiç oluşmaz)', boz: (c) => se(c, isAr(c, SHARD_ISI), matrisSatiri, 'exclude: [{ shard: 4 }]'), beklenen: ['matrix beklenmeyen anahtar `exclude`'] },
-  { ad: 'iş adındaki /N farklı (bekleyici işi bulamaz, ci hep kırmızı)', boz: (c) => sd(c, isAr(c, SHARD_ISI), /^name: test-shard /, `name: test-shard (\${{ matrix.shard }}/${N0 + 1})`), beklenen: [`iş adındaki /${N0 + 1} matrix sayısı ${N0} ile aynı değil`] },
+  { ad: 'iş adındaki /N farklı (iş adı matrix sayısını yanlış taşır)', boz: (c) => sd(c, isAr(c, SHARD_ISI), /^name: test-shard /, `name: test-shard (\${{ matrix.shard }}/${N0 + 1})`), beklenen: [`iş adındaki /${N0 + 1} matrix sayısı ${N0} ile aynı değil`] },
   { ad: 'iş adı biçimi değişir (`test-shard (i/N)` yerine `shard i`)', boz: (c) => sd(c, isAr(c, SHARD_ISI), /^name: test-shard /, 'name: shard ${{ matrix.shard }}'), beklenen: ['test-shard işinin adı beklenen `test-shard (${{ matrix.shard }}/N)` biçiminde değil'] },
-  { ad: 'iş adından matrix numarası düşer (tüm işler AYNI adı taşır: bekleyici tekrar der)', boz: (c) => sd(c, isAr(c, SHARD_ISI), /^name: test-shard /, 'name: test-shard'), beklenen: ['test-shard işinin adı beklenen'] },
+  { ad: 'iş adından matrix numarası düşer (tüm işler AYNI adı taşır)', boz: (c) => sd(c, isAr(c, SHARD_ISI), /^name: test-shard /, 'name: test-shard'), beklenen: ['test-shard işinin adı beklenen'] },
   { ad: 'dağıtım komutu `--toplam` matrix sayısından farklı (parçaların bir kısmı hiçbir işe girmez)', boz: (c) => sd(c, shardDagitAr(c), RUN_DAGIT(N0), RUN_DAGIT(N0 - 1)), beklenen: [`\`--toplam ${N0 - 1}\` matrix sayısı ${N0} ile aynı değil`] },
   { ad: 'dağıtım komutunda `--shard "$SHARD"` yerine sabit 1 (tüm işler AYNI parçayı koşar: öteki parçalar hiç koşmaz, işler yeşil)', boz: (c) => sd(c, shardDagitAr(c), RUN_DAGIT(N0), RUN_DAGIT(N0).replace('--shard "$SHARD"', '--shard 1')), beklenen: ['`--shard "$SHARD"` kullanmıyor'] },
   { ad: 'SHARD ortamı matrix numarası yerine sabit 1 olur (dağıtım komutu aynen durur, parça hep 1)', boz: (c) => sd(c, shardDagitAr(c), 'SHARD: ${{ matrix.shard }}', 'SHARD: 1'), beklenen: ['shard dağıtım adımında SHARD değeri beklenen değil'] },
@@ -703,33 +750,46 @@ const BOZULMALAR: readonly Bozulma[] = [
   { ad: 'shard Checkout `fetch-depth: 0` düşer (sığ klon: HEAD^1 ve git log yok)', boz: (c) => sd(c, shardCheckoutAr(c), 'fetch-depth: 0', null), beklenen: ['shard Checkout adımında fetch-depth girdisi yok'] },
   { ad: 'shard Checkout `ref` PR başına çevrilir (merge-ref DEĞİL: `ci` ile farklı ağaç test edilir)', boz: (c) => se(c, shardCheckoutAr(c), 'fetch-depth: 0', 'ref: ${{ github.event.pull_request.head.sha }}'), beklenen: ['shard Checkout adımında beklenmeyen girdi ref'] },
 
-  // ── ci bekleme adımı: kırmızı shard = kırmızı `ci` ──────────────────────────────────────────────────────────────────────────────────
-  { ad: 'bekleme adımı silinir (shard kırmızısı `ci`yi kırmızı yapmaz)', boz: (c) => aralikSil(c, bekleAr(c)), beklenen: [`\`ci\` işinde "${BEKLE_ADI}" adımı TAM BİR tane olmalı (bulunan 0)`] },
-  { ad: 'bekleme adımından `if:` kalkar (push ve elle koşumda da koşar)', boz: (c) => sd(c, bekleAr(c), /^if: /, null), beklenen: [`bekleme adımı beklenen \`${SHARD_IF}\` koşulunu taşımıyor`] },
-  { ad: 'bekleme adımı koşulu `edited`i de kapsar (edited koşusunda shard yok: adım hep kırmızı)', boz: (c) => sd(c, bekleAr(c), /^if: /, "if: github.event_name == 'pull_request'"), beklenen: ['bekleme adımının `if:` satırı beklenen TAM'] },
-  { ad: 'bekleme adımına ayna koşulu girer (ayna kararı shard sonucunu atlatabilir)', boz: (c) => sd(c, bekleAr(c), /^if: /, `${SHARD_IF} && steps.ayna.outputs.atla != 'true'`), beklenen: ['bekleme adımı ayna koşulu taşıyor'] },
-  { ad: 'bekleme adımına `continue-on-error: true`', boz: (c) => adimaEkle(c, bekleAr(c), 'continue-on-error: true'), beklenen: [`bekleme adımı "${BEKLE_ADI}" continue-on-error taşıyor`] },
-  { ad: 'bekleme `run` satırına `|| true` (bekleyicinin kırmızısı yutulur)', boz: (c) => sd(c, bekleAr(c), BEKLE_RUN, `${BEKLE_RUN} || true`), beklenen: [`bekleme adımı "${BEKLE_ADI}" run komutu hatayı yutuyor`] },
-  { ad: 'bekleme `run` satırı başka betiği koşar', boz: (c) => sd(c, bekleAr(c), BEKLE_RUN, 'run: node scripts/ci/test-shard-bekle-eski.cjs'), beklenen: ['bekleme adımının run satırı beklenen TAM'] },
-  { ad: 'bekleme adımından `KOSU_DENEME` düşer (yeniden koşumda eski deneme yeşili sayılır ya da bekleyici kırılır)', boz: (c) => bekleEnv(c, 'KOSU_DENEME', null), beklenen: ['bekleme adımında KOSU_DENEME ortam değişkeni yok'] },
-  { ad: 'bekleme `KOSU_DENEME` sabit 1 olur (yeniden koşumda İLK denemenin yeşili okunur)', boz: (c) => bekleEnv(c, 'KOSU_DENEME', '1'), beklenen: ['bekleme adımında KOSU_DENEME değeri beklenen değil'] },
-  { ad: 'bekleme `KOSU_ID` run_number olur (başka koşunun shard işleri okunur)', boz: (c) => bekleEnv(c, 'KOSU_ID', '${{ github.run_number }}'), beklenen: ['bekleme adımında KOSU_ID değeri beklenen değil'] },
-  { ad: 'bekleme adımından `KOSU_ID` düşer', boz: (c) => bekleEnv(c, 'KOSU_ID', null), beklenen: ['bekleme adımında KOSU_ID ortam değişkeni yok'] },
-  { ad: 'bekleme `DEPO` başka depoya bakar', boz: (c) => bekleEnv(c, 'DEPO', 'baska/depo'), beklenen: ['bekleme adımında DEPO değeri beklenen değil'] },
-  { ad: 'bekleme `GH_TOKEN` boşaltılır (API çağrısı yetkisiz: bekleyici okuyamaz)', boz: (c) => bekleEnv(c, 'GH_TOKEN', "''"), beklenen: ['bekleme adımında GH_TOKEN değeri beklenen değil'] },
-  { ad: 'bekleme adımından `SHARD_TOPLAM` düşer', boz: (c) => bekleEnv(c, 'SHARD_TOPLAM', null), beklenen: ['bekleme adımında SHARD_TOPLAM ortam değişkeni yok'] },
-  { ad: 'bekleme adımına `BEKLEME_SN: 1` eklenir (bekleyici bir saniye sonra zaman aşımıyla vazgeçer)', boz: (c) => se(c, bekleAr(c), 'DEPO: ${{ github.repository }}', 'BEKLEME_SN: 1'), beklenen: ['bekleme adımında beklenmeyen ortam değişkeni BEKLEME_SN'] },
-  { ad: 'bekleme adımına beklenmeyen anahtar (timeout-minutes)', boz: (c) => adimaEkle(c, bekleAr(c), 'timeout-minutes: 1'), beklenen: ['bekleme adımı beklenmeyen anahtar `timeout-minutes`'] },
-  { ad: "bekleme adımı Build'den ÖNCEYE taşınır (son adım artık Lint sonucu adımı, ALT-80: Lint/Build shard'larla üst üste binmez)", boz: (c) => aralikTasi(c, bekleAr(c), adimAraligi(c, CI_ISI, 'Build (blocking)'), 'once'), beklenen: ['bekleme adımı `ci` işinin SON adımı değil (son adım: "Lint sonucu (bekle, blocking)")'] },
-  { ad: 'bekleme adımından SONRA yeni adım eklenir (bekleme artık son değil)', boz: (c) => seTam(c, bekleAr(c), BEKLE_RUN, ['      - name: Sonradan eklenen adım', '        run: echo x']), beklenen: ['bekleme adımı `ci` işinin SON adımı değil (son adım: "Sonradan eklenen adım")'] },
-  { ad: 'bekleme adımı İKİ kez bulunur (biri koşulsuz sahte)', boz: (c) => seTam(c, bekleAr(c), BEKLE_RUN, [`      - name: ${BEKLE_ADI}`, '        run: echo sahte']), beklenen: [`"${BEKLE_ADI}" adımı TAM BİR tane olmalı (bulunan 2)`] },
+  // ── ALT-360 · `ci` toplayıcısı: kırmızı/iptal/atlanan/hiç başlamayan shard ve düşen derleme işi = kırmızı `ci` ──────────────────────────
+  { ad: 'toplayıcı iş tümüyle silinir (zorunlu kontrol `ci` hiç üretilmez ya da shard sonucunu okumaz)', boz: (c) => aralikSil(c, kapiAr(c)), beklenen: ['`jobs.ci-kapi` toplayıcı işi ci.yml içinde yok'] },
+  { ad: 'toplayıcının görünen adı `ci-kapi` olur (zorunlu kontrol `ci` adı hiçbir işte kalmaz)', boz: (c) => sd(c, kapiAr(c), /^name: ci$/, 'name: ci-kapi'), beklenen: ['toplayıcı işinin adı `ci` olmalı', 'zorunlu kontrol adı `ci` TAM BİR işte'] },
+  { ad: 'derleme işinin görünen adı geri `ci` olur (iki iş aynı adı taşır: koruma yanlış işe bağlanır)', boz: (c) => sd(c, isAr(c, CI_ISI), /^name: ci-derleme$/, 'name: ci'), beklenen: ['derleme işinin (jobs.ci) görünen adı `ci-derleme` olmalı', 'zorunlu kontrol adı `ci` TAM BİR işte'] },
+  { ad: 'derleme işinin görünen adı silinir (iş kimliği `ci` adı olarak kalır, toplayıcıyla çakışır)', boz: (c) => sd(c, isAr(c, CI_ISI), /^name: ci-derleme$/, null), beklenen: ['derleme işinin (jobs.ci) görünen adı `ci-derleme` olmalı', 'zorunlu kontrol adı `ci` TAM BİR işte'] },
+  { ad: 'derleme işine eski shard bekleme adımı geri eklenir (runner shard bitene dek tutulur)', boz: (c) => c.replace('      - name: Build (blocking)\n', `      - name: ${ESKI_BEKLE_ADI}\n        run: node scripts/ci/test-shard-bekle.cjs\n\n      - name: Build (blocking)\n`), beklenen: ['derleme işinde eski shard bekleme adımı duruyor'] },
+  { ad: 'toplayıcı needs satırından test-shard düşer (shard sonucu okunmaz)', boz: (c) => sd(c, kapiAr(c), /^needs:/, 'needs: [ci]'), beklenen: ['needs satırı beklenen TAM'] },
+  { ad: 'toplayıcı needs satırından derleme işi (ci) düşer (derleme sonucu okunmaz)', boz: (c) => sd(c, kapiAr(c), /^needs:/, 'needs: [test-shard]'), beklenen: ['needs satırı beklenen TAM'] },
+  { ad: 'toplayıcı needs satırı silinir (derleme ve shard bitmeden karar verir)', boz: (c) => sd(c, kapiAr(c), /^needs:/, null), beklenen: ['toplayıcı işinde needs yok'] },
+  { ad: 'toplayıcı if satırı silinir (needs kırmızıyken iş atlanır: zorunlu kontrol "atlandı" ile geçebilir)', boz: (c) => sd(c, kapiAr(c), /^if:/, null), beklenen: ['toplayıcı işinin if satırı beklenen TAM'] },
+  { ad: 'toplayıcı if satırı `success()` olur (needs kırmızıyken iş atlanır)', boz: (c) => sd(c, kapiAr(c), /^if:/, 'if: ${{ success() }}'), beklenen: ['toplayıcı işinin if satırı beklenen TAM'] },
+  { ad: 'toplayıcı if satırı `!cancelled()` olur (iptalde iş atlanır)', boz: (c) => sd(c, kapiAr(c), /^if:/, 'if: ${{ !cancelled() }}'), beklenen: ['toplayıcı işinin if satırı beklenen TAM'] },
+  { ad: 'toplayıcı işine `continue-on-error: true` (kırmızı karar iş düzeyinde yutulur)', boz: (c) => se(c, kapiAr(c), 'ci-kapi:', 'continue-on-error: true', 2), beklenen: ['toplayıcı işinde beklenmeyen job düzeyi anahtar `continue-on-error`'] },
+  { ad: 'toplayıcı işine `environment:` (onay bekletir)', boz: (c) => se(c, kapiAr(c), 'ci-kapi:', 'environment: production', 2), beklenen: ['toplayıcı işinde beklenmeyen job düzeyi anahtar `environment`'] },
+  { ad: 'toplayıcı timeout-minutes silinir (takılan iş 360 dk yakar)', boz: (c) => sd(c, kapiAr(c), /^timeout-minutes:/, null), beklenen: ['toplayıcı işinin timeout-minutes değeri'] },
+  { ad: 'toplayıcı timeout-minutes 60 olur', boz: (c) => sd(c, kapiAr(c), /^timeout-minutes:/, 'timeout-minutes: 60'), beklenen: ['toplayıcı işinin timeout-minutes değeri'] },
+  { ad: 'toplayıcı checkout sparse-checkout girdisi düşer (tüm depo çekilir)', boz: (c) => sd(c, kapiCheckoutAr(c), /^sparse-checkout:/, null), beklenen: ['toplayıcı Checkout adımında sparse-checkout girdisi yok'] },
+  { ad: 'toplayıcı checkout kimlik bilgisini saklar (persist-credentials: true)', boz: (c) => sd(c, kapiCheckoutAr(c), /^persist-credentials:/, 'persist-credentials: true'), beklenen: ['toplayıcı Checkout adımında persist-credentials değeri beklenen değil'] },
+  { ad: "toplayıcı checkout commit'e sabitli değil (etiket)", boz: (c) => sd(c, kapiCheckoutAr(c), /^uses:/, 'uses: actions/checkout@v7'), beklenen: ["toplayıcı checkout adımı actions/checkout'u 40 haneli commit'e sabitlemiyor"] },
+  { ad: 'toplayıcı checkout adımına if (betik çekilmez)', boz: (c) => adimaEkle(c, kapiCheckoutAr(c), "if: github.event_name == 'push'"), beklenen: ['toplayıcı checkout adımı if taşıyor'] },
+  { ad: 'toplayıcı adımı silinir (karar hiç verilmez, iş yeşil biter)', boz: (c) => aralikSil(c, toplayiciAr(c)), beklenen: [`"${TOPLAYICI_ADIM_ADI}" adımı TAM BİR tane olmalı (bulunan 0)`] },
+  { ad: 'toplayıcı adımına if (adım atlanır, iş yeşil biter)', boz: (c) => adimaEkle(c, toplayiciAr(c), "if: github.event_name == 'pull_request'"), beklenen: ['toplayıcı adımı if taşıyor'] },
+  { ad: 'toplayıcı adımına `continue-on-error: true`', boz: (c) => adimaEkle(c, toplayiciAr(c), 'continue-on-error: true'), beklenen: [`toplayıcı adımı "${TOPLAYICI_ADIM_ADI}" continue-on-error taşıyor`] },
+  { ad: 'toplayıcı run satırına `|| true` (kırmızı karar yutulur)', boz: (c) => sd(c, toplayiciAr(c), TOPLAYICI_RUN, `${TOPLAYICI_RUN} || true`), beklenen: [`toplayıcı adımı "${TOPLAYICI_ADIM_ADI}" run komutu hatayı yutuyor`] },
+  { ad: 'toplayıcı run satırı başka betiği koşar', boz: (c) => sd(c, toplayiciAr(c), TOPLAYICI_RUN, 'run: node scripts/ci/ci-toplayici-eski.cjs'), beklenen: ['toplayıcı adımının run satırı beklenen TAM'] },
+  { ad: 'toplayıcı adımından NEEDS_JSON düşer (karar boş girdiyle kırmızı kalır ya da hiç sınanmaz)', boz: (c) => toplayiciEnv(c, 'NEEDS_JSON', null), beklenen: ['toplayıcı adımında NEEDS_JSON ortam değişkeni yok'] },
+  { ad: 'toplayıcı NEEDS_JSON yalnız derleme işini taşır (shard sonucu okunmaz)', boz: (c) => toplayiciEnv(c, 'NEEDS_JSON', '${{ toJSON(needs.ci) }}'), beklenen: ['toplayıcı adımında NEEDS_JSON değeri beklenen değil'] },
+  { ad: "toplayıcı OLAY sabit 'push' olur (pull_request'te shard beklenmez)", boz: (c) => toplayiciEnv(c, 'OLAY', 'push'), beklenen: ['toplayıcı adımında OLAY değeri beklenen değil'] },
+  { ad: 'toplayıcı adımından EYLEM düşer (edited ayırt edilemez)', boz: (c) => toplayiciEnv(c, 'EYLEM', null), beklenen: ['toplayıcı adımında EYLEM ortam değişkeni yok'] },
+  { ad: 'toplayıcı adımına fazladan ortam değişkeni (KARAR: yeşil)', boz: (c) => se(c, toplayiciAr(c), 'OLAY: ${{ github.event_name }}', 'KARAR: yesil'), beklenen: ['toplayıcı adımında beklenmeyen ortam değişkeni KARAR'] },
+  { ad: 'toplayıcı işine üçüncü adım eklenir (karar gölgelenir)', boz: (c) => seTam(c, toplayiciAr(c), TOPLAYICI_RUN, ['      - name: Sonradan eklenen adım', '        run: echo x']), beklenen: ['toplayıcı işinde TAM İKİ adım olmalı'] },
+  { ad: "toplayıcı adımı checkout'tan ÖNCEYE taşınır (betik henüz yokken koşar)", boz: (c) => aralikTasi(c, toplayiciAr(c), kapiCheckoutAr(c), 'once'), beklenen: ['toplayıcı adımı işin SON adımı değil'] },
+  { ad: 'toplayıcı adımı İKİ kez bulunur (biri sahte)', boz: (c) => seTam(c, toplayiciAr(c), TOPLAYICI_RUN, [`      - name: ${TOPLAYICI_ADIM_ADI}`, '        run: echo sahte']), beklenen: [`"${TOPLAYICI_ADIM_ADI}" adımı TAM BİR tane olmalı (bulunan 2)`] },
 
   // ── izinler ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  { ad: '`actions: read` düşer (bekleyici koşunun işlerini okuyamaz: ci hep kırmızı)', boz: (c) => izinSil(c, 'actions: read'), beklenen: ['permissions: actions: read yok'] },
+  { ad: '`actions: read` düşer (edited aynası önceki koşuları okuyamaz)', boz: (c) => izinSil(c, 'actions: read'), beklenen: ['permissions: actions: read yok'] },
   { ad: '`permissions:` bloğu hiç yok', boz: (c) => izinBlokuSil(c), beklenen: ['workflow düzeyi `permissions:` bloğu yok'] },
 ]
 
-describe("INV-CI-SHARD-1 — test-shard işi ve ci bekleme adımı ci.yml'ye doğru bağlı", () => {
+describe("INV-CI-SHARD-1 — test-shard işi ve ci toplayıcısı ci.yml'ye doğru bağlı", () => {
   const ci = CI_METNI
 
   it('bugünkü ci.yml bağlantı kurallarına uyuyor', () => {
@@ -742,78 +802,78 @@ describe("INV-CI-SHARD-1 — test-shard işi ve ci bekleme adımı ci.yml'ye do�
     expect(denetle(ci.replace(/\n {4}steps:\n/g, '\n    adimlar:\n')).join('|')).toContain('ayrıştırılamadı')
     expect(isAdimlari(ci, SHARD_ISI).length).toBeGreaterThanOrEqual(5)
     expect(isAdimlari(ci, CI_ISI).length).toBeGreaterThanOrEqual(20)
+    expect(isAdimlari(ci, KAPI_ISI)).toHaveLength(2)
     expect(matrisDegerleri(ci)).toEqual(Array.from({ length: N0 }, (_, i) => i + 1))
     expect(N0).toBeGreaterThanOrEqual(2)
   })
 
-  it('shard sayısı dört yerde AYNI: matrix, `--toplam`, `ci` SHARD_TOPLAM ve iş adındaki /N; bekleyicinin beklediği adlar işin gerçek adlarıyla birebir', () => {
+  it('shard sayısı üç yerde AYNI: matrix, `--toplam` ve iş adındaki /N; iş adları beklenen biçimde', () => {
     const ad = isAdi(ci, SHARD_ISI)
     const adN = Number(/\/(\d+)\)$/.exec(ad)?.[1])
     const shardDagit = isAdimlari(ci, SHARD_ISI).find((a) => a.ad.startsWith(SHARD_DAGIT_ONEKI))
     const dagitN = Number(/--toplam\s+(\d+)/.exec((shardDagit ? tekSatirRun(shardDagit) : null) ?? '')?.[1])
-    const bekleN = Number(/^'(\d+)'$/.exec(isAdimlari(ci, CI_ISI).find((a) => a.ad === BEKLE_ADI)?.env.get('SHARD_TOPLAM') ?? '')?.[1])
-    expect([adN, dagitN, bekleN]).toEqual([N0, N0, N0])
+    expect([adN, dagitN]).toEqual([N0, N0])
     const gercek = (matrisDegerleri(ci) ?? []).map((v) => ad.replace('${{ matrix.shard }}', String(v)))
-    expect(gercek).toEqual(BEKLE.beklenenAdlar(N0))
+    expect(gercek).toEqual(beklenenAdlar(N0))
   })
 
-  it('olay bölüşümü: test-shard işi, bekleme adımı ve ci Test dışlaması AYNI ifadeyi taşır (her olayda testler TAM BİR yerde koşar)', () => {
+  it('olay bölüşümü: test-shard işi ve ci Test dışlaması AYNI ifadeyi taşır (her olayda testler TAM BİR yerde koşar)', () => {
     const s = ci.split('\n')
     const is = isAraligi(s, SHARD_ISI)
     const isIf = `if: ${cocuklar(s, is?.bas ?? 0).find((k) => k.anahtar === 'if')?.deger}`
-    const bekle = isAdimlari(ci, CI_ISI).find((a) => a.ad === BEKLE_ADI)
     const test = isAdimlari(ci, CI_ISI).find((a) => a.ad === 'Test')
     expect(isIf).toBe(SHARD_IF)
-    expect(bekle ? adimIfSatirlari(bekle) : null).toEqual([isIf])
     expect(test ? adimIfSatirlari(test) : null).toEqual([`if: steps.ayna.outputs.atla != 'true' && !(${isIf.slice('if: '.length)})`])
-    // dört yerde aynı ifade (iş, bekleme adımı, Test dışlaması, ALT-38e hızlı yol adımı: shard olayında ve sınıf `belge` iken): biri değişirse test kırmızı (yorum satırları sayılmaz: yorum düzeltmesi bu testi kırmızı yapmaz)
-    expect(yorumsuz(s).join('\n').split(SHARD_OLAYI).length - 1).toBe(4)
+    // üç yerde aynı ifade (iş, Test dışlaması, ALT-38e hızlı yol adımı: shard olayında ve sınıf `belge` iken): biri değişirse test kırmızı (yorum satırları sayılmaz: yorum düzeltmesi bu testi kırmızı yapmaz)
+    expect(yorumsuz(s).join('\n').split(SHARD_OLAYI).length - 1).toBe(3)
   })
 
-  it('bekleme adımı `ci` işinin SON adımı; `ci` job düzeyinde yalnız bilinen anahtarlar; test-shard işi `needs` taşımaz', () => {
-    const adimlar = isAdimlari(ci, CI_ISI)
-    expect(adimlar[adimlar.length - 1]?.ad).toBe(BEKLE_ADI)
+  it('derleme işi (`ci`) job düzeyinde yalnız bilinen anahtarlar; görünen ad `ci-derleme`; test-shard işi `needs` taşımaz; toplayıcı `ci` adını taşıyan TEK iştir', () => {
     const s = ci.split('\n')
     const ciAr = isAraligi(s, CI_ISI)
     expect(
       cocuklar(s, ciAr?.bas ?? 0)
         .map((k) => k.anahtar)
         .sort(),
-    ).toEqual(['defaults', 'runs-on', 'steps', 'timeout-minutes'])
+    ).toEqual(['defaults', 'name', 'runs-on', 'steps', 'timeout-minutes'])
+    expect(isAdi(ci, CI_ISI)).toBe(DERLEME_GORUNEN_AD)
     const shardAr = isAraligi(s, SHARD_ISI)
     expect(cocuklar(s, shardAr?.bas ?? 0).some((k) => k.anahtar === 'needs')).toBe(false)
+    expect([...gorunenAdlar(ci).entries()].filter(([, ad]) => ad === KAPI_GORUNEN_AD).map(([id]) => id)).toEqual([KAPI_ISI])
   })
 
-  it("bekleyici ↔ ci.yml: YAML'ın verdiği ortamla bekleyici GEÇERLİ ortam görür (sahte API, tüm shard success → 0); biri kırmızıysa ya da ortam eksikse 1", async () => {
-    const bekle = isAdimlari(ci, CI_ISI).find((a) => a.ad === BEKLE_ADI)
-    expect(bekle, 'bekleme adımı yok').toBeDefined()
-    const ornek = (d: string): string =>
-      d
-        .replace('${{ github.token }}', 'ornek-jeton')
-        .replace('${{ github.repository }}', 'sahip/depo')
-        .replace('${{ github.run_id }}', '123456789')
-        .replace('${{ github.run_attempt }}', '2')
-        .replace(/^'(.*)'$/, '$1')
-    const env: Record<string, string> = {}
-    for (const [k, v] of bekle?.env ?? new Map<string, string>()) env[k] = ornek(v)
-    const isler = (sonuclar: string[]): IsKaydi[] => [
-      { name: 'ci', status: 'in_progress', conclusion: null },
-      ...BEKLE.beklenenAdlar(N0).map((name, i) => ({ name, status: 'completed', conclusion: sonuclar[i] ?? 'success' })),
-    ]
-    const calistir = async (e: Record<string, string>, sonuclar: string[] = []): Promise<{ kod: number; cikti: string }> => {
+  it("toplayıcı ↔ ci.yml: YAML'ın verdiği ortamla toplayıcı çalışır (hepsi success → 0); iptal/atlanan shard, düşen derleme, bozuk girdi → 1", () => {
+    const toplayici = isAdimlari(ci, KAPI_ISI).find((a) => a.ad === TOPLAYICI_ADIM_ADI)
+    expect(toplayici, 'toplayıcı adımı yok').toBeDefined()
+    const ornek = (sonuc: { ci: string; shard: string }, olay = 'pull_request', eylem = 'synchronize'): Record<string, string> => {
+      const env: Record<string, string> = {}
+      for (const [k, v] of toplayici?.env ?? new Map<string, string>()) {
+        env[k] = v
+          .replace('${{ toJSON(needs) }}', JSON.stringify({ ci: { result: sonuc.ci }, 'test-shard': { result: sonuc.shard } }))
+          .replace('${{ github.event_name }}', olay)
+          .replace('${{ github.event.action }}', eylem)
+      }
+      return env
+    }
+    const calistir = (env: Record<string, string>): { kod: number; cikti: string } => {
       const satirlar: string[] = []
-      const kod = await BEKLE.main(e, { api: { isler: async () => isler(sonuclar) }, uyku: async () => undefined, simdi: () => 0, yaz: (m) => satirlar.push(m) })
+      const kod = TOPLAYICI.main(env, (m) => satirlar.push(m))
       return { kod, cikti: satirlar.join('\n') }
     }
-    expect((await calistir(env)).kod).toBe(0)
-    const kirmizi = await calistir(env, ['success', 'failure'])
-    expect(kirmizi.kod).toBe(1)
-    expect(kirmizi.cikti).toContain(`test-shard (2/${N0})`)
-    const denemesiz = { ...env }
-    delete denemesiz.KOSU_DENEME
-    const eksik = await calistir(denemesiz)
-    expect(eksik.kod).toBe(1)
-    expect(eksik.cikti).toContain('KOSU_DENEME')
+    expect(calistir(ornek({ ci: 'success', shard: 'success' })).kod).toBe(0)
+    for (const shard of ['failure', 'cancelled', 'skipped']) {
+      const r = calistir(ornek({ ci: 'success', shard }))
+      expect(r.kod, `shard ${shard}`).toBe(1)
+      expect(r.cikti).toContain(`test-shard ${shard}`)
+    }
+    for (const derleme of ['failure', 'cancelled', 'skipped']) expect(calistir(ornek({ ci: derleme, shard: 'success' })).kod, `derleme ${derleme}`).toBe(1)
+    // shard koşmayan olaylarda skipped kabul, derleme yine success olmalı
+    expect(calistir(ornek({ ci: 'success', shard: 'skipped' }, 'push', '')).kod).toBe(0)
+    expect(calistir(ornek({ ci: 'success', shard: 'skipped' }, 'pull_request', 'edited')).kod).toBe(0)
+    expect(calistir(ornek({ ci: 'failure', shard: 'skipped' }, 'pull_request', 'edited')).kod).toBe(1)
+    const eksik = ornek({ ci: 'success', shard: 'success' })
+    delete eksik.NEEDS_JSON
+    expect(calistir(eksik).kod).toBe(1)
   })
 
   describe('sabotaj tablosu: bozulma TÜRLERİ (yakalayan denetim başlıkta sabit)', () => {

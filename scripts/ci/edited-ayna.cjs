@@ -48,7 +48,11 @@ const AYNA_ADIM_ADI = 'edited ayna kararı';
 const IZ_ADIM_ONEKI = 'taban izi ';
 const IZ_DESENI = /^taban izi ([0-9a-f]{40})$/;
 const SHA_DESENI = /^[0-9a-f]{40}$/;
-const IS_ADI = 'ci';
+/** ALT-360: derleme işinin görünen adı. Zorunlu kontrol `ci` artık toplayıcıdır (adımlarında ayna/iz yok); adımlar `ci-derleme` işindedir. */
+const IS_ADI = 'ci-derleme';
+/** ALT-360 ÖNCESİ koşularda derleme işinin adı `ci` idi; eski aday koşular bu adla okunur. Toplayıcının adımı (`ci sonucu`) taşıyan `ci` işi DERLEME sayılmaz. */
+const ESKI_IS_ADI = 'ci';
+const TOPLAYICI_ADIM_ONEKI = 'ci sonucu';
 const ARALIK_SN = 30;
 const BEKLEME_SN = 660;
 const EN_FAZLA_ADAY = 6;
@@ -57,13 +61,23 @@ const MEKANIZMA_YOLLARI = ['scripts/ci/', '.github/workflows/'];
 const MEKANIZMA_DOSYALARI = ['vitest.config.ts', 'package.json'];
 
 /**
+ * Koşunun DERLEME işi (adımları taşıyan iş). ALT-360 sonrası: `ci-derleme`. Önceki koşularda aynı iş `ci` adını taşırdı: o zaman `ci` kabul edilir, ama toplayıcının `ci` işi
+ * (adımı `ci sonucu…`) derleme SAYILMAZ (ayna/iz adımı taşımaz; `tam` diye yanlış okunurdu).
+ */
+function derlemeIsi(isler) {
+  const liste = (isler && isler.jobs) || [];
+  const yeni = liste.find((j) => j && j.name === IS_ADI);
+  if (yeni) return yeni;
+  return liste.find((j) => j && j.name === ESKI_IS_ADI && !(j.steps || []).some((s) => s && String(s.name).startsWith(TOPLAYICI_ADIM_ONEKI))) || null;
+}
+
+/**
  * Bir koşunun TAM koşu mu, AYNA koşusu mu, BELİRSİZ mi olduğunu iş adımlarından çıkarır.
  * `ayna` adımı: yoksa (bu değişiklikten ÖNCEKİ koşu) hepsi tamdı; `skipped` ise edited olayı değildi (tam);
  * `success` ise ayna koşusudur; sonuçsuz (henüz değerlendirilmemiş) ise belirsiz.
  */
 function siniflandir(isler) {
-  const liste = (isler && isler.jobs) || [];
-  const is = liste.find((j) => j.name === IS_ADI);
+  const is = derlemeIsi(isler);
   if (!is) return 'belirsiz';
   const adim = (is.steps || []).find((s) => String(s.name).startsWith(AYNA_ADIM_ADI));
   if (!adim) return 'tam';
@@ -78,7 +92,7 @@ function siniflandir(isler) {
  * İz yoksa, adım başarısızsa/atlandıysa, SHA geçersizse ya da birden fazla iz adımı varsa null (iz yok = kanıt yok).
  */
 function izTabani(isler) {
-  const is = ((isler && isler.jobs) || []).find((j) => j.name === IS_ADI);
+  const is = derlemeIsi(isler);
   if (!is) return null;
   const izler = (is.steps || []).filter((s) => s && s.conclusion === 'success' && IZ_DESENI.test(String(s.name)));
   if (izler.length !== 1) return null;

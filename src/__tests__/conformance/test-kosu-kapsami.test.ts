@@ -235,7 +235,10 @@ function kanonik(satir: readonly string[]): string[] {
 }
 
 /** Bir işin başlığında bulunabilecek anahtarlar. Başkası (if, continue-on-error, environment, needs, strategy ...) testi atlatır ya da bekletir. */
-const IZINLI_IS_ANAHTARI = ['defaults', 'runs-on', 'timeout-minutes']
+/** `name`: yalnız görünen ad (ALT-360: derleme işi `ci-derleme`); iş koşulu, continue-on-error ve environment gibi atlatan/bekleten anahtarlar yine yasak. */
+const IZINLI_IS_ANAHTARI = ['defaults', 'name', 'runs-on', 'timeout-minutes']
+/** `name` anahtarının tek izinli değeri, iş başına (ALT-360): başka görünen ad (ya da dunya-durumu'nda hiç ad) KIRMIZI; zorunlu kontrol görünen ada bağlıdır. */
+const IZINLI_IS_ADI: Readonly<Record<string, string>> = { ci: 'ci-derleme' }
 /** Kabuk `bash` olmazsa GitHub `bash -e` verir, pipefail YOK: `... | tee x.log` komutunun çıkışı tee'den gelir (hep 0) ve kırmızı yutulur. */
 const KABUK_BLOGU = ['  defaults:', '    run:', '      shell: bash']
 const DUNYA_ADIMI = [
@@ -275,6 +278,11 @@ function isBasligiHatalari(dosya: string, yml: string, isAdi: string): string[] 
     .filter((x) => girinti(x) === 2)
     .map((x) => x.trim().split(':')[0])
     .filter((k) => !IZINLI_IS_ANAHTARI.includes(k))
+  const adSatiri = baslik.filter((x) => girinti(x) === 2 && x.trim().startsWith('name:'))
+  const beklenenAd = IZINLI_IS_ADI[isAdi]
+  if ((adSatiri.length || beklenenAd !== undefined) && (beklenenAd === undefined || adSatiri.length !== 1 || adSatiri[0].trim() !== `name: ${beklenenAd}`)) {
+    ihlal.push(`${dosya}: "${isAdi}" işinin görünen adı ${beklenenAd === undefined ? 'hiç olmamalı' : `"${beklenenAd}" olmalı`} (bulunan: ${JSON.stringify(adSatiri.map((x) => x.trim()))}): zorunlu kontrol görünen ada bağlıdır`)
+  }
   if (yabanci.length) {
     ihlal.push(`${dosya}: "${isAdi}" işinde izin verilmeyen anahtar [${yabanci.join(', ')}]: iş koşulu / continue-on-error / environment testi sessizce atlatır ya da bekletir`)
   }
@@ -897,6 +905,8 @@ describe('INV-TEST-KOSU-1 — her test dosyası bir yerde koşar, çıkan testin
       ['push yalniz başka dal', degistir(ciN, /branches: \[master\]/, 'branches: [main]'), /push tetikleyicisi/],
       ['push tetikleyicisi silinir', degistir(ciN, /\n {2}push:\n {4}branches: \[master\]/, ''), /push tetikleyicisi/],
       ['iş koşulu', degistir(ciN, /( {4}runs-on: ubuntu-latest\n)/, "$1    if: github.event_name == 'pull_request'\n"), /izin verilmeyen anahtar \[if\]/],
+      ['iş adı başka değer', degistir(ciN, /( {4}name: )ci-derleme\n/, '$1ci\n'), /görünen adı "ci-derleme" olmalı/],
+      ['iş adı silinir', degistir(ciN, / {4}name: ci-derleme\n/, ''), /ci-derleme|görünen ad/],
       ['iş koşulu steps sonrasında', ciIsSonunaEkle(ciN, "    if: github.event_name == 'pull_request'"), /izin verilmeyen anahtar \[if\]/],
       ['iş continue-on-error steps sonrasında', ciIsSonunaEkle(ciN, '    continue-on-error: true'), /izin verilmeyen anahtar \[continue-on-error\]/],
       ['iş continue-on-error', degistir(ciN, /( {4}runs-on: ubuntu-latest\n)/, '$1    continue-on-error: true\n'), /izin verilmeyen anahtar \[continue-on-error\]/],

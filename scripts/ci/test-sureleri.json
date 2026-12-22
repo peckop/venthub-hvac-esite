@@ -3,7 +3,6 @@
   "_olcum": "2026-10-06 yerel tam koşu (filo yükü altında): sıralama ve pay güvenilir, mutlak saniye değildir. Kaynak: docs/audits/ci-test-olcum-2026-10-06.csv (sure_sn).",
   "varsayilan_sn": 0.1,
   "sureler": {
-    "scripts/ci/__tests__/test-shard-bekle.test.ts": 0.6,
     "scripts/ci/__tests__/test-shard-secim.test.ts": 0.9,
     "scripts/ci/__tests__/test-shard.test.ts": 2.2,
     "scripts/icerik-hatti/__tests__/aile-metni-yaz.test.ts": 1.2,
