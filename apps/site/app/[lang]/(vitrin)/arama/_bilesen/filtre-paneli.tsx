@@ -2,7 +2,14 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, type CSSProperties } from 'react'
-import { FloatingNav } from '@/components/ds/navigation/FloatingNav'
+import { ALT_CUBUK_USTU, FloatingNav } from '@/components/ds/navigation/FloatingNav'
+
+/**
+ * AR-34: telefonda Filtrele düğmesinin alt kenarı. Kabuk alt yığının (alt sekme ya da satın alma çubuğu + kıyas tepsisi) yüksekliğini kökte
+ * `--alt-yigin` (px) olarak yazar; düğme yığının 12 px üstünde durur. Alt çubuğun ortasındaki Teklif düğmesi çubuktan taşar, bu yüzden DS'in
+ * alt çubuk üstü (`ALT_CUBUK_USTU`, 96) alt sınırdır: değişken yokken ya da yalnız alt çubuk varken konum eskisi gibi kalır.
+ */
+const ALT_YIGIN_USTU = `max(${ALT_CUBUK_USTU}px, calc(var(--alt-yigin, 0px) + var(--bosluk-12)))`
 import { Chip } from '@/components/ds/surface/Chip'
 import { Panel } from '@/components/ds/surface/Panel'
 
@@ -94,7 +101,7 @@ export function FiltrePaneli({
       </section>
 
       <div className="md:hidden" data-arama-filtre-mobil="">
-        <FloatingNav onFiltrele={() => setAcik(true)} filtreSayisi={secimSayisi} metin={{ 'ds.filtrele': metin['ds.filtrele'] ?? null }} />
+        <FloatingNav onFiltrele={() => setAcik(true)} filtreSayisi={secimSayisi} metin={{ 'ds.filtrele': metin['ds.filtrele'] ?? null }} style={{ bottom: ALT_YIGIN_USTU }} />
         <Panel
           acik={acik}
           mobil
