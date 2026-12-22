@@ -82,7 +82,7 @@ describe('destek sayfası', () => {
     render(await Sayfa(ozellik('en')))
     expect(screen.getByRole('heading', { level: 1, name: 'Technical support' })).toBeTruthy()
     const kisa = document.querySelector('[data-destek="kisa"]') as HTMLElement
-    expect(within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/en/support#sss', '/en/documents', '/en/legal/warranty', '/en/legal/delivery'])
+    expect(within(kisa).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/en/support#faq', '/en/documents', '/en/legal/warranty', '/en/legal/delivery'])
     expect(screen.getByRole('link', { name: /KVKK|privacy|Privacy/i }).getAttribute('href')).toBe('/en/legal/privacy-notice')
   })
 
