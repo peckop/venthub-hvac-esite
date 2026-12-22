@@ -54,7 +54,7 @@ const ritual = require_(path.join(KOK, 'scripts', 'hijyen', 'merge-ritueli.cjs')
   onayGecerli: (ham: unknown) => { gecerli: boolean; sebep: string; metin: string }
   ONAY_ASGARI: number
   okumaSorusuGerekli: (dosyalar: unknown) => boolean
-  imajIptalUyarisi: (dosyalar: unknown, kosular: unknown) => string[]
+  imajIptalUyarisi: (dosyalar: unknown, kosular: unknown, yollar?: unknown) => string[]
   OKUMA_SORUSU_METNI: string
   kartDurumGerekli: (dosyalar: unknown) => { gerekli: boolean; dogrulayiciDegisti: boolean; tetikleyen: string[] }
   KART_DURUM_YOLLARI: string[]
@@ -421,6 +421,19 @@ describe('INV-RITUEL-2 · okuma sorusu (kanca/ayar/MCP sınıfı)', () => {
     expect(ritual.imajIptalUyarisi(['apps/site/x.ts'], [])).toEqual([])
   })
 
+  it('ARC-428 imaj uyarısı yolları iş akışından gelir: yalnız pnpm-lock.yaml / src/types değişen PR da uyarır; yollar yoksa apps/ yedeği', () => {
+    const yollar = ['apps/site/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'src/types/**', '.github/workflows/yeni-site-imaj.yml']
+    const k = [{ headSha: 'abcdef012' }]
+    expect(ritual.imajIptalUyarisi(['pnpm-lock.yaml'], k, yollar)).toHaveLength(1)
+    expect(ritual.imajIptalUyarisi(['src/types/database.types.ts'], k, yollar)).toHaveLength(1)
+    expect(ritual.imajIptalUyarisi(['docs/x.md'], k, yollar)).toEqual([])
+    expect(ritual.imajIptalUyarisi(['pnpm-lock.yaml'], k, null)).toEqual([])
+    expect(ritual.imajIptalUyarisi(['apps/site/x.ts'], k, null)).toHaveLength(1)
+    // ritüelin okuyacağı gerçek iş akışı lock dosyasını tetik yolu sayar (liste kayarsa bu test haber verir)
+    const yml = fs.readFileSync(path.join(KOK, '.github', 'workflows', 'yeni-site-imaj.yml'), 'utf8')
+    expect(yml).toMatch(/^\s+- pnpm-lock\.yaml\s*$/m)
+  })
+
   it('ARC-428 imaj uyarısı ÖLÇÜLEMEDİ kolları: dosya listesi ya da koşu listesi okunamazsa "OLCULEMEDI" der, fırlatmaz; apps/** yoksa koşu okunamasa da sessiz', () => {
     expect(ritual.imajIptalUyarisi(null, [])[0]).toContain('OLCULEMEDI')
     expect(ritual.imajIptalUyarisi(['apps/site/x.ts'], null)[0]).toContain('OLCULEMEDI')
@@ -431,10 +444,10 @@ describe('INV-RITUEL-2 · okuma sorusu (kanca/ayar/MCP sınıfı)', () => {
 
   it('ARC-428 kaynak kilidi: CLI uyarıyı yeni-site-imaj.yml koşularından üretir, madde (ekle) ya da çıkış koduna bağlamaz; iş akışı adı eşleşir', () => {
     const k = fs.readFileSync(path.join(KOK, 'scripts', 'hijyen', 'merge-ritueli.cjs'), 'utf8').replace(/\r\n/g, '\n')
-    const blok = k.slice(k.indexOf('// ARC-428: master'), k.indexOf('// ARC-428: master') + 700)
+    const blok = k.slice(k.indexOf('// ARC-428: master'), k.indexOf('// ARC-428: master') + 1000)
     expect(blok).toContain("'--workflow', 'yeni-site-imaj.yml'")
     expect(blok).toContain("'--status', 'in_progress'")
-    expect(blok).toContain('imajIptalUyarisi(degisenDosyalar, kosular)')
+    expect(blok).toContain('imajIptalUyarisi(degisenDosyalar, kosular, imajYollari)')
     expect(blok).not.toMatch(/\bekle\(|process\.exit/)
     const yml = fs.readFileSync(path.join(KOK, '.github', 'workflows', 'yeni-site-imaj.yml'), 'utf8')
     expect(yml).toMatch(/^name: Yeni site imajı \(GHCR\)/m)

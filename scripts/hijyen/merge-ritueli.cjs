@@ -945,9 +945,11 @@ function okumaSorusuGerekli(dosyalar) {
  * @param {Array<{headSha?:string}>|null} kosular  master'da süren imaj koşuları; null = okunamadı
  * @returns {string[]}
  */
-function imajIptalUyarisi(dosyalar, kosular) {
+function imajIptalUyarisi(dosyalar, kosular, yollar) {
   if (!Array.isArray(dosyalar)) return ['  bilgi   imaj iptal uyarisi: OLCULEMEDI (degisen dosyalar okunamadi); birlestirme durmaz']
-  const apps = dosyalar.some((d) => typeof d === 'string' && d.replace(/\\/g, '/').startsWith('apps/'))
+  // Yollar yeni-site-imaj.yml'in tetik listesinden gelir (lock, workspace, src/types dahil); okunamazsa yalnız apps/ (shortcut: eksik yol, yml okunamazsa).
+  const desenler = Array.isArray(yollar) && yollar.length > 0 ? yollar : ['apps/**']
+  const apps = dosyalar.some((d) => typeof d === 'string' && desenler.some((p) => yolDeseniEslesir(p, d)))
   if (!apps) return []
   if (!Array.isArray(kosular)) return ['  bilgi   imaj iptal uyarisi: OLCULEMEDI (gh run list okunamadi, ag/yetki); birlestirme durmaz']
   return kosular.map((k) => {
@@ -1171,10 +1173,15 @@ if (require.main === module) {
   // ARC-428: master'da yeni site imajı koşusu sürerken apps/** birleştirmesi onu iptal eder (UYARI, madde değil).
   {
     let kosular = null
+    let imajYollari = null
+    try {
+      const c = imajKapisiCoz(git(['show', 'origin/master:.github/workflows/yeni-site-imaj.yml']))
+      if (!c.hata) imajYollari = c.yollar
+    } catch { imajYollari = null }
     try {
       kosular = JSON.parse(gh(['run', 'list', '--workflow', 'yeni-site-imaj.yml', '--branch', 'master', '--status', 'in_progress', '--json', 'headSha,databaseId']))
     } catch { kosular = null }
-    for (const s of imajIptalUyarisi(degisenDosyalar, kosular)) yaz(s)
+    for (const s of imajIptalUyarisi(degisenDosyalar, kosular, imajYollari)) yaz(s)
   }
 
   yaz('')
