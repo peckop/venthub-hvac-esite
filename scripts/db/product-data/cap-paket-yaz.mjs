@@ -101,7 +101,7 @@ export function argumanlar(argv) {
 
 /* ───────────────────────── canlı katalog_model.teknik ───────────────────────── */
 /**
- * @param {{ cikti: string, apply?: boolean, rollback?: string, sadece?: string, kiraci?: string }} a
+ * @param {{ cikti: string, apply?: boolean, rollback?: string, sadece?: string, kiraci?: string, 'beklenen-ozet'?: string }} a
  * @param {{ satirlar: Array<{ sku: string, alan: string, deger: number }> }} manifest
  * @param {{ manifest: string }} planSha
  */
@@ -219,7 +219,7 @@ export async function canli(a, manifest, planSha) {
 
 /* ───────────────────────── UnoPIM (values.common) ───────────────────────── */
 /**
- * @param {{ cikti: string, apply?: boolean, rollback?: string, sadece?: string }} a
+ * @param {{ cikti: string, apply?: boolean, rollback?: string, sadece?: string, 'beklenen-ozet'?: string }} a
  * @param {{ satirlar: Array<{ sku: string, alan: string, deger: number }> }} manifest
  * @param {{ manifest: string }} planSha
  */
