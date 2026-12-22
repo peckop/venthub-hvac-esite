@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, configure, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import type { HesapAdresi } from '@/lib/hesap/adres'
@@ -6,17 +6,19 @@ import type { HesapFaturaProfili } from '@/lib/hesap/fatura-profili'
 import { hata, type HesapHataKodu } from '@/lib/hesap/ortak'
 import { hesapMetniDilden } from './dilden-metin'
 import { HesapSayfasi, type HesapSayfasiProps } from './hesap-sayfasi'
+import { HESAP_SEKMELERI, type HesapSekmesi } from './sekmeler'
 
 /**
- * Hesabım sayfa gövdesi (STS-27): üç durum. (1) oturum yok: tek mesaj ve giriş bağlantısı, form ve liste YOK; (2) her bölüm kendi
- * okuma sonucuyla çizilir (biri okunamasa öteki çalışır); (3) başarı: iki bölüm. Her bölümün hatası ayrı ve anlamlıdır, ham hata
- * görünmez. Beklenen DAVRANIŞ elle yazılmıştır; metin sözlükten (`T` aynı sözlüğü okur).
+ * Hesabım sayfa gövdesi (STS-27, TSR-199 HT-1..8): yedi sekmeli kabuk. (1) oturum yok: tek mesaj ve giriş bağlantısı, menü, form ve liste
+ * YOK; (2) her bölüm kendi okuma sonucuyla çizilir (biri okunamasa öteki çalışır); (3) başarı: kimlik kartı, yedi sekme, seçili sekmenin
+ * gövdesi, h1 sekmeye göre. Beklenen DAVRANIŞ şartnameden elle yazılmıştır; metin sözlükten (`T` aynı sözlüğü okur).
  */
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 // Yük altında axe'li testler 5 sn'yi aşabilir: sahte flaky olmasın.
 vi.setConfig({ testTimeout: 30_000 })
+configure({ asyncUtilTimeout: 30_000 })
 
 const metin = hesapMetniDilden('tr')
 const T = (anahtar: string): string => metin[anahtar] ?? `⟦${anahtar}⟧`
@@ -59,10 +61,18 @@ const EYLEMLER = {
 function props(ek: Partial<HesapSayfasiProps> = {}): HesapSayfasiProps {
   return {
     metin,
+    sekme: 'genel',
+    kullanici: { ad: null, eposta: 'ayse@example.com' },
     adresler: { tur: 'tamam', adresler: [ADRES] },
     profiller: { tur: 'tamam', profiller: [PROFIL] },
     girisHref: '/tr/auth/login',
     hesapHref: '/tr/hesap',
+    cikisHref: null,
+    anasayfaHref: '/tr',
+    dil: 'tr',
+    urunlerHref: '/tr/urunler',
+    teklifIsteHref: '/tr/teklif-iste',
+    destekHref: '/tr/destek',
     ...EYLEMLER,
     ...ek,
   }
@@ -72,36 +82,212 @@ const hataSonucu = (kod: HesapHataKodu) => hata(kod)
 
 afterEach(cleanup)
 
-describe('HesapSayfasi · başarı', () => {
-  it('tek main (atla bağlantısının hedefi), tek h1, iki bölüm', () => {
+describe('HesapSayfasi · kabuk', () => {
+  it('tek main (atla bağlantısının hedefi), tek h1, kırıntı Anasayfa › Hesabım', () => {
     render(<HesapSayfasi {...props()} />)
     const main = screen.getByRole('main')
     expect(main.id).toBe('icerik')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getByRole('heading', { level: 1, name: T('hs.baslik-giris') })).toBeTruthy()
-    expect(within(main).getByRole('region', { name: 'Adreslerim (1)' })).toBeTruthy()
-    expect(within(main).getByRole('region', { name: T('hf.fatura-b') })).toBeTruthy()
+    const kirinti = within(main).getByRole('navigation', { name: T('pn.konum') })
+    expect(within(kirinti).getByRole('link', { name: T('tx.e_anasayfa') }).getAttribute('href')).toBe('/tr')
+    expect(within(kirinti).getByText(T('hs.baslik-giris'))).toBeTruthy()
   })
 
-  it('veriler bölümlere aktarılır: adres ve profil görünür; giriş mesajı yok', () => {
+  it('yedi sekme şartnamedeki sırada; seçili olan aria-current=page, ötekiler değil', () => {
+    render(<HesapSayfasi {...props({ sekme: 'adresler' })} />)
+    const menu = screen.getByRole('navigation', { name: T('hs.menu') })
+    const baglantilar = within(menu).getAllByRole('link').filter((a) => (a.getAttribute('href') ?? '').startsWith('?sekme='))
+    expect(baglantilar.map((a) => a.getAttribute('href'))).toEqual(HESAP_SEKMELERI.map((kod) => `?sekme=${kod}`))
+    expect(baglantilar.map((a) => a.getAttribute('aria-current'))).toEqual(HESAP_SEKMELERI.map((kod) => (kod === 'adresler' ? 'page' : null)))
+  })
+
+  it('menü yazıları: sayı yer tutucusu etikette kalmaz, sayı ayrı rozettir; sıfır da yazılır', () => {
     render(<HesapSayfasi {...props()} />)
+    const menu = screen.getByRole('navigation', { name: T('hs.menu') })
+    expect(menu.textContent).not.toContain('{n}')
+    const siparis = within(menu).getByRole('link', { name: /Siparişlerim/ })
+    expect(siparis.textContent).toBe('Siparişlerim0')
+    expect(within(menu).getByRole('link', { name: /Gönderdiğim talepler/ }).textContent).toBe('Gönderdiğim talepler0')
+    expect(within(menu).getByRole('link', { name: /İade ve servis/ }).textContent).toBe('İade ve servis0')
+    expect(within(menu).getByRole('link', { name: /Adreslerim/ }).textContent).toBe('Adreslerim1')
+    expect(within(menu).getByRole('link', { name: /Genel bakış/ }).textContent).toBe('Genel bakış')
+    expect(within(menu).getByRole('link', { name: /Bilgilerim/ }).textContent).toBe('Bilgilerim')
+  })
+
+  it('kimlik kartı: ad varsa rozet baş harfleri (görünmez etiket), ad ve e-posta', () => {
+    render(<HesapSayfasi {...props({ kullanici: { ad: 'Ayşe Kaya', eposta: 'ayse@example.com' } })} />)
+    const aside = document.querySelector('[data-hesap-kimlik]') as HTMLElement
+    expect(within(aside).getByText('AK').getAttribute('aria-hidden')).toBe('true')
+    expect(within(aside).getByText('Ayşe Kaya')).toBeTruthy()
+    expect(within(aside).getByText('ayse@example.com')).toBeTruthy()
+  })
+
+  it('ad yoksa kimlik kartında yalnız e-posta; rozet çizilmez', () => {
+    render(<HesapSayfasi {...props()} />)
+    const aside = document.querySelector('[data-hesap-kimlik]') as HTMLElement
+    expect(within(aside).getByText('ayse@example.com')).toBeTruthy()
+    expect(aside.querySelector('[aria-hidden="true"]')).toBeNull()
+  })
+
+  it('çıkış bağlantısı yalnız adresi verilince çizilir (ölü bağlantı konmaz)', () => {
+    const { unmount } = render(<HesapSayfasi {...props()} />)
+    expect(screen.queryByRole('link', { name: T('hs.cikis') })).toBeNull()
+    unmount()
+    render(<HesapSayfasi {...props({ cikisHref: '/tr/cikis' })} />)
+    expect(screen.getByRole('link', { name: T('hs.cikis') }).getAttribute('href')).toBe('/tr/cikis')
+  })
+})
+
+describe('HesapSayfasi · h1 sekmeye göre (onaylı karar 3)', () => {
+  it.each(["Ay$&şe", "Ay$'şe", 'Ay$`şe', 'Ay$$şe', '{ad}'])('ad özel değiştirme dizisi taşısa da harfi harfine yazılır: %s', (ad) => {
+    render(<HesapSayfasi {...props({ kullanici: { ad, eposta: 'ayse@example.com' } })} />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`Merhaba, ${ad}`)
+  })
+
+  it('Genel bakış: "Merhaba, {ad}"; ad yoksa e-postanın @ öncesi', () => {
+    render(<HesapSayfasi {...props()} />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Merhaba, ayse')
+  })
+
+  it('Genel bakış: ad varsa ad', () => {
+    render(<HesapSayfasi {...props({ kullanici: { ad: 'Ayşe Kaya', eposta: 'ayse@example.com' } })} />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Merhaba, Ayşe Kaya')
+  })
+
+  it.each([
+    ['teklif', 'Teklif listeniz'],
+    ['iade-servis', 'İade ve Servis'],
+    ['talepler', 'Gönderdiğim talepler'],
+    ['siparisler', 'Siparişlerim'],
+    ['adresler', 'Adreslerim'],
+    ['bilgiler', 'Bilgilerim'],
+  ] as const)('%s sekmesi: h1 sekme adı (prototipteki "Merhaba" tutarsızlığı YOK)', (sekme, baslik) => {
+    render(<HesapSayfasi {...props({ sekme })} />)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(baslik)
+    expect(document.body.textContent).not.toContain('Merhaba')
+  })
+})
+
+describe('HesapSayfasi · Genel bakış (HT-5, HT-6, HT-7)', () => {
+  it('alt metin ve üç sayı kartı sekme bağlantısıdır; sipariş yoksa "Son siparişiniz" bölümü çizilmez', () => {
+    render(<HesapSayfasi {...props()} />)
+    const main = screen.getByRole('main')
+    expect(within(main).getByText(T('hs.merhaba-alt'))).toBeTruthy()
+    const ozet = main.querySelector('[data-hesap-ozet]') as HTMLElement
+    const adres = within(ozet).getByRole('link', { name: new RegExp(T('hs.ozet-adr')) })
+    expect(adres.getAttribute('href')).toBe('?sekme=adresler')
+    expect(adres.textContent).toContain('1')
+    const siparis = within(ozet).getByRole('link', { name: new RegExp(T('hs.ozet-sip')) })
+    expect(siparis.getAttribute('href')).toBe('?sekme=siparisler')
+    expect(siparis.textContent).toContain('0')
+    expect(within(ozet).getByRole('link', { name: new RegExp(T('hs.ozet-teklif')) }).getAttribute('href')).toBe('?sekme=teklif')
+    expect(screen.queryByText(T('hs.son'))).toBeNull()
+  })
+
+  it('adres okunamadıysa kartta sayı yerine tire (yanlış "0" yazılmaz)', () => {
+    render(<HesapSayfasi {...props({ adresler: hataSonucu('ag_hatasi') })} />)
+    const adres = document.querySelector('[data-hesap-ozet] a[href="?sekme=adresler"]')
+    expect(adres?.textContent).toContain('–')
+    expect(adres?.textContent).not.toContain('0')
+  })
+})
+
+describe('HesapSayfasi · Adreslerim ve Bilgilerim', () => {
+  it('adresler sekmesi: yalnız adres defteri; veri aktarılır, giriş mesajı yok', () => {
+    render(<HesapSayfasi {...props({ sekme: 'adresler' })} />)
+    const main = screen.getByRole('main')
+    expect(within(main).getByRole('region', { name: 'Adreslerim (1)' })).toBeTruthy()
+    expect(within(main).queryByRole('region', { name: T('hf.fatura-b') })).toBeNull()
     expect(screen.getByRole('heading', { level: 3, name: 'Ev' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
     expect(screen.queryByText(T('hesap.hata.oturum_yok'))).toBeNull()
   })
 
-  it('boş listeler hata değildir: iki boş durum metni ve iki ekleme düğmesi', () => {
-    render(<HesapSayfasi {...props({ adresler: { tur: 'tamam', adresler: [] }, profiller: { tur: 'tamam', profiller: [] } })} />)
-    expect(screen.getByText(T('hs.adr-bos'))).toBeTruthy()
-    expect(screen.getByText(T('hesap.fatura.bos'))).toBeTruthy()
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.getByRole('button', { name: T('hs.k-adr-ekle') })).toBeTruthy()
-    expect(screen.getByRole('button', { name: T('hesap.fatura.ekle') })).toBeTruthy()
+  it('bilgiler sekmesi: salt okunur ad ve e-posta + fatura bilgisi; adres defteri yok', () => {
+    render(<HesapSayfasi {...props({ sekme: 'bilgiler', kullanici: { ad: 'Ayşe Kaya', eposta: 'ayse@example.com' } })} />)
+    const main = screen.getByRole('main')
+    expect(within(main).getByRole('region', { name: T('hf.fatura-b') })).toBeTruthy()
+    expect(within(main).queryByRole('region', { name: 'Adreslerim (1)' })).toBeNull()
+    const kimlik = within(main).getByRole('region', { name: T('hs.bilgilerim') })
+    expect(within(kimlik).getByText(T('hs.ad'))).toBeTruthy()
+    expect(within(kimlik).getByText(T('hs.eposta'))).toBeTruthy()
+    expect(within(kimlik).queryAllByRole('textbox')).toHaveLength(0)
   })
 
-  it('axe: ihlal yok', async () => {
-    const { container } = render(<HesapSayfasi {...props()} />)
+  it('bilgiler sekmesinde ad yoksa "Ad soyad" satırı çizilmez, e-posta satırı kalır', () => {
+    render(<HesapSayfasi {...props({ sekme: 'bilgiler' })} />)
+    const kimlik = within(screen.getByRole('main')).getByRole('region', { name: T('hs.bilgilerim') })
+    expect(within(kimlik).queryByText(T('hs.ad'))).toBeNull()
+    expect(within(kimlik).getByText('ayse@example.com')).toBeTruthy()
+  })
+
+  it('boş listeler hata değildir: iki boş durum metni ve iki ekleme düğmesi', () => {
+    const bos: Pick<HesapSayfasiProps, 'adresler' | 'profiller'> = { adresler: { tur: 'tamam', adresler: [] }, profiller: { tur: 'tamam', profiller: [] } }
+    const { unmount } = render(<HesapSayfasi {...props({ ...bos, sekme: 'adresler' })} />)
+    expect(screen.getByText(T('hs.adr-bos'))).toBeTruthy()
+    expect(screen.getByRole('button', { name: T('hs.k-adr-ekle') })).toBeTruthy()
+    unmount()
+    render(<HesapSayfasi {...props({ ...bos, sekme: 'bilgiler' })} />)
+    expect(screen.getByText(T('hesap.fatura.bos'))).toBeTruthy()
+    expect(screen.getByRole('button', { name: T('hesap.fatura.ekle') })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('HesapSayfasi · Gönderdiğim talepler ve Siparişlerim: uçsuz boş durum (HT-12, HT-17)', () => {
+  it('talepler: boş kart gizlenmez, çizilir; "Teknik destek" destek sayfasına gider', () => {
+    render(<HesapSayfasi {...props({ sekme: 'talepler' })} />)
+    expect(screen.getByRole('heading', { level: 2, name: T('hs.tal-bos') })).toBeTruthy()
+    expect(screen.getByText(T('hs.tal-bos-ac'))).toBeTruthy()
+    expect(screen.getByRole('link', { name: T('ds.destek-baslik') }).getAttribute('href')).toBe('/tr/destek')
+  })
+
+  it('siparişler: boş kart ve "Ürün gruplarına git"; sipariş satırı ve yazma düğmesi YOK', () => {
+    render(<HesapSayfasi {...props({ sekme: 'siparisler' })} />)
+    const kart = screen.getByRole('heading', { level: 2, name: T('hs.sip-bos') }).parentElement as HTMLElement
+    expect(within(kart).getByText(T('hs.sip-bos-ac'))).toBeTruthy()
+    expect(within(kart).getByRole('link', { name: T('hs.gruplara') }).getAttribute('href')).toBe('/tr/urunler')
+    expect(within(kart).queryAllByRole('button')).toHaveLength(0)
+  })
+
+  it('destek ve ürün grupları adresi yoksa bağlantı çizilmez, kartlar yine görünür', () => {
+    const { unmount } = render(<HesapSayfasi {...props({ sekme: 'talepler', destekHref: null })} />)
+    expect(screen.getByRole('heading', { level: 2, name: T('hs.tal-bos') })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: T('ds.destek-baslik') })).toBeNull()
+    unmount()
+    render(<HesapSayfasi {...props({ sekme: 'siparisler', urunlerHref: null })} />)
+    expect(screen.getByRole('heading', { level: 2, name: T('hs.sip-bos') })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: T('hs.gruplara') })).toBeNull()
+  })
+
+  it('iki sekme de ağ çağrısı yapmaz (kayıt okuması bu dilimde yok)', () => {
+    const fetchSahte = vi.fn()
+    vi.stubGlobal('fetch', fetchSahte)
+    try {
+      const { unmount } = render(<HesapSayfasi {...props({ sekme: 'talepler' })} />)
+      unmount()
+      render(<HesapSayfasi {...props({ sekme: 'siparisler' })} />)
+      expect(fetchSahte).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it.each(['talepler', 'siparisler'] satisfies HesapSekmesi[])('axe: %s sekmesinde ihlal yok', async (sekme) => {
+    const { container } = render(<HesapSayfasi {...props({ sekme })} />)
     expect((await axe(container)).violations).toEqual([])
+  })
+})
+
+describe('HesapSayfasi · Teklif listem sekmesi (HT-9)', () => {
+  it('teklif sekmesi liste uçunu çizer (boş depo: "Teklif listeniz boş"); Genel bakışta boş liste bölümü yok', () => {
+    localStorage.clear()
+    const { unmount } = render(<HesapSayfasi {...props({ sekme: 'teklif' })} />)
+    expect(screen.getByRole('heading', { level: 2, name: T('hs.teklif-bos') })).toBeTruthy()
+    unmount()
+    render(<HesapSayfasi {...props()} />)
+    expect(screen.queryByText(T('hs.teklif-bos'))).toBeNull()
+    expect(screen.queryByRole('region', { name: T('hs.teklif-liste') })).toBeNull()
   })
 })
 
@@ -110,14 +296,16 @@ describe('HesapSayfasi · oturum yok', () => {
     ['adres okuması oturum_yok', { adresler: hataSonucu('oturum_yok') }],
     ['fatura okuması oturum_yok', { profiller: hataSonucu('oturum_yok') }],
     ['ikisi de oturum_yok', { adresler: hataSonucu('oturum_yok'), profiller: hataSonucu('oturum_yok') }],
-  ])('%s: tek mesaj ve giriş bağlantısı; bölüm, form ve liste YOK', (_ad, ek) => {
+  ])('%s: tek mesaj ve giriş bağlantısı; menü, bölüm, form ve liste YOK', (_ad, ek) => {
     render(<HesapSayfasi {...props(ek)} />)
     expect(screen.getByRole('heading', { level: 1, name: T('hs.baslik-giris') })).toBeTruthy()
     expect(screen.getByText(T('hesap.hata.oturum_yok'))).toBeTruthy()
     expect(screen.getByRole('link', { name: T('hs.giris') }).getAttribute('href')).toBe('/tr/auth/login')
     expect(screen.queryAllByRole('region')).toHaveLength(0)
     expect(screen.queryAllByRole('button')).toHaveLength(0)
+    expect(screen.queryByRole('navigation', { name: T('hs.menu') })).toBeNull()
     expect(document.body.textContent).not.toContain('Gül Sk. 1')
+    expect(document.body.textContent).not.toContain('ayse@example.com')
   })
 
   it('giriş adresi rota tablosunda yoksa bağlantı çizilmez, mesaj yine görünür', () => {
@@ -133,38 +321,81 @@ describe('HesapSayfasi · oturum yok', () => {
 })
 
 describe('HesapSayfasi · bölüm hataları bağımsızdır', () => {
-  it('yalnız adres okunamadı: adres bölümünde uyarı ve tekrar dene; fatura bölümü normal çalışır', () => {
-    render(<HesapSayfasi {...props({ adresler: hataSonucu('ag_hatasi') })} />)
+  it('yalnız adres okunamadı: adres sekmesinde uyarı ve tekrar dene; menüde adres sayısı yok', () => {
+    render(<HesapSayfasi {...props({ sekme: 'adresler', adresler: hataSonucu('ag_hatasi') })} />)
     const adres = screen.getByRole('region', { name: 'Adreslerim (0)' })
     expect(within(adres).getByRole('alert').textContent).toBe(T('hesap.hata.ag'))
     expect(within(adres).getByRole('link', { name: T('ck.r-tekrar') }).getAttribute('href')).toBe('/tr/hesap')
-    const fatura = screen.getByRole('region', { name: T('hf.fatura-b') })
-    expect(within(fatura).queryByRole('alert')).toBeNull()
-    expect(within(fatura).getByRole('heading', { level: 3, name: 'Ayşe Kaya' })).toBeTruthy()
+    const menu = screen.getByRole('navigation', { name: T('hs.menu') })
+    expect(within(menu).getByRole('link', { name: /Adreslerim/ }).textContent).toBe('Adreslerim')
   })
 
-  it('yalnız fatura okunamadı (yetki yok): fatura bölümünde uyarı; adres listesi görünür', () => {
-    render(<HesapSayfasi {...props({ profiller: hataSonucu('yetki_yok') })} />)
+  it('yalnız fatura okunamadı (yetki yok): bilgiler sekmesinde uyarı; adres menü sayısı doğru', () => {
+    render(<HesapSayfasi {...props({ sekme: 'bilgiler', profiller: hataSonucu('yetki_yok') })} />)
     const fatura = screen.getByRole('region', { name: T('hf.fatura-b') })
     expect(within(fatura).getByRole('alert').textContent).toBe(T('hesap.hata.yetki_yok'))
-    expect(screen.getByRole('heading', { level: 3, name: 'Ev' })).toBeTruthy()
-  })
-
-  it('ikisi de okunamadı (veri hatası): iki ayrı uyarı, ikisi de sözlük metni', () => {
-    render(<HesapSayfasi {...props({ adresler: hataSonucu('veri_hatasi'), profiller: hataSonucu('veri_hatasi') })} />)
-    const uyarilar = screen.getAllByRole('alert')
-    expect(uyarilar).toHaveLength(2)
-    for (const uyari of uyarilar) expect(uyari.textContent).toBe(T('hesap.hata.genel'))
+    expect(within(screen.getByRole('navigation', { name: T('hs.menu') })).getByRole('link', { name: /Adreslerim/ }).textContent).toBe('Adreslerim1')
   })
 
   it('"tekrar dene" adresi yoksa bağlantı çizilmez, uyarı yine görünür', () => {
-    render(<HesapSayfasi {...props({ adresler: hataSonucu('ag_hatasi'), hesapHref: null })} />)
+    render(<HesapSayfasi {...props({ sekme: 'adresler', adresler: hataSonucu('ag_hatasi'), hesapHref: null })} />)
     expect(screen.getByRole('alert').textContent).toBe(T('hesap.hata.ag'))
     expect(screen.queryByRole('link', { name: T('ck.r-tekrar') })).toBeNull()
   })
 
-  it('axe: bölüm hatalarında ihlal yok', async () => {
-    const { container } = render(<HesapSayfasi {...props({ adresler: hataSonucu('ag_hatasi'), profiller: hataSonucu('veri_hatasi') })} />)
+  it('veri hatası: genel metin, ham hata yok', () => {
+    render(<HesapSayfasi {...props({ sekme: 'bilgiler', profiller: hataSonucu('veri_hatasi') })} />)
+    expect(screen.getAllByRole('alert').map((u) => u.textContent)).toEqual([T('hesap.hata.genel')])
+  })
+})
+
+describe('HesapSayfasi · bayi sekmeleri (HB-3..8)', () => {
+  const BAYI_YETKILI = { firma: true, bayi: true, rol: 'yetkili' } as const
+  const menuAdlari = () => within(screen.getByRole('navigation', { name: T('hs.menu') })).getAllByRole('link').map((a) => a.getAttribute('href'))
+
+  it('kapı yokken menüde yalnız temel yedi sekme (sıra korunur)', () => {
+    render(<HesapSayfasi {...props()} />)
+    expect(menuAdlari()).toEqual(HESAP_SEKMELERI.map((k) => `?sekme=${k}`))
+  })
+
+  it('bayi + yetkili: dört bayi sekmesi şartnamedeki sırayla menüde', () => {
+    render(<HesapSayfasi {...props({ kapi: BAYI_YETKILI })} />)
+    expect(menuAdlari()).toEqual(
+      ['genel', 'hizli-siparis', 'hesap-durumu', 'belgelerim', 'teklif', 'talepler', 'iade-servis', 'siparisler', 'adresler', 'kisiler', 'bilgiler'].map((k) => `?sekme=${k}`),
+    )
+  })
+
+  it('Satınalmacı: Hızlı sipariş yok, Hesap durumu yok, Belgelerim var (kodda yeni yetki yok)', () => {
+    render(<HesapSayfasi {...props({ kapi: { firma: true, bayi: true, rol: 'satinalma' } })} />)
+    const adresler = menuAdlari()
+    expect(adresler).not.toContain('?sekme=hizli-siparis')
+    expect(adresler).not.toContain('?sekme=hesap-durumu')
+    expect(adresler).toContain('?sekme=belgelerim')
+    expect(adresler).not.toContain('?sekme=kisiler')
+  })
+
+  it.each([
+    ['hizli-siparis', 'hb.hizli', 'hb.hizli-alt'],
+    ['hesap-durumu', 'hb.hesap-durumu', 'hb.hesap-durumu-alt'],
+    ['belgelerim', 'hb.belgelerim', 'hb.belgelerim-alt'],
+    ['kisiler', 'hb.kisiler', 'hb.kisiler-alt'],
+  ] as const)('%s sekmesi: h1 ve alt açıklama', (sekme, baslik, alt) => {
+    render(<HesapSayfasi {...props({ kapi: BAYI_YETKILI, sekme })} />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(T(baslik))
+    expect(screen.getByText(T(alt))).toBeTruthy()
+    expect(screen.getByRole('link', { name: new RegExp(T(baslik)) }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('kapıdan geçmeyen bayi kodu Genel bakış çizer (kapı yok)', () => {
+    render(<HesapSayfasi {...props({ sekme: 'kisiler' })} />)
+    expect(screen.queryByText(T('hb.kisi-ekle'))).toBeNull()
+    expect(screen.getByRole('link', { name: T('hs.genel') }).getAttribute('aria-current')).toBe('page')
+  })
+})
+
+describe('HesapSayfasi · erişilebilirlik', () => {
+  it.each(['genel', 'adresler', 'bilgiler'] satisfies HesapSekmesi[])('axe: %s sekmesinde ihlal yok', async (sekme) => {
+    const { container } = render(<HesapSayfasi {...props({ sekme })} />)
     expect((await axe(container)).violations).toEqual([])
   })
 })

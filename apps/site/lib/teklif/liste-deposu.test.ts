@@ -93,6 +93,18 @@ describe('listeDeposu', () => {
     }
   })
 
+  it('fotoğraf yalnız site içi yol ya da https adresi olarak okunur (katalog görselleri https); başka şema, protokol-göreli adres ya da denetim karakteri atılır', () => {
+    const oku = (foto: unknown) => {
+      window.localStorage.setItem(LISTE_ANAHTARI, JSON.stringify([{ sku: 'VRT-1', adet: 1, foto }]))
+      return listeDeposu().al()[0]
+    }
+    expect(oku('/f.webp')?.foto).toBe('/f.webp')
+    expect(oku('https://medya.example/f.png')?.foto).toBe('https://medya.example/f.png')
+    for (const kotu of ['http://kotu.example/f.png', 'https://kotu.example/a\nb', '//kotu.example/f.png', '/\\kotu.example', 'javascript:alert(1)', 'data:image/svg+xml,x', '/a\nb', '', 42, null]) {
+      expect(oku(kotu)).not.toHaveProperty('foto')
+    }
+  })
+
   it('kart bir dilde ad ya da yol vermezse kayıtlı olan silinmez', () => {
     const depo = listeDeposu()
     depo.ekle({ ...fan, adresler: { tr: '/urun/fan', en: '/en/product/fan' } })

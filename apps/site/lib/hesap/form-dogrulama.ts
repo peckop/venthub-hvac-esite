@@ -170,7 +170,8 @@ export function turunAdAlanlari(tur: FaturaProfiliTuru): readonly FaturaProfiliA
   return tur === 'individual' ? ['first_name', 'last_name'] : ['company_name']
 }
 
-const FATURA_ORTAK_ZORUNLU = ['tax_number', 'city', 'district', 'address_line'] as const satisfies readonly FaturaProfiliAlani[]
+// Vergi no bireyselde ZORUNLU DEĞİL (HB-44, OPS kararı: prototip esas; T.C. kimlik no isteğe bağlı); kurumsalda zorunludur. Girilirse biçim denetlenir.
+const FATURA_ORTAK_ZORUNLU = ['city', 'district', 'address_line'] as const satisfies readonly FaturaProfiliAlani[]
 
 /** Türe göre GÖRÜNEN, üst sınırı olan metin alanları (vergi no biçim kuralıyla denetlenir, uzunluk hatası almaz). */
 function sinirliFaturaAlanlari(tur: FaturaProfiliTuru): readonly (FaturaProfiliAlani & SinirliAlan)[] {
@@ -190,9 +191,12 @@ export function faturaProfiliDogrula(alanlar: FaturaProfiliAlanlari): FaturaProf
   for (const alan of sinirliFaturaAlanlari(alanlar.profile_type)) {
     if (hatalar[alan] === undefined && uzunMu(alan, alanlar[alan])) hatalar[alan] = FORM_HATA_ANAHTARLARI.uzun
   }
-  // Vergi no yalnız rakam (güvenlik incelemesi #2970 c): bireysel T.C. kimlik no 11 hane; kurumsal 10 hane, şahıs firması 11 hane.
+  // Vergi no yalnız rakam (güvenlik incelemesi #2970 c): bireysel T.C. kimlik no 11 hane (boş olabilir); kurumsal 10 hane, şahıs firması 11 hane (boş olamaz).
   const bireysel = alanlar.profile_type === 'individual'
-  if (hatalar.tax_number === undefined && !(bireysel ? BIREYSEL_VERGI_NO : KURUMSAL_VERGI_NO).test(alanlar.tax_number.trim())) {
+  const vergiNoBos = bosMu(alanlar.tax_number)
+  if (vergiNoBos) {
+    if (!bireysel) hatalar.tax_number = FORM_HATA_ANAHTARLARI.zorunlu
+  } else if (!(bireysel ? BIREYSEL_VERGI_NO : KURUMSAL_VERGI_NO).test(alanlar.tax_number.trim())) {
     hatalar.tax_number = bireysel ? FORM_HATA_ANAHTARLARI.tckn : FORM_HATA_ANAHTARLARI.vkn
   }
   if (!ulkeKoduGecerliMi(alanlar.country)) hatalar.country = FORM_HATA_ANAHTARLARI.ulke
