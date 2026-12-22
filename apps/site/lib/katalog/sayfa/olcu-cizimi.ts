@@ -137,8 +137,14 @@ export function olcuCizimiOku(ham: unknown, dil: Dil = 'tr'): OlcuCizimi | null 
   const tabloVar = harf.length > 0 && modeller.length > 0
   if (!tabloVar && cizimler.length === 0) return null
   const k = kayit(ham.kaynak) ? ham.kaynak : null
-  const belge = k !== null && typeof k.belge === 'string' ? k.belge.trim() : ''
-  const sayfa = k !== null && (typeof k.sayfa === 'string' || typeof k.sayfa === 'number') ? String(k.sayfa).trim() : ''
+  // KTL-223: İngilizce sayfada isteğe bağlı `belge_en` ve `sayfa_en` (ayrı, bağımsız alanlar) varsa onlar; boş ya da yoksa Türkçe alan aynen kalır. TR'de hiç okunmaz.
+  const metinAlani = (tr: unknown, en: unknown): string => {
+    const enMetni = dil === 'en' && (typeof en === 'string' || typeof en === 'number') ? String(en).trim() : ''
+    if (enMetni !== '') return enMetni
+    return typeof tr === 'string' || typeof tr === 'number' ? String(tr).trim() : ''
+  }
+  const belge = k !== null && typeof k.belge === 'string' ? metinAlani(k.belge, k.belge_en) : ''
+  const sayfa = k !== null && (typeof k.sayfa === 'string' || typeof k.sayfa === 'number') ? metinAlani(k.sayfa, k.sayfa_en) : ''
   // Prototip: "<belge> · s.59, 63" (TR) / "<belge> · p.59, 63" (EN).
   const kaynak = belge === '' ? undefined : sayfa === '' ? belge : `${belge} · ${dil === 'tr' ? 's.' : 'p.'}${sayfa}`
   return {

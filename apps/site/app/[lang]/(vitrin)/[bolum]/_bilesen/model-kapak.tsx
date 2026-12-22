@@ -11,6 +11,7 @@ import type { TrustLineOge } from '@/components/ds/surface/TrustLine'
 import type { ModelKomsusu } from '@/lib/katalog/sayfa/model-sayfasi'
 import { mekanIziHam, mekanIziOku } from '@/lib/katalog/sayfa/mekan-izi'
 import { seciciKur } from '@/lib/katalog/sayfa/model-secici'
+import { markasizAd } from '@/lib/katalog/sayfa/grup-istemci'
 
 /**
  * Model sayfasının üst bölümü (TSR-150, MD-2..25): konum + bölüm sekmeleri (`SectionRail`) ve ürün kapağı (`ProductCover`). İstemci ucu:
@@ -60,6 +61,8 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
   const liste = React.useContext(ListeBaglam)
   const kiyas = React.useContext(KiyasBaglam)
   const router = useRouter()
+  // EN model adı UnoPIM'den markayla gelir ("Vortice MPC ..."); kapak markayı (logo, ekran okuyucu metni, görsel alt metni) ayrıca başa koyar: iki kez yazılmasın.
+  const kapakAdi = markasizAd(ad, marka?.ad)
   // Mekân izi (MD-4; prototip `KT.mekanIz`): ana sayfadan bir mekân seçilerek gelindiyse konumda "‹ mekân" (ana sayfaya, o mekân seçili). Sunucu çıktısında yok:
   // iz tarayıcı oturumundadır, hidrasyondan sonra okunur.
   const mekanHam = React.useSyncExternalStore(
@@ -135,7 +138,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         mobil={mobil}
         metin={metin}
         kip="teklif"
-        ad={ad}
+        ad={kapakAdi}
         kod={sku}
         {...(seriAdi === undefined ? {} : { altSatir: `${seriAdi} · ${sku}` })}
         {...(marka === undefined ? {} : { marka: marka.ad })}
