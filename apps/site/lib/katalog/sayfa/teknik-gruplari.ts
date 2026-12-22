@@ -22,6 +22,12 @@ const GRUPLAR: Readonly<Record<string, readonly string[]>> = teknikAlanlari.grup
 const ALANLAR: Readonly<Record<string, AlanSozlugu>> = teknikAlanlari.alanlar
 const TURLER: Readonly<Record<string, readonly string[]>> = teknikAlanlari.tur
 
+/**
+ * Prototip sözlüğünde olmayan ama canlıda aynı büyüklüğü taşıyan anahtar (URUN eki, OPS'a bildirildi): `max_pressure_pa` ("Basınç (en çok)", 534 modelde)
+ * prototipin `basinc` alanının `db` listesinde yoktur; eklenmezse bu modellerin basıncı Teknik tablodan düşerdi. Prototip listesinden SONRA denenir.
+ */
+const EK_ANAHTAR: Readonly<Record<string, readonly string[]>> = { basinc: ['max_pressure_pa'] }
+
 /** Kategori zincirinde (kökten yaprağa) türü sözlükte olan en derin kategori kodu; yoksa `null`. */
 export function teknikTuru(kategoriKodlari: readonly string[]): string | null {
   for (let i = kategoriKodlari.length - 1; i >= 0; i--) {
@@ -45,7 +51,7 @@ export function teknikGruplariProtokol(degerler: ReadonlyMap<string, string>, tu
       if (alan === undefined || alan.grup !== kod) continue
       // `olcu` alanı ayrı "Ölçüler" bölümünde çizilir (prototip: ölçü satırı varken tablodan düşer).
       if (id === 'olcu') continue
-      const anahtar = alan.db.find((k) => degerler.has(k))
+      const anahtar = [...alan.db, ...(EK_ANAHTAR[id] ?? [])].find((k) => degerler.has(k))
       const v = anahtar === undefined ? undefined : degerler.get(anahtar)
       if (v === undefined || v === '') continue
       satirlar.push({ ad: dil === 'tr' ? alan.tr : alan.en, v })
@@ -63,6 +69,7 @@ export function eslesmeyenAnahtarlar(anahtarlar: Iterable<string>, tur: string):
     if (alan === undefined) continue
     for (const k of alan.db) kullanilan.add(k)
     for (const k of alan.dbEs) kullanilan.add(k)
+    for (const k of EK_ANAHTAR[id] ?? []) kullanilan.add(k)
   }
   return [...anahtarlar].filter((k) => !kullanilan.has(k))
 }

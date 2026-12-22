@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { eslesmeyenAnahtarlar, teknikGruplariProtokol, teknikTuru } from './teknik-gruplari'
+
+describe('teknik tablo prototip gruplaması', () => {
+  it('tür: zincirdeki en derin kategori kodu sözlükte varsa o; yoksa null', () => {
+    expect(teknikTuru(['konut', 'duct-fans'])).toBe('duct-fans')
+    expect(teknikTuru(['duct-fans', 'bilinmeyen'])).toBe('duct-fans')
+    expect(teknikTuru(['konut', 'bilinmeyen'])).toBeNull()
+    expect(teknikTuru([])).toBeNull()
+  })
+
+  it('gruplar prototip sırasında (Performans, Elektrik, Boyut ve ağırlık, Çalışma koşulu), alanlar tür listesi sırasında', () => {
+    const degerler = new Map([
+      ['weight_kg', '3,8 kg'],
+      ['ip_rating', 'IPX4'],
+      ['max_absorbed_power_w', '27 W'],
+      ['max_delivery_m3h', '260 m³/h'],
+      ['max_static_pressure_pa', '147 Pa'],
+      ['diameter_mm', '100 mm'],
+      ['noise_level_db_a', '26,1 dB(A)'],
+    ])
+    const tr = teknikGruplariProtokol(degerler, 'duct-fans', 'tr')
+    expect(tr.map((g) => g.ad)).toEqual(['Performans', 'Elektrik', 'Boyut ve ağırlık', 'Çalışma koşulu'])
+    expect(tr[0]?.satirlar).toEqual([
+      { ad: 'Debi', v: '260 m³/h' },
+      { ad: 'Basınç', v: '147 Pa' },
+      { ad: 'Ses basıncı Lp', v: '26,1 dB(A)' },
+    ])
+    expect(tr[1]?.satirlar).toEqual([{ ad: 'Güç', v: '27 W' }])
+    expect(tr[2]?.satirlar.map((s) => s.ad)).toEqual(['Kanal çapı / ağız', 'Ağırlık'])
+    expect(tr[3]?.satirlar).toEqual([{ ad: 'Koruma sınıfı', v: 'IPX4' }])
+    expect(teknikGruplariProtokol(degerler, 'duct-fans', 'en').map((g) => g.ad)).toEqual(['Performance', 'Electrical', 'Size and weight', 'Operating conditions'])
+  })
+
+  it('değeri olmayan alan ve grup çizilmez; basınç için max_pressure_pa yedeği çalışır', () => {
+    const g = teknikGruplariProtokol(new Map([['max_pressure_pa', '147,1 Pa']]), 'duct-fans', 'tr')
+    expect(g).toEqual([{ kod: 'performans', ad: 'Performans', satirlar: [{ ad: 'Basınç', v: '147,1 Pa' }] }])
+    expect(teknikGruplariProtokol(new Map(), 'duct-fans', 'tr')).toEqual([])
+  })
+
+  it('tür listesinde olmayan alan çizilmez (nem alma cihazı kanal çapı göstermez)', () => {
+    const g = teknikGruplariProtokol(new Map([['diameter_mm', '100 mm'], ['weight_kg', '9 kg']]), 'dehumidifiers', 'tr')
+    expect(g.flatMap((x) => x.satirlar.map((s) => s.ad))).toEqual(['Ağırlık'])
+  })
+
+  it('eşleşmeyen anahtarlar bildirilir (sessizce düşmez)', () => {
+    const kalan = eslesmeyenAnahtarlar(['max_delivery_m3h', 'erp_compliant', 'max_pressure_pa', 'voltage_v'], 'duct-fans')
+    expect(kalan).toEqual(['erp_compliant', 'voltage_v'])
+  })
+})
