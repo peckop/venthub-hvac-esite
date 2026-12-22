@@ -1,4 +1,5 @@
 import type { Dil } from '@/lib/dil'
+import { sayfaAtfiniAyikla } from './sayfa-atfi'
 
 /**
  * Seri kaydı (URN-286): `katalog_aile.seri_kaydi` jsonb alanının SAF ayrıştırıcısı (Katalog yazımı, 2026-12-22; canlıda Lineo Quiet ve In-Line
@@ -90,4 +91,21 @@ export function seriKaydiOku(ham: unknown, dil: Dil): SeriKaydi | null {
   }
   if (bloklar.length === 0 && aksesuar === null && sss.length === 0) return null
   return { bloklar, aksesuar, sss }
+}
+
+/**
+ * "Ürün hakkında" metni (prototip `Urun.dc.html`: `kyOge(/^(Kullanım yeri|Use|Application|Where)/i)`): seri kaydındaki ilk "Kullanım yeri"
+ * öğesinin metni; sayfa atfı ("(s.10)") gösterimde ayıklanır. Öğe yoksa `null` (metin uydurulmaz).
+ */
+export function kullanimYeriMetni(kayit: SeriKaydi | null): string | null {
+  if (kayit === null) return null
+  for (const blok of kayit.bloklar) {
+    for (const oge of blok.ogeler) {
+      if (/^(Kullanım yeri|Use|Application|Where)/i.test(oge.b)) {
+        const t = sayfaAtfiniAyikla(oge.t)
+        if (t !== '') return t
+      }
+    }
+  }
+  return null
 }
