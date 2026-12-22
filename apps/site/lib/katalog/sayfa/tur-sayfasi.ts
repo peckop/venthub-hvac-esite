@@ -3,6 +3,7 @@ import type { Dil } from '@/lib/dil'
 import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { modelListeAdlari } from './marka-on-eki'
 import { markasizAd } from './grup-istemci'
+import { MEKAN_SERI_SIRASI, SIRA_YOK, siraNo } from '@/lib/katalog/prototip-sira'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
 import { SES_ANAHTARLARI } from './ses-alani'
@@ -410,17 +411,20 @@ export function turSss(satirlar: readonly KatalogKategoriSss[], dil: Dil): Array
     })
 }
 
-/** Seri kartları: modeli bu dilde listelenen seriler, model sayısı çoktan aza (prototip `SG.sort`), eşitlikte ağaç sırası. */
+/**
+ * Seri kartları: modeli bu dilde listelenen seriler, model sayısı çoktan aza (prototip `SG.sort`); eşitlikte prototip sırası
+ * (`prototip-sira.json` mekanSeriSirasi, KTL-214: canlıda aile `sira` değeri hep 0), listede olmayan seri sonda ada göre.
+ */
 export function turSerileri(aileler: readonly KatalogAile[], sayilar: ReadonlyMap<string, number>, dil: Dil): TurSerisi[] {
-  const sirali: TurSerisi[] = []
+  const sirali: { s: TurSerisi; kod: string }[] = []
   for (const aile of aileler) {
     const n = sayilar.get(aile.id) ?? 0
     const kart = seriKartlari([aile], dil, sayilar)[0]
-    if (kart !== undefined && n > 0) sirali.push({ ...kart, modelSayisi: n })
+    if (kart !== undefined && n > 0) sirali.push({ s: { ...kart, modelSayisi: n }, kod: aile.kod })
   }
   return sirali
-    .map((s, i) => ({ s, i }))
-    .sort((a, b) => b.s.modelSayisi - a.s.modelSayisi || a.i - b.i)
+    .map((x, i) => ({ ...x, i, yer: siraNo(MEKAN_SERI_SIRASI, x.kod) }))
+    .sort((p, q) => q.s.modelSayisi - p.s.modelSayisi || p.yer - q.yer || (p.yer === SIRA_YOK ? p.s.ad.localeCompare(q.s.ad, dil) : 0) || p.i - q.i)
     .map((x) => x.s)
 }
 
