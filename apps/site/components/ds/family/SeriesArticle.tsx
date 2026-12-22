@@ -27,6 +27,8 @@ export interface SeriesArticleProps {
   sayilar?: SeriesArticleSayi[]
   /** Fotoğraf düğümü (MedyaImg); verilmezse fotoğraf paneli çizilmez, metin tam genişlik. */
   foto?: React.ReactNode
+  /** 'foto' ürün fotoğrafı: görsel 0,8 ölçekle (prototip data-al-foto); 'cizim' çizim/motor görseli: ölçek yok. Varsayılan 'foto'. */
+  fotoTur?: 'foto' | 'cizim'
   /** Masaüstünde fotoğraf sağda, metin solda (dönüşümlü sıra). Telefonda yok sayılır: fotoğraf üstte. */
   ters?: boolean
   /** Sınır kutusu (VerdictBox düğümü); aile kipinde verilmez. */
@@ -38,7 +40,7 @@ export interface SeriesArticleProps {
   style?: React.CSSProperties
 }
 
-export function SeriesArticle({ id, no, ad, ozet, sayilar = [], foto, ters = false, sinir, incele, mobil, style }: SeriesArticleProps) {
+export function SeriesArticle({ id, no, ad, ozet, sayilar = [], foto, fotoTur = 'foto', ters = false, sinir, incele, mobil, style }: SeriesArticleProps) {
   const MOB = React.useContext(OlcuBaglam)
   const m = mobil ?? MOB
   const sayi = sayilar.slice(0, 3)
@@ -62,11 +64,11 @@ export function SeriesArticle({ id, no, ad, ozet, sayilar = [], foto, ters = fal
       }}
     >
       {foto ? (
-        <div style={{ flex: '1 1 280px', minWidth: 0, display: 'grid', placeItems: 'center', padding: 'var(--bosluk-24)', boxSizing: 'border-box', minHeight: 260, borderRadius: 'var(--radius-kart, var(--bosluk-16))', background: 'hsl(var(--surface-subtle))' }}>{foto}</div>
+        <div style={{ flex: '1 1 280px', minWidth: 0, display: 'grid', placeItems: 'center', padding: 'var(--bosluk-24)', boxSizing: 'border-box', minHeight: 260, borderRadius: 'var(--radius-kart, var(--bosluk-16))', background: 'hsl(var(--surface-subtle))' }}><div data-al-foto={fotoTur} style={{ display: 'grid', placeItems: 'center', transform: fotoTur === 'foto' ? 'scale(0.8)' : 'none' }}>{foto}</div></div>
       ) : null}
       <div style={{ flex: '1.3 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
         <SectionHeading vurgu seviye={3} etiket={no} baslik={ad} mobil={m} />
-        {ozet ? <p data-al-ozet="" style={{ margin: 0, fontSize: 'var(--size-editorial)', lineHeight: 'var(--lh-editorial)', color: 'hsl(var(--text-strong))', textWrap: 'pretty', maxWidth: 'var(--okuma-max)' }}>{ozet}</p> : null}
+        {ozet ? <p data-al-ozet="" style={{ margin: 0, fontSize: m ? 'var(--size-body-small)' : 'var(--size-editorial)', lineHeight: 'var(--lh-editorial)', color: 'hsl(var(--text-strong))', textWrap: 'pretty', maxWidth: 'var(--okuma-max)' }}>{ozet}</p> : null}
         {sayi.length ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'var(--bosluk-12)', borderTop: 'var(--cizgi-kalin) solid hsl(var(--primary-navy))', paddingTop: 'var(--bosluk-12)' }}>
             {sayi.map((n) => (

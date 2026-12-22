@@ -11,7 +11,7 @@ export interface SoundCompareSatir {
   ad: string
   /** Gösterilen değer, birimli: "25,0 dB(A)". */
   deger: string
-  /** Çubuk doluluğu 0-1 (dışı kırpılır). */
+  /** Çubuk doluluğu 0-1 (dışı kırpılır). Prototipte en az 0,04 (Math.max(4, değer/80·100)): çağıran verir. */
   oran: number
   /** Kartın en sessiz serisi: lacivert çubuk. */
   enSessiz?: boolean

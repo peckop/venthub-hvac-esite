@@ -39,6 +39,15 @@ describe('SeriesArticle', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
+  it('özet telefonda küçük yazı; fotoğraf 0,8 ölçekli, çizimde ölçek yok', () => {
+    const { container, rerender } = render(<SeriesArticle ad="L" ozet="Özet." foto={<img alt="" src="/x.webp" />} mobil />)
+    expect((container.querySelector('[data-al-ozet]') as HTMLElement).style.fontSize).toBe('var(--size-body-small)')
+    expect((container.querySelector('[data-al-foto]') as HTMLElement).style.transform).toBe('scale(0.8)')
+    rerender(<SeriesArticle ad="L" ozet="Özet." foto={<img alt="" src="/x.webp" />} fotoTur="cizim" mobil={false} />)
+    expect((container.querySelector('[data-al-ozet]') as HTMLElement).style.fontSize).toBe('var(--size-editorial)')
+    expect((container.querySelector('[data-al-foto]') as HTMLElement).style.transform).toBe('none')
+  })
+
   it('axe: ihlal yok', async () => {
     const { container } = render(<SeriesArticle ad="Lineo" no="01" ozet="Kısa." sayilar={SAYILAR} incele={{ etiket: 'İncele', href: '/a' }} mobil={false} />)
     expect((await axe(container)).violations).toEqual([])
