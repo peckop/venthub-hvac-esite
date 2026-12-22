@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ONAYLI_KIRACI, adimKarari, adimSatiri, cakismalar, manifestIhlalleri, yedekIhlalleri } from '../adres-kurallar.mjs'
+import { ONAYLI_KIRACI, adimKarari, adimSatiri, baslangicKarari, cakismalar, manifestIhlalleri, yayinOnKosulIhlalleri, yedekIhlalleri } from '../adres-kurallar.mjs'
 
 const r = (sku = 'VRT-1', o: Record<string, unknown> = {}) => ({ sku, durum: 'yayinda', slug_tr: { eski: 'a-147mm', yeni: 'a-150mm' }, slug_en: { eski: 'b-147mm', yeni: 'b-150mm' }, ...o })
 const man = (modeller = [r()]) => ({ kiraci: ONAYLI_KIRACI, modeller })
@@ -59,5 +59,28 @@ describe('çakışma ve yedek', () => {
     expect(yedekIhlalleri({ modeller: [...y().modeller, ...y().modeller] }, man()).join()).toMatch(/iki kez/)
     expect(yedekIhlalleri(y({ slug_tr: 'sızdı' }), man()).join()).toMatch(/eski adresleri/)
     expect(yedekIhlalleri(y({ durum: 'taslak' }), man()).join()).toMatch(/yayında değil/)
+  })
+})
+
+describe('taze yazım başlangıcı ve yayına dönüş ön koşulu', () => {
+  const m = r()
+  const c = (durum: string, tr = 'a-147mm', en = 'b-147mm') => ({ sku: 'VRT-1', durum, slug_tr: tr, slug_en: en })
+  it('canlıda zaten taslakta olan model kilitlenir (kasıtlı taslak yayına çıkmaz)', () => {
+    expect(baslangicKarari(c('taslak'), m).adim).toBe('kilit')
+    expect(baslangicKarari(c('taslak', 'a-150mm', 'b-150mm'), m).adim).toBe('kilit')
+    expect(baslangicKarari(c('yayinda'), m).adim).toBe('taslaga-cek')
+    expect(baslangicKarari(c('yayinda', 'a-150mm', 'b-150mm'), m).adim).toBe('bitti')
+  })
+  const fiyat = (o: Record<string, unknown> = {}) => ({ liste_id: 'L1', net: 10, durum: 'yayinda', gecerli_bas: '2020-01-01T00:00:00Z', gecerli_bit: null, ...o })
+  const model = (teklif: boolean | null) => ({ sku: 'VRT-1', id: 'i', teklif_modu: teklif })
+  it('görsel yoksa, satıştaki modelde geçerli standart fiyat yoksa yakalanır', () => {
+    const std = new Set(['L1'])
+    expect(yayinOnKosulIhlalleri(model(true), 1, [], std)).toEqual([])
+    expect(yayinOnKosulIhlalleri(model(true), 0, [], std).join()).toMatch(/görseli yok/)
+    expect(yayinOnKosulIhlalleri(model(false), 1, [fiyat()], std)).toEqual([])
+    expect(yayinOnKosulIhlalleri(model(false), 1, [], std).join()).toMatch(/standart fiyatı yok/)
+    expect(yayinOnKosulIhlalleri(model(false), 1, [fiyat({ gecerli_bit: '2021-01-01T00:00:00Z' })], std).join()).toMatch(/standart fiyatı yok/)
+    expect(yayinOnKosulIhlalleri(model(false), 1, [fiyat({ liste_id: 'X' })], std).join()).toMatch(/standart fiyatı yok/)
+    expect(yayinOnKosulIhlalleri(model(false), 1, [fiyat({ net: 0 })], std).join()).toMatch(/standart fiyatı yok/)
   })
 })

@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { ONAYLI_KIRACI, adimKarari, adimSatiri, cakismalar, manifestIhlalleri, yedekIhlalleri } from './adres-kurallar.mjs'
+import { ONAYLI_KIRACI, adimKarari, adimSatiri, baslangicKarari, cakismalar, manifestIhlalleri, yayinOnKosulIhlalleri, yedekIhlalleri } from './adres-kurallar.mjs'
 
 const BURASI = dirname(fileURLToPath(import.meta.url))
 const sha = (x) => createHash('sha256').update(x).digest('hex')
@@ -106,6 +106,16 @@ export async function canli(a, manifest, manifestSha) {
     const e = await istek(`katalog_model?select=${KOLON}&tenant_id=eq.${encodeURIComponent(kiraci)}&slug_en=in.(${yeniEn.join(',')})`)
     return [...t, ...e]
   }
+  /** Yayına geri dönüş ön koşulları (görsel + satıştaki modelde geçerli standart fiyat): canlıdan okunur. */
+  const onKosul = async (skular) => {
+    const idler = await istek(`katalog_model?select=sku,id,teklif_modu&tenant_id=eq.${encodeURIComponent(kiraci)}&sku=in.(${skular.join(',')})`)
+    const ids = idler.map((m) => m.id).join(',')
+    const gorseller = ids ? await istek(`katalog_model_gorsel?select=model_id&tenant_id=eq.${encodeURIComponent(kiraci)}&durum=neq.arsiv&model_id=in.(${ids})`) : []
+    const fiyatlar = ids ? await istek(`katalog_model_fiyat?select=model_id,liste_id,net,durum,gecerli_bas,gecerli_bit&tenant_id=eq.${encodeURIComponent(kiraci)}&model_id=in.(${ids})`) : []
+    const listeler = await istek(`katalog_fiyat_listesi?select=id&tenant_id=eq.${encodeURIComponent(kiraci)}&kod=eq.standart&aktif=eq.true&durum=neq.arsiv`)
+    const std = new Set(listeler.map((l) => l.id))
+    return idler.flatMap((m) => yayinOnKosulIhlalleri(m, gorseller.filter((g) => g.model_id === m.id).length, fiyatlar.filter((f) => f.model_id === m.id), std))
+  }
   mkdirSync(a.cikti, { recursive: true })
 
   /* GERİ ALMA: yedekteki modeller yeni adresteyse eski adrese döner (yine üç adım). */
@@ -116,13 +126,13 @@ export async function canli(a, manifest, manifestSha) {
     const yIhlal = yedekIhlalleri(y, manifest)
     if (yIhlal.length) throw new Error(`YAZIM ONAYI YOK (yedek manifestle uyuşmuyor: ${yIhlal.join('; ')})`)
     const ters = { modeller: manifest.modeller.filter((r) => y.modeller.some((u) => u.sku === r.sku)).map((r) => ({ ...r, slug_tr: { eski: r.slug_tr.yeni, yeni: r.slug_tr.eski }, slug_en: { eski: r.slug_en.yeni, yeni: r.slug_en.eski } })) }
-    const sonuc = await adimAdim(ters, oku, yukle, a.cikti)
+    const sonuc = await adimAdim(ters, oku, yukle, a.cikti, null)
     console.log(`GERİ ALMA TAMAM: ${sonuc.bitti} model eski adrese döndü · atlanan ${JSON.stringify(sonuc.atlanan)}`)
     return sonuc.hata ? 1 : 0
   }
 
   const mevcut = await oku(manifest.modeller.map((r) => r.sku))
-  const rapor = manifest.modeller.map((r) => ({ sku: r.sku, ...adimKarari(mevcut.get(r.sku), r) }))
+  const rapor = manifest.modeller.map((r) => ({ sku: r.sku, ...baslangicKarari(mevcut.get(r.sku), r) }))
   const cakisma = cakismalar(manifest, await digerAdresler())
   const plan = { uretim: new Date().toISOString(), manifestSha256: manifestSha, satirlar: rapor, cakisma }
   plan.planSha256 = sha(JSON.stringify({ rapor, cakisma }))
@@ -132,8 +142,10 @@ export async function canli(a, manifest, manifestSha) {
   console.log(`SAYIM ${JSON.stringify(say)} · ÇAKIŞMA ${cakisma.length}`)
   console.log(`PARMAK İZİ manifest ${manifestSha} · plan ${plan.planSha256}`)
   for (const r of rapor) console.log(`  ${r.adim.padEnd(12)} ${r.sku}${r.neden ? ` — ${r.neden}` : ''}`)
+  const onKosulIhlal = await onKosul(manifest.modeller.map((r) => r.sku))
+  for (const i of onKosulIhlal) console.log(`  ÖN KOŞUL ${i}`)
   const durdur = rapor.filter((r) => r.adim === 'kilit')
-  if (durdur.length || cakisma.length) { console.error(`⛔ ÖN KOŞUL İHLALİ — HİÇ YAZILMADI: kilit ${durdur.map((r) => r.sku).join(', ') || '-'} · çakışma ${cakisma.join('; ') || '-'}`); return 3 }
+  if (durdur.length || cakisma.length || onKosulIhlal.length) { console.error(`⛔ ÖN KOŞUL İHLALİ — HİÇ YAZILMADI: kilit ${durdur.map((r) => r.sku).join(', ') || '-'} · çakışma ${cakisma.join('; ') || '-'} · yayına dönüş ön koşulu ${onKosulIhlal.join('; ') || '-'}`); return 3 }
   const ilk = manifest.modeller.filter((r) => rapor.find((x) => x.sku === r.sku).adim === 'taslaga-cek')
   if (ilk.length) {
     const satirlar = ilk.map((r) => adimSatiri('taslaga-cek', r))
@@ -147,13 +159,13 @@ export async function canli(a, manifest, manifestSha) {
   const yedek = join(a.cikti, `yedek-adres-${damga()}.json`)
   writeFileSync(yedek, JSON.stringify({ kiraci, manifestSha256: manifestSha, planSha256: plan.planSha256, modeller: manifest.modeller.map((r) => mevcut.get(r.sku)).filter(Boolean).map((m) => ({ sku: m.sku, durum: m.durum, slug_tr: m.slug_tr, slug_en: m.slug_en })) }, null, 1))
   console.log(`Yedek (yazımdan önce): ${yedek}`)
-  const sonuc = await adimAdim(manifest, oku, yukle, a.cikti)
+  const sonuc = await adimAdim(manifest, oku, yukle, a.cikti, new Set())
   console.log(`YAZILDI: ${sonuc.bitti}/${manifest.modeller.length} model · atlanan ${JSON.stringify(sonuc.atlanan)}\nGERİ ALMA: node scripts/db/product-data/adres-yaz.mjs --cikti ${a.cikti} --rollback ${yedek} --beklenen-ozet ${manifestSha}`)
   return sonuc.hata ? 1 : 0
 }
 
 /** Her modeli üç adımda yürütür; adım hata verirse model hemen yayına geri alınır. Durum her adımdan önce canlıdan okunur. */
-async function adimAdim(manifest, oku, yukle, cikti) {
+async function adimAdim(manifest, oku, yukle, cikti, taslagaCekilen) {
   const gunluk = []
   const atlanan = []
   let bitti = 0
@@ -165,17 +177,21 @@ async function adimAdim(manifest, oku, yukle, cikti) {
       const k = adimKarari(simdi, r)
       if (k.adim === 'bitti') { tamam = true; break }
       if (k.adim === 'kilit') { atlanan.push({ sku: r.sku, neden: k.neden }); break }
+      // yayına ÇIKARMA yalnız bu çalıştırmanın kendi taslağa çektiği model için (taslagaCekilen null = geri alma: yedek önceki durumu yayında kanıtlar)
+      if ((k.adim === 'adres-yaz' || k.adim === 'yayinla') && taslagaCekilen && !taslagaCekilen.has(r.sku)) { atlanan.push({ sku: r.sku, neden: 'model taslakta ama bu çalıştırma taslağa çekmedi; yayına çıkarılmaz' }); break }
       const satir = adimSatiri(k.adim, r)
       try {
         const sorun = rpcDenetle(await yukle([satir], true), 1)
         if (sorun.length) throw new Error(sorun.join('; '))
         const s = await yukle([satir], false)
+        if (k.adim === 'taslaga-cek') taslagaCekilen?.add(r.sku)
         gunluk.push({ sku: r.sku, adim: k.adim, ozet: s.ozet })
       } catch (e) {
         hata = true
         atlanan.push({ sku: r.sku, neden: `${k.adim} adımı hata verdi: ${e.message}` })
+        if (k.adim === 'taslaga-cek' && taslagaCekilen && (await oku([r.sku]).then((m) => m.get(r.sku)?.durum, () => null)) === 'taslak') taslagaCekilen.add(r.sku) // istek kopsa da sunucu yazmış olabilir
         // taslakta kalmasın: yayına geri al (adres eskide kalır ya da yeni olur, ikisi de tutarlı)
-        if (k.adim !== 'taslaga-cek') await yukle([{ sku: r.sku, durum: 'yayinda' }], false).catch((e2) => atlanan.push({ sku: r.sku, neden: `yayına geri alınamadı: ${e2.message}` }))
+        if (!taslagaCekilen || taslagaCekilen.has(r.sku)) await yukle([{ sku: r.sku, durum: 'yayinda' }], false).catch((e2) => atlanan.push({ sku: r.sku, neden: `yayına geri alınamadı: ${e2.message}` }))
         break
       }
     }

@@ -85,3 +85,32 @@ export function yedekIhlalleri(yedek, manifest) {
   }
   return h
 }
+
+/**
+ * Başlangıç kararı (taze yazımdan önce): canlıda zaten TASLAKTA olan model (kasıtlı taslak olabilir) pakete alınmaz; betik yalnız kendi taslağa çektiğini yayınlar.
+ * Hedef adreste ya da eski adreste yayında olan model geçer.
+ */
+export function baslangicKarari(canli, r) {
+  const k = adimKarari(canli, r)
+  if (k.adim === 'adres-yaz' || k.adim === 'yayinla') return { adim: 'kilit', neden: 'model canlıda zaten taslakta (kasıtlı taslak olabilir; betik yalnız kendi taslağa çektiğini yayınlar)' }
+  return k
+}
+
+/**
+ * Taslaktan yayına geçişin canlıda geçeceğine dair ön koşullar (`katalog_satir_dogrula`): geçerli (arşivde olmayan) görsel ve, satıştaki modelde
+ * (teklif_modu kapalı), geçerli standart fiyat. Kuru koşu yalnız 1. adımı doğruladığı için 3. adımın reddi yazımdan ÖNCE burada yakalanır.
+ * @param {{ sku: string, id: string, teklif_modu: boolean|null }} model
+ * @param {number} gorselSayisi arşivde olmayan görsel sayısı
+ * @param {Array<{ net: number, durum: string, gecerli_bas: string, gecerli_bit: string|null, liste_id: string }>} fiyatlar
+ * @param {Set<string>} standartListeler aktif, arşivde olmayan 'standart' liste kimlikleri
+ * @param {number} [simdi]
+ */
+export function yayinOnKosulIhlalleri(model, gorselSayisi, fiyatlar, standartListeler, simdi = Date.now()) {
+  const h = []
+  if (!(gorselSayisi > 0)) h.push(`${model.sku}: geçerli görseli yok (yayına geri dönemez)`)
+  if (model.teklif_modu === false) {
+    const var_ = fiyatlar.some((f) => standartListeler.has(f.liste_id) && f.durum !== 'arsiv' && Number(f.net) > 0 && Date.parse(f.gecerli_bas) <= simdi && (!f.gecerli_bit || Date.parse(f.gecerli_bit) > simdi))
+    if (!var_) h.push(`${model.sku}: satıştaki model ama geçerli standart fiyatı yok (yayına geri dönemez)`)
+  }
+  return h
+}
