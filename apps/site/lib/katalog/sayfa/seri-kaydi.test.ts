@@ -29,10 +29,28 @@ describe('seriKaydiOku', () => {
     expect(k?.sss.map((q) => q.soru)).toEqual(['Quiet?'])
   })
 
-  it('aksesuar bölümü yoksa aksesuar null (bloktan üretilmez)', () => {
-    const k = seriKaydiOku({ bloklar: [{ baslik: { tr: 'Aksesuarlar', en: 'Accessories' }, ogeler: [{ b: { tr: 'a', en: 'a' }, t: { tr: 'b', en: 'b' } }] }] }, 'tr')
-    expect(k?.aksesuar).toBeNull()
+  it('üst anahtar yoksa "Aksesuarlar" bloğu aksesuar bölümü olur ve blok listesinden çıkar (SR-80/81, her iki dilde)', () => {
+    const ham = {
+      bloklar: [
+        { baslik: { tr: 'Aksesuarlar', en: 'Accessories' }, kaynak: { tr: 'Katalog s.9', en: 'Catalogue p.9' }, ogeler: [{ b: { tr: 'a', en: 'a1' }, t: { tr: 'b', en: 'b1' } }] },
+        { baslik: { tr: 'Ses', en: 'Noise' }, ogeler: [{ b: { tr: 'x', en: 'x' }, t: { tr: 'y', en: 'y' } }] },
+      ],
+    }
+    const tr = seriKaydiOku(ham, 'tr')
+    expect(tr?.aksesuar).toEqual({ ogeler: [{ b: 'a', t: 'b' }], kaynak: 'Katalog s.9' })
+    expect(tr?.bloklar.map((x) => x.baslik)).toEqual(['Ses'])
+    const en = seriKaydiOku(ham, 'en')
+    expect(en?.aksesuar?.ogeler).toEqual([{ b: 'a1', t: 'b1' }])
+    expect(en?.bloklar.map((x) => x.baslik)).toEqual(['Noise'])
+  })
+
+  it('üst anahtar doluysa o kazanır, Aksesuarlar bloğu blok olarak kalır; hiçbiri yoksa ve blok boşsa aksesuar null', () => {
+    const blok = { baslik: { tr: 'Aksesuarlar', en: 'Accessories' }, ogeler: [{ b: { tr: 'a', en: 'a' }, t: { tr: 'b', en: 'b' } }] }
+    const k = seriKaydiOku({ bloklar: [blok], aksesuar: { ogeler: [{ b: { tr: 'Üst', en: 'Top' }, t: { tr: 'u', en: 'u' } }] } }, 'tr')
+    expect(k?.aksesuar?.ogeler[0]?.b).toBe('Üst')
     expect(k?.bloklar).toHaveLength(1)
+    const bos = seriKaydiOku({ bloklar: [{ baslik: { tr: 'Aksesuarlar', en: 'Accessories' }, ogeler: [] }, { baslik: { tr: 'Ses', en: 'Noise' }, ogeler: [{ b: { tr: 'x', en: 'x' }, t: { tr: 'y', en: 'y' } }] }] }, 'tr')
+    expect(bos?.aksesuar).toBeNull()
   })
 
   it('bozuk ya da boş kayıt null', () => {
