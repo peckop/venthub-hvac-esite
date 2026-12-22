@@ -235,7 +235,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           durum={doldur(m.siradaDurum, { ad: veri.ad })}
           basaDon={m.siradaBasaDon}
           satirBaslik={doldur(m.siradaOteki, { grup: grup.ad })}
-          liste={{ ad: sozluk(dil)['ss.listeye-git'] ?? '', alt: sozluk(dil)['ss.alt-teklif'] ?? '' }}
+          liste={{ ad: sozluk(dil)['ss.listeye-git'] ?? '', alt: sozluk(dil)['ss.alt-teklif'] ?? '', bosGizle: true }}
           satirlar={oteki.flatMap((t) => (t.href === undefined ? [] : [{ ad: t.ad, alt: nModel(t.modelSayisi), href: t.href }]))}
           eylemler={grup.href === undefined ? [] : [{ ad: doldur(m.siradaGrup, { grup: grup.ad }).replace(/\s*[→↑]\s*$/, ''), alt: m.siradaGrupAlt, href: grup.href }]}
         />

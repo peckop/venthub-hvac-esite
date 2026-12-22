@@ -24,6 +24,24 @@ import { Sayfalama } from './sayfalama'
  */
 
 const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-12)' }
+/** AR-15/18 (prototip `Arama.dc.html:16,20,21,22`): Modeller ve Sayfalar bölümlerinde başlık ile gövde arası 10 px (Seriler 12). */
+const BOLUM_DAR: CSSProperties = { ...BOLUM, gap: 'var(--bosluk-10)' }
+/** AR-15: sayfanın bölümleri (başlık bloğu, süzgeç, doğrudan git, seriler, modeller, sayfalar) 24 px aralıkla tek sütundur; kabın 30 px bloğu değil. */
+const ARAMA_SUTUNU: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-24)', minWidth: 0 }
+/** AR-15: başlık bloğu (kırıntı + h1 + sayaç + notlar) 760 px'le sınırlı, öğeler 8 px aralıkla (prototip `Arama.dc.html:17`). */
+const BASLIK_BLOGU: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', maxWidth: 760 }
+/** AR-15: sonuç sayacı prototipte satır yüksekliği normal (21 px), `PageTitle` altı 24,8 px değil. */
+const SAYAC: CSSProperties = { fontSize: 'var(--size-body)', lineHeight: 'normal', color: 'hsl(var(--text-body))', fontVariantNumeric: 'tabular-nums' }
+/** AR-18/19: model satırları bordürlü tek kapsayıcıda bitişik durur (köşe 16, satırlar arası boşluk yok; prototip `Arama.dc.html:21`). */
+const MODEL_KAPSAYICISI: CSSProperties = {
+  ...{ listStyle: 'none', margin: 0, padding: 0 },
+  display: 'flex',
+  flexDirection: 'column',
+  borderRadius: 'var(--bosluk-16)',
+  background: 'hsl(var(--surface-card))',
+  border: 'var(--cizgi-ince) solid hsl(var(--border-hairline))',
+  overflow: 'hidden',
+}
 const LISTE: CSSProperties = { listStyle: 'none', margin: 0, padding: 0 }
 const NOT: CSSProperties = { margin: 0, maxWidth: 760, fontSize: 'var(--size-body-small)', lineHeight: 1.5 }
 const KUCUK: CSSProperties = { fontSize: 'var(--size-caption)', fontVariantNumeric: 'tabular-nums' }
@@ -99,16 +117,18 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
   if (bos) {
     return (
       <SayfaKabi tur="arama">
-        <MetinUst
-          baslik={baslik}
-          konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.arama'].replace(/:\s*$/, '') }]}
-          metin={{
-            'tx.e_konumN': s['tx.e_konumN'],
-            'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
-            'ds.bolumler': s['ds.bolumler'],
-            'ds.diger-n': s['ds.diger-n'],
-          }}
-        />
+        <div style={BASLIK_BLOGU}>
+          <MetinUst
+            baslik={baslik}
+            konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.arama'].replace(/:\s*$/, '') }]}
+            metin={{
+              'tx.e_konumN': s['tx.e_konumN'],
+              'ds.konum-gizli-seviyeler': s['ds.konum-gizli-seviyeler'],
+              'ds.bolumler': s['ds.bolumler'],
+              'ds.diger-n': s['ds.diger-n'],
+            }}
+          />
+        </div>
       </SayfaKabi>
     )
   }
@@ -133,10 +153,10 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
 
   return (
     <SayfaKabi tur="arama">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+      <div style={ARAMA_SUTUNU}>
+      <div style={BASLIK_BLOGU}>
         <MetinUst
           baslik={baslik}
-          alt={alt}
           konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.arama'].replace(/:\s*$/, '') }]}
           metin={{
             'tx.e_konumN': s['tx.e_konumN'],
@@ -145,6 +165,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
             'ds.diger-n': s['ds.diger-n'],
           }}
         />
+        {alt === undefined ? null : <p style={{ margin: 0, ...SAYAC }}>{alt}</p>}
         {sonuc.gevsek === null ? null : <p style={NOT}>{doldur(s['ds.arama-gevsek'], { q: sonuc.gevsek.q, q2: sonuc.gevsek.q2 })}</p>}
         {sonuc.bunuMu === null ? null : (
           <p style={NOT}>
@@ -185,11 +206,11 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
       )}
 
       {sonuc.modelToplam === 0 ? null : (
-        <section aria-labelledby={modelBasligi} style={BOLUM}>
+        <section aria-labelledby={modelBasligi} style={BOLUM_DAR}>
           <BolumBasligi id={modelBasligi} sayi={nf(sonuc.modelToplam)}>
             {s['t.modeller']}
           </BolumBasligi>
-          <ul style={{ ...LISTE, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+          <ul style={MODEL_KAPSAYICISI}>
             {sonuc.modeller.map((model) => (
               <li key={model.sku}>
                 <ModelSatiri model={model} metin={satirMetni} yerel={yerel} />
@@ -206,7 +227,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
       )}
 
       {sonuc.sayfalar.length === 0 ? null : (
-        <section aria-labelledby="arama-sayfalar" style={BOLUM}>
+        <section aria-labelledby="arama-sayfalar" style={BOLUM_DAR}>
           <h2 id="arama-sayfalar" style={{ margin: 0, fontSize: 'var(--size-h3)' }}>
             {s['ds.arama-sayfalar']}
           </h2>
@@ -252,6 +273,7 @@ export function AramaGovdesi({ sonuc, dil, gruplar }: { sonuc: AramaSonucu; dil:
           )}
         </section>
       )}
+      </div>
     </SayfaKabi>
   )
 }

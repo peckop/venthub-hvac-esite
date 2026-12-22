@@ -11,6 +11,12 @@ const BAGLANTI_SATIRI = { lineHeight: 1.35 } as const
 const BASLIK_SATIRI = { lineHeight: 1.3 } as const
 /** Prototip marka açıklaması: küçük gövde yazısı, satır 1,55, en çok 30 karakter. */
 const ACIKLAMA_SATIRI = { fontSize: 'var(--size-body-small)', lineHeight: 1.55, maxWidth: '30ch' } as const
+/**
+ * Telefon alt bilgisi satır yükseklikleri (kabul turu D2, 375): prototipte marka satırı 20,8 px (16 px yazı × 1,3), telif satırı 21,8 px
+ * (15 px yazı × 1,45); yeni sitede ikisi de devralınan normal satırdı (20 + 20), alt bilgi toplam 2,6 px kısaydı.
+ */
+const TELEFON_MARKA_SATIRI = { lineHeight: 1.3 } as const
+const TELEFON_TELIF_SATIRI = { lineHeight: 1.45 } as const
 /** Prototip `dilEl`: eşit aralıklı yazı, etkin dilde 1 px alt çizgi. */
 const DIL_BAGLANTI = 'inline-flex min-h-hedef min-w-hedef items-center justify-center border-b px-bosluk-6 font-mono text-caption font-semibold no-underline'
 const DIL_HARF = { letterSpacing: '0.06em' } as const
@@ -103,7 +109,7 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
         ) : (
           <>
             <div data-alt="telefon" className="flex flex-col gap-bosluk-12 px-bosluk-16 py-bosluk-20 md:hidden">
-              <p className="font-baslik text-body font-semibold">{MARKA}</p>
+              <p className="font-baslik text-body font-semibold" style={TELEFON_MARKA_SATIRI}>{MARKA}</p>
               {iletisimBlogu()}
               {/* `nav` değil adlı liste: tam ekran menüde de "Yasal" gezinmesi var (landmark adı tekrar etmesin). */}
               <ul aria-label={m('ds.yasal')} className="flex flex-wrap gap-x-bosluk-16">
@@ -116,7 +122,7 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
                 ))}
                 {cerez('telefon')}
               </ul>
-              <p className="text-text-on-dark-muted">{m('f.telif')}</p>
+              <p className="text-text-on-dark-muted" style={TELEFON_TELIF_SATIRI}>{m('f.telif')}</p>
             </div>
             <div data-alt="masaustu" className="hidden md:block">
               <div className="mx-auto flex w-full max-w-icerik flex-col gap-bosluk-24 px-page py-bosluk-34">

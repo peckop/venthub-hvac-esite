@@ -2,6 +2,7 @@ import { cleanup, render, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { KokGrubu } from '@/lib/katalog/sayfa/icerik'
 import type { TurModeli, TurSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi'
+import { KabukListeBaglam, type KabukListesi } from '@/components/kabuk/liste-saglayici'
 import { TurGovdesi } from './tur-govdesi'
 
 /** Tür sayfası "Sırada ne var?" bandındaki Teklif listesine git kartı (TR-101). Gerçek bileşenler çizilir; yalnız `next/navigation` sahte. */
@@ -66,16 +67,34 @@ const GRUPLAR: KokGrubu[] = [
   },
 ]
 
-describe('TurGovdesi: "Sırada ne var?" Teklif listesine git kartı (TR-101)', () => {
-  it('kart grup kartından önce gelir; liste boşken sayı yazılmaz', () => {
-    render(<TurGovdesi dil="tr" veri={veri()} gruplar={GRUPLAR} agac={null} />)
-    const bant = document.querySelector('[data-vh-sonraki]') as HTMLElement
-    const adlar = within(bant).getAllByRole('button').map((d) => d.textContent ?? '')
+describe('TurGovdesi: "Sırada ne var?" Teklif listesine git kartı (TR-101, R7)', () => {
+  const bos = () => {}
+  const liste = (urunler: KabukListesi['urunler']): KabukListesi => ({ urunler, ekle: bos, onAdet: bos, onSil: bos, onGeriKoy: bos, onTemizle: bos, onAc: bos, iller: [] })
+  const goster = (urunler: KabukListesi['urunler'] | null) =>
+    render(
+      <KabukListeBaglam.Provider value={urunler === null ? null : liste(urunler)}>
+        <TurGovdesi dil="tr" veri={veri()} gruplar={GRUPLAR} agac={null} />
+      </KabukListeBaglam.Provider>,
+    )
+  const bandAdlari = () => within(document.querySelector('[data-vh-sonraki]') as HTMLElement).getAllByRole('button').map((d) => d.textContent ?? '')
+
+  it('liste boşken (ya da sağlayıcı yokken) kart çizilmez (prototip sonraki: liste yoksa eylem null); "0 ürün" yazılmaz', () => {
+    for (const u of [null, []] as Array<KabukListesi['urunler'] | null>) {
+      goster(u)
+      expect(bandAdlari().some((a) => a.includes('Teklif listesine git'))).toBe(false)
+      expect(document.body.textContent).not.toMatch(/0 ürün/)
+      cleanup()
+    }
+  })
+
+  it('liste doluyken kart grup kartından önce gelir ve adet toplamını yazar', () => {
+    goster([{ sku: 'A', ad: 'A', adet: 2 }])
+    const adlar = bandAdlari()
     const liste = adlar.findIndex((a) => a.includes('Teklif listesine git'))
     const grup = adlar.findIndex((a) => a.includes('Konut'))
     expect(liste).toBeGreaterThanOrEqual(0)
     expect(liste).toBeLessThan(grup)
-    expect(adlar[liste]).not.toMatch(/\(\d+/)
+    expect(adlar[liste]).toContain('(2 ürün)')
   })
 })
 

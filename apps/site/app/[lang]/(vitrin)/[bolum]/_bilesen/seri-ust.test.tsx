@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { SeriUst, type SeriUstProps } from './seri-ust'
+import { SeriSerit, SeriUst, type SeriUstProps } from './seri-ust'
 
 afterEach(cleanup)
 
@@ -21,9 +21,6 @@ const TEMEL: SeriUstProps = {
     { e: 'Kanal çapı', v: null },
     { e: 'En yüksek debi', v: '1.200 m³/h' },
   ],
-  konum: [{ ad: 'Anasayfa', href: '/tr' }, { ad: 'Lineo Quiet' }],
-  geri: { ad: 'Ürünler', href: '/tr/urunler' },
-  bolumler: [{ id: 'k-modeller', ad: 'Modeller' }],
   perfDugmesi: 'Fan performansı ↓',
   perfHedefi: 'k-performans',
   modellerDugmesi: 'Modeller ↓',
@@ -94,14 +91,29 @@ describe('SeriUst: prototipteki PageCover kapağı (TSR-183, SR-19, 21, 23, 28, 
     expect(container.querySelector('p')?.textContent).toBe('—')
   })
 
-  it('SR-15: bölüm şeridi kapağı saran bir kutunun içinde değil, kapakla aynı kapsayıcının kardeşi (yapışkan şerit kapak geçilince de kalır)', () => {
+  it('SR-14/15: kapak şerit çizmez (şerit SeriSerit ile ağaçlı yerleşimin dışında çizilir); kapağın kökü kapaktır', () => {
     const { container } = render(<SeriUst {...TEMEL} />)
-    const serit = container.firstElementChild
-    const h1 = container.querySelector('h1')
-    expect(serit).not.toBeNull()
-    expect(h1).not.toBeNull()
-    expect(serit?.contains(h1)).toBe(false)
-    expect(serit?.querySelector('nav, button')).not.toBeNull()
+    expect(container.querySelector('nav')).toBeNull()
+    expect(container.querySelector('h1')).not.toBeNull()
+  })
+
+  it('SeriSerit: kırıntı satırı ve bölüm çipleri tek şeritte; şerit kapağı (h1) içermez ve yapışkan kapsayıcıya doğrudan kardeş olabilir', () => {
+    const { container } = render(
+      <SeriSerit
+        ad="Lineo Quiet"
+        konum={[{ ad: 'Anasayfa', href: '/tr' }, { ad: 'Lineo Quiet' }]}
+        geri={{ ad: 'Ürünler', href: '/tr/urunler' }}
+        bolumler={[{ id: 'k-modeller', ad: 'Modeller' }]}
+        metin={METIN}
+      />,
+    )
+    expect(container.querySelector('h1')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Anasayfa' }).getAttribute('href')).toBe('/tr')
+    expect(screen.getByRole('button', { name: 'Modeller' })).toBeTruthy()
+    // Şeridin üstündeki boşluk kabın dolgusundan geri alınır, alttaki boşluk sütun aralığına göre ayarlanır (tür sayfası kalıbı, SayfaKabi).
+    const kok = container.firstElementChild as HTMLElement
+    expect(kok.style.marginTop).toBe('calc(-1 * var(--kapak-ust))')
+    expect(kok.style.marginBottom).toBe('calc(var(--kapak-ust) - var(--space-block))')
   })
 
   it('erişilebilirlik ihlali yok', async () => {

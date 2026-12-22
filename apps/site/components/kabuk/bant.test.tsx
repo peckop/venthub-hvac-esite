@@ -179,6 +179,11 @@ describe('bant: gerçek vitrin düzeni (masaüstü)', () => {
     expect(a['nasil-teklif']).toBeUndefined()
   })
 
+  it('DS-46: altbilgi SSS çapası dile göre (TR #sss, EN #faq; destek sayfasındaki bölüm kimliğiyle aynı)', () => {
+    expect(bantAdresleriDilden('tr').sss).toBe('/tr/destek#sss')
+    expect(bantAdresleriDilden('en').sss).toBe('/en/support#faq')
+  })
+
   it('grup verisi yokken "Ürünler" açılmayan düğme değil düz bağlantıdır', async () => {
     render(await duzen('tr'))
     const nav = screen.getByRole('navigation', { name: 'Ürünler' })

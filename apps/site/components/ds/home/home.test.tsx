@@ -9,6 +9,7 @@ import { ApplicationTile } from './ApplicationTile'
 import { BrandTile } from './BrandTile'
 import { GuideCard } from './GuideCard'
 import { GuideShowcase } from './GuideShowcase'
+import { OlcuBaglam } from '../shell/KiyasBaglam'
 import { HomeHero, type HomeHeroUrun } from './HomeHero'
 import { SpaceStory } from './SpaceStory'
 import { StepCard } from './StepCard'
@@ -124,6 +125,21 @@ describe('StepCard', () => {
     expect(screen.getByText('1')).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Tamamlandı' }).textContent).toBe('✓')
     expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('TL-32 (kabul turu D2, 375): numara yazısı telefonda da 17 px (28 px daire); önceden telefonda 13 px', () => {
+    const { rerender } = render(<StepCard no={1} metin="Ürün seçin" />)
+    const sayi = () => screen.getByText('1') as HTMLElement
+    expect(sayi().style.fontSize).toBe('var(--size-editorial)')
+    expect(sayi().style.width).toBe('40px')
+    rerender(
+      <OlcuBaglam.Provider value={true}>
+        <StepCard no={1} metin="Ürün seçin" />
+      </OlcuBaglam.Provider>,
+    )
+    expect(sayi().style.fontSize).toBe('var(--size-editorial)')
+    expect(sayi().style.width).toBe('28px')
+    expect(sayi().style.fontWeight).toBe('700')
   })
 })
 
