@@ -29,6 +29,9 @@ type Uretici = {
   uret: () => Record<string, string>
   uretKurallar: () => Record<string, string>
   kuralDosyaAdi: (ad: string) => string
+  RECEP_MESAJ_DOSYASI: string
+  RECEP_MESAJ_ISARETI: string
+  recepMesajDosyasi: () => string
   kuralDosyaSorunlari: (k: Record<string, string>) => string[]
   sorunlar: (k: Record<string, string>) => string[]
   ROLLER: Record<string, unknown>
