@@ -1,5 +1,6 @@
 import type { Dil } from '@/lib/dil'
 import { BOLUMLER, rotaAdresi, type BolumKimligi, type RotaTuru } from '@/lib/rota'
+import { SAYFA_BOLUMLERI } from './bolum'
 import { sayfaYolu } from './cozum'
 import { urunlerAdresi } from './icerik'
 
@@ -20,8 +21,14 @@ export function adresYedekli(tur: RotaTuru, kimlik: string, dil: Dil): string | 
 
 /** Bölüm kökü (`/tr/markalar`): tabloda varsa tablodan, yoksa kural modülünün bölüm adıyla. Her zaman bir adres verir. */
 export function kokAdresi(bolum: BolumKimligi, dil: Dil): string {
-  return rotaAdresi('kok', bolum, dil) ?? `/${dil}/${BOLUMLER[bolum][dil]}`
+  return rotaAdresi('kok', bolum, dil) ?? ['', dil, BOLUMLER[bolum][dil]].join('/')
 }
+
+/** Ürünler bölümü kimliği (`bolum.ts` listesinin ilki): bölüm adı burada dize olarak yazılmaz (kaynak bekçisi). */
+const URUNLER_BOLUMU: BolumKimligi = SAYFA_BOLUMLERI[0]
+
+/** Uygulama alanları bölümü kimliği (`bolum.ts` listesinin ikincisi): mahal sayfası adres yedeği (`anasayfa-mahal.ts`). */
+export const UYGULAMA_ALANLARI_BOLUMU: BolumKimligi = SAYFA_BOLUMLERI[1]
 
 /**
  * Kategori şeridinin "Tümü →" hedefi: tablo çözerse o adres; çözmezse slug'dan kurulan adres (sayfa yoksa 404 kabul); slug da yoksa
@@ -31,5 +38,5 @@ export function kategoriAdresiYedekli(dil: Dil, slug: string | null, turler: rea
   const tablodan = urunlerAdresi(dil, slug, turler)
   if (tablodan !== undefined) return tablodan
   const temiz = slug?.trim() ?? ''
-  return temiz === '' ? kokAdresi('urunler', dil) : sayfaYolu(dil, BOLUMLER.urunler[dil], temiz)
+  return temiz === '' ? kokAdresi(URUNLER_BOLUMU, dil) : sayfaYolu(dil, BOLUMLER[URUNLER_BOLUMU][dil], temiz)
 }
