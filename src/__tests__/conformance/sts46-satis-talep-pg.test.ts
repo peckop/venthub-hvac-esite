@@ -232,6 +232,15 @@ describe.skipIf(!URL_)('INV-SATIS-TALEP-PG-1 · satis_talep ve erp_yetki_alan_k 
     expect(await ekle(govde('tur, yol, eposta, urunler', `'teklif', 'a', 'a@b.invalid', '[{"sku":"X","adet":1}]'::jsonb`))).toBeNull()
     expect(await ekle(govde('tur, telefon', "'geri-arama', '5550000000'"))).toBeNull()
     expect(await ekle(govde('tur, yol, ihtiyac', "'teklif', 'b', 'x'"))).toBe('23514') // ne e-posta ne telefon
+    // güvenlik okuması bulguları: biçimsiz telefon, boşluk-ad, red nedeni/durum bağı, 120 aydan uzun saklama
+    expect(await ekle(govde('tur, telefon', "'geri-arama', 'x'"))).toBe('23514')
+    expect(await ekle(govde('tur, yol, eposta, ihtiyac', "'teklif', 'b', 'a@b.invalid', 'x'").replace("'Ayse'", "'   '"))).toBe('23514')
+    expect(await ekle(govde('tur, yol, eposta, ihtiyac, red_nedeni', "'teklif', 'b', 'a@b.invalid', 'x', 'fiyat'"))).toBe('23514') // durum alindi iken red nedeni
+    expect(await ekle(govde('tur, yol, eposta, ihtiyac, durum', "'teklif', 'b', 'a@b.invalid', 'x', 'reddedildi'"))).toBe('23514') // nedensiz red
+    expect(await ekle(govde('tur, yol, eposta, ihtiyac, durum, red_nedeni', "'teklif', 'b', 'a@b.invalid', 'x', 'reddedildi', 'fiyat'"))).toBeNull()
+    expect(
+      await ekle(govde('tur, yol, eposta, ihtiyac', "'teklif', 'b', 'a@b.invalid', 'x'").replace("now() + interval '1 month'", "now() + interval '121 months'")),
+    ).toBe('23514')
   })
 
   it('erp_yetki_alan_k anon\'a kapalı, authenticated\'a açık; mevcut erp_* fonksiyonları değişmedi', async () => {

@@ -13,6 +13,9 @@ set statement_timeout = '60s';
 
 begin;
 
+-- sayımla silme arasında yeni satır girmesin
+lock table if exists public.satis_talep in access exclusive mode;
+
 do $g$
 declare
   v_say bigint;
@@ -31,7 +34,7 @@ drop function if exists public.erp_yetki_alan_k(text, text);
 
 update public.firma_ayar
    set deger = deger - 'talep_saklama_ay'
- where alan = 'teklif' and deger ? 'talep_saklama_ay';
+ where alan = 'teklif' and deger -> 'talep_saklama_ay' = '24'::jsonb; -- yalnız tohum değeri; yöneticinin girdiği başka değer kalır
 
 do $g$
 begin

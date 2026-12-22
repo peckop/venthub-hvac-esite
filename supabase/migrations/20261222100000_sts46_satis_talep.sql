@@ -109,12 +109,17 @@ create table if not exists public.satis_talep (
   constraint satis_talep_sektor_ck          check (cardinality(sektorler) <= 15 and octet_length(array_to_string(sektorler, ',')) <= 600),
   constraint satis_talep_urunler_ck         check (jsonb_typeof(urunler) = 'array' and octet_length(urunler::text) <= 65536),
   constraint satis_talep_teknik_ck          check (teknik is null or (jsonb_typeof(teknik) = 'object' and octet_length(teknik::text) <= 1024)),
-  constraint satis_talep_saklama_ck         check (saklama_bitis > kvkk_onay_zamani)
+  constraint satis_talep_saklama_ck         check (saklama_bitis > kvkk_onay_zamani and saklama_bitis <= kvkk_onay_zamani + interval '120 months'),
+  -- ad yalnız boşluk olamaz; telefon biçimli olmalı ('telefonla dönün' kuralı anlamsız değerle geçmesin)
+  constraint satis_talep_ad_dolu_ck         check (btrim(ad) <> ''),
+  constraint satis_talep_telefon_bicim_ck   check (telefon is null or telefon ~ '^[+0-9 ()-]{7,40}$'),
+  -- red nedeni yalnız 'reddedildi' durumunda bulunur ve reddedilen kayıtta zorunludur
+  constraint satis_talep_red_durum_ck       check ((durum = 'reddedildi') = (red_nedeni is not null))
 );
 
 comment on table public.satis_talep is
-  'Siteden gelen talep kaydı (STS-46; prototip vh-talepler). TEKLİF DEĞİL: teklif ondan türetilir. Yazım yalnız service_role (uç satis-talep-guest); okuma yalnız yönetici ve teklif alanında gör yetkisi olan firma rolü (erp_yetki_alan_k). Kişisel veri içerir: saklama_bitis ayardan (firma_ayar teklif.talep_saklama_ay).';
-comment on column public.satis_talep.kvkk_aydinlatma_surumu is 'Müşterinin onayladığı aydınlatma metninin sürümü; uç yazar, istemciden okunmaz.';
+  'Siteden gelen talep kaydı (STS-46; prototip vh-talepler). TEKLİF DEĞİL: teklif ondan türetilir. Yazım yalnız service_role (uç satis-talep-guest); okuma yalnız sistem yöneticisi (admin, super_admin, sales; OPS kabulü) ve teklif alanında gör yetkisi olan firma rolü (erp_yetki_alan_k). Kişisel veri içerir: saklama_bitis ayardan (firma_ayar teklif.talep_saklama_ay).';
+comment on column public.satis_talep.kvkk_aydinlatma_surumu is 'Müşterinin onayladığı aydınlatma metninin sürümü; uç yazar.';
 comment on column public.satis_talep.kvkk_onay_zamani is 'Aydınlatma onayının zamanı; uç now() ile yazar.';
 
 create index if not exists satis_talep_kiraci_zaman_idx on public.satis_talep (tenant_id, created_at desc);
