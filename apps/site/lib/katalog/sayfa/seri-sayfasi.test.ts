@@ -172,6 +172,38 @@ describe('seriSayfasi', () => {
     expect(b?.seriGorseli).toBe(true)
   })
 
+  it('kısa ad (SR-14/20/32/83): kisa_ad_tr okunur; yoksa ya da addan farksızsa alan yok', async () => {
+    const kisa = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: 'Lineo Quiet' }) }), ETIKET)
+    expect(kisa?.kisaAd).toBe('Lineo Quiet')
+    expect(kisa?.ad).toBe(AILE.ad_tr)
+    const yok = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler(), ETIKET)
+    expect(yok?.kisaAd).toBeUndefined()
+    const ayni = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, kisa_ad_tr: AILE.ad_tr }) }), ETIKET)
+    expect(ayni?.kisaAd).toBeUndefined()
+  })
+
+  it('kapak fotoğrafı yedeği (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendisi, serinin yedeği değil); kapak varsa o', async () => {
+    const kapaksiz = yukleyiciler({
+      aile: () => Promise.resolve({ ...AILE, kapak_gorsel_yol: null }),
+      seriGorselYollari: () => Promise.resolve([{ model_id: 'id-VRT-17166', yol: 'https://medya.venthub.com.tr/urun/VRT-17166.webp' }]),
+    })
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', kapaksiz, ETIKET)
+    // Sıra 17160 (fotosuz), 17161 (fotosuz), 17194 (fotosuz), 17166 (SKU adlı foto): kapak 17166'nın fotoğrafı.
+    expect(v?.kapakFoto).toBe('https://medya.venthub.com.tr/urun/VRT-17166.webp')
+    const hicYok = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, kapak_gorsel_yol: null }), seriGorselYollari: () => Promise.resolve([]) }), ETIKET)
+    expect(hicYok?.kapakFoto).toBeUndefined()
+  })
+
+  it('model satırı altı (SR-39…50): kod (kayıttaki model kodu, yoksa SKU) ve motor tipi; motor kayıtta yoksa alan yok', async () => {
+    const m = [model('VRT-1', 'A', { max_delivery_m3h: 100, motor_type: 'EC' }), { ...model('VRT-2', 'B', { max_delivery_m3h: 200 }), model_kodu: null }]
+    const v = await seriSayfasi(AILE.slug_tr ?? '', ADRES, 'tr', yukleyiciler({ aileModelleri: () => Promise.resolve(m) }), ETIKET)
+    const bul = (sku: string) => v?.modeller.find((x) => x.sku === sku)
+    expect(bul('VRT-1')?.kod).toBe('1')
+    expect(bul('VRT-1')?.motor).toBe('EC')
+    expect(bul('VRT-2')?.kod).toBe('VRT-2')
+    expect(bul('VRT-2')?.motor).toBeUndefined()
+  })
+
   it('seri yoksa ya da adı bu dilde boşsa null; marka satırı yoksa marka alanı yazılmaz; okuma hatası yutulmaz', async () => {
     expect(await seriSayfasi('x', ADRES, 'tr', yukleyiciler({ aile: () => Promise.resolve(null) }), ETIKET)).toBeNull()
     expect(await seriSayfasi('x', ADRES, 'en', yukleyiciler({ aile: () => Promise.resolve({ ...AILE, ad_en: '  ' }) }), ETIKET)).toBeNull()
@@ -246,8 +278,8 @@ describe('seriSayfasi', () => {
       expect(v?.modeller.every((m) => m.egri.length === 0)).toBe(true)
     })
 
-    it('varsayılan model = sıralı listedeki EĞRİSİ OLAN ilk model (eğrisiz öndeki atlanır); etiketi modelin adı, kademe adı kayıttan ya da "n. hız"', async () => {
-      // Sıra: 17160 (260), 17161 (320), 17194 (1160), 17166 (2890). 17160'ın eğrisi yok; ilk eğrili 17161.
+    it('varsayılan model (girdi yokken) = EĞRİSİ OLAN modellerin EN BÜYÜĞÜ (SR-65); etiketi modelin adı, kademe adı kayıttan ya da "n. hız"', async () => {
+      // Sıra: 17160 (260), 17161 (320), 17194 (1160), 17166 (2890). 17160 ve 17166'nın eğrisi yok; eğrililer 17161 (azami 320) ve 17194 (azami 1160).
       const v = await seriSayfasi(
         AILE.slug_tr ?? '',
         ADRES,
@@ -255,9 +287,20 @@ describe('seriSayfasi', () => {
         yukleyiciler({ seriEgriKademeleri: () => Promise.resolve([egriKademe('id-VRT-17194', 1, EGRI_A), egriKademe('id-VRT-17161', 2, EGRI_B), egriKademe('id-VRT-17161', 1, EGRI_B, 'Düşük')]) }),
         ETIKET,
       )
+      expect(v?.egri?.sku).toBe('VRT-17194')
+      expect(v?.egri?.kademeler).toEqual([{ ad: '1. hız', pq: EGRI_A }])
+    })
+
+    it('tek eğrili modelde: etiketi modelin adı, kademe sırası kademe numarası, adı kayıttaki etiket ya da "2. hız"; çap modelden', async () => {
+      const v = await seriSayfasi(
+        AILE.slug_tr ?? '',
+        ADRES,
+        'tr',
+        yukleyiciler({ seriEgriKademeleri: () => Promise.resolve([egriKademe('id-VRT-17161', 2, EGRI_B), egriKademe('id-VRT-17161', 1, EGRI_B, 'Düşük')]) }),
+        ETIKET,
+      )
       expect(v?.egri?.sku).toBe('VRT-17161')
       expect(v?.egri?.ad).toBe('Lineo 125 Quiet')
-      // Kademe sırası kademe numarasıdır (satır sırası değil); adı kayıttaki etiket, yoksa "2. hız".
       expect(v?.egri?.kademeler).toEqual([{ ad: 'Düşük', pq: EGRI_B }, { ad: '2. hız', pq: EGRI_B }])
       expect(v?.egri?.cap).toBe(125)
     })

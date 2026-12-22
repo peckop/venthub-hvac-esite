@@ -88,6 +88,15 @@ describe('SeriGovdesi', () => {
     for (const metin of ['En düşük ses', '25,0 dB(A)', 'Kanal çapı', 'Ø100–315', 'En yüksek debi', '2.890 m³/h', 'En yüksek basınç', '526 Pa']) expect(screen.getAllByText(metin).length).toBeGreaterThan(0)
   })
 
+  it('SR-14/20/32/83: kısa ad varsa h1, kırıntı ve "… modelleri" kısa adla; kapak alt metni tam ad kalır', () => {
+    ciz(false, { ...VERI, kisaAd: 'Lineo Quiet' })
+    const h1 = screen.getByRole('heading', { level: 1 }).textContent ?? ''
+    expect(h1).toContain('Lineo Quiet')
+    expect(h1).not.toContain('Sessiz Kanal')
+    expect(document.body.textContent).toContain('Lineo Quiet modelleri')
+    expect(document.body.textContent).not.toContain('Lineo Quiet Sessiz Kanal Fanları modelleri')
+  })
+
   it('kapak fotoğrafının alt metni seri adıdır (dile göre)', () => {
     ciz()
     expect(document.querySelector('img[alt="Vortice Lineo Quiet Sessiz Kanal Fanları"]')).toBeTruthy()

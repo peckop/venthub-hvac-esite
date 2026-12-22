@@ -1634,6 +1634,8 @@ export type Database = {
           kisa_ad_tr: string | null
           kod: string
           marka_id: string
+          olcu_cizimi: Json | null
+          seri_kaydi: Json | null
           seri_kodu: string | null
           sira: number
           slug_en: string | null
@@ -1658,6 +1660,8 @@ export type Database = {
           kisa_ad_tr?: string | null
           kod: string
           marka_id: string
+          olcu_cizimi?: Json | null
+          seri_kaydi?: Json | null
           seri_kodu?: string | null
           sira?: number
           slug_en?: string | null
@@ -1681,6 +1685,8 @@ export type Database = {
           kisa_ad_tr?: string | null
           kod?: string
           marka_id?: string
+          olcu_cizimi?: Json | null
+          seri_kaydi?: Json | null
           seri_kodu?: string | null
           sira?: number
           slug_en?: string | null
@@ -2431,6 +2437,8 @@ export type Database = {
           model_id: string
           ses_lp: Json | null
           ses_lp_dba: number | null
+          ses_lp_mesafe_m: number | null
+          ses_lp_olcut: string | null
           ses_lw: Json | null
           tenant_id: string
           updated_at: string
@@ -2456,6 +2464,8 @@ export type Database = {
           model_id: string
           ses_lp?: Json | null
           ses_lp_dba?: number | null
+          ses_lp_mesafe_m?: number | null
+          ses_lp_olcut?: string | null
           ses_lw?: Json | null
           tenant_id: string
           updated_at?: string
@@ -2480,6 +2490,8 @@ export type Database = {
           model_id?: string
           ses_lp?: Json | null
           ses_lp_dba?: number | null
+          ses_lp_mesafe_m?: number | null
+          ses_lp_olcut?: string | null
           ses_lw?: Json | null
           tenant_id?: string
           updated_at?: string
@@ -4852,6 +4864,114 @@ export type Database = {
           },
           {
             foreignKeyName: "role_permissions_tenant_fk"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      satis_talep: {
+        Row: {
+          ad: string
+          bildirim_durumu: string
+          created_at: string
+          donus_kanallari: string[]
+          durum: string
+          ek_not: string | null
+          eposta: string | null
+          firma: string | null
+          id: string
+          ihtiyac: string | null
+          il: string | null
+          kaynak: string
+          kvkk_aydinlatma_surumu: string
+          kvkk_onay_zamani: string
+          montaj: string | null
+          muadil: string | null
+          proje_adi: string | null
+          proje_durumu: string | null
+          red_nedeni: string | null
+          rol: string | null
+          saklama_bitis: string
+          sektorler: string[]
+          siklik: string | null
+          teknik: Json | null
+          telefon: string | null
+          tenant_id: string
+          tur: string
+          urunler: NonNullable<Json>
+          yol: string | null
+          zaman: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ad: string
+          bildirim_durumu?: string
+          created_at?: string
+          donus_kanallari?: string[]
+          durum?: string
+          ek_not?: string | null
+          eposta?: string | null
+          firma?: string | null
+          id?: string
+          ihtiyac?: string | null
+          il?: string | null
+          kaynak?: string
+          kvkk_aydinlatma_surumu: string
+          kvkk_onay_zamani: string
+          montaj?: string | null
+          muadil?: string | null
+          proje_adi?: string | null
+          proje_durumu?: string | null
+          red_nedeni?: string | null
+          rol?: string | null
+          saklama_bitis: string
+          sektorler?: string[]
+          siklik?: string | null
+          teknik?: Json | null
+          telefon?: string | null
+          tenant_id: string
+          tur?: string
+          urunler?: NonNullable<Json>
+          yol?: string | null
+          zaman?: string | null
+        }
+        Update: {
+          ad?: string
+          bildirim_durumu?: string
+          created_at?: string
+          donus_kanallari?: string[]
+          durum?: string
+          ek_not?: string | null
+          eposta?: string | null
+          firma?: string | null
+          id?: string
+          ihtiyac?: string | null
+          il?: string | null
+          kaynak?: string
+          kvkk_aydinlatma_surumu?: string
+          kvkk_onay_zamani?: string
+          montaj?: string | null
+          muadil?: string | null
+          proje_adi?: string | null
+          proje_durumu?: string | null
+          red_nedeni?: string | null
+          rol?: string | null
+          saklama_bitis?: string
+          sektorler?: string[]
+          siklik?: string | null
+          teknik?: Json | null
+          telefon?: string | null
+          tenant_id?: string
+          tur?: string
+          urunler?: NonNullable<Json>
+          yol?: string | null
+          zaman?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "satis_talep_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -7439,6 +7559,10 @@ export type Database = {
       erp_sayac_al: {
         Args: { p_tenant_id: string; p_tur: string }
         Returns: number
+      }
+      erp_yetki_alan_k: {
+        Args: { p_alan: string; p_eylem: string }
+        Returns: boolean
       }
       erp_yetki_ic: {
         Args: { p_eylem: string; p_modul: string }
