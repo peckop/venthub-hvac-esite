@@ -85,7 +85,7 @@ export function TurBulunamadi({ dil, agac }: { dil: Dil; agac: KategoriAgacVeris
   const cikis = rotaAdresi('kok', 'urunler', dil)
   return (
     <SayfaKabi tur="kategori">
-      <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
+      <KategoriAgacli dil={dil} veri={agac} ilkDar={false} bolumAraligi="dar">
         <PageTitle baslik={m.bulunamadi}>{cikis === null ? null : <Button tur="cerceveli" href={cikis}>{m.urunlerAdi}</Button>}</PageTitle>
       </KategoriAgacli>
     </SayfaKabi>
@@ -152,7 +152,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
     )
 
   const ustBolumler = (
-    <div data-vh-dal="masaustu" className="hidden md:flex md:flex-col md:gap-block">
+    <div data-vh-dal="masaustu" className="hidden md:flex md:flex-col md:gap-bosluk-20">
       {veri.seriler.length === 0 ? null : (
         <section id="k-seriler" data-bolum="" style={BOLUM}>
           <SectionHeading baslik={m.seriler} alt={seriAlt} />
@@ -182,7 +182,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
   const oteki = (grup?.turler ?? []).filter((t) => t.href !== veri.adres && t.modelSayisi > 0 && t.href !== undefined).slice(0, 6)
 
   return (
-    <SayfaKabi tur="kategori">
+    <SayfaKabi tur="kategori" telefonBitisik>
       {/* TR-17…20 (kabul turu A): kırıntı satırı ağacın ÜSTÜNDE ve sayfa içeriği kadar geniştir (prototip x=40); önceden içerik sütununun içindeydi (x=332).
           Yapışkan şeridin üst kutusu sayfa sütunudur (TSR-182). */}
       <TurSerit
@@ -194,7 +194,7 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
         metin={ustMetni(dil)}
       />
       {/* TR-21…29 (TSR-179): ürün türünde ağaç kayıtsız ziyaretçide AÇIK başlar (prototip `MobileTree yan` ilkDar vermez); grup sayfasıyla aynı kural (GR-20). */}
-      <KategoriAgacli dil={dil} veri={agac} ilkDar={false}>
+      <KategoriAgacli dil={dil} veri={agac} ilkDar={false} bolumAraligi="dar">
         <TurKapak ad={veri.ad} altSatir={altSatir} seriAlt={seriAlt} ozet={ozet} kapakFoto={veri.kapakFoto} dil={dsDil(dil)} metin={kapakMetin} />
         {veri.seriler.length === 0 ? null : (
           <section id="tur-seriler-bolum" data-vh-dal="telefon" className="flex md:hidden" aria-labelledby="tur-seriler-telefon" style={BOLUM_ICI}>

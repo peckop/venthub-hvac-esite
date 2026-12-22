@@ -66,6 +66,22 @@ describe('başlık araması', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
+  it('"tüm sonuçlar" satırının yazısı dolu ve bağlantısı arama sayfasıdır (boş "→" ve "#" kusuru, TSR-150 AR-P5)', async () => {
+    const yanit = { durum: 'ok', q: 'jet', tur: null, urunler: [{ ad: 'Jet Fan', modelSayisi: 3, foto: null, adres: '/tr/urunler/jet' }], modeller: [], belgeler: [], markalar: [], gruplar: [], turler: [], sayfalar: [], bunuMu: null, gevsek: null }
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => yanit })))
+    const git = vi.fn()
+    render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" git={git} />)
+    const kutu = screen.getByRole('searchbox')
+    fireEvent.focus(kutu)
+    fireEvent.change(kutu, { target: { value: 'jet' } })
+    const tum = await screen.findByText(/jet.*bütün sonuçlar/u, undefined, { timeout: 3000 })
+    const baglanti = tum.closest('a')
+    expect(baglanti?.textContent?.replace(/[→\s]/gu, '')).not.toBe('')
+    expect(baglanti?.getAttribute('href')).toBe('/tr/arama?q=jet')
+    fireEvent.click(baglanti as HTMLElement)
+    expect(git).toHaveBeenCalledWith('/tr/arama?q=jet')
+  })
+
   it('telefonda düğme tam ekran pencere açar: grup çipleri, "sonuç yok" yok, Enter arama sayfasına, geri kapatır', () => {
     const git = vi.fn()
     render(<BantArama adres="/tr/arama" metin={TEMEL.metin} dil="TR" mobil gruplar={GRUPLAR} git={git} />)

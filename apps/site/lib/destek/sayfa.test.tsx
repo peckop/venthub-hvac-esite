@@ -37,12 +37,36 @@ describe('destek sayfası', () => {
     expect(within(konu).getAllByRole('radio')).toHaveLength(4)
     expect(screen.getByLabelText(/Sorunuz/)).toBeTruthy()
     expect(screen.getByLabelText(/E-posta/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'KVKK aydınlatma metnini (yeni sekmede açılır)' }).getAttribute('href')).toBe('/tr/yasal/kvkk')
+    // DS-30 (kabul turu D): bağlantı sayfa içi katman açar; adres yalnız yedek (adresi kopyalayan, betik kapalı olan).
+    expect(screen.getByRole('link', { name: 'KVKK aydınlatma metnini' }).getAttribute('href')).toBe('/tr/yasal/kvkk')
     expect(screen.getByRole('button', { name: 'Destek iste' })).toBeTruthy()
     // Kaynaksız ve henüz doğru olmayan cümleler yazılmaz.
     expect(screen.queryByText(/kendiliğinden eklenir/)).toBeNull()
     expect(screen.queryByText(/Aynı gün dönüyoruz/)).toBeNull()
     expect(document.querySelector('button[type="submit"]')).toBeNull()
+  })
+
+  it('DS-30: KVKK bağlantısı sayfa içi katman açar, kutuyu işaretlemez, yeni sekme açmaz; ✕ kapatır', async () => {
+    render(await Sayfa(ozellik('tr')))
+    const baglanti = screen.getByRole('link', { name: 'KVKK aydınlatma metnini' })
+    expect(baglanti.getAttribute('target')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(baglanti)
+    const katman = screen.getByRole('dialog')
+    expect(within(katman).getByText('KVKK aydınlatma metni')).toBeTruthy()
+    expect(katman.querySelector('[data-destek="kvkk-katman"]')?.textContent?.length ?? 0).toBeGreaterThan(40)
+    const kutu = screen.getByRole('checkbox', { name: /KVKK aydınlatma metnini/ })
+    expect(kutu.getAttribute('aria-checked') ?? (kutu as HTMLInputElement).checked.toString()).toMatch(/false/)
+    fireEvent.click(within(katman).getByRole('button', { name: 'Kapat' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('DS-30: Ctrl/Cmd ile tık tarayıcıya kalır, katman açılmaz (yasal sayfa yeni sekmede)', async () => {
+    render(await Sayfa(ozellik('tr')))
+    const baglanti = screen.getByRole('link', { name: 'KVKK aydınlatma metnini' })
+    fireEvent.click(baglanti, { ctrlKey: true })
+    fireEvent.click(baglanti, { metaKey: true })
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('konu değişince ek alanlar ve soru yer tutucusu değişir', async () => {

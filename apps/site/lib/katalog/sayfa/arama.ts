@@ -171,6 +171,8 @@ interface Kategori {
   foto?: string
   /** Kendisi ve bütün altları (adı bu dilde boş olanlar dahil: seri o kategoriye bağlıysa sayılır). */
   kimlikler: ReadonlySet<string>
+  /** Ürün grubu (ağacın kökü); değilse ürün türü. */
+  kok: boolean
 }
 
 interface Seri {
@@ -214,14 +216,14 @@ function kategoriKimlikleri(dugum: KategoriDugumu, hedef: Set<string>): void {
   for (const cocuk of dugum.cocuklar) kategoriKimlikleri(cocuk, hedef)
 }
 
-function kategorileriDuzlestir(agac: readonly KategoriDugumu[], dil: Dil, cikti: Kategori[]): void {
+function kategorileriDuzlestir(agac: readonly KategoriDugumu[], dil: Dil, cikti: Kategori[], kok = true): void {
   for (const dugum of agac) {
     const ad = dilAdi(dugum.ad_tr, dugum.ad_en, dil)
     if (ad !== null) {
       const kimlikler = new Set<string>()
       kategoriKimlikleri(dugum, kimlikler)
       const slug = dil === 'tr' ? dugum.slug_tr : dugum.slug_en
-      const kategori: Kategori = { id: dugum.id, kod: dugum.kod, ad, kimlikler }
+      const kategori: Kategori = { id: dugum.id, kod: dugum.kod, ad, kimlikler, kok }
       const href = urunlerAdresi(dil, slug, ['kategori'])
       if (href !== undefined) kategori.href = href
       const foto = gorselYolu(dugum.gorsel_yol)
@@ -229,7 +231,7 @@ function kategorileriDuzlestir(agac: readonly KategoriDugumu[], dil: Dil, cikti:
       cikti.push(kategori)
     }
     // Adı bu dilde boş düğümün altları kendi adlarıyla aranabilir kalır (menü ve kart kuralıyla aynı değil: orada dal gizlenir; burada yalnız kendisi).
-    kategorileriDuzlestir(dugum.cocuklar, dil, cikti)
+    kategorileriDuzlestir(dugum.cocuklar, dil, cikti, false)
   }
 }
 
@@ -651,4 +653,64 @@ export async function aramaYap(girdi: { q: string; sayfa: number; dil: Dil; tur?
     }
   }
   return bos
+}
+
+/** Öneri panelinin ad eşlemeli grupları (prototip `ara()`: markalar 3, ürün grupları 2, ürün türleri 3; aramaKur 256-287). */
+/** Öneri paneli marka satırı (3, logo https ise). */
+export interface OneriMarkaSatiri {
+  ad: string
+  logo?: string
+  href?: string
+}
+
+export interface OneriEslesmeleri {
+  markalar: OneriMarkaSatiri[]
+  gruplar: { ad: string; modelSayisi: number; foto?: string; href?: string }[]
+  turler: { ad: string; modelSayisi: number; foto?: string; href?: string }[]
+}
+
+export const ONERI_MARKA_AZAMI = 3
+export const ONERI_GRUP_AZAMI = 2
+export const ONERI_TUR_AZAMI = 3
+
+/**
+ * Öneri paneli için marka, ürün grubu ve ürün türü adı eşleşmeleri. Aynı `puanla` kuralı (tam, baştan, sözcük başı, içeride; yazım toleransı yok);
+ * sıra puan, sonra kısa ad. Yayında modeli olmayan grup ve tür çıkmaz; logosu olmayan marka logosuz çıkar.
+ */
+export async function aramaOneriEslesmeleri(girdi: { q: string; dil: Dil }, y: AramaYukleyicileri): Promise<OneriEslesmeleri> {
+  const bos: OneriEslesmeleri = { markalar: [], gruplar: [], turler: [] }
+  const sorgu = sade(aramaSorgusu(girdi.q))
+  if (sorgu.replace(/ /gu, '').length < ARAMA_EN_AZ) return bos
+  const veri = await veriOku(girdi.dil, y)
+  const sirali = <T extends { ad: string }>(liste: readonly T[]): T[] =>
+    liste
+      .flatMap((oge) => {
+        const puan = puanla(oge.ad, sorgu)
+        return puan === null ? [] : [{ oge, puan }]
+      })
+      .sort((a, b) => a.puan - b.puan || a.oge.ad.length - b.oge.ad.length || a.oge.ad.localeCompare(b.oge.ad, girdi.dil))
+      .map((x) => x.oge)
+  const modelSayisi = (k: Kategori): number => veri.modeller.filter((m) => k.kimlikler.has(m.kategoriId)).length
+  const kategoriSatiri = (k: Kategori) => {
+    const satir: OneriEslesmeleri['gruplar'][number] = { ad: k.ad, modelSayisi: modelSayisi(k) }
+    if (k.foto !== undefined) satir.foto = k.foto
+    if (k.href !== undefined) satir.href = k.href
+    return satir
+  }
+  const markalar = sirali(veri.markalar.map((m) => ({ ad: m.ad.trim(), m })))
+    .slice(0, ONERI_MARKA_AZAMI)
+    .map(({ ad, m }) => {
+      const satir: OneriMarkaSatiri = { ad }
+      const logo = m.logo_yol?.trim() ?? ''
+      if (logo.startsWith('https://')) satir.logo = logo
+      const href = rotaAdresi('marka', m.slug, girdi.dil)
+      if (href !== null) satir.href = href
+      return satir
+    })
+  const kategoriler = veri.kategoriler.filter((k) => veri.seriler.some((s) => k.kimlikler.has(s.aile.kategori_id)))
+  return {
+    markalar,
+    gruplar: sirali(kategoriler.filter((k) => k.kok)).slice(0, ONERI_GRUP_AZAMI).map(kategoriSatiri),
+    turler: sirali(kategoriler.filter((k) => !k.kok)).slice(0, ONERI_TUR_AZAMI).map(kategoriSatiri),
+  }
 }
