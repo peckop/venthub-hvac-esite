@@ -42,7 +42,7 @@ export interface GrupSeritProps {
  */
 export function GrupSerit({ ad, konum, geri, metin }: GrupSeritProps) {
   const mobil = React.useContext(OlcuBaglam)
-  return <KabukSerit mobil={mobil} metin={metin} konum={konum} geri={geri} sayfaAdi={ad} bolumler={[]} style={{ marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--space-block))' }} />
+  return <KabukSerit mobil={mobil} metin={metin} konum={konum} geri={geri} sayfaAdi={ad} bolumler={[]} {...(mobil ? {} : { style: { marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--space-block))' } })} />
 }
 
 export function GrupUst({ dil, ad, altSatir, tanim, kapakFoto, metin }: GrupUstProps) {
