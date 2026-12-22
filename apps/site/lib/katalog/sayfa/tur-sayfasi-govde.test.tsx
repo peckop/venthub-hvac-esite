@@ -118,6 +118,21 @@ describe('TurGovdesi (TR)', () => {
     expect(satirlar[2]).toMatch(/^Modeller/)
   })
 
+  it('TR-49/52/53: telefon dalı üst aile gruplamasını KULLANMAZ, her seri ayrı kart (prototip UrunTuru mobil dalı); masaüstü gruplu kalır', () => {
+    const v = veri('Banyo Fanları', ['Punto', 'Vario'])
+    const gruplu: TurSayfasi = {
+      ...v,
+      seriGruplari: [{ anahtar: 'u1', ad: 'Vortice Punto', kisaAd: 'Punto', href: '/tr/urunler/vortice-punto-serisi', modelSayisi: 3, seriSayisi: 2, seriSluglari: ['s1', 's2'] }],
+    }
+    render(<TurGovdesi dil="tr" veri={gruplu} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
+    const telefon = document.querySelectorAll('#tur-seriler-bolum li')
+    expect(telefon).toHaveLength(gruplu.seriler.length)
+    expect(telefon.length).toBeGreaterThan(1)
+    for (const li of Array.from(telefon)) expect(li.textContent).not.toContain('2 ürün')
+    // Masaüstü bölümü grupludur: tek üst aile kartı.
+    expect(document.querySelectorAll('#k-seriler li')).toHaveLength(1)
+  })
+
   it('"Sırada ne var?": grubun öteki türü ve grup bağlantısı', () => {
     render(<TurGovdesi dil="tr" veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />)
     const bant = document.querySelector('[data-vh-sonraki]') as HTMLElement
