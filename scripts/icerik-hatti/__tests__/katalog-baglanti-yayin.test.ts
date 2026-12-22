@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { AILE, ALAN, KAYNAKLAR, PAKET, argumanlar, hedefSatirlar, kaynakDenetle, kilit, ozet, sonDenetim, yazimOnayi, yedekDenetle } from '../katalog-baglanti-yayin.mjs'
+import { AILE, ALAN, KAYNAKLAR, PAKET, argumanlar, hedefSatirlar, karisikMi, kaynakDenetle, kilit, ozet, sonDenetim, yazilacaklar, yazimOnayi, yedekDenetle } from '../katalog-baglanti-yayin.mjs'
 
 const KIRACI = 'd3b07384-d113-495f-a558-8c38634e0000'
 const PROTOTIP = 'C:/tmp/ops653/site/vitrin/assets/veri'
@@ -37,9 +37,33 @@ describe('katalog-baglanti-yayin (KTL-222, OPS-822)', () => {
       expect(kilit(canliKur('yayinda', 'yayinda'))).toEqual([])
     })
 
-    it('durum başka bir değerse, ikisi farklıysa ya da kalem hariçse hiçbiri yazılmaz', () => {
+    it('YARIM YAZIM (bağ yayinda, kalem taslak ya da tersi) kabul edilir: ileri yazım yalnız eksik satırı tamamlar', () => {
+      const yarim = canliKur('yayinda', 'taslak')
+      expect(kilit(yarim)).toEqual([])
+      expect(kilit(canliKur('taslak', 'yayinda'))).toEqual([])
+      expect(karisikMi(yarim)).toBe(true)
+      expect(karisikMi(canliKur())).toBe(false)
+      expect(karisikMi(canliKur('yayinda', 'yayinda'))).toBe(false)
+      const mevcut = { katalog_aile_uygulama: { durum: 'yayinda' }, uygulama_bolum_kalemi: { durum: 'taslak' } }
+      expect(yazilacaklar(hedefSatirlar(yarim), mevcut).map((x: { tablo: string }) => x.tablo)).toEqual(['uygulama_bolum_kalemi'])
+      expect(yazilacaklar(hedefSatirlar(yarim), { ...mevcut, uygulama_bolum_kalemi: { durum: 'yayinda' } })).toEqual([])
+    })
+
+    it('YARIM GERİ ALMA da kabul edilir: yedekteki değere dönmemiş satır yazılır, dönmüş olan yazılmaz', () => {
+      const yarim = canliKur('taslak', 'yayinda') // bağ geri alınmış, kalem kalmış
+      expect(kilit(yarim)).toEqual([])
+      const geri = hedefSatirlar(yarim, 'taslak')
+      const mevcut = { katalog_aile_uygulama: { durum: 'taslak' }, uygulama_bolum_kalemi: { durum: 'yayinda' } }
+      expect(yazilacaklar(geri, mevcut).map((x: { tablo: string }) => x.tablo)).toEqual(['uygulama_bolum_kalemi'])
+    })
+
+    it('karışık hâlde bile taslak/yayinda dışındaki değer reddedilir', () => {
+      expect(kilit(canliKur('arsiv', 'yayinda')).join('\n')).toMatch(/bağ: durum arsiv/)
+      expect(kilit(canliKur('yayinda', 'arsiv')).join('\n')).toMatch(/kalem: durum arsiv/)
+    })
+
+    it('durum başka bir değerse ya da kalem hariçse hiçbiri yazılmaz', () => {
       expect(kilit(canliKur('arsiv', 'arsiv')).join('\n')).toMatch(/bağ: durum arsiv/)
-      expect(kilit(canliKur('taslak', 'yayinda')).join('\n')).toMatch(/bağ ve kalem durumu farklı/)
       const hariç = canliKur()
       hariç.kalem[0].haric = true
       expect(kilit(hariç).join('\n')).toMatch(/haric=true/)

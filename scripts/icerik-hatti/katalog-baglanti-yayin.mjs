@@ -19,7 +19,7 @@
  *   node --env-file=<.env> scripts/icerik-hatti/katalog-baglanti-yayin.mjs --kiraci <uuid> --cikti <dizin> [--kaynak-dizin <dizin>] [--yaz --beklenen-ozet <sha256>]
  */
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { betikIsNo, onayDurumu } from '../db/product-data/_ops-onay.mjs'
@@ -83,7 +83,8 @@ export function satirlariBul(canli) {
 
 /**
  * Önceki değer kilidi (yazımdan ve geri almadan önce). Hiçbiri yazılmaz eğer: seri, alan ya da bölüm yok ya da yayında değil; bağ ya da kalem tam
- * BİR satır değil; `durum` taslak (önceki hâl) ya da yayinda (hedef) dışında; iki satırın durumu birbirinden farklı (biri panelden değişmiş).
+ * BİR satır değil; `durum` taslak (önceki hâl) ya da yayinda (hedef) dışında. İki satırın durumu birbirinden farklı olabilir (YARIM YAZIM: iki ayrı
+ * RPC'nin ilki yazılıp ikincisi düşmüş); bu hâl kabul edilir, ileri koşu eksiği tamamlar ve geri alma kalanı döndürür (bkz. karisikMi, yazilacaklar).
  */
 export function kilit(canli) {
   const { aile, alan, bolum, bag, kalem } = satirlariBul(canli)
@@ -101,8 +102,20 @@ export function kilit(canli) {
     if (s.durum !== ONCEKI && s.durum !== HEDEF) h.push(`${ad}: durum ${s.durum} (önceki hâl ${ONCEKI} ya da hedef ${HEDEF} olmalı; değer değişmiş, yazılmaz)`)
   }
   if (kalem[0]?.haric) h.push('kalem: haric=true (bu paket yalnız dahil edilen kalemi yayına alır)')
-  if (bag[0] && kalem[0] && bag[0].durum !== kalem[0].durum) h.push(`bağ ve kalem durumu farklı (${bag[0].durum} / ${kalem[0].durum}); biri değişmiş, yazılmaz`)
+  // İki satırın durumu farklı olabilir (taslak/yayinda karışık): iki ayrı RPC'nin ilki yazılıp ikincisi düşerse oluşan YARIM YAZIM hâlidir.
+  // Kabul edilir (ileri yazım eksiği tamamlar, geri alma kalanı döndürür); taslak/yayinda dışındaki değer yukarıda reddedilir.
   return h
+}
+
+/** Karışık hâl: iki satırın durumu farklı (yarım yazım ya da elle değişiklik; iki değer de taslak/yayinda ise kilit geçer). */
+export function karisikMi(canli) {
+  const { bag, kalem } = satirlariBul(canli)
+  return !!(bag[0] && kalem[0] && bag[0].durum !== kalem[0].durum)
+}
+
+/** Yalnız durumu hedeften farklı olan satırlar yazılır (tamamlanan satır yeniden yazılmaz, yedeği ezilmez). */
+export function yazilacaklar(hedefler, mevcut) {
+  return hedefler.filter((x) => mevcut[x.tablo].durum !== x.satir.durum)
 }
 
 /** RPC'ye giden satırlar: yalnız iş anahtarı kimlikleri ve `durum`. `deger` yedekten geri almada önceki değerdir. */
@@ -238,18 +251,30 @@ async function main() {
     if (sorun.length) throw new Error(`KURU KOŞU REDDEDİLDİ (${x.tablo})\n  ${sorun.join('\n  ')}`)
   }
   if (!yaz) return console.log('KURU KOŞU temiz; hiçbir şey yazılmadı.')
-  if (hedefler.every((x) => mevcut[x.tablo].durum === x.satir.durum)) return console.log('Hedef değerler zaten canlıda; yedek alınmadı, hiçbir şey yazılmadı.')
+  const yazilacak = yazilacaklar(hedefler, mevcut)
+  if (!yazilacak.length) return console.log('Hedef değerler zaten canlıda; yedek alınmadı, hiçbir şey yazılmadı.')
 
   mkdirSync(cikti, { recursive: true })
   const damga = new Date().toISOString().replace(/[:.]/g, '-')
-  const yedekDosyasi = join(cikti, `yedek-ktl222-${damga}.json`)
-  writeFileSync(yedekDosyasi, JSON.stringify({ is: 'ktl222', kiraci, satirlar: hedefler.map((x) => satirYedek(x.tablo)) }, null, 1))
-  console.log(`Yedek: ${yedekDosyasi}`)
+  let yedekDosyasi
+  if (karisikMi(once)) {
+    // Yarım yazım (ya da biri elle değişmiş): yeni yedek ALINMAZ; yazılmış satır "önceki hâl" diye kaydedilip ilk yedeğin yerine geçerdi.
+    const ilk = readdirSync(cikti).filter((f) => /^yedek-ktl222-.*\.json$/.test(f)).sort()[0]
+    yedekDosyasi = ilk ? join(cikti, ilk) : undefined
+    console.log(`${geriAl ? 'YARIM GERİ ALMA' : 'YARIM YAZIM'} TAMAMLANIYOR: yazılacak ${yazilacak.map((x) => x.tablo).join(', ')}; öteki satır zaten hedef değerde.`)
+    console.log(ilk
+      ? `Yeni yedek alınmadı; geri alma için İLK yedek kullanılır: ${yedekDosyasi}`
+      : `Yeni yedek alınmadı ve ${cikti} dizininde ilk yedek (yedek-ktl222-*.json) bulunamadı: geri alma için ilk koşunun yedeğini bulun, bu koşunun durumunu yedek saymayın.`)
+  } else {
+    yedekDosyasi = join(cikti, `yedek-ktl222-${damga}.json`)
+    writeFileSync(yedekDosyasi, JSON.stringify({ is: 'ktl222', kiraci, satirlar: hedefler.map((x) => satirYedek(x.tablo)) }, null, 1))
+    console.log(`Yedek: ${yedekDosyasi}`)
+  }
 
   const tablolar = { katalog_aile_uygulama: 'bag', uygulama_bolum_kalemi: 'kalem' }
   const sonuc = []
   try {
-    for (const x of hedefler) {
+    for (const x of yazilacak) {
       const r = await yukle(x.tablo, [x.satir], false)
       sonuc.push({ tablo: x.tablo, rapor: r })
       const sonra = await oku()
