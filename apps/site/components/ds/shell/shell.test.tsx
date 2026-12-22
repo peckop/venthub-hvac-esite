@@ -278,6 +278,47 @@ describe('QuotePanel', () => {
     render(<QuotePanel acik urunler={[]} metin={METIN} />)
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
+
+  const nasil = { baslik: 'Nasıl çalışır', adimlar: ['Ürünleri listeye ekleyin', 'Bilgilerinizi yazın', 'Talebiniz alınır'] }
+
+  it('nasil verilmezse hiçbir şey çizilmez', () => {
+    const { container } = render(<QuotePanel acik urunler={urunler} metin={METIN} />)
+    expect(container.ownerDocument.querySelector('[data-qp-nasil]')).toBeNull()
+  })
+
+  it('nasil: boş listede 3 adım açık, dolu listede kapalı açılır kart (aria-expanded)', () => {
+    const { rerender } = render(<QuotePanel acik urunler={[]} nasil={nasil} metin={METIN} />)
+    expect(screen.getAllByRole('listitem').length).toBe(3)
+    rerender(<QuotePanel acik urunler={urunler} nasil={nasil} metin={METIN} />)
+    const dugme = screen.getByRole('button', { name: /Nasıl çalışır/ })
+    expect(dugme.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(dugme)
+    expect(dugme.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Bilgilerinizi yazın')).toBeTruthy()
+  })
+
+  it('gonderimUyari: alanlar tamam, Gönder uyarıyı role=alert ile gösterir; onGonder çağrılmaz, alanlar ve KVKK korunur', () => {
+    const onGonder = vi.fn(() => 'TLP-1')
+    const metin = { ...METIN, 't.talebi-tamamla': 'Talebi tamamla', 'tf.gonder': 'Gönder' }
+    render(<QuotePanel acik urunler={urunler} metin={metin} onGonder={onGonder} iller={['İstanbul']} bilgi={{ ad: 'Ali Veli', eposta: 'ali@ornek.com', sehir: 'İstanbul' }} gonderimUyari="Gönderim şu an kapalı." />)
+    fireEvent.click(screen.getByRole('button', { name: 'Talebi tamamla' }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Gönder' }))
+    expect(screen.getByRole('alert').textContent).toContain('Gönderim şu an kapalı.')
+    expect(onGonder).not.toHaveBeenCalled()
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByDisplayValue('Ali Veli') as HTMLInputElement).value).toBe('Ali Veli')
+  })
+
+  it('gonderimUyari verilmezse onGonder çağrılır ve Alındı adımına geçilir (mevcut davranış)', () => {
+    const onGonder = vi.fn(() => 'TLP-1')
+    const metin = { ...METIN, 't.talebi-tamamla': 'Talebi tamamla', 'tf.gonder': 'Gönder' }
+    render(<QuotePanel acik urunler={urunler} metin={metin} onGonder={onGonder} iller={['İstanbul']} bilgi={{ ad: 'Ali Veli', eposta: 'ali@ornek.com', sehir: 'İstanbul' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Talebi tamamla' }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Gönder' }))
+    expect(onGonder).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('PanelShell', () => {

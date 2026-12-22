@@ -57,6 +57,10 @@ export interface QuotePanelProps {
   onTamamla?: () => void;
   /** Teklif kipinde talep panelde tamamlanır (1 Liste · 2 Bilgiler · 3 Alındı). Dönüş: talep no (null: gönderilmedi). Verilmezse "Talebi tamamla" onTamamla'yı çağırır. */
   onGonder?: (bilgi: { ad: string; eposta: string; tel: string; sehir: string; projeAdi: string; not: string }) => string | null;
+  /** "Nasıl çalışır" (TL-32): boş listede açık adımlar, dolu listede kapalı açılır kart (aria-expanded). Verilmezse çizilmez. */
+  nasil?: { baslik: string; adimlar: string[] };
+  /** Gönderim kapalıyken uyarı: verilirse Gönder'e basınca (alan doğrulaması geçtikten sonra) bu metin role="alert" ile çıkar; onGonder çağrılmaz, Alındı adımına geçilmez, girilen alanlar ve KVKK korunur. */
+  gonderimUyari?: string;
   /** Listedeki ürünlerin teknik uyumluları (en çok 4): liste adımının altında, + ekle düğmesiyle. */
   birlikte?: { sku: string; ad: string; foto?: string; neden?: string }[];
   onEkle?: (sku: string) => void;
@@ -89,7 +93,7 @@ interface TalepForm { ad: string; eposta: string; tel: string; sehir: string; pr
  * Kaldırınca üstte "… kaldırıldı · Geri al" (6 sn). Liste başında "Tümünü kaldır" → iki adımlı onay: "Boşalt" ya da "Sakla ve boşalt".
  * Altta "Sonraya saklananlar" (açılır): her satırda "Listeye al" · çöp. Satışta ara toplam + KDV notu. Alt: Button ana "Siparişi/Talebi tamamla →" + cerceveli "Sayfaya dön".
  * 11-23: onGonder verilirse (teklif kipi) talep panelde biter: 1 Liste → 2 Bilgiler (ad · e-posta · telefon · şehir · KVKK · isteğe bağlı proje adı/not) → 3 Alındı + no. Ürünsüz talep "İhtiyaç talebi", tekrar düğmesi yok. */
-export function QuotePanel({ acik = true, onKapat, kip = 'teklif', urunler = [], saklananlar = [], onAdet, onSil, onGeriKoy, onTemizle, onSakla, onSaklaGeri, onSaklaSil, onPaylas, projeler = [], aktifProje = '', onProjeSec, onProjeEkle, talepler = [], onTekrar, onAc, birlikte = [], onEkle, onTamamla, onGonder, iller, bilgi, onKvkk, projeAdi, onProjeAdi, not, onNot, mobil = false, metin, yerel = 'tr-TR', style }: QuotePanelProps) {
+export function QuotePanel({ acik = true, onKapat, kip = 'teklif', urunler = [], saklananlar = [], onAdet, onSil, onGeriKoy, onTemizle, onSakla, onSaklaGeri, onSaklaSil, onPaylas, projeler = [], aktifProje = '', onProjeSec, onProjeEkle, talepler = [], onTekrar, onAc, birlikte = [], onEkle, onTamamla, onGonder, nasil, gonderimUyari, iller, bilgi, onKvkk, projeAdi, onProjeAdi, not, onNot, mobil = false, metin, yerel = 'tr-TR', style }: QuotePanelProps) {
   const M = (k: string, v?: Record<string, string | number>): string => { let s: string | null | undefined = metin && metin[k]; if (s == null) return (metin && Object.keys(metin).length ? '\u27E6' + k + '\u27E7' : '') /* 11-19: sözlük yüklenirken boş */; if (v) for (const x in v) s = String(s).split('{' + x + '}').join(String(v[x])); return s; };
   const [paylasM, setPaylasM] = React.useState(''), [yeniP, setYeniP] = React.useState<string | null>(null);
   const DUR = { alindi: 'ds.talep-durum-alindi', hazirlaniyor: 'ds.talep-durum-hazirlaniyor', gonderildi: 'ds.talep-durum-gonderildi' };
@@ -97,7 +101,7 @@ export function QuotePanel({ acik = true, onKapat, kip = 'teklif', urunler = [],
   const [son, setSon] = React.useState<SonKayit | null>(null), [onay, setOnay] = React.useState(false), [sakAcik, setSakAcik] = React.useState(false);
   React.useEffect(() => { if (!son) return; const t = setTimeout(() => setSon(null), 6000); return () => clearTimeout(t); }, [son]);
   /* 11-23 Recep: teklif talebi panelde tamamlanır — 1 Liste · 2 Bilgiler · 3 Alındı; sayfaya gidilmez. Gönderme çağıranın (VHKatalog.liste.teklifGonder, teklif formuyla ortak). */
-  const [adim, setAdim] = React.useState<TalepAdim>('liste'), [bf, setBf] = React.useState<Partial<TalepForm> | null>(null), [hataG, setHataG] = React.useState(false), [kvkk, setKvkk] = React.useState(false), [no, setNo] = React.useState(''), [il, setIl] = React.useState<string[]>([]), [gEp, setGEp] = React.useState('');
+  const [adim, setAdim] = React.useState<TalepAdim>('liste'), [bf, setBf] = React.useState<Partial<TalepForm> | null>(null), [hataG, setHataG] = React.useState(false), [kvkk, setKvkk] = React.useState(false), [uyariG, setUyariG] = React.useState(false), [no, setNo] = React.useState(''), [il, setIl] = React.useState<string[]>([]), [gEp, setGEp] = React.useState('');
   if (!acik && adim === 'alindi') { setAdim('liste'); setNo(''); } /* panel kapanınca Alındı adımı sıfırlanır (render sırasında durum ayarı) */
   const illerR = React.useRef(iller);
   React.useEffect(() => { illerR.current = iller; });
@@ -118,14 +122,14 @@ export function QuotePanel({ acik = true, onKapat, kip = 'teklif', urunler = [],
   const F: TalepForm = { ad: '', eposta: '', tel: '', sehir: '', projeAdi: '', not: '', ...(bilgi || {}), ...(bf || {}) }, setF = (k: keyof TalepForm) => (v: string) => setBf({ ...F, [k]: v });
   const epOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(F.eposta || '').trim());
   const eksik = ([[!String(F.ad).trim(), M('tx.e_adSoyadN')], [!epOk, M('tx.e_epostaKN')], [!F.sehir, M('ds.teklif-sehir')], [!kvkk, M('qp.kvkk')]] as Array<[boolean, string]>).filter((x) => x[0]).map((x) => x[1]);
-  const gonder = (ev?: React.MouseEvent<HTMLElement>) => { if (eksik.length) { setHataG(true); ilkHata(ev && ev.currentTarget && ev.currentTarget.closest ? ev.currentTarget.closest('[role="dialog"],aside,section') || document.body : document.body); return; } /* S2 11-26: ilk eksik alana kaydır + odak */ const n = onGonder!({ ad: String(F.ad).trim(), eposta: String(F.eposta).trim(), tel: F.tel || '', sehir: F.sehir, projeAdi: F.projeAdi || '', not: F.not || '' }); if (n) { setNo(n); setGEp(String(F.eposta).trim()); setAdim('alindi'); setHataG(false); setKvkk(false); setBf(null); } };
+  const gonder = (ev?: React.MouseEvent<HTMLElement>) => { if (eksik.length) { setHataG(true); ilkHata(ev && ev.currentTarget && ev.currentTarget.closest ? ev.currentTarget.closest('[role="dialog"],aside,section') || document.body : document.body); return; } /* S2 11-26: ilk eksik alana kaydır + odak */ if (gonderimUyari) { setUyariG(true); return; } const n = onGonder!({ ad: String(F.ad).trim(), eposta: String(F.eposta).trim(), tel: F.tel || '', sehir: F.sehir, projeAdi: F.projeAdi || '', not: F.not || '' }); if (n) { setNo(n); setGEp(String(F.eposta).trim()); setAdim('alindi'); setHataG(false); setKvkk(false); setBf(null); } };
   const adimlar: FormFrameAdim[] = akis ? ([['liste', 'qp.adim-liste'], ['bilgi', 'qp.adim-bilgi'], ['alindi', 'qp.adim-alindi']] as Array<[TalepAdim, string]>).map(([id, k], i, L) => { const si = L.findIndex((x) => x[0] === AD); return { ad: M(k), durum: i < si ? 'bitti' : i === si ? 'simdi' : 'sonra', onClick: i < si && AD !== 'alindi' ? () => setAdim(id) : undefined }; }) : [];
   const adimEl = akis && (dolu || AD !== 'liste') ? <div style={{ padding: 'var(--bosluk-12) ' + pad + ' var(--bosluk-10)', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-row))' }}><FormAdimlar adimlar={adimlar} adimlarEtiket={M('qp.adimlar')} mobil={mobil} dil={yerel === 'en-GB' ? 'EN' : 'TR'} /></div> : null;
   const ustYazi = { margin: 0, fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))' };
   if (akis && AD !== 'liste') return (
     <Panel acik mobil={mobil} genislik={440} onKapat={onKapat} metin={metin} baslik={B} alt={AD === 'bilgi' ? M('ds.n-urun-n-adet', { n: urunler.length, adet: top }) : undefined} style={style}
-      hata={AD === 'bilgi' && hataG && eksik.length ? M('tf.eksik-liste', { eksik: eksik.join(', ') }) : undefined}
-      eylemler={AD === 'bilgi' ? { ana: { ad: M('tf.gonder'), onClick: gonder }, ikincil: { ad: M('ds.teklif-geri'), onClick: () => { setAdim('liste'); setHataG(false); } } } : { ana: { ad: M('t.sayfaya-don'), onClick: onKapat } }}>
+      hata={AD === 'bilgi' && hataG && eksik.length ? M('tf.eksik-liste', { eksik: eksik.join(', ') }) : AD === 'bilgi' && uyariG && gonderimUyari ? gonderimUyari : undefined}
+      eylemler={AD === 'bilgi' ? { ana: { ad: M('tf.gonder'), onClick: gonder }, ikincil: { ad: M('ds.teklif-geri'), onClick: () => { setAdim('liste'); setHataG(false); setUyariG(false); } } } : { ana: { ad: M('t.sayfaya-don'), onClick: onKapat } }}>
       <div style={{ display: 'flex', flexDirection: 'column', margin: mobil ? '-12px -16px' : '-16px -20px' }}>
         {adimEl}
         {AD === 'bilgi' ? <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-aralik)', padding: 'var(--bosluk-16) ' + pad + ' var(--bosluk-20)' }}>
@@ -197,6 +201,14 @@ export function QuotePanel({ acik = true, onKapat, kip = 'teklif', urunler = [],
         {talepler.length ? <div style={{ display: 'flex', flexDirection: 'column', padding: 'var(--bosluk-14) ' + pad + ' 6px', gap: 'var(--bosluk-8)' }}><span style={{ fontSize: 'var(--size-overline)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'hsl(var(--text-body))' }}>{M('ds.talep-son')}</span>
           {talepler.slice(0, 3).map((t) => <div key={t.no} style={{ display: 'flex', alignItems: 'center', gap: 'var(--bosluk-10)', padding: 'var(--bosluk-10) var(--bosluk-12)', borderRadius: 'var(--radius-kucuk)', background: 'hsl(var(--surface-subtle))' }}><span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)' }}><b style={{ fontSize: 'var(--size-caption)', fontVariantNumeric: 'tabular-nums' }}>{t.no}</b><span style={{ fontSize: 'var(--size-overline)', color: 'hsl(var(--text-body))' }}>{(t.urunler || []).length ? M('ds.talep-ozet', { n: t.urunler.length }) : M('ds.talep-ihtiyac')}</span></span><span style={{ flex: 'none', padding: '3px var(--bosluk-8)', borderRadius: 'var(--bosluk-10)', background: 'hsl(var(--p2-tint))', color: 'hsl(var(--primary-navy))', fontSize: 'var(--size-overline)', fontWeight: 700 }}>{M(DUR[t.durum] || DUR.alindi)}</span>{onTekrar && (t.urunler || []).length ? <Button tur="baglanti" onClick={() => { onTekrar(t.no); setSon({ tip: 'tekrar', ad: t.no }); }}>{M('ds.talep-tekrar')}</Button> : null}</div>)}
         </div> : null /* teklif durumu + tekrar (Ada 10-27) */}
+        {nasil && nasil.adimlar.length ? <div data-qp-nasil="" style={{ padding: dolu ? 'var(--bosluk-8) ' + pad + ' var(--bosluk-14)' : 'var(--bosluk-14) ' + pad }}>
+          {dolu ? <ExpandCard tur="kart" baslik={nasil.baslik}>
+            <ol style={{ ...ustYazi, margin: 0, padding: '0 var(--bosluk-16) var(--bosluk-14) var(--bosluk-32)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>{nasil.adimlar.map((a, i) => <li key={i}>{a}</li>)}</ol>
+          </ExpandCard> : <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+            <b style={{ fontSize: 'var(--size-body-small)' }}>{nasil.baslik}</b>
+            <ol style={{ ...ustYazi, margin: 0, paddingLeft: 'var(--bosluk-20)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>{nasil.adimlar.map((a, i) => <li key={i}>{a}</li>)}</ol>
+          </div>}
+        </div> : null}
       </div>
     </Panel>
   );
