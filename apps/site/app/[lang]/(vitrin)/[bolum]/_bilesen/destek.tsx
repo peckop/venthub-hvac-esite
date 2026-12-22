@@ -24,18 +24,20 @@ import { MetinUst } from './metin-ust'
  */
 export function destekGovdesi(dil: Dil) {
   const s = sozluk(dil)
+  // DS-46: SSS bölümünün çapası dile göre (TR #sss, EN #faq; adres şeması: /en/faq → /en/support#faq); kısa yol aynı adı kullanır.
+  const sssCapasi = dil === 'en' ? 'faq' : 'sss'
   const wa = dogrudanKanallar(kiraciIletisimi()).find((k) => k.id === 'whatsapp')
   const kisa = DESTEK_KISA_YOLLARI.flatMap((y) => {
     // "Sık sorulan sorular": bu sayfanın #sss bölümü (OPS kuralı: prototipte görünen satır, hedef bölüm henüz yazılmamış olsa da görünür).
     const sayfa = rotaAdresi('sabit', y.hedef === 'sss' ? 'destek' : y.hedef, dil)
-    const href = sayfa === null ? null : y.hedef === 'sss' ? `${sayfa}#sss` : sayfa
+    const href = sayfa === null ? null : y.hedef === 'sss' ? `${sayfa}#${sssCapasi}` : sayfa
     return href === null ? [] : [{ ad: s[y.ad], ne: s[y.ne], href }]
   })
   return (
     <main id="icerik" data-tur="destek" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
         {/* #sss: prototipte hedef Destek sayfasının kendisidir; SSS içeriği yazılana kadar "Sık sorulan sorular" bağlantısı başlık bölümüne iner. */}
-        <div id="sss" style={{ scrollMarginTop: 'var(--capa-pay)' }}>
+        <div id={sssCapasi} style={{ scrollMarginTop: 'var(--capa-pay)' }}>
           <MetinUst
             baslik={s['ds.destek-baslik']}
             konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['t.destek'] }]}

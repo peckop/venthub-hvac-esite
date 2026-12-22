@@ -33,16 +33,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('destek: #sss çapası (DS-45)', () => {
-  it('"Sık sorulan sorular" bağlantısı #sss\'e gider ve sayfada bu kimlikli başlık bölümü vardır (TR ve EN)', async () => {
+describe('destek: SSS çapası (DS-45, DS-46: TR #sss, EN #faq)', () => {
+  it('"Sık sorulan sorular" bağlantısı dilin çapasına (TR #sss, EN #faq) gider ve sayfada bu kimlikli başlık bölümü vardır', async () => {
     for (const dil of ['tr', 'en'] as const) {
       render(await Sayfa(ozellik(dil)))
-      const hedef = document.getElementById('sss')
+      const capa = dil === 'en' ? 'faq' : 'sss'
+      const hedef = document.getElementById(capa)
       expect(hedef).not.toBeNull()
       expect(hedef?.querySelector('h1')).not.toBeNull()
       // Yapışkan başlığın altında kalmaz: kaydırma payı kabuk başlığının tam boyu (--capa-pay, olcu.css).
       expect(hedef?.style.scrollMarginTop).toBe('var(--capa-pay)')
-      const baglanti = Array.from(document.querySelectorAll('a')).find((a) => (a.getAttribute('href') ?? '').endsWith('#sss'))
+      const baglanti = Array.from(document.querySelectorAll('a')).find((a) => (a.getAttribute('href') ?? '').endsWith('#' + capa))
       expect(baglanti).toBeTruthy()
       cleanup()
     }
