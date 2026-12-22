@@ -1,7 +1,34 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@db/database.types'
 import { YAYINDA, listeOku, secim } from './sorgu'
-import { KADEME_KOLONLARI, SES_KADEME_KOLONLARI, type KatalogModelKademe, type KatalogSesKademesi } from './tipler'
+import {
+  EGRI_KADEME_KOLONLARI,
+  KADEME_KOLONLARI,
+  SES_KADEME_KOLONLARI,
+  type KatalogEgriKademesi,
+  type KatalogModelKademe,
+  type KatalogSesKademesi,
+} from './tipler'
+
+/**
+ * Bir serinin modellerinin P-Q eğrisi DOLU kademeleri TEK sorguda (URN-278, seri sayfası "Fan performansı"): model başına ayrı okuma yerine
+ * `model_id in (…)`. Yalnız model, kademe_no, iki dilin etiketi ve `egri_pq`; eğrisi boş satır gelmez. Sıra `(model_id, kademe_no)`. Boş
+ * kimlik listesi sorgu atmadan boş liste verir.
+ */
+export async function seriEgriKademeleri(supabase: SupabaseClient<Database>, modelIdleri: readonly string[]): Promise<KatalogEgriKademesi[]> {
+  if (modelIdleri.length === 0) return []
+  return listeOku(
+    'katalog_model_kademe',
+    supabase
+      .from('katalog_model_kademe')
+      .select(secim(EGRI_KADEME_KOLONLARI))
+      .in('model_id', [...modelIdleri])
+      .eq('durum', YAYINDA)
+      .not('egri_pq', 'is', null)
+      .order('model_id')
+      .order('kademe_no'),
+  )
+}
 
 /**
  * Bir serinin modellerinin Lp değeri DOLU kademeleri TEK sorguda (URN-260, seri sayfası ses tablosu): model başına ayrı okuma (61 modelli

@@ -33,6 +33,7 @@ describe('katalog servis girişi', () => {
         'modelGetir',
         'modelGorselleri',
         'modelKademeleri',
+        'seriEgriKademeleri',
         'seriSesKademeleri',
         'modelOzellikleri',
         'ozellikSozlugu',

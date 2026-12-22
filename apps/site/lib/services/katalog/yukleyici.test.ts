@@ -160,6 +160,7 @@ const YUKLEYICILER: Array<[string, () => Promise<unknown>]> = [
   ['yayindakiSerilerYukle', () => yukleyici.yayindakiSerilerYukle()],
   ['modelKademeleriYukle', () => yukleyici.modelKademeleriYukle('mo-1')],
   ['seriSesKademeleriYukle', () => yukleyici.seriSesKademeleriYukle(SERI_MODEL_KIMLIKLERI, 'tr')],
+  ['seriEgriKademeleriYukle', () => yukleyici.seriEgriKademeleriYukle(SERI_MODEL_KIMLIKLERI, 'tr')],
   ['kategoriSssYukle', () => yukleyici.kategoriSssYukle('k-fan')],
   ['vitrinAyariYukle', () => yukleyici.vitrinAyariYukle()],
   ['yasalMetniYukle', () => yukleyici.yasalMetniYukle('kvkk', BUGUN)],
@@ -288,6 +289,22 @@ describe('yükleyici sarmalı', () => {
     expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_model_kademe'])
     sahte.cagrilar.length = 0
     expect(await yukleyici.seriSesKademeleriYukle([], 'tr')).toEqual([])
+    expect(sahte.cagrilar).toHaveLength(0)
+  })
+
+  it('seriEgriKademeleriYukle (URN-278): TEK sorgu, yalnız model_id/kademe_no/etiketler/egri_pq; eğrisi boş satır ve başka model gelmez; boş liste sorgu atmaz', async () => {
+    const egrili = { ...KADEME, egri_pq: [[0, 60], [180, 0]] }
+    const bos = { ...KADEME, id: 'kd-2', kademe_no: 2, egri_pq: null }
+    const baska = { ...KADEME, id: 'kd-3', model_id: 'mo-2', kademe_no: 1, egri_pq: [[0, 40], [90, 0]] }
+    const dis = { ...KADEME, id: 'kd-4', model_id: 'mo-9', kademe_no: 1, egri_pq: [[0, 40], [90, 0]] }
+    sahte = sahteVeritabani({ tablolar: { ...TABLOLAR, katalog_model_kademe: [egrili, bos, baska, dis] } })
+    okumaIstemcisi.mockImplementation(() => sahte.istemci)
+    const satirlar = await yukleyici.seriEgriKademeleriYukle(['mo-2', 'mo-1'], 'tr')
+    expect(satirlar.map((s) => [s.model_id, s.kademe_no])).toEqual([['mo-1', 1], ['mo-2', 1]])
+    expect(Object.keys(satirlar[0] ?? {}).sort()).toEqual(['egri_pq', 'etiket_en', 'etiket_tr', 'kademe_no', 'model_id'])
+    expect(sahte.cagrilar.map((c) => c.tablo)).toEqual(['katalog_model_kademe'])
+    sahte.cagrilar.length = 0
+    expect(await yukleyici.seriEgriKademeleriYukle([], 'tr')).toEqual([])
     expect(sahte.cagrilar).toHaveLength(0)
   })
 

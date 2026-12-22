@@ -206,6 +206,29 @@ export function egriNoktalari(ham: Json | undefined): Array<[number, number]> | 
   return noktalar.length >= 2 ? noktalar : null
 }
 
+/**
+ * Bir modelin fan eğrisi kademeleri (ürün ve seri sayfası AYNI kuralı kullanır): kademe satırlarının P-Q eğrisi, `kademe_no` sırasıyla
+ * (geçersiz eğri atlanır); hiçbir kademede yoksa modelin tek eğrisi (`teknik.pq_curve`, katalog grafiği, "1. hız"). Kademe adı kayıttaki
+ * iki dilin etiketi, yoksa hız etiketi. Girdi değiştirilmez.
+ */
+export function egriKademeleri(
+  kademeler: ReadonlyArray<{ kademe_no: number; etiket_tr: string | null; etiket_en: string | null; egri_pq: Json | null }>,
+  teknik: Json,
+  dil: Dil,
+  hizAdi: (n: number) => string,
+): EgriKademesi[] {
+  const egri: EgriKademesi[] = []
+  for (const k of [...kademeler].sort((a, b) => a.kademe_no - b.kademe_no)) {
+    const pq = egriNoktalari(k.egri_pq)
+    if (pq !== null) egri.push({ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? hizAdi(k.kademe_no), pq })
+  }
+  if (egri.length === 0 && typeof teknik === 'object' && teknik !== null && !Array.isArray(teknik)) {
+    const pq = egriNoktalari(teknik['pq_curve'])
+    if (pq !== null) egri.push({ ad: hizAdi(1), pq })
+  }
+  return egri
+}
+
 const sayiMi = (d: number | null): d is number => d !== null && Number.isFinite(d)
 
 function kademeBilgisi(k: KatalogModelKademe, dil: Dil, etiketler: ModelEtiketleri): KademeSatiri | null {
@@ -438,15 +461,7 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   })
   const ses = sesBilgisi(siraliKademe, dil, etiketler)
   // Eğri: kademe satırlarının P-Q eğrisi; kademede yoksa modelin tek eğrisi (`teknik.pq_curve`, katalog grafiği).
-  const egri: EgriKademesi[] = []
-  for (const k of siraliKademe) {
-    const pq = egriNoktalari(k.egri_pq)
-    if (pq !== null) egri.push({ ad: dilAdi(k.etiket_tr, k.etiket_en, dil) ?? etiketler.hiz(k.kademe_no), pq })
-  }
-  if (egri.length === 0 && typeof model.teknik === 'object' && model.teknik !== null && !Array.isArray(model.teknik)) {
-    const pq = egriNoktalari(model.teknik['pq_curve'])
-    if (pq !== null) egri.push({ ad: etiketler.hiz(1), pq })
-  }
+  const egri = egriKademeleri(siraliKademe, model.teknik, dil, etiketler.hiz)
 
   const aciklama = dilAdi(model.kisa_aciklama_tr, model.kisa_aciklama_en, dil)
   const kategoriId = seri?.kategori_id ?? null

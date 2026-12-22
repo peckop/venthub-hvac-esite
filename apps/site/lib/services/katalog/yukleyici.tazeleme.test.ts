@@ -414,6 +414,14 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: ['tr'],
   },
   {
+    // URN-278. Serinin eğri kademeleri (`egri_pq`) TEK toplu okuma; ses kademeleriyle aynı etiket kalıbı (kademe olayı model kimliği taşır).
+    ad: 'seriEgriKademeleriYukle',
+    cagir: () => yukleyici.seriEgriKademeleriYukle([uuid(5)], 'tr'),
+    etiketler: [etiket.kademe(K, 'tr'), etiket.kademe(K, 'tr', uuid(5))],
+    olaylar: [{ tablo: 'katalog_model_kademe', kayit: KADEME }],
+    diller: ['tr'],
+  },
+  {
     ad: 'rehberListesiYukle',
     cagir: () => yukleyici.rehberListesiYukle(),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'rehber')]),

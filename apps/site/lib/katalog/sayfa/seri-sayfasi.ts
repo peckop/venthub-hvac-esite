@@ -13,6 +13,7 @@ import type {
 } from '@/lib/services/katalog/tipler'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
+import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
 
 /**
  * Seri sayfası içeriği (TSR-150, şartname SR-1…SR-104'ün URUN payı; URN-221). SAF + DI: okumalar `SeriYukleyicileri` ile gelir (gerçek
@@ -46,7 +47,15 @@ export interface SeriYukleyicileri {
    * Okunamazsa hata fırlatılır; kademesi olmayan model için satır yoktur.
    */
   seriSesKademeleri(modelIdleri: readonly string[], dil: Dil): Promise<readonly ModelSesKademesi[]>
+  /**
+   * Serinin modellerinin P-Q eğrisi dolu kademeleri, TEK toplu okuma (URN-278, "Fan performansı" ve ihtiyaç süzmesi). Okunamazsa hata
+   * fırlatılır; eğrisi olmayan model için satır yoktur.
+   */
+  seriEgriKademeleri(modelIdleri: readonly string[], dil: Dil): Promise<readonly ModelEgriKademesi[]>
 }
+
+/** Eğri okumasının satırı: kademe alanları (ham `egri_pq` dahil) + hangi modele ait olduğu. */
+export type ModelEgriKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'egri_pq'> & { model_id: string }
 
 /** Ses tablosunun okuduğu kademe alanları. */
 export type SesKademesi = Pick<KatalogModelKademe, 'kademe_no' | 'etiket_tr' | 'etiket_en' | 'ses_lp_dba'>
@@ -73,6 +82,21 @@ export interface SeriModeli {
   adlar: { tr: string | null; en: string | null }
   adresler: { tr: string | null; en: string | null }
   debi: number | null
+  /**
+   * Modelin fan eğrisi kademeleri (URN-278): "Fan performansı" ihtiyaç süzmesi her modeli kendi eğrisiyle değerlendirir (DS `ModelList`
+   * `kademeler`). Eğrisi olmayan modelde boş dizi; süzmede elenir.
+   */
+  egri: EgriKademesi[]
+}
+
+/** "Fan performansı" bölümünün modeli: serinin sıralı listesindeki eğrisi olan ilk model (seri kipinde model seçici yoktur, SR-65). */
+export interface SeriEgrisi {
+  sku: string
+  /** Bölüm başlığının altında gösterilen model etiketi (modelin adı). */
+  ad: string
+  /** Kanal çapı (mm): "basıncı bilmiyorum" tahmini bununla hesaplanır; modelde yoksa yok. */
+  cap?: number
+  kademeler: EgriKademesi[]
 }
 
 export interface SeriSuzgecGrubu {
@@ -130,6 +154,8 @@ export interface SeriSayfasi {
   /** 3 hızlı ses tablosu satırları; tablo yalnız en az bir modelde ≥2 hız değeri varsa çizilir (`sesTablosuVar`), yoksa bölüm yer tutucudur. */
   ses: SeriSesModeli[]
   sesTablosuVar: boolean
+  /** "Fan performansı" bölümünün modeli; seride hiç eğri yoksa `null` (bölüm yer tutucu kalır). */
+  egri: SeriEgrisi | null
   /** Aynı üst ailedeki öteki seriler (üst aile adı okunduysa). */
   ailedekiler: Array<SeriKarti & { modelSayisi: number }>
   tur: SeriTuru | null
@@ -223,6 +249,8 @@ interface OlculuModel {
   id: string
   satir: SeriModeli
   olcu: Olcu
+  /** Eğri okumasında `teknik.pq_curve` yedeği için. */
+  teknik: Json
 }
 
 function modelSatiri(model: KatalogModelOzet, sutunlar: readonly SutunKodu[], dil: Dil, foto: { gorseller: string[]; seriGorseli: boolean }): OlculuModel | null {
@@ -247,12 +275,13 @@ function modelSatiri(model: KatalogModelOzet, sutunlar: readonly SutunKodu[], di
     adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
     debi: teknikSayi(model.teknik, TEKNIK.debi),
+    egri: [],
   }
   if (baglanti?.href !== undefined) satir.href = baglanti.href
   const kod = model.model_kodu?.trim() ?? ''
   if (kod !== '') satir.kod = kod
   if (foto.seriGorseli) satir.seriGorseli = true
-  return { id: model.id, satir, olcu: { debi: satir.debi, basinc: teknikSayi(model.teknik, TEKNIK.basinc), ses: teknikSayi(model.teknik, TEKNIK.ses), cap } }
+  return { id: model.id, satir, teknik: model.teknik, olcu: { debi: satir.debi, basinc: teknikSayi(model.teknik, TEKNIK.basinc), ses: teknikSayi(model.teknik, TEKNIK.ses), cap } }
 }
 
 /** Varsayılan sıra: debi artan, değeri olmayan sonda; eşitlikte SKU (kararlı). */
@@ -376,8 +405,14 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     const satir = modelSatiri(m, sutunlar, dil, seriModelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kapak))
     if (satir !== null) cifter.push(satir)
   }
+  // Ses ve eğri kademeleri: seri başına ikişer TEK toplu okuma (model başına değil), birlikte.
+  const cifterIdleri = cifter.map((c) => c.id)
+  const [kademeSatirlari, egriSatirlari] = await Promise.all([y.seriSesKademeleri(cifterIdleri, dil), y.seriEgriKademeleri(cifterIdleri, dil)])
+  for (const c of cifter) c.satir.egri = egriKademeleri(egriSatirlari.filter((k) => k.model_id === c.id), c.teknik, dil, etiket.hiz)
   const sirali = seriModelSirala(cifter.map((c) => c.satir))
-  const kademeSatirlari = await y.seriSesKademeleri(cifter.map((c) => c.id), dil)
+  // Fan performansı modeli (SR-65): sıralı listedeki eğrisi olan ilk model; hiçbirinde eğri yoksa bölüm yer tutucudur.
+  const egriModeli = sirali.find((m) => m.egri.length > 0)
+  const egriOlcusu = egriModeli === undefined ? undefined : cifter.find((c) => c.satir === egriModeli)?.olcu
   const kademeler = new Map<string, SesKademesi[]>()
   for (const c of cifter) kademeler.set(c.satir.sku, kademeSatirlari.filter((k) => k.model_id === c.id))
   const ses = seriSesModelleri(sirali.map((m) => ({ model: m, kademeler: kademeler.get(m.sku) ?? [] })), dil, etiket.hiz)
@@ -414,6 +449,10 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     ozet: seriOzeti(cifter.map((c) => ({ olcu: c.olcu })), dil),
     ses,
     sesTablosuVar: ses.some((m) => m.hizlar.length >= 2),
+    egri:
+      egriModeli === undefined
+        ? null
+        : { sku: egriModeli.sku, ad: egriModeli.ad, ...(egriOlcusu?.cap === null || egriOlcusu?.cap === undefined ? {} : { cap: egriOlcusu.cap }), kademeler: egriModeli.egri },
     ailedekiler: ustAile === null ? [] : kardesler(ustSeriler, aile.id, sayilar, dil),
     tur,
   }

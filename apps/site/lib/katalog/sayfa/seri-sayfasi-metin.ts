@@ -2,6 +2,7 @@ import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { KART_SUTUN_KODLARI, type SutunKodu } from './kart-ozellikleri'
 import { kartMetniDilden } from './metin'
+import { egriMetni } from './model-metin'
 import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 
 /**
@@ -150,6 +151,11 @@ export function seriUstMetni(dil: Dil): Record<string, string> {
 /** Ses bölümü için (`SoundTable`). */
 export function seriSesMetni(dil: Dil): Record<string, string> {
   return parca(dil, SES_ANAHTARLARI)
+}
+
+/** Fan performansı bölümü için (`Performance`, `PqCurveNote`; URN-278): ürün sayfasındaki eğri bölümüyle AYNI anahtar paketi, tek yazım yeri. */
+export function seriEgriMetni(dil: Dil): Record<string, string> {
+  return egriMetni(dil)
 }
 
 /** Öteki seriler bölümü için: seri kartı metni (mevcut paket). */

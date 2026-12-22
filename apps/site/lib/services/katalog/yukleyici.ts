@@ -29,6 +29,7 @@ import {
   modelGetir,
   modelGorselleri,
   modelKademeleri,
+  seriEgriKademeleri,
   seriSesKademeleri,
   ozellikSozlugu,
   ozellikleriCoz,
@@ -392,6 +393,26 @@ export const seriSesKademeleriYukle = cache(async (modelIdleri: readonly string[
       return [etiket.kademe(kiraciId, d), ...sirali.map((id) => etiket.kademe(kiraciId, d, id))]
     },
     oku: () => seriSesKademeleri(vitrinOkumaIstemcisi(), sirali),
+  })
+})
+
+/**
+ * Serinin modellerinin eğrisi dolu kademeleri, TEK toplu okuma (URN-278, seri sayfası "Fan performansı"). `seriSesKademeleriYukle` ile aynı
+ * etiket kalıbı: her modelin `kademe(kiraciId, dil, modelId)` etiketi + kimliksiz geniş etiket (kademe olayı model kimliği taşır); tek dil;
+ * model sayısı sınırı aşarsa etiket üretimi fırlatır ve okuma önbelleksiz yapılır. Girdi anahtarı sıralı kimlik listesidir.
+ */
+export const seriEgriKademeleriYukle = cache(async (modelIdleri: readonly string[], dil: Dil) => {
+  const sirali = [...new Set(modelIdleri)].sort()
+  return katalogOnbellegi({
+    ad: 'seri-egri-kademeleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: [dil],
+    girdiler: [sirali.join(',')],
+    etiketler: (kiraciId, d) => {
+      if (sirali.length > SES_KADEME_EN_COK_MODEL) throw new Error('seri egri kademeleri: model sayısı etiket sınırını aşıyor')
+      return [etiket.kademe(kiraciId, d), ...sirali.map((id) => etiket.kademe(kiraciId, d, id))]
+    },
+    oku: () => seriEgriKademeleri(vitrinOkumaIstemcisi(), sirali),
   })
 })
 
