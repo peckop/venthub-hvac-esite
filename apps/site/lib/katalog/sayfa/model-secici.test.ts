@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { seciciKur, type SeciciKomsu } from './model-secici'
+
+const ETIKET = { cap: 'Çap (mm)', motor: 'Motor' }
+const k = (sku: string, cap: number, motor?: string, debi?: string): SeciciKomsu => ({ sku, cap, ...(motor === undefined ? {} : { motor }), ...(debi === undefined ? {} : { debi }) })
+
+// Altı çap × AC/EC (MD-16: 12 model, seçici 6 çap + 2 motor; prototip aynı).
+const SERI: SeciciKomsu[] = [100, 125, 150, 200, 250, 315].flatMap((c) => [k(`AC-${c}`, c, 'AC', String(c * 3)), k(`EC-${c}`, c, 'EC', String(c * 4))])
+
+describe('seciciKur (MD-16, MD-25)', () => {
+  it('12 model: çap ekseninde 6 benzersiz çap, motor ekseninde AC ve EC; seçim o modelin çapı ve motoru; çip özeti "Ø125 · EC"', () => {
+    const s = seciciKur(SERI, 'EC-125', ETIKET)
+    expect(s?.eksenler.map((e) => e.id)).toEqual(['cap', 'motor'])
+    expect(s?.eksenler[0]?.secenekler.map((o) => o.ad)).toEqual(['Ø100', 'Ø125', 'Ø150', 'Ø200', 'Ø250', 'Ø315'])
+    expect(s?.eksenler[0]?.secenekler.find((o) => o.deger === '125')).toMatchObject({ liste: 'Ø125 mm', ek: '500 m³/h' })
+    expect(s?.eksenler[1]?.secenekler.map((o) => o.deger)).toEqual(['AC', 'EC'])
+    expect(s?.secim).toEqual({ cap: '125', motor: 'EC' })
+    expect(s?.etiket).toBe('Ø125 · EC')
+  })
+
+  it('hedef: çap değişince aynı motorlu model, motor değişince aynı çaplı model', () => {
+    const s = seciciKur(SERI, 'EC-125', ETIKET)
+    expect(s?.hedef({ cap: '200', motor: 'EC' }, 'cap')).toBe('EC-200')
+    expect(s?.hedef({ cap: '125', motor: 'AC' }, 'motor')).toBe('AC-125')
+  })
+
+  it('bileşimi olmayan seçenek pasif; o çapa basılırsa değişen eksen korunur, öteki eksende en yakın model seçilir', () => {
+    const eksik = SERI.filter((m) => m.sku !== 'EC-200')
+    const s = seciciKur(eksik, 'EC-150', ETIKET)
+    expect(s?.eksenler[0]?.secenekler.find((o) => o.deger === '200')?.pasif).toBe(true)
+    expect(s?.eksenler[0]?.secenekler.find((o) => o.deger === '250')?.pasif).toBeUndefined()
+    expect(s?.hedef({ cap: '200', motor: 'EC' }, 'cap')).toBe('AC-200')
+    const ac = seciciKur(eksik, 'AC-200', ETIKET)
+    expect(ac?.eksenler[1]?.secenekler.find((o) => o.deger === 'EC')?.pasif).toBe(true)
+    expect(ac?.hedef({ cap: '200', motor: 'EC' }, 'motor')).toBe('EC-150')
+  })
+
+  it('motor bilgisi yoksa ya da tek motor varsa eski tek eksen: seçenek başına bir model, aynı çap "Ø100 mm · KOD"', () => {
+    const motorsuz = [k('A', 100), k('B', 100), k('C', 125)]
+    const s = seciciKur(motorsuz, 'B', ETIKET)
+    expect(s?.eksenler).toHaveLength(1)
+    expect(s?.eksenler[0]?.secenekler.map((o) => o.liste)).toEqual(['Ø100 mm · A', 'Ø100 mm · B', 'Ø125 mm'])
+    expect(s?.etiket).toBe('Ø100 · B')
+    expect(s?.secim).toEqual({ cap: 'B' })
+    expect(s?.hedef({ cap: 'C' }, 'cap')).toBe('C')
+    const tekMotor = [k('A', 100, 'AC'), k('B', 125, 'AC')]
+    expect(seciciKur(tekMotor, 'A', ETIKET)?.eksenler).toHaveLength(1)
+  })
+
+  it('çaplı model ikiden azsa seçici yok', () => {
+    expect(seciciKur([k('A', 100, 'AC')], 'A', ETIKET)).toBeNull()
+    expect(seciciKur([{ sku: 'A' }, { sku: 'B' }, k('C', 100)], 'C', ETIKET)).toBeNull()
+  })
+})

@@ -127,7 +127,7 @@ export function MahalSecici({ veri, metin, kartMetni, oklar, yerel, dil, kisaYol
   // Seçim tıklamayla olur: sekme/çip `?mekan=` süzgecine çevrilir, mekân izi oturuma yazılır (prototip `KT.mekanKoy`; Genel izi siler).
   const sec = (kod: string, bina: string, ad: string) => {
     setSonBina(bina)
-    mekanIziYaz(kod, ad)
+    mekanIziYaz(kod, ad, dil)
     mahalSec(kod)
   }
 

@@ -2,6 +2,7 @@ import type { Dil } from '@/lib/dil'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogKategoriSayimi, KatalogMarka, KatalogMarkaSerisi } from '@/lib/services/katalog/tipler'
 import { dilAdi, kokGruplari, modelSayisiHaritasi } from './icerik'
+import { turKartiAdresi } from './tur-karti-adresi'
 
 /**
  * Ürün grubunun "İlgili ürün türleri" kartları (TSR-150, GR-52/53; prototip `UrunGrubu.dc.html` `bagKart`). SAF.
@@ -43,8 +44,7 @@ export function ilgiliTurler(
     const tur = i < 0 ? undefined : grup.turler[i]
     if (tur === undefined || !(tur.modelSayisi > 0)) continue
     const kayit: GrupIlgiliTur = { kod, slug: tur.slug, ad: tur.ad, modelSayisi: tur.modelSayisi }
-    const tek = tur.seriler.length === 1 ? tur.seriler[0] : undefined
-    const href = tek?.href ?? tur.href
+    const href = turKartiAdresi(tur)
     if (href !== undefined) kayit.href = href
     if (tur.foto !== undefined) kayit.foto = tur.foto
     cikti.push(kayit)
