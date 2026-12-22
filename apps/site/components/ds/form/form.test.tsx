@@ -354,3 +354,16 @@ describe('TextField', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 })
+
+/** TSR-162 DS-14: eylemi olmayan formda boş alt çubuk çizilmez. */
+describe('FormFrame eylemsiz', () => {
+  it('ileri/geri/sifirla yokken alt çubuk (masaüstü ve mobil) çizilmez, ileri verilince çizilir', () => {
+    const { container, rerender } = render(<FormFrame><span>alan</span></FormFrame>)
+    expect(container.querySelector('button')).toBeNull()
+    expect(container.querySelector('[style*="border-top"]')).toBeNull()
+    rerender(<FormFrame mobil><span>alan</span></FormFrame>)
+    expect(container.querySelector('[style*="sticky"]')).toBeNull()
+    rerender(<FormFrame ileri={{ ad: 'Gönder', onClick: () => undefined }}><span>alan</span></FormFrame>)
+    expect(screen.getByRole('button', { name: 'Gönder' })).toBeTruthy()
+  })
+})

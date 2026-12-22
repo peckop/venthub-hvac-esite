@@ -118,7 +118,7 @@ export interface GrupIcerigi {
  * Modelin `teknik` alanındaki dolu metin (kırpılmış); yoksa `null`. Anahtarlar ürün türü sayfasındakilerle aynıdır (`tur-sayfasi.ts`
  * `TEKNIK`: motor_type, ip_rating): iki sayfa aynı alanı aynı süzgeç değeri sayar.
  */
-function teknikMetni(teknik: Json, anahtar: string): string | null {
+export function teknikMetni(teknik: Json, anahtar: string): string | null {
   if (teknik === null || typeof teknik !== 'object' || Array.isArray(teknik)) return null
   const v = teknik[anahtar]
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : null
@@ -187,11 +187,9 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
 
   const turler: GrupTuru[] = []
   const turAdlari: Record<string, string> = {}
-  adli.forEach((cocuk, i) => {
-    const t = kok.turler[i]
-    if (t === undefined || t.modelSayisi <= 0) return
-    const turSerileri: GrupSerisi[] = []
-    for (const aile of uyeler.filter((s) => seriTuru(s.kategori_id) === cocuk.id)) {
+  const turunSerileri = (turId: string): GrupSerisi[] => {
+    const liste: GrupSerisi[] = []
+    for (const aile of uyeler.filter((s) => seriTuru(s.kategori_id) === turId)) {
       const [kart] = seriKartlari([aile], dil, new Map([[aile.id, aile.model_sayisi]]))
       if (kart === undefined) continue
       const seri: GrupSerisi = { slug: kart.slug, ad: kart.ad, modelSayisi: aile.model_sayisi }
@@ -200,8 +198,14 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       if (kart.kisaAd !== undefined) seri.kisaAd = kart.kisaAd
       if (kart.href !== undefined) seri.href = kart.href
       if (kart.foto !== undefined) seri.foto = kart.foto
-      turSerileri.push(seri)
+      liste.push(seri)
     }
+    return liste
+  }
+  adli.forEach((cocuk, i) => {
+    const t = kok.turler[i]
+    if (t === undefined || t.modelSayisi <= 0) return
+    const turSerileri = turunSerileri(cocuk.id)
     const tur: GrupTuru = {
       id: cocuk.id,
       kod: cocuk.kod,
@@ -217,9 +221,28 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
     turAdlari[cocuk.id] = t.ad
   })
   turAdlari[dugum.id] = ad
+  // GR-67 (prototip ölçümü, UrunGrubu "Jet Fanlar"): alt kategorisi olmayan grup (Jet, Duman Egzoz, Korozyon) kendi başına tek ürün türüdür;
+  // prototip "1 ürün türü · 37 model" yazar ve "Ürün türleri" altında grubun adıyla tek kart çizer (kart serilerini açar). Kart kendi
+  // sayfasına bağlanmaz (adres yok).
+  if (dugum.cocuklar.length === 0) {
+    const dogrudan = turunSerileri(dugum.id)
+    if (dogrudan.length > 0) {
+      const kendi: GrupTuru = {
+        id: dugum.id,
+        kod: dugum.kod,
+        slug: kok.slug,
+        ad,
+        modelSayisi: dogrudan.reduce((t, s) => t + s.modelSayisi, 0),
+        markalar: [...new Set(dogrudan.map((s) => s.marka).filter((m): m is string => m !== undefined))].join(' · '),
+        seriler: dogrudan,
+      }
+      if (kok.foto !== undefined) kendi.foto = kok.foto
+      turler.push(kendi)
+    }
+  }
 
   // Model listesi: türlerin ve doğrudan gruba bağlı serilerin modelleri, tür sırasıyla.
-  const sirali = [...turler.map((t) => t.id), dugum.id].flatMap((turId) => uyeler.filter((s) => seriTuru(s.kategori_id) === turId).map((aile) => ({ aile, turId })))
+  const sirali = [...new Set([...turler.map((t) => t.id), dugum.id])].flatMap((turId) => uyeler.filter((s) => seriTuru(s.kategori_id) === turId).map((aile) => ({ aile, turId })))
   const okunan = await gruplaOku(sirali, OKUMA_GRUBU, (u) => y.aileModelleri(u.aile.id))
   const modeller: GrupModeli[] = []
   sirali.forEach(({ aile, turId }, i) => {

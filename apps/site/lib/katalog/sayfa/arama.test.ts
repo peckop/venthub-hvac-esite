@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
-import { ARAMA_SAYFA_BOYUTU, aramaSayfasi, aramaSorgusu, aramaYap, type AramaYukleyicileri } from './arama'
+import { ARAMA_SAYFA_BOYUTU, aramaSayfasi, aramaSutunlari, aramaSorgusu, aramaYap, type AramaYukleyicileri } from './arama'
 
 /**
  * URN-203 D1: arama sonuç verisi. Sahte olan yalnız yükleyiciler (DB); eşleme (`aramaNorm`/`aramaBul`), rota tablosu ve sıralama
@@ -484,5 +484,32 @@ describe('doğrulayıcı bulguları: ek kilit testleri (URN-203 #3111 hükmü)',
 
   it('düzeltme önerisi yok: katalogda yakın sözcük olmayan sorguda bunuMu null ("pux" 3 harf, "zzzzzzzz" uzak)', async () => {
     for (const q of ['pux', 'zzzzzzzz']) expect((await aramaYap({ q, sayfa: 1, dil: 'tr' }, yukleyiciler())).bunuMu).toBeNull()
+  })
+})
+
+describe('model satırı değer sütunları ve motor (AR-21, AR-22)', () => {
+  const TEKNIK = { max_delivery_m3h: 260, noise_level_db_a: 24.5, motor_type: 'EC', max_static_pressure_pa: 147 }
+  const teknikli = (teknik: KatalogModelOzet['teknik']) => yukleyiciler({ aileModelleri: vi.fn(async (aileId: string) => (aileId === 'a-lineo' ? [{ ...LINEO_ILK, teknik }] : (MODELLER[aileId] ?? []))) })
+
+  it('debi ve ses `teknik` alanından, dilin yerelinde ve birimiyle; motor tipi ayrı alan', async () => {
+    const tr = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'tr' }, teknikli(TEKNIK))
+    expect(tr.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h' }, { v: '24,5', birim: 'dB(A)' }])
+    expect(tr.modeller[0]?.motor).toBe('EC')
+    const en = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'en' }, teknikli(TEKNIK))
+    expect(en.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h' }, { v: '24.5', birim: 'dB(A)' }])
+  })
+
+  it('değeri olmayan sütunun v\'si null (satır "—" yazar, "0" yazılmaz); motor yoksa alan yok', async () => {
+    const sonuc = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'tr' }, teknikli({ max_delivery_m3h: 260 }))
+    expect(sonuc.modeller[0]?.degerler).toEqual([{ v: '260', birim: 'm³/h' }, { v: null }])
+    expect(sonuc.modeller[0]).not.toHaveProperty('motor')
+    const bos = await aramaYap({ q: 'VRT-17160', sayfa: 1, dil: 'tr' }, teknikli({}))
+    expect(bos.modeller[0]?.degerler).toEqual([{ v: null }, { v: null }])
+  })
+
+  it('aramaSutunlari: debi+ses varsa ikisi; yoksa kategorinin ilk ikisi; kategori bilinmiyorsa debi+ses', () => {
+    expect(aramaSutunlari(['debi', 'basinc', 'ses'])).toEqual(['debi', 'ses'])
+    expect(aramaSutunlari(['guc', 'akim', 'gerilim'])).toEqual(['guc', 'akim'])
+    expect(aramaSutunlari(undefined)).toEqual(['debi', 'ses'])
   })
 })

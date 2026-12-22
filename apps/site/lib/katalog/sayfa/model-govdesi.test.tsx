@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { ModelBulunamadi, ModelGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/model-govdesi'
+import { SatinAlCubugu, SatinAlSaglayici } from '@/components/kabuk/satin-al-kaydi'
+import { sozluk } from '@/i18n'
 import { KiyasBaglam, ListeBaglam, OlcuBaglam, type ListeDeger, type KiyasDeger } from '@/components/ds/shell/KiyasBaglam'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 import type { ModelKomsusu, ModelSayfaVerisi } from './model-sayfasi'
@@ -87,13 +89,25 @@ const onSil = vi.fn()
 const onAdet = vi.fn()
 const cevir = vi.fn()
 
+/** Telefon satın alma çubuğunu kabuk çizer (#3177): sayfa yalnız kaydeder; testte kabuğun sağlayıcısı ve çubuğu sayfayı sarar. */
+function KabukCubugu({ children }: { children: ReactNode }) {
+  return (
+    <SatinAlSaglayici>
+      {children}
+      <SatinAlCubugu metin={sozluk('tr')} />
+    </SatinAlSaglayici>
+  )
+}
+
 function Baglamlar({ mobil, children }: { mobil: boolean; children: ReactNode }) {
   const liste: ListeDeger = { adet: (sku) => depo.adetler.get(sku) ?? 0, onAdet, onSil, ekle }
   const kiyas: KiyasDeger = { skular: [], cevir }
   return (
     <OlcuBaglam.Provider value={mobil}>
       <ListeBaglam.Provider value={liste}>
-        <KiyasBaglam.Provider value={kiyas}>{children}</KiyasBaglam.Provider>
+        <KiyasBaglam.Provider value={kiyas}>
+          <KabukCubugu>{children}</KabukCubugu>
+        </KiyasBaglam.Provider>
       </ListeBaglam.Provider>
     </OlcuBaglam.Provider>
   )
@@ -307,7 +321,9 @@ describe('ModelGovdesi', () => {
     render(
       <OlcuBaglam.Provider value>
         <TeklifKabugu dil="tr" adresler={{ karsilastir: '/tr/karsilastir' }}>
-          <ModelGovdesi dil="tr" veri={VERI} />
+          <KabukCubugu>
+            <ModelGovdesi dil="tr" veri={VERI} />
+          </KabukCubugu>
         </TeklifKabugu>
       </OlcuBaglam.Provider>,
     )

@@ -147,6 +147,8 @@ const DS_ANAHTARLARI = [
   'pf.kdv-dahil', 'pnl.kirli', 'pnl.kirli-kal', 'pnl.kirli-kapat', 'qp.adim-alindi', 'qp.adim-bilgi', 'qp.adim-liste', 'qp.adimlar', 'qp.bilgi-not', 'qp.birlikte-alt', 'qp.kvkk', 'qr.listeye-ekle', 'tf.eksik-liste', 'tf.gonder',
   't.adedi-artir', 't.adedi-azalt', 't.listeden-cikar', 't.not', 't.sepete-ekle', 't.sepetten-cikar', 't.siparisi-tamamla', 't.talebi-tamamla', 't.vazgec',
   'tx.e_adSoyadN', 'tx.e_alindi', 'tx.e_epostaKN', 'tx.e_kvkkLink', 'tx.e_kvkkSon', 'tx.e_talepNoUN', 'tx.e_telefonN',
+  // Belge penceresi (kabuk belge-pencere.tsx, TSR-156); kapat düğmesi adı `t.kapat` zaten listede.
+  'ds.belge-indir',
   // Geri arama paneli (kabuk geri-arama.tsx, TSR-155).
   'ds.geri-arama-not', 'ds.geri-arama-zaman', 'ds.geri-arama-simdi', 'ds.geri-arama-ogleden-sonra', 'ds.geri-arama-yarin', 'ds.teklif-telefon-ph', 'ds.teklif-telefon-hata', 'geriarama.kapali',
   'js.ÜRÜN GRUPLARI','js.MENÜ','js.SİTE GEZİNTİSİ', 'ds.yasal', 'ds.telefonla-ara', 'f.telif', 'f.dil', 'f.cerezTercih',
