@@ -35,7 +35,7 @@ const BOLUM: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 'v
  */
 export const SAYFA_KABI_SINIFI = 'w-full px-bosluk-16 pb-block md:px-page'
 export const SAYFA_ICI_SINIFI = 'mx-auto flex w-full max-w-icerik flex-col gap-block'
-const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
+export const SAYFA_KABI_STILI: CSSProperties = { paddingTop: 'var(--kapak-ust)' }
 
 export function SayfaKabi({ tur, children }: { tur: string; children: ReactNode }) {
   return (
