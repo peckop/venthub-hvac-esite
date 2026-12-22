@@ -95,8 +95,19 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
     </>
   )
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)' }}>
-      <SectionRail mobil={mobil} metin={metin} konum={konum} geri={geri} sayfaAdi={ad} bolumler={bolumler} />
+    <>
+      {/* SR-15 (prototip bundle.js:46669, 52487): yapışkan şerit kapağın değil sayfa sütununun kardeşi; kapsayıcısı sayfa kadar uzun olduğu için
+          kapak geçilince de yerinde kalır ve bölüm çipleri sonraki bölümlerde görünür (TSR-182 grup/tür sayfalarındaki kalıp). Şerit ile kapak arası
+          marjla + sütun boşluğuyla --kapak-ust eder. */}
+      <SectionRail
+        mobil={mobil}
+        metin={metin}
+        konum={konum}
+        geri={geri}
+        sayfaAdi={ad}
+        bolumler={bolumler}
+        style={{ marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--sayfa-ara))' }}
+      />
       <PageCover
         kutulu
         fotoCerceve={false}
@@ -141,6 +152,6 @@ export function SeriUst({ dil, ad, marka, ustAile, iddia, tanim, kapakFoto, kapa
           </Button>
         </div>
       </PageCover>
-    </div>
+    </>
   )
 }
