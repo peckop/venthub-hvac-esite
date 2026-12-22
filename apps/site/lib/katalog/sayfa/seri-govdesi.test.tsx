@@ -24,14 +24,15 @@ const VERI: SeriSayfasi = {
   ustAile: { ad: 'Lineo', href: '/tr/urunler/vortice-lineo-serisi' },
   modelSayisi: 2,
   modeller: [
-    { sku: 'VRT-17160', ad: 'Lineo 100 Quiet', href: '/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160', kod: '17160', degerler: [{ v: '260', birim: 'm³/h' }, { v: '147,1', birim: 'Pa' }, { v: '26,1', birim: 'dB(A)' }], suz: { cap: 100 }, gorseller: [], adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' }, adresler: { tr: '/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160', en: null }, debi: 260 },
-    { sku: 'VRT-17166', ad: 'Lineo 315 Quiet', degerler: [{ v: '2.890', birim: 'm³/h' }, { v: null }, { v: null }], suz: { cap: 315 }, gorseller: [], adlar: { tr: 'Lineo 315 Quiet', en: null }, adresler: { tr: null, en: null }, debi: 2890 },
+    { sku: 'VRT-17160', ad: 'Lineo 100 Quiet', href: '/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160', kod: '17160', degerler: [{ v: '260', birim: 'm³/h' }, { v: '147,1', birim: 'Pa' }, { v: '26,1', birim: 'dB(A)' }], suz: { cap: 100 }, gorseller: [], adlar: { tr: 'Lineo 100 Quiet', en: 'Lineo 100 Quiet EN' }, adresler: { tr: '/tr/urunler/vortice-lineo-100-quiet-kanal-tipi-fan-147pa-260m3h-p-vrt-17160', en: null }, debi: 260, egri: [] },
+    { sku: 'VRT-17166', ad: 'Lineo 315 Quiet', degerler: [{ v: '2.890', birim: 'm³/h' }, { v: null }, { v: null }], suz: { cap: 315 }, gorseller: [], adlar: { tr: 'Lineo 315 Quiet', en: null }, adresler: { tr: null, en: null }, debi: 2890, egri: [] },
   ],
   sutunlar: ['debi', 'basinc', 'ses'],
   suzgecler: [{ id: 'cap', baslik: 'Kanal çapı (mm)', secenekler: [{ deger: 100, ad: '100', n: 1 }, { deger: 315, ad: '315', n: 1 }] }],
   ozet: { ses: '25,0', cap: 'Ø100–315', debi: '2.890', basinc: '526' },
   ses: [],
   sesTablosuVar: false,
+  egri: null,
   ailedekiler: [{ slug: 'vortice-lineo-kanal-fanlari', ad: 'Vortice Lineo', href: '/tr/urunler/vortice-lineo-kanal-fanlari', modelSayisi: 8 }],
   tur: {
     ad: 'Kanal Tipi Fanlar',
@@ -194,6 +195,130 @@ describe('SeriGovdesi', () => {
     expect(ses?.hasAttribute('data-yer-tutucu')).toBe(false)
     expect(ses?.textContent).toContain('En sessizi Lineo 100 Quiet: en düşük hızda 22,8 dB(A).')
     expect(ses?.textContent).not.toContain('veri yok')
+  })
+
+  describe('Fan performansı (URN-278, SR-65..70, SR-37)', () => {
+    const EGRI: Array<[number, number]> = [[0, 300], [260, 150], [400, 0]]
+    const egriliVeri = (): SeriSayfasi => {
+      const [ilk, ikinci] = VERI.modeller
+      if (ilk === undefined || ikinci === undefined) throw new Error('fikstür')
+      return {
+        ...VERI,
+        modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, ikinci],
+        egri: { sku: 'VRT-17160', ad: 'Lineo 100 Quiet', cap: 100, kademeler: [{ ad: '1. hız', pq: EGRI }] },
+      }
+    }
+
+    // TextField hem yazı alanı hem kaydırıcı çizer (ikisi de etiketli): yazı alanı seçilir.
+    const giris = (b: { getAllByLabelText: (ad: RegExp) => HTMLElement[] }, ad: RegExp): HTMLElement => {
+      const alan = b.getAllByLabelText(ad).find((e) => e.getAttribute('type') !== 'range')
+      if (alan === undefined) throw new Error('yazı alanı yok')
+      return alan
+    }
+
+    it('eğri varsa bölüm yer tutucu OLMAZ: başlık altında model etiketi, DS Performance (debi ve basınç girişi); "veri yok" ve ham anahtar yok (iki dil)', () => {
+      for (const dil of ['tr', 'en'] as const) {
+        ciz(false, egriliVeri(), dil)
+        const b = document.getElementById('k-performans')
+        expect(b?.hasAttribute('data-yer-tutucu'), dil).toBe(false)
+        expect(b?.querySelector('h2')?.textContent, dil).toBe(dil === 'tr' ? 'Fan performansı' : 'Fan performance')
+        expect(b?.textContent, dil).toContain('Lineo 100 Quiet')
+        expect(b?.textContent, dil).not.toMatch(/veri yok|no data/i)
+        expect(b?.querySelectorAll('input').length, dil).toBeGreaterThanOrEqual(2)
+        expect(document.body.innerHTML.includes('⟦'), dil).toBe(false)
+        cleanup()
+      }
+    })
+
+    it('seride hiç eğri yoksa bölüm yer tutucuda kalır (eski davranış): eğri alanı yok, girişler yok', () => {
+      ciz()
+      const b = document.getElementById('k-performans')
+      expect(b?.hasAttribute('data-yer-tutucu')).toBe(true)
+      expect(b?.querySelectorAll('input')).toHaveLength(0)
+    })
+
+    it('SR-37: Performance\'a debi ve basınç girilince model listesi aynı çalışma noktasıyla süzülür; eğrisiz model gizlenir, bant sayıyı yazar; "Hepsini göster" geri getirir', () => {
+      ciz(false, egriliVeri())
+      const liste = () => within(document.getElementById('k-modeller') as HTMLElement)
+      expect(liste().queryByText('Lineo 315 Quiet')).not.toBeNull()
+      const b = within(document.getElementById('k-performans') as HTMLElement)
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '100' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '50' } })
+      expect(liste().queryByText('Lineo 315 Quiet')).toBeNull()
+      expect(liste().queryByText('Lineo 100 Quiet')).not.toBeNull()
+      expect(document.getElementById('k-modeller')?.textContent).toContain('100 m³/h · 50 Pa için 1 model uyuyor')
+      fireEvent.click(liste().getByRole('button', { name: /Hepsini göster \(2\)/ }))
+      expect(liste().queryByText('Lineo 315 Quiet')).not.toBeNull()
+      expect(document.body.innerHTML.includes('⟦')).toBe(false)
+    })
+
+    it('URN-287: görünen model yetmiyor, serideki büyük model yetiyorsa yanlış "model yok" yazılmaz; seride yeten yoksa "model yok" kalır', () => {
+      const [ilk, ikinci] = VERI.modeller
+      if (ilk === undefined || ikinci === undefined) throw new Error('fikstür')
+      const BUYUK: Array<[number, number]> = [[0, 600], [800, 300], [1200, 0]]
+      const veri: SeriSayfasi = { ...egriliVeri(), modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, { ...ikinci, egri: [{ ad: '1. hız', pq: BUYUK }] }] }
+      ciz(false, veri)
+      const b = within(document.getElementById('k-performans') as HTMLElement)
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '350' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '200' } })
+      // URN-286: grafik zaten yeten modele geçer; yanlış "model yok" hükmü yazılmaz (URN-287'deki "Bir büyüğü" düğmesi yalnız grafikteki model yetmeyip başka model yetecekse çıkar; seçici bunu önler).
+      expect(document.getElementById('k-performans')?.textContent).toContain('Lineo 315 Quiet')
+      expect(document.getElementById('k-performans')?.textContent).not.toContain('karşılayan model yok')
+      cleanup()
+      // Büyük modelin eğrisi de yetmiyorsa seride yeten yoktur: hüküm doğru.
+      ciz(false, { ...veri, modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, { ...ikinci, egri: [{ ad: '1. hız', pq: [[0, 100], [400, 0]] }] }] })
+      const b2 = within(document.getElementById('k-performans') as HTMLElement)
+      fireEvent.change(giris(b2, /^Debi/), { target: { value: '350' } })
+      fireEvent.change(giris(b2, /^Statik basınç/), { target: { value: '200' } })
+      expect(document.getElementById('k-performans')?.textContent).toContain('karşılayan model yok')
+          })
+
+    it('URN-286 (SR-70): girdi KIRPILMAZ: eğri aralığının üstündeki değer yazıldığı gibi kalır (prototip bundle.js:9968-9972)', () => {
+      ciz(false, egriliVeri())
+      const b = within(document.getElementById('k-performans') as HTMLElement)
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '800' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '150' } })
+      expect((giris(b, /^Debi/) as HTMLInputElement).value).toBe('800')
+      expect((giris(b, /^Statik basınç/) as HTMLInputElement).value).toBe('150')
+    })
+
+    it('URN-286 kabul: grafikteki model girdiye göre seçilir (yetenlerin en küçüğü; hiçbiri yetmiyorsa en büyük); değer kalır; etiket modelle değişir; liste sayısıyla çelişmez', () => {
+      const [ilk, ikinci] = VERI.modeller
+      if (ilk === undefined || ikinci === undefined) throw new Error('fikstür')
+      const BUYUK: Array<[number, number]> = [[0, 600], [800, 300], [1200, 0]]
+      const veri: SeriSayfasi = { ...egriliVeri(), modeller: [{ ...ilk, egri: [{ ad: '1. hız', pq: EGRI }] }, { ...ikinci, egri: [{ ad: '1. hız', pq: BUYUK }] }] }
+      ciz(false, veri)
+      const bolum = () => document.getElementById('k-performans') as HTMLElement
+      expect(bolum().textContent).toContain('Lineo 100 Quiet')
+      const b = within(bolum())
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '350' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '200' } })
+      // 350/200'ü yalnız büyük model karşılar: etiket ve grafik ona geçer, değerler kalır, liste "1 model uyuyor" der.
+      expect(bolum().textContent).toContain('Lineo 315 Quiet')
+      expect((giris(b, /^Debi/) as HTMLInputElement).value).toBe('350')
+      expect(document.getElementById('k-modeller')?.textContent).toContain('350 m³/h · 200 Pa için 1 model uyuyor')
+      // Küçük model yeterse küçük kalır.
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '100' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '50' } })
+      expect(bolum().textContent).toContain('Lineo 100 Quiet')
+      // Hiçbiri yetmiyorsa en büyük model gösterilir ve "model yok" der.
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '3000' } })
+      fireEvent.change(giris(b, /^Statik basınç/), { target: { value: '600' } })
+      expect(bolum().textContent).toContain('Lineo 315 Quiet')
+      expect(bolum().textContent).toContain('karşılayan model yok')
+    })
+
+    it('yalnız debi girilirse (basınç yok) liste süzülmez', () => {
+      ciz(false, egriliVeri())
+      const b = within(document.getElementById('k-performans') as HTMLElement)
+      fireEvent.change(giris(b, /^Debi/), { target: { value: '100' } })
+      expect(within(document.getElementById('k-modeller') as HTMLElement).queryByText('Lineo 315 Quiet')).not.toBeNull()
+    })
+
+    it('erişilebilirlik: eğri bölümü açıkken axe ihlali yok', async () => {
+      const { container } = ciz(false, egriliVeri())
+      expect((await axe(container)).violations).toEqual([])
+    })
   })
 
   it('"Sırada ne var?": Teklif listesine git kartı (sayı yazılmaz: liste boş) ve Kataloğu açın kartı prototipteki yerinde durur (SR-90)', () => {

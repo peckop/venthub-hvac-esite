@@ -24,8 +24,19 @@ const SOLMA_MS = 600
 
 const abone = () => () => {}
 
+export type AcilisKipi = 'kapali' | 'bir-kez' | 'her-acilista'
+
+/** `?acilis=` değeri (prototip AnaSayfa.dc.html:60, AN-9): bilinmeyen ya da boş değer `bir-kez` sayılır. Yalnız istemcide okunur; sayfa statik kalır. */
+export function acilisKipi(arama: string): AcilisKipi {
+  const v = new URLSearchParams(arama).get('acilis')
+  return v === 'kapali' || v === 'her-acilista' ? v : 'bir-kez'
+}
+
 function oturumdaGoruldu(): boolean {
   if (typeof window === 'undefined') return false
+  const kip = acilisKipi(window.location.search)
+  if (kip === 'kapali') return true
+  if (kip === 'her-acilista') return false
   try {
     return window.sessionStorage.getItem(ANAHTAR) === '1'
   } catch {
@@ -108,7 +119,8 @@ export function AcilisKatmani({ gec, etiketler }: AcilisEkraniProps) {
       onClick={kapat}
       style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'hsl(var(--primary-navy))', cursor: 'pointer', animation: faz === 'sol' ? `vhAcSol ${SOLMA_MS}ms cubic-bezier(0.2,0.9,0.25,1) forwards` : undefined }}
     >
-      <div className="vh-acilis-kutu" data-dar={dar ? '' : undefined} dangerouslySetInnerHTML={svg} />
+      {/* AN-12 (prototip `AnaSayfa.dc.html` satır 94, VRP-30 madde 2): solma sırasında çizimdeki VentHub yazısı sayfa başlığının üstünde kalıp iki yazı üst üste görünmesin; çizim 160 ms'de söner, zemin 600 ms'de. */}
+      <div className="vh-acilis-kutu" data-dar={dar ? '' : undefined} style={{ opacity: faz === 'sol' ? 0 : 1, transition: 'opacity 160ms ease-out' }} dangerouslySetInnerHTML={svg} />
       {gecVar && faz === 'oyna' ? (
         <button
           type="button"

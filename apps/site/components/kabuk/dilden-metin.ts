@@ -49,15 +49,20 @@ export function cerezMetniDilden(dil: Dil): Record<string, string> {
   return parcaSozluk(dil, CEREZ_ANAHTARLARI)
 }
 
-/** Açılış animasyonu (`AcilisEkrani`): "Geç" ve SVG'deki beş ürün grubu adı. */
-export function acilisMetniDilden(dil: Dil): AcilisEkraniProps {
+/**
+ * Açılış animasyonu (`AcilisEkrani`): "Geç" ve SVG'deki beş ürün grubu adı. AN-17 (TSR-176): prototipte SVG'nin kendi yazısı kalır ("Fan", "Isı Geri
+ * Kazanım", "Hava Şartlandırma", "Hava Perdesi"); yalnız kontrol grubunun adı katalogdan gelir (karar 409: "Elektrik Aksesuarları"). TR bu yüzden
+ * yalnız `kontrolAdi` verilirse onu yazar. SVG yazısı Türkçedir: EN açılışta Türkçe kalıntı çıkmasın diye EN beş adı sözlükten alır.
+ */
+export function acilisMetniDilden(dil: Dil, kontrolAdi?: string): AcilisEkraniProps {
   const s = sozluk(dil)
+  if (dil === 'tr') return { gec: s['t.gec'], etiketler: kontrolAdi === undefined || kontrolAdi === '' ? {} : { kontrol: kontrolAdi } }
   return {
     gec: s['t.gec'],
     etiketler: {
       fan: s['kat.fanlar.kisa'],
       igk: s['kat.igk.kisa'],
-      kontrol: s['kat.kontrol.kisa'],
+      kontrol: kontrolAdi === undefined || kontrolAdi === '' ? s['kat.kontrol.kisa'] : kontrolAdi,
       sart: s['kat.sartlandirma.kisa'],
       perde: s['kat.perde.kisa'],
     },

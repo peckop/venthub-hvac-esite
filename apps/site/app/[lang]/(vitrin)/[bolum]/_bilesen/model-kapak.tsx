@@ -35,14 +35,17 @@ export interface ModelKapagiProps {
   /** Seri içi modeller (çap seçici). */
   komsular: ModelKomsusu[]
   cap?: number
-  garantiYil: number | null
+  /** Kapaktaki çap çipi ("Ø 100 mm", MD-14); modelin çapı yoksa verilmez ve çip çizilmez. */
+  capCipi?: string
+  /** "Seçiminiz karşılıyor mu? ↓" bağlantısının kaydıracağı bölüm kimliği (MD-21, fan eğrisi); eğri yoksa verilmez ve düğme çizilmez. */
+  egriBolumu?: string
   /** WhatsApp numarası (yalnız rakam); yoksa stok bağlantısı yok. */
   wa?: string
   konum: Array<{ ad: string; href?: string }>
   geri: { ad: string; href?: string }
   bolumler: SectionRailBolum[]
   metin: Record<string, string>
-  /** Güven satırı sözcükleri (sözlükten, sunucuda doldurulmuş). */
+  /** Güven satırı sözcükleri (sözlükten, sunucuda doldurulmuş). `garanti`: süre doğrulanmadıysa "Garanti süresi: —" (MD-22). */
   guvenMetni: { garanti: string | null; stok: string; stokMesaji: string }
   urunKonusu: string
   /** Çap seçicisi etiketi ("Çap (mm)"). */
@@ -66,7 +69,7 @@ function eksenOlustur(komsular: ModelKomsusu[], capEtiketi: string): VariantPick
   }
 }
 
-export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, garantiYil, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi }: ModelKapagiProps) {
+export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorseli, degerler, adlar, adresler, komsular, capCipi, egriBolumu, wa, konum, geri, bolumler, metin, guvenMetni, urunKonusu, capEtiketi }: ModelKapagiProps) {
   const mobil = React.useContext(OlcuBaglam)
   const liste = React.useContext(ListeBaglam)
   const kiyas = React.useContext(KiyasBaglam)
@@ -95,7 +98,7 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
 
   const guven: TrustLineOge[] = []
   if (wa !== undefined && wa !== '') guven.push({ tur: 'stok', metin: guvenMetni.stok, href: `https://wa.me/${wa}?text=${encodeURIComponent(guvenMetni.stokMesaji)}` })
-  if (guvenMetni.garanti !== null && garantiYil !== null) guven.push({ tur: 'garanti', metin: guvenMetni.garanti })
+  if (guvenMetni.garanti !== null) guven.push({ tur: 'garanti', metin: guvenMetni.garanti })
 
   const secimEtiketi = eksen?.secenekler.find((o) => o.deger === sku)?.ad
   /* Telefon satın alma çubuğunu kabuk çizer (TSR-105, #3177): sayfa yalnız ayarını kaydeder; kabuk alt sekmeyi kaldırır, alt bilgi
@@ -133,6 +136,8 @@ export function ModelKapagi({ dil, sku, ad, seriAdi, marka, gorseller, seriGorse
         gorseller={gorseller}
         seriGorseli={seriGorseli}
         degerler={degerler.map((d) => ({ ad: d.ad, v: d.v, birim: d.birim }))}
+        {...(capCipi === undefined ? {} : { ozellikler: [capCipi] })}
+        {...(egriBolumu === undefined ? {} : { onSecimKarsiliyor: () => document.getElementById(egriBolumu)?.scrollIntoView({ block: 'start' }) })}
         {...(eksen === null ? {} : { eksenler: [eksen], secim, onSecim })}
         adet={adet}
         onAdet={setAdet}

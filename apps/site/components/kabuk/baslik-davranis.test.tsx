@@ -131,6 +131,31 @@ describe('kaydırınca başlık', () => {
     expect(kokDeger('--kabuk-tam')).toBe('121px')
   })
 
+  it('başlık boyu ölçülemeden (0) değişkenler 0 değil CSS başlangıç değerine bağlanır; --capa-pay başlığı saymayı bırakmaz (TSR-181)', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(0)
+    ciz()
+    expect(kokDeger('--kabuk-tam')).toBe('var(--kabuk-tam-ilk, 0px)')
+    expect(kokDeger('--kabuk-ust')).toBe('var(--kabuk-tam-ilk, 0px)')
+  })
+
+  it('--capa-pay kabuk kökünde yeniden tanımlıdır ve --kabuk-tam ile --rail-boy\'u orada çözer: kökteki tanım başlığı görmez (TSR-184)', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(156)
+    ciz()
+    const pay = kokDeger('--capa-pay')
+    expect(pay).toContain('var(--kabuk-tam')
+    expect(pay).toContain('var(--rail-boy)')
+    expect(pay).not.toContain('NaN')
+    expect(kokDeger('--kabuk-tam')).toBe('156px')
+  })
+
+  it('başlangıç değeri kökte masaüstü ve telefon için tanımlı ve gerçek başlıktan küçük kalmaz', () => {
+    ciz()
+    const css = document.querySelector('[data-kabuk="vitrin"] > style')?.textContent ?? ''
+    expect(css).toMatch(/\[data-kabuk="vitrin"\]\{--kabuk-tam-ilk:(\d+)px\}/)
+    expect(css).toMatch(/@media \(max-width:767\.98px\)\{\[data-kabuk="vitrin"\]\{--kabuk-tam-ilk:(\d+)px\}\}/)
+    expect(Number(/--kabuk-tam-ilk:(\d+)px/.exec(css)?.[1])).toBeGreaterThanOrEqual(121)
+  })
+
   it('gizli başlığa odak gelince başlık döner; sonraki aşağı kaydırma yine gizler (odak başlıkta kalsa da)', () => {
     ciz()
     kaydir(400)

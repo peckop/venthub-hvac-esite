@@ -3,6 +3,7 @@ import type { Dil } from '@/lib/dil'
 import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { dilAdi, modelBaglantilari, seriKartlari, type SeriKarti } from './icerik'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
+import { bulucuDegerleri, type BulucuDegerleri } from './tur-bulucu'
 import { BELIRTILMEMIS, SUZGEC } from './tur-sayfasi-suz'
 
 /**
@@ -101,6 +102,8 @@ export interface TurModeli {
   gorseller: string[]
   seriGorseli?: boolean
   suz: Record<string, string | number>
+  /** "Seçiminiz" paneli değerleri (motor, çap, ses, kontrol…; `tur-bulucu.ts`). */
+  bul: BulucuDegerleri
   /** Varsayılan sıralama anahtarı (debi). */
   debi: number | null
   /** Fark tablosu ve kapak özeti için sayısal ölçüler. */
@@ -184,6 +187,7 @@ export function turModeli(
     kartDegerleri: degerler,
     gorseller: foto.gorseller,
     suz,
+    bul: bulucuDegerleri(model.teknik),
     debi: teknikSayi(model.teknik, TEKNIK.debi),
     olcu: { debi: teknikSayi(model.teknik, TEKNIK.debi), basinc: teknikSayi(model.teknik, TEKNIK.basinc), ses: teknikSayi(model.teknik, TEKNIK.ses), cap },
     seriSlug: seri.slug,

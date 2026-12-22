@@ -86,6 +86,17 @@ export interface AnaSayfaVerisi {
   mahal: MahalSayfaVerisi | null
   /** Bilgi Merkezi kartları (D4); boşsa bölüm çizilmez. */
   rehberler: RehberKarti[]
+  /** Katalogdaki kontrol grubunun bu dildeki adı (açılış ekranının beşinci adı, AN-17, karar 409); kök yoksa ya da adı boşsa yok. */
+  kontrolGrubuAdi?: string
+}
+
+/** Açılış ekranının kontrol grubu: kök kategorinin kodu (rota tohumundaki grup kimliği `kontrol`). */
+export const KONTROL_GRUBU_KODU = 'kontrol'
+
+/** Kontrol grubunun dildeki adı; kök kategori ya da adı yoksa `undefined` (açılış prototipteki yazıyla kalır). */
+export function kontrolGrubuAdi(agac: readonly KategoriDugumu[], dil: Dil): string | undefined {
+  const kok = agac.find((d) => d.kod === KONTROL_GRUBU_KODU)
+  return kok === undefined ? undefined : (dilAdi(kok.ad_tr, kok.ad_en, dil) ?? undefined)
 }
 
 export const BOS_ANA_SAYFA: AnaSayfaVerisi = { seritler: [], sonSeritKartli: false, seriGrubu: {}, markalar: [], modelSayisi: 0, mahal: null, rehberler: [] }
@@ -120,6 +131,7 @@ export async function anaSayfaVerisi(dil: Dil, y: AnaSayfaYukleyicileri): Promis
     mahalVerisi(dil, y, agac, markaAdlari, fotografli, mahalOkumasi, { bant, seriGorselleri }),
     rehberVerisi(dil, y, modelFotolu),
   ])
+  const kontrolAdi = kontrolGrubuAdi(agac, dil)
   return {
     seritler: adaySeritler.filter((serit): serit is UrunSeridiVerisi => serit !== null),
     // Prototip `devamVar: gi === grSec.length - 1`: "Tüm ürün ağacı →" aday sırasındaki SON adayın şeridine bağlıdır; o aday kartsızsa bağlantı hiç çıkmaz.
@@ -129,6 +141,7 @@ export async function anaSayfaVerisi(dil: Dil, y: AnaSayfaYukleyicileri): Promis
     modelSayisi: sayilar.reduce((toplam, s) => toplam + s.model_sayisi, 0),
     mahal,
     rehberler,
+    ...(kontrolAdi === undefined ? {} : { kontrolGrubuAdi: kontrolAdi }),
   }
 }
 

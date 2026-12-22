@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DILLER, type Dil } from '@/lib/dil'
 import { tazelemeKarari, type OlayTuru, type WebhookOlayi } from '@/lib/tazeleme/esleme'
@@ -412,8 +414,32 @@ const YUKLEYICILER: Yukleyici[] = [
     diller: ['tr'],
   },
   {
+    // URN-278. Serinin eğri kademeleri (`egri_pq`) TEK toplu okuma; ses kademeleriyle aynı etiket kalıbı (kademe olayı model kimliği taşır).
+    ad: 'seriEgriKademeleriYukle',
+    cagir: () => yukleyici.seriEgriKademeleriYukle([uuid(5)], 'tr'),
+    etiketler: [etiket.kademe(K, 'tr'), etiket.kademe(K, 'tr', uuid(5))],
+    olaylar: [{ tablo: 'katalog_model_kademe', kayit: KADEME }],
+    diller: ['tr'],
+  },
+  {
     ad: 'rehberListesiYukle',
     cagir: () => yukleyici.rehberListesiYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'rehber')]),
+    olaylar: [{ tablo: 'icerik_yazi', kayit: YAZI }],
+    diller: DILLER,
+  },
+  {
+    // URN-204. Bilgi Merkezi özetleri: argümansız TEK toplu okuma; olay `liste(rehber)` çeker.
+    ad: 'yaziOzetleriYukle',
+    cagir: () => yukleyici.yaziOzetleriYukle(),
+    etiketler: ikiDil((d) => [etiket.liste(K, d, 'rehber')]),
+    olaylar: [{ tablo: 'icerik_yazi', kayit: YAZI }],
+    diller: DILLER,
+  },
+  {
+    // URN-204. Tek yazı gövdesi (yazı koduyla): etiket yine `liste(rehber)`; `icerik_yazi` olayı onu çeker, gövde bayat kalmaz.
+    ad: 'yaziYukle',
+    cagir: () => yukleyici.yaziYukle('fan'),
     etiketler: ikiDil((d) => [etiket.liste(K, d, 'rehber')]),
     olaylar: [{ tablo: 'icerik_yazi', kayit: YAZI }],
     diller: DILLER,
@@ -470,6 +496,16 @@ function olayEtiketleri(o: WebhookOlayi): string[] {
 }
 
 const sirali = (liste: readonly string[]): string[] => [...liste].sort()
+
+describe('0. tamlık: yukleyici.ts\'in önbellekli her yükleyicisi YUKLEYICILER tablosundadır', () => {
+  // Tabloya girmeyen yükleyici A-E testlerinden kaçar (yazı yükleyicileri URN-204'te böyle dışarıda kalmıştı): kaynak taranır, eksik varsa kırmızı.
+  it('`export const X = cache(` ile dışa verilen her ad tabloda vardır', () => {
+    const kaynak = readFileSync(fileURLToPath(new URL('./yukleyici.ts', import.meta.url)), 'utf8')
+    const adlar = [...kaynak.matchAll(/^export const (\w+) = cache\(/gm)].map((e) => e[1])
+    expect(adlar.length).toBeGreaterThan(30)
+    expect(adlar.filter((a) => !YUKLEYICILER.some((y) => y.ad === a))).toEqual([])
+  })
+})
 
 describe('A. kalıcı önbellek: her katalog yükleyicisi yazar, ikinci çağrı (başka istek) veritabanına gitmez', () => {
   it.each(YUKLEYICILER)('$ad', async ({ cagir }) => {

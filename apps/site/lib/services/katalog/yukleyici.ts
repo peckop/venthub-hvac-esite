@@ -29,6 +29,7 @@ import {
   modelGetir,
   modelGorselleri,
   modelKademeleri,
+  seriEgriKademeleri,
   seriSesKademeleri,
   ozellikSozlugu,
   ozellikleriCoz,
@@ -43,6 +44,8 @@ import {
   yasalMetinGetir,
   yasalMetinleri,
   yayindakiSeriler,
+  yaziGetir,
+  yaziOzetleri,
   type KatalogYasalMetin,
   type KatalogYasalOzet,
 } from './index'
@@ -394,6 +397,26 @@ export const seriSesKademeleriYukle = cache(async (modelIdleri: readonly string[
 })
 
 /**
+ * Serinin modellerinin eğrisi dolu kademeleri, TEK toplu okuma (URN-278, seri sayfası "Fan performansı"). `seriSesKademeleriYukle` ile aynı
+ * etiket kalıbı: her modelin `kademe(kiraciId, dil, modelId)` etiketi + kimliksiz geniş etiket (kademe olayı model kimliği taşır); tek dil;
+ * model sayısı sınırı aşarsa etiket üretimi fırlatır ve okuma önbelleksiz yapılır. Girdi anahtarı sıralı kimlik listesidir.
+ */
+export const seriEgriKademeleriYukle = cache(async (modelIdleri: readonly string[], dil: Dil) => {
+  const sirali = [...new Set(modelIdleri)].sort()
+  return katalogOnbellegi({
+    ad: 'seri-egri-kademeleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: [dil],
+    girdiler: [sirali.join(',')],
+    etiketler: (kiraciId, d) => {
+      if (sirali.length > SES_KADEME_EN_COK_MODEL) throw new Error('seri egri kademeleri: model sayısı etiket sınırını aşıyor')
+      return [etiket.kademe(kiraciId, d), ...sirali.map((id) => etiket.kademe(kiraciId, d, id))]
+    },
+    oku: () => seriEgriKademeleri(vitrinOkumaIstemcisi(), sirali),
+  })
+})
+
+/**
  * Kategori soru-cevapları (URN-195), çocuk okuma: ebeveyn kategorinin kimliğiyle etiketlenir (paket kategori başına sil-yazar, her
  * satır olayı o kimliği taşır); kimliksiz geniş etiket de eklenir. Soru ve cevap iki dilde gelir: iki dilin etiketini taşır.
  */
@@ -567,6 +590,36 @@ export const rehberListesiYukle = cache(async () =>
     girdiler: [],
     etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'rehber')],
     oku: () => rehberler(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/**
+ * Bilgi Merkezi yazı özetleri (URN-204): liste sayfası, `vh:yazi` çözücü, site haritası ve slug çözümü için TEK toplu okuma (kart alanları + `okuma_dk` +
+ * `guncelleme_tarihi`, gövde yok). Argümansız: bilinmeyen slug yazı başına önbellek girdisi AÇMAZ (slug önce bu listeden çözülür). `icerik_yazi` olayı `liste(rehber)` çeker.
+ */
+export const yaziOzetleriYukle = cache(async () =>
+  katalogOnbellegi({
+    ad: 'yazi-ozetleri',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'rehber')],
+    oku: () => yaziOzetleri(vitrinOkumaIstemcisi()),
+  }),
+)
+
+/**
+ * Tek yazının gövdesi (URN-204), yazı KODUYLA: çağıran kodu yalnız `yaziOzetleriYukle` listesinden alır, yani önbellek girdisi yalnız gerçek yazılar kadardır.
+ * Yazı dil bağımsız okunur (gövde TR); `icerik_yazi` olayı hem `liste(rehber)` hem `sayfa` etiketini çeker (`esleme.ts`): liste etiketi yeter (bayat kalmaz).
+ */
+export const yaziYukle = cache(async (kod: string) =>
+  katalogOnbellegi({
+    ad: 'yazi',
+    kiraciId: VITRIN_KIRACI_ID,
+    diller: DILLER,
+    girdiler: [kod],
+    etiketler: (kiraciId, dil) => [etiket.liste(kiraciId, dil, 'rehber')],
+    oku: () => yaziGetir(vitrinOkumaIstemcisi(), kod),
   }),
 )
 

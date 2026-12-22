@@ -33,10 +33,13 @@ const sahte = vi.hoisted(() => ({
   modelGorselleriYukle: vi.fn(),
   modelKademeleriYukle: vi.fn(),
   seriSesKademeleriYukle: vi.fn(),
+  seriEgriKademeleriYukle: vi.fn(),
   ozellikSozlugunuYukle: vi.fn(),
   vitrinAyariYukle: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
+// Bilgi Merkezi yazı yükleyicileri (URN-204) bu testin konusu değil; gerçek bağlama ana sayfa yükleyicisini içe alır.
+vi.mock('@/lib/yazi/yukleyiciler', () => ({ YAZI_YUKLEYICILERI: {} }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),

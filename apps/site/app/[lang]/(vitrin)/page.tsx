@@ -63,7 +63,7 @@ export default async function AnaSayfa({ params }: { params: Promise<{ lang: str
 
   return (
     <>
-      <AcilisEkrani {...acilisMetniDilden(lang)} />
+      <AcilisEkrani {...acilisMetniDilden(lang, veri.kontrolGrubuAdi)} />
       <SayfaKabi>
         {/* Kapak (sayfanın tek h1'i, `WelcomeGuide`) ve mahal seçimi istemci ucudur; bölümler sunucuda hazırlanıp ona verilir, seçime göre yer değiştirir. */}
         <MahalSecici

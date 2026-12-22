@@ -1,14 +1,16 @@
 import type { ReactElement } from 'react'
 import { Button } from '@/components/ds/button/Button'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
+import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { seriSayfasi, type SeriSayfasi } from '@/lib/katalog/sayfa/seri-sayfasi'
-import { seriKartMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
+import { seriEgriMetni, seriKartMetni, seriListeMetni, seriMetniDoldur, seriSayfaMetni, seriSesMetni, seriUstMetni } from '@/lib/katalog/sayfa/seri-sayfasi-metin'
 import { SERI_YUKLEYICILERI } from '@/lib/katalog/sayfa/seri-sayfasi-yukleyiciler'
 import { rotaAdresi } from '@/lib/rota'
-import { BolumYerTutucu } from './bolum-yer-tutucu'
+import { BOS_DEGER, BolumYerTutucu } from './bolum-yer-tutucu'
 import { SayfaKabi } from './liste-bolumleri'
+import { SeriEgri, SeriEgriEtiketi, SeriIhtiyacSaglayici } from './seri-ihtiyac'
 import { SeriOteki } from './seri-oteki'
 import { SeriModelListesi } from './seri-model-listesi'
 import { SeriSes } from './seri-ses'
@@ -52,15 +54,20 @@ export async function seriGovdesiVarsa({ dil, slug, adres, tur }: SeriGovdesiGir
 export function SeriBulunamadi({ dil }: { dil: Dil }) {
   const m = seriSayfaMetni(dil)
   const cikis = rotaAdresi('kok', 'urunler', dil)
+  // SR-103 (prototip `Aile.dc.html` `yokVar`, satır 16): PageTitle (h1) + VerdictBox hal="bilgi" (etiket `ds.sayfa-yok-b`, gövde `ds.seri-yok`) + "Ürünler" çerçeveli düğme, 14 px aralıkla sola yaslı.
   return (
     <SayfaKabi tur="aile">
-      <PageTitle baslik={m.bulunamadiBaslik} alt={m.bulunamadi}>
+      <div data-sayfa-yok="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', alignItems: 'flex-start' }}>
+        <PageTitle baslik={m.bulunamadiBaslik} style={{ width: '100%' }} />
+        <VerdictBox hal="bilgi" etiket={sozluk(dil)['ds.sayfa-yok-b'] ?? ''} dil={dil === 'tr' ? 'TR' : 'EN'}>
+          <span>{m.bulunamadi}</span>
+        </VerdictBox>
         {cikis === null ? null : (
           <Button tur="cerceveli" href={cikis}>
             {m.urunler}
           </Button>
         )}
-      </PageTitle>
+      </div>
     </SayfaKabi>
   )
 }
@@ -105,6 +112,11 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
   ]
 
   const ailedekiler = veri.ustAile === null || veri.ailedekiler.length === 0 ? null : veri.ailedekiler
+  // Kapak üst etiketi (SR-19; prototip `Aile.dc.html` 159: yalnız ailede birden çok seri varken): "Lineo serisi · 4 ürün"; sayı = bu seri + ailedeki öteki seriler (veriden, uydurma yok).
+  const ustAileEtiketi =
+    ailedekiler === null || veri.ustAile === null
+      ? null
+      : { ad: seriMetniDoldur(s['ds.aile-etiket'], { ad: veri.ustAile.ad, n: String(ailedekiler.length + 1) }), ...(veri.ustAile.href === undefined ? {} : { href: veri.ustAile.href }) }
   // Bölüm şeridi prototipin sırasıyla (SR-15): şerit sırası sayfa sırasından farklıdır (SR-16); bölümlerin hepsi sayfada durur, çip yalnız var olan bölüm içindir.
   const bolumler = [
     { id: 'k-modeller', ad: m.modeller },
@@ -125,12 +137,15 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
 
   return (
     <SayfaKabi tur="aile">
+      {/* Ortak çalışma noktası (URN-278, SR-37): "Fan performansı" girişi ile "Modeller" listesinin ihtiyaç süzmesi aynı durumu paylaşır; sağlayıcı DOM üretmez. */}
+      <SeriIhtiyacSaglayici>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
         <SeriUst
           dil={dil}
           ad={gorunenAd}
           {...(marka === undefined ? {} : { marka })}
-          {...(veri.marka?.logo === undefined ? {} : { markaLogo: veri.marka.logo })}
+          {...(ustAileEtiketi === null ? {} : { ustAile: ustAileEtiketi })}
+          iddia={null}
           tanim={veri.tanim}
           {...(veri.kapakFoto === undefined ? {} : { kapakFoto: veri.kapakFoto })}
           kapakAlt={veri.ad}
@@ -138,8 +153,12 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           konum={konum}
           geri={geri}
           bolumler={bolumler}
+          perfDugmesi={`${s['ds.fan-performansi']} ↓`}
+          perfHedefi="k-performans"
           modellerDugmesi={`${m.modeller} ↓`}
           modellerHedefi="k-modeller"
+          katalogDugmesi={s['ds.katalog-modu']}
+          bosDeger={BOS_DEGER}
           metin={seriUstMetni(dil)}
         />
         <SeriModelListesi
@@ -156,7 +175,18 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
         <BolumYerTutucu id="k-ses" etiket={m.ses} baslik={m.sesBaslik} {...yerTutucu}>
           {veri.sesTablosuVar ? <SeriSes dil={dil} ses={veri.ses} modeller={veri.modeller} metin={seriSesMetni(dil)} /> : null}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-performans" baslik={m.performans} {...yerTutucu} />
+        {/* Fan performansı (SR-65..70): seri kipinde model seçici yok; varsayılan model sıralı listedeki eğrisi olan ilk modeldir ve adı başlığın altında durur. Eğri yoksa yer tutucu. */}
+        <BolumYerTutucu id="k-performans" baslik={m.performans} {...(veri.egri === null ? {} : { alt: <SeriEgriEtiketi varsayilanAd={veri.egri.ad} /> })} {...yerTutucu}>
+          {veri.egri === null ? null : (
+            <SeriEgri
+              dil={dil}
+              {...(veri.egri.cap === undefined ? {} : { cap: veri.egri.cap })}
+              kademeler={veri.egri.kademeler}
+              metin={seriEgriMetni(dil)}
+              gorunenSku={veri.egri.sku}
+            />
+          )}
+        </BolumYerTutucu>
         <BolumYerTutucu id="k-olculer" baslik={m.olculer} {...yerTutucu} />
         <BolumYerTutucu id="k-aksesuar" baslik={m.aksesuarlar} {...yerTutucu} />
         <BolumYerTutucu id="k-ayrinti" baslik={m.ayrintilar} {...yerTutucu} />
@@ -171,6 +201,7 @@ export function SeriGovdesi({ dil, veri }: { dil: Dil; veri: SeriSayfasi }) {
           />
         )}
       </div>
+      </SeriIhtiyacSaglayici>
       <SeriSirada
         baslik={m.siradaBaslik}
         durum={seriMetniDoldur(m.siradaDurum, { ad: gorunenAd })}

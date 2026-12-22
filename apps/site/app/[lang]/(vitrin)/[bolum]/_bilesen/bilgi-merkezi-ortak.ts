@@ -9,6 +9,8 @@ export const BM_ARAMA_ANAHTARLARI: readonly string[] = [
   'ds.arama-dogrudan-git', 'ds.arama-ph', 'ds.arama-ph-kisa', 'ds.arama-son', 'ds.arama-yeri',
   'ds.arama-yok-baslik', 'ds.arama-yok-gruplar', 'ds.arama-yok-teklif', 'ds.arama-yok-yazim',
   't.son-baktiklariniz', 't.teklif-iste', 't.temizle', 'tx.aramaIpucu',
+  // SearchBox'ın kalan M(...) çağrıları (URN-285: aria-label "⟦t.ara-2⟧" gösteriyordu; kapı bilgi-merkezi-ortak.test.ts):
+  't.ara-2', 'ds.arama-en-az-2', 't.urun-gruplari-2', 't.geri-2',
 ]
 
 /**
