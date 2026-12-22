@@ -158,6 +158,9 @@ describe('sayfa ISR kalır: sunucu tarafında searchParams / headers / cookies o
     expect(sayfalar.length).toBeGreaterThan(3)
     for (const sayfa of sayfalar) {
       if (!/lib\/kip\/satis-kipi/.test(kod(sayfa))) continue
+      // Kişiye özel, belirteçli sayfalar (teklif onayı, STS-52) ISR olamaz: her istekte çizilir (`force-dynamic`), önbelleğe girmez
+      // ve noindex'tir; kipi her istekte okur. Bu muafiyet YALNIZ açık `force-dynamic` bildirimi olan sayfaya geçer.
+      if (/export const dynamic = 'force-dynamic'/.test(kod(sayfa))) continue
       expect(kod(sayfa), `${path.relative(SITE, sayfa)}: revalidate`).toMatch(/export const revalidate = 86400/)
       expect(kod(sayfa), `${path.relative(SITE, sayfa)}: istek bağlamı`).not.toMatch(YASAK)
     }
