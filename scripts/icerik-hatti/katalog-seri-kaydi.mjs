@@ -35,7 +35,8 @@ export const veriOku = (kod, dizin = join(BURASI, 'veri')) => {
   return d[kod]
 }
 
-const GORSEL_ANAHTARLARI = new Set(['src', 'dosya'])
+/** `gorsel` yalnız DİZGE olduğunda yol sayılır (KTL-190 `kesit.gorsel`); `bloklar[].gorsel` nesnedir ve içindeki `src` zaten taranır. */
+const GORSEL_ANAHTARLARI = new Set(['src', 'dosya', 'gorsel'])
 /** Kayıttaki tüm görsel yolu alanlarını gezer; her biri için (yol) döner. */
 export function gorselYollari(o, cikti = []) {
   if (Array.isArray(o)) o.forEach((x) => gorselYollari(x, cikti))
@@ -90,9 +91,12 @@ export const BOLUMLER = ['ozet', 'hangisi', 'bloklar', 'sss', 'kullanim']
  *  - `iddia`: seri kısa iddia cümlesi, `{tr, en}` (tek cümle, ör. "Sessiz çalışan, karma akışlı kanal fanı").
  *  - `aksesuar`: `{kaynak?: {tr,en}, ogeler: [{b: {tr,en}, t: {tr,en}}]}`; `ogeler` boş olamaz. Biçim bloklar[].ogeler ile aynıdır;
  *    prototipte aynı içerik "Aksesuarlar" bloğundadır, ayrı bölüm yalnız sayfanın aksesuar şeridi için kullanılır.
+ *  - `kesit` (KTL-190): yapı kesiti görseli ve üzerindeki işaretler: `{baslik?: {tr,en}, gorsel, alt: {tr,en}, isaretler: [{x, y, ad: {tr,en}, aciklama: {tr,en}}]}`.
+ *    `gorsel` prototip yolu ("gorsel/…png") ya da medya adresidir; çözülmeyen görselin kendisi `--yaz`da kayıttan çıkarılır (bölüm olarak atlanır).
+ *    `x`, `y` görsel üzerinde yüzdedir (0-100). `isaretler` boş olamaz.
  * Biçim bozuksa paket reddedilir (kuru koşudan önce).
  */
-export const ISTEGE_BAGLI_BOLUMLER = ['aksesuar', 'iddia']
+export const ISTEGE_BAGLI_BOLUMLER = ['aksesuar', 'iddia', 'kesit']
 const ikiDil = (v) => v && typeof v === 'object' && ['tr', 'en'].every((d) => typeof v[d] === 'string' && v[d].trim())
 export function istegeBagliDenetle(k) {
   const h = []
@@ -103,6 +107,23 @@ export function istegeBagliDenetle(k) {
     else {
       if (a.kaynak !== undefined && !ikiDil(a.kaynak)) h.push('aksesuar.kaynak: {tr, en} olmalı')
       a.ogeler.forEach((o, i) => { if (!ikiDil(o?.b) || !ikiDil(o?.t)) h.push(`aksesuar.ogeler[${i}]: b ve t {tr, en} olmalı`) })
+    }
+  }
+  if (k.kesit !== undefined) {
+    const s = k.kesit
+    if (!s || typeof s !== 'object' || Array.isArray(s)) h.push('kesit: nesne olmalı')
+    else {
+      if (s.baslik !== undefined && !ikiDil(s.baslik)) h.push('kesit.baslik: {tr, en} olmalı')
+      if (typeof s.gorsel !== 'string' || !s.gorsel.trim()) h.push('kesit.gorsel: dolu dizge olmalı')
+      if (!ikiDil(s.alt)) h.push('kesit.alt: {tr, en} dolu iki metin olmalı')
+      if (!Array.isArray(s.isaretler) || !s.isaretler.length) h.push('kesit.isaretler: dolu dizi olmalı')
+      else {
+        s.isaretler.forEach((i, n) => {
+          const yuzde = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100
+          if (!yuzde(i?.x) || !yuzde(i?.y)) h.push(`kesit.isaretler[${n}]: x ve y 0-100 arası sayı olmalı`)
+          if (!ikiDil(i?.ad) || !ikiDil(i?.aciklama)) h.push(`kesit.isaretler[${n}]: ad ve aciklama {tr, en} olmalı`)
+        })
+      }
     }
   }
   return h
