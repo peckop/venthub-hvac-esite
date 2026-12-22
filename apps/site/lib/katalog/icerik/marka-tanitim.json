@@ -80,7 +80,7 @@
         "baslik": "SEAT Ventilation hakkında",
         "paragraf": [
           { "m": "SEAT Ventilation polipropilen santrifüj fanlar üretiyor. Fanlar laboratuvar, su arıtma, havuz, kimya ve ilaç tesislerinde korozif ve toksik gazların tahliyesi için tasarlanıyor.", "k": ["https://seat-ventilation.com/products/storm-12"] },
-          { "m": "SEAT'a göre ürünler korozyona dayanıklı, geri dönüştürülebilir ve UV dayanımlı polipropilenden yapılıyor. Fransa'nın Verniolle kentindeki SEAT'ın ürün gamında STORM ve JET serileri yer alıyor.", "k": ["https://seat-ventilation.com/products/storm-12", "https://seat-ventilation.com/collections/jet-series", "https://seat-ventilation.com/"] }
+          { "m": "SEAT'a göre ürünler korozyona dayanıklı, geri dönüştürülebilir ve UV dayanımlı polipropilenden yapılıyor. SEAT, Fransa'nın Verniolle kentinde bulunuyor; ürün gamında STORM ve JET serileri yer alıyor.", "k": ["https://seat-ventilation.com/products/storm-12", "https://seat-ventilation.com/collections/jet-series", "https://seat-ventilation.com/"] }
         ],
         "kilometre": []
       },
@@ -160,7 +160,7 @@
         "baslik": "Danfoss hakkında",
         "paragraf": [
           { "m": "Danfoss, 1933'te Mads Clausen tarafından Nordborg'daki (Danimarka) çiftlik evinde kuruldu. Şirket 1946'da Danfoss adını aldı.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
-          { "m": "Termostatik radyatör vanasının prototipi 1940'larda geliştirildi. Danfoss bugün de aile şirketi.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
+          { "m": "Termostatik radyatör vanasının prototipi 1940'larda geliştirildi.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
         ],
         "kilometre": [
           { "y": "1933", "m": "Nordborg'da kuruluş", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
@@ -172,7 +172,7 @@
         "baslik": "About Danfoss",
         "paragraf": [
           { "m": "Danfoss was founded in 1933 by Mads Clausen in the family farmhouse in Nordborg, Denmark. The company took the name Danfoss in 1946.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
-          { "m": "The prototype of the thermostatic radiator valve was developed in the 1940s. Danfoss is still a family-owned company.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
+          { "m": "The prototype of the thermostatic radiator valve was developed in the 1940s.", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] }
         ],
         "kilometre": [
           { "y": "1933", "m": "Founded in Nordborg", "k": ["https://www.danfoss.com/en/about-danfoss/company/history/"] },
