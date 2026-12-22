@@ -156,7 +156,14 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const belgeIstegi = belgeIstekAdresi(dil)
   const belgeTurleri = BELGE_TURU_ADLARI.map((a) => s[a]).join(', ')
   const siradaOteki = turSiradaSatiri(dil, veri)
-  const komsuTablosu = komsuTablosuKur(veri, { debi: s['t.debi'], basinc: s['t.statik-basinc'], guc: s['t.guc'], ses: s['t.ses'], buModel: s['ds.bu-model'], not: s['ds.en-yuksek-kademe'] })
+  const teknikVar = bolumler.some((b) => b.id === bolumKimligi.teknik)
+  const olcuGovdesi =
+    veri.olculer.length === 0 ? (
+      <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
+    ) : (
+      <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
+    )
+  const komsuTablosu = komsuTablosuKur(veri, { debi: s['t.debi'], basinc: s['t.statik-basinc'], guc: s['t.guc'], ses: `${s['t.ses']} · Lp 3 m`, buModel: s['ds.bu-model'], not: s['ds.en-yuksek-kademe'] })
 
   return (
     <SayfaKabi tur="urun">
@@ -202,9 +209,14 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             </Card>
           )}
         </section>
-        {bolumler.some((b) => b.id === bolumKimligi.teknik) ? (
+        {teknikVar ? (
           <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
             <SectionHeading baslik={s['t.teknik-ozellikler']} />
+            {/* Prototip Urun.dc.html: Ölçüler, Teknik özellikler bölümünün İLK alt grubudur (sekme çubuğundaki Ölçüler çipi bu alt gruba kaydırır). */}
+            <div id={bolumKimligi.olculer} data-bolum="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)', scrollMarginTop: 'var(--capa-pay)' }}>
+              <SectionHeading seviye={3} baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+              {olcuGovdesi}
+            </div>
             {kademeSatirlari.length === 0 ? null : (
               <>
                 <SectionHeading seviye={3} baslik={kademeBasligi} />
@@ -225,14 +237,12 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             ))}
           </section>
         ) : null}
-        <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
-          <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
-          {veri.olculer.length === 0 ? (
-            <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
-          ) : (
-            <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
-          )}
-        </section>
+        {teknikVar ? null : (
+          <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
+            <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+            {olcuGovdesi}
+          </section>
+        )}
         {veri.egri.length === 0 ? null : (
           <section id={bolumKimligi.egri} data-bolum="" style={BOLUM_STILI}>
             <SectionHeading baslik={s['t.fan-egrisi']} />
