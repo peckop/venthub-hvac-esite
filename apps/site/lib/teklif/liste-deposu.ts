@@ -121,21 +121,36 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
   const saklamaHucresi = depoHucresi(SAKLAMA_ANAHTARI, depolama)
   const dinleyenler = new Set<() => void>()
   const bildir = () => dinleyenler.forEach((d) => d())
-  // Aktif projenin listesi kendi hücresindedir ('' = genel liste). Hücreler anahtar başına bir kez kurulur ve ortak bildirime bağlanır;
-  // proje değişince eski hücreye yazılan abonelik yeni hücreyi kaçırmaz.
+  // Aktif projenin listesi kendi hücresindedir ('' = genel liste). Hücreler anahtar başına bir kez kurulur; hücre aboneliği (window "storage"
+  // dinleyicisi) YALNIZ listede en az bir abone varken bağlıdır: ilk abone() bağlar, son abone ayrılınca bırakır (tekrar-gelen gibi her
+  // çağrıda yeni depo kuran yerlerde dinleyici birikmez). Proje değişince eski hücreye yazılan abonelik yeni hücreyi kaçırmaz.
   const hucreler = new Map<string, ReturnType<typeof depoHucresi>>()
+  const baglantilar = new Map<string, () => void>()
+  const hucreBagla = (anahtar: string, h: ReturnType<typeof depoHucresi>) => {
+    if (dinleyenler.size > 0 && !baglantilar.has(anahtar)) baglantilar.set(anahtar, h.abone(bildir))
+  }
   const hucreAl = (anahtar: string) => {
     let h = hucreler.get(anahtar)
     if (h === undefined) {
       h = depoHucresi(anahtar, depolama)
-      h.abone(bildir)
       hucreler.set(anahtar, h)
     }
+    hucreBagla(anahtar, h)
     return h
   }
-  projelerHucresi.abone(bildir)
-  aktifHucresi.abone(bildir)
-  saklamaHucresi.abone(bildir)
+  const sabitler: ReadonlyArray<readonly [string, ReturnType<typeof depoHucresi>]> = [
+    [PROJELER_ANAHTARI, projelerHucresi],
+    [PROJE_AKTIF_ANAHTARI, aktifHucresi],
+    [SAKLAMA_ANAHTARI, saklamaHucresi],
+  ]
+  const bagla = () => {
+    for (const [anahtar, h] of sabitler) hucreBagla(anahtar, h)
+    for (const [anahtar, h] of hucreler) hucreBagla(anahtar, h)
+  }
+  const birak = () => {
+    for (const ayril of baglantilar.values()) ayril()
+    baglantilar.clear()
+  }
   const projeler = (): Proje[] => projeleriCoz(projelerHucresi.oku())
   /** Silinmiş ya da bilinmeyen proje kimliği genel listeye düşer (liste kaybolmaz). */
   const aktifProje = (): string => {
@@ -155,8 +170,10 @@ export function listeDeposu(depolama: () => Depolama | null = tarayiciDepolamasi
     /** Liste, saklananlar ya da proje değişince haber verir. */
     abone(dinleyen: () => void) {
       dinleyenler.add(dinleyen)
+      bagla()
       return () => {
         dinleyenler.delete(dinleyen)
+        if (dinleyenler.size === 0) birak()
       }
     },
     projeler,
