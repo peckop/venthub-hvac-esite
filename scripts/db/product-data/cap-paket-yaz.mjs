@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
+ * OPS-ONAY-NO: 805
+ * OPS-ONAY-MANIFEST-SHA256: f4cd53302776f0df290efb6fdf4aaef85356b64e861905bc231bb7ad166b7e43
  * KANAL ÇAPI paketi (OPS emri 22 Aralık, KTL-193; yalnız hazırla, kuru koş, YAZMA): `diameter_mm` YALNIZ BOŞ alana; iki hedef (UnoPIM, canlı katalog_model.teknik).
- * 18 Lineo ailesi modeli (VRT-17163, 17190..17194 ve aynı serilerin öteki boş çapları). ops803-yaz.mjs'in kopyasıdır (o dosya OPS-803 için sabit).
+ * 75 model: 18 Lineo ailesi (KTL-193; VRT-17163, 17190..17194 ve aynı serilerin öteki boş çapları) + 57 CA serisi (KTL-196). Yazılı onay yolunda (OPS-804) paket SABİT `cap-paket-manifest.json`dır; başlıktaki OPS-ONAY-MANIFEST-SHA256 onun özetidir. ops803-yaz.mjs'in kopyasıdır (o dosya OPS-803 için sabit).
  * Kaynak: `cap-paket-manifest.json`. Kurallar (saf, testli): `cap-paket-kurallar.mjs`. Alan DOLUYSA (aynı ya da farklı değer) satır YAZILMAZ, raporlanır.
  *
  * VARSAYILAN = KURU KOŞU (hiçbir şey yazmaz; canlıda RPC `p_kuru_kosu: true`). Yazım yalnız onay bayrağı + OPS onay anahtarı
@@ -15,7 +17,7 @@
  *   --sadece <sku> bir ürünle sınırlar. Çıkış: 0 temiz · 1 yazım/doğrulama hatası · 2 girdi · 3 ön koşul ihlali.
  * Geri alma yalnız bu paketin yazdığı alanı geri çevirir; değer sonradan değişmişse dokunmaz ve raporlar.
  */
-import { onayDurumu } from './_ops-onay.mjs'
+import { betikIsNo, onayDurumu } from './_ops-onay.mjs'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -43,12 +45,41 @@ const sayimla = (rapor) => rapor.reduce((a, r) => { a[r.durum] = (a[r.durum] ?? 
  * Yazım onayı YAZIMIN YAPILDIĞI İŞLEVDE aranır (içe aktarılan `_ops-onay.mjs` yalnız komut satırı bayrağına bakar; bu işlevler
  * dışa aktarıldığı için başka bir modül onsuz çağırabilirdi). `--apply` ya da `--rollback` varsa anahtar dosyası + ortam değişkeni
  * birlikte gerekir; yoksa hiçbir şey okunmadan ya da yazılmadan atılır. Kuru koşu onay istemez.
- * @param {{ apply?: boolean, rollback?: string }} a
+ * @param {{ apply?: boolean, rollback?: string, manifest?: string, kiraci?: string }} a
+ * @param {{ satirlar: Array<{ sku: string, alan: string, deger: number }> }} manifest
+ * @param {{ manifest: string }} planSha
  */
-function yazimOnayi(a) {
+function yazimOnayi(a, manifest, planSha) {
   if (!a.apply && !a.rollback) return
-  const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env)
+  const d = onayDurumu([a.rollback ? '--rollback' : '--apply'], process.env, undefined, { isNo: betikIsNo(fileURLToPath(import.meta.url)) })
   if (!d.izin) throw new Error(`YAZIM ONAYI YOK (${d.sebep}): canlı yazım yalnız OPS penceresinde, Recep "yaz" dedikten sonra koşulur`)
+  if (d.yol === 'anahtar') return // anahtar yolu eskisi gibi; YAPILANDIRILMIŞ alan (sebep metnine bağlı değil): 'anahtar' dışındaki her şey yazılı onay sayılır ve pakete bağlanır
+  // OPS-804: yazılı onay "<iş no> evet" sözüdür, içerik taşımaz; bu yüzden ONAYLI PAKETE bağlanır (güvenlik denetimi, PR 3281).
+  if (a.manifest || a.kiraci) throw new Error('YAZIM ONAYI YOK (yazılı onay yolunda --manifest/--kiraci ile paket değiştirilemez)')
+  // özet ÇAĞIRANIN verdiği değerden değil, diskteki SABİT manifest dosyasından hesaplanır; yazılacak içerik de bu dosyayla birebir aynı olmalı
+  const ham = readFileSync(join(BURASI, 'cap-paket-manifest.json'), 'utf8')
+  const diskManifest = JSON.parse(ham)
+  const beklenen = /^[ \t]*\*[ \t]*OPS-ONAY-MANIFEST-SHA256:[ \t]*([0-9a-f]{64})[ \t]*$/m.exec(readFileSync(fileURLToPath(import.meta.url), 'utf8'))?.[1]
+  if (!beklenen || beklenen !== sha(ham.replace(/\r\n/g, '\n')) || JSON.stringify(manifest) !== JSON.stringify(diskManifest) || planSha.manifest !== beklenen) {
+    throw new Error('YAZIM ONAYI YOK (manifest onaylı pakette değil: diskteki cap-paket-manifest.json özeti başlıktaki OPS-ONAY-MANIFEST-SHA256 ile ya da yazılacak içerikle eşleşmiyor; yeni içerik yeni onay ister)')
+  }
+  const ihlal = manifestIhlalleri(diskManifest)
+  if (ihlal.length) throw new Error(`YAZIM ONAYI YOK (manifest ihlali: ${ihlal.join('; ')})`)
+  if (a.rollback) {
+    const y = JSON.parse(readFileSync(a.rollback, 'utf8'))
+    if (y.manifestSha256 !== beklenen) throw new Error('YAZIM ONAYI YOK (yedek bu manifestin yazımından değil)')
+    const dizi = Array.isArray(y.urunler)
+    const girdi = dizi ? y.urunler.map((u) => [u.sku, u]) : Object.entries(y.urunler ?? {})
+    for (const [sku, u] of girdi) {
+      for (const [alan, yazilan] of Object.entries(u.yazilan ?? {})) {
+        const satir = diskManifest.satirlar.find((r) => r.sku === sku && r.alan === alan)
+        if (!satir) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} manifestte yok)`)
+        // paket yalnız BOŞ alana yazar: yedekteki önceki değer boş olmalı; canlı yedekte yazılan değer manifestteki değerdir (UnoPIM yedeğinde ölçü nesnesi, yalnız üyelik denetlenir)
+        if (u.onceki?.[alan] != null) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} önceki değeri boş değil: bu paket yalnız boş alana yazar)`)
+        if (dizi && yazilan !== satir.deger) throw new Error(`YAZIM ONAYI YOK (yedekteki ${sku}/${alan} değeri manifestteki değerle eşleşmiyor)`)
+      }
+    }
+  }
 }
 
 export function argumanlar(argv) {
@@ -72,7 +103,7 @@ export function argumanlar(argv) {
  * @param {{ manifest: string }} planSha
  */
 export async function canli(a, manifest, planSha) {
-  yazimOnayi(a)
+  yazimOnayi(a, manifest, planSha)
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !anahtar) throw new Error('SUPABASE_URL (ya da NEXT_PUBLIC_SUPABASE_URL) ve SUPABASE_SERVICE_ROLE_KEY gerekli')
@@ -190,7 +221,7 @@ export async function canli(a, manifest, planSha) {
  * @param {{ manifest: string }} planSha
  */
 export async function unopim(a, manifest, planSha) {
-  yazimOnayi(a)
+  yazimOnayi(a, manifest, planSha)
   const kok = process.env.UNOPIM_KOK || 'http://localhost:8000'
   if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(kok)) throw new Error(`DUR: UNOPIM_KOK yalnız yerel adres olabilir (${kok}).`)
   const require = createRequire(import.meta.url)

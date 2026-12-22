@@ -11,7 +11,7 @@ import { BEKLENEN_SAYIM, canliHedef, manifestIhlalleri, unopimHedef } from '../c
 import { canli, unopim } from '../cap-paket-yaz.mjs'
 
 const onay = vi.hoisted(() => ({ izin: true }))
-vi.mock('../_ops-onay.mjs', () => ({ onayDurumu: () => ({ izin: onay.izin, sebep: onay.izin ? 'test' : 'test: onay yok' }) }))
+vi.mock('../_ops-onay.mjs', () => ({ betikIsNo: () => '805', onayDurumu: () => ({ izin: onay.izin, sebep: onay.izin ? 'test' : 'test: onay yok', yol: 'anahtar' }) }))
 
 type Json = Record<string, unknown>
 type Urun = { sku: string; parent: null; family: string; additional: null; status: boolean; updated_at: string; values: { common: Json; categories: string[] } }
