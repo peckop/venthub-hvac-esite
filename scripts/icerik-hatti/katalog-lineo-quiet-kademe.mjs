@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 /**
- * KTL-175: Lineo Quiet (AC, min/orta/maks) ve Quiet ES (EC, 4-10 V) 19 modelinin hız kademelerini katalog_model_kademe'ye yazar: 4 V / 6 V / 8 V / 10 V başına güç, akım, devir,
- * debi, basınç ve ses (Lw ve Lp: emiş, üfleme, gövde). Kaynak: Vortice LINEO range kataloğu s.12 ve s.18 (lineo-quiet-kademe-veri.json,
+ * KTL-175: Lineo Quiet (AC, 12 model: 3 kademe Min / Orta / Maks) ve Quiet ES (EC, 7 model: 4 kademe 4 V / 6 V / 8 V / 10 V)
+ * hız kademelerini katalog_model_kademe'ye yazar (toplam 64 satır): kademe başına güç, akım, devir, debi, basınç ve ses (Lw ve Lp:
+ * emiş, üfleme, gövde). T'li AC modelleri (VRT-17190..17194) kardeş modelle aynı basılı satırı paylaşır. Kaynak: Vortice LINEO range kataloğu s.12 ve s.18 (lineo-quiet-kademe-veri.json,
  * kaynak dizini metninden çıkarıldı, sayfa görüntüsüyle karşılaştırıldı). Başka tabloya ve başka kolona dokunmaz.
  *
  * Basılı tablonun kendi içinde tutarsız hücreleri (hız arttıkça artmayan devir/debi, mmH2O ile uyuşmayan Pa) YAZILMAZ; alan boş kalır
  * ve veri dosyasındaki `kaynakHatalari` listesinde durur. Düzeltme kararı verilmez.
  *
  * Tek yazım yolu `katalog_yukle` RPC'sidir (karar 413). Varsayılan KURU KOŞU; `--yaz` olmadan satır yazılmaz.
- * Yazımdan önce mevcut kademe satırlarının yedeği yazılır. Geri alma: `--geri-al <yedek.json> --yaz`: var olan 8 satır eski
+ * Yazımdan önce mevcut kademe satırlarının yedeği yazılır. Geri alma: `--geri-al <yedek.json> --yaz`: var olan 19 satır eski
  * (boş) değerine döner, yeni açılan satırlar `durum = arsiv` olur (satır silme veritabanında engelli; arşiv satırı vitrinde görünmez).
  *
  * Kullanım:
- *   node --env-file=<.env> scripts/icerik-hatti/katalog-lineo-es-kademe.mjs --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]
+ *   node --env-file=<.env> scripts/icerik-hatti/katalog-lineo-quiet-kademe.mjs --kiraci <uuid> --cikti <dizin> [--yaz] [--geri-al <yedek.json>]
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -22,7 +23,7 @@ const BURASI = dirname(fileURLToPath(import.meta.url))
 export const TABLO = 'katalog_model_kademe'
 /** Yazılan kolonlar (iş anahtarı model_id + kademe_no dışında). */
 export const KOLONLAR = ['etiket_tr', 'etiket_en', 'guc_w', 'akim_a', 'devir_dk', 'debi_m3h', 'basinc_pa', 'ses_lp_dba', 'ses_lw', 'ses_lp', 'egri_pq', 'egri_pw', 'basinc_turu', 'kalite', 'kaynak', 'durum']
-/** Eğriye ait kolonlar: canlıda tek eğri `kademe_no = 1` satırında durur ve en yüksek hıza (10 V) aittir; paket onu 4. satıra taşır. */
+/** Eğriye ait kolonlar: canlıda tek eğri `kademe_no = 1` satırında durur ve en yüksek hıza (Quiet: Maks, Quiet ES: 10 V) aittir; paket onu son kademe satırına (3. ya da 4.) taşır. */
 const EGRI = ['egri_pq', 'egri_pw', 'basinc_turu', 'kalite']
 
 export const veriOku = (yol = join(BURASI, 'lineo-quiet-kademe-veri.json')) => JSON.parse(readFileSync(yol, 'utf8'))
@@ -33,8 +34,8 @@ export const veriOku = (yol = join(BURASI, 'lineo-quiet-kademe-veri.json')) => J
  * (templates/urun/Urun.dc.html, `lpMax`) aynı kuralla "ilk kademe – son kademe" aralığını yazar; site min–max'ı bu kolondan alır.
  *
  * EĞRİ TAŞIMASI: canlıda her modelin tek eğrisi `kademe_no = 1` satırındadır; eğrinin son noktası 10 V debisine denk gelir
- * (VRT-17178: 368 ↔ 370 m³/h; VRT-17169: 2623 ↔ 2560 m³/h), yani 4 V değil en yüksek hızın eğrisidir. Kademe numaraları artan hız
- * sırasıyla (1 = 4 V … 4 = 10 V) kurulduğu için eğri 4. satıra yazılır, 1. satırdan silinir; eğrinin eski kaynağı `kaynak.egri_kaynak`ta kalır.
+ * (VRT-17178: 368 ↔ 370 m³/h; VRT-17169: 2623 ↔ 2560 m³/h), yani en düşük hızın değil en yüksek hızın eğrisidir. Kademe numaraları artan hız
+ * sırasıyla (1 = en düşük … son = en yüksek) kurulduğu için eğri son kademe satırına yazılır, 1. satırdan silinir; eğrinin eski kaynağı `kaynak.egri_kaynak`ta kalır.
  * `mevcut`: canlıdaki kademe satırları (model_id, kademe_no, eğri kolonları, kaynak).
  */
 export function satirlariKur(veri, modelKimlikleri, mevcut = []) {
@@ -55,7 +56,7 @@ export function satirlariKur(veri, modelKimlikleri, mevcut = []) {
       for (const a of EGRI) s[a] = eski[a] ?? null
       s.kaynak = { ...kaynak, egri_kaynak: eski.kaynak }
     }
-    // Yeniden koşuda eğri zaten 4. satırdadır: satırın kaynağı olduğu gibi kalır (idempotent).
+    // Yeniden koşuda eğri zaten son kademe satırındadır: satırın kaynağı olduğu gibi kalır (idempotent).
     const yerlesik = mevcut.find((x) => x.model_id === id && x.kademe_no === m.kademe.length && x.egri_pq)
     if (!eski && yerlesik && k.kademe_no === m.kademe.length) s.kaynak = yerlesik.kaynak
     return s
