@@ -31,8 +31,8 @@
           "sira": 2,
           "soru_tr": "Hız ayarlanabilir mi?",
           "soru_en": "Can the speed be adjusted?",
-          "cevap_tr": "Punto Evo Flexo modellerinde hız, Vortice hız ayarlayıcı aksesuarlarıyla ayarlanır. Bu ayarlayıcılar zamanlayıcılı T ve T HCS modellerinde kullanılmaz.",
-          "cevap_en": "On the Punto Evo Flexo models the speed is adjusted with Vortice speed-controller accessories. These controllers are not used on the T and T HCS timer models.",
+          "cevap_tr": "Punto Evo Flexo modellerinde hız, Vortice hız ayarlayıcı aksesuarlarıyla ayarlanır. Katalog, C 1.5, SCNRB ve C5 0.5 ayarlayıcılarının zamanlayıcılı ya da otomatik panjurlu ürünlere uygun olmadığını belirtir.",
+          "cevap_en": "On the Punto Evo Flexo models the speed is adjusted with Vortice speed-controller accessories. The catalogue states that the C 1.5, SCNRB and C5 0.5 controllers are not suitable for products with a timer or automatic shutters.",
           "durum": "yayinda",
           "kaynak": "Vortice Residential Ventilation kataloğu 186926 (Eylül 2024) s.24, s.106"
         },
@@ -92,10 +92,10 @@
           "sira": 4,
           "soru_tr": "Çatı arasında kullanılabilir mi?",
           "soru_en": "Can it be used in an attic?",
-          "cevap_tr": "Evet; katalog fanı asma tavan ve çatı arasına kurulmak üzere tanımlar. Sürekli çalışma sıcaklığı -25 °C ile +50 °C arasındadır.",
-          "cevap_en": "Yes; the catalogue designs the fan for installation in false ceilings and attics. The continuous operating temperature is -25 °C to +50 °C.",
+          "cevap_tr": "Evet; katalog CA V0 ve CA MD modellerini asma tavan ve çatı arasına kurulmak üzere tanımlar. Sürekli çalışma sıcaklığı -25 °C ile +50 °C arasındadır.",
+          "cevap_en": "Yes; the catalogue designs the CA V0 and CA MD models for installation in false ceilings and attics. The continuous operating temperature is -25 °C to +50 °C.",
           "durum": "yayinda",
-          "kaynak": "Vortice In-Line Fans Range kataloğu 191875 (Aralık 2024) s.36, s.42"
+          "kaynak": "Vortice In-Line Fans Range kataloğu 191875 s.36, s.42"
         }
       ]
     },
@@ -120,7 +120,7 @@
           "cevap_tr": "ATEX Grup II kapsamında, gaz ya da toz nedeniyle patlayıcı atmosfer oluşabilen ortamlar için tasarlanmıştır.",
           "cevap_en": "It is designed for ATEX Group II environments where an explosive atmosphere can occur due to gas or dust.",
           "durum": "yayinda",
-          "kaynak": "Vortice E-ATEX Range kataloğu (Kasım 2024) s.3, s.4"
+          "kaynak": "Vortice E-ATEX Range kataloğu s.3, s.4"
         }
       ]
     },
@@ -151,8 +151,8 @@
           "sira": 2,
           "soru_tr": "Hangi sıcaklığa kadar kullanılır?",
           "soru_en": "Up to what temperature can it be used?",
-          "cevap_tr": "Sıcaklık sınırı ürün ailesine göre değişir. CIKSTORM, CLIBOS ve CLIBOS-TR’de motor ortam sıcaklığı sürekli çalışmada en çok 60 °C’dir; taşınan gaz için sınır CIKSTORM’da 120 °C, CLIBOS’ta 250 °C, CLIBOS-TR’de 350 °C’dir. ENKELFAN EEC’de çalışma sıcaklığı boyuta göre -20 ile 60 °C arasındadır; KENTALFAN Ø315-630’da sürekli çalışma sınırı 60 °C’dir.",
-          "cevap_en": "The temperature limit depends on the product family. On CIKSTORM, CLIBOS and CLIBOS-TR the ambient temperature at the motor is at most 60 °C in continuous operation; the limit for the gas handled is 120 °C on CIKSTORM, 250 °C on CLIBOS and 350 °C on CLIBOS-TR. On ENKELFAN EEC the operating temperature is -20 to 60 °C depending on size; on KENTALFAN Ø315-630 the continuous limit is 60 °C.",
+          "cevap_tr": "Sıcaklık sınırı ürün ailesine göre değişir. CIKSTORM, CLIBOS ve CLIBOS-TR’de motor ortam sıcaklığı sürekli çalışmada en çok 60 °C’dir; taşınan gaz için sınır CIKSTORM’da 120 °C, CLIBOS’ta 250 °C, CLIBOS-TR’de 350 °C’dir. ENKELFAN EEC’de çalışma sıcaklığı boyuta göre değişir: 155–310 boyutlarında -20 ile 60 °C, 355–450’de -25 ile 60 °C, 500’de -30 ile 50 °C, 560 ve 630’da -30 ile 40 °C; KENTALFAN Ø315-630’da sürekli çalışma sınırı 60 °C’dir.",
+          "cevap_en": "The temperature limit depends on the product family. On CIKSTORM, CLIBOS and CLIBOS-TR the ambient temperature at the motor is at most 60 °C in continuous operation; the limit for the gas handled is 120 °C on CIKSTORM, 250 °C on CLIBOS and 350 °C on CLIBOS-TR. On ENKELFAN EEC the operating temperature depends on size: -20 to 60 °C for sizes 155–310, -25 to 60 °C for 355–450, -30 to 50 °C for 500 and -30 to 40 °C for 560 and 630; on KENTALFAN Ø315-630 the continuous limit is 60 °C.",
           "durum": "yayinda",
           "kaynak": "Casals plug fan kataloğu (CV092024) s.4, s.7, s.12, s.16, s.20"
         }
@@ -176,8 +176,8 @@
           "sira": 1,
           "soru_tr": "Debisi ayarlanabilir mi?",
           "soru_en": "Can the airflow be adjusted?",
-          "cevap_tr": "EC motor ve entegre elektronik, katalogun belirttiği gibi sağlanan performansın hassas ayarına olanak verir.",
-          "cevap_en": "As the catalogue states, the EC motor and integrated electronics allow fine adjustment of the delivered performance.",
+          "cevap_tr": "SLIMROOF ES modellerinde EC motor ve entegre elektronik, katalogun belirttiği gibi sağlanan performansın hassas ayarına olanak verir.",
+          "cevap_en": "On the SLIMROOF ES models the EC motor and integrated electronics allow fine adjustment of the delivered performance, as the catalogue states.",
           "durum": "yayinda",
           "kaynak": "Vortice Torrette kataloğu 194503 (2026) s.31"
         }
@@ -262,10 +262,10 @@
           "sira": 3,
           "soru_tr": "Yazın da çalışır mı?",
           "soru_en": "Does it work in summer too?",
-          "cevap_tr": "Evet. Serin yaz akşamlarında otomatik by-pass, dış havayı eşanjörü atlatarak içeri verir. Serbest soğutma (free cooling) modunda eşanjörden geçen taze hava, çekilen havayla etkileşerek soğur.",
-          "cevap_en": "Yes. On cool summer evenings the automatic by-pass brings outdoor air in around the exchanger. In free cooling mode the fresh air passing through the exchanger is cooled by its interaction with the extracted air.",
+          "cevap_tr": "Evet. Katalog, serin yaz akşamlarında by-pass kapağının açılarak dış havanın eşanjörü atlayıp içeri girmesine izin verildiğini belirtir. Serbest soğutma (free cooling) modunda eşanjörden geçen taze hava, çekilen havayla etkileşerek soğur.",
+          "cevap_en": "Yes. The catalogue states that on cool summer evenings the by-pass damper opens so that outdoor air goes around the exchanger and into the building. In free cooling mode the fresh air passing through the exchanger is cooled by its interaction with the extracted air.",
           "durum": "yayinda",
-          "kaynak": "Vortice MEV IoT kataloğu 188510 s.63, s.64"
+          "kaynak": "Vortice MEV - Heat Recovery kataloğu 188510 (Ocak 2025) s.63"
         }
       ]
     },
@@ -314,10 +314,10 @@
           "sira": 4,
           "soru_tr": "Bakımı kullanıcı yapabilir mi?",
           "soru_en": "Can the user do the maintenance?",
-          "cevap_tr": "Evet. Katalog, kullanıcının fan gövdesini sökerek ısı biriktiriciyi ve G3 filtreyi çıkarıp temizleyebileceğini belirtir. HRW 40-60 modellerinde böcek teli de içeriden çıkarılıp temizlenebilir.",
-          "cevap_en": "Yes. The catalogue states that the user can remove the fan body to take out and clean the heat store and the G3 filter. On the HRW 40-60 models the insect net can also be removed and cleaned from the inside.",
+          "cevap_tr": "Evet. Katalog, VORT HRW Mono Evo HCS modellerinde kullanıcının fan gövdesini sökerek ısı biriktiriciyi ve G3 filtreyi çıkarıp temizleyebileceğini belirtir. HRW 40-60 modellerinde böcek teli de içeriden çıkarılıp temizlenebilir.",
+          "cevap_en": "Yes. For the VORT HRW Mono Evo HCS models the catalogue states that the user can remove the fan body to take out and clean the heat store and the G3 filter. On the HRW 40-60 models the insect net can also be removed and cleaned from the inside.",
           "durum": "yayinda",
-          "kaynak": "Vortice VORT Mono kataloğu 189860 s.8, s.10"
+          "kaynak": "Vortice VORT MONO kataloğu 189860 (Ocak 2025) s.8, s.10"
         }
       ]
     },
@@ -346,8 +346,8 @@
       "yeni": [
         {
           "sira": 2,
-          "soru_tr": "Hangi boy seçilmeli?",
-          "soru_en": "Which length should I choose?",
+          "soru_tr": "Hangi boylar var ve nasıl kurulur?",
+          "soru_en": "Which lengths are available and how is it installed?",
           "cevap_tr": "Boylar 900, 1200, 1500 ve 2000 mm’dir. Perde kapının üzerine yatay duvar montajıyla, mümkün olduğunca açıklığa yakın kurulur; böylece yanlardan hava geçişi önlenir. Daha geniş açıklıklarda üniteler yan yana kurulur.",
           "cevap_en": "Lengths are 900, 1200, 1500 and 2000 mm. The curtain is wall-mounted horizontally above the door, as close to the opening as possible, so that air does not pass at the sides. Wider openings use units side by side.",
           "durum": "yayinda",
@@ -415,10 +415,10 @@
           "sira": 2,
           "soru_tr": "FC 101 ile FC 102 farkı nedir?",
           "soru_en": "What is the difference between FC 101 and FC 102?",
-          "cevap_tr": "İkisi de HVAC için Danfoss sürücüsüdür. FC 102 kasa boyutuna göre IP20, IP21, IP55 ya da IP66 kasalarla tablolanır; hangi güçte hangi kasanın geçerli olduğu kasa tablosundan okunur.",
-          "cevap_en": "Both are Danfoss HVAC drives. The FC 102 is listed with IP20, IP21, IP55 or IP66 enclosures depending on frame size; which enclosure applies to which rating is read from the enclosure table.",
+          "cevap_tr": "FC 101, H1–H10 kasa boyutlarında IP20 (açık tip) ve I2, I3, I4, I6, I7 ile I8 kasa boyutlarında IP54 olarak yapılır; güç aralığı 0,25–90 kW’tır. FC 102 ise A–C kasa boyutlarında 1,1–90 kW aralığında sunulur; kasa tablolarında IP20, IP21, IP55 ve IP66 sınıfları görülür.",
+          "cevap_en": "The FC 101 is built in enclosure sizes H1–H10 as IP20 (open type) and in sizes I2, I3, I4, I6, I7 and I8 as IP54, with a power range of 0.25–90 kW. The FC 102 is offered in enclosure sizes A–C for 1.1–90 kW; the enclosure tables show the IP20, IP21, IP55 and IP66 classes.",
           "durum": "yayinda",
-          "kaynak": "Danfoss VLT HVAC Drive FC 102 Design Guide (2025.07) s.23–30"
+          "kaynak": "Danfoss VLT HVAC Basic Drive FC 101 Design Guide (2025.07) s.18, s.19; VLT HVAC Drive FC 102 Design Guide (2025.07) s.1, s.23, s.24"
         }
       ]
     }

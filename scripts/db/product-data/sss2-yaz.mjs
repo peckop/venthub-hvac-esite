@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 /**
- * OPS-ONAY-MANIFEST-SHA256: f546e907c04d852747a1a39b7c00f4e6cecfc310cab99e57b20a51c01aad5887
+ * OPS-ONAY-NO: 815
+ * OPS-ONAY-NO: 815
+ * OPS-ONAY-NO: 815
+ * OPS-ONAY-NO: 815
+ * OPS-ONAY-MANIFEST-SHA256: 51de5da8932b51cc04f89bdc6a70ecdbdca4d3d1c402d0a0d4f4947e269a4b80
  * KATEGORİ SSS İKİNCİ PAKETİ (KTL-209; OPS emri 22 Aralık; yalnız hazırla, kuru koş, YAZMA): birinci paketin (`sss-yaz.mjs`, OPS-812) dışında kalan 20 önerinin
  * kaynakta doğrulanan 14 sorusu, canlı `katalog_kategori_sss` tablosuna `katalog_yukle` ile (kategori başına SİL-YAZ). Kaynak: `sss2-manifest.json`; kurallar (saf, testli): `sss-kurallar.mjs`.
  * Her kategori için `mevcut` = birinci paketin yazılmış hâli (frequency-converters hariç: birinci pakette yok, canlıda boş beklenir). Canlı satırlar manifestteki `mevcut` ile
- * birebir aynı değilse o kategori yazılmaz ve paket DURUR (çıkış 3): 812 yazılmadan bu paket koşmaz. OPS-ONAY-NO satırı onay numarası verilince eklenir.
+ * birebir aynı değilse o kategori yazılmaz ve paket DURUR (çıkış 3): 812 yazılmadan bu paket koşmaz. Onay numarası OPS-815.
  *
  * VARSAYILAN = KURU KOŞU (canlıdan yalnız okur, RPC `p_kuru_kosu: true`). Yazım yalnız `--apply` + OPS onay anahtarı (`_ops-onay.mjs`) +
  * `--beklenen-ozet` ile ve Recep'in "yaz" sözü sonrası OPS tarafından koşulur. Katalog penceresi koşmaz.
