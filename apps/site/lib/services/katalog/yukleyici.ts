@@ -6,6 +6,7 @@ import { modelAdresiniAyir } from '@/lib/katalog/model-adresi'
 import { etiket } from '@/lib/tazeleme/etiket'
 import { VITRIN_KIRACI_ID } from '@/lib/tazeleme/kiraci'
 import { supabaseOkumaIstemcisi } from '@/lib/supabase/okuma'
+import { derlemeAsamasiMi } from '@/lib/supabase/derleme-asamasi'
 import { supabaseSunucuIstemcisi } from '@/lib/supabase/sunucu'
 import { vitrinFiyatlari, type VitrinFiyati } from './fiyat'
 import {
@@ -323,7 +324,7 @@ export const modelAdresiyleYukle = cache(async (parca: string, dil: Dil) =>
  * tazeleme aynen kalır (toplu okuma yalnız `oku` işlevinin içindedir, `katalogOnbellegi` sarmalı aynıdır). Okuma hatası yutulmaz ve yarım
  * harita saklanmaz: reddedilen söz bellekten atılır, sonraki çağrı yeniden dener.
  */
-const derlemeAsamasi = (): boolean => process.env['NEXT_PHASE'] === 'phase-production-build'
+const derlemeAsamasi = derlemeAsamasiMi
 
 function birKezOku<T>(oku: (supabase: SupabaseClient<Database>) => Promise<T>): { al: (supabase: SupabaseClient<Database>) => Promise<T>; sifirla: () => void } {
   let soz: Promise<T> | null = null
