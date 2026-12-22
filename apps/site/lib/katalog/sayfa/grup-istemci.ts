@@ -4,7 +4,7 @@
  */
 
 /** Süzgeç grup kimlikleri; modelin `suz` anahtarlarıyla aynıdır (DS `ModelList` `suz` sözleşmesi). */
-export const GRUP_SUZGEC = { tur: 'tur', marka: 'marka', motor: 'motor', cap: 'cap', koruma: 'koruma' } as const
+export const GRUP_SUZGEC = { tur: 'tur', marka: 'marka', faz: 'faz', motor: 'motor', cap: 'cap', koruma: 'koruma' } as const
 
 /** Değeri olmayan modelin süzgeç değeri (DS `suzD`: boş değer "—" seçeneğine düşer). */
 const BELIRTILMEMIS = '\u2014'
@@ -16,6 +16,8 @@ export interface SuzKaynagi {
   motor?: string
   cap?: number
   koruma?: string
+  /** Besleme fazı (`teknik.phase`): yalnız 1 ya da 3. */
+  faz?: 1 | 3
 }
 
 export interface GrupSuzgecGrubu {
@@ -25,6 +27,9 @@ export interface GrupSuzgecGrubu {
 }
 
 export interface GrupSuzgecEtiketleri {
+  faz: string
+  tekFaz: string
+  ucFaz: string
   motor: string
   cap: string
   koruma: string
@@ -52,6 +57,7 @@ export function markasizAd(ad: string, marka: string | undefined): string {
 /** Modelin DS `suz` kaydı: tür ve marka her zaman, motor, kanal çapı ve koruma yalnız değeri olan modelde. */
 export function suzDegerleri(m: SuzKaynagi): Record<string, string | number> {
   const suz: Record<string, string | number> = { [GRUP_SUZGEC.tur]: m.tur, [GRUP_SUZGEC.marka]: m.marka_suz }
+  if (m.faz !== undefined) suz[GRUP_SUZGEC.faz] = String(m.faz)
   if (m.motor !== undefined) suz[GRUP_SUZGEC.motor] = m.motor
   if (m.cap !== undefined) suz[GRUP_SUZGEC.cap] = m.cap
   if (m.koruma !== undefined) suz[GRUP_SUZGEC.koruma] = m.koruma
@@ -59,10 +65,10 @@ export function suzDegerleri(m: SuzKaynagi): Record<string, string | number> {
 }
 
 /**
- * Teknik süzgeç grupları (prototip `turSuzgec`, GR-61), ürün türü ve marka grubundan sonra gelenler: motor, kanal çapı, koruma sınıfı.
+ * Teknik süzgeç grupları (prototip `turSuzgec`, GR-61), ürün türü ve marka grubundan sonra gelenler: faz, motor, kanal çapı, koruma sınıfı.
  * Seçeneği 2'den az olan grup çizilmez. Motor ve koruma serbest metindir: 8'den çok seçenekliyse grup yok, değeri olmayan modeller
  * "Belirtilmedi" seçeneğine düşer (yalnız en az iki gerçek seçenek varken; sayılar toplamda tutar). Kanal çapı sayıdır: en çok modeli
- * olan 10 değer, değere göre artan. Faz süzgeci yoktur: modelin `teknik` alanında faz anahtarı bilinmiyor (rapor: veri farkı).
+ * olan 10 değer, değere göre artan. Faz (`teknik.phase`, 1 | 3) motordan önce gelir (prototip sırası: tür, marka, faz, motor, çap, koruma).
  */
 export function ekSuzgecGruplari(modeller: readonly SuzKaynagi[], etiket: GrupSuzgecEtiketleri): GrupSuzgecGrubu[] {
   const say = <T extends string | number>(deger: (m: SuzKaynagi) => T | undefined): Map<T, number> => {
@@ -91,7 +97,14 @@ export function ekSuzgecGruplari(modeller: readonly SuzKaynagi[], etiket: GrupSu
       .slice(0, 10)
       .sort((a, b) => Number(a.deger) - Number(b.deger)),
   }
-  return [metinGrubu(GRUP_SUZGEC.motor, etiket.motor, (m) => m.motor), cap, metinGrubu(GRUP_SUZGEC.koruma, etiket.koruma, (m) => m.koruma)].filter(
+  // Faz: 1 ve 3 sabit sırada; yalnız değeri olan modeller sayılır, tek seçenekli grup çizilmez (GR-61).
+  const fazlar = say((m) => (m.faz === undefined ? undefined : String(m.faz)))
+  const faz: GrupSuzgecGrubu = {
+    id: GRUP_SUZGEC.faz,
+    baslik: etiket.faz,
+    secenekler: (['1', '3'] as const).flatMap((d) => ((fazlar.get(d) ?? 0) > 0 ? [{ deger: d, ad: d === '1' ? etiket.tekFaz : etiket.ucFaz, n: fazlar.get(d) ?? 0 }] : [])),
+  }
+  return [faz, metinGrubu(GRUP_SUZGEC.motor, etiket.motor, (m) => m.motor), cap, metinGrubu(GRUP_SUZGEC.koruma, etiket.koruma, (m) => m.koruma)].filter(
     (g) => g.secenekler.length > 1,
   )
 }

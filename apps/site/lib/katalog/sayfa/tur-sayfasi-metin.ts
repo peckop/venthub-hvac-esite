@@ -93,7 +93,7 @@ export const TUR_SAYFA_ANAHTARLARI = {
   supMotor: 't.motor-3',
   supCap: 'ds.kanal-capi',
   supKoruma: 'js.Koruma sınıfı',
-  belirtilmedi: 'eb.tur-yok',
+  belirtilmedi: 'tur.belirtilmemis',
   cap: 'js.Çap',
   debi: 'js.Debi',
   basinc: 'ds.basinc',
