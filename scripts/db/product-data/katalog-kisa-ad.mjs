@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * OPS-ONAY-NO: 805
- * OPS-ONAY-MANIFEST-SHA256: 3d76efe721f669f4db1e55ddd2feae3a46bf250387f0ed7f05e8ef3274ff8c9b
+ * OPS-ONAY-MANIFEST-SHA256: 817486478700350afc39d8d57fb551a2f039ead08cabd00faac641c9f31cb74f
  * KTL-194: `katalog_aile.kisa_ad_tr` / `kisa_ad_en` kolonlarını prototipin kısa seri adlarıyla doldurur, YALNIZ BOŞ alana.
  * Kaynak: `katalog-kisa-ad-manifest.json` (prototip kart-dili-veri seri[].kisa / kisaEn; anahtar = katalog_aile.kod). Prototipte olmayan seri
  * uydurulmaz, raporda listelenir. Dolu alan (aynı ya da farklı değer) EZİLMEZ; farklıysa raporlanır. Başka kolona dokunmaz.

@@ -47,10 +47,10 @@ describe('katalog-kisa-ad paketi (KTL-194)', () => {
     expect(manifestDenetle(M)).toEqual([])
   })
 
-  it('gerçek manifest geçerli, 42 seri ve çelişen seriyi içermiyor', () => {
+  it('gerçek manifest geçerli, 102 seri (42 kart-dili + 60 prototip sAd) ve çelişen seriyi içermiyor', () => {
     const m = veriOku()
     expect(manifestDenetle(m)).toEqual([])
-    expect(Object.keys(m.seriler)).toHaveLength(42)
+    expect(Object.keys(m.seriler)).toHaveLength(102)
     expect(m.seriler['vortice-vort-commercial-in-line-circular']).toBeUndefined()
   })
 
