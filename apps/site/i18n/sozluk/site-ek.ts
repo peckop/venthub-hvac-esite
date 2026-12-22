@@ -98,6 +98,14 @@ export const trEk = {
   'ds.bm-ara': 'Yazılarda ara',
   // Hiç yazı yokken (EN kökü dahil) liste sayfasının tek bildirimi; prototipte karşılığı yoktur (BM-39).
   'ds.bm-bos': 'Şu anda yayında yazı yok.',
+  // Panel › Müşteri talepleri (STS-47; `components/satis-talep/**`): prototipte karşılığı olmayan metinler. İmha uyarısı tek satırdır;
+  // `okunamadi` "kayıt yok"tan AYRIDIR (okuma hatasında boş liste gösterilmez).
+  'talep.imha.hic-kosmadi': 'Talep imhası hiç çalışmadı; süresi geçen kayıtlar silinmemiş olabilir.',
+  'talep.imha.gecikti': 'Son talep imhası 36 saatten eski; süresi geçen kayıtlar silinmemiş olabilir.',
+  'talep.imha.olculemedi': 'Talep imhasının çalışıp çalışmadığı ölçülemedi.',
+  'talep.okunamadi': 'Talepler okunamadı. Liste boş değil, okuma başarısız oldu; biraz sonra yeniden deneyin.',
+  'talep.t-geri-arama': 'Geri arama',
+  'talep.bagli-degil': 'Bu işlem henüz bağlı değil',
 } as const satisfies Readonly<Record<string, string>>
 
 export const enEk = {
@@ -159,4 +167,10 @@ export const enEk = {
   'ds.bm-liste-alt': 'Answers to the questions asked when choosing ventilation products: how they work, how to choose, and what to look out for.',
   'ds.bm-ara': 'Search articles',
   'ds.bm-bos': 'There are no articles at the moment.',
+  'talep.imha.hic-kosmadi': 'The request purge has never run; expired records may not have been deleted.',
+  'talep.imha.gecikti': 'The last request purge is older than 36 hours; expired records may not have been deleted.',
+  'talep.imha.olculemedi': 'Could not measure whether the request purge is running.',
+  'talep.okunamadi': 'Requests could not be read. The list is not empty, the read failed; try again shortly.',
+  'talep.t-geri-arama': 'Callback request',
+  'talep.bagli-degil': 'This action is not connected yet',
 } as const satisfies Readonly<Record<string, string>>

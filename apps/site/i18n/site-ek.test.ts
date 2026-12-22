@@ -99,6 +99,9 @@ const MD_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
  * kuralının BU iki anahtar için TR'de adıyla istisnası vardır (`BM_TR_YINELEMESI`); başka yineleme hâlâ kırmızıdır.
  */
 const BM_EKTE = ['ds.bm-liste-alt', 'ds.bm-ara', 'ds.bm-bos'] as const
+/** Panel › Müşteri talepleri (STS-47): `components/satis-talep/metin.ts` listesi bu anahtarları taşır; sayfa ve liste kullanır. */
+const TALEP_EKTE = ['talep.imha.hic-kosmadi', 'talep.imha.gecikti', 'talep.imha.olculemedi', 'talep.okunamadi', 'talep.t-geri-arama', 'talep.bagli-degil'] as const
+const TALEP_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../components/satis-talep/metin.ts')
 const BM_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/bilgi-merkezi-govdesi.tsx')
 const BM_TR_YINELEMESI = { 'ds.bm-liste-alt': ['tx.e_destekKisa'], 'ds.bm-ara': ['tx.e_destekAraPhN'] }
 const SES_METIN_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/katalog/sayfa/model-metin.ts')
@@ -208,8 +211,19 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...TALEP_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE, ...TALEP_EKTE].sort())
+  })
+
+  it('talepler sayfası anahtarları metin.ts listesinde, iki dilde dolu ve imha uyarısı 36 saati söyler (STS-47)', () => {
+    const kaynak = readFileSync(TALEP_METIN_YOLU, 'utf8')
+    for (const anahtar of TALEP_EKTE) {
+      expect(kaynak.includes("'" + anahtar + "'"), 'metin.ts ' + anahtar).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), 'tr ' + anahtar).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), 'en ' + anahtar).toBeTruthy()
+    }
+    expect(sozluk('tr')['talep.imha.gecikti']).toContain('36 saat')
+    expect(sozluk('en')['talep.imha.gecikti']).toContain('36 hours')
   })
 
   it('karşılaştır hata anahtarı karsilastir.tsx içinde kullanılır ve iki dilde dolu', () => {
