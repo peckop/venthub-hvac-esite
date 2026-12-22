@@ -119,6 +119,27 @@ const RECEP_MESAJ_KURALLARI = [
 ].join('\n')
 
 /**
+ * RECEP MESAJ KURALLARI TEK KOPYA (HRT-160, OPS denetimi 22 Aralık bulgu 11): blok 19 kurallar dosyasında ~3 KB kopya idi. Artık tek dosyada
+ * (docs/roller/recep-mesaj-kurallari.md, üretilmiş); her rolün kurallar dosyası aynı başlıkla iki satırlık işaretçi taşır (kart satırı
+ * "Recep'e mesaj kuralları" başlığını gösterir). Metin (RECEP_MESAJ_KURALLARI) değişmedi: hiçbir kural düşmedi.
+ */
+const RECEP_MESAJ_DOSYASI = 'recep-mesaj-kurallari.md'
+const RECEP_MESAJ_ISARETI = [
+  '## Recep\'e mesaj kuralları (tek kopya: `docs/roller/' + RECEP_MESAJ_DOSYASI + '`)',
+  '- Recep\'e yazım biçimi (tek tablo, Durum yedi kelime, değişen yoksa tek cümle, karar sorusu OPS\'a, otomatik compact) tek dosyadadır; her rol aynı metni okur. Yöneten metin `~/.claude/output-styles/recep.md`; ortak özet `.claude/rules/filo-ortak.md` "Recep ile iletişim".',
+].join('\n')
+function recepMesajDosyasi() {
+  return [
+    '# Recep\'e mesaj kuralları (tüm roller)',
+    '',
+    '> Üretilmiştir (`scripts/belge/rol-karti-uret.cjs`); elle düzenleme. Her rolün `<ROL>-kurallar.md` dosyası bu dosyayı gösterir (HRT-160).',
+    '',
+    RECEP_MESAJ_KURALLARI,
+    '',
+  ].join('\n')
+}
+
+/**
  * KART PLANI KURALI (HRT-14, karar 241/243, 2026-10-02): kartın bayt payını yemesin diye kurallar dosyasında durur.
  * Yöneten cetvel: `docs/standards/kart-plani-standard.md`; kapı: `scripts/belge/kart-plan-kapisi.cjs` (INV-KART-PLAN-1).
  * Her rolün kurallar dosyasına AYNEN girer.
@@ -385,7 +406,7 @@ const UNVAN_OLCUM_KURALI = [
 const OPS_YANIT_KURALI_ROLLERI = ['OPS']
 const OPS_YANIT_KURALI = [
   '## Design yorumuna yanıt (ARC-51)',
-  '- Design\'a iş veren (yeni istek, sorulan soru, bekleyen karar) OPS yanıtının gövdesine "CEVAP BEKLİYOR" yazılır (büyük/küçük harf fark etmez). Yazılmayan OPS yanıtı, Design\'ın hemen önceki yorumuna verilmiş kapanış sayılır ve `--durum` "OPS N yorum yanıtsız" sayacında yanıtsız sayılmaz.',
+  '- Design\'a iş veren (yeni istek, sorulan soru, bekleyen karar) OPS yanıtının gövdesine "CEVAP BEKLİYOR" yazılır (büyük/küçük harf fark etmez). Yazılmayan OPS yanıtı, Design\'ın hemen önceki yorumuna verilmiş kapanış sayılır ve `--durum` "OPS N yorum yanıtsız" sayacında yanıtsız sayılmaz. Durum (22 Aralık 2026, HRT-160 bulgu 10): gözlenen: Design bu tarihte arşiv ve okunur kaynak (prototip Venthub New), düzeltmeler koda yapılıyor; resmî karar teyidi bekleniyor (OPS ya da sahip). Design kanalı anlatımı Design aktifken yazılmıştır, tarihçe olarak durur.',
   '- Okuyucu ve sınır: `scripts/board/linear-yeni-yorum.cjs`. İşaretsiz yazılan iş veren yanıt için sessizlik uyarısı çalmaz; işaret OPS\'un yazım kuralıdır, kod bunu tahmin etmez.',
 ].join('\n')
 
@@ -508,7 +529,7 @@ function kuralDosyasi(ad) {
     ...isKurallariBolumu(ad),
     ...rolKurallari(ad).map(([no, , kisa, ozet]) => `- K${no} ${kisa}: ${ozet}`),
     '',
-    RECEP_MESAJ_KURALLARI,
+    RECEP_MESAJ_ISARETI,
     '',
     KART_PLAN_KURALI,
     '',
@@ -1467,6 +1488,14 @@ function main() {
       console.error(`FARK: docs/roller/${gorevDosyaAdi(ad)}`)
     }
   }
+  const recepMesajMetin = recepMesajDosyasi()
+  const recepMesajYol = path.join(dizin, RECEP_MESAJ_DOSYASI)
+  if (yaz) {
+    fs.writeFileSync(recepMesajYol, recepMesajMetin, 'utf8')
+  } else if (!fs.existsSync(recepMesajYol) || fs.readFileSync(recepMesajYol, 'utf8').replace(/\r\n/g, '\n') !== recepMesajMetin) {
+    fark++
+    console.error(`FARK: docs/roller/${RECEP_MESAJ_DOSYASI}`)
+  }
   const yolKurallari = uretYolKurallari(isKurallariOku(kok))
   const kuralDizini = path.join(kok, YOL_KURALI_DIZINI)
   if (yaz) fs.mkdirSync(kuralDizini, { recursive: true })
@@ -1573,6 +1602,10 @@ module.exports = {
   GOREV_CETVELI,
   AMAC_SINIRI,
   uretKurallar,
+  RECEP_MESAJ_DOSYASI,
+  RECEP_MESAJ_ISARETI,
+  RECEP_MESAJ_KURALLARI,
+  recepMesajDosyasi,
   kuralDosyaAdi,
   kuralDosyasi,
   kuralDosyaSorunlari,
