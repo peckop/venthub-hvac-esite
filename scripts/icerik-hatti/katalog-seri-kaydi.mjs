@@ -84,6 +84,29 @@ export function gorselleriCoz(kayit, tablo = GORSEL_ADRESI, { yuklu = null, atla
 
 export const BOLUMLER = ['ozet', 'hangisi', 'bloklar', 'sss', 'kullanim']
 
+/**
+ * KTL-184: seri_kaydi nesnesinin İSTEĞE BAĞLI bölümleri (yeni kolon yok; zorunlu BOLUMLER'e girmez, yoksa hata vermez).
+ *  - `iddia`: seri kısa iddia cümlesi, `{tr, en}` (tek cümle, ör. "Sessiz çalışan, karma akışlı kanal fanı").
+ *  - `aksesuar`: `{kaynak?: {tr,en}, ogeler: [{b: {tr,en}, t: {tr,en}}]}`; `ogeler` boş olamaz. Biçim bloklar[].ogeler ile aynıdır;
+ *    prototipte aynı içerik "Aksesuarlar" bloğundadır, ayrı bölüm yalnız sayfanın aksesuar şeridi için kullanılır.
+ * Biçim bozuksa paket reddedilir (kuru koşudan önce).
+ */
+export const ISTEGE_BAGLI_BOLUMLER = ['aksesuar', 'iddia']
+const ikiDil = (v) => v && typeof v === 'object' && ['tr', 'en'].every((d) => typeof v[d] === 'string' && v[d].trim())
+export function istegeBagliDenetle(k) {
+  const h = []
+  if (k.iddia !== undefined && !ikiDil(k.iddia)) h.push('iddia: {tr, en} dolu iki metin olmalı')
+  if (k.aksesuar !== undefined) {
+    const a = k.aksesuar
+    if (!a || typeof a !== 'object' || !Array.isArray(a.ogeler) || !a.ogeler.length) h.push('aksesuar: ogeler dolu dizi olmalı')
+    else {
+      if (a.kaynak !== undefined && !ikiDil(a.kaynak)) h.push('aksesuar.kaynak: {tr, en} olmalı')
+      a.ogeler.forEach((o, i) => { if (!ikiDil(o?.b) || !ikiDil(o?.t)) h.push(`aksesuar.ogeler[${i}]: b ve t {tr, en} olmalı`) })
+    }
+  }
+  return h
+}
+
 /** Pakete girecek satırlar: aile kodu → seri_kaydi. Zorunlu bölümler yoksa durur. */
 export function satirlariKur(aileKimlikleri, okuyucu = veriOku, tablo = GORSEL_ADRESI, gorselSecenek = {}) {
   const eksik = AILELER.filter((k) => !aileKimlikleri[k])
@@ -93,6 +116,8 @@ export function satirlariKur(aileKimlikleri, okuyucu = veriOku, tablo = GORSEL_A
     const k = okuyucu(kod)
     const yok = BOLUMLER.filter((b) => !Array.isArray(k[b]) || !k[b].length)
     if (yok.length) throw new Error(`${kod}: boş ya da eksik bölüm: ${yok.join(', ')}`)
+    const bozuk = istegeBagliDenetle(k)
+    if (bozuk.length) throw new Error(`${kod}: ${bozuk.join('; ')}`)
     const c = gorselleriCoz(k, tablo, gorselSecenek)
     cozulemeyen.push(...c.cozulemeyen.map((y) => `${kod}: ${y}`))
     return { kod, [KOLON]: c.kayit }

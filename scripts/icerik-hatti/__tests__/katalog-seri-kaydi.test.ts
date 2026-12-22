@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AILELER, argumanlar, BOLUMLER, GORSEL_ADRESI, gorselleriCoz, gorselYollari, MEDYA, raporDenetle, satirlariKur, veriOku } from '../katalog-seri-kaydi.mjs'
+import { AILELER, argumanlar, BOLUMLER, GORSEL_ADRESI, gorselleriCoz, gorselYollari, istegeBagliDenetle, MEDYA, raporDenetle, satirlariKur, veriOku } from '../katalog-seri-kaydi.mjs'
 import { planKur, SERI_GORSELLERI } from '../seri-gorsel-r2-yukle.mjs'
 
 const kimlik = Object.fromEntries(AILELER.map((k, i) => [k, `id-${i}`]))
@@ -60,6 +60,17 @@ describe('katalog-seri-kaydi (KTL-176)', () => {
   it('canlıda olmayan aile pakete girmez; boş bölüm durdurur', () => {
     expect(() => satirlariKur({ [AILELER[0]]: 'x' })).toThrow(/canlıda olmayan aile/)
     expect(() => satirlariKur(kimlik, () => ({ ozet: [], hangisi: [1], bloklar: [1], sss: [1], kullanim: [1] }))).toThrow(/ozet/)
+  })
+
+  it('isteğe bağlı aksesuar ve iddia bölümleri: yoksa geçer, biçimi bozuksa paket durur', () => {
+    const iki = (s: string) => ({ tr: s, en: s })
+    const temel = { ozet: [1], hangisi: [1], bloklar: [1], sss: [1], kullanim: [1] }
+    expect(istegeBagliDenetle(temel)).toEqual([])
+    expect(istegeBagliDenetle({ ...temel, iddia: iki('x'), aksesuar: { kaynak: iki('k'), ogeler: [{ b: iki('a'), t: iki('b') }] } })).toEqual([])
+    expect(istegeBagliDenetle({ ...temel, iddia: { tr: 'x' } })[0]).toMatch(/iddia/)
+    expect(istegeBagliDenetle({ ...temel, aksesuar: { ogeler: [] } })[0]).toMatch(/aksesuar/)
+    expect(istegeBagliDenetle({ ...temel, aksesuar: { ogeler: [{ b: iki('a') }] } })[0]).toMatch(/ogeler\[0\]/)
+    expect(() => satirlariKur(kimlik, () => ({ ...temel, iddia: 'düz metin' }))).toThrow(/iddia/)
   })
 
   it('kuru koşu raporu: 2 satır, 0 hata, silme ve ekleme yok, hedef dışı kolon reddedilir', () => {
