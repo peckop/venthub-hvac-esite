@@ -100,7 +100,7 @@ describe('teklif iste sayfası (STS-45)', () => {
     await act(async () => {})
     expect(screen.getByLabelText(/İhtiyacınızı kısaca yazın/)).toBeTruthy()
     expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('325')
-    expect((screen.getByLabelText(/Gereken basınç/) as HTMLInputElement).value).toBe('130')
+    expect((screen.getByLabelText(/Statik basınç/) as HTMLInputElement).value).toBe('130')
   })
 
   it('?ihtD tek başına: debi dolu, basınç boş kalır', async () => {
@@ -108,7 +108,7 @@ describe('teklif iste sayfası (STS-45)', () => {
     await ciz('tr')
     await act(async () => {})
     expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('2500')
-    expect((screen.getByLabelText(/Gereken basınç/) as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText(/Statik basınç/) as HTMLInputElement).value).toBe('')
   })
 
   it('geçersiz ya da eksik ihtiyaç sorgusu yok sayılır: yol seçilmez, alan çizilmez', async () => {
@@ -128,7 +128,7 @@ describe('teklif iste sayfası (STS-45)', () => {
     await ciz('tr')
     await act(async () => {})
     expect((screen.getByLabelText(/Gereken debi/) as HTMLInputElement).value).toBe('325')
-    expect((screen.getByLabelText(/Gereken basınç/) as HTMLInputElement).value).toBe('130')
+    expect((screen.getByLabelText(/Statik basınç/) as HTMLInputElement).value).toBe('130')
     expect((screen.getByLabelText(/İhtiyacınızı kısaca yazın/) as HTMLTextAreaElement).value).toBe('Otel mutfağı')
   })
 
