@@ -232,6 +232,16 @@ describe('INV-YENI-SITE-MENU-2 · kol 2: kart-durum.json içerikle tutarlı ve l
   })
 })
 
+describe('INV-YENI-SITE-MENU-2 · yayına çıkan sayfa listeden çıkar (URN-206 Hesapla)', () => {
+  it('Hesapla yayında: iki dildeki adresi bekleyen listede ve kart dosyasında YOK; Hesapla menüde ve tohumda durur', () => {
+    expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/tr/hesapla')
+    expect(Object.keys(BEKLEYEN_MENU)).not.toContain('/en/calculate')
+    expect(BEKLEYEN_URNLER).not.toContain('URN-206')
+    expect(gercekDosya().kartlar.map((k) => k.urn)).not.toContain('URN-206')
+    expect(tohum.sabit.hesapla).toMatchObject({ tr: '/tr/hesapla', en: '/en/calculate' })
+  })
+})
+
 describe('INV-YENI-SITE-MENU-2 · kol 3: kart-durum.cjs ayrıştırması bekleyen-menu.ts ile aynı', () => {
   it('betiğin metinden çıkardığı girdiler = modülün gerçek girdileri (sıra dahil)', () => {
     const metin = readFileSync(MENU_DOSYASI, 'utf8')
@@ -295,7 +305,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 4: ön ek / startsWith kullanılmıyor (me
 
   it('SABOTAJ: ön ek tuzağı karar işlevinde kırmızı; ön ekli bir uygulama aynı girdiyi YANLIŞLIKLA bilinen sayardı', () => {
     const onEkliBilinenMi = (yol: string) => Object.keys(BEKLEYEN_MENU).some((anahtar) => yol.startsWith(anahtar))
-    const tuzaklar = ['/tr/bilgi-merkezi/ek', '/tr/bilgi-merkezi/', '/tr/hesapla/ek', '/en/applications/orders']
+    const tuzaklar = ['/tr/bilgi-merkezi/ek', '/tr/bilgi-merkezi/', '/tr/uygulama-alanlari/ek', '/en/applications/orders']
     const dosya = dosyaYap(SIMDI)
     for (const yol of tuzaklar) {
       expect(onEkliBilinenMi(yol), `ön ekli uygulama ${yol} adresini bilinen sayar (kusur gizlenirdi)`).toBe(true)
@@ -335,9 +345,9 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
   })
 
   it('Done kart başka adresin bilinen durumunu bozmaz: yalnız o kartın adresleri kırmızı', () => {
-    const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi'), sonuc404('/tr/hesapla')], dosyaYap(SIMDI, ['URN-204']), SIMDI)
+    const karar = menuKararlari([sonuc404('/tr/bilgi-merkezi'), sonuc404('/tr/uygulama-alanlari')], dosyaYap(SIMDI, ['URN-204']), SIMDI)
     expect(karar.kirmizi).toHaveLength(1)
-    expect(karar.bilinen.map((b) => b.urn)).toEqual(['URN-206'])
+    expect(karar.bilinen.map((b) => b.urn)).toEqual(['URN-233'])
   })
 
   it('listede OLMAYAN 404 ve 500 → KIRMIZI "bekleyen listede YOK"', () => {
@@ -366,7 +376,7 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
 
   it('E1: diğer 4xx/5xx de bilinen sayılmaz (400, 401, 405, 502, 504); yalnız 404 ve 410 geçer', () => {
     for (const durum of [400, 401, 405, 408, 451, 502, 504]) {
-      const karar = menuKararlari([{ adres: 'https://canli.test/tr/hesapla', durum }], dosya, SIMDI)
+      const karar = menuKararlari([{ adres: 'https://canli.test/tr/uygulama-alanlari', durum }], dosya, SIMDI)
       expect(karar.bilinen, String(durum)).toEqual([])
       expect(karar.kirmizi[0], String(durum)).toContain('beklenmeyen durum')
     }
@@ -454,10 +464,10 @@ describe('INV-YENI-SITE-MENU-2 · kol 5: karar tablosu (menuKararlari)', () => {
   })
 
   it('anahtar yol + sorgudur: köken ve parça atılır, sorgu eşleşmeyi bozar (tam eşitlik)', () => {
-    expect(yolAnahtari('https://yeni.venthub.com.tr/tr/hesapla#sss')).toBe('/tr/hesapla')
-    expect(yolAnahtari('/tr/hesapla')).toBe('/tr/hesapla')
-    expect(menuKararlari([sonuc404('/tr/hesapla?x=1')], dosya, SIMDI).kirmizi).toHaveLength(1)
-    expect(menuKararlari([{ adres: 'https://baska.test/tr/hesapla', durum: 404 }], dosya, SIMDI).bilinen).toHaveLength(1)
+    expect(yolAnahtari('https://yeni.venthub.com.tr/tr/uygulama-alanlari#sss')).toBe('/tr/uygulama-alanlari')
+    expect(yolAnahtari('/tr/uygulama-alanlari')).toBe('/tr/uygulama-alanlari')
+    expect(menuKararlari([sonuc404('/tr/uygulama-alanlari?x=1')], dosya, SIMDI).kirmizi).toHaveLength(1)
+    expect(menuKararlari([{ adres: 'https://baska.test/tr/uygulama-alanlari', durum: 404 }], dosya, SIMDI).bilinen).toHaveLength(1)
   })
 
   it('SABOTAJ: "her 4xx bilinen" ya da "kartı hiç bakmadan bilinen" gevşek uygulaması bu tabloyu kırar (kapı gevşemez)', () => {
