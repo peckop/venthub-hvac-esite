@@ -142,6 +142,20 @@ describe('sonuç sayfası', () => {
     expect(within(screen.getByRole('navigation', { name: 'Sayfalar' })).getByText('2').getAttribute('aria-current')).toBe('page')
   })
 
+  it('URN-266: ham anahtar (⟦) yok: görünür metin, aria-label, title ve alt dahil; teklif/kıyas düğmelerine basıldıktan sonra da (iki dil)', async () => {
+    for (const lang of ['tr', 'en'] as const) {
+      await ciz(lang, { q: lang === 'tr' ? 'kanal fanı' : 'duct fans' })
+      await act(async () => {
+        for (const d of screen.queryAllByRole('button', { name: /ekle|add to/i })) d.click()
+        for (const c of screen.queryAllByRole('checkbox', { name: /Karşılaştır|Compare/i })) c.click()
+      })
+      const html = document.body.innerHTML
+      const i = html.indexOf('⟦')
+      expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), lang).toBe('')
+      cleanup()
+    }
+  })
+
   it('EN: İngilizce metin ve EN adresler (/en/products, /en/search)', async () => {
     await ciz('en', { q: 'duct fans' })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Results for “duct fans”')

@@ -195,19 +195,53 @@ function kademeBilgisi(k: KatalogModelKademe, dil: Dil, etiketler: ModelEtiketle
   return satir.debi === null && satir.basinc === null && satir.guc === null && satir.akim === null && satir.devir === null ? null : satir
 }
 
+/**
+ * Özellik tablosuna HİÇ girmeyen alanlar (URN-264, OPS 22 Aralık yayın ölçümü): eğri (`pq_curve`) Performans bölümünde çizilir, kaynak ve
+ * atıf alanları (`*_kaynak`, `*_kaynak_ref`) iç kayıttır, müşteriye görünmez. Dizi/nesne değerli alan ve JSON metni gibi duran metin de
+ * girmez (ham `[[0, 298.5], ...]` satırı).
+ */
+const TABLO_DISI_ANAHTAR = /^pq_curve|_kaynak(_ref)?$/
+const JSON_GIBI_METIN = /^\s*[[{]/
+
+export function tabloyaGirer(anahtar: string, deger: Json): boolean {
+  if (TABLO_DISI_ANAHTAR.test(anahtar)) return false
+  if (deger === null || typeof deger === 'object') return false
+  if (typeof deger === 'string' && JSON_GIBI_METIN.test(deger)) return false
+  return true
+}
+
+/** Sözlükte birimi boş sayısal alanın birimi, anahtar sonekinden (`max_absorbed_power_w` → W). Bilinmeyen sonek birimsiz kalır. */
+const SONEK_BIRIMI: readonly (readonly [string, string])[] = [
+  ['_db_a', 'dB(A)'],
+  ['_m3h', 'm³/h'],
+  ['_kw', 'kW'],
+  ['_mm', 'mm'],
+  ['_kg', 'kg'],
+  ['_pa', 'Pa'],
+  ['_hz', 'Hz'],
+  ['_w', 'W'],
+  ['_v', 'V'],
+  ['_a', 'A'],
+]
+
+export function sonektenBirim(anahtar: string): string {
+  return SONEK_BIRIMI.find(([sonek]) => anahtar.endsWith(sonek))?.[1] ?? ''
+}
+
 function teknikGruplari(model: KatalogModel, sozluk: OzellikSozlugu, dil: Dil, etiketler: ModelEtiketleri): TeknikGrup[] {
   const yerel = yerelOf(dil)
   const gruplar: TeknikGrup[] = []
   for (const g of ozellikleriCoz(model.teknik, sozluk, dil)) {
     const satirlar: TeknikSatir[] = []
     for (const o of g.ozellikler) {
+      if (!tabloyaGirer(o.anahtar, o.deger)) continue
       let v: string | null = null
       if (o.degerEtiketi !== null) v = o.degerEtiketi
       else if (typeof o.deger === 'number') v = new Intl.NumberFormat(yerel, { maximumFractionDigits: 2 }).format(o.deger)
       else if (typeof o.deger === 'boolean') v = o.deger ? etiketler.evet : etiketler.hayir
       else if (typeof o.deger === 'string') v = o.deger.trim()
       if (v === null || v === '') continue
-      const birim = o.birim?.trim() ?? ''
+      const birim = (o.birim?.trim() ?? '') !== '' ? (o.birim ?? '').trim() : typeof o.deger === 'number' ? sonektenBirim(o.anahtar) : ''
       satirlar.push({ ad: o.etiket, v: birim === '' || typeof o.deger === 'boolean' || o.degerEtiketi !== null ? v : `${v} ${birim}` })
     }
     if (satirlar.length > 0) gruplar.push({ kod: g.kod, ad: g.etiket, satirlar })

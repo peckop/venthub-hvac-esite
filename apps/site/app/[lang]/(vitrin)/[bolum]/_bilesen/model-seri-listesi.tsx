@@ -39,7 +39,7 @@ export function ModelSeriListesi({ dil, baslik, seriAdi, modeller, sutunlar, met
     ...(seriAdi === undefined ? {} : { seri: seriAdi }),
     degerler: m.degerler.map((d) => ({ v: d.v, ...(d.birim === undefined ? {} : { birim: d.birim }) })),
     ...(m.href === undefined ? {} : { href: m.href }),
-    ...(m.gorsel === undefined ? {} : { gorseller: [m.gorsel], seriGorseli: true }),
+    ...(m.gorsel === undefined ? {} : { gorseller: [m.gorsel] }),
   }))
   return (
     <ModelList

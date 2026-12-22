@@ -10,7 +10,7 @@ import type {
   KatalogModelOzet,
   KatalogVitrinAyari,
 } from '@/lib/services/katalog/tipler'
-import { egriNoktalari, modelSayfaVerisi, type ModelEtiketleri, type ModelYukleyicileri } from './model-sayfasi'
+import { egriNoktalari, modelSayfaVerisi, sonektenBirim, tabloyaGirer, type ModelEtiketleri, type ModelYukleyicileri } from './model-sayfasi'
 
 /**
  * Model sayfası verisi (TSR-150 MD): sahte olan yalnız okumalar; kural, rota tablosu ve sözlük sütunları GERÇEKTİR. Beklenen değerler
@@ -243,6 +243,50 @@ describe('modelSayfaVerisi', () => {
     const en = await modelSayfaVerisi(PARCA, 'en', yukleyiciler(), ETIKET)
     expect(en?.teknik[0]?.ad).toBe('Electrical')
     expect(en?.olculer[1]).toEqual({ ad: 'B', v: '294.5' })
+  })
+
+  it('URN-264: eğri, iç kaynak alanları, dizi/nesne ve JSON metni özellik tablosuna girmez; birimsiz güç anahtar sonekinden W alır', async () => {
+    const sozluk = async () => ({
+      gruplar: [{ id: 'g-1', kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1 }],
+      ozellikler: [
+        { id: 'o-1', anahtar: 'max_absorbed_power_w', etiket_tr: 'Çekilen güç (en çok)', etiket_en: 'Power', grup: 'performans', birim: null, bicim: null, sira: 1 },
+        { id: 'o-2', anahtar: 'pq_curve', etiket_tr: 'Basınç-debi eğrisi', etiket_en: 'PQ curve', grup: 'performans', birim: null, bicim: null, sira: 2 },
+        { id: 'o-3', anahtar: 'pq_curve_kaynak', etiket_tr: 'Eğri kaynağı', etiket_en: 'Curve source', grup: 'performans', birim: null, bicim: null, sira: 3 },
+        { id: 'o-4', anahtar: 'pq_curve_kaynak_ref', etiket_tr: 'Eğri kaynak atfı', etiket_en: 'Curve ref', grup: 'performans', birim: null, bicim: null, sira: 4 },
+        { id: 'o-5', anahtar: 'ham_dizi', etiket_tr: 'Ham dizi', etiket_en: 'Raw array', grup: 'performans', birim: null, bicim: null, sira: 5 },
+        { id: 'o-6', anahtar: 'ham_nesne', etiket_tr: 'Ham nesne', etiket_en: 'Raw object', grup: 'performans', birim: null, bicim: null, sira: 6 },
+      ],
+      degerler: [],
+    })
+    const teknik = {
+      max_absorbed_power_w: 25,
+      pq_curve: '[[0, 298.5], [25, 265]]',
+      pq_curve_kaynak: 'kitapcik_grafik',
+      pq_curve_kaynak_ref: 'Vortice 2024 s.12',
+      ham_dizi: [[0, 1], [2, 3]],
+      ham_nesne: { a: 1 },
+    }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ ozellikSozlugu: sozluk, model: async () => ({ ...MODEL, teknik }) }), ETIKET)
+    expect(v?.teknik).toEqual([{ kod: 'performans', ad: 'Performans', satirlar: [{ ad: 'Çekilen güç (en çok)', v: '25 W' }] }])
+    expect(JSON.stringify(v?.teknik)).not.toMatch(/kitapcik|\[\[|⟦/)
+  })
+
+  it('tabloyaGirer ve sonektenBirim: sınıf kuralı', () => {
+    expect(tabloyaGirer('pq_curve', '[[0,1]]')).toBe(false)
+    expect(tabloyaGirer('x_kaynak', 'a')).toBe(false)
+    expect(tabloyaGirer('x_kaynak_ref', 'a')).toBe(false)
+    expect(tabloyaGirer('x', [1])).toBe(false)
+    expect(tabloyaGirer('x', { a: 1 })).toBe(false)
+    expect(tabloyaGirer('x', null)).toBe(false)
+    expect(tabloyaGirer('x', ' [1,2]')).toBe(false)
+    expect(tabloyaGirer('x', 'metin')).toBe(true)
+    expect(tabloyaGirer('x', 0)).toBe(true)
+    expect(tabloyaGirer('x', false)).toBe(true)
+    expect(sonektenBirim('max_absorbed_power_w')).toBe('W')
+    expect(sonektenBirim('noise_level_db_a')).toBe('dB(A)')
+    expect(sonektenBirim('absorbed_current_a')).toBe('A')
+    expect(sonektenBirim('diameter_mm')).toBe('mm')
+    expect(sonektenBirim('ip_rating')).toBe('')
   })
 
   it('komşular: serinin modelleri, çap ve debi ile; teklif listesi için iki dilin adı ve adresi', async () => {
