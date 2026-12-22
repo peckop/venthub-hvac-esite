@@ -970,6 +970,16 @@
      }
     }
    ]
+  },
+  "ozetMetin": {
+   "metin": {
+    "tr": "Dış gövdede bütünleşik ses emici kaplama vardır; Vortice’e göre amaç çevreye yayılan sesi azaltmak (s.6). AC motorlu modellerde pervane halkası kırmızı. T sürümünde zamanlayıcı fanı en yüksek hızda çalıştırır, süre 3–20 dk ayarlanır (s.5, 18).",
+    "en": "The outer body carries an integrated sound-absorbing lining; according to Vortice its purpose is to reduce the sound radiated to the surroundings (p. 6). Models with an AC motor have a red impeller ring. In the T version a timer runs the fan at top speed, adjustable from 3 to 20 min (p. 5, 18)."
+   },
+   "sinir": {
+    "tr": "Kaplama gövdeyi uzatır ve ağırlaştırır: Ø100’de Quiet ES 639 mm ve 3,8 kg, Lineo ES 303 mm ve 2,3 kg (s.12–13, 34–35). Yer dar ve ses ikincilse Lineo yeterli.",
+    "en": "The lining makes the body longer and heavier: at Ø100, Quiet ES is 639 mm and 3.8 kg, Lineo ES 303 mm and 2.3 kg (p. 12–13, 34–35). If space is tight and sound is secondary, Lineo is enough."
+   }
   }
  }
 }

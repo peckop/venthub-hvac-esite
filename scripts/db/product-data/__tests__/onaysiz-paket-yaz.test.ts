@@ -11,8 +11,8 @@ import { join } from 'node:path'
 import { canli, unopim } from '../onaysiz-paket-yaz.mjs'
 
 /** OPS onay anahtarı testte taklit edilir: gerçek anahtar dosyasına dokunulmaz; kapı davranışı aşağıda ayrıca sınanır. */
-const onay = vi.hoisted(() => ({ izin: true }))
-vi.mock('../_ops-onay.mjs', () => ({ onayDurumu: () => ({ izin: onay.izin, sebep: onay.izin ? 'test' : 'test: onay yok' }) }))
+const onay = vi.hoisted(() => ({ izin: true, yazili: false }))
+vi.mock('../_ops-onay.mjs', () => ({ betikIsNo: () => '805', onayDurumu: () => ({ izin: onay.izin, sebep: onay.izin ? 'test' : 'test: onay yok', yol: onay.yazili ? 'yazili' : 'anahtar' }) }))
 
 type Json = Record<string, unknown>
 type Urun = { sku: string; parent: null; family: string; additional: null; status: boolean; updated_at: string; values: { common: Json; categories: string[] } }
@@ -94,6 +94,7 @@ beforeEach(() => {
   putHatasi = null
   rpcYazimiYut = false
   onay.izin = true
+  onay.yazili = false
   unopimUrunler = new Map([
     ['VRT-17160', urun('VRT-17160', { max_delivery_m3h: donorDebi, max_pressure_pa: donorBasinc })],
     ['AVE-NS10014225', urun('AVE-NS10014225', { voltage_v: donorGerilim })],
@@ -115,6 +116,51 @@ beforeEach(() => {
   process.env.UNOPIM_SIR = sir
   process.env.SUPABASE_URL = kok
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-anahtari'
+})
+
+describe('yazılı onay ONAYLI PAKETE bağlıdır (PR 3281): manifest özeti başlıkla eşleşmeli, yedek bu manifestten olmalı', () => {
+  const BASLIK_SHA = /OPS-ONAY-MANIFEST-SHA256:\s*([0-9a-f]{64})/.exec(readFileSync(join(__dirname, '..', 'onaysiz-paket-yaz.mjs'), 'utf8'))?.[1] ?? ''
+  const gercekManifestSha = async () => {
+    const { createHash } = await import('node:crypto')
+    return createHash('sha256').update(readFileSync(join(__dirname, '..', 'onaysiz-paket-manifest.json'), 'utf8').replace(/\r\n/g, '\n')).digest('hex')
+  }
+  it('başlıktaki özet gerçek manifestin özetidir (manifest değişirse bu test kırmızı: yeni onay + başlık güncellemesi gerekir)', async () => {
+    expect(BASLIK_SHA).toBe(await gercekManifestSha())
+  })
+  it('yazılı onayla: manifest özeti başlıkla eşleşmezse apply da rollback de atılır, hiçbir şey yazılmaz', async () => {
+    onay.yazili = true
+    const cikti = geciciDizin()
+    await expect(canli({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('onaylı pakette değil')
+    await expect(unopim({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('onaylı pakette değil')
+    expect(putSayisi).toBe(0)
+    expect(rpcYazimSayisi).toBe(0)
+  })
+  it('yazılı onayla: --manifest/--kiraci ile paket değiştirilemez', async () => {
+    onay.yazili = true
+    await expect(canli({ cikti: geciciDizin(), apply: true, manifest: 'x.json' } as Parameters<typeof canli>[0], MAN, { manifest: BASLIK_SHA })).rejects.toThrow('paket değiştirilemez')
+    await expect(canli({ cikti: geciciDizin(), apply: true, kiraci: 'baska' }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('paket değiştirilemez')
+  })
+  it('yazılı onayla rollback: yedek başka manifestten, manifestte olmayan alan, dolu önceki değer ya da farklı değer içerirse atılır', async () => {
+    onay.yazili = true
+    const cikti = geciciDizin()
+    const yedek = join(cikti, 'yedek.json')
+    const disk = JSON.parse(readFileSync(join(__dirname, '..', 'onaysiz-paket-manifest.json'), 'utf8')) as { satirlar: Array<{ sku: string; alan: string; deger: number }> }
+    const s0 = disk.satirlar[0]
+    const dene = (govde: unknown) => { writeFileSync(yedek, JSON.stringify(govde)); return canli({ cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }) }
+    await expect(dene({ hedef: 'canli', manifestSha256: 'baska', urunler: [] })).rejects.toThrow('manifestin yazımından değil')
+    await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: 'X-1', yazilan: { max_absorbed_power_w: 1 }, onceki: {} }] })).rejects.toThrow('manifestte yok')
+    await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger }, onceki: { [s0.alan]: 7 } }] })).rejects.toThrow('boş değil')
+    await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger + 1 }, onceki: {} }] })).rejects.toThrow('eşleşmiyor')
+    expect(rpcYazimSayisi).toBe(0)
+  })
+  it('yazılı onayla: çağıranın verdiği manifest diskteki dosyadan farklıysa (özet doğru söylense bile) atılır', async () => {
+    onay.yazili = true
+    await expect(canli({ cikti: geciciDizin(), apply: true }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('onaylı pakette değil')
+  })
+  it('anahtar yolu (eskisi) pakete bağlanmaz: aynı koşullar yazılı olmayan onayla geçer', async () => {
+    onay.yazili = false
+    expect(await canli({ cikti: geciciDizin(), apply: true }, MAN, { manifest: 'abc' })).toBe(0)
+  })
 })
 
 describe('yazım onayı işlevin içinde aranır (dışa aktarılan işlevler onaysız yazamaz)', () => {

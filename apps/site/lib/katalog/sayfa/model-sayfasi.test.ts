@@ -246,6 +246,20 @@ describe('modelSayfaVerisi', () => {
     expect(tek?.kapakDegerleri.at(-1)).toEqual({ kod: 'ses', v: '26.1', birim: 'dB(A)' })
   })
 
+  it('tur (MD-54): seri sayfasıyla aynı okuyucu; türdeki öteki seriler kategori sırasında, kendisi hariç', async () => {
+    const ote = { ...SERI, id: 'a-es', kod: 'vortice-lineo-es', slug_tr: 'vortice-lineo-es-kanal-tipi-fanlar', slug_en: 'vortice-lineo-es-inline-duct-fans', model_sayisi: 5 }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [SERI, ote] }), ETIKET)
+    expect(v?.tur?.seriSayisi).toBe(2)
+    expect(v?.tur?.otekiler.map((o) => [o.slug, o.modelSayisi])).toEqual([['vortice-lineo-es-kanal-tipi-fanlar', 5]])
+  })
+
+  it('tur: seri tek başınaysa öteki seri yok (satır çizilmez), seri bilinmiyorsa null', async () => {
+    const tek = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(tek?.tur?.otekiler).toEqual([])
+    const yok = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [] }), ETIKET)
+    expect(yok?.tur).toBeNull()
+  })
+
   it('konum: kategori zinciri, seri (birden çok modelde, bağlantılı) ve son öğe model; tek modelli seride seri katı yok', async () => {
     const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
     expect(v?.konum.map((k) => k.ad)).toEqual(['Konut Havalandırma', 'Kanal Tipi Fanlar', 'Lineo Quiet', 'Lineo 100 Quiet'])
@@ -483,5 +497,64 @@ describe('egriNoktalari', () => {
     [{ a: 1 }, null],
   ])('%j → %j', (girdi, beklenen) => {
     expect(egriNoktalari(girdi)).toEqual(beklenen)
+  })
+})
+
+describe('modelSayfaVerisi: Ürün hakkında, SSS ve teknik gruplama (OPS 22 Aralık, prototip Urun.dc.html)', () => {
+  const KAYIT = {
+    bloklar: [{ baslik: { tr: 'Kullanım yeri ve sınırlar', en: 'Use and limits' }, ogeler: [{ b: { tr: 'Kullanım yeri', en: 'Use' }, t: { tr: 'Kanal içi sessiz havalandırma (s.10).', en: 'Quiet in-duct ventilation (p.10).' } }] }],
+    sss: [{ s: { tr: 'Sessiz mi?', en: 'Quiet?' }, c: { tr: 'Evet (s.5).', en: 'Yes.' } }],
+  }
+  const TUR_AGACI: KategoriDugumu[] = [{ ...KATEGORI({ id: 'k-kanal', kod: 'duct-fans', ad_tr: 'Kanal Tipi Fanlar', ad_en: 'Duct Fans', slug_tr: 'kanal-tipi-fanlar', slug_en: 'duct-fans' }), cocuklar: [] }]
+  const TAM_SOZLUK = async () => ({
+    gruplar: [
+      { id: 'g-1', kod: 'performans', etiket_tr: 'Performans', etiket_en: 'Performance', sira: 1 },
+      { id: 'g-2', kod: 'elektrik', etiket_tr: 'Elektrik', etiket_en: 'Electrical', sira: 2 },
+      { id: 'g-3', kod: 'olcu', etiket_tr: 'Ölçüler', etiket_en: 'Dimensions', sira: 3 },
+    ],
+    ozellikler: [
+      { id: 'o-1', anahtar: 'max_delivery_m3h', etiket_tr: 'Debi (en çok)', etiket_en: 'Airflow (max)', grup: 'performans', birim: 'm³/h', bicim: null, sira: 1 },
+      { id: 'o-2', anahtar: 'weight_kg', etiket_tr: 'Ağırlık', etiket_en: 'Weight', grup: 'olcu', birim: 'kg', bicim: null, sira: 2 },
+      { id: 'o-3', anahtar: 'max_absorbed_power_w', etiket_tr: 'Çekilen güç (en çok)', etiket_en: 'Power', grup: 'elektrik', birim: null, bicim: null, sira: 3 },
+    ],
+    degerler: [],
+  })
+
+  it('seri kaydındaki "Kullanım yeri" Ürün hakkında olur (sayfa atfı ayıklanır) ve SSS seri kaydından gelir; kategori SSS devreye girmez', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: KAYIT }] }), ETIKET)
+    expect(v?.aciklama).toBe('Kanal içi sessiz havalandırma.')
+    expect(v?.sss).toEqual([{ soru: 'Sessiz mi?', cevap: 'Evet.' }])
+    const en = await modelSayfaVerisi(PARCA, 'en', yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: KAYIT }] }), ETIKET)
+    expect(en?.aciklama).toBe('Quiet in-duct ventilation.')
+  })
+
+  it('seri özet metni (ozetMetin) Ürün hakkında ve Ne zaman uygun değil olur; başka çapın cümlesi düşer (modelin çapı 100)', async () => {
+    const ham = { ozetMetin: { metin: { tr: 'Gövde ses emici. Ø100’de 3,8 kg. Ø150’de 4,5 kg.', en: 'x' }, sinir: { tr: 'Yer dar ve ses ikincilse Lineo yeterli.', en: 'y' } } }
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...SERI, seri_kaydi: ham }] }), ETIKET)
+    expect(v?.aciklama).toBe('Gövde ses emici. Ø100’de 3,8 kg.')
+    expect(v?.sinir).toBe('Yer dar ve ses ikincilse Lineo yeterli.')
+  })
+
+  it('kısa seri adı: kısa_ad boşsa seri_kaydi.kisaAd, o da yoksa tam ad', async () => {
+    const bos = { ...SERI, kisa_ad_tr: null, kisa_ad_en: null }
+    const kisa = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [{ ...bos, seri_kaydi: { kisaAd: { tr: 'Lineo Quiet', en: 'Lineo Quiet' } } }] }), ETIKET)
+    expect(kisa?.seriAdi).toBe('Lineo Quiet')
+    const tam = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ seriler: async () => [bos] }), ETIKET)
+    expect(tam?.seriAdi).toBe(SERI.ad_tr)
+  })
+
+  it('seri kaydı yoksa: modelin kısa açıklaması ve kategori SSS yedeği (uydurma yok)', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler(), ETIKET)
+    expect(v?.sss).toEqual([{ soru: 'Sessiz mi?', cevap: 'Evet.' }])
+    const hic = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ model: async () => ({ ...MODEL, kisa_aciklama_tr: null, kisa_aciklama_en: null }), sss: async () => [] }), ETIKET)
+    expect(hic?.aciklama).toBeNull()
+    expect(hic?.sss).toEqual([])
+  })
+
+  it('kategori türü prototip sözlüğünde varsa teknik tablo prototip gruplarıyla gelir; Ağırlık Boyut ve ağırlık grubunda', async () => {
+    const v = await modelSayfaVerisi(PARCA, 'tr', yukleyiciler({ kategoriAgaci: async () => TUR_AGACI, ozellikSozlugu: TAM_SOZLUK }), ETIKET)
+    expect(v?.teknik.map((g) => g.ad)).toEqual(['Performans', 'Elektrik', 'Boyut ve ağırlık'])
+    expect(v?.teknik[0]?.satirlar).toEqual([{ ad: 'Debi', v: '260 m³/h' }])
+    expect(v?.teknik[2]?.satirlar).toEqual([{ ad: 'Ağırlık', v: '3,8 kg' }])
   })
 })

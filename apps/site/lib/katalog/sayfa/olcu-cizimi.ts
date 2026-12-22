@@ -108,6 +108,7 @@ export function olcuCizimiOku(ham: unknown, dil: Dil = 'tr'): OlcuCizimi | null 
       const konum: Record<string, OlcuKonumu> = {}
       if (kayit(c.konum)) {
         for (const [h, v] of Object.entries(c.konum)) {
+          if (h === 'etiketEk') continue // ek yerler canlıda `konum.etiketEk` altında (OPS-801; harf anahtarı değildir)
           if (v === 'çizimde yok') konum[h] = 'cizimde-yok'
           else if (v === 'veri yok') konum[h] = 'veri-yok'
           else {
@@ -117,8 +118,9 @@ export function olcuCizimiOku(ham: unknown, dil: Dil = 'tr'): OlcuCizimi | null 
         }
       }
       const etiketEk: Record<string, Array<readonly [number, number]>> = {}
-      if (kayit(c.etiketEk)) {
-        for (const [h, v] of Object.entries(c.etiketEk)) {
+      const ekHam = kayit(c.konum) && kayit(c.konum.etiketEk) ? c.konum.etiketEk : kayit(c.etiketEk) ? c.etiketEk : null
+      if (ekHam !== null) {
+        for (const [h, v] of Object.entries(ekHam)) {
           const noktalar = Array.isArray(v) ? v.map(nokta).filter((p): p is readonly [number, number] => p !== null) : []
           if (noktalar.length > 0) etiketEk[h] = noktalar
         }

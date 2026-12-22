@@ -9,6 +9,7 @@ import { ilgiliTurler, type GrupIlgiliTur } from './grup-ilgili'
 import { dilAdi, kokGruplari, modelBaglantilari, modelSayisiHaritasi, seriKartlari } from './icerik'
 import { kartDegerleri, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriNoktalari } from './model-sayfasi'
+import { SES_ANAHTARLARI } from './ses-alani'
 import { teknikSayi } from './tur-sayfasi'
 
 /**
@@ -298,7 +299,7 @@ export async function grupIcerigi(slug: string, dil: Dil, y: GrupYukleyicileri):
       if (seriMetni.includes('radon')) satir.radon = true
       const faz = teknikSayi(model.teknik, ['phase'])
       if (faz === 1 || faz === 3) satir.faz = faz
-      const ses = teknikSayi(model.teknik, ['noise_level_db_a'])
+      const ses = teknikSayi(model.teknik, SES_ANAHTARLARI)
       if (ses !== null) satir.ses = ses
       const sicak = teknikSayi(model.teknik, ['max_operating_temperature_c', 'max_ambient_temp_c'])
       if (sicak !== null) satir.sicak = sicak
