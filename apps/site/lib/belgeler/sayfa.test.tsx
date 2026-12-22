@@ -22,7 +22,7 @@ vi.mock('next/navigation', () => ({
 
 const KOKSUZ: BelgeAyari = { pdfKok: null, kapakKok: null }
 const KOKLU: BelgeAyari = { pdfKok: 'https://depo.example/pdf', kapakKok: null }
-const AIR_DOOR_PDF = 'https://depo.example/pdf/katalog/vortice/Doc_Pubblicita_Air_Door_Range_189461.pdf'
+const AIR_DOOR_PDF = 'https://depo.example/pdf/vortice/Doc_Pubblicita_Air_Door_Range_189461.pdf'
 
 const izgara = () => document.querySelector('[data-vh-belge-izgara]') as HTMLElement
 const kartlar = () => Array.from(izgara().children) as HTMLElement[]
@@ -111,7 +111,7 @@ describe('indirme merkezi: PDF kökü varken', () => {
   it('anahtar yolu kodlanır ve `..` ile üst dizine çıkılamaz', () => {
     const ham = [{ aile: 'x', ad: 'Deneme', marka: 'Marka', kapak: 'katalog/a b.jpg', pdf: 'katalog/../üst dizin/Do c.pdf', mb: 1.5 }]
     const [k] = belgeKartlari(ham, 'tr', { pdfKok: 'https://depo.example', kapakKok: '/kapak' })
-    expect(k?.pdf).toBe('https://depo.example/katalog/%C3%BCst%20dizin/Do%20c.pdf')
+    expect(k?.pdf).toBe('https://depo.example/%C3%BCst%20dizin/Do%20c.pdf')
     expect(k?.kapak).toBe('/kapak/katalog/a%20b.jpg')
   })
 })
