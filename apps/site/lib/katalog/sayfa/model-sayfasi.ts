@@ -17,6 +17,7 @@ import type {
 } from '@/lib/services/katalog/tipler'
 import { dilAdi, modelBaglantilari, urunlerAdresi } from './icerik'
 import { kartDegerleri, type SutunKodu } from './kart-ozellikleri'
+import { sayfaAtfiniAyikla } from './sayfa-atfi'
 import { bulucuDegerleri } from './tur-bulucu'
 
 /**
@@ -536,7 +537,8 @@ export async function modelSayfaVerisi(parca: string, dil: Dil, y: ModelYukleyic
   // Eğri: kademe satırlarının P-Q eğrisi; kademede yoksa modelin tek eğrisi (`teknik.pq_curve`, katalog grafiği).
   const egri = egriKademeleri(siraliKademe, model.teknik, dil, etiketler.hiz)
 
-  const aciklama = dilAdi(model.kisa_aciklama_tr, model.kisa_aciklama_en, dil)
+  const hamAciklama = dilAdi(model.kisa_aciklama_tr, model.kisa_aciklama_en, dil)
+  const aciklama = hamAciklama === null ? null : sayfaAtfiniAyikla(hamAciklama)
   const kategoriId = seri?.kategori_id ?? null
   const sorular = kategoriId === null ? [] : await y.sss(kategoriId)
   const sss = sorular.flatMap((q): ModelSorusu[] => {
