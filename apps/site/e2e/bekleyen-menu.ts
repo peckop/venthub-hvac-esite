@@ -32,9 +32,6 @@ export const BEKLEYEN_MENU: Readonly<Record<string, string>> = {
   // Hesapla
   '/tr/hesapla': 'URN-206',
   '/en/calculate': 'URN-206',
-  // Uygulama Alanları liste sayfası
-  '/tr/uygulama-alanlari': 'URN-233',
-  '/en/applications': 'URN-233',
 }
 
 const BEKLEYEN_HARITA: ReadonlyMap<string, string> = new Map(Object.entries(BEKLEYEN_MENU))

@@ -9,10 +9,13 @@ export interface AdliSatir {
   readonly ad_en: string | null
 }
 
-/** Uygulama alanı satırı: adı ve site içi adresi (`/tr/...`, `/en/...`; boş olabilir, sayfası olmayan dil). */
+/**
+ * Uygulama alanı sayfası satırı (bina türü ya da mekân; URN-233): `uygulama_mahal` kaydı. Rota tablosundaki `uygulama` kaydının kimliği mahal koddur
+ * (`banyo-tuvalet`, `konut`); eşleme KOD iledir. Eski eşleme `uygulama_alani.adres_*` kolonuyla yapılıyordu, o kolon eski öneri adreslerini (`/tr/uygulama-alani/...`)
+ * taşıyabilir ve sayfa kümesiyle (15 mahal) örtüşmez (UA-143). Adres yine yalnız rota tablosundan gelir.
+ */
 export interface UygulamaSatiri extends AdliSatir {
-  readonly adres_tr: string | null
-  readonly adres_en: string | null
+  readonly kod: string
 }
 
 /**
@@ -85,7 +88,7 @@ function dilAdi(satir: AdliSatir, dil: Dil): string | null {
 }
 
 /** Türe göre ilgili yükleyici ve satır seçimi. Adres, çözülen kaydın bu dildeki kanonik adresidir. */
-async function satiriYukle(tur: SayfaTuru, dil: Dil, slug: string, adres: string, yukleyiciler: SayfaYukleyicileri): Promise<AdliSatir | null> {
+async function satiriYukle(tur: SayfaTuru, dil: Dil, slug: string, kimlik: string, yukleyiciler: SayfaYukleyicileri): Promise<AdliSatir | null> {
   switch (tur) {
     case 'kategori':
       return yukleyiciler.kategori(slug, dil)
@@ -105,7 +108,7 @@ async function satiriYukle(tur: SayfaTuru, dil: Dil, slug: string, adres: string
     }
     case 'uygulama': {
       const alanlar = await yukleyiciler.uygulamalar()
-      return alanlar.find((alan) => (dil === 'tr' ? alan.adres_tr : alan.adres_en) === adres) ?? null
+      return alanlar.find((alan) => alan.kod === kimlik) ?? null
     }
   }
 }
@@ -132,7 +135,7 @@ export async function sayfaCoz(dil: Dil, bolum: string, slug: string, yukleyicil
     return adres === null ? { durum: 'yok' } : { durum: 'yonlen', adres }
   }
 
-  const satir = await satiriYukle(hedef.tur, dil, slug, yol, yukleyiciler)
+  const satir = await satiriYukle(hedef.tur, dil, slug, hedef.kimlik, yukleyiciler)
   if (satir === null) return { durum: 'yok' }
   const ad = dilAdi(satir, dil)
   if (ad === null) return { durum: 'yok' }

@@ -67,6 +67,9 @@ const RAF_EKTE = Object.values(RAF_ANAHTARLARI)
 const CEREZ_EKTE = ['cerez.taslak-aciklama'] as const
 /** Ürün türü sayfasının tekil sayaç metni (URN-220; `lib/katalog/sayfa/tur-sayfasi-metin.ts`). */
 const TUR_EKTE = ['tur.n-urun-1'] as const
+/** Uygulama alanları liste karosunun tekil sayı satırı (URN-233): `uygulama-alanlari-govdesi.tsx` içinde kullanılır. */
+const UA_EKTE = ['ua.n-model-n-seri-1'] as const
+const UA_GOVDE_YOLU = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/[bolum]/_bilesen/uygulama-alanlari-govdesi.tsx')
 /** Geri arama panelinin gönderim kapalı metni (TSR-155, IL-25; `components/kabuk/geri-arama.tsx`). */
 const GERI_ARAMA_EKTE = ['geriarama.kapali'] as const
 /** Karşılaştır sayfasının hata metni (URN-270; `app/[lang]/(vitrin)/[bolum]/_bilesen/karsilastir.tsx`). */
@@ -181,8 +184,8 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE].sort())
   })
 
   it('karşılaştır hata anahtarı karsilastir.tsx içinde kullanılır ve iki dilde dolu', () => {
@@ -205,6 +208,13 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
     for (const anahtar of TUR_EKTE) expect(kaynak.includes(`'${anahtar}'`), `tur-sayfasi-metin ${anahtar}`).toBe(true)
     expect(sozluk('tr')['tur.n-urun-1']).toBe('1 ürün')
     expect(sozluk('en')['tur.n-urun-1']).toBe('1 product')
+  })
+
+  it('uygulama alanları karosunun tekil sayı anahtarı govdede kullanılır ve iki dilde doğru tekildir (EN: 1 series · 1 model)', () => {
+    const kaynak = readFileSync(UA_GOVDE_YOLU, 'utf8')
+    for (const anahtar of UA_EKTE) expect(kaynak.includes(`'${anahtar}'`), `uygulama-alanlari-govdesi ${anahtar}`).toBe(true)
+    expect(sozluk('tr')['ua.n-model-n-seri-1']).toBe('1 seri · 1 model')
+    expect(sozluk('en')['ua.n-model-n-seri-1']).toBe('1 series · 1 model')
   })
 
   it('DS kabuğunun eşleşme onayı anahtarları SiteShell.tsx içinde gerçekten kullanılır ve iki dilde dolu', () => {

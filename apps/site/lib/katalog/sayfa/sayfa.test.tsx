@@ -16,6 +16,12 @@ const sahte = vi.hoisted(() => ({
   ustAileYukle: vi.fn(),
   modelAdresiyleYukle: vi.fn(),
   uygulamaAlanlariYukle: vi.fn(),
+  // Uygulama alanı sayfası (URN-233): mahal, parça, bölüm, kalem ve seri etiketi okumaları; çözüm mahal listesinden kodla eşler.
+  mahalListesiYukle: vi.fn(),
+  mahalParcalariYukle: vi.fn(),
+  uygulamaBolumleriYukle: vi.fn(),
+  bolumKalemleriYukle: vi.fn(),
+  aileUygulamaEtiketleriYukle: vi.fn(),
   kategoriModelSayilariYukle: vi.fn(),
   kategoriAgaciYukle: vi.fn(),
   kategoriSerileriYukle: vi.fn(),
@@ -70,7 +76,7 @@ function cagriSayisi(): number {
     sahte.aileYukle.mock.calls.length +
     sahte.ustAileYukle.mock.calls.length +
     sahte.modelAdresiyleYukle.mock.calls.length +
-    sahte.uygulamaAlanlariYukle.mock.calls.length +
+    sahte.mahalListesiYukle.mock.calls.length +
     sahte.markaYukle.mock.calls.length
   )
 }
@@ -89,9 +95,15 @@ beforeEach(() => {
   sahte.ozellikSozlugunuYukle.mockResolvedValue({ gruplar: [], ozellikler: [], degerler: [] })
   sahte.kategoriSssYukle.mockResolvedValue([])
   sahte.vitrinAyariYukle.mockResolvedValue(null)
-  sahte.uygulamaAlanlariYukle.mockResolvedValue([
-    { ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', adres_tr: UYGULAMA.tr, adres_en: UYGULAMA.en },
+  // DB'deki mahal adı görünen addır (rota tablosundaki uzun ad değil); eşleme mahal koduyladır.
+  sahte.mahalListesiYukle.mockResolvedValue([
+    { id: 'h-banyo', kod: 'banyo-tuvalet', tip: 'mekan', ad_tr: 'Banyo ve tuvalet', ad_en: 'Bathroom and toilet', mekanlar: [], baslik_tr: null, baslik_en: null, alt_tr: null, alt_en: null, hikaye_metin_tr: null, hikaye_metin_en: null, hikaye_ust_tr: null, hikaye_ust_en: null, hikaye_baslik_tr: null, hikaye_baslik_en: null, hikaye_gorsel: null, hikaye_tam: false },
   ])
+  sahte.uygulamaAlanlariYukle.mockResolvedValue([])
+  sahte.mahalParcalariYukle.mockResolvedValue([])
+  sahte.uygulamaBolumleriYukle.mockResolvedValue([])
+  sahte.bolumKalemleriYukle.mockResolvedValue([])
+  sahte.aileUygulamaEtiketleriYukle.mockResolvedValue([])
   sahte.kategoriAgaciYukle.mockResolvedValue([])
   sahte.kategoriModelSayilariYukle.mockResolvedValue([])
   sahte.kategoriSerileriYukle.mockResolvedValue([])
@@ -228,8 +240,6 @@ describe('sayfa gövdesi: tür etiketi + ad, tek <main id="icerik"> ve tek <h1>'
     ['kategori', 'en', KATEGORI, 'kategori', '', 'Residential Ventilation Products'],
     ['üst aile', 'tr', UST_AILE, 'aileSayfa', 'Ürün ailesi', 'Lineo'],
     ['üst aile', 'en', UST_AILE, 'aileSayfa', 'Product family', 'Lineo'],
-    ['uygulama', 'tr', UYGULAMA, 'uygulama', 'Uygulama alanı', 'Banyo ve tuvalet'],
-    ['uygulama', 'en', UYGULAMA, 'uygulama', 'Application', 'Bathroom and toilet'],
   ] as const)('%s (%s): başlık, sözlükteki tür etiketini ve kaydın adını taşır', async (_ad, dil, adresler, tur, etiket, ad) => {
     render(await KatalogSayfasi(ozellik(adresler[dil])))
     const ana = document.querySelector('main#icerik')
@@ -312,7 +322,7 @@ describe('sayfa: bulunamayan ve yönlenen adresler', () => {
   })
 
   it('DB\'de olmayan uygulama alanı (liste boş ya da adres yok) notFound çağırır', async () => {
-    sahte.uygulamaAlanlariYukle.mockResolvedValue([])
+    sahte.mahalListesiYukle.mockResolvedValue([])
     await expect(KatalogSayfasi(ozellik(UYGULAMA.tr))).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
