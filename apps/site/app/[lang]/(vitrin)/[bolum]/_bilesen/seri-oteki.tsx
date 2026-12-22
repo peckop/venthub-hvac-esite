@@ -47,13 +47,14 @@ const KART: CSSProperties = {
 const AD: CSSProperties = { fontSize: 'var(--size-caption)', fontWeight: 600, lineHeight: 1.25, textAlign: 'center' }
 
 /** `dil` ve `metin` çağıran kodun (seri-govdesi) eski imzası için kabul edilir; kart artık "n model" yazmadığından kullanılmaz. */
-export function SeriOteki({ kartlar, etiket, baslik }: { kartlar: readonly SeriKarti[]; etiket: string; baslik: string; dil?: string; metin?: Record<string, string> }) {
+export function SeriOteki({ kartlar, etiket, baslik, alt, id = 'k-oteki' }: { kartlar: readonly SeriKarti[]; etiket: string; baslik: string; alt?: string; id?: string; dil?: string; metin?: Record<string, string> }) {
   if (kartlar.length === 0) return null
   return (
-    <section id="k-oteki" data-bolum="" style={KUTU}>
+    <section id={id} data-bolum="" style={KUTU}>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', minWidth: 0 }}>
-        <span style={ETIKET}>{etiket}</span>
+        {etiket === '' ? null : <span style={ETIKET}>{etiket}</span>}
         <h2 style={{ margin: 0, fontSize: 'var(--size-h4)', fontWeight: 700, color: 'hsl(var(--text-strong))' }}>{baslik}</h2>
+        {alt === undefined ? null : <span style={{ fontSize: 'var(--size-caption)', color: 'hsl(var(--text-body))' }}>{alt}</span>}
       </span>
       <ul style={IZGARA}>
         {kartlar.map((kart) => {

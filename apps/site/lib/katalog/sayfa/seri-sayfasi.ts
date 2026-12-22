@@ -16,6 +16,7 @@ import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './ka
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
 import { olcuCizimiOku, type OlcuCizimi } from './olcu-cizimi'
 import { seriKaydiOku, type SeriKaydi } from './seri-kaydi'
+import { kasaBolumleri, type KasaBolumu } from './kasa-bolumu'
 import { enBuyukEgrili } from './seri-egri-oneri'
 import { otekiSeriler, turOzeti, type TurOzeti } from './tur-ozeti'
 
@@ -165,6 +166,8 @@ export interface SeriSayfasi {
   olcu: OlcuCizimi | null
   /** Ayrıntılar, aksesuar ve SSS (`katalog_aile.seri_kaydi`); alan boş ya da bozuksa `null` (bölümler yer tutucu kalır). */
   kayit: SeriKaydi | null
+  /** "Kasalar ve Valf Grupları" gibi bağlı seri bölümleri (SR-101); ilişki yoksa boş. */
+  kasalar: KasaBolumu[]
 }
 
 // ---- teknik alanlar ----------------------------------------------------------------------------------------------------------------
@@ -454,6 +457,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     tur,
     olcu: olcuCizimiOku(aile.olcu_cizimi, dil),
     kayit: seriKaydiOku(aile.seri_kaydi, dil),
+    kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
   }
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }
   // Kapak fotoğrafı (SR-31): serinin kapağı yoksa ilk modelin fotoğrafı (modelin kendi fotoğrafı serinin yedeğinden önce).
