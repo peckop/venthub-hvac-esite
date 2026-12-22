@@ -127,7 +127,8 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · Recep sözü ayrıştırma', () => {
     for (const s of ['devam', 'başlat', 'serbest', 'yasak kalktı']) expect(m.recepSozu(sesli(s)).tip, s).toBeNull()
     expect(m.recepSozu(sesli('selam', 'Ben dokunma kuralını okudum.')).tip).toBeNull()
     expect(m.recepSozu(sesli('selam', 'serbest')).tip).toBeNull()
-    expect(m.recepSozu('Spoken on a voice call, dokunma bu satıra.\nUser (voice): selam').tip).toBeNull()
+    expect(m.recepSozu('Spoken on a voice call, dokunma bu satıra.\nUser (voice): selam').tip).toBe('koy') // başlık satırı metni sıkı yönde yazılı sayılır
+    expect(m.recepSozu('Spoken on a voice call. Transcript follows.\nUser (voice): selam').tip).toBeNull()
     // dökümden ÖNCE yazılan yazılı yasak da yakalanır; ayraç boşluk toleranslı
     expect(m.recepSozu(`dokunma\n${sesli('selam')}`).tip).toBe('koy')
     expect(m.recepSozu('Spoken on a voice call.\nUser(voice):  başka pencere açma').tip).toBe('koy')

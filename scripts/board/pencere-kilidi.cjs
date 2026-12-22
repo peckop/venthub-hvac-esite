@@ -327,7 +327,7 @@ function sesliAyir(m) {
   const once = metin.slice(0, ilk)
   const parca = metin.slice(ilk).split(/\b(\p{L}{1,32})\s*\(voice\)\s*:/iu)
   if (parca.length < 3) return { sesli: true, metin }
-  const kullanici = [once]
+  const kullanici = [once, parca[0].replace(/^spoken on a voice call/i, '')] // başlık satırındaki metin de yazılı sayılır (sıkı yön; denetçi bulgusu 3)
   for (let i = 1; i + 1 < parca.length; i += 2) if (!/^claude$/i.test(parca[i])) kullanici.push(parca[i + 1])
   return { sesli: true, metin: kullanici.join(' ').replace(/\s+/g, ' ').trim() }
 }
