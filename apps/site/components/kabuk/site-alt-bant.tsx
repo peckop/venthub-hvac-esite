@@ -20,6 +20,9 @@ const vurus = <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-h
 /** Telefonda alt bilgi yuvarlak karttır (prototip); alt boşluk sabit sekme çubuğunun payıdır. */
 const TELEFON_KART = 'mx-bosluk-16 mb-bosluk-96 mt-bosluk-32 rounded-kart md:m-0 md:rounded-none'
 
+/** S8: telefon ya da e-posta verisi yokken görünen yazı (uydurma numara yazılmaz). */
+const DEGER_YOK = '—'
+
 /** Marka adı (özel ad, çevrilmez): logo dosyası verilmediğinde yazıyla. */
 const MARKA = 'VentHub'
 
@@ -36,32 +39,32 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
   const tel = bant.iletisim?.tel
   const eposta = bant.iletisim?.eposta
   const whatsapp = bant.iletisim?.whatsapp
-  // Prototip (GR-72): telefon, e-posta ve WhatsApp satırları ad olarak her zaman görünür. Değer firma ayarından gelir (uydurulmaz); ayar boşsa satır
-  // adıyla çizilir ve İletişim sayfasına gider (Recep kararı 21 Aralık WhatsApp için, OPS 22 Aralık telefon ve e-posta için aynı kural). İletişim sayfası da yoksa satır çizilmez.
+  // Prototip (kabul turu A, altbilgi): iletişim satırları YALNIZ telefon yerleşiminde çizilir (1366'da prototipte yok). Değer firma ayarından gelir
+  // (uydurulmaz). S8: değer yokken öğe görünür kalır, değer yerine "—" yazılır (bağlantı adı etiket olur: "Telefon"); WhatsApp'ın görünen yazısı
+  // prototipte de adıdır. Adres yoksa İletişim sayfasına gider; o da yoksa satır çizilmez.
   const iletisimSayfasi = bantAdresi(bant, 'iletisim')
-  const satir = (ad: string, href: string | undefined, yeni: boolean): { ad: string; href: string; yeni: boolean }[] => {
+  const satir = (gorunen: string | undefined, etiket: string, href: string | undefined, yeni: boolean): { ad: string; etiket: string | undefined; href: string; yeni: boolean }[] => {
     const hedef = href ?? iletisimSayfasi
-    return hedef ? [{ ad, href: hedef, yeni: href !== undefined && yeni }] : []
+    return hedef ? [{ ad: gorunen ?? DEGER_YOK, etiket: gorunen === undefined ? etiket : undefined, href: hedef, yeni: href !== undefined && yeni }] : []
   }
   const iletisim = [
-    ...satir(tel ?? m('js.Telefon'), tel ? `tel:${tel.replace(/\s/g, '')}` : undefined, false),
-    ...satir(eposta ?? m('js.E-posta'), eposta ? `mailto:${eposta}` : undefined, false),
-    ...satir('WhatsApp', whatsapp ? `https://wa.me/${whatsapp}` : undefined, true),
+    ...satir(tel, m('js.Telefon'), tel ? `tel:${tel.replace(/\s/g, '')}` : undefined, false),
+    ...satir(eposta, m('js.E-posta'), eposta ? `mailto:${eposta}` : undefined, false),
+    ...satir('WhatsApp', 'WhatsApp', whatsapp ? `https://wa.me/${whatsapp}` : undefined, true),
   ]
-  /** İletişim bloğu: telefon ve masaüstü aynı satırları çizer (tek kaynak); yalnız bağlantı sınıfı ve dizilim ölçüye göre. */
-  const iletisimBlogu = (gorunum: 'telefon' | 'masaustu') =>
+  /** İletişim bloğu (yalnız telefon yerleşimi). */
+  const iletisimBlogu = () =>
     iletisim.length === 0 ? null : (
-      <nav aria-label={m('f.iletisim')} data-alt-iletisim={gorunum}>
-        <ul className={gorunum === 'telefon' ? 'flex flex-wrap gap-x-bosluk-16' : 'flex flex-col gap-bosluk-2'}>
+      <nav aria-label={m('f.iletisim')} data-alt-iletisim="telefon">
+        <ul className="flex flex-wrap gap-x-bosluk-16">
           {iletisim.map((b) => (
-            <li key={`${b.ad}|${b.href}`}>
+            <li key={`${b.etiket ?? b.ad}|${b.href}`}>
               <a
                 href={b.href}
-                className={gorunum === 'telefon' ? TELEFON_BAGLANTI : MASAUSTU_BAGLANTI}
-                {...(gorunum === 'telefon' ? {} : { style: BAGLANTI_SATIRI })}
+                className={TELEFON_BAGLANTI}
+                {...(b.etiket === undefined ? {} : { 'aria-label': b.etiket })}
                 {...(b.yeni ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               >
-                {gorunum === 'telefon' ? null : vurus}
                 {b.ad}
               </a>
             </li>
@@ -101,7 +104,7 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
           <>
             <div data-alt="telefon" className="flex flex-col gap-bosluk-12 px-bosluk-16 py-bosluk-20 md:hidden">
               <p className="font-baslik text-body font-semibold">{MARKA}</p>
-              {iletisimBlogu('telefon')}
+              {iletisimBlogu()}
               {/* `nav` değil adlı liste: tam ekran menüde de "Yasal" gezinmesi var (landmark adı tekrar etmesin). */}
               <ul aria-label={m('ds.yasal')} className="flex flex-wrap gap-x-bosluk-16">
                 {yasal.map((b) => (
@@ -132,7 +135,6 @@ export function SiteAltBant({ bant, icerik, dil }: { bant: BantAyari; icerik?: R
                     <p className="text-text-on-dark-muted" style={ACIKLAMA_SATIRI}>
                       {m(bant.kip === 'satis' ? 'f.aciklamaS' : 'f.aciklamaT')}
                     </p>
-                    {iletisimBlogu('masaustu')}
                     {dil ?? (
                       <div role="group" aria-label={m('js.Dil')} className="-ml-bosluk-6 flex gap-bosluk-4">
                         {(['TR', 'EN'] as const).map((d) => (

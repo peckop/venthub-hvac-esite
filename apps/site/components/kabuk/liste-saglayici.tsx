@@ -27,6 +27,10 @@ export interface KabukListesi {
   onSakla?: QuotePanelProps['onSakla']
   onSaklaGeri?: QuotePanelProps['onSaklaGeri']
   onSaklaSil?: QuotePanelProps['onSaklaSil']
+  /** "Listeyi paylaş" (TL-20): liste adresi paylaşılır ya da kopyalanır; yalnız model kodu ve adet adrese girer. */
+  onPaylas?: QuotePanelProps['onPaylas']
+  /** Paylaşılan adresle gelen liste (`?liste=`) bir kez içe alınır (teklif iste sayfası çağırır). */
+  iceAl?: (ogeler: readonly { sku: string; adet: number }[]) => void
   onGonder?: QuotePanelProps['onGonder']
   /** Gönderim henüz açık değil: Gönder'e basınca panel "gönderim henüz açık değil" uyarısını gösterir, talep gitmez, bilgiler kalır. */
   gonderimKapali?: boolean

@@ -58,9 +58,12 @@ export function UygulamaAlanlariGovdesi({ dil, mobil: mobilProp, anasayfaHref, m
   return (
     <main id="icerik" data-tur="uygulama-alanlari" className={UA_SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="mx-auto flex w-full max-w-icerik flex-col" style={{ gap: 'var(--bosluk-20)' }}>
-        <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
-          <SectionRail mobil={mobil} metin={serit} konum={konum} bolumler={[]} />
-        </div>
+        {/* 375'te +9 px üst boşluk (kabul turu A): telefonda şerit çizilmez (bölümsüz, geri yok) ama sarmalayıcı sütun boşluğunu tüketiyordu. */}
+        {mobil ? null : (
+          <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
+            <SectionRail mobil={mobil} metin={serit} konum={konum} bolumler={[]} />
+          </div>
+        )}
         <div data-vh-ual="" data-mob={mobil ? '1' : '0'} lang={dil.toLowerCase()} className="flex flex-col" style={{ gap: 'var(--bosluk-20)', color: 'hsl(var(--text-strong))' }}>
           <section data-screen-label="Uygulama alanları" style={{ ...KAP_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)' }}>
             <PageTitle mobil={mobil} baslik={A('ds.uygulama-alanlari')} alt={A('ds.ua-liste-alt')} />

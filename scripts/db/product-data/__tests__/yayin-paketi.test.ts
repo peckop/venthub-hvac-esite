@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PAKETLER, alanKarari, bosMu, geriAlKarari, gorselKarari, manifestIhlalleri, planKur, siraliHataMi, yasakMi } from '../yayin-paketi-kurallar.mjs'
+import { PAKETLER, alanKarari, bagintiIhlalleri, bosMu, geriAlKarari, gorselKarari, manifestIhlalleri, oranIhlalleri, planKur, siraliHataMi, yasakMi } from '../yayin-paketi-kurallar.mjs'
 import { adimlarKur, argumanlar, geriAlAdimlari, main, medyaAdresleri, medyadaOlmayanlar, raporDenetle, yazimOnayi, yedekIhlalleri, yedekKur } from '../yayin-paketi-yaz.mjs'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, writeFileSync } from 'node:fs'
@@ -129,9 +129,23 @@ describe('CA WE D içeriği', () => {
     expect(JSON.stringify(m)).not.toContain('"teknik"')
     expect(m.kaynak.not).toContain('12,57,50')
   })
-  it('ölçü tablosu katalog s.76 ile aynı: 16092 H = 80,5; 16089 E = 157', () => {
+  it('ölçü tablosu: 16092 H = 80,5 (katalog s.76); 16089 ØE = 197 (üretici sayfası; katalog 157 yazar, satır tekrarı)', () => {
     expect(m.aile.yeni.olcu_cizimi.olcu['VRT-16092'].H).toBe(80.5)
-    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-16089'].E).toBe(157)
+    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-16089'].E).toBe(197)
+    expect(m.aile.yeni.olcu_cizimi.kaynak.not).toContain('157')
+  })
+  it('H + E/2 bağıntısı gövde boyu başına sabit (büyük 179,5, küçük 141,5); bozulursa yakalanır', () => {
+    const oc = m.aile.yeni.olcu_cizimi
+    expect(bagintiIhlalleri(oc)).toEqual([])
+    const k = klon(oc)
+    k.olcu['VRT-16089'].E = 157
+    expect(bagintiIhlalleri(k).join(' | ')).toContain('A=360 grubunda VRT-16089')
+    const b = klon(oc)
+    delete b.olcu['VRT-16087'].H
+    expect(bagintiIhlalleri(b).join(' | ')).toContain('terim eksik')
+    const y = klon(oc)
+    delete y.baginti
+    expect(bagintiIhlalleri(y)).toEqual([])
   })
 })
 
@@ -139,9 +153,52 @@ describe('Sanikit içeriği', () => {
   const m = oku('sanikit')
   it('performans değeri yok: teknik alana dokunulmaz; ölçüler s.103/s.105 ile aynı; görsel yükleme yok (medyada var)', () => {
     expect(JSON.stringify(m)).not.toContain('"teknik"')
-    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-25095']).toEqual({ A: 318, B: 299, C: 399, D: 215, E: 125, F: 160, G: 85 })
-    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-25096']).toEqual({ A: 578, B: 722, C: 366, D: 148, E: 125 })
-    expect(m.yuklenecekGorseller).toEqual([])
+    // 250: ØF ve G üretici ürün sayfasından (katalog s.103 tablosu 160 / 85 yazıyor, çizimle çelişir); 400: C ve D çizimle çeliştiği için yok
+    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-25095']).toEqual({ A: 318, B: 299, C: 399, D: 215, E: 125, F: 85, G: 478 })
+    expect(m.aile.yeni.olcu_cizimi.olcu['VRT-25096']).toEqual({ A: 578, B: 722, E: 125 })
+  })
+  it('KTL-208 oran kuralı: tablo değeri çizimle çelişirse yakalanır (katalogdaki 160/85 ve 400 C/D), istisna gerekçeyle kabul edilir, CA WE D çizimi tutarlı', () => {
+    const oc = JSON.parse(JSON.stringify(m.aile.yeni.olcu_cizimi))
+    expect(oranIhlalleri(oc)).toEqual([])
+    const kat = JSON.parse(JSON.stringify(oc))
+    kat.olcu['VRT-25095'].F = 160
+    kat.olcu['VRT-25095'].G = 85
+    expect(oranIhlalleri(kat).join(' | ')).toContain('VRT-25095 G: tablo 85 çizimle çelişiyor')
+    const cd = JSON.parse(JSON.stringify(oc))
+    cd.olcu['VRT-25096'].C = 366
+    cd.olcu['VRT-25096'].D = 148
+    const h = oranIhlalleri(cd).join(' | ')
+    expect(h).toContain('VRT-25096 C: tablo 366')
+    expect(h).toContain('VRT-25096 D: tablo 148')
+    const e = JSON.parse(JSON.stringify(oc))
+    delete e.cizim[1].oranIstisna
+    expect(oranIhlalleri(e).join(' | ')).toContain('VRT-25096 E: tablo 125')
+    // CA WE D s.76 (manifestte olcumPx yok; çizimde ölçülen çizgi uzunlukları burada, küçük boy VRT-16091 referans)
+    const ca = { olcu: { 'VRT-16091': { A: 262, B: 345, C: 127, D: 113, E: 97, G: 142, H: 93 } }, cizim: [{ kaynakSayfa: 76, referansModel: 'VRT-16091', olcumPx: { A: 346, B: 454, C: 170, D: 152, E: 128, G: 188, H: 123 } }] }
+    expect(oranIhlalleri(ca)).toEqual([])
+    expect(oranIhlalleri({ olcu: ca.olcu, cizim: [{ ...ca.cizim[0], olcumPx: { A: 346 } }] }).join(' | ')).toContain('en az 3 ölçülebilir harf')
+  })
+  it('KTL-208: iki model de kendi çizimine bağlı (250 → s.103, 400 → s.105); her harfin konumu ya da "çizimde yok" kaydı var; yükleme listesi yalnız 250 çizimi', () => {
+    const c = m.aile.yeni.olcu_cizimi.cizim as Array<{ kaynakSayfa: number; modeller: string[]; gorsel: string; konum: Record<string, unknown> }>
+    expect(c.map((x) => [x.kaynakSayfa, x.modeller])).toEqual([[103, ['VRT-25095']], [105, ['VRT-25096']]])
+    expect(Object.keys(c[0].konum).sort()).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G'])
+    expect(Object.values(c[0].konum).every((k) => Array.isArray(k))).toBe(true)
+    // 400: ØE çizimde var (s.105 sayfa kelime kutusu), F ve G yok
+    expect(Array.isArray(c[1].konum.E)).toBe(true)
+    expect(c[1].konum.F).toBe('çizimde yok')
+    expect(m.yuklenecekGorseller.map((y: { hedef: string }) => y.hedef)).toEqual([c[0].gorsel])
+    expect(m.eksikGorseller).toEqual([])
+  })
+  it('KTL-208 kuralları: geçersiz konum, paket dışı model ve geçersiz yükleme kaynağı yakalanır; katalog sayfası kırpması geçerli kaynaktır', () => {
+    const k = klon(m)
+    k.aile.yeni.olcu_cizimi.cizim[0].konum.A = [1.4, 0.2]
+    k.aile.yeni.olcu_cizimi.cizim[0].modeller = ['VRT-99999']
+    k.yuklenecekGorseller[0].kaynaklar[0] = { belge: 'x' }
+    const h = manifestIhlalleri(k, 'sanikit').join(' | ')
+    expect(h).toContain('konum[A] geçersiz')
+    expect(h).toContain('paketin dışında')
+    expect(h).toContain('katalog sayfası kırpması değil')
+    expect(manifestIhlalleri(m, 'sanikit')).toEqual([])
   })
 })
 

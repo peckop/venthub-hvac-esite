@@ -137,6 +137,14 @@ describe('SpaceStory', () => {
     rerender(<SpaceStory tam gorsel="/g.jpg" baslik="X" dugme={{ ad: 'Git', href: 'javascript:alert(1)' }} />)
     expect(screen.getByRole('link', { name: 'Git' }).getAttribute('href')).toBe('#')
   })
+
+  it('UA-73: tam kipte metin kutusu masaüstünde content-box (max-width yalnız içeriği sınırlar), telefonda varsayılan', () => {
+    const { container, rerender } = render(<SpaceStory tam gorsel="/g.jpg" baslik="Mağaza" metin="Metin" />)
+    const kutu = () => container.querySelector('h2')?.parentElement as HTMLElement
+    expect(kutu().style.boxSizing).toBe('content-box')
+    rerender(<SpaceStory tam mobil gorsel="/g.jpg" baslik="Mağaza" metin="Metin" />)
+    expect(kutu().style.boxSizing).toBe('')
+  })
 })
 
 describe('HomeHero', () => {

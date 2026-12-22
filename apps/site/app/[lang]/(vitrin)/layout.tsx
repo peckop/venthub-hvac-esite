@@ -21,7 +21,13 @@ export default async function VitrinDuzeni({
   const { lang } = await params
   const dil = dilMi(lang) ? lang : VARSAYILAN_DIL
   return (
-    <TeklifKabugu dil={dil} adresler={{ karsilastir: rotaAdresi('sabit', 'karsilastir', dil) ?? `/${dil}` }}>
+    <TeklifKabugu
+      dil={dil}
+      adresler={{
+        karsilastir: rotaAdresi('sabit', 'karsilastir', dil) ?? `/${dil}`,
+        teklifIste: rotaAdresi('sabit', 'teklif-iste', dil) ?? `/${dil}`,
+      }}
+    >
       <SiteShell metin={metin} bant={bant} ekler={<CerezBandi {...cerez} />}>
         {children}
       </SiteShell>

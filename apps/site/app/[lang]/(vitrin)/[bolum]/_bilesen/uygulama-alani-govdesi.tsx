@@ -26,8 +26,10 @@ import { UA_SAYFA_KABI_SINIFI, uaMetinKur } from './uygulama-alanlari-ortak'
  * h1 (OPS kararı): görünüş prototiple aynıdır; her sayfanın İLK görünen başlığının etiketi h1 olur. Kapak varsa kapak (PageCover zaten h1), yoksa hikâye
  * başlığı, o da yoksa (mekân) ilk ürün bölümünün başlığı. Yeni görünür başlık uydurulmaz: hikâyesiz ve bölümsüz mekânda h1 çıkmaz (UA-133, raporda).
  *
- * BİLİNÇLİ FARK (OPS kararı): (1) bina bölümü yan boşluğu telefonda 0 (sayfa kabı `px-bosluk-16` zaten verir); prototipte `--oluk` tanımsızdı ve telefonda da 40 uygulanıyordu.
- * (2) Mekânda telefonda "‹ Uygulama alanları" geri bağlantısı kök adrese gider (prototipte `href:'#'`); konumun "Uygulama alanları" öğesi bağlantılıdır (prototipte düz metin).
+ * Bina bölümü (UA-85/89/90, kabul turu A, OPS kararı: prototip esas): bölüm `width:100%` almaz; `margin:0 auto` ile sütun akışında içeriğe daralır ve ortalanır
+ * (prototip Konut 584 px, Ofis 713 px) ve yan boşluk her ölçüde 40 px'tir (prototipte `--oluk` tanımsız; telefonda kartlar 263 px, x=56).
+ *
+ * BİLİNÇLİ FARK (OPS kararı): (2) Mekânda telefonda "‹ Uygulama alanları" geri bağlantısı kök adrese gider (prototipte `href:'#'`); konumun "Uygulama alanları" öğesi bağlantılıdır (prototipte düz metin).
  * (3) Mekân kartında odak halkası (focus-visible) vardır (prototipte yoktu, kural 8).
  */
 
@@ -104,9 +106,15 @@ export function UygulamaAlaniGovdesi({ dil, tur, ad, mobil: mobilProp, anasayfaH
   return (
     <main id="icerik" data-tur="uygulama-alani" className={UA_SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
       <div className="mx-auto flex w-full max-w-icerik flex-col" style={{ gap: 'var(--bosluk-20)' }}>
-        <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
+        {/* 375'te +9 px üst boşluk (kabul turu A): KabukSerit telefonda geriyi başlığa bırakır, bölümü yoksa hiçbir şey çizmez; sarmalayıcı yine
+            sütun boşluğunu tüketiyordu. Telefonda şerit çizilmez ama üst sayfa kaydı (geri) için KabukSerit yerinde kalır, sarmalayıcı yok. */}
+        {mobil ? (
           <KabukSerit mobil={mobil} metin={serit} konum={konum} geri={geri} bolumler={[]} />
-        </div>
+        ) : (
+          <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
+            <KabukSerit mobil={mobil} metin={serit} konum={konum} geri={geri} bolumler={[]} />
+          </div>
+        )}
         <div data-vh-uygulama-alani="" data-mob={mobil ? '1' : '0'} lang={dilKodu} className="flex flex-col" style={{ gap: 'var(--sayfa-ara)', color: 'hsl(var(--text-strong))', paddingBottom: 'var(--bosluk-40)' }}>
           {kapak ? (
             <div style={KAP_STILI}>
@@ -117,7 +125,7 @@ export function UygulamaAlaniGovdesi({ dil, tur, ad, mobil: mobilProp, anasayfaH
             <SpaceStory h1 tam={!!hikaye.tam} ust={hikaye.ust} baslik={hikaye.baslik} metin={hikaye.metin} gorsel={hikaye.gorsel} gorselAlt={ad} yerTutucu={A('ds.mekan-foto')} mobil={mobil} />
           ) : null}
           {bina && kartlar.length > 0 ? (
-            <section data-screen-label="Bina türü · mekânlar" style={{ width: '100%', maxWidth: 1060, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--bosluk-32) ' + (mobil ? '0' : 'var(--bosluk-40)') + ' var(--bosluk-64)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)' }}>
+            <section data-screen-label="Bina türü · mekânlar" style={{ maxWidth: 1060, margin: '0 auto', boxSizing: 'border-box', padding: 'var(--bosluk-32) var(--bosluk-40) var(--bosluk-64)', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-20)' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 'var(--bosluk-12) var(--bosluk-24)' }}>
                 <SectionHeading baslik={A('ds.bina-mekanlar', { ad })} mobil={mobil} />
                 {teklifHref ? <Button tur="ana" href={teklifHref}>{A('t.teklif-iste')}</Button> : null}

@@ -84,3 +84,29 @@ export async function uygulamaGovdesiVarsa({ dil, adres, tur }: UygulamaGovdeGir
     />
   )
 }
+
+const ACIKLAMA_SINIRI = 155
+
+/** Açıklamayı sözcük sınırında keser (arama sonucu snippet'i ~155 karakter); kesilirse "…" ile biter. */
+function aciklamaKes(metin: string): string {
+  const tek = metin.replace(/\s+/g, ' ').trim()
+  if (tek.length <= ACIKLAMA_SINIRI) return tek
+  const kes = tek.slice(0, ACIKLAMA_SINIRI - 1)
+  return `${kes.slice(0, Math.max(kes.lastIndexOf(' '), 1)).replace(/[\s,.;:–-]+$/u, '')}…`
+}
+
+/**
+ * Bina türü ve mekân sayfalarının `description` metni (UA-136): sayfada çizilen hikâye metni, yoksa hikâye başlığı ("<ad>: <başlık>"). İkisi de yoksa `null`
+ * (uydurma açıklama yazılmaz; sayfa title ile kalır). Uygulama alanı değilse ya da okunamazsa `null` (üst veri hatası sayfayı düşürmez).
+ */
+export async function uygulamaAciklamasi({ dil, adres, tur }: UygulamaGovdeGirdisi): Promise<string | null> {
+  if (tur !== 'uygulama') return null
+  const kod = adresCoz(adres)?.kimlik
+  if (kod === undefined) return null
+  const veri = await uygulamaSayfaVerisi(dil, kod, UYGULAMA_ALANLARI_YUKLEYICILERI).catch(() => null)
+  const hikaye = veri?.hikaye
+  if (veri === null || hikaye === null || hikaye === undefined) return null
+  const metin = hikaye.metin?.trim() ?? ''
+  if (metin !== '') return aciklamaKes(metin)
+  return hikaye.baslik.trim() === '' ? null : aciklamaKes(`${veri.ad}: ${hikaye.baslik}`)
+}

@@ -18,7 +18,7 @@ import { modelGovdesiVarsa } from '../_bilesen/model-govdesi'
 import { GrupGovdesi, grupSayfaVerisi } from '../_bilesen/grup-govdesi'
 import { seriGovdesiVarsa } from '../_bilesen/seri-govdesi'
 import { turGovdesiVarsa } from '../_bilesen/tur-govdesi'
-import { uygulamaGovdesiVarsa } from '../_bilesen/uygulama-alanlari'
+import { uygulamaAciklamasi, uygulamaGovdesiVarsa } from '../_bilesen/uygulama-alanlari'
 import { yaziAdresiMi, yaziGovdesi, yaziUstVerisi } from '../_bilesen/yazi-sayfasi'
 import { yaziStatikParametreleri } from '@/lib/yazi/statik'
 
@@ -73,6 +73,9 @@ export async function generateMetadata({ params }: SayfaParametreleri): Promise<
     if (adres !== null) languages[dil] = adres
   }
   const ustVeri: Metadata = { title: cozum.ad, alternates: { canonical: cozum.adres, languages } }
+  // Uygulama alanı (UA-136): sayfada çizilen hikâyeden description; hikâyesi yoksa yalnız title.
+  const aciklama = await uygulamaAciklamasi({ dil: lang, adres: cozum.adres, tur: cozum.tur })
+  if (aciklama !== null) return { ...ustVeri, description: aciklama }
   if (!markaTuruMu(cozum.tur)) return ustVeri
   // Marka (URN-202): ürünü olmayan marka sayfası açık kalır ama arama motoruna kapalıdır. Marka yoksa (çözümden sonra kalkmış) üst veri boş.
   const marka = await markaSayfasiIcerigi(slug, lang, MARKA_YUKLEYICILERI)

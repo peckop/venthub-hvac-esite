@@ -199,6 +199,15 @@ describe('mekân sayfası: /tr/uygulama-alanlari/<mekân> (UA-98…UA-108, URN-2
       languages: { tr: '/tr/uygulama-alanlari/otopark-havalandirmasi', en: '/en/applications/car-park-ventilation' },
     })
     expect(ust.robots).toBeUndefined()
+    // UA-136: hikâyesi olmayan sayfada description uydurulmaz.
+    expect(ust.description).toBeUndefined()
+  })
+
+  it('üst veri: description sayfada çizilen hikâye metninden (UA-136), yoksa yalnız hikâye başlığından; dile göre', async () => {
+    const tr = await mahalUstVerisi(mahalOzellik('/tr/uygulama-alanlari/banyo-havalandirmasi'))
+    const en = await mahalUstVerisi(mahalOzellik('/en/applications/bathroom-ventilation'))
+    expect(tr.description).toBe('Zaman ayarlı fan.')
+    expect(en.description).toBe('Timer fan.')
   })
 })
 

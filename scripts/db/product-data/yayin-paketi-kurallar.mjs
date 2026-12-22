@@ -73,7 +73,18 @@ export function manifestIhlalleri(m, adi) {
   const oc = yeniAile.olcu_cizimi
   if (oc) {
     if (!oc.olcu || typeof oc.olcu !== 'object') h.push('olcu_cizimi.olcu yok')
-    for (const c of oc.cizim ?? []) if (c.gorsel && !String(c.gorsel).startsWith(`${MEDYA}/`)) h.push(`olcu_cizimi.cizim görseli medya adresinde değil: ${c.gorsel}`)
+    for (const c of oc.cizim ?? []) {
+      if (c.gorsel && !String(c.gorsel).startsWith(`${MEDYA}/`)) h.push(`olcu_cizimi.cizim görseli medya adresinde değil: ${c.gorsel}`)
+      for (const s of c.modeller ?? []) if (!skular.includes(s)) h.push(`olcu_cizimi.cizim modeli paketin dışında: ${s}`)
+      // her harf için konum ya da açık "çizimde yok"; konum çizim görselinin 0-1 aralığında oranıdır
+      for (const harf of oc.harf ?? []) {
+        const k = c.konum?.[harf]
+        const gecerli = k === 'çizimde yok' || (Array.isArray(k) && k.length === 2 && k.every((q) => typeof q === 'number' && q >= 0 && q <= 1))
+        if (!gecerli) h.push(`olcu_cizimi.cizim (s.${c.kaynakSayfa}) konum[${harf}] geçersiz: ${JSON.stringify(k)}`)
+      }
+    }
+    h.push(...oranIhlalleri(oc))
+    h.push(...bagintiIhlalleri(oc))
     for (const s of skular) {
       const satir = oc.olcu?.[s]
       if (!satir) { h.push(`olcu_cizimi.olcu[${s}] yok`); continue }
@@ -85,7 +96,71 @@ export function manifestIhlalleri(m, adi) {
   }
   for (const y of m.yuklenecekGorseller ?? []) {
     if (!String(y.hedef).startsWith(`${MEDYA}/`)) h.push(`yüklenecek görselin hedefi medya adresinde değil: ${y.hedef}`)
-    for (const k of y.kaynaklar ?? []) if (!String(k.adres).startsWith('https://www.vortice.com/')) h.push(`yükleme kaynağı üretici sitesinde değil: ${k.adres}`)
+    for (const k of y.kaynaklar ?? []) {
+      // iki geçerli kaynak: üretici sitesindeki dosya (adres) ya da resmî katalog PDF'inin bir sayfası (belge + sayfa + kırpma; kaynak dizininde olan baskı)
+      const pdf = !k.adres && typeof k.belge === 'string' && Number.isInteger(k.sayfa) && k.sayfa > 0 && Array.isArray(k.kirpma?.x) && Array.isArray(k.kirpma?.y)
+      if (!pdf && !String(k.adres).startsWith('https://www.vortice.com/')) h.push(`yükleme kaynağı üretici sitesinde ya da katalog sayfası kırpması değil: ${k.adres ?? k.belge}`)
+    }
+  }
+  return h
+}
+
+/**
+ * Ölçü tablosu bağıntısı (KTL-209, OPS kuralı): bazı ölçüler aynı gövdede sabit toplam verir (CA WE D: H + E/2). `oc.baginti` bildirilirse,
+ * `grup` harfi (gövde boyu, ör. A) aynı olan satırlarda terimler toplamı eşit olmalı; sapan satır kaynağı çelişkilidir (baskı hatası, satır tekrarı).
+ * Bildirim yoksa kontrol atlanır (eski manifestlerin özeti değişmesin diye).
+ */
+export function bagintiIhlalleri(oc) {
+  const h = []
+  for (const b of oc?.baginti ?? []) {
+    const gruplar = new Map()
+    for (const [sku, satir] of Object.entries(oc.olcu ?? {})) {
+      if (typeof satir[b.grup] !== 'number') continue
+      const t = b.terimler.map(([harf, k]) => (typeof satir[harf] === 'number' ? satir[harf] * k : null))
+      if (t.includes(null)) { h.push(`olcu_cizimi.baginti ${b.ad}: ${sku} satırında terim eksik`); continue }
+      const toplam = t.reduce((x, y) => x + y, 0)
+      gruplar.set(satir[b.grup], [...(gruplar.get(satir[b.grup]) ?? []), { sku, toplam }])
+    }
+    for (const [g, satirlar] of gruplar) {
+      const ilk = satirlar[0].toplam
+      for (const x of satirlar) if (Math.abs(x.toplam - ilk) > (b.tolerans ?? 0.01)) h.push(`olcu_cizimi.baginti ${b.ad}: ${b.grup}=${g} grubunda ${x.sku} toplamı ${x.toplam}, ${satirlar[0].sku} toplamı ${ilk}`)
+    }
+  }
+  return h
+}
+
+const ORAN_TOLERANSI = 0.15
+const ORAN_EN_AZ_PX = 50
+
+/**
+ * Ölçü çizimi oran kontrolü (KTL-208, OPS kuralı): çizimde bir ölçünün çizgi uzunluğu (piksel, `olcumPx`) ile tablodaki değeri
+ * (`referansModel` satırı) aynı ölçekte olmalı; ölçek, harflerin mm/piksel oranlarının ortancasıdır. Bir harf ortancadan
+ * %15'ten fazla sapıyorsa tablo çizimle çelişiyordur (sütun kayması, baskı hatası): değer pakete konmaz ya da ikinci
+ * üretici kaynağıyla düzeltilir; sapma gerekçesi `oranIstisna[harf]` metniyle yazılırsa kabul edilir. Piksel olcumPx
+ * yoksa kontrol atlanır (eski manifestlerin özeti değişmesin diye); yeni paketlerde olcumPx zorunlu tutulur (PR kuralı).
+ * 50 pikselden kısa çizgiler ölçü hatası payı yüzünden karşılaştırılmaz.
+ */
+export function oranIhlalleri(oc) {
+  const h = []
+  for (const c of oc?.cizim ?? []) {
+    if (!c.olcumPx) continue
+    const ref = c.referansModel
+    const satir = oc.olcu?.[ref]
+    if (!satir) { h.push(`olcu_cizimi.cizim (s.${c.kaynakSayfa}) referansModel ${ref} ölçü tablosunda yok`); continue }
+    const orani = {}
+    for (const [harf, px] of Object.entries(c.olcumPx)) {
+      if (typeof px !== 'number' || px < ORAN_EN_AZ_PX || typeof satir[harf] !== 'number') continue
+      orani[harf] = satir[harf] / px
+    }
+    const degerler = Object.values(orani).sort((a, b) => a - b)
+    if (degerler.length < 3) { h.push(`olcu_cizimi.cizim (s.${c.kaynakSayfa}) oran kontrolü için en az 3 ölçülebilir harf gerekir`); continue }
+    const ortanca = degerler[Math.floor(degerler.length / 2)]
+    for (const [harf, o] of Object.entries(orani)) {
+      const sapma = Math.abs(o / ortanca - 1)
+      if (sapma > ORAN_TOLERANSI && bosMu(c.oranIstisna?.[harf])) {
+        h.push(`olcu_cizimi.cizim (s.${c.kaynakSayfa}) ${ref} ${harf}: tablo ${satir[harf]} çizimle çelişiyor (ölçekten beklenen ≈ ${Math.round(c.olcumPx[harf] * ortanca)}, sapma %${Math.round(sapma * 100)})`)
+      }
+    }
   }
   return h
 }

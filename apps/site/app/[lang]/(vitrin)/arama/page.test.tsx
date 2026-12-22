@@ -101,7 +101,9 @@ describe('sonuç sayfası', () => {
     expect(document.body.textContent).toContain('31 sonuç')
     expect(screen.getByRole('heading', { level: 2, name: 'Ürünler' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'Modeller' })).toBeTruthy()
-    expect(document.body.textContent).toContain('30 model')
+    // AR-15/18: başlık sayısı yalnız sayıdır ("Modeller 30"), "30 model" sözcüğü yok.
+    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' }).nextElementSibling?.textContent).toBe('30')
+    expect(screen.getByRole('heading', { level: 2, name: 'Ürünler' }).nextElementSibling?.textContent).toMatch(/^\d+$/)
     const h = hrefler()
     expect(h).toContain('/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari')
     // Eşit puanda kısa ad önce: uzun adlı VRT-17160 ikinci sayfadadır (aşağıdaki test).
@@ -212,7 +214,9 @@ describe('sonuçsuz sayfa', () => {
     await ciz('tr', { q: 'xqzvwk' })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('“xqzvwk” ile eşleşen ürün bulunamadı.')
     expect(document.body.textContent).toContain('Yazımı denetleyin; model kodu, ürün adı ya da ürün türü yazabilirsiniz.')
-    expect(screen.getByRole('heading', { level: 2, name: 'Ürün gruplarından seçin' })).toBeTruthy()
+    // AR-28: etiket düz metindir, `h2` değildir (prototip `span`).
+    expect(screen.queryByRole('heading', { level: 2, name: 'Ürün gruplarından seçin' })).toBeNull()
+    expect(screen.getByText('Ürün gruplarından seçin').tagName).toBe('SPAN')
     expect(screen.getByRole('link', { name: 'Konut Havalandırma Ürünleri' }).getAttribute('href')).toBe('/tr/urunler/konut-havalandirma-urunleri')
     // Modeli olmayan (sayımı yok) grup önerilmez.
     expect(screen.queryByRole('link', { name: 'Kanal Fanları' })).toBeNull()
@@ -238,7 +242,7 @@ describe('sonuçsuz sayfa', () => {
     sahte.kategoriModelSayilariYukle.mockResolvedValue([])
     await ciz('tr', { q: 'lineo' })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('“lineo” ile eşleşen ürün bulunamadı.')
-    expect(screen.queryByRole('heading', { level: 2, name: 'Ürün gruplarından seçin' })).toBeNull()
+    expect(screen.queryByText('Ürün gruplarından seçin')).toBeNull()
   })
 
   it('axe: ihlal yok', async () => {
@@ -271,7 +275,7 @@ describe('tek karakterli sorgu (AR-30)', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('“a” ile eşleşen ürün bulunamadı.')
     expect(document.body.textContent).toContain('Yazımı denetleyin')
     expect(document.body.textContent).not.toContain('En az 2 harf')
-    expect(screen.getByRole('heading', { level: 2, name: 'Ürün gruplarından seçin' })).toBeTruthy()
+    expect(screen.getByText('Ürün gruplarından seçin')).toBeTruthy()
     for (const y of [sahte.yayindakiSerilerYukle, sahte.aileModelleriYukle]) expect(y).not.toHaveBeenCalled()
   })
 
@@ -379,7 +383,7 @@ describe('süzgeç paneli (AR-10..13)', () => {
     expect(secili.textContent).toContain('✓')
     expect(document.body.textContent).toContain('2 sonuç')
     expect(screen.queryByRole('heading', { level: 2, name: 'Kanal Fanları' })).toBeNull()
-    expect(document.body.textContent).toContain('1 model')
+    expect(screen.getByRole('heading', { level: 2, name: 'Modeller' }).nextElementSibling?.textContent).toBe('1')
     secili.click()
     expect(git.push).toHaveBeenLastCalledWith('/tr/arama?q=lineo', { scroll: false })
     ;(document.querySelector('[data-arama-temizle]') as HTMLElement).click()

@@ -4,10 +4,11 @@ import type { Dil } from '@/lib/dil'
 import { rotaAdresi } from '@/lib/rota'
 import type { KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { modelListeAdlari } from './marka-on-eki'
 import tetikDosyasi from './arama-sayfa-tetikleri.json'
 import { teknikMetni } from './grup'
 import { kartDegerleri, kategoriSutunlari, type SutunKodu } from './kart-ozellikleri'
-import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
+import { aileKisaAdi, dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 
 /**
  * Arama sonuç sayfasının verisi (URN-203 D1). Veritabanına sorgu atılmaz: önbellekli katalog okumalarından (kategori ağacı, yayındaki
@@ -269,7 +270,7 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
         aileId: aile.id,
         kategoriId: aile.kategori_id,
         markaId: aile.marka_id,
-        adlar: { tr: dilAdi(satir.ad_tr, satir.ad_en, 'tr'), en: dilAdi(satir.ad_tr, satir.ad_en, 'en') },
+        adlar: modelListeAdlari(satir, markalar.find((k) => k.id === aile.marka_id)?.ad.trim(), aile.kod),
         adresler: { tr: modelBaglantilari([satir], 'tr')[0]?.href ?? null, en: modelBaglantilari([satir], 'en')[0]?.href ?? null },
         metinler: [baglanti.ad, satir.sku, satir.model_kodu ?? ''],
       }
@@ -281,7 +282,7 @@ async function veriOku(dil: Dil, y: AramaYukleyicileri): Promise<Veri> {
     }
     if (seriModelleri.length === 0) return
     modeller.push(...seriModelleri)
-    const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+    const kisaAd = aileKisaAdi(aile, dil)
     seriler.push({
       aile,
       ad: kart.ad,

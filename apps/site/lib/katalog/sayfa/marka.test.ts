@@ -474,7 +474,7 @@ describe('markaSayfasi: ürün grubuna göre seriler ve kapak dalları (MRK-12, 
     expect(sayfa.gruplar).toEqual([])
     expect(sayfa.grupsuz).toHaveLength(sayfa.seriler.length)
     expect(sayfa.seriler.map((s) => s.ad)).toContain('Çok Modelli')
-    expect(sayfa.dallar[0]?.id).toBe('az')
+    expect(sayfa.dallar[0]?.id).toBe('cok')
   })
 
   it('girdi değişmez', () => {

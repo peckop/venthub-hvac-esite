@@ -4,6 +4,7 @@ import { BOLUMLER, adresCoz, type RotaTuru } from '@/lib/rota'
 import type { KatalogKategoriSayimi, KategoriDugumu } from '@/lib/services/katalog'
 import type { KatalogAile, KatalogMarka, KatalogMarkaSerisi, KatalogModelOzet } from '@/lib/services/katalog/tipler'
 import { sayfaYolu } from './cozum'
+import { seriKaydiOku } from './seri-kaydi'
 
 /**
  * Ürünler kökü, kategori ve seri sayfalarının liste içeriği (URN-189 kök + D1 + D2, OPS-754). SAF: DB satırlarını alır,
@@ -25,6 +26,14 @@ export function urunlerKokuMu(dil: Dil, bolum: string): boolean {
 export function dilAdi(tr: string | null, en: string | null, dil: Dil): string | null {
   const ad = (dil === 'tr' ? tr : en)?.trim() ?? ''
   return ad === '' ? null : ad
+}
+
+/**
+ * Serinin kısa adı: `katalog_aile.kisa_ad_*`, boşsa `seri_kaydi.kisaAd` (canlıda kolon boş, kısa ad seri kaydında; URN-245/SR-14/20/21). Hiçbiri yoksa
+ * `null` (çağıran tam ada düşer). Her seri kısa adı bu işlevden okunur ki kart, başlık ve kırıntı aynı adı göstersin.
+ */
+export function aileKisaAdi(aile: Pick<KatalogAile, 'kisa_ad_tr' | 'kisa_ad_en' | 'seri_kaydi'>, dil: Dil): string | null {
+  return dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil) ?? seriKaydiOku(aile.seri_kaydi, dil)?.kisaAd ?? null
 }
 
 /**
@@ -233,7 +242,7 @@ export function seriKartlari(aileler: readonly KatalogAile[], dil: Dil, modelSay
     const kart: SeriKarti = { slug: slugKolonu(aile, dil) ?? aile.kod, ad }
     const sayi = modelSayilari?.get(aile.id)
     if (sayi !== undefined) kart.modelSayisi = sayi
-    const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+    const kisaAd = aileKisaAdi(aile, dil)
     if (kisaAd !== null && kisaAd !== ad) kart.kisaAd = kisaAd
     const href = urunlerAdresi(dil, slugKolonu(aile, dil), ['aile'])
     if (href !== undefined) kart.href = href

@@ -11,7 +11,8 @@ import type {
   KatalogModelOzet,
   KatalogUstAile,
 } from '@/lib/services/katalog/tipler'
-import { dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
+import { modelListeAdlari } from './marka-on-eki'
+import { aileKisaAdi, dilAdi, modelBaglantilari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, kategoriSutunlari, sutunSec, type SutunKodu } from './kart-ozellikleri'
 import { egriKademeleri, type EgriKademesi } from './model-sayfasi'
 import { olcuCizimiOku, type OlcuCizimi } from './olcu-cizimi'
@@ -270,7 +271,14 @@ interface OlculuModel {
   teknik: Json
 }
 
-function modelSatiri(model: KatalogModelOzet, sutunlar: readonly SutunKodu[], dil: Dil, foto: { gorseller: string[]; seriGorseli: boolean }): OlculuModel | null {
+function modelSatiri(
+  model: KatalogModelOzet,
+  sutunlar: readonly SutunKodu[],
+  dil: Dil,
+  foto: { gorseller: string[]; seriGorseli: boolean },
+  markaAdi: string | undefined,
+  aileKodu: string,
+): OlculuModel | null {
   const ad = dilAdi(model.ad_tr, model.ad_en, dil)
   if (ad === null) return null
   const baglanti = modelBaglantilari([model], dil)[0]
@@ -290,7 +298,7 @@ function modelSatiri(model: KatalogModelOzet, sutunlar: readonly SutunKodu[], di
     }),
     suz,
     gorseller: foto.gorseller,
-    adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
+    adlar: modelListeAdlari(model, markaAdi, aileKodu),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
     debi: teknikSayi(model.teknik, TEKNIK.debi),
     egri: [],
@@ -421,7 +429,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
 
   const cifter: OlculuModel[] = []
   for (const m of modeller) {
-    const satir = modelSatiri(m, sutunlar, dil, seriModelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kapak))
+    const satir = modelSatiri(m, sutunlar, dil, seriModelFotosu(m.sku, galeriler.get(m.id) ?? [], seriYollari.get(m.id) ?? [], kapak), markalar.find((k) => k.id === aile.marka_id)?.ad.trim(), aile.kod)
     if (satir !== null) cifter.push(satir)
   }
   // Ses ve eğri kademeleri: seri başına ikişer TEK toplu okuma (model başına değil), birlikte.
@@ -481,7 +489,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
   const kapakYedegi = sirali.find((m) => m.gorseller[0] !== undefined && m.seriGorseli !== true)?.gorseller[0] ?? sirali.find((m) => m.gorseller[0] !== undefined)?.gorseller[0]
   if (kapak !== null) sonuc.kapakFoto = kapak
   else if (kapakYedegi !== undefined) sonuc.kapakFoto = kapakYedegi
-  const kisaAd = dilAdi(aile.kisa_ad_tr, aile.kisa_ad_en, dil)
+  const kisaAd = aileKisaAdi(aile, dil)
   if (kisaAd !== null && kisaAd !== ad) sonuc.kisaAd = kisaAd
   return sonuc
 }

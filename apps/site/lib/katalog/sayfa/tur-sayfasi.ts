@@ -1,6 +1,7 @@
 import type { Json } from '@db/database.types'
 import type { Dil } from '@/lib/dil'
 import type { KatalogAile, KatalogKategoriSss, KatalogMarka, KatalogModelGorsel, KatalogModelOzet } from '@/lib/services/katalog/tipler'
+import { modelListeAdlari } from './marka-on-eki'
 import { markasizAd } from './grup-istemci'
 import { dilAdi, modelBaglantilari, seriKartlari, urunlerAdresi, type SeriKarti } from './icerik'
 import { kartDegerleri, type KartDegeri, type SutunKodu } from './kart-ozellikleri'
@@ -189,7 +190,7 @@ export function aralikYazisi(degerler: readonly number[], dil: Dil): string {
 /** Model satırı (SAF). `markaAdi` modelin serisinin markası; yoksa alan yazılmaz. */
 export function turModeli(
   model: KatalogModelOzet,
-  seri: { slug: string; ad: string; href?: string },
+  seri: { slug: string; ad: string; href?: string; kod?: string },
   sutunlar: readonly SutunKodu[],
   dil: Dil,
   markaAdi: string | undefined,
@@ -212,7 +213,7 @@ export function turModeli(
     sku: model.sku,
     ad,
     seri: seri.ad,
-    adlar: { tr: dilAdi(model.ad_tr, model.ad_en, 'tr'), en: dilAdi(model.ad_tr, model.ad_en, 'en') },
+    adlar: modelListeAdlari(model, markaAdi, seri.kod ?? ''),
     adresler: { tr: modelBaglantilari([model], 'tr')[0]?.href ?? null, en: modelBaglantilari([model], 'en')[0]?.href ?? null },
     degerler: sutunlar.map((k) => {
       const d = degerler.find((x) => x.k === k)
