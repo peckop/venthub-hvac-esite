@@ -23,6 +23,7 @@ const sahte = vi.hoisted(() => ({
   push: vi.fn(),
 }))
 vi.mock('@/lib/services/katalog/yukleyici', () => sahte)
+vi.mock('@/lib/yazi/yukleyiciler', () => ({ YAZI_YUKLEYICILERI: {} }))
 vi.mock('@/lib/site-haritasi/veri', () => ({ siteHaritasiSerileriYukle: sahte.siteHaritasiSerileriYukle }))
 vi.mock('next/navigation', () => ({
   notFound: () => {
