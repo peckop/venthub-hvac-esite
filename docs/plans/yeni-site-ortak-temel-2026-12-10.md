@@ -686,40 +686,40 @@ sitede yok) · **dalga sonra** (§4'te daha sonraki dalgada, henüz başlamadı)
 
 **Tablo tarihi: 2026-12-22** (ALT-368; ölçüm 22 Aralık 2026, yeni.venthub.com.tr üzerinde yalnız GET, ekran başına bir istek, yönlendirme izlenmedi). Bu tarih Pazartesi, Çarşamba ve Cuma açılışında `kart-durum.cjs --yaz` ile birlikte yenilenir (`docs/roller/ALTYAPI-kurallar.md` madde 7); 2 günden eskiyse tablo bayattır (Cuma tarihli tablo Pazartesi 3 günlük olur: bilinen sınır; bayat tabloyu otomatik gösteren bir satır yok, bağ yalnız bu yenileme adımıdır).
 
-**Sütunların kaynağı.** Adres ve durum: canlı GET (adres `apps/site/lib/rota/tohum/adres.json`, katalog ekranlarında canlıdan bilinen bir örnek). Şartname: OPS ortak not klasöründeki `sartname-*.md` (yoksa YOK). Kod kartı: Kanban kart sütunu, 22 Aralık okuması. Son kabul turu: OPS ortak not klasöründeki `kabul-*.md` dosyalarında yazılı tarih ve açık satır sayısı; dosyada sayı yazmıyorsa "sayı ölçülmedi" (ben saymadım). Eksik olan: yalnız ölçülen HTTP durumu ve kabul dosyasındaki açık satırlar; bir sayfanın içeriğinin prototiple eşitliği ölçülmedi.
+**Sütunların kaynağı.** Adres ve durum: canlı GET (adres `apps/site/lib/rota/tohum/adres.json`, katalog ekranlarında canlıdan bilinen bir örnek). Şartname: OPS ortak not klasöründeki `sartname-*.md` (yoksa YOK). Şartname kartı: TSR panosunda şartnameyi yazan kart ("bulunamadı": başlığında ekran adı geçen kart panoda bulunamadı, kart olmayabilir ya da başka başlıkla açılmış olabilir). Kod kartı: Kanban kart sütunu, 22 Aralık okuması. Kabul durumu: ölçülmedi (kabul dosyası yok ya da açık satır sayısı yazılı değil) / fark var (dosyada yazılı açık satır sayısıyla) / KABUL fark 0 (bugün hiçbir ekran yok). Son kabul turu: OPS ortak not klasöründeki `kabul-*.md` dosyalarında yazılı tarih ve açık satır sayısı; dosyada sayı yazmıyorsa "sayı ölçülmedi" (ben saymadım). Eksik olan: yalnız ölçülen HTTP durumu ve kabul dosyasındaki açık satırlar; bir sayfanın içeriğinin prototiple eşitliği ölçülmedi.
 
-| # | Ekran | Yeni sitede adres ve durum | Şartname | Kod kartı (Kanban) | Son kabul turu (tarih, açık) | Eksik olan |
-|---|---|---|---|---|---|---|
-| 1 | Ana sayfa (`AnaSayfa`) | `/tr` 200, `/en` 200 | `sartname-AN-ana-sayfa.md` | URN-212, 229, 230, 231, 232 (Backlog) | 21-22 Ara: `kabul-TSR149` 10 fark; `kabul-okuma-AN-2` açık sayı ölçülmedi | açık sayı ölçülmedi |
-| 2 | Arama | `/tr/arama` 200 | `sartname-AR-arama.md` | URN-203 (Backlog); ALT-320 (Done) | 22 Ara: `kabul-GR-AR` AR toplam 39 satır; durum harfleri (E/F/Y/Ö) dosyada açıklanmamış, açık sayı ölçülmedi | açık sayı ölçülmedi |
-| 3 | Giriş | `/tr/auth/login` 404 | YOK | URN-235 (Backlog) | yok | sayfa yok |
-| 4 | Şifre yenile | `/tr/auth/reset-password` 404 | YOK | URN-236 (Backlog) | yok | sayfa yok |
-| 5 | Hesap | `/tr/hesap` 200, `/en/account` 200, `/en/hesap` 404 | YOK | URN-237 (Backlog); ALT-320 (Done) | yok | içerik ölçülmedi |
-| 6 | Hesap iade ve servis | tohum adres tablosunda adres YOK | YOK | URN-238 (Backlog) | yok | adres ve sayfa yok |
-| 7 | Ürünler kökü | `/tr/urunler` 200 | `sartname-UK-urunler-koku.md` | URN-189, 214, 215, 216 (Backlog) | yok (kabul dosyası yok) | son tur yok |
-| 8 | Ürün grubu | `/tr/urunler/konut-havalandirma-urunleri` 200 | `sartname-GR-urun-grubu.md` | URN-219 (Backlog) | 22 Ara: `kabul-GR-AR` GR toplam 75 satır, açık sayı ölçülmedi | açık sayı ölçülmedi |
-| 9 | Ürün türü | `/tr/urunler/banyo-fanlari` 200 | `sartname-TR-urun-turu.md` | URN-220 (Backlog) | 22 Ara: `kabul-okuma-AN-TK-AR-MK-TR-EK` TR-21..29 açık | açık sayı ölçülmedi |
-| 10 | Aile ve seri | `/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari` 200; `/tr/urunler/vortice-lineo-serisi` 200 | `sartname-SR-seri-sayfasi.md` (aile için ayrı şartname YOK) | URN-223, 224, 225 (Backlog) | 22 Ara: `kabul-okuma-SR-2`, `SR-3` | açık sayı ölçülmedi |
-| 11 | Model | `/tr/urunler/vortice-lineo-100-quiet-…-vrt-17160` 200 | `sartname-MD-model-sayfasi.md` | URN-226, 227 (Backlog) | 22 Ara 07:21: `kabul-okuma-MD-GR` 57 satır: uyumlu 32, fark 13, bilinçli 6, veri 2; `MD-2` 10:01 | fark 13 satır |
-| 12 | Karşılaştır | `/tr/karsilastir` 200 | `sartname-KS-karsilastir.md` | URN-210 (Backlog) | 22 Ara: `kabul-kalan-2440afae4` KS 6 açık/kısmi | 6 satır |
-| 13 | Markalar | `/tr/markalar` 200 | `sartname-MK-markalar.md` | URN-202 (Backlog) | 21 Ara: `kabul-MK-markalar` 8 fark | 8 fark |
-| 14 | Marka sayfası | `/tr/markalar/vortice` 200 | YOK (tek marka şartnamesi TSR-197 ile yazılıyor) | URN-202 (Backlog); TSR-197 (Backlog) | yok | şartname yok |
-| 15 | Bilgi merkezi | `/tr/bilgi-merkezi` 200 | `sartname-BM-bilgi-merkezi.md` | URN-204 (Backlog) | 22 Ara: `kabul-kalan-2440afae4` BM 3 açık | 3 satır |
-| 16 | Rehber yazısı | `/tr/bilgi-merkezi/isi-geri-kazanim-cihazi-nedir-nasil-secilir` 200 | `sartname-BM-bilgi-merkezi.md` (aynı) | URN-204 (Backlog) | aynı tur | BM ile ortak |
-| 17 | Belgeler | `/tr/belgeler` 200 | `sartname-BL-belgeler.md` | URN-205 (Backlog); kapak kökü ALT-367 (PR #3306) | 22 Ara 07:05: `kabul-okuma-BL-DS-IL-SR`, BL-5/14/36/42/48/49 ölçülemedi | açık sayı ölçülmedi; 42 kartın kapağı #3306 birleşip dağıtılana dek boş (ölçüm dağıtımdan sonra) |
-| 18 | Katalog içindekiler | tohum adres tablosunda adres YOK | YOK | URN-205 (Backlog) | yok | adres ve sayfa yok |
-| 19 | Uygulama alanları | `/tr/uygulama-alanlari` 200 | `sartname-UA-uygulama-alanlari.md` | URN-233 (Backlog) | 22 Ara: `kabul-kalan-2440afae4` UA 3 açık | 3 satır |
-| 20 | Uygulama alanı | `/tr/uygulama-alanlari/banyo-havalandirmasi` 200 | `sartname-UA-uygulama-alanlari.md` (aynı) | URN-234 (Backlog) | aynı tur | UA ile ortak |
-| 21 | Hesapla | `/tr/hesapla` 200 | `sartname-HS-hesapla.md` | URN-206 (Backlog) | 22 Ara: `kabul-kalan-2440afae4` HS 7 açık, 4'ü ölçülemedi | 7 satır |
-| 22 | Metin (hakkımızda, yasal) | `/tr/hakkimizda` 200; dört yasal adres ölçülmedi | YOK | URN-208 (Backlog) | yok | şartname yok; yasal adresler ölçülmedi |
-| 23 | Yayın rotası (`?sayfa=`) | tohum adres tablosunda adres YOK | YOK | URN-211 (Backlog) | yok | adres ve şartname yok |
-| 24 | Destek | `/tr/destek` 200 | `sartname-DS-destek.md` | URN-241 (Backlog); URN-209 iptal (mükerrer, 20 Ara) | 22 Ara 07:05: `kabul-okuma-BL-DS-IL-SR`, DS-4/5/47/57 ölçülemedi | açık sayı ölçülmedi |
-| 25 | Durum ekranları (404, hata) | `/tr/durum-olcum-yok-xyz` 404 (kasıtlı yok adres) | `sartname-EK1-cerez-en-yukleniyor-hata.md` | URN-209 iptal (mükerrer); yerine kart ölçülmedi | 22 Ara: `kabul-okuma-AN-TK-AR-MK-TR-EK` EK1 bölümü | açık sayı ölçülmedi; 404 sayfasında kabuk var mı ölçülmedi |
-| 26 | İletişim | `/tr/iletisim` 200 | `sartname-IL-iletisim.md` | URN-240 (Backlog); URN-207 iptal (20 Ara) | 22 Ara: `kabul-okuma-BL-DS-IL-SR` | açık sayı ölçülmedi |
-| 27 | Teklif formu | `/tr/teklif-iste` 200 | `sartname-TK-teklif-iste.md` | OPS-764 (Backlog); URN-261 (Backlog) | 22 Ara: `kabul-okuma-AN-TK-AR-MK-TR-EK` TK bölümü | açık sayı ölçülmedi |
-| 28 | Teklif onayı | `/tr/teklif/ORNEK` 404 (gerçek teklif numarasıyla ölçülmedi) | YOK | OPS-764 (Backlog) | yok | ölçülmedi |
-| 29 | Ödeme | `/tr/odeme` 404 | YOK | OPS-764 (Backlog) | yok | sayfa yok |
-| 30 | Sepet | `/tr/sepet` 404 | YOK | OPS-764 (Backlog) | yok | sayfa yok |
+| # | Ekran | Yeni sitede adres ve durum | Şartname (dosya) | Şartname kartı | Kod kartı (Kanban) | Kabul durumu | Son kabul turu (tarih, açık) | Eksik olan |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Ana sayfa (`AnaSayfa`) | `/tr` 200, `/en` 200 | `sartname-AN-ana-sayfa.md` | bulunamadı (TSR-150 ortak şartname kartı) | URN-212, 229, 230, 231, 232 (Backlog) | fark var (10) | 21-22 Ara: `kabul-TSR149` 10 fark; `kabul-okuma-AN-2` açık sayı ölçülmedi | açık sayı ölçülmedi |
+| 2 | Arama | `/tr/arama` 200 | `sartname-AR-arama.md` | bulunamadı | URN-203 (Backlog); ALT-320 (Done) | ölçülmedi | 22 Ara: `kabul-GR-AR` AR toplam 39 satır; durum harfleri (E/F/Y/Ö) dosyada açıklanmamış, açık sayı ölçülmedi | açık sayı ölçülmedi |
+| 3 | Giriş | `/tr/auth/login` 404 | YOK | TSR-199 (Backlog) | URN-235 (Backlog) | ölçülmedi | yok | sayfa yok |
+| 4 | Şifre yenile | `/tr/auth/reset-password` 404 | YOK | TSR-199 (Backlog) | URN-236 (Backlog) | ölçülmedi | yok | sayfa yok |
+| 5 | Hesap | `/tr/hesap` 200, `/en/account` 200, `/en/hesap` 404 | YOK | TSR-199 (Backlog) | URN-237 (Backlog); ALT-320 (Done) | ölçülmedi | yok | içerik ölçülmedi |
+| 6 | Hesap iade ve servis | tohum adres tablosunda adres YOK | YOK | bulunamadı | URN-238 (Backlog) | ölçülmedi | yok | adres ve sayfa yok |
+| 7 | Ürünler kökü | `/tr/urunler` 200 | `sartname-UK-urunler-koku.md` | bulunamadı | URN-189, 214, 215, 216 (Backlog) | ölçülmedi | yok (kabul dosyası yok) | son tur yok |
+| 8 | Ürün grubu | `/tr/urunler/konut-havalandirma-urunleri` 200 | `sartname-GR-urun-grubu.md` | TSR-150 (Backlog) | URN-219 (Backlog) | ölçülmedi | 22 Ara: `kabul-GR-AR` GR toplam 75 satır, açık sayı ölçülmedi | açık sayı ölçülmedi |
+| 9 | Ürün türü | `/tr/urunler/banyo-fanlari` 200 | `sartname-TR-urun-turu.md` | TSR-150 (Backlog) | URN-220 (Backlog) | fark var (TR-21..29 açık) | 22 Ara: `kabul-okuma-AN-TK-AR-MK-TR-EK` TR-21..29 açık | açık sayı ölçülmedi |
+| 10 | Aile ve seri | `/tr/urunler/vortice-lineo-quiet-sessiz-kanal-fanlari` 200; `/tr/urunler/vortice-lineo-serisi` 200 | `sartname-SR-seri-sayfasi.md` (aile için ayrı şartname YOK) | TSR-150 (Backlog) | URN-223, 224, 225 (Backlog) | ölçülmedi | 22 Ara: `kabul-okuma-SR-2`, `SR-3` | açık sayı ölçülmedi |
+| 11 | Model | `/tr/urunler/vortice-lineo-100-quiet-…-vrt-17160` 200 | `sartname-MD-model-sayfasi.md` | TSR-150 (Backlog) | URN-226, 227 (Backlog) | fark var (13) | 22 Ara 07:21: `kabul-okuma-MD-GR` 57 satır: uyumlu 32, fark 13, bilinçli 6, veri 2; `MD-2` 10:01 | fark 13 satır |
+| 12 | Karşılaştır | `/tr/karsilastir` 200 | `sartname-KS-karsilastir.md` | bulunamadı | URN-210 (Backlog) | fark var (6) | 22 Ara: `kabul-kalan-2440afae4` KS 6 açık/kısmi | 6 satır |
+| 13 | Markalar | `/tr/markalar` 200 | `sartname-MK-markalar.md` | bulunamadı | URN-202 (Backlog) | fark var (8) | 21 Ara: `kabul-MK-markalar` 8 fark | 8 fark |
+| 14 | Marka sayfası | `/tr/markalar/vortice` 200 | hazır (OPS 22 Ara); dosya adı ölçülmedi | TSR-197 (şartname hazır, OPS 22 Ara; kart Backlog) | URN-202 (Backlog; OPS 22 Ara: kodlanıyor) | ölçülmedi | yok | kod bekleniyor (URN-202) |
+| 15 | Bilgi merkezi | `/tr/bilgi-merkezi` 200 | `sartname-BM-bilgi-merkezi.md` | TSR-169 (Done) | URN-204 (Backlog) | fark var (3) | 22 Ara: `kabul-kalan-2440afae4` BM 3 açık | 3 satır |
+| 16 | Rehber yazısı | `/tr/bilgi-merkezi/isi-geri-kazanim-cihazi-nedir-nasil-secilir` 200 | `sartname-BM-bilgi-merkezi.md` (aynı) | TSR-169 (Done) | URN-204 (Backlog) | fark var (3, BM ile ortak) | aynı tur | BM ile ortak |
+| 17 | Belgeler | `/tr/belgeler` 200 | `sartname-BL-belgeler.md` | TSR-156 (Backlog) | URN-205 (Backlog); kapak kökü ALT-367 (PR #3306) | ölçülmedi | 22 Ara 07:05: `kabul-okuma-BL-DS-IL-SR`, BL-5/14/36/42/48/49 ölçülemedi | açık sayı ölçülmedi; 42 kartın kapağı #3306 birleşip dağıtılana dek boş (ölçüm dağıtımdan sonra) |
+| 18 | Katalog içindekiler | tohum adres tablosunda adres YOK | YOK | YOK | URN-205 (Backlog) | ölçülmedi | yok | adres ve sayfa yok |
+| 19 | Uygulama alanları | `/tr/uygulama-alanlari` 200 | `sartname-UA-uygulama-alanlari.md` | TSR-167 (Done) | URN-233 (Backlog) | fark var (3) | 22 Ara: `kabul-kalan-2440afae4` UA 3 açık | 3 satır |
+| 20 | Uygulama alanı | `/tr/uygulama-alanlari/banyo-havalandirmasi` 200 | `sartname-UA-uygulama-alanlari.md` (aynı) | TSR-167 (Done) | URN-234 (Backlog) | fark var (3, UA ile ortak) | aynı tur | UA ile ortak |
+| 21 | Hesapla | `/tr/hesapla` 200 | `sartname-HS-hesapla.md` | TSR-166 (Done) | URN-206 (Backlog) | fark var (7) | 22 Ara: `kabul-kalan-2440afae4` HS 7 açık, 4'ü ölçülemedi | 7 satır |
+| 22 | Metin (hakkımızda, yasal) | `/tr/hakkimizda` 200; dört yasal adres ölçülmedi | YOK | TSR-199 (Backlog) | URN-208 (Backlog) | ölçülmedi | yok | şartname yok; yasal adresler ölçülmedi |
+| 23 | Yayın rotası (`?sayfa=`) | tohum adres tablosunda adres YOK | YOK | YOK | URN-211 (Backlog) | ölçülmedi | yok | adres ve şartname yok |
+| 24 | Destek | `/tr/destek` 200 | `sartname-DS-destek.md` | TSR-162 (Done) | URN-241 (Backlog); URN-209 iptal (mükerrer, 20 Ara) | ölçülmedi | 22 Ara 07:05: `kabul-okuma-BL-DS-IL-SR`, DS-4/5/47/57 ölçülemedi | açık sayı ölçülmedi |
+| 25 | Durum ekranları (404, hata) | `/tr/durum-olcum-yok-xyz` 404 (kasıtlı yok adres) | `sartname-EK1-cerez-en-yukleniyor-hata.md` | bulunamadı | URN-209 iptal (mükerrer); yerine kart ölçülmedi | ölçülmedi | 22 Ara: `kabul-okuma-AN-TK-AR-MK-TR-EK` EK1 bölümü | açık sayı ölçülmedi; 404 sayfasında kabuk var mı ölçülmedi |
+| 26 | İletişim | `/tr/iletisim` 200 | `sartname-IL-iletisim.md` | TSR-155 (Backlog) | URN-240 (Backlog); URN-207 iptal (20 Ara) | ölçülmedi | 22 Ara: `kabul-okuma-BL-DS-IL-SR` | açık sayı ölçülmedi |
+| 27 | Teklif formu | `/tr/teklif-iste` 200 | `sartname-TK-teklif-iste.md` | bulunamadı | OPS-764 (Backlog); URN-261 (Backlog) | ölçülmedi | 22 Ara: `kabul-okuma-AN-TK-AR-MK-TR-EK` TK bölümü | açık sayı ölçülmedi |
+| 28 | Teklif onayı | `/tr/teklif/ORNEK` 404 (gerçek teklif numarasıyla ölçülmedi) | YOK | TSR-200 (Backlog) | OPS-764 (Backlog) | ölçülmedi | yok | ölçülmedi |
+| 29 | Ödeme | `/tr/odeme` 404 | YOK | YOK | OPS-764 (Backlog) | ölçülmedi | yok | sayfa yok |
+| 30 | Sepet | `/tr/sepet` 404 | YOK | YOK | OPS-764 (Backlog) | ölçülmedi | yok | sayfa yok |
 
 **16 Aralık tablosuna göre değişenler (22 Aralık ölçümü).** Markalar, bilgi merkezi, belgeler, uygulama alanları, hesapla, hakkımızda, destek ve iletişim 16 Aralık'ta 404'tü, şimdi 200 veriyor. `/en/account` 404 iken 200, `/en/hesap` 200 iken 404 oldu (ALT-320 Done). Ürün'ün URN-207 ve URN-209 kartları 20 Aralık'ta mükerrer diye iptal edildi, iş URN-240 ve URN-241'e taşındı. Yeni kartlar: TSR-197 (tek marka şartnamesi), ALT-367 (belge kapak kökü), ALT-366 (uydurma model adreslerinin önbellek ölçümü). Giriş ve şifre yenileme adresleri tohum tablosunda var, canlıda 404.
 
