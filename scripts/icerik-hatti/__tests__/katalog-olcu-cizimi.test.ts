@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { argumanlar, DUZELTMELER, dizinOku, gorselAdresi, kaynakAyir, MEDYA, paketKur, raporDenetle } from '../katalog-olcu-cizimi.mjs'
+import { argumanlar, BAYT_SINIRI, DUZELTMELER, dizinOku, gorselAdresi, kaynakAyir, konumOku, MEDYA, paketKur, pgBayt, raporDenetle } from '../katalog-olcu-cizimi.mjs'
 
 const dizin = {
   'seri-a': {
@@ -138,6 +138,46 @@ describe('katalog-olcu-cizimi (KTL-178)', () => {
     expect(raporDenetle({ ...iyi, ozet: { ...iyi.ozet, sil: 1 } }, 87)[0]).toMatch(/siliniyor/)
     expect(raporDenetle({ ...iyi, satirlar: [{ sira: 1, fark: { ad_tr: {} } }] }, 87)[0]).toMatch(/hedef dışı/)
     expect(raporDenetle({ ...iyi, ozet: { ...iyi.ozet, toplam: 86 } }, 87)[0]).toMatch(/satır sayısı/)
+  })
+
+  it('KTL-186 konum: çizime aynen eklenir ("çizimde yok", "veri yok", etiketEk dahil), başka hiçbir alan değişmez; verisiz çizim ve artık kayıt sayılır', () => {
+    const konum = {
+      'seri-a': { 'a.png': { A: [0.1, 0.2], 'ØD': 'çizimde yok', etiketEk: { A: [[0.3, 0.4]] } }, 'yok.png': { A: [0.5, 0.5] } },
+      'seri-c': { 'c.png': { A: 'veri yok' } },
+    }
+    const ham = paketKur(dizin, canli, aileler)
+    const p = paketKur(dizin, canli, aileler, null, konum)
+    const a = p.satirlar.find((s: { kod: string }) => s.kod === 'seri-a')!.olcu_cizimi
+    expect(a.cizim[0].konum).toEqual({ A: [0.1, 0.2], 'ØD': 'çizimde yok', etiketEk: { A: [[0.3, 0.4]] } })
+    expect(a.cizim[1]).not.toHaveProperty('konum')
+    expect(p.satirlar.find((s: { kod: string }) => s.kod === 'seri-c')!.olcu_cizimi.cizim[0].konum).toEqual({ A: 'veri yok' })
+    // konum çıkarılınca kayıt konumsuz paketle birebir aynı
+    const temiz = JSON.parse(JSON.stringify(p.satirlar))
+    for (const s of temiz) for (const c of s.olcu_cizimi.cizim) delete c.konum
+    expect(temiz).toEqual(ham.satirlar)
+    expect(p.sayim).toMatchObject({ konumlu: 2, konumsuz: 2, konumluSeri: 2 })
+    expect(p.konumsuzCizim).toEqual([{ seri: 'seri-a', dosya: 'a2.png' }, { seri: 'seri-b', dosya: 'b.png' }])
+    expect(p.artikKonum).toEqual([{ seri: 'seri-a', dosya: 'yok.png' }])
+    // konum verilmezse sayaç ve alan yok
+    expect(ham.sayim).toMatchObject({ konumlu: 0, konumsuz: 0 })
+    expect(JSON.stringify(ham.satirlar)).not.toContain('konum')
+  })
+
+  it('KTL-186 gerçek veri: 81 seri 107 çizim konumu dizindeki çizimlerle birebir eşleşir (artık 0), konumsuz 64 çizim 6 seride; en büyük satır CHECK sınırının altında', () => {
+    const d = dizinOku()
+    const k = konumOku()
+    const canliHepsi = new Map<string, string>(Object.values(d as Record<string, { olcu?: { deger?: Record<string, unknown> } }>).flatMap((s) => Object.keys(s.olcu?.deger ?? {}).map((x): [string, string] => [x, 'yayinda'])))
+    const p = paketKur(d, canliHepsi, new Set(Object.keys(d)), null, k)
+    expect(Object.keys(k)).toHaveLength(81)
+    expect(p.sayim).toMatchObject({ konumluSeri: 81, konumlu: 107, konumsuz: 64 })
+    expect(p.artikKonum).toEqual([])
+    expect(new Set(p.konumsuzCizim.map((x: { seri: string }) => x.seri)).size).toBe(6)
+    expect(p.sayim.enBuyukBayt).toBeLessThan(BAYT_SINIRI)
+  })
+
+  it('pgBayt: jsonb::text biçimi (iki noktadan ve virgülden sonra boşluk), UTF-8 bayt', () => {
+    expect(pgBayt({ a: 1, b: [1, 2] })).toBe('{"a": 1, "b": [1, 2]}'.length)
+    expect(pgBayt({ 'ØD': 'ç' })).toBe(Buffer.byteLength('{"ØD": "ç"}', 'utf8'))
   })
 
   it('bayraklar: bilinmeyen durdurur, --sadece-paket kabul edilir', () => {
