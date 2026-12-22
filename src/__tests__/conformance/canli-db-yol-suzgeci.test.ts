@@ -27,6 +27,13 @@ const KOSAR = [
   'scripts/katalog/katalog-sayim.mjs',
   '.github/ci-bagimliliklari/kur.sh',
   'src/lib/rbac.ts',
+  'src/middleware.ts',
+  'src/app/[lang]/checkout/page.tsx',
+  'src/app/[lang]/auth/login/page.tsx',
+  'src/views/checkout/ReviewSummary.tsx',
+  'src/contexts/CartProvider.tsx',
+  'src/lib/supabase/server.ts',
+  'src/app/api/webhook/supabase/route.ts',
   'playwright.config.ts',
   'src/views/category/CategoryLandingView.tsx',
   'src/views/admin/ErrorsTableBody.tsx',
@@ -56,6 +63,27 @@ describe('INV-CANLI-DB-YOL-SUZGECI-1', () => {
         'e2e/',
         'src/types/database.types.ts',
         'src/lib/rbac.ts',
+        'src/middleware.ts',
+        'src/app/[lang]/auth/',
+        'src/app/[lang]/cart/',
+        'src/app/[lang]/checkout/',
+        'src/views/checkout/',
+        'src/contexts/AuthContext.tsx',
+        'src/contexts/AuthContextDefinition.ts',
+        'src/contexts/CartContext.tsx',
+        'src/contexts/CartProvider.tsx',
+        'src/lib/ensureSessionFresh.ts',
+        'src/lib/supabase/',
+        'src/lib/order.ts',
+        'src/lib/orderStatusService.ts',
+        'src/app/api/webhook/',
+        'src/app/api/health/',
+        'src/views/LoginPage.tsx',
+        'src/views/CheckoutPage.tsx',
+        'src/views/CartPage.tsx',
+        'src/hooks/useAuth.ts',
+        'src/hooks/useCartHook.ts',
+        'src/utils/router.ts',
         'playwright.config.ts',
         'src/app/_components/kategoriSayfasi.tsx',
         'src/components/category/CategoryShowcase.tsx',
@@ -93,6 +121,21 @@ describe('INV-CANLI-DB-YOL-SUZGECI-1', () => {
     expect(taşıyanlar.length, 'tarama hiçbir dosya bulamadı: desen okuma bozuk').toBeGreaterThan(0)
     const listede = taşıyanlar.filter((d) => yolCanliyiIlgilendirir(d))
     expect(taşıyanlar.filter((d) => !listede.includes(d)), 'slug değişmezi taşıyan dosya CANLI_ILGILI_YOLLAR listesine eklenmeli (scripts/ci/canli-db-gerekli-mi.cjs)').toEqual([])
+  })
+
+  it('listedeki her dar yol depoda VAR (taşıma ya da yeniden adlandırma listeyi sessizce boşaltamaz)', () => {
+    for (const girdi of CANLI_ILGILI_YOLLAR as string[]) {
+      expect(fs.existsSync(path.join(KOK, girdi.replace(/\/$/, ''))), girdi).toBe(true)
+    }
+  })
+
+  it('admin-smoke dar uygulama yolları: giriş ve ödeme hunisi dosyaları listede, src/** ve paket dosyaları DEĞİL', () => {
+    for (const yol of ['src/middleware.ts', 'src/app/[lang]/checkout/page.tsx', 'src/views/checkout/AddressFormModal.tsx', 'src/lib/supabase/server.ts']) {
+      expect(yolCanliyiIlgilendirir(yol), yol).toBe(true)
+    }
+    for (const yol of ['src/components/ui/Button.tsx', 'src/lib/services/product.service.ts', 'package.json', 'pnpm-lock.yaml']) {
+      expect(yolCanliyiIlgilendirir(yol), yol).toBe(false)
+    }
   })
 
   it('master itmesi tek commit değilse ya da önceki doğrulanamazsa süzgeç YOK (kapılar koşar)', () => {
