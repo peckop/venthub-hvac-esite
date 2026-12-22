@@ -63,8 +63,11 @@ function eksenOlustur(komsular: ModelKomsusu[], capEtiketi: string): VariantPick
     secenekler: capli.map((k) => {
       const cap = k.cap ?? 0
       // Aynı çapta birden çok model (125 ve 125 T) ayrışsın: kod yazılır.
-      const ad = (sayac.get(cap) ?? 0) > 1 ? `Ø${cap} · ${k.sku}` : `Ø${cap}`
-      return { deger: k.sku, ad, liste: `${ad} mm`, ...(k.debi === undefined ? {} : { ek: `${k.debi} m³/h` }) }
+      const ayni = (sayac.get(cap) ?? 0) > 1
+      const ad = ayni ? `Ø${cap} · ${k.sku}` : `Ø${cap}`
+      // Birim çapın hemen arkasında: "Ø100 mm · VRT-17143" (URN-288; eskiden "Ø100 · VRT-17143 mm", mm kodun arkasına düşüyordu).
+      const liste = ayni ? `Ø${cap} mm · ${k.sku}` : `Ø${cap} mm`
+      return { deger: k.sku, ad, liste, ...(k.debi === undefined ? {} : { ek: `${k.debi} m³/h` }) }
     }),
   }
 }
