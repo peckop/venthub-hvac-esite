@@ -36,6 +36,31 @@ describe('olcuCizimiOku', () => {
     expect(olcuCizimiOku(HAM, 'en')?.kaynak).toBe('Vortice 2024 · p.59, 63')
   })
 
+  describe('kaynak satırı: belge_en ve sayfa_en (KTL-223)', () => {
+    const kaynakla = (kaynak: Record<string, unknown>) => ({ ...HAM, kaynak })
+    it('TR: belge_en ve sayfa_en dolu olsa da hiç kullanılmaz', () => {
+      expect(olcuCizimiOku(kaynakla({ belge: 'Vortice LINEO kataloğu', belge_en: 'Vortice LINEO catalogue', sayfa: '35', sayfa_en: '36' }), 'tr')?.kaynak).toBe('Vortice LINEO kataloğu · s.35')
+    })
+    it('EN + belge_en dolu: belge_en; sayfa öneki p. korunur', () => {
+      expect(olcuCizimiOku(kaynakla({ belge: 'Vortice LINEO kataloğu', belge_en: 'Vortice LINEO catalogue', sayfa: '35' }), 'en')?.kaynak).toBe('Vortice LINEO catalogue · p.35')
+    })
+    it('EN + belge_en yok ya da yalnız boşluk: Türkçe belge aynen', () => {
+      expect(olcuCizimiOku(kaynakla({ belge: 'Vortice LINEO kataloğu', sayfa: '35' }), 'en')?.kaynak).toBe('Vortice LINEO kataloğu · p.35')
+      expect(olcuCizimiOku(kaynakla({ belge: 'Vortice LINEO kataloğu', belge_en: '', sayfa: '35' }), 'en')?.kaynak).toBe('Vortice LINEO kataloğu · p.35')
+      expect(olcuCizimiOku(kaynakla({ belge: 'Vortice LINEO kataloğu', belge_en: '   ', sayfa: '35' }), 'en')?.kaynak).toBe('Vortice LINEO kataloğu · p.35')
+    })
+    it('EN + sayfa_en dolu: sayfa_en; boş ya da yok: sayfa (iki alan birbirinden bağımsız)', () => {
+      expect(olcuCizimiOku(kaynakla({ belge: 'Katalog', sayfa: '59, 63', sayfa_en: '61, 65' }), 'en')?.kaynak).toBe('Katalog · p.61, 65')
+      expect(olcuCizimiOku(kaynakla({ belge: 'Katalog', sayfa: '59, 63', sayfa_en: '' }), 'en')?.kaynak).toBe('Katalog · p.59, 63')
+      expect(olcuCizimiOku(kaynakla({ belge: 'Katalog', belge_en: 'Catalogue', sayfa: '59' }), 'en')?.kaynak).toBe('Catalogue · p.59')
+      expect(olcuCizimiOku(kaynakla({ belge: 'Katalog', sayfa: '59', sayfa_en: '61' }), 'en')?.kaynak).toBe('Katalog · p.61')
+    })
+    it('sayfa yoksa yalnız belge; belge yoksa kaynak yok', () => {
+      expect(olcuCizimiOku(kaynakla({ belge: 'Katalog', belge_en: 'Catalogue' }), 'en')?.kaynak).toBe('Catalogue')
+      expect(olcuCizimiOku(kaynakla({ belge_en: 'Catalogue', sayfa: '5' }), 'en')?.kaynak).toBeUndefined()
+    })
+  })
+
   it('tablo yoksa ama çizim varsa yalnız çizim döner; ikisi de yoksa ve biçim bozuksa null', () => {
     const yalnizCizim = olcuCizimiOku({ harf: [], olcu: {}, cizim: [{ gorsel: 'https://medya.example/x.png', modeller: [] }] })
     expect(yalnizCizim?.harf).toEqual([])

@@ -300,22 +300,23 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             />
           </section>
         ) : null}
-        <section id={bolumKimligi.aksesuar} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+        {/* MD-50 (prototip Urun.dc.html:30 `k-aksesuar`): bölüm boşluğu `--bolum-ic`; liste üstte ince çizgi, kalemler arası boşluk yok, her kalem 12 üst-alt dolgu ve alt çizgi; boş cümle `size-body-small`. */}
+        <section id={bolumKimligi.aksesuar} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
           <SectionHeading baslik={s['ds.aksesuarlar']} {...(veri.aksesuarlar.length === 0 || veri.aksesuarKaynak === undefined ? {} : { alt: veri.aksesuarKaynak })} />
           {veri.aksesuarlar.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))' }}>{veri.aksesuarSeriDolu === true ? s['ds.aks-model-yok'] : s['ds.aks-seri-yok']}</p>
+            <p style={{ margin: 0, fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{veri.aksesuarSeriDolu === true ? s['ds.aks-model-yok'] : s['ds.aks-seri-yok']}</p>
           ) : (
-            <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
+            <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', borderTop: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
               {veri.aksesuarlar.map((a) => (
-                <li key={`${a.kod ?? ''}|${a.ad}`} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)' }}>
+                <li key={`${a.kod ?? ''}|${a.ad}`} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-2)', padding: 'var(--bosluk-12) 0', borderBottom: 'var(--cizgi-ince) solid hsl(var(--border-hairline))' }}>
                   <span style={{ fontSize: 'var(--size-body)', fontWeight: 600, color: 'hsl(var(--text-strong))' }}>{a.kod === undefined ? a.ad : `${a.ad} · ${a.kod}`}</span>
-                  {a.aciklama === undefined ? null : <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{a.aciklama}</span>}
+                  {a.aciklama === undefined ? null : <span style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.5, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{a.aciklama}</span>}
                 </li>
               ))}
             </ul>
           )}
         </section>
-        <section id={bolumKimligi.belge} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+        <section id={bolumKimligi.belge} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)' }}>
           <SectionHeading baslik={s['t.belgeler']} />
           <Card dolgu="var(--bosluk-16) var(--bosluk-20)">
             <div data-belge-satiri="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--bosluk-8) var(--bosluk-16)' }}>

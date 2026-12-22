@@ -720,6 +720,32 @@ describe('ModelGovdesi: kabul farkları (URN-281)', () => {
     expect(screen.getByText('Katalogdaki aksesuar listesinde bu model için ürün yok.')).toBeTruthy()
   })
 
+  it('MD-50 düzeni (prototip Urun.dc.html:30): liste üstte ince çizgi, kalemler arası boşluk yok, kalem 12 dolgu ve alt çizgi, bölüm boşluğu --bolum-ic', () => {
+    ciz({ ...VERI, aksesuarlar: [{ ad: 'C5 0.5', aciklama: 'Hız anahtarı' }, { ad: 'C 1.5', kod: '12966' }] })
+    const bolum = document.getElementById('k-aksesuar')
+    expect(bolum?.style.gap).toBe('var(--bolum-ic)')
+    const liste = bolum?.querySelector('ul')
+    expect(liste?.style.borderTop).toContain('var(--cizgi-ince)')
+    expect(liste?.style.gap).toBe('')
+    const kalem = liste?.querySelector('li')
+    expect(kalem?.style.padding).toBe('var(--bosluk-12) 0')
+    expect(kalem?.style.borderBottom).toContain('var(--cizgi-ince)')
+    expect(document.getElementById('k-belge')?.style.gap).toBe('var(--bolum-ic)')
+    cleanup()
+    ciz()
+    expect(screen.getByText('Bu seri için katalogda aksesuar listesi yok.').style.fontSize).toBe('var(--size-body-small)')
+  })
+
+  it('EN model adı marka önekiyle gelirse kapak markayı iki kez yazmaz (h1 ve görsel alt metni); TR öneksiz ad aynen', () => {
+    ciz({ ...VERI, ad: 'Vortice Lineo 100 Quiet', marka: { ad: 'Vortice' } }, 'en')
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1.textContent).not.toMatch(/Vortice\s+Vortice/)
+    expect(h1.textContent?.replace(/\s+/g, ' ').trim()).toBe('Vortice Lineo 100 Quiet')
+    cleanup()
+    ciz({ ...VERI, ad: 'Lineo 100 Quiet', marka: { ad: 'Vortice' } }, 'tr')
+    expect(screen.getByRole('heading', { level: 1 }).textContent?.replace(/\s+/g, ' ').trim()).toBe('Vortice Lineo 100 Quiet')
+  })
+
   it('MD-51: Belgeler bölümü her modelde; "Henüz yok" türleri ve "Belge iste →" destek adresine (konu=belge) bağlanır', () => {
     ciz()
     const bolum = document.getElementById('k-belge')
