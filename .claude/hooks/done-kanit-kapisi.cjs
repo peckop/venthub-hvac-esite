@@ -102,7 +102,9 @@ function grafDoneMu(girdi) {
  */
 function karar(kart, kopya = false) {
   if (!kart) return { izin: true, sebep: 'kart-okunamadi' }
-  if (!kopya && String(kart.kolon || '').toLowerCase() === 'done') return { izin: true, sebep: 'zaten-done' }
+  // Arşivlenmiş kart Done KOLONUNDA durur (status=archived, rapor yok): 'zaten-done' sayılmaz, yoksa arşiv→completed ile kapı aşılır (tarama bulgusu).
+  const arsiv = String(kart.durum || '').toLowerCase() === 'archived'
+  if (!kopya && !arsiv && String(kart.kolon || '').toLowerCase() === 'done') return { izin: true, sebep: 'zaten-done' }
   if (MUAF_PANO.test(String(kart.pano || ''))) return { izin: true, sebep: 'muaf-pano' }
   const etiketler = Array.isArray(kart.etiketler) ? kart.etiketler.map((e) => String(e).toLowerCase()) : []
   if (etiketler.some((e) => MUAF_ETIKETLER.has(e))) return { izin: true, sebep: 'muaf-etiket' }
@@ -160,7 +162,7 @@ function kartiOku(dbYolu, taskId) {
     const satirlar = db
       .prepare(
         "select json_extract(t.value,'$.id') as kid, json_extract(b.payload,'$.title') as pano, " +
-          "json_extract(t.value,'$.columnId') as kolon, " +
+          "json_extract(t.value,'$.columnId') as kolon, json_extract(t.value,'$.status') as durum, " +
           "json_extract(t.value,'$.verificationReport.verdict') as verdict, " +
           "json_extract(t.value,'$.labels') as etiketler " +
           'from kanban_boards b, json_each(b.payload, \'$.tasks\') t ' +
@@ -176,7 +178,7 @@ function kartiOku(dbYolu, taskId) {
     } catch {
       /* etiket okunamadı: boş */
     }
-    return { pano: satir.pano, kolon: satir.kolon, verdict: satir.verdict, etiketler }
+    return { pano: satir.pano, kolon: satir.kolon, durum: satir.durum, verdict: satir.verdict, etiketler }
   } catch {
     return null
   } finally {

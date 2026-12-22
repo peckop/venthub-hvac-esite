@@ -21,6 +21,7 @@ const KANCA = path.join(KOK, '.claude', 'hooks', 'done-kanit-kapisi.cjs')
 interface Kart {
   pano?: string
   kolon?: string
+  durum?: string
   verdict?: string | null
   etiketler?: string[]
 }
@@ -150,6 +151,7 @@ describe('INV-KANCA-DONE-KANIT-1 · gerçek veritabanıyla uçtan uca', () => {
       { id: 'yesil', columnId: 'review', labels: [], verificationReport: { verdict: 'passed' } },
       { id: 'muaf', columnId: 'review', labels: ['kanit-muaf'] },
       { id: 'bitmis-kopya', columnId: 'done', labels: [], verificationReport: { verdict: 'passed' } },
+      { id: 'arsivli', columnId: 'done', status: 'archived', labels: [] }, // mükerrer kart: Done kolonunda, raporsuz
       { id: 'f96610b5-501b-4634-b709-cd15a501f6b0', columnId: 'review', labels: [], verificationReport: { verdict: 'needs_human' } },
       { id: 'abc123aa-0000-4000-8000-000000000001', columnId: 'review', labels: [], verificationReport: { verdict: 'failed' } },
       { id: 'abc123aa-0000-4000-8000-000000000002', columnId: 'review', labels: [], verificationReport: { verdict: 'passed' } },
@@ -223,6 +225,11 @@ describe('INV-KANCA-DONE-KANIT-1 · gerçek veritabanıyla uçtan uca', () => {
     expect(r({ action: 'move_task', targetColumnId: 'do' })).toBe('deny') // araç benzersiz kolon önekini çözer
     expect(r({ action: 'update_task', status: 'archived' })).toBeUndefined() // mükerrer kart kapatma: kapı durdurmaz (OPS 22 Aralık)
     expect(JSON.parse(calistir(istek({ action: 'copy_task', taskId: 'kanitsiz', targetBoardId: 'p2', targetColumnId: 'done' })).stdout).hookSpecificOutput.permissionDecisionReason).toMatch(/status=archived kullan \(kapıya takılmaz\)/) // ret metni izinli yolu söyler
+    // arşivli kart Done kolonunda durur: 'zaten-done' muafiyeti arşivi completed'a çevirmenin kapısı olamaz
+    expect(k.karar({ pano: 'VentHub OPS', kolon: 'done', durum: 'archived', verdict: null, etiketler: [] } as Kart)).toEqual({ izin: false, sebep: 'verify-yok' })
+    expect(k.karar({ pano: 'VentHub OPS', kolon: 'done', durum: 'completed', verdict: null, etiketler: [] } as Kart).izin).toBe(true)
+    expect(r({ action: 'update_task', taskId: 'arsivli', status: 'completed' })).toBe('deny')
+    expect(r({ action: 'update_task', taskId: 'arsivli', status: 'archived' })).toBeUndefined() // arşivlemenin kendisi serbest
     const yeni = (o: Record<string, unknown>) => JSON.parse(calistir({ tool_name: ARAC, tool_input: { boardId: 'p1', ...o } }).stdout || '{"hookSpecificOutput":{}}').hookSpecificOutput.permissionDecision
     expect(yeni({ action: 'split_task', taskId: 'kanitsiz', columnId: 'done', childTitles: ['a'] })).toBe('deny')
     expect(yeni({ action: 'merge_tasks', targetColumnId: 'don', taskIds: ['a', 'b'] })).toBe('deny')
