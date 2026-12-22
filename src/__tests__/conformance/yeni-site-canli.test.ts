@@ -208,7 +208,7 @@ describe('INV-YENI-SITE-CANLI-1 · sürüm işareti (GIT_SHA) imajdan sağlık u
 
   it('belge kapak kökü (BL-24): iş akışında sabit medya adresi, Dockerfile derleme aşamasında ARG+ENV; Supabase PR kalıbı bozulmaz', () => {
     const imaj = yorumsuz(IMAJ)
-    expect(imaj).toContain('NEXT_PUBLIC_BELGE_KAPAK_KOKU=https://medya.venthub.com.tr')
+    expect(imaj).toMatch(/^\s*NEXT_PUBLIC_BELGE_KAPAK_KOKU=https:\/\/medya\.venthub\.com\.tr\s*$/m)
     expect(imaj).toContain("github.event_name == 'pull_request' && 'http://127.0.0.1:54321' || vars.IMAJ_SUPABASE_URL")
     const calisma = DOCKERFILE.indexOf('AS calisma')
     const derleme = yorumsuz(DOCKERFILE.slice(0, calisma))
