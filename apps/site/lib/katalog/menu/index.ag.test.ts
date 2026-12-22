@@ -10,7 +10,7 @@ import { menuGruplariYukle } from './index'
  * aynı yol) ve gerçek supabase-js istemcisi çalışır. Yalnız ağ katmanı (`fetch`) sahteliyor.
  *
  *  - CI ortamı: `NEXT_PUBLIC_SUPABASE_URL` sahte bir 127.0.0.1 adresidir ve oraya kimse dinlemez. Ortam "kurulu" sayılır (adres geçerli), okuma
- *    ağa gider ve "TypeError: fetch failed" ile biter. Menü YİNE FIRLATMAZ, boş liste verir (kabuk her sayfada çizilir) ve uyarı yazar.
+ *    ağa gider ve "TypeError: fetch failed" ile biter. URN-254: menü FIRLATIR (sayfa menüsüz önbelleğe girmesin) ve uyarı da yazar.
  *  - Kontrol: aynı bağlama, ağ yanıt verince menüyü kurar (yukarıdaki boş listenin başka bir kısa devreden gelmediğini gösterir).
  */
 const depo = sahteNextOnbellegi()
@@ -48,14 +48,15 @@ afterEach(() => {
 })
 
 describe('menuGruplariYukle: gerçek yükleyiciler, ağ sahte', () => {
-  it('CI ortamında (sahte 127.0.0.1) okuma "fetch failed" ile biter; menü FIRLATMAZ, boş liste verir ve nedeni uyarıya yazar', async () => {
+  it('CI ortamında (sahte 127.0.0.1) okuma "fetch failed" ile biter; menü FIRLATIR (URN-254) ve nedeni uyarıya yazar', async () => {
     vi.useFakeTimers() // supabase-js ağ hatasında 1 + 2 + 4 sn kendi bekler: sahte zamanlayıcıyla geçer
     const ag = vi.fn(() => Promise.reject(new TypeError('fetch failed', { cause: Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:54321'), { code: 'ECONNREFUSED' }) })))
     vi.stubGlobal('fetch', ag)
 
-    const [gruplar] = await Promise.all([menuGruplariYukle('tr'), vi.advanceTimersByTimeAsync(15_000)])
+    const [sonuc] = await Promise.all([menuGruplariYukle('tr').then(() => null, (e: unknown) => e), vi.advanceTimersByTimeAsync(15_000)])
 
-    expect(gruplar).toEqual([])
+    expect(sonuc).toBeInstanceOf(Error)
+    expect((sonuc as Error).message).toContain('fetch failed')
     // Okuma gerçekten ağa gitti: ortam "kurulu değil" kısa devresi değil, bağlantı hatası.
     expect(ag).toHaveBeenCalled()
     expect(uyari).toHaveBeenCalledTimes(1)
