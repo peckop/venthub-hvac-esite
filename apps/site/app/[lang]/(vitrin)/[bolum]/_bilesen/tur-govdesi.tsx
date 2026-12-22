@@ -11,7 +11,7 @@ import { ustMetni } from '@/lib/katalog/sayfa/grup-metin'
 import { kategoriSeviyesi } from '@/lib/katalog/sayfa/kategori-seviye'
 import { kartMetniDilden, yerelAd } from '@/lib/katalog/sayfa/metin'
 import { suzgecGruplari, type TurSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi'
-import { turMetniDilden, turSayfaMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
+import { turBulucuMetni, turMetniDilden, turSayfaMetni } from '@/lib/katalog/sayfa/tur-sayfasi-metin'
 import { turSayfasi } from '@/lib/katalog/sayfa/tur-sayfasi-yukle'
 import { TUR_YUKLEYICILERI } from '@/lib/katalog/sayfa/tur-sayfasi-yukleyiciler'
 import { LISTE_YUKLEYICILERI, MARKA_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukleyiciler'
@@ -204,6 +204,8 @@ export function TurGovdesi({ dil, veri, gruplar, agac }: { dil: Dil; veri: TurSa
           gruplar={gruplarSuzgec}
           sutunlar={veri.sutunlar.map((k) => metin[`kol.${k}`] ?? k)}
           metin={metin}
+          bulucuMetin={turBulucuMetni(dil)}
+          donAdresi={rotaAdresi('kok', 'urunler', dil)}
           etiket={{ modeller: m.modeller, nModel: m.nModel, nModelTek: m.nModelTek, seriGrubu: m.urunler, tumu: metin['t.tumu'] ?? '', seriSayfasi: m.seriSayfasi }}
           dil={dsDil(dil)}
           yerel={yerel}

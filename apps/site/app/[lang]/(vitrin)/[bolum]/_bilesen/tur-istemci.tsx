@@ -14,7 +14,9 @@ import { PhotoStage } from '@/components/ds/photo/PhotoStage'
 import { Card } from '@/components/ds/surface/Card'
 import { Chip } from '@/components/ds/surface/Chip'
 import type { TurModeli } from '@/lib/katalog/sayfa/tur-sayfasi'
+import { bAdresiniOku, bAdresiniYaz, kosulSuz, type BulucuKosulu } from '@/lib/katalog/sayfa/tur-bulucu'
 import { SUZGEC, tekSeri, turSuz, type TurSecili } from '@/lib/katalog/sayfa/tur-sayfasi-suz'
+import { TurBulucuPaneli } from './tur-bulucu'
 import { SeriSirada } from './seri-sirada'
 
 /**
@@ -90,6 +92,10 @@ export interface TurEtkilesimProps {
   gruplar: FiltreGrubu[]
   sutunlar: string[]
   metin: Record<string, string>
+  /** "Seçiminiz" paneli sözlük parçası (`turBulucuMetni`). */
+  bulucuMetin: Record<string, string>
+  /** Ürünler kökü adresi ("← Seçiminize dön" hedefi; rota tablosundan, sunucuda hesaplanır). */
+  donAdresi: string | null
   etiket: TurEtiketleri
   dil: 'TR' | 'EN'
   yerel: string
@@ -107,7 +113,7 @@ function sayiYazisi(p: TurEtkilesimProps, n: number): string {
 /** Sunucu yedeği ve gerçek uç: ikisi aynı bileşendir; `?seri=` yalnız ilk durumu verir. */
 export function TurEtkilesim(props: TurEtkilesimProps) {
   return (
-    <Suspense fallback={<TurIc {...props} ilkSeri={null} ilkAcik={false} />}>
+    <Suspense fallback={<TurIc {...props} ilkSeri={null} ilkAcik={false} ilkB={null} />}>
       <TurAdresOkuyucu {...props} />
     </Suspense>
   )
@@ -116,7 +122,14 @@ export function TurEtkilesim(props: TurEtkilesimProps) {
 function TurAdresOkuyucu(props: TurEtkilesimProps) {
   const sp = useSearchParams()
   const seri = sp.get('seri')
-  return <TurIc {...props} ilkSeri={seri !== null && props.seriler.some((s) => s.slug === seri) ? seri : null} ilkAcik={sp.get('modeller') === 'ac'} />
+  return (
+    <TurIc
+      {...props}
+      ilkSeri={seri !== null && props.seriler.some((s) => s.slug === seri) ? seri : null}
+      ilkAcik={sp.get('modeller') === 'ac'}
+      ilkB={sp.get('b')}
+    />
+  )
 }
 
 function adreseSeriYaz(seri: string | null): void {
@@ -130,8 +143,23 @@ function adreseSeriYaz(seri: string | null): void {
   }
 }
 
-function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string | null; ilkAcik: boolean }) {
+/** `b` değerini adrese yazar (boşsa kaldırır); geçmişe kayıt eklenmez, paylaşılabilir adres kalır. */
+function adreseBYaz(kod: string): void {
+  try {
+    const url = new URL(window.location.href)
+    if (kod === '') url.searchParams.delete('b')
+    else url.searchParams.set('b', kod)
+    window.history.replaceState(window.history.state, '', url)
+  } catch {
+    // Adres yazılamazsa süzgeç yine çalışır; yalnız paylaşılabilir adres oluşmaz.
+  }
+}
+
+function TurIc({ ilkSeri, ilkAcik, ilkB, ...p }: TurEtkilesimProps & { ilkSeri: string | null; ilkAcik: boolean; ilkB: string | null }) {
   const [secili, setSecili] = useState<TurSecili>(ilkSeri === null ? {} : { [SUZGEC.seri]: [ilkSeri] })
+  // "Seçiminiz" paneli: seçili teknik tercihler adreste `?b=~motor.AC` olarak durur (TR-35); iş ön parçası ve tanınmayan parçalar korunur.
+  const [b, setB] = useState(() => bAdresiniOku(ilkB))
+  const router = useRouter()
   const [sayfa, setSayfa] = useState(1)
   const [acikAyar, setAcikAyar] = useState<boolean | null>(null)
   const mobil = useSyncExternalStore(
@@ -168,8 +196,40 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
     adreseSeriYaz(tekSeri(yeni))
   }
   const seriSec = (slug: string | null) => degistir({ ...secili, [SUZGEC.seri]: slug === null ? [] : [slug] })
+  // "Seçimi kaldır" / "← Seçiminize dön": `b` adresini tümüyle temizler (iş ön parçası dahil).
+  const bTemizle = () => {
+    setB({ on: '', kosul: {}, ek: [] })
+    setSayfa(1)
+    adreseBYaz('')
+  }
+  // Prototip `don`: aynı siteden gelindiyse bir geri; değilse Ürünler köküne seçimle (`?b=`) git. Hedef yoksa seçimi kaldırır.
+  const don = () => {
+    let ic = false
+    try {
+      ic = document.referrer !== '' && new URL(document.referrer).origin === window.location.origin && window.history.length > 1
+    } catch {
+      ic = false
+    }
+    if (ic) {
+      router.back()
+      return
+    }
+    if (p.donAdresi === null) {
+      bTemizle()
+      return
+    }
+    const kod = bAdresiniYaz(b.on, b.kosul, b.ek)
+    router.push(kod === '' ? p.donAdresi : `${p.donAdresi}?b=${encodeURIComponent(kod)}`)
+  }
+  const kosulDegistir = (kosul: BulucuKosulu) => {
+    setB({ ...b, kosul })
+    setSayfa(1)
+    adreseBYaz(bAdresiniYaz(b.on, kosul, b.ek))
+  }
 
-  const uyan = turSuz(p.modeller, secili)
+  const bulucuModeller = kosulSuz(p.modeller, b.kosul)
+  const uyan = turSuz(bulucuModeller, secili)
+  const seriSayisi = (slug: string): number => bulucuModeller.filter((m) => m.seriSlug === slug).length
   const sonSayfa = Math.max(1, Math.ceil(uyan.length / SAYFA_BOYU))
   const gecerli = Math.min(sayfa, sonSayfa)
   const gorunen = uyan.slice((gecerli - 1) * SAYFA_BOYU, gecerli * SAYFA_BOYU)
@@ -181,11 +241,13 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
         <Chip secili={false} onClick={() => seriSec(null)}>
           {p.etiket.tumu}
         </Chip>
-        {p.seriler.map((s) => (
-          <Chip key={s.slug} secili={seri === s.slug} onClick={() => seriSec(seri === s.slug ? null : s.slug)}>
-            {`${s.kisaAd} · ${s.modelSayisi}`}
-          </Chip>
-        ))}
+        {p.seriler
+          .filter((s) => seri === s.slug || seriSayisi(s.slug) > 0)
+          .map((s) => (
+            <Chip key={s.slug} secili={seri === s.slug} onClick={() => seriSec(seri === s.slug ? null : s.slug)}>
+              {`${s.kisaAd} · ${seriSayisi(s.slug)}`}
+            </Chip>
+          ))}
       </div>
     ) : null
 
@@ -196,7 +258,7 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
           <PhotoStage src={seciliSeri.foto ?? null} bos alt={seciliSeri.ad} boy="satir" genislik="72px" yukseklik={56} />
           <span style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)', minWidth: 0 }}>
             <b style={{ fontSize: 'var(--size-body)', color: 'hsl(var(--text-strong))' }}>{seciliSeri.ad}</b>
-            <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{sayiYazisi(p, seciliSeri.modelSayisi)}</span>
+            <span style={{ fontSize: 'var(--size-body-small)', color: 'hsl(var(--text-body))' }}>{sayiYazisi(p, seriSayisi(seciliSeri.slug))}</span>
           </span>
           {seciliSeri.href === undefined ? null : (
             <Button tur="cerceveli" href={seciliSeri.href}>
@@ -208,7 +270,7 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
     )
 
   const suzgecCipleri = (
-    <FilterChips gruplar={p.gruplar} secili={secili as Record<string, Array<string | number>>} onDegis={(s) => degistir(s)} modeller={p.modeller} dil={p.dil} metin={p.metin} />
+    <FilterChips gruplar={p.gruplar} secili={secili as Record<string, Array<string | number>>} onDegis={(s) => degistir(s)} modeller={bulucuModeller} dil={p.dil} metin={p.metin} />
   )
   const gorunumAnahtari = (
     <ViewToggle deger={gorunum} onDegisim={gorunumYaz} metin={p.metin} mobil={mobil} />
@@ -255,7 +317,7 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
     <ModelList
       ciplerDisarida
       baslik=""
-      modeller={p.modeller}
+      modeller={bulucuModeller}
       gruplar={p.gruplar}
       sutunlar={p.sutunlar}
       serit={SUZGEC.seri}
@@ -277,6 +339,7 @@ function TurIc({ ilkSeri, ilkAcik, ...p }: TurEtkilesimProps & { ilkSeri: string
 
   return (
     <>
+      <TurBulucuPaneli modeller={p.modeller} kosul={b.kosul} onKosul={kosulDegistir} onTemizle={bTemizle} onDon={don} metin={p.bulucuMetin} yerel={p.yerel} mobil={mobil} />
       {varsayilan ? p.ustBolumler : null}
       {cipler}
       {serit}
