@@ -97,7 +97,7 @@ export function BilgiMerkeziGovdesi({ dil, mobil: mobilProp, anasayfaHref, metin
     <OlcuBaglam.Provider value={mobil}>
       <main id="icerik" data-tur="bilgi-merkezi" className={BM_SAYFA_KABI_SINIFI} style={{ paddingTop: 'var(--kapak-ust)' }}>
         <div className="mx-auto flex w-full max-w-icerik flex-col" style={{ gap: 'var(--sayfa-ara)' }}>
-          <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))' }}>
+          <div style={{ ...KAP_STILI, marginTop: 'calc(-1 * var(--kapak-ust))', marginBottom: 'calc(var(--kapak-ust) - var(--sayfa-ara))' }}>
             <SectionRail mobil={mobil} metin={serit} konum={konum} bolumler={[]} />
           </div>
           <div data-vh-bilgi="" data-mob={mobil ? '1' : '0'} data-screen-label="Bilgi Merkezi" lang={dil.toLowerCase()} className="flex flex-col" style={{ gap: 'var(--sayfa-ara)', fontFamily: 'var(--font-sans)', color: 'hsl(var(--text-strong))' }}>

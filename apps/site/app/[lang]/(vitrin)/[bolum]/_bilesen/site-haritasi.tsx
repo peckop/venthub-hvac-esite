@@ -6,7 +6,7 @@ import { KATALOG_HAZIRLIGI, LISTE_YUKLEYICILERI } from '@/lib/katalog/sayfa/yukl
 import { rotaAdresi } from '@/lib/rota'
 import { siteHaritasiBolumleri, siteHaritasiGruplari, type HaritaBaglantisi, type HaritaGrubu } from '@/lib/site-haritasi/icerik'
 import { siteHaritasiSerileriYukle } from '@/lib/site-haritasi/veri'
-import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI } from './liste-bolumleri'
+import { SAYFA_ICI_SINIFI, SAYFA_KABI_SINIFI, SAYFA_KABI_STILI } from './liste-bolumleri'
 import { SiteHaritasiUst } from './site-haritasi-ust'
 
 /**
@@ -92,7 +92,7 @@ export async function siteHaritasiGovdesi(dil: Dil) {
   const gruplar = await katalogGruplari(dil)
   const urunler = rotaAdresi('kok', 'urunler', dil) ?? undefined
   return (
-    <main id="icerik" data-tur="site-haritasi" className={SAYFA_KABI_SINIFI}>
+    <main id="icerik" data-tur="site-haritasi" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-32)', color: 'hsl(var(--text-strong))' }}>
         <SiteHaritasiUst
           baslik={s['f.harita']}
