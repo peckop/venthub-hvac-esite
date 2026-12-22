@@ -1,9 +1,9 @@
 {
-  "ad": "kanal-capi-lineo-ailesi",
-  "kart": "KTL-193",
+  "ad": "kanal-capi-lineo-ve-ca-serileri",
+  "kart": "KTL-193, KTL-196",
   "tarih": "2026-12-22",
   "durum": "ONAYSIZ: yalnız hazırlandı ve kuru koşuldu; yalnız BOŞ alana yazar, yazım Recep onayıyla OPS tarafında",
-  "not": "Katalog sayfaları nominal kanal çapını ayrı bir sütunda vermez: model adı (LINEO 160 QUIET) ve kod aynı sayfada basılıdır, Ø D sütunu dış bağlantı çapıdır (97, 122, 147, 156,5, 194,5). Değer Design İçerik \"Kanal çapı (nominal)\" kaydından alındı ve her satırda model adındaki sayıyla ve katalog sayfasında basılı model/kod satırıyla uyuştuğu doğrulandı. Addan çıkarma yapılmadı. UnoPIM 15 Aralık dökümünde 18 değer de boş.",
+  "not": "Katalog sayfaları nominal kanal çapını ayrı bir sütunda vermez: model adı (LINEO 160 QUIET) ve kod aynı sayfada basılıdır, Ø D sütunu dış bağlantı çapıdır (97, 122, 147, 156,5, 194,5). Değer Design İçerik \"Kanal çapı (nominal)\" kaydından alındı ve her satırda model adındaki sayıyla ve katalog sayfasında basılı model/kod satırıyla uyuştuğu doğrulandı. Addan çıkarma yapılmadı. UnoPIM 15 Aralık dökümünde 18 değer de boş. KTL-196: yedi CA serisinin (ca-v0 12, ca-md-e-rf 9, ca-md-e-w 9, ca-es 8, ca-in-line 7, ca-in-line-quiet 7, ca-in-line-quiet-es 5) 57 modelinin hepsi eklendi: canlıda ve UnoPIM 15 Aralık dökümünde bu serilerde hiç çap yok; her modelin adı ve kodu katalogda birlikte basılı, model adındaki sayı İçerik nominal değeriyle uyuşuyor (57/57).",
   "satirlar": [
     {
       "sku": "VRT-17147",
@@ -112,6 +112,348 @@
       "alan": "diameter_mm",
       "deger": 250,
       "kaynak": "Vortice Lineo Range kataloğu (193047), Doc_Pubblicita_Lineo_Range_193047.pdf s.28 (TECHNICAL AND PERFORMANCE DATA - LINEO: model adı ve kod 17197; T versiyonu bu sayfada kendi koduyla basılı) + İçerik \"Kanal çapı (nominal)\" 250 mm"
+    },
+    {
+      "sku": "VRT-16008",
+      "alan": "diameter_mm",
+      "deger": 100,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.24: model adı \"CA 100 V0 D\" ve kod 16008 basılı; model adındaki sayı 100 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 100."
+    },
+    {
+      "sku": "VRT-16018",
+      "alan": "diameter_mm",
+      "deger": 125,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.24: model adı \"CA 125 V0 D\" ve kod 16018 basılı; model adındaki sayı 125 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 125."
+    },
+    {
+      "sku": "VRT-16028",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.24: model adı \"CA 150 V0 D\" ve kod 16028 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16034",
+      "alan": "diameter_mm",
+      "deger": 100,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.27: model adı \"CA 100 V0 D\" ve kod 16034 basılı; model adındaki sayı 100 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 100."
+    },
+    {
+      "sku": "VRT-16035",
+      "alan": "diameter_mm",
+      "deger": 200,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.24: model adı \"CA 200 V0 Q\" ve kod 16035 basılı; model adındaki sayı 200 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 200."
+    },
+    {
+      "sku": "VRT-16038",
+      "alan": "diameter_mm",
+      "deger": 200,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.24: model adı \"CA 200 V0 E\" ve kod 16038 basılı; model adındaki sayı 200 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 200."
+    },
+    {
+      "sku": "VRT-16039",
+      "alan": "diameter_mm",
+      "deger": 250,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.24: model adı \"CA 250 V0 E\" ve kod 16039 basılı; model adındaki sayı 250 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 250."
+    },
+    {
+      "sku": "VRT-16041",
+      "alan": "diameter_mm",
+      "deger": 315,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.24: model adı \"CA 315 V0 E\" ve kod 16041 basılı; model adındaki sayı 315 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 315."
+    },
+    {
+      "sku": "VRT-16044",
+      "alan": "diameter_mm",
+      "deger": 125,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.27: model adı \"CA 125 V0 D\" ve kod 16044 basılı; model adındaki sayı 125 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 125."
+    },
+    {
+      "sku": "VRT-16054",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.27: model adı \"CA 150 V0 D\" ve kod 16054 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16064",
+      "alan": "diameter_mm",
+      "deger": 200,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.27: model adı \"CA 200 V0 Q\" ve kod 16064 basılı; model adındaki sayı 200 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 200."
+    },
+    {
+      "sku": "VRT-16090",
+      "alan": "diameter_mm",
+      "deger": 315,
+      "kaynak": "Vortice Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.37: model adı \"CA 315 V0 SE\" ve kod 16090 basılı; model adındaki sayı 315 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 315."
+    },
+    {
+      "sku": "VRT-16098",
+      "alan": "diameter_mm",
+      "deger": 315,
+      "kaynak": "Vortice Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.85: model adı \"CA 315 MD SE RF\" ve kod 16098 basılı; model adındaki sayı 315 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 315."
+    },
+    {
+      "sku": "VRT-16099",
+      "alan": "diameter_mm",
+      "deger": 315,
+      "kaynak": "Vortice Doc_Pubblicita_In-Line_Fans_Range_191875.pdf s.79: model adı \"CA 315 MD SE W\" ve kod 16099 basılı; model adındaki sayı 315 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 315."
+    },
+    {
+      "sku": "VRT-16120",
+      "alan": "diameter_mm",
+      "deger": 100,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.62: model adı \"CA 100 MD E W\" ve kod 16120 basılı; model adındaki sayı 100 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 100."
+    },
+    {
+      "sku": "VRT-16121",
+      "alan": "diameter_mm",
+      "deger": 125,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.62: model adı \"CA 125 MD E W\" ve kod 16121 basılı; model adındaki sayı 125 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 125."
+    },
+    {
+      "sku": "VRT-16122",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.62: model adı \"CA 150 Q MD E W\" ve kod 16122 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16133",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.62: model adı \"CA 150 MD E W\" ve kod 16133 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16134",
+      "alan": "diameter_mm",
+      "deger": 160,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.62: model adı \"CA 160 MD E W\" ve kod 16134 basılı; model adındaki sayı 160 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 160."
+    },
+    {
+      "sku": "VRT-16135",
+      "alan": "diameter_mm",
+      "deger": 200,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.62: model adı \"CA 200 MD E W\" ve kod 16135 basılı; model adındaki sayı 200 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 200."
+    },
+    {
+      "sku": "VRT-16136",
+      "alan": "diameter_mm",
+      "deger": 250,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.62: model adı \"CA 250 MD E W\" ve kod 16136 basılı; model adındaki sayı 250 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 250."
+    },
+    {
+      "sku": "VRT-16137",
+      "alan": "diameter_mm",
+      "deger": 315,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.62: model adı \"CA 315 MD E W\" ve kod 16137 basılı; model adındaki sayı 315 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 315."
+    },
+    {
+      "sku": "VRT-16140",
+      "alan": "diameter_mm",
+      "deger": 100,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.72: model adı \"CA 100 MD E RF\" ve kod 16140 basılı; model adındaki sayı 100 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 100."
+    },
+    {
+      "sku": "VRT-16141",
+      "alan": "diameter_mm",
+      "deger": 125,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.72: model adı \"CA 125 MD E RF\" ve kod 16141 basılı; model adındaki sayı 125 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 125."
+    },
+    {
+      "sku": "VRT-16142",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.72: model adı \"CA 150 Q MD E RF\" ve kod 16142 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16183",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.72: model adı \"CA 150 MD E RF\" ve kod 16183 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16184",
+      "alan": "diameter_mm",
+      "deger": 160,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.72: model adı \"CA 160 MD E RF\" ve kod 16184 basılı; model adındaki sayı 160 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 160."
+    },
+    {
+      "sku": "VRT-16185",
+      "alan": "diameter_mm",
+      "deger": 200,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.72: model adı \"CA 200 MD E RF\" ve kod 16185 basılı; model adındaki sayı 200 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 200."
+    },
+    {
+      "sku": "VRT-16186",
+      "alan": "diameter_mm",
+      "deger": 250,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.72: model adı \"CA 250 MD E RF\" ve kod 16186 basılı; model adındaki sayı 250 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 250."
+    },
+    {
+      "sku": "VRT-16187",
+      "alan": "diameter_mm",
+      "deger": 315,
+      "kaynak": "Vortice Commercial_Ventilation_in_Line_1.pdf s.72: model adı \"CA 315 MD E RF\" ve kod 16187 basılı; model adındaki sayı 315 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 315."
+    },
+    {
+      "sku": "VRT-16200",
+      "alan": "diameter_mm",
+      "deger": 100,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.41: model adı \"CA 100 ES\" ve kod 16200 basılı; model adındaki sayı 100 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 100."
+    },
+    {
+      "sku": "VRT-16201",
+      "alan": "diameter_mm",
+      "deger": 125,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.41: model adı \"CA 125 ES\" ve kod 16201 basılı; model adındaki sayı 125 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 125."
+    },
+    {
+      "sku": "VRT-16202",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.41: model adı \"CA 150 Q ES\" ve kod 16202 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16203",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.41: model adı \"CA 150 ES\" ve kod 16203 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16204",
+      "alan": "diameter_mm",
+      "deger": 160,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.41: model adı \"CA 160 ES\" ve kod 16204 basılı; model adındaki sayı 160 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 160."
+    },
+    {
+      "sku": "VRT-16205",
+      "alan": "diameter_mm",
+      "deger": 200,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.41: model adı \"CA 200 ES\" ve kod 16205 basılı; model adındaki sayı 200 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 200."
+    },
+    {
+      "sku": "VRT-16206",
+      "alan": "diameter_mm",
+      "deger": 250,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.41: model adı \"CA 250 ES\" ve kod 16206 basılı; model adındaki sayı 250 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 250."
+    },
+    {
+      "sku": "VRT-16207",
+      "alan": "diameter_mm",
+      "deger": 315,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.41: model adı \"CA 315 ES\" ve kod 16207 basılı; model adındaki sayı 315 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 315."
+    },
+    {
+      "sku": "VRT-16250",
+      "alan": "diameter_mm",
+      "deger": 100,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.64: model adı \"CA-IL 100\" ve kod 16250 basılı; model adındaki sayı 100 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 100."
+    },
+    {
+      "sku": "VRT-16251",
+      "alan": "diameter_mm",
+      "deger": 125,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.64: model adı \"CA-IL 125\" ve kod 16251 basılı; model adındaki sayı 125 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 125."
+    },
+    {
+      "sku": "VRT-16252",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.64: model adı \"CA-IL 150 Q\" ve kod 16252 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16253",
+      "alan": "diameter_mm",
+      "deger": 160,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.64: model adı \"CA-IL 160 Q\" ve kod 16253 basılı; model adındaki sayı 160 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 160."
+    },
+    {
+      "sku": "VRT-16254",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.64: model adı \"CA-IL 150\" ve kod 16254 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16255",
+      "alan": "diameter_mm",
+      "deger": 160,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.64: model adı \"CA-IL 160\" ve kod 16255 basılı; model adındaki sayı 160 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 160."
+    },
+    {
+      "sku": "VRT-16256",
+      "alan": "diameter_mm",
+      "deger": 200,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.64: model adı \"CA-IL 200\" ve kod 16256 basılı; model adındaki sayı 200 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 200."
+    },
+    {
+      "sku": "VRT-16260",
+      "alan": "diameter_mm",
+      "deger": 100,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.70: model adı \"CA-IL 100 QUIET\" ve kod 16260 basılı; model adındaki sayı 100 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 100."
+    },
+    {
+      "sku": "VRT-16261",
+      "alan": "diameter_mm",
+      "deger": 125,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.70: model adı \"CA-IL 125 QUIET\" ve kod 16261 basılı; model adındaki sayı 125 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 125."
+    },
+    {
+      "sku": "VRT-16262",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.70: model adı \"CA-IL 150 Q QUIET\" ve kod 16262 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16263",
+      "alan": "diameter_mm",
+      "deger": 160,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.70: model adı \"CA-IL 160 Q QUIET\" ve kod 16263 basılı; model adındaki sayı 160 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 160."
+    },
+    {
+      "sku": "VRT-16264",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.70: model adı \"CA-IL 150 QUIET\" ve kod 16264 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16265",
+      "alan": "diameter_mm",
+      "deger": 160,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.70: model adı \"CA-IL 160 QUIET\" ve kod 16265 basılı; model adındaki sayı 160 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 160."
+    },
+    {
+      "sku": "VRT-16266",
+      "alan": "diameter_mm",
+      "deger": 200,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.70: model adı \"CA-IL 200 QUIET\" ve kod 16266 basılı; model adındaki sayı 200 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 200."
+    },
+    {
+      "sku": "VRT-16270",
+      "alan": "diameter_mm",
+      "deger": 100,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.76: model adı \"CA-IL 100 QUIET ES\" ve kod 16270 basılı; model adındaki sayı 100 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 100."
+    },
+    {
+      "sku": "VRT-16271",
+      "alan": "diameter_mm",
+      "deger": 125,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.76: model adı \"CA-IL 125 QUIET ES\" ve kod 16271 basılı; model adındaki sayı 125 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 125."
+    },
+    {
+      "sku": "VRT-16274",
+      "alan": "diameter_mm",
+      "deger": 150,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.76: model adı \"CA-IL 150 QUIET ES\" ve kod 16274 basılı; model adındaki sayı 150 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 150."
+    },
+    {
+      "sku": "VRT-16275",
+      "alan": "diameter_mm",
+      "deger": 160,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.76: model adı \"CA-IL 160 QUIET ES\" ve kod 16275 basılı; model adındaki sayı 160 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 160."
+    },
+    {
+      "sku": "VRT-16276",
+      "alan": "diameter_mm",
+      "deger": 200,
+      "kaynak": "Vortice Doc_Pubblicita_Commercial_ventilation_in_line_fans_1.pdf s.76: model adı \"CA-IL 200 QUIET ES\" ve kod 16276 basılı; model adındaki sayı 200 = nominal kanal çapı; İçerik \"Kanal çapı (nominal)\" 200."
     }
   ]
 }

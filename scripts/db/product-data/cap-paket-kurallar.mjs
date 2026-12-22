@@ -9,8 +9,8 @@
 export const OLCU = {
   diameter_mm: { birim: 'MILLIMETER', aile: 'Length', tabanBirim: 'METER', bolen: 1000, sembol: 'mm' },
 }
-/** Kanal çapı: 18 Lineo ailesi modeli (11 Lineo, 6 Lineo Quiet, 1 Lineo Quiet ES). */
-export const BEKLENEN_SAYIM = { diameter_mm: 18 }
+/** Kanal çapı: 18 Lineo ailesi modeli (11 Lineo, 6 Lineo Quiet, 1 Lineo Quiet ES; KTL-193) + 57 CA serisi modeli (KTL-196) = 75. */
+export const BEKLENEN_SAYIM = { diameter_mm: 75 }
 /** Bu pakette yalnız kanal çapı var; diğer paketlerin alanları burada YOK. */
 export const YASAK_ALANLAR = ['max_delivery_m3h', 'max_pressure_pa', 'voltage_v', 'min_delivery_m3h', 'max_absorbed_power_w', 'noise_lpa_3m_db', 'noise_level_db_a']
 
@@ -34,10 +34,8 @@ export function manifestIhlalleri(m) {
     gorulen.add(ad)
     sayim[s?.alan] = (sayim[s?.alan] ?? 0) + 1
   }
-  // Manifest kendi sayısını `beklenenSayim` ile bildirebilir (KTL-196: CA serileri 57); yoksa Lineo paketinin 18'i geçerlidir.
-  const beklenen = m?.beklenenSayim && typeof m.beklenenSayim === 'object' ? m.beklenenSayim : BEKLENEN_SAYIM
-  for (const [alan, n] of Object.entries(beklenen)) if (sayim[alan] !== n) h.push(`${alan}: ${sayim[alan] ?? 0} satır, beklenen ${n}`)
-  for (const alan of Object.keys(sayim)) if (!(alan in beklenen)) h.push(`${alan}: beklenmeyen alan`)
+  for (const [alan, n] of Object.entries(BEKLENEN_SAYIM)) if (sayim[alan] !== n) h.push(`${alan}: ${sayim[alan] ?? 0} satır, beklenen ${n}`)
+  for (const alan of Object.keys(sayim)) if (!(alan in BEKLENEN_SAYIM)) h.push(`${alan}: beklenmeyen alan`)
   return h
 }
 

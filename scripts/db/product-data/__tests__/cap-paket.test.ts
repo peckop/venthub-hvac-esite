@@ -29,18 +29,20 @@ const MAN = {
 }
 
 describe('gerçek manifest ve kurallar', () => {
-  it('18 satır, yalnız diameter_mm, her satırda kaynak; OPS\'un istediği altı SKU içinde', () => {
+  it('75 satır (18 Lineo + 57 CA), yalnız diameter_mm, her satırda kaynak; OPS\'un istediği altı SKU içinde', () => {
     expect(manifestIhlalleri(MANIFEST)).toEqual([])
-    expect(BEKLENEN_SAYIM).toEqual({ diameter_mm: 18 })
+    expect(BEKLENEN_SAYIM).toEqual({ diameter_mm: 75 })
     const skular = MANIFEST.satirlar.map((s) => s.sku)
     for (const s of ['VRT-17163', 'VRT-17190', 'VRT-17191', 'VRT-17192', 'VRT-17193', 'VRT-17194']) expect(skular).toContain(s)
     expect(MANIFEST.satirlar.find((s) => s.sku === 'VRT-17163')?.deger).toBe(160)
+    expect(MANIFEST.satirlar).toHaveLength(75)
+    expect(MANIFEST.satirlar.filter((s) => s.sku >= 'VRT-16008' && s.sku <= 'VRT-16276' && s.sku !== 'VRT-16277')).toHaveLength(57)
   })
   it('yasak alan, tekrar, yanlış sayım ve kaynaksız satır yakalanır', () => {
     const s = { sku: 'VRT-17163', alan: 'diameter_mm', deger: 160, kaynak: 'Vortice Lineo Range 193047 s.19' }
     expect(manifestIhlalleri({ satirlar: [{ ...s, alan: 'max_delivery_m3h' }] }).join(' ')).toMatch(/pakette yok|paket dışı/)
     expect(manifestIhlalleri({ satirlar: [s, s] }).join(' ')).toMatch(/tekrar/)
-    expect(manifestIhlalleri({ satirlar: [s] }).join(' ')).toMatch(/1 satır, beklenen 18/)
+    expect(manifestIhlalleri({ satirlar: [s] }).join(' ')).toMatch(/1 satır, beklenen 75/)
     expect(manifestIhlalleri({ satirlar: [{ ...s, kaynak: 'x' }] }).join(' ')).toMatch(/kaynak/)
   })
   it('boş alan yazılır, dolu alan (aynı ya da farklı) yazılmaz', () => {
