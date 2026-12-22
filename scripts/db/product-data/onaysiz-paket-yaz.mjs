@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * OPS-ONAY-NO: 805
- * OPS-ONAY-MANIFEST-SHA256: fc19cd81b40833ab407f03443ccbccd1beeee8e38eb8d1253f4da1bf522a03e5
+ * OPS-ONAY-MANIFEST-SHA256: 41d19d6e385587f5c94463483ab5625673c9d85085667c6aba3b28a13a63e047
  * ONAY DIŞI paket (OPS emri 22 Aralık: yalnız hazırla, kuru koş, YAZMA): 38 değerin YALNIZ BOŞ alana yazımı; iki hedef (UnoPIM, canlı
  * katalog_model.teknik). 11 Lineo max_absorbed_power_w + 3 Lineo noise_lpa_3m_db + 24 Torrette min_delivery_m3h.
  * ops803-yaz.mjs'in kopyasıdır (o dosya OPS-803 için sabit); alan kümesi ve donor tablosu başka. Kaynak: `onaysiz-paket-manifest.json`.

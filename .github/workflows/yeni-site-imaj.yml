@@ -101,8 +101,8 @@ jobs:
           cache-to: type=gha,mode=max,scope=yeni-site
           no-cache: ${{ github.event_name == 'workflow_dispatch' && inputs.onbelleksiz == true }}
           build-args: |
-            NEXT_PUBLIC_SUPABASE_URL=${{ vars.IMAJ_SUPABASE_URL }}
-            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.IMAJ_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_SUPABASE_URL=${{ github.event_name == 'pull_request' && 'http://127.0.0.1:54321' || vars.IMAJ_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ github.event_name == 'pull_request' && 'ci-sahte-anon-anahtar' || vars.IMAJ_SUPABASE_ANON_KEY }}
             NEXT_PUBLIC_BELGE_PDF_KOKU=https://katalog.venthub.com.tr
             GIT_SHA=${{ github.sha }}
 

@@ -1,0 +1,182 @@
+{
+ "_kaynak": "prototip assets/veri/kart-dili-veri-2026-10-23.json, seri[].kisa / kisaEn (Design 2026-10-25; dosyanın kendi notu: Recep onayı bekler). Anahtar = katalog_aile.kod.",
+ "_celisen": {
+  "vortice-vort-commercial-in-line-circular": {
+   "kartDili": {
+    "tr": "VORT In-Line Yuvarlak",
+    "en": "VORT In-Line Circular"
+   },
+   "seriKaydi": "CA MD (prototip seri-kaydi-vortice-vort-commercial-in-line-circular.json kisaAd)"
+  }
+ },
+ "seriler": {
+  "avens-bvu-ls": {
+   "tr": "BVU-LS",
+   "en": "BVU-LS"
+  },
+  "avens-dikdortgen-kanal-radyal": {
+   "tr": "Dikdörtgen Kanal Radyal",
+   "en": "Rectangular Duct Centrifugal"
+  },
+  "avens-elektrikli-isiticilar": {
+   "tr": "Elektrikli Kanal Isıtıcı",
+   "en": "Electric Duct Heaters"
+  },
+  "avens-enkelfan-ec-plug": {
+   "tr": "ENKELFAN EC",
+   "en": "ENKELFAN EC"
+  },
+  "avens-hiz-anahtarlari": {
+   "tr": "Hız Anahtarları",
+   "en": "Speed Switches"
+  },
+  "avens-hucreli-aspiratorler": {
+   "tr": "HF/FW",
+   "en": "HF/FW"
+  },
+  "avens-hucreli-hf-s": {
+   "tr": "HF/S",
+   "en": "HF/S"
+  },
+  "avens-isi-geri-kazanim": {
+   "tr": "Isı Geri Kazanım",
+   "en": "Heat Recovery"
+  },
+  "avens-nimax": {
+   "tr": "NIMAX",
+   "en": "NIMAX"
+  },
+  "avens-nimus": {
+   "tr": "NIMUS",
+   "en": "NIMUS"
+  },
+  "avens-plug-fanlar": {
+   "tr": "KENTALFAN",
+   "en": "KENTALFAN"
+  },
+  "avens-qe-b-kasa": {
+   "tr": "QE-B Kasa",
+   "en": "QE-B Housing"
+  },
+  "avens-siginak-havalandirma-uniteleri": {
+   "tr": "BVU",
+   "en": "BVU"
+  },
+  "avens-sulu-batarya": {
+   "tr": "Sulu Batarya",
+   "en": "Water Coils"
+  },
+  "danfoss-fc101": {
+   "tr": "FC 101",
+   "en": "FC 101"
+  },
+  "danfoss-fc102": {
+   "tr": "FC 102",
+   "en": "FC 102"
+  },
+  "danfoss-fc51": {
+   "tr": "FC 51",
+   "en": "FC 51"
+  },
+  "jet-serisi": {
+   "tr": "JET",
+   "en": "JET"
+  },
+  "nicotra-gebhardt-adh": {
+   "tr": "ADH",
+   "en": "ADH"
+  },
+  "nicotra-gebhardt-at": {
+   "tr": "AT",
+   "en": "AT"
+  },
+  "nicotra-gebhardt-dd": {
+   "tr": "DD",
+   "en": "DD"
+  },
+  "nicotra-gebhardt-rdh": {
+   "tr": "RDH",
+   "en": "RDH"
+  },
+  "seat-atex-ptc-sensor": {
+   "tr": "ATEX PTC",
+   "en": "ATEX PTC"
+  },
+  "seat-serisi": {
+   "tr": "SEAT",
+   "en": "SEAT"
+  },
+  "storm-serisi": {
+   "tr": "STORM",
+   "en": "STORM"
+  },
+  "vortice-deumido-range": {
+   "tr": "Deumido",
+   "en": "Deumido"
+  },
+  "vortice-h-ad-elektrikli": {
+   "tr": "H AD",
+   "en": "H AD"
+  },
+  "vortice-hava-perdesi": {
+   "tr": "Air Door",
+   "en": "Air Door"
+  },
+  "vortice-isi-geri-kazanim": {
+   "tr": "VORT HR",
+   "en": "VORT HR"
+  },
+  "vortice-lineo": {
+   "tr": "Lineo",
+   "en": "Lineo"
+  },
+  "vortice-lineo-quiet": {
+   "tr": "Lineo Quiet",
+   "en": "Lineo Quiet"
+  },
+  "vortice-punto-evo-flexo": {
+   "tr": "Punto Evo / Flexo",
+   "en": "Punto Evo / Flexo"
+  },
+  "vortice-radon-range-circular": {
+   "tr": "Radon Kanal",
+   "en": "Radon Duct"
+  },
+  "vortice-radon-range-roof": {
+   "tr": "Radon Çatı",
+   "en": "Radon Roof"
+  },
+  "vortice-vort-commercial-in-line-rectangular": {
+   "tr": "VORT In-Line Dikdörtgen",
+   "en": "VORT In-Line Rectangular"
+  },
+  "vortice-vort-industrial-ventilation-roof": {
+   "tr": "TIRACAMINO",
+   "en": "TIRACAMINO"
+  },
+  "vortice-vort-mono": {
+   "tr": "VORT Mono",
+   "en": "VORT Mono"
+  },
+  "vortice-vort-nordik-hvls": {
+   "tr": "Nordik HVLS Hyperblade",
+   "en": "Nordik HVLS Hyperblade"
+  },
+  "vortice-vort-qbk-sal-kc-evo": {
+   "tr": "VORT QBK SAL KC Evo",
+   "en": "VORT QBK SAL KC Evo"
+  },
+  "vortice-vort-quadro-evo": {
+   "tr": "VORT Quadro Evo",
+   "en": "VORT Quadro Evo"
+  },
+  "vortice-vortice-bravo-s": {
+   "tr": "Bravo S",
+   "en": "Bravo S"
+  },
+  "vortice-vorticent-cms-atex": {
+   "tr": "VORTICENT CMS ATEX",
+   "en": "VORTICENT CMS ATEX"
+  }
+ }
+}
