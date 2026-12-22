@@ -108,7 +108,7 @@ export function FiltrePaneli({
           sorma
           baslik={metin['ds.filtrele']}
           onKapat={() => setAcik(false)}
-          metin={{ 't.kapat': metin['t.kapat'] ?? null }}
+          metin={{ 't.kapat': metin['t.kapat'] ?? null, 't.vazgec': metin['t.vazgec'] ?? null }}
           eylemler={{
             ana: { ad: `${metin['t.sonuclari-goster'] ?? ''} (${sonucSayisi})`, onClick: () => setAcik(false) },
             ...(temizleAdresi === null ? {} : { ikincil: { ad: metin['t.temizle'] ?? '', onClick: git(temizleAdresi) } }),
