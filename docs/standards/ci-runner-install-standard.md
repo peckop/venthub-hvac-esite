@@ -141,7 +141,7 @@ yoksa ya da herhangi bir hata varsa kapılar KOŞAR. Zorunlu kontrol adları (`c
 `src/views/admin/**`, `src/lib/admin/**`, `src/components/admin/**` (rls-role-coverage bu üç yüzeyi YEREL tarar), `src/app/admin/**` ve `src/app/**/admin/**` (eski kuralın devamı, ihtiyatlı), `.github/workflows/db-advisor.yml`,
 `.github/workflows/e2e-smoke.yml`, `scripts/ci/canli-db-gerekli-mi.cjs`. ALT-350: admin-smoke'un SINADIĞI giriş ve ödeme hunisi yolları da listededir (`e2e/admin-smoke.e2e.ts` ve `e2e/checkout-smoke.e2e.ts`'in dokunduklarından
 türetildi: `src/middleware.ts`, `src/app/[lang]/{auth,cart,checkout}/`, `src/views/checkout/`, `src/contexts/{AuthContext,AuthContextDefinition,CartContext,CartProvider}`, `src/lib/{ensureSessionFresh,order,orderStatusService}.ts`,
-`src/lib/supabase/`, `src/app/api/{webhook,health}/`); bu dosyalar nadiren değişir, DB yükü artmaz. Bekçi listedeki her yolun depoda var olduğunu ölçer (taşıma listeyi sessizce boşaltamaz). `src/**` tamamı ve
+`src/lib/supabase/`, `src/app/api/{webhook,health}/`, `src/views/{LoginPage,CheckoutPage,CartPage}.tsx`, `src/hooks/{useAuth,useCartHook}.ts`, `src/utils/router.ts`; denetçi turu giriş formu ve checkout orkestrasını ekletti); bu dosyalar nadiren değişir, DB yükü artmaz. Bekçi listedeki her yolun depoda var olduğunu ölçer (taşıma listeyi sessizce boşaltamaz). `src/**` tamamı ve
 `package.json`/kilit dosyası DIŞARIDA kalır. Master itmesinde süzgeç yalnız `HEAD^1 == github.event.before` iken (tek commit) geçerlidir; çok commit'li itme, ilk itme ya da sıfır SHA'da kapılar koşar. Şüpheli yol (`..`, `\`, kontrol karakteri,
 mutlak yol, 1024+ karakter), boş/okunamayan liste ve 2000+ dosya da kapıları koşturur. Git farkı `--no-renames` ile okunur (taşıma, eski yolu gizleyemez).
 
