@@ -39,31 +39,35 @@ describe('INV-ALT356-SERI-KAYDI-1 · migration dosyası ve geri alma', () => {
     expect(KOD).toContain('ALT-356 guard')
   })
 
-  it('üç kolon idempotent eklenir ve tipleri sabittir', () => {
+  it('dört kolon idempotent eklenir ve tipleri sabittir', () => {
     expect(KOD).toContain('alter table public.katalog_aile add column if not exists seri_kaydi jsonb;')
+    expect(KOD).toContain('alter table public.katalog_aile add column if not exists olcu_cizimi jsonb;')
     expect(KOD).toContain('alter table public.katalog_model_kademe add column if not exists ses_lp_mesafe_m numeric(3,1);')
     expect(KOD).toContain('alter table public.katalog_model_kademe add column if not exists ses_lp_olcut text;')
   })
 
   it('CHECK kısıtları NOT VALID eklenir, VALIDATE bloğun dışındadır (squawk INV-MIGRATION-3)', () => {
-    expect((KOD.match(/\bnot valid;/g) ?? []).length).toBe(3)
+    expect((KOD.match(/\bnot valid;/g) ?? []).length).toBe(4)
     const blokSonu = KOD.indexOf('$c$;')
     expect(blokSonu).toBeGreaterThan(0)
     const validate = [...KOD.matchAll(/validate constraint (\w+);/g)]
     expect(validate.map((m) => m[1]).sort()).toEqual([
+      'katalog_aile_olcu_cizimi_ck',
       'katalog_aile_seri_kaydi_ck',
       'katalog_model_kademe_ses_lp_mesafe_ck',
       'katalog_model_kademe_ses_lp_olcut_ck',
     ])
     for (const m of validate) expect(m.index).toBeGreaterThan(blokSonu)
     expect(KOD).toContain("jsonb_typeof(seri_kaydi) = 'object'")
+    expect(KOD).toContain("jsonb_typeof(olcu_cizimi) = 'object'")
+    expect(KOD).toContain('octet_length(olcu_cizimi::text) <= 65536')
     expect(KOD).toContain('octet_length(seri_kaydi::text) <= 65536')
     expect(KOD).toContain("ses_lp_olcut in ('olculen', 'hesaplanan', 'turetilen')")
     expect(KOD).toContain('ses_lp_mesafe_m > 0')
   })
 
   it('okuma: üç kolona AÇIK kolon düzeyi SELECT (anon, authenticated); yazma grant\'i ve tablo düzeyi SELECT yok', () => {
-    expect(KOD).toContain('grant select (seri_kaydi) on table public.katalog_aile to anon, authenticated;')
+    expect(KOD).toContain('grant select (seri_kaydi, olcu_cizimi) on table public.katalog_aile to anon, authenticated;')
     expect(KOD).toContain('grant select (ses_lp_mesafe_m, ses_lp_olcut) on table public.katalog_model_kademe to anon, authenticated;')
     expect(KOD).not.toMatch(/grant\s+(insert|update|all)\b/i)
     expect(KOD).not.toMatch(/grant\s+select\s+on\s+table/i)
@@ -71,7 +75,7 @@ describe('INV-ALT356-SERI-KAYDI-1 · migration dosyası ve geri alma', () => {
   })
 
   it('paket yazıcısı: yalnız P listeleri genişler (Y değişmez), bekçi Y kümelerini sabitler, ACL kapalı', () => {
-    expect(KOD).toContain("'kapak_gorsel_yol,seri_kaydi,kaynak,durum'''")
+    expect(KOD).toContain("'kapak_gorsel_yol,seri_kaydi,olcu_cizimi,kaynak,durum'''")
     expect(KOD).toContain("'basinc_turu,kalite,ses_lp_mesafe_m,ses_lp_olcut,kaynak,durum'''")
     expect(KOD).toContain(`v_aile -> 'y' <> '["sira","durum"]'::jsonb`)
     expect(KOD).toContain(`v_kad -> 'y' <> '["durum"]'::jsonb`)
@@ -97,22 +101,22 @@ describe('INV-ALT356-SERI-KAYDI-1 · geri alma betiği', () => {
     expect((geriKod.match(/^\s*commit;/gm) ?? []).length).toBe(1)
     expect(geriKod).toContain("'kapak_gorsel_yol,kaynak,durum'''")
     expect(geriKod).toContain("'basinc_turu,kalite,kaynak,durum'''")
-    for (const k of ['katalog_aile_seri_kaydi_ck', 'katalog_model_kademe_ses_lp_mesafe_ck', 'katalog_model_kademe_ses_lp_olcut_ck']) {
+    for (const k of ['katalog_aile_seri_kaydi_ck', 'katalog_aile_olcu_cizimi_ck', 'katalog_model_kademe_ses_lp_mesafe_ck', 'katalog_model_kademe_ses_lp_olcut_ck']) {
       expect(geriKod).toContain(`drop constraint if exists ${k};`)
     }
-    for (const t of ['seri_kaydi', 'ses_lp_mesafe_m', 'ses_lp_olcut']) expect(geriKod).toContain(`drop column if exists ${t};`)
+    for (const t of ['seri_kaydi', 'olcu_cizimi', 'ses_lp_mesafe_m', 'ses_lp_olcut']) expect(geriKod).toContain(`drop column if exists ${t};`)
     expect(geriKod).toContain('geri alma guard')
     expect(geriKod).toContain('execute v_def;')
   })
 
   it('geri alma yalnız bu migration\'ın kolonlarına dokunur (başka tablo ya da kolon düşmez)', () => {
     const dusenler = [...geriKod.matchAll(/drop column if exists (\w+);/g)].map((m) => m[1]).sort()
-    expect(dusenler).toEqual(['seri_kaydi', 'ses_lp_mesafe_m', 'ses_lp_olcut'])
+    expect(dusenler).toEqual(['olcu_cizimi', 'seri_kaydi', 'ses_lp_mesafe_m', 'ses_lp_olcut'])
     expect(geriKod).not.toMatch(/\bdrop\s+(table|schema|function)\b/i)
   })
 
   it('geri alma, ters yönde migration ile aynı iki dize çiftini kullanır (ileri ve geri simetrik)', () => {
-    for (const parca of ['seri_kaydi,kaynak,durum', 'ses_lp_mesafe_m,ses_lp_olcut,kaynak,durum']) {
+    for (const parca of ['seri_kaydi,olcu_cizimi,kaynak,durum', 'ses_lp_mesafe_m,ses_lp_olcut,kaynak,durum']) {
       expect(MIG).toContain(parca)
       expect(GERI).toContain(parca)
     }

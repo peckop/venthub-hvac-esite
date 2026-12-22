@@ -1,4 +1,4 @@
--- ALT-356 (KTL-173 / KTL-171) · KATALOG: seri sayfası için şema: katalog_aile.seri_kaydi + katalog_model_kademe.ses_lp_mesafe_m / ses_lp_olcut
+-- ALT-356 (KTL-173 / KTL-171 / KTL-178) · KATALOG: seri sayfası için şema: katalog_aile.seri_kaydi + katalog_aile.olcu_cizimi + katalog_model_kademe.ses_lp_mesafe_m / ses_lp_olcut
 --
 -- ════════════════════════════════════════════════════════════════════════
 -- NİÇİN
@@ -12,9 +12,10 @@
 --  1) katalog_aile.seri_kaydi jsonb NULL. CHECK: null ya da nesne ve metin boyutu ≤ 65536 bayt (kaba biçim ve şişme kapısı; blok yapısını Katalog betiği doğrular).
 --  2) katalog_model_kademe.ses_lp_mesafe_m numeric(3,1) NULL. CHECK: null ya da > 0 (numeric(3,1) üst sınırı 99,9 m'dir).
 --  3) katalog_model_kademe.ses_lp_olcut text NULL. CHECK: null ya da 'olculen' | 'hesaplanan' | 'turetilen'.
+--  3b) katalog_aile.olcu_cizimi jsonb NULL (KTL-178: seri başına ölçü çizimi ve harf → mm tablosu; Katalog paketi 87 seri, en büyük ~12 KB). CHECK: null ya da nesne ve metin boyutu ≤ 65536 bayt.
 --  4) Okuma: katalog tabloları tablo düzeyi SELECT'ten çıkarılıp kolon düzeyi SELECT'le açıldı (katalog_yukle_m2 §11). Yeni kolon anon ve authenticated için OKUNAMAZ olur, bu yüzden
---     üç kolona AÇIK `grant select (...)` verilir; satır görünürlüğü RLS'tedir (yayında ve zincir yayında) ve DEĞİŞMEZ. Yazma hakkı verilmez (yazım yalnız katalog_yukle).
---  5) Paket yazıcısı: katalog_tablo_kurali P (paket) listeleri genişler: katalog_aile `seri_kaydi`, katalog_model_kademe `ses_lp_mesafe_m,ses_lp_olcut`. Y (panel) listesi DEĞİŞMEZ; yani panel bu
+--     dört kolona AÇIK `grant select (...)` verilir; satır görünürlüğü RLS'tedir (yayında ve zincir yayında) ve DEĞİŞMEZ. Yazma hakkı verilmez (yazım yalnız katalog_yukle).
+--  5) Paket yazıcısı: katalog_tablo_kurali P (paket) listeleri genişler: katalog_aile `seri_kaydi,olcu_cizimi`, katalog_model_kademe `ses_lp_mesafe_m,ses_lp_olcut`. Y (panel) listesi DEĞİŞMEZ; yani panel bu
 --     kolonları yazamaz. Gövde kopyalanmaz; canlıdaki tanımda üç dize değiştirilir (KTL-151/154 yöntemi), her dize tam 1 kez bulunmazsa migration düşer.
 --
 -- ÖLÇÜLEN (canlı, salt okuma, 22 Aralık 2026): katalog_aile 105 satır, katalog_model_kademe 759 satır; yeni kolonlar NULL olduğundan CHECK'ler mevcut satırlarda trivial doğrudur.
@@ -37,10 +38,12 @@ begin;
 
 -- 1) Kolonlar (meta-veri değişikliği; ACCESS EXCLUSIVE kilit kısa, lock_timeout 5 sn).
 alter table public.katalog_aile add column if not exists seri_kaydi jsonb;
+alter table public.katalog_aile add column if not exists olcu_cizimi jsonb;
 alter table public.katalog_model_kademe add column if not exists ses_lp_mesafe_m numeric(3,1);
 alter table public.katalog_model_kademe add column if not exists ses_lp_olcut text;
 
 comment on column public.katalog_aile.seri_kaydi is 'Seri sayfası içeriği (hangisi bana göre, yapı ve parçalar, aksesuarlar, ayrıntılar, SSS blokları, seri düzeyi ses etiketi). Nesne, ≤ 65536 bayt; blok yapısı Katalog betiğinde doğrulanır. Yazım yalnız paket kaynağı (katalog_yukle). ALT-356.';
+comment on column public.katalog_aile.olcu_cizimi is 'Seri ölçü çizimi ve harf → mm tablosu (KTL-178): {birim, harf[], cizim[{gorsel,kaynakSayfa,modeller}], olcu{sku:{harf:değer}}, kaynak}. Nesne, ≤ 65536 bayt. Yazım yalnız paket kaynağı (katalog_yukle). ALT-356.';
 comment on column public.katalog_model_kademe.ses_lp_mesafe_m is 'Ses basıncı (ses_lp_dba) ölçüm mesafesi, metre; null = bilinmiyor. ALT-356.';
 comment on column public.katalog_model_kademe.ses_lp_olcut is 'Ses basıncı değerinin kaynağı: olculen | hesaplanan | turetilen; null = belirtilmemiş. ALT-356.';
 
@@ -50,6 +53,10 @@ begin
   if not exists (select 1 from pg_constraint where conname = 'katalog_aile_seri_kaydi_ck' and conrelid = 'public.katalog_aile'::regclass) then
     alter table public.katalog_aile add constraint katalog_aile_seri_kaydi_ck
       check (seri_kaydi is null or (jsonb_typeof(seri_kaydi) = 'object' and octet_length(seri_kaydi::text) <= 65536)) not valid;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'katalog_aile_olcu_cizimi_ck' and conrelid = 'public.katalog_aile'::regclass) then
+    alter table public.katalog_aile add constraint katalog_aile_olcu_cizimi_ck
+      check (olcu_cizimi is null or (jsonb_typeof(olcu_cizimi) = 'object' and octet_length(olcu_cizimi::text) <= 65536)) not valid;
   end if;
   if not exists (select 1 from pg_constraint where conname = 'katalog_model_kademe_ses_lp_mesafe_ck' and conrelid = 'public.katalog_model_kademe'::regclass) then
     alter table public.katalog_model_kademe add constraint katalog_model_kademe_ses_lp_mesafe_ck
@@ -63,11 +70,12 @@ end
 $c$;
 
 alter table public.katalog_aile validate constraint katalog_aile_seri_kaydi_ck;
+alter table public.katalog_aile validate constraint katalog_aile_olcu_cizimi_ck;
 alter table public.katalog_model_kademe validate constraint katalog_model_kademe_ses_lp_mesafe_ck;
 alter table public.katalog_model_kademe validate constraint katalog_model_kademe_ses_lp_olcut_ck;
 
 -- 3) Okuma: tablo düzeyi SELECT geri alınmış durumda (kolon düzeyi), yeni kolonlara açık grant. Yazma grant'i YOK.
-grant select (seri_kaydi) on table public.katalog_aile to anon, authenticated;
+grant select (seri_kaydi, olcu_cizimi) on table public.katalog_aile to anon, authenticated;
 grant select (ses_lp_mesafe_m, ses_lp_olcut) on table public.katalog_model_kademe to anon, authenticated;
 
 -- 4) Paket yazıcısı: katalog_tablo_kurali P listeleri. Her dize tam 1 kez bulunmalı (ya da yeni biçim zaten uygulanmışsa atlanır).
@@ -79,7 +87,7 @@ declare
   v_yeni text;
   v_say int;
   v_cift text[][] := array[
-    array['kapak_gorsel_yol,kaynak,durum''', 'kapak_gorsel_yol,seri_kaydi,kaynak,durum'''],
+    array['kapak_gorsel_yol,kaynak,durum''', 'kapak_gorsel_yol,seri_kaydi,olcu_cizimi,kaynak,durum'''],
     array['basinc_turu,kalite,kaynak,durum''', 'basinc_turu,kalite,ses_lp_mesafe_m,ses_lp_olcut,kaynak,durum''']
   ];
   i int;
@@ -114,8 +122,8 @@ declare
   v_ortak text[];
   t text;
 begin
-  if not (v_aile -> 'p' ? 'seri_kaydi') or v_aile -> 'y' ? 'seri_kaydi' then
-    raise exception 'ALT-356 guard: katalog_aile.seri_kaydi yalnız P kümesinde olmalı (%)', v_aile;
+  if not (v_aile -> 'p' ? 'seri_kaydi') or not (v_aile -> 'p' ? 'olcu_cizimi') or v_aile -> 'y' ? 'seri_kaydi' or v_aile -> 'y' ? 'olcu_cizimi' then
+    raise exception 'ALT-356 guard: katalog_aile.seri_kaydi ve olcu_cizimi yalnız P kümesinde olmalı (%)', v_aile;
   end if;
   if not (v_kad -> 'p' ? 'ses_lp_mesafe_m') or not (v_kad -> 'p' ? 'ses_lp_olcut') or v_kad -> 'y' ? 'ses_lp_mesafe_m' or v_kad -> 'y' ? 'ses_lp_olcut' then
     raise exception 'ALT-356 guard: kademe ses_lp_mesafe_m ve ses_lp_olcut yalnız P kümesinde olmalı (%)', v_kad;
@@ -137,6 +145,8 @@ begin
   -- Okuma: üç kolon anon ve authenticated için seçilebilir; tablo düzeyi SELECT geri gelmemiş; yazma yok.
   if not has_column_privilege('anon', 'public.katalog_aile', 'seri_kaydi', 'select')
      or not has_column_privilege('authenticated', 'public.katalog_aile', 'seri_kaydi', 'select')
+     or not has_column_privilege('anon', 'public.katalog_aile', 'olcu_cizimi', 'select')
+     or not has_column_privilege('authenticated', 'public.katalog_aile', 'olcu_cizimi', 'select')
      or not has_column_privilege('anon', 'public.katalog_model_kademe', 'ses_lp_mesafe_m', 'select')
      or not has_column_privilege('anon', 'public.katalog_model_kademe', 'ses_lp_olcut', 'select')
      or not has_column_privilege('authenticated', 'public.katalog_model_kademe', 'ses_lp_mesafe_m', 'select')
@@ -148,13 +158,15 @@ begin
   end if;
   if has_column_privilege('anon', 'public.katalog_aile', 'seri_kaydi', 'insert,update')
      or has_column_privilege('authenticated', 'public.katalog_aile', 'seri_kaydi', 'insert,update')
+     or has_column_privilege('anon', 'public.katalog_aile', 'olcu_cizimi', 'insert,update')
+     or has_column_privilege('authenticated', 'public.katalog_aile', 'olcu_cizimi', 'insert,update')
      or has_column_privilege('anon', 'public.katalog_model_kademe', 'ses_lp_olcut', 'insert,update')
      or has_column_privilege('authenticated', 'public.katalog_model_kademe', 'ses_lp_mesafe_m', 'insert,update') then
     raise exception 'ALT-356 guard: yeni kolonlarda istemci yazma yetkisi var';
   end if;
   -- Kısıtlar doğrulanmış ve yerinde.
-  if (select count(*) from pg_constraint where conname in ('katalog_aile_seri_kaydi_ck', 'katalog_model_kademe_ses_lp_mesafe_ck', 'katalog_model_kademe_ses_lp_olcut_ck') and convalidated) <> 3 then
-    raise exception 'ALT-356 guard: üç CHECK kısıtının üçü de doğrulanmış olmalı';
+  if (select count(*) from pg_constraint where conname in ('katalog_aile_seri_kaydi_ck', 'katalog_aile_olcu_cizimi_ck', 'katalog_model_kademe_ses_lp_mesafe_ck', 'katalog_model_kademe_ses_lp_olcut_ck') and convalidated) <> 4 then
+    raise exception 'ALT-356 guard: dört CHECK kısıtının dördü de doğrulanmış olmalı';
   end if;
   if (select p.proconfig from pg_proc p where p.oid = v_oid) is distinct from array['search_path=""']
      or exists (select 1 from pg_proc p where p.oid = v_oid and (p.prosecdef or p.provolatile <> 'i')) then
