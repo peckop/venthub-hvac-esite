@@ -343,6 +343,26 @@ describe('CompareTable', () => {
     }
   })
 
+  it('TSR-170: tablo sığınca (sticky başlık) sütun başlıkları opak yüzey taşır; saydam kalıp satırları üstüne bindirmez', () => {
+    class GozlemciSahte { observe() {} disconnect() {} unobserve() {} }
+    vi.stubGlobal('ResizeObserver', GozlemciSahte)
+    try {
+      const KARTLI = [{ marka: 'Vortice', kisa: 'Lineo', kod: 'L-1', eylemler: [{ ad: 'Çıkar', onClick: () => {}, tur: 'kaldir' as const }] }, { kisa: 'Quiet', foto: '/a.png' }]
+      for (const kolonlar of [KOLONLAR, KARTLI]) {
+        const { container, unmount } = render(<CompareTable kartIci kolonlar={kolonlar} satirlar={SATIRLAR} />)
+        const basliklar = Array.from(container.querySelectorAll<HTMLElement>('thead th[scope=col]')).filter((th) => th.style.position === 'sticky')
+        expect(basliklar.length).toBeGreaterThan(0)
+        for (const th of basliklar) {
+          expect(th.style.background).toContain('surface-card')
+          expect(th.style.background).not.toBe('transparent')
+        }
+        unmount()
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('bütün kipler (kart içi, model kartı, mobil, mobil 5+) tablo anlamını korur; axe 0', async () => {
     const BES = ['A', 'B', 'C', 'D', 'E'].map((kisa) => ({ kisa, onAc: () => {} }))
     const KARTLI = [{ marka: 'Vortice', kisa: 'Lineo', kod: 'L-1', eylemler: [{ ad: 'Çıkar', onClick: () => {}, tur: 'kaldir' as const }, { ad: 'Teklif', onClick: () => {} }] }, { kisa: 'Quiet', foto: '/a.png' }]
