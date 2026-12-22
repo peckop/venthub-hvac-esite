@@ -111,7 +111,7 @@ describe('derleme toplu okuması (ALT-361)', () => {
     expect(model0.map((k) => k.kademe_no)).toEqual([1, 2, 3, 4])
     const son = await yukleyici.modelKademeleriYukle('mo-274')
     expect(son).toHaveLength(4)
-    expect(sahte.istekler.filter((t) => t === 'katalog_model_kademe')).toHaveLength(3)
+    expect(sahte.istekler.filter((t) => t === 'katalog_model_kademe')).toHaveLength(6)
   })
 
   it('okuma hatası yutulmaz, yarım harita saklanmaz: hata yükselir, düzelince sonraki çağrı yeniden okur', async () => {

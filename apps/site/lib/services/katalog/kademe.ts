@@ -50,8 +50,8 @@ export async function seriSesKademeleri(supabase: SupabaseClient<Database>, mode
   )
 }
 
-/** Toplu kademe okumasının sayfa boyutu: PostgREST 1000'de SESSİZCE keser; 500 o sınırın altında kalır. */
-const KADEME_SAYFA_BOYUTU = 500
+/** Toplu kademe okumasının sayfa boyutu: PostgREST 1000'de SESSİZCE keser; `egri_pq`/`egri_pw` ağır JSON olduğu için sayfa 200 (yanıt boyutu). */
+const KADEME_SAYFA_BOYUTU = 200
 
 /**
  * DERLEME toplu okuması (ALT-361): yayındaki TÜM hız kademeleri, model kimliğine göre gruplu ve her grup `kademe_no` sırasıyla
