@@ -131,6 +131,9 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · Recep sözü ayrıştırma', () => {
     // dökümden ÖNCE yazılan yazılı yasak da yakalanır; ayraç boşluk toleranslı
     expect(m.recepSozu(`dokunma\n${sesli('selam')}`).tip).toBe('koy')
     expect(m.recepSozu('Spoken on a voice call.\nUser(voice):  başka pencere açma').tip).toBe('koy')
+    // kullanıcı etiketi farklı ya da bozuk: yasak yine yakalanır, kaldırma yine yok (Claude bölümü yutmaz)
+    for (const etiket of ['Recep (voice):', 'You (voice):', 'User  (voice) :']) expect(m.recepSozu(`Spoken on a voice call.\nClaude (voice): tamam\n${etiket} dokunma`).tip, etiket).toBe('koy')
+    expect(m.recepSozu('Spoken on a voice call.\nClaude (voice): tamam\nYou (voice): devam').tip).toBeNull()
     // bozuk ayraç: sıkı yön (yasak yakalanır), kaldırma yok
     expect(m.recepSozu('Spoken on a voice call. başka pencere açma').tip).toBe('koy')
     expect(m.recepSozu('Spoken on a voice call. devam').tip).toBeNull()
@@ -312,7 +315,7 @@ describe('INV-KANCA-PENCERE-KILIDI-2 · SABOTAJ', () => {
     kopyaKur(kaldirmaAcik, (g, s) => (g.endsWith('scripts/board/pencere-kilidi.cjs') ? s.replace("if (ses.sesli) return { tip: null, ifade: '' }", '') : s))
     expect(soz(kaldirmaAcik, sesliKaldir)).toBe('kaldir')
     const claudeSayilir = path.join(gecici, 'sabotaj-ses-claude')
-    kopyaKur(claudeSayilir, (g, s) => (g.endsWith('scripts/board/pencere-kilidi.cjs') ? s.replace('if (/^user$/i.test(parca[i]))', 'if (true)') : s))
+    kopyaKur(claudeSayilir, (g, s) => (g.endsWith('scripts/board/pencere-kilidi.cjs') ? s.replace('if (!/^claude$/i.test(parca[i]))', 'if (true)') : s))
     expect(soz(claudeSayilir, sesliAsistan)).toBe('koy')
   })
 
