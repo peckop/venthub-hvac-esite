@@ -7,7 +7,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BEKLENEN_SAYIM, canliHedef, manifestIhlalleri, unopimHedef } from '../cap-paket-kurallar.mjs'
+import { BEKLENEN_SAYIM, bosMu, canliHedef, geriAlKarari, manifestIhlalleri, unopimHedef } from '../cap-paket-kurallar.mjs'
 import { canli, unopim } from '../cap-paket-yaz.mjs'
 
 const onay = vi.hoisted(() => ({ izin: true, yazili: false }))
@@ -137,8 +137,8 @@ describe('yazım onayı', () => {
   it('onay yoksa apply ve rollback atılır; kuru koşu onay istemez', async () => {
     onay.izin = false
     const cikti = geciciDizin()
-    await expect(unopim({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('YAZIM ONAYI YOK')
-    await expect(canli({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('YAZIM ONAYI YOK')
+    await expect(unopim({ 'beklenen-ozet': 'abc', cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('YAZIM ONAYI YOK')
+    await expect(canli({ 'beklenen-ozet': 'abc', cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('YAZIM ONAYI YOK')
     expect(putSayisi + rpcYazimSayisi).toBe(0)
     expect(await unopim({ cikti }, MAN, { manifest: 'abc' })).toBe(0)
     expect(await canli({ cikti }, MAN, { manifest: 'abc' })).toBe(0)
@@ -157,15 +157,15 @@ describe('yazılı onay ONAYLI PAKETE bağlıdır (PR 3281): manifest özeti ba�
   it('yazılı onayla: manifest özeti başlıkla eşleşmezse apply da rollback de atılır, hiçbir şey yazılmaz', async () => {
     onay.yazili = true
     const cikti = geciciDizin()
-    await expect(canli({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('onaylı pakette değil')
-    await expect(unopim({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('onaylı pakette değil')
+    await expect(canli({ 'beklenen-ozet': 'abc', cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('onaylı pakette değil')
+    await expect(unopim({ 'beklenen-ozet': 'abc', cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('onaylı pakette değil')
     expect(putSayisi).toBe(0)
     expect(rpcYazimSayisi).toBe(0)
   })
   it('yazılı onayla: --manifest/--kiraci ile paket değiştirilemez', async () => {
     onay.yazili = true
-    await expect(canli({ cikti: geciciDizin(), apply: true, manifest: 'x.json' } as Parameters<typeof canli>[0], MAN, { manifest: BASLIK_SHA })).rejects.toThrow('paket değiştirilemez')
-    await expect(canli({ cikti: geciciDizin(), apply: true, kiraci: 'baska' }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('paket değiştirilemez')
+    await expect(canli({ 'beklenen-ozet': BASLIK_SHA, cikti: geciciDizin(), apply: true, manifest: 'x.json' } as Parameters<typeof canli>[0], MAN, { manifest: BASLIK_SHA })).rejects.toThrow('paket değiştirilemez')
+    await expect(canli({ 'beklenen-ozet': BASLIK_SHA, cikti: geciciDizin(), apply: true, kiraci: 'baska' }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('paket değiştirilemez')
   })
   it('yazılı onayla rollback: yedek başka manifestten, manifestte olmayan alan, dolu önceki değer ya da farklı değer içerirse atılır', async () => {
     onay.yazili = true
@@ -173,7 +173,7 @@ describe('yazılı onay ONAYLI PAKETE bağlıdır (PR 3281): manifest özeti ba�
     const yedek = join(cikti, 'yedek.json')
     const disk = JSON.parse(readFileSync(join(__dirname, '..', 'cap-paket-manifest.json'), 'utf8')) as { satirlar: Array<{ sku: string; alan: string; deger: number }> }
     const s0 = disk.satirlar[0]
-    const dene = (govde: unknown) => { writeFileSync(yedek, JSON.stringify(govde)); return canli({ cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }) }
+    const dene = (govde: unknown) => { writeFileSync(yedek, JSON.stringify(govde)); return canli({ 'beklenen-ozet': BASLIK_SHA, cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }) }
     await expect(dene({ hedef: 'canli', manifestSha256: 'baska', urunler: [] })).rejects.toThrow('manifestin yazımından değil')
     await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: 'X-1', yazilan: { diameter_mm: 1 }, onceki: {} }] })).rejects.toThrow('manifestte yok')
     await expect(dene({ hedef: 'canli', manifestSha256: BASLIK_SHA, urunler: [{ sku: s0.sku, yazilan: { [s0.alan]: s0.deger }, onceki: { [s0.alan]: 7 } }] })).rejects.toThrow('boş değil')
@@ -186,17 +186,17 @@ describe('yazılı onay ONAYLI PAKETE bağlıdır (PR 3281): manifest özeti ba�
     const yedek = join(cikti, 'yedek-unopim.json')
     const disk = JSON.parse(readFileSync(join(__dirname, '..', 'cap-paket-manifest.json'), 'utf8')) as { satirlar: Array<{ sku: string; alan: string; deger: number }> }
     const s0 = disk.satirlar[0]
-    const dene = (yazilan: unknown) => { writeFileSync(yedek, JSON.stringify({ hedef: 'unopim', manifestSha256: BASLIK_SHA, urunler: { [s0.sku]: { yazilan: { [s0.alan]: yazilan }, onceki: {} } } })); return unopim({ cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }) }
+    const dene = (yazilan: unknown) => { writeFileSync(yedek, JSON.stringify({ hedef: 'unopim', manifestSha256: BASLIK_SHA, urunler: { [s0.sku]: { yazilan: { [s0.alan]: yazilan }, onceki: {} } } })); return unopim({ 'beklenen-ozet': BASLIK_SHA, cikti, rollback: yedek }, disk, { manifest: BASLIK_SHA }) }
     await expect(dene(mm(s0.deger + 1))).rejects.toThrow('eşleşmiyor')
     expect(putSayisi).toBe(0)
   })
   it('yazılı onayla: çağıranın verdiği manifest diskteki dosyadan farklıysa (özet doğru söylense bile) atılır', async () => {
     onay.yazili = true
-    await expect(canli({ cikti: geciciDizin(), apply: true }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('onaylı pakette değil')
+    await expect(canli({ 'beklenen-ozet': BASLIK_SHA, cikti: geciciDizin(), apply: true }, MAN, { manifest: BASLIK_SHA })).rejects.toThrow('onaylı pakette değil')
   })
   it('anahtar yolu (eskisi) pakete bağlanmaz: aynı koşullar yazılı olmayan onayla geçer', async () => {
     onay.yazili = false
-    expect(await canli({ cikti: geciciDizin(), apply: true }, MAN, { manifest: 'abc' })).toBe(0)
+    expect(await canli({ 'beklenen-ozet': 'abc', cikti: geciciDizin(), apply: true }, MAN, { manifest: 'abc' })).toBe(0)
   })
 })
 
@@ -207,12 +207,12 @@ describe('UnoPIM yolu', () => {
     expect(putSayisi).toBe(0)
     const durum = (sku: string) => plan(cikti, 'plan-unopim.json').satirlar.find((s) => s.sku === sku)?.durum
     expect([durum('VRT-17163'), durum('VRT-17190'), durum('VRT-17194'), durum('VRT-99999')]).toEqual(['yazilacak', 'dolu-farkli', 'yazilacak', 'unopimde-yok'])
-    expect(await unopim({ cikti, apply: true }, MAN, { manifest: 'abc' })).toBe(0)
+    expect(await unopim({ 'beklenen-ozet': 'abc', cikti, apply: true }, MAN, { manifest: 'abc' })).toBe(0)
     expect(unopimUrunler.get('VRT-17163')?.values.common.diameter_mm).toMatchObject({ unit: 'MILLIMETER', amount: '160.0000', base_data: '0.160000', symbol: 'mm' })
     expect(unopimUrunler.get('VRT-17163')?.values.common.noise_level_db_a).toBe(42.9)
     expect(unopimUrunler.get('VRT-17190')?.values.common.diameter_mm).toEqual(mm(110))
     const yedek = join(cikti, dosyalar(cikti, 'yedek-unopim-')[0])
-    expect(await unopim({ cikti, rollback: yedek }, MAN, { manifest: 'abc' })).toBe(0)
+    expect(await unopim({ 'beklenen-ozet': 'abc', cikti, rollback: yedek }, MAN, { manifest: 'abc' })).toBe(0)
     expect(unopimUrunler.get('VRT-17163')?.values.common.diameter_mm).toBeUndefined()
     expect(unopimUrunler.get('VRT-17194')?.values.common.diameter_mm).toBeUndefined()
   })
@@ -223,15 +223,50 @@ describe('canlı katalog_model yolu', () => {
     const cikti = geciciDizin()
     expect(await canli({ cikti }, MAN, { manifest: 'abc' })).toBe(0)
     expect(rpcYazimSayisi).toBe(0)
-    expect(await canli({ cikti, apply: true }, MAN, { manifest: 'abc' })).toBe(0)
+    expect(await canli({ 'beklenen-ozet': 'abc', cikti, apply: true }, MAN, { manifest: 'abc' })).toBe(0)
     expect(canliModeller.get('VRT-17163')?.teknik).toEqual({ rpm_max: 2030, diameter_mm: 160 })
     expect(canliModeller.get('VRT-17190')?.teknik).toEqual({ diameter_mm: 110 })
     expect(canliModeller.get('VRT-17194')?.teknik).toEqual({ diameter_mm: 200 })
     const yedek = join(cikti, dosyalar(cikti, 'yedek-canli-')[0])
     const m = canliModeller.get('VRT-17194')
     if (m) canliModeller.set('VRT-17194', { ...m, teknik: { diameter_mm: 210 } })
-    expect(await canli({ cikti, rollback: yedek }, MAN, { manifest: 'abc' })).toBe(0)
+    expect(await canli({ 'beklenen-ozet': 'abc', cikti, rollback: yedek }, MAN, { manifest: 'abc' })).toBe(0)
     expect(canliModeller.get('VRT-17163')?.teknik).toEqual({ rpm_max: 2030 })
     expect(canliModeller.get('VRT-17194')?.teknik).toEqual({ diameter_mm: 210 })
+  })
+})
+
+describe('katı boşluk ve zorunlu özet (OPS kararı 22 Aralık, ARC-432 kalıbı)', () => {
+  it('sayıya çevrilemeyen DOLU değer ve amount anahtarı olmayan nesne boş sayılmaz; gerçek boşluk boştur; 0 doludur', () => {
+    for (const dolu of ['160/200', 'n/a', '  x ', [1, 2], {}, { min: 100, max: 200 }, { amount: '160/200' }, 0, 0.5, '0']) expect(bosMu(dolu), JSON.stringify(dolu)).toBe(false)
+    for (const bos of [undefined, null, '', '   ', { amount: null }, { amount: '' }, { unit: 'MILLIMETER', amount: undefined }]) expect(bosMu(bos), JSON.stringify(bos)).toBe(true)
+  })
+  it('canlı ve UnoPIM kararı: "160/200" gibi dolu değer ezilmez (dolu-farkli), yazılacak durumuna düşmez', () => {
+    const satir = { sku: 'X', alan: 'diameter_mm', deger: 160 }
+    expect(canliHedef({ diameter_mm: '160/200' }, satir).durum).toBe('dolu-farkli')
+    expect(canliHedef({ diameter_mm: { min: 100, max: 200 } }, satir).durum).toBe('dolu-farkli')
+    expect(canliHedef({ diameter_mm: null }, satir).durum).toBe('yazilacak')
+    expect(unopimHedef({ diameter_mm: '160/200' }, satir).durum).toBe('dolu-farkli')
+    expect(unopimHedef({ diameter_mm: { unit: 'MILLIMETER', amount: null } }, satir).durum).toBe('yazilacak')
+  })
+  it('geri alma kapısı: yazılan ya da yerindeki değer okunamıyorsa (null === null) dokunulmaz; yazılan yerindeyse silinir ya da eski değer döner', () => {
+    expect(geriAlKarari('160/200', 'bozuk', null).eylem).toBe('atla')
+    expect(geriAlKarari(null, null, null).eylem).toBe('atla')
+    expect(geriAlKarari('160/200', 160, null).eylem).toBe('atla')
+    expect(geriAlKarari(160, 160, null).eylem).toBe('sil')
+    expect(geriAlKarari('160.0000', 160, '').eylem).toBe('sil')
+    expect(geriAlKarari(160, 160, 125)).toEqual({ eylem: 'eski', deger: 125 })
+  })
+  it('--beklenen-ozet ZORUNLU: verilmezse ya da yanlışsa apply ve rollback iki onay yolunda da durur; kuru koşu özet istemez', async () => {
+    const cikti = geciciDizin()
+    for (const yazili of [false, true]) {
+      onay.yazili = yazili
+      await expect(canli({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('--beklenen-ozet')
+      await expect(unopim({ cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('--beklenen-ozet')
+      await expect(canli({ cikti, rollback: join(cikti, 'yok.json') }, MAN, { manifest: 'abc' })).rejects.toThrow('--beklenen-ozet')
+      await expect(canli({ 'beklenen-ozet': 'baska', cikti, apply: true }, MAN, { manifest: 'abc' })).rejects.toThrow('uyuşmuyor')
+    }
+    onay.yazili = false
+    expect(await canli({ cikti }, MAN, { manifest: 'abc' })).toBe(0)
   })
 })
