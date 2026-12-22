@@ -364,12 +364,10 @@ export function SiteUstBant({ bant }: { bant: BantAyari }) {
           gonderimUyari={liste?.gonderimKapali ? bant.metin['teklifIste.hata-kapali'] : undefined}
           nasil={{
             baslik: bant.metin['t.nasil-calisir'] ?? '',
-            adimlar: (bant.kip === 'satis'
-              ? ['ds.siparis-adim-1', 'ds.siparis-adim-2', 'ds.siparis-adim-3']
-              : ['ds.nasil-1-ne', 'ds.nasil-2-ne', 'ds.nasil-3-ne']
-            ).map((anahtar) => bant.metin[anahtar] ?? ''),
+            /* Satış kipinde panel bu bloğu çizmez (DS); adımlar teklif kipinindir. */
+            adimlar: ['ds.nasil-1-ne', 'ds.nasil-2-ne', 'ds.nasil-3-ne'].map((anahtar) => bant.metin[anahtar] ?? ''),
             /* "1 iş günü" cümlesi prototipteki gibi (kaynaksız; veri-Recep, STS-51 PR gövdesinde not). */
-            ...(bant.kip === 'satis' || !bant.metin['ds.duyuru-teklif'] ? {} : { not: bant.metin['ds.duyuru-teklif'] }),
+            ...(bant.metin['ds.duyuru-teklif'] ? { not: bant.metin['ds.duyuru-teklif'] } : {}),
           }}
           iller={liste?.iller}
           // Depo vermezse aydınlatma metni yeni sekmede açılır (form kaybolmaz).

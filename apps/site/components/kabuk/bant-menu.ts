@@ -152,7 +152,7 @@ const DS_ANAHTARLARI = [
   // Geri arama paneli (kabuk geri-arama.tsx, TSR-155).
   'ds.geri-arama-not', 'ds.geri-arama-zaman', 'ds.geri-arama-simdi', 'ds.geri-arama-ogleden-sonra', 'ds.geri-arama-yarin', 'ds.teklif-telefon-ph', 'ds.teklif-telefon-hata', 'geriarama.kapali',
   // Teklif listesi panelinin "Nasıl çalışır" bloğu ve gönderim kapalı uyarısı (STS-51, TSR-198 TL-32/TL-45).
-  't.nasil-calisir', 'ds.nasil-1-ne', 'ds.nasil-2-ne', 'ds.nasil-3-ne', 'ds.siparis-adim-1', 'ds.siparis-adim-2', 'ds.siparis-adim-3', 'teklifIste.hata-kapali',
+  't.nasil-calisir', 'ds.nasil-1-ne', 'ds.nasil-2-ne', 'ds.nasil-3-ne', 'teklifIste.hata-kapali',
   // Telefon alt satın alma çubuğu (ds/product `MobileBuyBar`: ana düğme, adet, "Model seçin" paneli; URN-288). Kaynak: `MobileBuyBar` ve
   // `QuoteRequestButton` `M('...')` çağrıları; çubuğu kabuk çizer, metni bu listeden alır (sayfa alt kümesinden DEĞİL).
   't.adet', 't.model-secin', 't.teklif-listesine-ekle', 'ds.teklif-listesinde', 'ds.sepette',
