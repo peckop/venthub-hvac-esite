@@ -2,6 +2,7 @@ import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
 import { KART_SUTUN_KODLARI, type SutunKodu } from './kart-ozellikleri'
 import { kartMetniDilden } from './metin'
+import { MODEL_SATIRI_ANAHTARLARI } from './model-satiri-metin'
 
 /**
  * Seri sayfasının sözlük parçaları (TSR-150 SR, URN-221). SUNUCU tarafıdır; `'use client'` dosyası bunu içe almaz (INV-YENI-SITE-SOZLUK-3):
@@ -138,7 +139,7 @@ const parca = (dil: Dil, anahtarlar: readonly SozlukAnahtari[]): Record<string, 
 
 /** Model listesi için: liste anahtarları, sütun başlıkları (`kol.<kod>`). */
 export function seriListeMetni(dil: Dil): Record<string, string> {
-  return parca(dil, [...MODEL_LISTESI_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
+  return parca(dil, [...MODEL_LISTESI_ANAHTARLARI, ...MODEL_SATIRI_ANAHTARLARI, ...KART_SUTUN_KODLARI.map(sutunAnahtari)])
 }
 
 /** Üst bölüm için: konum satırı ve kapak. */
