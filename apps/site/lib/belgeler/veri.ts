@@ -11,7 +11,7 @@ import { istegeBelgeEkle, type BelgeKarti } from './suzgec'
  */
 
 export interface BelgeAyari {
-  /** PDF deposu kökü (`NEXT_PUBLIC_BELGE_PDF_KOKU`); yoksa `null`: 42 kartın hepsi "Belge iste". */
+  /** PDF deposu kökü (`NEXT_PUBLIC_BELGE_PDF_KOKU`, `https://katalog.venthub.com.tr`); yoksa `null`: 42 kartın hepsi "Belge iste". */
   pdfKok: string | null
   /** Kapak görselleri kökü (`NEXT_PUBLIC_BELGE_KAPAK_KOKU`); yoksa `null`. */
   kapakKok: string | null
@@ -53,10 +53,20 @@ function satirOku(r: unknown): { kimlik: string; ad: string; marka: string; kapa
   }
 }
 
-/** Anahtarın yol parçalarını kodlar (`katalog/vortice/Doc x.pdf`), `..` ve boş parçaları atar. */
-function kokluAdres(kok: string, anahtar: string): string | null {
-  const parcalar = anahtar.split('/').filter((p) => p !== '' && p !== '.' && p !== '..')
+/** Anahtarın yol parçalarını kodlar (`katalog/vortice/Doc x.pdf`), `..` ve boş parçaları atar. `onekAt`: baştaki bu parça atılır. */
+function kokluAdres(kok: string, anahtar: string, onekAt?: string): string | null {
+  const temiz = anahtar.split('/').filter((p) => p !== '' && p !== '.' && p !== '..')
+  const parcalar = onekAt !== undefined && temiz[0] === onekAt ? temiz.slice(1) : temiz
   return parcalar.length === 0 ? null : `${kok}/${parcalar.map(encodeURIComponent).join('/')}`
+}
+
+/**
+ * PDF adresi (URN-289): dizindeki anahtar `katalog/<marka>/<dosya>` medya deposundaki yoldur (kapaklar orada, 200); PDF'ler ise AYRI depoda
+ * (`katalog.venthub.com.tr/<marka>/<dosya>`) ve `katalog/` öneki yoktur: önek atılır (22 Aralık ölçümü: 40 PDF'in 40'ı kök `https://katalog.venthub.com.tr`
+ * altında 200, `medya.venthub.com.tr/katalog/...` altında 404). `NEXT_PUBLIC_BELGE_PDF_KOKU` bu yüzden `https://katalog.venthub.com.tr` olmalıdır.
+ */
+export function pdfAdresi(kok: string, anahtar: string): string | null {
+  return kokluAdres(kok, anahtar, 'katalog')
 }
 
 /**
@@ -84,7 +94,7 @@ export function belgeKartlari(ham: unknown, dil: Dil, ayar: BelgeAyari = belgeAy
       tur: 'katalog',
       ad: s.ad,
       marka: s.marka,
-      pdf: ayar.pdfKok !== null && s.pdf !== null ? kokluAdres(ayar.pdfKok, s.pdf) : null,
+      pdf: ayar.pdfKok !== null && s.pdf !== null ? pdfAdresi(ayar.pdfKok, s.pdf) : null,
       boy: s.boy,
       kapak: ayar.kapakKok !== null && s.kapak !== null ? kokluAdres(ayar.kapakKok, s.kapak) : null,
       istek,

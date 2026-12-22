@@ -323,6 +323,9 @@ describe('INV-CANLI-YEDEK-1 geçici bağlantı hatasında yeniden deneme (ALT-34
   it('gecicimi saf: bağlantı kopması geçici, izin reddi ve kapı hatası kalıcı', () => {
     expect(modul.gecicimi(new Error('pg_dump → çıkış 1: FATAL: (EAUTHQUERY) auth_query secret check timed out'))).toBe(true)
     expect(modul.gecicimi(new Error('connection to server at "x" (1.2.3.4), port 5432 failed: Connection refused'))).toBe(true)
+    // 15-17 Aralık gecelerinin sınıfı (kart ölçümü: DNS çözülemedi): geçici sayılmalı
+    expect(modul.gecicimi(new Error('pg_dump: hata: could not translate host name "db.x.supabase.co" to address: Name or service not known'))).toBe(true)
+    expect(modul.gecicimi(new Error('pg_dump: hata: Temporary failure in name resolution'))).toBe(true)
     expect(modul.gecicimi(new Error('pg_dump çalıştırılamadı: spawnSync pg_dump ETIMEDOUT'))).toBe(false) // 30 dk takılma yeniden denenmez
     expect(modul.gecicimi(new Error('permission denied for table x'))).toBe(false)
     expect(modul.gecicimi(new Error('BOŞ/ŞÜPHELİ YEDEK REDDEDİLDİ'))).toBe(false)
