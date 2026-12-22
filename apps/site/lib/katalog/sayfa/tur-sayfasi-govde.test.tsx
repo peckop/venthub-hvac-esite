@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { TurBulunamadi, TurGovdesi } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/tur-govdesi'
 import { sozluk } from '@/i18n'
 import type { KokGrubu } from './icerik'
@@ -320,5 +321,23 @@ describe('TurBulunamadi (EK-1d: sessiz boş sayfa yok)', () => {
   it('EN çıkış adresi /en/products', () => {
     render(<TurBulunamadi dil="en" agac={null} />)
     expect(screen.getByRole('link', { name: sozluk('en')['tx.e_urunler'] }).getAttribute('href')).toBe('/en/products')
+  })
+})
+
+describe('TurGovdesi: ham anahtar kapısı (URN-288)', () => {
+  it('⟦ yok: görünür metin, aria-label, title ve alt dahil (innerHTML); iki dil, masaüstü ve telefon', () => {
+    for (const dil of ['tr', 'en'] as const) {
+      for (const mobil of [false, true]) {
+        render(
+          <OlcuBaglam.Provider value={mobil}>
+            <TurGovdesi dil={dil} veri={veri('Banyo Fanları', ['Punto', 'Vario'])} gruplar={GRUPLAR('Konut', 'Banyo Fanları', 'Şömine')} agac={null} />
+          </OlcuBaglam.Provider>,
+        )
+        const html = document.body.innerHTML
+        const i = html.indexOf('⟦')
+        expect(i === -1 ? '' : html.slice(Math.max(0, i - 80), i + 60), `${dil} ${mobil ? 'mobil' : 'masaüstü'}`).toBe('')
+        cleanup()
+      }
+    }
   })
 })

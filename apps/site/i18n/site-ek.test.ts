@@ -66,6 +66,19 @@ const RAF_EKTE = Object.values(RAF_ANAHTARLARI)
 /** Çerez bandının (components/kabuk/cerez-bandi.tsx) prototipte karşılığı olmayan metinleri (TSR-105 Dalga 1). */
 const CEREZ_EKTE = ['cerez.taslak-aciklama'] as const
 /** Ürün türü sayfasının tekil sayaç metni (URN-220; `lib/katalog/sayfa/tur-sayfasi-metin.ts`). */
+/** Teklif iste formunun gönderim durumu metinleri (STS-45; `lib/teklif/form/gonderim-metinleri.ts`, sayfa `app/[lang]/(vitrin)/teklif-iste`). */
+const TEKLIF_EKTE = [
+  'teklifIste.gonderiliyor',
+  'teklifIste.hata-genel',
+  'teklifIste.hata-ag',
+  'teklifIste.hata-tekrar',
+  'teklifIste.hata-cok-istek',
+  'teklifIste.hata-iletisim',
+  'teklifIste.hata-kapali',
+  'teklifIste.dosya-yok',
+] as const
+const TEKLIF_FORM_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/teklif/form')
+const TEKLIF_SAYFA_DIZINI = path.join(path.dirname(fileURLToPath(import.meta.url)), '../app/[lang]/(vitrin)/teklif-iste')
 const TUR_EKTE = ['tur.n-urun-1', 'tur.belirtilmemis'] as const
 /** Uygulama alanları liste karosunun tekil sayı satırı (URN-233): `uygulama-alanlari-govdesi.tsx` içinde kullanılır. */
 const UA_EKTE = ['ua.n-model-n-seri-1'] as const
@@ -195,8 +208,8 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
       expect(Object.hasOwn(enEk, anahtar), `enEk ${anahtar}`).toBe(false)
     }
     // Site-ek'te kabuk tarafından kullanılmayan (öksüz) anahtar kalmaz.
-    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE].sort())
-    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE].sort())
+    expect(Object.keys(trEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE].sort())
+    expect(Object.keys(enEk).sort()).toEqual([...KABUK_EKTE, ...DS_SHELL_EKTE, ...CEREZ_EKTE, ...HESAP_EKTE, ...RAF_EKTE, ...TUR_EKTE, ...UA_EKTE, ...GERI_ARAMA_EKTE, ...TEKLIF_EKTE, ...SES_EKTE, ...KARS_EKTE, ...BM_EKTE, ...MD_EKTE].sort())
   })
 
   it('karşılaştır hata anahtarı karsilastir.tsx içinde kullanılır ve iki dilde dolu', () => {
@@ -347,6 +360,20 @@ describe('INV-YENI-SITE-SOZLUK-2: site-ek (elle yazılan yeni site metinleri)', 
         if (!duzeltilen.has(anahtar)) expect(birlesim[anahtar], `${dil} ${anahtar}`).toBe(deger)
       }
       for (const [anahtar, deger] of Object.entries(ek)) expect(birlesim[anahtar], `${dil} ${anahtar}`).toBe(deger)
+    }
+  })
+
+  it('teklif iste gönderim anahtarları form ve sayfa kaynağında gerçekten geçer (öksüz yok) ve iki dilde dolu', () => {
+    const dosyalar = (dizin: string): string[] =>
+      readdirSync(dizin, { recursive: true, encoding: 'utf8' })
+        .filter((ad) => /\.tsx?$/.test(ad) && !/\.test\.tsx?$/.test(ad))
+        .map((ad) => readFileSync(path.join(dizin, ad), 'utf8'))
+    const kaynaklar = [...dosyalar(TEKLIF_FORM_DIZINI), ...dosyalar(TEKLIF_SAYFA_DIZINI)]
+    expect(kaynaklar.length).toBeGreaterThan(0)
+    for (const anahtar of TEKLIF_EKTE) {
+      expect(kaynaklar.some((kaynak) => kaynak.includes(`'${anahtar}'`)), `kullanılmıyor: ${anahtar}`).toBe(true)
+      expect(sozluk('tr')[anahtar]?.trim(), `tr ${anahtar}`).toBeTruthy()
+      expect(sozluk('en')[anahtar]?.trim(), `en ${anahtar}`).toBeTruthy()
     }
   })
 })
