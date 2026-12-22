@@ -61,14 +61,20 @@ export function SeriHangisi({ secimler }: { secimler: readonly SeriKaydiSecimi[]
   )
 }
 
-/** "Yapısı ve parçaları" (prototip DS `CutawayView`): kesit görseli, numaralı işaretler ve kısa açıklama listesi. */
-export function SeriKesit({ kesit, metin }: { kesit: SeriKesidi; metin: Record<string, string> }) {
+/**
+ * "Yapısı ve parçaları" (prototip DS `CutawayView`): kesit görseli, numaralı işaretler ve kısa açıklama listesi. Başlık bileşenin kendisindedir
+ * (kayıttaki kesit başlığı, yoksa `baslikYedek`): bölüm kabı ayrıca başlık çizmez (SR-83).
+ */
+export function SeriKesit({ kesit, metin, baslikYedek }: { kesit: SeriKesidi; metin: Record<string, string>; baslikYedek?: string }) {
+  const baslik = kesit.baslik ?? baslikYedek
   return (
     <CutawayView
       gorsel={kesit.gorsel}
       alt={kesit.alt}
       isaretler={kesit.isaretler.map((i) => ({ x: i.x, y: i.y, ad: i.ad, ...(i.aciklama === undefined ? {} : { aciklama: i.aciklama }) }))}
-      {...(kesit.baslik === undefined ? {} : { baslik: kesit.baslik })}
+      {...(baslik === undefined ? {} : { baslik })}
+      /* SR-56…59: prototip seri sayfasında kesit AÇIK başlar (`acik: this.state.kesitA !== false`, Aile.dc.html:46 kesit); ziyaretçi kapatabilir. */
+      ilkAcik
       metin={metin}
     />
   )

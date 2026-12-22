@@ -18,12 +18,17 @@ export interface BolumYerTutucuProps {
   veriYok: string
   /** Veri varsa gövde; `null`/verilmezse yer tutucu çizilir. */
   children?: ReactNode
+  /**
+   * Dolu gövdenin kendi başlığı varsa (prototip `Aile.dc.html:27,37`: bölüm kabı yalnız `CutawayView` ya da `FAQ` taşır, başlığı bileşenin
+   * kendisidir) kabın başlığı dolu hâlde çizilmez: aynı bölümde iki `h2` olmaz (SR-83). Yer tutucu hâlde başlık yine çizilir.
+   */
+  baslikGovdede?: boolean
 }
 
 /** Boş değer işareti: ölçülmemiş değere "0" ya da uydurma sayı yazılmaz. */
 export const BOS_DEGER = '\u2014'
 
-export function BolumYerTutucu({ id, baslik, etiket, alt, veriYok, children }: BolumYerTutucuProps) {
+export function BolumYerTutucu({ id, baslik, etiket, alt, veriYok, children, baslikGovdede = false }: BolumYerTutucuProps) {
   const dolu = children !== undefined && children !== null && children !== false
   return (
     <section
@@ -32,7 +37,7 @@ export function BolumYerTutucu({ id, baslik, etiket, alt, veriYok, children }: B
       {...(dolu ? {} : { 'data-yer-tutucu': '' })}
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bolum-ic)', scrollMarginTop: 'var(--capa-pay)' }}
     >
-      <SectionHeading baslik={baslik} {...(etiket === undefined ? {} : { etiket })} {...(alt === undefined ? {} : { alt })} />
+      {dolu && baslikGovdede ? null : <SectionHeading baslik={baslik} {...(etiket === undefined ? {} : { etiket })} {...(alt === undefined ? {} : { alt })} />}
       {dolu ? (
         children
       ) : (

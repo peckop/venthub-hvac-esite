@@ -17,7 +17,8 @@ import { SeriOteki } from './seri-oteki'
 import { SeriModelListesi } from './seri-model-listesi'
 import { SeriSes } from './seri-ses'
 import { SeriSirada } from './seri-sirada'
-import { SeriUst } from './seri-ust'
+import { SeriSerit, SeriUst } from './seri-ust'
+import { BolumSutunu } from './bolum-sutunu'
 import { agacVerisi, KategoriAgacli, type KategoriAgacVerisi } from './kategori-agacli'
 
 /**
@@ -150,7 +151,11 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
   const turTum = veri.tur === null ? null : seriMetniDoldur(m.siradaTurTum, { tur: veri.tur.ad, n: veri.tur.seriSayisi.toLocaleString(yerel) }).replace(/\s*[→↑]\s*$/, '')
 
   return (
-    <SayfaKabi tur="aile">
+    <SayfaKabi tur="aile" telefonBitisik>
+      {/* SR-14, SR-15, SR-17: şerit (kırıntı + bölüm çipleri) ağaçlı yerleşimin dışında, sayfa genişliğindedir (prototip `SiteShell serit`); kırıntı x=40'ta başlar. */}
+      <SeriSerit ad={gorunenAd} konum={konum} geri={geri} bolumler={bolumler} metin={seriUstMetni(dil)} />
+      {/* Ağaç yalnız kapak ve bölüm sütununu sarar; kasa, öteki ürünler ve "Sırada ne var?" sayfa genişliğindedir (SR-87, 88, 89, 92; prototip Aile.dc.html:18-43). */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sayfa-ara)', minWidth: 0 }}>
       <KategoriAgacli dil={dil} veri={agac}>
       {/* Ortak çalışma noktası (URN-278, SR-37): "Fan performansı" girişi ile "Modeller" listesinin ihtiyaç süzmesi aynı durumu paylaşır; sağlayıcı DOM üretmez. */}
       <SeriIhtiyacSaglayici>
@@ -165,9 +170,6 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           {...(veri.kapakFoto === undefined ? {} : { kapakFoto: veri.kapakFoto })}
           kapakAlt={veri.ad}
           degerler={degerler}
-          konum={konum}
-          geri={geri}
-          bolumler={bolumler}
           perfDugmesi={`${s['ds.fan-performansi']} ↓`}
           perfHedefi="k-performans"
           modellerDugmesi={`${m.modeller} ↓`}
@@ -176,6 +178,8 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           bosDeger={BOS_DEGER}
           metin={seriUstMetni(dil)}
         />
+        {/* SR-32 / G-1: kapaktan sonraki bölümler 960 px'lik bölüm sütununda (1280 px ve üstü); prototip `data-bolum-sutun`. */}
+        <BolumSutunu>
         <SeriModelListesi
           dil={dil}
           baslik={seriMetniDoldur(m.aileModelleri, { ad: gorunenAd })}
@@ -184,16 +188,12 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           suzgecler={veri.suzgecler}
           metin={seriListeMetni(dil)}
         />
-        {/* SR-101: üst serinin sayfasında bağlı kasa serisinin ürünleri (kendi model kartlarından; kart etiketi bölüm adı, başlık seri adı değil bölüm adı). */}
-        {veri.kasalar.map((k) => (
-          <SeriOteki key={k.id} id={`k-${k.id}`} kartlar={k.urunler} etiket="" baslik={k.baslik} alt={k.alt} />
-        ))}
         {/* Prototipin sayfa sırası (SR-16): Modeller, Hangisi, Kesit, Ses, Fan performansı, Ölçüler, Aksesuar, Ayrıntılar, SSS. Veri yoksa yer tutucu. */}
         <BolumYerTutucu id="k-hangisi" baslik={m.hangisi} {...yerTutucu}>
           {veri.kayit === null || veri.kayit.hangisi.length === 0 ? null : <SeriHangisi secimler={veri.kayit.hangisi} />}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-kesit" baslik={m.yapi} {...yerTutucu}>
-          {veri.kayit?.kesit == null ? null : <SeriKesit kesit={veri.kayit.kesit} metin={seriKesitMetni(dil)} />}
+        <BolumYerTutucu id="k-kesit" baslik={m.yapi} baslikGovdede {...yerTutucu}>
+          {veri.kayit?.kesit == null ? null : <SeriKesit kesit={veri.kayit.kesit} metin={seriKesitMetni(dil)} baslikYedek={m.yapi} />}
         </BolumYerTutucu>
         <BolumYerTutucu id="k-ses" etiket={m.ses} baslik={m.sesBaslik} {...yerTutucu}>
           {veri.sesTablosuVar ? <SeriSes dil={dil} ses={veri.ses} modeller={veri.modeller} metin={seriSesMetni(dil)} /> : null}
@@ -215,7 +215,10 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
             <SeriOlcu
               olcu={veri.olcu}
               dil={dil}
+              adlar={Object.fromEntries(veri.modeller.map((x) => [x.sku, x.ad]))}
               metin={{
+                ipucu: s['ds.olcu-ipucu'] ?? '',
+                harfSec: s['ds.olcu-harf-sec'] ?? '',
                 harfler: s['ds.harfler'] ?? '',
                 not: seriMetniDoldur(s['ds.olcu-birim'] ?? '', { b: veri.olcu.birim }),
                 veriYok: s['ds.veri-yok'] ?? '',
@@ -233,20 +236,27 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
         <BolumYerTutucu id="k-ayrinti" baslik={m.ayrintilar} {...yerTutucu}>
           {veri.kayit === null || veri.kayit.bloklar.length === 0 ? null : <SeriAyrintilari bloklar={veri.kayit.bloklar} />}
         </BolumYerTutucu>
-        <BolumYerTutucu id="k-sss" baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} {...yerTutucu}>
-          {veri.kayit === null || veri.kayit.sss.length === 0 ? null : <SeriSss baslik={s['ds.sss-b'] ?? ''} sorular={veri.kayit.sss} dil={dil} />}
+        {/* SR-83: bölüm başlığı SSS bileşeninin kendisindedir (prototip `Aile.dc.html:37`: kapta yalnız `FAQ`); ikinci "Sık sorulan sorular" başlığı çizilmez. */}
+        <BolumYerTutucu id="k-sss" baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} baslikGovdede {...yerTutucu}>
+          {veri.kayit === null || veri.kayit.sss.length === 0 ? null : <SeriSss baslik={seriMetniDoldur(m.aileSss, { ad: gorunenAd })} sorular={veri.kayit.sss} dil={dil} />}
         </BolumYerTutucu>
-        {ailedekiler === null ? null : (
-          <SeriOteki
-            kartlar={ailedekiler}
-            etiket={seriMetniDoldur(m.ailedenBaslik, { ad: veri.ustAile?.ad ?? '' })}
-            baslik={seriMetniDoldur(m.oteki, { ad: veri.ustAile?.ad ?? '' })}
-            dil={dil}
-            metin={seriKartMetni(dil)}
-          />
-        )}
+        </BolumSutunu>
       </div>
       </SeriIhtiyacSaglayici>
+      </KategoriAgacli>
+      {/* SR-101: üst serinin sayfasında bağlı kasa serisinin ürünleri (kendi model kartlarından; kart etiketi bölüm adı, başlık seri adı değil bölüm adı). */}
+      {veri.kasalar.map((k) => (
+        <SeriOteki key={k.id} id={`k-${k.id}`} kartlar={k.urunler} etiket="" baslik={k.baslik} alt={k.alt} />
+      ))}
+      {ailedekiler === null ? null : (
+        <SeriOteki
+          kartlar={ailedekiler}
+          etiket={seriMetniDoldur(m.ailedenBaslik, { ad: veri.ustAile?.ad ?? '' })}
+          baslik={seriMetniDoldur(m.oteki, { ad: veri.ustAile?.ad ?? '' })}
+          dil={dil}
+          metin={seriKartMetni(dil)}
+        />
+      )}
       <SeriSirada
         baslik={m.siradaBaslik}
         durum={seriMetniDoldur(m.siradaDurum, { ad: gorunenAd })}
@@ -265,7 +275,7 @@ export function SeriGovdesi({ dil, veri, agac = null }: { dil: Dil; veri: SeriSa
           ...(veri.tur === null || veri.tur.href === undefined || turTum === null || veri.tur.seriSayisi - 1 <= otekiSeriler.length ? [] : [{ ad: turTum, alt: m.siradaAltTur, href: veri.tur.href }]),
         ]}
       />
-      </KategoriAgacli>
+      </div>
     </SayfaKabi>
   )
 }
