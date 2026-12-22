@@ -147,6 +147,18 @@ describe('kabuk: kıyas tepsisi', () => {
     expect(within(kiyasTepsi()!).getByText(s['ds.kiyas-n'].replace('{n}', '1'))).toBeTruthy()
   })
 
+  it('tek modelde sayfada model bölümü varsa "Model ekle" çizilir ve bölüme kaydırır (MD-24)', () => {
+    const bolum = document.createElement('section')
+    bolum.id = 'k-modeller'
+    document.body.appendChild(bolum)
+    const git = vi.fn()
+    window.addEventListener('vh-bolum-git', git)
+    render(<Kiyasli ogeler={[KIYAS[0]!]} />)
+    fireEvent.click(within(kiyasTepsi()!).getByRole('button', { name: s['ds.kiyas-model-ekle'] }))
+    window.removeEventListener('vh-bolum-git', git)
+    expect(git).toHaveBeenCalledTimes(1)
+  })
+
   it('telefonda tek modelde İngilizce tekil yazılır', () => {
     telefon()
     render(

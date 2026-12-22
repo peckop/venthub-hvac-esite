@@ -3,8 +3,7 @@ import { Button } from '@/components/ds/button/Button'
 import { FAQ } from '@/components/ds/content/FAQ'
 import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
-import { CompareTable } from '@/components/ds/data/CompareTable'
-import { SpecGrid } from '@/components/ds/data/SpecGrid'
+import { ModelKarsilastirmaTablosu, ModelOzellikIzgarasi } from './model-tablolar'
 import { Card } from '@/components/ds/surface/Card'
 import { sozluk } from '@/i18n'
 import { belgeIstekAdresi } from '@/lib/belgeler/veri'
@@ -110,7 +109,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
 
   const kademeBasligi = doldur(s['ds.kademe-baslik'], { liste: kademeSatirlari.map((r) => s[r.ad].toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en-GB')).join(', ') })
   const sesTablosu = (t: SesTablosu) => (
-    <CompareTable
+    <ModelKarsilastirmaTablosu
       dil={yerelDil}
       kartIci
       kolonlar={t.kolonlar.map((k) => ({ kisa: k }))}
@@ -178,7 +177,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             {kademeSatirlari.length === 0 ? null : (
               <>
                 <SectionHeading seviye={3} baslik={kademeBasligi} />
-                <CompareTable
+                <ModelKarsilastirmaTablosu
                   dil={yerelDil}
                   kartIci
                   kolonlar={kademeler.map((k) => ({ kisa: k.ad }))}
@@ -190,7 +189,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             {veri.teknik.map((g) => (
               <div key={g.kod} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-8)' }}>
                 <SectionHeading seviye={3} baslik={g.ad} />
-                <SpecGrid satirlar={g.satirlar.map((r) => ({ ad: r.ad, v: r.v }))} />
+                <ModelOzellikIzgarasi satirlar={g.satirlar.map((r) => ({ ad: r.ad, v: r.v }))} />
               </div>
             ))}
           </section>
@@ -198,7 +197,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
         {veri.olculer.length === 0 ? null : (
           <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
             <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
-            <SpecGrid kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
+            <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
           </section>
         )}
         {veri.egri.length === 0 ? null : (
