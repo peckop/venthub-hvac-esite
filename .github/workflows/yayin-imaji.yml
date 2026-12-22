@@ -95,8 +95,8 @@ jobs:
           cache-to: type=gha,mode=max
           build-args: |
             NEXT_PUBLIC_SITE_URL=https://venthub.com.tr
-            NEXT_PUBLIC_SUPABASE_URL=${{ vars.IMAJ_SUPABASE_URL }}
-            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.IMAJ_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_SUPABASE_URL=${{ github.event_name == 'pull_request' && 'https://dummy.supabase.co' || vars.IMAJ_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ github.event_name == 'pull_request' && 'ci-sahte-anon-anahtar' || vars.IMAJ_SUPABASE_ANON_KEY }}
             NEXT_PUBLIC_SHOP_WHATSAPP=${{ vars.IMAJ_SHOP_WHATSAPP }}
             NEXT_PUBLIC_SENTRY_DSN=${{ vars.IMAJ_SENTRY_DSN }}
             NEXT_PUBLIC_APP_VERSION=${{ steps.ad.outputs.kisa }}

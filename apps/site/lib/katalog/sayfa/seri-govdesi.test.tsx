@@ -4,6 +4,8 @@ import { axe } from 'vitest-axe'
 import { SeriBulunamadi, SeriGovdesi, markasizAd, seriGovdesiVarsa } from '@/app/[lang]/(vitrin)/[bolum]/_bilesen/seri-govdesi'
 import { OlcuBaglam } from '@/components/ds/shell/KiyasBaglam'
 import { TeklifKabugu } from '@/lib/teklif/teklif-kabugu'
+import { olcuCizimiOku } from './olcu-cizimi'
+import { seriKaydiOku } from './seri-kaydi'
 import type { SeriSayfasi } from './seri-sayfasi'
 
 const itme = vi.hoisted(() => ({ push: vi.fn() }))
@@ -34,12 +36,15 @@ const VERI: SeriSayfasi = {
   sesTablosuVar: false,
   egri: null,
   ailedekiler: [{ slug: 'vortice-lineo-kanal-fanlari', ad: 'Vortice Lineo', href: '/tr/urunler/vortice-lineo-kanal-fanlari', modelSayisi: 8 }],
+  kasalar: [],
   tur: {
     ad: 'Kanal Tipi Fanlar',
     href: '/tr/urunler/kanal-tipi-fanlar',
     seriSayisi: 16,
     otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/kanal-tipi-fanlar' }],
   },
+  olcu: null,
+  kayit: null,
 }
 
 function ciz(mobil = false, veri: SeriSayfasi = VERI, dil: 'tr' | 'en' = 'tr') {
@@ -361,10 +366,57 @@ describe('SeriGovdesi', () => {
     expect(oteki.textContent).toContain('8 model')
   })
 
+  it('Ölçüler bölümü olcu verisi varken çizim ve harf tablosunu çizer, yokken yer tutucu kalır', () => {
+    ciz()
+    expect(document.querySelector('#k-olculer')?.hasAttribute('data-yer-tutucu')).toBe(true)
+    cleanup()
+    const olcu = olcuCizimiOku({ harf: ['A'], olcu: { 'VRT-1': { A: 156 } }, cizim: [{ gorsel: 'https://medya.example/olcu/a.png', modeller: [] }], kaynak: { belge: 'Katalog', sayfa: '5' } })
+    ciz(false, { ...VERI, olcu })
+    expect(document.querySelector('#k-olculer')?.hasAttribute('data-yer-tutucu')).toBe(false)
+    expect(document.querySelector('#k-olculer [data-olcu-cizim]')).not.toBeNull()
+    expect(screen.getByText('Katalog · s.5')).toBeTruthy()
+  })
+
+  it('seri_kaydi bölümleri: Ayrıntılar bloklardan, Aksesuarlar yalnız aksesuar bölümünden, SSS sorulardan; yokken yer tutucu', () => {
+    ciz()
+    for (const id of ['#k-ayrinti', '#k-aksesuar', '#k-sss']) expect(document.querySelector(id)?.hasAttribute('data-yer-tutucu')).toBe(true)
+    cleanup()
+    const kayit = seriKaydiOku(
+      {
+        bloklar: [{ baslik: { tr: 'Sessizlik verisi', en: 'Noise' }, kaynak: { tr: 'Katalog s.12', en: 'p.12' }, ogeler: [{ b: { tr: 'Ses', en: 'Sound' }, t: { tr: 'Üç noktada ölçülür.', en: 'x' } }] }],
+        sss: [{ s: { tr: 'Sessiz mi?', en: 'Quiet?' }, c: { tr: 'Evet.', en: 'Yes.' } }],
+      },
+      'tr',
+    )
+    ciz(false, { ...VERI, kayit })
+    expect(document.querySelector('#k-ayrinti')?.hasAttribute('data-yer-tutucu')).toBe(false)
+    expect(screen.getByText('Sessizlik verisi')).toBeTruthy()
+    expect(screen.getByText('Sessiz mi?')).toBeTruthy()
+    // aksesuar bölümü yok: şerit yer tutucu kalır, bloktan üretilmez
+    expect(document.querySelector('#k-aksesuar')?.hasAttribute('data-yer-tutucu')).toBe(true)
+  })
+
   it('"bütün N seri" kartı yalnız türdeki seri sayısı - 1, gösterilen öteki serilerden çoksa çizilir (SR-91)', () => {
     ciz(false, { ...VERI, tur: { ad: 'Kanal Tipi Fanlar', href: '/tr/urunler/kanal-tipi-fanlar', seriSayisi: 2, otekiler: [{ slug: 'ca-es', ad: 'CA ES', modelSayisi: 8, href: '/tr/urunler/kanal-tipi-fanlar' }] } })
     expect(screen.queryByRole('button', { name: /bütün/ })).toBeNull()
     expect(screen.getByRole('button', { name: /CA ES/ })).toBeTruthy()
+  })
+
+  it('kasa bölümü (SR-101): bölüm adı başlık, serinin tam adı alt satır, ürünler foto ve bağlantıyla; şeritte de görünür', () => {
+    ciz(false, {
+      ...VERI,
+      kasalar: [{ id: 'kasalar', baslik: 'Kasalar ve Valf Grupları', alt: 'Avens QE B Kasa Serisi', urunler: [{ slug: 'AVE-11560', ad: 'QE-B 1', href: '/tr/urunler/avens-qe-b-kasa-p-ave-11560', foto: 'https://medya.example/a.webp' }] }],
+    })
+    const bolum = document.querySelector('#k-kasalar')
+    expect(bolum).not.toBeNull()
+    expect(within(bolum as HTMLElement).getByRole('heading', { name: 'Kasalar ve Valf Grupları' })).toBeTruthy()
+    expect(within(bolum as HTMLElement).getByText('Avens QE B Kasa Serisi')).toBeTruthy()
+    expect(within(bolum as HTMLElement).getByRole('link', { name: /QE-B 1/ }).getAttribute('href')).toBe('/tr/urunler/avens-qe-b-kasa-p-ave-11560')
+  })
+
+  it('kasa yokken bölüm çizilmez', () => {
+    ciz()
+    expect(document.querySelector('#k-kasalar')).toBeNull()
   })
 
   it('tür yoksa öteki seri satırı ve tür kartı çizilmez; model seçme kartı kalır', () => {

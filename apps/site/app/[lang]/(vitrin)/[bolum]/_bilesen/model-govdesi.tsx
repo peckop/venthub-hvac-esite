@@ -5,6 +5,7 @@ import { SectionHeading } from '@/components/ds/content/SectionHeading'
 import { PageTitle } from '@/components/ds/cover/PageTitle'
 import { ModelKarsilastirmaTablosu, ModelOzellikIzgarasi } from './model-tablolar'
 import { Card } from '@/components/ds/surface/Card'
+import { VerdictBox } from '@/components/ds/surface/VerdictBox'
 import { sozluk } from '@/i18n'
 import { belgeIstekAdresi } from '@/lib/belgeler/veri'
 import type { Dil } from '@/lib/dil'
@@ -20,6 +21,7 @@ import { ModelEgri } from './model-egri'
 import { ModelKapagi } from './model-kapak'
 import { ModelSecimSeridi } from './model-secim-seridi'
 import { ModelSes } from './model-ses'
+import { ModelSirada } from './model-sirada'
 import { ModelSeriListesi } from './model-seri-listesi'
 import { ModelSonGez } from './model-son-gez'
 import { SayfaKabi } from './liste-bolumleri'
@@ -73,9 +75,14 @@ export function ModelBulunamadi({ dil }: { dil: Dil }) {
   const urunler = rotaAdresi('kok', 'urunler', dil)
   return (
     <SayfaKabi tur="urun">
-      <PageTitle baslik={s['ds.model-yok-h1']} alt={s['ds.model-yok']}>
+      {/* MD-56 (prototip `Urun.dc.html` `sayfaYokM`, SR-103 kalıbı): başlık (h1) + VerdictBox bilgi (etiket "Bulunamadı", gövde açıklama) + "Ürünler" çerçeveli düğme, 14 px aralıkla sola yaslı. */}
+      <div data-sayfa-yok="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-14)', alignItems: 'flex-start' }}>
+        <PageTitle baslik={s['ds.model-yok-h1']} style={{ width: '100%' }} />
+        <VerdictBox hal="bilgi" etiket={s['ds.sayfa-yok-b']} dil={dil === 'tr' ? 'TR' : 'EN'}>
+          <span>{s['ds.model-yok']}</span>
+        </VerdictBox>
         {urunler === null ? null : <Button tur="cerceveli" href={urunler}>{s['t.urunler']}</Button>}
-      </PageTitle>
+      </div>
     </SayfaKabi>
   )
 }
@@ -94,16 +101,16 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
   const modelleriGoster = veri.komsular.length > 1
 
   const adaylar: Array<{ id: string; ad: string } | null> = [
-    veri.aciklama === null && veri.sinir === null ? null : { id: bolumKimligi.hakkinda, ad: s['t.urun-hakkinda'] },
+    { id: bolumKimligi.hakkinda, ad: s['t.urun-hakkinda'] },
     veri.teknik.length > 0 || kademeSatirlari.length > 0 ? { id: bolumKimligi.teknik, ad: s['t.teknik-ozellikler'] } : null,
-    veri.olculer.length > 0 ? { id: bolumKimligi.olculer, ad: s['ds.olculer'] } : null,
+    { id: bolumKimligi.olculer, ad: s['ds.olculer'] },
     veri.egri.length > 0 ? { id: bolumKimligi.egri, ad: s['t.performans'] } : null,
     veri.ses === null ? null : { id: bolumKimligi.ses, ad: s['t.ses'] },
     modelleriGoster ? { id: bolumKimligi.modeller, ad: s['ds.serideki-modeller'] } : null,
     // Aksesuarlar ve Belgeler her modelde çizilir (MD-5, MD-50, MD-51): kayıt yoksa boş durum metniyle.
     { id: bolumKimligi.aksesuar, ad: s['ds.aksesuarlar'] },
     { id: bolumKimligi.belge, ad: s['t.belgeler'] },
-    veri.sss.length > 0 ? { id: bolumKimligi.sss, ad: s['t.sss'] } : null,
+    { id: bolumKimligi.sss, ad: s['t.sss'] },
   ]
   const bolumler = adaylar.filter((b): b is { id: string; ad: string } => b !== null)
 
@@ -155,22 +162,21 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
           motorEtiketi={s['t.motor-3']}
         />
         <ModelSecimSeridi metin={turBulucuMetni(dil)} donAdresi={urunler} />
-        {veri.aciklama === null && veri.sinir === null ? null : (
-          <section id={bolumKimligi.hakkinda} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
-            <SectionHeading baslik={s['t.urun-hakkinda']} />
-            {veri.aciklama === null ? null : (
-              <p style={{ margin: 0, maxWidth: 760, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{veri.aciklama}</p>
-            )}
-            {veri.sinir === null ? null : (
-              <Card dolgu="var(--bosluk-16) var(--bosluk-20)">
-                <div data-sinir="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>
-                  <span lang={dil} style={{ fontSize: 'var(--size-caption)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'hsl(var(--text-muted))' }}>{s['ds.ne-zaman-uygun-degil']}</span>
-                  <p style={{ margin: 0, maxWidth: 760, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{veri.sinir}</p>
-                </div>
-              </Card>
-            )}
-          </section>
-        )}
+        <section id={bolumKimligi.hakkinda} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+          <SectionHeading baslik={s['t.urun-hakkinda']} />
+          {veri.aciklama === null && veri.sinir === null ? <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p> : null}
+          {veri.aciklama === null ? null : (
+            <p style={{ margin: 0, maxWidth: 760, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{veri.aciklama}</p>
+          )}
+          {veri.sinir === null ? null : (
+            <Card dolgu="var(--bosluk-16) var(--bosluk-20)">
+              <div data-sinir="" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-6)' }}>
+                <span lang={dil} style={{ fontSize: 'var(--size-caption)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'hsl(var(--text-muted))' }}>{s['ds.ne-zaman-uygun-degil']}</span>
+                <p style={{ margin: 0, maxWidth: 760, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-body))', textWrap: 'pretty' }}>{veri.sinir}</p>
+              </div>
+            </Card>
+          )}
+        </section>
         {bolumler.some((b) => b.id === bolumKimligi.teknik) ? (
           <section id={bolumKimligi.teknik} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
             <SectionHeading baslik={s['t.teknik-ozellikler']} />
@@ -194,12 +200,14 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             ))}
           </section>
         ) : null}
-        {veri.olculer.length === 0 ? null : (
-          <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
-            <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+        <section id={bolumKimligi.olculer} data-bolum="" style={BOLUM_STILI}>
+          <SectionHeading baslik={s['ds.olculer']} alt={s['ds.olcu-notu-mm']} />
+          {veri.olculer.length === 0 ? (
+            <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
+          ) : (
             <ModelOzellikIzgarasi kod satirlar={veri.olculer.map((r) => ({ ad: r.ad, v: r.v }))} />
-          </section>
-        )}
+          )}
+        </section>
         {veri.egri.length === 0 ? null : (
           <section id={bolumKimligi.egri} data-bolum="" style={BOLUM_STILI}>
             <SectionHeading baslik={s['t.fan-egrisi']} />
@@ -242,7 +250,7 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
               dil={dil}
               baslik={s['ds.serideki-modeller']}
               altBaslik={[doldur(s['ds.n-model'], { n: String(veri.komsular.length) }), veri.seriAdi].filter((p): p is string => p !== undefined).join(' · ')}
-              listeBasligi={s['t.modeller']}
+              tumu={{ metin: `${s['tx.e_tumu']} →`, aria: doldur(s['ds.serinin-tum-modelleri'], { n: String(veri.komsular.length) }) }}
               {...(veri.seriAdi === undefined ? {} : { seriAdi: veri.seriAdi })}
               modeller={veri.komsular}
               tablo={komsuTablosu}
@@ -277,12 +285,34 @@ export function ModelGovdesi({ dil, veri }: { dil: Dil; veri: ModelSayfaVerisi }
             </div>
           </Card>
         </section>
-        {veri.sss.length === 0 ? null : (
+        {veri.sss.length === 0 ? (
+          <section id={bolumKimligi.sss} data-bolum="" style={{ ...BOLUM_STILI, display: 'flex', flexDirection: 'column', gap: 'var(--bosluk-16)' }}>
+            <SectionHeading baslik={s['ds.sss-b']} />
+            <p data-bos="" style={{ margin: 0, fontSize: 'var(--size-body)', lineHeight: 1.6, color: 'hsl(var(--text-muted))' }}>—</p>
+          </section>
+        ) : (
           <section id={bolumKimligi.sss} data-bolum="" style={BOLUM_STILI}>
             <FAQ baslik={s['ds.sss-b']} sorular={veri.sss.map((q) => ({ soru: q.soru, cevap: q.cevap }))} tekAcik dil={yerelDil} />
           </section>
         )}
       </div>
+      {/* MD-53: "Sırada ne var?" (prototip `sonraki('model')`): Kıyasla + seri kartı. MD-54 (öteki seriler satırı) veri ister: `ModelSayfaVerisi`nde türün öteki serileri yok. */}
+      <ModelSirada
+        baslik={s['ss.sirada']}
+        durum={doldur(s['ss.durum'], { ad: veri.ad })}
+        basaDon={s['ss.basa-don']}
+        sku={veri.sku}
+        bilgi={{ adlar: veri.adlar, adresler: veri.adresler, ...(veri.gorseller[0] === undefined ? {} : { foto: veri.gorseller[0] }) }}
+        {...(veri.seriHref === undefined ? {} : { seriHref: veri.seriHref })}
+        seriKarti={doldur(s['ss.seri-git'], { seri: veri.seriAdi ?? '' }).replace(/\s*[→↑]\s*$/, '')}
+        kiyaslaKarti={s['ss.kiyasla']}
+        kiyaslaNKarti={s['ss.kiyasla-n']}
+        altKiyas={s['ss.alt-kiyas']}
+        altKiyasSec={s['ss.alt-kiyas-sec']}
+        altSeri={s['ss.alt-seri']}
+        kardesVar={veri.komsular.length > 1}
+        modellerHedefi={bolumKimligi.modeller}
+      />
     </SayfaKabi>
   )
 }

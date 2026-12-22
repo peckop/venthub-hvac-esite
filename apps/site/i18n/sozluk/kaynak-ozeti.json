@@ -76,8 +76,8 @@
     "vitrinTr": 10759,
     "vitrinEn": 10759,
     "vitrineOzgu": 1136,
-    "cikarilan": 2,
-    "cikti": 11090,
+    "cikarilan": 12,
+    "cikti": 11080,
     "cakismaTr": 31,
     "cakismaEn": 40,
     "trEsitEn": 138
@@ -1655,7 +1655,17 @@
   ],
   "cikarilan": [
     "ck.tut",
-    "ck.tut-bitti"
+    "ck.tut-bitti",
+    "t.katalog-kaydi",
+    "t.sayilar-katalog-kaydindan-okunur-kayitta-olmayan",
+    "tx.hak1b",
+    "tx.hak1m",
+    "tx.hak2b",
+    "tx.hak2m",
+    "tx.hak3b",
+    "tx.hak3m",
+    "tx.hakLead",
+    "tx.hakNasilB"
   ],
   "bosDeger": {
     "olcumNotu": "Kaynaktaki bilinçli boş yuvalar (cümle öneki/soneki dile göre değişir). Kapı sayıyı sabitler (sozluk.test.ts): artarsa kırmızı.",
@@ -1680,12 +1690,12 @@
   },
   "cikti": {
     "tr.ts": {
-      "sha256": "dffd5f39b7227cb1eca5381466a135d6d9fbfb8d039a6e326dc7ef3500163140",
-      "yaprak": 11090
+      "sha256": "82e3eb5c9c85ca6f10bc9aeca7287887c361b599208a566a732c7513582f4f90",
+      "yaprak": 11080
     },
     "en.ts": {
-      "sha256": "a659b15d51c9b3b61cf2f41e1848ab0ef51430531c0330e0500eb4c7e645a1ee",
-      "yaprak": 11090
+      "sha256": "5c5327326b65ff89a81338a1a4bed38a24ae32d0293097c788b626b2312839f7",
+      "yaprak": 11080
     }
   }
 }

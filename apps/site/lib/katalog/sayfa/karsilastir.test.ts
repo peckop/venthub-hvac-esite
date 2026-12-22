@@ -36,7 +36,7 @@ const C = model({ id: 'm-3', sku: 'VRT-3', ad_tr: 'Lineo C', ad_en: 'Lineo C EN'
 const DIGER = model({ id: 'm-4', sku: 'SEA-1', aile_id: 'a-baska', ad_tr: 'Baska Grup', ad_en: 'Other Group', slug_tr: 'baska', slug_en: 'other' })
 
 const seri = (id: string, kategori: string, ek: Partial<KatalogMarkaSerisi> = {}): KatalogMarkaSerisi => ({
-  id, marka_id: 'mk-1', kategori_id: kategori, ust_aile_id: null, kod: id, seri_kodu: null, ad_tr: 'Lineo Quiet Serisi', ad_en: 'Lineo Quiet Series',
+  id, marka_id: 'mk-1', kategori_id: kategori, ust_aile_id: null, olcu_cizimi: null, seri_kaydi: null, kod: id, seri_kodu: null, ad_tr: 'Lineo Quiet Serisi', ad_en: 'Lineo Quiet Series',
   kisa_ad_tr: 'Lineo Quiet', kisa_ad_en: 'Lineo Quiet', slug_tr: `${id}-tr`, slug_en: `${id}-en`, aciklama_tr: null, aciklama_en: null,
   kapak_gorsel_yol: 'https://medya.example/seri.webp', sira: 1, model_sayisi: 3, ...ek,
 })

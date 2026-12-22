@@ -885,6 +885,101 @@
      "en": "Catalogue p.19 is inconsistent: the drawing headings list 200/250/315 under VERSION A and 100–160 under VERSION B, while the table VERSION column says A for 100–160 and B for 200–315. Models are mapped by the drawing headings."
     }
    }
-  ]
+  ],
+  "kesit": {
+   "baslik": {
+    "tr": "Lineo Quiet: sessizliğin arkasındaki yapı",
+    "en": "Lineo Quiet: the design behind the silence"
+   },
+   "gorsel": "gorsel/lineo-quiet-yapi-kesit.png",
+   "alt": {
+    "tr": "Lineo Quiet kesit görseli",
+    "en": "Lineo Quiet cutaway"
+   },
+   "isaretler": [
+    {
+     "x": 62,
+     "y": 50,
+     "ad": {
+      "tr": "Merkezi motor yuvası",
+      "en": "Central motor housing"
+     },
+     "aciklama": {
+      "tr": "Motor ile pervaneyi çevreler; elektrik bağlantısı gövdenin dışında, fan açılmadan yapılır (s.5).",
+      "en": "Surrounds the motor and impeller; the electrical connection is outside the body and is made without opening the fan (p. 5)."
+     }
+    },
+    {
+     "x": 30,
+     "y": 16,
+     "ad": {
+      "tr": "Dönen ana gövde",
+      "en": "Rotating main body"
+     },
+     "aciklama": {
+      "tr": "Gövde kendi ekseninde döner; dar yerde kablo girişi ulaşılır yöne çevrilir (s.5).",
+      "en": "The body turns on its own axis, so in tight spaces the cable entry can face the accessible side (p. 5)."
+     }
+    },
+    {
+     "x": 9,
+     "y": 46,
+     "ad": {
+      "tr": "Boruya dokunmadan söküm",
+      "en": "Removal without touching the duct"
+     },
+     "aciklama": {
+      "tr": "Fan çevredeki boruyu sökmeden çıkar; motora ve pervaneye erişim kolaylaşır (s.4–5).",
+      "en": "The fan comes out without dismantling the surrounding duct, giving easy access to motor and impeller (p. 4–5)."
+     }
+    },
+    {
+     "x": 53,
+     "y": 34,
+     "ad": {
+      "tr": "Akış doğrultucular",
+      "en": "Flow straighteners"
+     },
+     "aciklama": {
+      "tr": "Basma tarafında pervaneyle birlikte çalışır; Vortice’e göre girdabı azaltır, verimi artırır, sesi düşürür (s.5).",
+      "en": "Work with the impeller on the discharge side; according to Vortice they reduce swirl, raise efficiency and lower sound (p. 5)."
+     }
+    },
+    {
+     "x": 40,
+     "y": 56,
+     "ad": {
+      "tr": "Karma akışlı pervane",
+      "en": "Mixed-flow impeller"
+     },
+     "aciklama": {
+      "tr": "Helisel fanın debisini santrifüj fanın basıncıyla birleştirir; motora doğrudan akuple, bilyalı yataklı (s.5).",
+      "en": "Combines the airflow of a helical fan with the pressure of a centrifugal fan; directly coupled to the motor, on ball bearings (p. 5)."
+     }
+    },
+    {
+     "x": 84,
+     "y": 22,
+     "ad": {
+      "tr": "Teknopolimer gövde",
+      "en": "Technopolymer body"
+     },
+     "aciklama": {
+      "tr": "Vortice’e göre EN ISO 11925-2:2010’a göre E2 yangın sınıfında; koruma sınıfı yalnız doğru kurulumda geçerli (s.5, 28).",
+      "en": "According to Vortice, fire class E2 to EN ISO 11925-2:2010; the protection rating applies only when correctly installed (p. 5, 28)."
+     }
+    }
+   ]
+  },
+  "ozetMetin": {
+   "metin": {
+    "tr": "Dış gövdede bütünleşik ses emici kaplama vardır; Vortice’e göre amaç çevreye yayılan sesi azaltmak (s.6). AC motorlu modellerde pervane halkası kırmızı. T sürümünde zamanlayıcı fanı en yüksek hızda çalıştırır, süre 3–20 dk ayarlanır (s.5, 18).",
+    "en": "The outer body carries an integrated sound-absorbing lining; according to Vortice its purpose is to reduce the sound radiated to the surroundings (p. 6). Models with an AC motor have a red impeller ring. In the T version a timer runs the fan at top speed, adjustable from 3 to 20 min (p. 5, 18)."
+   },
+   "sinir": {
+    "tr": "Kaplama gövdeyi uzatır ve ağırlaştırır: Ø100’de Quiet ES 639 mm ve 3,8 kg, Lineo ES 303 mm ve 2,3 kg (s.12–13, 34–35). Yer dar ve ses ikincilse Lineo yeterli.",
+    "en": "The lining makes the body longer and heavier: at Ø100, Quiet ES is 639 mm and 3.8 kg, Lineo ES 303 mm and 2.3 kg (p. 12–13, 34–35). If space is tight and sound is secondary, Lineo is enough."
+   }
+  }
  }
 }

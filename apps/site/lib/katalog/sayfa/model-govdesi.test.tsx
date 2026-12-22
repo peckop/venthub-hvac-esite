@@ -171,9 +171,11 @@ describe('ModelGovdesi', () => {
     expect(screen.getAllByText('SSS').length).toBeGreaterThanOrEqual(1)
     cleanup()
     ciz({ ...VERI, aciklama: null, olculer: [], egri: [], ses: null, sss: [], komsular: [VERI.komsular[0] ?? KOMSU('X', 'X', 1, '1')], teknik: [], kademeTablosu: [] })
-    // Veri bölümü kalmaz; yalnız her modelde çizilen Aksesuarlar ve Belgeler (MD-50/51) durur.
-    expect([...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)).toEqual(['k-aksesuar', 'k-belge'])
-    expect(screen.queryByRole('heading', { level: 2, name: 'Ürün hakkında' })).toBeNull()
+    // Veri bölümü kalmaz; her modelde çizilen Ürün hakkında, Ölçüler, Aksesuarlar, Belgeler ve SSS durur (veri yoksa "—", OPS 22 Aralık: prototipte bölüm her zaman var).
+    expect([...document.querySelectorAll('section[data-bolum]')].map((b) => b.id)).toEqual(['k-hakkinda', 'k-olculer', 'k-aksesuar', 'k-belge', 'k-sss'])
+    expect(document.querySelector('#k-olculer [data-bos]')?.textContent).toBe('—')
+    expect(document.querySelector('#k-hakkinda [data-bos]')?.textContent).toBe('—')
+    expect(document.querySelector('#k-sss [data-bos]')?.textContent).toBe('—')
     expect(screen.queryByRole('heading', { level: 2, name: 'Fan eğrisi' })).toBeNull()
   })
 
@@ -363,13 +365,15 @@ describe('ModelGovdesi', () => {
     expect(itme).toHaveBeenCalledWith('/tr/urunler/vrt-17161')
   })
 
-  it('telefon (MD-20): kapakta Karşılaştır düğmesi yok (prototip ProductCover telefonda çizmez); kıyas model listesi satırından kabuk bağlamını çağırır', () => {
-    ciz(VERI, 'tr', true)
-    const kiyaslar = screen.getAllByRole('checkbox', { name: /Karşılaştır/ })
-    // Telefonda kapak düğmesi çizilmez (TSR-190): bütün Karşılaştır düğmeleri model listesi bölümündedir.
-    expect(kiyaslar.every((k) => k.closest('#k-modeller') !== null)).toBe(true)
+  it('telefon (MD-20, MD-45): kapakta ve sayfada Karşılaştır düğmesi yok (prototip ProductCover telefonda çizmez, satır içi liste yok); kıyas "Tümü" çekmecesindeki model satırından kabuk bağlamını çağırır', () => {
+    const dortModel = [...VERI.komsular, KOMSU('VRT-17162', 'Lineo 150 Quiet', 150, '400'), KOMSU('VRT-17163', 'Lineo 160 Quiet', 160, '450')]
+    ciz({ ...VERI, komsular: dortModel }, 'tr', true)
+    // Telefonda pencere 3 model: dördüncü model "Tümü →" ile çekmecede; sayfada hiçbir Karşılaştır düğmesi çizilmez.
+    expect(screen.queryAllByRole('checkbox', { name: /Karşılaştır/ })).toHaveLength(0)
+    fireEvent.click(screen.getByRole('link', { name: /Ürünün bütün modelleri/ }))
+    const kiyaslar = within(screen.getByRole('dialog')).getAllByRole('checkbox', { name: /Karşılaştır/ })
     const satir = kiyaslar[0]
-    if (satir === undefined) throw new Error('model satırında Karşılaştır düğmesi yok')
+    if (satir === undefined) throw new Error('çekmecedeki model satırında Karşılaştır düğmesi yok')
     fireEvent.click(satir)
     expect(cevir).toHaveBeenCalled()
   })

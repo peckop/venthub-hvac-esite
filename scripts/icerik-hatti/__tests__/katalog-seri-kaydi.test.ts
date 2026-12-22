@@ -20,15 +20,17 @@ describe('katalog-seri-kaydi (KTL-176)', () => {
 
   it('kayıttaki 4 görsel yolunun hepsi yükleme tablosunda var; hiçbir göreli yol açıkta kalmaz', () => {
     const yollar = AILELER.flatMap((k) => gorselYollari(veriOku(k)))
-    expect(yollar.sort()).toEqual(SERI_GORSELLERI.map((g: { goreli: string }) => g.goreli).sort())
+    // kesit.gorsel ile bloklar[].gorsel.src aynı kesit görselini gösterir (KTL-190): tabloda tek kayıt
+    expect([...new Set(yollar)].sort()).toEqual(SERI_GORSELLERI.map((g: { goreli: string }) => g.goreli).sort())
     expect(satirlariKur(kimlik).cozulemeyen).toEqual([])
   })
 
   it('medyada olmayan görsel listelenir; atla açıkken görselli öğe diziden çıkar, paket reddedilmez, başka alan değişmez', () => {
     const yuklu = new Set([GORSEL_ADRESI['gorsel/olcu/lineo-quiet-a.png']])
     const { satirlar, cozulemeyen } = satirlariKur(kimlik, veriOku, GORSEL_ADRESI, { yuklu, atla: true })
-    expect(cozulemeyen).toHaveLength(3)
+    expect(cozulemeyen).toHaveLength(4) // blok görseli, kesit görseli, ölçü çizimi B, in-line yuvarlak ölçü çizimi
     const lq = satirlar.find((s: { kod: string }) => s.kod === 'vortice-lineo-quiet')!.seri_kaydi
+    expect(lq.kesit).toBeUndefined() // görseli medyada yok: kesit bölümü atlanır, paket reddedilmez
     expect(lq.olcuCizimi.map((c: { dosya: string }) => c.dosya)).toEqual([GORSEL_ADRESI['gorsel/olcu/lineo-quiet-a.png']])
     expect(JSON.stringify(lq)).not.toContain('gorsel/')
     expect(JSON.stringify(lq)).toContain('Katalog s.19 kendi içinde çelişkili')
@@ -71,6 +73,50 @@ describe('katalog-seri-kaydi (KTL-176)', () => {
     expect(istegeBagliDenetle({ ...temel, aksesuar: { ogeler: [] } })[0]).toMatch(/aksesuar/)
     expect(istegeBagliDenetle({ ...temel, aksesuar: { ogeler: [{ b: iki('a') }] } })[0]).toMatch(/ogeler\[0\]/)
     expect(() => satirlariKur(kimlik, () => ({ ...temel, iddia: 'düz metin' }))).toThrow(/iddia/)
+  })
+
+  it('KTL-192 ozetMetin: yoksa geçer; Lineo Quiet kaydında iki dilli metin ve sınırla durur, diğer seride yoktur; biçim bozuksa paket durur', () => {
+    const iki = (s: string) => ({ tr: s, en: s })
+    const temel = { ozet: [1], hangisi: [1], bloklar: [1], sss: [1], kullanim: [1] }
+    expect(istegeBagliDenetle({ ...temel, ozetMetin: { metin: iki('m') } })).toEqual([])
+    expect(istegeBagliDenetle({ ...temel, ozetMetin: { metin: iki('m'), sinir: iki('s') } })).toEqual([])
+    expect(istegeBagliDenetle({ ...temel, ozetMetin: { sinir: iki('s') } })[0]).toMatch(/ozetMetin\.metin/)
+    expect(istegeBagliDenetle({ ...temel, ozetMetin: { metin: iki('m'), sinir: { tr: 's' } } })[0]).toMatch(/ozetMetin\.sinir/)
+    expect(istegeBagliDenetle({ ...temel, ozetMetin: 'düz' })[0]).toMatch(/ozetMetin/)
+    const { satirlar } = satirlariKur(kimlik)
+    const lq = satirlar.find((s: { kod: string }) => s.kod === 'vortice-lineo-quiet')!.seri_kaydi
+    expect(lq.ozetMetin.metin.tr).toMatch(/ses emici kaplama/)
+    expect(lq.ozetMetin.sinir.en).toMatch(/639 mm/)
+    const cc = satirlar.find((s: { kod: string }) => s.kod !== 'vortice-lineo-quiet')!.seri_kaydi
+    expect(cc.ozetMetin).toBeUndefined()
+  })
+
+  it('KTL-190 kesit: Lineo Quiet kaydında iki dilli 6 işaretle durur, görseli medya adresine çevrilir, diğer seride yoktur', () => {
+    const { satirlar } = satirlariKur(kimlik)
+    const lq = satirlar.find((s: { kod: string }) => s.kod === 'vortice-lineo-quiet')!.seri_kaydi
+    expect(lq.kesit.gorsel).toBe(GORSEL_ADRESI['gorsel/lineo-quiet-yapi-kesit.png'])
+    expect(lq.kesit.gorsel).toBe(`${MEDYA}/seri/vortice-lineo-quiet/yapi-kesit.png`)
+    expect(lq.kesit.isaretler).toHaveLength(6)
+    expect(istegeBagliDenetle(lq)).toEqual([])
+    const cc = satirlar.find((s: { kod: string }) => s.kod === 'vortice-vort-commercial-in-line-circular')!.seri_kaydi
+    expect(cc.kesit).toBeUndefined()
+    // blok görseliyle kesit görseli aynı medya adresine çözülür
+    expect(JSON.stringify(lq)).not.toContain('"gorsel/')
+  })
+
+  it('KTL-190 kesit denetimi: yoksa geçer; görsel, alt, işaret yüzdesi ve iki dil bozuksa paket durur', () => {
+    const iki = (s: string) => ({ tr: s, en: s })
+    const temel = { ozet: [1], hangisi: [1], bloklar: [1], sss: [1], kullanim: [1] }
+    const iyi = { gorsel: 'gorsel/x.png', alt: iki('a'), isaretler: [{ x: 10, y: 20, ad: iki('b'), aciklama: iki('c') }] }
+    expect(istegeBagliDenetle({ ...temel, kesit: iyi })).toEqual([])
+    expect(istegeBagliDenetle({ ...temel, kesit: { ...iyi, baslik: iki('t') } })).toEqual([])
+    expect(istegeBagliDenetle({ ...temel, kesit: { ...iyi, gorsel: '' } })[0]).toMatch(/kesit\.gorsel/)
+    expect(istegeBagliDenetle({ ...temel, kesit: { ...iyi, alt: 'düz' } })[0]).toMatch(/kesit\.alt/)
+    expect(istegeBagliDenetle({ ...temel, kesit: { ...iyi, baslik: { tr: 'x' } } })[0]).toMatch(/kesit\.baslik/)
+    expect(istegeBagliDenetle({ ...temel, kesit: { ...iyi, isaretler: [] } })[0]).toMatch(/kesit\.isaretler/)
+    expect(istegeBagliDenetle({ ...temel, kesit: { ...iyi, isaretler: [{ ...iyi.isaretler[0], x: 120 }] } })[0]).toMatch(/isaretler\[0\].*0-100/)
+    expect(istegeBagliDenetle({ ...temel, kesit: { ...iyi, isaretler: [{ ...iyi.isaretler[0], aciklama: { tr: 'x' } }] } })[0]).toMatch(/isaretler\[0\].*\{tr, en\}/)
+    expect(() => satirlariKur(kimlik, () => ({ ...temel, kesit: 'düz' }))).toThrow(/kesit/)
   })
 
   it('kuru koşu raporu: 2 satır, 0 hata, silme ve ekleme yok, hedef dışı kolon reddedilir', () => {

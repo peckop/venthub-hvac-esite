@@ -4,7 +4,7 @@
  * yazılmaz; UnoPIM aktarımı teknik anahtarını ezebilir, prototip de ölçüyü seri başına tutar). Kaynak: prototipin
  * olcu-cizimi-dizin.json dosyası (`veri/olcu-cizimi-dizin.json`, Design-İÇERİK 2026-11-24). Başka tabloya ve kolona dokunmaz.
  *
- * Biçim (aile başına): { birim, harf: [sıralı harf adları], cizim: [{ gorsel, kaynakSayfa, modeller }], olcu: { <sku>: { <harf>: değer } },
+ * Biçim (aile başına): { birim, harf: [sıralı harf adları], cizim: [{ gorsel, kaynakSayfa, modeller, konum? }], olcu: { <sku>: { <harf>: değer } },
  * kaynak: { belge, sayfa } }. Sayı sayı, metin metin kalır; yalnız canlıda YAYINDA olan modelin satırı ve çizimdeki model listesi girer.
  * Ölçüsü yalnız çizim üstünde yazan 6 seride (`olcuYeri: "cizim"`) olcu boştur ve alan olcuYeri taşır.
  *
@@ -29,6 +29,24 @@ export const MEDYA = 'https://medya.venthub.com.tr'
 export const SKU_ONEKLERI = ['VRT-', 'AVE-', 'SEA-']
 
 export const dizinOku = (yol = join(BURASI, 'veri', 'olcu-cizimi-dizin.json')) => JSON.parse(readFileSync(yol, 'utf8')).seri
+
+/**
+ * KTL-186: çizim başına harf konumu (Design prototipi assets/veri/icerik/olcu-etiket-konum-2026-11-27.json, seri → görsel dosya adı → konum).
+ * Konum nesnesi AYNEN taşınır: harf → [x, y] (0-1 oranı) ya da "çizimde yok" / "veri yok" (ikisi de anlamlı) ve isteğe bağlı etiketEk
+ * (öteki yerler). Prototip okuyucusu: templates/_kart/katalog.js olcuHalka, Aile.dc.html.
+ */
+export const konumOku = (yol = join(BURASI, 'veri', 'olcu-etiket-konum.json')) => JSON.parse(readFileSync(yol, 'utf8'))
+
+/** jsonb::text boyutu (Postgres anahtar ve değerden sonra boşluk koyar: `{"a": 1, "b": [1, 2]}`); CHECK octet_length ≤ 65536 için. */
+export function pgBayt(v) {
+  const m = (x) => {
+    if (x === null || typeof x !== 'object') return JSON.stringify(x)
+    if (Array.isArray(x)) return `[${x.map(m).join(', ')}]`
+    return `{${Object.entries(x).map(([k, d]) => `${JSON.stringify(k)}: ${m(d)}`).join(', ')}}`
+  }
+  return Buffer.byteLength(m(v), 'utf8')
+}
+export const BAYT_SINIRI = 65536
 
 /**
  * Kaynak sayfasına karşı doğrulanmış düzeltmeler (seri → sku → harf satırı). Prototip tablosunun satırı katalog sayfasıyla uyuşmuyorsa
@@ -154,20 +172,63 @@ export function kaynakAyir(metin) {
 }
 
 /**
+ * KTL-190: kaynak belge ham numara olarak gelmişse ("163043") prototipteki gibi ad + numara olsun ("Vortice Industrial Ventilation (163043)").
+ * Ad tablosu dizinin KENDİ kayıtlarından çıkar: kaynak metni "<ad> (<numara>)" biçiminde olan her seri o numaranın adını verir.
+ * Bir numaraya birden çok yazım düşerse en sık geçen seçilir (eşitlikte seçilmez); hiç ad yoksa belge değişmez (uydurma ad yazılmaz) ve rapora girer.
+ * @param {Record<string, object>} dizin
+ * @returns {Map<string, string>} numara → ad
+ */
+export function belgeAdlari(dizin) {
+  const adaylar = new Map()
+  for (const s of Object.values(dizin)) {
+    const metin = s?.olcu?.kaynak?.tr ?? (s?.cizim ?? [])[0]?.kaynak
+    const { belge } = kaynakAyir(metin)
+    const m = typeof belge === 'string' ? belge.match(/^(.*\S)\s*\((\d{5,6})\)$/) : null
+    if (m && /[A-Za-z]{3}/.test(m[1])) { const k = adaylar.get(m[2]) ?? new Map(); k.set(belge, (k.get(belge) ?? 0) + 1); adaylar.set(m[2], k) }
+  }
+  const sonuc = new Map()
+  for (const [numara, yazimlar] of adaylar) {
+    const sirali = [...yazimlar].sort((a, b) => b[1] - a[1])
+    if (sirali.length === 1 || sirali[0][1] > sirali[1][1]) sonuc.set(numara, sirali[0][0])
+  }
+  return sonuc
+}
+
+/** Ham numara ("163043") ad + numaraya çevrilir; zaten adlıysa ya da adı bilinmiyorsa aynen döner. */
+export function belgeAdiTamamla(belge, adlar) {
+  if (typeof belge !== 'string' || !/^\d{5,6}$/.test(belge.trim())) return { belge, tamamlandi: false, adsiz: false }
+  const ad = adlar.get(belge.trim())
+  return ad ? { belge: ad, tamamlandi: true, adsiz: false } : { belge, tamamlandi: false, adsiz: true }
+}
+
+/**
  * Paket: canliModeller = Map(sku → durum), aileKodlari = Set (canlıda var olan aile kodları), yuklu = medyada var olan adresler
  * (null = denetleme). Döner: satırlar + dışarıda kalanlar (eşleşmeyen model, olmayan aile, medyada olmayan çizim, boş kalan seri).
  * @param {Record<string, any>} dizin
  * @param {Map<string, string>} canliModeller
  * @param {Set<string>} aileKodlari
  * @param {Set<string> | null} [yuklu]
+ * @param {Record<string, Record<string, any>> | null} [konumlar] KTL-186: seri → görsel dosya adı → harf konumu (konumOku)
  */
-export function paketKur(dizin, canliModeller, aileKodlari, yuklu = null) {
+export function paketKur(dizin, canliModeller, aileKodlari, yuklu = null, konumlar = null) {
   const satirlar = []
   const eslesmeyen = []
   const aileYok = []
   const eksikGorsel = []
   const bosKalan = []
-  const sayim = { model: 0, deger: 0, cizim: 0 }
+  const sayim = { model: 0, deger: 0, cizim: 0, konumlu: 0, konumsuz: 0, konumluSeri: 0, enBuyukBayt: 0, belgeAdiTamamlanan: 0 }
+  const adTablosu = belgeAdlari(dizin)
+  /** Ham numarası kalan ve adı dizinde bulunmayan belgeler (belge değişmez, burada raporlanır). */
+  const belgeAdsiz = []
+  /** Konum verisinde olup dizinde karşılığı olmayan (seri, dosya) çiftleri; konumu olmayan çizimler. */
+  const konumsuzCizim = []
+  const artikKonum = []
+  if (konumlar) {
+    for (const [seri, d] of Object.entries(konumlar)) {
+      const dosyalar = new Set(((dizin[seri] ?? {}).cizim ?? []).map((z) => basename(z.dosya)))
+      for (const dosya of Object.keys(d)) if (!dosyalar.has(dosya)) artikKonum.push({ seri, dosya })
+    }
+  }
   for (const [kod, s] of Object.entries(dizin)) {
     if (!aileKodlari.has(kod)) { aileYok.push(kod); continue }
     // Prototip anahtarlarının bir kısmı önek taşımaz ("17147", "52302000"); canlı SKU'da önek vardır (VRT-, AVE-, SEA-). Tek önekle eşleşiyorsa canlı SKU kullanılır.
@@ -181,8 +242,14 @@ export function paketKur(dizin, canliModeller, aileKodlari, yuklu = null) {
     for (const z of s.cizim ?? []) {
       const gorsel = gorselAdresi(z.dosya)
       if (yuklu && !yuklu.has(gorsel)) { eksikGorsel.push({ seri: kod, gorsel }); continue }
-      cizim.push({ gorsel, kaynakSayfa: z.kaynakSayfa ?? null, modeller: (z.modeller ?? []).filter(yayinda).map(kanon) })
+      const oge = { gorsel, kaynakSayfa: z.kaynakSayfa ?? null, modeller: (z.modeller ?? []).filter(yayinda).map(kanon) }
+      if (konumlar) {
+        const konum = konumlar[kod]?.[basename(z.dosya)]
+        if (konum !== undefined) { oge.konum = konum; sayim.konumlu++ } else { sayim.konumsuz++; konumsuzCizim.push({ seri: kod, dosya: basename(z.dosya) }) }
+      }
+      cizim.push(oge)
     }
+    if (konumlar && cizim.some((c) => c.konum !== undefined)) sayim.konumluSeri++
     const olcu = {}
     for (const [ham0, ham] of Object.entries(s.olcu?.deger ?? {})) {
       const sku = kanon(ham0)
@@ -195,12 +262,16 @@ export function paketKur(dizin, canliModeller, aileKodlari, yuklu = null) {
     }
     if (!cizim.length && !Object.keys(olcu).length) { bosKalan.push(kod); continue }
     const kay = kaynakAyir(s.olcu?.kaynak?.tr ?? (s.cizim ?? [])[0]?.kaynak)
-    const kayit = { birim: s.olcu?.birim ?? 'mm', harf: s.olcu?.harf ?? [], cizim, olcu, kaynak: { belge: kay.belge, sayfa: kay.sayfa } }
+    const bel = belgeAdiTamamla(kay.belge, adTablosu)
+    if (bel.tamamlandi) sayim.belgeAdiTamamlanan++
+    if (bel.adsiz) belgeAdsiz.push({ seri: kod, belge: kay.belge })
+    const kayit = { birim: s.olcu?.birim ?? 'mm', harf: s.olcu?.harf ?? [], cizim, olcu, kaynak: { belge: bel.belge, sayfa: kay.sayfa } }
     if (s.olcuYeri) kayit.olcuYeri = s.olcuYeri
     sayim.cizim += cizim.length
+    sayim.enBuyukBayt = Math.max(sayim.enBuyukBayt, pgBayt(kayit))
     satirlar.push({ kod, [KOLON]: kayit })
   }
-  return { satirlar, eslesmeyen, aileYok, eksikGorsel, bosKalan, sayim }
+  return { satirlar, eslesmeyen, aileYok, eksikGorsel, bosKalan, konumsuzCizim, artikKonum, belgeAdsiz, sayim }
 }
 
 /** Kuru koşu raporu: beklenen satır sayısı, 0 hata, silme/ekleme yok, hedef dışı kolon yok. */
@@ -221,7 +292,7 @@ export function raporDenetle(rapor, adet) {
   return h
 }
 
-const DEGERLI = ['kiraci', 'cikti', 'geri-al', 'dizin']
+const DEGERLI = ['kiraci', 'cikti', 'geri-al', 'dizin', 'konum']
 export function argumanlar(argv) {
   const a = { yaz: false }
   for (let i = 0; i < argv.length; i++) {
@@ -292,11 +363,14 @@ async function main() {
       const ok = await Promise.all(adresler.slice(i, i + 10).map(adresVarMi))
       adresler.slice(i, i + 10).forEach((ad, j) => { if (ok[j]) yuklu.add(ad) })
     }
-    rapor = paketKur(dizin, new Map(modeller.map((m) => [m.sku, m.durum])), new Set(aileler.map((x) => x.kod)), yuklu)
+    rapor = paketKur(dizin, new Map(modeller.map((m) => [m.sku, m.durum])), new Set(aileler.map((x) => x.kod)), yuklu, konumOku(a.konum))
     satirlar = rapor.satirlar
     mkdirSync(cikti, { recursive: true })
-    writeFileSync(join(cikti, 'olcu-cizimi-disarida-kalanlar.json'), JSON.stringify({ eslesmeyenModel: rapor.eslesmeyen, canlidaOlmayanAile: rapor.aileYok, medyadaOlmayanCizim: rapor.eksikGorsel, bosKalanSeri: rapor.bosKalan }, null, 1))
+    writeFileSync(join(cikti, 'olcu-cizimi-disarida-kalanlar.json'), JSON.stringify({ eslesmeyenModel: rapor.eslesmeyen, canlidaOlmayanAile: rapor.aileYok, medyadaOlmayanCizim: rapor.eksikGorsel, bosKalanSeri: rapor.bosKalan, konumsuzCizim: rapor.konumsuzCizim, artikKonum: rapor.artikKonum, belgeAdsiz: rapor.belgeAdsiz }, null, 1))
     console.log(`PAKET: ${satirlar.length} aile · ${rapor.sayim.model} model · ${rapor.sayim.deger} değer · ${rapor.sayim.cizim} çizim (${adresler.length} görsel adresi, medyada olmayan çizim ${rapor.eksikGorsel.length})`)
+    console.log(`BELGE ADI: ${rapor.sayim.belgeAdiTamamlanan} seride ham numara ad + numaraya çevrildi · adı bulunamayan ham numara ${rapor.belgeAdsiz.length}`)
+    console.log(`KONUM: ${rapor.sayim.konumluSeri} seri · ${rapor.sayim.konumlu} çizimde konum · konumsuz çizim ${rapor.sayim.konumsuz} · artık konum kaydı ${rapor.artikKonum.length} · en büyük satır ${rapor.sayim.enBuyukBayt} bayt (sınır ${BAYT_SINIRI})`)
+    if (rapor.sayim.enBuyukBayt > BAYT_SINIRI) throw new Error(`olcu_cizimi satırı ${rapor.sayim.enBuyukBayt} bayt: CHECK sınırı ${BAYT_SINIRI} aşılıyor`)
     console.log(`DIŞARIDA: eşleşmeyen model ${rapor.eslesmeyen.length} · canlıda olmayan aile ${rapor.aileYok.length} · boş kalan seri ${rapor.bosKalan.length} (liste: ${join(cikti, 'olcu-cizimi-disarida-kalanlar.json')})`)
   }
   if (sadecePaket) return console.log('SADECE PAKET: kolon denetlenmedi, RPC çağrılmadı, hiçbir şey yazılmadı.')
