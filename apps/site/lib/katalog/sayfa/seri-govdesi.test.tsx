@@ -132,6 +132,16 @@ describe('SeriGovdesi', () => {
     expect(screen.getByText('Lineo 315 Quiet')).toBeTruthy()
   })
 
+  it('SR-17: ağaç verisi varsa solda "Kategoriler" ağacı, yoksa ağaç hiç çizilmez (ağaçsız seri tam genişlik)', () => {
+    const agac = { dugumler: [{ id: 'g:fan', ad: 'Fanlar', href: '/tr/urunler/fanlar' }], bulunulan: 'g:fan' }
+    const { container } = render(<SeriGovdesi dil="tr" veri={VERI} agac={agac} />)
+    expect(container.querySelector('[data-vh-agac]')).not.toBeNull()
+    expect(screen.getByRole('complementary', { name: 'Kategoriler' })).toBeTruthy()
+    cleanup()
+    const yok = render(<SeriGovdesi dil="tr" veri={VERI} />)
+    expect(yok.container.querySelector('[data-vh-agac]')).toBeNull()
+  })
+
   it('"Teklif listesine ekle" kabuğun liste deposuna (vh-liste) yazar: sku, iki dilin adı ve adresi, adet 1; kabuk yokken çökmez', () => {
     ciz()
     cleanup()
@@ -375,6 +385,23 @@ describe('SeriGovdesi', () => {
     expect(document.querySelector('#k-olculer')?.hasAttribute('data-yer-tutucu')).toBe(false)
     expect(document.querySelector('#k-olculer [data-olcu-cizim]')).not.toBeNull()
     expect(screen.getByText('Katalog · s.5')).toBeTruthy()
+  })
+
+  it('Hangisi bana göre kartları ve Yapısı ve parçaları kesiti seri kaydından çizilir; yokken yer tutucu (SR-17)', () => {
+    ciz()
+    for (const id of ['#k-hangisi', '#k-kesit']) expect(document.querySelector(id)?.hasAttribute('data-yer-tutucu')).toBe(true)
+    cleanup()
+    const kayit = seriKaydiOku(
+      {
+        hangisi: [{ ad: { tr: 'EC motor', en: 'EC' }, ne: { tr: 'İki hızlı EC motor.', en: 'EC' } }],
+        kesit: { baslik: { tr: 'Sessizliğin arkasındaki yapı', en: 'Design' }, gorsel: 'https://medya.example/yapi.png', alt: { tr: 'Kesit', en: 'Cutaway' }, isaretler: [{ x: 10, y: 20, ad: { tr: 'Motor yuvası', en: 'Motor' } }] },
+      },
+      'tr',
+    )
+    ciz(false, { ...VERI, kayit })
+    expect(document.querySelector('#k-hangisi')?.hasAttribute('data-yer-tutucu')).toBe(false)
+    expect(screen.getByText('İki hızlı EC motor.')).toBeTruthy()
+    expect(document.querySelector('#k-kesit')?.hasAttribute('data-yer-tutucu')).toBe(false)
   })
 
   it('seri_kaydi bölümleri: Ayrıntılar bloklardan, Aksesuarlar yalnız aksesuar bölümünden, SSS sorulardan; yokken yer tutucu', () => {

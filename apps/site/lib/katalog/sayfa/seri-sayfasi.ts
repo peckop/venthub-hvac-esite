@@ -379,6 +379,16 @@ export function kategoriYolu(agac: readonly KategoriDugumu[], kategoriId: string
 const TEMIZ_BOS = (yol: string | null | undefined): string | undefined => (dolu(yol) ? yol.trim() : undefined)
 
 /** Seri sayfasının içeriği. Seri bulunamazsa ya da bu dilde adı boşsa `null`. */
+/**
+ * "Hangisi bana göre" kartlarından başka bir serinin kodunu taşıyanlar (örn. Quiet ES kartı, `seri: vortice-lineo-quiet-es`) o serinin kendi
+ * sayfasındadır; prototip de ortak kayıttan yalnız bu serinin sürümlerini gösterir (`Aile.dc.html:147`). Süzgeç kayıt kalmazsa kayıt aynen döner.
+ */
+function buSerininKaydi(kayit: SeriKaydi | null, aileKodu: string): SeriKaydi | null {
+  if (kayit === null) return null
+  const hangisi = kayit.hangisi.filter((h) => h.seri === undefined || h.seri === aileKodu)
+  return hangisi.length === kayit.hangisi.length ? kayit : { ...kayit, hangisi }
+}
+
 export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: SeriYukleyicileri, etiket: { cap: string; koruma: string; hiz: (n: number) => string }): Promise<SeriSayfasi | null> {
   const aile = await y.aile(slug, dil)
   if (aile === null) return null
@@ -463,7 +473,7 @@ export async function seriSayfasi(slug: string, adres: string, dil: Dil, y: Seri
     ailedekiler: ustAile === null ? [] : otekiSeriler(ustSeriler, aile.id, sayilar, dil),
     tur,
     olcu: olcuCizimiOku(aile.olcu_cizimi, dil),
-    kayit: seriKaydiOku(aile.seri_kaydi, dil),
+    kayit: buSerininKaydi(seriKaydiOku(aile.seri_kaydi, dil), aile.kod),
     kasalar: await kasaBolumleri({ aile, seriler, markalar, dil, y }),
   }
   if (markaAdi !== '') sonuc.marka = logo === undefined ? { ad: markaAdi } : { ad: markaAdi, logo }
