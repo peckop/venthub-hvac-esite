@@ -72,6 +72,19 @@ describe('vitrin 404 sayfası', () => {
     for (const d of container.querySelectorAll('a,button')) expect((d.textContent ?? '').trim() !== '' || d.getAttribute('aria-label')).toBeTruthy()
   })
 
+  it('her çıkış satırı büyük kartın içinde kendi ince çerçeveli yuvarlak kutusunu taşır (prototip; 01, 02, 03)', async () => {
+    const { container } = await ciz()
+    const dugmeler = [...container.querySelectorAll<HTMLElement>('[data-cikislar] button')]
+    expect(dugmeler).toHaveLength(3)
+    for (const d of dugmeler) {
+      expect(d.style.border).toContain('var(--cizgi-ince)')
+      expect(d.style.border).toContain('--border-hairline')
+      expect(d.style.borderRadius).toBe('var(--radius-kart)')
+      expect(d.style.padding).not.toBe('0px')
+      expect(d.style.padding).not.toBe('0')
+    }
+  })
+
   it('"Aramayı kullanın" üst çubuğun vh-arama-ac olayını tetikler', async () => {
     await ciz()
     const dinleyici = vi.fn()
