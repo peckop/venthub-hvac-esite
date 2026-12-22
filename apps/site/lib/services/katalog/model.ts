@@ -55,6 +55,31 @@ export async function modelGorselleri(supabase: SupabaseClient<Database>, modelI
   )
 }
 
+/**
+ * DERLEME toplu okuması (ALT-361): yayındaki TÜM galeri satırları, model kimliğine göre gruplu ve her grup `sira, id` sırasıyla (`modelGorselleri` ile
+ * aynı sıra). Derlemede model başına ayrı okuma yerine bir kez ve sayfalı okunur (canlıda 16 Aralık: ~450 model, 1126 satır; istek sayısı model
+ * sayısıyla ARTMAZ, satır sayısıyla 500'lük sayfa kadar artar). PostgREST 1000'de sessizce keser: sayfa 500 ve `id` sırası (tekil) kayıp
+ * bırakmaz. Hata `KatalogOkumaHatasi` (yarım harita dönmez: bir sayfa düşerse okuma düşer). Yalnız yükleyicinin derleme kolu çağırır.
+ */
+export async function tumModelGorselleri(supabase: SupabaseClient<Database>): Promise<Map<string, KatalogModelGorsel[]>> {
+  const harita = new Map<string, KatalogModelGorsel[]>()
+  for (let bas = 0; ; bas += FOTOGRAF_SAYFA_BOYUTU) {
+    const sayfa = await listeOku(
+      'katalog_model_gorsel',
+      supabase
+        .from('katalog_model_gorsel')
+        .select(secim(MODEL_GORSEL_KOLONLARI))
+        .eq('durum', YAYINDA)
+        .order('id')
+        .range(bas, bas + FOTOGRAF_SAYFA_BOYUTU - 1),
+    )
+    for (const gorsel of sayfa) harita.set(gorsel.model_id, [...(harita.get(gorsel.model_id) ?? []), gorsel])
+    if (sayfa.length < FOTOGRAF_SAYFA_BOYUTU) break
+  }
+  for (const [kimlik, satirlar] of harita) harita.set(kimlik, [...satirlar].sort((a, b) => a.sira - b.sira || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)))
+  return harita
+}
+
 /** Fotoğraf okumasının sayfa boyutu: PostgREST 1000'de SESSİZCE keser (bkz. `aile.ts` sayım okuması); 500 o sınırın altında kalır. */
 const FOTOGRAF_SAYFA_BOYUTU = 500
 

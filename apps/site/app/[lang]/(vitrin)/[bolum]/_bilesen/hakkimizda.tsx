@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react'
 import { BrandTile } from '@/components/ds/home/BrandTile'
 import { sozluk, type SozlukAnahtari } from '@/i18n'
 import type { Dil } from '@/lib/dil'
-import { MARKALAR_ALT } from '@/lib/hakkimizda/metin'
 import { hakkimizdaVerisi, type KatalogSayiTuru } from '@/lib/hakkimizda/veri'
 import { rotaAdresi } from '@/lib/rota'
 import { HakkimizdaSonraki } from './hakkimizda-sonraki'
@@ -34,10 +33,14 @@ const izgara = (sutun: string): CSSProperties => ({
   gap: 'var(--bosluk-12)',
 })
 
-const ADIMLAR: ReadonlyArray<{ no: string; baslik: SozlukAnahtari; metin: SozlukAnahtari }> = [
-  { no: '01', baslik: 'tx.hak1b', metin: 'tx.hak1m' },
-  { no: '02', baslik: 'tx.hak2b', metin: 'tx.hak2m' },
-  { no: '03', baslik: 'tx.hak3b', metin: 'tx.hak3m' },
+/** İletişim cümlesinin sonundaki nokta (bağlantıdan sonra gelir; iki dilde aynı, sözlük anahtarı değil). */
+const CUMLE_SONU = '.'
+
+/** Giriş altındaki üç kısa bölüm (Recep kararı 22 Aralık; prototipten bilinçli fark). */
+const BOLUMLER: ReadonlyArray<{ baslik: SozlukAnahtari; metin: SozlukAnahtari }> = [
+  { baslik: 'hak.bulursunuz-b', metin: 'hak.bulursunuz-m' },
+  { baslik: 'hak.kimler-b', metin: 'hak.kimler-m' },
+  { baslik: 'hak.kaynak-b', metin: 'hak.kaynak-m' },
 ]
 
 const SAYI_ADLARI: Readonly<Record<KatalogSayiTuru, SozlukAnahtari>> = {
@@ -58,15 +61,17 @@ export async function hakkimizdaGovdesi(dil: Dil) {
   const veri = await hakkimizdaVerisi(dil)
   const yollar = [
     { ad: okSuz(s['ss.urunler']), alt: s['ss.alt-urunler'], href: rotaAdresi('kok', 'urunler', dil) },
-    { ad: okSuz(s['ss.markalar']), alt: MARKALAR_ALT[dil], href: rotaAdresi('kok', 'markalar', dil) },
+    // Alt yazı yok (Recep kararı 22 Aralık): başlık zaten "Markalar"; "Temsil ettiğimiz" ve "Katalogdaki" yazılmaz.
+    { ad: okSuz(s['ss.markalar']), href: rotaAdresi('kok', 'markalar', dil) },
     { ad: okSuz(s['ss.iletisim']), alt: s['ss.alt-iletisim'], href: rotaAdresi('sabit', 'iletisim', dil) },
   ].flatMap((yol) => (yol.href === null ? [] : [{ ...yol, href: yol.href }]))
+  const iletisimAdresi = rotaAdresi('sabit', 'iletisim', dil)
   return (
     <main id="icerik" data-tur="hakkimizda" className={SAYFA_KABI_SINIFI} style={SAYFA_KABI_STILI}>
       <div className={SAYFA_ICI_SINIFI} style={{ gap: 'var(--bosluk-26)', color: 'hsl(var(--text-strong))' }}>
         <MetinUst
           baslik={s['tx.hakB']}
-          alt={s['tx.hakLead']}
+          alt={s['hak.giris']}
           konum={[{ ad: s['tx.e_anasayfa'], href: `/${dil}` }, { ad: s['tx.hakB'] }]}
           metin={{
             'tx.e_konumN': s['tx.e_konumN'],
@@ -75,23 +80,17 @@ export async function hakkimizdaGovdesi(dil: Dil) {
             'ds.diger-n': s['ds.diger-n'],
           }}
         />
-        <section className="flex flex-col gap-bosluk-14">
-          <h2 style={UST_ETIKET}>{s['tx.hakNasilB']}</h2>
-          <ol data-hak="adim" className="m-0 list-none p-0" style={{ ...izgara('auto-fit, minmax(240px'), maxWidth: 980 }}>
-            {ADIMLAR.map((adim) => (
-              <li key={adim.no} className="flex flex-col gap-bosluk-8" style={{ ...KUTU, padding: 'var(--bosluk-18)' }}>
-                <span style={{ fontSize: 'var(--size-overline)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'hsl(var(--text-body))' }}>
-                  {adim.no}
-                </span>
-                <span style={{ fontSize: 'var(--size-h3)', fontWeight: 600 }}>{s[adim.baslik]}</span>
-                <span style={{ fontSize: 'var(--size-body-small)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }}>{s[adim.metin]}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <div data-hak="bolum" className="flex flex-col gap-bosluk-20">
+          {BOLUMLER.map((bolum) => (
+            <section key={bolum.baslik} className="flex flex-col gap-bosluk-8">
+              <h2 style={UST_ETIKET}>{s[bolum.baslik]}</h2>
+              <p style={{ margin: 0, maxWidth: '66ch', fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }}>{s[bolum.metin]}</p>
+            </section>
+          ))}
+        </div>
         {veri.sayilar.length === 0 ? null : (
           <section className="flex flex-col gap-bosluk-14">
-            <h2 style={UST_ETIKET}>{s['t.katalog-kaydi']}</h2>
+            <h2 style={UST_ETIKET}>{s['hak.sayilar-b']}</h2>
             <ul data-hak="veri" className="m-0 list-none p-0" style={izgara('auto-fit, minmax(150px')}>
               {veri.sayilar.map((sayi) => (
                 <li key={sayi.id} className="flex flex-col gap-bosluk-4" style={{ ...KUTU, padding: 'var(--bosluk-16) var(--bosluk-18)' }}>
@@ -100,9 +99,6 @@ export async function hakkimizdaGovdesi(dil: Dil) {
                 </li>
               ))}
             </ul>
-            <p style={{ margin: 0, fontSize: 'var(--size-caption)', lineHeight: 1.5, color: 'hsl(var(--text-body))', maxWidth: '66ch' }}>
-              {s['t.sayilar-katalog-kaydindan-okunur-kayitta-olmayan']}
-            </p>
           </section>
         )}
         {veri.markalar.length === 0 ? null : (
@@ -117,6 +113,17 @@ export async function hakkimizdaGovdesi(dil: Dil) {
             </ul>
           </section>
         )}
+        <p data-hak="iletisim" style={{ margin: 0, maxWidth: '66ch', fontSize: 'var(--size-body)', lineHeight: 1.55, color: 'hsl(var(--text-body))' }}>
+          {s['hak.iletisim-on']}
+          {iletisimAdresi === null ? (
+            s['hak.iletisim-bag']
+          ) : (
+            <a href={iletisimAdresi} style={{ color: 'hsl(var(--brand-cyan-ink))', fontWeight: 600 }}>
+              {s['hak.iletisim-bag']}
+            </a>
+          )}
+          {CUMLE_SONU}
+        </p>
         <HakkimizdaSonraki baslik={s['ss.sirada']} basaDon={s['ss.basa-don']} yollar={yollar} />
       </div>
     </main>
